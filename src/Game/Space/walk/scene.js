@@ -1,27 +1,25 @@
 /*! Open Historia — a city on another world, drawn to walk through © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A trial: nothing in the game opens this yet. The city comes from plan.js, its land from the same sums as the map of space (ground/land.js), in metres.
-import { BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, IcosahedronGeometry, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, ShaderMaterial, Vector3, WebGLRenderer } from "three";
+import { BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, ShaderMaterial, Vector3, WebGLRenderer } from "three";
 import { coldOf, hash, heightOn, landNet, MIDDLE, mix, ringsOf, seaOf, step, treeNow, treeSpots } from "../ground/land.js";
 import { landOf, soilOf } from "../ground/soils.js";
 import { airOf, createSky, FAR, SKY } from "./air.js";
-import { buildCity, domeParts } from "./city.js";
+import { buildCity, domeParts, sideOf } from "./city.js";
 import { createFinish } from "./finish.js";
 import { createGrass, createGreen } from "./green.js";
-import { ACROSS, heightHere, METRES, plotMiddle, toMap } from "./plan.js";
+import { heightHere, METRES, toMap } from "./plan.js";
 import { builder, KIND } from "./shapes.js";
-import { createGrain, createStuff } from "./stuff.js";
+import { besideCity, createSolid } from "./solid.js";
+import { createGrain, createStuff, OPEN } from "./stuff.js";
 
 const all_ = (work) => { let now; do now = work.next(); while (!now.done); return now.value; };
-// How far a place lies from the city's nearest plot, in metres (under 0: on it).
-const beside = (mids, x, z) => { let best = 1e9; for (const m of mids) { const dx = Math.abs(x - m.x), dz = Math.abs(z - m.z), d = Math.max(dz - ACROSS * 0.866, dx * 0.866 + dz * 0.5 - ACROSS * 0.866); if (d < best) best = d; } return best; };
-
 /** The land in metres: { shape, at(x, z) }. It rises to meet the paving where the city stands. */
 const createLand = ({ city, place, seed, near, many = 360 }) => {
-  const net = all_(landNet(many, seed, landOf(place, "", near, ringsOf(city.plots)))), mids = city.plots.map((one) => plotMiddle(one.at)), side = many + 1, pos = new Float32Array(side * side * 3), index = new Uint32Array(many * many * 6);
-  const meet = (x, z, h) => { const d = beside(mids, x, z); return d > 170 ? h : mix(d < 1 ? -0.8 : -0.3, h, step(6, 170, d)); }, own = (x, z) => { const m = toMap(x, z); return meet(x, z, heightHere(heightOn(net, m.x, m.y))); };
+  const net = all_(landNet(many, seed, landOf(place, "", near, ringsOf(city.plots)))), beside = besideCity(city), side = many + 1, pos = new Float32Array(side * side * 3), index = new Uint32Array(many * many * 6);
+  const meet = (x, z, h) => { const d = beside(x, z); return d > 170 ? h : mix(d < 1 ? -0.8 : -0.3, h, step(6, 170, d)); }, own = (x, z) => { const m = toMap(x, z); return meet(x, z, heightHere(heightOn(net, m.x, m.y))); };
   for (let j = 0, n = 0; j < side; j += 1) for (let i = 0; i < side; i += 1, n += 1) { const x = (net.line[i] - MIDDLE.x) * METRES, z = (net.line[j] - MIDDLE.y) * METRES; pos[n * 3] = x; pos[n * 3 + 2] = z; pos[n * 3 + 1] = meet(x, z, heightHere(net.height[n])); }
   for (let j = 0, n = 0; j < many; j += 1) for (let i = 0; i < many; i += 1) { const a = j * side + i, b = a + 1, c = a + side; index[n++] = a; index[n++] = c; index[n++] = b; index[n++] = b; index[n++] = c; index[n++] = c + 1; }
-  const shape = new BufferGeometry(); shape.setAttribute("position", new BufferAttribute(pos, 3)); shape.setIndex(new BufferAttribute(index, 1)); shape.computeVertexNormals(); return { shape, net, mids, at: own };
+  const shape = new BufferGeometry(); shape.setAttribute("position", new BufferAttribute(pos, 3)); shape.setIndex(new BufferAttribute(index, 1)); shape.computeVertexNormals(); return { shape, net, beside, at: own };
 };
 const landStuff = (all, soil, bars, sea) => {
   const m = new MeshStandardMaterial({ roughness: 1 }), rgb = (hex) => ({ value: new Color(hex) }), cold = coldOf(bars), more = { dust: rgb(soil.dust), sand: rgb(soil.sand), rust: rgb(soil.rust), cliff: rgb(soil.cliff), moss: rgb(soil.moss), olive: rgb(soil.olive), leaf: rgb(soil.leaf), beach: rgb(soil.beach), sea: { value: heightHere(sea) }, life: { value: bars.life }, snow: { value: bars.water > 0.1 ? heightHere(mix(0.9, 2.9, step(-30, 14, cold))) : 9999 } };
@@ -39,12 +37,12 @@ const landStuff = (all, soil, bars, sea) => {
 // Stones: one shape, bent out of round, set down some thousands of times where the ground is bare.
 const createStones = (all, land, soil, bars, eye) => {
   const ball = new IcosahedronGeometry(1, 1), p = ball.attributes.position; for (let n = 0; n < p.count; n += 1) { const x = p.getX(n), y = p.getY(n), z = p.getZ(n), k = 0.72 + 0.5 * hash(Math.round(x * 9), Math.round(y * 9), Math.round(z * 9)); p.setXYZ(n, x * k, y * k * 0.7, z * k); } ball.computeVertexNormals(); const tint = [], stuff = [], c = new Color(soil.cliff).lerp(new Color(soil.dust), 0.45); for (let n = 0; n < p.count; n += 1) { tint.push(c.r, c.g, c.b); stuff.push(KIND.trodden, 0, p.getX(n), p.getY(n)); } ball.setAttribute("tint", new BufferAttribute(Float32Array.from(tint), 3)); ball.setAttribute("stuff", new BufferAttribute(Float32Array.from(stuff), 4));
-  const rows = [], many = Math.round(6000 * (1 - 0.8 * bars.life)); for (let n = 0; n < many; n += 1) { const a = hash(n, 1, 501) * 6.283, r = 25 + 900 * hash(n, 2, 501) ** 1.7, x = eye.x + Math.cos(a) * r, z = eye.z + Math.sin(a) * r; if (beside(land.mids, x, z) < 6) continue; rows.push([x, z, 0.1 + 1.5 * hash(n, 3, 501) ** 9 + 0.35 * hash(n, 4, 501) ** 3]); }
+  const rows = [], many = Math.round(6000 * (1 - 0.8 * bars.life)); for (let n = 0; n < many; n += 1) { const a = hash(n, 1, 501) * 6.283, r = 25 + 900 * hash(n, 2, 501) ** 1.7, x = eye.x + Math.cos(a) * r, z = eye.z + Math.sin(a) * r; if (land.beside(x, z) < 6) continue; rows.push([x, z, 0.1 + 1.5 * hash(n, 3, 501) ** 9 + 0.35 * hash(n, 4, 501) ** 3]); }
   const mesh = new InstancedMesh(ball, all.stuffed, Math.max(1, rows.length)), put = new Matrix4(), turn = new Quaternion(); mesh.count = rows.length; rows.forEach(([x, z, r], n) => { turn.setFromAxisAngle(new Vector3(0, 1, 0), hash(n, 5, 501) * 6.283); mesh.setMatrixAt(n, put.compose(new Vector3(x, land.at(x, z) + r * 0.12, z), turn, new Vector3(r, r * (0.7 + 0.5 * hash(n, 6, 501)), r))); mesh.setColorAt(n, new Color(1, 1, 1).multiplyScalar(0.75 + 0.45 * hash(n, 7, 501))); }); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh;
 };
-const paneStuff = (all) => new ShaderMaterial({ uniforms: { ...all }, transparent: true, premultipliedAlpha: true, depthWrite: false, side: DoubleSide, vertexShader: "attribute float luck;varying float vLuck;varying vec3 vAt,vN;void main(){vec4 q=instanceMatrix*vec4(position,1.);vAt=(modelMatrix*q).xyz;vN=normal;vLuck=luck;gl_Position=projectionMatrix*viewMatrix*vec4(vAt,1.);}",
-  fragmentShader: `precision highp float;varying float vLuck;varying vec3 vAt,vN;uniform sampler2D grain;${SKY}${FAR}
-  void main(){vec3 v=normalize(vAt-cameraPosition),n=normalize(vN+(vec3(fract(vLuck*17.),fract(vLuck*41.),fract(vLuck*73.))-.5)*.035);if(dot(n,v)>0.)n=-n;float f=.085+.915*pow(1.-clamp(dot(n,-v),0.,1.),5.);vec3 r=reflect(v,n);vec3 c=skyBare(r)*step(0.,r.y)+dustHigh*.35*airy.y*step(r.y,0.);c+=sunTint*smoothstep(.9992,.9999,dot(r,toSun))*9.;
+const paneStuff = (all) => new ShaderMaterial({ uniforms: { ...all }, transparent: true, premultipliedAlpha: true, depthWrite: false, side: DoubleSide, vertexShader: "attribute float luck,ways;varying vec3 vFrom;varying float vWays;varying float vLuck;varying vec3 vAt,vN;void main(){vec4 q=instanceMatrix*vec4(position,1.);vAt=(modelMatrix*q).xyz;vN=normal;vLuck=luck;vFrom=position;vWays=ways;gl_Position=projectionMatrix*viewMatrix*vec4(vAt,1.);}",
+  fragmentShader: `precision highp float;varying float vLuck;varying vec3 vAt,vN;uniform sampler2D grain;${SKY}${FAR}${OPEN}
+  void main(){opened();vec3 v=normalize(vAt-cameraPosition),n=normalize(vN+(vec3(fract(vLuck*17.),fract(vLuck*41.),fract(vLuck*73.))-.5)*.035);if(dot(n,v)>0.)n=-n;float f=.085+.915*pow(1.-clamp(dot(n,-v),0.,1.),5.);vec3 r=reflect(v,n);vec3 c=skyBare(r)*step(0.,r.y)+dustHigh*.35*airy.y*step(r.y,0.);c+=sunTint*smoothstep(.9992,.9999,dot(r,toSun))*9.;
   float dirt=.035+.05*texture2D(grain,vAt.xy*.05+vAt.z*.04).r;c=c*f+skyBare(vec3(v.x,abs(v.y),v.z))*dirt*.8;float a=clamp(f+dirt,0.,1.);gl_FragColor=vec4(seenFar(c/a,vAt,cameraPosition)*a,a);}` });
 
 /** `sun`: [how high, which way], in degrees; `eye`: where the pictures will be taken, for what is drawn finely. */
@@ -59,13 +57,30 @@ export const createWalk = ({ canvas, city, place = "mars", seed = 0, near = "", 
   const light = new DirectionalLight(all.sunTint.value, (5 + 1.8 * all.airy.value.x) * step(0, 12, sun[0])); light.castShadow = true; light.shadow.mapSize.set(4096, 4096); light.shadow.bias = -0.0002; light.shadow.normalBias = 0.06; scene.add(light, light.target);
   const land = createLand({ city, place, seed, near }), ground = new Mesh(land.shape, landStuff(all, soil, bars, sea)); ground.receiveShadow = true; scene.add(ground); held.push(ground.material, land.shape);
   const { parts, trees, lawns, lights } = buildCity(city), under = new Set(city.domes.map((one) => one.at)); for (const one of parts) { const mesh = new Mesh(one.shape, under.has(one.at) ? stuff : outside); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); held.push(one.shape); }
-  const put = new Matrix4(), dome = domeParts(city); if (dome) { const frame = new InstancedMesh(dome.frame, outside, city.domes.length), panes = new InstancedMesh(dome.glass, paneStuff(all), city.domes.length); city.domes.forEach((one, n) => { put.makeTranslation(one.x, 0, one.z); frame.setMatrixAt(n, put); panes.setMatrixAt(n, put); }); frame.castShadow = true; frame.receiveShadow = true; frame.frustumCulled = panes.frustumCulled = false; panes.renderOrder = 5; scene.add(frame, panes); held.push(dome.frame, dome.glass, panes.material); }
+  const put = new Matrix4(), dome = domeParts(city); if (dome) { const round = createStuff({ ...all, sandy: { value: dry * 0.55 } }, { open: true }), ways = new InstancedBufferAttribute(Float32Array.from(city.domes, ({ at }) => city.ways.reduce((sum, one) => sum + (one.from === at ? 2 ** sideOf(one.turn) : one.to === at ? 2 ** sideOf(one.turn + Math.PI) : 0), 0)), 1), frame = new InstancedMesh(dome.frame, round, city.domes.length), panes = new InstancedMesh(dome.glass, paneStuff(all), city.domes.length); for (const shape of [dome.frame, dome.glass]) shape.setAttribute("ways", ways); city.domes.forEach((one, n) => { put.makeTranslation(one.x, 0, one.z); frame.setMatrixAt(n, put); panes.setMatrixAt(n, put); }); frame.castShadow = true; frame.receiveShadow = true; frame.frustumCulled = panes.frustumCulled = false; panes.renderOrder = 5; scene.add(frame, panes); held.push(dome.frame, dome.glass, panes.material, round); }
   if (sea > -8) { const b = builder(), y = heightHere(sea), w = 4600; b.quad([[-w, y, w], [w, y, w], [w, y, -w], [-w, y, -w]], KIND.water, "#ffffff"); const shape = b.done(), mesh = new Mesh(shape, stuff); mesh.receiveShadow = true; scene.add(mesh); held.push(shape); }
-  const forest = bars.life > 0.05 ? treeSpots(land.net, seed, 12.5).flatMap((one) => { const much = treeNow(one, bars.life, sea), x = (one.x - MIDDLE.x) * METRES, z = (one.y - MIDDLE.y) * METRES; if (!much || beside(land.mids, x, z) < 14) return []; const r = one.r * METRES * much * 0.72; return [{ x, z, y: land.at(x, z) + r * 0.75, r, tall: 1.15 }]; }) : [];
-  const green = createGreen(all, stuff, { trees, forest, eye, reach: 120 * fine }); scene.add(...green.meshes); held.push(green);
-  const spots = []; for (const m of lawns) if (Math.hypot(m.x - eye.x, m.z - eye.z) < 120) for (let n = 0; n < 9000 * fine; n += 1) { const a = hash(n, 1, 71) * 6.283, r = Math.sqrt(hash(n, 2, 71)) * 53, x = m.x + Math.cos(a) * r, z = m.z + Math.sin(a) * r; if (Math.hypot(x - m.x - 14, z - m.z + 7) > 26) spots.push({ x, z }); } if (spots.length) { const grass = createGrass(all, spots); scene.add(grass.mesh); held.push(grass); }
+  const forest = bars.life > 0.05 ? treeSpots(land.net, seed, 12.5).flatMap((one) => { const much = treeNow(one, bars.life, sea), x = (one.x - MIDDLE.x) * METRES, z = (one.y - MIDDLE.y) * METRES; if (!much || land.beside(x, z) < 14) return []; const r = one.r * METRES * much * 0.72; return [{ x, z, y: land.at(x, z), r }]; }) : [];
+  const green = createGreen(all, stuff, { trees, forest }); scene.add(...green.meshes); held.push(green);
+  const grassy = lawns.map((m) => { const spots = []; for (let n = 0; n < 9000 * fine; n += 1) { const a = hash(n, 1, 71) * 6.283, r = Math.sqrt(hash(n, 2, 71)) * 53, x = m.x + Math.cos(a) * r, z = m.z + Math.sin(a) * r; if (Math.hypot(x - m.x - 14, z - m.z + 7) > 26) spots.push({ x, z }); } const grass = createGrass(all, spots); scene.add(grass.mesh); held.push(grass); return { ...m, mesh: grass.mesh }; });
+  // What is drawn finely goes along with him: whole trees, and grass in the parks beside him.
+  const beside = (x, z) => { green.near(x, z, 120 * fine); for (const one of grassy) one.mesh.visible = Math.hypot(one.x - x, one.z - z) < 120; }; beside(eye.x, eye.z);
   const stones = createStones({ ...all, stuffed: stuff }, land, soil, bars, eye); scene.add(stones); held.push(stones.geometry);
+  // The shadows round him are drawn afresh only when he has gone some way, on the same squares each time, so that they stand still. (`side` and `over`: along the picture they are kept in.)
+  const side = new Vector3(0, 1, 0).cross(toSun).normalize(), over = toSun.clone().cross(side), middle = new Vector3(); let reach = 130, last = null;
   return {
+    /** He stands at x, z: the trees, the grass and the shadows round him. `now`: whether or not he has moved. */
+    follow(x, z, now = false) {
+      if (!now && last && Math.hypot(x - last.x, z - last.z) < 14) return false; last = { x, z }; beside(x, z); const square = (2 * reach) / light.shadow.mapSize.x, set = (way) => Math.round((x * way.x + z * way.z) / square) * square, s = light.shadow.camera;
+      middle.copy(side).multiplyScalar(set(side)).addScaledVector(over, set(over)).addScaledVector(toSun, x * toSun.x + z * toSun.z); light.target.position.copy(middle); light.position.copy(middle).addScaledVector(toSun, 700); light.target.updateMatrixWorld(); Object.assign(s, { left: -reach, right: reach, top: reach, bottom: -reach, near: 100, far: 1300 }); s.updateProjectionMatrix(); light.shadow.normalBias = reach * 0.0005; renderer.shadowMap.needsUpdate = true; return true;
+    },
+    /** Everything that stands in his way: solid.js. */
+    solid() { const made = createSolid(); for (const { shape } of parts) made.add({ position: shape.attributes.position.array, stuff: shape.attributes.stuff.array, index: shape.index.array }); for (const one of [...trees.filter((tree) => !tree.bush && tree.y < 1), ...forest]) made.post(one.x, one.z, one.r * 0.085); return made; },
+    /** Drawn fuller or lighter, at once. */
+    set({ full }) { finish.set({ samples: full ? 4 : 0, shade: full }); light.shadow.mapSize.setScalar(full ? 4096 : 2048); light.shadow.map?.dispose(); light.shadow.map = null; reach = full ? 130 : 90; last = null; },
+    size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
+    /** How high he stands there. (Off the paving he steps down on to the land.) */
+    ground(x, z) { const d = land.beside(x, z); return d <= 0 ? 0 : land.at(x, z) * step(0, 4, d); },
+    sea: heightHere(sea), edge: (land.net.line.at(-1) - MIDDLE.x) * METRES * 0.9,
     renderer, scene, camera, light, all, land, lights, env, stuff, outside, finish,
     /** The camera at `from` ([x, y, z]) looking at `to`; shadows are drawn `reach` metres round `on`. */
     look(from, to, { fov = 60, reach = 150, on = null } = {}) { const { width, height } = canvas; renderer.setPixelRatio(1); renderer.setSize(width, height, false); camera.aspect = width / height; camera.fov = fov; camera.position.set(...from); camera.lookAt(...to); camera.updateProjectionMatrix(); camera.updateMatrixWorld();

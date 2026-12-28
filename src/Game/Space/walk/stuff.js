@@ -56,7 +56,9 @@ if(sandy>0.&&N.y>.6&&glass_<.5&&k!=8.){float s=smoothstep(.62-.3*sandy,.86-.25*s
 if(sandy>0.&&an.y<.5&&glass_<.5)c=mix(c,soil,smoothstep(1.6,0.,vAt.y)*sandy*.45*(.4+mid.r));
 diffuseColor.rgb=c;lean+=(fine.ba-.5)*bump_*(.3+.7*close);vec3 leans=(viewMatrix*vec4(-gu*lean.x-gv*lean.y,0.)).xyz;
 `;
-export const createStuff = (all, { both = false } = {}) => {
+/** Where a dome is left open for the passages: `ways` has a bit for each of its six sides (city.js sideOf), `vFrom` is measured from its middle. Drawn in no place inside a passage. */
+export const OPEN = `varying vec3 vFrom;varying float vWays;void opened(){float a=atan(vFrom.z,vFrom.x),k=floor((a-.5235988)/1.0471976+.5),t=a-(k*1.0471976+.5235988),l=length(vFrom.xz),w=abs(sin(t)*l)/2.92;k=mod(k+6.,6.);if(cos(t)*l>48.&&w<1.&&vFrom.y<sqrt(1.-w*w)*3.27&&mod(floor(floor(vWays+.5)/exp2(k)),2.)>.5)discard;}`;
+export const createStuff = (all, { both = false, open = false } = {}) => {
   const m = new MeshStandardMaterial({ side: both ? DoubleSide : FrontSide });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all);
@@ -68,6 +70,7 @@ export const createStuff = (all, { both = false } = {}) => {
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=glow;")
       .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nif(glass_>.9){material.specularColor=vec3(.10,.125,.13);material.specularColorBlended=material.specularColor;float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),5.);totalEmissiveRadiance*=.86*(1.-fr);}")
       .replace("#include <opaque_fragment>", "if(any(isnan(outgoingLight))||any(isinf(outgoingLight)))outgoingLight=vec3(.1);outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+    if (open) { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float ways;varying vec3 vFrom;varying float vWays;").replace("#include <project_vertex>", "#include <project_vertex>\nvFrom=transformed;vWays=ways;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${OPEN}`).replace("#include <clipping_planes_fragment>", "opened();\n#include <clipping_planes_fragment>"); }
   };
-  m.customProgramCacheKey = () => "walk-stuff"; return m;
+  m.customProgramCacheKey = () => `walk-stuff${open ? "-open" : ""}`; return m;
 };
