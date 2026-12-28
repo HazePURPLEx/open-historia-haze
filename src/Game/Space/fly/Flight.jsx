@@ -126,7 +126,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, wish }) 
     // (Police went through his ship: he reads what they took before he goes aboard.)
     if (took) { setFound(took); setStage("searched"); await new Promise((on) => { read.current = on; }); }
     const place = fliesRound(world, when.date); latest.current.onEnd();
-    if (to.dock) { latest.current.go({ place: place === "earth" ? "orbit" : place, level: 1 }); latest.current.aboard(to.key); return; }
+    if (to.dock) { latest.current.go({ place: place === "earth" ? "orbit" : place, level: 1, pick: to.key }); latest.current.aboard(to.key); return; }
     latest.current.go(place === "earth" ? { place: "orbit" } : to.key === place ? { place, spot: to.land, level: to.land ? 0 : 1 } : { colony: to.key });
   }, [leave]);
 

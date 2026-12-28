@@ -32,10 +32,10 @@ Every number is on the Rules & AI page under "Space stations".
 - The clean-up of 28 December, 22:13 ("those weapons and bases inside buildings need a clean up"): `plates.js` has steel deck, plates, gratings, cased lamps, shopfronts and lift feet for the harbour and the street; `stands.js` says what stands about in a harbour, the same for whoever walks in it and whoever flies up to it. A wide ship's legs stand under its body and no longer go through a fin (`land/ship.js`). ![Before and now](before-and-now.jpg)
 - The open solar system: `fly/scene.js` hangs a world's stations over it as he comes to it and turns them with it; leaving a station begins before its harbour (`system/inGame.js`, `docked`). Police look through his ship on the day he arrives by himself too (`police.js`, `withCome`).
 - A station throws its shadow on itself twice as finely as a ship, with smooth edges (`shadow` in `fly/ships.js`; ships are as they were).
-- A mend for everybody on foot: in `888e80dea` the new coated glass (`blue`, kind 16 in `walk/stuff.js`) was drawn for every kind above it as well, so the steel here and the stone, tiles and water of `walk/isles` came out as flat glass. It is for 16 alone now.
 - Walking about in it: `aboard.js` and `StationWalk.jsx`; the counters in `counters.jsx`; the cards in `StationsHere.jsx`. An Outpost has no street: its counters are on the card.
 - Flying: `fly/scene.js` and `fly/Flight.jsx` dock, and tell distance and speed in metres beside a station.
 - The map of space draws every station round every world (`spaceView.js`, `zoom/shipsOn.js`). A press opens its card. A docked ship is shown with its station.
+- A station pressed on the map has the small card of the clear view: whose it is, how many live there, what it brings, and one button. Where his ship is over another world that is Go there or Fly there; over the same world it is **Dock**, and his ship comes to it and goes in by itself; docked there it is Go aboard, or Counters at a small one (`stations/door.js`, tried in the game). ![The small card](card.jpg)
 - One length for everything: 6.4 m to a length of the flight (`src/runtime/space/shipSizes.js`). The Kestrel is 16 m long, a person 1.8 m, a Wheel 270 m.
 
 ## Tests
