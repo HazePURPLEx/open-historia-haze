@@ -14,5 +14,6 @@ Shown in the hand on foot (src/Game/Space/arms/made.js).
 Built by us after shapes of others, with no file of theirs in the game
 (src/Game/Space/arms/rifles/): eighteen rifles after the "Sci-Fi Rifles Catalog"
 by neetu1985.com, and five after "Azure Railgun", "Azure Pulse Cannon", "Quantum
-Entanglement Rifle", "Azure Stormcaster" and "Try It Out", all from Meshy, CC0 1.0
+Entanglement Rifle", "Azure Stormcaster" and "Try It Out". The rocket launcher
+(launcher.js) after "AT-2X Battlefield Dominator". All of these from Meshy, CC0 1.0
 (public domain).

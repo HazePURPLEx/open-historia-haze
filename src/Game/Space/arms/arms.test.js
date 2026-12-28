@@ -3,7 +3,7 @@ import fs from "node:fs";
 import { test } from "node:test";
 import { normalizeCharacter } from "../../../runtime/character.js";
 import { withItemInside, withItemState } from "../../../runtime/belongings.js";
-import { ARMS, armLookOf, ARM_LOOKS, armsWithHim, looksFor } from "../../../runtime/carriedArms.js";
+import { ARMS, armLookOf, ARM_LOOKS, armsOfThe, armsWithHim, CARRIED_BY, looksFor } from "../../../runtime/carriedArms.js";
 import { createHunter, hitHunter, HUNTER, hurtHunter, stepHunter } from "./foes.js";
 import { createOne, createWays, FOLK, hears, hurtOne, stepOne } from "./folk.js";
 import { readMade, isMade } from "./made.js";
@@ -11,6 +11,7 @@ import { createArm, isBuilt } from "./models.js";
 import { cityOf } from "../walk/plan.js";
 import { createTally } from "./tally.js";
 import { createAir, LEAK } from "./leak.js";
+import { flownIn, harmAt } from "./rockets.js";
 import { createShooter, waysOf } from "./shooter.js";
 
 const KIT = () => normalizeCharacter({ possessions: [
@@ -35,6 +36,12 @@ test("nothing ever runs empty or has to be loaded; R loads it, and a shot stops 
 });
 test("R pressed just after a shot is not lost", () => { const g = createShooter({ kind: "shotgun" }); run(g, 0.5, {}); g.step(1 / 60, { fire: true }); g.step(1 / 60, { load: true }); run(g, 1.2, {}); assert.equal(g.loading, true); });
 test("the coil rifle charges first", () => { const c = createShooter({ kind: "coil" }); run(c, 0.5, {}); assert.deepEqual(run(c, 0.35, { fire: true }).map((one) => one.type), ["charge", "shot"]); });
+test("the launcher fires one rocket at a time, which takes its time, and hits less the further off", () => {
+  const g = createShooter({ kind: "launcher" }), { launcher } = ARMS; run(g, 0.5, {}); assert.equal(count(run(g, 10, { fire: true }), "shot"), 1, "one press, one rocket"); g.step(1 / 60, {}); let shots = 0; for (let n = 0; n < 600; n += 1) shots += count(g.step(1 / 60, { fire: n % 2 === 0 }), "shot"); assert.ok(shots >= 4 && shots <= 5, `${shots} in ten seconds`);
+  g.step(1 / 60, { load: true }); assert.equal(g.loading, false, "nothing to load");
+  assert.equal(flownIn(0, launcher.flies), 0); assert.ok(flownIn(0.25, launcher.flies) < 0.25 * launcher.flies); assert.ok(Math.abs(flownIn(1.5, launcher.flies) - flownIn(0.5, launcher.flies) - launcher.flies) < 1e-9);
+  assert.deepEqual([0, 3, 6, 9].map((far) => harmAt(300, far, 6)), [300, 150, 0, 0]); assert.equal(harmAt(300, 0, 0), 0, "a struck rule hits nobody near");
+});
 test("aimed shots go where he looks, and none goes further off than the weapon says", () => { const way = [0.6, 0.0, -0.8]; for (const one of Object.values(ARMS)) for (const aim of [0, 1]) for (const to of waysOf(one, aim, way)) assert.ok((Math.acos(Math.min(1, to[0] * way[0] + to[1] * way[1] + to[2] * way[2])) * 180) / Math.PI <= one.wide[aim] + 0.01); });
 test("a hunter finds him, bites, can be hit in the head and dies once", () => {
   const h = createHunter({ x: 0, z: -40, turn: 0, luck: 0.4 }), me = { x: 0, z: 0 }; let bitten = 0, t = 0; while (t < 14 && !bitten) { bitten += stepHunter(h, 1 / 60, { me, ground: () => 0 }); t += 1 / 60; } assert.equal(bitten, HUNTER.bite); assert.ok(t > 4 && t < 12, `${t}`);
@@ -59,9 +66,11 @@ test("people hear a shot and run out through a passage; whoever is shut in choke
   air.hit(0, 1, 500, [40, 5, 0]); while (air.domes[0].air > 0.3) air.step(1); const left = createOne({ x: 0, z: 5 }); for (let t = 0; t < 200; t += 1 / 10) { air.step(1 / 10); stepOne(left, 1 / 10, all); } assert.equal(left.health, 0); assert.equal(left.choked, true);
 });
 test("a look is only a look: kept in the save, only for its own kind, and every one has its files or is built", () => {
-  const c = normalizeCharacter(JSON.parse(JSON.stringify(normalizeCharacter({ possessions: [{ id: "a", name: "A", arm: "pistol", armLook: "hazard" }, { id: "b", name: "B", arm: "pistol", armLook: "gold" }, { id: "c", name: "C", arm: "rifle", armLook: "hazard" }] })))), [a, b, r] = c.possessions; assert.deepEqual([a.armLook, b.armLook, r.armLook], ["hazard", undefined, undefined]); assert.deepEqual([armLookOf(a), armLookOf(b), armLookOf(r)], ["hazard", "calibrator", "plain"]);
+  const c = normalizeCharacter(JSON.parse(JSON.stringify(normalizeCharacter({ possessions: [{ id: "a", name: "A", arm: "pistol", armLook: "hazard" }, { id: "b", name: "B", arm: "pistol", armLook: "gold" }, { id: "c", name: "C", arm: "rifle", armLook: "hazard" }] })))), [a, b, r] = c.possessions; assert.deepEqual([a.armLook, b.armLook, r.armLook], ["hazard", undefined, undefined]); assert.deepEqual([armLookOf(a), armLookOf(b), armLookOf(r)], ["hazard", "calibrator", "patrol"]);
   // A look that isn't open isn't his to choose, unless the weapon came with it.
-  assert.deepEqual(looksFor({ arm: "rifle" }).map((one) => one.id), ["plain"]); assert.deepEqual(looksFor({ arm: "rifle", armLook: "reef" }).map((one) => one.id), ["plain", "reef"]);
+  assert.deepEqual(looksFor({ arm: "rifle" }).map((one) => one.id), ["patrol", "warden", "plain"]); assert.deepEqual(looksFor({ arm: "rifle", armLook: "reef" }).map((one) => one.id), ["patrol", "warden", "plain", "reef"]);
+  // Every look but our own make belongs to somebody, and what he can choose is what people make, or lay hands on.
+  const owned = Object.values(CARRIED_BY).flat(); assert.deepEqual(Object.values(ARM_LOOKS).flat().map(({ id }) => id).filter((id) => id !== "plain" && !owned.includes(id)), []); for (const who of Object.keys(CARRIED_BY)) assert.ok(armsOfThe(who).every(({ kind, look }) => ARM_LOOKS[kind].some((one) => one.id === look)), who); assert.deepEqual(armsOfThe("ouranth"), []); assert.deepEqual(armsOfThe("ash"), [{ kind: "coil", look: "ash" }]);
   assert.deepEqual(Object.keys(ARM_LOOKS), Object.keys(ARMS)); const files = new URL("../../../../public/space-age/arms/", import.meta.url), all = Object.values(ARM_LOOKS).flat().map(({ id }) => id).filter((id) => id !== "plain"); assert.equal(new Set(all).size, all.length); assert.equal(isMade("plain"), false);
   for (const id of all.filter(isMade)) { const file = fs.readFileSync(new URL(`${id}.bin`, files)), made = readMade(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)); assert.ok(made.parts.body && made.parts.slide && made.parts.trigger && made.parts.mag, id); for (const name of ["colour", "faces", "surface", "glow"]) assert.ok(fs.existsSync(new URL(`${id}-${name}.webp`, files)), `${id} ${name}`); }
   // The others are built: whole numbers everywhere, the muzzle in front, the eye over it, a hand under it.

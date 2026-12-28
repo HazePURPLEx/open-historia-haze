@@ -11,7 +11,7 @@ export const createSparks = (scene, { ground, light, caseStuff }) => {
     fragmentShader: "precision highp float;varying vec4 vMore;varying vec3 vTint;uniform vec3 sun;void main(){vec2 q=gl_PointCoord*2.-1.;float r=dot(q,q);if(r>1.||vMore.w<=0.)discard;float lump=.75+.25*sin(q.x*5.+vMore.z*40.)*cos(q.y*4.+vMore.z*23.);float a=vMore.w*mix(pow(1.-r,1.4)*lump,smoothstep(1.,.2,r),vMore.y);vec3 c=vTint*mix(sun*(.8+.3*q.y*-1.),vec3(1.),vMore.y);gl_FragColor=vec4(c*a,a*(1.-vMore.y*.85));}" });
   const cloud = new Points(shape, stuff); cloud.frustumCulled = false; cloud.renderOrder = 12; scene.add(cloud);
   const put = (row) => { Object.assign(rows[next], { grow: 0, drag: 1, fall: 9.8, lit: 0, luck: Math.random(), hard: false, ...row, whole: row.life }); next = (next + 1) % MANY; }, wild = (k) => (Math.random() - 0.5) * 2 * k, colour = (hex) => new Color(hex).toArray();
-  const DUST = colour("#b0714a"), SMOKE = colour("#9a958e"), MIST = colour("#e8ecee"), HOT = [9, 4.2, 1.2], BLOOD = colour("#8a3b0c"), DROP = colour("#d2741a"), RED = colour("#4a0b08");
+  const DUST = colour("#b0714a"), SMOKE = colour("#9a958e"), SOOT = colour("#2c2825"), MIST = colour("#e8ecee"), HOT = [9, 4.2, 1.2], BLOOD = colour("#8a3b0c"), DROP = colour("#d2741a"), RED = colour("#4a0b08");
   // Trails: thin flat strips from the muzzle to where it went, always turned to the eye.
   const tp = new Float32Array(TRAILS * 12), tq = new Float32Array(TRAILS * 12), td = new Float32Array(TRAILS * 16), trails = Array.from({ length: TRAILS }, () => ({ life: 0 })), ts = new BufferGeometry(), index = []; let nextTrail = 0;
   for (let n = 0; n < TRAILS; n += 1) { const k = n * 4; index.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); } ts.setAttribute("position", new BufferAttribute(tp, 3).setUsage(DynamicDrawUsage)); ts.setAttribute("other", new BufferAttribute(tq, 3).setUsage(DynamicDrawUsage)); ts.setAttribute("dress", new BufferAttribute(td, 4).setUsage(DynamicDrawUsage)); ts.setIndex(index);
@@ -31,6 +31,20 @@ export const createSparks = (scene, { ground, light, caseStuff }) => {
     smoke([x, y, z], way, much = 1) { for (let k = Math.round(3 * much); k > 0; k -= 1) put({ x, y, z, vx: way[0] * (1 + Math.random() * 2) + wild(0.25), vy: way[1] + 0.25 + wild(0.2), vz: way[2] * (1 + Math.random() * 2) + wild(0.25), life: 0.5 + Math.random() * 0.5, size: 0.035, grow: 0.42, drag: 3.4, fall: -0.5, alpha: 0.13, tint: SMOKE }); },
     /** White mist of air that streams out: from where, which way, for how long, how big at first and how much bigger it grows. */
     mist([x, y, z], [vx, vy, vz], life, size, grow, alpha) { put({ x, y, z, vx, vy, vz, life, size, grow, drag: 0.7, fall: 0, alpha, tint: MIST }); },
+    /** What a rocket leaves behind it on its way, and the fire at its end. */
+    wake([x, y, z], way) { put({ x, y, z, vx: wild(0.35) - way[0] * 3, vy: wild(0.3) + 0.2 - way[1] * 3, vz: wild(0.35) - way[2] * 3, life: 0.9 + Math.random() * 0.7, size: 0.14, grow: 0.75, drag: 2.4, fall: -0.15, alpha: 0.32, tint: MIST }); },
+    flame([x, y, z], way) { for (let k = 0; k < 3; k += 1) put({ x: x - way[0] * k * 0.16, y: y - way[1] * k * 0.16, z: z - way[2] * k * 0.16, vx: -way[0] * 9, vy: -way[1] * 9, vz: -way[2] * 9, life: 0.05, size: 0.24 - k * 0.05, alpha: 0.9, lit: 1, fall: 0, tint: HOT }); },
+    /** A rocket bursts there: a ball of fire, black smoke that rises, splinters, dust along the ground. `n`: which way what it hit faces; `wide`: how far it hits. */
+    blast([x, y, z], n = [0, 1, 0], wide = 6) {
+      const s = Math.sqrt(wide / 6), out = (v, up = 0) => { const a = Math.random() * 6.2832, h = Math.random() * 2 - 1, r = Math.sqrt(1 - h * h); return { vx: (Math.cos(a) * r + n[0] * 0.7) * v, vy: (h + n[1] * 0.7) * v + up, vz: (Math.sin(a) * r + n[2] * 0.7) * v }; };
+      x += n[0] * 0.9; y += n[1] * 0.9; z += n[2] * 0.9; put({ x, y, z, vx: 0, vy: 0, vz: 0, life: 0.12, size: 3 * s, grow: 3 * s, fall: 0, alpha: 0.8, lit: 1, tint: [5, 2.6, 0.8] });
+      // (The smoke first, so that the fire is drawn over it.)
+      for (let k = 0; k < 24; k += 1) put({ x, y, z, ...out((1.5 + Math.random() * 6) * s, 1.2), life: 2.2 + Math.random() * 2.4, size: (0.8 + Math.random() * 0.6) * s, grow: 3.6 * s, drag: 2, fall: -0.7, alpha: 0.8, tint: k % 3 ? SOOT : SMOKE });
+      for (let k = 0; k < 26; k += 1) put({ x, y, z, ...out((2 + Math.random() * 9) * s, 1.4), life: 0.4 + Math.random() * 0.5, size: (0.5 + Math.random() * 0.6) * s, grow: 1.9 * s, drag: 3.4, fall: -1.5, alpha: 0.95, lit: 1, tint: k % 3 ? [2.6, 0.55, 0.05] : [4.4, 1.5, 0.25] });
+      for (let k = 0; k < 44; k += 1) put({ x, y, z, ...out((6 + Math.random() * 16) * s, 3), life: 0.5 + Math.random() * 0.8, size: 0.03 + Math.random() * 0.03, drag: 0.8, alpha: 1, lit: 1, tint: HOT, hard: true });
+      for (let k = 0; k < 30; k += 1) put({ x, y, z, ...out((3 + Math.random() * 8) * s, 3.4), life: 1.2 + Math.random(), size: 0.04 + Math.random() * 0.09, drag: 0.3, alpha: 1, tint: SOOT, hard: true });
+      if (n[1] > 0.5) for (let k = 0; k < 24; k += 1) { const a = (k / 24) * 6.2832, v = (9 + Math.random() * 4) * s; put({ x, y: y - 0.6, z, vx: Math.cos(a) * v, vy: 0.3, vz: Math.sin(a) * v, life: 0.9 + Math.random() * 0.6, size: 0.5, grow: 2.2 * s, drag: 3, fall: -0.1, alpha: 0.32, tint: DUST }); }
+    },
     ember([x, y, z]) { put({ x, y, z, vx: wild(1.4), vy: Math.random() * 1.6, vz: wild(1.4), life: 0.3, size: 0.014, drag: 1, alpha: 1, lit: 1, tint: HOT, hard: true }); },
     dust(x, y, z) { put({ x: x + wild(0.2), y: y + 0.05, z: z + wild(0.2), vx: wild(0.5), vy: 0.4, vz: wild(0.5), life: 0.9, size: 0.16, grow: 0.6, drag: 2, fall: 0.3, alpha: 0.28, tint: DUST }); },
     /** A streak from a to b for `life` seconds. `steady`: as bright until it goes. */

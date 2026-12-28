@@ -78,6 +78,8 @@ export const NUMBERS = Object.freeze([
   { id: "n-dome-dead", usual: 50, none: 0, high: 100, text: "Of the people who live under a dome that loses its air, {n} in 100 die." },
   { id: "n-dome-mood", usual: 25, none: 0, text: "Where the people of a colony speak for themselves, they like you {n} points less, out of 100, for each dome that lost its air by your hand." },
   { id: "n-shot-mood", usual: 5, none: 0, text: "Where the people of a colony speak for themselves, they like you {n} points less, out of 100, for each of them you kill." },
+  { id: "n-rocket-wide", usual: 6, none: 0, text: "A rocket from a rocket launcher hits everybody within {n} metres of where it bursts, unless a wall stands between, and bursts the glass of a dome that near. It never hurts you." },
+  { id: "n-rocket-harm", usual: 300, none: 0, text: "A rocket does {n} of harm in the middle and less the further off. Somebody has 100 of health, and a pane of a dome bursts at 100." },
   { id: "n-bodies", usual: 2, text: "A time skip founds at most {n} new government bodies by itself." },
   { id: "n-dev", usual: 1, only: true, text: "Dev mode can be switched on under Cheats, in Dev mode. While it is on, any superweapon can be put at any star, for nothing, and does what you tell it at once; the great works cost nothing and need nothing first; any ship can be built for nothing; what you build in Space is finished at once; ships and you yourself arrive the day you go; and land on the Atlas is free, and built on at once. You can also set your money and the date, find all research, and have a colony, a region of the galaxy or a home anywhere." },
 ]);
