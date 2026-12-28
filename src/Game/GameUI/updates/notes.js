@@ -105,6 +105,21 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // The middle of the map high over the galaxy (Game/Space/zoom/levels.js `outwards`, `inGalaxy`).
+  {
+    id: "2026-12-space-map-steady",
+    kind: "minor",
+    date: "2026-12-28",
+    banners: [{
+      title: "The map of space stays with you",
+      items: [
+        "Scroll out anywhere in the galaxy and the map stays over that spot. It used to throw you far out into empty, black space.",
+        "Scrolling and dragging stop at the edge of the galaxy, so you can't get lost outside it.",
+        "Scroll in near the edge and you come to a star there, and not to the last star you visited.",
+        "When you fly back to a star from far away, the map rises, crosses over and comes down, so you see where you are going.",
+      ],
+    }],
+  },
   // Black holes and comets as things in space (docs/integration/space-age/next/looks.md).
   {
     id: "2026-12-space-in-motion",

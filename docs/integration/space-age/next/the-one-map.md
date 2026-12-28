@@ -38,6 +38,8 @@ He scrolls from the Earth's own map up into space and on, without a seam: **the 
 These came out of faults he or a tester hit. Break one and the fault is back.
 
 - **Nothing locks and nothing spins by itself.** The view never pulls against his wheel or hand, and a world never turns faster than the eye follows. A world turns slowly by itself only while all of it is seen, never under Reduce motion, never while he holds it. A spot is held under the pointer (`hold`, `turnTo`) only once the picture itself is close: held from far off, it made the world spin.
+- **High above, the middle is a spot of the galaxy, not a distance from a star.** `off` in `zoomView.js` is measured from the star he is at, in screens: from another part of the galaxy it is huge, and one turn outwards threw him hundreds of thousands of light years into nothing (the owner, 28 December 2026). So scrolling out goes by `outwards` (`levels.js`), and nothing goes past the edge (`inGalaxy`): there are no stars there, so scrolling in took him back to the last one he had visited.
+- **A flight cut short stays where it is** (`stopHere`), and a flight back to his own star from far away rises first, as one to another star does.
 - **One turn of the wheel goes to one place.** The star or world he began on is kept till he pauses (450 ms), whatever passes under the pointer.
 - **A gas giant has no ground.** He comes close and no nearer; "down" there is its largest moon, drawn beside it (`moonOf`). To the game both are one place.
 - **No CSS transition on anything placed by hand** (names, pins, the ring, signs: `transition: none`). They are moved in every picture; with a transition they trail behind the map, which is worst in Firefox.
