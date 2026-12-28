@@ -2042,7 +2042,8 @@ const EditorDrawer = ({
   );
 };
 
-const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debugOpen }) => {
+// `sign`: what stands after Exit Game (the Dev mode sign).
+const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debugOpen, sign = null }) => {
   const {
     activeGame,
     activeGameId,
@@ -4354,6 +4355,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           >
             ⌂ Exit Game
           </button>
+          {sign}
         </div>
       )}
 
@@ -4383,6 +4385,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
           >
             ⌂
           </button>
+          {sign}
         </div>
       )}
 

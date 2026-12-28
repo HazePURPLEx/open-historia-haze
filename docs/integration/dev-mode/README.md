@@ -2,7 +2,7 @@
 
 The owner, 28 December 2026: "lets just create a quick cheat mode - allows me to use any weapons - so we can test", "the cheatmode should allow me to do anything", "call it dev mode actually".
 
-One switch: ☰, Cheats, Dev mode. It is off in every game until it is switched on, is saved with the game (`world.devMode`), and while it is on a sign, "Dev mode", stands at the foot of the screen, over Space too. Pressed, the sign opens the page. There is no key for it and nothing is hidden. It isn't offered in a shared game, like the rest of Cheats.
+One switch: ☰, Cheats, Dev mode. It is off in every game until it is switched on, is saved with the game (`world.devMode`), and while it is on a sign, "Dev mode", stands in the top row beside Exit Game, in Space too. Pressed, the sign opens the page. There is no key for it and nothing is hidden. It isn't offered in a shared game, like the rest of Cheats.
 
 ## What it does
 

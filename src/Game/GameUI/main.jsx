@@ -986,7 +986,8 @@ const Main = ({
           setSettingsScope("app");
           setSettingsInitialSection("general");
           setIsSettingsOpen(true);
-        }} debugOpen={isDebugConsoleOpen} onOpenDebugConsole={openDebugConsole} />
+        }} debugOpen={isDebugConsoleOpen} onOpenDebugConsole={openDebugConsole}
+          sign={activeGame?.id && gameEntered && !sharedRole ? <DevModeSign onOpen={() => openCheats({ tool: "dev-mode" })} /> : null} />
         {/* The game's own controls, and with them everything they run (the
             date widget runs the game), are mounted when a game is opened and
             not before: at startup the menu above is all there is. */}
@@ -1096,7 +1097,6 @@ const Main = ({
           <LazyCheatsPanel key={activeGame?.id} open={isCheatsOpen && gameEntered && !sharedRole && !mainMenuOpen} onClose={() => setIsCheatsOpen(false)} onForceHost={setForceHost} startAt={cheatsAt} />
         </Presence>
       </Suspense>
-      {activeGame?.id && gameEntered && !sharedRole && !mainMenuOpen && <DevModeSign onOpen={() => openCheats({ tool: "dev-mode" })} />}
       <Suspense fallback={null}>
         <Presence open={isDebugConsoleOpen}>
           <LazyDebugConsole open={isDebugConsoleOpen} onClose={closeDebugConsole} allowWorldExport={gameEntered&&!mainMenuOpen&&!hasNoGames} />

@@ -38,7 +38,7 @@ export function VaultCard({ world, when, said }) {
     <VaultDoor open={Boolean(vault.opened)} moves={now && !reduceMotionEnabled()} />
     {vault.opened ? <>
       <div className="oh-space-line"><span>You opened it on</span><b data-no-translate="">{daySaid(vault.opened)}</b></div>
-      <p>Faster than light is yours: {GIVES.join(" and ")}. It holds a star too, and you know which one it is.</p>
+      <p>It gave you {GIVES.join(" and ")}, the way to faster than light. Warp One is next, and you find it yourself. It holds a star too, and you know which one it is.</p>
     </> : <>
       <p className="oh-space-says">{here ? (has ? "You stand at the door, and your ring is warm." : "You stand at the door. It stays shut.") : "Under Reiner Gamma, the pale swirl nobody on the Earth can explain."}</p>
       <div className="oh-space-line"><span>You, there yourself</span><b>{here ? "Yes" : "Not yet"}</b></div>

@@ -32,9 +32,9 @@ import { GoodFor, NotKnown } from "./stars/GoodFor.jsx";
 import { SeeWay } from "./SeeWay.jsx";
 import { SendHere } from "./stars/SendHere.jsx";
 import { VaultCard } from "./VaultCard.jsx";
+import { RelicsHere } from "./Wares.jsx";
 import { WorkIt } from "./weapons/AtWork.jsx";
 import { DestroyIt, FreezeIt, GoneCard, MoonCard } from "./weapons/Weapons.jsx";
-import { RelicsHere } from "./Wares.jsx";
 
 export function WorldCard({ at, ...more }) {
   const { place, spot } = at, shared = { place, ...more };

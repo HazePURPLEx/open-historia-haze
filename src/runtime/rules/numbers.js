@@ -2,6 +2,7 @@
 // The rules that aren't told to the AI but worked out by the code: how many, how often, how long. They stand on the Rules & AI page beside the others
 // (GameUI/BuiltInRules.jsx), and what a scenario makes of one is kept with them (world.builtInRules, builtIn.js), as a number. Deleted, there is no such
 // limit. Left alone, each is what it always was. Pure.
+import { GALAXY_DIALS, RESEARCH, TREE_DIALS, WORK_DIALS } from "../space/age/dials.js";
 import { changesOf } from "./builtIn.js";
 
 export const NUMBERS = Object.freeze([
@@ -196,7 +197,30 @@ export const SPACE_GOODS = Object.freeze([
   part("g-fuel-price", 2, "It pays £{n} billion a month for it.", { high: 99999999 }),
   part("g-fuel-need", 14, "It needs you {n} points more while it gets it."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...SPACE_GOODS, ...MOSTS].map((one) => [one.id, one]));
+// The climb to the stars (runtime/space/age/deeds.js, tree.js, galaxy.js and works.js; the usual ones that dials.js has are read from there).
+const whole = (id, usual, text) => ({ id, usual, text, none: 0, high: 99999999 }), LEVELS = [3, 4, 5, 6, 7, 8, 9, 10];
+export const SPACE_CLIMB = Object.freeze([
+  whole("c-antimatter", 2, "The Antimatter Engine can begin once people of yours live on {n} worlds. Deleted, it needs none."),
+  whole("c-antimatter-people", 1000, "A world counts for that once {n} people live on it."),
+  whole("c-warp1", 50000, "Warp One can begin once a colony of yours has {n} people."),
+  whole("c-warp2", 3, "Warp Two can begin once your people live at {n} stars besides the Sun."),
+  whole("c-wormhole", 5, "The First Wormhole can begin once your people live at {n} stars besides the Sun."),
+  whole("c-warp3", 8, "Warp Three can begin once your people live at {n} stars besides the Sun."),
+  whole("c-far", 12, "The Far Door can begin once your people live at {n} stars besides the Sun."),
+  whole("c-second", 1, "Worlds you have made green before Second Earths can begin: {n}."),
+  whole("c-worldmaker", 3, "Worlds you have made green before Worldmaker can begin: {n}."),
+  whole("c-seeds", 10, "City Seeds can begin once a world of yours has {n} million people."),
+  whole("c-worldships", 1000, "Worldships can begin once a world of yours has {n} million people."),
+  whole("c-gates", 1, "Regions of the galaxy you need before Star Gates can begin: {n}."),
+  whole("c-seedships", 1, "Regions of the galaxy you need before Seed Ships can begin: {n}."),
+  whole("c-thousand", 10, "Regions of the galaxy you need before A Thousand Doors can begin: {n}."),
+  whole("c-region", 5, "Your first region of the galaxy begins once your people live at {n} stars besides the Sun. Deleted, it begins with the first."),
+  whole("c-door", GALAXY_DIALS.door / 1e9, "Opening a region costs £{n} billion, times the square of how many regions you will then have."),
+  ...LEVELS.map((level) => whole(`c-least-${level}`, RESEARCH.least[level - 1], `A discovery of level ${level} takes at least about {n} days, whatever you spend. Some lines take a little longer, and some less.`)),
+  ...LEVELS.filter((level) => level > 4).map((level) => whole(`c-days-${level}`, TREE_DIALS.days[level - 1], `Research in a space discovery of level ${level}: {n} days for one plain researcher. Your minds, machines and laboratories do many days in one.`)),
+  ...WORK_DIALS.steps.map(({ regions, works }, step) => whole(`c-works-${step}`, regions, `Regions you need for the great works that ${works ? `take ${works} finished before them` : "come first"}: {n}.`)),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...SPACE_GOODS, ...SPACE_CLIMB, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

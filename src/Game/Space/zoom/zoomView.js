@@ -218,7 +218,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   };
   // A star he has folded (runtime/space/age/weapons.js) is drawn as a black hole wherever it is, and keeps its worlds. Its dark is half as wide as our Sun, so that its light stays inside the first of those.
   const holed = (one) => Boolean(has.weapons.holes[one.key]), folded = (all, v) => {
-    if (!Object.keys(has.weapons.holes).length) return all; const out = all.map((row) => (holed(row.one) ? { ...row, one: { ...row.one, hole: true, great: false, roll: hashed(row.one.key) * 1.2 - 0.6, warm: hashed(`${row.one.key}:warm`) }, size: Math.max(((STAR * 0.5) / v.far) * row.at.k, H * 0.003) } : row));
+    if (!Object.keys(has.weapons.holes).length) return all; const out = all.map((row) => (holed(row.one) ? { ...row, one: { ...row.one, hole: true, great: false, roll: hashed(row.one.key) * 1.2 - 0.6, rise: 0.14 + 0.6 * hashed(`${row.one.key}:rise`), warm: hashed(`${row.one.key}:warm`) }, size: Math.max(((STAR * 0.5) / v.far) * row.at.k, H * 0.003) } : row));
     if (holed(star) && !all.some(({ one }) => one.key === star.key)) { const at = seenAt(v, W, H, star.x, star.y); out.push(...folded([{ one: star, rx: (star.x - v.x) / v.far, ry: (star.y - v.y) / v.far, at, seen: 1, size: 0 }], v)); } return out;
   };
   const laid = new Map(), farStar = (one) => { if (!laid.has(one.key)) laid.set(one.key, { ...one, x: one.spot.x, y: one.spot.y, picked: true }); return laid.get(one.key); };

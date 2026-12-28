@@ -82,7 +82,6 @@ export function DevModeView({ header, title, subtitle, navigateTool, closePanel 
         <li>You can set your money, and find all research.</li>
         <li>Each change you make here is in Record of changes in You, Settings, and can be undone there.</li>
       </ul>
-      {said.text && <p role={said.failed ? "alert" : "status"} className="oh-dev-said" data-failed={said.failed ? "" : undefined}>{said.text}</p>}
       {on && <>
         <PutWeapon {...{ world, date, busy, write, closePanel }} />
         <Money {...{ world, player, busy, write }} />
@@ -102,6 +101,7 @@ export function DevModeView({ header, title, subtitle, navigateTool, closePanel 
           <div className="oh-dev-row"><button type="button" disabled={busy} onClick={() => navigateTool("forces")}>Place any army or weapon</button><button type="button" disabled={busy} onClick={() => navigateTool("annex-regions")}>Take any region</button></div>
         </section>
       </>}
+      {said.text && <p role={said.failed ? "alert" : "status"} className="oh-dev-said" data-failed={said.failed ? "" : undefined}>{said.text}</p>}
     </div>
   </>;
 }

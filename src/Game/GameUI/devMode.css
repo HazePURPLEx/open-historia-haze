@@ -18,8 +18,10 @@
 .oh-dev-switch i::after { background: #f4f4f5; border-radius: 50%; content: ""; height: 18px; left: 3px; position: absolute; top: 3px; transition: transform .15s; width: 18px; }
 .oh-dev-switch[aria-checked=true] i { background: #c8611f; }
 .oh-dev-switch[aria-checked=true] i::after { transform: translateX(20px); }
-.oh-dev p.oh-dev-said { color: var(--oh-ui-text, #f4f4f5); }
+/* (In sight wherever on the page he pressed.) */
+.oh-dev p.oh-dev-said { background: var(--oh-ui-overlay, #202023); border-top: 1px solid var(--oh-ui-line, rgba(255, 255, 255, .13)); bottom: 0; color: var(--oh-ui-text, #f4f4f5); font-weight: 650; padding: 10px 0; position: sticky; }
 .oh-dev p.oh-dev-said[data-failed] { color: #fca5a5; }
-/* (Over Space too, which lies at 10001, and under the Cheats window at 10045.) */
-.oh-dev-sign { background: #c8611f; border: 0; border-radius: 999px; bottom: calc(.75rem + env(safe-area-inset-bottom, 0px)); color: #fff; cursor: pointer; font: 700 .74rem/1 system-ui, sans-serif; left: calc(.75rem + env(safe-area-inset-left, 0px)); padding: .45rem .75rem; position: fixed; z-index: 10040; }
+/* (In the top row, after Exit Game.) */
+.oh-dev-sign { background: #c8611f; border: 0; border-radius: 12px; color: #fff; cursor: pointer; font: 700 .72rem/1 sans-serif; min-height: 2.85rem; padding: 0 .85rem; white-space: nowrap; }
+.oh-dev-sign:hover { background: #b0541a; }
 @media (prefers-reduced-motion: reduce) { .oh-dev-switch i::after { transition: none; } }
