@@ -8,57 +8,84 @@ import * as THREE from "three";
 export const FOOT = 6.4;
 // He may set down when he is no higher than this over the ground; a free place is flat for so far round him; and his ship keeps so far over whatever stands below it.
 export const LAND = 260, ROOM = 11, PAD = 100, CLEAR = 9;
-// Where he may go: so far from the middle of the place, and further the higher he is.
-const NEAR = 2300, WIDER = 3.5;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, low, high) => Math.max(low, Math.min(high, v)), ease = (rate, dt) => 1 - Math.exp(-rate * dt), turnBy = (x, y, z, by) => new THREE.Quaternion().setFromAxisAngle(V(x, y, z), by);
 export const smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
 
 // --- Between the world as fly/ has it and the ground here
-/** `lng`, `lat`: the place on its ball; `r`: how large the ball is there, `km` how long a length of it is, `low` how near its ground fly/ lets him come. */
-export const siteOn = ({ lng, lat, r, km, low }) => {
+/** `lng`, `lat`: the place on its ball; `r`: how large the ball is there, `km` how long a length of it is, `low` how near its ground fly/ lets him come; `high`: how high the ground of the place lies over the
+    world's own zero. The ball of fly/ is smooth. It stands for ground that lies `shown` high: that of the place he is over, so that as many kilometres are left to it as to the real one. */
+export const siteOn = ({ lng, lat, r, km, low, high = 0, home = false }) => {
   const a = (lng * Math.PI) / 180, b = (lat * Math.PI) / 180, up = V(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)), east = V(Math.cos(a), 0, -Math.sin(a)), south = east.clone().cross(up);
-  const turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(east, up, south)), back = turn.clone().invert(), unit = km * 1000, radius = r * unit;
-  return {
-    radius, unit, top: low * unit, turn,
+  const turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(east, up, south)), back = turn.clone().invert(), unit = km * 1000, radius = r * unit + high;
+  const site = {
+    lng, lat, home, high, shown: high, up, radius, unit, top: low * unit, turn,
     /** A place, a way and a turn of fly/, here; and back. */
-    here: (at) => { const p = at.clone().applyQuaternion(back).multiplyScalar(unit); p.y -= radius; return p; }, wayHere: (way) => way.clone().applyQuaternion(back).multiplyScalar(unit), turnHere: (one) => back.clone().multiply(one),
-    there: (at) => V(at.x, at.y + radius, at.z).divideScalar(unit).applyQuaternion(turn), wayThere: (way) => way.clone().divideScalar(unit).applyQuaternion(turn), turnThere: (one) => turn.clone().multiply(one),
+    here: (at) => { const p = at.clone().applyQuaternion(back).multiplyScalar(unit), l = p.length(); p.setLength(l + site.shown); p.y -= radius; return p; }, wayHere: (way) => way.clone().applyQuaternion(back).multiplyScalar(unit), turnHere: (one) => back.clone().multiply(one),
+    there: (at) => { const p = V(at.x, at.y + radius, at.z), l = p.length(); return p.setLength(l - site.shown).divideScalar(unit).applyQuaternion(turn); }, wayThere: (way) => way.clone().divideScalar(unit).applyQuaternion(turn), turnThere: (one) => turn.clone().multiply(one),
+  }; return site;
+};
+// He can go all round a world, but a place far from where everything is counted from isn't exact any more, and up isn't up there. So that point goes along with him. Over his city it is the city's middle.
+// Elsewhere it is one of a net of points laid over the globe, always the same ones, so that whatever lies round one of them (walk/strewn.js) is there again when he comes back.
+const SPAN = 8000, HOME = 30000;
+/** `home`: { lng, lat, high }, his city; `ball`: { r, km, low }; `levelAt(up)`: how high the ground lies there on the whole. Gives which place to count from for somebody over `up` (a way from the globe's middle, one long, as fly/ has it), `high` metres up; `now`: the one he is counted from, which stays while it is near enough. */
+export const placesOn = ({ home, ball, levelAt }) => {
+  const around = ball.r * ball.km * 1000, span = Math.min(SPAN, around * 0.003), city = siteOn({ ...ball, ...home, home: true }), deg = 180 / Math.PI, rise = (span / around) * deg;
+  return (up, high = 0, now = null) => {
+    const off = (site) => site.up.angleTo(up) * around, more = 0.5 * Math.max(0, high), far = off(city); if (far < HOME * (now?.home ? 1.35 : 1) + more) return now?.home ? now : city; if (now && !now.home && off(now) < span * 1.25 + more) return now;
+    const lat = Math.max(-89.9, Math.min(89.9, Math.round((Math.asin(clamp(up.y, -1, 1)) * deg) / rise) * rise)), many = Math.max(1, Math.round((360 * Math.cos(lat / deg)) / rise)), lng = (Math.round((Math.atan2(up.x, up.z) * deg * many) / 360) * 360) / many, b = lat / deg, a = lng / deg;
+    return siteOn({ ...ball, lng, lat, high: levelAt(V(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b))) });
   };
 };
-/** How high a place is over the round world, and which way is up there. */
+/** From one of those points to another: { turn, at(place), way(way) }. */
+export const between = (from, to) => { const turn = to.turn.clone().invert().multiply(from.turn); return { turn, at: (at) => { const p = V(at.x, at.y + from.radius, at.z).applyQuaternion(turn); p.y -= to.radius; return p; }, way: (way) => way.clone().applyQuaternion(turn) }; };
+/** How high a place is over the point everything is counted from, how high over the ball of fly/, and which way is up there. */
 export const highOf = (site, at) => Math.hypot(at.x, at.y + site.radius, at.z) - site.radius;
+export const shownHigh = (site, at) => highOf(site, at) + site.high - site.shown;
 export const upAt = (site, at) => V(at.x, at.y + site.radius, at.z).normalize();
 export const scaleAt = (site, high) => clamp((high / site.top) * site.unit, FOOT, site.unit);
 
 /** `row`: the ship as flight.js has it; `stand`: how high its middle is over the ground when it stands there, in metres; `air`: how much air there is, 0 to 1. */
 export const createWay = ({ site, row, at, turn, way, stand = 2.6, air = 0 }) => ({
-  site, row, stand, air, stage: "air", at: at.clone(), turn: turn.clone(), way: way.clone(), yaw: 0, pitch: 0, bank: 0, burn: 0.6, boost: false, legs: 0, heat: 0, high: highOf(site, at), over: highOf(site, at), scale: scaleAt(site, highOf(site, at)), edge: false, spot: null, seconds: 0,
+  site, row, stand, air, stage: "air", at: at.clone(), turn: turn.clone(), way: way.clone(), yaw: 0, pitch: 0, bank: 0, burn: 0.6, boost: false, legs: 0, heat: 0, high: shownHigh(site, at), over: shownHigh(site, at), scale: scaleAt(site, shownHigh(site, at)), spot: null, seconds: 0,
 });
+/** Everything is counted from another place now. */
+export const moveTo = (state, site) => {
+  const to = between(state.site, site); site.shown = state.site.shown; state.site = site; state.at.copy(to.at(state.at)); state.turn.premultiply(to.turn); state.way.applyQuaternion(to.turn);
+  if (state.spot) { const { x, y, z } = to.at(state.spot); state.spot = { ...state.spot, x, y, z, up: to.way(state.spot.up) }; } return to;
+};
 
+const mix = (a, b, t) => a + (b - a) * t, overOf = (site, lie, at) => (lie.over ? lie.over(at) : highOf(site, at) - lie.ground(at.x, at.z));
 const flat = (turn) => { const f = V(0, 0, -1).applyQuaternion(turn); if (Math.hypot(f.x, f.z) < 0.05) f.copy(V(0, 1, 0).applyQuaternion(turn)); return turnBy(0, 1, 0, Math.atan2(-f.x, -f.z)); };
-/** Where he would set down now: { x, z, y, pad }, or null where there is no room. `lie`: { ground(x, z), roof(x, z), wet(x, z), pads: [{ x, z }] }. */
+const DOWN = V(0, 1, 0), STEEP = 0.25, ROUGH = 0.9, TRIES = [[0, 0], ...[24, 52].flatMap((far) => Array.from({ length: 8 }, (_, n) => [Math.cos(n * 0.785398) * far, Math.sin(n * 0.785398) * far]))];
+// Whether there is room at x, z: nothing built, no water, and the ground as flat as his three legs can do with. He stands along with the slope.
+const roomAt = (x, z, lie) => {
+  const rows = []; for (let i = -ROOM; i <= ROOM; i += ROOM / 3) for (let j = -ROOM; j <= ROOM; j += ROOM / 3) { if (Math.hypot(i, j) > ROOM) continue; if (lie.stands(x + i, z + j) > 0.6 || lie.wet(x + i, z + j)) return null; rows.push([i, j, lie.ground(x + i, z + j)]); }
+  let y = 0, a = 0, b = 0, w = 0; for (const [i, j, h] of rows) { y += h / rows.length; a += i * h; b += j * h; w += i * i; } a /= w; b /= w; if (Math.hypot(a, b) > STEEP) return null; let most = 0; for (const [i, j, h] of rows) { const by = h - y - a * i - b * j; if (Math.abs(by) > ROUGH) return null; if (Math.hypot(i, j) < ROOM * 0.7) most = Math.max(most, by); }
+  return { x, z, y: y + most * 0.6, up: V(-a, 1, -b).normalize() };
+};
+/** Where he would set down now: { x, z, y, up, pad }, right below him or a few steps off, or null where there is no room. `lie`: lie.js lieOn. */
 export const spotUnder = (state, lie) => {
-  if (state.over > LAND) return null; const pad = lie.pads.find((one) => Math.hypot(one.x - state.at.x, one.z - state.at.z) < PAD), { x, z } = pad || state.at; let low = Infinity, high = -Infinity;
-  for (let i = -ROOM; i <= ROOM; i += ROOM / 4) for (let j = -ROOM; j <= ROOM; j += ROOM / 4) { if (Math.hypot(i, j) > ROOM) continue; if (lie.wet(x + i, z + j) || lie.roof(x + i, z + j) - lie.ground(x + i, z + j) > 0.6) return null; const y = lie.ground(x + i, z + j); low = Math.min(low, y); high = Math.max(high, y); }
-  return high - low > 1.8 ? null : { x, z, y: lie.ground(x, z), pad: Boolean(pad) };
+  if (state.over > LAND) return null; const pad = lie.pads.find((one) => Math.hypot(one.x - state.at.x, one.z - state.at.z) < PAD); if (pad) { const spot = roomAt(pad.x, pad.z, lie); return spot && { ...spot, pad: true }; }
+  for (const [x, z] of TRIES) { const spot = roomAt(state.at.x + x, state.at.z + z, lie); if (spot) return { ...spot, pad: false }; } return null;
 };
 /** He sets down where there is room below him. (Gives whether there is.) */
 export const setDown = (state, lie) => { const spot = state.stage === "air" ? spotUnder(state, lie) : null; if (!spot) return false; state.stage = "landing"; state.spot = spot; return true; };
 export const liftOff = (state) => { if (state.stage === "landed") state.stage = "rising"; };
 
 // How fast he goes that high up: as he comes near the ground it gets slow by itself, so that he is there in half a minute and never hits it.
-const quickAt = (state) => Math.min(state.row.speed * state.site.unit, 24 + 0.27 * state.over + 0.06 * Math.max(0, Math.hypot(state.at.x, state.at.z) - 2500));
+const quickAt = (state) => Math.min(state.row.speed * state.site.unit, 26 + 0.28 * state.over);
 
+const BOOST = 2.6;
 /** One step. `input`: { x, y (the pointer, -1 to 1, y up), ahead, back, left, right, boost }; `least`: he can't go below this yet (the ground isn't ready). */
 export const step = (state, input, lie, dt, least = 0) => {
-  const { site, row, at, turn, way } = state; state.seconds += dt; const lift = (by) => at.addScaledVector(upAt(site, at), by);
+  const { site, row, at, turn, way } = state, was = upAt(site, at); state.seconds += dt; const lift = (by) => at.addScaledVector(upAt(site, at), by);
   if (state.stage === "landed") { way.set(0, 0, 0); state.burn += (0 - state.burn) * ease(1.6, dt); return state; }
   if (state.stage === "landing") {
     // First over the spot and level, then down on it.
-    const { spot } = state, dx = spot.x - at.x, dz = spot.z - at.z, off = Math.hypot(dx, dz), down = at.y - spot.y - state.stand, quick = Math.min(26, off * 0.9 + 0.5), fall = off > 6 ? clamp(down - 40, -4, 14) * 0.5 : clamp(down * 0.55, 0.7, 16);
+    const { spot } = state, stands = ({ up }) => new THREE.Quaternion().setFromUnitVectors(DOWN, up).multiply(flat(turn)), dx = spot.x - at.x, dz = spot.z - at.z, off = Math.hypot(dx, dz), down = at.y - spot.y - state.stand, quick = Math.min(26, off * 0.9 + 0.5), fall = off > 6 ? clamp(down - 40, -4, 14) * 0.5 : clamp(down * 0.55, 0.7, 16);
     way.lerp(V(off > 1e-3 ? (dx / off) * quick : 0, -fall, off > 1e-3 ? (dz / off) * quick : 0), ease(1.8, dt)); const long = Math.hypot(way.x, way.z) * dt; at.x += long > off ? dx : way.x * dt; at.z += long > off ? dz : way.z * dt; at.y = Math.max(spot.y + state.stand, at.y + way.y * dt);
-    turn.slerp(flat(turn), ease(1.5, dt)); state.yaw = state.pitch = 0; state.bank += (0 - state.bank) * ease(3, dt); state.legs = Math.min(1, state.legs + dt / 2.2); state.burn += (0.4 - state.burn) * ease(2, dt); state.boost = false;
-    if (down < 0.03 && off < 0.05) { at.set(spot.x, spot.y + state.stand, spot.z); turn.copy(flat(turn)); way.set(0, 0, 0); state.bank = 0; state.legs = 1; state.stage = "landed"; }
+    turn.slerp(stands(spot), ease(1.5, dt)); state.yaw = state.pitch = 0; state.bank += (0 - state.bank) * ease(3, dt); state.legs = Math.min(1, state.legs + dt / 2.2); state.burn += (0.4 - state.burn) * ease(2, dt); state.boost = false;
+    if (down < 0.03 && off < 0.05) { at.set(spot.x, spot.y + state.stand, spot.z); turn.copy(stands(spot)); way.set(0, 0, 0); state.bank = 0; state.legs = 1; state.stage = "landed"; }
   } else if (state.stage === "rising") {
     const risen = at.y - state.spot.y; way.lerp(V(0, 4 + Math.min(20, risen * 0.5), 0).addScaledVector(V(0, 0, -1).applyQuaternion(turn), risen > 25 ? 10 : 0), ease(1.2, dt)); at.addScaledVector(way, dt); state.burn += (0.75 - state.burn) * ease(2, dt); if (risen > 12) state.legs = Math.max(0, state.legs - dt / 1.6);
     if (risen > 18) turn.multiply(turnBy(1, 0, 0, 0.09 * dt)); if (risen > 70) { state.stage = "air"; state.legs = 0; }
@@ -70,22 +97,24 @@ export const step = (state, input, lie, dt, least = 0) => {
       // (Near the ground its nose comes up by itself: the lower he is, the less he can dive.)
       const most = clamp(state.over / 190, 0.06, 1), dive = -front.dot(up); if (dive > most) turn.premultiply(new THREE.Quaternion().setFromAxisAngle(level, (Math.asin(clamp(dive, -1, 1)) - Math.asin(most)) * ease(3.2, dt))); }
     turn.normalize(); state.bank += (clamp(state.yaw / row.turn, -1, 1) * 0.6 - state.bank) * ease(4, dt); front.set(0, 0, -1).applyQuaternion(turn); right.set(1, 0, 0).applyQuaternion(turn);
-    state.boost = Boolean(input.boost && input.ahead); const quick = quickAt(state) * (1 + 1.4 * Math.max(0, front.dot(up))), want = front.clone().multiplyScalar((input.ahead ? quick * (state.boost ? 2.1 : 1) : 0) - (input.back ? quick * 0.45 : 0)).addScaledVector(right, ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * quick * 0.5);
+    state.boost = Boolean(input.boost && input.ahead); const quick = quickAt(state) * (1 + 1.4 * Math.max(0, front.dot(up))), want = front.clone().multiplyScalar((input.ahead ? quick * (state.boost ? BOOST : 1) : 0) - (input.back ? quick * 0.45 : 0)).addScaledVector(right, ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * quick * 0.5);
     way.lerp(want, ease(1.7 * (row.starts || 1), dt)); state.burn += ((state.boost ? 1.2 : input.ahead ? 0.62 : 0.12) - state.burn) * ease(5, dt); state.legs = Math.max(0, state.legs - dt);
     // (He brakes harder than he speeds up: he comes out of space a hundred times too fast for the air, and may never fall faster than the height he has left allows.)
-    const most_ = quick * (state.boost ? 2 : 1.1), going = way.length(); if (going > most_) way.multiplyScalar(1 - (1 - most_ / going) * ease(4, dt)); const sink = -way.dot(up), let_ = 14 + state.over * 0.62; if (sink > let_) way.addScaledVector(up, sink - let_);
+    const most_ = quick * (state.boost ? BOOST : 1.1), going = way.length(); if (going > most_) way.multiplyScalar(1 - (1 - most_ / going) * ease(4, dt)); const sink = -way.dot(up), let_ = 14 + state.over * 0.62; if (sink > let_) way.addScaledVector(up, sink - let_);
     // What stands in his way he goes round, or stops at.
-    const dx = way.x * dt, dz = way.z * dt, free = (x, z) => lie.roof(x, z) + CLEAR < at.y + 14; if (state.high > 700 || free(at.x + dx + Math.sign(dx) * 8, at.z + dz + Math.sign(dz) * 8)) at.add(way.clone().multiplyScalar(dt)); else { at.y += way.y * dt; if (free(at.x + dx + Math.sign(dx) * 8, at.z)) { at.x += dx; way.z = 0; } else if (free(at.x, at.z + dz + Math.sign(dz) * 8)) { at.z += dz; way.x = 0; } else { way.x = way.z = 0; } }
-    // He can't leave the place sideways but by going up again.
-    const high = highOf(site, at), off = Math.hypot(at.x, at.z), reach = NEAR + Math.max(0, high) * WIDER; state.edge = off > reach * 0.985; if (off > reach) { const x = at.x / off, z = at.z / off, out = way.x * x + way.z * z, by = off - reach; at.x -= x * by; at.z -= z * by; if (out > 0) { way.x -= x * out; way.z -= z * out; } lift(high - highOf(site, at)); }
-    // The ground, the roofs, and how low he may be yet.
-    const floor = Math.max(least, state.high < 1500 || high < 1500 ? lie.roof(at.x, at.z) + CLEAR : CLEAR), now = highOf(site, at); if (now < floor) { const up_ = upAt(site, at), fall = way.dot(up_); if (fall < 0) way.addScaledVector(up_, -fall); lift(now < floor - 3 ? (floor - now) * ease(9, dt) : floor - now); }
+    const dx = way.x * dt, dz = way.z * dt, free = (x, z) => { const top = lie.stands(x, z); return top < 2 || top + CLEAR < state.over + 14; }; if (state.over > 700 || free(at.x + dx + Math.sign(dx) * 8, at.z + dz + Math.sign(dz) * 8)) at.add(way.clone().multiplyScalar(dt)); else { at.y += way.y * dt; if (free(at.x + dx + Math.sign(dx) * 8, at.z)) { at.x += dx; way.z = 0; } else if (free(at.x, at.z + dz + Math.sign(dz) * 8)) { at.z += dz; way.x = 0; } else { way.x = way.z = 0; } }
+    // The world is round: he goes on along it, and his way and his nose with him. (He may come out of space so fast that going straight on would throw him off it again.)
+    { const round = new THREE.Quaternion().setFromUnitVectors(was, upAt(site, at)); way.applyQuaternion(round); turn.premultiply(round); }
+    // The ground, the roofs, and how low he may be yet. (He looks a little ahead, so that he goes over a hill and not into it.)
+    const now = overOf(site, lie, at), soon = now < 1500 ? Math.min(now, overOf(site, lie, at.clone().addScaledVector(way, 0.4))) : now, floor = CLEAR + (now < 1500 ? lie.stands(at.x, at.z) : 0), short = Math.max(floor - now, (floor - soon) * 0.8, least - shownHigh(site, at));
+    if (short > 0) { const up_ = upAt(site, at), fall = way.dot(up_); if (fall < 0) way.addScaledVector(up_, -fall); lift(short > 3 && now > 2 ? short * ease(9, dt) : short); }
   }
-  state.high = highOf(site, at); state.over = state.high < 3000 ? state.high - lie.ground(at.x, at.z) : state.high; state.scale = scaleAt(site, state.high);
+  // (The smooth ball far below becomes the ground he is over, a little at a time.)
+  site.shown += (site.high - site.shown) * ease(0.5, dt); state.high = shownHigh(site, at); state.over = overOf(site, lie, at); const size = scaleAt(site, mix(state.over, state.high, smooth(0.08, 0.3, state.high / site.top))); state.scale = Math.abs(size / state.scale - 1) < 1e-3 ? size : state.scale * (size / state.scale) ** ease(state.over < 500 ? 9 : 4, dt);
   // How hot the air gets round him: where there is any, high up, and most while he falls.
   const q = state.high / site.top, sinks = -way.dot(upAt(site, at)) / Math.max(1, state.high), hot = state.air > 0 ? smooth(0, 0.02, state.air) * smooth(1.02, 0.8, q) * smooth(0.07, 0.26, q) * smooth(0.02, 0.2, sinks) : 0; state.heat += (hot - state.heat) * ease(hot > state.heat ? 1.4 : 1, dt);
-  if (state.stage === "air" && state.high > site.top * 1.05 && way.dot(upAt(site, at)) > 0) state.stage = "out";
+  if (state.stage === "air" && state.high > site.top * 1.05 && way.dot(upAt(site, at)) > 0 && V(0, 0, -1).applyQuaternion(turn).dot(upAt(site, at)) > 0) state.stage = "out";
   return state;
 };
-/** From fly/'s flight into this one: whether he is on his way down there now. `reach`: how far off the place he may be, in lengths of fly/. */
-export const goesDown = (flight, site, reach = 75) => { if (!flight.low) return false; const at = site.here(flight.at), front = V(0, 0, -1).applyQuaternion(site.turnHere(flight.turn)); return front.dot(upAt(site, at)) < -0.1 && flight.way.dot(V(0, 0, -1).applyQuaternion(flight.turn)) > 1 && Math.hypot(at.x, at.z) < reach * site.unit; };
+/** From fly/'s flight into this one: whether he is on his way down into the air of `ball` now, however flat he comes in and wherever it is. */
+export const goesDown = (flight, ball) => { if (!flight.low) return false; const at = V(...(ball.at || [0, 0, 0])), up = flight.at.clone().sub(at), front = V(0, 0, -1).applyQuaternion(flight.turn); return up.length() < ball.r + ball.low + 1 && front.dot(up.normalize()) < 0 && flight.way.dot(front) > 1; };
