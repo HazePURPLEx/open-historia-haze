@@ -4,7 +4,7 @@ Written 28 December 2026 by the thread "Make humanity look amazing". One look fo
 
 ## The files, all in `src/Game/Space/human/`
 
-- `surfaces.js`: six photographed surfaces (colour, how they lie, how dull they are) that load once, 1.9 MB, and lie under the kinds of `walk/stuff.js`. Until they are there everything is drawn as it was before. `scripts/space-age/human/surfaces.mjs` makes them.
+- `surfaces.js`: seven photographed surfaces (colour, how they lie, how dull they are) that load once, 2.8 MB, and lie under the kinds of `walk/stuff.js`. Until they are there everything is drawn as it was before. `scripts/space-age/human/surfaces.mjs` makes them.
 - `homeRooms.js`: the rooms behind the windows of homes, worked out in the shader for each dot of the pane. They cost no shapes.
 - `furnish.js`: goes round the houses of `walk/city.js` and gives them doors, sills, frames, pipes, cables, signs and lamps, and says what stands before them. The same city is furnished the same way each time (`hash`). It leaves out the night quarter, the garden and the estates. The lamps over the doors go to `talk/night.js` with those of the streets.
 - `things.js`: draws what stands about out of `public/space-age/parts/` (`parts/parts.js` reads it), only near him, and gives `walk/solid.js` its outlines, so one can't walk through a crate.
@@ -24,6 +24,7 @@ All from Poly Haven (polyhaven.com), CC0: free for any use, no naming needed. Na
 | Paving | Concrete Pavement | Charlotte Baglioni |
 | Floors | Hangar Concrete Floor | Dimitrios Savva |
 | Cast concrete | Concrete Wall 008 | Dario Barresi, Charlotte Baglioni |
+| Lawns | Leafy Grass | Charlotte Baglioni |
 | Utility box | Utility Box 02 | James Ray Cock |
 | Bin bag | Trashbag | Benny Weimer |
 | Crate | Plastic Crate 02 | Fabi_G |

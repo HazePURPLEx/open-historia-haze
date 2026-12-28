@@ -63,7 +63,7 @@ else if(k==5.){vec2 p=g/vec2(.6,.3);p.x+=.5*mod(floor(p.y),2.);vec2 id=floor(p),
   // (Where most people walk it is polished and paler, in corners darker; here and there something was spilt, and a stone was put in anew.)
   float spilt=smoothstep(.66,.74,texture2D(grain,g*.21+.13).r)*smoothstep(.5,.62,wide.g);c*=1.-.38*spilt;rough_-=.16*spilt;c*=1.-.24*smoothstep(.52,.76,texture2D(grain,g*.045+.7).r);c=mix(c,c*1.22,step(.975,own));}}
 else if(k==6.){vec2 f=abs(fract(g/4.)-.5);float j=smoothstep(.492-fwidth(g.x)*.2,.497,max(f.x,f.y));c*=.82+.26*mid.r+.12*(fine.r-.5);c*=1.-.4*j*smoothstep(70.,14.,off);rough_=.62+.3*mid.g;bump_=.12;if(worn>.5){worked(g,4.,2.);c*=mix(vec3(1.),skin,.75);lean+=lies*.45;rough_=clamp(dull,.35,1.);c*=1.-.30*smoothstep(.58,.76,texture2D(grain,g*.09+.4).r);}}
-else if(k==7.){c=mix(c,c*vec3(1.5,1.25,.7),smoothstep(.45,.7,wide.r)*.5);c*=.55+.55*fine.g+.35*mid.r;rough_=1.;bump_=.8;}
+else if(k==7.){c=mix(c,c*vec3(1.5,1.25,.7),smoothstep(.45,.7,wide.r)*.5);if(worn>.5){worked(g,6.,1.6);vec3 a=skin;vec2 l=lies;worked(g.yx*.73+.37,6.,1.6);float m=smoothstep(.4,.6,mid.g);c*=mix(a,skin,m)*(.72+.40*mid.r);lean+=mix(l,lies.yx,m)*.9;bump_=.1;}else{c*=.55+.55*fine.g+.35*mid.r;bump_=.8;}rough_=1.;}
 else if(k==8.){glow=vTint*(2.+lamps*9.);c=vec3(.8);}
 else if(k==9.){float b=fract(q.x/.14),id=floor(q.x/.14);c*=.75+.3*dice(vec2(id,3.))+.35*(texture2D(grain,vec2(q.x*1.3,q.y*.12)).r-.5);c*=1.-.6*smoothstep(.06,.0,min(b,1.-b))*close;rough_=.7;}
 else if(k==10.){vec2 w=vec2(seconds*.012,seconds*.008);lean=(texture2D(grain,g*.16+w).ba+texture2D(grain,g*.37-w*1.3).ba-1.)*mix(.02,.16,smoothstep(160.,12.,off));c=vec3(.012,.045,.045);rough_=.03;glass_=.5;}

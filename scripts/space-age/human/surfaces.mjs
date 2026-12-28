@@ -10,7 +10,7 @@ const out = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..
 // `hue`: how much of its own colours it keeps, 0 to 1; `deep`: how much stronger or weaker its marks become.
 const FROM = {
   layers: { id: "concrete_layers_02", hue: 0.35, deep: 1.15 }, render: { id: "painted_plaster_wall", hue: 0.5, deep: 1.5 }, plate: { id: "blue_metal_plate", hue: 0, deep: 0.8 },
-  stones: { id: "concrete_pavement", hue: 0.6, deep: 1.1 }, slab: { id: "hangar_concrete_floor", hue: 0.4, deep: 0.9 }, cast: { id: "concrete_wall_008", hue: 0.4, deep: 1.2 },
+  stones: { id: "concrete_pavement", hue: 0.6, deep: 1.1 }, slab: { id: "hangar_concrete_floor", hue: 0.4, deep: 0.9 }, cast: { id: "concrete_wall_008", hue: 0.4, deep: 1.2 }, turf: { id: "leafy_grass", hue: 0.7, deep: 1.0 },
 };
 const get = async (url) => { const answer = await fetch(url, { headers: { "user-agent": "asset-fetch/1.0" } }); if (!answer.ok) throw new Error(`${url}: ${answer.status}`); return answer; };
 const pixels = async (url) => sharp(Buffer.from(await (await get(url)).arrayBuffer())).resize(WIDE, WIDE).removeAlpha().toColourspace("srgb").raw().toBuffer();
