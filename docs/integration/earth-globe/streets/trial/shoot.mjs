@@ -1,0 +1,12 @@
+// node shoot.mjs <script.mjs>  : a static server for page/dist and tex, and a page
+import http from "node:http"; import fs from "node:fs"; import path from "node:path"; import { createRequire } from "node:module"; import { build } from "/home/user/land/node_modules/esbuild/lib/main.js";
+const { chromium } = createRequire(import.meta.url)("playwright"); const D = "/home/user/pics", T = { js: "text/javascript", html: "text/html", json: "application/json", webp: "image/webp", woff2: "font/woff2", jpg: "image/jpeg", png: "image/png" };
+export const open = async ({ entry = "one", w = 1600, h = 900, ratio = 1, query = "", html = "index" } = {}) => {
+  await build({ entryPoints: [`${D}/page/${entry}.js`], outfile: `${D}/page/dist/one-${process.pid}.js`, bundle: true, format: "esm", target: "es2022", define: { "import.meta.env": "undefined" }, nodePaths: ["/home/user/land/node_modules"], logLevel: "warning", legalComments: "none", alias: { ship: "/home/user/land/src/Game/Space/fly/ships.js" } });
+  const js = fs.readFileSync(`${D}/page/dist/one-${process.pid}.js`);
+  const s = http.createServer((q, a) => { const u = decodeURIComponent(q.url.split("?")[0]); if (u === "/one.js") { a.setHeader("content-type", T.js); return a.end(js); } let f = u === "/" ? `${D}/page/${html}.html` : u.startsWith("/tex/") ? D + u : u.startsWith("/assets/") ? `/home/user/land/public/scene-maker${u}` : `${D}/page${u}`; if (!fs.existsSync(f)) { a.statusCode = 404; return a.end(); } a.setHeader("content-type", T[path.extname(f).slice(1)] || "application/octet-stream"); fs.createReadStream(f).pipe(a); }).listen(0); await new Promise((r) => s.once("listening", r));
+  const b = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), page = await b.newPage({ viewport: { width: w, height: h }, deviceScaleFactor: ratio }); page.setDefaultTimeout(400000);
+  page.on("pageerror", (e) => console.log("ERR", e.message.slice(0, 1500))); page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/ReadPixels|GPU stall|favicon|404/.test(m.text())) console.log(m.type(), m.text().slice(0, 1800)); });
+  await page.goto(`http://127.0.0.1:${s.address().port}/${query}`); await page.waitForFunction(() => window.ready, null, { timeout: 300000 });
+  return { page, b, close: async () => { await b.close(); s.close(); } };
+};

@@ -57,13 +57,13 @@ export function LandHead({ place, land, world, date, go }) {
   </article>;
 }
 
-export function LandCard({ place, land: id, world, player, when, said, go, map, onTree }) {
+export function LandCard({ place, land: id, form, world, player, when, said, go, map, onTree }) {
   const { date } = when, land = landAt(place, id), home = homeAt(world, place, id), star = Boolean(starOf(place)), shared = { place, land: id, world, player, when, said, go, map, onTree };
   return <>
     <LandHead {...{ place, land, world, date, go }} />
     <BasesHere {...shared} />
     <TheirsHere place={place} land={id} world={world} player={player} when={when} />
-    {!home && !star && <NewBase {...shared} />}
+    {!home && !star && <NewBase key={form} {...shared} sent={form === "base"} />}
     {(star || fleetsOf(world).length > 0) && <SendHere {...shared} />}
     <StrikeIt {...{ place, land: id, world, when, said, map }} />
   </>;

@@ -8,6 +8,9 @@ import { latOf, lngOf, scaleOfZoom } from "./geometry.js";
 // The nearest a view goes, a street, with the ground or without it, in pixels to a kilometre.
 export const NEAREST = scaleOfZoom(16);
 export const groundOn = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
+// Whether it is on a ball (onBall.js), and the nearest one goes there: the satellites' ground is 1.2 km a point, and from nearer it is a blur.
+export const globeOn = () => getMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "globe";
+export const NEAREST_GLOBE = 1.4;
 export const cameraOf = ({ x, y, k }) => ({ center: [lngOf(x), latOf(y)], zoom: Math.log2(k / scaleOfZoom(0)) });
 
 let map = null, put = null;

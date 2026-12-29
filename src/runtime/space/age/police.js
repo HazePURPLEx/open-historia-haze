@@ -18,11 +18,11 @@ import { pickOf } from "./waits.js";
 import { withPriceSet } from "./wanted.js";
 
 // (With a power that brings luck, fewer; and 0, none at all, where the player deleted what holds that back.)
-const oneIn = (world) => { const many = ruleHolds(world, "j-search") ? Math.max(1, Math.round(ruleNumber(world, "j-search") * (spacePower(world, "luck") ? Math.max(1, ruleNumber(world, "fp-police")) : 1))) : 0; return Number.isFinite(many) ? many : 0; };
+const oneIn = (world) => { const many = ruleHolds(world, "j-search") ? Math.max(1, Math.round(ruleNumber(world, "j-search") * (spacePower(world, "luck") ? Math.max(1, ruleNumber(world, "h-police")) : 1))) : 0; return Number.isFinite(many) ? many : 0; };
 const looksFor = ({ party, bans }) => (row) => bans.includes(row.key) || row.hot === party;
 const said = (world, rows, date) => { const all = new Map(); for (const { key, many } of rows) all.set(key, (all.get(key) || 0) + many); return [...all].map(([key, many]) => `${many} ${many === 1 ? "load" : "loads"} of ${goodName(world, key, date)}`).join(" and "); };
 // Whether there is a ship of his to look through, and they do: not while it is at another world, nor behind another face where the player deleted that they still take loads.
-const finds = (world, date) => shipWithHim(world, date) && !(otherFace(world) && !ruleHolds(world, "fp-loads"));
+const finds = (world, date) => shipWithHim(world, date) && !(otherFace(world) && !ruleHolds(world, "h-loads"));
 /** What police do at a place: { bans: [goods, in words], oneIn, has: the loads aboard they would take, in words, or "" }, or null where nobody is looked through. */
 export const policeAt = (world, at, date) => {
   const law = lawAt(world, at, date), many = oneIn(world); if (!law?.bans.length || law.party === YOU || !many) return null;

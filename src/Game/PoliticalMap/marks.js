@@ -24,6 +24,22 @@ const stampOf = (key, [red, green, blue], middle) => {
   stamps.set(key, canvas);
   return canvas;
 };
+// Burnt ground as one sees it from the air, for the Globe's real pictures: a few patches run into each other, eaten away at the edge. Four of them.
+const burnt = (n) => {
+  const key = `burnt${n}`;
+  if (stamps.has(key)) return stamps.get(key);
+  const size = 96, next = drawn(n * 5147 + 3), canvas = document.createElement("canvas"), noise = Array.from({ length: 3 }, (_, at) => { const wide = 5 << at; return { wide, of: Float32Array.from({ length: (wide + 1) ** 2 }, next) }; });
+  canvas.width = canvas.height = size;
+  const g = canvas.getContext("2d"), image = g.createImageData(size, size), spots = Array.from({ length: 5 }, (_, at) => [(at ? next() - 0.5 : 0) * 0.95, (at ? next() - 0.5 : 0) * 0.75, 0.2 + next() * 0.26]);
+  const rough = (u, v) => noise.reduce((sum, { wide, of }, at) => { const x = u * wide, y = v * wide, i = Math.floor(x), j = Math.floor(y), a = x - i, b = y - j, s = a * a * (3 - 2 * a), t = b * b * (3 - 2 * b), o = j * (wide + 1) + i, p = o + wide + 1; return sum + ((of[o] * (1 - s) + of[o + 1] * s) * (1 - t) + (of[p] * (1 - s) + of[p + 1] * s) * t) * [0.5, 0.3, 0.2][at]; }, 0);
+  for (let y = 0; y < size; y += 1) for (let x = 0; x < size; x += 1) {
+    const u = x / size, v = y / size, near = Math.max(...spots.map(([a, b, r]) => 1 - Math.hypot(u * 2 - 1 - a, v * 2 - 1 - b) / r / 1.5)), grain = rough(u, v), thick = Math.max(0, Math.min(1, (near + (grain - 0.5) * 1.5) * 2.2)) * Math.max(0, Math.min(1, (1 - Math.hypot(u * 2 - 1, v * 2 - 1)) * 6)), at = (y * size + x) * 4;
+    image.data[at] = 30 + grain * 22; image.data[at + 1] = 24 + grain * 17; image.data[at + 2] = 19 + grain * 13; image.data[at + 3] = Math.round(thick * (0.62 + grain * 0.5) * 255);
+  }
+  g.putImageData(image, 0, 0);
+  stamps.set(key, canvas);
+  return canvas;
+};
 export const soot = () => stampOf("soot", [8, 10, 12], 0.45);
 export const fire = () => stampOf("fire", [255, 150, 50], 0.3);
 
@@ -40,17 +56,18 @@ export const holesOf = (province) => {
   return out;
 };
 
-// Burnt ground, `damage` 0 to 100. `quiet`: behind something else he is looking at.
-export const scar = (g, province, path, damage, px, { burning = false, quiet = false } = {}) => {
+// Burnt ground, `damage` 0 to 100. `quiet`: behind something else he is looking at. `real`: on satellite pictures.
+export const scar = (g, province, path, damage, px, { burning = false, quiet = false, real = false } = {}) => {
   if (!(damage > 0)) return;
   g.save();
   g.clip(path);
-  g.globalAlpha = (quiet ? 0.5 : 1) * (0.06 + (damage / 100) * 0.22);
+  g.globalAlpha = (quiet ? 0.5 : 1) * (0.06 + (damage / 100) * 0.22) * (real ? 0.6 : 1);
   g.fillStyle = "#0a0d10";
   g.fill(path);
   for (const { x, y, size, glow } of holesOf(province).slice(0, Math.ceil((damage / 100) * HOLES))) {
     g.globalAlpha = quiet ? 0.35 : 0.72;
-    g.drawImage(soot(), x - size, y - size * 0.8, size * 2, size * 1.6);
+    if (real) { const wide = size * 0.75; g.save(); g.translate(x, y); g.rotate(glow * 40); g.drawImage(burnt(Math.floor(glow * 97) % 4), -wide, -wide, wide * 2, wide * 2); g.restore(); }
+    else g.drawImage(soot(), x - size, y - size * 0.8, size * 2, size * 1.6);
     if (quiet || glow <= 0.62 || !(burning || damage > 55)) continue;
     const lit = Math.max(size * 0.16, 2.2 * px);
     g.globalAlpha = 0.75;
