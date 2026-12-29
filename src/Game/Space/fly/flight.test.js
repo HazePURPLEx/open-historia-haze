@@ -43,3 +43,8 @@ test("near a world he is slow along its ground too, and goes on round it", () =>
   const state = createFlight({ at: [0, 0, EARTH + 40] }); state.targets = []; fly(state, { ahead: true, boost: true }, 6); assert.ok(state.way.length() < SHIPS.kestrel.boost * 0.2, `${state.way.length()}`); fly(state, { ahead: true, boost: true }, 30); assert.ok(state.at.length() < EARTH + 90, `${state.at.length() - EARTH}`); assert.ok(state.at.angleTo(new THREE.Vector3(0, 0, 1)) > 0.5);
   const up = createFlight({ at: [0, 0, EARTH + 40], ahead: [0.1, 0, 1] }); up.targets = []; fly(up, { ahead: true }, 5); assert.ok(up.way.length() > SHIPS.kestrel.speed * 0.95);
 });
+
+test("a world that bursts lets go of him slowly: held forward or not, he doesn't shoot into the fire", () => {
+  const go = (freed, held) => { const ball = { at: new THREE.Vector3(), r: 15, whole: 383, low: 5, km: 6.371, freed }, state = createFlight({ balls: [ball], at: [0, 0, 470], ahead: [0, 0, -1], level: [0, 1, 0] }); for (let n = 0; n < 60; n += 1) step(state, { x: 0, y: 0, ahead: held, aim: { from: state.at, way: new THREE.Vector3(0, 0, -1) }, muzzles: [new THREE.Vector3()] }, 1 / 30); return 470 - state.at.z; };
+  assert.equal(go(0, false), 0); assert.ok(go(0, true) < 90, String(go(0, true))); assert.ok(go(1, true) > go(0, true) * 1.8);
+});

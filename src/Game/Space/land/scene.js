@@ -33,6 +33,7 @@ import { createWalker, EYE } from "../walk/walker.js";
 import { pullAt } from "../../../runtime/space/pull.js";
 import { makeWalk } from "../walk/scene.js";
 import { createClouds, makeHeaps } from "./clouds.js";
+import { createEyes } from "../fly/firstPerson.js";
 import { createGazing } from "../fly/gaze.js";
 import { createGlow } from "./glow.js";
 import { createGuns } from "./guns.js";
@@ -67,7 +68,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   // (His city stands on the land the world has there, and never lower than where its own sea meets the world's.)
   // (On a world that was measured nothing of his stands on made-up land: there he is in the open everywhere.)
   const placeFor = placesOn({ home: real ? null : { lng: mark.lng, lat: mark.lat, high: pavedAt(levelAt(V(...ballAt(mark))), grows.sea, heightHere(seaOf(bars))) }, ball, levelAt }), base = placeFor(V(...ballAt(mark)), 0);
-  const misty = Boolean(themeOf(place.place, bars)?.sky.haze), sun = V(), rim = { value: new THREE.Vector2(2500, 3700) }, ships = new THREE.Scene(), glow = createGlow(), guns = createGuns({ row: craft.row, hear }), gazing = createGazing(), ray = new THREE.Raycaster(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 9000), own = new THREE.PerspectiveCamera(LENS, 1, 0.12, 900);
+  const misty = Boolean(themeOf(place.place, bars)?.sky.haze), sun = V(), rim = { value: new THREE.Vector2(2500, 3700) }, ships = new THREE.Scene(), glow = createGlow(), guns = createGuns({ row: craft.row, hear }), gazing = createGazing(), inside = createEyes({ calm }), ray = new THREE.Raycaster(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 9000), own = new THREE.PerspectiveCamera(LENS, 1, 0.12, 900);
   const skyFrom = siteOn({ lng: under.lng, lat: under.lat, ...ball }), more = others.map((one) => ({ ...one, site: placeFor(V(...ballAt(one)), 0) }));
   const him = { x: 0, z: 0 }; let site = base, dusk = 0, day = 1, gone = 0, shoots = false;
   const holds = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), lay = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { from: { value: holds.texture }, much: { value: 1 } }, vertexShader: "varying vec2 q; void main() { q = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "varying vec2 q; uniform sampler2D from; uniform float much; void main() { gl_FragColor = texture2D(from, q) * much; }" }), sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lay), flat = new THREE.Scene(); sheet.frustumCulled = false; flat.add(sheet); ships.add(glow.group);
@@ -157,7 +158,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     const { long } = state.row; look.slerp(state.turn, ease(7, dt)); fly.behind.step(1, dt); const seen = gazing.turned(look), eye = fly.behind.from(long).applyQuaternion(seen).multiplyScalar(state.scale).add(state.at), low = ready && state.over < 3000, least = Math.max(2.4, (state.stage === "air" ? 0.5 : 0) * state.over), high_ = low ? lie.over(eye) : highOf(site, eye); if (high_ < least) eye.addScaledVector(upAt(site, eye), least - high_);
     // (With a house or a tree between him and his ship he looks on from nearer.)
     if (low && state.over < 400) { let to = 1; const p = V(); for (let n = 1; n <= 10; n += 1) { p.copy(state.at).lerp(eye, n / 10); if (lie.over(p) < lie.stands(p.x, p.z) + 1.2 || (state.over < 60 && n > 2 && (outdoors.leaves(p) || wild.leaves(p)))) { to = Math.max(0.25, (n - 1) / 10); break; } } if (state.stage !== "air") while (to > 0.3 && inFront(p.copy(state.at).lerp(eye, to), seen)) to -= 0.05; close += (to - close) * ease(to < close ? 9 : 2, dt); } else close = 1; eye.lerp(state.at, 1 - close);
-    return { eye, turn: seen.multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -0.03)) };
+    const turn = seen.multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -0.03)); inside.step(dt, { eye, turn, ship: fly.ship, at: state.at, way: state.turn, bank: state.bank, scale: state.scale, gazing, can: state.stage === "air" }); return { eye, turn };
   };
   const eyes = () => { const { me } = walker, bob = calm ? 0 : Math.sin(me.steps * 4.2) * 0.022 * Math.min(1, Math.hypot(me.vx, me.vz)); return { eye: V(me.x, me.y + EYE + bob, me.z), turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(me.up, -me.turn, 0, "YXZ")) }; };
   let fov = LENS;

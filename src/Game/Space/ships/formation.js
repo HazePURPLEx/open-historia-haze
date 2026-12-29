@@ -43,11 +43,12 @@ const endOf = (place, date) => { const star = STAR.exec(place)?.[1]; if (!star) 
 export const onRoad = (leg) => Boolean(leg) && PLANET(leg.from) !== PLANET(leg.to) && !(STAR.test(leg.from) && STAR.test(leg.to));
 // The road itself, from 0 to 1, in AU from the Sun. The engines of today take the roads orbits.js has for them; the new ones, and whatever is there the same day, fly nearly straight, a
 // little out from the Sun, so that they are not drawn through it.
+// (`by`: it runs from there, and not from a world.)
 export const wayOf = (leg) => {
-  if (!onRoad(leg)) return null;
-  const { from, to, engine, left: leaves, due: arrives } = leg;
-  if (!AGE_ENGINES[engine] && engine !== "fusion" && leaves !== arrives && !STAR.test(from) && !STAR.test(to)) { const trip = { from: PLANET(from), to: PLANET(to), engine, leaves, arrives }, days = Math.max(1, diffGameDays(leaves, arrives)); return (share) => shipAt(trip, leaves, days * share); }
-  const a = endOf(from, leaves), b = endOf(to, arrives), dx = b.x - a.x, dy = b.y - a.y, mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, far = Math.hypot(dx, dy) || 1, hand = mid.x * -dy + mid.y * dx >= 0 ? 1 : -1;
+  if (!leg?.by && !onRoad(leg)) return null;
+  const { from, to, engine, left: leaves, due: arrives, by } = leg;
+  if (!by && !AGE_ENGINES[engine] && engine !== "fusion" && leaves !== arrives && !STAR.test(from) && !STAR.test(to)) { const trip = { from: PLANET(from), to: PLANET(to), engine, leaves, arrives }, days = Math.max(1, diffGameDays(leaves, arrives)); return (share) => shipAt(trip, leaves, days * share); }
+  const a = by ? { x: by[0], y: by[1] } : endOf(from, leaves), b = endOf(to, arrives), dx = b.x - a.x, dy = b.y - a.y, mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }, far = Math.hypot(dx, dy) || 1, hand = mid.x * -dy + mid.y * dx >= 0 ? 1 : -1;
   return (share) => { const bow = Math.sin(share * Math.PI) * 0.16 * far * hand; return { x: a.x + dx * share - dy / far * bow, y: a.y + dy * share + dx / far * bow }; };
 };
 // How much of it is behind it on a day (`part` of that gone), or null where it is not on it: as fleets.js has it, for the days before today too.
