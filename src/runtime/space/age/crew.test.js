@@ -7,7 +7,7 @@ const W = {}, one = (job, more = {}) => ({ id: job, name: job, job, skill: 50, p
 
 test("with nobody aboard nothing is worse; whoever is hurt works on; several at one job each add something", () => {
   assert.deepEqual(addsOf(W, []), { turn: 1, aim: 1, mend: 1, heal: 1 }); near(addsOf(W, [one("pilot", { skill: 100 })]).turn, 1.2); near(addsOf(W, [one("pilot", { skill: 100, hurt: 60 })]).turn, 1.2);
-  near(addsOf(W, [one("gunner", { skill: 50, id: "a" }), one("gunner", { skill: 100, id: "b" })]).aim, 1 + 0.25 * 1.25); near(addsOf({ builtInRules: { "crew-turn": "40" } }, [one("pilot", { skill: 100 })]).turn, 1.4);
+  near(addsOf(W, [one("gunner", { skill: 50, id: "a" }), one("gunner", { skill: 100, id: "b" })]).aim, 1 + 0.25 * 1.25); near(addsOf({ builtInRules: { "s-turn": "40" } }, [one("pilot", { skill: 100 })]).turn, 1.4);
 });
 test("there is always somebody more for hire, the same ones however often he looks, grown up, each with two likes and something else they can't stand", () => {
   const first = forHire("mars-1", "2041-02-03"); assert.deepEqual(first, forHire("mars-1", "2041-03-30")); assert.equal(new Set(first.map(({ job }) => job)).size, 4); assert.notDeepEqual(first, forHire("mars-1", "2041-04-01")); assert.deepEqual(forHire("mars-1", "2041-02-03", { many: 8 }).slice(4), forHire("mars-1", "2041-02-03", { from: 4 }));

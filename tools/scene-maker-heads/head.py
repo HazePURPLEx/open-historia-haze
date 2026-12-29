@@ -55,7 +55,10 @@ def main(key,path,*_):
     if R.get('ears'): V,NN,on=evenEars(V,NN,J,R['ears'],[(R['lobe'][0])/ex,(R['lobe'][1]-ey)/ex,R['lobe'][2]/ex],ex,ey); P,N=V[w],np.where(on[w][:,None],NN[w],N)
     if R.get('flat'): P,V,NN,N=unridged(P,V,NN,N,U,I,w,C,np.array(R['flat']),ex,ey)
     # (a man's neck is broader)
-    c=P[I]; lab=connected_components(coo_matrix((np.ones(len(J)*2),(np.r_[J[:,0],J[:,1]],np.r_[J[:,1],J[:,2]])),shape=(n,n)),directed=False)[1]; cnt=np.bincount(lab); c=P[I]; keep=(cnt[lab[J[:,0]]]>120)&(c[:,:,1].max(1)>low-.010*big_)&(thin[w][I].sum(1)<2)&(abs(c[:,:,0]).max(1)<.13*big_)&~((c[:,:,1].max(1)<low+.003*big_)&(abs(c[:,:,0]).max(1)>(.085 if R['who']=='him' else .062)*big_)); T=I[keep]
+    c=P[I]; lab=connected_components(coo_matrix((np.ones(len(J)*2),(np.r_[J[:,0],J[:,1]],np.r_[J[:,1],J[:,2]])),shape=(n,n)),directed=False)[1]; cnt=np.bincount(lab); c=P[I]; keep=(cnt[lab[J[:,0]]]>120)&(c[:,:,1].max(1)>low-.010*big_)&(thin[w][I].sum(1)<2)&(abs(c[:,:,0]).max(1)<.13*big_)&~((c[:,:,1].max(1)<low+.003*big_)&(abs(c[:,:,0]).max(1)>(.085 if R['who']=='him' else .062)*big_))
+    if R.get('hang'):   # (its own hair falls lower than the neck is cut: `hang`, how far below it, and how far from the middle of the neck it has to lie, so that the foot of the bust isn't hair)
+        down,out=R['hang']; m=c.mean(1); keep|=(m[:,1]<low+.01*big_)&(c[:,:,1].min(1)>low-down)&(np.hypot(m[:,0],m[:,2]-nz)>out)&((m[:,2]<nz-out*.8)|(abs(m[:,0])>out*.9))
+    T=I[keep]
     if s:   # (what is left hanging in the air of a lock that was cut off)
         l=connected_components(coo_matrix((np.ones(len(T)*2),(np.r_[w[T[:,0]],w[T[:,1]]],np.r_[w[T[:,1]],w[T[:,2]]])),shape=(n,n)),directed=False)[1][w[T[:,0]]]; lone=np.bincount(l)[l]<120
         for i in np.unique(l[lone]): print('a loose bit, taken off:',(l==i).sum(),'triangles at',np.round(P[T[l==i]].reshape(-1,3).mean(0),4))

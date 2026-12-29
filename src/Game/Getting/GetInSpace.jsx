@@ -8,12 +8,13 @@ import { GoYourself } from "../Space/Him.jsx";
 import { daySaid } from "../Space/spaceView.js";
 import { GetRow } from "./GetRow.jsx";
 
-export function GetInSpace({ world, at, when, said, map, go }) {
+// `own`: his own ship can be flown from here as well, where it is there already. (On the small card. The full one has it with the ship itself, Space/YourShip.jsx.)
+export function GetInSpace({ world, at, when, said, map, go, own = false }) {
   const { date } = when, [open, setOpen] = useState(false);
   if (!at.place || at.level > 1) return null;
-  const its = waysTo(world, at, date, { seat: map.seat }), earth = at.place === "orbit"; if (earth && !its.fly) return null;
-  const line = its.here ? ["You are here", ""] : its.on ? [its.him === "coming" ? "On your way home, there on" : "On your way, there on", daySaid(its.on)] : its.by ? [its.by === date ? "You would be there" : "You would be there on", its.by === date ? "Today" : daySaid(its.by), its.by === date] : null;
-  const ways = [its.go && { key: "go", label: "Go there", open, press: () => setOpen(!open) }, its.walk && { key: "walk", label: "Walk here", press: () => map.walk(its.walk) }, its.fly && { key: "fly", label: earth ? "Fly home" : "Fly there", press: () => map.fly(its.fly) }].filter(Boolean);
+  const its = waysTo(world, at, date, { seat: map.seat }), earth = at.place === "orbit", mine = own && its.mine; if (earth && !its.fly && !mine) return null;
+  const line = earth && !its.fly ? null : its.here ? ["You are here", ""] : its.on ? [its.him === "coming" ? "On your way home, there on" : "On your way, there on", daySaid(its.on)] : its.by ? [its.by === date ? "You would be there" : "You would be there on", its.by === date ? "Today" : daySaid(its.by), its.by === date] : null;
+  const ways = [its.go && { key: "go", label: "Go there", open, press: () => setOpen(!open) }, its.walk && { key: "walk", label: "Walk here", press: () => map.walk(its.walk) }, its.fly && { key: "fly", label: earth ? "Fly home" : "Fly there", press: () => map.fly(its.fly) }, mine && { key: "fly", label: "Fly", press: () => map.fly() }].filter(Boolean);
   if (!line && !ways.length && !its.problem) return null;
   // (What flying does to the Earth, before he presses it.)
   const under = !its.fly || its.fly.place === fliesRound(world, date) ? "" : !stoppedOf(world) ? "Time goes by on the way, here and on the Earth." : earth ? "The Earth catches up with everything it missed, in one skip." : "Only space moves on. The Earth is stopped till you go home.";

@@ -4,31 +4,33 @@
 import React, { useState } from "react";
 import { diffGameDays } from "../../runtime/gameDates.js";
 import { placeName } from "../../runtime/space/places.js";
-import { JOB_KINDS, jobGoal, jobSaid, jobsAt, jobsTaken, withJobLeft, withJobTaken } from "../../runtime/space/age/jobs.js";
-import { holdOf } from "../../runtime/space/age/hold.js";
+import { goodName, JOB_KINDS, jobGoal, jobSaid, jobsAt, jobsTaken, withJobLeft, withJobTaken } from "../../runtime/space/age/jobs.js";
+import { holdOf, withThrownOut } from "../../runtime/space/age/hold.js";
 import { placesNow } from "../../runtime/space/age/law.js";
 import { partyOf, YOU } from "../../runtime/space/age/parties.js";
 import { fliesRound, flownShip } from "../../runtime/space/age/pilot.js";
-import { moneySaid } from "./spaceView.js";
+import { pricesOn, withPricePaid } from "../../runtime/space/age/wanted.js";
+import { daySaid, moneySaid } from "./spaceView.js";
 import "./jobBoard.css";
 
 const EARTH = "earth", kindSaid = (job) => (job.law ? `${JOB_KINDS[job.kind].name}, against the law` : JOB_KINDS[job.kind].name);
 const daysSaid = (job, date) => { const days = Math.max(0, diffGameDays(date, job.until)); return days === 1 ? "1 day left." : `${days} days left.`; };
 const worldOfPlace = (world, at, date) => (at === EARTH ? EARTH : placesNow(world, date).find(({ id }) => id === at)?.world || "");
-// The boards to show on a card: of the colony or base he has opened, of the Earth, or of the places on that world (of his own only those with work that is found nowhere else).
-export const boardsOn = (world, { colony, place, level }, date) => { if (colony) return [colony]; if (level > 1 || !place) return []; return place === "orbit" ? [EARTH] : placesNow(world, date).filter((one) => one.world === place && (one.party !== YOU || jobsAt(world, one.id, date).some(({ at }) => at === one.id))).map(({ id }) => id); };
+// The boards to show on a card: of the colony or base he has opened, of the Earth, or of the places on that world, not of each of its lands (of his own only those with work that is found nowhere else).
+export const boardsOn = (world, { colony, place, spot, level }, date) => { if (colony) return [colony]; if (level > 1 || !place || spot) return []; return place === "orbit" ? [EARTH] : placesNow(world, date).filter((one) => one.world === place && (one.party !== YOU || jobsAt(world, one.id, date).some(({ at }) => at === one.id))).map(({ id }) => id); };
 
 function Row({ job, world, date, children }) {
   const { title, says } = jobSaid(world, job, date);
   return <li><small data-law={job.law ? "" : undefined}>{kindSaid(job)}</small><b>{title}</b><strong>{moneySaid(job.pays.money)}</strong><p>{says} {daysSaid(job, date)}</p>{children}</li>;
 }
 
-// `at`: the id of a place, or "earth". `folded`: on a card with much else on it, only how many there are until he opens it.
-export function JobBoard({ at, world, player, when, said, folded = false }) {
+// `at`: the id of a place, or "earth". `folded`: on a card with much else on it, only how many there are until he opens it. `named`: its row says whose it is.
+export function JobBoard({ at, world, player, when, said, folded = false, named = false }) {
   const { date } = when, all = jobsAt(world, at, date), place = placesNow(world, date).find(({ id }) => id === at), owner = place && place.party !== YOU ? partyOf(world, place.party)?.name : "", there = fliesRound(world, date) === worldOfPlace(world, at, date), ship = flownShip(world);
   const [open, setOpen] = useState(!folded), shown = open || !all.length;
-  return <article className="oh-jobs" data-form="jobs">
-    <small>Job board</small>
+  // (On a world with more than one of them, each row of the card says whose it is.)
+  return <article className="oh-jobs" data-form={named && place ? `jobs:${at}` : "jobs"}>
+    <small>{named && place ? <>Job board, <span data-no-translate="">{place.name}</span></> : "Job board"}</small>
     {place && <h3><span data-no-translate="">{place.name}</span>{owner && <em data-no-translate="">{owner}</em>}</h3>}
     {!all.length && <p>No work here today. New jobs come on the first of the month.</p>}
     {!shown && <button type="button" className="oh-space-go" aria-expanded="false" onClick={() => setOpen(true)}>{all.length === 1 ? "See the job" : `See the ${all.length} jobs`}</button>}
@@ -51,5 +53,34 @@ export function YourJobs({ world, when, said, map }) {
       {map && goal.world && now && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => map.fly(goal.world === now ? null : { place: goal.world, name, to: "", spot: null })}>{goal.world === now ? "Fly it now" : <>Fly to <span data-no-translate="">{name}</span></>}</button>}
       <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withJobLeft(was, job.id, date))}>Give it back</button>
     </Row>; })}</ul>
+  </article>;
+}
+
+// Prices on his own head: who put it there and why, what it means, and paying it from wherever he is.
+const WHY = { found: "Their police found loads they were looking for in your ship.", caught: "Their patrol caught you smuggling.", raid: "You brought down a ship of theirs." };
+export function PricesOnYou({ world, player, when, said }) {
+  const { date } = when, all = pricesOn(world, date); if (!all.length) return null;
+  return <article className="oh-jobs" data-form="prices">
+    <small>A price on your head</small>
+    <ul>{all.map((one) => <li key={one.id}>
+      <b data-no-translate="">{partyOf(world, one.from)?.name}</b><strong>{moneySaid(one.pays.money)}</strong>
+      <p>{WHY[one.why.what]} Their stations won&apos;t let you in till it is paid.</p>
+      {one.until < "9999" && <p>They forget it on <span data-no-translate="">{daySaid(one.until)}</span>.</p>}
+      <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withPricePaid(was, player, one.from, when), undefined, { stay: true })}>Pay it, {moneySaid(one.pays.money)}</button>
+    </li>)}</ul>
+    {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+  </article>;
+}
+
+// What lies in his ship and is for no job: he can throw it out, which nobody pays him for.
+export function LoadsAboard({ world, when, said }) {
+  const all = holdOf(world).filter(({ job }) => !job); if (!all.length) return null;
+  return <article className="oh-jobs" data-form="loads">
+    <small>Loads in your ship</small>
+    <ul>{all.map((one) => <li key={`${one.key}:${one.from || ""}:${one.hot || ""}`}>
+      <b className="oh-jobs-good">{goodName(world, one.key, when.date)}</b><strong>{one.many === 1 ? "1 load" : `${one.many} loads`}</strong>
+      {one.hot && <p>Stolen from <span data-no-translate="">{one.hot === YOU ? "your own people" : partyOf(world, one.hot)?.name}</span>.</p>}
+      <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withThrownOut(was, one), undefined, { stay: true })}>Throw it out</button>
+    </li>)}</ul>
   </article>;
 }

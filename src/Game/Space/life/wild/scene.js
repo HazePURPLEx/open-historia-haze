@@ -5,6 +5,7 @@
 import { BufferGeometry, CircleGeometry, Color, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, PointLight, Quaternion, ShaderMaterial, Skeleton, SkinnedMesh, Vector3 } from "three";
 import { firsOn, SWAMP, wildOn } from "../../../../runtime/space/age/lifeWild.js";
 import { starWorld } from "../../../../runtime/space/age/stars.js";
+import { themeOf } from "../../../../runtime/space/age/worldThemes.js";
 import { cloudy, hash, step } from "../../ground/land.js";
 import { WIDE } from "../../walk/solid.js";
 import { createField } from "../../walk/strewn.js";
@@ -69,7 +70,8 @@ const blobStuff = () => new ShaderMaterial({ transparent: true, depthWrite: fals
 /** `all`: what the rest of the picture is drawn with (walk/scene.js); `place`: which world; `bars`: its four, 0 to 1. Put `group` in the scene; it fills as the files come, and `ready` says when it has them all. */
 export const createWild = ({ all, place, bars }) => {
   const its = wildOn(place), dye = its.dye ? dyeOf({ ...its.dye, light: its.light }) : null, firs = firsOn(place, bars), group = new Group(), night = { value: 0 }, salt = saltOf(place), held = [], lit = [], plants = [], beasts = [], lush = place === SWAMP ? 0.08 : 0, thick = lush ? 1.5 : THICK[starWorld(place)?.kind] ?? 1; // (A swamp is overgrown.)
-  let ready = false, gone = false, wood = null, blobs = null;
+  // (In a drowned land some of the trees stand in the pools, and the animals wade.)
+  const wades = themeOf(place)?.bog ? -0.3 : 0; let ready = false, gone = false, wood = null, blobs = null;
   let land = { height: () => 0, sea: () => -1e9, keepOff: () => 1e9, green: null, seed: 0 }, hole = null, last = null, busy = true, seconds = 0, looks = 0; const him = { x: 0, z: 0 };
   const water = (x, z) => (typeof land.sea === "function" ? land.sea(x, z) : land.sea), steep = (x, z, y) => Math.hypot(land.height(x + 2.5, z) - y, land.height(x, z + 2.5) - y) / 2.5, open = (rows) => (hole ? rows.filter(({ x, z, r }) => Math.hypot(x - hole.x, z - hole.z) > hole.r + r * 0.8) : rows);
   const grove = (x, z, wide, n) => step(0.44 - lush, 0.62 - lush, cloudy(x / wide + salt * 0.37 + land.seed * 0.71, z / wide - salt * 0.19, 11 + n, 3));
@@ -79,7 +81,7 @@ export const createWild = ({ all, place, bars }) => {
     const { tall: [least, most], cell, reach, part, grove: wide } = one.how, seed = 200 + n * 10, tall_ = one.it.high.y - one.it.low.y, across = Math.max(one.it.high.x - one.it.low.x, one.it.high.z - one.it.low.z) / tall_;
     one.field = createField({ cell, reach, seed: seed + (salt % 97), make(x, z, i, j) {
       const luck = hash(i, j, seed + salt + 3), there = part * thick; if (luck > there * 1.02) return null; if (luck > there * (0.03 + grove(x, z, wide, n)) || land.keepOff(x, z) < 9 || (land.green && thick > 0.5 && luck > there * (0.12 + 0.88 * land.green(x, z)))) return null;
-      const y = land.height(x, z); if (y < water(x, z) + 0.35 || steep(x, z, y) > 0.55) return null; const tall = least + (most - least) * hash(i, j, seed + salt + 4) ** 1.4; const k = tall / tall_, crooked = one.how.crooked ?? (one.how.crown ? 0.05 : 0); return { x, z, y, tall, k, w: k * (0.86 + 0.32 * hash(i, j, seed + salt + 6)), leans: crooked * hash(i, j, seed + salt + 7), r: (tall * across) / 2, turn: hash(i, j, seed + salt + 5) * 6.283, sinks: tall * 0.015 + (one.it.low.y * tall) / tall_, id: id(i, j) };
+      const y = land.height(x, z), over = y - water(x, z); if (over < (wades && one.how.crown && hash(i, j, seed + salt + 8) < 0.4 ? wades : 0.35) || steep(x, z, y) > 0.55) return null; const tall = least + (most - least) * hash(i, j, seed + salt + 4) ** 1.4; const k = tall / tall_, crooked = one.how.crooked ?? (one.how.crown ? 0.05 : 0); return { x, z, y, tall, k, w: k * (0.86 + 0.32 * hash(i, j, seed + salt + 6)), leans: crooked * hash(i, j, seed + salt + 7), r: (tall * across) / 2, turn: hash(i, j, seed + salt + 5) * 6.283, sinks: tall * 0.015 + (one.it.low.y * tall) / tall_, id: id(i, j) };
     } });
   };
   const forest = () => {
@@ -89,7 +91,7 @@ export const createWild = ({ all, place, bars }) => {
     } });
   };
   const fields = () => [...plants, ...beasts, ...(wood ? [wood] : [])].map((one) => one.field);
-  const placed = () => { plants.forEach(fieldOf); forest(); beasts.forEach((one, n) => { const { cell } = one.how, seed = 400 + n * 10; one.field = createField({ cell, reach: SEEN, seed: seed + (salt % 97), make(x, z, i, j) { if (hash(i, j, salt + seed) > 0.8 || land.keepOff(x, z) < 25) return null; const y = land.height(x, z); if (y < water(x, z) + 0.3 || steep(x, z, y) > 0.4) return null; return { x, z, y, r: 2, id: id(i, j) }; } }); for (const actor of one.actors) letGo(actor); }); last = null; busy = true; looks = 0; };
+  const placed = () => { plants.forEach(fieldOf); forest(); beasts.forEach((one, n) => { const { cell } = one.how, seed = 400 + n * 10; one.field = createField({ cell, reach: SEEN, seed: seed + (salt % 97), make(x, z, i, j) { if (hash(i, j, salt + seed) > 0.8 || land.keepOff(x, z) < 25) return null; const y = land.height(x, z); if (y < water(x, z) + (wades || 0.3) || steep(x, z, y) > 0.4) return null; return { x, z, y, r: 2, id: id(i, j) }; } }); for (const actor of one.actors) letGo(actor); }); last = null; busy = true; looks = 0; };
 
   // --- Drawing what stands
   const draw = (x, z) => {
@@ -132,7 +134,7 @@ export const createWild = ({ all, place, bars }) => {
   // A herd wanders as one: this is where its middle is by now, and each of it keeps a place of its own round that.
   const middle = (one, { x, z, herd }) => { const t = seconds / 95, a = hash(herd, 1, salt) * 6.283, b = hash(herd, 2, salt) * 6.283, far = one.how.roams; return { x: x + far * 0.7 * (Math.sin(t + a) - Math.sin(a)), z: z + far * 0.7 * (Math.sin(t * 0.73 + b) - Math.sin(b)) }; };
   const herds = (one, rows) => { const { herd, apart } = one.how; return herd ? rows.flatMap((row) => Array.from({ length: herd }, (_, n) => { const a = n * 2.4 + hash(row.id, 3, salt) * 6.283, d = apart * 1.25 * Math.sqrt(n), side = { x: Math.sin(a) * d, z: Math.cos(a) * d }, own = { ...row, id: row.id * 16 + n, herd: row.id, side }, at = middle(one, own); return { ...own, x: at.x + side.x, z: at.z + side.z, home: row }; })) : rows; };
-  const free = (one, actor, x, z) => { const y = land.height(x, z); return land.keepOff(x, z) > 7 && (one.how.over || y > water(x, z) + 0.15) && Math.hypot(land.height(x + 1, z) - y, land.height(x, z + 1) - y) < 0.75; };
+  const free = (one, actor, x, z) => { const y = land.height(x, z); return land.keepOff(x, z) > 7 && (one.how.over || y > water(x, z) + (wades || 0.15)) && Math.hypot(land.height(x + 1, z) - y, land.height(x, z + 1) - y) < 0.75; };
   const settle = () => { for (const one of beasts) {
     for (const actor of one.actors) if (actor.row && (Math.hypot(actor.x - him.x, actor.z - him.z) > SEEN * 1.2 || (hole && Math.hypot(actor.x - hole.x, actor.z - hole.z) < hole.r))) letGo(actor);
     const has = new Set(one.actors.map(({ row }) => row?.id)), rows = open(herds(one, one.field.round(him.x, him.z))).filter((row) => !has.has(row.id) && (!row.herd || free(one, null, row.x, row.z))).map((row) => [Math.hypot(row.x - him.x, row.z - him.z), row]).sort((a, b) => a[0] - b[0]);

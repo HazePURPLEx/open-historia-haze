@@ -37,10 +37,10 @@ export const BLACK_MARKET = Object.freeze([
   ...[["Phone in nobody's name", 90, "Gear"], ["Fake driving licence", 300, "Documents"], ["Fake passport", 1800, "Documents"], ["Cloned number plates", 150, "Gear"], ["Lock picks", 45, "Gear"], ["Hidden microphone", 120, "Gear"],
     ["Stab vest", 160, "Gear"], ["Stolen gold watch", 900, "Other"]]
     .map(([name, price, category]) => ({ ...item("rest", category)([name, price]), secret: true })),
-  ...[["Pistol", 1500], ["Shotgun", 1800], ["Rifle", 4500], ["Long rifle", 9000]].map(([name, price], n) => ({ ...item("rest", "Weapons", "right-hand")([`${name} with no papers`, price]), arm: ["pistol", "shotgun", "rifle", "long"][n], secret: true })),
+  ...[["Pistol", 1500], ["Shotgun", 1800], ["Rifle", 4500], ["Long rifle", 9000]].map(([name, price], n) => ({ ...item("rest", "Weapons", "right-hand")([`${name} with no papers`, price]), arm: ["pistol", "shotgun", "rifle", "long"][n], ...(n ? {} : { armLook: "hazard" }), secret: true })),
 ].map(Object.freeze));
-// What the armoury of a garrison in a colony of his sells him (Garrison in ColonyCard.jsx), from his bank and with nothing to hide: all six kinds (carriedArms.js).
-const ARMOURY_PRICES = { pistol: 600, shotgun: 900, rifle: 2000, long: 6000, coil: 25000, beam: 60000 };
+// What the armoury of a garrison in a colony of his sells him (Garrison in ColonyCard.jsx), from his bank and with nothing to hide: every kind (carriedArms.js).
+const ARMOURY_PRICES = { pistol: 600, shotgun: 900, rifle: 2000, long: 6000, coil: 25000, beam: 60000, launcher: 18000, blade: 1200 };
 export const ARMOURY = Object.freeze(Object.values(ARMS).map((arm) => Object.freeze({ ...item("armoury", "Weapons", "right-hand")([arm.name, ARMOURY_PRICES[arm.id]]), id: `armoury-${arm.id}`, arm: arm.id })));
 // What it costs him: the black market takes less from a name it knows (his Street name, yourStats.js), from one with a woman of his in crime where he is
 // (moneyDoors.js), and from one who knows how to stay hidden
@@ -55,8 +55,8 @@ export const withGoods = (world, goods, count, { holder = "", date = "" } = {}) 
   const character = normalizeCharacter(world?.character);
   const mine = hadOf(character, goods, holder);
   const possessions = mine
-    ? character.possessions.map((one) => (one === mine ? { ...one, quantity: one.quantity + count, ...(goods.arm ? { arm: goods.arm } : {}) } : one))
-    : [...character.possessions, { ...(goods.drug ? { id: goods.id } : {}), name: goods.name, category: goods.category, value: goods.price, quantity: count, got: date, ...(holder ? { heldBy: holder } : {}), ...(goods.slot ? { slot: goods.slot } : {}), ...Object.fromEntries(["looks", "holds", "takes", "per", "unit", "arm"].filter((key) => goods[key] && !goods.drug).map((key) => [key, goods[key]])), ...(goods.secret ? { secret: true } : {}) }];
+    ? character.possessions.map((one) => (one === mine ? { ...one, quantity: one.quantity + count, ...(goods.arm ? { arm: goods.arm, ...(goods.armLook && !one.arm ? { armLook: goods.armLook } : {}) } : {}) } : one))
+    : [...character.possessions, { ...(goods.drug ? { id: goods.id } : {}), name: goods.name, category: goods.category, value: goods.price, quantity: count, got: date, ...(holder ? { heldBy: holder } : {}), ...(goods.slot ? { slot: goods.slot } : {}), ...Object.fromEntries(["looks", "holds", "takes", "per", "unit", "arm", "armLook"].filter((key) => goods[key] && !goods.drug).map((key) => [key, goods[key]])), ...(goods.secret ? { secret: true } : {}) }];
   return { ...world, character: normalizeCharacter({ ...character, possessions }) };
 };
 

@@ -1,23 +1,23 @@
 /*! Open Historia — the weapons somebody can carry, as they look in the hand © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Our own makes, after no real maker's: millimetres, 0 where the web of the thumb lies on the grip, the muzzle forwards. What moves is a part of its own.
 import { Group, Mesh } from "three";
+import { BLADES, PLAIN_SWORD } from "./blades.js";
+import { EDGES } from "./edges.js";
 import { builder, KIND, oblong, soft } from "./kit.js";
+import { LAUNCHER } from "./launcher.js";
+import { madeArm, madeNow } from "./made.js";
+import { bore, dotSight, GLOW, gripOf, guardOf, screws, triggerOf } from "./pieces.js";
+import { PLAIN } from "./rifles/plain.js";
+import { AZURE } from "./rifles/azure.js";
+import { CHARGED } from "./rifles/charged.js";
+import { COURTLY } from "./rifles/court.js";
+import { IRONS } from "./rifles/iron.js";
+import { MIXED } from "./rifles/mixed.js";
+import { MOON } from "./rifles/moon.js";
+import { NIGHTLY } from "./rifles/night.js";
+import { ROSE } from "./rifles/rose.js";
+import { STRANGE } from "./rifles/strange.js";
 
-const GLOW = (color) => ({ color, rough: 0.4, metal: 0, kind: KIND.glow, wear: 0 });
-// The grip every long weapon has, and the trigger with its guard.
-const gripOf = (b, y = 0, stuff = "polymer") => {
-  b.of(stuff).side(soft([[2, y + 6], [-8, y - 30], [-24, y - 92], [-29, y - 104], [-66, y - 96], [-52, y - 40], [-47, y - 8], [-52, y + 6]], 7), -14, 14, { b: 5 });
-  b.of("grip").side(soft([[-8, y - 22], [-24, y - 88], [-58, y - 82], [-48, y - 36], [-44, y - 16]], 5), -15.4, 15.4, { b: 2.2 });
-};
-const guardOf = (b, y = 0, stuff = "black") => b.of(stuff).side(soft([[70, y + 4], [68, y - 24], [58, y - 31], [6, y - 30], [-6, y - 18], [-4, y + 4]], 6), -6, 6, { b: 1.6, holes: [soft([[64, y], [62, y - 21], [55, y - 26.5], [9, y - 26], [2, y - 16], [3, y]], 5)] });
-const triggerOf = (y = 0) => { const b = builder(); b.of("dark").side(soft([[27, y + 4], [36, y + 4], [32, y - 10], [36, y - 21], [31, y - 23], [25, y - 10]], 2), -3.6, 3.6, { b: 1 }); return b; };
-const bore = (b, f, y, r) => b.of("bore").turn([[f - 30, 0.1], [f - 0.4, 0.1], [f - 0.4, r]], { y, many: 20 });
-const screws = (b, spots, w, r = 3) => { for (const [f, y] of spots) for (const s of [-1, 1]) { const ring = Array.from({ length: 12 }, (_, n) => [f + Math.cos(n * 0.5236) * r, y + Math.sin(n * 0.5236) * r]); b.of("dark").side(ring, Math.min(s * w, s * (w + 1)), Math.max(s * w, s * (w + 1)), { b: 0.35 }); b.of("bore").side(ring.map(([a, c]) => [f + (a - f) * 0.45, y + (c - y) * 0.45]), Math.min(s * w, s * (w + 1.15)), Math.max(s * w, s * (w + 1.15)), { b: 0 }); } };
-// A sight with a dot in its glass, on a rail whose top is y.
-const dotSight = (b, glass, f, y, body = "dark") => {
-  b.of(body).along(soft([[-15, y], [15, y], [15, y + 10], [-15, y + 10]], 2), f - 22, f + 26, { b: 1.4 }); const mid = y + 29; b.along(soft([[-20, y + 9], [20, y + 9], [21, mid + 15], [15, mid + 20], [-15, mid + 20], [-21, mid + 15]], 3), f + 6, f + 24, { b: 1.5, holes: [soft([[-16, mid - 15], [16, mid - 15], [16.5, mid + 12], [12, mid + 15.5], [-12, mid + 15.5], [-16.5, mid + 12]], 3)] });
-  b.along(soft([[-13, y + 8], [13, y + 8], [13, y + 15], [-13, y + 15]], 2), f - 18, f + 8, { b: 1.5 }); b.turn([[f - 12, 0.1], [f - 12, 6], [f - 10, 6.6], [f + 4, 6.6], [f + 5, 0.1]], { x: 16, y: y + 9, many: 16 }); glass.push([f + 15, mid, 15.6, 14.6]); return mid;
-};
 const PISTOL = () => {
   const b = builder(), slide = builder(), mag = builder(), lean = 0.3;
   b.of("polymer").side(soft([[139, 9], [139, -5], [120, -7], [64, -7], [62, -29], [55, -36], [20, -35.5], [8, -30], [2, -24], [-34, -18], [-44, -4], [-50, 4], [-46, 9]], 4), -12.4, 12.4, { b: 1.8, holes: [soft([[57, -10], [55.5, -26], [51, -31], [21, -30.6], [12, -25], [13, -10]], 5)] });
@@ -104,14 +104,20 @@ const BEAM = () => {
   const mid = dotSight(b, glass, 60, 71, "slate");
   return { body: b, parts: { trigger: triggerOf(4), pack }, glass, muzzle: [459, Y], sight: [mid, -52], dot: "#ff5a24", eject: null, down: null, hold: "under", fore: [222, -11] };
 };
-const MAKERS = Object.freeze({ pistol: PISTOL, shotgun: SHOTGUN, rifle: RIFLE, long: LONG, coil: COIL, beam: BEAM });
+const MAKERS = Object.freeze({ pistol: PISTOL, shotgun: SHOTGUN, rifle: RIFLE, long: LONG, coil: COIL, beam: BEAM, launcher: LAUNCHER, blade: PLAIN_SWORD });
+// The looks that are built here, like our own makes, and not read from a file.
+const BUILT = Object.freeze({ ...PLAIN, ...STRANGE, ...IRONS, ...COURTLY, ...NIGHTLY, ...AZURE, ...CHARGED, ...MIXED, ...ROSE, ...MOON, ...BLADES, ...EDGES });
+export const isBuilt = (look) => Object.hasOwn(BUILT, look ?? "");
 export const ARM_KINDS = Object.freeze(Object.keys(MAKERS));
 
-/** One weapon: { group, parts, muzzle, sight, … }, in metres; `stuff` is createArmStuff's, `pane` what the glass of its sight is made of. */
-export const createArm = (kind, { stuff, pane = null }) => {
-  const made = MAKERS[kind](), group = new Group(), parts = {}, own = []; const add = (from) => { const shape = from.done(), mesh = new Mesh(shape, stuff); own.push(shape); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh; };
-  group.add(add(made.body)); for (const [name, from] of Object.entries(made.parts)) { parts[name] = add(from); group.add(parts[name]); }
-  if (pane) for (const [f, y, w, h] of made.glass || []) { const b = builder(); b.of("glass").along(oblong(-w, w, y - h, y + h, 3), f, f + 0.4, { b: 0 }); const shape = b.done(), mesh = new Mesh(shape, pane); own.push(shape); mesh.frustumCulled = false; mesh.renderOrder = 8; group.add(mesh); parts.pane = mesh; }
+/** One weapon: { group, parts, muzzle, sight, … }, in metres; `stuff` is createArmStuff's, `pane` what the glass of its sight is made of; `look`: one of the ready-made ones (made.js), where it has been fetched. */
+export const createArm = (kind, { stuff, pane = null, look = "" }) => {
+  const ready = Boolean(look && madeNow(look)), made = ready ? madeArm(look, stuff) : (isBuilt(look) ? BUILT[look] : MAKERS[kind])(), group = new Group(), parts = ready ? made.parts : {}, own = ready ? made.own : []; const add = (from) => { const shape = from.done(), mesh = new Mesh(shape, stuff); own.push(shape); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh; };
+  if (ready) group.add(...made.still, ...Object.values(parts)); else group.add(add(made.body)); if (!ready) for (const [name, from] of Object.entries(made.parts)) { parts[name] = add(from); group.add(parts[name]); }
+  // (What hangs from it turns round where it hangs, and what leans aside round its foot: [f, y].)
+  for (const [name, spot] of [["chain", made.hangs], ["aside", made.leans]]) if (spot) { const [f, y] = spot.map((v) => v / 1000); parts[name].geometry.translate(0, -y, f); parts[name].position.set(0, y, -f); }
+  if (pane) for (const [f, y, w, h, r = 3] of made.glass || []) { const b = builder(); b.of("glass").along(soft(oblong(-w, w, y - h, y + h), r, r > 3 ? 9 : 3), f, f + 0.4, { b: 0 }); const shape = b.done(), mesh = new Mesh(shape, pane); own.push(shape); mesh.frustumCulled = false; mesh.renderOrder = 8; (ready ? parts.slide : group).add(mesh); parts.pane = mesh; }
   const m = (p) => p && p.map((v) => v / 1000), [mf, my] = made.muzzle, [sy, sf] = made.sight, [ff, fy] = made.fore;
-  return { kind, group, parts, muzzle: { x: 0, y: my / 1000, z: -mf / 1000 }, sight: { y: sy / 1000, z: -sf / 1000 }, scope: Boolean(made.scope), dot: made.dot || "", glass: (made.glass || []).map(m)[0] || null, eject: made.eject ? { x: made.eject[0] / 1000, y: made.eject[1] / 1000, z: -made.eject[2] / 1000 } : null, down: made.down, hold: made.hold, fore: { y: fy / 1000, z: -ff / 1000 }, port: m(made.port) || null, dispose() { for (const one of own) one.dispose(); group.removeFromParent(); } };
+  const lamps = [...(made.lamps || []), ...own.flatMap((one) => one.userData?.lamps || [])];
+  return { kind, look: ready || isBuilt(look) ? look : "", lamps, rounds: made.rounds || null, shines: made.shines || null, group, parts, muzzle: { x: 0, y: my / 1000, z: -mf / 1000 }, sight: { y: sy / 1000, z: -sf / 1000 }, scope: Boolean(made.scope), dot: made.dot || "", /** How big its flash and its beam are, 1 for most. */ heavy: made.heavy || 1, glass: (made.glass || []).map(m)[0] || null, eject: made.eject ? { x: made.eject[0] / 1000, y: made.eject[1] / 1000, z: -made.eject[2] / 1000 } : null, down: made.down, hold: made.hold, fore: { y: fy / 1000, z: -ff / 1000 }, port: m(made.port) || null, dispose() { for (const one of own) one.dispose(); group.removeFromParent(); } };
 };

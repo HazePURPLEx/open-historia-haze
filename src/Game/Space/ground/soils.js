@@ -3,6 +3,7 @@
 // beach and the sea are the Earth's, a little changed: they are what he brings.
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
+import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { placeAt } from "../../../runtime/space/places.js";
 import { paintOf } from "../world/worldPaint.js";
 import { landAt } from "./land.js";
@@ -11,6 +12,8 @@ import { shoreAt } from "./novaLand.js";
 const LIVING = { moss: "#77713a", olive: "#858b48", leaf: "#55753a", beach: "#d8c08e", rime: "#e6ecf4", shoal: "#3fa3a0", deep: "#0b3f63" };
 const soil = (dust, sand, rust, cliff, more = {}) => Object.freeze({ ...LIVING, dust, sand, rust, cliff, ...more });
 const SOILS = Object.freeze({
+  // (Only where his ship stands on it and he looks out of its windows: aboard/ground.js.)
+  earth: soil("#5f5a38", "#857c52", "#564a34", "#6f6a5e", { moss: "#5c7034", olive: "#6f823f", leaf: "#44632c", beach: "#6f7842" }),
   mars: soil("#9c4a28", "#c67a48", "#5a3226", "#6e4433"),
   moon: soil("#77757a", "#a3a09c", "#55555a", "#67666a", { airless: true }),
   mercury: soil("#75695f", "#a4978a", "#544a43", "#695e55", { airless: true }),
@@ -22,7 +25,7 @@ const SOILS = Object.freeze({
   neptune: soil("#a89890", "#d4c4ba", "#7c6e68", "#948680", { airless: true }),
   pluto: soil("#8e6c54", "#cdb49a", "#5e4434", "#7a5e4a", { airless: true }),
   [NOVA]: soil("#6f7040", "#8f9252", "#5a5636", "#757560", { moss: "#6d8a3c", olive: "#7f9b45", leaf: "#477236", beach: "#ead9a8", shoal: "#3fc0b8", deep: "#0d4a86" }),
-  [SWAMP]: soil("#2e3a1e", "#46512c", "#262c18", "#2b3522", { moss: "#4a6428", olive: "#5e7a36", leaf: "#3d6a2e", beach: "#4c5530", shoal: "#4a8a68", deep: "#12402f" }),
+  [SWAMP]: Object.freeze({ ...LIVING, ...themeOf(SWAMP).soil }),
 });
 // The land of a place, for landNet: one of Nova Prime's three shores, or its own ground, which nothing has ever fallen on; else the plan's. `near`: what lies beside it (near.js).
 export const landOf = (place, shore = "", near = "", rings = 2) => (shore ? (x, y) => shoreAt(shore, x, y) : place === NOVA || near || rings > 2 ? (x, y, seed) => landAt(x, y, seed, place === NOVA, near, rings) : landAt);

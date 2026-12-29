@@ -42,7 +42,7 @@ const PIRATES = ["My parcel never came. Pirates, they say.", "Somebody should do
 const OPEN = ["My daughter ran outside today without a mask. She thinks that's normal.", "It rained this morning. Everybody just stood there."];
 const DOMED = ["I dreamt I was outside and it was fine. Then I woke up.", "There's a crack in our dome, or it's a scratch. I look at it every day."];
 const HOURS = Object.freeze({ day: ["Morning! Is it morning? I just came off a shift.", "I'm late, I'm late.", "Lunch at the usual place?"], evening: ["One drink. One. I mean it this time.", "Look at that light. You don't get that on Earth.", "Are you coming to the bar later?"], night: ["You're up late.", "Quiet tonight.", "Mind how you go. The lamps are out down there."] });
-const HIM = ["Is that who I think it is? Don't stare.", "It's really him. Say something. No, you say something.", "He's taller than on the news.", "Thank you for all this. Really."];
+const HIM = ["Is that who I think it is? Don't stare.", "It really is. Say something. No, you say something.", "Taller than on the news.", "Thank you for all this. Really."];
 const LATELY = 365, SADLY = 90;
 
 /** Every line that is true there now: the newest thing first. */

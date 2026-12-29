@@ -30,7 +30,7 @@ const around = (renderer) => {
 export const createLook = (renderer) => {
   const v4 = (x, y, z, w) => ({ value: { x, y, z, w, isVector4: true } }), v3 = (x, y, z) => ({ value: { x, y, z, isVector3: true } });
   const all = { dustLow: v3(0, 0, 0), dustHigh: v3(0, 0, 0), toSun: v3(0, 1, 0), sunTint: v3(1, 1, 1), airy: v4(1, 0, 0, 0), thins: v3(0, 1, 0), late: { value: 0 }, seconds: { value: 0 }, grain: { value: createGrain() }, soil: { value: new Color(0) }, sandy: { value: 0 }, indoors: { value: 0.3 }, lamps: { value: 0 } };
-  const stuff = createStuff(all, { extra: { key: "aboard", head: NEAR, kinds: KINDS, seen: "asItIs" } }), env = around(renderer);
+  const stuff = createStuff(all, { extra: { key: "aboard", head: NEAR, kinds: KINDS, seen: "asItIs", chips: 0.12 } }), env = around(renderer);
   return { all, stuff, env: env.texture, dispose() { stuff.dispose(); all.grain.value.dispose(); env.dispose(); } };
 };
 
