@@ -103,7 +103,7 @@ const moonHere = ({ id, place, name }) => ({ id, key: place, place, name, says: 
     `onAim`, `onSend`: while `sends` (he has something to send), the world or star under the pointer, { place, star, spot } or null, and a press on it with where in the box that was, true where that sent it ·
     `covered()`: parts of the box with something over them, [left, top, right, bottom] · `onReady`:
     once there is something to see. How fine the picture is, is lighter.js's to say. */
-export const createZoom = (box, { still = () => false, onTell = () => {}, onPick = () => {}, onAim = () => {}, onSend = () => false, onEarth = () => {}, earthMaps, covered = () => [], onReady = () => {}, onAct = () => {}, onAloft = () => {} } = {}) => {
+export const createZoom = (box, { still = () => false, onTell = () => {}, onPick = () => {}, onWorld = () => {}, onAim = () => {}, onSend = () => false, onEarth = () => {}, earthMaps, covered = () => [], onReady = () => {}, onAct = () => {}, onAloft = () => {} } = {}) => {
   let look = lookNow(), ready = false, rising = 0; const tellPace = createPace(), dropLook = onLook((next) => { look = next; fit(); });
   let has = { date: "2016-06-11", bars: () => null, lines: () => null, his: new Set(), spots: () => [], ground: () => null, marks: [], regions: [], region: null, nova: false, weapons: { gone: {}, moons: [], ships: [], roads: [], holes: {}, craters: {} }, homes: {} };
   const layer = (name) => { const one = document.createElement("canvas"); one.className = name; Object.assign(one.style, { position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }); box.append(one); return one; };
@@ -482,8 +482,8 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
       else if (l < dl.pick && ball && l > ln(landing(ball.size) * 1.05) && nearestWorld(...pointer).one !== ball && nearestWorld(...pointer).d < 26) { const { one } = nearestWorld(...pointer); target = { world: one }; const p = seenAt(v, W, H, spotOf(one).x, spotOf(one).y); at = p; r = Math.max(9, (one.size / v.far) * p.k + 7); }
       else if (l > dl.pick && l < ln(7000)) { const { one, d } = nearestStar(...pointer); if (one && d < 46) { target = { star: one }; at = seenAt(v, W, H, one.x, one.y); r = one.hole ? Math.max(13, holeSize(one, v.far, at.k, H) * LIGHT_WIDE) : 13; } }
       else if (ball && ground?.place === ball.place && l < ln(landing(ball.size))) { const plot = ground.own.plot(...pointer); if (plot >= 0) target = { plot }; }
-      // (With something to send, all of the world he is close to is somewhere to send it, and not only its lands.)
-      else if (has.sends && ball && l > ln(landing(ball.size) * 1.05) && pointOn(...pointer)) target = { world: ball };
+      // (All of the world he is close to can be pressed, and not only its lands: for its card, or to send something there.)
+      else if (ball && l > ln(landing(ball.size) * 1.05) && pointOn(...pointer)) target = { world: ball };
       else if (l >= ln(7000)) {
         const row = darkUnder(starsNow(v), ...pointer); if (row) { target = { star: row.one }; at = row.at; r = Math.max(13, row.size); }
         // (Over one region, its stars and home have their names and can be pressed by them; anywhere else a press opens the region.)
@@ -516,7 +516,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   };
   const up = () => {
     const was = hand; hand = null; if (was?.spin && ball && now.l > ln(landing(ball.size) * 1.3)) { spot = null; dropGround(); } if (!was || was.moved >= 4 || !pointer) return; mark(view());
-    if (target?.own) { onPick({ own: true }); return; } const to = has.sends ? sendsTo() : null; if (to && onSend(to, pointer)) return; if (!target?.world && ships.press(...pointer)) return; if (target?.plot >= 0) ground.own.press(target.plot); else if (target?.spot) { onPick({ place: ball.place, spot: target.spot.id }); } else if (target?.world?.ship && target.world !== ball && !to) onPick({ weapon: target.world.id }); else if (target?.world) go({ world: target.world, l: "world" }); else if (target?.star) go({ star: target.star, world: null, l: ln(target.star.great ? GREAT_FROM : SYSTEM) });
+    if (target?.own) { onPick({ own: true }); return; } const to = has.sends ? sendsTo() : null; if (to && onSend(to, pointer)) return; if (!target?.world && ships.press(...pointer)) return; if (target?.plot >= 0) ground.own.press(target.plot); else if (target?.spot) { onPick({ place: ball.place, spot: target.spot.id }); } else if (target?.world?.ship && target.world !== ball && !to) onPick({ weapon: target.world.id }); else if (target?.world) { onWorld(target.world.place); /* (The one he is at already stays as it is.) */ if (target.world !== ball || to) go({ world: target.world, l: "world" }); } else if (target?.star) go({ star: target.star, world: null, l: ln(target.star.great ? GREAT_FROM : SYSTEM) });
     else if (now.l >= ln(7000)) { const [px, py] = pointer, at = plate && px >= plate[0] && px <= plate[2] && py >= plate[1] && py <= plate[3] ? HOLES[0] : spotUnder(view(), W, H, px, py), region = regionAt(at.x, at.y); if (region) onPick({ region: region.n }); }
   };
   const away = () => { pointer = null; }, heard = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", () => { hand = null; }], ["pointerleave", away], ["wheel", wheel, { passive: false }]];
