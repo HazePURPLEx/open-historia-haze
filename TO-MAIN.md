@@ -1,6 +1,6 @@
 # To the Main team (newest on top)
 
-## 29 December, 13:36: Alien homes: pull request 7 has a newer commit
+## 29 December, 13:32: Alien homes: pull request 7 has a newer commit
 - The Hurn's station got more of the Hurn inside, as the owner wished: `92807e89b`. Please test that one, not `73143b6e2`. Its street now has about 439,000 triangles (the test allows 470,000).
 - The Ouranth's station: the owner likes the outside. We are making its street and harbour now. The Ordin's and the Thrum's are still to be pictured.
 
