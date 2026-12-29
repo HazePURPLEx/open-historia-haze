@@ -22,14 +22,17 @@ const from = (list, r) => list[Math.floor(r * 0.9999 * list.length)], mixed = (a
 /** A colour from the map as walls have it: duller than somebody drew it, or null where it says nothing. */
 const ownColour = (said) => { const hex = NAMED[said.toLowerCase()] || (/^#[0-9a-f]{6}$/i.test(said) ? said : /^#[0-9a-f]{3}$/i.test(said) ? `#${[...said.slice(1)].map((v) => v + v).join("")}` : null); if (!hex) return null; const c = lin(hex); if (Math.min(...c) > 253) return null; const grey = c[0] * 0.35 + c[1] * 0.5 + c[2] * 0.15; return mixed(mixed(c, [grey, grey, grey], c[0] - c[2] > 110 ? 0.7 : 0.45), STONE[0], 0.3); };
 
+const light = new Map(), tinted = (land) => { let its = light.get(land); if (!its) light.set(land, (its = Object.fromEntries(["walls", "towers", "panes", "roofs"].map((key) => [key, land[key].map(lin)])))); return its; };
 /** What a house is made of, by its size and by chance: { kind, colour, lead, slate, slim, luck, r: three numbers }. */
-export const madeOf = ({ high, low, colour, rings, as = null, kin = null, stands = false }) => {
+export const madeOf = ({ high, low, colour, rings, as = null, kin = null, stands = false, land = null }) => {
   const [mx, mz] = middleOf(rings[0]), area = Math.abs(areaOf(rings[0])), id = Math.round(mx * 3 + mz * 7), r1 = hash(id, 1, 5), r2 = hash(id, 2, 5), r3 = hash(id, 3, 5), tall = high - low, slim = tall < 2.6 || area < 14; let kind = MADE.wall, c;
   if (high > 48 && low < 5 && r1 > 0.22 && !colour) { kind = MADE.glass; c = from(GLASS, r2); } else if (area > 900 && r1 < 0.45 && high > 16) { c = r2 < 0.25 ? from(GREY, r1 * 2) : from(STONE, r1 / 0.45); if (r2 > 0.72) { kind = MADE.glass; c = from(GLASS, r3); } } else if (area < 34 && tall < 7) c = from(STONE, r2); else c = r1 < (area > 350 || high > 24 ? 0.2 : 0.5) ? from(BRICK, area > 350 || high > 24 ? r2 * 0.4 : r2) : r1 < 0.86 ? from(STONE, r2) : from(PALE, r2);
+  // (Where it is known what towns are built of there: lands.js. The commonest first.)
+  if (land && !(area < 34 && tall < 7)) { const its = tinted(land); kind = MADE.wall; if (high > 48 && low < 5) { c = from(its.towers, r2); if (r1 < land.glass) { kind = MADE.glass; c = from(its.panes, r3); } } else { c = from(its.walls, r2 * r2 * 0.4 + r2 * 0.6); if (area > 900 && high > 16 && r1 > 0.86) { kind = MADE.glass; c = from(its.panes, r3); } } }
   if (colour) { const own = ownColour(colour); if (own) { c = own; if (kind === MADE.glass && high < 48) kind = MADE.wall; } } if (stands) { c = STONE[0]; } if (slim || stands) kind = stands ? MADE.stone : tall > 8 ? MADE.plain : MADE.paint; if (kin) { const its = madeOf(kin); return { ...its, kind: slim ? (tall > 8 ? MADE.plain : MADE.paint) : its.slim ? MADE.wall : its.kind, slim, id, area, middle: [mx, mz], r: [r1, r2, r3] }; } const modern = kind === MADE.wall && area > 420 && high > 14 && hash(id, 6, 5) < 0.42; if (as) { kind = low < 1 && tall < 7 ? MADE.stone : area < 34 ? MADE.plain : MADE.gothic; c = as; }
   // (Pale stone in full sun would be white in the picture: the paler, the more it is held back.)
   const pale = (c[0] * 0.35 + c[1] * 0.5 + c[2] * 0.15) / 255; if (kind !== MADE.glass) c = shade(c, 0.98 - 0.42 * pale).map((v, n) => v * [1.03, 0.985, 0.88][n]);
-  return { kind, colour: shade(c, 0.86 + 0.24 * r3), lead: shade(from(LEAD, hash(id, 4, 5)), 0.42 + 0.55 * r1), slate: shade(from(SLATE, r3), 0.8 + 0.4 * r1), slim, luck: (Math.floor(r3 * 2000) + (modern ? 2048 : 0)) / 4096, modern, r: [r1, r2, r3], id, area, middle: [mx, mz] };
+  return { kind, colour: shade(c, 0.86 + 0.24 * r3), lead: shade(from(land ? tinted(land).roofs : LEAD, hash(id, 4, 5)), 0.42 + 0.55 * r1), slate: shade(from(SLATE, r3), 0.8 + 0.4 * r1), slim, luck: (Math.floor(r3 * 2000) + (modern ? 2048 : 0)) / 4096, modern, r: [r1, r2, r3], id, area, middle: [mx, mz] };
 };
 
 const patched = (net, m, pos, position, wide, parts) => {

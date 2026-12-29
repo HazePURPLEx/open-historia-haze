@@ -1,9 +1,11 @@
 /*! Open Historia — what the houses, quays and bridges of a real town are made of © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // walk/stuff.js draws what every city has: walls with rooms behind their windows, glass, paint. These are a town's own, by the numbers of houses.js MADE.
 import { createStuff } from "../walk/stuff.js";
-import { FIRST, FLOOR, MADE } from "./houses.js";
+import { BAY, FIRST, FLOOR, MADE } from "./houses.js";
 import { PAVING } from "./paving.js";
 
+// How much of a stretch `w` long round `x` lies between `lo` and `up`, where those come back every `size`.
+const SHARE = "float upTo(float x,float size,float lo,float up){return floor(x/size)*(up-lo)+clamp(mod(x,size)-lo,0.,up-lo);}float share_(float x,float w,float size,float lo,float up){return clamp((upTo(x+w*.5,size,lo,up)-upTo(x-w*.5,size,lo,up))/w,0.,1.);}";
 /** The colour of the street's lamps. */
 export const WARM = "vec3(1.,.62,.30)";
 export const KINDS = `else if(k==${MADE.lead}.){c*=.72+.35*mid.r+.30*(wide.r-.5)+.12*(fine.r-.5);float s1=line(fract(q.x/2.6)-.5,.012);c*=1.-.25*s1*smoothstep(160.,20.,off);rough_=.85;bump_=.12;}
@@ -33,8 +35,18 @@ if((k==4.||k==${MADE.plain}.)&&an.y<.5&&off<140.){
   vec3 brick=body*(.80+.38*own)*mix(vec3(1.),vec3(1.08,.95,.88),step(.82,own))*(.82+.36*texture2D(grain,g*2.7).r);brick=mix(brick,vTint*vec3(.46,.42,.42),step(.965,own));brick=mix(brick,vec3(.30,.27,.22)*(.6+.5*mid.r),seam*.85);
   vec3 block_=body*(.90+.18*own)*(.86+.26*fine.r);block_*=1.-.42*seam;
   c=mix(c,mix(block_,brick*mix(1.08,1.,in_),clay),mix(.70,.94,clay));rough_=.90;lean=lean*mix(.35,.12,clay)+(f-.5)*seam*.5;float foot=smoothstep(1.3,.05,q.y+.7*(mid.r-.5))*step(q.y,4.);c*=1.-.40*foot;}}
+// From further off than a window is wide in the picture: how much of each spot is glass, bars and floors counted in, so that nothing flickers. Rows and columns stay to be seen for as long as they can be told apart.
+if((k==3.||k==4.)&&an.y<.6){vec2 px=max(fwidth(q),vec2(.001));float far_w=smoothstep(.16,.42,max(px.x,px.y));if(far_w>0.){
+ vec2 size=k==3.?vec2(1.5,${FLOOR.toFixed(1)}):vec2(${BAY},${FLOOR.toFixed(1)}),lo=k==3.?vec2(.05,.10):luck>.5?vec2(.35,.32):vec2(.72,.85),up=k==3.?vec2(1.45,2.95):luck>.5?vec2(2.75,2.9):vec2(2.38,2.85),p=vec2(q.x,q.y-${FIRST.toFixed(1)}),share=(up-lo)/size;
+ vec2 is=vec2(share_(p.x,px.x,size.x,lo.x,up.x),share_(p.y,px.y,size.y,lo.y,up.y));is=mix(is,share,smoothstep(.45,1.1,px/size));float much=is.x*is.y;
+ // (Whole floors and bays are a little lighter or darker than the next: blinds, people, what is let and what stands empty. The lots are never smaller than the picture can show.)
+ vec2 lot=size*vec2(k==3.?3.:1.,1.),step_=exp2(ceil(max(vec2(0.),log2(px*1.6/lot)))),id=floor(p/(lot*step_));float one=dice(id+luck*91.),row=dice(vec2(id.y,luck*57.)),hold=1./sqrt(step_.x*step_.y);
+ vec3 wall_=k==3.?mix(vec3(.10,.105,.11),vTint*.9,.55):vTint*(.80+.22*mid.r+.16*(wide.r-.5)),pane=k==3.?vTint*vec3(.20,.23,.27)*(.75+.5*one):vec3(.030,.036,.044)*(.6+1.1*one);pane=mix(pane,vec3(.23,.21,.18),step(.80,one)*.55*hold);
+ vec3 far_c=mix(wall_*(.95+.10*row),pane,much);float on=smoothstep(.52,.60,one*.75+row*.25),mean=.34;on=mix(mean,on,sqrt(hold)*.6+.4);
+ c=mix(c,far_c,far_w);glow=mix(glow,lamps*much*on*mix(vec3(.62,.42,.20),k==3.?vec3(.60,.56,.44):vec3(.50,.38,.22),dice(id+luck*13.)),far_w);
+ if(k==3.){rough_=mix(rough_,.16,far_w);lean*=1.-.6*far_w;}else{if(far_w>.5)glass_=0.;rough_=mix(rough_,mix(.88,.35,much),far_w);}bump_*=1.-far_w;}}
 // By night: the light of the street on the foot of the walls, and Parliament and its like lit from below.
 if(lamps>.01&&(an.y<.6||k==${MADE.iron}.)&&glass_<.5&&k!=${MADE.lit}.&&k!=${MADE.dial}.)glow+=c*${WARM}*lamps*(k==${MADE.iron}.?1.6:k==${MADE.gothic}.||k==${MADE.stone}.?.75*exp(-max(0.,q.y)*.016)*(.75+.5*wide.r):.62*exp(-max(0.,q.y)*.13)*(.45+1.1*wide.g)+.03);
 `;
 /** `all`: what the picture of a place shares (walk/scene.js). (No red dust and no sand lies on it: that is another world's.) */
-export const townStuff = (all) => createStuff({ ...all, dusted: { value: 0 }, sandy: { value: 0 } }, { extra: { key: "town", head: PAVING, kinds: KINDS } });
+export const townStuff = (all) => createStuff({ ...all, dusted: { value: 0 }, sandy: { value: 0 } }, { extra: { key: "town", head: PAVING + SHARE, kinds: KINDS } });
