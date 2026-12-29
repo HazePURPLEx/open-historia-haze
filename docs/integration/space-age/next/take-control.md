@@ -27,7 +27,7 @@ Press your own ship or a fleet while it flies between two planets or on its way 
 ## Between the stars
 - `src/Game/Space/fly/system/amongStars.js` (where the stars are and how near one comes) and `starPicture.js` (their picture): the Sun, the forty near stars and the two ends of the way, each where it really stands. `inGame.js` takes them instead of the planets when the way goes from one star to another.
 - The hyperdrive never goes faster than 8 in a hundred of the whole way in a second, so that one sees something of it. The number is on the Rules & AI page (`w-stars`).
-- Such a way takes months or years with the engine the ship has, also when it is flown by hand. The calendar can't go through them as fast as the ship flies, so the ship slows down the more days it is ahead (`owes` in `inGame.js`) and arrives once the calendar has caught up. Left on the way, those days are added to the rest.
+- Such a way takes months or years with the engine the ship has, also when it is flown by hand. The calendar can't go through them as fast as the ship flies, so the ship slows down the more days it is ahead (`owes` in `inGame.js`) and arrives once the calendar has caught up. Left on the way, those days are added to the rest. A ship taken over has the best engine there is by then: found since it set out, it brings the ship there sooner than planned.
 - It comes to the world of the star it was sent to. At any other star it comes to the first world of it that can be reached.
 - The own ship is drawn on the map between two stars too, where its fleets are (`zoom/zoomView.js`, `pinShip`): until now it was on no map there.
 

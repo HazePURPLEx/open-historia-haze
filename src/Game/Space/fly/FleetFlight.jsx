@@ -24,7 +24,7 @@ import { useSeat } from "../seat/useSeat.js";
 import { createSharpness } from "../sharpness.js";
 import { hourNow } from "../walk/company.js";
 import { seatsOf } from "../near/TakeControl.jsx";
-import { armedKind, convoyReady, craftOfFleet } from "./convoy.js";
+import { convoyReady, craftOfFleet } from "./convoy.js";
 import { boundTo, draw } from "./Flight.jsx";
 import FlightKeys from "./FlightKeys.jsx";
 import { landingsOn } from "./marks.js";
@@ -108,14 +108,15 @@ export default function FleetFlight({ fleet: id, kind, seen = null, said, bars, 
       if (event.ctrlKey || event.metaKey || event.altKey || latest.current.mode !== "in" || /^(INPUT|SELECT|TEXTAREA)$/.test(event.target?.tagName)) return; const does = KEYS[event.code], flies = latest.current.stage === "fly";
       if (event.type === "keyup") { if (does) held.current[does] = false; return; }
       if (event.code === "Space") { event.preventDefault(); event.stopPropagation(); if (flies && !event.repeat) roam.current?.press(); return; }
+      if (event.code === "KeyV") { event.preventDefault(); event.stopPropagation(); if (flies && !event.repeat && fly.current) fly.current.within = !fly.current.within; return; }
       if (does) { if (flies) held.current[does] = true; event.preventDefault(); event.stopPropagation(); }
     };
     window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); return () => { window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
   }, []);
 
-  const name = useRuntimeState("world", (world) => fleetNamed(world, id)?.name || ""), flying = stage === "fly", armed = armedKind(kind);
+  const name = useRuntimeState("world", (world) => fleetNamed(world, id)?.name || ""), flying = stage === "fly";
   return createPortal(<section className="oh-flight oh-seat" data-mode={mode} data-stage={stage} data-steers={flying && mode === "in" ? "" : undefined} aria-label={`Flying with ${name}`}>
-    <canvas ref={canvas} onContextMenu={(event) => event.preventDefault()} onMouseDown={(event) => { if (!flying || mode !== "in") return; if (event.button === 0) held.current.fire = armed; else if (event.button === 2) { held.current.eyes = { right: 0, up: 0 }; pointer.current = { x: 0, y: 0 }; } }} /><canvas ref={over} className="oh-flight-over" aria-hidden="true" />
+    <canvas ref={canvas} onContextMenu={(event) => event.preventDefault()} onMouseDown={(event) => { if (!flying || mode !== "in") return; if (event.button === 0) held.current.fire = true; else if (event.button === 2) { held.current.eyes = { right: 0, up: 0 }; pointer.current = { x: 0, y: 0 }; } }} /><canvas ref={over} className="oh-flight-over" aria-hidden="true" />
     <i className="oh-flight-veil" aria-hidden="true" />
     {stage === "wait" && <p className="oh-flight-word" role="status">Taking the controls</p>}
     {stage === "none" && <p className="oh-flight-word" role="alert">This ship can&apos;t be drawn: this browser gives the game no 3D.</p>}
@@ -124,7 +125,7 @@ export default function FleetFlight({ fleet: id, kind, seen = null, said, bars, 
     {flying && <p className="oh-flight-speed"><b data-no-translate="">{name}</b><span>{SHIPS[kind].label}</span><span ref={speed} /></p>}
     {flying && <p className="oh-flight-low" ref={low} hidden>Too low to go further down</p>}
     <nav className="oh-flight-ways">{flying && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}<button type="button" onClick={out}>Let go <kbd>Esc</kbd></button></nav>
-    {flying && mode === "in" && <FlightKeys drives={drives} shoots={armed} />}
+    {flying && mode === "in" && <FlightKeys drives={drives} />}
     {said.error && flying && <p className="oh-flight-talk" role="alert">{said.error}</p>}
   </section>, document.body);
 }
