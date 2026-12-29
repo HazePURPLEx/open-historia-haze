@@ -1,6 +1,6 @@
 # The canyon city of the Hurn
 
-Branch `worlds/alien-cities`. The owner agreed to the look on 29 December. The city is finished and can be walked; nothing in the game opens it yet. The cities of the Ouranth (`walk/shell/`) and the Ordin (`walk/kept/`) have branches of their own.
+Branch `worlds/alien-cities`. The owner agreed to the look on 29 December. The city is finished and can be walked; `src/Game/Space/cities/` opens it. The cities of the Ouranth (`walk/shell/`) and the Ordin (`walk/kept/`) have branches of their own.
 
 ## The Hurn's city
 One canyon running north to south, about 240 m deep. Five houses hold its ledges, 95 buildings in all; 26 more stand along one street with a channel of molten iron in it. The street ends at the gate of the Great Hold. In front of the city lie a sunken ring and a landing.

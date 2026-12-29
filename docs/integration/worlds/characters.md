@@ -7,7 +7,7 @@ One model at a time becomes a person the game can open: a near and a far file in
 |---|---|---|---|
 | `ysrene` | Violet Liss, Ysrene, captain of one of their ships | 103,678 triangles, 7.3 MB | 23,403 triangles, 2.5 MB |
 
-She is not in the world yet: nothing in the game asks for her file. To put her there, a row in the list of people with `kind: "found"`, `body: "ysrene"` and `own: true` is enough.
+She stands in the first street of the Bazaar (`FOLK` in `runtime/space/age/races.js`) and is one of the captains of the violet Liss (`ruled.js`).
 
 The near file is twice as many triangles as the others there (they have about 45,000), nearly all of it her own hair and face; it is as large as the two Hurn. Not measured on a real graphics card.
 

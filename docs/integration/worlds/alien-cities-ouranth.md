@@ -1,6 +1,6 @@
 # The city of the Ouranth
 
-The owner agreed to the third look on 29 December. Nothing in the game opens it yet. Folder `src/Game/Space/walk/shell/`, test page `scripts/space-age/walk-test/shell.js`.
+The owner agreed to the third look on 29 December. `src/Game/Space/cities/` opens it. Folder `src/Game/Space/walk/shell/`, test page `scripts/space-age/walk-test/shell.js`.
 
 ## The Ouranth's city
 The second look (houses shaped like sleepers) was turned down: rows of one shape are not a city. It is built with the look of their station: pearl feathers, thin gold, violet glass, slate.

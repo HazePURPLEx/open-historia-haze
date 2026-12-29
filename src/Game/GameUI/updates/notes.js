@@ -62,8 +62,7 @@ const NEW_UPDATES = [
       title: "Four more cities to walk in",
       items: [
         "Meet a people, land on their home world and walk into their city from your ship.",
-        "The Hurn live in a canyon with fire in its walls. Walk up from the landing, past the ring where they fight, to the Great Hold at the end of the street.",
-        "Whoever has the throne of the Hurn waits by the fire in there. Vharenne and Tharsika both have something to say to you, wherever they stand that day.",
+        "The Hurn live in a canyon with fire in its walls. Walk up from the landing, past the ring where they fight, to the Great Hold, where whoever has their throne waits by the fire.",
         "The Ouranth sleep all along the avenue of their city, under a star that never sets. A few are awake.",
         "The Ordin's city is one plan from pole to pole. Their machines march down the avenue, and nobody lives there but them.",
         "The green Liss have a town high up on the boughs of trees as thick as houses.",
