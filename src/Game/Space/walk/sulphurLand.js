@@ -10,7 +10,7 @@ import { createSulphur } from "../open/sulphur.js";
 import { groundStuff, lookOf } from "./groundLook.js";
 
 /** Where on the globe of that moon this land lies: near a pole of it, so that it is as good as level. Any place would do, as long as it stays the same; here a lake lies some hundred metres from the houses. */
-const RADIUS = 2229850, FROM = Object.freeze([0, 0]);
+const RADIUS = 2229850, FROM = Object.freeze([292, -2009]);
 const HUE = "vec3(.70,.47,.15)";
 /** The ground's look, for ground that has no picture from space. */
 const stuffOf = (all, look, own) => {
