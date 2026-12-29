@@ -149,7 +149,7 @@ const NEW_UPDATES = [
       items: [
         "By day the ground throws sunlight back up, so you can see the faces of people who stand in the shade, on every world you walk on.",
         "The landing field is lit from mast to mast at night.",
-        "Walls are cast from the ground they stand on, with white and grey plates, small orange marks and thin blue light. Your cities have the same colours from above, with cargo, rovers and trees between the houses.",
+        "Walls are cast from the ground they stand on, in the same few colours everywhere: white and grey plates, small orange marks, thin blue light.",
         "Hedges have leaves, no two plants by a door are alike, and windows mirror the houses across the street.",
         "Factories, water works, power plants, laboratories and garrisons have gates, pipes, cranes, lamps and yards with rovers and cargo.",
         "Farms grow real wheat and vegetables you can walk between, and the shipyard has a hull on its slip inside scaffolds.",
@@ -163,14 +163,14 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-29",
     banners: [{
-      title: "The Liss and the Hurn live their own lives",
+      title: "The peoples of the galaxy live their own lives",
       items: [
-        "They farm, mine and make fuel, trade with each other, sign treaties and go to war, whether or not you do anything about it.",
+        "The Liss, the Hurn, the Kessari, the green Liss and the Ordin farm, mine, trade with each other, sign treaties and go to war, whether or not you do anything about it.",
         "Their pages show what they have in store and what it costs there, how many warships they have, and what they think of each other, with every reason.",
         "Who holds which region of the galaxy is on the map in their colours, once you have met them.",
-        "A war is announced a year ahead. You see its fleets set off, the star they fight over and the day they fight, and hear who won and what each side lost.",
+        "A war is announced a year ahead. You see its fleets set off, the star they fight over and the day they fight, and hear who won and what each side lost. The Thrum and the Ordin fight at their front without an end.",
         "Be at that star in a ship of your own before the day, and fight beside whichever side you like. Both remember it.",
-        "What the Liss ask for a trade follows their own prices. Send either people what it lacks, or speak between them for a treaty or for peace.",
+        "What the Liss ask for a trade follows their own prices. Send any of them what it lacks, or speak between two of them for a treaty or for peace.",
       ],
     }],
   },

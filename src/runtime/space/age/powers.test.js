@@ -6,8 +6,8 @@ import { battlesPart } from "./battles.js";
 import { settleSpace } from "../program.js";
 import { monthsOn, othersOf, withKnown, withMark } from "./others.js";
 import { mindOf, answerOf } from "./powerMinds.js";
-import { beginsWith, closedRegions, homeRegion, POWER_IDS, POWER_ROWS } from "./powerRows.js";
-import { shipsOfPower } from "./powerGoods.js";
+import { beginsWith, closedRegions, homeRegion, homesOf, POWER_IDS, POWER_ROWS } from "./powerRows.js";
+import { regionsOfPower, shipsOfPower } from "./powerGoods.js";
 import { fightsOpen, fleetsSeen, heldSeen, holderOf, partShips, powerDials, powerSeen, powersOn, powersPart, withoutTreaties, withPartShips } from "./powers.js";
 import { ageOf, withAge } from "./record.js";
 import { joinsHere, withJoined } from "./powerJoin.js";
@@ -18,6 +18,8 @@ import { throneOn } from "./throneHurn.js";
 const DAY = "2044-03-05", HIM = "Zed Smith";
 const world = (rules = {}, age = {}) => ({ person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e12 } }, character: { settings: { fortuneStat: "fortune" } }, hisSpace: { on: DAY, bases: [], age: { on: DAY, colonies: [], ...age } }, builtInRules: JSON.stringify(rules) });
 const met = (rules, age) => withKnown(withKnown(world(rules, age), "liss", "met", DAY), "hurn", "met", DAY);
+// (All wars but the front of the Thrum and the Ordin, which has no end.)
+const quarrels = (state) => (state?.wars || []).filter(({ front }) => !front), hisWar = (state) => quarrels(state).filter(({ by, on }) => [by, on].sort().join() === "hurn,liss");
 const all = (state) => Object.values(state.who).flatMap(({ parts }) => Object.values(parts).flatMap(({ regions }) => regions));
 // (Only their own days.)
 const alone = (from, years, each = () => {}) => { let next = from, at = DAY; const end = monthsOn(DAY, years * 12), rows = []; for (;;) { const on = powersPart.nextDay(ageOf(next), at); if (on > end) return { world: next, rows }; const done = powersPart.onDay(next, on); next = done.world; rows.push(...(done.happened || [])); each(ageOf(next).powers, on); at = on; } };
@@ -30,7 +32,7 @@ test("as it begins everybody has their home, and no region has two", () => {
 test("before he has met them nothing is kept and nothing told, and still their years go by", () => {
   const before = world(), at = JSON.stringify(before); assert.equal(powersPart.nextDay(ageOf(before), DAY), ""); assert.equal(powersPart.onDay(before, DAY).world, before);
   assert.equal(powerSeen(before, "liss", DAY), null); assert.deepEqual(heldSeen(before, DAY), []); assert.deepEqual(fleetsSeen(before, DAY), []); assert.equal(holderOf(before, homeRegion("liss"), DAY), null); assert.equal(JSON.stringify(before), at);
-  assert.notDeepEqual(powersOn(before, "2017-01-01").who.hurn.store, powersOn(before, "2040-01-01").who.hurn.store); assert.equal(JSON.stringify(powersOn(before, "2033-07-04")), JSON.stringify(powersOn(before, "2033-07-20")), "between two of their days nothing moves");
+  assert.notDeepEqual(powersOn(before, "2017-01-01").who.hurn.store, powersOn(before, "2040-01-01").who.hurn.store); assert.equal(JSON.stringify(powersOn(before, "2033-07-08")), JSON.stringify(powersOn(before, "2033-07-20")), "between two of their days nothing moves");
 });
 
 test("met, they are in the save as they stood that day", () => {
@@ -46,12 +48,12 @@ test("ten years in one skip, in months and through the save come to the same", (
 
 test("150 years: nobody is gone, nobody has it all, and no number runs away", () => {
   let wars = 0, months = 0; const { world: end, rows } = alone(met(), 150, (state, on) => {
-    const every = all(state); assert.equal(new Set(every).size, every.length, "one region, one holder"); for (const n of every) assert.ok(!closedRegions().has(n) || POWER_IDS.some((id) => homeRegion(id) === n));
+    const every = all(state); assert.equal(new Set(every).size, every.length, "one region, one holder"); for (const n of every) assert.ok(!closedRegions().has(n) || POWER_IDS.some((id) => homesOf(id).includes(n)));
     for (const id of POWER_IDS) { assert.ok(Object.values(state.who[id].parts)[0].regions.includes(homeRegion(id)), "never a home"); for (const { ships } of Object.values(state.who[id].parts)) assert.ok(Number.isInteger(ships) && ships >= 0); for (const much of Object.values(state.who[id].store)) assert.ok(much >= 0 && much < 1e5); for (const [part, { ships }] of Object.entries(state.who[id].parts)) assert.ok(state.fleets.reduce((sum, one) => sum + (one.of === id ? one.by[part] || 0 : 0), 0) <= ships, "no fleet has more than there are"); }
-    if (on.endsWith("-01")) { months += 1; wars += state.wars.length ? 1 : 0; }
+    if (on.endsWith("-01")) { months += 1; wars += quarrels(state).length ? 1 : 0; }
   });
   assert.ok(rows.some(({ says }) => /are at war over/.test(says))); assert.ok(rows.some(({ says }) => /won the battle at/.test(says))); assert.ok(rows.some(({ says }) => /sign a trade treaty/.test(says))); assert.ok(rows.every(({ says }) => !/undefined|NaN|null/.test(says)), rows.find(({ says }) => /undefined|NaN|null/.test(says))?.says); assert.ok(wars < months / 2);
-  assert.ok(JSON.stringify(ageOf(end).powers).length < 9000);
+  assert.ok(JSON.stringify(ageOf(end).powers).length < 11000);
 });
 
 test("no region of his is ever taken by somebody who goes on to it", () => {
@@ -73,22 +75,22 @@ test("a house's warships are the ones the throne counts, and a lost war costs it
 });
 
 test("a battle waits for its day where fleets have met, and he can see it", () => {
-  let next = met(), at = DAY, open = []; while (!open.length && at < "2190-01-01") { at = addGameDays(powersPart.nextDay(ageOf(next), at), 0); next = powersPart.onDay(next, at).world; const came = ageOf(next).powers.fleets.find(({ meets }) => meets); if (came) { open = fightsOpen(next, came.due); assert.deepEqual(fightsOpen(next, addGameDays(came.due, -1)), []); assert.ok(fleetsSeen(next, at).length); } }
+  let next = met(), at = DAY, open = []; while (!open.length && at < "2190-01-01") { at = addGameDays(powersPart.nextDay(ageOf(next), at), 0); next = powersPart.onDay(next, at).world; const came = ageOf(next).powers.fleets.find(({ meets, war }) => meets && hisWar(ageOf(next).powers).some(({ id }) => id === war)); if (came) { open = fightsOpen(next, came.due); assert.deepEqual(fightsOpen(next, addGameDays(came.due, -1)), []); assert.ok(fleetsSeen(next, at).length); } }
   assert.equal(open.length, 1); assert.equal(open[0].sides.length, 2); assert.ok(open[0].sides[0].ships.cruiser > 0);
   // In a ship of his own at that star he can fight beside either, once, and it goes on from what came of it.
-  const [{ war, by }] = open, fleet = ageOf(next).powers.fleets.find(({ meets }) => meets), day = fleet.due, on = worldsRound(war.star)[0].key, there = withAge(next, () => ({ pilot: { ships: [{ id: "own-1", kind: "kestrel", on: DAY }], flies: "own-1" }, him: { at: on, since: day, left: day, due: day, there: true } }));
+  const [{ war, by }] = open, fleet = ageOf(next).powers.fleets.find(({ meets, war: its }) => meets && its === war.id), day = fleet.due, on = worldsRound(war.star)[0].key, there = withAge(next, () => ({ pilot: { ships: [{ id: "own-1", kind: "kestrel", on: DAY }], flies: "own-1" }, him: { at: on, since: day, left: day, due: day, there: true } }));
   const joins = joinsHere(there, day); assert.deepEqual(joins.map(({ beside }) => beside).sort(), ["hurn", "liss"]); assert.deepEqual(joinsHere(next, day), []); assert.deepEqual(joinsHere(there, addGameDays(by, 1)), []);
   for (const fight of joins) for (const wins of [true, false]) {
     const [us, them] = fight.sides, half = Math.ceil(them.ships.cruiser / 2), result = { won: wins ? us.party : them.party, how: wins ? "won" : "beaten", seconds: 60, his: 2, hit: { hard: 10, where: [] }, sides: [{ party: us.party, name: us.name, ships: us.ships, downed: { cruiser: 1 }, fled: 0 }, { party: them.party, name: them.name, ships: them.ships, downed: { cruiser: half }, fled: 0 }] };
     const before = Object.fromEntries(POWER_IDS.map((id) => [id, shipsOfPower(ageOf(there).powers.who[id])])), done = withJoined(there, HIM, { fight, result, ship: "own-1" }, day), now = ageOf(done.world).powers; assert.equal(done.won, wins); assert.equal(done.battle.beside, us.party); assert.equal(done.battle.won, wins ? "you" : them.party); assert.deepEqual(battlesPart.moved(ageOf(there), ageOf(done.world)), [`A battle in space, ${wins ? "won" : "lost"}`]);
-    assert.equal(shipsOfPower(now.who[fight.beside]), before[fight.beside] - 1); assert.equal(shipsOfPower(now.who[fight.against]), before[fight.against] - half); assert.equal(now.wars[0].fights.at(-1).won, wins ? fight.beside : fight.against); assert.equal(now.wars[0].held, wins ? fight.beside : fight.against);
-    const thinks = (id) => othersOf(done.world).find((one) => one.id === id).marks.at(-1); assert.equal(thinks(fight.beside).kind, "beside"); assert.ok(thinks(fight.against).worth < 0); assert.deepEqual(joinsHere(done.world, day), []); assert.equal(ageOf(there).powers.wars[0].fights.length, war.fights.length);
+    assert.equal(shipsOfPower(now.who[fight.beside]), before[fight.beside] - 1); assert.equal(shipsOfPower(now.who[fight.against]), before[fight.against] - half); assert.equal(now.wars.find(({ id }) => id === fight.id).fights.at(-1).won, wins ? fight.beside : fight.against); assert.equal(now.wars.find(({ id }) => id === fight.id).held, wins ? fight.beside : fight.against);
+    const thinks = (id) => othersOf(done.world).find((one) => one.id === id).marks.at(-1); assert.equal(thinks(fight.beside).kind, "beside"); assert.ok(thinks(fight.against).worth < 0); assert.deepEqual(joinsHere(done.world, day), []); assert.equal(ageOf(there).powers.wars.find(({ id }) => id === fight.id).fights.length, war.fights.length);
     const later = settleSpace(done.world, HIM, day, addGameDays(day, 400)).world, steps = [130, 130, 140].reduce(([was, at_], many) => { const to = addGameDays(at_, many); return [JSON.parse(JSON.stringify(settleSpace(was, HIM, at_, to).world)), to]; }, [done.world, day])[0]; assert.deepEqual(JSON.parse(JSON.stringify(ageOf(later).powers)), ageOf(steps).powers);
   }
 });
 
 test("with every number deleted it still goes on", () => {
-  const rules = Object.fromEntries(["road", "treaty-road", "holds", "turns", "bad", "burns", "ship-metal", "builds", "spreads", "affair", "affair-years", "lasts", "notice", "calms", "dares", "reach", "remembers", "sends", "way", "waits", "rests", "at-home", "gives", "longest", "truce", "votes", "war-votes", "from", "counts", "year"].map((id) => [`o-far-${id}`, ""]));
+  const rules = Object.fromEntries(["road", "treaty-road", "holds", "turns", "bad", "burns", "ship-metal", "builds", "spreads", "affair", "affair-years", "lasts", "notice", "calms", "dares", "reach", "remembers", "sends", "way", "waits", "rests", "front", "at-home", "gives", "longest", "truce", "votes", "war-votes", "from", "counts", "year"].map((id) => [`o-far-${id}`, ""]));
   for (const each of [rules, ...Object.keys(rules).map((id) => ({ [id]: "" }))]) { const { world: end } = alone(met(each), each === rules ? 40 : 6); for (const id of POWER_IDS) for (const much of Object.values(ageOf(end).powers.who[id].store)) assert.ok(Number.isFinite(much)); }
 });
 
@@ -98,10 +100,20 @@ test("he speaks between them and sends what they lack, and both count", () => {
   const yes = withWord(liked, "liss", "hurn", { date: DAY }); assert.ok(yes.yes); assert.equal(ageOf(yes.world).powers.deals.length, 1); assert.ok(othersOf(yes.world).every(({ marks }) => marks.at(-1).kind === "word")); assert.equal(wordOf(yes.world, "liss", "hurn", DAY).no, "treaty"); assert.ok(withWord(yes.world, "liss", "hurn", { date: DAY }).problem);
   const no = withWord(hated, "hurn", "liss", { date: DAY }); assert.equal(no.yes, false); assert.equal(ageOf(no.world).powers.deals.length, 0); assert.match(withWord(no.world, "liss", "hurn", { date: DAY }).problem, /not long ago/);
   // Peace: the region stays with whoever holds the star, their fleets are gone, and they leave each other alone.
-  let war = met(), at = DAY; while (!ageOf(war).powers?.wars.length && at < "2190-01-01") { at = powersPart.nextDay(ageOf(war), at); war = powersPart.onDay(war, at).world; } const kind = withMark(withMark(war, "liss", "gift", 100, at, 120), "hurn", "gift", 100, at, 120), peace = withWord(withAge(kind, ({ powers }) => ({ powers: { ...powers, marks: [] } })), "liss", "hurn", { date: at }), now = ageOf(peace.world).powers;
-  assert.ok(peace.yes); assert.deepEqual([now.wars, now.fleets], [[], []]); assert.ok(Object.values(now.truces)[0] > at); assert.equal(now.past.length, 1); const after = settleSpace(peace.world, HIM, at, addGameDays(at, 800)).world; assert.equal(ageOf(after).powers.wars.length, 0);
+  let war = met(), at = DAY; while (!hisWar(ageOf(war).powers).length && at < "2190-01-01") { at = powersPart.nextDay(ageOf(war), at); war = powersPart.onDay(war, at).world; } const kind = withMark(withMark(war, "liss", "gift", 100, at, 120), "hurn", "gift", 100, at, 120), peace = withWord(withAge(kind, ({ powers }) => ({ powers: { ...powers, marks: [] } })), "liss", "hurn", { date: at }), now = ageOf(peace.world).powers;
+  assert.ok(peace.yes); assert.deepEqual(hisWar(now), []); assert.ok(now.fleets.every(({ war: its }) => now.wars.some(({ id }) => id === its))); assert.ok(now.truces["hurn|liss"] > at); assert.equal(now.past.at(-1).id, hisWar(ageOf(war).powers)[0].id); const after = settleSpace(peace.world, HIM, at, addGameDays(at, 800)).world; assert.deepEqual(hisWar(ageOf(after).powers), []);
   // What one lacks: it is there the same day, paid for, and no longer missing.
   const poor = withAge(liked, ({ powers }) => ({ powers: { ...powers, who: { ...powers.who, liss: { ...powers.who.liss, store: { ...powers.who.liss.store, ships: 0 }, short: { ships: 7 } } } } })), help = helpOf(poor, "liss", DAY); assert.equal(help.good, "ships"); assert.ok(help.price > 0 && help.loads > 0);
   const sent = withHelp(poor, HIM, "liss", { date: DAY }), store = ageOf(sent.world).powers.who.liss; assert.equal(store.store.ships, help.loads); assert.deepEqual(store.short, {}); assert.ok(sent.world.person.values.fortune < poor.person.values.fortune); assert.equal(othersOf(sent.world).find(({ id }) => id === "liss").marks.at(-1).worth, 14); assert.ok(withHelp(sent.world, HIM, "liss", { date: DAY }).problem);
   assert.equal(helpOf(like(0, { "o-far-help": "" }), "liss", DAY), null); assert.equal(wordOf(world(), "liss", "hurn", DAY), null); assert.ok([yes, no, peace, sent].every((one) => !/undefined|NaN/.test(JSON.stringify(ageOf(one.world).told || []))));
+});
+
+test("all of them at once: whom he meets has a page, each decides by its own government, and the front never moves", () => {
+  const every = POWER_IDS.reduce((next, id) => withKnown(next, id, "met", DAY), world()), first = powersPart.onDay(every, DAY).world, at = ageOf(first).powers.wars.find(({ front }) => front), theirs = (state) => regionsOfPower(state.who.ordin).slice().sort();
+  assert.deepEqual([at.by, at.on, at.held], ["thrum", "ordin", "ordin"]); let fought = 0; const { world: end, rows } = alone(first, 60, (state) => { const front = state.wars.find(({ id }) => id === at.id); fought = Math.max(fought, front.fights.length); assert.equal(front.held, "ordin"); assert.equal(front.aim, at.aim); assert.deepEqual(theirs(state), theirs(ageOf(first).powers)); assert.ok(state.deals.every(({ between }) => !between.includes("thrum"))); });
+  assert.equal(fought, 7 - 1); assert.ok(rows.every(({ says }) => !/undefined|NaN|null/.test(says))); assert.ok(rows.some(({ says }) => /Kessari/.test(says)));
+  for (const id of POWER_IDS) { const page = powerSeen(end, id, "2104-03-05"); assert.equal(page.others.length, POWER_IDS.length - 1); assert.ok(page.regions > 0); } assert.deepEqual(powerSeen(end, "ordin", "2104-03-05").goods.map(({ key }) => key), ["building", "ships"], "machines eat nothing");
+  assert.equal(wordOf(end, "thrum", "ordin", "2104-03-05"), null); assert.equal(helpOf(end, "thrum", "2104-03-05"), null);
+  // (What the player has done for any of them counts when they are asked, not only with the first two.)
+  for (const id of ["kessari", "green", "ordin"]) { const you = (state) => wordOf(state, id, "liss", DAY).sides[0].rows.find(({ kind }) => kind === "you")?.worth || 0; assert.ok(you(withMark(first, id, "help", 40, DAY, 120)) > you(first), id); }
 });
