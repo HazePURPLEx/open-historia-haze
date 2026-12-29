@@ -217,7 +217,7 @@ const NEW_UPDATES = [
         "Who holds which region of the galaxy is on the map in their colours, once you have met them.",
         "A war is announced a year ahead. You see its fleets set off, the star they fight over and the day they fight, and hear who won and what each side lost.",
         "Be at that star in a ship of your own before the day, and fight beside whichever side you like. Both remember it.",
-        "What the Liss ask for a trade follows their own prices. After a bad harvest food from them costs you more.",
+        "What the Liss ask for a trade follows their own prices. Send either people what it lacks, or speak between them for a treaty or for peace.",
       ],
     }],
   },

@@ -604,6 +604,15 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-far-beside", 15, "Fight beside a great people in one of its battles, and it thinks {n} of 100 better of you."),
   part("o-far-against", 20, "The other side thinks {n} of 100 worse of you."),
   part("o-far-both", 10, "Both remember it for {n} years."),
+  part("o-far-word", 1, "Speak between two great peoples for a treaty or for peace, and each counts what it thinks of the other, and {n} point for every point it thinks of you over 50. Under 50 it counts against you."),
+  part("o-far-word-lost", 1, "For peace it also counts {n} point for each of 100 warships it has lost since the war began."),
+  part("o-far-word-from", 50, "Each says yes from {n} points. Both must."),
+  part("o-far-word-waits", 12, "You can speak between the same two again after {n} months."),
+  part("o-far-word-thanks", 8, "If they do as you asked, both think {n} of 100 better of you, for as long as they remember a battle with you in it."),
+  part("o-far-help", 1, "What they lack you can send them: {n} month's need of it. Deleted, you can't."),
+  part("o-far-help-worth", 6, "They think {n} of 100 better of you for it, for as long as they remember a battle with you in it."),
+  part("o-far-help-short", 8, "{n} points more if they went short of it."),
+  part("o-far-help-waits", 6, "You can send the same people something again after {n} months."),
 ]);
 // Space stations (runtime/space/age/stations.js).
 export const STATION_NUMBERS = Object.freeze([

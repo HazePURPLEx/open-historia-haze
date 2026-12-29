@@ -9,6 +9,7 @@ Both peoples hold regions of the galaxy, make food, metal and fuel, sell each ot
 - `src/runtime/space/age/powers.js`: the record `age.powers`, its days and what is told. `powerRows.js` who holds what, `powerGoods.js` goods and prices, `powerMinds.js` what they think and decide, `powerWars.js` wars.
 - The Hurn's houses have their warships from here now (`throneHurn.js`), and what the Liss ask in a trade follows their prices (`liss.js`).
 - `src/Game/Space/others/PowerLife.jsx` on both pages; `galaxy/RegionCard.jsx`, `galaxyMarks.js`, `galaxy/view.js` (regions in their colours), `zoom/shipsOn.js` (fleets and stars they fight over).
+- `powerWord.js`: he speaks between two of them for a treaty or for peace (each side's sum is on the page before he asks), and sends one what it lacks. Both on their pages, in `PowerLife.jsx`.
 - `powerJoin.js`: flying in one of their battles beside either side, over `fly/Flight.jsx` and `fly/battle/`.
 - Numbers: `SPACE_OTHERS`, `o-far-…`, all on the Rules & AI page.
 - Nothing is told to any AI: rows of `powers` are in `OF_OTHERS` (`whatHappened.js`).

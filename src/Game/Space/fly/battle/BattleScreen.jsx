@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { reduceMotionEnabled } from "../../../../runtime/mapSettings.js";
 import { battleRules, drawnSides, forceSaid, foughtOn, realResult } from "../../../../runtime/space/age/battles.js";
-import { KINDS } from "../../../../runtime/space/battleKinds.js";
+import { BESIDE, KINDS } from "../../../../runtime/space/battleKinds.js";
 import { YOU } from "../../../../runtime/space/age/parties.js";
 import { spaceSound } from "../../../../runtime/spaceSound.js";
 import { designOf } from "../../../../runtime/space/age/design.js";
@@ -74,7 +74,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
     };
     (async () => {
       const [there_, lair] = await Promise.all([given.current.place(), its.kind === "base" ? loadLair() : null, fleetShipsReady([...COLOURS.map(({ looks = {} }) => looks), ...sides.map(({ party }) => looksOf(party))].flatMap(Object.values)), foundReady([his.key]).catch(() => {}), its.kind === "base" ? gunsReady(Object.values(gunsOf(sides[1].party))) : null]), made = withBattle(there_); if (gone) return;
-      fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n], ...(n === 1 && lightOf(one.party) ? { fire: lightOf(one.party) } : {}), looks: { ...COLOURS[n].looks, ...looksOf(one.party) }, design: n === 0 ? designOf(now) : null })), craft: his, calm: reduceMotionEnabled(), seed: 1 + Math.floor(Math.random() * 1e6), rules: battleRules(now), lair, hear }); size(); await fly.current.ready(); if (gone) return;
+      fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n], ...(n === 1 && lightOf(one.party) ? { fire: lightOf(one.party) } : {}), looks: { ...COLOURS[n].looks, ...looksOf(one.party) }, design: n === 0 ? designOf(now) : null })), craft: his, calm: reduceMotionEnabled(), seed: 1 + Math.floor(Math.random() * 1e6), rules: { ...battleRules(now), ...(its.beside ? BESIDE : {}) }, lair, hear }); size(); await fly.current.ready(); if (gone) return;
       sound.mood("battle"); setStage("fly"); if (its.kind === "hunt") say("There it is, and it has seen you", 3); before = performance.now(); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[battle]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; box.current = null; away = true; }, back = () => { away = false; }, spot = (event) => ({ x: event.clientX, y: event.clientY });
