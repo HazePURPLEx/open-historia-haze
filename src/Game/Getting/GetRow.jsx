@@ -9,7 +9,7 @@ export const STAYS = [["7", "A week"], ["30", "A month"], ["open", "Until I say"
 export const Stay = ({ value, onChange, busy = false }) => <div className="oh-get-stay" role="group" aria-label="How long">{STAYS.map(([key, label]) => <button type="button" key={key} disabled={busy} aria-pressed={value === key} onClick={() => onChange(key)}>{label}</button>)}</div>;
 
 // (On the small card of the map of space it is a row of small pictures: Space/near/near.css.)
-const ICONS = { go: "ship", fly: "fly", walk: "walk", beam: "portal" };
+const ICONS = { go: "ship", fly: "fly", walk: "walk", beam: "portal", turn: "back" };
 // `line`: [what, when]; `ways`: [{ key, label, press }], the first in gold; `under`: a line below; `children`: what a press opens.
 export const GetRow = ({ line = null, problem = "", ways = [], under = "", busy = false, error = "", children = null }) => <article className="oh-get">
   {line && <div className="oh-get-line" data-would={ways.some(({ key }) => key === "go") ? "" : undefined}><span>{line[0]}</span>{line[1] && <b data-no-translate={line[2] ? undefined : ""}>{line[1]}</b>}</div>}

@@ -43,12 +43,12 @@ export const airOf = (bars, soil) => {
 export const createSky = (all, { beyond = "", sun = true } = {}) => {
   const far = new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, uniforms: { ...all, ball: { value: 1 } }, vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}",
     fragmentShader: `precision highp float;varying vec3 d;uniform float ball;${SKY}${FAR}${CLOUDS}${beyond}
-    void main(){vec3 w=normalize(d);vec3 bare=skyBare(normalize(vec3(w.x,max(w.y,.02),w.z))),c=bare;float s=dot(w,toSun);${beyond && "c=beyond(c,w);"}
+    void main(){vec3 w=normalize(d);vec3 bare=skyBare(normalize(vec3(w.x,max(w.y,.02),w.z))),c=bare;float s=dot(w,toSun);${beyond && "c=beyond(c,w);"}vec3 behind_=c;
     // (The lamps of a town by night: a warm veil low over it, and its clouds are lit from below.)
     if(town>0.){vec3 veil=vec3(1.,.66,.40)*town*(1.-.8*min(1.,airy.y*3.));c+=veil*.035*pow(1.-clamp(w.y,0.,1.),4.);}
     if(w.y>.015&&airy.w>0.){vec2 p=w.xz/(w.y+.09);float n=bank(p),cover=mix(.62,.50,airy.w),a=smoothstep(cover,cover+.16,n)*smoothstep(.015,.14,w.y)*airy.w;float lit=clamp((n-bank(p+toSun.xz*.10))*4.+.62,.0,1.);vec3 cl=mix(cloudDim,cloudLit,lit)*airy.y*mix(vec3(1.),mix(vec3(.36,.38,.46),mix(vec3(.62,.44,.30),vec3(.60,.50,.55),veils),lit),late);cl+=vec3(1.,.66,.40)*town*(1.-.8*min(1.,airy.y*3.))*(.030+.050*(1.-lit))*(.35+.65*pow(1.-w.y,2.));/* (Stars are the first to go behind a thin cloud.) */c=mix(bare+(c-bare)*pow(1.-a,3.),cl,a*.94);}
     if(w.y<0.)c=mix(c,mix(dustHigh,vec3(.20,.22,.16),airy.x)*.5*airy.y,smoothstep(0.,-.12,w.y));
-    ${sun ? "c+=ball*sunTint*(smoothstep(.99990,.99996,s)*30.+pow(max(s,0.),1800.)*3.);" : ""}float a=1.;if(thins.z>0.){a=(1.-thins.y)*airy.y;if(w.y<0.){float high_=max(cameraPosition.y,2.),t=hazeTo(high_/max(-w.y,1e-4),high_,0.);c=mix(c,skyBare(normalize(vec3(w.x,.02,w.z))),min(1.,thins.z));a=mix(a,t,min(1.,thins.z));}}gl_FragColor=vec4(c*a,a);}` });
+    ${sun ? "c+=ball*sunTint*(smoothstep(.99990,.99996,s)*30.+pow(max(s,0.),1800.)*3.);" : ""}float a=1.;if(thins.z>0.){a=(1.-thins.y)*airy.y;if(w.y<0.){float high_=max(cameraPosition.y,2.),t=hazeTo(high_/max(-w.y,1e-4),high_,0.);c=mix(c,behind_,min(1.,thins.z));a=mix(a,t,min(1.,thins.z));}}gl_FragColor=vec4(c*a,a);}` });
   const mesh = new Mesh(new SphereGeometry(1, 48, 32), far); mesh.frustumCulled = false; mesh.renderOrder = -10;
   return { mesh, /** What everything in it is lit by, from all sides. */ around(renderer) { const only = new Scene(), was = mesh.parent; only.add(mesh); far.uniforms.ball.value = 0; const pm = new PMREMGenerator(renderer), made = pm.fromScene(only, 0.01, 0.1, 10); pm.dispose(); far.uniforms.ball.value = 1; was?.add(mesh); return made; }, dispose() { mesh.geometry.dispose(); far.dispose(); } };
 };

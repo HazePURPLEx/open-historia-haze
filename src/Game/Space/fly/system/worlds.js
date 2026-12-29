@@ -50,16 +50,17 @@ export const sunOverEarth = (date, part) => {
   return V(Math.sin(lng) * flat, up, Math.cos(lng) * flat);
 };
 // `date`: the day of the game it begins with; `without`: places that are not there any more, and "moons:<planet>" where the moons nobody lands on are gone. Each: { ...of BODIES, sunOn: (part of the day) → where the Sun stands on its maps, or null, r, at: its middle from the Sun's, lean, turn: from its own maps to space }.
-export const createWorlds = (date, without = []) => {
-  const all = BODIES.filter(({ place, of }) => (place ? place === "earth" || !without.includes(place) : !of || !without.includes(`moons:${of}`))).filter((one, n, left) => !one.of || left.some(({ key }) => key === one.of)).map((one) => ({ ...one, sunOn: null, r: one.km / KM, at: V(), was: V(), lean: one.of ? null : leant(one.pole), turn: new THREE.Quaternion() })), by = Object.fromEntries(all.map((one) => [one.key, one]));
+// (`bodies`: those round another star, farWorlds.js. Each of them goes round it evenly, by its `path`: { off: in kilometres, year: in days, turn: where it was on the first day of 1970, 0 to 1 }.)
+export const createWorlds = (date, without = [], bodies = BODIES) => {
+  const all = bodies.filter(({ place, of }) => (place ? place === "earth" || !without.includes(place) : !of || !without.includes(`moons:${of}`))).filter((one, n, left) => !one.of || left.some(({ key }) => key === one.of)).map((one) => ({ ...one, sunOn: null, r: one.km / KM, at: V(), was: V(), lean: one.of ? null : leant(one.pole), turn: new THREE.Quaternion() })), by = Object.fromEntries(all.map((one) => [one.key, one]));
   for (const one of all) if (one.of) one.lean = one.pole ? leant(one.pole) : by[one.of].lean;
   const began = Date.parse(`${date}T00:00:00Z`) / 864e5;
   // `days`: since that day began, with the part of one it is by now.
   const at = (days) => {
     for (const one of all) {
-      one.was.copy(one.at); if (one.key === "sun") { one.turn.setFromAxisAngle(UP, (days / one.day) * TURN); continue; }
+      one.was.copy(one.at); if (one === all[0]) { one.turn.setFromAxisAngle(UP, (days / one.day) * TURN); continue; }
       if (one.comet) { const { x, y, r, tail } = cometOn(one.comet, began + days), out = (r * AU) / (Math.hypot(x, y) || 1); one.tail = tail; one.at.set(x * out, 0, -y * out); one.turn.copy(one.lean); continue; }
-      if (!one.of) { const { x, y } = planetAt(one.key, date, days); one.at.set(x * AU, 0, -y * AU); if (one.sunOn) lit(one, way.copy(one.at).negate(), one.sunOn(days - Math.floor(days))); else if (one.key === "earth") facing(one, to.copy(one.at).negate(), (0.5 - (days - Math.floor(days))) * TURN); else one.turn.copy(one.lean).multiply(spun.setFromAxisAngle(UP, ((days / one.day) % 1) * TURN)); continue; }
+      if (!one.of) { if (one.path) one.at.copy(round((((began + days) / one.path.year + one.path.turn) % 1) * TURN, one.path.off / KM)); else { const { x, y } = planetAt(one.key, date, days); one.at.set(x * AU, 0, -y * AU); } if (one.sunOn) lit(one, way.copy(one.at).negate(), one.sunOn(days - Math.floor(days))); else if (one.key === "earth") facing(one, to.copy(one.at).negate(), (0.5 - (days - Math.floor(days))) * TURN); else one.turn.copy(one.lean).multiply(spun.setFromAxisAngle(UP, ((days / one.day) % 1) * TURN)); continue; }
       const far = one.key === "moon" ? round(moonAngle(date, days), one.off / KM) : round(((days / one.round) % 1) * TURN + one.off, one.off / KM).applyQuaternion(one.lean); one.at.copy(by[one.of].at).add(far); if (one.sunOn) lit(one, way.copy(one.at).negate(), one.sunOn(days - Math.floor(days))); else facing(one, far.negate(), 0);
     }
   };

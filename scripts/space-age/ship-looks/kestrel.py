@@ -5,7 +5,7 @@ import numpy as np
 import build as b, cruiser as c, raptor
 from raptor import sized
 from build import at, twice, clad, flat, block, loft, glow, works, slab, patch, part_of, pipe, hoop, turned
-b.MATS["side"] = ((.27, .43, .64), .3, 0, 0, .03)
+b.MATS["side"] = ((.27, .43, .64), .3, 0, 0, .03); b.ROLES.update(white=1, pale=1, side=2, orange=2)  # (what a design of his own paints)
 WHITE, DARK = ("white",) * 6 + ("pale",), ("dark", "slate", "deep")
 
 def shell(R, how, inner=.955, ends=(True, True)):
@@ -73,7 +73,7 @@ def house():
         for y in (-.35, -2.75): block(0, y, .735 + .012 * (-y), .46, .62, .05, "pale", .02); block(0, y, .77 + .012 * (-y), .30, .42, .03, "dark", .012)
         lamp(flat((.77, -4.6, .02), (.735, -5.1, .02), (.735, -5.1, .16), (.77, -4.6, .16)), 1, .04)
         for y in (-1.45, -1.62): hoop_ = r(y, .83, .79); below = r(y - .10, .83, .79); [patch(flat(np.array(hoop_[j]), np.array(hoop_[j + 1]), np.array(below[j + 1]), np.array(below[j])), "side" if y > -1.5 else "orange", .02, .008, 0) for j in (1, 2, 3)]
-        with at(0, -6.55, 0), sized(.42): c.engine(1.25, 2.6, 12, 2); c.ring_of_light(0, 1.02, -.12, True, 40)
+        with at(0, -6.55, 0), sized(.42): first = len(b.made); c.engine(1.25, 2.6, 12, 2); c.ring_of_light(0, 1.02, -.12, True, 40); b.piece(first, 2)
 
 # ---- the wing, swept ahead, and the gun at its end
 FORE, AFT, HIGH = (lambda x: -.13 + .600 * (x - 2.56)), (lambda x: -5.2 + 1.02 * (x - 2.56)), (lambda x: -.02 - .1016 * (x - 2.56))
@@ -116,7 +116,7 @@ def below():
     for y in (3.75, .95): lamp(flat((.18, y - .12, z(y) - .02), (-.18, y - .12, z(y) - .02), (-.18, y + .12, z(y) - .02), (.18, y + .12, z(y) - .02)), .8, .02)
 if __name__ == "__main__":
     with twice():
-        for f in (sides, house, wing, gun, fin): n = len(b.made); f(); print(f.__name__, sum(len(m[2]) for m in b.made[n:]), end="  ")
+        for f in (sides, house, wing, gun, fin): n = len(b.made); f(); f is gun and b.piece(n, 1); print(f.__name__, sum(len(m[2]) for m in b.made[n:]), end="  ")
     for f in (hull, spine, glass, below): n = len(b.made); f(); print(f.__name__, sum(len(m[2]) for m in b.made[n:]), end="  ")
     allv = np.concatenate([m[0] for m in b.made]); print("\nfrom", allv.min(0).round(2), "to", allv.max(0).round(2))
     there = lambda x, y, z: [round(v / b.METRES, 4) for v in (x, z, -y)]

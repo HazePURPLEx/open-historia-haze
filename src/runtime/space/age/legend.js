@@ -60,7 +60,7 @@ const greatNew = (world, date) => {
   for (const { id, met: on } of met) if (POWERS[id]) { const them = POWERS[id].name.replace(/^The /, "the "), home = homesOf(world, date).find(({ name }) => name === age.signs.visit?.name), run = home && governorAt(world, home.place)?.run; add({ id: `met:${id}`, on, what: "met", home: them, place: home?.place || "", says: `You first spoke with ${them}`, who: run && run !== "robots" ? [run] : [] }); }
   if (people) add({ id: "met:young", on: young.met, what: "met", home: `the ${people.name}`, place: people.world, says: `You found the ${people.name}, the first of the young peoples`, who: [leader(world, row("star", people.star, young.met)?.fleet)].filter(Boolean) });
   for (const one of age.told) {
-    if (one.what === "pirates" && one.fleet) add({ id: `saved:${one.id}:${one.on}`, on: one.on, what: "saved", place: one.id, says: one.says.split(",")[0], who: [leader(world, one.fleet)].filter(Boolean) });
+    if (one.what === "pirates" && one.fleet) add({ id: `saved:${one.id}:${one.on}`, on: one.on, what: "saved", place: one.id, says: one.says.slice(0, one.says.lastIndexOf(", and ")), who: [leader(world, one.fleet)].filter(Boolean) });
     if (one.what === "gone" && one.homes) add({ id: `lost:${one.id}:${one.on}`, on: one.on, what: "lost", place: one.id, home: capital(placeSaid(one.id)), says: `${capital(placeSaid(one.id))} is no more` });
     if (one.what === "left") add({ id: `lost:${one.id}:${one.on}`, on: one.on, what: "lost", home: one.says.split(" have gone")[0], says: one.says.split(",")[0] });
   }
