@@ -6,6 +6,8 @@ import { hash } from "../ground/land.js";
 import { grow, through } from "../walk/deep/grown.js";
 import { builder } from "../walk/shapes.js";
 import { slabsLit } from "./slabs.js";
+import { trenchCart, trenchHall, trenchMouth, trenchSeen } from "./trenchHall.js";
+import { REEFS, trenchStreet } from "./trenchStreet.js";
 import { SPOKES } from "./wheel.js";
 
 const TAU = Math.PI * 2, RIGHT = Math.PI / 180, PALE = [0.42, 0.86, 1], SOFT = [0.2, 0.55, 0.95], LIT = "vec3(.20, .69, .92)", W = "#ffffff";
@@ -86,11 +88,13 @@ const DOME = `{ float R_ = spot_.z * 16., H_ = R_ * .46; vec3 a1_ = vec3(1., 0.,
     float cell_ = an_ * (k == 0 ? 2.8648 : 1.9099), w_ = dice(vec3(floor(cell_), own_ * 91., float(k))), tall_ = w_ < .34 ? H_ * .5 : w_ < .62 ? 1.2 : w_ < .8 ? 2.1 : 0., wide_ = w_ < .34 ? .44 : .36, fx_ = fract(cell_) - .5; if (abs(fx_) < wide_ && h_.z < tall_ * (1. - pow(abs(fx_) / wide_, 4.) * .35)) { t_ = th_; s_ = h_; in_ = w_ < .34 ? mix(vec3(.11, .08, .22), vec3(.17, .15, .36), .5 + .5 * sin(an_ * 60.)) : vec3(.05, .17, .25); break; } } }
   float ls_ = length(s_.xy) / R_ * 8.; in_ *= ${LIT} * (3.4 / (.5 + .16 * ls_ * ls_) + .45) + .16; float seam_ = abs(fract(atan(q_.y, q_.x) * 3.8197) - .5), far_ = smoothstep(.15, .8, fwidth(spot_.x) + fwidth(spot_.y)), edge_ = pow(1. - max(0., dot(f, v)), 4.); own = mix(in_ * 1.9, ${LIT} * .20, far_ * .7) * (1. - .5 * smoothstep(.485, .5, seam_) * step(.2 * R_, r_)) + ${LIT} * edge_ * .22; c = vec3(.015, .03, .05); rough = .07; lamps_ = 0.; }`;
 const how = { light: `own += c * ${LIT} * .55;`, skin: [0.055, 0.075, 0.135], shade: [0.03, 0.045, 0.09], edge: [0.13, 0.12, 0.22], dark: [0.02, 0.03, 0.055], glow: [0.4, 1.5, 2.1], cyan: 160, lit: 70, soft: true, hue: [0.45, 0.85, 1.1], gold: [0.12, 0.2, 0.3], steel: [0.11, 0.13, 0.22] };
+const SOFTLY = { rough: 0.6, metal: 0, plates: 0, seams: 0 };
 /** Its harbour (tones.js): dark blue walls between grown ribs, and light blue lamps. */
 export const TRENCH = {
-  ink: { sign: "#dff6ff", board: "#0a1628", rule: "#24466e", words: "#e4eef6", bright: "#7cd8f5", quiet: "#93a9c2" }, day: [0.55, 0.85, 1], post: [0.4, 1.0, 1.5], table: [0.4, 0.95, 1.4],
+  ink: { sign: "#dff6ff", board: "#0a1628", rule: "#24466e", words: "#e4eef6", bright: "#7cd8f5", quiet: "#93a9c2" }, day: [0.55, 0.85, 1], post: [0.4, 1.0, 1.5], table: [0.4, 0.95, 1.4], street: trenchStreet, stuff: REEFS, hall: trenchHall, cart: trenchCart, seen: trenchSeen, mouth: trenchMouth,
   wall: "#3a4d74", foot: "#1c2b4a", dark: "#0e1c33", frame: "#7a6796", rib: "#4c456f", line: "#7cd8f5", deck: "#2c4566", grate: "#26395a", end: "#3a4d74", shaft: "#4a6a94", pipes: ["#7a6796", "#2f6fa8", "#3a4d74", "#1c2b4a"], pool: [0.9, 1.7, 2.2], fill: [0.4, 0.62, 0.9], soft: 0.9, lit: 0.7, fire: [0.2, 0.75, 1], tint: [0.8, 0.95, 1.1], lamps: [PALE, SOFT],
-  paints: { mark: { paint: [0.1, 0.34, 0.46], metal: 0, seams: 0, plates: 0.1 }, rib: { paint: [0.10, 0.085, 0.18], seams: 0 }, deck: { paint: [0.09, 0.17, 0.27], seams: 0.2, plates: 0.2 }, inside: { paint: [0.10, 0.16, 0.29], seams: 0, plates: 0.1, metal: 0 }, shaft: { paint: [0.16, 0.26, 0.40], seams: 0 }, shade: { paint: [0.03, 0.05, 0.10] }, pipe: { paint: [0.18, 0.15, 0.28] }, strip: { paint: [0.4, 0.8, 0.95], glows: [0.5, 1.5, 2.0] } },
+  paints: { mark: { paint: [0.1, 0.34, 0.46], metal: 0, seams: 0, plates: 0.1 }, rib: { paint: [0.10, 0.085, 0.18], seams: 0 }, deck: { paint: [0.09, 0.17, 0.27], seams: 0.2, plates: 0.2 }, inside: { paint: [0.10, 0.16, 0.29], seams: 0, plates: 0.1, metal: 0 }, shaft: { paint: [0.16, 0.26, 0.40], seams: 0 }, shade: { paint: [0.03, 0.05, 0.10] }, pipe: { paint: [0.18, 0.15, 0.28] }, strip: { paint: [0.4, 0.8, 0.95], glows: [0.5, 1.5, 2.0] },
+    sheer: { ...SOFTLY, more: `{ float a_ = cloudy(o * .22, 3), b_ = sin(length(o.xy) * 2.2 + atan(o.y, o.x) * 34. + a_ * 7.) * .5 + .5; own = mix(vec3(.010, .035, .11), vec3(.030, .19, .33), b_) * (.7 + .5 * a_); c = vec3(.03, .06, .10); }` }, bars: { ...SOFTLY, paint: [0.05, 0.055, 0.12], more: `{ float b_ = abs(fract(o.z / 1.05) - .5); own = ${LIT} * smoothstep(.27, .14, b_) * .28; }` }, crust: { ...SOFTLY, paint: [0.07, 0.17, 0.21], more: "own += c * .7;" }, frost: { ...SOFTLY, paint: [0.2, 0.4, 0.5], glows: [0.10, 0.45, 0.68] } },
 };
 /** For look.js LOOKS. */
 export const trenchPaints = () => ({ ...Object.fromEntries(Object.entries(slabsLit(how)).map(([name, one]) => [`slab-${name}`, one])), "slab-limb": { ...PLAIN, rough: 0.4, more: LIMB }, "slab-veil": { ...PLAIN, both: true, more: VEIL }, "slab-dome": { ...PLAIN, more: DOME }, "slab-ribs": { ...PLAIN, both: true, more: RIBS }, "slab-ice": { ...PLAIN, both: true, more: ICE } });
