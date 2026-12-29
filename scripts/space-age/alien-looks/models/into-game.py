@@ -22,6 +22,13 @@ for o in [o for o in b.all if o.type not in ("MESH", "ARMATURE")]: bpy.data.obje
 bpy.context.view_layer.update()
 if far:
     m = b.skin.modifiers.new("less", "DECIMATE"); m.ratio = 12000 / max(12000, len(b.skin.data.polygons)); bpy.context.view_layer.objects.active = b.skin; b.skin.modifiers.move(len(b.skin.modifiers) - 1, 0); bpy.ops.object.modifier_apply(modifier="less")
+    for near_ in (0.004, 0.007, 0.011):   # (lace and loose edges don't let themselves be thinned: points close to each other become one first)
+        if len(b.skin.data.polygons) < 13000: break
+        for kind in ("WELD", "DECIMATE"):
+            m = b.skin.modifiers.new("less", kind); b.skin.modifiers.move(len(b.skin.modifiers) - 1, 0)
+            if kind == "WELD": m.merge_threshold = near_
+            else: m.ratio = 12000 / max(12000, len(b.skin.data.polygons))
+            bpy.ops.object.modifier_apply(modifier="less")
 for i in bpy.data.images:
     most = 512 if far else 2048
     if i.size[0] > most: i.scale(most, most)

@@ -30,6 +30,7 @@ HOW = {   # look: how far the head turns; bent: how bent the knees stay; fore: h
     "liss-cup": dict(look=12, knees=0.2, lean=0.3, bow=5, nod=1.0, says=[]),   # (both hands hold the cup: a small bow, the head speaks)
     "liss-silver": dict(look=17, nod=1.2, says=[]),   # (his arms stay crossed, the head speaks)
     "liss-tide": dict(sway={"L": (1.5, 6, 6), "R": (1, 4, 5)}, look=11, knees=0.2, lean=0.3, nod=0.8, says=[]),   # (open arms: the forearms rise and sink a little)
+    "kes-mask": dict(sway={"L": (2, 7, 8), "R": (2, 9, 10)}, look=15, knees=0.2, lean=0.5, nod=1.2, says=[]),   # (her hands work a little while she looks at you)
     "mix-kessari": dict(look=20, tail=True, high=-6, apart=0.10, knees=0.3, lean=0.5, nod=1.4, says=[]),   # (both hands full: the head speaks)
     "mix-scholar": dict(look=9, fore=0.30, lean=0.3, bow=4, nod=0.4, says=[(1.6, 3.6, "L", 0.65, 0.15, 25)]), "mix-keeper": dict(look=6, fore=0.30, lean=0.2, bow=3, nod=0.2, says=[]),   # (the scholar lifts one hand, the keeper none)
     "mix-gloomfin": dict(look=16, fore=0.55, bent=0.93, apart=0.05, knees=0.4, lean=0.7, nod=1.0, says=[(1.0, 2.0, "L", 0.45, 0.30, 30), (5.4, 1.4, "L", 0.60, 0.15, 20)]),
