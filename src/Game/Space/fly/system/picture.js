@@ -33,10 +33,10 @@ export const createSystem = ({ heavens = null, own: ownLooks = {}, towns = async
   const dots = new THREE.Points(g, new THREE.ShaderMaterial({ ...ADDED, depthTest: false, uniforms: { ratio: { value: 1 } }, vertexShader: "attribute vec3 hue; uniform float ratio; varying vec3 c; void main() { c = hue; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = 9. * ratio; }", fragmentShader: "varying vec3 c; void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; gl_FragColor = vec4(c * (smoothstep(.42, .16, d) * 1.1 + exp(-d * 4.5) * .55) * smoothstep(1., .6, d), 0.); }" })); dots.frustumCulled = false; dots.renderOrder = -8.5; all.add(dots);
   // The ball of a place he can stand on, and the giant that moon goes round.
   const ballsOf = (place) => [false, true].map((big) => balls.find(({ one }) => one.place === place && Boolean(one.giant) === big));
-  // The look of a world, and of the giant with it where it is the moon of one. (It is made again where he has changed the world.)
+  // The look of a world, and of the giant with it where it is the moon of one. (It is made again where he has changed the world. As large as it is whole: one that is destroyed can be taken back.)
   const make = async (place) => {
-    const own = lookOf(place), its = await placeToFly({ place, ...own, towns: place === "earth" ? await towns() : [] }), [ball, giant] = ballsOf(place); if (gone) return; const pictures = [[ball, its.earth ? createEarth(its.earth.maps, its.earth.towns, ball.r) : createWorld({ ...its.world, sunny: its.sunny }, ball.r)]];
-    if (giant && !giant.ready) pictures.push([giant, createGiant({ ...its.giant, pole: [0, 1, 0], sunny: its.sunny }, giant.r, V())]);
+    const own = lookOf(place), its = await placeToFly({ place, ...own, towns: place === "earth" ? await towns() : [] }), [ball, giant] = ballsOf(place); if (gone) return; const pictures = [[ball, its.earth ? createEarth(its.earth.maps, its.earth.towns, ball.whole) : createWorld({ ...its.world, sunny: its.sunny }, ball.whole)]];
+    if (giant && !giant.ready) pictures.push([giant, createGiant({ ...its.giant, pole: [0, 1, 0], sunny: its.sunny }, giant.whole, V())]);
     for (const [one, look] of pictures) { if (renderer) { for (const { value } of Object.values(look.shell.material.uniforms)) if (value?.isTexture) { renderer.initTexture(value); await new Promise((done) => { setTimeout(done, 30); }); } const wait = new THREE.Scene(); wait.add(look.shell); await renderer.compileAsync(wait, new THREE.PerspectiveCamera()); } if (gone) { look.dispose(); continue; } wear(one, look); one.ready = true; }
     ball.low = its.balls[0].low; ball.below = its.below || [0.14, 0.24, 0.42]; if (giant) giant.below = its.giant.rim.map((v) => v * 0.9); made.set(place, { its, as: JSON.stringify([own.bars, own.home]) });
     // (Where his places are the Sun stands as their clock says; those marks are read afresh, for he may have built one since.)
@@ -83,7 +83,7 @@ export const createSystem = ({ heavens = null, own: ownLooks = {}, towns = async
     },
     /** The rest of the worlds, one after the other. And those that he has changed meanwhile, made again. */
     fill: () => { filling ||= fill().finally(() => { filling = null; }); return filling; },
-    refresh: async () => { for (const [place, { as }] of [...made]) { if (ballsOf(place)[0].gone || lookOf(place).gone) continue; const { bars, home } = lookOf(place); if (JSON.stringify([bars, home]) !== as) { making.delete(place); await ready(place); } } },
+    refresh: async () => { for (const [place, { as }] of [...made]) { if (lookOf(place).gone) continue; const { bars, home } = lookOf(place); if (JSON.stringify([bars, home]) !== as) { making.delete(place); await ready(place); } } },
   };
   const first = ready(begins.place).then(() => { Object.assign(place.begin, comeTo(begins)); }), place = { place: "system", name: "space", balls, marks: [], begin: comeTo(begins), sun: drive.sun.toArray(), below: [0.14, 0.24, 0.42], first, system: its }; return place;
 };
