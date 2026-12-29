@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 21:57 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 22:01 London.
 
 - **Commit played:** from 20:23 on `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -32,6 +32,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Did (A, 1 to 31 March and 22 August to 21 September 2016):** four small firms, Rocketry under way at "Normal", skipped a month.
 - **Happened:** the month says "Space research -£13,699" and also "Bills you couldn't pay £729". In such a month the "+6 Trust, every bill paid" is missing. The research page says that it only goes on "on every day you can pay for", and nothing says that it takes the money for the bills.
 - **Expected:** bills first and research from what is left, or a word about it where research is chosen.
+- **Mended on `80b65511f`:** the bills come first. With £8,500 (put into the save by hand) a month took two days of research, £5,479, and paid every bill; a third day would have eaten the money for them. With £3,000 it paid the bills and researched nothing.
 
 ### 18. Home after sixteen years: "Fortune -£1.67tn", and I had grown seven times richer (2)
 - **Did (B, copy at 2 January 2041):** Timeline, "Stop the Earth", "10 years in space" again and again to 1 June 2057, "Go home".
@@ -109,6 +110,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Did (A, 31 January 2016, about £2,100 in the bank):** Research, Rocketry, "Research it now" (£1m a year, £178,082 in all). The page says "Your research stands still till you can pay for it". Skipped a week.
 - **Happened:** "1% done", and £175,342 left to pay, £2,740 less. "Your week" shows £207 out, all of it for living, and no word of research.
 - **Expected:** either nothing done, or the money taken and shown.
+- **Mended on `80b65511f`** (£2,052, 31 January 2016): begun afresh, the page says "Your research stands still till you can pay for it", and after a week nothing is done and nothing was taken. Only research begun in an older version without the money still gets one step for nothing in its first skip.
 
 ### 36. A governor who does nothing for five months, and doesn't say why (2)
 - **Did (A, `011d232a1`, 20 April to 17 September 2021):** gave the Moon to "An AI", left it at "Help me", "Spends at most: No limit", and skipped five months with £180m to £250m.
@@ -361,3 +363,4 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Old saves in the new version** (`80b65511f`): all five open and go on from the same day: 2016 (Modern Day as Iceland), 2023, 2024, 2046 and 2067.
 - **Into the canyons of the Hurn by hand** (2067): over banded walls down to 260 metres, "Land here", and the ship came down slowly beside a cliff. The touchdown itself wasn't seen to its end.
 - **Ten years in space with the Earth stopped** (B, 2046 to 2057, `80b65511f`): about a minute; the year and what happens are shown on the way, it stops when something needs an answer, and "Go home" lets the Earth catch up.
+- **Undo and "Take it back" one after the other** (31 January 2016, `80b65511f`): the week undone, then the research taken back that was begun before it; the save has neither any more.
