@@ -32,6 +32,8 @@ While the list stands there, "You need a ship of your own first" and "Build a sh
 - **A card under a page.** A card in space that a page of the game's touches (Science, People, You and the like) is out of sight till the page is shut or moved off it (`src/Game/Space/near/useStepsAside.js`). A card beside the page stays. The phone and the events leave the cards alone.
 - **"Space" while in space** brings back a card that was closed, from the bottom row and from the menu (`MapModeSelector.jsx`, `SpaceMap.jsx`).
 - **Science, New on Earth:** the text beside the tree is 15.5rem wide and no longer 18.5rem, so the names have room (`earth.css`).
+- **The end of the pirates is told where it happened.** The card of a star says what came of the last fight there and what it brought in all: on the small card for a month, under More from then on (`LastFight` in `Battles.jsx`, `lastFoughtAt` in `runtime/space/age/battles.js`). A battle keeps what was in their stores in a line of its own (`stores`), beside what was left of the ships (`money`), and the page of the fleets shows the sum. A great day won by three fleets has its whole sentence again: it was cut off at the first comma, so only the last fleet's name was left.
+- **A governor who does nothing says why.** On "Help me" they left out, without a word, whatever cost more than a tenth of one's money. They ask for that as well now, each time, and a yes begins that one thing at once. What one can't pay, or doesn't let them pay, isn't asked: their card says what they want next, its price and what holds it up (`heldUp` in `governors.js`). What they may spend unasked is as it was.
 
 ## Nothing to the AI
 

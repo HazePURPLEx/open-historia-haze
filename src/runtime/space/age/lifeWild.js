@@ -1,5 +1,5 @@
 /*! Open Historia — what is met on foot on the living worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Sixteen plants and fourteen animals have bodies of their own (Game/Space/life/wild/). wildOn(place) says which of them live on a world: only those of its theme (THEMES), so that all that is met
+// Twenty-eight plants and sixteen animals have bodies of their own (Game/Space/life/wild/). wildOn(place) says which of them live on a world: only those of its theme (THEMES), so that all that is met
 // there belongs together. A world without a theme has none of them yet. It is the same each time he comes back, and nothing of it is kept.
 // They stand in the book of life like everything else there (lifeFound.js), and before the rest, for they are seen from above. None of them hurts anybody.
 // firsOn(place, bars): how thick firs stand there, 0 to 1. They are brought from the Earth to a world he makes green. Pure: no AI, no clock.
@@ -8,7 +8,9 @@ import { FROZEN_SEA } from "./frozenWorld.js";
 import { GLADE } from "./gladeWorld.js";
 import { homeWorlds } from "./homes.js";
 import { lifeOf } from "./life.js";
+import { LILY_SEA } from "./lilyWorld.js";
 import { MOLTEN } from "./moltenWorld.js";
+import { RED_SEA } from "./redSea.js";
 import { REEF } from "./reefWorld.js";
 import { starWorld } from "./stars.js";
 import { SWAMP } from "./swampWorld.js";
@@ -34,6 +36,8 @@ export const WILD = Object.freeze([
   plant(23, "tplum", "Plum lantern", 13, ["green", "sea"], "It carries lilac globes on every branch. They come off in the first storm of the year and roll until they find wet ground."),
   plant(24, "tcrown", "Blue umbrella", 12, ["green", "sea"], "A flat crown of blue needles, wider than the tree is high. Its shade is the coolest place for miles."),
   plant(25, "tbud", "Emberbud", 14, ["green", "sea"], "Its buds never open. They are warm to the touch, and glow like coals from dusk on."),
+  plant(46, "bloom", "Glass lily", 1.5, ["sea"], "Its petals are so thin that the sun shines through them. The giants out in the sea began as one of these."),
+  plant(47, "amethyst", "Violet reef", 1.2, ["sea"], "A coral that lays down crystals in its own hollows. It keeps to the pools the sea leaves behind."),
   plant(32, "rtable", "Table coral", 14, ["green"], "It spreads its roofs flat to catch the light, one above another. The widest are as broad as a street of houses, and everything small lives in their shade."),
   plant(33, "rfan", "Red fan", 11, ["green"], "One great net, always set across the wind. It combs the air for what blows about in it, and by its fans one can tell where the wind comes from."),
   plant(34, "rhorn", "Bone thicket", 4, ["green"], "Pale branching horns, sharp at the ends. A thicket grows a finger's breadth a year, and some are older than any town on Earth."),
@@ -60,6 +64,8 @@ export const WILD = Object.freeze([
   beast(29, "rhino", "Rimehorn", 4.6, "Ice grows on its back all its life, and the oldest carry a whole ridge of it. They graze in herds on the frost that settles on bare stone, and scrape it off with the horn.", { legs: 4 }),
   beast(30, "wolf", "Hoarwolf", 2.2, "The fur along its back is frozen into feathers of ice, which ring softly when it runs. A pack goes round a herd for days and waits for one to fall behind.", { legs: 4 }),
   beast(31, "icespider", "Rift spider", 3.2, "It sits beside a crack in the ice for weeks, under its own frost, and waits for something to fall in. The lines on its back light up when it is cold enough to hunt.", { legs: 8 }),
+  beast(44, "reaper", "Redscythe", 4, "Six legs, and two scythes it carries before it. It cuts open the red ground for the wet roots of the rock and wipes the blades clean on its jaws, first the one, then the other.", { legs: 6 }),
+  beast(45, "dragon", "Mesa dragon", 9, "It sits on the highest rock it can find and watches a herd for half an hour. Then it comes down on it out of the Sun. The herd stands back to back with its scythes out, and it goes back to its rock.", { legs: 4 }),
 ]);
 // One world, one theme: only what belongs together lives on a world, in that world's few colours. `plants` and `beasts`: which, by name; `dye`: what each colour of their files turns into there (Game/Space/life/wild/dye.js:
 // a hue, 0 to 360, and what a half light point of it becomes); `light`: the one colour that shines there by night; `grows`: where a plant differs from how it grows elsewhere (life/wild/scene.js PLANTS).
@@ -67,15 +73,19 @@ const THEMES = Object.freeze({
   // The swamp: deep teal, violet, and one light, cyan. Everything else is dark and wet.
   [SWAMP]: { plants: ["tcap", "mushroom", "tplum", "orb", "maw"], beasts: ["croc", "giant", "boar", "snail", "spider", "drifter"], light: "#5ff0e6",
     dye: { turns: [[0, "#4b2f68"], [26, "#403c66"], [46, "#2c6b70"], [80, "#1f7a78"], [150, "#0d5654"], [185, "#1f8a8c"], [215, "#17606e"], [250, "#3b2f6c"], [285, "#442660"], [330, "#5e2f78"]], pale: "#7d6aa8" }, grows: { tplum: { tall: [3, 9], cell: 17, part: 0.38, crooked: 0.24 }, orb: { cell: 10 }, mushroom: { glows: 0.35 } } },
-  // The molten world: black stone with fire in it, as the ground there is, and what hunts it. Nothing else could live on it (`hot`: though life.js finds nothing there), and nothing grows. They keep the colours of their files.
+  // The sea of lilies: what lives in the pools of its shore. They keep the colours of their files.
+  [LILY_SEA]: { plants: ["bloom", "amethyst"], beasts: [], hot: true },
+  // The molten world: black stone with fire in it, as the ground there is, and what hunts it. Nothing else could live on it (`hot`: though life.js may find nothing there), and nothing grows. They keep the colours of their files.
   [MOLTEN]: { plants: [], beasts: ["lava", "wyvern"], hot: true },
   // The reef: bone and coral red. They are made in these colours already (Game/Space/life/wild/reef.js; scripts/space-age/life/wild/pack.py).
   [REEF]: { plants: ["rtable", "rfan", "rhorn", "rpipes", "rdome", "ember", "inferno"], beasts: [] },
   // Living light: dark moss and silver by day, one soft yellow green by night. (`exotic`: it is one of exotic.js's, and has this life besides.)
   [GLADE]: { exotic: true, plants: ["lglobe", "lcrook", "lmoss", "lily", "quantum"], beasts: [], light: "#d6f59a" },
-  // The frozen sea: white and blue, and one light, ice blue. `dark`: nearly all that lives there lives in the dark under the ice, and these on top of it. `owns`: the animals keep the colours of their files, which are this world's already.
-  [FROZEN_SEA]: { dark: true, plants: ["crystals"], beasts: ["rhino", "wolf", "icespider"], owns: true, light: "#7fe6ff", dye: { turns: [[0, "#2f6f94"], [60, "#4f97bf"], [180, "#8fe2f6"], [220, "#5fb4dc"], [285, "#3f8fc0"], [320, "#3a86b8"]], pale: "#a9d4ea" },
+  // The frozen sea: white and blue, and one light, ice blue. `dark`: nearly all that lives there lives in the dark under the ice, and these on top of it. `owns`: the animals keep the colours of their files, which are this world's already; `skin`: how they take the light there (life/wild/stuff.js).
+  [FROZEN_SEA]: { dark: true, plants: ["crystals"], beasts: ["rhino", "wolf", "icespider"], owns: true, skin: "cold", light: "#7fe6ff", dye: { turns: [[0, "#2f6f94"], [60, "#4f97bf"], [180, "#8fe2f6"], [220, "#5fb4dc"], [285, "#3f8fc0"], [320, "#3a86b8"]], pale: "#a9d4ea" },
     grows: { crystals: { tall: [1.6, 24], cell: 15, reach: 900, grove: 150, part: 0.62, crooked: 0.3, glows: 0.55, sunk: 0.27, varied: 1 } } },
+  // The red desert by the blue sea: what lives there is red as the ground or brown as the rock. Nothing that has a body here grows on it.
+  [RED_SEA]: { plants: [], beasts: ["reaper", "dragon"], owns: true, skin: "sand" },
 });
 const NONE = Object.freeze({ plants: Object.freeze([]), beasts: Object.freeze([]) }), made = new Map(); let homes = null;
 // (Asked for only once somebody asks: homes.js and this one wait for each other as they load.)

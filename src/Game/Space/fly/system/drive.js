@@ -18,7 +18,8 @@ const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), ease = (r
 const usual = (id) => ruleNumber({}, id);
 export const dialsOf = (say = usual) => ({ rate: say("w-rate") / 100, away: say("w-away"), most: (say("w-most") * 1e6) / KM, out: say("w-stop") / 100, least: say("w-least") / KM, pull: (say("w-pull") * Math.PI) / 180 });
 // Where all of a world can be seen he comes out; and, where he turns it on again from there, close over the ground or the clouds.
-const deepAt = (ball, { least }) => Math.max(least, ball.whole * 0.04, ball.low * 1.5), outAt = (ball, dials) => ball.one.out || Math.max(deepAt(ball, dials), ball.whole * dials.out);
+// (`room`: how far a ship as long as a superweapon reaches before its middle: so much farther out, or its bow would be in the ground.)
+const deepAt = (ball, { least, room = 0 }) => Math.max(least, ball.whole * 0.04, ball.low * 1.5) + room, outAt = (ball, dials) => ball.one.out || Math.max(deepAt(ball, dials), ball.whole * dials.out + (dials.room || 0));
 // How near he counts as by a world, and how far as gone from it: always farther than where he comes out.
 const NEAR = (ball, dials) => Math.max(ball.whole * 1.5 + 500, outAt(ball, dials) * 1.2), GONE = (ball, dials) => Math.max(ball.whole * 2.4 + 900, NEAR(ball, dials) * 1.6), FAR = 2500, HOUR = 1 / 24 / 60;
 // How quickly he comes to a stop out of it: a second at speed v takes him v / SLOWS farther.
@@ -34,7 +35,7 @@ export const keepsPace = (rest, km, pace) => (pace ? Math.min(rest, (km * pace.d
 /** `date`, `part`: the day it begins and how much of it has gone; `engine`: of orbits.js, or `across(km)`: how many days so far takes him; `now()`: how many days since `date` it is by the game's clock, which holds but in
     the hyperdrive; `without`: places that are gone; `worlds`: other ones than those round the Sun (amongStars.js); `dials()`: dialsOf the numbers of his game, asked for whenever he turns it on. */
 export const createDrive = ({ date, part = 0.5, engine = "torch", across = null, now = null, without = [], worlds = createWorlds(date, without), low = () => 9, dials = () => dialsOf() }) => {
-  const balls = worlds.all.map((one) => ({ at: V(), r: one.r, whole: one.r, low: one.key === "sun" || one.look ? one.r * 0.4 : low(one), km: KM, name: one.name, one })), sun = V(), O = V(), turn = Q(), back = Q(), front = V(), spot = V(), move = V(), level = V(), roll = Q(), UP = new THREE.Vector3(0, 1, 0);
+  const balls = worlds.all.map((one) => ({ at: V(), r: one.r, whole: one.r, low: one === worlds.all[0] || one.look ? one.r * 0.4 : low(one), km: KM, name: one.name, one })), sun = V(), O = V(), turn = Q(), back = Q(), front = V(), spot = V(), move = V(), level = V(), roll = Q(), UP = new THREE.Vector3(0, 1, 0);
   const own = { worlds, balls, sun, turn, back, engine, on: false, quick: 0, by: V(), high: 0, days: now ? now() : part, went: 0, near: null, anchor: null, held: false, ahead: null, came: "", meant: null, there: null, brake: 1 }; let gone = 0, high = 0, deep = null, dial = dials();
   const takes = (km) => (across ? across(km) : daysByHand(own.engine, km));
   worlds.at(own.days); worlds.at(own.days);

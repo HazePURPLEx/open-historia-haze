@@ -10,6 +10,9 @@ import { createEarth, createSky } from "../earth.js";
 import { placeToFly } from "../places.js";
 import { createGiant, createWorld } from "../planet.js";
 import { createDrive } from "./drive.js";
+import { LIGHT } from "../../zoom/sky.js";
+import { bodiesRound } from "./farWorlds.js";
+import { createWorlds } from "./worlds.js";
 import { sunWay } from "../../talk/night.js";
 import { siteOn } from "../../land/way.js";
 import { createSun } from "./sun.js";
@@ -25,10 +28,10 @@ const plainOf = (size, [r, g, b]) => {
 
 // Worlds and stars too far off to be seen as balls: small bright dots, as planets are in the real sky.
 export const createDots = (g) => new THREE.Points(g, new THREE.ShaderMaterial({ ...ADDED, depthTest: false, uniforms: { ratio: { value: 1 } }, vertexShader: "attribute vec3 hue; uniform float ratio; varying vec3 c; void main() { c = hue; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = 9. * ratio; }", fragmentShader: "varying vec3 c; void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; gl_FragColor = vec4(c * (smoothstep(.42, .16, d) * 1.1 + exp(-d * 4.5) * .55) * smoothstep(1., .6, d), 0.); }" }));
-/** `date`, `part`, `engine`, `across`, `now`, `without`: as in drive.js; `looks(place)`: what places.js placeToFly takes of a world, { bars, marks, home, arms, gone }; `hour()`: the clock's, where the Sun stands by it over his
+/** `star`: which star's worlds, "" for the Sun's; `date`, `part`, `engine`, `across`, `now`, `without`: as in drive.js; `looks(place)`: what places.js placeToFly takes of a world, { bars, marks, home, arms, gone }; `hour()`: the clock's, where the Sun stands by it over his
     places (land/inGame.js); `towns()`: a promise of the Earth's; `at`: { place, lng, lat }, where he begins, its place alone, or { place: where he goes, way: comeTo }; `heavens(renderer)`: the sky, as earth.js createSky gives one, and `own`: { key of BODIES: (size) → its look } (both of wonder/index.js). Gives a place for scene.js createFly, with `first`: a promise of when the world he begins at is ready. */
-export const createSystem = ({ heavens = null, own: ownLooks = {}, towns = async () => [], looks: lookOf = (place) => ({ bars: barsNow(asFound(place)), marks: [], home: "" }), hour = null, at: begins = { place: "earth" }, ...how }) => {
-  const drive = createDrive(how), { balls } = drive, all = new THREE.Group(), solids = new THREE.Group(), sunBall = createSun(balls[0].r), below = V(), eye = V(), to = V(), light = V(), way = V(), turned = Q(), undone = Q(), looks = new Map(), made = new Map(), making = new Map(); let sky = null, renderer = null, gone = false;
+export const createSystem = ({ star = "", heavens = null, own: ownLooks = {}, towns = async () => [], looks: lookOf = (place) => ({ bars: barsNow(asFound(place)), marks: [], home: "" }), hour = null, at: begins = { place: "earth" }, ...how }) => {
+  const drive = createDrive(star ? { ...how, worlds: createWorlds(how.date, how.without, bodiesRound(star)) } : how), { balls } = drive, all = new THREE.Group(), solids = new THREE.Group(), sunBall = createSun(balls[0].r, star ? LIGHT[balls[0].one.light] || LIGHT.yellow : undefined), below = V(), eye = V(), to = V(), light = V(), way = V(), turned = Q(), undone = Q(), looks = new Map(), made = new Map(), making = new Map(); let sky = null, renderer = null, gone = false;
   const wear = (ball, look) => { const was = looks.get(ball); if (was) { all.remove(was.shell); solids.remove(was.solid); was.dispose(); } looks.set(ball, look); all.add(look.shell); solids.add(look.solid); };
   for (const ball of balls) { wear(ball, ball === balls[0] ? sunBall : ownLooks[ball.one.key]?.(ball.r) || plainOf(ball.r, ball.one.dot)); ball.ready = ball === balls[0]; ball.below = [0.09, 0.088, 0.085]; if (ball.one.giant) { ball.low = 60; ball.slow = 700; } } all.add(sunBall.fire, sunBall.shine);
   const g = new THREE.BufferGeometry(), spots = new Float32Array(balls.length * 3), hues = new Float32Array(balls.length * 3); g.setAttribute("position", new THREE.BufferAttribute(spots, 3)); g.setAttribute("hue", new THREE.BufferAttribute(hues, 3));
@@ -39,8 +42,11 @@ export const createSystem = ({ heavens = null, own: ownLooks = {}, towns = async
   const make = async (place) => {
     const own = lookOf(place), its = await placeToFly({ place, ...own, date: how.date, towns: place === "earth" ? await towns() : [] }), [ball, giant] = ballsOf(place); if (gone) return; const pictures = [[ball, its.earth ? createEarth(its.earth.maps, its.earth.towns, ball.whole) : createWorld({ ...its.world, sunny: its.sunny }, ball.whole)]];
     if (giant && !giant.ready) pictures.push([giant, createGiant({ ...its.giant, pole: [0, 1, 0], sunny: its.sunny }, giant.whole, V())]);
+    const twin = its.twin && balls.find(({ one }) => one.of === place && !one.place); if (twin) pictures.push([twin, createWorld({ ...its.twin, sunny: its.sunny }, twin.whole)]);
     for (const [one, look] of pictures) { if (renderer) { for (const { value } of Object.values(look.shell.material.uniforms)) if (value?.isTexture) { renderer.initTexture(value); await new Promise((done) => { setTimeout(done, 30); }); } const wait = new THREE.Scene(); wait.add(look.shell); await renderer.compileAsync(wait, new THREE.PerspectiveCamera()); } if (gone) { look.dispose(); continue; } wear(one, look); one.ready = true; }
     ball.low = its.balls[0].low; ball.below = its.below || [0.14, 0.24, 0.42]; if (giant) giant.below = its.giant.rim.map((v) => v * 0.9); made.set(place, { its, as: JSON.stringify([own.bars, own.home]) });
+    // (A world that always shows its star one side has it over that side.)
+    if (star && !its.turns && !giant) ball.one.sunOn = () => V(...its.sun);
     // (Where his places are the Sun stands as their clock says, but over the Earth, where the clock is London's, it stands where it truly does; those marks are read afresh, for he may have built one since.)
     if (its.turns && hour && place !== "earth") ball.one.sunOn = (part) => { const marks = lookOf(place).marks.filter((one) => !one.dock), mark = marks.find(({ key }) => key !== place) || marks[0] || { lng: 0, lat: 0 }; return sunWay(part * 24).applyQuaternion(siteOn({ lng: mark.lng, lat: mark.lat, ...ball }).turn); };
   };
@@ -72,7 +78,7 @@ export const createSystem = ({ heavens = null, own: ownLooks = {}, towns = async
     if (drive.near) below.set(...drive.near.below).multiplyScalar(clamp(1.3 - drive.high / drive.near.r, 0.05, 1));
   };
   const its = {
-    drive, below, ready, ballsOf, comeTo, get gone() { return gone; },
+    star, drive, below, ready, ballsOf, comeTo, get gone() { return gone; },
     // What scene.js hangs up: one thing for all the worlds, and the sky, which stands still while the frame turns.
     look: { shell: all, solid: solids, set: hang, dispose: () => { gone = true; for (const one of looks.values()) one.dispose(); g.dispose(); dots.material.dispose(); } },
     sky: (with_) => { renderer = with_; sky = heavens ? heavens(with_) : createSky(with_, V(1), { ours: false, bare: true, balls: [] }); return { group: sky.group, set: (seen) => { sky.set(seen); sky.group.quaternion.copy(drive.back); dots.material.uniforms.ratio.value = seen.ratio; }, dispose: sky.dispose }; },

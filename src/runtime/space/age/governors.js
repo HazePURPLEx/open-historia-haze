@@ -18,7 +18,7 @@ import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { groundName, placeName, placeSaid } from "../places.js";
 import { pay } from "../program.js";
 import { flying } from "./aloft.js";
-import { chooses, colonyBy, leftOf, mostFor, priceOfDistrict, withColony, withCostSpent } from "./colony.js";
+import { chooses, colonyBy, leftOf, mostFor, priceOfDistrict, withColony, withCostSpent, withDistrict } from "./colony.js";
 import { FACTION_DIALS, GOVERNOR_DIALS as DIALS } from "./dials.js";
 import { withDid } from "./did.js";
 import { districtOf } from "./districts.js";
@@ -169,20 +169,37 @@ const WISHES = Object.freeze({
       const holds = holdsOf(world, player), had = new Set();
       return coloniesOf(world, date).filter((one) => !leftWith(world, one.id)).flatMap((one) => {
         const rule = ruleAt(world, one.place), by = rule.mode === "help" && !had.has(one.place) && governorAt(world, one.place), next = by && chooses(world, one, date), cost = next ? priceOfDistrict(world, one, next.what, date) : 0;
-        if (!cost || cost <= mostFor(rule, holds) || cost > (holds * DIALS.big) / 100) return [];
-        had.add(one.place); return [{ about: one.place, cost, says: `${sayer(by)} wants to build ${districtOf(next.what).name} in ${one.name}, for ${money(cost)}`, more: `It is more than they spend without asking. Say yes, and anything up to ${money(cost * 1.5)} on ${placeSaid(one.place)} is theirs to decide.` }];
+        // (What he hasn't the money for, or what the limit he set never lets them pay, isn't asked: their card says so, `heldUp`.)
+        if (!cost || cost <= mostFor(rule, holds) || cost > holds || cost > (rule.spend ?? Infinity)) return [];
+        const large = cost > (holds * DIALS.big) / 100; had.add(one.place); return [{ about: one.place, cost, ...(large ? { large: 1, colony: one.id } : {}), says: `${sayer(by)} wants to build ${districtOf(next.what).name} in ${one.name}, for ${money(cost)}`, more: large ? "It is a large part of your money, so they ask you each time. Say yes, and they begin it now." : `It is more than they spend without asking. Say yes, and anything up to ${money(cost * 1.5)} on ${placeSaid(one.place)} is theirs to decide.` }];
       });
     },
-    yes: (world, player, { about, cost }, when) => ({ world: withPost(world, about, ({ may = 0 }) => ({ may: Math.max(may, Math.round(cost * 1.5)) }), when.date) }),
+    // (A large one is begun at once, and only that one: `may` never lets them spend so much of his money by themselves.)
+    yes: (world, player, { about, cost, large, colony }, when) => {
+      if (!large) return { world: withPost(world, about, ({ may = 0 }) => ({ may: Math.max(may, Math.round(cost * 1.5)) }), when.date) };
+      const one = colonyBy(world, colony), next = one && chooses(world, one, when.date); if (!next) return { world, problem: "That is no longer needed." };
+      const done = withDistrict(world, player, { colony, at: next.at, what: next.what }, when); return done.problem ? { world, problem: done.problem } : { world: withDid(withCostSpent(done.world, ruleAt(world, about).at.spend, done.cost, when.date), [{ place: about, what: next.what, spent: done.cost }], when.date, world) };
+    },
   },
 });
 // The worlds somebody governs, and not by hand: [{ place, by }].
 const governed = (world, date) => [...new Set(coloniesOf(world, date).filter((one) => !leftWith(world, one.id)).map(({ place }) => place))].filter((place) => ruleAt(world, place).mode !== "hand").map((place) => ({ place, by: governorAt(world, place) })).filter(({ by }) => by);
-/** What a governor would ask him on a day, most important first (choices.js asks it when there is room). Never the same within two years of his answer. */
+/** What a governor would ask him on a day, most important first (choices.js asks it when there is room). Never the same within two years of his answer; but once he said yes to something dear, they come with the next. */
 export const wishesOn = (world, player, date) => {
   const age = ageOf(world); if (!Object.keys(age.posts).length) return [];
-  const { open, done } = choicesIn(age), lately = (start) => open.some(({ id }) => id.startsWith(start)) || done.some((one) => one.id.startsWith(start) && diffGameDays(one.on, date) < DIALS.again);
+  const { open, done } = choicesIn(age), lately = (start) => open.some(({ id }) => id.startsWith(start)) || done.some((one) => one.id.startsWith(start) && !(one.yes && start.startsWith("wish:build:")) && diffGameDays(one.on, date) < DIALS.again);
   return Object.entries(WISHES).flatMap(([what, { all }]) => all(world, player, date).filter(({ about }) => !lately(`wish:${what}:${about}:`)).map((one) => ({ id: `wish:${what}:${one.about}:${date}`, kind: "wish", what, on: date, name: placeName(one.about), ...one })));
+};
+/** What whoever holds a post would build next and doesn't begin by themselves, in two sentences for their card; "" where nothing holds them up. */
+export const heldUp = (world, player, post, date) => {
+  const holds = holdsOf(world, player), { open, done } = choicesIn(ageOf(world));
+  for (const one of homesUnder(world, post, date)) {
+    const rule = ruleAt(world, one.place), next = rule.mode !== "hand" && !leftWith(world, one.id) && governorAt(world, one.place) && chooses(world, one, date), cost = next ? priceOfDistrict(world, one, next.what, date) : 0; if (!cost || (cost <= mostFor(rule, holds) && cost <= (rule.spend ?? Infinity))) continue;
+    const start = `wish:build:${one.place}:`, no = done.findLast(({ id, yes }) => id.startsWith(start) && !yes);
+    const why = cost > (rule.spend ?? Infinity) ? `You let them spend ${money(rule.spend)} a month at most.` : cost > holds ? "You haven't the money for it now." : rule.mode === "auto" ? `One thing may cost ${DIALS.big}% of your money at most on Automatic.` : open.some(({ id }) => id.startsWith(start)) ? "They wait for your answer." : no && diffGameDays(no.on, date) < DIALS.again ? "You said no when they asked." : "They ask you before they begin it.";
+    return `Next they want to build ${districtOf(next.what).name} in ${one.name}, for ${money(cost)}. ${why}`;
+  }
+  return "";
 };
 /** His answer to one: { world } or { world, problem }. */
 export const withWish = (world, player, one, yes, when) => {

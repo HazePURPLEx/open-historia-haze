@@ -84,6 +84,42 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Sending a ship by a press on the map (Game/Space/send/), first person and the guns of a fleet (Game/Space/fly/firstPerson.js, convoy.js), and three ships drawn anew.
+  {
+    id: "2027-01-press-where-it-goes",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Press your ship, then press where it goes",
+      items: [
+        "Press your ship on the space map, then the planet or star it should go to. It sets off at once, and you see it fly there.",
+        "A line shows the way and the day it arrives before you press. Your ship has a gold ring, from close up to the whole galaxy.",
+        "Your fleets go the same way. What you have picked has a slim bar at the top, so no card lies over the map.",
+        "Time starts by itself when a ship sets off, and stands still again when it is there. Your own ship's journeys of more than a month go by faster.",
+        "Press somewhere else on the way, and your ship turns where it is. Turn back takes it to where it came from.",
+        "A journey of ten years or more asks you once first, and tells you the day you would be there.",
+      ],
+    }, {
+      title: "First person, and guns on every ship",
+      items: [
+        "Press V while you fly for first person: you stand right behind the guns, in open space, in a battle and in the air over a planet.",
+        "Every ship of your fleets has guns you fire yourself, also the scouts, freighters, arks and builders. They turn to where you aim.",
+        "You can now take control between two planets of another star too, and fly from one to the other yourself.",
+        "Take control of the Sunderer from its card: steer it from its bridge, point it at a world and hold the left mouse button to fire. It says first what is lost, and Undo takes it back.",
+      ],
+    }, {
+      title: "Three more ships, built anew",
+      items: [
+        "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
+        "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
+        "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
+        "Fly round a world and the fleets you have there look just as they do on the map and in a battle.",
+        "Design a ship on the Kestrel's hull and it wears this new body, in your colours and with the guns and engines you pick.",
+        "Size, speed and guns are as before.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // The town of the green Liss (Game/Space/cities/) and the stations of seven more peoples (runtime/space/age/races.js STATIONS).
   {
     id: "2027-01-stations-of-the-peoples",
@@ -137,7 +173,7 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
-  // The outermost world of Barnard's Star, all of glass (docs/integration/worlds/exotic-planets.md). Other new worlds and skies of the version after 0.0.32 get their banners here until it has reached players.
+  // The outermost world of Barnard's Star, all of glass (docs/integration/worlds/exotic-planets.md). Other new worlds and skies, and the small things of the same version, get their banners here until it has reached players.
   {
     id: "2027-01-glass-world",
     kind: "minor",
@@ -176,6 +212,33 @@ const NEW_UPDATES = [
         "Its moon has colours to match. Land there, and the giant stands over you.",
       ],
     }, {
+      title: "A world of hot springs",
+      items: [
+        "The fourth planet of Procyon is pale stone and hot water now, from pole to pole. From space its springs are blue eyes with amber rims.",
+        "Land on the long stairs and walk along the rims between the pools. They lie one above the other, up whole hills.",
+        "The water is clear, and the deeper a pool is, the bluer it is. Steam stands over the land far and near.",
+        "There are eight places to come down on, by lakes, bays and white steps.",
+        "Found a colony there, and you can walk out of its town to the pools.",
+      ],
+    }, {
+      title: "A sea of giant lilies",
+      items: [
+        "TRAPPIST-1 e, a real world forty light years away, is no longer a plain blue sea. Sea lilies as high as towers stand in its water and hold their bowls into the wind.",
+        "Land on its shore and walk over flat black rock, coloured by what the tide leaves on it, with clear pools between.",
+        "Glass lilies grow round the pools, and the low sun shines through their petals. They are the young of the giants. A violet reef grows down in the water.",
+        "Three of its sister worlds hang in the sky.",
+        "From space it has dark land, teal shallows and a golden rim of air.",
+        "The glass lily and the violet reef stand in the book of life.",
+      ],
+    }, {
+      title: "A dragon over the red desert",
+      items: [
+        "Redscythes live on Alpha Centauri IV, the red desert by the blue sea: six legs, a red shell and two scythes as long as you are. They go in herds of four.",
+        "A Mesa dragon belongs to each herd. It sits on a rise near by, goes up, circles, and comes down on them. The herd stands back to back with its scythes out until it has gone.",
+        "Walk up to the dragon while it sits and it takes off right before you. Neither of them hurts anybody.",
+        "The animals of every world stand and walk better: every foot touches the ground, on a slope too.",
+      ],
+    }, {
       title: "Better skies on other worlds",
       items: [
         "Two stars that touch no longer have a white disc behind them when you fly near their worlds.",
@@ -185,22 +248,6 @@ const NEW_UPDATES = [
         "The lightning on the thunder world of Barnard's Star is thin and sharp everywhere, without white blots.",
         "Only the thunder worlds wear lightning in the sky now. Seen from the ground, quiet worlds could have it too.",
         "Set down by night on a world with air and the stars really light the land round you now. An earlier update promised that, and it didn't work.",
-      ],
-      button: "To the stars",
-    }],
-  },
-  // The fighter that flies with the fleets (scripts/space-age/ship-looks/fighter.py). The small things of the version after 0.0.32 get their banners here until it has reached players.
-  {
-    id: "2027-01-fleet-fighter",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "Three more ships, built anew",
-      items: [
-        "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
-        "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
-        "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
-        "Size, speed and guns are as before.",
       ],
     }, {
       title: "Ears to mix in the Editor",
@@ -213,6 +260,13 @@ const NEW_UPDATES = [
         "New vehicles stand where people work on other worlds: an open runabout with two seats, a closed rover with six wheels, and a loader with a case on its forks.",
         "You find them in the streets, at the first camp, the mine, the works, the garrison, building sites and the landing field.",
         "Walk round them and look closely: real treads, seats, lamps and controls, with dust in the colour of the ground there.",
+      ],
+    }, {
+      title: "Rooms behind the windows",
+      items: [
+        "The windows of your cities on other worlds look into real rooms now: living rooms, kitchens, bedrooms and studies, with their furniture, plants and lamps.",
+        "Behind the glass of the towers and of the government building are offices and meeting rooms.",
+        "Walk past a window and the room turns with you. By day the light falls in from the street, and in the evening the lamps are on.",
       ],
     }, {
       title: "People walk like people",
@@ -229,6 +283,15 @@ const NEW_UPDATES = [
         "A card in space steps aside when a page like Science lies over it, and is back when you shut the page or move it away.",
         "Closed the card beside the Earth or a planet? Press Space and it is back.",
       ],
+    }, {
+      title: "Mended on other worlds",
+      items: [
+        "On the swamp, the lava world and the frozen world a wall of earth and a hole went along with you outside a town, wherever the ground sloped. They are gone.",
+        "The thin high clouds over Mars no longer end in straight edges when you look down from your ship.",
+        "After a fight with pirates the card of that star tells who fought there, how it ended and what it brought you in all. The page of your fleets counts what was in their stores as well.",
+        "A governor on Help me asks you before every dear thing, and begins it once you say yes. The governor's card says what they want to build next, and what holds it up.",
+      ],
+      button: "To the stars",
     }],
   },
   // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
