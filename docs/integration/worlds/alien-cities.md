@@ -5,9 +5,9 @@ Branch `worlds/alien-cities`, from `claude/project-thread-smw9wf` at `3d3bfc1f7`
 ## Where it stands
 | City | Folder | State |
 | --- | --- | --- |
-| Hurn: fortresses cut into a canyon | `src/Game/Space/walk/hold/` | second look made (own buildings, real materials, street life), waiting for the owner's yes |
-| Ouranth: a dim star half wrapped in an unfinished shell | `src/Game/Space/walk/shell/` | first pictures made; to be reworked in the same spirit once the Hurn's look is agreed |
-| Ordin: one city from pole to pole, lights in perfect lines | `src/Game/Space/walk/kept/` | first pictures made; to be reworked in the same spirit once the Hurn's look is agreed |
+| Hurn: fortresses cut into a canyon | `src/Game/Space/walk/hold/` | second look agreed; to be built in full |
+| Ouranth: a dim star half wrapped in an unfinished shell | `src/Game/Space/walk/shell/` | second look made, waiting for the owner's yes |
+| Ordin: one city from pole to pole, lights in perfect lines | `src/Game/Space/walk/kept/` | first pictures made; being reworked in the same spirit |
 
 ## The Hurn's city
 One canyon running north to south, about 240 m deep. Five houses hold its ledges, 95 buildings in all; 26 more stand along one street with a channel of molten iron in it. The street ends at the gate of the Great Hold. In front of the city lie a sunken ring and a landing.
@@ -22,11 +22,18 @@ It is built the way the Hurn themselves look: black lava with fire in its cracks
 - It fits the wild canyons of `worlds/home-worlds`: the same list of rock layers, sky, sun and wind. When both are joined, `LAYERS` in `look.js` should be read from `open/canyons.js` instead of standing twice.
 
 ## The Ouranth's city
-It stands on the shell's open edge, as on the top of a wall: up is where the next plates were to go. The star lies to the north, half under the horizon, as wide as it is from space (0.4 of the shell, `homesGl.js` look 17), and never moves, so there is no evening. The houses are made like their own bodies and hang over the ground. A way leads through a hall of ribs, between the beds of the sleepers, to the ring in which the one who is awake keeps watch.
+It stands on the shell's open edge, as on the top of a wall: up is where the next plates were to go. The star lies to the north, half under the horizon, as wide as it is from space (0.4 of the shell, `homesGl.js` look 17), and never moves, so there is no evening. A way leads through a hall of ribs, between the beds of the sleepers, to the watch.
 
-- `plan.js`, `parts.js`, `look.js` (materials 210 to 217), `scene.js` (`createShell`) as in `hold/`; `heaven.js` draws star, shell and ribs behind everything. `many.js` is taken from `hold/`.
+Everything was grown and is very old: bone in long fibres with a line of gold let into every edge, cracks that have been filled with gold by hand, dust in low drifts, petals that have come off and lie in it.
+
+- **Houses** (`houses.js`) have the shape of those who sleep in them: a body of strands that ends in a point over the ground, a breast, a bowed head with horns, a robe of petals. Four kinds, 341 in all, faces turned to the way, eyes shut but for a slit.
+- **The watch** is one figure like them, 150 m high, with open eyes, in a great broken ring.
+- **The beds** (`parts.js`): petals round glass, held by sinews from the ribs, a small lamp before each. One (`EMPTY` in `plan.js`) is open and dark: it belongs to whoever is awake.
+- **The way** has gold let into it like the veins of a leaf, one vein to every bed, and is swept; `drift` in `plan.js` says how high the dust lies elsewhere.
+- **Materials** (`look.js`, kinds 210 to 219): `public/space-age/shell/grown.webp`, our own, made by `scripts/space-age/shell/marks.py`; the Hurn's cracks and the photographed rock and plates of `surfaces/`. `walk/marks.js` fetches pictures for both cities.
+- `grow.js`: petals, horns, threads, stars, eyes. `motes.js`: dust in the light. `heaven.js`: star, shell and ribs behind everything. `scene.js`: `createShell`. `many.js`, `sculpt.js` are taken from `hold/`.
 - The sleepers are `ouranth-far.glb`, held still and drawn many times; the test page hands them over with `asleep(net, skin)`.
-- About 3.3 million triangles in 41 calls, from far and in the street.
+- About 12 million triangles in 55 calls and 25 seconds to put together here: as with the Hurn's, both must come down.
 
 ## The Ordin's city
 The world of `p:r235-8:3`. One plan for all of it: squares 144 m apart, and heights that go by one rule (`standsAt`: one step higher for every time a square's number can be halved), so it looks the same from every crossing. Some squares hold cut trees or water. The machines stand at posts, 36 m apart. The only warm light comes from open doors: halls kept ready for builders who never came back.
@@ -51,6 +58,8 @@ Speed on a real graphics card, walking through it, the full test suite. There ar
 3. Open it from the game, join it to the wild canyon, an update notice, a pull request.
 
 ## Traps
+- The light of the Ouranth's star is taken from 8 degrees beside its middle: from the middle, the watch would throw its shadow over the whole way.
+- In `grow.js` a point where all of a row meet has no direction of its own and turns grey: never begin a net with a row of no size.
 - In `look.js` the darker stone (`HUES.dark`) is a hewn block and the lighter one a column: only columns have joints with fire in them.
 - `HUES.lacquer` is gone from the houses: instance colours now carry the colour of a house's fire (`vHouse`), white means the usual orange.
 - `hour` in `shoot` only counts in the first shot of a page: take evening pictures in a page of their own.

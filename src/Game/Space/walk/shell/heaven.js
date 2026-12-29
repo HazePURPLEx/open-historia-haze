@@ -9,23 +9,26 @@ float dice3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y
 float skin_(vec3 w,float s){vec3 a=pow(abs(w),vec3(4.));a/=a.x+a.y+a.z;return texture2D(grain,w.yz*s).r*a.x+texture2D(grain,w.zx*s+.31).r*a.y+texture2D(grain,w.xy*s+.67).r*a.z;}
 vec3 stars_(vec3 w){vec3 c=vec3(0.);for(int k=0;k<2;k++){float n=k==0?95.:210.;vec3 p=w*n,id=floor(p);float r=dice3(id+float(k)*17.);if(r>.985){vec3 at=id+.3+.4*vec3(dice3(id+3.),dice3(id+5.),dice3(id+7.));float d=length(p-at);c+=mix(vec3(1.,.82,.62),vec3(.75,.84,1.),dice3(id+11.))*smoothstep(.16,.0,d)*(k==0?1.6:.7)*(.3+pow(dice3(id+13.),3.)*2.);}}
  vec3 pole=normalize(vec3(.45,.62,.64));float band=exp(-pow(dot(w,pole)*3.4,2.)),cl=skin_(w,.55)*.6+skin_(w,1.4)*.4;c+=vec3(.060,.052,.085)*band*smoothstep(.34,.70,cl)+vec3(.05,.03,.025)*band*smoothstep(.56,.72,cl);return c;}
-// The dim star: slow grains, dark spots, and cracks through which the last of the heat shows. v: on it, from its middle; m: how squarely it is seen.
-vec3 ember_(vec3 v,float m){float a=skin_(v+.0004*seconds,.30),b=skin_(v+.13,.95),g=skin_(v,3.4),f=skin_(v+.4,9.),spot=smoothstep(.44,.28,a*.66+b*.34),patch_=smoothstep(.50,.66,skin_(v+.7,.42)*.6+b*.4),hot=smoothstep(.022,.0,abs(skin_(v+.05*b,.80)-.5))*patch_;vec3 c=mix(vec3(.50,.085,.014),vec3(1.30,.36,.068),smoothstep(.32,.68,a*.42+b*.30+g*.28))*(.62+.50*g+.30*f);c=mix(c,vec3(.13,.020,.006),spot*.80);c+=vec3(1.9,.80,.22)*hot*.18;return c*(.22+.78*pow(m,.75));}
+// The dim star: grains that boil slowly, spots with a frayed edge, bright threads round them, and darker and redder toward its rim. v: on it, from its middle; m: how squarely it is seen.
+vec3 ember_(vec3 v,float m){vec3 o=vec3(.0004*seconds,0.,.0003*seconds),y=v+.035*(vec3(skin_(v,1.1),skin_(v+.3,1.1),skin_(v+.6,1.1))-.5);float a=skin_(v+.17,.33)*.6+skin_(v+.31,.9)*.4,g=1.-abs(2.*skin_(y+o,4.7)-1.),f=1.-abs(2.*skin_(y-o,11.)-1.),t=skin_(y+.5,26.);
+ float s=skin_(v+.71,.62)*.62+skin_(y+.13,2.3)*.26+skin_(y,7.)*.12,spot=smoothstep(.375,.315,s),half_=smoothstep(.43,.37,s),net_=pow(max(0.,1.-abs(2.*skin_(y+.8,1.9)-1.)),7.)*smoothstep(.50,.62,skin_(v+.45,.7));
+ float h=a*.50+g*.24+f*.16+t*.10;vec3 c=mix(vec3(.42,.075,.014),vec3(1.22,.46,.115),smoothstep(.36,.70,h));c*=.74+.34*f*g+.22*t;c+=vec3(1.1,.62,.24)*net_*.30;c=mix(c,vec3(.42,.095,.020)*(.6+.6*t),half_*.75);c=mix(c,vec3(.085,.016,.006),spot*.88);
+ float rim=pow(clamp(m,0.,1.),.62);return c*vec3(.80,.66,.60)*mix(vec3(.20,.075,.045),vec3(1.),rim);}
 vec3 heaven(vec3 w){
  float px=max(length(fwidth(w)),1e-5),s=dot(w,heart);vec3 c=stars_(w)*full;float cw=cos(.4119),near_=0.;vec3 warm=vec3(1.,.42,.13);
- float out_=acos(clamp(s,-1.,1.))-.4119;c+=warm*(exp(-max(out_,0.)*11.)*.30+exp(-max(out_,0.)*3.4)*.055);
+ float out_=acos(clamp(s,-1.,1.))-.4119;c+=warm*(exp(-max(out_,0.)*11.)*.30+exp(-max(out_,0.)*3.4)*.055);{vec3 r_=normalize(w-heart*s);float o=max(out_,0.),fl=skin_(r_+.02*seconds*.01,1.7),fm=skin_(r_+vec3(o*2.5),6.);c+=vec3(1.,.30,.07)*(exp(-o*70.)*.50+exp(-o*(110.-70.*smoothstep(.50,.75,fl)))*smoothstep(.40,.80,fm*.6+fl*.5)*.45);}
  // (Where this ray meets the shell again, and the star before it.)
  if(s>.02){float t=2.*s;vec3 p=w*t-heart;float lat=asin(clamp(p.y,-1.,1.)),a=atan(p.z,p.x),w2=px*t/max(.12,s);
   vec3 lit=vec3(.115,.125,.150)*warm*.95;
-  if(p.y<0.){float n=64.;vec2 g=vec2(a,lat)*n/6.2832;g.x*=1.;vec2 f=fract(vec2(g.x-g.y*.5,g.y));vec2 id=floor(vec2(g.x-g.y*.5,g.y));float up_=step(1.,f.x+f.y);float e=min(min(f.x,f.y),abs(1.-f.x-f.y)),one=dice3(vec3(id,up_));float seam=smoothstep(.030+w2*10.,.010,e)*min(1.,.02/(w2*10.+.001));float r_=skin_(p,1.7);c=lit*(.45+.8*one*r_+.35*r_)*(1.-.6*seam)*(.55+.45*smoothstep(0.,-.35,p.y))+warm*.05*exp(-max(out_,0.)*6.);
+  if(p.y<0.){float n=64.;vec2 g=vec2(a,lat)*n/6.2832;g.x*=1.;vec2 f=fract(vec2(g.x-g.y*.5,g.y));vec2 id=floor(vec2(g.x-g.y*.5,g.y));float up_=step(1.,f.x+f.y);float e=min(min(f.x,f.y),abs(1.-f.x-f.y)),one=dice3(vec3(id,up_));float seam=smoothstep(.030+w2*10.,.010,e)*min(1.,.02/(w2*10.+.001));float r_=skin_(p,1.7),r2=skin_(p,8.),r3=skin_(p,23.);vec2 f4=fract(vec2(g.x-g.y*.5,g.y)*4.);float e4=min(min(f4.x,f4.y),abs(1.-f4.x-f4.y)),fine_=smoothstep(.05+w2*40.,.02,e4)*min(1.,.05/(w2*40.+.001)),own4=dice3(vec3(floor(vec2(g.x-g.y*.5,g.y)*4.),7.));c=lit*(.40+.75*one*r_+.30*r_)*(.55+.55*r2+.35*r3)*(.86+.28*own4)*(1.-.35*fine_)*(1.-.6*seam)*(.55+.45*smoothstep(0.,-.35,p.y))+warm*.05*exp(-max(out_,0.)*6.);
   // (Over the middle of it lies the star's own glow.)
   }
   else{float n=24.;vec2 g=vec2(a,lat)*n/6.2832;float col=floor(g.x+.5),far_=dice3(vec3(col,3.,9.));float reach_=.16+1.25*far_*far_;float rib=abs(fract(g.x+.5)-.5)*6.2832/n*cos(lat),on_=smoothstep(reach_+.02,reach_,lat);float line_=smoothstep(.0085+w2,.0085,rib)*min(1.,.017/(w2+.004))*on_;
    float sect=.5*(smoothstep(.0,.05,reach_-lat));vec2 f2=fract(g*2.+vec2(g.y,0.));float hoop=abs(fract(g.y*2.+.5)-.5)*3.1416/n,nb=max(dice3(vec3(floor(g.x+.5),3.,9.)),0.);float there=step(lat,.12+.9*min(dice3(vec3(floor(g.x),3.,9.)),dice3(vec3(floor(g.x)+1.,3.,9.)))*1.1);float thin_=smoothstep(.0032+w2,.0032,hoop)*min(1.,.0064/(w2+.002))*there;
    float dg=min(abs(fract(g.x*2.+g.y*2.+.5)-.5)*.7,abs(fract(g.x*2.+.5)-.5)*cos(lat))*3.1416/n;thin_=max(thin_,.7*smoothstep(.0022+w2,.0022,dg)*min(1.,.0044/(w2+.002))*there);
    // (Plates that were hung already.)
-   vec2 id=floor(g*2.);float plate_=step(.86-.7*smoothstep(.25,.0,lat),dice3(vec3(id,21.)))*there*step(1.,fract(g.x*2.)+fract(g.y*2.));
-   float cover=max(max(line_,thin_*.9),plate_*.96)*smoothstep(.55,1.05,t);c=mix(c,lit*(.55+.6*skin_(p,1.9))*(1.+.5*line_),cover);}
+   vec2 id=floor(g*2.);float plate_=step(.86-.7*smoothstep(.25,.0,lat),dice3(vec3(id,21.)))*there*step(1.,fract(g.x*2.)+fract(g.y*2.));float gr_=.55+.55*skin_(p,8.)+.35*skin_(p,23.);
+   float cover=max(max(line_,thin_*.9),plate_*.96)*smoothstep(.55,1.05,t);c=mix(c,lit*gr_*(.55+.6*skin_(p,1.9))*(1.+.5*line_),cover);}
  }
  float inside=s>cw?1.:0.;if(s>cw-.01){float b=s,h=b*b-1.+.16;if(h>0.){float t=b-sqrt(h);vec3 v=(w*t-heart)/.4;float m=max(0.,-dot(v,w));c=mix(c,ember_(v,m),smoothstep(0.,px*.35+.0006,h));}}
  return c;}`;

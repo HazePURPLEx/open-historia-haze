@@ -3,13 +3,13 @@ import { AdditiveBlending, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, Sh
 import { hash } from "../../ground/land.js";
 import { FAR, SKY } from "../air.js";
 
-const place = new Matrix4(), turn = new Quaternion(), up = new Vector3(0, 1, 0), size = new Vector3(), where = new Vector3(), tone = new Color();
+const place = new Matrix4(), turn = new Quaternion(), tip = new Quaternion(), ahead_ = new Vector3(0, 0, 1), up = new Vector3(0, 1, 0), size = new Vector3(), where = new Vector3(), tone = new Color();
 export const createMany = (scene, stuff) => {
   const kinds = [], held = [];
   return {
-    /** `levels`: [fine, rough], each the nets of one thing; `rows`: { x, y, z, turn, s, hex }; the fine one is drawn up to `near` metres off. */
+    /** `levels`: [fine, rough], each the nets of one thing; `rows`: { x, y, z, turn, s, hex, lean }; the fine one is drawn up to `near` metres off. */
     add(levels, rows, near) { kinds.push({ rows, near, meshes: levels.map((nets) => nets.map((net) => { const mesh = new InstancedMesh(net, stuff, rows.length); mesh.setColorAt(0, tone.set("#ffffff")); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh); held.push(mesh, net); return mesh; })) }); },
-    follow(x, y, z) { for (const { rows, near, meshes } of kinds) { const many = meshes.map(() => 0); for (const one of rows) { const k = Math.min(meshes.length - 1, Math.hypot(one.x - x, (one.y || 0) - y, one.z - z) < near ? 0 : 1); place.compose(where.set(one.x, one.y || 0, one.z), turn.setFromAxisAngle(up, -one.turn), size.setScalar(one.s || 1)); tone.set(one.hex || "#ffffff"); for (const mesh of meshes[k]) { mesh.setMatrixAt(many[k], place); mesh.setColorAt(many[k], tone); } many[k] += 1; } meshes.forEach((nets, k) => { for (const mesh of nets) { mesh.count = many[k]; mesh.visible = many[k] > 0; mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; } }); } },
+    follow(x, y, z) { for (const { rows, near, meshes } of kinds) { const many = meshes.map(() => 0); for (const one of rows) { const k = Math.min(meshes.length - 1, Math.hypot(one.x - x, (one.y || 0) - y, one.z - z) < near ? 0 : 1); place.compose(where.set(one.x, one.y || 0, one.z), turn.setFromAxisAngle(up, -one.turn).multiply(tip.setFromAxisAngle(ahead_, one.lean || 0)), size.setScalar(one.s || 1)); tone.set(one.hex || "#ffffff"); for (const mesh of meshes[k]) { mesh.setMatrixAt(many[k], place); mesh.setColorAt(many[k], tone); } many[k] += 1; } meshes.forEach((nets, k) => { for (const mesh of nets) { mesh.count = many[k]; mesh.visible = many[k] > 0; mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; } }); } },
     dispose() { for (const one of held) { one.removeFromParent?.(); one.dispose(); } },
   };
 };

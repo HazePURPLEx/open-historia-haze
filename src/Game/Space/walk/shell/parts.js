@@ -1,118 +1,65 @@
-/*! Open Historia — what the city of the Ouranth is built from: houses like folded wings that hang over the ground, ribs, the beds of the sleepers and the ring © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Everything is drawn after their own bodies: long petals that end in a point, crescents, thin rings of gold. Nothing they live in stands: it hangs a little over the ground, as they do. The houses face −z at turn 0.
-import { builder, circle } from "../shapes.js";
+/*! Open Historia — the rest of the city of the Ouranth: the hall of ribs, the beds of the sleepers, the watch, and the work they left © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { builder } from "../shapes.js";
 import { hash } from "../../ground/land.js";
+import { joined } from "../hold/sculpt.js";
+import { clamp, minus, mix, net, plus, smooth, tone, unit } from "./grow.js";
+import { watchman } from "./houses.js";
 import { HUES, SHELL_KIND } from "./look.js";
-import { BEAMS, DECK, PLATES, WATCH } from "./plan.js";
+import { BEAMS, DECK, drift, FALLEN, HALL, PLATES, WATCH } from "./plan.js";
+import { under } from "./tools.js";
 
-const { pearl, gold, deck, beam, glass, gem, lamp, dish } = SHELL_KIND, TURN = Math.PI * 2, mix = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
-const minus = (a, b) => a.map((v, n) => v - b[n]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], unit = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); };
-/** A bent sheet that faces away from `from(v)`. */
-const facing = (b, at, nu, nv, from, kind, hex, more = {}) => {
-  const e = 0.01, [u, v] = [0.37, 0.5], n = cross(minus(at(u + e, v), at(u - e, v)), minus(at(u, v + e), at(u, v - e))), good = dot(n, minus(at(u, v), from(v))) > 0, { skin = (p, q) => [p, q] } = more;
-  return b.sheet(good ? at : (p, q) => at(1 - p, q), nu, nv, kind, hex, { ...more, skin: good ? skin : (p, q) => skin(1 - p, q) });
-};
-/** A long thing along `path(t)`: `across(t)`: the way its broad side lies; `wide`, `thick`: half of each, by t. Its edges are sharp. */
-const blade = (b, path, across, wide, thick, sides, steps, kind, hex, luck = 0) => {
-  const rows = Array.from({ length: steps + 1 }, (_, n) => { const t = n / steps, p = path(t), way = unit(minus(path(Math.min(1, t + 0.01)), path(Math.max(0, t - 0.01)))), a0 = across(t), a = unit(minus(a0, way.map((w) => w * dot(a0, way)))), c = cross(way, a); return { p, a, c, w: wide(t), k: thick(t) }; }); let far = 0; const run = rows.map(({ p }, n) => { if (n) far += Math.hypot(...minus(p, rows[n - 1].p)); return far; });
-  const at = (u, v) => { const f = clamp(v) * steps, i = Math.min(steps - 1, Math.floor(f)), g = f - i, one = (r) => { const x = Math.cos(u * TURN), y = Math.sin(u * TURN), s = Math.sign(y) * Math.abs(y) ** 1.35; return r.p.map((o, n) => o + r.a[n] * x * r.w + r.c[n] * s * r.k); }, p = one(rows[i]), q = one(rows[i + 1]); return p.map((o, n) => mix(o, q[n], g)); };
-  return facing(b, at, sides, steps, (v) => rows[Math.round(v * steps)].p, kind, hex, { luck, skin: (u, v) => [u * 2 * Math.max(rows[0].w, rows[steps >> 1].w), run[Math.round(v * steps)]] });
-};
-const wire = (b, path, r, steps, hex = HUES.gold, kind = gold, sides = 5) => blade(b, path, (t) => { const w = unit(minus(path(Math.min(1, t + 0.01)), path(Math.max(0, t - 0.01)))); return Math.abs(w[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]; }, () => r, () => r, sides, steps, kind, hex, 0.4);
-const hoop = (b, x, y, z, r, thin, steps = 48, { tilt = 0, from = 0, to = TURN } = {}) => wire(b, (t) => { const a = mix(from, to, t), px = Math.cos(a) * r, pz = Math.sin(a) * r; return [x + px, y + px * Math.sin(tilt), z + pz]; }, thin, steps);
-/** A star with four long points, as they wear on their rings. */
-const point = (b, [x, y, z], s) => { for (const [dx, dy, dz, l] of [[0, 1, 0, 1], [0, -1, 0, 1], [1, 0, 0, 0.55], [-1, 0, 0, 0.55], [0, 0, 1, 0.55], [0, 0, -1, 0.55]]) b.bar([x, y, z], [x + dx * s * l, y + dy * s * l, z + dz * s * l], s * 0.10, gold, HUES.gold, { sides: 4, r2: 0.002 }); return b; };
-/** The dish in the ground a thing hangs over. */
-const under = (b, x, z, r, low) => { const n = low ? 20 : 56, rings = low ? [0, 1] : [0, 0.33, 0.66, 1]; for (let k = 0; k < rings.length - 1; k += 1) { const at = (u, v) => { const a = u * TURN, q = mix(rings[k], rings[k + 1], v) * r; return [x + Math.cos(a) * q, 0.06 + 0.22 * rings[k + 1] ** 2, z + Math.sin(a) * q]; }; facing(b, at, n, 1, () => [x, -9, z], dish, HUES.slate, { luck: 0.3, skin: (_, v) => [mix(rings[k], rings[k + 1], v), k] }); } const ring = circle(x, z, r * 1.02, n); b.walls(ring, 0, 0.28, dish, HUES.dark, {}); if (!low) hoop(b, x, 0.30, z, r * 1.0, 0.07, n); return b; };
+const { bone, deck, beam, glass, lamp, dust } = SHELL_KIND, TURN = Math.PI * 2, { bone: BONE, sinew: SINEW, lilac: LILAC, gold: GOLD } = HUES;
+/** A petal of a bed: `a`: where round it, `way`: [how far out, how high]. */
+const leaf = (b, a, way, wide, { low, side = 0, ...more } = {}) => { const n = way.length - 1, at = (t) => { const f = clamp(t) * n, i = Math.min(n - 1, Math.floor(f)), g = f - i, p = [way[Math.max(0, i - 1)], way[i], way[i + 1], way[Math.min(n, i + 2)]], c = (k) => 0.5 * (2 * p[1][k] + (p[2][k] - p[0][k]) * g + (2 * p[0][k] - 5 * p[1][k] + 4 * p[2][k] - p[3][k]) * g * g + (3 * p[1][k] - p[0][k] - 3 * p[2][k] + p[3][k]) * g * g * g); return [c(0), c(1)]; }, s = Math.sin(a), c = Math.cos(a); return b.petal((t) => { const [r, y] = at(t); return [s * r + c * side * t * t, y, -c * r + s * side * t * t]; }, () => [c, 0, s], (t) => wide * (0.25 + 0.75 * smooth(0, 0.35, t)) * (1 - smooth(0.42, 1.03, t)) ** 0.6 + 0.012, { thick: 0.05, cup: -0.35, flute: 0.09, face: -1, nu: low ? 3 : 11, nv: low ? 8 : 40, gold: 0.16, ...more }); };
 
-/**
- * A house: petals folded round whoever sleeps in it. h: how tall, r: how wide, n: how many petals, foot: how high over the ground its point hangs, `lean`: how far the tips stand off, `core`: how much of it is glass.
- */
-const bud = (b, { x = 0, z = 0, h, r, n, foot, lean = 0.3, core = 0.74, low = false, luck = 0, ajar = 0 }) => {
-  const line = (v) => r * Math.sin(Math.PI * clamp(v * 0.94 + 0.012) ** 0.86) ** 0.92 * (1 - 0.18 * v), [nu, nv] = low ? [3, 9] : [9, 30];
-  for (let k = 0; k < n; k += 1) {
-    const a0 = (k / n) * TURN + (k % 2 ? 0.04 : 0), outer = k % 2, tall = outer ? 0.90 : 1, half = (Math.PI / n) * 1.24, from = outer ? 0.02 : 0.0;
-    const place = (s, v) => { const q = from + (tall - from) * v, narrow = Math.sin(Math.PI * clamp(v * 0.90 + 0.06)) ** 0.62 * (1 - smooth(0.70, 1, v) * 0.97), tip = Math.max(0, v - 0.62), R = line(q) * (1 + 0.10 * outer) + 0.10 * r * (1 - s * s) * narrow + 0.07 * r * s ** 4 * narrow + lean * r * tip * tip * 7 + ajar * r * v * v, a = a0 + s * half * narrow; return [x + Math.sin(a) * R, foot + h * q, z - Math.cos(a) * R]; };
-    facing(b, (u, v) => place(u * 2 - 1, v), nu, nv, (v) => [x, foot + h * v, z], pearl, HUES.pearl, { luck: (luck + k * 0.17) % 1, thick: low ? 0 : 0.012 * h, both: low, inner: [pearl, HUES.pearl], skin: (u, v) => [(u * 2 - 1) * r * 0.8, v * h * 0.55] });
-    if (!low) { for (const s of [-1, 1]) wire(b, (t) => place(s, 0.03 + 0.95 * t), 0.0030 * h + 0.02, 24, HUES.gold, gold, 4); wire(b, (t) => { const p = place(0, 0.05 + 0.90 * t), o = [p[0] - x, 0, p[2] - z]; return [p[0] + o[0] * 0.012, p[1], p[2] + o[2] * 0.012]; }, 0.0022 * h + 0.015, 20, HUES.gold, gold, 4); }
-  }
-  const sides = low ? 8 : 22; facing(b, (u, v) => { const q = 0.06 + 0.80 * v, a = u * TURN, R = line(q) * core; return [x + Math.cos(a) * R, foot + h * q, z + Math.sin(a) * R]; }, sides, low ? 6 : 18, (v) => [x, foot + h * v, z], glass, HUES.glass, { luck, skin: (u, v) => [Math.sin(u * TURN * 1) * 0.9, v] });
-  // (The point it hangs by, and the rings that go round it.)
-  if (low) return b; b.lathe(x, z, [[foot - h * 0.075, 0.004 * h], [foot + h * 0.01, 0.013 * h], [foot + h * 0.05, 0.004 * h]], gem, "#b9a2ff", { sides: 8 }); hoop(b, x, foot + h * 0.30, z, r * 1.42, 0.0026 * h + 0.03, 56, { tilt: 0.10 }); point(b, [x + r * 1.42, foot + h * 0.30 + r * 1.42 * Math.sin(0.10), z], 0.035 * h); return b;
-};
-/** A crescent, open above, as they carry on their backs. `gap`: half of what is open; `wide`: half as wide as it is below. Thorns stand out of it. */
-const crescent = (b, { x = 0, y, z = 0, r, wide, thick, gap, low = false, thorns = 9, luck = 0.5, line = true }) => {
-  const at = (t, q = r) => { const a = -Math.PI / 2 + mix(-1, 1, t) * (Math.PI - gap); return [x + Math.cos(a) * q, y + Math.sin(a) * q, z]; }, full = (t) => Math.sin(Math.PI * clamp(t, 0.012, 0.988)) ** 0.75;
-  blade(b, (t) => at(t, r + wide * 0.8 * full(t)), (t) => minus(at(t, r * 2), at(t)), (t) => wide * full(t), (t) => thick * full(t), low ? 6 : 16, low ? 20 : 96, pearl, HUES.pearl, luck);
-  if (line) { wire(b, (t) => at(mix(0.015, 0.985, t), r - wide * 0.24), wide * 0.035 + 0.02, low ? 20 : 96); }
-  if (!low) for (let k = 0; k < thorns; k += 1) { const t = (k + 0.5) / thorns, a = -Math.PI / 2 + mix(-1, 1, t) * (Math.PI - gap), o = [Math.cos(a), Math.sin(a), 0], s = [-o[1], o[0], 0], side = t < 0.5 ? -1 : 1, foot = at(t, r + wide * 1.5 * full(t)), long = wide * (0.8 + 1.3 * full(t)); blade(b, (v) => foot.map((p, m) => p + o[m] * long * v + s[m] * side * long * 0.7 * v * v), () => s, (v) => wide * 0.26 * (1 - v) ** 0.8 + 0.01, (v) => thick * 0.40 * (1 - v) + 0.01, 8, 10, pearl, HUES.pearl, luck); }
-  return b;
-};
-/**
- * A house after their own body: a slender bud, from whose shoulders long wings hang down all round and stand off like a robe; every wing ends in a point over the ground. h: how tall, `out`: how far the wings stand off, n: how many.
- */
-const robe = (b, { h, out, n, foot, wide = 0.052, low = false, luck = 0, crown = 7 }) => {
-  bud(b, { h, r: h * 0.082, n: 6, foot, lean: 0.10, low, luck, core: 0.80 });
-  for (let k = 0; k < n; k += 1) {
-    const a = ((k + 0.5) / n) * TURN, long = k % 3 === 1 ? 1 : k % 3 === 2 ? 0.78 : 0.60, start = 0.74 - 0.05 * (k % 3), far = out * (0.80 + 0.20 * long), w = [Math.cos(a), 0, Math.sin(a)];
-    const at = (t) => { const R = h * (0.040 + far * Math.sin(Math.PI * Math.min(1, t * 1.18) * 0.5) ** 0.85 + 0.075 * Math.max(0, t - 0.72) ** 1.5 * 6), y = foot + h * (start + 0.055 * Math.sin(Math.PI * Math.min(1, t * 2.6)) - (start - 0.03) * long * t ** 1.55); return [Math.sin(a) * R, y, -Math.cos(a) * R]; };
-    const broad = (t) => h * wide * (Math.sin(Math.PI * clamp(0.10 + 0.90 * t)) ** 0.75 * (0.55 + 0.75 * t) + 0.002), thick = (t) => h * 0.0085 * (Math.sin(Math.PI * clamp(0.10 + 0.90 * t)) + 0.05);
-    blade(b, at, () => w, broad, thick, low ? 5 : 12, low ? 8 : 30, pearl, k % 3 ? HUES.pearl : HUES.violet, (luck + k * 0.13) % 1);
-    // (On every long wing a window, long and pointed as the violet stones on their own bodies.)
-    if (long === 1) for (const [t0, big] of [[0.20, 1], [0.46, 0.72]]) { const p = at(t0), q = at(t0 + 0.02), d = unit(minus(q, p)), o = unit(cross(d, w)), sign = o[1] > 0 || dot(o, [Math.sin(a), 0, -Math.cos(a)]) > 0 ? 1 : -1, L = h * 0.062 * big, W = h * 0.019 * big, D = thick(t0) + h * 0.004; const lens = (u, v) => { const y = v * 2 - 1, r = (1 - y * y) ** 0.8, x = Math.cos(u * TURN) * r, z = Math.sin(u * TURN) * r; return p.map((c, m) => c + d[m] * y * L + w[m] * x * W + o[m] * sign * z * D * 1.25); }; facing(b, lens, low ? 6 : 14, low ? 4 : 12, (v) => p.map((c, m) => c + d[m] * (v * 2 - 1) * L), gem, "#a58cff", { luck: 0.5 }); if (!low) wire(b, (t) => { const e = t * TURN; return p.map((c, m) => c + d[m] * Math.sin(e) * L * 1.06 + w[m] * Math.cos(e) * Math.abs(Math.cos(e)) ** 0.6 * W * 1.12 + o[m] * sign * D * 0.95); }, 0.0022 * h, 24, HUES.gold, gold, 4); }
-    if (low) continue;
-    for (const s of [-1, 1]) wire(b, (t) => at(0.02 + 0.97 * t).map((p, m) => p + w[m] * s * broad(0.02 + 0.97 * t)), 0.0019 * h + 0.015, 24, HUES.gold, gold, 4);
-  }
-  // (Thorns stand up from the shoulders, as from theirs.)
-  for (let k = 0; k < crown; k += 1) { const a = (k / crown) * TURN, l = h * (k % 2 ? 0.115 : 0.17); blade(b, (t) => { const R = h * 0.062 + l * (0.62 * t - 0.25 * t * t); return [Math.sin(a) * R, foot + h * 0.70 + l * t * (0.75 + 0.5 * t), -Math.cos(a) * R]; }, () => [Math.cos(a), 0, Math.sin(a)], (t) => h * 0.012 * (1 - t) ** 0.8 + 0.01, (t) => h * 0.006 * (1 - t) + 0.01, low ? 4 : 8, low ? 3 : 10, pearl, HUES.pearl, 0.3); }
-  if (!low) { b.bar([0, foot + h * 0.97, 0], [0, foot + h * 1.10, 0], 0.003 * h, gold, HUES.gold, { sides: 5, r2: 0.01 }); point(b, [0, foot + h * 1.055, 0], h * 0.035); } return b;
-};
-const KINDS = [
-  [(b, low) => robe(b, { h: 60, out: 0.135, n: 9, foot: 4.5, low, luck: 0.21 }), 9],
-  [(b, low) => { robe(b, { h: 60, out: 0.165, n: 9, foot: 5, low, luck: 0.47 }); crescent(b, { y: 5 + 60 * 0.80, z: 4.2, r: 14, wide: 1.9, thick: 0.9, gap: 0.55, low, thorns: 7 }); }, 10],
-  [(b, low) => robe(b, { h: 38, out: 0.27, n: 12, foot: 3, wide: 0.066, low, luck: 0.63, crown: 9 }), 11],
-];
-export const houses = (low) => KINDS.map(([make, r]) => { const b = builder(); make(b, low); under(b, 0, 0, r, low); b.hold(circle(0, 0, 5, 12)); return { shapes: [b.done()] }; });
-
-/** The bed of one sleeper: a shell of pearl, open to −z, with glass before it. The sleeper is put in by scene.js. */
+/** The bed of one sleeper: petals closed round them from below, held up by sinews, glass before it, and a small lamp on the ground that whoever has the watch keeps burning. `open`: nobody lies in it. */
 export const BED = Object.freeze({ foot: 1.0, high: 5.7, r: 1.62 });
-export const bed = (low) => {
-  const b = builder(), { foot, high, r } = BED, line = (v) => r * Math.sin(Math.PI * clamp(v * 0.95 + 0.01) ** 0.80) ** 0.85, back = (u, v) => { const a = mix(-1, 1, u) * 2.05, R = line(v) * (1.04 + 0.05 * Math.cos(a * 3)); return [Math.sin(a) * R * 0.94, foot + high * v, Math.cos(a) * R * 1.05]; };
-  facing(b, back, low ? 8 : 24, low ? 8 : 26, (v) => [0, foot + high * v, 0], pearl, HUES.pearl, { luck: 0.35, thick: 0.10, inner: [pearl, "#8d86a8"], skin: (u, v) => [u * 9, v * high] });
-  for (const u of [0, 1]) wire(b, (t) => back(u, 0.01 + 0.97 * t), 0.055, low ? 8 : 30); for (const k of low ? [] : [0.25, 0.5, 0.75]) wire(b, (t) => { const p = back(k, 0.05 + 0.88 * t); return [p[0] * 1.04, p[1], p[2] * 1.04]; }, 0.035, 22);
-  // (Two folded wings beside it, and a small crescent over it.)
-  for (const s of [-1, 1]) blade(b, (t) => [s * (1.2 + 1.45 * Math.sin(Math.PI * t * 0.82)), foot + 0.2 + 7.0 * t, 1.1 - 0.9 * t], () => [s * 0.35, 0, 1], (t) => 0.95 * Math.sin(Math.PI * clamp(0.08 + 0.92 * t)) ** 0.8 + 0.01, (t) => 0.10 * Math.sin(Math.PI * clamp(0.08 + 0.92 * t)) + 0.01, low ? 4 : 10, low ? 6 : 24, pearl, HUES.pearl, 0.6);
-  crescent(b, { y: foot + high + 1.45, z: 0.35, r: 1.15, wide: 0.15, thick: 0.07, gap: 0.7, low: true }); b.lathe(0, 0, [[foot - 0.55, 0.02], [foot - 0.05, 0.16], [foot + 0.30, 0.05]], gem, "#b9a2ff", { sides: 8 }); under(b, 0, 0, 2.3, low); b.hold(circle(0, 0, 2.2, 12)); return { shapes: [b.done()] };
+export const bed = (low, open = false) => {
+  const { foot, high, r } = BED, b = net(), k = open ? 1 : 0, at = (q, y) => [q * r, foot + y * high];
+  for (let n = 0; n < 7; n += 1) { const a = Math.PI + (n - 3) * 0.62, w = 0.30 * k; leaf(b, a, [at(0.10, -0.03), at(0.72 + w, 0.10), at(1.10 + w * 1.4, 0.34), at(1.06 + w * 1.9, 0.62), at(0.76 + w * 2.8, 0.88), at(0.62 + w * 4 + 0.2 * hash(n, 1, 651), 1.06 + 0.10 * hash(n, 2, 651) - 0.1 * k)], 0.86, { low, luck: hash(n, 3, 651), hex: n % 2 ? BONE : LILAC, broke: n === 5 ? 0.12 : 0 }); }
+  for (const s of [-1, 1]) { leaf(b, s * 1.02, [at(0.10, -0.05), at(0.86 + 0.5 * k, 0.05), at(1.42 + 0.7 * k, 0.28), at(1.50 + k, 0.56), at(1.24 + k, 0.86), at(1.38 + k, 1.16), at(1.75 + k, 1.30)], 0.52, { low, luck: 0.4 + s * 0.2, side: s * 0.25, gold: 0.22 }); leaf(b, s * 0.55, [at(0.06, -0.08), at(0.62 + 0.4 * k, -0.01), at(1.08 + 0.7 * k, 0.10), at(1.30 + k, 0.24), at(1.62 + k, 0.33)], 0.34, { low, luck: 0.7 + s * 0.1, gold: 0.30 }); }
+  // (A spur of bone holds it from behind; sinews run up from it to the ribs.)
+  b.horn([[0, foot - 0.62, 0.02, 0.012], [0, foot - 0.12, 0.10, 0.11], [0, foot + 0.9, 1.2, 0.20], [0, foot + 3.0, 1.95, 0.21], [0, foot + 5.2, 1.62, 0.16], [0, foot + 6.6, 1.25, 0.11], [0, foot + 8.0, 1.55, 0.03]], { luck: 0.2, tip: GOLD, hex: BONE, many: low ? 2 : 8 }); if (!low) for (const s of [-1, 1]) for (const [y, q, e, h] of [[5.4, 1.5, 2.6, 13.4], [6.3, 1.3, 5.6, 15.8]]) b.horn([[s * 0.1, foot + y, q, 0.07], [s * e * 0.35, foot + y + 2.6, q * 0.9 + 0.3, 0.035], [s * e * 0.7, foot + y + 5.6, q * 0.5, 0.030], [s * e, h, 0.2, 0.05]], { hex: SINEW, luck: 0.6, many: 7 });
+  if (!open) { const line = (v) => r * 0.98 * Math.sin(Math.PI * clamp(v * 0.95 + 0.01) ** 0.80) ** 0.85, nv = low ? 7 : 26, na = low ? 8 : 24; b.grid(Array.from({ length: nv + 1 }, (_, i) => Array.from({ length: na + 1 }, (__, j) => { const a = mix(1.0, TURN - 1.0, j / na), v = i / nv, q = line(v) * 0.97; return [Math.sin(a) * q * 0.94, foot + high * v, -Math.cos(a) * q * 0.96]; })), (i, j) => [glass, [0.3, 0.25, 0.5], 0.3, (j / na) * 2 - 1, i / nv], (i) => [0, foot + (high * i) / nv, 9], false); }
+  b.thread((t) => { const a = mix(0.10, 0.90, t) * TURN - Math.PI / 2; return [Math.cos(a) * 1.15, foot + high + 0.95 + Math.sin(a) * 0.14, 0.3 + Math.sin(a) * 1.15]; }, 0.024, low ? 14 : 60, { ends: true }); if (!low) for (const t of [0.10, 0.90]) { const a = t * TURN - Math.PI / 2; b.star([Math.cos(a) * 1.15, foot + high + 0.95 + Math.sin(a) * 0.14, 0.3 + Math.sin(a) * 1.15], 0.34); }
+  // (The lamp, on a foot of bone.)
+  const lx = 1.15, lz = -2.35; b.horn([[lx, -0.05, lz, 0.17], [lx, 0.10, lz, 0.09], [lx, 0.34, lz, 0.045], [lx, 0.50, lz, 0.13], [lx, 0.60, lz, 0.19]], { luck: 0.8, many: low ? 1 : 4, sides: low ? 6 : 14 }); if (!low) for (let n = 0; n < 5; n += 1) { const a = (n / 5) * TURN; b.horn([[lx + Math.sin(a) * 0.15, 0.55, lz + Math.cos(a) * 0.15, 0.026], [lx + Math.sin(a) * 0.23, 0.72, lz + Math.cos(a) * 0.23, 0.017], [lx + Math.sin(a) * 0.17, 0.92, lz + Math.cos(a) * 0.17, 0.003]], { tip: GOLD, luck: 0.8, sides: 7, many: 4 }); } if (!open) b.horn([[lx, 0.60, lz, 0.02], [lx, 0.70, lz, 0.075], [lx, 0.82, lz, 0.045], [lx, 0.98, lz, 0.004]], { kind: lamp, hex: "#efe2ff", sides: 9, many: 3 });
+  under(b, 0, 0, 2.2, low); b.hold(Array.from({ length: 12 }, (_, n) => [Math.cos((n / 12) * TURN) * 2.2, Math.sin((n / 12) * TURN) * 2.2])); return { shapes: [b.done()] };
 };
 /** The glass before a sleeper, drawn on its own because one looks through it. */
-export const pane = () => { const b = builder(), { foot, high, r } = BED, line = (v) => r * Math.sin(Math.PI * clamp(v * 0.95 + 0.01) ** 0.80) ** 0.85; facing(b, (u, v) => { const a = mix(-1, 1, u) * 1.10, R = line(v); return [Math.sin(a) * R * 0.94, foot + high * v, -Math.cos(a) * R * 0.90]; }, 18, 24, (v) => [0, foot + high * v, 0], glass, HUES.glass, { luck: 0.3, skin: (u, v) => [u * 2 - 1, v] }); return b.done(); };
+export const pane = () => { const { foot, high, r } = BED, b = net(), line = (v) => r * Math.sin(Math.PI * clamp(v * 0.95 + 0.01) ** 0.80) ** 0.85; b.grid(Array.from({ length: 25 }, (_, i) => Array.from({ length: 21 }, (__, j) => { const a = mix(-1.12, 1.12, j / 20), v = i / 24, q = line(v); return [Math.sin(a) * q * 0.94, foot + high * v, -Math.cos(a) * q * 0.90]; })), (i, j) => [glass, [0.3, 0.25, 0.5], 0.3, (j / 20) * 2 - 1, i / 24], (i) => [0, foot + (high * i) / 24, 3], false); return b.done(); };
 
-/** One pair of the hall's ribs, across the way at z = 0: they rise from the ground, bow out and come in again, and never quite meet. */
-export const ribs = (low) => {
-  const b = builder(); for (const s of [-1, 1]) {
-    const at = (t) => { const f = mix(-0.42, 1.30, t); return [s * (31 * Math.cos(f) - 4.5 * smooth(0.86, 1, t) * -1), Math.max(-0.4, 15.5 + 37 * Math.sin(f)), 0]; }, slim = (t) => (1 - t) ** 0.62;
-    blade(b, at, () => [0, 0, 1], (t) => 1.75 * slim(t) + 0.03, (t) => 1.05 * slim(t) + 0.03, low ? 6 : 14, low ? 12 : 52, pearl, HUES.pearl, 0.15 + 0.1 * s); if (low) continue;
-    for (const e of [-1, 1]) wire(b, (t) => { const p = at(t * 0.985); return [p[0], p[1], e * (1.75 * slim(t * 0.985) + 0.05)]; }, 0.085, 44); const cut = 1.10; wire(b, (t) => { const p = at(t * 0.97), k = cut * slim(t * 0.97), f = mix(-0.42, 1.30, t * 0.97); return [p[0] - s * Math.cos(f) * k, p[1] - Math.sin(f) * k, 0]; }, 0.10, 44);
-    for (const [t, l] of [[0.24, 5.2], [0.42, 6.4], [0.60, 5.4], [0.77, 3.8]]) { const p = at(t), f = mix(-0.42, 1.30, t), o = [s * Math.cos(f), Math.sin(f), 0], up = [-s * Math.sin(f), Math.cos(f), 0]; blade(b, (v) => p.map((q, m) => q + o[m] * (0.5 + l * v) + up[m] * l * 0.95 * v * v), () => up, (v) => 1.0 * (1 - v) ** 0.7 + 0.01, (v) => 0.34 * (1 - v) + 0.01, 8, 12, pearl, HUES.pearl, 0.4); }
-    // (A lamp of violet glass hangs from every tip.)
-    const end = at(1); b.bar(end, [end[0], end[1] - 3.2, 0], 0.03, gold, HUES.gold, { sides: 4 }); b.lathe(end[0], 0, [[end[1] - 6.2, 0.02], [end[1] - 5.0, 0.42], [end[1] - 3.9, 0.30], [end[1] - 3.1, 0.03]], gem, "#b9a2ff", { sides: 10 });
+/** One pair of the hall's ribs, across the way at z = 0: they rise out of the ground, bow out and come in again, and never quite meet. Threads run from one to the next; `kind`: which of them has broken. */
+const BENT = (s, t) => { const f = mix(-0.53, 1.22, t); return [s * (30 * Math.cos(f) + 1.5 * Math.sin(f * 2) - 3.5 * smooth(0.80, 1, t)), 15 + 34 * Math.sin(f) + 2.5 * smooth(0.85, 1, t), 0]; };
+export const RIB_KINDS = 3, ribs = (low, kind) => {
+  const b = net(), end = [[0, 0], [0.24, 0], [0, 0.13]][kind]; for (const s of [-1, 1]) {
+    const cut = end[s > 0 ? 1 : 0], slim = (t) => (1 - t) ** 0.60, wide = (t) => (2.1 + 0.7 * smooth(0.10, 0, t)) * slim(t) + 0.05, bend = 0.9 * (hash(kind, s + 3, 652) - 0.5), at = (t) => { const p = BENT(s, t); return [p[0], p[1], 2.4 * bend * Math.sin(Math.PI * t)]; };
+    b.petal(at, () => [0, 0, 1], wide, { thick: 0.95, cup: 0.22, flute: 0.16, face: s, luck: 0.2 + 0.23 * kind + 0.1 * s, nu: low ? 4 : 13, nv: low ? 14 : 96, gold: 0.09, broke: cut, root: BONE });
+    // (Where it stands it has grown together with the ground.)
+    if (!low) for (let n = 0; n < 7; n += 1) { const a = (n / 7) * TURN + kind, p = at(0.09), l = 1.6 + 1.6 * hash(n, kind, 653); b.horn([[p[0] + Math.cos(a) * 0.2, 4.2 + 1.5 * hash(n, 2, 653), Math.sin(a) * 0.9, 0.02], [p[0] + Math.cos(a) * 0.95, 2.0, Math.sin(a) * 1.9, 0.24], [p[0] + Math.cos(a) * (1.1 + l * 0.4), 0.4, Math.sin(a) * (2.1 + l * 0.4), 0.17], [p[0] + Math.cos(a) * (1.4 + l), -0.1, Math.sin(a) * (2.4 + l), 0.04]], { hex: SINEW, luck: 0.3, many: 6 }); }
+    // (Spurs on its back.)
+    for (const [t, l] of [[0.26, 5.6], [0.40, 7.2], [0.55, 6.4], [0.69, 4.6], [0.82, 2.8]]) { if (t > 1 - cut - 0.05) continue; const p = at(t), q = minus(at(t + 0.01), at(t - 0.01)), up = unit(q), o = [s * up[1], -s * up[0], 0]; b.petal((v) => plus(plus(p, o, 0.2 + l * v * (1 - 0.25 * v)), up, l * 0.62 * v * v), () => up, (v) => 0.86 * (1 - v) ** 0.75 * (0.7 + 0.3 * smooth(0, 0.3, v)) * slim(t * 0.6) + 0.02, { thick: 0.30, cup: 0.2, flute: 0.12, nu: low ? 3 : 8, nv: low ? 5 : 24, luck: t, gold: 0.35, root: BONE }); }
+    if (low) continue;
+    // (Threads of sinew to the next rib, and on them stars of gold: one for every watch that has gone by.)
+    for (const [t, sag, stars] of [[0.40, 1.6, 0], [0.62, 2.6, 5], [0.86, 2.0, 3]]) { if (t > 1 - cut - 0.02) continue; const p = plus(at(t), [-s * 0.6, 0, 0]), go = (v) => [p[0] - s * 0.4 * Math.sin(Math.PI * v), p[1] - sag * 4 * v * (1 - v), p[2] - v * HALL.apart]; b.thread(go, 0.045, 26, { kind: bone, hex: SINEW }); for (let n = 0; n < stars; n += 1) { const v = (n + 0.6 + 0.5 * hash(n, kind, 654)) / (stars + 0.4), q = go(v), l = 0.5 + 1.9 * hash(n, kind + 5, 654); b.thread((u) => [q[0], q[1] - l * u, q[2]], 0.012, 1, {}); b.star([q[0], q[1] - l - 0.42, q[2]], 0.46, hash(n, 9, 654) * 3); } }
+    // (A drop of glass hangs from the tip.)
+    if (!cut) { const e = at(1), y = e[1] - 3.4; b.thread((u) => [e[0], mix(e[1], y, u), e[2]], 0.03, 2, {}); b.grid(Array.from({ length: 15 }, (_, i) => { const v = i / 14, q = 0.62 * Math.sin(Math.PI * clamp(v, 0.01, 0.99)) ** 1.4; return Array.from({ length: 14 }, (__, j) => [e[0] + Math.cos((j / 14) * TURN) * q, y - 3.1 * v, e[2] + Math.sin((j / 14) * TURN) * q]); }), (i, j) => [glass, [0.3, 0.25, 0.5], 0.6, Math.sin((j / 14) * TURN) * 0.5, 1 - i / 14], (i) => [e[0], y - (3.1 * i) / 14, e[2]]); for (let n = 0; n < 4; n += 1) { const a = (n / 4) * TURN; b.horn([[e[0], y + 0.5, e[2], 0.07], [e[0] + Math.cos(a) * 0.45, y - 0.4, e[2] + Math.sin(a) * 0.45, 0.07], [e[0] + Math.cos(a) * 0.72, y - 1.5, e[2] + Math.sin(a) * 0.72, 0.045], [e[0] + Math.cos(a) * 0.40, y - 2.7, e[2] + Math.sin(a) * 0.40, 0.006]], { tip: GOLD, luck: 0.5 }); } }
   } return { shapes: [b.done()] };
 };
 
-/** The ring and the watch in it. */
-const watch = (b) => {
-  const { z, high, r } = WATCH; crescent(b, { y: high, z, r, wide: 10, thick: 4.2, gap: 0.66, thorns: 15, luck: 0.5 });
-  // (Two thin rings of gold, whole ones, hang in the great one a little askew; small stars mark where the work was to go on.)
-  for (const [q, tilt, turn, thin] of [[r * 0.80, 0.16, 0, 0.42], [r * 0.70, -0.20, 0.5, 0.28]]) { const at = (t) => { const a = t * TURN, px = Math.cos(a) * q, py = Math.sin(a) * q; return [px, high + py, z + py * tilt + px * tilt * turn]; }; wire(b, at, thin, 120); for (const t of [0.125, 0.375, 0.625, 0.875]) point(b, at(t), 6.5); }
-  // (The mast she hangs over: a stem of petals drawn out long.)
-  for (let k = 0; k < 6; k += 1) { const a0 = (k / 6) * TURN + 0.3; blade(b, (t) => { const q = 15 * (1 - t) ** 5 + 2.0 + 1.1 * Math.sin(Math.PI * t) + 9 * Math.max(0, t - 0.86) ** 1.4 * 8, a = a0 + t * 0.9; return [Math.sin(a) * q, t * (high - 13), z - Math.cos(a) * q]; }, (t) => { const a = a0 + t * 0.9; return [Math.cos(a), 0, Math.sin(a)]; }, (t) => 1.6 * (1 - t) ** 1.5 + 0.9 * (1 - smooth(0.9, 1, t)) + 0.05, (t) => 0.7 * (1 - t) + 0.12, 10, 60, pearl, HUES.pearl, 0.1 * k); }
-  facing(b, (u, v) => { const a = u * TURN; return [Math.cos(a) * 1.3, v * (high - 16), z + Math.sin(a) * 1.3]; }, 14, 6, (v) => [0, v * high, z], gold, HUES.gold, {}); b.lathe(0, z, [[high - 14, 0.4], [high - 12.5, 6.8], [high - 12, 7.0], [high - 11.7, 6.6]], pearl, HUES.pearl, { sides: 40 }); b.flat(circle(0, z, 6.6, 40), high - 11.7, dish, HUES.slate, {}); hoop(b, 0, high - 11.5, z, 6.9, 0.12, 60);
-  b.lathe(0, z, [[high - 3.0, 0.02], [high - 0.9, 1.25], [high, 1.55], [high + 0.9, 1.25], [high + 4.2, 0.02]], lamp, HUES.lamp, { sides: 20 });
-  under(b, 0, z, 44, false); under(b, 0, z, 24, false); return b;
+/** A petal that has come off a house and lies in the dust. */
+const fallen = (b) => { for (const [x, z, turn, long, lie] of FALLEN) { const c = Math.cos(turn), s = Math.sin(turn), up = 0.05 + 0.10 * long * lie, y = drift(x, z); b.petal((t) => { const l = (t - 0.5) * long; return [x + c * l, Math.max(-0.25, y - 0.10 + up * Math.sin(Math.PI * t) * (0.4 + lie)), z + s * l]; }, () => [-s, 0.35 * (lie - 0.5), c], (t) => 0.085 * long * (0.35 + 0.65 * smooth(0, 0.3, t)) * (1 - smooth(0.35, 1.03, t)) ** 0.6 + 0.01, { thick: 0.012 * long, cup: lie > 0.5 ? 0.35 : -0.35, flute: 0.10, luck: lie, broke: lie > 0.6 ? 0.25 : 0, hex: lie > 0.3 ? BONE : LILAC, nu: 7, nv: 22 }); } return b; };
+/** The drifts along the way, near enough to walk through. */
+const drifts = () => { const b = net(), W = 150, nz = 330, nx = 150; for (const s of [-1, 1]) b.grid(Array.from({ length: nz + 1 }, (_, i) => { const z = 300 - (500 * i) / nz; return Array.from({ length: nx + 1 }, (__, j) => { const x = s * (5 + (W - 5) * (j / nx) ** 1.35), e = smooth(1, 0.86, j / nx) * smooth(0, 0.05, i / nz) * smooth(1, 0.95, i / nz); return [x, mix(-0.3, drift(x, z), e), z]; }); }), () => [dust, tone(HUES.dust), 0.5, 0, 0], () => [s * 70, -999, 50], false); return b.done(); };
+/** The cup she stands in: roots of bone out of the ground, and rings cut in it. */
+const watch = () => {
+  const { z, r } = WATCH, b = net(); under(b, 0, z, 46, false); for (let n = 0; n < 14; n += 1) { const a = ((n + 0.5) / 14) * TURN, k = (v) => 34 + 18 * v, l = 9 + 7 * hash(n, 4, 655); if (Math.abs(Math.sin(a / 2)) > 0.97) continue; b.petal((t) => { const q = k(1 - t) - 3 * Math.sin(Math.PI * t); return [Math.sin(a) * q, -0.5 + l * Math.sin(t * 1.45), z + Math.cos(a) * q]; }, () => [Math.cos(a), 0, -Math.sin(a)], (t) => 3.3 * (1 - smooth(0.2, 1.04, t)) ** 0.7 + 0.05, { thick: 0.7, cup: 0.4, flute: 0.14, luck: hash(n, 5, 655), gold: 0.22, broke: n % 5 === 2 ? 0.3 : 0, nu: 9, nv: 30 }); }
+  const she = watchman(150, r, false).shapes[0]; she.rotateY(Math.PI); she.translate(0, 0, z); return joined([she, b.done()]);
 };
-/** A beam of three great pipes with struts between them. */
+/** A beam of three great pipes with struts between them, and what hung from it when the work stopped. */
 const truss = (b, { x, z, high, half }) => {
-  const at = (k, y) => { const a = (k / 3) * TURN + Math.PI / 6; return [x + Math.cos(a) * half, y, z + Math.sin(a) * half]; }, step = half * 1.8, many = Math.floor(high / step); for (let k = 0; k < 3; k += 1) { const end = high - 60 * hash(k, x, 501); blade(b, (t) => at(k, t * end - 2), () => [1, 0, 0], () => 2.5, () => 2.5, 8, many, beam, HUES.slate, 0.2); for (let n = 0; n < many - 1; n += 1) { const y = n * step; b.bar(at(k, y), at(k + 1, y + step), 0.85, beam, HUES.dark, { sides: 6 }); b.bar(at(k, y + step), at(k + 1, y + step), 0.85, beam, HUES.dark, { sides: 6 }); } }
+  const at = (k, y) => { const a = (k / 3) * TURN + Math.PI / 6; return [x + Math.cos(a) * half, y, z + Math.sin(a) * half]; }, step = half * 1.8, many = Math.floor(high / step); for (let k = 0; k < 3; k += 1) { const end = high - 60 * hash(k, x, 501); b.bar(at(k, -2), at(k, end), 2.5, beam, HUES.slate, { sides: 10 }); for (let n = 0; n < many - 1; n += 1) { const y = n * step; if (n < 30) b.lathe(...[at(k, 0)[0], at(k, 0)[2]], [[y - 1.6, 2.5], [y - 1.4, 3.5], [y + 1.4, 3.5], [y + 1.6, 2.5]], beam, HUES.dark, { sides: 10 }); b.bar(at(k, y), at(k + 1, y + step), 0.85, beam, HUES.dark, { sides: 6 }); b.bar(at(k, y + step), at(k + 1, y + step), 0.85, beam, HUES.dark, { sides: 6 }); } }
+  for (let n = 0; n < 5; n += 1) { const y = 40 + n * 0.17 * high * (0.7 + 0.5 * hash(n, x, 656)), l = 20 + 60 * hash(n, x, 657), a = hash(n, x, 658) * TURN, p = [x + Math.cos(a) * half, y + l, z + Math.sin(a) * half]; if (y + l < high - 60) b.bar(p, [p[0] + 3, y, p[2]], 0.22, beam, HUES.dark, { sides: 5 }); }
   return b;
 };
 /** One plate of the shell: three-sided, with a rim and ribs on its back; `tilt`: 0 lying, 1 upright. */
@@ -123,10 +70,9 @@ const plate = (b, { x, y, z, s, turn, tilt }) => {
 };
 /** All of which there is only one. */
 export const cityParts = () => {
-  const ring = watch(builder()).done(), far = builder(), ground = builder(); for (const one of BEAMS) truss(far, one); for (const one of PLATES) plate(far, one);
-  for (let n = 0; n < 9; n += 1) plate(far, { x: 330, y: 2.2 + n * 3.4, z: DECK.north + 108, s: 30, turn: 0, tilt: 0 });
+  const far = builder(), ground = builder(), lying = fallen(net()).done(); for (const one of BEAMS) truss(far, one); for (const one of PLATES) plate(far, one);
+  for (let n = 0; n < 9; n += 1) plate(far, { x: 330 + 3 * (hash(n, 1, 659) - 0.5), y: 2.2 + n * 3.4, z: DECK.north + 108, s: 30, turn: 0.10 * (hash(n, 2, 659) - 0.5), tilt: 0 });
   const { north, south, side } = DECK; ground.quad([[-side, 0, south], [side, 0, south], [side, 0, north], [-side, 0, north]], deck, HUES.slate, {}); ground.quad([[side, 0, north], [side, -260, north + 60], [-side, -260, north + 60], [-side, 0, north]], beam, HUES.dark, { both: true }); ground.quad([[-side, 0, south], [-side, -400, south - 20], [side, -400, south - 20], [side, 0, south]], beam, HUES.dark, { both: true });
   // (A low rim runs along the edge over the star.)
-  ground.box(0, north + 3, side, 3, 0, 2.6, beam, HUES.slate, {}); return { shapes: [ring], far: [far.done()], ground: [ground.done()] };
+  ground.box(0, north + 3, side, 3, 0, 2.6, beam, HUES.slate, {}); return { shapes: [watch(), lying], far: [far.done()], ground: [ground.done(), drifts()] };
 };
-
