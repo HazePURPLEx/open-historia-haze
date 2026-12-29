@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Buttons along the bottom again, the pages as large as before the clear view, and moved by their bar (menu/Menu.jsx Along, window/place.js).
+  {
+    id: "2026-12-buttons-and-large-pages",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Closer to hand",
+      items: [
+        "Phone, People and Actions stand beside Menu again. The maps and the Advisor stand at the bottom right.",
+        "You, People, Business, Power, Science and Actions open large again, with their pages down the side.",
+        "Take a page by the bar with its name and put it where you like. It opens there next time.",
+        "The small cards on the maps stay as they are.",
+      ],
+    }],
+  },
   // The navy's large ships, built plate by plate (Game/Space/ships/fleetShips.js).
   {
     id: "2027-01-new-cruiser",

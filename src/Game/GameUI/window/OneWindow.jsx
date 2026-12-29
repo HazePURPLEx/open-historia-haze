@@ -5,6 +5,7 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { ensureScreenStyles } from "../characterScreen.jsx";
 import { useEscape } from "../useEscape.js";
+import { useWindowPlace } from "./place.js";
 import { useWayBack } from "./trail.js";
 import "../politics/politics.css";
 import "./window.css";
@@ -29,12 +30,14 @@ export function OneWindow({ name, className = "", tabs = [], tab = "", onTab = n
     if (!hold && !writing.current?.isConnected && !(field?.isConnected && field.value)) onClose();
   });
   const came = useWayBack(spot && { ...spot, said }), back = came || (up && { go: up.go, said: up.said });
+  // (Taken by its bar it goes where he likes, and each screen opens where it was left.)
+  const box = useRef(null); useWindowPlace(box, spot?.screen || name);
   // (On a phone the menu is a strip: the page he is on is brought into it.)
   const strip = useRef(null);
   useEffect(() => { strip.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
   // i18n-ignore: the window's classes.
   const look = `ohc-screen oh-win ${className}`.trim();
-  return <section className={look} role="dialog" aria-label={name} 
+  return <section className={look} role="dialog" aria-label={name} ref={box}
     onInput={({ target }) => { const form = target.closest?.("form"); if (form) writing.current = form; else if (target.matches?.(WRITTEN)) begun.current = target; }}
     onClickCapture={({ target }) => { if (target.closest?.("button")) begun.current = null; }} onSubmit={() => { writing.current = null; }}>
     <header className="ohc-header">

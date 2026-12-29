@@ -1,23 +1,27 @@
 /*! Open Historia — the one Menu button, and every page behind it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The owner's pick of three, 28 December 2026: "A: Clear view". On a computer, in a game played as one person, the picture has the screen: the bar at the bottom, the switch between the maps, the
 // tabs of the space card and the buttons at the top left are all in this one list, opened by its button or by Tab. A gold number is how many things wait on a page, and the button has a gold dot
-// while anything does. (On a phone the bar of six stays: window/BarButton.jsx.)
+// while anything does. "some of these should be at the bottom of the main interface rather then all hidden", "put advisor / map types to the right side" (the owner, 29 December 2026): the ones used all
+// the time stand along the bottom too, his at the left beside Menu, and the maps and the Advisor at the right (Along). (On a phone the bar of six stays: window/BarButton.jsx.)
 import React, { useEffect, useRef, useState } from "react";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { openSpace } from "../../Space/openSpace.js";
 import { useSeatNow } from "../../Space/seat/useSeat.js";
 import { hasCrew, peoplesMet, waitsInSpace } from "../../Space/waiting.js";
+import { useRoomFor } from "../hudDock.js";
 import { useEscape, isTyping } from "../useEscape.js";
 import { Icon } from "./icons.jsx";
 import { useOffers } from "./offers.js";
 import "./menu.css";
 
 const PAGES = [["you", "You", "you"], ["people", "People", "people"], ["business", "Business", "business"], ["power", "Power", "power"], ["science", "Science", "science"], ["actions", "Actions", "plan"]];
+// Along the bottom: his pages, and the maps by their keys (MapModeSelector.jsx tells which there are).
+const HIS = [["people", "People", "people"], ["actions", "Actions", "plan"]], MAPS = ["political", "world", "space"], WHOLE_REM = 68;
 const SPACE = [["science", "Research", { tree: true }, ""], ["ship", "Fleets", { place: "fleets" }, "fleets"], ["you", "Crew", { place: { page: "crew" } }, "crew"], ["flag", "Countries", { others: true }, "countries"], ["shield", "Factions", { factions: true }, "factions"], ["people", "People", { place: { page: "people" } }, "people"], ["leaf", "Life", { place: { page: "life" } }, "life"], ["alien", "Aliens", { place: "peoples" }, "aliens"]];
 const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10);
 const manySaid = (count) => (count > 9 ? "9+" : count);
 
-const Item = ({ icon, name, count = 0, on = false, onPress }) => <button type="button" aria-label={count > 0 ? `${name}, ${count} new` : name} aria-current={on ? "page" : undefined} onClick={onPress}><Icon name={icon} /><span>{name}</span>{count > 0 && <i data-no-translate="" aria-hidden="true">{manySaid(count)}</i>}</button>;
+const Item = ({ icon, name, count = 0, on = false, title, onPress }) => <button type="button" title={title} aria-label={count > 0 ? `${name}, ${count} new` : name} aria-current={on ? "page" : undefined} onClick={onPress}><Icon name={icon} /><span>{name}</span>{count > 0 && <i data-no-translate="" aria-hidden="true">{manySaid(count)}</i>}</button>;
 
 function List({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits, met, crew, onClose }) {
   const box = useRef(null), pick = (press) => () => { onClose(); press(); }, shut = () => { if (settingsOpen) onSettings(); },
@@ -48,6 +52,23 @@ function List({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, adviso
   </nav>;
 }
 
+// The two groups along the bottom. A page pressed again shuts, as it did on the old bar; a map shuts whatever page lies over it. (`small`: a picture each, where the names have no room.)
+function Along({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, sign }) {
+  const small = !useRoomFor(WHOLE_REM), said = (name) => (small ? name : undefined), first = (press) => () => { if (settingsOpen) onSettings(); press(); };
+  const maps = (offers.maps || []).filter(({ key }) => MAPS.includes(key));
+  return <>
+    <nav className="oh-along" aria-label="Pages" data-small={small ? "" : undefined}>
+      <Item icon="phone" name="Phone" title={said("Phone")} count={offers.phone || 0} on={activePanel === "social"} onPress={first(() => onTogglePanel("social"))} />
+      {HIS.map(([icon, name, panel]) => <Item key={panel} icon={icon} name={name} title={said(name)} on={activePanel === panel} onPress={first(() => onTogglePanel(panel))} />)}
+    </nav>
+    {sign}
+    <nav className="oh-along" aria-label="Maps and the Advisor" data-side="right" data-small={small ? "" : undefined}>
+      {maps.map(({ key, label, icon, on, count, press }) => <Item key={key} icon={icon} name={label} title={said(label)} on={on} count={count} onPress={first(() => { if (activePanel) onTogglePanel(activePanel); press(); })} />)}
+      <Item icon="spark" name="Advisor" title={said("Advisor")} count={advisorWaits ? 1 : 0} on={advisorOpen} onPress={onToggleAdvisor} />
+    </nav>
+  </>;
+}
+
 export function Menu({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen = false, sign = null }) {
   const [open, setOpen] = useState(false), all = useRef(null), offers = useOffers(), date = useRuntimeState("game", dateOf) || "", world = useRuntimeState("world", (value) => value), waits = waitsInSpace(world, date), seat = useSeatNow(), mode = seat?.mode || "";
   // (Tab over his ship or on foot stops time and brings the menus: that is this list. seat/seat.js)
@@ -62,6 +83,6 @@ export function Menu({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor,
   return <div className="oh-menu" ref={all}>
     {open && <List {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits }} met={peoplesMet(world, date).length > 0} crew={hasCrew(world)} onClose={() => setOpen(false)} />}
     <button type="button" className="oh-menu-button" aria-expanded={open} aria-controls="oh-menu-list" onClick={() => setOpen(!open)}><i><Icon name="menu" />{any && <u role="img" aria-label="Something waits for you" />}</i><span>Menu</span> <kbd>Tab</kbd></button>
-    {sign}
+    <Along {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, sign }} />
   </div>;
 }
