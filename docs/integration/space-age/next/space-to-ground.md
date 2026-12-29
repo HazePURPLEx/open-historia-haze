@@ -38,6 +38,10 @@ All of it is off unless asked for.
 - The nearer a planet, the slower he flies. He loses his ship only when he forces it into the ground for a while ("Pull up" is said first), and has a new one at once.
 - He sets down from 260 m or lower, where it is flat and free for 11 m round him: not on roofs, in water or on a slope. Within 100 m of a pad he lands on the pad.
 - He can shoot any way on the way down. Shots from the ship break nothing there.
+- **The ground near him** is photographed sand, crust and gravel, and rock where it is steep (`walk/scans.js`, `walk/groundLook.js`), without colour of their own: each world gives them its own. They lie in his way of measuring (`spot`), each twice and turned, so nobody sees them come again, and further off the same again larger. The stones are four scanned ones; they lie in groups, with pieces broken off round them and sand against their feet (`walk/outdoors.js`). What it was made from: `scripts/space-age/ground/README.md`. 4 MB to fetch, about 22 MB for the graphics card; until it has come the ground is even and the old stones lie there.
+- From some hundred metres up, where the trees themselves are not set down any more, their crowns are drawn on the ground from a map of how thickly they stand (`walk/woods.js`), and further up they run together into one dark green.
+- A city whose site lies under its world's sea stands on an island as high over it as over its own sea (`pavedAt` in `open/height.js`), so there is one level of water and no step in it.
+- Where the air has a strong colour of its own, as on Titan, the light on the ground has it too, the ice there lies under the same dust, and the eye makes up for only a little of it (`walk/heavensOn.js`, `walk/scene.js`).
 - High up his ship is drawn larger than it is, as in space: over Mars 1.05 times at 5 km, 1.4 times at 10 km, 60 times at 50 km; over the Moon, whose way down is shorter, 1.5 times at 5 km and 6 times at 10 km. It has its true size from a few kilometres up to the ground, and in the picture it never changes size.
 - Near a world (within a fifth of its radius over its air) he is slow along its ground as well as towards it, and goes on round it. Who points away from it gets his speed back at once.
 - No tree, bush or large stone stands within 11 m of where his ship stands.
@@ -59,3 +63,9 @@ node scripts/space-age/land-test/shoot.mjs <folder> <folder for pictures> script
 In a real game in Chromium: from the space map to Ares on Mars, down, landed, out on foot. With `Flight.jsx` by itself: Mars and the Moon, by day, in the evening and at night, his own designed ship, open ground, the lock into a dome, talking, his things, in and out again, M, Tab and Esc.
 
 Not known: how fast it runs on a real graphics card.
+
+## Seen on 29 December, for later
+
+- "Too low to go further down" is still written there while he lifts off.
+- The grass ends in a ring about 34 m round a ship that stands.
+- From 4 to 8 km up the land is rather even.

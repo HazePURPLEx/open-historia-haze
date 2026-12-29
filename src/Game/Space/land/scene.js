@@ -5,7 +5,7 @@
 // The order of a picture: the world and the sky (fly/scene.js `beyond`), the ground with its own light, haze and clouds (walk/), his ship, and the glow of the air.
 // `frame` takes the same keys as fly/scene.js and gives back what to write over the picture. The ground is made a little at a time (`prepare`) while he is still in space.
 import * as THREE from "three";
-import { step as smoothStep } from "../ground/land.js";
+import { seaOf, step as smoothStep } from "../ground/land.js";
 import { soilOf } from "../ground/soils.js";
 import { readyHands } from "../arms/hands.js";
 import { createCrew } from "../open/crew.js";
@@ -13,14 +13,14 @@ import { overgrown } from "../../../runtime/space/age/swampWorld.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { groundOf } from "../fly/oddWorld.js";
 import { createWild } from "../life/wild/scene.js";
-import { createHeights } from "../open/height.js";
+import { createHeights, pavedAt } from "../open/height.js";
 import { createOpen } from "../open/scene.js";
 import { townOn } from "../open/town.js";
 import { lookOf } from "../walk/groundLook.js";
 import { createLocks } from "../walk/locks.js";
 import { createMist } from "../walk/mist.js";
 import { createOutdoors } from "../walk/outdoors.js";
-import { cityOf } from "../walk/plan.js";
+import { cityOf, heightHere } from "../walk/plan.js";
 import { createSolid } from "../walk/solid.js";
 import { createWalker, EYE } from "../walk/walker.js";
 import { pullAt } from "../../../runtime/space/pull.js";
@@ -54,7 +54,7 @@ const SIDES = [[0, 0], [0, 1], [0, 2], [0, -1], [1, 0], [-1, 0]];
 export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, craft, calm = false, seed = 0, near = "", full = true, painted = null, over: under = mark, others = [], hear = () => {}, start = undefined, feet = null }) => {
   const [ball] = place.balls, { airless, seaTint } = place.world, { maps, look: grows } = groundOf(place.world, renderer), around = ball.r * ball.km * 1000, pads = padsOf(city), { bars } = city, air = bars.air, plain = createHeights({ maps, look: grows, radius: around, airless }), levelAt = (up) => Math.max(plain.level(up.x, up.y, up.z), grows.sea);
   // (His city stands on the land the world has there, and never lower than where its own sea meets the world's.)
-  const placeFor = placesOn({ home: { lng: mark.lng, lat: mark.lat, high: levelAt(V(...ballAt(mark))) }, ball, levelAt }), base = placeFor(V(...ballAt(mark)), 0);
+  const placeFor = placesOn({ home: { lng: mark.lng, lat: mark.lat, high: pavedAt(levelAt(V(...ballAt(mark))), grows.sea, heightHere(seaOf(bars))) }, ball, levelAt }), base = placeFor(V(...ballAt(mark)), 0);
   const sun = V(), rim = { value: new THREE.Vector2(2500, 3700) }, ships = new THREE.Scene(), glow = createGlow(), guns = createGuns({ row: craft.row, hear }), gazing = createGazing(), ray = new THREE.Raycaster(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 9000), own = new THREE.PerspectiveCamera(LENS, 1, 0.12, 900);
   const skyFrom = siteOn({ lng: under.lng, lat: under.lat, ...ball }), more = others.map((one) => ({ ...one, site: placeFor(V(...ballAt(one)), 0) }));
   const him = { x: 0, z: 0 }; let site = base, dusk = 0, day = 1, gone = 0, shoots = false;
@@ -87,7 +87,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     lights(); walk.home = site.home; const to = between(base, site); walk.town.position.copy(to.at(V())); walk.town.quaternion.copy(to.turn); walk.all.skTurn?.value.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(between(skyFrom, site).turn.invert()));
     if (!open) return; open.from(site, site.high); land.sea.value = grows.sea > -8000 ? grows.sea - site.high : -1e6; const { x, z } = walker ? walker.me : state ? state.at : V();
     // (Near him it is asked of a net that is kept, further off straight.)
-    strewn = 0; him.x = x; him.z = z; const its = { height: (a, b) => (Math.hypot(a - him.x, b - him.z) < 50 ? lie.ground(a, b) : lie.far(a, b)), sea: (a, b) => (Math.hypot(a - him.x, b - him.z) < 50 ? lie.sea(a, b) : lie.tide(a, b)), seed: site.home ? 0 : 1 + (Math.round(site.lng * 1000 + site.lat * 77777) & 0xffff), keepOff: lie.keepOff, green: lie.green }; outdoors.from({ ...its, woods: wild.its.plants.length ? 0.25 : 1 }); wild.from(its); mist?.from(its);
+    strewn = 0; him.x = x; him.z = z; const its = { height: (a, b) => (Math.hypot(a - him.x, b - him.z) < 50 ? lie.ground(a, b) : lie.far(a, b)), sea: (a, b) => (Math.hypot(a - him.x, b - him.z) < 50 ? lie.sea(a, b) : lie.tide(a, b)), seed: site.home ? 0 : 1 + (Math.round(site.lng * 1000 + site.lat * 77777) & 0xffff), keepOff: lie.keepOff, green: lie.green, hue: lie.hue }; outdoors.from({ ...its, woods: wild.its.plants.length ? 0.25 : 1 }); wild.from(its); mist?.from(its);
   };
   /** He has gone so far that another place is nearer to count from: his ship, his eyes and he himself go over to it, and nothing he sees moves. */
   const follow = (always = false) => {
@@ -112,7 +112,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
       const to_ = walk.town.position.distanceTo(eye);
       const wide = Math.max(full ? 130 : 90, Math.min(1500, over * 0.8)), far = Math.hypot(state.at.x, state.at.z), k = site.home && far < 6000 ? Math.min(1, Math.max(0, 1300 - wide * 0.5) / Math.max(1, far)) : 1, [x, z] = mode === "foot" ? [walker.me.x, walker.me.z] : [state.at.x * k, state.at.z * k], y = k < 1 || (site.home && far < 1300) ? 0 : (mode === "foot" ? walker.me.y : state.at.y - state.over), moves = mode === "ship" && standing.group.visible && state.stage !== "landed";
       // Stones, and trees and grass where there are any. (He flies past too many of them for all to be set down at every picture. While he looks on from behind his ship they are thickest round the ship.)
-      const seen = over < STREWN; for (const one of outdoors.meshes) one.visible = seen && one.count > 0; strewn -= dt; const down_ = state.spot && state.stage !== "air" ? { x: state.spot.x, z: state.spot.z, r: ROOM } : null; outdoors.hole(down_); wild.hole(down_); wild.group.visible = seen; if (mist) mist.group.visible = seen; if (seen && mode !== "foot") { const ms = dt > 0 && over < 300 ? 5 : 2; outdoors.ahead(him.x, him.z, ms); wild.ahead(him.x, him.z, ms); } if (seen && (mode === "foot" || strewn <= 0)) { const by = mode === "foot" ? 0 : 1 - smooth(60, 300, over); him.x = eye.x + (state.at.x - eye.x) * by; him.z = eye.z + (state.at.z - eye.z) * by; strewn = 0.12; if (outdoors.near(him.x, him.z, dt === 0)) renderer.shadowMap.needsUpdate = true; if (wild.near(him.x, him.z, dt === 0)) renderer.shadowMap.needsUpdate = true; mist?.near(him.x, him.z, dt === 0, height * ratio); }
+      outdoors.seen(dt); const seen = over < STREWN; for (const one of outdoors.meshes) one.visible = seen && one.count > 0; strewn -= dt; const down_ = state.spot && state.stage !== "air" ? { x: state.spot.x, z: state.spot.z, r: ROOM } : null; outdoors.hole(down_); wild.hole(down_); wild.group.visible = seen; if (mist) mist.group.visible = seen; if (seen && mode !== "foot") { const ms = dt > 0 && over < 300 ? 5 : 2; outdoors.ahead(him.x, him.z, ms); wild.ahead(him.x, him.z, ms); } if (seen && (mode === "foot" || strewn <= 0)) { const by = mode === "foot" ? 0 : 1 - smooth(60, 300, over); him.x = eye.x + (state.at.x - eye.x) * by; him.z = eye.z + (state.at.z - eye.z) * by; strewn = 0.12; if (outdoors.near(him.x, him.z, dt === 0)) renderer.shadowMap.needsUpdate = true; if (wild.near(him.x, him.z, dt === 0)) renderer.shadowMap.needsUpdate = true; mist?.near(him.x, him.z, dt === 0, height * ratio); }
       if (seen) wild.moves(dt, mode === "foot" ? walker.me.x : eye.x, mode === "foot" ? walker.me.z : eye.z);
       walk.town.visible = to_ < 60000 + up * 4; walk.follow(x, z, moves, wide, y); walk.camera.copy(camera, false); walk.camera.updateMatrixWorld(true); clouds.set(smooth(500, 1700, up), camera); lamps.set((walk.town.visible ? 1 : 0) * dusk * smooth(220, 1100, over), camera, height * ratio, ratio); walk.finish.last.uniforms.much.value = much; walk.finish.last.uniforms.veil.value.set(0.07, 0.15, 0.24, 0.24 * air * smooth(2500, 22000, up)); onDraw?.(dt, walk.camera, renderer.shadowMap.needsUpdate, mode); walk.finish.last.uniforms.suit.value = suit; walk.render(1 + dusk * (0.65 - 0.3 * smooth(100, 1500, over)) + (1 - day) * NIGHT); // (Eyes get used to the evening.)
     }

@@ -32,26 +32,30 @@ export const BLOCKS = 0.45; // (How big a stone is that he can't step over.)
 export const createStrewn = ({ height, sea = -1e9, bars, seed = 0, keepOff = () => 1e9, green = null, woods = 1, shrubs = 1, reeds = false }) => {
   const water = typeof sea === "function" ? sea : () => sea, low = typeof sea === "function" ? -40 : Math.max(sea, -40);
   const a = seed ? hash(seed, 7, 1) * 900 : 0, dry = 1 - 0.8 * bars.life, steep = (x, z, y) => Math.hypot(height(x + 3, z) - y, height(x, z + 3) - y) / 3, id = (i, j) => (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) & 0x7ffffff;
-  // Stones lie in fields: where something fell, or below a slope they rolled down. In between it is nearly bare.
-  const rocky = (x, z) => step(0.46, 0.68, cloudy(x / 150 + a, z / 150 - a, 21, 3)), stone = (salt, part, big, free) => (x, z, i, j) => { if (reeds && free > 1) return null; const luck = hash(i, j, salt), much = rocky(x, z); if (luck > part * (0.10 + 1.1 * much) * dry + 0.12) return null; const off = keepOff(x, z); if (off < free) return null; const y = height(x, z), slope = steep(x, z, y); if (slope > 1.1 || luck > part * (0.10 + 1.1 * much) * dry * (1 + 2 * slope)) return null; return { x, z, y, r: big(hash(i, j, salt + 1), much), id: id(i, j) }; };
+  // Stones lie in fields: where something fell, or below a slope they rolled down. In between it is nearly bare. Within a field they lie in groups, `wide` metres across.
+  const rocky = (x, z) => step(0.46, 0.68, cloudy(x / 150 + a, z / 150 - a, 21, 3)), stone = (salt, part, big, free, wide) => (x, z, i, j) => { if (reeds && free > 1) return null; const much = rocky(x, z), luck = hash(i, j, salt) / (0.3 + 1.5 * step(0.44, 0.60, cloudy(x / wide + a, z / wide - a, salt + 5, 2))); if (luck > part * (0.18 + 1.1 * much) * dry + 0.12) return null; const off = keepOff(x, z); if (off < free) return null; const y = height(x, z), slope = steep(x, z, y); if (slope > 1.1 || luck > part * (0.18 + 1.1 * much) * dry * (1 + 2 * slope)) return null; return { x, z, y, r: big(hash(i, j, salt + 1), much), id: id(i, j) }; };
   const wet = (x, z, y, over) => y < water(x, z) + over, wood = (x, z) => cloudy(x / 130 + 4 + a, z / 130 + 9, 5, 4);
-  const small = createField({ cell: 1.9, reach: 46, seed: 40, make: stone(41, 0.62, (l, much) => 0.05 + 0.10 * l + (0.15 + 0.15 * much) * l ** 7, 1) });
-  const middle = createField({ cell: 13, reach: 300, seed: 50, make: stone(51, 0.5, (l, much) => 0.28 + 0.5 * l + (0.8 + 1.4 * much) * l ** 8, 6) });
-  const big = createField({ cell: 120, reach: 2200, seed: 60, make: stone(61, 0.62, (l) => 2.2 + 3 * l + 7 * l ** 6, 40) });
+  const small = createField({ cell: 1.9, reach: 46, seed: 40, make: stone(41, 0.62, (l, much) => 0.05 + 0.10 * l + (0.15 + 0.15 * much) * l ** 7, 1, 7) });
+  const pebbles = createField({ cell: 0.8, reach: 18, seed: 45, make: stone(46, 0.55, (l) => 0.018 + 0.03 * l + 0.05 * l ** 5, 0.6, 3.1) });
+  const middle = createField({ cell: 13, reach: 300, seed: 50, make: stone(51, 0.5, (l, much) => 0.28 + 0.5 * l + (0.8 + 1.4 * much) * l ** 8, 6, 38) });
+  const big = createField({ cell: 120, reach: 2200, seed: 60, make: stone(61, 0.62, (l) => 2.2 + 3 * l + 7 * l ** 6, 40, 420) });
   const plants = bars.life > 0.05, grown = (spread, over, share, free, salt, more) => (x, z, i, j) => { const luck = hash(i, j, salt); if (luck > 0.96) return null; if (keepOff(x, z) < free) return null; const thick = share(x, z) * (luck < share(x, z) && green ? green(x, z) : 1); if (luck > thick) return null; const y = height(x, z); if (wet(x, z, y, over) || steep(x, z, y) > 0.75 || luck > thick * step(spread, spread * 0.4, y - low)) return null; return { x, z, y, id: id(i, j), luck, ...more(i, j) }; };
-  const trees = plants && createField({ cell: 9.5, reach: 950, seed: 70, make: grown(210, 1.4, (x, z) => step(0.40, 0.66, wood(x, z) + 0.30 * (bars.life - 0.75)) * 0.92 * woods, 12, 71, (i, j) => ({ r: 1.9 + 4.2 * hash(i, j, 72) ** 1.5 })) });
+  const treesAt = (x, z) => step(0.40, 0.66, wood(x, z) + 0.30 * (bars.life - 0.75)) * 0.92 * woods;
+  const trees = plants && createField({ cell: 9.5, reach: 950, seed: 70, make: grown(210, 1.4, treesAt, 12, 71, (i, j) => ({ r: 3 + 2.6 * hash(i, j, 72) })) });
   const bushes = plants && createField({ cell: 7, reach: 150, seed: 80, make: grown(260, 0.7, (x, z) => step(0.30, 0.6, wood(x, z) + 0.2 * (bars.life - 0.75)) * 0.5 * shrubs, 3, 81, (i, j) => ({ r: 0.4 + 0.7 * hash(i, j, 82) })) });
   // (No boulders in a drowned land: they have sunk.)
   // (Reeds: thick at the edge of the water, a few tufts further up, none where it is deep or on a mountain's side.)
   const tuft = (x, z, i, j) => { const luck = hash(i, j, 91); if (luck > 0.8 || keepOff(x, z) < 1) return null; const patch = step(0.46, 0.60, cloudy(x / 7 + a, z / 7, 8, 3)), lawn = step(0.40, 0.54, cloudy(x / 19 - a, z / 19, 12, 2)); if (luck > Math.max(patch, lawn)) return null; const y = height(x, z), up = y - water(x, z), edge = step(-0.36, -0.12, up) * (1 - step(0.25, 0.7, up)), high = step(0.35, 0.7, up); if (luck > 0.75 * edge * patch + 0.6 * high * lawn || steep(x, z, y) > 0.3) return null; const by = edge > high; return { x, z, y: y - 0.03, id: id(i, j), luck, r: (by ? 0.55 : 0.7) + 0.5 * hash(i, j, 92), tall: by ? 1.5 + 1.9 * hash(i, j, 93) ** 1.5 : 0.45 + 0.5 * hash(i, j, 93) }; };
   const grass = plants && reeds ? createField({ cell: 0.62, reach: 40, seed: 90, make: tuft }) : plants && createField({ cell: 0.62, reach: 34, seed: 90, make: grown(260, 0.9, (x, z) => step(0.22, 0.5, cloudy(x / 11 + a, z / 11, 8, 3) + 0.35 * (bars.life - 0.6)), 1, 91, (i, j) => ({ r: 0.8 + 0.7 * hash(i, j, 92), tall: 0.55 + 0.7 * hash(i, j, 93) })) });
-  const all = { small, middle, big, ...(plants ? { trees, bushes, grass } : {}) };
+  const all = { pebbles, small, middle, big, ...(plants ? { trees, bushes, grass } : {}) };
   // (Where something has come down nothing stands: { x, z, r }, or null.)
   let hole = null; for (const one of [middle, big, trees, bushes]) if (one) { const { round } = one; one.round = (...how) => { const rows = round(...how); return hole ? rows.filter(({ x, z, r }) => Math.hypot(x - hole.x, z - hole.z) > hole.r + r * 0.8) : rows; }; }
   return {
     fields: all, set hole(where) { hole = where; },
+    /** How thickly trees stand round a place, 0 to 1, whether one stands just there or not; null where nothing grows at all. */
+    thick: plants ? (x, z) => { const share = treesAt(x, z) * (green ? green(x, z) : 1); if (share < 0.02 || keepOff(x, z) < 12) return 0; const y = height(x, z); return wet(x, z, y, 1.4) || steep(x, z, y) > 0.75 ? 0 : share * step(210, 84, y - low); } : null,
     /** Everything round x, z is worked out, for as long as `until` says. True when there is nothing left to do. */
-    work(x, z, until, clock) { let done = true; for (const one of [small, ...(plants ? [grass] : []), middle, ...(plants ? [bushes, trees] : []), big]) if (!one.work(x, z, until, clock)) { done = false; break; } return done; },
+    work(x, z, until, clock) { let done = true; for (const one of [pebbles, small, ...(plants ? [grass] : []), middle, ...(plants ? [bushes, trees] : []), big]) if (!one.work(x, z, until, clock)) { done = false; break; } return done; },
     /** Whether a place { x, y, z } is in a crown or a bush, or so near that its leaves fill the picture. */
     leaves: ({ x, y, z }) => Boolean(plants) && (trees.round(x, z, 7).some((one) => Math.hypot(one.x - x, (one.y + one.r * 1.5 - y) * 0.8, one.z - z) < one.r * 1.1 + 0.6) || bushes.round(x, z, 2).some((one) => Math.hypot(one.x - x, one.y + one.r * 0.5 - y, one.z - z) < one.r + 0.4)),
     /** Out of the way of the stones and trunks that stop somebody: solid.js's `clear`, for what isn't in its squares. */
