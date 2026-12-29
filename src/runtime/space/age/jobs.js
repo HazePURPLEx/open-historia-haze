@@ -30,6 +30,8 @@ import { partyOf, ROAD_PIRATES, YOU } from "./parties.js";
 import { goodAt, LINES, richOf } from "./lines.js";
 import { withMark } from "./others.js";
 import { fliesRound, flownShip, ownShipPrice } from "./pilot.js";
+import { shipWithHim } from "./shipStays.js";
+import { heIsOn } from "./whereHe.js";
 import { piratesOn } from "./pirates.js";
 import { ageOf, told, withAge } from "./record.js";
 import { roadOn } from "./roads.js";
@@ -124,7 +126,7 @@ function sourceOf(world, places, to, line, day) {
 // The month's offers, each once: what hangs there already for the same cause isn't written again.
 const offers = (world, day) => {
   const places = placesNow(world, day); if (!places.length) return world;
-  const him = fliesRound(world, day) || EARTH, had = new Set(jobsOf(world).filter((one) => !isOver(one)).map(({ kind, at, why }) => `${kind} ${at} ${why.what} ${why.id}`)), jobs = [], vessels = [];
+  const him = fliesRound(world, day) || heIsOn(world, day) || EARTH, had = new Set(jobsOf(world).filter((one) => !isOver(one)).map(({ kind, at, why }) => `${kind} ${at} ${why.what} ${why.id}`)), jobs = [], vessels = [];
   for (const cause of Object.values(CAUSES)) for (const one of cause(world, day, places)) {
     const key = `${one.kind} ${one.at.id} ${one.why.what} ${one.why.id}`; if (had.has(key) || !ruleHolds(world, JOB_KINDS[one.kind].pays)) continue; const there = daysTo(world, him, one.at.world, day); if (there === null) continue; had.add(key);
     // (Nobody has less time than it takes to get there from where he is.)
@@ -168,6 +170,7 @@ const put = (world, id, change, more = () => ({})) => withAge(world, (age) => ({
 export const withJobTaken = (world, id, { date, at }) => {
   const job = jobBy(world, id); if (job?.state !== "open" || job.until <= date) return { world, problem: "Somebody else has it now." };
   if (!flownShip(world)) return { world, problem: "You need a ship of your own first." };
+  if (!shipWithHim(world, date)) return { world, problem: "Your ship isn't here." };
   if (!job.goal.key) return { world: put(world, id, () => ({ state: "taken", by: YOU })) };
   if (at !== job.at) return { world, problem: `The loads are at ${placeCalled(world, job.at, date)}.` };
   const loaded = withLoaded(world, { key: job.goal.key, many: job.goal.many, from: job.at, job: id }); return loaded.problem ? { world, problem: loaded.problem } : { world: put(loaded.world, id, () => ({ state: "taken", by: YOU })) };
