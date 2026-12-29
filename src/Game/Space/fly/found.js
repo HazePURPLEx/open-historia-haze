@@ -1,11 +1,11 @@
 /*! Open Historia — ships he found, as they come out of their files © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The Orionis and the Raptor aren't made of plates here (ships.js): their shape, their paint with its wear, their glass and whoever sits behind it come out of files in
+// The Orionis, the Raptor and the Kestrel aren't made of plates here (ships.js): their shape, their paint with its wear, their glass and whoever sits behind it come out of files in
 // public/space-age/found-ships, made by scripts/space-age/ship-looks/bake.py. Of each: `<key>.bin`, `<key>-colour.webp`, `<key>-make.webp` (red: what shines, green: how rough, blue: how much of a
 // metal) and `<key>-face.webp` (red and green: which way it faces there, blue: how shut in it is). `foundReady(keys)` fetches them, and whoever has waited for that has the whole ship at once;
 // one made before then fills up as soon as they are there. One that was built anew plate by plate (`built`, scripts/space-age/ship-looks/build.py) is a .bin alone, without a picture to it.
 import * as THREE from "three";
 
-export const FOUND = Object.freeze(["orionis", "raptor"]), BUILT = Object.freeze(["orionis", "raptor"]);
+export const FOUND = Object.freeze(["orionis", "raptor", "kestrel"]), BUILT = Object.freeze(["orionis", "raptor", "kestrel"]);
 const FOLDER = `${import.meta.env?.BASE_URL || "/"}space-age/found-ships/`, had = new Map(), going = new Map();
 
 // { long, engines: [{ at, r, long }], muzzles, glow, parts: { hull, glass, rest } } out of the .bin, each part a shape. `hull` and `glass` lie on the pictures (`uv`); `rest`, and all of one that was built, has its own colour (`tone`) and what it is like (`stuff`: rough, metal, light, and of one that was built how open it lies there; `lamp`: how much of its own lamps falls on it).

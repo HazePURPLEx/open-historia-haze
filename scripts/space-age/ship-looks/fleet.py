@@ -10,9 +10,7 @@ BLUE, WARM = (0.45, 0.72, 1.0), (1.0, 0.5, 0.18)
 # Of each: its length; how long the model was held to be when the numbers were read off it (`read`); `cut`: what lies behind this is no part of it; `turn`: how far it lies askew (degrees); its engines (x, y, z, radius: x right, y ahead,
 # z up, in metres of `read`); `band`: where it wears the colour of its side; `decks`: how much of its sides is lit; `near`, `far`: how many triangles; `bits`: how many small works; `masts`, `lamps`.
 SHIPS = {
-    # (Its Flagship and its Cruiser are built plate by plate, and so is the ship of the Kessari: flagship.py, cruiser.py, kessari.py.)
-    # (The Raptor, as its fighters: jj's own can be bought, white.py.)
-    "navy-escort": dict(file="ne6", long=100, read=100, turn=-2.3, near=18000, far=2600, bits=260, bit=0.8, decks=0.35, tower=5, band=[(20, 22.4), (17.8, 19)], tone=0.2, scale=3, light="", engines=[(2.5, -49.6, -3.3, 1.9), (13.5, -35.2, -3.4, 1.25)], masts=[(1, -30, 5), (3, 10, 3)], lamps=[(18.5, -27, -3, "side"), (0, -22, 11, "red")]),
+    # (All of its own are built plate by plate, and so is the ship of the Kessari: flagship.py, cruiser.py, kessari.py.)
     # Those of others. Whose they are is not settled: that will stand in fleetShips.js, so nothing here says it. (An engine without a `y`: its edge is looked for. `other`: its left half is the good one. `bright`: how light its plates are at least. `shines`: the colour of its lights instead of their own, with `green` only of the green ones. `bare`: its engines have mouths of their own.)
     **{name: dict(dict(read=100, near=26000, far=2600, bits=0, decks=0, tower=999, band=[], scale=3, light="own", glow=1.6, bare=True, masts=[], lamps=[], wear=0.2, grime=0.35, lines=False), **q) for name, q in {
         "shadow": dict(file="shadow", long=170, bright=0.085, light="fire", glow=2.4, tint=(1, 0.25, 0.08), engines=[(0, None, 3, 2.4)]),

@@ -128,9 +128,11 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-29",
     banners: [{
-      title: "The fighters of your fleets",
+      title: "Three more ships, built anew",
       items: [
         "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
+        "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
+        "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
         "Size, speed and guns are as before.",
       ],
     }, {
