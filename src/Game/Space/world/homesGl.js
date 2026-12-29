@@ -97,7 +97,7 @@ export const HOMES = Object.freeze({
   14: { reach: 1.16, head: UNTURNED + `
     // (Lamps, a few points of the screen each however near he is.)
     float lamps_(vec3 w){float e_=log2(R/1.5),f=floor(e_),a=st(.80,.93,n3(w*exp2(f)+3.)),b=st(.80,.93,n3(w*exp2(f+1.)+3.));return mix(a,b,fract(e_));}
-    float canyon(vec3 w,int o_){vec3 b=w+(vec3(fbm(w*2.1,5),fbm(w*2.1+9.,5),fbm(w*2.1+17.,5))-.5)*.62;return ridge(b*1.45+3.,o_)*.66+ridge(b*4.3+1.,o_)*.34;}
+    float canyon(vec3 w,int o_){vec3 b=w+(vec3(fbm(w*2.1,5),fbm(w*2.1+9.,5),fbm(w*2.1+17.,5))-.5)*.62+(vec3(fbm(w*13.+1.,2),fbm(w*13.+8.,2),fbm(w*13.+15.,2))-.5)*.075;return ridge(b*1.45+3.,o_)*.66+ridge(b*4.3+1.,o_)*.34;}
     // (How high it stands: tableland, cut down in steps to the floor. hold_: how much of a town lies there: they keep to the rims and the upper steps, and break up into spots at their edges.)
     float land_(vec3 w,int o_,out float cut_,out float hold_){float c0=canyon(w,o_);cut_=st(.655,.80,c0);float gully=ridge(w*17.+4.,o_),steps_=cut_*4.+(gully-.6)*.9*cut_*(1.-cut_)*4.,s=clamp((floor(steps_)+st(.30,1.,fract(steps_)))/4.,0.,1.);float h_=fbm(w*9.,o_)*.22+(gully-.6)*.16*(1.-cut_*.7)-s;
       hold_=st(.03,.12,cut_)*st(.62,.30,cut_)*st(.51,.60,fbm(w*21.+13.,4));if(hold_>0.)hold_*=st(.44,.62,hold_*.30+.70*fbm(w*150.+3.,o_));return h_;}`, ground: `
