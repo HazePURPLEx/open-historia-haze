@@ -60,3 +60,8 @@ All free for any use (CC0).
 - "Long Life Food" by Mia Pecina Zorko, Poly Haven (CC0)
 - "Brass Goblets" by Tina, Poly Haven (CC0)
 - "Wine Bottles 01" by Rico Cilliers, Jurita Burger, Poly Haven (CC0)
+
+## Where it stopped (29 December, 00:40, work paused to save usage)
+- Not seen by the graphics check yet, and not joined. After the last merge of the joined branch only tests were run: no build, no play. Before that merge the whole way was played in the built game.
+- People farther off than the nearest 16 are still simple dolls. The next step was: some of the scene maker's people, dressed as `crew.js` does, made once into light still shapes in flat colours, and used in place of `town.js` `figure`; then fewer real ones are needed near him, which also makes it quicker (a picture of the deck draws about 19 million triangles).
+- The notice's picture of the seat is from before the colours were made one; take it again, and ten seconds of walking. Tools: `/mnt/project-files/space-battles/picture-tools/` (run one browser at a time beside others: two at 1920 by 1080 and a film ran out of memory).

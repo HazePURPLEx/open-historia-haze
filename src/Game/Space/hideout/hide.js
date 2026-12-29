@@ -20,7 +20,7 @@ import { BERTHS, createYard } from "./yard.js";
 
 const FROM = `${import.meta.env?.BASE_URL || "/"}space-age/surfaces/`, CELL = 44, surface = async (name, space) => { const one = await new TextureLoader().loadAsync(`${FROM}${name}.webp`); one.wrapS = one.wrapT = RepeatWrapping; one.anisotropy = 8; if (space) one.colorSpace = space; return { value: one }; };
 // What others made and they stole is painted over in their own colours: whatever is blue, green or bright turns to rust, soot and faded red, as light or dark as it was.
-const WORN = "{vec3 d=diffuseColor.rgb;float l=dot(d,vec3(.3,.59,.11)),cool=smoothstep(.0,.35,(max(d.g*1.05,d.b)-d.r)/max(.02,max(d.g,d.b))),loud=smoothstep(.55,.95,(d.r-min(d.g,d.b))/max(.02,d.r))*smoothstep(.12,.4,d.r);d=mix(d,l*vec3(1.55,.86,.55),cool);diffuseColor.rgb=mix(d,vec3(l)*vec3(1.7,.72,.55),loud*.75);}";
+const WORN = "{vec3 d=diffuseColor.rgb;float l=dot(d,vec3(.3,.59,.11)),cool=smoothstep(.0,.35,(max(d.g*1.05,d.b)-d.r)/max(.02,max(d.g,d.b))),loud=smoothstep(.55,.95,(d.r-min(d.g,d.b))/max(.02,d.r))*smoothstep(.12,.4,d.r);d=mix(d,l*vec3(1.55,.86,.55),cool);diffuseColor.rgb=mix(d,l*vec3(1.5,.62,.45),loud);}";
 // One large shape cut into pieces by where they are, so that only what is before him is drawn, and small things only near by: `reach` metres. They share their points.
 const pieces = (shape, stuff, reach = 0) => {
   const { position } = shape.attributes, from = shape.index.array, cells = new Map(); for (let n = 0; n < from.length; n += 3) { const a = from[n], key = [position.getX(a), position.getY(a), position.getZ(a)].map((v) => Math.floor(v / CELL)).join(); let row = cells.get(key); if (!row) cells.set(key, (row = [])); row.push(a, from[n + 1], from[n + 2]); }
