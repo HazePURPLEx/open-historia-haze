@@ -8,7 +8,7 @@ import { createAct } from "./acts.js";
 
 // From where each is seen (`at`, `to`, `lens` in degrees), and the way to its star.
 const FROM = Object.freeze({
-  stone: { at: [-2.1, 1.3, 4.3], to: [-0.55, 0.3, 0.2], lens: 32, sun: [-0.3, 0.65, 0.7], hue: [0.34, 0.22, 0.15] },
+  stone: { at: [-2.1, 1.25, 3.7], to: [-0.55, 0.3, 0.2], lens: 32, sun: [-0.3, 0.65, 0.7], hue: [0.34, 0.22, 0.15] },
   comets: { at: [1.9, 1.1, 4.8], to: [0.35, 0.45, 0.2], lens: 34, sun: [-0.2, 0.25, 0.9], hue: [0.34, 0.22, 0.15] },
   thief: { at: [-0.7, 1.6, 3.7], to: [-0.25, 0.72, 0], lens: 34, sun: [0.5, 0.6, 0.62], hue: [0.3, 0.25, 0.21] },
   legion: { at: [-1.7, 1.75, 3.9], to: [-0.45, 0.6, 0.1], lens: 32, sun: [0.1, 0.75, 0.6], hue: [0.2, 0.27, 0.36], air: true },

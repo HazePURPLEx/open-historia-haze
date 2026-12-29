@@ -29,12 +29,14 @@ const smooth = (since) => Math.min(1, since * 14) * (1 - ease(0.42, 0.2, since))
 
 // Each: { lasts, about, make: () => ({ parts, works, step(s, given) }) }. `works` are looks (kit.js workOf), set by `step`; `given`: { sun, eye, tint, much, near: the way to its star in this frame }.
 const ACTS = {
-  // It burns, falls, and strikes.
+  // It burns, falls with a trail of fire, and strikes: a ring runs out over the ground, and round the crater the ground stands open and glows.
   stone: { lasts: 13, about: "world", make: () => {
-    const way = wayOf("stone"), { size, high } = HANGS.stone, work = createStone(), ground = createGround(), up = createThrown({ seed: 5 }), flash = createFlashes(3), facing = turnTo(X, way.clone().negate()), HIT = 4.6;
-    return { works: [work], parts: [ground.mesh, up.mesh, flash.mesh], step: (s, on) => {
-      const down = clamp((s - 0.8) / (HIT - 0.8)) ** 2.3, far = high - (high - 0.9) * down, at = way.clone().multiplyScalar(far), hits = [{ way, since: s - HIT, big: 1.15 }];
-      work.set({ ...on, x: at.x, y: at.y, z: at.z, size: size * (1 - 0.25 * down), facing, seconds: s, charge: ease(0.1, 1, s), much: s < HIT ? on.much : 0 }); ground.set({ ...on, hits, seconds: s }); up.set({ ...on, way, since: s - HIT, big: 1.1 }); const over = way.clone().multiplyScalar(1.16); flash.set([{ at: over, size: 1.5, much: 1.7 * blink(HIT, s, 0.55) }, { at: over, size: 0.5, much: 0.6 * blink(HIT, s, 3) }], on.much);
+    const way = wayOf("stone"), { size, high } = HANGS.stone, work = createStone(), ground = createGround(), up = createThrown({ seed: 5 }), flash = createFlashes(3), trail = createBeams(1), wave = createRipples(3), facing = turnTo(X, way.clone().negate()), HIT = 4.6;
+    return { works: [work], parts: [ground.mesh, up.mesh, flash.mesh, trail.mesh, wave.group], step: (s, on) => {
+      const down = clamp((s - 0.8) / (HIT - 0.8)) ** 2.3, far = high - (high - 0.9) * down, at = way.clone().multiplyScalar(far), hits = [{ way, since: s - HIT, big: 1.15 }], burns = ease(HIT - 1.7, 1.3, s);
+      work.set({ ...on, x: at.x, y: at.y, z: at.z, size: size * (1 - 0.25 * down), facing, seconds: s, charge: ease(0.1, 1, s), much: s < HIT ? on.much : 0 }); ground.set({ ...on, hits, seconds: s, cracks: 0.5 * ease(HIT + 0.2, 3.2, s) * (1 - 0.3 * ease(10, 3, s)) }); up.set({ ...on, way, since: s - HIT, big: 1.1 }); const over = way.clone().multiplyScalar(1.16); flash.set([{ at: over, size: 1.15, much: 1.5 * blink(HIT, s, 0.3) }, { at: over, size: 0.42, much: 0.6 * blink(HIT, s, 2.4) }, { at: way.clone().multiplyScalar(far - size * 0.8), size: 0.3 + 0.35 * burns, much: s < HIT ? 0.9 * burns : 0, tint: [1, 0.55, 0.22] }], on.much);
+      trail.set([[5, 0.3, [1, 0.32, 0.08], 0.4]].map(([long, wide, tint, much]) => ({ from: way.clone().multiplyScalar(far - size * 0.7), to: way.clone().multiplyScalar(far + long * (0.3 + burns)), wide, tint, much: much * (s < HIT ? burns : blink(HIT, s, 0.5)) })), { eye: on.eye, seconds: s, much: on.much });
+      wave.set([0, 0.5, 1.1].map((late) => { const t = s - HIT - late, wide = 0.16 + t * 0.34; return { at: way.clone().multiplyScalar(1.02 * Math.cos(wide)), size: (1.02 * Math.sin(wide)) / 0.88, much: t < 0 || wide > 1.5 ? 0 : 1.5 * on.much * Math.exp(-t * 0.75) * Math.min(1, t * 5), tint: [1, 0.62, 0.34] }; }), way);
     } };
   } },
   // Three comets let go of by their tugs, one after another.

@@ -72,7 +72,7 @@ const midway = (name) => name.replace(/^The /, "the "), first = (date) => `${dat
 const round = (value) => { const by = 10 ** Math.max(0, Math.floor(Math.log10(value || 1)) - 1); return Math.round(value / by) * by; };
 const starOn = (place) => starOf(place) || "sun";
 // (Those that belong to a star lie beside it; the Errant Moon is a world itself.)
-const BESIDE = new Set(["moon", "shore", "flare", "dark"]), near = (place) => (place === "earth" ? "orbit" : place || ""), port = (place) => (place === "orbit" ? "earth" : place);
+const BESIDE = new Set(["moon", "shore"]), near = (place) => (place === "earth" ? "orbit" : place || ""), port = (place) => (place === "orbit" ? "earth" : place);
 // Whether `to` is a world (true) or a star.
 const isWorld = (to) => to === "orbit" || to === "earth" || Boolean(placeAt(to));
 export const legSaid = ({ to, place }) => (place ? placeSaid(place) : starSaid(to));
@@ -160,7 +160,7 @@ export const weaponOrders = (world, id, { star, place = "", land = "" }, date) =
   if (at !== "sun" && !devModeOn(world) && at !== one.at && !seenOn(world, at, date)) return { no: "Nobody of yours has been to that star yet.", orders: [] };
   if (one.kind === "moon" && moonIn(world, at, id)) return { no: "There is an Errant Moon at that star already.", orders: [] };
   const road = roadFor(world, one, to, date), there = one.at === at && (!place || BESIDE.has(one.kind) || one.by === near(place)); if (!road && !there) return { no: "Nothing you have can reach it.", orders: [] };
-  const not = one.kind === "sunderer" ? (place ? spared(world, place, date) : "-") : one.kind === "winter" ? (place ? unshaded(world, place, date) : "-") : LONG[one.kind] ? (place ? untouched(world, one.kind, place, date) || (one.kind === "stone" && !land ? "-" : "") : "-") : one.kind === "seed" ? unfolded(world, at) : one.kind === "flare" ? "" : "-";
+  const not = one.kind === "sunderer" ? (place ? spared(world, place, date) : "-") : one.kind === "winter" ? (place ? unshaded(world, place, date) : "-") : LONG[one.kind] ? (place ? untouched(world, one.kind, place, date) || (one.kind === "stone" && !land ? "-" : "") : "-") : one.kind === "seed" ? unfolded(world, at) : one.kind === "flare" && !place ? "" : "-";
   const orders = [...(not ? [] : [{ key: "do", says: DOES[one.kind], due: road?.due || date }]), ...(road ? [{ key: "go", says: "Only fly there", due: road.due }] : [])];
   return { no: not && not !== "-" ? not : orders.length ? "" : "It is there already.", orders: not ? orders.map((each) => ({ ...each, says: "Fly there" })) : orders };
 };
