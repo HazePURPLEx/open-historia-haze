@@ -280,20 +280,6 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
-  // docs/integration/humanoids/PROGRESS.md: every new head of the humanoids' batch gets its line here until this one has reached players.
-  {
-    id: "2026-12-new-faces",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "New faces in the Editor",
-      items: [
-        "Maren, 28, with grey eyes, freckles and strong brows, is a new face for women. Choose her under Face when you make somebody.",
-        "Her eyes, nose, mouth and jaw can be mixed with those of the other women, and theirs with hers.",
-        "New people you meet can have her face too.",
-      ],
-    }],
-  },
   // Three giants from the owner's own Thunder Orb, Violet Wraith and Blue Planet (globes.js SPARKS, world/windsGl.js sparks, world/worldTypes.js storm).
   {
     id: "2027-01-living-storms",
@@ -549,6 +535,20 @@ const NEW_UPDATES = [
         "The gas round a black hole glows in two colours that wind into each other as it streams round and falls in, and slowly take turns.",
         "Every black hole has its own two: fire and blue for the great one in the middle of the galaxy, sea green, gold or crimson for others.",
         "Now and then a flare lights up in the gas, is drawn out into a long curl and cools.",
+      ],
+    }],
+  },
+  // docs/integration/humanoids/PROGRESS.md: every new head of the humanoids' batch gets its line here until this one has reached players.
+  {
+    id: "2026-12-new-faces",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "New faces in the Editor",
+      items: [
+        "Maren, 28, with grey eyes, freckles and strong brows, is a new face for women. Choose her under Face when you make somebody.",
+        "Her eyes, nose, mouth and jaw can be mixed with those of the other women, and theirs with hers.",
+        "New people you meet can have her face too.",
       ],
     }],
   },
