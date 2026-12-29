@@ -6,7 +6,7 @@ Brought up to date by the Main team, 29 December 2026, 17:35 London.
 | Job | Branch | State |
 | --- | --- | --- |
 | The ground of the peoples' home worlds (`homes.js`), the Hurn's first; with the Kessari, Naiun and Velune cities in sight from outside | `worlds/home-worlds` | the Hurn's ground (8) has joined; its towns from space (24) and the Ouranth's (19, mended) are being looked at; the Kessari's comes next, then the Velune's |
-| Cities for the Hurn, the Ouranth and the Ordin, the Hurn's first | `worlds/alien-cities` | DONE: 15, 17 and 20 are taken in and opened by the Main team, for one of the next versions |
+| Cities for the Hurn, the Ouranth and the Ordin, the Hurn's first | `worlds/alien-cities` | 15, 17 and 20 are taken in and opened by the Main team; they go out once the owner has said yes to their limits. Two walls of the Hurn (the Great Hold's hall, the station's furnace doors) are to be mended |
 | Six new superweapons | `worlds/superweapon-looks` | the owner has picked all six; their looks are built; rules and prices wait for the owner's yes |
 | Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | DONE: pull requests 7, 9, 10 and 11 are taken in and opened by the Main team, for one of the next versions |
 | Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | ears (22) have joined; next: heads without human ears, horns, skin |

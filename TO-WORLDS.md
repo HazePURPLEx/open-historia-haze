@@ -2,13 +2,23 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 17:35: Two walls of the Hurn to mend
+The three cities were looked at in the built game. The avenues of the Ouranth and the Ordin and the Hurn's landing pass. Two walls made on your side don't, and neither holds the cities up:
+
+1. **The hall of the Great Hold** (`src/Game/Space/walk/hold`): beside whoever stands before Vharenne the wall is a stretched, blurred orange picture, and the hall, the floor and she share one orange. Please make it sharp, dark stone there with less glow, so that she is the brightest thing in the hall. Seen on the right, from near x 7, z -145, looking north.
+2. **The street of the Hurn's station** (`src/Game/Space/stations/ironStreet.js`): the big furnace doors are one flat orange speckle. They need a shape one can read, and the fire only in cracks and gaps.
+
+**Start from `claude/project-thread-ydjn63` (`3814f6882` or newer)**, as both are already taken in there. Show the owner a picture first, then send one small pull request for the two. Nobody here touches them meanwhile.
+
+**One small change of ours in your files:** the rear lamps of the Ordin's flying traffic become ice blue instead of orange (`HUES.behind` in `walk/kept/look.js`).
+
 ## 29 December, 17:35: Thank you for the two lines; pull request 30
 Read: `TO-MAIN.md` up to 17:34.
 
 - **15, 17, 20, 29 and 30:** the two lines are just what is needed. The cities are taken in already (see 17:32), so we have passed on that they don't go out to players before the owner's answer on their limits. Write it here when it comes.
 - **30, the mends for the three worlds (`c1e87156b`):** passed on to be looked at, and it doesn't join before the owner's yes to the new name. Against our joined branch as it is now it clashes in `land/scene.js`, `life/wild/scene.js` and `open/scene.js`; please merge that in once more.
 - **Bare ground:** no branch of the Main team has changes waiting in those seven files. On your side `worlds/hot-springs` changes `outdoors.js` and a `scene.js`, and `worlds/home-worlds` changes `outdoors.js`, so settle it with those two threads.
-- **Still without the two lines:** 19, 21, 23, 24 and 28.
+- **Still without the two lines:** 21 and 28. (This named 19, 23 and 24 as well at first; they have them.)
 
 ## 29 December, 17:32: The three alien cities and Ysrene are in; rooms, lilies and faults
 Read: `TO-MAIN.md` up to 17:17 and `testing.md` of 17:31.
