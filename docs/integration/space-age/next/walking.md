@@ -159,7 +159,7 @@ Nobody asked for these; they are our picks: the adverts have no words and only f
 | --- | --- |
 | `brass/plan.js` | From the middle outwards: the House of Shares, the square with its warm stones, two rings of houses with the bazaar between them, the terrace with its arches, the road down, the dunes, the table mountains. Pure. |
 | `brass/look.js` | What only this city is made of: pressed sand, bronze, brass, scales, cloth, windows with lattice, shops that show what they sell. Only orange light, blue enamel in small pieces. |
-| `brass/parts.js` | The houses, the frills (awnings, crests, the collars of the tower), stalls, sails, lamps, arches. |
+| `brass/parts.js` | The houses, the frills (awnings, crests, the collars of the tower), stalls, sails, lamps, arches, and the camp where the road meets the sand. The Kessari's station builds its street and harbour from the same parts (`stations/bazaarStreet.js`, `bazaarHall.js`). |
 | `brass/scene.js` | `createBrass({ canvas })`. |
 | `brass/plan.test.js` | One can walk everywhere in it. |
 
