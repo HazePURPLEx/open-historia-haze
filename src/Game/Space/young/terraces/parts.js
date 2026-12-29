@@ -1,5 +1,5 @@
 /*! Open Historia — the ten places of a Berrotur house and the common record © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import { builder, circle } from "../../walk/shapes.js";
+import { builder, circle, rounded } from "../../walk/shapes.js";
 import { createSolid } from "../../walk/solid.js";
 import { surface, grey, slate, gold, teal, lamp } from "./look.js";
 import { TURN, BAY, RIM, polar, belts, ground, homes } from "./plan.js";
@@ -24,17 +24,32 @@ function house(b, { x, z, angle, high, hand }, lamps) {
   const side = (a) => 0.5 - 0.35 * cos(a) + 0.33 * hand * sin(a);
   const sill = (a) => 2.85 + 0.9 * side(a);
   const crown = (a) => 4.25 + high * side(a);
-  const band = (r, low, up, kind, colour, width, gap = 0, count = 50) =>
+  const band = (r, low, up, kind, colour, width, gap = 0, count = 40) =>
     course(b, (a, y) => at(a, y, r), gap, TURN - gap, low, up, kind, colour, count, width);
 
   // The opening is 3.6 m across for a swaying gait, with 2.85 m clear at its lowest.
   const door = 0.32;
   band(5.9, () => 0, sill, stone, grey, 0.54, door);
-  band(5.97, () => 0, () => 0.42, polish, slate, 0.15, door);
+  band(5.97, () => 0, () => 0.42, polish, slate, 0.14, door);
   band(5.99, () => 0.42, () => 0.46, metal, gold, 0, door);
   band(5.73, sill, crown, screen, teal, 0.12);
   band(6.04, (a) => sill(a) - 0.08, (a) => sill(a) + 0.13, metal, gold, 0.72);
   band(5.78, (a) => sill(a) + 0.14, (a) => sill(a) + 0.21, light, lamp, 0);
+
+  // The bearing ribs climb sideways like the gold at their temples. Each spans
+  // the whole window, bending out to hold the lip of the roof.
+  times(10, (i) => {
+    const root = door + (i + 0.5) * (TURN - 2 * door) / 10;
+    const rib = (u, t) => {
+      const k = root + hand * 0.22 * t * t + (u - 0.5) * (0.16 - 0.085 * sin(PI * t));
+      return at(k, t * (crown(k) - 0.16), 5.68 + 0.15 * t ** 3 + (0.54 + 0.21 * t ** 3) * sin(PI * u) ** 0.45);
+    };
+    b.sheet(rib, 4, 6, stone, grey);
+    b.sheet((u, t) => {
+      const [px, y, pz] = rib(0.43 + 0.14 * u, t);
+      return [px + (px - x) * 0.002, y, pz + (pz - z) * 0.002];
+    }, 1, 6, metal, gold);
+  });
   times(40, (i) => {
     const a = i * TURN / 40;
     b.bar(at(a, sill(a), 5.77), at(a, crown(a), 5.77), i % 4 ? 0.052 : 0.13, metal, gold);
@@ -47,35 +62,46 @@ function house(b, { x, z, angle, high, hand }, lamps) {
     const [px, y, pz] = at(a, crown(a) + sin(t * PI) * 0.78 + t * (0.6 - high * side(a) * 0.45), r);
     return [px - hand * t * cos(angle), y, pz + hand * t * sin(angle)];
   };
-  b.sheet((u, t) => roof(TURN * u, t), 60, 8, stone, grey, { thick: 0.32, inner: [polish, slate] });
-  band(6.53, (a) => crown(a) - 0.27, (a) => crown(a) - 0.18, metal, gold, 0, 0, 60);
+  b.sheet((u, t) => roof(TURN * u, t), 50, 6, stone, grey, { thick: 0.32, inner: [polish, slate] });
+  band(6.53, (a) => crown(a) - 0.27, (a) => crown(a) - 0.18, metal, gold, 0, 0, 50);
   times(10, (i) => {
     const a = i * BAY;
     b.sheet((u, t) => {
       const [px, y, pz] = roof(a + (u - 0.5) * 0.035, t);
       return [px, y + 0.035, pz];
-    }, 1, 8, metal, gold);
+    }, 1, 6, metal, gold);
     const [px, y, pz] = roof(a, 1);
     b.bar([px, y - 0.44, pz], [px, y + 0.13, pz], 0.12, light, lamp, { sides: 10 });
 
     // Ten stone rests, close enough to see one another across the floor.
     const turn = door + (i + 0.5) * (TURN - 2 * door) / 10;
     const [rx, , rz] = at(turn, 0, 4.42);
-    b.box(rx, rz, 0.86, 0.63, 0, 0.5, polish, slate, { turn: -turn - angle, r: 0.48, steps: 2 });
-    b.box(rx, rz, 0.82, 0.59, 0.5, 0.57, stone, grey, { turn: -turn - angle, r: 0.46, steps: 2 });
+    b.block(rounded(rx, rz, 0.86, 0.63, 0.48, -turn - angle, 2), 0, 0.5, polish, slate);
+    b.block(rounded(rx, rz, 0.82, 0.59, 0.46, -turn - angle, 2), 0.5, 0.57, stone, grey);
     b.bar(at(turn, 0.55, 5), at(turn, 1.58, 5.25), 0.26, polish, slate, { r2: 0.18 });
     b.bar(at(turn, 1.57, 5.25), at(turn, 1.64, 5.26), 0.185, light, lamp);
   });
+  // One swept stone lintel projects out over the two rows of household stones.
+  b.sheet((u, v) => {
+    const a = (u - 0.5) * 1.64, reach = 1.58 * sin(PI * u) ** 2;
+    return at(a, 3.12 + 0.34 * sin(PI * u) + 0.22 * v, 5.68 + (0.4 + reach) * (1 - v));
+  }, 24, 2, polish, slate, { thick: 0.16 });
   for (const s of [-1, 1]) {
     const a = s * door;
     b.bar(at(a, 0, 5.7), at(a, sill(a), 5.7), 0.29, polish, slate, { sides: 14 });
     b.bar(at(a, 0.24, 5.97), at(a, 2.69, 5.97), 0.046, light, lamp);
+    b.sheet((u, v) => {
+      const q = (s > 0 ? u : 1 - u) * 11 - 1;
+      return at(a + s * (0.09 + q * 0.056), 1.28 + 0.32 * sin(q * 0.48) + (v - 0.5) * 0.29, 6.14);
+    }, 12, 1, polish, slate, { thick: 0.28 });
     times(10, (i) => {
-      const k = a + s * (0.1 + i * 0.058), y = 1.28 + 0.32 * sin(i * 0.48);
-      b.bar(at(k, y, 5.88), at(k, y, 5.98), 0.07, metal, gold);
-      b.bar(at(k, y, 5.98), at(k, y + 0.035, 5.99), 0.049, light, lamp);
+      const k = a + s * (0.09 + i * 0.056), y = 1.28 + 0.32 * sin(i * 0.48);
+      b.bar(at(k, y, 5.88), at(k, y, 6.21), 0.07, metal, gold);
+      b.bar(at(k, y, 6.21), at(k, y + 0.035, 6.22), 0.049, light, lamp);
     });
   }
+  // The ten resting places share the light at the centre of the room.
+  for (const r of [1.05, 1.32]) b.band(circle(x, z, r, 40), circle(x, z, r - 0.055, 40), 0.014, light, lamp);
   b.band(circle(x, z, 3.2, 50), circle(x, z, 3.12, 50), 0.012, metal, gold);
   lamps.push(at(0, 2.35, 6.15), [x, 2.8, z]);
 }
@@ -88,10 +114,19 @@ function court(b, lamps) {
       const lift = sin(PI * t), r = 12.4 - 8.25 * lift * lift + u * (1.1 + 1.3 * lift);
       return point(r, a + 0.155 * cos(PI * t), 19 * lift + u * lift * 0.8);
     };
-    b.sheet(arch, 3, 36, stone, grey, { thick: 0.58 });
+    b.sheet(arch, 2, 36, stone, grey, { thick: 0.58 });
     for (const u of [0.12, 0.87]) {
-      b.sheet((s, t) => arch(u + 0.04 * s, t), 1, 36, metal, gold, { thick: 0.065 });
+      b.sheet((s, t) => {
+        const [x, y, z] = arch(u + 0.045 * s, t);
+        return [x - 0.04 * cos(a) * cos(PI * t), y + 0.04 * sin(PI * t), z + 0.04 * sin(a) * cos(PI * t)];
+      }, 1, 36, light, lamp);
     }
+    // One unbroken thread of light down the outward edge of each vault.
+    b.sheet((s, t) => {
+      const [x, y, z] = arch(1.015, t);
+      const shift = (0.18 + s * 0.22) * cos(PI * t);
+      return [x + shift * cos(a), y - 0.2 * sin(PI * t), z - shift * sin(a)];
+    }, 1, 36, light, lamp, { both: true });
     // Waist-high reading surfaces and ten recessed tally bands per bay.
     const span = (r, lo, hi, kind, colour, depth) =>
       course(b, (k, y) => point(r, k, y), a - 0.19, a + 0.19, () => lo, () => hi, kind, colour, 12, depth);
@@ -106,14 +141,22 @@ function court(b, lamps) {
     });
     lamps.push(point(6.6, a, 1.75));
   });
+  // The loops carry a continuous high register of paired tallies. The alternating
+  // pitches let light in between the two ribbons.
+  for (const s of [-1, 1]) {
+    const line = (a) => 11.7 + s * 1.52 * sin(5 * a);
+    const wrap = (a, y) => point(13.6 - 7.9 * (y / 19) ** 2, a, y);
+    course(b, wrap, 0, TURN, line, (a) => line(a) + 0.72, record, slate, 180, 0.49);
+    course(b, wrap, 0, TURN, (a) => line(a) + 0.72, (a) => line(a) + 0.83, light, lamp, 180, 0.51);
+  }
   b.lathe(0, 0, [[18.5, 4.45], [19.2, 4.45], [19.2, 3.85], [18.5, 3.85], [18.5, 4.45]], metal, gold, { sides: 80 });
   b.lathe(0, 0, [[18.48, 4.33], [18.48, 3.95]], light, lamp, { sides: 80 });
   for (const r of [2, 4.4, 6.8, 8.2, 11.3, 15.8]) b.band(circle(0, 0, r, 120), circle(0, 0, r - 0.085, 120), 0.014, metal, gold);
 }
 
-// Shelves along the pools. A frond is made of individual folded leaflets, 8–17 cm long.
+// Shelves along the pools. A frond is made of individual folded leaflets, 9–18 cm long.
 function garden(b, x, z, phase) {
-  times(8, (j) => {
+  times(6, (j) => {
     const a = j * 2.4 + phase;
     const stem = (t) => [x + 0.74 * t * t * sin(a), 0.23 + (1.4 + 0.34 * cos(j * 5)) * t - 0.66 * t ** 3, z + 0.74 * t * t * cos(a)];
     times(4, (k) => b.bar(stem(k / 4), stem((k + 1) / 4), 0.012, leaf, teal, { sides: 3 }));
@@ -135,6 +178,22 @@ function streets(b, lamps) {
       b.band(circle(0, 0, r - 0.06, 320), circle(0, 0, r - 0.1, 320), h + 0.01, metal, gold);
     }
   }
+  // Two thin inlays unite all ten crossings with the court. The straight runs
+  // are split at each change of slope so they stay flush with the paving.
+  times(10, (i) => {
+    const a = i * BAY;
+    for (const s of [-1, 1]) {
+      const cuts = [14, 17, 30, 50, 63, 85];
+      for (let j = 1; j < cuts.length; j++) {
+        const ribbon = (offset, width, y, kind, colour) => b.sheet((u, v) => {
+          const r = cuts[j] * (1 - v) + cuts[j - 1] * v, d = s * offset + width * (u - 0.5);
+          return [r * sin(a) + d * cos(a), ground(0, r) + y, r * cos(a) - d * sin(a)];
+        }, 1, 1, kind, colour);
+        ribbon(1.51, 0.31, 0.018, polish, slate);
+        ribbon(1.51, 0.07, 0.025, metal, gold);
+      }
+    }
+  });
   for (const { inner, outer, level, gap } of belts) {
     times(10, (i) => {
       const a = i * BAY, begin = a + gap, end = a + BAY - gap;
@@ -148,8 +207,8 @@ function streets(b, lamps) {
       strip(inner, outer, a - gap, a + gap, rise, paving, grey, 16);
       strip(inner, outer, begin, end, () => level - 0.17, water, teal, 32);
       for (const [r, top] of [[inner, level + 1.6], [outer, level]]) {
-        course(b, (k, y) => point(r, k, y), begin, end, () => level - 0.5, () => top + 0.38, polish, slate, 32, 0.32);
-        course(b, (k, y) => point(r + 0.01, k, y), begin, end, () => top + 0.34, () => top + 0.39, light, lamp, 32, 0.35);
+        course(b, (k, y) => point(r, k, y), begin, end, () => level - 0.5, () => top + 0.38, polish, slate, 24, 0.32);
+        course(b, (k, y) => point(r + 0.01, k, y), begin, end, () => top + 0.34, () => top + 0.39, light, lamp, 24, 0.35);
       }
       for (const s of [-1, 1]) {
         const edge = a + gap * s;
@@ -159,8 +218,8 @@ function streets(b, lamps) {
         b.bar(ramp(inner, 0.57), ramp(outer, 0.57), 0.042, light, lamp);
         for (const r of [inner, outer]) {
           const [x, y, z] = ramp(r, 0);
-          b.lathe(x, z, [[y - 0.2, 0.27], [y + 1, 0.27], [y + 1, 0]], polish, slate);
-          b.lathe(x, z, [[y + 1, 0.23], [y + 1.23, 0.23], [y + 1.28, 0.17], [y + 1.28, 0]], light, lamp);
+          b.lathe(x, z, [[y - 0.2, 0.27], [y + 1, 0.27], [y + 1, 0]], polish, slate, { sides: 10 });
+          b.lathe(x, z, [[y + 1, 0.23], [y + 1.23, 0.23], [y + 1.28, 0.17], [y + 1.28, 0]], light, lamp, { sides: 10 });
           lamps.push([x, y + 1.35, z]);
         }
       }
@@ -193,11 +252,33 @@ export function town() {
     build((b) => times(10, (i) => {
       for (const f of [0.33, 0.67]) {
         const a = (i + f) * BAY, [x, z] = polar(outer + 1.45, a);
-        b.lathe(x, z, [[0, 0.77], [0.32, 0.89], [0.36, 0.84], [0.36, 0]], polish, slate);
+        b.lathe(x, z, [[0, 0.77], [0.32, 0.89], [0.36, 0.84], [0.36, 0]], polish, slate, { sides: 14 });
         garden(b, x, z, i + f);
       }
     }), level);
   }
+  // Paired crown ferns grow on the outer street at the heads of the ramps.
+  build((b) => times(10, (i) => {
+    for (const s of [-1, 1]) {
+      const [x, z] = polar(71, BAY * i + s * 0.053);
+      b.lathe(x, z, [[0, 1], [0.37, 1.05], [0.41, 0.95], [0.41, 0]], polish, slate);
+      b.lathe(x, z, [[0.31, 1.06], [0.36, 1.06]], metal, gold);
+      garden(b, x, z, i + s);
+      const trunk = (t) => [x + s * 0.32 * sin(t * PI), 0.38 + 3.15 * t, z + 0.28 * t];
+      times(6, (j) => b.bar(trunk(j / 6), trunk((j + 1) / 6), 0.21 - j * 0.02, polish, slate, { r2: 0.19 - j * 0.02, sides: 8 }));
+      times(13, (j) => {
+        const a = 2.4 * j + i, wide = 1.55 + 0.4 * cos(5 * j);
+        const stem = (t) => [x + wide * t * sin(a), 3.49 + (2.6 + 0.89 * sin(j * 6.9)) * t - 3.1 * t * t, z + 0.28 + wide * t * cos(a)];
+        times(5, (k) => b.bar(stem(k / 5), stem((k + 1) / 5), 0.024, leaf, teal, { sides: 3 }));
+        times(26, (k) => {
+          const t = 0.04 + k / 28, [px, y, pz] = stem(t), side = k % 2 ? 1 : -1;
+          const w = (0.11 + 0.16 * sin(PI * t)) * side, dx = w * cos(a), dz = -w * sin(a);
+          const tip = (f, d) => [px + dx * f + d * sin(a), y + 0.26 * f - 0.38 * f * f + d * (1 - t), pz + dz * f + d * cos(a)];
+          b.quad([tip(0, 0), tip(0.45, 0.13), tip(1, 0.11), tip(0.58, -0.04)], leaf, teal, { both: true });
+        });
+      });
+    }
+  }));
   return { shapes, lamps, solid };
 }
 

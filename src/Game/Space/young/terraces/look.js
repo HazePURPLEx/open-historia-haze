@@ -84,10 +84,29 @@ if(k==${surface.stone}.) {
   shine=groove*(.25+night);
 } else if(k==${surface.water}.) {
   float wave=veins(p*vec2(1.3,5.4));
-  float f=pow(1.-abs(normalize(cameraPosition-here).y),3.);
+  vec3 ray=normalize(here-cameraPosition);
+  float f=pow(1.-abs(ray.y),3.);
+  // Intersect the reflected view with the two circular banks. Their height and
+  // the wave slope decide how much of the sky the still water can return.
+  if(r<86.) {
+    float inner=r<40.?17.:50., outer=inner+13.;
+    vec2 across=normalize(ray.xz+vec2(.0001));
+    float along=dot(here.xz,across);
+    float chord=along*along-r*r;
+    bool uphill=along<0. && chord+inner*inner>0.;
+    float run=uphill ? -along-sqrt(max(.0,chord+inner*inner)) : sqrt(max(.0,chord+outer*outer))-along;
+    float height=run*(abs(ray.y)/max(.001,length(ray.xz))+.095*(wave-.5));
+    float line=height-(uphill?2.14:.54);
+    float blur=.065+.022*run;
+    f*=.16+.84*smoothstep(-blur,blur,line);
+    shine+=exp(-abs(line)/blur)*(.23+.63*night);
+  }
   c*=.37+.72*wave;
   totalEmissiveRadiance+=mix(vec3(.37,.66,.74),vec3(.056,.13,.16),night)*f*(.45+wave);
   gloss=.19;
+} else if(k==${surface.leaf}.) {
+  c*=1.22+.72*grain(p*2.);
+  totalEmissiveRadiance+=c*(.15-.1*night);
 } else if(k==${surface.polish}.) {
   c*=.68+.64*veins(p*vec2(2.,.25)); gloss=.38;
 }

@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createWalker } from "../../walk/walker.js";
-import { town } from "./parts.js";
+import { town, valley } from "./parts.js";
 import { ground, start, RIM, BAY, polar, homes } from "./plan.js";
 
 const { shapes, solid } = town();
@@ -63,5 +63,10 @@ test("finite geometry, own material range and room for the shadow pass", () => {
     const kind = g.attributes.stuff;
     for (let i = 0; i < kind.count; i++) assert.ok(kind.getX(i) >= 100);
   }
-  assert.ok(triangles * 2 < 900000, `${triangles} before shadows`);
+  // The landscape and sky draw once. Count the whole town a second time for
+  // the initial shadow map, plus the sky sphere and full-screen finish passes.
+  const landscape = valley();
+  const worst = 2 * triangles + landscape.index.count / 3 + 48 * 24 * 2 + 64;
+  assert.ok(worst < 900000, `${worst} with shadows and landscape`);
+  landscape.dispose();
 });
