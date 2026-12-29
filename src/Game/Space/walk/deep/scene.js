@@ -1,5 +1,5 @@
 /*! Open Historia — the city of the Naiun under the sea, drawn to walk through © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Nothing in the game opens this yet. It gives what ../scene.js createWalk gives. Down here it is always dark: the hour only changes how much blue comes down from above (`hourAt`), and the
+// Opened by Game/Space/cities/. It gives what ../scene.js createWalk gives. Down here it is always dark: the hour only changes how much blue comes down from above (`hourAt`), and the
 // lamps burn day and night, so Game/Space/talk/night.js is made with `own: false` and told dark(1).
 import { AmbientLight, Color, DirectionalLight, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Scene, SphereGeometry, Vector3, WebGLRenderer } from "three";
 import { lookOf } from "../../talk/night.js";

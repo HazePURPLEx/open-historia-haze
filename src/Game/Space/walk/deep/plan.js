@@ -1,5 +1,5 @@
 /*! Open Historia — the city of the Naiun on the floor of a dark sea: what stands where, and how deep the ground lies © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Nothing in the game opens this yet. Pure, metres, x east and z south; the city's floor lies level at 0. In the middle stands the great tree of the Naiun with the hall of both thrones
+// Opened by Game/Space/cities/. Pure, metres, x east and z south; the city's floor lies level at 0. In the middle stands the great tree of the Naiun with the hall of both thrones
 // between its roots, round it the court, then a ring of smaller trees with homes in them, then homes on the ground. In the south the floor ends at the black trench.
 import { hash, mix, step } from "../../ground/land.js";
 

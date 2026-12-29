@@ -151,7 +151,7 @@ Nobody asked for these; they are our picks: the adverts have no words and only f
 
 ## A round city of the Kessari
 
-`brass/` is a city of its own in the desert, on a round drum of stone. Nothing in the game opens it yet. It gives what `createWalk` gives, so the walker, the people and the evening (`talk/night.js`) are the same.
+`brass/` is a city of its own in the desert, on a round drum of stone. `cities/` opens it. It gives what `createWalk` gives, so the walker, the people and the evening (`talk/night.js`) are the same.
 
 | File | What it does |
 | --- | --- |
@@ -188,7 +188,7 @@ Our picks, nobody asked for them: from when on a town turns green; one plot in t
 Our picks, nobody asked for them: how many there are and where; that they wait; that the machines' work is only to look at (no goods are counted, nothing is dug); that nobody can ride in or shoot them yet.
 ## The city of the Naiun under the sea (`src/Game/Space/walk/deep/`)
 
-After jj's model Iridescent Nexus Habitat. **Nothing in the game opens it yet.** It gives what `walk/scene.js` gives, so the same walker can use it.
+After jj's model Iridescent Nexus Habitat. `cities/` opens it. It gives what `walk/scene.js` gives, so the same walker can use it.
 
 - `plan.js`: what stands where. In the middle the great tree with the hall of both thrones between its roots, round it the court, eight smaller trees, a ring, twelve homes on the ground, four ways; in the south a lookout over the black trench, with more of the city down there.
 - `grown.js`: limbs that melt into each other (a skin found on a grid of cells). Everything built is made with it.
@@ -201,7 +201,7 @@ After jj's model Iridescent Nexus Habitat. **Nothing in the game opens it yet.**
 
 ## The floating town of the Velune (`src/Game/Space/walk/dusk/`)
 
-After jj's model Elysia, a round walled town that floats. **Nothing in the game opens it yet.** It gives what `walk/scene.js` gives, so the same walker can use it.
+After jj's model Elysia, a round walled town that floats. `cities/` opens it. It gives what `walk/scene.js` gives, so the same walker can use it.
 
 - `plan.js`: what stands where. In the middle the First Lamp over the floor they dance on, round it two rings of lantern houses with a street between them, a walk along the edge, four ways; in the south a bridge to a landing. Twenty-eight houses of seven kinds (lantern houses, two halls, workshops with silk hung to dry, cocoons, low ones with spread wings) and four watch towers; thirteen far islands.
 - `look.js`: materials 84 to 94, and the sky. Cream, lavender and dusk violet; the only light is amber.
@@ -210,3 +210,12 @@ After jj's model Elysia, a round walled town that floats. **Nothing in the game 
 - Test page: `scripts/space-age/walk-test/dusk.js`. Test: `plan.test.js` (floor, street, edge, four ways, landing and every door can be walked to; the rails hold).
 - Drawn: 0.68 to 1.16 million triangles, up to 70 calls. Speed on a real graphics card is not known.
 - Not there yet: their people, flying, going into the houses.
+
+## Into the cities of the great peoples (29 December)
+
+`src/Game/Space/cities/`: `CityWalk.jsx` (the screen), `inCity.js` (picture, people and whoever walks), `streets.js` (which picture, where he comes in). Which world has a city, who is about and what they say: `runtime/space/age/greatCities.js` and `FOLK` in `races.js`.
+
+- He gets in from his ship once it has landed on that world (F), or from the small card of the world on the map while he is there. The people have to be met first.
+- `F` or the button brings him back to his ship where it stands, Esc to the map.
+- Nothing is bought, fought or written down there, and no AI is asked.
+- One more city: a row in `CITIES`, one in `STREETS`, and people in `FOLK`.
