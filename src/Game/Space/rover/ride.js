@@ -2,6 +2,7 @@
 import { Vector3 } from "three";
 import { ROVER } from "../human/rover.js";
 import { clearAt, drive, fits, point, vehicle } from "./drive.js";
+import { trail } from "./trail.js";
 import { buildRover } from "./model.js";
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -66,9 +67,10 @@ export function chase(camera, car, land, orbit, tilt) {
 export function createRide(walk, land, ship, door, gravity) {
   const spot = parking(door, ship, land);
   if (!spot) return null;
-  let car = vehicle(spot, land, gravity);
+  const car = vehicle(spot, land, gravity);
   const model = buildRover(car, walk.outside);
   walk.scene.add(model.group);
+  const tracks = trail(walk, land);
   let driving = false, orbit = 0, tilt = 0;
   const near = me => !me.air && Math.abs(me.y - car.y) < 1.8 && distance(me, car) < 3.6;
   const stopped = () => Math.abs(car.speed) < 0.25 && car.contacts >= 3;
@@ -103,8 +105,9 @@ export function createRide(walk, land, ship, door, gravity) {
           tilt = Math.max(-2, Math.min(6, tilt - dy * 5));
         },
         step(dt, held) {
+          tracks.step(dt, car);
           if (!driving) return walker.step(dt, held);
-          drive(car, land, held, dt);
+          drive(car, land, held, dt, tracks.leave);
           Object.assign(walker.me, { x: car.x, y: car.y, z: car.z, turn: forward(car.yaw), up: 0, vx: 0, vy: 0, vz: 0 });
           model.show();
           return walker.me;
@@ -113,16 +116,17 @@ export function createRide(walk, land, ship, door, gravity) {
     },
     camera() { if (driving) chase(walk.camera, car, land, orbit, tilt); },
     move(to) {
+      tracks.reset();
       const p = to.at(new Vector3(car.x, car.y, car.z));
       const v = to.way(new Vector3(Math.sin(car.yaw), 0, Math.cos(car.yaw)));
       const yaw = Math.atan2(v.x, v.z);
       Object.assign(car, { x: p.x, y: p.y, z: p.z, yaw });
       for (const w of car.wheels) {
         const at = to.at(new Vector3(w.x, w.height, w.z));
-        Object.assign(w, { x: at.x, height: at.y, z: at.z, previous: undefined });
+        Object.assign(w, { x: at.x, height: at.y, z: at.z, last: null, previous: undefined });
       }
       model.show();
     },
-    dispose: model.dispose,
+    dispose() { tracks.dispose(); model.dispose(); },
   };
 }

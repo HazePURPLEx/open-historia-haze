@@ -109,11 +109,12 @@ function step(car, land, held, dt) {
 }
 
 // Keep the longest advance under 20 cm, including on a slow renderer.
-export function drive(car, land, held, dt) {
+export function drive(car, land, held, dt, leave) {
   car.time += dt;
   while (car.time + 1e-10 >= STEP) {
     step(car, land, held, STEP);
     suspension(car, land, STEP);
+    leave?.(car);
     car.time -= STEP;
   }
 }

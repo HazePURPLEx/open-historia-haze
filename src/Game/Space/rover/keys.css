@@ -13,3 +13,13 @@
 .oh-rover-keys kbd:not(:first-child) { margin-left: .5rem; }
 .oh-rover-enter kbd { color: var(--gold); }
 .oh-walk:has(.oh-rover-keys) :is(.oh-walk-keys, .oh-walk-arms, .oh-walk-how) { display: none; }
+@media (max-width: 70rem) {
+  .oh-walk-said:has(.oh-rover-keys) {
+    bottom: 1rem;
+    left: 50%;
+    text-align: center;
+    top: auto;
+    transform: translateX(-50%);
+    width: max-content;
+  }
+}

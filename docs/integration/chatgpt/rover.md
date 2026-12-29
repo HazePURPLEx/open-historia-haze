@@ -25,3 +25,11 @@ How to play — land, use E to leave the ship, approach on foot, E to board. W d
 Tests — all 8 rover tests pass. The first Space run passed all 292 tests discovered before the last 3 were added. Chromium reached a lunar landing. Visual and input checks still in progress.
 
 Next — dust, tracks, look at the pictures, verify the controls and physical fit on Moon, Mars and Nova Prime, record the drive and run the full suite. Player notice and key text still due in #3.
+
+## 3. Show the tyre marks and dust
+
+Checkpoint 2 is 92d1640. Done — rover/trail.js leaves paired, shaped prints at 18 cm intervals on dry ground from the trailing wheels. It recycles 1,200 prints and 280 dust particles. Dust falls with the world's pull. Traces clear when the landing scene changes its local coordinate origin or the ship lifts off. The key strip moves below the view on narrower screens after an overlap seen on Mars.
+
+Tests — all 9 rover tests pass, including loss of contact, buffer limits and dust settling. In a Chromium test scene using createLanding, createAfoot, useFoot, FootScreen and useSeat, the Kestrel stood on Mars. Walked up, pressed E, drove, toggled M and Tab, braked and exited. Both overlays paused movement. The first Moon capture reached the ground but timed out drawing the picture.
+
+Open — repeat the capture with effects on all three worlds. The full suite is running. Verify visual quality, list any limitations and attach the captures to #3. No Windows run yet. To test locally, use the steps in section 2 and the tests in section 1.

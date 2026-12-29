@@ -9,7 +9,7 @@ import { beside, chase, createRide } from "./ride.js";
 
 const land = { solid: createSolid(), ground: () => 0, sea: () => -100 };
 const ship = { x: 0, z: 0 }, door = { x: 7, z: 7, turn: 0 };
-const walk = { scene: new Group(), camera: new PerspectiveCamera() };
+const walk = { all: {}, renderer: { domElement: { height: 600 } }, scene: new Group(), camera: new PerspectiveCamera() };
 
 test("the original cabin and six separate tyres keep their metre scale", () => {
   const r = createRide(walk, land, ship, door, 3.71);
@@ -60,4 +60,24 @@ test("a ridge and the ground behind it cannot swallow the chase camera", () => {
   const eye = walk.camera.position;
   assert.ok(eye.y > ground(eye.x, eye.z) + 0.8);
   assert.ok((eye.y + 1.55) / 2 > 5);
+});
+
+test("only tyres in contact leave tracks, the trail is bounded and dust settles", () => {
+  const r = createRide(walk, land, ship, door, 3.71);
+  const walker = r.controls(createWalker({ ...beside(r.car, land), ...land }));
+  r.use(walker.me);
+  const [, marks, dust] = walk.scene.children;
+  r.car.y += 4;
+  r.car.speed = 8;
+  walker.step(0.5, { ahead: true });
+  assert.equal(marks.geometry.drawRange.count, 0);
+  walker.step(3, { ahead: true });
+  walker.step(0.1, { ahead: true });
+  assert.ok(marks.geometry.drawRange.count > 0 && dust.visible);
+  walker.step(10, { ahead: true });
+  assert.equal(marks.geometry.drawRange.count, marks.geometry.index.count);
+  walker.step(6, { jump: true });
+  walker.step(3, {});
+  assert.ok(!dust.visible);
+  r.dispose();
 });
