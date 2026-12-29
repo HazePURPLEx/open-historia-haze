@@ -32,11 +32,15 @@ SHIPS = {
         "starfire": dict(file="starfire", paint="rust", long=110, near=34000, bright=0.05, tint=(1, 0.45, 0.15), engines=[(4.4, None, 5.2, 1.5), (17.5, None, 1.2, 1.9)]),
         "talon": dict(file="talon", long=60, smooth=True, tint=(1, 0.68, 0.25), paint="leaf", engines=[(6.2, None, -6.3, 1.3)]),
         "runeblade": dict(file="runeblade", long=90, shift=4, sign=True, tint=(0.33, 0.78, 1), paint="field", engines=[(3.5, None, 0, 1.6)]),
+        "glasswing": dict(file="glasswing", long=60, turn=-90, metal=0.05, metal_most=0.12, smooth=True, paint="velune", tint=(1, 0.62, 0.22), engines=[]),
+        "leviathan": dict(file="leviathan", long=30, turn=-90, paint="naiun", tint=(0.35, 0.75, 1), engines=[]),
         "exotic": dict(file="exotic", long=200, near=34000, tint=(0.6, 0.7, 1), engines=[]),
     }.items()},
 }
 # Each people's own three (graphics-check/COLOURS.md): of its darkest plates, of those a little lighter and of its lightest, each with how much lighter than usual a plate is to be that; and the one light it has.
 PEOPLES = {
+    "velune": ((0.135, 0.098, 0.145), (0.35, 0.29, 0.375), 0.10, (0.47, 0.41, 0.31), 0.5, (0.90, 0.40, 0.055)),
+    "naiun": ((0.011, 0.020, 0.052), (0.085, 0.058, 0.135), 2.2, (0.10, 0.24, 0.38), 6, (0.20, 0.62, 0.92)),
     "ennu": ((0.0042, 0.0048, 0.0056), (0.030, 0.034, 0.040), 2.4, (0.075, 0.084, 0.095), 8, (0.40, 0.68, 0.80)),
     "night": ((0.0075, 0.0085, 0.026), (0.07, 0.049, 0.187), 2.5, (0.42, 0.43, 0.52), 8, (0.35, 0.07, 1.0)),
     "ordin": ((0.022, 0.026, 0.030), (0.085, 0.10, 0.115), 2.2, (0.26, 0.29, 0.32), 6, (0.62, 0.80, 1.0)),
@@ -110,7 +114,7 @@ if size:
     if S.get("shines"): most, least = c.max(-1), c.min(-1); w = np.clip((most - least) / (most + 1e-4) * 2.2 - 0.3, 0, 1) * ((c.argmax(-1) == 1) if S.get("green") else 1); c = c * (1 - w[..., None]) + np.array(S["shines"]) * (most * w)[..., None]
     if S.get("paint"): c = painted_anew(S["paint"], c, lit[..., 0], baked(t.nodes.new("ShaderNodeNewGeometry").outputs["Position"]))
     print("TONE", usual, np.round(np.percentile(c[grey > 0.002], [5, 50, 95]), 3)); colour = np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - 0.055); much = p.inputs["Emission Strength"].links[0].from_node.inputs[0].links[0].from_socket if S["light"] else 0.0
-    made_ = baked(joined(much, source("Roughness"), source("Metallic"))); made_[..., 2] = np.maximum(made_[..., 2], S.get("metal", 0.45)); ao = t.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 8; ao.inputs["Distance"].default_value = S["long"] * 0.03; shut = baked(ao.outputs["AO"])[..., 0]
+    made_ = baked(joined(much, source("Roughness"), source("Metallic"))); made_[..., 2] = np.clip(made_[..., 2], S.get("metal", 0.45), S.get("metal_most", 1)); ao = t.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 8; ao.inputs["Distance"].default_value = S["long"] * 0.03; shut = baked(ao.outputs["AO"])[..., 0]
     if S.get("lines"): made_[..., 0] = np.clip(made_[..., 0] - 0.3, 0, 1) * (1 - wide_of(np.maximum(lit[..., 0] * 1.4, made_[..., 0])))
     face = next(n for n in t.nodes if n.type == "NORMAL_MAP").inputs["Color"].links[0].from_node.outputs[0]; face = baked(face); three = (colour, made_, np.stack([face[..., 0], face[..., 1], shut], -1)); three = three if S["light"] else painted(*three); [save(name, a) for name, a in zip(("colour", "make", "face"), three)]; bpy.data.objects.remove(other)
 # --- Its shape, both halves, and what is put on it.
