@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { beside, createBeams, createFalling, createFlashes, createGround, createRipples, createThrown, dropAll } from "./look/effects.js";
 import { createComets } from "./look/comets.js";
+import { COMETS, OUT } from "./look/cometsBody.js";
 import { createDark } from "./look/dark.js";
 import { along, createFlare, HOOPS } from "./look/flare.js";
 import { createLegion } from "./look/legion.js";
@@ -38,9 +39,11 @@ const ACTS = {
   } },
   // Three comets let go of by their tugs, one after another.
   comets: { lasts: 15, about: "world", make: () => {
-    const way = wayOf("comets"), { size, high } = HANGS.comets, work = createComets(), ground = createGround(), flash = createFlashes(6), HITS = [[5.2, 0, 0, 0.8], [6.3, 0.5, 2.5, 0.55], [7.2, 0.62, 4.9, 0.6]].map(([at, off, turn, big]) => ({ at, way: beside(way, off, turn), big })), up = HITS.map((_, n) => createThrown({ many: 1100, seed: 21 + n, wet: 1 }));
+    // (They come engines last, and go on as they fell: each strikes where it comes to the ground, one after another.)
+    const way = wayOf("comets"), { size, high } = HANGS.comets, facing = turnTo(V(...OUT), way), work = createComets(), ground = createGround(), flash = createFlashes(6), FALLS = 5.2, far = high + 0.5, down_ = high - 0.42, speed = (down_ * 1.7) / FALLS, from = (s) => (s < FALLS ? far - down_ * clamp(s / FALLS) ** 1.7 : far - down_ - speed * (s - FALLS));
+    const HITS = COMETS.map(({ at, r }) => { const off = V(...at).multiplyScalar(size).applyQuaternion(facing), up_ = off.dot(way), flat = off.clone().addScaledVector(way, -up_), high_ = Math.sqrt(1 - flat.lengthSq()), d = high_ - up_ + r * size * 0.6; return { at: d > far - down_ ? FALLS * ((far - d) / down_) ** (1 / 1.7) : FALLS + (far - down_ - d) / speed, way: flat.addScaledVector(way, high_).normalize(), big: 0.42 + r }; }), last = Math.max(...HITS.map(({ at }) => at)), up = HITS.map((_, n) => createThrown({ many: 1100, seed: 21 + n, wet: 1 }));
     return { works: [work], parts: [ground.mesh, flash.mesh, ...up.map(({ mesh }) => mesh)], step: (s, on) => {
-      const down = clamp(s / 5.2) ** 1.7, at = way.clone().multiplyScalar(high + 0.5 - (high - 0.42) * down); work.set({ ...on, x: at.x, y: at.y, z: at.z, size, facing: leant(0, 0, 0), seconds: s * 2, much: on.much * (1 - ease(5.1, 0.7, s)) });
+      const at = way.clone().multiplyScalar(from(s)); work.set({ ...on, x: at.x, y: at.y, z: at.z, size, facing, seconds: s * 2, much: on.much * (1 - ease(last + 0.1, 0.6, s)) });
       ground.set({ ...on, seconds: s, hits: HITS.map((one) => ({ way: one.way, since: s - one.at, big: one.big, wet: 1 })) }); up.forEach((one, n) => one.set({ ...on, way: HITS[n].way, since: s - HITS[n].at, big: HITS[n].big * 0.8 })); flash.set(HITS.flatMap((one) => [{ at: one.way.clone().multiplyScalar(1.12), size: one.big * 1.2, much: 1.3 * blink(one.at, s, 0.4), tint: [0.75, 0.88, 1] }, { at: one.way.clone().multiplyScalar(1.12), size: one.big * 0.5, much: 0.7 * blink(one.at, s, 2), tint: [1, 0.7, 0.4] }]), on.much);
     } };
   } },
