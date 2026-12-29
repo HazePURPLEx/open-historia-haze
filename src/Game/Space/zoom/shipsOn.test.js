@@ -5,7 +5,7 @@ import { moonPlace } from "../../../runtime/space/age/stars.js";
 import { planetAt } from "../../../runtime/space/orbits.js";
 import { NEAR_STARS, REACH, THE_SUN } from "./levels.js";
 import { outOf } from "./levels.js";
-import { cut, roadOver, together } from "./shipsOn.js";
+import { cut, roadOver, together, whereIn } from "./shipsOn.js";
 
 const sun = THE_SUN, near = (a, b, by) => assert.ok(Math.hypot(a.x - b.x, a.y - b.y) < by, `${JSON.stringify(a)} is not at ${JSON.stringify(b)}`);
 const ground = (key, date) => { const at = planetAt(key, date), out = outOf(at.r); return { x: sun.x + out * Math.cos(at.angle), y: sun.y + out * Math.sin(at.angle) }; };
@@ -41,4 +41,8 @@ test("a superweapon under way from one star to another has a road there, the Sun
   const stars = { [moonPlace("sun")]: sun, [moonPlace("tau-ceti")]: NEAR_STARS.find((one) => one.key === "tau-ceti") }, days = { engine: "warp1", leaves: "2070-01-01", arrives: "2070-06-01" };
   const way = roadOver({ from: moonPlace("sun"), to: moonPlace("tau-ceti"), ...days }, { spot: (key) => stars[key] || null, sun }); near(way(0), sun, 1e-6); near(way(1), stars[moonPlace("tau-ceti")], 1e-6);
   const back = roadOver({ from: moonPlace("tau-ceti"), to: moonPlace("sun"), ...days }, { spot: (key) => stars[key] || null, sun }); near(back(1), sun, 1e-6);
+});
+test("a fleet at rest is found by its ship on the map and not by its name, so that its card stands beside it", () => {
+  const hits = [{ box: [90, 40, 160, 56], what: { fleet: "a" } }, { x: 80, y: 50, r: 15, what: { fleet: "a" } }, { box: [1, 1, 9, 9], what: { fleets: ["b", "c"] } }, { x: 5, y: 6, r: 15, what: { fleets: ["b", "c"] } }];
+  assert.deepEqual(whereIn(hits, "a"), { x: 80, y: 50, r: 15, ships: null }); assert.deepEqual(whereIn(hits, "c"), { x: 5, y: 6, r: 15, ships: null }); assert.equal(whereIn(hits, "d"), null);
 });
