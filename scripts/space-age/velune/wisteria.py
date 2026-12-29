@@ -17,3 +17,13 @@ for f, b in ((0, 1), (2, 3)):
     rows.append((np.concatenate([tone, a[..., None]], 2), np.where(a[..., None] > 0.02, lean, 0.5)))
 save = lambda k, name, **how: Image.fromarray((np.clip(np.concatenate([r[k] for r in rows], 0), 0, 1) * 255).round().astype(np.uint8)).resize((768, 2048), Image.LANCZOS).save(f"{out}/{name}.webp", method=6, **how)
 save(0, "wisteria", quality=82, exact=True, alpha_quality=85); save(1, "wisteria-slopes", quality=78)
+# Turned upside down single strands of it are flowers that stand in the meadow: seven on one picture, each on a thin stem.
+a = np.concatenate([np.clip(r[0], 0, 1) for r in rows], 0); a = np.asarray(Image.fromarray((a * 255).round().astype(np.uint8)).resize((768, 2048), Image.LANCZOS)); one = Image.new("RGBA", (512, 512), (120, 112, 140, 0)); from PIL import ImageDraw; pen = ImageDraw.Draw(one)
+SPIKES = [(425, 205, 490, 690), (322, 292, 408, 528), (330, 1290, 392, 1590), (532, 1575, 592, 1845), (425, 205, 490, 690), (322, 292, 408, 528), (532, 1575, 592, 1845)]
+for n, (box, x, high) in enumerate(zip(SPIKES, (70, 150, 212, 285, 352, 420, 468), (330, 200, 250, 215, 270, 170, 235))):
+    s = Image.fromarray(a).crop(box).transpose(Image.FLIP_TOP_BOTTOM); s = s if n % 2 else s.transpose(Image.FLIP_LEFT_RIGHT); w = round(high * 0.62 * (box[2] - box[0]) / (box[3] - box[1]) * 1.25); s = np.asarray(s.resize((w, round(high * 0.62)), Image.LANCZOS)).copy()
+    v = np.linspace(0, 1, s.shape[0])[:, None]; u = np.abs(np.linspace(-1, 1, w))[None]; ragged = np.random.default_rng(n).normal(0, 1, (s.shape[0], 1)); ragged = gaussian_filter(ragged, (3, 0)) * 0.22; s[..., 3] = (s[..., 3] * (u < np.sqrt(np.clip((1.02 - v) / 0.22, 0, 1)) * 0.93 + ragged - 0.05)).astype(np.uint8)
+    foot, neck = 256 + (x - 256) * 0.8, 512 - high * 0.45; stem = lambda y: foot + (x - foot) * np.clip((512 - y) / (512 - neck), 0, 1); pen.line([(foot, 512), (x, neck), (x, neck - 14)], fill=(98, 108, 112, 255), width=4, joint="curve")
+    for k in range(7): y = 508 - (508 - neck) * k / 7.5; side = 1 if (k + n) % 2 else -1; long = 34 - 3 * k; c = stem(y); pen.polygon([(c, y + 2), (c + side * long * 0.45, y - long * 0.42), (c + side * long, y - long * 0.62), (c + side * long * 0.5, y - long * 0.18)], fill=(84 + 5 * k, 100 + 4 * k, 104, 255))
+    one.alpha_composite(Image.fromarray(s), (max(0, x - w // 2), 512 - high))
+one.save(f"{out}/meadow-flower.webp", quality=84, method=6, exact=True, alpha_quality=88)

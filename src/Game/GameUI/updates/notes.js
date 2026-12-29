@@ -53,30 +53,6 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // The ground of the peoples' home worlds, one after another; the Hurn's stands further down (docs/integration/worlds/home-worlds.md).
-  {
-    id: "2027-01-home-worlds",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "Stand on the shell of the Ouranth",
-      items: [
-        "The home of the Ouranth is a shell round a dim star that nobody finished. Once you have met them you can land on it.",
-        "You stand on dark metal plates as large as villages. The light of the star comes up through the gaps between them.",
-        "Where the work stopped you can fly down between the girders and set down on the deck below.",
-        "Ribs seven hundred metres high stand there in rows. Some meet as arches, most were never finished.",
-      ],
-    }, {
-      title: "The desert of the Kessari",
-      items: [
-        "Once you have met the Kessari, their world is one long summer of sand: high dunes, striped table mountains and a huge sun that never sets.",
-        "Fans up to two hundred metres high stand round their city and keep the sun off it. You see them from where you land.",
-        "Outside the wall people live in round houses covered in scales, and the road of the caravans comes in through a gorge.",
-        "Sagebrush and rocks worn by the wind stand on the cracked floor of a lake that dried up long ago.",
-      ],
-      button: "To the stars",
-    }],
-  },
   // The town of the green Liss (Game/Space/cities/) and the stations of seven more peoples (runtime/space/age/races.js STATIONS).
   {
     id: "2027-01-stations-of-the-peoples",
@@ -145,6 +121,22 @@ const NEW_UPDATES = [
         "From your ship you see its dark towns along the edges of the canyons, and at night their lights.",
       ],
     }, {
+      title: "Stand on the shell of the Ouranth",
+      items: [
+        "The home of the Ouranth is a shell round a dim star that nobody finished. Once you have met them you can land on it.",
+        "You stand on dark metal plates as large as villages. The light of the star comes up through the gaps between them.",
+        "Where the work stopped you can fly down between the girders and set down on the deck below.",
+        "Ribs seven hundred metres high stand there in rows. Some meet as arches, most were never finished.",
+      ],
+    }, {
+      title: "The desert of the Kessari",
+      items: [
+        "Once you have met the Kessari, their world is one long summer of sand: high dunes, striped table mountains and a huge sun that never sets.",
+        "Fans up to two hundred metres high stand round their city and keep the sun off it. You see them from where you land.",
+        "Outside the wall people live in round houses covered in scales, and the road of the caravans comes in through a gorge.",
+        "Sagebrush and rocks worn by the wind stand on the cracked floor of a lake that dried up long ago.",
+      ],
+    }, {
       title: "The glass world",
       items: [
         "The outermost planet of Barnard's Star is solid glass now, blue and violet all the way down.",
@@ -154,6 +146,13 @@ const NEW_UPDATES = [
         "Give it air and life, and grass grows between the blades.",
       ],
     }, {
+      title: "A giant like old copper",
+      items: [
+        "The fourth world of Kapteyn's Star, one of the oldest stars near the Sun, is a giant in green, mint and brown, like copper that has stood in the rain for ages.",
+        "Its bands drift past each other and its storms turn. Look at it on the map or fly up to it in your ship.",
+        "Its moon has colours to match. Land there, and the giant stands over you.",
+      ],
+    }, {
       title: "Better skies on other worlds",
       items: [
         "Two stars that touch no longer have a white disc behind them when you fly near their worlds.",
@@ -161,6 +160,8 @@ const NEW_UPDATES = [
         "They used to turn into a plain round sun on the way to the ground.",
         "The clouds you fly through look like real ones, with flat feet, piled tops and dark sides. They were smooth lumps before.",
         "The lightning on the thunder world of Barnard's Star is thin and sharp everywhere, without white blots.",
+        "Only the thunder worlds wear lightning in the sky now. Seen from the ground, quiet worlds could have it too.",
+        "Set down by night on a world with air and the stars really light the land round you now. An earlier update promised that, and it didn't work.",
       ],
       button: "To the stars",
     }],
@@ -179,6 +180,11 @@ const NEW_UPDATES = [
         "Size, speed and guns are as before.",
       ],
     }, {
+      title: "Ears to mix in the Editor",
+      items: [
+        "Ears can be mixed too: a head can now have another's ears, as it can their eyes, nose, mouth and jaw. A face you mix also keeps the real ears of the head you began with.",
+      ],
+    }, {
       title: "Vehicles on other worlds",
       items: [
         "New vehicles stand where people work on other worlds: an open runabout with two seats, a closed rover with six wheels, and a loader with a case on its forks.",
@@ -192,6 +198,13 @@ const NEW_UPDATES = [
         "They run like runners: a straight push from the back leg, the heels coming up behind, the arms bent and close to the body.",
         "Heavy people hold their hands clear of their hips, and when somebody stands about, their arms hang loose.",
         "Nobody loses their feet any more: wide trousers follow each leg, there is a leg under a long dress when somebody runs, and people stand on the raised paving by the towers, not in it.",
+      ],
+    }, {
+      title: "Cards and pages out of each other's way",
+      items: [
+        "Science, New on Earth has more room for its thirty names.",
+        "A card in space steps aside when a page like Science lies over it, and is back when you shut the page or move it away.",
+        "Closed the card beside the Earth or a planet? Press Space and it is back.",
       ],
     }],
   },

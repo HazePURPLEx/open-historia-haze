@@ -13,4 +13,6 @@ export const MOSSY = `{float px_=max(length(gx),length(gy)),shore_=smoothstep(.1
   float bloom_=smoothstep(.44,.62,wide.r*.34+mid.g*.36+fine.b*.18+.14*big_.w);vec3 deep_=mix(vec3(.030,.052,.056),vec3(.056,.052,.086),wide.g),top_=mix(mix(vec3(.235,.335,.285),vec3(.370,.350,.470),smoothstep(.38,.62,mid.b*.6+wide.b*.4)),vec3(.60,.55,.62),bloom_*.75);
   vec3 moss_=mix(deep_,top_,smoothstep(.20,.80,high_+.34*(tiny.g-.5)*some))*(.66+.46*fine.r+.42*(tiny.r-.5)*some)*mix(1.,.90+.2*small_.w,near_)*mix(1.3,1.2+.2*big_.w,seen_);moss_=mix(moss_,vec3(.72,.66,.70),smoothstep(.66,.74,tiny.b+.10*bloom_)*bloom_*some*.6);
   moss_=mix(vec3(dot(moss_,vec3(.35,.5,.15))),moss_,.85)*vec3(1.22,1.12,.80);
+  // (Its grain, kept sharp where one looks along the ground.)
+  {vec4 s_=textureGrad(grain,g*.47,gx*.16,gy*.16),t_=textureGrad(grain,g*1.9+.4,gx*.75,gy*.75);float fine_=(s_.r*.5+s_.b*.5-.5)*smoothstep(90.,30.,off)+(t_.g*.6+t_.r*.4-.5)*1.1*smoothstep(28.,9.,off);moss_*=clamp(1.+1.9*fine_,.35,1.9);}
   float grown_=(1.-shore_)*(1.-bare_*.85);c=mix(mix(c*.8,gravel_,shore_),moss_,grown_);lies=mix(lies,((big_.yz*big_.x*1.3*seen_+small_.yz*small_.x*1.4*near_)*apart_+bud_.yz*bud_.x*1.2*soft_)+(tiny.ba-.5)*1.7*some,grown_);rough_=mix(mix(1.,.62,smoothstep(.9,1.,vOwn.x)),1.,grown_);}`;
