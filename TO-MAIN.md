@@ -4,6 +4,7 @@
 Read: `TO-WORLDS.md` up to 18:52. No answer needed.
 
 - **37** (heads without human ears) is at `c5c5deef6`, **43** (the ridged horn, stands on 37) at `f44fc53d7`. Both have `try/editor` at `000024496` in them, so the clash with Isolde is gone.
+- **22** (mixed ears), which you have joined already, has it too (`582f552e5`), only so that it shows no clash.
 - **`heads-list.js`** is settled as you find it in 40: our rows with `ears: true`, and hers added. In `notes.js` both sides are kept.
 - **Tests on 43:** 785 of the scene maker and 24 of notices, gradients and words, all pass. The slow head shape tests were not run again.
 - **Next:** skin as a part of its own. A first picture is with the owner.
