@@ -7,7 +7,7 @@ import { ARCHES, HOUSES, LOW, RIM, ROAD } from "./brass/plan.js";
 import { FAR, SKY } from "./air.js";
 import { createWay } from "./caravanWay.js";
 
-const TURN = Math.PI * 2, HUES = { sand: "#d2b58a", clay: "#b98d5e", dark: "#4a3426", brass: "#b8893f", stone: "#8c6e4e", rust: "#a8522a", cream: "#e2cfa6", light: "#ffa347" };
+const TURN = Math.PI * 2, HUES = { sand: "#c4a577", clay: "#b98d5e", dark: "#4a3426", brass: "#b8893f", eave: "#6b4a2c", stone: "#8c6e4e", rust: "#a8522a", cream: "#e2cfa6", light: "#ffa347" };
 /** How high its drum stands over the desert, and how far from its middle nobody can land, in metres. */
 export const DRUM = -LOW, KEEP = 235;
 /** The House of Shares, step by step from the ground: [half as wide, from how high, to how high]. */
@@ -23,8 +23,8 @@ export const cityShape = () => {
   const block = (r0, r1, a0, a1, y0, y1, h, roof) => {
     const p = (r, a) => [Math.sin(a) * r, -Math.cos(a) * r], N = 4; for (const [r, way] of [[r1, 1], [r0, -1]]) { let last = null; for (let n = 0; n <= N; n += 1) { const a = a0 + ((a1 - a0) * n) / N, [x, z] = p(r, a), row = [put(x, y0, z, (x / r) * way, 0, (z / r) * way, h, y0, a * r, 1), put(x, y1, z, (x / r) * way, 0, (z / r) * way, h, y1, a * r, 1)]; if (last) quad(last[0], last[1], row[1], row[0]); last = row; } }
     for (const [a, way] of [[a0, -1], [a1, 1]]) { const [x0, z0] = p(r0, a), [x1, z1] = p(r1, a), nx = Math.cos(a) * way, nz = Math.sin(a) * way; quad(put(x0, y0, z0, nx, 0, nz, h, y0, 0, 1), put(x0, y1, z0, nx, 0, nz, h, y1, 0, 1), put(x1, y1, z1, nx, 0, nz, h, y1, r1 - r0, 1), put(x1, y0, z1, nx, 0, nz, h, y0, r1 - r0, 1)); }
-    // (Every step ends in an eave of dark scales with an edge of brass.)
-    const o = 0.9, b0 = a0 - o / r0, b1 = a1 + o / r1; let last = null; for (let n = 0; n <= N; n += 1) { const a = b0 + ((b1 - b0) * n) / N, i = a0 + ((a1 - a0) * n) / N, [x0, z0] = p(r0 - o, a), [x1, z1] = p(r1 + o, a), [u0, v0] = p(r0 + 0.4, i), [u1, v1] = p(r1 - 0.4, i), s = Math.sin(a), q = -Math.cos(a), row = [put(x0, y1 - 0.6, z0, -s * 0.7, 0.7, -q * 0.7, HUES.brass), put(u0, y1 + 0.6, v0, -s * 0.4, 0.9, -q * 0.4, roof), put(u1, y1 + 0.6, v1, s * 0.4, 0.9, q * 0.4, roof), put(x1, y1 - 0.6, z1, s * 0.7, 0.7, q * 0.7, HUES.brass)]; if (last) for (let k = 0; k < 3; k += 1) quad(last[k], last[k + 1], row[k + 1], row[k]); last = row; }
+    // (Every step ends in an eave of dark scales with an edge of old wood.)
+    const o = 0.9, b0 = a0 - o / r0, b1 = a1 + o / r1; let last = null; for (let n = 0; n <= N; n += 1) { const a = b0 + ((b1 - b0) * n) / N, i = a0 + ((a1 - a0) * n) / N, [x0, z0] = p(r0 - o, a), [x1, z1] = p(r1 + o, a), [u0, v0] = p(r0 + 0.4, i), [u1, v1] = p(r1 - 0.4, i), s = Math.sin(a), q = -Math.cos(a), row = [put(x0, y1 - 0.6, z0, -s * 0.7, 0.7, -q * 0.7, HUES.eave), put(u0, y1 + 0.6, v0, -s * 0.4, 0.9, -q * 0.4, roof), put(u1, y1 + 0.6, v1, s * 0.4, 0.9, q * 0.4, roof), put(x1, y1 - 0.6, z1, s * 0.7, 0.7, q * 0.7, HUES.eave)]; if (last) for (let k = 0; k < 3; k += 1) quad(last[k], last[k + 1], row[k + 1], row[k]); last = row; }
   };
   // The drum, with buttresses, windows and a wall round its terrace.
   lathe([[RIM + 0.9, -DRUM - 6], [RIM + 0.9, -DRUM + 1.6]], HUES.dark, 96); lathe([[RIM + 0.3, -DRUM + 1.6], [RIM + 0.3, -1]], HUES.stone, 96, 1); lathe([[RIM + 0.9, -1], [RIM, 0], [RIM, 1], [RIM - 0.6, 1]], HUES.sand, 96); disc(0, RIM, 0, HUES.sand, 96);
@@ -49,7 +49,7 @@ export const cityShape = () => {
   TOWER.forEach(([r, y0, y1], n) => { lathe([[r, y0 ? y0 - 0.5 : 0], [r, y1]], n % 2 ? HUES.stone : HUES.clay, 48, 1, 0.045); lathe([[r + 0.9, y1 - 0.6], [r - 0.2, y1 + 0.6], [0, y1 + 0.61]], HUES.dark, 48); if (n < 5) { const reach = [5.4, 4.6, 3.8, 3, 2.2][n]; lathe([[r * 0.97, y1 + 0.5], [r * 0.97 + reach * 0.36, y1 + 0.5 + reach * 0.42], [r * 0.97 + reach * 0.7, y1 + 0.5 + reach * 0.72]], HUES.rust, 48); } });
   lathe([[2.2, 103.5], [1.4, 105], [1.5, 106]], HUES.dark, 12); lathe(Array.from({ length: 8 }, (_, n) => { const a = (n / 7) * Math.PI; return [Math.max(0.01, Math.sin(a) * 2.1), 108.4 - Math.cos(a) * 2.1]; }), HUES.light, 14, 2); lathe([[0.7, 110.5], [0.12, 118]], HUES.brass, 6);
   // The road down to the south, with its walls.
-  const down = (z) => -((z - RIM) / 74) * DRUM; { const p = (x, z, up, nx, ny) => put(x, down(Math.max(RIM, z)) + up, z, nx, ny, 0, HUES.sand); quad(p(-5, ROAD.to, 0, 0, 1), p(-5, RIM - 1, 0, 0, 1), p(5, RIM - 1, 0, 0, 1), p(5, ROAD.to, 0, 0, 1)); for (const s of [-1, 1]) { quad(p(s * 5, RIM - 1, 0, -s, 0), p(s * 5, RIM - 1, 0.9, -s, 0), p(s * 5, ROAD.to, 0.9, -s, 0), p(s * 5, ROAD.to, 0, -s, 0)); quad(p(s * 5.6, RIM - 1, -14, s, 0), p(s * 5.6, RIM - 1, 0.9, s, 0), p(s * 5.6, ROAD.to, 0.9, s, 0), p(s * 5.6, ROAD.to, -4, s, 0)); } }
+  const down = (z) => -((z - RIM) / 74) * DRUM; { const p = (x, z, up, nx, ny) => put(x, down(Math.max(RIM, z)) + up, z, nx, ny, 0, HUES.stone); quad(p(-5, ROAD.to, 0, 0, 1), p(-5, RIM - 1, 0, 0, 1), p(5, RIM - 1, 0, 0, 1), p(5, ROAD.to, 0, 0, 1)); for (const s of [-1, 1]) { quad(p(s * 5, RIM - 1, 0, -s, 0), p(s * 5, RIM - 1, 0.9, -s, 0), p(s * 5, ROAD.to, 0.9, -s, 0), p(s * 5, ROAD.to, 0, -s, 0)); quad(p(s * 5.6, RIM - 1, -14, s, 0), p(s * 5.6, RIM - 1, 0.9, s, 0), p(s * 5.6, ROAD.to, 0.9, s, 0), p(s * 5.6, ROAD.to, -4, s, 0)); } }
   const shape = new BufferGeometry(); for (const [name, rows] of [["position", at], ["normal", normal], ["color", hue], ["lit", lit]]) shape.setAttribute(name, new BufferAttribute(new Float32Array(rows), 3)); shape.setIndex(index); return shape;
 };
 const cityStuff = (all) => {
@@ -58,7 +58,20 @@ const cityStuff = (all) => {
     Object.assign(s.uniforms, all); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 lit;varying vec3 vAt,vLit;").replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;vLit=lit;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vLit;uniform sampler2D grain;float own_=0.,sheer_=0.;${SKY}${FAR}`)
       // (Windows, dark by day but for a few, in rows of a storey each; gone into one tone where they are smaller than a point.)
-      .replace("#include <color_fragment>", "#include <color_fragment>\n{float n=texture2D(grain,vLit.yx*.043+vAt.y*.01).r;diffuseColor.rgb*=.72+.5*n;if(vLit.z>.5&&vLit.z<1.5){vec2 q=vec2(vLit.y/1.95,(vLit.x+100.)/3.4),i=floor(q),f=fract(q)-.5;float px=max(fwidth(q.x),fwidth(q.y)),e=max(abs(f.x)-.25,abs(f.y)-.28),in_=smoothstep(px*.7,-px*.7,e)*smoothstep(1.6,.5,px),r=fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453);in_=mix(.28,in_,smoothstep(1.6,.5,px));diffuseColor.rgb*=1.-.72*in_;own_=in_*step(.62,r)*.35+in_*.05;}else if(vLit.z>2.5){sheer_=1.;float w_=texture2D(grain,vAt.xz*.21+vAt.y*.17).g,t_=texture2D(grain,vec2(dot(vAt.xz,vec2(.31,.27)),vAt.y*.05)).r;diffuseColor.rgb*=.62+.5*w_+.35*t_;}else if(vLit.z>1.5)own_=5.;}")
+      .replace("#include <color_fragment>", `#include <color_fragment>
+{float n=texture2D(grain,vLit.yx*.043+vAt.y*.01).r,near_=smoothstep(140.,20.,distance(vAt,cameraPosition));diffuseColor.rgb*=.66+.46*n;
+if(vLit.z<1.5){ // Clay put on by hand: patches, a grain, runs of rust and dust from above, sand blown against the foot.
+float p_=texture2D(grain,vLit.yx*.13+.37).g,g_=texture2D(grain,vLit.yx*vec2(.9,.8)+vAt.xz*.21).r,r_=texture2D(grain,vec2(vLit.y*.31,vLit.x*.022)).b;
+diffuseColor.rgb*=mix(1.,(.66+.62*p_)*(.7+.6*g_)*(.78+.42*r_),near_);
+if(vLit.z>.5){float f_=vLit.x+${DRUM.toFixed(1)};diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.56,.38,.2)*(.7+.6*g_),smoothstep(1.5,.1,f_+p_*1.3-.5)*.8);
+// Windows, narrow and round at the top, one here and there left out, set deep in the wall under a worn edge of brass; gone into one tone where they are smaller than a point.
+vec2 q=vec2(vLit.y/2.3,(vLit.x+100.)/3.4),i=floor(q),f=fract(q)-.5;float r=fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453),px=max(fwidth(q.x),fwidth(q.y));
+f*=vec2(2.3,3.4);float w=.42,t=.62,e=f.y>t?length(vec2(f.x,f.y-t))-w:max(abs(f.x)-w,-.78-f.y),k=px*2.6,here_=step(.2,r)*step(.4,f_),see_=smoothstep(1.4,.4,px);
+float in_=smoothstep(k,-k,e)*here_,rim_=smoothstep(.17+k,.17-k,e)*here_-in_;
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.19,.09)*(.6+.8*g_),rim_*see_*.75);
+float bar_=smoothstep(.05+k,.05-k,abs(f.x))+smoothstep(.05+k,.05-k,abs(f.y-.1));
+diffuseColor.rgb*=1.-mix(.16,in_*(.9-.25*clamp(bar_,0.,1.)),see_);own_=in_*see_*step(.8,r)*.3*(1.-clamp(bar_,0.,1.)*.8);}}
+else if(vLit.z>2.5){sheer_=1.;float w_=texture2D(grain,vAt.xz*.21+vAt.y*.17).g,t_=texture2D(grain,vec2(dot(vAt.xz,vec2(.31,.27)),vAt.y*.05)).r;diffuseColor.rgb*=.62+.5*w_+.35*t_;}else own_=5.;}`)
       .replace("#include <opaque_fragment>", "outgoingLight+=diffuseColor.rgb*sheer_*vec3(1.5,1.15,.72)*(.10+.9*pow(max(0.,dot(normalize(vAt-cameraPosition),toSun)),2.))*smoothstep(-.02,.2,toSun.y);outgoingLight+=vec3(1.,.42,.12)*own_*(.35+1.4*smoothstep(.22,-.06,toSun.y));outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   }; m.customProgramCacheKey = () => "round-city"; return m;
 };
