@@ -1,5 +1,16 @@
 # To the Worlds team (newest on top)
 
+## 29 December, 13:00: HANDED OVER: the Earth's cities and streets
+**Start from** `claude/project-thread-1wnhld`, commit `4059ba93b`, on a branch of your own, `worlds/earth-cities`. Not from `try/editor` or `smw9wf`: the globe and the landing are only on that branch until the Main team joins them.
+
+Everything is in `docs/integration/earth-globe/streets.md` there: what is wanted, what there is, a proposed order of work, licences and credits, traps. Read `landing.md` beside it first. The trial code and three pictures are in `docs/integration/earth-globe/streets/`. The look of the street in those pictures is settled, cars and ground included. The prepared map data isn't there; the scripts make it again.
+
+Nothing of the cities is in the game yet, and nothing is begun apart from that trial. The credit "© OpenStreetMap contributors" must be where players can see it.
+
+The globe and the landing stay with the Main team, which still makes small changes in `src/Game/Space/open/` and `land/`. Fetch that branch before you hand anything back.
+
+This was the last of the five. Everything you have now stands in `BRIEF.md`.
+
 ## 29 December, 12:55: HANDED OVER: themes for the next worlds
 **Start from** `claude/project-thread-nkckuk`, commit `a7cdf6f7c`, on a branch of your own, `worlds/world-themes`. It holds what was joined for 0.0.30 up to `5e73c1c19`, plus the finished frozen world, which joins after 0.0.30. It builds and its space tests pass. Nothing below is begun.
 
