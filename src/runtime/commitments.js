@@ -29,7 +29,7 @@ import { foundationProject } from "./personalLife.js";
 import { astronomicalYear, parseGameDate, addGameMonths, addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { normalizeSchedule, withPlan, withoutPlan, withScheduleEntry, withoutScheduleEntry } from "./schedule.js";
 import { lineBody, taggedLine } from "./recordLine.js";
-import { fortuneOf, isMagnetism, powerIsOff, withMoneyOut } from "./character.js";
+import { fortuneOf, withMoneyOut } from "./character.js";
 import { capabilitiesOf } from "./capabilities.js";
 import { policyOf, withPolicy } from "./companyDesk.js";
 
@@ -138,15 +138,10 @@ export const paceFor = (world, assignee) => capabilitiesOf(world).paceFor(assign
 
 // --- Her answer ---------------------------------------------------------------------------------------------------
 // How someone answers an invitation of his, from what the records already hold, with no model asked:
-//   closeness     a partner of his or one of the Mirrors (they never stopped wanting him) says yes; his inner circle and
-//                 friends say yes; someone he only knows of yes where he is the kind of man people want to be near (his
-//                 looks, a power that draws people), else a polite no; someone hostile a polite no;
-//   availability  already taken that day and part (another plan or invitation with her), or her notes say she works
-//                 those hours: she suggests the next free day instead;
-//   preference    her notes that she hates crowds, for a party or a gala: she suggests dinner instead.
+//   availability  already taken that day and part (another plan or invitation with her): she suggests the next free day instead;
+//   her own word  what she has said no to stays a no, and one who has asked for space is given it (relationshipDecisions.js).
+// Everybody else says yes. Nothing is read from the words of her card or her notes (HazePURPLEx, 2026-12-29).
 // A no costs nothing between them. { answer: "accepted" | "declined" | "suggested", date, part, why }.
-const CLOSE_WORDS = /\b(partner|wife|girlfriend|lover|fianc|devoted|loyal|close friend|best friend|friend|ally|warm|trusted)\b/i;
-const COLD_WORDS = /\b(hostile|enemy|rival|hates him|estranged|feud)\b/i;
 const personRecords = (world, name) => [
   ...list(world?.household?.mirrors).filter((row) => same(row?.name, name)).map((row) => ({ ...row, kind: "mirror" })),
   ...["brides", "girlfriends", "lovers"].flatMap((key) => list(world?.household?.[key]).filter((row) => same(row?.name, name)).map((row) => ({ ...row, kind: "partner" }))),
@@ -160,45 +155,35 @@ export const inviteResponse = (world, player, invite) => {
     return { answer: "declined", why: "she has already declined this activity" };
   }
   const records = personRecords(world, invite.person);
-  const said = records.map((row) => [row.standing, row.notes, row.role, row.title, row.group, row.met, row.loyalty].filter(Boolean).join(" ")).join(" ");
-  const drawn = Number(world?.character?.looks) >= 8 || list(world?.character?.powers).some((power) => isMagnetism(power) && !powerIsOff(power));
-  const close = records.some((row) => row.kind === "mirror" || row.kind === "partner") || CLOSE_WORDS.test(said) || records.some((row) => row.group === "secret" || row.group === "inner");
-  const cold = COLD_WORDS.test(said) && !close;
-  const stranger = /\bnot met\b|\bhas not met\b/i.test(said);
+  const close = records.some((row) => row.kind === "mirror" || row.kind === "partner") || records.some((row) => row.group === "secret" || row.group === "inner");
   const plans = normalizeSchedule(world?.schedule).plans;
   const busyAt = (date, part) => (life?.busyUntil && compareGameDates(date,life.busyUntil) <= 0) || plans.some((plan) => plan.id !== invite.planId && plan.date === date && plan.part === part && plan.status === "planned" && same(plan.with, invite.person))
-    || commitmentsOf(world, player).some((item) => item.kind === "invite" && item.id !== invite.id && isLive(item) && same(item.person, invite.person) && item.date === date && item.part === part)
-    || (/\bworks? (?:late|nights|evenings)\b|\bnight shifts?\b/i.test(said) && ["evening", "night"].includes(part));
-  const crowds = /\b(hates|avoids|can't stand) (?:crowds|parties|big events)\b/i.test(said) && /\b(party|gala|ball|club|event|reception)\b/i.test(invite.what);
-  if (cold) return { answer: "declined", why: "she keeps her distance" };
-  if (stranger && !drawn) return { answer: "declined", why: "she has not met you yet" };
+    || commitmentsOf(world, player).some((item) => item.kind === "invite" && item.id !== invite.id && isLive(item) && same(item.person, invite.person) && item.date === date && item.part === part);
   if (contacts.length && !resolveContact(world,invite.person))
     return {answer:"declined",why:"the name is ambiguous"};
   const responseAt = (date) => {
     if (contacts.length !== 1) return null;
-    const {action} = partnerDecision(world,contacts[0],{phase:"invite",date,place:invite.what});
-    if (action === "private" || action === "company")
-      return {answer:"suggested",date,what:action === "private" ? "Meet in private" : "Friendly catch-up",why:"she suggested another plan"};
-    if (["decline","stop","space"].includes(action) ||
+    const {action} = partnerDecision(world,contacts[0],{phase:"invite",date});
+    if (["stop","space"].includes(action) ||
         (action === "pause" && /\b(date|romantic|overnight|intimate)\b/i.test(invite.what)))
       return {answer:"declined",why:"she would rather pass"};
     return null;
   };
-  if (busyAt(invite.date, invite.part) || crowds) {
+  if (busyAt(invite.date, invite.part)) {
     for (let ahead = 0; ahead <= 7; ahead += 1) {
       const date = addGameDays(invite.date, ahead);
       for (const part of [invite.part, "afternoon", "morning", "evening"].filter((one, at, all) => one && all.indexOf(one) === at)) {
         if ((ahead === 0 && part === invite.part) || busyAt(date, part) || protectedPart(world,date,part)) continue;
         const alternative = responseAt(date);
         if (alternative) return {...alternative,part};
-        return { answer: "suggested", date, part, what: crowds ? `Dinner with ${invite.person}` : invite.what, why: crowds ? "she would rather it were just the two of you" : "she is busy then" };
+        return { answer: "suggested", date, part, what: invite.what, why: "she is busy then" };
       }
     }
     return { answer: "declined", why: "she is busy all week" };
   }
   const alternative = responseAt(invite.date);
   if (alternative) return {...alternative,part:invite.part};
-  return { answer: "accepted", why: close ? "she was glad you asked" : stranger ? "she had wanted to meet you" : "she said yes" };
+  return { answer: "accepted", why: close ? "she was glad you asked" : "she said yes" };
 };
 // Her answer filed: accepted keeps the plan; a suggestion moves it where the routine permission lets the Advisor agree
 // for him (else it waits for him); declined takes it off the calendar. { world, text }.

@@ -99,13 +99,13 @@ test("an invitation is answered from her records, moves with its reminder, and u
   assert.ok(commitmentsOf(cancelled.world, "P1").every((item) => item.status === "cancelled"));
 });
 
-test("answers from her records: close says yes, a stranger no unless he draws people, busy suggests another day, the story can change it", () => {
+test("answers from her records: anybody says yes whatever the words on their card, busy suggests another day, the story can change it", () => {
   const world = seed();
   world.circle.people.push({ name: "Imogen Thursfield", group: "people", standing: "neutral", notes: "Researcher. Not met yet." }, { name: "Katya Voronova", group: "people", standing: "friend", notes: "Works nights at the Royal Opera House." }, { name: "Hugo Carrington", group: "people", standing: "hostile" });
-  assert.match(run(world, "Invite Imogen for Friday", "i1").text, /declined, kindly \(she has not met you yet\)/);
-  const drawn = { ...world, character: { looks: 10 } };
-  assert.match(run(drawn, "Invite Imogen for Friday", "i2").text, /Imogen Thursfield accepted \(she had wanted to meet you\)/);
-  assert.match(run(world, "Invite Hugo for Friday", "i3").text, /declined/);
+  assert.match(run(world, "Invite Imogen for Friday", "i1").text, /Imogen Thursfield accepted \(she said yes\)/);
+  assert.match(run(world, "Invite Hugo for Friday", "i3").text, /Hugo Carrington accepted/);
+  assert.match(run(world, "Invite Katya for Friday evening", "i2").text, /Katya Voronova accepted/);
+  world.schedule = { ...world.schedule, plans: [...(world.schedule?.plans || []), { id: "plan-k", date: "2016-01-08", part: "evening", what: "Opening night", with: "Katya Voronova", status: "planned" }] };
   const busy = run(world, "Invite Katya for Friday evening", "i4");
   assert.match(busy.text, /suggested 2016-01-08 \(afternoon\) instead \(she is busy then\)/);
   const later = run(busy.world, "Move it to 2016-01-08 afternoon", "i5");
