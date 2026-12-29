@@ -61,7 +61,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Machines at work in your colonies",
       items: [
-        "A robot on tracks goes round the streets of your colonies, and a small drone flies over them. The robot stops when somebody stands before it.",
+        "A robot on tracks goes round the streets of your colonies, and where the air is open a small drone flies over them. The robot stops when somebody stands before it.",
         "On the landing field a loader robot carries cases across, puts them down and picks them up again.",
         "Where your colony digs or builds, a drill machine four metres tall walks from spot to spot and drills. It has a seat and a window.",
         "All of them are white and grey with orange marks and blue lights, like the houses around them.",

@@ -16,7 +16,8 @@ export const roundPlot = (plot, part = 0.985, bend = 0.12) => {
 /** Which plots have one, and where it begins: [{ kind, plot, way, far }]. `solid`: only where nothing stands in its road. One robot for every four plots of homes and a drone for every six, at least one of each. */
 export const roundsOf = (city, solid) => {
   const homes = city.plots.filter((one) => one.what === "homes" || one.what === "port").map((one) => one.at), out = [], clear = (way) => { for (let d = 0; d < way.long; d += 1.2) { const { x, z } = way.at(d); for (const [a, b] of [[0, 0], [ROOM, 0], [-ROOM, 0], [0, ROOM], [0, -ROOM]]) if (solid.taken(x + a, z + b)) return false; } return true; };
-  for (const [kind, each, part] of [["patrol", 4, 0.985], ["drone", 6, 0.999]]) { const many = Math.min(MOST, Math.ceil(homes.length / each)), rows = [...homes].sort((a, b) => hash(a, each, 171) - hash(b, each, 171)); let had = 0; for (const plot of rows) { if (had >= many) break; if (out.some((one) => one.plot === plot)) continue; const way = roundPlot(plot, part); if (kind === "patrol" && !clear(way)) continue; out.push({ kind, plot, way, far: hash(plot, 1, 172) * way.long }); had += 1; } }
+  for (const [kind, each, part] of [["patrol", 4, 0.985], ["drone", 6, 0.999]]) { if (kind === "drone" && city.domes.length) break; // (Between domes there is no air to fly in.)
+    const many = Math.min(MOST, Math.ceil(homes.length / each)), rows = [...homes].sort((a, b) => hash(a, each, 171) - hash(b, each, 171)); let had = 0; for (const plot of rows) { if (had >= many) break; if (out.some((one) => one.plot === plot)) continue; const way = roundPlot(plot, part); if (kind === "patrol" && !clear(way)) continue; out.push({ kind, plot, way, far: hash(plot, 1, 172) * way.long }); had += 1; } }
   return out;
 };
 const SHAPES = { patrol: patrolShape, drone: droneShape };

@@ -166,7 +166,7 @@ Our picks, nobody asked for them: from when on a town turns green; one plot in t
 ## Machines (29 December)
 
 - `walk/machineShapes.js` draws the robot on tracks and the drone, `walk/walkerShapes.js` the loader and the drill machine, all after the owner's models and in the builder's own materials: plates over a dark frame, no download, no lettering. `machine()` adds armour plates, blocks with their edges taken off and round things about any axis.
-- `walk/machines.js` sends one robot round a plot of homes for every four of them, and a drone for every six (six of each at most). `walk/walkers.js` gives every landing field a loader (three at most), and a mine or building site a drill machine (two at most; a works, where there is neither). Each finds its own way clear of what stands there (`solid.taken`), the same in every visit.
+- `walk/machines.js` sends one robot round a plot of homes for every four of them, and, where the air is open, a drone for every six (six of each at most). `walk/walkers.js` gives every landing field a loader (three at most), and a mine or building site a drill machine (two at most; a works, where there is neither). Each finds its own way clear of what stands there (`solid.taken`), the same in every visit.
 - They walk by turning joints: `stand` sets the feet on the ground and works out hip, knee and foot from them, so they don't slide.
 - They wait for whoever stands before them, one can't walk through them, and they stand still with less motion asked for.
 
