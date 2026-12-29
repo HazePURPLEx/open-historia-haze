@@ -5,13 +5,14 @@ import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { spaceTechNamed } from "../places.js";
 import { settleSpace, spaceMoved } from "../program.js";
 import { alwaysAt, alwaysKey, alwaysOf, alwaysSaid, withAlways } from "./always.js";
-import { choicesOf, FINDS, standingAnswer, withChoice, withChoiceAlways } from "./choices.js";
+import { choicesOf, FINDS, standingAnswer, withAskAlways, withChoice, withChoiceAlways } from "./choices.js";
 import { colonyBy } from "./colony.js";
 import { didAt, didLines, lookOf, sinceLook } from "./did.js";
 import { fleetsOf } from "./fleets.js";
 import { governorAt, postOf, ruleAt, sectorPost } from "./governed.js";
 import { seesToPirates, ungoverned, withGovernor, withRule } from "./governors.js";
 import { nextUp } from "./nextUp.js";
+import { asksOf } from "./programmes.js";
 import { ageOf, withAge } from "./record.js";
 import { beenOn, hisStars } from "./starMap.js";
 import { regionOfStar } from "./stars.js";
@@ -42,6 +43,15 @@ test("what he answered for good is done the day it is asked, without a question 
   const at = run(first, often.last); assert.ok(!choicesWaiting(at, { date: often.last }).some(({ id }) => id.startsWith("faction:faction-1:goods")));
   assert.deepEqual(run(first, end, 30).hisSpace, then.hisSpace, "one skip or many");
   const again = ok(withAlways(first, "faction:goods", "", when)); assert.equal(alwaysOf(again).length, 0); assert.ok(run(again, end).hisSpace.age.choices.open.some(({ want }) => want === "goods"));
+});
+test("whatever else of the same kind waits already is answered with it, and nothing of another kind", () => {
+  const runner = (place) => ({ id: `runner:${place}`, kind: "runner", on: DAY, about: place, name: place }), dig = { id: "dig:1:colony-1", kind: "dig", on: DAY, about: "colony-1", name: "Home 1", finds: ["platinum", "caves"].filter((key) => FINDS[key]) };
+  const start = world([colony(1, "mars", 6e4), colony(2, TAU, 6e4)], { stars: { "tau-ceti": { seen: "2029-01-01" } }, choices: { open: [runner("mars"), runner(TAU), dig] } }), now = ok(withChoiceAlways(start, HIM, "runner:mars", "robots", when));
+  assert.deepEqual(choicesOf(now).open.map(({ id }) => id), [dig.id]); assert.equal(ruleAt(now, TAU).mode, "auto"); assert.ok(governorAt(now, TAU).ai);
+  assert.deepEqual(choicesOf(ok(withChoice(start, HIM, "runner:mars", "robots", when))).open.map(({ id }) => id), [`runner:${TAU}`, dig.id], "one answer is one answer");
+  // (The same for two countries that wish for the same, and not for a third that wishes for something else.)
+  const ask = (country, kind) => ({ id: `ask:${DAY}:${kind}:${country}`, country, kind, on: DAY }), asked = world([colony(1, "mars", 6e4)], { countries: { asks: [ask("Canada", "ride"), ask("South Korea", "ride"), ask("Japan", "seat")] } });
+  const sold = ok(withAskAlways(asked, HIM, `ask:${DAY}:ride:Canada`, "sell", when)); assert.deepEqual(asksOf(sold).map(({ country }) => country), ["Japan"]); assert.deepEqual(alwaysOf(sold).map(({ key, answer }) => [key, answer]), [["country:ride", "sell"]]);
 });
 test("where it can't be done he is asked after all", () => {
   const start = world([colony(1, "mars", 6e4)], { money: 0, ...faction({ loads: 90000 }) }), set = ok(withAlways(start, "faction:goods", "give", when)), then = run(set, "2040-02-20");

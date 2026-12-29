@@ -1,7 +1,8 @@
 /*! Open Historia — the superweapons on the map: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { actsBegun, falling, HANGS, weaponsSeen } from "./onMap.js";
+import { ACTED } from "./acts.js";
+import { actsBegun, falling, HANGS, NEARER, weaponsSeen } from "./onMap.js";
 
 const DAY = "2070-01-01", one = (kind, more = {}) => ({ id: kind, kind, name: kind, at: "sun", since: "2060-01-01", on: "2061-01-01", ...more });
 test("each superweapon is drawn over the world it is at work on, and beside its star when it isn't", () => {
@@ -28,4 +29,15 @@ test("a Falling Legion that is dropped comes down on the country it was sent to"
   // (On one that only fights a movement it is up again the same day: it is seen to land all the same, each time.)
   const told = (...landed) => weaponsSeen({ hisSpace: { on: DAY, age: { on: DAY, weapons: [one("legion")], told: landed.map((country) => ({ on: DAY, what: "weaponat", id: "legion", place: "sun", landed: country })) } } }, DAY), its = { kind: "legion", star: "sun", place: "orbit", id: "legion" };
   assert.deepEqual(actsBegun(up, told("Yemen")), [{ ...its, country: "Yemen" }]); assert.deepEqual(actsBegun(told("Yemen"), told("Yemen", "Libya")), [{ ...its, country: "Libya" }]); assert.deepEqual(actsBegun(told("Yemen"), told("Yemen")), []); assert.deepEqual(actsBegun(told("Yemen"), up), []);
+});
+
+test("the six of 29 December: those over a country are seen as they come there, the others the day they strike", () => {
+  const seen = (weapon, more = {}) => weaponsSeen({ hisSpace: { on: DAY, age: { on: DAY, weapons: [weapon], ...more } } }, DAY), did = (kind, more) => ({ told: [{ on: DAY, what: "weaponat", id: kind, did: kind, ...more }] });
+  for (const kind of ["storm", "hush"]) assert.deepEqual(actsBegun(seen(one(kind)), seen(one(kind, { by: "orbit", drop: { country: "India", on: DAY } }))), [{ kind, star: "sun", place: "orbit", country: "India" }]);
+  assert.deepEqual(actsBegun(seen(one("storm")), seen(one("storm"), { told: [{ on: DAY, what: "weaponat", id: "storm", place: "sun", landed: "Yemen" }] })), [{ kind: "storm", star: "sun", place: "orbit", country: "Yemen", id: "storm" }]);
+  const works = (kind, more = {}) => seen(one(kind, { work: { place: "mars", since: DAY, ends: DAY, ...more } })); assert.deepEqual(works("knell").ships[0].place, "mars"); assert.equal(works("maw").ships[0].place, "");
+  assert.deepEqual(actsBegun(seen(one("knell")), works("knell")), []); assert.deepEqual(actsBegun(works("knell"), seen(one("knell"), did("knell", { place: "mars" }))), [{ kind: "knell", star: "sun", place: "mars" }]);
+  const [cut] = actsBegun(works("scythe"), seen(one("scythe"), did("scythe", { place: "moon", land: "copernicus" }))); assert.equal(cut.kind, "scythe"); assert.ok(Number.isFinite(cut.land.lng)); assert.ok(NEARER.scythe && NEARER.storm && NEARER.hush);
+  assert.equal(actsBegun(works("grasp"), seen(one("grasp"), did("grasp", { place: "mars" })))[0].how, "carry"); assert.equal(actsBegun(works("grasp"), seen(one("grasp"), did("grasp", { place: "mars", how: "drop" })))[0].how, "drop"); assert.ok(ACTED.carry.lasts > 5);
+  assert.deepEqual(actsBegun(works("maw"), seen(one("maw"), { ...did("maw", { place: "f:sun:2" }), eaten: { "f:sun:2": DAY } })), [{ kind: "maw", star: "sun", place: "" }]); assert.deepEqual(seen(one("maw"), { eaten: { "f:sun:2": DAY } }).eaten, { "f:sun:2": DAY });
 });

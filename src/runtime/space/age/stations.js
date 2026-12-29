@@ -77,7 +77,7 @@ export const letsIn = (world, id, date, player = "") => {
 // --- Building one --------------------------------------------------------------------------------------------------------------------------------------
 /** Whether he can build at a world: he, or anybody of his, has been there. */
 export const reachedWorld = (world, place, date) => place === "earth" || devModeOn(world) || Boolean(ageOf(world).been[place]) || anybodyAt(world, place, date) || ageOf(world).stations.some((one) => isYou(one.owner) && one.place === place && one.since <= date);
-const worldName = (place) => (place === "earth" ? "Earth" : (PLACES[place]?.name || placeAt(place)?.name || placeSaid(place)).replace(/^The /, ""));
+const worldName = (place) => (place === "earth" ? "Earth" : place === "ceres" ? "Ceres" : (PLACES[place]?.name || placeAt(place)?.name || placeSaid(place)).replace(/^The /, ""));
 /** "the Earth", "Mars". */
 export const roundSaid = (place) => (place === "earth" ? "the Earth" : placeSaid(place));
 /** The name one gets where he gives it none: "Mars Wheel", then "Mars Wheel 2". */

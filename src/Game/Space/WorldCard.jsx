@@ -7,7 +7,7 @@ import { ENGINES, kmBetween } from "../../runtime/space/orbits.js";
 import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { placeAt, PLACES } from "../../runtime/space/places.js";
 import { asFound, barsOf, isHollow, isShaded, stageOfWorld } from "../../runtime/space/age/green.js";
-import { isGone } from "../../runtime/space/age/gone.js";
+import { isEaten, isGone } from "../../runtime/space/age/gone.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { homeWorldOf } from "../../runtime/space/age/homes.js";
 import { landAt } from "../../runtime/space/age/lands.js";
@@ -53,12 +53,14 @@ export function WorldCard({ at, ...more }) {
 // What a world he is turning green is like by then.
 const NOW_SAYS = Object.freeze({ thin: "The air is getting thicker, and warmer.", rain: "It rains there now, and the first sea has filled.", green: "Rivers, a sea, and green on the land.", earth: "A second Earth: air to breathe, seas and forests." });
 
+// Jupiter once the Maw has eaten its moons.
+const LEFT_ALONE = "The giant. Of its four great moons only Callisto is left.";
 const HOLLOW = "Its heart is gone. The ground is cold and still, and nothing will ever grow here.";
 
 function SunWorld({ pick, form, ...shared }) {
   const { place, world, when, said } = shared, { date } = when, here = PLACES[place], km = place === "moon" ? 0 : kmBetween("earth", place, date), found = happened(world, "", date).filter((row) => row.place === place && row.find), craft = normalizeSpace(world?.hisSpace).craft.filter((one) => one.to === place && one.kind !== "satellites" && craftOn(one, date).state !== "home"), [open, setOpen] = useState(pick);
   // (What it was like as it was found is no longer so once he has made something of it.)
-  const stage = stageOfWorld(barsOf(world, place, date)).key, says = isHollow(world, place) ? HOLLOW : isShaded(world, place) ? "Dark, and under frost from pole to pole." : (stage !== stageOfWorld(asFound(place)).key && NOW_SAYS[stage]) || here.says;
+  const stage = stageOfWorld(barsOf(world, place, date)).key, says = isHollow(world, place) ? HOLLOW : isShaded(world, place) ? "Dark, and under frost from pole to pole." : (stage !== stageOfWorld(asFound(place)).key && NOW_SAYS[stage]) || (place === "jupiter" && isEaten(world, place) ? LEFT_ALONE : here.says);
   const lives = homesOn(world, place, date).length > 0, more = <GreenHere {...shared} />, vault = vaultOf(world)?.place === place ? <VaultCard world={world} when={when} said={said} /> : null;
   // (The Vault stands first once he has what opens it, and before what a journey takes until then; opened, it has no hurry.)
   const now = Boolean(vault) && !vaultOf(world).opened && Boolean(vaultKeyOf(world));
