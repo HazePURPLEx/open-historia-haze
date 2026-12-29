@@ -164,6 +164,12 @@ const NEW_UPDATES = [
         "Set down by night on a world with air and the stars really light the land round you now. An earlier update promised that, and it didn't work.",
       ],
       button: "To the stars",
+    }, {
+      title: "Mended on other worlds",
+      items: [
+        "On the swamp, the lava world and the frozen world a wall of earth and a hole went along with you outside a town, wherever the ground sloped. They are gone.",
+        "The thin high clouds over Mars no longer end in straight edges when you look down from your ship.",
+      ],
     }],
   },
   // The fighter that flies with the fleets (scripts/space-age/ship-looks/fighter.py). The small things of the version after 0.0.32 get their banners here until it has reached players.
@@ -177,6 +183,7 @@ const NEW_UPDATES = [
         "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
         "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
         "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
+        "Fly round a world and the fleets you have there look just as they do on the map and in a battle.",
         "Size, speed and guns are as before.",
       ],
     }, {
@@ -190,6 +197,13 @@ const NEW_UPDATES = [
         "New vehicles stand where people work on other worlds: an open runabout with two seats, a closed rover with six wheels, and a loader with a case on its forks.",
         "You find them in the streets, at the first camp, the mine, the works, the garrison, building sites and the landing field.",
         "Walk round them and look closely: real treads, seats, lamps and controls, with dust in the colour of the ground there.",
+      ],
+    }, {
+      title: "Rooms behind the windows",
+      items: [
+        "The windows of your cities on other worlds look into real rooms now: living rooms, kitchens, bedrooms and studies, with their furniture, plants and lamps.",
+        "Behind the glass of the towers and of the government building are offices and meeting rooms.",
+        "Walk past a window and the room turns with you. By day the light falls in from the street, and in the evening the lamps are on.",
       ],
     }, {
       title: "People walk like people",
