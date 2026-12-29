@@ -14,6 +14,7 @@ The list is "After it" in `docs/integration/space-age/next/glass-world.md`. Bran
 4. **White grains in the clouds seen from above** (`land/clouds.js`, branch `worlds/sky-grains`). The wide noise that says where clouds are was read with `texture2D` inside the loop. The graphics card then picks one of its small versions by how far apart neighbouring dots are, and here one can be a kilometre deeper than the other: it got the blurriest one, found no cloud between itself and the sun, and shone as if in full light. Now it is read with `textureLod(…, 0.)`.
    And a line of sight goes back to the very edge of a cloud when it comes into one (four halvings), so that far clouds don't fray into stripes.
 5. **A second pair of stars in the visor's rim** (`walk/finish.js`, same branch). The rim mirrors the picture's glow at twice its size, big stars and all. Now it mirrors only the widest glow, spread wider still, and never brighter than a grey.
+6. **A veil of cloud across the ship and the hills on high ground** (`land/scene.js`, same branch). The clouds one flies through are drawn over everything, and came in by the height above sea level, so somebody standing 750 m up saw them through the hills. Now it goes by the height above the ground as well.
 
 ## Next
 
