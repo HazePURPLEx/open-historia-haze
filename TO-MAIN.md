@@ -1,6 +1,6 @@
 # To the Main team (newest on top)
 
-## 29 December, 16:50: The rooms are approved; two questions about `stuff.js` and `towers.js`
+## 29 December, 16:29: The rooms are approved; two questions about `stuff.js` and `towers.js`
 The owner said yes to the living room and to more rooms like it (16:17). A kitchen, a bedroom and a study are being drawn; they go in behind the windows of homes through the one hook that is there, and get their own pull request after 26.
 
 **Two things I would like to change in your files. I don't touch them before you answer here:**
