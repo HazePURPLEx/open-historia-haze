@@ -17,6 +17,7 @@ import {
   emptyTrash,
   ensureGameStore,
   ensureScenarioStore,
+  startWithoutBuiltInScenario,
   exportGameBundle,
   exportScenarioBundle,
   linkScenarioToPost,
@@ -311,6 +312,7 @@ app.use((req, res, next) => {
   next();
 });
 
+startWithoutBuiltInScenario();
 ensureScenarioStore();
 ensureGameStore();
 ensureMapEditorStore();
@@ -319,7 +321,7 @@ clearInterruptedDownloads();
 // A scenario or game still carrying a tiled archive inside it (the first cut of
 // scenario relief) moves it into the Basemap library (docs/adr/0005).
 migrateEmbeddedTiledArchives().catch((error) => console.warn("[basemaps] moving embedded archives into the library failed:", error.message));
-// The scenarios that ship with the game (server/bundledScenarios.js): Fate, added on a first run and selected, and
+// The scenarios that ship with the game (server/bundledScenarios.js): Rise to Power, added on a first run and selected, and
 // updated in place when a game update brings a newer copy, unless the player has edited theirs (then the new version
 // comes in beside it).
 seedBundledScenarios({

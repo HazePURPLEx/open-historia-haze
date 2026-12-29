@@ -853,6 +853,10 @@ path.join(
 const getScenarioUploadPath = (scenarioId, assetKey) =>
 path.join(getScenarioDirectory(scenarioId), UPLOADABLE_SCENARIO_ASSET_FILES[assetKey]);
 
+// A file of the built-in world: the library's copy, or the game's own where the library has none.
+const builtInFile = (installed) =>
+  fs.existsSync(installed) ? installed : path.join(BUILT_IN_SEED_DIR, path.relative(getScenarioDirectory(DEFAULT_SCENARIO_ID), installed));
+
 const getGameDirectory = (gameId) => resolveWithinDirectory(GAMES_DIR, gameId, "game id");
 const getGameMetaPath = (gameId) => path.join(getGameDirectory(gameId), "game-instance.json");
 const getGameJsonPath = (gameId, assetKey) =>
@@ -1208,7 +1212,7 @@ const readDefaultScenarioJsonAsset = (assetKey) =>
 normalizeBaseSaveSeedAsset(
   assetKey,
   readJsonFile(
-    getScenarioJsonPath(DEFAULT_SCENARIO_ID, assetKey),
+    builtInFile(getScenarioJsonPath(DEFAULT_SCENARIO_ID, assetKey)),
                cloneJson(JSON_ASSET_DEFAULTS[assetKey]),
   ),
 );
@@ -1825,6 +1829,15 @@ const ensureDefaultScenario = () => {
   if (changed || !fs.existsSync(SCENARIO_MANIFEST_PATH)) saveScenarioManifest(manifest);
 };
 
+// A first run starts without Modern Day in the list, as if the player had deleted it: the game comes with Rise to
+// Power alone (server/seed/bundled), and server.js calls this before it opens the library. A library that is there
+// already keeps what it holds.
+const startWithoutBuiltInScenario = () => {
+  if (fs.existsSync(SCENARIO_MANIFEST_PATH) || fs.existsSync(getScenarioDirectory(DEFAULT_SCENARIO_ID))) return;
+  ensureDirectory(SCENARIOS_DIR);
+  saveScenarioManifest({ order: [], selectedScenarioId: "" });
+};
+
 const ensureScenarioStore = () => {
   ensureDirectory(SERVER_DATA_DIR);
   ensureDirectory(SCENARIOS_DIR);
@@ -2428,7 +2441,7 @@ const createScenario = ({
     // Seed from the built-in scenario's files: its world and game state...
     for (const [assetKey] of Object.entries(JSON_ASSET_FILES)) {
       copyJsonFile(
-        getScenarioJsonPath(DEFAULT_SCENARIO_ID, assetKey),
+        builtInFile(getScenarioJsonPath(DEFAULT_SCENARIO_ID, assetKey)),
                    getScenarioJsonPath(scenarioId, assetKey),
                    JSON_ASSET_DEFAULTS[assetKey],
       );
@@ -2438,13 +2451,13 @@ const createScenario = ({
     // world, so the Workshop opens on the same map the game shows.
     for (const [assetKey] of Object.entries(OPTIONAL_JSON_ASSET_FILES)) {
       copyFileIfPresent(
-        getScenarioJsonPath(DEFAULT_SCENARIO_ID, assetKey),
+        builtInFile(getScenarioJsonPath(DEFAULT_SCENARIO_ID, assetKey)),
         getScenarioJsonPath(scenarioId, assetKey),
       );
     }
     for (const [assetKey] of Object.entries(SCENARIO_GEOJSON_ASSET_FILES)) {
       copyFileIfPresent(
-        getScenarioUploadPath(DEFAULT_SCENARIO_ID, assetKey),
+        builtInFile(getScenarioUploadPath(DEFAULT_SCENARIO_ID, assetKey)),
         getScenarioUploadPath(scenarioId, assetKey),
       );
     }
@@ -5256,6 +5269,7 @@ export {
   emptyTrash,
   ensureGameStore,
   ensureScenarioStore,
+  startWithoutBuiltInScenario,
   exportGameBundle,
   exportScenarioBundle,
   getGameCatalog,
