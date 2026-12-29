@@ -2,6 +2,7 @@
 // One set for each place he can settle, as its own pictures show it. `airless`: a black sky and white sunlight until there is air. The greens, the
 // beach and the sea are the Earth's, a little changed: they are what he brings.
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
+import { LILY_SEA } from "../../../runtime/space/age/lilyWorld.js";
 import { GLASS } from "../../../runtime/space/age/glassWorld.js";
 import { FROZEN_SEA } from "../../../runtime/space/age/frozenWorld.js";
 import { GLADE } from "../../../runtime/space/age/gladeWorld.js";
@@ -43,6 +44,7 @@ const SOILS = Object.freeze({
   "p:epsilon-indi:3": soil("#a08474", "#e0c4b0", "#54403a", "#846a5e", { airless: true }),
   "p:kapteyns-star:4": soil("#6c705f", "#a4b29f", "#4a3527", "#575a4c", { airless: true }),
   [RED_SEA]: Object.freeze({ ...LIVING, ...themeOf(RED_SEA).soil }),
+  [LILY_SEA]: Object.freeze({ ...LIVING, ...themeOf(LILY_SEA).soil }),
   [MOLTEN]: Object.freeze({ ...LIVING, ...themeOf(MOLTEN).soil }),
   [OURANTH_HOME]: Object.freeze({ ...LIVING, ...themeOf(OURANTH_HOME).soil }),
   [FROZEN_SEA]: Object.freeze({ ...LIVING, ...themeOf(FROZEN_SEA).soil }),
