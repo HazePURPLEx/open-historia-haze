@@ -26,7 +26,7 @@ HOW = {   # look: how far the head turns; bent: how bent the knees stay; fore: h
     "liss-guard": dict(look=17, fore=0.28, nod=1.0, says=[(1.0, 2.2, "R", 0.60, 0.40, 50), (5.6, 1.4, "L", 0.45, 0.25, 30)]),
     "orrukai-woman": dict(look=17, fore=0.28, nod=1.0, says=[(1.0, 2.2, "R", 0.60, 0.40, 50), (5.6, 1.4, "L", 0.45, 0.25, 30)]),
     "orrukai-breaker": dict(look=12, fore=0.30, lean=0.4, apart=0.06, knees=0.2, nod=0.6, says=[(1.4, 2.0, "L", 0.55, 0.25, 30)]),   # (his bare hand speaks, the machine's hangs)
-    "liss-star": dict(look=10, knees=0.2, lean=0.4, nod=0.6, says=[]),   # (old and slow: both hands stay as they are, the head speaks)
+    "liss-star": dict(sway={"L": (5, 11, 12), "R": (2, 4, 6)}, look=10, knees=0.2, lean=0.4, nod=0.6, says=[]),   # (old and slow: the raised hand rises and sinks with her breath)
     "liss-cup": dict(look=12, knees=0.2, lean=0.3, bow=5, nod=1.0, says=[]),   # (both hands hold the cup: a small bow, the head speaks)
     "mix-kessari": dict(look=20, tail=True, high=-6, apart=0.10, knees=0.3, lean=0.5, nod=1.4, says=[]),   # (both hands full: the head speaks)
     "mix-scholar": dict(look=9, fore=0.30, lean=0.3, bow=4, nod=0.4, says=[(1.6, 3.6, "L", 0.65, 0.15, 25)]), "mix-keeper": dict(look=6, fore=0.30, lean=0.2, bow=3, nod=0.2, says=[]),   # (the scholar lifts one hand, the keeper none)
@@ -51,7 +51,9 @@ def idle(b, who, kind):
         p = {**{q: feet[q] for q in "LR"}, "knees": how.get("knees", 0.12), "sink": sink + 0.004 * h * (1 + s1) + 0.0015 * breath, "shift": (0.020 * h + (0.014 if talk else 0.008) * h * s1, 0), "hips": (inner.crouch[0] * 0.3 + inner.lean * 0.4, -3.2 * h - (1.4 if talk else 0.8) * h * s1, 2 * h + 1.5 * more), "spine": (0.8 * word, 2.0 * h + 0.5 * h * s1, -1 * h + 2.0 * more), "chest": (-1.2 * breath - inner.lean * 0.3, 1.8 * h, -1.5 * h + 2.5 * more), "neck": (0, 0, look * 0.35), "head": (how["bow"] + nod, 1.5 * h + tip, look + how.get("front", 0)), "look": 1.0, "twist": {}}
         o = math.sin(rad(inner.arm_out)); way = {}
         for q, sg, late in (("L", 1, 0.0), ("R", -1, 2.3)):
-            if f"arm{q}" in inner.still: continue
+            if f"arm{q}" in inner.still:
+                if q in how.get("sway", {}): m = how["sway"][q]; p[f"arm{q}"], p[f"fore{q}"], p[f"hand{q}"] = (m[0] * s1, 0, 0), (m[1] * math.sin(w - 0.35), 0, 0), (m[2] * math.sin(w - 0.9), 0, 0)   # (a hand held up rises and sinks slowly: degrees for arm, forearm, hand)
+                continue
             f = how["fore"] + 0.03 * math.sin(w + late); up, out, open_ = said[q]; a1 = math.atan(f) + up * 1.75   # (the elbow stays by the body, the forearm comes up from it; the hand opens about its own length)
             way[f"arm{q}"] = (sg * o * (1 + 0.35 * out), -0.04 - 0.16 * up, -1); way[f"fore{q}"] = (sg * (0.07 + out * 0.85 * math.sin(min(a1, 1.57))), -math.sin(a1), -math.cos(a1))
             p[f"hand{q}"] = (3 * math.sin(w + late) - 8 * up, 0, 0); p["twist"][f"fore{q}"] = -sg * open_ * 0.60; p["twist"][f"hand{q}"] = -sg * open_ * 0.75
