@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 20:48 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 21:16 London.
 
 - **Commit played:** from 20:23 on `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -26,6 +26,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** coming in £655,106,161, going out £384,225,705, "of which income tax £116,096,253", each month all told +£22,573,371. But each skip takes 30% of everything that came in: £3,726,688 of £12.4m in the week to 6 January, which is about £194m a year. So the month really brings about £16m, not £22.6m.
 - **Expected:** the bank and the skips reckon the same tax.
 - **Why:** £116m is 30% of what is left after space research (£4.6m a week) and the keep of what is in space (£0.54m a week). The skip takes its 30% before those two. `yearlyTax` and `settleTaxes` in `character.js` count different earnings. The card "Each year" of the page You has the same figure as the bank.
+- **Again on `80b65511f`** (A, 17 June 2023): coming in £1,248,456,250 a year, income tax £233,889,675. The skip of 90 days took £87,866,521, which is about £356m a year.
 
 ### 27. Research is paid first, and then a bill stays unpaid (2)
 - **Did (A, 1 to 31 March and 22 August to 21 September 2016):** four small firms, Rocketry under way at "Normal", skipped a month.
@@ -132,6 +133,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** the top of the card says "On its way to the Earth", the line under the buttons "First Fleet is on its way to the asteroids. Time is paused: press play and it flies". A moment later the top said "Over the Earth, loading", leaving on 23 January, and the line still that it is on its way to the asteroids.
 - **Expected:** both lines say the same.
 - **Seen again** on `011d232a1` (1 to 12 February 2067, 16th Fleet between Mars and the Earth): "On its way to Mars" over "is on its way to the Earth", and "Over the Earth, loading" over "is on its way to Mars".
+- **Mended on `80b65511f`:** the First Fleet says "Leaves for the Moon tomorrow" and nothing else (A, 17 June 2023).
 
 ### 3. The three who could lead a fleet come from somewhere else each time (2)
 - **Did (B):** left "Who leads First Fleet?" unanswered for a year.
@@ -155,6 +157,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Did (B):** bought the Orionis, flew a little, left the ship at the launch site.
 - **Happened:** the last order reads "What you have in space changed", with "Take it back". The same after answering "Who leads First Fleet?" with "Nobody". The player gave no order and can't tell what would be taken back.
 - **Still there on `011d232a1`** (B, 7 August 2046), after "Who leads Second Fleet?", "Nobody".
+- **Mended on `80b65511f`:** "Your ship stands on Lalande 21185 III".
 
 ### 8. A new body with the old head, for a moment (3)
 - **Did (B):** Menu, Aliens, the Liss. The picture shows one of their council after another.
@@ -336,3 +339,4 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **On `80b65511f`, a fleet sent by a press on the map** (B): the Sixth Fleet to the Moon (the same day), then to Saturn, turned to Jupiter on the way ("It calls at the Moon first"), each with the day it gets there and a line; time starts and stops by itself. The four pages of the update notice, with day and night to slide.
 - **My own ship sent by a press** (B, `80b65511f`): from Proxima Centauri d to the third world of Lalande 21185; the day of arrival is told for the first world at a press on the star, and for each world once one looks at the star from near. Five weeks went by in seconds, and it was there on the promised day.
 - Teleporting to my ship. First person with V, and back.
+- **Down to the lost works by hand** (B, `80b65511f`, Lalande 21185 III): from 890 km through the fire of the air to 230 metres, "Land here", touched down among cranes that walk, smoke and lights; dusk, night with stars and sunrise from the ground; out in a suit and back to the map. The robots weren't met on foot: walking is too slow without a graphics card.
