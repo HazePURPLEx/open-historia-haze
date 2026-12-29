@@ -180,6 +180,15 @@ const NEW_UPDATES = [
         "Its moon has colours to match. Land there, and the giant stands over you.",
       ],
     }, {
+      title: "A world of hot springs",
+      items: [
+        "The fourth planet of Procyon is pale stone and hot water now, from pole to pole. From space its springs are blue eyes with amber rims.",
+        "Land on the long stairs and walk along the rims between the pools. They lie one above the other, up whole hills.",
+        "The water is clear, and the deeper a pool is, the bluer it is. Steam stands over the land far and near.",
+        "There are eight places to come down on, by lakes, bays and white steps.",
+        "Found a colony there, and you can walk out of its town to the pools.",
+      ],
+    }, {
       title: "Better skies on other worlds",
       items: [
         "Two stars that touch no longer have a white disc behind them when you fly near their worlds.",
