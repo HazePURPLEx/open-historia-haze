@@ -12,7 +12,7 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ## Where this stands
 
-**Checkpoint, 18:30 London.** Game A stands at 17 February 2023, in flight over the Moon in the middle of that rescue. Game C (Robin Vale, Hard) stands at 3 February 2018 with £0.86m and five satellites; six of the ten firms are sold at asked prices. Next: how the rescue ends; the faults not tried again yet (20, 22, 25, 3, 7, 8, 12, 15); then the next version of `try/editor`, which closed at 18:45. `8b4aab14c` changes one line and wasn't built.
+**Checkpoint, 18:30 London.** Game A stands at 17 February 2023, in flight over the Moon in the middle of that rescue. Game C (Robin Vale, Hard) stands at 3 February 2018 with £0.86m and five satellites; six of the ten firms are sold at asked prices. Next: how the rescue ends; the faults not tried again yet (20, 22, 25, 3, 7, 8, 12, 15); then the next version of `try/editor`, which closes at 18:45. `8b4aab14c` changes one line and wasn't built.
 - **Played through:** see "Played, and right" at the end.
 - **Going on now:** the newest `try/editor`, `011d232a1`: each fault of the list tried again there. Where nothing about it is said under a fault, it hasn't been tried again yet.
 - **Next:** game C on to space; landing on the Earth's land; walking in the cities; wars with fleets against a country.
