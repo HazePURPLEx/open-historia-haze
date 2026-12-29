@@ -1488,7 +1488,7 @@ const TimelineSkipPanel = ({
     useEffect(() => {
         if (isOpen && (error || parkedHeld || held)) noticesRef.current?.scrollIntoView?.({ block: "nearest" });
     }, [isOpen, error, parkedHeld, held]);
-    const spaceTime = space && !sharedRound ? <React.Suspense fallback={null}><LazySpaceTime world={space.world} date={currentDate} left={space.left} busy={blocked} press={space.press} /></React.Suspense> : null;
+    const spaceTime = space && !sharedRound ? <React.Suspense fallback={null}><LazySpaceTime world={space.world} date={currentDate} left={space.left} busy={blocked} press={space.press} close={onClose} /></React.Suspense> : null;
     const jumpOptions = [
         { label: "6 hours", sublabel: jumpLandingLabel(currentDate, lengthOf(0.25)), days: 0.25 },
         { label: "1 day", sublabel: jumpLandingLabel(currentDate, lengthOf(1)), days: 1 },

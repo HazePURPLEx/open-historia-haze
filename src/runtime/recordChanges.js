@@ -753,7 +753,7 @@ export const describeRecordChanges = (before, after, { player = "" } = {}) => {
   const row = personStatRow(after?.person, fortuneStat);
   const currency = row && (row.prefix || row.suffix) ? { prefix: row.prefix || "", suffix: row.suffix || "" } : undefined;
   const sheet = sections.includes("character") ? sheetNotes(before?.character, after?.character, currency) : [];
-  const notes = sections.flatMap((key) => [...NOTES_OF[key](sectionOf(before, key), sectionOf(after, key)), ...(key === "character" ? sheet : [])]);
+  const notes = sections.flatMap((key) => [...NOTES_OF[key](sectionOf(before, key), sectionOf(after, key), ...(key === "hisSpace" ? [after] : [])), ...(key === "character" ? sheet : [])]);
   return { notes: [...notes, ...statNotes(stats, fortuneStat, currency)].slice(0, NOTES_MOST), sections, stats, sheet };
 };
 

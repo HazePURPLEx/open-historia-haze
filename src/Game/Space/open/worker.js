@@ -3,11 +3,14 @@
 import { groundOfWorld } from "./real.js";
 import { makePiece, pointsIn } from "./tiles.js";
 import { townOn } from "./town.js";
+import { isTown, makeTown } from "../streets/make.js";
 
 let heights = null, begun = null;
 const done = (work) => { let now; do now = work.next(); while (!now.done); return now.value; };
 self.onmessage = async ({ data }) => {
   if (data.world) { const { towns, ...world } = data.world; heights = groundOfWorld({ ...world, towns: towns.map((one) => done(townOn(one))) }); begun = heights.begin?.(); return; }
+  // (The houses and streets of a real town: streets/scene.js.)
+  if (isTown(data.name)) { const [, i, j] = data.name.split("/"); try { await begun; const { out, lent } = await makeTown(data.name, { lying: heights.lying, heights }); self.postMessage(out, lent); } catch { self.postMessage({ name: data.name, i: Number(i), j: Number(j), failed: true }); } return; }
   if (heights.ready) { await begun; const { places, step } = pointsIn(data.name, heights.radius); await heights.ready(places, step); }
   const piece = makePiece(heights, data.name), lent = [piece.position, piece.normal, piece.hue, piece.spot, piece.low, piece.dry, piece.patch]; if (piece.columns) lent.push(...Object.values(piece.columns)); if (piece.net) lent.push(piece.net); if (piece.water) lent.push(piece.water.position, piece.water.over); self.postMessage(piece, lent.map((one) => one.buffer));
 };

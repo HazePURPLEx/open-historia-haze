@@ -206,3 +206,5 @@ export const formatGameDateShort = (value, language = "en") => {
 };
 // "7 days", "1 day": how long a line of his statement covers.
 export const daysSaid = (days) => `${days} day${Number(days) === 1 ? "" : "s"}`;
+// The same for what is counted a week at a time (a business's books): "3 weeks", so that nobody holds it against the days of the skip itself.
+export const weeksSaid = (days) => (Number(days) > 0 && Number(days) % 7 === 0 ? `${Number(days) / 7} week${Number(days) === 7 ? "" : "s"}` : daysSaid(days));

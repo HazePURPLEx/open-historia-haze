@@ -197,10 +197,11 @@ test("Export and Save-log-with-game are offered on every build, the Android app 
   assert.match(settings, /handleAttachGame/, "and the log-plus-game button is still there");
 });
 
-test("settings.txt can never carry a key or a whole endpoint", () => {
-  // The block that rides inside an exported game is the Logging file's own, and it
-  // is redacted at the source: the key only ever as set/not set, the endpoint only
-  // by host. This pins those two, because settings.txt travels to strangers.
+test("an exported game carries none of the player's own settings, and the log never a key or a whole endpoint", () => {
+  // (It held a settings.txt, with the host of his AI among them, in a file he may give to anybody.)
+  assert.doesNotMatch(readSource("runtime", "gameZip.js"), /settings\.txt|debugLog/);
+  // The Logging file's block is redacted at the source: the key only ever as
+  // set/not set, the endpoint only by host.
   // One block per Fallback list entry (docs/world-state.md, "AI access").
   const settingsLog = readSource("runtime", "settingsLog.js");
   assert.match(settingsLog, /\["API key", text\(entry\.apiKey\) \? "set" : "not set"\]/, "the key is a yes/no, never a value");
@@ -213,8 +214,7 @@ test("settings.txt can never carry a key or a whole endpoint", () => {
   assert.equal(/entry\.apiKey\s*\]/.test(settingsLog), false, "no raw key is ever put in the block");
 
   const debugLog = readSource("runtime", "debugLog.js");
-  assert.match(debugLog, /export const buildSettingsReport/, "the report the zip carries is built here");
-  assert.match(debugLog, /settingsLines\(await readSettingsSnapshot\(\)\)/, "and it goes through the redacting builder");
+  assert.match(debugLog, /const settingsBlock = settingsLines\(settings\)/, "and it goes through the redacting builder");
 });
 
 test("a map too big to zip is refused before it is downloaded", () => {

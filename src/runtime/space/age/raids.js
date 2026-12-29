@@ -25,7 +25,9 @@ export const warshipsAt = (world, star, date) => (star === SUN ? [] : [...fleets
 export const shoreAt = (world, star, date) => ageOf(world).weapons.find(({ kind, on, at }) => kind === "shore" && on && on <= date && at === star) || null;
 // Whether a Listening Dark hears what pirates are about to do.
 export const hearsThem = (world, date) => ageOf(world).weapons.some(({ kind, on }) => kind === "dark" && on && on <= date);
-export const guardOf = (world, { from, to, fleet }, date) => (fleet && isArmed(fleet.ships) ? fleet : warshipsAt(world, to, date)[0] || warshipsAt(world, from, date)[0] || shoreAt(world, to, date) || shoreAt(world, from, date));
+// The Hush at the star where some pirates live (weapons.js): they can't raid while it stands there. { id, name }, or null.
+export const hushAt = (world, base, date) => (base && ageOf(world).weapons.find(({ kind, on, at, leg }) => kind === "hush" && on && on <= date && !leg && at === base)) || null;
+export const guardOf = (world, { from, to, fleet }, date) => (fleet && isArmed(fleet.ships) ? fleet : warshipsAt(world, to, date)[0] || warshipsAt(world, from, date)[0] || shoreAt(world, to, date) || shoreAt(world, from, date) || hushAt(world, ageOf(world).pirates?.base, date));
 // Whether a storm keeps every ship in port round a star on a day.
 export const stormAt = (world, star, date) => { const now = ageOf(world).surprise; return Boolean(now) && now.kind === "storm" && now.at === star && now.on <= date && date < now.until && !shoreAt(world, star, date); };
 // Whether nothing leaves for a route that day, and whether pirates stop what does.

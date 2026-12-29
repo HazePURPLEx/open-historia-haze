@@ -9,7 +9,7 @@ def unpack(path):
         if e['m']=='raw': out[e['n']]=np.frombuffer(d.tobytes(),T[e['t']]).reshape(e['shape']); continue
         z=d[:c].astype(np.int64)|d[c:2*c].astype(np.int64)<<8
         if e['m']=='tri': z=z|(d[2*c:3*c].astype(np.int64)<<16 if e['b']==3 else 0); out[e['n']]=np.cumsum(un(z)).reshape(e['shape']); continue
-        out[e['n']]=np.cumsum(un(z.reshape(e['shape'][1],-1)),1).T*e.get('s',1)
+        out[e['n']]=np.cumsum(un(z.reshape((e['shape']+[1])[1],-1)),1).T.reshape(e['shape'])*e.get('s',1)
     return h,out,b[at:]
 X0,X1,Y0,Y1=.30,1.86,-.52,.56; W,H=64,44   # (where the picture lies, as in people/heads.js)
 def shut_eyes(pos,uv,I,C):

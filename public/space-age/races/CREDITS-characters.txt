@@ -1,0 +1,13 @@
+Special characters made from single models
+
+ysrene.glb, ysrene-far.glb: made from the bust "Moonlit Gatekeeper", generated with Meshy by the
+owner of this project, who may use it in a game that is sold.
+
+Changes: stood up straight, far fewer triangles, her own colours kept but her skin made slate violet
+and her leather midnight blue. Eyes and lips cut open, with eyeballs, lashes, teeth and a tongue put
+in. The bust ended at the waist: forearms, hands, legs and boots are the scene maker's own body, and
+the coat, belt, cuffs and straps are made for her (scripts/space-age/characters/).
+
+violet-liss-seer.glb, violet-liss-seer-far.glb: her face is made from the bust "Older Women Model",
+generated with Meshy (meshy.ai) by the owner of this project. Hair, ears, collar and robe come from
+models of the Meshy Community given to everybody (CC0), recoloured in midnight blue and silver.

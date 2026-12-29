@@ -4,6 +4,7 @@
 // in the game yet. A home is seen as one from the day he has met its people (others.js): before that it looks like any other world. Where people of his live
 // round the same star it stays an ordinary world, unless a young people lives there too. Looks and words only: it is worth what it was. Kept nowhere. Pure.
 import { placeName } from "../places.js";
+import { isFlat } from "./gone.js";
 import { othersOf } from "./others.js";
 import { peopleNamed, peopleOn, peoples } from "./peoples.js";
 import { coloniesOf } from "./standing.js";
@@ -42,6 +43,7 @@ export const homeWorlds = () => [...Object.keys(GREAT_HOMES), ...peoples().map((
 
 /** Whose home a world is, as he knows it on a day: { name, look, says }, or null. */
 export const homeWorldOf = (world, place, date) => {
+  if (isFlat(world, place, date)) return null;
   const great = Object.hasOwn(GREAT_HOMES, place) ? GREAT_HOMES[place] : null;
   if (!great) { if (!peopleOn(place)) return null; const lived = youngOnWorld(world, place, date); return lived ? { name: lived.people.name, look: `y${lived.people.n}`, says: YOUNG_HOMES[lived.people.n - 1] } : null; }
   const { people, look, says } = great; if (!othersOf(world).some(({ id, met }) => (id === people || id.startsWith(`${people}-`)) && met && met <= date)) return null;
