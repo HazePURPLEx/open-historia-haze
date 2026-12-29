@@ -6,7 +6,7 @@ import * as THREE from "three";
 import { METRES, SHIP_METRES } from "../../../runtime/space/shipSizes.js";
 import { FOOT } from "../land/way.js";
 import { SHIPS } from "./flight.js";
-import { FOUND, readFound } from "./found.js";
+import { BUILT, FOUND, readFound } from "./found.js";
 import { createShip, MAKE } from "./ships.js";
 
 test("the ships one flies are modelled as long as they are said to be, and stand on the ground so", () => {
@@ -27,6 +27,7 @@ test("those he found are as long in their files, whole, and what ships.js says o
     assert.ok(Math.abs(((solid.max.z - solid.min.z) * METRES) / SHIP_METRES[key] - 1) < 0.05, key); assert.equal(one.long, SHIPS[key].long);
     const { long } = MAKE[key]({ found: (name) => assert.equal(name, key), engine: (...all) => engines.push(all), muzzle: (...all) => muzzles.push(all) }); assert.equal(long, one.long);
     const near = (a, b) => a.every((v, n) => Math.abs(v - b[n]) < 0.05); assert.equal(engines.length, one.engines.length); for (const { at, r } of one.engines) assert.ok(engines.some((each) => near(at, each) && Math.abs(each[3] - r) < 0.001), key); assert.equal(muzzles.length, one.muzzles.length); for (const at of one.muzzles) assert.ok(muzzles.some((each) => near(at, each)), key);
+    if (BUILT.includes(key)) { assert.ok(one.built); continue; }
     for (const what of ["colour", "make", "face"]) assert.ok(fs.existsSync(new URL(`../../../../public/space-age/found-ships/${key}-${what}.webp`, import.meta.url)), `${key} ${what}`);
   }
 });

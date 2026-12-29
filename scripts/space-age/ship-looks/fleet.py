@@ -15,10 +15,28 @@ SHIPS = {
     # (The Raptor, as its fighters: jj's own can be bought, white.py.)
     "navy-fighter": dict(file="raptor", long=14, read=14, near=9000, far=1100, bits=0, decks=0, tower=99, band=[(-1.2, -0.7)], scale=1, light="blue", glow=1.2, engines=[(1.03, -3.42, -0.41, 0.36)], masts=[], lamps=[(4.6, -2, -0.5, "side")]),
     "navy-escort": dict(file="ne6", long=100, read=100, turn=-2.3, near=18000, far=2600, bits=260, bit=0.8, decks=0.35, tower=5, band=[(20, 22.4), (17.8, 19)], tone=0.2, scale=3, light="", engines=[(2.5, -49.6, -3.3, 1.9), (13.5, -35.2, -3.4, 1.25)], masts=[(1, -30, 5), (3, 10, 3)], lamps=[(18.5, -27, -3, "side"), (0, -22, 11, "red")]),
+    # Those of others. Whose they are is not settled: that will stand in fleetShips.js, so nothing here says it. (An engine without a `y`: its edge is looked for. `other`: its left half is the good one. `bright`: how light its plates are at least. `shines`: the colour of its lights instead of their own, with `green` only of the green ones. `bare`: its engines have mouths of their own.)
+    **{name: dict(dict(read=100, near=26000, far=2600, bits=0, decks=0, tower=999, band=[], scale=3, light="own", glow=1.6, bare=True, masts=[], lamps=[], wear=0.2, grime=0.35), **q) for name, q in {
+        "shadow": dict(file="shadow", long=170, bright=0.085, light="fire", glow=2.4, tint=(1, 0.25, 0.08), engines=[(0, None, 3, 2.4)]),
+        "demon": dict(file="demon", long=170, bright=0.065, light="fire", glow=2.4, tint=(1, 0.25, 0.08), engines=[(8, None, -5, 3), (16.3, None, -6, 2.4)]),
+        "dragon": dict(file="dragon", long=60, tint=(0.5, 0.5, 1), engines=[(0, None, -3.6, 1.4)]),
+        "sleek": dict(file="sleek", long=60, other=True, shines=(1, 0.09, 0.04), tint=(1, 0.2, 0.1), engines=[(0, None, 5, 1.7), (11.7, None, -1, 2.2)]),
+        "golden": dict(file="golden", long=170, tint=(0.35, 0.85, 1), engines=[(4.3, None, -1.2, 2.6), (0, None, -9.3, 1.3)]),
+        "void": dict(file="void", long=60, tint=(0.6, 0.5, 1), engines=[(9.5, None, 0, 3.6)]),
+        "arcane": dict(file="arcane", long=170, tint=(0.7, 0.5, 1), engines=[(9, -38, 1.5, 1.4)]),
+        "aurora": dict(file="aurora", long=110, tint=(0.4, 0.8, 1), engines=[(1.6, None, 10.7, 1), (5.6, None, 9.1, 1), (8.7, None, 6.6, 1), (11.4, None, 4.2, 1), (11, None, 0, 1), (11.4, None, -3.3, 1), (8.7, None, -6, 1), (5.6, None, -8.4, 1), (1.6, None, -10.4, 1)]),
+        "grown": dict(file="thrum", long=90, tint=(0.65, 0.3, 1), engines=[(12.6, None, -2.6, 3), (0, None, -3.6, 3)]),
+        "patrol": dict(file="police", long=60, tint=(0.4, 0.75, 1), engines=[(10.6, None, -1, 1.9), (3.8, None, -0.8, 1.2)]),
+        "voidwing": dict(file="voidwing", long=90, turn=-90, glow=0.7, shines=(1, 0.05, 0.03), bright=0.03, tint=(0.8, 0.12, 0.06), engines=[(8.5, -2.5, -1.2, 1.1), (13.4, -2.5, -2.8, 1.3)]),
+        "dreadwing": dict(file="dreadwing", long=130, turn=-90, tilt=-32, shines=(1, 0.05, 0.03), green=True, tint=(0.75, 0.2, 0.9), engines=[]),
+        "exotic": dict(file="exotic", long=200, near=34000, tint=(0.6, 0.7, 1), engines=[]),
+    }.items()},
 }
 key, folder, size = sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 2048; S = SHIPS[key]; dice = np.random.default_rng(5)
 film.begin(64, 64, 6); white.matter(); sc = bpy.context.scene; sc.cycles.use_denoising = False
 me = white.take(f"{film.WORK}/{S['file']}.blend"); col, orm, nor = white.pictures(me); v, f, uv = white.arrays(me); k = S["read"] / (v[:, 0].max() - v[:, 0].min()); v = v - (v.max(0) + v.min(0)) / 2; v = np.stack([v[:, 1], -v[:, 0], v[:, 2]], 1) * k
+if S.get("other"): v, f, uv = v * [-1, 1, 1], f[:, ::-1], uv[:, ::-1]
+if S.get("tilt"): a = math.radians(S["tilt"]); v = v @ np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])  # (Its nose brought down or up; about the way across, before the turn.)
 if S.get("turn"): a = math.radians(S["turn"]); v = v @ np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]])
 # --- One half of it, without what doesn't belong to it, in metres of its true length.
 def made(name, v, f, uv): m = bpy.data.meshes.new(name); m.from_pydata(v.tolist(), [], f.tolist()); m.uv_layers.new(name="old").data.foreach_set("uv", uv.reshape(-1)); o = bpy.data.objects.new(name, m); sc.collection.objects.link(o); return o
@@ -62,6 +80,8 @@ if size:
     def joined(*rows): n = t.nodes.new("ShaderNodeCombineColor"); [t.links.new(q, n.inputs[i]) if isinstance(q, bpy.types.NodeSocket) else setattr(n.inputs[i], "default_value", q) for i, q in enumerate(rows)]; return n.outputs[0]
     c = baked(source("Base Color")); grey = c.mean(-1); usual = np.median(grey[grey > 0.002])
     if not S["light"]: c = S["tone"] * (c / usual) ** 1.15; c = c / (1 + 0.5 * np.maximum(0, c / S["tone"] - 1.4))
+    if S.get("bare"): shine = p.inputs["Emission Strength"].links[0].from_node.inputs[0].links[0].from_socket; k = max(1, S.get("bright", 0.05) / usual); c = c * k / (1 + c * (k - 1)); lit = np.clip(baked(joined(shine, 0, 0))[..., :1], 0, 1); c = c * (1 - lit) + baked(source("Emission Color")) * lit  # (Not so dark that nothing is seen of it, and what shines in the colour it shines in.)
+    if S.get("shines"): most, least = c.max(-1), c.min(-1); w = np.clip((most - least) / (most + 1e-4) * 2.2 - 0.3, 0, 1) * ((c.argmax(-1) == 1) if S.get("green") else 1); c = c * (1 - w[..., None]) + np.array(S["shines"]) * (most * w)[..., None]
     print("TONE", usual, np.round(np.percentile(c[grey > 0.002], [5, 50, 95]), 3)); colour = np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - 0.055); much = p.inputs["Emission Strength"].links[0].from_node.inputs[0].links[0].from_socket if S["light"] else 0.0
     made_ = baked(joined(much, source("Roughness"), source("Metallic"))); made_[..., 2] = np.maximum(made_[..., 2], S.get("metal", 0.45)); ao = t.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 8; ao.inputs["Distance"].default_value = S["long"] * 0.03; shut = baked(ao.outputs["AO"])[..., 0]
     face = next(n for n in t.nodes if n.type == "NORMAL_MAP").inputs["Color"].links[0].from_node.outputs[0]; face = baked(face); three = (colour, made_, np.stack([face[..., 0], face[..., 1], shut], -1)); three = three if S["light"] else painted(*three); [save(name, a) for name, a in zip(("colour", "make", "face"), three)]; bpy.data.objects.remove(other)
@@ -92,12 +112,14 @@ def works():
         x, y, _ = place(x, y, 0); h = tree.ray_cast(Vector((x, y, 999)), Vector((0, 0, -1)))[0]; r = S["long"] * 0.0009
         if h: box((x, y, h.z - 0.5), (1, 0, 0), (0, 1, 0), (0, 0, 1), r, r, tall, (0.12, 0.12, 0.13), 0.5); box((x, y, h.z + tall * 0.6), (1, 0, 0), (0, 1, 0), (0, 0, 1), r * 5, r * 0.7, r, (0.12, 0.12, 0.13), 0.5)
 works(); boxes = boxes or [(np.zeros((6, 3)), np.tile([0, 0, 1.0], (6, 1)), (0, 0, 0), 0.5)]; v, n, tone = np.concatenate([q[0] for q in boxes]), np.concatenate([q[1] for q in boxes]), np.repeat(np.array([[*q[2], q[3]] for q in boxes]), 6, 0); turn = np.arange(len(v)).reshape(-1, 3)[:, ::-1].reshape(-1); bits = (np.concatenate([v, (v * [-1, 1, 1])[turn]]), np.concatenate([n, (n * [-1, 1, 1])[turn]]), np.concatenate([tone, tone[turn]]))
-turned = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); near = pictured(hull); far = hull.copy(); far.data = hull.data.copy(); sc.collection.objects.link(far); fewer(far, S["far"] // 2); far.data.shade_smooth(); far = pictured(far); big = abs(np.concatenate([near[0], bits[0]])).max() / METRES * 1.01; data = b""; table = {"long": S["long"] / METRES, "big": big, "parts": {}, "glow": S.get("glow", 0)}
+turned = lambda v: np.stack([v[:, 0], v[:, 2], -v[:, 1]], 1); near = pictured(hull); far = hull.copy(); far.data = hull.data.copy(); sc.collection.objects.link(far); fewer(far, S["far"] // 2); far.data.shade_smooth(); far = pictured(far); big = abs(np.concatenate([near[0], bits[0]])).max() / METRES * 1.01; data = b""; table = {"long": S["long"] / METRES, "big": big, "parts": {}, "glow": S.get("glow", 0), "bare": S.get("bare", False)}
 def put(name, hull, bits=None):
     global data; many = len(hull[0]) + (len(bits[0]) if bits else 0); a = np.zeros(many, [("at", "<i2", 3), ("n", "i1", 3), ("own", "u1"), ("uv", "<u2", 2), ("tone", "u1", 3), ("rough", "u1")]); h = len(hull[0]); a["uv"] = 65535
     v, n = hull[0], hull[1]; a["uv"][:h] = np.round(np.clip(hull[2], 0, 1) * 65000); a["own"][:h] = hull[3]
     if bits: v, n = np.concatenate([v, bits[0]]), np.concatenate([n, bits[1]]); a["tone"][h:] = np.round(bits[2][:, :3] ** (1 / 2.2) * 255); a["rough"][h:] = np.round(bits[2][:, 3] * 255)
     a["at"] = np.round(turned(v) / METRES / big * 32767); q = turned(n); a["n"] = np.round(q / (np.linalg.norm(q, axis=1)[:, None] + 1e-9) * 127); u, back = np.unique(a, return_inverse=True); table["parts"][name] = {"at": len(data), "points": len(u), "corners": len(back)}; data += u.tobytes() + back.reshape(-1).astype("<u4").tobytes(); print(name, len(u), len(back) // 3)
+def edge(x, z, r): hits = [h[0].y for a in np.linspace(0, 6.28, 16) for q in (0.75, 1) if (h := tree.ray_cast(Vector((*[(x + math.cos(a) * r * q) * grow, -9e3], (z - high + math.sin(a) * r * q) * grow)), Vector((0, 1, 0))))[0]]; return float(np.percentile(hits, 20)) / grow + mid
+S["engines"] = [(x, edge(x, z, r) if y is None else y, z, r) for x, y, z, r in S["engines"]]; print("ENGINES", np.round(S["engines"], 1).tolist())
 put("near", near, bits); put("far", far); there = lambda x, y, z: [round(float(q) / METRES, 4) for q in (lambda a: (a[0], a[2], -a[1]))(place(x, y, z))]; sides = lambda x: (1, -1) if x else (1,)
 table["engines"] = [{"at": there(s * x, y, z), "r": round(r * grow / METRES, 4), "tint": S.get("tint", BLUE)} for x, y, z, r in S["engines"] for s in sides(x)]; table["lamps"] = [{"at": there(s * x, y, z), "tint": {"red": (1, 0.16, 0.08), "white": (0.9, 0.95, 1), "side": (0.3, 1, 0.45) if s > 0 else (1, 0.16, 0.08)}[t]} for x, y, z, t in S["lamps"] for s in sides(x)]
 # (Where a gun can stand: how high it is above and below, along the middle and to the side; for battleKinds.js.)

@@ -1,7 +1,7 @@
 /*! Open Historia — the harbour of a station from inside: his ship at its true size, and a deck to walk round it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // As large as look.js draws it from outside (HARBOURS): a round hall with a flat deck in it, its mouth at -x shut with glass, and the lift to the street at +x. Metres, y up,
 // drawn by the same house as the street (inside.js). His ship is the very one he flies, on its legs, as long as shipSizes.js says.
-import { BufferAttribute, BufferGeometry, Color, DirectionalLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Raycaster, Scene, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Color, DirectionalLight, HemisphereLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Raycaster, Scene, Vector3 } from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { createStanding } from "../land/ship.js";
 import { circle, builder, KIND } from "../walk/shapes.js";
@@ -55,7 +55,8 @@ const furnished = (it, crates, wares) => {
 
 /** `calm`: nothing in it flickers (Reduce motion). `craft`: what fly/scene.js craftOf has, or null where no ship of his lies here. Gives what createInside does, and `ship`: { long, half (of its width), top } in metres, or null. */
 export const createHall = ({ house, size, craft = null, beyond = null, calm = false }) => {
-  const it = hallOf(size), { camera } = house, scene = new Scene(), shape = built(it), hall = new Mesh(shape, createSteel(house.all)), half = it.long / 2; hall.castShadow = hall.receiveShadow = true; hall.frustumCulled = false; scene.add(hall); scene.environment = house.env; scene.environmentIntensity = 0.34;
+  const it = hallOf(size), { camera } = house, scene = new Scene(), shape = built(it), hall = new Mesh(shape, createSteel(house.all)), half = it.long / 2; hall.castShadow = hall.receiveShadow = true; hall.frustumCulled = false; scene.add(hall); scene.environment = house.env; scene.environmentIntensity = 0.34; scene.add(new HemisphereLight(0x000000, new Color(0.9, 0.86, 0.78), 0.8)); // (What the bright deck throws up again: under the ship it would be black.)
+ 
   const pos = [], nor = [], z = it.r * 0.99, glass = new BufferGeometry(); for (const v of [[-half, 0, -z], [-half, 0, z], [-half, it.high + z, z], [-half, 0, -z], [-half, it.high + z, z], [-half, it.high + z, -z]]) { pos.push(...v); nor.push(1, 0, 0); } glass.setAttribute("position", new BufferAttribute(Float32Array.from(pos), 3)); glass.setAttribute("normal", new BufferAttribute(Float32Array.from(nor), 3)); const pane = new Mesh(glass, paneStuff()); pane.renderOrder = 5; scene.add(pane);
   const sign = new Mesh(new PlaneGeometry(6, 0.75), new MeshBasicMaterial({ map: signOf("Lift to the street"), transparent: true, depthWrite: false })); sign.material.color.setScalar(1.5); sign.position.set(half - 3.2, 4.9, 0); sign.rotation.y = -Math.PI / 2; sign.renderOrder = 6; scene.add(sign);
   const light = new DirectionalLight(new Color(1, 0.95, 0.87), 0.85), s = it.wide + 3; light.position.set(5, 34, 8); light.castShadow = true; light.shadow.mapSize.set(2048, 2048); light.shadow.bias = -0.0004; light.shadow.normalBias = 0.04; Object.assign(light.shadow.camera, { left: -half - 2, right: half + 2, top: s, bottom: -s, near: 8, far: 50 }); light.shadow.camera.up.set(0, 0, 1); scene.add(light, light.target); 
