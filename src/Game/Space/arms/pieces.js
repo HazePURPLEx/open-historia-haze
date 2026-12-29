@@ -54,7 +54,7 @@ export const ribs = (b, f, y0, y1, w, step = 13) => { b.of("rubber"); for (let y
 export const rifle = (df, dy, low, work) => () => {
   const b = builder(), glass = [], parts = { trigger: triggerOf(low) }, move = ([x, y, z]) => [x, y + dy, z - df], to = (p) => [p[0] + df, p[1] + dy], part = (name, draw) => { parts[name] = builder(); parts[name].moved(move, () => draw(parts[name])); }; let told;
   b.moved(move, () => { told = work(b, glass, part); }); b.as("hand", () => { if (told.grip) gripOf(b, 4, told.grip); if (told.guard) guardOf(b, low - 2, told.guard); });
-  return { body: b, parts, glass: glass.map(([f, y, ...more]) => [f + df, y + dy, ...more]), muzzle: to(told.muzzle), sight: [told.eye + dy, -52], dot: told.dot || "", scope: told.scope || false, eject: told.eject ? [told.eject[0], told.eject[1] + dy, told.eject[2] + df] : null, down: told.down || null, hold: "under", fore: to(told.fore) };
+  return { body: b, parts, glass: glass.map(([f, y, ...more]) => [f + df, y + dy, ...more]), muzzle: to(told.muzzle), sight: [told.eye + dy, -52], dot: told.dot || "", scope: told.scope || false, eject: told.eject ? [told.eject[0], told.eject[1] + dy, told.eject[2] + df] : null, down: told.down || null, hold: "under", fore: to(told.fore), hangs: told.hangs ? to(told.hangs) : null, leans: told.leans ? to(told.leans) : null };
 };
 /** Six corners, the outer ones at height `ym`: a cross-section for kit.js skin, every edge of it cut. */
 export const sixth = (f, w, yt, ym, yb, tw = w * 0.45, bw = w * 0.4) => ({ f, ring: cutOff([[-tw, yt], [tw, yt], [w, ym], [bw, yb], [-bw, yb], [-w, ym]]) });

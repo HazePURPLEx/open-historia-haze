@@ -4,7 +4,7 @@ import { KIND, oblong, soft } from "../kit.js";
 import { across, bolts, bore, both, brake, coils, GLOW, half, joint, setIn, ribs, rifle, sixth, slots, stripe } from "../pieces.js";
 import { openSight, slabSight } from "../sights.js";
 
-const PEARL = { color: "#b4b8c0", rough: 0.24, metal: 0.42, kind: KIND.pearl, wear: 0 }, SILVER = { color: "#a9a69e", rough: 0.27, metal: 0.92, kind: KIND.metal, wear: 0.1 }, DUSK = { color: "#1a272c", rough: 0.42, metal: 0.45, kind: KIND.metal, wear: 0.25 }, SEA = GLOW("#1fd9c6"), CYAN = "#3ff0dc";
+const PEARL = { color: "#cfcbc0", rough: 0.24, metal: 0.42, kind: KIND.pearl, wear: 0 }, SILVER = { color: "#c0a673", rough: 0.27, metal: 0.92, kind: KIND.metal, wear: 0.1 }, DUSK = { color: "#17344f", rough: 0.42, metal: 0.45, kind: KIND.metal, wear: 0.25 }, SEA = GLOW("#1fd9c6"), CYAN = "#3ff0dc";
 
 // 1.
 const reef = rifle(-16, -12, 9, (b, glass, part) => {

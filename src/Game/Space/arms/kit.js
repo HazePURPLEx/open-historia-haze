@@ -4,8 +4,8 @@
 import { BufferAttribute, BufferGeometry, Matrix4, MeshStandardMaterial, ShapeUtils, Vector2 } from "three";
 import { FAR, SKY } from "../walk/air.js";
 
-export const KIND = Object.freeze({ metal: 0, polymer: 1, grip: 2, cloth: 3, shell: 4, glow: 5, pearl: 6, ember: 7, tile: 8, wood: 9, vein: 10, crystal: 11 });
-// What each grain is: `ember` is black iron with cracks that glow in its colour, `tile` small stones of its colour between brass, `vein` dark glass with threads of its colour in it, `crystal` clear stone with light standing in it.
+export const KIND = Object.freeze({ metal: 0, polymer: 1, grip: 2, cloth: 3, shell: 4, glow: 5, pearl: 6, ember: 7, tile: 8, wood: 9, vein: 10, crystal: 11, shard: 12 });
+// What each grain is: `ember` is black iron with cracks that glow in its colour, `tile` small stones of its colour between brass, `vein` dark glass with threads of its colour in it, `crystal` clear stone with light standing in it, `shard` the same for something that stands up, as a blade does.
 const paint = (color, rough, metal, kind = KIND.metal, wear = 0) => Object.freeze({ color, rough, metal, kind, wear });
 const rgb = (hex) => [1, 3, 5].map((k) => { const v = parseInt(hex.slice(k, k + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 export const PAINT = Object.freeze({
@@ -31,16 +31,19 @@ const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((n) => n / l
 // Which way each of the three measures of a piece runs.
 const SIDE = (u, v, t) => [t, v, -u], ALONG = (u, v, t) => [u, v, -t], TOP = (u, v, t) => [u, t, -v];
 
-const SHINING = [KIND.glow, KIND.ember, KIND.crystal], shareOf = (kind) => (kind === KIND.ember ? 0.3 : kind === KIND.crystal ? 0.6 : 1);
+const SHINING = [KIND.glow, KIND.ember, KIND.crystal, KIND.shard], shareOf = (kind) => (kind === KIND.ember ? 0.3 : kind === KIND.crystal || kind === KIND.shard ? 0.6 : 1);
 /** Which of five sorts something is made of: "light", "skin" (pearl, shell, lacquer over it), or metal by how bright it is: "plate", "frame", "dark". Anything else: "". */
 export const sortOf = (one) => { const { kind, color } = typeof one === "string" ? PAINT[one] : one; if (SHINING.includes(kind)) return "light"; if (kind === KIND.pearl || kind === KIND.shell) return "skin"; if (kind !== KIND.metal) return ""; const [r, g, b] = rgb(color), bright = r * 0.3 + g * 0.6 + b * 0.1; return bright > 0.15 ? "plate" : bright > 0.04 ? "frame" : "dark"; };
 export const builder = () => {
-  const position = [], normal = [], tint = [], stuff = [], worns = [], lamps = [], pieces = []; let now = PAINT.black, colour = rgb(now.color), move = null, tag = "";
+  const position = [], normal = [], tint = [], stuff = [], worns = [], lamps = [], pieces = []; let now = PAINT.black, colour = rgb(now.color), move = null, zero = [0, 0, 0], tag = "";
   // Where each piece begins, and what it is made of: so that one weapon can take over pieces of another.
   const begin = () => pieces.push({ from: worns.length, lamp: lamps.length, of: now, tag });
-  const point = (p, n, worn) => { let q = p, m = n; if (move) { q = move(p); m = unit(move(n).map((v, k) => v - move([0, 0, 0])[k])); } position.push(q[0] / 1000, q[1] / 1000, q[2] / 1000); normal.push(...m); tint.push(...colour); stuff.push(now.rough, now.metal, now.kind, worn * now.wear); worns.push(worn); };
-  // (Wound so that its front is the way its normals point.)
-  const tri = (a, b, c) => { const e = b[0].map((v, k) => v - a[0][k]), g = c[0].map((v, k) => v - a[0][k]), x = [e[1] * g[2] - e[2] * g[1], e[2] * g[0] - e[0] * g[2], e[0] * g[1] - e[1] * g[0]], out = [0, 1, 2].reduce((sum, k) => sum + x[k] * (a[1][k] + b[1][k] + c[1][k]), 0); for (const p of out < 0 ? [a, c, b] : [a, b, c]) point(...p); };
+  const point = (p, n, worn) => { let q = p, x = n[0], y = n[1], z = n[2]; if (move) { q = move(p); const o = zero, m = move(n); x = m[0] - o[0]; y = m[1] - o[1]; z = m[2] - o[2]; const l = Math.sqrt(x * x + y * y + z * z) || 1; x /= l; y /= l; z /= l; } position.push(q[0] / 1000, q[1] / 1000, q[2] / 1000); normal.push(x, y, z); tint.push(colour[0], colour[1], colour[2]); stuff.push(now.rough, now.metal, now.kind, worn * now.wear); worns.push(worn); };
+  // (Wound so that its front is the way its normals point. A point that says no way faces as its triangle does; one without any width isn't drawn.)
+  const tri = (a, b, c) => {
+    const [p, n] = a, [q, m] = b, [r, o] = c, ex = q[0] - p[0], ey = q[1] - p[1], ez = q[2] - p[2], gx = r[0] - p[0], gy = r[1] - p[1], gz = r[2] - p[2], x = ey * gz - ez * gy, y = ez * gx - ex * gz, z = ex * gy - ey * gx, size = Math.sqrt(x * x + y * y + z * z); if (size < 1e-7) return;
+    const back = x * (n[0] + m[0] + o[0]) + y * (n[1] + m[1] + o[1]) + z * (n[2] + m[2] + o[2]) < 0, k = (back ? -1 : 1) / size, put = ([at, way, worn]) => point(at, way[0] * way[0] + way[1] * way[1] + way[2] * way[2] < 0.01 ? [x * k, y * k, z * k] : way, worn); put(a); put(back ? c : b); put(back ? b : c);
+  };
   const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
   // What glows also shines on what lies beside it: kept as a line from a to b, `r` thick, in metres. Weapons are the same on both sides, so only the right one is kept.
   const shines = (a, b, r) => { if (!SHINING.includes(now.kind)) return; const [p, q] = [a, b].map((v) => (move ? move(v) : v).map((n) => n / 1000)); if (p[0] + q[0] < -1e-6) return; lamps.push({ a: [Math.abs(p[0]), p[1], p[2]], b: [Math.abs(q[0]), q[1], q[2]], r: r / 1000, colour: colour.map((v) => v * shareOf(now.kind)), big: Math.hypot(...a.map((v, k) => v - b[k])) * r + r * r * 3 }); };
@@ -74,6 +77,10 @@ export const builder = () => {
         for (let k = 0; k < many; k += 1) { const a = (k / many) * Math.PI * 2, c = ((k + 1) / many) * Math.PI * 2, put = (f, r, m, w) => [[x + Math.cos(w) * r, y + Math.sin(w) * r, -f], [Math.cos(w) * m[1], Math.sin(w) * m[1], -m[0]], edge]; quad(put(fa, ra, na, a), put(fb, rb, nb, a), put(fb, rb, nb, c), put(fa, ra, na, c)); } }
       return made;
     },
+    /** Triangles as they are given: each three of [point, the way it faces, how worn]. */
+    faces(all) { begin(); for (const [p, q, o] of all) tri(p, q, o); return made; },
+    /** A line of light for what glows and has no shape of its own here: from a to b, r thick. */
+    lit(a, c, r) { shines(a, c, r); return made; },
     /** A block, by its two corners. */
     block(x0, x1, y0, y1, f0, f1, b = 0.6) { return made.along(oblong(x0, x1, y0, y1), f0, f1, { b }); },
     /** A rail to clamp things to, y the top of what it lies on. */
@@ -89,7 +96,7 @@ export const builder = () => {
       return made;
     },
     /** Something that turns every following piece: (point) => point, or null. */
-    moved(way, work) { const was = move; move = was ? (p) => was(way(p)) : way; work(made); move = was; return made; },
+    moved(way, work) { const was = move, from = zero; move = was ? (p) => was(way(p)) : way; zero = move([0, 0, 0]); work(made); move = was; zero = from; return made; },
     /** What is drawn in `work` belongs together under this name. */
     as(name, work) { const was = tag; tag = name; work(made); tag = was; return made; },
     /** Its pieces: { from, to (points), lamp, lamps, of, tag }. */
@@ -120,12 +127,14 @@ for(int i=0;i<${LAMPS};i++){if(i>=lampMany)break;vec3 a=lampA[i].xyz,ba=lampB[i]
 
 /** One material for everything he holds. `all`: the sky and grain of the walk (walk/scene.js); `glow`: how bright what glows is, and its colour. */
 // `lamps`: whether what glows shines on the parts beside it (kept by the builder; `shineFrom` sets whose, `standsAt` where that weapon is). At most as many as LAMPS.
+// Under a black sky nothing lights what is in the shade but the street itself: what its walls and its lamps throw back on the weapon in one's hands, a wide pale light from over one's shoulder. (Where there is air the sky does it.)
+const THROWN = "vec3 thrownBack(vec3 n,vec3 v,vec3 c,float rough,float metal){vec3 r=reflect(-v,n);float wide=.06+.5*rough,box=smoothstep(-wide,wide,r.y-.25)*smoothstep(-wide,wide,r.x+.62)*smoothstep(-wide,wide,.55-r.x),low=smoothstep(-.9,.6,-r.y)*.25,f=pow(1.-max(dot(n,v),0.),5.);vec3 f0=mix(vec3(.04),c,metal);return vec3(1.,.95,.87)*((f0+(1.-rough)*f*.5)*(.05+.42*box+low*.35)+c*(1.-metal)*(.10+.12*max(0.,n.y*.7+n.z*.5)));}";
 export const createArmStuff = (all, { size = 1, far = false, lamps = false } = {}) => {
   const m = new MeshStandardMaterial(), glow = { value: new Float32Array([1, 0.35, 0.1]) }; m.envMapIntensity = 1.5; const near = { lampA: { value: new Float32Array(LAMPS * 4) }, lampB: { value: new Float32Array(LAMPS * 4) }, lampC: { value: new Float32Array(LAMPS * 3) }, lampMany: { value: 0 }, toGun: { value: new Matrix4() } };
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, { glow }, lamps ? near : {});
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tint;attribute vec4 stuff;varying vec3 vAt,vOwn,vTint,vN;varying vec4 vStuff;").replace("#include <project_vertex>", "#include <project_vertex>\n{vec4 q=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;\n#endif\nvAt=(modelMatrix*q).xyz;}vOwn=position;vN=normal;vTint=tint;vStuff=stuff;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vOwn,vTint,vN;varying vec4 vStuff;uniform sampler2D grain;uniform vec3 glow;vec3 lit;${SKY}${FAR}${CELLS}${lamps ? BESIDE : ""}`)
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vOwn,vTint,vN;varying vec4 vStuff;uniform sampler2D grain;uniform vec3 glow;vec3 lit;${SKY}${FAR}${CELLS}${lamps ? BESIDE + THROWN : ""}`)
       .replace("#include <color_fragment>", `vec3 an=abs(vN);vec3 o=vOwn*${(1 / size).toFixed(3)};vec2 g=an.y>max(an.x,an.z)?o.xz:an.x>an.z?o.zy:o.xy;vec3 gu=an.x>max(an.y,an.z)?vec3(0.,0.,1.):vec3(1.,0.,0.),gv=an.y>max(an.x,an.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
       float k=floor(vStuff.z+.5);vec4 fine=texture2D(grain,g*9.),mid=texture2D(grain,g*2.3+.31),wide=texture2D(grain,g*.7+.57);vec3 c=vTint;float rough_=vStuff.x,metal_=vStuff.y;vec2 lean=vec2(0.);lit=vec3(0.);
       if(k<.5){float bright=smoothstep(.10,.40,dot(vTint,vec3(.3,.6,.1)))*step(.8,vStuff.y),line=(texture2D(grain,g*vec2(2.3,190.)).r*.6+texture2D(grain,g*vec2(1.1,83.)).r*.4-.5)*mix(1.,.30,bright);vec2 s1=vec2(g.x*.94+g.y*.34,g.y*.94-g.x*.34),s2=vec2(g.x*.77-g.y*.64,g.y*.77+g.x*.64);float cut=smoothstep(.70,.80,texture2D(grain,s1*vec2(2.3,120.)).r)*smoothstep(.52,.64,texture2D(grain,g*5.3+.2).g)+smoothstep(.72,.82,texture2D(grain,s2*vec2(3.1,140.)+.4).r)*smoothstep(.54,.66,texture2D(grain,g*4.1+.7).r);
@@ -139,13 +148,13 @@ export const createArmStuff = (all, { size = 1, far = false, lamps = false } = {
       else if(k<7.5){vec2 e=cells(g*46.+(mid.rg-.5)*.35);float w=fwidth(e.x)+.012,hot=smoothstep(.30,.62,wide.r*.7+mid.g*.35);c=vec3(.028,.025,.024)*(.6+.8*e.y);lean=(fine.ba-.5)*.5;rough_+=.12*(fine.r-.5);lit=glow*vTint*((1.-smoothstep(.035,.035+w,e.x))*(.35+2.4*hot)+.16*hot*exp(-e.x*9.));}
       else if(k<8.5){vec2 e=cells(g*96.);float w=fwidth(e.x)+.01,line=1.-smoothstep(.055,.055+w,e.x);c=mix(vTint*(.55+.9*e.y),vec3(.62,.42,.15),line);metal_=line;rough_=mix(rough_+.1*e.y,.28,line);lean=vec2(e.y-.5)*.10*(1.-line);}
       else if(k<9.5){float r=g.y*330.+4.*(texture2D(grain,g*vec2(.9,3.)).r-.5)*3.+7.*(wide.r-.5),ring=abs(fract(r*.5)-.5)*2.,pore=texture2D(grain,g*vec2(7.,90.)).r;c*=.62+.5*ring+.35*(pore-.5);rough_+=.2*(pore-.5);lean=vec2(0.,(pore-.5)*.25);}
-      else if(k<10.5){vec2 e=cells(g*17.+(mid.rg-.5)*.9+(fine.rg-.5)*.22);float w=fwidth(e.x)+.004,near=smoothstep(.42,.66,wide.g*.6+mid.b*.45);c=vec3(.012,.018,.026);lit=glow*vTint*((1.-smoothstep(.008,.008+w,e.x))*2.6+.22*exp(-e.x*22.))*near;}
-      else{vec3 n=normalize(vNormal),v=normalize(vViewPosition);float f=abs(dot(n,v));vec2 q=vec2(o.z+.3*o.x,o.y-.8*abs(o.x)),off=(v.xy-n.xy*f)*.35,e=cells(q*vec2(15.,42.)+off*1.6+(mid.rg-.5)*.5),d=cells(q*vec2(34.,70.)+off*3.+7.);c=vTint*(.10+.12*e.y);lean=vec2(e.y-.5,d.y-.5)*.07;lit=glow*vTint*(.30+1.15*e.y*e.y+1.3*exp(-e.x*26.)+.35*exp(-d.x*30.)+1.1*pow(1.-f,3.));lit+=glow*.35*pow(e.y,6.);}
+      else if(k<10.5){vec2 e=cells(g*17.+(mid.rg-.5)*.9+(fine.rg-.5)*.22);float w=fwidth(e.x)+.004,near=smoothstep(.42,.66,wide.g*.6+mid.b*.45);c=mix(vec3(.019),vTint/max(max(vTint.r,vTint.g),max(vTint.b,.001))*.027,.45);lit=glow*vTint*((1.-smoothstep(.008,.008+w,e.x))*2.6+.22*exp(-e.x*22.))*near;}
+      else{vec3 n=normalize(vNormal),v=normalize(vViewPosition);float f=abs(dot(n,v));vec2 q=k>11.5?vec2(o.y*.8+.5*o.z,o.z*.62-.9*abs(o.x)-.10*o.y):vec2(o.z+.3*o.x,o.y-.8*abs(o.x)),off=(v.xy-n.xy*f)*.35,e=cells(q*vec2(15.,42.)+off*1.6+(mid.rg-.5)*.5),d=cells(q*vec2(34.,70.)+off*3.+7.);c=vTint*(.10+.12*e.y);lean=vec2(e.y-.5,d.y-.5)*.07;lit=glow*vTint*(.30+1.15*e.y*e.y+1.3*exp(-e.x*26.)+.35*exp(-d.x*30.)+1.1*pow(1.-f,3.));lit+=glow*.35*pow(e.y,6.);if(k>11.5)lit*=.62;}
       float worn=vStuff.w*smoothstep(.56,.74,texture2D(grain,g*31.).r*.5+fine.r*.3+mid.r*.25);if(k<.5){c=mix(c,vec3(.34,.34,.335),worn*.75);rough_=mix(rough_,.36,worn);metal_=mix(metal_,.95,worn);}else c=mix(c,c*1.5+.015,worn*.5);
       float dirt=smoothstep(.52,.80,wide.r*.6+mid.g*.5);if(k<4.5||k>8.5&&k<9.5){c=mix(c,vec3(.20,.13,.09),dirt*.05);rough_=mix(rough_,.9,dirt*mix(.2,.03,metal_));}
       diffuseColor.rgb=c;`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=clamp(rough_,.04,1.);").replace("#include <metalnessmap_fragment>", "float metalnessFactor=metal_;")
-      .replace("#include <normal_fragment_maps>", "normal=normalize(normal-normalMatrix_(gu*lean.x+gv*lean.y));").replace("#include <emissivemap_fragment>", `totalEmissiveRadiance+=lit;${lamps ? "if(k<4.5||k>5.5)totalEmissiveRadiance+=beside(normal,diffuseColor.rgb,roughnessFactor,metalnessFactor);" : ""}`)
+      .replace("#include <normal_fragment_maps>", "normal=normalize(normal-normalMatrix_(gu*lean.x+gv*lean.y));").replace("#include <emissivemap_fragment>", `totalEmissiveRadiance+=lit;${lamps ? "if(k<4.5||k>5.5)totalEmissiveRadiance+=beside(normal,diffuseColor.rgb,roughnessFactor,metalnessFactor)+thrownBack(normal,normalize(vViewPosition),diffuseColor.rgb,roughnessFactor,metalnessFactor)*(1.-.85*airy.x);" : ""}`)
       .replace("void main() {", "uniform mat3 normalMatrix;vec3 normalMatrix_(vec3 v){return normalMatrix*v;}\nvoid main() {");
     if (far) s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   };

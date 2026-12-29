@@ -30,7 +30,7 @@ const around = (renderer) => {
 export const createLook = (renderer) => {
   const v4 = (x, y, z, w) => ({ value: { x, y, z, w, isVector4: true } }), v3 = (x, y, z) => ({ value: { x, y, z, isVector3: true } });
   const all = { dustLow: v3(0, 0, 0), dustHigh: v3(0, 0, 0), toSun: v3(0, 1, 0), sunTint: v3(1, 1, 1), airy: v4(1, 0, 0, 0), thins: v3(0, 1, 0), late: { value: 0 }, seconds: { value: 0 }, grain: { value: createGrain() }, soil: { value: new Color(0) }, sandy: { value: 0 }, indoors: { value: 0.3 }, lamps: { value: 0 } };
-  const stuff = createStuff(all, { extra: { key: "aboard", head: NEAR, kinds: KINDS, seen: "asItIs" } }), env = around(renderer);
+  const stuff = createStuff(all, { extra: { key: "aboard", head: NEAR, kinds: KINDS, seen: "asItIs", chips: 0.12 } }), env = around(renderer);
   return { all, stuff, env: env.texture, dispose() { stuff.dispose(); all.grain.value.dispose(); env.dispose(); } };
 };
 
@@ -38,5 +38,5 @@ export const createLook = (renderer) => {
 export const paneStuff = (picture, size) => new ShaderMaterial({ side: DoubleSide, uniforms: { picture: { value: picture }, size }, vertexShader: "varying vec3 at,n;void main(){vec4 q=modelMatrix*vec4(position,1.);at=q.xyz;n=normalize(mat3(modelMatrix)*normal);gl_Position=projectionMatrix*viewMatrix*q;}",
   fragmentShader: "uniform sampler2D picture;uniform vec2 size;varying vec3 at,n;void main(){vec3 c=texture2D(picture,gl_FragCoord.xy/size).rgb;c=pow(max(c,0.),vec3(2.2));c*=1.15+1.4*dot(c,vec3(.33));vec3 v=normalize(at-cameraPosition);float f=.02+.5*pow(1.-abs(dot(v,normalize(n))),5.);gl_FragColor=vec4(c+vec3(1.,.82,.62)*f*.10+vec3(.0025,.003,.0035),1.);}" });
 /** Light in the air round the core. */
-export const haloStuff = () => new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { much: { value: 1 } }, vertexShader: "varying vec2 p;void main(){p=uv*2.-1.;vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);m.xy+=position.xy;gl_Position=projectionMatrix*m;}", fragmentShader: "varying vec2 p;uniform float much;void main(){float d=length(p*vec2(1.,.8));gl_FragColor=vec4(vec3(.24,.30,.95)*pow(max(0.,1.-d),2.6)*.22*much,1.);}" });
+export const haloStuff = () => new ShaderMaterial({ transparent: true, depthWrite: false, blending: AdditiveBlending, uniforms: { much: { value: 1 } }, vertexShader: "varying vec2 p;void main(){p=uv*2.-1.;vec4 m=modelViewMatrix*vec4(0.,0.,0.,1.);m.xy+=position.xy;gl_Position=projectionMatrix*m;}", fragmentShader: "varying vec2 p;uniform float much;void main(){float d=length(p*vec2(1.,.8));gl_FragColor=vec4(vec3(.11,.45,.89)*pow(max(0.,1.-d),2.6)*.22*much,1.);}" });
 export const plainPaint = (hex) => new MeshStandardMaterial({ color: hex, roughness: 0.6 });

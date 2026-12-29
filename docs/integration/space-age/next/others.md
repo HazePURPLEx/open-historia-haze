@@ -1,3 +1,65 @@
+# Ten more governments
+
+**29 December 2026 · "Design governments for the alien races" · branch `claude/project-thread-vl7qnt`.**
+
+## For the owner
+The Kessari, the Ennu, the green and the violet Liss, the Velune, the Naiun, the Ordin, the Thrum, the Orrukai and the Ouranth have their governments, one page each. It shows from the day that people is met; none of the ten can be met yet, that comes with each people. What wasn't asked for: `/mnt/project-files/versions/governments-of-ten-more-peoples-unasked.md`.
+
+## Where it is
+- `src/runtime/space/age/ruled.js`: one row for each people: how it begins, what a year does, who rules, who has a say, what the player can do.
+- `governments.js`: asks those rows. `answerFor` tells what any people says to anybody (trade, treaty, peace, alliance, war), without needing a world. `governOn`, `withDeed`, `withAsked`, `withTreatyEnded` are the player's side. How a people stands is worked out from the first year and what the player did, never kept.
+- `src/Game/Space/others/GovernmentCard.jsx`: the page. Its picture is `public/space-age/<id>.webp`, which comes with each people.
+- Numbers `o-gov-…` and `o-<people>-…` in `SPACE_OTHERS`. Nothing is told to any AI.
+
+## Checked
+- `governments.test.js` (10): asking everybody, each people's own ways, one skip the same as many short ones. By themselves rulers first change after (middle of 41 games): Velune 9 years, Kessari 40, violet Liss 54, green Liss 105, Naiun never.
+- Seen in the running game with all ten written into a save: buying shares and taking it back, a treaty with the Kessari, asking the Naiun.
+- Claude G passed `a283d6499` in the built game, with a blight, a split sea, the Ordin's question and a lie found out.
+- Mended after that check: a relic given to the Ordin is no longer told as sold; after a skip of space, "Reports from space" has a line for each people with news, the Hurn too, and pressing it opens their page; the list "Not of the Earth" shows whoever was met even without a first sign. Tests, and the report's line pressed in the running game (its news written in by hand).
+- Not seen: a phone's width. The looks haven't been to Claude E: the ten pages have no picture until each people comes.
+
+## Not done
+- Hiring Orrukai, Kessari loans, bringing the violet Liss home, what the chair of the Kessari can order. The young peoples' governments. The years of the Hurn's throne still count from the day they are met.
+
+# How the Liss and the Hurn are ruled
+
+**28 December 2026 · "Design governments for the alien races" · branch `claude/project-thread-vl7qnt`.** The design, for every people: `/mnt/project-files/space-age/aliens/governments/GOVERNMENTS.md`.
+
+## For the owner
+You ask the Liss for a treaty now, and their seven eldest women vote on it a month later. You see how each would vote today and why, and a present can turn one of them. The Hurn have five houses and one throne: it falls when half the warships or more no longer stand by it. You can back Vharenne or a rival, give a house Cruisers, and end a quarrel between two houses. The Hurn's page is there from the day you meet them.
+
+## Things the owner didn't ask for by name (all numbers on the Rules & AI page)
+1. A treaty takes 4 of 7 votes, a month after you ask. Before, it was signed at once at a mood of 60. After a no you can ask again a year later.
+2. Each Tidemother but the First Light cares for one thing (trade, young peoples, living worlds, peace), worth 10 points either way.
+3. A present for one of them costs £100 million and counts 15 points for 5 years. She takes no other until then.
+4. Your warships count for the side you back among the Hurn, wherever they are. They stay yours.
+5. A Cruiser you give a house is gone from your fleet for good. Every fleet keeps one ship, and one on its way can't give any.
+6. A rival says a year ahead that they will fight for the throne. If enough houses stand by it again by then, there is no fight. The rival wins 60 times in 100.
+7. Whoever loses the throne lives on, and the house they came from stands 30 points less by the next one for 10 years. If you backed the winner the Hurn think 20 points better of you, if you backed the loser 10 worse, for 20 years.
+8. Only somebody who can be shown takes the throne: Drovhan, Yskarra or Tharsika. The houses Keld and Durrow have nobody with a face yet, so they only take sides. Ilvane can't be replaced yet for the same reason: the woman after her is chosen (High Elven Noblewoman, one of the seven), but her skin and body aren't made.
+9. Nothing happens among the Hurn before you have met them.
+
+## Where it is
+- `src/runtime/space/age/rule.js`: the shared part, with no people in it: votes, warships, reasons, years, dice. Its field is `rule` in the people's row of `age.others`.
+- `councilLiss.js` (the seven) and `liss.js` (asking, the answer, the present); `throneHurn.js` (houses, quarrels, the ring, its days). What only the Hurn have, the ring and the rival, is in their own file.
+- `src/Game/Space/others/`: `Voices.jsx`, `Council.jsx`, `HurnCard.jsx`; `PeopleCard.jsx` picks between peoples.
+- Numbers: `SPACE_OTHERS`, `o-liss-…` and `o-hurn-…`. The picture `public/space-age/hurn.webp` is cut from the picture of the Hurn by house.
+- The countries' governments (`world.politicalActors`) aren't touched, and nothing of this is told to any AI. With the Liss's chat switched on one day, its line about signing a treaty (`lissTold.js`) has to say that they vote.
+
+## Checked
+- `rule.js`, `throneHurn.js` and `liss.js` with their tests: votes, the ring, quarrels, deleted numbers, one skip the same as many short ones. By itself the throne first changes hands after about 77 years (the middle of 60 games).
+- Every test of space (678), of `src/runtime` and of the rules, on the branch merged with "Meet the Liss" (`a9b1be572`): only the failures known before. The rest of the full suite was run on the part before that merge until 8,390 tests had passed, none failed; stopped there in the slow head tests.
+- Played in Chromium with the pretend AI, in a game of 2041 with both peoples written into it: backing Tharsika, eight Cruisers for House Varr, asking the Liss, taking it back, and two skips of a month. The treaty came on its day and Tharsika's claim on hers. Picture: `who-decides.jpg`.
+- The tests of `src/Game/Space` (258) on the merged branch: all passed.
+- Claude E passed the look with small mends, all made: a closer picture of the Hurn, both sides told in the same way, and the last lines of a long page scroll clear of "Your last order" (also in a window of 1000 by 700). Picture: `who-decides-hurn.jpg`.
+- Not seen: the built game, a phone's width, and the day of the ring in the running game (tests only).
+
+- 29 December, held against the design once more, as the owner asked. Put right: Dhorn and Varr are always the two largest houses; a house holds the loss of the throne against the next ruler; the Hurn's page says at once who has the throne, and that whoever takes it loses horns, oaths and house; the Liss's page says that the seven decide, that nobody can overrule them, and that an eighth chair is empty. Seen in the running game, but for the words about the horns.
+
+## Not done
+- Tribute, swearing to a house and beating one: with the battles. The eighth chair, war votes, another First Light. The other peoples' governments.
+- The warning of a fight for the throne is told after a skip, but doesn't stop one.
+
 # In the one joined game: meeting them from his own ship
 
 Built 28 December on `claude/project-thread-i68cu4`, on top of the joined branch. Not in `try/editor`: looks and limits wait for the owner.

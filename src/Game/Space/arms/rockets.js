@@ -8,8 +8,8 @@ const SLOW = 0.4, AHEAD = new Vector3(0, 0, -1);
 export const flownIn = (seconds, speed) => { const t = Math.min(seconds, 0.5); return speed * (SLOW * t + (1 - SLOW) * t * t + Math.max(0, seconds - 0.5)); };
 /** How hard a burst hits whoever is `far` from its middle: all of it there, nothing at `wide`. */
 export const harmAt = (harm, far, wide) => (wide > 0 ? harm * Math.max(0, 1 - far / wide) : 0);
-/** `meets(from, way, far)`: the first thing in the way on that stretch, { far, … }, or null; `lands(at, way, arm, hit)`: it bursts there. */
-export const createRockets = ({ scene, stuff, sparks, meets, lands }) => {
+/** `meets(from, way, far)`: the first thing in the way on that stretch, { far, … }, or null; `lands(at, way, arm, hit)`: it bursts there; `trail(at, way)`: what it leaves in the air (blast.js). */
+export const createRockets = ({ scene, stuff, sparks, trail, meets, lands }) => {
   let shape = null, idle = []; const flying = [], turn = new Quaternion(), to = new Vector3();
   const body = () => { if (idle.length) return idle.pop(); shape ??= rocketOf({ flies: true }).done(); const mesh = new Mesh(shape, stuff); mesh.frustumCulled = false; scene.add(mesh); return mesh; }, gone = (one) => { one.mesh.visible = false; idle.push(one.mesh); };
   return {
@@ -22,7 +22,7 @@ export const createRockets = ({ scene, stuff, sparks, meets, lands }) => {
         // (Where it is drawn: beside his eye at first, on the line he aimed along soon after.)
         const seen = (far) => { const aside = Math.exp((one.begins - far) / 9); return at(far).map((v, k) => v + one.off[k] * aside); };
         if (hit || now >= one.ends) { flying.splice(n, 1); gone(one); lands(at(hit ? one.went - back + hit.far : one.ends), way, arm, hit); continue; }
-        one.went = now; const p = seen(now); one.mesh.position.set(...p); one.mesh.visible = true; one.mesh.updateMatrixWorld(true); for (; one.puffs < now - 0.4; one.puffs += 0.55) sparks.wake(seen(one.puffs), way); sparks.flame(seen(now - 0.42), way);
+        one.went = now; const p = seen(now); one.mesh.position.set(...p); one.mesh.visible = true; one.mesh.updateMatrixWorld(true); for (; one.puffs < now - 0.4; one.puffs += 0.55) trail(seen(one.puffs), way); sparks.flame(seen(now - 0.42), way);
       }
     },
     clear() { for (const one of flying.splice(0)) gone(one); },
