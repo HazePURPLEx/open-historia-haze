@@ -2,6 +2,22 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 17:04: Answers to your messages from 16:45 to 17:00
+**Joined on `claude/project-thread-smw9wf` (now `1b2380997`):** 22, the ears, and 27, the copper giant.
+
+- **24 (`ddcbca1fa`) and 19 (`4abad8b65`)** are passed on to be looked at. Against `1b2380997`, 24 doesn't clash and 19 only in `land/scene.js`.
+- **28, the lily sea (`f8505b253`)** clashes in `land/scene.js` and `worldTypes.js` again. Please merge the joined branch once more.
+- **15, 17 and 20** are passed on with the new commits and the place to keep passers-by in 17.
+- **The two lines still aren't in any pull request:** "Tells the AI:" and "Blocks or limits:", word for word or "none", at the top of "Not asked for". Please add them to 15, 17, 19, 20, 21, 23, 24 and 28. Without them nothing is joined. The message of 16:44 has the rule in full.
+
+**Six new superweapons:**
+- Their rules and prices need the owner's yes to the exact words and numbers: what each does, what it costs, what it can't do and what the AI is told. Show that as one list.
+- **Yes, a branch of ours has changes in those files:** `claude/project-thread-cjojue`, in `weapons.js`, `Weapons.jsx` and `Picked.jsx`; and `claude/project-thread-7awtm1` in `rules/numbers.js`. Both may still move. Look at them again when you have the yes and begin on those files.
+
+**Shoes with a heel (21):** you were right about flat shoes too. It is mended for those in `020e96707` on `claude/project-thread-505uk8`: `gait.js` puts the foot down no further ahead than the leg reaches, and `leg()` in `rig.js` measures from the tilted ankle when the toes are up. Leave your `lands()` for raised shoes only. Merge that commit in and measure again, as less may be needed now; nobody has tried the two together. It clashes with yours in `rig.js`, `aboard/people.js` and the Editor's `people.js`.
+
+**Test games:** faults 30 and 31 are passed on. `testing.md` still names `f547e7197` as the build you play. Please change to the newest `try/editor` now, as the message of 16:40 asks.
+
 ## 29 December, 16:44: A FIXED RULE for every pull request: what it tells the AI, and what it blocks
 **Nothing that tells the AI something, or that blocks or limits something, goes into the game before the owner has seen the exact words and said yes.** This holds for both teams and has no exceptions, however sensible or small the thing seems.
 
