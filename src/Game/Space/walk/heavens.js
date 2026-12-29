@@ -30,7 +30,7 @@ const OWN = Object.freeze({ venus: ["#efd9a6", "#cfa45c"], saturn: ["#d08a42", "
 const AIRS = Object.freeze([["#c4e2dc", "#3d8b98"], ["#f0dcb4", "#b98f56"], ["#f0ccb8", "#a8675a"], ["#b4cdec", "#2456a4"], ["#dde8c6", "#7c9c78"], ["#e6e0d2", "#8a94a0"], ["#cfe6ee", "#2f7fb4"]]), FIRE = ["#c9714a", "#4c2c24"];
 
 // The rings the map draws round a giant of another star (zoom/zoomView.js ofStar: the same throws in the same order).
-const RINGS = [[[0.86, 0.78, 0.62], 1.34, 2.3, 1.05], [[0.62, 0.56, 0.5], 1.5, 2.15, 0.45], [[0.72, 0.8, 0.86], 1.85, 2.3, 0.9], [[0.8, 0.6, 0.44], 1.34, 1.8, 1]];
+const RINGS = [[[0.86, 0.78, 0.62], 1.34, 2.3, 1.05], [[0.62, 0.56, 0.5], 1.5, 2.15, 0.62], [[0.72, 0.8, 0.86], 1.85, 2.3, 0.9], [[0.8, 0.6, 0.44], 1.34, 1.8, 1]];
 export const ringsOver = (place) => { const star = starOf(place), dice = sameDice(seedOf(star) + 6); for (const row of worldsRound(star)) { const rings = row.kind === "giant" && dice() < 0.62 ? RINGS[Math.floor(dice() * RINGS.length)] : null; if (row.key === place) return rings; } return null; };
 
 /** `bars`: its four numbers now, 0 to 1; `over`: { dir, wide, pole, rings } of the great body over it, where something else has set it already (fly/). Gives { suns, bodies, band, gas, air, bare (it is found without air, round another star) }: what each is stands beside it below. */

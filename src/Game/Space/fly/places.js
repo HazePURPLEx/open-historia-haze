@@ -52,7 +52,7 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", spot = nu
   const { at, ahead } = begin, up = times(at, 1 / Math.hypot(...at)), flat = ahead.reduce((sum, v, n) => sum + v * up[n], 0), fore = unit(ahead.map((v, n) => v - up[n] * flat)), right = [fore[1] * up[2] - fore[2] * up[1], fore[2] * up[0] - fore[0] * up[2], fore[0] * up[1] - fore[1] * up[0]], from = (a, b, c) => unit(right.map((v, n) => v * a + up[n] * b + fore[n] * c));
   if (giant) {
     // (A giant of another star has the clouds and the rings it has on the map: zoom/zoomView.js ofStar.)
-    const hoops = far && !type.bare ? ringsOver(place) : null, its = GIANTS[place] || (exotic === "vast" ? VAST : exotic === "tail" ? BLOWN : null) || { r: 1500 + 6 * Math.min(120, it.heavy || 60), far: 6200, pole: [0.5 - 0.35 * (it.n % 4), 1, 0.4], rings: hoops && { colour: hoops[0], from: hoops[1], to: hoops[2], much: hoops[3] } }, skin = (await loadGiant(far ? type.globe : place)) || (await worked(skinned(far ? type.globe : place)));
+    const hoops = far && !type.bare ? ringsOver(place) : null, its = GIANTS[place] || (exotic === "vast" ? VAST : exotic === "tail" ? BLOWN : null) || { r: 1500 + 6 * Math.min(120, it.heavy || 60), far: 6200, pole: [0.5 - 0.35 * (it.n % 4), 1, 0.4], rings: hoops && { colour: hoops[0].map((v) => v ** 2.2), from: hoops[1], to: hoops[2], much: hoops[3] } }, skin = (await loadGiant(far ? type.globe : place)) || (await worked(skinned(far ? type.globe : place)));
     // (It stands ahead of him as he comes, over the edge of the moon, with the Sun behind him and to his left.)
     const middle = times(from(0.16, 0.02, 1), its.far);
     begin.sun = from(-0.75, 0.55, -0.55);

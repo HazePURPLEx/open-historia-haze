@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { NOISE } from "../works/real/kit.js";
 import { dressed, heightsOf, pictureOf } from "./mapsOn.js";
+import { cloudTexture, windNumbers } from "../world/cloudSkin.js";
 import { growsOf } from "../world/worldLook.js";
 import { WINDS } from "../world/windsGl.js";
 import { oddFragment } from "./oddWorld.js";
@@ -108,13 +109,12 @@ const GIANT = `precision highp float; varying vec3 to; uniform sampler2D skin; u
   }`;
 // A giant: cloud all the way down. `skin`: { w, h, data (rgb) }, or `whole`: a picture that has all its swirls in it (rgba); `rings`: { colour, from, to, much } in its own size, or null; `pole`: which way its north looks.
 export const createGiant = ({ skin, rim, rings, pole, seed = 0, sunny = 1 }, size, at) => {
-  const { w, h, data, whole = false, windy = false } = skin, rgba = whole ? new Uint8Array(data.buffer, data.byteOffset, data.length) : new Uint8Array(w * h * 4); if (!whole) for (let n = 0; n < w * h; n += 1) { rgba[n * 4] = data[n * 3]; rgba[n * 4 + 1] = data[n * 3 + 1]; rgba[n * 4 + 2] = data[n * 3 + 2]; rgba[n * 4 + 3] = 255; }
-  const map = dressed(new THREE.DataTexture(rgba, w, h, THREE.RGBAFormat)), reach = (rings ? rings.to : 1.04) * 1.03;
-  const uniforms = { skin: { value: map }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(1, 0, 0) }, rim: { value: new THREE.Vector3(...rim) }, hoop: { value: new THREE.Vector3(...(rings?.colour || [0, 0, 0])) }, pole: { value: new THREE.Vector3(...pole).normalize() }, rings: { value: new THREE.Vector4(rings?.from || 0, rings?.to || 0, rings?.much || 0, 0) }, point: { value: 0.001 }, drift: { value: 0 }, seed: { value: seed }, sunny: { value: sunny }, whole: { value: whole ? 1 : 0 }, windy: { value: windy ? 1 : 0 }, seconds: { value: 0 } };
+  const { whole = false } = skin, clouds = cloudTexture(skin), winds = windNumbers(skin), reach = (rings ? rings.to : 1.04) * 1.03;
+  const uniforms = { skin: { value: clouds.map }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(1, 0, 0) }, rim: { value: new THREE.Vector3(...rim) }, hoop: { value: new THREE.Vector3(...(rings?.colour || [0, 0, 0])) }, pole: { value: new THREE.Vector3(...pole).normalize() }, rings: { value: new THREE.Vector4(rings?.from || 0, rings?.to || 0, rings?.much || 0, 0) }, point: { value: 0.001 }, drift: { value: 0 }, seed: { value: seed }, sunny: { value: sunny }, whole: { value: whole ? 1 : 0 }, ...winds.uniforms, seconds: { value: 0 } };
   const material = new THREE.ShaderMaterial({ ...OVER, uniforms, vertexShader: VERTEX, fragmentShader: GIANT }), shell = new THREE.Mesh(new THREE.SphereGeometry(reach, 64, 40), material), solid = solidOf(size); shell.frustumCulled = false; shell.scale.setScalar(size); shell.position.copy(at); solid.position.copy(at); shell.renderOrder = -6;
   return {
     shell, solid,
     set: ({ eye, sun, tall, lens, seconds }) => { uniforms.eye.value.copy(eye).sub(at).divideScalar(size); uniforms.sun.value.copy(sun); uniforms.point.value = lens / tall; uniforms.drift.value = seconds * 0.0004; uniforms.seconds.value = seconds; },
-    dispose: () => { shell.geometry.dispose(); solid.geometry.dispose(); solid.material.dispose(); material.dispose(); map.dispose(); },
+    dispose: () => { shell.geometry.dispose(); solid.geometry.dispose(); solid.material.dispose(); material.dispose(); clouds.gone(); winds.gone(); },
   };
 };
