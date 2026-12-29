@@ -106,8 +106,18 @@ if spec.get("shoulder", {}).get("edge"):   # ("edge": [[x, z], ...] the lower ed
     line_ = np.interp(Px, e_[:, 0], e_[:, 1]); on = (Px > e_[0, 0]) & (Px < e_[-1, 0]) & (P[:, 2] < 0.74) & ((P[:, 2] > line_) | (far_ & (P[:, 2] > line_ - 0.03))); X[on] = 0; limb[on] = -1
     for w_, n_ in ((P[:, 0] <= 0, "clavR"), (P[:, 0] > 0, "clavL")): X[on & w_, names.index(n_)] = 1
     print("plates", int(on.sum()), flush=True)
+if spec.get("cloak"):   # ({"hue": [from, to], "sat": n, "front", "top"}: a cloak known by its colour, but for what hangs in front of `front` and below `top`: no arm and no leg draws it along, and it goes over softly from chest to cape)
+    k_ = spec["cloak"]; i_ = [q for q in body.data.materials[0].node_tree.nodes if q.type == "BSDF_PRINCIPLED"][0].inputs["Base Color"].links[0].from_node.image; w_, h_ = i_.size; pic = np.empty(w_ * h_ * 4, np.float32); i_.pixels.foreach_get(pic); pic = pic.reshape(h_, w_, 4)[..., :3]; uv = np.empty(len(body.data.loops) * 2, np.float32); body.data.uv_layers[0].data.foreach_get("uv", uv); uv = uv.reshape(-1, 2); L_ = np.empty(len(uv), np.int32); body.data.loops.foreach_get("vertex_index", L_)
+    rgb_ = np.zeros((len(P), 3)); many = np.zeros(len(P)); np.add.at(rgb_, L_, pic[(uv[:, 1] % 1 * h_).astype(int) % h_, (uv[:, 0] % 1 * w_).astype(int) % w_]); np.add.at(many, L_, 1); rgb_ /= np.maximum(many, 1)[:, None]
+    for _ in range(4): t_ = np.zeros_like(rgb_); c_ = np.zeros(len(P)); [(np.add.at(t_, F[:, i], rgb_[F].mean(1)), np.add.at(c_, F[:, i], 1)) for i in range(3)]; rgb_ = t_ / np.maximum(c_, 1)[:, None]
+    top_, low_ = rgb_.max(1), rgb_.min(1); d_ = np.maximum(top_ - low_, 1e-5); hue_ = np.where(top_ == rgb_[:, 0], ((rgb_[:, 1] - rgb_[:, 2]) / d_) % 6, np.where(top_ == rgb_[:, 1], (rgb_[:, 2] - rgb_[:, 0]) / d_ + 2, (rgb_[:, 0] - rgb_[:, 1]) / d_ + 4)) * 60
+    on = (hue_ > k_["hue"][0]) & (hue_ < k_["hue"][1]) & (d_ / np.maximum(top_, 1e-4) > k_["sat"]) & (top_ < k_.get("val", 0.5)) & ((P[:, 1] > k_["front"]) | (P[:, 2] > k_["top"])); ks = [q for q, n in enumerate(names) if n[:-1] in ("clav", "arm", "fore", "hand", "leg", "shin", "foot")]; X[np.ix_(on, ks)] = 0; none = on & (X.sum(1) < 0.05); good = on & ~none; X[none] = X[good][cKDTree(P[good]).query(P[none])[1]]; X[on] /= X[on].sum(1, keepdims=True)
+    G_ = F[on[F].all(1)]
+    for _ in range(k_.get("soft", 25)): t_ = np.zeros_like(X); c_ = np.zeros(len(P)); a_ = X[G_].mean(1); [(np.add.at(t_, G_[:, i], a_), np.add.at(c_, G_[:, i], 1)) for i in range(3)]; q_ = c_ > 0; X[q_] = t_[q_] / c_[q_, None]
+    limb[on] = -1; cloak_ = on; print("cloak", int(on.sum()), flush=True)
+held_ = np.zeros(len(P), bool)
 for a_, b_, r0, r1, bone_ in spec.get("stick", []):   # ([[x, y, z], [x, y, z], how thick there, how thick here, bone]: a staff in a hand)
-    a_, v = np.array(a_), np.array(b_) - np.array(a_); t = np.clip(((P - a_) @ v) / (v @ v), 0, 1); on = np.linalg.norm(P - a_ - t[:, None] * v, axis=1) < r0 + (r1 - r0) * t; X[on] = 0; X[on, names.index(bone_)] = 1; limb[on] = -1; print("stick", int(on.sum()), flush=True)
+    a_, v = np.array(a_), np.array(b_) - np.array(a_); t = np.clip(((P - a_) @ v) / (v @ v), 0, 1); on = np.linalg.norm(P - a_ - t[:, None] * v, axis=1) < r0 + (r1 - r0) * t; X[on] = 0; X[on, names.index(bone_)] = 1; limb[on] = -1; held_ |= on; print("stick", int(on.sum()), flush=True)
 if "band" in body.data.attributes:   # (what lies round the neck goes with the neck in one piece)
     on = np.empty(len(P), np.float32); body.data.attributes["band"].data.foreach_get("value", on); on = on > 0.5; X[on] = 0; X[on, names.index("neck")] = 0.65; X[on, names.index("chest")] = 0.35; limb[on] = -1
 if spec.get("whole"):   # ([x, y, z, how far in x, y, z]: a face goes with the head alone, or it would be drawn along by the neck and the hair)
@@ -135,6 +145,8 @@ if sh:
     long_ = lambda Z: np.stack([np.linalg.norm(Z[F[:, i]] - Z[F[:, (i + 1) % 3]], axis=1) for i in range(3)], 1).max(1); plate = X[:, [names.index("clavR"), names.index("clavL")]].sum(1) > 0.99
     torn = (long_(M_) > 2.2 * long_(P) + 0.004) & plate[F].any(1); bad |= torn; print("under the plates", int(torn.sum()), flush=True)
 near = np.zeros(len(P), bool); near[F[bad]] = True; keep = F[~bad]; lab = connected_components(coo_matrix((np.ones(len(keep) * 2), (np.r_[keep[:, 0], keep[:, 1]], np.r_[keep[:, 1], keep[:, 2]])), shape=(len(P),) * 2), False)[1]; c = np.bincount(lab); touched = np.zeros(len(c), bool); touched[lab[near]] = True; bad |= (touched & (c < 120))[lab[F[:, 0]]]   # (and the crumbs it leaves)
+if spec.get("cloak"): arm_ = X[:, [q for q, n in enumerate(names) if n[:-1] in ("arm", "fore", "hand", "shin")]].sum(1) > 0.35; web = cloak_[F].any(1) & arm_[F].any(1); bad |= web; print("cloak cut from arm and leg", int(web.sum()), flush=True)
+bad &= ~held_[F].all(1)   # (what is held in a hand stays whole)
 bad |= away[F].any(1); b = bmesh.new(); b.from_mesh(body.data); b.faces.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.faces[i] for i in np.flatnonzero(bad)], context="FACES_ONLY"); b.to_mesh(body.data); b.free()
 if sh:
     b = bmesh.new(); b.from_mesh(body.data); U = b.loops.layers.uv.active; b.faces.ensure_lookup_table(); at_ = np.array([f.calc_center_median()[:] for f in b.faces]); f_ = b.faces[int(np.argmin(((at_ - np.array(sh["like"])) ** 2).sum(1)))]; uv_ = sum((l[U].uv for l in f_.loops), f_.loops[0][U].uv * 0) / len(f_.loops); mat_ = f_.material_index; more = []
