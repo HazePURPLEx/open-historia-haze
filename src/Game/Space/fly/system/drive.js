@@ -26,6 +26,9 @@ const SLOWS = 5;
 // How quickly the world he points at draws the nose onto it, in the hyperdrive: quicker than a small miss grows as the way gets shorter, and slower than any ship turns by itself.
 const DRAWS = 3;
 
+/** How many days so many km take a ship that was on its way already when he sat down in it, with `pace` { days, km } still before it then: no more than at the speed it had. `rest`: from a standstill. */
+export const keepsPace = (rest, km, pace) => (pace ? Math.min(rest, (km * pace.days) / pace.km) : rest);
+
 /** `date`, `part`: the day it begins and how much of it has gone; `engine`: of orbits.js, or `across(km)`: how many days so far takes him; `now()`: how many days since `date` it is by the game's clock, which holds but in
     the hyperdrive; `without`: places that are gone; `dials()`: dialsOf the numbers of his game, asked for whenever he turns it on. */
 export const createDrive = ({ date, part = 0.5, engine = "torch", across = null, now = null, without = [], low = () => 9, dials = () => dialsOf() }) => {

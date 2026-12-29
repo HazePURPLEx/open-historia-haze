@@ -1,10 +1,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import * as THREE from "three";
-import { AU_KM, daysAcross, planetAt } from "../../../../runtime/space/orbits.js";
+import { AU_KM, daysAcross, daysByHand, planetAt } from "../../../../runtime/space/orbits.js";
 import { createFlight, KM, nearest, step } from "../flight.js";
 import { ruleNumber } from "../../../../runtime/rules/numbers.js";
-import { createDrive, dialsOf } from "./drive.js";
+import { createDrive, dialsOf, keepsPace } from "./drive.js";
 import { AU, createWorlds } from "./worlds.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), STILL = { x: 0, y: 0, aim: { from: V(), way: V(0, 0, -1) }, muzzles: [V()] };
@@ -43,6 +43,10 @@ test("how fast it goes, and where it turns itself off, go by the numbers of his 
   for (const one of [usual, far, both, near]) for (let n = 0; n < 180; n += 1) one.drive.step(1 / 60, one.state, one.shift);
   const high = (one) => nearest(one.state, one.state.at).high / usual.drive.ballOf("mars").r; assert.ok(Math.abs(high(usual) - 0.85) < 0.06, high(usual)); assert.ok(Math.abs(high(far) - 5) < 0.3, high(far)); assert.equal(far.drive.anchor?.one.key, "mars"); assert.ok(far.drive.held); assert.ok(Math.abs(high(both) - 5) < 0.5, high(both)); assert.ok(both.drive.held); assert.ok(high(near) > 0 && high(near) < 0.2, high(near));
   assert.ok(flyTo(begun(by(Object.fromEntries(["w-rate", "w-away", "w-most", "w-stop", "w-least"].map((id) => [id, ""])))), "neptune"));
+});
+test("taken over at full speed it is there when it was to be, and never later than from a standstill", () => {
+  const far = (pace) => { let one = null; const across = (km) => keepsPace(daysByHand("torch", km), km, pace.now); one = begun({ part: 0, across }); const { drive } = one, mars = drive.ballOf("mars"); drive.between({ from: drive.ballOf("earth"), to: mars, share: 0.3 }); one.state.at.set(0, 0, 0); pace.now = pace.days ? { days: pace.days, km: (mars.at.length() - mars.r) * mars.km } : null; assert.ok(flyTo(one, "mars")); return drive.days; };
+  const rest = far({}); assert.ok(rest > 1.5, `${rest}`); assert.ok(Math.abs(far({ days: rest / 2 }) - rest / 2) < 0.1); assert.ok(Math.abs(far({ days: rest * 5 }) - rest) < 0.1); assert.equal(keepsPace(7, 1e8, null), 7);
 });
 test("a world he points at nearly enough draws him onto it, any ship can still turn away from it, and without that he flies past", () => {
   const flown = (rules, off, input = STILL, to = "mars", ship = "bastion") => {
