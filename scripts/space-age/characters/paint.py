@@ -1,13 +1,16 @@
 """The last touch on what bake.py has drawn: the colours of her people, eyes and lashes."""
 import cv2, json, numpy as np
 from scipy.ndimage import distance_transform_edt, gaussian_filter
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
+from scipy.spatial import cKDTree
 soft = lambda v, a, b: (lambda k: k * k * (3 - 2 * k))(np.clip((np.asarray(v, float) - a) / (b - a), 0, 1))
 def filled(img, on):   # (what lies between the pieces takes the colour of the nearest one, so nothing dark shows at their edges)
     d, i = distance_transform_edt(~on, return_indices=True); near = img[tuple(i)]; mean = np.median(img[on], axis=0); k = soft(d, 5, 11).reshape(d.shape + (1,) * (img.ndim - 2)); return (near * (1 - k) + mean * k).round().astype(img.dtype)   # (and further off one plain colour, which packs small)
 def insides(f):
     """What was put into the face, point by point: its colour, and how rough it is."""
     V, T, lab = f["V"], f["T"], f["lab"]; c, r = np.zeros((len(V), 3)), np.full(len(V), 0.5)
-    for k, of, rough in ((3, (0.085, 0.040, 0.038), 0.42), (5, (0.74, 0.68, 0.57), 0.24), (6, (0.70, 0.63, 0.52), 0.24), (7, (0.42, 0.13, 0.13), 0.34), (8, (0.40, 0.17, 0.16), 0.42)): i = np.unique(T[lab == k]); c[i] = of; r[i] = rough
+    for k, of, rough in ((3, (0.085, 0.040, 0.038), 0.42), (5, (0.72, 0.70, 0.66), 0.24), (6, (0.67, 0.65, 0.61), 0.24), (7, (0.42, 0.13, 0.13), 0.34), (8, (0.12, 0.078, 0.088), 0.42)): i = np.unique(T[lab == k]); c[i] = of; r[i] = rough
     i = np.unique(T[lab == 4]); r[i] = 0.78; deep = np.clip((V[i, 1] - V[i, 1].min() - 0.004) / 0.018, 0, 1)[:, None]; c[i] = (1 - deep) * np.array([0.33, 0.10, 0.095]) + deep * np.array([0.035, 0.006, 0.006])
     for k, sg in ((5, 1), (6, -1)): i = np.unique(T[lab == k]); z = V[i, 2]; edge = z.min() if sg > 0 else z.max(); gum = np.clip((np.abs(z - edge) - (0.0082 if sg > 0 else 0.0064)) / 0.0008, 0, 1)[:, None]; c[i] = c[i] * (1 - gum) + np.array([0.36, 0.12, 0.12]) * gum
     return np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-9) ** (1 / 2.4) - 0.055), r
@@ -29,10 +32,16 @@ def dressed(folder, L, f, it):
             if it.get("skin"):
                 to = np.array([int(it["skin"][i:i + 2], 16) / 255 for i in (5, 3, 1)]); lum = (col @ [0.114, 0.587, 0.299])[..., None]; ml = mean @ [0.114, 0.587, 0.299]; odd = (col - lum) - (mean - ml) * lum / ml; yellow = np.maximum(odd[..., 1] - odd[..., 0] - 0.012, 0); odd[..., 0] += yellow; odd[..., 1:] -= yellow[..., None] / 2; new = lum / ml * to + odd * 0.62; w = (np.maximum(warm, hands) * (1 - keep))[..., None]; col = col * (1 - w) + new * w
             nrm[(cv2.resize(keep, nrm.shape[1::-1]) > 0.3) | (nrm[..., 0] < 205)] = (255, 128, 128)   # (slivers between pieces point any way)
+            # The smallest pieces of the face are too small for their colour to be drawn well: they take it from the skin round them.
+            comp = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r_[F[:, 0], F[:, 1]], np.r_[F[:, 1], F[:, 2]])), shape=(len(UV),) * 2), False)[1]; many = np.bincount(comp[F[:, 0]], minlength=comp.max() + 1)[comp]; face_ = (part == "bust") & (idx < int(f["n0"])) & (L["skin/P"][:, 2] > 1.58); few, big = np.flatnonzero(face_ & (many < 14)), np.flatnonzero(face_ & (many > 60)); near, i = cKDTree(L["skin/P"][big]).query(L["skin/P"][few], k=4); w = 1 / (near + 2e-4); w /= w.sum(1, keepdims=True); ok = near[:, 0] < 0.004; at = lambda img: (lambda h_, w_: img[((1 - UV[big, 1]) * h_ - 0.5).round().astype(int).clip(0, h_ - 1), (UV[big, 0] * w_ - 0.5).round().astype(int).clip(0, w_ - 1)].astype(float))(*img.shape[:2])
+            small = np.zeros(len(UV), bool); small[few[ok]] = True; G = F[small[F].all(1)]
+            for img in (col, ao3 := np.repeat(cv2.resize(ao, (W // 2, H // 2)).astype(float)[..., None], 3, 2), n3 := nrm.astype(float)): v = np.zeros((len(UV), 3)); v[few] = (at(img)[i] * w[..., None]).sum(1); v = np.tile([255.0, 128, 128], (len(UV), 1)) if img is n3 else v; laid(img, UV, G, v)
+            ao, nrm = ao3[..., 0].round().astype(np.uint8), n3.round().astype(np.uint8)
             r = r.astype(float); r[..., 0] = 0; r[..., 1] = np.clip(r[..., 1], np.where(cv2.resize(keep, r.shape[1::-1]) > 0.3, 60, 95), 215)
         if g == "hair" and it.get("skin"):   # (her skin shows through at the fringe)
-            lum = (col @ [0.114, 0.587, 0.299])[..., None]; w = soft(col[..., 2] - col[..., 0], 0.015, 0.05)[..., None]; col = col * (1 - w) + lum / (was @ [0.114, 0.587, 0.299]) * to * w
-        if g == "hair" and it.get("silver"): w = soft(col.max(-1), 0.16, 0.34)[..., None]; col = col * (1 - w) + col * np.array(it["silver"][::-1]) * w   # (the dark band in it stays)
+            lum = (col @ [0.114, 0.587, 0.299])[..., None]; warm = col[..., 2] - col[..., 0]; w = soft(warm, 0.045, 0.10)[..., None]; col = np.where(warm[..., None] > 0.01, lum * np.array([1.02, 1.01, 0.98]), col); bare = w; col = col * (1 - w) + lum / (was @ [0.114, 0.587, 0.299]) * to * w
+        if g == "hair" and it.get("silver"): w = soft(col.max(-1), 0.16, 0.34)[..., None] * (1 - bare); col = col * (1 - w) + col * np.array(it["silver"][::-1]) * w   # (the dark band in it stays)
+        if g == "wear" and it.get("skin"): lum = (col @ [0.114, 0.587, 0.299])[..., None]; w = (soft(col[..., 2] - col[..., 0], 0.05, 0.10))[..., None]; col = col * (1 - w) + lum / (was @ [0.114, 0.587, 0.299]) * to * w
         if g == "wear" and it.get("ink"):
             for name, much in it["depth"].items(): m = np.zeros((H, W), np.uint8); k = np.char.startswith(L["wear/part"], name); [cv2.fillConvexPoly(m, t, 255, cv2.LINE_8, 4) for t in px(F[k[F].all(1)])]; m = (cv2.dilate(m, np.ones((5, 5), np.uint8)) > 0) & (col.max(-1) < 0.36); col[m] *= much
             lum = col.max(-1); w = (1 - soft(lum, 0.16, 0.34))[..., None]; to = np.array(it["ink"][::-1]); col = col * (1 - w) + col * to * w
@@ -41,12 +50,12 @@ def dressed(folder, L, f, it):
 def eye(n, R, it):
     """An eye seen from in front: light grey with a dark rim, as she was painted."""
     r = np.random.default_rng(3); y, x = np.mgrid[0:n, 0:n]; x, y = (x + 0.5) / n * 2 - 1, (y + 0.5) / n * 2 - 1; d = np.hypot(x, y) / 0.98; a = np.arctan2(y, x); th = d * 1.25; k = np.arcsin(it["face"].get("iris", 0.0061) / R); t = th / k; band = lambda m, s: np.interp((a + np.pi) / (2 * np.pi) * m, np.arange(m + 1), np.r_[(q := gaussian_filter(r.normal(size=m), s, mode="wrap") * s ** 0.5), q[0]])
-    fibre = band(230, 0.7) * 0.5 + band(90, 0.8) * 0.4; edge = 0.36 + 0.02 * band(40, 1.5); white = np.array([0.60, 0.60, 0.61])[None, None] * (1 - 0.30 * soft(th, 0.62, 1.15))[..., None] - np.array([0.0, 0.10, 0.09]) * soft(th, 0.6, 1.2)[..., None]
+    fibre = band(230, 0.7) * 0.5 + band(90, 0.8) * 0.4; edge = 0.36 + 0.02 * band(40, 1.5); white = np.array([0.55, 0.55, 0.56])[None, None] * (1 - 0.30 * soft(th, 0.62, 1.15))[..., None] - np.array([0.02, 0.05, 0.045]) * soft(th, 0.6, 1.2)[..., None]
     vein = np.zeros((n, n))
     for _ in range(26):
         b, q = r.uniform(0, 2 * np.pi), 1.0
         for _ in range(60): b += r.normal(0, 0.03); q -= 0.0075; i, j = int((0.5 + 0.49 * q * np.sin(b)) * n), int((0.5 + 0.49 * q * np.cos(b)) * n); vein[np.clip(i, 0, n - 1), np.clip(j, 0, n - 1)] += (q - 0.5) * 1.1
-    white -= gaussian_filter(vein, n / 700)[..., None] * np.array([0.10, 0.55, 0.50]); lo, hi = (np.array([int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]) for c in it["eyes"]); m = np.clip(0.52 + 0.30 * fibre + 0.35 * np.exp(-((t - 0.55) / 0.2) ** 2) - 0.25 * soft(t, 0.62, 1.0), 0, 1)[..., None]; iris = lo + (hi - lo) * m; iris = iris * (1 - 0.72 * soft(t, 0.80, 1.0))[..., None]; c = white + (iris - white) * (1 - soft(t, 0.955, 1.045))[..., None]; c = c * soft(t, edge - 0.05, edge + 0.03)[..., None] + 0.006
+    white -= gaussian_filter(vein, n / 700)[..., None] * np.array([0.03, 0.12, 0.10]); lo, hi = (np.array([int(c[i:i + 2], 16) / 255 for i in (1, 3, 5)]) for c in it["eyes"]); m = np.clip(0.52 + 0.30 * fibre + 0.35 * np.exp(-((t - 0.55) / 0.2) ** 2) - 0.25 * soft(t, 0.62, 1.0), 0, 1)[..., None]; iris = lo + (hi - lo) * m; iris = iris * (1 - 0.72 * soft(t, 0.80, 1.0))[..., None]; c = white + (iris - white) * (1 - soft(t, 0.955, 1.045))[..., None]; c = c * soft(t, edge - 0.05, edge + 0.03)[..., None] + 0.006
     c *= (1 - 0.55 * soft(-y, 0.10, 0.34) - 0.12 * soft(y, 0.15, 0.4))[..., None]; return (np.clip(c, 0, 1)[..., ::-1] * 255).round().astype(np.uint8)   # (the upper lid's shadow)
 def lashes(w=1024, h=128):
     r = np.random.default_rng(5); a = np.zeros((h * 2, w * 2), np.float32)
