@@ -9,6 +9,7 @@ import { coarseShape } from "../streets/coarse.js";
 import { createBroad, createTreeShapes, many as manyOf } from "../walk/green.js";
 import { createVehicles } from "../walk/vehicles.js";
 import { freighterParts, makePort, TREES } from "./build.js";
+import { createGlows } from "./lights.js";
 import { BUILT } from "./places.js";
 import { BERTHS, builtOf, fieldOf, HALL, offField, PARKED, portAxes, ROAD_LONG } from "./plan.js";
 import { createStands } from "./stands.js";
@@ -36,13 +37,13 @@ export const makePortScene = function* ({ all, heights, shadows = true }) {
   const said = [heights.warm(...up.toArray()), heights.lushAt(...up.toArray())], kind = builtOf(...said), its = BUILT[kind], stuff = portStuff(all, { lies: its.lies, wet: its.wet, wall: its.wall[1], ships: many }), field = fieldOf(many), clear = all.airy.value.z; yield; const ground = (x, z) => { const { x: a, y: b, z: c } = on(x, z); return heights.at(a, b, c, 1.3).high - high; }; const parts = yield* makePort({ kind, ground, freighters: many, busy: port.busy ?? 1 }), all_ = parts.map(([name, shape]) => ({ name, shape }));
   const add = (shape, x = 0, z = 0) => { const mesh = new Mesh(shape, stuff); mesh.position.set(x, 0, z); mesh.castShadow = mesh.receiveShadow = shadows; group.add(mesh); return mesh; }; for (const [name, shape] of parts) { const mesh = add(shape); if (name === "field") mesh.castShadow = false; yield; }
   if (many) { let had = null; fetch(FILE).then((one) => one.arrayBuffer()).then((buffer) => { had = readShips(buffer); }).catch((error) => { console.warn("[port]", error); had = false; }); while (had === null) yield "wait"; if (had) { const shape = yield* freighterParts(had.ships.freighter, had.paint, SHIP_METRES.freighter); for (let n = 0; n < many; n += 1) { add(shape, ...BERTHS[n]); all_.push({ name: "ship", shape, x: BERTHS[n][0], z: BERTHS[n][1] }); } } }
-  const steam = many ? createVapour(all, BERTHS.slice(0, many).flatMap(([bx, bz]) => STEAM.map(([x, y, z, ...more]) => [bx + x, y, bz + z, ...more]))) : null; if (steam) group.add(steam.mesh);
-  const fleet = createVehicles({ sharp: 512 }); yield; const { own: own_, spots: cars } = yield* parked(fleet, group, shadows, 0.15 + 0.4 * (port.busy ?? 1)); yield; const wood = its.trees ? planted(all, group, shadows) : null; yield; const stands = yield* createStands({ parts: all_, freighters: many, trees: its.trees ? TREES : [], cars }); let zero = 0;
+  const steam = many ? createVapour(all, BERTHS.slice(0, many).flatMap(([bx, bz]) => STEAM.map(([x, y, z, ...more]) => [bx + x, y, bz + z, ...more]))) : null; if (steam) group.add(steam.mesh); const glows = createGlows(all, many); group.add(glows.points);
+  const fleet = createVehicles({ sharp: 512 }); yield; const { own: own_, spots: cars } = yield* parked(fleet, group, shadows, 0.15 + 0.4 * (port.busy ?? 1)); yield; const wood = its.trees ? planted(all, group, shadows) : null; yield; const stands = yield* createStands({ parts: all_, freighters: many, trees: its.trees ? TREES : [], cars }); let zero = 0, lit = 0;
   // (From here to the port's own metres, and how high here a height of its own is.)
   const into = (x, z) => p.set(x, zero, z).applyMatrix4(own), up_ = (x, y, z) => { const { elements: e } = group.matrixWorld; return e[1] * x + e[5] * y + e[9] * z + e[13]; };
   return {
     group, said, kind, /** Everything is counted from `site` now, `base` its height. */
-    from(site, base) { const back = site.turn.clone().invert(); group.quaternion.copy(back).multiply(turn); group.position.copy(up).applyQuaternion(back).multiplyScalar(radius + high); group.position.y -= radius + base; group.updateMatrixWorld(true); own.copy(group.matrixWorld).invert(); zero = group.position.y; stuff.own.toPort.value.setFromMatrix4(own); },
+    from(site, base) { const back = site.turn.clone().invert(); group.quaternion.copy(back).multiply(turn); group.position.copy(up).applyQuaternion(back).multiplyScalar(radius + high); group.position.y -= radius + base; group.updateMatrixWorld(true); own.copy(group.matrixWorld).invert(); zero = group.position.y; stuff.own.toPort.value.setFromMatrix4(own); stuff.own.middle.value.copy(group.position); },
     /** How far a spot here is from its field, below 0 on it. */ off: (x, z) => { into(x, z); return Math.min(offField(p.x, p.z, field) - 14, stands.on(p.x, p.z) ? -1 : 1e9); },
     /** The land as it lies here (land/lie.js lieOn) with the port on it: how high he stands, what a ship must keep clear of, and no water on its field. */
     ground(lie) {
@@ -53,7 +54,8 @@ export const makePortScene = function* ({ all, heights, shadows = true }) {
     /** As walk/solid.js has them, for whoever stands at x, z here, his feet at y. */
     clear(x, z, r, y, loose) { const { x: a, z: b } = into(x, z), to = stands.solid.clear(a, b, r, y - up_(a, 0, b), loose); if (to.x === a && to.z === b) return { x, z }; const { elements: e } = group.matrixWorld, u = to.x - a, v = to.z - b; return { x: x + e[0] * u + e[8] * v, z: z + e[2] * u + e[10] * v }; },
     floor(x, z, y) { const { x: a, z: b } = into(x, z), here = up_(a, 0, b); return here + stands.solid.floor(a, b, y - here); }, over(x, z, y) { const { x: a, z: b } = into(x, z); return stands.solid.over(a, b, y - up_(a, 0, b)); },
-    /** Somebody looks from so many metres off its field: near it the air is thicker (dust, salt or ice, and what the ships leave in it). */ near(off) { all.airy.value.z = clear * (1 + (its.haze - 1) * smooth(9000, 1500, off)); },
-    dispose() { for (const mesh of group.children) { if (mesh.isInstancedMesh) mesh.dispose(); else mesh.geometry.dispose(); } steam?.dispose(); for (const shape of own_) shape.dispose(); fleet.dispose(); wood?.dispose(); stuff.dispose(); group.removeFromParent(); },
+    /** How much of the light round him is that of its lamps by night, 0 to 1. */ get much() { return lit; },
+    /** Somebody looks from so many metres off its field: near it the air is thicker (dust, salt or ice, and what the ships leave in it). */ near(off) { lit = 0.9 * smooth(2500, 500, off); all.airy.value.z = clear * (1 + (its.haze - 1) * smooth(9000, 1500, off)); },
+    dispose() { for (const mesh of group.children) { if (mesh.isInstancedMesh) mesh.dispose(); else mesh.geometry?.dispose(); } steam?.dispose(); glows.dispose(); for (const shape of own_) shape.dispose(); fleet.dispose(); wood?.dispose(); stuff.dispose(); group.removeFromParent(); },
   };
 };

@@ -13,6 +13,9 @@ export const BERTHS = Object.freeze([[-20, -125], [-350, -125], [310, -125]]);
 /** A pit, from the middle of the ship in it: x0 to x1 along, z either way, and how deep. `ship`: how high the middle of the ship is over the field. */
 export const PIT = Object.freeze({ x0: -106, x1: 122, z: 27, deep: 9, ship: 12 });
 export const HALL = Object.freeze({ x: -40, z: 90, half: 135 }), TOWER = Object.freeze({ x: 152, z: 56 }), BOXES = Object.freeze({ x: 276, z: 24 }), FUEL = Object.freeze({ x: -300, z: 88 }), ROAD = -20;
+/** The tall masts with lamps round its field, and how high they are; the lamps that shine on a ship in its pit, from the middle of it, on masts that lean so far towards it. */
+export const MASTS = (freighters = 1) => { const W = fieldOf(freighters).w - 26; return [[-W, -225], [W, -225], [-W, 0], [W, 0], [-190, 14], [186, 10], [-60, 14], [70, 14]]; }, MAST = 36;
+export const FLOODS = Object.freeze([[-118, -44], [-124, 30], [104, -44]].map(([u, v]) => Object.freeze([u, v, u < 0 ? 5 : -5, v < 0 ? 4 : -4]))), FLOOD = 34;
 /** The rows of bays before the hall, in metres from its middle: where their line is, and which way a car stands from it. */
 export const PARKED = Object.freeze([[119, -1], [119, 1], [139, -1], [139, 1]]);
 /** The road he comes by, over the kerb and out over the land: from where on (z), where its middle is there (x), and how high it lies, `land(x, z)` being how high the land is. */

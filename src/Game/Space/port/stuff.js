@@ -1,9 +1,11 @@
 /*! Open Historia — what his space port on the Earth is made of © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // walk/stuff.js draws what every city has and streets/look.js what a town has. These are the port's own: its field of concrete, its boxes, and the roofs on which snow or sand lies.
-import { Color, Matrix3 } from "three";
+import { Color, Matrix3, Vector3, Vector4 } from "three";
 import { createStuff } from "../walk/stuff.js";
 import { KINDS } from "../streets/look.js";
+import { MADE } from "../streets/houses.js";
 import { PAVING } from "../streets/paving.js";
+import { LIT, lampsOf } from "./lights.js";
 import { BERTHS, PIT, ROAD } from "./plan.js";
 
 /** The numbers of its materials. `field`: slabs of concrete ships come down on, `box`: the ribbed steel of a container, `roof`: sheets of metal with a seam every 0.6 m, `earth`: walls rammed out of the ground they stand on, `boards`: weathered wood, upright, `lying`: snow or sand as the wind left it, `hull`: a ship's plates, `tiles`: red tiles, laid in rows, `pane`: the glass of the hall, with the whole hall behind it, `line`: paint on the field that wheels have worn, `steel`: the painted plates of cranes and cradles, `throat`: the inside of an engine, on which nothing lies. */
@@ -12,7 +14,8 @@ export const PORT = Object.freeze({ field: 314, box: 315, roof: 316, earth: 317,
 // `strewn`: how much snow or sand lies on what faces up, and `strewnTint` its colour (1 brighter than sand is snow). `pooled`: how much water stands on the field, `toPort`: from the picture's own directions to the port's, `lying`: how many
 // ships lie there, `behind_`: the colour of what stands behind them. Water shows the sky, and what stands before it: the ships and that wall are asked for by where they are, as nothing is drawn a second time for it.
 const f = (n) => `(${n.toFixed(1)})`, V = BERTHS[0][1], AT = `vec3(${BERTHS.map(([x]) => f(x)).join()})`;
-const HEAD = `${PAVING}uniform float strewn,pooled;uniform vec3 strewnTint,behind_;uniform mat3 toPort;uniform int lying;float grainy(vec2 p){return texture2D(grain,p).r;}
+const HEAD = `${PAVING}uniform float strewn,pooled;uniform vec3 strewnTint,behind_;uniform mat3 toPort;uniform vec3 middle;uniform int lying;${LIT}
+float grainy(vec2 p){return texture2D(grain,p).r;}
 float offPit(vec2 p){float best=1e4;for(int n=0;n<3;n++){if(n>0&&n>=lying)break;vec2 e=vec2(p.x-${AT}[n]-${f((PIT.x0 + PIT.x1) / 2)},p.y-${f(V)});e=abs(e)-vec2(${f((PIT.x1 - PIT.x0) / 2)},${f(PIT.z)});best=min(best,length(max(e,0.))+min(max(e.x,e.y),0.));}return best;}
 vec3 mirroredHere(vec3 p,vec3 r){vec3 sun=toPort*toSun,sky=skyBare(normalize(vec3(0.,1.,.0)))*.55;vec3 c=skyBare(normalize(transpose(toPort)*vec3(r.x,max(r.y,.02),r.z)));c+=sunTint*smoothstep(.9975,.9996,dot(r,sun))*9.;
 if(r.z<-1e-4){float t=(${f(V - 62)}-p.z)/r.z;float y=p.y+r.y*t;c=mix(behind_*(sunTint*1.5*max(sun.z,0.)+sky)*(.7+.3*smoothstep(0.,6.,y)),c,smoothstep(12.5,15.,y));}
@@ -49,12 +52,14 @@ else if(k==${PORT.pane}.){vec3 T=normalize(cross(vec3(0.,1.,0.),N));float y=q.y+
  if(t==low){r=vec3(.44,.40,.35)*(.85+.2*dice(floor(h/3.)));r+=vec3(.25,.29,.33)*smoothstep(20.,0.,h.y);float seat=step(.62,dice(floor(h/vec2(7.,8.))))*step(abs(fract(h.y/8.)-.5),.10)*step(abs(fract(h.x/7.)-.5),.36);r=mix(r,vec3(.10,.12,.14),seat*soft_);}
  else if(t==top){float slat=smoothstep(.40,.46,abs(fract(h.x/.9)-.5));r=vec3(.36,.22,.11)*(1.-.5*slat*soft_);float lamp_=smoothstep(.09,.05,abs(fract(h.x/15.)-.5))*step(abs(fract(h.y/9.)-.5),.38);r+=vec3(1.5,1.2,.8)*lamp_*soft_;}
  else{float bay=floor(h.x/12.),fx=abs(fract(h.x/12.)-.5);r=mix(vec3(.60,.54,.46),vec3(.42,.27,.15),step(.55,dice(vec2(bay,2.))));r*=.75+.25*smoothstep(0.,9.,yy);if(yy<4.4&&fx<.30)r=mix(vec3(.10,.13,.15),vec3(1.1,.85,.55),step(.5,dice(vec2(bay,7.)))*.6);if(yy>5.&&yy<6.2&&fx<.38)r=vec3(.05,.09,.13)+vec3(.55,.62,.66)*step(.55,dice(floor(vec2(h.x*1.6,yy*5.))));}
- r*=.25+.75*exp(-h.y*.035);c=vec3(.02,.028,.032);glass_=1.;glow=r*(indoors*.62+lamps*vec3(1.,.82,.58)*.95);rough_=.05;bump_=0.;}
+ r*=.25+.75*exp(-h.y*.035);c=vec3(.02,.028,.032);glass_=1.;glow=r*(indoors*.62+lamps*vec3(1.,.80,.54)*1.9);rough_=.05;bump_=0.;}
 else if(k==${PORT.line}.){float w=grainy(g*.31)*.5+grainy(g*.047+.2)*.34+fine.r*.22;if(w>.60)discard;c=vTint*(.62+.5*mid.r);c*=1.-.35*smoothstep(.40,.6,w);rough_=.72;bump_=.1;}
 else if(k==${PORT.steel}.){float px=max(fwidth(q.y),.001),j=abs(fract(q.y/6.)-.5)*6.,seam=smoothstep(3.-px-.03,3.-.01,j)*min(1.,.04/px)*.7;c=vTint*(.86+.24*(mid.r-.5)+.20*(wide.r-.5)+.10*dice(vec2(floor(q.y/6.),luck*9.)));float run=smoothstep(.55,.82,grainy(vec2(g.x*.42+luck,g.y*.021)))*step(an.y,.6),rust=smoothstep(.68,.76,grainy(g*.23+.3)*.55+grainy(g*.71)*.45);c*=1.-.30*run;c=mix(c,vec3(.13,.052,.022)*(.7+.7*fine.r),max(rust*.85,seam*.30+run*.22));c*=1.-.40*seam;c*=1.-.35*smoothstep(3.5,.0,q.y)*step(an.y,.5)*.6;rough_=.50+.3*rust+.12*run;metal_=.05;bump_=.10;}
 else if(k==${PORT.throat}.){c=vTint*(.7+.6*mid.r);rough_=.38;metal_=.8;bump_=.04;}
 // What has come down on it, or was blown there: on all that faces up, thinner on what is steep, and swept off the field where ships and people go.
 if(strewn>.001&&k!=${PORT.throat}.&&k!=${PORT.lying}.&&glass_<.5){float up_=N.y,w=grainy(g*.019)*.55+grainy(g*.11+.2)*.30+grainy(g*.6+.7)*.15,much=0.;if(k==${PORT.field}.){if(N.y>.5&&luck<.3){float way=min(smoothstep(12.,22.,abs(q.y-${f(ROAD)})+4.*(mid.r-.5)),smoothstep(9.,30.,offPit(q)+8.*(wide.r-.5))),n=grainy(q*.0083+.11)*.50+grainy(q*.031+.5)*.30+grainy(q*.13)*.14+fine.r*.10,track=smoothstep(26.,14.,abs(q.y-${f(ROAD)}))*smoothstep(.46,.72,grainy(vec2(q.x*.0045,(q.y+4.*sin(q.x*.03))*.085+.3)));much=max(smoothstep(.60,.78,n+.24*way-.16*track),.35*smoothstep(.35,.70,n)*(.35+.65*way));}}else if(k==${PORT.line}.)much=.35*smoothstep(.45,.7,w);else much=smoothstep(k==${PORT.roof}.?.44:.55,k==${PORT.roof}.?.66:.86,up_+(w-.5)*.30)*(k==${PORT.hull}.||k==${PORT.steel}.?.45:k==${PORT.roof}.||k==${PORT.box}.||k==2.?1.:.85);much*=min(1.,strewn);c=mix(c,strewnTint*(.88+.24*w),much);rough_=mix(rough_,.95,much);metal_*=1.-much;glow*=1.-much;}
+// By night: what its lamps throw on it.
+if(lamps>.01&&glass_<.5&&k!=${MADE.lit}.)glow+=c*lampsOn(toPort*(vAt-middle),toPort*N)*lamps;
 `;
-/** `all`: what the picture of a place shares (walk/scene.js); `lies`: { much, tint } what the wind leaves on it; `wet`: how much water stands on its field; `wall`: the colour of what stands behind the pits; `ships`: how many lie there. Its `own.toPort` is set as the picture turns (scene.js). */
-export const portStuff = (all, { lies: { much = 0, tint = [1, 1, 1] } = {}, wet = 0, wall = "#888888", ships = 0 } = {}) => { const own = { strewn: { value: much }, strewnTint: { value: tint }, pooled: { value: wet }, behind_: { value: new Color(wall) }, lying: { value: ships }, toPort: { value: new Matrix3() } }; return Object.assign(createStuff({ ...all, dusted: { value: 0 }, sandy: { value: 0 }, ...own }, { extra: { key: "port", head: HEAD, kinds: KINDS + OWN } }), { own }); };
+/** `all`: what the picture of a place shares (walk/scene.js); `lies`: { much, tint } what the wind leaves on it; `wet`: how much water stands on its field; `wall`: the colour of what stands behind the pits; `ships`: how many lie there. Its `own.toPort` and `own.middle` are set as the picture turns (scene.js). */
+export const portStuff = (all, { lies: { much = 0, tint = [1, 1, 1] } = {}, wet = 0, wall = "#888888", ships = 0 } = {}) => { const { many, at, to } = lampsOf(ships), four = (from) => ({ value: Array.from({ length: from.length / 4 }, (_, n) => new Vector4(...from.slice(n * 4, n * 4 + 4))) }), own = { lampAt: four(at), lampTo: four(to), lampMany: { value: many }, middle: { value: new Vector3() }, strewn: { value: much }, strewnTint: { value: tint }, pooled: { value: wet }, behind_: { value: new Color(wall) }, lying: { value: ships }, toPort: { value: new Matrix3() } }; return Object.assign(createStuff({ ...all, dusted: { value: 0 }, sandy: { value: 0 }, ...own }, { extra: { key: "port", head: HEAD, kinds: KINDS + OWN } }), { own }); };
