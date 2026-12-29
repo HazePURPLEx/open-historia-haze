@@ -5,7 +5,7 @@ import { FeatureCards, Plate, Reveal, noticeDate, useNarrow, useStill } from "..
 import { SEEN_GREEN, SEEN_INK, SEEN_LINE, SEEN_NIGHT, SEEN_PANEL, SEEN_SOFT } from "./wondersChrome.js";
 import "./wonders.css";
 
-const SIGHTS = [["night", "Northern lights", "Over the poles of the Earth"], ["yard", "Your shipyards", "Where a station of yours is built"], ["io", "Volcanoes on Io", "Beside Jupiter"], ["comet", "A comet close by", "Follow its tail"], ["storm", "The Stormweaver", "In the storms of Jupiter"], ["swarm", "A swarm", "At other stars"], ["maw", "The Maw", "In clouds of gas"]];
+const SIGHTS = [["night", "Northern lights", "Over the poles of the Earth"], ["yard", "Your shipyards", "Where a station of yours is built"], ["io", "Volcanoes on Io", "Beside Jupiter"], ["ice", "In the rings of Saturn", "Between blocks of ice"], ["comet", "A comet close by", "Follow its tail"], ["storm", "The Stormweaver", "In the storms of Jupiter"], ["swarm", "A swarm", "At other stars"], ["maw", "The Maw", "In clouds of gas"]];
 const STAYS = 5600, FOLDS = 190;
 
 // The curtain: thin upright strips, each waving a little after the one before.
