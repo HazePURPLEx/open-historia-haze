@@ -2,7 +2,7 @@
 
 # Alpha's job: test, join, build, send
 
-For whichever Claude takes this over. Alpha is the only one who joins code into `try/editor` and sends versions to the owner's Windows test client. State: 29 December 2026, 20:02 London.
+For whichever Claude takes this over. Alpha is the only one who joins code into `try/editor` and sends versions to the owner's Windows test client. State: 29 December 2026, 20:05 London.
 
 **One Alpha at a time.** Before you begin, make sure the other one has stopped: the owner says so, and the top of [BOARD.md](BOARD.md) says who has the job. When you take over, write that there.
 
@@ -110,7 +110,20 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-**Out:** Windows 0.0.36, `dd2195f8f`, the big version (`dd0e1ede5` with 0.0.35 and Isolde). `try/editor` is the same commit. `980f03a33` on `claude/project-thread-licfe3` was a trial with unfinished hair: don't use it.
+**On hold.** The owner said on 29 December, 19:57: change nothing. Join and send nothing until they say so.
+
+**Out:** Windows 0.0.35, `eec58fa4e`.
+
+**The big version, NOT out:** `dd2195f8f`. It is `dd0e1ede5` with 0.0.35 and a new face, Isolde.
+- `try/editor` and `test-client` both stand at it already. Its build ([run 52599897969](https://github.com/HazePURPLEx/open-historia-haze/actions/runs/52599897969)) was cancelled at 20:01 while it was publishing. The published version is still 0.0.35.
+- **Don't press "Re-run" on that build, and don't push anything to `test-client`,** not even a small mend on top: either one sends the big version out.
+- Tested: the full suite on `dd0e1ede5` (17,947 tests, only the known failures); with 0.0.35 and Isolde in it the scene maker's 819 tests, the rules, notices and language tests, and a build. A year's skip in a huge game sent the AI the same text, and Undo was exact. Sending a ship to the Moon, flying it, and V for first person were tried by hand. The build's own check on Windows passed too.
+- Not tried by hand: evenings in this very build, steering the Sunderer, the new stations and worlds.
+- Seen: a ship sent to the Moon is said to be "On the ground", but Fly begins 370 km above it.
+- To send it once the owner says so: re-run that build, or push a newer commit to `test-client`. Then section 7.
+- To send something small WITHOUT it: section 8, with the content of `eec58fa4e` plus the small change.
+
+`980f03a33` on `claude/project-thread-licfe3` was a trial with unfinished hair: don't use it.
 
 **Waits, not joined. None of it has the owner's yes to a full list yet, unless it says so:**
 | What | Where | State |
@@ -119,6 +132,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 | Changeable limits, and all AI texts on the rules page | `8d67cf302` (two commits on `011d232a1`) | the owner hasn't seen its list yet |
 | Mends of the test games' faults | `2c4a5b03d` on `claude/project-thread-qd46us`; `59272dd43` and `b1b3b39d2` on `claude/project-thread-n5ytme` | the first is still being checked; then test |
 | Flying the other nine superweapons | `f62ed0509` on `claude/project-thread-cjojue` | finished; still being checked; the owner hasn't seen its list |
+| The Global rules page shows the exact line the AI is told | coming on `claude/project-thread-n8tp6m` | on hold with everything else |
 | Taking control of a fleet at rest | being finished | ask the coordinator |
 | New hair, all 42 styles | `looks/better-hair` | NOT finished. Wait until its Claude says it is |
 | Mixing heads without human ears | PR 37, `0a9e63018` | yes to its limit; can be joined |
