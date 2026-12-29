@@ -61,14 +61,15 @@ const NEW_UPDATES = [
     banners: [{
       title: "Walk in the cities of other peoples",
       items: [
-        "Land on the home world of the Kessari, the Naiun or the Velune once you have met them, and walk into their city from your ship.",
+        "Land on the home world of the Kessari, the Naiun, the Velune or the green Liss once you have met them, and walk into their city from your ship.",
         "The Kessari live in a round city of bronze in the desert, with a bazaar all the way round it.",
         "The city of the Naiun stands at the bottom of a dark sea, round a great tree that lights it.",
         "The town of the Velune floats in a dusk that never ends, and the First Lamp burns in the middle of it.",
+        "The town of the green Liss lies high up on the boughs of trees as thick as houses.",
         "Their people are about in the streets. Stop somebody and hear what they have to say.",
-        "Meetings have more company: a guard stands beside Thaleira, a soldier beside Nyvaren, a scholar beside the Ennu and an armoured breaker behind the Orrukai captain.",
+        "Meetings have more company: a guard and a scout stand beside Thaleira, a soldier beside Nyvaren, a scholar beside the Ennu and an armoured breaker behind the Orrukai captain.",
         "The Ouranth have a ship of their own now, white and gold, near their world.",
-        "The Naiun, the Velune and the green Liss have stations over their home worlds. Dock there and walk down their streets.",
+        "The Naiun, the Velune, the green Liss and the Hurn have stations over their home worlds. Dock there and walk down their streets.",
       ],
       button: "To the stars",
     }],

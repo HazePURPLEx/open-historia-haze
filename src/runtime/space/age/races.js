@@ -14,6 +14,7 @@ export const OWNERS = Object.freeze({
   golden: "liss",
   drovhan: "hurn",
   "hurn-folk": "hurn",
+  "great-hold": "hurn",
   shadow: "hurn",
   demon: "hurn",
   ozhara: "kessari",
@@ -58,7 +59,7 @@ const SPEAKERS = Object.freeze({ ilvane: Object.freeze({ kind: "ilvane", drawn: 
   watcher: Object.freeze({ kind: "found", body: "ouranth", drawn: "her", name: "The one who is awake", home: "ouranth" }),
   "the-ennu": Object.freeze({ kind: "found", body: "ennu", drawn: "him", name: "The Ennu", home: "ennu", beside: Object.freeze([Object.freeze({ body: "ennu", drawn: "him", name: "Another of them", x: 0.95, z: -1.3 }), Object.freeze({ body: "ennu-scholar", drawn: "him", name: "The scholar", x: -1.3, z: -1.9 })]) }),
   seraphel: Object.freeze({ kind: "found", body: "seraphel", drawn: "her", name: "Seraphel", home: "velune", x: -0.2, beside: Object.freeze([Object.freeze({ body: "velune", drawn: "her", name: "Another of them", x: 1.5, z: -1.7 })]) }),
-  thaleira: Object.freeze({ kind: "found", body: "thaleira", drawn: "her", name: "Thaleira", home: "green", x: -0.15, beside: Object.freeze([Object.freeze({ body: "green-liss-guard", drawn: "her", name: "Her guard", x: 1.0, z: -1.2 })]) }),
+  thaleira: Object.freeze({ kind: "found", body: "thaleira", drawn: "her", name: "Thaleira", home: "green", x: -0.15, beside: Object.freeze([Object.freeze({ body: "green-liss-guard", drawn: "her", name: "Her guard", x: 1.0, z: -1.2 }), Object.freeze({ body: "green-liss-scout", drawn: "him", name: "Her scout", x: -1.35, z: -1.7 })]) }),
   nyvaren: Object.freeze({ kind: "found", body: "nyvaren", drawn: "him", name: "Nyvaren", home: "violet", x: -0.1, beside: Object.freeze([Object.freeze({ body: "maelis", drawn: "her", name: "Maelis", x: 0.92, z: -0.5 }), Object.freeze({ body: "violet-liss-soldier", drawn: "her", name: "Their soldier", x: -1.25, z: -1.6 })]) }),
   soldiers: Object.freeze({ kind: "found", body: "soldier", drawn: "him", name: "A Keeper", home: "ordin", beside: Object.freeze([Object.freeze({ body: "soldier", drawn: "him", name: "Another", x: 1.7, z: -1.6 })]) }),
   hive: Object.freeze({ kind: "found", body: "thrum-hunter", drawn: "him", name: "The Thrum", home: "thrum", beside: Object.freeze([Object.freeze({ body: "thrum-worker", drawn: "him", name: "Another of it", x: 1.7, z: -1.7 })]) }) });
@@ -105,7 +106,7 @@ const FOLK = Object.freeze({
 });
 // A station that stands at their home from the day he has met them. `size` and `look`: stations.js; `people`: how many live there.
 const STATIONS = Object.freeze({ "celestial-ring": Object.freeze({ name: "Celestial Ring", size: "wheel", look: "pearl", people: 1800 }), bazaar: Object.freeze({ name: "The Bazaar of Ozhara", size: "wheel", look: "bronze", people: 1900 }),
-  "trench-ring": Object.freeze({ name: "The Heart of Ice", size: "wheel", look: "trench", people: 1600 }), "lantern-ring": Object.freeze({ name: "The Lantern Ring", size: "wheel", look: "lantern", people: 1700 }), "grown-ring": Object.freeze({ name: "The Grown Ring", size: "wheel", look: "green", people: 1200 }) });
+  "trench-ring": Object.freeze({ name: "The Heart of Ice", size: "wheel", look: "trench", people: 1600 }), "lantern-ring": Object.freeze({ name: "The Lantern Ring", size: "wheel", look: "lantern", people: 1700 }), "great-hold": Object.freeze({ name: "The Great Hold", size: "wheel", look: "iron", people: 1900 }), "grown-ring": Object.freeze({ name: "The Grown Ring", size: "wheel", look: "green", people: 1200 }) });
 
 // Their ships, by their names in Game/Space/ships/fleetShips.js, and which kind of a battle (battleKinds.js) each is.
 const SHIPS = Object.freeze({ golden: "cruiser", shadow: "cruiser", demon: "escort", sovereign: "cruiser", void: "cruiser", talon: "cruiser", dragon: "cruiser", patrol: "cruiser", dreadwing: "cruiser", glasswing: "cruiser", leviathan: "fighter", saucer: "escort", seraph: "escort" });

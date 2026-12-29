@@ -1,5 +1,5 @@
 /*! Open Historia — the town of the green Liss in the branches, drawn to walk through © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Nothing in the game opens this yet. It gives what ../scene.js createWalk gives. Under the crowns it is never bright: `hourAt` goes from a gold afternoon to a night of small lamps.
+// Opened by Game/Space/cities/. It gives what ../scene.js createWalk gives. Under the crowns it is never bright: `hourAt` goes from a gold afternoon to a night of small lamps.
 import { AmbientLight, Color, DirectionalLight, DoubleSide, FrontSide, Matrix4, Mesh, MeshDepthMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, PMREMGenerator, RGBADepthPacking, Scene, ShaderChunk, Vector3, WebGLRenderer } from "three";
 import { hash } from "../../ground/land.js";
 import { lookOf } from "../../talk/night.js";

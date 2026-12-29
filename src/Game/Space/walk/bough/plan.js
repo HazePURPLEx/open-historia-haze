@@ -1,5 +1,5 @@
 /*! Open Historia — the town of the green Liss in the branches: what stands where © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Nothing in the game opens this yet. Pure, metres, x east and z south. A wood of trees as thick as houses are long; the town lies on their boughs, 70 metres above the ground, its own
+// Opened by Game/Space/cities/. Pure, metres, x east and z south. A wood of trees as thick as houses are long; the town lies on their boughs, 70 metres above the ground, its own
 // level at 0. Round the eldest tree runs a court; one bough as broad as a street goes south from it to the second tree, with houses that grew on both its sides, and two bridges go to two more.
 import { hash } from "../../ground/land.js";
 
