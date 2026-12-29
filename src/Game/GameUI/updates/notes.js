@@ -359,6 +359,22 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Every hair style of the people in the scene maker, made of thin layers of single hairs (tools/scene-maker-hair/fine.py, docs/integration/better-hair/).
+  {
+    id: "2026-12-new-hair",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "New hair for everybody",
+      items: [
+        "All 42 hairstyles in the Editor are made anew, for women and for men: fine single strands, a soft hairline, light and shade, and loose ends.",
+        "Short cuts, crops and fades lie like real hair now. Curls and afros are made of hundreds of small curls.",
+        "Long hair bends over the shoulders without tearing, and so do the two side braids.",
+        "The styles keep their names, so everybody you have made still has the hair you gave them, only better.",
+        "Every style still goes with every face, hair colour, hat and piece of clothing.",
+      ],
+    }],
+  },
   // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.31 get their line here until this one has reached players.
   {
     id: "2026-12-newest-faces",
