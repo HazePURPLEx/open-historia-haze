@@ -61,6 +61,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "More new faces in the Editor",
       items: [
+        "Ears can be mixed too: a head can now have another's ears, as it can their eyes, nose, mouth and jaw. A face you mix also keeps the real ears of the head you began with.",
         "Adrian, 25, with grey-blue eyes, dark brows and a strong jaw, is a new face for men. His eyes, nose, mouth and jaw can be mixed with those of the other men, and new people you meet can have his face too.",
         "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
         "Tilda, 28, with grey-blue eyes, full lips and soft brown brows, is new too. Her features can be mixed as well, and new people you meet can have her face.",

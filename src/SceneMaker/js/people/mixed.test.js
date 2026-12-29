@@ -4,7 +4,7 @@ const at = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/"
 globalThis.fetch = async (u) => new Response(fs.readFileSync(at + u));
 
 test("a head as it was made is never put together: nothing, its own features, or heads that aren't there or can't be mixed", () => {
-  for (const mix of [undefined, null, {}, "x", { eyes: a.key }, { eyes: "nobody" }, { eyes: "sophie" }, { eyes: d.key }, { ears: b.key }, { eyes: 3 }]) assert.equal(mixOf(a.key, mix), null, JSON.stringify(mix));
+  for (const mix of [undefined, null, {}, "x", { eyes: a.key }, { eyes: "nobody" }, { eyes: "sophie" }, { eyes: d.key }, { ears: "nobody" }, { ears: d.key }, { eyes: 3 }]) assert.equal(mixOf(a.key, mix), null, JSON.stringify(mix));
   assert.equal(mixOf("sophie", { eyes: a.key }), null); assert.equal(mixOf(d.key, { eyes: a.key }), null); assert.deepEqual(mixOf(a.key, { jaw: b.key, eyes: "nobody", nose: a.key }), { jaw: b.key });
 });
 test("two faces have one name only when they are the same", () => { assert.equal(mixName(a.key, { eyes: b.key, nose: c.key }), mixName(a.key, { nose: c.key, eyes: b.key })); assert.notEqual(mixName(a.key, { eyes: b.key }), mixName(a.key, { nose: b.key })); assert.notEqual(mixName(a.key, { eyes: b.key }), mixName(b.key, { eyes: a.key })); });

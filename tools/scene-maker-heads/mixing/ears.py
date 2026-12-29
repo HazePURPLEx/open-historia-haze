@@ -102,10 +102,21 @@ def head(key,sides=None):
         got['at'].append(p); got['place'].append(l+at); got['uv'].append(np.round(to*65535).astype(np.uint16)); got['I'].append(I+corner); got['nor'].append(np.round(n[l]*127).astype(np.int8)); got['far'].append(np.round(np.clip(f[l]/SKIN,0,1)*255).astype(np.uint8)); got['ring'].append(ring+at); got['dark'].append(dk[l].round().astype(np.uint8)); parts.append([len(l),len(I),len(ring)]); at+=len(p); corner+=len(l)
     k.meta=dict(who=m['who'],skin=SKIN,tone=[round(float(v),5) for v in tone],ears=parts); j={n:np.concatenate(v) for n,v in got.items()}; k.add('at',j['at'],'q16',4e-4); k.add('place',j['place'],'d16'); k.add('uv',j['uv']); k.add('I',j['I'],'tri'); k.add('nor',j['nor']); k.add('far',j['far']); k.add('ring',j['ring'].astype(np.uint16)); k.add('dark',j['dark'])
     size=k.save(P+key+'.ears.bin'); C,S=(np.hstack([a[i] for a in pics]) for i in (0,1)); cv2.imwrite(P+key+'.ears-c.webp',C,[cv2.IMWRITE_WEBP_QUALITY,88]); cv2.imwrite(P+key+'.ears-n.webp',S,[cv2.IMWRITE_WEBP_QUALITY,84]); print(key,size,'bytes, the ears')
+def open_round(V,T,gone,least=.01):
+    """More triangles off until the edge goes round the ear one way only, seen from the side: from a nook in it nothing could be sewn to, and a hole was left there."""
+    for _ in range(80):
+        while True:   # (and never two holes that touch at one place)
+            t=T[gone]; e=np.r_[t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]; code=e[:,0].astype(np.int64)*len(V)+e[:,1]; o=e[~np.isin(code,e[:,1].astype(np.int64)*len(V)+e[:,0])]; twice=np.bincount(o[:,0],minlength=len(V))>1
+            if not twice.any(): break
+            gone=gone|twice[T].any(1)
+        r=ringed(loops(T[gone])[0],V); p=V[r]; q=V[np.roll(r,-1)]; l=np.linalg.norm(q-p,axis=1); mid=(l[:,None]*(p+q)/2).sum(0)/l.sum(); a=np.arctan2(p[:,1]-mid[1],p[:,2]-mid[2]); d=(np.roll(a,-1)-a+np.pi)%(2*np.pi)-np.pi; d*=np.sign(d.sum()); j=int(d.argmin())
+        if d[j]>=least: break
+        gone=gone|(~gone&(((T==r[j])|(T==r[(j+1)%len(r)])).sum(1)==2))
+    return gone,r
 def shared(who):
     """The shared mesh: its own ears off, and the edge that is left."""
     from shared import Shared; s=Shared(who); V,T=s.V,s.T; far=earsOf(V,s.ok,s.A['meta']['at']['lobe']); gone=np.zeros(len(T),bool); rings=[]
-    for g in far: out=outside(g,HOLE,s.ok,len(V)); mine=(~out[T]).any(1); gone|=mine; o=s.ok[(~out[s.ok]).any(1)]; r=loops(o); print(who,'rings',[len(q) for q in r][:4]); rings.append(ringed(r[0],V))
+    for g in far: out=outside(g,HOLE,s.ok,len(V)); off,ring=open_round(V,s.ok,(~out[s.ok]).any(1)); mine=set(map(tuple,np.sort(s.ok[off],1))); gone|=np.array([tuple(t) in mine for t in np.sort(T,1)])|(~out[T]).any(1); print(who,'round the edge',len(ring)); rings.append(ring)
     k=Pack(); k.meta=dict(who=who,rings=[len(r) for r in rings],room=ROOM[who],tile=TILE,size=2048); k.add('gone',np.packbits(gone,bitorder='little')); k.add('ring',np.concatenate(rings).astype(np.uint16)); print(k.save(P+f'shared.{who}.ears.bin'),'bytes, where they are sewn on')
 if __name__=='__main__':
     for n in sys.argv[1:]: shared(n) if n in ROOM else head(n)
