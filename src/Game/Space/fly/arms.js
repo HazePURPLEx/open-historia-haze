@@ -27,7 +27,7 @@ const LOOKS = {
   rookery: { make: createRookery, long: 3.6, low: 0.3, room: [BAR([-1.7, 0, 0], [1.7, 0, 0], 0.3, 0.12)] },
   legion: { make: createLegion, long: 3.1, low: 0.4, room: [BAR([-1.4, 0.16, 0], [1.4, 0.2, 0], 0.4, 0.3)] },
   comets: { make: createComets, long: 2.4, low: 0.8, room: [BAR([0.12, -0.08, 0.35], [-0.24, 0.17, 0.7], 0.5, 0.36), BAR([-0.72, 0.5, -0.5], [-0.9, 0.62, -0.32], 0.26, 0.18), BAR([0.86, 0.6, -0.9], [0.71, 0.7, -0.75], 0.22, 0.15)] },
-  stone: { make: createStone, long: 2.6, low: 0.5, room: [BAR([-1.1, 0, 0], [1.3, 0, 0], 0.38, 0.22)] },
+  stone: { make: createStone, long: 2.6, low: 0.5, room: [BAR([-1.1, 0, 0], [0.1, 0, 0], 0.5, 0.36), BAR([0.1, 0, 0], [1.3, 0, 0], 0.4, 0.16)] },
   flare: { make: createFlare, long: 2.7, low: 0.8, room: [] },
   dark: { make: createDark, long: 2.06, low: 1.03, room: [] },
   thief: { make: createThief, long: 2.1, low: 0.34, room: [RING(0.86, 0.17), BAR([0, -0.2, 0], [0, 0.45, 0], 0.27, 0.2)] },

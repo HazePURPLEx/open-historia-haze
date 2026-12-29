@@ -1,19 +1,16 @@
 /*! Open Historia — the Long Stone, as it would look © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A mountain of metal that lies along x, its engine at the left. While it is thrown the engine burns.
+// A mountain of metal that lies along x, its engines at the left (stoneBody.js). While it is thrown the engines burn.
 import * as THREE from "three";
-import { BEAM, BOX, hull, lights, many, plain, shared, workOf } from "../../works/real/kit.js";
+import { lights, plain } from "../../works/real/kit.js";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
-import { ground, lump, plume } from "./rock.js";
+import { armour } from "./forge.js";
+import { bases, ended } from "./plates.js";
+import { crust, lump, plume } from "./rock.js";
+import { AFT, ENGINES, stoneShape } from "./stoneBody.js";
 
 export const createStone = ({ metres = 0 } = {}) => {
-  const all = shared(metres), burn = { value: 0 }, dice = sameDice(91), parts = [], beams = [], blocks = [], lamps = [], fires = [], steel = hull(all, { paint: [0.24, 0.25, 0.27], plates: 22, seams: 0.7, lamps: 3, grow: "-o.x * .55 + .25" }), dark = hull(all, { paint: [0.07, 0.072, 0.08], plates: 30, seams: 0.6, grow: "-o.x * .55 + .25" });
-  const rock = lump(dice, [1.1, 0.34, 0.33], [0.3, 0.15, 0.06], 96, 26); rock.translate(0.28, 0, 0); parts.push(plain(rock, ground(all, { paint: [0.2, 0.165, 0.14], other: [0.1, 0.09, 0.085], shine: 0.8, by: 3.4 })));
-  // Straps round its waist, and the frame that holds the engine to it.
-  for (const [x, r] of [[-0.42, 0.4], [-0.1, 0.44]]) { const g = new THREE.TorusGeometry(r, 0.012, 6, 90); g.rotateY(Math.PI / 2); g.scale(2.4, 1, 1); g.translate(x, 0, 0); parts.push(plain(g, steel)); for (let n = 0; n < 16; n += 1) { const a = (n / 16) * Math.PI * 2; blocks.push({ at: [x, Math.cos(a) * r, Math.sin(a) * r], turn: [a, 0, 0], size: [0.07, 0.035, 0.05] }); if (n % 2) lamps.push({ at: [x, Math.cos(a) * (r + 0.02), Math.sin(a) * (r + 0.02)], size: 0.04, tint: [1, 0.62, 0.3] }); } }
-  const at = (x, r, a) => [x, Math.cos(a) * r, Math.sin(a) * r]; for (let n = 0; n < 12; n += 1) { const a = (n / 12) * Math.PI * 2, b = ((n + 1) / 12) * Math.PI * 2; beams.push({ at: at(-0.42, 0.4, a), to: at(-1.0, 0.27, a), thick: 0.008 }, { at: at(-0.42, 0.4, a), to: at(-1.0, 0.27, b), thick: 0.0045 }, { at: at(-0.42, 0.4, b), to: at(-1.0, 0.27, a), thick: 0.0045 }, { at: at(-0.72, 0.333, a), to: at(-0.72, 0.333, b), thick: 0.006 }); }
-  const drum = new THREE.CylinderGeometry(0.28, 0.3, 0.16, 12); drum.rotateZ(Math.PI / 2); drum.translate(-1.07, 0, 0); parts.push(plain(drum, steel)); for (let n = 0; n < 90; n += 1) { const a = dice() * 6.283; blocks.push({ at: at(-1.07 + (dice() - 0.5) * 0.14, 0.295, a), turn: [a, 0, 0], size: [0.02 + 0.04 * dice(), 0.02 + 0.03 * dice(), 0.02 + 0.03 * dice()] }); }
-  for (let n = 0; n < 7; n += 1) { const a = (n / 6) * Math.PI * 2, r = n === 6 ? 0 : 0.185, [, y, z] = at(0, r, a), g = new THREE.CylinderGeometry(0.05, 0.078, 0.13, 22, 1, true); g.rotateZ(-Math.PI / 2); g.translate(-1.21, y, z); parts.push(plain(g, dark)); fires.push({ at: [-1.24, y, z], way: [-1, 0, 0], long: 1.15, wide: 0.13, from: 0.06, hot: 1.2 }); }
-  parts.push(many(BEAM(), steel, beams), many(BOX(), steel, blocks), plume({ ...all, burn }, fires, { hue: [0.35, 0.5, 1], speed: 6, drive: "BURN" }), lights(all, lamps));
-  parts.forEach((one) => { if (one.material.fragmentShader.includes("(BURN)")) { one.material.fragmentShader = `uniform float burn; ${one.material.fragmentShader.replace("(BURN)", "burn")}`.replace("uniform float burn; precision highp float;", "precision highp float; uniform float burn;"); } });
-  const work = workOf(all, parts), { set } = work; work.set = ({ charge = 1, ...more }) => { burn.value = (more.built ?? 1) < 1 ? 0 : charge; set(more); }; return work;
+  const { all, own } = bases(metres), charge = { value: 0 }, fire = { ...all, much: { get value() { return all.much.value * charge.value; } } }, rock = lump(sameDice(91), [1.1, 0.34, 0.33], [0.3, 0.15, 0.06, 0.02], 150, 34); rock.translate(0.28, 0, 0);
+  const fires = ENGINES.flatMap(([y, z, k]) => { const wide = (k * 2.6) / 2800, at = [AFT - 0.06, y, z]; return [{ at, way: [-1, 0, 0], long: 1.7, wide: wide * 1.5, from: wide * 0.8, hot: 1.1 }, { at, way: [-1, 0, 0], long: 0.6, wide: wide * 0.5, from: wide * 0.7, hot: 0.9 }]; });
+  const parts = [plain(rock, crust(all, { low: [0.06, 0.05, 0.043], high: [0.15, 0.122, 0.1], bare: [0.42, 0.38, 0.34], inner: [0, 0, 0], metal: 1, much: 0.03, by: 2.6 })), plain(stoneShape(metres > 0), armour(all, { pale: metres ? 1.15 : 1.7, head: "uniform float charge;", uniforms: { charge }, more: "own += (c + .01) * vec3(.16, .5, 1.2) * charge * smoothstep(-.9, -1.25, o.x) * (.4 + max(0., -m.x));" })), plume(fire, fires, { hue: [0.1, 0.42, 1], heart: [0.7, 1, 1.2], speed: 7 }), lights(fire, [{ at: [AFT - 0.16, 0, 0], size: 0.85, tint: [0.1, 0.36, 0.8] }], { heart: 60, wide: 0.7 })];
+  const work = ended(all, own, parts), { set } = work; work.set = ({ charge: how = 1, ...more }) => { charge.value = (more.built ?? 1) < 1 ? 0 : how; set(more); }; return work;
 };
