@@ -24,11 +24,9 @@ import { landAt, landGround } from "../../runtime/space/age/lands.js";
 import { homeAt, homesOn, spotsSeen } from "../../runtime/space/age/settled.js";
 import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { coloniesOf, colonyBy } from "../../runtime/space/age/standing.js";
-import { diffGameDays } from "../../runtime/gameDates.js";
 import { himOn } from "../../runtime/space/age/him.js";
-import { fleetHelm } from "../../runtime/space/age/helm.js";
-import { worldOf } from "../../runtime/space/age/whereHe.js";
-import { boundFor, fliesRound, flownShip, shipIsAt } from "../../runtime/space/age/pilot.js";
+import { fleetHelm, OWN_HELM } from "../../runtime/space/age/helm.js";
+import { fliesRound, flownShip, shipIsAt } from "../../runtime/space/age/pilot.js";
 import { shipWithHim } from "../../runtime/space/age/shipStays.js";
 import { hisStars } from "../../runtime/space/age/starMap.js";
 import { starNamed, starOf } from "../../runtime/space/age/stars.js";
@@ -347,10 +345,7 @@ const shipOnMap = (world, date) => {
 // Where a fleet is that he has the controls of, likewise.
 const fleetOnMap = (world, id, date) => { const place = fleetHelm(id).round(world, date); return place ? { place: place === "earth" ? "orbit" : place } : fleetNamed(world, id) ? { place: "", way: true, far: farApart(fleetNamed(world, id).leg?.from, fleetNamed(world, id).leg?.to) } : null; };
 const farApart = (from, to) => (starOf(from) || "") !== (starOf(to) || "");
-const shipOnWay = (world, date) => {
-  const now = himOn(world, date), home = now?.state === "coming", to = boundFor(world, date), from = worldOf(world, home && !now.turned ? now.at : now?.from || "", date), left = home ? now.back.left : now?.left, due = home ? now.back.due : now?.due;
-  return to && from && due > left ? { place: "", far: farApart(from, to), way: { from, to, part: Math.min(1, Math.max(0, diffGameDays(left, date) / diffGameDays(left, due))) } } : null;
-};
+const shipOnWay = (world, date) => { const road = OWN_HELM.road(world, date); return road && road.due > road.left ? { place: "", far: farApart(road.from, road.to), way: { from: road.from, to: road.to, part: road.share } } : null; };
 const placeSaid = (place) => (place === "orbit" ? "Earth" : fieldNamed(place)?.name || placeName(place));
 const nameOf = (world, { level, region, star, place, spot, colony }) => (colony ? colonyBy(world, colony)?.name || basesOf(world).find((one) => one.id === colony)?.name || "" : place && spot ? NOVA_PLACES.find(({ key }) => key === spot && place === NOVA)?.name || landAt(place, spot)?.name || placeSaid(place) : place ? placeSaid(place) : level === 4 ? (region ? regionName(world, region) : "The galaxy") : level === 3 ? (region ? regionName(world, region) : "The near stars") : star === "sun" ? "The solar system" : (starNamed(star) || holeNamed(star))?.name || "Space");
 // What the card says of where he is.

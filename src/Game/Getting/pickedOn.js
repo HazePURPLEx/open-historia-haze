@@ -3,7 +3,7 @@ import { landAt } from "../../runtime/space/age/lands.js";
 import { homesOn } from "../../runtime/space/age/settled.js";
 import { isGone } from "../../runtime/space/age/gone.js";
 import { himOn, spotsOn, wayFor } from "../../runtime/space/age/him.js";
-import { fliesRound, flownShip, shipAt, wayToFly } from "../../runtime/space/age/pilot.js";
+import { boundFor, fliesRound, flownShip, shipAt, wayToFly } from "../../runtime/space/age/pilot.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
 import { stationBy } from "../../runtime/space/age/stations.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
@@ -21,5 +21,6 @@ export const waysTo = (world, at, date, { seat = "" } = {}) => {
   const up = seat === "ship" && !shipAt(world, date)?.landed, here = Boolean(stands) && (goal.to ? !up && ids.includes(goal.to) : !goal.spot && worldOf(world, stands, date) === goal.place), moving = ["going", "coming"].includes(him?.state);
   const spots = goal.place === "earth" ? [] : spotsOn(world, goal.place, date), to = spots.find(({ key }) => key === goal.to)?.key || spots.find(({ key }) => key !== him?.at)?.key || "", way = !here && !moving && to && !(up && ids.includes(goal.to)) ? wayFor(world, to, date) : null;
   const sails = flownShip(world) && fliesRound(world, date) ? wayToFly(world, goal.place, date, goal.to) : null, fly = sails && !sails.problem && (!sails.here || (goal.spot && !here)) ? { ...goal, name: goal.name || (goal.place === "earth" ? "the Earth" : sails.name) } : null;
-  return { here, him: him?.state || "", on: moving ? (him.state === "coming" ? him.back.due : him.due) : "", heads: moving ? him.to : "", mine: Boolean(sails?.here) && !fly && !moving, by: way?.problem ? "" : way?.arrives || (fly ? sails.arrives : ""), problem: way?.problem || "", ship: Boolean(way?.ship), go: way && !way.problem ? to : "", fly, walk: here && colony && !seat ? colony.id : "" };
+  // (On his way, only the world he is on his way to says so.)
+  return { here, him: him?.state || "", on: moving && boundFor(world, date) === goal.place ? (him.state === "coming" ? him.back.due : him.due) : "", heads: moving ? him.to : "", mine: Boolean(sails?.here) && !fly && !moving, by: way?.problem ? "" : way?.arrives || (fly ? sails.arrives : ""), problem: way?.problem || "", ship: Boolean(way?.ship), go: way && !way.problem ? to : "", fly, walk: here && colony && !seat ? colony.id : "" };
 };

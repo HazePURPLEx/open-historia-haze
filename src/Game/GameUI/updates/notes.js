@@ -73,6 +73,7 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
   // The controls of a ship on its way (Game/Space/fly/FleetFlight.jsx, runtime/space/age/helm.js).
   {
     id: "2027-01-take-control",
@@ -86,23 +87,33 @@ const NEW_UPDATES = [
         "Fly anywhere round the Sun, or through the open space between the stars. Let go, and the ship carries on by itself to where it was sent, from where you left it.",
         "Swap from one ship to another whenever you like: press M for the map, pick the next one, and take control.",
       ],
-      button: "To the stars",
-    }],
-  },
-  // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
-  {
-    id: "2027-01-two-ships-anew",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
+    }, {
       title: "Two ships, built anew",
       items: [
         "The Raptor, the small fighter you can buy, is built anew plate by plate. It stays sharp however near you come, and its pilot sits before lit screens.",
         "Its tips and rims are orange now, like the marks on your other ships. It flies and shoots just as before.",
         "The Hurn's warship is hammered iron now: thick scales with embers glowing between them, horns, and a forge on either side.",
       ],
+      button: "To the stars",
     }],
   },
+  // Suits for whoever is outside where there is no air (docs/integration/worlds/human-look.md).
+  {
+    id: "2026-12-space-suits",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Space suits",
+      items: [
+        "Where there is no air, people work outside in space suits: workers at the mine, pilots on the landing field, guards at the garrison.",
+        "You see their face through the glass, and you can walk up to them and talk.",
+        "The dust on a suit has the colour of the ground there.",
+        "The same suits hang in the lit racks beside the doors.",
+      ],
+      button: "Out you go",
+    }],
+  },
+  // docs/integration/worlds/clothes.md: clothes made from found models. The next sets get their lines here until this one has reached players.
   // Ordinary evenings with somebody (GameUI/evening/, runtime/talk/evening.js).
   {
     id: "2027-01-evenings",
@@ -116,6 +127,31 @@ const NEW_UPDATES = [
         "It works in space too. Talk to somebody you know on a walk through your colony, or to your crew aboard your ship, and press Spend the evening.",
         "Whether they say yes depends on how close you are. Only what you say to them uses the AI.",
         "Go to my place takes a partner home with you. Start a scene is now on The bedroom page in People.",
+      ],
+    }, {
+      title: "New clothes in the Editor",
+      items: [
+        "A red top off the shoulder, with black thorns, laces at the side and wide flared sleeves. It is for women, in the Editor under Clothes.",
+        "Dark flared jeans with red panels and worn patches, with a belt and a chain of their own.",
+        "Both come in their own colours. Only you put them on somebody: people the game dresses by itself never wear them.",
+      ],
+    }],
+  },
+  // The faults of the long test games of 0.0.30 (docs/integration/space-age/long-games-mended.md).
+  {
+    id: "2027-01-long-games-mended",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Mended after long games",
+      items: [
+        "A list of people to choose a governor or an admiral from now says what each of them does for you already, and that they would leave it.",
+        "The card of a fleet says one thing about where it is and where it goes. While it still loads, it says on which day it leaves.",
+        "The three who offer to lead a fleet keep their home towns for as long as they offer.",
+        "When a world you make green is finished, you are told so once. Its Builders stop burning fuel and wait there for your next order.",
+        "Research you have no money for stands still from the first day, and nothing of it is done for free.",
+        "The names of flying fleets stay on the screen, clear of their cards, and the words in the space tree are whole beside the Events. The Moon's south pole is no longer smeared from above.",
+        "When somebody opens their mouth wide, a strip of neck no longer shows under the jaw.",
       ],
     }],
   },
@@ -258,6 +294,7 @@ const NEW_UPDATES = [
         "Your ship is small beside a world now, and a speck before the Sun. Beside a station and on your way down to the ground you see it from as near as before.",
         "On the map of space your fleets are small darts in their own colour, each with its name, and no longer as large as a country. The Sun is clearly the largest there, and Jupiter clearly larger than the Earth.",
         "A rock you aim at tells you how far it is in metres.",
+        "Save and load while you are out between the planets and your ship is still out there, where you left it. Before, the way to Callisto or wherever you were going began again each time.",
       ],
       button: "To the stars",
     }, {
@@ -279,26 +316,8 @@ const NEW_UPDATES = [
         "Adrian, 25, with grey-blue eyes, dark brows and a strong jaw, is a new face for men. His eyes, nose, mouth and jaw can be mixed with those of the other men, and new people you meet can have his face too.",
         "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
         "Tilda, 28, with grey-blue eyes, full lips and soft brown brows, is new too. Her features can be mixed as well, and new people you meet can have her face.",
-        "When somebody opens their mouth wide, a strip of neck no longer shows under the jaw.",
         "Signe, 27, with green-grey eyes, full lips and dark liner, is a new face for women. Her features mix as well, and new people can have her face.",
         "Ylva, 27, with blue eyes, high cheekbones and a calm look, is new as well. Her features can be mixed with those of the other women, and new people you meet can have her face.",
-      ],
-    }],
-  },
-  // The faults of the long test games of 0.0.30 (docs/integration/space-age/long-games-mended.md).
-  {
-    id: "2027-01-long-games-mended",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "Mended after long games",
-      items: [
-        "A list of people to choose a governor or an admiral from now says what each of them does for you already, and that they would leave it.",
-        "The card of a fleet says one thing about where it is and where it goes. While it still loads, it says on which day it leaves.",
-        "The three who offer to lead a fleet keep their home towns for as long as they offer.",
-        "When a world you make green is finished, you are told so once. Its Builders stop burning fuel and wait there for your next order.",
-        "Research you have no money for stands still from the first day, and nothing of it is done for free.",
-        "The names of flying fleets stay on the screen, clear of their cards, and the words in the space tree are whole beside the Events. The Moon's south pole is no longer smeared from above.",
       ],
     }],
   },

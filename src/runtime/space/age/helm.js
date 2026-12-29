@@ -2,8 +2,8 @@
 // He can sit down in any ship of his while it flies: his own, or the one he picks of a fleet. This is what the screen of the flight (Game/Space/fly) asks and writes of whichever it is, so that it flies
 // all of them alike. A helm: { key, round, bound, road, course, comes, faster }
 //   round(world, date)    the world it is at, "" on its way            bound(world, date)   the one it was sent to, "" where it is on no way
-//   road(world, date, part)    the way it is on: { from, to, left, due, engine, share: how much of it is behind it }, or null
-//   course(world, to, days, when, had)    it is bound for `to` from now on, and there after `days`; `had`: how much of the way is behind it
+//   road(world, date, part)    the way it is on: { from, to, left, due, engine, share: how much of it is behind it }, or null; with `off`, [x, y, z] from the world it goes to, where the save knows it (him.js)
+//   course(world, to, days, when, had, off)    it is bound for `to` from now on, and there after `days`; `had`: how much of the way is behind it; `off`: { on, part, at }, that day and how far from there it is (only his own; no `at` between the stars)
 //   comes(world, to, when)    it is there, today            faster(world)    how many times as quick it is as the engine by itself
 // To sit down and to get up again write nothing: a ship nobody steered is there on the day it was to be. A fleet stays together, wherever its ship is steered. It keeps the order it had until it
 // comes to another world than that one: from then on its order is to be there. Nothing is told to the AI. Pure.
@@ -28,9 +28,11 @@ export const OWN_HELM = Object.freeze({
     // (One that turned round for the world it came from is somewhere on the road to the other: from its middle on, for how far it had come by then isn't kept.)
     const came = worldOf(world, home && !now.turned ? now.at : now.from || "", date) || "earth", back = came === to, from = back ? worldOf(world, now.at, date) : came, left = home ? now.back.left : now.left, due = home ? now.back.due : now.due;
     const gone = part01((diffGameDays(left, date) + part) / Math.max(1, diffGameDays(left, due)));
-    return !from || from === to ? null : { from, to, left, due, engine: roadOn(world, from, to, left)?.engine || engineByHand(world, date), share: back ? 0.5 + gone / 2 : gone };
+    // (Where he has flown it himself, the save knows how far it had come: the days since then have brought it on.)
+    const { off: seen = null } = now, rest = seen ? part01((diffGameDays(date, due) - part) / Math.max(1, diffGameDays(seen.on, due) - (seen.part || 0))) : 1, off = seen?.at ? seen.at.map((v) => v * rest) : null, had = seen?.had === undefined ? null : 1 - (1 - part01(seen.had)) * rest;
+    return !from || from === to ? null : { ...(off ? { off } : {}), from, to, left, due, engine: roadOn(world, from, to, left)?.engine || engineByHand(world, date), share: had ?? (back ? 0.5 + gone / 2 : gone) };
   },
-  course: (world, to, days, when) => withOwnCourse(world, to, days, when),
+  course: (world, to, days, when, had = 0, off = null) => withOwnCourse(world, to, days, when, off && { ...off, had: Math.round(part01(had) * 1e4) / 1e4 }),
   comes: (world, to, when) => { const on = boundFor(world, when.date) === to ? { world } : withOwnCourse(world, to, 1, when); return on.problem ? on : withCome(on.world, when); },
 });
 
