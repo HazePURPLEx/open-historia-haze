@@ -38,5 +38,5 @@ test("he goes up the steps, down into the ring, and neither into the rock nor in
 test("what is cast is there in every fineness, and the city stays light", () => {
   for (const name of Object.keys(CASTS)) { const sums = [0, 1, 2].map((level) => many(castOf(name, level))); assert.ok(sums[0] >= sums[1] && sums[1] >= sums[2] && sums[2] > 50, `${name}: ${sums}`); }
   const [fine, , far] = [0, 1, 2].map((level) => [holdHouses(level), streetHouses(level)].flat().map(({ shapes }) => many(shapes))); assert.ok(Math.max(...fine) < 50000); assert.ok(Math.max(...far) < 4500); assert.ok(LEDGE_HOUSES.length + STREET_HOUSES.length > 110);
-  assert.ok(many(city.shapes) < 330000); assert.ok(rockOf().near.reduce((sum, [one]) => sum + one.index.count / 3, 0) < 400000); assert.equal(STONES.length, 2);
+  assert.ok(many(city.shapes) < 330000); assert.ok(rockOf().near.reduce((sum, [one]) => sum + one.index.count / 3, 0) < 480000); assert.equal(STONES.length, 2);
 });

@@ -21,10 +21,11 @@ const footAt = (z, side) => half(z) - bulge(z, side);
 const FLAT = 7, AWAY = [3, 8, 18, 40, 85, 170, 330, 620, 1100, 2000, 3600];
 /** The heights at which a face from y0 to y1 has points: just under and just over the edge of every bed, and between them no further apart than `gap`; as shares of the whole. */
 const heights = (y0, y1, gap) => { const cuts = [y0, ...BEDS.map(([y]) => y).filter((y) => y > y0 + 1 && y < y1 - 1), y1], out = [0]; for (let n = 1; n < cuts.length; n += 1) { const a = cuts[n - 1] + (n > 1 ? 0.10 : 0), b = cuts[n] - (n < cuts.length - 1 ? 0.10 : 0), many = Math.max(1, Math.ceil((b - a) / gap)); if (n > 1) out.push((a - y0) / (y1 - y0)); for (let k = 1; k <= many; k += 1) out.push((mix(a, b, k / many) - y0) / (y1 - y0)); } return out.slice(0, -1); };
-const wall = (side, z0, z1, pace, thin = 1) => {
+/** `back`: how far it stands behind its place, so that where a coarse wall runs on behind the end of a fine one no gap is left between them. */
+const wall = (side, z0, z1, pace, thin = 1, back = 0) => {
   const rows = Math.round((z1 - z0) / pace), tops = [0, ...LEDGES.map(([y]) => y), TOP], share = [0, 1, 2, 3, 4, 5, 6].map((n) => (n % 2 ? Array.from({ length: thin > 1 ? 2 : FLAT }, (_, k) => k / (thin > 1 ? 2 : FLAT)) : heights(tops[n / 2], tops[n / 2 + 1], 1.35 * thin))), sum = share.reduce((all, row) => all + row.length, 0), lines = [];
   for (let i = 0; i <= rows; i += 1) {
-    const z = z0 + i * pace, line = profile(z, side), foot = footAt(z, side), mid = axis(z), here = [], put = (out, y, dressed, off = 0) => here.push([mid + side * (foot + out - off), y, z, dressed, z, y]);
+    const z = z0 + i * pace, line = profile(z, side), foot = footAt(z, side), mid = axis(z), here = [], put = (out, y, dressed, off = 0) => here.push([mid + side * (foot + out + back - off), y, z, dressed, z, y]);
     const wild = 1 - Math.max(built(z, side, 0), step(-110, -140, z) * step(-250, -225, z));
     for (let n = 0; n < share.length; n += 1) { const [a0, y0] = line[n], [a1, y1, level, flat] = line[n + 1]; const low = dip(z, side); for (let k = 0; k < share[n].length; k += 1) {
       const t = share[n][k], w = mix(y0, y1, t), y = w - low * Math.min(1, t * 6, (1 - t) * 6), out = mix(a0, a1, t), under = level < 3 ? built(z, side, level) : 0;
@@ -43,6 +44,6 @@ const floor = (z0, z1, pace, across) => net(Math.round((z1 - z0) / pace), across
 }, HOLD_KIND.ground, HUES.sand, false);
 /** { near: what is drawn with shadows, far: what lies far off }. */
 export const canyon = () => {
-  const [z0, z1] = [-268, 400], near = [], far = []; for (const side of [-1, 1]) { near.push(wall(side, z0, z1, 1.1)); far.push(wall(side, FAR[0], z0, 5.6, 3), wall(side, z1, FAR[1], 5, 3)); }
+  const [z0, z1] = [-268, 400], near = [], far = []; for (const side of [-1, 1]) { near.push(wall(side, z0, z1, 1.1)); far.push(wall(side, FAR[0], z0 + 9, 5.6, 3, 1.3), wall(side, z1 - 9, FAR[1], 5, 3, 1.3)); }
   near.push(floor(z0, z1, 1.25, 110)); far.push(floor(FAR[0], z0, 8, 16), floor(z1, FAR[1], 7, 16)); return { near, far };
 };

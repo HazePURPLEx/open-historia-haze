@@ -42,7 +42,7 @@ export const createHold = ({ canvas, sun = [31, 192], samples = 4 }) => {
   const high = (sun[0] * Math.PI) / 180, turn = (sun[1] * Math.PI) / 180; sunAt(new Vector3(Math.cos(high) * Math.sin(turn), Math.sin(high), -Math.cos(high) * Math.cos(turn)));
   return {
     follow(x, z, now = false, y = 0) {
-      if (now || !near || Math.hypot(x - near.x, z - near.z) > 6) { near = { x, z }; many.follow(x, y, z); for (const { at, levels } of cliffs) { const fine = Math.hypot(at.center.x - x, at.center.z - z) - at.radius < 40; levels[0].visible = fine; levels[1].visible = !fine; } burn(x, y, z); if (now) wide.shadow.needsUpdate = true; }
+      if (now || !near || Math.hypot(x - near.x, z - near.z) > 6) { near = { x, z }; many.follow(x, y, z); for (const { at, levels } of cliffs) { const fine = Math.hypot(at.center.x - x, at.center.z - z) - at.radius < 70; levels[0].visible = fine; levels[1].visible = !fine; } burn(x, y, z); if (now) wide.shadow.needsUpdate = true; }
       if (!now && last && Math.hypot(x - last.x, z - last.z) < 14) return false; last = { x, z }; cast(light, x, y, z, reach, 500); return true;
     },
     solid() { const nets = walls.map((shape) => [shape.attributes.position.array, shape.index.array]); for (const [net, at] of guests.walls) { const own = net.clone().applyMatrix4(at); nets.push([Float32Array.from(own.attributes.position.array), own.index.array]); own.dispose(); } return wayOf(nets, rock.near.map(([shape]) => shape.attributes.position.array)); },
