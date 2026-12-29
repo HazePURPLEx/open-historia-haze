@@ -7,7 +7,8 @@ import { ABOUTS, edgeLamp, porch, post } from "./kit.js";
 import { crown, hall, halo, runs } from "./landmarks.js";
 import { ABOUT, BRIDGES, CROWN, deckOf, EDGES, FLIGHTS, groundOf, HALL, HALO, NICHES, POSTS, SOUTH, STAIR, STANDING, STEPS, TIERS, up, wallOf } from "./plan.js";
 
-const CELL = 24, RAIL = 1.3, SHUT = SOUTH - 6, RIM = (TIERS.many - 1) * TIERS.deep + TIERS.street + 34;
+const CELL = 24, RAIL = 9, SHUT = SOUTH - 6, RIM = (TIERS.many - 1) * TIERS.deep + TIERS.street + 34;
+// (RAIL: up to how far over a rail nobody gets past it. More than anybody jumps, where the world pulls less too, and less than from one storey to the next. The sides of a stair have nothing over them and hold at any height, for whoever jumps down it flies far.)
 /** Which heights of the crown and of the halo somebody can stand beside: each floor and terrace that they rise through. */
 const CROWNS = [HALL.floor, ...[1, 2, 3, 4, 5, 6].map((t) => t * TIERS.step)], HALOS = [HALO.y + 1.2, HALO.y + TIERS.step, HALO.y + TIERS.step * 2];
 /** `drawn`: the nets of a kind by its name, if somebody has made them already. */
@@ -25,8 +26,8 @@ export const solidOf = (drawn = {}) => {
   for (let t = 1; t <= TIERS.many; t += 1) { const wall = wallOf(t), y = t * TIERS.step; for (const [u0, u1] of runs(t)) { const row = [u0, ...wall.long.filter((u) => u > u0 && u < u1), u1].map((u) => { const [x, z, ox, oz] = wall.at(u); return [x + ox * 0.1, y, z + oz * 0.1]; }); for (let n = 1; n < row.length; n += 1) bar(row[n - 1], row[n], 0.2, y - 0.5); } }
   for (const { x, y, z, ox, oz, arms } of FLIGHTS) {
     const { long, half, landing: L, arm, wide: W } = STAIR, p = (along, out, h) => [x - oz * along - ox * out, y + h, z + ox * along - oz * out], high = TIERS.step;
-    if (!arms) { for (const s of [-1, 1]) { bar(p(s * (half + 0.4), long + 0.4, 0.3), p(s * (half + 0.4), 0, high + 0.5), 0.4, y - 0.5); stand(p(s * (half + 0.4), long + 1.2, 0), 0.75, 6); } continue; }
-    bar(p(-L, W, high), p(L, W, high), 0.4, y - 0.5); for (const s of [-1, 1]) { bar(p(s * (L + arm), W, 0), p(s * L, W, high), 0.4, y - 0.5); stand(p(s * (L + arm + 0.8), W, 0), 0.75, 7); stand(p(s * 4.0, W + 1.0, 0), 0.85, 13); } stand(p(0, W + 1.6, 0), 1.95, 2.6);
+    if (!arms) { for (const s of [-1, 1]) { bar(p(s * (half + 0.4), long + 0.4, 0.3), p(s * (half + 0.4), 0, high + 0.5), 0.4, y - 0.5, Infinity); stand(p(s * (half + 0.4), long + 1.2, 0), 0.75, 6); } continue; }
+    bar(p(-L, W, high), p(L, W, high), 0.4, y - 0.5, Infinity); for (const s of [-1, 1]) { bar(p(s * (L + arm), W, 0), p(s * L, W, high), 0.4, y - 0.5, Infinity); stand(p(s * (L + arm + 0.8), W, 0), 0.75, 7); stand(p(s * 4.0, W + 1.0, 0), 0.85, 13); } stand(p(0, W + 1.6, 0), 1.95, 2.6);
   }
   for (const one of BRIDGES) { const n = 40, on = (k, s) => { const x = one.half * ((2 * k) / n - 1), y = deckOf(one, x); return [x, y, one.z + s * 5.2]; }; for (const s of [-1, 1]) for (let k = 0; k < n; k += 1) bar(on(k, s), on(k + 1, s), 0.45, Math.min(on(k, s)[1], on(k + 1, s)[1]) - 2); }
   // (The two great horns, where the steps to the hall go round them.)
@@ -39,8 +40,8 @@ export const solidOf = (drawn = {}) => {
       for (let again = 0; again < 4; again += 1) {
         const fromX = x, fromZ = z; for (const one of at(things, x, z)) { if (!close(one, x, z, y)) continue; const [px, pz] = inside(one, x, z), h = (y - one.y) / one.k, to = one.made().clear(px, pz, r / one.k, h, loose || Math.abs(h) > 0.25), dx = (to.x - px) * one.k, dz = (to.z - pz) * one.k; if (dx || dz) { x += dx * one.c - dz * one.s; z += dx * one.s + dz * one.c; } }
         for (const one of at(lines, x, z)) { const by = beside(one, x, z, y); if (by && by.off < r) { x += by.x * (r - by.off + 1e-4); z += by.z * (r - by.off + 1e-4); } }
-        // (Behind the last houses and at the mouth of the valley the city ends.)
-        if (z > SHUT) z = SHUT; const over = up(x, z) - RIM; if (over > 0) { const cz = Math.min(z, CROWN.z), l = z > CROWN.z ? Math.abs(x) : Math.hypot(x, z - cz); x -= (x / l) * over; if (z <= CROWN.z) z -= ((z - cz) / l) * over; }
+        // (Behind the last houses and at the mouth of the valley the city ends. The first wall is the ground's to hold, but those who walk about on the avenue don't say how high they are.)
+        if (z > SHUT) z = SHUT; const off = up(x, z), over = off > RIM ? off - RIM : y < 1 && off < 1 ? off + r + 0.1 : 0; if (over > 0) { const back = Math.min(0, z - CROWN.z), l = Math.hypot(x, back); x -= (x / l) * over; z -= (back / l) * over; }
         if (Math.hypot(x - fromX, z - fromZ) < 1e-3) break;
       } return { x, z };
     },

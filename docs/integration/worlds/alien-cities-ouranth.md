@@ -19,7 +19,7 @@ Branch `claude/project-thread-yd1kif`, begun from `try/editor` with this city's 
 - The sleepers: `scripts/space-age/shell/sleepers.js` lays the people's own body into four ways of sleeping and draws each from eight sides (`sleepers.webp`); `look.js` (`sleeper`) hangs that picture in the middle of the glass, always the side turned to whoever looks. Which one hangs where is told by a trace less red in the glass (`hex` in `plan.js` `ABOUT`).
 - The windows: the glass lies 42 cm deep, behind it a room with floor, walls, a lamp, and a table, shelves or a sleeper (`look.js` `window`); no triangles.
 - Four finenesses for each house (`built.js`), only what is seen (`many.js`), two shadows. A picture takes 0.7 to 1.6 million triangles without people (8.6 before), about twice that in the moment when the shadows are drawn anew. The lighter setting has smaller shadows that reach 80 m.
-- `way.js`: what one can't walk through, worked out from the nets that are drawn, for each kind when one first comes near it. `way.test.js` walks up the avenue into the hall, up and down every stair, over every bridge, along every terrace. No house stands under a bridge any more; one great tower (tier 2, west) moved from z 330 to 280, for the bridge ran into it.
+- `way.js`: what one can't walk through, worked out from the nets that are drawn, for each kind when one first comes near it. `way.test.js` walks up the avenue into the hall, up and down every stair, over every bridge, along every terrace, and runs and jumps about at random on worlds that pull more and less. A rail holds up to 9 m over it, the side of a stair at any height, so that nobody jumps over. No house stands under a bridge any more; one great tower (tier 2, west) moved from z 330 to 280, for the bridge ran into it.
 
 What isn't tested: speed on a real graphics card; the city in the built game. There are no people in it: in the pictures `public/space-age/races/ouranth.glb` and `ouranth-far.glb` are put there by the test page.
 
@@ -39,7 +39,7 @@ Finished in one go so that nobody changes it twice; whoever needs something else
 - `public/space-age/hold/cracks.webp` and `public/space-age/shell/grown.webp` are used by more than one city.
 
 ## Traps
-- `solid.clear` needs the height of his feet: without it whoever walks on a terrace is held up by what stands on the avenue.
+- `solid.clear` needs the height of the feet. Without it they count as standing on the avenue (0): there the first wall holds them, but on a terrace what stands on the avenue would hold them up.
 - In the windows a look that goes neither up nor down has no floor to meet: divide by it and a dark line runs through every window at the height of the eyes.
 - The far side of the shell lies before the star in the picture, for the star is drawn with the sky: `heaven.js` leaves out what lies behind the star.
 - In `grow.js` a point where all of a row meet has no direction of its own and turns grey: never begin a net with a row of no size.
