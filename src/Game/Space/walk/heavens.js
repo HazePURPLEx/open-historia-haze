@@ -26,6 +26,8 @@ const OVER = Object.freeze({
 const NEARER = 2.4;
 const AU = Object.freeze({ moon: 1, mercury: 0.387, venus: 0.723, mars: 1.524, ceres: 2.77, jupiter: 5.2, saturn: 9.54, uranus: 19.2, neptune: 30.1, pluto: 39.5 });
 // Air of their own colour: [near the ground, overhead]. The Sun's two that have thick air lose it as they are made liveable; a world of another star keeps its own.
+// Where the light is paler than its suns' own colour, so that its ground looks as it does from space: the silver moon of the violet giant.
+const PALE = Object.freeze({ "p:r165-8:5": [0.97, 0.95, 0.96] });
 const OWN = Object.freeze({ venus: ["#efd9a6", "#cfa45c"], saturn: ["#d08a42", "#8f5420"] });
 const AIRS = Object.freeze([["#c4e2dc", "#3d8b98"], ["#f0dcb4", "#b98f56"], ["#f0ccb8", "#a8675a"], ["#b4cdec", "#2456a4"], ["#dde8c6", "#7c9c78"], ["#e6e0d2", "#8a94a0"], ["#cfe6ee", "#2f7fb4"]]), FIRE = ["#c9714a", "#4c2c24"];
 
@@ -52,6 +54,7 @@ export const heavensOf = (place, bars, { over = null } = {}) => {
   const gas = { dir: dirOf((18 + 34 * dice()) * DEG, round + 2.2 + 1.6 * dice()), wide: 0.34 + 0.24 * dice() + 0.45 * close, much: star ? 0.30 + 0.45 * dice() + 1.0 * close : 0.16, a: hues[0], b: hues[1], seed: dice() * 7 };
   // Air of its own colour, or null for the one every sky has (air.js): dusty while it is thin, and blue as ours once he has made it so.
   let air = null; if (OWN[place]) air = { low: OWN[place][0], high: OWN[place][1], ours: step(0.12, 0.62, bars.warmth), thick: true }; else if (world?.star && place !== NOVA && bars.air >= 0.1) { const set = world.kind === "lava" ? FIRE : AIRS[Math.floor(dice() * AIRS.length)]; air = { low: set[0], high: set[1], ours: 0 }; }
+  if (PALE[place]) for (const one of suns) one.tint = PALE[place];
   if (theme && bars.air >= 0.1) { const { sky } = theme; air = { ...sky, ours: 0 }; suns[0].tint = sky.sun; } // (All of it is of one piece there: worldThemes.js.)
   return { suns, bodies, band, gas, air, bare: Boolean(world?.star) && world.bars[0] < 5 };
 };

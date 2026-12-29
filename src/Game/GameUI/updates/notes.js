@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The violet giant's moon, from the owner's own "Silver Moon" (world/worldMaps.js silverMoon).
+  {
+    id: "2027-01-silver-moon",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The Silver Moon",
+      items: [
+        "The moon of Belebex V, the violet storm giant, is silver blue now, with real craters and dark plains.",
+        "Land on it and the violet giant stands huge in a black sky over the silver ground.",
+        "The borders between a planet's regions no longer cut straight across it where they go round the back.",
+      ],
+    }],
+  },
   // The red world with the blue seas, from the owner's own planet (public/space/worlds/redsea/, runtime/space/age/redSea.js).
   {
     id: "2027-01-red-land-blue-seas",

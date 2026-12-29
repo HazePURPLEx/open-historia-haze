@@ -6,9 +6,9 @@ import { onBall } from "../world/worldLook.js";
 const THEIRS = "#8d9aa6";
 export const createLandsOn = (canvas) => {
   const g = canvas.getContext("2d"); let W = 1, H = 1, ratio = 1, shown = [], blank = true;
-  // (What is round the back is brought to the rim, so that a region half out of sight is cut off there.)
+  // (What is round the back is brought to the rim, so that a region half out of sight is cut off there; from one such place to the next it goes along the rim, and never straight across the ball.)
   const outline = (edge, { x, y, size, lon, tilt, sun }) => {
-    let front = false, day = 0, seen = 0; const long = sun ? Math.hypot(...sun) || 1 : 1; const path = new Path2D(); edge.forEach(([lng, lat], n) => { const at = onBall(lng, lat, lon, tilt); if (at.z > 0) { front = true; seen += 1; day += sun ? Math.min(1, Math.max(0, ((at.x * sun[0] + at.y * sun[1] + at.z * sun[2]) / long + 0.12) / 0.5)) : 1; } const far = at.z > 0 ? 1 : 1 / Math.max(1e-6, Math.hypot(at.x, at.y)), px = x + at.x * far * size, py = y - at.y * far * size; if (n) path.lineTo(px, py); else path.moveTo(px, py); });
+    let front = false, day = 0, seen = 0, rim = null; const long = sun ? Math.hypot(...sun) || 1 : 1; const path = new Path2D(); [...edge, edge[0]].forEach(([lng, lat], n) => { const at = onBall(lng, lat, lon, tilt); if (at.z > 0 && n < edge.length) { front = true; seen += 1; day += sun ? Math.min(1, Math.max(0, ((at.x * sun[0] + at.y * sun[1] + at.z * sun[2]) / long + 0.12) / 0.5)) : 1; } const far = at.z > 0 ? 1 : 1 / Math.max(1e-6, Math.hypot(at.x, at.y)), px = x + at.x * far * size, py = y - at.y * far * size; const turn = at.z > 0 ? null : Math.atan2(-at.y, at.x); if (n && turn !== null && rim !== null) path.arc(x, y, size, rim, turn, Math.sin(turn - rim) < 0); else if (n) path.lineTo(px, py); else path.moveTo(px, py); rim = turn; });
     path.closePath(); return front ? { path, day: 0.3 + 0.7 * (day / seen) } : null;
   };
   return {

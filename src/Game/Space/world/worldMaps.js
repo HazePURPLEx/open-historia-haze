@@ -84,7 +84,16 @@ export const dyedSkin = ({ w: wide, h: tall, data, belts, dyed, winds }, w, h) =
 };
 export const smaller = ({ w: wide, h: tall, data }, w, h) => { const out = new Uint8ClampedArray(w * h * 3), n = wide / w, m = tall / h; for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { let r = 0, g = 0, b = 0, much = 0; for (let v = Math.floor(y * m); v < (y + 1) * m; v += 1) for (let u = Math.floor(x * n); u < (x + 1) * n; u += 1) { const at = (v * wide + u) * 4; r += data[at]; g += data[at + 1]; b += data[at + 2]; much += 1; } const to = (y * w + x) * 3; out[to] = r / much; out[to + 1] = g / much; out[to + 2] = b / much; } return { w, h, data: out }; };
 // The made ones, shared by every world that wears that skin.
-export const loadSkin = (skin) => once(`skin:${skin}`, async () => ({ ...roughMaps(skin), clouds: await file("mars/clouds.webp") }));
+// The silver moon of the violet giant has craters as real as our Moon's: they are the Moon's own, turned round and upside down, and dyed in the colours of the owner's own "Silver Moon".
+const SILVER = [[10, 17, 23], [27, 41, 51], [74, 92, 105], [150, 168, 180], [214, 226, 234]];
+export const silvered = ({ w, h, data }, dye = false) => {
+  const out = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    const at = (y * w + x) * 4, from = ((h - 1 - y) * w + ((x + (w >> 1)) % w)) * 4; for (let n = 0; n < 4; n += 1) out[at + n] = data[from + n]; if (!dye) continue;
+    const t = Math.max(0, Math.min(3.999, ((data[from] * 0.3 + data[from + 1] * 0.59 + data[from + 2] * 0.11 - 42) / 175) * 4)), k = Math.floor(t); for (let n = 0; n < 3; n += 1) out[at + n] = SILVER[k][n] + (SILVER[k + 1][n] - SILVER[k][n]) * (t - k);
+  } return { w, h, data: out };
+};
+const silverMoon = async () => { const { heights, rivers, base } = await loadMaps("moon"); return { heights: silvered(heights), rivers: silvered(rivers), base: { ...silvered(base, true), merc: base.merc } }; };
+export const loadSkin = (skin) => once(`skin:${skin}`, async () => ({ ...(skin === "silver" ? await silverMoon() : roughMaps(skin)), clouds: await file("mars/clouds.webp") }));
 // Everything of one world, fetched or made the first time it is looked at.
 export const loadMaps = (place) => once(`world:${place}`, async () => {
   if (!FILES[place]) return loadSkin(skinFor(place));

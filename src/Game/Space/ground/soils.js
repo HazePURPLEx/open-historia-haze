@@ -27,6 +27,8 @@ const SOILS = Object.freeze({
   neptune: soil("#a89890", "#d4c4ba", "#7c6e68", "#948680", { airless: true }),
   pluto: soil("#8e6c54", "#cdb49a", "#5e4434", "#7a5e4a", { airless: true }),
   [NOVA]: soil("#6f7040", "#8f9252", "#5a5636", "#757560", { moss: "#6d8a3c", olive: "#7f9b45", leaf: "#477236", beach: "#ead9a8", shoal: "#3fc0b8", deep: "#0d4a86" }),
+  // (The silver moon of the violet giant: world/worldTypes.js VIOLET.)
+  "p:r165-8:5": soil("#4d687c", "#93b2c6", "#1c3040", "#3a5264", { airless: true }),
   [RED_SEA]: Object.freeze({ ...LIVING, ...themeOf(RED_SEA).soil }),
   [MOLTEN]: Object.freeze({ ...LIVING, ...themeOf(MOLTEN).soil }),
   [SWAMP]: Object.freeze({ ...LIVING, ...themeOf(SWAMP).soil }),

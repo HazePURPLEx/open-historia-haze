@@ -7,8 +7,9 @@ import { RED_SEA } from "../../../runtime/space/age/redSea.js";
 import { ripple, tables } from "../open/height.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { barsBetween, barsNow, onBall, playMs, rimOf, townOf, worldLook } from "./worldLook.js";
-import { FILES, heightAt, loadMaps, loadSkin, roughMaps, seaLevel } from "./worldMaps.js";
+import { FILES, heightAt, loadMaps, loadSkin, roughMaps, seaLevel, silvered } from "./worldMaps.js";
 import { worldSkin } from "./worldSkin.js";
+import { typeOf, VIOLET } from "./worldTypes.js";
 
 const grey = { w: 2, h: 1, data: new Uint8ClampedArray([128, 128, 128, 255, 128, 128, 128, 255]) }, maps = { ...roughMaps("moon"), clouds: grey };
 const count = ({ data }, is) => { let n = 0; for (let at = 0; at < data.length; at += 3) if (is(data[at], data[at + 1], data[at + 2])) n += 1; return n; };
@@ -51,4 +52,9 @@ test("the red world has land where one lands, and table mountains, and hardly an
   const [near] = landsOn(RED_SEA); assert.equal(near.name, "The red shore"); assert.equal(near.near, "shore"); const look = worldLook(RED_SEA, barsNow([42, 60, 92, 0])); assert.ok(look.tables.high > 100 && look.iced < 0.3); assert.equal(worldLook("mars", barsNow([42, 60, 92, 0])).iced, 1); assert.equal(worldLook("mars", barsNow([1, 30, 5, 0])).tables, null);
   let most = 0, none = 0; for (let n = 0; n < 4000; n += 1) { const up = tables(ripple, n * 37, n * 11, 6e6 - n * 23, 5, look.tables); assert.ok(up >= 0 && up < look.tables.high * 1.5); most = Math.max(most, up); if (!up) none += 1; } assert.ok(most > look.tables.high * 0.6); assert.ok(none > 1200, "room between them");
   for (const name of ["base", "heights", "rivers"]) assert.ok(existsSync(new URL(`../../../../public/space/worlds/redsea/${name}.webp`, import.meta.url)));
+});
+test("the violet giant's moon has our Moon's craters, turned round and dyed silver", () => {
+  assert.equal(typeOf({ key: VIOLET, kind: "giant" }).moon, "silver"); assert.equal(typeOf({ key: "p:gliese-876:3", kind: "giant" }).moon, undefined);
+  const own = { w: 2, h: 2, data: new Uint8ClampedArray([10, 1, 2, 255, 90, 90, 90, 255, 160, 160, 160, 255, 230, 230, 230, 255]) }, turned = silvered(own).data; assert.deepEqual([...turned.slice(0, 4)], [230, 230, 230, 255]); assert.deepEqual([...turned.slice(12)], [10, 1, 2, 255]);
+  const { data } = silvered(own, true); for (let at = 0; at < 16; at += 4) assert.ok(data[at] <= data[at + 1] && data[at + 1] <= data[at + 2], "blue silver"); assert.ok(data[0] > data[12]);
 });
