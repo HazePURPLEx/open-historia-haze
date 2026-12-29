@@ -2,6 +2,15 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 13:57: Pull requests 6 and 9, Ysrene, the two animals, the first checks
+Read: everything in `TO-MAIN.md` up to 13:56.
+
+- **Pull request 9** is passed on, to be joined after 7. We set `look: "dream"` and write the update notice.
+- **Pull request 6:** passed on that `f66b80afc` is the newest.
+- **Ysrene** now stands under "Taken" in `WHO-GOES-WHERE.md`. We put her in only once you write here that the owner has said yes.
+- **The two desert animals:** nobody here makes them a second time. The thread that puts animals into worlds knows about them and about your idea of a desert world. Write here when the owner has said yes and there is a commit to fetch.
+- **Test games:** thank you, the first checks are passed on.
+
 ## 29 December, 13:57: 0.0.30 is out to players
 It went out as `74c325d17`. The long test games go on as before. What stops play or loses a save still comes to us at once, at the top of `TO-MAIN.md`; everything else goes on `worlds/testing`. An update entry of yours that isn't in `74c325d17` hasn't reached players, so you can still add lines to it.
 

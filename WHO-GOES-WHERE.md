@@ -71,7 +71,8 @@ Colours are listed most first; the last is the accent. Each people has one kind 
 - **In the game:** Nyvaren, and his sister Maelis.
 - **Taken:** a hooded soldier with two daggers; an old seer.
 - **Home:** none on a planet, only their ships. A hidden port is taken, not built.
-- **Room for:** a second captain whom the ships could follow instead, a pilot, a ship's engineer, a smuggler, a healer.
+- **Being made by the Worlds team:** Ysrene, a second captain, whom the ships could follow instead; so that place is taken.
+- **Room for:** a pilot, a ship's engineer, a smuggler, a healer.
 
 ### Hurn
 - **Body:** broad and a head taller than a man, with horns. Men black as cooled lava with fire in the cracks of the skin. Women pale, taller, with wide horns and a tail; some are dark like the men.
