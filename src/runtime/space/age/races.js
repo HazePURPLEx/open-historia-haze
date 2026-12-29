@@ -24,6 +24,7 @@ export const OWNERS = Object.freeze({
   othraun: "naiun",
   envoy: "naiun",
   leviathan: "naiun",
+  "naiun-folk": "naiun",
   watcher: "ouranth",
   captain: "orrukai",
   "the-ennu": "ennu",
@@ -31,6 +32,7 @@ export const OWNERS = Object.freeze({
   saucer: "ennu",
   seraphel: "velune",
   glasswing: "velune",
+  "velune-folk": "velune",
   thaleira: "green",
   talon: "green",
   nyvaren: "violet",
@@ -74,9 +76,19 @@ const FOLK = Object.freeze({
     kind: "found", body: "kessari-trader",
     her: Object.freeze(["Ashuni", "Tesmet", "Orsha", "Vazira", "Keleth", "Imrani", "Sabet", "Nahuri", "Jezhar", "Parisa", "Zamira", "Uthane", "Marezh", "Irsa", "Dhalet", "Yasmeh"]),
     says: Object.freeze(["Everything here has a price. The price also has a price.", "Look with your hands behind your back. Whoever touches, buys.", "You were told we cheat? Who told you, and what did you pay for it?", "I remember your face, and what you owe. So far it is nothing.", "It never gets light in here. Nobody sees a flaw by lamplight.", "My grandmother sold water in the desert. I sell the way to it.", "A secret is best on the day it is made. After that it is only news.", "The Mother of Coins sees every ledger. Every one."]),
-    // Who has a place of their own in the street.
+    // Who has a place of their own in the street of their station.
     stands: Object.freeze([Object.freeze({ body: "gorzhun", drawn: "him", name: "Gorzhun", who: "of the darker corner", x: 122, z: -9.4, turn: 0, says: Object.freeze(["You walked past every lamp to get here. So you want something.", "Ozhara owns the street. I own what falls off it.", "Nothing is for sale here today. I say that every day.", "Sit, if you like. The chair is mine. So is the quiet."]) }),
       Object.freeze({ body: "kessari-water-carrier", drawn: "him", name: "Hadur", who: "carries water", x: -53.5, z: 7.4, turn: Math.PI * 1.25, says: Object.freeze(["Water, cold and clean. From under the ice, not out of the pipes.", "The first cup costs nothing. That is how I got rich.", "Where I was born, whoever has water has friends.", "The pot is older than the station. It never leaks. I do, on hot days."]) })]),
+  }),
+  "naiun-folk": Object.freeze({
+    kind: "found", body: "naiun-envoy",
+    him: Object.freeze(["Oolun", "Meroth", "Issul", "Bahari", "Thoom", "Ulloa", "Nerevo", "Orrin", "Galuun", "Sivoo", "Marrow", "Ephyr", "Lomuu", "Tavik", "Ondro", "Wessel"]),
+    says: Object.freeze(["You breathe the thin stuff. How do you keep from falling up?", "The light comes from the great tree. We have never needed a sun.", "Walk softly. The coral hears it.", "Beyond the rail is the trench. We don't ask it questions.", "Two thrones, one sea. When they quarrel, the current turns.", "I carried a message to the surface once. There was so much nothing up there.", "On dark nights our town shines all the way up. Is that how you found us?", "The rays come at this hour. Let them pass over you, it brings luck."]),
+  }),
+  "velune-folk": Object.freeze({
+    kind: "found", body: "velune",
+    her: Object.freeze(["Lysiane", "Ombrelle", "Sefina", "Noctua", "Amaris", "Phalene", "Ilunae", "Vespera", "Cirrine", "Tamsel", "Odelle", "Sylphae", "Lucerne", "Maurelle", "Evanthe", "Orielle"]),
+    says: Object.freeze(["You have only two arms. How do you hold a lamp and a letter?", "The First Lamp has never gone out. We dance so that it doesn't.", "It is always this hour here. You get used to never being late.", "I sleep by day, in the loft, with my wings folded. So does everybody.", "News from the Earth! Say it slowly, I want to carry it well.", "Mind the edge. We forget that some of our guests can't fly.", "Whatever shines brightest, we go and look. That is all our history.", "The silk is hung out to dry. Touch it, if your hands are clean."]),
   }),
 });
 // A station that stands at their home from the day he has met them. `size` and `look`: stations.js; `people`: how many live there.
@@ -98,7 +110,7 @@ export const looksOf = (owner) => Object.fromEntries(shipsOf(owner).map((key) =>
 /** Those about in a street of theirs, in the place of the ones who would be there: the same rows with names and bodies of that people, no two of one name. `nth`: which of the names, one after the other, so that whoever draws them can have them differ. */
 export const asFolk = (folk, rows) => {
   const start = rows.length ? Math.floor(chance(`folk ${rows[0].name}`)() * 97) : 0, next = { her: 0, him: 0 };
-  return rows.map((row) => { const drawn = folk[row.drawn] ? row.drawn : "her", names = folk[drawn], nth = (start + next[drawn]) % names.length, more = next[drawn] >= names.length; next[drawn] += 1; return { ...row, drawn, name: more ? row.name : names[nth], nth, race: folk.kind, ...(folk.body ? { body: folk.body } : {}) }; });
+  return rows.map((row) => { const drawn = folk[row.drawn] ? row.drawn : folk.her ? "her" : "him", names = folk[drawn], nth = (start + next[drawn]) % names.length, more = next[drawn] >= names.length; next[drawn] += 1; return { ...row, drawn, name: more ? row.name : names[nth], nth, race: folk.kind, ...(folk.body ? { body: folk.body } : {}) }; });
 };
 /** From the day he has met a people, what is theirs stands at their home: the same world where all of it is there already. */
 export const withRace = (world, id, date) => {

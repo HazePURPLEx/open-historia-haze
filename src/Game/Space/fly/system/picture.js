@@ -24,7 +24,7 @@ const plainOf = (size, [r, g, b]) => {
 };
 
 /** `date`, `part`, `engine`, `across`, `now`, `without`: as in drive.js; `looks(place)`: what places.js placeToFly takes of a world, { bars, marks, home, arms, gone }; `hour()`: the clock's, where the Sun stands by it over his
-    places (land/inGame.js); `towns()`: a promise of the Earth's; `at`: { place, lng, lat }, where he begins, or its place alone; `heavens(renderer)`: the sky, as earth.js createSky gives one, and `own`: { key of BODIES: (size) → its look } (both of wonder/index.js). Gives a place for scene.js createFly, with `first`: a promise of when the world he begins at is ready. */
+    places (land/inGame.js); `towns()`: a promise of the Earth's; `at`: { place, lng, lat }, where he begins, or its place alone, or with `out` (inGame.js wayOut) still on his way there; `heavens(renderer)`: the sky, as earth.js createSky gives one, and `own`: { key of BODIES: (size) → its look } (both of wonder/index.js). Gives a place for scene.js createFly, with `first`: a promise of when the world he begins at is ready. */
 export const createSystem = ({ heavens = null, own: ownLooks = {}, towns = async () => [], looks: lookOf = (place) => ({ bars: barsNow(asFound(place)), marks: [], home: "" }), hour = null, at: begins = { place: "earth" }, ...how }) => {
   const drive = createDrive(how), { balls } = drive, all = new THREE.Group(), solids = new THREE.Group(), sunBall = createSun(balls[0].r), below = V(), eye = V(), to = V(), light = V(), way = V(), turned = Q(), undone = Q(), looks = new Map(), made = new Map(), making = new Map(); let sky = null, renderer = null, gone = false;
   const wear = (ball, look) => { const was = looks.get(ball); if (was) { all.remove(was.shell); solids.remove(was.solid); was.dispose(); } looks.set(ball, look); all.add(look.shell); solids.add(look.solid); };
@@ -35,12 +35,12 @@ export const createSystem = ({ heavens = null, own: ownLooks = {}, towns = async
   const ballsOf = (place) => [false, true].map((big) => balls.find(({ one }) => one.place === place && Boolean(one.giant) === big));
   // The look of a world, and of the giant with it where it is the moon of one. (It is made again where he has changed the world. As large as it is whole: one that is destroyed can be taken back.)
   const make = async (place) => {
-    const own = lookOf(place), its = await placeToFly({ place, ...own, towns: place === "earth" ? await towns() : [] }), [ball, giant] = ballsOf(place); if (gone) return; const pictures = [[ball, its.earth ? createEarth(its.earth.maps, its.earth.towns, ball.whole) : createWorld({ ...its.world, sunny: its.sunny }, ball.whole)]];
+    const own = lookOf(place), its = await placeToFly({ place, ...own, date: how.date, towns: place === "earth" ? await towns() : [] }), [ball, giant] = ballsOf(place); if (gone) return; const pictures = [[ball, its.earth ? createEarth(its.earth.maps, its.earth.towns, ball.whole) : createWorld({ ...its.world, sunny: its.sunny }, ball.whole)]];
     if (giant && !giant.ready) pictures.push([giant, createGiant({ ...its.giant, pole: [0, 1, 0], sunny: its.sunny }, giant.whole, V())]);
     for (const [one, look] of pictures) { if (renderer) { for (const { value } of Object.values(look.shell.material.uniforms)) if (value?.isTexture) { renderer.initTexture(value); await new Promise((done) => { setTimeout(done, 30); }); } const wait = new THREE.Scene(); wait.add(look.shell); await renderer.compileAsync(wait, new THREE.PerspectiveCamera()); } if (gone) { look.dispose(); continue; } wear(one, look); one.ready = true; }
     ball.low = its.balls[0].low; ball.below = its.below || [0.14, 0.24, 0.42]; if (giant) giant.below = its.giant.rim.map((v) => v * 0.9); made.set(place, { its, as: JSON.stringify([own.bars, own.home]) });
-    // (Where his places are the Sun stands as their clock says; those marks are read afresh, for he may have built one since.)
-    if (its.turns && hour) ball.one.sunOn = (part) => { const marks = lookOf(place).marks.filter((one) => !one.dock), mark = marks.find(({ key }) => key !== place) || marks[0] || { lng: 0, lat: 0 }; return sunWay(part * 24).applyQuaternion(siteOn({ lng: mark.lng, lat: mark.lat, ...ball }).turn); };
+    // (Where his places are the Sun stands as their clock says, but over the Earth, where the clock is London's, it stands where it truly does; those marks are read afresh, for he may have built one since.)
+    if (its.turns && hour && place !== "earth") ball.one.sunOn = (part) => { const marks = lookOf(place).marks.filter((one) => !one.dock), mark = marks.find(({ key }) => key !== place) || marks[0] || { lng: 0, lat: 0 }; return sunWay(part * 24).applyQuaternion(siteOn({ lng: mark.lng, lat: mark.lat, ...ball }).turn); };
   };
   // (A world that was destroyed is not drawn: scene.js has what is left of it. The other of a moon and its giant goes with it.)
   const breaks = (ball, gone, left = 0.04) => { for (const one of ballsOf(ball.one.place)) if (one) { one.gone = gone; one.r = gone ? one.whole * left : one.whole; if (!gone) one.was = false; } };
@@ -49,7 +49,8 @@ export const createSystem = ({ heavens = null, own: ownLooks = {}, towns = async
   // One after the other, whatever he points at or is near first.
   let filling = null; const fill = async () => { for (;;) { const left = [...new Set(balls.map(({ one }) => one.place).filter((key) => key && !making.has(key)))]; if (!left.length || gone) return; await ready([drive.ahead, drive.near].map((ball) => ball?.one.place).find((key) => left.includes(key)) || left[0]); } };
   // Where he comes to at a world: over a place of his there, or the first of them, or its day side; looking on past it. A moon he comes to by itself has its giant ahead of him.
-  const comeTo = ({ place, lng = null, lat = null }) => {
+  const comeTo = ({ place, lng = null, lat = null, out = null }) => {
+    if (out) { const [ball] = ballsOf(place); drive.between(ball, { ...out, from: ballsOf(out.from || "earth")[0] }); return { at: [0, 0, 0], ahead: ball.at.clone().normalize().toArray() }; }
     const [ball] = ballsOf(place), marks = lookOf(place).marks, mark = marks.find((one) => !one.dock); drive.put(ball); const up = Number.isFinite(lng) && Number.isFinite(lat) ? onBall(lng, lat) : mark ? onBall(mark.lng, mark.lat) : drive.sun.clone(); up.y = clamp(up.y, -0.88, 0.88); up.normalize();
     const giant = ball.one.of && ball.one.place !== "moon" && drive.ballOf(ball.one.of), east = giant ? giant.at.clone().normalize() : V(0, 1, 0).cross(up); east.addScaledVector(up, -east.dot(up)).normalize(); return { at: up.clone().multiplyScalar(ball.whole + (place === "earth" ? 105 : 34 + ball.whole * 0.09)).toArray(), ahead: east.addScaledVector(up, place === "earth" ? -0.2 : -0.36).toArray() };
   };

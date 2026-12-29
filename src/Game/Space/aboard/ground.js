@@ -4,10 +4,6 @@
 import { createDown } from "../land/inGame.js";
 import { createFly } from "../fly/scene.js";
 
-const FULL = Object.freeze({ air: 1, warmth: 0.75, water: 0.45, life: 1, frost: 0 });
-/** The Earth's own land, as land/ takes a world's. `spot`: where the ship stands on it. */
-export const onEarth = (place, { lng, lat, turn = 0 }) => ({ ...place, world: { maps: place.earth.maps, look: { bars: FULL, sea: 0, veil: 0, veilColour: [0, 0, 0], roof: 0 }, airless: false, seaTint: [1, 1, 1] }, stands: { lng, lat, turn }, turns: true });
-
 const LONGEST = 45000, rest = () => new Promise((go) => { window.setTimeout(go); });
 /** `place`: fly/places.js placeToFly's, with a ship that `stands` there; `craft`: the ship; `city(mark)` and `hour()`: as createDown's; `size`: how many points each picture has across; `stops()`: he has left.
     Gives [{ turn, picture (a canvas) }] as the ship lies, or null where there is no ground to draw. */

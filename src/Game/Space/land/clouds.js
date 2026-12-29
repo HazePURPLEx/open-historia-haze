@@ -25,7 +25,7 @@ export const createClouds = (all, heaps) => {
     // How thick it is there: where there are any by a wide noise, their shape by heaps on heaps, flat below and round above, frayed by the same noise finer. What isn't in a cloud is less than nothing:
     // the farther from one, the less. (off: how far from him: what is finer than a dot of the screen is left out.)
     float fold=0.;// (How deep in a fold of it that was: little light comes in there.)
-    float thick(vec3 p,float off){float h=(p.y-LOW)/(HIGH-LOW);if(h<0.||h>1.)return -.1;vec3 q=p+vec3(seconds*6.,0.,seconds*3.);float here=texture2D(grain,q.xz*.0000167+.21).r*.72+texture2D(grain,q.zx*.000061+.4).r*.28;
+    float thick(vec3 p,float off){float h=(p.y-LOW)/(HIGH-LOW);if(h<0.||h>1.)return -.1;vec3 q=p+vec3(seconds*6.,0.,seconds*3.);if(veils>0.){q.xz=vec2(.8*q.x+.6*q.z,2.4*(.8*q.z-.6*q.x))*vec2(.30,1.);h*=2.6;if(h>1.)return -.1;}float here=texture2D(grain,q.xz*.0000167+.21).r*.72+texture2D(grain,q.zx*.000061+.4).r*.28;
       float few=mix(.62,.49,airy.w),k=smoothstep(few-.05,few+.13,here);if(k<=0.)return -.6;
       // (Its foot is flat, and the more there is of it the higher it stands. The heaps lean over each other: a block of noise that isn't bent shows its rows.)
       vec3 bent=q+vec3(here*5200.,0.,here*-3900.);float body=texture(heaps,bent*vec3(.000135,.00021,.000135)).r*.62+texture(heaps,bent.zyx*vec3(.00037,.00046,.00037)+.37).r*.38;
