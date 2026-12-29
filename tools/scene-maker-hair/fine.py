@@ -186,7 +186,7 @@ def her_curtain(H): return let_down_fine(H,(0,0),.330,seed=19,volume=1.18,frame=
 def her_seraphina(H): return let_down_fine(H,(.004,.0),.440,seed=12,volume=1.45,rise=.050,uneven=.13,k=34,pull=(.06,.36),wave=W_(.0115,.165,(-.05,.08),grow_=1.35))
 def her_softwaves(H): return let_down_fine(H,(.006,.0),.285,seed=25,volume=1.45,rise=.036,k=40,uneven=.11,pull=(.06,.26),fly=54,wave=W_(.0118,.112,(-.12,.02),own=.38,grow_=1.3))
 def her_glossy(H): return let_down_fine(H,(.0,.0),.290,vend=.82,seed=8,volume=.80,uneven=.018,pull=(.02,.10),fly=14,wave=W_(.0010,.34,(.0,.2)))
-def her_medium(H): return let_down_fine(H,(.026,.012),.142,vend=.80,seed=7,volume=1.18,rise=.050,uneven=.022,k=26,pull=(.05,.24),span=(-.02,.12),shoulders=False,tuck=(-.045,-.105,1.2),cutlow=False,sweep=.30,wave=W_(.0050,.15,(-.05,.05)))
+def her_medium(H): return let_down_fine(H,(.026,.012),.142,limit=lambda P,r:P[...,1]>-.104+.018*r**2,vend=.80,seed=7,volume=1.18,rise=.050,uneven=.022,k=26,pull=(.05,.24),span=(-.02,.12),shoulders=False,tuck=(-.045,-.105,1.2),cutlow=False,sweep=.30,wave=W_(.0050,.15,(-.05,.05)))
 def her_lob(H): return let_down_fine(H,(-.032,-.018),.112,seed=9,volume=1.30,rise=.040,uneven=.042,k=30,pull=(.10,.42),span=(-.06,.08),shoulders=False,tuck=(-.050,-.105,.30),cutlow=False,sweep=.42,fly=44,wave=W_(.0085,.125,(-.12,.0),own=.7))
 def her_bob(H): return let_down_fine(H,(-.024,-.014),.10,vend=.66,seed=8,volume=.98,uneven=0.,k=20,pull=(.0,.06),shoulders=False,tuck=(-.005,-.050,1.15),cutlow=False,sweep=.05,fly=10,frame=2,limit=lambda P,r:P[...,1]>(-.047-.020*st(-.06,.03,P[...,2])+.007*r**2))
 def her_blunt(H):
@@ -215,7 +215,7 @@ def him_fade(H):
     import cuts; low=lambda X:X[...,1]-.012*st(.0,-.09,X[...,2]); a=in_layers_of(lambda H:((lambda q:q[1:])(cuts.his_part(H,lambda X:.22+.78*st(.044,.092,low(X)),lambda P,r:nape(H)(P,r)&(low(P)>.028+.005*r),lambda X:low(X)>.040)),{}))(H)[0]; cp=cuts.scalp(H,cuts.side_flow); cp['F']=cp['F'][(low(cp['V'])>.036)[cp['F']].all(1)]; a=[cp]+a
     return [close_cut(H,lambda X:(low(X)>np.where(X[:,2]>-.012,.036,.012))&(low(X)<.056))]+a,dict(part=[.034,.034],paint=lambda X:np.where(H.line(X)>0,18.-32.*st(-.040,.062,low(X)),19.),trim=lambda V:low(V)>.010,close=1,fine=1)
 # ---------------------------------------------------------------- curls
-def ringlets(H,C,r,pitch,w,seed=0,per=7.,most=52,shrink=.30,stray=.0075,start=.014,mix=.40,copies=((1.,0.,1.,(1,2),1.),(.90,.55,.85,(2,2,3),.86),(1.12,-.50,.70,(3,3,4),1.)),v=(0.,.96)):
+def ringlets(H,C,r,pitch,w,seed=0,per=7.,most=52,shrink=.42,stray=.0075,start=.014,mix=.40,copies=((1.,0.,1.,(1,2),1.),(.90,.55,.85,(2,2,3),.86),(1.12,-.50,.70,(3,3,4),1.)),v=(0.,.74)):
     """curls: each is a handful of thin bands of hair winding round the same line, one a little before and one a little after the next, so that a curl is seen to be made of hairs. C: the lines, r: how far they wind, pitch: how long one turn is"""
     from curl import off_middle
     rng=np.random.default_rng(seed); n=len(C); r,pitch,w=[np.asarray(a)*np.ones(n) for a in(r,pitch,w)]; f=lambda a,b:rng.uniform(a,b,n)[:,None]; s=arc(C); T=nrm(np.gradient(C,axis=1)); N=nrm(flat(H.hull(C),T)); B=np.cross(T,N)
