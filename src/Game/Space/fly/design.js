@@ -27,7 +27,9 @@ const FIT = {
     }
   },
   // Two rails down its middle, and the coils between them. (`middle`)
-  slug: (the, at) => {
+  slug: (the, at, paints) => {
+    // (The Anvil's own, once its file is here.)
+    if (the.has?.("anvil")) { const k = at.size, [x, y, z] = at.middle; the.found("anvil", { only: 1, size: k, move: [x, y + 0.05 * k, z + 0.4 * k], paints }); the.muzzle(x, y, z - 1.772 * k); return; }
     const k = at.size, put = (shape, plate) => the.add(setAt(shape, at.middle, k), plate), rail = () => hullOf([{ z: -1.75, x: 0.075, w: 0.028, top: 0.05, flat: 0.8 }, { z: -1.55, x: 0.08, w: 0.036, top: 0.075, flat: 0.8, side: 0.04 }, { z: 0.05, x: 0.1, w: 0.05, top: 0.1, flat: 0.8, side: 0.05 }]);
     put(rail(), "steel"); put(mirrored(rail()), "steel"); put(hullOf([{ z: -0.05, w: 0.17, top: 0.14, flat: 0.7, side: 0.06 }, { z: 0.2, w: 0.2, top: 0.16, flat: 0.7, side: 0.07 }, { z: 0.75, w: 0.12, top: 0.1, flat: 0.7, side: 0.04 }]), "pale");
     for (let n = 0; n < 7; n += 1) { const z = -1.4 + n * 0.21; put(box(0, 0, z, 0.24 + n * 0.012, 0.19 + n * 0.012, 0.06), "dark"); put(box(0, 0, z + 0.1, 0.075, 0.09, 0.1), "charge"); }
@@ -71,7 +73,7 @@ const darker = (paint, by) => paint.map((v) => v * by);
 export const paintsOf = ({ main, second }) => { const one = PAINTS[main].paint, two = PAINTS[second].paint; return { grey: { paint: one }, night: { paint: one }, pale: { paint: two }, edge: { paint: two }, rust: { paint: two }, dark2: { paint: darker(one, 0.55) } }; };
 // What it is made from: for createShip, and for a battle, where a great many are drawn at once (battle/designed.js).
 export const designMade = (design) => ({ paints: paintsOf(design), open: openOf(design), make: (the) => {
-  const { tint } = LIGHTS[design.light], at = MAKE[design.hull](the, { ...design, tint, paints: { main: PAINTS[design.main].paint, second: PAINTS[design.second].paint } }); if (!at.guns) FIT[design.gun](the, at); if (!at.drive) DRIVE[design.engine](the, at, tint); return at;
+  const { tint } = LIGHTS[design.light], paints = { main: PAINTS[design.main].paint, second: PAINTS[design.second].paint }, at = MAKE[design.hull](the, { ...design, tint, paints }); if (!at.guns) FIT[design.gun](the, at, paints); if (!at.drive) DRIVE[design.engine](the, at, tint); return at;
 } });
 export const designShip = (design, how = {}) => { const { paints, make } = designMade(design); return createShip(design.hull, { ...how, paints, make }); };
 

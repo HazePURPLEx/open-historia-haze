@@ -140,7 +140,7 @@ export const bake = (key, { make = MADE[key], fine = true, paints = {}, size = s
     part: () => { const g = new THREE.Group(), one = into(g); group.add(g); it.parts.push(one); return one; },
     engine: (x, y, z, r, long, tint, bare = false) => { if (!bare) it.add(nozzle(x, y, z, r, r * 1.5), key.length && r > 0.3 ? "ribs" : "steel"); const disc = new THREE.CircleGeometry(r * (bare ? 0.97 : 0.8), 20); disc.translate(x, y, z + r * 0.22); it.add(disc, "mouth"); engines.push({ at: V(x, y, z + r * (bare ? 0.2 : 0.9)), r, long, tint, group, deep: bare }); },
     // (The hull of a design of his own that was built anew. What only asks for its outline gets the plain one.)
-    has: (name) => fine && foundNow(name), found: (name, how) => { anew = true; for (const part of ["rest", "glass"]) solids.push({ shape: foundShape(foundNow(name), part, how), group }); },
+    now: true, has: (name) => fine && foundNow(name), found: (name, how) => { anew = true; for (const part of how?.only ? ["rest"] : ["rest", "glass"]) solids.push({ shape: foundShape(foundNow(name), part, how), group }); },
     core: (x, y, z, r) => { const ball = new THREE.SphereGeometry(r, 16, 10); ball.translate(x, y, z); it.add(ball, "charge"); },
   }; return it; };
   const made = make(into(root)); made?.opens?.(open); root.scale.setScalar(size); root.updateMatrixWorld(true);

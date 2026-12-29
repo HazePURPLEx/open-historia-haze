@@ -16,3 +16,9 @@ test("without its guns nothing of them is left at the ends of its wings", () => 
   assert.ok(widest({}) > 1.25); assert.ok(widest({ guns: false }) < 1.2);
   const count = (how) => foundShape(one, "rest", how).index.count; assert.ok(count({ guns: false, drive: false }) < count({ guns: false }));
 });
+test("the Anvil's gun alone goes onto another hull, smaller and where that one holds it", () => {
+  const bin = readFileSync(new URL("../../../../public/space-age/found-ships/anvil.bin", import.meta.url)), anvil = readFound(bin.buffer.slice(bin.byteOffset, bin.byteOffset + bin.byteLength));
+  const reach = (how) => { const { index, attributes: { position } } = foundShape(anvil, "rest", how), ends = [9, -9, 0]; for (const n of index.array) { ends[0] = Math.min(ends[0], position.getZ(n)); ends[1] = Math.max(ends[1], position.getZ(n)); ends[2] = Math.max(ends[2], Math.abs(position.getX(n))); } return ends; };
+  const [front, back, wide] = reach({ only: 1 }), [front2, back2, wide2] = reach({ only: 1, size: 0.5, move: [0, 0, 1] });
+  assert.ok(wide < 0.3 && front < -2.1 && back < 0.5); assert.ok(Math.abs(front2 - (front / 2 + 1)) < 1e-4 && Math.abs(back2 - (back / 2 + 1)) < 1e-4 && Math.abs(wide2 - wide / 2) < 1e-4);
+});
