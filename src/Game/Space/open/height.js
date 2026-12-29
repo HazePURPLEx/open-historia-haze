@@ -6,6 +6,7 @@ import { heightAt } from "../world/worldMaps.js";
 import { skerried } from "./skerries.js";
 import { canyoned, layered } from "./canyons.js";
 import { duned, landRound } from "./dunes.js";
+import { isleRound } from "./isle.js";
 import { mereRound } from "./mere.js";
 import { builtAt, shelled } from "./shell.js";
 import { bogged, cracked, evens, HUMPS, lies, PATCHES, sinks, wander } from "./bog.js";
@@ -69,6 +70,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
   const town_ = look.dunes?.town ? landRound(look.dunes.town, radius) : null; let paved = null;
   // (A lake of its own, where its theme says so: how high it stands is how high the land lay in its middle.)
   const mere_ = look.mere ? mereRound(ripple, look.mere, radius) : null; let stood = null;
+  const isle_ = look.isle ? isleRound(ripple, look.isle, radius) : null; // (An island of its own, and the floor beside it.)
   const it = { high: 0, water: -1e9, hue: [0, 0, 0], patch: [1, 0] }, own = [0, 0, 0], damp = [0, 0, 0];
   /** `x`, `y`, `z`: a place on the globe as fly/ has it, one long; `fine`: how far apart the points are that are asked for, in metres; `hue`: its colour from far off as well.
       Gives { high: metres over the world's own zero, water: how high the water stands there, far below it where there is none, hue, patch: how a drowned land looks from far off: how wet it is (bog.js PATCHES) and 0, or how much its map glows there and how much of a molten land it is (lines.js), or how many hot springs there are and how much of their land it is (springs.js) }, the same object each time. */
@@ -91,6 +93,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     // (Sand: it lies against the foot of a table mountain and never on it. The rock is cut in layers like that of a canyon.)
     if (look.dunes) { const rock = smooth(2, 16, ground - under), its = duned(ripple, X, Y, Z, under, fine, look.dunes, (1 - smooth(8, 26, ground - under)) * smooth(KEPT_CLEAR[0], KEPT_CLEAR[1], off_) * keep_); lain = Math.max(its.sand * (1 - rock), smooth(0, 0.8, bank_)); its.high = Math.max(its.high, under + bank_); rocky = rock; ground = Math.max(its.high, mix(ground, layered(ground, fine), rock)); }
     if (look.skerries) ground = sea + skerried(ripple, X, Y, Z, fine, over, ground - sea);
+    const own_isle = isle_?.at(x, y, z, fine); if (own_isle) { ground = mix(sea + own_isle.high, ground, own_isle.far); water = sea; }
     let cut = 0; if (look.canyons) { const its = canyoned(ripple, X, Y, Z, ground, map, fine, look.canyons); ground = its.high; cut = its.floor; }
     let shell_ = null, built = 0; if (look.shell) { built = builtAt(cloudy, x, y, z); shell_ = shelled(x, y, z, radius, built, fine, look.shell); ground = shell_.high; water = -1e9; }
     if (look.streets) { ground = 0; water = -1e9; } // (Paved all over, and level: streets.js.)

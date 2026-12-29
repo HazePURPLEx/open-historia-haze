@@ -31,6 +31,7 @@ import { MOLTEN } from "./moltenWorld.js";
 import { RED_SEA } from "./redSea.js";
 import { KESSARI_HOME } from "./kessariHome.js";
 import { REEF } from "./reefWorld.js";
+import { NAIUN_HOME } from "./naiunHome.js";
 import { ORDIN_HOME } from "./ordinHome.js";
 import { OURANTH_HOME } from "./ouranthHome.js";
 import { HURN_HOME } from "./hurnHome.js";
@@ -188,6 +189,18 @@ const THEMES = new Map([
     grows: null, tinge: null, ice: 0, paint: ["#14181d", "#3a424c", "#5c6670", "#ffa040"], sea: [1, 1, 1],
     water: { shallow: "#3a424c", deep: "#14181d", film: "#14181d" }, shell: { deep: 70 }, masts: true, stones: false,
     blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: a night at sea. A low island of dark rock under a great pale moon, and the only lights far and wide are those of the towns at the bottom of the water.
+  [NAIUN_HOME, deep({
+    key: "undersea", least: 0.6,
+    colours: { main: "#2f6fa8", second: "#7a6796", light: "#7cd8f5", dark: "#0e1c33", pale: "#a9d3e6" },
+    sky: { low: "#4a6a86", high: "#101c30", sun: [0.62, 0.78, 1], lit: "#9fb8cc", dim: "#1c2838", cover: 0.3, haze: 0.8, mist: 0, through: 1.5, halo: "#a9d3e6", veils: true, stars: [[0.10, 0.22, 0.40], [0.26, 0.20, 0.40], [0.9, 1.05, 1.3]], stands: [-15, 80] },
+    over: [["europa", 3.4, 24, null, [0.86, 0.98, 1.12]]],
+    soil: { dust: "#343d4c", sand: "#566074", rust: "#5e4a6a", cliff: "#222936", moss: "#1f4e58", olive: "#38445a", leaf: "#2a5a66", beach: "#1a212c", shoal: "#2f7f86", deep: "#061428" },
+    grows: { dry: "#343d4c", open: "#2f4a58", thick: "#1f3e4c", shore: "#4a4260" }, tinge: [0.86, 0.96, 1.1], ice: 0, paint: ["#0e1c33", "#1d4468", "#2f6fa8", "#3a3a5c"], sea: [0.35, 0.8, 1.4],
+    skerries: true, surf: 42, blades: null, woods: 0, bushes: 0,
+    isle: { lng: -24.4, lat: -8.8, lobes: [[150, 0, 190], [420, -230, 330], [330, 280, 270], [860, 40, 520]], cone: [980, 60, 230, 170], town: [-290, 40], floor: 33 },
     plants: [], beasts: [],
   })],
   // One idea: one city from pole to pole, kept by machines. Everything is black stone and dark metal under a high grey cover of cloud, and only thin straight lines of cold light shine.
