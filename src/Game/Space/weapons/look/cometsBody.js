@@ -2,6 +2,7 @@
 // Round each comet lies a belt of armour on pylons sunk in the ice, and on the side it is driven from stands an engine as large as a town block, held by four heavy struts. All of it is shape (forge.js).
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { forge, IS, way } from "./forge.js";
+import { nozzle } from "./nozzle.js";
 
 /** The three: where the middle of each is, how large, and how it leans. `OUT`: the way their engines lie. */
 export const COMETS = Object.freeze([{ at: [0.12, -0.08, 0.35], r: 0.4, lean: 0.5 }, { at: [-0.72, 0.5, -0.5], r: 0.2, lean: 0.2 }, { at: [0.86, 0.6, -0.9], r: 0.17, lean: 0.9 }]);
@@ -9,11 +10,6 @@ export const OUT = way.unit([-0.62, 0.42, 0.62]), BACK = 1.74;
 // (They are 3,000 metres from end to end.)
 const METRE = 2.4 / 3000, TURN = Math.PI * 2, made = new Map(), { less, unit, cross } = way, CALM = { panes: 0, vents: 0, machines: 0, layers: 0 };
 
-const nozzle = (F, p, along, k, fine) => {
-  const G = F.frame(p, Math.abs(along[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], along), many = fine ? 28 : 14, wall = (a, z, q) => F.on(G, Math.cos(a) * q, Math.sin(a) * q, z);
-  F.turned(p, along, [[-0.3 * k, 1.04 * k, IS.works], [0, 1.04 * k, IS.plate], [0.14 * k, 0.9 * k, IS.works], [0.18 * k, 0.78 * k, IS.bright], [0.26 * k, 0.78 * k, IS.plate], [0.8 * k, 0.96 * k, IS.works], [0.86 * k, 1.02 * k, IS.bright], [0.92 * k, 1.02 * k, IS.works], [0.92 * k, 0.92 * k, IS.works]], { many });
-  for (let n = 0; n < many; n += 1) { const a = (n / many) * TURN, b = ((n + 1) / many) * TURN, m = (a + b) / 2, into = [0, 1, 2].map((i) => -G.X[i] * Math.cos(m) - G.Y[i] * Math.sin(m)); F.quad(wall(a, 0.92 * k, 0.92 * k), wall(b, 0.92 * k, 0.92 * k), wall(b, 0.45 * k, 0.74 * k), wall(a, 0.45 * k, 0.74 * k), { is: IS.hot, dims: [0.25, 0.25, 1, 1], out: into }); F.quad(F.on(G, 0, 0, 0.45 * k), wall(a, 0.45 * k, 0.74 * k), wall(m, 0.45 * k, 0.74 * k), wall(b, 0.45 * k, 0.74 * k), { is: IS.flame, luck: 0.3, out: along }); }
-};
 const drive = (F, { at, r }, fine) => {
   const Z = OUT, X = unit(cross([0, 1, 0], Z)), Y = cross(Z, X), put = (x, y, z) => [0, 1, 2].map((k) => at[k] + r * (X[k] * x + Y[k] * y + Z[k] * z)), to = (a) => [0, 1, 2].map((k) => X[k] * Math.cos(a) + Y[k] * Math.sin(a)), no = (v) => v.map((n) => -n), spot = (a, q, z) => put(Math.cos(a) * q, Math.sin(a) * q, z), size = r / METRE, small = 0.5 + r;
   const plate = Math.max(60, size * 0.4), TRENCH = { size: 60, long: 2, gap: 4, high: [3, 18], is: IS.works, bare: 0.08, dim: 0.9, what: { panes: 0.16, vents: 0.12, machines: 0.34, layers: 0.1 } }, PALE = { size: 300, is: IS.steel, city: 0, gap: 4, high: [4, 7], what: CALM }, DARK = { size: plate, is: IS.blue, what: { panes: 0.4 } }, sides = 32, w = 0.055, h = 0.1;

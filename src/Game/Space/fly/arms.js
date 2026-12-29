@@ -25,7 +25,7 @@ const BAR = (from, to, mid, ends = mid) => ({ from: V(...from), to: V(...to), mi
 const LOOKS = {
   sunderer: { make: createSatellite, long: LONG, middle: 4.05, low: 2.15, room: [BAR(...BODIES.sunderer.room)] },
   rookery: { make: createRookery, long: 3.6, low: 0.3, room: [BAR([-1.7, 0, 0], [1.7, 0, 0], 0.3, 0.12)] },
-  legion: { make: createLegion, long: 3.1, low: 0.4, room: [BAR([-1.5, 0.2, 0], [1.5, 0.2, 0], 0.26)] },
+  legion: { make: createLegion, long: 3.1, low: 0.4, room: [BAR([-1.4, 0.16, 0], [1.4, 0.2, 0], 0.4, 0.3)] },
   comets: { make: createComets, long: 2.4, low: 0.8, room: [BAR([0.12, -0.08, 0.35], [-0.24, 0.17, 0.7], 0.5, 0.36), BAR([-0.72, 0.5, -0.5], [-0.9, 0.62, -0.32], 0.26, 0.18), BAR([0.86, 0.6, -0.9], [0.71, 0.7, -0.75], 0.22, 0.15)] },
   stone: { make: createStone, long: 2.6, low: 0.5, room: [BAR([-1.1, 0, 0], [1.3, 0, 0], 0.38, 0.22)] },
   flare: { make: createFlare, long: 2.7, low: 0.8, room: [] },
