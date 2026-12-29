@@ -10,14 +10,14 @@ const { panel, metal, paint, lamp, tinted, sign } = KIND, DARK = "#1c2229", STEE
 export const CLEAR_OF = 43;
 
 // A box six metres long for cargo: ribs along its sides, posts at its corners, and at one end two doors with their bars.
-const container = (b, x, z, turn, y, hex, luck) => {
+export const container = (b, x, z, turn, y, hex, luck) => {
   const c = Math.cos(turn), s = Math.sin(turn), box = (u, v, w, d, y0, y1, kind, own, more) => b.box(x + c * u - s * v, z + s * u + c * v, w, d, y + y0, y + y1, kind, own, { turn, ...more }), bar = (p, q, r, own) => b.bar([x + c * p[0] - s * p[2], y + p[1], z + s * p[0] + c * p[2]], [x + c * q[0] - s * q[2], y + q[1], z + s * q[0] + c * q[2]], r, metal, own);
   box(0, 0, 2.94, 1.13, 0.14, 2.52, panel, hex, { luck }); for (const v of [-1, 1]) { for (let n = 0; n < 17; n += 1) box(-2.64 + n * 0.33, v * 1.155, 0.085, 0.03, 0.22, 2.42, paint, hex); for (const h of [0.08, 2.52]) box(0, v * 1.17, 3.03, 0.055, h, h + 0.13, metal, hex); }
   for (const u of [-1, 1]) for (const v of [-1, 1]) { box(u * 2.97, v * 1.14, 0.07, 0.085, 0, 2.66, metal, hex); for (const h of [0, 2.53]) box(u * 2.96, v * 1.13, 0.10, 0.11, h, h + 0.14, metal, DARK); }
   box(2.965, 0, 0.012, 0.012, 0.2, 2.5, metal, DARK); for (const v of [-0.78, -0.32, 0.32, 0.78]) { bar([3.0, 0.2, v], [3.0, 2.5, v], 0.022, STEEL); box(3.02, v + 0.1, 0.015, 0.13, 1.05, 1.10, metal, STEEL); } for (let n = 0; n < 5; n += 1) box(-2.965, -0.8 + n * 0.4, 0.03, 0.07, 0.25, 2.4, paint, hex);
 };
 // A tank lying on two feet, with a walk on it, a ladder and its valves.
-const lying = (b, x, z, turn, hex) => {
+export const lying = (b, x, z, turn, hex) => {
   const c = Math.cos(turn), s = Math.sin(turn), P = (u, y, v) => [x + c * u - s * v, y, z + s * u + c * v], bar = (p, q, r, kind, own, more) => b.bar(P(...p), P(...q), r, kind, own, more), box = (u, v, w, d, y0, y1, kind, own) => { const p = P(u, 0, v); b.box(p[0], p[2], w, d, y0, y1, kind, own, { turn }); }, H = 1.85, R = 1.25;
   bar([-3, H, 0], [3, H, 0], R, panel, WHITE, { sides: 36 }); for (const q of [-1, 1]) { let last = [3, R]; for (const [u, r] of [[3.22, 1.16], [3.42, 0.92], [3.55, 0.55], [3.6, 0.02]]) { bar([q * last[0], H, 0], [q * u, H, 0], last[1], panel, WHITE, { sides: 36, r2: r }); last = [u, r]; } bar([q * 2.1, H, 0], [q * 2.45, H, 0], R + 0.012, paint, hex, { sides: 36 }); bar([q * 2.98, H, 0], [q * 3.06, H, 0], R + 0.03, metal, STEEL, { sides: 36 }); box(q * 1.7, 0, 0.16, 1.0, 0, 1.05, panel, "#8f8b83"); box(q * 1.7, 0, 0.34, 1.2, 0, 0.14, metal, DARK); }
   box(0, 0, 1.9, 0.38, 3.10, 3.15, metal, DARK); for (const v of [-0.38, 0.38]) { bar([-1.9, 4.05, v], [1.9, 4.05, v], 0.02, metal, ORANGE, { sides: 8 }); for (let n = 0; n < 5; n += 1) bar([-1.9 + n * 0.95, 3.1, v], [-1.9 + n * 0.95, 4.05, v], 0.018, metal, ORANGE); }
