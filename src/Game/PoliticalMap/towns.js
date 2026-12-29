@@ -3,6 +3,8 @@
 // The list is public/maps/towns.json (scripts/maps/build-towns.mjs): the more important first, each with how near he has to be before it is
 // worth a name. It is a megabyte, so it is fetched the first time he is near enough to need it. What to write is worked out here without a
 // canvas (townsAt); paintTowns writes it. None is written over another, nor over what stands there already.
+import { putOn } from "./onBall.js";
+
 const TOWNS_URL = `${import.meta.env?.BASE_URL || "/"}maps/towns.json`;
 const FONT = "Figtree, system-ui, sans-serif";
 // Pixels to a kilometre at which the first of them show.
@@ -33,9 +35,10 @@ export const townsAt = (view, list, { taken = [], said = null, on = null } = {})
   const { names, x, y, from } = list, out = [], full = [...taken], k = view.k, halfW = view.width / 2, halfH = view.height / 2, wide = (halfW + BEYOND) / k, high = (halfH + BEYOND) / k;
   const clear = (l, t, r, b) => full.every((one) => one[2] <= l || one[0] >= r || one[3] <= t || one[1] >= b);
   for (let at = 0; at < names.length; at += 1) {
-    if (from[at] > k || Math.abs(x[at] - view.x) > wide || Math.abs(y[at] - view.y) > high) continue;
+    // (On the Globe the first look is a wider one: a place there is a little nearer the middle than flat.)
+    if (from[at] > k || Math.abs(x[at] - view.x) > wide * (view.ball ? 2 : 1) || Math.abs(y[at] - view.y) > high * (view.ball ? 2 : 1)) continue;
     const name = names[at];
-    const px = (x[at] - view.x) * k + halfW, py = (y[at] - view.y) * k + halfH, twin = said?.get(name);
+    const [px, py] = putOn(view, x[at], y[at]), twin = said?.get(name);
     if ((twin && Math.hypot(twin[0] - px, twin[1] - py) < BESIDE) || (on && !on(x[at], y[at]))) continue;
     const [, size, weight] = LOOKS.find(([most]) => at < most), long = name.length * size * 0.56 + 2, tall = size * 0.62;
     // Beside its dot, on the right if there is room, or on the left, under it or over it.

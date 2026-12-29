@@ -90,7 +90,7 @@ export const createWild = ({ all, place, bars }) => {
   };
   const forest = () => {
     if (!wood) return; const { kinds, wide } = wood; wood.field = createField({ cell: 8.6, reach: 950, seed: 300 + (salt % 97), make(x, z, i, j) {
-      const luck = hash(i, j, salt + 303), there = firs * 0.95; if (luck > there || luck > there * grove(x, z, 170, 9) || land.keepOff(x, z) < 11) return null; if (land.green && luck > there * land.green(x, z)) return null;
+      const luck = hash(i, j, salt + 303), there = firs * 0.95; if (luck > there || luck > there * grove(x, z, 170, 9) || land.keepOff(x, z) < 11) return null; if (land.green && luck > there * land.green(x, z) * (land.firs ? land.firs(x, z) * land.trees(x, z) : 1)) return null;
       const y = land.height(x, z); if (y < water(x, z) + 1 || steep(x, z, y) > 0.8) return null; const which = Math.floor(hash(i, j, salt + 304) * kinds.length), tall = 9 + 14 * hash(i, j, salt + 305) ** 1.3; return { x, z, y, tall, k: tall, w: tall, r: (tall * wide[which]) / 2, which, turn: hash(i, j, salt + 306) * 6.283, sinks: 0.25, id: id(i, j) };
     } });
   };
