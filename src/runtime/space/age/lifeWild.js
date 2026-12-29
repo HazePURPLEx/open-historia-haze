@@ -1,5 +1,5 @@
 /*! Open Historia — what is met on foot on the living worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Sixteen plants and thirteen animals have bodies of their own (Game/Space/life/wild/). wildOn(place) says which of them live on a world: only those of its theme (THEMES), so that all that is met
+// Sixteen plants and fourteen animals have bodies of their own (Game/Space/life/wild/). wildOn(place) says which of them live on a world: only those of its theme (THEMES), so that all that is met
 // there belongs together. A world without a theme has none of them yet. It is the same each time he comes back, and nothing of it is kept.
 // They stand in the book of life like everything else there (lifeFound.js), and before the rest, for they are seen from above. None of them hurts anybody.
 // firsOn(place, bars): how thick firs stand there, 0 to 1. They are brought from the Earth to a world he makes green. Pure: no AI, no clock.
@@ -44,6 +44,7 @@ export const WILD = Object.freeze([
   beast(28, "wyvern", "Emberlance", 9, "Its wings are nine metres across. It circles high over the herds, and now and then comes down on them with its beak out. The herd closes up, horns outward, and it goes hungry again.", { legs: 4, medium: "air" }),
   beast(29, "rhino", "Rimehorn", 4.6, "Ice grows on its back all its life, and the oldest carry a whole ridge of it. They graze in herds on the frost that settles on bare stone, and scrape it off with the horn.", { legs: 4 }),
   beast(30, "wolf", "Hoarwolf", 2.7, "The fur along its back is frozen into feathers of ice, which ring softly when it runs. A pack goes round a herd for days and waits for one to fall behind.", { legs: 4 }),
+  beast(31, "icespider", "Rift spider", 3.2, "It sits beside a crack in the ice for weeks, under its own frost, and waits for something to fall in. The lines on its back light up when it is cold enough to hunt.", { legs: 8 }),
 ]);
 // One world, one theme: only what belongs together lives on a world, in that world's few colours. `plants` and `beasts`: which, by name; `dye`: what each colour of their files turns into there (Game/Space/life/wild/dye.js:
 // a hue, 0 to 360, and what a half light point of it becomes); `light`: the one colour that shines there by night; `grows`: where a plant differs from how it grows elsewhere (life/wild/scene.js PLANTS).

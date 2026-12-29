@@ -8,6 +8,7 @@ const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), at = (row) => new Vecto
 export const GAITS = Object.freeze({
   // (Three feet at a time, as insects do.)
   beetle: { beat: { L1: 0, R2: 0.04, L3: 0.08, R1: 0.5, L2: 0.54, R3: 0.58 }, stands: 0.58, step: 0.3, lift: 0.1, bob: 0.008 },
+  icespider: { beat: { L1: 0, R2: 0.1, L3: 0.03, R4: 0.12, R1: 0.5, L2: 0.6, R3: 0.53, L4: 0.62 }, stands: 0.6, step: 0.40, lift: 0.16, bob: 0.018 },
   spider: { beat: { L1: 0, R2: 0.1, L3: 0.03, R4: 0.12, R1: 0.5, L2: 0.6, R3: 0.53, L4: 0.62 }, stands: 0.6, step: 0.13, lift: 0.055, bob: 0.006 },
   croc: { beat: { L2: 0, L1: 0.25, R2: 0.5, R1: 0.75 }, stands: 0.7, step: 0.12, lift: 0.035, bob: 0.004 },
   boar: { beat: { L2: 0, L1: 0.22, R2: 0.5, R1: 0.72 }, stands: 0.66, step: 0.12, lift: 0.035, bob: 0.006 },
@@ -48,6 +49,7 @@ export const createGait = (kind, rows) => {
       for (const [side, k] of [["L", 1], ["R", -1]]) { turn(`wing${side}1`, Y, k * 0.42 * dives, Z, k * (-0.62 + a + 0.42 * dives + sways)); turn(`wing${side}2`, Y, k * 0.40 * dives, Z, k * (-0.20 + b - 0.35 * dives)); turn(`wing${side}3`, Y, k * 0.55 * dives, Z, k * (0.22 + c)); turn(`web${side}1`, Z, k * (-0.08 + 0.3 * b)); turn(`web${side}2`, Z, k * (-0.05 + 0.4 * c)); turn(`arm${side}`, X, 0.75 - 0.75 * dives + 0.05 * wave(1.1, k)); turn(`fore${side}`, X, 0.3 - 0.5 * dives); turn(`leg${side}`, X, 0.85 - 1.0 * dives + 0.05 * wave(0.9, k)); turn(`shin${side}`, X, 0.45 - 0.6 * dives); }
       turn("neck", X, -0.18 + 0.05 * wave(0.7), Y, 0.16 * wave(0.45) * (1 - dives)); turn("head", X, -0.22 - 0.2 * dives, Y, 0.22 * wave(0.45, 0.6) * (1 - dives)); turn("tail1", X, 0.25 + 0.10 * wave(1.5), Y, 0.15 * wave(0.9)); turn("tail2", X, 0.2 + 0.14 * wave(1.5, -0.9), Y, 0.2 * wave(0.9, -0.8));
     },
+    icespider(m, s) { does.spider(m, s); turn("tail1", X, 0.03 * wave(0.9) + 0.04 * Math.sin(2 * s) * m, Y, 0.07 * Math.sin(s) * m); },
     spider(m, s) { root.quaternion.multiply(q.setFromAxisAngle(Z, 0.03 * Math.sin(s) * m)).multiply(q.setFromAxisAngle(X, 0.02 * wave(0.8))); },
     giant(m, s, how) {
       // (Standing, it bends down and feels through the grass with one hand, then rises and looks about.)

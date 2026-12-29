@@ -48,6 +48,7 @@ const BEASTS = Object.freeze({
   rhino: { cell: 250, pace: 0.9, roams: 55, shy: 5, wide: 0.3, herd: 5, apart: 5.5 },
   // (`stalks`: a pack to each herd of those. It goes round the herd STALKS.wide metres off, trots on, stands and looks, and every EVERY seconds comes as near as STALKS.near.)
   wolf: { cell: 250, pace: 4.2, roams: 0, shy: 9, wide: 0.24, herd: 4, apart: 3.4, stalks: "rhino" },
+  icespider: { cell: 210, pace: 0.8, roams: 13, shy: 5, wide: 0.27 },
 });
 // The hunter goes round over the middle of a herd, `wide` metres off and `high` up, and every EVERY seconds comes down on it in DOWN seconds, right over its middle `low` above the ground, where it hangs for a moment on its wings, and up on the other side. The herd sees it WARNED seconds before.
 const STALKS = Object.freeze({ wide: 30, near: 12.5, turn: 0.042 });

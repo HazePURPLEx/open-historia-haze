@@ -1,6 +1,6 @@
 # The plants, animals and firs of living worlds
 
-What is in `public/space-age/wild/` was made here from nine files of the owner's, all from the Meshy Community, licence CC0 (the owner's word, 28 December 2026):
+What is in `public/space-age/wild/` was made here from ten files of the owner's, all from the Meshy Community, licence CC0 (the owner's word, 28 December 2026):
 
 | File | What it became |
 |---|---|
@@ -12,6 +12,7 @@ What is in `public/space-age/wild/` was made here from nine files of the owner's
 | Crimson Wyvern | `wyvern` (made darker and redder: `TINTS` in `pack.py`) |
 | Glacial Rhinoceros | `rhino` |
 | Frostbound Wolf | `wolf` (without its chain and the signs on its forelegs: `pack.py`) |
+| Frostfang Arachnid | `icespider` (`light.py` with `skin` 0.0045, for its fur is full of small holes; red eyes made ice blue: `TINTS`) |
 | Conifer Collection | `fir01` to `fir24`, `firs-flat` |
 
 The files themselves (3 to 8 million triangles) are not in the repository. The colours and shapes are as they came; only lighter.
