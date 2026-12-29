@@ -29,8 +29,10 @@ const SHAPES = `precision highp float; varying vec2 at;
 // The picture of the eight, on one graphics card's own.
 export const cloudPicture = (renderer) => {
   const wide = renderer.capabilities.maxTextureSize >= 4096 ? 2048 : 1024, to = new THREE.WebGLRenderTarget(wide, wide / 2, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false });
-  const bake = () => { const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: SHAPES }), flat = new THREE.PlaneGeometry(2, 2), mesh = new THREE.Mesh(flat, m), stage = new THREE.Scene(); mesh.frustumCulled = false; stage.add(mesh); renderer.setRenderTarget(to); renderer.render(stage, new THREE.Camera()); renderer.setRenderTarget(null); m.dispose(); flat.dispose(); };
-  return { texture: to.texture, bake, dispose: () => to.dispose() };
+  const m = new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: "varying vec2 at; void main() { at = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: SHAPES }), flat = new THREE.PlaneGeometry(2, 2), mesh = new THREE.Mesh(flat, m), stage = new THREE.Scene(); mesh.frustumCulled = false; stage.add(mesh);
+  const bake = () => { renderer.setRenderTarget(to); renderer.render(stage, new THREE.Camera()); renderer.setRenderTarget(null); };
+  // (`meshes`: what it is drawn with, for madeReady.js.)
+  return { texture: to.texture, bake, meshes: [mesh], dispose: () => { to.dispose(); m.dispose(); flat.dispose(); } };
 };
 const ADDS = { transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 const LIT = "vec3 lit(vec4 s, vec3 a, vec3 b) { return (a * s.r * 1.15 + b * s.g * 1.25) * (1. - .82 * s.b); }";
@@ -94,7 +96,7 @@ export const createBackdrop = (renderer, texture) => {
   const mesh = new THREE.Mesh(g, out); mesh.frustumCulled = false; mesh.visible = false; let shown = "";
   const bake = () => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.render(scene, eye); renderer.setRenderTarget(was); };
   return {
-    mesh,
+    mesh, meshes: [whole],
     draw: (star, much, w, h, go) => {
       mesh.visible = much > 0.004; if (!mesh.visible) return; laid.much.value = much * 0.23; laid.go.value.copy(go); w = Math.max(1, Math.floor(w)); h = Math.max(1, Math.floor(h)); const same = shown === star.key;
       if (same && target.width === w && target.height === h) return; target.setSize(w, h); laid.all.value.set(w, h); u.wide.value = w / h; u.round.value = star.hole ? 1 : 0; if (same) { bake(); return; } shown = star.key; let seed = 7; for (const one of star.key) seed = Math.imul(seed ^ one.charCodeAt(0), 16777619); const dice = sameDice(seed), first = hueAt(star.x, star.y, dice), second = hueAt(star.x, star.y, dice), shape = Math.floor(dice() * 8);

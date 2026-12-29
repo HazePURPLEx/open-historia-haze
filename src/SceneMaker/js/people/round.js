@@ -5,6 +5,7 @@ const unit = (a, i) => { const l = Math.hypot(a[i], a[i + 1], a[i + 2]) || 1; re
 
 /** An opened style (data.js) with its bends made round: the same arrays, with points added at the end. What has no bends to speak of, or is all coils, comes back as it is. */
 export const rounded = (d) => {
+  if (d.meta?.ropes) return d;   // (locs, cornrows, tendrils: closed round bodies, whose rows lie close enough already)
   const n = d.pos.length / 3, { I, uv, tan, pos } = d, key = (a, b) => (a < b ? a * n + b : b * n + a), seen = new Set(), bent = []; let coils = 0;
   const along = (a, b) => Math.abs(uv[a * 2] - uv[b * 2]) <= SIDE && uv[a * 2 + 1] !== uv[b * 2 + 1];
   for (let t = 0; t < I.length; t += 3) for (let e = 0; e < 3; e++) {

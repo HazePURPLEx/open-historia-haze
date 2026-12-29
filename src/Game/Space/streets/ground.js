@@ -29,10 +29,11 @@ if(t_.x>0.&&t_.y>0.&&t_.x<${SPAN}.&&t_.y<${SPAN}.){ivec2 cell_=ivec2(t_);vec4 ha
   if(best<0.&&rail_<.5){c_=asphalt(m_,run,side,halfOf(int(mod(kind,16.)+(kind>15.5?${many}.:0.)+.5)),step(15.5,kind),soft.z,off,rough_,lean_);}
   else if(best<0.){c_=rails(side,run,m_,off,rough_,lean_);}
   else if(best<.30&&rail_<.5&&kind>=0.){c_=kerbstone(run,best,off,rough_,lean_);}
-  else if(walked>.5){c_=grass_>.5?yard(m_,off,rough_,lean_)*1.15:flags(m_,off,rough_,lean_);near_a=1.;}
+  else if(walked>.5){c_=grass_>.5?yard(m_,off,rough_,lean_)*1.15:(soft.w>.3&&best>4.6?slabs(m_,off,rough_,lean_):flags(m_,off,rough_,lean_));near_a=1.;}
   else if(grass_>.5){c_=lawn(m_,off,rough_,lean_);}
   else if(best<4.6&&kind>=0.&&rail_<.5)c_=flags(vec2(run,best),off,rough_,lean_);
-  else c_=yard(m_,off,rough_,lean_);
+  else if(best<4.92&&kind>=0.&&rail_<.5)c_=kerbstone(run,best-4.6,off,rough_,lean_)*.8;
+  else c_=slabs(m_,off,rough_,lean_);
   // The kerb is a step: it throws a line of shadow on the road, and its edge catches the light.
   if(rail_<.5&&kind>=0.&&off<120.){vec2 out_=vec2(-dir.y,dir.x)*sign(side);float sun_=dot(normalize(toSun.xz+1e-4),out_);c_*=1.-.55*smoothstep(-.16-.12*max(0.,sun_),-.01,best)*step(best,0.)*(.45+.55*step(0.,sun_));c_*=1.+.35*smoothstep(.05,.0,abs(best-.02))*step(0.,best);townTilt=vec3(out_.x,0.,out_.y)*(smoothstep(.05,.0,abs(best-.01))*.9);}
   // (By night a pool of light under each lamp: written.js says where they stand.)
