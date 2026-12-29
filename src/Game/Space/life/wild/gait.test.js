@@ -8,7 +8,7 @@ import { createGait } from "./gait.js";
 
 const read = (name) => { const file = fs.readFileSync(new URL(`../../../../../public/space-age/wild/${name}.bin`, import.meta.url)); return readThing(file.buffer.slice(file.byteOffset, file.byteOffset + file.length)); };
 
-const ANIMALS = ["dragon", "reaper", "rhino", "wolf", "icespider", "lava", "croc", "boar", "beetle", "spider", "giant"];
+const ANIMALS = ["dragon", "reaper", "rhino", "wolf", "icespider", "lava", "croc", "boar", "beetle", "spider", "giant", "glowcrab", "hermit"];
 
 test("a foot stands where it is set down, whichever way the animal looks, however big it is and on a slope", () => {
   for (const name of ANIMALS) {

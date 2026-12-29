@@ -27,6 +27,7 @@ import { NewStation, StationsHere } from "../stations/StationsHere.jsx";
 import { TakeBack } from "../TakeBack.jsx";
 import { YourShip } from "../YourShip.jsx";
 import { Port, PutUp, UpThere, WayUp } from "./EarthParts.jsx";
+import { Own } from "../ownSaid.jsx";
 import { beingBuilt, doing, earthPage, jobsFor, leftSaid } from "./earthSaid.js";
 import "./earthPanel.css";
 
@@ -80,10 +81,10 @@ export function EarthPanel({ at, onAsked, onClose, ...shared }) {
     {page === "overview" ? <Overview {...shared} onPage={onPage} /> : <div className="oh-earth-parts" key={page}>
       {page === "satellites" && <><PutUp {...shared} /><UpThere {...shared} /></>}
       {/* (He came here to build one: that is first then.) */}
-      {page === "stations" && <>{form === "station" && <NewStation key="new" place="orbit" form={form} {...shared} />}<StationsHere first place="orbit" {...shared} pick={at.pick} /><StationsHere place="orbit" {...shared} pick={at.pick} /><BasesHere place="orbit" {...shared} />{form !== "station" && <NewStation key="new" place="orbit" {...shared} />}</>}
+      {page === "stations" && <>{form === "station" && <Own of={NewStation} key="new" place="orbit" form={form} {...shared} />}<Own of={StationsHere} first place="orbit" {...shared} pick={at.pick} /><Own of={StationsHere} place="orbit" {...shared} pick={at.pick} /><Own of={BasesHere} place="orbit" {...shared} />{form !== "station" && <Own of={NewStation} key="new" place="orbit" {...shared} />}</>}
       {page === "launch" && <><WayUp key={form} {...shared} at={here} /><Photo of="earth/launch-site" large /></>}
       {page === "port" && <><Port {...shared} /><Photo of="earth/port" large /></>}
-      {page === "ship" && <><YourShip {...shared} onBought={() => onPage("ship", "", "fly")} /><GoYourself place="orbit" {...{ world, when, said, go }} /></>}
+      {page === "ship" && <><Own of={YourShip} {...shared} onBought={() => onPage("ship", "", "fly")} /><Own of={GoYourself} place="orbit" {...{ world, when, said, go }} /></>}
       {page === "jobs" && <><PricesOnYou {...{ world, player, when, said }} /><LoadsAboard {...{ world, when, said }} /><YourJobs {...{ world, when, said, map }} />{boardsOn(world, { place: "orbit", level: 1 }, date).map((id) => <JobBoard key={id} at={id} {...{ world, player, when, said }} />)}</>}
     </div>}
     <TakeBack world={world} when={when} said={said} />
