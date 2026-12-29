@@ -58,7 +58,8 @@ import { youngPart } from "./young.js";
 //   after(world, day, kept)                         once all parts have had that day: to look at what the days after go by
 //   month(world, date)                               [{ key, name, amount }], pounds a month, less than nothing for what it costs.
 //                                                    `waits`: taken after all the rest, a whole day of it or none (research)
-//   moved(was, now)                                  lines for the history of changes, from the two records (ageOf)
+//   moved(was, now, world)                           lines for the history of changes, from the two records (ageOf)
+//   first                                            its lines stand before those of all other parts: what he ordered, before what came of it
 //
 // All but `key` may be left out. Two rules keep a year in one skip and in 365 the same:
 //   1. onDay is called for every part on each day that any part has something, AND on a skip's last day, whatever that is. So a part that moves a

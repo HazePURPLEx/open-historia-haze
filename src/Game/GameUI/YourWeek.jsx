@@ -9,7 +9,7 @@ import { personStatRow } from "../../runtime/person.js";
 import { recapFor, recapTitle } from "../../runtime/recap.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { moneyWith } from "./characterScreen.jsx";
-import { barDoes, barExtra } from "../../runtime/yourStats.js";
+import { barDoes, barExtra, hasYourStats } from "../../runtime/yourStats.js";
 import { Moved, Why } from "./YourBars.jsx";
 import { Link } from "./window/Link.jsx";
 import { spotOfTab } from "./characterTabs.js";
@@ -160,6 +160,7 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
               {recap.money.in > 0 && <Row said={<Change value={1}>{fmt(recap.money.in, { signed: true })}</Change>}><b>In</b></Row>}
               {recap.money.out > 0 && <Row said={<Change value={-1}>{fmt(-recap.money.out)}</Change>}><b>Out</b></Row>}
               {recap.money.unpaid > 0 && <Row said={<Change value={-1}>{fmt(recap.money.unpaid)}</Change>}><b>Bills you couldn't pay</b></Row>}
+              {recap.money.unpaid > 0 && (recap.money.research > 0 || hasYourStats({ person })) && <Row soft>{recap.money.research > 0 && <>Your space research took <span data-no-translate>{fmt(recap.money.research)}</span> meanwhile. It is paid out of whatever you hold, and puts nothing by for your bills. </>}{hasYourStats({ person }) && "A month with a bill unpaid brings you no Trust."}</Row>}
               {recap.money.lines.map((line, index) => <Row key={`${line.text}-${index}`} soft said={<Change value={line.amount > 0 ? 1 : -1}>{fmt(line.amount, { signed: true })}</Change>}>{line.times > 1 ? `${line.text} ×${line.times}` : line.text}</Row>)}
               {recap.money.more && <Row soft said={<Change value={recap.money.more.amount > 0 ? 1 : -1}>{fmt(recap.money.more.amount, { signed: true })}</Change>}>{`${recap.money.more.count} smaller`}</Row>}
               </>}

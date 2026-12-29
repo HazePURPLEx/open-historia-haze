@@ -4,19 +4,23 @@
 // others is AtWork.jsx's. What they are, cost and do is runtime/space/age/weapons.js.
 import React, { useState } from "react";
 import { devModeOn } from "../../../runtime/devMode.js";
+import { polityDisplayName } from "../../../runtime/polityNames.js";
+import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { placeName, placeSaid } from "../../../runtime/space/places.js";
 import { coloniesOf } from "../../../runtime/space/age/colony.js";
 import { fleetsOf } from "../../../runtime/space/age/fleets.js";
-import { goneOn } from "../../../runtime/space/age/gone.js";
+import { goneOn, isEaten } from "../../../runtime/space/age/gone.js";
+import { landAt } from "../../../runtime/space/age/lands.js";
+import { ageOf } from "../../../runtime/space/age/record.js";
 import { hisStars, seenOn } from "../../../runtime/space/age/starMap.js";
 import { moonPlace, starOf } from "../../../runtime/space/age/stars.js";
-import { allGetOut, legSaid, outSaid, roadFor, spared, starSaid, unshaded, weaponBrings, weaponKinds, weaponNamed, weaponsAt, weaponsFor, weaponsIn, withAim, withAimOff, withVeil, withVeilOff, withWeapon, withWeaponSent } from "../../../runtime/space/age/weapons.js";
+import { allGetOut, atSaid, firePrice, legSaid, monthsToFire, outSaid, roadFor, spared, starSaid, unshaded, weaponBrings, weaponKinds, weaponNamed, weaponsAt, weaponsFor, weaponsIn, withAim, withAimOff, withVeil, withVeilOff, withWeapon, withWeaponSent } from "../../../runtime/space/age/weapons.js";
 import { peopleSaid } from "../colonySaid.js";
 import { Governor, whoGoes } from "../Governor.jsx";
 import { daySaid, moneySaid, spanSaid } from "../spaceView.js";
 import { SendHere } from "../stars/SendHere.jsx";
 import { WorkPicture } from "../works/WorkPicture.jsx";
-import { StarPart } from "./AtWork.jsx";
+import { StarPart, WorkIt } from "./AtWork.jsx";
 import { fireSaid } from "./fireSaid.js";
 import { TakeIt } from "./TakeIt.jsx";
 import "../works/works.css";
@@ -42,12 +46,12 @@ function Send({ one, world, when, said }) {
   return <>
     <label className="oh-space-line"><span>Send it to</span><select value={to} disabled={said.busy} onChange={(event) => { said.clear(); setTo(event.target.value); }}><option value="">Choose a star</option>{stars.map((key) => <option key={key} value={key}>{key === "sun" ? "The Sun" : starSaid(key)}</option>)}</select></label>
     {to && !road && <p className="oh-space-under">Nothing you have can reach it.</p>}
-    {road && <><div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(road.due)}</b></div><button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withWeaponSent(was, one.id, to, when), () => setTo(""))}>Send it</button>{(one.aim || one.over || one.work) && <p className="oh-space-under">{`It leaves ${placeSaid(one.aim?.place || one.over || one.work.place)} alone then.`}</p>}{one.drop && <p className="oh-space-under">It comes back up from the war first.</p>}</>}
+    {road && <><div className="oh-space-line"><span>There on</span><b data-no-translate="">{daySaid(road.due)}</b></div><button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withWeaponSent(was, one.id, to, when), () => setTo(""))}>Send it</button>{(one.aim || one.over || one.work) && <p className="oh-space-under">{`It leaves ${one.aim || one.over || one.work.place ? atSaid(one.aim?.place || one.over || one.work.place) : "the pirates"} alone then.`}</p>}{one.drop && <p className="oh-space-under">{one.kind === "legion" ? "It comes back up from the war first." : `It leaves ${polityDisplayName(one.drop.country) || one.drop.country} alone then.`}</p>}</>}
   </>;
 }
 
 // Shows one at its work: over the world it is at work on, or else in a picture of its own (ActFilm.jsx).
-export const SeeIt = ({ one, map }) => <button type="button" className="oh-space-go" data-quiet="" onClick={() => map.act({ kind: one.kind, place: one.kind === "stone" || one.kind === "sunderer" ? "" : one.work?.place || one.over || (one.drop ? "orbit" : "") })}>See it at work</button>;
+export const SeeIt = ({ one, map }) => <button type="button" className="oh-space-go" data-quiet="" onClick={() => map.act({ kind: one.kind, place: ["stone", "sunderer", "maw"].includes(one.kind) ? "" : one.work?.place || one.over || (one.drop ? "orbit" : ""), ...(one.kind === "scythe" && one.work ? { land: landAt(one.work.place, one.work.land) } : {}), ...(one.kind === "grasp" && one.work ? { how: one.work.how || "carry" } : {}), ...(one.drop && one.kind !== "legion" ? { country: one.drop.country } : {}) })}>See it at work</button>;
 
 // Picks it, to be sent by a press on the map (mover.js).
 export const UseIt = ({ one, go }) => <button type="button" className="oh-space-go" onClick={() => go({ page: "", pick: one.id })}>Use it on the map</button>;
@@ -122,13 +126,16 @@ export function FreezeIt({ place, world, when, said, hung = false }) {
 
 export function GoneCard({ place, ...shared }) {
   const { world, map } = shared;
+  if (isEaten(world, place)) return <article><p className="oh-space-says">{`${placeName(place)} was destroyed on ${daySaid(goneOn(world, place))}. The Maw ate the asteroids that were left.`}</p></article>;
   return <>
+    <WorkIt busy place={place} {...shared} />
     <article>
       <p className="oh-space-says">{`${placeName(place)} was destroyed on ${daySaid(goneOn(world, place))}. Only asteroids are left.`}</p>
       <p>Freighters can fetch metal here, for as long as you like.</p>
       <button type="button" className="oh-space-go" data-quiet="" onClick={() => map.breakUp(place)}>See it happen</button>
     </article>
     {fleetsOf(world).length > 0 && <SendHere place={place} {...shared} />}
+    <WorkIt place={place} {...shared} />
   </>;
 }
 

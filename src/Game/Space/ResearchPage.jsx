@@ -5,6 +5,9 @@
 // the game's own sums (runtime/space/age/tree.js), and none of it is told to the AI.
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { ageTechs, costFor, costOf, dayOf, daysLeft, EARTH_LINES, knows, nextOf, paceOfLine, purseOf, soonest, SPACE_LINES, standsStill, stepOf, techNamed, TREE, treeOf, wayTo, withAllLines, withFunding, withGoal, withResearch, withRest, withWay } from "../../runtime/space/age/tree.js";
+import { yearlyMortgages, yearlyRegular, yearlyUpkeep } from "../../runtime/character.js";
+import { isCountrys } from "../../runtime/space/purse.js";
+import { hasYourStats } from "../../runtime/yourStats.js";
 import { goodsOpenedBy, goodsToCome } from "../../runtime/space/age/lines.js";
 import { AGELESS } from "../../runtime/space/age/ageless.js";
 import { gainSaid, NAMED_PLACES, pct } from "../../runtime/space/age/techsMore.js";
@@ -25,6 +28,11 @@ const NOBODY = "Nobody of yours is there yet";
 const GOODS = new Set(TREE.filter((one) => goodsOpenedBy(one.name).length).map((one) => one.name));
 // What one does, as short as it can be said: the sum it moves where it moves one, else what he reads of it.
 const inShort = (one) => (Object.keys(one.does || {}).length ? Object.entries(one.does).map(([key, by]) => `${gainSaid(key, by)}.`).join(" ") : one.gives);
+// What it is paid from, said where there are bills it is not put by for (character.js settleCharacterPeriod has the same three).
+const PaidFirst = ({ world, player }) => {
+  const sheet = world?.character, bills = sheet && !isCountrys(world, player) ? (yearlyUpkeep(sheet) + yearlyMortgages(sheet) + yearlyRegular(sheet).out) / 12 : 0;
+  return bills > 0 ? <p>Every day of it is paid out of what you hold, down to the last of it. Nothing is put by for your other bills, which come to <b>{moneySaid(bills)}</b> a month{hasYourStats(world) ? ", and a month with a bill unpaid brings you no Trust" : ""}.</p> : null;
+};
 const CALLED = [["first", "The space tree"], ["further", "Places and people"]];
 
 // Where the page is narrower than the tree (the Advisor open beside it), it goes sideways: by its bar, by the wheel, or dragged. A drag is no press of what it
@@ -102,6 +110,7 @@ export function ResearchCard({ world, player, when, said, pick, onPick, onOthers
       <p>One choice for all of it, on Earth and in space.</p>
       <div className="oh-space-line oh-tree-steps"><div role="group" aria-label="How much you spend on it">{STEPS.map(([key, name]) => <button type="button" key={key} aria-pressed={tree.funding === key} disabled={said.busy} onClick={() => void said.write((was) => withFunding(was, key))}>{name}</button>)}</div></div>
       <p>{tree.funding === "paused" ? "Nothing goes on, and nothing is lost." : <>{tree.funding === "crash" ? "Up to twice as fast, for up to three times the money." : tree.funding === "low" ? "Half as fast, for less than half the money." : "The usual."} {cost > 0 ? <>It costs <b>{moneySaid(cost)}</b> a year now.</> : null}</>}</p>
+      {cost > 0 && <PaidFirst world={world} player={player} />}
       {full > 0 ? <p className="oh-tree-still">{full === under.length && full > 1 ? "All of these come as soon as they ever can" : full === 1 ? (under.length === 1 ? "It comes as soon as it ever can" : "One of these comes as soon as it ever can") : `${full} of these come as soon as they ever can`} with {tree.funding === "crash" ? "Normal" : "Little"} already.</p>
         : atOnce > 0 && <p>{atOnce === under.length && atOnce > 1 ? "All of these come as soon as they ever can." : atOnce === 1 ? (under.length === 1 ? "It comes as soon as it ever can." : "One of these comes as soon as it ever can.") : `${atOnce} of these come as soon as they ever can.`}</p>}
       {short && <p>What you have now pays for {spanSaid(lasts)} of it.</p>}
@@ -146,6 +155,7 @@ function TechCard({ one, world, player, when, said, goal, onPick, onOthers, coun
         {!one.science && <>
           {own && !(still && one.status === "going") ? <div className="oh-space-line"><span>{one.done > 0 ? "Still to go" : "Takes"}</span><b>{spanSaid(own)}</b></div> : null}
           <div className="oh-space-line"><span>Costs</span><b>{moneySaid(costOf(world, one.name, treeOf(world).funding === "paused" ? "standard" : treeOf(world).funding) * 12)} a year{own ? `, ${moneySaid(costFor(world, one.name, own))} in all` : ""}</b></div>
+          <PaidFirst world={world} player={player} />
           {way.length > 1 && <div className="oh-space-line"><span>With all it needs</span><b>{way.length} to find{day ? `, ${spanSaid(daysSince(date, day))}` : ""}</b></div>}
           {still && <p className="oh-tree-still">Your research stands still till you can pay for it.</p>}
           {own && !still && soonest(world, player, one.name, date) ? <p className="oh-space-under">As soon as it can be, whatever you spend.</p> : null}

@@ -51,3 +51,12 @@ Press your ship, press where it goes: two presses, on every zoom from the Earth 
 - A second press on the own ship does nothing, however near a planet is.
 - Coming home to an Earth he had stopped is asked first, as it catches up in one skip.
 - Kept in the save: `him.by` and `him.on`, for a ship sent elsewhere on its way. The AI is told nothing new.
+
+## Small things found in play, mended after
+- "Find me" goes to his ship while it is on its way, picked, with all of its road in the picture (`Game/Space/findHim.js`); without a ship of his own, to the road he is on, and aboard his flagship to the flagship. It showed London.
+- The strip names where he goes as his card does ("Callisto"), not the world that is on ("Jupiter") a line below.
+- A trip of no days is said to be under way till the ship is seen to arrive, as with a fleet (`aloft`).
+- A ship that waits to leave says when, not "Flying round" and "Press where it should go".
+- What the days bring stands below the strip, at the right, and not over it (`Live/liveTime.css`).
+- "Take it back" is the last line of the strip on the day of the order.
+- "Which ship do you fly?" left open while the fleet came in kept the card beside the fleet, over the planets: it goes with the question now (`near/FleetNear.jsx`).

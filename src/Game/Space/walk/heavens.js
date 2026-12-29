@@ -28,7 +28,7 @@ const NEARER = 2.4;
 const AU = Object.freeze({ moon: 1, mercury: 0.387, venus: 0.723, mars: 1.524, ceres: 2.77, jupiter: 5.2, saturn: 9.54, uranus: 19.2, neptune: 30.1, pluto: 39.5 });
 // Air of their own colour: [near the ground, overhead]. The Sun's two that have thick air lose it as they are made liveable; a world of another star keeps its own.
 // Where the light is paler than its suns' own colour, so that its ground looks as it does from space: the moons of the violet giant and of the three other giants made from the owner's models, and the world of glass.
-const PALE = Object.freeze({ "p:r165-8:5": [0.97, 0.95, 0.96], "p:barnards-star:5": [0.9, 0.95, 1], "p:wolf-359:5": [0.95, 0.92, 1], "p:epsilon-indi:3": [1, 0.96, 0.92], "p:kapteyns-star:4": [1, 0.98, 0.93], [GLASS]: [0.93, 0.94, 1] });
+const PALE = Object.freeze({ "p:r165-8:5": [0.97, 0.95, 0.96], "p:barnards-star:5": [0.9, 0.95, 1], "p:wolf-359:5": [1, 0.96, 0.9], "p:epsilon-indi:3": [1, 0.96, 0.92], "p:kapteyns-star:4": [1, 0.98, 0.93], [GLASS]: [0.93, 0.94, 1] });
 const OWN = Object.freeze({ venus: ["#efd9a6", "#cfa45c"], saturn: ["#d08a42", "#8f5420"] });
 const AIRS = Object.freeze([["#c4e2dc", "#3d8b98"], ["#f0dcb4", "#b98f56"], ["#f0ccb8", "#a8675a"], ["#b4cdec", "#2456a4"], ["#dde8c6", "#7c9c78"], ["#e6e0d2", "#8a94a0"], ["#cfe6ee", "#2f7fb4"]]), FIRE = ["#c9714a", "#4c2c24"];
 
@@ -45,6 +45,7 @@ export const heavensOf = (place, bars, { over = null } = {}) => {
   const au = star ? Math.cbrt((star.heavy || 1) * ((world?.year || 365) / 365.25) ** 2) : AU[place] || 1, wide = (kind) => Math.min(0.11, Math.max(0.0036, (0.00465 * NEARER * (kind === "red" ? Math.max(0.12, star.heavy) : WIDE[kind] || 1)) / au));
   // Suns: [{ look, tint, wide (half, in radians), off (from the first: how far round and up, in radians), power }]. Where the first stands is the hour's.
   const suns = [{ look, tint: TINT[look] || TINT.yellow, wide: wide(look), off: [0, 0], power: 1 }]; if (pair) { const side = dice() < 0.5 ? -1 : 1, much = pair === look ? 0.8 : 0.35; suns.push({ look: pair, tint: TINT[pair], wide: Math.max(0.0036, wide(pair === "red" ? "orange" : pair) * (pair === "red" ? 0.5 : 0.8)), off: [side * (9 + 24 * dice()) * DEG, (dice() * 12 - 4) * DEG], power: much }); }
+  suns[0].wide = Math.min(0.11, suns[0].wide * (themeOf(place, bars)?.sky.near || 1));
   // Bodies: [{ skin, dir, wide (half, in radians), pole, spin, rings: null or [colour, from, to, how thick] }].
   const round = dice() * 6.283, own = (OVER[place] || []).map(([skin, half, up, rings = null], n) => ({ skin, wide: half * NEARER * DEG, dir: dirOf(up * DEG, round + n * (0.22 + 0.16 * n)), rings, seed: n + 3 }));
   if (world?.star && world.kind === "giant") { const { globe, bare } = typeOf(world), rings = bare ? null : ringsOver(place), half = (rings ? 5 : 6.5) + 5.5 * dice() ** 1.5; own.push({ skin: globe, wide: half * DEG, dir: dirOf((16 + half + 14 * dice()) * DEG, round), rings, seed: seedOf(place) % 97 }); }
