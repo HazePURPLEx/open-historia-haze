@@ -46,7 +46,6 @@ export const herSide = (world, name, { date = "", him = "him", scene = world.sce
   if (!card && world.circle?.people?.some(p => clean(p.name).toLowerCase() === clean(name).toLowerCase()))
     return "Identity unresolved. Pause for clarification.";
   const current = scene?.with?.length === 1 && clean(scene.with[0]).toLowerCase() === clean(name).toLowerCase();
-  const plan = current && scene.plan && world.schedule?.plans?.find(p => p.id === scene.plan);
   if (group) {
     // Do not concatenate private threads, affair histories or identities into group context.
     const profile = world.household?.profiles?.find(p => clean(p.name).toLowerCase() === clean(name).toLowerCase());
@@ -57,7 +56,6 @@ export const herSide = (world, name, { date = "", him = "him", scene = world.sce
   }
   const cue = card && relationshipContext(world,card,card,{
     date, group, desire, withdrawn, refused, acceptedChoice,
-    place:current ? scene.place || plan?.where || plan?.what : "",
     turn:current ? scene.beats?.length || 0 : 0,
   });
   return partnerLines(world,name,card || {},date,him,cue);
