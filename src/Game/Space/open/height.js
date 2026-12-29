@@ -105,6 +105,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
       ground = mix(its, ground, far); const shore = level + rise * smooth(SHORE, SHORE + 500, off) - 0.5, raised = off > SHORE && Math.abs(level - water) > 1, filled = raised ? smooth(0, 3, shore - ground) : 0; if (raised) ground = Math.max(ground, shore); water = level;
       if (look.springs) { flat = mix(smooth(20, 60, town.beside(p.x, p.z)) * smooth(2, 6, ground - level), flat, smooth(OUT - 600, OUT, off)); less *= far; }
       if (look.sulphur || look.brine) { flat = mix(smooth(110, 420, town.beside(p.x, p.z)), flat, smooth(OUT - 600, OUT, off)); less *= far; }
+      if (look.brine) ground = mix(ground, Math.max(ground, level + 0.3), smooth(0, 60, town.beside(p.x, p.z))); // (No deep water beside his city: this sea has dried up to the salt.)
       if (look.bog) { const steep = mix(lies(town.at, p.x, p.z, its - town.high), 1 - smooth(0.25, 0.55, wild), Math.max(far, filled)); flat = mix(smooth(25, 90, town.beside(p.x, p.z)) * smooth(0.6, 4, ground - level) * steep, flat, smooth(OUT - 600, OUT, off)); less *= far; } }
     if (plain) { it.high = ground - less; return it; }
     if (look.sulphur) { sulphur ||= createSulphur({ ripple, radius, levelOf }); const its = sulphur.at(X, Y, Z, ground - less, less, flat, fine); it.high = its.high; it.water = water; it.patch[0] = its.off; it.patch[1] = its.flow; return it; }

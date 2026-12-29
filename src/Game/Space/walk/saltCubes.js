@@ -24,11 +24,11 @@ const cubeStuff = (all, level) => {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, { level }); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float tone;varying float vTone;varying vec3 vAt,vHere;").replace("#include <project_vertex>", "#include <project_vertex>\nvTone=tone;vHere=position;vAt=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying float vTone;varying vec3 vAt,vHere;uniform float level;uniform sampler2D grain;${SKY}${FAR}`)
-      .replace("#include <color_fragment>", `float deep_=max(0.,level-vAt.y),cloud_=texture2D(grain,vHere.xz*.7+vHere.y*.9).r;vec3 to_=normalize(vAt-cameraPosition);diffuseColor.rgb=mix(vec3(.80,.77,.75),vec3(.95,.935,.92),smoothstep(.35,.65,cloud_))*vTone;
+      .replace("#include <color_fragment>", `float deep_=max(0.,level-vAt.y),cloud_=texture2D(grain,vHere.xz*.7+vHere.y*.9).r;vec3 to_=normalize(vAt-cameraPosition);diffuseColor.rgb=mix(vec3(.80,.77,.75),vec3(.95,.935,.92),smoothstep(.35,.65,cloud_))*vTone*(.80+.40*texture2D(grain,vHere.xz*2.7+vHere.y*3.1+vTone).g);
         // (Just over the brine it is stained by it.)
         diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.,.74,.74),.7*smoothstep(.05,.0,vAt.y-level));diffuseColor.rgb*=exp(-vec3(.26,1.36,.80)*deep_*1.15);`)
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular*=step(level,vAt.y);reflectedLight.indirectSpecular*=step(level,vAt.y);")
-      .replace("#include <opaque_fragment>", `outgoingLight+=diffuseColor.rgb*sunTint*(mix(.60,1.15,step(vAt.y,level))*exp(-max(toSun.y,0.)*3.)*smoothstep(-.06,.10,toSun.y))*(.7+.9*pow(max(dot(to_,toSun),0.),3.));outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
+      .replace("#include <opaque_fragment>", `outgoingLight+=diffuseColor.rgb*mix(sunTint,vec3(.92,.80,.88),.75*step(vAt.y,level))*(mix(.60,1.10,step(vAt.y,level))*exp(-max(toSun.y,0.)*3.)*smoothstep(-.06,.10,toSun.y))*(.7+.9*pow(max(dot(to_,toSun),0.),3.));outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
   }; m.customProgramCacheKey = () => "salt-cubes"; return m;
 };
 /** `all`: what the rest of the picture is drawn with (scene.js). Put `group` in the scene, say whose ground it is with `from({ height, sea, keepOff, seed })` and call `near(x, z)` before each picture: as with the thorns of thorn.js. */
@@ -48,7 +48,7 @@ export const createCubes = (all) => {
         const patch = step(0.44, 0.60, cloudy(x / 5.5 + a, z / 5.5, 91, 3)) * (0.25 + 0.75 * step(0.42, 0.60, cloudy(x / 60 + a, z / 60, 92, 2))); if (hash(i, j, salt) > share * patch || keepOff(x, z) < 8) return null; const y = height(x, z), over = y - sea(x, z); if (over < -0.42 || over > 0.32) return null;
         const size = sizeOf(hash(i, j, salt + 1)) * (over > 0.1 ? 0.6 : 1); return { x, z, y: y - size * 0.06, size, tall: 0.75 + 0.5 * hash(i, j, salt + 2), turn: hash(i, j, salt + 3) * 6.283, kind: Math.floor(hash(i, j, salt + 4) * SHAPES) };
       };
-      fields = [createField({ cell: 0.42, reach: 15, seed: 820, make: row(821, 0.85, (l) => 0.10 + 0.26 * l * l) }), createField({ cell: 1.7, reach: 55, seed: 830, make: row(831, 0.55, (l) => 0.34 + 0.80 * l ** 4) })];
+      fields = [createField({ cell: 0.42, reach: 15, seed: 820, make: row(821, 0.85, (l) => 0.10 + 0.26 * l * l) }), createField({ cell: 1.7, reach: 55, seed: 830, make: row(831, 0.55, (l) => 0.28 + 0.42 * l ** 4) })];
     },
     /** Where nothing may stand: { x, z, r } under his ship, or null. */
     hole(one) { if (Boolean(one) !== Boolean(hole) || (one && Math.hypot(one.x - hole.x, one.z - hole.z) > 1)) last = null; hole = one; },
