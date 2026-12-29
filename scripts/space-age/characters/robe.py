@@ -161,7 +161,7 @@ for s, side in ((1, "L"), (-1, "R")):
             if which == "fine": tints.setdefault(f"hand{side}", []).append(np.repeat(np.clip(np.abs(t_), 0, 1)[:, None], 3, 1))
             else: k = soft(((p_ - o["e"]) @ o["down"]) / LEN, 0.955, 1.03); X = np.zeros((len(p_), len(BONES))); X[:, at["hand" + side]] = k; X[:, at["fore" + side]] = 1 - k; put.setdefault(f"hand{side}", []).append(X)
 # --- shoes, of which one sees little more than the tips ---
-b = shod["shoes"]; bp = raised(b["P"], 1.0); q, g = lighter(bp, b["F"], 3000); piece("boots", q, g, None); fine("boots", bp, b["F"], "deep")
+b = shod["shoes"]; bp = raised(b["P"], 1.0); bf = b["F"][(bp[b["F"]][..., 2] < 0.20).all(1)]; q, g = lighter(*used(bp, bf), 1600); piece("boots", q, g, None); fine("boots", *used(bp, bf), "deep")   # (their shafts would only come through the robe)
 JO = {**joints, **{k: J[k] for k in J if k.startswith(("upperleg01", "lowerleg01", "foot", "toe"))}}
 save = {"names": np.array(list(low)), "joints": json.dumps({k: list(map(float, v)) for k, v in JO.items()}), "bones": np.array(BONES), "sizes": json.dumps({"robe": 0.74, "under": 0.40, "girdle": 0.8, "strings": 0.7, "clasp": 1.2, "swags": 0.9, "sleeveL": 1.0, "sleeveR": 1.0, "handL": 0.62, "handR": 0.62, "boots": 0.22})}
 for to, tag in ((low, "low"), (high, "high")):
