@@ -4,6 +4,14 @@
 import { onBall } from "../world/worldLook.js";
 
 const THEIRS = "#8d9aa6";
+// The part of the ball he sees where the Sun stands higher than `least` (its sine), as a shape on the window. (Row by row across the way to the Sun: from the first point that is lit so to the last.)
+export const litPart = ({ x, y, size, sun }, least) => {
+  const long = Math.hypot(...sun) || 1, [a, b, c] = sun.map((v) => v / long), flat = Math.hypot(a, b), [ux, uy] = flat > 1e-6 ? [a / flat, b / flat] : [1, 0], from = [], to = [];
+  for (let row = -48; row <= 48; row += 1) { const v = Math.sin((row / 96) * Math.PI), half = Math.sqrt(Math.max(0, 1 - v * v)); let first = null, last = 0; for (let n = -40; n <= 40; n += 1) { const u = half * Math.sin((n / 80) * Math.PI); if (u * flat + Math.sqrt(Math.max(0, half * half - u * u)) * c > least) { first ??= u; last = u; } } if (first === null) continue; const at = (u) => [x + (u * ux - v * uy) * size, y - (u * uy + v * ux) * size]; from.push(at(first)); to.push(at(last)); }
+  return [...from, ...to.reverse()];
+};
+// (The light over the land he has picked goes with the day, in as many thin steps: at night only its border is seen.)
+const STEPS = [-0.06, 0.02, 0.1, 0.18, 0.26, 0.34], WASH = 0.16;
 export const createLandsOn = (canvas) => {
   const g = canvas.getContext("2d"); let W = 1, H = 1, ratio = 1, shown = [], blank = true;
   // (What is round the back is brought to the rim, so that a region half out of sight is cut off there; from one such place to the next it goes along the rim, and never straight across the ball. `line` is its border as far as he sees it: the rim itself is nobody's border.)
@@ -19,7 +27,8 @@ export const createLandsOn = (canvas) => {
       blank = false; g.setTransform(ratio, 0, 0, ratio, 0, 0); g.clearRect(0, 0, W, H); shown = rows.map((one) => ({ one, ...outline(one.edge, look) })).filter(({ path }) => path);
       // (Its colour thins out as he comes closer, so that the ground is seen through it: from there its border says whose it is. On the night side it is as dark as the ground: `day`, how much light a region has.)
       const near = Math.min(1, Math.max(0, (look.size / Math.min(W, H) - 0.35) / 0.35)), fill = 0.38 - 0.28 * near;
-      for (const { one, path, day } of shown) { const held = one.colour || (one.others ? THEIRS : ""), lit = one.id === look.over || one.id === look.pick; if (!held && !lit) continue; g.globalAlpha = look.much * (held ? (fill + (one.id === look.over ? 0.08 : 0)) * day : 0.16); g.fillStyle = held || "#ffffff"; g.fill(path); }
+      for (const { one, path, day } of shown) { const held = one.colour || (one.others ? THEIRS : ""), lit = one.id === look.over || one.id === look.pick; if (!held && !lit) continue; if (!held && look.sun) { g.fillStyle = "#ffffff"; g.globalAlpha = (look.much * WASH) / STEPS.length; for (const least of STEPS) { const part = litPart(look, least); if (part.length < 3) continue; const cut = new Path2D(); part.forEach(([px, py], n) => (n ? cut.lineTo(px, py) : cut.moveTo(px, py))); g.save(); g.clip(cut); g.fill(path); g.restore(); } continue; }
+        g.globalAlpha = look.much * (held ? (fill + (one.id === look.over ? 0.08 : 0)) * day : WASH); g.fillStyle = held || "#ffffff"; g.fill(path); }
       g.lineJoin = "round"; g.globalAlpha = look.much * 0.75; g.lineWidth = Math.min(2, 0.8 + look.size / 900); g.strokeStyle = "rgba(12,10,9,.85)"; for (const { line } of shown) g.stroke(line);
       if (near > 0) for (const { one, path, line, day } of shown) { const held = one.colour || (one.others ? THEIRS : ""); if (!held) continue; g.save(); g.clip(path); g.globalAlpha = look.much * near * 0.75 * day; g.lineWidth = 9; g.strokeStyle = held; g.stroke(line); g.restore(); }
       const picked = shown.find(({ one }) => one.id === look.pick); if (picked) { g.globalAlpha = look.much; g.lineWidth = 2.5; g.strokeStyle = "#ffd98a"; g.stroke(picked.line); } g.globalAlpha = 1;
