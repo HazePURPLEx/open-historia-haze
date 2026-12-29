@@ -24,6 +24,11 @@ export const createSolid = () => {
   };
   const tiles = new Map(), tileOf = (i, j) => (Math.floor(i / SIDE) + 4096) * 8192 + Math.floor(j / SIDE) + 4096, within = (n) => ((n % SIDE) + SIDE) % SIDE;
   const mark = (i, j) => { const key = tileOf(i, j); let tile = tiles.get(key); if (!tile) tiles.set(key, (tile = new Uint8Array(SIDE * SIDE))); tile[within(j) * SIDE + within(i)] = 1; }, taken = (i, j) => tiles.get(tileOf(i, j))?.[within(j) * SIDE + within(i)] === 1;
+  // The low steps one goes up without noticing, such as the slab a tower stands on: how high each square of the ground lies, where it isn't the ground itself. (Centimetres. What lies as flat as this and lower than a shin is stood on, not walked against.)
+  const slabs = new Map(), slab = (p, a, b, c) => {
+    const y = Math.max(p[a + 1], p[b + 1], p[c + 1]), ux = p[b] - p[a], uz = p[b + 2] - p[a + 2], vx = p[c] - p[a], vz = p[c + 2] - p[a + 2], d = ux * vz - vx * uz; if (y - Math.min(p[a + 1], p[b + 1], p[c + 1]) > 0.02 || Math.abs(d) < 1e-6) return; const j1 = Math.floor(Math.max(p[a + 2], p[b + 2], p[c + 2]) / CELL), i1 = Math.floor(Math.max(p[a], p[b], p[c]) / CELL);
+    for (let i = Math.floor(Math.min(p[a], p[b], p[c]) / CELL); i <= i1; i += 1) for (let j = Math.floor(Math.min(p[a + 2], p[b + 2], p[c + 2]) / CELL); j <= j1; j += 1) { const x = (i + 0.5) * CELL - p[a], z = (j + 0.5) * CELL - p[a + 2], q = (x * vz - vx * z) / d, r = (ux * z - x * uz) / d; if (q < 0 || r < 0 || q + r > 1) continue; const key = tileOf(i, j), at = within(j) * SIDE + within(i); let tile = slabs.get(key); if (!tile) slabs.set(key, (tile = new Uint8Array(SIDE * SIDE))); tile[at] = Math.max(tile[at], Math.round(y * 100)); }
+  };
   const line = (ax, az, bx, bz) => { const steps = Math.max(1, Math.ceil((Math.hypot(bx - ax, bz - az) / CELL) * 1.6)); for (let n = 0; n <= steps; n += 1) { const t = n / steps; mark(Math.floor((ax + (bx - ax) * t) / CELL), Math.floor((az + (bz - az) * t) / CELL)); } };
   const made = {
     line, taken: (x, z) => taken(Math.floor(x / CELL), Math.floor(z / CELL)), get size() { return tiles.size * TILE * TILE; },
@@ -43,6 +48,7 @@ export const createSolid = () => {
         for (let k = 0; k < 3; k += 1) p[k] = index[n + k] * 3; const [a, b, c] = p, ya = position[a + 1], yb = position[b + 1], yc = position[c + 1], water = stuff[index[n] * 4] === KIND.water;
         // (What begins above 8 metres stands on something that is marked already.)
         if (water || (Math.max(ya, yb, yc) >= WIDER && Math.min(ya, yb, yc) < WIDER * MANY)) fill(position, a, b, c, water);
+        if (!water && Math.min(ya, yb, yc) > 0.03 && Math.max(ya, yb, yc) < LOW) slab(position, a, b, c);
         if (!water && (Math.max(ya, yb, yc) < low || Math.min(ya, yb, yc) > high)) continue;
         // The part of the triangle between low and high, seen from above: its outline is enough, for nobody gets inside it.
         let many = 0; const put = (x, z) => { cut[many * 2] = x; cut[many * 2 + 1] = z; many += 1; };
@@ -51,6 +57,8 @@ export const createSolid = () => {
       }
       return made;
     },
+    /** How much higher than the ground somebody stands at x, z: on a slab, a low step. */
+    step: (x, z) => { const i = Math.floor(x / CELL), j = Math.floor(z / CELL); return (slabs.get(tileOf(i, j))?.[within(j) * SIDE + within(i)] || 0) / 100; },
     /** What he would stand on at x, z, off the ground: the highest thing no higher than a step above y. -Infinity where there is nothing. */
     floor(x, z, y) { let best = -Infinity; const under = between(WIDER, y + LOW - WIDER); if (under) for (const dx of [-FEET, FEET]) for (const dz of [-FEET, FEET]) { const bits = risen(Math.floor((x + dx) / WIDER), Math.floor((z + dz) / WIDER)) & under; if (bits) best = Math.max(best, (32 - Math.clz32(bits)) * WIDER); } return best; },
     /** Whether something is over his head at x, z, with his feet at y. */

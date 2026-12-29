@@ -171,9 +171,10 @@ export const createShip = (key, { shades = true, shadow = SHADOW, make = MAKE[ke
   return {
     key, group, muzzles, long: made.long, legs: made.legs, over: made.over,
     // `burn`: how hard its engines go, 0 to 1 (more with a boost). `open`: how far its blades are, 0 to 1. `charge`: how hot its gun is. `earth`: the way down to the world he is over, and `below` the colour of the light it sends up.
-    set: ({ burn, open = 0, charge = 0, sun, eye, earth, below = null, seconds }) => {
-      all.burn.value = Math.min(1.25, burn); all.charge.value = charge; all.sun.value.copy(sun); all.eye.value.copy(eye); all.earth.value.copy(earth); if (below) all.below.value.copy(below); all.seconds.value = seconds; made.opens?.(open);
-      for (const { flame, r, long } of engines) { flame.scale.set(r * 0.9, r * 0.9, r * 9 * long * (0.05 + burn)); flame.visible = burn > 0.01; }
+    // `far`: how many times as far off as usual he looks at it from (behind.js): its flames are larger then, and never quite out, or the ship would be lost before a sun.
+    set: ({ burn, far = 1, open = 0, charge = 0, sun, eye, earth, below = null, seconds }) => {
+      const goes = Math.max(burn, Math.min(0.5, (far - 1) * 0.08)); all.burn.value = Math.min(1.25, goes); all.charge.value = charge; all.sun.value.copy(sun); all.eye.value.copy(eye); all.earth.value.copy(earth); if (below) all.below.value.copy(below); all.seconds.value = seconds; made.opens?.(open);
+      for (const { flame, r, long } of engines) { const wide = r * (0.9 + 0.28 * (far - 1)); flame.scale.set(wide, wide, r * 9 * long * (0.05 + goes) * (1 + 0.3 * (far - 1))); flame.visible = goes > 0.01; }
       group.updateMatrixWorld(true); all.glow.value.copy(muzzles[0]).applyMatrix4(group.matrixWorld);
     },
     shade: (renderer) => {

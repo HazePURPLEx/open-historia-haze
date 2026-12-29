@@ -17,7 +17,7 @@ The picture has the whole screen. One Menu button at the bottom left (or Tab) ho
 - A page pressed in the menu while it is open stays open; its × shuts it. A map or a page of Space pressed there shuts the page that is open.
 - The game's name, yours and the date stood twice at the top: only the date is left. Pressing it opens the Events.
 - 100% in Interface size is now 14 pixels where it was 16, also for somebody who chose another size before. Letters stop shrinking at 11.5 pixels.
-- Business lists eight companies at most on its small card; More has them all. Money stands short there (£73bn); the books have every pound.
+- In the list of companies money stands short (£73bn); the books have every pound.
 - The path at the top left names the place and the one above it, no further.
 - What a map does for space is one line on it, and all of it under the mouse.
 - On the Atlas, which is light, the date, the path, Menu and the zoom buttons stand on dark plates.
@@ -27,12 +27,29 @@ The picture has the whole screen. One Menu button at the bottom left (or Tab) ho
 - Near a world the ship's name stands above it on the map, so it never lies on a base's name.
 - While flying, the bar of keys along the bottom goes after twenty seconds and leaves the word "Keys", which brings it back. It is also there again after the map or the menus. On foot the keys stay as they were.
 
+### 29 December: buttons back, large pages, moved by hand
+
+The owner: some of the buttons belong along the bottom, the Advisor and the maps at the right; the pages were better when they opened large; and one should be able to move them.
+
+- Along the bottom: Menu, Phone, People and Actions at the left; Political, Atlas, Space and the Advisor at the right. The Menu's own list is as it was. A new map joins the row by its key in `MAPS` (`menu/Menu.jsx`).
+- You, People, Business, Power, Science and Actions open as before the clear view. Business no longer has a small card of its own.
+
+Decided by us:
+
+- A page pressed again in the row shuts, as on the old bar. A map pressed there shuts the page over it.
+- Where the names have no room (a narrow window with the Advisor open) the row shows pictures only.
+- The Political map's zoom buttons, and whose maps the Atlas has, stand over the row. So does the War room's button, at the left.
+- On a window up to 1720 pixels wide a page begins under the date, so that its × is free.
+- A country's card on the Political map ends over the zoom buttons.
+- With the menus open over a flight or a walk, a page begins under "Back to your ship". A press in the row shuts the Menu's list.
+- Each page keeps its own place, on that computer. The family tree, which is wider, has one of its own. A page moved down gets lower, so that all of it can still be read; some of its bar always stays on the screen. This holds in country games too. Not on a phone.
+
 ## What changed
 - `src/Game/GameUI/menu/`: `Menu.jsx` the button and its list, `clear.js` whether it applies (`useClear`, and the class `oh-clear` on the page), `offers.js` how the maps' switch, the phone, Search and the way out tell the menu what they have, `icons.jsx`, `menu.css` (also the windows and the Political map while it is clear).
 - `src/Game/Space/near/`: `nearSaid.js` what a card says and its few buttons, `NearCard.jsx`, `FleetNear.jsx`, `ShipNear.jsx` (his own ship), `useBeside.js` where it stands, `near.css`.
 - `src/Game/GameUI/window/rows.js`: a long card as rows. It reads the card's own parts, so a new part is a row without doing anything.
 - `src/Game/Space/waiting.js`: how many things wait on each page of Space, and whether there is a Crew page, for the menu and the tabs.
-- `src/Game/GameUI/business/BusinessNear.jsx`: Business small; the window itself is as it was.
+- `src/Game/GameUI/window/place.js`: moving a window by its bar.
 - `src/runtime/interfaceSize.js`: `USUAL_SCALE`.
 
 **To add something to the small card in Space:** one more in `acts` of `nearSaid.js`, opening a part of the full card by its `data-form`. To add a page to the menu: `PAGES` or `SPACE` in `Menu.jsx`.

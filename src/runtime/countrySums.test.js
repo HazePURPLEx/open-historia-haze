@@ -160,3 +160,20 @@ test("of the news a skip tells, the two largest on one part count; what his Acti
   assert.ok(stats.some((one) => one.his) && stats.some((one) => one.stat === "order"));
   assert.deepEqual(withNewsCapped([push("stability", "huge"), push("order", "huge"), push("order", "large"), push("unity", "small")]).stats.map((one) => [one.stat, one.size]), [["stability", "huge"], ["order", "huge"], ["unity", "small"]], "a headline is each of its parts");
 });
+
+test("only identical country figures without pushes can share a day's calculation", () => {
+  const cache = new Map(), date = "2016-01-02";
+  const first = begun();
+  const check = (world, pushes = []) => {
+    const result = withSumsAt(world, UK, date, pushes, cache);
+    assert.deepEqual(result, withSumsAt(world, UK, date, pushes));
+    return result.countrySums[0];
+  };
+  const original = check(first);
+  assert.equal(check({ ...structuredClone(first), other: true }), original);
+  const push = { date, country: UK, stat: "support", to: 73 };
+  assert.notDeepEqual(check(first, [push]), original);
+  const changed = withSumsAt(first, UK, "2016-01-01", [push]);
+  assert.notDeepEqual(check(changed), original);
+  assert.deepEqual(check(first), original);
+});

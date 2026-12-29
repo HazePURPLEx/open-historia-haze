@@ -12,6 +12,7 @@ await build({ ...how, entryPoints: [path.join(here, "page.js")], outfile: path.j
 await build({ ...how, entryPoints: ["laying-worker", "mixing-worker"].map((name) => path.join(root, "src/SceneMaker/js/people", `${name}.js`)), outdir: out });
 await build({ ...how, entryPoints: [path.join(root, "src/Game/Space/open/worker.js")], outfile: path.join(out, "ground-worker.js") });
 fs.copyFileSync(path.join(here, "index.html"), path.join(out, "index.html")); for (const world of ["mars", "moon"]) fs.cpSync(path.join(root, "public", world), path.join(out, world), { recursive: true });
+for (const own of ["wild", "ground", "surfaces", "parts"]) fs.cpSync(path.join(root, "public/earth"), path.join(out, "earth"), { recursive: true });
 for (const own of ["wild", "ground", "surfaces", "parts"]) fs.cpSync(path.join(root, "public/space-age", own), path.join(out, "space-age", own), { recursive: true });
 for (const file of JSON.parse(fs.readFileSync(path.join(here, "people.json"), "utf8"))) { fs.mkdirSync(path.dirname(path.join(out, "assets", file)), { recursive: true }); fs.copyFileSync(path.join(from, file), path.join(out, "assets", file)); }
 console.log(out);

@@ -1,5 +1,5 @@
 /*! Open Historia — the round city of the Kessari: what stands where, and how high the desert lies © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Nothing in the game opens this yet. Pure, metres, x east and z south. The whole city stands level at 0 on a round drum of stone, and the desert lies round it at LOW. From the
+// Opened by Game/Space/cities/. Pure, metres, x east and z south. The whole city stands level at 0 on a round drum of stone, and the desert lies round it at LOW. From the
 // middle outwards: the House of Shares, the square with its warm stones, the first ring of houses, the bazaar all the way round, the second ring, and the terrace with its arches.
 import { hash, mix, step } from "../../ground/land.js";
 

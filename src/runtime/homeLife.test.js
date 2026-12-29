@@ -69,3 +69,14 @@ test("travel capability, home equipment, competing invitations, pause and undo",
   assert.equal(undone.household.routines,undefined);
   assert.equal(undone.schedule.entries.length,0);
 });
+
+test("up in space his family evenings are only with those who are there",()=>{
+  const child={id:"c",name:"Rose",mother:"Mia",born:"2015-05-01",care:{active:true}};
+  const there=(names,where)=>{ const w=make(); w.household.children=[child]; w.household.pregnancies=[]; w.schedule={...w.schedule,plans:[],away:[],there:[{date:start,until:"",where:"Mars Base, on Mars",with:names}]}; if(where) w.circle.people[0].where=where; return settleHome(reserve(w),start,end).household; };
+  const alone=there([]);
+  assert.equal(alone.children[0].care.visits||0,0);
+  assert.equal(alone.routines[0].kept,0);
+  assert.equal(there(["Mia"]).children[0].care.visits,30);
+  assert.equal(there([],"Mars Base, on Mars").children[0].care.visits,30);
+  assert.equal(there(["Ada"]).children[0].care.visits||0,0);
+});

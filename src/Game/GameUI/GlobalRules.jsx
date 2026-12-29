@@ -10,7 +10,7 @@ import { adminNow, adminOpen, adminStep, askAdmin, draftAdded, draftAlways, draf
 import { saveTextToDisk } from "../../runtime/saveFile.js";
 import { acceptFor } from "../../runtime/fileAccept.js";
 import { uiString } from "../../runtime/translator.js";
-import RuleRow, { Padlock } from "./RuleRow.jsx";
+import RuleRow, { Mark, Padlock } from "./RuleRow.jsx";
 
 export const useAdmin = () => { const admin = useSyncExternalStore(onAdmin, adminNow, adminNow); useEffect(() => { if (!admin) void askAdmin(); }, [admin]); return admin; };
 // One step at a time, with what went wrong said where it was asked.
@@ -33,6 +33,18 @@ export function AdminBar({ admin, global = false }) {
 
 // One that is always on. In the admin's words it is told with its title in front (locks.js alwaysBlock), and the page says so.
 const alwaysOn = (words) => <><span className="oh-built-rule-fixed">Always on</span>{words && <small>The AI is told this as it stands here, the title in front included.</small>}</>;
+// One of the two that are the admin's to write, while it is empty: a box to write in, and none of the game's own words in the way ("remove those pre-lines i
+// want to enter my own", HazePURPLEx, 2026-12-29). That a usual rule holds until then is said, and its words are behind "Show it".
+function EmptyRule({ lead, name, until, busy, onKeep }) {
+  const [words, setWords] = useState(""), [shown, setShown] = useState(false);
+  return <li className="oh-built-rule">{lead}<div className="oh-built-rule-body">
+    <p data-no-translate>{name}</p>
+    <textarea rows={2} data-no-translate aria-label={uiString("Your words for this rule")} placeholder={uiString("Write your rule here")} value={words} onChange={(event) => setWords(event.target.value)} />
+    <div className="oh-built-rule-does"><Mark /><button type="button" disabled={busy || !words.trim()} onClick={() => onKeep(words.trim())}>Keep</button>
+      <small>The usual rule holds until you write this.</small><button type="button" aria-expanded={shown} onClick={() => setShown(!shown)}>{shown ? "Hide it" : "Show it"}</button>{shown && <small><q data-no-translate>{until}</q></small>}</div>
+  </div></li>;
+}
+
 export default function GlobalRules({ admin, catalog, busy: pageBusy }) {
   useSyncExternalStore(onGlobalRules, globalTurn, globalTurn);
   const asAdmin = adminOpen(admin), here = globalRules(), draft = asAdmin ? admin.admin.draft : null, now = draft ? readGlobalRules(draft) : here;
@@ -46,7 +58,7 @@ export default function GlobalRules({ admin, catalog, busy: pageBusy }) {
     <Wrong text={error} />
     <ul>
       {ALWAYS_ON.map(({ id, name }) => <RuleRow key={id} lead={lead} name={now.always[id] ? name : ""} text={now.always[id] ?? alwaysUsual(id)} usual={alwaysUsual(id)} words={now.always[id]} marks={["words", "check"]} busy={busy} can={may({ change: true, putBack: true })} onChange={(said) => run(() => draftAlways(id, said))} notes={alwaysOn(now.always[id])} />)}
-      {TO_WRITE.map(({ id, name, until }) => <RuleRow key={id} lead={lead} name={name} text="" usual="" words={now.always[id]} busy={busy} changeLabel={now.always[id] ? "Change" : "Write it"} can={may({ change: true, remove: Boolean(now.always[id]) })} onChange={(said) => run(() => draftAlways(id, said || null))} notes={now.always[id] ? alwaysOn(true) : <small><span>Not written yet: that is for the owner of the game. An empty rule doesn't mean it is allowed. Until it is written, the AI is told:</span> <q data-no-translate>{until}</q></small>} />)}
+      {TO_WRITE.map(({ id, name, until }) => asAdmin && !now.always[id] ? <EmptyRule key={id} lead={lead} name={name} until={until} busy={busy} onKeep={(said) => run(() => draftAlways(id, said))} /> : <RuleRow key={id} lead={lead} name={name} text="" usual="" words={now.always[id]} busy={busy} can={may({ change: true, remove: Boolean(now.always[id]) })} onChange={(said) => run(() => draftAlways(id, said || null))} notes={now.always[id] ? alwaysOn(true) : <small><span>Not written yet: that is for the owner of the game. An empty rule doesn't mean it is allowed. Until it is written, the AI is told:</span> <q data-no-translate>{until}</q></small>} />)}
       {Object.entries(now.rules).map(([id, words]) => {
         const rule = known.get(id);
         // (A rule whose text in the game is another one now has another id: said, and never dropped in silence.)

@@ -69,7 +69,323 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
-  // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.30 get their line here until this one has reached players.
+  // The town of the green Liss (Game/Space/cities/) and the stations of seven more peoples (runtime/space/age/races.js STATIONS).
+  {
+    id: "2027-01-stations-of-the-peoples",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "More of the great peoples to visit",
+      items: [
+        "The green Liss have a town high up on the boughs of trees as thick as houses. Meet them, land on their world and walk into it from your ship.",
+        "Meetings have more company: a guard and a scout stand beside Thaleira, a soldier beside Nyvaren, a scholar beside the Ennu and an armoured breaker behind the Orrukai captain.",
+        "Seven more peoples have a station over their home world: the Naiun, the Velune, the green Liss, the Hurn, the Ouranth, the Ordin and the Thrum. Dock there and walk down their streets.",
+        "Some have a place of their own on their station: a Tidemother, a scholar, a cup bearer and a guard of the Liss, a mask maker of the Kessari, and the keeper of the oldest tree of the green Liss.",
+        "In the station of the Ouranth nearly everybody is asleep behind violet glass. A few keep watch, and they are glad of a guest.",
+        "Nobody can talk to the Thrum. On the moon they have hollowed out you can only look round, and they look back.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Three worlds each with one theme (docs/integration/worlds/world-themes.md).
+  {
+    id: "2027-01-three-worlds",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "threeWorlds",
+      scene: "coral",
+      title: "A coral land",
+      lead: "On Tau Ceti III the reefs grow on dry land. Fly there, get out of your ship and walk among them.",
+      sections: [
+        { heading: "What grows there", icon: "leaf", items: ["Table corals as wide as a street, sea fans, horns and pipes, in bone white and coral red.", "Kindle bushes glow like embers after dusk. The Gaper is rare, and there is a fire in its throat."] },
+        { heading: "Woods with open ground", icon: "map", items: ["On green worlds trees and corals stand together in groups now, with open ground between them.", "The more life a world has, the larger its woods grow."] },
+      ],
+    }, {
+      theme: "threeWorlds",
+      scene: "light",
+      title: "Living light",
+      lead: "Eta Cassiopeiae IV is quiet and mossy by day. When the sun goes down everything that lives there begins to shine.",
+      sections: [
+        { heading: "Stay until dusk", icon: "moon", items: ["A light comes on at the end of every thread of the lantern clocks, and the ground lights up under them.", "A cratered moon hangs over it all, large enough to count its lakes."] },
+        { heading: "New in the book of life", icon: "book", items: ["All twelve plants of the coral land and of this one have a page with a picture.", "You can give each of them a name of your own."] },
+      ],
+    }, {
+      theme: "threeWorlds",
+      scene: "works",
+      title: "The lost works",
+      lead: "On Lalande 21185 III robots build, haul and mend all day. Whoever they did it for is long gone, and nobody has told them to stop.",
+      sections: [
+        { heading: "What still goes on", icon: "gear", items: ["Machines as high as towers carry their load to and fro and never set it down.", "Cranes stand over frames that nobody moves into, and carriers drive round and round."] },
+        { heading: "Who you meet", icon: "people", items: ["Nurses go from one empty bed to the next. A guard walks round a pen with nothing in it.", "A row of keepers waits in its docks while one of them looks each over.", "None of them wants anything from you."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // The fighter that flies with the fleets (scripts/space-age/ship-looks/fighter.py). The small things of the version after 0.0.32 get their banners here until it has reached players.
+  {
+    id: "2027-01-fleet-fighter",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The fighters of your fleets",
+      items: [
+        "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
+        "Size, speed and guns are as before.",
+      ],
+    }, {
+      title: "People walk like people",
+      items: [
+        "People in the cities, harbours and ships of space walk naturally now: the leg they stand on straightens, the heel comes down first, and the arms swing by their sides.",
+        "Heavy people hold their hands clear of their hips, and when somebody stands about, their arms hang loose.",
+        "Nobody loses their feet any more: wide trousers follow each leg, there is a leg under a long dress when somebody runs, and people stand on the raised paving by the towers, not in it.",
+      ],
+    }],
+  },
+  // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
+  // The controls of a ship on its way (Game/Space/fly/FleetFlight.jsx, runtime/space/age/helm.js).
+  {
+    id: "2027-01-take-control",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Take control",
+      items: [
+        "Press your own ship or a fleet while it flies to another planet or another star, then Take control. You sit in it right where it is, on the same day.",
+        "In a fleet you pick which ship you fly. The rest of the fleet stays round you wherever you go.",
+        "Fly anywhere round the Sun, or through the open space between the stars. Let go, and the ship carries on by itself to where it was sent, from where you left it.",
+        "Swap from one ship to another whenever you like: press M for the map, pick the next one, and take control.",
+      ],
+    }, {
+      title: "Two ships, built anew",
+      items: [
+        "The Raptor, the small fighter you can buy, is built anew plate by plate. It stays sharp however near you come, and its pilot sits before lit screens.",
+        "Its tips and rims are orange now, like the marks on your other ships. It flies and shoots just as before.",
+        "The Hurn's warship is hammered iron now: thick scales with embers glowing between them, horns, and a forge on either side.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Suits for whoever is outside where there is no air (docs/integration/worlds/human-look.md).
+  {
+    id: "2026-12-space-suits",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Space suits",
+      items: [
+        "Where there is no air, people work outside in space suits: workers at the mine, pilots on the landing field, guards at the garrison.",
+        "You see their face through the glass, and you can walk up to them and talk.",
+        "The dust on a suit has the colour of the ground there.",
+        "The same suits hang in the lit racks beside the doors.",
+      ],
+      button: "Out you go",
+    }],
+  },
+  // docs/integration/worlds/clothes.md: clothes made from found models. The next sets get their lines here until this one has reached players.
+  // Ordinary evenings with somebody (GameUI/evening/, runtime/talk/evening.js).
+  {
+    id: "2027-01-evenings",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "An evening together",
+      items: [
+        "Spend an evening with your partner or a friend. You see the two of you in a bar or on the sofa: sit down, dance, hug, kiss, or say whatever you like.",
+        "Start one from a date in your week, from somebody's page in People, from the phone, or with Take her out on The Net.",
+        "It works in space too. Talk to somebody you know on a walk through your colony, or to your crew aboard your ship, and press Spend the evening.",
+        "Whether they say yes depends on how close you are. Only what you say to them uses the AI.",
+        "Go to my place takes a partner home with you. Start a scene is now on The bedroom page in People.",
+      ],
+    }, {
+      title: "New clothes in the Editor",
+      items: [
+        "A red top off the shoulder, with black thorns, laces at the side and wide flared sleeves. It is for women, in the Editor under Clothes.",
+        "Dark flared jeans with red panels and worn patches, with a belt and a chain of their own.",
+        "Both come in their own colours. Only you put them on somebody: people the game dresses by itself never wear them.",
+      ],
+    }],
+  },
+  // The faults of the long test games of 0.0.30 (docs/integration/space-age/long-games-mended.md).
+  {
+    id: "2027-01-long-games-mended",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Mended after long games",
+      items: [
+        "A list of people to choose a governor or an admiral from now says what each of them does for you already, and that they would leave it.",
+        "The card of a fleet says one thing about where it is and where it goes. While it still loads, it says on which day it leaves.",
+        "The three who offer to lead a fleet keep their home towns for as long as they offer.",
+        "When a world you make green is finished, you are told so once. Its Builders stop burning fuel and wait there for your next order.",
+        "Research you have no money for stands still from the first day, and nothing of it is done for free.",
+        "The names of flying fleets stay on the screen, clear of their cards, and the words in the space tree are whole beside the Events. The Moon's south pole is no longer smeared from above.",
+        "When somebody opens their mouth wide, a strip of neck no longer shows under the jaw.",
+      ],
+    }],
+  },
+  // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.31 get their line here until this one has reached players.
+  {
+    id: "2026-12-newest-faces",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The newest faces in the Editor",
+      items: [
+        "Celeste, 28, with warm brown eyes, strong dark brows and red lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+      ],
+    }],
+  },
+  // The Earth as a ball, and his ship landing on it (Game/Globe/, Game/Space/open/relief.js, docs/integration/earth-globe/); the Earth as one large page (Game/Space/earth/EarthPanel.jsx), the buttons and pages of the clear view (menu/Menu.jsx), and a race on everybody's name (GameUI/raceTag.jsx).
+  {
+    id: "2027-01-earth-globe",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The Earth as a globe",
+      items: [
+        "Press Globe at the bottom right, beside Political and Atlas. There is the whole Earth, turning under your pointer, with real satellite pictures for its ground.",
+        "Zoom from far out in space down to a single country. The nearer you come, the finer the ground gets: mountains, rivers, deserts and forests.",
+        "Every country is on it with its borders and its name, and so are the wars: the zones being fought over, and the armies as they move.",
+        "Click a country or a province for the same card as on the Political map. The colours at the top, such as People or Economy, work here too.",
+        "Zoom out past the whole Earth and you are in space. Come back down and you land on the globe again.",
+        "Political, Atlas and The Net are still there, just as they were.",
+      ],
+    }, {
+      title: "Land on the real Earth",
+      items: [
+        "In your own ship you can now fly down to the Earth and land anywhere on solid ground. The mountains, valleys, coasts and canyons are the real ones, in their real places.",
+        "Get out and walk: snow on the high peaks, firs where it is cool, woods and grass where it is mild, bare rock where it is steep. It is day or night there as it really would be.",
+        "Deserts have seas of sand with dunes, woods have edges and clearings, and the sea breaks white along its shores.",
+        "Your ship stays where you left it. The shapes of the land come over the internet as you fly; without it you land on simpler ground.",
+      ],
+    }, {
+      title: "The Earth on one large page",
+      items: [
+        "Press the Earth in space and all you have there opens on one large page: your ship, satellites, stations, launch site and port, each with its picture.",
+        "Being built now shows every station and ship on its way, how far it is and the day it is ready.",
+        "Build something new has a picture and a price for all you can put up round the Earth. Each part has a page of its own down the side.",
+        "What your satellites do for you is counted for them alone. Before, Watching also took credit for what your research did for your soldiers.",
+        "Close the small card beside a planet and a press on that planet brings it back.",
+      ],
+    }, {
+      title: "Know what comes next in space",
+      items: [
+        "The solar system's small card says what you need next. Press it and you are where it is done.",
+        "Earth stands at the top left wherever you are in space: one press and you are home.",
+        "A world you can't go to yet lists what it takes, with the time or the price of each step, and one button does the next.",
+        "When you are on another world, Find me in the menu shows you that world.",
+      ],
+    }, {
+      title: "Closer to hand",
+      items: [
+        "Phone, People and Actions stand beside Menu again. The maps and the Advisor stand at the bottom right.",
+        "You, People, Business, Power, Science and Actions open large again, with their pages down the side.",
+        "Take a page by the bar with its name and put it where you like. It opens there next time.",
+        "The small cards on the maps stay as they are.",
+        "Skipping a year is quicker in a game with companies.",
+      ],
+    }, {
+      title: "Everybody has a race",
+      items: [
+        "A tag with somebody's race stands beside Adult, Child or Ageless, on their page and on their contact card: Human, Liss, Hurn, Berrotur and every other people.",
+        "To change it, open somebody's page, press Edit, tick Not human and choose a race.",
+        "Make a race of your own there or in the Editor, with a name and a colour.",
+        "In the Editor, under Face, the faces can be sorted by race, and you choose which ones are in a race of your own. Any face still goes on anybody.",
+      ],
+    }],
+  },
+  // One theme for each world: the third (docs/integration/space-age/next/world-themes.md); where people work (walk/, ground/buildings.js); the night quarter (walk/towers.js); starlight (land/scene.js).
+  {
+    id: "2027-01-frozen-sea",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Walk in the cities of other peoples",
+      items: [
+        "Land on the home world of the Kessari, the Naiun or the Velune once you have met them, and walk into their city from your ship.",
+        "The Kessari live in a round city of bronze in the desert, with a bazaar all the way round it.",
+        "The city of the Naiun stands at the bottom of a dark sea, round a great tree that lights it.",
+        "The town of the Velune floats in a dusk that never ends, and the First Lamp burns in the middle of it.",
+        "Their people are about in the streets. Stop somebody and hear what they have to say.",
+      ],
+      button: "To the stars",
+    }, {
+      title: "A frozen sea",
+      items: [
+        "Proxima Centauri III, the nearest frozen world round another star, is a sea under great plates of ice, with blue cracks between them that you see from space.",
+        "Land there and walk through canyons of blue ice, between walls pushed up where two plates meet.",
+        "Blades of clear blue ice stand on the plates, some of them as tall as a house.",
+        "By night light shines up through the ice of the cracks.",
+        "Rimehorns graze there, great beasts with a ridge of ice on their backs. A pack of hoarwolves goes round each herd, and when it closes in the herd stands together, horns outward.",
+        "Now and then a rift spider sits beside a crack, waiting. None of them wants anything from you, and all three stand in the book of life.",
+        "On the map, bare ground now looks as it does when you stand on it: Mars is red brown and no longer glowing orange, and the woods of the swamp planet Delta Pavonis III are teal and violet.",
+      ],
+    }, {
+      title: "Mines, building sites and your first camp",
+      items: [
+        "The mine has rock cut in layers, heaps of what was dug up, a frame with its wheels over the shaft, conveyor bands and loaded lorries.",
+        "Where something is being built, a crane has a wall on its hook, and the house goes up behind scaffolds.",
+        "The first camp has round huts with windows, a tunnel between them, solar panels, and the ship your people came in, standing on its four legs.",
+        "Crates, barrels and machines stand about as people leave them, some strapped to pallets, and the shipyard has a crane of steel that rides over the ship.",
+        "Gun towers stand at landing fields and garrisons, and white patrol robots on tracks go round the streets.",
+        "Streets are paved in the colour of their own world, trees are fuller, and shadows have soft edges.",
+      ],
+    }, {
+      title: "The night quarter in your city's colours",
+      items: [
+        "The night quarter of your great cities is dark grey metal and dark glass now, with blue lines of light.",
+        "The great pictures on its towers glow in cool blue, and a few in orange.",
+        "From high up you see it in the same colours, on the same pale paving as the streets around it.",
+      ],
+    }, {
+      title: "Nights you can see in",
+      items: [
+        "Land by night on a world with air and the stars give a little light, so you see where you set down.",
+        "A land you press on the night side of a world no longer turns into a flat grey patch.",
+      ],
+    }],
+  },
+  // The Rookery, the Long Winter, the Mirror Shore and the Errant Moon with new bodies (docs/integration/space-weapons/README.md).
+  {
+    id: "2027-01-superweapons-anew",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Superweapons, built anew",
+      items: [
+        "The Rookery is a new ship: two armoured hulls five kilometres long, and between them one lit hangar with sixty-eight bays.",
+        "Fly up to its side and look in: small craft stand on the floors and hang from the ceilings, and flocks of them come and go.",
+        "The Long Winter now opens like a shutter: sixteen black sails turn out of an armoured hub, and the star burns through the gaps between them.",
+        "The Mirror Shore is a dark armoured shell round a whole star, bright as fire inside, with towers and guns along its coasts.",
+        "The Errant Moon has new gun towers with four barrels each, and white and blue lights like your other ships.",
+      ],
+    }, {
+      title: "Strikes you can feel",
+      items: [
+        "The Comet Rain's strikes look like the Long Stone's now: each comet throws up dust and rock, a wave runs over the ground, and the crater glows white hot and slowly cools.",
+        "The Falling Legion lands hard: every pod throws up dust and stones and stands in a crater of its own.",
+        "On the map of space, the Falling Legion now comes down on the country you dropped it on.",
+        "The Black Seed is seen to pull. Before it drops into the star it tears up the rocks near it and draws a stream of fire out of the star's side.",
+        "No asteroids float in the dish of the Listening Dark any more.",
+      ],
+    }, {
+      title: "Small ship, huge Sun",
+      items: [
+        "Your ship is small beside a world now, and a speck before the Sun. Beside a station and on your way down to the ground you see it from as near as before.",
+        "On the map of space your fleets are small darts in their own colour, each with its name, and no longer as large as a country. The Sun is clearly the largest there, and Jupiter clearly larger than the Earth.",
+        "A rock you aim at tells you how far it is in metres.",
+        "Save and load while you are out between the planets and your ship is still out there, where you left it. Before, the way to Callisto or wherever you were going began again each time.",
+      ],
+      button: "To the stars",
+    }, {
+      title: "Three more peoples live their own lives",
+      items: [
+        "The Velune and the Naiun farm, mine and trade with the others, sign treaties and go to war now, whether or not you do anything about it.",
+        "The Ouranth have land and stores of their own at the rim. They stay out of everybody's wars.",
+      ],
+    }],
+  },
   {
     id: "2026-12-more-new-faces",
     kind: "minor",

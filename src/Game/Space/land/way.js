@@ -28,11 +28,11 @@ export const siteOn = ({ lng, lat, r, km, low, high = 0, home = false }) => {
 // He can go all round a world, but a place far from where everything is counted from isn't exact any more, and up isn't up there. So that point goes along with him. Over his city it is the city's middle.
 // Elsewhere it is one of a net of points laid over the globe, always the same ones, so that whatever lies round one of them (walk/strewn.js) is there again when he comes back.
 const SPAN = 8000, HOME = 30000;
-/** `home`: { lng, lat, high }, his city; `ball`: { r, km, low }; `levelAt(up)`: how high the ground lies there on the whole. Gives which place to count from for somebody over `up` (a way from the globe's middle, one long, as fly/ has it), `high` metres up; `now`: the one he is counted from, which stays while it is near enough. */
+/** `home`: { lng, lat, high }, his city, or null where none stands; `ball`: { r, km, low }; `levelAt(up)`: how high the ground lies there on the whole. Gives which place to count from for somebody over `up` (a way from the globe's middle, one long, as fly/ has it), `high` metres up; `now`: the one he is counted from, which stays while it is near enough. */
 export const placesOn = ({ home, ball, levelAt }) => {
-  const around = ball.r * ball.km * 1000, span = Math.min(SPAN, around * 0.003), city = siteOn({ ...ball, ...home, home: true }), deg = 180 / Math.PI, rise = (span / around) * deg;
+  const around = ball.r * ball.km * 1000, span = Math.min(SPAN, around * 0.003), city = home && siteOn({ ...ball, ...home, home: true }), deg = 180 / Math.PI, rise = (span / around) * deg;
   return (up, high = 0, now = null) => {
-    const off = (site) => site.up.angleTo(up) * around, more = 0.5 * Math.max(0, high), far = off(city); if (far < HOME * (now?.home ? 1.35 : 1) + more) return now?.home ? now : city; if (now && !now.home && off(now) < span * 1.25 + more) return now;
+    const off = (site) => site.up.angleTo(up) * around, more = 0.5 * Math.max(0, high), far = city ? off(city) : Infinity; if (far < HOME * (now?.home ? 1.35 : 1) + more) return now?.home ? now : city; if (now && !now.home && off(now) < span * 1.25 + more) return now;
     const lat = Math.max(-89.9, Math.min(89.9, Math.round((Math.asin(clamp(up.y, -1, 1)) * deg) / rise) * rise)), many = Math.max(1, Math.round((360 * Math.cos(lat / deg)) / rise)), lng = (Math.round((Math.atan2(up.x, up.z) * deg * many) / 360) * 360) / many, b = lat / deg, a = lng / deg;
     return siteOn({ ...ball, lng, lat, high: levelAt(V(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b))) });
   };

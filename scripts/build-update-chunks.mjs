@@ -94,7 +94,7 @@ export const buildUpdateChunks = ({ app, out, platform, channel = "stable", elec
     const lines = [
       `${platform} ${version} (build ${build}, Electron ${runtime}): ${manifest.files.length} files, ${megabytes(manifest.bytes)}, in ${chunks.size} chunks (${megabytes(chunkBytes)}; the largest ${megabytes(Math.max(...sizes))})`,
     ];
-    if (chunks.size < 100 || chunks.size > 200) lines.push(`note: ${chunks.size} chunks is outside the 100 to 200 the sizes in electron/payloadChunks.cjs were set for`);
+    if (chunks.size > 450) lines.push(`note: with ${chunks.size} chunks, a version and the one before it may not both fit on a release (1,000 files). Make the sizes in electron/payloadChunks.cjs larger`);
     if (previous) {
       const had = new Set(Object.keys(previous.chunks ?? {}));
       const fresh = [...chunks.keys()].filter((id) => !had.has(id));
