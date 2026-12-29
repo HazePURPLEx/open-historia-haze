@@ -30,8 +30,10 @@ const worn = (m, { fire, colour, dull }) => {
   own.customProgramCacheKey = () => "found-worn"; return own;
 };
 
+// (Lighter than white, a speck of metal would throw back more light than falls on it, and what is left over is less than none: coloured dots.)
+const capped = (s) => { const own = "#include <lights_physical_fragment>"; s.fragmentShader = s.fragmentShader.replace(own, `${own}\nmaterial.diffuseColor = min(material.diffuseColor, vec3(1.)); material.specularColorBlended = min(material.specularColorBlended, vec3(1.));`); };
 // Whoever is as their file has them: only lighter, since the rooms and streets here are darker than where they were painted.
-const LIT = 2.2, asMade = (m, fire, lit, tint) => { const own = m.clone(); own.color.multiplyScalar(lit); if (tint) own.color.multiply(new Color(tint)); own.emissiveIntensity = fire; return own; };
+const LIT = 2.2, asMade = (m, fire, lit, tint) => { const own = m.clone(); own.color.multiplyScalar(lit); if (tint) own.color.multiply(new Color(tint)); own.emissiveIntensity = fire; own.onBeforeCompile = capped; return own; };
 
 /** `how`: { tall: times as big as in its file, without: names of pieces it doesn't wear, fire, colour, dull, seconds: where in its moves it begins, faces: how far round (radians) its head has to go to look at whoever it speaks to, own: whether it keeps the colours of its file as they are, lit: how much lighter then, tint: a colour laid over them }. */
 export const foundBody = async (key, base, { tall = 1, without = [], fire = 3, colour = "#ff7a2a", dull = 0, seconds = 0, faces = 0, own = false, lit = LIT, tint = "" } = {}) => {
