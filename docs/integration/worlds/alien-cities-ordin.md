@@ -13,14 +13,21 @@ Black slabs, straight edges, thin cold light, like their station. The world of `
 - What the ground shows is a true picture: the city is drawn first from under the ground, at half the size (`mirror`).
 
 ## Done
-- 11.9 million triangles a picture became 0.7 to 2.3 million; the agreed pictures look the same.
-- The machines march in step, the lines fly.
+- 11.9 million triangles a picture became 0.7 to 2.6 million (3.1 from high up behind the great tower); the agreed pictures look the same. 98 calls before, 80 to 130 now.
+- The machines march in step, the lines fly. A lighter setting, `set({ full: false })`: no mirror, plainer machines; 1.3 to 1.4 million triangles, 60 to 80 calls. `hourAt` changes only what comes through the clouds, the lamps always burn.
+- `plan.test.js` (7 tests): the avenue from end to end, the steps, the streets, the hall, what holds, the march, how many triangles.
+- One frame costs the processor 3.6 ms, 2.1 with the lighter setting (Chromium, on the machine that made the pictures; the graphics card is not in that).
+- Tried out in the main team's `cities/inCity.js` (their branch at `bc03c8f18`, without people in it): one comes in, walks, and noon and night both look right.
+
+## How to open it
+A row in `cities/streets.js`, fetched like the others: `made`: `await marksReady()` (`kept/marks.js`), `createKept(how)`, `await city.ready`; `from: { x: 2, z: 33, turn: 0 }`, `rings: [20, 8]`, `lit: true`, and `dark: () => 0`. Without that last one the eyes are opened as if it were night, and the black city turns grey.
 
 ## Next
-1. Look at everything up close at the height of whoever walks there; pictures for the owner.
-2. A lighter setting for weak computers (`set({ full: false })`: no mirror).
-3. `plan.test.js`: what one can walk, and that nothing stands in the way. ESLint, the tests of this folder.
-4. A pull request into `try/editor` that nobody merges here. The main team opens the city in the game.
+1. The owner's answer to the pictures up close.
+2. A pull request into `try/editor` that nobody merges here. The main team opens the city in the game and writes its update notice.
+
+## Not tested
+A real graphics card, the finished game, and the city with people in it.
 
 ## Traps
 - `look(camera)` has to be called for the mirror's camera too, and again for the real one after it.
@@ -29,3 +36,4 @@ Black slabs, straight edges, thin cold light, like their station. The world of `
 - In three.js r188 the surface colour in the light's sums is `material.diffuseContribution`.
 - An obelisk's own foot is 160 m wide, far more than a block: `obelisk.js` draws it in, and the bastion hides that.
 - `many.js` and `marks.js` in `src/Game/Space/walk/` are shared with the Hurn's and the Ouranth's cities: don't change them here.
+- A pillar of the raised road stands before the middle of every flight of steps along the avenue: one goes up beside it.
