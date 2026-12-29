@@ -4,6 +4,7 @@
 import { Matrix4, Mesh } from "three";
 import { hash } from "../ground/land.js";
 import { builder, circle, KIND } from "../walk/shapes.js";
+import { SHIPPED } from "../human/tones.js";
 import { ALLEY, fromSpot } from "./spots.js";
 
 const { printed, panel, metal, lamp, wood, water, paint, grass, trodden } = KIND, OAK = "#8a5a35", DARK_WOOD = "#4a2f1f", STEEL = "#8d9499", BRASS = "#b98a45", INK = "#24282c";
@@ -49,23 +50,23 @@ export const createBar = (spot, held) => {
 
 /** A lane between two houses, with what is put out behind them. */
 export const createAlley = (spot, held) => {
-  const b = builder(), wet = builder(), half = spot.gap / 2, L = ALLEY.long, right = half - 0.06, left = -half + 0.06, crate = (x, z, r, y0, y1, turn, hex = "#8b6a45") => { b.box(x, z, r, r * 0.8, y0, y1, wood, hex, { turn }); for (const y of [y0 + 0.02, y1 - 0.06]) b.box(x, z, r + 0.012, r * 0.8 + 0.012, y, y + 0.05, wood, "#5f452b", { turn }); };
+  const b = builder(), wet = builder(), half = spot.gap / 2, L = ALLEY.long, right = half - 0.06, left = -half + 0.06, crate = (x, z, r, y0, y1, turn, hex = SHIPPED.grey) => { b.box(x, z, r, r * 0.8, y0 + 0.03, y1 - 0.09, panel, hex, { turn, r: 0.03, luck: hash(Math.round(x * 90), Math.round(z * 90), 7) }).box(x, z, r + 0.015, r * 0.8 + 0.015, y1 - 0.09, y1, panel, hex, { turn, r: 0.03 }); const mid = (y0 + y1) / 2; b.box(x, z, r + 0.003, r * 0.8 + 0.003, mid, mid + 0.07, paint, SHIPPED.orange, { turn, r: 0.03 }); for (const e of [-0.6, 0.6]) b.box(x + Math.cos(turn) * e * r, z + Math.sin(turn) * e * r, 0.035, r * 0.8 + 0.03, y1 - 0.18, y1 - 0.03, metal, SHIPPED.dark, { turn }); for (const e of [-0.75, 0.75]) b.box(x + Math.cos(turn) * e * r, z + Math.sin(turn) * e * r, 0.05, r * 0.72, y0, y0 + 0.03, metal, SHIPPED.dark, { turn }); };
   // a back door with one lamp over it, a tube on the wall across from it, and what runs along the walls
   b.box(right, 0.6, 0.05, 0.62, 0, 2.3, metal, "#3a4046").box(right - 0.05, 0.6, 0.03, 0.52, 0.04, 2.2, paint, "#4d2c22").box(right - 0.1, 0.22, 0.03, 0.02, 1, 1.16, metal, STEEL).bar([right, 2.62, 0.6], [right - 0.32, 2.72, 0.6], 0.02, metal, INK).lathe(right - 0.34, 0.6, [[2.74, 0.03], [2.7, 0.13], [2.66, 0.15]], metal, INK, { sides: 14 }).lathe(right - 0.34, 0.6, [[2.6, 0.001], [2.62, 0.04], [2.67, 0.05]], lamp, "#ffb765", { sides: 12 });
   b.box(left + 0.06, -2.6, 0.04, 0.62, 2.7, 2.82, metal, INK).bar([left + 0.13, 2.74, -3.15], [left + 0.13, 2.74, -2.05], 0.018, lamp, "#7f9cc4", { sides: 8 });
   for (const [y, r, hex] of [[3.1, 0.09, STEEL], [3.36, 0.06, BRASS], [3.55, 0.05, INK]]) b.bar([right - 0.1, y, -L - 1], [right - 0.1, y, L + 1], r, metal, hex, { sides: 10 }); b.bar([right - 0.14, 0, -1.5], [right - 0.14, 3.1, -1.5], 0.08, metal, STEEL, { sides: 10 }); b.bar([left + 0.14, 0, 2.6], [left + 0.14, 7, 2.6], 0.07, metal, INK, { sides: 10 }); b.box(left + 0.16, 0.9, 0.16, 0.5, 2.2, 2.9, panel, "#9aa0a1"); for (const y of [2.3, 2.42, 2.54, 2.66, 2.78]) b.box(left + 0.33, 0.9, 0.012, 0.44, y, y + 0.03, metal, INK);
   for (const [z, sag] of [[-1.8, 0.5], [2.2, 0.35]]) for (let k = 0; k < 8; k += 1) { const at = (t) => [left + (right - left) * t, 4.6 - Math.sin(t * Math.PI) * sag, z + t * 0.6]; b.bar(at(k / 8), at((k + 1) / 8), 0.014, paint, INK, { sides: 4 }); }
   // bins, crates and a skip
-  for (const z of [-2.4, -3.15]) b.box(left + 0.42, z, 0.3, 0.32, 0.08, 1.02, metal, "#40544a", { r: 0.06 }).box(left + 0.42, z, 0.33, 0.35, 1.02, 1.09, paint, "#2c3a34", { r: 0.06 });
-  crate(left + 0.55, 1.35, 0.42, 0, 0.66, 0.12); crate(left + 0.5, 1.4, 0.38, 0.66, 1.26, -0.2, "#7a5a38"); crate(left + 1.3, 1.75, 0.34, 0, 0.55, 0.5, "#97764e"); crate(left + 0.6, 0.45, 0.36, 0, 0.6, -0.08, "#7a5a38"); crate(right - 0.6, -2.55, 0.44, 0, 0.72, 0.25); crate(right - 0.55, -3.5, 0.4, 0, 0.66, -0.1, "#97764e"); crate(right - 0.62, -2.6, 0.32, 0.72, 1.22, 0.5, "#7a5a38");
-  b.box(left + 0.8, 3.7, 0.7, 0.5, 0, 0.95, panel, "#7d3b26", { r: 0.08, top: trodden, lid: "#3b332c" });
+  for (const z of [-2.4, -3.15]) b.box(left + 0.42, z, 0.3, 0.32, 0.08, 1.02, metal, SHIPPED.grey, { r: 0.06 }).box(left + 0.42, z, 0.33, 0.35, 1.02, 1.09, paint, SHIPPED.dark, { r: 0.06 });
+  crate(left + 0.55, 1.35, 0.42, 0, 0.66, 0.12); crate(left + 0.5, 1.4, 0.38, 0.66, 1.26, -0.2, SHIPPED.white); crate(left + 1.3, 1.75, 0.34, 0, 0.55, 0.5, SHIPPED.grey); crate(left + 0.6, 0.45, 0.36, 0, 0.6, -0.08, SHIPPED.white); crate(right - 0.6, -2.55, 0.44, 0, 0.72, 0.25); crate(right - 0.55, -3.5, 0.4, 0, 0.66, -0.1, SHIPPED.grey); crate(right - 0.62, -2.6, 0.32, 0.72, 1.22, 0.5, SHIPPED.white);
+  b.box(left + 0.8, 3.7, 0.7, 0.5, 0, 0.95, panel, SHIPPED.white, { r: 0.08, top: trodden, lid: "#3b332c" });
   wet.flat(circle(0.25, -0.9, 0.85, 20).map(([x, z], n) => [x + 0.12 * hash(n, 1, 5), z * 0.62 + 0.1 * hash(n, 2, 5)]), 0.012, water, "#ffffff"); wet.flat(circle(-0.5, 2.6, 0.5, 16).map(([x, z]) => [x, z * 0.9 + 0.2]), 0.012, water, "#ffffff");
   return setDown(spot, b, held, [{ x: right - 1.05, y: 2.5, z: 0.75, tint: "#ffbd80", power: 17, reach: 13 }], { dealer: [right - 0.62, -0.75, -Math.PI / 2 + 0.45] }, wet);
 };
 
 /** The way in to somebody's home: a porch before the wall of the house, a door and a lamp under its little roof. Whoever waits there stands at 0. */
 export const createDoor = (spot, held) => {
-  const b = builder(); b.box(0, -2, 1, 0.95, 0, 2.62, printed, "#b9a187").box(0, -1.04, 0.56, 0.03, 0, 2.24, wood, DARK_WOOD).box(0, -1.02, 0.47, 0.03, 0.05, 2.15, paint, "#2f4a4d").box(0.36, -0.98, 0.02, 0.03, 0.95, 1.12, metal, BRASS).box(0, -1.3, 1.15, 1.75, 2.62, 2.74, wood, OAK).box(0, -0.75, 0.6, 0.3, 0, 0.03, paint, "#5a4a3a");
+  const b = builder(); b.box(0, -2, 1, 0.95, 0, 2.62, printed, "#b9a187").box(0, -1.04, 0.56, 0.03, 0, 2.24, metal, SHIPPED.dark).box(0, -1.02, 0.47, 0.03, 0.05, 2.15, panel, SHIPPED.white).box(0.36, -0.98, 0.02, 0.03, 0.95, 1.12, metal, STEEL).box(0, -1.3, 1.15, 1.75, 2.62, 2.74, panel, SHIPPED.white).box(0, -0.75, 0.6, 0.3, 0, 0.03, paint, "#5a4a3a");
   b.lathe(0, 0.12, [[2.62, 0.05], [2.58, 0.12], [2.53, 0.13]], metal, INK, { sides: 16 }).lathe(0, 0.12, [[2.45, 0.001], [2.47, 0.06], [2.53, 0.1]], lamp, "#ffb765", { sides: 16 });
   for (const s of [-1, 1]) b.bar([s * 1.05, 0, 0.35], [s * 1.05, 2.62, 0.35], 0.04, metal, INK, { sides: 10 }); b.box(-1.5, -1.35, 0.38, 0.38, 0, 0.5, printed, "#a5553c", { r: 0.1, top: grass, lid: "#55762c" });
   return setDown(spot, b, held, [{ x: 0, y: 2.35, z: 0.5, tint: "#ffc48c", power: 13, reach: 11 }], { home: [0, 0, 0] });

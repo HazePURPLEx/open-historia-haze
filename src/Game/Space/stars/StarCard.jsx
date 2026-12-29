@@ -9,9 +9,10 @@ import { starPost } from "../../../runtime/space/age/governed.js";
 import { barsOf } from "../../../runtime/space/age/green.js";
 import { isHole } from "../../../runtime/space/age/gone.js";
 import { homeWorldOf } from "../../../runtime/space/age/homes.js";
+import { holderOf, fleetsSeen, warsSeen } from "../../../runtime/space/age/powers.js";
 import { roadOn } from "../../../runtime/space/age/roads.js";
 import { gateOpen, goodKnown, hisStar, seenOn } from "../../../runtime/space/age/starMap.js";
-import { starNamed, worldsRound } from "../../../runtime/space/age/stars.js";
+import { regionOfStar, starNamed, worldsRound } from "../../../runtime/space/age/stars.js";
 import { knownOn } from "../../../runtime/space/age/lifeFound.js";
 import { peopleSaid } from "../colonySaid.js";
 import { Governor, whoGoes } from "../Governor.jsx";
@@ -26,6 +27,18 @@ import { GoodFor, kindSaid, NotKnown } from "./GoodFor.jsx";
 import { roadSaid } from "./StarsCard.jsx";
 import { worldBall } from "./worldBall.js";
 import "./stars.css";
+
+// What the great peoples fight over here (powers.js), and who of them holds the region.
+function WarHere({ world, date, star, go }) {
+  const war = warsSeen(world, date).find((one) => one.star === star), holder = holderOf(world, regionOfStar(star), date); if (!war && !holder) return null;
+  const fleets = war ? fleetsSeen(world, date).filter((one) => one.war === war.id) : [], next = fleets.find(({ meets }) => meets > date)?.meets;
+  return <article>
+    <small>{war ? "A war is fought here" : "Who holds the region"}</small>
+    {holder && <button type="button" className="oh-win-row" onClick={() => go({ page: "peoples", pick: holder.id })}><span data-no-translate="">{holder.name}</span><em>See them</em></button>}
+    {fleets.map((one) => <div className="oh-space-line" key={one.id}><span>{`${one.name || "A people you haven't met"}, ${one.due <= date ? "here" : `here on ${daySaid(one.due)}`}`}</span><b>{one.ships === 1 ? "1 warship" : `${one.ships.toLocaleString("en-GB")} warships`}</b></div>)}
+    {war && <p className="oh-space-under">{next ? `They fight on ${daySaid(next)}. Be here in a ship of your own once both are here, and you can fight beside either.` : "Nobody is on the way here just now."}</p>}
+  </article>;
+}
 
 const capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
 export const StarCard = (shared) => (starNamed(shared.at.star) ? <Star key={shared.at.star} {...shared} /> : null);
@@ -44,6 +57,7 @@ function Star({ world, player, when, said, at, go, map, onTree }) {
       {!road && <button type="button" className="oh-win-quiet" onClick={() => onTree("Antimatter Engine")}>You need an engine that can leave for a star</button>}
       {seen && <div className="oh-space-line"><span>Your first ship came</span><b data-no-translate="">{daySaid(seen)}</b></div>}
     </article>
+    <WarHere {...{ world, date, star, go }} />
     {his.fleets.length > 0 && <article><small>Your fleets here</small>{his.fleets.map((fleet) => <button type="button" className="oh-win-row" key={fleet.id} onClick={() => go({ page: "fleets", pick: fleet.id })}><span data-no-translate="">{fleet.name}</span><em>{shipsSaid(fleet.ships)}</em></button>)}</article>}
     <WorksHere {...{ world, when, said, at }} part="here" />
     <article>
