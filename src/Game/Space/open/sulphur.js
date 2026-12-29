@@ -9,9 +9,9 @@ const mixed = (x, y, z) => { let n = (Math.imul(x, 374761393) + Math.imul(y, 668
 export const APART = 3800, BLOCKS = 15000, FAR_OFF = 900, SHORE = 72;
 const SHOULDER = 50, LAKES = 0.66, PEAKS = 0.5, CLOSE = 1500;
 // (What a cell of the grid holds is worked out once: the points of a piece ask for the same few again and again.)
-const kept = (most) => { let all = new Map(); return { of(i, j, k, make) { const key = `${i},${j},${k}`; let one = all.get(key); if (one === undefined) { if (all.size > most) all = new Map(); one = make(i, j, k); all.set(key, one); } return one; }, clear() { all.clear(); } }; };
+export const kept = (most) => { let all = new Map(); return { of(i, j, k, make) { const key = `${i},${j},${k}`; let one = all.get(key); if (one === undefined) { if (all.size > most) all = new Map(); one = make(i, j, k); all.set(key, one); } return one; }, clear() { all.clear(); } }; };
 /** The one thing a cell can hold, put on the ground: { x, y, z, luck, and two ways along the ground, ax.. and bx.. }, or null. `R`: half across the world. */
-const spotOf = (i, j, k, apart, share, R) => {
+export const spotOf = (i, j, k, apart, share, R) => {
   if (mixed(i, j, k) > share) return null; const x = (i + 0.15 + 0.7 * mixed(i + 57, j, k)) * apart, y = (j + 0.15 + 0.7 * mixed(i, j + 57, k)) * apart, z = (k + 0.15 + 0.7 * mixed(i, j, k + 57)) * apart, l = Math.hypot(x, y, z); if (Math.abs(l - R) > apart * 0.5) return null;
   const ux = x / l, uy = y / l, uz = z / l, turn = mixed(i + 9, j + 9, k) * 6.2832; let ax = Math.abs(uy) < 0.8 ? uz : 0, ay = Math.abs(uy) < 0.8 ? 0 : -uz, az = Math.abs(uy) < 0.8 ? -ux : uy; const m = Math.hypot(ax, ay, az); ax /= m; ay /= m; az /= m;
   const bx = uy * az - uz * ay, by = uz * ax - ux * az, bz = ux * ay - uy * ax, c = Math.cos(turn), s = Math.sin(turn); return { x: ux * R, y: uy * R, z: uz * R, luck: mixed(i + 3, j, k + 3), more: mixed(i, j + 3, k + 3), own: mixed(i + 31, j + 31, k + 31), ax: ax * c + bx * s, ay: ay * c + by * s, az: az * c + bz * s, bx: bx * c - ax * s, by: by * c - ay * s, bz: bz * c - az * s };
@@ -53,10 +53,11 @@ export const createSulphur = ({ ripple, radius, levelOf }) => {
   return { at, lake, /** All the lakes within `far` metres of a place: [{ x, y, z, size, level, deep }]. */ round(X, Y, Z, far) { const got = [], n = Math.ceil(far / APART) + 1, i = Math.floor(X / APART), j = Math.floor(Y / APART), k = Math.floor(Z / APART); for (let c = -n; c <= n; c += 1) for (let b = -n; b <= n; b += 1) for (let a = -n; a <= n; a += 1) { const one = lake(i + a, j + b, k + c); if (one && Math.hypot(one.x - X, one.y - Y, one.z - Z) < far) got.push(one); } return got; } };
 };
 /** In the ground's sums (ownGround.js), before all else: cracks between plates `far` metres wide, as metres to the nearest edge, the plate's own throw, and the way straight from that edge. The ground's metres come again after 10 km, so `far` goes evenly into that. */
-export const SULPHUR_HEAD = `vec2 own_lean=vec2(0.);uint sown_(ivec2 p,int more_){uvec2 u=uvec2(p);uint n=u.x*374761393u+u.y*668265263u+uint(more_)*2246822519u;n=(n^(n>>13))*1274126177u;return n^(n>>16);}
+export const PLATES = `uint sown_(ivec2 p,int more_){uvec2 u=uvec2(p);uint n=u.x*374761393u+u.y*668265263u+uint(more_)*2246822519u;n=(n^(n>>13))*1274126177u;return n^(n>>16);}
 vec4 plate_(vec2 at,float far,int more_){int many=int(10000./far+.5);vec2 p=at/far,f=fract(p);ivec2 i=ivec2(floor(p));float a=9.,b=9.;uint own=0u;vec2 da=vec2(0.),db=da;for(int n=0;n<9;n++){ivec2 o=ivec2(n%3,n/3)-1,c=((i+o)%many+many)%many;uint h=sown_(c,more_);vec2 to_=f-vec2(o)-.12-.76*vec2(float(h&2047u),float((h>>11)&2047u))/2047.;float d=length(to_);if(d<a){b=a;db=da;a=d;da=to_/max(d,1e-4);own=h;}else if(d<b){b=d;db=to_/max(d,1e-4);}}return vec4((b-a)*far*.5,float((own>>22)&1023u)/1023.,(db-da)*.5);}
 // How it leans beside an edge so many metres high and so wide, told by how far off the edge is.
 vec2 edge_(vec4 p,float high,float wide){float t=clamp(p.x/wide,0.,1.);return p.zw*high/wide*6.*t*(1.-t);}`;
+export const SULPHUR_HEAD = `vec2 own_lean=vec2(0.);${PLATES}`;
 /** Last of all in them: sulphur, frost, what the heat has cooked round a lake, black rock, and the lava. `vOwn`: how far outside a lake's rim, and how much black rock. */
 export const SULPHUR = `{float o_=vOwn.x,px=max(max(length(gx),length(gy)),1e-4),up_=smoothstep(900.,5200.,off),dim_=dot(vHue,vec3(.35,.5,.15));
   vec4 net0=texture2D(grain,vec2(dot(g,vec2(.0002,.0001)),dot(g,vec2(-.0001,.0002)))+.35),net1=texture2D(grain,g*.0007+.3),net2=texture2D(grain,vec2(dot(g,vec2(.0016,.0011)),dot(g,vec2(-.0011,.0016)))),net3=texture2D(grain,g*.0073+.6);
