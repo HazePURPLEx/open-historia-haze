@@ -23,6 +23,13 @@ You ask the Liss for a treaty now, and their seven eldest women vote on it a mon
 - Numbers: `SPACE_OTHERS`, `o-liss-…` and `o-hurn-…`. The picture `public/space-age/hurn.webp` is cut from the picture of the Hurn by house.
 - The countries' governments (`world.politicalActors`) aren't touched, and nothing of this is told to any AI. With the Liss's chat switched on one day, its line about signing a treaty (`lissTold.js`) has to say that they vote.
 
+## Checked
+- `rule.js`, `throneHurn.js` and `liss.js` with their tests: votes, the ring, quarrels, deleted numbers, one skip the same as many short ones. By itself the throne first changes hands after about 65 years (the middle of 60 games).
+- Every test of space (678), of `src/runtime` and of the rules, on the branch merged with "Meet the Liss" (`a9b1be572`): only the failures known before. The rest of the full suite was run on the part before that merge until 8,390 tests had passed, none failed; stopped there in the slow head tests.
+- Played in Chromium with the pretend AI, in a game of 2041 with both peoples written into it: backing Tharsika, eight Cruisers for House Varr, asking the Liss, taking it back, and two skips of a month. The treaty came on its day and Tharsika's claim on hers. Picture: `who-decides.jpg`.
+- The tests of `src/Game/Space` (258) on the merged branch: all passed.
+- Not seen: a phone's width, and the day of the ring in the running game (tests only).
+
 ## Not done
 - Tribute, swearing to a house and beating one: with the battles. The eighth chair, war votes, another First Light. The other peoples' governments.
 - The warning of a fight for the throne is told after a skip, but doesn't stop one.

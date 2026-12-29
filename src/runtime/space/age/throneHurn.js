@@ -8,8 +8,7 @@
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { SHIPS } from "./aloft.js";
 import { fleetsOf } from "./fleets.js";
-import { hasMet, moodOf, otherBy, withMark } from "./others.js";
-import { monthsOn } from "./others.js";
+import { hasMet, monthsOn, moodOf, otherBy, withMark } from "./others.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { leanOf, marksOf, rivalOf, ruleOf, THRONE, throneOf, throwOf, withRule, withVoiceMark, yearDay, yearsBy } from "./rule.js";
 
@@ -103,8 +102,8 @@ export const hurnPart = Object.freeze({
     const settle = () => { if (!now.claim || now.claim.due > date) return; if (now.holds) { says(`Enough houses of the Hurn stand by ${now.name} again, and ${houseOf(now.claim.by).head} takes back what was said`); next = withRule(next, HURN, () => ({ claim: undefined })); } else { const done = inTheRing(next, now, date); next = done.world; says(done.says); } now = throneOn(next, date); };
     settle(); const year = yearsBy(now.met, date);
     if (!rows.length && !now.claim && now.rival && year > 0 && yearDay(now.met, year) === date) {
-      const { id, head, name } = now.rival, due = monthsOn(date, Math.round(n(world, "warns"))); next = withRule(next, HURN, () => ({ claim: { by: id, on: date, due } })); now = throneOn(next, date);
-      if (due > date) says(`${head} of ${name} wants the throne of the Hurn, and will meet ${now.name} in the ring`); else settle();
+      const { id, head, name } = now.rival, long = Math.round(n(world, "warns")), due = monthsOn(date, long); next = withRule(next, HURN, () => ({ claim: { by: id, on: date, due } })); now = throneOn(next, date);
+      if (due > date) says(`${head} of ${name} wants the throne of the Hurn, and will meet ${now.name} in the ring in ${long === 1 ? "a month" : `${long} months`}`); else settle();
     }
     return rows.length ? { world: withAge(next, (age) => told(age, ...rows)), happened: rows } : { world: next };
   },
