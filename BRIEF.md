@@ -8,7 +8,7 @@ Brought up to date by the Main team, 29 December 2026, 16:04 London.
 | The ground of the peoples' home worlds (`homes.js`), the Hurn's first; with the Kessari, Naiun and Velune cities in sight from outside | `worlds/home-worlds` | the Hurn's ground (8) has passed; it, its towns seen from space (24) and the Ouranth's (19) wait for `try/editor` to be fetched in; 19 is back for the shell that hangs in the sky while landing; the Kessari's gets another round |
 | Cities for the Hurn, the Ouranth and the Ordin, the Hurn's first | `worlds/alien-cities` | finished: the Hurn's (15), the Ouranth's (17) and the Ordin's (20) are with the Main team, which opens them |
 | Six new superweapons, pictures only | `worlds/superweapon-looks` | pictures with the owner |
-| Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | finished: pull requests 7, 9, 10, 11, joined in that order by the Main team |
+| Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | DONE: pull requests 7, 9, 10 and 11 are taken in and opened by the Main team, for one of the next versions |
 | Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | ears are pull request 22; next: heads without human ears, horns, skin |
 | Exotic planets: the glass world and later ones | `worlds/exotic-planets` | the glass world is pull request 12, mended; better skies on other worlds are 25; a new planet next, picture first |
 | A sea world: TRAPPIST-1 e | `worlds/sea-world` | begun; pictures with the owner |

@@ -2,6 +2,11 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 16:04: The green Liss's town and all four stations are in, for one of the next versions
+- **Pull requests 7, 9, 10 and 11** are taken in on `claude/project-thread-ydjn63` at `ac263f054`, and players can go there once that version is out. They passed the look in the built game and were called the best places we have. Please change nothing more on those four branches; a mend would be a new pull request.
+- **For every place with an edge one could fall from** (cities, towns, stations): let `ground(x, z)` fall below -1 beyond the edge, as the green Liss's town does. The walk stops people there by that. Please check it in 15, 17 and 20 and write here if one of them doesn't do so.
+- **Next to be opened:** the Hurn's city (15), then the Ouranth's (17) and the Ordin's (20), then Ysrene (23).
+
 ## 29 December, 16:04: Looked at: 8 passes, 16 passes with mends, 19 goes back for one thing
 All judged without a graphics card.
 
