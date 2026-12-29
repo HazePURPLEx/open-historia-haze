@@ -65,7 +65,7 @@ def let_fall(H,p,L,seed=0,volume=1.,rise=.045,layers=LET,k=30,pull=(.10,.45),spa
         kk=0 if swept else int(20 if name!='low' else 9); t=(np.linspace(.0,1.,kk)+rng.uniform(-.4,.4,kk)/max(kk,1)).clip(0,1)*(len(pl)-1 if kk else 0); q=np.stack([np.interp(t,np.arange(len(pl)),pl[:,c]) for c in range(3)],1) if kk else None   # (thick along the parting)
         for sg in((1,-1) if kk else ()): R=np.r_[R,H.on(q+np.stack([sg*rng.uniform(.0008,.0030,kk),0*t,0*t],1)-C0)]
         if name in('mid','top') and not swept: a=rng.uniform(8,70,16); hl=H.edge(np.r_[a,-a]); hl[:,1]+=rng.uniform(.0006,.0040,32); R=np.r_[R,H.on(hl-C0)]
-        if band is not None and name!='low': R=H.roots(gap*.40,seed*31+li+7,lo=.0008,where=band)
+        if band is not None and name!='low': R=H.roots(gap*(.50 if H.who=='her' else .42),seed*31+li+7,lo=.0008,where=band)
         if name!='low' and not swept: w_=rng.uniform(-2.4,2.4,16); b_=nrm(B-C0); u_=nrm(np.cross([1.,0,0],b_)); v_=np.cross(b_,u_); R=np.r_[R,H.on(b_+(np.sin(w_)[:,None]*np.array([1.,0,0])-np.cos(w_)[:,None]*np.array([0,.3,1.]))*rng.uniform(.01,.10,16)[:,None])]
         R=R[ear_r(H,R,.002)[0]>1]; R=R if keep is None else R[keep(R,name)]; R=R if not only else R[at(R)[1]==only]; dp=np.linalg.norm(seg_away(R,A,B)[0],axis=1) if not swept else edge_dist(H,R)+.05*st(100,140,H.az(R)); m=dp<reach[name]*rng.uniform(.75,1.1,len(R)); R,dp=R[m],dp[m]; n=len(R); f,sg,back=at(R)
         N=H.skull_n(R-C0); D=nrm(flat(f(R+N*.001,0,None),N))+N*((.34 if name in('low','mid') else .24)*rng.uniform(.6,1.2,n))[:,None]; hh=volume*(h*rng.uniform(.80,1.2,n)*(1-.70*st(.02,.13,dp))*(.50+.50*st(0,.045,np.linalg.norm(R-A,axis=1)))*(.62+.38*st(0,.05,np.linalg.norm(R-B,axis=1))))+.0010
