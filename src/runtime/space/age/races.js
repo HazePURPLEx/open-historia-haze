@@ -16,11 +16,30 @@ export const OWNERS = Object.freeze({
   "hurn-folk": "hurn",
   shadow: "hurn",
   demon: "hurn",
+  ozhara: "kessari",
+  sovereign: "kessari",
+  "the-ennu": "ennu",
+  void: "ennu",
+  thaleira: "green",
+  talon: "green",
+  nyvaren: "violet",
+  dragon: "violet",
+  soldiers: "ordin",
+  patrol: "ordin",
+  hive: "thrum",
+  dreadwing: "thrum",
 });
 
 // Who speaks for a people to somebody they meet: `kind`, a body (Game/Space/races/looks.js), `home`, what is behind them (faceToFace.js), and who stands beside them.
 const SPEAKERS = Object.freeze({ ilvane: Object.freeze({ kind: "ilvane", drawn: "her", name: "Ilvane", home: "liss" }),
-  drovhan: Object.freeze({ kind: "hurn", drawn: "him", name: "Drovhan", home: "hurn", beside: Object.freeze([Object.freeze({ drawn: "her", name: "Yskarra", x: 1.12, z: -1.1 })]) }) });
+  drovhan: Object.freeze({ kind: "hurn", drawn: "him", name: "Drovhan", home: "hurn", beside: Object.freeze([Object.freeze({ drawn: "her", name: "Yskarra", x: 1.12, z: -1.1 })]) }),
+  // (`body`: a found body, its file in public/space-age/races/.)
+  ozhara: Object.freeze({ kind: "found", body: "ozhara", drawn: "her", name: "Ozhara", home: "kessari", x: -0.1, beside: Object.freeze([Object.freeze({ body: "ruzhan", drawn: "him", name: "Ruzhan", x: 1.05, z: -0.55 }), Object.freeze({ body: "gorzhun", drawn: "him", name: "Gorzhun", x: -1.5, z: -1.5 })]) }),
+  "the-ennu": Object.freeze({ kind: "found", body: "ennu", drawn: "him", name: "The Ennu", home: "ennu", beside: Object.freeze([Object.freeze({ body: "ennu", drawn: "him", name: "Another of them", x: 0.95, z: -1.3 })]) }),
+  thaleira: Object.freeze({ kind: "found", body: "thaleira", drawn: "her", name: "Thaleira", home: "green" }),
+  nyvaren: Object.freeze({ kind: "found", body: "nyvaren", drawn: "him", name: "Nyvaren", home: "violet", x: -0.1, beside: Object.freeze([Object.freeze({ body: "maelis", drawn: "her", name: "Maelis", x: 0.92, z: -0.5 })]) }),
+  soldiers: Object.freeze({ kind: "found", body: "soldier", drawn: "him", name: "A Keeper", home: "ordin", beside: Object.freeze([Object.freeze({ body: "soldier", drawn: "him", name: "Another", x: 1.7, z: -1.6 })]) }),
+  hive: Object.freeze({ kind: "found", body: "thrum-hunter", drawn: "him", name: "The Thrum", home: "thrum", beside: Object.freeze([Object.freeze({ body: "thrum-worker", drawn: "him", name: "Another of it", x: 1.7, z: -1.7 })]) }) });
 // The people in their streets. `kind`: their body; their names, women's and men's; and what they say to whoever stops, each line true on any day.
 const FOLK = Object.freeze({
   "liss-folk": Object.freeze({
@@ -40,7 +59,7 @@ const FOLK = Object.freeze({
 const STATIONS = Object.freeze({ "celestial-ring": Object.freeze({ name: "Celestial Ring", size: "wheel", look: "pearl", people: 1800 }) });
 
 // Their ships, by their names in Game/Space/ships/fleetShips.js, and which kind of a battle (battleKinds.js) each is.
-const SHIPS = Object.freeze({ golden: "cruiser", shadow: "cruiser", demon: "escort" });
+const SHIPS = Object.freeze({ golden: "cruiser", shadow: "cruiser", demon: "escort", sovereign: "cruiser", void: "cruiser", talon: "cruiser", dragon: "cruiser", patrol: "cruiser", dreadwing: "cruiser" });
 
 const theirs = (id, rows) => Object.keys(rows).filter((key) => OWNERS[key] === id);
 /** Who speaks for a people, or null where nobody is made yet. */

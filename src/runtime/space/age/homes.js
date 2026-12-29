@@ -15,13 +15,15 @@ const home = (people, look, says) => Object.freeze({ people, look, says });
 export const GREAT_HOMES = Object.freeze({
   "p:r165-3:3": home("liss", "liss", "Warm seas no deeper than a tree is high, towns like flowers on them, and a thin ring of docks."),
   "p:r62-7:3": home("hurn", "hurn", "Rust red and windy, with fortresses cut into its canyons."),
+  "p:r24-5:2": home("kessari", "kessari", "One long summer of sand, and a round city in it where everything has a price."),
+  "p:r90-5:3": home("green", "green", "One wood from sea to sea, older than any of the towns in its branches."),
   "p:r2-3:3": home("thrum", "thrum", "Eaten hollow, and glowing from inside."),
   "p:r416-7:3": home("ouranth", "ouranth", "A dim star, half wrapped in a shell that nobody finished."),
   "p:r8-6:3": home("ordin", "kept", "One city from pole to pole, with its lights in perfect lines."),
   "p:r14-11:1": home("ordin", "forge", "Black drums that turn, with fire between them."),
   "p:r16-3:4": home("ordin", "mind", "A whole planet turned into one mind."),
 });
-const CALLED = Object.freeze({ liss: "Liss", hurn: "Hurn", thrum: "Thrum", ouranth: "Ouranth", ordin: "Ordin" });
+const CALLED = Object.freeze({ liss: "Liss", hurn: "Hurn", thrum: "Thrum", ouranth: "Ouranth", ordin: "Ordin", kessari: "Kessari", green: "green Liss" });
 // Of the young ones, by their number there.
 export const YOUNG_HOMES = Object.freeze([
   "Its hills are cut into steps, with water standing on them.", "Its ice is wound into one great shell.", "Blue ice, with long dark cracks side by side.", "Golden grass, and woods that grow in rings.", "Fields in strips, and one road right round the world.",
