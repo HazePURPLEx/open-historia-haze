@@ -11,6 +11,7 @@ _short,_cap,_babies,_tufts=_s.short,_s.cap,_s.babies,_s.tufts
 def _less(H,field,length,height,layers,**k): return _short(H,field,length,height,tuple((l[0]*THIN[0],l[1],l[2]*THIN[1],*l[3:]) for l in layers),**{**k,'seg':max(3,k.get('seg',5)-THIN[2])})
 THIN=[1.32,1.30,1]
 _s.short=_less; _s.cap=lambda H,pole=None,**k:_cap(H,pole,**{**k,'K':54,'rows':14}); _s.babies=lambda H,flow,**k:_babies(H,flow,**{**k,'gap':max(.0066,k.get('gap',0)*1.2),'w':k.get('w',.010)*1.25})
+_s.tufts_=_tufts   # (the plain one, for fine.py)
 _s.tufts=lambda H,field,gap,length,w,**k:_tufts(H,field,gap*1.30,length,w*1.30,**{**k,'tiles':(0,1)})
 def baby(H,flow,**k): return babies(H,flow,**{**dict(gap=.0066,length=(.011,.021),w=.0125,lo=-.0040,hi=.0045,seg=2,h=.0020),**k})
 def to_sections(H,Ps,s0s,k,seed=0,pull=(.25,.85),span=(-.05,.20),wave=None,layer=.014,faces=None):
@@ -207,7 +208,7 @@ def her_sidebraids(H):
     p=(0,0); pl=part_line(H,*p,z1=-.075); ms=[]
     for sg in(1,-1):
         G=H.on(np.array([[sg*.80,-.52,-.34]]))[0]; side=lambda X,sg=sg:X[:,0]*sg>.0008; g,nG=gathered(H,G,bump=.004,ring=.010,out=.006,where=side,part=pl,layers=((.0175,.0040,.031,(0,7),1.),(.0165,.0076,.027,(0,7,3),.075)),seg=10,seed=70+sg)
-        fld=lambda X,s,d,sg=sg:np.stack([.8*np.clip((sg*.072-X[:,0])/.05,-1,1),-1.+0*X[:,0],1.2*st(-.01,-.07,X[:,1])*np.clip((.060-X[:,2])/.06,0,1)],1); C=grow(H,G[None]+nG*.010,nrm(nG*.35+np.array([sg*.2,-1.,.25]))[None],np.array([.34]),lambda s,X:np.array([.022]),fld,M=120,turn=.035,cling=.0,hug=0.,smooth=5.)[0]
+        fld=lambda X,s,d,sg=sg:np.stack([.8*np.clip((sg*.072-X[:,0])/.05,-1,1),-1.+0*X[:,0],1.2*st(-.01,-.07,X[:,1])*np.clip((.060-X[:,2])/.06,0,1)],1); C=grow(H,G[None]+nG*.010,nrm(nG*.35+np.array([sg*.2,-1.,.25]))[None],np.array([.34]),lambda s,X:.022+.014*st(-.045,-.110,X[:,1]),fld,M=120,turn=.035,cling=.0,hug=0.,smooth=5.)[0]
         b,X,T,big=plaited(H,C,.0170,.046,seed=sg,seg_per=8); ms+=g+b+end_of(H,X,T,6+sg,.060,.0070)
     return [crown(H,pl,flow=lambda X:nrm(np.where(X[...,:1]>0,1,-1)*np.array([.6,0,0])+np.array([0,-.8,-.2])))]+ms,parted(*p)
 # hers alone (page/cast.js), after the owner's picture (docs/integration/three-women); Valeria's and Sophie's are in best.py
@@ -254,7 +255,7 @@ def him_tousled(H):
     p=.022
     def f(X): t,fr,sd=zones(X); r=st(p+.006,p-.006,X[:,0]); T=np.stack([-.75*r+.7*(1-r),-.20-.25*(1-fr),.48*fr-.55*(1-fr)],1); lo=st(.105,.040,X[:,1]); S=np.stack([np.sign(X[:,0])*.05,-1.+0*t,-.22-.35*st(-.03,-.10,X[:,2])],1); return T*(1-lo)[:,None]+S*lo[:,None]
     Ln=lambda X:.056+.034*st(.05,.11,X[:,1])-.012*st(.02,-.02,X[:,1]); ht=lambda X:.0075+.0130*zones(X)[0]*(.55+.65*zones(X)[1])
-    lo_=lambda P,r,b=brow_line(H,.022,.004,.040):np.where((P[...,2]<.02)|(np.abs(P[...,0])>.045),P[...,1]>-.018-.004*r,b(P,r))
+    lo_=lambda P,r,b=brow_line(H,.022,.004,.040):np.where((P[...,2]<.02)|(np.abs(P[...,0])>.045),P[...,1]>-.006-.009*r,b(P,r))
     return [scalp(H,f)]+shaped(H,f,Ln,ht,((.0155,.95,.029,(0,1),.50),(.0132,1.,.0205,(3,0,1),1.)),seed=18,seg=9,lift=.72,noise=.20,edge=9.,cling=.45,twist=.08,calm=.50,edge_a=88.,hug=.35,gravity=.25,size=.034,pull=.5,tip=.20,hem=lo_,ear=.0,over=True),{}
 def him_shoulder(H): p=(.010,.006); return let_down(H,p,.135,k=24,uneven=.055,seg=24,volume=1.10,rise=.040,sweep=.50,part_at=1e9,pull=(.18,.48),span=(-.04,.10),wave=dict(amp=.0095,long=.145,start=(-.10,.02),lift=.8,lag=.3),seed=31,shoulders=False)
 def stubble(H,where,f=side_flow,gap=.0066,w=.0125,L=.0075,h=.0008,seed=19,lo=.0010):
