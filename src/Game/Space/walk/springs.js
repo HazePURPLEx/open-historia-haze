@@ -21,19 +21,20 @@ const CHALK = `{vec3 grown=c;float px=length(fwidth(g)),wall=smoothstep(.15,.40,
   vec4 folds=hung(vAt,g,side,.23,.10),threads=hung(vAt+5.,g+3.,side,.9,.07);stone_=mix(stone_,mix(vec3(.46,.40,.31),vec3(.88,.84,.76),smoothstep(.33,.62,folds.r*.6+threads.r*.4)),wall);
   // Films of living things: thick where water runs warm over the stone, along a rim and down a wall.
   float runs=smoothstep(.40,.60,wide.g*.55+mid.b*.45),lip=exp(-max(rim-.25,0.)/.8)*theirs*smoothstep(3.,.6,px)*step(-.02,vDry),film=runs*(lip*(.45+.75*fine.g)+wall*smoothstep(.46,.62,folds.g*.5+threads.b*.5)*1.1);
-  vec3 alive=mix(vec3(.60,.33,.085),vec3(.33,.115,.035),smoothstep(.40,.62,fine.b*.5+threads.r*.5));stone_=mix(stone_,alive,clamp(film,0.,.9));
+  vec3 alive=mix(vec3(.60,.33,.085),vec3(.33,.115,.035),smoothstep(.40,.62,fine.b*.5+mix(tiny.r,threads.r,wall)*.5));stone_=mix(stone_,alive,clamp(film,0.,.9));
   // What the picture from space has there: ivory, and rust round its seas.
   float rusty=smoothstep(1.45,2.4,vHue.r/max(.02,vHue.b));stone_=mix(stone_,stone_*mix(vec3(1.),vec3(1.0,.66,.36),.9),rusty*(.35+.5*smoothstep(.38,.62,mid.g*.5+wide.r*.5)));
   float light_=mix(1.,grit.z,.35*(1.-wall));c=stone_*light_*(.80+.34*grainy);
   // Far off a wall is a streak of shade between two steps, and a pool a blue eye.
   float share=clamp(.12+.86*many_,0.,1.),has=step(basin.y,share),fw=max(fwidth(rim),.05),eye=has*smoothstep(${(RIM * 0.8).toFixed(2)}-fw,${(RIM * 1.3).toFixed(2)}+fw,rim),melt=smoothstep(1.6,4.6,px);
   vec3 blue_=mix(vec3(.085,.36,.38),vec3(.16,.50,.50),basin.z);blue_=mix(blue_,vec3(.30,.62,.58),exp(-max(rim-.5,0.)/1.1));eye=mix(eye,share*.62,melt);c=mix(c,mix(blue_,vec3(.12,.42,.43),melt),painted*eye*(1.-wall));
-  c=mix(c,mix(vHue*(.72+.34*mid.r+.30*wide.r),vec3(.12,.42,.43),share*.5*theirs),smoothstep(900.,4200.,off));
+  c=mix(c,mix(vHue*(.72+.34*mid.r+.30*wide.r),vec3(.12,.42,.43),share*theirs*mix(.10,.62,smoothstep(.42,.60,wide.g*.5+mid.g*.3+vast.g*.2))),smoothstep(900.,4200.,off));
   // Under water: less red the deeper it lies, and light that the ripples gather.
-  float deep_=max(0.,-vDry);if(deep_>0.){vec3 eat=exp(-vec3(1.9,.36,.27)*deep_*2.1);vec2 q=g*.17;float t1=texture2D(grain,q+vec2(seconds*.013,seconds*.009)).r,t2=texture2D(grain,q*1.31-vec2(seconds*.011,-seconds*.015)).g,net=pow(1.-min(1.,abs(t1+t2-1.)*4.2),3.)*exp(-deep_*.6)*smoothstep(70.,12.,off)*smoothstep(.04,.3,deep_);
+  float deep_=max(0.,-vDry);if(deep_>0.){c=mix(c,vec3(.74,.69,.60)*(.90+.2*(mid.r-.5)),.72*smoothstep(.0,.35,deep_));vec3 eat=exp(-vec3(1.9,.36,.27)*deep_*2.1);vec2 q=g*.17;float t1=texture2D(grain,q+vec2(seconds*.013,seconds*.009)).r,t2=texture2D(grain,q*1.31-vec2(seconds*.011,-seconds*.015)).g,net=pow(1.-min(1.,abs(t1+t2-1.)*4.2),3.)*exp(-deep_*.6)*smoothstep(70.,12.,off)*smoothstep(.04,.3,deep_);
     c=c*eat*(1.+.55*net)+vec3(.018,.20,.215)*(1.-exp(-deep_*1.1))*(1.-.6*smoothstep(3.,40.,deep_));}
-  vec2 rip_=(fine.ba-.5)*.55*smoothstep(260.,20.,off)+(tiny.ba-.5)*.55*some*(1.-wall)+(mid.ba-.5)*.35;lean=mix(rip_*(1.-.5*smoothstep(0.,.5,deep_)),lean,smoothstep(.05,.5,grow));hangs_=(1.-grow)*wall;fold_=(folds.ba-.5)*1.5+(threads.ba-.5)*.8*smoothstep(60.,15.,off);
-  damp_=max(lip*runs,smoothstep(.12,.0,vDry))*(1.-smoothstep(.05,.5,grow));c=mix(c,grown,smoothstep(.05,.5,grow));}`;
+  c*=1.-.22*smoothstep(.10,.0,vDry)*smoothstep(-.10,-.02,vDry);
+  vec2 rip_=(fine.ba-.5)*.55*smoothstep(260.,20.,off)+(tiny.ba-.5)*.55*some*(1.-wall)+(mid.ba-.5)*.35;lean=mix(rip_*(1.-.8*smoothstep(0.,.3,deep_)),lean,smoothstep(.05,.5,grow));hangs_=(1.-grow)*wall;fold_=(folds.ba-.5)*1.5+(threads.ba-.5)*.8*smoothstep(60.,15.,off);
+  damp_=max(lip*runs,smoothstep(.12,.0,vDry))*smoothstep(-.05,.0,vDry)*(1.-smoothstep(.05,.5,grow));c=mix(c,grown,smoothstep(.05,.5,grow));}`;
 /** The same ground as `material` (open/scene.js openStuff), of the stone of hot springs. */
 export const chalked = (material, all) => {
   const own = material.onBeforeCompile, key = material.customProgramCacheKey; material.onBeforeCompile = (s, renderer) => {
@@ -51,7 +52,7 @@ export const springWater = (all) => {
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt;varying float vOver;uniform sampler2D grain;${SKY}${FAR}${GLINT}`)
       .replace("#include <color_fragment>", `float off=length(vAt-cameraPosition);vec2 g=vAt.xz;float sunk=smoothstep(1.6,14.,vOver);diffuseColor.rgb=mix(vec3(.03,.24,.27),vec3(.010,.085,.14),smoothstep(6.,90.,vOver));
         vec2 a=texture2D(grain,g*.13+vec2(seconds*.011,seconds*.007)).ba+texture2D(grain,g*.37-vec2(seconds*.015,-seconds*.011)).ba-1.,b=texture2D(grain,g*.0043+seconds*.0009).ba-.5;vec2 lean=a*.030*smoothstep(260.,8.,off)+a*.12*sunk*smoothstep(1800.,60.,off)+b*.08*sunk;vec3 leans=(viewMatrix*vec4(-lean.x,0.,-lean.y,0.)).xyz;`)
-      .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <opaque_fragment>", `{vec3 v=normalize(vAt-cameraPosition),n=normalize(vec3(-lean.x,1.,-lean.y)),r=reflect(v,n);r.y=abs(r.y)+.002;float F=.02+.98*pow(1.-max(-dot(v,n),0.),5.),lit=clamp(reflectedLight.directDiffuse.g/max(1e-6,diffuseColor.g),0.,1.5);vec3 mirror=skyBare(normalize(r))+sunTint*glint(-v,g)*.6*step(.0,toSun.y);
+      .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <opaque_fragment>", `{vec3 v=normalize(vAt-cameraPosition),n=normalize(vec3(-lean.x,1.,-lean.y)),r=reflect(v,n);r.y=abs(r.y)+.002;float F=.02+.98*pow(1.-max(-dot(v,n),0.),5.),lit=clamp(reflectedLight.directDiffuse.g/max(1e-6,diffuseColor.g),0.,1.5);vec3 mirror=skyBare(normalize(r))+sunTint*glint(-v,g)*.16*step(.0,toSun.y);
         float body=sunk*.93;outgoingLight=(reflectedLight.directDiffuse+reflectedLight.indirectDiffuse)*body*(1.-F)+mirror*F;diffuseColor.a=vOver<-.25?0.:1.-(1.-F)*(1.-body);outgoingLight/=max(diffuseColor.a,.02);}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
   }; m.customProgramCacheKey = () => "spring-water"; return m;
 };

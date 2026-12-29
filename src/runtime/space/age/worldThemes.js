@@ -147,7 +147,7 @@ const THEMES = new Map([
   [SPRINGS, deep({
     key: "springs", springs: true,
     colours: { main: "#d8cbb2", second: "#2fa6a4", light: "#7fe0d8", dark: "#5a3014", pale: "#f0e8d8" },
-    sky: { low: "#c6d2d2", high: "#4f86a8", sun: [1, 0.96, 0.88], lit: "#fbf4ea", dim: "#93a0a8", cover: 0.4, haze: 0.8, mist: 0, through: 0.9, halo: "#fff2dc" },
+    sky: { low: "#dce6e4", high: "#4b8fbd", sun: [1, 0.96, 0.88], lit: "#fbf4ea", dim: "#93a0a8", cover: 0.42, haze: 0.8, mist: 0, through: 0.9, halo: "#fff2dc", veils: true },
     over: [],
     soil: { dust: "#d2c3a6", sand: "#e8dfca", rust: "#a8602a", cliff: "#b9a688", beach: "#d9b878", shoal: "#39b5b0", deep: "#0a4a66" },
     grows: null, tinge: [1.02, 1, 0.97], air: [0.5, 0.64, 0.7], ice: 0.1, paint: ["#b08a52", "#d2c3a6", "#ece4d2", "#a8602a"], sea: [0.8, 1.55, 1.1],
