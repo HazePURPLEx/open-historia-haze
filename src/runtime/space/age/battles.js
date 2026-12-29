@@ -2,7 +2,7 @@
 // A battle has sides, and each of them is a party (parties.js): nothing here knows who is good, and the player's is one side like the other. Flown by his own hand it is worked out shot by shot
 // (Game/Space/fly/battle), and otherwise here, by the same ships (battleKinds.js). Either way it is written down once, as it ends: one he leaves half way never happened.
 //
-//   age.battles  [{ id, on, at: { world, star }, sides: [{ party, name, ships, fleet, vessel }], for: { what: "job" | "raid" | "war" | "self", id }, won, how, flew, downed: [{ party, ship, many, vessel }], hit, money }]
+//   age.battles  [{ id, on, at: { world, star }, sides: [{ party, name, ships, fleet, vessel }], for: { what: "job" | "raid" | "war" | "self", id }, won, beside (whose fleet he fought with, where it wasn't his own), how, flew, downed: [{ party, ship, many, vessel }], hit, money }]
 //     sides    one row for each fleet that was there, and one for the ship he flew himself (`vessel`)       won     a party, or "" where he was beaten and nobody of his was left
 //     how      "won" | "fled" (they ran) | "beaten" (his own ship went down)                                 flew    he was in it himself
 //     downed   `vessel`: which ship of age.vessels it was, where somebody paid for just that one (hunted.js)
@@ -121,7 +121,7 @@ export const withBattle = (world, player, { fight, result, ship = "" }, date) =>
   const [ours, theirs] = result.sides, won = result.won === ours.party, id = newAgeId(world, "battle"), fleets = fleetsOf(world).filter((one) => fight.fleets.includes(one.id));
   const money = won ? Math.round(Object.entries(theirs.downed).reduce((sum, [kind, many]) => sum + many * KINDS[kind].worth, 0) * ruleNumber(world, "b-left") * 1e6) : 0;
   const downed = [ours, theirs].flatMap((side) => Object.entries(side.downed).filter(([, many]) => many > 0).map(([kind, many]) => ({ party: side.party, ship: kind, many, ...(fight.vessel && side === theirs && kind === fight.sides[1].lead ? { vessel: fight.vessel } : {}) })));
-  const row = { id, on: date, at: { world: fight.place, star: fight.star }, sides: [...fleets.map((one) => ({ party: ours.party, name: one.name, fleet: one.id, ships: warshipsIn(one.ships) })), ...(ship ? [{ party: YOU, vessel: ship, ships: {} }] : []), { party: theirs.party, name: theirs.name, ships: theirs.ships }], for: { what: fight.what, id: fight.id }, won: result.won, how: result.how, flew: Boolean(ship), ...(downed.length ? { downed } : {}), ...(result.hit.hard ? { hit: result.hit } : {}), ...(money ? { money } : {}) };
+  const row = { id, on: date, at: { world: fight.place, star: fight.star }, sides: [...fleets.map((one) => ({ party: ours.party, name: one.name, fleet: one.id, ships: warshipsIn(one.ships) })), ...(ship ? [{ party: YOU, vessel: ship, ships: {} }] : []), { party: theirs.party, name: theirs.name, ships: theirs.ships }], for: { what: fight.what, id: fight.id }, ...(fight.beside ? { beside: ours.party } : {}), won: won ? YOU : result.won, how: result.how, flew: Boolean(ship), ...(downed.length ? { downed } : {}), ...(result.hit.hard ? { hit: result.hit } : {}), ...(money ? { money } : {}) };
   let next = withDropped(world, fight.fleets, ours.downed, date); if (money) next = withMoneyIn(next, player, { amount: money, text: `What was left of ${theirs.name}, at ${fight.at}`, date }).world;
   next = withAge(next, ({ battles }) => ({ battles: [...battles, row].slice(-KEPT) }));
   const wakes = ship && result.how === "beaten" ? wakesAt(next, fight.place, date, player) : null;

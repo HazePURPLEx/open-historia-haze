@@ -72,7 +72,8 @@ export const withFight = (state, war, result, date, dials, tell) => {
   state.fleets = state.fleets.filter((one) => one.war !== war.id || (one.of === won && one.ships > 0)); for (const one of sent(state, war, won)) delete one.meets;
   war.fights.push({ on: date, won, sides }); war.held = won; war.next = monthsOn(date, Math.round(dials.rests)); tell("fight", { ...war, won, lost: other(war, won), sides });
 };
-const ends = (state, war, winner, date, dials, tell) => {
+/** A war ends: whoever won, or holds the star, has the region. */
+export const ends = (state, war, winner, date, dials, tell) => {
   const took = winner === war.by && war.held === war.by, loser = winner ? other(war, winner) : "";
   if (took) { const from = Object.values(state.who[war.on].parts).find(({ regions }) => regions.includes(war.aim)); from.regions = from.regions.filter((n) => n !== war.aim); const [first] = Object.entries(state.who[war.by].parts).sort(([, a], [, b]) => a.regions.length - b.regions.length || regionsApart(a.regions[0], war.aim) - regionsApart(b.regions[0], war.aim)); first[1].regions.push(war.aim); markBoth(state, war.on, war.by, "taken", -dials.taken, dials.remembers, date); }
   state.wars = state.wars.filter((one) => one !== war); state.fleets = state.fleets.filter((one) => one.war !== war.id); state.truces[pairOf(war.by, war.on)] = monthsOn(date, Math.round(dials.truce * 12));

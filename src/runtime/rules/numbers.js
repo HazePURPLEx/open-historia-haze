@@ -522,7 +522,7 @@ export const SPACE_OTHERS = Object.freeze([
   // The young peoples (runtime/space/age/young.js, peoples.js).
   part("o-young-first", 2, "You meet the first of the thirty young peoples once you have {n} regions of the galaxy, wherever they are. Any other you meet when your people come to its region, or a ship of yours or you yourself to its star.", never),
   part("o-young-many", 30, "{n} young peoples live in the galaxy, of the thirty there are. Deleted, there are none.", { high: 30 }),
-  part("o-young-year", 2016, "They stand where they begin, from tools to the stars, on 1 January of the year {n}, and climb from there.", { none: 2016, high: 9999 }),
+  part("o-young-year", 2016, "They stand where they begin, from tools to the stars, on 1 January of the year {n}, and climb from there. The rulers of the other peoples, and what goes on among them, are counted from that day too.", { none: 2016, high: 9999 }),
   part("o-young-pace", 100, "The young peoples climb by themselves at {n} of 100 of their own pace, from tools to cities, machines, first flight and the stars.", { high: 10000 }),
   part("o-young-trade", 1.5, "One you trade with climbs {n} times as fast.", { none: 1 }),
   part("o-young-help", 3, "One you help climbs {n} times as fast.", { none: 1 }),
@@ -596,6 +596,15 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-far-beside", 15, "Fight beside a great people in one of its battles, and it thinks {n} of 100 better of you."),
   part("o-far-against", 20, "The other side thinks {n} of 100 worse of you."),
   part("o-far-both", 10, "Both remember it for {n} years."),
+  part("o-far-word", 1, "Speak between two great peoples for a treaty or for peace, and each counts what it thinks of the other, and {n} point for every point it thinks of you over 50. Under 50 it counts against you."),
+  part("o-far-word-lost", 1, "For peace it also counts {n} point for each of 100 warships it has lost since the war began."),
+  part("o-far-word-from", 50, "Each says yes from {n} points. Both must."),
+  part("o-far-word-waits", 12, "You can speak between the same two again after {n} months."),
+  part("o-far-word-thanks", 8, "If they do as you asked, both think {n} of 100 better of you, for as long as they remember a battle with you in it."),
+  part("o-far-help", 1, "What they lack you can send them: {n} month's need of it. Deleted, you can't."),
+  part("o-far-help-worth", 6, "They think {n} of 100 better of you for it, for as long as they remember a battle with you in it."),
+  part("o-far-help-short", 8, "{n} points more if they went short of it."),
+  part("o-far-help-waits", 6, "You can send the same people something again after {n} months."),
 ]);
 // Space stations (runtime/space/age/stations.js).
 export const STATION_NUMBERS = Object.freeze([
