@@ -4,8 +4,6 @@ import { areaOf } from "./pieces.js";
 import { inset, lid, lot, MADE, sidesUp } from "./houses.js";
 
 const STONE = [128, 116, 92], TOP = [150, 138, 112], HIGH = 1.05, THICK = 0.55, STEP = 9;
-/** How a basin lies: `foot`: as high as the ground is anywhere in it, so that no ground looks out of the water; `least`: as low as it is. */
-export const layOf = (ring, high) => { let foot = -Infinity, least = Infinity, x = 0, z = 0; const many = ring.length / 2; for (let n = 0; n < many; n += 1) { x += ring[n * 2] / many; z += ring[n * 2 + 1] / many; } for (const s of [0, 0.5, 1]) for (let n = 0; n < many; n += 1) { const h = high(x + (ring[n * 2] - x) * s, z + (ring[n * 2 + 1] - z) * s); foot = Math.max(foot, h); least = Math.min(least, h); } return { foot: Math.min(foot, least + 1.5), least }; };
 /** The quays of a piece, or null: `at(x, z)`: open/real.js `at` there. */
 export const quaysOf = (piece, { i, j, wide, radius, at }) => {
   const b = lot(); for (const { rings } of piece.waters) for (const [n, ring] of rings.entries()) {
@@ -25,6 +23,6 @@ export const quaysOf = (piece, { i, j, wide, radius, at }) => {
     }
   }
   // A fountain or a small pond: a low rim of stone with the water a hand under it.
-  for (const { rings: [ring] } of piece.basins) { const inner = inset(ring, 0.45); if (!inner) continue; const { foot, least } = layOf(ring, (x, z) => at(x, z).high); if (!Number.isFinite(foot)) continue; sidesUp(b, ring, least - 1, foot + 0.55, MADE.stone, TOP); sidesUp(b, inner, foot, foot + 0.55, MADE.stone, TOP, true); lid(b, [ring, inner], foot + 0.55, MADE.stone, TOP, 0.3); lid(b, [inner], foot + 0.38, 10, TOP, 0.3); }
+  for (const { rings: [ring] } of piece.basins) { const inner = inset(ring, 0.45); if (!inner) continue; let foot = Infinity; for (let n = 0; n < ring.length; n += 2) foot = Math.min(foot, at(ring[n], ring[n + 1]).high); if (!Number.isFinite(foot)) continue; sidesUp(b, ring, foot - 1, foot + 0.55, MADE.stone, TOP); sidesUp(b, inner, foot, foot + 0.55, MADE.stone, TOP, true); lid(b, [ring, inner], foot + 0.55, MADE.stone, TOP, 0.3); lid(b, [inner], foot + 0.38, 10, TOP, 0.3); }
   return b.points ? b.done(i, j, wide, radius) : null;
 };
