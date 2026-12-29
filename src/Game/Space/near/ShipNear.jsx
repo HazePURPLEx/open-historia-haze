@@ -6,6 +6,7 @@ import { fliesRound, flownShip, OWN_DESIGN, shipAt, shipNamed } from "../../../r
 import { canWalkIn } from "../aboard/ofShip.js";
 import { placeSaid } from "../../../runtime/space/places.js";
 import { daySaid } from "../spaceView.js";
+import { LoadsAboard } from "../JobBoard.jsx";
 import { YourShip } from "../YourShip.jsx";
 import { Acts } from "./NearCard.jsx";
 
@@ -20,6 +21,7 @@ export function ShipNear(shared) {
     <h2 data-no-translate={ship.kind === OWN_DESIGN ? undefined : ""}>{it.name}</h2>
     <p className="oh-near-says">{held ? <>{now.state === "coming" ? "You are on your way home" : `You are on your way to ${now.to}`}, there on <span data-no-translate="">{daySaid(now.state === "coming" ? now.back.due : now.due)}</span></> : round ? <><span>{landed ? "On the ground:" : "Flying round:"}</span> <span>{round === "earth" ? "the Earth" : placeSaid(round)}</span></> : null}</p>
     <Acts busy={said.busy} onAct={act} acts={[...(round || held ? [{ key: "fly", icon: "fly", label: held ? "Fly on" : "Fly" }] : []), ...(canWalkIn(world, ship.kind) ? [{ key: "aboard", icon: "walk", label: "Walk aboard" }] : []), { key: "crew", icon: "people", label: "Crew" }, { key: "other", icon: "ship", label: "Another ship", on: open }]} />
+    <LoadsAboard {...{ world, when, said }} />
     {open && <YourShip {...shared} begin onKept={() => setOpen(false)} />}
   </>;
 }
