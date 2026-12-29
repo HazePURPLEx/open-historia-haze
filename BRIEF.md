@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 13:04 London.
+Brought up to date by the Main team, 29 December 2026, 13:06 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -14,12 +14,12 @@ Brought up to date by the Main team, 29 December 2026, 13:04 London.
 | How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | begun |
 | Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | HANDED OVER 12:38 |
 | The Earth's cities and streets | `worlds/earth-cities` | HANDED OVER 12:38 |
-| How everything human in space looks: cities, bases, machines | `worlds/human-look` | COMING, don't begin yet |
+| How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | HANDED OVER 13:06 |
 | Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | read up now; begin once 0.0.30 is in `try/editor` (not yet) |
 | Special characters from models the owner gives you: choose their people, name, job and place by `WHO-GOES-WHERE.md`, make and show the figure | `worlds/characters` | HANDED OVER 12:55 |
 | Heads, if the owner gives you models of them | see `TO-WORLDS.md` | begun |
 
-Each HANDED OVER job has its starting commit, what is left and the traps in `TO-WORLDS.md`. COMING means the Main team is still finishing its piece.
+Each HANDED OVER job has its starting commit, what is left and the traps in `TO-WORLDS.md`.
 
 ## Stays with the Main team
 Versions, joining and testing what joins; mending faults, also those the long test games find; space menus and the big Earth panel; taking control of ships; fleets; ships and flying; race tags; alien people and animals, and putting special characters into the world; stations already built; the Earth's globe; the rover; the towns of the thirty young peoples.

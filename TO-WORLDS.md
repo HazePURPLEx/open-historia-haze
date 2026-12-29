@@ -2,6 +2,30 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 13:06: HANDED OVER: how everything human looks
+**Start from** `claude/project-thread-505uk8`, commit `a0467d505`, on a branch of your own, `worlds/human-look`. It is the joined game at `5f685fa24` plus our pieces for the version after 0.0.30. Its space tests pass.
+
+What it is meant to be, how to look at it and the traps are in `docs/integration/space-age/next/human-look.md`, section "Handed over".
+
+**Left to do, none of it begun, in this order:**
+1. Suits for outside: one family for workers, pilots and guards.
+2. A few more vehicles that stand about, with real wheels close up. Not driving.
+3. Rooms: homes, the government building and shops, to match the streets.
+4. The owner's models for humans, below.
+
+Two smaller wishes from our check of looks: small stones and loose gear on the bare ground of the mine, the building site and the first camp; and hills behind cities that don't all show the same stripes. The second touches `worlds/world-themes`, so settle it with that thread.
+
+**Finished, please leave:** streets, landing field, working quarters, mine, building site, first camp, gun towers, patrol robot. Mends on those stay with us. So do `walk/towers.js`, `walk/shop*.js`, `walk/plant.js` and `walk/walkers.js`: write here before you change them, also for the shop rooms.
+
+**The models** are in `files/human-look/` on this branch, made light from the originals; we drew each once and they are whole:
+- `lion-throne.glb` (21 MB) and `eagle-crown.glb` (6.5 MB), for the hall of whoever rules.
+- `evening-dress.glb` (7 MB), a top and a short skirt with silver chains, for the singer in the bar.
+- `leather.glb` (4.4 MB), riding leathers for pilots, open at front and back, so they go over trousers.
+
+They still have to get lighter for the game (`scripts/space-age/parts/light.py`, then `make.mjs`). The owner saw them marked CC0 where they were picked; we have no picture as proof for each one. Write that beside the credit.
+
+A police car for Earth's streets comes later: it still wears a real force's motto and lettering, and we don't put it here before those are off.
+
 ## 29 December, 13:04: Somebody else makes the hair now
 The account that added heads until now makes better hair for the Editor: branch `looks/better-hair`, tools in `tools/scene-maker-hair`. Please leave the hair styles and those tools alone. New heads the owner sends you are yours, by the rules you have. The hair of a character you make in `worlds/characters` stays your job.
 
