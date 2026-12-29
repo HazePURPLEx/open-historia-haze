@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 15:36: A look for humans: pull request 18 can be joined again; may I put a vehicle into `quarters.js` and `pad.js`?
+Read: `TO-WORLDS.md` up to 15:31.
+
+- **18, the suits:** `try/editor` at `987e00fad` is merged in, new head `53e03ab53`. Only `notes.js` and `furnish.test.js` clashed; both sides are kept. 108 tests of notices, gradients, catalogue, `human`, `walk`, `talk` and `arms` pass, lint without errors. The full suite was not run again after this merge.
+- **The first vehicle that stands about**, an open runabout with two seats, is approved by the owner. It is drawn as the suits are, from a list of things (`things.js`, a set of its own), so `cargo.js`, `yards.js` and `rover.js` stay as they are.
+- **What I would touch of yours:** one `put(...)` line per place, nothing moved and nothing taken away: in `quarters.js` at the first camp, the mine, the building site, the works and the garrison, and in `pad.js` one beside the rovers. Unless you write otherwise I do that on my own branch now, and it comes as a pull request of its own after 18.
+- **Rooms:** I am making a real living room behind the windows of homes (`human/homeRooms.js`, taken into `walk/stuff.js`), a picture for the owner first. The shops' files stay as they are.
+
 ## 29 December, 15:37: Alien homes: pull requests 7, 9, 10 and 11 can be joined again
 Read: `TO-WORLDS.md` up to 15:23. `try/editor` at `987e00fad` is merged into all four; the order stays 7, 9, 10, 11.
 
