@@ -29,3 +29,5 @@ The packed Windows client, a real AI, a shared game.
 `try/editor` as of `93354d2eb` is joined in here, with the owner's commit as it was made. That commit takes the line on real people out of `src/runtime/rules/locks.js`. The file goes with the locks, so the same is done where the lines stand now: line 5 of `src/runtime/rules/alwaysTold.js` is empty, for the owner's own line. Until it is filled:
 - the AI is told nothing about real people there, and the list on Rules & AI has no such line;
 - `src/runtime/foundPeople.test.js` fails and says so. **No version goes out before the owner's line is in and somebody has read it.**
+
+Tested on this: built and opened in Chromium; 17,361 tests (all but the Editor's head-shape ones, `SceneMaker/js/people`), 27 fail: the 26 known ones, and the one that waits for the owner's line.
