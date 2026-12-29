@@ -61,15 +61,15 @@ export const BRINE = `{float px=max(max(length(gx),length(gy)),1e-4),up_=smooths
   // A dry pan keeps its rims: a crust that was pushed up where its plates met.
   float dryrim=dry_*(1.-hill_)*smoothstep(420.,120.,off);if(dryrim>0.){Rim r=rimAt(g);float w=r.wide+.10,t=clamp(r.e/w,0.,1.);own_lean+=-r.way*dryrim*6.*t*(1.-t)*.42*smoothstep(1.2,.2,px);its=mix(its,vec3(.95,.935,.92),dryrim*.6*(1.-t)*min(1.,w/px));its*=1.-.20*dryrim*smoothstep(0.,.3,t)*smoothstep(1.,.5,t)*smoothstep(.6,.1,px);}
   // Rose where brine has stood and dried: along the water, and in old lines further off.
-  float shore_=dry_*smoothstep(-.34,-.02,vOwn.x-.16*(s1.r-.5)-.12*(mid.r-.5));its=mix(its,vec3(.80,.43,.40),shore_*(.45+.35*s1.b));float old_=smoothstep(.55,.63,net2.g*.45+net3.b*.35+mid.r*.2);its=mix(its,vec3(.84,.60,.55),old_*dry_*.45);
+  float shore_=dry_*(1.-.65*smoothstep(500.,2200.,off))*smoothstep(-.34,-.02,vOwn.x-.16*(s1.r-.5)-.12*(mid.r-.5));its=mix(its,vec3(.80,.43,.40),shore_*(.45+.35*s1.b));float old_=smoothstep(.55,.63,net2.g*.45+net3.b*.35+mid.r*.2);its=mix(its,vec3(.84,.60,.55),old_*dry_*.45);
   // Hills of old salt, in layers, weathered brown.
   float wall_=hill_*smoothstep(.06,.24,steep+.08*(mid.r-.5));its=mix(its,mix(vec3(.50,.39,.35),vec3(.84,.78,.74),smoothstep(.38,.62,bands*.7+net3.r*.3))*(.75+.5*fine.r),max(wall_*.85,hill_*.35));
   // Under brine: clear, so the salt shows pale through a hand of it; what is alive in it takes the green and the blue away, the more the deeper it is.
-  if(deep_>0.){float path=lies_*(1./cos_+1.15);its=its*exp(-vec3(.05,1.60,1.05)*path)+mix(vec3(.235,.042,.080),vec3(.125,.032,.060),smoothstep(.4,2.6,deep_))*(1.-exp(-vec3(.5,.7,.7)*max(0.,path-.35)));own_lean*=.5;
+  if(deep_>0.){float path=lies_*(1./cos_+1.15);its=its*exp(-vec3(.15,1.57,.94)*path)+mix(vec3(.245,.050,.100),vec3(.155,.034,.066),smoothstep(.4,2.6,deep_))*(1.-exp(-vec3(.5,.7,.7)*max(0.,path-.35)));own_lean*=.5;
     }
   its*=mix(1.,.90+.2*fine.r,dry_);
   // What the picture from space has there.
   its=mix(its,vHue*mix(vec3(1.25),vec3(1.35),dry_)*(.80+.24*net1.r+.16*net2.b),up_*mix(.45,.6,dry_));
   // (A low sun hardly lights what lies level; but its light goes about in brine and in salt, and they are lit from within.)
-  glow_+=its*sunTint*(exp(-max(toSun.y,0.)*3.)*smoothstep(-.06,.10,toSun.y)*mix(.62*(1.-.45*smoothstep(.4,2.6,deep_)),.34,dry_)*(1.-.5*up_));
+  glow_+=its*sunTint*(exp(-max(toSun.y,0.)*3.)*smoothstep(-.06,.10,toSun.y)*mix(.62*(1.-.45*smoothstep(.4,2.6,deep_)),mix(.34,.80,smoothstep(150.,1800.,off)),dry_)*(1.-.5*up_));
   c=mix(its,c,smoothstep(.05,.5,grow)*dry_);bare*=0.;rough_=mix(1.1,.98,dry_);flat_=mix(.10,.55,max(hill_,.4*dry_));}`;
