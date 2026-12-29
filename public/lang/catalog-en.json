@@ -24773,6 +24773,7 @@
  "Takes each time",
  "Takes {{number}} settlers at a time.",
  "Taking charge of a country switches it off, and the whole world is simulated again.",
+ "Taking off in your ship no longer freezes the game for up to a minute on Windows.",
  "Taking one town in a tiny country no longer hands over the whole country.",
  "Taking over a gang that stands with you is quick, and the screen now says why.",
  "Taking the controls",
