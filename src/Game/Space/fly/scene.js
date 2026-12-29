@@ -39,7 +39,7 @@ const placeOf = (lng, lat, r) => { const a = (lng * Math.PI) / 180, b = (lat * M
 // How near he has to come to one before he can land there.
 const NEAR = 75;
 // How far before him the ships are that keep watch over the home of a people.
-const AHEAD = 230;
+const AHEAD = 160;
 
 // One of the four ships as this takes it: { key, row (as in flight.js SHIPS), make: gives what ships.js createShip does }.
 export const craftOf = (key) => ({ key, row: SHIPS[key], make: () => createShip(key) });
