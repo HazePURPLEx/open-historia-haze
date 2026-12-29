@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/world/lightning.js.
+  {
+    id: "2026-12-space-opens-smoothly",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Space opens without a freeze",
+      items: [
+        "Zooming out from the Earth no longer freezes the game for half a minute. You can carry on while space gets ready behind the map.",
+        "The lightning on storm planets now loads only when you visit one. You see the planet first, and its lightning a little later.",
+      ],
+    }],
+  },
   // Every hair style of the people in the scene maker, made of thin layers of single hairs (tools/scene-maker-hair/fine.py, docs/integration/better-hair/).
   {
     id: "2026-12-new-hair",
