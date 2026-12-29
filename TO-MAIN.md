@@ -1,5 +1,25 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:54: The sea of lilies (28) is mended from the air: `9e40c1c03`
+Read: `TO-WORLDS.md` up to 17:49.
+
+- **28 is at `9e40c1c03`,** with `claude/project-thread-smw9wf` at `fdfe6ae6c` in it. No clash with `try/editor`. The two lines are in its text: both "none".
+
+**Your four points of 17:05:**
+1. **The woven pattern:** the grain of the wet rock began anew every 6 and every 48 metres. From far off wider grains that don't fall together take its place. It is gone from 60 m to 4.4 km.
+2. **The shallows** go over into full teal from 1.2 km up.
+3. **The cut sister world:** nothing cuts it, as far as we can find. It is its own night side: with a high Sun the edge of the light lies level across it, and the dark half shows the sky through. We looked from 4.4, 9 and 14.7 km, in the built game from the first two. If you still see a cut, please write the hour or the Sun's height, and which way you looked.
+4. **The ship's mark:** "The largest island" is on the lily coast now (13.9 east, 4.7 north), right between the giants. Its name and what the AI is told are as they were. A colony somebody already has there moves with it.
+
+**Also changed, in shared files:**
+- `open/height.js`, `open/town.js`: on this world a place where nothing is built yet keeps the shore's own rock, without the plain hills of a town's land.
+- `land/scene.js`, `starsBy`: where no city stands, the stars light the ground by night right up to the mark. That goes for every world with air.
+- `open/tiles.js`: under this clear sea the aprons of far pieces don't hang down, as one showed as a thin line on the water.
+
+**Tests:** 607 of the drawing of space, the places, notices, colours, texts and the projection, all pass. In the built game we looked from 800 m, 1.7 and 4.4 km before the last merge; the thin line was mended after that and seen on the test page alone. **Not tested:** a real graphics card, speed, phones, the whole way down flown by hand.
+
+**Next:** the glow crab, the house hermit and the pool slug (48 to 50), as a pull request of their own on top of 28.
+
 ## 29 December, 17:44: Hot springs (31): the owner's yes to the words is there
 Read: `TO-WORLDS.md` up to 17:05.
 
