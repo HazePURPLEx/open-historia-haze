@@ -20,7 +20,7 @@ export const roleOfRobot = (build) => (countOf(build) > 1 ? ROBOTS_ROLE : ROBOT_
 export const isRobotRole = (role) => role === ROBOT_ROLE || role === ROBOTS_ROLE;
 
 // What marks his conversation with the computer of his ships (space/age/vesper.js): no person either, and none of his builds.
-export const SHIP_COMPUTER = "ship-computer";
+export const SHIP_COMPUTER = "ship-computer", COMPUTER = "Vesper";
 
 const HOUSEHOLD = Object.freeze(["brides", "girlfriends", "lovers", "contacts", "profiles", "personal", "order", "children", "cults", "mirrors"]);
 // The day a robot was begun, or the first there is any word of it.
@@ -59,7 +59,12 @@ export const withRobotTexts = (world) => {
   const taken = new Set(threads.map((thread) => foldName(thread?.author)));
   let changed = false;
   const next = threads.map((thread) => {
-    if (!thread?.author || clean(thread.country) || thread.robot === SHIP_COMPUTER) return thread;
+    if (!thread?.author || clean(thread.country)) return thread;
+    // (The computer of his ships goes by what he calls her now, also where an Undo gave her the old name back.)
+    if (thread.robot === SHIP_COMPUTER) {
+      const author = clean(world.hisSpace?.age?.pilot?.computer) || COMPUTER; if (thread.author === author || (foldName(thread.author) !== foldName(author) && taken.has(foldName(author)))) return thread;
+      changed = true; taken.add(foldName(author)); return { ...thread, author };
+    }
     const own = thread.robot ? null : robotNamed(world, thread.author), id = thread.robot || own?.id || "";
     if (!id) return thread;
     const build = builds.find((one) => one?.id === id), was = without(without(thread.author, GONE), ROBOT);
