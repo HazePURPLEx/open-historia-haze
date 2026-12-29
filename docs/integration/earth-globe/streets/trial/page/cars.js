@@ -1,0 +1,11 @@
+import * as THREE from "three";
+import { airOf, createSky } from "../../land/src/Game/Space/walk/air.js";
+import { createFinish } from "../../land/src/Game/Space/walk/finish.js";
+import { createGrain } from "../../land/src/Game/Space/walk/stuff.js";
+import { createVehicles } from "./vehicles.js";
+const W = innerWidth, H = innerHeight, r = new THREE.WebGLRenderer({ canvas: document.getElementById("c"), preserveDrawingBuffer: true }); r.setPixelRatio(devicePixelRatio); r.setSize(W, H); r.shadowMap.enabled = true;
+const sun = new THREE.Vector3(-0.5, 0.62, 0.6).normalize(), all = { ...airOf({ air: 1, water: 0.62, life: 1, warm: 0.6 }, { sand: "#b9b0a0", dust: "#8a8378", airless: false }), grain: { value: createGrain() } }; all.toSun.value = sun;
+const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(30, W / H, 0.1, 500), sky = createSky(all), env = sky.around(r); scene.environment = env.texture; scene.environmentIntensity = 0.8; scene.add(sky.mesh); const l = new THREE.DirectionalLight("#fff0dc", 5.5); l.position.copy(sun).multiplyScalar(40); l.castShadow = true; l.shadow.mapSize.setScalar(4096); Object.assign(l.shadow.camera, { left: -14, right: 14, top: 14, bottom: -14, far: 90 }); l.shadow.normalBias = 0.02; scene.add(l);
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: "#4a4a4b", roughness: 0.9 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+const t0 = performance.now(), v = createVehicles({ sharp: 4096 }), fin = createFinish(r, { samples: 4 }); fin.last.uniforms.white.value = new THREE.Vector3(1, 1, 1); let now = [];
+window.view = (o) => { for (const g of now) scene.remove(g); now = o.cars.map(([k, c, x, z, t]) => { const g = v.make(k, c || undefined); g.position.set(x, 0, z); g.rotation.y = t; scene.add(g); return g; }); cam.position.set(...o.from); cam.lookAt(...o.to); cam.fov = o.fov || 30; cam.updateProjectionMatrix(); cam.updateMatrixWorld(); r.info.autoReset = false; r.info.reset(); fin.render(scene, cam, 1); return { tri: r.info.render.triangles, ms: Math.round(performance.now() - t0) }; }; window.over = () => {}; window.ready = true;

@@ -24,7 +24,7 @@ const BRIDGE = [
 ], moved = (rows, by) => rows.map((one) => ({ ...one, z: one.z + by, way: [one.way[0], one.way[1] + by] }));
 // What stands there as a model of its own (things.js, vesper.js): `y` is its middle, `size` how much larger than its model, `turn` as three.js has it.
 const CONSOLE = 1.9, CORE = 1.22, COMPUTER = { what: "vesper", x: -1.28, y: 1.6, z: -6.75, size: 0.27, turn: 0.75 }, AHEAD = [{ what: "console", x: 0, y: 0.341 * CONSOLE, z: -9.08 + 0.432 * CONSOLE, size: CONSOLE, turn: 0 }, COMPUTER, { what: "jelly", x: 0.02, y: 1.349, z: -8.9, size: 0.065, turn: 0 },
-  { what: "arms", x: 1.44, y: 0.804, z: -5.5, size: 1.05, turn: -Q }, { what: "aura", x: -2.02, y: 1.42, z: -6.45, size: 0.3, turn: Q }], coreAt = (z) => ({ what: "core", x: 0, y: 0.953 * CORE, z, size: CORE, turn: Math.PI });
+  { what: "arms", x: 1.44, y: 0.804, z: -5.5, size: 1.05, turn: -Q }, { what: "aura", x: -2.02, y: 1.42, z: -6.45, size: 0.3, turn: Q }], coreAt = (z, what = "core") => ({ what, x: 0, y: 0.953 * CORE, z, size: CORE, turn: Math.PI });
 // (`core`: where the hyperdrive's core stands; `bed`: how far the sick bed is from where the Bastion has it. The same in hull.js.)
 const LONG = {
   core: 8.45, bed: 0,
@@ -53,7 +53,7 @@ export const INSIDES = Object.freeze({
   // The sick bed stands on the bridge, where the larger ship has its star chart.
   anvil: inside({
     key: "anvil", core: -1.55, bed: -8.7,
-    things: [...AHEAD, coreAt(-1.55)],
+    things: [...AHEAD, coreAt(-1.55, "jump")],
     rooms: [{ key: "bridge", from: BEGINS, to: -4.4 }, { key: "engines", from: -4.4, to: -0.2 }],
     spots: [
       ...BRIDGE,

@@ -6,6 +6,7 @@ import { devModeOn } from "../../runtime/devMode.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { undoRecordChange, withRecordChange } from "../../runtime/recordChanges.js";
 import { withAllBuilt } from "../../runtime/space/age/allBuilt.js";
+import { withHeldUp } from "../../runtime/space/age/tree.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { spaceSound } from "../../runtime/spaceSound.js";
 import { sentToStar } from "./sentToStar.js";
@@ -24,7 +25,7 @@ export const useSpaceSaid = ({ player, date, round, onUp }) => {
         problem = next.problem || "";
         up = (next.world.strikes || []).some((one) => !had.has(one.id));
         jumps = !problem && sentToStar(now, next.world, date);
-        return next.world === now ? now : withRecordChange(now, devModeOn(next.world) ? withAllBuilt(next.world, date) : next.world, { source: SPACE_SOURCE, date, round, player });
+        return next.world === now ? now : withRecordChange(now, devModeOn(next.world) ? withAllBuilt(next.world, date) : withHeldUp(now, next.world, player, date), { source: SPACE_SOURCE, date, round, player });
       });
       if (problem) setError(problem); else { done?.(); if (jumps) spaceSound().jump(); if (up && !stay) onUp?.(); }
     } catch (caught) { setError(String(caught?.message || caught)); } finally { setBusy(false); }

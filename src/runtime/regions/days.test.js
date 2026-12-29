@@ -229,3 +229,26 @@ test("land that changes hands with no war is on the day its event told", () => {
   const now = play(after, [30], { given: { regions: ops } });
   assert.deepEqual([worldOn(now, "2016-01-08").regionOwnershipOverrides[area], worldOn(now, "2016-01-09").regionOwnershipOverrides[area]], [UK, "France"]);
 });
+
+test("replaying days shares only matching province inputs and keeps the exact daily rounding", () => {
+  const dayCache = { sums: new Map(), regions: new Map() };
+  const war = { id: "w", title: "The War", status: "active", sideA: ["Rebels"], sideB: [UK], startedDate: START, zones: [tableProvince(NORTH_EAST).areas[0]] };
+  const first = world({ wars: [war], ventures: { ventures: [{ name: "Works", stage: "growing", staff: 9000 }] } });
+  const check = (start, given = {}, to = "2016-02-11") => {
+    const options = { from: START, to, given, beats: BEATS };
+    const before = JSON.stringify(start);
+    const expected = runDays(start, options);
+    const actual = runDays(start, { ...options, dayCache });
+    assert.equal(JSON.stringify(actual), JSON.stringify(expected));
+    assert.equal(JSON.stringify(start), before);
+    return actual.world.regions;
+  };
+  const original = check(first);
+  assert.equal(check(structuredClone(first)), original);
+  assert.notDeepEqual(check(first, { staff: [{ date: "2016-02-11", staff: 18000 }] }), original);
+  assert.notDeepEqual(check(first, { regions: [strike(4)] }), original);
+  assert.notDeepEqual(check({ ...first, wars: [] }), original);
+  check(first, { stats: [{ date: "2016-01-15", country: UK, stat: "growth", to: 10 }] });
+  check(first, { regions: [city(500000)] }, "2016-06-25");
+  assert.ok(!dayCache.regions.has("2016-02-01") && !dayCache.regions.has("2016-06-23"));
+});

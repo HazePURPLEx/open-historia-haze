@@ -1,18 +1,13 @@
-// The bodies superweapons wear: the Sunderer's hull is whole, as long as it says and opens where it should; the gun towers' files are there.
+// The bodies superweapons wear: the Sunderer's hull is whole, as long as it says and opens where it should, and so is the Rookery.
 import assert from "node:assert/strict";
-import fs from "node:fs";
 import { test } from "node:test";
 import { SHIP_METRES } from "../../../runtime/space/shipSizes.js";
 import { BODIES } from "./bodies.js";
-import { readBody } from "./look/body.js";
 import { cageShape, HULL_LONG, hullShapes } from "./look/dreadnought.js";
+import { rookeryShape } from "./look/rookeryBody.js";
 
-const lies = (name) => new URL(`../../../../public/space-age/weapons/${name}`, import.meta.url);
-
-test("the gun towers are there with their pictures, whole, and one high", () => {
-  const file = fs.readFileSync(lies("tower.bin")), { parts } = readBody(file.buffer.slice(file.byteOffset, file.byteOffset + file.length)); let low = 9, high = -9;
-  for (const { places, corners, uv } of Object.values(parts)) { const count = places.length / 3; assert.equal(corners.length % 3, 0); assert.ok(corners.every((n) => n < count)); assert.ok(uv.every((v) => v >= 0 && v <= 1)); for (let n = 2; n < places.length; n += 3) { low = Math.min(low, places[n]); high = Math.max(high, places[n]); } }
-  assert.ok(Math.abs(high - low - 1) < 0.01); for (const what of ["colour", "make", "face"]) assert.ok(fs.existsSync(lies(`tower-${what}.webp`)), what);
+test("the Rookery is whole from near by and on a map, as long as it says", () => {
+  for (const fine of [true, false]) { const one = rookeryShape(fine), { position, spot } = one.attributes; assert.ok(one.index.array.every((n) => n < position.count)); assert.ok(position.array.every(Number.isFinite) && spot.array.every(Number.isFinite)); one.computeBoundingBox(); const { min, max } = one.boundingBox; assert.ok(Math.abs(max.x - min.x - 3.55) < 0.15, `${max.x - min.x}`); assert.ok(max.z < 0.55 && min.z > -0.55); }
 });
 
 test("the Sunderer's hull is whole from near by and on a map, as long as it says, and its halves are parts of it", () => {

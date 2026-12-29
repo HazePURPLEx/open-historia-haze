@@ -5,15 +5,17 @@ import { BufferAttribute, BufferGeometry, Group, Mesh, Vector4 } from "three";
 import { step } from "../ground/land.js";
 import { bogged, cracked, HUMPS, lies, sinks, wander } from "../open/bog.js";
 import { ripple } from "../open/height.js";
+import { broken } from "../open/plates.js";
 import { groundStuff, lookOf } from "./groundLook.js";
 import { stillStuff } from "./pools.js";
 
 const MANY = 150, FINE = 1.1, MOVES = 8, HALF = (MANY * FINE) / 2, RUNS = 12, COARSE = 9;
-/** `land`: { shape, at(x, z), beside(x, z), line: where its points lie along both ways } in metres; `sea`: how high its sea stands; `all`, `soil`, `bars`: scene.js; `highOf`: how many metres a height of the map is (plan.js heightHere); `theme`: worldThemes.js. */
-export const createBogLand = ({ land, line, sea, all, soil, bars, theme, highOf }) => {
+/** `land`: { shape, at(x, z), beside(x, z) } in metres; `line` and `lineZ`: where its points lie along x and along z, which isn't the same; `sea`: how high its sea stands; `all`, `soil`, `bars`: scene.js; `highOf`: how many metres a height of the map is (plan.js heightHere); `theme`: worldThemes.js. */
+export const createBogLand = ({ land, line, lineZ, sea, all, soil, bars, theme, highOf }) => {
   const its = { high: 0, water: 0 }, inside = { value: new Vector4(1e9, 1e9, 0, 0) };
   const at = (x, z, fine = 0) => {
     const h = land.at(x, z), able = step(25, 90, land.beside(x, z)) * step(0.6, 4, h - sea), flat = able > 0 ? able * lies(land.at, x, z, h) : 0; its.high = h; its.water = sea; if (flat <= 0) return its;
+    if (theme.bog.ice) { its.high = h + broken(x, 0, z, fine).up * flat; its.water = Math.max(sea, h - 0.3 - (1 - flat) * 6); return its; }
     let hump = 0; if (theme.bog.lava) hump = cracked(ripple, x, 0, z, fine); else for (const [far, much] of HUMPS) if (far > fine * 1.5) hump += ripple(x / far + 31, 3.7, z / far + 7) * much; const made = bogged(h + (theme.bog.lava ? wander(ripple, x, 0, z) : 0), hump, theme.bog); its.high = h + (made.high - h) * flat; its.water = Math.max(sea, made.water - sinks(flat, theme.bog.step)); return its;
   };
   // --- The coarse land, all of it
@@ -21,7 +23,7 @@ export const createBogLand = ({ land, line, sea, all, soil, bars, theme, highOf 
   for (let n = 0; n < side * side; n += 1) { const x = p.getX(n), z = p.getZ(n), one = at(x, z, COARSE); p.setY(n, one.high); highs[n] = one.high; levels[n] = one.water; dry[n] = Math.min(99, one.high - one.water); flat.set([x, one.water, z], n * 3); over[n] = one.water - one.high; }
   shape.setAttribute("dry", new BufferAttribute(dry, 1)); shape.computeVertexNormals(); const sheet = new BufferGeometry(); sheet.setAttribute("position", new BufferAttribute(flat, 3)); sheet.setAttribute("normal", up(side * side)); sheet.setAttribute("over", new BufferAttribute(over, 1)); // (Only where its water is level: between two steps the points of the coarse land lie too far apart, and it would hang there as a slanting sheet.)
   { const all_ = shape.index.array, kept = []; for (let n = 0; n < all_.length; n += 3) { const a = levels[all_[n]], b = levels[all_[n + 1]], c = levels[all_[n + 2]]; if (Math.abs(a - b) < 0.6 && Math.abs(a - c) < 0.6) kept.push(all_[n], all_[n + 1], all_[n + 2]); } sheet.setIndex(kept); }
-  const cell = (v) => { let a = 0, b = side - 1; while (b - a > 1) { const m = (a + b) >> 1; if (line[m] <= v) a = m; else b = m; } return a; };
+  const cell = (v, line) => { let a = 0, b = side - 1; while (b - a > 1) { const m = (a + b) >> 1; if (line[m] <= v) a = m; else b = m; } return a; };
   // (As its triangles have it.)
   const coarse = (from, i, j, s, t) => { const n = j * side + i, a = from[n], b = from[n + 1], c = from[n + side], d = from[n + side + 1]; return s + t < 1 ? a + (b - a) * s + (c - a) * t : d + (c - d) * (1 - s) + (b - d) * (1 - t); };
   // --- The fine patch round him
@@ -32,7 +34,7 @@ export const createBogLand = ({ land, line, sea, all, soil, bars, theme, highOf 
     const x0 = cx - HALF - FINE, z0 = cz - HALF - FINE; let n = 0;
     for (let j = 0; j < wide; j += 1) for (let i = 0; i < wide; i += 1, n += 1) {
       const x = x0 + i * FINE, z = z0 + j * FINE, one = at(x, z, FINE), edge = Math.min(HALF - Math.abs(x - cx), HALF - Math.abs(z - cz)); high[n] = one.high; level[n] = one.water;
-      if (edge < RUNS) { const a = cell(x), b = cell(z), s = (x - line[a]) / (line[a + 1] - line[a]), t = (z - line[b]) / (line[b + 1] - line[b]), k = 1 - step(0.5, RUNS, edge); high[n] += (coarse(highs, a, b, s, t) - high[n]) * k;
+      if (edge < RUNS) { const a = cell(x, line), b = cell(z, lineZ), s = (x - line[a]) / (line[a + 1] - line[a]), t = (z - lineZ[b]) / (lineZ[b + 1] - lineZ[b]), k = 1 - step(0.5, RUNS, edge); high[n] += (coarse(highs, a, b, s, t) - high[n]) * k;
         // (Where the coarse land has another step there, the water goes down into the ground: it would lie aslant.)
         const q = b * side + a, low = Math.min(levels[q], levels[q + 1], levels[q + side], levels[q + side + 1]), top = Math.max(levels[q], levels[q + 1], levels[q + side], levels[q + side + 1]); level[n] += top - low < 0.6 && Math.abs(level[n] - low) < 0.6 ? (coarse(levels, a, b, s, t) - level[n]) * k : -8 * Math.min(1, k * 6); }
     }
@@ -44,7 +46,7 @@ export const createBogLand = ({ land, line, sea, all, soil, bars, theme, highOf 
   };
   const look = lookOf(soil, bars, sea, highOf), group = new Group(), without = "if(max(abs(vAt.x-inside.x),abs(vAt.z-inside.y))<inside.z)discard;";
   const cut = (m, key) => { const own = m.onBeforeCompile; m.onBeforeCompile = (s, renderer) => { own(s, renderer); s.uniforms.inside = inside; s.fragmentShader = s.fragmentShader.replace("void main() {", `uniform vec4 inside;\nvoid main() {\n${without}`); }; m.customProgramCacheKey = () => key; return m; };
-  const ground = groundStuff(all, look, { bog: theme.colours.light, lava: theme.bog.lava }), far = cut(groundStuff(all, look, { bog: theme.colours.light, lava: theme.bog.lava }), "walk-bog-far"), still = stillStuff(all, theme), stillFar = cut(stillStuff(all, theme), "still-pools-far");
+  const ground = groundStuff(all, look, { bog: theme.colours.light, lava: theme.bog.lava, ice: theme.bog.ice }), far = cut(groundStuff(all, look, { bog: theme.colours.light, lava: theme.bog.lava, ice: theme.bog.ice }), "walk-bog-far"), still = stillStuff(all, theme), stillFar = cut(stillStuff(all, theme), "still-pools-far");
   const add = (geometry, material, order) => { const mesh = new Mesh(geometry, material); mesh.receiveShadow = true; mesh.renderOrder = order; group.add(mesh); return mesh; }; add(shape, far, 0); add(sheet, stillFar, 1); for (const mesh of [add(near, ground, 0), add(nearSheet, still, 1)]) mesh.frustumCulled = false;
   const limit = Math.min(-line[0], line.at(-1)) - HALF - 20, held = (v) => Math.max(-limit, Math.min(limit, Math.round(v / MOVES) * MOVES));
   return {

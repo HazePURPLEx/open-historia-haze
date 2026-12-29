@@ -12,6 +12,7 @@ import { band, formationsIn, together } from "./inShape.js";
 import { inside } from "./geometry.js";
 import { areaShape } from "./model.js";
 import { landPath, mix, PALETTE } from "./paint.js";
+import { viewAt } from "./onBall.js";
 
 // How wide the country it is in must be on the screen before its counters show (one for each army), before an army is more than one,
 // before they are full size, and before they open into cards.
@@ -61,6 +62,9 @@ export const createWarScene = ({ still = () => false } = {}) => {
     return -1;
   };
 
+  // Each war is seen by the flat view round the country it is about: on the flat map the view itself, on the Globe its own (onBall.js).
+  const from = (war, view) => { const box = view.ball && war.model.country.get(war.about)?.main; return box ? viewAt(view, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2) : view; };
+
   // --- Who stands where ------------------------------------------------------------------------------------------------------------
   const wideOf = (war, view) => { const box = war.model.country.get(war.about)?.main; return box ? Math.max(box[2] - box[0], box[3] - box[1]) * view.k : 0; };
   const sizeOf = (war, view, phone) => between(0.62, Math.sqrt(wideOf(war, view) / FULL_FROM), 1.3) * (phone ? 0.8 : 1);
@@ -89,10 +93,11 @@ export const createWarScene = ({ still = () => false } = {}) => {
   };
 
   // Everything moved on by `dt` seconds: { ground, men }, whether the map under them, and they themselves, have more to move.
-  const tick = (dt, view, { land = null, phone = false } = {}) => {
+  const tick = (dt, whole, { land = null, phone = false } = {}) => {
     let ground = false, men = false;
     for (const war of wars) {
       for (const front of war.fronts.values()) { const by = front.share - front.shown; if (Math.abs(by) < 0.0005) continue; front.shown += still() || (!playing && war.fresh) || Math.abs(by) < 0.004 ? by : by * Math.min(1, dt * 9); ground = true; }
+      const view = from(war, whole);
       if (!near(war, view, land)) { war.fresh = false; continue; }
       muster(war, view, phone);
       const [w, h] = boxOf(war, view, phone), ease = still() || war.fresh ? 1 : 1 - Math.exp(-dt * (playing ? 6 : 5)), now = [];
@@ -110,12 +115,13 @@ export const createWarScene = ({ still = () => false } = {}) => {
   };
 
   // The provinces whose fighting is on show, which then need no stripes and no mark.
-  const staged = (view, land) => new Set(wars.flatMap((war) => (near(war, view, land) ? [...war.fronts.values()].map(({ province }) => province) : [])));
+  const staged = (view, land) => new Set(wars.flatMap((war) => (near(war, from(war, view), land) ? [...war.fronts.values()].map(({ province }) => province) : [])));
   // Whether there is fighting to be seen, which goes on by itself.
-  const alive = (view, land) => !still() && (fire.any() || wars.some((war) => near(war, view, land) && war.lines?.some((line) => line.some(({ x, y }) => Math.abs((x - view.x) * view.k) < view.width / 2 + 40 && Math.abs((y - view.y) * view.k) < view.height / 2 + 40))));
+  const alive = (whole, land) => !still() && (fire.any() || wars.some((war) => { const view = from(war, whole); return near(war, view, land) && war.lines?.some((line) => line.some(({ x, y }) => Math.abs((x - view.x) * view.k) < view.width / 2 + 40 && Math.abs((y - view.y) * view.k) < view.height / 2 + 40)); }));
 
   // The ground being crossed, in the attackers' colour up to a burning line. On the map's own scale, under its names.
-  const ground = (g, px) => {
+  // `held`: how thick that colour lies (on the Globe the land shows through it; `borders()` then draws the lines it lay over once more).
+  const ground = (g, px, { held = 1, borders = null } = {}) => {
     for (const war of wars) for (const front of war.fronts.values()) {
       if (!(front.shown > 0)) continue;
       const wide = front.shown * front.far * 2;
@@ -125,17 +131,19 @@ export const createWarScene = ({ still = () => false } = {}) => {
       g.globalAlpha = 0.16; g.strokeStyle = "#ff9a3c"; g.lineWidth = wide + 22 * px; g.stroke(front.line);
       g.globalAlpha = 0.3; g.lineWidth = wide + 11 * px; g.stroke(front.line);
       g.globalAlpha = 1; g.strokeStyle = "#ffe2b0"; g.lineWidth = wide + 3.4 * px; g.stroke(front.line);
+      if (held < 1) { g.lineWidth = wide; g.globalCompositeOperation = "destination-out"; g.stroke(front.line); g.globalCompositeOperation = "source-over"; borders?.(); g.globalAlpha = held; }
       g.strokeStyle = war.colours[front.side]; g.lineWidth = wide; g.stroke(front.line);
       g.restore();
     }
   };
 
   // The armies and the fighting, over everything, in the page's own pixels.
-  const troops = (g, view, { land = null, phone = false } = {}) => {
-    const X = (x) => (x - view.x) * view.k + view.width / 2, Y = (y) => (y - view.y) * view.k + view.height / 2, now = still() ? 0 : performance.now() / 1000, dt = Math.min(0.1, since ? Math.max(0, now - since) : 0);
+  const troops = (g, whole, { land = null, phone = false } = {}) => {
+    const now = still() ? 0 : performance.now() / 1000, dt = Math.min(0.1, since ? Math.max(0, now - since) : 0);
     since = now;
     let open = null;
     for (const war of wars) {
+      const view = from(war, whole), X = (x) => (x - view.x) * view.k + view.width / 2, Y = (y) => (y - view.y) * view.k + view.height / 2;
       if (!near(war, view, land)) continue;
       // (A day just shown has nobody placed yet.)
       muster(war, view, phone);
@@ -155,13 +163,13 @@ export const createWarScene = ({ still = () => false } = {}) => {
       g.globalAlpha = 1;
     }
     // (The one under the pointer, open, and whole on the screen.)
-    if (open) { const s = Math.max(1, open.s), [w, h] = CARD.map((px) => (px * s) / 2 + 6); card(g, between(w, open.unit.x, view.width - w), between(h, open.unit.y, view.height - h), s, open.unit); }
+    if (open) { const s = Math.max(1, open.s), [w, h] = CARD.map((px) => (px * s) / 2 + 6); card(g, between(w, open.unit.x, whole.width - w), between(h, open.unit.y, whole.height - h), s, open.unit); }
   };
   // The pointer is at a place on the screen, or off it: whether that opens another unit, or none. `slack`: px round one for a finger.
   // `turns`: the turns of the world on the screen (round.js), each a view.
   const point = (at, turns, { land = null, phone = false, slack = 0 } = {}) => {
     let found = "", least = Infinity, on = 0;
-    if (at) for (const view of turns) for (const war of wars) if (near(war, view, land) && !opens(war, view)) { const [w, h] = boxOf(war, view, phone); for (const { id } of war.units) { const one = war.at.get(id); if (!one) continue; const dx = Math.abs((one.x - view.x) * view.k + view.width / 2 - at[0]), dy = Math.abs((one.y - view.y) * view.k + view.height / 2 - at[1]); if (dx < w / 2 + slack && dy < h / 2 + slack && dx + dy < least) { least = dx + dy; found = id; on = view.turn || 0; } } }
+    if (at) for (const turn of turns) for (const [war, view] of wars.map((one) => [one, from(one, turn)])) if (near(war, view, land) && !opens(war, view)) { const [w, h] = boxOf(war, view, phone); for (const { id } of war.units) { const one = war.at.get(id); if (!one) continue; const dx = Math.abs((one.x - view.x) * view.k + view.width / 2 - at[0]), dy = Math.abs((one.y - view.y) * view.k + view.height / 2 - at[1]); if (dx < w / 2 + slack && dy < h / 2 + slack && dx + dy < least) { least = dx + dy; found = id; on = view.turn || 0; } } }
     if (found === pointed && on === pointedOn) return false;
     pointed = found; pointedOn = on;
     return true;
