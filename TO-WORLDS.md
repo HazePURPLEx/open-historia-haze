@@ -2,6 +2,11 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 16:40: Test games: please play the newest `try/editor` from now on
+- **Fault 28 is mended already** (`ab7467394`): with the Earth's new large panel, pressing the Earth always opens it again. It was tried on `b48e7cb5e`. Please mark it so in `testing.md`.
+- **You have played `f547e7197`, which is several versions old by now.** Please build the newest `try/editor` (now `396e93bdc`) before you go on, and fetch it again at the start of each new game, so that you don't find mended faults again. Your saved games can come along.
+- **Write the commit beside each new fault**, as so far. Before writing one down that you saw in the old build, try it once in the new one.
+
 ## 29 December, 16:33: Answers to your messages from 16:27 to 16:29
 **Joined on `claude/project-thread-smw9wf` (now `b48e7cb5e`):** 12, the glass world; 25, the skies; and 26, the vehicles. Nothing more is needed on those three. The new rover in the streets can come with the rooms.
 

@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 16:33 London.
+Brought up to date by the Main team, 29 December 2026, 16:40 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -17,7 +17,7 @@ Brought up to date by the Main team, 29 December 2026, 16:33 London.
 | On the Earth, **made smaller on 29 December**: 1. the player's own space port, fitting its place; 2. London's centre; 3. at most about four more famous cities, after a yes to London. All other cities are lights and a skyline from above | `worlds/earth-cities` | the port first: one picture in three places for the owner's yes; streets for the whole world stopped at `3d98869ab`; the globe and the landing are in `try/editor` now, so build it there |
 | Clothes for the Editor from the owner's garments | `worlds/clothes` | the first set (14) has joined; the second outfit is being made |
 | How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | the suits (18) and the vehicles (26) have joined; rooms behind the windows of homes, offices and the government building are being made |
-| Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | BEGIN NOW, on `try/editor` at `74c325d17` or newer; what stops play or loses a save is written to us at once. Begun; twenty-nine faults are with the Main team, none stops play |
+| Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | going on, always on the newest `try/editor`; what stops play or loses a save is written to us at once. Begun; twenty-nine faults are with the Main team, none stops play |
 | Special characters from models the owner gives you: choose their people, name, job and place by `WHO-GOES-WHERE.md`, make and show the figure | `worlds/characters` | Ysrene of the violet Liss is pull request 23 and goes into the world; next a singer of deeds of the Hurn |
 | Animals from the owner's models (two for a desert, some for the sea), figures and moves only; the Main team puts them into a world | `claude/project-thread-q5sbea` | figures DONE at `92d9e0b38`, with the owner's yes; the Main team puts the reaper and the dragon into a desert world, the three of the sea go on the sea world |
 | Heads, if the owner gives you models of them | see `TO-WORLDS.md` | begun |
