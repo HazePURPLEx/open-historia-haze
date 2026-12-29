@@ -1,9 +1,10 @@
 /*! Open Historia — the grey ring station, built in plates © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Its outline and its colours are those of the model the owner picked (docs/integration/space-stations/README.md); its surface is built anew, so that it is as sharp close by as the harbour is. In metres: the axis of the ring along z, up; its middle at 0.
+import { at, band, dish, grown, hoop, pool, RED, RIGHT, round, stood, TAU, WHITE } from "./rings.js";
 import { createSlabs, little } from "./slabs.js";
 
 // (Where the mouth of its harbour is: look.js HARBOURS.)
-const HARBOURS_AT = 74, TAU = Math.PI * 2, RIGHT = Math.PI / 180, at = (r, way, z) => [Math.cos(way) * r, Math.sin(way) * r, z];
+const HARBOURS_AT = 74;
 /** Where its spokes are, in degrees: over the lifts of the street (aboard.js), a sixth of a round from one to the next. `FINS`: those that go on outside the ring. */
 export const SPOKES = Object.freeze([30.5, 90.5, 150.5, 210.5, 270.5, 330.5]), FINS = Object.freeze([30.5, 150.5, 210.5, 330.5]);
 // The ring, cut across: [how far out, how high], from one groove to the next.
@@ -17,9 +18,8 @@ const CORE = Object.freeze({
 });
 
 /** The lamps on its plates, for slabs.js: what the glass throws on the wall over and under it, and the floodlights along the foot of the band. */
-const pool = (step, first, far, wide, grows) => `{ float d_ = ${far}, side_ = (fract((way_ - ${first}) / ${step} + .5) - .5) * ${step} * r_; if (d_ > -.6) own += c * WARM_ * exp(-d_ * .09) * exp(-side_ * side_ / (${wide} + d_ * d_ * ${grows})) * smoothstep(-.6, .8, d_); }`;
 const COLD = "mix(vec3(1., .72, .4), vec3(.35, .95, 1.15), step(.35, dice(which_ + 7.)))";
-export const LIGHT = `{ float r_ = length(o.xy), way_ = atan(o.y, o.x); const vec3 WARM_ = vec3(1.25, 1.05, .78);
+const LIGHT = `{ float r_ = length(o.xy), way_ = atan(o.y, o.x); const vec3 WARM_ = vec3(1.25, 1.05, .78);
     if (what_.w > .5) { float d_ = o.z + ${HARBOURS_AT.toFixed(1)}; own += c * WARM_ * (d_ < .4 ? .7 : .9 * exp(-d_ * .2)); ${pool(".7854", ".3927", "d_", "3.", ".1").replace("float d_ = d_,", "float")} }
     else if (r_ > 118. && o.z < -21.5) ${pool(".2618", ".0654", "r_ - 121.", "4.", ".3")}
     else if (r_ > 128.) { own += c * vec3(.16, .85, 1.1) * 1.2 * (o.z > 0. ? exp(-max(0., o.z - 3.) * .5) : exp(-max(0., -5.2 - o.z) * .5)); if (o.z < -5.) ${pool(".2618", ".0654", "-5.6 - o.z", "3.", ".16")} }
@@ -27,23 +27,10 @@ export const LIGHT = `{ float r_ = length(o.xy), way_ = atan(o.y, o.x); const ve
     else if (r_ > 62.) own += c * WARM_ * .3 * smoothstep(100., 62., r_) * smoothstep(3., -9., o.z);
     else if (o.z < -9. && o.z > -20.) ${pool(".5236", "0.", "r_ - 24.", "5.", ".2")}
     if (r_ < 62.) ${little(0.45, COLD)} }`;
+/** For slabs.js slabsLit. */
+export const WHEEL = { light: LIGHT };
 /** Its parts: [{ level: 0 near or 1 far, turns, shapes: [[plate of slabs.js, shape]], lamps: [[x, y, z, how large, colour]] }]. */
 export const wheelParts = () => [0, 1].flatMap((level) => [true, false].map((turns) => { const b = createSlabs({ seed: turns ? 31 : 57, fine: !level }), lamps = []; (turns ? rim : core)(b, lamps); return { level, turns, shapes: b.done(), lamps }; }));
-
-const RED = [1, 0.22, 0.16], WHITE = [1, 0.93, 0.8];
-// (The lower edge first: what runs down a plate, and which way up a room is.)
-const risen = (q) => (q[0][2] > q[3][2] ? [q[3], q[2], q[1], q[0]] : q);
-// A strip of plates round the axis: `line` cut into `many`, all the way round or from one angle to another.
-const round = (b, name, line, { many = 48, from = 0, to = TAU, off = 0, plate = {}, face = 1 }) => {
-  const moved = off ? grown(line, off * face) : line;
-  for (let k = 0; k < moved.length - 1; k += 1) { const [[r0, z0], [r1, z1]] = [moved[k], moved[k + 1]], out = [(z0 - z1) * face, (r1 - r0) * face], tilt = Math.hypot(...out); for (let n = 0; n < many; n += 1) { const a0 = from + ((to - from) * n) / many, a1 = from + ((to - from) * (n + 1)) / many, mid = (a0 + a1) / 2; b[plate.whole ? "slab" : "plated"](name, risen([at(r0, a0, z0), at(r0, a1, z0), at(r1, a1, z1), at(r1, a0, z1)]), [(Math.cos(mid) * out[0]) / tilt, (Math.sin(mid) * out[0]) / tilt, out[1] / tilt], plate); } }
-};
-const grown = (line, off) => line.map((v, n) => { let x = 0, y = 0; for (const [a, b] of [[line[n - 1], v], [v, line[n + 1]]]) if (a && b) { const l = Math.hypot(b[0] - a[0], b[1] - a[1]); x += (a[1] - b[1]) / l; y += (b[0] - a[0]) / l; } const l = Math.hypot(x, y) || 1; return [v[0] + (x / l) * off, v[1] + (y / l) * off]; });
-// The same without plates: what is under them, a window band, a strip of light.
-const band = (b, name, line, { many = 48, from = 0, to = TAU, fields = [1, 1], face = 1 }) => { for (let k = 0; k < line.length - 1; k += 1) for (let n = 0; n < many; n += 1) { const [[r0, z0], [r1, z1]] = [line[k], line[k + 1]], a0 = from + ((to - from) * n) / many, a1 = from + ((to - from) * (n + 1)) / many, mid = (a0 + a1) / 2; b.quad(name, risen([at(r0, a0, z0), at(r0, a1, z0), at(r1, a1, z1), at(r1, a0, z1)]), { out: [Math.cos(mid) * (z0 - z1) * face, Math.sin(mid) * (z0 - z1) * face, (r1 - r0) * face], fields }); } };
-const hoop = (b, name, r, z, thick, { from = 0, to = TAU, many = 96, sides = 6 } = {}) => { if (b.fine) b.pipe(name, Array.from({ length: many + 1 }, (_, n) => at(r, from + ((to - from) * n) / many, z)), thick, sides); };
-/** The ways of something that stands at `way` round the axis: along the ring, outward, up. */
-const stood = (way) => ({ along: [-Math.sin(way), Math.cos(way), 0], out: [Math.cos(way), Math.sin(way), 0], up: [0, 0, 1], down: [0, 0, -1] });
 
 // A beam from one place outward to another: `stations`: [how far out, half as wide, its foot, its top].
 const girder = (b, way, stations, { most = [8, 5], glass = [], channel = 0 } = {}) => {
@@ -109,8 +96,6 @@ const rim = (b, lamps) => {
   for (const pod of [120.5, 300.5]) { const { along, out, up } = stood(pod * RIGHT); b.box("skin", at(103.4, pod * RIGHT, -21), [along, up, out], [6, 11, 4.4], { bevel: 1.2, fields: [4, 3] }); b.box("shade", at(101.6, pod * RIGHT, -23), [along, up, out], [4, 15, 2.6], { bevel: 0.6, fields: [3, 4] }); b.quad("glass", [[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([s, t]) => { const v = at(98.95, pod * RIGHT, -20 + t * 6); return [v[0] + along[0] * s * 3.4, v[1] + along[1] * s * 3.4, v[2]]; }), { out: out.map((v) => -v), fields: [3, 2] }); }
   for (let n = 0; n < 24; n += 1) { const way = (n + 0.25) * (TAU / 24); lamps.push([...at(135.8, way, foot[1] - 0.8), 1.6, WHITE]); if (fine) { const { along, out, up } = stood(way); b.box("shade", at(134.8, way, foot[1] - 1.3), [along, up, out], [0.5, 0.7, 0.9], { bevel: 0.08 }); } } for (const fin of FINS) lamps.push([...at(177.4, fin * RIGHT, -8.4), 4, RED]);
 };
-// A dish on a post, looking along `way`.
-const dish = (b, [foot, top], way, r) => { const l = Math.hypot(...way), w = way.map((v) => v / l), x = [w[1], -w[0], 0], m = Math.hypot(...x) || 1, u = x.map((v) => v / m), v_ = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]], p = (a, k, off) => top.map((c, i) => c + (u[i] * Math.cos(a) + v_[i] * Math.sin(a)) * r * k + w[i] * off); b.pipe("shade", [foot, top], 0.22, 10); for (const [name, off, s] of [["skin", 0.06, 1], ["shade", 0, -1]]) for (let ring = 0; ring < 4; ring += 1) for (let n = 0; n < 20; n += 1) { const a = (n / 20) * TAU, c = ((n + 1) / 20) * TAU, k0 = ring / 4 + 0.001, k1 = (ring + 1) / 4, deep = (k) => off + 0.32 * r * k * k; b.quad(name, [p(a, k0, deep(k0)), p(c, k0, deep(k0)), p(c, k1, deep(k1)), p(a, k1, deep(k1))], { out: w.map((q) => q * s) }); } b.pipe("steel", [p(0, 0, 0.1), p(0, 0, r * 0.75)], 0.05, 6); b.pipe("steel", [p(0, 0, r * 0.7), p(0, 0, r * 0.82)], 0.16, 8); };
 // Two berths for small craft at the end of a fin.
 const mouths = (b, way, lamps) => { const { along, out, up } = stood(way), off = (r, s, z) => { const v = at(r, way, z); return [v[0] + along[0] * s, v[1] + along[1] * s, v[2]]; }; b.quad("shade", [off(176, -5.6, -16), off(176, 5.6, -16), off(176, 5.6, -10), off(176, -5.6, -10)], { out, fields: [4, 2] }); for (const s of [-2.7, 2.7]) { b.pipe("skin", [off(175.6, s, -13), off(177.6, s, -13)], 2.1, 20); b.pipe("glow", [off(177.4, s, -13), off(177.68, s, -13)], 1.75, 20); b.box("dark", off(177.7, s, -13), [along, out, up], [1.2, 0.05, 1.2]); lamps.push([...off(178.2, s, -13), 2.2, WHITE]); } };
 
@@ -130,15 +115,4 @@ const core = (b, lamps) => {
   const spire = (way, r, z, tip, wide) => { const { along, out } = stood(way), s = Math.sign(tip - z), long = Math.abs(tip - z), mid = at(r, way, 0), rows = [[1, 0], [1, 0.12], [0.86, 0.14], [0.78, 0.36], [0.64, 0.38], [0.54, 0.62], [0.4, 0.64], [0.28, 0.9], [0.1, 1]], p = (n, k) => { const a = (k / 8) * TAU + TAU / 16, q = wide * rows[n][0]; return [mid[0] + (along[0] * Math.cos(a) + out[0] * Math.sin(a)) * q, mid[1] + (along[1] * Math.cos(a) + out[1] * Math.sin(a)) * q, z + s * long * rows[n][1]]; }; for (let n = 0; n < rows.length - 1; n += 1) for (let k = 0; k < 8; k += 1) { const a = ((k + 0.5) / 8) * TAU + TAU / 16, way_ = [along[0] * Math.cos(a) + out[0] * Math.sin(a), along[1] * Math.cos(a) + out[1] * Math.sin(a), 0], step = rows[n + 1][1] - rows[n][1] < 0.03; b.slab(step ? "shade" : "skin", [p(n, k), p(n, k + 1), p(n + 1, k + 1), p(n + 1, k)], step ? [0, 0, s] : way_, { lift: 0.14, gap: 0.05, bevel: 0.06, field: 2.4 }); } lamps.push([mid[0], mid[1], tip + s * 0.6, 2, RED]); };
   for (const [way, tip] of [[90, 88], [210, 90], [330, 86]]) spire(way * RIGHT, 14.3, 52, tip, 3); for (const [way, tip] of [[0, -112], [135, -118], [225, -133]]) spire(way * RIGHT, 20, -73, tip, 3.6);
   for (const [x, y, z0, z1, r] of [[0, 0, 100, 113, 0.42], [0, 0, 112, 120.4, 0.16], [1.6, 0.5, 97, 108, 0.1], [-1.2, 1.2, 97, 104, 0.09], [0, 0, -204, -214, 0.7], [0, 0, -213, -221.6, 0.25]]) b.pipe("steel", [[x, y, z0], [x, y, z1]], r, 10); lamps.push([0, 0, 120.8, 3, RED], [0, 0, -222, 3, RED]);
-};
-
-/** The outside of a harbour, `r` round and `deep` long from its mouth at `z`, along z: plates in hoops, with ribs, pipes and a row of windows on each side. */
-export const harbourPlates = (r, z, deep) => {
-  const b = createSlabs({ seed: 83, lamps: 1 }), out = r * 1.12, line = [[r * 0.86, z + deep + 4], [out, z + deep], [out, z + 2], [r, z]], bays = Math.round((deep - 2) / 7), many = 24;
-  band(b, "dark", grown(line, -0.3), { many: many * 2, fields: [2, 6] }); round(b, "skin", [line[0], line[1]], { many, plate: { most: [9, 9] } }); round(b, "skin", [line[2], line[3]], { many, plate: { most: [9, 9], bare: 0 } });
-  band(b, "shade", [[r + 0.1, z], [r * 0.8, z]], { many: 48, fields: [1, 2] });
-  for (let n = 0; n < bays; n += 1) { const y1 = line[1][1] - ((deep - 2) * n) / bays, y0 = line[1][1] - ((deep - 2) * (n + 1)) / bays; for (let k = 0; k < many; k += 1) { const a = (k / many) * TAU, to = ((k + 1) / many) * TAU, glass = n > 0 && n < bays - 1 && [0, 11, 12, 23].includes(k); if (glass) { band(b, "panes", [[out - 0.1, y1], [out - 0.1, y0]], { many: 1, from: a, to, fields: [2, 3] }); continue; } const busy = b.dice() < 0.22; round(b, "skin", [[out, y1], [out, y0]], { many: 1, from: a, to, plate: busy ? { most: [3.4, 4], bare: 0.3 } : { most: [9, 8], bare: 0.03, lift: [0.35, 0.5] } }); }
-    round(b, "shade", [[out + 0.7, y1 + 0.45], [out + 0.7, y1 - 0.45]], { many, plate: { whole: true, lift: 0.2, deep: 1.2, bevel: 0.14, gap: 0.02 } }); }
-  for (let k = 0; k < 4; k += 1) { const way = (k + 0.5) * (TAU / 4), { along } = stood(way); for (const [s, thick] of [[-0.9, 0.34], [-0.1, 0.2], [0.5, 0.2]]) { const p = (y) => { const v = at(out + 1.1, way, y); return [v[0] + along[0] * s, v[1] + along[1] * s, y]; }; b.pipe(s < -0.5 ? "steel" : "shade", [p(z + 3), p(z + deep)], thick, 10); } }
-  return b.done();
 };
