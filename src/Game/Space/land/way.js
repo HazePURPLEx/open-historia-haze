@@ -87,8 +87,8 @@ const quickAt = (state, down) => { const { over, site } = state, level = mix(0.3
 // The ship looks after itself: it won't dive into the ground or fly into a wall. Only who holds it there, at full speed and pushed down (or against what stands in his way) for `FORCED` seconds, gets it to let go, and then it can be lost.
 export const FORCED = 1.6; const PUSHED = -0.5, LOW = 900;
 const BOOST = 2.6;
-/** One step. `input`: { x, y (the pointer, -1 to 1, y up), ahead, back, left, right, boost }; `least`: he can't go below this yet (the ground isn't ready). */
-export const step = (state, input, lie, dt, least = 0) => {
+/** One step. `input`: { x, y (the pointer, -1 to 1, y up), ahead, back, left, right, boost }; `least`: he can't go below this yet (the ground isn't ready). Once it is, only the ground stops him: a basin may lie far lower than the land round it. */
+export const step = (state, input, lie, dt, least = -Infinity) => {
   const { site, row, at, turn, way } = state, was = upAt(site, at); state.seconds += dt; const lift = (by) => at.addScaledVector(upAt(site, at), by);
   if (state.stage === "crashed") return state;
   if (state.stage === "landed") { way.set(0, 0, 0); state.burn += (0 - state.burn) * ease(1.6, dt); return state; }

@@ -10,7 +10,7 @@ def save(R): open(J,'w').write('{\n'+',\n'.join(f'  {json.dumps(k)}: {json.dumps
 def write_list():
     out=[]
     for k,r in rows().items():
-        if not os.path.exists(head.OUT+k+'.head.bin'): continue
+        if r.get('apart') or not os.path.exists(head.OUT+k+'.head.bin'): continue   # (`apart`: of a people of the game's own, for whoever asks for it by its key; nobody is offered it)
         e=dict(key=k,name=r['name'],who=r['who'],picture=k+'.head.webp'); bald=r.get('bald',True)
         if bald: e['bald']=True
         elif r.get('hair'): e['hair']=r['hair']

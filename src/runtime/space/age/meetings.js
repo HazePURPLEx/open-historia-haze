@@ -19,6 +19,7 @@ import { treeOf } from "./knows.js";
 import { monthsOn, withKnown, withMark } from "./others.js";
 import { ageOf, told, withAge } from "./record.js";
 import { homeOf } from "./homes.js";
+import { withRace } from "./races.js";
 import { coloniesOf } from "./standing.js";
 import { beenOn } from "./starMap.js";
 import { starOf } from "./stars.js";
@@ -64,7 +65,7 @@ const signGiven = (world, { key }, day, says, name = "") => {
   if (key === "visit") {
     // (He never said what he does about the ship: then he let it watch.)
     if (ageOf(after).signs.ship && !ageOf(after).signs.ship.did) after = thoughtOf(withChoices(signed(after, "ship", { did: "wait" }), ({ open, done }) => ({ open: open.filter(({ id }) => id !== SHIP_CHOICE), done: [...done, { id: SHIP_CHOICE, on: day, self: 1 }] })), "wait", day);
-    after = withKnown(after, "liss", "met", day);
+    after = withRace(withKnown(after, "liss", "met", day), "liss", day);
   }
   return { world: after, row };
 };

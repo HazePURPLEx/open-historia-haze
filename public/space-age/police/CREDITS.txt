@@ -1,0 +1,11 @@
+The two police officers of Open Historia's space stations
+
+enforcer.glb: made from "Neon Shadow Enforcer", Meshy, CC0 1.0 (public domain).
+officer.glb: made from "Cyber Sentinel", Meshy, CC0 1.0 (public domain).
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Changes: far fewer triangles, bones and moves of their own, a cape and two points
+taken off the second one and its blue light made green, and the signs (POLICE on
+the back, a badge, a band on the shoulder), each a thin mesh of its own.
+
+Shown in a station's harbour (src/Game/Space/stations/officers.js).

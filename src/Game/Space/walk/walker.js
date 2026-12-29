@@ -8,7 +8,8 @@ export const EYE = 1.68, WALK = 2, RUN = 6;
 export const HOP = 0.6;
 const PUSH = Math.sqrt(2 * EARTH * HOP);
 // How steep a slope can be climbed (metres up for each along), and how deep somebody wades.
-const STEEP = 1, WADE = 0.5, STEP = 0.1, DROP = 0.5, AHEAD = 0.3, LOOK = 1.45;
+export const WADE = 0.5; // (How deep he goes into water, in metres.)
+const STEEP = 1, STEP = 0.1, DROP = 0.5, AHEAD = 0.3, LOOK = 1.45;
 
 /** `solid`: solid.js; `air`: where there is air, or null for everywhere; `ground(x, z, y)`: how high it is there for somebody whose feet are at y (under a bridge or on it); `sea`: how high the water stands, or sea(x, z) where that isn't the same everywhere; `edge`: how far from the middle the land goes; `gravity`: how hard this world pulls, in metres a second for each second (runtime/space/pull.js). */
 export const createWalker = ({ x, z, turn = 0, solid, air = null, ground = () => 0, sea = -1e9, edge = 1e9, gravity = EARTH }) => {

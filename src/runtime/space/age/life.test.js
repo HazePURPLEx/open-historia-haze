@@ -9,6 +9,7 @@ import { sheetOf } from "./galaxyAdvisor.js";
 import { REGION_COUNT } from "./galaxyShape.js";
 import { lifeOf } from "./life.js";
 import { bookOf, knownOn, livingOn, withLifeName } from "./lifeFound.js";
+import { SWAMP } from "./lifeWild.js";
 import { NOVA } from "./novaWorld.js";
 import { ageOf } from "./record.js";
 import { spaceLine } from "./spaceLine.js";
@@ -33,7 +34,7 @@ test("how often a trip finds something", () => {
   assert.ok(share(1) > 0.7 && share(1) < 0.9, String(share(1))); assert.ok(share(2) > 0.4 && share(2) < 0.7, String(share(2)));
 });
 
-const ORBIT = usualOf("o-life-orbit"), MONTHS = usualOf("o-life-months"), DAY = "2060-01-01", HIM = "Zed Smith", FAR = worldsRound("tau-ceti").map(({ key }) => key).find((key) => livingOn(key).kinds.length > 5) || STARS.flatMap(({ key }) => worldsRound(key)).map(({ key }) => key).find((key) => livingOn(key).kinds.length > 5), STAR = starOf(FAR);
+const ORBIT = usualOf("o-life-orbit"), MONTHS = usualOf("o-life-months"), DAY = "2060-01-01", HIM = "Zed Smith", FAR = SWAMP, STAR = starOf(FAR), OPEN = livingOn(FAR).wild;
 const colony = (place, people = 900) => ({ id: "colony-1", name: "Home", place, site: "", spot: { lng: 0, lat: 0 }, since: DAY, base: "", run: "", calling: "", own: true, people, plots: ["farm", "power"].map((what, at) => ({ at, what, since: DAY, on: DAY })), next: [], got: 1 });
 const world = (more = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e12 } }, character: { settings: { fortuneStat: "fortune" } },
@@ -44,18 +45,18 @@ const run = (from, start, days, step = days) => { let next = from, at = start; f
 
 test("nobody knows anything of a star no ship has been to; from orbit the largest are seen, and none under ice", () => {
   assert.deepEqual(knownOn(world(), FAR, DAY), { seen: false, all: 0, known: [], more: 0 }); assert.deepEqual(bookOf(world(), DAY), []);
-  const there = world({ stars: { [STAR]: { seen: DAY } } }), now = knownOn(there, FAR, DAY); assert.ok(now.seen); assert.equal(now.known.length, ORBIT); assert.equal(now.known.length + now.more, now.all);
-  const longest = Math.max(...livingOn(FAR).kinds.map(({ long }) => long)); assert.equal(now.known[0].long, longest);
+  const there = world({ stars: { [STAR]: { seen: DAY } } }), now = knownOn(there, FAR, DAY); assert.ok(now.seen); assert.equal(now.known.length, OPEN + ORBIT); assert.equal(now.known.length + now.more, now.all);
+  const { kinds } = livingOn(FAR), longest = (rows) => Math.max(...rows.map(({ long }) => long)); assert.ok(kinds.slice(0, OPEN).every(({ wild }) => wild)); assert.equal(now.known[0].long, longest(kinds.slice(0, OPEN))); assert.equal(now.known[OPEN].long, longest(kinds.slice(OPEN)));
   const icy = STARS.flatMap(({ key }) => worldsRound(key)).find(({ key }) => livingOn(key).dark && livingOn(key).kinds.length), under = knownOn(world({ stars: { [icy.star]: { seen: DAY } } }), icy.key, DAY); assert.equal(under.known.length, 0); assert.equal(under.more, under.all);
-  assert.equal(knownOn({ ...there, builtInRules: JSON.stringify({ "o-life-orbit": "4" }) }, FAR, DAY).known.length, 4);
+  assert.equal(knownOn({ ...there, builtInRules: JSON.stringify({ "o-life-orbit": "4" }) }, FAR, DAY).known.length, OPEN + 4);
   assert.deepEqual(livingOn(NOVA).kinds, []);
 });
 
 test("those who live there find another every few months, till they know them all, and it helps his research", () => {
   const all = livingOn(FAR).kinds.length, start = world({ colonies: [colony(FAR)], tree: { going: [{ name: "Laser Beacons", on: DAY, days: 0 }] } });
-  const year = run(start, DAY, 366); assert.equal(knownOn(year, FAR, "2061-01-01").known.length, Math.min(all, ORBIT + 12 / MONTHS));
-  const end = run(year, "2061-01-01", 365 * 6), known = knownOn(end, FAR, ageOf(end).on); assert.equal(known.known.length, all); assert.equal(known.more, 0); assert.equal(new Set(known.known.map(({ id }) => id)).size, all);
-  assert.equal(ageOf(end).told.filter(({ what, id }) => what === "alive" && id.includes("/")).length, livingOn(FAR).kinds.slice(ORBIT).filter(({ use }) => use).length);
+  const year = run(start, DAY, 366); assert.equal(knownOn(year, FAR, "2061-01-01").known.length, Math.min(all, OPEN + ORBIT + 12 / MONTHS));
+  const end = run(year, "2061-01-01", 365 * 8), known = knownOn(end, FAR, ageOf(end).on); assert.equal(known.known.length, all); assert.equal(known.more, 0); assert.equal(new Set(known.known.map(({ id }) => id)).size, all);
+  assert.equal(ageOf(end).told.filter(({ what, id }) => what === "alive" && id.includes("/")).length, livingOn(FAR).kinds.slice(OPEN + ORBIT).filter(({ use }) => use).length);
 });
 
 test("a name of his stands in the book, and an empty one gives the first one back", () => {

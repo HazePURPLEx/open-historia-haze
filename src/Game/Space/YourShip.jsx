@@ -3,7 +3,7 @@ import React, { useState } from "react";
 import { fortuneOf } from "../../runtime/space/purse.js";
 import { himOn } from "../../runtime/space/age/him.js";
 import { designOf } from "../../runtime/space/age/design.js";
-import { fliesRound, flownShip, OWN_DESIGN, OWN_SHIPS, ownShipNeeds, ownShipPrice, ownShips, shipNamed, withShipBought, withShipFlown } from "../../runtime/space/age/pilot.js";
+import { fliesRound, flownShip, OWN_DESIGN, OWN_SHIPS, ownShipCosts, ownShipNeeds, ownShips, shipNamed, withShipBought, withShipFlown } from "../../runtime/space/age/pilot.js";
 import { wayOf } from "../../runtime/space/program.js";
 import { CrewRow } from "./aboard/Crew.jsx";
 import { canWalkIn } from "./aboard/ofShip.js";
@@ -16,7 +16,7 @@ const Picture = ({ world, kind, long }) => (kind === OWN_DESIGN ? <div className
 const Name = ({ ship, as: As }) => <As data-no-translate={ship.key === OWN_DESIGN ? undefined : ""}>{ship.name}</As>;
 // `form`: what a press that opens this part of the card asks for; `onBought`: once he has his first. `begin`: the choice of ships open already, and `onKept` once it is made.
 export function YourShip({ world, player, when, said, go, map, onTree, form = "ship", onBought, begin = false, onKept }) {
-  const { date } = when, his = ownShips(world), flown = flownShip(world), needs = ownShipNeeds(world, date), price = ownShipPrice(world), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
+  const { date } = when, his = ownShips(world), flown = flownShip(world), needs = ownShipNeeds(world, date), price = ownShipCosts(world), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
   const [open, setOpen] = useState(begin), [pick, setPick] = useState(""), kind = (shipNamed(world, pick) && pick) || flown?.kind || "orionis", one = shipNamed(world, kind), owned = his.find((ship) => ship.kind === kind), choosing = open || !flown;
   const now = himOn(world, date), away = !fliesRound(world, date), held = away && ["going", "coming"].includes(now?.state);
   return <article className="oh-your-ship" data-form={form}>
