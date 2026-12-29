@@ -58,7 +58,7 @@ The owner looks for models to replace the ones made of plates. On 28 December th
 3. Its metal (`armour` there) is worked out in the shader: lines, tones, rivets and window panes, each of which fades out before it gets finer than a dot. No picture is fetched.
 4. `src/Game/Space/weapons/bodies.js` says where it lies, which parts open, where the fire and the engines are and what a ship can't fly through. How long it is stays in `src/runtime/space/shipSizes.js`. New card picture in `public/space-age/works/<key>.webp` (736 by 336).
 
-- **The Sunderer** has the outline of the Dreadnought Warship of the Void (Meshy community, CC0 by the owner's word, 28 December 2026). Its bow is in two halves that slide apart, with the core and the beam between them. The high tower is off; its bridge stands on one of its own gun pods and it has two engines more, so that it is no copy of the wedge ships in Star Wars.
+- **The Sunderer** has the outline of the Dreadnought Warship of the Void (Meshy community, CC0 by the owner's word, 28 December 2026). Its bow is in two halves that slide apart, with the core and the beam between them. On its back stands a tower of five storeys under wide brims, with a crown, a needle and masts, all our own drawing; pale bare steel runs along both edges of the bow, and its four engines burn deep inside burnt petals. Few spikes, no two alike, some broken off.
 - **Gun towers** are the Neon Siege Turret (the same source), still as it was found, made light by `scripts/space-age/weapon-bodies/body.py`: 28 on the Rookery, two rows along the trench of the Errant Moon. They are only to be seen: they don't fire.
 
 ![The Sunderer fires at Mars](pictures/sunderer-dreadnought.jpg)
