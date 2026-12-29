@@ -9,9 +9,11 @@ The list is "After it" in `docs/integration/space-age/next/glass-world.md`. Bran
 
 2. **Clouds that looked like lumps** (`land/clouds.js`, on every world with clouds). They were great smooth balls, felt out with 34 equal steps of up to 265 m, which also left a woven pattern at their edges. Now each has a flat ragged foot and heaps on heaps above it, with dark folds and a dark side; the steps are long where there is nothing and short in a cloud. Without a graphics card a picture at 960 wide takes as long as before in the middle of them (3.9 s and 3.8 s) and less from above (3.2 s and 3.8 s).
 
+3. **White blots in the lightning of the thunder world** (`world/windsGl.js`, also the violet giant). The net is bent so that it looks natural, and the bending draws some places out wide: a bolt there was a white blot. Now, near a bolt only, how wide it is gets felt out once more along the ball itself, and it is thin all its way. A picture took 238 ms and 228 ms before, without a graphics card (his ship's view lowers its own sharpness when it is slow, so this hides a part of any difference).
+
 ## Next
 
-3. Two or three very thick bolts on the thunder world (`world/windsGl.js`).
+Nothing left of the list's faults. More planets come next: a picture first.
 
 ## Traps
 

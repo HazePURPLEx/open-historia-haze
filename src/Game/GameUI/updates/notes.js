@@ -66,6 +66,7 @@ const NEW_UPDATES = [
           "Stars that touch, brown dwarfs, pulsars and the other strange ones now hang in the sky as they are when you come down and when you walk there.",
           "They used to turn into a plain round sun on the way to the ground.",
           "The clouds you fly through look like real ones, with flat feet, piled tops and dark sides. They were smooth lumps before.",
+          "The lightning on the thunder world of Barnard's Star is thin and sharp everywhere, without white blots.",
         ],
       },
     ],
