@@ -153,6 +153,7 @@ def tail_lamps(p): f = box(p, (0.505, 0.755, -1.665), (0.068, 0.044, 0.022), 0.0
 def lines(p): return low(pipe(p, [(0.35, 0.56, 1.38), (0.47, 0.62, 1.30), (0.60, 0.50, 1.18), (0.61, 0.43, 1.12)], 0.0095), pipe(p, [(0.35, 0.56, -0.76), (0.47, 0.62, -0.84), (0.60, 0.50, -0.96), (0.61, 0.43, -1.00)], 0.0095))
 
 # --- What bake.py asks.
+STANDS = True # (it darkens the ground it stands on)
 BACK_AXLE = -2.12
 COPIES = {**{n: [(1, 0, 0, 0), (-1, 0, 0, 0), (1, 0, 0, BACK_AXLE), (-1, 0, 0, BACK_AXLE)] for n in ("tyre", "rim", "hub", "arms", "spring", "guards")}}
 MANY = {"tyre": (3400, 1.0), "rim": (1500, 1.1), "hub": (260, 1.0), "arms": (800, 0.7), "spring": (900, 0.6), "frame": (900, 0.55), "nose": (2200, 1.0), "lamps": (420, 1.0), "sides": (420, 0.8), "floor": (500, 0.6), "bed": (1500, 0.8), "guards": (500, 0.8), "bumper": (1600, 0.8), "hooks": (260, 0.7), "seats": (1500, 0.8), "seat-frames": (600, 0.6), "belts": (700, 0.7), "cage": (2000, 0.75), "grips": (420, 0.8), "dash": (1700, 1.2), "yoke": (900, 1.0), "lamp-bar": (900, 0.9), "cases": (1500, 0.9), "latches": (700, 0.8), "lashings": (420, 0.7), "air": (700, 0.8), "spade": (420, 0.7), "mast": (160, 0.5), "tail-lamps": (180, 0.9), "lines": (420, 0.4)}
