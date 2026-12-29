@@ -2,7 +2,7 @@
 // Whoever is near him is one of the scene maker's people (crew.js). Farther off each is a picture of that same person, taken from sixteen sides (scripts/space-age/hideout/crowd.mjs): its colours, and which way each of its places
 // faces, so that it stands in the light of the lamps as everything here does. So nobody becomes somebody else as he comes nearer.
 import { InstancedBufferAttribute, InstancedBufferGeometry, Matrix4, InstancedMesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace, TextureLoader } from "three";
-import { lit } from "./made.js";
+import { FADED, lit } from "./made.js";
 
 /** Who can be met here, by the name their looks are worked out from: [name, "him" or "her", age]. One row of the picture has two of them. */
 export const CAST = Object.freeze([
@@ -14,7 +14,7 @@ export const SIDES = 16, CELL = Object.freeze({ wide: 104, high: 208, metres: 2.
 export const castFor = (folk) => {
   const out = [], count = CAST.map(() => 0);
   for (const { at, who } of folk) {
-    const drawn = who?.drawn || (out.length % 2 ? "her" : "him"); let best = -1, least = Infinity; CAST.forEach((one, n) => { if (one.drawn !== drawn) return; const near = folk.reduce((sum, other, k) => (k < out.length && out[k] === n ? sum + 60 / (4 + Math.hypot(other.at[0] - at[0], other.at[1] - at[1], other.at[2] - at[2])) : sum), 0), is = near + Math.abs(one.age - (who?.age || 35)) * 0.12 + count[n] * 0.2; if (is < least) { least = is; best = n; } });
+    const drawn = who?.drawn || (out.length % 2 ? "her" : "him"); let best = -1, least = Infinity; CAST.forEach((one, n) => { if (one.drawn !== drawn) return; const near = folk.reduce((sum, other, k) => { if (k >= out.length || out[k] !== n) return sum; const off = Math.hypot(other.at[0] - at[0], other.at[1] - at[1], other.at[2] - at[2]); return sum + 60 / (4 + off) + (off < 6 ? 100 : 0); }, 0), is = near + Math.abs(one.age - (who?.age || 35)) * 0.12 + count[n] * 0.2; if (is < least) { least = is; best = n; } });
     count[best] += 1; out.push(best);
   }
   return out;
@@ -36,6 +36,6 @@ export const createCrowd = async (all, rows) => {
       .replace("#include <map_fragment>", "diffuseColor*=texture2D(map,cell_);")
       .replace("#include <normal_fragment_maps>", "{vec3 w=texture2D(ways_,cell_).rgb*2.-1.;w=normalize(vec3(w.x*turn_.x+w.z*turn_.y,w.y,w.z*turn_.x-w.x*turn_.y)+1e-4);normal=normalize((viewMatrix*vec4(w,0.)).xyz);}");
   };
-  const mesh = new InstancedMesh(shape, lit(m, all, { key: "crowd" }), rows.length), place = new Matrix4(); rows.forEach(({ at }, n) => mesh.setMatrixAt(n, place.makeTranslation(...at))); mesh.frustumCulled = false;
+  const mesh = new InstancedMesh(shape, lit(m, all, { key: "crowd", more: FADED }), rows.length), place = new Matrix4(); rows.forEach(({ at }, n) => mesh.setMatrixAt(n, place.makeTranslation(...at))); mesh.frustumCulled = false;
   return { mesh, show(n, whether) { own.setZ(n, whether ? 1 : 0); own.needsUpdate = true; }, dispose() { shape.dispose(); m.dispose(); skin.dispose(); ways.dispose(); } };
 };

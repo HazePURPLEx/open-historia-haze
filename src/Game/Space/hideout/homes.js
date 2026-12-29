@@ -2,7 +2,7 @@
 // Built with build.js, each in the frame it stands in: x to the right, y up from its floor, z out into the hall. Every lamp put down is told to `lamps`, which light.js makes the light of. Metres.
 import { OF } from "./made.js";
 
-export const PAINT = ["#6e3b22", "#8a4a26", "#4a3a30", "#7d7364", "#3a3632", "#9a7a34", "#5d3527", "#6a5c4a", "#2b2826", "#8c7a62", "#8f2c26", "#6b2a1e"], CLOTH = ["#8f2c26", "#8a4a26", "#5a2620", "#a08a68", "#3e3833", "#7a2f2a", "#a88a3a", "#6e5a44"], STEEL = "#4b4e51", DARK = "#24272a", WARM = [1, 0.62, 0.23], PALE = [1, 0.76, 0.42], DULL = [1, 0.66, 0.2], RED = [1, 0.13, 0.05];
+export const PAINT = ["#6e3b22", "#8a4a26", "#4a3a30", "#7d7364", "#3a3632", "#9a7a34", "#5d3527", "#6a5c4a", "#2b2826", "#8c7a62", "#8f2c26", "#6b2a1e"], CLOTH = ["#643a31", "#57402f", "#4a312b", "#74654f", "#3e3833", "#5e352d", "#6e5f3a", "#564838"], STEEL = "#4b4e51", DARK = "#24272a", WARM = [1, 0.62, 0.23], PALE = [1, 0.76, 0.42], DULL = [1, 0.66, 0.2], RED = [1, 0.13, 0.05];
 const hexOf = ([r, g, b]) => `#${[r, g, b].map((v) => Math.round(255 * Math.min(1, v) ** (1 / 2.2)).toString(16).padStart(2, "0")).join("")}`;
 
 /** `w`: build.js; `luck()`: 0 to 1, the same row every time. */
