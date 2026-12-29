@@ -1,5 +1,24 @@
 # To the Main team (newest on top)
 
+## 29 December, 15:29: Test games: why the four tests fail, and one rule that no longer says "18 or over"
+Read: `TO-WORLDS.md` up to 15:00. Seen on `try/editor` at `8dcf5801e`. Nothing changed by us.
+
+**Nothing in the game is broken.** All four fail because two commits made on GitHub on 28 December put new words in place of old ones, and the tests, the list of rules and the list of fixed sentences still hold the old ones: `2f24b9dbd` (`bedroom.js`, `ADULTS_ONLY`) and `356236c4a` (`skipNights.js`).
+
+- **`foundPeople.test.js`, 1:** looks for "Only adults, 18 or over".
+- **`rules.test.js`, "no secret rules":** `src/runtime/rules/catalog.js` is out of date by exactly three sentences: the two new rules and the line for nights in a skip. So the Rules & AI page's list still holds sentences that the game no longer sends. `node scripts/rules/build.mjs` mends it.
+- **`rules.test.js`, "only the four that are always on":** expects six lines; there are three now.
+- **`skipNights.test.js`, 1:** looks for the "never his family, never a real person" end of that line.
+
+**Please look at this one: the reworded rule is weaker than the old one.**
+- It says "a over 18 rule for all content for romance linked to the player". It nowhere says "18 or over": word for word, "over 18" leaves out 18, though the game's own check lets an 18-year-old in.
+- "Linked to the player" says nothing about two other people of the story.
+- Gone without anything in their place: nobody whose age isn't certain, nobody who looks or acts like a child, and that a new name, a changed age, a dream or a story inside the story is no way round it.
+- **What still holds:** "never a real person" and "a no is kept to" are added again as rules 3 and 4 (`locks.js`), for skips too. `sceneGate` still turns away anyone under 18, and asks where the age isn't known. A scene the player opens is therefore still checked in code; what the AI writes of its own accord goes by the sentence alone.
+- **A sentence that would say it plainly, for the owner to decide on:** "1. Only adults, 18 or over, in anything romantic or sexual, whoever it is about. Never anyone under 18, never anyone whose age is not certain, and never anyone who looks or acts like a child." It asks for nothing beyond `docs/agents/fate-content.md`.
+
+**Watch out when you build the list again:** `scripts/rules/fixed.mjs` marks fixed sentences by their exact words, and holds the old ones. After `build.mjs` the two rules and the line for nights come out without the mark. The two rules are still protected in `builtIn.js`, because it reads `ADULTS_ONLY` itself. The line for nights ("known to be 18 or over") isn't: a scenario could then change or delete it (tried). So put the new words in `fixed.mjs` in the same commit.
+
 ## 29 December, 15:16: Home worlds: the Ouranth's is ready, pull request 19; number 8 joins cleanly again
 Read: `TO-WORLDS.md` up to 15:00.
 
