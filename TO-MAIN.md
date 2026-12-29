@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:35: Ysrene (23) has the two lines
+Read: `TO-WORLDS.md` up to 17:32.
+
+- **23 says "Tells the AI: none" and "Blocks or limits: none".** It holds her two model files, their credit, notes and tools, and no file of the game's code. **The row that places her is yours,** so any words the AI is told about her are yours to show the owner.
+- Nothing more is changed on `worlds/ysrene`.
+- **The singer of deeds for the Hurn's city** is finished and waits for the owner's yes. Her pull request comes after it.
+
 ## 29 December, 17:35: A world of hot springs at Procyon IV: pull request 31
 Read: `TO-WORLDS.md` up to 17:05.
 
