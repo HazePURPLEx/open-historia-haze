@@ -17,7 +17,8 @@
 // is what their place goes by. What it costs and takes are numbers he changes on the Rules & AI page (rules/numbers.js), and so is whether
 // there is such a thing at all; the rest is dials.js WEAPON_DIALS. Building and firing happen on the first of a month and a ship arrives on its own day, so a year in
 // one skip and in 365 is the same. In Dev mode (devMode.js) each is there for nothing at any star, and what it is told to do is done that day. Nothing is told to the AI. Pure.
-import { fortuneOf, withMoneyOut } from "../../character.js";
+import { wholeSaid } from "../coins.js";
+import { fortuneOf, withMoneyOut } from "../purse.js";
 import { devModeOn } from "../../devMode.js";
 import { addGameDays } from "../../gameDates.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
@@ -143,7 +144,7 @@ export const withAim = (world, player, id, place, when) => {
   const no = spared(world, place, date); if (no) return { world, problem: no };
   if (one.leg || one.at !== starOn(place)) return { world, problem: `Send it to ${starSaid(starOn(place))} first.` };
   if (weaponsIn(world).some(({ aim }) => aim?.place === place)) return { world, problem: "One is aimed at it already." };
-  const amount = firePrice(world, date), has = fortuneOf(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `Its fuel costs £${amount.toLocaleString("en-GB")}, and you have £${Math.round(has).toLocaleString("en-GB")}.` };
+  const amount = firePrice(world, date), has = fortuneOf(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `Its fuel costs ${wholeSaid(amount)}, and you have ${wholeSaid(has)}.` };
   if (devModeOn(world)) return { world: withGone(world, place, date, one.name).world, fires: date };
   const fires = monthsOn(date, monthsToFire(world)), next = withMoneyOut(world, player, { amount, text: `Fuel for ${midway(one.name)}`, date }).world;
   return { world: change(next, id, (row) => ({ ...row, aim: { place, since: date, fires } }), date), fires };

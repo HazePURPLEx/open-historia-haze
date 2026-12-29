@@ -2,7 +2,7 @@
 // What is known of it, what he has there, whose its lands are, how to go, and what it takes to make it green: of one of the Sun's worlds, of a world
 // round another star, or of Nova Prime (NovaCard.jsx). With one of its lands picked (`at.spot`) it is that land's card. The Earth has its own (EarthCard.jsx).
 import React, { useMemo, useState } from "react";
-import { fortuneOf } from "../../runtime/character.js";
+import { fortuneOf } from "../../runtime/space/purse.js";
 import { ENGINES, kmBetween } from "../../runtime/space/orbits.js";
 import { normalizeSpace } from "../../runtime/space/atWork.js";
 import { placeAt, PLACES } from "../../runtime/space/places.js";
@@ -22,6 +22,7 @@ import { craftOn, happened, homeOn, needsFor, newName, priceOf, siteOf, waysTo, 
 import { BasesHere, NeedsSite, NewBase, YoursHere } from "./Bases.jsx";
 import { GreenHere } from "./GreenCard.jsx";
 import { WhereYouAre, YouThere } from "./Him.jsx";
+import { OnePerson } from "./OnePerson.jsx";
 import { Governor, whoGoes } from "./Governor.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
 import { LifeHere } from "./life/LifePage.jsx";
@@ -31,6 +32,7 @@ import { NovaCard } from "./NovaCard.jsx";
 import { FleetsFaster, Further, Trip } from "./OverviewCard.jsx";
 import { daySaid, kmSaid, moneySaid, spanSaid } from "./spaceView.js";
 import { Gives, GoodFor, kindSaid, NotKnown } from "./stars/GoodFor.jsx";
+import { NewStation, StationsHere } from "./stations/StationsHere.jsx";
 import { SeeWay } from "./SeeWay.jsx";
 import { SendHere } from "./stars/SendHere.jsx";
 import { VaultCard } from "./VaultCard.jsx";
@@ -44,7 +46,7 @@ export function WorldCard({ at, ...more }) {
   if (placeAt(place)?.moonship) return <MoonCard key={place} {...shared} />;
   if (place === NOVA) return <NovaCard at={at} {...more} />;
   if (spot && landAt(place, spot)) return <LandCard key={`${place}:${spot}`} land={spot} {...shared} />;
-  return starOf(place) ? <StarWorld key={place} {...shared} /> : <SunWorld key={place} pick={at.pick || ""} form={at.form} {...shared} />;
+  return starOf(place) ? <StarWorld key={place} pick={at.pick || ""} form={at.form} {...shared} /> : <SunWorld key={place} pick={at.pick || ""} form={at.form} {...shared} />;
 }
 
 // What a world he is turning green is like by then.
@@ -61,6 +63,7 @@ function SunWorld({ pick, form, ...shared }) {
   const now = Boolean(vault) && !vaultOf(world).opened && Boolean(vaultKeyOf(world));
   return <>
     <article><p className="oh-space-says">{says}</p>{place !== "moon" && <div className="oh-space-line"><span>From the Earth today</span><b>{kmSaid(km)}</b></div>}{/* (Only till somebody of his lives there: his ships go to them. On Venus they stay up in the clouds, and his bases stand on the ground.) */}{!lives && place !== "venus" && here.lands !== here.name && <div className="oh-space-line"><span>Ships land</span><b data-no-translate="">{here.lands}</b></div>}</article>
+    <StationsHere first {...shared} pick={pick} />
     <DestroyIt aimed {...shared} />
     <FreezeIt hung {...shared} />
     <WorkIt busy {...shared} />
@@ -70,6 +73,7 @@ function SunWorld({ pick, form, ...shared }) {
     <YoursHere {...shared} />
     <Governor world={world} post={place} when={when} said={said} go={shared.go} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
+    <StationsHere {...shared} pick={pick} />
     <BasesHere {...shared} land="" />
     <TheirsHere {...shared} />
     <LandsList {...shared} />
@@ -77,6 +81,7 @@ function SunWorld({ pick, form, ...shared }) {
     {lives && more}
     <Go {...shared} />
     <NewBase key={form} {...shared} sent={form === "base"} />
+    <NewStation key={`${form}:station`} {...shared} form={form} />
     {fleetsOf(world).length > 0 && <SendHere {...shared} />}
     {!lives && more}
     {vaultOf(world)?.opened && vault}
@@ -89,7 +94,7 @@ function SunWorld({ pick, form, ...shared }) {
 
 // A world round another star. What it looks like anybody can see. What it is good for the Star Map tells, or a ship of his that has been to its star;
 // what there is to find on it, and its lands, only the ship.
-function StarWorld(shared) {
+function StarWorld({ pick, form, ...shared }) {
   const { place, world, when, said, onTree } = shared, { date } = when, it = placeAt(place), star = starOf(place), seen = Boolean(seenOn(world, star, date)), lived = homeWorldOf(world, place, date);
   return <>
     <article>
@@ -101,6 +106,7 @@ function StarWorld(shared) {
       {seen && <div className="oh-space-line"><span>Ships land</span><b>{it.lands}</b></div>}
       {goodKnown(world, star, date) ? <><GoodFor place={place} /><Gives world={world} place={place} /></> : <NotKnown one onTree={onTree} />}
     </article>
+    <StationsHere first {...shared} pick={pick} />
     <DestroyIt aimed {...shared} />
     <FreezeIt hung {...shared} />
     <WorkIt busy {...shared} />
@@ -109,11 +115,13 @@ function StarWorld(shared) {
     <YoursHere {...shared} />
     <Governor world={world} post={place} when={when} said={said} go={shared.go} onUp={(post) => shared.go(whoGoes(post))} />
     <Lines world={world} date={date} at={place} />
+    <StationsHere {...shared} pick={pick} />
     <BasesHere {...shared} land="" />
     {seen && <LandsList {...shared} />}
     {seen && <GreenHere {...shared} />}
     <SendHere {...shared} />
-    {seen && <YouThere place={place} world={world} when={when} said={said} />}
+    <NewStation key={form} {...shared} form={form} />
+    {seen && <OnePerson {...{ world }} player={shared.player}><YouThere place={place} world={world} when={when} said={said} /></OnePerson>}
     <DestroyIt {...shared} />
     <FreezeIt {...shared} />
     <WorkIt {...shared} />

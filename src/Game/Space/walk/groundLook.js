@@ -43,9 +43,13 @@ export const rockStuff = (all, look) => {
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying float vFoot;${HEAD}`)
       .replace("#include <color_fragment>", `vec3 N=normalize(vOut),w=pow(abs(N),vec3(4.));w/=w.x+w.y+w.z;float off=length(vAt-cameraPosition),some=smoothstep(120.,10.,off);
       vec4 fine=texture2D(grain,vAt.zy*.34)*w.x+texture2D(grain,vAt.xz*.34)*w.y+texture2D(grain,vAt.xy*.34)*w.z,tiny=texture2D(grain,vAt.zy*1.7)*w.x+texture2D(grain,vAt.xz*1.7)*w.y+texture2D(grain,vAt.xy*1.7)*w.z,mid=texture2D(grain,vAt.xz*.05+vAt.y*.03);
-      vec3 c=mix(cliff*.70,mix(cliff,dust,.5)*1.05,smoothstep(.3,.7,fine.r*.7+mid.r*.3))*(.74+.42*tiny.r);c*=.86+.22*vColor.r;c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(1.08,1.,.9),.35);
+      vec3 c=mix(cliff*.88,mix(cliff,dust,.55)*1.15,smoothstep(.3,.7,fine.r*.7+mid.r*.3))*(.80+.40*tiny.r);c*=.86+.22*vColor.r;c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(1.12,1.,.86),.5);
       float lies=smoothstep(.55,.88,N.y+.35*(fine.g-.5));c=mix(c,mix(dust,sand,.6)*(.82+.25*fine.r),lies*(1.-.6*life)*.8);c=mix(c,mix(moss,olive,fine.r)*.55,smoothstep(.45,.8,N.y*.6+fine.g*.5)*life*.65);
-      c*=mix(.55,1.,smoothstep(-.15,.45,vFoot));diffuseColor.rgb=c;vec3 lean=vec3((fine.ba-.5)*1.5+(tiny.ba-.5)*1.1*some,0.);vec3 leans=(viewMatrix*vec4(lean.x*(1.-abs(N.x)),lean.y*(1.-N.y*N.y),lean.y*(1.-abs(N.z)),0.)).xyz;`)
-      .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+      // (What the wind blew up against its foot is the ground itself.)
+      c=mix(mix(vec3(dot(sand,vec3(.35,.45,.2))),mix(dust,sand,.6),.55)*(.55+.25*fine.r),c,smoothstep(-.12,.34,vFoot+.22*(fine.g-.5)));diffuseColor.rgb=c;vec3 lean=vec3((fine.ba-.5)*1.5+(tiny.ba-.5)*1.1*some,0.);vec3 leans=(viewMatrix*vec4(lean.x*(1.-abs(N.x)),lean.y*(1.-N.y*N.y),lean.y*(1.-abs(N.z)),0.)).xyz;`)
+      .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);")
+      // (Its dark side has the light that the ground round it throws back.)
+      .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS > 0\nreflectedLight.indirectDiffuse+=directionalLights[0].color*sqrt(max(toSun.y,0.))*mix(vec3(dot(sand,vec3(.35,.45,.2))),sand,.35)*(.75-.45*vOut.y)*.85*BRDF_Lambert(material.diffuseColor);\n#endif")
+      .replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   }; m.customProgramCacheKey = () => "walk-rock"; return m;
 };

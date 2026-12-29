@@ -130,5 +130,5 @@ export const step = (state, input, lie, dt, least = 0) => {
   if (state.stage === "air" && state.high > site.top * 1.05 && way.dot(upAt(site, at)) > 0 && V(0, 0, -1).applyQuaternion(turn).dot(upAt(site, at)) > 0) state.stage = "out";
   return state;
 };
-/** From fly/'s flight into this one: whether he is on his way down into the air of `ball` now, however flat he comes in and wherever it is. */
-export const goesDown = (flight, ball) => { if (!flight.low) return false; const at = V(...(ball.at || [0, 0, 0])), up = flight.at.clone().sub(at), front = V(0, 0, -1).applyQuaternion(flight.turn); return up.length() < ball.r + ball.low + 1 && front.dot(up.normalize()) < 0 && flight.way.dot(front) > 1; };
+/** From fly/'s flight into this one: whether he is on his way down into the air of `ball` now, however flat he comes in and wherever it is. (Straight down fly/ has stopped him there, so that his engine counts too.) */
+export const goesDown = (flight, ball) => { if (!flight.low) return false; const at = V(...(ball.at || [0, 0, 0])), up = flight.at.clone().sub(at), front = V(0, 0, -1).applyQuaternion(flight.turn); return up.length() < ball.r + ball.low + 1 && front.dot(up.normalize()) < 0 && (flight.way.dot(front) > 1 || flight.burn > 0.3); };

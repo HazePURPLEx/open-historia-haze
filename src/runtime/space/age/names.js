@@ -8,6 +8,7 @@
 //   loyalty        what they began with, what he answered, and the months that went by
 //
 // No AI call. The same in one long skip and in many short ones. Every number is a rule on the Rules & AI page (rules/numbers.js PEOPLE_ALOFT). Pure.
+import { coined } from "../coins.js";
 import { ageOn } from "../../ages.js";
 import { normalizeCircle, withPerson } from "../../circle.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
@@ -33,7 +34,7 @@ import { leftWith } from "./theirs.js";
 import { choicesOf, nextNewsDay } from "./waits.js";
 
 const DEEDS_KEPT = 40, YEAR = 365.25, month1 = (date) => `${date.slice(0, -2)}01`, nextMonth = (from) => month1(addGameDays(month1(from), 32));
-const pounds = (value) => (value >= 1e9 ? `£${Number((value / 1e9).toPrecision(3))}bn` : value >= 1e6 ? `£${Number((value / 1e6).toPrecision(3))}m` : `£${Math.round(value).toLocaleString("en-GB")}`);
+const pounds = coined((value) => (value >= 1e9 ? `${Number((value / 1e9).toPrecision(3))}bn` : value >= 1e6 ? `${Number((value / 1e6).toPrecision(3))}m` : `${Math.round(value).toLocaleString("en-GB")}`));
 const last = (name) => name.split(" ").at(-1), bounded = (value) => Math.max(0, Math.min(100, value));
 const the = (name) => (/^(the|a|an) |'s /i.test(name) ? name.replace(/^The /, "the ") : `the ${name}`);
 const change = (world, id, to, date = "") => withAgeOn(world, date, (age) => ({ names: namesIn(age).map((one) => (one.id === id ? tidyName({ ...one, ...to(one) }) : tidyName(one))) }));
@@ -220,7 +221,7 @@ const monthOn = (world, day) => {
 export const NAMES = Object.freeze({
   key: "names",
   // (The first of a month, and the day of its news, on which they ask: choices.js.)
-  nextDay: (age, from) => { if (!namesIn(age).some(({ left }) => !left) && !Object.values(age.posts).some((one) => one?.who) && !age.fleets.some(({ lead }) => !lead)) return ""; const first = nextMonth(from), news = nextNewsDay(from); return first < news ? first : news; },
+  nextDay: (age, from) => { if (!namesIn(age).some(({ left, crew }) => !left && !crew) && !Object.values(age.posts).some((one) => one?.who) && !age.fleets.some(({ lead }) => !lead)) return ""; const first = nextMonth(from), news = nextNewsDay(from); return first < news ? first : news; },
   onDay: (world, day, { from }) => {
     if (!ageOf(world).names.length && !postsOf(world).some(({ who }) => who)) return { world, happened: [] };
     const next = withDeeds(world, from, day); if (day !== month1(day)) return { world: next, happened: [] };
@@ -229,7 +230,7 @@ export const NAMES = Object.freeze({
   // (Loyalty and renown come and go by the month and are no news.)
   moved: (was, now) => {
     const had = new Map(namesIn(was).map((one) => [one.id, one])), said = [];
-    for (const one of namesIn(now)) { const old = had.get(one.id); if (!old) said.push(`${one.name}: somebody who matters up there`); else { if (one.left && !old.left && one.left.how !== "own") said.push(`${one.name}: no longer with you`); if (one.circle && !old.circle) said.push(`You met ${one.name}`); for (const row of one.why.slice(old.why.length)) said.push(`${one.name}: ${(WHY[row.what] || row.what).toLowerCase()}`); } }
+    for (const one of namesIn(now)) { if (one.crew) continue; const old = had.get(one.id); if (!old) said.push(`${one.name}: somebody who matters up there`); else { if (one.left && !old.left && one.left.how !== "own") said.push(`${one.name}: no longer with you`); if (one.circle && !old.circle) said.push(`You met ${one.name}`); for (const row of one.why.slice(old.why.length)) said.push(`${one.name}: ${(WHY[row.what] || row.what).toLowerCase()}`); } }
     return said;
   },
 });

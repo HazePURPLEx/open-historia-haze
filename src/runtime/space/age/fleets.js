@@ -15,8 +15,9 @@
 //      joining  [{ on, ships }], ships that are on their way to it
 //
 // Where one is on a day is read off those dates. Its money was played over twenty years: docs/integration/space-age/numbers.md. Nothing is told to the AI. Pure.
+import { wholeSaid } from "../coins.js";
 import { devModeOn } from "../../devMode.js";
-import { fortuneOf, withMoneyOut } from "../../character.js";
+import { fortuneOf, withMoneyOut } from "../purse.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { techAtWork } from "../../techAtWork.js";
 import { withThe } from "../../withThe.js";
@@ -111,7 +112,7 @@ const keepShare = (world, date) => (devModeOn(world) ? 0 : 1) * (knows(world, "R
 const waterAt = (world, fleet, date) => { const ends = new Set([fleet.order?.from, fleet.order?.to].map((key) => key && placeOf(world, key)).filter(Boolean)); return ends.size ? withKind(world, "water", date).filter((one) => ends.has(one.place)).reduce((sum, one) => sum + one.does, 0) : 0; };
 export const fuelShare = (world, fleet, date) => Math.max(2 / 3, 1 - 0.1 * waterAt(world, fleet, date));
 export const keepOf = (world, ships, date, share = keepShare(world, date)) => SHIP_KEYS.reduce((sum, key) => sum + (ships?.[key] || 0) * SHIPS[key].keep, 0) * share;
-export const paid = (world, player, amount, text, date) => { const holds = fortuneOf(world, player); return Number.isFinite(holds) && holds !== null && holds < amount ? { problem: `That costs £${count(amount)}, and you have £${count(holds)}.` } : { world: withMoneyOut(world, player, { amount, text, date }).world }; };
+export const paid = (world, player, amount, text, date) => { const holds = fortuneOf(world, player); return Number.isFinite(holds) && holds !== null && holds < amount ? { problem: `That costs ${wholeSaid(amount)}, and you have ${wholeSaid(holds)}.` } : { world: withMoneyOut(world, player, { amount, text, date }).world }; };
 
 // --- On the move -------------------------------------------------------------------------------------------------------------------------------------
 // Days in port between two roads: four at home and three at the far end, two each once the fleets have one mind, and one where a colony has a Port, or at the Earth where he has.
@@ -245,11 +246,11 @@ const withMoved = (world, day, ids = null, change = (fleet) => fleet) => {
 };
 
 // --- The yards ------------------------------------------------------------------------------------------------------------------------------------------
-// Where he can build ships on a day: the dock over the Earth, each colony with a Shipyard, and the capital (nova.js). [{ at, name }].
+// Where he can build ships on a day: the dock over the Earth, each colony with a Shipyard, the capital (nova.js), and each station of his with a yard (stations.js). [{ at, name }].
 // Whether he can build ships at all, and one of a kind.
 export const hasDock = (world, date) => devModeOn(world) || knows(world, "Orbital Dock", date);
 export const canBuild = (world, what, date) => devModeOn(world) || knows(world, SHIPS[what].tech, date);
-export const yardsOf = (world, date) => [...(hasDock(world, date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => !leftWith(world, one.id) && (one.place === ageOf(world).capital?.place || docksAt(world, one.place) > 0 || list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date))).map((one) => ({ at: one.id, name: one.name }))];
+export const yardsOf = (world, date) => [...(hasDock(world, date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => !leftWith(world, one.id) && (one.place === ageOf(world).capital?.place || docksAt(world, one.place) > 0 || list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date))).map((one) => ({ at: one.id, name: one.name })), ...ageOf(world).stations.filter((one) => one.owner === "you" && one.since <= date && list(one.parts).some(({ kind }) => kind === "yard")).map((one) => ({ at: one.id, name: one.name }))];
 // How many days one takes there: fewer in the docks of a giant with vast rings (exoticGifts.js).
 const daysAt = (world, at, what) => Math.max(1, Math.ceil(SHIPS[what].days / Math.max(1, docksAt(world, placeOf(world, at)))));
 const atOnce = (world, date) => (devModeOn(world) ? 1000 : knows(world, "World Factories", date) ? 10 : 1);

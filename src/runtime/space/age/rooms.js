@@ -28,6 +28,7 @@ export const roomsOn = (world, date) => {
   if (him.left <= date && him.due > date) return way(him.from ? worldOf(world, him.from, date) : "earth", worldOf(world, him.at, him.due), him.left, him.due);
   if (him.back && him.back.left <= date) return way(worldOf(world, him.at, date), "earth", him.back.left, him.back.due);
   if (at === "flagship") { const leg = flagshipOf(world)?.leg; return on || !leg ? { kind: "ship", over: on || worldOf(world, "flagship", date) || "earth", far: false } : way(leg.from || "earth", leg.to, leg.left, leg.due); }
+  if (ageOf(world).stations.some((one) => one.id === at)) return { kind: "ship", over: on || "earth", far: false };
   if (!grounded(on) || baseBy(world, at)?.place === "orbit") return { kind: "ship", over: on || "earth", far: false };
   return { kind: "ground", place: on, colony: coloniesOf(world, date).find((one) => one.id === at || one.base === at) || null, over: on, far: false };
 };

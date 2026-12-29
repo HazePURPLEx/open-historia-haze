@@ -1,0 +1,28 @@
+/*! Open Historia — the crew of his ships: on the card, for hire, and beside a talk. AGPL-3.0-or-later. */
+.oh-space .oh-crew-hire { display: grid; margin: .6rem 0; }
+.oh-crew-hire section { align-items: center; border-top: 1px solid #39434c; display: grid; gap: .5rem .8rem; grid-template-columns: 4.1rem minmax(0, 1fr); padding: 1rem 0; }
+.oh-crew-hire section:first-child { border-top: none; }
+.oh-crew-hire section > div:last-child { grid-column: 1 / -1; }
+.oh-space .oh-crew-hire :is(h4, p) { margin: 0; }
+.oh-space .oh-crew-hire section > div:last-child > p { margin: .35rem 0; }
+.oh-crew-ship { align-items: center; display: flex; gap: .7rem; }
+.oh-crew-ship select { background: #171c21; border: 1px solid #39434c; border-radius: 10px; color: var(--ink); flex: 1; font: 600 .95rem Figtree, system-ui, sans-serif; min-height: 2.6rem; padding: 0 .7rem; }
+.oh-space .oh-aloft-list > .oh-crew-moves { color: var(--gold); display: block; margin: -.2rem 0 .5rem; min-height: 2.5rem; padding: .3rem .8rem; text-align: center; }
+.oh-space .oh-aloft-list > .oh-crew-moves > span { display: inline; }
+.oh-aloft-bar b { white-space: nowrap; }
+/* Over a walk aboard, and by itself over the card. */
+.oh-crew-talk { background: rgba(9, 12, 16, .93); inset: 0; position: fixed; z-index: 10030; }
+.oh-crew-talk > .oh-aloft-face { font-size: 4rem; height: min(40vh, 22rem); left: 50%; position: absolute; top: 8vh; transform: translateX(-50%); width: min(40vh, 22rem); }
+.oh-crew-facts { --ink: #f4f1ea; --soft: #b9bdc2; --gold: #dba94c; background: rgba(15, 19, 24, .9); border-radius: 14px; box-sizing: border-box; color: var(--ink); font: 500 .92rem/1.4 Figtree, system-ui, sans-serif; max-height: calc(100% - 2rem); overflow-y: auto; padding: 1rem 1.1rem; position: absolute; right: 1rem; top: 1rem; width: 19rem; }
+.oh-crew-facts :is(h4, p) { margin: .35rem 0; }
+.oh-crew-facts h4 { font-size: 1rem; margin-top: .9rem; }
+.oh-crew-facts .oh-space-line { display: flex; gap: .8rem; justify-content: space-between; padding: .2rem 0; }
+.oh-crew-facts .oh-space-line b { font-weight: 600; text-align: right; }
+.oh-crew-facts .oh-space-line span { color: var(--soft); }
+.oh-crew-facts .oh-aloft-bar { align-items: center; color: var(--ink); display: flex; gap: .7rem; }
+@media (max-width: 900px) { .oh-crew-facts { display: none; } }
+/* What the ship's computer says as he comes onto the bridge. */
+.oh-aboard-says { background: rgba(6, 16, 28, .86); border: 1px solid #2f7fae; border-radius: 12px; box-sizing: border-box; font-size: 1.1rem; left: 50%; line-height: 1.45; max-width: min(92vw, 42rem); padding: .7rem 1.1rem; position: absolute; text-align: center; top: calc(5rem + env(safe-area-inset-top, 0px)); transform: translateX(-50%); width: max-content; }
+.oh-aboard-says b { color: #7fd0ff; margin-right: .35rem; }
+.oh-crew-name { align-items: center; display: flex; flex-wrap: wrap; gap: .6rem; }
+.oh-crew-name input { background: #171c21; border: 1px solid #39434c; border-radius: 10px; color: var(--ink); flex: 1 1 10rem; font: 600 .95rem Figtree, system-ui, sans-serif; min-height: 2.6rem; min-width: 0; padding: 0 .7rem; }

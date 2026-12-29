@@ -33,7 +33,8 @@ float heart=exp(-pow(max(0.,1.-mid),.8)*5.5)*skMiddle.w,broad=exp(-pow(abs(lat+w
 float lane=smoothstep(.44,.60,g1.b*.0+g2.g*.45+g1.r*.35+g3.g*.20)*exp(-abs(lat+wob)/.075)*(.55+.45*smoothstep(-.6,.8,mid));vec3 milk=mix(vec3(.62,.68,.80),vec3(1.,.80,.56),clamp(.25+.35*mid+heart*.7,0.,1.));
 s+=milk*skVeil*skBand.w*(broad*.060+core*(.13+.34*heart)*smoothstep(.22,.75,cloud))*(1.-.90*lane)*(.55+.9*cloud);
 float gd=acos(clamp(dot(w,skGas.xyz),-1.,1.))/skGas.w;if(gd<1.6){vec4 a=tri(w*3.1+skGasA*4.),b=tri(w*8.7+a.xyz*.5+2.),d=tri(w*23.+b.xyz*.3);float m=a.r*.5+b.r*.32+d.r*.18,fil=1.-abs(2.*(a.g*.5+b.g*.33+d.g*.17)-1.),edge=smoothstep(1.5,.15,gd+(a.r-.5)*1.5);float body_=edge*smoothstep(.42,.72,m);s+=(skGasA*body_*(.25+pow(fil,7.)*1.3)+skGasB*edge*smoothstep(.40,.8,b.g*.6+a.b*.4)*.30)*skGasMuch*.42;s*=1.-.55*edge*smoothstep(.55,.72,b.b)*smoothstep(.5,.3,m);}
-float dense=.55+1.7*core*skBand.w;s+=starry(w,20.,.34,1.5,pix)+starry(w,62.,.30*min(1.6,dense),.50,pix)+starry(w,150.,.26*min(2.6,dense),.20,pix);c=mix(c,c+s,skSpace);}
+float dense=.55+1.7*core*skBand.w;// (Not in what water and glass show: there each of them would be a white spot.)
+s+=ball*(starry(w,20.,.34,1.5,pix)+starry(w,62.,.30*min(1.6,dense),.50,pix)+starry(w,150.,.26*min(2.6,dense),.20,pix));c=mix(c,c+s,skSpace);}
 ${"${BODIES}"}
 for(int n=0;n<2;n++){vec4 b=skSuns[n];if(b.w<=0.)continue;float ang=acos(clamp(dot(w,b.xyz),-1.,1.)),r=b.w,x=ang/r;float disc=clamp((r-ang)/pix+.5,0.,1.)*(.55+.45*sqrt(max(0.,1.-x*x)));float glow=exp(-ang/(r*.55+.010))*1.6+exp(-ang/.05)*.22+.0016/(ang*ang+.004)*mix(1.,.35,skSpace);c+=ball*skSunC[n]*(disc*mix(30.,9.,smoothstep(.008,.05,r))+glow*(1.-disc));}
 return c;}`;

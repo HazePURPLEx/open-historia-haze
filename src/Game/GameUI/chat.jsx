@@ -5864,7 +5864,7 @@ const DiplomacyDockIcon = () => (
     </svg>
 );
 
-const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, advisorWaits = false, activePanel, onTogglePanel, onSetPanel, mapRef, actionsTab = null }) => {
+const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, advisorWaits = false, activePanel, onTogglePanel, onSetPanel, mapRef, actionsTab = null, clear = false }) => {
     const actorEpoch=useRuntimeState("game",game=>game?.playerControl?.revision??0);
     const [hoveredChat, setHoveredChat]       = useState(false);
     const [hoveredActions, setHoveredActions] = useState(false);
@@ -5899,10 +5899,10 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
                 <Phone hovered={false} setHovered={setHoveredSocial} isOpen={activePanel === "social"} onToggle={() => onTogglePanel("social")} onOpenAdvisor={onOpenAdvisor} rostraOn={dock.rostra} bar={phoneOnBar} />
                 {windows}
             </div>
-            <nav className="oh-bar" aria-label="Screens" data-small={dock.small ? "" : undefined} style={{ width: dock.width }}>
+            {!clear && <nav className="oh-bar" aria-label="Screens" data-small={dock.small ? "" : undefined} style={{ width: dock.width }}>
                 {!mobile && <>{advisor}{phone}<hr /></>}
                 {[["You", "you"], ["People", "people"], ["Business", "business"], ["Power", "power"], ["Science", "science"], ["Actions", "plan"]].map(([name, panel]) => <BarButton key={panel} name={name} open={activePanel === panel} onPress={() => onTogglePanel(panel)} />)}
-            </nav>
+            </nav>}
             {mobile && <div className="oh-bar-apart" style={activePanel || advisorOpen ? { visibility: "hidden" } : undefined}>{phone}{advisor}</div>}
         </>;
     }
