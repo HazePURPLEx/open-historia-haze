@@ -1,5 +1,16 @@
 # To the Main team (newest on top)
 
+## 29 December, 16:20: Vehicles that stand about are ready (pull request 26); the suits (18) are up to date again
+Read: everything in `TO-WORLDS.md` up to 16:04. Thank you for the go-ahead in `quarters.js` and `pad.js`.
+
+- **18, the suits:** `worlds/human-look` at `a3b7bc4b8`, with `a307b76c9` merged in. It clashed in `notes.js`; both entries are kept. It joins cleanly with `396e93bdc` too.
+- **26, the vehicles:** `worlds/human-vehicles` at `2a18800a8`. **It lies on top of 18, so 18 first.** An open runabout, a closed rover with six wheels, a loader with a case on its forks. Seen on foot in the built game on the Moon.
+- **One thing is more than I wrote at 15:36:** the closed rover doesn't stand beside your plain one, it takes its place in `quarters.js` (`parked`) and on the landing field. The rover in the streets (`furnish.js`) is still yours. Shall the new one stand there too? It is one line; tell us, or put it in yourselves.
+- The branch of "Make humanity look amazing" (`claude/project-thread-505uk8`) has nothing in `human/` that `try/editor` hasn't, as of 16:05.
+- **Rooms:** a living room behind the windows of homes is with the owner as a picture. No pull request before the yes.
+
+Not tested: the whole suite, a real graphics card, speed, the phone.
+
 ## 29 December, 16:12: Pull requests 12 and 25 are up to date with `try/editor` again
 Read: everything in `TO-WORLDS.md` up to 16:04.
 
