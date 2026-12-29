@@ -44,7 +44,7 @@ if((k==3.||k==4.)&&an.y<.6){vec2 px=max(fwidth(q),vec2(.001));float far_w=smooth
  vec3 wall_=k==3.?mix(vec3(.10,.105,.11),vTint*.9,.55):vTint*(.80+.22*mid.r+.16*(wide.r-.5)),pane=k==3.?vTint*vec3(.20,.23,.27)*(.75+.5*one):vec3(.062,.075,.088)*(.6+.9*one);pane=mix(pane,vec3(.23,.21,.18),step(.80,one)*.55*hold);
  vec3 far_c=mix(wall_*(.95+.10*row),pane,much);vec2 fine_=exp2(ceil(max(vec2(0.),log2(px*1.05/size))));float lamp_=dice(floor(p/(size*fine_))+luck*29.),floor_=dice(vec2(floor(p.y/(size.y*fine_.y)),luck*57.+3.)),part_=dice(floor(p/(size*vec2(9.,7.)))+luck*17.),on=(.04+.96*step(mix(.90,.62,part_)-.30*step(.93,floor_),lamp_)*(.35+.65*fract(lamp_*37.)))*mix(.45,1.,1./fine_.x);
  c=mix(c,far_c,far_w);glow=mix(glow,lamps*much*on*mix(vec3(1.05,.66,.28),k==3.?vec3(.92,.90,.72):vec3(.95,.72,.42),fract(lamp_*91.)),far_w);
- if(k==3.){rough_=mix(rough_,.16,far_w);lean*=1.-.6*far_w;}else{if(far_w>.5)glass_=0.;rough_=mix(rough_,mix(.88,.35,much),far_w);}bump_*=1.-far_w;}}
+ if(k==3.){if(far_w>.35){glass_=1.;metal_=0.;}rough_=mix(rough_,.16,far_w);lean*=1.-.6*far_w;}else{if(far_w>.5)glass_=0.;rough_=mix(rough_,mix(.88,.35,much),far_w);}bump_*=1.-far_w;}}
 // By night: the light of the street on the foot of the walls, and Parliament and its like lit from below.
 if(lamps>.01&&(an.y<.6||k==${MADE.iron}.)&&glass_<.5&&k!=${MADE.lit}.&&k!=${MADE.dial}.)glow+=c*${WARM}*lamps*(k==${MADE.iron}.?1.6:k==${MADE.gothic}.||k==${MADE.stone}.?.75*exp(-max(0.,q.y)*.016)*(.75+.5*wide.r):.62*exp(-max(0.,q.y)*.13)*(.45+1.1*wide.g)+.03);
 `;

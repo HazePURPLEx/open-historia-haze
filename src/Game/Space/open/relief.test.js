@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createCrew } from "./crew.js";
 import { createReal, woodsAt } from "./real.js";
-import { createRelief, sheetFor, watered } from "./relief.js";
+import { evened, createRelief, sheetFor, watered } from "./relief.js";
 import { makePiece, pointsIn } from "./tiles.js";
 
 const SIDE = 256, R = 6371000, flat = (w, h, fill) => ({ w, h, data: Uint8ClampedArray.from({ length: w * h * 4 }, (_, n) => fill[n % 4]) }), water = flat(8, 4, [0, 0, 0, 255]), at = (lng, lat) => { const a = (lng * Math.PI) / 180, b = (lat * Math.PI) / 180; return [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]; };
@@ -37,4 +37,8 @@ test("a piece that is finished and not yet taken is not made again", () => {
   const told = [], made = { postMessage: (what) => told.push(what), terminate() {} }, crew = createCrew({ world: { maps: { heights: {}, rivers: {}, base: {} } }, start: () => made, many: 1 }), ends = (name) => made.onmessage({ data: { name } }), names = () => told.slice(1).map((one) => one.name);
   crew.ask(["a", "b"]); crew.ask(["a", "b"]); ends("a"); crew.ask(["a", "b"]); ends("b"); crew.ask(["a", "b"]); assert.deepEqual(names(), ["a", "b"]);
   assert.equal(crew.take().name, "a"); assert.equal(crew.take().name, "b"); assert.equal(crew.take(), undefined); crew.ask(["a"]); assert.deepEqual(names(), ["a", "b", "a"]);
+});
+test("a single point that stands far over all round it is an error of measuring; a mountain is not", () => {
+  const S = 256, flat = Float32Array.from({ length: S * S }, (_, n) => 4 + ((n * 7) % 5)), peak = Float32Array.from({ length: S * S }, (_, n) => Math.max(0, 1500 - 34 * Math.hypot((n % S) - 128, Math.floor(n / S) - 128))); flat[100 * S + 60] = 394; flat[100 * S + 61] = 131; flat[180 * S + 9] = -293; flat[0] = 209;
+  const out = evened(flat), same = evened(peak); assert.ok(out.every((h) => h >= 4 && h <= 8)); assert.deepEqual(same, peak); const cliff = Float32Array.from({ length: S * S }, (_, n) => (n % S > 90 ? 210 : 3)); assert.deepEqual(evened(cliff), cliff);
 });
