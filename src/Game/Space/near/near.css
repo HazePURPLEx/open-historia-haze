@@ -2,15 +2,19 @@
 /* Clear view: the picture has the screen. No box behind where he is, no list of how far off he is, no tabs (they are in the menu: GameUI/menu/). */
 .oh-space-map[data-clear] > .oh-space-head { background: none; border-radius: 0; display: flex; flex-direction: column; left: calc(1.4rem + var(--beside, 0px)); max-width: 50vw; padding: 0; text-shadow: 0 1px 3px #000, 0 0 8px #000; top: 1.1rem; }
 .oh-space-map[data-clear] > .oh-space-head[hidden] { display: none; }
-.oh-space-map[data-clear] > .oh-space-head nav { align-items: baseline; }
+.oh-space-map[data-clear] > .oh-space-head nav { align-items: center; }
 .oh-space-map[data-clear] > .oh-space-head nav button { color: #c5cad0; font-size: 1rem; font-weight: 500; min-height: 0; padding: .15rem 0; text-shadow: inherit; }
 .oh-space-map[data-clear] > .oh-space-head nav button + button::before { margin: 0 .5rem; }
 .oh-space-map[data-clear] > .oh-space-head nav button:last-child { font-size: 1rem; font-weight: 700; }
+.oh-space-map[data-clear] > .oh-space-head nav .oh-home { align-items: center; align-self: center; background: #0d1117; border: 1px solid #ffffff2e; border-radius: 99px; color: #f4f1ea; display: inline-flex; font-weight: 600; gap: .45rem; margin-right: .8rem; padding: .18rem .8rem .18rem .28rem; text-shadow: none; }
+.oh-space-map[data-clear] > .oh-space-head nav .oh-home:hover { border-color: #d6a54b; }
+.oh-space-map[data-clear] > .oh-space-head nav .oh-home img { border-radius: 50%; display: block; height: 1.35rem; width: 1.35rem; }
+.oh-space-map[data-clear] > .oh-space-head nav .oh-home + button::before { content: none; }
 .oh-space-map[data-clear] > .oh-space-head p { font-size: .93rem; margin: .1rem 0 0; }
 
 /* The card. */
 .oh-space.oh-space-map[data-clear] > aside { background: #0d1117; border: 0; border-radius: 10px; box-sizing: border-box; display: block; font-size: 1rem; line-height: 1.4; max-height: calc(100vh - 8.6rem); padding: 1rem; right: auto; left: 0; top: 0; width: 18rem; }
-.oh-space.oh-space-map[data-clear] > aside[data-more] { width: 21.5rem; }
+.oh-space.oh-space-map[data-clear] > aside:is([data-more], :has(.oh-go-steps)) { width: 21.5rem; }
 .oh-space.oh-space-map[data-clear] > aside[hidden] { display: none; }
 /* (Of a star, or all of them, nothing is pressed: it stands under where he is. On the ground, and for a page of the menu, at the right.) */
 .oh-space.oh-space-map[data-clear] > aside[data-dock=left] { left: calc(1.4rem + var(--beside, 0px)); top: 3.4rem; }
@@ -29,7 +33,7 @@
 .oh-near-acts:empty { display: none; }
 .oh-near-acts > button, .oh-near-acts .oh-get-ways button, .oh-near-acts .oh-get-ways button:first-child { align-content: start; background: none; border: 0; border-radius: 7px; color: #f4f1ea; cursor: pointer; display: grid; flex: none; font: 400 .88rem/1.15 Figtree, system-ui, sans-serif; gap: .3rem; justify-items: center; min-height: 0; padding: .57rem .15rem; text-align: center; }
 .oh-near-acts > button:hover, .oh-near-acts .oh-get-ways button:hover { background: #ffffff1f; }
-.oh-near-acts > button:first-child:not(:disabled), .oh-near-acts .oh-get-ways button:first-child:not(:disabled), .oh-near-acts > .oh-get:first-child:not(:has(.oh-get-ways)) + button { background: #fff; color: #11151b; font-weight: 600; }
+.oh-near-acts > button:first-child:not(:disabled), .oh-near-acts .oh-get-ways button:first-child:not(:disabled), .oh-near-acts > .oh-get:first-child:not(:has(.oh-get-ways, .oh-go-steps)) + button { background: #fff; color: #11151b; font-weight: 600; }
 .oh-near-acts > button:first-child:not(:disabled):hover, .oh-near-acts .oh-get-ways button:first-child:not(:disabled):hover { background: #e4e7ea; }
 .oh-near-acts > button[aria-pressed=true] { background: #ffffff26; }
 .oh-near-acts > button:disabled, .oh-near-acts .oh-get-ways button:disabled { cursor: default; opacity: .45; }
@@ -39,6 +43,23 @@
 .oh-near-acts .oh-get > :not(.oh-get-ways) { grid-column: 1 / -1; margin-inline: .4rem; }
 /* (When he would be there is said as he presses Go there, and before that on the button.) */
 .oh-near-acts .oh-get:not(:has([aria-expanded=true])) > .oh-get-line[data-would], .oh-near-acts .oh-get > .oh-get-under { display: none; }
+/* What it takes to go there (Getting/GoSteps.jsx). */
+.oh-go-steps { color: #c5cad0; font-size: 1rem; }
+.oh-go-steps > b { color: #f4f1ea; font-weight: 600; }
+.oh-go-steps ol { counter-reset: step; list-style: none; margin: .25rem 0 0; padding: 0; }
+.oh-go-steps li { align-items: baseline; counter-increment: step; display: flex; gap: .55rem; padding: .28rem 0; }
+.oh-go-steps li::before { border: 1px solid #59616a; border-radius: 50%; box-sizing: border-box; content: counter(step); flex: none; font-size: .8rem; font-weight: 700; height: 1.4rem; line-height: 1.28rem; text-align: center; width: 1.4rem; }
+.oh-go-steps li > span { flex: 1; }
+.oh-go-steps li > em { font-size: .93rem; font-style: normal; text-align: right; }
+.oh-go-steps li[data-now] { color: #f4f1ea; font-weight: 600; }
+.oh-go-steps li[data-now]::before, .oh-go-steps li[data-going]::before { border-color: #d6a54b; color: #d6a54b; }
+.oh-go-steps li[data-now] > em { font-weight: 400; }
+.oh-go-steps > button { background: #fff; border: 0; border-radius: 7px; color: #11151b; cursor: pointer; font: 600 1rem Figtree, system-ui, sans-serif; margin-top: .55rem; padding: .55rem .6rem; width: 100%; }
+.oh-go-steps > button:hover { background: #e4e7ea; }
+.oh-go-steps > button:disabled { cursor: default; opacity: .45; }
+.oh-get .oh-go-steps > p { font-size: .93rem; margin: .4rem 0 0; }
+/* What he needs next, on the solar system's own small card. */
+.oh-space-map[data-clear] > aside > .oh-next { margin: .7rem 0 0; padding: .6rem 0 0; }
 .oh-near-more { align-items: baseline; background: none; border: 0; color: #c5cad0; cursor: pointer; display: flex; font: 400 .93rem Figtree, system-ui, sans-serif; justify-content: space-between; margin-top: .55rem; padding: .35rem 0 0; text-align: left; width: 100%; }
 .oh-near-more:hover { color: #fff; }
 .oh-near-more i { color: #ffc94d; font-style: normal; }
