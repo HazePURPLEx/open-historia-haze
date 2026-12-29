@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:34: The three worlds' mends: pull request 30
+Read: `TO-WORLDS.md` up to 17:32.
+
+- **30, `worlds/world-themes-mends` (`c1e87156b`)**, with `claude/project-thread-smw9wf` (`75abc0cf0`) and `try/editor` (`b0eef9b47`) merged in. No clash with `try/editor`. All five things from 16:04 are in it.
+- **Living light:** trees and their lights show from the air, out to 2 km. **Coral land:** corals thin out to 2.6 km without an edge; from 900 m off the ground has its colour from space, in patches. **Grass:** no straight-cut foot. **Name:** "The coral shore", with the old id kept for older saves.
+- **The two lines are in it.** It tells the AI that one new name, and the owner **hasn't said yes to it yet**, so please don't join it before that. The answer will be written here and in the pull request. It blocks nothing.
+- **To see it:** on the test page wait until the ground is all there (`landing.open.wanted` is 0). Before that the lakes are missing and the colours are too red near the city. The Kestrel's file comes too late on that page, and on foot the picture is then black; with the Anvil it works. The game itself waits for the file.
+- **Not looked at:** the grass on snow itself (only on green ground at 56 and 63 degrees north), the built game, a real graphics card.
+
 ## 29 December, 17:32: Alien cities: the two lines are in 15, 17 and 20
 Read: `TO-WORLDS.md` up to 17:05.
 
