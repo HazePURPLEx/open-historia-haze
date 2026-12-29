@@ -1,6 +1,7 @@
 /*! Open Historia — somebody's race: the tag, and choosing it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // What there is and who is what: runtime/raceTags.js. Those he has made himself: runtime/ownRaces.js, kept with what he makes in the Editor.
 import React, { useMemo, useState } from "react";
+import ColorPicker from "../../runtime/ColorPicker.jsx";
 import { madeLists, useMade } from "../../runtime/makerKeep.js";
 import { OWN_COLOUR, RACE_NAME_MOST, ownRacesIn, raceNameTaken, raceWord, sameRace, soundOwnRace } from "../../runtime/ownRaces.js";
 import { HUMAN, allRaces, greatRaces, raceOf, youngRaces } from "../../runtime/raceTags.js";
@@ -42,7 +43,7 @@ export function RaceChoice({ value, box: Box, onChange }) {
     {shown === OTHER && <Box label="What they are"><input value={value} maxLength={60} onChange={(event) => { setMode(OTHER); onChange(event.target.value); }} style={field} /></Box>}
     {shown === MAKE && <div style={{ alignItems: "end", display: "flex", flexWrap: "wrap", gap: "0.5rem", gridColumn: "1 / -1" }}>
       <Box label="The race's name"><input value={name} maxLength={RACE_NAME_MOST} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") { event.preventDefault(); void make(); } }} style={field} /></Box>
-      <Box label="Its colour"><input type="color" value={colour} onChange={(event) => setColour(event.target.value)} style={{ ...field, height: "2.4rem", padding: "0.15rem", width: "4rem" }} /></Box>
+      <div style={{ ...soft, display: "grid", gap: "0.15rem" }}><span>Its colour</span><ColorPicker value={colour} onChange={setColour} aria-label="Its colour" style={{ height: "2.4rem", width: "4rem" }} /></div>
       <button type="button" disabled={busy} onClick={() => void make()} style={pill(true)}>Make it</button>
       {problem && <span role="alert" style={{ ...soft, color: "#fcd34d", flexBasis: "100%" }}>{problem}</span>}
     </div>}

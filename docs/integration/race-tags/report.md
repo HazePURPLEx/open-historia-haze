@@ -22,13 +22,13 @@ Somebody's race is the "Species" already on their card. No new record in a save.
 
 ## Tests
 - New: `raceTags.test.js` (one of its tests holds every race against every mark: none changes Adult, Child or Ageless), `faceRaces.test.js`, a line in `makerStore.test.js`.
-- The full suite: RESULT
+- The full suite, once: 17536 pass, 28 fail. 27 of those are the known ones (language packs, institution translations, the four that follow the owner's own rule texts). The one of ours, a browser colour box where the game's own picker belongs, is mended; its test and every test of this work were run again and pass. The whole suite wasn't run a second time after that mend.
 - AI requests: no new words and no new field. A card with a species was sent as `species: ...` before, and still is: choosing Kessari for somebody sends `species: Kessari`. Nothing is sent for humans, nor the list, the colours or the faces.
-- Played in the built game, with the pretend AI: the tags of six people, a race made on the form and one in the Editor, a name that is taken, faces put in and taken out, sorting, mixing, deleting and bringing back.
+- Played in the built game, with the pretend AI: the tags of six people, races made on the form (with the game's own colour picker) and in the Editor, the phone's contact card, the update notice, a name that is taken, faces put in and taken out, sorting, mixing, deleting and bringing back.
 
 ## Players see
 The update notice `2027-01-race-tags`. It says "every other people": right once the ten other peoples are in, and true of the thirty young ones today.
 
 ## Open
 - The Editor's buttons for Liss, Kessari and so on were only tried in tests, as no such face is in the Editor yet.
-- Not tried at phone width.
+- Not tried at phone width: the owner wants no phone work.
