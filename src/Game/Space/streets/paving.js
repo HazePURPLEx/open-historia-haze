@@ -43,6 +43,6 @@ vec3 lawn(vec2 p,float off,out float rough_,out vec2 lean){vec4 a=texture2D(grai
 // Yards and squares: old concrete and tarmac in fields, some of it paved.
 vec3 yard(vec2 p,float off,out float rough_,out vec2 lean){vec4 a=texture2D(grain,p*1.1),b=texture2D(grain,p*.23+.2),w=texture2D(grain,p*.021+.4);float hard=smoothstep(.40,.62,w.r*.6+b.r*.4);vec3 c=mix(vec3(.128,.118,.10),vec3(.165,.150,.125),hard)*(.80+.25*b.r+.25*(a.r-.5));vec2 f=abs(fract(p/3.6)-.5);c*=1.-.3*hard*smoothstep(.492-fwidth(p.x)*.2,.497,max(f.x,f.y))*smoothstep(60.,14.,off);c*=1.-.25*smoothstep(.55,.75,texture2D(grain,p*.09).g);rough_=.86;lean=(a.ba-.5)*.5;return c*vec3(1.05,1.,.84);}
 // Squares and forecourts: great slabs, larger than those of a pavement.
-vec3 slabs(vec2 p,float off,out float rough_,out vec2 lean){vec3 c=flags(p*.58,off*.75,rough_,lean);vec4 w=texture2D(grain,p*.019+.3);return c*(.80+.36*w.r);}
+vec3 slabs(vec2 p,float off,out float rough_,out vec2 lean){vec3 c=flags(p*.78,off*.85,rough_,lean);vec4 w=texture2D(grain,p*.019+.3);return c*(.80+.36*w.r);}
 vec3 rails(float v_,float s_,vec2 p,float off,out float rough_,out vec2 lean){vec4 s=pebbles(p*9.),b=texture2D(grain,p*.3);float near_=smoothstep(60.,20.,off);vec3 c=vec3(.15,.13,.115)*(.7+.4*b.r)*mix(1.,.6+.8*s.y,near_);float tie=smoothstep(.13,.11,abs(mod(s_,.65)-.32))*step(abs(v_),1.25)*near_;c=mix(c,vec3(.26,.25,.235)*(.8+.3*b.g),tie*.85);float px=max(fwidth(v_),.004),r=stripe(abs(v_)-.75,.075,px);c=mix(c,vec3(.36,.34,.33),r);rough_=mix(1.,.35,r);lean=s.zw*.4*near_*(1.-r);return c;}
 `;

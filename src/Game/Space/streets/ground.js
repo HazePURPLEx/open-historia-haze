@@ -29,7 +29,7 @@ if(t_.x>0.&&t_.y>0.&&t_.x<${SPAN}.&&t_.y<${SPAN}.){ivec2 cell_=ivec2(t_);vec4 ha
   if(best<0.&&rail_<.5){c_=asphalt(m_,run,side,halfOf(int(mod(kind,16.)+(kind>15.5?${many}.:0.)+.5)),step(15.5,kind),soft.z,off,rough_,lean_);}
   else if(best<0.){c_=rails(side,run,m_,off,rough_,lean_);}
   else if(best<.30&&rail_<.5&&kind>=0.){c_=kerbstone(run,best,off,rough_,lean_);}
-  else if(walked>.5){c_=grass_>.5?yard(m_,off,rough_,lean_)*1.15:flags(m_,off,rough_,lean_);near_a=1.;}
+  else if(walked>.5){c_=grass_>.5?yard(m_,off,rough_,lean_)*1.15:(soft.w>.3&&best>4.6?slabs(m_,off,rough_,lean_):flags(m_,off,rough_,lean_));near_a=1.;}
   else if(grass_>.5){c_=lawn(m_,off,rough_,lean_);}
   else if(best<4.6&&kind>=0.&&rail_<.5)c_=flags(vec2(run,best),off,rough_,lean_);
   else if(best<4.92&&kind>=0.&&rail_<.5)c_=kerbstone(run,best-4.6,off,rough_,lean_)*.8;

@@ -98,7 +98,7 @@ export const crossings = (roads) => {
   return [...at.values()].filter(({ arms }) => arms > 2).map(({ x, z, half }) => [x, z, half]);
 };
 /** How far each point is an open place in the midst of a town, 0 to 1: a square there is paved, though no house stands near. `hard`: where houses stand, `n` by `n` points over `wide` metres. */
-export const amidst = (hard, n, wide) => { const far = softened(hard, n, Math.round((48 / wide) * n)); for (let o = 0; o < far.length; o += 1) { const t = clamp((far[o] - 0.12) / 0.1, 0, 1); far[o] = t * t * (3 - 2 * t); } return far; };
+export const amidst = (hard, n, wide) => { const far = softened(hard, n, Math.round((60 / wide) * n)); for (let o = 0; o < far.length; o += 1) { const t = clamp((far[o] - 0.045) / 0.05, 0, 1); far[o] = t * t * (3 - 2 * t); } return far; };
 /** A soft picture out of a hard one: each point the mean of those within `r` of it, twice over. */
 export const softened = (from, n, r) => {
   let a = Float32Array.from(from), b = new Float32Array(n * n); const pass = (p, q, step, row) => { for (let j = 0; j < n; j += 1) { let sum = 0; const first = j * row, at = (i) => p[first + clamp(i, 0, n - 1) * step]; for (let i = -r; i <= r; i += 1) sum += at(i); for (let i = 0; i < n; i += 1) { q[first + i * step] = sum / (2 * r + 1); sum += at(i + r + 1) - at(i - r); } } };
