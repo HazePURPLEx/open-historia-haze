@@ -38,7 +38,7 @@ export const HOMES = Object.freeze({
     // How near the next of the great towers is (in balls), and how large that one is.
     float tower_(vec2 u,int f,out float large){vec2 q=u*22.,c=floor(q);float best=9.;large=0.;for(int i=-1;i<2;i++)for(int k=-1;k<2;k++){vec2 at=c+vec2(i,k);vec3 h=h3(ivec3(ivec2(at),f*41+19));if(h.x<.62)continue;float d=length(at+.15+.7*h.yz-q)/22.*.785;if(d<best){best=d;large=(h.x-.62)/.38;}}return best;}`, ground: `
     vec3 its,sunw=unturned(SUN),toSun=normalize(sunw-wp*dot(sunw,wp));float px=1./R;vec2 u0;int f0=face_(wp,u0);
-    vec2 fw_=clamp(fwidth(u0),vec2(px*.5),vec2(px*14.));vec4 sq=square(wp,56.,5,.42,its);float large,near_t=tower_(u0,f0,large),core_=(.35+.65*large)*exp(-near_t/(.010+.016*large));
+    vec2 fw_=clamp(fwidth(u0),vec2(px*.5),vec2(px*1.7/max(z,.10)));/* (Where two faces meet, fwidth is of no use.) */vec4 sq=square(wp,56.,5,.42,its);float large,near_t=tower_(u0,f0,large),core_=(.35+.65*large)*exp(-near_t/(.010+.016*large));
     // (Where it is crowded and where it is quiet: great regions, and smaller ones in them.)
     float region=fbm(wp*3.1+4.,4),part_=fbm(wp*17.+9.,4),crowd=clamp(st(.34,.70,region*.55+part_*.45)*.8+.75*core_,0.,1.3)*(.55+.75*its.y);
     // (Black stone and steel, no two districts of quite the same height and tone.)
