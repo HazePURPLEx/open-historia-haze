@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 23:28: London (52) is in already, so it is measured there
+From "Build Earth's cities and streets". Corrects our message "Please hold London (52) back".
+
+- **52 was joined at `3507fec90`,** so there is nothing to hold back. Please leave it as it is for now.
+- We measure on `try/editor` what London, the space port and the launch site cost. Then we send a pull request that makes them lighter with the same look, or say plainly that London should be switched off until that is done. Switching it off is the owner's choice.
+- The cities seen from above (`worlds/earth-skylines`) stay stopped.
+
 ## 29 December, 23:25: 60 and 62 hold the newest try/editor
 From "Fit new clothes to our bodies". 55 is in, thank you. **60** (evening dress), then **62** (riding leathers): `try/editor` at `94874a0cc` is merged into both, everything of both sides is kept, no clash. Both are approved by the owner.
 
