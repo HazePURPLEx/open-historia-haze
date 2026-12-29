@@ -1,39 +1,40 @@
-/*! Open Historia — what is seen from the edge of the unfinished shell: the dim star, the shell's inner side and the ribs of what is missing © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The shell is a ball of radius 1 with the star at its middle, and whoever looks stands on it, at the edge of what is built. All below that edge is there, all above it only the ribs. Drawn from the same numbers as from space
-// (world/homesGl.js, look 17): the star is 0.4 as wide as the shell.
-import { BackSide, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry } from "three";
+/*! Open Historia — the sky over the Ouranth's city: the dim star, and round it the shell that nobody finished © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The star stands low in the north and never moves; another sun, small and white, stands behind whoever comes up the valley. Far things take the colour of the air before them: violet, and warm where the star is.
+import { BackSide, BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3 } from "three";
 import { FAR, SKY } from "../air.js";
+import { cross, minus, plus, unit } from "./grow.js";
+import { HEART } from "./plan.js";
 
+const WIDE = (HEART.half * Math.PI) / 180;
+/** GLSL: the colour of the air toward `w`; needs `heart`. */
+export const AIR = `vec3 airTo(vec3 w){float h=max(w.y,0.),s=max(0.,dot(normalize(vec3(w.x,max(w.y,0.),w.z)),heart)),o=acos(min(s,1.));vec3 c=mix(vec3(.155,.125,.205),vec3(.020,.020,.055),1.-exp(-h*4.2));c+=vec3(.42,.155,.075)*exp(-o*3.6)*(.35+.65*exp(-h*3.));c+=vec3(.60,.24,.08)*exp(-max(0.,o-${WIDE.toFixed(4)})*13.)*.55;return c;}
+vec3 seenHere(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l;float thick=exp(-max(0.,(at.y+eye.y)*.5)/260.);d.y=max(d.y,0.)*.5+.015;return mix(c,airTo(normalize(d)),(1.-exp(-l*l/(l+420.)*airy.z*thick)));}`;
 const HEAVEN = `uniform sampler2D grain;uniform vec3 heart;uniform float full;
+${AIR}
 float dice3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float skin_(vec3 w,float s){vec3 a=pow(abs(w),vec3(4.));a/=a.x+a.y+a.z;return texture2D(grain,w.yz*s).r*a.x+texture2D(grain,w.zx*s+.31).r*a.y+texture2D(grain,w.xy*s+.67).r*a.z;}
-vec3 stars_(vec3 w){vec3 c=vec3(0.);for(int k=0;k<2;k++){float n=k==0?95.:210.;vec3 p=w*n,id=floor(p);float r=dice3(id+float(k)*17.);if(r>.985){vec3 at=id+.3+.4*vec3(dice3(id+3.),dice3(id+5.),dice3(id+7.));float d=length(p-at);c+=mix(vec3(1.,.82,.62),vec3(.75,.84,1.),dice3(id+11.))*smoothstep(.16,.0,d)*(k==0?1.6:.7)*(.3+pow(dice3(id+13.),3.)*2.);}}
- vec3 pole=normalize(vec3(.45,.62,.64));float band=exp(-pow(dot(w,pole)*3.4,2.)),cl=skin_(w,.55)*.6+skin_(w,1.4)*.4;c+=vec3(.060,.052,.085)*band*smoothstep(.34,.70,cl)+vec3(.05,.03,.025)*band*smoothstep(.56,.72,cl);return c;}
-// The dim star: grains that boil slowly, spots with a frayed edge, bright threads round them, and darker and redder toward its rim. v: on it, from its middle; m: how squarely it is seen.
-vec3 ember_(vec3 v,float m){vec3 o=vec3(.0004*seconds,0.,.0003*seconds),y=v+.035*(vec3(skin_(v,1.1),skin_(v+.3,1.1),skin_(v+.6,1.1))-.5);float a=skin_(v+.17,.33)*.6+skin_(v+.31,.9)*.4,g=1.-abs(2.*skin_(y+o,4.7)-1.),f=1.-abs(2.*skin_(y-o,11.)-1.),t=skin_(y+.5,26.);
- float s=skin_(v+.71,.62)*.62+skin_(y+.13,2.3)*.26+skin_(y,7.)*.12,spot=smoothstep(.375,.315,s),half_=smoothstep(.43,.37,s),net_=pow(max(0.,1.-abs(2.*skin_(y+.8,1.9)-1.)),7.)*smoothstep(.50,.62,skin_(v+.45,.7));
- float h=a*.50+g*.24+f*.16+t*.10;vec3 c=mix(vec3(.42,.075,.014),vec3(1.22,.46,.115),smoothstep(.36,.70,h));c*=.74+.34*f*g+.22*t;c+=vec3(1.1,.62,.24)*net_*.30;c=mix(c,vec3(.42,.095,.020)*(.6+.6*t),half_*.75);c=mix(c,vec3(.085,.016,.006),spot*.88);
- float rim=pow(clamp(m,0.,1.),.62);return c*vec3(.80,.66,.60)*mix(vec3(.20,.075,.045),vec3(1.),rim);}
-vec3 heaven(vec3 w){
- float px=max(length(fwidth(w)),1e-5),s=dot(w,heart);vec3 c=stars_(w)*full;float cw=cos(.4119),near_=0.;vec3 warm=vec3(1.,.42,.13);
- float out_=acos(clamp(s,-1.,1.))-.4119;c+=warm*(exp(-max(out_,0.)*11.)*.30+exp(-max(out_,0.)*3.4)*.055);{vec3 r_=normalize(w-heart*s);float o=max(out_,0.),fl=skin_(r_+.02*seconds*.01,1.7),fm=skin_(r_+vec3(o*2.5),6.);c+=vec3(1.,.30,.07)*(exp(-o*70.)*.50+exp(-o*(110.-70.*smoothstep(.50,.75,fl)))*smoothstep(.40,.80,fm*.6+fl*.5)*.45);}
- // (Where this ray meets the shell again, and the star before it.)
- if(s>.02){float t=2.*s;vec3 p=w*t-heart;float lat=asin(clamp(p.y,-1.,1.)),a=atan(p.z,p.x),w2=px*t/max(.12,s);
-  vec3 lit=vec3(.115,.125,.150)*warm*.95;
-  if(p.y<0.){float n=64.;vec2 g=vec2(a,lat)*n/6.2832;g.x*=1.;vec2 f=fract(vec2(g.x-g.y*.5,g.y));vec2 id=floor(vec2(g.x-g.y*.5,g.y));float up_=step(1.,f.x+f.y);float e=min(min(f.x,f.y),abs(1.-f.x-f.y)),one=dice3(vec3(id,up_));float seam=smoothstep(.030+w2*10.,.010,e)*min(1.,.02/(w2*10.+.001));float r_=skin_(p,1.7),r2=skin_(p,8.),r3=skin_(p,23.);vec2 f4=fract(vec2(g.x-g.y*.5,g.y)*4.);float e4=min(min(f4.x,f4.y),abs(1.-f4.x-f4.y)),fine_=smoothstep(.05+w2*40.,.02,e4)*min(1.,.05/(w2*40.+.001)),own4=dice3(vec3(floor(vec2(g.x-g.y*.5,g.y)*4.),7.));c=lit*(.40+.75*one*r_+.30*r_)*(.55+.55*r2+.35*r3)*(.86+.28*own4)*(1.-.35*fine_)*(1.-.6*seam)*(.55+.45*smoothstep(0.,-.35,p.y))+warm*.05*exp(-max(out_,0.)*6.);
-  // (Over the middle of it lies the star's own glow.)
-  }
-  else{float n=24.;vec2 g=vec2(a,lat)*n/6.2832;float col=floor(g.x+.5),far_=dice3(vec3(col,3.,9.));float reach_=.16+1.25*far_*far_;float rib=abs(fract(g.x+.5)-.5)*6.2832/n*cos(lat),on_=smoothstep(reach_+.02,reach_,lat);float line_=smoothstep(.0085+w2,.0085,rib)*min(1.,.017/(w2+.004))*on_;
-   float sect=.5*(smoothstep(.0,.05,reach_-lat));vec2 f2=fract(g*2.+vec2(g.y,0.));float hoop=abs(fract(g.y*2.+.5)-.5)*3.1416/n,nb=max(dice3(vec3(floor(g.x+.5),3.,9.)),0.);float there=step(lat,.12+.9*min(dice3(vec3(floor(g.x),3.,9.)),dice3(vec3(floor(g.x)+1.,3.,9.)))*1.1);float thin_=smoothstep(.0032+w2,.0032,hoop)*min(1.,.0064/(w2+.002))*there;
-   float dg=min(abs(fract(g.x*2.+g.y*2.+.5)-.5)*.7,abs(fract(g.x*2.+.5)-.5)*cos(lat))*3.1416/n;thin_=max(thin_,.7*smoothstep(.0022+w2,.0022,dg)*min(1.,.0044/(w2+.002))*there);
-   // (Plates that were hung already.)
-   vec2 id=floor(g*2.);float plate_=step(.86-.7*smoothstep(.25,.0,lat),dice3(vec3(id,21.)))*there*step(1.,fract(g.x*2.)+fract(g.y*2.));float gr_=.55+.55*skin_(p,8.)+.35*skin_(p,23.);
-   float cover=max(max(line_,thin_*.9),plate_*.96)*smoothstep(.55,1.05,t);c=mix(c,lit*gr_*(.55+.6*skin_(p,1.9))*(1.+.5*line_),cover);}
- }
- float inside=s>cw?1.:0.;if(s>cw-.01){float b=s,h=b*b-1.+.16;if(h>0.){float t=b-sqrt(h);vec3 v=(w*t-heart)/.4;float m=max(0.,-dot(v,w));c=mix(c,ember_(v,m),smoothstep(0.,px*.35+.0006,h));}}
+vec3 stars_(vec3 w){vec3 c=vec3(0.);for(int k=0;k<2;k++){float n=k==0?95.:210.;vec3 p=w*n,id=floor(p);float r=dice3(id+float(k)*17.);if(r>.982){vec3 at=id+.3+.4*vec3(dice3(id+3.),dice3(id+5.),dice3(id+7.));float d=length(p-at);c+=mix(vec3(1.,.82,.62),vec3(.75,.84,1.),dice3(id+11.))*smoothstep(.16,.0,d)*(k==0?1.6:.8)*(.3+pow(dice3(id+13.),3.)*2.4);}}
+ vec3 pole=normalize(vec3(.45,.62,.64));float band=exp(-pow(dot(w,pole)*3.0,2.)),cl=skin_(w,.55)*.6+skin_(w,1.4)*.4;return c+(vec3(.075,.062,.125)*smoothstep(.34,.70,cl)+vec3(.06,.035,.045)*smoothstep(.54,.72,cl))*band;}
+// The dim star: grains that boil slowly, spots with a frayed edge, bright threads round them, darker and redder toward its rim. v: on it, from its middle; m: how squarely it is seen.
+vec3 ember_(vec3 v,float m){vec3 o=vec3(.0004*seconds,0.,.0003*seconds),y=v+.035*(vec3(skin_(v,1.1),skin_(v+.3,1.1),skin_(v+.6,1.1))-.5);float a=skin_(v+.17,.33)*.6+skin_(v+.31,.9)*.4,g=1.-abs(2.*skin_(y+o,3.1)-1.),f=1.-abs(2.*skin_(y-o,7.)-1.),t=skin_(y+.5,15.);
+ float s=skin_(v+.71,.55)*.62+skin_(y+.13,2.0)*.26+skin_(y,6.)*.12,spot=smoothstep(.405,.345,s),half_=smoothstep(.46,.39,s),net_=pow(max(0.,1.-abs(2.*skin_(y+.8,1.5)-1.)),6.)*smoothstep(.46,.60,skin_(v+.45,.7));
+ float h=a*.40+g*.28+f*.20+t*.12;vec3 c=mix(vec3(.75,.115,.014),vec3(2.0,.68,.13),smoothstep(.36,.70,h));c+=vec3(1.6,.75,.22)*net_*.45;c=mix(c,vec3(.62,.12,.020)*(.6+.6*t),half_*.75);c=mix(c,vec3(.12,.020,.006),spot*.85);
+ return .62*c*c*vec3(.95,1.10,1.3)*mix(vec3(.30,.10,.05),vec3(1.),pow(clamp(m,0.,1.),.62));}
+vec3 heaven(vec3 w){float s=dot(w,heart),o=acos(clamp(s,-1.,1.)),h=max(w.y,0.);vec3 c=airTo(w);c+=stars_(w)*full*smoothstep(.02,.45,h)*smoothstep(.1,.5,o);c+=vec3(1.4,.48,.12)*exp(-max(0.,o-${WIDE.toFixed(4)})*46.)*.55;
+ float R=sin(${WIDE.toFixed(4)}),e2=1.-s*s,px=max(length(fwidth(w)),1e-5);float edge=sqrt(e2),in_=smoothstep(R+px,R-px,edge)*step(0.,s);if(in_>0.){float t=s-sqrt(max(0.,R*R-e2));vec3 v=(w*t-heart)/R;c=mix(c,mix(ember_(v,max(0.,-dot(v,w))),airTo(w),.05+.20*exp(-h*9.)),in_);}
  return c;}`;
-export const createHeaven = (all) => {
-  const stuff = new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, uniforms: { ...all, full: { value: 1 } }, vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}", fragmentShader: `precision highp float;varying vec3 d;${SKY}${FAR}${HEAVEN}void main(){vec3 w=normalize(d);vec3 c=heaven(w);c+=skyBare(vec3(w.x,abs(w.y),w.z))*pow(1.-abs(w.y),6.)*.22;gl_FragColor=vec4(c,1.);}` });
-  const mesh = new Mesh(new SphereGeometry(1, 64, 40), stuff); mesh.frustumCulled = false; mesh.renderOrder = -10;
-  return { mesh, around(renderer) { const only = new Scene(), was = mesh.parent; only.add(mesh); stuff.uniforms.full.value = 0; const pm = new PMREMGenerator(renderer), made = pm.fromScene(only, 0.01, 0.1, 10); pm.dispose(); stuff.uniforms.full.value = 1; was?.add(mesh); return made; }, dispose() { mesh.geometry.dispose(); stuff.dispose(); } };
+// The shell: triangles laid on a ball round the star, whole below and behind, ragged at the edge, only beams beyond that.
+const shellNet = () => {
+  const ball = new IcosahedronGeometry(1, 7).toNonIndexed().attributes.position.array, pos = [], nor = [], dice = (v, m) => { const q = Math.sin(v[0] * 127.1 + v[1] * 311.7 + v[2] * 74.7 + m * 17.3) * 43758.5453; return q - Math.floor(q); }, put = (a, b, c, n) => { for (const v of [a, b, c]) { pos.push(...v); nor.push(...n); } }, seen = new Set(), OPEN = unit([0.30, 0.72, 0.63]);
+  const beam = (a, b, r) => { const way = unit(minus(b, a)), out = unit(plus(a, b)), side = cross(way, out), corners = [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([p, q]) => plus(side.map((v) => v * p * r), out, q * r)); for (let k = 0; k < 4; k += 1) { const p = corners[k], q = corners[(k + 1) % 4], n = unit(plus(p, q)); put(plus(a, p), plus(a, q), plus(b, q), n); put(plus(a, p), plus(b, q), plus(b, p), n); } };
+  for (let k = 0; k < ball.length; k += 9) { const f = [0, 3, 6].map((o) => [ball[k + o], ball[k + o + 1], ball[k + o + 2]]), m = unit(plus(plus(f[0], f[1]), f[2])), open = m[0] * OPEN[0] + m[1] * OPEN[1] + m[2] * OPEN[2] + 0.13 * Math.sin(m[0] * 9 + m[1] * 5) + 0.16 * (dice(m, 1) - 0.5); if (open < -0.02 || (open < 0.24 && dice(m, 2) < 0.22)) { const q = f.map((v) => plus(m, minus(v, m), 0.94)), n = m; put(q[0], q[1], q[2], n); put(q[0].map((v) => v * 0.99), q[2].map((v) => v * 0.99), q[1].map((v) => v * 0.99), n.map((v) => -v)); } if (open > -0.10 && open < 0.62) f.forEach((v, j) => { const e = f[(j + 1) % 3], key = [v, e].map((w) => w.map((q) => q.toFixed(3)).join()).sort().join("/"); if (seen.has(key)) return; seen.add(key); if (open > 0.34 && dice(plus(v, e), 3) < (open - 0.34) * 3) return; beam(v, e, 0.0052); }); if (open > 0.5 && dice(m, 4) < 0.035) { const q = f.map((v) => plus(m.map((w) => w * (1.10 + 0.22 * dice(m, 5))), minus(v, m), 0.8)); put(q[0], q[1], q[2], m); put(q[0], q[2], q[1], m.map((v) => -v)); } }
+  const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(Float32Array.from(pos), 3)); g.setAttribute("normal", new BufferAttribute(Float32Array.from(nor), 3)); return g;
 };
+export const createHeaven = (all, sun) => {
+  const stuff = new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, uniforms: { ...all, full: { value: 1 } }, vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}", fragmentShader: `precision highp float;varying vec3 d;${SKY}${FAR}${HEAVEN}void main(){gl_FragColor=vec4(heaven(normalize(d)),1.);}` });
+  const mesh = new Mesh(new SphereGeometry(1, 64, 40), stuff), group = new Group(); mesh.frustumCulled = false; mesh.renderOrder = -10; group.add(mesh);
+  const metal = new ShaderMaterial({ uniforms: { ...all, sun: { value: sun } }, vertexShader: "varying vec3 n,at,from_;void main(){n=normalize(mat3(modelMatrix)*normal);from_=position;vec4 p=modelMatrix*vec4(position,1.);at=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}", fragmentShader: `precision highp float;varying vec3 n,at,from_;uniform vec3 sun,heart;${SKY}${FAR}${AIR}void main(){vec3 N=normalize(n),c=vec3(.085,.088,.115)*(.35+2.2*max(0.,dot(N,sun)));float in_=max(0.,-dot(N,normalize(from_)));c+=vec3(1.5,.44,.10)*in_*.55;vec3 w=normalize(at);{float s=dot(w,heart);if(1.-s*s<${(Math.sin(WIDE) ** 2).toFixed(6)}&&length(at)>s*9000.)discard;}gl_FragColor=vec4(mix(c,airTo(w),.16+.30*exp(-max(w.y,0.)*10.)),1.);}` });
+  const FARNESS = 9000, shell = new Mesh(shellNet(), metal); shell.position.set(all.heart.value.x, all.heart.value.y, all.heart.value.z).multiplyScalar(FARNESS); shell.scale.setScalar(FARNESS * Math.sin(WIDE) * 1.24); shell.frustumCulled = false; group.add(shell);
+  return { mesh: group, around(renderer) { const only = new Scene(), was = group.parent; only.add(group); group.position.set(0, 0, 0); stuff.uniforms.full.value = 0; const pm = new PMREMGenerator(renderer), made = pm.fromScene(only, 0.01, 0.1, 12000); pm.dispose(); stuff.uniforms.full.value = 1; was?.add(group); return made; }, dispose() { mesh.geometry.dispose(); shell.geometry.dispose(); stuff.dispose(); metal.dispose(); } };
+};
+export const heart = () => { const a = (HEART.high * Math.PI) / 180; return new Vector3(0, Math.sin(a), -Math.cos(a)); };

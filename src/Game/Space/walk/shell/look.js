@@ -1,88 +1,67 @@
-/*! Open Historia — what the Ouranth build with: old bone, worn gold, violet glass and slate, in the low light of a dying star © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// More kinds for ../stuff.js (its `extra`). What they live in was grown, as they were: bone in long fibres, a line of gold let into every edge. It is very old. It has cracked, and whoever had the watch has filled the cracks
-// with gold; dust lies on whatever is level. What they were building when they fell asleep is plain dark metal.
+/*! Open Historia — what the Ouranth build with: pearl, feathers, thin gold, violet glass and slate © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// More kinds for ../stuff.js (its `extra`), of the same look as their station: pearl that grew in thin layers, its colour going over as one walks past; long feathers with a quill of gold; slate laid in triangles; and windows
+// with rooms behind them, some lit warm, some violet, some dark.
 import { marks } from "./marks.js";
-import { BEDS, HALL } from "./plan.js";
 
-/** `bone`: grown round; `gold`; `deck`: the shell's edge, laid in triangles; `beam`: its beams and plates; `glass`: somebody asleep behind it (u across from -1 to 1, v up from 0 to 1); `eye` (u and v from -1 to 1, luck: how far it is open); `lamp`; `dish`: the round thing a house hangs over (u: how far from its middle); `petal`: grown broad and thin (u: from edge to edge, v metres along); `dust`. */
-export const SHELL_KIND = Object.freeze({ bone: 210, gold: 211, deck: 212, beam: 213, glass: 214, eye: 215, lamp: 216, dish: 217, petal: 218, dust: 219 });
-export const HUES = Object.freeze({ bone: "#dbd4c8", lilac: "#aca5ae", sinew: "#7b7580", gold: "#b98a3c", slate: "#3a3f49", dark: "#23262d", glass: "#8f7fc4", lamp: "#f4eeff", dust: "#6b5f58" });
+/** `pearl`; `gold`; `deck`: the streets; `arcade`: the walls that hold the terraces, with a niche every six metres (u along, v up, in metres); `window`: storeys of windows (u round, v up, in metres; luck: whose); `door` (u across -1 to 1, v up 0 to 1); `lamp`; `feather` (u across -1 to 1, v along 0 to 1); `plumage`: many feathers over one another as they look from afar (u: which feather round, v: which row, downward); `sleeper`: violet glass with one of them in it. */
+export const SHELL_KIND = Object.freeze({ pearl: 210, gold: 211, deck: 212, arcade: 213, window: 214, door: 215, lamp: 216, plumage: 217, feather: 218, sleeper: 219 });
+export const HUES = Object.freeze({ pearl: "#e6e0dc", feather: "#ece6e2", shade: "#9b949c", gold: "#d39c48", slate: "#474c5a", dark: "#23262d", glass: "#b3a2e8", warm: "#ffd9a6", lamp: "#efe6ff" });
 
-const HEAD = `uniform float asleep,marked;uniform sampler2D grown,cracks,rockSkin,rockBumps,deckSkin;
-#define SLEEP vec3(.60,.50,1.)
-float grey(vec3 v){return dot(v,vec3(.30,.55,.15));}
-vec3 photo(sampler2D m,vec2 p){vec3 v=texture2D(m,p).rgb;return v*v;}
-vec3 roundSkin(sampler2D m,vec3 p,vec3 w){return photo(m,p.zy)*w.x+photo(m,p.xz)*w.y+photo(m,p.xy)*w.z;}
-// Bone from three sides: which way its fibres lean, in the world, and how high they stand.
-vec4 roundBone(vec3 p,vec3 w){vec3 a=texture2D(grown,p.zy).rgb,b=texture2D(grown,p.xz).rgb,c=texture2D(grown,p.xy).rgb;a.rg=a.rg*2.-1.;b.rg=b.rg*2.-1.;c.rg=c.rg*2.-1.;return vec4(vec3(0.,a.g,a.r)*w.x+vec3(b.r,0.,b.g)*w.y+vec3(c.r,c.g,0.)*w.z,a.b*w.x+b.b*w.y+c.b*w.z);}
-// What the sleepers along the way throw on what is near them.
-vec3 thrown(vec3 p,vec3 n){float first=${(HALL.from - HALL.apart / 2).toFixed(1)},last=${BEDS.at(-1).z.toFixed(1)};if(p.z<last-30.||p.z>first+30.||abs(p.x)>40.)return vec3(0.);vec3 a=vec3(0.);for(int s=0;s<2;s++)for(int k=-1;k<2;k++){float z=clamp(first-floor((first-p.z)/${HALL.apart.toFixed(1)}+.5+float(k))*${HALL.apart.toFixed(1)},last,first);vec3 l=vec3(s==0?-14.:14.,3.4,z)-p;float d=length(l);a+=SLEEP*max(0.,.25+.75*dot(n,l/d))*15./(6.+d*d);}return a*asleep;}
+const HEAD = `uniform float asleep;uniform sampler2D grown,cracks,rockSkin,rockBumps,deckSkin;
+vec4 threeWays(sampler2D m,vec3 p,vec3 w){return texture2D(m,p.zy)*w.x+texture2D(m,p.xz)*w.y+texture2D(m,p.xy)*w.z;}
 `;
 const KINDS = `
 float thin_=0.;
-if(k>209.){vec3 tw=pow(an,vec3(3.));tw/=tw.x+tw.y+tw.z;float px=max(fwidth(vAt.x),max(fwidth(vAt.y),fwidth(vAt.z))),face_=clamp(-dot(look,N),0.,1.);
-if(k==210.||k==218.){
- // Bone. Its fibres run along what has grown; pits between them, darkest where they lie deep; every petal was laid down a little at a time, so that faint lines run across it.
- vec4 m,m2;vec2 cq;
- if(k==218.){vec3 dp1=dFdx(vAt),dp2=dFdy(vAt);vec2 d1=dFdx(q),d2=dFdy(q);vec3 r1=cross(dp2,N),r2=cross(N,dp1);vec3 T=r1*d1.x+r2*d2.x,B=r1*d1.y+r2*d2.y;float l=max(length(T),1e-9);gu=length(T)<1e-9?gu:T/l;gv=cross(N,gu);if(dot(gv,B)<0.)gv=-gv;
-  float W=clamp(length(fwidth(vAt))/max(fwidth(q.x)+fwidth(q.y)*.2,1e-5),.3,6.);vec3 a=texture2D(grown,vec2(q.x*.24+luck*7.,q.y/15.+luck)).rgb,b=texture2D(grown,vec2(q.x*.80+luck*3.,q.y/4.6)).rgb;m=vec4(a.rg*2.-1.,0.,a.b);m2=vec4(b.rg*2.-1.,0.,b.b);cq=vec2(q.x*.16+luck*5.,q.y/13.+luck*3.);}
- else{m=roundBone(vAt/8.,tw);m2=roundBone(vAt/2.3+.37,tw);m.xy=vec2(dot(m.xyz,gu),dot(m.xyz,gv));m2.xy=vec2(dot(m2.xyz,gu),dot(m2.xyz,gv));cq=g/17.+luck*3.;}
- vec4 m3=roundBone(vAt/.62,tw);float fade1=1.-smoothstep(.05,.5,px),fade2=1.-smoothstep(.015,.16,px);vec3 s1=roundSkin(rockSkin,vAt/3.3,tw);float l1=grey(s1)/.16;
- float h=mix(.5,m.a*.55+m2.a*.33+m3.a*.12*fade2+.06,marked),deep=smoothstep(.50,.16,h),ridge=smoothstep(.55,.85,h);lean+=(m.xy*.95*fade1+m2.xy*.75*fade1+vec2(dot(m3.xyz,gu),dot(m3.xyz,gv))*.45*fade2)*marked;
- float gold_=smoothstep(1.75,2.55,vTint.r/max(vTint.b,.001));vec3 own=vTint;
- c=own*(.52+.46*h)*(.66+.34*l1);c=mix(c,vec3(.075,.060,.068),deep*.62);c=mix(c,c*vec3(1.16,1.08,.94)+.012,ridge*.5);rough_=clamp(.70-.26*ridge+.20*(l1-1.)+.18*deep,.30,.95);
- // (Stained by whatever has run down it, and yellower where it is oldest.)
- float run=smoothstep(.46,.74,texture2D(grain,vec2(dot(vAt,normalize(cross(vec3(0.,1.,0.),N)+1e-4))*.23,vAt.y*.016+luck)).r)*(1.-an.y);c=mix(c,c*vec3(.52,.47,.46),run*.55);c=mix(c,c*vec3(1.04,.93,.76),smoothstep(.45,.70,texture2D(grain,g*.031+luck).r)*.45);
- // (Cracks. The wide ones have been filled with gold, by hand, and stand up a little.)
- vec4 cr=texture2D(cracks,cq),cf=texture2D(cracks,cq*3.1+.23);float zone=smoothstep(.44,.60,texture2D(grain,g*.0121+luck*3.).r+.12*(cr.b-.5))*marked,wide_=smoothstep(.80,.96,cr.r)*zone*fade1,hair=smoothstep(.45,.9,cf.g)*smoothstep(.40,.58,texture2D(grain,g*.05+luck).r)*fade2*marked;
- c=mix(c,vec3(.040,.026,.026),hair*.75*(1.-gold_));c*=1.-.45*smoothstep(.50,.80,cr.r)*zone*fade1;lean+=vec2(dFdx(cr.r),dFdy(cr.r))*0.;
- float line_=0.;if(k==218.){float e=abs(q.x),w_=fwidth(q.x)*.7;thin_=smoothstep(1.02,.80,e)*.7+.3;
-  // (The line of gold along either edge, laid in a groove; it has come out in places.)
-  float at_=.835+.018*sin(q.y*.9+luck*20.);line_=smoothstep(.046+w_,.032,abs(e-at_))*min(1.,.045/max(w_,.001));float groove=smoothstep(.085,.050,abs(e-at_))*(1.-line_);c*=1.-.45*groove*fade1;float out_=smoothstep(.60,.70,texture2D(grain,vec2(q.y*.11+luck*9.,luck*5.+sign(q.x)*.3)).r);line_*=1.-out_;c*=1.-.18*out_*smoothstep(.05,.03,abs(e-at_))*fade1;lean.x+=clamp((e-at_)*22.,-1.,1.)*sign(q.x)*.5*line_*fade1;
-  float lay_=q.y*2.1-q.x*q.x*1.8+texture2D(grain,vec2(q.x*.2,q.y*.05)+luck).r*3.;lean.y+=sin(lay_*6.2832)*.10*fade2;c*=1.+.05*sin(lay_*6.2832)*fade2;}
- float au=max(max(wide_,line_),gold_*(1.-.75*smoothstep(.55,.20,h)));vec3 rich=vec3(.60,.375,.135)*(.45+.75*h)*(.60+.40*l1);rich=mix(rich,vec3(.13,.080,.045),deep*.7+.25*smoothstep(.5,.75,texture2D(grain,g*.19).r));c=mix(c,rich,au);metal_=.94*au*(1.-.6*deep);rough_=mix(rough_,clamp(.42+.22*(l1-1.)-.12*ridge+.20*deep,.24,.8),au);
- glow+=vec3(.42,.36,.60)*asleep*pow(1.-face_,3.)*.10*(1.-au)*h;
- float dust=smoothstep(.50,.92,N.y+.28*(l1-1.)*.5+.22*(.5-h));c=mix(c,vec3(.185,.150,.135)*(.55+.45*l1),dust*.86);metal_*=1.-dust;rough_=mix(rough_,.97,dust);lean*=1.-.65*dust;thin_*=(1.-au)*(1.-dust)*(.35+.9*h);bump_=.03;}
-else if(k==211.){vec4 m=roundBone(vAt/1.7,tw);float l1=grey(roundSkin(rockSkin,vAt/1.3,tw))/.16,h=m.a;c=mix(vec3(.62,.39,.14),vec3(.10,.065,.040),smoothstep(.45,.15,h)*.8)*(.55+.45*l1);c=mix(c,vec3(.13,.085,.050),smoothstep(.55,.75,texture2D(grain,g*.13+luck).r)*.7);lean+=vec2(dot(m.xyz,gu),dot(m.xyz,gv))*.35*(1.-smoothstep(.01,.12,px));metal_=.95;rough_=clamp(.40+.25*(l1-1.)+.25*smoothstep(.5,.2,h),.22,.85);float dust=smoothstep(.6,1.,N.y+.2*(l1-1.));c=mix(c,vec3(.17,.14,.125),dust*.7);metal_*=1.-dust*.8;rough_=mix(rough_,.95,dust);}
-else if(k==212.||k==219.){
- // The shell's edge: great triangles, each cast in one, laid so close that only a line shows, scratched and dull. Dust as fine as flour lies on them, blown into low waves by nothing but the star's own breath; the way is swept.
- vec2 p=vAt.xz;float S=9.;vec2 a_=p/S,st=vec2(a_.x-a_.y*.57735,a_.y*1.154700),id=floor(st),f=st-id;float up_=step(1.,f.x+f.y);vec3 b=up_>.5?vec3(1.-f.x,1.-f.y,f.x+f.y-1.):vec3(f.x,f.y,1.-f.x-f.y);float e=min(b.x,min(b.y,b.z))*S*.866,one=dice(id+up_*37.),gone=smoothstep(.15,1.6,px),gx=px;
- vec3 d1=photo(deckSkin,p/5.3+one*3.),d2=photo(deckSkin,p.yx/19.);float l1=grey(d1)/.075,l2=grey(d2)/.075;vec3 r1=photo(rockSkin,p/2.9);float g1=grey(r1)/.16;
- c=vec3(.085,.086,.096)*mix(.70+.6*one,1.,gone*.7)*(.35+.65*l1)*(.55+.45*l2);c=mix(c,d1*.42,.20);rough_=clamp(.40+.24*(l1-1.)+.14*one,.22,.92);metal_=.6;lean+=(texture2D(grain,p*.33).ba-.5)*.10+(vec2(one,dice(id+9.+up_))-.5)*.022;
- float seam=smoothstep(.055+gx,.012,e)*(1.-gone);c*=1.-.80*seam;metal_*=1.-seam;float rub=smoothstep(.22,.06,abs(e-.13))*smoothstep(.35,.65,texture2D(grain,p*.27).r)*(1.-gone);c=mix(c,vec3(.17,.165,.16)*(.5+.5*l1),rub*.55);
- // (Gold let into the ground: along the way, round the ring, and from every bed a thread that ends at the watch.)
- float in_=step(-262.,p.y)*step(p.y,262.),ax=abs(p.x),gold_=smoothstep(.10+gx,.07,abs(ax-11.))*in_*min(1.,.2/max(gx,.001));{
-  // (It grows like the veins of a leaf: one stem down the middle of the way, and from it a vein bends out to every bed, with thin ones between.)
-  float stem=.22*sin(p.y*.061)+.12*sin(p.y*.147),sx=abs(p.x-stem*smoothstep(9.,0.,ax)),gap=${HALL.apart.toFixed(1)},on=in_*step(-178.,p.y);float zz=(p.y-${(HALL.from - HALL.apart / 2).toFixed(1)})/gap,bend=.62*pow(clamp(1.-sx/12.5,0.,1.),2.1),v1=abs(fract(zz+bend+.5)-.5)*gap,v2=abs(fract(zz*3.+bend*3.4+.12*sin(sx*1.1)+.5)-.5)*gap/3.,slope=1.+1.5*clamp(1.-sx/12.5,0.,1.);
-  #define VEIN(d,w) (smoothstep((w)+gx*.8,(w)*.55,d)*min(1.,(w)*1.6/max(gx,.001)))
-  float th=max(VEIN(sx,.060-.020*sin(p.y*.4)),max(VEIN(v1/slope,.048*(1.15-sx/14.))*step(sx,13.6),VEIN(v2/slope,.020)*step(sx,7.+2.5*sin(floor(zz*3.+bend*3.4+.5)*2.4))));gold_=max(gold_,th*on);}
- float R=length(p-vec2(0.,-300.));gold_=max(gold_,smoothstep(.22+gx,.14,abs(R-62.))*min(1.,.4/max(gx,.001)));
- float worn_=mix(.30,1.,smoothstep(.66,.44,texture2D(grain,p*.13).r))*smoothstep(.75,.62,texture2D(grain,p*.53+.4).r);c=mix(c,vec3(.50,.32,.12)*(.4+.6*l1),gold_*worn_);metal_=mix(metal_,.95,gold_*worn_);rough_=mix(rough_,.40,gold_*worn_);
- float path=1.6+.35*sin(p.y*.043)+.25*sin(p.y*.11),swept=(1.-smoothstep(path+1.8,path+6.,ax+1.8*(texture2D(grain,p*vec2(.05,.03)).r-.5)))*in_;float lies_=texture2D(grain,p*.0135).r*.55+texture2D(grain,p*.041+.3).r*.30+.22*(g1-1.)*.5+.10*smoothstep(1.2,.0,e);float d_=smoothstep(.30,.58,lies_+.10)*(1.-swept*.93);if(k==219.)d_=max(d_,1.-swept);
- // (Low waves in the dust, and the long strokes of whoever sweeps it.)
- float wv=texture2D(grain,p*.021).r*9.+dot(p,vec2(.42,1.55)),rip=sin(wv*3.1+2.*texture2D(grain,p*.09).r),stroke=sin((ax*2.3+p.y*.55+2.*texture2D(grain,p*.05).r)*5.2);float near_=1.-smoothstep(.08,.6,px);lean+=vec2(.27,.96)*cos(wv*3.1+2.*texture2D(grain,p*.09).r)*.085*d_*near_;lean.x+=stroke*.07*(1.-swept)*smoothstep(9.,3.,ax)*d_*near_;
- vec3 fl=vec3(.150,.122,.112)*(.72+.28*g1)*(.80+.40*texture2D(grain,p*.0075).r)*(1.+.05*rip*near_);c=mix(c,fl,d_*.93);metal_*=1.-d_;rough_=mix(rough_,1.,d_);lean+=-(texture2D(rockBumps,p/2.9).rg*2.-1.)*.34*d_*marked*near_;float peb=smoothstep(.66,.74,texture2D(grain,p*1.7).r)*close*d_;c=mix(c,vec3(.30,.27,.24)*(.6+fine.g),peb*.5);bump_=.10*near_;}
-else if(k==213.){
- // Metal for building: cast plates with a raised rim, oiled once, now dull, with scale and long scratches.
- vec2 f=abs(fract(q/vec2(4.6,4.6))-.5);float e=(.5-max(f.x,f.y))*4.6,gone=smoothstep(.1,.9,px),one=dice(floor(q/4.6)+luck*9.);vec3 d1=roundSkin(deckSkin,vAt/6.1,tw),d2=roundSkin(deckSkin,vAt/23.,tw);float l1=grey(d1)/.075,l2=grey(d2)/.075;c*=(.62+.5*mix(one,.5,gone))*(.35+.65*l1)*(.45+.55*l2)*.85;c=mix(c,vec3(.120,.060,.034)*(.4+.6*l1),smoothstep(1.05,1.6,l1*l2)*.6);c*=1.-.6*smoothstep(.10+px,.03,e)*(1.-gone);metal_=.55;rough_=clamp(.50+.26*(l1-1.),.28,.95);float dust=smoothstep(.55,.95,N.y);c=mix(c,vec3(.15,.122,.112),dust*.85);metal_*=1.-dust;rough_=mix(rough_,1.,dust);bump_=.05;}
+if(k>209.&&k<219.5){vec3 tw=pow(an,vec3(3.));tw/=tw.x+tw.y+tw.z;float px=max(fwidth(vAt.x),max(fwidth(vAt.y),fwidth(vAt.z))),face_=clamp(-dot(look,N),0.,1.);
+vec4 a_=threeWays(grain,vAt*.055+.3,tw),b_=threeWays(grain,vAt*.27+.8,tw),d_=threeWays(grain,vAt*1.7+.1,tw);vec3 T=normalize(cross(vec3(0.,1.,0.),N)+vec3(1e-4,0.,0.));float shine_=0.;
+#define PEARLY(base) {vec3 p_=base*mix(.84,1.05,smoothstep(.28,.66,a_.r));p_=mix(p_,base*vec3(.68,.64,.76),.50*smoothstep(.46,.74,a_.g));p_=mix(p_,base*vec3(.92,.78,.60),.40*smoothstep(.48,.68,b_.g*.5+a_.b*.5));float film_=fract((1.-face_)*1.5+.8*a_.r+.3*b_.r+luck*.4);vec3 hue_=.5+.5*cos(6.2832*(film_+vec3(0.,.36,.66)));shine_=1.;c=p_*mix(vec3(1.),.66+.68*hue_*vec3(1.04,.90,1.06),.34+.46*(1.-face_)*(1.-face_));float old_=smoothstep(.50,.72,texture2D(grain,vAt.xz*.021+vAt.yy*.017+.6).r);c=mix(c,c*vec3(.74,.68,.70),.45*old_);rough_=.26+.30*b_.r+.22*old_;bump_=.05;}
+if(k==210.||k==213.){
+ PEARLY(vTint)
+ // (It was laid down a little at a time: faint lines lie round it, and in old places fine cracks.)
+ float run_=vAt.y*1.3+1.8*a_.r,far_=smoothstep(.05,.4,px);vec4 m=threeWays(grown,vAt/7.,tw);c*=(.88+.24*m.b)*(1.+.07*sin(run_*7.)*(1.-far_));lean.y+=cos(run_*7.)*.10*(1.-far_);lean+=(m.rg*2.-1.)*.35*(1.-far_)*step(an.y,.8);float cr=threeWays(cracks,vAt/19.,tw).r;c*=1.-.45*smoothstep(.72,.95,cr)*(1.-far_);
+ // (Rain and dust have run down it.)
+ float wash=smoothstep(.48,.74,texture2D(grain,vec2(dot(vAt,T)*.21,vAt.y*.014+luck)).r)*(1.-an.y);c=mix(c,c*vec3(.60,.55,.57),wash*.45);
+ if(k==213.){float S=6.;vec2 p=vec2((fract(q.x/S)-.5)*S,q.y);float id=floor(q.x/S),r=dice(vec2(id,floor(vAt.y/17.)+3.)),wd=1.55,top=9.4;float arch=max(abs(p.x)-wd*(p.y<6.2?1.:pow(max(0.,cos((p.y-6.2)/(top-6.2)*1.5708)),.7)),max(.25-p.y,p.y-top)),e=px*.8+.02;float in_=smoothstep(e,-e,arch),rim=smoothstep(.34+e,.30,arch)*(1.-in_),gild=smoothstep(.10+e,.05,abs(arch-.42))*min(1.,.14/max(px,.01));c=mix(c,c*.62,smoothstep(1.4,.3,arch)*.35);c=mix(c,vTint*.75,rim);c=mix(c,vec3(.50,.32,.12),gild);metal_=gild*.8;
+  if(in_>0.){float lit=step(.30,r);vec3 hue=mix(vec3(1.,.70,.40),vec3(.66,.52,1.12),step(.72,r));vec3 room_=hue*(.16+.75*exp(-length(p-vec2(0.,4.4))*.42))*lit+vec3(.02,.018,.035);float bars=smoothstep(.05+px,.02,abs(abs(p.x)-.52))*min(1.,.07/max(px,.01));glow=mix(glow,room_*(1.-.7*bars)*1.15*asleep,in_);c=mix(c,vec3(.03),in_);shine_*=1.-in_;}
+  // (A cornice, and slate at the foot where water stands.)
+  c*=1.-.35*smoothstep(.16+px,.05,abs(q.y-15.2));c=mix(c,vec3(.10,.10,.12)*(.6+.8*b_.r),smoothstep(.9,.5,q.y+.3*b_.r));}}
+else if(k==218.){
+ PEARLY(vTint)
+ float e=abs(q.x),far_=smoothstep(.010,.06,fwidth(q.y)),barb=texture2D(grain,vec2((q.y*9.-e*1.9)*.55+luck*3.,luck*7.+sign(q.x)*.23)).r,fine2=texture2D(grain,vec2((q.y*9.-e*1.9)*2.3+luck*5.,luck*3.+sign(q.x)*.4+e*.15)).r;c*=mix((.70+.56*barb)*(.80+.40*fine2),1.,far_);lean.x+=(sign(q.x)*((barb-.5)*.7+(fine2-.5)*.4)*(1.-far_)-q.x*.22);
+ float w_=fwidth(q.x),quill=smoothstep(.040+w_,.018,e)*step(q.y,.88)*min(1.,.10/max(w_,.01));c=mix(c,vec3(.50,.32,.12)*(.6+.8*b_.r),quill*.85);metal_=.7*quill;c*=mix(.34,1.,smoothstep(.0,.45,q.y));c=mix(c,c*vec3(1.02,.84,.94),.55*smoothstep(.45,1.,q.y));
+ float hem=smoothstep(.88-w_,.95,e)*step(.35,luck)*min(1.,.16/max(w_,.01));c=mix(c,vec3(.60,.39,.14),hem*.9);metal_=max(metal_,.75*hem);float edge_=smoothstep(.90,.97,texture2D(grain,vec2(q.y*3.+luck*9.,sign(q.x)*.2+luck)).r+.35*e);c*=1.-.3*edge_;thin_=.55;}
+else if(k==217.){
+ PEARLY(vTint)
+ vec2 w_=fwidth(q);float far_=smoothstep(.15,.7,max(w_.x,w_.y)),i=floor(q.y),t=q.y-i;vec2 at_;float id,al;{float u=q.x+.5*mod(i-1.,2.),n=floor(u),x=u-n-.5,hw=.52*pow(max(0.,cos(t*1.5708)),.62);if(abs(x)<hw){at_=vec2(x/max(hw,.12),x);id=n+(i-1.)*57.;al=.5+.5*t;}else{u=q.x+.5*mod(i,2.);n=floor(u);x=u-n-.5;at_=vec2(x/.5,x);id=n+i*57.;al=.5*t;}}
+ float own=dice(vec2(id,luck*31.)),e=abs(at_.x),barb=texture2D(grain,vec2((al*6.-e*1.6)*.55+own*3.,own*7.+sign(at_.x)*.23)).r;vec3 c0=c*.92;c*=(.86+.22*own)*mix(.70+.56*barb,1.,far_);c*=mix(.42,1.,smoothstep(.0,.42,al));c=mix(c,vec3(.52,.33,.12),smoothstep(.10+w_.x*2.,.03,abs(at_.y))*.65*min(1.,.05/max(w_.x,.01)));c=mix(c,vec3(.60,.39,.14),smoothstep(.80,.95,e)*step(.5,al)*step(.4,own)*.7*(1.-far_));c=mix(c,c*vec3(1.02,.84,.94),.5*smoothstep(.6,1.,al));c=mix(c,c0,far_*.6);lean.x-=at_.x*.30*(1.-far_);lean.y+=(al-.5)*.35*(1.-far_);thin_=.3;}
+else if(k==219.){float n1=texture2D(grain,vec2(q.x*.09,vAt.y*.07)+luck).r;glow=mix(vec3(.85,.72,1.25),vec3(.20,.11,.52),smoothstep(.95,.35,face_+.35*(n1-.5)))*(.45+.7*n1)*asleep;c=vec3(.03,.02,.06);rough_=.08;}
+else if(k==211.){c*=.55+.75*b_.r;c=mix(c,c*vec3(.55,.46,.42),smoothstep(.50,.75,a_.r)*.7);metal_=.92;rough_=.26+.25*b_.g;bump_=.05;}
+else if(k==212.){
+ // Slate in great triangles, laid so close that only a line shows, rubbed smooth where most have passed; lines of gold go along the avenue and round the crown.
+ float S=4.6;vec2 P=vAt.xz,p=P/S,st=vec2(p.x-p.y*.57735,p.y*1.1547),id=floor(st),f=st-id;float up_=step(1.,f.x+f.y);vec3 b=up_>.5?vec3(1.-f.x,1.-f.y,f.x+f.y-1.):vec3(f.x,f.y,1.-f.x-f.y);float e=min(b.x,min(b.y,b.z))*S*.866,one=dice(id+up_*37.),gx=max(fwidth(P.x),fwidth(P.y)),gone=smoothstep(.2,1.8,gx);
+ vec3 d1=texture2D(deckSkin,P/5.3+one*3.).rgb;float l1=dot(d1*d1,vec3(.30,.55,.15))/.075;c*=mix(.60+.75*one,.98,gone*.8)*(.60+.45*a_.r+.25*(b_.r-.4))*(.55+.45*l1);c*=1.-.62*smoothstep(.030+gx,.012,e)*(1.-gone);float in2_=smoothstep(.014+gx,.004,abs(e-.24))*min(1.,.03/max(gx,.004))*step(.84,one)*(1.-gone);
+ float floor_=step(vAt.y,1.),R=length(P-vec2(0.,CROWNZ)),ax=abs(P.x),n_=step(CROWNZ+150.,P.y),gild=0.;
+ #define LINE_(d,w) (smoothstep((w)+gx,(w)*.6,abs(d))*min(1.,(w)*1.6/max(gx,.001)))
+ gild=max(LINE_(ax-9.,.09),LINE_(ax-9.5,.04))*n_*floor_;gild=max(gild,max(LINE_(R-150.,.35),LINE_(R-146.5,.14))*floor_);{float w=abs(fract(P.y/44.+.5)-.5)*44.-ax*.0;gild=max(gild,LINE_(abs(ax-4.5)+abs(w)-4.5,.12)*n_*floor_*step(ax,9.));}gild=max(gild,in2_)*smoothstep(.80,.60,texture2D(grain,P*.31).r);c=mix(c,vec3(.56,.36,.13)*(.5+.5*l1),gild);metal_=.85*gild;
+ float dust=smoothstep(.50,.76,a_.g*.6+b_.r*.35);c=mix(c,vec3(.19,.17,.18)*(.7+.6*b_.r),dust*.30);
+ // (Down the middle of the avenue and round the crown the slate is black and polished: the star, the sky and what stands at the end of the way lie in it.)
+ float bright_=max(smoothstep(9.+gx,9.,ax)*n_,smoothstep(146.5+gx,146.5,R))*floor_*(1.-gild);{vec3 nn=normalize(N+vec3(b_.b-.5,0.,b_.a-.5)*.05+vec3(d_.b-.5,0.,d_.a-.5)*.03*(1.-gone)),to_=reflect(look,nn);to_.y=abs(to_.y);float fr=.05+.95*pow(1.-max(0.,dot(-look,nn)),4.),so=acos(clamp(dot(normalize(to_),heart),-1.,1.));vec3 mir=airTo(normalize(to_))+vec3(1.05,.30,.05)*smoothstep(.150,.095,so);c=mix(c,vec3(.018,.018,.026)*(.7+.6*l1),bright_*.85);glow+=mir*fr*bright_*(.55+.35*l1*.6)*(1.-.5*dust);}rough_=clamp(.55+.20*b_.r+.10*one+.30*dust+.12*(l1-1.),.34,.95);metal_=max(metal_,.15);lean+=(vec2(one,dice(id+9.+up_))-.5)*.03*(1.-gone)+(b_.ba-.5)*.08;bump_=.04;}
 else if(k==214.){
- // Glass as old as the rest: clouded from below with dust, scratched, wet with breath on the inside; light in it comes and goes as slowly as they breathe.
- float breath=.80+.20*sin(seconds*.35+luck*40.);vec2 m=vec2(q.x,q.y*2.-1.);vec4 gr=texture2D(grown,vec2(q.x*.22+luck,q.y*.6+luck));float cloud=texture2D(grain,vec2(q.x*.14+luck,q.y*.22)).r*.6+texture2D(grain,vec2(q.x*.5,q.y*.8+luck*3.)).r*.4;
- float in_=exp(-dot(m*vec2(1.05,.75),m*vec2(1.05,.75))*1.7);vec3 its=mix(vec3(.10,.075,.20),vec3(.92,.80,1.10),in_*(.35+.9*cloud));its=mix(its,vec3(1.35,1.05,.80),smoothstep(.45,1.,in_)*.45)*(.55+.75*gr.b);
- glow=its*breath*asleep*(.22+1.05*in_)*(.50+.50*face_)*(luck<.35&&luck>.29?.30:1.);c=vec3(.045,.040,.055);float dull_=smoothstep(.65,.0,q.y+.5*(cloud-.5))+smoothstep(.55,.95,N.y);c=mix(c,vec3(.15,.125,.115),clamp(dull_,0.,1.)*.7);glow*=1.-.6*clamp(dull_,0.,1.);rough_=mix(.14,.85,clamp(dull_,0.,1.))+.15*(1.-gr.b);lean+=(gr.rg*2.-1.)*.10;bump_=.0;}
-else if(k==215.){
- // An eye like the ones in their own bodies: a white core drawn out to two points, dark strands standing round it, a pale rim. Asleep it is shut but for a slit.
- float r=length(q),a=atan(q.y,q.x),px2=fwidth(r)+1e-4,open_=luck;vec4 gr=texture2D(grown,vec2(a*.75,r*.35)),g2=texture2D(grown,vec2(abs(q.x)*.45+q.y*q.y*.10,q.y*.30)+.2);
- float w=(1.-pow(min(1.,abs(q.y)),2.2)),lid=smoothstep(-.02-px2,.03+px2,abs(q.x)-open_*w*(1.+.12*(gr.b-.5)));
- float core=smoothstep(.40,.16,abs(q.x)/max(.05,1.-abs(q.y)*1.15)*.62+r*.12),strand=smoothstep(.30,.62,gr.b)*smoothstep(.10,.30,r);vec3 eye_=mix(vec3(.050,.040,.085),vec3(.62,.56,.80),strand*.75);eye_=mix(eye_,vec3(3.1,2.9,3.3),core);eye_=mix(eye_,vec3(.85,.80,1.),smoothstep(.72,.95,r)*.5);
- glow=eye_*asleep*(1.-lid)*(.9+.1*sin(seconds*.3+vAt.x));glow+=SLEEP*asleep*.30*exp(-max(0.,abs(q.x)-open_*w)*9.)*lid*w;vec3 skin_=vec3(.50,.45,.40)*(.42+.62*g2.b);skin_*=1.-.55*smoothstep(.10,.02,abs(abs(q.x)-open_*w-.10));skin_=mix(skin_,vec3(.42,.27,.10),smoothstep(.10,.03,abs(r-.90))*.9);c=mix(vec3(.02),skin_,lid);metal_=.9*smoothstep(.10,.03,abs(r-.90))*lid;rough_=mix(.10,.55+.2*(1.-g2.b),lid);lean+=(g2.rg*2.-1.)*.4*lid;}
-else if(k==216.){glow=vTint*9.*asleep;c=vec3(.6);}
-else if(k==217.){float r_=q.x,l1=grey(photo(rockSkin,vAt.xz/2.1))/.16;c=vec3(.060,.058,.066)*(.4+.6*l1);float ring_=abs(fract(r_*3.)-.5);c*=1.-.5*smoothstep(.10,.02,ring_)*(1.-smoothstep(.04,.2,px));glow=SLEEP*asleep*.07*exp(-r_*r_*3.2);rough_=clamp(.55+.2*(l1-1.),.3,.95);metal_=.35;float dust=smoothstep(.30,.60,texture2D(grain,vAt.xz*.11).r+.25*(l1-1.)*.5+.25*r_)*step(.5,N.y);c=mix(c,vec3(.150,.122,.112)*(.6+.4*l1),dust*.9);metal_*=1.-dust;rough_=mix(rough_,1.,dust);bump_=.04;}
+ vec2 cell=vec2(2.6,4.2),p=vec2(q.x,q.y-.6)/cell,id=floor(p);vec2 f=(fract(p)-vec2(.5,0.))*cell;float r=dice(id+luck*91.),r2=dice(id+luck*53.+7.),r3=dice(id+luck*17.+3.),wx=max(fwidth(q.x),fwidth(q.y)),e=wx*.75+.012,far_=smoothstep(.35,1.7,wx);
+ float w0=.84,y0=.30,ys=2.7,yt=3.86,half_=w0*(f.y<ys?1.:pow(max(0.,cos((f.y-ys)/(yt-ys)*1.5708)),.62)),o=max(abs(f.x)-half_,max(y0-f.y,f.y-yt)),in_=smoothstep(e,-e,o);vec3 own=vec3(.88,.84,.83);PEARLY(own*.78)c*=.72+.34*b_.r;c=mix(c,c*.55,smoothstep(.30,.0,o)*.5);float gild=smoothstep(.055+e,.03,abs(o-.045))*min(1.,.08/max(e,.01));c=mix(c,vec3(.55,.35,.13),gild);metal_=.8*gild;
+ vec3 d=vec3(dot(look,T),look.y,max(.08,-dot(look,N)));vec2 deep_=f+d.xy/d.z*3.4,near2=f+d.xy/d.z*1.3;float lit=step(r,LIT)*(.45+.85*r2),violet=step(.72,r3);vec3 hue=mix(mix(vec3(1.,.60,.26),vec3(1.,.76,.46),r2),vec3(.60,.46,1.15),violet);
+ vec3 room_=hue*(.10+.85*exp(-length((deep_-vec2((r3-.5)*1.6,3.0))*vec2(.55,.75))))*(.7+.5*texture2D(grain,deep_*.19+r).r);room_*=mix(.45,1.,smoothstep(-.2,1.6,deep_.y));room_*=1.-.55*smoothstep(.10,.0,abs(deep_.y-1.5-r2)-.03)*step(.5,r2);
+ // (In some rooms one of them hangs asleep in violet glass, in some stands a table, a plant or a screen.)
+ {vec2 s=(near2-vec2((r2-.5)*.9,1.75))/vec2(.46,1.15);float l=length(s*vec2(1.+.35*s.y,1.)),there=step(.80,r2);room_=mix(room_,mix(vec3(.30,.20,.75),vec3(1.15,.95,1.5),exp(-dot(s,s)*2.4)),smoothstep(1.+e*2.,.96,l)*there);float low_=smoothstep(e*2.,-e*2.,near2.y-.95-.6*texture2D(grain,vec2(near2.x*.5+r*7.,r)).r*step(.4,r))*step(r2,.62);room_*=1.-.72*low_;}
+ float bar=max(smoothstep(.030+e,.012,abs(f.x))*min(1.,.05/e),smoothstep(.030+e,.012,abs(f.y-ys))*min(1.,.05/e));room_*=1.-.8*bar;vec3 mean_=hue*.62;room_=mix(room_*lit,mean_*lit*.95,far_);room_*=mix(1.,.35,smoothstep(.55,.0,face_));
+ glow=room_*in_*1.9*asleep;c=mix(c,mix(vec3(.016,.012,.03),vec3(.05,.035,.09),r3),in_);rough_=mix(rough_,.10,in_);metal_*=1.-in_;shine_*=1.-in_;lean=mix(lean,(vec2(r,r2)-.5)*.03,in_);}
+else if(k==215.){float r=length(vec2(q.x*.8,q.y-.35));glow=mix(vec3(.55,.40,1.),vec3(1.5,1.0,.55),smoothstep(1.,.1,r))*(.55+.9*exp(-r*2.2))*asleep;float leaf=smoothstep(.06+fwidth(q.x),.02,abs(q.x));glow*=1.-.6*leaf;c=vec3(.03);rough_=.4;}
+else if(k==216.){glow=vTint*7.*asleep;c=vec3(.6);}
 }
 `;
-/** Goes on over createStuff's own: what the sleepers throw on the way, and the star seen through what is grown thin. */
+/** Goes on over createStuff's own: light through what is thin, and the star's own light on what faces it. */
 export const layMore = (material) => {
-  const lay = material.onBeforeCompile; material.onBeforeCompile = (s, renderer) => { lay(s, renderer); Object.assign(s.uniforms, marks); s.fragmentShader = s.fragmentShader.replace("#include <aomap_fragment>", "reflectedLight.indirectDiffuse+=material.diffuseContribution*thrown(vAt,N);{float low_=clamp(.5-.5*N.y,0.,1.);reflectedLight.indirectDiffuse*=mix(vec3(.74,.76,.88),vec3(.88,.80,.72),low_)*(k>211.5&&k<212.5||k>218.5?.62:.30+.70*smoothstep(-6.,60.,vAt.y)*(abs(vAt.x)<30.?1.:.8)+.30*step(abs(vAt.x),32.)*smoothstep(260.,240.,vAt.z)*smoothstep(-200.,-170.,vAt.z));}if(thin_>0.){float back_=max(0.,-dot(N,toSun));reflectedLight.indirectDiffuse+=material.diffuseContribution*sunTint*vec3(1.,1.02,1.05)*pow(back_,1.5)*thin_*THROUGH;}").replace("THROUGH", ".62"); };
+  const lay = material.onBeforeCompile; material.onBeforeCompile = (s, renderer) => { lay(s, renderer); Object.assign(s.uniforms, marks); s.fragmentShader = s.fragmentShader.replace("#include <aomap_fragment>", "if(k>211.5&&k<212.5){reflectedLight.directSpecular*=.22;reflectedLight.directDiffuse*=.8;}if(thin_>0.){float back_=max(0.,-dot(N,toSun));reflectedLight.indirectDiffuse+=material.diffuseContribution*vec3(1.,.90,.96)*back_*thin_*.7;}"); };
   const key = material.customProgramCacheKey; material.customProgramCacheKey = () => `${key()}-shell`; return material;
 };
-export const OURANTH = Object.freeze({ key: "shell", head: HEAD, kinds: KINDS, seen: "seenFar", chips: 0 });
+export const ouranth = (crown, lit = 0.6) => ({ key: "shell", head: HEAD, kinds: KINDS.replaceAll("CROWNZ", `(${crown.toFixed(1)})`).replaceAll("LIT", lit.toFixed(2)), seen: "seenFar", chips: 0 });
