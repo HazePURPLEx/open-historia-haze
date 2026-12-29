@@ -49,6 +49,8 @@ export const pointsOf = async (url) => {
 };
 const kept = new Map(), once = (key, make) => { if (!kept.has(key)) kept.set(key, make().catch((error) => { kept.delete(key); throw error; })); return kept.get(key); };
 const file = (path) => once(path, () => pointsOf(`${BASE}${path}`));
+/** A picture under public/: { w, h, data (rgba) }. */
+export const loadPicture = file;
 // The worlds that have maps of their own, under public/: heights, rivers, clouds, and what they look like today.
 export const FILES = Object.freeze({
   mars: ["mars/heights.webp", "mars/rivers.webp", "mars/clouds.webp", "mars/mars.jpg"],

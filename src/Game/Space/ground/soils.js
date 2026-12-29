@@ -2,6 +2,7 @@
 // One set for each place he can settle, as its own pictures show it. `airless`: a black sky and white sunlight until there is air. The greens, the
 // beach and the sea are the Earth's, a little changed: they are what he brings.
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
+import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
 import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { placeAt } from "../../../runtime/space/places.js";
@@ -25,6 +26,7 @@ const SOILS = Object.freeze({
   neptune: soil("#a89890", "#d4c4ba", "#7c6e68", "#948680", { airless: true }),
   pluto: soil("#8e6c54", "#cdb49a", "#5e4434", "#7a5e4a", { airless: true }),
   [NOVA]: soil("#6f7040", "#8f9252", "#5a5636", "#757560", { moss: "#6d8a3c", olive: "#7f9b45", leaf: "#477236", beach: "#ead9a8", shoal: "#3fc0b8", deep: "#0d4a86" }),
+  [MOLTEN]: Object.freeze({ ...LIVING, ...themeOf(MOLTEN).soil }),
   [SWAMP]: Object.freeze({ ...LIVING, ...themeOf(SWAMP).soil }),
 });
 // The land of a place, for landNet: one of Nova Prime's three shores, or its own ground, which nothing has ever fallen on; else the plan's. `near`: what lies beside it (near.js).

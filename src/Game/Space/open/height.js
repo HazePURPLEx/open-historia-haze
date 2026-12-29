@@ -3,7 +3,7 @@
 // here, out of the place on the globe alone, so that it is the same each time he comes back and wherever he landed. The noise is the one the picture from space is drawn with
 // (fly/planet.js), worked out as a graphics card does it, so that the coasts and hills he saw from up there are the ones he comes down to. Pure.
 import { heightAt } from "../world/worldMaps.js";
-import { bogged, evens, HUMPS, lies, PATCHES, sinks } from "./bog.js";
+import { bogged, cracked, evens, HUMPS, lies, PATCHES, sinks, wander } from "./bog.js";
 
 const f = Math.fround, PI = Math.PI, clamp = (v, low, high) => (v < low ? low : v > high ? high : v), mix = (a, b, t) => a + (b - a) * t;
 export const smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
@@ -80,11 +80,11 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
       // (His city's own land is drowned as well, from a little way off its paving on, and so is what lies between the two.)
       ground = mix(its, ground, far); const shore = level + rise * smooth(SHORE, SHORE + 500, off) - 0.5, raised = off > SHORE && Math.abs(level - water) > 1, filled = raised ? smooth(0, 3, shore - ground) : 0; if (raised) ground = Math.max(ground, shore); water = level;
       if (look.bog) { const steep = mix(lies(town.at, p.x, p.z, its - town.high), 1 - smooth(0.25, 0.55, wild), Math.max(far, filled)); flat = mix(smooth(25, 90, town.beside(p.x, p.z)) * smooth(0.6, 4, ground - level) * steep, flat, smooth(OUT - 600, OUT, off)); less *= far; } }
-    it.patch = 1; if (flat > 0) { let hump = 0, patch = 0.42; const even = evens(fine); for (const [far, much] of HUMPS) if (far > fine * 1.5) hump += ripple(X / far + 31, Y / far, Z / far + 7) * much; for (const [far, much] of PATCHES) patch += ripple(X / far + 5, Y / far + 13, Z / far) * much * smooth(fine, fine * 3, far); it.patch = mix(1, patch, flat);
-      const its = bogged(ground - less, hump, look.bog); if (even < 1) water = Math.max(water, its.water - sinks(flat, look.bog.step) - even * look.bog.step); ground = mix(ground, its.high, flat * (1 - even)); }
+    it.patch = 1; if (flat > 0) { let hump = 0, patch = 0.42; const even = evens(fine); if (look.bog.lava) hump = cracked(ripple, X, Y, Z, fine); else for (const [far, much] of HUMPS) if (far > fine * 1.5) hump += ripple(X / far + 31, Y / far, Z / far + 7) * much; for (const [far, much] of PATCHES) patch += ripple(X / far + 5, Y / far + 13, Z / far) * much * smooth(fine, fine * 3, far); it.patch = mix(1, patch, flat);
+      const its = bogged(ground - less + (look.bog.lava ? wander(ripple, X, Y, Z) : 0), hump, look.bog); if (even < 1) water = Math.max(water, its.water - sinks(flat, look.bog.step) - even * look.bog.step); ground = mix(ground, its.high, flat * (1 - even)); }
     it.high = ground; it.water = water; return it;
   };
-  return { at, sea, radius, /** Whether what grows here has colours of its own, and grows wherever it isn't white. */ lush: Boolean(own_), /** How far over the water ground must lie for a ship to stand on it, in metres: in a drowned land its legs may stand in it. */ dry: look.bog ? -0.3 : 0.4, /** How high the land lies there on the whole, its hills left out. */ level: (x, y, z) => { const la = Math.asin(clamp(y, -1, 1)); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - la / PI); } };
+  return { at, sea, radius, /** Whether what grows here has colours of its own, and grows wherever it isn't white. */ lush: Boolean(own_), /** How far over the water ground must lie for a ship to stand on it, in metres: in a drowned land its legs may stand in it. */ dry: look.bog && !look.bog.lava ? -0.3 : 0.4, /** How high the land lies there on the whole, its hills left out. */ level: (x, y, z) => { const la = Math.asin(clamp(y, -1, 1)); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - la / PI); } };
 };
 /** How high a city's paving lies. `its`: how high the land lies there on the whole; `sea`: the world's; `own`: the city's sea, counted from its paving. Where the world's sea would be over it, the city stands so high that both are one water. */
 export const pavedAt = (its, sea, own) => Math.max(its, sea, own > DRY_TOWN ? sea - own : sea);
