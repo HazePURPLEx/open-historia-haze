@@ -6,7 +6,7 @@
 //     at         where he is, or is going: a colony's or a base's id, a key of places.js, or "flagship"
 //     from       where he set off from ("" the Earth), on `left`; there on `due`
 //     back       when he comes home; null till he says       lives   he lives there: his nights are there too
-//     off        out between the worlds on a way he steers himself: { on, part, at: [x, y, z] }, how far from where he is bound for his ship was on that day, `part` of it gone (Game/Space/fly/system), or nothing
+//     off        out between the worlds on a way he steers himself: { on, part, at: [x, y, z], had }, how far from where he is bound for his ship was on that day, `part` of it gone, and how much of the way (0 to 1) was behind it (Game/Space/fly/system), or nothing
 //   age.been   { <place>: the first day he stood there }, for good (the first steps are worth something; and the Vault asks it)
 //
 // Whoever comes is somebody he knows and is grown up (people.js). Nothing on the way goes wrong. Pure.

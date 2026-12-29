@@ -56,7 +56,7 @@ export const createRoaming = ({ helm = OWN_HELM, wonders = null, today, looks, t
   const behind = (to, at) => { const [a, b] = [from, to].map(ballAt); return a && b && a !== b ? Math.max(0, 1 - b.at.distanceTo(at) / Math.max(1, a.at.distanceTo(b.at))) : 0; };
   const slow = () => { way?.leave(); way = null; }, lag = ({ date }) => Math.max(0, diffGameDays(date, timeNow().date));
   // (The save may be some days behind the clock on the screen while time goes quickly.)
-  const course = (to, at, least) => { const days = daysTo(to, at, least) + Math.round(owes()), order = to !== helm.bound(today().world, today().when.date), had = behind(to, at), off = stars() ? null : { on: timeNow().date, part: Math.round(partOfDay() * 100) / 100, at: drive().offFrom(ballAt(to), at) }; bound = to; due = addGameDays(timeNow().date, days); flew = false; return write((was) => { const { when } = today(); return helm.course(was, to, days + lag(when), when, had, off); }, order); };
+  const course = (to, at, least) => { const days = daysTo(to, at, least) + Math.round(owes()), order = to !== helm.bound(today().world, today().when.date), had = behind(to, at), off = { on: timeNow().date, part: Math.round(partOfDay() * 100) / 100, ...(stars() ? {} : { at: drive().offFrom(ballAt(to), at) }) }; bound = to; due = addGameDays(timeNow().date, days); flew = false; return write((was) => { const { when } = today(); return helm.course(was, to, days + lag(when), when, had, off); }, order); };
   const comes = async (to) => {
     busy = true; flew = false; slow(); let found = null;
     try {
