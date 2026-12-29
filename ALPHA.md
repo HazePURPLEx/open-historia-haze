@@ -110,38 +110,26 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-**On hold.** The owner said on 29 December, 19:57: change nothing. Join and send nothing until they say so.
+*29 December, 22:45.*
 
-**Out:** Windows 0.0.35, `eec58fa4e`.
+**Out:** Windows 0.0.37. The owner merged `try/editor` into `test-client` themselves (`10bf40d0b`, [run 52621460042](https://github.com/HazePURPLEx/open-historia-haze/actions/runs/52621460042)). It updates from 0.0.35 and its server starts.
 
-**The big version, NOT out:** `dd2195f8f`. It is `dd0e1ede5` with 0.0.35 and a new face, Isolde.
-- `test-client` stands at it already. `try/editor` holds it too, and has gone on since: `80b65511f` adds a new face, Renata (not tested by Alpha). Its build ([run 52599897969](https://github.com/HazePURPLEx/open-historia-haze/actions/runs/52599897969)) was cancelled at 20:01 while it was publishing. The published version is still 0.0.35.
-- **Don't press "Re-run" on that build, and don't push anything to `test-client`,** not even a small mend on top: either one sends the big version out.
-- Tested: the full suite on `dd0e1ede5` (17,947 tests, only the known failures); with 0.0.35 and Isolde in it the scene maker's 819 tests, the rules, notices and language tests, and a build. A year's skip in a huge game sent the AI the same text, and Undo was exact. Sending a ship to the Moon, flying it, and V for first person were tried by hand. The build's own check on Windows passed too.
-- Not tried by hand: evenings in this very build, steering the Sunderer, the new stations and worlds.
-- Seen: a ship sent to the Moon is said to be "On the ground", but Fly begins 370 km above it.
-- To send it once the owner says so: re-run that build, or push a newer commit to `test-client`. Then section 7.
-- To send something small WITHOUT it: section 8, with the content of `eec58fa4e` plus the small change.
+**The hold is lifted for reviewing pull requests and joining them into `try/editor`.** Don't push to `test-client` without the owner's word.
 
-`980f03a33` on `claude/project-thread-licfe3` was a trial with unfinished hair: don't use it.
+**`try/editor` is `737a37053`.** It holds pull requests 21, 33, 35 to 40, 42 to 49 and 51, and with 40 also 15, 17, 20, 23 and 32. The full suite ran on `f33100f38` (18,123 tests, only the 26 known failures); since then only two documents changed. What the AI is sent is unchanged. Tried by hand: a saved game, placing the six new superweapons and the Scythe's film, the Editor's new clothes and horns in the lists. Not tried by hand: landing on the port and the launch site, the new home worlds, walking in the new cities. **Not in a Windows version yet.**
 
-**Waits, not joined. None of it has the owner's yes to a full list yet, unless it says so:**
-| What | Where | State |
+**Closed pull requests:** those that GitHub doesn't call "merged" were closed because all of their work is in `try/editor`, not because it was turned down.
+
+**Open pull requests:**
+| Number | What | State |
 |---|---|---|
-| Alien cities with people in them | `claude/project-thread-ydjn63`, `cb40abc75` (holds PRs 15, 17, 20, 23, 32) | limits said yes to; its list and a full test are still to do |
-| Changeable limits, and all AI texts on the rules page | `8d67cf302` (two commits on `011d232a1`) | the owner hasn't seen its list yet |
-| Mends of the test games' faults | `2c4a5b03d` on `claude/project-thread-qd46us`; `59272dd43` and `b1b3b39d2` on `claude/project-thread-n5ytme` | the first is still being checked; then test |
-| Flying the other nine superweapons | `f62ed0509` on `claude/project-thread-cjojue` | finished; still being checked; the owner hasn't seen its list |
-| The Global rules page shows the exact line the AI is told | coming on `claude/project-thread-n8tp6m` | on hold with everything else |
-| Taking control of a fleet at rest | being finished | ask the coordinator |
-| New hair, all 42 styles | `looks/better-hair` | NOT finished. Wait until its Claude says it is |
-| Mixing heads without human ears | PR 37, `0a9e63018` | yes to its limit; can be joined |
-| Glow crab, house hermit, pool slug | PR 38, `609ca903c` | looks passed; clashes in five files; look at the walk again |
-| Three mends for the skies | PR 36, `ec942ee5f` | to be looked at; small clash |
-| The Kessari's home world | PR 33, `50c044238` | yes to its limits; to be looked at; clashes in five files |
-| Command room of the government | PR 39, `5c2765f0f` | yes to the look; to be looked at |
-| Three mends for the Hurn's places | PR 40, `f5242abd4` | yes to the pictures; needs the cities first |
-| Outfit Shadow Rogue | PR 21, `968a32c69` | needs a mend: stocking tops come through the dress |
-| Outfit Moonlit Ribbon Couture | PR 35 | not finished |
+| 50 | People move like people | yes to all five moves; clashes with 21 in `move/rig.js` (heels, and rolling over the toes): merge the two and look at people walking in heels |
+| 41 | New hair, 42 styles | needs the owner's yes to the look |
+| 52, 53, 54, 56, 57, 59, 61 | London, sixteen hairstyles, great towers, Orsithe, the Ordin's world, salt lakes, Sorvane | for the next round, not looked at yet |
+| 3, 4, 60, 62 | Rover, water terraces, evening dress, riding leathers | drafts |
+| 55 | Halter swimsuit | not looked at yet |
+| 2 | CLAUDE.md | waits for the owner's pick |
+
+**Also not joined:** flying the other nine superweapons (`f62ed0509`) and taking control of a fleet at rest (`45b5dbbe9` on `claude/project-thread-7awtm1`): still to be checked, and the owner hasn't seen their lists. `980f03a33` on `claude/project-thread-licfe3` was a trial: don't use it.
 
 **Small faults nobody has taken:** `scripts/space-age/land-test/page.js` takes in `foundReady` twice (lines 5 and 7), so that test page can't be built. And "Take it back", then "Back to your ship", sends the ship to Titania and half a year is gone.
