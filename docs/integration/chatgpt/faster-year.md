@@ -56,7 +56,7 @@ The harness disables stock tiles and uses scenario regions. Check actual end dat
   node --test src/runtime/{countrySums,businessDays,votes}.test.js passed 55/55.
   Both OUT files matched and Undo was exact after commit (9,213 and 15,470 ms).
 
-- Provinces (this checkpoint). Reuse an ordinary day's result only after
+- Provinces 4c54cf7. Reuse an ordinary day's result only after
   comparing the full previous province record, updated economies, staff,
   and ordered areas at war. Start days, monthly lines, operations, ownership
   changes and vote results take the original path. The temporary maps live
@@ -67,9 +67,19 @@ The harness disables stock tiles and uses scenario regions. Check actual end dat
   An isolated five-pass loop ran in 3.94 vs 9.98 s and 6.08 vs 13.03 s
   in two pairs. These are diagnostics, not whole skip times.
 
+  Post-commit checks matched both files and Undo (9,357 and 13,797 ms).
+  Three warm 365-day repetitions after a cold one, same game after Undo,
+  median 9,671 ms base and 6,261 ms here. Every capture matched base.
+- Country lookups (this checkpoint). On a direct hit politicalActors now
+  returns the first candidate before building the alternatives. A warm CPU
+  profile showed 162 ms in that search alone. For 4,060 exact lookups in
+  the fixture, 182–304 ms fell to 1–3 ms. The original priority still holds.
+  node --test src/runtime/politicalActors*.test.js src/runtime/leadersAbroad.test.js
+  passed 38/38 including an overlapping alias and a missing direct key.
+
 ## Open
 
-Next repeat the full captures, run npm test and collect paired timings. No
+Next compare the full captures, run npm test and collect paired timings. No
 partial code pending. Cold process times fluctuate, use repeated comparisons.
 
 Draft PR [5](https://github.com/HazePURPLEx/open-historia-haze/pull/5).
