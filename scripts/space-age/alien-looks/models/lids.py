@@ -3,8 +3,8 @@
 import bpy, math, numpy as np
 from mathutils import Vector, Matrix
 from mathutils.bvhtree import BVHTree
-from scipy.ndimage import gaussian_filter
-NX, NZ, SIDE = 14, 8, 64
+from scipy.ndimage import gaussian_filter, minimum_filter
+NX, NZ, SIDE = 18, 10, 64
 def hang(b, eyes):
     """Puts the lids on the body `b`. Gives back the bones' names and how far back each goes when it is open."""
     me = b.skin.data; V = np.empty(len(me.vertices) * 3, np.float32); me.vertices.foreach_get("co", V); V = V.reshape(-1, 3); me.calc_loop_triangles(); t = len(me.loop_triangles); T, L, U = np.empty(t * 3, np.int32), np.empty(t * 3, np.int32), np.empty(len(me.loops) * 2, np.float32); me.loop_triangles.foreach_get("vertices", T); me.loop_triangles.foreach_get("loops", L); me.uv_layers.active.data.foreach_get("uv", U); T, L, U = T.reshape(-1, 3), L.reshape(-1, 3), U.reshape(-1, 2)
@@ -20,7 +20,7 @@ def hang(b, eyes):
         X = x0 + (x1 - x0) * (0.5 - 0.5 * np.cos(np.linspace(0, math.pi, NX))); Y = np.zeros((NZ, NX)); Z = np.zeros((NZ, NX))
         for j in range(NZ):
             for k, x in enumerate(X): a, c = edge(up, x) + 0.05 * tall, edge(low, x) - 0.05 * tall - 0.0007; Z[j, k] = a + (c - a) * j / (NZ - 1); Y[j, k] = hit(x, Z[j, k])[0]
-        smooth = np.minimum(gaussian_filter(Y, 1.0, mode="nearest"), Y + 0.0004); inner = np.outer(np.sin(np.linspace(0, math.pi, NZ)), np.sin(np.linspace(0, math.pi, NX))) ** 0.5; Y = smooth - 0.0004 - 0.075 * tall * inner   # (round, a hair in front of the eye)
+        smooth = np.minimum(gaussian_filter(minimum_filter(Y, 3), 1.0, mode="nearest"), Y); inner = np.outer(np.sin(np.linspace(0, math.pi, NZ)), np.sin(np.linspace(0, math.pi, NX))) ** 0.5; Y = smooth - 0.0002 - 0.03 * tall - 0.05 * tall * inner   # (round, a hair in front of the eye)
         P = np.zeros((SIDE, SIDE, 3))
         for j in range(SIDE):   # (the skin above the eye, turned over once at its edge)
             for k in range(SIDE):
