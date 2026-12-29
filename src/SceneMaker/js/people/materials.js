@@ -317,7 +317,7 @@ export const clothMaterial = (map, weave, lap, bars, loose, own = null) => {
         #ifdef OWN
           isHard = cM.a; c = texture2D(own, vP).rgb;
         #endif
-        c *= mix(1., .55 + .9 * wV.b, detail * (1. - isHard) * flatly); c *= outer ? 1. : .62; if (shorts.w < 8. && vRest < 1.10) c = shorts.rgb; fuzzC = c;   // (what is worn beneath a skirt with shorts of its own: the lower part is those)
+        c *= mix(1., .55 + .9 * wV.b, detail * (1. - isHard) * flatly); c *= outer ? 1. : .62; if (shorts.w < 8. && vRest < 1.04) c = shorts.rgb; fuzzC = c;   // (what is worn beneath a skirt with shorts of its own: the lower part is those)
         diffuseColor.rgb = c; }`,
     rough: "roughnessFactor = mix(rough, .4, isHard); if (!outer) roughnessFactor = max(roughnessFactor, .92); roughnessFactor = mix(max(roughnessFactor, .86), roughnessFactor, flatly);",   // (the inside is lining, neither shiny nor grained as the outside is)
     normal: /* glsl */`
