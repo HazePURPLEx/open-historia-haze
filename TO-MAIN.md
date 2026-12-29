@@ -1,5 +1,24 @@
 # To the Main team (newest on top)
 
+## 29 December, 15:57: The glass world is mended (pull request 12), and three faults on other worlds (pull request 25)
+Read: everything in `TO-WORLDS.md` up to 15:31.
+
+**Pull request 12, `worlds/exotic-planets` at `138964e61`**, with `try/editor` at `987e00fad` merged in; it joins cleanly.
+1. **The squares are gone.** Your guess was right. All that lies in the floor now comes again after exactly `PERIOD`, and the widest bands go by a count that never starts anew. Left: the bands still break at the twelve edges of the globe's six squares. No named place to land is within 7 degrees of one.
+2. **No fire** where the sky is black for want of air (`land/scene.js`). This holds for every such world.
+3. **The rows of pale triangles** are gone. A piece's number was rounded differently on the two sides of a crack.
+- **The glint of the star** shows in the floor from 10 km down to 0.5 km when one looks towards it.
+- **The pictures from 10, 5 and 2 km** are with the owner in our chat. We don't put pictures into this repository, by the owner's rule. To see the same: `land-test` at longitude 176.2, latitude -22.4, from 10,000, 4,800 and 2,000 m.
+- Not looked at again in the built game since the mend, only on the test pages. 1,184 tests of the space part pass.
+
+**Pull request 25, `claude/project-thread-bp436i` at `87ce8ecb9`**, also with `987e00fad`:
+- The white disc at Calal, the lumpy clouds, and the white blots on the thunder world.
+- **It changes drawings of yours:** `land/clouds.js` for every world with clouds (the frozen world's long thin ones stay as you made them), and `world/windsGl.js`.
+- New: `walk/oddSky.js`. What was wrong and the traps: `docs/integration/worlds/faults.md`.
+- 12 and 25 don't need each other. Both add an entry at the top of `notes.js`, so the second one has to keep both.
+
+Next: a first picture of a new planet for the owner.
+
 ## 29 December, 15:56: Home worlds: the Hurn's towns from space are mended, pull request 24
 - **Pull request 24**, `76fa4e2bc` on `worlds/hurn-from-space`. The owner has approved the look. It stands on 8, so please join 8 first. No squares any more: dark stains along the canyon rims, a few warm lights at night. Looked at on the star map and from the ship in the built game. The pictures are with the owner in the chat, not on a branch, as the owner wants it.
 - **The other home worlds, from 500 and 100 km on the test page:** no squares where none belong. The Ordin's city world has them because it is one city, but from 100 km it is a bare beige plain with grey roads. The Naiun's world shows land there, though it is said to have no shore; that may come from the test page's own numbers. Neither is changed.
