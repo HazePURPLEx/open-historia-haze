@@ -137,8 +137,7 @@ test("one skip is as many short ones, and Undo gives everything back", () => {
   const now = JSON.parse(JSON.stringify(go(world({ has: Object.keys(POWERS), him: at("mars") }), "moon").world)); assert.deepEqual(run(now, DAY, 400).hisSpace, run(now, DAY, 400, 1).hisSpace);
   const was = JSON.parse(JSON.stringify(world({ has: ["go"] }))), next = withRecordChange(was, go(was, "mars").world, { source: "You (Space)", date: DAY, round: 1, player: ME }), [{ id }] = next.recordChanges || next.changes || []; const back = undoRecordChange(next, id).world; assert.deepEqual(ageOf(back), ageOf(was)); assert.deepEqual(normalizeSchedule(back.schedule), normalizeSchedule(was.schedule)); assert.equal(himOn(back, DAY), null);
 });
-test("the game's own scenarios say what their powers do up there", () => {
+test("the game's own scenario says what its powers do up there", () => {
   const find = (one) => (!one || typeof one !== "object" ? null : Array.isArray(one.powers) && one.powers[0]?.does ? one.powers : Object.values(one).reduce((had, each) => had || find(each), null)), read = (name) => new Map(find(JSON.parse(fs.readFileSync(new URL(`../../../../server/seed/bundled/${name}/scenario.json`, import.meta.url), "utf8"))).map((one) => [one.name, powerInSpace(one)]));
   const his = read("rise-to-power"); assert.deepEqual(["Teleportation", "Mend", "New Face", "Kinetic Engine", "Master Roboticist", "Past Lives", "Fortune Thread", "Magnetism"].map((name) => his.get(name)), ["go", "heal", "face", "fly", "mend", "lead", "luck", "liked"]); assert.equal([...his.values()].filter((kind) => kind !== "none").length, 8);
-  const fate = read("fate"); assert.deepEqual(["Teleportation", "Kinetic Engine", "Fortune Thread"].map((name) => fate.get(name)), ["go", "fly", "luck"]);
 });

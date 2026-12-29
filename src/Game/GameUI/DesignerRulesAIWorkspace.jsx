@@ -14,14 +14,8 @@ import {generationBlock} from "../../runtime/generationLimits.js";
 import {ALWAYS,PRESET} from "../../SceneMaker/js/page/describe.js";
 import {sceneRulesBlock} from "../../runtime/sceneRules.js";
 import BuiltInRules,{rulesOfSection,useBuiltInRules} from "./BuiltInRules.jsx";
-import GlobalRules,{AdminBar,AdminDoor,GlobalRulesNotes,useAdmin} from "./GlobalRules.jsx";
-import {MARKS_MEAN,Padlock} from "./RuleRow.jsx";
-import {adminOpen} from "../../runtime/rules/adminSide.js";
-import {lockedRulesOf} from "../../runtime/rules/locks.js";
 import "./designerRulesAI.css";
 
-// In every game and every scenario, and only the admin's to change (GlobalRules.jsx).
-const GLOBAL={key:"globalRules",label:"Global rules"},GLOBAL_SEGMENT={id:"rules",label:"Global rules"};
 const RULES={key:"simulationRules",label:"Simulation Rules",description:"Scenario-wide instructions for how this world should develop."};
 const RULE_SEGMENT={id:"rules",label:"Scenario-wide guidance",hint:"Describe the intended simulation, not new engine mechanics."};
 // Rules only the Advisor and the household's private channels read (AI/promptContext.js chatOnlyRules), so the time
@@ -37,12 +31,12 @@ const PEOPLE_SEGMENT={id:"rules",label:"Your rules",hint:"One rule a line. Your 
 // His own rules for the scene screen (runtime/sceneRules.js).
 const INTIMACY={key:"intimacyRules",label:"Fate scenes",description:"Your Advisor is given these with every message, and so is every message of a scene on the scene screen. Change or delete any of them."};
 const INTIMACY_SEGMENT={id:"rules",label:"Your rules",hint:"One rule a line, in your own words. Delete a line and it's gone."};
-const sections=[GLOBAL,RULES,CHAT_RULES,LIMITS,PEOPLE,INTIMACY,...PROMPT_EDITOR_SECTIONS];
+const sections=[RULES,CHAT_RULES,LIMITS,PEOPLE,INTIMACY,...PROMPT_EDITOR_SECTIONS];
 // The documents saved with the world, not passages of the prompt pack.
-const isDocument=section=>section===GLOBAL||section===RULES||section===CHAT_RULES||section===LIMITS||section===PEOPLE||section===INTIMACY;
+const isDocument=section=>section===RULES||section===CHAT_RULES||section===LIMITS||section===PEOPLE||section===INTIMACY;
 const fieldOf=(section,segment)=>segment.field??section.key;
 const bucket=(tree,section)=>section.type==="root"?tree?.[section.key]??{}:tree?.tasks?.[section.key]??{};
-const segmentsFor=section=>section===GLOBAL?[GLOBAL_SEGMENT]:section===RULES?[RULE_SEGMENT]:section===CHAT_RULES?[CHAT_RULE_SEGMENT]:section===LIMITS?LIMIT_SEGMENTS:section===PEOPLE?[PEOPLE_SEGMENT]:section===INTIMACY?[INTIMACY_SEGMENT]:guidanceSegmentsFor(section.key);
+const segmentsFor=section=>section===RULES?[RULE_SEGMENT]:section===CHAT_RULES?[CHAT_RULE_SEGMENT]:section===LIMITS?LIMIT_SEGMENTS:section===PEOPLE?[PEOPLE_SEGMENT]:section===INTIMACY?[INTIMACY_SEGMENT]:guidanceSegmentsFor(section.key);
 const buttonClass="oh-ad-back";
 // The rules of the game itself, in a list of their own beside what is written in the section (BuiltInRules.jsx).
 const BUILT_IN="built-in";
@@ -138,7 +132,6 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
  const section=sections.find(s=>s.key===sectionKey)??RULES,segments=segmentsFor(section),segment=segments.find(s=>s.id===segmentId)??segments[0];
  const english=bucket(PROMPT_GUIDANCE_DEFAULTS,section),defaults=bucket(localizedGuidanceDefaults(),section),edits=bucket(pack.guidance,section);
  const current=isDocument(section)?(form[fieldOf(section,segment)]||segment.preset)??"":typeof edits[segment.id]==="string"?edits[segment.id]:defaults[segment.id]??"";
- const admin=useAdmin(),asAdmin=adminOpen(admin),[lockError,setLockError]=useState("");
  const catalog=useBuiltInRules(),builtIn=useMemo(()=>rulesOfSection(catalog,section.key),[catalog,section.key]),builtInCount=builtIn.reduce((sum,group)=>sum+group.rules.length,0),showBuiltIn=segmentId===BUILT_IN&&builtInCount>0;
  const isEdited=s=>typeof edits[s.id]==="string"&&edits[s.id].trim()!==(defaults[s.id]??"").trim()&&edits[s.id].trim()!==(english[s.id]??"").trim();
  const edited=isDocument(section)?!!String(form[fieldOf(section,segment)]??"").trim():isEdited(segment);
@@ -171,17 +164,12 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
  return <div className="oh-rules-layout oh-rules">
    <aside className="oh-start-roster oh-rules-directory">
     <header><strong>Guidance</strong></header>
-    <nav className="oh-start-roster-list" aria-label={uiString("Guidance sections")}>{sections.map(s=><button type="button" key={s.key} aria-pressed={section.key===s.key} disabled={disabled} onClick={()=>choose(s)}>{s===GLOBAL&&<span className="oh-rule-lock" data-global><Padlock size={13}/></span>}<span>{s.label}</span>{over.some(o=>o.sectionKey===s.key)&&<span className="oh-rules-over" aria-label={uiString("Over limit")}>!</span>}</button>)}</nav>
+    <nav className="oh-start-roster-list" aria-label={uiString("Guidance sections")}>{sections.map(s=><button type="button" key={s.key} aria-pressed={section.key===s.key} disabled={disabled} onClick={()=>choose(s)}><span>{s.label}</span>{over.some(o=>o.sectionKey===s.key)&&<span className="oh-rules-over" aria-label={uiString("Over limit")}>!</span>}</button>)}</nav>
     <div className="oh-rules-outline-host" ref={setOutlineHost}/>
    </aside>
-   {section===GLOBAL?<section className="oh-context-writer">
-    <header><h1>Global rules</h1><p>{asAdmin?"In every game and every scenario. Only you can change these.":"In every game and every scenario. You can read them, not change them."}</p></header>
-    <GlobalRules admin={admin} catalog={catalog} busy={disabled}/>
-   </section>:showBuiltIn?<section className="oh-context-writer">
-    <header><h1>{section.label}</h1><p>{section.description}</p>{passages}<div className="oh-rules-passage-heading"><strong>Built into the game</strong><small>What the game itself tells your AI. Change or delete any of it for this scenario. Words in {"{ }"} are filled in by the game.</small>{asAdmin&&<small>Pick for each rule who can change it, then save the scenario.</small>}</div></header>
-    {asAdmin&&<AdminBar admin={admin}/>}
-    {lockError&&<p role="alert" className="oh-ad-error">{lockError}</p>}
-    <BuiltInRules key={section.key} groups={builtIn} form={form} busy={disabled} onChange={onChange} admin={admin} onError={setLockError}/>
+   {showBuiltIn?<section className="oh-context-writer">
+    <header><h1>{section.label}</h1><p>{section.description}</p>{passages}<div className="oh-rules-passage-heading"><strong>Built into the game</strong><small>What the game itself tells your AI. Change or delete any of it for this scenario. Words in {"{ }"} are filled in by the game.</small></div></header>
+    <BuiltInRules key={section.key} groups={builtIn} form={form} busy={disabled} onChange={onChange}/>
    </section>:<DesignerDocumentEditor key={section.key+":"+segment.id} title={section.label} description={section.description} label={segment.label} text={current} editLabel="Edit" busy={disabled} focused={focused} onFocusChange={onFocusChange} editorHistory={editorHistory} onChange={update} invalid={invalid} outlineHost={outlineHost}
     headerContent={<>
      {passages}
@@ -192,19 +180,14 @@ export default function DesignerRulesAIWorkspace({form,details,onChange,busy,foc
      {!isDocument(section)&&<div className="oh-rules-actions oh-rules-reset"><button type="button" className={buttonClass} disabled={disabled||typeof edits[segment.id]!=="string"} onClick={()=>update(null)}>Reset to default</button><button type="button" className={buttonClass} disabled={disabled||!segments.some(s=>typeof edits[s.id]==="string")} onClick={()=>onChange("prompts",patchPromptGuidance(pack,section,null,null))}>Reset every passage in this section</button></div>}
     </>}/>}
    <aside className="oh-context-inspector oh-rules-inspector">
-    {(section===GLOBAL||showBuiltIn)&&MARKS_MEAN}
-    {section===GLOBAL&&<GlobalRulesNotes admin={admin}/>}
-    {showBuiltIn&&asAdmin&&<section className="oh-world-tools"><strong>Who can change it</strong><p>Open: any player.</p><p>Locked: only you, in this scenario.</p><p>Global: only you, in every game.</p></section>}
-    {showBuiltIn&&!asAdmin&&Object.keys(lockedRulesOf(form)).length>0&&<section className="oh-world-tools"><strong>Why some are locked</strong><p>Whoever made this scenario locked them. They hold in every game you start from it.</p></section>}
-    {(section===GLOBAL||showBuiltIn)&&<AdminDoor admin={admin}/>}
     {section===LIMITS&&<section className="oh-world-tools"><strong>Exactly what is sent</strong><p>This is the whole of it, word for word, in front of each request that makes something up. The words around your lists only tell the AI how to use them.</p>{generationBlock(form)?<pre className="oh-rules-sent" tabIndex={0} data-no-translate>{generationBlock(form)}</pre>:<p>Both lists are empty, so nothing is sent.</p>}<p>Keep them short: they go with every one of those requests. The AI debug console shows every request in full.</p></section>}
     {section===INTIMACY&&<section className="oh-world-tools"><strong>Exactly what is sent</strong>{sceneRulesBlock(form)?<pre className="oh-rules-sent" tabIndex={0} data-no-translate>{sceneRulesBlock(form)}</pre>:<p>Nothing is written here, so nothing is sent.</p>}</section>}
     {section===PEOPLE&&<section className="oh-world-tools"><strong>What else is sent</strong><p>{ALWAYS.join(" ")}</p><p>The rest is the lists to choose from: sliders, hair, clothes and colours. Press "See the rules it's given" beside Generate in the scene maker to read all of it.</p><button type="button" className={buttonClass} disabled={disabled||!form.makerRules} onClick={()=>update("")}>Reset to default</button></section>}
-    {section!==GLOBAL&&!showBuiltIn&&<WritingAssistant key={scenarioId+":"+section.key+":"+segment.id} form={form} scenarioId={scenarioId} section={section} segment={segment} value={current} englishDefault={english[segment.id]??""} busy={disabled} onApply={value=>update(value,{discrete:true})}/>}
-    {section!==GLOBAL&&<><section className="oh-world-tools oh-rules-contract"><strong>How long a passage can be</strong><p>Each passage you write has its own limit. What the game itself tells your AI is in each section, under "Built into the game".</p><label><input type="checkbox" checked={bypass} disabled={disabled} onChange={e=>onChange("prompts",{...pack,bypassLengthLimit:e.target.checked})}/><span><strong>Bypass prompt length limit</strong><small>Passages can be any length. Players are warned when they start a game that it will use a lot more tokens.</small></span></label></section>
+    {!showBuiltIn&&<WritingAssistant key={scenarioId+":"+section.key+":"+segment.id} form={form} scenarioId={scenarioId} section={section} segment={segment} value={current} englishDefault={english[segment.id]??""} busy={disabled} onApply={value=>update(value,{discrete:true})}/>}
+    <section className="oh-world-tools oh-rules-contract"><strong>How long a passage can be</strong><p>Each passage you write has its own limit. What the game itself tells your AI is in each section, under "Built into the game".</p><label><input type="checkbox" checked={bypass} disabled={disabled} onChange={e=>onChange("prompts",{...pack,bypassLengthLimit:e.target.checked})}/><span><strong>Bypass prompt length limit</strong><small>Passages can be any length. Players are warned when they start a game that it will use a lot more tokens.</small></span></label></section>
     <section className="oh-world-tools"><strong>Prompt pack</strong><p>Import or export editable guidance only. The Simulation Rules and Chat-only Rules are saved with the world, not in this pack.</p><button type="button" className={buttonClass} disabled={disabled||over.length>0} onClick={exportPack}>Export all prompts</button><button type="button" className={buttonClass} disabled={disabled} onClick={()=>file.current?.click()}>Import all prompts</button><input ref={file} type="file" hidden accept={acceptFor(".json,application/json")} onChange={importPack}/>
      {transfer&&<p role={transfer.error?"alert":"status"} className={transfer.error?"oh-ad-error":"oh-ad-note"}>{transfer.text}</p>}
-    </section></>}
+    </section>
    </aside>
  </div>;
 }

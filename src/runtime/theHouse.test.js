@@ -14,7 +14,7 @@ import { putOnWeb } from "./theWeb.js";
 import { advisorVotesBlock, skipVotesBlock, voteThatStops } from "./votes.js";
 import { withStand } from "./races.js";
 
-const scenario = JSON.parse(readFileSync(new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8"));
+const scenario = JSON.parse(readFileSync(new URL("../../server/seed/bundled/rise-to-power/scenario.json", import.meta.url), "utf8"));
 const actors = (function find(one, deep = 0) { if (!one || typeof one !== "object" || deep > 8) return null; if (one.politicalActors?.byPolity) return one.politicalActors; for (const each of Object.values(one)) { const found = find(each, deep + 1); if (found) return found; } return null; })(scenario);
 const D = "2016-01-05", DAY = { date: D, round: 1, player: "Rowan Marsh" }, UK = "United Kingdom", must = (done) => { assert.equal(done.problem, ""); return done.world; };
 const base = (more = {}) => ({ person: { name: "Rowan Marsh", home: UK, at: UK, stats: [], values: {} }, character: { born: "1990-01-01" }, household: {}, circle: { people: [] }, politicalActors: structuredClone(actors), ...more });
