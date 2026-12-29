@@ -13,10 +13,10 @@ export const strideOf = (speed) => 0.6 + 0.55 * speed;
 const SINKS = 0.045, swung = (at, bent) => { const long = Math.cos((bent / 2) * RAD), sent = long > 0.93 ? 0.93 - 0.0685 * Math.log(1 - Math.min(0.97, (long - 0.93) / 0.0685)) : long, way = (at + bent / 2) * RAD; return [-Math.cos(way) * sent - SINKS, Math.sin(way) * sent]; };
 // From a to b as t goes from 0 to 1, leaving and arriving at the given speeds.
 const glide = (a, b, va, vb, t) => { const q = t * t, c = q * t; return a * (2 * c - 3 * q + 1) + va * (c - 2 * q + t) + b * (3 * q - 2 * c) + vb * (c - q); };
-/** What `goes` has to know of a body (rig.js): how high its hips are when it stands, how far its feet are apart, and how far out its hands hang, clear of its hips and what is worn over them, in lengths of the arm. */
+/** What `goes` has to know of a body (rig.js): how high its hips are when it stands, how far its feet are apart, and how far out its hands hang, clear of its hips and what is worn over them, in lengths of the arm. (`bulk` of a person: how many metres more somebody has on there than their clothes say.) */
 export const buildOf = (body) => {
   const { cover, R, mid } = body, arm = body.a[0], hip = R[N["upperleg01.L"]], knee = R[N["lowerleg01.L"]], sides = [0.02, 0.08, 0.14].map((up) => Math.max(cover.out(mid[1] + up, Math.PI / 2), cover.out(mid[1] + up, -Math.PI / 2))), thighs = [0.1, 0.25, 0.4].map((t) => Math.abs(mix(hip[0], knee[0], t)) + cover.tubes[7].thick(t));
-  return { stand: body.stand, wide: Math.abs(body.l[0].wide), out: Math.min(0.42, Math.max(0.06, (Math.max(...sides, ...thighs) + 0.04 - Math.abs(R[N["upperarm01.L"]][0])) / arm.len)) };
+  return { stand: body.stand, wide: Math.abs(body.l[0].wide), out: Math.min(0.42, Math.max(0.06, (Math.max(...sides, ...thighs) + 0.04 + (body.person?.bulk || 0) - Math.abs(R[N["upperarm01.L"]][0])) / arm.len)) };
 };
 /** Standing, walking or running. `one`: { speed, step: rounds of both feet so far, seconds, luck, gasps: 0 to 1 }; the last: buildOf's. */
 export const goes = (x, one, { stand, wide, out = 0.12 }) => {
