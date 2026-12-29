@@ -81,7 +81,7 @@ export const suited = (row, base, { role = "worker", dust = "#8a5a42", worn = 0.
       const it = await shaped(base, FILE), { joints } = it.near, { figure } = person, { bones } = figure.data.meta, core = bones.indexOf(CORE), off = moved(joints, figure), how = { ...as, dust, worn, bent: skinned };
       const [near, far] = [it.near, it.far].map((one, n) => { const g = fitted(one.shape, joints, bones, figure); g.setIndex(orderOf(one, as.without)); return laid(person, g, stuffOf(n ? null : it, how)); }); far.visible = false;
       const { mesh: hood, eye } = cap(person), all = [near, far, laid(person, collar(off), bent(new MeshStandardMaterial(DARK), "collar"), false), hood, ...heard(person, eye), laid(person, pane(off), paneStuff(as.glass, true), false)]; onBone(all[2].geometry, core); { const glass = all.at(-1); onBone(glass.geometry, core); glass.renderOrder = 20; glass.receiveShadow = false; glass.userData.clear = true; } for (const one of all) person.root.add(one);
-      person.bodySkin.visible = false; for (const one of Object.values(person.worn)) if (one?.mesh) one.mesh.visible = false; person.root.position.y = SOLE; person.seenFrom = (metres) => { near.visible = metres < NEAR; far.visible = !near.visible; };
+      person.bodySkin.visible = false; for (const one of Object.values(person.worn)) if (one?.mesh) one.mesh.visible = false; person.root.position.y = SOLE; person.bulk = 0.07; /* (the pouches on the belt and the plates on the thighs) */ person.seenFrom = (metres) => { near.visible = metres < NEAR; far.visible = !near.visible; };
       const dispose = person.dispose.bind(person); person.dispose = () => { for (const one of all) { one.geometry.dispose(); one.material.dispose(); } dispose(); it.done(); };
     },
   };

@@ -117,6 +117,13 @@ const NEW_UPDATES = [
         "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
         "Size, speed and guns are as before.",
       ],
+    }, {
+      title: "People walk like people",
+      items: [
+        "People in the cities, harbours and ships of space walk naturally now: the leg they stand on straightens, the heel comes down first, and the arms swing by their sides.",
+        "Heavy people hold their hands clear of their hips, and when somebody stands about, their arms hang loose.",
+        "Nobody loses their feet any more: wide trousers follow each leg, there is a leg under a long dress when somebody runs, and people stand on the raised paving by the towers, not in it.",
+      ],
     }],
   },
   // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
