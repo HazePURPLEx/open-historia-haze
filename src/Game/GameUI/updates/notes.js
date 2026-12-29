@@ -62,10 +62,10 @@ const NEW_UPDATES = [
       title: "A moon of sulphur and fire",
       items: [
         "The moon of Wolf 359 V was plain grey rock. Now it is yellow sulphur with white frost, rust and black lakes, kneaded without end by the violet giant over it.",
-        "Land on the high shoulder and look down: a lake of lava lies there behind steep walls in layers, black crust adrift on it and fire in its cracks.",
+        "Land at the first place it offers and look down: a lake of lava lies there behind steep walls in layers, black crust adrift on it and fire in its cracks.",
         "Fountains of frost stand over the plain, kilometres high. Fly round them, or into one.",
         "Walk over yellow crust that has cracked into plates, along black tongues of frozen lava and up to mountains with cliffs in bent layers.",
-        "There are five places to come down on. Found a colony there, and a lake of lava lies in sight of its houses.",
+        "There are five places to come down on. Found a colony there, walk out of it, and you come to a lake of lava.",
       ],
     }],
   },
