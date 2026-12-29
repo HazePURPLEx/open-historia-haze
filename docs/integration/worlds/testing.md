@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 15:05 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 15:14 London.
 
 - **Commit played:** `f547e7197` of `try/editor` (`74c325d17` and Linnea's head). Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -11,8 +11,8 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ## Where this stands
 - **Played through:** see "Played, and right" at the end.
-- **Going on now (B):** walking in a station; the empire after sixteen years.
-- **Next:** governors' decisions, flying to another star, the Kessari, the Thrum and the Orrukai, pirates, designing a ship, crew; the other peoples in an empire of 2066 (63 colonies); a small new game from the start to the first launch site, satellites and a base on the Moon; clicking about on the Earth's map, Undo of several turns, export and import.
+- **Going on now:** a small new game (A) from its first weeks; flying to another star (B).
+- **Next:** pirates and a battle, designing a ship, crew; the other peoples in an empire of 2066 (63 colonies); a small new game from the start to the first launch site, satellites and a base on the Moon; clicking about on the Earth's map, Undo of several turns, export and import.
 - **To go on from here:** build the commit, run `scripts/space-age/play/open.sh` with a folder of games of your own, and play as `docs/integration/space-age/next/playing.md` says.
 
 ## Faults, worst first
@@ -50,7 +50,7 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ### 7. "Your last order: What you have in space changed" (3)
 - **Did (B):** bought the Orionis, flew a little, left the ship at the launch site.
-- **Happened:** the last order reads "What you have in space changed", with "Take it back". The player gave no order and can't tell what would be taken back.
+- **Happened:** the last order reads "What you have in space changed", with "Take it back". The same after answering "Who leads First Fleet?" with "Nobody". The player gave no order and can't tell what would be taken back.
 
 ### 8. A new body with the old head, for a moment (3)
 - **Did (B):** Menu, Aliens, the Liss. The picture shows one of their council after another.
@@ -118,6 +118,22 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **Did (B):** Ceres Base, "Walk here", up the steps to the lit hall with its stairs and plants.
 - **Happened:** the doors don't open and nothing says that one can't go in.
 
+### 23. "Here and wherever nobody governs", and the next star asks again (2)
+- **Did (B, 25 February 2044):** the Earth's card, More, "Who governs Barnard's Star d?", pressed "An AI on Automatic, here and wherever nobody governs". "Who governs Wolf 359 I?" was waiting too.
+- **Happened:** only Barnard's Star got its AI. The question about Wolf 359 came up next as if nothing had been said, with the same button.
+- **Expected:** every question of that kind that waits is answered by it.
+- **Where it may lie:** `always("robots")` in `src/Game/Space/Choices.jsx` is kept for later questions and doesn't close the ones that are open.
+
+### 24. A journey of 592 years begins without a word (2)
+- **Did (B, copy at 1 June 2057):** Aliens, the Thrum, "They live on Galiaven III. Go there", then "Go there" and "Go".
+- **Happened:** the card gives the days: there on 17 June 2649, home again on 9 July 3241. Pressing Go begins it at once like any other journey. On the way the card of the world has no button to turn back. The way home is on the Earth's card ("Teleport home"), if one has that find; without it I found none, except "Take it back" on the same day.
+- **Expected:** a word before such a journey, and "Turn back" where one reads that one is on the way.
+- After "Teleport home" the last order reads "You stay on the Earth".
+
+### 25. "Back to the day you left" also takes away the Undo from before (3)
+- **Did (B):** "1 turn can be undone" stood there on 2 January 2041. Stopped the Earth, lived on to 2058, "Back to the day you left", "Yes, take it all back".
+- **Happened:** all came back exactly (see below), but nothing can be undone any more.
+
 ## Not the game: the tools
 - `make-game.mjs` doesn't take over the money of the script's player (`person.values.fortune`), so the game of 2041 opens with £2,052. It also says the base has to be begun as "Alex Carter", but `play-money.mjs` plays under another name.
 
@@ -130,7 +146,10 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - Getting out on the Moon, walking, climbing back in and walking aboard; the map then shows "Your ship" where it stands.
 - Taking a job and flying to it.
 - Walking in Ceres Base.
-- Building a station; the ship docks at it by itself.
+- Building a station; the ship docks at it by itself; its dock, the lift, the street with its shops.
+- "Back to the day you left" after seventeen years: compared the whole save with the one from before: the same.
+- Answering all that waited: goods for a faction, governors, taxes, diamonds, power stations for Iran and Russia, monuments. The money of the year adds up with them.
+- The pages of all eleven other peoples, and going to the world of the Thrum on the map.
 - Stopping the Earth, sixteen years alone in space, and home again: about a minute for all of it, and the Earth had caught up in 20 seconds. The Kessari, the Thrum and the Orrukai came by.
 - Supply routes between stars: the first loads came on the day they said.
 - Giving a Cruiser at another star the order to guard a country.
