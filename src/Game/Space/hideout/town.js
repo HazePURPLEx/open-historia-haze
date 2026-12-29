@@ -7,10 +7,9 @@ import { OF } from "./made.js";
 
 export const DECK = Object.freeze({ x0: 128, x1: 200, z0: -58, z1: 62, y: 0 });
 const dicer = (seed) => { let s = seed; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-const COATS = ["#1f1e1e", "#2b251e", "#262220", "#332a20", "#46291c", "#3e362c", "#514735", "#33150f", "#2a1310", "#5c5243"], SKINS = ["#a87c60", "#74492f", "#4a2f20", "#b48c72", "#8c5f40"];
-const HAIR = ["#14100e", "#1c1511", "#2a1c12", "#3a2616", "#15120f"], STEEL = "#4b4e51", DARK = "#2a2c2e", RUST = "#5a4636";
+const STEEL = "#4b4e51", DARK = "#2a2c2e", RUST = "#5a4636";
 
-export const createTown = ({ cave, works: w, figures }) => {
+export const createTown = ({ cave, works: w }) => {
   const luck = dicer(20770412), lamps = [], parts = [], smoke = [], ledges = [], folk = [], arms = [], h = createHomes(w, luck, { lamps, parts, smoke }), { span, pick, maybe } = h;
   const spot = (y, turn) => { const c = Math.cos(turn), s = Math.sin(turn), d = cave.reach(4, y, 0, [c, 0, s], 330); return { x: 4 + c * d, z: s * d, d }; };
   // Round the hall from each side of the way out to behind the deck; `side` -1 is his right as he looks out.
@@ -67,8 +66,6 @@ export const createTown = ({ cave, works: w, figures }) => {
   // How he gets on from the deck to his right, on foot: two bridges of steel, one to each of the two nearest long ledges. Each from where to where, [x, z].
   const [far, first] = ledges.filter((one) => one.main).slice(-2), foot = (one, x) => { const p = inHall(one, x, 0, one.over - 0.4); return [p[0], p[2]]; }, end = (one, x, z) => { const p = inHall(one, x, 0, z); return [p[0], p[2]]; }, bridges = [{ a: [foot(first, 3)[0], DECK.z0 + 0.3], b: foot(first, 3) }, { a: [DECK.x0 + 0.3, -44], b: end(far, 16.2, 3.9) }]; gapIn(first, 0, 6);
   for (const one of ledges) w.within({ x: one.x, y: one.y, z: one.z, turn: one.ry }, () => { floor(one.wide, -one.deep + 0.6, one.over, ways.get(one) || []); homes(one); });
-  /** Somebody seen from far: a coat, two legs, a head, a hood or none. */
-  const figure = ({ at: [x, y, z], turn, luck: own }) => figures.within({ x, y, z, turn }, (w) => { const n = (k) => { const v = Math.sin(own * 917 + k * 71.7) * 4375.85; return v - Math.floor(v); }, tall = 0.94 + n(1) * 0.12, hex = COATS[Math.floor(n(2) * COATS.length)], dark = COATS[Math.floor(n(3) * 4)], go = (n(4) - 0.5) * 0.5, skin = SKINS[Math.floor(n(5) * SKINS.length)], hip = 0.86 * tall, neck = 1.46 * tall; for (const s of [-1, 1]) { w.bar([s * 0.1, hip, 0], [s * 0.12, 0.06, s * go * 0.5], 0.085, OF.cloth, dark, { sides: 7, r2: 0.058 }); w.bar([s * 0.12, 0.045, s * go * 0.5 - 0.05], [s * 0.125, 0.035, s * go * 0.5 + 0.15], 0.05, OF.cloth, "#1d1a18", { sides: 7, r2: 0.038 }); const el = [s * 0.29, 1.12 * tall, -0.03 + s * go * 0.2], hand = n(6) > 0.6 ? [s * 0.2, 1.08 * tall, 0.3] : [s * 0.28, 0.84 * tall, 0.06 - s * go * 0.6]; w.bar([s * 0.2, neck - 0.08, 0], el, 0.062, OF.cloth, hex, { sides: 7 }); w.bar(el, hand, 0.055, OF.cloth, hex, { sides: 7, r2: 0.042 }); w.ball(...hand, 0.045, 14, skin, { sides: 7, high: 5 }); } w.round(0, 0, 0, [[hip - (n(7) > 0.6 ? 0.34 : 0.1), 0.2], [hip + 0.1, 0.165], [1.2 * tall, 0.18], [neck - 0.1, 0.205], [neck - 0.04, 0.17], [neck, 0.085], [neck + 0.07, 0.055]], OF.cloth, hex, { sides: 12 }); w.ball(0, neck + 0.165, 0.015, 0.096, 14, skin, { sides: 12, high: 9, flat: 1.28 }); w.ball(0, neck + 0.195, -0.022, 0.108, OF.cloth, HAIR[Math.floor(n(9) * HAIR.length)], { sides: 12, high: 8, flat: 1.1 }); if (n(10) > 0.7) w.box(0, 1.02 * tall, -0.24, 0.34, 0.42, 0.18, OF.cloth, "#4a4636"); });
-  return { lamps, parts, smoke, ledges, folk, arms, bridges, terraces: [first, far], figure, h, luck, inHall, floor, body };
+  return { lamps, parts, smoke, ledges, folk, arms, bridges, terraces: [first, far], h, luck, inHall, floor, body };
 };
 export { HALL, PAINT };

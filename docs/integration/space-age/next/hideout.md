@@ -11,7 +11,8 @@ Thread "Build space battles", 29 December 2026. A town inside the pirates' aster
 - `src/runtime/space/age/lairs.js`: when there is one. It is a station of a size of its own (`LAIR` in `stations.js`), owned by the party `other:pirates`, so docking, trade, work and Undo are those of every station. It follows from `age.pirates` and `age.farPirates`: nothing is saved twice.
 - `jobs.js`: work of the kind "loot": what they took on a road is brought to a colony. Only at a hideout.
 - `src/Game/Space/hideout/`: `cave.js` the hollow as a grid of distances, `rock.js` how rock looks, `town.js` and `homes.js` what hangs on the walls, `yard.js` the deck, the market, the tunnel's end and the seat, `light.js` some 3,800 lamps worked out once into a grid of light, `made.js` every made surface, `hide.js` puts it together, `ways.js` where one can walk, `crew.js` the people near him.
-- People far away are a few bars in a coat; the nearest 16 are the scene maker's people. Whoever is before him counts as nearer than whoever is behind him.
+- `crew.js`: the nearest ten people are the scene maker's people. `crowd.js`: everybody farther off is a picture of the same person, taken from sixteen sides and lit by the same lamps. Whoever is in front of the player counts as nearer than whoever is behind.
+- `scripts/space-age/hideout/crowd.mjs` takes those pictures (about seven minutes). Run it again only when `CAST`, how the crew dresses, or the scene maker's people change.
 - `COURT` in `yard.js`: the seat at the end of the market. `COURT.lead` and `COURT.guard` are the places for Captain Tamsin Rook and the iron knight behind her, in metres from its middle, once their bodies are light. Nobody sits there yet.
 - Colours by `graphics-check/COLOURS.md`: rust, soot, faded red, dirty yellow light. Whatever others made is painted over (`WORN` in `hide.js`), so nothing in it is blue or green but his own ship.
 - Sizes: the hall is 490 by 340 by 160 metres, the deck 72 by 120, the rock three kilometres. Ships stand in their real length.
@@ -60,8 +61,3 @@ All free for any use (CC0).
 - "Long Life Food" by Mia Pecina Zorko, Poly Haven (CC0)
 - "Brass Goblets" by Tina, Poly Haven (CC0)
 - "Wine Bottles 01" by Rico Cilliers, Jurita Burger, Poly Haven (CC0)
-
-## Where it stopped (29 December, 00:40, work paused to save usage)
-- Not seen by the graphics check yet, and not joined. After the last merge of the joined branch only tests were run: no build, no play. Before that merge the whole way was played in the built game.
-- People farther off than the nearest 16 are still simple dolls. The next step was: some of the scene maker's people, dressed as `crew.js` does, made once into light still shapes in flat colours, and used in place of `town.js` `figure`; then fewer real ones are needed near him, which also makes it quicker (a picture of the deck draws about 19 million triangles).
-- The notice's picture of the seat is from before the colours were made one; take it again, and ten seconds of walking. Tools: `/mnt/project-files/space-battles/picture-tools/` (run one browser at a time beside others: two at 1920 by 1080 and a film ran out of memory).
