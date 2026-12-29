@@ -101,13 +101,13 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
     window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); return () => { window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
   }, [say]);
 
-  const flies = stage === "fly" || stage === "above", [ours, theirs] = fight.sides, fleet = sum(ours.ships) > 0;
+  const flies = stage === "fly" || stage === "above", [ours, theirs] = fight.sides, fleet = sum(ours.ships) > 0, { each } = drawnSides(fight.sides);
   return <section className="oh-battle" data-stage={stage} data-steers={stage === "fly" && !asks ? "" : undefined} aria-label="A battle in space">
     <canvas ref={canvas} onPointerDown={(event) => { if (event.button !== 0 || asks) return; if (stage === "fly") held.current.fire = true; else if (stage === "above") { const from = { x: event.clientX, y: event.clientY }; box.current = { ...from, to: from }; } }} /><canvas ref={over} className="oh-battle-over" aria-hidden="true" />
     {stage === "wait" && <p className="oh-battle-word" role="status">Everybody to their guns</p>}
     {stage === "none" && <div className="oh-battle-ask" role="alertdialog" aria-label="The battle can't be drawn"><p>The battle can&apos;t be drawn on this computer just now. Nothing of it has happened.</p><button type="button" onClick={onAway}>Back to your ship</button></div>}
     {flies && hud && <>
-      <div className="oh-battle-panel oh-battle-sides"><b>At <span data-no-translate="">{fight.at}</span></b><span>{fleet ? `${fight.beside ? ours.name : "Yours"}: ${forceSaid(hud.ours) || "only you"}` : "You are alone"}</span><span data-foe="">{`${theirs.name}: ${forceSaid(hud.theirs) || "none left"}`}</span></div>
+      <div className="oh-battle-panel oh-battle-sides"><b>At <span data-no-translate="">{fight.at}</span></b><span>{fleet ? `${fight.beside ? ours.name : "Yours"}: ${forceSaid(hud.ours) || "only you"}` : "You are alone"}</span><span data-foe="">{`${theirs.name}: ${forceSaid(hud.theirs) || "none left"}`}</span>{each > 1.5 && <span>{`Each ship here stands for ${Math.round(each)}`}</span>}</div>
       <div className="oh-battle-panel oh-battle-ship"><b data-no-translate={own ? undefined : ""}>{name}</b>
         <div><span>Shield</span><i style={{ "--much": hud.shield / 100 }} data-of="shield" role="meter" aria-label="Shield" aria-valuenow={hud.shield} aria-valuemin={0} aria-valuemax={100} /></div><div><span>Hull</span><i style={{ "--much": hud.hull / 100 }} role="meter" aria-label="Hull" aria-valuenow={hud.hull} aria-valuemin={0} aria-valuemax={100} /></div>
         <p>{[["guns", "Q", "Guns"], ["shield", "E", "Shield"], ["engine", "R", "Engine"]].map(([key, letter, says]) => <span key={key} data-on={hud.power === key ? "" : undefined}><kbd>{letter}</kbd> {says}</span>)}</p>
