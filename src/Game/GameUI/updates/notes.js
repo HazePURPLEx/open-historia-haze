@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The controls of a ship on its way (Game/Space/fly/FleetFlight.jsx, runtime/space/age/helm.js).
+  {
+    id: "2027-01-take-control",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Take control",
+      items: [
+        "Press your own ship or a fleet while it flies to another planet or another star, then Take control. You sit in it right where it is, on the same day.",
+        "In a fleet you pick which ship you fly. The rest of the fleet stays round you wherever you go.",
+        "Fly anywhere round the Sun, or through the open space between the stars. Let go, and the ship carries on by itself to where it was sent, from where you left it.",
+        "Swap from one ship to another whenever you like: press M for the map, pick the next one, and take control.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
   {
     id: "2027-01-two-ships-anew",
