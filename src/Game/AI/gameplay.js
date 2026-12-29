@@ -23460,7 +23460,7 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
 
   // Only this jump's passes share the daily calculations. Keep them out of the
   // saved turn, the retry arguments and the prompts. A resumed turn runs cold.
-  const dayCache = { sums: new Map() };
+  const dayCache = { sums: new Map(), regions: new Map() };
   await runJumpSegments({ context: jumpContext, onEvents, onProgress, signal, state: jumpState, dayCache });
   return await finishTimelineJump({ context: jumpContext, signal, state: jumpState, dayCache });
   } finally {

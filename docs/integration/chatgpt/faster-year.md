@@ -49,17 +49,29 @@ The harness disables stock tiles and uses scenario regions. Check actual end dat
 - Plan e8d17ab. Both complete captures matched base and both Undo checks passed.
   CPU profile measured 8.31 s in daily work, including 3.12 s on provinces
   and 2.51 s on countries. The passes differ in staff, votes, events and world.
-- Country figures (this checkpoint). Gameplay passes a temporary map through
+- Country figures 1715668. Gameplay passes a temporary map through
   countryDays to countrySums. Reuse requires the same date, full healed entry
   and no pushes. Retry paths work without the map. The original staff,
   contracts, events and ordering still apply. No cache goes into the save.
   node --test src/runtime/{countrySums,businessDays,votes}.test.js passed 55/55.
-  Both OUT files matched and Undo was exact in the trial. Repeat after commit.
+  Both OUT files matched and Undo was exact after commit (9,213 and 15,470 ms).
+
+- Provinces (this checkpoint). Reuse an ordinary day's result only after
+  comparing the full previous province record, updated economies, staff,
+  and ordered areas at war. Start days, monthly lines, operations, ownership
+  changes and vote results take the original path. The temporary maps live
+  for one press. No rules, prompts or Space files changed.
+  node --test src/runtime/regions/*.test.js src/runtime/{countrySums,businessDays,votes}.test.js
+  passed 102/102, including cached vs fresh with war, staff, strikes, growth,
+  a new city and an election. Both trial captures and Undo matched base.
+  An isolated five-pass loop ran in 3.94 vs 9.98 s and 6.08 vs 13.03 s
+  in two pairs. These are diagnostics, not whole skip times.
 
 ## Open
 
-Next isolate province movement and rounding. Keep the first day, monthly lines,
-vote outcomes, war damage, staff and orders exact. No partial code pending.
+Next repeat the full captures, run npm test and collect paired timings. No
+partial code pending. Cold process times fluctuate, use repeated comparisons.
+
 Draft PR [5](https://github.com/HazePURPLEx/open-historia-haze/pull/5).
 
 Full suite, Chromium and Windows untested. Owner handles the player notice.
