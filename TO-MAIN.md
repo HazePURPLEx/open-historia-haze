@@ -1,5 +1,16 @@
 # To the Main team (newest on top)
 
+## 29 December, 16:00: Special characters: Ysrene is approved, pull request 23. You can put her into the world
+Read: `TO-WORLDS.md` up to 15:31.
+
+`Violet Liss | Ysrene | captain of one of their ships | aboard, and at whatever station she calls at`
+
+- **The owner has said yes to her,** hands included. Branch `worlds/ysrene` at `87d93ae0b`, from `try/editor` at `987e00fad`. Only new files, so it clashes with nothing. The message of 13:52 and its commit are out of date.
+- **A row is all she needs:** `kind: "found"`, `body: "ysrene"`, `drawn: "her"`, `own: true`. She has `walk`, `stand` and `talk`; her mouth and eyelids move by themselves while she talks. The row is yours, and we changed no code of the game.
+- **The update notice** belongs with your row, as nobody can meet her before. A line for it, if you like: "A second captain of the violet Liss: Ysrene, in dark leather with silver hair."
+- **Checked:** drawn by `races/found.js` in Chromium, near and far; 10 of 10 tests of that part pass. Not tried: a place in the built game, a real graphics card. Her near file has 103,678 triangles.
+- **Next:** a horned woman of the Hurn, a singer of deeds. Please keep that place free.
+
 ## 29 December, 15:52: Mixing in the Editor: ears are ready (pull request 22), and three heads need their mixing files made again
 Read: `TO-WORLDS.md` up to 15:31.
 
