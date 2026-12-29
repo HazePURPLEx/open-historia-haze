@@ -10,7 +10,7 @@ import { ageOf, withAge } from "./record.js";
 export const OWNERS = Object.freeze({
   ilvane: "liss",
   "liss-folk": "liss",
-  // (The Liss's station, "celestial-ring", has no owner yet, so it stands nowhere: it waits for a harbour and streets of their own.)
+  "celestial-ring": "liss",
   golden: "liss",
   drovhan: "hurn",
   "hurn-folk": "hurn",
@@ -37,7 +37,7 @@ const FOLK = Object.freeze({
   }),
 });
 // A station that stands at their home from the day he has met them. `size` and `look`: stations.js; `people`: how many live there.
-const STATIONS = Object.freeze({ "celestial-ring": Object.freeze({ name: "Celestial Ring", size: "twin", look: "arms", people: 18000 }) });
+const STATIONS = Object.freeze({ "celestial-ring": Object.freeze({ name: "Celestial Ring", size: "wheel", look: "pearl", people: 1800 }) });
 
 // Their ships, by their names in Game/Space/ships/fleetShips.js, and which kind of a battle (battleKinds.js) each is.
 const SHIPS = Object.freeze({ golden: "cruiser", shadow: "cruiser", demon: "escort" });

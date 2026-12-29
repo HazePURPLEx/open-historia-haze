@@ -4,8 +4,8 @@ import { asFolk, folkOf, looksOf, OWNERS, shipOf, speakerOf, withRace } from "./
 import { withKnown } from "./others.js"; import { stationsOn } from "./stations.js"; import { homeOf } from "./homes.js"; import { folkAboard, saysAboard } from "./stationFolk.js";
 
 const DAY = "2036-04-01", met = () => withKnown({ hisSpace: { on: DAY } }, "liss", "met", DAY);
-test("the station of the Liss stands nowhere while nobody owns it", () => {
-  assert.equal(OWNERS["celestial-ring"], undefined); const world = met(); assert.equal(withRace(world, "liss", DAY), world); assert.deepEqual(stationsOn(world, DAY, { place: homeOf("liss") }), []);
+test("the station of the Liss stands at their home from the day he has met them, once", () => {
+  assert.equal(OWNERS["celestial-ring"], "liss"); const world = withRace(met(), "liss", DAY), all = stationsOn(world, DAY, { place: homeOf("liss") }); assert.deepEqual(all.map(({ name, size, look, owner }) => [name, size, look, owner]), [["Celestial Ring", "wheel", "pearl", "other:liss"]]); assert.equal(withRace(world, "liss", DAY), world);
 });
 test("who is about in their street is of their people, each with a name of their own, the same every time", () => {
   const world = met(), one = { id: "theirs", owner: "other:liss" }, folk = folkAboard(one, DAY, ["bar", "market"]), names = folkOf("other:liss");
