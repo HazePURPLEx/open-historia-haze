@@ -24,12 +24,14 @@ It was made smaller (`TO-WORLDS.md` of the Main team). In this order: 1. his own
 - Parked cars are drawn in full only within 12 metres of him.
 
 ## His launch site
-- On the test page only (`port: { launch: "lands" or "burns" }`, for rockets that land again or not); shown to the owner on 29 December, 16:57, waits for a yes. `launchPlan.js`, `launch.js`, `launchGround.js`; people, lamps, vapour and materials come from the port's files.
-- After the yes: `siteOf(world)` where it is `own`, `wayOf(world)` for how his rockets fly, a place of its own beside the port (`heights.port` in `open/real.js` and `haven` in `land/scene.js` hold only one so far), its mark in `fly/marks.js`, a notice of its own.
+- The owner approved its look on 29 December, 17:43. It is in the game, where the save says (`siteOf`, only where the site is his own), with landing pads once his rockets come back (`wayOf`). `launchPlan.js`, `launch.js`, `launchGround.js`; people, lamps, vapour and materials come from the port's files. Its notice is `2027-01-earth-launch-site`.
+- `port/havens.js` holds the port and the launch site together behind what a port's scene has; `land/scene.js` only talks to it. `open/real.js` takes a list, `ports`, and levels the ground for each.
+- Where he put both on one spot, `besidePort` (`plan.js`, used by `fly/marks.js`) sets the launch site 3 kilometres from the port. The save isn't changed.
+- Tried in the built game on 29 December, 18:05: the ship stands on it by day and at dusk. Getting out: on the test page only. Walking about on it in the built game: not tried yet (about a third of a picture a second without a graphics card; open land without a launch site is just as slow there).
 
 ## Next
-- The port in the built game again after the merge of 29 December, 16:40.
-- London's centre in the whole game with the live map service (blocked where this was built).
+- London's centre in the whole game with the live map. On the test page the live map works (29 December, 18:00): streets, bridge, river, landmarks.
+- Then the pull request into `try/editor`, with pictures and the lines "Tells the AI:" and "Blocks or limits:".
 - Lights and a skyline from above for every other city, and one function that says whether a spot is built up.
 - A fault: some people far off have a thin line shooting from the head. It is the head's lighter shape (`roughly` in `coarse.js`): the full one is fine.
 - `npm test`: 27 failures were there before this branch, none of them is from it. Not run in full since the merge.
@@ -45,7 +47,7 @@ It was made smaller (`TO-WORLDS.md` of the Main team). In this order: 1. his own
 
 - A test page has to wait for `foundReady([ship])` (`fly/found.js`): without the ship's file it has no hull, stands nowhere, and all is black.
 - Test files read `world.something` as a key of the save: name a measured world's parts another way (`src/multiplayer/host/projection.test.js`).
-- The ground is levelled in `open/real.js`, which runs in the worker and beside the picture: both must be given the same `port`. Under the field the land lies 12 metres lower; `stands.js` has the floor.
+- The ground is levelled in `open/real.js`, which runs in the worker and beside the picture: both must be given the same `ports`. Under the field the land lies 12 metres lower; `stands.js` has the floor.
 
 ## Looking at it
 `node scripts/space-age/land-test/build.mjs <folder>`, then `node scripts/space-age/streets-test/shoot.mjs` (its head says how).
