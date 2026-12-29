@@ -93,9 +93,9 @@ export const withDeed = (world, player, id, what, { voice = "", some = 1 } = {},
   if (!deed) return { world, problem: "That can't be done now." }; if (deed.no) return { world, problem: deed.no.from ? `Not before ${deed.no.from}.` : deed.no }; if (deed.most !== undefined && (much < 1 || much > deed.most)) return { world, problem: deed.most ? `Choose from 1 to ${deed.most}.` : "There are none left to buy." };
   if (deed.asks) { const asks = canAsk(now); if (asks) return { world, problem: asks }; }
   const price = Math.round(deed.price?.(much) || 0), paid = price ? pay(world, player, price, `${deed.label}: ${called(id)}`, date) : { world }; if (paid.problem) return { world, problem: paid.problem };
-  let next = deedDone(paid.world, id, { on: date, what, ...(voice ? { voice } : {}), ...(deed.most !== undefined ? { many: much } : {}) }); const months = Math.round((deed.years || 0) * 12);
+  const gone = deed.relic ? relicsOf(paid.world).findLast((each) => !isOut(each)).id : ""; let next = deedDone(paid.world, id, { on: date, what, ...(gone ? { relic: gone } : {}), ...(voice ? { voice } : {}), ...(deed.most !== undefined ? { many: much } : {}) }); const months = Math.round((deed.years || 0) * 12);
   if (deed.ware) next = withAge(next, ({ wares }) => ({ wares: { ...wares, [deed.ware]: hasOf(next, deed.ware) - 1 } }));
-  if (deed.relic) { const gone = relicsOf(next).findLast((each) => !isOut(each)).id; next = withAge(next, ({ relics }) => { const { [gone]: _gone, ...rest } = relics; return { relics: rest }; }); }
+  if (gone) next = withAge(next, ({ relics }) => { const { [gone]: _gone, ...rest } = relics; return { relics: rest }; });
   if (deed.mood) next = deed.marks ? deed.marks.reduce((to, each) => withVoiceMark(to, id, each, deed.kind, deed.mood, date, months), next) : withMark(next, id, deed.kind, deed.mood, date, months);
   if (deed.asks) next = asking(next, player, id, { date, voice: deed.asks });
   return { world: withAgeOn(next, date, () => ({})) };

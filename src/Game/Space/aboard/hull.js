@@ -144,7 +144,7 @@ const engines = (b) => {
   // (The core itself is a model of its own: things.js.)
   const Z = 8.45;
   // What feeds it: pipes out to both sides and aft.
-  for (const s of [1, -1]) { for (const [y, r, hex, from] of [[0.3, 0.1, STEEL, 0.8], [2.0, 0.085, "#7a5a24", 0.4]]) b.bar([s * from, y, Z + 0.1], [s * 1.75, y, Z + 0.1], r, metal, hex, { sides: 16 }).bar([s * 1.75, y, Z + 0.1], [s * 1.95, y, STERN], r, metal, hex, { sides: 16 }); for (const z of [7.5, 8.25, 9.0]) b.box(s * 2.02, z, 0.16, 0.32, 0.1, 1.75, paint, "#5b6063", { r: 0.04 }).box(s * 1.855, z, 0.008, 0.26, 0.9, 1.6, paint, INK).box(s * 1.85, z, 0.01, 0.2, 0.24, 0.6, metal, "#6f7578"); for (const z of [7.5, 8.25, 9.0]) for (let n = 0; n < 5; n += 1) b.box(s * 1.843, z, 0.006, 0.2, 1.0 + n * 0.11, 1.03 + n * 0.11, lamp, n < 3 + (z > 8 ? 1 : 0) ? "#2a8f5a" : "#5a2510"); }
+  for (const s of [1, -1]) { for (const [y, r, hex, from] of [[0.3, 0.1, STEEL, 0.8], [2.0, 0.085, "#7a5a24", 0.4]]) b.bar([s * from, y, Z + 0.1], [s * 1.75, y, Z + 0.1], r, metal, hex, { sides: 16 }).bar([s * 1.75, y, Z + 0.1], [s * 1.95, y, STERN], r, metal, hex, { sides: 16 }); for (const z of [7.5, 8.25, 9.0]) b.box(s * 2.02, z, 0.16, 0.32, 0.1, 1.75, paint, "#5b6063", { r: 0.04 }).box(s * 1.855, z, 0.008, 0.26, 0.9, 1.6, paint, INK).box(s * 1.85, z, 0.01, 0.2, 0.24, 0.6, metal, "#6f7578"); for (const z of [7.5, 8.25, 9.0]) for (let n = 0; n < 5; n += 1) b.box(s * 1.843, z, 0.006, 0.2, 1.0 + n * 0.11, 1.03 + n * 0.11, lamp, n < 3 + (z > 8 ? 1 : 0) ? "#2b6f9e" : "#d86a14"); }
   // The bench: a vice, a lamp on an arm, tools on the wall, whatever is being mended today.
   b.box(1.86, 6.75, 0.32, 0.85, 0.84, 0.89, wood, OAK).box(1.9, 6.75, 0.26, 0.8, 0.1, 0.84, paint, "#6b4a33", { r: 0.02 }); for (let n = 0; n < 3; n += 1) for (const z of [6.4, 7.1]) b.box(1.635, z, 0.008, 0.3, 0.16 + n * 0.23, 0.36 + n * 0.23, paint, "#7d573c").box(1.62, z, 0.012, 0.08, 0.28 + n * 0.23, 0.295 + n * 0.23, metal, STEEL);
   b.box(2.17, 6.75, 0.012, 0.8, 1.05, 1.75, paint, "#3f4548"); for (let n = 0; n < 9; n += 1) { const z = 6.05 + n * 0.17, l = 0.16 + 0.05 * (n % 4); b.bar([2.14, 1.66, z], [2.14, 1.66 - l, z], 0.011, metal, STEEL, { sides: 8 }).bar([2.14, 1.66 - l, z], [2.14, 1.56 - l, z], 0.018, paint, n % 3 ? RUST : INK, { sides: 10 }); }
@@ -157,9 +157,19 @@ const engines = (b) => {
 const EDGES = [[-1.75, -7.35, -1.3, -7.35], [-1.3, -7.35, -0.95, -8.05], [-0.95, -8.05, 0.95, -8.05], [0.95, -8.05, 1.3, -7.35], [1.3, -7.35, 1.75, -7.35], [2.1, -6.5, 1.1, -6.5], [1.1, -6.5, 0.75, -6], [0.75, -6, 0.75, -5], [0.75, -5, 1.1, -4.5], [1.1, -4.5, 2.1, -4.5], [-1.44, 4.1, -1.44, 5.58], [-2.1, 4.1, -1.44, 4.1]];
 
 /** `inside`: one of plan.js INSIDES. */
+// A frame round each of the wall panels, which are a model of their own (things.js) that frays at its rim: metal, with a clean strip of light over it and under it. In the model's own measure.
+const RIM = { x: [-0.672, 0.607], y: [-0.252, 0.438], back: -0.8, front: -0.67 };
+const rims = (b, all) => {
+  for (const { x, y, z, size, turn } of all) {
+    const c = Math.cos(turn) * size, s = Math.sin(turn) * size, at = (u, v, d) => [x + u * c + d * s, y + v * size, z - u * s + d * c], [l, r] = RIM.x, [low, high] = RIM.y;
+    const bar = (u0, u1, v0, v1, front, kind, hex) => { const e = Math.min(0.012, (v1 - v0) / 3), a = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], f = [[u0 + e, v0 + e], [u1 - e, v0 + e], [u1 - e, v1 - e], [u0 + e, v1 - e]].map((p) => at(...p, front)); b.quad(f, kind, hex, { both: true }); for (let n = 0; n < 4; n += 1) { const m = (n + 1) % 4; b.quad([at(...a[n], front - e), at(...a[m], front - e), f[m], f[n]], kind, hex, { both: true }).quad([at(...a[n], RIM.back), at(...a[m], RIM.back), at(...a[m], front - e), at(...a[n], front - e)], kind, hex, { both: true }); } };
+    bar(l, r, high - 0.09, high, RIM.front, paint, FRAME); bar(l, r, low, low + 0.07, RIM.front, paint, FRAME); bar(l, l + 0.06, low + 0.07, high - 0.09, RIM.front, paint, FRAME); bar(r - 0.06, r, low + 0.07, high - 0.09, RIM.front, paint, FRAME);
+    for (const v of [high - 0.052, low + 0.029]) bar(l + 0.05, r - 0.05, v, v + 0.014, RIM.front + 0.004, lamp, LINE);
+  }
+};
 export const buildAboard = (inside = INSIDES.bastion) => {
   const lights = [], panes = [], shapes = [], by = Object.fromEntries(inside.rooms.map(({ key, from }) => [key, from - INSIDES.bastion.rooms.find((one) => one.key === key).from])), make = (work, z = 0) => { const b = builder(); work(b); const made = b.done(); if (z) made.translate(0, 0, z); shapes.push(made); };
-  make((b) => shell(b, panes, inside)); make((b) => ceiling(b, lights, inside, by)); make(bridge); make(bed, inside.bed);
+  make((b) => shell(b, panes, inside)); make((b) => ceiling(b, lights, inside, by)); make(bridge); make(bed, inside.bed); const walls = (inside.things || []).filter(({ what }) => what === "wall"); if (walls.length) make((b) => rims(b, walls));
   if ("mess" in by) { make(chart); make(mess); } if ("quarters" in by) make(quarters); make(engines, by.engines);
   return { shapes, panes, lights, edges: EDGES.filter(([, , , z]) => z < 0 || "quarters" in by), posts: [{ x: 0, z: inside.core, r: 1 }, { x: -1.28, z: -6.75, r: 0.22 }] };
 };
