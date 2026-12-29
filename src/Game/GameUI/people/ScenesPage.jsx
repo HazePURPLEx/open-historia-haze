@@ -3,6 +3,7 @@
 // whoever he picks in there; one he has kept opens as he kept it. Asked of his own age first, as his own look is (runtime/lookAlone.js); the maker asks the same of whoever he names.
 import React from "react";
 import { looksHere } from "../../../runtime/figureMatch.js";
+import { livesHere } from "../../../runtime/inPower/leaders.js";
 import { canEditOwnLook } from "../../../runtime/lookAlone.js";
 import { useMade } from "../../../runtime/makerKeep.js";
 import { hereNow } from "../../../runtime/sceneMoves.js";
@@ -15,7 +16,7 @@ export function ScenesPage({ world, you, date }) {
   return <>
     <article className="ohc-card"><h3>Make a scene</h3>
       <p>Pick a place and who is in it, pose them, and put poses together into moves of your own. A move you save can be played in any scene you&apos;re in, by the words you give it.</p>
-      <div className="oh-person-press"><button type="button" data-strong="" disabled={!may.ready || !you} title={may.why || undefined} onClick={() => setHere(hereNow({ made, you, ageOf: looksHere(world, you, date) }))}>Open the scene maker</button></div>
+      <div className="oh-person-press"><button type="button" data-strong="" disabled={!may.ready || !you} title={may.why || undefined} onClick={() => setHere(hereNow({ made, you, lives: livesHere(world), ageOf: looksHere(world, you, date) }))}>Open the scene maker</button></div>
       {may.why && <p>{may.why}</p>}
     </article>
     {mine.length > 0 && <article className="ohc-card"><small>Yours so far</small>{mine.slice(0, SHOWN).map((one) => <div className="pol-line" key={one.id}><span id={`scene-${one.id}`} data-no-translate>{one.name}</span><button type="button" className="oh-win-quiet" disabled={!may.ready || !you} id={`open-${one.id}`} aria-labelledby={`open-${one.id} scene-${one.id}`} onClick={() => setAgain(one.id)}>Open</button></div>)}</article>}

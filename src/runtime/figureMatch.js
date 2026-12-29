@@ -38,7 +38,7 @@ export const looksHere = (world, you, date) => Object.assign(agesIn(world, date)
 // face (page/folk.js) are of the old figure, so they go, unless the picture is a photo of his own.
 export const matchedFigure = (character, { made = [], you = "", at = 0, date = "" } = {}) => {
   // (Where he has made nobody of himself yet, what the page doesn't say stays as he is seen now.)
-  const now = hereNow({ made, you, ageOf: Object.assign(() => null, { him: () => himAsSaid(character, you, date) }) }).him; if (!now) return null;
+  const now = hereNow({ made, you, lives: () => null, ageOf: Object.assign(() => null, { him: () => himAsSaid(character, you, date) }) }).him; if (!now) return null;
   const card = made.find((one) => one.id === now.id); let was = {}; try { was = typeof card?.what === "string" ? JSON.parse(card.what) : card?.what || {}; } catch { /* a new one */ }
   const what = { ...was, who: "him", name: now.name, npc: now.npc, ...figureOf(character, now), face: undefined };
   return { id: now.id || `p${at.toString(36)}`, value: { name: now.name, at, picture: was.own ? card.picture || "" : "", what: JSON.stringify(what) } };
