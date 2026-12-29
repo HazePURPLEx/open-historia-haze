@@ -5,7 +5,7 @@
 import { Color, MeshStandardMaterial } from "three";
 import { coldOf, mix, step } from "../ground/land.js";
 import { FAR, SKY } from "./air.js";
-import { CLEAR, FROZEN } from "./ice.js";
+import { CLEAR, COLD_NIGHT, FROZEN } from "./ice.js";
 import { BURNT, HOT } from "./lava.js";
 import { scans } from "./scans.js";
 import { noWoods } from "./woods.js";
@@ -70,12 +70,12 @@ export const groundStuff = (all, look, { vertex = "", head = "", uniforms = {}, 
       // Ripples the wind made, across it and only where sand lies: a flat side towards it, a steep one behind, and smaller ones on top of them.
       vec2 wind=normalize(vec2(.86,.51)+.5*(wide.ba-.5));float ph=dot(g,vec2(.86,.51))*8.2+(wide.r-.5)*40.+(mid.r-.5)*7.+(fine.r-.5)*.8;float rip=cos(ph)*loose*(1.-grow)*(1.-shore)*smoothstep(60.,8.,off)*.30*smoothstep(.35,.6,mid.g*.6+wide.r*.4)*much.x*(1.+.45*sin(ph))*2.1;float ph2=dot(g,vec2(.86,.51))*41.+(fine.r-.5)*5.+(mid.g-.5)*22.;rip+=cos(ph2)*(1.+.4*sin(ph2))*.38*loose*much.x*(1.-grow)*(1.-shore)*step(1e-6,airy.z)*smoothstep(1.4,.4,fwidth(ph2))*smoothstep(.40,.60,mid.a+.25*(wide.g-.5));${lava || ice ? "rip=0.;" : ""}
       vec2 lean=lies*mix(1.,.5,grow)*(1.-bare)+(tiny.ba-.5)*(1.2-.7*loose)*some*afield+(fine.ba-.5)*(1.5-.9*loose)*smoothstep(500.,40.,off)*mix(.12,.30,afield)+(mid.ba-.5)*1.0*(1.+.8*distant*steep)+(wide.ba-.5)*2.2*distant*smoothstep(.02,.2,steep)${bog ? "+(texture2D(grain,g*.34+.3).ba-.5)*1.5*some" : ""}+wind*rip;${ice ? "lean*=mix(.55,.3,ice_);" : ""}vec3 leans=(viewMatrix*vec4(-(along*lean.x+across*lean.y+juts*bare),0.)).xyz;`)
-      .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <roughnessmap_fragment>", bog ? "float roughnessFactor=mix(1.,.30,wet_);" : "#include <roughnessmap_fragment>").replace("#include <opaque_fragment>", `${lava ? "outgoingLight+=hot(lit_)+diffuseColor.rgb*vec3(.30,.085,.03)+diffuseColor.rgb*shine*1.1*exp(-max(0.,vDry)*1.3)*smoothstep(400.,60.,off);" : ice ? "float day_=smoothstep(-.10,.12,toSun.y);outgoingLight=outgoingLight*mix(vec3(.26,.36,.42),vec3(1.),day_)+shine*lit_*mix(.62,.10,day_);" : bog ? "outgoingLight+=shine*lit_*.42;" : ""}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);${rim ? "diffuseColor.a=within(vAt);" : ""}\n#include <opaque_fragment>`);
+      .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <roughnessmap_fragment>", bog ? "float roughnessFactor=mix(1.,.30,wet_);" : "#include <roughnessmap_fragment>").replace("#include <opaque_fragment>", `${lava ? "outgoingLight+=hot(lit_)+diffuseColor.rgb*vec3(.30,.085,.03)+diffuseColor.rgb*shine*1.1*exp(-max(0.,vDry)*1.3)*smoothstep(400.,60.,off);" : ice ? "float day_=smoothstep(-.10,.12,toSun.y);outgoingLight=outgoingLight*" + COLD_NIGHT + "+shine*lit_*mix(1.5,.10,day_);" : bog ? "outgoingLight+=shine*lit_*.42;" : ""}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);${rim ? "diffuseColor.a=within(vAt);" : ""}\n#include <opaque_fragment>`);
   }; m.customProgramCacheKey = () => `walk-ground${key}${rim ? "-rim" : ""}${lava ? "-lava" : ice ? "-ice" : bog ? "-bog" : ""}`; return m;
 };
 const PLACED = "\n{vec4 q=vec4(transformed,1.);vec3 o=normal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;o=mat3(instanceMatrix)*(normal/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)));vFoot=(q.y-instanceMatrix[3].y)/length(instanceMatrix[1].xyz);\n#endif\nvAt=(modelMatrix*q).xyz;vOut=normalize(o);}";
 /** Loose rock, set down many times: the same stone as the ground's, broken: its edges light, its hollows dark, dusty on top, with sand against its foot. */
-export const rockStuff = (all, look) => {
+export const rockStuff = (all, look, ice = false) => {
   const m = new MeshStandardMaterial({ roughness: 1 });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, look, { scans }); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float edge;varying vec3 vAt,vOut;varying float vFoot,vEdge;").replace("#include <project_vertex>", `#include <project_vertex>\nvEdge=edge;${PLACED}`);
@@ -92,11 +92,11 @@ export const rockStuff = (all, look) => {
       .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);")
       // (Its dark side has the light that the ground round it throws back, and hardly any where that ground lies in the shadow of something high: asked three metres nearer to the Sun, so that its own shadow doesn't count.)
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS > 0\nfloat sunny=1.;\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\nsunny=mix(.12,1.,getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowIntensity,directionalLightShadows[0].shadowBias-.0025,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]));\n#endif\nreflectedLight.indirectDiffuse+=sunny*directionalLights[0].color*sqrt(max(toSun.y,0.))*mix(vec3(dot(sand,vec3(.35,.45,.2))),sand,.35)*(.75-.45*vOut.y)*.85*BRDF_Lambert(material.diffuseColor);\n#endif")
-      .replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
-  }; m.customProgramCacheKey = () => "walk-rock"; return m;
+      .replace("#include <opaque_fragment>", `${ice ? `outgoingLight*=${COLD_NIGHT};` : ""}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
+  }; m.customProgramCacheKey = () => `walk-rock${ice ? "-ice" : ""}`; return m;
 };
 /** The sand that lies against a stone's foot, going over into the ground at its rim: outdoors.js drift(). Its instance colour is the world's own there, seen from far off (red under 0: none is known). */
-export const driftStuff = (all, look) => {
+export const driftStuff = (all, look, ice = false) => {
   const m = new MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false, ...OVER });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, look, { scans }); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float edge;varying vec3 vAt,vOut;varying float vFoot,vEdge;").replace("#include <project_vertex>", `#include <project_vertex>\nvEdge=edge;${PLACED}`);
@@ -104,6 +104,6 @@ export const driftStuff = (all, look) => {
       .replace("#include <color_fragment>", `float off=length(vAt-cameraPosition),close=smoothstep(7.,1.5,off),air_=step(1e-6,airy.z);vec2 g=vAt.xz,gx=dFdx(g),gy=dFdy(g);vec4 fine=texture2D(grain,g*.17+.3),wisps=texture2D(grain,g*.61+.2),its=strewn(g,gx,gy,.4,0.,texture2D(grain,g*.13+.55).g),s=scan(g,gx,gy,1.7,0.);
       vec3 c=mix(mix(dust,rust,.25)*.9,mix(dust,sand,.72)*.94,.35+.65*smoothstep(.1,.9,vEdge));c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(1.10,1.,.88),.24);c=mix(mix(dust,sand,.45)*vec3(.97,1.,1.04)*1.03,c,mix(.12,1.,air_));if(vColor.r>=0.)c=mix(c,vColor.rgb*mix(vec3(1.42,1.46,1.52),vec3(1.27),air_),mix(.6,mix(.15,.6,life),air_));c=mix(c,vec3(dot(c,vec3(.35,.5,.15)))*vec3(1.,1.,.88),.62*life);
       diffuseColor.rgb=c*(.86+.16*fine.g)*mix(1.,its.z,.9)*mix(1.,s.z,.9*close);diffuseColor.a=smoothstep(.08,.85,vEdge+(its.w-.5)*.5+(fine.r-.5)*.5+(wisps.r-.5)*.9);vec2 lean=its.xy*1.5+s.xy*1.8*close;vec3 leans=(viewMatrix*vec4(-lean.x,0.,-lean.y,0.)).xyz;`)
-      .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
-  }; m.customProgramCacheKey = () => "walk-drift"; return m;
+      .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <opaque_fragment>", `${ice ? `outgoingLight*=${COLD_NIGHT};` : ""}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
+  }; m.customProgramCacheKey = () => `walk-drift${ice ? "-ice" : ""}`; return m;
 };

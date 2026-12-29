@@ -5,6 +5,7 @@ import { BufferAttribute, BufferGeometry, Group, Mesh, Vector4 } from "three";
 import { step } from "../ground/land.js";
 import { bogged, cracked, HUMPS, lies, sinks, wander } from "../open/bog.js";
 import { ripple } from "../open/height.js";
+import { broken } from "../open/plates.js";
 import { groundStuff, lookOf } from "./groundLook.js";
 import { stillStuff } from "./pools.js";
 
@@ -14,7 +15,8 @@ export const createBogLand = ({ land, line, sea, all, soil, bars, theme, highOf 
   const its = { high: 0, water: 0 }, inside = { value: new Vector4(1e9, 1e9, 0, 0) };
   const at = (x, z, fine = 0) => {
     const h = land.at(x, z), able = step(25, 90, land.beside(x, z)) * step(0.6, 4, h - sea), flat = able > 0 ? able * lies(land.at, x, z, h) : 0; its.high = h; its.water = sea; if (flat <= 0) return its;
-    let hump = 0; if (theme.bog.lava || theme.bog.ice) hump = cracked(ripple, x, 0, z, fine); else for (const [far, much] of HUMPS) if (far > fine * 1.5) hump += ripple(x / far + 31, 3.7, z / far + 7) * much; const made = bogged(h + (theme.bog.lava || theme.bog.ice ? wander(ripple, x, 0, z) : 0), hump, theme.bog); its.high = h + (made.high - h) * flat; its.water = Math.max(sea, made.water - sinks(flat, theme.bog.step)); return its;
+    if (theme.bog.ice) { its.high = h + broken(x, 0, z, fine).up * flat; its.water = Math.max(sea, h - 0.3 - (1 - flat) * 6); return its; }
+    let hump = 0; if (theme.bog.lava) hump = cracked(ripple, x, 0, z, fine); else for (const [far, much] of HUMPS) if (far > fine * 1.5) hump += ripple(x / far + 31, 3.7, z / far + 7) * much; const made = bogged(h + (theme.bog.lava ? wander(ripple, x, 0, z) : 0), hump, theme.bog); its.high = h + (made.high - h) * flat; its.water = Math.max(sea, made.water - sinks(flat, theme.bog.step)); return its;
   };
   // --- The coarse land, all of it
   const side = line.length, shape = land.shape.clone(), p = shape.attributes.position, dry = new Float32Array(side * side), flat = new Float32Array(side * side * 3), over = new Float32Array(side * side), highs = new Float32Array(side * side), levels = new Float32Array(side * side), up = (n) => { const normal = new Float32Array(n * 3); for (let k = 1; k < n * 3; k += 3) normal[k] = 1; return new BufferAttribute(normal, 3); };

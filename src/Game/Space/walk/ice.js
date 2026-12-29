@@ -9,3 +9,5 @@ export const FROZEN = `{c/=mix(1.,max(.35,grit.z),.75*(1.-bare));grit.z=mix(1.,g
   wet_=ice_*(1.-breaks)*(1.-drift);lit_=ice_*(1.-drift)*(1.-breaks)*(.10+.55*smoothstep(.52,.70,wide.b*.5+mid.g*.5));lies*=.16*(1.-ice_*.8);ice_*=1.-drift*.85;c=mix(c,rock_,bare);}`;
 /** What is put in where the ground's colour is ready, so that no snow and no haze of its colour from space lies over the clear ice. */
 export const CLEAR = "c=mix(c,clear_,ice_);";
+/** By night the snow is dark and blue, and so are the stones on it: the light is in the ice. */
+export const COLD_NIGHT = "mix(vec3(.26,.36,.42),vec3(1.),smoothstep(-.10,.12,toSun.y))";

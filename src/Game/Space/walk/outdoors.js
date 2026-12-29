@@ -39,11 +39,11 @@ const split = (rows, n) => { const out = Array.from({ length: n }, () => []); fo
  * Put `meshes` in the scene and call `near(x, z)` before each picture; `clear(x, z, r)` keeps him out of the stones.
  */
 export const createOutdoors = ({ all, stuff, look, height, sea, bars, seed = 0, keepOff, green: grows, hue: tone = null, theme = null, ms = 2.5 }) => {
-  const how = themed(theme);
-  let strewn = createStrewn({ height, sea, bars, seed, keepOff, green: grows, ...how }), { fields } = strewn; const rocky = rockStuff(all, look), held = [rocky], meshes = [], keep = (one) => { held.push(one.mesh); meshes.push(one.mesh); return one; };
+  const how = themed(theme), ice = Boolean(theme?.bog?.ice);
+  let strewn = createStrewn({ height, sea, bars, seed, keepOff, green: grows, ...how }), { fields } = strewn; const rocky = rockStuff(all, look, ice), held = [rocky], meshes = [], keep = (one) => { held.push(one.mesh); meshes.push(one.mesh); return one; };
   const whole = [1, 2, 3, 4].map((n) => rock(n, 4)), plain = [1, 2, 3, 4].map((n) => rock(n, 1)); held.push(...whole, ...plain);
   const close = whole.map((shape) => keep(stones(shape, rocky, 160, true))), away = plain.map((shape) => keep(stones(shape, rocky, 1400, false))), tiny = plain.map((shape) => keep(stones(shape, rocky, 1200, true))), chips = whole.map((shape) => keep(stones(shape, rocky, 260, true))), pebbles = plain.map((shape) => keep(stones(shape, rocky, 500, false)));
-  const bank = drift(), blown = new InstancedMesh(bank, driftStuff(all, look), 90), way = new Vector3(); blown.receiveShadow = true; blown.frustumCulled = false; blown.count = 0; blown.renderOrder = -4; held.push(bank, blown.material, blown); meshes.push(blown); blown.setColorAt(0, hue.setRGB(1, 1, 1)); let gone = false, high = height, toned = tone;
+  const bank = drift(), blown = new InstancedMesh(bank, driftStuff(all, look, ice), 90), way = new Vector3(); blown.receiveShadow = true; blown.frustumCulled = false; blown.count = 0; blown.renderOrder = -4; held.push(bank, blown.material, blown); meshes.push(blown); blown.setColorAt(0, hue.setRGB(1, 1, 1)); let gone = false, high = height, toned = tone;
   loadScans().then((real) => { if (!real || gone) return; close.forEach((one, n) => one.shape(real[n].whole)); chips.forEach((one, n) => one.shape(real[n].whole)); for (const set of [away, tiny, pebbles]) set.forEach((one, n) => one.shape(real[n].plain)); last = fine = null; });
   // What broke off a stone lies round it.
   const pieces = (rows) => rows.flatMap(({ x, z, r, id }) => (r > 6 ? [] : Array.from({ length: 2 + Math.floor(hash(id, 11, 88) * 5) }, (_, n) => { const a = hash(id, 20 + n, 88) * 6.283, out = r * (1.15 + 1.1 * hash(id, 30 + n, 88)), at = x + Math.cos(a) * out, to = z + Math.sin(a) * out; return { x: at, z: to, y: high(at, to) + 0.09 * r * step(1.8, 1.1, out / r), r: Math.min(0.42, r * (0.10 + 0.24 * hash(id, 40 + n, 88) ** 2)), id: (id ^ Math.imul(n + 1, 0x2545f49)) & 0x7ffffff }; })));

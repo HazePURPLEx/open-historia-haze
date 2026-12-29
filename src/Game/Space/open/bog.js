@@ -26,10 +26,10 @@ export const cracked = (ripple, X, Y, Z, fine, heat = 0) => {
   } return Math.max(-3, up);
 };
 /** `h`: how high the land would lie; `hump`: the sum of HUMPS there, about 0; `bog`: worldThemes.js; `fine`: how far apart the ground's points lie, in metres. Gives { high, water }, the same object each time. */
-export const bogged = (h, hump, { step, dry, deep, lava = false, ice = false }, fine = 0) => {
-  const level = Math.round(h / step) * step, t = (h - level) / step, up = dry + hump, top = lava ? 2.2 : ice ? 0.9 : TOP, floor = ice && up < 0 ? 0 : up > 0 ? top * (1 - Math.exp(-up * 0.8 / top)) : -deep * (1 - Math.exp(up * 1.6 / deep)); let high = floor;
+export const bogged = (h, hump, { step, dry, deep, lava = false }, fine = 0) => {
+  const level = Math.round(h / step) * step, t = (h - level) / step, up = dry + hump, top = lava ? 2.2 : TOP, floor = up > 0 ? top * (1 - Math.exp(-up * 0.8 / top)) : -deep * (1 - Math.exp(up * 1.6 / deep)); let high = floor;
   // (A bank that is narrower than the points lie apart would come out as a row of teeth, so further off those of a crust are wider.)
-  const bank = lava || ice ? Math.min(0.5, (ice ? 0.36 : 0.18) + Math.max(0, fine - 1.4) * 0.1) : BANK;
+  const bank = lava ? Math.min(0.5, 0.18 + Math.max(0, fine - 1.4) * 0.1) : BANK;
   if (t > 0.5 - bank) high += (step + LIP - floor) * smooth(0.5 - bank, 0.5, t); else if (t < bank / 2 - 0.5) high += (LIP - floor) * smooth(bank / 2 - 0.5, -0.5, t);
-  it.high = level + high; it.water = ice ? level - 0.3 : level; return it; // (Ice bears: what is under it is never reached.)
+  it.high = level + high; it.water = level; return it;
 };
