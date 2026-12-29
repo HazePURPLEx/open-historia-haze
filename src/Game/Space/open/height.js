@@ -63,6 +63,8 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
   const point = (map, u, v, out) => { const x = u * map.w - 0.5, y = clamp(v * map.h - 0.5, 0, map.h - 1.001), i = Math.floor(x), j = Math.floor(y), s = x - i, t = y - j, a = ((i % map.w) + map.w) % map.w, b = (a + 1) % map.w, r = j * map.w, q = Math.min(map.h - 1, j + 1) * map.w; for (let n = 0; n < 3; n += 1) out[n] = mix(mix(map.data[(r + a) * 4 + n], map.data[(r + b) * 4 + n], s), mix(map.data[(q + a) * 4 + n], map.data[(q + b) * 4 + n], s), t) / 255; return out; };
   // (How much of the map itself glows: madeMaps.js has it in the fourth of its colours.)
   const heatAt = (u, v) => { const x = u * base.w - 0.5, y = clamp(v * base.h - 0.5, 0, base.h - 1.001), i = Math.floor(x), j = Math.floor(y), a = ((i % base.w) + base.w) % base.w, b = (a + 1) % base.w, r = j * base.w, q = r + base.w, of = (n) => 1 - base.data[n * 4 + 3] / 255; return Math.min(1, mix(mix(of(r + a), of(r + b), x - i), mix(of(q + a), of(q + b), x - i), y - j) * 1.9); };
+  // (The land of a city, with its hills, isn't let into a home world with a land of its own where no city stands: the canyons, the shell, the dunes or the lake lie there as everywhere.)
+  const set_ = look.canyons || look.shell || look.dunes || look.mere ? towns.filter((one) => !one.bare) : towns;
   // (Round a town the hard floor lies bare and level: how far off it is.)
   const town_ = look.dunes?.town ? landRound(look.dunes.town, radius) : null; let paved = null;
   // (A lake of its own, where its theme says so: how high it stands is how high the land lay in its middle.)
@@ -105,7 +107,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     }
     if (hue && shell_) it.hue.fill(0.08);
     if (hue && cut > 0) for (let n = 0; n < 3; n += 1) it.hue[n] *= 1 - 0.34 * cut; // (The floor of a canyon is darker than the land over it.)
-    for (const town of towns) { const p = town.here(x, y, z); if (!p) continue; const off = Math.hypot(p.x, p.z); if (off > OUT) continue; const level = town.high + town.sea; const its = town.high + town.at(p.x, p.z), far = smooth(IN, OUT, off), rise = look.bog ? Math.ceil((level + 4.5) / look.bog.step) * look.bog.step - level + 0.5 : 5; // (In a drowned land just as high as one of its steps, where pools can lie.)
+    for (const town of set_) { const p = town.here(x, y, z); if (!p) continue; const off = Math.hypot(p.x, p.z); if (off > OUT) continue; const level = town.high + town.sea; const its = town.high + town.at(p.x, p.z), far = smooth(IN, OUT, off), rise = look.bog ? Math.ceil((level + 4.5) / look.bog.step) * look.bog.step - level + 0.5 : 5; // (In a drowned land just as high as one of its steps, where pools can lie.)
       // (His city's own land is drowned as well, from a little way off its paving on, and so is what lies between the two.)
       ground = mix(its, ground, far); const shore = level + rise * smooth(SHORE, SHORE + 500, off) - 0.5, raised = off > SHORE && Math.abs(level - water) > 1, filled = raised ? smooth(0, 3, shore - ground) : 0; if (raised) ground = Math.max(ground, shore); water = level;
       if (look.bog) { const steep = mix(lies(town.at, p.x, p.z, its - town.high), 1 - smooth(0.25, 0.55, wild), Math.max(far, filled)); flat = mix(smooth(25, 90, town.beside(p.x, p.z)) * smooth(0.6, 4, ground - level) * steep, flat, smooth(OUT - 600, OUT, off)); less *= far; } }
