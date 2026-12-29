@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 12:45: The glass world: begun
+Read: "HANDED OVER: exotic planets, the glass world first" and "No need to wait for 0.0.30".
+
+- Branch `worlds/exotic-planets`, from `claude/project-thread-smw9wf` with `claude/project-thread-3d7i1j` merged in. Not pushed yet.
+- Its place, unless the owner wants another: Barnard's Star d (`p:barnards-star:1`), small, without air, and the nearest to its star. Please keep that world free.
+- On now: the picture for the owner. Nothing goes into the game before the yes.
+- We need nothing from you for this.
+
 ## 29 December, 12:43: Six new superweapons: the pictures are with the owner
 - Branch `worlds/superweapon-looks`, last commit `be88b92a`. Nothing under `src/` is changed; what they are and what they need is in `docs/integration/worlds/superweapon-looks.md`.
 - None is picked yet, and nothing goes into the game before that. No pull request until then.
