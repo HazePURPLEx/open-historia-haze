@@ -58,7 +58,7 @@ export const createRoaming = ({ helm = OWN_HELM, wonders = null, today, looks, t
   const behind = (to, at) => { const [a, b] = [from, to].map(ballAt); return a && b && a !== b ? Math.max(0, 1 - b.at.distanceTo(at) / Math.max(1, a.at.distanceTo(b.at))) : 0; };
   const slow = () => { way?.leave(); way = null; }, lag = ({ date }) => Math.max(0, diffGameDays(date, timeNow().date));
   // (The save may be some days behind the clock on the screen while time goes quickly.)
-  const course = (to, at, least) => { const days = daysTo(to, at, least) + Math.round(owes()), order = to !== helm.bound(today().world, today().when.date), had = behind(to, at); bound = to; due = addGameDays(timeNow().date, days); flew = false; return write((was) => { const { when } = today(); return helm.course(was, to, days + lag(when), when, had); }, order); };
+  const course = (to, at, least) => { const days = daysTo(to, at, least) + Math.round(owes()), order = to !== helm.bound(today().world, today().when.date), had = behind(to, at), off = { on: timeNow().date, at: drive().offFrom(ballAt(to), at) }; bound = to; due = addGameDays(timeNow().date, days); flew = false; return write((was) => { const { when } = today(); return helm.course(was, to, days + lag(when), when, had, off); }, order); };
   const comes = async (to) => {
     busy = true; flew = false; slow(); let found = null;
     try {
@@ -85,7 +85,7 @@ export const createRoaming = ({ helm = OWN_HELM, wonders = null, today, looks, t
     /** The same, with him out on the way his ship is on, as `helm.road` tells it. */
     async openOn(road) {
       const goes = road.to; slow(); bound = goes; ({ due } = road); sent = helm.key ? goes : ""; ({ from } = road); here = ""; wants = ""; stands = null; flew = false; pace = null;
-      const its = await this.made({ place: goes, way: { from, to: goes, share: road.share, at: amongStars(road) ? null : spotOn(road) } }, amongStars(road) ? [] : without(goes), "");
+      const its = await this.made({ place: goes, way: { from, to: goes, share: road.share, off: road.off, at: amongStars(road) ? null : spotOn(road) } }, amongStars(road) ? [] : without(goes), "");
       // (It flies already, so it needn't get up speed again: straight on, it is there on the day it was to be.)
       const ball = ballAt(goes); pace = { days: Math.max(0, diffGameDays(timeNow().date, due) - partOfDay()), km: Math.max(1, ball.at.length() - ball.r) * ball.km }; return its;
     },

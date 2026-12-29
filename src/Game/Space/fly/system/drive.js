@@ -54,14 +54,16 @@ export const createDrive = ({ date, part = 0.5, engine = "torch", across = null,
     daysTo: (ball, at) => takes(Math.max(0, ball.at.distanceTo(at) - ball.r) * KM), ballOf,
     // He is by another world from one picture to the next; and time goes on while he is down on the ground of this one.
     put: (ball) => { own.stop(); own.quick = 0; own.near = ball; if (now) own.days = now(); worlds.at(own.days); worlds.at(own.days); holdTo(ball); settle(V().set(0, 0, ball.r)); },
-    // He is out between the worlds, `share` of the way from one of them to another: at `at`, from the Sun's middle, or on the straight line between the two. Never so near to any world that he would be by it: then that far
+    // He is out between the worlds, `share` of the way from one of them to another: `off` from the one he goes to, as `offFrom` had it; or at `at`, from the Sun's middle; or on the straight line between the two. Never so near to any world that he would be by it: then that far
     // outside it, towards where he is going. Gives which way that lies.
-    between: ({ from, to, share, at = null }) => {
-      own.stop(); own.quick = 0; if (now) own.days = now(); worlds.at(own.days); worlds.at(own.days); own.anchor = null; own.held = false; turn.identity(); const a = from.one.at, b = to.one.at; O.copy(at || move.copy(a).lerp(b, share));
+    between: ({ from, to, share, at = null, off: kept = null }) => {
+      own.stop(); own.quick = 0; if (now) own.days = now(); worlds.at(own.days); worlds.at(own.days); own.anchor = null; own.held = false; turn.identity(); const a = from.one.at, b = to.one.at; if (kept) O.set(...kept).add(b); else O.copy(at || move.copy(a).lerp(b, share));
       for (const ball of balls) { const room = ball.r + GONE(ball, dial) * 1.05, off = O.distanceTo(ball.one.at); if (off >= room) continue; if (ball === to) spot.copy(a).sub(b); else spot.copy(b).sub(ball.one.at); O.copy(ball.one.at).addScaledVector(spot.normalize(), room); }
       settle(V()); own.near = nearest({ balls }, V()).ball; own.high = nearest({ balls }, V()).high; return to.at.clone().normalize();
     },
     stay: (at) => { if (!now) return; own.days = now(); worlds.at(own.days); worlds.at(own.days); settle(at); },
+    // How far he is from a world, in a frame that doesn't turn: for the save.
+    offFrom: (ball, at) => spot.copy(at).sub(ball.at).applyQuaternion(turn).toArray().map(Math.round),
     // `state`: flight.js's; `shift(turn, by)`: all that flies about there is turned by `turn` and then moved by `by`.
     step: (dt, state, shift) => {
       front.set(0, 0, -1).applyQuaternion(state.turn);

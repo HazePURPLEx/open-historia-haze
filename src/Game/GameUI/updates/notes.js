@@ -69,6 +69,20 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
+  {
+    id: "2027-01-two-ships-anew",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Two ships, built anew",
+      items: [
+        "The Raptor, the small fighter you can buy, is built anew plate by plate. It stays sharp however near you come, and its pilot sits before lit screens.",
+        "Its tips and rims are orange now, like the marks on your other ships. It flies and shoots just as before.",
+        "The Hurn's warship is hammered iron now: thick scales with embers glowing between them, horns, and a forge on either side.",
+      ],
+    }],
+  },
   // Ordinary evenings with somebody (GameUI/evening/, runtime/talk/evening.js).
   {
     id: "2027-01-evenings",
@@ -224,6 +238,7 @@ const NEW_UPDATES = [
         "Your ship is small beside a world now, and a speck before the Sun. Beside a station and on your way down to the ground you see it from as near as before.",
         "On the map of space your fleets are small darts in their own colour, each with its name, and no longer as large as a country. The Sun is clearly the largest there, and Jupiter clearly larger than the Earth.",
         "A rock you aim at tells you how far it is in metres.",
+        "Save and load while you are out between the planets and your ship is still out there, where you left it. Before, the way to Callisto or wherever you were going began again each time.",
       ],
       button: "To the stars",
     }, {
@@ -246,6 +261,7 @@ const NEW_UPDATES = [
         "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
         "Tilda, 28, with grey-blue eyes, full lips and soft brown brows, is new too. Her features can be mixed as well, and new people you meet can have her face.",
         "Signe, 27, with green-grey eyes, full lips and dark liner, is a new face for women. Her features mix as well, and new people can have her face.",
+        "Ylva, 27, with blue eyes, high cheekbones and a calm look, is new as well. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },
