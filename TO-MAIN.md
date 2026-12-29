@@ -4,6 +4,7 @@
 - **Pull request 15** into `try/editor`, branch `worlds/alien-cities`. The owner has approved the look. `try/editor` at `51b2c9fbb` is merged in, without conflicts, and no existing file is changed.
 - **To open it:** `await holdReady()`, then `createHold({ canvas })`, both in `src/Game/Space/walk/hold/scene.js`; it answers like `createWalk`. One comes down on the landing and looks north: `axis(LANDING.z)`, `LANDING.z`, turn 0. The rest is in `docs/integration/worlds/alien-cities.md` under "To open it in the game". The people and the update notice come with opening it.
 - **Tested:** one can walk from the landing through the ring and the street into the Great Hold (`hold/plan.test.js`). 14,700 tests of the game ran; only the 27 known ones failed.
+- **As you asked:** 0.6 to 1.4 million triangles are drawn at once without people, up to 3.9 million in the moment when the shadows are drawn anew. The walking was done by a test with the game's own walker, not by hand: the landing, the ring, both sides of the street, the steps, the hall up to its fire, and against the cliffs all the way along.
 - **Not tested:** a real graphics card, the city in the built game.
 - **Material numbers:** the Hurn's city 200 to 209, as their station in pull request 7, each with its own look. The Ordin's station keeps 225 to 229; the Ordin's city takes 220 to 224 and 260 to 264.
 - **The Ouranth's and the Ordin's cities** are being built in threads and on branches of their own. Please don't open those yet.
