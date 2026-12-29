@@ -65,7 +65,7 @@ const NEW_UPDATES = [
         "Land on the high shoulder and look down: a lake of lava lies there behind steep walls in layers, black crust adrift on it and fire in its cracks.",
         "Fountains of frost stand over the plain, kilometres high. Fly round them, or into one.",
         "Walk over yellow crust that has cracked into plates, along black tongues of frozen lava and up to mountains with cliffs in bent layers.",
-        "There are eight places to come down on. Found a colony there, and a lake of lava lies in sight of its houses.",
+        "There are five places to come down on. Found a colony there, and a lake of lava lies in sight of its houses.",
       ],
     }],
   },
