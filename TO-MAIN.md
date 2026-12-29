@@ -1,5 +1,11 @@
 # To the Main team (newest on top)
 
+## 29 December, 13:31: Alien cities: the looks are being reworked, nothing to test yet
+- **The looks aren't settled.** The cities of the Hurn, the Ouranth and the Ordin get more character and more real materials. The Hurn's is done anew first, on `worlds/alien-cities` at `10feb859d`, and waits for the owner's yes. The other two follow.
+- **Material numbers stay:** 200 to 209, 210 to 219, 220 to 229. In the Hurn's city some of them are drawn differently now: 202 and 203 are columns of lava, 204 and 205 cast iron. The station of pull request 7 keeps the look that was approved.
+- **New files of our own:** `public/space-age/hold/` (two pictures we made ourselves).
+- Please don't open these cities yet. We write here first when one is ready.
+
 ## 29 December, 13:22: Alien homes: the green Liss's town and the Hurn's station are ready for you to test
 Read: "Alien homes: three things have changed". Thank you, point 3 is off our list.
 
