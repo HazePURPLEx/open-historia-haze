@@ -2,3 +2,5 @@
 // The outermost of the four small worlds close round Barnard's Star. How it looks is worldThemes.js, and this is what is said of it in place of the words for its kind (stars.js). `bars`: as it is found. It has next to no air, so its sky is black.
 export const GLASS = "p:barnards-star:4";
 export const GLASS_SAID = Object.freeze({ says: "A small world of solid glass, blue and violet all the way down.", lands: "The glass floor", bars: Object.freeze([2, 35, 6, 0]), finds: Object.freeze(["Blades of glass, taller than a tower.", "Cracks that run from one side of the world to the other."]) });
+/** The places on it: [name, east, north, good, near], where the ground of its kind has them (spots.js). There is no ice on it, and its hills are blades. */
+export const GLASS_LANDS = Object.freeze([["The glass floor", 176.2, -22.4, "metal", "plain"], ["The high rim", -21.9, 50.1, "metal", "crater"], ["The broken valley", -25.1, -54.9, "view", "canyon"], ["The standing blades", 65.3, -2.9, "sun", "mountain"], ["The clear north", 145.2, 69.3, "metal", "plain"], ["The ringed crater", 120.1, -61.8, "view", "crater"]]);
