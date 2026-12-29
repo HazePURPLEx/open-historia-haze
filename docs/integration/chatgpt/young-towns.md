@@ -45,3 +45,27 @@ These are design choices for this review. The numbers are the default deal in `p
 - Done — gilded ribs, ten small marks beside each entrance, high records on the court, crown ferns, ramp inlays and the light of the pool banks on the water. The first detail pass failed the budget test. Cut concealed faces and reduced segments on small fittings. Kept all routes and strengthened the test to include the landscape, sky and finish.
 - Tested — all three tests pass. The 378,952 town triangles cost 808,138 including the landscape, sky, finish and first shadow pass in a 1440 × 810 aerial frame. Street, home, court, water and whole town inspected in Chromium by day and night. The fixed shader keeps the light continuous. The test page accepted W, Shift, mouse look and pointer lock. A moving screenshot at 960 × 540 timed out under software rendering, and the 640 × 360 repeat captured both views successfully. This is no measurement of desktop speed.
 - Next — put the pictures, notice wording and limits in the draft PR, check its file list and stop. Same test command and page as above. No work on the other five families.
+
+## Checkpoint 5 · Ready for the owner's first look
+
+29 December · `c1c06a213` is the finished town. This last checkpoint adds the review pictures and handoff. [Draft PR #4](https://github.com/HazePURPLEx/open-historia-haze/pull/4) goes into `try/editor`. Nothing merged.
+
+### For the owner
+
+The test walk starts looking uphill between two homes. Try one of the wide doorways on the outside of either street. Follow the double gold line over the pools to the open court. There are no stairs.
+
+### What changed
+
+- All thirty peoples are assigned once in the table. Only the Berrotur town has been built. Its plan, surfaces, parts, scene and test live under `src/Game/Space/young/terraces`.
+- The only entry point is `scripts/space-age/walk-test/young.html` with `young.js`. Imports go from the page to the town and existing drawing and walking helpers. No link goes from the game to the town. No changes to shared code, rules, money, AI requests, notices or translations.
+- [Street](young-towns/street.jpg) · [Door](young-towns/door.jpg) · [Court](young-towns/court.jpg) · [Air](young-towns/over.jpg) · [Night](young-towns/street-night.jpg) · [Walk](young-towns/walk.gif). The GIF uses the walker at a fixed simulation step. It shows the route, not the frame rate.
+
+### Tests and limits
+
+- Run `npm run dev` and visit `/scripts/space-age/walk-test/young.html` on the printed address. Append `?night` for the night view. Click to look with the mouse. W A S D move, Shift runs forward, Escape releases the mouse.
+- `node --test src/Game/Space/walk/walker.test.js src/Game/Space/walk/plan.test.js src/Game/Space/young/terraces/walk.test.js` passed 24 of 24 after retrieving the existing walker test's dependencies. The isolated Vite 7.3.2 page build passed. Local Chromium used software rendering. The first aerial frame reported 808,138 triangles. The conservative test allows for 808,272.
+- Not run here — Windows client, hardware GPU, whole game build or full suite. The owner reports 27 existing failures on the base. No tests were skipped or relaxed. Player notice and the test page title are in the PR for later use. Nothing new reaches players yet.
+
+### Open
+
+No part of the first town is awaiting implementation. Await owner review before doing anything with the other five families. Start any continuation by reading this file.
