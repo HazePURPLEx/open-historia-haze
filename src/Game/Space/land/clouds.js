@@ -19,11 +19,11 @@ export const createClouds = (all, heaps) => {
   const uniforms = { ...all, soot: all.soot || { value: new Color(1, 1, 1) }, much: { value: 0 }, heaps: { value: heaps }, tip: { value: [0, 1, 2, 3].map(() => new Vector3()) } };
   const material = new ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, uniforms,
     vertexShader: "uniform vec3 tip[4];varying vec3 d;void main(){d=position.y>0.?(position.x<0.?tip[0]:tip[1]):(position.x<0.?tip[2]:tip[3]);gl_Position=vec4(position.xy,0.,1.);}",
-    fragmentShader: `precision highp float;varying vec3 d;precision highp sampler3D;uniform sampler2D grain;uniform sampler3D heaps;uniform float much;uniform vec3 soot;${SKY}${FAR}
+    fragmentShader: `precision highp float;varying vec3 d;precision highp sampler3D;uniform sampler2D grain;uniform sampler3D heaps;uniform float much;uniform vec3 soot;uniform float veils;${SKY}${FAR}
     const float LOW=${DECK.low.toFixed(1)},HIGH=${DECK.high.toFixed(1)};
     float dice(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
     // How thick it is there: where there are any by a wide noise, their shape by heaps on heaps, flat below and round above, frayed by the same noise finer.
-    float thick(vec3 p,float fine){float h=(p.y-LOW)/(HIGH-LOW);if(h<0.||h>1.)return 0.;vec3 q=p+vec3(seconds*6.,0.,seconds*3.);float here=texture2D(grain,q.xz*.0000167+.21).r*.72+texture2D(grain,q.zx*.000061+.4).r*.28;
+    float thick(vec3 p,float fine){float h=(p.y-LOW)/(HIGH-LOW);if(h<0.||h>1.)return 0.;vec3 q=p+vec3(seconds*6.,0.,seconds*3.);if(veils>0.){q.xz=vec2(.8*q.x+.6*q.z,2.4*(.8*q.z-.6*q.x))*vec2(.30,1.);h*=2.6;if(h>1.)return 0.;}float here=texture2D(grain,q.xz*.0000167+.21).r*.72+texture2D(grain,q.zx*.000061+.4).r*.28;
       float few=mix(.62,.49,airy.w),k=smoothstep(few-.05,few+.13,here);if(k<=0.)return 0.;float body=texture(heaps,q*vec3(.000135,.00019,.000135)).r;float n=body*.95-(1.-k)*.62-.36-.30*h*h-.5*smoothstep(.10,0.,h);
       if(fine>.5&&n>-.04)n-=(1.-texture(heaps,q*.00083+.3).r)*.24*(1.-.4*h)-.02;return clamp(n*3.8,0.,1.);}
     void main(){vec3 w=normalize(d);float y=cameraPosition.y,a=(LOW-y)/w.y,b=(HIGH-y)/w.y;if(y>LOW&&y<HIGH){a=0.;b=abs(w.y)<1e-4?9000.:max(a,(w.y>0.?HIGH-y:LOW-y)/w.y);}float near=max(0.,min(a,b)),far=max(a,b);if(far<=0.||near>90000.)discard;far=min(far,near+9000.);

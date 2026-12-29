@@ -22,7 +22,7 @@ vec3 seenFar(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l
 export const GLINT = `float waves(vec2 g,vec2 gx,vec2 gy,float size){vec2 p=g/(size*32.),w=vec2(seconds*.021,seconds*.013)/sqrt(size);return textureGrad(grain,p+w,gx/(size*64.),gy/(size*64.)).r*.55+textureGrad(grain,p.yx*1.37-w*1.2+.37,gx/(size*46.),gy/(size*46.)).r*.45;}
 float glint(vec3 v,vec2 g){vec3 h=normalize(v+toSun);vec2 m=h.xz/max(h.y,.02),gx=dFdx(g),gy=dFdy(g);float p=exp(-dot(m,m)/.022),f=.02+.98*pow(1.-clamp(dot(v,h),0.,1.),5.);if(p<.004)return 0.;
 float size=log2(clamp(sqrt(length(gx)*length(gy))*1.7,.3,400.)),k=floor(size),n=mix(waves(g,gx,gy,exp2(k)),waves(g+17.,gx,gy,exp2(k+1.)),size-k),t=mix(.66,.45,p);return f*(smoothstep(t,t+.07,n)*24.+p*p*.9);}`;
-const CLOUDS = `uniform sampler2D grain;uniform vec3 cloudLit,cloudDim;float bank(vec2 p){vec2 w=vec2(seconds*.0016,seconds*.0007);float a=texture2D(grain,p*.21+w).r*.55+texture2D(grain,p*.47+w*1.6+.3).r*.27+texture2D(grain,p*1.1+w*2.+.7).g*.13+texture2D(grain,p*2.9+w*3.).g*.07;return a;}`;
+const CLOUDS = `uniform sampler2D grain;uniform vec3 cloudLit,cloudDim;uniform float veils;float bank(vec2 p){p=mix(p,vec2(.8*p.x+.6*p.y,1.9*(.8*p.y-.6*p.x))*vec2(.5,1.),veils);vec2 w=vec2(seconds*.0016,seconds*.0007);float a=texture2D(grain,p*.21+w).r*.55+texture2D(grain,p*.47+w*1.6+.3).r*.27+texture2D(grain,p*1.1+w*2.+.7).g*.13+texture2D(grain,p*2.9+w*3.).g*.07;return a;}`;
 export const airOf = (bars, soil) => {
   // (Dust hanging in the air is paler than dust on the ground.)
   const dusty = (hex, pale, bright) => new Color(hex).lerp(new Color(0.72, 0.6, 0.47), pale).multiplyScalar(bright), airy = step(0.12, 0.62, bars.air), none = soil.airless ? 1 - airy : 0;
@@ -35,13 +35,15 @@ export const airOf = (bars, soil) => {
     thins: { value: { x: 0, y: 0, z: 0, isVector3: true } }, late: { value: 0 },
     // How much light a town throws at the sky, 0 to 1.
     town: { value: 0 },
+    // 1 where its clouds are long thin veils, 0 where they stand in heaps.
+    veils: { value: 0 },
   };
 };
 /** `beyond`: GLSL of `vec3 beyond(vec3 c,vec3 w)`, for what hangs in the sky behind the clouds; `sun`: false where that draws the sun itself. */
 export const createSky = (all, { beyond = "", sun = true } = {}) => {
   const far = new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, uniforms: { ...all, ball: { value: 1 } }, vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}",
     fragmentShader: `precision highp float;varying vec3 d;uniform float ball;${SKY}${FAR}${CLOUDS}${beyond}
-    void main(){vec3 w=normalize(d);vec3 bare=skyBare(w),c=bare;float s=dot(w,toSun);${beyond && "c=beyond(c,w);"}
+    void main(){vec3 w=normalize(d);vec3 bare=skyBare(normalize(vec3(w.x,max(w.y,.02),w.z))),c=bare;float s=dot(w,toSun);${beyond && "c=beyond(c,w);"}
     // (The lamps of a town by night: a warm veil low over it, and its clouds are lit from below.)
     if(town>0.){vec3 veil=vec3(1.,.66,.40)*town*(1.-.8*min(1.,airy.y*3.));c+=veil*.035*pow(1.-clamp(w.y,0.,1.),4.);}
     if(w.y>.015&&airy.w>0.){vec2 p=w.xz/(w.y+.09);float n=bank(p),cover=mix(.62,.50,airy.w),a=smoothstep(cover,cover+.16,n)*smoothstep(.015,.14,w.y)*airy.w;float lit=clamp((n-bank(p+toSun.xz*.10))*4.+.62,.0,1.);vec3 cl=mix(cloudDim,cloudLit,lit)*airy.y*mix(vec3(1.),mix(vec3(.36,.38,.46),vec3(.62,.44,.30),lit),late);cl+=vec3(1.,.66,.40)*town*(1.-.8*min(1.,airy.y*3.))*(.030+.050*(1.-lit))*(.35+.65*pow(1.-w.y,2.));/* (Stars are the first to go behind a thin cloud.) */c=mix(bare+(c-bare)*pow(1.-a,3.),cl,a*.94);}

@@ -2,7 +2,7 @@
 // Whatever is drawn of a world with a theme takes its colours from here, so that sky, light, haze, ground, water, plants, animals and the ball from space belong together.
 // themeOf(place): its row, or null for a world that has none yet (that one looks as it always did). Data only: no AI, no clock, nothing kept in a save.
 //   colours  main, second, light (the only one that glows), dark, pale: what plants and animals are recoloured to (Game/Space/life/wild/)
-//   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); through: how plainly one sees through it what hangs there; halo: the light round the sun, where the air is thin; thin: so even where there is hardly any air; stars: its night: the two colours of the gas behind the stars, and what the band of the galaxy is tinted; soot: what its clouds are of, seen from near by, where that isn't water
+//   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); through: how plainly one sees through it what hangs there; halo: the light round the sun, where the air is thin; thin: so even where there is hardly any air; stars: its night: the two colours of the gas behind the stars, and what the band of the galaxy is tinted; veils: its clouds are long and thin; soot: what its clouds are of, seen from near by, where that isn't water
 //   over     what hangs there: [skin, half its width in degrees, how far up, its rings or null, its tint]
 //   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours
 //   water    shallow, deep, and what swims on it; `bog`: terraces of pools and hummocks: how high a step is, how much of it is dry (metres), how deep the pools are (null: none); `lava`: it is lava that lies in them, between plates of crust; `ice`: they are frozen over, and one can walk there
@@ -42,7 +42,7 @@ const THEMES = new Map([
   [FROZEN_SEA, deep({
     key: "frozen",
     colours: { main: "#dbe8f2", second: "#3f86ad", light: "#7fe6ff", dark: "#0a2536", pale: "#eef5fa" },
-    sky: { low: "#8fc4e6", high: "#0f2444", sun: [0.7, 0.97, 1.24], lit: "#c2e2ff", dim: "#5b8fc2", cover: 0.18, haze: 1, mist: 0.35, through: 1.3, halo: "#cfe6ff", soot: "#d2e9ff", thin: true, stars: [[0.16, 0.48, 0.80], [0.30, 0.62, 0.86], [0.42, 0.95, 1.9]] },
+    sky: { low: "#8fc4e6", high: "#0f2444", sun: [0.7, 0.97, 1.24], lit: "#c2e2ff", dim: "#5b8fc2", cover: 0.18, haze: 1, mist: 0.35, through: 1.3, halo: "#cfe6ff", soot: "#d2e9ff", veils: true, thin: true, stars: [[0.16, 0.48, 0.80], [0.30, 0.62, 0.86], [0.42, 0.95, 1.9]] },
     over: [],
     soil: { dust: "#c4d6e4", sand: "#e8f1f7", rust: "#a9c4d8", cliff: "#4f97bf", moss: "#c4d6e4", olive: "#a9c4d8", leaf: "#3f9cc6", beach: "#0c3550", shoal: "#3f9cc6", deep: "#0a2536" },
     grows: { dry: "#c4d6e4", open: "#d6e4ee", thick: "#c4d6e4", shore: "#8fb8d2" }, tinge: [0.96, 1, 1.06], paint: ["#2f7fa8", "#c4d6e4", "#f2f7fb", "#1c5f88"], sea: [1, 1, 1],

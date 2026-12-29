@@ -36,7 +36,9 @@ export const broken = (X, Y, Z, fine = 0, heat = 0) => {
     // (The wall is of broken blocks, each as high as it happened to come up.)
     const side = tall * BLOCK, block = fine < side / 2 ? 0.25 + (1.05 * (mixed(Math.floor(X / side) + 7, Math.floor(Y / side), Math.floor(Z / side)) & 1023)) / 1023 : 0.75; wall = Math.max(wall, tall * smooth(OPEN, 0.85, pair) * (0.3 + 0.7 * ends) * (1 - heat) * (1 - off / wide) * block);
   }
-  const part = 1 - Math.exp(-Math.max(0, free) * 0.55); it.wall = wall * part; it.up = (TOP + lift) * part + it.wall; return it;
+  // (At the foot of a wall lie the blocks that broke off it.)
+  let fell = 0; if (free < 0 && free > -5 && fine < 0.8) { const h = mixed(Math.floor(X / 1.9) + 3, Math.floor(Y / 1.9), Math.floor(Z / 1.9)), some = (h & 1023) / 1023; if (some > 0.55 - free * 0.08) fell = (0.35 + 1.5 * (((h >>> 10) & 1023) / 1023) ** 2) * smooth(-5, -1.5, free); }
+  const part = 1 - Math.exp(-Math.max(0, free) * 0.55); it.wall = wall * part; it.up = (TOP + lift) * part + it.wall + fell; return it;
 };
 const n = (v) => v.toFixed(3);
 /** The same for the picture; `vFrom` and `vNear`: lines.js. */

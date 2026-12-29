@@ -17,7 +17,7 @@ export const createGrain = () => {
   const t = new DataTexture(data, n, n, RGBAFormat); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 };
 
-const HEAD = `varying vec3 vAt;varying vec3 vOut;varying vec4 vStuff;varying vec3 vTint;uniform sampler2D grain;uniform vec3 soil;uniform float sandy,indoors,lamps,dusted,mirrors;${SKY}${FAR}
+const HEAD = `varying vec3 vAt;varying vec3 vOut;varying vec4 vStuff;varying vec3 vTint;uniform sampler2D grain;uniform vec3 soil;uniform float sandy,indoors,lamps,dusted,mirrors,snowed;${SKY}${FAR}
 ${SURFACES}float dice(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float line(float x,float w){float d=fwidth(x)*.75;return smoothstep(w+d,w-d,abs(x))*min(1.,w*2./max(d,.0001));}
 // A room seen through a wall: p is where on the opening, big its size, d the way he looks (right, up, in).
@@ -93,6 +93,8 @@ else if(k==19.){glow=vTint*(.75+lamps*1.5);c=vTint*.3;rough_=.3;}
 if(dusted>0.&&glass_<.5&&k!=40.&&k!=8.&&k!=17.&&k!=19.&&k!=7.){float s=an.y<.6?smoothstep(.75,.0,vAt.y+.45*(mid.r-.5)+.3*(fine.g-.5))*.42:k==5.||k==6.?smoothstep(.54,.80,mid.r*.45+wide.g*.35+fine.r*.2)*(k==6.?.32:.5):0.;c=mix(c,mix(soil,vec3(dot(soil,vec3(.3,.5,.2))),.3)*(.75+.5*fine.r),s*dusted);rough_=mix(rough_,1.,s*dusted);}
 ${more}if(sandy>0.&&N.y>.6&&glass_<.5&&k!=8.){float s=smoothstep(.62-.3*sandy,.86-.25*sandy,mid.r*.5+wide.r*.42+fine.g*.16);c=mix(c,soil*(.8+.4*fine.r),s*min(1.,sandy*1.4)*.85);rough_=mix(rough_,1.,s);}
 if(sandy>0.&&an.y<.5&&glass_<.5)c=mix(c,soil,smoothstep(1.6,0.,vAt.y)*sandy*.45*(.4+mid.r));
+// (On a frozen world the ground between the houses is grey ice, with snow blown over what lies in the open.)
+if(snowed>0.&&N.y>.6&&glass_<.5&&(k==5.||k==6.||k==12.)){c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.88,1.03,1.18)*1.15,.88);if(k!=5.){float s=smoothstep(.36,.54,mid.r*.5+wide.r*.42+fine.g*.16)*.88;c=mix(c,vec3(.60,.70,.79)*(.86+.2*fine.r),s);rough_=mix(rough_,1.,s);}}
 diffuseColor.rgb=c;lean+=(fine.ba-.5)*bump_*(.3+.7*close);vec3 leans=(viewMatrix*vec4(-gu*lean.x-gv*lean.y,0.)).xyz;
 `;
 /** Where a dome is left open for the passages: `ways` has a bit for each of its six sides (city.js sideOf), `vFrom` is measured from its middle. Drawn in no place inside a passage. */
