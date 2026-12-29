@@ -40,6 +40,7 @@ Decided by us:
 - Where the names have no room (a narrow window with the Advisor open) the row shows pictures only.
 - The Political map's zoom buttons, and whose maps the Atlas has, stand over the row. So does the War room's button, at the left.
 - On a window up to 1720 pixels wide a page begins under the date, so that its × is free.
+- With the menus open over a flight or a walk, a page begins under "Back to your ship". A press in the row shuts the Menu's list.
 - Each page keeps its own place, on that computer. A page moved down gets lower, so that all of it can still be read; some of its bar always stays on the screen. This holds in country games too. Not on a phone.
 
 ## What changed

@@ -53,8 +53,8 @@ function List({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, adviso
 }
 
 // The two groups along the bottom. A page pressed again shuts, as it did on the old bar; a map shuts whatever page lies over it. (`small`: a picture each, where the names have no room.)
-function Along({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, sign }) {
-  const small = !useRoomFor(WHOLE_REM), said = (name) => (small ? name : undefined), first = (press) => () => { if (settingsOpen) onSettings(); press(); };
+function Along({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, sign, onPressed }) {
+  const small = !useRoomFor(WHOLE_REM), said = (name) => (small ? name : undefined), first = (press) => () => { onPressed(); if (settingsOpen) onSettings(); press(); };
   const maps = (offers.maps || []).filter(({ key }) => MAPS.includes(key));
   return <>
     <nav className="oh-along" aria-label="Pages" data-small={small ? "" : undefined}>
@@ -64,7 +64,7 @@ function Along({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advis
     {sign}
     <nav className="oh-along" aria-label="Maps and the Advisor" data-side="right" data-small={small ? "" : undefined}>
       {maps.map(({ key, label, icon, on, count, press }) => <Item key={key} icon={icon} name={label} title={said(label)} on={on} count={count} onPress={first(() => { if (activePanel) onTogglePanel(activePanel); press(); })} />)}
-      <Item icon="spark" name="Advisor" title={said("Advisor")} count={advisorWaits ? 1 : 0} on={advisorOpen} onPress={onToggleAdvisor} />
+      <Item icon="spark" name="Advisor" title={said("Advisor")} count={advisorWaits ? 1 : 0} on={advisorOpen} onPress={() => { onPressed(); onToggleAdvisor(); }} />
     </nav>
   </>;
 }
@@ -83,6 +83,6 @@ export function Menu({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor,
   return <div className="oh-menu" ref={all}>
     {open && <List {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits }} met={peoplesMet(world, date).length > 0} crew={hasCrew(world)} onClose={() => setOpen(false)} />}
     <button type="button" className="oh-menu-button" aria-expanded={open} aria-controls="oh-menu-list" onClick={() => setOpen(!open)}><i><Icon name="menu" />{any && <u role="img" aria-label="Something waits for you" />}</i><span>Menu</span> <kbd>Tab</kbd></button>
-    <Along {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, sign }} />
+    <Along {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, sign }} onPressed={() => setOpen(false)} />
   </div>;
 }

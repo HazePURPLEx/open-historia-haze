@@ -34,6 +34,11 @@
 
 /* (The game's windows are as large as they are everywhere. Where the date would lie over their ✕, they begin under it.) */
 @media (min-width: 901px) and (max-width: 1720px) { .oh-clear .ohc-screen.oh-win:not(.oh-space) { --window-top: 3.6rem; } }
+/* (So they do under the way back to his ship or his walk, with the menus open over it: space/seat/.) */
+@media (min-width: 901px) {
+  .oh-clear:has(.oh-seat-back) .ohc-screen.oh-win:not(.oh-space) { --window-top: 4.2rem; }
+  .oh-clear .oh-seat-back.oh-seat-back { top: calc(.75rem + env(safe-area-inset-top, 0px)); }
+}
 
 /* The Political map: where he is, as over the map of space, and its own few buttons at the other corner. */
 @media (min-width: 761px) {
