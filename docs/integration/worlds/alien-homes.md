@@ -24,7 +24,7 @@ Branch `worlds/alien-homes`, from `claude/project-thread-5carwt` at `94a85194b`;
 - Whoever walks about in the Ouranth's street looks like a human still: no awake one of them exists as somebody who passes by.
 
 ## Tested
-The full `npm test` at `3c37c3257`, the commit before the street: 17,548 pass, 27 fail. 23 of them are the known ones (language packs, institution translations). The other 4 fail on `try/editor` at `0bb280f19` in the same way: `foundPeople.test.js` (1), `rules.test.js` (2) and `skipNights.test.js` (1). After the street and the harbour: the tests of the stations, of the town and `noGradients.test.js`, 20 of 20 pass. The full suite was not run again after them.
+The full `npm test` at `3c37c3257`, the commit before the street: 17,548 pass, 27 fail. 23 of them are the known ones (language packs, institution translations). The other 4 fail on `try/editor` at `0bb280f19` in the same way: `foundPeople.test.js` (1), `rules.test.js` (2) and `skipNights.test.js` (1). After the street and the harbour: the tests of the stations, of the town and `noGradients.test.js`, 20 of 20 pass. The full suite again at `764c23598`, with both finished and 0.0.30 merged in: 17,683 pass, and the same 27 fail.
 
 The Ouranth's station: all tests of the stations, and `noGradients.test.js`, pass; street and harbour are in `inside.test.js`, which checks that no way in them is blocked. Looked at in Chromium, on test pages only.
 
