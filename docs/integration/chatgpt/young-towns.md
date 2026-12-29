@@ -1,0 +1,27 @@
+# Young towns on foot
+
+29 December 2026 · Codex Towns · `codex/young-towns` from GitHub `try/editor` at `f8165293a`. Each checkpoint below travels in the same commit as its changes.
+
+## For the owner
+
+The first town belongs to the Berrotur on Aronax IV. They walk slowly without knees and count ten bodies born together as one person. A broad ramp should bring all ten to one room without a single stair. Fine gold seams run through the stone as they do at the temples of the people who cut it. The gathering place is where they record what each owes the others.
+
+## Six families
+
+These are design choices for this review. The numbers are the default deal in `peoples.js`, matched to `YOUNG_HOMES[n - 1]` in `homes.js`. No new assignment goes into the game.
+
+| Family | People and local variation | Shared idea |
+| --- | --- | --- |
+| Water terraces | 1 Berrotur, ten places and long ramps · 5 Veynine, parallel trade strips · 15 Kettovek, low teaching surfaces along river forks · 21 Zenkent, throat-lit pools · 24 Eisheran, paired day and night shores | A line of standing water sets the level of each street. Local craft shows in the edges. |
+| Ice | 2 Hrogarn, woven moorings for the carved shells of a mother's house · 3 Chupint, family curls forged along cracks · 23 Aezeen, portable seed nurseries at round seas | Suspend shelter from the lip of the ice, with a second entrance below the water. |
+| Drifting sea | 8 Semmilun, open eight-way joints on turning weed · 9 Kwodim, voting decks on floating leaves · 11 Omberro, star bearings over revolving water · 22 Aezun, teaching pools by luminous waves · 27 Kettodal, shallow rescue hulls | Houses join like lengths of net, yielding to currents and leaving swimming lanes. |
+| Cliffs | 12 Ketterrin, feathered metal sound boards · 13 Engwerro, woven family landings · 18 Dolomey, curled stone voting ledges with silver inlay · 28 Tsalent, open cloth courts between basalt columns | Inhabit the space between ledges. Leave air for the gliders and room for voices to carry. |
+| Below ground | 10 Berrovan, singing shafts · 19 Hnegild, tactile routes in green cracks · 20 Weylesh, metal exchange seams under the red rock · 29 Hrovund, sheltered song courts inside dune rings | A hollow is a sound chamber. The two eyeless peoples can follow distinct footfalls along the floor. |
+| Canopies | 4 Semmirane, teaching rings in golden grass · 6 Queldosk, plaited roofs for two councils at the forest divide · 7 Ushelim, shoulder lights echoed through mist · 14 Veynesh, three equal fronts by three seas · 16 Sophotte, interlocking glass scales · 17 Engwuwey, resonant glass among white trees · 25 Ushevey, paired shelters in cloud belts · 26 Iytheema, scaled roofs over speaking circles · 30 Quelrosk, stone shelter following the seasons | Interlock many small spans above a continuous sheltered commons. Shape each opening to the way its users see and speak. |
+
+## Checkpoint 1 · Assignment and plan
+
+- Done — checked the live base and board, claimed the separate files, read the three design notes and Brass on `188c8e344` without joining it. Ran the default deal and checked the 30 names against the table.
+- In progress — design only. No visual change or game imports.
+- Next — build the Berrotur plan, homes, court and walk tests. Then light and inspect the standalone page, put pictures in the draft and stop for review.
+- Test from the root with `node --input-type=module -e "import {peoples} from './src/runtime/space/age/peoples.js'; console.table(peoples().map(({n,name,body,kind,way,gift})=>({n,name,body,kind,way,gift})))"`.
