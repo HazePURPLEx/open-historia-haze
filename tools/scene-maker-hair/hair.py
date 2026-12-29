@@ -134,10 +134,10 @@ COL={0:(0.,1.),1:(1.,1.),2:(2.,1.),3:(3.,1.),4:(4.,1.),5:(5.,1.),7:(7.,1.)}
 def level(H,Q):
     """which way hair faces: out from the head; and from the chin down out from the neck, not up from the shoulders it lies on, or the light would jump there"""
     n=H.hull(Q); r=nrm((Q-np.array([0,0,-.035]))*np.array([1.,0,1.])+1e-6); k=st(.035,-.045,Q[...,1])[...,None]*.85; return nrm(n*(1-k)+r*k)
-def cards(H,P,w,strip,seg=10,cols=1,root=.6,tip=1.,bow=.10,rnd=.30,wrap=None,twist=0.,out=None,seed=0,loose=1.,lay=None,v=(0.,1.),tuft=None,hullmix=1.,spread=.12,even=1.8,twenv=None,tilt=0.,lspan=None,crowd=0.):
+def cards(H,P,w,strip,seg=10,cols=1,root=.6,tip=1.,bow=.10,rnd=.30,wrap=None,twist=0.,out=None,seed=0,loose=1.,lay=None,v=(0.,1.),tuft=None,hullmix=1.,spread=.12,even=1.8,twenv=None,tilt=0.,lspan=None,crowd=0.,late=0.):
     """flat strips along the paths, lying on the head, a little rounded across"""
     rng=np.random.default_rng(seed); n=len(P); s=arc(P); tt=np.linspace(0,1,seg+1); L=s[:,-1:]; idx=np.arange(P.shape[1]); Q=np.empty((n,seg+1,3))
-    G=nrm(np.gradient(gaussian_filter1d(P,1.2,axis=1,mode='nearest'),axis=1)); be=np.linalg.norm(np.diff(G,axis=1),axis=2); be=gaussian_filter1d(be,2.,axis=1,mode='nearest'); le=np.diff(s,axis=1); we=le/np.maximum(L,1e-6)*(1+crowd*st(.19,.10,(s[:,1:]+s[:,:-1])/2))+even*be/np.maximum(be.sum(1,keepdims=True),.25); we=np.c_[np.zeros(n),np.cumsum(we,1)]; we/=we[:,-1:]; tv=np.empty((n,seg+1))
+    G=nrm(np.gradient(gaussian_filter1d(P,1.2,axis=1,mode='nearest'),axis=1)); be=np.linalg.norm(np.diff(G,axis=1),axis=2); be=gaussian_filter1d(be,2.,axis=1,mode='nearest'); le=np.diff(s,axis=1); we=le/np.maximum(L,1e-6)*(1+crowd*st(.19,.10,(s[:,1:]+s[:,:-1])/2))+even*be/np.maximum(be.sum(1,keepdims=True),.25); we=we*(1+late*st(.09,.21,(s[:,1:]+s[:,:-1])/2)); we=np.c_[np.zeros(n),np.cumsum(we,1)]; we/=we[:,-1:]; tv=np.empty((n,seg+1))
     for i in range(n):
         tv[i]=np.interp(tt,we[i],s[i])
         for c in range(3): Q[i,:,c]=np.interp(tv[i],s[i],P[i,:,c])

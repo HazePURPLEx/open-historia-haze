@@ -374,7 +374,7 @@ class Person {
     const thin = this.lib.light ? d.I.filter((_, i) => d.ha[d.I[i - i % 3] * 4 + 2] < 130) : d.I;
     geo.setIndex(attr(Uint16Array.from(thin), 1)); geo.setAttribute("position", attr(new Float32Array(n * 3), 3)); geo.setAttribute("normal", attr(i8(d.nor), 3, true)); geo.setAttribute("tan", attr(i8(d.tan), 3, true));
     geo.setAttribute("uv", attr(f32(d.uv, 1 / 32767), 2)); geo.setAttribute("ha", attr(Uint8Array.from(d.ha), 4, true)); geo.setAttribute("skinIndex", attr(Uint8Array.from(d.si), 4)); geo.setAttribute("skinWeight", attr(Uint8Array.from(d.sw), 4, true));
-    const mat = hairMaterial(this.lib.strips, this.press), mesh = this.#add(geo, mat, null); mesh.customDepthMaterial = this.hairShade; mat.userData.u.solid.value = d.meta.solid || 0; if (d.short && !d.meta.solid && !d.meta.close) { let base = 0; while (base < n && d.ha[base * 4 + 2] === d.ha[2] && !d.ha[base * 4]) base++; if (base > 600) mat.userData.u.rooted.value.set(.22, base); } if (d.plain) plainFar(mesh, d.plain);
+    const from = d.meta.fine ? this.lib.fine : this.lib.strips, mat = hairMaterial(from, this.press), mesh = this.#add(geo, mat, null); mesh.customDepthMaterial = d.meta.fine ? this.fineShade ??= hairShadow(from, this.press) : this.hairShade; mat.userData.u.fine.value = d.meta.fine || 0; mat.userData.u.solid.value = d.meta.solid || 0; if (d.short && !d.meta.solid && !d.meta.close) { let base = 0; while (base < n && d.ha[base * 4 + 2] === d.ha[2] && !d.ha[base * 4]) base++; if (base > 600) mat.userData.u.rooted.value.set(.22, base); } if (d.plain) plainFar(mesh, d.plain);
     const w = this.worn[slot] = { key, data: d, mat, tie, mesh, hair: true }; this.#edge(d.edge, d.meta); this.#fit(w);
   }
   /** How much beard a look has, 0 to 1: kept with the head it was chosen for (look.heads), as its skin and eyes are; without one, look.beard. */
@@ -701,6 +701,7 @@ class People {
     this.packs.set(n, (async () => {
       let data = await openPack(`${this.at}${n}.bin`, (b) => { this.bytes += b; }); if (data.meta.kind === "hair" && !this.light) data = rounded(data);
       let map = this.plain ??= this.#tex(flat(128, 128, 255, 128));
+      if (data.meta.fine) await (this.fineStrands ??= openQuads(this.at + "hair-fine.webp", (b) => { this.bytes += b; }).then((q) => { this.fine = this.#tex(picture(q.data, q.size)); }));   // (hair of many thin layers has a picture of single hairs of its own: fetched with the first such style)
       if (data.meta.map) { const q = await openQuads(this.at + data.meta.map, (b) => { this.bytes += b; }); map = this.#tex(picture(q.data, q.size)); }
       this.here.add(n); if (this.packs.has(n)) this.#sparePacks(); return { data, map };
     })().catch((e) => { this.packs.delete(n); throw e; })); return this.packs.get(n);
