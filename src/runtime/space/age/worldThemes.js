@@ -88,7 +88,7 @@ const THEMES = new Map([
     over: [],
     soil: { dust: "#c4b195", sand: "#e6d9c0", rust: "#b98d74", cliff: "#a58f78", moss: "#a8604a", olive: "#c98f74", leaf: "#8c3a2c", beach: "#efe4cd", shoal: "#8fc7b4", deep: "#2e6a62" },
     grows: { dry: "#cdbb9e", open: "#c08a70", thick: "#94402f", shore: "#efe4cd" }, tinge: [1.04, 1.02, 0.92], paint: ["#a58f78", "#c4b195", "#e6d9c0", "#b98d74"], sea: [1.25, 1.02, 0.78],
-    blades: ["#a8382a", "#c9694c", "#e0a488"], woods: 0, bushes: 0,
+    blades: ["#a8382a", "#c9694c", "#e0a488"], roots: "#c39a80", woods: 0, bushes: 0,
     plants: ["rtable", "rfan", "rhorn", "rpipes", "rdome"], beasts: [],
   })],
   // One idea: living light. By day a quiet land of dark moss and silver threads; after dusk all that lives there shines, in a soft yellow green, and the ground with it.
@@ -99,7 +99,7 @@ const THEMES = new Map([
     over: [],
     soil: { dust: "#556248", sand: "#7f8a6a", rust: "#5c6645", cliff: "#5b6358", moss: "#4d6d48", olive: "#8b9b66", leaf: "#3e6040", beach: "#6d745e", shoal: "#4f8074", deep: "#12302e" },
     grows: { dry: "#66734f", open: "#52704a", thick: "#304a34", shore: "#7f8a6a" }, tinge: [0.98, 1.02, 0.94], paint: ["#2c362c", "#3a4636", "#5e6a52", "#46503a"], sea: [0.7, 0.8, 0.62],
-    veins: ["#c8ff7a", "#5fe0a0", "#ffd27a"], blades: ["#5d7a52", "#93a680", "#c3cfb2"], woods: 0, bushes: 0,
+    veins: ["#c8ff7a", "#5fe0a0", "#ffd27a"], blades: ["#5d7a52", "#93a680", "#c3cfb2"], roots: "#34482f", woods: 0, bushes: 0,
     plants: ["lglobe", "lcrook", "lmoss"], beasts: [],
   })],
   // One idea: exact. Machines have cut the whole world into blocks of one grey, by one rule, and nothing on it moves, shines or makes a sound. Whoever built it isn't there.
