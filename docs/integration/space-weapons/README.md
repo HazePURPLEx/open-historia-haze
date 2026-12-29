@@ -108,10 +108,9 @@ Not tried: a real graphics card, speed, Reduce motion on the screen, building on
 ![Star Lances on the space tree](pictures/research.webp)
 ![Its numbers on the Rules & AI page](pictures/rules-page.webp)
 
-## Where it stopped (29 December 2026, 00:40)
+## Where it is (29 December 2026, 10:00)
 
-- Done: the Sunderer as real shape, with tower, white blades, orange bands, blue light and a blue beam (the colours of every human ship); no stripes on its pale plates; its own card on the map sends it and destroys the world it stands by. Seen in the built game from the Orionis at 1920x1080. "Take it back" gave a destroyed Mars back.
-- Seen firing in the built game only with the old orange beam, up to the lava cracks; the blue beam only in the trial scene. The burst has not been seen in the open solar system yet.
-- Next: film the charge, the blue shot and the burst in the built game; three pieces at full size for the graphics check; then the owner sees it.
-- Not tried: going back to a destroyed world, arriving by hyperdrive at a world with a weapon, a real graphics card's speed.
-- After that, one weapon at a time, looks only: charging up, the shot, the hit, what is left, light on everything around, size. The gun towers of the Rookery and the Errant Moon are still a scan and get built with `look/forge.js` too. A weapon that makes a black hole uses the game's own black hole.
+- The Sunderer: real shape, human colours, blue beam; it draws light in, goes dark, fires; the first rocks burst out at once (`burst` in `look/strike.js`); a wave of dust runs round the world. Who stands close when the world bursts isn't blinded (`close` in `fly/blast.js`): the nearer, the less light lies over everything.
+- The Core Thief: built plate by plate in `look/thiefBody.js`; stream, rocks, torn ground in `look/thief.js`. `round` tells it how large the world is, so that the ground is torn open and the stream is hidden behind the edge of the world.
+- Next, one weapon at a time, looks only: Black Seed (with the game's own black hole), Flare Hook, Comet Rain, Falling Legion, Listening Dark; then the gun towers of the Rookery and the Errant Moon, still a scan, with `look/forge.js`.
+- Not tried: a real graphics card's speed, arriving by hyperdrive at a world with a weapon.

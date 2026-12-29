@@ -31,7 +31,7 @@ const FROM = Object.freeze({
   stone: { at: [-1.2, 0.7, 4.2], to: [-0.42, 0, 0], up: [0, 1, 0], lens: 25, sun: [0.5, 0.7, 0.5] },
   flare: { at: [0.6, 0.5, 4.6], to: [-0.35, 0, 0], up: [0, 1, 0], lens: 24, star: { at: [-6.4, -4.2, -8], size: 3.2 }, sun: [-0.55, 0.2, 0.75] },
   dark: { at: [-2.1, 1.1, 3.6], to: [-0.4, 0, 0.1], up: [0, 1, 0], lens: 31, sun: [-0.3, 0.7, 0.6] },
-  thief: { at: [0.8, 1.25, 4.6], to: [-0.35, -0.18, 0], up: [0, 1, 0], lens: 25, sun: [-0.55, 0.6, 0.6], world: { at: [0, -2.55, 0], size: 1.6, hue: [0.3, 0.24, 0.2] } },
+  thief: { sets: { reach: 0.95, round: 1.6 }, at: [0.8, 1.25, 4.6], to: [-0.35, -0.18, 0], up: [0, 1, 0], lens: 25, sun: [-0.55, 0.6, 0.6], world: { at: [0, -2.55, 0], size: 1.6, hue: [0.3, 0.24, 0.2] } },
   shore: { at: [0, 0, 5.6], to: [-0.9, 0.25, 0], up: [0.1, 1, 0], lens: 37, star: { at: [0, 0, 0], size: 1 } },
   seed: { at: [0.6, 0.5, 4.2], to: [-0.32, 0, 0], up: [0, 1, 0], lens: 26, sun: [-0.55, 0.6, 0.6] },
   moon: { at: [0, 0.16, 5.2], to: [-0.42, 0, 0], up: [0, 1, 0], lens: 25, sun: [-0.62, 0.42, 0.66] },
@@ -60,7 +60,7 @@ export const createWorkGl = (canvas, key, w, h, ratio, { slow = false } = {}) =>
   const sun = from.sun || [star.at[0], star.at[1], star.at[2] + 9];
   const planet = from.world ? worldOf(from.world, sun, tint) : null; if (planet) scene.add(planet);
   return {
-    draw: ({ seconds = 0, built = 1 }) => { work.set({ lean, sun, eye: camera.position, tint, built, seconds: hoop && built < 1 ? (ENDS - built) * ROUND_IN : seconds }); renderer.render(scene, camera); },
+    draw: ({ seconds = 0, built = 1 }) => { work.set({ ...from.sets, lean, sun, eye: camera.position, tint, built, seconds: hoop && built < 1 ? (ENDS - built) * ROUND_IN : seconds }); renderer.render(scene, camera); },
     dispose: () => { work.dispose(); fire.dispose(); g.dispose(); m.dispose(); planet?.geometry.dispose(); planet?.material.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };

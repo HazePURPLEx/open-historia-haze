@@ -66,6 +66,7 @@ const NEW_UPDATES = [
         "The Sunderer is a new ship, a dark dreadnought with white blades and blue light, like your own. Its bow slides apart and the beam comes out between the halves.",
         "Gun towers stand along the Rookery and the Errant Moon.",
         "Be there when a Sunderer fires. It draws light in from all round, goes dark for a moment, and fires. A wave of dust runs round the planet, the ground cracks open, and the planet bursts in front of you.",
+        "The Core Thief is built anew: an armoured ring over three kilometres across, with six great arms. Fly to a world it works on and see molten rock pulled up through its middle while the ground round it splits.",
         "Every superweapon's card has a button, See it at work. See it happen shows a strike again on the card of the region or star it hit.",
         "The Falling Legion can now end the wars against the Taliban, Boko Haram and others like them, the day it lands.",
       ],

@@ -30,7 +30,7 @@ const LOOKS = {
   stone: { make: createStone, long: 2.6, low: 0.5, room: [BAR([-1.1, 0, 0], [1.3, 0, 0], 0.38, 0.22)] },
   flare: { make: createFlare, long: 2.7, low: 0.8, room: [] },
   dark: { make: createDark, long: 2.06, low: 1.03, room: [] },
-  thief: { make: createThief, long: 2.1, low: 0.3, room: [RING(0.95, 0.08), RING(0.27, 0.06)] },
+  thief: { make: createThief, long: 2.1, low: 0.34, room: [RING(0.86, 0.17), BAR([0, -0.2, 0], [0, 0.45, 0], 0.27, 0.2)] },
   seed: { make: createSeed, long: 2, low: 1, room: [] },
   winter: { make: createShade, room: [] },
 };
@@ -45,6 +45,7 @@ export const createArms = (rows, { r, begin, sun = [1, 0, 0] }) => {
     const size = SHIP_METRES[row.kind] / METRES / look.long, far = row.kind === "sunderer" ? r * bowOver(r) + (look.middle - 1.9) * size : r * bowOver(r) + look.low * size;
     // (So far round the world that he sees the middle of it straight ahead, over the edge of the world: HIGHER, the rise of that.)
     let least = 0, most = 1.5; if (begin.round) least = begin.round; else for (let k = 0; k < 30; k += 1) { const mid = (least + most) / 2; if (far * Math.cos(mid) - high > far * Math.sin(mid) * HIGHER) least = mid; else most = mid; }
+    if (row.kind === "thief" && row.works) least = Math.min(least, 0.92 * Math.acos(Math.min(1, r / high))); // (So near that he sees the foot of its stream, this side of the edge.)
     const round = [0.16, -0.62, 0.86, -1.3][n], out = up.clone().multiplyScalar(Math.cos(least)).addScaledVector(fore, Math.sin(least) * Math.cos(round)).addScaledVector(side, Math.sin(least) * Math.sin(round)).normalize();
     // Its broad side to him as he comes; the Long Stone at work with its nose to the ground, and the Listening Dark open to the sky over him.
     const middle = out.clone().multiplyScalar(far), face = here.clone().sub(middle), broad = face.addScaledVector(out, -face.dot(out)).normalize(), facing = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(out.clone().cross(broad), out, broad));
@@ -63,7 +64,7 @@ export const createArms = (rows, { r, begin, sun = [1, 0, 0] }) => {
         // (Not through the world, where that is before it; and one that is farther off than the picture reaches is drawn nearer, and as much smaller.)
         own.copy(one.middle).sub(his); const away = own.length(), along = clamp(off.copy(by).sub(his).dot(own) / away ** 2), hides = off.copy(his).addScaledVector(own, along).distanceTo(by), shown = one.home && along > 0 && along < 1 ? one.shown * clamp((hides / r - 0.86) / 0.06) : one.shown, k = Math.min(1, REACH / away), size = one.size * k, at = own.copy(one.at).sub(his).multiplyScalar(k).add(his);
         const its = { x: at.x, y: at.y, z: at.z, size, facing, sun: light, eye: eye.copy(his), tint: TINT, seconds, much: much * shown };
-        if (kind === "sunderer") work.set({ ...its, open: aimed ? 0.35 : 0, charge: aimed ? 0.55 + 0.25 * Math.sin(seconds * 0.8) : 0.14 }); else if (kind === "thief") work.set({ ...its, charge: works ? 1 : 0, reach: (far - r * 0.985) / one.size }); else work.set({ ...its, charge: works || !AT_WORK.has(kind) ? 1 : 0 });
+        if (kind === "sunderer") work.set({ ...its, open: aimed ? 0.35 : 0, charge: aimed ? 0.55 + 0.25 * Math.sin(seconds * 0.8) : 0.14 }); else if (kind === "thief") work.set({ ...its, charge: works ? 1 : 0, reach: (far - r) / one.size, round: r / one.size }); else work.set({ ...its, charge: works || !AT_WORK.has(kind) ? 1 : 0 });
       }
     },
     // Keeps a ship out of them: `at` where it is, `way` how it goes, both changed.
