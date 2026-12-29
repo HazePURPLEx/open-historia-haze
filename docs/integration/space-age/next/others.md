@@ -13,7 +13,7 @@ You ask the Liss for a treaty now, and their seven eldest women vote on it a mon
 5. A Cruiser you give a house is gone from your fleet for good. Every fleet keeps one ship, and one on its way can't give any.
 6. A rival says a year ahead that they will fight for the throne. If enough houses stand by it again by then, there is no fight. The rival wins 60 times in 100.
 7. Whoever loses the throne lives on. If you backed the winner the Hurn think 20 points better of you, if you backed the loser 10 worse, for 20 years.
-8. Only somebody who can be shown takes the throne: Drovhan, Yskarra or Tharsika. The houses Keld and Durrow have nobody with a face yet, so they only take sides. Ilvane can't be replaced yet for the same reason.
+8. Only somebody who can be shown takes the throne: Drovhan, Yskarra or Tharsika. The houses Keld and Durrow have nobody with a face yet, so they only take sides. Ilvane can't be replaced yet for the same reason: the woman after her is chosen (High Elven Noblewoman, one of the seven), but her skin and body aren't made.
 9. Nothing happens among the Hurn before you have met them.
 
 ## Where it is
@@ -28,7 +28,8 @@ You ask the Liss for a treaty now, and their seven eldest women vote on it a mon
 - Every test of space (678), of `src/runtime` and of the rules, on the branch merged with "Meet the Liss" (`a9b1be572`): only the failures known before. The rest of the full suite was run on the part before that merge until 8,390 tests had passed, none failed; stopped there in the slow head tests.
 - Played in Chromium with the pretend AI, in a game of 2041 with both peoples written into it: backing Tharsika, eight Cruisers for House Varr, asking the Liss, taking it back, and two skips of a month. The treaty came on its day and Tharsika's claim on hers. Picture: `who-decides.jpg`.
 - The tests of `src/Game/Space` (258) on the merged branch: all passed.
-- Not seen: a phone's width, and the day of the ring in the running game (tests only).
+- Claude E passed the look with small mends, all made: a closer picture of the Hurn, both sides told in the same way, and the last lines of a long page scroll clear of "Your last order" (also in a window of 1000 by 700). Picture: `who-decides-hurn.jpg`.
+- Not seen: the built game, a phone's width, and the day of the ring in the running game (tests only).
 
 ## Not done
 - Tribute, swearing to a house and beating one: with the battles. The eighth chair, war votes, another First Light. The other peoples' governments.

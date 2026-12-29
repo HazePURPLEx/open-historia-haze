@@ -19,7 +19,7 @@ const houseName = (id) => HOUSES.find((one) => one.id === id)?.name || "", many 
 
 function House({ world, when, said, now, one, spare }) {
   const [ships, setShips] = useState(1), rule = (id) => ruleNumber(world, `o-hurn-${id}`), from = rule("sworn");
-  return <Voice name={one.name} under={`${many(one.weight)} warships${one.head ? `, led by ${one.head}` : ""}`} lean={one.lean} yes={one.stands} from={from} says={one.stands ? `By the throne, ${one.lean}` : `Against it, ${one.lean} of ${from}`} reasons={one.reasons} nameOf={(row) => (row.kind === "quarrel" ? `They quarrel with ${houseName(row.with)}` : "")}>
+  return <Voice name={one.name} under={`${many(one.weight)} warships${one.head ? `, led by ${one.head}` : ""}`} lean={one.lean} yes={one.stands} from={from} says={one.stands ? `By the throne, ${one.lean}` : `Against it, ${one.lean}`} reasons={one.reasons} nameOf={(row) => (row.kind === "quarrel" ? `They quarrel with ${houseName(row.with)}` : "")}>
     <label className="oh-space-line"><span>Cruisers for them</span><input type="number" min="1" max={Math.max(1, spare)} value={ships} disabled={said.busy || !now.side || !spare} onChange={(event) => setShips(Math.max(1, Math.floor(Number(event.target.value)) || 1))} /></label>
     <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || !now.side || ships > spare} onClick={() => void said.write((was) => withCruisersFor(was, one.id, ships, when))}>Give them</button>
     <p className="oh-space-under">{!now.side ? "Choose whom you back first." : !spare ? "You have no Cruisers to give. Every fleet keeps one ship." : `Each brings them ${rule("ship")} points nearer to ${sideName(now, now.side)} for ${rule("remembers")} years, and is theirs for good. You can give ${many(spare)}.`}</p>
@@ -53,7 +53,7 @@ export function HurnCard({ world, when, said, go }) {
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     <article>
       <small>Who decides</small>
-      <p>Five houses. Each weighs as much as its warships.</p>
+      <p>{`Five houses. Each weighs as much as its warships, and stands by the throne from ${rule("sworn")} of 100.`}</p>
       {now.voices.map((one) => <House key={one.id} {...{ world, when, said, now, one, spare }} />)}
     </article>
     {now.quarrels.length > 0 && <article>
