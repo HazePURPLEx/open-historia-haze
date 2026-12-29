@@ -5,7 +5,7 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, InstancedMesh, LatheGeometry, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, Quaternion, SkinnedMesh, SphereGeometry, Vector2, Vector3 } from "three";
 import { skinned } from "../../../SceneMaker/js/people/skeleton.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
-import { shaped, stuffOf } from "./shaped.js";
+import { lit, shaped, stuffOf } from "./shaped.js";
 
 /** The one build everybody has in a suit (it is made round these two), and how much higher they stand on its soles. */
 export const SHAPE = Object.freeze({ him: { height: 183, weight: 0, muscle: 0.1 }, her: { height: 173, weight: 0, muscle: 0.1 } }), SOLE = 0.03;
@@ -81,14 +81,12 @@ export const suited = (row, base, { role = "worker", dust = "#8a5a42", worn = 0.
       const it = await shaped(base, FILE), { joints } = it.near, { figure } = person, { bones } = figure.data.meta, core = bones.indexOf(CORE), off = moved(joints, figure), how = { ...as, dust, worn, bent: skinned };
       const [near, far] = [it.near, it.far].map((one, n) => { const g = fitted(one.shape, joints, bones, figure); g.setIndex(orderOf(one, as.without)); return laid(person, g, stuffOf(n ? null : it, how)); }); far.visible = false;
       const { mesh: hood, eye } = cap(person), all = [near, far, laid(person, collar(off), bent(new MeshStandardMaterial(DARK), "collar"), false), hood, ...heard(person, eye), laid(person, pane(off), paneStuff(as.glass, true), false)]; onBone(all[2].geometry, core); { const glass = all.at(-1); onBone(glass.geometry, core); glass.renderOrder = 20; glass.receiveShadow = false; glass.userData.clear = true; } for (const one of all) person.root.add(one);
-      person.bodySkin.visible = false; for (const one of Object.values(person.worn)) if (one?.mesh) one.mesh.visible = false; person.root.position.y = SOLE; person.seenFrom = (metres) => { near.visible = metres < NEAR; far.visible = !near.visible; };
+      person.bodySkin.visible = false; for (const one of Object.values(person.worn)) if (one?.mesh) one.mesh.visible = false; person.root.position.y = SOLE; person.bulk = 0.07; /* (the pouches on the belt and the plates on the thighs) */ person.seenFrom = (metres) => { near.visible = metres < NEAR; far.visible = !near.visible; };
       const dispose = person.dispose.bind(person); person.dispose = () => { for (const one of all) { one.geometry.dispose(); one.material.dispose(); } dispose(); it.done(); };
     },
   };
 };
 
-// (The place lights it on top of what it is made of.)
-const lit = (m, light) => { const own = m.onBeforeCompile, key = m.customProgramCacheKey(); light(m); const place = m.onBeforeCompile; if (place !== own) { m.onBeforeCompile = (s, r) => { own.call(m, s, r); place.call(m, s, r); }; m.customProgramCacheKey = () => `${key}-placed`; } return m; };
 // --- Those that hang ready. An empty one, its arms down: the bones of an arm turn about the shoulder, all else stays.
 const ARM = /upperarm|lowerarm|wrist|finger/, DOWN = 0.76, IN = 0.14;
 const hung = ({ shape, joints, bones, parts }) => {

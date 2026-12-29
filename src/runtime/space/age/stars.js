@@ -4,6 +4,7 @@
 // A made one has a number after its star's name (Tau Ceti II), a real one its letter (Proxima Centauri b), so that neither passes for the other.
 // A world's key is `p:<star>:<n>`, counted outwards. places.js placeAt gives one in the shape of any other place. Knows nothing of a game. Pure.
 
+import { GLASS, GLASS_SAID } from "./glassWorld.js";
 import { RED_SEA, RED_SEA_SAID } from "./redSea.js";
 import { exoticKey } from "./exotic.js";
 import { farStar } from "./farStars.js";
@@ -127,7 +128,7 @@ export const worldsOf = (one) => {
   // (One with air and water already, where there is one: the world that is the nearest to being as warm as ours, or one of its own.)
   if (one.green) { const near = rows.reduce((best, row) => (Math.abs(row.warm - 268) < Math.abs(best.warm - 268) ? row : best)), it = Math.abs(near.warm - 268) < 45 ? near : { }; if (it !== near) rows.push(it); Object.assign(it, { warm: 268, year: yearAt(one, 268), heavy: 0.9 + chance(key, "green") * 0.6, green: true }); }
   const all = rows.sort((a, b) => a.year - b.year).map(({ letter, heavy, year, warm, green }, at) => {
-    const n = at + 1, kind = green ? "green" : kindOf(one, n, heavy, warm), own = `p:${key}:${n}` === RED_SEA ? RED_SEA_SAID : null, is = own ? { ...KINDS[kind], ...own } : KINDS[kind], giant = kind === "giant", skin = kind === "rock" && warm > 380 ? "mercury" : pick(is.skin, chance(key, n, "skin")), finds = [...is.finds].sort((a, b) => chance(key, n, a) - chance(key, n, b)).slice(0, 2);
+    const n = at + 1, kind = green ? "green" : kindOf(one, n, heavy, warm), own = { [RED_SEA]: RED_SEA_SAID, [GLASS]: GLASS_SAID }[`p:${key}:${n}`] || null, is = own ? { ...KINDS[kind], ...own } : KINDS[kind], giant = kind === "giant", skin = kind === "rock" && warm > 380 ? "mercury" : pick(is.skin, chance(key, n, "skin")), finds = [...is.finds].sort((a, b) => chance(key, n, a) - chance(key, n, b)).slice(0, 2);
     return Object.freeze({
       key: `p:${key}:${n}`, name: `${one.name} ${letter || NUMBERS[at]}`, star: key, n, real: Boolean(letter), kind, year, warm: Math.round(warm), heavy,
       hard: is.hard, lands: is.lands, sites: Object.freeze([is.lands]), finds: Object.freeze(finds), says: is.says, about: `${sizeSaid(heavy, giant)}. Its year is ${yearSaid(year)}.`,
