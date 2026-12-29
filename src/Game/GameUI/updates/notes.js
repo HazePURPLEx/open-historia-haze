@@ -92,6 +92,13 @@ const NEW_UPDATES = [
         "Close the small card beside a planet and a press on that planet brings it back.",
       ],
     }, {
+      title: "Know what comes next in space",
+      items: [
+        "The solar system's small card says what you need next. Press it and you are where it is done.",
+        "Earth stands at the top left wherever you are in space: one press and you are home.",
+        "A world you can't go to yet lists what it takes, with the time or the price of each step, and one button does the next.",
+      ],
+    }, {
       title: "Closer to hand",
       items: [
         "Phone, People and Actions stand beside Menu again. The maps and the Advisor stand at the bottom right.",
