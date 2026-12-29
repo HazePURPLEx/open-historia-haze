@@ -4,7 +4,7 @@
 import { DataArrayTexture, DataUtils, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, RGFormat, UnsignedByteType } from "three";
 
 /** The rooms there are, in the order they lie upon each other. */
-export const ROOMS = Object.freeze(["living"]);
+export const ROOMS = Object.freeze(["living", "kitchen", "bedroom", "study"]);
 const FROM = `${import.meta.env?.BASE_URL || "/"}space-age/rooms/`, SIDE = 768, EYES = 3;
 const pile = (data, side) => { const fine = data instanceof Uint16Array, map = new DataArrayTexture(data, side, side, data.length / (side * side * (data instanceof Uint16Array ? 2 : 4))); map.format = fine ? RGFormat : RGBAFormat; map.type = fine ? HalfFloatType : UnsignedByteType; map.magFilter = LinearFilter; map.minFilter = LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true; return map; };
 /** What every material with windows hangs on: the same for all. `roomSkins`: its colours, and what its lamps throw on them; `roomDepths`: how deep in the room a dot lies, and what the day throws on it. */
@@ -15,9 +15,10 @@ const pixels = async (name, wide) => { const answer = await fetch(`${FROM}${name
 /** Fetches them, once. Without them a window is drawn plainer, so it never fails. */
 export const homeRoomsReady = () => {
   if (typeof document === "undefined") return Promise.resolve(false);
-  coming ??= Promise.all(ROOMS.flatMap((room) => Array.from({ length: EYES }, (_, eye) => `${room}-${eye}`)).map(async (name) => Promise.all([pixels(`${name}-colour`, SIDE), pixels(`${name}-light`, SIDE * 2), pixels(`${name}-near`, SIDE)]))).then((all) => {
+  coming ??= Promise.all(ROOMS.flatMap((room) => Array.from({ length: EYES }, (_, eye) => `${room}-${eye}`)).map(async (name) => Promise.all([pixels(`${name}-colour`, SIDE), pixels(`${name}-light`, SIDE * 2), pixels(`${name}-near`, SIDE)]))).then(async (all) => {
     const size = SIDE * SIDE, skins = new Uint8Array(size * 4 * all.length), depths = new Uint16Array(size * 2 * all.length), half = Uint16Array.from({ length: 2048 }, (_, n) => DataUtils.toHalfFloat(n / 2047));
-    all.forEach(([colour, light, near], n) => { for (let y = 0; y < SIDE; y += 1) for (let x = 0; x < SIDE; x += 1) { const to = n * size + (SIDE - 1 - y) * SIDE + x, from = (y * SIDE + x) * 4, row = (y * SIDE * 2 + x) * 4; skins[to * 4] = colour[from]; skins[to * 4 + 1] = colour[from + 1]; skins[to * 4 + 2] = colour[from + 2]; skins[to * 4 + 3] = light[row + SIDE * 4]; depths[to * 2] = half[near[from] * 8 + (near[from + 1] >> 5)]; depths[to * 2 + 1] = half[light[row] * 8]; } });
+    // (One after the other with a breath between them, so that nothing stands still for it.)
+    for (const [n, [colour, light, near]] of all.entries()) { await new Promise((go) => { setTimeout(go, 0); }); for (let y = 0; y < SIDE; y += 1) for (let x = 0; x < SIDE; x += 1) { const to = n * size + (SIDE - 1 - y) * SIDE + x, from = (y * SIDE + x) * 4, row = (y * SIDE * 2 + x) * 4; skins[to * 4] = colour[from]; skins[to * 4 + 1] = colour[from + 1]; skins[to * 4 + 2] = colour[from + 2]; skins[to * 4 + 3] = light[row + SIDE * 4]; depths[to * 2] = half[near[from] * 8 + (near[from + 1] >> 5)]; depths[to * 2 + 1] = half[light[row] * 8]; } }
     const old = [homeRooms.roomSkins.value, homeRooms.roomDepths.value]; homeRooms.roomSkins.value = pile(skins, SIDE); homeRooms.roomDepths.value = pile(depths, SIDE); homeRooms.furnished.value = 1; for (const one of old) one.dispose(); return true;
   }).catch((error) => { console.warn("The rooms didn't come", error); coming = null; return false; });
   return coming;

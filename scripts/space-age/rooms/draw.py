@@ -4,8 +4,9 @@ Writes <room>-<eye>-day.exr (what comes in by the window) and <room>-<eye>-night
 An eye sees just the opening: a dot of the picture is where the line from the eye to a point of the room goes through the window. There are three (EYES in made.py), so that a side of a thing which one can't see is seen by another."""
 import sys, os, importlib
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+name, out = sys.argv[1:3]; os.environ["ROOM"] = name  # (made.py goes by it: an office is wider than a room of a home)
 from made import *
-name, out = sys.argv[1:3]; which = sys.argv[5] if len(sys.argv) > 5 else "012"; across, rays = int(sys.argv[3]) if len(sys.argv) > 3 else 768, int(sys.argv[4]) if len(sys.argv) > 4 else 160
+which = sys.argv[5] if len(sys.argv) > 5 else "012"; across, rays = int(sys.argv[3]) if len(sys.argv) > 3 else 768, int(sys.argv[4]) if len(sys.argv) > 4 else 160
 s = fresh(); importlib.import_module(name).room()
 c = bpy.data.cameras.new("eye"); c.sensor_fit = "VERTICAL"; c.sensor_height = 24; eye = bpy.data.objects.new("eye", c); bpy.context.collection.objects.link(eye); eye.rotation_euler = (math.pi / 2, 0, 0); s.camera = eye
 s.render.resolution_x, s.render.resolution_y = round(across * W / H), across; s.cycles.samples = rays; s.cycles.use_denoising = True; s.cycles.max_bounces = 7; s.cycles.sample_clamp_indirect = 6; s.render.threads_mode = "AUTO"; s.view_settings.view_transform = "Raw"; s.render.image_settings.media_type = "MULTI_LAYER_IMAGE"; s.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"; bpy.context.view_layer.use_pass_z = True
