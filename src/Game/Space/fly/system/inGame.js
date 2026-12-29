@@ -34,7 +34,7 @@ export const createRoaming = ({ today, looks, towns, hour, write, onAway, onHere
   let place = null, begun = "", way = null, since = 0, wants = "", sure = 0, bound = "", due = "", here = "", busy = false, seen = {}, stands = null;
   // (Every number of it is on the Rules & AI page: SPACE_WAY.)
   const say = (id) => ruleNumber(today().world, id);
-  const now = () => diffGameDays(begun, timeNow().date) + partOfDay(), drive = () => place?.system.drive, without = () => goneWorlds(today().world).filter(roundTheSun).sort();
+  const now = () => diffGameDays(begun, timeNow().date) + partOfDay(), drive = () => place?.system.drive, without = (to) => goneWorlds(today().world).filter((one) => roundTheSun(one) && one !== to).sort();
   const ballAt = (key) => place.system.ballsOf(key)[0], daysTo = (key, at) => Math.max(2, Math.ceil(drive().daysTo(ballAt(key), at)));
   const slow = () => { way?.leave(); way = null; }, lag = ({ date }) => Math.max(0, diffGameDays(date, timeNow().date));
   // (The save may be some days behind the clock on the screen while time goes quickly.)
@@ -55,7 +55,7 @@ export const createRoaming = ({ today, looks, towns, hour, write, onAway, onHere
     get bound() { return this.between ? bound : ""; }, daysTo: (key, at) => daysTo(key, at),
     /** The place for createFly or its arrive(), with him at a world of it: over a spot of it, { lng, lat }, or the first of his places there; or before the harbour of the station `docked`, where his ship lay in it. */
     async open(to, spot = null, docked = "") {
-      const at = { place: to, lng: spot?.lng, lat: spot?.lat }, gone = without(); stands = spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null; slow(); bound = ""; here = to; wants = "";
+      const at = { place: to, lng: spot?.lng, lat: spot?.lat }, gone = without(to); stands = spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null; slow(); bound = ""; here = to; wants = "";
       if (this.on && gone.join() === place.without) { await place.system.ready(to); Object.assign(place.begin, place.system.comeTo(at)); place.from = docked; return place; }
       begun = timeNow().date; const its = createSystem({ date: begun, now, across: (km) => { const { world } = today(), { date } = timeNow(); return takesNoTime(world, date) ? 0 : daysByHand(engineByHand(world, date), km, { rocket: say("w-rocket"), nuclear: say("w-nuclear") }); }, dials: () => dialsOf(say), looks, towns, hour, without: gone, at }); its.without = gone.join(); its.from = docked; await its.first; place = its; return its;
     },
