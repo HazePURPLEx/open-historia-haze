@@ -1,8 +1,8 @@
 /*! Open Historia — what the Hurn build with: cooled lava, cast iron, horn and fire, in a canyon of red rock © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // More kinds for ../stuff.js (its `extra`). The only light but the sun is fire. Deep in the canyon little of the sky is seen, and what the forge pours down the street lights the walls.
-import { ShaderChunk } from "three";
+import { DataTexture, FloatType, RGBAFormat, ShaderChunk } from "three";
 import { marks } from "./marks.js";
-import { STOREY, TOP } from "./plan.js";
+import { CITY, PANE, PANES, STOREY, STOREYS, TOP } from "./plan.js";
 
 /** `rock`: the canyon's own, cut smooth and hollowed out under the holds; `ground`: its floor; `stone`: columns of cooled lava; `rooms`: the same with cracks left open to see out of; `iron`: cast or hammered; `plate`: the same under lacquer; `horn`: ringed, like their own; `fire`: what glows; `cloth`; `paving`. */
 export const HOLD_KIND = Object.freeze({ rock: 200, ground: 201, stone: 202, rooms: 203, iron: 204, plate: 205, horn: 206, fire: 207, cloth: 208, paving: 209 });
@@ -14,8 +14,12 @@ const LAYERS = [
   [44, 0.4, [0.27, 0.085, 0.04], [0.47, 0.165, 0.062]], [70, 0.3, [0.19, 0.055, 0.028], [0.39, 0.135, 0.06]], [28, 0.55, [0.42, 0.2, 0.105], [0.58, 0.31, 0.16]],
   [38, 0.42, [0.16, 0.046, 0.026], [0.36, 0.11, 0.046]], [60, 0.36, [0.25, 0.075, 0.034], [0.45, 0.18, 0.09]], [26, 0.5, [0.12, 0.036, 0.022], [0.27, 0.078, 0.036]],
 ];
+// The windows in the rock for the shader, two places to a metre along the canyon, a row for each storey of the west wall and then of the east: [the middle of the nearest window, stretch, luck, whether there is one].
+const ROWS = STOREYS.reduce((sum, [, many]) => sum + many, 0), LONG = (CITY[1] - CITY[0]) * 2, panes = { value: null };
+{ const all = new Float32Array(LONG * ROWS * 2 * 4); for (const { side, row, z, stretch, luck } of PANES) { const at = (z - CITY[0]) * 2, far = (PANE.half / stretch + 0.5) * 2; for (let i = Math.max(0, Math.floor(at - far)); i < Math.min(LONG, at + far); i += 1) { const o = ((row + (side > 0 ? ROWS : 0)) * LONG + i) * 4; if (!all[o + 3] || Math.abs(i + 0.5 - at) < Math.abs(i + 0.5 - (all[o] - CITY[0]) * 2)) all.set([z, stretch, luck, 1], o); } } panes.value = new DataTexture(all, LONG, ROWS * 2, RGBAFormat, FloatType); panes.value.needsUpdate = true; }
+const ROW = STOREYS.reduceRight((rest, [from, many], n) => { const before = STOREYS.slice(0, n).reduce((sum, one) => sum + one[1], 0), own = `vec2(${before}.,${from.toFixed(1)})+min(${many - 1}.,floor((q.y-${from.toFixed(1)})/${PANE.high.toFixed(1)}))*vec2(1.,${PANE.high.toFixed(1)})`; return rest ? `(q.y<${STOREYS[n + 1][0].toFixed(1)}?${own}:${rest})` : own; }, "");
 const FIRE = "vec3(1.,.42,.11)";
-const HEAD = `uniform float forge,marked;uniform sampler2D rockSkin,rockBumps,deckSkin,relief,cracks;varying vec3 vHouse;
+const HEAD = `uniform float forge,marked;uniform highp sampler2D panes;uniform sampler2D rockSkin,rockBumps,deckSkin,relief,cracks;varying vec3 vHouse;
 float grey(vec3 v){return dot(v,vec3(.30,.55,.15));}
 vec3 photo(sampler2D m,vec2 p){vec3 v=texture2D(m,p).rgb;return v*v;}
 vec2 rockLean(vec2 p){return -(texture2D(rockBumps,p).rg*2.-1.)*marked;}
@@ -47,11 +51,13 @@ if(k==200.){
  if(luck>.02&&side_>.6){
   // Dressed by hand: long strokes of the chisel, and galleries hollowed out, storey over storey, pillars left standing between them.
   float cut_=smoothstep(.35,.8,luck);float st_=sin((e.x*.9+e.y*.5)*13.+t1.r*8.)*close;c=mix(c,c*(1.+.10*st_)+vec3(.02,.008,.005),cut_);lean+=vec2(.12,.07)*st_*cut_;
-  float W=5.4,H_=6.4;vec2 g_=vec2(e.x/W,(vAt.y+.8)/H_),id=floor(g_),f=(fract(g_)-vec2(.5,0.))*vec2(W,H_);float zone=smoothstep(.40,.52,texture2D(grain,vec2(id.x*.031+an.x,id.y*.17)).r)*step(.7,luck)*step(1.,id.y),r=dice(id+3.7),hw=1.75,sp=3.0;
-  float arch=f.y>sp?length(vec2(abs(f.x)+2.2,f.y-sp))-(2.2+hw):max(abs(f.x)-hw,.9-f.y),lx=1.-smoothstep(.4,2.5,px);
-  if(zone>.5&&arch<.42){float fr=smoothstep(.0,-.05-px,arch);vec3 d=vec3(an.x>an.z?look.z:look.x,look.y,max(.05,-dot(look,N)));
-   vec2 at_=f+d.xy/d.z*2.6;float back=max(abs(at_.x)-W*.72,at_.y-5.);vec3 in_=mix(vec3(.075,.026,.015),vec3(.030,.013,.010),smoothstep(0.,1.5,back))*(.6+.8*t2.r);float fire_=step(.55,r)*exp(-pow(length((at_-vec2((r-.75)*3.,1.5))*vec2(.8,.6)),2.)*.55);vec3 gl=${FIRE}*vec3(1.,.8,.7)*(fire_*.95+step(.55,r)*.05);gl*=.8+.25*sin(seconds*(3.+4.*r)+id.x*7.);
-   c=mix(c*(.62+.3*smoothstep(.42,.2,arch)),in_,fr*lx);glow+=gl*fr*mix(.35,1.,lx);c=mix(c,vec3(.06,.03,.022),(1.-lx)*.45*fr);lean*=1.-fr;}}}
+  // (Which window is nearest is worked out beforehand, plan.js PANES, so that each is cut whole: its middle along the canyon, how far the wall is stretched there, its luck, and whether there is one.)
+  vec2 row=${ROW};vec4 pane=q.y<${STOREYS[0][0].toFixed(1)}||q.x<${CITY[0]}.||q.x>=${CITY[1]}.?vec4(0.):texelFetch(panes,ivec2(int((q.x-(${CITY[0]}.))*2.),int(row.x)+(vAt.x>axisAt(vAt.z)?${ROWS}:0)),0);
+  if(pane.w>.5){float r=pane.z,hw=1.75,sp=2.6;vec2 f=vec2((q.x-pane.x)*pane.y,q.y-row.y);
+   float arch=f.y>sp?length(vec2(abs(f.x)+2.2,f.y-sp))-(2.2+hw):max(abs(f.x)-hw,.9-f.y),lx=1.-smoothstep(.4,2.5,px);
+   if(arch<.42){float fr=smoothstep(.0,-.05-px,arch);vec3 al=normalize(cross(vec3(0.,1.,0.),N));al*=al.z<0.?-1.:1.;vec3 d=vec3(dot(look,al),look.y,max(.05,-dot(look,N)));
+    vec2 at_=f+d.xy/d.z*2.6;float back=max(abs(at_.x)-3.9,at_.y-5.);vec3 in_=mix(vec3(.075,.026,.015),vec3(.030,.013,.010),smoothstep(0.,1.5,back))*(.6+.8*t2.r);float fire_=step(.55,r)*exp(-pow(length((at_-vec2((r-.75)*3.,1.5))*vec2(.8,.6)),2.)*.55);vec3 gl=${FIRE}*vec3(1.,.8,.7)*(fire_*.95+step(.55,r)*.05);gl*=.8+.25*sin(seconds*(3.+4.*r)+r*70.);
+    c=mix(c*(.62+.3*smoothstep(.42,.2,arch)),in_,fr*lx);glow+=gl*fr*mix(.35,1.,lx);c=mix(c,vec3(.06,.03,.022),(1.-lx)*.45*fr);lean*=1.-fr;}}}}
 else if(k==201.){vec4 t1=TRI(.021,.2),t2=TRI(.11,.6);c=vec3(.255,.118,.066);c=mix(c,vec3(.175,.076,.045),smoothstep(.30,.70,t1.r));c*=.70+.45*t2.r+.25*(fine.g-.4);float peb=smoothstep(.62,.70,texture2D(grain,g*1.3).r)*close;c=mix(c,vec3(.10,.045,.032)*(.7+fine.g),peb*.8);{vec3 p1=photo(rockSkin,g/4.1),p2=photo(rockSkin,g.yx/13.);float r1=grey(p1)/.16,r2=grey(p2)/.16;c*=mix(1.,(.45+.55*r1)*(.55+.45*r2),marked);lean+=rockLean(g/4.1)*.45;c=mix(c,vec3(.050,.030,.024)*(.5+r1),smoothstep(.52,.72,texture2D(grain,g*.083+.21).r*.6+texture2D(grain,g*.31).r*.4)*.55);}lean+=(t2.ba-.5)*.7;rough_=1.;bump_=1.1;}
 else if(k==202.||k==203.){
  // Columns of cooled lava (organ.js): u from one edge of a side to the other, v metres up. Worn at the edges, cracked across, scorched; and where the fire under the city finds a way, it shows in the joints and in cracks that branch over many columns.
@@ -123,7 +129,7 @@ const DIRECT = "#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )", SUNS = Shad
 /** Goes on over createStuff's own: the lacquer only of plates, cloth in the wind, the two shadows, and what little of the sky is seen down there. */
 export const layMore = (material) => {
   const lay = material.onBeforeCompile; material.onBeforeCompile = (s, renderer) => {
-    lay(s, renderer); Object.assign(s.uniforms, marks); s.vertexShader = s.vertexShader.replace("vTint*=instanceColor;", "vHouse=instanceColor;").replace("vTint=tint;", "vTint=tint;vHouse=vec3(1.);").replace("#include <common>", "#include <common>\nuniform float seconds;varying vec3 vHouse;").replace("#include <begin_vertex>", "#include <begin_vertex>\nif(abs(stuff.x-208.)<.5){float w=stuff.w*.035;transformed+=normal*(sin(seconds*1.3+stuff.w*.4+position.x*.7+position.z*.7)*w+sin(seconds*2.9+stuff.w*.9)*w*.3);}");
+    lay(s, renderer); Object.assign(s.uniforms, marks, { panes }); s.vertexShader = s.vertexShader.replace("vTint*=instanceColor;", "vHouse=instanceColor;").replace("vTint=tint;", "vTint=tint;vHouse=vec3(1.);").replace("#include <common>", "#include <common>\nuniform float seconds;varying vec3 vHouse;").replace("#include <begin_vertex>", "#include <begin_vertex>\nif(abs(stuff.x-208.)<.5){float w=stuff.w*.035;transformed+=normal*(sin(seconds*1.3+stuff.w*.4+position.x*.7+position.z*.7)*w+sin(seconds*2.9+stuff.w*.9)*w*.3);}");
     s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", SUNS).replace("#include <aomap_fragment>", "{float seen_=openTo(vAt,N);reflectedLight.indirectDiffuse*=seen_;reflectedLight.indirectSpecular*=seen_*seen_;reflectedLight.indirectDiffuse+=material.diffuseContribution*(thrown(vAt,N)+BOUNCE*(1.25-seen_));}").replace("BOUNCE", "vec3(.60,.34,.21)*airy.y*sunTint.r");
   }; const key = material.customProgramCacheKey; material.customProgramCacheKey = () => `${key()}-hold`; return material;
 };

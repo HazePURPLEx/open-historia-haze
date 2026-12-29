@@ -47,6 +47,19 @@ export const profile = (z, side) => {
 /** The inner end of a ledge at z: [x, y] where the wall behind the houses begins, and how deep the ledge is. */
 export const ledgeAt = (z, side, level) => { const row = profile(z, side), [front, y] = row[level * 2 + 1], [back] = row[level * 2 + 2], foot = half(z) - bulge(z, side); return { y, front: axis(z) + side * (foot + front), back: axis(z) + side * (foot + back), deep: back - front }; };
 
+/** The windows cut into the rock under the ledges: { side, row, z, y (where its storey begins), stretch (metres along the wall to one metre of z), luck }. A window is cut whole or not at all: only where the wall is dressed over all its width and runs straight there. `PANE`: half the width of a window with its rim, and how far they stand apart. */
+export const PANE = Object.freeze({ half: 2.2, apart: 5.6, high: 6.2 });
+/** Their storeys, under each ledge: [where the lowest begins, how many]; each is PANE.high. */
+export const STOREYS = Object.freeze([[5.4, 4], [34.5, 6], [78.5, 6]].map((one) => Object.freeze(one)));
+export const PANES = Object.freeze([-1, 1].flatMap((side) => STOREYS.flatMap(([from, many], level) => Array.from({ length: many }, (_, n) => [from + n * PANE.high, STOREYS.slice(0, level).reduce((all, one) => all + one[1], n)]).flatMap(([y, row]) => {
+  const face = (z) => { const line = profile(z, side), [o0, y0] = line[level * 2], [o1, y1] = line[level * 2 + 1]; return axis(z) + side * (half(z) - bulge(z, side) + mix(o0, o1, (y + 1.6 - y0) / (y1 - y0))); }, out = [];
+  for (let z = CITY[0] + 6; z < CITY[1] - 6;) {
+    const lean = (face(z + 1) - face(z - 1)) / 2, stretch = Math.hypot(1, lean), w = (PANE.half + 0.4) / stretch, here = face(z), straight = [-1, -0.5, 0.5, 1].every((t) => Math.abs(face(z + t * w) - here - lean * t * w) < 0.2), dressed = [-1, 0, 1].every((t) => built(z + t * w, side, level) > 0.985);
+    if (straight && dressed && cloud(z / 26, row * 0.83, 361 + side, 2) > 0.43) out.push(Object.freeze({ side, row, z, y, stretch, luck: hash(Math.round(z), row, 362 + side) })); z += PANE.apart / stretch;
+  }
+  return out;
+}))));
+
 /** Everything that stands on the ledges, shoulder to shoulder: { kind, x, y, z, turn (which way its front looks), s, hex, luck }. Kinds: parts.js `holdHouses`. */
 export const WIDTHS = Object.freeze([11, 17, 9, 13, 21, 7.5]);
 export const LEDGE_HOUSES = Object.freeze(HOLDS.flatMap((hold, h) => hold.on.flatMap((level) => {
