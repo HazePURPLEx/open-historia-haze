@@ -21,17 +21,21 @@ const stones = (shape, material, room, shade) => {
 export const MOST_GRASS = 14000;
 /** Grass gets thinner and lower towards the edge of what is drawn round x, z, so that it has no edge. */
 export const thinned = (x, z) => (one) => { const k = 1 - step(12, 34, Math.hypot(one.x - x, one.z - z)); return hash(one.id, 9, 88) > k * 1.15 ? null : k > 0.95 ? one : { ...one, tall: one.tall * (0.35 + 0.65 * k), r: one.r * (0.6 + 0.4 * k) }; };
+/** What strewn.js is told of a world with a theme of its own (runtime/space/age/worldThemes.js). */
+export const themed = (theme) => (theme ? { woods: theme.woods, shrubs: theme.bushes, reeds: Boolean(theme.bog) } : {});
 const split = (rows, n) => { const out = Array.from({ length: n }, () => []); for (const one of rows) out[one.id % n].push(one); return out; };
 
 /**
  * `all`, `stuff`: what the rest of the picture is drawn with (scene.js); `look`: groundLook.js lookOf(); `height`, `sea`, `bars`, `seed`, `keepOff`: strewn.js.
+ * `theme`: worldThemes.js, or null.
  * Put `meshes` in the scene and call `near(x, z)` before each picture; `clear(x, z, r)` keeps him out of the stones.
  */
-export const createOutdoors = ({ all, stuff, look, height, sea, bars, seed = 0, keepOff, green: grows, ms = 2.5 }) => {
-  let strewn = createStrewn({ height, sea, bars, seed, keepOff, green: grows }), { fields } = strewn; const rocky = rockStuff(all, look), held = [rocky], meshes = [], keep = (one) => { held.push(one.mesh); meshes.push(one.mesh); return one; };
+export const createOutdoors = ({ all, stuff, look, height, sea, bars, seed = 0, keepOff, green: grows, theme = null, ms = 2.5 }) => {
+  const how = themed(theme);
+  let strewn = createStrewn({ height, sea, bars, seed, keepOff, green: grows, ...how }), { fields } = strewn; const rocky = rockStuff(all, look), held = [rocky], meshes = [], keep = (one) => { held.push(one.mesh); meshes.push(one.mesh); return one; };
   const whole = [1, 2, 3, 4].map((n) => rock(n, 4)), plain = [1, 2, 3, 4].map((n) => rock(n, 1)); held.push(...whole, ...plain);
   const close = whole.map((shape) => keep(stones(shape, rocky, 160, true))), away = plain.map((shape) => keep(stones(shape, rocky, 1400, false))), tiny = plain.map((shape) => keep(stones(shape, rocky, 1200, true)));
-  const green = fields.trees && createTreeShapes(all), blades = fields.trees && createGrassShape(all), wood = green?.whole.map((kind) => ({ wood: keep(many(kind.wood, stuff, 260, { plain: true })), leaves: keep(many(kind.leaves, green.leafy, 260)) })), balls = green && keep(many(green.far, green.leafy, 9000, { shade: false, tone: 0.8 })), low = green && keep(many(green.bush, green.leafy, 1500, { shade: false })), grass = blades && keep(many(blades.shape, blades.material, MOST_GRASS, { shade: false, tone: 0.8 })); if (green) held.push(green, blades);
+  const green = fields.trees && createTreeShapes(all), blades = fields.trees && createGrassShape(all, theme), wood = green?.whole.map((kind) => ({ wood: keep(many(kind.wood, stuff, 260, { plain: true })), leaves: keep(many(kind.leaves, green.leafy, 260)) })), balls = green && keep(many(green.far, green.leafy, 9000, { shade: false, tone: 0.8 })), low = green && keep(many(green.bush, green.leafy, 1500, { shade: false })), grass = blades && keep(many(blades.shape, blades.material, MOST_GRASS, { shade: false, tone: 0.8 })); if (green) held.push(green, blades);
   let last = null, busy = true, fine = null, hole = null; const from = (rows, x, z, reach) => { const near = [], far = []; for (const one of rows) (Math.hypot(one.x - x, one.z - z) < reach ? near : far).push(one); return [near, far]; };
   const draw = (x, z) => {
     const [near, far] = from([...fields.middle.round(x, z), ...fields.big.round(x, z)], x, z, 70); split(near, 4).forEach((rows, k) => close[k].fill(rows)); split(far, 4).forEach((rows, k) => away[k].fill(rows));
@@ -41,7 +45,7 @@ export const createOutdoors = ({ all, stuff, look, height, sea, bars, seed = 0, 
   return {
     meshes, get strewn() { return strewn; }, rocky,
     /** He is counted from another place now: the same things drawn, set down by its ground. (What createStrewn takes, but `bars`.) */
-    from(where) { strewn = createStrewn({ bars, ...where }); strewn.hole = hole; ({ fields } = strewn); last = fine = null; busy = true; },
+    from(where) { strewn = createStrewn({ bars, ...where, ...how }); strewn.hole = hole; ({ fields } = strewn); last = fine = null; busy = true; },
     /** Goes on working out what stands round x, z, for so many milliseconds more than `near` does by itself. */
     ahead(x, z, more) { if (busy) strewn.work(x, z, performance.now() + more, () => performance.now()); },
     /** Where something has come down: { x, z, r }, or null. No stone and nothing that grows is in its way there, but for grass. */

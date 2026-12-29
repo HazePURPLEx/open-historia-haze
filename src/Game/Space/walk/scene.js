@@ -2,14 +2,16 @@
 // The city comes from plan.js, its land from the same sums as the map of space (ground/land.js), in metres.
 import { wildOn } from "../../../runtime/space/age/lifeWild.js";
 import { overgrown } from "../../../runtime/space/age/swampWorld.js";
+import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { AmbientLight, BufferAttribute, BufferGeometry, Color, DirectionalLight, DoubleSide, Group, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, Matrix4, Mesh, MeshStandardMaterial, PCFShadowMap, PerspectiveCamera, Quaternion, Scene, ShaderMaterial, Vector3, WebGLRenderer } from "three";
 import { coldOf, hash, heightOn, landNet, MIDDLE, mix, ringsOf, seaOf, step, treeNow, treeSpots } from "../ground/land.js";
 import { landOf, soilOf } from "../ground/soils.js";
 import { airOf, createSky, FAR, SKY } from "./air.js";
+import { createBogLand } from "./bogLand.js";
 import { domeParts, doorShape, makeCity, sideOf } from "./city.js";
 import { createFinish } from "./finish.js";
 import { createGrass, createGreen } from "./green.js";
-import { createHeavens } from "./heavensOn.js";
+import { createHeavens, throughOf } from "./heavensOn.js";
 import { DOOR } from "./locks.js";
 import { heightHere, METRES, toMap } from "./plan.js";
 import { builder, KIND } from "./shapes.js";
@@ -63,16 +65,16 @@ export const makeWalk = function* ({ canvas, city, place = "mars", seed = 0, nea
   if (!on) heavens?.place(); const sky = createSky(all, heavens || {}), around = 1.7 - 0.85 * all.airy.value.x; let env = sky.around(renderer); scene.environment = env.texture; scene.environmentIntensity = around; scene.add(sky.mesh, town);
   const light = new DirectionalLight(all.sunTint.value, 0); const bright = (5 + 1.8 * all.airy.value.x); light.intensity = bright * step(0, 12, sun[0]); light.castShadow = true; light.shadow.mapSize.set(4096, 4096); light.shadow.bias = -0.0002; light.shadow.normalBias = 0.06; scene.add(light, light.target); const dim = new AmbientLight(0xffffff, 0); scene.add(dim); // (What the ground gives back where no sky does, and the stars by night.)
   const dimAt = (bare, night) => { dim.color.setRGB(0.5 * bare + 0.2 * night, 0.48 * bare + 0.26 * night, 0.46 * bare + 0.38 * night); dim.intensity = 0.5; }; if (!open) dimAt((1 - airy) * step(0, 12, sun[0]) * 2, 0);
-  yield; const land = open || (yield* createLand({ city, place, seed, near })); if (!open) { const ground = new Mesh(land.shape, landStuff(all, soil, overgrown(place, bars), sea, rim)); if (rim) ground.renderOrder = -5; ground.receiveShadow = true; scene.add(ground); held.push(ground.material, land.shape); }
+  yield; const theme = themeOf(place), land = open || (yield* createLand({ city, place, seed, near })), bog = !open && theme?.bog ? createBogLand({ land: { ...land }, line: Array.from(land.net.line, (v) => (v - MIDDLE.x) * METRES), sea: heightHere(sea), all, soil, bars: overgrown(place, bars), theme, highOf: heightHere }) : null; if (bog) { land.at = bog.at; bog.near(eye.x, eye.z); scene.add(bog.group); held.push(bog); } else if (!open) { const ground = new Mesh(land.shape, landStuff(all, soil, overgrown(place, bars), sea, rim)); if (rim) ground.renderOrder = -5; ground.receiveShadow = true; scene.add(ground); held.push(ground.material, land.shape); }
   const { parts, trees, lawns, lights, lamps: streetLamps } = yield* makeCity(city), under = new Set(city.domes.map((one) => one.at)); for (const one of parts) { const mesh = new Mesh(one.shape, under.has(one.at) ? stuff : outside); mesh.castShadow = mesh.receiveShadow = true; town.add(mesh); held.push(one.shape); }
   const put = new Matrix4(), dome = domeParts(city); if (dome) { const round = createStuff({ ...all, sandy: { value: dry * 0.55 } }, { open: true }), ways = new InstancedBufferAttribute(Float32Array.from(city.domes, ({ at }) => city.ways.reduce((sum, one) => sum + (one.from === at ? 2 ** sideOf(one.turn) : one.to === at ? 2 ** sideOf(one.turn + Math.PI) : 0), city.locks.reduce((sum, one) => sum + (one.at === at ? 2 ** sideOf(one.turn) : 0), 0))), 1), frame = new InstancedMesh(dome.frame, round, city.domes.length), panes = new InstancedMesh(dome.glass, paneStuff(all), city.domes.length); for (const shape of [dome.frame, dome.glass]) shape.setAttribute("ways", ways); city.domes.forEach((one, n) => { put.makeTranslation(one.x, 0, one.z); frame.setMatrixAt(n, put); panes.setMatrixAt(n, put); }); frame.castShadow = true; frame.receiveShadow = true; frame.frustumCulled = panes.frustumCulled = false; panes.renderOrder = 5; town.add(frame, panes); held.push(dome.frame, dome.glass, panes.material, round); }
   // The doors of the locks: two to each, the dome's and the street's.
   const doors = city.locks.length ? new InstancedMesh(doorShape(), outside, city.locks.length * 2) : null, turned = new Matrix4(), doorsAt = (locks) => locks.forEach(({ x, z, turn, open }, n) => [-DOOR, DOOR].forEach((l, k) => doors.setMatrixAt(n * 2 + k, put.makeTranslation(x + Math.cos(turn) * l, -3.25 * (open?.[k] || 0), z + Math.sin(turn) * l).multiply(turned.makeRotationY(-turn))))); if (doors) { doorsAt(city.locks); doors.castShadow = doors.receiveShadow = true; doors.frustumCulled = false; town.add(doors); held.push(doors.geometry, doors); }
-  if (sea > -8 && !open) { const b = builder(), y = heightHere(sea), w = 4600; b.quad([[-w, y, w], [w, y, w], [w, y, -w], [-w, y, -w]], KIND.water, "#ffffff"); const shape = b.done(), mesh = new Mesh(shape, rim ? createStuff(all, { rim }) : stuff); if (rim) mesh.renderOrder = -4; mesh.receiveShadow = true; scene.add(mesh); held.push(shape); }
+  if (sea > -8 && !open && !bog) { const b = builder(), y = heightHere(sea), w = 4600; b.quad([[-w, y, w], [w, y, w], [w, y, -w], [-w, y, -w]], KIND.water, "#ffffff"); const shape = b.done(), mesh = new Mesh(shape, rim ? createStuff(all, { rim }) : stuff); if (rim) mesh.renderOrder = -4; mesh.receiveShadow = true; scene.add(mesh); held.push(shape); }
   const strange = wildOn(place).plants.length > 0; // (Fewer of the ordinary ones where strange ones grow: life/wild/.)
-  yield; const forest = bars.life > 0.05 && !open ? treeSpots(land.net, seed, 12.5).flatMap((one) => { const much = strange && hash(Math.round(one.x * 9), Math.round(one.y * 9), 5) > 0.3 ? 0 : treeNow(one, bars.life, sea), x = (one.x - MIDDLE.x) * METRES, z = (one.y - MIDDLE.y) * METRES; if (!much || land.beside(x, z) < 14) return []; const r = one.r * METRES * much * 0.72 * (0.6 + 0.8 * hash(Math.round(one.x * 9), Math.round(one.y * 9), 6)); return [{ x, z, y: land.at(x, z), r }]; }) : [];
-  yield; const green = createGreen(all, stuff, { trees, forest }); town.add(...green.meshes); held.push(green);
-  yield; const grassy = lawns.map((m) => { const spots = []; for (let n = 0; n < 9000 * fine; n += 1) { const a = hash(n, 1, 71) * 6.283, r = Math.sqrt(hash(n, 2, 71)) * 53, x = m.x + Math.cos(a) * r, z = m.z + Math.sin(a) * r; if (Math.hypot(x - m.x - 14, z - m.z + 7) > 26) spots.push({ x, z }); } const grass = createGrass(all, spots); town.add(grass.mesh); held.push(grass); return { ...m, mesh: grass.mesh }; });
+  yield; const forest = bars.life > 0.05 && !open && !(theme?.woods === 0) ? treeSpots(land.net, seed, 12.5).flatMap((one) => { const much = strange && hash(Math.round(one.x * 9), Math.round(one.y * 9), 5) > 0.3 ? 0 : treeNow(one, bars.life, sea), x = (one.x - MIDDLE.x) * METRES, z = (one.y - MIDDLE.y) * METRES; if (!much || land.beside(x, z) < 14) return []; const r = one.r * METRES * much * 0.72 * (0.6 + 0.8 * hash(Math.round(one.x * 9), Math.round(one.y * 9), 6)); return [{ x, z, y: land.at(x, z), r }]; }) : [];
+  yield; const green = createGreen(all, stuff, { trees, forest, theme }); town.add(...green.meshes); held.push(green);
+  yield; const grassy = lawns.map((m) => { const spots = []; for (let n = 0; n < 9000 * fine; n += 1) { const a = hash(n, 1, 71) * 6.283, r = Math.sqrt(hash(n, 2, 71)) * 53, x = m.x + Math.cos(a) * r, z = m.z + Math.sin(a) * r; if (Math.hypot(x - m.x - 14, z - m.z + 7) > 26) spots.push({ x, z }); } const grass = createGrass(all, spots, theme); town.add(grass.mesh); held.push(grass); return { ...m, mesh: grass.mesh }; });
   // What is drawn finely goes along with him: whole trees, and grass in the parks beside him.
   const beside = (x, z) => { green.near(x, z, 120 * fine); for (const one of grassy) one.mesh.visible = Math.hypot(one.x - x, one.z - z) < 120; }; beside(eye.x, eye.z);
   if (!open) { const stones = createStones({ ...all, stuffed: stuff }, land, soil, bars, eye); scene.add(stones); held.push(stones.geometry); }
@@ -81,6 +83,7 @@ export const makeWalk = function* ({ canvas, city, place = "mars", seed = 0, nea
   return {
     /** He stands at x, z: the trees, the grass and the shadows round him. `now`: whether or not he has moved. `wide`: how far shadows reach round him, for one who is high up; `y`: how high he is. */
     follow(x, z, now = false, wide = 0, y = 0) {
+      bog?.near(x, z);
       if (wide && (wide > reach * 1.3 || wide < reach * 0.77)) { reach = wide; last = null; } if (!now && last && Math.hypot(x - last.x, z - last.z) < 14) return false; last = { x, z }; if (home) beside(x, z); const square = (2 * reach) / light.shadow.mapSize.x, set = (way) => Math.round((x * way.x + y * way.y + z * way.z) / square) * square, s = light.shadow.camera;
       middle.copy(side).multiplyScalar(set(side)).addScaledVector(over, set(over)).addScaledVector(toSun, x * toSun.x + y * toSun.y + z * toSun.z); light.target.position.copy(middle); light.position.copy(middle).addScaledVector(toSun, 700); light.target.updateMatrixWorld(); Object.assign(s, { left: -reach, right: reach, top: reach, bottom: -reach, near: 100, far: 1300 }); s.updateProjectionMatrix(); light.shadow.normalBias = reach * 0.0005; renderer.shadowMap.needsUpdate = true; return true;
     },
@@ -91,7 +94,7 @@ export const makeWalk = function* ({ canvas, city, place = "mars", seed = 0, nea
     /** The Sun stands there now (a way, one long), and the light of the day with it: he has gone some way round the world. Below the edge of it, it is night. Gives how much of the day is left. */
     sunAt(way_, late_ = 0) {
       toSun.copy(way_); side.set(0, 1, 0).cross(toSun).normalize(); over.copy(toSun).cross(side); last = null; const high_ = (Math.asin(Math.max(-1, Math.min(1, toSun.y))) * 180) / Math.PI, day = step(-9, 2, high_);
-      all.late.value = late_ * step(-16, -5, high_); dimAt((1 - airy) * step(0, 12, high_) * (open ? 1 : 2), 1 - day); all.sunTint.value.copy(tint).lerp(new Color(1, 0.6, 0.34), late_).multiplyScalar(0.004 + 0.996 * step(-7, 0, high_)); light.intensity = bright * step(0, 12, high_); all.airy.value.y = airy * (0.012 + 0.988 * day); if (all.skSpace) { all.skSpace.value = space + (1 - space) * (1 - step(-9, -1, high_)); all.skThrough.value = 0.3 + 0.7 * all.skSpace.value; }
+      all.late.value = late_ * step(-16, -5, high_); dimAt((1 - airy) * step(0, 12, high_) * (open ? 1 : 2), 1 - day); all.sunTint.value.copy(tint).lerp(new Color(1, 0.6, 0.34), late_).multiplyScalar(0.004 + 0.996 * step(-7, 0, high_)); light.intensity = bright * step(0, 12, high_); all.airy.value.y = airy * (0.012 + 0.988 * day); if (all.skSpace) { all.skSpace.value = space + (1 - space) * (1 - step(-9, -1, high_)); all.skThrough.value = throughOf(all); }
       if (lit.angleTo(toSun) > 0.05) { lit.copy(toSun); const was = env; env = sky.around(renderer); scene.environment = env.texture; was.dispose(); } scene.environmentIntensity = around * (1 + 4 * (1 - day)); return day;
     },
     /** Everything that stands in his way: solid.js. */
@@ -101,7 +104,7 @@ export const makeWalk = function* ({ canvas, city, place = "mars", seed = 0, nea
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
     /** How high he stands there. (Off the paving he steps down on to the land.) */
     ground(x, z) { const d = land.beside(x, z); return d <= 0 ? 0 : land.at(x, z) * step(0, 4, d); },
-    sea: heightHere(sea), edge: open ? 1e9 : (land.net.line.at(-1) - MIDDLE.x) * METRES * 0.9,
+    sea: bog ? bog.water : heightHere(sea), theme, edge: open ? 1e9 : (land.net.line.at(-1) - MIDDLE.x) * METRES * 0.9,
     renderer, scene, town, heavens, camera, light, dim, all, land, lights, lamps: streetLamps, parts, env, stuff, outside, finish,
     /** The camera at `from` ([x, y, z]) looking at `to`; shadows are drawn `reach` metres round `on`. */
     look(from, to, { fov = 60, reach = 150, on = null } = {}) { const { width, height } = canvas; renderer.setPixelRatio(1); renderer.setSize(width, height, false); camera.aspect = width / height; camera.fov = fov; camera.position.set(...from); camera.lookAt(...to); camera.updateProjectionMatrix(); camera.updateMatrixWorld();

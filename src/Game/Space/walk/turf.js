@@ -1,14 +1,14 @@
 /*! Open Historia — the grass and bushes round somebody who walks out of a city © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The same grass as where a ship lands (outdoors.js), on the land walk/scene.js draws round a city, whose trees and stones are its own.
 import { createGrassShape, createTreeShapes, many } from "./green.js";
-import { MOST_GRASS, thinned } from "./outdoors.js";
+import { MOST_GRASS, themed, thinned } from "./outdoors.js";
 import { createStrewn } from "./strewn.js";
 
 /** `walk`: scene.js createWalk()'s; `bars`: how alive it is there. Call `near(x, z)` before each picture; `now`: everything at once. On a world where nothing grows it does nothing. */
 export const createTurf = (walk, { bars, seed = 0, ms = 1.5 }) => {
-  const edge = walk.edge - 20, { fields } = createStrewn({ height: (x, z) => walk.ground(x, z), sea: walk.sea, bars, seed, keepOff: (x, z) => (Math.max(Math.abs(x), Math.abs(z)) > edge ? 0 : walk.land.beside(x, z)) });
+  const edge = walk.edge - 20, { fields } = createStrewn({ height: (x, z) => walk.ground(x, z), sea: walk.sea, bars, seed, keepOff: (x, z) => (Math.max(Math.abs(x), Math.abs(z)) > edge ? 0 : walk.land.beside(x, z)), ...themed(walk.theme) });
   if (!fields.grass) return { near() {}, dispose() {} };
-  const blades = createGrassShape(walk.all), shapes = createTreeShapes(walk.all), grass = many(blades.shape, blades.material, MOST_GRASS, { shade: false, tone: 0.8 }), low = many(shapes.bush, shapes.leafy, 1500, { shade: false }); grass.fill([]); low.fill([]); walk.scene.add(grass.mesh, low.mesh);
+  const blades = createGrassShape(walk.all, walk.theme), shapes = createTreeShapes(walk.all), grass = many(blades.shape, blades.material, MOST_GRASS, { shade: false, tone: 0.8 }), low = many(shapes.bush, shapes.leafy, 1500, { shade: false }); grass.fill([]); low.fill([]); walk.scene.add(grass.mesh, low.mesh);
   let last = null, busy = true;
   return {
     near(x, z, now = false) {

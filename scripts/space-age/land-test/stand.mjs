@@ -17,6 +17,7 @@ console.log(await page.evaluate(async ({ place, bars, base, sun, off }) => {
   const { landing } = land; land.now.stage = "down"; landing.stand({ lng: off[0], lat: off[1], turn: off[2] || 0 }); land.picture(0.001); if (!landing.goOut()) return `nowhere to land: ${landing.state.stage}`; const wait = () => new Promise((go) => { setTimeout(go, 5); });
   window.settle = async () => { for (let n = 0; n < 400 && landing.open.wanted; n += 1) { const { me } = landing.walker; landing.open.round({ x: me.x, y: me.y + 1.7, z: me.z }, 2, 40); await wait(); } }; for (let n = 0; n < 30 && landing.mode !== "foot"; n += 1) land.picture(0.4); window.door = { ...landing.walker.me }; return `made in ${Math.round(performance.now() - t0)} ms`;
 }, world));
+if (process.env.ASK) console.log(await page.evaluate(process.env.ASK));
 for (const [name, shot] of Object.entries(shots)) {
   if (only && !only.split(",").includes(name)) continue; const t = Date.now(), many = shot.clip ? shot.clip * 24 : 1;
   const said = await page.evaluate(async ({ x = 0, z = 0, turn = null, up = 0, eye = 0 }) => { const { land, door } = window, { landing } = land, { me } = landing.walker; Object.assign(me, { x: door.x + x, z: door.z + z, vx: 0, vz: 0, up: (up * Math.PI) / 180, turn: turn === null ? door.turn : (turn * Math.PI) / 180 }); for (let n = 0; n < 2; n += 1) { for (let k = 0; k < 12; k += 1) landing.walker.step(0.2); await window.settle(); } land.picture(0.0001); me.y += eye; me.air = eye > 0; return `at ${me.x.toFixed(0)} ${me.y.toFixed(1)} ${me.z.toFixed(0)}`; }, shot);

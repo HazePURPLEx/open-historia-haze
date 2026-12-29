@@ -60,6 +60,8 @@ export const paintHeavens = (heavens, { pictures = {}, fine = 1024 } = {}) => {
     dispose() { for (const one of [...textures, blank]) one.dispose(); },
   };
 };
+/** How plainly what hangs there is seen: a little through air by day, all of it where the sky is dark. */
+export const throughOf = ({ skSpace, skShows }) => skShows.value + (1 - skShows.value) * skSpace.value;
 /**
  * The sky of somebody who stands there. `all`: air.js airOf()'s, which gets the numbers and the colours of the air; `painted`: paintHeavens().
  * Gives { beyond, sun: false } for createSky, `place()` to call whenever all.toSun has moved, and `second`: how the other sun lights the ground, or null.
@@ -69,7 +71,7 @@ export const createHeavens = (all, painted) => {
   if (air) { const low = new Color(air.low), high = new Color(air.high); all.dustLow.value.lerpColors(low.multiplyScalar(1.12), all.dustLow.value, air.ours); all.dustHigh.value.lerpColors(high.multiplyScalar(1.05), all.dustHigh.value, air.ours); all.airy.value.x *= air.ours; if (!air.ours) all.airy.value.y = 1; if (air.thick) { all.airy.value.z *= 3 - 2 * air.ours; all.airy.value.w *= air.ours; } if (air.haze) { all.airy.value.z *= air.haze; all.airy.value.w = air.cover; all.cloudLit.value.set(air.lit).multiplyScalar(1.5); all.cloudDim.value.set(air.dim).multiplyScalar(1.5); } } // (Haze without a gap in it, over the two of the Sun's.)
   if (bare) { all.airy.value.y = 1 - 0.985 * (1 - all.airy.value.x); all.airy.value.z *= all.airy.value.x; }
   const space = Math.min(1, Math.max(0, (1 - all.airy.value.y) / 0.985)); // (As much of it as the air leaves.)
-  all.sunTint.value.setRGB(...suns[0].tint).multiply(new Color(1, 0.96, 0.92)); Object.assign(all, painted.own, { skSpace: { value: space }, skThrough: { value: 0.30 + 0.70 * space }, skTurn: { value: new Matrix3() } }); const second = suns[1] ? { tint: suns[1].tint, power: suns[1].power, dir: new Vector3() } : null;
+  all.sunTint.value.setRGB(...suns[0].tint).multiply(new Color(1, 0.96, 0.92)); Object.assign(all, painted.own, { skSpace: { value: space }, skShows: { value: air?.through || 0.3 }, skThrough: { value: 1 }, skTurn: { value: new Matrix3() } }); all.skThrough.value = throughOf(all); const second = suns[1] ? { tint: suns[1].tint, power: suns[1].power, dir: new Vector3() } : null;
   return { space, beyond: painted.code(), sun: false, second, place() { const other = painted.place(all.toSun.value); if (other) second.dir.copy(other); } };
 };
 /**
