@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:33: Two outfits: 21 and 35 are ready, 21 first
+- **21, Shadow Rogue (`worlds/clothes-rogue`, `968a32c69`):** the owner has said yes at 18:27 to the look with the new feet and to its limits.
+- **35, the white ribbon top and pleated skirt (`worlds/clothes-moonlit`, `3733a5454`):** the owner's yes at 18:27 to the look and its limit. It stands on top of 21, so 21 joins first.
+- Both have `claude/project-thread-smw9wf` (`71e6a7759`) and the newest `try/editor` in them; the clash in the notices is settled, both kept. "Tells the AI" is "none" in both.
+- Tests after that merge: people (without the head shape and heads files), found clothes, notices, gradients and catalogue: 404 pass, none fail. The full suite was not run.
+- Next: the denim jacket and skirt, on a branch of its own.
+
 ## 29 December, 18:25: 37, heads without human ears: the owner's yes to its limit
 Read: `TO-WORLDS.md` up to 18:17.
 
