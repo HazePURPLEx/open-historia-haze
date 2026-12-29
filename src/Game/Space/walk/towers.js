@@ -4,6 +4,7 @@
 // seat of the government after a white citadel, the black tower after another, the four towers in a garden after a city by a river and the estate after blocks of flats round a garden, all of them CC0 models from Meshy: built after them, not loaded.
 import { hash } from "../ground/land.js";
 import { SHIPPED } from "../human/tones.js";
+import { greatTower } from "./greatTower.js";
 import { FLOOR, GROUND_FLOOR } from "./plan.js";
 import { circle, KIND, rounded } from "./shapes.js";
 import { ROOM } from "./shopRoom.js";
@@ -221,7 +222,7 @@ const KINDS = {
     for (let n = 0; n < 10; n += 1) { const [x, z] = at((n / 9 - 0.5) * 1.8 * (long - 1.2), (n % 2 ? 1 : -1) * (deep - 0.9)); trees.push({ x, y: roof + 0.6, z, r: 0.75 + hash(n, Math.round(h.x), 5) * 0.4, bush: true }); }
   },
 };
-export const tower = (b, h, trees) => (KINDS[h.kind] || plain)(b, h, trees);
+export const tower = (b, h, trees) => (h.kind === "great" ? greatTower : KINDS[h.kind] || plain)(b, h, trees);
 
 /** What stands between the four towers of the gardens: lawns with paths across them, a ring of garden on pillars over it, and bridges from tower to tower. */
 export const gardenMiddle = (b, { x, z }, at, homes, trees) => {

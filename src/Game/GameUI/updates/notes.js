@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // One tower over each grown city of humans (Game/Space/walk/greatTower.js; ground/houses.js says where).
+  {
+    id: "2027-01-great-tower",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [
+      {
+        title: "The great tower",
+        items: [
+          "When your colony grows into a great city under an open sky, a tower rises over it, more than 200 metres high. You see it from every street and on the map.",
+          "Its white ribs spread towards the ground, with rooms behind their windows, four gates, and round landing decks on arms.",
+          "High up is a round room with glass all round. In the evening the whole tower is lit.",
+        ],
+      },
+    ],
+  },
   // Rock of its own behind the cities of humans (Game/Space/ground/soils.js hills, walk/groundLook.js).
   {
     id: "2027-01-hills-of-their-own",
@@ -393,6 +409,7 @@ const NEW_UPDATES = [
       items: [
         "Renata, 28, with green eyes, strong brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
         "Coralie, 25, with grey eyes, straight dark brows and coral lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+        "Juno, 29, with brown eyes, sharp cheekbones and soft red lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },

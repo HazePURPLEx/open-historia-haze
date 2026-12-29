@@ -12,7 +12,6 @@ def _to(q,c):
         o[i]=np.sqrt(best)*(-1 if ins else 1)
     return o
 to=lambda q,c: _to(np.ascontiguousarray(q,dtype=np.float64),np.ascontiguousarray(c,dtype=np.float64))   # how far from the line; inside: below 0
-def samp(F,q): x=((q[:,0]+LIM)*PX-.5).astype(np.float32); y=((LIM-q[:,1])*PX-.5).astype(np.float32); return np.concatenate([cv2.remap(F.astype(np.float32),x[i:i+30000][None],y[i:i+30000][None],cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE)[0] for i in range(0,len(x),30000)])
 def weld(P): f,w=np.unique(np.round(P,6),axis=0,return_index=True,return_inverse=True)[1:]; return f,w.ravel()
 def piece(P,I): f,w=weld(P); J=w[I]; l=connected_components(coo_matrix((np.ones(len(J)*2),(np.r_[J[:,0],J[:,1]],np.r_[J[:,1],J[:,2]])),shape=(len(f),)*2),directed=False)[1][J[:,0]]; return I[l==np.bincount(l).argmax()]
 def clip(P,A,I,d):
@@ -50,7 +49,7 @@ def sew(her,other,LR,LC,move,G,S,want):
     """her: p, N, U, I, C, slopes, roughness; other: the same. Gives places, normals, uv, triangles, the three pictures, and which part each triangle is of."""
     c1,c2=curve(S['cut']),curve(OUTER)
     p,N,U,I,hC,hS,hQ=her; q=az(p); d=to(q[:,:2],c1)
-    for h in S.get('hidden',[]): d=np.maximum(d,-to(q[:,:2],curve(h,400)))
+    for h in [curve(h,400) for h in S.get('hidden',[])]+S.get('_balls',[]): d=np.maximum(d,-to(q[:,:2],h))
     I=I[(d[I]<.01).any(1)&(d[I]<.2).all(1)&(q[I][:,:,2].min(1)>1.)]; I=piece(p,I); u,r=np.unique(I,return_inverse=True); p,N,U,d,I=p[u],N[u],U[u],d[u],r.reshape(-1,3); print('her face',len(I),'triangles')
     if len(I)>want*1.05: T=cut.simp(p,np.c_[N,U],[.25,.25,.25,.5,.5],I,want); u,r=np.unique(T,return_inverse=True); p,N,U,d,I=p[u],N[u],U[u],d[u],r.reshape(-1,3)
     q=az(p); near=abs(d)<.06; q[near,2]*=np.exp(samp(S['_ease'],q[near])); p=p.copy(); p[near]=back(q[near])
@@ -69,6 +68,9 @@ def sew(her,other,LR,LC,move,G,S,want):
     # its picture: hers, the other's in her colours, and the unrolled front
     M=2048; small=lambda a: cv2.resize(a,(M,M),interpolation=cv2.INTER_AREA); four=lambda a,b,c: np.vstack([np.hstack([a,b]),np.hstack([c,np.full_like(c,c.reshape(-1,3).mean(0).astype(np.uint8))])]); _,t,B=ras(np.c_[oU*M,np.zeros(len(oU))],oI,M,M); m=t>=0; l=np.c_[B[m],1-B[m].sum(1)]; q=az((o[oI[t[m]]]*l[:,:,None]).sum(1)); q[:,:2]*=np.minimum(1,1.5/np.maximum(np.hypot(q[:,0],q[:,1]),1e-6))[:,None]; k=np.zeros((M,M,3),np.float32); k[m]=np.c_[[samp(G[...,i],q) for i in range(3)]].T; w=m.astype(np.float32); k=np.where(m[...,None],k,g(k,6)/np.maximum(g(w,6),1e-3)[...,None]); oc=(small(oC)*np.exp(k)).clip(0,255).astype(np.uint8)
     flat=np.full((M,M,3),(255,128,128),np.uint8); hq=small(hQ) if hQ is not None else np.full((M,M,3),np.median(oQ.reshape(-1,3),0).astype(np.uint8),np.uint8); rough=np.full((M,M,3),np.median(hq[small(hC)[...,2]>190] if (small(hC)[...,2]>190).any() else hq.reshape(-1,3),0).astype(np.uint8),np.uint8)
+    for c in S.get('_balls',[]):
+        if S.get('_gloss') is not None:
+            for i in((c,c*[-1,1]) if S.get('turned') else (c,)): k=g(inside(i),1.5)[...,None]; w=S['_gloss'] if i is c else mirror(S['_gloss']); rough=(rough*(1-k)+w*k).astype(np.uint8)
     return P,Nn,UV,T,(four(small(hC),oc,np.exp(LC).clip(0,255).astype(np.uint8)),four(hq,small(oQ),rough),four(small(hS) if hS is not None else flat,small(oS),flat)),np.array(tag)
 def write(path,P,N,U,I,pics):
     parts=[P.astype('<f4').tobytes(),N.astype('<f4').tobytes(),U.astype('<f4').tobytes(),I.astype('<u4').tobytes()]+[cv2.imencode('.jpg',c,[1,96])[1].tobytes() for c in pics]; data=b''; views=[]
