@@ -139,9 +139,17 @@ def lying(q, mesh, spots):
             d, e = c - p, B - A; w = d[0] * e[:, 1] - d[1] * e[:, 0]; w = np.where(abs(w) < 1e-12, 1e9, w); g = A - p; t = (g[:, 0] * e[:, 1] - g[:, 1] * e[:, 0]) / w; k = (g[:, 0] * d[1] - g[:, 1] * d[0]) / w; ring += [p] + [p + d * x for x in np.unique(np.round(t[(t > .002) & (t < .998) & (k > 0) & (k < 1)], 3))]
         rings.append(ring)
     return Polygon(rings[0], rings[1:])
+def flowing(line, sharp=48, step=0.22, shut=True):
+    """A line through points (y, x, ...) as one sweep, but for its real corners, where it turns by more than `sharp` degrees."""
+    p = np.array([q[:2] for q in line], float); n = len(p); way = lambda i: unit(p[(i + 1) % n] - p[i % n]); bends = lambda i: (shut or 0 < i < n - 1) and way(i - 1) @ way(i) > math.cos(math.radians(sharp)); out = []
+    for i in range(n if shut else n - 1):
+        a, c = p[i], p[(i + 1) % n]; long = np.linalg.norm(c - a); k = max(1, math.ceil(long / step)); lean = lambda j: unit(way(j - 1) / max(.1, np.linalg.norm(p[j % n] - p[j - 1])) + way(j) / max(.1, np.linalg.norm(p[(j + 1) % n] - p[j % n]))); A = lean(i) * long if bends(i) else c - a; C = lean((i + 1) % n) * long if bends((i + 1) % n) else c - a; k = 1 if not bends(i) and not bends((i + 1) % n) else k
+        out += [(2 * t ** 3 - 3 * t * t + 1) * a + (t ** 3 - 2 * t * t + t) * A + (3 * t * t - 2 * t ** 3) * c + (t ** 3 - t * t) * C for t in np.arange(k) / k]
+    return [tuple(q) for q in out] + ([] if shut else [tuple(p[-1])])
+
 def slab(outline, inner=(), cuts=(), thick=0.25, mat="white", ch=0.03, gap=0.03, holes=(), step=0.008, foot=None, fine=True, other="pale", soft=0.02, hatches=()):
     """Armour laid over the ship: its outline and points on it as (y, x, z), cut along lines of (y, x) into plates with a gap between."""
-    whole = Polygon([(x, y) for y, x, _ in outline]).buffer(0); high = surface([*outline, *inner], soft); pieces = [whole]
+    whole = Polygon([(x, y) for y, x in flowing(outline)]).buffer(0); whole = whole.intersection(Polygon([(0, -99), (99, -99), (99, 99), (0, 99)])) if min(q[1] for q in outline) >= 0 else whole; cuts = [flowing(c, shut=False) for c in cuts]; high = surface([*outline, *inner], soft); pieces = [whole]
     for h in holes: pieces = [p.difference(Polygon([(x, y) for y, x in h])) for p in pieces]
     for c in cuts: line = LineString([(x, y) for y, x in c]); pieces = [g for p in pieces for g in split(p, line).geoms if g.geom_type == "Polygon"]
     for y, x, l, w, turn in hatches:  # (small lids in it, each with a hair of a gap round it)
@@ -161,11 +169,11 @@ def slab(outline, inner=(), cuts=(), thick=0.25, mat="white", ch=0.03, gap=0.03,
 def block(x, y, z, w, l, h, mat, ch=0.02, **more):
     """A box round x, y, z, its edges taken off."""
     ch = min(ch * EDGE, w / 3, l / 3, h / 3); r = lambda i, k: [(x + a * (w / 2 - i), y + b * (l / 2 - i), k) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; V = r(ch, z - h / 2) + r(0, z - h / 2 + ch) + r(0, z + h / 2 - ch) + r(ch, z + h / 2); emit(V, [(j * 4 + i, j * 4 + (i + 1) % 4, (j + 1) * 4 + (i + 1) % 4, (j + 1) * 4 + i) for j in range(3) for i in range(4)] + [(3, 2, 1, 0), (12, 13, 14, 15)], mat, **more)
-def armoured(x0, x1, y0, y1, z0, z1, mats="dark", size=0.7, sides="tbrlfa", th=0.04, **more):
+def armoured(x0, x1, y0, y1, z0, z1, mats="dark", size=0.7, sides="tbrlfa", th=0.04, open_="", **more):
     """A box shut with plates: top, bottom, right, left, fore, aft."""
     q = lambda x, y, z: (x, y, z); X, Y, Z = x1 - x0, y1 - y0, z1 - z0; n = lambda l: max(1, round(l / size)); block((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, X, Y, Z, "black", 0.01)
     face = {"t": (flat(q(x0, y0, z1), q(x1, y0, z1), q(x1, y1, z1), q(x0, y1, z1)), n(X), n(Y)), "b": (flat(q(x1, y0, z0), q(x0, y0, z0), q(x0, y1, z0), q(x1, y1, z0)), n(X), n(Y)), "r": (flat(q(x1, y0, z0), q(x1, y1, z0), q(x1, y1, z1), q(x1, y0, z1)), n(Y), n(Z)), "l": (flat(q(x0, y1, z0), q(x0, y0, z0), q(x0, y0, z1), q(x0, y1, z1)), n(Y), n(Z)), "f": (flat(q(x1, y1, z0), q(x0, y1, z0), q(x0, y1, z1), q(x1, y1, z1)), n(X), n(Z)), "a": (flat(q(x0, y0, z0), q(x1, y0, z0), q(x1, y0, z1), q(x0, y0, z1)), n(X), n(Z))}
-    for s in sides: clad(*face[s][:1], mats, *face[s][1:], th=th, base=None, **more)
+    for s in sides: works(face[s][0]) if s in open_ else clad(*face[s][:1], mats, *face[s][1:], th=th, base=None, **more)
 def loft(rings, mat, ends=(True, True), shut=True, **more):
     k = len(rings[0]); V = np.concatenate([np.asarray(r, float) for r in rings]); F = [(i * k + j, i * k + (j + 1) % k, (i + 1) * k + (j + 1) % k, (i + 1) * k + j) for i in range(len(rings) - 1) for j in range(k if shut else k - 1)]; F += [tuple(range(k))[::-1]] * bool(ends[0]) + [tuple(range((len(rings) - 1) * k, len(rings) * k))] * bool(ends[1]); emit(V, F, mat, **more)
 def turned(line, mat, a0=0, a1=360, sides=64, shut=False, **more):
@@ -184,6 +192,30 @@ def pipe(points, r, mat, sides=8):
     for q, d in zip(p, t): d = unit(d); a = unit(a - d * (a @ d)); b = np.cross(d, a); rings.append(q + r * (np.cos(w)[:, None] * a + np.sin(w)[:, None] * b))
     loft(rings, mat, soft=60)
 
+def works(P, small=0.7):
+    """What stands open on a ship: vents, cables under clamps, lids with latches, boxes at two or three depths, side by side over a surface."""
+    lu, lv = np.linalg.norm(np.subtract(P(1, .5), P(0, .5))), np.linalg.norm(np.subtract(P(.5, 1), P(.5, 0)))
+    if lu < lv: works(lambda u, v: P(1 - v, u), small); return
+    if lv > small * 1.7: k = .42 + .16 * dice.random(); works(part_of(P, 0, 1, 0, k), small); works(part_of(P, 0, 1, k, 1), small); return
+    n = unit(np.cross(np.subtract(P(1, .5), P(0, .5)), np.subtract(P(.5, 1), P(.5, 0)))); lift = lambda Q, h: (lambda u, v: np.asarray(Q(u, v), float) + n * h); patch(P, "black", 0, 0, 0); t = parted(max(1, round(lu / small)), .5); last = -1
+    for a, c in zip(t, t[1:]):
+        w = (c - a) * lu; q = part_of(P, a + .012 / lu, c - .012 / lu, .02, .98); kind = last
+        while kind == last: kind = int(dice.choice(6, p=(.2, .2, .2, .16, .12, .12)))
+        last = kind; e = lambda m: (m / w, 1 - m / w, m / lv, 1 - m / lv)
+        if kind == 0:  # a vent, deep in its frame
+            for f in ((0, 1, 0, .12), (0, 1, .88, 1), (0, .08, .12, .88), (.92, 1, .12, .88)): patch(part_of(q, *f), "deep", .07, .02, 0)
+            louvres_(part_of(q, .1, .9, .15, .85), max(4, round(lv / .07)))
+        elif kind == 1:  # cables along it, held by clamps
+            for v, r_, m in ((.2, .034, "burnt"), (.36, .024, "steel"), (.5, .04, "deep"), (.68, .024, "red" if dice.random() < .25 else "burnt"), (.82, .032, "deep")): Q = lift(q, r_ + .004); pipe([Q(u, v + (.02 if 0 < u < 1 else 0)) for u in (0, .33, .66, 1)], r_, m)
+            for u in ((.25, .75) if w > .5 else (.5,)): patch(part_of(q, u - .035 / w, u + .035 / w, .08, .92), "steel", .088, .014, 0)
+        elif kind == 2:  # a lid with two latches
+            patch(q, "dark", .06, .03, .03); patch(part_of(q, *e(.07)), "dark", .078, .02, .0, lift=.0); [patch(part_of(q, u - .03 / w, u + .03 / w, .03, .03 + .09 / lv), "steel", .1, .012, 0) for u in (.25, .75)]
+        elif kind == 3:  # boxes, and a pipe from one to the next
+            patch(q, "deep", .02, .01, .02); k = .3 + .3 * dice.random(); patch(part_of(q, .06, k, .14, .8), "steel", .12, .03, 0); patch(part_of(q, k + .08, .94, .3, .9), "dark", .17, .03, 0); patch(part_of(q, k + .14, .88, .4, .78), "burnt", .185, .012, 0); Q = lift(q, .06); pipe([Q(k * .6, .5), Q(k + .04, .2), Q(.8, .16), Q(1, .16)], .026, "burnt")
+        elif kind == 4:  # rows of small fins
+            patch(q, "deep", .03, .015, .02); m = max(3, round(w / .11)); [patch(part_of(q, (i + .28) / m, (i + .72) / m, .12, .88), "burnt" if i % 2 else "steel", .09, .012, 0) for i in range(m)]
+        else: patch(part_of(q, 0, 1, 0, .58), "dark", .1, .03, .02); patch(part_of(q, 0, 1, .62, 1), "deep", .05, .03, .02); patch(part_of(q, .12, .3, .7, .9), "steel", .07, .01, 0)
+def louvres_(P, n, mat="burnt", th=0.045): [patch(part_of(P, 0, 1, (i + .1) / n, (i + .66) / n), mat, th, 0.012, 0.0) for i in range(n)]
 def shut_in(points, tris, shine, v, n, reach=1.6, rays=72):
     """How open it lies at every corner, 0 to 1, and how much of the ship's own lamps falls on it."""
     import bpy; from mathutils.bvhtree import BVHTree; from mathutils import Vector  # (bpy brings mathutils)

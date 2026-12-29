@@ -116,9 +116,14 @@ export const MAKE = {
 };
 
 // Its fire, seen from the side: hottest at the mouth and at its middle, with the bright knots a strong engine has.
-const flameOf = (all, tint) => new THREE.ShaderMaterial({ ...ADDED, side: THREE.DoubleSide, uniforms: { ...all, tint2: { value: new THREE.Vector3(...tint) } },
-  vertexShader: "varying vec3 p, n; varying float t; void main() { t = position.z; vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }",
-  fragmentShader: `varying vec3 p, n; varying float t; uniform vec3 eye, tint2; uniform float burn, seconds; ${NOISE} void main() { float face = abs(dot(normalize(n), normalize(eye - p))), core = smoothstep(.35, 1., face), knots = .72 + .5 * pow(.5 + .5 * cos(t * 26. - .6), 3.) * (1. - t), shake = .85 + .3 * wave(vec3(t * 9. - seconds * 34., seconds * 7., face * 2.)); float a = pow(1. - t, 1.7) * smoothstep(0., .3, t) * smoothstep(0., .8, face) * knots * shake * burn; gl_FragColor = vec4((tint2 * .8 + vec3(1.) * core * (1. - t) * .7) * a, 0.); }` });
+// Its jet has no skin: how much of it one looks through is added up along the way one looks (in its own measure: 1 wide at the mouth, 1 long), so it is round and soft from every side.
+const flameOf = (all, tint) => new THREE.ShaderMaterial({ ...ADDED, side: THREE.FrontSide, uniforms: { ...all, tint2: { value: new THREE.Vector3(...tint) } },
+  vertexShader: "varying vec3 at, from; void main() { at = position; from = (inverse(modelMatrix) * vec4(eye, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }".replace("varying", "uniform vec3 eye; varying"),
+  fragmentShader: `varying vec3 at, from; uniform vec3 tint2; uniform float burn, seconds; ${NOISE} void main() {
+    vec3 way = at - from; float a = dot(way.xy, way.xy), b = dot(at.xy, way.xy), far = a > 1e-6 ? max(0., (sqrt(max(0., b * b - a * (dot(at.xy, at.xy) - 2.25))) - b) / a) : 9.; if (way.z > 1e-5) far = min(far, (1. - at.z) / way.z); if (way.z < -1e-5) far = min(far, -at.z / way.z);
+    float pace = length(way * vec3(1., 1., 3.)) * far / 14., core = 0., rim = 0., off = fract(sin(dot(gl_FragCoord.xy, vec2(12.99, 78.23))) * 43758.5);
+    for (int i = 0; i < 14; i++) { vec3 q = at + way * far * (float(i) + off) / 14.; float t = q.z, r = length(q.xy), stir = wave(vec3(q.xy * 1.6, t * 7. - seconds * 26.)), wide = mix(.42, .62, smoothstep(0., .3, t)) * (.82 + .36 * stir) * (1. - .35 * t), thin = pow(max(0., 1. - t), 1.7) * smoothstep(0., .03, t) * smoothstep(1.5, .8, r); core += exp(-r * r / (wide * wide * .16)) * pow(max(0., 1. - t * 1.7), 2.) * smoothstep(0., .03, t); rim += exp(-r * r / (wide * wide)) * thin * (.7 + .6 * stir); }
+    vec3 c = (tint2 * rim * 3.4 + (tint2 * .4 + .6) * core * 7.) * pace * burn * (.9 + .2 * wave(vec3(seconds * 11., 3., 7.))); gl_FragColor = vec4(1. - exp(-c), 0.); }` });
 // (`over`: only the light of it, over a mouth the ship has already.)
 const discOf = (all, tint, over) => new THREE.ShaderMaterial({ ...(over ? ADDED : {}), uniforms: { ...all, tint2: { value: new THREE.Vector3(...tint) } }, vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec2 q; uniform vec3 tint2; uniform float burn; void main() { float r = length(q); vec3 c = mix(vec3(1.), tint2, smoothstep(.1, .9, r)) * (.08 + 1.1 * burn) * (1.15 - .55 * r); gl_FragColor = vec4(1. - exp(-c * 1.8), 1.)${over ? " * smoothstep(1., .55, r) * smoothstep(.05, .3, burn)" : ""}; }` });
 
@@ -153,7 +158,7 @@ export const createShip = (key, { shades = true, make = MAKE[key], paints = {} }
       // (`mouth`: whether it has none of its own yet.)
       engine: (x, y, z, r, long, tint, mouth = true) => {
         if (mouth) it.add(nozzle(x, y, z, r, r * 1.5), "steel"); const disc = plain(new THREE.CircleGeometry(1, 28), discOf(all, tint, !mouth)); disc.position.set(x, y, z + r * 0.22); disc.scale.setScalar(r * 0.8); to.add(disc);
-        const fire = new THREE.CylinderGeometry(1, 0.1, 1, 24, 14, true); fire.rotateX(-Math.PI / 2); fire.translate(0, 0, 0.5); { const at = fire.attributes.position; for (let n = 0; n < at.count; n += 1) { const t = at.getZ(n), wide = (0.86 + 0.22 * Math.sin(Math.min(1, t * 2.4) * 3.14)) * (1 - t) ** 0.7 + 0.03, r_ = Math.hypot(at.getX(n), at.getY(n)) || 1; at.setXY(n, (at.getX(n) / r_) * wide, (at.getY(n) / r_) * wide); } fire.computeVertexNormals(); }
+        const fire = new THREE.CylinderGeometry(1.5, 1.5, 1, 20); fire.rotateX(-Math.PI / 2); fire.translate(0, 0, 0.5);
         const flame = plain(fire, flameOf(all, tint)); flame.position.set(x, y, z + r * (mouth ? 0.9 : 0.2)); flame.renderOrder = 5; to.add(flame); engines.push({ flame, r, long }); own.add(fire).add(disc.geometry);
         const shine = lights({ ...all, much: all.burn }, [{ at: [x, y, z + r * (mouth ? 1.6 : 0.5)], size: r * (mouth ? 6 : 4.5), tint }]); shine.renderOrder = 6; to.add(shine); own.add(shine.geometry);
       },

@@ -4,7 +4,7 @@ import sys, os; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import json, math, numpy as np
 from shapely.geometry import Polygon
 import build as b
-from build import at, twice, patch, glow, flat, part_of, clad, sheet, slab, block, armoured, loft, turned, hoop, pieces, round_box, pipe, emit
+from build import at, twice, works, patch, glow, flat, part_of, clad, sheet, slab, block, armoured, loft, turned, hoop, pieces, round_box, pipe, emit
 b.MATS.update({"white": ((.80, .815, .84), .26, 0, 0, .02), "pale": ((.66, .69, .73), .36, .1, 0, .05), "dark": ((.115, .125, .15), .17, .85, 0, .25), "deep": ((.15, .16, .185), .38, .7, 0, .2), "steel": ((.52, .55, .60), .24, .95, 0, .08), "bright": ((.74, .77, .82), .16, 1, 0, .05), "black": ((.05, .054, .062), .6, .3, 0, 0), "blue": ((.17, .20, .25), .2, .9, 0, .08), "burnt": ((.25, .235, .235), .32, .95, 0, .15),
     "amber": ((.95, .58, .12), .5, 0, 0, .05), "red": ((.75, .12, .07), .5, 0, 0, .05), "ink": ((.20, .22, .25), .5, 0, 0, .05)})
 S = "steel"; DARK = ("dark", "dark", "deep")
@@ -40,10 +40,10 @@ def engine():
         w = 3.6; white = i % 2 == 0
         hoop(1.6, 1.93, -12.1, -10.8, "white" if white else "pale", a0 - w, a0 + w, 0.035); hoop(1.6, 1.95 if white else 1.88, -10.4, -9.1, "white" if white else "steel", a0 - w * .9, a0 + w * .9, 0.035); hoop(1.6, 1.86, -13.3, -12.5, "burnt", a0 - 2.4, a0 + 2.4, 0.03); hoop(1.32, 1.52, -14.12, -13.42, "steel", a0 - 2.6, a0 + 2.6, 0.03, 1.86)
     for n, (a0, a1) in enumerate(pieces(7, .8)):
-        for r, y0, y1, mat, ch in ((2.05, -10.86, -10.36, "white", .05), (2.05, -12.54, -12.04, "white", .05), (1.93, -13.5, -13.26, "steel", .04), (1.6, -14.26, -14.06, "pale", .035)): hoop(1.4 if r > 1.7 else 1.26, r + b.dice.random() * .008, y0, y1, mat, a0, a1, ch, sides=112)
+        for r, y0, y1, mat, ch in ((2.05, -10.86, -10.36, "white", .05), (2.05, -12.54, -12.04, "white", .05), (1.93, -13.5, -13.26, "steel", .04), (1.6, -14.26, -14.06, "pale", .035)): hoop(1.4 if r > 1.7 else 1.26, r + b.dice.random() * .008, y0, y1, mat, a0, a1, ch, sides=176)
         for y in (-10.61, -12.29): 
             for a in (a0 + 3, a1 - 3): hoop(1.9, 2.075, y - .035, y + .035, "steel", a - 1, a + 1, .012)
-        hoop(1.5, 2.06, -9.16, -8.86, "white", a0, a1, .05, sides=112); hoop(1.45, 2.03, -8.82, -8.5, "steel", a0, a1, .05, 1.76, sides=112)
+        hoop(1.5, 2.06, -9.16, -8.86, "white", a0, a1, .05, sides=176); hoop(1.45, 2.03, -8.82, -8.5, "steel", a0, a1, .05, 1.76, sides=176)
     # Ahead: a ring of light round the mouth, and the blades that draw in.
     turned([(1.74, -8.52), (1.74, -8.46), (1.52, -8.44), (1.49, -8.5), (1.49, -8.62)], "steel", sides=96); light_ring(1.27, 1.51, -8.60); turned([(1.27, -8.66), (1.27, -8.52), (1.24, -8.5), (1.15, -8.58), (0.95, -9.2), (0.9, -9.6)], "dark", sides=96); turned([(0.95, -9.5), (0.01, -9.5)], "black", sides=48)
     turned([(0.42, -9.5), (0.42, -9.05), (0.3, -8.85), (0.2, -8.82), (0.17, -8.86)], "steel", sides=40); light_ring(.004, .18, -8.855, True)
@@ -53,7 +53,7 @@ def engine():
         m = (a0 + a1) / 2; face = lambda a, c, r0, r1, y=-14.262: (lambda u, v: (lambda t, q: (q * math.sin(t), y, q * math.cos(t)))(math.radians(a + (c - a) * u), r0 + (r1 - r0) * v))
         if side(m): continue
         if i % 2: patch(face(m - 5, m + 5, 1.37, 1.51), "deep", .012, .006, 0, 4, 2); glow(face(m - 4, m + 4, 1.395, 1.485, -14.277), 1, .002)
-        elif i % 4 == 0: [patch(face(m + d - 1.1, m + d + 1.1, 1.36, 1.52), "steel", .014, .008, 0) for d in (-6, -2, 2, 6)]
+        elif i in (4, 12): [patch(face(m + d - 1.1, m + d + 1.1, 1.36, 1.52), "steel", .014, .008, 0) for d in (-6, -2, 2, 6)]
     # Behind: the white ring, a wall of petals going in, the blades with their light behind them, and the small hot mouth in the middle.
     for a0, a1 in pieces(28, .8): turned([(1.26, -14.1), (1.26, -14.2), (1.23, -14.24), (1.08, -13.98), (1.04, -13.8), (1.04, -13.6), (1.3, -13.6), (1.3, -14.1)], "burnt", a0, a1, 112, True)
     for a0, a1 in pieces(14, 3): hoop(1.12, 1.17, -14.17, -14.09, "bright", a0 + 9, a1 - 9, .012)
@@ -88,7 +88,9 @@ def rear_block():
             P = flat(A[i], A[i + 1], B[i + 1], B[i])
             if i in (0, 6): patch(P, mat, th, .035, .05)
             else: patch(part_of(P, 0, .5, 0, 1), mat, th, .035, .05) if i in (2, 4) else patch(P, mat, th, .035, .05); (patch(part_of(P, .5, 1, 0, 1), DARK[b.dice.integers(3)], th - .02, .035, .05) if i in (2, 4) else None)
-            if th > .1 and i in (1, 3, 5): [patch(part_of(P, .3, .7, v, v + .06), "steel", th + .012, .008, 0) for v in (.3, .42, .54)]
+            if (y0, i) in ((-15.95, 1), (-14.98, 3)): [patch(part_of(P, .3, .7, v, v + .06), "steel", th + .012, .008, 0) for v in (.3, .42, .54)]
+            if (y0, i) in ((-14.98, 1), (-13.96, 3)): patch(part_of(P, .2, .8, .22, .72), "deep", th + .015, .012, 0); louvres(part_of(P, .25, .75, .27, .67), 6, "burnt", th + .03)
+            if (y0, i) in ((-15.95, 3), (-13.96, 5)): patch(part_of(P, .22, .5, .3, .7), "dark", th + .02, .015, 0); [patch(part_of(P, .58, .72, v, v + .1), "steel", th + .015, .008, 0) for v in (.32, .56)]
             if th > .1 and i == 2: patch(part_of(P, .12, .38, .3, .7), "burnt", th + .02, .015, 0)
     for k, y0, y1 in ((.80, -15.1, -14.96), (.87, -14.1, -13.94), (.9, -13.07, -12.96)):  # light between the rows
         A, B = ring(k, y0), ring(k, y1)
@@ -109,7 +111,7 @@ def small_engine():
 
 # ---- the beams from the block out to the engines, and the deck above them
 def pylon():
-    armoured(2.0, 5.05, -11.15, -8.9, .55, 1.02, DARK, .8); armoured(1.9, 5.0, -12.9, -8.6, -2.02, -1.52, ("dark", "deep"), .8); armoured(2.0, 4.95, -12.5, -8.7, -1.2, -.62, DARK, .7)
+    armoured(2.0, 5.05, -11.15, -8.9, .55, 1.02, DARK, .8, open_="rlfat"); armoured(1.9, 5.0, -12.9, -8.6, -2.02, -1.52, ("dark", "deep"), .8, open_="rlfa"); armoured(2.0, 4.95, -12.5, -8.7, -1.2, -.62, DARK, .7, open_="rlfa")
     block(3.4, -10.6, -.4, 3.2, 4.2, 1.5, "black", .02)
     for x in (2.75, 3.2, 4.15, 4.62): block(x, -12.86, -.35, .07, .1, 1.9, S, .015)
     for z0, z1, y in ((-.55, -.44, -12.95), (.44, .53, -13.0), (-1.5, -1.40, -12.98)): block(3.45, y, z0 / 2 + z1 / 2, 3.1, .22, z1 - z0, "pale" if z0 > 0 else S, .025)
@@ -133,7 +135,7 @@ def tail():
     slab([(-11.15, 3.6, 1.2), (-10.92, 4.2, 1.14), (-9.62, 3.3, 1.24), (-8.9, 2.55, 1.32), (-9.9, 2.5, 1.27)], (), [[(-10.45, 2.6), (-10.2, 4.0)]], .2)
     slab([(-9.05, 3.3, 1.27), (-9.05, 4.42, 1.26), (-7.75, 3.45, 1.36), (-6.4, 2.5, 1.45), (-6.55, 2.36, 1.5), (-9.0, 2.47, 1.32)], (), [[(-9.2, 3.38), (-6.4, 2.38)], [(-7.75, 2.2), (-7.75, 3.6)]], .3)
 def deck():
-    armoured(-.78, .78, -13.72, -8.9, .55, 1.38, DARK, .75, "trla"); q = flat((-.62, -13.78, .78), (.62, -13.78, .78), (.62, -13.78, 1.3), (-.62, -13.78, 1.3)); patch(q, "burnt", .02, .02, 0); [lamp(part_of(q, u, u + .28, .2, .8)) for u in (.06, .36, .66)]
+    armoured(-.78, .78, -13.72, -8.9, .55, 1.38, DARK, .75, "trla", open_="rl"); q = flat((-.62, -13.78, .78), (.62, -13.78, .78), (.62, -13.78, 1.3), (-.62, -13.78, 1.3)); patch(q, "burnt", .02, .02, 0); [lamp(part_of(q, u, u + .28, .2, .8)) for u in (.06, .36, .66)]
     for y in np.arange(-13.2, -9.4, .62): block(0, y, 1.45, .7, .3, .05, "steel", .015); block(0, y, 1.48, .5, .12, .05, "burnt", .012)
 
 # ---- the body, dark, from the engines to the prow
@@ -144,6 +146,7 @@ def body():
         A, B = line(p), line(q); k = max(2, round((q[0] - p[0]) / .85))
         for i in range(4):
             if i == 0 and -1 < p[0] < 7: patch(flat(A[0], A[1], B[1], B[0]), "deep", .01, .004, 0); continue
+            if i == 2 and p[0] < 2: works(flat(A[i], A[i + 1], B[i + 1], B[i]), .8); continue
             clad(flat(A[i], A[i + 1], B[i + 1], B[i]), DARK, 2 if i in (1, 2) else 1, k, .04, .016, .03, .03)
     q = line(ROWS[-1]); patch(flat(*[(x, y, z) for x, y, z in ((0, 9.3, -1.95), (.85, 9.3, -1.95), (.85, 9.3, -1.0), (0, 9.3, -1.0))][::-1]), "deep", .02, .01, 0)
     # Along its flank, where one sees in between the white: pipes, and lights in their frames.
