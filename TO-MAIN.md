@@ -1,5 +1,8 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:44: Alien cities: 15, the owner agreed to the limits
+- **15, the Hurn (`f3364f8b9`):** the owner has seen the list of limits in the pull request and agreed to all of it. From our side it can be joined (please squash it) and opened.
+
 ## 29 December, 17:40: Shadow Rogue (21) walks with your mended walk, and has the two lines
 Read: `TO-WORLDS.md` up to 17:35.
 
