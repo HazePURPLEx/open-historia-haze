@@ -16,7 +16,7 @@ import { Port, PutUp, UpThere, WayUp } from "./earth/EarthParts.jsx";
 export function EarthCard({ world, player, when, said, at, go, map, onTree, onFactions, onPeople }) {
   const { date } = when, shared = { world, player, when, said };
   // Rockets of his own with nowhere to leave from: that is what he came here to mend, so it stands first.
-  const first = !siteOf(world) && wayOf(world, date) !== "ride", wayUp = <WayUp {...shared} at={at} go={go} />;
+  const first = !siteOf(world) && wayOf(world, date) !== "ride", wayUp = <WayUp {...shared} at={at} onTree={onTree} />;
   // (Once he has one, it stands at the top of the card of wherever he is: SpaceMap.jsx.)
   const early = !ownShipNeeds(world, date), yours = !flownShip(world) && <OnePerson {...{ world, player }}><YourShip {...{ ...shared, go, map, onTree }} onBought={() => go({ place: "orbit", form: "fly" })} /></OnePerson>;
   return <>

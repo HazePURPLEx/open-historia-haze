@@ -49,7 +49,7 @@ export function UpThere({ world, player, when, said }) {
 }
 
 /** What his rockets are, the launch site they leave from, and carrying what others pay him to. `at.form` "site": building one is open already. */
-export function WayUp({ world, player, when, said, at, go }) {
+export function WayUp({ world, player, when, said, at, onTree }) {
   const { date } = when, site = siteOf(world), space = normalizeSpace(world?.hisSpace), [pressed, setBuilding] = useState(null), building = pressed ?? at.form === "site";
   return <article data-form={site ? "business" : "site"}>
     <small>Rockets and launch site</small>
@@ -57,7 +57,7 @@ export function WayUp({ world, player, when, said, at, go }) {
     {site?.own && <div className="oh-space-line"><span>Your launch site</span><b data-no-translate="">{site.name}</b></div>}
     {!site && <><p>You need a launch site of your own for them, and for people and bases.</p><button type="button" className="oh-space-go" data-quiet="" aria-expanded={building} onClick={() => setBuilding(!building)}>Build a launch site, {moneySaid(priceOf.pad())}</button>{building && <Sites world={world} player={player} said={said} when={when} onDone={() => setBuilding(false)} />}</>}
     {knows(world, "Reusable Rockets") && (space.business ? <><p>Others pay to ride on them: <b>{launchesOn(space, date) === 1 ? "1 launch" : `${launchesOn(space, date)} launches`}</b> a month now, and more as the years go by.</p><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, false, when))}>Stop carrying other people&apos;s things</button></> : <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, true, when))}>Open a launch business, {moneySaid(priceOf.business())}</button>)}
-    <button type="button" className="oh-win-quiet" onClick={() => go({ level: 2, star: "sun", place: "" })}>See what would take you further</button>
+    <button type="button" className="oh-win-quiet" onClick={() => onTree()}>See what would take you further</button>
   </article>;
 }
 
