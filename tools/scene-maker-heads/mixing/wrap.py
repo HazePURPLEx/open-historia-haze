@@ -173,4 +173,4 @@ def rebuilt(a,A,b,B,cover):
     # how each corner faces on the original, but where the mesh kept its own
     q=X[wa]; nn=N[wa]; _,j=cKDTree(np.c_[sp,sn*.12]).query(np.c_[q,nn*.12],workers=-1); t=st[j]; bb=onto(q,t,VB,TB); nor=(B['n'][B['I'][t]]*bb[...,None]).sum(1); nor/=np.linalg.norm(nor,axis=1,keepdims=True)+1e-9; h=np.exp(-(np.linalg.norm(q-(VB[TB[t]]*bb[...,None]).sum(1),axis=1)/.025)**2)[:,None]; h*=(1-np.maximum(np.maximum(ear,nos),dip)[wa])[:,None]; nor=nor*h+nn*(1-h); nor/=np.linalg.norm(nor,axis=1,keepdims=True)+1e-9
     from scipy.ndimage import distance_transform_edt as far; g=far(~on,return_distances=False,return_indices=True); C=C[g[0],g[1]]; S=S[g[0],g[1]]
-    return dict(X=X,nor=nor,C=C,S=S)
+    return dict(X=X,nor=nor,C=C,S=S,human=human)
