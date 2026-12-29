@@ -38,6 +38,8 @@ const createBeam = () => {
 const placeOf = (lng, lat, r) => { const a = (lng * Math.PI) / 180, b = (lat * Math.PI) / 180; return V(Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)).multiplyScalar(r); };
 // How near he has to come to one before he can land there.
 const NEAR = 75;
+// How far before him the ships are that keep watch over the home of a people.
+const AHEAD = 230;
 
 // One of the four ships as this takes it: { key, row (as in flight.js SHIPS), make: gives what ships.js createShip does }.
 export const craftOf = (key) => ({ key, row: SHIPS[key], make: () => createShip(key) });
@@ -58,25 +60,27 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   const putAside = () => { for (const one of worlds) { far.remove(one.shell); scene.remove(one.solid); one.dispose(); } for (const { look: its, guard } of stations) { scene.remove(its.group); its.dispose(); if (guard) { scene.remove(guard.group); guard.dispose(); } } stations = []; glide = null; unwatched(); if (sky) { far.remove(sky.group); sky.dispose(); } if (beside) { far.remove(beside.group); beside.dispose(); } };
   const take = (made) => {
     putAside(); ({ place, balls, worlds, sky, beside } = made); if (beside) far.add(beside.group); SUN.copy(made.sun); BELOW.set(...(place.below || [0.14, 0.24, 0.42])); begin = { at: place.begin.at, ahead: place.begin.ahead, balls }; far.add(sky.group, ...worlds.map((one) => one.shell)); scene.add(...worlds.map((one) => one.solid));
-    by = near = undefined; lands = []; his(); leftOut();
+    by = near = undefined; lands = []; his(begin); leftOut();
   };
   // (He has just left a station: he is before its harbour, on his way out.)
   const leftOut = () => { const left = stations.find(({ key }) => key === place.from); if (left) begin = { ...begin, at: berthOf(left.size, 0).out.divideScalar(METRES).applyQuaternion(left.turn).add(left.at).toArray(), ahead: V(0, 0, -1).applyQuaternion(left.turn).toArray() }; };
   // The stations of a world hang over it, as large beside his ship as they are, and go with it wherever it stands: `near` is the one he is by. One that hangs there already stays as it is.
   let near, by; const turned = new THREE.Quaternion();
   const follow = () => { for (const one of watch ? [...stations, watch] : stations) { const { at, turn } = hangs(placeOf(one.lng, one.lat, 1), near.r + near.low + OVER); if (place.system) { place.system.drive.turned(near, turned); at.applyQuaternion(turned).add(near.at); turn.premultiply(turned); } one.at.copy(at); one.turn.copy(turn); if (one.look) { one.look.group.position.copy(at); one.look.group.quaternion.copy(turn); } } };
-  const hangUp = (marks) => {
+  // Where something keeps watch, as a place on the ground under it: before `from` ({ at, ahead }), as he comes in.
+  const before = ({ at, ahead }) => { const middle = near.at ? V(...near.at) : V(), it = V(...at).sub(middle), r = it.length(); it.normalize(); const on = V(...ahead); on.addScaledVector(it, -on.dot(it)).normalize(); it.multiplyScalar(r).addScaledVector(on, AHEAD).normalize(); if (place.system) { place.system.drive.turned(near, turned); it.applyQuaternion(turned.clone().invert()); } return { lng: (Math.atan2(it.x, it.z) * 180) / Math.PI, lat: (Math.asin(it.y) * 180) / Math.PI }; };
+  const hangUp = (marks, from) => {
     const had = stations; glide = null; stations = marks.filter((one) => one.dock).map(({ key, size = "outpost", look: wears = "", lng, lat, ships }) => { const was = had.find((one) => one.key === key && one.size === size && one.wears === wears), look = was?.look || createStation(size, { look: wears }), guard = was ? was.guard : ships ? createGuard(ships) : null; if (!look.group.parent) scene.add(look.group); if (guard && !guard.group.parent) scene.add(guard.group); return { key, size, wears, lng, lat, look, guard, at: V(), turn: new THREE.Quaternion() }; });
     for (const one of had) if (!stations.some(({ look: its }) => its === one.look)) { scene.remove(one.look.group); one.look.dispose(); if (one.guard) { scene.remove(one.guard.group); one.guard.dispose(); } }
     // (The ships of a people over a home of theirs that has no station: marks.js `watch`.)
-    const over = marks.find((one) => one.watch); if (watch && (watch.key !== over?.key || watch.ships !== over.watch)) unwatched(); if (over && !watch) { watch = { key: over.key, ships: over.watch, lng: over.lng, lat: over.lat, guard: createGuard(over.watch), at: V(), turn: new THREE.Quaternion() }; scene.add(watch.guard.group); } follow();
+    const over = marks.find((one) => one.watch); if (watch && (watch.key !== over?.key || watch.ships !== over.watch)) unwatched(); if (over && !watch) { watch = { key: over.key, ships: over.watch, ...before(from), guard: createGuard(over.watch), at: V(), turn: new THREE.Quaternion() }; scene.add(watch.guard.group); } follow();
   };
   // (A place he can land at stands on the ground of its world, and a station over it.)
   const landsAt = (marks, ball) => marks.map((one) => { const station = one.dock && stations.find(({ key }) => key === one.key); return { ...one, station, at: station ? station.at : placeOf(one.lng, one.lat, ball.r), r: station ? halfOf(station.size) : 5 }; });
   // The world he is by: the first of a place; in a whole system the one he has come to, while he is not in the hyperdrive.
-  const his = () => {
+  const his = (from = { at: state.at, ahead: V(0, 0, -1).applyQuaternion(state.turn) }) => {
     const { drive } = place.system || {}, ball = !drive ? balls[0] : drive.held ? drive.anchor : null, is = drive ? drive.anchor : balls[0], marksOf = (one) => (!drive ? place.marks : one?.one.place && !one.one.giant ? place.system.marks(one.one.place) : []);
-    if (is !== near) { near = is; hangUp(marksOf(is)); } if (ball !== by) { by = ball; lands = ball ? landsAt(marksOf(ball), ball) : []; } return ball;
+    if (is !== near) { near = is; hangUp(marksOf(is), from); } if (ball !== by) { by = ball; lands = ball ? landsAt(marksOf(ball), ball) : []; } return ball;
   };
   // Everything that flies about, and he himself, turned about 0 and then moved: the worlds of a whole system stand round another point from now on.
   const shift = (turn, by) => { const over = (one) => { one.at.applyQuaternion(turn).add(by); one.way?.applyQuaternion(turn); one.turn?.premultiply(turn); }; over(state); look.premultiply(turn); for (const one of [...state.targets, ...state.shots, ...chips]) over(one); for (const one of dust) one.applyQuaternion(turn).add(by); sparks.shift(turn, by); };
@@ -158,7 +162,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     },
     // He is there: the next world in the place of the last, made ready behind the light.
     arrive: async (next) => {
-      if (next === place) { by = near = undefined; begin = { ...begin, at: place.begin.at, ahead: place.begin.ahead }; his(); leftOut(); quick = 0; there = true; state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, hits: state.hits }); state.burn = 1; look.copy(state.turn); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9); return; }
+      if (next === place) { by = near = undefined; begin = { ...begin, at: place.begin.at, ahead: place.begin.ahead }; unwatched(); his(begin); leftOut(); quick = 0; there = true; state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, hits: state.hits }); state.burn = 1; look.copy(state.turn); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9); return; }
       const made = madeOf(next), wait = new THREE.Scene(); wait.add(...made.worlds.map((one) => one.shell)); await renderer.compileAsync(wait, camera);
       there = true; take(made); state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, hits: state.hits }); state.burn = 1; look.copy(state.turn); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9);
     },
