@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 22:01 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 22:41 London.
 
 - **Commit played:** from 22:06 on `d97cb9184` (three more faces, Rise to Power as the only scenario). From 20:23 `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -364,3 +364,4 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Into the canyons of the Hurn by hand** (2067): over banded walls down to 260 metres, "Land here", and the ship came down slowly beside a cliff. The touchdown itself wasn't seen to its end.
 - **Ten years in space with the Earth stopped** (B, 2046 to 2057, `80b65511f`): about a minute; the year and what happens are shown on the way, it stops when something needs an answer, and "Go home" lets the Earth catch up.
 - **Undo and "Take it back" one after the other** (31 January 2016, `80b65511f`): the week undone, then the research taken back that was begun before it; the save has neither any more.
+- **The glass world by hand** (Barnard's Star e, 2067, `d97cb9184`): there on the same day, blue and violet from above with the star mirrored in it, down to the blades of glass, "Land here", the touchdown to its end, out of the ship in a suit. On the map of its star it is beige for the first seconds, until its own look has come.
