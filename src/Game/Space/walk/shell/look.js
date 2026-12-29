@@ -1,7 +1,7 @@
 /*! Open Historia — what the Ouranth build with: pearl, feathers, thin gold, violet glass and slate © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // More kinds for ../stuff.js (its `extra`), of the same look as their station: pearl that grew in thin layers, its colour going over as one walks past; long feathers with a quill of gold; slate laid in triangles; and windows
 // with rooms behind them, some lit warm, some violet, some dark.
-import { ShaderChunk } from "three";
+import { Color, ShaderChunk } from "three";
 import { marks } from "./marks.js";
 import { CROWN, HALL } from "./plan.js";
 
@@ -9,7 +9,7 @@ import { CROWN, HALL } from "./plan.js";
 export const SHELL_KIND = Object.freeze({ pearl: 210, gold: 211, deck: 212, arcade: 213, window: 214, door: 215, lamp: 216, plumage: 217, feather: 218, sleeper: 219 });
 export const HUES = Object.freeze({ pearl: "#e6e0dc", feather: "#ece6e2", shade: "#9b949c", gold: "#d39c48", slate: "#565a6b", street: "#75788a", steps: "#cbc5c8", dark: "#23262d", glass: "#b3a2e8", warm: "#ffd9a6", lamp: "#efe6ff" });
 
-const HEAD = `uniform float asleep;uniform sampler2D grown,cracks,rockSkin,rockBumps,deckSkin;
+const HEAD = `uniform float asleep;uniform sampler2D grown,sleepers,cracks,rockSkin,rockBumps,deckSkin;
 vec4 threeWays(sampler2D m,vec3 p,vec3 w){return texture2D(m,p.zy)*w.x+texture2D(m,p.xz)*w.y+texture2D(m,p.xy)*w.z;}
 `;
 const KINDS = `
@@ -45,11 +45,16 @@ else if(k==217.){
  vec2 w_=fwidth(q);float far_=smoothstep(.15,.7,max(w_.x,w_.y)),i=floor(q.y),t=q.y-i;vec2 at_;float id,al;{float u=q.x+.5*mod(i-1.,2.),n=floor(u),x=u-n-.5,hw=.52*pow(max(0.,cos(t*1.5708)),.62);if(abs(x)<hw){at_=vec2(x/max(hw,.12),x);id=n+(i-1.)*57.;al=.5+.5*t;}else{u=q.x+.5*mod(i,2.);n=floor(u);x=u-n-.5;at_=vec2(x/.5,x);id=n+i*57.;al=.5*t;}}
  float own=dice(vec2(id,luck*31.)),e=abs(at_.x),barb=texture2D(grain,vec2((al*6.-e*1.6)*.55+own*3.,own*7.+sign(at_.x)*.23)).r;vec3 c0=c*.92;c*=(.86+.22*own)*mix(.70+.56*barb,1.,far_);c*=mix(.42,1.,smoothstep(.0,.42,al));c=mix(c,vec3(.52,.33,.12),smoothstep(.10+w_.x*2.,.03,abs(at_.y))*.65*min(1.,.05/max(w_.x,.01)));c=mix(c,vec3(.60,.39,.14),smoothstep(.80,.95,e)*step(.5,al)*step(.4,own)*.7*(1.-far_));c=mix(c,c*vec3(1.02,.84,.94),.5*smoothstep(.6,1.,al));c=mix(c,c0,far_*.6);lean.x-=at_.x*.30*(1.-far_);lean.y+=(al-.5)*.35*(1.-far_);thin_=.3;}
 else if(k==219.){
- // Violet glass, and light in it that comes and goes as slowly as they breathe. In it hangs one of them, asleep: a small head in a ring of gold, long petals folded down. (v: from its lowest point up, 0 to 1.)
- float breath=.82+.18*sin(seconds*.35+luck*40.);vec3 aside_=normalize(cross(look,vec3(0.,1.,0.)));float girth=max(.05,.98*pow(max(0.,sin(3.1416*pow(clamp(1.-q.y,.001,.999),.86))),.9));vec2 m=vec2(dot(N,aside_)*girth*1.02,q.y*2.-1.);float y=m.y,haze_=texture2D(grain,vec2(m.x*.21+luck,q.y*.20-seconds*.002)).r*.6+texture2D(grain,vec2(m.x*.6,q.y*.5+luck*3.+seconds*.003)).r*.4,far_=smoothstep(.02,.16,fwidth(q.y));
- float soft_=.05+.05*haze_,X=m.x-.02*sin(seconds*.2+luck*30.)*(1.-y),xx=abs(X),head=smoothstep(soft_,-soft_,length(vec2(xx*1.35,y-.50))-.075),neck=smoothstep(soft_,-soft_,xx-.03)*smoothstep(.12,.0,abs(y-.36)-.06),wide_2=.055+.24*smoothstep(.34,.06,y)*smoothstep(-.95,.0,y)+.05*smoothstep(.2,.32,y),robe=smoothstep(soft_*1.3,-soft_,xx-wide_2)*smoothstep(.42,.30,y),fold=texture2D(grain,vec2(X*1.9/(.35+wide_2),y*.10+luck)).r,side2=smoothstep(.10,.0,abs(xx-.30-.10*sin((y+.70)*2.4))-.02)*smoothstep(-.80,-.1,y)*smoothstep(.36,.05,y)*.45,ring_=smoothstep(.020+soft_*.2,.0,abs(length(vec2(X,(y-.50)*1.05))-.24));
- float who=clamp(max(max(head,neck),max(robe*(.30+1.0*fold),side2)),0.,1.),in_=exp(-dot(m*vec2(1.35,.85),m*vec2(1.35,.85))*1.6);vec3 its=mix(vec3(.030,.018,.085),vec3(.22,.15,.50),in_*(.2+1.1*haze_));its=mix(its,vec3(.92,.84,1.0)*(.40+.6*haze_),who*(.55+.35*in_));its+=vec3(.85,.48,.15)*ring_*.55;its=mix(its,vec3(.26,.20,.52),far_);
- glow=(its*(.50+.60*face_)+vec3(.24,.18,.50)*pow(1.-face_,3.)*.7)*breath*1.35*asleep;c=vec3(.03,.025,.05);rough_=.07;bump_=0.;}
+ // Violet glass, and light in it that comes and goes as slowly as they breathe. In it hangs one of them, asleep: a picture of the real body (sleepers.webp) upright in the middle of the glass, always the side that is turned to whoever looks.
+ float whose=floor(255.*(1.055*pow(vTint.r/GLASSR,1./2.4)-.055)+.5)+floor(luck*97.),r1=dice(vec2(whose,3.)),r2=dice(vec2(whose,11.)),r3=dice(vec2(whose,29.)),breath=.84+.16*sin(seconds*.35+r1*40.),S_=pow(max(0.,sin(3.1416*pow(clamp(1.-q.y,.001,.999),.86))),.9)*.48;
+ vec2 flat_=normalize(look.xz+vec2(1e-5,0.)),out_=normalize(N.xz+vec2(1e-5,0.));float side_=out_.x*-flat_.y+out_.y*flat_.x,deep_=S_*sqrt(max(0.,1.-side_*side_));vec2 m=vec2(side_*S_,q.y*2.-1.+deep_*look.y/max(.25,length(look.xz)));
+ float haze_=texture2D(grain,vec2(m.x*.42+r1,m.y*.10-seconds*.002)).r*.6+texture2D(grain,vec2(m.x*1.1,m.y*.25+r2*3.+seconds*.003)).r*.4,far_=smoothstep(.10,.5,fwidth(q.y));m+=(haze_-.5)*.035;
+ // (Eight sides, one going over into the next; four ways to sleep, and each of them the other way round as well.)
+ float hand_=r3>.5?1.:-1.,a_h=fract(atan(-flat_.x,-flat_.y)*hand_/6.2832+r1)*8.,n_=floor(a_h),go_=smoothstep(.2,.8,a_h-n_),row_=floor(r2*3.999);vec2 at_=vec2(clamp(m.x*hand_+.5,.01,.99),clamp((m.y*.5-.02)/.94+.5,.004,.996)),soft_=vec2(.0013,.00085)*(.3+1.7*haze_),gx_=max(abs(dFdx(at_))*vec2(.125,.25)*1.3,vec2(soft_.x,0.)),gy_=max(abs(dFdy(at_))*vec2(.125,.25)*1.3,vec2(0.,soft_.y));
+ #define SLEEPS(n) textureGrad(sleepers,vec2((mod(n,8.)+at_.x)/8.,(3.-row_+at_.y)/4.),gx_,gy_).rgb
+ vec3 who=mix(SLEEPS(n_),SLEEPS(n_+1.),go_);float in_=exp(-dot(m*vec2(3.,.9),m*vec2(3.,.9))*1.2),light_=who.r*who.r,seen_=smoothstep(.1,.9,who.b)*mix(.22,.97,smoothstep(.30,.72,who.g))*(1.-.48*smoothstep(.40,.74,haze_))*(.55+.45*smoothstep(-.95,-.1,m.y));
+ vec3 its=mix(vec3(.020,.012,.070),vec3(.24,.16,.56),clamp(in_*(.10+1.35*haze_)*(.70+.45*m.y),0.,1.)),skin_=mix(vec3(.040,.024,.115),vec3(.78,.66,1.04),smoothstep(.01,.40,light_))+vec3(.60,.54,.42)*smoothstep(.35,.90,light_);its=mix(its,skin_+vec3(.05,.035,.12)*haze_,seen_);its=mix(its,vec3(.26,.20,.52),far_);
+ glow=(its*(.45+.65*face_)+vec3(.24,.18,.50)*pow(1.-face_,3.)*.7)*breath*1.35*asleep;c=vec3(.03,.025,.05);rough_=.07;bump_=0.;}
 else if(k==211.){c*=.55+.75*b_.r;c=mix(c,c*vec3(.55,.46,.42),smoothstep(.50,.75,a_.r)*.7);metal_=.92;rough_=.26+.25*b_.g;bump_=.05;}
 else if(k==212.){
  // Slate in great triangles, laid so close that only a line shows, rubbed smooth where most have passed; lines of gold go along the avenue and round the crown.
@@ -62,14 +67,22 @@ else if(k==212.){
  // (Down the middle of the avenue and round the crown the slate is black and polished: the star, the sky and what stands at the end of the way lie in it.)
  float hall_=smoothstep(66.+gx,66.,R)*step(12.,vAt.y)*step(vAt.y,13.4);{float a_h=atan(P.x,P.y-CROWNZ),star_=abs(fract(a_h*16./6.2832)-.5);float g2=max(max(LINE_(R-62.,.22),LINE_(R-60.8,.07)),max(LINE_(R-34.,.16),LINE_(R-15.,.12)));g2=max(g2,smoothstep(.16+gx,.06,abs(star_-mix(.0,.5,smoothstep(34.,60.,R)))*R*.39)*step(34.,R)*step(R,60.));c=mix(c,vec3(.70,.45,.16),g2*hall_);metal_=max(metal_,.85*g2*hall_);gild=max(gild,g2*hall_);}float bright_=max(max(smoothstep(9.+gx,9.,ax)*n_,smoothstep(146.5+gx,146.5,R))*floor_,hall_)*(1.-gild);{vec3 nn=normalize(N+vec3(b_.b-.5,0.,b_.a-.5)*.05+vec3(d_.b-.5,0.,d_.a-.5)*.03*(1.-gone)),to_=reflect(look,nn);to_.y=abs(to_.y);float fr=.05+.95*pow(1.-max(0.,dot(-look,nn)),4.),so=acos(clamp(dot(normalize(to_),heart),-1.,1.));vec3 mir=airTo(normalize(to_))+vec3(1.05,.30,.05)*smoothstep(.150,.095,so);if(hall_>0.){vec3 o_=vAt-vec3(0.,EMBERY,CROWNZ),r_=normalize(to_);float b_h=dot(o_,r_),d_h=sqrt(max(0.,dot(o_,o_)-b_h*b_h));vec2 w_h=o_.xz;float B=dot(w_h,r_.xz),A=max(dot(r_.xz,r_.xz),1e-4),t_h=(-B+sqrt(max(0.,B*B-A*(dot(w_h,w_h)-2500.))))/A;vec3 h_=o_+r_*t_h;float pod=fract(atan(h_.x,h_.z)*16./6.2832+.18*sin(floor((h_.y+EMBERY-20.)/13.)*2.4))-.5,row_=(fract((h_.y+EMBERY-20.)/13.)-.5)*1.9*step(20.,h_.y+EMBERY);mir=vec3(.050,.038,.075)+vec3(.55,.42,1.05)*smoothstep(.36,.05,length(vec2(pod*2.6,row_)))*step(20.,h_.y+EMBERY)*.22+vec3(3.0,.95,.20)*smoothstep(9.5,7.0,d_h)*step(b_h,0.)+vec3(.8,.26,.06)*exp(-max(0.,d_h-8.)*.16)*step(b_h,0.);}c=mix(c,vec3(.018,.018,.026)*(.7+.6*l1),bright_*mix(.85,.28,hall_));glow+=mir*fr*bright_*(.55+.35*l1*.6)*(1.-.5*dust);}rough_=clamp(.55+.20*b_.r+.10*one+.30*dust+.12*(l1-1.),.34,.95);metal_=max(metal_,.15);lean+=(vec2(one,dice(id+9.+up_))-.5)*.03*(1.-gone)+(b_.ba-.5)*.08;bump_=.04;}
 else if(k==214.){
- vec2 cell=vec2(2.6,4.2),p=vec2(q.x,q.y-.6)/cell,id=floor(p);vec2 f=(fract(p)-vec2(.5,0.))*cell;float r=dice(id+luck*91.),r2=dice(id+luck*53.+7.),r3=dice(id+luck*17.+3.),wx=max(fwidth(q.x),fwidth(q.y)),e=wx*.75+.012,far_=smoothstep(.35,1.7,wx);
- float w0=.84,y0=.30,ys=2.7,yt=3.86,half_=w0*(f.y<ys?1.:pow(max(0.,cos((f.y-ys)/(yt-ys)*1.5708)),.62)),o=max(abs(f.x)-half_,max(y0-f.y,f.y-yt)),in_=smoothstep(e,-e,o);vec3 own=vec3(.88,.84,.83);PEARLY(own*.78)c*=.72+.34*b_.r;c=mix(c,c*.55,smoothstep(.30,.0,o)*.5);float gild=smoothstep(.055+e,.03,abs(o-.045))*min(1.,.08/max(e,.01));c=mix(c,vec3(.55,.35,.13),gild);metal_=.8*gild;
- vec3 d=vec3(dot(look,T),look.y,max(.08,-dot(look,N)));vec2 deep_=f+d.xy/d.z*3.4,near2=f+d.xy/d.z*1.3;float lit=step(r,LIT)*(.45+.85*r2),violet=step(.72,r3);vec3 hue=mix(mix(vec3(1.,.60,.26),vec3(1.,.76,.46),r2),vec3(.60,.46,1.15),violet);
- vec3 room_=hue*(.10+.85*exp(-length((deep_-vec2((r3-.5)*1.6,3.0))*vec2(.55,.75))))*(.7+.5*texture2D(grain,deep_*.19+r).r);room_*=mix(.45,1.,smoothstep(-.2,1.6,deep_.y));room_*=1.-.55*smoothstep(.10,.0,abs(deep_.y-1.5-r2)-.03)*step(.5,r2);
- // (In some rooms one of them hangs asleep in violet glass, in some stands a table, a plant or a screen.)
- {vec2 s=(near2-vec2((r2-.5)*.9,1.75))/vec2(.46,1.15);float l=length(s*vec2(1.+.35*s.y,1.)),there=step(.80,r2);room_=mix(room_,mix(vec3(.30,.20,.75),vec3(1.15,.95,1.5),exp(-dot(s,s)*2.4)),smoothstep(1.+e*2.,.96,l)*there);float low_=smoothstep(e*2.,-e*2.,near2.y-.95-.6*texture2D(grain,vec2(near2.x*.5+r*7.,r)).r*step(.4,r))*step(r2,.62);room_*=1.-.72*low_;}
- float bar=max(smoothstep(.030+e,.012,abs(f.x))*min(1.,.05/e),smoothstep(.030+e,.012,abs(f.y-ys))*min(1.,.05/e));room_*=1.-.8*bar;vec3 mean_=hue*.62;room_=mix(room_*max(lit,.055),mean_*lit*.95,far_);room_*=mix(1.,.35,smoothstep(.55,.0,face_));
- glow=room_*in_*1.9*asleep;c=mix(c,mix(vec3(.016,.012,.03),vec3(.05,.035,.09),r3),in_);rough_=mix(rough_,.10,in_);metal_*=1.-in_;shine_*=1.-in_;lean=mix(lean,(vec2(r,r2)-.5)*.03,in_);}
+ vec2 cell=vec2(2.6,4.2),p=vec2(q.x,q.y-.6)/cell,id=floor(p);vec2 f=(fract(p)-vec2(.5,0.))*cell;float r=dice(id+luck*91.),r2=dice(id+luck*53.+7.),r3=dice(id+luck*17.+3.),wx=max(fwidth(q.x),fwidth(q.y)),e=wx*.75+.012,far_=smoothstep(.35,1.7,wx),near_w=1.-smoothstep(.10,.45,wx);
+ #define WIN(v) max(abs((v).x)-.84*((v).y<2.7?1.:pow(max(0.,cos(((v).y-2.7)/1.16*1.5708)),.62)),max(.30-(v).y,(v).y-3.86))
+ float o=WIN(f),in_=smoothstep(e,-e,o);vec3 own=vec3(.88,.84,.83);PEARLY(own*.78)c*=.72+.34*b_.r;c=mix(c,c*.55,smoothstep(.30,.0,o)*.5);vec3 pearl_=c;float gild=smoothstep(.055+e,.03,abs(o-.045))*min(1.,.08/max(e,.01));c=mix(c,vec3(.55,.35,.13),gild);metal_=.8*gild;
+ // (The glass lies as deep as a forearm in the wall: past the gold one sees the pearl of the reveal, and the bars before the room.)
+ float su=sign(dFdx(q.x)*dot(dFdx(vAt),T)+dFdy(q.x)*dot(dFdy(vAt),T));vec2 d=vec2(dot(look,T)*su,look.y)/max(.10,-dot(look,N));vec2 g_=f+d*.42;float pane=smoothstep(e,-e,WIN(g_)),sill_=0.;{float lo=0.,hi=1.;for(int n=0;n<5;n++){float m=(lo+hi)*.5;if(WIN(f+d*.42*m)<0.)lo=m;else hi=m;}sill_=lo;}
+ float lit=step(r,LIT)*(.45+.85*r2),violet=step(.72,r3);vec3 hue=mix(mix(vec3(1.,.60,.26),vec3(1.,.76,.46),r2),vec3(.60,.46,1.15),violet);
+ // (Behind it a real room: floor, ceiling, side walls and a back wall in their places, a lamp that hangs in it, and what stands there.)
+ vec3 ray=vec3(d,1.),from=vec3(g_,0.);float side2=ray.x>0.?1.22:-1.22,tx=abs(ray.x)<1e-3?99.:(side2-from.x)/ray.x,ty=(ray.y>0.?4.0-from.y:.12-from.y)/(abs(ray.y)<1e-3?1e-3:ray.y),tz=2.6+1.6*r2,tr=min(tx,min(ty,tz));vec3 hit=from+ray*tr;float back2=step(tz-.001,tr),flat2=step(ty-.001,tr);vec3 bulb=vec3((r3-.5)*1.1,3.15,tz*.55);float gap=length(hit-bulb),shade2=flat2>.5?(ray.y<0.?.62:.95):back2>.5?.95:.74;
+ vec3 room_=hue*shade2*(.16+1.25/(1.+.75*gap*gap));float stuff_=texture2D(grain,vec2(hit.x+hit.z,hit.y)*.21+r).r;room_*=.62+.66*stuff_;if(flat2<.5){float shelf=step(.45,r2)*back2,rib=smoothstep(.10,.03,abs(fract(hit.x*.8+hit.z*.8+r)-.5));room_*=1.-.30*rib*(1.-shelf)-.55*shelf*step(.62,fract(hit.y*1.35))*step(hit.y,2.6)*(.5+.5*step(.4,dice(floor(hit.xy*vec2(3.1,1.35))+id)));room_*=mix(.55,1.,smoothstep(.1,.7,hit.y));}
+ {vec2 l=from.xy+ray.xy*bulb.z-bulb.xy;float n=length(l*vec2(1.,.72));room_+=hue*(2.2*smoothstep(.17+e,.12,n)+.35*exp(-n*3.2));}
+ // (In some one of them hangs asleep in violet glass, in others stand a table and seats.)
+ {float z2=tz*.72;vec2 at2=from.xy+ray.xy*z2;vec2 s=(at2-vec2((r2-.5)*.9,1.75))/vec2(.46,1.15);float l=length(s*vec2(1.+.35*s.y,1.)),there=step(.80,r2);room_=mix(room_,mix(vec3(.30,.20,.75),vec3(1.15,.95,1.5),exp(-dot(s,s)*2.4)),smoothstep(1.+e*2.,.96,l)*there);vec2 at3=from.xy+ray.xy*tz*.45;float low_=smoothstep(e*2.,-e*2.,at3.y-.80-.5*texture2D(grain,vec2(at3.x*.35+r*7.,r)).r*step(.4,r))*step(r2,.62)*step(.3,abs(at3.x+r3-.5)+r*.6);room_*=1.-.72*low_;}
+ float bar=max(smoothstep(.036+e,.016,abs(g_.x))*min(1.,.05/e),smoothstep(.036+e,.016,abs(g_.y-2.7))*min(1.,.05/e));float seen2=mix(.16+.10*r3,1.,step(r,LIT));vec3 see_=mix(room_*(step(r,LIT)>.5?lit:1.)*seen2,vec3(.30,.18,.07)*(.10+.5*lit),bar*.92);
+ // (By day and night the sky lies in the glass, most where one looks along the wall.)
+ float along_=pow(1.-face_,4.);see_*=1.-.6*along_;vec3 side3=pearl_*(hue*lit*(.25+.9*sill_)*.55+vec3(.09,.08,.12)*(1.-.6*sill_));see_=mix(side3,see_,pane);vec3 mean_=hue*.62*lit*.95;see_=mix(see_,mean_,1.-near_w);see_=mix(see_,mean_,far_);see_*=mix(1.,.45,smoothstep(.40,.0,face_));
+ glow=see_*in_*1.7*asleep;c=mix(c,mix(vec3(.016,.012,.03),vec3(.05,.035,.09),r3),in_);rough_=mix(rough_,mix(.6,.10,pane),in_);metal_*=1.-in_;shine_*=1.-in_;lean=mix(lean,(vec2(r,r2)-.5)*.03,in_*pane);}
 else if(k==215.){
  // (A way in: a hall behind it, arch after arch of pearl, a dark floor, a small star far back. u is in half widths of the door, v in its heights.)
  vec3 aU=cross(vec3(0.,1.,0.),N);float su=sign(dFdx(q.x)*dot(dFdx(vAt),aU)+dFdy(q.x)*dot(dFdy(vAt),aU));vec2 sl=vec2(dot(look,aU)*su*.42,look.y*.15)/max(.12,-dot(look,N)),p=q;vec3 col=vec3(0.);float done=0.;
@@ -81,7 +94,8 @@ else if(k==216.){glow=vTint*7.*asleep;c=vec3(.6);
 }
 `;
 // (Where the round hall stands, and the star that hangs in it.)
-const placed = (text) => text.replaceAll("CROWNZ", `(${CROWN.z.toFixed(1)})`).replaceAll("EMBERY", `(${HALL.ember.toFixed(1)})`);
+// (The red of their glass, by which one tells whose it is: see plan.js ABOUT.)
+const placed = (text) => text.replaceAll("GLASSR", new Color(HUES.glass).r.toFixed(5)).replaceAll("CROWNZ", `(${CROWN.z.toFixed(1)})`).replaceAll("EMBERY", `(${HALL.ember.toFixed(1)})`);
 // One sun with two shadows, as in the Hurn's city: a fine one round whoever walks there, and beyond it one for the whole valley. The second light has no brightness of its own (scene.js).
 const DIRECT = "#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )", SUNS = ShaderChunk.lights_fragment_begin.replace(DIRECT, `${DIRECT}\nfloat near_ = 0.;\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 1\nvec3 nearAt = abs( vDirectionalShadowCoord[ 0 ].xyz - .5 );\nnear_ = receiveShadow ? smoothstep( .5, .44, max( nearAt.x, max( nearAt.y, nearAt.z ) ) ) : 1.;\n#else\nnear_ = 1.;\n#endif`)
   .replace("getDirectionalLightInfo( directionalLight, directLight );", "getDirectionalLightInfo( directionalLight, directLight );\nif ( UNROLLED_LOOP_INDEX == 0 ) directLight.color *= near_;\nif ( UNROLLED_LOOP_INDEX == 1 ) directLight.color = directionalLights[ 0 ].color * ( 1. - near_ );");
