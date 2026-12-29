@@ -40,7 +40,7 @@ From the check of 29 December: the hard cut in the moon's rings where the shadow
 
 ## The second world: molten (Alpha Centauri I)
 
-The owner's own "Molten Core" and "Molten Heart", made one world. Their yes to the look: 29 December 2026.
+The owner's own "Molten Core" and "Molten Heart", made one world.
 
 - `src/runtime/space/age/moltenWorld.js`: which world. Its row is in `worldThemes.js`; `bog.lava` says that lava lies in its hollows.
 - `src/Game/Space/world/moltenMaps.js`: its rivers from space are those of `public/space/worlds/molten.webp` (Molten Core, laid flat with `scripts/space-age/giants/from-ball.py`). They go into its colours, its glow and its heights, so every picture of the world has them: the map, the small balls, the flight, the ground.
@@ -68,7 +68,7 @@ Found on the way, and not touched: on other made worlds without much air a base 
 
 Whoever goes on with these: everything here is at the newest commit of this branch, and nothing below has been begun.
 
-What a world is meant to be: one idea, one climate, few colours, one kind of light, and plants, animals, water, sky and stone that all belong to it. Exotic, never a mix of things that happen to be at hand. The measure is that somebody lands and says "we made this".
+What a world is meant to be: one idea, one climate, few colours, one kind of light, and plants, animals, water, sky and stone that all belong to it. Exotic, never a mix of things that happen to be at hand. The measure is that landing there takes one's breath away.
 
 1. **Tau Ceti III.** Alive, and still an Earth lawn under an Earth sky. Its theme is open. It must be as far from the swamp (teal and violet, dark, wet) as from ours.
 2. **Eta Cassiopeiae IV.** The same, but the game already says what it is: "Living light" (`exotic.js`). So its idea is a world whose life shines: calm by day, lit by itself at night.
