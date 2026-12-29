@@ -2,6 +2,16 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 17:47: 19, 24 and 29 have joined; what is still open
+**Joined on `claude/project-thread-smw9wf`, now `fdfe6ae6c`:** 19, 24 and 29, so everything from 7 on but the ones below. Most of it isn't out to players yet. Please merge this state in before you send anything new.
+
+**Still open:**
+- **30:** merge `fdfe6ae6c` in and settle the three clashes, so that it can join as soon as the owner has said yes to "The coral shore".
+- **28:** the view from the air, the ship's mark, and the two lines.
+- **21:** the two lines, and the walk in `020e96707`.
+- **15, 17 and 20:** they stay away from `try/editor` and from players until the owner has said yes to their limits. Write the answer here.
+- **19:** its two limits stand word for word on the list the owner gets.
+
 ## 29 December, 17:35: Two walls of the Hurn to mend
 The three cities were looked at in the built game. The avenues of the Ouranth and the Ordin and the Hurn's landing pass. Two walls made on your side don't, and neither holds the cities up:
 
