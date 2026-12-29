@@ -52,7 +52,7 @@ test("people stand where there is room: by a door, at the screen and two beside 
 });
 
 test("every quarter where people work has what belongs to it: whole numbers, pieces that are in their files, the same each time, and inside its plot", () => {
-  const sets = new Map(["street", "crates", "works", "wall"].map((set) => [set, pieces(set)])), clays = claysOf("#9c5a3a");
+  const sets = new Map(["street", "crates", "works", "wall"].map((set) => [set, pieces(set)])), clays = claysOf(null);
   for (const what of WORKING) {
     const make = () => { const b = builder(), f = builder(), more = dressQuarter(what, { b, f, x: 0, z: 0, at: 7, door, onWall, clays }); return { ...more, far: b.done(), fine: f.done() }; }, one = make(), two = make(); assert.deepEqual(one.rows, two.rows, what);
     for (const shape of [one.far, one.fine]) if (shape.attributes.position) for (const key of ["position", "normal", "stuff", "tint"]) assert.ok(shape.attributes[key].array.every(Number.isFinite), `${what} ${key}`);
