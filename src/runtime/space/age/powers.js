@@ -66,7 +66,7 @@ const once = (state, date, dials, his, tell) => {
   for (const [id, now] of Object.entries(state.who)) {
     withBuilt(id, now, dials);
     // (A bad year for one of the three goods, till the next 1 January.)
-    delete now.bad; if (dice("bad", id) * 100 < dials.bad) { now.bad = { good: Object.keys(GOOD_NAMES)[Math.floor(dice("which", id) * 3)] }; tell("bad", { by: id, good: now.bad.good }); }
+    delete now.bad; if (dice("bad", id) * 100 < dials.bad) { const good = Object.keys(GOOD_NAMES)[Math.floor(dice("which", id) * 3)]; if (!now.without?.includes(good)) now.bad = { good }; }
     if (!atWar(state, id) && regionsOfPower(now).length < POWER_ROWS[id].most && dials.spreads && dice("spreads", id) * dials.spreads < 1) { const to = nextRegion(id, now, free, dials); if (to) { now.parts[to.part].regions.push(to.n); held.add(to.n); tell("spread", { by: id, part: to.part, n: to.n }); } }
   }
 };
@@ -114,7 +114,7 @@ export const powerSeen = (world, id, date) => {
   const sum = (from, to, good) => state.sent[`${from}>${to}`]?.[good] || 0;
   return {
     regions: regionsOfPower(now).length, ships: shipsOfPower(now), wants: Object.keys(now.parts).reduce((all, part) => all + keepsOf(id, now, part), 0),
-    goods: Object.keys(needs).filter((good) => needs[good] > 0).map((good) => ({ key: good, name: GOOD_NAMES[good], months: monthsOf(now, good, needs), price: priceOf(now, good, needs), short: now.short[good] || 0, sells: known.filter((to) => sum(id, to, good) > 0), buys: known.filter((from) => sum(from, id, good) > 0) })),
+    goods: Object.keys(needs).filter((good) => needs[good] > 0).map((good) => ({ key: good, name: GOOD_NAMES[good], months: monthsOf(now, good, needs), price: priceOf(now, good, needs), short: now.short[good] || 0, bad: now.bad?.good === good, sells: known.filter((to) => sum(id, to, good) > 0), buys: known.filter((from) => sum(from, id, good) > 0) })),
     others: known.map((other) => ({ id: other, name: POWER_ROWS[other].name, in: POWER_ROWS[other].in, ...mindOf(state, id, other, date, dials), treaty: treatyOf(state, id, other), no: state.no?.[pairOf(id, other)] || null, war: warOf(state, id, other), warned: state.warned.find((one) => pairOf(one.by, one.on) === pairOf(id, other)) || null, truce: state.truces[pairOf(id, other)] > date ? state.truces[pairOf(id, other)] : "" })),
     past: state.past.filter((one) => [one.by, one.on].every((each) => each === id || known.includes(each)) && [one.by, one.on].includes(id)).reverse(),
   };
@@ -141,12 +141,12 @@ const said = (world, date, kind, what) => {
     case "calmed": return `${name(what.by)} think better of it, and don't go to war with ${inside(what.on)}`;
     case "war": return `${name(what.by)} and ${inside(what.on)} are at war over ${where(what.aim)}`;
     case "sails": return `${ships(what.row.ships)} of ${inside(what.row.of)} set off for ${starName(what.star)} in ${where(what.aim)}. They fight there on ${day(what.row.meets)}`;
-    case "fight": return `${name(what.won)} won the battle at ${starName(what.star)}. They lost ${count(what.sides[what.won][1])} of ${ships(what.sides[what.won][0])}, and ${inside(what.lost)} ${count(what.sides[what.lost][1])} of ${count(what.sides[what.lost][0])}`;
+    // (Their front is on their pages: it would be the same line every year.)
+    case "fight": return what.front ? "" : `${name(what.won)} won the battle at ${starName(what.star)}. They lost ${count(what.sides[what.won][1])} of ${ships(what.sides[what.won][0])}, and ${inside(what.lost)} ${count(what.sides[what.lost][1])} of ${count(what.sides[what.lost][0])}`;
     case "peace": return `${name(what.by)} and ${inside(what.on)} make peace. ${what.took ? `${where(what.aim)} goes to ${inside(what.by)}` : `${where(what.aim)} stays with ${inside(what.on)}`}`;
     case "treaty": return `${name(what.a)} and ${inside(what.b)} sign a trade treaty, until ${day(what.till)}`;
     case "again": return `${name(what.a)} and ${inside(what.b)} sign their trade treaty again, until ${day(what.till)}`;
     case "ended": return `${name(what.by)} let their treaty with ${inside(what.to)} go`;
-    case "bad": return met(what.by) ? { people: `A bad harvest among ${inside(what.by)}: there will be less food this year`, building: `Mines of ${inside(what.by)} fall in: they will have less metal this year`, ships: `A fire in the fuel works of ${inside(what.by)}: they will have less fuel this year` }[what.good] : "";
     default: return "";
   }
 };
