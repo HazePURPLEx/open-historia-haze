@@ -183,6 +183,8 @@ export const normalizePerson = (raw) => {
   // Not human and ageless, and whether they are an adult or a child in form and mind (ages.js): facts, only where they are said.
   if (isAgeless(raw)) Object.assign(person, { human: false, ageless: true });
   if (GROWN.includes(raw.grown)) person.grown = raw.grown;
+  // Which real leader of the game's records they are, "" for none (inPower/leaders.js): only where it has been settled.
+  if (typeof raw.leader === "string") person.leader = oneLine(raw.leader, 80);
   // What the game itself had them down as while they were an adult by a written age (ageRight.js): { name, born }.
   const adultBorn = normalizeBorn(raw.adultBefore?.born), adultName = oneLine(raw.adultBefore?.name, FIELD_MOST.name); if (adultBorn && adultName) person.adultBefore = { name: adultName, born: adultBorn };
   // Somebody with no birth date whose card says in words that they are under 18 is marked a child from then on: no line, form or new words lift it.
@@ -283,14 +285,14 @@ export const nameTaken = (circle, person) => {
 
 // --- The panel's own edits ---------------------------------------------------------------------------
 
-const factsOf = (person) => Object.fromEntries(["stopped", "human", "ageless", "grown", "adultBefore"].filter((key) => person[key] !== undefined).map((key) => [key, person[key]]));
+const factsOf = (person) => Object.fromEntries(["stopped", "human", "ageless", "grown", "adultBefore", "leader"].filter((key) => person[key] !== undefined).map((key) => [key, person[key]]));
 export const withPerson = (circle, person) => {
   const c = normalizeCircle(circle);
   const read = normalizePerson(person);
   if (!read) return c;
   // (The day somebody stopped growing older is never set by what is said of them: only ageless.js gives it, and their card keeps it.)
   // (Nor is it ever made up here that somebody is ageless, or grown: those facts stay as their card has them, and a new card has none.)
-  const { stopped: _said, human: _human, ageless: _ageless, grown: _grown, adultBefore: _before, ...next } = read;
+  const { stopped: _said, human: _human, ageless: _ageless, grown: _grown, adultBefore: _before, leader: _leader, ...next } = read;
   // By its id first: a card renamed onto another's name overwrote that one. Such a rename is refused (nameTaken).
   const byId = next.id ? c.people.findIndex((p) => p.id === next.id) : -1;
   if (byId >= 0 && nameTaken(c, next)) return c;

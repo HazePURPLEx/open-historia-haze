@@ -5,7 +5,7 @@
 import { ageOn } from "./ages.js";
 import { findPerson, plainName } from "./circle.js";
 import { bornInPower } from "./inPower/born.js";
-import { inPowerNamed, inPowerWhere, realPolitician } from "./inPower/index.js";
+import { inPowerNamed, inPowerWhere } from "./inPower/index.js";
 import { officeOf, trulyLives } from "./inPower/leaders.js";
 import { peopleOfHisLife } from "./phoneTexts.js";
 import { sceneGate } from "./sceneGate.js";
@@ -19,9 +19,9 @@ const ownAge = (born, date) => { const age = ageOn(born, date); return Number.is
 // { shown, ready, why }: whether the press is there at all, and whether it can be pressed. Where nothing says what they are, or his own age isn't known, it is asked for.
 // `born`: when they were born, where that is kept somewhere else than on their card (an invented politician he hasn't met, inPower/born.js). It
 // counts only while his records say nothing of their age.
-// (A real politician has a portrait instead, a face and everyday clothes and in no scene, so no age is asked for: GameUI/editLook.jsx.)
+// (A real leader has a portrait instead, a face and everyday clothes and in no scene, so no age is asked for: GameUI/editLook.jsx.)
 export const canEditLook = (world, name, date, { born = "" } = {}) => {
-  if (realPolitician(name)) return { shown: true, ready: true, why: "" };
+  if (trulyLives(world, name)) return { shown: true, ready: true, why: "" };
   const his = ownAge(world?.character?.born, date);
   // (His own missing is all the check would say: whether they may be there at all is asked as if he were grown up, and he waits for his.)
   const gate = sceneGate(his === null ? { ...world, character: { ...world?.character, born: "1900-01-01" } } : world, [name], { date, ageOnly: true });

@@ -3,12 +3,14 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { COUNTRIES_WITH_A_CAST, REAL_POLITICIANS, castOf, realPolitician } from "./inPower/index.js";
+import { COUNTRIES_WITH_A_CAST, castOf } from "./inPower/index.js";
 import { WOMEN } from "./inPower/people.js";
-import { trulyLives } from "./inPower/leaders.js";
+import { livesHere, notThatLeader, settleLeaders, trulyLives } from "./inPower/leaders.js";
+import { withPerson } from "./circle.js";
 import { canEditLook, lookFor } from "./lookAlone.js";
 import { BRITISH_DAYS } from "./laterBritain.js";
 import { LATER_VOTES } from "./votesLater.js";
+import { syncPeople } from "./people.js";
 import { photosFrom, portraitIn } from "./personPhotos.js";
 import { drawable, hereNow } from "./sceneMoves.js";
 import { FIXED_RULES } from "./sceneRules.js";
@@ -21,12 +23,29 @@ test("everybody of the later votes is known to live", () => {
   for (const name of names) assert.ok(trulyLives({ politicalActors: { byPolity: { Somewhere: { leader: { name } } } } }, name), name);
 });
 const all = COUNTRIES_WITH_A_CAST.flatMap((country) => castOf(country)), read = (path) => readFileSync(new URL(path, import.meta.url), "utf8");
-test("who is one: the game's own list of the real ones, by name, and nobody else", () => {
-  assert.equal(REAL_POLITICIANS, all.filter((one) => one.real).length); assert.equal(FIXED_RULES.length, 4); assert.ok(FIXED_RULES.some((rule) => rule.startsWith("No real people")));
-  for (const one of all) assert.equal(realPolitician(one.name)?.id, one.real ? one.id : undefined, one.name);
-  assert.equal(realPolitician(" david  CAMERON ").who, "him"); assert.equal(realPolitician("Theresa May").who, "her"); assert.equal(realPolitician("Mr David Cameron").id, "gb-cameron");
-  for (const name of ["", null, "David", "Cameron Diaz", "Valeria Thorne"]) assert.equal(realPolitician(name), null);
+test("who is one, with no card: whoever the game's own records say", () => {
+  assert.equal(FIXED_RULES.length, 4); assert.ok(FIXED_RULES.some((rule) => rule.startsWith("No real people")));
+  for (const one of all) assert.equal(trulyLives(null, one.name)?.id, one.real ? one.id : undefined, one.name);
+  assert.equal(trulyLives(null, " david  CAMERON ").who, "him"); assert.equal(trulyLives(null, "Theresa May").who, "her"); assert.equal(trulyLives(null, "Mr David Cameron").id, "gb-cameron");
+  for (const name of ["", null, "David", "Cameron Diaz", "Valeria Thorne"]) assert.equal(trulyLives(null, name), null);
   for (const id of WOMEN) assert.ok(all.some((one) => one.id === id && one.real), id);
+});
+test("who is one, with a card: only the card's mark says, never the name", () => {
+  const politicalActors = { byPolity: { Canada: { leader: { name: "Justin Trudeau" } } } }, cards = (...people) => ({ politicalActors, circle: { people } }), leaderOf = (world, id) => world.circle.people.find((one) => one.id === id).leader;
+  const seen = settleLeaders(cards({ id: "a", name: "David Cameron" }, { id: "b", name: "Justin Trudeau" }, { id: "c", name: "Keir Starmer" }, { id: "d", name: "Mara Finch" }));
+  assert.deepEqual(["a", "b", "c", "d"].map((id) => leaderOf(seen, id)), ["gb-cameron", "record:justin trudeau", "", undefined], "one abroad who isn't in office is somebody else");
+  assert.equal(settleLeaders(seen), seen, "once each"); assert.equal(trulyLives(seen, "Keir Starmer"), null);
+  // Renamed, they are still who they are; and somebody else may have the name.
+  const renamed = cards({ id: "a", name: "Dave Smith", leader: "gb-cameron" }, { id: "b", name: "Jay", leader: "record:justin trudeau" }, { id: "e", name: "Theresa May", leader: "" });
+  assert.deepEqual([trulyLives(renamed, "Dave Smith").id, trulyLives(renamed, "Jay").country, trulyLives(renamed, "Theresa May")], ["gb-cameron", "Canada", null]);
+  // Added by hand: somebody else, for good. One who is the leader stays the leader.
+  const own = { politicalActors, circle: notThatLeader({ people: [{ id: "f", name: "Theresa May" }, { id: "a", name: "David Cameron", leader: "gb-cameron" }] }, "Theresa May") };
+  assert.equal(trulyLives(settleLeaders(own), "Theresa May"), null); assert.equal(trulyLives({ circle: notThatLeader(own.circle, "David Cameron") }, "David Cameron").id, "gb-cameron");
+  assert.deepEqual(drawable(["Theresa May", "David Cameron"], livesHere(own)), ["Theresa May"]); assert.equal(livesHere(null, "David Cameron")("david cameron"), null, "whoever he plays is his own");
+  // It is kept by the card, and no line or form can put it on or take it off.
+  const kept = withPerson({ people: [{ id: "a", name: "David Cameron", leader: "gb-cameron" }] }, { id: "a", name: "Dave Smith", leader: "" }); assert.deepEqual([kept.people[0].name, kept.people[0].leader], ["Dave Smith", "gb-cameron"]);
+  assert.equal(withPerson({ people: [] }, { name: "Mara Finch", leader: "gb-cameron" }).people[0].leader, undefined);
+  assert.equal(syncPeople({ politicalActors, circle: { people: [{ id: "a", name: "Theresa May" }] } }).circle.people[0].leader, "gb-may", "as a game is read and written, so a card from before has it too");
 });
 test("a portrait is a face and everyday clothes, always dressed", () => {
   assert.ok(PORTRAIT_SHAPES.every((s) => s.group === "Face" || ["height", "weight"].includes(s.key)));
@@ -43,10 +62,10 @@ test("pressed for them met or not, with no age asked; everybody else as before",
   assert.deepEqual(canEditLook(world, "David Cameron", "2016-03-04"), { shown: true, ready: true, why: "" }); assert.equal(canEditLook(world, "Olu Bright", "2016-03-04").ready, false);
 });
 test("in ordinary scenes, and not on the scene screen: not drawn there, nor who the maker begins with when it is opened from it", () => {
-  assert.deepEqual(drawable(["Mara Finch", "Theresa May"]), ["Mara Finch"]);
+  assert.deepEqual(drawable(["Mara Finch", "Theresa May"], livesHere(null)), ["Mara Finch"]);
   const made = [{ id: "a", name: "Theresa", what: JSON.stringify({ who: "her", npc: "Theresa May", look: { hair: "bob" } }) }];
-  assert.deepEqual(hereNow({ made, you: "Rory Vale", names: ["Theresa May"] }).her, [{ away: true }]);
-  assert.deepEqual(hereNow({ made, you: "Rory Vale", names: ["Theresa May", "Mara Finch"] }).her.map((one) => one.npc), ["Mara Finch"]); assert.equal(hereNow({ you: "David Cameron", names: ["Mara Finch"] }).him, null);
+  assert.deepEqual(hereNow({ made, you: "Rory Vale", names: ["Theresa May"], lives: livesHere(null) }).her, [{ away: true }]);
+  assert.deepEqual(hereNow({ made, you: "Rory Vale", names: ["Theresa May", "Mara Finch"], lives: livesHere(null) }).her.map((one) => one.npc), ["Mara Finch"]);
   const folk = read("../SceneMaker/js/page/folk.js"), page = read("../SceneMaker/js/page/page.js"); assert.match(folk, /if \(known && !known\.his\) Object\.assign\(p, portraitPerson/); assert.equal((page.match(/asOrdinary\(app\.scene, real\)/g) || []).length, 2, "as a scene is opened, and at each change");
 });
 test("the portrait is their face; the newest of it and a photo is shown, and taken off is off", () => {
@@ -57,7 +76,7 @@ test("the portrait is their face; the newest of it and a photo is shown, and tak
 });
 test("wherever anybody in power is met: the same press, a portrait for whoever truly lives or only the record names, the whole editor for the invented ones", () => {
   const tab = read("../Game/GameUI/power/PoliticiansTab.jsx"); assert.match(tab, /lookFor\(world, person\.name, date\)/); assert.match(tab, /\{look\?\.shown && <EditLook/); assert.doesNotMatch(tab, /person\.real && <EditLook/);
-  assert.equal(realPolitician("Queen Elizabeth II"), null);
+  assert.equal(trulyLives(null, "Queen Elizabeth II"), null);
   const office = (leader, state) => ({ politicalSystem: "Parliamentary", leader: { name: leader }, government: { headOfGovernment: { name: leader, title: "Prime Minister" }, headOfState: { name: state } } });
   const world = { character: { born: "1997-03-19" }, circle: { people: [{ id: "p1", name: "Mark Phillips", born: "1990-01-01" }, { id: "p2", name: "Denise Okafor" }] }, politicalActors: { byPolity: { Canada: office("Justin Trudeau", "Queen Elizabeth II"), Ruritania: office("Ada Holm", "Ada Holm") } } }, day = "2016-03-04";
   for (const [name, country] of [["Justin Trudeau", "Canada"], ["Queen Elizabeth II", "Canada"], ["Ada Holm", "Ruritania"]]) { const look = lookFor(world, name, day); assert.deepEqual([look.shown, look.ready, look.portrait?.country], [true, true, country], name); }

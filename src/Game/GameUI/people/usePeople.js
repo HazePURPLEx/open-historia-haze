@@ -11,6 +11,7 @@ import { ROMANTIC_STAGES, normalizeCircle, withBornTyped, withGrown, withPerson,
 import { withContact } from "../../../runtime/contacts.js";
 import { mutateWorldState } from "../../../runtime/gameState.js";
 import { homeAction } from "../../../runtime/homeLife.js";
+import { notThatLeader } from "../../../runtime/inPower/leaders.js";
 import { cardsHandedOut, normalizeHousehold, withAttraction, withHouseholdStats, withLooks, withPregnanciesDated, withRecord, withStageRecord } from "../../../runtime/household.js";
 import { notHis, refusedByHand } from "../../../runtime/notHis.js";
 import { settleAges, withRenamed } from "../../../runtime/people.js";
@@ -97,7 +98,7 @@ export const usePeople = ({ game, circle, world: inGame = null }) => {
         if ((Number(looks10) || 0) !== (Number(profile().attraction) || 0)) home = withAttraction(home, draft.name, looks10, years);
         const self = righted ? withoutUnderWords({ personality, life, likes, limits }) : { personality, life, likes, limits };
         if (Object.keys(self).some((key) => String(self[key]).trim() !== String(profile()[key] || ""))) home = withRecord(home, "profiles", { ...profile(), name: profile().name || draft.name, ...self });
-        return { ...next, circle: withGrown(next.circle, draft.name, grown), ...(home ? { household: home } : {}) };
+        return { ...next, circle: notThatLeader(withGrown(next.circle, draft.name, grown), draft.name), ...(home ? { household: home } : {}) };
       });
       return saved ? String(draft.name).trim() : "";
     },

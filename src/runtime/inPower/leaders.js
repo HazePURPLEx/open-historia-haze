@@ -4,9 +4,10 @@
 // office abroad on its real day (leadersAbroadRows.js), and here the few who are in office from the first day to the last, or come to one by a vote in one of
 // the seven (votesLater.js, laterBritain.js). By name, and only while their country's record has them in office, so that somebody of his own who happens to
 // be called Mark Phillips is never taken for one. Pure.
-import { plainName } from "../circle.js";
+import { findPerson, plainName } from "../circle.js";
 import { ABROAD } from "../leadersAbroadRows.js";
-import { realPolitician } from "./index.js";
+import { COUNTRIES_WITH_A_CAST, castOf, inPowerNamed, inPowerWhere } from "./index.js";
+import { WOMEN } from "./people.js";
 
 const fold = (value) => String(value ?? "").replace(/\s+/g, " ").trim().toLowerCase();
 const nameOf = (holder) => String(holder?.name ?? (typeof holder === "string" ? holder : "")).replace(/\s+/g, " ").trim();
@@ -36,6 +37,46 @@ const officesOf = (world) => {
 export const officeOf = (world, name) => { const all = officesOf(world); return all.get(fold(name)) || all.get(fold(plainName(name))) || ""; };
 // A real leader abroad, while they are in office, as { name, who: "", country }, or null. (`who` isn't kept: he is asked once whether it is a woman or a man.)
 export const realLeader = (world, name) => { const country = officeOf(world, name); return country && listed().has(bare(name)) ? { id: "", name: String(name).replace(/\s+/g, " ").trim(), who: "", country } : null; };
-// Whoever truly lives, by the game's own lists and nothing else: in ordinary scenes only in the scene maker (sceneRules.js says so to him), and a portrait in the
-// editor. Lust and the web go by the politicians of Power alone (index.js realPolitician). Everything else in the game is the same for them as for anybody.
-export const trulyLives = (world, name) => realPolitician(name) || realLeader(world, name);
+
+// --- The mark on a card ------------------------------------------------------------------------------------------------------------------------
+// Who somebody with a card is stands on the card, and their name says nothing: `leader`, the id of the record they are (index.js; "record:<name>" for a leader
+// abroad), or "" for somebody else who only has that name. A made-up person may have any name (HazePURPLEx, 2026-12-29). It is put on once, as the game first sees the card
+// (settleLeaders, by people.js syncPeople), and stays when the card is renamed. A card he adds by hand is somebody else, whatever its name (notThatLeader).
+const RECORD = "record:";
+let written = null;
+const inPower = () => (written ||= new Set(COUNTRIES_WITH_A_CAST.flatMap((country) => castOf(country)).filter((one) => one.real).map((one) => bare(one.name))));
+const asWritten = (one) => (one?.real ? { id: one.id, name: one.name, who: WOMEN.includes(one.id) ? "her" : "him", country: inPowerWhere(one.name) } : null);
+// The leader the game's own records have by that name: one written of in Power, or one abroad while in office.
+const onRecord = (world, name) => asWritten(inPowerNamed(name) || inPowerNamed(plainName(name))) || realLeader(world, name);
+const listedAnywhere = (name) => inPower().has(bare(name)) || listed().has(bare(name));
+const ofMark = (world, { leader, name }) => {
+  if (leader.startsWith(RECORD)) return { id: leader, name, who: "", country: officeOf(world, leader.slice(RECORD.length)) };
+  const one = asWritten(COUNTRIES_WITH_A_CAST.flatMap((country) => castOf(country)).find((each) => each.id === leader));
+  return one && { ...one, name: bare(name) === bare(one.name) ? one.name : name };
+};
+// The world with every card that has a leader's name told apart, once each. The same object where there is nothing to say.
+export const settleLeaders = (world) => {
+  const cards = world?.circle?.people; if (!Array.isArray(cards)) return world;
+  let changed = false;
+  const people = cards.map((card) => {
+    if (!card?.name || typeof card.leader === "string" || !listedAnywhere(card.name)) return card;
+    // (Where the records say nobody's office yet, who is in one abroad can't be told: the next time.)
+    if (!inPower().has(bare(card.name)) && !world.politicalActors?.byPolity) return card;
+    const one = onRecord(world, card.name); changed = true;
+    return { ...card, leader: one ? one.id || `${RECORD}${fold(one.name)}` : "" };
+  });
+  return changed ? { ...world, circle: { ...world.circle, people } } : world;
+};
+// A card he made or renamed by hand is somebody else, unless it is a leader's already.
+export const notThatLeader = (circle, name) => {
+  const card = listedAnywhere(name) ? findPerson(circle, name, { loose: false }) : null;
+  return card && typeof card.leader !== "string" ? { ...circle, people: circle.people.map((one) => (one.id === card.id ? { ...one, leader: "" } : one)) } : circle;
+};
+// The real leader somebody is, as { id, name, who, country }, or null: by the mark on their card; without a card, by the game's own records. In ordinary scenes only in the
+// scene maker, in no picture of the scene screen, on no web and in no record of lust, and with a portrait in the editor. Everything else is the same for them as for anybody.
+export const trulyLives = (world, name) => {
+  const card = findPerson(world?.circle, name, { loose: false });
+  return typeof card?.leader === "string" ? (card.leader ? ofMark(world, card) : null) : onRecord(world, name);
+};
+// The same, for a scene: whoever he plays is his own, whatever they are called.
+export const livesHere = (world, you = "") => (name) => (fold(you) && fold(name) === fold(you) ? null : trulyLives(world, name));

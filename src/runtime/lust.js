@@ -17,7 +17,7 @@ import { normalizeBedroom, whereOf } from "./bedroom.js";
 import { findPerson, normalizeCircle } from "./circle.js";
 import { addGameDays as addDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { HER_OWN, actsOfNightIn, foldName, normalizeHousehold, togetherWith } from "./household.js";
-import { realPolitician } from "./inPower/index.js";
+import { trulyLives } from "./inPower/leaders.js";
 import { MIRROR_FORMS } from "./mirrorsRecords.js";
 import { sceneGate } from "./sceneGate.js";
 
@@ -98,7 +98,7 @@ export const withFormOnNight = (world, scene) => (scene?.id && MIRROR_FORMS.incl
   ? { ...world, household: { ...world.household, log: { ...world.household.log, nights: world.household.log.nights.map((night) => (night.sceneId === scene.id ? { ...night, form: formOfNight(world, scene) } : night)) } } } : world);
 
 // Whoever has died, left him or is against him wants nothing of him, whatever the log has of her; nor anybody who truly lives.
-const wantsNothing = (h, card, name) => realPolitician(name) || realPolitician(card?.name) || card?.status === "dead" || card?.stage === "ex" || card?.standing === "hostile" || [...h.brides, ...h.girlfriends, ...h.lovers].some((one) => one.died && same(one.name, name));
+const wantsNothing = (world, h, card, name) => trulyLives(world, card?.name || name) || card?.status === "dead" || card?.stage === "ex" || card?.standing === "hostile" || [...h.brides, ...h.girlfriends, ...h.lovers].some((one) => one.died && same(one.name, name));
 
 // --- For the AI ---------------------------------------------------------------------------------------------------------------------------------
 // How good it is for her is something the two of them can talk about ("a intemacy thing between partners they can discuss", HazePURPLEx, 2026-12-27): told of
@@ -112,7 +112,7 @@ export const wantsLine = (world, name, { date = "", leader = "", told = TOLD_TO_
   const log = told && name ? logOf(world) : null, him = leader || "him"; // i18n-ignore: for the AI
   if (!log || !lustOf(world, name)) return "";
   const card = findPerson(world.circle, name, { loose: false }), step = lustStep(scoreIn(log, name));
-  if (wantsNothing(log.h, card, name) || !sceneGate(world, [name], { date }).ok) return "";
+  if (wantsNothing(world, log.h, card, name) || !sceneGate(world, [name], { date }).ok) return "";
   const hers = log.h.log.rows.find((one) => same(one.name, name))?.counts[HER_OWN] || 0;
   return [
     step === 2 ? `She lusts after ${him}: alone with him, she tells him what she's been thinking about, in detail.` : step > 2 ? `She can't get enough of ${him}: alone with him, she starts it herself.` : "",
@@ -129,7 +129,7 @@ export const lustPage = (world, date) => {
   const names = [...new Map([...h.log.rows, ...h.brides, ...h.girlfriends, ...h.lovers.filter((lover) => lover.status !== "ended")].map((one) => [foldName(one.name), one.name])).values()];
   for (const name of names) {
     const card = findPerson(circle, name, { loose: false });
-    if (wantsNothing(h, card, name)) continue; // (She is in the full table with her nights.)
+    if (wantsNothing(world, h, card, name)) continue; // (She is in the full table with her nights.)
     const gate = sceneGate(read, [name], { date });
     if (!gate.ok) { if (gate.needsAge.length) needsAge.push(name); continue; }
     const row = h.log.rows.find((one) => same(one.name, name)), score = scoreIn(log, name), last = isGameDate(row?.lastNight) ? row.lastNight : "";

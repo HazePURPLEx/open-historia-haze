@@ -43,7 +43,7 @@ test("Make my figure match, pressed before he has made himself, keeps him as he 
   assert.equal(id, "p5"); assert.deepEqual({ shape, look }, JSON.parse(JSON.stringify(himAsSaid({ ...him, born: "1990-01-01" }, "Nat Bryce", "2016-01-01"))));
 });
 test("nobody else is read from the words of a page", () => {
-  const world = { character: him, circle: { people: [{ id: "k", name: "Katya Orlova", born: "1990-01-01", notes: "Six foot, pale grey eyes and long dark blonde hair." }] } }, bare = { ...world, circle: { people: [{ id: "k", name: "Katya Orlova", born: "1990-01-01" }] } }, her = (w) => hereNow({ you: "Nat Bryce", names: ["Katya Orlova"], ageOf: looksHere(w, "Nat Bryce", "2016-01-01") }).her;
+  const world = { character: him, circle: { people: [{ id: "k", name: "Katya Orlova", born: "1990-01-01", notes: "Six foot, pale grey eyes and long dark blonde hair." }] } }, bare = { ...world, circle: { people: [{ id: "k", name: "Katya Orlova", born: "1990-01-01" }] } }, her = (w) => hereNow({ lives: () => null, you: "Nat Bryce", names: ["Katya Orlova"], ageOf: looksHere(w, "Nat Bryce", "2016-01-01") }).her;
   assert.deepEqual(her(world), her(bare));
 });
 test("the beard he chose stands on the head he has, and goes when he is clean-shaven", async () => {
