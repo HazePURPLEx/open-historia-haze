@@ -2,6 +2,10 @@
 
 Written 28 December 2026 by the thread "Make humanity look amazing". One look for everything human: white and grey plates, orange marks, blue light, and all of it used: worn, stained and lived in. Looks only. No rule, no number and nothing the AI is told belongs to it.
 
+## The line: printed from the ground, finished from Earth
+
+Agreed with "Give every world its own theme" on 29 December. Walls are cast from the ground of the place itself: `human/tones.js claysOf` takes their colours from `soilOf(place)`, so a colony on another world gets its own by itself. What came by ship is the same everywhere: white and grey plates, orange marks, thin blue lines of light, cool lamps outside and warm rooms inside. Only what grows is green. No wood and no other painted colours. The world's dust lies along the foot of everything.
+
 ## The files, all in `src/Game/Space/human/`
 
 - `surfaces.js`: seven photographed surfaces (colour, how they lie, how dull they are) that load once, 2.8 MB, and lie under the kinds of `walk/stuff.js`. Until they are there everything is drawn as it was before. `scripts/space-age/human/surfaces.mjs` makes them.
@@ -10,6 +14,7 @@ Written 28 December 2026 by the thread "Make humanity look amazing". One look fo
 - `abroad.js`: what shows that it is another world: a rack with spacesuits or a growing wall before the window beside some doors, two air pipes with a valve and a dial, and one screen with arriving ships in each quarter. `builder.hold(line)` makes a place nobody can stand in without drawing anything.
 - Where people stand: `furnish` gives `meets` (by a door, at the screen, two beside the rover), and `talk/spots.js streetSpots` takes the nearest of them first. As many people are about as before.
 - `walk/stuff.js`: `mirrors` (0 none, 1 houses and sky, 2 with the ribs of a dome) is what panes show of the street, `dusted` how much of the world's dust lies along walls and paving. Whoever makes a material without them gets neither (stations).
+- `tones.js`: the colours of all of it.
 - `pad.js`: the same for a landing field: the tower's door, ladder, gallery and roof, the two houses, containers, fuel tanks, cargo and rovers. Nothing stands nearer than 43 metres to the middle, so ships have the room they had.
 - `things.js`: draws what stands about out of `public/space-age/parts/` (`parts/parts.js` reads it), only near him, and gives `walk/solid.js` its outlines, so one can't walk through a crate.
 - `rover.js`: the parked rover, 5.4 metres long. It can't be driven yet.
@@ -34,12 +39,9 @@ All from Poly Haven (polyhaven.com), CC0: free for any use, no naming needed. Na
 | Crate | Plastic Crate 02 | Fabi_G |
 | Bin | Industrial Plastic Container | Galo Benivegna |
 | Barrel | Barrel 02 | Jorge Camacho |
-| Box | Wooden Crate 02 | James Ray Cock, Jurita Burger |
 | Hand truck | Hand Truck | Mutanzom3D |
-| Planter | Planter Box 01 | James Ray Cock |
 | Manhole | Water Manhole Cover | Raunox |
 | Gas bottle | Propane Tank | Slinc |
 | Power box | Power Box 01 | Rico Cilliers, Yann Kervran |
-| Pot plant | Potted Plant 04 | James Ray Cock |
 | Air unit | Exterior Aircon Unit | Monsta3D |
 | Camera | Security Camera 01 | Alexander Otterbeck, Yann Kervran |

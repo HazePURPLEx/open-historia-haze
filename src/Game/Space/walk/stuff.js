@@ -86,7 +86,7 @@ else if(k==18.){c=vTint*.75+.02;rough_=.05+.12*smoothstep(.5,.75,mid.r);metal_=.
 else if(k==40.){/* cloth, thick and creased */c*=.90+.16*mid.r;lean=sin(g*326.)*.10*smoothstep(7.,1.5,off)+(texture2D(grain,g*1.7).ba-.5)*1.5*close;c*=1.-.16*smoothstep(.5,.8,texture2D(grain,g*1.1+.4).r);rough_=.95;}
 else if(k==19.){glow=vTint*(.75+lamps*1.5);c=vTint*.3;rough_=.3;}
 // (Red dust that came in on boots and wheels: along the foot of all that stands, and in drifts on the stones.)
-if(dusted>0.&&glass_<.5&&k!=40.&&k!=8.&&k!=17.&&k!=19.&&k!=7.){float s=an.y<.6?smoothstep(.75,.0,vAt.y+.45*(mid.r-.5)+.3*(fine.g-.5))*.42:k==5.||k==6.?smoothstep(.54,.80,mid.r*.45+wide.g*.35+fine.r*.2)*.60:0.;c=mix(c,mix(soil,vec3(dot(soil,vec3(.3,.5,.2))),.3)*(.75+.5*fine.r),s*dusted);rough_=mix(rough_,1.,s*dusted);}
+if(dusted>0.&&glass_<.5&&k!=40.&&k!=8.&&k!=17.&&k!=19.&&k!=7.){float s=an.y<.6?smoothstep(.75,.0,vAt.y+.45*(mid.r-.5)+.3*(fine.g-.5))*.42:k==5.||k==6.?smoothstep(.54,.80,mid.r*.45+wide.g*.35+fine.r*.2)*(k==6.?.32:.5):0.;c=mix(c,mix(soil,vec3(dot(soil,vec3(.3,.5,.2))),.3)*(.75+.5*fine.r),s*dusted);rough_=mix(rough_,1.,s*dusted);}
 ${more}if(sandy>0.&&N.y>.6&&glass_<.5&&k!=8.){float s=smoothstep(.62-.3*sandy,.86-.25*sandy,mid.r*.5+wide.r*.42+fine.g*.16);c=mix(c,soil*(.8+.4*fine.r),s*min(1.,sandy*1.4)*.85);rough_=mix(rough_,1.,s);}
 if(sandy>0.&&an.y<.5&&glass_<.5)c=mix(c,soil,smoothstep(1.6,0.,vAt.y)*sandy*.45*(.4+mid.r));
 diffuseColor.rgb=c;lean+=(fine.ba-.5)*bump_*(.3+.7*close);vec3 leans=(viewMatrix*vec4(-gu*lean.x-gv*lean.y,0.)).xyz;
