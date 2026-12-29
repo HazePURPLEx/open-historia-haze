@@ -37,7 +37,7 @@ def dressed(folder, L, f, it):
             small = np.zeros(len(UV), bool); small[few[ok]] = True; G = F[small[F].all(1)]
             for img in (col, ao3 := np.repeat(cv2.resize(ao, (W // 2, H // 2)).astype(float)[..., None], 3, 2), n3 := nrm.astype(float)): v = np.zeros((len(UV), 3)); v[few] = (at(img)[i] * w[..., None]).sum(1); v = np.tile([255.0, 128, 128], (len(UV), 1)) if img is n3 else v; laid(img, UV, G, v)
             ao, nrm = ao3[..., 0].round().astype(np.uint8), n3.round().astype(np.uint8)
-            r = r.astype(float); r[..., 0] = 0; r[..., 1] = np.clip(r[..., 1], np.where(cv2.resize(keep, r.shape[1::-1]) > 0.3, 60, 95), 215)
+            r = r.astype(float); r[..., 0] = 0; r[..., 1] = np.clip(r[..., 1], np.where((cv2.resize(keep, r.shape[1::-1]) > 0.3) | cv2.resize(hands.astype(np.uint8), r.shape[1::-1]).astype(bool), 60, 95), 215)
         if g == "hair" and it.get("skin"):   # (her skin shows through at the fringe)
             lum = (col @ [0.114, 0.587, 0.299])[..., None]; warm = col[..., 2] - col[..., 0]; w = soft(warm, 0.045, 0.10)[..., None]; col = np.where(warm[..., None] > 0.01, lum * np.array([1.02, 1.01, 0.98]), col); bare = w; col = col * (1 - w) + lum / (was @ [0.114, 0.587, 0.299]) * to * w
         if g == "hair" and it.get("silver"): w = soft(col.max(-1), 0.16, 0.34)[..., None] * (1 - bare); col = col * (1 - w) + col * np.array(it["silver"][::-1]) * w   # (the dark band in it stays)

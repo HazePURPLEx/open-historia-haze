@@ -1,6 +1,7 @@
 """A better hand out of our body's own: slimmer, softly closed over all three joints of each finger, with knuckles, tendons, creases and nails. Used by under.py.
 Our body's hand is made of few and flat faces and has blocks for nails. Here it is made rounder, its fingertips are given a shape of their own, and each finger is bent along a curve instead of at a hinge.
 hand(P, F, W, names, J, side) -> {"light": (P, F, kinds), "fine": (P, F, kinds, C)} in the body's own place; C is how much lighter or redder each point is; kinds are "skin" and "nail"."""
+from copy import copy
 import bpy, numpy as np
 from scipy.ndimage import gaussian_filter1d
 from scipy.spatial import cKDTree
@@ -8,7 +9,7 @@ soft = lambda v, a, b: (lambda u: u * u * (3 - 2 * u))(np.clip((np.asarray(v, fl
 unit = lambda v: np.asarray(v, float) / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 bump = lambda d, wide: np.exp(-(np.asarray(d) / wide) ** 2)
 # How far each joint of each finger is closed in all, in degrees, from the back of the hand on: knuckle, middle joint, last joint. A hand at rest closes more towards the little finger.
-CLOSED = {2: (16, 27, 13), 3: (22, 32, 16), 4: (27, 35, 18), 5: (30, 34, 18)}
+CLOSED = {2: (7, 28, 13), 3: (12, 34, 16), 4: (17, 38, 18), 5: (21, 37, 18)}
 APART = {2: 3.0, 3: 0.5, 4: -2.0, 5: -5.5}   # (degrees to the thumb's side)
 SLIM = {1: 0.88, 2: 0.86, 3: 0.86, 4: 0.86, 5: 0.86}
 LONG = 1.07
@@ -39,6 +40,8 @@ class Finger:
         s.k = k; ahead, first, palm = frame; j = [J[i] for i in (1, 2, 3)]; back = unit(j[0] - wrist) if k > 1 else unit(j[1] - j[0]); pts = np.array([j[0] - back * 0.034, *j, tip]) if k > 1 else np.array([j[0] - back * 0.012, *j, tip]); seg = np.linalg.norm(np.diff(pts, axis=0), axis=1); at = np.r_[0, np.cumsum(seg)]; n = 400; s.u = np.linspace(0, at[-1], n); C = np.stack([np.interp(s.u, at, pts[:, c]) for c in range(3)], 1)
         for _ in range(4 if k > 1 else 0):   # (the joints given aren't in the middle of the finger: the line goes through the middle of its skin)
             i = cKDTree(C).query(skin)[1]; w = np.bincount(i, minlength=n).astype(float); off = skin - C[i]; mean = lambda v: gaussian_filter1d(np.bincount(i, v, minlength=n), 9, mode="nearest") / np.maximum(gaussian_filter1d(w, 9, mode="nearest"), 1e-3); O = np.stack([mean(off[:, c]) for c in range(3)], 1); T_ = unit(np.gradient(C, axis=0)); O -= T_ * (O * T_).sum(1)[:, None]; C = C + O * 0.7 * (soft(s.u, at[1 + (k == 1)] + 0.006, at[1 + (k == 1)] + 0.014) * (1 - soft(s.u, at[-1] - 0.004, at[-1])))[:, None]
+        if k > 1:   # (and seen from the back it is straight)
+            over = unit(np.cross(ahead, palm)); m = s.u > at[1] + 0.012; x = C @ over; y = np.polyval(np.polyfit(s.u[m], x[m], 1), s.u); C = C + over * ((y - x) * soft(s.u, at[1] - 0.004, at[1] + 0.016))[:, None]
         step = s.u[1]; r = 0.0045 / step; ends = 2 * C[:1] - C[1:120][::-1], 2 * C[-1:] - C[-120:-1][::-1]; s.C = gaussian_filter1d(np.r_[ends[0], C, ends[1]], r, axis=0)[119:119 + n]; s.at = at[1:4]; s.end = at[-1]; s.T = unit(np.gradient(s.C, axis=0)); s.step = step
         s.flex = unit(unit(np.cross(s.T[int(at[2] / step)], palm)) * 0.3 + unit(np.cross(ahead, palm)) * 0.7) if k > 1 else unit(np.cross(s.T[int(at[2] / step)], unit(first * -0.55 + palm * 0.75)))   # (turning about it closes the finger)
         s.back = unit(np.cross(s.flex, s.T))    # out of the back of the finger
@@ -61,7 +64,7 @@ def hand(P, F, W, names, J, side):
         q, t, w = rounder(p, f, fw, times); w = np.clip(w, 0, 1); own = w.argmax(1) + 1; most = w.max(1); info = {}
         # The fingertips: the blocks of nails go, and each becomes round, a little flatter below its nail.
         for k, g in fingers.items():
-            m = np.flatnonzero((own == k) & (most > 0.5)); i, d, b, a, l = g.place(q[m]); u_ = g.u[i]; from_ = g.at[2] + 0.16 * (g.end - g.at[2]); ring = (u_ > from_ - 0.004) & (u_ < from_ + 0.002); rb, ra, rp = np.percentile(b[ring], 97), np.percentile(np.abs(a[ring]), 97), -np.percentile(b[ring], 3); tip = u_ > from_; ang = np.arctan2(a, b); rad = np.hypot(a, b); R = np.where(b > 0, 1 / np.sqrt((np.cos(ang) / (rb * 0.94)) ** 2 + (np.sin(ang) / ra) ** 2), 1 / np.sqrt((np.cos(ang) / (rp * 1.04)) ** 2 + (np.sin(ang) / ra) ** 2)); L = g.end - 0.0066 * NAIL[k]; R = R * (1 - 0.10 * np.clip((u_ - from_) / (L - from_), 0, 1)); new = g.C[i] + R[:, None] * (g.back[i] * np.cos(ang)[:, None] + g.side[i] * np.sin(ang)[:, None])
+            m = np.flatnonzero((own == k) & (most > 0.5)); i, d, b, a, l = g.place(q[m]); u_ = g.u[i]; from_ = g.at[2] + 0.16 * (g.end - g.at[2]); ring = (u_ > from_ - 0.004) & (u_ < from_ + 0.002); rb, ra, rp = np.percentile(b[ring], 97), (np.percentile(a[ring], 97) - np.percentile(a[ring], 3)) / 2 * 0.93, -np.percentile(b[ring], 3) * 0.95; tip = u_ > from_; ang = np.arctan2(a, b); rad = np.hypot(a, b); R = np.where(b > 0, 1 / np.sqrt((np.cos(ang) / (rb * 0.94)) ** 2 + (np.sin(ang) / ra) ** 2), 1 / np.sqrt((np.cos(ang) / (rp * 1.04)) ** 2 + (np.sin(ang) / ra) ** 2)); L = g.end - 0.0066 * NAIL[k]; R = R * (1 - 0.10 * np.clip((u_ - from_) / (L - from_), 0, 1)); off = (np.percentile(a[ring], 97) + np.percentile(a[ring], 3)) / 2; new = g.C[i] + g.side[i] * (off * (1 - soft(u_, from_, L)))[:, None] + R[:, None] * (g.back[i] * np.cos(ang)[:, None] + g.side[i] * np.sin(ang)[:, None])
             c0 = int(L / g.step); v = q[m] - g.C[c0]; vb, va, vt = v @ g.back[c0], v @ g.side[c0], v @ g.T[c0]; cap = vt > 0; ang2 = np.arctan2(va, vb); th = np.arctan2(np.hypot(va, vb), np.maximum(vt, 0)); R2 = np.where(vb > 0, 1 / np.sqrt((np.cos(ang2) / (rb * 0.94)) ** 2 + (np.sin(ang2) / ra) ** 2), 1 / np.sqrt((np.cos(ang2) / (rp * 1.04)) ** 2 + (np.sin(ang2) / ra) ** 2)) * 0.90; far = ((np.abs(np.cos(th)) / (g.end - L)) ** 2.3 + (np.sin(th) / R2) ** 2.3) ** (-1 / 2.3); round_ = g.C[c0] + (g.T[c0] * np.cos(th)[:, None] + (g.back[c0] * np.cos(ang2)[:, None] + g.side[c0] * np.sin(ang2)[:, None]) * np.sin(th)[:, None]) * far[:, None]; new = np.where(cap[:, None], round_, new); tip = (u_ > from_) | cap; k_ = soft(u_, from_ - 0.004, from_ + 0.005)[:, None]; q[m] = np.where(tip[:, None] | (k_ > 0), q[m] * (1 - k_) + new * k_, q[m])
         near = np.zeros(len(q))
         for k, g in fingers.items(): m = own == k; i = g.place(q[m])[0]; near[m] = soft(g.u[i], g.at[2] + 0.1 * (g.end - g.at[2]), g.at[2] + 0.45 * (g.end - g.at[2])) * (most[m] > 0.5)
@@ -88,9 +91,12 @@ def hand(P, F, W, names, J, side):
             pts = np.array(pts); c = np.stack([gaussian_filter1d(np.interp(np.linspace(0, 3, 160), np.arange(4), pts[:, e]), 14, mode="nearest") for e in (0, 1)], 1); d, i = cKDTree(c).query(np.c_[r, a]); e = np.minimum(i, 159 - i) / 30; h -= 0.0005 * bump(d, 0.0007) * front * np.clip(e, 0, 1) * (most < 0.75); red += 0.2 * bump(d, 0.0009) * front
         return n * h[:, None], red
     def posed(q, w, own, most):
-        r, a, d = (q - wrist) @ first, (q - wrist) @ ahead, (q - wrist) @ palm; k = soft(a, -0.03, 0.02); mid = 0.004; q = q + first * ((mid - r) * 0.09 * k * (1 - soft(w[:, 0], 0.2, 0.9)))[:, None] - palm * (d * 0.10 * k)[:, None]   # (slimmer across, and a little thinner)
+        def slimmer(q, own): r, a, d = (q - wrist) @ first, (q - wrist) @ ahead, (q - wrist) @ palm; k = soft(a, -0.03, 0.02) * own; return q + first * ((0.004 - r) * 0.09 * k)[:, None] - palm * (d * 0.10 * k)[:, None]
+        q = slimmer(q, 1 - soft(w[:, 0], 0.2, 0.9))   # (across, and a little thinner; the middle lines of the fingers go with it)
         out = q.copy(); total = np.zeros(len(q)); add = np.zeros_like(q)
         for k, g in fingers.items():
+            g = slim[k] = copy(g)
+            if k > 1: g.C = slimmer(g.C, 1.0); g.T = unit(np.gradient(g.C, axis=0)); g.back = unit(g.back - g.T * (g.back * g.T).sum(1)[:, None]); g.side = unit(np.cross(g.T, g.back)); g.tree = cKDTree(g.C)
             m = np.flatnonzero(w[:, k - 1] > 0.002); i, d, b, side, l = g.place(q[m]); start = int(max(0, g.at[0] - 0.016) / g.step)
             if k > 1:
                 seg = [unit(g.C[int(min(e, g.end - g.step) / g.step)] - g.C[int(s0 / g.step)]) for s0, e in ((0.0, g.at[0] - 0.008), (g.at[0] + 0.008, g.at[1] - 0.006), (g.at[1] + 0.006, g.at[2] - 0.004), (g.at[2] + 0.004, g.end))]; seg[0] = ahead * 0.5 + unit(J[f"finger{k}-1"] - wrist) * 0.5; flat = lambda v: unit(v - g.flex * (v @ g.flex)); have = [np.degrees(np.arctan2(np.cross(flat(x), flat(y)) @ g.flex, flat(x) @ flat(y))) for x, y in zip(seg, seg[1:])]; turns = [(g.flex, CLOSED[k][j] - have[j]) for j in range(3)]; swing = turned(np.cross(ahead, first), np.radians(APART[k]))[0]
@@ -100,16 +106,18 @@ def hand(P, F, W, names, J, side):
     def nails():
         """A nail of its own for each finger: a thin plate, bent across and a little along, almond at its end."""
         Ps, Fs, base = [], [], 0; out = []
-        for k, g in fingers.items():
-            C, R, swing, pivot = g.now; size = NAIL[k]; long_, half = 0.0116 * size, 0.0043 * size; i0 = int((g.end - 0.0106 * size) / g.step); out.append((k, i0, long_, half))
+        for k, g in slim.items():
+            size = NAIL[k]; long_, half = 0.0116 * size, 0.0043 * size; i0 = int((g.end - 0.0106 * size) / g.step); out.append((k, i0, long_, half))
         return out
-    low = shaped(1); fine = shaped(3); res = {}
+    slim = {}; low = shaped(1); fine = shaped(3); res = {}
     for name, (q, t, w, own, most), deep in (("light", low, 0.75), ("fine", fine, 1.0)):
         h, red = relief(q, t, w, own, most); n = posed(q + h * deep, w, own, most); P_, T_, C_, kinds = [n], [t], [red], [np.zeros(len(t), int)]; N = normals(n, t)
         for k, i0, long_, half in nails():
-            g = fingers[k]; C, R, swing, pivot = g.now; m = np.flatnonzero((own == k) & (most > 0.5)); tree = cKDTree(n[m]); rows, cols = (7, 7) if name == "light" else (40, 34); y, x = np.meshgrid(np.linspace(0, 1, rows), np.linspace(-1, 1, cols), indexing="ij"); wide = half * np.where(y < 0.62, 0.90 + 0.10 * np.sin(np.pi * np.clip(y / 0.62, 0, 1) / 2), np.sqrt(np.clip(1 - ((y - 0.62) / 0.40) ** 2, 0.02, 1))); start = -0.0011 * (1 - x ** 2) * (1 - y); at = C[i0]; r0 = R[i0]; T = swing @ r0 @ g.T[i0]; B = swing @ r0 @ g.back[i0]; S = swing @ r0 @ g.side[i0]; at = pivot + swing @ (at - pivot)
-            # (how high the skin is under the nail's middle line, at its root and near the tip)
-            v = n[m] - at; near = np.abs(v @ S) < 0.0016; top = lambda y_: np.max((v @ B)[near & (np.abs(v @ T - y_) < 0.0012)], initial=0.003); h0, h1 = top(0.0005), top(long_ * 0.42); slope = (h1 - h0) / (long_ * 0.42); Y = y * long_ + start; X = x * wide; Z = h0 - 0.00005 + slope * Y - 0.0011 * (Y / long_) ** 2 - (X ** 2) / (2 * half * 0.98) - 0.0004 * np.abs(x) ** 4 - 0.00030 + 0.00034 * soft(y, 0.0, 0.16); q_ = (at + T * Y[..., None] + S * X[..., None] + B * Z[..., None]).reshape(-1, 3); under = q_ - B * 0.0007; a_ = np.arange(rows * cols).reshape(rows, cols); quad = lambda a: np.concatenate([np.stack([a[:-1, :-1], a[1:, :-1], a[1:, 1:]], -1).reshape(-1, 3), np.stack([a[:-1, :-1], a[1:, 1:], a[:-1, 1:]], -1).reshape(-1, 3)]); o = quad(a_); rim = np.r_[a_[:, 0], a_[-1, 1:], a_[::-1, -1][1:], a_[0, ::-1][1:]]; low_ = np.arange(len(rim)) + rows * cols; e = np.arange(len(rim) - 1); wall = np.r_[np.c_[rim[e], low_[e], low_[e + 1]], np.c_[rim[e], low_[e + 1], rim[e + 1]]]; q_ = np.r_[q_, under[rim]]; o = np.r_[o, wall]; nn = np.cross(q_[o[0, 1]] - q_[o[0, 0]], q_[o[0, 2]] - q_[o[0, 0]]) @ B
+            g = slim[k]; C, R, swing, pivot = g.now; m = np.flatnonzero((own == k) & (most > 0.5)); tree = cKDTree(n[m]); rows, cols = (7, 7) if name == "light" else (40, 34); y, x = np.meshgrid(np.linspace(0, 1, rows), np.linspace(-1, 1, cols), indexing="ij"); wide = half * np.where(y < 0.62, 0.90 + 0.10 * np.sin(np.pi * np.clip(y / 0.62, 0, 1) / 2), np.sqrt(np.clip(1 - ((y - 0.62) / 0.40) ** 2, 0.02, 1))); start = -0.0011 * (1 - x ** 2) * (1 - y); at = C[i0]; r0 = R[i0]; T = swing @ r0 @ g.T[i0]; B = swing @ r0 @ g.back[i0]; S = swing @ r0 @ g.side[i0]; at = pivot + swing @ (at - pivot)
+            # (it follows the skin of the back of the fingertip, a little flatter; the skin under it gives way, and stands up a little round its root and sides)
+            Y = y * long_ + start; X = x * wide; v = n[m] - at; vt, vs, vb = v @ T, v @ S, v @ B; on_ = (vb > 0.0005) & (vt > -0.003) & (vt < long_ * 0.80) & (np.abs(vs) < half * 1.05); form = lambda t_, s_: np.stack([np.ones_like(t_), t_ / long_, (t_ / long_) ** 2, s_ / half, (s_ / half) ** 2], -1); fit = np.linalg.lstsq(form(vt[on_], vs[on_]), vb[on_], rcond=None)[0]; fit[2] = min(fit[2], -0.0002); lies = lambda t_, s_: form(np.minimum(t_, long_ * 0.75), s_) @ fit + np.maximum(t_ / long_ - 0.75, 0) * (fit[1] + 1.5 * fit[2]) + 0.00028
+            Z = lies(Y, X) - 0.00045 * (1 - soft(y, 0.0, 0.10)) - 0.00022 * np.abs(x) ** 6
+            fy = np.clip((vt + 0.0011) / (long_ + 0.0011), 0, 1); w_ = half * np.where(fy < 0.62, 0.90 + 0.10 * np.sin(np.pi * np.clip(fy / 0.62, 0, 1) / 2), np.sqrt(np.clip(1 - ((fy - 0.62) / 0.40) ** 2, 0.02, 1))); root = -0.0011 * (1 - np.clip(vs / w_, -1, 1) ** 2); out_ = np.maximum(np.abs(vs) - w_, root - vt); z_ = lies(np.maximum(vt, 0), np.clip(vs, -half, half)); near_ = (vb > 0) & (vt < long_ * 0.95) & (vt > -0.006); under_ = near_ & (out_ < 0); vb2 = np.where(under_, np.minimum(vb, z_ - 0.00012 - 0.00040 * soft(-out_, 0, 0.0008)), vb + np.where(near_, 0.00030 * bump(out_ - 0.0006, 0.0008), 0)); n[m] += B * (vb2 - vb)[:, None]; q_ = (at + T * Y[..., None] + S * X[..., None] + B * Z[..., None]).reshape(-1, 3); under = q_ - B * 0.0007; a_ = np.arange(rows * cols).reshape(rows, cols); quad = lambda a: np.concatenate([np.stack([a[:-1, :-1], a[1:, :-1], a[1:, 1:]], -1).reshape(-1, 3), np.stack([a[:-1, :-1], a[1:, 1:], a[:-1, 1:]], -1).reshape(-1, 3)]); o = quad(a_); rim = np.r_[a_[:, 0], a_[-1, 1:], a_[::-1, -1][1:], a_[0, ::-1][1:]]; low_ = np.arange(len(rim)) + rows * cols; e = np.arange(len(rim) - 1); wall = np.r_[np.c_[rim[e], low_[e], low_[e + 1]], np.c_[rim[e], low_[e + 1], rim[e + 1]]]; q_ = np.r_[q_, under[rim]]; o = np.r_[o, wall]; nn = np.cross(q_[o[0, 1]] - q_[o[0, 0]], q_[o[0, 2]] - q_[o[0, 0]]) @ B
             if nn < 0: o = o[:, ::-1]
             c = np.r_[np.where(y > 0.80, -0.8, 0.15).ravel() - 0.35 * bump(Y - 0.0002, 0.0016).ravel(), np.zeros(len(rim))]; T_.append(o + sum(map(len, P_))); P_.append(q_); C_.append(c); kinds.append(np.ones(len(o), int))
         T_ = np.concatenate(T_); P_ = np.concatenate(P_); body = T_[: len(t)]; centre = n.mean(0)
