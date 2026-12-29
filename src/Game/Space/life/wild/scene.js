@@ -70,8 +70,8 @@ const blobStuff = () => new ShaderMaterial({ transparent: true, depthWrite: fals
 /** `all`: what the rest of the picture is drawn with (walk/scene.js); `place`: which world; `bars`: its four, 0 to 1. Put `group` in the scene; it fills as the files come, and `ready` says when it has them all. */
 export const createWild = ({ all, place, bars }) => {
   const its = wildOn(place), dye = its.dye ? dyeOf({ ...its.dye, light: its.light }) : null, firs = firsOn(place, bars), group = new Group(), night = { value: 0 }, salt = saltOf(place), held = [], lit = [], plants = [], beasts = [], lush = place === SWAMP ? 0.08 : 0, thick = lush ? 1.5 : THICK[starWorld(place)?.kind] ?? 1; // (A swamp is overgrown.)
-  // (In a drowned land some of the trees stand in the pools, and the animals wade.)
-  const wades = themeOf(place)?.bog && !themeOf(place).bog.lava ? -0.3 : 0; let ready = false, gone = false, wood = null, blobs = null;
+  // (In a drowned land some of the trees stand in the pools, and the animals wade; nobody comes nearer to lava than this.)
+  const bog = themeOf(place)?.bog, wades = bog ? (bog.lava ? 0.6 : -0.3) : 0; let ready = false, gone = false, wood = null, blobs = null;
   let land = { height: () => 0, sea: () => -1e9, keepOff: () => 1e9, green: null, seed: 0 }, hole = null, last = null, busy = true, seconds = 0, looks = 0; const him = { x: 0, z: 0 };
   const water = (x, z) => (typeof land.sea === "function" ? land.sea(x, z) : land.sea), steep = (x, z, y) => Math.hypot(land.height(x + 2.5, z) - y, land.height(x, z + 2.5) - y) / 2.5, open = (rows) => (hole ? rows.filter(({ x, z, r }) => Math.hypot(x - hole.x, z - hole.z) > hole.r + r * 0.8) : rows);
   const grove = (x, z, wide, n) => step(0.44 - lush, 0.62 - lush, cloudy(x / wide + salt * 0.37 + land.seed * 0.71, z / wide - salt * 0.19, 11 + n, 3));
@@ -152,7 +152,7 @@ export const createWild = ({ all, place, bars }) => {
     if (actor.speed) {
       const nx = actor.x + Math.sin(actor.turn) * actor.speed * dt, nz = actor.z + Math.cos(actor.turn) * actor.speed * dt, ahead = actor.long * 0.5; if (!free(one, actor, nx + Math.sin(actor.turn) * ahead, nz + Math.cos(actor.turn) * ahead) && free(one, actor, actor.x, actor.z)) { actor.goal = null; actor.rests = 0.6; actor.speed = 0; }
       else { const to = how.over ? { x: nx, z: nz } : trunks(nx, nz, actor.long * 0.28);
-        if (row.herd) for (const other of one.actors) if (other !== actor && other.row) { const ax = to.x - other.x, az = to.z - other.z, far = Math.hypot(ax, az), least = actor.long * 0.95; if (far < least && far > 1e-6) { const k = Math.min(dt * 0.8, least - far) / far; to.x += ax * k; to.z += az * k; } } if (d < 90 && !how.over && Math.hypot(to.x - nx, to.z - nz) > actor.speed * dt * 3) { actor.goal = null; actor.rests = 0.4; } actor.x = to.x; actor.z = to.z; }
+        if (row.herd) for (const other of one.actors) if (other !== actor && other.row) { const ax = to.x - other.x, az = to.z - other.z, far = Math.hypot(ax, az), least = actor.long * 0.95; if (far < least && far > 1e-6) { const k = Math.min(dt * 0.8, least - far) / far; to.x += ax * k; to.z += az * k; } } if (d < 90 && !how.over && Math.hypot(to.x - nx, to.z - nz) > actor.speed * dt * 3) { actor.goal = null; actor.rests = 0.4; } if (!row.herd || free(one, actor, to.x, to.z) || !free(one, actor, actor.x, actor.z)) { actor.x = to.x; actor.z = to.z; } }
     }
     if (Math.hypot(actor.x - actor.on.x, actor.z - actor.on.z) > 0.5) lies(actor);
     // (It looks round at him.)

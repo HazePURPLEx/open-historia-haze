@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The first animal of the molten world, and the young peoples' cloaks (docs/integration/space-age/next/wild.md).
+  {
+    id: "2027-01-stone-and-fire",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Beetles of stone and fire",
+      items: [
+        "On the molten world Alpha Centauri I herds of the Cinderhorn cross the black crust: beetles as long as an elephant, with a shell of stone and fire in its cracks.",
+        "Their fire grows brighter with each breath, and one can tell from afar how a herd is breathing. They scrape the rock with their horns, step aside when you come too close, and never go into the lava.",
+        "They stand in the book of life like everything else that lives out there, and you can give them a name of your own.",
+        "Thirteen of the young peoples have new pictures. Each wears a cloak made from what grows or lives on its own world: feathers, leaves, shells, copper, grass or fur.",
+      ],
+    }],
+  },
   // One theme for each world: the second (docs/integration/space-age/next/world-themes.md).
   {
     id: "2027-01-molten-world",
