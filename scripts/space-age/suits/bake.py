@@ -122,7 +122,12 @@ near_ = whole([(n, P, N, np.round(uv * 65535).astype(np.uint16), I) for n, P, N,
 # For far off: a tenth of the triangles, and a colour at each point in place of the pictures (its fourth number is the dust).
 plain = lighter({n: (f["V"], f["T"]) for n, f in fine.items() if n in {m[0] for m in mesh}}, {n: max(12, int(m * getattr(thing, "FAR", 0.11))) for n, (m, _) in MANY.items()}); afar = []
 for name, (P, I) in plain.items():
-    f = fine[name]; _, i = cKDTree(f["V"]).query(P, workers=-1); N = f["N"][i]; ao = shaded(P + v(*f["at"][0][1:]), N, under(name)); ao = np.maximum(ao, 0.5) if name in SOFT else ao; look = paint.look(name, P, N, f["edge"][i], ao); c = np.c_[np.clip(look["colour"] * (0.45 + 0.55 * ao)[:, None], 0, 1), look["dust"]]; afar.append((name, P, N, np.round(c * 255).astype(np.uint8), I))
+    f = fine[name]; _, i = cKDTree(f["V"]).query(P, workers=-1); N = f["N"][i]; ao = shaded(P + v(*f["at"][0][1:]), N, under(name)); ao = np.maximum(ao, 0.5) if name in SOFT else ao; J = np.asarray(I).reshape(-1, 3)
+    # (Its points lie on the edges, where all is worn and dark: a point's colour is what lies round it, from a few dozen places on each of its triangles.)
+    e = rng.dirichlet((1, 1, 1), (len(J), 32)).astype(F); on = np.einsum("tkc,tcd->tkd", e, P[J]).reshape(-1, 3); _, i = cKDTree(f["V"]).query(on, workers=-1); shade = np.einsum("tkc,tc->tk", e, ao[J]).reshape(-1); look = paint.look(name, on.astype(F), f["N"][i], f["edge"][i], shade); big = np.repeat(np.linalg.norm(np.cross(P[J[:, 1]] - P[J[:, 0]], P[J[:, 2]] - P[J[:, 0]]), axis=1) + 1e-9, 32)
+    full = np.c_[np.clip(look["colour"] * (0.72 + 0.28 * shade)[:, None], 0, 1), look["dust"]]; c = np.zeros((len(P), 4)); much = np.zeros(len(P)); at_ = np.repeat(J, 32, axis=0); by = e.reshape(-1, 3) ** 2 * big[:, None]
+    for k in range(3): np.add.at(much, at_[:, k], by[:, k]); np.add.at(c, at_[:, k], full * by[:, k, None])
+    c /= np.maximum(much, 1e-12)[:, None]; afar.append((name, P, N, np.round(c * 255).astype(np.uint8), I))
 afar = whole(afar); say("points", len(near_[0]["P"]), "triangles", len(near_[1]) // 3, "far", len(afar[1]) // 3, "drawn")
 blob, views, accs = b"", [], []
 def add(a, comp, kind, goal, **more):

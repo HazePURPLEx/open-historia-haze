@@ -23,7 +23,7 @@ const peopleIn = async (scene, rows) => {
     for (const [, person, row] of them) {
       if (!row) continue; person.root.updateMatrixWorld(true); for (let k = 0; k < 30; k += 1) person.update?.(k ? 1 / 30 : 0);
       const e = person.bones.root.matrixWorld.elements, spot = new Group(), turned = new Group(), middle = new Group(); middle.position.set(-e[12], 0, -e[14]); middle.add(person.root); turned.add(middle); turned.rotation.y = -Math.atan2(e[8], e[10]); spot.add(turned); spot.position.set(...row.at); spot.rotation.y = (row.turn * Math.PI) / 180; scene.add(spot); scene.updateMatrixWorld(true);
-      hangFree(person);
+      hangFree(person); person.seenFrom?.(Math.hypot(shot.from[0] - row.at[0], shot.from[2] - row.at[2]));
     }
   }
   await rest(400);
