@@ -15,6 +15,7 @@ One bland sea world has a look of its own: sea lilies up to 250 m high stand in 
 - `open/changed.js`: `changed` moved out of `open/scene.js`.
 - `land/scene.js`: `starlit()` is called again. Commit `6a7d0976e` had left the call out, so the stars gave no light by night on any world with air. The light over the ground by night is 1.3 again, not 0.5, and what mirrors the sky is half as bright again. The main team made the same mend at the same time (`812eeaee8`), so it is in the joined pieces too. It changes the nights of every world with air, not only this one.
 - **Seen from the air** (the main team sent it back for this at 17:05): the grain of the wet rock repeated every 6 and every 48 metres and looked like cloth from 200 m up. From far off wider grains that don't fall together take its place (`mid_`, `fine_` in `skerries.js`). From 1.2 to 5 km up the shallows go over into full teal (`hold` in `open/scene.js`).
+- **The aprons of far pieces of ground** (`open/tiles.js`) don't hang down where such a sea lies over them (`clear` in `open/height.js`): looked at along its edge, one showed as a line on the water from 4.4 km up.
 - **Where a ship comes down:** "The largest island" lies on the lily coast now, 13.9 east, 4.7 north (`LILY_COAST` in `lilyWorld.js`, used by `spots.js`). Its name, its id and what its ground is good for are as they were. A colony somebody already has there moves with it.
 - **Round a place where nothing is built yet** the shore keeps its own rock and pools (`empty` in `open/town.js`, asked in `open/height.js`), on a world with `skerries` alone. And no lamps outshine the stars there by night (`starsBy` in `land/scene.js`): that goes for every world.
 - `land-test/`: the test page waits for its ship and has the files of the built ships. Without that the new Kestrel stood nowhere, and every number after it was wrong.
@@ -26,6 +27,8 @@ One bland sea world has a look of its own: sea lilies up to 250 m high stand in 
 - Looked at in Chromium without a graphics card. On the test page: from space, 140 km, 40, 12 and 3 km, 800 m, on foot by day, by night, beside a city. In the built game: the world on the map, his ship on the shore, getting out, standing among the plants. After the joining, on the test page again: on foot and from 75 m up.
 
 - After the starlight mend: the night in the built game and on the test page have the same light, by its numbers (1.3 over the ground, 2.55 for what mirrors the sky) and by eye. The tests of the drawing of space again, before and after the last merge (`75abc0cf0`): all pass, with the notice, colour, text and projection ones.
+
+- From the air, after the mends: on the test page from 60 m to 14.7 km, by day and by night. In the built game (`5f7005768`) from 800 m, 1.7 and 4.4 km, held at those heights by a test script. The line on the water was mended after that and looked at on the test page alone. The sister worlds were looked at from 4.4, 9 and 14.7 km: what looked cut there is their night side, whose edge lies level when the Sun is high.
 
 ## Players see
 The update notice `2027-01-lily-sea`, looked at wide and at 375 px with motion off.
