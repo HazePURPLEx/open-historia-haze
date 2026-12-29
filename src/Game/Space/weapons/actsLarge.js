@@ -36,7 +36,7 @@ export const ACTS_LARGE = {
     return { works: [work], parts: [sky.mesh, strokes], step: (s, given) => {
       const comes = 1 - ease(-1.5, 4, s), wound = ease(1.6, 1.8, s), at = way.clone().multiplyScalar(high + comes * 1.1), grown = ease(2.4, 7, s), clock = s; on.value = ease(5, 1, s); strokes.visible = on.value > 0.003;
       work.set({ ...given, x: at.x, y: at.y, z: at.z, size, facing, seconds: clock, charge: 0.12 + 0.88 * wound }); lightOf(all, given); all.seconds.value = clock;
-      sky.set({ ...given, way, seconds: s, grown, turned: s * 0.55, flash: spots.map((_, n) => { const t = (clock * SPEED + n / COUNT) % 1; return on.value * Math.min(1, t / 0.015) * Math.exp(-t * 9) * 1.2; }) });
+      sky.set({ ...given, way, seconds: s, grown, turned: s * 0.2, flash: spots.map((_, n) => { const t = (clock * SPEED + n / COUNT) % 1; return on.value * Math.min(1, t / 0.015) * Math.exp(-t * 9) * 1.2; }) });
     } };
   } },
   // It is struck three times, and each time the ground of the whole world goes out from under it in a wave.
@@ -82,11 +82,11 @@ export const ACTS_LARGE = {
       flash.set([{ at: held, size: 0.9, much: 1.3 * blink(CRACKS, s, 0.45) + 0.3 * closes * (broken ? 0 : 1), tint: [1, 0.55, 0.22] }, ...hits.map((one) => ({ at: one.way.clone().multiplyScalar(1.03), size: one.big * 6, much: 1.1 * blink(one.at, s, 0.35) }))], given.much);
     } };
   } },
-  // Its point sinks, and under it every light goes out, further and further off. What flew there drifts.
+  // Its point sinks. The daylight goes from under it, further and further off, and then every light of the world. What flew there drifts.
   hush: { lasts: 15, about: "world", make: () => {
-    const way = wayOf("hush"), { size, high } = HANGS.hush, work = createHush(), ground = createDarkness(), flash = createFlashes(12), facing = spun(turnTo(Y, way), 0.35), [A, B] = square(way), raiders = Array.from({ length: 4 }, createRaider), FAILS = 5.4;
+    const way = wayOf("hush"), { size, high } = HANGS.hush, work = createHush(), ground = createDarkness(), flash = createFlashes(12), facing = spun(turnTo(Y, way), 0.35), [A, B] = square(way), raiders = Array.from({ length: 4 }, createRaider), FAILS = 7;
     return { works: [work, ...raiders], parts: [ground.mesh, flash.mesh], step: (s, given) => {
-      const at = way.clone().multiplyScalar(high + 1.1 * (1 - ease(-1.5, 4, s))), spreads = ease(FAILS, 7.5, s); work.set({ ...given, x: at.x, y: at.y, z: at.z, size, facing, seconds: s * 1.6, charge: 0.35 + 0.65 * ease(3.4, 1.6, s), drops: ease(3.2, 1.8, s) }); ground.set({ ...given, way, seconds: s, night: ease(0.4, 2.8, s), dark: 1.25 * spreads });
+      const at = way.clone().multiplyScalar(high + 1.1 * (1 - ease(-1.5, 4, s))), spreads = ease(FAILS, 14 - FAILS, s); work.set({ ...given, x: at.x, y: at.y, z: at.z, size, facing, seconds: s * 1.6, charge: 0.35 + 0.65 * ease(2.2, 1.4, s), drops: ease(1.8, 1.6, s) }); ground.set({ ...given, way, seconds: s, night: 3.4 * ease(3, 5, s), dark: 1.25 * spreads });
       flash.set([{ at: way.clone().multiplyScalar(1.03), size: 0.5, much: 0.45 * blink(FAILS, s, 0.7), tint: [0.4, 0.65, 1] }], given.much);
       // (They fly on as they flew, and turn over slowly once nothing of theirs answers.)
       raiders.forEach((one, n) => { const out = FAILS + 0.5 + n * 0.55, dead = Math.max(0, s - out), a = 0.9 + n * 1.45 + 0.13 * Math.min(s, out) + 0.03 * dead, p = way.clone().multiplyScalar(1.2 + 0.03 * n).addScaledVector(A, Math.cos(a) * (0.5 + 0.06 * n)).addScaledVector(B, Math.sin(a) * (0.5 + 0.06 * n)), fore = A.clone().multiplyScalar(Math.sin(a)).addScaledVector(B, -Math.cos(a)); one.set({ ...given, x: p.x, y: p.y, z: p.z, size: 0.055, facing: turnTo(V(1, 0, 0), fore).multiply(leant(dead * 0.35, dead * 0.2, dead * 0.28)), seconds: s }); one.back.children.at(-1).visible = !dead; });
