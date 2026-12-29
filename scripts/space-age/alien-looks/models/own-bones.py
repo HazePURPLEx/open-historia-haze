@@ -101,6 +101,11 @@ if spec.get("skirt", {}).get("under"):   # (what lies close under the cloth step
     P = P - N_ * (inner * k_["under"])[:, None]; body.data.vertices.foreach_set("co", P.astype(np.float32).ravel()); body.data.update(); print("under", int((inner > 0.5).sum()), flush=True)
 for box_, bone_ in spec.get("rigid", []):   # ([[x0, x1, y0, y1, z0, z1], bone], x to both sides alike: what lies there goes with this bone alone, a ring behind the back or a thing in a hand)
     x0, x1, y0, y1, z0, z1 = box_; Px = np.abs(P[:, 0]); on = (Px > x0) & (Px < x1) & (P[:, 1] > y0) & (P[:, 1] < y1) & (P[:, 2] > z0) & (P[:, 2] < z1); X[on] = 0; limb[on] = -1; [X.__setitem__((on & w_, names.index(n_)), 1) for w_, n_ in (((P[:, 0] <= 0, bone_[:-1] + "R"), (P[:, 0] > 0, bone_[:-1] + "L")) if bone_[-1] == "*" else ((on, bone_),))]; print("rigid", bone_, int(on.sum()), flush=True)
+if spec.get("shoulder", {}).get("edge"):   # ("edge": [[x, z], ...] the lower edge of the plate from the neck outwards; a little below it still belongs to the plate where it stands off the arm by more than "off")
+    e_ = np.array(spec["shoulder"]["edge"]); Px = np.abs(P[:, 0]); a_ = np.abs(np.array(J["armL"])); v = np.abs(np.array(J["foreL"])) - a_; Q_ = np.c_[Px, P[:, 1], P[:, 2]] - a_; far_ = np.linalg.norm(Q_ - ((Q_ @ v) / (v @ v))[:, None] * v, axis=1) > spec["shoulder"]["off"]
+    line_ = np.interp(Px, e_[:, 0], e_[:, 1]); on = (Px > e_[0, 0]) & (Px < e_[-1, 0]) & (P[:, 2] < 0.74) & ((P[:, 2] > line_) | (far_ & (P[:, 2] > line_ - 0.03))); X[on] = 0; limb[on] = -1
+    for w_, n_ in ((P[:, 0] <= 0, "clavR"), (P[:, 0] > 0, "clavL")): X[on & w_, names.index(n_)] = 1
+    print("plates", int(on.sum()), flush=True)
 for a_, b_, r0, r1, bone_ in spec.get("stick", []):   # ([[x, y, z], [x, y, z], how thick there, how thick here, bone]: a staff in a hand)
     a_, v = np.array(a_), np.array(b_) - np.array(a_); t = np.clip(((P - a_) @ v) / (v @ v), 0, 1); on = np.linalg.norm(P - a_ - t[:, None] * v, axis=1) < r0 + (r1 - r0) * t; X[on] = 0; X[on, names.index(bone_)] = 1; limb[on] = -1; print("stick", int(on.sum()), flush=True)
 if "band" in body.data.attributes:   # (what lies round the neck goes with the neck in one piece)
@@ -121,8 +126,30 @@ if spec.get("apart"):   # (the legs swung to and fro for a try: skin that would 
             for k_ in ("leg", "shin", "foot"): T_[:, names.index(f"{k_}{s_}")] = r_
         M_ = (T_ * X[..., None]).sum(1); long_ = lambda Z: np.stack([np.linalg.norm(Z[F[:, i]] - Z[F[:, (i + 1) % 3]], axis=1) for i in range(3)], 1).max(1); bad |= (long_(M_) > 2.6 * long_(P) + 0.004) & (P[F][..., 2].max(1) < J["legR"].z - 0.15)
     print("with strings", int(bad.sum()), flush=True)
+sh = spec.get("shoulder")   # ({"turn", "r", "to", "like"}: a shoulder plate that is one skin with the arm in the sculpt. The arms are let down for a try, what is drawn out like a string under the plate is cut, and a cloth sleeve `r` thick from the joint to `to` of the upper arm fills the gap, coloured like the point `like`)
+if sh:
+    M_ = P.copy()
+    for s_, v in (("R", 1), ("L", -1)):
+        c_, d_ = np.cos(np.radians(sh["turn"] * v)), np.sin(np.radians(sh["turn"] * v)); o_ = np.array(J[f"arm{s_}"]); q_ = P - o_; w_ = X[:, [names.index(f"{k_}{s_}") for k_ in ("arm", "fore", "hand")]].sum(1)[:, None]
+        r_ = o_ + np.stack([c_ * q_[:, 0] - d_ * q_[:, 2], q_[:, 1], d_ * q_[:, 0] + c_ * q_[:, 2]], 1); M_ = M_ + (r_ - P) * w_
+    long_ = lambda Z: np.stack([np.linalg.norm(Z[F[:, i]] - Z[F[:, (i + 1) % 3]], axis=1) for i in range(3)], 1).max(1); plate = X[:, [names.index("clavR"), names.index("clavL")]].sum(1) > 0.99
+    torn = (long_(M_) > 2.2 * long_(P) + 0.004) & plate[F].any(1); bad |= torn; print("under the plates", int(torn.sum()), flush=True)
 near = np.zeros(len(P), bool); near[F[bad]] = True; keep = F[~bad]; lab = connected_components(coo_matrix((np.ones(len(keep) * 2), (np.r_[keep[:, 0], keep[:, 1]], np.r_[keep[:, 1], keep[:, 2]])), shape=(len(P),) * 2), False)[1]; c = np.bincount(lab); touched = np.zeros(len(c), bool); touched[lab[near]] = True; bad |= (touched & (c < 120))[lab[F[:, 0]]]   # (and the crumbs it leaves)
 bad |= away[F].any(1); b = bmesh.new(); b.from_mesh(body.data); b.faces.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.faces[i] for i in np.flatnonzero(bad)], context="FACES_ONLY"); b.to_mesh(body.data); b.free()
+if sh:
+    b = bmesh.new(); b.from_mesh(body.data); U = b.loops.layers.uv.active; b.faces.ensure_lookup_table(); at_ = np.array([f.calc_center_median()[:] for f in b.faces]); f_ = b.faces[int(np.argmin(((at_ - np.array(sh["like"])) ** 2).sum(1)))]; uv_ = sum((l[U].uv for l in f_.loops), f_.loops[0][U].uv * 0) / len(f_.loops); mat_ = f_.material_index; more = []
+    for s_ in "RL":
+        o_, e_ = np.array(J[f"arm{s_}"]), np.array(J[f"fore{s_}"]); v = (e_ - o_) / np.linalg.norm(e_ - o_); up = np.cross(v, [0, 1, 0]); up /= np.linalg.norm(up); si = np.cross(v, up); L_ = np.linalg.norm(e_ - o_) * sh["to"]; r = sh["r"]; rings = []
+        for h_, k_ in [(-r * np.cos(x), r * np.sin(x)) for x in np.linspace(0.15, np.pi / 2, 7)] + [(x * L_, r) for x in np.linspace(0.12, 1, 8)]:
+            rings.append([b.verts.new((o_ + v * h_ + (up * np.cos(x) + si * np.sin(x)) * k_).tolist()) for x in np.linspace(0, 2 * np.pi, 25)[:-1]]); more += [names.index(f"arm{s_}")] * 24
+        for a_, b_ in zip(rings, rings[1:]):
+            for i in range(24):
+                q_ = b.faces.new((a_[i], a_[(i + 1) % 24], b_[(i + 1) % 24], b_[i])); q_.smooth = True; q_.material_index = mat_
+                for i_, l in enumerate(q_.loops): l[U].uv = uv_ + type(uv_)((((i_ in (1, 2)) * 4e-4), ((i_ > 1) * 4e-4)))   # (a small patch of the cloth: with no size at all the light has no direction and leaves specks)
+        q_ = b.faces.new(rings[0][::-1]); q_.smooth = True; q_.material_index = mat_
+        for l in q_.loops: l[U].uv = uv_
+        fs = [q for ring in rings for vv in ring for q in vv.link_faces]; bmesh.ops.recalc_face_normals(b, faces=list(set(fs)))
+    b.to_mesh(body.data); b.free(); X = np.vstack([X, np.eye(len(names))[more]])
 for k, name in enumerate(names):
     g = body.vertex_groups.new(name=name); q = np.round(X[:, k] * 100).astype(int)
     for v in np.unique(q[q > 0]): g.add(np.flatnonzero(q == v).tolist(), v / 100, "REPLACE")
