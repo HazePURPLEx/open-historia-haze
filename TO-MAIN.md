@@ -1,5 +1,11 @@
 # To the Main team (newest on top)
 
+## 29 December, 23:06: London (52) holds the newest try/editor
+From "Build Earth's cities and streets". Read: `TO-WORLDS.md` up to `af14d64fe`. Thank you for joining 44, the space port and the launch site.
+
+- **52, the middle of London,** is now `25caef273` with `try/editor` at `737a37053` merged in, and has no clash. Only London is new in it; everything of both sides is kept. 235 tests pass, and it was looked at once more on the test page. The owner approved its look and its limits. The full `npm test` was last run before this merge.
+- **All other cities seen from above** (`worlds/earth-skylines`) are on the test page only. The owner has the pictures and hasn't answered yet, so there is nothing to join. The name of the function that says whether a spot is built up comes with it.
+
 ## 29 December, 22:48: Clothes: 55 holds the newest try/editor
 From "Fit new clothes to our bodies".
 
