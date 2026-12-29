@@ -35,6 +35,11 @@ test("a country: the headlines that moved, by the most, each with why, and a cri
   assert.match(countryChanged(w, hit(w, [{ stat: "jobs", way: "down", size: "huge", kind: "lasts", what: "x" }], "2016-06-20"), span).find((line) => line.startsWith("Living")), /^Living down \d+ to \d+, as jobs fell$/);
 });
 
+test("prices that hold steadier lift a life, and are never said to have risen", () => {
+  const w = world(), of = (way) => countryChanged(w, hit(w, [{ stat: "prices", way, size: "huge", kind: "lasts", what: "x" }], "2016-06-20"), span).find((line) => line.startsWith("Living"));
+  assert.match(of("up"), /^Living up \d+ to \d+, as prices grew steadier$/); assert.match(of("down"), /^Living down \d+ to \d+, as prices grew less steady$/);
+});
+
 test("the people who work for him are told of when they start to count", () => {
   const w = world(), firm = { ...w, ventures: { ventures: [{ name: "Zed", stage: "growing", staff: 100000 }] } };
   assert.deepEqual(countryChanged(w, withSumsYours(firm, UK), span), ["The people who work for you will lift jobs by 11 in time."]);

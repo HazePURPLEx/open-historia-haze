@@ -35,6 +35,9 @@ const AIRS = Object.freeze([["#c4e2dc", "#3d8b98"], ["#f0dcb4", "#b98f56"], ["#f
 const RINGS = [[[0.86, 0.78, 0.62], 1.34, 2.3, 1.05], [[0.62, 0.56, 0.5], 1.5, 2.15, 0.62], [[0.72, 0.8, 0.86], 1.85, 2.3, 0.9], [[0.8, 0.6, 0.44], 1.34, 1.8, 1]];
 export const ringsOver = (place) => { const star = starOf(place), dice = sameDice(seedOf(star) + 6); for (const row of worldsRound(star)) { const rings = row.kind === "giant" && dice() < 0.62 ? RINGS[Math.floor(dice() * RINGS.length)] : null; if (row.key === place) return rings; } return null; };
 
+// A moon with a picture of its own keeps one side turned to its world, as ours does: how far it has to be turned for the middle of that picture to look down (as heavensOn.js BODY counts round it).
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], fronts = (dir, pole) => { const x = norm(cross(pole, [0.31, 0.2, 0.93])), z = cross(pole, x); return 0.5 - Math.atan2(-dot(dir, z), -dot(dir, x)) / (2 * Math.PI); };
+
 /** `bars`: its four numbers now, 0 to 1; `over`: { dir, wide, pole, rings } of the great body over it, where something else has set it already (fly/). Gives { suns, bodies, band, gas, air, bare (it is found without air, round another star) }: what each is stands beside it below. */
 export const heavensOf = (place, bars, { over = null } = {}) => {
   const world = placeAt(place), star = starNamed(starOf(place)), dice = sameDice(seedOf(place) + 31), look = star?.look || "yellow", near = star && NEAR_STARS.find((one) => one.key === star.key), pair = star?.pair || near?.pair || "";
@@ -44,8 +47,8 @@ export const heavensOf = (place, bars, { over = null } = {}) => {
   // Bodies: [{ skin, dir, wide (half, in radians), pole, spin, rings: null or [colour, from, to, how thick] }].
   const round = dice() * 6.283, own = (OVER[place] || []).map(([skin, half, up, rings = null], n) => ({ skin, wide: half * NEARER * DEG, dir: dirOf(up * DEG, round + n * (0.22 + 0.16 * n)), rings, seed: n + 3 }));
   if (world?.star && world.kind === "giant") { const { globe, bare } = typeOf(world), rings = bare ? null : ringsOver(place), half = (rings ? 5 : 6.5) + 5.5 * dice() ** 1.5; own.push({ skin: globe, wide: half * DEG, dir: dirOf((16 + half + 14 * dice()) * DEG, round), rings, seed: seedOf(place) % 97 }); }
-  const theme = themeOf(place, bars); for (const [skin, half, up, rings, tint] of theme?.over || []) own.push({ skin, wide: half * DEG, dir: dirOf(up * DEG, round), rings, tint, seed: 5 });
-  const bodies = own.map((one) => { const a = dice() * 6.283, tilt = 0.14 + (one.rings ? 0.10 : 0.35) * dice(); return { ...one, pole: norm([Math.sin(a) * tilt, 1, Math.cos(a) * tilt]), spin: dice() }; }); if (over && bodies[0]) Object.assign(bodies[0], over);
+  const theme = themeOf(place, bars); for (const [skin, half, up, rings, tint, picture = null] of theme?.over || []) own.push({ skin, wide: half * DEG, dir: dirOf(up * DEG, round), rings, tint, picture, seed: 5 });
+  const bodies = own.map((one) => { const a = dice() * 6.283, tilt = 0.14 + (one.rings ? 0.10 : 0.35) * dice(); const pole = norm([Math.sin(a) * tilt, 1, Math.cos(a) * tilt]), spin = dice(); return { ...one, pole, spin: one.picture ? fronts(one.dir, pole) : spin }; }); if (over && bodies[0]) Object.assign(bodies[0], over);
   // The galaxy: how it lies across the sky, which way its middle is, and how much of it there is: more from further in.
   const spot = star ? star.spot || spotOf(star.ra, star.dec, star.ly) : { x: SUN.x, y: SUN.y, z: 0 }, out = Math.hypot(spot.x, spot.y) / Math.hypot(SUN.x, SUN.y), a = dice() * 6.283, lie = (0.45 + 0.75 * dice()) * (dice() < 0.5 ? -1 : 1), pole = norm([Math.cos(a) * Math.sin(lie), Math.cos(lie), Math.sin(a) * Math.sin(lie)]), any = norm([Math.cos(round + 1.1), 0.35, Math.sin(round + 1.1)]), middle = norm(less(any, times(pole, dot(any, pole))));
   const band = { pole, middle, much: Math.min(2.6, 0.9 + 0.8 / Math.max(0.25, out)), heart: Math.min(1.6, 0.9 / Math.max(0.3, out)) };
@@ -55,7 +58,8 @@ export const heavensOf = (place, bars, { over = null } = {}) => {
   // Air of its own colour, or null for the one every sky has (air.js): dusty while it is thin, and blue as ours once he has made it so.
   let air = null; if (OWN[place]) air = { low: OWN[place][0], high: OWN[place][1], ours: step(0.12, 0.62, bars.warmth), thick: true }; else if (world?.star && place !== NOVA && bars.air >= 0.1) { const set = world.kind === "lava" ? FIRE : AIRS[Math.floor(dice() * AIRS.length)]; air = { low: set[0], high: set[1], ours: 0 }; }
   if (PALE[place]) for (const one of suns) one.tint = PALE[place];
-  if (theme && bars.air >= 0.1) { const { sky } = theme; air = { ...sky, ours: 0 }; suns[0].tint = sky.sun; } // (All of it is of one piece there: worldThemes.js.)
-  return { suns, bodies, band, gas, air, bare: Boolean(world?.star) && world.bars[0] < 5 };
+  if (theme && (bars.air >= 0.1 || theme.sky.thin)) { const { sky } = theme; air = { ...sky, ours: 0 }; suns[0].tint = sky.sun; }
+  if (theme?.sky.stars) { [gas.a, gas.b, band.tint] = theme.sky.stars; band.heart *= 0.3; } // (All of it is of one piece there: worldThemes.js.)
+  return { suns, bodies, band, gas, air, bare: Boolean(world?.star) && world.bars[0] < 5 && !theme?.sky.thin };
 };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], times = (a, k) => a.map((v) => v * k), less = (a, b) => a.map((v, n) => v - b[n]), norm = (a) => times(a, 1 / (Math.hypot(...a) || 1));

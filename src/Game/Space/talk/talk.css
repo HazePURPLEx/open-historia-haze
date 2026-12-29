@@ -30,6 +30,7 @@
 .oh-talk form button { background: var(--talk-gold); border: none; border-radius: 10px; color: #14100a; cursor: pointer; font: inherit; font-weight: 800; padding: 0 1.1rem; white-space: nowrap; }
 .oh-talk form button:hover:not(:disabled) { background: #e4b762; }
 .oh-talk form button:disabled { background: rgba(214, 165, 75, .28); color: rgba(244, 241, 234, .7); cursor: default; }
+.oh-talk-more button { background: transparent; border: 1px solid var(--talk-gold); border-radius: 999px; color: #f0cd8b; cursor: pointer; font: inherit; font-weight: 700; min-height: 2.4rem; padding: 0 1rem; }
 .oh-talk button:focus-visible, .oh-talk textarea:focus-visible { outline: 2px solid var(--talk-gold); outline-offset: 2px; }
 .oh-talk-goods { border-left: 1px solid var(--talk-line); padding-left: 1.2rem; }
 .oh-talk-goods p { display: flex; font-size: .95rem; justify-content: space-between; margin: 0 0 .4rem; } .oh-talk-goods p span { color: var(--talk-soft); }

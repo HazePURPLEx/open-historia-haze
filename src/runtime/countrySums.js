@@ -19,7 +19,7 @@ import { HEADS, HEAD_KEYS, HEAD_SIZES, KINDS, PARTS, PART_KEYS, PART_SIZES, boun
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
 import { getPoliticalProfile, getPoliticalProfileKey } from "./politicalActors.js";
 import { SIZES } from "./powerLines.js";
-import { settledOnce } from "./settledOnce.js";
+import { sameThrough, settledOnce } from "./settledOnce.js";
 import { contractCountries, contractParts, worksBetter } from "./stateContracts.js";
 import { countriesFromSpace, partsFromSpace } from "./space/age/aloft.js";
 import { techCountries, techParts } from "./techAtWork.js";
@@ -173,9 +173,16 @@ export const isStatPush = (push) => known(push?.stat) && (num(push.to) !== null 
 
 // A country's sums brought to `to`, each push on its own day. `pushes`: [{ stat, way, size, kind, what, date }], or `to` in place
 // of a way and a size; one dated before where they stand counts from there. The world as it was for a country with no sums.
-export const withSumsAt = (world, country, to, pushes = []) => {
+export const withSumsAt = (world, country, to, pushes = [], cache) => {
   let entry = sumsOf(world, country);
   if (!entry || !isGameDate(to)) return world;
+  // Between pushes the calculation below reads only the complete, healed
+  // entry and the target date. Other countries and the rest of the world
+  // still come from this pass, including the order in which keep writes them.
+  const before = entry;
+  const key = cache && !list(pushes).length ? to + ":" + country : null;
+  const previous = key && cache.get(key);
+  if (previous && sameThrough(previous.before, before)) return keep(world, previous.after);
   const due = list(pushes).filter(isStatPush).map((push) => ({ ...push, date: isGameDate(push.date) && compareGameDates(push.date, entry.on) > 0 ? push.date : entry.on }))
     .sort((a, b) => compareGameDates(a.date, b.date));
   const onDay = (date) => { while (due.length && compareGameDates(due[0].date, date) <= 0) entry = pushed(entry, due.shift()); };
@@ -189,6 +196,7 @@ export const withSumsAt = (world, country, to, pushes = []) => {
   onDay(to);
   // (One dated past the end belongs to it: a skip's events are never after its last day.)
   for (const push of due) entry = pushed(entry, push);
+  if (key) cache.set(key, { before, after: entry });
   return keep(world, entry);
 };
 // What an Action of his says Support or Stability is, by the record's own operation: it is that, and rests there.
@@ -270,12 +278,12 @@ export const sumsOnNewLeader = (world, { country, date, before = null, was: earl
   return withSumsOnRecord(keep(world, Math.abs(by) < 0.5 ? fresh : noted(fresh, [{ date: isGameDate(date) ? date : entry.on, stat: "leader", by, what: "a new leader" }])), country);
 };
 // One day of the loop: every country's numbers brought to it, with what happened that day, and who works for him from it on.
-export const statsDay = (state, { date, given }) => {
+export const statsDay = (state, { date, given, dayCache }) => {
   let next = state.world;
   const counted = given.staff?.at(-1);
   // (What the calendar's own events do to a country counts there from that day, whether or not its numbers had begun.)
   for (const push of given.stats) if (push.real) next = withSumsBegun(next, push.country, date);
-  for (const { country } of normalizeSums(next?.countrySums)) next = withSumsAt(next, country, date, given.stats.filter((push) => countryKey(push.country) === countryKey(country)));
+  for (const { country } of normalizeSums(next?.countrySums)) next = withSumsAt(next, country, date, given.stats.filter((push) => countryKey(push.country) === countryKey(country)), dayCache?.sums);
   // (Where enough people work for him that a country would notice, its numbers are followed from then on.)
   if (counted) for (const [country, staff] of Object.entries(counted.abroad || {})) if (hasFigures(country) && jobsFrom(country, staff) >= 1) next = withSumsBegun(next, country, date);
   if (counted) for (const { country } of normalizeSums(next?.countrySums)) next = withSumsYours(next, country, next, fold(country) === fold(next?.person?.home) ? Math.max(0, Number(counted.staff) || 0) : Math.max(0, Number(counted.abroad?.[country]) || 0), date, counted.does?.[country] || {});

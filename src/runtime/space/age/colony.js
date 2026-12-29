@@ -284,6 +284,8 @@ export const COLONIES = Object.freeze({
       if (was.plots.some((plot) => plot.was && plot.on <= day)) next = withRow(next, id, (now) => ({ plots: now.plots.map((plot) => { if (!plot.was || plot.on > day) return plot; const { was: _old, ...ready } = plot; return ready; }) }));
       if (day === month1(day) && was.since < day) { next = monthOver(next, id, day, moves); tell(hungers(was, colonyBy(next, id), day)); if (!leftWith(next, id)) next = building(next, id, day, player, spent, purse, did); }
       tell(grew(was, colonyBy(next, id), day));
+      // (Since when it has been a town: whoever comes from there does so from the next five years on, officers.js.)
+      if (first && !was.town && mayChoose(colonyBy(next, id))) next = withRow(next, id, () => ({ town: day }));
     }
     if (purse.bill) next = pay(next, player, purse.bill, `Built by your governors: ${count(purse.many)} ${purse.many === 1 ? "district" : "districts"}`, day).world || next;
     for (const [key, pounds] of spent) next = withCostSpent(next, key, pounds, day);

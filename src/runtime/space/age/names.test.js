@@ -121,3 +121,21 @@ test("the AI is told of two of them at the most, in the words he said yes to, an
   const long = withAge(world, (age) => ({ names: [1, 2, 3].map((n) => ({ ...age.names[0], id: `local:x:${n}`, name: `Wanjakaterina Banerjeevirtanen${n}` })), fleets: [1, 2, 3].map((n) => ({ id: `fleet-${n}`, name: "The Very Long Watch Over The Outer Worlds", ships: { cruiser: 1 }, at: "earth", lead: `local:x:${n}` })) })); assert.ok(namesPiece(long).length <= NAMES_MOST && namesPiece(long).length > 0);
 });
 test("those who have gone are kept, and lead nothing", () => { const { world, id } = led(), gone = withGone(world, id, "home", DAY).world; assert.equal(ageOf(gone).names.length, 1); assert.equal(namesNow(gone).length, 0); assert.equal(OFFICER_SKILLS.length, 6); });
+test("where each of the three comes from stays for their five years, whatever becomes of his towns meanwhile", () => {
+  const colonies = (many) => Array.from({ length: many }, (_, n) => ({ id: `colony-${n + 1}`, name: `Town ${n + 1}`, place: "mars", since: "2025-01-01", town: "2030-01-01", people: 5000, plots: [], next: [] })), at = (all) => withAge(game(), () => ({ colonies: all })), homes = (world, date = DAY) => Array.from({ length: 60 }, (_, n) => officersFor(world, `fleet-${n + 1}`, date).map(({ id, from }) => `${id} ${from}`)).flat();
+  const now = homes(at(colonies(4))); assert.ok(new Set(now.map((one) => one.split(" ").slice(1).join(" "))).size > 5);
+  // More towns, larger ones, and one that has become a town since those five years began: the same.
+  const later = [...colonies(4).map((one) => ({ ...one, people: 9e6 })), { ...colonies(5)[4], town: "2037-02-01" }, { ...colonies(6)[5], town: undefined }]; assert.deepEqual(homes(at(later), "2038-06-01"), now);
+  // One town gone touches only those who were from it.
+  const less = homes(at(colonies(4).slice(1))); now.forEach((one, n) => { if (!one.endsWith("Town 1")) assert.equal(less[n], one); });
+  const from = (name) => now.filter((one) => one.endsWith(name)).length; for (const name of ["Town 1", "Town 2", "Town 3", "Town 4"]) assert.ok(from(name) > 18 && from(name) < 60, `${name}: ${from(name)}`);
+});
+test("a colony keeps the first of the month since when it has been a town, the same in one skip and in many", () => {
+  const start = withColony(withAge(game(), () => ({ fleets: [] })), { name: "Ares", place: "mars", people: 5000 }, DAY).world, end = "2036-05-10", town = (world) => ageOf(world).colonies[0].town;
+  assert.equal(town(start), undefined); assert.equal(town(run(start, DAY, end)), "2036-02-01"); assert.deepEqual(json(run(start, DAY, end, 1).hisSpace), json(run(start, DAY, end).hisSpace));
+});
+test("an admiral who is to govern is shown to lead a fleet, and both are said in one: that they govern, and what they left", () => {
+  const { world, id } = led(), made = withColony(world, { name: "Ares", place: "mars", people: 5000 }, DAY).world, row = whoCanGovern(made, "mars", DAY).find((one) => one.id === id), { name } = nameBy(made, id); assert.equal(row.leads, "fleet-1");
+  const rules = withGovernor(made, "mars", id, when(DAY)).world, first = spaceMoved(made.hisSpace, rules.hisSpace); assert.deepEqual(first, [`${name} governs Mars, and no longer leads Home Guard`]); assert.ok(!whoCanGovern(rules, "mars", DAY).find((one) => one.id === id).leads);
+  const back = withFleet(rules, HIM, { id: "fleet-1", lead: id }, when(DAY)).world; assert.deepEqual(spaceMoved(rules.hisSpace, back.hisSpace), [`${name} leads Home Guard, and no longer governs Mars`]);
+});

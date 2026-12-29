@@ -5,6 +5,7 @@
 import React, { useEffect, useLayoutEffect, useRef } from "react";
 import { ensureScreenStyles } from "../characterScreen.jsx";
 import { useEscape } from "../useEscape.js";
+import { useWindowPlace } from "./place.js";
 import { useWayBack } from "./trail.js";
 import "../politics/politics.css";
 import "./window.css";
@@ -17,7 +18,7 @@ const WRITTEN = "textarea, input:not([type=search], [type=checkbox], [type=radio
 // back (trail.js); `said`: what a Back to it says, its name where nothing else is given. `up`, { said, go }: from a
 // page of one thing to the list it is on, where no link brought him to it. `onClose`: what its ✕ and Escape do; `hold`: something is being
 // written in it, which Escape doesn't throw away.
-export function OneWindow({ name, className = "", tabs = [], tab = "", onTab = null, beside = null, page = "", spot = null, said = name, up = null, hold = false, onClose, children }) {
+export function OneWindow({ name, className = "", tabs = [], tab = "", onTab = null, beside = null, page = "", spot = null, place = spot?.screen || name, said = name, up = null, hold = false, onClose, children }) {
   // (Before it is first painted, or it is seen without its look for a moment.)
   useLayoutEffect(() => { ensureScreenStyles(); }, []);
   // (Nor what he has begun to fill in on any form in it, till it is sent or gone.)
@@ -29,12 +30,14 @@ export function OneWindow({ name, className = "", tabs = [], tab = "", onTab = n
     if (!hold && !writing.current?.isConnected && !(field?.isConnected && field.value)) onClose();
   });
   const came = useWayBack(spot && { ...spot, said }), back = came || (up && { go: up.go, said: up.said });
+  // (Taken by its bar it goes where he likes, and each screen opens where it was left. `place`: the name its place is kept by.)
+  const box = useRef(null); useWindowPlace(box, place);
   // (On a phone the menu is a strip: the page he is on is brought into it.)
   const strip = useRef(null);
   useEffect(() => { strip.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "nearest", inline: "nearest" }); }, [tab]);
   // i18n-ignore: the window's classes.
   const look = `ohc-screen oh-win ${className}`.trim();
-  return <section className={look} role="dialog" aria-label={name} 
+  return <section className={look} role="dialog" aria-label={name} ref={box}
     onInput={({ target }) => { const form = target.closest?.("form"); if (form) writing.current = form; else if (target.matches?.(WRITTEN)) begun.current = target; }}
     onClickCapture={({ target }) => { if (target.closest?.("button")) begun.current = null; }} onSubmit={() => { writing.current = null; }}>
     <header className="ohc-header">
