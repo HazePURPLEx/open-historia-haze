@@ -52,6 +52,6 @@ The owner's own "Molten Core" and "Molten Heart", made one world. Their yes to t
 - `walk/lava.js`: the lava, and the burnt ground beside it.
 - No craters there (`open/height.js` and `fly/planet.js`): lava has filled them.
 
-Nobody can walk into the lava: it is held like deep water, and a ship can't land in it.
+Lava counts as water for whoever is on foot: one can step in half a metre deep, no further, and nothing happens to one. A ship can't land in it.
 
 Found on the way, and not touched: on other made worlds without much air a base takes its height from the world's map alone, without the great craters the ground has. In a deep crater it can stand on a tower of rock kilometres high (`levelAt` in `land/scene.js`).
