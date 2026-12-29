@@ -53,9 +53,45 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // Fleets that are there the same day fly there all the same (Game/Space/ships/glide.js; docs/integration/space-age/next/send.md).
+  // The pirates' hideout inside their asteroid, and what guards it (docs/integration/space-age/next/hideout.md, turrets.md).
   {
-    id: "2027-01-fleets-fly-the-whole-way",
+    id: "2027-01-pirates-hideout",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "spaceAge",
+      scene: "hideout",
+      title: "The pirates' hideout",
+      lead: "There is a town inside the pirates' asteroid. Fly in, land, and walk about in it, for as long as you leave it standing.",
+      sections: [
+        { heading: "Fly in", icon: "ship", items: ["Once you have found where the pirates live, press their rock on the map and choose Dock, or fly up to its mouth and press E."] },
+        { heading: "Walk about", icon: "map", items: ["A lift goes from the landing deck down to the market. Bridges lead to the houses on the walls."] },
+        { heading: "Work and trade", icon: "coins", items: ["Their job board has work you find nowhere else. There is a workshop, a bar, and stalls that buy and sell loads for your ship."] },
+        { heading: "Guns round the rock", icon: "swords", items: ["Turrets and guard drones now defend their base. They leave guests alone and shoot at whoever attacks. Every number is under Rules & AI.", "Take the base, and the town is gone for good."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // What goes on round his ship: src/Game/Space/fly/wonder (docs/integration/space-age/next/wonders.md).
+  {
+    id: "2027-01-space-is-alive",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "wonders",
+      title: "Space is alive",
+      lead: "Fly your own ship and look around. There is something going on out there now, near the planets, between them and at other stars.",
+      sections: [
+        { heading: "What is yours", icon: "ship", items: ["Your fleets lie at the worlds they are at, and ships come and go wherever people of yours live.", "A station you have ordered stands half built, with small drones at work on it."] },
+        { heading: "On the way", icon: "star", items: ["Northern lights and lightning, volcanoes on Io, fountains of ice on Enceladus, fire on the Sun, and three real comets that grow their tails near the Sun.", "Fly down through the rings of Saturn, between the blocks of ice."] },
+        { heading: "What lives there", icon: "moon", items: ["Something rises out of the clouds of Jupiter where you fly low over them.", "Other stars have glowing swarms, or something large in the gas that follows you. None of it can hurt you."] },
+        { heading: "If it runs slowly", icon: "gear", items: ["Settings, Lighter picture of space, draws less of all this."] },
+      ],
+    }],
+  },
+  // What the owner found while playing 0.0.29 (Game/Space/ships/glide.js, near/nearSaid.js, fly/flight.js).
+  {
+    id: "2027-01-mended-in-space",
     kind: "minor",
     date: "2026-12-29",
     banners: [{
@@ -65,20 +101,49 @@ const NEW_UPDATES = [
         "Send one to another region and the map goes out, so you see all of its way.",
         "A star of a region you have opened can be pressed to send a fleet there.",
       ],
-    }],
-  },
-  // The Build button on the small card beside a place in space (Game/Space/near/nearSaid.js).
-  {
-    id: "2027-01-build-buttons",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
+    }, {
       title: "Build buttons in space work",
       items: [
         "Round the Earth, Build opens your space stations. Before, it opened a list with nothing in it chosen.",
         "On the Errant Moon, and on land where you have a colony, Build takes you down to that colony and opens it on what to build. Before, nothing happened.",
         "Where something is still missing before you can build, Build shows what to research first.",
       ],
+    }, {
+      title: "The Earth by night, and quiet space",
+      items: [
+        "The Earth's night side is lit by its towns as they really are: from your ship you see the coasts and countries by their lights, with faint land, sea and clouds under them and a thin line of air round the edge. On the map of space its dark side is lit the same way.",
+        "The practice drones that always flew about your ship are gone. When something comes at you now, it is real.",
+      ],
+      button: "To the stars",
+    }, {
+      title: "Also mended",
+      items: [
+        "The date and its buttons can be read in front of a bright world.",
+        "The tabs on the card of a country show their whole words.",
+        "On a slow computer, stepping out of your ship no longer waits for ever for the ground.",
+      ],
+    }],
+  },
+  // Six more of the great peoples (Game/Space/races/, runtime/space/age/comes.js).
+  {
+    id: "2027-01-six-more-peoples",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Ten more peoples of the galaxy",
+      items: [
+        "The Kessari lend and sell: Ozhara in her bronze scales, Ruzhan her right hand, and Gorzhun, who owns the black market. They live on a desert world.",
+        "Over it hangs the Bazaar of Ozhara, a covered market in a ring where it is always night. Dock there, walk among its lamps, and stop for a word with the man who carries water.",
+        "The green Liss live in the deep woods, and Thaleira speaks for them. The violet Liss walked out on their own people, and Nyvaren leads their dark ships.",
+        "The Velune have four arms and wings, and fly to whatever shines brightest. Seraphel speaks for them. They carry news, on ships with wings of glass.",
+        "The Ennu, tall and grey, have watched the Earth for ages. They have no world and need none.",
+        "The Ordin are machines whose builders are gone. The Thrum have one mind and one hunger.",
+        "The Orrukai are soldiers for hire whose world is gone. They sign with anybody who pays, on the same day. Their captain comes with his sergeant, his quartermaster and his scout.",
+        "The Naiun live at the bottom of a sea with no shore. Oressa and Othraun rule it together, and both come to see you with their envoy. The Ouranth are far out at the rim, all asleep but one, and never come to anybody: go and see them.",
+        "The great peoples live all round the galaxy now, each with room of its own. Nobody lives in the bright middle.",
+        "The others come to you one after another in the years after your first region of the galaxy, or you find their worlds first. When, is on the Rules & AI page.",
+      ],
+      button: "To the stars",
     }],
   },
   // Three giants from the owner's own Thunder Orb, Violet Wraith and Blue Planet (globes.js SPARKS, world/windsGl.js sparks, world/worldTypes.js storm).
@@ -137,23 +202,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // What goes on round his ship: src/Game/Space/fly/wonder (docs/integration/space-age/next/wonders.md).
-  {
-    id: "2027-01-space-is-alive",
-    kind: "major",
-    date: "2026-12-29",
-    banners: [{
-      theme: "wonders",
-      title: "Space is alive",
-      lead: "Fly your own ship and look around. There is something going on out there now, near the planets, between them and at other stars.",
-      sections: [
-        { heading: "What is yours", icon: "ship", items: ["Your fleets lie at the worlds they are at, and ships come and go wherever people of yours live.", "A station you have ordered stands half built, with small drones at work on it."] },
-        { heading: "On the way", icon: "star", items: ["Northern lights and lightning, volcanoes on Io, fountains of ice on Enceladus, fire on the Sun, and three real comets that grow their tails near the Sun.", "Fly down through the rings of Saturn, between the blocks of ice."] },
-        { heading: "What lives there", icon: "moon", items: ["Something rises out of the clouds of Jupiter where you fly low over them.", "Other stars have glowing swarms, or something large in the gas that follows you. None of it can hurt you."] },
-        { heading: "If it runs slowly", icon: "gear", items: ["Settings, Lighter picture of space, draws less of all this."] },
-      ],
-    }],
-  },
   // The first animal of the molten world, and the young peoples' cloaks (docs/integration/space-age/next/wild.md).
   {
     id: "2027-01-stone-and-fire",
@@ -185,25 +233,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // The pirates' hideout inside their asteroid, and what guards it (docs/integration/space-age/next/hideout.md, turrets.md).
-  {
-    id: "2027-01-pirates-hideout",
-    kind: "major",
-    date: "2026-12-29",
-    banners: [{
-      theme: "spaceAge",
-      scene: "hideout",
-      title: "The pirates' hideout",
-      lead: "There is a town inside the pirates' asteroid. Fly in, land, and walk about in it, for as long as you leave it standing.",
-      sections: [
-        { heading: "Fly in", icon: "ship", items: ["Once you have found where the pirates live, press their rock on the map and choose Dock, or fly up to its mouth and press E."] },
-        { heading: "Walk about", icon: "map", items: ["A lift goes from the landing deck down to the market. Bridges lead to the houses on the walls."] },
-        { heading: "Work and trade", icon: "coins", items: ["Their job board has work you find nowhere else. There is a workshop, a bar, and stalls that buy and sell loads for your ship."] },
-        { heading: "Guns round the rock", icon: "swords", items: ["Turrets and guard drones now defend their base. They leave guests alone and shoot at whoever attacks. Every number is under Rules & AI.", "Take the base, and the town is gone for good."] },
-      ],
-      button: "To the stars",
-    }],
-  },
   // The giants of other stars wear whirls in the colours of their own bands (Game/Space/world/windsGl.js).
   {
     id: "2027-01-storms-on-the-giants",
@@ -216,28 +245,6 @@ const NEW_UPDATES = [
         "Its bands drift past each other and its storms turn while you watch.",
         "A giant looks the same on the map, from your ship and from the ground of its moon.",
       ],
-    }],
-  },
-  // Six more of the great peoples (Game/Space/races/, runtime/space/age/comes.js).
-  {
-    id: "2027-01-six-more-peoples",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "Ten more peoples of the galaxy",
-      items: [
-        "The Kessari lend and sell: Ozhara in her bronze scales, Ruzhan her right hand, and Gorzhun, who owns the black market. They live on a desert world.",
-        "Over it hangs the Bazaar of Ozhara, a covered market in a ring where it is always night. Dock there, walk among its lamps, and stop for a word with the man who carries water.",
-        "The green Liss live in the deep woods, and Thaleira speaks for them. The violet Liss walked out on their own people, and Nyvaren leads their dark ships.",
-        "The Velune have four arms and wings, and fly to whatever shines brightest. Seraphel speaks for them. They carry news, on ships with wings of glass.",
-        "The Ennu, tall and grey, have watched the Earth for ages. They have no world and need none.",
-        "The Ordin are machines whose builders are gone. The Thrum have one mind and one hunger.",
-        "The Orrukai are soldiers for hire whose world is gone. They sign with anybody who pays, on the same day. Their captain comes with his sergeant, his quartermaster and his scout.",
-        "The Naiun live at the bottom of a sea with no shore. Oressa and Othraun rule it together, and both come to see you with their envoy. The Ouranth are far out at the rim, all asleep but one, and never come to anybody: go and see them.",
-        "The great peoples live all round the galaxy now, each with room of its own. Nobody lives in the bright middle.",
-        "The others come to you one after another in the years after your first region of the galaxy, or you find their worlds first. When, is on the Rules & AI page.",
-      ],
-      button: "To the stars",
     }],
   },
   // Who keeps the peace out there, and who doesn't (runtime/space/age/onDuty.js).
@@ -253,20 +260,6 @@ const NEW_UPDATES = [
         "Jiro Ash hunts whoever has a price on their head. He is at one station a month, by the job board, and his ship with the red light flies outside.",
         "Two tall white guard robots walk their beat in your colonies.",
         "The Liss have a station of their own over their home, the Celestial Ring. Dock there and walk among them, between round pearl houses and still water.",
-      ],
-      button: "To the stars",
-    }],
-  },
-  // Flying without the practice drones of its first test (Game/Space/fly/flight.js).
-  {
-    id: "2027-01-quiet-space",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "The Earth by night, and quiet space",
-      items: [
-        "The Earth's night side is lit by its towns as they really are: from your ship you see the coasts and countries by their lights, with faint land, sea and clouds under them and a thin line of air round the edge. On the map of space its dark side is lit the same way.",
-        "The practice drones that always flew about your ship are gone. When something comes at you now, it is real.",
       ],
       button: "To the stars",
     }],
