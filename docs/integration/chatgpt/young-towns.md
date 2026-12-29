@@ -32,3 +32,10 @@ These are design choices for this review. The numbers are the default deal in `p
 - In progress — the solid town is built. The material finish, landscape, lighting, page and pictures are next. No game imports were added.
 - Test from the root with `node --test src/Game/Space/young/terraces/walk.test.js`. All three passed using Three 0.188.0 and the existing walker. Both streets, all 30 rooms, the centre and all ten ways in both directions were reached. Running into stone stopped. The meshes total 368,720 triangles before shadows and scenery.
 - Draft [#4](https://github.com/HazePURPLEx/open-historia-haze/pull/4) is open. Stop after the first town is shown. No full suite, Windows or visual check yet.
+
+## Checkpoint 3 · Standalone Chromium page
+
+- Done — `scene.js` draws the town, distant flooded hills and sky. `look.js` generates the stone, screens, inlay and lamp spill in code. No downloaded art. `scripts/space-age/walk-test/young.html` and its module open this scene without a game or a save.
+- Try it with `npm run dev` and open `/scripts/space-age/walk-test/young.html` on the local Vite address. Add `?night` for darkness. Click for mouse look, use W A S D, hold Shift to run forward and press Escape to release the mouse.
+- Tested — the three route and geometry tests still pass. Viewed street, door, room, pool, court and aerial renders with software Chromium. The page captured the pointer. The first night pictures showed speckles from interpolated material numbers. Rounded them in the shader and rechecked the street by day.
+- In progress — review the night fix, give the streets and records more detail, check the final frame count, capture pictures and finish the PR. The local check uses a focused copy of the GitHub sources and a plain Vite server. Windows and full game are untested.

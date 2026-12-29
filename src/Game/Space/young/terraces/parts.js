@@ -61,8 +61,8 @@ function house(b, { x, z, angle, high, hand }, lamps) {
     // Ten stone rests, close enough to see one another across the floor.
     const turn = door + (i + 0.5) * (TURN - 2 * door) / 10;
     const [rx, , rz] = at(turn, 0, 4.42);
-    b.box(rx, rz, 0.86, 0.63, 0, 0.5, polish, slate, { turn: -turn - angle, r: 0.48 });
-    b.box(rx, rz, 0.82, 0.59, 0.5, 0.57, stone, grey, { turn: -turn - angle, r: 0.46 });
+    b.box(rx, rz, 0.86, 0.63, 0, 0.5, polish, slate, { turn: -turn - angle, r: 0.48, steps: 2 });
+    b.box(rx, rz, 0.82, 0.59, 0.5, 0.57, stone, grey, { turn: -turn - angle, r: 0.46, steps: 2 });
     b.bar(at(turn, 0.55, 5), at(turn, 1.58, 5.25), 0.26, polish, slate, { r2: 0.18 });
     b.bar(at(turn, 1.57, 5.25), at(turn, 1.64, 5.26), 0.185, light, lamp);
   });
@@ -127,7 +127,7 @@ function garden(b, x, z, phase) {
 }
 
 function streets(b, lamps) {
-  for (const [r0, r1] of [[0, 17], [30, 50], [63, RIM]]) {
+  for (const [r0, r1] of [[0, belts[0].inner], [belts[0].outer, belts[1].inner], [belts[1].outer, RIM]]) {
     const h = ground(0, r1);
     b.band(circle(0, 0, r1, 320), circle(0, 0, r0, 320), h, paving, grey);
     for (const r of [r1 - 0.8, r0 + 0.8]) {
@@ -199,4 +199,27 @@ export function town() {
     }), level);
   }
   return { shapes, lamps, solid };
+}
+
+// Flooded steps beyond the last parapet, with higher ridges behind them.
+// The same contour is used for each bank and the water at its foot.
+export function valley() {
+  const b = builder();
+  const contour = (a, n) => 88 + n * (17 + 4 * sin(5 * a) + 3 * cos(3 * a + n * 0.31) + 1.1 * sin(11 * a));
+  for (let n = 0; n < 10; n++) {
+    const y = n * 2.9 - 4;
+    const bank = (a) => contour(a, n + 1);
+    b.sheet((u, v) => {
+      const a = TURN * u, r = n ? contour(a, n) : 84;
+      return point(r * v + bank(a) * (1 - v), a, y);
+    }, 240, 1, water, teal);
+    course(b, (a, h) => point(bank(a), a, h), TURN, 0, () => y - 0.2, () => y + 3.1, polish, slate, 240, 0);
+  }
+  b.sheet((u, v) => {
+    const a = u * TURN, t = 1 - v, r = contour(a, 10) - 3 + t * 920;
+    const ridge = 0.38 + 0.22 * sin(6 * a + 8 * t) + 0.13 * cos(13 * a - 18 * t)
+      + 0.085 * sin(31 * a + 25 * t) + 0.05 * cos(77 * a + 21 * t) + 0.04 * sin(117 * a + 46 * t);
+    return point(r, a, 22 + 3 * Math.floor((t ** 0.8) * (27 + 97 * ridge)));
+  }, 320, 60, polish, slate);
+  return b.done();
 }
