@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 21:47 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 21:54 London.
 
 - **Commit played:** from 20:23 on `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -38,6 +38,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** "While you were away" says rightly: "You had £505bn the day you stopped the Earth, and have £3.75tn now". Right under it "Your 5,994 days" says "Fortune -£1,667,007,350,484". That is only the tax of the last day. "Between this skip and the last" lists the space income of 4,079 of the 5,994 days; the older ones have fallen out of the bank's list without a word.
 - **Expected:** the same figure in both.
 - "What you found" stands there as a heading with nothing under it.
+- **Half mended on `80b65511f`** (B, 1 October 2046 to 31 March 2057): "You had £1.52tn, and have £3.69tn now", and under it still "Your 3,834 days: Fortune -£1,141,445,311,402". The space income of all 3,834 days is listed now and adds up to the pound, and "What you found" is filled.
 
 ### 13. A rescue ends unseen when the ship flies a little too far (2)
 - **Did (B, 24 February 2043):** took "A ship without power near Ahuna" from the job board in Marineris, flew to the asteroids, Begin. The stranded ship was 9,260 km away. Flew to it with Shift held and overshot.
@@ -353,3 +354,4 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Flying to the Hurn** (2067, `80b65511f`): a Kestrel bought in its new look, by gate and hyperdrive to Norudira III on the same day; their ships over the red world, its canyons and the lights of its towns by night.
 - **Old saves in the new version** (`80b65511f`): all five open and go on from the same day: 2016 (Modern Day as Iceland), 2023, 2024, 2046 and 2067.
 - **Into the canyons of the Hurn by hand** (2067): over banded walls down to 260 metres, "Land here", and the ship came down slowly beside a cliff. The touchdown itself wasn't seen to its end.
+- **Ten years in space with the Earth stopped** (B, 2046 to 2057, `80b65511f`): about a minute; the year and what happens are shown on the way, it stops when something needs an answer, and "Go home" lets the Earth catch up.
