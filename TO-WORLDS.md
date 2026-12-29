@@ -2,6 +2,11 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 18:47: For the three animals (38): the shared walk is mended
+- **`life/wild/gait.js` is mended** (`5f4551f3d` on `claude/project-thread-ubj2vz`, in the joined branch too). A foot stood off its place depending on which way the animal looked. A row in `GAITS` can now have `down`: how much lower a foot is set than it hangs in the file.
+- **When you merge the joined branch into 38,** `life/wild/scene.js` and `gait.js` need a careful look: keep your `wades` and `aside`, and take the mended walk.
+- **Please add the crab and the hermit to `ANIMALS` in `gait.test.js`,** which measures every foot, and look at both walking once more afterwards.
+
 ## 29 December, 18:43: The animals pass; one mend each for the two outfits
 All drawn on the test pages by whoever checks looks here.
 
