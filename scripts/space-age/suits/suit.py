@@ -39,7 +39,7 @@ def swell(t, *held): # (how far it swells between the straps that hold it)
 @part("cloth", (-0.012, 0.13, -0.20), (0.60, 1.56, 0.26), 0.0030, True)
 def cloth(p):
     y = p[:, Y]; tt, _, _ = THIGH(p); ts, _, _ = SHIN(p); ta, _, _ = UP_ARM(p); tf, _, _ = FORE(p); arm = p[:, X] > np.where(y > 0.98, 0.215, 0.32); q = p.copy(); f = even_(p)
-    o = np.where(arm, 0.0175 + 0.004 * swell(ta, 0.182, 0.10, UP_ARM.long), np.where(y > 1.02, 0.018, np.where(ts > 0, 0.0195 + 0.0065 * swell(ts, 0.0, 0.03, 0.150, 0.272, 0.37), 0.0225 + 0.0085 * swell(tt, 0.165, 0.292, 0.40, -0.02))))
+    o = np.where(arm, 0.0175 + 0.004 * swell(ta, 0.182, 0.10, UP_ARM.long), np.where(y > 1.02, 0.018, np.where(ts > 0, 0.0195 + 0.0065 * swell(ts, 0.0, 0.03, 0.150, 0.272, 0.37), 0.0185 + 0.0050 * swell(tt, 0.165, 0.292, 0.40, -0.02))))
     m = np.flatnonzero(np.abs(f - 0.025) < 0.035); h = np.zeros(len(p), F)
     for limb, folds, t0, t1 in FOLDS:
         k = m[arm[m] == (limb in (UP_ARM, FORE))]; t, _, _ = limb(p[k]); w = step(t0 - 0.02, t0 + 0.02, t) * step(t1 + 0.02, t1 - 0.02, t)
@@ -82,7 +82,7 @@ def neck_ring(p):
     a = np.arctan2(q[:, X], q[:, Z]); w = (a / (np.pi / 8) + 0.5) % 1 - 0.5; f = np.minimum(f, np.maximum(np.abs(w) * (np.pi / 8) * far - 0.009, np.maximum(np.abs(far - 0.147) - 0.008, np.abs(h - 0.006) - 0.007))); return f
 @part("arm-ring", S - v(.13, .16, .13), S + v(.15, .12, .13), 0.0016, True)
 def arm_ring(p):
-    q = p - HOLE; h = q @ AW; far = np.linalg.norm(q - h[:, None] * AW, axis=1); f = smax(np.abs(far - 0.1005) - 0.0105, np.abs(h - 0.004) - 0.011, 0.004); return groove(f, h - 0.006, 0.0015, 0.004)
+    q = p - HOLE; h = q @ AW; far = np.linalg.norm(q - h[:, None] * AW, axis=1); f = smax(np.abs(far - 0.0970) - 0.0090, np.abs(h - 0.004) - 0.011, 0.004); return groove(f, h - 0.006, 0.0015, 0.004)
 @part("waist-ring", (-.21, 1.13, -.14), (.21, 1.19, .20), 0.0016)
 def waist_ring(p): w, d, zc = waist_line(p); f = smax(np.abs(oval(p, w + 0.004, d + 0.004, zc)) - 0.009, np.abs(p[:, Y] - 1.160) - 0.013, 0.004); return groove(f, p[:, Y] - 1.160, 0.0016, 0.004)
 
@@ -150,7 +150,8 @@ def helmet_sides(p):
 # --- Arms
 @part("shoulder", S - v(.08, .20, .14), S + v(.19, .12, .14), 0.0020, True)
 def shoulder(p):
-    t, a, r = UP_ARM(p); b = B(p); top = np.stack([p[:, X] - S[0], p[:, Z] - S[2]], 1); f = plate(b, 0.038 + 0.012 * step(0.06, 0.01, t), 0.0475 + 0.012 * step(0.06, 0.01, t), patch(a * 0.085, t - 0.058, 0.135, 0.085, 0.040), 0.005); f = groove(f, t - 0.116, 0.0015, 0.003); return np.maximum(f, 0.140 - p[:, X])
+    t, a, r = UP_ARM(p); q = p - S; k = np.clip(q @ UP_ARM.w, 0, 0.16); r = np.linalg.norm(q - k[:, None] * UP_ARM.w, axis=1); f = np.abs(r - 0.1165 + 0.13 * k) - 0.0055 # (round the joint itself, so that it turns with the arm and no gap opens under it)
+    f = smax(f, smax(np.abs(a) * 0.085 - 0.128, np.maximum(t - 0.138, -0.040 - (p - HOLE) @ AW), 0.030), 0.005); f = groove(f, t - 0.116, 0.0015, 0.003); return np.maximum(f, 0.100 - p[:, X])
 @part("arm-band", S + v(.02, -.24, -.12), S + v(.24, 0, .12), 0.0020, True)
 def arm_band(p): t, a, r = UP_ARM(p); return plate(B(p), 0.020, 0.0275, np.abs(t - 0.182) - 0.019, 0.004)
 @part("forearm", E + v(-.09, -.24, -.10), E + v(.25, .12, .28), 0.0018, True)

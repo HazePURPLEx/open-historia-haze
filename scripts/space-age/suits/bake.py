@@ -10,7 +10,7 @@ import paint
 folder, target, SIZE = sys.argv[2], sys.argv[3], int(sys.argv[4]) if len(sys.argv) > 4 else 2048
 begun = time.time(); say = lambda *a: print(*a, f"{time.time() - begun:.0f}s", flush=True); norm = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-12)
 # How many triangles each may have, and how fine its picture is beside the others.
-MANY = {"cloth": (4200, 0.80), "elbow": (900, 0.8), "knee-ribs": (1100, 0.8), "ankle-ribs": (420, 0.7), "shoulder-ribs": (620, 0.7), "waist-ribs": (1300, 0.7), "chest": (2800, 1.0), "neck-ring": (1500, 0.8), "arm-ring": (420, 0.8), "waist-ring": (900, 0.7), "harness-straps": (520, 1.0), "loops": (160, 0.7), "chest-box": (1300, 1.6), "hose": (900, 0.7), "pack": (1500, 0.85), "tank": (600, 0.8), "pack-top": (620, 0.8), "mast": (60, 0.4), "helmet": (2500, 1.05), "helmet-rim": (1000, 0.9), "shade": (800, 0.7), "helmet-sides": (800, 1.2), "shoulder": (640, 1.0), "arm-band": (300, 1.0), "forearm": (800, 1.1), "wrist-ring": (420, 0.8), "arm-screen": (420, 1.5), "glove": (2600, 1.1), "belt": (420, 0.8), "belt-things": (1000, 0.9), "thigh": (560, 1.0), "thigh-straps": (620, 0.8), "knee": (640, 1.0), "shin": (560, 1.0), "shin-straps": (320, 0.8), "boot": (900, 0.8), "boot-plates": (1000, 0.9), "sole": (900, 0.7)}
+MANY = {"cloth": (4200, 0.80), "elbow": (900, 0.8), "knee-ribs": (1100, 0.8), "ankle-ribs": (420, 0.7), "shoulder-ribs": (620, 0.7), "waist-ribs": (1300, 0.7), "chest": (2800, 1.0), "neck-ring": (1500, 0.8), "arm-ring": (420, 0.8), "waist-ring": (900, 0.7), "harness-straps": (520, 1.0), "loops": (160, 0.7), "chest-box": (1300, 1.6), "hose": (900, 0.7), "pack": (1500, 0.85), "tank": (600, 0.8), "pack-top": (620, 0.8), "mast": (60, 0.4), "helmet": (2500, 1.05), "helmet-rim": (1000, 0.9), "shade": (800, 0.7), "helmet-sides": (800, 1.2), "shoulder": (900, 1.0), "arm-band": (300, 1.0), "forearm": (800, 1.1), "wrist-ring": (420, 0.8), "arm-screen": (420, 1.5), "glove": (2600, 1.1), "belt": (420, 0.8), "belt-things": (1000, 0.9), "thigh": (560, 1.0), "thigh-straps": (620, 0.8), "knee": (640, 1.0), "shin": (560, 1.0), "shin-straps": (320, 0.8), "boot": (900, 0.8), "boot-plates": (1000, 0.9), "sole": (900, 0.7)}
 
 def around(V, T):
     c = V[T]; n = np.cross(c[:, 1] - c[:, 0], c[:, 2] - c[:, 0]); N = np.zeros_like(V)
@@ -99,7 +99,7 @@ for k, (name, Q, M) in enumerate(order):
     T = f["T"][found]; p0, p1, p2 = (f["V"][T[:, q]] for q in range(3)); e1, e2, q = p1 - p0, p2 - p0, where - p0; d00, d01, d11, d20, d21 = (e1 * e1).sum(1), (e1 * e2).sum(1), (e2 * e2).sum(1), (q * e1).sum(1), (q * e2).sum(1); den = d00 * d11 - d01 * d01; den = np.where(np.abs(den) < 1e-30, 1e-30, den); vv, uu = np.clip((d11 * d20 - d01 * d21) / den, 0, 1), np.clip((d00 * d21 - d01 * d20) / den, 0, 1); bary = np.stack([np.clip(1 - vv - uu, 0, 1), vv, uu], 1)
     n = norm((f["N"][T] * bary[:, :, None]).sum(1)); edge = (f["edge"][T] * bary).sum(1); where = where.astype(F)
     # shade, worked out on some of the dots and evened out over the rest (never from the back of a thin part to its front)
-    some = rng.permutation(len(pos))[: max(1500, len(pos) // 14)]; ao = shaded(where[some], n[some], world if name in CAP else bare_ if name in SOFT else open_); at6 = np.c_[where, n * 0.03]; far, i = cKDTree(at6[some]).query(at6, k=8, workers=-1); far = 1 / (far + 1e-4); ao = (ao[i] * far).sum(1) / far.sum(1)
+    some = rng.permutation(len(pos))[: max(1500, len(pos) // 14)]; ao = shaded(where[some], n[some], world if name in CAP else bare_ if name in SOFT or name.endswith("-straps") else open_); at6 = np.c_[where, n * 0.03]; far, i = cKDTree(at6[some]).query(at6, k=8, workers=-1); far = 1 / (far + 1e-4); ao = (ao[i] * far).sum(1) / far.sum(1)
     ao = np.maximum(ao, 0.5) if name in SOFT else ao; look = paint.look(name, where, n.astype(F), edge, ao); EPS = F(0.0007); along, up = frame(P[tri], uv[tri], nor)
     if look.get("high") is not None: h0 = look["high"](where); du = (look["high"](where + (along * EPS).astype(F)) - h0) / EPS; dv = (look["high"](where + (up * EPS).astype(F)) - h0) / EPS; n = norm(n - along * np.clip(du, -1.2, 1.2)[:, None] - up * np.clip(dv, -1.2, 1.2)[:, None])
     who[jy, ix] = k; pic["skin"][jy, ix] = look["colour"]; pic["rough"][jy, ix] = np.stack([ao, look["rough"], look["metal"]], 1); b = np.stack([(n * along).sum(1), (n * up).sum(1), np.maximum(0.05, (n * nor).sum(1))], 1); b = norm(b); pic["bumps"][jy, ix] = np.stack([b[:, 0] * 0.5 + 0.5, b[:, 1] * 0.5 + 0.5, np.where(look["glow"] > 0, 0.55 + 0.45 * look["glow"], 0.45 * look["dust"])], 1)
@@ -124,7 +124,7 @@ def hangs(name, p):
     if name in ("belt", "belt-things"): return rigid(p, root=1)
     if name == "waist-ribs": return between(p, step(1.03, 1.155, p[:, Y]), "root", CORE)
     if name == "shoulder-ribs": return between(p, step(0.045, 0.125, UP_ARM(p)[0]), CORE, "upperarm02.L")
-    if name == "shoulder": return rigid(p, **{CORE: 0.5, "upperarm02_L": 0.5})
+    if name == "shoulder": return rigid(p, **{CORE: 0.45, "upperarm02_L": 0.55})
     if name == "arm-band": return rigid(p, upperarm02_L=1)
     if name == "elbow": t = step(-0.055, 0.055, (p - E) @ unit(FORE.w + UP_ARM.w)); return between(p, t, "upperarm02.L", "lowerarm01.L")
     if name in ("forearm", "arm-screen"): return rigid(p, lowerarm01_L=0.6, lowerarm02_L=0.4)

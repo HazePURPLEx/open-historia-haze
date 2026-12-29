@@ -27,11 +27,11 @@ def screws(x, y, at):
 screw_high = lambda r: 0.0009 * step(0.0044, 0.0038, r) - 0.0010 * step(0.0021, 0.0016, r) - 0.0007 * np.exp(-((r - 0.0054) / 0.0009) ** 2)
 def stitch(across, along, pitch=0.0052): return 0.00045 * np.exp(-(across / 0.0007) ** 2) * (0.35 + 0.65 * step(0.2, 0.45, np.abs((along / pitch) % 1 - 0.5) * 2))
 
-def plated(p, n, edge, ao, base, chip=1.0, shine=0.0):
+def plated(p, n, edge, ao, base, chip=1.0, shine=0.0, flaked=1.0):
     """Painted plates: stained, scratched, and chipped to the primer where they are knocked."""
     y = p[:, 1]; big, mid = clouds(p, 9, 3), clouds(p, 60, 9); c = np.tile(base, (len(p), 1)) if base.ndim == 1 else base.copy(); c = c * (0.945 + 0.11 * big)[:, None]
     runs = clouds(p * v(1, 0.10, 1), 120, 5, 3) * step(0.62, 0.3, np.abs(n[:, 1])); dirt = np.clip(1.0 * step(0.80, 0.25, ao) * (0.35 + mid) + 0.9 * step(-0.05, -0.5, edge) + 0.30 * step(0.50, 0.72, runs) + 0.35 * step(0.55, 0.8, big), 0, 1) * 0.55; c = mix(c, c * DIRT * 1.35, dirt)
-    marks = scratches(p, n) * step(0.35, 0.65, clouds(p, 22, 31)); c = mix(c, c * 0.62 + 0.03, np.clip(marks * 0.9, 0, 1)); worn = step(0.38, 0.62, edge * 0.55 * chip + (clouds(p, 150, 40, 3) - 0.5) * 1.15 + (big - 0.5) * 0.5) * step(0.05, 0.22, edge); spots = step(0.775, 0.81, clouds(p, 210, 70, 2)) * step(0.52, 0.66, clouds(p, 14, 21)) * chip; bare = np.clip(worn + spots, 0, 1)
+    marks = scratches(p, n) * step(0.35, 0.65, clouds(p, 22, 31)); c = mix(c, c * 0.62 + 0.03, np.clip(marks * 0.9, 0, 1)); worn = step(0.38, 0.62, edge * 0.55 * chip + (clouds(p, 150, 40, 3) - 0.5) * 1.15 + (big - 0.5) * 0.5) * step(0.05, 0.22, edge); spots = step(0.775, 0.81, clouds(p, 210, 70, 2)) * step(0.52, 0.66, clouds(p, 14, 21)) * chip * flaked; bare = np.clip(worn + spots, 0, 1)
     c = mix(c, BARE * (0.8 + 0.4 * mid)[:, None], bare); return dict(colour=c, rough=np.clip(0.50 - shine + 0.22 * (mid - 0.5) + 0.22 * dirt + 0.15 * marks - 0.10 * bare, 0.12, 1), metal=0.25 * bare, high=None, bare=bare)
 def made_of(p, n, edge, ao, base, rough, metal, wear=0.0, worn=None):
     mid = clouds(p, 75, 13); big = clouds(p, 11, 7); c = np.tile(base, (len(p), 1)) * (0.86 + 0.28 * mid)[:, None]; c = mix(c, c * 0.5, step(0.9, 0.25, ao) * 0.7); w = np.clip(step(0.12, 0.6, edge + (mid - 0.5) * 0.8) * step(0.03, 0.22, edge) * wear, 0, 1); c = mix(c, worn if worn is not None else np.clip(base * 1.9 + 0.05, 0, 1), w)
@@ -52,7 +52,7 @@ def look(name, p, n, edge, ao):
         low = step(1.263, 1.261, y + 0.10 * ax) * (z > 0.05); m = plated(p, n, edge, ao, two(WHITE, GREY, low)); at = lambda q: screws(np.abs(q[:, 0]), q[:, 1], [(0.104, 1.40), (0.050, 1.292), (0.128, 1.288), (0.132, 1.20), (0.045, 1.185), (0.030, 1.505), (0.118, 1.475)]); screw = at
         slot = (z > 0.03) & (s.patch(ax - 0.085, y - 1.482 - 0.25 * (ax - 0.085), 0.0230, 0.0036, 0.002) < 0); glow = np.where(slot, 1, 0)
     elif name in ("helmet",): m = plated(p, n, edge, ao, two(WHITE, ORANGE, step(0.0225, 0.0215, ax) * step(-0.12, -0.08, z - 0.03 + (y - 1.70))), 0.8, 0.08); inner = s.bowl(p, 0.0075) < 0; m["colour"][inner] = hue("#7d8184"); m["rough"][inner] = 0.8; m["metal"][inner] = 0
-    elif name == "shoulder": t, a, _ = s.UP_ARM(p); m = plated(p, n, edge, ao, two(WHITE, GREY, step(0.1155, 0.1165, t))); screw = lambda q: (lambda t, a, _: screws(np.abs(a) * 0.085, t, [(0.085, 0.094), (0.035, 0.094), (0.060, 0.128)]))(*s.UP_ARM(q))
+    elif name == "shoulder": t, a, _ = s.UP_ARM(p); m = plated(p, n, edge, ao, two(WHITE, GREY, step(0.1155, 0.1165, t)), flaked=0.0); screw = lambda q: (lambda t, a, _: screws(np.abs(a) * 0.085, t, [(0.085, 0.094), (0.035, 0.094), (0.060, 0.128)]))(*s.UP_ARM(q))
     elif name == "forearm": t, a, r = s.FORE(p); L = s.FORE.long; m = plated(p, n, edge, ao, two(WHITE, GREY, step(L * 0.36 - 0.0005, L * 0.36 - 0.0015, t))); screw = lambda q: (lambda t, a, r: screws(np.abs(a) * r, t, [(0.070, L * 0.41), (0.070, L * 0.66), (0.030, L * 0.30), (0.100, L * 0.30)]))(*s.FORE(q))
     elif name == "thigh":
         def uv(q): t, a, _ = s.THIGH(q); return (-a - 0.14) * 0.112, t
