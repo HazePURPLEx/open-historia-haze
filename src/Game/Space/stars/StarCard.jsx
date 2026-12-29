@@ -15,6 +15,7 @@ import { gateOpen, goodKnown, hisStar, seenOn } from "../../../runtime/space/age
 import { regionOfStar, starNamed, worldsRound } from "../../../runtime/space/age/stars.js";
 import { knownOn } from "../../../runtime/space/age/lifeFound.js";
 import { peopleSaid } from "../colonySaid.js";
+import { LastFight } from "../Battles.jsx";
 import { Governor, whoGoes } from "../Governor.jsx";
 import { Lines } from "../Lines.jsx";
 import { NextUp } from "../NextUp.jsx";
@@ -46,6 +47,7 @@ function Star({ world, player, when, said, at, go, map, onTree }) {
   const { star } = at, { date } = when, one = starNamed(star), worlds = worldsRound(star), seen = seenOn(world, star, date), good = goodKnown(world, star, date), his = hisStar(world, star, date), road = roadOn(world, "earth", worlds[0].key, date);
   return <>
     <PirateBase {...{ world, player, when, said, at, go, onTree }} />
+    <LastFight world={world} date={date} star={star} />
     <Storm world={world} date={date} star={star} />
     {his.colonies.length > 0 && <NextUp {...{ world, player, when, go, onTree, star }} />}
     <article>
