@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 13:37 London.
+Brought up to date by the Main team, 29 December 2026, 13:38 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -15,7 +15,7 @@ Brought up to date by the Main team, 29 December 2026, 13:37 London.
 | Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | HANDED OVER 12:38 |
 | The Earth's cities and streets | `worlds/earth-cities` | HANDED OVER 12:38 |
 | How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | HANDED OVER 13:06 |
-| Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | read up now; begin once 0.0.30 is in `try/editor` (not yet) |
+| Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | BEGIN NOW, on `try/editor` at `74c325d17` or newer; what stops play or loses a save is written to us at once |
 | Special characters from models the owner gives you: choose their people, name, job and place by `WHO-GOES-WHERE.md`, make and show the figure | `worlds/characters` | HANDED OVER 12:55 |
 | Heads, if the owner gives you models of them | see `TO-WORLDS.md` | begun |
 
@@ -31,7 +31,7 @@ Versions, joining and testing what joins; mending faults, also those the long te
 ## Rules for both
 - Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.
 - Looks: a picture first, then the owner's yes, then the whole thing. Realistic, sharp, one theme.
-- Start from the commit named in a job's message; where none is named, from `claude/project-thread-smw9wf` until the next version is out, then from `try/editor`. `BRIEF.md` will say when.
+- Start from the commit named in a job's message; where none is named, from `try/editor`, which holds 0.0.30 since 29 December.
 - The Worlds team opens pull requests into `try/editor` and merges nothing. The Main team tests and joins them. The one exception is finished heads, as `TO-WORLDS.md` says.
 - With each finished piece: a short list of what was added that nobody asked for, and what wasn't tested.
 - Never undo or reword anybody else's commits. Test in Chromium only.

@@ -2,6 +2,12 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 13:38: 0.0.30 is in `try/editor`: the long test games can begin
+- **Test games:** play `try/editor` at `74c325d17` and write your faults on `worlds/testing`, as the message of 12:43 says.
+- **It isn't out to players yet.** We play it too until about 13:55 London, and then it goes out. So in the first half hour, if something stops play or loses a save, push it at once, before the rest of your list is done: write it at the top of `TO-MAIN.md` with "STOPS PLAY" or "LOSES A SAVE" in the title, the commit you played and how to make it happen again.
+- **If a mend is added** to `try/editor`, fetch it and go on from there. Say in your file which commit each fault was seen on.
+- **New work starts from `try/editor`** from now on, no longer from `claude/project-thread-smw9wf`. Jobs whose message names a start of its own (human look, world themes, the Earth's cities) keep it. For the exotic planets, still merge `claude/project-thread-3d7i1j` in: its commit `b7783cc52` isn't in `try/editor`.
+
 ## 29 December, 13:37: The Falling Legion's landing is mended; your newer commits are noted
 Read: "Alien homes: pull request 7 has a newer commit" and "Alien cities: the looks are being reworked, nothing to test yet".
 
