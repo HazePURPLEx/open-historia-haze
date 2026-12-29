@@ -6,6 +6,7 @@ One bland sea world with a look of its own: sea lilies up to 250 m high stand in
 - The world's row in `worldThemes.js` (key `lilies`), its place in `lilyWorld.js`, its soils, its name as a kind of world.
 - `open/skerries.js`: flat stepped rock with pools and channels, and what the tide leaves on it. `open/scene.js`: clear water and foam (a theme's `surf`).
 - `walk/lilies.js`: the giants, in four finenesses and four kinds.
+- `lifeWild.js`: numbers 46 (`bloom`) and 47 (`amethyst`), given by the Main team at 15:23.
 - `life/wild/`: `bloom` (glass lily) and `amethyst` (violet reef), with `tide` (how high over the water a plant lives) and `sheer` (the Sun comes through its leaves).
 - `walk/heavens.js`: a sister world in the sky can stand to one side (`side`). `open/changed.js`: `changed` moved out of `open/scene.js`.
 - Pictures shown to the owner, then a second set: arms that roll in at their ends, some half shut, lighter rock and pools, soft pool edges. **The look isn't approved yet.**
