@@ -23,6 +23,7 @@ New in the Editor's files, each switched on by a word in the garment's own file 
 - `capped`: a wide sleeve that ends just below the shoulder. The skin of the arm goes on up into it. Under a cape with a hood it lies closer round the arm (`weighed`, `layers.js`), or it came out through the cape's edge.
 - `lap`: how many metres further off the legs the front of a skirt lies when somebody sits (8.5 mm for the pleated one), with its pleats side by side.
 - `part`: a wide skirt hangs from the waist. Standing and walking, its hem goes only that much of the way with the thighs (.45), and all the way as somebody sits (`hanging`, `layers.js`). Before, the hem jumped up over the leg in front and hung in points beside it.
+- `shorts`: [red, green, blue, how high up on the thigh they end]: a short skirt with shorts sewn in. What is worn beneath and the thigh above that line are drawn in that dark cloth (`materials.js`, set in `#cover`). Without them one saw the underwear from in front when she sat. The game's own mini skirt still shows a sliver.
 - `lined` tops keep the neckline they were made with: the pressing of necklines to the skin (`layDown`) tore it. They are cut 18 mm below a skirt's waistband.
 - Our bodies have no skin where the underwear always is. A garment smaller than that gets a plain lining there in its own cloth (`lining`, `found/make.py`): the black panel between the cups, the band across the back and the wider briefs of Shadow Rogue are that, not the model's.
 

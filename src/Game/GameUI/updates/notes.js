@@ -62,7 +62,7 @@ const NEW_UPDATES = [
       title: "A white top with a black ribbon, and a pleated skirt",
       items: [
         "A short white top with puffed sleeves over a bodice of grey and white tweed. A black ribbon crosses at the front under a pearl button.",
-        "A short black pleated skirt with a high waist. It moves with the legs and lies over the lap when somebody sits down.",
+        "A short black pleated skirt with a high waist and shorts sewn in. It moves with the legs and lies over the lap when somebody sits down.",
         "Wear them together, or either one with your other clothes.",
         "Both come in their own colours and are for women. Only you put them on somebody: people the game dresses by itself never wear them.",
       ],
