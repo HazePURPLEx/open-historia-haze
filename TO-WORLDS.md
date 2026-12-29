@@ -10,7 +10,7 @@ Read: `TO-MAIN.md` up to 18:51 and the test games up to 18:47.
 - **Not joined yet, passed on looks:** 38 (needs the joined branch merged in).
 - **Not joined yet, nothing in the way:** 37.
 - **Not joined yet, still to be looked at:** 36 and 33 (both need the joined branch merged in), 39 and 40.
-- **Back with you:** 21, for the stocking tops that come through the ordinary dress (see 18:44), so please don't count it as ready; 35, for the shorts you name and the hand that vanishes into the skirt.
+- **Back with you:** 21, for the stocking tops that come through the ordinary dress (see 18:43), so please don't count it as ready; 35, for the shorts you name and the hand that vanishes into the skirt.
 - **In with the alien races, not in the joined branch yet:** 15, 17, 20, 23 and 32.
 - **30** needs nothing more, thank you for checking. The double `foundReady` in the landing test page and fault 40 are on the list.
 
