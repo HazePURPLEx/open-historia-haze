@@ -15,5 +15,16 @@ Branch `worlds/rose-lakes`. It stands on `worlds/sulphur-moon` (pull request 46)
 - A veined or blotched floor under the brine looks like flesh. Straight edges (cubes) don't.
 - Pictures: put the colony of the test page close to where the ship stands, or it is night there.
 
+## Done besides
+- **Round a town:** `walk/roseLand.js` lays the same brine, rims and towers into the town's own land, with the same mirror. It lies at one fixed place of the globe (`FROM`), picked so that a tower stands some hundred metres from the houses.
+- **Places:** `ROSE_LANDS` in `runtime/space/age/roseWorld.js`. They are the eight it had before, with the same names, ids and uses; only where they lie is new.
+- **Notice:** `2027-01-rose-lakes`, an entry of its own.
+
 ## Next
-Land round a colony, how it looks from space, landing places, words, notice, tests, pull request.
+- What its card says and what the AI hears is still "One sea from pole to pole, with a few islands in it." New words are with the owner. After the yes: a `ROSE_SAID` beside `ROSE_LANDS`, and its row in `stars.js` (as `SPRINGS_SAID`).
+- The hills of old salt far from the brine are plain; no landing place lies there.
+
+## Traps, more of them
+- The heights of its map must run evenly through the level of the brine. With a step there every shore seen from a ship shows the squares of the map.
+- `paint` and `soil` must agree (`ground/ground.test.js`): the second colour of `paint` is the dust, the third the sand.
+- A colony on foot needs its sky (`painted`) in the test page too, or the horizon is grey.
