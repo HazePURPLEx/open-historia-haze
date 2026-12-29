@@ -577,7 +577,7 @@ class Person {
   }
   /** Skin under cloth is not drawn, so it can never come through. */
   #cover() {
-    { const b = this.worn.bottom, own = b && !b.through && b.data.meta.shorts, u = this.worn.under?.mat?.userData.u; for (const v of [this.bodySkin.userData.u.shorts, u?.shorts]) if (v) v.value.set(...(own || [0, 0, 0, 9])); }   // (a short skirt with shorts sewn into it, `shorts`: [red, green, blue, how high up they end])
+    { const b = this.worn.bottom ?? this.worn.onepiece, own = b && !b.through && b.data.meta.shorts, u = this.worn.under?.mat?.userData.u; for (const v of [this.bodySkin.userData.u.shorts, u?.shorts]) if (v) v.value.set(...(own || [0, 0, 0, 9])); }   // (a short skirt or dress with shorts sewn into it, `shorts`: [red, green, blue, how high up they end])
     const high = (P) => { let h = -9; for (let i = 1; i < P.length; i += 3) if (P[i] > h) h = P[i]; return h; }, low = (P) => { let h = 9; for (let i = 1; i < P.length; i += 3) if (P[i] < h) h = P[i]; return h; };
     const whole = Object.values(this.worn).filter((w) => !w.through), d = this.figure.data, all = d.bodyI, hide = new Uint8Array(all.length / 6 + 1), bares = whole.flatMap((w) => w.data.bare ?? []), bare = bares.length > 1 ? bares[0].map((v, i) => bares.reduce((m, b) => m | b[i], 0)) : bares[0], hip = d.joints[d.meta.bones.indexOf("upperleg01.L") * 6 + 1];   // (bare shoulders: no straps of what is worn beneath, so there is skin)
     const belly = this.across && this.#lying() ? high(this.worn.bottom.data.pos) + .10 : 0;   // (a loose top's hem lies out across the lap: from in front one looks in under it, and must see trousers and skin, not the inside of its back)
