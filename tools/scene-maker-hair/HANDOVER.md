@@ -31,3 +31,6 @@ In this folder: `node dump.mjs; python3 heads.py; python3 strips.py` (3 minutes)
 - Its files say `fine`: the game then fetches the picture of single hairs, with the first such style that is put on (`garment` in `people.js`).
 - **At most about 49,000 points a style:** the game adds up to a quarter for round bends, and over 65,536 stray lines are drawn across the face.
 - `FAST=1` before `build.py` is enough for a first look.
+- **All 42 styles are made this way now** (`table()` in `fine.py`). Let down: `let_down_fine`. Combed back: `swept_fine`. Half up: `half_up` (the loose hair starts from under the tied hair). Short: `shorn`, which stands in for `shaped`. Clipped: `close_cut`. Curls: `ringlets`; afros: `springs`. Tied up and plaited: the old recipes with `layered` in place of thick locks (`in_layers_of`).
+- **Waves are calmed where the hair bends over the shoulder** (`waves`): folded there they stood off as a torn edge.
+- After a change draw the small pictures again: `node tools/scene-maker-cast/tiles.mjs hair-her hair-him`.
