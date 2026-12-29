@@ -38,7 +38,7 @@ const PANES = [[-H, -1.42], [-1.42, 1], [3.1, H]];
 export const front = (word, clays) => {
   const b = builder(), [d0, d1] = ROOM.door, bolt = (x, y, z) => b.box(x, z, 0.012, 0.006, y - 0.012, y + 0.012, metal, STEEL), post = (x, w, deep = 0.075) => b.box(x, 0, w, deep, 0, 2.86, metal, DARK);
   // Under the windows: cast slabs with an open joint between them, a steel sill, a dark foot.
-  for (const [a, c] of PANES) { const w = (c - a) / 2, x = (a + c) / 2, many = Math.max(1, Math.round(w)); b.box(x, 0, w, 0.03, 0, 0.5, paint, DARK).box(x, 0.02, w + 0.015, 0.105, 0.5, 0.535, metal, STEEL).box(x, 0, w, 0.095, 0, 0.09, metal, DARK); for (let n = 0; n < many; n += 1) { const half = (c - a) / many / 2 - 0.012; b.box(a + ((n + 0.5) * (c - a)) / many, 0.035, half, 0.045, 0.1, 0.49, printed, clays[1], { luck: 0.2 * n, r: 0.012 }); } }
+  for (const [a, c] of PANES) { const w = (c - a) / 2, x = (a + c) / 2, many = Math.max(1, Math.round(w)); b.box(x, 0, w, 0.03, 0, 0.5, paint, DARK).box(x, 0.02, w + 0.015, 0.105, 0.5, 0.535, metal, STEEL).box(x, 0, w, 0.095, 0, 0.09, metal, DARK); for (let n = 0; n < many; n += 1) { const half = (c - a) / many / 2 - 0.012; b.box(a + ((n + 0.5) * (c - a)) / many, 0.035, half, 0.045, 0.1, 0.49, printed, clays[2], { luck: 0.2 * n, r: 0.012 }); } }
   for (const x of [-H + 0.045, -1.42, 1.06, 3.04, H - 0.045]) { post(x, 0.045); b.box(x, 0.078, 0.014, 0.004, 0.56, 2.8, metal, STEEL); }
   b.box(0, 0, H, 0.05, 2.3, 2.34, metal, DARK).box(0, 0, H, 0.07, 2.82, 2.92, metal, DARK);
   // The door: two wings with glass in steel frames, plates to push, long handles, hinges, a grating to step on.

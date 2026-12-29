@@ -35,7 +35,7 @@ export const createGuns = ({ row, hear = () => {} }) => {
       sparks.end(); return shots.length > 0 || Boolean(beam);
     },
     /** His ship is lost at `at`. */
-    lost(at, up) { say("burst", at, { what: "drone" }); for (let n = 0; n < 5; n += 1) sparks.add({ kind: 2, at: at.clone().addScaledVector(any(), 6 + n * 5).addScaledVector(up, 3), way: any().multiplyScalar(5).addScaledVector(up, 6 + 8 * dice()), lives: 1.2 + 1.8 * dice(), size: 5, to: 16 + 16 * dice(), tint: [1, 1, 1] }); sparks.add({ at: at.clone(), lives: 0.35, size: 70, tint: [0.6, 0.45, 0.3] }); spray(at, 130, 75, [1, 0.6, 0.25], 0.3, 1.5, up); },
+    lost(at, up) { say("burst", at, { what: "ship" }); for (let n = 0; n < 5; n += 1) sparks.add({ kind: 2, at: at.clone().addScaledVector(any(), 6 + n * 5).addScaledVector(up, 3), way: any().multiplyScalar(5).addScaledVector(up, 6 + 8 * dice()), lives: 1.2 + 1.8 * dice(), size: 5, to: 16 + 16 * dice(), tint: [1, 1, 1] }); sparks.add({ at: at.clone(), lives: 0.35, size: 70, tint: [0.6, 0.45, 0.3] }); spray(at, 130, 75, [1, 0.6, 0.25], 0.3, 1.5, up); },
     clear() { shots.length = 0; sparks.clear(); }, dispose() { sparks.dispose(); },
   };
 };

@@ -9,6 +9,8 @@ import { REGION_WORLDS } from "../../../runtime/space/age/galaxyShape.js";
 import { greatHomesIn } from "../../../runtime/space/age/homes.js";
 import { knows } from "../../../runtime/space/age/knows.js";
 import { sectorPost } from "../../../runtime/space/age/governed.js";
+import { holderOf } from "../../../runtime/space/age/powers.js";
+import { starName } from "../../../runtime/space/age/powerWars.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { hisStars } from "../../../runtime/space/age/starMap.js";
 import { factionAt } from "../../../runtime/space/age/theirs.js";
@@ -28,13 +30,13 @@ const Line = ({ says, children }) => <div className="oh-space-line"><span>{says}
 export function RegionCard({ world, player, when, said, at, go, onTree, onFactions, onLife }) {
   const region = REGIONS[at.region - 1], { date } = when; if (!region) return null;
   const { n } = region, own = regionOf(world, n), holder = own && factionAt(world, `r${n}`), great = greatIn(n), days = own && !own.full ? daysToFull(world, n) : null, home = region.fromSun < 1, towards = ageOf(world).towards === `r${n}`, begun = Object.keys(ageOf(world).regions).length > 0;
-  const waits = firstWaits(world, date), settled = !own && settledIn(world, n, date), can = settled || knows(world, "The Far Door", date), tried = !own && can ? withDoor(world, player, n, when) : null, act = (change) => void said.write(change), stars = hisStars(world, date), young = youngIn(world, n, date), greatOnes = greatHomesIn(world, n, date), local = [...realOddIn(n), ...starsIn(n)], been = local.some(({ key }) => stars[key]?.seen) || greatOnes.some(({ star }) => stars[star]?.seen);
+  const waits = firstWaits(world, date), settled = !own && settledIn(world, n, date), can = settled || knows(world, "The Far Door", date), tried = !own && can ? withDoor(world, player, n, when) : null, act = (change) => void said.write(change), stars = hisStars(world, date), young = youngIn(world, n, date), theirs = holderOf(world, n, date), greatOnes = greatHomesIn(world, n, date), local = [...realOddIn(n), ...starsIn(n)], been = local.some(({ key }) => stars[key]?.seen) || greatOnes.some(({ star }) => stars[star]?.seen);
   return <>
     <article>
       {own?.name && own.name !== region.name && <p>{region.name}</p>}
       {own ? <><p>{home ? "The Earth is in it, and every star near it. " : ""}{own.by === "door" ? "You opened a door here on " : own.by === "ark" ? "Your people went out from their colony here on " : "Your people came on from another region on "}<span data-no-translate="">{formatGameDateReadable(own.begun)}</span>.</p>
         <div className="oh-galaxy-share" aria-hidden="true"><i style={{ width: `${Math.max(1, own.share * 100)}%` }} /></div></>
-        : <p>{home ? "The Earth is in it, and every star near it. It begins to fill once your people live at enough other stars." : settled ? "You have a colony here. The rest of it is empty." : been ? "Ships of yours have been here. None of your people live in it." : "Nobody has been here."}</p>}
+        : <p>{home ? "The Earth is in it, and every star near it. It begins to fill once your people live at enough other stars." : settled ? "You have a colony here. The rest of it is empty." : been ? "Ships of yours have been here. None of your people live in it." : theirs ? "None of your people have been here." : "Nobody has been here."}</p>}
       {great.map((one) => <p key={one.key} className="oh-galaxy-prize"><b>{one.name}.</b> {PRIZES[one.key]}{own ? " It is yours." : ""}</p>)}
       {own ? <>
         <Line says="How full">{shareSaid(own.share)}</Line>
@@ -55,6 +57,11 @@ export function RegionCard({ world, player, when, said, at, go, onTree, onFactio
       {own?.sent > 0 && <p className="oh-space-under">{own.sent === 1 ? "It has sent people on to one more region." : `It has sent people on to ${own.sent} more.`}</p>}
       {said.error && <p className="oh-space-no" role="alert">{said.error}</p>}
     </article>
+    {theirs && <article>
+      <small>Who holds it</small>
+      <button type="button" className="oh-win-row" onClick={() => go({ page: "peoples", pick: theirs.id })}><span data-no-translate="">{theirs.name}</span><em>See them</em></button>
+      {theirs.war && <button type="button" className="oh-win-row" onClick={() => go({ star: theirs.war.star, level: 2 })}><span>{`There is a war over it, fought at ${starName(theirs.war.star)}`}</span><em>Go there</em></button>}
+    </article>}
     {young.length + greatOnes.length > 0 && <article><small>Who lives here</small>{greatOnes.map((one) => <button type="button" className="oh-life-row" key={one.place} onClick={() => go({ place: one.place, level: 1 })}><span><b data-no-translate="">The {one.name}</b><em data-no-translate="">{one.world}</em></span></button>)}{young.map((one) => <YoungRow key={one.id} one={one} onOpen={() => onLife(one.id)} />)}</article>}
     {own && <RegionPirates {...{ world, player, when, said, at, go, onTree }} />}
     {own && !holder?.left && <WorksHere {...{ world, when, said, at }} />}

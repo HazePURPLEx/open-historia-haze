@@ -4,9 +4,9 @@
 import { BackSide, Color, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry } from "three";
 import { step } from "../ground/land.js";
 
-export const SKY = `uniform vec3 dustLow,dustHigh,toSun,sunTint;uniform vec4 airy;uniform float seconds;uniform vec3 thins;uniform float late,town;
+export const SKY = `uniform vec3 dustLow,dustHigh,toSun,sunTint,halo;uniform vec4 airy;uniform float seconds;uniform vec3 thins;uniform float late,town;
 vec3 skyBare(vec3 d){float up=clamp(d.y,0.,1.),s=clamp(dot(d,toSun),0.,1.),low=pow(1.-up,5.);
-vec3 dusty=mix(dustHigh,dustLow,low)*(.72+.35*s)+vec3(.62,.70,.82)*(pow(s,18.)*.32+pow(s,120.)*.7);
+vec3 dusty=mix(dustHigh,dustLow,low)*(.72+.35*s)+halo*(pow(s,18.)*.32+pow(s,120.)*.7);
 vec3 blue=mix(vec3(.10,.235,.56),vec3(.50,.66,.86),pow(1.-up,3.2))+vec3(.85,.88,.9)*pow(1.-up,14.)*.30;blue+=vec3(1.,.86,.66)*(pow(s,8.)*.14+pow(s,90.)*.5);
 // (Half way it is neither brown nor blue but pale.)
 vec3 c=mix(dusty,blue,airy.x);c=mix(c,dot(c,vec3(.3,.5,.2))*vec3(1.02,1.02,1.03),2.9*airy.x*(1.-airy.x));// (Towards evening it gets darker, and where our own air is thick the Sun leaves its colour low in the west.)
@@ -28,7 +28,7 @@ export const airOf = (bars, soil) => {
   const dusty = (hex, pale, bright) => new Color(hex).lerp(new Color(0.72, 0.6, 0.47), pale).multiplyScalar(bright), airy = step(0.12, 0.62, bars.air), none = soil.airless ? 1 - airy : 0;
   return {
     dustLow: { value: dusty(soil.sand, 0.62, 1.15) }, dustHigh: { value: dusty(soil.sand, 0.5, 0.62) },
-    toSun: { value: null }, sunTint: { value: new Color(1, 0.9 + 0.03 * airy, 0.8 + 0.04 * airy) },
+    /** The light round the sun in thin air: pale blue as on Mars, or the theme's own (heavensOn.js). */ halo: { value: new Color(0.62, 0.7, 0.82) }, toSun: { value: null }, sunTint: { value: new Color(1, 0.9 + 0.03 * airy, 0.8 + 0.04 * airy) },
     // x: how much our own sky it is, y: how much sky there is at all, z: how thick it is far off, w: how many clouds
     airy: { value: { x: airy, y: 1 - 0.985 * none, z: (0.00028 - 0.00008 * airy) * (1 - none), w: step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water), isVector4: true } }, seconds: { value: 0 }, cloudLit: { value: new Color(1.18, 1.13, 1.05) }, cloudDim: { value: new Color(0.46, 0.52, 0.62) },
     // For somebody coming down from space (land/scene.js), all 0 on foot. x: 1 / how high the haze goes, y: how much of haze and sky is taken away, z: whether what lies behind the sky shows

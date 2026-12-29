@@ -1,11 +1,12 @@
 /*! Open Historia — what is met on foot on the living worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Sixteen plants and nine animals have bodies of their own (Game/Space/life/wild/). wildOn(place) says which of them live on a world: only those of its theme (THEMES), so that all that is met
+// Sixteen plants and eleven animals have bodies of their own (Game/Space/life/wild/). wildOn(place) says which of them live on a world: only those of its theme (THEMES), so that all that is met
 // there belongs together. A world without a theme has none of them yet. It is the same each time he comes back, and nothing of it is kept.
 // They stand in the book of life like everything else there (lifeFound.js), and before the rest, for they are seen from above. None of them hurts anybody.
 // firsOn(place, bars): how thick firs stand there, 0 to 1. They are brought from the Earth to a world he makes green. Pure: no AI, no clock.
 import { exoticKey } from "./exotic.js";
 import { homeWorlds } from "./homes.js";
 import { lifeOf } from "./life.js";
+import { MOLTEN } from "./moltenWorld.js";
 import { starWorld } from "./stars.js";
 import { SWAMP } from "./swampWorld.js";
 
@@ -39,6 +40,8 @@ export const WILD = Object.freeze([
   beast(15, "drifter", "Mire lantern", 2.2, "A jellyfish that lives in the air. It hangs over the swamp with its arms trailing, and lights it green at night.", { medium: "air" }),
   beast(16, "boar", "Mossback tusker", 2.8, "Moss grows on it because it never washes. It turns the mud over with its tusks for roots, and half of the plants there are sown that way.", { legs: 4 }),
   beast(17, "snail", "Shellwagon", 4.2, "A snail the size of a car. Its road stays shiny for a week, and smaller things follow it."),
+  beast(27, "lava", "Cinderhorn", 5, "Its shell is black stone, and the fire in the cracks grows brighter with each breath. It lives on hot rock, which it scrapes off with its horn.", { legs: 6 }),
+  beast(28, "wyvern", "Emberlance", 9, "Its wings are nine metres across. It circles high over the herds, and now and then comes down on them with its beak out. The herd closes up, horns outward, and it goes hungry again.", { legs: 4, medium: "air" }),
 ]);
 // One world, one theme: only what belongs together lives on a world, in that world's few colours. `plants` and `beasts`: which, by name; `dye`: what each colour of their files turns into there (Game/Space/life/wild/dye.js:
 // a hue, 0 to 360, and what a half light point of it becomes); `light`: the one colour that shines there by night; `grows`: where a plant differs from how it grows elsewhere (life/wild/scene.js PLANTS).
@@ -46,12 +49,14 @@ const THEMES = Object.freeze({
   // The swamp: deep teal, violet, and one light, cyan. Everything else is dark and wet.
   [SWAMP]: { plants: ["tcap", "mushroom", "tplum", "orb", "maw"], beasts: ["croc", "giant", "boar", "snail", "spider", "drifter"], light: "#5ff0e6",
     dye: { turns: [[0, "#4b2f68"], [26, "#403c66"], [46, "#2c6b70"], [80, "#1f7a78"], [150, "#0d5654"], [185, "#1f8a8c"], [215, "#17606e"], [250, "#3b2f6c"], [285, "#442660"], [330, "#5e2f78"]], pale: "#7d6aa8" }, grows: { tplum: { tall: [3, 9], cell: 17, part: 0.38, crooked: 0.24 }, orb: { cell: 10 }, mushroom: { glows: 0.35 } } },
+  // The molten world: black stone with fire in it, as the ground there is, and what hunts it. Nothing else could live on it (`hot`: though life.js finds nothing there), and nothing grows. They keep the colours of their files.
+  [MOLTEN]: { plants: [], beasts: ["lava", "wyvern"], hot: true },
 });
 const NONE = Object.freeze({ plants: Object.freeze([]), beasts: Object.freeze([]) }), made = new Map(); let homes = null;
 // (Asked for only once somebody asks: homes.js and this one wait for each other as they load.)
 const isHome = (place) => (homes ||= new Set(homeWorlds())).has(place);
 const work = (place) => {
-  const theme = THEMES[place], ball = theme && !isHome(place) ? starWorld(place) : null; if (!ball || exoticKey(ball)) return NONE; const life = lifeOf(ball); if (!life.level || life.about.dark) return NONE;
+  const theme = THEMES[place], ball = theme && !isHome(place) ? starWorld(place) : null; if (!ball || exoticKey(ball)) return NONE; const life = lifeOf(ball); if ((!life.level && !theme.hot) || life.about.dark) return NONE;
   return Object.freeze({ ...theme, plants: Object.freeze(WILD.filter(({ key }) => theme.plants.includes(key)).sort((a, b) => b.long - a.long)), beasts: Object.freeze(WILD.filter(({ key }) => theme.beasts.includes(key))) });
 };
 /** Which of WILD live on a world: { plants, beasts }, and in what colours: { dye, light, grows } (THEMES), if it has any of its own. */
