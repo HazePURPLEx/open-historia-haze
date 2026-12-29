@@ -30,7 +30,7 @@ test("a piece of it is made like one of any other world, its points where he wal
   assert.ok(its.grows([0.05, 0.08, 0.03]) > 0.9); assert.equal(its.grows([0.44, 0.33, 0.23]), 0);
 });
 test("firs stand where it is cool and no tree where it is too cold for any", () => {
-  const at_ = woodsAt; assert.deepEqual(at_(0, 100), { trees: 1, firs: 0 }); assert.equal(at_(28.5, 3).firs, 0); assert.ok(at_(38, 1300).firs > 0.4); assert.ok(at_(62, 200).firs > 0.9 && at_(62, 200).trees > 0.9 && at_(52, 50).firs < 0.2); assert.ok(at_(46, 2700).trees < 0.2); assert.equal(at_(80, 0).trees, 0);
+  assert.deepEqual(woodsAt(0, 100, 0.9), { trees: 1, firs: 0, hot: 0, wet: 1 }); assert.equal(woodsAt(28.5, 3).firs, 0); assert.ok(woodsAt(12, 300, 0.4).hot > 0.9 && woodsAt(12, 300, 0.4).wet === 0); assert.ok(woodsAt(38, 1300).firs > 0.4); assert.ok(woodsAt(62, 200).firs > 0.9 && woodsAt(62, 200).trees < 0.3); assert.ok(woodsAt(52, 50).firs < 0.2 && woodsAt(52, 50).trees > 0.8); assert.ok(woodsAt(46, 2700).firs < 0.2); assert.deepEqual([woodsAt(80, 0).trees, woodsAt(80, 0).firs], [0, 0]);
 });
 
 test("a piece that is finished and not yet taken is not made again", () => {

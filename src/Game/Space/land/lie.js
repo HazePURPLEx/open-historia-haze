@@ -44,6 +44,6 @@ export const lieOn = ({ site, heights, town = null, roofs = null, pads = [] }) =
     /** The same as `ground`, but nothing is kept of it: for what lies far apart. */ far: (x, z) => column(x, z)[0], tide: (x, z) => column(x, z)[1], /** The world's colour there, as it is seen from far off. */ hue: (x, z) => ask(x, Math.sqrt(radius * radius - x * x - z * z), z, radius, 90, true).hue,
     over: (at) => { if (home && Math.hypot(at.x, at.z) < 1500 && town.beside(at.x, at.z) <= 0) return at.y; const y = at.y + radius, l = Math.hypot(at.x, y, at.z), it = ask(at.x, y, at.z, l, fine, false); return l - ball - Math.max(it.high, it.water); },
     green: (x, z) => { const u = x / WOODS, v = z / WOODS, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j; return (grown(i, j) * (1 - s) + grown(i + 1, j) * s) * (1 - t) + (grown(i, j + 1) * (1 - s) + grown(i + 1, j + 1) * s) * t; },
-    keepOff: home ? town.beside : () => 1e9, /** How much of the woods there is, and how much of that firs; null where that is the same all over the world. */ trees: heights.woods ? (x, z) => woodsBy(x, z).trees : null, firs: heights.woods ? (x, z) => woodsBy(x, z).firs : null,
+    keepOff: home ? town.beside : () => 1e9, /** Which trees stand there (real.js woods); null where that is the same all over the world. */ kinds: heights.woods ? woodsBy : null,
   };
 };

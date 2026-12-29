@@ -55,8 +55,10 @@ const SEEN = 240, POOL = 4, NEAR_FIRS = 46, FIRS = 24, KINDS = 7, MOST_FLAT = 90
 const TURNS = 8, SNAPS = 3.3, SNAP = 1.5, WAY = Math.atan2(-0.2425, 0.9701);
 const UP = new Vector3(0, 1, 0), put = new Matrix4(), spin = new Quaternion(), tilt = new Quaternion(), where = new Vector3(), where2 = new Vector3(), big = new Vector3(), hue = new Color();
 const saltOf = (text) => { let n = 7; for (const one of text) n = (Math.imul(n, 31) + one.charCodeAt(0)) & 0xffff; return n; }, id = (i, j) => (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) & 0x7ffffff, short = (a) => Math.atan2(Math.sin(a), Math.cos(a)), ease = (rate, dt) => 1 - Math.exp(-rate * dt);
+// (Our own: spruces and pines, and last a dead trunk, one in fifty.)
+const OURS = [0, 5, 14, 18, 10, 9, 21], DEAD = 0.02;
 /** Which kinds of fir grow on a world: seven of the twenty-four, always the same ones. */
-export const firKinds = (place) => { const salt = saltOf(place), all = Array.from({ length: FIRS }, (_, n) => n); return all.map((n) => [hash(n, salt, 31), n]).sort((a, b) => a[0] - b[0]).slice(0, KINDS).map(([, n]) => n); };
+export const firKinds = (place) => { if (place === "earth") return OURS; const salt = saltOf(place), all = Array.from({ length: FIRS }, (_, n) => n); return all.map((n) => [hash(n, salt, 31), n]).sort((a, b) => a[0] - b[0]).slice(0, KINDS).map(([, n]) => n); };
 
 // One shape set down many times. Each keeps its own turn and tint, however fine it is drawn.
 const setDown = (shape, material, room, shade) => {
@@ -86,8 +88,8 @@ export const createWild = ({ all, place, bars }) => {
   };
   const forest = () => {
     if (!wood) return; const { kinds, wide } = wood; wood.field = createField({ cell: 8.6, reach: 950, seed: 300 + (salt % 97), make(x, z, i, j) {
-      const luck = hash(i, j, salt + 303), there = firs * 0.95; if (luck > there || luck > there * grove(x, z, 170, 9) || land.keepOff(x, z) < 11) return null; if (land.green && luck > there * land.green(x, z) * (land.firs ? land.firs(x, z) * land.trees(x, z) : 1)) return null;
-      const y = land.height(x, z); if (y < water(x, z) + 1 || steep(x, z, y) > 0.8) return null; const which = Math.floor(hash(i, j, salt + 304) * kinds.length), tall = 9 + 14 * hash(i, j, salt + 305) ** 1.3; return { x, z, y, tall, k: tall, w: tall, r: (tall * wide[which]) / 2, which, turn: hash(i, j, salt + 306) * 6.283, sinks: 0.25, id: id(i, j) };
+      const luck = hash(i, j, salt + 303), there = firs * 0.95; if (luck > there || luck > there * grove(x, z, 170, 9) || land.keepOff(x, z) < 11) return null; if (land.green && luck > there * land.green(x, z) * (land.kinds ? land.kinds(x, z).firs : 1)) return null;
+      const y = land.height(x, z); if (y < water(x, z) + 1 || steep(x, z, y) > (land.kinds ? 0.8 + 0.45 * hash(i, j, salt + 307) : 0.8)) return null; const one_ = hash(i, j, salt + 304), which = kinds === OURS ? (one_ < DEAD ? OURS.length - 1 : Math.floor(((one_ - DEAD) / (1 - DEAD)) * (OURS.length - 1))) : Math.floor(one_ * kinds.length), tall = 9 + 14 * hash(i, j, salt + 305) ** 1.3; return { x, z, y, tall, k: tall, w: tall, r: (tall * wide[which]) / 2, which, turn: hash(i, j, salt + 306) * 6.283, sinks: 0.25, id: id(i, j) };
     } });
   };
   const fields = () => [...plants, ...beasts, ...(wood ? [wood] : [])].map((one) => one.field);

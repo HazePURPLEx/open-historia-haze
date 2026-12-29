@@ -64,6 +64,8 @@ export const many = (shape, material, room, { shade = true, tone = 1, plain = fa
 
 /** How high a tree out on the land is for how wide it is: some are slim, some broad, by their number. */
 export const slim = (id) => 0.72 + 0.75 * hash(id, 6, 77) ** 1.4;
+/** Trees of milder, wetter land than those: tall, and full all round. */
+export const createBroad = () => [grow(3, 11, 0.34, { up: 0.3, long: 0.92, wide: 1.9, thick: 0.08 }), grow(9, 11, 0.33, { up: 0.4, long: 0.86, wide: 2, thick: 0.075 }), grow(6, 12, 0.34, { up: 0.24, long: 0.96, wide: 1.9, thick: 0.085 })];
 /** Trees for open ground: three whole ones, a ball of leaves for those far off, a bush, and what leaves are drawn with. */
 export const createTreeShapes = (all) => { const map = spray(), leafy = leafStuff(all, map, { key: "leaves", toned: true }), bark = barkStuff(all), whole = [grow(1, 7, 0.27), grow(2, 7, 0.29), grow(5, 8, 0.25)], far = ball(6, 15, 0.52), bush = ball(4, 34, 0.32); return { leafy, bark, whole, far, bush, dispose() { for (const one of [leafy, bark, map, far, bush, ...whole.flatMap((kind) => [kind.wood, kind.leaves])]) one.dispose(); } }; };
 /** `trees`: [{ x, y, z, r, bush, kind }], `kind` one of KINDS by its number; `forest`: those out on the land, `y` the ground they stand on. `near(x, z, reach)`: where he is now. The trees round him are whole ones, the rest are balls of leaves. */
