@@ -16,7 +16,7 @@ import "./menu.css";
 
 const PAGES = [["you", "You", "you"], ["people", "People", "people"], ["business", "Business", "business"], ["power", "Power", "power"], ["science", "Science", "science"], ["actions", "Actions", "plan"]];
 // Along the bottom: his pages, and the maps by their keys (MapModeSelector.jsx tells which there are).
-const HIS = [["people", "People", "people"], ["actions", "Actions", "plan"]], MAPS = ["political", "world", "space"], WHOLE_REM = 68;
+const HIS = [["people", "People", "people"], ["actions", "Actions", "plan"]], MAPS = ["political", "world", "globe", "space"], WHOLE_REM = 74;
 const SPACE = [["science", "Research", { tree: true }, ""], ["ship", "Fleets", { place: "fleets" }, "fleets"], ["you", "Crew", { place: { page: "crew" } }, "crew"], ["flag", "Countries", { others: true }, "countries"], ["shield", "Factions", { factions: true }, "factions"], ["people", "People", { place: { page: "people" } }, "people"], ["leaf", "Life", { place: { page: "life" } }, "life"], ["alien", "Aliens", { place: "peoples" }, "aliens"]];
 const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10);
 const manySaid = (count) => (count > 9 ? "9+" : count);

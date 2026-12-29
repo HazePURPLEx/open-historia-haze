@@ -61,7 +61,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "The Earth as a globe",
       items: [
-        "Open the Menu and press Globe, beside Political and Atlas. There is the whole Earth, turning under your pointer, with real satellite pictures for its ground.",
+        "Press Globe at the bottom right, beside Political and Atlas. There is the whole Earth, turning under your pointer, with real satellite pictures for its ground.",
         "Zoom from far out in space down to a single country. The nearer you come, the finer the ground gets: mountains, rivers, deserts and forests.",
         "Every country is on it with its borders and its name, and so are the wars: the zones being fought over, and the armies as they move.",
         "Click a country or a province for the same card as on the Political map. The colours at the top, such as People or Economy, work here too.",
