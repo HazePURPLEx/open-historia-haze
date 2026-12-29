@@ -464,7 +464,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (still() || (seenOften += 1) % 20 === 0) overIt = covered(); covers = [...overIt, ...ships.covers()]; label(list); mark(v);
     if (ball && l < ln(SYSTEM)) home.place = ball.place;
     const tell = { l, level: ball && l < ln(landing(ball.size) * 1.05) ? 0 : ball && l < ln(wholeWorld(ball.size) * 2.2 * (ball.type?.wide || 1)) ? 1 : l < ln(0.5) ? 2 : l < ln(400) ? 3 : 4, star, world: ball, spot: spot?.id || "", worlds, waiting: Boolean(waits && aim < floor + 0.4), flying: fly.length > 0, region: v.far < 14000 ? regionAt(v.x, v.y) : null, near: Math.hypot(v.x - THE_SUN.x, v.y - THE_SUN.y) < 300, pace: pace.length > 20 ? 1000 / [...pace].sort((a, b) => a - b)[pace.length >> 1] : 0, scale: scaleOf(l) };
-    ships.draw({ view: v, W, H, seenAt, spotOf: whereIs, seconds: still() ? null : day, covered: overIt, sizes: { ring: hoop?.size, star: large }, weapons: armed, trips }); onTell(tell);
+    ships.draw({ view: v, W, H, seenAt, spotOf: whereIs, seconds: still() ? null : day, covered: overIt, sizes: { ring: hoop?.size, star: large }, weapons: armed, trips, moving: fly.length > 0 }); onTell(tell);
   };
   // Where a place, a star or a region is in this picture, in light years on the galaxy's map; null where it isn't in it.
   const whereIs = (key) => { if (key === "sun") return THE_SUN; if (/^r\d+$/.test(key)) { const one = REGIONS[key.slice(1) - 1]; return one ? { x: one.x, y: one.y } : null; } const place = key === "earth" ? "orbit" : key, one = worlds.find((it) => it.place === place && !(it.of && !it.twin && it.place !== "moon")); if (one) return { ...spotOf(one), size: one.size }; const away = starOf(place); if (placeAt(place) || place === "orbit") { const its = starBy(away); return its && its.key !== star.key ? its : its ? { x: its.x, y: its.y } : null; } return starBy(key); };
@@ -490,7 +490,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
       else if (l >= ln(7000)) {
         const row = darkUnder(starsNow(v), ...pointer); if (row) { target = { star: row.one }; at = row.at; r = Math.max(13, row.size); }
         // (Over one region, its stars and home have their names and can be pressed by them; anywhere else a press opens the region.)
-        else if (!has.sends && l < ln(9000)) { const home = seenAt(v, W, H, SUN.x, SUN.y), { one, d } = nearestStar(...pointer); if (Math.hypot(home.x - pointer[0], home.y - pointer[1]) < 18) { target = { star: THE_SUN }; at = home; r = 13; } else if (one && d < 18) { target = { star: one }; at = seenAt(v, W, H, one.x, one.y); r = 13; } }
+        else if (l < ln(9000)) { const home = seenAt(v, W, H, SUN.x, SUN.y), { one, d } = nearestStar(...pointer); if (Math.hypot(home.x - pointer[0], home.y - pointer[1]) < 18) { target = { star: THE_SUN }; at = home; r = 13; } else if (one && d < 18) { target = { star: one }; at = seenAt(v, W, H, one.x, one.y); r = 13; } }
       }
     }
     const to = has.sends ? sendsTo() : null, as = to ? `${to.place}|${to.star}|${to.spot}` : ""; if (as !== aimed) { aimed = as; onAim(to); }

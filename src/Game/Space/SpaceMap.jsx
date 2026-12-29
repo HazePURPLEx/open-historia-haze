@@ -61,7 +61,7 @@ import { LifePage } from "./life/LifePage.jsx";
 import { Looking } from "./Looking.jsx";
 import { onWantedSpace, takeWantedSpace, wantedSpace } from "./openSpace.js";
 import { OverviewCard } from "./OverviewCard.jsx";
-import { createSeen } from "./theirWay.js";
+import { createSeen, roadFrom } from "./theirWay.js";
 import { ActFilm } from "./weapons/ActFilm.jsx";
 import { moverOf } from "./send/movers.js";
 import { SendActs } from "./send/SendActs.jsx";
@@ -213,8 +213,9 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   // (What the map draws is where time has come to, a few days on from the save while it runs; the cards and what he orders go by the save's day.)
   // --- What he has picked, here or on its card, is sent by a press on the world or the star it is to go to (send/movers.js).
   const [aim, setAim] = useState(null), [acts, setActs] = useState(null), mover = useMemo(() => (!unread && playerIsPerson(world, player) ? moverOf(world, player, { page: at.page, pick: at.pick }, when) : null), [unread, world, player, at.page, at.pick, when]), sending = mover?.keep, would = useMemo(() => (mover && aim ? mover.sees(aim) : null), [mover, aim]);
-  const act = (one) => { setActs(null); setAim(null); if (one.open) go(one.open); else void said.write(one.change); };
-  const send = (to, [x, y]) => { if (said.busy) return true; const its = mover?.sees(to); setActs(null); if (!its || its.state === "there") return false; if (its.state === "goes") { if (its.acts.length > 1) setActs({ of: mover.key, name: its.name, all: its.acts, x: x + free.left, y }); else act(its.acts[0]); } return true; };
+  // (A fleet that isn't in the picture, as when he has gone to another region to find the star: the map goes out to where all of its road is seen.)
+  const act = (one, its = null) => { setActs(null); setAim(null); if (one.open) { go(one.open); return; } const road = mover?.kind === "fleet" && its?.plan, out = road && !zoom.current?.placed(mover.key) ? { ...roadFrom(road.from, road.to), place: "", region: 0, ...sending } : null; void said.write(one.change, () => { if (out) go(out); }); };
+  const send = (to, [x, y]) => { if (said.busy) return true; const its = mover?.sees(to); setActs(null); if (!its || its.state === "there") return false; if (its.state === "goes") { if (its.acts.length > 1) setActs({ of: mover.key, name: its.name, all: its.acts, x: x + free.left, y }); else act(its.acts[0], its); } return true; };
   useEffect(() => { setActs(null); }, [mover?.key, at.level, at.star, at.place]);
   const shows = useShows(world, player, useDay(date), at, ground, would?.plan || plan, Boolean(mover));
   useLayoutEffect(() => { latest.current = { ...latest.current, clear, send, leads, sending: mover, fly, world, date, at, ground, onClose, shows, rise: latest.current?.rise ?? wantedSpace()?.rise ?? null }; zoom.current?.show(shows); });

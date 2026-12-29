@@ -84,6 +84,20 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // Fleets that are there the same day fly there all the same (Game/Space/ships/glide.js; docs/integration/space-age/next/send.md).
+  {
+    id: "2027-01-fleets-fly-the-whole-way",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Your fleets fly the whole way",
+      items: [
+        "Send a fleet and you see it set off, cross the map and arrive, between worlds, stars and regions. Before, one with a very fast engine, or in Dev mode, was simply at the other end.",
+        "Send one to another region and the map goes out, so you see all of its way.",
+        "A star of a region you have opened can be pressed to send a fleet there.",
+      ],
+    }],
+  },
   // Flying without the practice drones of its first test (Game/Space/fly/flight.js).
   {
     id: "2027-01-quiet-space",

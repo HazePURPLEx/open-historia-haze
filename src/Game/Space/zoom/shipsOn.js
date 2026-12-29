@@ -94,7 +94,7 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
 
   // --- One picture --------------------------------------------------------------------------------------------------------------------------------------
   // `covered`: what lies over the zoom, [[left, top, right, bottom]], so that no name is written under it.
-  const draw = ({ view, W: w, H: h, seenAt, spotOf, seconds = null, covered = [], sizes = {}, weapons = [], trips = [] }) => {
+  const draw = ({ view, W: w, H: h, seenAt, spotOf, seconds = null, covered = [], sizes = {}, weapons = [], trips = [], moving = false }) => {
     W = w; H = h; hits = []; words = []; boxes = covered.map((one) => [...one]);
     const next = Math.min(2, globalThis.devicePixelRatio || 1), wide = Math.round(W * next), high = Math.round(H * next); if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high; blank = true; } ratio = next;
     if (!blank) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, wide, high); blank = true; }
@@ -104,8 +104,8 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
     if (!sun) return;
     // (A world of a star he isn't at is that star, from here.)
     const spot = (key) => { const one = near(key); return spotOf(one) || spotOf(starOf(one) || "sun"); };
-    // (`flights`: each of his fleets on its way, glide.js. With Reduce motion they are there at once.)
-    if (!still) clock = seconds; for (const [id, one] of flights) { one.at ??= clock; if (still || clock - one.at >= one.lasts) flights.delete(id); } tellAloft();
+    // (`flights`: each of his fleets on its way, glide.js. With Reduce motion they are there at once. One he has just sent sets off once the map has come to where its road is seen.)
+    if (!still) clock = seconds; for (const [id, one] of flights) { if (!moving || !one.waits) one.at ??= clock; if (still || clock - one.at >= one.lasts) flights.delete(id); } tellAloft();
     if (glide) { glide.at ??= seconds; glide.t = still ? 1 : (seconds - glide.at) / GLIDE; if (glide.t >= 1) glide = null; }
     const gliding = (id, of = "fleets") => { if (of === "fleets") { const one = flights.get(id); return one ? seenOn(one, clock) : null; } const way = glide?.craft.get(id)?.way; return way ? alongWay(way, smooth(0, 1, glide.t)) : null; }, room = [-40, -40, W + 40, H + 40], inside = (p, more = 40) => p.deep > 0.08 && p.x > -more && p.y > -more && p.x < W + more && p.y < H + more;
     // How much shows of what is among one star's planets, and of what is between the stars. Neither is over the ground of a world.
@@ -208,7 +208,7 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
     for (const one of sky.fleets) {
       const on = gliding(one.id), leg = on ? on.leg : one.leg, share = on ? on.share : shareOn(leg, what.date), road = share === null ? null : roadOfOne(`fleet:${one.id}`, { from: leg.from, to: leg.to, engine: leg.engine, leaves: leg.left, arrives: leg.due });
       // (A road too short to see from here is a spot.)
-      if (road?.way && longOf(road) > 34) { const at = road.way(share), much = road.far ? apart : among; if (much > 0.02) flying.push({ one, says: leg.left === one.leg?.left && leg.to === one.leg.to ? one.says : on ? `To ${whereSaid(what.world, leg.to)}` : "", road, share, at: seen(at), ground: at, much: much * rest }); continue; }
+      if (road?.way && longOf(road) > 34) { const at = road.way(share), much = road.far ? apart : among; if (much > 0.02) flying.push({ one, says: one.flying && leg.left === one.leg?.left && leg.to === one.leg.to ? one.says : on ? `To ${whereSaid(what.world, leg.to)}` : "", road, share, at: seen(at), ground: at, much: much * rest }); continue; }
       const key = one.at || (share === null ? one.leg?.from : "") || "earth", p = road?.way ? road.way(share) : spot(key), at = p && seen(p); if (!at || !inside(at, 200)) continue;
       waiting.push({ one, x: at.x, y: at.y, r: road?.way ? 0 : ((p.size || 0) / view.far) * at.k });
     }
@@ -296,7 +296,7 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
         // (Days have gone by while he looks: each ship goes along its road to where it is now. One he has told something else, and all of them where he went back, are there at once.)
         if (by?.craft.size) glide = by; else if (glide && had && !by && date !== had.date) glide = null;
         const since = clock - dayAt; if (by && date !== had.date) dayAt = clock;
-        for (const [id, way] of [...(by?.fleets || []), ...atOnce]) flights.set(id, flightOn(flights.get(id), way, clock, atOnce.has(id) ? Infinity : since));
+        for (const [id, way] of [...(by?.fleets || []), ...atOnce]) flights.set(id, { ...flightOn(flights.get(id), way, clock, atOnce.has(id) ? Infinity : since), waits: atOnce.has(id) });
         const fleets = new Map(fleetsOf(world).map((each) => [each.id, each])); for (const [id, flight] of flights) if (!fleets.has(id) || !endsAt(flight, fleets.get(id), date)) flights.delete(id);
         what = { world, player, date }; sky = going; ({ roads: far, ships: standing } = weaponsSeen(world, date)); parked = new Map(); for (const each of standing) parked.set(each.star, [...(parked.get(each.star) || []), each]); stars = hisStars(world, date); roads = roadsOf(world, date); wars = warsOf(world, date); watches = shipWatches(world, date); if (watches) fetchWhite(); works = worksDrawn(world, date); kept = new Map();
       }
