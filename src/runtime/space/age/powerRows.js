@@ -23,18 +23,24 @@ export const FAR_GOODS = Object.freeze(["people", "building", "ships"]);
 export const GOOD_NAMES = Object.freeze({ people: "Food", building: "Metal", ships: "Fuel" });
 const power = (row) => Object.freeze({ ...row, good: Object.freeze(row.good), parts: Object.freeze(row.parts.map(Object.freeze)) });
 export const POWER_ROWS = Object.freeze({
-  hurn: power({ name: "The Hurn", in: "the Hurn", way: "oaths", warns: 30, begins: true, keeps: 7, most: 20, good: { people: 0.86, building: 1.35, ships: 1.1 }, starts: { liss: 44, kessari: 50, green: 40, ordin: 44 },
+  hurn: power({ name: "The Hurn", in: "the Hurn", way: "oaths", warns: 30, begins: true, keeps: 7, most: 20, good: { people: 0.86, building: 1.35, ships: 1.1 }, starts: { liss: 44, kessari: 50, green: 40, ordin: 44, velune: 42, naiun: 42 },
     parts: [{ id: "dhorn", regions: 4 }, { id: "varr", regions: 4 }, { id: "ovrane", regions: 2 }, { id: "keld", regions: 2 }, { id: "durrow", regions: 2 }] }),
-  liss: power({ name: "The Liss", in: "the Liss", way: "council", warns: 30, begins: false, keeps: 10, most: 16, good: { people: 1.35, building: 0.96, ships: 1.1 }, starts: { hurn: 48, kessari: 54, green: 56, ordin: 50 },
+  liss: power({ name: "The Liss", in: "the Liss", way: "council", warns: 30, begins: false, keeps: 10, most: 16, good: { people: 1.35, building: 0.96, ships: 1.1 }, starts: { hurn: 48, kessari: 54, green: 56, ordin: 50, velune: 58, naiun: 58 },
     parts: [{ id: "liss", regions: 10 }] }),
-  kessari: power({ name: "The Kessari", in: "the Kessari", way: "own", warns: 25, begins: false, keeps: 17, most: 7, good: { people: 1.2, building: 1.1, ships: 1.3 }, starts: { hurn: 52, liss: 56, green: 50, ordin: 50 },
+  kessari: power({ name: "The Kessari", in: "the Kessari", way: "own", warns: 25, begins: false, keeps: 17, most: 7, good: { people: 1.2, building: 1.1, ships: 1.3 }, starts: { hurn: 52, liss: 56, green: 50, ordin: 50, velune: 56, naiun: 52 },
     parts: [{ id: "kessari", regions: 4 }] }),
-  green: power({ name: "The green Liss", in: "the green Liss", way: "own", warns: 25, begins: false, keeps: 10, most: 6, good: { people: 1.45, building: 1.05, ships: 1 }, starts: { hurn: 38, liss: 44, kessari: 46, ordin: 40 },
+  green: power({ name: "The green Liss", in: "the green Liss", way: "own", warns: 25, begins: false, keeps: 10, most: 6, good: { people: 1.45, building: 1.05, ships: 1 }, starts: { hurn: 38, liss: 44, kessari: 46, ordin: 40, velune: 50, naiun: 52 },
     parts: [{ id: "green", regions: 4 }] }),
-  ordin: power({ name: "The Ordin", in: "the Ordin", way: "own", warns: 20, begins: false, keeps: 12, most: 8, without: ["people"], good: { people: 0, building: 1.5, ships: 1.7 }, starts: { hurn: 45, liss: 50, kessari: 50, green: 50, thrum: 10 },
+  ordin: power({ name: "The Ordin", in: "the Ordin", way: "own", warns: 20, begins: false, keeps: 12, most: 8, without: ["people"], good: { people: 0, building: 1.5, ships: 1.7 }, starts: { hurn: 45, liss: 50, kessari: 50, green: 50, thrum: 10, velune: 48, naiun: 48 },
     parts: [{ id: "ordin", regions: 8 }] }),
-  thrum: power({ name: "The Thrum", in: "the Thrum", way: "own", warns: 0, begins: false, keeps: 22, most: 4, alone: true, front: "ordin", good: { people: 1.4, building: 1.4, ships: 1.7 }, starts: { ordin: 5, hurn: 5, liss: 5, kessari: 5, green: 5 },
+  thrum: power({ name: "The Thrum", in: "the Thrum", way: "own", warns: 0, begins: false, keeps: 22, most: 4, alone: true, front: "ordin", good: { people: 1.4, building: 1.4, ships: 1.7 }, starts: { ordin: 5, hurn: 5, liss: 5, kessari: 5, green: 5, velune: 5, naiun: 5 },
     parts: [{ id: "thrum", regions: 4 }] }),
+  velune: power({ name: "The Velune", in: "the Velune", way: "own", warns: 25, begins: false, keeps: 9, most: 6, good: { people: 1.2, building: 1.2, ships: 1.2 }, starts: { hurn: 40, liss: 58, kessari: 56, green: 52, ordin: 48, naiun: 56 },
+    parts: [{ id: "velune", regions: 4 }] }),
+  naiun: power({ name: "The Naiun", in: "the Naiun", way: "own", warns: 25, begins: false, keeps: 11, most: 6, good: { people: 1.3, building: 1.1, ships: 1.1 }, starts: { hurn: 42, liss: 58, kessari: 50, green: 52, ordin: 46, velune: 54 },
+    parts: [{ id: "naiun", regions: 4 }] }),
+  ouranth: power({ name: "The Ouranth", in: "the Ouranth", way: "own", warns: 0, begins: false, keeps: 15, most: 1, alone: true, without: ["people"], good: { people: 0, building: 1.5, ships: 2.7 }, starts: {},
+    parts: [{ id: "ouranth", regions: 1 }] }),
 });
 export const POWER_IDS = Object.freeze(Object.keys(POWER_ROWS));
 

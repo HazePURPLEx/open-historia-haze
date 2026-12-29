@@ -11,6 +11,7 @@
 //   a vote          whoever lost it there is less happy with whoever governs, for a year or two
 //
 // EVERY SIZE IS A FIRST GUESS. No chance in it. Pure.
+import { sameThrough } from "../settledOnce.js";
 import { normalizeSums } from "../countrySums.js";
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "../gameDates.js";
 import { kindFamily, markerFamilyOf } from "../markerFamily.js";
@@ -72,7 +73,7 @@ const between = (state, id, to, n) => {
   for (const [other, share] of Object.entries(to)) next = edit(next, other, (one) => ({ people: one.people + (n * share) / all }));
   return next;
 };
-const flee = (world, state, id, n, atWar) => {
+const flee = (state, id, n, atWar) => {
   if (n <= 0) return state;
   const own = near(id).filter((one) => !atWar.has(one) && (state.kept[one]?.damage || 0) < HOME_AT), country = tableProvince(id).from;
   const home = own.filter((one) => tableProvince(one).from === country), to = home.length ? home : own;
@@ -200,14 +201,14 @@ const DID = {
     if (!found) return state;
     const { id, city } = found, dead = city.people * (1 - GOT_AWAY);
     const next = edit(state, id, (one) => ({ people: one.people - dead, cities: one.cities.filter((each) => each.id !== op.id), log: noted(one, { date, stat: "people", by: -city.people, what: `${city.name} was destroyed` }) }));
-    return flee(world, next, id, city.people - dead, atWar);
+    return flee(next, id, city.people - dead, atWar);
   },
   strike: (world, state, op, date, atWar) => {
     const table = tableProvince(op.region), here = figuresOf({ ...world, regions: state }, table.from, date).at.get(op.region), was = state.kept[op.region]?.damage || 0;
     const by = Math.min(100 - was, HITS[op.weapon] * op.hits * Math.max(0.25, Math.min(2.5, Math.sqrt(ORDINARY / table.km2)))), dead = NUCLEAR.has(op.weapon) ? here.people * Math.min(0.9, KILLS * op.hits) : 0;
     const what = `${op.weapon.replace(/^./, (first) => first.toUpperCase())}${op.by ? ` by ${op.by}` : ""}`;
     const next = edit(state, op.region, (one) => ({ damage: was + by, people: one.people - dead, log: noted(one, { date, stat: "damage", by: Math.round(by * 10) / 10, what }) }));
-    return flee(world, next, op.region, (here.people - dead) * (by / 100) * 0.12, atWar);
+    return flee(next, op.region, (here.people - dead) * (by / 100) * 0.12, atWar);
   },
 };
 
@@ -257,12 +258,15 @@ const awake = (world, state) => [...new Set([...followed(world).flatMap((from) =
 const short = (key, value) => (value === null || value === undefined ? null : key === "people" ? Math.round(value / 1000) * 1000 : key === "out" ? Math.round(value * 10) / 10 : Math.round(value));
 
 // Everything of it one day on. `staff`: how many work for him in each province, as things stand. `ops`: regionOpsOf's of that day.
-const nextDay = (world, state, date, atWar, staff) => {
+const countriesAfter = (world, state) => {
   const countries = { ...state.countries };
   for (const { country } of normalizeSums(world.countrySums)) {
     const from = fromOf(world, country), sums = world.countrySums.find((entry) => entry.country === country);
     if (from) countries[from] = { made: madeAfter(countries[from]?.made ?? madeBy(world, from, state.on), sums.now.growth, from) };
   }
+  return countries;
+};
+const nextDay = (state, countries, atWar, staff) => {
   let next = { ...state, countries, kept: { ...state.kept }, [OWN]: true };
   for (const id of new Set([...Object.keys(state.kept), ...atWar.keys(), ...Object.keys(staff)])) {
     const one = next.kept[id] || NOTHING, change = {};
@@ -278,7 +282,7 @@ const nextDay = (world, state, date, atWar, staff) => {
     if (!next.kept[id] || Object.keys(change).some((key) => !Object.is(change[key], one[key]))) next = edit(next, id, () => change);
     if (atWar.has(id)) {
       const gone = Object.values(one.away).reduce((sum, n) => sum + n, 0), all = (tableProvince(id).people || 0) * FLEE_MOST - gone;
-      next = flee(world, next, id, (Math.max(0, all) * FLEE) / MONTH, atWar);
+      next = flee(next, id, (Math.max(0, all) * FLEE) / MONTH, atWar);
     } else if (change.damage < HOME_AT && Object.keys(one.away).length) {
       const back = Object.fromEntries(Object.entries(one.away).map(([other, n]) => [other, n < 20 ? n : (n * HOME) / MONTH])), all = Object.values(back).reduce((sum, n) => sum + n, 0);
       next = edit(between(next, id, back, -all), id, (each) => ({ away: Object.fromEntries(Object.entries(each.away).map(([other, n]) => [other, n - back[other]]).filter(([, n]) => n > 0.5)) }));
@@ -309,21 +313,38 @@ const settledOn = (world, state, date, { before = false } = {}) => {
 // (A copy, as what is read of a state is kept for as long as it is the same one: none is ever changed in place.)
 const asKept = (raw) => ({ ...raw, countries: { ...raw.countries }, kept: { ...raw.kept }, votes: { ...raw.votes }, held: [...raw.held] });
 // The step of the loop (countryDays.js), after the wars, the country's numbers and the votes.
-export const regionsDay = (state, { date, from, given, before = state.world }) => {
+export const regionsDay = (state, { date, from, given, before = state.world, dayCache }) => {
   const { world } = state;
   if (!mapKnown(world) || !clean(world?.person?.home)) return state;
   const atWar = fightingIn(world), ops = list(given?.regions), pushes = ops.filter((op) => op.region && op.stat), done = ops.filter((op) => DID[op.do]);
   // (Nobody's provinces are followed and nothing has touched any: a world played for another country, with no war.)
   if (!world.regions && !followed(world).length && !atWar.size && !ops.length) return state;
-  let next = asKept(regionsOf(world));
+  const prior = regionsOf(world);
   const staff = staffBy(world, world.person.home), counted = given?.staff?.at(-1), sum = Object.values(staff).reduce((total, n) => total + n, 0);
   // (How many work for him that day, where the books of the period said so: spread as they are now.)
   if (counted && sum) for (const id of Object.keys(staff)) staff[id] = (staff[id] * Math.max(0, Number(counted.staff) || 0)) / sum;
+  // On an ordinary single day only these inputs reach nextDay and the
+  // daily rounding below. Compare the full previous record and preserve
+  // the order of the fighting areas (people can flee to a neighbour).
+  // Anything else that writes a province always takes the full path.
+  if (dayCache?.regions && prior.on && date !== from && !date.endsWith("-01")
+    && !ops.length && before?.regionOwnershipOverrides === world.regionOwnershipOverrides
+    && !list(world.votes).some((vote) => vote?.result?.date === date)
+    && addGameDays(prior.on, 1) === date) {
+    const countries = countriesAfter(world, prior);
+    const inputs = { countries, staff, fighting: [...atWar], prior };
+    const cached = dayCache.regions.get(date);
+    if (cached && sameThrough(cached.inputs, inputs)) return { ...state, world: { ...world, regions: cached.regions } };
+    const regions = normalizeRegions({ ...nextDay(prior, countries, atWar, staff), on: date });
+    dayCache.regions.set(date, { inputs, regions });
+    return { ...state, world: { ...world, regions } };
+  }
+  let next = asKept(prior);
   if (!next.on) {
     const countries = normalizeSums(world.countrySums).map((entry) => fromOf(world, entry.country)).filter(Boolean);
     next = { ...next, on: date, countries: Object.fromEntries(countries.map((own) => [own, { made: madeBy(world, own, date) }])) };
     next = settledOn(world, next, date, { before: true });
-  } else for (let at = next.on; compareGameDates(date, at) > 0;) { at = addGameDays(at, 1); next = { ...nextDay(world, next, at, atWar, staff), on: at }; }
+  } else for (let at = next.on; compareGameDates(date, at) > 0;) { at = addGameDays(at, 1); next = { ...nextDay(next, countriesAfter(world, next), atWar, staff), on: at }; }
   const lost = [...changedHands(before, world), ...ops.filter((op) => op.do === "held")].map(({ area, who }) => [date, area, who]);
   if (lost.length) next = { ...next, held: [...next.held, ...lost].slice(-HELD_MOST) };
   for (const op of done) next = DID[op.do](world, next, op, date, atWar);

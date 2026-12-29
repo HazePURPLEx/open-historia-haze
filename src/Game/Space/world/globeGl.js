@@ -69,7 +69,7 @@ void main(){
     vec3 cw=li*.80*st(-.10,.75,mu+(cd-.62)*.8)*mix(.72,1.,st(th,th+.3,cd))+sky*.06*dl;cw*=grows[0].g>0.&&wat<.01?pow(tinge,vec3(3.))*.3:tinge;o=mix(o,cw,k1);o=mix(o,cw,k2*(1.-k1));
     ${odd.light}
     // Ground that is hot enough to shine by itself, brightest where it is thinnest.
-    if(glow>.004)o+=mix(vec3(1.,.12,.01),vec3(1.,.62,.2),glow*(.55+.9*n1))*pow(glow,1.4)*(.55+1.1*n1)*2.4*(1.-k1*.7);
+    if(glow>.004)o+=(own.b>own.r?vec3(.012,.10,.17)*(.3+1.1*n1):mix(vec3(1.,.12,.01),vec3(1.,.62,.2),glow*(.55+.9*n1)))*pow(glow,1.4)*(.55+1.1*n1)*2.4*(1.-k1*.7);
     // A world that hides under its own cloud until it has cooled.
     if(veil>0.){float w=textureLod(clouds,torn>0.?vec2(uv.x+drift*8.,uv.y):vec2(uv.x+drift*2.,uv.y*.8+.1),0.).g;
       // (Torn: long streaks of it with gaps between, thick in the middle and thin at the edges, and a little haze everywhere.)

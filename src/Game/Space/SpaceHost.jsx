@@ -22,7 +22,7 @@ export const useSpaceShown = () => useSyncExternalStore(onSpaceShown, isSpaceSho
 export const useSpaceOver = () => useSyncExternalStore(onSpaceOver, isSpaceOver, isSpaceOver);
 
 // `drawer`: how wide the one open on the right is; `events`: whether the events are open on the left.
-export function SpaceHost({ drawer = 0, events = false }) {
+export function SpaceHost({ drawer = 0, events = false, page = null, onPage }) {
   const { activeGame } = useLibraryState(), game = String(activeGame?.id || ""), [open, setOpen] = useState(""), [going, setGoing] = useState(false), [ready, setReady] = useState(false), timer = useRef(0);
   useEffect(() => onWantedSpace(() => { window.clearTimeout(timer.current); setGoing(false); setOpen(game); if (!open) setReady(false); }), [game, open]);
   // (Come down on the Earth, `over` is what of it was under him: the map there is brought to the same spot, and this goes out over it.)
@@ -37,7 +37,7 @@ export function SpaceHost({ drawer = 0, events = false }) {
   useEffect(() => { if (!shown || !ready) { setSpaceOver(false); return undefined; } const wait = window.setTimeout(() => setSpaceOver(true), reduceMotionEnabled() ? 0 : FADE_MS); return () => window.clearTimeout(wait); }, [shown, ready]);
   useEffect(() => () => setSpaceOver(false), []);
   const onReady = useCallback(() => setReady(true), []);
-  return here ? <Suspense fallback={null}><SpaceMap key={`${game}:${money}`} {...{ game, drawer, events, going, ready }} onClose={close} onReady={onReady} /></Suspense> : null;
+  return here ? <Suspense fallback={null}><SpaceMap key={`${game}:${money}`} {...{ game, drawer, events, going, ready, page, onPage }} onClose={close} onReady={onReady} /></Suspense> : null;
 }
 
 export function SpaceSaid() {

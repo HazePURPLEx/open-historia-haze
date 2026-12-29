@@ -17,5 +17,7 @@
 .oh-live-here p { flex-basis: 100%; margin: 0; color: #fcd9a8; font-size: 13px; }
 /* Over the space map the cards stand where the news would: it goes to the left of the date. */
 .oh-space-on .oh-live-news { top: 0; right: calc(100% + 12px); }
+/* (The Earth's own large page has its close button there: the news waits, as it does while any other page of the game is open.) */
+body:has(.oh-earth-page) .oh-live-news { display: none; }
 /* A card of the Earth's maps stands under the date (PoliticalMap/map.css .oh-flat-card): the news goes beside it. */
 body:has(.oh-flat-card) .oh-live-news { right: 462px; }
