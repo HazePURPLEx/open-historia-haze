@@ -18,14 +18,14 @@ The list goes once there is a ship. In Dev mode there is none, as nothing is mis
 | The list and its button | `src/Game/Getting/GoSteps.jsx`, on the card by `GetInSpace.jsx` |
 | The next step, in few words | `src/Game/Space/NextUp.jsx` (`brief`), `src/runtime/space/age/nextUp.js` |
 | The button to the Earth, and the next step's place | `src/Game/Space/SpaceMap.jsx` |
-| "Build" waits while the list stands there | `src/Game/Space/near/nearSaid.js` (`tooSoon`) |
+| "Build" and "Send a fleet" wait while the list stands there | `src/Game/Space/near/nearSaid.js` (`tooSoon`) |
 | How they look | `src/Game/Space/near/near.css` |
 
 No step is a rule of its own. Each is one the game asked for already, by the same functions that buying a ship and the way there use: with the rule for ships of one's own off on the Rules & AI page, the research and the launch site leave the list as well.
 
 ## What is gone from the small card
 
-While the list stands there, "You need a ship of your own first" and "Build a ship" do not, nor does "Build", since a base takes the same research. What a base takes is still under More, at "Live there".
+While the list stands there, "You need a ship of your own first" and "Build a ship" do not, nor does "Build", since a base takes the same research, nor "Send a fleet" at another star, since there is no fleet yet. What a base takes is still under More, at "Live there".
 
 ## Nothing to the AI
 

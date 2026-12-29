@@ -14,7 +14,7 @@
 
 /* The card. */
 .oh-space.oh-space-map[data-clear] > aside { background: #0d1117; border: 0; border-radius: 10px; box-sizing: border-box; display: block; font-size: 1rem; line-height: 1.4; max-height: calc(100vh - 8.6rem); padding: 1rem; right: auto; left: 0; top: 0; width: 18rem; }
-.oh-space.oh-space-map[data-clear] > aside[data-more] { width: 21.5rem; }
+.oh-space.oh-space-map[data-clear] > aside:is([data-more], :has(.oh-go-steps)) { width: 21.5rem; }
 .oh-space.oh-space-map[data-clear] > aside[hidden] { display: none; }
 /* (Of a star, or all of them, nothing is pressed: it stands under where he is. On the ground, and for a page of the menu, at the right.) */
 .oh-space.oh-space-map[data-clear] > aside[data-dock=left] { left: calc(1.4rem + var(--beside, 0px)); top: 3.4rem; }
