@@ -1,8 +1,8 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 22:41 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 23:02 London.
 
-- **Commit played:** from 22:06 on `d97cb9184` (three more faces, Rise to Power as the only scenario). From 20:23 `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
+- **Commit played:** from 22:50 on `737a37053` (superweapons, space port, command room, two more worlds, horns and skin). From 22:06 `d97cb9184` (three more faces, Rise to Power as the only scenario). From 20:23 `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
 - **Game B:** the same game with an empire of 2041 put in by `long-game.mjs --who=steady` and `make-game.mjs` (14 colonies, 4 stars, 9 fleets), played on from there.
 - **Game C:** a new game of Rise to Power on `011d232a1`, 1 January 2016, difficulty Hard, strength "The ring wakes".
@@ -12,9 +12,9 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ## Where this stands
 
-**Checkpoint, 21:47 London.** On `80b65511f`: game A stands at 17 July 2023, home on the Earth, with Moon Base and Mars Base. Game B (2041) stands at 1 October 2046, on the ground of Lalande 21185 III with its ship. The big empire stands at 12 March 2067 at the home of the Hurn. Game C (Robin Vale, Hard) stands at 13 June 2024 with 48 satellites, a launch site, Station One and its own ship. Not tried again yet: 22 (walking is too slow here), 8, 12, 15, 18, 27, 6, 1, 36.
+**Checkpoint, 23:02 London.** On `737a37053`: the big empire stands at 12 March 2069 with four new superweapons, its owner's ship on the glass world. Game A stands at 17 July 2023, home on the Earth, with Moon Base and Mars Base. Game B (2041) stands at 31 March 2057. Game C (Robin Vale, Hard) stands at 2 September 2024 with its Moon base on the way. Not tried again yet: 22, 8, 12, 15, 36.
 - **Played through:** see "Played, and right" at the end.
-- **Going on now:** the newest `try/editor`, `80b65511f`: each fault of the list tried again there. Where nothing about it is said under a fault, it hasn't been tried again yet.
+- **Going on now:** the newest `try/editor`, `737a37053`: each fault of the list tried again there. Where nothing about it is said under a fault, it hasn't been tried again yet.
 - **Next:** the new worlds and cities; walking in them; wars with fleets against a country.
 - **To go on from here:** build the commit, run `scripts/space-age/play/open.sh` with a folder of games of your own, and play as `docs/integration/space-age/next/playing.md` says.
 
@@ -158,6 +158,11 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** the star's card opens half under the Timeline, and says only "20,000 people of yours, 5 worlds" and "More". Under More there is no word of what is missing either; one has to open "What it makes, of what it needs in a month" and then "To and from other stars". A row "What they need here" is there only once the food lasts less than a month, and the first load from the Sun takes seven.
 - **Expected:** the card in full view, open at "What they need here", from the first warning on.
 - **The same** on `011d232a1` with "Pirates live at Isun. Beat them there, and that is the end of it": the press opens a card with "Isun, 6 worlds" and "More". The pirates are under More, in a row of their own that has to be opened too.
+
+### 49. Small slips in what is told (3)
+- **Two notices from the future** (`737a37053`): "Your launch site on the Earth" and "Your space port on the Earth" are dated 3 January 2027 in the list of updates, and stand above those of the day they came out (29 December 2026).
+- **"is gone" for several** (`737a37053`, the Scythe's question over Sabaea on Mars): "Mars camp of the United States, Mars camp of New Zealand, Mars camp of Germany is gone then." Expected: "The Mars camps of ... are gone then."
+- **The Third Fleet's name behind the Scythe** (`737a37053`, Mars): a weapon over a world hides the name of the fleet waiting there, and pressing the weapon there does nothing. It can be picked up on the star's map, or used from the world's card.
 
 ### 5. "Living up 2 to 69, as prices rose" (2)
 - **Did (B):** a skip of a year, 2041.
@@ -365,3 +370,5 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Ten years in space with the Earth stopped** (B, 2046 to 2057, `80b65511f`): about a minute; the year and what happens are shown on the way, it stops when something needs an answer, and "Go home" lets the Earth catch up.
 - **Undo and "Take it back" one after the other** (31 January 2016, `80b65511f`): the week undone, then the research taken back that was begun before it; the save has neither any more.
 - **The glass world by hand** (Barnard's Star e, 2067, `d97cb9184`): there on the same day, blue and violet from above with the star mirrored in it, down to the blades of glass, "Land here", the touchdown to its end, out of the ship in a suit. On the map of its star it is beige for the first seconds, until its own look has come.
+- **Four of the six new superweapons** (the empire of 2067, `737a37053`): the Storm Crown (12 months), the Scythe, the Maw and the Hush (2 years each) ordered with a press, taken from the money month by month to the pound, each finished on its day with a picture in Events. Picked up on the map and sent with a press, taken back. "See it at work" of the Storm Crown. Asked and not struck: the Storm Crown over Somalia, the Scythe on Mars (it names the three regions, the 24.5 million who move and the three camps), the Maw at Jupiter (all moons but Callisto). The Knell and the Grasp wait for Bending Space and Moved Worlds.
+- All five old saves open in `737a37053` and go on from the same day.
