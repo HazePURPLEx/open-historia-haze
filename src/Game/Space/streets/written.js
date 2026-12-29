@@ -1,6 +1,7 @@
 /*! Open Historia — what is written down of a town's streets for those who dress them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Beside the picture (make.js): the walls that look out on something, for fronts.js; where lamps and boxes stand, for furniture.js; the roads cars drive on, for traffic.js. Rows of numbers, in the piece's metres.
 import { hash } from "../ground/land.js";
+import { onDeck } from "./bridges.js";
 import { customsAt } from "./customs.js";
 import { frontsIn, MADE } from "./houses.js";
 import { crossings, filled, isDriven, ROADS } from "./pieces.js";
@@ -32,10 +33,10 @@ export const standingOf = (piece, { i, j, wide, ground, kerb }) => {
 };
 
 /** The roads of a piece that cars drive on, cut at its edges: { points: [x, z, y, …] all in one, starts, kinds: [half of its width, one way, big] }. `ground(x, z)`: how high it is. */
-export const waysOf = (piece, wide, ground) => {
+export const waysOf = (piece, wide, ground, decks = new Map()) => {
   const points = [], starts = [0], kinds = [], inside = (x, z) => x >= 0 && z >= 0 && x <= wide && z <= wide, cut = (x0, z0, x1, z1) => { let a = 0, b = 1; for (const [p, d] of [[x0, x1 - x0], [z0, z1 - z0]]) { if (Math.abs(d) < 1e-9) continue; const s = -p / d, t = (wide - p) / d; a = Math.max(a, Math.min(s, t)); b = Math.min(b, Math.max(s, t)); } return [a, b]; };
-  for (const { kind, one, bridge, line } of piece.roads) {
-    if (!isDriven(kind) || bridge) continue; const end = () => { if (points.length / 3 - starts[starts.length - 1] > 1) { starts.push(points.length / 3); kinds.push(ROADS[kind][one ? "one" : "wide"] / 2, one ? 1 : 0, kind === "minor" ? 0 : 1); } else points.length = starts[starts.length - 1] * 3; }, put = (x, z) => points.push(x, z, ground(x, z)); if (inside(line[0], line[1])) put(line[0], line[1]);
+  for (const road of piece.roads) {
+    const { kind, one, bridge, line } = road, deck = decks.get(road), high = deck ? (x, z) => Math.max(ground(x, z), onDeck(deck.rows, x, z)) : ground; if (!isDriven(kind) || (bridge && kind === "service")) continue; const end = () => { if (points.length / 3 - starts[starts.length - 1] > 1) { starts.push(points.length / 3); kinds.push(ROADS[kind][one ? "one" : "wide"] / 2, one ? 1 : 0, kind === "minor" ? 0 : 1); } else points.length = starts[starts.length - 1] * 3; }, put = (x, z) => points.push(x, z, high(x, z)); if (inside(line[0], line[1])) put(line[0], line[1]);
     for (let n = 2; n < line.length; n += 2) { const [x0, z0, x1, z1] = [line[n - 2], line[n - 1], line[n], line[n + 1]], [a, b] = cut(x0, z0, x1, z1); if (a >= b) { end(); continue; } if (a > 0) { end(); put(x0 + (x1 - x0) * a, z0 + (z1 - z0) * a); } const parts = Math.ceil((Math.hypot(x1 - x0, z1 - z0) * (b - a)) / 14); for (let m = 1; m <= parts; m += 1) { const t = a + ((b - a) * m) / parts; put(x0 + (x1 - x0) * t, z0 + (z1 - z0) * t); } if (b < 1) end(); } end();
   } return { points: Float32Array.from(points), starts: Uint32Array.from(starts), kinds: Float32Array.from(kinds) };
 };

@@ -174,16 +174,18 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     return { solid: { clear, floor, over: above, wet }, door: best || { ...clear(state.at.x - 9, state.at.z, 0.4), turn: view } };
   };
   // What somebody else has him on foot with: the city, or the bare ground where he is far from it, drawn as all this is.
+  // (In a real town there are bridges to walk on, or under.)
+  const footing = (x, z, y) => (streets && !site.home ? Math.max(lie.ground(x, z), streets.deck(x, z, y)) : lie.ground(x, z));
   const steps_ = (at, round) => {
     const its = site.home ? city : cityOf({ plots: [], bars }), near_ = (x, z) => Math.hypot(x - him.x, z - him.z) < 50, seen = Object.create(walk, { ground: { value: (x, z) => (near_(x, z) ? lie.ground(x, z) : lie.far(x, z)) }, solid: { value: () => (site.home ? built : besides(createSolid())) }, render: { value: () => { const { position, quaternion } = walk.camera; fov = walk.camera.fov; suit = locks ? locks.suit : its.roof > 0.01 ? 1 : 0; draw(paced, position.clone(), quaternion.clone(), fov); } } });
-    him.x = at.x; him.z = at.z; afoot = feet.begin({ walk: seen, city: its, at, home: site.home, outdoors: { solid: round, ground: (x, z) => lie.ground(x, z), sea: (x, z) => lie.sea(x, z), edge: 1e9 } }); ({ walker, locks } = afoot); lights();
+    him.x = at.x; him.z = at.z; afoot = feet.begin({ walk: seen, city: its, at, home: site.home, outdoors: { solid: round, ground: footing, sea: (x, z) => lie.sea(x, z), edge: 1e9 } }); ({ walker, locks } = afoot); lights();
   };
   const offFoot = () => { if (afoot) feet.end(); afoot = null; walker = null; locks = null; built = null; suit = 0; };
   // The way his eyes go from behind his ship to beside it, and back: round the ship, not through it. `near_`: the end that is beside it; `k`: how far along.
   const arc = (from, to, near_, k) => { const away = near_.clone().sub(state.at).setY(0).normalize(), by = near_.clone().addScaledVector(away, 7).add(V(0, 6, 0)), j = 1 - k; return from.clone().multiplyScalar(j * j).addScaledVector(by, 2 * j * k).addScaledVector(to, k * k); };
   const goOut = () => {
     if (mode !== "ship" || state.stage !== "landed") return false; built = besides(solid); const { solid: round, door: at } = besideShip(); door = at; if (feet) { steps_(at, round); glide = { from: { eye: camera.position.clone(), turn: camera.quaternion.clone(), fov }, t: 0 }; mode = "out"; return true; }
-    locks = site.home ? createLocks(city, at) : null; walker = createWalker({ x: at.x, z: at.z, turn: at.turn, solid: round, gravity: pullAt(place.place), air: locks ? (x, z) => (site.home ? locks.air(x, z) : { x, z }) : null, ground: (x, z) => lie.ground(x, z), sea: (x, z) => lie.sea(x, z) }); glide = { from: { eye: camera.position.clone(), turn: camera.quaternion.clone(), fov }, t: 0 }; mode = "out"; return true;
+    locks = site.home ? createLocks(city, at) : null; walker = createWalker({ x: at.x, z: at.z, turn: at.turn, solid: round, gravity: pullAt(place.place), air: locks ? (x, z) => (site.home ? locks.air(x, z) : { x, z }) : null, ground: footing, sea: (x, z) => lie.sea(x, z) }); glide = { from: { eye: camera.position.clone(), turn: camera.quaternion.clone(), fov }, t: 0 }; mode = "out"; return true;
   };
   /** Whether the air there would do without a suit, and how far he has his on. */
   const dressed = (dt) => { if (locks && site.home) { walk.dressed(locks, locks.step(dt, walker.me)); suit = locks.suit; } else suit = city.roof > 0.01 ? 1 : 0; };

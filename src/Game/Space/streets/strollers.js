@@ -5,6 +5,7 @@ import { Group } from "three";
 import { v3 } from "../../../SceneMaker/js/move/math.js";
 import { Body, FY, LEG, SIZE } from "../../../SceneMaker/js/move/rig.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
+import { roughly } from "./coarse.js";
 import { loadPeople } from "../../../SceneMaker/js/people/people.js";
 import { goes, strideOf } from "../arms/gait.js";
 import { hash } from "../ground/land.js";
@@ -32,7 +33,7 @@ export const createStrollers = ({ scene, base, many = 13 }) => {
   const luck = () => hash((seed += 1), 7, 57), length = (line) => { let sum = 0; for (let n = 3; n < line.length; n += 3) sum += Math.hypot(line[n] - line[n - 3], line[n + 1] - line[n - 2]); return sum; };
   const come = async () => {
     try { from ??= await loadPeople({ base, light: false }); } catch { return; }
-    for (let n = 0; n < many && !gone; n += 1) { const who = BOTH[n % 2], person = from.create(who), its = newcomer(who, `Passer ${n * 7 + 3}`, { age: 21 + Math.floor(hash(n, 3, 58) * 46) }); await person.settled; person.setShape(its.shape); await person.setLook(its.look); await person.settled; if (gone) { person.dispose(); return; } const group = new Group(), body = new Body(who).attach(person); group.add(person.root); group.visible = false; scene.add(group); const one = { person, group, body, x: new Float64Array(SIZE), stand: body.stand, wide: Math.abs(body.l[0].wide), speed: 0, step: hash(n, 1, 58), seconds: n * 3, luck: (n * 0.37 + 0.13) % 1, line: null }; hangFree(person); all.push(one); await new Promise((go) => { setTimeout(go, 0); }); }
+    for (let n = 0; n < many && !gone; n += 1) { const who = BOTH[n % 2], person = from.create(who), its = newcomer(who, `Passer ${n * 7 + 3}`, { age: 21 + Math.floor(hash(n, 3, 58) * 46) }); await person.settled; person.setShape(its.shape); await person.setLook(its.look); await person.settled; if (gone) { person.dispose(); return; } const group = new Group(), body = new Body(who).attach(person); group.add(person.root); group.visible = false; scene.add(group); const one = { person, group, body, x: new Float64Array(SIZE), stand: body.stand, wide: Math.abs(body.l[0].wide), speed: 0, step: hash(n, 1, 58), seconds: n * 3, luck: (n * 0.37 + 0.13) % 1, line: null }; hangFree(person); one.rough = roughly(person.root, 0.035); all.push(one); await new Promise((go) => { setTimeout(go, 0); }); }
   };
   const start = (one, line, road, s = 0) => { one.line = line; one.road = road; one.long = length(line); one.s = s; one.at = 0; one.gone = 0; };
   const place = (one, him, far0, far1) => { for (let n = 0; n < 24 && near.length; n += 1) { const id = near[Math.floor(luck() * near.length)], on = luck() < 0.5 ? 1 : -1, side = luck() < 0.5 ? 1 : -1, line = paves.line(id, on, side); if (!line) continue; start(one, line, [id, on, side]); one.s = luck() * one.long; walk(one, 0); const d = Math.hypot(one.px - him[0], one.pz - him[1]); if (d < far0 || d > far1 || all.some((other) => other !== one && other.line && Math.hypot(other.px - one.px, other.pz - one.pz) < 3)) { one.line = null; continue; } return; } };
@@ -51,12 +52,12 @@ export const createStrollers = ({ scene, base, many = 13 }) => {
       for (const one of all) {
         if (one.line && Math.hypot(one.px - him[0], one.pz - him[1]) > 95) one.line = null; if (!one.line) { place(one, him, one.shown ? 45 : 5, one.shown ? 90 : 48); one.shown = Boolean(one.line); one.group.visible = one.shown; if (!one.line) continue; }
         const ox = him[0] - one.px, oz = him[1] - one.pz, ahead = foot && ox * Math.cos(one.way) + oz * Math.sin(one.way) > 0 && Math.hypot(ox, oz) < 1.2, want = ahead ? 0 : 1.12 + 0.34 * one.luck; one.speed += Math.max(-3 * dt, Math.min(1.6 * dt, want - one.speed)); if (dt === 0 || first) one.speed = want; one.waits = ahead ? (one.waits || 0) + dt : 0; if (one.waits > 2.5) { back(one); one.waits = 0; if (!one.line) continue; }
-        one.seconds += dt; one.step += (one.speed * dt) / strideOf(Math.max(0.3, one.speed)); walk(one, one.speed * dt); if (!one.line) continue; const { x, body, group, person } = one; goes(x, one, one); for (const l of LEG) x[l + FY] = Math.max(0, x[l + FY]); body.x.set(x); body.trunk(); for (let k = 0; k < 2; k += 1) { body.handGoal(to, k); body.arm(k, to); body.leg(k); } body.write();
+        one.rough.far(Math.hypot(ox, oz) > 24); one.seconds += dt; one.step += (one.speed * dt) / strideOf(Math.max(0.3, one.speed)); walk(one, one.speed * dt); if (!one.line) continue; const { x, body, group, person } = one; goes(x, one, one); for (const l of LEG) x[l + FY] = Math.max(0, x[l + FY]); body.x.set(x); body.trunk(); for (let k = 0; k < 2; k += 1) { body.handGoal(to, k); body.arm(k, to); body.leg(k); } body.write();
         const p = here(one.px, one.pz, one.py + 0.14), q = here(one.px + Math.cos(one.way), one.pz + Math.sin(one.way), one.py + 0.14); group.position.set(p[0], p[1], p[2]); group.rotation.y = Math.atan2(q[0] - p[0], q[2] - p[2]); group.updateMatrixWorld(true); person.update?.(dt);
       }
     },
     hide() { for (const one of all) one.group.visible = false; }, show() { for (const one of all) one.group.visible = Boolean(one.line); },
     clear(x, z, r) { for (const one of all) { if (!one.line) continue; const dx = x - one.px, dz = z - one.pz, d = Math.hypot(dx, dz), room = r + 0.28; if (d < room && d > 1e-4) { x += (dx / d) * (room - d); z += (dz / d) * (room - d); } } return [x, z]; },
-    dispose() { gone = true; for (const { person, group } of all) { group.removeFromParent(); person.dispose(); } all.length = 0; },
+    dispose() { gone = true; for (const { person, group, rough } of all) { group.removeFromParent(); rough.dispose(); person.dispose(); } all.length = 0; },
   };
 };

@@ -2,7 +2,10 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import Pbf from "pbf";
+import { SphereGeometry } from "three";
 import { groundOf } from "../fly/oddWorld.js";
+import { bridgesOf, deckAt, decksOf, footingOf, keptOn } from "./bridges.js";
+import { coarseShape } from "./coarse.js";
 import { customsAt } from "./customs.js";
 import { frontsIn, housesOf, MADE, madeOf, windowsOf } from "./houses.js";
 import { LANDMARKS, marksIn, POINTED } from "./landmarks.js";
@@ -68,4 +71,11 @@ test("whoever walks keeps to one side and turns the corner with it, and doesn't 
 });
 test("in a town the ground is calm and the river has a bed under its water; without a map nothing changes", () => {
   const land = laid({ town: 1, shore: 30, level: 1e9 }, 12, -1e9, () => 12); assert.ok(Math.abs(land.high - 12) < 1); assert.ok(land.calm > 0.9); assert.equal(typeof groundOf, "function");
+});
+test("what is far off has fewer triangles, on the same points", () => {
+  const fine = new SphereGeometry(1, 96, 64), less = coarseShape(fine, 0.12); assert.ok(less.index.count < fine.index.count / 3); assert.equal(less.attributes.position, fine.attributes.position); assert.ok([...less.index.array].every((n) => n < fine.attributes.position.count)); const few = new SphereGeometry(1, 8, 6); assert.equal(coarseShape(few, 0.12), few);
+});
+test("a bridge carries him and the cars over the river, and its walls keep him on it", () => {
+  const roads = [{ kind: "primary", one: false, bridge: true, line: Float32Array.of(300, 760, 700, 760) }], wet = (x) => x > 340 && x < 660, at = (x) => (wet(x) ? { high: -4, water: 1 } : { high: 6, water: -1e9 }), piece = { ...empty(), roads }, decks = decksOf(piece, at), rows = footingOf(decks), y = deckAt(rows, 500, 760, 20); assert.ok(y > 7 && y < 12); assert.equal(deckAt(rows, 500, 760, 1), -Infinity); assert.equal(deckAt(rows, 500, 790, 20), -Infinity);
+  const { half } = decks.get(roads[0]), [, z] = keptOn(rows, 500, 760 + half - 0.2, 0.35, y); assert.ok(z < 760 + half - 0.6); assert.deepEqual(keptOn(rows, 500, 760 + half - 0.2, 0.35, -4), [500, 760 + half - 0.2]); const { points } = waysOf(piece, wide, (x) => at(x).high, decks); for (let n = 0; n < points.length; n += 3) assert.ok(points[n + 2] > 5.9); assert.ok(good(bridgesOf(piece, { i: 8186, j: 5448, wide, radius: R, decks }).position));
 });

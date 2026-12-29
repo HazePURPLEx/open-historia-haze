@@ -2,6 +2,7 @@
 // The pieces of the map round him are made beside the picture (make.js) and let go once they are far behind. The four nearest are there in full: roofs, windows, kerbs, paint. Those round them are plain blocks
 // on a small picture of their ground. As the ground's own pieces they are kept in the globe's measure and set down anew when the place everything is counted from moves (open/scene.js).
 import { BufferAttribute, BufferGeometry, Group, Mesh, Quaternion, Sphere, Vector3 } from "three";
+import { deckAt, keptOn } from "./bridges.js";
 import { nameOf } from "./make.js";
 import { createFloor, NEAR, SPAN } from "./ground.js";
 import { townStuff } from "./look.js";
@@ -60,8 +61,10 @@ export const createTown = ({ crew, heights, all, base: folkAt = null, shadows = 
     /** How high over the zero of here the top of a house is there, or -Infinity. */ top: (x, z) => { const at = fullAt(x, z); return at ? at[0].plans.top(at[1], at[2]) - base : -Infinity; },
     /** How far it is to the nearest house or kerb there: below 0 on it. (Never far enough for a tree: those of a town are set down by the map, plants.js.) */
     off: (x, z, most = 14) => { const at = fullAt(x, z); if (!at) return pieces.size ? Math.min(most, 11.9) : most; const [one, a, b] = at, { n, lines, soft } = one.floor, i = Math.min(n - 1, Math.floor((a / one.wide) * n)), j = Math.min(n - 1, Math.floor((b / one.wide) * n)), o = (j * n + i) * 4, paved = (soft[o + 1] - 128) / 15.9, road = lines[o + 3] === 0xbc00 ? most : 0, built = soft[o] < 128 ? most : ((255 - soft[o + 3]) / 255) * 3 - 0.5; return Math.min(11.9, one.plans.off(a, b, most), paved < 7 ? paved : most, road, built); },
+    /** How high the deck of a bridge is there for somebody whose feet are at `y`, or -Infinity. */
+    deck: (x, z, y) => { const at = y === undefined ? null : fullAt(x, z); return at ? deckAt(at[0].footing, at[1], at[2], y + base) - base : -Infinity; },
     /** Where somebody `r` round comes to stand who would stand there, his feet at `y`. */
-    clear: (x, z, r, y) => { const at = fullAt(x, z); if (!at) return { x, z }; const [one, a, b] = at, to = one.plans.clear(a, b, r, y + base); if (one.standing) { [to.x, to.z] = clearOf(one, to.x, to.z, r); if (traffic) [to.x, to.z] = traffic.clear(one.i, one.j, to.x, to.z, r); } return { x: x + to.x - a, z: z + to.z - b }; },
+    clear: (x, z, r, y) => { const at = fullAt(x, z); if (!at) return { x, z }; const [one, a, b] = at, to = one.plans.clear(a, b, r, y + base); [to.x, to.z] = keptOn(one.footing, to.x, to.z, r, y + base); if (one.standing) { [to.x, to.z] = clearOf(one, to.x, to.z, r); if (traffic) [to.x, to.z] = traffic.clear(one.i, one.j, to.x, to.z, r); } return { x: x + to.x - a, z: z + to.z - b }; },
     dispose() { for (const one of [...pieces.values()]) drop(one); trees.dispose(); if (close) { for (const mesh of close.meshes) mesh.geometry.dispose(); close.dispose(); traffic.dispose(); folk?.dispose(); } stuff.dispose(); floor.dispose(); crew.dispose(); },
   };
 };
