@@ -127,3 +127,10 @@ The first makes 255 files, 44 MB (most of it the people). The second plays it in
 28 December 2026, in Chromium without a graphics card, on this branch with the joined game (`4d66aa822`) taken in: a colony of 3,026 on the Moon, "Walk here", a rifle and a pistol out of the save. Things on I, the rifle put in the right hand and kept; a jump; somebody shot, who had run; a pane broken, and he left. In the save, as one change: her name, dead; the dome of the homes without air, 109 dead, 2,916 left. Going in again starts him in a dome that has air. One Undo put all of it back. The owner's yes to these consequences: "Keep them all", 19:57.
 
 Not tried: the speed on a real graphics card, hunters in the game (they are only on the test page), and staying till the air is gone.
+
+## Where this stopped (29 December 2026, paused to save usage)
+
+- In the branch, tested, with Claude E to check: the launcher and its explosion, eleven swords, the abyssal pistol, the rose and moon rifles, every look in its people's colours.
+- Next, in this order: the gun tower (the owner's "Neon Sentinel Turret": 1.7 million triangles, its foot, ring, fork, neck and gun hanging apart; to be drawn with `kit.js` like the rifles, gaps closed, ring turning, fork tilting, barrels spinning; at the gates and landing fields of the people's colonies, a look only). Then more mixes: rifle 9 without seams for the Ennu; the axe of "Neon Arsenal", worn, for pirates; a red sword for Jiro Ash.
+- Before a join the owner sees what wasn't asked for: the launcher's numbers and price (GBP 18,000, never hurts him himself), the sword's (harm 100, 2.5 metres, GBP 1,200, quiet, never loads), white weapons as the armoury's first, the changed colours.
+- Pictures out of the game itself: `scripts/space-age/play/`, weapons put into the save's `possessions` with `arm` and `armLook`, then "Walk here" on the Moon's card.
