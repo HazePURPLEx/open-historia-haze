@@ -19,20 +19,25 @@ const groundOf = ({ heights, base }) => {
   for (let turn = 0; turn < 2; turn += 1) { const was = Uint8Array.from({ length: w * h }, (_, n) => out[n * 4 + 3]); for (let y = 1; y < h - 1; y += 1) for (let x = 0; x < w; x += 1) { const l = (x + w - 1) % w, e = (x + 1) % w, a = (y - 1) * w, b = y * w, c = (y + 1) * w; out[(b + x) * 4 + 3] = (was[a + l] + was[a + e] + was[c + l] + was[c + e] + 2 * (was[a + x] + was[c + x] + was[b + l] + was[b + e]) + 4 * was[b + x]) / 16; } }
   return textureOf(out, w, h, THREE.RGBAFormat);
 };
+// How brightly each part is lit at night: as from the air (public/earth/lights.webp), and by a small light where a town of his game lies in the dark there ([[lng, lat, people]]).
+const lampsOf = (lights, towns) => {
+  const { w, h, data } = lights, out = Uint8Array.from(data), at = (x, y) => y * w + ((x + w) % w);
+  for (const [lng, lat, people] of towns) { const x = Math.floor(((lng + 180) / 360) * w), y = Math.max(1, Math.min(h - 2, Math.floor(((90 - lat) / 180) * h))), much = 60 + 150 * Math.min(1, people / 4e6) ** 0.5; for (let i = -1; i < 2; i += 1) for (let j = -1; j < 2; j += 1) { const n = at(x + i, y + j); out[n] = Math.max(out[n], much / (1 + 2.2 * (i * i + j * j))); } }
+  return textureOf(out, w, h, THREE.RedFormat);
+};
 const textureOf = (data, w, h, format) => { const one = new THREE.DataTexture(data, w, h, format); one.wrapS = THREE.RepeatWrapping; one.magFilter = THREE.LinearFilter; one.minFilter = THREE.LinearMipmapLinearFilter; one.generateMipmaps = true; one.anisotropy = 4; one.needsUpdate = true; return one; };
-// Clouds in the first, and in the second the lights of the towns ([[lng, lat, people]]): each a spill of small dots, wider for more people.
-const overOf = (clouds, towns) => {
-  const w = 2048, h = 1024, light = new Float32Array(w * h), dice = sameDice(12), bell = () => (dice() + dice() + dice() - 1.5) / 1.5, out = new Uint8Array(w * h * 4);
-  for (const [lng, lat, people] of towns) { const many = 6 + 60 * Math.min(1, people / 1.2e7) ** 0.7, wide = 1 + 7 * Math.min(1, people / 1.5e7) ** 0.5, x0 = ((lng + 180) / 360) * w, y0 = ((90 - lat) / 180) * h, round = Math.max(0.2, Math.cos((lat * Math.PI) / 180)); for (let n = 0; n < many; n += 1) { const x = (Math.round(x0 + (bell() * wide) / round) + w) % w, y = Math.max(0, Math.min(h - 1, Math.round(y0 + bell() * wide))); light[y * w + x] += 0.35 + 0.5 * dice(); } }
-  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const n = y * w + x, u = (x / w) * clouds.w, v = (y / h) * clouds.h, a = Math.floor(u), b = Math.min(clouds.h - 1, Math.floor(v)), fu = u - a, fv = v - b, down = Math.min(clouds.h - 1, b + 1), at = (i, j, c) => clouds.data[(j * clouds.w + (i % clouds.w)) * 4 + c], soft = (c) => (at(a, b, c) * (1 - fu) + at(a + 1, b, c) * fu) * (1 - fv) + (at(a, down, c) * (1 - fu) + at(a + 1, down, c) * fu) * fv; out[n * 4] = soft(0); out[n * 4 + 1] = Math.min(255, 200 * (0.3 * light[n] + 0.1 * (light[n - 1] + light[n + 1] + light[Math.max(0, n - w)] + light[Math.min(w * h - 1, n + w)]) + 0.06 * (light[Math.max(0, n - w - 1)] + light[Math.max(0, n - w + 1)] + light[Math.min(w * h - 1, n + w - 1)] + light[Math.min(w * h - 1, n + w + 1)])) || 0); out[n * 4 + 2] = soft(1); out[n * 4 + 3] = 255; }
+// Clouds in the first, and high thin ones in the third.
+const overOf = (clouds) => {
+  const w = 2048, h = 1024, out = new Uint8Array(w * h * 4);
+  for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { const n = y * w + x, u = (x / w) * clouds.w, v = (y / h) * clouds.h, a = Math.floor(u), b = Math.min(clouds.h - 1, Math.floor(v)), fu = u - a, fv = v - b, down = Math.min(clouds.h - 1, b + 1), at = (i, j, c) => clouds.data[(j * clouds.w + (i % clouds.w)) * 4 + c], soft = (c) => (at(a, b, c) * (1 - fu) + at(a + 1, b, c) * fu) * (1 - fv) + (at(a, down, c) * (1 - fu) + at(a + 1, down, c) * fu) * fv; out[n * 4] = soft(0); out[n * 4 + 2] = soft(1); out[n * 4 + 3] = 255; }
   return textureOf(out, w, h, THREE.RGBAFormat);
 };
 
 export const createEarth = (maps, towns, size) => {
-  const ground = groundOf(maps), over = overOf(maps.clouds, towns), uniforms = { ground: { value: ground }, over: { value: over }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(1, 0, 0) }, point: { value: 0.001 }, drift: { value: 0 } };
+  const ground = groundOf(maps), over = overOf(maps.clouds), lamps = lampsOf(maps.lights, towns), uniforms = { ground: { value: ground }, over: { value: over }, lamps: { value: lamps }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(1, 0, 0) }, point: { value: 0.001 }, drift: { value: 0 } };
   const material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true, uniforms,
     vertexShader: "varying vec3 to; uniform vec3 eye; void main() { to = position - eye; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-    fragmentShader: `precision highp float; varying vec3 to; uniform sampler2D ground, over; uniform vec3 eye, sun; uniform float point, drift; const float PI = 3.14159265, H = .0048; ${NOISE}
+    fragmentShader: `precision highp float; varying vec3 to; uniform sampler2D ground, over, lamps; uniform vec3 eye, sun; uniform float point, drift; const float PI = 3.14159265, H = .0048; ${NOISE}
       const vec3 AIR = vec3(.17, .40, 1.);
       vec2 where(vec3 n) { return vec2(atan(n.x, n.z) / (2. * PI) + .5, .5 - asin(clamp(n.y, -1., 1.)) / PI); }
       // (Between four points of a map it goes softly, so that close by the map's squares don't show.)
@@ -40,8 +45,11 @@ export const createEarth = (maps, towns, size) => {
       vec3 lin(vec3 c) { return pow(c, vec3(2.2)); }
       // How much of the Sun gets through the air to a point: less, and redder, the lower it stands there.
       vec3 through(float mu, float deep) { return exp(-AIR * vec3(1.35, 1.05, 1.) * deep * .16 / (max(mu, 0.) + .06)) * smoothstep(-.09, .06, mu); }
-      // Towns by night: single lamps, more of them where more people live. k: how many to the size of the Earth, foot: how much of it a point of the picture covers.
-      float lamps(vec3 n, float k, float foot, float town) { float la = asin(clamp(n.y, -1., 1.)); vec2 p = vec2(atan(n.x, n.z) * cos(la), la) * k, i = floor(p); float sum = 0., wide = max(.10, foot * k * .75); for (int m = 0; m < 9; m++) { vec2 g = i + vec2(float(m % 3), float(m / 3)) - 1.; float a = dice(vec3(g, k)), e = dice(vec3(g, k + 3.)); if (a > town * 1.15) continue; vec2 off = p - g - .15 - .7 * vec2(dice(vec3(g, k + 5.)), dice(vec3(g, k + 9.))); sum += exp(-dot(off, off) / (wide * wide)) * (.25 + 1.6 * e * e * e) * (.0145 / (wide * wide)); } return sum; }
+      // The lights of the towns as single lamps, in rows from pole to pole: the brighter a place is, the more of its lamps are lit. Where they are too small to be told apart there are none, and the map's own light is seen.
+      float lampsIn(vec2 uv, float rows, float foot, float much) {
+        float cell = PI / rows, row = floor(uv.y * rows), cols = floor(2. * rows * cos((row + .5) * cell - PI / 2.)) + 1.; vec2 q = vec2(uv.x * cols + dice(vec3(row, 1., 5.)), uv.y * rows), f = fract(q); vec3 id = vec3(floor(q.x), row, rows * .01);
+        float r = max(.09, foot / cell * .75), on = step(dice(id + 7.), much); vec2 off = f - .5 - (.72 - min(.6, r * 1.6)) * (vec2(dice(id), dice(id + 3.)) - .5); return on * (.2 + 1.5 * pow(dice(id + 11.), 3.)) * exp(-dot(off, off) / (r * r)) * min(1., .035 / (r * r)) * smoothstep(.62, .3, r);
+      }
       void main() {
         vec3 d = normalize(to), o = vec3(0.); float b = dot(eye, d), c = dot(eye, eye), in_ = b * b - (c - ${(AIR * AIR).toFixed(6)}); if (in_ < 0.) discard;
         float near = max(0., -b - sqrt(in_)), far = -b + sqrt(in_), hit = b * b - (c - 1.), whole = 0.; if (far < 0.) discard; bool meets = hit > 0. && -b - sqrt(hit) > 0.;
@@ -57,12 +65,21 @@ export const createEarth = (maps, towns, size) => {
           vec3 light = through(mu, 1.) * 1.55, sky = vec3(.05, .1, .2) * smoothstep(-.1, .5, mu); o = colour * (light * max(0., mix(mu, dot(f, sun), land)) * (1. - shadow) + sky);
           vec3 half_ = normalize(sun - d); float rough = mix(700., 120., smoothstep(.0, .02, foot)), wet = (1. - land) * (1. - ice); vec3 wave_ = normalize(n + (vec3(n2, n1, cloudy(n * 900. + 3., 2)) - .5) * .035); float shine = pow(max(0., dot(wave_, half_)), rough) * rough * .0042 + pow(max(0., dot(n, half_)), 34.) * .05; o += light * shine * wet * (1. - shadow) * smoothstep(0., .1, mu) * (.35 + 2. * pow(1. - slant, 4.)); o += vec3(.03, .07, .15) * pow(1. - slant, 4.) * wet * smoothstep(-.05, .3, mu);
           float lumps = soft(over, cu - vec2(up_.x / round_, -2. * up_.y) * .0016, level).r; vec3 white = (light * (.3 + .7 * smoothstep(-.1, .7, mu)) * clamp(.62 + (w.r - lumps) * 5. + (n1 - .5) * .7 + (n2 - .5) * .4, .22, 1.15) * smoothstep(-.06, .18, mu) + sky * .8) * .78; o = mix(o, white, k); o = mix(o, white, thin * (1. - k));
-          float night = smoothstep(.06, -.12, mu), town = night > 0. ? textureLod(over, uv + (vec2(cloudy(n * 240., 4), cloudy(n * 240. + 7., 4)) - .5) * vec2(.006, .009) * fine, max(level, 1.)).g : 0.; if (town > .004) { float broad = pow(town, 1.35) * .75, single = 0.; if (fine > 0.) single = lamps(n, 330., foot, min(.85, town * 1.3)) * .9 + (finer > 0. ? lamps(n, 1300., foot, min(.9, town * town * 1.7 + town * .2)) * finer * .8 : 0.) + broad * .10; o += mix(vec3(1., .56, .22), vec3(1., .72, .42), fine * .6) * mix(broad, single, fine) * night * (1. - k * .85); }
+          // By night: the ground and the clouds by the light of the stars, and the towns.
+          float night = smoothstep(.06, -.12, mu); if (night > 0.) {
+            vec3 dim = mix(vec3(.0016, .0034, .0075), vec3(dot(own, vec3(.3, .5, .2))) * vec3(.034, .044, .062) + vec3(.0012, .0017, .0028), land); dim = mix(dim, vec3(.011, .014, .02), ice); dim = mix(dim, vec3(.0085, .0105, .0145) * (.6 + .8 * w.r), k * .8);
+            float lit = soft(lamps, uv, max(0., log2(foot * 4096. / (2. * PI)))).r, near_ = 1. - smoothstep(.0006, .0022, foot), close_ = 1. - smoothstep(.00012, .0004, foot), much = clamp(lit * mix(1., .35 + 1.3 * cloudy(n * 330., 3), near_), 0., 1.), whole_ = much * much * (.35 + .65 * much);
+            // (From close by a town is its streets: the lamps stand along lines that part and meet, thickest in its middle.)
+            if (close_ > 0.) { float a = cloudy(n * 620. + 5., 3), c_ = cloudy(n * 1500. + 40., 3), street = max(smoothstep(.055, .012, abs(a - .5)), .75 * smoothstep(.06, .012, abs(c_ - .5))); much *= mix(1., .3 + 1. * street + .25 * lit, close_); much = min(much, 1.); }
+            float single = lampsIn(uv, 1500., foot, much * .8) * 1.6 * (1. - .7 * close_) + lampsIn(uv, 4600., foot, much * (.25 + .7 * much)) * 1.7 + lampsIn(uv, 14000., foot, much * (.1 + .8 * much)) * 1.6;
+            o += (dim + (mix(vec3(1., .47, .14), vec3(1., .66, .33), much) * whole_ * mix(1.3, mix(.34, .16, close_), near_) + mix(vec3(1., .6, .24), vec3(1., .82, .56), much) * single * near_) * (1. - k * .75)) * night; }
           whole = 1.; }
         // The air between, and what of the Sun it sends this way.
         float deep = 0., many = 14., path = far - near; vec3 sent = vec3(0.); for (float n = 0.; n < many; n += 1.) { float a = (n + .5) / many; if (meets) a = 1. - pow(1. - a, 2.2); float da = meets ? 2.2 * pow(1. - (n + .5) / many, 1.2) / many : 1. / many; vec3 p = eye + d * (near + path * a); float r = length(p), thick = exp(-(r - 1.) / H) * path * da / H; vec3 lit = through(dot(p, sun) / r, exp(-(r - 1.) / H)); deep += thick; sent += lit * thick * exp(-AIR * deep * .05); }
         // (Looking along the edge the line goes in and out again: the steps are bunched where the air is thickest.)
         float mu_ = dot(d, sun); vec3 veil = exp(-AIR * deep * .042); o = o * veil + sent * AIR * .025 * (.75 + .75 * mu_ * mu_) + sent * vec3(1., .85, .7) * .012 * pow(max(0., mu_), 24.) * 3.;
+        // (Its air glows a little by itself all night: a thin line round the dark side, which is how one sees from space where the Earth ends.)
+        vec3 closest = eye + d * max(0., -b); float past = length(closest), dark = smoothstep(.12, -.25, dot(closest, sun) / past); if (dark > 0.) { float line = (exp(-pow((past - 1.0052) / .0017, 2.)) * .55 + .45 * exp(-max(0., past - 1.) / .004)) * (1. - whole) + (whole > 0. ? .35 * pow(max(0., 1. - (1. - past) / .035), 3.) : 0.); o += vec3(.017, .036, .062) * line * dark; }
         float hold = max(whole, 1. - exp(-deep * .12)); vec3 seen = 1. - exp(-o * 1.75); seen = pow(seen, vec3(1. / 1.9)); seen += (dice(vec3(gl_FragCoord.xy, 3.)) - .5) / 255.; gl_FragColor = vec4(max(seen, 0.), hold);
       }` });
   const shell = new THREE.Mesh(new THREE.SphereGeometry(AIR * 1.02, 64, 40), material); shell.frustumCulled = false; shell.scale.setScalar(size); shell.renderOrder = -5; // (after the stars)
@@ -72,7 +89,7 @@ export const createEarth = (maps, towns, size) => {
     shell, solid,
     // `tall`: how many points the picture is high; `lens`: how wide it sees, top to bottom, in radians.
     set: ({ eye, sun, tall, lens, seconds }) => { uniforms.eye.value.copy(eye).divideScalar(size); uniforms.sun.value.copy(sun); uniforms.point.value = lens / tall; uniforms.drift.value = seconds * 0.000012; },
-    dispose: () => { shell.geometry.dispose(); solid.geometry.dispose(); solid.material.dispose(); material.dispose(); ground.dispose(); over.dispose(); },
+    dispose: () => { shell.geometry.dispose(); solid.geometry.dispose(); solid.material.dispose(); material.dispose(); ground.dispose(); over.dispose(); lamps.dispose(); },
   };
 };
 
