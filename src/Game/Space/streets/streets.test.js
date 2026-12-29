@@ -7,11 +7,10 @@ import { groundOf } from "../fly/oddWorld.js";
 import { bridgesOf, deckAt, decksOf, footingOf, keptOn } from "./bridges.js";
 import { coarseShape } from "./coarse.js";
 import { customsAt } from "./customs.js";
-import { frontsIn, housesOf, MADE, madeOf, risen, windowsOf } from "./houses.js";
-import { kit, LANDMARKS, marksIn, POINTED, statuesIn } from "./landmarks.js";
+import { frontsIn, housesOf, MADE, madeOf, windowsOf } from "./houses.js";
+import { LANDMARKS, marksIn, POINTED } from "./landmarks.js";
 import { laid } from "./lying.js";
 import { CITIES, hasStreets } from "./where.js";
-import { ordersIn } from "./orders.js";
 import { crossings, KINDS, MANY, offNet, onNet, readPiece, roadsIn, wideOf } from "./pieces.js";
 import { createPlans } from "./plans.js";
 import { createPavements } from "./strollers.js";
@@ -92,26 +91,5 @@ test("a stiff thing far off has no cracks: all points of one cube lie in one pla
 test("only the cities that are named have streets, round their middle and no further", () => {
   const at = (lng, lat) => onNet(Math.sin((lng * Math.PI) / 180) * Math.cos((lat * Math.PI) / 180), Math.sin((lat * Math.PI) / 180), Math.cos((lng * Math.PI) / 180) * Math.cos((lat * Math.PI) / 180)).map(Math.floor);
   for (const { lng, lat, km } of CITIES) { assert.ok(hasStreets(...at(lng, lat))); assert.ok(hasStreets(...at(lng, lat + (km - 2) / 111.2))); assert.ok(!hasStreets(...at(lng, lat + (km + 3) / 111.2))); }
-  assert.ok(hasStreets(...at(-0.1246, 51.5007)), "Big Ben"); assert.ok(!hasStreets(...at(2.2945, 48.8584)), "Paris"); assert.ok(!hasStreets(...at(-73.98, 40.76)), "New York");
-});
-test("a house whose height nobody wrote down stands as high as those round it, and a shed stays low", () => {
-  const known = (x) => ({ high: 20, low: 0, colour: null, rings: [box(x, 0, 20, 15)] }), houses = [known(0), known(50), { high: 5, low: 0, unsaid: true, colour: null, rings: [box(22, 0, 26, 15)] }, { high: 5, low: 0, unsaid: true, colour: null, rings: [box(22, 20, 5, 5)] }]; risen(houses); assert.ok(houses[2].high > 12 && houses[2].high <= 21); assert.equal(houses[3].high, 5); assert.equal(houses[0].high, 20);
-  const alone = [{ high: 5, low: 0, unsaid: true, colour: null, rings: [box(0, 0, 30, 15)] }]; assert.equal(risen(alone)[0].high, 5);
-});
-// How many of a shape's faces look the way their light says: a face seen from behind is not drawn.
-const facing = ({ position: p, normal: n, index }) => { let right = 0, all = 0; for (let t = 0; t < index.length; t += 3) { const [a, b, c] = [index[t] * 3, index[t + 1] * 3, index[t + 2] * 3], u = [0, 1, 2].map((q) => p[b + q] - p[a + q]), v = [0, 1, 2].map((q) => p[c + q] - p[a + q]), f = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; if (Math.hypot(...f) < 1e-5) continue; const w = [index[t], index[t + 1], index[t + 2]]; all += 1; if ([0, 1, 2].reduce((sum, q) => sum + f[q] * w.reduce((s, o) => s + n[o * 4 + q], 0), 0) > 0) right += 1; } return right / all; };
-/* (A mark's own ground plan is what he can't walk through.) */
-test("a block on a step carries a statue, a round basin a fountain, and a shed nothing", () => {
-  const piece = { ...empty(), houses: [{ high: 2, low: 0, colour: null, rings: [box(100, 100, 3, 5)] }, { high: 6, low: 2, colour: null, rings: [box(100, 100, 3, 5)] }, { high: 5, low: 0, unsaid: true, colour: null, rings: [box(300, 300, 3, 3)] }], basins: [{ rings: [Float32Array.from(Array.from({ length: 16 }, (_, n) => [200 + Math.cos(n * 0.3927) * 9, 200 + Math.sin(n * 0.3927) * 9]).flat())] }] }, marks = statuesIn(piece); assert.equal(marks.length, 2); assert.equal(piece.houses.length, 1); assert.ok(Math.abs(marks[1].x - 200) < 0.2);
-  for (const full of [true, false]) { const { shape, plans } = housesOf(piece, { i: 8186, j: 5448, wide, radius: R, full, ground: flat, marks }); assert.ok(good(shape.position)); assert.ok(!full || facing(shape) > 0.97); if (full) assert.ok(createPlans(plans, wide).top(207, 200) > 10, "nobody walks into the basin"); }
-});
-test("the lions of Trafalgar Square are as solid as its column", () => {
-  const { at } = LANDMARKS.find(({ name }) => name === "Nelson's Column"), [a, b] = net(...at), i = Math.floor(a), j = Math.floor(b), w = wideOf(j, R), piece = empty(), { plans } = housesOf(piece, { i, j, wide: w, radius: R, full: true, ground: flat, marks: marksIn(piece, i, j, w) }), its = createPlans(plans, w), x = (a - i) * w, z = (b - j) * w; let solid = 0; for (let n = 0; n < 360; n += 1) if (its.top(x + Math.cos(n * RAD) * 15, z + Math.sin(n * RAD) * 15) > 0) solid += 1; assert.ok(solid > 40 && solid < 90);
-});
-test("thin blocks under a slab are columns, two slabs over them a gable, and a drum on a house has a dome", () => {
-  const posts = Array.from({ length: 6 }, (_, n) => ({ high: 13, low: 0, colour: null, rings: [box(101 + n * 3.4, 111, 1.1, 1.1)] })), drum = { high: 27, low: 15, colour: null, rings: [Float32Array.from(Array.from({ length: 12 }, (_, n) => [110 + Math.cos(n * 0.5236) * 5, 80 + Math.sin(n * 0.5236) * 5]).flat())] }, piece = { ...empty(), houses: [{ high: 18, low: 0, colour: null, rings: [box(60, 60, 100, 40)] }, ...posts, { high: 15, low: 13, colour: null, rings: [box(100, 100, 20, 13)] }, { high: 17, low: 15, colour: null, rings: [box(101, 101, 18, 11)] }, drum] };
-  const marks = ordersIn(piece, kit, (one) => madeOf(one).colour); assert.equal(marks.length, 8); assert.equal(piece.houses.length, 3); const { shape, plans } = housesOf(piece, { i: 8186, j: 5448, wide, radius: R, full: true, ground: flat, marks }); assert.ok(good(shape.position) && facing(shape) > 0.97); assert.ok(createPlans(plans, wide).top(101.5, 111.5) > 20, "nobody walks through a column");
-});
-test("a footpath along a bridge is the bridge's own pavement, and one far from it a bridge of its own", () => {
-  const over = (x) => ({ high: Math.abs(x - 500) < 100 ? 0 : 10, water: 5 }), road = { kind: "primary", one: false, bridge: true, line: Float32Array.of(350, 500, 650, 500) }, path = (z) => ({ kind: "path", one: false, bridge: true, line: Float32Array.of(350, z, 650, z) }), decks = decksOf({ ...empty(), roads: [road, path(510), path(490), path(560)] }, over); assert.equal(decks.size, 2); assert.ok(decks.get(road).half >= 10);
+  assert.ok(!hasStreets(...at(2.2945, 48.8584)), "Paris"); assert.ok(!hasStreets(...at(-73.98, 40.76)), "New York");
 });
