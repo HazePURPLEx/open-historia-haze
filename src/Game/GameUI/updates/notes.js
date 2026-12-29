@@ -206,6 +206,22 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // One tower over each grown city of humans (Game/Space/walk/greatTower.js; ground/houses.js says where).
+  {
+    id: "2027-01-great-tower",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [
+      {
+        title: "The great tower",
+        items: [
+          "When your colony grows into a great city under an open sky, a tower rises over it, more than 200 metres high. You see it from every street and on the map.",
+          "Its white ribs spread towards the ground, with rooms behind their windows, four gates, and round landing decks on arms.",
+          "High up is a round room with glass all round. In the evening the whole tower is lit.",
+        ],
+      },
+    ],
+  },
   // Sending a ship by a press on the map (Game/Space/send/), first person and the guns of a fleet (Game/Space/fly/firstPerson.js, convoy.js), and three ships drawn anew.
   {
     id: "2027-01-press-where-it-goes",
