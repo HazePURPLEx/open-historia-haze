@@ -2,7 +2,7 @@
 
 # Alpha's job: test, join, build, send
 
-For whichever Claude takes this over. Alpha is the only one who joins code into `try/editor` and sends versions to the owner's Windows test client. State: 29 December 2026, 19:10 London.
+For whichever Claude takes this over. Alpha is the only one who joins code into `try/editor` and sends versions to the owner's Windows test client. State: 29 December 2026, 20:02 London.
 
 **One Alpha at a time.** Before you begin, make sure the other one has stopped: the owner says so, and the top of [BOARD.md](BOARD.md) says who has the job. When you take over, write that there.
 
@@ -54,14 +54,13 @@ wait; grep -hE '^not ok|^# (pass|fail)' /tmp/a.log /tmp/b.log
 ```
 It takes 20 to 35 minutes. Don't change that checkout while it runs.
 
-**27 known failures. Leave them, and don't change a test to hide them:**
+**26 known failures (27 before 0.0.35). Leave them, and don't change a test to hide them:**
 - 22 language packs, and the institution translations (English only counts)
 - "no secret rules: everything the code tells the AI is on the list…"
 - "only the four that are always on are fixed"
-- "whether somebody is real is never guessed from a name…"
 - "the skip is told the line only where there is someone it could be for"
 
-The last four look for sentences the owner's own commits replaced. Never commit the result of `scripts/rules/build.mjs` for them. "No secret rules" fails always, so it can hide a list that is really out of date: compare what the AI is sent before and after with `scripts/demo/nativeEvents.sh <file>` (pretend AI).
+The last three look for sentences the owner's own commits replaced. Never commit the result of `scripts/rules/build.mjs` for them. "No secret rules" fails always, so it can hide a list that is really out of date: compare what the AI is sent before and after with `scripts/demo/nativeEvents.sh <file>` (pretend AI).
 
 **Then play it** in Chromium: `OH_DATA_DIR=<a copy of a save folder> PORT=5231 node server/server.js`, with a pretend AI on the computer itself. Try what is new, a time skip, and Undo: the save must be exactly as it was. No Firefox and no browser version: the game is for Windows.
 
@@ -95,9 +94,11 @@ good=<last good commit>; now=$(git rev-parse origin/test-client)
 back=$(git commit-tree $good^{tree} -p $now -m "Go back to 0.0.<n>")
 git push origin $back:refs/heads/test-client
 ```
-Look first whether the owner's own commits lie in between: those stay. Mend or `git revert` the fault on `try/editor` by itself. Good ones: `daf5d456e` (0.0.34), `011d232a1` (0.0.33), `396e93bdc` (0.0.32).
+Look first whether the owner's own commits lie in between: those stay. Mend or `git revert` the fault on `try/editor` by itself. Good ones: `eec58fa4e` (0.0.35), `daf5d456e` (0.0.34), `011d232a1` (0.0.33), `396e93bdc` (0.0.32).
 
 ## 9. Traps
+- `git push … | tail` hides a refused push, and `&&` behind it goes on. Push each branch by itself and look at both with `git ls-remote`.
+- Isolde has no ear files yet, so her ears can't be given to other heads (`tools/scene-maker-heads/mixing/ears.py`).
 - The packed app has no `src/` folder. If anything in `server/` or `electron/` imports from `src/`, the client doesn't start.
 - A GitHub release holds 1,000 files. One version is about 300 pieces. If it is many more, the small update fails and everybody gets the whole installer.
 - A player who has seen the top notice is shown nothing under it.
@@ -109,18 +110,16 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-**Out:** Windows 0.0.34, `daf5d456e`. `try/editor` is `30a912eda`, with the same content.
-
-**Being tested, the owner said yes to its list:** the big version, `dd0e1ede5` on `claude/project-thread-smw9wf`, without the new hair. When it passes: send it (section 6). `980f03a33` on `claude/project-thread-licfe3` was a trial with the unfinished hair: don't use it.
+**Out:** Windows 0.0.36, `dd2195f8f`, the big version (`dd0e1ede5` with 0.0.35 and Isolde). `try/editor` is the same commit. `980f03a33` on `claude/project-thread-licfe3` was a trial with unfinished hair: don't use it.
 
 **Waits, not joined. None of it has the owner's yes to a full list yet, unless it says so:**
 | What | Where | State |
 |---|---|---|
 | Alien cities with people in them | `claude/project-thread-ydjn63`, `cb40abc75` (holds PRs 15, 17, 20, 23, 32) | limits said yes to; its list and a full test are still to do |
-| The owner's kept rules count at once on their computer | `claude/project-thread-n8tp6m`, `b850433b2` | needs the two public key lines. It renames things in `locks.js`: look for own edits of the owner's first |
 | Changeable limits, and all AI texts on the rules page | `8d67cf302` (two commits on `011d232a1`) | the owner hasn't seen its list yet |
 | Mends of the test games' faults | `2c4a5b03d` on `claude/project-thread-qd46us`; `59272dd43` and `b1b3b39d2` on `claude/project-thread-n5ytme` | the first is still being checked; then test |
-| Flying the other superweapons; taking control of a fleet at rest | being finished | ask the coordinator for the newest commits |
+| Flying the other nine superweapons | `f62ed0509` on `claude/project-thread-cjojue` | finished; still being checked; the owner hasn't seen its list |
+| Taking control of a fleet at rest | being finished | ask the coordinator |
 | New hair, all 42 styles | `looks/better-hair` | NOT finished. Wait until its Claude says it is |
 | Mixing heads without human ears | PR 37, `0a9e63018` | yes to its limit; can be joined |
 | Glow crab, house hermit, pool slug | PR 38, `609ca903c` | looks passed; clashes in five files; look at the walk again |
