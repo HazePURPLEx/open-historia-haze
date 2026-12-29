@@ -67,6 +67,197 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // The town of the green Liss (Game/Space/cities/) and the stations of seven more peoples (runtime/space/age/races.js STATIONS).
+  {
+    id: "2027-01-stations-of-the-peoples",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "More of the great peoples to visit",
+      items: [
+        "The green Liss have a town high up on the boughs of trees as thick as houses. Meet them, land on their world and walk into it from your ship.",
+        "Meetings have more company: a guard and a scout stand beside Thaleira, a soldier beside Nyvaren, a scholar beside the Ennu and an armoured breaker behind the Orrukai captain.",
+        "Seven more peoples have a station over their home world: the Naiun, the Velune, the green Liss, the Hurn, the Ouranth, the Ordin and the Thrum. Dock there and walk down their streets.",
+        "Some have a place of their own on their station: a Tidemother, a scholar, a cup bearer and a guard of the Liss, a mask maker of the Kessari, and the keeper of the oldest tree of the green Liss.",
+        "In the station of the Ouranth nearly everybody is asleep behind violet glass. A few keep watch, and they are glad of a guest.",
+        "Nobody can talk to the Thrum. On the moon they have hollowed out you can only look round, and they look back.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Three worlds each with one theme (docs/integration/worlds/world-themes.md).
+  {
+    id: "2027-01-three-worlds",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "threeWorlds",
+      scene: "coral",
+      title: "A coral land",
+      lead: "On Tau Ceti III the reefs grow on dry land. Fly there, get out of your ship and walk among them.",
+      sections: [
+        { heading: "What grows there", icon: "leaf", items: ["Table corals as wide as a street, sea fans, horns and pipes, in bone white and coral red.", "Kindle bushes glow like embers after dusk. The Gaper is rare, and there is a fire in its throat."] },
+        { heading: "Woods with open ground", icon: "map", items: ["On green worlds trees and corals stand together in groups now, with open ground between them.", "The more life a world has, the larger its woods grow."] },
+      ],
+    }, {
+      theme: "threeWorlds",
+      scene: "light",
+      title: "Living light",
+      lead: "Eta Cassiopeiae IV is quiet and mossy by day. When the sun goes down everything that lives there begins to shine.",
+      sections: [
+        { heading: "Stay until dusk", icon: "moon", items: ["A light comes on at the end of every thread of the lantern clocks, and the ground lights up under them.", "A cratered moon hangs over it all, large enough to count its lakes."] },
+        { heading: "New in the book of life", icon: "book", items: ["All twelve plants of the coral land and of this one have a page with a picture.", "You can give each of them a name of your own."] },
+      ],
+    }, {
+      theme: "threeWorlds",
+      scene: "works",
+      title: "The lost works",
+      lead: "On Lalande 21185 III robots build, haul and mend all day. Whoever they did it for is long gone, and nobody has told them to stop.",
+      sections: [
+        { heading: "What still goes on", icon: "gear", items: ["Machines as high as towers carry their load to and fro and never set it down.", "Cranes stand over frames that nobody moves into, and carriers drive round and round."] },
+        { heading: "Who you meet", icon: "people", items: ["Nurses go from one empty bed to the next. A guard walks round a pen with nothing in it.", "A row of keepers waits in its docks while one of them looks each over.", "None of them wants anything from you."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // The outermost world of Barnard's Star, all of glass (docs/integration/worlds/exotic-planets.md). Other new worlds and skies of the version after 0.0.32 get their banners here until it has reached players.
+  {
+    id: "2027-01-glass-world",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Land on the Hurn's home world",
+      items: [
+        "Once you have met the Hurn, their world has a ground of its own: red canyons, wide enough to fly through, with walls in bands of stone.",
+        "Land on the floor between the walls or up on the plain, and walk from one into the other.",
+        "The sky is the colour of dust, and dust blows past you along the ground.",
+        "Thornbushes as dark as iron grow there.",
+      ],
+    }, {
+      title: "The glass world",
+      items: [
+        "The outermost planet of Barnard's Star is solid glass now, blue and violet all the way down.",
+        "Land there and look at your feet: you see past cracks and layers of colour deep into the ground, and the sky and its star are mirrored in it.",
+        "Blades of glass stand along the breaks, some taller than a tower. You see through them, and they throw blue shadows.",
+        "On the map and from your ship it is one ball of banded glass.",
+        "Give it air and life, and grass grows between the blades.",
+      ],
+    }, {
+      title: "Better skies on other worlds",
+      items: [
+        "Two stars that touch no longer have a white disc behind them when you fly near their worlds.",
+        "Stars that touch, brown dwarfs, pulsars and the other strange ones now hang in the sky as they are when you come down and when you walk there.",
+        "They used to turn into a plain round sun on the way to the ground.",
+        "The clouds you fly through look like real ones, with flat feet, piled tops and dark sides. They were smooth lumps before.",
+        "The lightning on the thunder world of Barnard's Star is thin and sharp everywhere, without white blots.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // The fighter that flies with the fleets (scripts/space-age/ship-looks/fighter.py). The small things of the version after 0.0.32 get their banners here until it has reached players.
+  {
+    id: "2027-01-fleet-fighter",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Three more ships, built anew",
+      items: [
+        "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
+        "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
+        "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
+        "Size, speed and guns are as before.",
+      ],
+    }, {
+      title: "People walk like people",
+      items: [
+        "People in the cities, harbours and ships of space walk naturally now: the leg they stand on straightens, the heel comes down first, and the arms swing by their sides.",
+        "Heavy people hold their hands clear of their hips, and when somebody stands about, their arms hang loose.",
+        "Nobody loses their feet any more: wide trousers follow each leg, there is a leg under a long dress when somebody runs, and people stand on the raised paving by the towers, not in it.",
+      ],
+    }],
+  },
+  // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
+  // The controls of a ship on its way (Game/Space/fly/FleetFlight.jsx, runtime/space/age/helm.js).
+  {
+    id: "2027-01-take-control",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Take control",
+      items: [
+        "Press your own ship or a fleet while it flies to another planet or another star, then Take control. You sit in it right where it is, on the same day.",
+        "In a fleet you pick which ship you fly. The rest of the fleet stays round you wherever you go.",
+        "Fly anywhere round the Sun, or through the open space between the stars. Let go, and the ship carries on by itself to where it was sent, from where you left it.",
+        "Swap from one ship to another whenever you like: press M for the map, pick the next one, and take control.",
+      ],
+    }, {
+      title: "Two ships, built anew",
+      items: [
+        "The Raptor, the small fighter you can buy, is built anew plate by plate. It stays sharp however near you come, and its pilot sits before lit screens.",
+        "Its tips and rims are orange now, like the marks on your other ships. It flies and shoots just as before.",
+        "The Hurn's warship is hammered iron now: thick scales with embers glowing between them, horns, and a forge on either side.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Suits for whoever is outside where there is no air (docs/integration/worlds/human-look.md).
+  {
+    id: "2026-12-space-suits",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Space suits",
+      items: [
+        "Where there is no air, people work outside in space suits: workers at the mine, pilots on the landing field, guards at the garrison.",
+        "You see their face through the glass, and you can walk up to them and talk.",
+        "The dust on a suit has the colour of the ground there.",
+        "The same suits hang in the lit racks beside the doors.",
+      ],
+      button: "Out you go",
+    }],
+  },
+  // docs/integration/worlds/clothes.md: clothes made from found models. The next sets get their lines here until this one has reached players.
+  // Ordinary evenings with somebody (GameUI/evening/, runtime/talk/evening.js).
+  {
+    id: "2027-01-evenings",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "An evening together",
+      items: [
+        "Spend an evening with your partner or a friend. You see the two of you in a bar or on the sofa: sit down, dance, hug, kiss, or say whatever you like.",
+        "Start one from a date in your week, from somebody's page in People, from the phone, or with Take her out on The Net.",
+        "It works in space too. Talk to somebody you know on a walk through your colony, or to your crew aboard your ship, and press Spend the evening.",
+        "Whether they say yes depends on how close you are. Only what you say to them uses the AI.",
+        "Go to my place takes a partner home with you. Start a scene is now on The bedroom page in People.",
+      ],
+    }, {
+      title: "New clothes in the Editor",
+      items: [
+        "A red top off the shoulder, with black thorns, laces at the side and wide flared sleeves. It is for women, in the Editor under Clothes.",
+        "Dark flared jeans with red panels and worn patches, with a belt and a chain of their own.",
+        "Both come in their own colours. Only you put them on somebody: people the game dresses by itself never wear them.",
+      ],
+    }],
+  },
+  // The faults of the long test games of 0.0.30 (docs/integration/space-age/long-games-mended.md).
+  {
+    id: "2027-01-long-games-mended",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Mended after long games",
+      items: [
+        "A list of people to choose a governor or an admiral from now says what each of them does for you already, and that they would leave it.",
+        "The card of a fleet says one thing about where it is and where it goes. While it still loads, it says on which day it leaves.",
+        "The three who offer to lead a fleet keep their home towns for as long as they offer.",
+        "When a world you make green is finished, you are told so once. Its Builders stop burning fuel and wait there for your next order.",
+        "Research you have no money for stands still from the first day, and nothing of it is done for free.",
+        "The names of flying fleets stay on the screen, clear of their cards, and the words in the space tree are whole beside the Events. The Moon's south pole is no longer smeared from above.",
+        "When somebody opens their mouth wide, a strip of neck no longer shows under the jaw.",
+      ],
+    }],
+  },
   // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.31 get their line here until this one has reached players.
   {
     id: "2026-12-newest-faces",

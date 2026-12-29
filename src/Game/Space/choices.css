@@ -11,6 +11,8 @@
 .oh-choice > .oh-space-tick { margin-top: .5rem; }
 /* (Two small answers after each other stand one under the other, not in one word.) */
 .oh-choice > .oh-win-quiet { display: block; }
+/* (What somebody does now and would leave takes two lines.) */
+.oh-win .oh-choice .oh-win-row > em { flex: 0 1 68%; }
 .oh-standing > div { align-items: center; border-top: 1px solid var(--line, rgba(244, 241, 234, .14)); display: flex; gap: .75rem; justify-content: space-between; padding: .6rem 0; }
 .oh-standing > div > span em { color: var(--soft); display: block; font-size: .85rem; font-style: normal; }
 .oh-standing > div > .oh-win-quiet { flex: none; margin: 0; width: auto; }

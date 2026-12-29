@@ -3,6 +3,7 @@
 // here, out of the place on the globe alone, so that it is the same each time he comes back and wherever he landed. The noise is the one the picture from space is drawn with
 // (fly/planet.js), worked out as a graphics card does it, so that the coasts and hills he saw from up there are the ones he comes down to. Pure.
 import { heightAt } from "../world/worldMaps.js";
+import { canyoned } from "./canyons.js";
 import { bogged, cracked, evens, HUMPS, lies, PATCHES, sinks, wander } from "./bog.js";
 import { broken } from "./plates.js";
 
@@ -51,7 +52,7 @@ export const tables = (ripple, X, Y, Z, fine, { apart, high }) => {
 };
 /** `maps`: { heights, rivers, base } of worldMaps.js; `look`: worldLook.js ({ bars, sea }); `radius`: half across the world, in metres; `airless`: craters all over it (lava has filled those of a molten world, here and in fly/planet.js); `towns`: [{ here(n), at(x, z), sea, high }] of cityGround, whose land it runs into. */
 export const createHeights = ({ maps, look, radius, airless = false, towns = [] }) => {
-  const { heights, rivers, base } = maps, { bars, sea, iced = 1 } = look, hidden = look.veil || 0, white = (r, g, b) => blend([r, g, b], VEILED.map((one, n) => one * (look.veilColour?.[n] ?? 1)), hidden), own_ = look.grows && Object.fromEntries(Object.entries(look.grows).map(([name, text]) => [name, hex(parseInt(text.slice(1), 16))])), dry_ = own_?.dry || DRY, grass_ = own_ ? [own_.open, own_.open] : GRASS, wood_ = own_ ? [own_.thick, own_.thick] : WOOD, beach_ = own_?.shore || (look.shore ? hex(parseInt(look.shore.slice(1), 16)) : BEACH), SNOWS = [white(0.84, 0.89, 0.94), white(0.8, 0.85, 0.9), white(0.88, 0.91, 0.94)], { w, h } = heights, plates = Boolean(look.bog?.lava || look.bog?.ice), pits = plates ? 0 : airless ? 1 : 0.55 * (1 - Math.min(1, bars.water * bars.air * 6)), lakes = smooth(0.3, 0.65, bars.water), lakeFrom = lakes > 0.02 ? mix(1700, 430, lakes) : 1e9, calmer = airless ? 0.55 : 1, wet = bars.water > 0.15;
+  const { heights, rivers, base } = maps, { bars, sea, iced = 1 } = look, hidden = look.veil || 0, white = (r, g, b) => blend([r, g, b], VEILED.map((one, n) => one * (look.veilColour?.[n] ?? 1)), hidden), own_ = look.grows && Object.fromEntries(Object.entries(look.grows).map(([name, text]) => [name, hex(parseInt(text.slice(1), 16))])), dry_ = own_?.dry || DRY, grass_ = own_ ? [own_.open, own_.open] : GRASS, wood_ = own_ ? [own_.thick, own_.thick] : WOOD, beach_ = own_?.shore || (look.shore ? hex(parseInt(look.shore.slice(1), 16)) : BEACH), SNOWS = [white(0.84, 0.89, 0.94), white(0.8, 0.85, 0.9), white(0.88, 0.91, 0.94)], { w, h } = heights, plates = Boolean(look.bog?.lava || look.bog?.ice), pits = plates || look.glass || look.canyons ? 0 : airless ? 1 : 0.55 * (1 - Math.min(1, bars.water * bars.air * 6)), lakes = smooth(0.3, 0.65, bars.water), lakeFrom = lakes > 0.02 ? mix(1700, 430, lakes) : 1e9, calmer = look.glass ? 0.3 : look.canyons ? 0.22 : airless ? 0.55 : 1, wet = bars.water > 0.15;
   const high = new Float32Array(w * h), deep = new Float32Array(w * h); for (let n = 0; n < high.length; n += 1) { high[n] = heightAt(heights.data[n * 4], heights.data[n * 4 + 1]); deep[n] = heights.data[n * 4 + 2] * 10; }
   // (Between four points of a map it goes softly, as in the picture from space.)
   const soft = (map, u, v) => { const x = u * w - 0.5, y = clamp(v * h - 0.5, 0, h - 1.001), i = Math.floor(x), j = Math.floor(y), s_ = x - i, t_ = y - j, s = mix(s_ * s_ * s_ * (s_ * (s_ * 6 - 15) + 10), s_, 0.35), t = mix(t_ * t_ * t_ * (t_ * (t_ * 6 - 15) + 10), t_, 0.35), a = ((i % w) + w) % w, b = (a + 1) % w, r = j * w, q = Math.min(h - 1, j + 1) * w; return mix(mix(map[r + a], map[r + b], s), mix(map[q + a], map[q + b], s), t); };
@@ -69,12 +70,13 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     let more = (n3 - 0.5) * (70 + 760 * wild) * Math.min(1, k / 6000);
     // Ridges, by their own noise: [how far apart, how high]; each finer one lies on the flanks of the last.
     const X = x * radius, Y = y * radius, Z = z * radius; let ridge = 0, size = 1, stands = 1, apart = 2600; for (let n = 0; n < 7 && apart > fine * 1.5; n += 1) { const s = 1 - Math.abs(2 * ripple(X / apart + n * 7.3, Y / apart, Z / apart - n * 3.1)) * 1.9, q = Math.max(0, s) ** 2; ridge += q * size * stands; stands = clamp(q * 1.6, 0, 1); size *= 0.47; apart *= 0.49; }
-    more += (ridge - 0.55) * (24 + 420 * wild);
-    let little = 0; for (const [far, much] of [[170, 7 + 16 * wild], [61, 2.2 + 4 * wild], [19, 0.7], [6.3, 0.2]]) if (far > fine * 1.5) little += ripple(X / far, Y / far, Z / far) * much;
+    more += (ridge - 0.55) * (24 + 420 * wild); if (look.glass) more *= 0.45; // (Glass was poured, and lies in long even swells.)
+    let little = 0; for (const [far, much] of [[170, 7 + 16 * wild], [61, 2.2 + 4 * wild], [19, 0.7], [6.3, 0.2]]) if (far > fine * 1.5) little += ripple(X / far, Y / far, Z / far) * much; if (look.glass) little *= 0.22;
     let pit = 0, dented = 0; if (pits > 0.01) for (const [cells, much, shows] of DENTS) { if ((radius / cells) * 0.5 < fine) break; const dent = dents(x * cells, y * cells, z * cells); pit += dent * (radius / cells) * much * pits; dented += dent * shows; }
     let ground = more * quiet + little * (0.25 + 0.75 * quiet) + pit * (airless ? 1 : quiet), water = -1e9; if (over > 0) { ground = Math.max(ground, -over * 0.75); ground += map; } else ground = map + Math.min(ground, -over * 0.6);
     if (over < 420) water = sea; if (lake > -260) { const level = map - 1.5 - Math.max(0, -lake) * 8; if (level > water) water = level; if (lake > 0) ground = map - 1.5 - Math.min(45, lake * 0.12) + little * 0.2; }
     if (look.tables) ground += tables(ripple, X, Y, Z, fine, look.tables) * smooth(-70, -15, over);
+    let cut = 0; if (look.canyons) { const its = canyoned(ripple, X, Y, Z, ground, map, fine, look.canyons); ground = its.high; cut = its.floor; }
     // (A drowned land, where it isn't too steep for water to lie. Beside its sea and its lakes it goes over into their shores.)
     let flat = look.bog ? (1 - smooth(0.25, 0.55, wild)) * smooth(6, 26, over) * smooth(-40, -140, lake) : 0, less = little * 0.8;
     if (hue) {
@@ -88,6 +90,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
       const edge = 84 - 44 * clamp((bars.air - 0.01) / 0.15, 0, 1) ** 0.6; blend(col, SNOWS[1], smooth(edge, edge + 11, lad + (n2 - 0.5) * 16 + (n1 - 0.5) * 9) * 0.78 * (1 - smooth(-14, 2, temp)) * smooth(0.008, 0.02, bars.air) * iced);
       const cap = mix(80.5, 84.5, bars.warmth) + (n2 - 0.5) * 7; blend(col, SNOWS[2], smooth(cap, cap + 1.6, lad) * smooth(0.004, 0.012, bars.air) * (1 - 0.9 * smooth(0.55, 0.95, bars.warmth) - (bars.warmth > 0.995 ? 0.1 : 0)) * iced); if (wet && over > 0 && over < 110) blend(col, beach_, 0.55 * (1 - over / 110));
     }
+    if (hue && cut > 0) for (let n = 0; n < 3; n += 1) it.hue[n] *= 1 - 0.34 * cut; // (The floor of a canyon is darker than the land over it.)
     for (const town of towns) { const p = town.here(x, y, z); if (!p) continue; const off = Math.hypot(p.x, p.z); if (off > OUT) continue; const level = town.high + town.sea; const its = town.high + town.at(p.x, p.z), far = smooth(IN, OUT, off), rise = look.bog ? Math.ceil((level + 4.5) / look.bog.step) * look.bog.step - level + 0.5 : 5; // (In a drowned land just as high as one of its steps, where pools can lie.)
       // (His city's own land is drowned as well, from a little way off its paving on, and so is what lies between the two.)
       ground = mix(its, ground, far); const shore = level + rise * smooth(SHORE, SHORE + 500, off) - 0.5, raised = off > SHORE && Math.abs(level - water) > 1, filled = raised ? smooth(0, 3, shore - ground) : 0; if (raised) ground = Math.max(ground, shore); water = level;

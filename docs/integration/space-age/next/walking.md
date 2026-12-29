@@ -219,3 +219,7 @@ After jj's model Elysia, a round walled town that floats. `cities/` opens it. It
 - `F` or the button brings him back to his ship where it stands, Esc to the map.
 - Nothing is bought, fought or written down there, and no AI is asked.
 - One more city: a row in `CITIES`, one in `STREETS`, and people in `FOLK`.
+- The town of the green Liss (`walk/bough/`) has a floor with edges: `streets.js` `onFloor` keeps people on it.
+- Stations of the peoples: a row in `STATIONS` (`races.js`) opens a look from `stations/look.js`. `parts` limits what can be done there (the Thrum: only docking). In `FOLK`, `few` is how many are up, `tall` and `skins` change a body, `stands` are those with a place of their own; `inside.test.js` checks that each place is free.
+- `races/lightUp.js`: people in dark places take more light, and a soft one from whoever looks (`LIGHTS` in `stations/aboard.js`, `lights` in `streets.js`).
+
