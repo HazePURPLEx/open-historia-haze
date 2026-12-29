@@ -64,10 +64,13 @@ AROUND = lambda z, c: half(z) + (2 * np.pi - 2 * half(z)) * np.asarray(c, float)
 ROWS, COLS = 34, 132; zl = TOP + (LOW - TOP) * np.linspace(0, 1, ROWS) ** 1.05; cl = np.linspace(0, 1, COLS); Z_, C_ = np.meshgrid(zl, cl, indexing="ij"); W_ = np.zeros_like(Z_); sheet = on(Z_, AROUND(Z_, C_), W_, LOOSE); edge0, edge1 = on(zl, AROUND(zl, 0.0) + 0.012 / field(shape_, zl, 0 * zl), -0.009, LOOSE), on(zl, AROUND(zl, 1.0) - 0.012 / field(shape_, zl, 0 * zl), -0.009, LOOSE)
 p, g = grid(np.concatenate([edge0[:, None], sheet, edge1[:, None]], 1), False); g = facing(p, g, np.stack([0 * p[:, 0], mid(p[:, 2]), p[:, 2]], 1)); piece("robe", p, g, swung(p))
 zf = np.linspace(TOP, LOW, 620); cf = np.linspace(0, 1, 1700); Z_, C_ = np.meshgrid(zf, cf, indexing="ij"); p, g = grid(on(Z_, AROUND(Z_, C_)), False); fine("robe", p, facing(p, g, np.stack([0 * p[:, 0], mid(p[:, 2]), p[:, 2]], 1)), "silk")
+UNROLLED = {}   # (how the cloth lies flat, for bake.py: across, down, and which gore each point is in)
+def unrolled(name, p, r_, gores): q = p.reshape(r_, -1, 3); a = np.pad(np.cumsum(np.linalg.norm(np.diff(q, axis=1), axis=2), 1), ((0, 0), (1, 0))); d = np.pad(np.cumsum(np.linalg.norm(np.diff(q, axis=0), axis=2), 0), ((1, 0), (0, 0))); UNROLLED[name] = np.stack([a, np.repeat(d.mean(1)[:, None], a.shape[1], 1), np.repeat(np.arange(a.shape[1])[None], r_, 0), np.full(a.shape, gores)], -1).reshape(-1, 4)
+unrolled("robe", low["robe"][0][0], ROWS, 9)
 # --- under it, in the opening: deep silk in narrow pleats ---
 UNDER = shape_ - 0.0125; pleat = 0.0042 * np.sin(an * 44)[None] * soft(D_, 0.05, 0.45); UNDER2 = UNDER + pleat; span = lambda z: half(z) + 0.055 / field(shape_, z, 0 * np.asarray(z, float))
 for r_, c_, f, to in ((26, 40, UNDER2, "light"), (420, 620, UNDER2, "fine")):
-    z = np.linspace(TOP, LOW + 0.004, r_); Z_, U_ = np.meshgrid(z, np.linspace(-1, 1, c_), indexing="ij"); p, g = grid(on(Z_, U_ * span(Z_), 0, f), False); g = facing(p, g, np.stack([0 * p[:, 0], mid(p[:, 2]), p[:, 2]], 1)); piece("under", p, g, swung(p)) if to == "light" else fine("under", p, g, "deep")
+    z = np.linspace(TOP, LOW + 0.004, r_); Z_, U_ = np.meshgrid(z, np.linspace(-1, 1, c_), indexing="ij"); p, g = grid(on(Z_, U_ * span(Z_), 0, f), False); g = facing(p, g, np.stack([0 * p[:, 0], mid(p[:, 2]), p[:, 2]], 1)); piece("under", p, g, swung(p)) if to == "light" else fine("under", p, g, "deep"); to == "light" and unrolled("under", p, r_, 2)
 # --- threads and pearls that branch like coral ---
 def sprig(length, bend, depth=0, side=1):
     """One stem from (0, 0) upwards with its branches: [(points (n, 2), thickness)], and the pearls at the tips [(place, size)]."""
@@ -168,4 +171,5 @@ for to, tag in ((low, "low"), (high, "high")):
         save[f"{tag}/{name}/P"], save[f"{tag}/{name}/F"], save[f"{tag}/{name}/S"] = np.concatenate(Ps), np.concatenate(Fs), np.array(S); print(tag, name, n, len(S))
 for name in low: save[f"low/{name}/W"] = np.concatenate(put[name])
 for name in high: save[f"high/{name}/C"] = np.concatenate(tints[name])
+for name, q in UNROLLED.items(): save[f"flat/{name}"] = q
 save["far"] = json.dumps({"robe": 0.007, "under": 0.006, "girdle": 0.010, "strings": 0.003, "clasp": 0.004, "swags": 0.005, "sleeve": 0.0065}); np.savez(out, **save); print("light, all", sum(len(save[f"low/{n}/F"]) for n in low))

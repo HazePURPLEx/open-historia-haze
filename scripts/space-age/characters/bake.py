@@ -25,7 +25,11 @@ for name, which, size in (("skin", lab == 0, 1.0), ("skin", (lab >= 3) & (lab !=
 if "front" in f:   # (the skin round her eyes lies in one piece each, as seen from in front, or its many folds fall into crumbs)
     P_ = V[T]; EYES_ = [np.array(e["iris"]) for e in json.load(open(sys.argv[7]))["face"]["eyes"]]; near_ = [(lab == 0) & (T < n0).all(1) & f["sheet"][T].all(1) & (np.hypot((P_[..., 0] - x_ * 1.03) / 0.031, (P_[..., 2] - z_ - 0.002) / 0.027) < 1).all(1) for x_, z_ in EYES_]; groups["skin"][0] = ("bust", V, T[(lab == 0) & ~near_[0] & ~near_[1]], VN, 1.0); flat = V * [1, 0.35, 1]; [groups["skin"].append(("bust", V, T[k], VN, 1.0, flat)) for k in near_]
 SIZE = json.loads(str(u["sizes"])) if "sizes" in u else {"trousers": 0.36, "boots": 0.62, "coat": 0.86, "belt": 1.0, "sleeveL": 0.8, "sleeveR": 0.8, "handL": 0.62, "handR": 0.62}
-for name in u["names"]: P, F = u[f"low/{name}/P"], u[f"low/{name}/F"]; first, inv = weld(P); groups["skin" if name.startswith("hand") else "wear"].append((name, P, F, normals(P[first], inv[F])[inv], SIZE[name]))
+for name in u["names"]:
+    P, F = u[f"low/{name}/P"], u[f"low/{name}/F"]; first, inv = weld(P); whole = (name, P, F, normals(P[first], inv[F])[inv], SIZE[name]); to = groups["skin" if name.startswith("hand") else "wear"]
+    if f"flat/{name}" not in u: to.append(whole); continue
+    a, d, col, many = u[f"flat/{name}"].T; wide = col.max() + 1; many = int(many[0]); gore = np.minimum(col[F].min(1) * many // (wide - 1), many - 1).astype(int); a = a.reshape(-1, int(wide))
+    for k in range(many): c_ = int((k + 0.5) / many * (wide - 1)); to.append((*whole[:2], F[gore == k], *whole[3:], np.stack([(a - a[:, c_:c_ + 1]).ravel(), 0 * d, -d], 1)))   # (cloth in gores, each in one piece, as a tailor cuts it)
 light, saved = {}, {}
 for g, parts in groups.items():
     a = xatlas.Atlas(); keep = []
