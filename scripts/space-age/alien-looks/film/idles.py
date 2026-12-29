@@ -16,6 +16,11 @@ HOW = {   # look: how far the head turns; bent: how bent the knees stay; fore: h
     "knight": dict(look=10, fore=0.24, lean=0.6, apart=0.10, knees=0.3, nod=0.0),   # (never speaks)
     "othraun": dict(look=10, fore=0.26, lean=0.4, apart=0.13, knees=0.3, nod=0.4, says=[(1.4, 3.6, "L", 0.55, 0.40, 55)]),   # (the staff stays on its side, the free hand speaks once and slowly)
     "oressa": dict(look=13, fore=0.42, lean=0.8, nod=0.6, says=[(1.0, 2.8, "R", 0.50, 0.40, 60), (5.4, 2.0, "L", 0.42, 0.30, 50)]),   # (an empress: little, slow, sure)
+    "orrukai-sergeant": dict(look=18, fore=0.34, lean=0.6, apart=0.09, knees=0.3, nod=1.0, says=[(0.8, 1.6, "R", 0.60, 0.20, 30), (4.4, 1.0, "R", 0.75, 0.05, 10), (6.4, 1.4, "L", 0.40, 0.25, 30)]),   # (short words, a pointing hand)
+    "orrukai-captain": dict(look=13, fore=0.30, lean=0.6, apart=0.09, knees=0.25, nod=0.7, says=[(1.2, 2.6, "L", 0.60, 0.35, 45), (6.0, 1.2, "R", 0.40, 0.10, 10)]),
+    "orrukai-scout": dict(look=26, fore=0.36, lean=0.8, apart=0.05, nod=1.2, says=[(0.6, 1.2, "R", 0.85, 0.30, 40), (3.8, 1.4, "L", 0.70, 0.40, 40), (6.6, 0.9, "R", 0.80, 0.05, 10)]),   # (never still, looks everywhere)
+    "orrukai-woman": dict(look=17, fore=0.28, nod=1.0, says=[(1.0, 2.2, "R", 0.60, 0.40, 50), (5.6, 1.4, "L", 0.45, 0.25, 30)]),
+    "orrukai-breaker": dict(look=12, fore=0.30, lean=0.4, apart=0.06, knees=0.2, nod=0.6, says=[(1.4, 2.0, "L", 0.55, 0.25, 30)]),   # (his bare hand speaks, the machine's hangs)
     "emissary": dict(look=14, fore=0.28, lean=0.4, bow=3, nod=0.9, says=[(0.9, 2.8, "R", 0.60, 0.40, 60), (5.2, 2.0, "L", 0.50, 0.30, 50)]),   # (speaks with open hands, webbed fingers spread)
     "grey": dict(look=8, fore=0.34, lean=0.3, bow=4, nod=0.4, says=[(2.0, 4.0, "R", 0.70, 0.10, 20)])}   # (a hand that rises slowly and stays)
 def idle(b, who, kind):
