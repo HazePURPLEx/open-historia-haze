@@ -1,8 +1,8 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 18:47 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 19:24 London.
 
-- **Commit played:** since 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
+- **Commit played:** since 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
 - **Game B:** the same game with an empire of 2041 put in by `long-game.mjs --who=steady` and `make-game.mjs` (14 colonies, 4 stars, 9 fleets), played on from there.
 - **Game C:** a new game of Rise to Power on `011d232a1`, 1 January 2016, difficulty Hard, strength "The ring wakes".
@@ -12,7 +12,7 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ## Where this stands
 
-**Checkpoint, 18:47 London.** Game A stands at 17 February 2023, in flight beyond the Moon. Game B (2041) stands at 7 August 2046, at Ceres Base. Game C (Robin Vale, Hard) stands at 4 April 2018 with six satellites. Not tried again yet on `011d232a1`: 22 (the walk to the doors was too slow here), 8, 12, 15, 18, 24, 27, 33, 6, 1, 23. Next: the version of `try/editor` that closes at 18:45. `30a912eda` changes only word lists and wasn't built.
+**Checkpoint, 19:24 London.** Game A stands at 17 February 2023, the ship bound for Mars. Game B (2041) stands at 7 August 2046, at Ceres Base. Game C (Robin Vale, Hard) stands at 12 December 2019 with eight satellites; a station needs Orbital Dock first. Not tried again yet: 22 (the walk to the doors was too slow here), 8, 12, 15, 18, 27, 33, 6, 1, 23.
 - **Played through:** see "Played, and right" at the end.
 - **Going on now:** the newest `try/editor`, `011d232a1`: each fault of the list tried again there. Where nothing about it is said under a fault, it hasn't been tried again yet.
 - **Next:** game C on to space; landing on the Earth's land; walking in the cities; wars with fleets against a country.
@@ -70,6 +70,17 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Good:** "Undo last turn" gave 17 February back, with the ship "on the way to Titania", and "Fly on" there puts one back at the controls with no day gone. Tab and "Back to your ship" without "Take it back" is right too.
 - **Expected:** back at the controls, on the same day.
 - **Where it may lie (read, not proven):** whoever points the ship at a world while between worlds is bound for it from then on (`fly/system/inGame.js`), here Uranus, straight behind the mark I followed. "Take it back" seems to bring an older course back into the save than the flight has in mind. Then `again` in `fly/Flight.jsx` (line 153) finds the two unlike and calls `leave("")`, which lets all the days of the journey pass.
+
+### 41. Every world says "On your way, there on 30 March" (2)
+- **Did (A, `e134839c4`, 17 February 2023):** left the Moon by hand and pointed the ship at Mars, then looked at the planets on the map of the Sun.
+- **Happened:** the ship's own card is right: "on its way to Mars, there on 30 March 2023". But the cards of Neptune and of Mars both say "On your way, there on 30 March 2023", and none offers "Go there" any more. With the ship bound for Uranus it was the same date on other cards too.
+- **Expected:** only on the world the ship is bound for. On the others: "Your ship is on its way to Mars", or how to change the way.
+- `Game/Getting/GetInSpace.jsx`, line 24, says it wherever `its.on` is set.
+
+### 42. "You stood on the Moon yourself", without setting foot on it (3)
+- **Did (A, 16 to 17 February 2023):** "Fly to The Moon" for the rescue of fault 13, and flew about from 370 km up.
+- **Happened:** "+6 Fame, You stood on the Moon", and on the Earth's page "17 February 2023, a great day: You stood on the Moon yourself. You can put up a statue for it".
+- **Expected:** that day comes with the first steps, or it reads "You reached the Moon".
 
 ### 6. Research moves on without being paid (2)
 - **Did (A, 31 January 2016, about £2,100 in the bank):** Research, Rocketry, "Research it now" (£1m a year, £178,082 in all). The page says "Your research stands still till you can pay for it". Skipped a week.
