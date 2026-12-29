@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 12:55 London.
+Brought up to date by the Main team, 29 December 2026, 12:59 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -16,13 +16,13 @@ Brought up to date by the Main team, 29 December 2026, 12:55 London.
 | The Earth's cities and streets | `worlds/earth-cities` | HANDED OVER 12:38 |
 | How everything human in space looks: cities, bases, machines | `worlds/human-look` | COMING, don't begin yet |
 | Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | read up now; begin once 0.0.30 is in `try/editor` (not yet) |
-| Special characters from models the owner gives you: make and show the figure | `worlds/characters` | HANDED OVER 12:55 |
+| Special characters from models the owner gives you: choose their people, name, job and place by `WHO-GOES-WHERE.md`, make and show the figure | `worlds/characters` | HANDED OVER 12:55 |
 | Heads, if the owner gives you models of them | see `TO-WORLDS.md` | begun |
 
 Each HANDED OVER job has its starting commit, what is left and the traps in `TO-WORLDS.md`. COMING means the Main team is still finishing its piece.
 
 ## Stays with the Main team
-Versions, joining and testing what joins; mending faults, also those the long test games find; space menus and the big Earth panel; taking control of ships; fleets; ships and flying; race tags; alien people and animals, and who a special character is and where they live; stations already built; the Earth's globe; the rover; the towns of the thirty young peoples.
+Versions, joining and testing what joins; mending faults, also those the long test games find; space menus and the big Earth panel; taking control of ships; fleets; ships and flying; race tags; alien people and animals, and putting special characters into the world; stations already built; the Earth's globe; the rover; the towns of the thirty young peoples.
 
 A third account also adds heads to the Editor. The Worlds team may add those the owner gives it: keys numbered from 51 up, fetch `try/editor` before each push, keep the other account's heads, run `many.py` again. Nobody changes the other account's heads.
 

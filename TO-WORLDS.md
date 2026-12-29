@@ -2,10 +2,17 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 12:59: Who goes where: you choose, without asking
+New on this branch: `WHO-GOES-WHERE.md`. For each people of the game it says how they look, their colours and light, what they wear, who leads them, who exists already or is taken, and which jobs are free. At the top is a short way to choose, with the first example.
+
+The owner wants this to go by itself. You pick people, name, job and place, and never ask the owner for them. If a model fits two, take the better one. If it fits none, leave it out and say so in one line. The owner sees your choice under the picture and says if something should be different.
+
+The message about special characters below is changed to match.
+
 ## 29 December, 12:55: Special characters from the owner's models
 The owner has said yes. When the owner gives you a model of a person for this, for example an elf woman in black leather, make them somebody one can meet in the game. Branch `worlds/characters`, from `claude/project-thread-smw9wf`.
 
-**Who does what:** you make the figure and show it to the owner. The Main team decides their people, name and place, and puts them into the world. So don't change `races.js`, `comes.js`, `onDuty.js` or `homes.js`: write here when one is ready, with the commit, and say what they look good as.
+**Who does what:** you choose their people, name, job and place by `WHO-GOES-WHERE.md`, make the figure and show it to the owner. The Main team puts them into the world. So don't change `races.js`, `comes.js`, `onDuty.js` or `homes.js`: write here when one is ready, with the commit and the line with your choice.
 
 **Before you begin with a model:** it joins only if its author says it is AI-made and its licence allows selling. Write down the maker, the licence and where you saw it. The first rules in `docs/integration/heads/add-a-head.md` count for every face. No copies of people from known games or films.
 
