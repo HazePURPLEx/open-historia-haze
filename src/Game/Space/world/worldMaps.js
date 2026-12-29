@@ -65,7 +65,8 @@ export const loadGiant = async (key) => {
   if (!isGiant(key)) return null; const { strong, dice, ...belts } = beltsOf(key); return { ...(await whirls()), whole: true, belts, dyed: strong, winds: windsOf(dice) };
 };
 // The same one as a small plain picture, for a ball that is drawn as one (globes.js) and for the sky over its moon: { w, h, data (rgb) }; null for those who have none.
-export const loadGiantSkin = async (key, w = 1024, h = w / 2) => (key === "violet" || (isGiant(key) && !CLOUDED[key]) ? once(`small:${key}:${w}`, async () => { const all = await loadGiant(key); return all.belts ? dyedSkin(all, w, h) : smaller(all, w, h); }) : null);
+export const loadGiantSkin = async (key, w = 1024, h = w / 2) => (key === "violet" || (isGiant(key) && !CLOUDED[key]) ? once(`small:${key}:${w}`, async () => smallGiant(await loadGiant(key), w, h)) : null);
+export const smallGiant = (all, w, h) => (all.belts ? dyedSkin(all, w, h) : smaller(all, w, h));
 export const dyedSkin = ({ w: wide, h: tall, data, belts, dyed, winds }, w, h) => {
   const out = new Uint8ClampedArray(w * h * 3), n = Math.max(1, Math.floor(wide / w)), last = belts.rows - 1;
   for (let y = 0; y < h; y += 1) {
