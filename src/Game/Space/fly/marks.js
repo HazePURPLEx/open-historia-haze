@@ -1,17 +1,18 @@
 /*! Open Historia — what he can land at, round the world he flies over © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Over the Earth, his launch site and his stations; anywhere else his colonies and bases there, and the open ground where he has none.
-//   { key (as pilot.js withLanding takes it; "" the Earth's ground), name, lng, lat, dock (a station, over the ground, whoever owns it) and its size (age/stations.js), `ships`: which ship goes round that one (age/races.js), land (which of the world's lands, for the map), `watch`: which ship of a people he has met goes round over it, where it is their home and no station of theirs is there }
+//   { key (as pilot.js withLanding takes it; "" the Earth's ground), name, lng, lat, dock (a station, over the ground, whoever owns it) and its size (age/stations.js), `ships`: which ships go round that one (age/onDuty.js), land (which of the world's lands, for the map), `watch`: which ship of a people he has met goes round over it, where it is their home and no station of theirs is there }
 import { GREAT_HOMES, homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { landsOn } from "../../../runtime/space/age/lands.js";
 import { homesOn } from "../../../runtime/space/age/settled.js";
 import { partyRef } from "../../../runtime/space/age/parties.js";
+import { shipsRound } from "../../../runtime/space/age/onDuty.js";
 import { shipOf } from "../../../runtime/space/age/races.js";
 import { stationsOn } from "../../../runtime/space/age/stations.js";
 import { groundName } from "../../../runtime/space/places.js";
 import { siteOf } from "../../../runtime/space/program.js";
 
 // (Stations go round and round, so where each hangs is ours: some way east of the first place to land at there, one after the other. On a small world they stand further apart.)
-const stationsAt = (world, place, date, from) => stationsOn(world, date, { place }).map((one, n) => ({ key: one.id, name: one.name, size: one.size, ...(one.look ? { look: one.look } : {}), lng: from.lng + (place === "earth" ? 14 + 16 * n : 24 + 40 * n), lat: Math.max(-55, Math.min(55, from.lat + (n % 2 ? -7 : 7))), dock: true, ships: shipOf(one.owner) }));
+const stationsAt = (world, place, date, from) => stationsOn(world, date, { place }).map((one, n) => ({ key: one.id, name: one.name, size: one.size, ...(one.look ? { look: one.look } : {}), lng: from.lng + (place === "earth" ? 14 + 16 * n : 24 + 40 * n), lat: Math.max(-55, Math.min(55, from.lat + (n % 2 ? -7 : 7))), dock: true, ships: shipsRound(world, one, date) }));
 // (The ships of a people keep watch over their home: round their station, or where they have none, over the first ground of it.)
 const watchOver = (world, place, date) => { const owner = homeWorldOf(world, place, date) && GREAT_HOMES[place] ? partyRef("other", GREAT_HOMES[place].people) : ""; return owner && !stationsOn(world, date, { place }).some((one) => one.owner === owner) ? shipOf(owner) : ""; };
 export const landingsOn = (world, place, date) => {

@@ -1,0 +1,7 @@
+/* A superweapon at work, on the whole window (ActFilm.jsx). */
+.oh-act-film { animation: oh-act-film .5s ease-out; background: #030407; inset: 0; overflow: hidden; position: fixed; z-index: 10060; }
+.oh-act-film canvas { display: block; height: 100%; inset: 0; position: absolute; width: 100%; }
+.oh-act-film p { bottom: 1.6rem; color: #f3ead8; font-size: 1.15rem; font-weight: 600; left: 0; margin: 0; position: absolute; right: 0; text-align: center; }
+.oh-act-film .oh-space-go { bottom: 1.1rem; margin: 0; position: absolute; right: 1.4rem; width: auto; }
+@keyframes oh-act-film { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .oh-act-film { animation: none; } }

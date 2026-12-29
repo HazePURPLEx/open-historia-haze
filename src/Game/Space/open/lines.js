@@ -16,7 +16,7 @@ const RIVER = `{float off_=smoothstep(200.,340.,off);if(off_>0.){vec4 to_=vec4($
 /** In the ground's sums: how much each point glows, from where the lava's own surface (walk/lava.js) goes. */
 export const RIVERS_FAR = `${RIVER}
   vec2 q_=g+(mid.ba-.5)*7.+(fine.ba-.5)*1.1;float open_=smoothstep(.62,.40,wide.r*.5+mid.r*.5),gap=mix(.05,.30,open_),skin=smoothstep(gap,gap*.25,plates(q_*.19).x)*(.72+.28*fine.r);
-  lit_=mix(lit_,river*mix(max(skin,.16+.16*fine.g*mid.g+.30*open_),.58+.36*mid.r*(.5+open_),smoothstep(350.,1500.,off)),off_);}}`;
+  lit_=mix(lit_,river*mix(max(skin,.16+.16*fine.g*mid.g+.30*open_),.58+.36*mid.r*(.5+open_),smoothstep(350.,1500.,off))*mix(rafts(q_),1.,smoothstep(700.,2200.,off)),off_);}}`;
 /** The same for a frozen sea (walk/ice.js, plates.js): the cracks of clear ice between its plates, and the shade of the walls where they meet. */
 export const CRACKS_FAR = `{float off_=smoothstep(200.,340.,off);if(off_>0.){vec2 torn=torn_(vRill.x,mid.r+fine.g-1.)*smoothstep(.35,.75,vRill.y);
   ice_=mix(ice_,torn.x*.92,off_);clear_=mix(clear_,mix(beach,leaf,.30+.55*smoothstep(.35,.65,mid.r*.5+wide.r*.5)),off_*smoothstep(300.,1200.,off));wet_*=1.-off_;lit_=mix(lit_,torn.x*.5,off_);c=mix(c,cliff,torn.y*.55*off_*(1.-ice_));}}`;

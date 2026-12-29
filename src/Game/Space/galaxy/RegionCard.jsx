@@ -36,7 +36,7 @@ export function RegionCard({ world, player, when, said, at, go, onTree, onFactio
       {own?.name && own.name !== region.name && <p>{region.name}</p>}
       {own ? <><p>{home ? "The Earth is in it, and every star near it. " : ""}{own.by === "door" ? "You opened a door here on " : own.by === "ark" ? "Your people went out from their colony here on " : "Your people came on from another region on "}<span data-no-translate="">{formatGameDateReadable(own.begun)}</span>.</p>
         <div className="oh-galaxy-share" aria-hidden="true"><i style={{ width: `${Math.max(1, own.share * 100)}%` }} /></div></>
-        : <p>{home ? "The Earth is in it, and every star near it. It begins to fill once your people live at enough other stars." : settled ? "You have a colony here. The rest of it is empty." : been ? "Ships of yours have been here. None of your people live in it." : "Nobody has been here."}</p>}
+        : <p>{home ? "The Earth is in it, and every star near it. It begins to fill once your people live at enough other stars." : settled ? "You have a colony here. The rest of it is empty." : been ? "Ships of yours have been here. None of your people live in it." : theirs ? "None of your people have been here." : "Nobody has been here."}</p>}
       {great.map((one) => <p key={one.key} className="oh-galaxy-prize"><b>{one.name}.</b> {PRIZES[one.key]}{own ? " It is yours." : ""}</p>)}
       {own ? <>
         <Line says="How full">{shareSaid(own.share)}</Line>

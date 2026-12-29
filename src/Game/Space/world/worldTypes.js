@@ -5,6 +5,7 @@ import { madeGround, seedOf } from "../../../runtime/space/age/madeGround.js";
 import { exoticOf, HOME_LOOKS } from "./exotic.js";
 import { FROZEN_SEA } from "../../../runtime/space/age/frozenWorld.js";
 import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
+import { RED_SEA } from "../../../runtime/space/age/redSea.js";
 import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
@@ -53,10 +54,14 @@ export const TYPES = Object.freeze({
 });
 const HOT = Object.freeze([["glowing hot", "ember"], ["scorched", "scorched"]].map(([name, globe]) => Object.freeze({ name, globe }))), HOT_FROM = 480;
 // (Nova Prime has maps of its own, and is like no other. The swamp planet is wet all over, in the colours of worldThemes.js: its animals are lifeWild.js's.)
-// The one giant with a picture of its own, and winds of its own (windsGl.js): it is like no other either. `bare`: no rings; `lean`: how it leans on the map, and `side` where its light comes from near by (exotic.js), so that its eyes are seen; `finds`: what its card says is to be seen there, which speaks of no rings.
+// (`face`: which side of it he sees first, in radians: there the red world shows land and sea, and the thunder world the heart of its lightning.)
+// The one giant with a picture of its own, and winds of its own (windsGl.js): it is like no other either. `moon`: what the moon of it that he lands on looks like (worldMaps.js); `bare`: no rings; `lean`: how it leans on the map, and `side` where its light comes from near by (exotic.js), so that its eyes are seen; `finds`: what its card says is to be seen there, which speaks of no rings.
 export const VIOLET = "p:r165-8:5";
-const violet = Object.freeze({ name: "", globe: "violet", bare: true, lean: -1, side: [-0.62, 0.1, 0.78], finds: Object.freeze(["Moons of its own, dozens of them.", "A storm that would swallow the Earth."]) });
-const kept = new Map([[NOVA, Object.freeze({ ...TYPES.green[0], name: "" })], [SWAMP, one("one great swamp", themeOf(SWAMP).paint, "", themeOf(SWAMP).sea)], [MOLTEN, one("a molten crust", themeOf(MOLTEN).paint, "crust")], [FROZEN_SEA, one("a frozen sea", themeOf(FROZEN_SEA).paint, "cracks")]]);
+const violet = Object.freeze({ name: "", globe: "violet", moon: "silver", bare: true, lean: -1, side: [-0.62, 0.1, 0.78], finds: Object.freeze(["Moons of its own, dozens of them.", "A storm that would swallow the Earth."]) });
+// Three giants from the owner's own models: a thunder world with lightning all through its clouds, a violet one with ghosts of light in it, and a blue one with peach coloured cloud. (Their colours and their lightning: globes.js.)
+const storm = (globe, seed, moon, ...finds) => Object.freeze({ name: "", globe: `${globe}:${seed}`, moon, bare: true, finds: Object.freeze(finds) });
+const OWN = [["p:barnards-star:5", Object.freeze({ ...storm("thunder", 21, "slate", "Lightning that never stops, all through its clouds.", "One heart of white light, wider than the Earth."), face: 1.95 })], ["p:wolf-359:5", storm("wraith", 8, "lilac", "Pale lights that wander through violet cloud.", "Storms with no floor to them.")], ["p:epsilon-indi:3", storm("azure", 5, "cream", "Blue cloud all the way down, with peach coloured banks on it.", "Storms as wide as the Earth.")]];
+const kept = new Map([...OWN, [NOVA, Object.freeze({ ...TYPES.green[0], name: "" })], [SWAMP, one("one great swamp", themeOf(SWAMP).paint, "", themeOf(SWAMP).sea)], [MOLTEN, one("a molten crust", themeOf(MOLTEN).paint, "crust")], [FROZEN_SEA, one("a frozen sea", themeOf(FROZEN_SEA).paint, "cracks")], [RED_SEA, Object.freeze({ ...one("red land", themeOf(RED_SEA).paint, "", themeOf(RED_SEA).sea), face: 1.95 })]]), ALWAYS = kept.size;
 /** How a world that is the home of some people looks: the numbers its ball is drawn with, near by and as a small one, or null for any other world. As worldLook.js barsNow has them. */
 const part = ([air, warmth, water, life]) => Object.freeze({ air: air / 100, warmth: warmth / 100, water: water / 100, life: life / 100 }), worn = new Map(Object.entries(HOME_LOOKS).map(([name, { air, water, haze }]) => [name, Object.freeze({ near: part(air), far: part([Math.max(haze, water ? 24 : 0), 78, water, 0]) })]));
 export const homeBars = (home) => worn.get(home) || null;
@@ -64,5 +69,5 @@ export const homeBars = (home) => worn.get(home) || null;
 export const typeOf = ({ key, kind, warm = 0, twinOf = "", home = "" }) => {
   if (HOME_LOOKS[home]) return HOME_LOOKS[home];
   if (key === VIOLET) return violet; if (kept.has(key)) return kept.get(key); const all = kind === "giant" && warm > HOT_FROM ? HOT : TYPES[kind] || TYPES.rock, it = exoticOf({ key, kind, warm, twinOf }) || all[Math.floor(madeGround({ key, kind }).paint * all.length)];
-  const own = kind === "giant" ? Object.freeze({ ...it, globe: `${it.globe}:${seedOf(key) % 9973}` }) : it; if (kept.size > 3000) kept.delete([...kept.keys()][2]); kept.set(key, own); return own;
+  const own = kind === "giant" ? Object.freeze({ ...it, globe: `${it.globe}:${seedOf(key) % 9973}` }) : it; if (kept.size > 3000) kept.delete([...kept.keys()][ALWAYS]); kept.set(key, own); return own;
 };

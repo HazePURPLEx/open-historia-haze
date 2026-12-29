@@ -3,6 +3,7 @@
 // The frozen world's cracks are drawn by scripts/space-age/ground/frozen-map.py (public/space/worlds/frozen.webp). Pure.
 import { FROZEN_SEA } from "../../../runtime/space/age/frozenWorld.js";
 import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
+import { RED_SEA } from "../../../runtime/space/age/redSea.js";
 import { heightAt, heightTo, loadPicture } from "./worldMaps.js";
 
 const soft = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, CRUST = [[13, 10, 11], [40, 27, 24]], FIRE = [236, 98, 22], VALLEY = 700;
@@ -33,5 +34,7 @@ const frozenMaps = (maps, whole) => {
   for (let n = 0; n < high.w * high.h; n += 1) heights.set(heightTo(middle + (heightAt(heights[n * 4], heights[n * 4 + 1]) - middle) * LEVEL), n * 4);
   return { ...maps, heights: { ...high, data: heights }, base: { w, h, data: base, merc: false } };
 };
-/** The maps a made world has after all: `maps` as madeMaps.js gave them for the world `key`, and for the molten and the frozen one with what runs through them. */
-export const finished = async (key, maps) => (key === MOLTEN ? moltenMaps(maps, await loadPicture("space/worlds/molten.webp")) : key === FROZEN_SEA ? frozenMaps(maps, await loadPicture("space/worlds/frozen.webp")) : maps);
+// (The red world with the blue seas has every map of its own, but for its clouds: scripts/space-age/redsea/bake.py.)
+const redSea = async () => { const [heights, rivers, base] = await Promise.all(["heights", "rivers", "base"].map((name) => loadPicture(`space/worlds/redsea/${name}.webp`))); return { heights, rivers, base: { ...base, merc: false } }; };
+/** The maps a made world has after all: `maps` as madeMaps.js gave them for the world `key`, for the molten and the frozen one with what runs through them, and for the red one its own. */
+export const finished = async (key, maps) => (key === RED_SEA ? { ...maps, ...(await redSea()) } : key === MOLTEN ? moltenMaps(maps, await loadPicture("space/worlds/molten.webp")) : key === FROZEN_SEA ? frozenMaps(maps, await loadPicture("space/worlds/frozen.webp")) : maps);

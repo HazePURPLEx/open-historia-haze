@@ -3,6 +3,7 @@
 // round dish. Nothing stands out of it. It moves by what lies in the trench, which glows a little then. Made in kit.js's frame.
 import * as THREE from "three";
 import { BEAM, BOX, hull, lights, many, plain, shared, workOf } from "../../works/real/kit.js";
+import { comesLater, createTowers } from "./body.js";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 
 // Its size; half the trench's height and how deep it goes; which way the dish looks, how wide it is (radians) and how deep.
@@ -26,7 +27,7 @@ const SKIN = `vec3 q_ = normalize(o); float la = asin(clamp(q_.y, -1., 1.)), lo 
   own += vec3(1., .78, .5) * row_ * step(.45, dice(vec3(floor(lo * 170.), sign(la), 3.))) * .55;`;
 const cap = (a) => Math.asin(a / R);
 // `push` in `set`: how hard it is moving, 0 to 1.
-export const createMoonship = () => {
+export const createMoonship = () => comesLater((order) => {
   const all = shared(), dice = sameDice(58), parts = [], push = { value: 0 }, own = { push }, skinned = (more, what = {}) => { const m = hull(all, { paint: [0.42, 0.43, 0.445], rough: 0.5, metal: 0.42, plates: 1, seams: 0, lamps: 0, grow: "0.", uniforms: own, ...what, more }); m.fragmentShader = m.fragmentShader.replace("void main()", `uniform float push; ${PANELS} void main()`); return m; };
   // The two halves, open where the dish lies.
   const lip = cap(GAP), skin = skinned(`if (dot(normalize(o), ${vec(DISH)}) > ${Math.cos(WIDE).toFixed(6)}) discard; ${SKIN}`), half = Math.PI / 2 - lip;
@@ -49,6 +50,8 @@ export const createMoonship = () => {
   const plate = hull(all, { paint: [0.4, 0.41, 0.425], rough: 0.5, metal: 0.4, plates: 70, seams: 0.5, lamps: 5, grow: "0." }); parts.push(many(BOX(), plate, blocks), many(BEAM(), plate, pipes));
   // Ships at the trench and round it, so small that its size can be seen.
   for (let n = 0; n < 60; n += 1) { const lo = dice() * Math.PI * 2, out = dice() < 0.6 ? 0.012 * dice() : 0.03 + 0.28 * dice() ** 2, y = (dice() - 0.5) * (out < 0.02 ? 0.03 : 0.5 * out + 0.03); docked.push({ at: [Math.cos(lo) * (R + out), y, Math.sin(lo) * (R + out)], size: 0.004 + 0.003 * dice(), tint: dice() < 0.7 ? [0.8, 0.92, 1.1] : [1, 0.7, 0.45] }); }
-  parts.push(lights(all, docked));
-  const work = workOf(all, parts, {}), { set } = work; work.set = ({ push: hard = 0, ...more }) => { push.value = hard; set(more); }; return work;
-};
+  // Gun towers in two rows, over the trench and under it, looking out.
+  const towers = []; for (const one of [1, -1]) for (let n = 0; n < 16; n += 1) { const lo = ((n + (one > 0 ? 0 : 0.5)) / 16) * Math.PI * 2, la = one * (lip + 0.075), w = new THREE.Vector3(Math.cos(la) * Math.cos(lo), Math.sin(la), Math.cos(la) * Math.sin(lo)); if (w.dot(DISH) > Math.cos(WIDE + 0.06)) continue; towers.push({ at: w.clone().multiplyScalar(R - 0.001).toArray(), way: w.toArray(), spin: Math.PI / 2 - lo, size: 0.042 }); }
+  const stood = createTowers(all, towers, { order }); parts.push(stood.group, lights(all, docked));
+  const work = workOf(all, parts, {}), { set } = work; work.set = ({ push: hard = 0, ...more }) => { push.value = hard; set(more); }; return { work, later: [stood] };
+});
