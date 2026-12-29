@@ -31,7 +31,7 @@ export const createMover = ({ ground = () => 0, places = [] } = {}) => {
   const middles = () => { for (const l of links) if (!l.mid && (l.key === "hold" || l.key === "kisshand")) { if (l.key === "hold") pair.meeting(l, a); else pair.handSpot(l, a); pair.middle(l, a); } };
   // Both of them as asked, settled: the pose then holds what is seen.
   const solve = ({ step = true, feet = true, rounds = 1, keep = false } = {}) => {
-    if (!ready()) return; for (const p of pair.b) p.measure(); pair.track = null; pair.feetGive = feet; pair.iterations = 8;
+    if (!ready()) return; for (const p of pair.b) { p.measure(); p.strides = 0; } pair.track = null; pair.feetGive = feet; pair.iterations = 8;
     for (let n = 0; n < rounds; n += 1) { if (n === 0) { for (let i = 0; i < 2; i += 1) { pair.b[i].x.set(pair.base[i]); pair.b[i].trunk(); } middles(); } pair.run(links); if (step) follow(); if (!keep) pair.limbs(); }
     show(); };
   // Feet that are left behind come along: nobody stands on one spot leaning like a plank.

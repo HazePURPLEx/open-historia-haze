@@ -2,7 +2,7 @@
 
 **29 December 2026 · branch `looks/better-moves`, from `try/editor` `51b2c9fbb`.** Ordinary, dressed scenes only. Heads, hair and clothes are not touched.
 
-**Where it stands:** walking is made twice; the owner sent the first try back (29 December: "constipated"). The second waits for his yes. The other four are not begun.
+**Where it stands:** walking is made three times. The owner sent the first try back ("constipated") and called the second "weak but getting better" (29 December). The third waits for his yes. The other four are not begun.
 
 ## The five that look most stiff or wrong
 
@@ -14,27 +14,30 @@
 4. **Sitting at a table, eating:** both hands lie flat on the knees with the fingers spread, and never come to the table. **There is no eating move in the Editor.**
 5. **The hug:** her wrist lies over her own face, his fingers are in her hair with strands through them, and they come close in small steps with bent knees.
 
-## 1. Walking: the second try
+## 1. Walking: the third try
 
-[The first try and now, a film](walking.mp4)
+[The second try and now, a film](walking.mp4)
 
-- **What was wrong with the first try:** only the arms were mended. Below the waist they still shuffled in a squat: no leg ever went behind them, the knees never straightened, and the steps were short and quick, with a foot on the floor for 44 % of the time where a real one is there for 60 %.
-- **Now the step itself is new** (`stridesOf`, `rolled` in `play.js`). As many steps as the pace asks for, each foot on the floor for 61 % of the time, the hips half way between the feet as one lands. The heel lands first, the leg they stand on straightens, and the back foot rolls up on its toes and pushes off.
-- **From the first try:** each arm goes with the other side's foot, hips and shoulders turn a little against each other, the fingers are loose. Held hands, folded arms and hands on hips don't swing, nor arms close beside somebody.
-- `leg()` in `rig.js`: a foot that lands on its heel is no longer tipped onto its toes.
-- Nothing saved changes; saved scenes with a walk in them have the new walk.
+- **First try:** only the arms were mended; the legs still shuffled in a squat.
+- **Second try:** the step itself made new (`stridesOf`, `rolled` in `play.js`): as many steps as the pace asks for, each foot on the floor for more than half of the time, the hips half way between the feet as one lands, heel first.
+- **What was weak in that:** the back leg folded at the knee before it had pushed. And the body's solver (`pair.js`) reckoned the back foot flat while its heel was up, and held the hips up to 8 cm back just then.
+- **Now:** the back leg stays straight until the other foot lands, and then the heel drives up and the foot rolls on over the tip of its toes (`tipped` in `rig.js`), so the shoe folds less. The knee comes through higher. Steps are longer and slower, the hips a little ahead, the chest up, and hips, shoulders and arms go further. The body gives a little as each foot takes the weight.
+- **After turning on the spot** the back foot turns on its ball with them.
+- Held hands, folded arms and hands on hips don't swing, nor arms close beside somebody. Nothing saved changes; saved scenes with a walk in them have the new walk.
 
-| A walk of 3.4 m, him and her | Real, about | Before | First try | Now |
-|---|---|---|---|---|
-| Foot on the floor | 60 % | not measured | 44 % | 61 % |
-| Knee of the leg they stand on, straightest in a stride | 5 degrees | not measured | 20 | 11 |
-| Thigh, furthest back | 10 degrees behind | not measured | 16 in front | upright |
+| A walk of 3.4 m, him | Real, about | Second try | Now |
+|---|---|---|---|
+| Thigh, furthest back | 18 degrees | upright | 13 |
+| Knee, just before the other foot lands | 6 to 14 | 21 to 31 | 9 to 28 |
+| Knee of the leg he stands on, straightest | 5 | 11 | 7 |
+| Length of a step | 75 cm at a brisk pace | 59 cm | 72 cm |
 
-- **Smooth:** in the 60 runs the worst knee jump is 33 mm in a frame, as before; hands 19, from 23.
-- **Speed:** the same, 0.2 to 0.3 ms a frame. Without a graphics card; nothing drawn has changed.
-- **Tests:** 253 near tests pass. `walking.test.js` is new and fails on the old walk and on the first try. The full suite and the Windows client: not run.
-- **Looked at:** four couples, side and front, hand in hand, turning, walking to the sofa.
-- **Weak:** a walk in too much of a hurry (more than about 165 steps a minute), a short way (under 60 cm) and going backwards still have the old small steps. So has coming close for a hug, which belongs to number 5. A thigh doesn't go behind upright, where a real one goes 10 degrees.
+(Real: known figures for a brisk walk, rounded, from memory. A stroll like this one has a little less of everything.)
+
+- **Tests:** 253 near tests pass; `walking.test.js` is new and fails on the old walk and both earlier tries. The full suite and the Windows client: not run.
+- **Speed:** about the same, 0.2 to 0.3 ms a frame. Without a graphics card; nothing drawn has changed.
+- **Looked at:** four couples, long and short skirts, heels, hand in hand, turning, walking to the sofa.
+- **Weak:** a short, hurried walk to a seat (1.5 m in little more than a second, with a turn) has a foot and knee that move more suddenly than before (53 mm in a frame at worst, 30 before). A walk in too much of a hurry for strides, a way under 60 cm and going backwards still have the old small steps. So has coming close for a hug, which belongs to number 5.
 
 ## Tools
 
