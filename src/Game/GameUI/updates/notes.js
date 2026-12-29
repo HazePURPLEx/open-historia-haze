@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The giants of other stars wear whirls in the colours of their own bands (Game/Space/world/windsGl.js).
+  {
+    id: "2027-01-storms-on-the-giants",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Storms on the giants",
+      items: [
+        "Every giant planet round another star now has real whirls and storms, each in its own mixed colours: teal, amber, salmon, slate, fire and more.",
+        "Its bands drift past each other and its storms turn while you watch.",
+        "A giant looks the same on the map, from your ship and from the ground of its moon.",
+      ],
+    }],
+  },
   // The great peoples as they look (Game/Space/races/): the Liss first.
   {
     id: "2027-01-meet-the-liss",
