@@ -291,6 +291,7 @@ const NEW_UPDATES = [
         "The Ordin are machines whose builders are gone. The Thrum have one mind and one hunger.",
         "The Orrukai are soldiers for hire whose world is gone. They sign with anybody who pays, on the same day.",
         "The Naiun live at the bottom of a sea with no shore. Oressa and Othraun rule it together, and both come to see you with their envoy. The Ouranth are far out at the rim, all asleep but one, and never come to anybody: go and see them.",
+        "The great peoples live all round the galaxy now, each with room of its own. Nobody lives in the bright middle.",
         "The others come to you one after another in the years after your first region of the galaxy, or you find their worlds first. When, is on the Rules & AI page.",
       ],
       button: "To the stars",

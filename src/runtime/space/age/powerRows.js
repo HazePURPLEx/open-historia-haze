@@ -14,7 +14,7 @@
 //   front    whom they fight without an end: neither gains a region by it (powerWars.js)
 //
 // The regions are those nearest their home, given out one after the other in the order below, so the map is the same in every game. Nothing is told to the AI. Pure.
-import { besideRegion, REGIONS } from "./galaxyShape.js";
+import { besideRegion, MIDDLE, REGIONS } from "./galaxyShape.js";
 import { GREAT_HOMES, homeOf } from "./homes.js";
 import { regionOfStar, starOf } from "./stars.js";
 import { throwOf } from "./rule.js";
@@ -33,7 +33,7 @@ export const POWER_ROWS = Object.freeze({
     parts: [{ id: "green", regions: 4 }] }),
   ordin: power({ name: "The Ordin", in: "the Ordin", way: "own", warns: 20, begins: false, keeps: 12, most: 8, without: ["people"], good: { people: 0, building: 1.5, ships: 1.7 }, starts: { hurn: 45, liss: 50, kessari: 50, green: 50, thrum: 10 },
     parts: [{ id: "ordin", regions: 8 }] }),
-  thrum: power({ name: "The Thrum", in: "the Thrum", way: "own", warns: 0, begins: false, keeps: 22, most: 4, alone: true, front: "ordin", good: { people: 1.4, building: 1.4, ships: 1.4 }, starts: { ordin: 5, hurn: 5, liss: 5, kessari: 5, green: 5 },
+  thrum: power({ name: "The Thrum", in: "the Thrum", way: "own", warns: 0, begins: false, keeps: 22, most: 4, alone: true, front: "ordin", good: { people: 1.4, building: 1.4, ships: 1.7 }, starts: { ordin: 5, hurn: 5, liss: 5, kessari: 5, green: 5 },
     parts: [{ id: "thrum", regions: 4 }] }),
 });
 export const POWER_IDS = Object.freeze(Object.keys(POWER_ROWS));
@@ -60,7 +60,7 @@ export const richIn = (n) => FAR_GOODS.find((good) => richesOf(n)[good] === RICH
 let opening = null;
 /** Who holds what as it begins: { hurn: { dhorn: [regions], … }, … }. */
 export const beginsWith = () => {
-  if (opening) return opening; const taken = new Set(closedRegions()), all = {};
+  if (opening) return opening; const taken = new Set([...closedRegions(), ...REGIONS.filter(({ n }) => n <= MIDDLE).map(({ n }) => n)]), all = {};
   for (const [id, { parts }] of Object.entries(POWER_ROWS)) {
     const home = homeRegion(id), near = REGIONS.map(({ n }) => n).filter((n) => n === home || !taken.has(n)).sort((a, b) => regionsApart(home, a) - regionsApart(home, b) || a - b); all[id] = {};
     // (Each part takes the nearest that is left, and then what lies nearest to that: so a house is one piece of the map.)
