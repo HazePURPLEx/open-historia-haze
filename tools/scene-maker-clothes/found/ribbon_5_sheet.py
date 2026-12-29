@@ -1,6 +1,6 @@
 """The skirt as one clean sheet of cloth: what is seen of the model's pleats from outside, without the cloth folded in behind them. Folded double and treble it came out through itself when she sat; its picture is still taken from the model"""
 from pv import *; from scipy.ndimage import gaussian_filter1d as g1, median_filter, gaussian_filter, map_coordinates
-s=np.load('s1.npz'); P,T=s['P'],s['T']; M=360; top=P[:,1].max()-.0015; ys=np.linspace(top,P[:,1].min()+.001,130); th=(np.arange(M)+.5)/M*2*np.pi; U=np.c_[np.sin(th),np.cos(th)]
+s=np.load('s2.npz'); P,T=s['P'],s['T']; M=360; top=P[:,1].max()-.0015; ys=np.linspace(top,P[:,1].min()+.001,130); th=(np.arange(M)+.5)/M*2*np.pi; U=np.c_[np.sin(th),np.cos(th)]
 cy=np.array([[P[m][:,0].min()/2+P[m][:,0].max()/2,P[m][:,2].min()/2+P[m][:,2].max()/2] for m in(abs(P[:,1]-y)<.012 for y in ys)]); cx,cz=g1(cy[:,0],8),g1(cy[:,1],8)
 O=np.array([[cx[j]+u[0]*.6,ys[j],cz[j]+u[1]*.6] for u in U for j in range(len(ys))]); D=np.array([[-u[0],0,-u[1]] for u in U for j in range(len(ys))]); f,d,_,_=Rays((P,T)).run(O,D); r=np.where(f>=0,.6-d,np.nan).reshape(M,-1)
 # only the near side: a ray that slips past the hem goes on to the far wall

@@ -12,7 +12,7 @@ Needs `requirements.txt` one folder up, and `xatlas`. Run in an empty folder, no
 
 The second set, Shadow Rogue, whose model was one body in six closed pieces: `rogue_1_read.py model.glb`, `rogue_2_thin.py`, `rogue_3_boots.py`, `rogue_4_body.py`, then `rogue_5_make.py` with `top`, `bottom`, `shoes` and `over`.
 
-The third, Moonlit Ribbon Couture, one body with a pleated skirt: `ribbon_1_cut.py model.glb` (tells top and skirt apart), `ribbon_2_hem.py` (cuts them along smooth lines), `ribbon_3_fit.py`, `ribbon_4_sheet.py` (the skirt as one sheet of cloth), then `ribbon_5_make.py` with `top` and `bottom`.
+The third, Moonlit Ribbon Couture, one body with a pleated skirt: `ribbon_1_cut.py model.glb` (tells top and skirt apart), `ribbon_2_hem.py` (cuts them along smooth lines), `ribbon_3_fit.py`, `ribbon_4_close.py` (thin cloth that lies on her, a clean back, the waistband closed), `ribbon_5_sheet.py` (the skirt as one sheet of cloth), then `ribbon_6_make.py` with `top` and `bottom`.
 
 Steps 1 to 5 are particular to a garment only in their numbers. `make.py` and `fitv.py` are for any garment.
 
@@ -34,8 +34,10 @@ What went wrong and what mended it:
 - The back of a flare keeps a little of the thigh's bone, so that it hangs when the knee bends.
 - A torn hem or waistband is cut off along one smooth line, with the edge turned in.
 - Which side is the outer one is asked of the part of the body it lies on (`facing`): under an arm a sleeve's cloth looked like the lining of the ribs.
-- A pleated skirt of double, folded cloth tore through itself on a chair. `ribbon_4_sheet.py` makes it anew as one sheet with pleats; the model is then only the source of its picture (`sheet` in `make.py`).
+- A pleated skirt of double, folded cloth tore through itself on a chair. `ribbon_5_sheet.py` makes it anew as one sheet with pleats; the model is then only the source of its picture (`sheet` in `make.py`).
 - A wide skirt's bones follow the share the thighs have at that height, or the thighs come through it when sitting.
 - A top under a skirt is cut a little below the waistband, or a full waist shows a gap.
+
+- White cloth pushed out of a body follows every bump of the back and looks stained in the lamps. `ribbon_4_close.py` lays one taut smooth piece over it. A model's cloth is also 6 mm thick at our size, which looks padded: thinned to 3 to 4.
 
 After it: a `painted` row in `people/names.js`, the key at the end of its sheet in `page/stills/cells.js`, `node tools/scene-maker-cast/tiles.mjs top.<key>`, a line in the update notice and in the catalogue (add only your own lines: a rebuild rewrites thousands), a line in `CREDITS.md`.

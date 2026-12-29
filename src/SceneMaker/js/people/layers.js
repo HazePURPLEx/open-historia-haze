@@ -104,6 +104,12 @@ export const above = (pair, pos, P, N, gap = .004) => {
   for (let k = 0; k < n; k++) { let m = 0, x = 0, y = 0, z = 0; for (const e of near[k]) { const q = over[e * 2 + 1] * 3; m += most[e]; x += N[q]; y += N[q + 1]; z += N[q + 2]; } if (!m) continue; m /= near[k].length * (Math.hypot(x, y, z) || 1); const o = over[k * 2] * 3; pos[o] += x * m; pos[o + 1] += y * m; pos[o + 2] += z * m; }
   return true;
 };
+/** A wide skirt hangs from the waist: standing and walking it goes only partly with the thighs in it, or its hem would jump up over the one in front and hang in points beside it. `part`: how much of the way its hem goes with them; `sat` (0 to 1): how far they sit, when it goes all the way. `legs`: which bones are a leg's; `root`: the bone of the hips, which has the rest. */
+export const hanging = ({ I, W }, legs, root, part, sat) => {
+  const J = I.slice(), V = W.slice();
+  for (let o = 0; o < J.length; o += 4) { let leg = 0, all = 0; for (let c = 0; c < 4; c++) { all += W[o + c]; if (legs[I[o + c]]) leg += W[o + c]; } if (!leg) continue; const share = leg / all, k = 1 - (1 - part) * (1 - sat) * share * share; let free = all; for (let c = 0; c < 4; c++) if (legs[I[o + c]]) { V[o + c] = Math.round(W[o + c] * k); free -= V[o + c]; } else free -= W[o + c]; let to = -1; for (let c = 0; c < 4; c++) if (W[o + c] && I[o + c] === root) to = c; if (to < 0) for (let c = 0; c < 4; c++) if (!W[o + c]) { to = c; J[o + c] = root; V[o + c] = 0; break; } if (to < 0) for (let c = 0; c < 4; c++) if (!legs[I[o + c]]) to = c; if (to >= 0) V[o + to] += free; }
+  return { I: J, W: V };
+};
 /** The weight of a cape on wide short sleeves: they lie closer round the arms (from `a` to `b`, left and right), by `much` of what they stand off. `share`: how far each point is the left and the right arm's (0 to 1), so that nothing breaks at the shoulder. */
 export const weighed = (pos, share, arms, much = .45) => {
   arms.forEach(([a, b], side) => { const D = b.map((v, c) => v - a[c]), L = Math.hypot(...D), of = share[side], out = (o) => { const k = ((pos[o] - a[0]) * D[0] + (pos[o + 1] - a[1]) * D[1] + (pos[o + 2] - a[2]) * D[2]) / L / L, v = [0, 1, 2].map((c) => pos[o + c] - a[c] - D[c] * k); return [v, Math.hypot(...v)]; }, near = []; for (let i = 0; i < of.length; i++) if (of[i] > .9) near.push(out(i * 3)[1]); if (!near.length) return; const least = near.sort((p, q) => p - q)[near.length * .1 | 0];

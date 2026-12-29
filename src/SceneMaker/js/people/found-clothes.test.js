@@ -1,6 +1,6 @@
 // Clothes from found models: who may be put in them by chance (nobody), and how they lie over and under others (layers.js overBelt, intoCuff).
 import assert from "node:assert/strict"; import test from "node:test";
-import { Tie } from "./figure.js"; import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { intoCuff, overBelt, pairUp, weighed } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
+import { Tie } from "./figure.js"; import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { hanging, intoCuff, overBelt, pairUp, weighed } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
 
 const painted = ["him", "her"].flatMap((who) => Object.entries(WARDROBE[who]).flatMap(([kind, rows]) => rows.filter((r) => r.painted).map((r) => [who, kind, r.key])));
 test("only the player puts them on somebody: not a name, not a portrait, not an AI", () => {
@@ -36,4 +36,9 @@ test("a thick stiff thing keeps its shape: what lies near each other goes the sa
 test("under a cape a wide short sleeve lies closer round the arm, level, and nothing breaks at the shoulder", () => {
   const n = 40, r = (k) => .05 + .03 * Math.sin(k / 19 * Math.PI), pos = tube(20, n, (k, a) => [.2 + Math.cos(a) * r(k), 1.4 - k * .01, Math.sin(a) * r(k)]), was = pos.slice(), share = Float32Array.from(pos.subarray(0, pos.length / 3), (_, i) => Math.min(1, Math.floor(i / n) / 8)), none = new Float32Array(share.length); weighed(pos, [share, none], [[[.2, 1.4, 0], [.2, 1.1, 0]], [[-.2, 1.4, 0], [-.2, 1.1, 0]]]);
   const far = (P, i) => Math.hypot(P[i * 3] - .2, P[i * 3 + 2]); for (let i = 0; i < share.length; i += 1) { assert.ok(Math.abs(pos[i * 3 + 1] - was[i * 3 + 1]) < 1e-6); assert.ok(far(pos, i) <= far(was, i) + 1e-6 && far(pos, i) > .0499); if (i >= n) assert.ok(Math.abs((far(was, i) - far(pos, i)) - (far(was, i - n) - far(pos, i - n))) < 4e-3, "a step"); if (i < n) assert.ok(Math.abs(far(pos, i) - far(was, i)) < 1e-6); } assert.ok(far(was, 10 * n) - far(pos, 10 * n) > .008);
+});
+test("a wide skirt hangs from the waist while they walk, and goes all the way with the thighs when they sit", () => {
+  const legs = [false, true, true, false], sk = { I: Uint8Array.from([0, 1, 0, 0, 1, 2, 0, 0, 3, 1, 0, 0]), W: Uint8Array.from([255, 0, 0, 0, 155, 100, 0, 0, 205, 50, 0, 0]) }, of = ({ I, W }, v, on) => [0, 1, 2, 3].reduce((s, c) => s + (on(I[v * 4 + c]) ? W[v * 4 + c] : 0), 0), leg = (r, v) => of(r, v, (b) => legs[b]);
+  const walk = hanging(sk, legs, 0, .45, 0), sat = hanging(sk, legs, 0, .45, 1), half = hanging(sk, legs, 0, .45, .5); assert.deepEqual([...sat.W], [...sk.W]); assert.deepEqual([...sat.I].filter((_, i) => sat.W[i]), [...sk.I].filter((_, i) => sk.W[i]));
+  for (const r of [walk, sat, half]) for (let v = 0; v < 3; v += 1) assert.equal(of(r, v, () => true), 255); assert.equal(leg(walk, 0), 0); assert.ok(Math.abs(leg(walk, 1) - 115) < 3 && of(walk, 1, (b) => b === 0) > 130, "its hem goes not quite half the way"); assert.ok(leg(half, 1) > leg(walk, 1) && leg(half, 1) < 255); assert.ok(leg(walk, 2) > 45, "by the hips hardly anything changes");
 });
