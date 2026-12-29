@@ -220,7 +220,7 @@ const NEW_UPDATES = [
       items: [
         "By day the ground throws sunlight back up, so you can see the faces of people who stand in the shade, on every world you walk on.",
         "The landing field is lit from mast to mast at night.",
-        "Walls are cast from the ground they stand on, in the same few colours everywhere: white and grey plates, small orange marks, thin blue light.",
+        "Walls are cast from the ground they stand on, with white and grey plates, small orange marks and thin blue light. Your cities have the same colours from above, with cargo, rovers and trees between the houses.",
         "Hedges have leaves, no two plants by a door are alike, and windows mirror the houses across the street.",
         "Factories, water works, power plants, laboratories and garrisons have gates, pipes, cranes, lamps and yards with rovers and cargo.",
         "Farms grow real wheat and vegetables you can walk between, and the shipyard has a hull on its slip inside scaffolds.",
