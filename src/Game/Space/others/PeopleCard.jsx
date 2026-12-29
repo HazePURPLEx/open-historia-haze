@@ -18,6 +18,7 @@ import { HurnCard } from "./HurnCard.jsx";
 import { LissTalk } from "./LissTalk.jsx";
 import { FaceToFace } from "../races/FaceToFace.jsx";
 import { moodWord, pointsSaid, WHY } from "./peopleSaid.js";
+import { PowerLife } from "./PowerLife.jsx";
 import "../factions.css";
 import "./others.css";
 
@@ -92,6 +93,7 @@ function LissCard({ world, player, when, said, go, onLife }) {
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     <Council {...{ world, player, when, said }} />
     <Treaty {...{ world, when, said, now }} />
+    <PowerLife {...{ world, when, go }} id={LISS} self="the Liss" />
     {heard.length > 0 && <article>
       <small>What they told you</small>
       {heard.map(({ on, says }) => <p className="oh-space-news" key={on}><em data-no-translate="">{daySaid(on)}</em>{`${says.slice(0, 1).toUpperCase()}${says.slice(1)}.`}</p>)}

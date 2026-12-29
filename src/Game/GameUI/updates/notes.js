@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The great peoples live by themselves (runtime/space/age/powers.js).
+  {
+    id: "2027-01-a-living-galaxy",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The Liss and the Hurn live their own lives",
+      items: [
+        "They farm, mine and make fuel, trade with each other, sign treaties and go to war, whether or not you do anything about it.",
+        "Their pages show what they have in store and what it costs there, how many warships they have, and what they think of each other, with every reason.",
+        "Who holds which region of the galaxy is on the map in their colours, once you have met them.",
+        "A war is announced a year ahead. You see its fleets set off, the star they fight over and the day they fight, and hear who won and what each side lost.",
+        "What the Liss ask for a trade follows their own prices. After a bad harvest food from them costs you more.",
+        "A lost war can cost whoever sits on the throne of the Hurn the oaths of their houses.",
+      ],
+    }],
+  },
   // The great peoples as they look (Game/Space/races/): the Liss first.
   {
     id: "2027-01-meet-the-liss",

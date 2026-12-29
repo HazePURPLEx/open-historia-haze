@@ -5,7 +5,7 @@ import { addGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
 import { monthsOn, withKnown } from "./others.js";
 import { mindOf, answerOf } from "./powerMinds.js";
-import { beginsWith, CLOSED, homeRegion, POWER_IDS, POWER_ROWS } from "./powerRows.js";
+import { beginsWith, closedRegions, homeRegion, POWER_IDS, POWER_ROWS } from "./powerRows.js";
 import { fightsOpen, fleetsSeen, heldSeen, holderOf, partShips, powerDials, powerSeen, powersOn, powersPart, withoutTreaties, withPartShips } from "./powers.js";
 import { ageOf, withAge } from "./record.js";
 import { throneOn } from "./throneHurn.js";
@@ -41,7 +41,7 @@ test("ten years in one skip, in months and through the save come to the same", (
 
 test("150 years: nobody is gone, nobody has it all, and no number runs away", () => {
   let wars = 0, months = 0; const { world: end, rows } = alone(met(), 150, (state, on) => {
-    const every = all(state); assert.equal(new Set(every).size, every.length, "one region, one holder"); for (const n of every) assert.ok(!CLOSED.has(n) || POWER_IDS.some((id) => homeRegion(id) === n));
+    const every = all(state); assert.equal(new Set(every).size, every.length, "one region, one holder"); for (const n of every) assert.ok(!closedRegions().has(n) || POWER_IDS.some((id) => homeRegion(id) === n));
     for (const id of POWER_IDS) { assert.ok(Object.values(state.who[id].parts)[0].regions.includes(homeRegion(id)), "never a home"); for (const { ships } of Object.values(state.who[id].parts)) assert.ok(Number.isInteger(ships) && ships >= 0); for (const much of Object.values(state.who[id].store)) assert.ok(much >= 0 && much < 1e5); for (const [part, { ships }] of Object.entries(state.who[id].parts)) assert.ok(state.fleets.reduce((sum, one) => sum + (one.of === id ? one.by[part] || 0 : 0), 0) <= ships, "no fleet has more than there are"); }
     if (on.endsWith("-01")) { months += 1; wars += state.wars.length ? 1 : 0; }
   });

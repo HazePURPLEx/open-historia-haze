@@ -32,9 +32,9 @@ const at = (n) => REGIONS[n - 1];
 export const regionsApart = (a, b) => { const p = at(a), q = at(b), x = p.column - q.column, y = p.row - q.row; return (Math.abs(x) + Math.abs(y) + Math.abs(x + y)) / 2; };
 export const besides = (n) => besideRegion(at(n)).map((one) => one.n);
 export const homeRegion = (id) => regionOfStar(starOf(homeOf(id)));
-const SUN_REGION = REGIONS.find(({ column, row }) => column === 0 && row === 0).n;
-// Nobody spreads into the Sun's own region, or one with the home of a great people.
-export const CLOSED = Object.freeze(new Set([SUN_REGION, ...Object.keys(GREAT_HOMES).map((place) => regionOfStar(starOf(place)))]));
+// Nobody spreads into the Sun's own region, or one with the home of a great people. (Worked out when it is first asked for: homes.js may still be on its way in while this file is read.)
+let closed = null;
+export const closedRegions = () => (closed ||= Object.freeze(new Set([REGIONS.find(({ column, row }) => column === 0 && row === 0).n, ...Object.keys(GREAT_HOMES).map((place) => regionOfStar(starOf(place)))])));
 
 /** How much a region gives of each of the goods, 1 as the middling one: every region is rich in one of them, fair at one, and poor in one. Always the same. */
 const RICH = [1.7, 1, 0.5], given = new Map();
@@ -47,7 +47,7 @@ export const richIn = (n) => FAR_GOODS.find((good) => richesOf(n)[good] === RICH
 let opening = null;
 /** Who holds what as it begins: { hurn: { dhorn: [regions], … }, … }. */
 export const beginsWith = () => {
-  if (opening) return opening; const taken = new Set(CLOSED), all = {};
+  if (opening) return opening; const taken = new Set(closedRegions()), all = {};
   for (const [id, { parts }] of Object.entries(POWER_ROWS)) {
     const home = homeRegion(id), near = REGIONS.map(({ n }) => n).filter((n) => n === home || !taken.has(n)).sort((a, b) => regionsApart(home, a) - regionsApart(home, b) || a - b); all[id] = {};
     // (Each part takes the nearest that is left, and then what lies nearest to that: so a house is one piece of the map.)

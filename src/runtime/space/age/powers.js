@@ -19,7 +19,7 @@ import { regionName } from "./galaxy.js";
 import { hasMet, monthsOn, othersOf } from "./others.js";
 import { ageOf, told, withAge } from "./record.js";
 import { answerOf, atWar, mindOf, pairOf, treatyOf, warOf } from "./powerMinds.js";
-import { beginsWith, CLOSED, GOOD_NAMES, POWER_IDS, POWER_ROWS } from "./powerRows.js";
+import { beginsWith, closedRegions, GOOD_NAMES, POWER_IDS, POWER_ROWS } from "./powerRows.js";
 import { keepsOf, monthsOf, needsOf, nextRegion, priceOf, regionsOfPower, shipsOfPower, withBuilt, withMonth } from "./powerGoods.js";
 import { ruleOf, throwOf, withVoiceMark } from "./rule.js";
 import { sidesOf, starName, whySaid, withFight, withFights, withWarMonth, withWarnings, wouldFight } from "./powerWars.js";
@@ -61,7 +61,7 @@ const once = (state, date, dials, his, tell) => {
     }
   }
   for (const id of Object.keys(state.who)) for (const on of Object.keys(state.who)) if (id !== on) wouldFight(state, id, on, date, dials, tell);
-  const held = new Set(Object.values(state.who).flatMap(regionsOfPower)), free = (n) => !held.has(n) && !CLOSED.has(n) && !his.has(n);
+  const held = new Set(Object.values(state.who).flatMap(regionsOfPower)), free = (n) => !held.has(n) && !closedRegions().has(n) && !his.has(n);
   for (const [id, now] of Object.entries(state.who)) {
     withBuilt(id, now, dials);
     // (A bad year for one of the three goods, till the next 1 January.)
@@ -96,7 +96,7 @@ const metAny = (world, date) => othersOf(world).filter(({ id, met }) => POWER_RO
 /** The world with them in the save, where he has met one of them. */
 export const withPowers = (world, date) => { if (ageOf(world).powers) return world; const met = metAny(world, date); if (!met) return world;
   // (A region his people were in already is his. The one with their home in it he shares with them.)
-  const state = { ...structuredClone(unmet(world, date, powerDials(world))), seed: met }, his = ageOf(world).regions; for (const now of Object.values(state.who)) for (const one of Object.values(now.parts)) one.regions = one.regions.filter((n) => !his[n] || CLOSED.has(n));
+  const state = { ...structuredClone(unmet(world, date, powerDials(world))), seed: met }, his = ageOf(world).regions; for (const now of Object.values(state.who)) for (const one of Object.values(now.parts)) one.regions = one.regions.filter((n) => !his[n] || closedRegions().has(n));
   return withAge(world, () => ({ powers: state }));
 };
 
@@ -122,6 +122,8 @@ export const holderOf = (world, n, date) => { const state = powersOn(world, date
 /** The regions of all he has met: [{ id, regions }]. */
 export const heldSeen = (world, date) => (metAny(world, date) ? Object.entries(powersOn(world, date).who).filter(([id]) => hasMet(world, id, date)).map(([id, now]) => ({ id, regions: regionsOfPower(now) })) : []);
 const seesWar = (world, date) => ({ by, on }) => hasMet(world, by, date) || hasMet(world, on, date);
+/** The wars there are, as far as he knows either side. */
+export const warsSeen = (world, date) => (metAny(world, date) ? powersOn(world, date).wars.filter(seesWar(world, date)) : []);
 /** Their fleets on the way, or at a star they fight over, as far as he knows either side. */
 export const fleetsSeen = (world, date) => { if (!metAny(world, date)) return []; const state = powersOn(world, date), wars = state.wars.filter(seesWar(world, date)); return state.fleets.filter((one) => wars.some(({ id }) => id === one.war)).map((one) => ({ ...one, name: hasMet(world, one.of, date) ? POWER_ROWS[one.of].name : "" })); };
 /** The battles that are about to be fought where fleets have met: [{ war, star, by, sides }]. */
