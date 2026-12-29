@@ -4,7 +4,7 @@
 // Another world with pictures laid out the same way can have a Globe by a list like this one.
 const FROM = `${import.meta.env?.BASE_URL || "/"}earth/globe/`;
 export const EARTH_LOOK = Object.freeze({
-  world: `${FROM}world.webp`, sky: `${FROM}sky-water-lights.webp`,
+  world: `${FROM}whole.webp`, sky: `${FROM}sky-water-lights.webp`,
   // Which pieces there are, a row of 32 from the west for each 11.25° from the north down: the rest is sea.
   pieces: Object.freeze([
     "......111111111.111.11..11......",

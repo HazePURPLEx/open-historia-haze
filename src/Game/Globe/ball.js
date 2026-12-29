@@ -31,6 +31,8 @@ void main(){
     vec2 uv=vec2((turn+lng)/(2.*PI)+.5,.5-lat/PI);float slant=max(.04,dot(n,-d)),foot=to/lens/sqrt(slant),level=max(0.,log2(foot*8192./(2.*PI)));
     vec3 g=textureLod(world,uv,level).rgb;float water=smoothstep(.35,.65,third(uv,1.,max(0.,level-1.)));
     if(near>0.){vec2 p=vec2(fract(uv.x)*32.,uv.y*16.);float layer=floor(texelFetch(index,ivec2(p),0).r*255.+.5);if(layer<${PIECES}.){vec3 fine=textureLod(pieces,vec3(fract(p),layer),max(0.,log2(foot*32768./(2.*PI)))).rgb;g=mix(g,fine,fade[int(layer)]*near);}}
+    // (The sea from near: evened out over sea alone, or the squares its picture was packed in show.)
+    if(near>0.&&water>.02){vec4 sea=vec4(0.);for(float i=0.;i<16.;i+=1.){float r=9.*sqrt((i+.5)/16.),w=i*2.39996;vec2 q=uv+r*vec2(cos(w),sin(w))/vec2(8192.,4096.);sea+=vec4(textureLod(world,q,1.5).rgb,1.)*max(.0001,third(q,1.,0.)-.4)*exp(-r*r/50.);}g=mix(g,sea.rgb/sea.a,water*near);}
     float mu=dot(n,sun);vec3 own=g*g*1.55;{float l=dot(own,vec3(.3,.55,.15));own*=1./(1.+max(0.,l-.22)*1.5);}own=mix(own,own*vec3(1.06,1.,.86),(1.-water)*.6);
     vec3 light=through(mu,1.)*1.6,up=vec3(.05,.1,.2)*smoothstep(-.12,.5,mu)+vec3(.010,.014,.024);
     float cloud=cover>0.?third(uv,0.,max(0.,level-1.))*cover:0.,shade=cover>0.?third(uv+vec2(-.0011,-.0014),0.,max(0.,level-.4))*cover:0.;

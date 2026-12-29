@@ -26,7 +26,7 @@ if a[0]=='world':
     n=(n-n.mean())/n.std(); lat=(90-(np.arange(H)+.5)/H*180)[:,None]; ice=np.clip((lat+n*1.6-79)/2.5,0,1); ice=(ice*ice*(3-2*ice))[...,None]*wet
     c=c*(1-ice)+np.array([.86,.89,.92],np.float32)*ice*(.94+.03*np.clip(n,-2,2)[...,None]); wet=wet*(1-ice)
     out=np.dstack([np.clip(c*255,0,255),wet*255]).astype(np.uint8)
-    Image.fromarray(out[...,:3]).save(OUT+'/world.webp',quality=90,method=6)
+    Image.fromarray(out[...,:3]).save(OUT+'/whole.webp',quality=90,method=6)
     cl=np.fromfile('tex/clouds.rg',np.uint8).reshape(H,W,2)[...,0]; tw=np.fromfile('tex/towns.r',np.uint8).reshape(2048,4096)
     m=np.dstack([cv2.resize(cl,(4096,2048),interpolation=cv2.INTER_AREA)]*3); 
     # one picture above the other two: clouds, water, the towns' lights

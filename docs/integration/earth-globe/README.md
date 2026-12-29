@@ -21,7 +21,11 @@ Menu, Globe shows the whole Earth as a ball. Turn it, zoom from orbit down to a 
 - `public/earth/globe/`, 21 MB; made by `scripts/globe/`.
 
 ## Tests
-See the end of this page.
+- All test files, in two halves: the 27 known failures and one of mine (a file called `world.webp` read as a part of the world's record in `projection.test.js`); the file has another name now and that test passes.
+- `src/Game/PoliticalMap/onBall.test.js` is new: the ball's sums there and back, over the poles and round the Pacific.
+- Played in the built game with a war between Egypt and Libya under way, in Chromium without a graphics card.
+- One step of a turn takes the page 8 ms from far off and 2 ms from near; it was 138 ms before the countries were kept from being painted anew.
+- AI requests: unchanged. Nothing here touches what is sent; read in the diff, not captured.
 
 ## Players see
 Notice `2027-01-earth-globe`.
