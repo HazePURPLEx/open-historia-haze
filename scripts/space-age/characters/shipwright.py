@@ -24,7 +24,8 @@ def facing(p, g, middle): n = np.cross(p[g[:, 1]] - p[g[:, 0]], p[g[:, 2]] - p[g
 sp, sf = one_skin([(P, F[(P[F][..., 2] > 0.95).all(1)]), (VP, VF)], ([-0.75, -0.30, 0.95], [0.75, 0.25, 1.62])); sX = (lambda d, i: (np.r_[own, vown][i] * (1 / (d + 0.002))[..., None]).sum(1) / (1 / (d + 0.002)).sum(1)[:, None])(*cKDTree(np.r_[P, VP]).query(sp, k=6)); sp = stood(sp, sX)
 past = np.max([(sp - o["e"]) @ o["down"] / o["long"] - 9 * (np.sign(sp[:, 0]) != np.sign(o["e"][0])) for o in SHAPE.values()], 0); a_ = sX[:, ARMS].sum(1); use = ((past[sf] < 1.03) | (a_[sf] < 0.5)).all(1) & ((sp[sf][..., 2].min(1) > 1.095) | (a_[sf].min(1) > 0.6)) & (sp[sf][..., 2].max(1) < 1.545) & ~((np.hypot(sp[sf][..., 0], sp[sf][..., 1] + 0.01) < 0.062) & (sp[sf][..., 2] > 1.47)).any(1)
 p, f, X = used(sp, sf[use], sX); p = eased(p, f, 6, 0.5, inner(p, f)); a_ = X[:, ARMS].sum(1); flat = eased(p, f, 60, 0.5, inner(p, f)); valley = soft(np.abs(p[:, 0]), 0.075, 0.03) * soft(p[:, 1], -0.05, -0.09) * soft(p[:, 2], 1.28, 1.34) * (1 - soft(p[:, 2], 1.45, 1.49)); p = p + (flat - p) * (0.85 * valley)[:, None]; base = p + normals(p, f) * 0.0042; base = eased(base, f, 3, 0.5, inner(p, f))
-FV, FT, FL = f_["V"], f_["T"], f_["lab"]; worn = FT[FL == 2]; hers = tree(FV, worn); rim_e = np.sort(np.r_[worn[:, [0, 1]], worn[:, [1, 2]], worn[:, [2, 0]]], 1); re_, rc = np.unique(rim_e, axis=0, return_counts=True); border = np.unique(re_[rc == 1]); near_border = cKDTree(FV[border])
+FV, FT, FL = f_["V"], f_["T"], f_["lab"]; worn = FT[FL == 2]; m_ = FV[worn].mean(1); strip = (np.abs(m_[:, 0]) > 0.105) & (m_[:, 1] > -0.055) & (m_[:, 2] < 1.45); hers = tree(FV, worn[~strip]);   # (a strip of the sawn edge runs through under her arms: that goes)
+rim_e = np.sort(np.r_[worn[:, [0, 1]], worn[:, [1, 2]], worn[:, [2, 0]]], 1); re_, rc = np.unique(rim_e, axis=0, return_counts=True); border = np.unique(re_[rc == 1]); near_border = cKDTree(FV[border])
 mid = lambda z: np.interp(z, [0.99, 1.12, 1.25, 1.40, 1.5], [-0.045, -0.040, -0.035, -0.040, -0.03])
 known = np.zeros(len(base), bool); D = np.zeros_like(base)
 for i in np.flatnonzero((base[:, 2] > 1.33) & (base[:, 2] < 1.505) & (a_ < 0.9)):   # (along the ray from the middle of her body: where her plates lie there)
@@ -33,7 +34,7 @@ for i in np.flatnonzero((base[:, 2] > 1.33) & (base[:, 2] < 1.505) & (a_ < 0.9))
     q = np.array(h[0]); known[i] = True; D[i] = q - d * 0.0032 - base[i]
 E = edges(f); w = 1 / np.maximum(np.linalg.norm(base[E[:, 0]] - base[E[:, 1]], axis=1), 5e-4); A = coo_matrix((np.r_[w, w], (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(len(base),) * 2).tocsr(); step = np.median(1 / w); size = (step / 0.055) ** 2 * np.asarray(A.sum(1)).ravel() / 4; hold = size + (np.where(a_ > 0.6, 1e3, 0) + 1e3 * soft(base[:, 2], 1.505, 1.535)) * (~known); free = np.flatnonzero(~known); fx = np.flatnonzero(known); D[free] = splu((diags(np.asarray(A.sum(1)).ravel() + hold) - A).tocsr()[free][:, free].tocsc()).solve(A[free][:, fx] @ D[fx]); print("under her plates", known.sum(), "moved by up to", np.linalg.norm(D[known], axis=1).max().round(3), "median", np.median(np.linalg.norm(D[known], axis=1)).round(4))
 base = base + D; base = eased(base, f, 4, 0.5, inner(p, f) * ~known)
-bare_ = lambda p, f: f[~((p[f][..., 2] > 1.472) & (np.abs(p[f][..., 0]) < 0.115) & (p[f][..., 1] < 0.03)).any(1)]   # (her own collar is there)
+bare_ = lambda p, f: f[~((p[f][..., 2] > 1.472) & (np.abs(p[f][..., 0]) < 0.088) & (p[f][..., 1] < 0.03)).any(1)]   # (her own collar is there)
 short = lambda p, f: bare_(p, f)[(np.max([(p - o["e"]) @ o["down"] / o["long"] - 9 * (np.sign(p[:, 0]) != np.sign(o["e"][0])) for o in SHAPE.values()], 0)[bare_(p, f)] < 0.975).all(1)]; q, g = lighter(base, f, 8600); g = short(q, g); d, i = cKDTree(base).query(q, k=4); w = 1 / (d + 1e-4); piece("bodice", q, g, (X[i] * w[..., None]).sum(1) / w.sum(1)[:, None]); fine("bodice", base - normals(base, f) * 0.0008, (lambda g: g[(a_[g] < 0.12).all(1)])(short(base, f)), "hide"); fine("bodice", base - normals(base, f) * 0.0008, (lambda g: g[(a_[g] >= 0.12).any(1) & (a_[g] < 0.6).all(1)])(short(base, f)), "sea"); fine("sleeves", base, (lambda g: g[(a_[g] > 0.45).any(1)])(short(base, f)), "sea"); of_arm = (lambda t: lambda q: a_[t.query(q)[1]])(cKDTree(base))
 # --- her plates, on down to the waist ---
 torso = tree(*used(base, f[(a_[f] < 0.45).all(1)])[:2]); NZ, NA = 150, 720; zs = np.linspace(1.100, 1.560, NZ); an = np.linspace(-np.pi, np.pi, NA, endpoint=False); R = np.full((NZ, NA), np.nan)
@@ -48,14 +49,16 @@ wrapped = lambda a: (np.asarray(a) + np.pi) % (2 * np.pi) - np.pi; SEAMS = [(np.
 z_, a__ = np.meshgrid(np.linspace(1.104, 1.555, 420), np.linspace(-np.pi, np.pi, 1700, endpoint=False), indexing="ij"); away_ = np.minimum(edge_a(z_, a__) * 0.125, np.min([np.abs(z_ - level(l, a__)) for l in LEVELS], 0)); puff = 0.0022 * (1 - np.exp(-away_ / 0.0065)); pl = on_trunk(z_, a__, 0.0006 + puff); n1, n2 = z_.shape; g_, h_ = grid(pl); keep = on(z_, a__).ravel(); h_ = facing(g_, h_, np.stack([0 * z_, mid(z_), z_], -1).reshape(-1, 3)); fine("bodice", g_, h_[keep[h_].all(1)], "pearl")
 near_her = cKDTree(np.r_[FV[worn].mean(1), FV[worn].reshape(-1, 3)])
 def runs(z, a, thick, name="bodice"):   # (a bead along a line on her trunk, wherever there are plates)
-    k = on(z, a) & (near_her.query(on_trunk(z, a, 0.0012))[0] > 0.008); s = np.flatnonzero(np.diff(np.r_[0, k.astype(int), 0]))
+    k = on(z, a) & (near_her.query(on_trunk(z, a, 0.0012))[0] > 0.0042); s = np.flatnonzero(np.diff(np.r_[0, k.astype(int), 0]))
     for a0, a1 in zip(s[::2], s[1::2]):
         if a1 - a0 > 6: cord(name, on_trunk(z[a0:a1], a[a0:a1], 0.0012), off_trunk(z[a0:a1], a[a0:a1]), thick, False)
 for s, low_ in SEAMS: z = np.linspace(max(1.105, float(ends_at(s, low_))), 1.50, 260); runs(z, np.full(260, s), 0.0017)
 from skimage.measure import find_contours
 for q in find_contours(np.pad(open_, ((0, 0), (0, 0))), 0.5):   # (round the armholes)
-    z, a = np.interp(q[:, 0], np.arange(NZ), zs), an[0] + q[:, 1] * (an[1] - an[0]); k = (z < 1.485) & (z > 1.12)
-    if k.sum() > 30: z, a = [gaussian_filter1d(v[k], 3) for v in (z, a)]; cord("bodice", on_trunk(z, a, 0.0012), off_trunk(z, a), 0.0022, False)
+    z, a = np.interp(q[:, 0], np.arange(NZ), zs), an[0] + q[:, 1] * (an[1] - an[0]); k = (z < 1.485) & (z > 1.12) & (near_her.query(on_trunk(z, a, 0.0012))[0] > 0.0042)
+    z, a = [gaussian_filter1d(v, 3) for v in (z, a)]; e_ = np.flatnonzero(np.diff(np.r_[0, k.astype(int), 0]))
+    for a0, a1 in zip(e_[::2], e_[1::2]):
+        if a1 - a0 > 15: cord("bodice", on_trunk(z[a0:a1], a[a0:a1], 0.0012), off_trunk(z[a0:a1], a[a0:a1]), 0.0022, False)
 for l in LEVELS: a = np.linspace(-np.pi, np.pi, 1400); runs(level(l, a), a, 0.0017)
 # Where the bust was sawn a gold edge runs along it.
 S_ = {}; [S_.setdefault(int(x), []).append(int(y)) for a, b in re_[rc == 1] for x, y in ((a, b), (b, a))]
@@ -71,10 +74,10 @@ for s in S_:
 loops = [FV[l] for l in loops if np.linalg.norm(np.diff(FV[l], axis=0), axis=1).sum() > 0.12]; print("edges of the bust", [(len(l), l.min(0).round(2).tolist(), l.max(0).round(2).tolist()) for l in loops])
 FN = normals(FV, FT); nt = cKDTree(FV[np.unique(worn)]); ni = np.unique(worn)
 for l in loops[:1]:   # (the sawn edge itself; the others lie under her hair)
-    l = np.roll(l, -int(np.argmax(l[:, 1])), 0); l = l[~((l[:, 1] > 0.045) & (l[:, 2] < 1.52)) & (l[:, 2] < 1.50) & ~((l[:, 1] > -0.055) & (l[:, 2] < 1.45)) & (of_arm(l) < 0.35)]; s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(l, axis=0), axis=1))]; m = max(12, int(s[-1] / 0.006)); L = np.stack([np.interp(np.linspace(0, s[-1], m), s, l[:, k]) for k in range(3)], 1); ring_ = np.linalg.norm(l[0] - l[-1]) < 0.02; L = gaussian_filter1d(L, 1.6, axis=0, mode="wrap" if ring_ else "nearest"); L = L[:-1] if ring_ else L; ring_ = ring_ and np.linalg.norm(L[0] - L[-1]) < 0.02; N = FN[ni[nt.query(L)[1]]]; N = gaussian_filter1d(N, 3, axis=0, mode="wrap" if ring_ else "nearest"); N /= np.linalg.norm(N, axis=1, keepdims=True); 
+    l = np.roll(l, -int(np.argmax(l[:, 1])), 0); l = l[~((l[:, 1] > 0.045) & (l[:, 2] < 1.52)) & (l[:, 2] < 1.50) & ~((l[:, 1] > -0.055) & (l[:, 2] < 1.45)) & (of_arm(l) < 0.55)]; s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(l, axis=0), axis=1))]; m = max(12, int(s[-1] / 0.006)); L = np.stack([np.interp(np.linspace(0, s[-1], m), s, l[:, k]) for k in range(3)], 1); ring_ = np.linalg.norm(l[0] - l[-1]) < 0.02; L = gaussian_filter1d(L, 1.6, axis=0, mode="wrap" if ring_ else "nearest"); L = L[:-1] if ring_ else L; ring_ = ring_ and np.linalg.norm(L[0] - L[-1]) < 0.02; N = FN[ni[nt.query(L)[1]]]; N = gaussian_filter1d(N, 3, axis=0, mode="wrap" if ring_ else "nearest"); N /= np.linalg.norm(N, axis=1, keepdims=True); 
     cord("rim", L, N, 0.0026, ring_, light=6)
 # --- a guard on each shoulder, two plates one over the other, that hides where the bust was sawn ---
-m_ = FV[worn].mean(1); covered = [np.flatnonzero(FL == 2)[(m_[:, 2] < 1.53) & ((of_arm(m_) > 0.35) | ((np.abs(m_[:, 0]) > 0.105) & (m_[:, 1] > -0.055) & (m_[:, 2] < 1.45)))]]; hers_and = tree(np.r_[base, FV], np.r_[f, worn + len(base)])
+covered = [np.flatnonzero(FL == 2)[strip]]; hers_and = tree(np.r_[base, FV], np.r_[f, worn + len(base)])
 for s, side in ((1, "L"), (-1, "R")):
     c0 = np.array([s * 0.118, 0.012, 1.470]); side_ = unit(np.array([s, 0, 0.16])); fwd = np.array([0, -1.0, 0]); up = np.cross(fwd, side_); up = up if up[2] > 0 else -up   # (from inside the shoulder: t 0 over the top .. 1 down the arm, u -1 back .. 1 front)
     aim = lambda t, u: (lambda e, b: np.cos(b)[..., None] * (np.cos(e)[..., None] * side_ + np.sin(e)[..., None] * up) + np.sin(b)[..., None] * fwd)(np.radians(78 - 112 * np.asarray(t, float)), np.radians(66 * np.asarray(u, float) * (1 - 0.10 * np.asarray(t, float))) + 0.05)
