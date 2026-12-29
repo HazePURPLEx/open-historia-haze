@@ -13,8 +13,8 @@ const near = STARS.flatMap(({ key }) => worldsRound(key)), far = [1, 2, 8, 14, 1
 const GREEN = { air: 0.96, warmth: 0.88, water: 0.78, life: 0.64 }, wild = new URL("../../../../public/space-age/wild/", import.meta.url);
 
 test("they live only on worlds with a theme, where something lives in the open, and on nobody's home world", () => {
-  let some = 0; for (const ball of all) { const { plants, beasts } = wildOn(ball.key), life = livingOn(ball.key); if (!plants.length) { assert.equal(beasts.length, 0); continue; } some += 1; assert.ok(life.level && !life.dark && !exoticKey(ball), ball.key); assert.ok(plants.every(({ on }) => on.includes(ball.kind))); assert.equal(new Set(keys(plants)).size, plants.length); }
-  assert.equal(some, 1); for (const place of [...homeWorlds(), "p:tau-ceti:3", "mars", "moon", "earth", ""]) assert.deepEqual(wildOn(place), { plants: [], beasts: [] });
+  let some = 0; for (const ball of all) { const { plants, beasts } = wildOn(ball.key), life = livingOn(ball.key); if (!plants.length) { assert.equal(beasts.length, 0); continue; } some += 1; assert.ok(life.level && (!life.dark || wildOn(ball.key).dark) && !exoticKey(ball), ball.key); assert.ok(plants.every(({ on }) => on.includes(ball.kind))); assert.equal(new Set(keys(plants)).size, plants.length); }
+  assert.equal(some, 2); for (const place of [...homeWorlds(), "p:tau-ceti:3", "mars", "moon", "earth", ""]) assert.deepEqual(wildOn(place), { plants: [], beasts: [] });
 });
 test("the swamp planet has its own animals, the same each time", () => {
   const { plants, beasts } = wildOn(SWAMP); assert.ok(beasts.length > 3 && plants.length > 3 && !keys(beasts).includes("beetle")); assert.equal(wildOn(SWAMP), wildOn(SWAMP));

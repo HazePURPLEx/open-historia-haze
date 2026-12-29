@@ -4,6 +4,7 @@
 // They stand in the book of life like everything else there (lifeFound.js), and before the rest, for they are seen from above. None of them hurts anybody.
 // firsOn(place, bars): how thick firs stand there, 0 to 1. They are brought from the Earth to a world he makes green. Pure: no AI, no clock.
 import { exoticKey } from "./exotic.js";
+import { FROZEN_SEA } from "./frozenWorld.js";
 import { homeWorlds } from "./homes.js";
 import { lifeOf } from "./life.js";
 import { starWorld } from "./stars.js";
@@ -20,7 +21,7 @@ export const WILD = Object.freeze([
   plant(4, "egg", "Shellbloom", 3, ["green", "sea", "rock"], "Lilac petals round one pink bud. The bud lights up at dusk, and small things fly round it until dawn."),
   plant(5, "orb", "Lamp thistle", 2.5, ["green", "sea", "rock"], "A blue globe in a coat of thorns, with smaller ones on stalks above it. Each globe is a drop of water with something bright living in it."),
   plant(6, "fingers", "Reachweed", 2, ["green", "sea", "rock"], "Soft orange fingers that comb the wind for dust and eat what they catch. It grows on ground where nothing else will."),
-  plant(7, "crystals", "Glassroot", 1.5, ["green", "sea", "rock"], "It draws salt out of the ground and lays it down in clear blades, which light up from below at night."),
+  plant(7, "crystals", "Glassroot", 1.5, ["green", "sea", "rock", "ice"], "It draws salt out of the ground and lays it down in clear blades, which light up from below at night."),
   plant(8, "maw", "Snapper", 2.4, ["green"], "It is mostly mouth. Its head turns after whoever comes near, and it snaps at them. It has never been known to swallow anything as large as a person."),
   plant(18, "tshelf", "Terrace tree", 15, ["green", "sea"], "One trunk with five or six roofs, each below the last. Rain runs down from roof to roof, and what falls from the lowest feeds the roots."),
   plant(19, "tspike", "Quartzwood", 16, ["green", "sea"], "Its leaves are blades as hard as glass, in lilac and blue. When the wind turns, the whole tree rings."),
@@ -46,12 +47,15 @@ const THEMES = Object.freeze({
   // The swamp: deep teal, violet, and one light, cyan. Everything else is dark and wet.
   [SWAMP]: { plants: ["tcap", "mushroom", "tplum", "orb", "maw"], beasts: ["croc", "giant", "boar", "snail", "spider", "drifter"], light: "#5ff0e6",
     dye: { turns: [[0, "#4b2f68"], [26, "#403c66"], [46, "#2c6b70"], [80, "#1f7a78"], [150, "#0d5654"], [185, "#1f8a8c"], [215, "#17606e"], [250, "#3b2f6c"], [285, "#442660"], [330, "#5e2f78"]], pale: "#7d6aa8" }, grows: { tplum: { tall: [3, 9], cell: 17, part: 0.38, crooked: 0.24 }, orb: { cell: 10 }, mushroom: { glows: 0.35 } } },
+  // The frozen sea: white and blue, and one light, ice blue. `dark`: nearly all that lives there lives in the dark under the ice, and these on top of it.
+  [FROZEN_SEA]: { dark: true, plants: ["crystals"], beasts: [], light: "#7fe6ff", dye: { turns: [[0, "#2f6f94"], [60, "#4f97bf"], [180, "#8fe2f6"], [220, "#5fb4dc"], [285, "#3f8fc0"], [320, "#3a86b8"]], pale: "#a9d4ea" },
+    grows: { crystals: { tall: [2, 13], cell: 15, reach: 900, grove: 150, part: 0.62, crooked: 0.3, glows: 0.55, sunk: 0.27 } } },
 });
 const NONE = Object.freeze({ plants: Object.freeze([]), beasts: Object.freeze([]) }), made = new Map(); let homes = null;
 // (Asked for only once somebody asks: homes.js and this one wait for each other as they load.)
 const isHome = (place) => (homes ||= new Set(homeWorlds())).has(place);
 const work = (place) => {
-  const theme = THEMES[place], ball = theme && !isHome(place) ? starWorld(place) : null; if (!ball || exoticKey(ball)) return NONE; const life = lifeOf(ball); if (!life.level || life.about.dark) return NONE;
+  const theme = THEMES[place], ball = theme && !isHome(place) ? starWorld(place) : null; if (!ball || exoticKey(ball)) return NONE; const life = lifeOf(ball); if (!life.level || (life.about.dark && !theme.dark)) return NONE;
   return Object.freeze({ ...theme, plants: Object.freeze(WILD.filter(({ key }) => theme.plants.includes(key)).sort((a, b) => b.long - a.long)), beasts: Object.freeze(WILD.filter(({ key }) => theme.beasts.includes(key))) });
 };
 /** Which of WILD live on a world: { plants, beasts }, and in what colours: { dye, light, grows } (THEMES), if it has any of its own. */

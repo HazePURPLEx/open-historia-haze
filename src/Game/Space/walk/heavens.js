@@ -52,7 +52,8 @@ export const heavensOf = (place, bars, { over = null } = {}) => {
   const gas = { dir: dirOf((18 + 34 * dice()) * DEG, round + 2.2 + 1.6 * dice()), wide: 0.34 + 0.24 * dice() + 0.45 * close, much: star ? 0.30 + 0.45 * dice() + 1.0 * close : 0.16, a: hues[0], b: hues[1], seed: dice() * 7 };
   // Air of its own colour, or null for the one every sky has (air.js): dusty while it is thin, and blue as ours once he has made it so.
   let air = null; if (OWN[place]) air = { low: OWN[place][0], high: OWN[place][1], ours: step(0.12, 0.62, bars.warmth), thick: true }; else if (world?.star && place !== NOVA && bars.air >= 0.1) { const set = world.kind === "lava" ? FIRE : AIRS[Math.floor(dice() * AIRS.length)]; air = { low: set[0], high: set[1], ours: 0 }; }
-  if (theme && bars.air >= 0.1) { const { sky } = theme; air = { ...sky, ours: 0 }; suns[0].tint = sky.sun; } // (All of it is of one piece there: worldThemes.js.)
-  return { suns, bodies, band, gas, air, bare: Boolean(world?.star) && world.bars[0] < 5 };
+  if (theme && (bars.air >= 0.1 || theme.sky.thin)) { const { sky } = theme; air = { ...sky, ours: 0 }; suns[0].tint = sky.sun; }
+  if (theme?.sky.stars) { [gas.a, gas.b, band.tint] = theme.sky.stars; band.heart *= 0.3; } // (All of it is of one piece there: worldThemes.js.)
+  return { suns, bodies, band, gas, air, bare: Boolean(world?.star) && world.bars[0] < 5 && !theme?.sky.thin };
 };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], times = (a, k) => a.map((v) => v * k), less = (a, b) => a.map((v, n) => v - b[n]), norm = (a) => times(a, 1 / (Math.hypot(...a) || 1));
