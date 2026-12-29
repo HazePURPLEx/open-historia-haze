@@ -7,7 +7,7 @@ Branch `worlds/alien-cities`, from `claude/project-thread-smw9wf` at `3d3bfc1f7`
 | --- | --- | --- |
 | Hurn: fortresses cut into a canyon | `src/Game/Space/walk/hold/` | second look agreed; to be built in full |
 | Ouranth: a dim star half wrapped in an unfinished shell | `src/Game/Space/walk/shell/` | third look made, waiting for the owner's yes |
-| Ordin: one city from pole to pole, lights in perfect lines | `src/Game/Space/walk/kept/` | first pictures made; being built anew: tall black towers, thin cold light |
+| Ordin: one city from pole to pole, lights in perfect lines | `src/Game/Space/walk/kept/` | second look made, waiting for the owner's yes |
 
 ## The Hurn's city
 One canyon running north to south, about 240 m deep. Five houses hold its ledges, 95 buildings in all; 26 more stand along one street with a channel of molten iron in it. The street ends at the gate of the Great Hold. In front of the city lie a sunken ring and a landing.
@@ -33,11 +33,12 @@ A long valley with eleven terraces, each a street with houses on one side and a 
 - About 8.6 million triangles in 78 calls, a bit over one second to put together here. Still too many for an ordinary computer.
 
 ## The Ordin's city
-The world of `p:r235-8:3`. One plan for all of it: squares 144 m apart, and heights that go by one rule (`standsAt`: one step higher for every time a square's number can be halved), so it looks the same from every crossing. Some squares hold cut trees or water. The machines stand at posts, 36 m apart. The only warm light comes from open doors: halls kept ready for builders who never came back.
+Built anew in the look of their station: black slabs, straight edges, thin cold light. The world of `p:r235-8:3`. One plan for all of it: blocks 126 m apart, and what stands on them goes by one rule (`rankOf`: one more for every time a block's number can be halved), so it looks the same from every crossing. An avenue leads north to the core, a black ball 660 m wide with broken rows of light round it.
 
-- `plan.js`, `parts.js`, `look.js` (materials 220 to 226), `scene.js` (`createKept`) as in `hold/`. The ground is one flat sheet; its look says what is water, stone or a line of light.
+- `plan.js`: `STANDING` the towers, `ROADS` the raised roads, `LINES` what flies in lines, `FILES` the machines on the avenue. `built.js`: eight kinds of building (`KINDS`), all prisms with cut corners; plinth, road, carrier, core. `obelisk.js`: the owner's own model, made light by `scripts/space-age/kept/obelisk.mjs` (1.18 million triangles to 15,000).
+- `look.js` (kinds 220 to 228): plates, ribs, columns of slits (one thin line each from afar), wet ground; `seenKept` is this city's own haze, thicker between the towers. `heaven.js`: clouds in long bands.
 - What the ground shows is a true picture: the city is drawn first from under the ground, at half the size (`mirror`). A setting for weak computers should leave that out.
-- About 5.4 million triangles in 55 calls, half of them for the reflection. The far towers can be made simpler.
+- About 11.9 million triangles in 98 calls, half a second to put together here. Most are the machines on the avenue (`soldier-far.glb`, drawn again for reflection and shadow).
 - The Ordin's two other worlds (black drums with fire; one great mind) have no city yet.
 
 ## To look at it

@@ -1,55 +1,58 @@
-/*! Open Historia — what the city of the Ordin is made of: graphite plates, white lines of light, still water and polished stone © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// More kinds for ../stuff.js (its `extra`). All of it is grey; the one warm light comes from the open doors, for those the city was built for. The ground shows the city in it: scene.js draws that first (`mirrorIn`).
-import { AVENUE, PITCH, SQUARE, WATER } from "./plan.js";
+/*! Open Historia — what the city of the Ordin is made of: black metal, thin cold light, wet stone © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// More kinds for ../stuff.js (its `extra`), of the same look as their station. The ground shows the city in it: scene.js draws that first (`mirrorIn`).
+import { marks } from "./marks.js";
+import { AVENUE, BLOCK, PITCH } from "./plan.js";
 
-/** `plate`: graphite; `wall`: plates with rows of slits, every one lit (`stuff`: u along the wall, v up); `light`; `ground`: streets, squares and water in one; `leaf`: trees cut square; `door`: a hall behind an open door (u, v from its lower left corner in metres). */
-export const KEPT_KIND = Object.freeze({ plate: 220, wall: 221, light: 222, ground: 223, leaf: 224, door: 225, bark: 226 });
-export const HUES = Object.freeze({ plate: "#565c61", dark: "#2b2f33", pale: "#8a9196", light: "#e8f4ff", stone: "#4a4f53", leaf: "#4a6446", bark: "#3a3632", door: "#ffd9a6" });
+/** Of all but the ground, `stuff` holds u along the face from its middle and v up, in metres. `plate`; `slits`: plates with columns of slits, one to a storey; `ribs`; `edge`: cut corners, worn bright; `roof`; `light`; `gate`: a lit hall behind an open gate; `core` (u round it, v up it: which field); `ground`: streets and avenue in one. */
+export const KEPT_KIND = Object.freeze({ plate: 220, slits: 221, light: 222, ground: 223, ribs: 224, gate: 225, core: 226, roof: 227, edge: 228 });
+export const HUES = Object.freeze({ plate: "#4a525c", stone: "#3b4047", light: "#dcecff", behind: "#ff5a3c" });
 
 const f1 = (v) => v.toFixed(1);
-const HEAD = `uniform sampler2D mirrorIn;uniform mat4 mirrorAt;uniform float mirrorPx;
+/** GLSL: the colour of the air toward `w`, and how far things lie in it: thicker between the towers, where it is lit from the streets. */
+export const AIR = `vec3 airTo(vec3 w){float h=max(w.y,0.),n=.5-.5*w.z/max(length(w.xz),.001);vec3 c=mix(vec3(.115,.150,.185),vec3(.014,.021,.030),1.-exp(-h*4.6));c+=vec3(.30,.40,.48)*pow(n,5.)*exp(-h*6.5)*.80+vec3(.36,.42,.45)*pow(n,60.)*exp(-h*7.)*.55;return c;}
+vec3 seenKept(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l;float y0=max(0.,eye.y),y1=max(0.,at.y),dy=y1-y0,low_=abs(dy)<1.?exp(-y0/58.):58.*(exp(-y0/58.)-exp(-y1/58.))/dy;float far_=1.-exp(-l*l/(l+500.)*airy.z),mist=1.-exp(-l*l/(l+160.)*low_*.00150);d.y=max(d.y,0.)*.6+.02;c=mix(c,airTo(normalize(d)),far_);return mix(c,mix(vec3(.150,.215,.270),airTo(normalize(d))*.9,.35),mist*.85);}`;
+const HEAD = `uniform sampler2D mirrorIn,cracks,deckSkin,deckBumps,rockSkin;uniform mat4 mirrorAt;
+${AIR}
 // A thin line that keeps its light when it gets finer than a point.
 float lineOf(float d,float w,float px){return smoothstep(w+px*.75,max(0.,w-px*.75),abs(d))*min(1.,2.*w/max(px,.0001));}
-// The open doors of the avenue throw a little of their light on the stones before them, and the lines on the pillars light the arcades.
-vec3 thrown(vec3 p,vec3 n){float x=abs(p.x);if(x>${f1(AVENUE + 6)}||p.y>14.)return vec3(0.);float z=mod(p.z+${f1(PITCH / 2)},${f1(PITCH)})-${f1(PITCH / 2)},dz=abs(z)-(abs(z)<54.?36.:72.);vec3 l=vec3((${f1(AVENUE + 2)}-x),2.6-p.y,dz);float d=length(l);vec3 lines_=vec3(.62,.76,.88)*1.1*smoothstep(26.,34.,x)*(.55+.45*abs(n.x))*smoothstep(14.,4.,p.y)*step(18.,z);return lines_+vec3(1.,.66,.34)*9.*max(0.,.3+.7*dot(vec3(n.x*sign(p.x),n.y,n.z),l/d))/(5.+d*d);}
+float skinOf(vec2 p){vec3 v=texture2D(deckSkin,p).rgb;return dot(v*v,vec3(.30,.55,.15))/.075;}
+// What the streets throw up on the feet of the towers, and the lamps of the avenue on what stands along it.
+vec3 thrown(vec3 p,vec3 n){return vec3(.46,.62,.78)*(.85*exp(-max(0.,p.y)/16.)+.22*exp(-max(0.,p.y)/70.))*(.55-.45*n.y);}
 `;
 const KINDS = `
-if(k>219.){float px=max(fwidth(q.x),fwidth(q.y));vec4 t1=texture2D(grain,g*.07+luck),t2=texture2D(grain,g*.43+.3);
-if(k==220.||k==221.){
- // Plates, each as large as the next, their seams as fine as a hair.
- vec2 S=vec2(4.5,4.),p=q/S,id=floor(p),f=fract(p);float e=min(min(f.x,1.-f.x)*S.x,min(f.y,1.-f.y)*S.y),gone=smoothstep(.02,.5,px),one=dice(id+luck*9.);c*=mix(.90+.16*one,1.,gone)*(.90+.18*t1.r);c*=1.-.62*smoothstep(.028+px,.008,e)*(1.-gone)*min(1.,.05/max(px,.001)+.25);
- float run=smoothstep(.55,.85,texture2D(grain,vec2(g.x*.31,g.y*.017+luck)).r);c*=1.-.14*run*step(an.y,.5);lean+=(vec2(one,dice(id+5.))-.5)*.012;metal_=.55;rough_=.34+.16*t2.r+.10*one;bump_=.02;if(N.y>.8){rough_=.85;metal_=.1;c*=.8;}
- if(k==221.&&an.y<.5){
-  // Behind the slits there is light and nobody: every storey the same, and after every fifth a line right round.
-  float W=2.25,H=4.;vec2 w_=vec2(q.x/W,q.y/H),wi=floor(w_),m=(fract(w_)-.5)*vec2(W,H);float fifth=step(mod(wi.y,5.),.5),slit=max(abs(m.x)-.34,abs(m.y)-1.45),near_=1.-smoothstep(.35,1.3,px),deep_=0.;
-  vec3 T=normalize(cross(vec3(0.,1.,0.),N)),d=normalize(vec3(dot(look,T),look.y,max(.05,-dot(look,N))));vec2 at_=m+d.xy/d.z*.35;float in_=smoothstep(0.,-.03,max(abs(at_.x)-.34,abs(at_.y)-1.45)),on_=smoothstep(px*.6,-px*.6,slit)*(1.-fifth);
-  vec3 room_=vec3(.55,.66,.74)*(.40+.85*smoothstep(-1.4,1.5,at_.y))*(.75+.25*step(.45,abs(fract(at_.x*1.4+.5)-.5)+.35)),rev_=vec3(.55,.66,.74)*.22;c=mix(c,vec3(.02),on_*near_);glow+=mix(rev_,room_,in_)*on_*near_*.95+vec3(.55,.66,.74)*.12*(1.-near_)*(1.-fifth);
-  float band=lineOf(m.y,.16,fwidth(q.y))*fifth;c*=1.-.45*fifth*(1.-band);glow+=vec3(.86,.95,1.)*2.6*band;}}
-else if(k==222.){glow=vTint*(luck>.5?5.5:2.8);c=vTint*.5;rough_=.3;}
-else if(k==224.){float leaf=texture2D(grain,g*2.9).r*.6+texture2D(grain,g*6.7+.3).g*.4,clump=texture2D(grain,g*.8+.2).r;c*=(.18+1.35*smoothstep(.34,.68,leaf))*(.60+.7*clump);lean+=(texture2D(grain,g*2.9).ba-.5)*2.2*close;rough_=1.;}
-else if(k==226.){c*=.6+.7*texture2D(grain,vec2(q.x*2.,q.y*.15)).r;rough_=.95;}
-else if(k==225.){
- // A hall, lit and swept: a table, laid, and nobody at it.
- vec3 T=normalize(cross(vec3(0.,1.,0.),N)),d=normalize(vec3(dot(look,T),look.y,max(.03,-dot(look,N)))),B=vec3(7.5,5.6,11.);vec2 p=q+vec2((B.x-3.6)*.5,0.);vec3 t=vec3(((d.x>0.?B.x:0.)-p.x)/(abs(d.x)<1e-4?(d.x>0.?1e-4:-1e-4):d.x),((d.y>0.?B.y:0.)-p.y)/(abs(d.y)<1e-4?(d.y>0.?1e-4:-1e-4):d.y),B.z/d.z);float m=min(t.x,min(t.y,t.z));vec3 h=vec3(p,0.)+d*m,w=vec3(1.,.74,.47);
- float tm=(1.02-p.y)/min(d.y,-1e-4);vec3 r=vec3(.0);if(m==t.z){float niche=step(abs(h.x-B.x*.5),1.5)*step(h.y,4.)*step(.5,h.y);r=w*(.62-.05*h.y)*(1.-.35*niche)+w*1.1*niche*exp(-pow(h.y-3.6,2.)*1.4);}else if(m==t.y)r=d.y>0.?w*(.34+2.4*step(abs(abs(h.x-B.x*.5)-2.4),.10)):w*.30*(1.+.7*step(.965,fract(h.z)+.0)*0.+.35*smoothstep(1.,.0,abs(abs(h.x-B.x*.5)-2.4)));else r=w*(.50+.12*smoothstep(0.,4.,h.y))*(1.-.22*step(.955,fract(h.z/2.2)));
- vec3 hit=vec3(p,0.)+d*tm;if(p.y>1.02&&tm>0.&&tm<m&&abs(hit.x-B.x*.5)<.95&&hit.z>2.6&&hit.z<8.2){r=vec3(.40,.33,.26)*1.3;vec2 s=vec2(abs(hit.x-B.x*.5)-.62,mod(hit.z-2.6,1.4)-.7);r=mix(r,vec3(1.35,1.2,1.0),smoothstep(.24,.22,length(s)));}
- else{float tz=2.6/d.z;vec3 hz=vec3(p,0.)+d*tz;if(tz<m&&abs(hz.x-B.x*.5)<.95&&hz.y<1.02&&hz.y>.86)r=vec3(.30,.23,.17);if(tz<m&&abs(abs(hz.x-B.x*.5)-.8)<.07&&hz.y<.9)r=vec3(.24,.18,.13);}
- glow=r*(.62+.38*exp(-h.z*.08))*1.7;c=vec3(.01);rough_=.6;}
-else if(k==223.){
- // The ground, in one: water in the avenue's middle and on some of the squares, stone slabs everywhere else, and lines of light let into them.
- float gx=max(fwidth(vAt.x),fwidth(vAt.z)),ax=abs(vAt.x),P=${f1(PITCH)},mz=mod(vAt.z+P*.5,P)-P*.5,z_=abs(mz);// (z_: 0 in the middle of a cross street)
- float ix=floor((ax-${f1(AVENUE)}+${f1((PITCH - SQUARE) / 2)})/P)+1.,mx=ax<${f1(AVENUE)}?0.:mod(ax-${f1(AVENUE)}+${f1((PITCH - SQUARE) / 2)},P)-P*.5,iz=floor(abs(vAt.z)/P)+1.;bool avenue_=ax<${f1(AVENUE)};
- float edge=avenue_?min(${f1(WATER)}-ax,z_-18.):min(${f1(SQUARE / 2)}-abs(mx),z_-18.);bool pool_=avenue_||(mod(iz,8.)==0.&&mod(ix,4.)==0.);float wet=pool_?smoothstep(-gx*.5,gx*.5,edge-.9):0.,rimmed=pool_?smoothstep(-gx*.5,gx*.5,edge)*(1.-wet):0.;
- vec2 S=vec2(3.,3.),p=vAt.xz/S,id=floor(p),f=fract(p);float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y))*3.,gone=smoothstep(.05,1.,gx),one=dice(id),worn_=texture2D(grain,vAt.xz*.05).r,fleck=texture2D(grain,vAt.xz*2.3).r;c*=mix(.86+.24*one,1.,gone)*(.86+.2*worn_)*(.85+.3*mix(fleck,.5,gone));c*=1.-.55*smoothstep(.016+gx,.006,e)*(1.-gone);c=mix(c,c*1.7,rimmed);
- // (Along the water, along the houses, and down the middle of every street.)
- float lit=0.;if(avenue_){lit=max(lineOf(edge-.45,.09,gx)*step(-.2,edge),max(lineOf(ax-28.5,.07,gx),lineOf(mod(vAt.x,36.)-0.,.07,gx)*step(z_,-1.)));}
- else{float sx=abs(mod(ax-${f1(AVENUE)}+${f1((PITCH - SQUARE) / 2)},P)),str=min(sx,P-sx);lit=max(lit,lineOf(str,.09,gx)*step(18.,z_)+lineOf(edge-.45,.09,gx)*(pool_?1.:0.));}
- lit=max(lit,lineOf(mz,.09,fwidth(vAt.z))*step(${f1(AVENUE)},ax));lit*=1.-wet;
- vec4 on=mirrorAt*vec4(vAt,1.);vec2 uv=on.xy/on.w;vec2 rip=(texture2D(grain,vAt.xz*.11+seconds*vec2(.004,.003)).ba-.5)*.0016+(texture2D(grain,vAt.xz*.9-seconds*vec2(.006,.002)).ba-.5)*.0016*close;
- vec3 sharp=textureLod(mirrorIn,uv+rip*(.4+wet),.4).rgb,soft_=vec3(0.);for(int n=0;n<7;n++){float a=(float(n)-3.)/3.;soft_+=textureLod(mirrorIn,uv+vec2((dice(floor(p))-.5)*.0014,a*.034)+(t2.ba-.5)*.006,3.).rgb*(1.-.7*abs(a));}soft_/=4.2;
- float fr=pow(1.-clamp(-look.y,0.,1.),5.);vec3 deep=vec3(.010,.016,.019);
- rough_=mix(.55+.2*fleck,.9,wet);metal_=0.;c=mix(c,vec3(.004),wet);c*=1.-lit;glow=vec3(.86,.95,1.)*4.2*lit+mix(soft_*(.05+.62*fr)*(.75+.25*one)*(1.-.4*smoothstep(.45,.75,worn_)),deep*airy.y+sharp*(.06+.90*fr),wet)*(1.-lit);bump_=.03*(1.-wet);}
-}
+if(k>219.&&k<229.5){float px=max(fwidth(q.x),fwidth(q.y));vec4 t1=texture2D(grain,g*.031+luck),t2=texture2D(grain,g*.23+.3);
+if(k==223.){
+ float gx=max(fwidth(vAt.x),fwidth(vAt.z)),ax=abs(vAt.x),P=${f1(PITCH)},mz=mod(vAt.z+P*.5,P)-P*.5,sx=mod(ax-${f1(AVENUE - (PITCH - BLOCK) / 2)}+P*.5,P)-P*.5;bool avenue_=ax<${f1(AVENUE)};
+ vec2 S=vec2(4.5,4.5),p=vAt.xz/S,id=floor(p),f=fract(p);float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y))*S.x,gone=smoothstep(.05,1.,gx),one=dice(id),l1=mix(skinOf(vAt.xz/4.1+one),1.,gone),worn_=texture2D(grain,vAt.xz*.017).r,fleck=texture2D(grain,vAt.xz*1.3).r;
+ c=vec3(.040,.044,.050)*mix(.80+.4*one,1.,gone)*(.55+.45*l1)*(.7+.6*worn_);c*=1.-.65*smoothstep(.022+gx,.006,e)*(1.-gone);
+ // (Thin lines let into it, all of them straight, and none that leads nowhere.)
+ float lit=avenue_?max(max(lineOf(ax-9.5,.07,gx),lineOf(ax-30.6,.07,gx)),max(lineOf(vAt.x,.07,gx)*step(.35,fract(vAt.z/14.)),lineOf(abs(mz)-4.,.05,gx)*step(ax,9.5))):max(lineOf(sx,.08,gx)*step(.45,fract(vAt.z/9.))*step(14.,abs(mz)),lineOf(mz,.08,fwidth(vAt.z))*step(.45,fract(vAt.x/9.))*step(14.,abs(sx)));
+ // (It has rained, and in the hollows the water still stands.)
+ float pud=smoothstep(.44,.62,texture2D(grain,vAt.xz*.0093+.2).r*.65+texture2D(grain,vAt.xz*.047).r*.35+.05*(1.-l1)),wet=.35+.65*pud;vec4 on=mirrorAt*vec4(vAt,1.);vec2 uv=on.xy/on.w,rip=((texture2D(deckBumps,vAt.xz/4.1).rg-.5)*.010*(1.-pud)+(texture2D(grain,vAt.xz*.37).ba-.5)*.010*(1.-pud*.8))*(1.-gone);
+ vec3 sharp=textureLod(mirrorIn,uv+rip*.3,.6).rgb,soft_=vec3(0.);for(int n=0;n<9;n++){float a=(float(n)-4.)/4.;soft_+=textureLod(mirrorIn,uv+vec2(0.,a*.050)+rip,2.6).rgb*(1.-.7*abs(a));}soft_/=5.5;float fr=.04+.96*pow(1.-clamp(-look.y,0.,1.),4.);
+ rough_=.9;metal_=0.;c*=1.-.45*wet;glow=vec3(.80,.92,1.)*3.4*lit+mix(soft_*.80,sharp,pud*.85)*fr*wet*(.75+.35*l1*.5);bump_=0.;}
+else if(k==222.){glow=vTint*(luck>.8?7.5:4.6);c=vTint*.3;rough_=.3;}
+else if(k==225.){vec3 T=normalize(cross(vec3(0.,1.,0.),N)),d=vec3(dot(look,T),look.y,max(.05,-dot(look,N)));float t=min(26./d.z,d.y<0.?-q.y/d.y:(16.-q.y)/max(d.y,.001));vec3 h=vec3(q,0.)+d*t;float bays=smoothstep(.10,.03,abs(fract(h.z/5.+.5)-.5));glow=vec3(.50,.66,.82)*(.18+.55*exp(-h.z*.07))*(.6+.4*step(.1,h.y))+vec3(.8,.92,1.)*1.6*bays*step(.05,h.y)*exp(-h.z*.03);glow*=1.-.8*smoothstep(.12+px,.04,abs(mod(q.x+1.5,3.)-1.5))*.6;c=vec3(.01);rough_=.5;}
+else if(k==226.){
+ // The core: fields of black glass; round it run lines of light in broken rows, each as long as what it is thinking of.
+ vec2 F=vec2(q.x*2.,q.y*2.),id=floor(F),f=fract(F);float row=id.y,run=floor((q.x+37.*dice(vec2(row,3.)))/ (6.+18.*dice(vec2(row,5.)))),on_=step(.52,dice(vec2(run,row)))*step(.30,dice(vec2(row,9.))),lx=fwidth(F.y);float wide_=.075;float lit=lineOf(f.y-.5,wide_,lx)*on_*mix(step(.24,f.x),.76,smoothstep(.3,1.,fwidth(F.x)));float waist=lineOf(q.y-32.,.10,fwidth(q.y));vec2 S=abs(fract(q*.5)-.5);c=vec3(.016,.019,.023)*(.7+.6*dice(floor(q*.5)));c*=1.-.6*smoothstep(.47,.495,max(S.x,S.y));rough_=.34+.2*t2.r;metal_=.7;glow=vec3(.80,.92,1.)*(2.6*lit+4.5*waist);}
+else{
+ float off_=an.y>.7?1.:0.,l1=mix(skinOf(g/7.3+luck*3.),1.,smoothstep(.1,1.2,px)),l2=mix(skinOf(g.yx/31.+luck),1.,.3),run=smoothstep(.50,.80,texture2D(grain,vec2(g.x*.17,g.y*.008+luck)).r)*(1.-off_);
+ c=vTint*mix(.80,1.15,luck)*(.42+.58*l1)*(.55+.45*l2);metal_=.62;rough_=clamp(.36+.22*(l1-1.)+.16*t2.r,.20,.8);bump_=.03;
+ if(k==220.||k==221.||k==227.){vec2 S=k==221.?vec2(6.,8.):vec2(7.5,12.),p=(k==227.?g:q)/S+vec2(.5,0.);vec2 id=floor(p),f=fract(p);float e=min(min(f.x,1.-f.x)*S.x,min(f.y,1.-f.y)*S.y),gone=smoothstep(.10,1.4,px),one=dice(id+luck*9.);c*=mix(.72+.52*one,1.,gone);{vec2 S2=S/vec2(3.,k==221.?2.:4.),p2=(k==227.?g:q)/S2+vec2(k==221.?1.5:1.5,0.),i2=floor(p2),f2=fract(p2);float one2=dice(i2+luck*5.),e2=min(min(f2.x,1.-f2.x)*S2.x,min(f2.y,1.-f2.y)*S2.y),in2_=step(.42,dice(id+luck*3.+4.));c*=mix(1.,mix(.80+.40*one2,1.,smoothstep(.2,1.6,px))*(1.-.55*smoothstep(.035+px,.01,e2)*min(1.,.07/max(px,.001)+.05)),in2_);
+  // (Vents, set into some of the plates.)
+  float vent=step(.90,one2)*in2_*step(.35,e2)*step(off_,.5);c*=1.-vent*(.35+.45*step(.5,fract(q.y*2.4))*(1.-smoothstep(.1,.4,px)));if(k==220.){float dot_=step(.965,dice(i2+luck*11.))*smoothstep(.10+px,.06,length((f2-.5)*S2))*min(1.,.03/max(px*px,.001));glow+=vec3(.70,.86,1.)*4.*dot_;}}
+  float seam=smoothstep(.05+px,.015,e)*min(1.,.10/max(px,.001)+.12);c*=1.-.72*seam;c+=vec3(.020,.024,.028)*smoothstep(.05,.0,abs(e-.12))*(1.-gone)*l1;lean+=(vec2(one,dice(id+5.))-.5)*.022;rough_=clamp(rough_+.12*(one-.5),.18,.9);}
+ if(k==224.){float W=1.5,m=(fract(q.x/W)-.5)*W,gone=smoothstep(.10,.75,px),rib=smoothstep(.42,.36,abs(m));c*=mix(mix(.22,1.1,rib),.72,gone);lean.x+=mix(0.,sign(m)*smoothstep(.30,.40,abs(m))*smoothstep(.48,.42,abs(m))*1.2,1.-gone);float H=24.,band=abs(fract(q.y/H+luck)-.5)*H;c*=1.-.55*smoothstep(.35+px,.12,band)*min(1.,.8/max(px,.1));}
+ if(k==228.){c=mix(c*1.35,vec3(.17,.185,.20)*(.4+.6*l1),.40+.25*smoothstep(.9,1.4,l1));rough_=.30+.2*t2.r;metal_=.75;}
+ if(k==227.){rough_=.75;metal_=.2;}
+ c=mix(c,c*vec3(.62,.60,.58),run*.45);c=mix(c,vec3(.060,.042,.032)*l1,.35*smoothstep(1.15,1.7,l1*l2)*(1.-off_));
+ if(k==221.&&off_<.5){
+  // One slit to a storey, in columns; every tenth storey a line right round. From afar a column is one thin line.
+  float W=6.,H=4.;float b_=floor(q.x/W+.5),m=(q.x/W-b_)*W,s_=floor(q.y/H),n=(fract(q.y/H)-.5)*H,own=dice(vec2(b_,luck*77.)),two=step(.55,own),has=step(.20,own),u_=two>.5?abs(abs(m)-.75):abs(m),col=lineOf(u_,.17,fwidth(q.x))*has,fy=fwidth(q.y),slit=mix(smoothstep(1.35+fy,1.35-fy,abs(n)),.66,smoothstep(1.2,3.6,fy)),top_=step(q.y,1e5);
+  float reach_=step(12.,q.y)*step(.10,dice(vec2(b_,floor(s_/14.)+luck*31.)));vec3 cold=mix(vec3(.62,.80,1.),vec3(.95,.97,1.),dice(vec2(b_,luck*5.)));float level=step(mod(s_,18.),.5),line_=lineOf(n,.11,fy)*level;
+  float rev=smoothstep(.55,.24,u_)*has*reach_*(1.-smoothstep(.2,1.,px));c*=1.-.6*rev;glow+=cold*(2.5*col*slit*reach_*(1.-level)*(.65+.6*own)+3.0*line_)*top_;}
+}}
 `;
-export const layMore = (material) => { const lay = material.onBeforeCompile; material.onBeforeCompile = (s, renderer) => { lay(s, renderer); s.fragmentShader = s.fragmentShader.replace("#include <aomap_fragment>", "reflectedLight.indirectDiffuse+=material.diffuseContribution*thrown(vAt,N);if(k==223.&&metal_<.01){reflectedLight.indirectSpecular*=.12;}"); }; const key = material.customProgramCacheKey; material.customProgramCacheKey = () => `${key()}-kept`; return material; };
-export const ORDIN = Object.freeze({ key: "kept", head: HEAD, kinds: KINDS, seen: "seenFar", chips: 0 });
+export const layMore = (material) => { const lay = material.onBeforeCompile; material.onBeforeCompile = (s, renderer) => { lay(s, renderer); Object.assign(s.uniforms, marks); s.fragmentShader = s.fragmentShader.replace("#include <aomap_fragment>", "reflectedLight.indirectDiffuse+=material.diffuseContribution*thrown(vAt,N)*2.2;if(k==223.){reflectedLight.indirectSpecular*=.10;reflectedLight.directSpecular*=.3;}"); }; const key = material.customProgramCacheKey; material.customProgramCacheKey = () => `${key()}-kept`; return material; };
+export const ORDIN = Object.freeze({ key: "kept", head: HEAD, kinds: KINDS, seen: "seenKept", chips: 0 });
