@@ -63,7 +63,7 @@ const NEW_UPDATES = [
         title: "The great tower",
         items: [
           "When your colony grows into a great city under an open sky, a tower rises over it, more than 200 metres high. You see it from every street and on the map.",
-          "Its white ribs spread towards the ground, with rooms behind their windows, four gates, and round decks where ships can land.",
+          "Its white ribs spread towards the ground, with rooms behind their windows, four gates, and round landing decks on arms.",
           "High up is a round room with glass all round. In the evening the whole tower is lit.",
         ],
       },
