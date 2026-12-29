@@ -14,8 +14,10 @@ HOW = {   # look: how far the head turns; bent: how bent the knees stay; fore: h
     "moth": dict(look=18, fore=0.34, nod=1.0, says=[(0.8, 2.6, "R", 0.70, 0.45, 70), (1.2, 2.4, "L", 0.62, 0.45, 70), (5.4, 1.6, "L", 0.45, 0.2, 40)]),   # (the upper hands speak, the lower ones stay folded)
     "seraphel": dict(look=12, fore=0.34, lean=0.5, nod=0.6, says=[(1.0, 3.2, "R", 0.62, 0.35, 75), (5.6, 2.0, "L", 0.55, 0.40, 70)]),
     "knight": dict(look=10, fore=0.24, lean=0.6, apart=0.10, knees=0.3, nod=0.0),   # (never speaks)
+    "emissary": dict(look=14, fore=0.28, lean=0.4, bow=3, nod=0.9, says=[(0.9, 2.8, "R", 0.60, 0.40, 60), (5.2, 2.0, "L", 0.50, 0.30, 50)]),   # (speaks with open hands, webbed fingers spread)
     "grey": dict(look=8, fore=0.34, lean=0.3, bow=4, nod=0.4, says=[(2.0, 4.0, "R", 0.70, 0.10, 20)])}   # (a hand that rises slowly and stays)
 def idle(b, who, kind):
+    if who == "ouranth": return ouranth_rest(b, kind)
     how = {"look": 14, "nod": 1.0, "says": [], "fore": 0.25, "lean": 1.0, "bow": 0, "bent": 0.985, "long_": 6.0, **HOW.get(who, {})}; make = WALKS[who]; g = {}
     inner = getattr(make, "of", make)(b); talk = kind == "talk"; long_ = 9.0 if talk else how["long_"]; base = inner.limbs(0.27, 0); mid, h = inner.mid, how["lean"]; feet, low = {}, []
     for q, sg in (("L", 1), ("R", -1)):   # (where each foot stands: beside each other, one a little in front)

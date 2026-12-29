@@ -1,6 +1,6 @@
 """Who walks how: each body's own way of the same real walk (gait.py), and what hangs from it (hang.py)."""
 from gait import *; from hang import Hang
-TALLS = {"queen": 1.95, "suit": 1.98, "gator": 2.35, "man": 2.55, "woman-armour": 2.45, "woman": 2.45, "trader": 1.82, "lizard-queen": 2.15, "hunter": 2.3, "nyvaren": 1.98, "dark-elf-woman": 1.9, "pirate": 1.82, "grey": 2.5, "moth": 2.1, "seraphel": 2.2, "knight": 2.02}
+TALLS = {"queen": 1.95, "suit": 1.98, "gator": 2.35, "man": 2.55, "woman-armour": 2.45, "woman": 2.45, "trader": 1.82, "lizard-queen": 2.15, "hunter": 2.3, "nyvaren": 1.98, "dark-elf-woman": 1.9, "pirate": 1.82, "grey": 2.5, "moth": 2.1, "seraphel": 2.2, "knight": 2.02, "emissary": 2.15, "ouranth": 3.4}
 HANGS = {"queen": {"hair": (14, 1.4, 0.10), "hairR": (22, 1.6, 0.13), "hairL": (22, 1.6, 0.13), "cape": (30, 2.2, 0.13), "capeR": (42, 2.2, 0.15), "capeL": (42, 2.2, 0.15)},
     "lizard-queen": {"sleeveR": (26, 5.0, 0.17, 0.7), "sleeveL": (26, 5.0, 0.17, 0.7)}, "grey": {"sleeveR": (26, 5.0, 0.13, 0.7), "sleeveL": (26, 5.0, 0.13, 0.7)}, "dark-elf-woman": {"cape": (24, 3.5, 0.12, 0.45)}, "knight": {"cape": (22, 4.0, 0.12, 0.6), "capeR": (24, 4.0, 0.12, 0.6), "capeL": (24, 4.0, 0.12, 0.6)}}
 def hung(who, act, long_, wind=lambda t: (0, 0, 0)):
@@ -36,6 +36,27 @@ def suit_(b):   # (the serpent in the suit: smooth, unhurried; the head sways on
 def nyvaren_(b): return Gait(b, beat=1.18, stride=1.02, bend=0.7, sway=0.028, roll=2.5, twist=7, chest=7, arms=0.85, elbow=0.6, wide=0.045, out=8, lean=0.5, arm_out=13)
 def dark_elf_woman_(b): return Gait(b, beat=1.12, stride=1.05, bend=0.65, sway=0.03, roll=4.5, twist=8, chest=6, arms=0.8, elbow=0.6, wide=0.02, out=5, lean=1, arm_out=12)
 def pirate_(b): return Gait(b, beat=1.12, stride=1.06, bend=0.8, sway=0.04, roll=4, twist=8, chest=8, arms=1.05, elbow=0.8, wide=0.055, out=11, lean=2, arm_out=14)   # (broad and at ease)
+PETALS = {"petal": (5, 1.0, 0.9), "leaf": (5, 0.8, 0.7), "frond": (4, 0.7, 0.6)}   # (how many bones, how much, how late)
+def drift(b, c, go, look=0.0):   # (the Ouranth have no step: they hang above the ground, breathe slowly, and long petals follow; c goes round once, go: 0 resting, 1 under way)
+    w = 2 * math.pi * c; way = {}; p = {"way": way, "sink": -0.10 - 0.012 * math.sin(w), "shift": (0.006 * math.sin(w + 1), 0), "hips": (7 * go + 0.8 * math.sin(w), 0.8 * math.sin(w + 0.7), 0), "spine": (1.5 * go + 0.6 * math.sin(w - 0.5), 0, 0), "chest": (-3 * go + 1.0 * math.sin(w - 0.9), 0, 0.3 * look), "neck": (-2 * go, 0, 0.3 * look), "head": (1.0 * math.sin(w - 1.4), 0, look), "look": 1.0, "twist": {}}
+    for q, sg in (("L", 1), ("R", -1)):
+        way[f"arm{q}"] = (sg * (0.50 - 0.08 * go), 0.10 + 0.12 * go, -0.80); way[f"fore{q}"] = (sg * 0.50, -0.34 + 0.25 * go + 0.04 * math.sin(w + sg), -0.70); p[f"hand{q}"] = (4 * math.sin(w - 0.8), 0, 0)
+        for k, n in enumerate(("leg", "shin")): way[f"{n}{q}"] = (sg * (0.05 + 0.02 * math.sin(w + k)), (0.10 + 0.22 * k) * (0.3 + go) + 0.05 * math.sin(w - 0.9 * k), -1)
+        for n, (many, much, late) in PETALS.items():
+            for k in range(1, many): p[f"{n}{q}{k}"] = (much * ((2.5 + 3.5 * go) * math.sin(w - late * k + (0.5 if q == "L" else 0)) + 4.5 * go), sg * -much * (1.2 + 1.8 * math.sin(w - late * k - 0.8)), 0)
+    for k in range(1, 5): p[f"spike{k}"] = ((2 + 2 * go) * math.sin(w - 0.8 * k) + 4.0 * go, 1.5 * math.sin(w - 0.7 * k + 1), 0)
+    return p
+def ouranth_(b):
+    f = lambda t: (drift(b, t / 3.2, 1.0), (0, 0), 0); f.beat = 3.2; f.long_ = 1.15 * 3.2 / b.scale; return f
+def ouranth_rest(b, kind):   # (resting: 8 seconds; speaking: both hands rise slowly, palms open, and sink)
+    long_ = 9.0 if kind == "talk" else 8.0; ease = lambda v: (lambda k: k * k * (3 - 2 * k))(min(1, max(0, v)))
+    def act(t):
+        w = 2 * math.pi * t / long_; p = drift(b, 2 * t / long_, 0.0, 7 * math.sin(w - 0.4))
+        if kind == "talk":
+            for q, sg, a, e in (("R", -1, 0.8, 4.6), ("L", 1, 1.3, 7.2)): k = ease((t - a) / 1.4) * (1 - ease((t - e) / 1.6)); g = p["way"]; g[f"arm{q}"] = (sg * (0.50 + 0.10 * k), 0.10 - 0.30 * k, -0.80); g[f"fore{q}"] = (sg * (0.50 + 0.15 * k), -0.34 - 0.55 * k, -0.70 + 1.0 * k); p["twist"][f"hand{q}"] = -sg * 45 * k
+        return p, (0, 0), 0
+    return act, long_
+def emissary_(b): return Gait(b, beat=1.45, stride=0.6, bend=0.5, sway=0.018, roll=2.0, twist=4, chest=3, arms=0.35, elbow=0.45, wide=0.05, out=4, lean=0, arm_out=6, fold=0.5, flick=0.5)   # (a diplomat: unhurried, small steps under a long robe)
 def grey_(b): return Gait(b, beat=1.75, stride=0.6, bend=0.5, sway=0.016, roll=1.4, twist=3, chest=2, arms=0.25, elbow=0.7, wide=0.05, out=-4, lean=0, arm_out=9, fold=0.5, flick=0.5)   # (slow, nearly gliding)
 def man_(b):   # (the warlord: broad, heavy, in no hurry; the arm with the axe hangs and hardly swings)
     g = Gait(b, beat=1.36, stride=0.92, bend=0.9, sway=0.05, roll=4, twist=8, chest=8, arms=0.75, elbow=0.6, wide=0.085, out=14, lean=4, arm_out=19, still=("armL",)); base = g.limbs
@@ -56,7 +77,7 @@ def moth_(b, **own):
     g.limbs = limbs; return g
 def seraphel_(b): return moth_(b, beat=1.5, stride=0.8, arms=0.35, sway=0.018, roll=2, twist=4)   # (slower than her people, very upright)
 def knight_(b): return Gait(b, beat=1.45, stride=0.84, bend=0.7, sway=0.045, roll=3, twist=5, chest=4, arms=0.5, elbow=0.5, wide=0.09, out=11, lean=1, arm_out=17)   # (the silent guard in iron: slow, heavy, never in a hurry)
-WALKS = {"knight": hung("knight", knight_, 5.0), "moth": moth_, "seraphel": seraphel_, "man": man_, "gator": gator_, "suit": suit_, "woman": woman_, "woman-armour": woman_, "nyvaren": nyvaren_, "pirate": pirate_, "dark-elf-woman": hung("dark-elf-woman", dark_elf_woman_, 4.0), "grey": hung("grey", grey_, 5.0), "hunter": hunter_, "queen": hung("queen", queen_, 4.0), "trader": trader_, "lizard-queen": hung("lizard-queen", lizard_queen_, 5.0)}
+WALKS = {"ouranth": ouranth_, "emissary": emissary_, "knight": hung("knight", knight_, 5.0), "moth": moth_, "seraphel": seraphel_, "man": man_, "gator": gator_, "suit": suit_, "woman": woman_, "woman-armour": woman_, "nyvaren": nyvaren_, "pirate": pirate_, "dark-elf-woman": hung("dark-elf-woman", dark_elf_woman_, 4.0), "grey": hung("grey", grey_, 5.0), "hunter": hunter_, "queen": hung("queen", queen_, 4.0), "trader": trader_, "lizard-queen": hung("lizard-queen", lizard_queen_, 5.0)}
 def rest_(b):
     """Standing: the weight on one leg, breath, and the head that comes round slowly."""
     g = queen_(b); base = g.limbs(0.27, 0)
