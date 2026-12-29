@@ -613,7 +613,7 @@ test("the Advisor's chat carries the scenario's priority rules, with the player'
   const body = main.slice(main.indexOf("async function buildAdvisorSystemPrompt("), main.indexOf("export async function buildDiplomaticSystemPrompt("));
   assert.match(body, /buildPriorityRulesBlock\(getActiveWorldDirection\(\), \{ person: lifeView \}\)/);
   assert.match(body, /still happens exactly as he writes it/);
-  const fate = JSON.parse(readFileSync(new URL("../../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8"));
+  const fate = JSON.parse(readFileSync(new URL("../../../server/seed/bundled/rise-to-power/scenario.json", import.meta.url), "utf8"));
   assert.match(fate.scenario.features.worldDirection.priorityRules, /\d+\. He has total freedom/);
   assert.doesNotMatch(fate.data.world.chatRules, /real distress/);
 });

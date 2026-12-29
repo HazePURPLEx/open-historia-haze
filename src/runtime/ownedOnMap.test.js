@@ -15,7 +15,7 @@ import { provinceTable, tableProvince } from "./regions/provinces.js";
 import { meetSupplier, suppliersOf } from "./turf/suppliers.js";
 
 const read = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8"));
-const model = buildModel(readShapes(read("../../public/maps/fate-provinces.json")), provinceTable().map((one) => ({ id: one.id, country: one.from, name: one.name, areas: one.areas, holder: one.from })), { people: (id) => tableProvince(id).people }), cities = buildCustomCityIndex(read("../../server/seed/bundled/fate/assets/cities.geojson"));
+const model = buildModel(readShapes(read("../../public/maps/fate-provinces.json")), provinceTable().map((one) => ({ id: one.id, country: one.from, name: one.name, areas: one.areas, holder: one.from })), { people: (id) => tableProvince(id).people }), cities = buildCustomCityIndex(read("../../server/seed/bundled/rise-to-power/assets/cities.geojson"));
 const provinceAt = (lng, lat) => provinceOn(model, ...placeOf(lng, lat), 8)?.id || "", centreOf = (id) => { const at = model.province.get(id)?.shape.name; return at ? { lng: lngOf(at[0]), lat: latOf(at[1]) } : null; };
 const DATE = "2016-03-04", BRIGHTON = { lng: -0.14, lat: 50.83 };
 const finderOf = (world) => placeFinder({ entries: [...buildMarkerPlaceEntries(world.markers || []), ...buildCityPlaceEntries(cities, {})], remembered: world.character.places });

@@ -29,7 +29,7 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 - `src/Game/Space/walk/scrub.js`: sagebrush (cut-out pictures) and two rocks, from the owner's models, CC0, made light with `scripts/space-age/life/wild/`.
 - For the main team: the city's middle is at longitude -101.69766, latitude -12.597488, which is 330 m north and 300 m east of the first landing place ("The great plain", -101.7, -12.6). The giant fans stand 128 to 174 m from its middle. Nothing stands on the landing place.
 
-**The Velune's, `p:r356-9:4`: "It is always dusk there, and its people sleep by day in dark lofts and fly to the lamps at night."** Built, and the owner has said yes to the look (before the meadow got its grass and flowers).
+**The Velune's, `p:r356-9:4`: "It is always dusk there, and its people sleep by day in dark lofts and fly to the lamps at night."** Built, and the owner has said yes to the look.
 
 - One idea: an evening that never ends over a still lake, with their town hanging above it and once more in the water.
 - `src/runtime/space/age/veluneHome.js`: which world. Its row in `worldThemes.js` has the key `dusk`: `sky.evening` (`walk/evening.js`: the sky and its bands of cloud), `mere` (the lake), `float` (the town), `moss`, `weepers`, `rock` (one colour for all stones), `tips` (the seeds of the grass).
@@ -38,7 +38,18 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 - `src/Game/Space/open/mossy.js`: moss and the gravel of the shore. `walk/weepers.js`: the trees, from the owner's model, CC0 (`scripts/space-age/velune/wisteria.py` and `core.py`, then `life/wild/pack.py`). `walk/meadow.js`: silver grass and standing flowers in uneven patches, in place of the ordinary grass.
 - The landing place, "The green shore" (92.4, -53), lies 27 m from the water; the town's middle hangs 620 m away.
 
+**The Ordin's, Belux III, `p:r235-8:3`: "One city from pole to pole, with its lights in perfect lines."** Built, and the owner has said yes to the look, on the ground and from space.
+
+- One idea: black stone and dark metal under a high grey cover of cloud, and only thin straight lines of cold light shine.
+- `src/runtime/space/age/ordinHome.js`: which world. Its row in `worldThemes.js` has the key `streets`.
+- `src/Game/Space/open/streets.js`: one net of blocks, 125 m from one to the next, that begins again every 5 km: a great square, two avenues, a great tower. `lotOf` says what lies where; the pavement and its lines are drawn by `STREETS`. The ground is level all over (`open/height.js`).
+- `src/Game/Space/walk/blocks.js`: the towers, from the Ordin's own city (`walk/kept/`), whole near by, then in their largest parts, then as two boxes. 11 km out they sink into the pattern of the ground.
+- From space (`world/homesGl.js`, look 11): districts of every size, avenues of which only some are lit, windows as fine as the screen can show, light round the great towers. The old look was sand coloured close by, because the width of a road was given the wrong way round.
+- `land/way.js`: a ship goes round what stands there up to 1,500 m instead of 700 m, as the great towers are 1,400 m high.
+
 ## Tested
+
+- The Ordin's, in the built game (state e48a97e14, before the last merge): the ship on the great square, out, a walk, in again, lifted off; its page in the notice at both widths. The way down from space and flying between the towers: on the test page only. Its globe had dark seams where two faces of the cube meet (`fwidth` jumps there): mended, looked at on the test page.
 - `open/canyons.test.js`: level ground within 1.5 km of 60 places all round the world, canyons near each of them, layers that never fall back. The ground there is worked out no slower than an ordinary one.
 - `open/shell.test.js`: a third of the places and more are level enough to stand on, plates and inner deck; the net meets itself; every rib stands on its hub from wherever one looks.
 - The tests of `open/`, `world/`, `land/`, `walk/`, `homes`, `lifeWild` and `noGradients`: none failed.
@@ -46,7 +57,10 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 
 - In the built game (Chromium, no graphics card), in a game of the year 2066 made by `long-game.mjs` with the Hurn met: from the map into the ship, down through the air from 560 km up, landed on a canyon's floor, and got out. (Where the ground rises behind the ship, the view from behind it stands higher and shows little of the ship. `land/scene.js` `chase` does that on every world.)
 - In the built game, in a game of 2066 with the Ouranth met and the ship standing on the shell: got out, walked about, climbed in, lifted off to 90 metres; the sky stays black.
-- The update notice, both banners, on the desktop and at phone width.
+- The update notice, the pages of all four, on the desktop and at phone width.
+- `open/streets.test.js`: the first landing place is free, the world is level and dry, every block has streets round it, nobody ends up inside a tower.
+- `open/mere.test.js`: the lake, its islands and its shore. `open/homeLand.test.js`: all four keep their own land round the landing place.
+- In the built game, in a game of 2066 with the Velune met and the ship standing on the green shore: got out, walked by the lake, climbed in, lifted off to above the trees.
 
 ## Not tested
 A real graphics card; how fast it runs there; the night there. The canyons are too small to be seen in the look from space: they come into sight some five kilometres up.
@@ -56,10 +70,11 @@ A real graphics card; how fast it runs there; the night there. The canyons are t
 2. The lone towers of rock.
 3. The ribs of the shell, and the joints that glow.
 4. The Kessari's: the giant fans round the city, the houses in scales, the gorge of the road, the tents.
-5. `land-test`: `stand.mjs` takes `home`, and `build.mjs` copies the photographs of the ground too.
+5. The Velune's: the trees along the shore and in groves, the silver grass and flowers, the small islands, the lake as a mirror.
+6. `land-test`: `stand.mjs` takes `home`, and `build.mjs` copies the photographs of the ground too.
 
 ## Next
-1. The Velune's: tests for `mere.js`, the built game, its page in the notice, its pull request. Then the Naiun's lights under the sea; then the thirty young peoples', in the order of `YOUNG_HOMES`. The Ordin's from 100 km is a bare plain: a picture for the owner first.
+1. The Ordin's: the built game and its pull request (after the one of their city, whose code it uses). Then the Naiun's lights under the sea; then the thirty young peoples', in the order of `YOUNG_HOMES`.
 2. Each world, once it has its yes, adds its lines to the update notice `2027-01-glass-world` (`notes.js`), where the main team keeps the new worlds, as long as that has not reached players.
 
 ## Traps
