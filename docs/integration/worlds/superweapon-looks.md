@@ -1,38 +1,47 @@
 **Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.**
 
-# Six new superweapons: pictures only
+# Six new superweapons
 
-Branch `worlds/superweapon-looks`, from `claude/project-thread-smw9wf` (`3d3bfc1f`). Nothing here is in the game: no rules, no words, no code under `src/`. The owner picks from the pictures which are built.
+Branch `worlds/superweapon-looks`. The owner picked **all six** on 29 December 2026. Their rules, prices and limits are put to the owner in one table, which **waits for a yes: no rules code before it**. Nothing here can be built or ordered in the game yet.
 
-## Done
-- The stage: a world of the game's own, its sky, and the weapon at true size (`scripts/space-age/superweapon-looks/stage.js`).
-- Six pictures, 1920 by 1080, sent to the owner on 29 December 2026. **None is picked yet.**
+| | Key | In the pictures | Beside a ship | What it does when it strikes |
+|---|---|---|---|---|
+| The Storm Crown | `storm` | 150 km across | 6 km | winds the weather into a cyclone with an eye and two arms |
+| The Knell | `knell` | 200 km high | 7.6 km | three waves run through the ground, which stays split |
+| The Maw | `maw` | 190 km long | 7 km | pulls a moon to pieces, eats it, lets ships out |
+| The Scythe | `scythe` | 210 km long | 7.4 km | burns a trench from one edge of the world to the other |
+| The Grasp | `grasp` | 320 km across | 6.8 km | crushes the moon it holds and drops it |
+| The Hush | `hush` | 120 km across | 5.6 km | the daylight goes from under it, then every light |
 
-| | File | Size | What it does |
-|---|---|---|---|
-| The Storm Crown | `storm.js` | 150 km across | winds a world's weather into one storm |
-| The Knell | `knell.js` | 200 km high | shakes the ground of a world until it rolls |
-| The Maw | `maw.js` | 190 km long, its mouth 16 | eats moons, rings and fleets, and builds from them |
-| The Scythe | `scythe.js` | 210 km long | cuts a burning trench across a continent |
-| The Grasp | `grasp.js` | 320 km across, round a moon of 190 | crushes a moon or carries it off |
-| The Hush | `hush.js` | 120 km across | puts out every light and engine under it |
+## Built
+- Bodies and looks: `src/Game/Space/weapons/look/<key>Body.js` and `<key>.js`, with what they share in `large.js` (plates, and the shadow a weapon throws on itself).
+- Strikes: `weapons/actsLarge.js`, and what they do to the ground in `look/overGround.js`. Cameras in `actStage.js`.
+- Where they hang and lie: `onMap.js`, `drawNear.js`, `fly/arms.js`, `zoom/zoomView.js`, `runtime/space/shipSizes.js`.
+- Card views (`works/real/card.js`, `index.js`) and card pictures (`public/space-age/works/<key>.webp`).
 
 ## Next
-Nothing before the owner has picked. Then, for each one picked: ask about its rules, price and limits first (they go on the Rules & AI page), then build it.
+1. After the owner's yes to the table: `runtime/space/age/weapons.js`, the numbers on the Rules & AI page, orders, `actsBegun`, words, tests, an update notice with a look of its own.
+2. See them in the built game: on the map, from a ship, on their cards.
+3. Pull request into `try/editor`.
 
-## How to draw one
+## How to see one
 ```bash
-node scripts/space-age/superweapon-looks/build.mjs /tmp/looks/site
-node scripts/space-age/superweapon-looks/shoot.mjs /tmp/looks/site /tmp/looks/pics storm 1920 2
+node scripts/space-age/superweapon-looks/shootGame.mjs <folder> card all
+node scripts/space-age/superweapon-looks/shootGame.mjs <folder> act storm,knell 4,9 960 540
+node scripts/space-age/superweapon-looks/shootGame.mjs <folder> ship all 1 960 540
+node scripts/space-age/superweapon-looks/film.mjs <folder> storm
 ```
-Width, then how much finer it is drawn before it is made smaller. A last argument changes the stage, as JSON: `'{"eye":[70,30,180]}'`. Pictures go to the owner in the chat, not into the repository.
+The first pictures the owner chose from are `build.mjs`, `shoot.mjs` and their files in the same folder.
 
 ## Traps
-- `armour` in `forge.js` has two things in it that only fit the Sunderer (soot past x 1.72, stains 2.6 to a length). `metal` in `stage.js` takes both out again.
-- A shape is in kilometres; `metre` in the forge says how large its plates are, so a machine 150 km across has plates of 4 km.
-- The shadow a weapon throws on itself is new (one more picture from the star). It isn't in the game yet; the picks need it there, or they look flatter than their pictures.
-- The shapes have 0.7 to 4 million triangles: only the version seen from close by. Each one picked needs a light one for the map, as the Sunderer has.
-- A crescent with both its horns and a tower in the middle looks like a religious sign. The Scythe is one-sided for that reason; keep it so.
+- `armour` in `forge.js` has soot past x 1.72 and stains 2.6 to a length, so a body keeps within about 1 either way.
+- `#define` in a shader must begin a line.
+- The Scythe must stay one-sided: a crescent with both its horns and a tower looks like a religious sign.
+- In `createCyclone` the billows must not follow the arms' winding, or they are drawn out into grooves.
+- Triangles in thousands, on the map and from a ship: storm 256 and 670, knell 198 and 665, scythe 150 and 486, hush 283 and 794, maw 317 and 730. The Rookery has 143 and 319.
+
+## Added that nobody asked for
+The shadow each weapon throws on itself.
 
 ## Not tried
-A real graphics card, speed, movement, or any of them inside the game. The pictures were drawn in Chromium without a graphics card.
+A real graphics card, speed, phones, Reduce motion, and any of them in the built game. All pictures were drawn in Chromium without a graphics card, by the game's own code on a test page.
