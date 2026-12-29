@@ -39,11 +39,11 @@ export const createAboard = ({ canvas, size, look = "", does, craft = null, beyo
     solid.add({ position: inside.flat, stuff: shape.attributes.stuff.array, index: shape.index.array }); for (const one of trees) if (one.y < 0.6) solid.post(one.x, one.z, one.bush ? Math.min(0.5, one.r * 0.6) : 0.28);
     const at = Object.fromEntries(names.map((key) => { const one = houses.find(({ use }) => use === COUNTERS[key]); return [key, { x: one.x + (key === "bar" ? 9.4 : 5.2), z: one.side * (FRONT - 1.2), side: one.side }]; }));
     const rows = folk(n).map((one, k) => { if (one.stands) return { ...one, stays: true }; const own = at[one.keeps]; if (own) return { ...one, stays: true, x: own.x, z: own.z, turn: own.side > 0 ? Math.PI : 0 }; const table = inside.at.tables[(k * 2 + 1) % Math.max(1, inside.at.tables.length)], seated = k % 3 === 0 && table; return seated ? { ...one, stays: true, x: table.x + 0.2, z: table.z - Math.sign(table.z) * 1.15, turn: table.z > 0 ? 0.2 : Math.PI - 0.2 } : { ...one, x: lift + 14 + k * 9, z: k % 2 ? 7.5 : -7.5, turn: k }; });
-    // (The police walk the first street, where there is a straight way for them, and the hunter reads the board.)
+    // (The police walk the first street, where there is a straight way for them, and the hunter stands by the board, and sees who comes from the lift.)
     if (n === 0) {
       const free = (x, z, r) => { const to = solid.clear(x, z, r); return Math.hypot(to.x - x, to.z - z) < 1e-3 && Math.abs(x) < ring.reach - 6 && !rows.some((one) => one.stays && Math.hypot(one.x - x, one.z - z) < 1.2); }, starts = [16, 26, 36].flatMap((x) => [7.5, 6.5, 5.5, 4.5, 3.5, 2.5].flatMap((z) => [{ x: lift + x, z: -z }, { x: lift + x, z }])), way = duty.beat.length ? wayFor(free, starts, [0]) : null;
       // (Theirs are fetched first: there are few, and they are what is seen from the lift.)
-      if (way) rows.unshift(...onBeat(duty.beat, way, 0.7)); if (duty.hunter && does.includes("jobs")) rows.unshift({ ...duty.hunter, stays: true, x: postAt + 2.1, z: 3.6, turn: Math.PI * 0.85 });
+      if (way) rows.unshift(...onBeat(duty.beat, way, 0.7)); if (duty.hunter && does.includes("jobs")) rows.unshift({ ...duty.hunter, stays: true, x: postAt - 1.3, z: 2.9, turn: Math.PI * 1.4 });
     }
     return { name: `street ${n}`, draw: inside, solid, rows, mids: [lift, lift + 50, 50 + lift + 60].filter((x) => x < ring.reach - 20), from: { x: lift + 6.4, z: 1.2, turn: Math.PI / 2 }, back: { x: lift + 6.4, z: 1.2, turn: Math.PI / 2 }, spots: [...[lift, -lift].map((x) => ({ what: "lift", x, z: 0, r: 8.4 })), ...(does.includes("jobs") ? [{ what: "jobs", x: postAt, z: 4.9, r: NEAR }] : []), ...names.map((what) => ({ what, x: at[what].x, z: at[what].z, r: NEAR }))] };
   };
