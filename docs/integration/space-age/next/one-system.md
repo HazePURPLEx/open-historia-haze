@@ -46,12 +46,13 @@ Eight numbers are on the Rules & AI page, under "Flying between the planets" (`S
 - Jupiter and Saturn each have a picture of their clouds, 4096 and 2048 points wide (`public/space/giants/`). `scripts/space-age/giants/bake.py` works them out: the colour of every latitude is written there by hand, and the bands are then stirred by winds and storms. Nothing comes from a photo. `worldMaps.js` `loadGiant` fetches them, `fly/planet.js` `createGiant` draws them; Uranus, Neptune and the giants of other stars are drawn as before.
 - Saturn throws its shadow on its rings. From the Earth he comes with the Sun behind him, where that shadow lies out of sight behind Saturn: it shows from the side.
 - In the hyperdrive the Milky Way is drawn long, blue ahead and gold behind (`fly/system/stream.js`), and the stars fade into lines. It comes from about eight half widths away from a world and is gone near the next; no line of dust is ever drawn over a world (`fly/scene.js` `rushing`).
+- Saturn's rings light its night side a little. Close up they are hundreds of thin ones (from "Make space look less bland"). Jupiter and Saturn throw their light on the ship.
 - Seen from farther off, the night side of a world with ground is dark. Low over it his eyes still find a little.
 - The names have a dark edge, and Saturn's stands clear of its rings. Between worlds an arrow at the edge shows where the one he is bound for is.
 
 ## Not in it yet
 
-His fleets' ships themselves (only their names stand by the worlds); stations; comets and the asteroid belt. While the worlds are made in the first seconds the picture can stop for up to a third of a second, seven times, on a computer without a graphics card.
+His fleets' ships themselves (only their names stand by the worlds); stations; comets and the asteroid belt. When he leaves his ship beside Jupiter or Saturn and takes it again, he begins over the moon there he can land on (Callisto, Titan), not where he left it. While the worlds are made in the first seconds the picture can stop for up to a third of a second, seven times, on a computer without a graphics card.
 
 ## Tried
 
