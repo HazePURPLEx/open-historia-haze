@@ -15,7 +15,7 @@ export function FleetNear({ id, world, player, when, said, map, mover, would, to
     <p className="oh-near-says">{shipsSaid(fleet.ships)}</p>
     <p className="oh-near-says">{to ? `On its way to ${whereSaid(world, to)}` : fleetSaid(world, fleet, when.date)}</p>
     <Acts busy={said.busy} onAct={act} acts={[...(can ? [{ key: "steer", icon: "fly", label: steers ? "Back to your ship" : "Take control", on: picks }] : []), { key: "fight", icon: "fight", label: "Fight", off: lacks, on: open && begin === "fight" }, { key: "guard", icon: "shield", label: "Guard", off: lacks, on: open && begin === "guard" }, { key: "home", icon: "home", label: "Home", off: fleet.order?.do === "home" ? "It is on its way home" : "" }]} />
-    {picks && can && !steers && <WhichShip fleet={fleet} map={map} />}
+    {picks && can && !steers && <WhichShip fleet={fleet} onPick={(kind) => { setPicks(false); map.steer(id, kind); }} />}
     {mover && <div className="oh-near-send"><SendLine mover={mover} its={would} error={said.error} /></div>}
     <More open={open} onPress={() => { setBegin(""); setOpen(!open); }} />
     {open && <Fleet near key={begin} begin={begin} {...{ fleet, world, player, when, said, map, onGone, onPeople }} fleets={fleetsOf(world)} />}

@@ -55,7 +55,8 @@ export const slowTime = () => {
 };
 // (He can be off the way again before its speed has come, as when he points at the ground: then it goes slowly as soon as it has, or time would stand still.)
 let ways = 0;
-const offWay = () => { if (!ways && liveSpeed() === "way") void runLive("slow"); };
+// (Out of the ship altogether by then, it does what it did before he sat down.)
+const offWay = () => { if (ways || liveSpeed() !== "way") return; if (inside) void runLive("slow"); else if (before) void runLive(before); else void pauseLive(); };
 onLive(offWay);
 export const wayTime = () => {
   let left = false;
