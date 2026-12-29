@@ -67,6 +67,7 @@ const NEW_UPDATES = [
         "By night light shines up through the ice of the cracks.",
         "Rimehorns graze there, great beasts with a ridge of ice on their backs. A pack of hoarwolves goes round each herd, and when it closes in the herd stands together, horns outward.",
         "Now and then a rift spider sits beside a crack, waiting. None of them wants anything from you, and all three stand in the book of life.",
+        "On the map, bare ground now looks as it does when you stand on it: Mars is red brown and no longer glowing orange, and the woods of the swamp planet Delta Pavonis III are teal and violet.",
       ],
     }],
   },

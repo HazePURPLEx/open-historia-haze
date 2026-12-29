@@ -24,6 +24,10 @@ import { claysOf } from "../human/tones.js";
 import { soilOf } from "./soils.js";
 
 const rgb = (hex) => new Color(hex);
+// (Bare ground of a strong colour is held back a little, so that from up here it looks as it does to somebody standing on it: walk/groundLook.js. A world with a theme of its own has its colours just as they should be.)
+const HAZY = Object.freeze({ saturn: [1, 0.72, 0.56] }); // (Titan: all light there comes through orange haze.)
+const calm = (hex) => { const c = rgb(hex), most = Math.max(c.r, c.g, c.b), strong = (most - Math.min(c.r, c.g, c.b)) / Math.max(most, 1e-4), grey = 0.3 * c.r + 0.5 * c.g + 0.2 * c.b; return `#${c.lerp(new Color(grey * 1.08, grey, grey * 0.96), 0.44 * strong).multiplyScalar(1 - 0.16 * strong).getHexString()}`; };
+const calmed = (soil) => ({ ...soil, ...Object.fromEntries(["dust", "sand", "rust", "cliff"].map((name) => [name, calm(soil[name])])) });
 const BARE = Object.freeze({ air: 0, warmth: 0, water: 0, life: 0 });
 const LOOK = Object.freeze({ yaw: -10, tilt: 38, far: 21 }), NEAR = 7, FAR = 54;
 // What a slower card is spared, a step at a time: how fine the picture, how many trees.
@@ -112,7 +116,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.toneMapping = CustomToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = PCFShadowMap; renderer.info.autoReset = false;
   let gone = false, resting = false, drawn = false; const breathe = () => new Promise((done) => { setTimeout(done); });
   await breathe();
-  const spots = spotRows(net.spots), soil = soilOf(place, home), clays = claysOf(soil), scene = new Scene(), camera = new PerspectiveCamera(24, 1, 1, 160), sun = new DirectionalLight(0xffffff, Math.PI), dome = new HemisphereLight(0xffffff, 0xffffff, Math.PI), fill = new AmbientLight(0xffffff, Math.PI);
+  const spots = spotRows(net.spots), soil = themeOf(place) || HAZY[place] ? soilOf(place, home) : calmed(soilOf(place, home)), clays = claysOf(soil), scene = new Scene(), camera = new PerspectiveCamera(24, 1, 1, 160), sun = new DirectionalLight(0xffffff, Math.PI), dome = new HemisphereLight(0xffffff, 0xffffff, Math.PI), fill = new AmbientLight(0xffffff, Math.PI);
   const toSun = new Vector3(Math.cos((143 * Math.PI) / 180) * Math.cos((37 * Math.PI) / 180), Math.sin((37 * Math.PI) / 180), Math.sin((143 * Math.PI) / 180) * Math.cos((37 * Math.PI) / 180));
   sun.position.copy(toSun).multiplyScalar(40); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 10, far: 70 }); sun.shadow.mapSize.set(fine ? 4096 : 2048, fine ? 4096 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.018; sun.shadow.intensity = 0.94;
   scene.add(sun, sun.target, dome, fill);
@@ -157,7 +161,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const spotOf = (at) => { const mid = middleOf(at, SIZE); return { x: mid.x + MIDDLE.x, z: mid.y + MIDDLE.y }; };
 
   let shown = { plots: [], bars: BARE, free: [], pick: -1, towers: false }, bars = { ...BARE }, stepNow = fine ? 3 : 1, W = 0, H = 0, changed = true, raf = 0, last = 0, spent = [], frames = 0, second = 0, moving = null, rising = [], calls = { tris: 0, draws: 0 };
-  const matrix = new Matrix4(), turn = new Quaternion(), where = new Vector3(), big = new Vector3(), UP = new Vector3(0, 1, 0), leafy = new Color(), LEAF = [rgb("#3d6330"), rgb("#5c7f3c"), rgb("#2b4f30")];
+  const matrix = new Matrix4(), turn = new Quaternion(), where = new Vector3(), big = new Vector3(), UP = new Vector3(0, 1, 0), leafy = new Color(), ours = themeOf(place)?.grows && [soil.leaf, soil.olive, soil.moss], /** (What grows on a world with a theme is in its colours.) */ LEAF = (ours || ["#3d6330", "#5c7f3c", "#2b4f30"]).map(rgb);
 
   const plant = () => {
     const sea = seaOf(bars), most = STEPS[stepNow].trees, taken = new Set(shown.plots.map((one) => one.at)); let n = 0;
@@ -202,6 +206,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const paint = () => {
     const airy = step(0.12, 0.62, bars.air); stars.material.uniforms.how.value = soil.airless ? 1 - airy : 0; stars.visible = Boolean(soil.airless) && airy < 1; u.sky.value.setRGB(mix(DUSK[0] * 1.28, 0.34, airy), mix(DUSK[1] * 1.6, 0.56, airy), mix(DUSK[2] * 1.76, 1, airy)); if (soil.airless) u.sky.value.lerp(new Color(0.5, 0.52, 0.56), 1 - airy);
     u.haze.value.setRGB(mix(DUSK[0] * 0.92, 0.44, airy), mix(DUSK[1] * 1.07, 0.62, airy), mix(DUSK[2] * 1.15, 0.86, airy)); if (soil.airless) u.haze.value.lerp(new Color(0.0022, 0.0025, 0.0035), 1 - airy); u.sun.value.setRGB(mix(1.45, 1.75, airy), mix(1.12, 1.56, airy), mix(0.86, 1.26, airy)); if (soil.airless) u.sun.value.lerp(new Color(1.7, 1.66, 1.58), 1 - airy);
+    if (HAZY[place]) { const [, g, b] = HAZY[place]; for (const it of [u.sky, u.haze, u.sun]) it.value.multiply(new Color(1, mix(1, g, airy), mix(1, b, airy))); }
     // (A world with a theme of its own has that sky here too: its light, its shadows and its haze are in its colours, as bright as any.)
     const air = themeOf(place, bars)?.sky; if (air) for (const [to, from] of [[u.sky.value, air.high], [u.haze.value, air.low]]) { const own = new Color(...[1, 3, 5].map((at) => parseInt(from.slice(at, at + 2), 16) / 255)), light = (c) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11; to.lerp(own.multiplyScalar(light(to) / Math.max(0.05, light(own))), 0.8 * bars.air); }
     u.thick.value.x = mix(0.3, 0.42, bars.air); u.sea.value = seaOf(bars); u.cold.value = coldOf(bars); u.wet.value = bars.water; u.life.value = bars.life; u.thin.value = bars.air; u.overcast.value = step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water);
