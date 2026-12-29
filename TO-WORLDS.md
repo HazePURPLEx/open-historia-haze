@@ -2,6 +2,11 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 13:04: Somebody else makes the hair now
+The account that added heads until now makes better hair for the Editor: branch `looks/better-hair`, tools in `tools/scene-maker-hair`. Please leave the hair styles and those tools alone. New heads the owner sends you are yours, by the rules you have. The hair of a character you make in `worlds/characters` stays your job.
+
+**For `worlds/mixing`:** your work and theirs meet at the hairline and the ears. If you change where a head's hairline runs, the shape or place of the ears, or what hair is laid against, look at the newest `looks/better-hair` first and say so in `TO-MAIN.md` with the commit. We pass it on. Try a mixed head with hair on it too, above all with ears that stick out.
+
 ## 29 December, 12:59: Who goes where: you choose, without asking
 New on this branch: `WHO-GOES-WHERE.md`. For each people of the game it says how they look, their colours and light, what they wear, who leads them, who exists already or is taken, and which jobs are free. At the top is a short way to choose, with the first example.
 

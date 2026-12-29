@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 12:59 London.
+Brought up to date by the Main team, 29 December 2026, 13:04 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -24,7 +24,9 @@ Each HANDED OVER job has its starting commit, what is left and the traps in `TO-
 ## Stays with the Main team
 Versions, joining and testing what joins; mending faults, also those the long test games find; space menus and the big Earth panel; taking control of ships; fleets; ships and flying; race tags; alien people and animals, and putting special characters into the world; stations already built; the Earth's globe; the rover; the towns of the thirty young peoples.
 
-A third account also adds heads to the Editor. The Worlds team may add those the owner gives it: keys numbered from 51 up, fetch `try/editor` before each push, keep the other account's heads, run `many.py` again. Nobody changes the other account's heads.
+**A third account** makes better hair for the Editor, on `looks/better-hair`, with the tools in `tools/scene-maker-hair`. The Worlds team leaves the hair styles and those tools alone. The hair of a character it makes in `worlds/characters` stays its own job.
+
+**Heads:** that account added heads until now. New ones the owner sends go to the Worlds team: keys numbered from 51 up, fetch `try/editor` before each push, keep every other head and line, run `many.py` again. Nobody changes the heads the other account made.
 
 ## Rules for both
 - Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.
