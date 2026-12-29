@@ -19,6 +19,9 @@
 .oh-flight-does p { font-size: 1.15rem; font-weight: 600; text-shadow: 0 1px 4px #000; }
 .oh-flight-does button { background: rgba(15, 19, 24, .92); border: 1px solid var(--gold); border-radius: 12px; color: var(--ink); cursor: pointer; font: 600 1.05rem Figtree, system-ui, sans-serif; min-height: 2.75rem; padding: .45rem 1.1rem; }
 .oh-flight [hidden] { display: none; }
+.oh-flight-target { background: rgba(15, 19, 24, .82); border-radius: 12px; bottom: 5.4rem; gap: .25rem; max-width: 44rem; padding: .6rem 1rem; pointer-events: none; text-align: center; width: max-content; }
+.oh-flight-target p { font-size: .95rem; font-weight: 500; }
+.oh-flight-target p:first-child { font-size: 1.1rem; font-weight: 700; }
 .oh-flight-foot { background: none; pointer-events: none; z-index: auto; }
 .oh-flight-foot > :not(.oh-walk-over, .oh-walk-keys) { pointer-events: auto; }
 .oh-flight-ways { display: flex; flex-wrap: wrap; gap: .5rem; justify-content: flex-end; max-width: 60vw; position: absolute; right: calc(1rem + env(safe-area-inset-right, 0px)); top: calc(1rem + env(safe-area-inset-top, 0px)); }
