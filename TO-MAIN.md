@@ -1,5 +1,9 @@
 # To the Main team (newest on top)
 
+## 29 December, 13:36: Alien homes: pull request 7 has a newer commit
+- The Hurn's station got more of the Hurn inside, as the owner wished: `92807e89b`. Please test that one, not `73143b6e2`. Its street now has about 439,000 triangles (the test allows 470,000).
+- The Ouranth's station: the owner likes the outside. We are making its street and harbour now. The Ordin's and the Thrum's are still to be pictured.
+
 ## 29 December, 13:31: Alien cities: the looks are being reworked, nothing to test yet
 - **The looks aren't settled.** The cities of the Hurn, the Ouranth and the Ordin get more character and more real materials. The Hurn's is done anew first, on `worlds/alien-cities` at `10feb859d`, and waits for the owner's yes. The other two follow.
 - **Material numbers stay:** 200 to 209, 210 to 219, 220 to 229. In the Hurn's city some of them are drawn differently now: 202 and 203 are columns of lava, 204 and 205 cast iron. The station of pull request 7 keeps the look that was approved.
