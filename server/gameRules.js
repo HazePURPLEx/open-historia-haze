@@ -14,7 +14,7 @@ import { createCipheriv, createDecipheriv, createPrivateKey, createPublicKey, ge
 import { ADMIN_KEY, RULES_API_URL, RULES_FILE_URL, SPARE_KEY } from "./adminKeys.js";
 
 const refuse = (message, status = 400) => Object.assign(new Error(message), { status });
-export const FOR = Object.freeze({ global: "fate-global\n", scenario: "fate-scenario\n", key: "fate-key\n" });
+export const FOR = Object.freeze({ global: "fate-global\n", scenario: "fate-scenario\n", key: "fate-key\n", draft: "fate-draft\n" });
 const FILE_MOST = 4_000_000, WORDS_MOST = 8000, RULES_MOST = 10_000, ADDED_MOST = 200, FETCH_MS = 6000;
 
 // ---- The strict readers ----
@@ -167,17 +167,22 @@ export const createGameRules = ({ dir, adminKey = ADMIN_KEY, spareKey = SPARE_KE
   const newAdmin = (password, spare = "") => { const { privateKey } = generateKeyPairSync("ed25519"), salt = randomBytes(16); admin = { key: privateKey, line: lineOf(privateKey), spare, token: "", salt, lock: under(password, salt) }; keepAdmin(); };
   const base = () => ({ rules: global?.body.rules ?? {}, added: global?.body.added ?? [], always: global?.body.always ?? {} });
   const tidy = (raw) => { const body = readGlobalBody(JSON.stringify({ number: 1, date: today(), rules: raw?.rules ?? {}, added: raw?.added ?? [], always: raw?.always ?? {} })); return { rules: inOrder(body.rules), added: body.added.map((one) => ({ id: one.id, words: one.words.trim() })), always: inOrder(body.always) }; };
-  const draftNow = () => { try { const kept = read("draft.json"); return kept ? tidy(kept) : base(); } catch { return base(); } };
+  // What the admin has kept and not sent yet. It is signed too, so that it can hold at once in the games on this computer, before it is sent to anybody
+  // else: only for the admin's key as the game knows it, never for a file somebody wrote or a key somebody
+  // made, and only until newer rules come in. Its number is the one it would be sent with.
+  const keepDraft = (raw) => write("draft.json", signed(FOR.draft, JSON.stringify({ number: (global?.body.number ?? 0) + 1, date: today(), ...tidy(raw) }), admin.key));
+  const draftNow = () => { try { const kept = read("draft.json"); return kept ? tidy(typeof kept.body === "string" ? parse(kept.body) : kept) : base(); } catch { return base(); } };
+  const heldHere = () => { try { const kept = read("draft.json"); if (!kept || !currentKey()) return ""; const seen = envelope(kept); return isBy(FOR.draft, seen, currentKey()) && readGlobalBody(seen.body).number === (global?.body.number ?? 0) + 1 ? JSON.stringify({ ...parse(seen.body), number: global?.body.number ?? 0, date: global?.body.date ?? "" }) : ""; } catch { return ""; } };
   const changesIn = (now, then) => {
     const count = (a, b) => [...new Set([...Object.keys(a), ...Object.keys(b)])].filter((id) => a[id] !== b[id]).length, byId = (rows) => Object.fromEntries(rows.map((one) => [one.id, one.words]));
     return count(now.rules, then.rules) + count(byId(now.added), byId(then.added)) + count(now.always, then.always);
   };
   const state = ({ local = false } = {}) => {
-    const kept = local ? read("admin.json") : null, draft = admin && local ? draftNow() : null;
+    const kept = local ? read("admin.json") : null, draft = admin && local ? draftNow() : null, held = local ? heldHere() : "";
     return {
-      global: global?.envelope.body ?? "", ready: Boolean(currentKey()), online: online(),
+      global: held || (global?.envelope.body ?? ""), ready: Boolean(currentKey()), online: online(),
       // (Which computer has a key, and whether it is open, is told to that computer only.)
-      ...(local ? { admin: { here: Boolean(kept), open: Boolean(admin), ...(admin ? { known: admin.line === currentKey(), github: Boolean(admin.token), lines: { admin: admin.line, spare: kept?.spare ?? "" }, draft, unsent: changesIn(draft, base()) } : {}) } } : {}),
+      ...(local ? { admin: { here: Boolean(kept), open: Boolean(admin), ...(admin ? { known: admin.line === currentKey(), github: Boolean(admin.token), lines: { admin: admin.line, spare: kept?.spare ?? "" }, draft, sent: base(), holds: Boolean(held), unsent: changesIn(draft, base()) } : {}) } } : {}),
     };
   };
   const github = async (address, token, options = {}) => {
@@ -203,6 +208,8 @@ export const createGameRules = ({ dir, adminKey = ADMIN_KEY, spareKey = SPARE_KE
       const salt = Buffer.from(String(kept.salt), "base64"), lock = under(password ?? "", salt); let secret;
       try { secret = unshut(kept, lock); } catch { throw refuse("That isn't the password.", 403); }
       const key = secretKey(secret.key); admin = { key, line: lineOf(key), spare: kept.spare ?? "", token: String(secret.token ?? ""), salt, lock };
+      // (One kept by a version that didn't sign it yet.)
+      const unsigned = read("draft.json"); if (unsigned && typeof unsigned.body !== "string") keepDraft(draftNow());
     },
     close() { admin = null; },
     // A lost or stolen admin key: the spare one names a new one. Every game takes it with the next rules that are sent.
@@ -213,7 +220,7 @@ export const createGameRules = ({ dir, adminKey = ADMIN_KEY, spareKey = SPARE_KE
       newAdmin(password, spareKey);
       learn(signed(FOR.key, JSON.stringify({ number: (notices.at(-1)?.body.number ?? 0) + 1, date: today(), admin: admin.line }), spare));
     },
-    draft(raw) { mustBeOpen(); write("draft.json", tidy(raw)); },
+    draft(raw) { mustBeOpen(); keepDraft(raw); },
     async github({ token }) {
       mustBeOpen(); const pass = String(token ?? "").trim();
       if (!/^github_pat_[A-Za-z0-9_]{20,300}$/.test(pass)) throw refuse("That isn't a fine-grained pass. Its text begins with github_pat_.");
