@@ -11,17 +11,27 @@ import { createVehicles } from "../walk/vehicles.js";
 import { freighterParts, makePort, TREES } from "./build.js";
 import { createGlows } from "./lights.js";
 import { BUILT } from "./places.js";
+import { createPortPeople } from "./people.js";
 import { BERTHS, builtOf, fieldOf, HALL, offField, PARKED, portAxes, ROAD_LONG } from "./plan.js";
 import { createStands } from "./stands.js";
 import { portStuff } from "./stuff.js";
 import { createVapour } from "./vapour.js";
 
 const FILE = `${import.meta.env?.BASE_URL || "/"}space-age/ships.bin`, V = (v) => new Vector3(...v);
-const CARS = [["hatch", "#7d1418"], ["saloon", "#26364e"], ["tall", "#9da2a6"], ["hatch", "#dfe0dd"], ["saloon", "#121416"], ["tall", "#4a4d50"], ["van", "#c9ccce"], ["saloon", "#8b8f90"]], OF_ONE = 40;
-/** The cars before the hall, and two white vans at the court: all of a kind and colour are one thing to draw. Gives { own, spots }, `spots` as stands.js takes them. */
+const CARS = [["hatch", "#7d1418"], ["saloon", "#26364e"], ["tall", "#9da2a6"], ["hatch", "#dfe0dd"], ["saloon", "#121416"], ["tall", "#4a4d50"], ["van", "#c9ccce"], ["saloon", "#8b8f90"]], OF_ONE = 40, CLOSE = 12;
+/** The cars before the hall, and two white vans at the court: all of a kind and colour are one thing to draw. Gives { own, seen, spots }: `seen(x, z)`: he looks from there now; `spots` as stands.js takes them. */
 const parked = function* (fleet, group, shadows, many) {
   const spots = new Map(CARS.map((one) => [one.join(), []])); for (const [row, way] of PARKED) for (let n = 0; n < 100; n += 1) if (hash(n, row + way, 91) < many) spots.get(CARS[Math.floor(hash(n, row * way, 92) * CARS.length)].join()).push([HALL.x - 148.5 + n * 3 + (hash(n, row, 93) - 0.5) * 0.3, HALL.z + row + way * 2.6, (way * Math.PI) / 2 + (hash(n, way, 94) > 0.8 ? Math.PI : 0) + (hash(n, row, 95) - 0.5) * 0.03]); spots.get("van,#c9ccce").unshift([HALL.x - 34, HALL.z + 95, 0], [HALL.x + 26, HALL.z + 95, 0]);
-  const own = [], put = new Matrix4(), at = new Matrix4(), about = new Vector3(0, 1, 0); for (const [name, list] of spots) { yield; if (!list.length) continue; const [kind, colour] = name.split(","), made = fleet.make(kind, colour || undefined); made.updateMatrixWorld(true); for (const mesh of made.children) { const shape = coarseShape(mesh.geometry, 4.4 / 48, true); if (shape !== mesh.geometry) own.push(shape); const all = new InstancedMesh(shape, mesh.material, Math.min(OF_ONE, list.length)); all.castShadow = shadows && mesh.castShadow; all.receiveShadow = true; all.frustumCulled = false; all.renderOrder = mesh.renderOrder; list.slice(0, OF_ONE).forEach(([x, z, turn], n) => { at.makeRotationAxis(about, turn).setPosition(x, 0.07, z); put.multiplyMatrices(at, mesh.matrixWorld); all.setMatrixAt(n, put); }); group.add(all); } } return { own, spots: [...spots.values()].flatMap((list) => list.slice(0, OF_ONE).map(([x, z, turn]) => [x, z, turn, 2.35, 0.95])) };
+  const own = [], sets = [], put = new Matrix4(), at = new Matrix4(), about = new Vector3(0, 1, 0); for (const [name, list] of spots) {
+    yield; if (!list.length) continue; const [kind, colour] = name.split(","), made = fleet.make(kind, colour || undefined), its = list.slice(0, OF_ONE); made.updateMatrixWorld(true);
+    for (const mesh of made.children) {
+      yield; const [near, far] = [0, 4.4 / 34].map((size) => { const shape = size ? coarseShape(mesh.geometry, size, true) : mesh.geometry; if (shape !== mesh.geometry) own.push(shape); const all = new InstancedMesh(shape, mesh.material, its.length); all.castShadow = shadows && mesh.castShadow; all.receiveShadow = true; all.frustumCulled = false; all.renderOrder = mesh.renderOrder; all.count = 0; group.add(all); return all; });
+      sets.push({ near, far, all: its.map(([x, z, turn]) => { at.makeRotationAxis(about, turn).setPosition(x, 0.07, z); return [x, z, put.multiplyMatrices(at, mesh.matrixWorld).clone()]; }) });
+    }
+  }
+  // (Those he stands among are drawn in full, those further off with fewer triangles.)
+  let was = null; const seen = (x, z) => { if (was && Math.hypot(was[0] - x, was[1] - z) < 4) return false; was = [x, z]; for (const { near, far, all } of sets) { near.count = far.count = 0; for (const [a, b, m] of all) { const to = Math.hypot(a - x, b - z) < CLOSE ? near : far; to.setMatrixAt(to.count, m); to.count += 1; } near.visible = near.count > 0; far.visible = far.count > 0; near.instanceMatrix.needsUpdate = far.instanceMatrix.needsUpdate = true; } return true; }; seen(1e6, 1e6);
+  return { own, seen, spots: [...spots.values()].flatMap((list) => list.slice(0, OF_ONE).map(([x, z, turn]) => [x, z, turn, 2.35, 0.95])) };
 };
 /** The trees along its court (walk/green.js), whole ones. */
 const planted = (all, group, shadows) => {
@@ -30,19 +40,20 @@ const planted = (all, group, shadows) => {
 };
 /** Where vapour comes from, round a ship that is being filled: out of the pit along its front, from the lines at its stern, from two valves on its back, and where water lies under its engines. */
 const STEAM = [[-70, -4, 22, 9, 0.30, 16, 5], [-38, -4, 23, 11, 0.38, 18, 6], [-8, -4, 23, 12, 0.42, 20, 7], [22, -3, 22, 13, 0.50, 22, 8], [48, -3, 22, 12, 0.42, 20, 8], [54, 27, -10, 11, 0.7, 30, 12], [70, 28, 4, 9, 0.7, 34, 11], [104, -7, 6, 13, 0.34, 9, 9], [98, -7, 20, 13, 0.5, 20, 9], [74, -3, 23, 12, 0.55, 22, 8]];
-/** `all`: walk/scene.js; `heights`: open/real.js createReal, whose `port` this is: { lng, lat, turn, high, freighters, busy }. A generator, a part of it at a step; it gives { group, from, off, near, ground, over, dispose }. */
-export const makePortScene = function* ({ all, heights, shadows = true }) {
+/** `all`: walk/scene.js; `heights`: open/real.js createReal, whose `port` this is: { lng, lat, turn, high, freighters, busy }; `folk`: where the scene maker's people are, or null for nobody. A generator, a part of it at a step; it gives { group, crowd (its people, hung by themselves), from, off, near, ground, over, dispose }. */
+export const makePortScene = function* ({ all, heights, shadows = true, folk = null }) {
   const { port, radius } = heights, axes = portAxes(port), up = V(axes.up), east = V(axes.east), south = V(axes.south), group = new Group(), turn = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(east, up, south)), high = port.high, many = Math.min(BERTHS.length, port.freighters || 0), p = new Vector3();
   const on = (x, z) => p.copy(up).multiplyScalar(radius).addScaledVector(east, x).addScaledVector(south, z).normalize(), own = new Matrix4();
   const said = [heights.warm(...up.toArray()), heights.lushAt(...up.toArray())], kind = builtOf(...said), its = BUILT[kind], stuff = portStuff(all, { lies: its.lies, wet: its.wet, wall: its.wall[1], ships: many }), field = fieldOf(many), clear = all.airy.value.z; yield; const ground = (x, z) => { const { x: a, y: b, z: c } = on(x, z); return heights.at(a, b, c, 1.3).high - high; }; const parts = yield* makePort({ kind, ground, freighters: many, busy: port.busy ?? 1 }), all_ = parts.map(([name, shape]) => ({ name, shape }));
   const add = (shape, x = 0, z = 0) => { const mesh = new Mesh(shape, stuff); mesh.position.set(x, 0, z); mesh.castShadow = mesh.receiveShadow = shadows; group.add(mesh); return mesh; }; for (const [name, shape] of parts) { const mesh = add(shape); if (name === "field") mesh.castShadow = false; yield; }
   if (many) { let had = null; fetch(FILE).then((one) => one.arrayBuffer()).then((buffer) => { had = readShips(buffer); }).catch((error) => { console.warn("[port]", error); had = false; }); while (had === null) yield "wait"; if (had) { const shape = yield* freighterParts(had.ships.freighter, had.paint, SHIP_METRES.freighter); for (let n = 0; n < many; n += 1) { add(shape, ...BERTHS[n]); all_.push({ name: "ship", shape, x: BERTHS[n][0], z: BERTHS[n][1] }); } } }
   const steam = many ? createVapour(all, BERTHS.slice(0, many).flatMap(([bx, bz]) => STEAM.map(([x, y, z, ...more]) => [bx + x, y, bz + z, ...more]))) : null; if (steam) group.add(steam.mesh); const glows = createGlows(all, many); group.add(glows.points);
-  const fleet = createVehicles({ sharp: 512 }); yield; const { own: own_, spots: cars } = yield* parked(fleet, group, shadows, 0.15 + 0.4 * (port.busy ?? 1)); yield; const wood = its.trees ? planted(all, group, shadows) : null; yield; const stands = yield* createStands({ parts: all_, freighters: many, trees: its.trees ? TREES : [], cars }); let zero = 0, lit = 0;
+  const fleet = createVehicles({ sharp: 512 }); yield; const { own: own_, seen, spots: cars } = yield* parked(fleet, group, shadows, 0.15 + 0.4 * (port.busy ?? 1)); yield; const wood = its.trees ? planted(all, group, shadows) : null; yield; const stands = yield* createStands({ parts: all_, freighters: many, trees: its.trees ? TREES : [], cars }); let zero = 0, lit = 0;
   // (From here to the port's own metres, and how high here a height of its own is.)
   const into = (x, z) => p.set(x, zero, z).applyMatrix4(own), up_ = (x, y, z) => { const { elements: e } = group.matrixWorld; return e[1] * x + e[5] * y + e[9] * z + e[13]; };
+  const people = folk ? createPortPeople({ base: folk, stands, ships: many, kind, out: (x, z, y) => { p.set(x, y, z).applyMatrix4(group.matrixWorld); return [p.x, p.y, p.z]; } }) : null;
   return {
-    group, said, kind, /** Everything is counted from `site` now, `base` its height. */
+    group, crowd: people?.group || null, people, said, kind, /** Everything is counted from `site` now, `base` its height. */
     from(site, base) { const back = site.turn.clone().invert(); group.quaternion.copy(back).multiply(turn); group.position.copy(up).applyQuaternion(back).multiplyScalar(radius + high); group.position.y -= radius + base; group.updateMatrixWorld(true); own.copy(group.matrixWorld).invert(); zero = group.position.y; stuff.own.toPort.value.setFromMatrix4(own); stuff.own.middle.value.copy(group.position); },
     /** How far a spot here is from its field, below 0 on it. */ off: (x, z) => { into(x, z); return Math.min(offField(p.x, p.z, field) - 14, stands.on(p.x, p.z) ? -1 : 1e9); },
     /** The land as it lies here (land/lie.js lieOn) with the port on it: how high he stands, what a ship must keep clear of, and no water on its field. */
@@ -52,10 +63,12 @@ export const makePortScene = function* ({ all, heights, shadows = true }) {
       return { ...lie, ground, far: high(lie.far), stands: (x, z) => { if (!near(x, z)) return lie.stands(x, z); const { x: a, z: b } = into(x, z), top = stands.stands(a, b); return top > 0 ? top : on(x, z) ? 0 : lie.stands(x, z); }, wet: (x, z) => !(near(x, z) && on(x, z)) && lie.wet(x, z), over: (at) => (near(at.x, at.z) && on(at.x, at.z) ? at.y - ground(at.x, at.z) : lie.over(at)) };
     },
     /** As walk/solid.js has them, for whoever stands at x, z here, his feet at y. */
-    clear(x, z, r, y, loose) { const { x: a, z: b } = into(x, z), to = stands.solid.clear(a, b, r, y - up_(a, 0, b), loose); if (to.x === a && to.z === b) return { x, z }; const { elements: e } = group.matrixWorld, u = to.x - a, v = to.z - b; return { x: x + e[0] * u + e[8] * v, z: z + e[2] * u + e[10] * v }; },
+    clear(x, z, r, y, loose) { const { x: a, z: b } = into(x, z), high_ = up_(a, 0, b), by = people ? people.clear(a, b, r) : { x: a, z: b }, to = stands.solid.clear(by.x, by.z, r, y - high_, loose); if (to.x === a && to.z === b) return { x, z }; const { elements: e } = group.matrixWorld, u = to.x - a, v = to.z - b; return { x: x + e[0] * u + e[8] * v, z: z + e[2] * u + e[10] * v }; },
     floor(x, z, y) { const { x: a, z: b } = into(x, z), here = up_(a, 0, b); return here + stands.solid.floor(a, b, y - here); }, over(x, z, y) { const { x: a, z: b } = into(x, z); return stands.solid.over(a, b, y - up_(a, 0, b)); },
+    /** Those who are there go about. `eye`: where he looks from, `over` so many metres up; `foot`: he stands there. Gives whether shadows have to be drawn anew. */
+    step(dt, eye, over, foot) { const { x, z } = into(eye.x, eye.z), other = seen(x, over > CLOSE ? 1e6 : z); return Boolean(people?.step(dt, x, z, over, foot)) || other; },
     /** How much of the light round him is that of its lamps by night, 0 to 1. */ get much() { return lit; },
     /** Somebody looks from so many metres off its field: near it the air is thicker (dust, salt or ice, and what the ships leave in it). */ near(off) { lit = 0.9 * smooth(2500, 500, off); all.airy.value.z = clear * (1 + (its.haze - 1) * smooth(9000, 1500, off)); },
-    dispose() { for (const mesh of group.children) { if (mesh.isInstancedMesh) mesh.dispose(); else mesh.geometry?.dispose(); } steam?.dispose(); glows.dispose(); for (const shape of own_) shape.dispose(); fleet.dispose(); wood?.dispose(); stuff.dispose(); group.removeFromParent(); },
+    dispose() { people?.dispose(); for (const mesh of group.children) { if (mesh.isInstancedMesh) mesh.dispose(); else mesh.geometry?.dispose(); } steam?.dispose(); glows.dispose(); for (const shape of own_) shape.dispose(); fleet.dispose(); wood?.dispose(); stuff.dispose(); group.removeFromParent(); },
   };
 };
