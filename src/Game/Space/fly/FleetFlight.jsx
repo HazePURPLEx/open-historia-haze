@@ -90,7 +90,7 @@ export default function FleetFlight({ fleet: id, kind, seen = null, said, bars, 
           await fly.current.arrive(place); if (gone) return; stands.current = sun ? "" : to; setDrives(sun); if (sun) void roam.current.fill(); else roam.current.drop(); setStage("fly");
         })().catch((error) => { console.warn("[fleet]", error); if (!gone) latest.current.onEnd(); }),
       });
-      const [made] = await Promise.all([roam.current.openOn(road), convoyReady()]); if (gone) return; ships.current = ship.key;
+      const [made] = await Promise.all([roam.current.openOn(road), convoyReady(designOf(today().world))]); if (gone) return; ships.current = ship.key;
       fly.current = createFly(canvas.current, { place: made, calm: reduceMotionEnabled(), craft: ship, hear, hum: (much) => spaceSound().hole(much) }); void roam.current.fill(); size(); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn); setStage("fly");
     })().catch((error) => { console.warn("[fleet]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; away = true; }, back = () => { away = false; }, onMove = (event) => {
