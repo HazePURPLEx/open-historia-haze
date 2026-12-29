@@ -24,7 +24,7 @@ const joint = (from, to, a, b, side) => { const way = V().subVectors(to, from), 
 export const createGait = (kind, rows) => {
   const gait = GAITS[kind], by = {}, bones = rows.map((row) => { const bone = new Bone(); bone.name = row.name; by[row.name] = bone; bone.position.copy(at(row.at)); if (row.on >= 0) bone.position.sub(at(rows[row.on].at)); return bone; }), rest = Object.fromEntries(rows.map((row) => [row.name, { at: at(row.at), to: at(row.to), on: row.on >= 0 ? rows[row.on].name : "" }]));
   rows.forEach((row, n) => { if (row.on >= 0) bones[row.on].add(bones[n]); }); const root = bones[0], home = root.position.clone();
-  const legs = Object.keys(gait.beat).map((name) => { const hip = rest[`${name}a`].at, knee = rest[`${name}b`].at, ankle = rest[`${name}c`].at, toe = rest[`${name}c`].to; return { name, hip, knee, ankle, toe, a: hip.distanceTo(knee), b: knee.distanceTo(ankle), out: knee.clone().sub(hip.clone().add(ankle).multiplyScalar(0.5)), upper: knee.clone().sub(hip), lower: ankle.clone().sub(knee), foot: V(), was: 0 }; });
+  const legs = Object.keys(gait.beat).map((name) => { const hip = rest[`${name}a`].at, knee = rest[`${name}b`].at, ankle = rest[`${name}c`].at, toe = rest[`${name}c`].to; return { name, hip, knee, ankle, toe, a: hip.distanceTo(knee), b: knee.distanceTo(ankle), out: knee.clone().sub(hip.clone().add(ankle).multiplyScalar(0.5)), upper: knee.clone().sub(hip), lower: ankle.clone().sub(knee), foot: V(), high: 0 }; });
   let round = Math.random(), time = Math.random() * 60, going = 0; const q = new Quaternion(), p = new Quaternion(), w = new Quaternion(), up = V(), held = V();
   const turn = (name, axis, angle, axis2 = null, angle2 = 0) => { const bone = by[name]; if (!bone) return; bone.quaternion.setFromAxisAngle(axis, angle); if (axis2) bone.quaternion.multiply(q.setFromAxisAngle(axis2, angle2)); };
   const wave = (rate, by_ = 0) => Math.sin(time * rate + by_);
@@ -51,7 +51,7 @@ export const createGait = (kind, rows) => {
     },
   };
   return {
-    bones, root, get round() { return round; },
+    bones, root, /** Where each foot is, and how far it is lifted, 0 to 1: [{ foot, high }]. */ legs, get round() { return round; },
     pose(dt, how) {
       const { speed = 0, turn: spins = 0, ground = null, far = false } = how, pace = Math.abs(speed) + Math.abs(spins) * 0.25; time += dt; going += ((pace > 0.01 ? 1 : 0) - going) * (1 - Math.exp(-5 * dt)); const { step, stands, lift, bob } = gait, k = Math.min(1.5, Math.max(0.55, pace / (step * 1.6)));
       // (Slow, it takes shorter steps, and fast, longer ones and more of them.)
@@ -61,7 +61,7 @@ export const createGait = (kind, rows) => {
         const part = (round + 1 - gait.beat[leg.name]) % 1, swings = 1 - stands; let along, high = 0; if (part < swings) { const t = part / swings, e = t * t * (3 - 2 * t); along = -0.5 + e; high = Math.sin(t * Math.PI); } else along = 0.5 - (part - swings) / stands;
         // (Turning, each goes round the middle; standing still, all of them come to rest under it.)
         const go = along * long * m * Math.sign(speed || 1) * Math.min(1, Math.abs(speed) / Math.max(1e-6, pace)), round_ = along * m * (long / Math.max(1e-6, pace)) * spins, goal = held.copy(leg.ankle); goal.x += Math.sin(round_) * leg.ankle.z; goal.z += go - Math.sin(round_) * leg.ankle.x; goal.y += high * lift * m * k + (ground && !far ? ground(goal.x + leg.toe.x - leg.ankle.x, goal.z + leg.toe.z - leg.ankle.z) : 0);
-        const up_ = by[`${leg.name}a`], low = by[`${leg.name}b`], foot = by[`${leg.name}c`], over = up_.parent; over.matrixWorld.decompose(V(), p, V()); const from = V().setFromMatrixPosition(up_.matrixWorld); if (inside) { from.applyMatrix4(inside); p.premultiply(w.setFromRotationMatrix(inside)); }
+        leg.foot.copy(goal).add(leg.toe).sub(leg.ankle); leg.high = high * m; const up_ = by[`${leg.name}a`], low = by[`${leg.name}b`], foot = by[`${leg.name}c`], over = up_.parent; over.matrixWorld.decompose(V(), p, V()); const from = V().setFromMatrixPosition(up_.matrixWorld); if (inside) { from.applyMatrix4(inside); p.premultiply(w.setFromRotationMatrix(inside)); }
         const knee = joint(from, goal, leg.a, leg.b, leg.out); w.setFromUnitVectors(up.copy(leg.upper).normalize(), V().subVectors(knee, from).normalize()); up_.quaternion.copy(p).invert().multiply(w); const mid = V().subVectors(goal, knee).normalize(), t = new Quaternion().setFromUnitVectors(up.copy(leg.lower).normalize(), mid); low.quaternion.copy(w).invert().multiply(t); foot.quaternion.copy(t).invert(); if (high) foot.quaternion.multiply(q.setFromAxisAngle(X, 0.35 * high * m));
       }
     },

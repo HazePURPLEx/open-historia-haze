@@ -70,6 +70,36 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // The first animal of the molten world, and the young peoples' cloaks (docs/integration/space-age/next/wild.md).
+  {
+    id: "2027-01-stone-and-fire",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Beetles of stone and fire",
+      items: [
+        "On the molten world Alpha Centauri I herds of the Cinderhorn cross the black crust: beetles as long as an elephant, with a shell of stone and fire in its cracks.",
+        "Their fire grows brighter with each breath, and one can tell from afar how a herd is breathing. They scrape the rock with their horns, step aside when you come too close, and never go into the lava.",
+        "They stand in the book of life like everything else that lives out there, and you can give them a name of your own.",
+        "Thirteen of the young peoples have new pictures. Each wears a cloak made from what grows or lives on its own world: feathers, leaves, shells, copper, grass or fur.",
+      ],
+    }],
+  },
+  // One theme for each world: the second (docs/integration/space-age/next/world-themes.md).
+  {
+    id: "2027-01-molten-world",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A world of black rock and fire",
+      items: [
+        "Alpha Centauri I, the nearest world round another star that is hot enough to melt, is a crust of black rock with rivers of lava between its plates.",
+        "The glowing cracks you see from space are really there. Fly down and they become rivers of fire, and you can land on the rock beside them, get out and look.",
+        "Its sky is dark red with clouds of ash, and two of its suns hang in it.",
+        "From space the seas of the swamp world Delta Pavonis III are teal now, like the pools you wade through there.",
+      ],
+    }],
+  },
   // The colours of the black holes (Game/Space/zoom/holeOn.js).
   {
     id: "2027-01-black-holes-in-colour",
