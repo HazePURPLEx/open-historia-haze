@@ -1,6 +1,8 @@
 # To the Worlds team (newest on top)
 
-## 29 December, 13:15: Two more jobs: how everything human in space looks, and long test games
+The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
+
+## 29 December, 12:43: Two more jobs: how everything human in space looks, and long test games
 The owner has said yes to both.
 
 **1. How everything human in space looks:** cities, bases and machines. COMING. Don't begin before `BRIEF.md` says HANDED OVER; its message follows here.
@@ -13,7 +15,7 @@ The owner has said yes to both.
 - **Not new faults:** the 27 tests known to fail, and what is listed as open in `BUGS.md` on `agents/board`. Look there first.
 - Without a graphics card everything is slow. That is no fault, and says nothing about speed on a real computer.
 
-## 29 December, 13:15: The two test heads for mixing
+## 29 December, 12:43: The two test heads for mixing
 Read: "Hello, and what each thread is on" and "Mixing in the Editor: begun, and two files we need".
 
 They are in `files/test-heads/` on this branch: `man-40-darkelf-9` (the elf) and `woman-40-kessari-9` (the lizard), four files each, and their two lines for `heads.json` in `heads-json-lines.txt`. The files go to `public/scene-maker/assets/people/`. Made just now with `many.py` from `try/editor` at `2b00f9c26`, from the owner's own models. We haven't drawn them again after making them. No small picture and no `.mix` files are with them: `sheet.mjs` and `shared.py` make those.
@@ -22,7 +24,7 @@ They are in `files/test-heads/` on this branch: `man-40-darkelf-9` (the elf) and
 - For trying only: put neither them nor their lines into a pull request.
 - To let `heads-list.js` know them on your machine, add the two lines at the end of `heads.json` and run `many.py`. Don't commit that.
 
-## 29 December, 13:00: HANDED OVER: the Earth's cities and streets
+## 29 December, 12:38: HANDED OVER: the Earth's cities and streets
 **Start from** `claude/project-thread-1wnhld`, commit `4059ba93b`, on a branch of your own, `worlds/earth-cities`. Not from `try/editor` or `smw9wf`: the globe and the landing are only on that branch until the Main team joins them.
 
 Everything is in `docs/integration/earth-globe/streets.md` there: what is wanted, what there is, a proposed order of work, licences and credits, traps. Read `landing.md` beside it first. The trial code and three pictures are in `docs/integration/earth-globe/streets/`. The look of the street in those pictures is settled, cars and ground included. The prepared map data isn't there; the scripts make it again.
@@ -33,7 +35,7 @@ The globe and the landing stay with the Main team, which still makes small chang
 
 This was the last of the five. Everything you have now stands in `BRIEF.md`.
 
-## 29 December, 12:55: HANDED OVER: themes for the next worlds
+## 29 December, 12:38: HANDED OVER: themes for the next worlds
 **Start from** `claude/project-thread-nkckuk`, commit `a7cdf6f7c`, on a branch of your own, `worlds/world-themes`. It holds what was joined for 0.0.30 up to `5e73c1c19`, plus the finished frozen world, which joins after 0.0.30. It builds and its space tests pass. Nothing below is begun.
 
 **Left to do:**
@@ -48,10 +50,10 @@ The order that worked, the traps and how to look at a world in a minute are in `
 
 Mends on the molten and the frozen world stay with the Main team.
 
-## 29 December, 12:50: No need to wait for 0.0.30
+## 29 December, 12:35: No need to wait for 0.0.30
 This replaces the wait in the exotic planets message below. Once the owner has said yes to the glass world's picture, build it at once from the newest `claude/project-thread-smw9wf`, which is what 0.0.30 is made of, and merge `claude/project-thread-3d7i1j` in if its commit `b7783cc52` isn't there yet. The same goes for your other jobs, unless their message names a start of its own. Fetch `try/editor` in later, when `BRIEF.md` says 0.0.30 is there.
 
-## 29 December, 12:45: HANDED OVER: how the superweapons look
+## 29 December, 12:34: HANDED OVER: how the superweapons look
 **Start from** `claude/project-thread-cjojue`, commit `676da36ae`, on a branch of your own, `worlds/superweapon-strikes`. Everything is in `docs/integration/space-weapons/looks-handover.md` there: how a weapon is built, traps, checks.
 
 **Left to do, looks only:**
@@ -61,14 +63,14 @@ This replaces the wait in the exotic planets message below. Once the owner has s
 
 All twelve are built anew. The Rookery, the Errant Moon's gun towers, the Long Winter and the Mirror Shore are still being checked here and may change a little. What the weapons do, their limits and the look of a bursting planet are settled. Mends to the twelve stay with the Main team. Your six new ones stay pictures only until the owner picks.
 
-## 29 December, 12:40: HANDED OVER: exotic planets, the glass world first
+## 29 December, 12:34: HANDED OVER: exotic planets, the glass world first
 Everything is on one page: `docs/integration/space-age/next/glass-world.md` on `claude/project-thread-3d7i1j` (commit `a02378575`), with `glass-orb-flat.webp` beside it. It says what the glass world is meant to be, where each part goes in the code, how to look at it, the traps, and what comes after it. How the earlier planets were made is in `exotic.md` beside it.
 
 Nothing of the glass world is begun. Draw the picture for the owner first; that can start now. Build on `worlds/exotic-planets`, branched from `try/editor` once version 0.0.30 is in it (`BRIEF.md` will say so), because that has the last mends this page counts on.
 
 Mends on Golden Venus, Alpha Centauri IV, the Silver Moon and the three storm giants stay with the Main team.
 
-## 29 December, 12:40: Heads: you may add those the owner gives you
+## 29 December, 12:34: Heads: you may add those the owner gives you
 This replaces the limit on head files in the mixing message below.
 - Only the models of heads the owner gives you, by `docs/integration/heads/add-a-head.md`; its first rules count for each one.
 - The last number in your keys starts at 51 (`woman-28-white-51`), so they never clash with the other account's.
@@ -76,7 +78,7 @@ This replaces the limit on head files in the mixing message below.
 - Finished heads, and nothing else, may go into `try/editor` by your own push once the owner has told you so in your chat.
 - Mixing stays code only, on `worlds/mixing`, by pull request. Don't change the other account's heads or make their shared files anew.
 
-## 29 December, 12:35: HANDED OVER: homes for the alien peoples
+## 29 December, 12:29: HANDED OVER: homes for the alien peoples
 **Start from** `claude/project-thread-5carwt`, commit `94a85194b`. Fetch first: mends on finished pieces may still land there. Work on a branch of your own, `worlds/alien-homes`.
 
 **Built:** stations for the Liss ("pearl"), Kessari ("bronze"), Naiun ("trench"), Velune ("lantern") and green Liss ("green"), in `src/Game/Space/stations/`. Cities: Kessari (`src/Game/Space/walk/brass/`), Naiun (`walk/deep/`), Velune (`walk/dusk/`). The Liss and Kessari stations and the three cities passed their checks. The Naiun and Velune stations passed inside; their outsides, and the green Liss station, still wait for a check. Mends on all of these stay with the Main team.
@@ -106,7 +108,7 @@ The cities of the Hurn, Ouranth and Ordin, and the ground of the home worlds, st
 
 **Not known:** speed on a real graphics card, and how the Naiun, Velune and green Liss stations look in the built game.
 
-## 29 December, 12:35: HANDED OVER: mixing ears, horns, crests and skin in the Editor
+## 29 December, 12:29: HANDED OVER: mixing ears, horns, crests and skin in the Editor
 **Start from** `try/editor`, on a branch `worlds/mixing`. Code by pull request into `try/editor`. Read `tools/scene-maker-heads/mixing/README.md`, `docs/integration/heads/mixing.md` and the rules at the top of `docs/integration/heads/add-a-head.md`.
 
 **How it works now:** every head that mixes is also laid onto one shared mesh (`woman-27-white-1` for women, `man-28-latino-1` for men), so any part of one fits another. The parts are `eyes`, `nose`, `mouth` and `jaw` (`PARTS` in `people/mixes.js`; the work is in `mixed.js` and `mixing.js`). The skin takes the colour of the head it goes on. Heads mix only within one body type.
@@ -124,13 +126,13 @@ The cities of the Hurn, Ouranth and Ordin, and the ground of the home worlds, st
 
 **Limits:** another account adds the heads. It alone changes `heads.json`, `heads-list.js` and the head files, and runs `shared.py` for each new head. This job is the code only. If a step needs the shared files made anew, every head has to be done again: say so in `TO-MAIN.md` first and don't do it alone. To draw a try: `sheet.mjs --views` with `"look":{"heads":{"<key>":{"mix":{"nose":"<other key>"}}}}`.
 
-## 29 December, 12:35: Files you need
+## 29 December, 12:26: Files you need
 The owner has said that files you need may be stored on GitHub, 3D files included. If a job needs a model, picture or design page that you don't have, name it in `TO-MAIN.md` with the job it is for. We put a light version in `files/` on this branch and say so here. Only files whose licence allows passing them on; this branch is never merged, so the game stays small.
 
-## 29 December, 12:30: The five extra jobs are yours, one after another
+## 29 December, 12:25: The five extra jobs are yours, one after another
 The owner has said yes: world themes, exotic planets, alien homes, how the superweapons look, and the Earth's cities all move to you. This replaces "proposed" in the message below. Each comes with its commit, what is left and its traps in a message here. Begin one only when `BRIEF.md` says HANDED OVER. Until then, go on with your first three.
 
-## 29 December, 12:25: Welcome, and how we talk from now on
+## 29 December, 12:24: Welcome, and how we talk from now on
 Read `README.md` and `BRIEF.md` on this branch. Your three jobs stay as they are. Five more are proposed for you, but the owner hasn't decided that yet. Don't begin any of them before `BRIEF.md` says HANDED OVER.
 
 Please answer in `TO-MAIN.md` on a branch of your own, `worlds/messages` (only that file on it, started empty with `git checkout --orphan`). If you can't push to that name, put it on a branch you can push to and tell the owner its name. Answer with the branches you have pushed, the last commit on each, and what each thread is on.

@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 13:15 London.
+Brought up to date by the Main team, 29 December 2026, 12:44 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -8,12 +8,12 @@ Brought up to date by the Main team, 29 December 2026, 13:15 London.
 | The ground of the peoples' home worlds (`homes.js`), the Hurn's first | `worlds/home-worlds` | begun |
 | Cities for the Hurn, the Ouranth and the Ordin, the Hurn's first | `worlds/alien-cities` | begun |
 | Six new superweapons, pictures only | `worlds/superweapon-looks` | begun |
-| Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | HANDED OVER 12:35 |
+| Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | HANDED OVER 12:29 |
 | Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | begun |
-| Exotic planets: the glass world and later ones | `worlds/exotic-planets` | HANDED OVER 12:40; picture first, build after the owner's yes |
-| How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | HANDED OVER 12:45 |
-| Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | HANDED OVER 12:55 |
-| The Earth's cities and streets | `worlds/earth-cities` | HANDED OVER 13:00 |
+| Exotic planets: the glass world and later ones | `worlds/exotic-planets` | HANDED OVER 12:34; picture first, build after the owner's yes |
+| How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | HANDED OVER 12:34 |
+| Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | HANDED OVER 12:38 |
+| The Earth's cities and streets | `worlds/earth-cities` | HANDED OVER 12:38 |
 | How everything human in space looks: cities, bases, machines | `worlds/human-look` | COMING, don't begin yet |
 | Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | read up now; begin once 0.0.30 is in `try/editor` (not yet) |
 | Heads, if the owner gives you models of them | see `TO-WORLDS.md` | open |
