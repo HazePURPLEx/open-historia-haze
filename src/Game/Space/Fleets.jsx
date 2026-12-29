@@ -22,7 +22,7 @@ import { BeginsWar, landsFor, OverCountry, TurnedOnHim } from "./OverCountry.jsx
 import { metalSaid } from "./colonySaid.js";
 import { daySaid, doingSaid, moneySaid, spanSaid } from "./spaceView.js";
 import { SeeWay } from "./SeeWay.jsx";
-import { flightOf, whereFleet } from "./theirWay.js";
+import { flightOf, roadFrom, whereFleet } from "./theirWay.js";
 import { PersonRow } from "./people/People.jsx";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
 import { FromResearch } from "./WorthNow.jsx";
@@ -51,8 +51,8 @@ export const fleetSaid = (world, fleet, date) => {
 // `at.pick`: the fleet he has opened, here or on the map; "design", where he designs his ships (Designer.jsx, over all of it); or "yard:cruiser", where he pressed to build one: the yard comes first then, with that picked.
 export function FleetsCard({ world, player, when, said, at, go, map, onTree, onPeople }) {
   const { date } = when, fleets = fleetsOf(world), open = at.pick, wants = /^yard\b/.test(open || "") ? open.slice(5) : null, onOpen = (id) => go(id ? { ...(at.stay ? { stay: true } : whereFleet(world, id, date)), page: "fleets", pick: id } : { page: "fleets", pick: "" });
-  // (Where the map shows its road already, or the world it is back at, it stays as it is: he sent it from there.)
-  const onGone = (id) => { const to = whereFleet(world, id, date), sees = (to.level > 1 ? at.level === to.level : at.level === 2) && (to.level > 2 || at.star === to.star); if (!sees) onOpen(id); };
+  // (Where the map shows its road already, or the world it is back at, it stays as it is: he sent it from there. One that is there the same day is seen to fly there all the same.)
+  const onGone = (id, from) => { const now = fleetAt(world, id, date), to = now.state === "port" && from !== now.from ? roadFrom(from, now.from) : whereFleet(world, id, date), sees = (to.level > 1 ? at.level === to.level : at.level === 2) && (to.level > 2 || at.star === to.star); if (!sees) go({ ...(at.stay ? { stay: true } : to), page: "fleets", pick: id }); };
   const yard = <Yard key="yard" world={world} player={player} when={when} said={said} fleets={fleets} onTree={onTree} wants={wants || ""} />;
   return <>
     {wants !== null && yard}
@@ -61,7 +61,7 @@ export function FleetsCard({ world, player, when, said, at, go, map, onTree, onP
       <small>Your fleets</small>
       {fleets.map((fleet) => { const now = fleetAt(world, fleet.id, date), on = open === fleet.id; return <div key={fleet.id} className="oh-fleet" data-open={on ? "" : undefined}>
         <button type="button" className="oh-space-trip" aria-expanded={on} onClick={() => onOpen(on ? "" : fleet.id)}><span><Dot colour={fleet.colour} /><span data-no-translate="">{fleet.name}</span></span><em>{shipsSaid(fleet.ships)}</em><em>{fleetSaid(world, fleet, date)}{now.state === "loading" && now.left > date ? <>, leaves on <span data-no-translate="">{daySaid(now.left)}</span></> : now.due ? <>, there on <span data-no-translate="">{daySaid(now.due)}</span></> : null}</em>{now.state === "flying" && <i aria-hidden="true"><b style={{ width: `${Math.round(now.part * 100)}%` }} /></i>}</button>
-        {on && <Fleet key={fleet.id} fleet={fleet} world={world} player={player} when={when} said={said} fleets={fleets} map={map} onGone={() => onGone(fleet.id)} onPeople={onPeople} />}
+        {on && <Fleet key={fleet.id} fleet={fleet} world={world} player={player} when={when} said={said} fleets={fleets} map={map} onGone={(from) => onGone(fleet.id, from)} onPeople={onPeople} />}
       </div>; })}
       <FromResearch of={["trade", "shipKeep"]} />
     </article>}
@@ -107,7 +107,7 @@ function Yard({ world, player, when, said, fleets, onTree, wants }) {
 export function Fleet({ fleet, world, player, when, said, fleets, map, onGone, onPeople, begin = "", near = false }) {
   const { date } = when, now = fleetAt(world, fleet.id, date), [form, setForm] = useState(begin ? { do: begin, from: "earth", to: "" } : null), [more, setMore] = useState(false), [picks, setPicks] = useState(false);
   // (Told to go, the map goes with it: to the road it is on, or where it is already.)
-  const its = `${now.state}:${now.from}:${now.to}`, was = useRef(its); useEffect(() => { if (was.current !== its) { was.current = its; onGone(); } }, [its, onGone]);
+  const its = `${now.state}:${now.from}:${now.to}`, was = useRef([its, now.from]); useEffect(() => { const [had, from] = was.current; if (had !== its) { was.current = [its, now.from]; onGone(from); } }, [its, now.from, onGone]);
   // (Sent by a press on the map, with the form for an order open: that is answered.)
   const order = JSON.stringify(fleet.order || ""), had = useRef(order); useEffect(() => { if (had.current !== order) { had.current = order; setForm(null); } }, [order]);
   const month = monthOfAge(world, date).filter((row) => row.fleet === fleet.id), made = month.filter((row) => row.amount > 0).reduce((sum, row) => sum + row.amount, 0), kept = month.filter((row) => row.amount < 0).reduce((sum, row) => sum - row.amount, 0), lead = runnerSaid(world, fleet.lead), named = nameBy(world, fleet.lead), fuel = burnersOf(world).find(({ id }) => id === fleet.id), has = fuel ? fuelledOf(world, fleet, date) : 1, joining = (fleet.joining || []).reduce((sum, one) => sum + howMany(one.ships), 0);
