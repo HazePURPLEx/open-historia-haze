@@ -87,9 +87,9 @@ const lorry = (b, x, z, turn, n, loaded = true) => {
   for (const v of [-0.88, 0.88]) put(7.72, v, 0.03, 0.2, 0.56, 0.72, MADE.lit, "#fff2d8"); for (const v of [-1.42, 1.42]) put(7.25, v, 0.06, 0.14, 1.95, 2.5, metal, DARK); for (const v of [-0.9, 0.9]) put(-8.22, v, 0.03, 0.16, 1.0, 1.14, MADE.lit, "#ff3a22"); for (const u of [-6.9, -5.7, -4.5, 4.4, 6.75]) for (const v of [-1, 1]) wheel(b, P(u, 0.5, v * (v > 0 ? 0.74 : 1.18)), P(u, 0.5, v * (v > 0 ? 1.18 : 0.74)), 0.5);
 };
 const goods = (b, its, freighters) => {
-  for (const [x, z, turn, n] of [[-228, ROAD + 7, 0, 1], [-92, ROAD - 7, Math.PI, 2], [74, ROAD + 7, 0, 3], [186, ROAD - 7, Math.PI, 5], [300, ROAD + 7, 0, 6], [58, -66, 1.2, 8], [-88, -74, 0.12, 9]]) lorry(b, x, z, turn, n, n % 4 !== 1);
+  for (const [x, z, turn, n] of [[-228, ROAD + 7, 0, 1], [-92, ROAD - 7, Math.PI, 2], [74, ROAD + 7, 0, 3], [186, ROAD - 7, Math.PI, 5], [300, ROAD + 7, 0, 6], [74, -80, 0.04, 8], [-88, -74, 0.12, 9]]) lorry(b, x, z, turn, n, n % 4 !== 1);
   for (const [bx, bz] of BERTHS.slice(0, freighters)) {
-    carrier(b, bx + 30, bz + 73, 0, "#703c30"); carrier(b, bx + 100, bz + 62, 0.5); carrier(b, bx - 20, bz + 47, 0);
+    carrier(b, bx + 30, bz + 73, 0, "#703c30"); carrier(b, bx + 84, bz + 69, 0.42); carrier(b, bx - 20, bz + 47, 0);
     // (Boxes and stores where they were put down, along the foot of what stands behind.)
     for (let n = 0; n < 12; n += 1) { const k = hash(n, bx, 83), px = bx - 104 + n * 18 + k * 5, tall = 1 + Math.floor(hash(n, bx, 84) * 2.6); if (hash(n, bx + 1, 85) < 0.3) continue; for (let y = 0; y < tall; y += 1) box(b, px, bz - 55 + (k - 0.5) * 3, (k - 0.5) * 0.06, 0.08 + y * 2.6, n * 3 + y + bx); }
     for (let n = 0; n < 12; n += 1) { const px = bx + 72 + (n % 4) * 0.98, pz = bz + 36 + Math.floor(n / 4) * 0.98, r = 0.42; b.lathe(px, pz, [[0, r], [0.05, r + 0.03], [0.3, r], [0.6, r + 0.03], [0.62, r], [0.95, r], [1.0, r + 0.02], [1.02, 0.01]], metal, n < 8 ? "#3d5a63" : "#8f4a34", { sides: 14 }); }

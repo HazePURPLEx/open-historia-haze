@@ -17,7 +17,8 @@
 It was made smaller (`TO-WORLDS.md` of the Main team). In this order: 1. his own space port on the Earth, one picture in three places first; 2. London's centre; 3. at most about four more cities after a yes to London; 4. every other city is lights and a skyline from above, with no landing in it.
 
 ## The port, as far as it is
-- `src/Game/Space/port/`: `plan.js` (how it is laid out, which way it lies, the ground levelled for it, what a place gives to build with), `build.js` (its shapes), `stuff.js` (its materials, numbers 244 to 252), `scene.js` (set on the globe).
+- `src/Game/Space/port/`: `plan.js` (how it is laid out, which way it lies, the ground levelled for it and let down under its pits, what a place gives to build with), `places.js` (the walls, roofs and shapes of each kind of place), `build.js` (field, hall, tower, yard, fuel, lorries), `cradle.js` (the pit, the cradle, the gantry and the towers round a Freighter), `vapour.js`, `stuff.js` (its materials, numbers 244 to 255; pools show the ships and the wall behind them by a sum, nothing is drawn twice), `scene.js` (set on the globe).
+- Second look, 29 December, after the first was too much like an airport. Clouds over the real Earth lie in wide fields now (`broad` in `walk/air.js`), and the air near the port is thicker (`near` in `scene.js`).
 - One plan everywhere. Dry places: rammed earth, a pale metal roof, drifts of sand. Mild ones: white walls, red tiles, trees. Cold ones: dark boards, a dark roof, snow pushed to the edges. `builtOf` decides by the warmth over the year and how well things grow.
 - As many Freighters stand there as `freighters` says, up to three, from the model the maps use, 190 metres long.
 - Tried in a desert, on a coast and in the snow with `scripts/space-age/port-test/`.
@@ -39,7 +40,7 @@ It was made smaller (`TO-WORLDS.md` of the Main team). In this order: 1. his own
 - Small hooks in files of others: `open/worker.js`, `open/real.js`, `open/scene.js`, `land/lie.js`, `land/scene.js`, `land/inGame.js`, `fly/Flight.jsx`, `zoom/earthMaps.js`.
 
 - Test files read `world.something` as a key of the save: name a measured world's parts another way (`src/multiplayer/host/projection.test.js`).
-- The ground is levelled in `open/real.js`, which runs in the worker and beside the picture: both must be given the same `port`.
+- The ground is levelled in `open/real.js`, which runs in the worker and beside the picture: both must be given the same `port`. Under the field the land lies 12 metres lower, so whoever walks there needs a floor of the port's own (not made yet).
 
 ## Looking at it
 `node scripts/space-age/land-test/build.mjs <folder>`, then `node scripts/space-age/streets-test/shoot.mjs` (its head says how).
