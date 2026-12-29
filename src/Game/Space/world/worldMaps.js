@@ -9,7 +9,8 @@
 import { placeAt } from "../../../runtime/space/places.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { SEA_DRY, seaLevel } from "../../../runtime/space/age/madeGround.js";
-import { SKIN, skinOf } from "../globes.js";
+import { beltsOf, isGiant, SKIN, skinOf } from "../globes.js";
+import { COMES, windsOf } from "./windsGl.js";
 
 export { SEA_DRY, seaLevel };
 export const LOWEST = -8000, STEP = 8;
@@ -57,9 +58,27 @@ export const FILES = Object.freeze({
 });
 // The clouds of a giant that has a picture of its own (scripts/space-age/giants/), by its place or by what its skin is called (worldTypes.js `globe`), as fly/planet.js createGiant takes them; null for any other.
 const CLOUDED = Object.freeze({ jupiter: "space/giants/jupiter.webp", saturn: "space/giants/saturn.webp", violet: "space/giants/violet.webp" });
-export const loadGiant = async (key) => (CLOUDED[key] ? { ...(await file(CLOUDED[key])), whole: true, windy: key === "violet" } : null);
-// The violet one's, small, for a ball that is drawn as a picture (globes.js) and for the sky over its moon: { w, h, data (rgb) }; null for any other.
-export const loadGiantSkin = async (key, w = 1024, h = w / 2) => { const all = key === "violet" && await loadGiant(key); return all ? once(`small:${key}:${w}`, async () => smaller(all, w, h)) : null; };
+// The giants of other stars wear one set of whirls, each in its own colours: `data` is that set (red: how far each bit of cloud has come, green: its threads), and `belts`, `dyed` and `winds` are its own.
+const whirls = () => once("whirls", async () => { const [came, threads] = await Promise.all(["whirls", "threads"].map((name) => pointsOf(`${BASE}space/giants/${name}.webp`))), data = new Uint8Array(came.w * came.h * 2); for (let n = 0; n < data.length; n += 2) { data[n] = came.data[n * 2]; data[n + 1] = threads.data[n * 2]; } return { w: came.w, h: came.h, data }; });
+export const loadGiant = async (key) => {
+  if (CLOUDED[key]) return { ...(await file(CLOUDED[key])), whole: true, ...(key === "violet" ? { winds: windsOf(null) } : {}) };
+  if (!isGiant(key)) return null; const { strong, dice, ...belts } = beltsOf(key); return { ...(await whirls()), whole: true, belts, dyed: strong, winds: windsOf(dice) };
+};
+// The same one as a small plain picture, for a ball that is drawn as one (globes.js) and for the sky over its moon: { w, h, data (rgb) }; null for those who have none.
+export const loadGiantSkin = async (key, w = 1024, h = w / 2) => (key === "violet" || (isGiant(key) && !CLOUDED[key]) ? once(`small:${key}:${w}`, async () => smallGiant(await loadGiant(key), w, h)) : null);
+export const smallGiant = (all, w, h) => (all.belts ? dyedSkin(all, w, h) : smaller(all, w, h));
+export const dyedSkin = ({ w: wide, h: tall, data, belts, dyed, winds }, w, h) => {
+  const out = new Uint8ClampedArray(w * h * 3), n = Math.max(1, Math.floor(wide / w)), last = belts.rows - 1;
+  for (let y = 0; y < h; y += 1) {
+    const lat = 90 - ((y + 0.5) * 180) / h, band = winds.edges.filter((at) => lat > at).length, row = Math.min(tall - 1, Math.floor((0.5 - (lat * winds.mirror) / 180) * tall)), first = Math.floor((1 - ((winds.starts[band] / (Math.PI * 2)) % 1)) * wide);
+    for (let x = 0; x < w; x += 1) {
+      let came = 0, thread = 0; for (let k = 0; k < n; k += 1) { const at = (row * wide + ((Math.floor((x * wide) / w) + k + first) % wide)) * 2; came += data[at]; thread += data[at + 1]; }
+      came = came / n / 255 - 0.5; thread = (thread / n / 255 - 0.5) * 1.6; const from = Math.max(0, Math.min(last, Math.round(((lat + (came * COMES * winds.mirror + thread * 1.6) * dyed) / 180 + 0.5) * last))) * 4, light = 1 + thread * 0.5 * Math.min(1, dyed), to = (y * w + x) * 3;
+      for (let k = 0; k < 3; k += 1) out[to + k] = belts.data[from + k] * light;
+    }
+  }
+  return { w, h, data: out };
+};
 export const smaller = ({ w: wide, h: tall, data }, w, h) => { const out = new Uint8ClampedArray(w * h * 3), n = wide / w, m = tall / h; for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { let r = 0, g = 0, b = 0, much = 0; for (let v = Math.floor(y * m); v < (y + 1) * m; v += 1) for (let u = Math.floor(x * n); u < (x + 1) * n; u += 1) { const at = (v * wide + u) * 4; r += data[at]; g += data[at + 1]; b += data[at + 2]; much += 1; } const to = (y * w + x) * 3; out[to] = r / much; out[to + 1] = g / much; out[to + 2] = b / much; } return { w, h, data: out }; };
 // The made ones, shared by every world that wears that skin.
 export const loadSkin = (skin) => once(`skin:${skin}`, async () => ({ ...roughMaps(skin), clouds: await file("mars/clouds.webp") }));

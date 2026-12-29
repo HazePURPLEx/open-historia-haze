@@ -72,7 +72,7 @@ const GIANTS = {
   amber: [[[110, 62, 18], [182, 116, 38], [236, 180, 84], [160, 92, 28], [248, 214, 136], [196, 126, 44], [116, 66, 22]], 0.045, 3],
   slate: [[[34, 40, 46], [72, 82, 90], [124, 134, 138], [58, 66, 74], [164, 170, 168], [66, 76, 84], [38, 44, 50]], 0.065, 3],
   jade: [[[86, 116, 92], [138, 172, 136], [186, 212, 172], [152, 186, 148], [214, 230, 198], [146, 180, 146], [92, 124, 100]], 0.022, 1],
-  ink: [[[8, 12, 26], [18, 28, 54], [36, 54, 92], [14, 22, 44], [58, 84, 124], [16, 26, 50], [8, 14, 28]], 0.08, 2],
+  ink: [[[14, 20, 42], [28, 42, 80], [52, 80, 132], [20, 32, 64], [96, 138, 186], [24, 40, 78], [14, 24, 46]], 0.08, 2],
   salmon: [[[132, 76, 60], [204, 130, 104], [240, 190, 164], [212, 134, 106], [250, 220, 200], [196, 118, 92], [136, 82, 66]], 0.04, 2],
   // (Belebex V, world/worldTypes.js. It has a picture of its own, public/space/giants/: this is what it looks like where nobody has fetched that yet.)
   violet: [[[84, 52, 122], [104, 74, 142], [52, 54, 112], [150, 138, 184], [112, 58, 124], [70, 78, 142], [120, 68, 136], [186, 178, 212], [110, 78, 146], [92, 54, 128]], 0.05, 4],
@@ -80,10 +80,14 @@ const GIANTS = {
   scorched: [[[40, 26, 20], [104, 58, 36], [62, 38, 28], [170, 96, 54], [54, 32, 24], [138, 78, 46], [38, 24, 20]], 0.07, 4],
 };
 const giants = new Map();
-const giantOf = (key) => {
-  if (giants.has(key)) return giants.get(key); const [look, tail] = key.split(":"), seed = Number(tail) || 1, [colours, turb, storms] = GIANTS[look], by = (n) => hash(n, 5, 9, seed);
+const stopsOf = (key) => {
+  const [look, tail] = key.split(":"), seed = Number(tail) || 1, [colours, turb, storms] = GIANTS[look], by = (n) => hash(n, 5, 9, seed);
   // (Each belt as wide as its own throw makes it.)
   const wide = colours.map((_, n) => 0.5 + by(n)), sum = wide.reduce((a, b) => a + b, 0), stops = []; let at = 0; colours.forEach((colour, n) => { const from = at / sum, to = (at += wide[n]) / sum, soft_ = (to - from) * (0.12 + 0.3 * by(n + 40)); stops.push([from + (n ? soft_ : 0), colour], [to - (n < colours.length - 1 ? soft_ : 0), colour]); });
+  return { stops, colours, turb, storms, seed, by };
+};
+const giantOf = (key) => {
+  if (giants.has(key)) return giants.get(key); const { stops, colours, turb, storms, seed, by } = stopsOf(key);
   const belts = banded(stops, { turb, fine: 10 + 8 * by(80), seed: 200 + (seed % 500), stretch: 1.4 + 1.6 * by(81) }), spots = Array.from({ length: Math.round(storms * (0.5 + by(82))) }, (_, n) => ({ lng: by(n + 90) * 360 - 180, lat: (by(n + 110) - 0.5) * 104, wide: 3.5 + 11 * by(n + 130) ** 3, colour: colours[Math.floor(by(n + 150) * colours.length)], pale: by(n + 170) > 0.4 }));
   const it = (x, y, z, lat, lng) => {
     let rgb = belts(x, y, z, lat, lng); for (const one of spots) { const dy = (lat - one.lat) / (one.wide * 0.52); if (Math.abs(dy) > 1.5) continue; const dx = (((lng - one.lng + 540) % 360) - 180) * Math.max(0.2, Math.cos((lat * Math.PI) / 180)) / one.wide, d = Math.hypot(dx, dy); if (d >= 1.4) continue; const own = one.pale ? mix(rgb, [250, 246, 238], 0.6) : one.colour; rgb = d < 1 ? mix(rgb, grey(own, Math.sin(d * 10 + Math.atan2(dy, dx) * 2) * 0.09), 0.85 * smooth(1, 0.75, d) + 0.1) : grey(rgb, -0.16 * smooth(1.4, 1, d)); }
@@ -91,7 +95,14 @@ const giantOf = (key) => {
   };
   if (giants.size > 80) giants.clear(); giants.set(key, it); return it;
 };
-const isGiant = (key) => String(key).split(":")[0] in GIANTS;
+export const isGiant = (key) => String(key).split(":")[0] in GIANTS;
+/** The bands of a giant of another star by themselves, for the whirls it wears (world/windsGl.js): { rows, data: rgba, from the south pole to the north; strong: how torn they are, about 0.5 to 1.3; dice: throws of its own }. */
+export const beltsOf = (key, rows = 1024) => {
+  const { stops, turb, seed, by } = stopsOf(key), data = new Uint8Array(rows * 4); let n = 300;
+  // (Each belt has finer ones in it, some lighter and some darker; and those by the poles are narrower than half the ball would make them.)
+  for (let row = 0; row < rows; row += 1) { const lat = ((row + 0.5) / rows - 0.5) * 180, wave = cloudy(lat * 0.16, 0, 0, seed + 3, 3) - 0.5, thin = cloudy(lat * 0.5, 5, 0, seed + 7, 3) - 0.5, up = 0.4 * ((Math.sin((lat * Math.PI) / 180) + 1) / 2) + 0.6 * (lat / 180 + 0.5), rgb = grey(ramp(stops, up + wave * 0.26), thin * 0.55); data.set([...rgb.map((v) => Math.max(0, Math.min(232, v))), 255], row * 4); }
+  return { rows, data, strong: Math.min(1.3, 0.38 + turb * 9), dice: () => by(n += 1) };
+};
 export const SKIN_KEYS = Object.freeze(["earth", ...Object.keys(SKINS)]);
 // The whole skin, west to east from 180°, north down: Uint8 rgb. `land`: for the Earth, what is land, 0 to 255 a point, of the same size.
 // (Some rows at a time where `given` is one begun, so that nothing on the screen waits for it: from `row`, to `end`.)
