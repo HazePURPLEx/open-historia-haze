@@ -34,6 +34,16 @@ for r in R_:
 own={}; [own.setdefault(int(v),(t,c)) for t in range(len(T)) for c,v in enumerate(T[t]) if len(own)<len(P)] if New else None
 New=np.array(New); UV=np.concatenate([UV,np.array([[UV[own[int(f[0])]]]*3 for f in New]).reshape(-1,3,2)]); T=np.r_[T,New]; N=vnorm(P,T); n=len(P); TH=.0032
 e=np.r_[T[:,:2],T[:,1:],T[:,[2,0]]]; E=sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n,n)).tocsr(); E=((E+E.T)>0).astype(float); dg=np.asarray(E.sum(1)).ravel()[:,None]
+# each buttonhole beside the front edge is a deep slit, that stood out of the lining past the edge like a tooth: filled to a shallow one
+s=np.sort(e,1); _,i,k=np.unique(s,axis=0,return_index=True,return_counts=True); rim=np.unique(e[i[k==1]]); fr=rim[(P[rim,2]>.05)&(abs(P[rim,0])<.16)]; Q=P.copy(); Nb=N.copy()
+d=cKDTree(P[fr]).query(P)[0]; k=soft((.046-d)/.008)*soft((1.31-P[:,1])/.012)*soft((P[:,2]-.04)/.02)
+for _ in range(60): Nb=(E@Nb)/dg
+Nb/=np.maximum(np.linalg.norm(Nb,axis=1,keepdims=True),1e-9)
+for _ in range(3):
+    Q=P.copy()
+    for _ in range(700): Q=Q+.5*((E@Q)/dg-Q); Q[rim]=P[rim]
+    up=np.maximum(((Q-P)*Nb).sum(1)-.0005,0)*k; print('buttonholes filled by at most mm',(up.max()*1000).round(1),'points',int((up>.001).sum())); P=P+Nb*up[:,None]
+N=vnorm(P,T)
 # the lining is smoother than the outer side: no buttons or seams pressed through it
 Ns=N.copy()
 for _ in range(25): Ns=(E@Ns)/dg; Ns/=np.maximum(np.linalg.norm(Ns,axis=1,keepdims=True),1e-9)
