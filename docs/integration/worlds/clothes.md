@@ -18,7 +18,7 @@ New in the Editor's files, each switched on by a word in the garment's own file 
 - `hood`: a cape with its hood up. Hair is kept inside it (`underHood`, `wear.js`), no hat is drawn under it, and nothing worn beneath is pressed in: the cape is made to hang clear of that. It is thick and has a stiff clasp, so what lies near each other in it goes the same way on every body (`Tie.even`, `figure.js`); point by point it crumpled.
 - `leg`: shoes with a long leg that isn't always over the trousers: narrow trousers go in, wide ones hang over, and then only the foot of the boot is drawn.
 - `bends`: shoes with a heel that bend at the ball. Its joint goes down with the raised foot (`figure.js`), so the toes stay flat on the floor as the heel comes up. The game's own heels are stiff and stay as they were.
-- Walking in any shoe with a heel (`rig.js`): the hips give a little as a foot comes down in front (`lands`, called before `trunk` where people walk), or the leg didn't reach and she came down on her toes; and a raised foot goes up no further than a foot can. In flat shoes nothing changes, though the same reaching is there (the foot in front is asked to be up to 3 cm further away than the leg is long).
+- Walking in a shoe with a heel (`rig.js`, `leg`): it lands on the heel by the same lines as a flat one, and a raised foot goes up on its ball no further than a foot can. (For a while the hips were lowered for it, `lands`; since the walk was mended on 29 December 2026 that did nothing any more and is gone.)
 - Our bodies have no skin where the underwear always is. A garment smaller than that gets a plain lining there in its own cloth (`lining`, `found/make.py`): the black panel between the cups, the band across the back and the wider briefs of Shadow Rogue are that, not the model's.
 
 The boots' feet are not the model's: its foot is short, blunt and stands on a very high heel. Ours is longer, with an arch and a slim toe, on a heel of about 7 cm.
@@ -31,6 +31,6 @@ Still weak or not looked at for Crimson Eclipse:
 - not seen on a real graphics card or in the built game;
 - with other people's hands on it, in dances and close poses.
 
-How somebody walks (`src/Game/Space/arms/gait.js`) looks odd in every outfit: the knees never straighten and the arms trail behind. That isn't the clothes and isn't changed here. What the clothes did to it is mended: the back of the flares hangs instead of swinging out stiffly with the shin.
+How somebody walks (`src/Game/Space/arms/gait.js`) is the main team's. Still odd there: in flat shoes the back foot tips up to 113 degrees for a moment as it leaves the ground (seen in trainers with leggings). What the clothes did to it is mended: the back of the flares hangs instead of swinging out stiffly with the shin.
 
 To go on from here: run the five `crimson_` steps, or copy them with new numbers for the next set. Look at every set standing (four builds), sitting, arms up, walking from three sides, and with other garments under and over it.
