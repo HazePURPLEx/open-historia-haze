@@ -30,8 +30,9 @@ F = T[lab == 1]; c = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r
 wear = np.zeros(n, bool); wear[T[lab == 2]] = True; wear[T[lab == 1]] = True; wear &= ~hair & (V[:, 2] < 1.56)
 # The arms: known at the elbow, known at the ribs, and evened out between them over the cloth.
 arm = np.zeros(n)
-for s, sg in (("L", 1), ("R", -1)) if "bones" not in u else ():   # (gown.py brings arms of its own)
-    x = V[:, 0] * sg; sure = wear & (x > np.interp(V[:, 2], [1.19, 1.30, 1.38, 1.405], [0.137, 0.139, 0.150, 0.165])) & (V[:, 2] < 1.405); no = wear & ((x < np.interp(V[:, 2], [1.19, 1.32, 1.42, 1.50], [0.131, 0.128, 0.105, 0.085])) | (V[:, 2] > 1.508)); G = T[wear[T].all(1)]; E = np.unique(np.sort(np.r_[G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]], 1), axis=0); w = 1 / np.maximum(np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1), 5e-4); A = coo_matrix((np.r_[w, w], (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); D = (diags(np.asarray(A.sum(1)).ravel() + 1e-6) - A).tocsr()
+WING = it.get("wings", {"arm": [[1.19, 1.30, 1.38, 1.405], [0.137, 0.139, 0.150, 0.165]], "body": [[1.19, 1.32, 1.42, 1.50], [0.131, 0.128, 0.105, 0.085]], "to": 1.405})   # (from how far out, height by height, her clothes go with the arm, and up to where with the ribs)
+for s, sg in (("L", 1), ("R", -1)) if "bones" not in u or "wings" in it else ():   # (gown.py brings arms of its own)
+    x = V[:, 0] * sg; sure = wear & (x > np.interp(V[:, 2], *WING["arm"])) & (V[:, 2] < WING["to"]); no = wear & ((x < np.interp(V[:, 2], *WING["body"])) | (V[:, 2] > 1.508)); G = T[wear[T].all(1)]; E = np.unique(np.sort(np.r_[G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]], 1), axis=0); w = 1 / np.maximum(np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1), 5e-4); A = coo_matrix((np.r_[w, w], (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); D = (diags(np.asarray(A.sum(1)).ravel() + 1e-6) - A).tocsr()
     v = sure.astype(float); free = np.flatnonzero(wear & ~sure & ~no); fx = np.flatnonzero(sure); v[free] = splu(D[free][:, free].tocsc()).solve(-(D[free][:, fx] @ v[fx])); v = np.clip(v, 0, 1); k = soft(-V[:, 2], -1.345, -1.31); v = v * (1 - k) + soft(v, 0.46, 0.54) * k; arm = np.maximum(arm, v);   # (below the armpit a point goes with the arm or with the ribs, never half)
     clav = soft(x, 0.05, 0.13) * wear * (V[:, 2] > 1.36) * (1 - v) * 0.8 * soft(V[:, 2], 1.36, 1.44); elbow = soft(-V[:, 2], -1.268, -1.205); W = W * (1 - v - clav)[:, None]; W[:, at[f"clav{s}"]] += clav; W[:, at[f"arm{s}"]] += v * (1 - elbow); W[:, at[f"fore{s}"]] += v * elbow
 def caps(P, W, on): k = soft(np.abs(P[:, 0]), 0.07, 0.15) * on * soft(P[:, 2], 1.36, 1.44) * 0.7; W = W * (1 - k)[:, None]; W[P[:, 0] > 0, at["clavL"]] += k[P[:, 0] > 0]; W[P[:, 0] <= 0, at["clavR"]] += k[P[:, 0] <= 0]; return W
@@ -44,6 +45,7 @@ W = W * (1 - k)[:, None] + h1 * k[:, None]
 back = soft(P[:, 1], 0.005, 0.055); H = np.zeros((n, len(names))); zs = np.array([J[f"hair{i}"][2] for i in range(1, len(hairs) + 1)]); mid = (zs[:-1] + zs[1:]) / 2; line = np.r_[1.70, mid]; pos = np.interp(-P[:, 2], -line, np.arange(len(line))); lo = np.floor(pos).astype(int); fr = pos - lo; chain = ["head"] + [f"hair{i}" for i in range(1, len(hairs))]
 for i, b in enumerate(chain): H[:, at[b]] += (lo == i) * (1 - fr) + (lo + 1 == i) * fr
 top = soft(P[:, 2], 1.485, 1.625)[:, None]; R = trunk(P); R[:, [at["neck"], at["head"]]] = 0; R /= np.maximum(R.sum(1, keepdims=True), 1e-9); R[R.sum(1) < 0.5, at["chest"]] = 1; frontal = h1 * top + R * (1 - top); W[hair] = (H * back[:, None] + frontal * (1 - back)[:, None])[hair]
+if it.get("stiff"): W[np.unique(T[lab == 1])] = h1[0]   # (a crown is no hair: it goes with the head)
 WB = {"bust": W}; body = json.load(open(bare)); bp = np.array(body["pieces"]["body"]["pos"]).reshape(-1, 3); bp = np.stack([bp[:, 0], -bp[:, 2], bp[:, 1]], 1); lift = np.array(UJ["foot.L"]) - np.array([body["bones"]["foot.L"][0], -body["bones"]["foot.L"][2], body["bones"]["foot.L"][1]]); near = cKDTree(bp + lift); bw = np.zeros((len(bp), len(names)))
 for k in range(4):
     for i, b in enumerate(np.array(body["pieces"]["body"]["bone"]).reshape(-1, 4)[:, k]):
@@ -86,7 +88,7 @@ def gone(act, beat):   # (a walk goes round: hair is given time to settle first)
     return Hang(b, act, {"hair": tuple(it["hang"])}, beat, start=2 * beat + 0.4)
 FPS = 30; clips = []
 def clip(name, act, long_, walk=False):
-    m = round(long_ * FPS); chain = Hang(b, act if walk else (lambda t: act(t % long_)), {"hair": tuple(it["hang"])}, long_ * 2 + 0.2); rot, hips = {n: [] for n in names}, []
+    m = round(long_ * FPS); chain = Hang(b, act if walk else (lambda t: act(t % long_)), {"hair": tuple(it["hang"])} if hairs else {}, long_ * 2 + 0.2); rot, hips = {n: [] for n in names}, []
     cloth = skirt.swept([b.solve(act(long_ * (i % m) / m)[0]) for i in range(m)], J, under_) if "skirt0a" in J else {}
     for i in range(m + 1):
         t = long_ * (i % m) / m; p, _, _ = act(t); A, B = chain(t + long_), chain(t + long_ - (long_ if t > 0 else 0)); p.setdefault("way", {}).update(A); p["way"].update({n: v[i % m] for n, v in cloth.items()}); R, H = b.solve(p); hips.append(np.array(H["hips"]))
@@ -182,7 +184,8 @@ for q in ("skin", "hair", "wear"):
     k = piece(q, P, L[f"{q}/N"], L[f"{q}/UV"], F, X, mat, moved); moved and faces.append(k)
 # Eyeballs: only what one can see of them, with the cornea standing out a little.
 R = it["face"]["ball"]; rr, aa = np.meshgrid(np.linspace(0, 1, 13), np.linspace(0, 2 * np.pi, 33), indexing="ij"); th = rr * 1.25; r = R + 0.00055 * (1 - soft(th, 0.30, 0.58)); P0 = np.stack([r * np.sin(th) * np.cos(aa), -r * np.cos(th), r * np.sin(th) * np.sin(aa)], 2).reshape(-1, 3); i, j = np.meshgrid(np.arange(12) * 33, np.arange(32), indexing="ij"); a_, b_ = (i + j).ravel(), (i + j + 33).ravel(); F0 = np.r_[np.c_[a_, b_, b_ + 1], np.c_[a_, b_ + 1, a_ + 1]]; N0 = normals(P0, F0); N0 *= np.sign((N0 * P0).sum(1))[:, None]; N0[np.abs(N0).sum(1) < 0.5] = [0, -1, 0]; F0 = F0 if np.cross(P0[F0[200, 1]] - P0[F0[200, 0]], P0[F0[200, 2]] - P0[F0[200, 0]]) @ P0[F0[200, 0]] > 0 else F0[:, ::-1]; UV0 = np.stack([0.5 + 0.49 * rr * np.cos(aa), 0.5 + 0.49 * rr * np.sin(aa)], 2).reshape(-1, 2)
-mat = material("eyes", pbrMetallicRoughness=dict(baseColorTexture=G.picture(eye(256 if simple else 512, R, it), 92), metallicFactor=0.0, roughnessFactor=0.09)); piece("eyes", np.r_[P0 + J["eyeR"], P0 + J["eyeL"]], np.r_[N0, N0], np.r_[UV0, UV0], np.r_[F0, F0 + len(P0)], np.r_[one(len(P0), "eyeR"), one(len(P0), "eyeL")], mat)
+mat = material("eyes", pbrMetallicRoughness=dict(baseColorTexture=G.picture(eye(256 if simple else 512, R, it), 92), metallicFactor=0.0, roughnessFactor=0.09)); out_ = {s: (lambda c, d: np.array([[c, -d, 0], [d, c, 0], [0, 0, 1]]))(math.cos(rad(it["face"].get("turned", 0))), sg * math.sin(rad(it["face"].get("turned", 0)))) for s, sg in (("R", -1), ("L", 1))}   # (eyes that look outwards by nature)
+piece("eyes", np.r_[P0 @ out_["R"].T + J["eyeR"], P0 @ out_["L"].T + J["eyeL"]], np.r_[N0 @ out_["R"].T, N0 @ out_["L"].T], np.r_[UV0, UV0], np.r_[F0, F0 + len(P0)], np.r_[one(len(P0), "eyeR"), one(len(P0), "eyeL")], mat)
 if not simple:   # (lashes: a short fringe on each lid's edge, that goes down with it)
     Ps, Us, Fs, Ms, base = [], [], [], {k: [] for k in KEYS}, 0; sheet = np.flatnonzero(f["sheet"][:n0]); tree = cKDTree(V[sheet][:, [0, 2]])
     for i, e in enumerate(it["face"]["eyes"]):
