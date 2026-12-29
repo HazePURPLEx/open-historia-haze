@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 14:26 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 14:50 London.
 
 - **Commit played:** `f547e7197` of `try/editor` (`74c325d17` and Linnea's head). Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -8,6 +8,12 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **How bad:** 1 stops play or loses a save, 2 wrong and a player will notice, 3 small or only looks.
 
 **Nothing of kind 1 so far.**
+
+## Where this stands
+- **Played through:** see "Played, and right" at the end.
+- **Going on now (B):** jobs from the job board, walking aboard the own ship, a city, a station.
+- **Next:** governors' decisions, building and visiting a station, flying to another star, "Stop the Earth" and ten years alone in space and home again, pirates, designing a ship, crew; the other peoples in an empire of 2066 (63 colonies); a small new game from the start to the first launch site, satellites and a base on the Moon; clicking about on the Earth's map, Undo of several turns, export and import.
+- **To go on from here:** build the commit, run `scripts/space-age/play/open.sh` with a folder of games of your own, and play as `docs/integration/space-age/next/playing.md` says.
 
 ## Faults, worst first
 
@@ -65,6 +71,28 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 ### 12. The Moon's south pole is smeared (3)
 - **Did (B):** flew to Moon Base. From about 30 km up the ground round it is drawn out in rays that meet in one point, where the base stands. Lower down, when the real ground is there, it is right.
 
+### 13. A rescue ends unseen when the ship flies a little too far (2)
+- **Did (B, 24 February 2043):** took "A ship without power near Ahuna" from the job board in Marineris, flew to the asteroids, Begin. The stranded ship was 9,260 km away. Flew to it with Shift held and overshot.
+- **Happened:** from about 12,900 km above Ceres the box with "Their air" and "Coming across" is gone, while the green mark of the ship stays and the job goes on. Turned round and flew back: the box stayed away, and at about 1,200 km from the ship the mark went too. Nothing says whether the job was lost, or why.
+- **Expected:** the box stays as long as the job goes on, and its end is told ("Their air ran out before you got there").
+- **Where it may lie:** `fly/jobs/useJobFlight.jsx` shows nothing while `away` is set (`fly/Flight.jsx`), neither the bars nor the words about the end, and those are kept for ten seconds only.
+
+### 14. "The things in the street didn't come" (2, seen in the browser's log)
+- **Did (B):** landed on the Moon, got out, came back, then Moon, More, Your own ship, Walk aboard.
+- **Happened:** the browser's log says: `The things in the street didn't come ReferenceError: Cannot access 'Ct' before initialization`. So the things that should stand about on the ground (crates, barrels, lamps) are left out. It is a file that uses another before that one is ready, in the built game (`src/Game/Space/human/things.js` loads `parts/parts.js`).
+- Not known yet whether it comes each time.
+
+### 15. The Moon's day lasts four weeks on its card and a day on its ground (3)
+- **Did (B):** walked on the Moon from 17:43 to 22:36 on 2 January 2041.
+- **Happened:** the Sun stood well up at 18:00 and had set by 21:22. The Moon's card says "A day there lasts four weeks".
+
+### 16. "Live there": six people go first, to a Moon where 253,896 live (3)
+- **Did (B):** the Moon's card, More, "Live there".
+- **Happened:** "Six people go first, with a home, air and food. More follow when there is room", and the button "Build a base on the Moon", beside Moon Base, Tycho and Copernicus.
+
+### 17. "Your things" opens with I and doesn't close with it (3)
+- **Did (B):** on foot on the Moon, pressed I, and I again. It stays open; only Back closes it, and nothing says so.
+
 ## Not the game: the tools
 - `make-game.mjs` doesn't take over the money of the script's player (`person.values.fortune`), so the game of 2041 opens with £2,052. It also says the base has to be begun as "Alex Carter", but `play-money.mjs` plays under another name.
 
@@ -74,5 +102,7 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **Leaving and coming back:** left the game, ended the server, started it again, resumed: the save was the same.
 - From the Earth's map to the whole galaxy by the wheel and home by the menu.
 - Buying a ship, flying it, hyperdrive to the Moon, coming down and landing by hand.
+- Getting out on the Moon, walking, climbing back in and walking aboard; the map then shows "Your ship" where it stands.
+- Taking a job and flying to it.
 - Giving a Cruiser at another star the order to guard a country.
 - The Liss: a trade, a present and asking for a treaty, which they signed a month later. What they think of you adds up.
