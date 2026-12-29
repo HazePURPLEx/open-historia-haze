@@ -50,6 +50,7 @@ import { flagColours, pictureOf } from "./flagShapes.js";
 import { campedOn, flagPlot, signsOf } from "./groundSigns.js";
 import { basesOf as theirBases } from "./ground/bases.js";
 import { EarthCard } from "./EarthCard.jsx";
+import { Own } from "./ownSaid.jsx";
 import { EarthPanel } from "./earth/EarthPanel.jsx";
 import { boardsOn, JobBoard, LoadsAboard, PricesOnYou, YourJobs } from "./JobBoard.jsx";
 import { FleetsCard } from "./Fleets.jsx";
@@ -66,6 +67,7 @@ import { NextUp } from "./NextUp.jsx";
 import { OverviewCard } from "./OverviewCard.jsx";
 import { createSeen, roadFrom } from "./theirWay.js";
 import { ActFilm } from "./weapons/ActFilm.jsx";
+import { WorkIt } from "./weapons/AtWork.jsx";
 import { OWN_SHIP } from "../../runtime/space/age/ownWay.js";
 import { moverOf } from "./send/movers.js";
 import { SendActs } from "./send/SendActs.jsx";
@@ -153,7 +155,7 @@ const partOf = (world, to) => {
 const viewOf = ({ level, star, place = "", region = 0, spot = "" }) => ({ level, star: place ? "" : star, place, region: level === 4 ? region : 0, spot: level < 2 ? spot : "" });
 // The words of openSpace, and of the cards that still ask as they did for the old screen.
 const wordsOf = (place, pick = "", more = {}) => (typeof place === "object" ? place : ["fleets", "peoples"].includes(place) ? { page: place, pick } : place === "stars" ? (pick ? { star: pick, ...(more.world ? { place: more.world, level: 1 } : {}) } : { level: 3 }) : place ? { place, pick } : { star: "sun" });
-const askedFor = (wanted) => (wanted.rise ? { place: "orbit", ...(wanted.others || wanted.factions ? { page: wanted.others ? "countries" : "factions", pick: wanted.craft } : {}) } : wanted.tree ? { page: "research", pick: wanted.craft } : wanted.others ? { page: "countries", pick: "" } : wanted.factions ? { page: "factions", pick: wanted.craft } : wanted.breaks ? { place: wanted.place, breaks: true } : wanted.place || wanted.craft ? { ...wordsOf(wanted.place, wanted.craft), ...(wanted.form ? { form: wanted.form } : {}) } : "level" in wanted ? { level: wanted.level, star: wanted.star || "sun", region: wanted.region || 0 } : null);
+const askedFor = (wanted) => (wanted.rise ? { place: "orbit", ...(wanted.others || wanted.factions ? { page: wanted.others ? "countries" : "factions", pick: wanted.craft } : {}) } : wanted.tree ? { page: "research", pick: wanted.craft } : wanted.others ? { page: "countries", pick: "" } : wanted.factions ? { page: "factions", pick: wanted.craft } : wanted.breaks ? { place: wanted.place, breaks: true } : wanted.place || wanted.craft ? { ...wordsOf(wanted.place, wanted.craft), ...(wanted.form ? { form: wanted.form } : {}) } : "level" in wanted ? { level: wanted.level, star: wanted.star || "sun", region: wanted.region || 0, ...(wanted.form ? { form: wanted.form } : {}) } : null);
 
 // Whether it is a page, or something to do or see on one: then the card has to be open for it. (A place alone leaves it folded.)
 const onCard = (to) => Boolean(to && (to.page || to.form || to.pick));
@@ -318,22 +320,23 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     <aside ref={card} aria-label={nearFleet ? fleetNamed(world, nearFleet).name : nearShip ? "Your ship" : here} hidden={hidden} data-folded={folded ? "" : undefined} data-dock={dock || undefined} data-page={clear && dock === "right" && page ? "" : undefined} data-more={more || at.level === 0 ? "" : undefined}>
       {folded ? <FoldedStrip name={page ? PAGES.find(([key]) => key === page)[1] : here} translate={Boolean(page)} /> : clear && pressed && !unread ? <>
         <Close onClose={() => setAt({ ...at, page: "", pick: "", stay: false, among: null })} />
-        {nearShip ? <ShipNear {...shared} {...{ mover, would }} today={day} onBack={turns ? turnBack : null} onWide={setWide} /> : <><h2 data-no-translate="">{nearFleet ? fleetNamed(world, nearFleet).name : `${at.among.length} fleets`}</h2>
+        {nearShip ? <ShipNear {...shared} {...{ mover, would }} to={aloft[OWN_SHIP]} today={day} onBack={turns ? turnBack : null} onWide={setWide} /> : <><h2 data-no-translate="">{nearFleet ? fleetNamed(world, nearFleet).name : `${at.among.length} fleets`}</h2>
         {nearFleet ? <FleetNear key={nearFleet} id={nearFleet} {...{ world, player, when, said, map, mover, would, onPeople }} to={aloft[nearFleet]} onBack={turns ? turnBack : null} onGone={NOTHING} onWide={setWide} /> : <FleetsNear ids={at.among} {...{ world, when }} onPick={(pick) => go({ page: "fleets", pick, stay: true })} />}</>}
+        {runs && <TakeBack world={world} when={when} said={said} />}
       </> : <>{clear ? <Close onClose={() => { if (page) setAt({ ...at, page: "", pick: "" }); else { setShut(about); setMore(false); } }} /> : !table && <FoldButton />}
       {!clear && <nav className="oh-space-tabs" aria-label="Space">{PAGES.filter(([key]) => pageFor(key, { person, runs })).filter(([key]) => (key !== "peoples" || met) && (key !== "crew" || crewed)).map(([key, name]) => <button type="button" key={key} aria-pressed={page === key} onClick={() => setAt({ ...at, page: key, pick: "" })}>{name}{asks[key] > 0 && <i>{asks[key]}</i>}</button>)}</nav>}
       {!page && mover?.kind === "weapon" && <><Picked id={mover.key} {...shared} />{clear && (would || mover.going || said.error) && <SendLine mover={mover} its={would} error={said.error} />}</>}
       {(!page || clear) && <h2>{page ? PAGES.find(([key]) => key === page)[1] : here}</h2>}
       {near && <>{near.says && <p className="oh-near-says">{near.says}</p>}{near.brings && <p className="oh-near-brings" data-good={near.brings.good ? "" : undefined}>{near.brings.text}</p>}</>}
       {country && !unread && !page && at.place === "orbit" && <CountryPurse world={world} player={player} />}
-      {near ? <Acts acts={near.acts} onAct={onNear}><GetInSpace own key={`${at.place}:${at.spot}:${at.colony}`} {...{ world, player, at, when, said, map, go }} /></Acts> : person && !unread && !page && <GetInSpace key={`${at.place}:${at.spot}:${at.colony}`} {...{ world, player, at, when, said, map, go }} />}
+      {near ? <Acts acts={near.acts} onAct={onNear}><Own of={GetInSpace} own key={`${at.place}:${at.spot}:${at.colony}`} {...{ world, player, at, when, said, map, go }} /></Acts> : person && !unread && !page && <Own of={GetInSpace} key={`${at.place}:${at.spot}:${at.colony}`} {...{ world, player, at, when, said, map, go }} />}
       {near && !more && at.level === 2 && at.star === "sun" && !at.place && !at.page && <NextUp {...{ world, player, when, go, onTree }} brief most={1} />}
       {near && !more && at.level === 2 && at.star !== "sun" && !at.place && !at.page && <LastFight world={world} date={date} star={at.star} near />}
       {near && <More open={more} waits={near.waits} onPress={() => { setMore(!more); if (more) openRow(null); }} />}
       <div className={clear ? "oh-rows" : "oh-space-all"} ref={parts} hidden={Boolean(near) && !more}>
       {/* (At the Earth all of this is on its own page.) */}
       {!atEarth && <>
-      {person && !unread && !page && flownShip(world) && at.level < 2 && ["", at.place === "orbit" ? "earth" : at.place].includes(fliesRound(world, date)) && !at.spot && !at.colony && <YourShip {...shared} form="fly" />}
+      {person && !unread && !page && flownShip(world) && at.level < 2 && ["", at.place === "orbit" ? "earth" : at.place].includes(fliesRound(world, date)) && !at.spot && !at.colony && <Own of={YourShip} {...shared} form="fly" />}
       {person && !unread && !page && <PricesOnYou {...{ world, player, when, said }} />}
       {person && !unread && !page && <LoadsAboard {...{ world, when, said }} />}
       {person && !unread && !page && <YourJobs {...{ world, when, said, map }} />}
@@ -376,7 +379,7 @@ function Here(shared) {
   const { at } = shared;
   if (at.colony) return <ColonyCard {...shared} />;
   if (at.level === 4 || (at.level === 3 && at.region)) return at.region ? <RegionCard {...shared} /> : <GalaxyCard {...shared} />;
-  if (at.level < 3 && sightAt(at)) return <SightCard at={at}><HoleWorks hole={holeNamed(at.place ? "" : at.star)} {...shared} /></SightCard>;
+  if (at.level < 3 && sightAt(at)) return <SightCard at={at} world={shared.world}>{at.place ? <><WorkIt busy place={at.place} {...shared} /><WorkIt place={at.place} {...shared} /></> : <HoleWorks hole={holeNamed(at.star)} {...shared} />}</SightCard>;
   if (at.place === "orbit") return <EarthCard {...shared} />;
   if (at.place) return <WorldCard {...shared} />;
   if (at.level === 2 && at.star === "sun") return <OverviewCard {...shared} pick={at.pick} onPick={(pick) => shared.go({ pick })} />;

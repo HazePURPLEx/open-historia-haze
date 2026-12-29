@@ -47,9 +47,9 @@ export const ownSent = (world, on, when) => {
   const lasts = Math.max(0, diffGameDays(date, due));
   return { ...said, state: "goes", due, days: lasts, first: "", asks: isLongWay(lasts), plan: { ...plan, leavesSaid: "", arrivesSaid: `${upper(said.name)}, ${daySaid(due)}`, aim: true }, acts: [{ key: "go", label: "Fly there", change }] };
 };
-// Pressed on the map.
+// Pressed on the map. (Where it goes is said as the card says it: the place he goes to, not the world that is on.)
 export const ownMover = (world, player, at, when) => {
   if (at.page !== "fleets" || at.pick !== OWN_SHIP || !flownShip(world)) return null;
   const { date } = when, now = himOn(world, date), bound = shipWithHim(world, date) ? boundFor(world, date) : "", road = bound ? OWN_HELM.road(world, date) : null;
-  return { key: OWN_SHIP, kind: "own", name: "Your ship", keep: { page: "fleets", pick: OWN_SHIP }, going: bound ? whereSaid(world, bound) : "", ...(!bound && now?.state === "waiting" && shipWithHim(world, date) ? { leaves: { to: now.to, on: now.left } } : {}), back: !road ? null : ![road.from, road.to].some(starOf) ? { place: road.from } : now?.state === "going" ? { place: "earth" } : null, sees: (on) => ownSent(world, on, when) };
+  return { key: OWN_SHIP, kind: "own", name: "Your ship", keep: { page: "fleets", pick: OWN_SHIP }, going: !bound ? "" : now.state === "going" ? now.to : whereSaid(world, bound), ...(!bound && now?.state === "waiting" && shipWithHim(world, date) ? { leaves: { to: now.to, on: now.left } } : {}), back: !road ? null : ![road.from, road.to].some(starOf) ? { place: road.from } : now?.state === "going" ? { place: "earth" } : null, sees: (on) => ownSent(world, on, when) };
 };

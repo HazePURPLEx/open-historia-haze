@@ -6,7 +6,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 
 import { createMemoryStorage, requestSettings } from "../Game/AI/requestBudget.js";
-import { buildSettingsReport } from "./debugLog.js";
+import { buildLoggingFile } from "./debugLog.js";
 import { getDeviceProfileOverride, setDeviceProfileOverride } from "./deviceProfile.js";
 import { MAP_SETTING_KEYS } from "./mapSettings.js";
 import "./settingsLog.js";
@@ -14,7 +14,7 @@ import "./settingsLog.js";
 globalThis.localStorage = createMemoryStorage();
 
 const line = async (label) => {
-    const report = await buildSettingsReport();
+    const report = await buildLoggingFile({ fetchImpl: async () => { throw new Error("no desktop log here"); } });
     return report.split("\n").find((row) => row.trim().startsWith(`${label}:`))?.trim() ?? "";
 };
 

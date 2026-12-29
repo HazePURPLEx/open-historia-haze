@@ -1,11 +1,11 @@
 """The ears of a head as they are, to be sewn onto a face put together (people/ears.js): the shared mesh has ears of its own, a human's, and no other's can be made of them.
   python3 ears.py KEY [KEY ...]   ->  KEY.ears.bin, KEY.ears-c.webp, KEY.ears-n.webp: both its ears with a little of the skin round them, cut from the finished head
   python3 ears.py her him         ->  shared.her.ears.bin: which of the shared mesh goes for them, and the edge they are sewn to
-A head without ears has none of these files: it says so, and nothing is written."""
-import sys,json,numpy as np,cv2,xatlas; from scipy.ndimage import distance_transform_edt as edt,map_coordinates,median_filter; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra,connected_components
-from marks import load,P,R; from wrap import weld,normals,raster,slant,around; from pack import Pack
+A head without ears has them too, with the bare side of its head in them, cut where its ears would be: shared.py has to have been run for it before."""
+import os,sys,json,numpy as np,cv2,xatlas; from scipy.ndimage import distance_transform_edt as edt,map_coordinates,median_filter; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra,connected_components
+from scipy.spatial import cKDTree; from matplotlib.path import Path as MplPath; from marks import load,P,R; from lids import unpack; from wrap import weld,normals,raster,slant,around; from pack import Pack
 TILE=320; ROOM={'her':[[504+320*i,552] for i in range(4)],'him':[[1256,0],[1256,320],[1576,0],[1576,320]]}   # (where the shared pictures have nothing: four squares, two for each ear)
-SKIN=.4; HOLE=.4; EVEN=.6; THIN=.34; OUT=.06; SLOPES=.7   # (eye-halves: how much skin comes with an ear, how much goes from round the shared one, how wide a notch in the line round it is filled, how thick a thing may be to stand out, and how far it does)
+SKIN=.4; HOLE=.4; EVEN=.6; THIN=.34; OUT=.06; PAIR=.5; TALL=1.1; SLOPES=.7   # (eye-halves: how much skin comes with an ear, how much goes from round the shared one, how wide a notch in the line round it is filled, how thick a thing may be to stand out, how far it does, how far the two ears may be from lying alike, and how tall one is at least)
 lin=lambda c:(c/255.)**2.2
 def solid(V,T,h):
     """The head as a block of small cubes, True inside it."""
@@ -22,16 +22,28 @@ def standsOut(V,T,thin=THIN,h=.04):
 def web(V,T):
     E=np.unique(np.sort(np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]],1),axis=0); l=np.linalg.norm(V[E[:,0]]-V[E[:,1]],axis=1)+1e-6; return coo_matrix((np.r_[l,l],(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(len(V),)*2).tocsr()
 def earsOf(V,T,lobe):
-    """For each side how far along the skin every place is from the ear there (0: on it), or None where nothing like an ear is."""
+    """For each side how far along the skin every place is from the ear there (0: on it), or None for a head without ears. What stands out on one side only, or not just above where the lobe should be (a horn, a fold of a collar), is no ear."""
     d=standsOut(V,T); G=web(V,T); out=[]
     for s in (1,-1):
-        near=(V[:,0]*s>.75*lobe[0])&(abs(V[:,1]-lobe[1]-.9)<2.6)&(V[:,2]<lobe[2]+.9)&(V[:,2]>lobe[2]-3.2); k=np.where(near&(d>OUT))[0]
-        if not len(k): out.append(None); continue
+        mids=mids if s<0 else []; near=(V[:,0]*s>.75*lobe[0])&(abs(V[:,1]-lobe[1]-.9)<2.6)&(V[:,2]<lobe[2]+.9)&(V[:,2]>lobe[2]-3.2); k=np.where(near&(d>OUT))[0]
+        if not len(k): return None
         l=connected_components(G[k][:,k],directed=False)[1]; best=np.bincount(l,d[k]).argmax(); ear=k[l==best]
-        if d[ear].max()<.18: out.append(None); continue
+        m=V[ear].mean(0)*[s,1,1]; mids.append(m)
+        if d[ear].max()<.18 or np.ptp(V[ear][:,1])<TALL or not 0<m[1]-lobe[1]<2.4 or abs(m[2]-lobe[2])>1.2 or np.linalg.norm(m-mids[0])>PAIR: return None
         g=dijkstra(G,indices=ear,min_only=True,limit=1.8); g[np.isinf(g)]=1.8
         d2=dijkstra(G,indices=np.where((g>=HOLE+EVEN)&(g<1.8))[0],min_only=True,limit=HOLE+EVEN); d2[np.isinf(d2)]=HOLE+EVEN; out.append(np.where(g<HOLE+EVEN,np.minimum(g,HOLE+EVEN-d2),g))   # (no notch in the line round it, where it goes over into the cheek)
     return out
+def patches(V,T,rings):
+    """The same as earsOf for a head without ears: as if there were one in the middle of each ring, so that the ring is where the skin round it is cut."""
+    out=[]
+    for r in rings:
+        s=np.sign(r[:,0].mean()); line=np.concatenate([np.linspace(p,q,12) for p,q in zip(r,np.roll(r,-1,0))]); d=cKDTree(line).query(V)[0]; into=MplPath(r[:,1:]).contains_points(V[:,1:])&(V[:,0]*s>abs(r[:,0]).min()*.5); g=np.where(into,HOLE-d,HOLE+d).clip(0,1.8); g[g<=g[into].min()+1e-6]=0; out.append(g)
+    return out
+def ringsOn(key,who):
+    """Where the edge that ears are sewn to lies on a head that has been put on the shared mesh (shared.py)."""
+    f=P+key+'.mix.bin'
+    if not os.path.exists(f): raise SystemExit(key+' has no ears: shared.py first, which finds where they would be')
+    h,e,_=unpack(P+f'shared.{who}.ears.bin'); X=unpack(P+f'shared.{who}.bin')[1]['at']+unpack(f)[1]['off']; n=h['meta']['rings'][0]; return [X[e['ring'][:n]],X[e['ring'][n:]]]
 def loops(T):
     """The open edges, one after another, the longest ring first."""
     e=np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]]; n=int(T.max())+1; code=e[:,0].astype(np.int64)*n+e[:,1]; back=e[:,1].astype(np.int64)*n+e[:,0]; o=e[~np.isin(code,back)]; to={}
@@ -68,9 +80,11 @@ def ringed(ring,V):
     if (y*np.roll(z,-1)-z*np.roll(y,-1)).sum()<0: r=r[::-1]
     return np.roll(r,-int(V[r][:,1].argmin()))
 def skinRound(V,T,lobe,ways=32):
-    """For the wrapping of one head onto another (wrap.py): the line on the skin round each ear, at so many ways out from its middle; how much each place is ear, 0 to 1; which places nothing is drawn to; and how much each is held where that line puts it."""
+    """For the wrapping of one head onto another (wrap.py): the line on the skin round each ear, at so many ways out from its middle; how much each place is ear, 0 to 1; which places nothing is drawn to; and how much each is held where that line puts it. None for a head without ears."""
+    far=earsOf(V,T,lobe)
+    if far is None: return None
     line=[];own=np.zeros(len(V));off=np.zeros(len(V),bool);held=np.zeros(len(V)); none=np.zeros(len(V))
-    for g in earsOf(V,T,lobe):
+    for g in far:
         p,_,_,I,_,_=cut(V,V,T,np.zeros((len(T),3,2)),none,g,HOLE); r=p[ringed(loops(I)[0],p)]; mid=r.mean(0); a=np.unwrap(np.arctan2(r[:,1]-mid[1],r[:,2]-mid[2])); o=np.argsort(np.mod(a,2*np.pi)); w=np.mod(a,2*np.pi)[o]; q=np.linspace(0,2*np.pi,ways,endpoint=False); line.append(np.stack([np.interp(q,w,r[o,c],period=2*np.pi) for c in range(3)],1))
         out=outside(g,HOLE,T,len(V)); g=np.where(out,np.maximum(g,HOLE),np.minimum(g,HOLE)); own=np.maximum(own,np.clip((HOLE-g)/(HOLE*.6),0,1)); off|=g<HOLE*.6; held=np.maximum(held,np.clip((HOLE+.28-g)/.22,0,1))
     return np.concatenate(line),own*own*(3-2*own),off,held*held*(3-2*held)
@@ -85,22 +99,22 @@ def laidOut(V,T):
 def steep(q,was):
     """Slopes drawn for one strength, for the one that all faces put together have (as in shared.py)."""
     t=q*was/SLOPES/np.sqrt(np.maximum(.04,1-(q**2).sum(-1,keepdims=True))); return t/np.sqrt(1+(t**2).sum(-1,keepdims=True))
-def baked(H,V,m,I,uv,cor):
-    """Its colours and slopes in that layout."""
-    W=TILE*2; sq=uv*[.5,1]; tri,bar=raster(sq,I,W); tri,bar=tri[:,:TILE],bar[:,:TILE]; on=tri>=0; t=tri[on]; b=bar[on].clip(0,1); b/=b.sum(1,keepdims=True); q=(cor[t]*b[...,None]).sum(1)*H['C'].shape[0]-.5; m1,m2=(np.zeros(on.shape,np.float32) for _ in range(2)); m1[on],m2[on]=q[:,0],q[:,1]
+def baked(H,V,m,I,sq,cor,W=TILE*2,high=TILE*2,wide=TILE):
+    """Its colours and slopes in that layout (`sq`: where each corner is, of a square of `W` points, of which the picture is the first `high` rows and `wide` columns)."""
+    tri,bar=raster(sq,I,W); tri,bar=tri[:high,:wide],bar[:high,:wide]; on=tri>=0; t=tri[on]; b=bar[on].clip(0,1); b/=b.sum(1,keepdims=True); q=(cor[t]*b[...,None]).sum(1)*H['C'].shape[0]-.5; m1,m2=(np.zeros(on.shape,np.float32) for _ in range(2)); m1[on],m2[on]=q[:,0],q[:,1]
     C=cv2.remap(H['C'],m1,m2,cv2.INTER_CUBIC); S=cv2.remap(H['S'],m1,m2,cv2.INTER_LINEAR).astype(float); flat=cor.reshape(-1,2); gu,gv=slant(V,m[I],flat,np.arange(len(flat)).reshape(-1,3)); hu,hv=slant(V,m[I],sq,I); s=S[on]; qx,qy=steep(np.c_[s[:,2]/127.5-1,s[:,1]/127.5-1],H['meta'].get('slopes',1)).T
     D=gu[t]*qx[:,None]-gv[t]*qy[:,None]; dot=lambda x,y:(x*y).sum(1); U,Q=hu[t],hv[t]; uu,vv,w=dot(U,U),dot(Q,Q),dot(U,Q); det=np.maximum(uu*vv-w*w,.05); x=(vv*dot(D,U)-w*dot(D,Q))/det; y=(uu*dot(D,Q)-w*dot(D,U))/det; S[on]=np.c_[s[:,0],(1-y)*127.5,(x+1)*127.5]; S=S.round().clip(0,255).astype(np.uint8)
     j=edt(~on,return_distances=False,return_indices=True); return C[j[0],j[1]],S[j[0],j[1]],on.mean()
 def head(key,sides=None):
     H=load(key); m=H['meta']; V,w=weld(H['p']); T=w[H['I']]; ok=(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2]); T=T[ok]; uv=H['uv'][H['I'][ok]]; N=np.stack([np.bincount(w,H['n'][:,c],len(V)) for c in range(3)],1); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9; dark=np.zeros(len(V)); np.maximum.at(dark,w,H['dark'] if H['dark'] is not None else 0)
-    far=earsOf(V,T,m['at']['lobe'])
-    if any(g is None for g in far): print(key,'has no ears that stand out'); return
+    far=earsOf(V,T,m['at']['lobe']); bare=far is None
+    if bare: print(key,'has no ears: the sides of its head as they are'); far=patches(V,T,ringsOn(key,m['who']))
     a=abs(V[:,0]); x,y,z=a,V[:,1],V[:,2]; cheek=(x<1.9)&(z>2)&(y<-.75)&(y>-1.3)&(x>.95); q=(uv[cheek[T].all(1)].mean(1)*H['C'].shape[0]).astype(int); tone=np.median(lin(H['C'][q[:,1],q[:,0]].astype(float)),0)[::-1]
     k=Pack(); parts=[]; pics=[]; at=0; corner=0; got={n:[] for n in('at','place','uv','I','nor','far','ring','dark')}
     for g in far:
-        p,n,f,I0,cor,dk=cut(V,N,T,uv,dark,g,SKIN); ring=ringed(loops(I0)[0],p); f=np.maximum(0,SKIN-dijkstra(web(p,I0),indices=ring,min_only=True)); l,I,to,many=laidOut(p,I0); C,S,full=baked(H,p,l,I,to,cor); pics.append((C,S)); print(key,'an ear:',len(p),'places,',len(I),'triangles,',len(ring),'round the edge, rings',[len(r) for r in loops(I0)][:4],'charts',many,'filled %.2f'%full,'reaches out to %.2f'%abs(p[:,0]).max(),'up to %.2f'%p[:,1].max())
+        p,n,f,I0,cor,dk=cut(V,N,T,uv,dark,g,SKIN); ring=ringed(loops(I0)[0],p); f=np.maximum(0,SKIN-dijkstra(web(p,I0),indices=ring,min_only=True)); l,I,to,many=laidOut(p,I0); C,S,full=baked(H,p,l,I,to*[.5,1],cor); pics.append((C,S)); print(key,'an ear:',len(p),'places,',len(I),'triangles,',len(ring),'round the edge, rings',[len(r) for r in loops(I0)][:4],'charts',many,'filled %.2f'%full,'reaches out to %.2f'%abs(p[:,0]).max(),'up to %.2f'%p[:,1].max())
         got['at'].append(p); got['place'].append(l+at); got['uv'].append(np.round(to*65535).astype(np.uint16)); got['I'].append(I+corner); got['nor'].append(np.round(n[l]*127).astype(np.int8)); got['far'].append(np.round(np.clip(f[l]/SKIN,0,1)*255).astype(np.uint8)); got['ring'].append(ring+at); got['dark'].append(dk[l].round().astype(np.uint8)); parts.append([len(l),len(I),len(ring)]); at+=len(p); corner+=len(l)
-    k.meta=dict(who=m['who'],skin=SKIN,tone=[round(float(v),5) for v in tone],ears=parts); j={n:np.concatenate(v) for n,v in got.items()}; k.add('at',j['at'],'q16',4e-4); k.add('place',j['place'],'d16'); k.add('uv',j['uv']); k.add('I',j['I'],'tri'); k.add('nor',j['nor']); k.add('far',j['far']); k.add('ring',j['ring'].astype(np.uint16)); k.add('dark',j['dark'])
+    k.meta=dict(who=m['who'],skin=SKIN,tone=[round(float(v),5) for v in tone],ears=parts,**({'bare':True} if bare else {})); j={n:np.concatenate(v) for n,v in got.items()}; k.add('at',j['at'],'q16',4e-4); k.add('place',j['place'],'d16'); k.add('uv',j['uv']); k.add('I',j['I'],'tri'); k.add('nor',j['nor']); k.add('far',j['far']); k.add('ring',j['ring'].astype(np.uint16)); k.add('dark',j['dark'])
     size=k.save(P+key+'.ears.bin'); C,S=(np.hstack([a[i] for a in pics]) for i in (0,1)); cv2.imwrite(P+key+'.ears-c.webp',C,[cv2.IMWRITE_WEBP_QUALITY,88]); cv2.imwrite(P+key+'.ears-n.webp',S,[cv2.IMWRITE_WEBP_QUALITY,84]); print(key,size,'bytes, the ears')
 def open_round(V,T,gone,least=.01):
     """More triangles off until the edge goes round the ear one way only, seen from the side: from a nook in it nothing could be sewn to, and a hole was left there."""

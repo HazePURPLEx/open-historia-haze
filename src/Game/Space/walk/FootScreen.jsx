@@ -10,13 +10,14 @@ import { SavedThings } from "./things/SavedThings.jsx";
 import "./walk.css";
 
 export const FootScreen = ({ foot, plays, shown, colony, leave = "Leave", onLeave }) => {
-  const { near, talk, things, arms, hand, free, said, over } = foot, set = (key) => (box) => { over.current[key] = box; };
+  const { near, doors, talk, things, arms, hand, free, said, over } = foot, set = (key) => (box) => { over.current[key] = box; };
   return <>
     <div className="oh-walk-over" hidden={!shown}>
       <i className="oh-walk-red" ref={set("red")} /><div className="oh-walk-scope" ref={set("scope")} hidden>{SCOPE}</div>
       <div className="oh-walk-cross" ref={set("cross")} hidden><i /><i /><i /><i /></div>
       <p className="oh-talk-passing" ref={set("passes")} hidden />
       {near && plays && <TalkHint name={near.name} />}
+      {doors && !near && plays && <p className="oh-talk-hint">These doors stay shut. You can only look in.</p>}
       {said && <p className="oh-walk-said" role="status">{said}</p>}
       {free && plays && <p className="oh-walk-how">Hold the left mouse button and move to look round</p>}
       <div className="oh-walk-bar" data-of="health" ref={set("health")} hidden><span>Health</span><div><i /></div></div>
