@@ -68,7 +68,7 @@ const THEMES = new Map([
   [GLASS, deep({
     key: "glass", glass: true,
     colours: { main: "#3b4bb8", second: "#8a45d0", light: "#b9c4ff", dark: "#0b1238", pale: "#c9d0ff" },
-    sky: { low: "#7f86d8", high: "#1c2a78", sun: [0.93, 0.94, 1], lit: "#d4d8ff", dim: "#4a4f96", cover: 0.3, haze: 0.4, mist: 0, through: 1.3, halo: "#d8dcff" },
+    sky: { low: "#7f86d8", high: "#1c2a78", sun: [0.93, 0.94, 1], lit: "#d4d8ff", dim: "#4a4f96", cover: 0.3, haze: 0.4, mist: 0, through: 1.3, halo: "#d8dcff", gas: [[0.26, 0.3, 0.86], [0.42, 0.22, 0.74]] },
     over: [],
     soil: { dust: "#26358f", sand: "#3b4bb8", rust: "#5a2f9c", cliff: "#123a8c", beach: "#8f9ae6", shoal: "#4a63d8", deep: "#0b1c5c", airless: true },
     grows: null, tinge: null, ice: 0.3, paint: ["#123a8c", "#26358f", "#3b4bb8", "#5a2f9c"], sea: [0.8, 0.8, 1.5],

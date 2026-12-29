@@ -5,6 +5,8 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import { FAR, GLINT, SKY } from "../walk/air.js";
 import { stillStuff } from "../walk/pools.js";
+import { seenThrough } from "../walk/blades.js";
+import { glazed } from "../walk/glass.js";
 import { groundStuff } from "../walk/groundLook.js";
 import { OVER } from "../walk/stuff.js";
 import { RILLS, RIVERS_FAR } from "./lines.js";
@@ -45,13 +47,13 @@ const waterStuff = (all, tint) => {
   }; m.customProgramCacheKey = () => "open-water"; return m;
 };
 
-/** `crew`: crew.js; `radius`: half across the world, in metres; `all`: what the picture of a place shares (walk/scene.js); `look`: groundLook.js lookOf; `seaTint`; `theme`: worldThemes.js, or null. */
-export const createOpen = ({ crew, radius, all, look, seaTint = [1, 1, 1], theme = null }) => {
-  const group = new Group(), pieces = new Map(), cuts = cutsOf(radius), globe = { value: radius }, stuff = openStuff(all, look, globe, theme?.bog ? theme.colours.light : false, theme?.bog?.lava), wet = theme?.bog ? stillStuff(all, theme) : waterStuff(all, seaTint), net = new BufferAttribute(netOf(), 1), sheet = new BufferAttribute(sheetOf(), 1), up = new Vector3(0, 1, 0), level = new Vector3(); let site = null, base = 0, last = null, count = 0, still = 0;
+/** `crew`: crew.js; `radius`: half across the world, in metres; `all`: what the picture of a place shares (walk/scene.js); `look`: groundLook.js lookOf; `seaTint`; `theme`: worldThemes.js, or null; `bare`: walk/glass.js bareOn. */
+export const createOpen = ({ crew, radius, all, look, seaTint = [1, 1, 1], theme = null, bare = false }) => {
+  const group = new Group(), pieces = new Map(), cuts = cutsOf(radius), globe = { value: radius }, ground_ = openStuff(all, look, globe, theme?.bog ? theme.colours.light : false, theme?.bog?.lava), stuff = theme?.glass ? glazed(ground_, all, { open: true, bare }) : ground_, wet = theme?.bog ? stillStuff(all, theme) : waterStuff(all, seaTint), net = new BufferAttribute(netOf(), 1), sheet = new BufferAttribute(sheetOf(), 1), up = new Vector3(0, 1, 0), level = new Vector3(); let site = null, base = 0, last = null, count = 0, still = 0;
   const set = (one) => { for (const mesh of one.meshes) { mesh.quaternion.copy(site.turn).invert(); level.set(...one.middle).applyQuaternion(mesh.quaternion); mesh.position.set(level.x, level.y - radius - base, level.z); mesh.updateMatrix(); mesh.updateMatrixWorld(true); } };
   const take = (made) => {
     if (pieces.has(made.name)) return; const shape = new BufferGeometry(), put = (to, name, data, n) => to.setAttribute(name, new BufferAttribute(data, n)); put(shape, "position", made.position, 3); put(shape, "normal", made.normal, 3); put(shape, "hue", made.hue, 3); put(shape, "spot", made.spot, 2); put(shape, "low", made.low, 2); if (theme?.bog) { put(shape, "dry", made.dry, 1); put(shape, "broad", made.patch, 2); } if (made.near) { put(shape, "near", made.near, 3); put(shape, "from", made.from, 3); } shape.setIndex(net); shape.computeBoundingSphere();
-    const ground = new Mesh(shape, stuff), meshes = [ground]; ground.receiveShadow = true; ground.renderOrder = 5;
+    const ground = new Mesh(shape, stuff), meshes = [ground]; ground.receiveShadow = true; ground.renderOrder = 5; if (theme?.glass) seenThrough(ground);
     if (made.water) { const { position, over } = made.water, flat = new BufferGeometry(), normal = new Float32Array(position.length), u = new Vector3(...made.middle).normalize(); for (let n = 0; n < normal.length; n += 3) { normal[n] = u.x; normal[n + 1] = u.y; normal[n + 2] = u.z; } put(flat, "position", position, 3); put(flat, "normal", normal, 3); put(flat, "over", over, 1); flat.setIndex(sheet); flat.computeBoundingSphere(); const water = new Mesh(flat, wet); water.receiveShadow = true; water.renderOrder = -4; meshes.push(water); }
     const one = { name: made.name, middle: made.middle, meshes, used: count }; for (const mesh of meshes) { mesh.matrixAutoUpdate = false; mesh.visible = false; group.add(mesh); } pieces.set(made.name, one); if (site) set(one);
   };
