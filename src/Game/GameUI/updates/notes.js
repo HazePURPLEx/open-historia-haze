@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Ordinary evenings with somebody (GameUI/evening/, runtime/talk/evening.js).
+  {
+    id: "2027-01-evenings",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "An evening together",
+      items: [
+        "Spend an evening with your partner or a friend. You see the two of you in a bar or on the sofa: sit down, dance, hug, kiss, or say whatever you like.",
+        "Start one from a date in your week, from somebody's page in People, from the phone, or with Take her out on The Net.",
+        "It works in space too. Talk to somebody you know on a walk through your colony, or to your crew aboard your ship, and press Spend the evening.",
+        "Whether they say yes depends on how close you are. Only what you say to them uses the AI.",
+        "Go to my place takes a partner home with you. Start a scene is now on The bedroom page in People.",
+      ],
+    }],
+  },
   // The Earth as a ball, and his ship landing on it (Game/Globe/, Game/Space/open/relief.js, docs/integration/earth-globe/); the Earth as one large page (Game/Space/earth/EarthPanel.jsx), the buttons and pages of the clear view (menu/Menu.jsx), and a race on everybody's name (GameUI/raceTag.jsx).
   {
     id: "2027-01-earth-globe",
@@ -213,6 +229,7 @@ const NEW_UPDATES = [
         "Adrian, 25, with grey-blue eyes, dark brows and a strong jaw, is a new face for men. His eyes, nose, mouth and jaw can be mixed with those of the other men, and new people you meet can have his face too.",
         "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
         "Tilda, 28, with grey-blue eyes, full lips and soft brown brows, is new too. Her features can be mixed as well, and new people you meet can have her face.",
+        "Signe, 27, with green-grey eyes, full lips and dark liner, is a new face for women. Her features mix as well, and new people can have her face.",
       ],
     }],
   },

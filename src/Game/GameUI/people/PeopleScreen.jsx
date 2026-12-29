@@ -17,12 +17,14 @@ import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { mix } from "../../PoliticalMap/paint.js";
 import { MARK_LABEL } from "../../../runtime/marks.js";
 import { getPlaceFinder, subscribePlaceFinder } from "../../Map/whereHeIs.js";
+import { keepsBedroom } from "../../../runtime/bedroom.js";
 import { BedroomTab } from "../bedroom.jsx";
 import { PersonForm } from "../circleForm.jsx";
 import { LOOKS_LABEL, looksBadge } from "../circleKit.jsx";
 import { CultsTab } from "../cults.jsx";
 import { SettingsForm, toYou } from "../household.jsx";
 import { usesPhoneForChats } from "../hudDock.js";
+import { askForScene } from "../sceneOpen.js";
 import { followPersonRequests, openPersonPage } from "../personOpen.js";
 import { RecordChangesList } from "../recordChanges.jsx";
 import { OneWindow } from "../window/OneWindow.jsx";
@@ -131,7 +133,7 @@ export function PeopleScreen({ onClose }) {
           : tab === "followers" ? <div><CultsTab household={household} locked={people.locked} busy={people.busy} write={people.home} onOpen={openName} player={player} /></div>
           : tab === "memories" ? <MemoriesTab world={world} rows={rows} people={people} />
           : tab === "log" ? <LustTab world={world} people={people} date={date} open={openName} order={order} near={near} />
-          : tab === "bedroom" ? <div><BedroomTab household={household} circle={world.circle ?? null} date={date} locked={people.locked} busy={people.busy} write={people.home} /></div>
+          : tab === "bedroom" ? <div>{!people.locked && keepsBedroom(household.bedroom) && <button type="button" className="oh-win-quiet" onClick={() => askForScene({})}>Start a scene</button>}<BedroomTab household={household} circle={world.circle ?? null} date={date} locked={people.locked} busy={people.busy} write={people.home} /></div>
           : tab === "scenes" ? <ScenesPage world={world} you={player} date={date} />
           : <><article className="ohc-card"><small>How your records are kept</small><SettingsForm household={household} locked={people.locked} busy={people.busy} write={people.home} /></article><article className="ohc-card"><small>What changed</small><div className="oh-people-changes"><RecordChangesList sections={["household", "circle"]} /></div></article></>}
       </div>}
