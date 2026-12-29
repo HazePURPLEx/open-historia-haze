@@ -86,7 +86,6 @@ const NEW_UPDATES = [
         "See what it takes opens on what they need there. A supply route is called by the goods it carries. I closes Your things as well as opening it.",
         "When you can't pay for something round the Earth, that is said under the button you pressed, and under no other.",
       ],
-      button: "To the stars",
     }, {
       title: "Three more ships, built anew",
       items: [
