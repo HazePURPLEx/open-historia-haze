@@ -88,7 +88,9 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   const lowSun = () => { sun.copy(fly.lit.sun).normalize().applyQuaternion(site.turn.clone().invert()); dusk = 1 - smooth(4, 16, (Math.asin(sun.y) * 180) / Math.PI); };
   // (By night the rooms are dark but for their lamps.)
   // Where there is no air no sky lights the ground: a Sun just over the edge does that in full, and by night there is starlight enough to see the land by.
-  const bare = () => { const high = (Math.asin(sun.y) * 180) / Math.PI, none = 1 - Math.min(1, air * 4), up = smooth(0, 3, high), low = none * (1 - smooth(0, 12, high)); if (low <= 0) return; walk.light.intensity = Math.max(walk.light.intensity, none * up * BARE_SUN); walk.dim.color.lerp(STARS, low); walk.dim.intensity = 0.5 + low * (1.5 - 0.7 * up); };
+  // (Under air there is less of it, and none by a city, which has its lamps: enough to see out on open land where one sets down.)
+  const starlit = (high) => { const much = site.home ? 0 : 1 - smooth(-10, 0, high); if (much <= 0) return; walk.dim.color.lerp(STARS, 0.5 * much); walk.dim.intensity = 0.5 + 0.8 * much; };
+  const bare = () => { const high = (Math.asin(sun.y) * 180) / Math.PI, none = 1 - Math.min(1, air * 4), up = smooth(0, 3, high), low = none * (1 - smooth(0, 12, high)); if (low <= 0) { starlit(high); return; } walk.light.intensity = Math.max(walk.light.intensity, none * up * BARE_SUN); walk.dim.color.lerp(STARS, low); walk.dim.intensity = 0.5 + low * (1.5 - 0.7 * up); };
   const lights = () => { day = walk.sunAt(sun, dusk); standing?.night(1 - day); walk.scene.environmentIntensity *= 1 - (1 - day) * DARK; bare(); walk.all.lamps.value = dusk * (0.75 + 0.25 * day); walk.all.indoors.value = 0.55 - 0.39 * dusk - 0.148 * (1 - day); afoot?.town.night.dark(Math.min(1, 0.7 * smooth(0.3, 1, dusk) + 0.3 * (1 - day))); };
   /** Everything is counted from `next` now: the Sun, the city, the ground and what lies on it take their places round it. */
   const counted = (next) => {
