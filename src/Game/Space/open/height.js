@@ -3,7 +3,7 @@
 // here, out of the place on the globe alone, so that it is the same each time he comes back and wherever he landed. The noise is the one the picture from space is drawn with
 // (fly/planet.js), worked out as a graphics card does it, so that the coasts and hills he saw from up there are the ones he comes down to. Pure.
 import { heightAt } from "../world/worldMaps.js";
-import { bogged, HUMPS } from "./bog.js";
+import { bogged, HUMPS, lies, sinks } from "./bog.js";
 
 const f = Math.fround, PI = Math.PI, clamp = (v, low, high) => (v < low ? low : v > high ? high : v), mix = (a, b, t) => a + (b - a) * t;
 export const smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
@@ -63,7 +63,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     let ground = more * quiet + little * (0.25 + 0.75 * quiet) + pit * (airless ? 1 : quiet), water = -1e9; if (over > 0) { ground = Math.max(ground, -over * 0.75); ground += map; } else ground = map + Math.min(ground, -over * 0.6);
     if (over < 420) water = sea; if (lake > -260) { const level = map - 1.5 - Math.max(0, -lake) * 8; if (level > water) water = level; if (lake > 0) ground = map - 1.5 - Math.min(45, lake * 0.12) + little * 0.2; }
     // (A drowned land, where it isn't too steep for water to lie. Beside its sea and its lakes it goes over into their shores.)
-    if (look.bog) { const flat = (1 - smooth(0.25, 0.55, wild)) * smooth(6, 26, over) * smooth(-40, -140, lake); if (flat > 0) { let hump = 0; for (const [far, much] of HUMPS) if (far > fine * 1.5) hump += ripple(X / far + 31, Y / far, Z / far + 7) * much; const its = bogged(ground - little * 0.8, hump, look.bog); if (flat > 0.98 && its.water > water) water = its.water; ground = mix(ground, its.high, flat); } }
+    let flat = look.bog ? (1 - smooth(0.25, 0.55, wild)) * smooth(6, 26, over) * smooth(-40, -140, lake) : 0, less = little * 0.8;
     if (hue) {
       point(base, bu, base.merc ? clamp(0.5 - Math.log(Math.tan(PI / 4 + clamp(la, -1.4748, 1.4748) / 2)) / (2 * PI), 0.0003, 0.9997) : bv, own); point(rivers, bu, bv, damp); const col = it.hue, grey = 0.35 * own[0] ** 2.2 + 0.5 * own[1] ** 2.2 + 0.15 * own[2] ** 2.2, bright = mix(1.01, 0.62 + 0.5 * n1 + 0.28 * n3, airless ? 0.4 : 1) * (airless ? clamp(1 + dented * pits * 4, 0.6, 1.4) : 1); for (let n = 0; n < 3; n += 1) col[n] = mix(grey, own[n] ** 2.2, 0.84) * bright * mix(1.08, 0.5, airless && bars.air < 0.004 ? pits : 0);
       const lad = Math.abs((la * 180) / PI), cla = Math.max(0.08, Math.cos(la)), here = map + more * 0.5, temp = mix(-52, 15, bars.warmth) + 30 * (cla * cla - 0.45) - Math.max(0, (here + 2000) / 1000) * 3.4 * smooth(0.1, 0.8, bars.air) + (n2 - 0.5) * 9, moist = clamp(damp[1] * 1.5 + 0.44 * (n2 - 0.5) + 0.1 * bars.water + 0.62 * (look.mud || 0), 0, 1), dull = mix(1, 0.66, smooth(0.25, 0.8, moist) * smooth(0.2, 0.6, bars.water)); for (let n = 0; n < 3; n += 1) col[n] *= dull;
@@ -73,10 +73,11 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
       const edge = 84 - 44 * clamp((bars.air - 0.01) / 0.15, 0, 1) ** 0.6; blend(col, [0.8, 0.85, 0.9], smooth(edge, edge + 11, lad + (n2 - 0.5) * 16 + (n1 - 0.5) * 9) * 0.78 * (1 - smooth(-14, 2, temp)) * smooth(0.008, 0.02, bars.air));
       const cap = mix(80.5, 84.5, bars.warmth) + (n2 - 0.5) * 7; blend(col, [0.88, 0.91, 0.94], smooth(cap, cap + 1.6, lad) * smooth(0.004, 0.012, bars.air) * (1 - 0.9 * smooth(0.55, 0.95, bars.warmth))); if (wet && over > 0 && over < 110) blend(col, beach_, 0.55 * (1 - over / 110));
     }
-    for (const town of towns) { const p = town.here(x, y, z); if (!p) continue; const off = Math.hypot(p.x, p.z); if (off > OUT) continue; const level = town.high + town.sea; let its = town.high + town.at(p.x, p.z), pool = level;
-      // (His city's own land is drowned as well, from a little way off its paving on.)
-      if (look.bog) { const flat = smooth(25, 90, town.beside(p.x, p.z)) * smooth(1, 6, its - level) * (1 - smooth(IN, IN + 300, off)); if (flat > 0) { let hump = 0; for (const [far, much] of HUMPS) if (far > fine * 1.5) hump += ripple(X / far + 31, Y / far, Z / far + 7) * much; const lies = bogged(its, hump, look.bog); if (flat > 0.98) pool = Math.max(pool, lies.water); its = mix(its, lies.high, flat); } }
-      ground = off < OUT ? mix(its, ground, smooth(IN, OUT, off)) : ground; if (off > SHORE) ground = Math.max(ground, level + 5 * smooth(SHORE, SHORE + 500, off) - 0.5); water = pool; }
+    for (const town of towns) { const p = town.here(x, y, z); if (!p) continue; const off = Math.hypot(p.x, p.z); if (off > OUT) continue; const level = town.high + town.sea; const its = town.high + town.at(p.x, p.z), far = smooth(IN, OUT, off), rise = look.bog ? Math.ceil((level + 4.5) / look.bog.step) * look.bog.step - level + 0.5 : 5; // (In a drowned land just as high as one of its steps, where pools can lie.)
+      // (His city's own land is drowned as well, from a little way off its paving on, and so is what lies between the two.)
+      ground = mix(its, ground, far); const shore = level + rise * smooth(SHORE, SHORE + 500, off) - 0.5, filled = off > SHORE ? smooth(0, 3, shore - ground) : 0; if (off > SHORE) ground = Math.max(ground, shore); water = level;
+      if (look.bog) { const steep = mix(lies(town.at, p.x, p.z, its - town.high), 1 - smooth(0.25, 0.55, wild), Math.max(far, filled)); flat = mix(smooth(25, 90, town.beside(p.x, p.z)) * smooth(0.6, 4, ground - level) * steep, flat, smooth(OUT - 600, OUT, off)); less *= far; } }
+    if (flat > 0) { let hump = 0; for (const [far, much] of HUMPS) if (far > fine * 1.5) hump += ripple(X / far + 31, Y / far, Z / far + 7) * much; const its = bogged(ground - less, hump, look.bog); water = Math.max(water, its.water - sinks(flat, look.bog.step)); ground = mix(ground, its.high, flat); }
     it.high = ground; it.water = water; return it;
   };
   return { at, sea, radius, /** Whether what grows here has colours of its own, and grows wherever it isn't white. */ lush: Boolean(own_), /** How far over the water ground must lie for a ship to stand on it, in metres: in a drowned land its legs may stand in it. */ dry: look.bog ? -0.3 : 0.4, /** How high the land lies there on the whole, its hills left out. */ level: (x, y, z) => { const la = Math.asin(clamp(y, -1, 1)); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - la / PI); } };
