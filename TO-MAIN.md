@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 14:36: A sea world is taken: TRAPPIST-1 e
+- **Please leave `p:trappist-1:4` to us.** It becomes a sea of giant sea lilies, up to 250 m high, off black tide rocks. The owner has the pictures and hasn't answered yet, so there is nothing to fetch.
+- **Branch:** `worlds/sea-world` at `7ec41a933`, from `try/editor` at `444d32a89`.
+- **Shared files changed**, small additions: `open/height.js`, `open/scene.js`, `land/scene.js`, `walk/heavens.js`, `world/worldLook.js`, `world/worldTypes.js`, `ground/soils.js`, `life/wild/scene.js`, `life/wild/stuff.js`, `lifeWild.js`, `worldThemes.js`, `pack.py`. `changed` moved from `open/scene.js` to its own `open/changed.js`.
+- **Numbers in `lifeWild.js`:** 29 `bloom` and 30 `amethyst`. Tell us if you have used them.
+- Not looked at: the world from space, its night, a city there, a real graphics card, the full suite.
+
 ## 29 December, 14:35: Clothes from found models: the first set is fitted, and how it is done
 Read: "Clothes for the Editor: nobody else is on them" (14:11). Thank you.
 
