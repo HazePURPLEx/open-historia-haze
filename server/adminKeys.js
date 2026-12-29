@@ -3,10 +3,9 @@
 // signature and can't make one, so it is safe for everybody to read. The secret halves are made in the game on the owner's own computer, are kept there
 // under a password, and must never be in this repository, in a client, in a log or in a chat.
 //
-// Empty until the owner has made the keys (Rules & AI, Global rules, Admin) and has given these two lines. Until then no locked or global rule from
-// outside is taken, and none can be saved.
-export const ADMIN_KEY = "";
-export const SPARE_KEY = "";
+// The owner made the keys on 2026-12-29 (Rules & AI, Global rules, Admin) and gave these two lines.
+export const ADMIN_KEY = "MCowBQYDK2VwAyEAz0O++Ui37RktkBKet1gqgIMv7/B4csh7EJ26Z2InSqs=";
+export const SPARE_KEY = "MCowBQYDK2VwAyEAwxuRvJPyOjtSii+VXzewP9LcDGQImP/kRMs8Pn93V/w=";
 
 // Where the global rules are sent to and fetched from: a small public repository of the owner's, for that one file.
 export const RULES_REPOSITORY = "HazePURPLEx/fate-rules"; // i18n-ignore: a repository.

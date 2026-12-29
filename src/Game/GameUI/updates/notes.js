@@ -104,6 +104,18 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // docs/integration/humanoids/PROGRESS.md: the heads that came after the last notice of theirs get their line here until this one has reached players.
+  {
+    id: "2026-12-fresh-faces",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Fresh faces in the Editor",
+      items: [
+        "Isolde, 27, with warm brown eyes, high cheekbones and pale lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+      ],
+    }],
+  },
   // The town of the green Liss (Game/Space/cities/) and the stations of seven more peoples (runtime/space/age/races.js STATIONS).
   {
     id: "2027-01-stations-of-the-peoples",
