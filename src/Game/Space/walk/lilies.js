@@ -6,10 +6,10 @@ import { hash } from "../ground/land.js";
 import { FAR, SKY } from "./air.js";
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), mix = (a, b, t) => a + (b - a) * t, soft = (from, to, v) => { const t = Math.max(0, Math.min(1, (v - from) / (to - from))); return t * t * (3 - 2 * t); };
-/** How far off they are drawn whole, plainer, plainer still, and at all, in metres; how high each kind grows, how many arms it has, how far its crown is turned over into the wind, in radians, and how long its arms are, in its height. */
-export const FULL = 620, SOME = 1900, PLAIN = 4200, SEEN = 9500, KINDS = [[250, 14, 1.02, 0.36], [205, 13, 1.25, 0.42], [150, 12, 0.62, 0.36], [230, 14, 0.85, 0.40]];
-const build = ([high, many, over, arms_], seed, level) => {
-  const at = [], normal = [], more = [], comb = [], index = [], r0 = high * 0.019;
+/** How far off they are drawn whole, plainer, plainer still, and at all, in metres; how high each kind grows, how many arms it has, how far its crown is turned over into the wind, in radians, how long its arms are, in its height, and how far it is shut, 0 to 1: one that has fed holds its arms up, their ends rolled in. */
+export const FULL = 620, SOME = 1900, PLAIN = 4200, SEEN = 9500, KINDS = [[250, 14, 1.02, 0.40, 0.1], [205, 13, 1.25, 0.46, 0.25], [150, 12, 0.5, 0.44, 0.85], [230, 14, 0.85, 0.44, 0.4]];
+const build = ([high, many, over, arms_, shut], seed, level) => {
+  const at = [], normal = [], more = [], comb = [], index = [], r0 = high * 0.024;
   let head = null; const put = (p, n, along, out, kind, u = 0, v = 0) => { if (head) { p = p.clone().applyMatrix4(head); n = n.clone().transformDirection(head); } at.push(p.x, p.y, p.z); normal.push(n.x, n.y, n.z); more.push(along, out, kind); comb.push(u, v); return at.length / 3 - 1; };
   /** A round thing along `line`, `wide(t)` thick. */
   const tube = (line, wide, sides, kind, { from = 0, out = () => 0, across = null } = {}) => {
@@ -31,9 +31,9 @@ const build = ([high, many, over, arms_], seed, level) => {
   head = new Matrix4().makeTranslation(top.x, top.y, top.z).multiply(new Matrix4().makeRotationZ(-over)).multiply(new Matrix4().makeTranslation(-top.x, -top.y, -top.z));
   const cup = [5, 4, 3, 1][level], cr = r0 * 1.5, ch = r0 * 3.4; tube(Array.from({ length: cup + 1 }, (_, k) => top.clone().add(V(0, -r0 * 0.3 + (k / cup) * ch, 0))), (t) => mix(r0 * 0.5, cr, Math.sin(t * 1.5)) , [20, 10, 6, 4][level], 0, { from: 1000 });
   // The arms. They rise from the rim of the cup, open into one wide bowl, and curl in at their ends; each forks twice.
-  const long = high * arms_, steps = [26, 12, 6, 3][level], rim = top.clone().add(V(0, ch * 0.9 - r0 * 0.3, 0));
+  const long = high * arms_, steps = [34, 18, 9, 5][level], rim = top.clone().add(V(0, ch * 0.9 - r0 * 0.3, 0));
   const arm = (a, tilt, reach, salt) => {
-    const line = [rim.clone().add(V(Math.cos(a) * cr * 0.85, 0, Math.sin(a) * cr * 0.85))], ways = [], step = (long * reach) / steps; let turn = a; for (let k = 0; k < steps; k += 1) { const t = k / steps, up = mix(1.35, 0.16 + tilt * 0.5, soft(0, 0.3, t)) + 0.55 * soft(0.25, 1, t) + (0.5 + 1.4 * hash(salt, 3, 34)) * soft(0.82, 1.1, t) ** 2, way = V(Math.cos(turn) * Math.cos(up), Math.sin(up), Math.sin(turn) * Math.cos(up)); ways.push(way); turn += (hash(k >> 2, salt, 21) - 0.5) * 0.05 * (26 / steps); line.push(line[k].clone().addScaledVector(way, step)); } ways.push(ways[steps - 1]); return { line, ways };
+    const line = [rim.clone().add(V(Math.cos(a) * cr * 0.85, 0, Math.sin(a) * cr * 0.85))], ways = [], step = (long * reach) / steps; let turn = a; for (let k = 0; k < steps; k += 1) { const t = k / steps, up = mix(1.35, 0.16 + tilt * 0.5 + 0.8 * shut, soft(0, 0.3, t)) + 0.5 * soft(0.25, 0.8, t) + (2.4 + 2.2 * hash(salt, 3, 34) + 1.2 * shut) * Math.max(0, (t - 0.62) / 0.38) ** 1.5, way = V(Math.cos(turn) * Math.cos(up), Math.sin(up), Math.sin(turn) * Math.cos(up)); ways.push(way); turn += (hash(k >> 2, salt, 21) - 0.5) * 0.05 * (34 / steps); line.push(line[k].clone().addScaledVector(way, step)); } ways.push(ways[steps - 1]); return { line, ways };
   };
   const forks = level === 3 ? [[0, 0]] : level === 2 ? [[-0.5, 0], [0.5, 0]] : [[-0.75, 0.05], [-0.25, -0.05], [0.25, 0.05], [0.75, -0.05]], each = 6.283 / many;
   for (let q = 0; q < many; q += 1) for (const [f, [side, lift]] of forks.entries()) {
@@ -51,7 +51,7 @@ const lilyStuff = (all) => {
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 more;attribute vec2 comb;uniform float seconds;varying vec3 vAt,vMore;varying vec2 vComb;varying float vUp,vLuck;")
       // (A slow sway, and the arms breathe: each a little after the last.)
-      .replace("#include <begin_vertex>", "vec3 transformed=position;{float a=dot(instanceMatrix[3].xz,vec2(.0131,.0117)),h=max(0.,position.y)*.01;transformed.xz+=vec2(sin(seconds*.23+a),cos(seconds*.19+a*1.7))*h*h*.55;if(more.z>1.5){float t=more.y*more.y,b=atan(position.z,position.x);transformed.y+=sin(seconds*.42+a+b*2.)*t*3.2;transformed.xz*=1.+.02*t*sin(seconds*.31+a*2.);}else if(more.z>.5)transformed.xz+=vec2(sin(seconds*.8+position.y),cos(seconds*.7+position.y*1.3))*more.y*.35;}")
+      .replace("#include <begin_vertex>", "vec3 transformed=position;{float a=dot(instanceMatrix[3].xz,vec2(.0131,.0117)),h=max(0.,position.y)*.01;transformed.xz+=vec2(sin(seconds*.23+a),cos(seconds*.19+a*1.7))*h*h*.55;if(more.z>1.5){float t=more.y*more.y,b=atan(position.z,position.x);transformed.y+=sin(seconds*.42+a+b*2.)*t*5.;transformed.xz*=1.+.035*t*sin(seconds*.31+a*2.);}else if(more.z>.5)transformed.xz+=vec2(sin(seconds*.8+position.y),cos(seconds*.7+position.y*1.3))*more.y*.35;}")
       .replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vMore=more;vComb=comb;vUp=(modelMatrix*instanceMatrix*vec4(transformed,1.)).y-(modelMatrix*instanceMatrix*vec4(0.,0.,0.,1.)).y;vLuck=fract(sin(dot(instanceMatrix[3].xz,vec2(12.9898,78.233)))*43758.5);");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vMore;varying vec2 vComb;varying float vUp,vLuck;uniform sampler2D grain;float thin_=0.,wet_=0.;${SKY}${FAR}`)
       .replace("#include <color_fragment>", `float along=vMore.x,part=vMore.z,off=length(vAt-cameraPosition);vec3 lean_=vec3(0.);

@@ -8,7 +8,7 @@ One bland sea world with a look of its own: sea lilies up to 250 m high stand in
 - `walk/lilies.js`: the giants, in four finenesses and four kinds.
 - `life/wild/`: `bloom` (glass lily) and `amethyst` (violet reef), with `tide` (how high over the water a plant lives) and `sheer` (the Sun comes through its leaves).
 - `walk/heavens.js`: a sister world in the sky can stand to one side (`side`). `open/changed.js`: `changed` moved out of `open/scene.js`.
-- Pictures shown to the owner. **The look isn't approved yet.**
+- Pictures shown to the owner, then a second set: arms that roll in at their ends, some half shut, lighter rock and pools, soft pool edges. **The look isn't approved yet.**
 
 ## Next, only after the owner's yes
 - From space it is still the plain blue planet with sandy coasts.
