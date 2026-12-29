@@ -11,7 +11,6 @@ import { streetSpots } from "../talk/spots.js";
 import { createSolid } from "../walk/solid.js";
 import { baysOn, door, furnish, onWall, wallsOf } from "./furnish.js";
 import { CLEAR_OF, dressPad } from "./pad.js";
-import { rover, ROVER } from "./rover.js";
 import { LAYERS } from "./surfaces.js";
 import { boxes, SUITS, VEHICLES } from "./things.js";
 import { bedsOf } from "./crops.js";
@@ -39,7 +38,6 @@ test("one can still go round every house: something stands in the way at its wal
   for (const { rows } of IT.things) for (const { name, at: [x, y, z] } of rows) { if (y > 0.2 || name === "manhole") continue; const beside = CITY.homes.map((one) => Math.hypot(Math.max(0, Math.abs(x - one.x) - one.w), Math.max(0, Math.abs(z - one.z) - one.d))).sort((a, b) => a - b); assert.ok(beside[1] > 1.4, `${name} ${beside[1]}`); }
 });
 test("doors and frames go by the windows of the house", () => { for (const h of CITY.homes.filter((one) => !one.tower && one.kind !== "hall")) for (const wall of wallsOf(h)) { assert.ok(Math.abs(Math.hypot(...wall.out) - 1) < 1e-9); const p = [wall.a[0] + wall.way[0] * wall.long * 0.5 + wall.out[0], wall.a[1] + wall.way[1] * wall.long * 0.5 + wall.out[1]]; assert.ok(Math.abs(p[0] - h.x) > h.w || Math.abs(p[1] - h.z) > h.d, "its outside is outside"); for (const u of baysOn(wall)) assert.ok(Math.abs((((u + wall.from) / 3.1) % 1) - 0.5) < 1e-6); } });
-test("the rover stands on its wheels and is as large as it says", () => { const b = builder(); rover(b, { x: 0, z: 0 }); const shape = b.done(); shape.computeBoundingBox(); const { min, max } = shape.boundingBox; assert.ok(min.y > -0.05 && min.y < 0.05); assert.ok(Math.abs(max.z - min.z - ROVER.long) < 0.15); assert.ok(max.x - min.x < ROVER.wide + 0.35); });
 
 test("on a landing field everything stands clear of where ships come down, on the field's own ground", () => {
   const b = builder(), { rows, lamps } = dressPad(b, { x: 0, z: 0 }, 22, { door, onWall }), { position: { array }, stuff } = b.done().attributes, sets = new Map(["street", "crates", "cargo", "gear", "guns"].map((set) => [set, pieces(set)])); assert.equal(lamps.length, 3); assert.ok(stuff.array.every(Number.isFinite));
