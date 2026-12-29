@@ -62,8 +62,9 @@ const NEW_UPDATES = [
       title: "New faces in the Editor",
       items: [
         "Maren, 28, with grey eyes, freckles and strong brows, is a new face for women. Choose her under Face when you make somebody.",
-        "Her eyes, nose, mouth and jaw can be mixed with those of the other women, and theirs with hers.",
-        "New people you meet can have her face too.",
+        "Signe, 27, with green-grey eyes, full lips and dark liner, is a new face for women too.",
+        "Their eyes, nose, mouth and jaw can be mixed with those of the other women, and the other way round.",
+        "New people you meet can have these faces too.",
       ],
     }],
   },
