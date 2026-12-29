@@ -33,6 +33,7 @@ HOW = {   # look: how far the head turns; bent: how bent the knees stay; fore: h
     "kes-mask": dict(sway={"L": (2, 7, 8), "R": (2, 9, 10)}, look=15, knees=0.2, lean=0.5, nod=1.2, says=[]),   # (her hands work a little while she looks at you)
     "hurn-empress": dict(look=10, fore=0.3, lean=0.3, knees=0.2, nod=0.7, says=[(1.2, 3.2, "R", 0.40, 0.28, 45), (5.6, 1.8, "L", 0.34, 0.22, 35)]),
     "hurn-ember": dict(look=9, fore=0.25, lean=0.5, nod=0.8, says=[(1.4, 3.0, "L", 0.55, 0.35, 45)]),   # (the staff stays, the free hand speaks)
+    "kes-wyrm": dict(look=15, wag=1.3, fore=0.25, lean=0.6, knees=0.25, nod=0.8, says=[(1.4, 3.4, "L", 0.50, 0.30, 35)]),   # (he looks down at whoever comes; one hand speaks)
     "mix-kessari": dict(look=20, tail=True, high=-6, apart=0.10, knees=0.3, lean=0.5, nod=1.4, says=[]),   # (both hands full: the head speaks)
     "mix-scholar": dict(look=9, fore=0.30, lean=0.3, bow=4, nod=0.4, says=[(1.6, 3.6, "L", 0.65, 0.15, 25)]), "mix-keeper": dict(look=6, fore=0.30, lean=0.2, bow=3, nod=0.2, says=[]),   # (the scholar lifts one hand, the keeper none)
     "mix-gloomfin": dict(look=16, fore=0.55, bent=0.93, apart=0.05, knees=0.4, lean=0.7, nod=1.0, says=[(1.0, 2.0, "L", 0.45, 0.30, 30), (5.4, 1.4, "L", 0.60, 0.15, 20)]),
@@ -76,6 +77,7 @@ def idle(b, who, kind):
         if how.get("tail"): p["tail"] = trailing(len(b.tails), t, high=how.get("high", -14), swing=0.16, beat=1 / long_, late=0.5)
         if who == "suit": k = math.sin(24 * t) * sum(math.exp(-((t - a) / 0.20) ** 2) for a in (1.6, 4.4)); p["tongue1"], p["tongue2"], p["neck"] = (22 * k, 0, 0), (34 * k, 0, 0), (3 * s2, 0, look * 0.35 - 14)
         if who in ("moth", "seraphel"): m = moth_more(t / long_, who == "moth"); way.update(m.pop("way")); p.update(m)
+        if how.get("wag"): p.update(wag(2 * t / long_, how["wag"]))
         if who == "othraun": p.update(ribbons(2 * t / long_, 0.7))
         if who == "hunter":
             m = base["way"]
