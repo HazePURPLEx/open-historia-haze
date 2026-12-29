@@ -1,13 +1,13 @@
 /*! Open Historia — things of people's that are shaped and painted finely: their files, and what they are made of © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Made by scripts/space-age/suits/bake.py: public/space-age/<name>.glb has two shapes, one for near by with three pictures beside it, and one of a tenth of the triangles for far off, with a colour at each point.
-// -skin: colour. -bumps: which way it faces in red and green; in blue where dust lies, up to 0.45, and what glows, from 0.55. -rough: shade, how dull, how much metal. For suits.js and vehicles.js.
+// -skin: colour. -bumps: which way it faces in red and green; in blue where dust lies, up to 0.45, and what glows, from 0.55. -rough: shade, how dull, how much metal. -under: how much it darkens the ground it stands on, seen from above, if it stands on any. For suits.js and vehicles.js.
 import { Color, MeshStandardMaterial, NoColorSpace, SRGBColorSpace, TextureLoader } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
-const kept = new Map(), emptied = (it) => { for (const { shape } of [it.near, it.far]) shape.dispose(); for (const one of [it.skin, it.bumps, it.rough]) one.dispose(); };
+const kept = new Map(), emptied = (it) => { for (const { shape } of [it.near, it.far]) shape.dispose(); for (const one of [it.skin, it.bumps, it.rough, it.under]) one?.dispose(); };
 const fetched = async (stem) => {
   const pictures = new TextureLoader(), open = (name, space) => pictures.loadAsync(`${stem}-${name}.webp`).then((t) => { t.colorSpace = space; t.anisotropy = 8; return t; });
-  const [{ scene }, skin, bumps, rough] = await Promise.all([new GLTFLoader().loadAsync(`${stem}.glb`), open("skin", SRGBColorSpace), open("bumps", NoColorSpace), open("rough", NoColorSpace)]), [near, far] = scene.children.map((mesh) => { mesh.material.dispose(); return { shape: mesh.geometry, ...mesh.userData }; }); return { near, far, skin, bumps, rough };
+  const [{ scene }, skin, bumps, rough] = await Promise.all([new GLTFLoader().loadAsync(`${stem}.glb`), open("skin", SRGBColorSpace), open("bumps", NoColorSpace), open("rough", NoColorSpace)]), [near, far] = scene.children.map((mesh) => { mesh.material.dispose(); return { shape: mesh.geometry, ...mesh.userData }; }); return { near, far, skin, bumps, rough, under: near.under ? await open("under", NoColorSpace) : null };
 };
 /** A thing out of its files, once for all who ask: { near, far: { shape, parts, … }, skin, bumps, rough, done() }. Whoever is through with it calls `done`; after the last one it is emptied. */
 export const shaped = async (base, name) => {
@@ -29,3 +29,6 @@ export const stuffOf = (pictures, { plate = "#ffffff", mark = "#ffffff", dust, w
   };
   m.customProgramCacheKey = () => `shaped-${pictures ? "near" : "far"}-${bent ? "worn" : "stands"}`; return m;
 };
+
+/** `light(material)`: how a place lights what stands in it (scene.js), over what the thing is made of. */
+export const lit = (m, light) => { const own = m.onBeforeCompile, key = m.customProgramCacheKey(); light(m); const place = m.onBeforeCompile; if (place !== own) { m.onBeforeCompile = (s, r) => { own.call(m, s, r); place.call(m, s, r); }; m.customProgramCacheKey = () => `${key}-placed`; } return m; };

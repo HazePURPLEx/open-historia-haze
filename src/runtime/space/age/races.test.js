@@ -1,7 +1,7 @@
 // Whose is what among the great peoples.
 import assert from "node:assert/strict"; import { test } from "node:test";
 import { asFolk, folkOf, looksOf, OWNERS, shipOf, speakerOf, withRace } from "./races.js";
-import { withKnown } from "./others.js"; import { doesAt, stationsOn } from "./stations.js"; import { homeOf } from "./homes.js"; import { folkAboard, saysAboard } from "./stationFolk.js";
+import { withKnown } from "./others.js"; import { doesAt, stationsOn } from "./stations.js"; import { homeOf } from "./homes.js"; import { hasBoard } from "./jobs.js"; import { folkAboard, saysAboard } from "./stationFolk.js";
 
 const DAY = "2036-04-01", met = () => withKnown({ hisSpace: { on: DAY } }, "liss", "met", DAY);
 test("the station of the Liss stands at their home from the day he has met them, once", () => {
@@ -30,4 +30,5 @@ test("nearly everybody on the station of the Ouranth sleeps: five are up in its 
 test("one can dock at what the Thrum have and look round, and nobody there trades, hires or mends", () => {
   const world = withRace(withKnown({ hisSpace: { on: DAY } }, "thrum", "met", DAY), "thrum", DAY); assert.deepEqual(doesAt(world, "race-gnawed-moon", DAY), ["dock"]);
   const folk = folkAboard(stationsOn(world, DAY)[0], DAY, []); assert.equal(folk.length, 8); assert.ok(folk.every(({ keeps, body }) => !keeps && body.startsWith("thrum-"))); assert.equal(new Set(folk.map(({ name }) => name)).size, 8);
+  assert.equal(hasBoard(world, "race-gnawed-moon"), false); assert.equal(hasBoard(withRace(withKnown({ hisSpace: { on: DAY } }, "hurn", "met", DAY), "hurn", DAY), "race-great-hold"), true); assert.equal(hasBoard(world, "earth"), true);
 });
