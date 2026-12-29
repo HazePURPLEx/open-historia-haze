@@ -1,0 +1,25 @@
+/*! Open Historia — a shore of black rock that the sea has cut flat © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// For a world whose theme has `skerries` (runtime/space/age/worldThemes.js). Where its map has a coast, the land runs out for kilometres hardly higher than the water: wide low shelves in steps, with pools on them and channels between, and shallow sea beyond. Pure.
+import { changed } from "./changed.js";
+
+const clamp = (v, low, high) => (v < low ? low : v > high ? high : v), smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
+/** How high one step of a shelf is, and the lowest of them over the water, in metres. */
+export const STEP = 1.15, FIRST = 0.62;
+/** `over`: how high the map has the land over the sea there, in metres; `ground`: how high it would lie over the sea; `fine`: how far apart the ground's points lie. Gives how high it lies over the sea. */
+export const skerried = (ripple, X, Y, Z, fine, over, ground) => {
+  const much = smooth(-420, -300, over) * smooth(210, 90, over); if (much <= 0) return ground;
+  let s = clamp(over / 260, -1.2, 0.8) * 0.62 + 0.08; for (const [apart, high] of [[1900, 0.75], [720, 0.62], [260, 0.34], [96, 0.15], [34, 0.055], [12, 0.018]]) if (apart > fine * 1.5) s += ripple(X / apart + 11, Y / apart + 3, Z / apart) * high;
+  // (The edge of a shelf is a step, not a beach: as steep as the ground's points can show.)
+  const wide = Math.max(0.012, fine * 0.0032), shelf = smooth(0, wide, s), up = s * 9, k = Math.floor(Math.max(0, up)), stair = Math.min(9, k + smooth(0.86 - Math.min(0.5, fine * 0.05), 1, up - k));
+  let top = FIRST + stair * STEP; if (fine < 6) top += ripple(X / 7.3, Y / 7.3 + 9, Z / 7.3) * 0.42 + ripple(X / 2.9, Y / 2.9, Z / 2.9 + 5) * 0.2;
+  if (fine < 8) { const p = ripple(X / 31, Y / 31 + 21, Z / 31) + 0.5 * ripple(X / 13 + 4, Y / 13, Z / 13) + 0.22 * ripple(X / 5, Y / 5, Z / 5 + 2), pool = smooth(0.13, 0.2, p) * smooth(1.6, 0.9, stair); top = mix(top, -0.85 - 0.5 * smooth(0.2, 0.4, p), pool); }
+  // (Off the shelf it goes down fast at first, then slowly.)
+  const deep = -1.6 - 9 * smooth(0, -0.10, s) - 16 * smooth(-0.08, -0.5, s) - 25 * smooth(-0.5, -1, s) + (fine < 20 ? ripple(X / 19, Y / 19, Z / 19) * 1.6 : 0);
+  return mix(ground, mix(deep, top, shelf), much);
+};
+// What the sea leaves on rock, by how high it lies over the water: weed and plum coloured crust where it is nearly always wet, a pale belt of barnacles, and above that bare black rock.
+export const TIDEMARKS = `{float up_=vAt.y-sea+.55*(mid.r-.5)+.35*(fine.r-.5)+.16*(tiny.r-.5),near_=smoothstep(900.,120.,off);wet_=smoothstep(1.35,.35,up_);
+  float speck=smoothstep(.50,.66,tiny.g*.62+fine.b*.38),belt=smoothstep(.55,.9,up_)*smoothstep(1.75,1.15,up_)*smoothstep(.40,.58,mid.g*.5+fine.g*.5);c=mix(c,vec3(.44,.42,.37)*(.55+.7*tiny.r),belt*mix(.35,speck*.85,near_));
+  float crust_=smoothstep(.62,.2,up_)*smoothstep(.42,.60,mid.b*.45+fine.g*.55);c=mix(c,rust*(.5+.9*tiny.g),crust_*.75);float weed=smoothstep(.95,.35,up_)*smoothstep(.46,.60,mid.r*.4+fine.b*.6);c=mix(c,moss*(.35+1.1*tiny.b)*(.6+.8*fine.r),weed*.85);c*=mix(1.,.6,wet_*(1.-.4*weed));film_=wet_*smoothstep(.52,.44,fine.r*.45+mid.g*.55)*smoothstep(.2,.05,steep)*smoothstep(.0,.05,vAt.y-sea);}`;
+/** The same, put into the ground's sums: `text` is the fragment program of open/scene.js. */
+export const withTidemarks = (text) => changed(text, [["float bare=smoothstep(.09,.24,steep", "float bare=smoothstep(.09,.24,steep+.45*smoothstep(sea+14.,sea+9.,vAt.y)"], ["diffuseColor.rgb=c;", `float wet_=0.,film_=0.;${TIDEMARKS}diffuseColor.rgb=c;`], ["#include <roughnessmap_fragment>", "float roughnessFactor=mix(mix(.95,.55,wet_*smoothstep(-.12,.02,vAt.y-sea)),.07,film_);"], ["normal=normalize(normal+leans);", "normal=normalize(normal+leans*(1.-.45*wet_)*(1.-.92*film_));"]]);

@@ -6,6 +6,7 @@
 import { exoticKey } from "./exotic.js";
 import { homeWorlds } from "./homes.js";
 import { lifeOf } from "./life.js";
+import { LILY_SEA } from "./lilyWorld.js";
 import { MOLTEN } from "./moltenWorld.js";
 import { starWorld } from "./stars.js";
 import { SWAMP } from "./swampWorld.js";
@@ -31,6 +32,8 @@ export const WILD = Object.freeze([
   plant(23, "tplum", "Plum lantern", 13, ["green", "sea"], "It carries lilac globes on every branch. They come off in the first storm of the year and roll until they find wet ground."),
   plant(24, "tcrown", "Blue umbrella", 12, ["green", "sea"], "A flat crown of blue needles, wider than the tree is high. Its shade is the coolest place for miles."),
   plant(25, "tbud", "Emberbud", 14, ["green", "sea"], "Its buds never open. They are warm to the touch, and glow like coals from dusk on."),
+  plant(29, "bloom", "Glass lily", 1.5, ["sea"], "It opens when the tide goes out and shuts when it comes back. The giants out in the sea began as one of these."),
+  plant(30, "amethyst", "Violet reef", 1.2, ["sea"], "A coral that lays down crystals in its own hollows. It keeps to the pools, where the sea reaches it twice a day."),
   beast(9, "beetle", "Midnight stag beetle", 3, "A beetle as big as a horse, black as oil. It eats fallen wood, minds its own business, and walks away from anybody who comes too close.", { legs: 6 }),
   beast(10, "fly", "Marsh needler", 1.6, "It hangs over the wet ground on two pairs of wings and drinks sap through its long nose. It keeps its distance from people.", { legs: 4, medium: "air" }),
   beast(11, "giant", "Capwalker", 3.4, "A giant that grew out of the same stock as the mushrooms. It walks from wood to wood, very slowly, and new caps come up where it has stood."),
@@ -49,7 +52,9 @@ const THEMES = Object.freeze({
   // The swamp: deep teal, violet, and one light, cyan. Everything else is dark and wet.
   [SWAMP]: { plants: ["tcap", "mushroom", "tplum", "orb", "maw"], beasts: ["croc", "giant", "boar", "snail", "spider", "drifter"], light: "#5ff0e6",
     dye: { turns: [[0, "#4b2f68"], [26, "#403c66"], [46, "#2c6b70"], [80, "#1f7a78"], [150, "#0d5654"], [185, "#1f8a8c"], [215, "#17606e"], [250, "#3b2f6c"], [285, "#442660"], [330, "#5e2f78"]], pale: "#7d6aa8" }, grows: { tplum: { tall: [3, 9], cell: 17, part: 0.38, crooked: 0.24 }, orb: { cell: 10 }, mushroom: { glows: 0.35 } } },
-  // The molten world: black stone with fire in it, as the ground there is, and what hunts it. Nothing else could live on it (`hot`: though life.js finds nothing there), and nothing grows. They keep the colours of their files.
+  // The sea of lilies: what lives in the pools of its shore. They keep the colours of their files.
+  [LILY_SEA]: { plants: ["bloom", "amethyst"], beasts: [], hot: true },
+  // The molten world: black stone with fire in it, as the ground there is, and what hunts it. Nothing else could live on it (`hot`: though life.js may find nothing there), and nothing grows. They keep the colours of their files.
   [MOLTEN]: { plants: [], beasts: ["lava", "wyvern"], hot: true },
 });
 const NONE = Object.freeze({ plants: Object.freeze([]), beasts: Object.freeze([]) }), made = new Map(); let homes = null;

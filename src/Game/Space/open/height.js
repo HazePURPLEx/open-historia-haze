@@ -3,6 +3,7 @@
 // here, out of the place on the globe alone, so that it is the same each time he comes back and wherever he landed. The noise is the one the picture from space is drawn with
 // (fly/planet.js), worked out as a graphics card does it, so that the coasts and hills he saw from up there are the ones he comes down to. Pure.
 import { heightAt } from "../world/worldMaps.js";
+import { skerried } from "./skerries.js";
 import { bogged, cracked, evens, HUMPS, lies, PATCHES, sinks, wander } from "./bog.js";
 
 const f = Math.fround, PI = Math.PI, clamp = (v, low, high) => (v < low ? low : v > high ? high : v), mix = (a, b, t) => a + (b - a) * t;
@@ -74,6 +75,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     let ground = more * quiet + little * (0.25 + 0.75 * quiet) + pit * (airless ? 1 : quiet), water = -1e9; if (over > 0) { ground = Math.max(ground, -over * 0.75); ground += map; } else ground = map + Math.min(ground, -over * 0.6);
     if (over < 420) water = sea; if (lake > -260) { const level = map - 1.5 - Math.max(0, -lake) * 8; if (level > water) water = level; if (lake > 0) ground = map - 1.5 - Math.min(45, lake * 0.12) + little * 0.2; }
     if (look.tables) ground += tables(ripple, X, Y, Z, fine, look.tables) * smooth(-70, -15, over);
+    if (look.skerries) ground = sea + skerried(ripple, X, Y, Z, fine, over, ground - sea);
     // (A drowned land, where it isn't too steep for water to lie. Beside its sea and its lakes it goes over into their shores.)
     let flat = look.bog ? (1 - smooth(0.25, 0.55, wild)) * smooth(6, 26, over) * smooth(-40, -140, lake) : 0, less = little * 0.8;
     if (hue) {
