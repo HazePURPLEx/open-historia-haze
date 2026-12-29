@@ -30,7 +30,7 @@ Runs differ by up to about a fifth from one to the next. Tried to make it faster
 
 ## Tests
 - `npm test`: 17,816 tests, 27 fail. 23 are the known ones (language packs, institution translations). The other four fail in `try/editor` `011d232a1` without this work too: `foundPeople.test.js` (1), `rules.test.js` (2), `skipNights.test.js` (1).
-- The build of the game: BUILD
+- The build of the game: passes. `hair-fine.webp` is in it.
 
 AI requests: unchanged. Nothing here has to do with the AI.
 
