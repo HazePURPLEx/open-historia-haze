@@ -80,7 +80,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Superweapons that fly, and tower over you",
       items: [
-        "Press a superweapon on the map of space, then press where it should go. It flies there while you watch, and does its work. The Flare Hook and the Listening Dark can stand by a world too.",
+        "Press a superweapon or its name on the map of space, then press where it should go. It flies there while you watch, and does its work. The Flare Hook and the Listening Dark can stand by a world too.",
         "Fly your own ship to where one stands: they are kilometres long, with streets of lit windows, and your ship is a speck beside them.",
         "The Sunderer is a new ship, a dark dreadnought with white blades and blue light, like your own. Its bow slides apart and the beam comes out between the halves.",
         "Gun towers stand along the Rookery and the Errant Moon.",
