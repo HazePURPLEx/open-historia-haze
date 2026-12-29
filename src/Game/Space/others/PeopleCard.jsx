@@ -2,6 +2,7 @@
 // Space's page "Peoples", there from the day he first meets one. What they think of him with every reason, a trade, a present, a treaty and what they have told him: all of it is
 // runtime/space/age/liss.js, and each press has its Undo. The talk (LissTalk.jsx) is switched off with TOLD.liss, dials.js.
 import React, { useState } from "react";
+import { councilOn } from "../../../runtime/space/age/councilLiss.js";
 import { TOLD } from "../../../runtime/space/age/dials.js";
 import { homeOf, homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { cheapestTrade, goodsOfTrade, LISS, lissOn, lissPresent, lissRule, lissTold, regionsSaid, tradeOf, treatyTakes, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "../../../runtime/space/age/liss.js";
@@ -38,7 +39,7 @@ function Trade({ world, player, when, said, now }) {
 }
 
 function Treaty({ world, when, said, now }) {
-  const { date } = when, takes = treatyTakes(world, date), rule = (id) => lissRule(world, id), [ending, setEnding] = useState(false);
+  const { date } = when, takes = treatyTakes(world, date), council = councilOn(world, date), rule = (id) => lissRule(world, id), [ending, setEnding] = useState(false);
   if (now.treaty) return <article>
     <small>Your treaty</small>
     <p>Signed on <b data-no-translate="">{daySaid(now.treaty)}</b>. {`They trade every ${rule("trade-treaty")} months, and it is worth ${rule("treaty-mood")} points for as long as it stands. They never end it themselves.`}</p>
@@ -49,7 +50,7 @@ function Treaty({ world, when, said, now }) {
     <p>{`They would trade every ${rule("trade-treaty")} months instead of every ${rule("trade")}, and think ${rule("treaty-mood")} points better of you for as long as it stands.`}</p>
     <ul className="oh-faction-had">
       <li data-no={takes.regions ? undefined : ""}>{`You hold ${regionsSaid(rule("treaty-regions"))}`}</li>
-      <li data-no={takes.votes ? undefined : ""}>{`${rule("votes")} of the seven Tidemothers would vote for it today`}</li>
+      <li data-no={takes.votes ? undefined : ""}>{`${council.yes} of the seven Tidemothers would vote for it today. It takes ${council.takes}`}</li>
     </ul>
     <button type="button" className="oh-space-go" disabled={said.busy || !takes.regions || Boolean(takes.asked || takes.again)} onClick={() => void said.write((was) => withLissTreaty(was, when))}>Ask them for it</button>
     <p className="oh-space-under">{takes.asked ? `You have asked. They answer on ${daySaid(takes.asked)}.` : takes.again ? `They said no. You can ask again from ${daySaid(takes.again)}.` : `They answer after ${rule("answer")} days, by how each of them stands then.`}</p>
