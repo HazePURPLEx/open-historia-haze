@@ -1,5 +1,5 @@
 /*! Open Historia — cast shapes: a net laid round whatever a rule says is solid © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A shape is a function of a place that gives how far it is from the surface there, less than nothing inside. `sculpt` lays a net round it that ../stuff.js can draw. Pure but for three.js's geometry.
+// A shape is a function of a place that gives how far it is from the surface there, less than nothing inside. `sculpt` lays a net round it that walk/stuff.js can draw. Pure but for three.js's geometry.
 import { BufferAttribute, BufferGeometry, Color } from "three";
 
 export const clamp = (v, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, v)), blend = (a, b, t) => a + (b - a) * t;
@@ -26,9 +26,4 @@ export const sculpt = (f, lo, hi, cell, paint) => {
   const face = (a, b, c, d, turned) => { if (a < 0 || b < 0 || c < 0 || d < 0) return; if (turned) index.push(a, c, b, a, d, c); else index.push(a, b, c, a, c, d); };
   for (let k = 1; k < n[2] - 1; k += 1) for (let j = 1; j < n[1] - 1; j += 1) for (let i = 1; i < n[0] - 1; i += 1) { const o = i + j * row + k * slab, inside = far[o] < 0; if (inside !== far[o + 1] < 0) face(at[o - row - slab], at[o - slab], at[o], at[o - row], !inside); if (inside !== far[o + row] < 0) face(at[o - 1 - slab], at[o - 1], at[o], at[o - slab], !inside); if (inside !== far[o + slab] < 0) face(at[o - 1 - row], at[o - row], at[o], at[o - 1], !inside); }
   const made = new BufferGeometry(); for (const [name, rows, size] of [["position", pos, 3], ["normal", nor, 3], ["tint", tint, 3], ["stuff", stuff, 4]]) made.setAttribute(name, new BufferAttribute(Float32Array.from(rows), size)); made.setIndex(new BufferAttribute(Uint32Array.from(index), 1)); made.userData.holds = []; return made;
-};
-/** Several nets as one. What nobody can stand inside of is kept. */
-export const joined = (nets) => {
-  const made = new BufferGeometry(), many = nets.reduce((sum, one) => sum + one.attributes.position.count, 0), index = new Uint32Array(nets.reduce((sum, one) => sum + one.index.count, 0)); let o = 0, from = 0; for (const one of nets) { const rows = one.index.array; for (let k = 0; k < rows.length; k += 1) index[o + k] = rows[k] + from; o += rows.length; from += one.attributes.position.count; }
-  for (const [name, size] of [["position", 3], ["normal", 3], ["tint", 3], ["stuff", 4]]) { const all = new Float32Array(many * size); let at = 0; for (const one of nets) { all.set(one.attributes[name].array, at); at += one.attributes[name].array.length; } made.setAttribute(name, new BufferAttribute(all, size)); } made.setIndex(new BufferAttribute(index, 1)); made.userData.holds = nets.flatMap((one) => one.userData.holds || []); for (const one of nets) one.dispose(); return made;
 };

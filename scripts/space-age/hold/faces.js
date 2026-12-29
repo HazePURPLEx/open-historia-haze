@@ -1,14 +1,14 @@
 /*! Open Historia — the faces the Hurn cast in iron: the beast over a door, the plates over a roof, and the helm that is the Great Hold's gate © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// All are rules for ./sculpt.js. What they wear on their shoulders they set over their doors: a beast's head with fire behind its eyes. A house's front looks north (-z).
-import { HOLD_KIND, HUES } from "./look.js";
+// For casts.mjs. All are rules for ./sculpt.js. What they wear on their shoulders they set over their doors: a beast's head with fire behind its eyes. A house's front looks north (-z).
+import { HOLD_KIND, HUES } from "../../../src/Game/Space/walk/hold/look.js";
+import { DOOR, GATE } from "../../../src/Game/Space/walk/hold/plan.js";
 import { arch, ball, blend, brick, carve, clamp, limb, melt, sculpt } from "./sculpt.js";
 
 const { iron, plate, horn, fire, stone } = HOLD_KIND, { iron: IRON, bronze: BRONZE, bone: BONE, fire: FIRE, dark: DARK } = HUES;
 /** How far a plate lapped over the next stands out, `k` from 0 at its lower edge to 1 where it goes under the one above. */
 const lapped = (k) => (k < 0.1 ? k / 0.1 : ((1 - k) / 0.9) ** 1.3), smooth = (a, b, v) => { const t = clamp((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 
-/** The beast over a door: its mouth is the way in, `DOOR` metres to each side and high. */
-export const DOOR = Object.freeze([1.3, 4.1]);
+// ————— The beast over a door: its mouth is the way in, `DOOR` metres to each side and high.
 const beastAt = (X, y, Z) => {
   const x = Math.abs(X), z = -Z, a = arch(x, y, ...DOOR); // (z: towards whoever stands before it.)
   let d = brick(x, y - 3.0, z + 0.55, 2.75 - 0.25 * smooth(2, 6, y), 3.3, 0.75, 0.5); d = melt(d, limb(x, y, z, [[2.45, 0, 0.1, 0.62], [2.6, 2.4, 0.35, 0.60], [2.35, 4.4, 0.45, 0.72], [1.2, 5.6, 0.55, 0.9], [0, 5.9, 0.6, 0.9]]), 0.5);
@@ -38,7 +38,6 @@ export const shoulder = ({ rx, ry, rz, y0, rows = 5, points = 5, cell = 0.16, li
 };
 
 // ————— The helm: the Great Hold's own face. It looks south (+z), its foot on the ground, 118 metres to its crest. The gate is where a mouth would be.
-export const GATE = Object.freeze({ w: 12.5, h: 43, foot: 5, z: 27 });
 const helmAt = (X, y, z) => {
   const x = Math.abs(X), up = y - GATE.foot, a = arch(x, up, GATE.w, GATE.h);
   let d = ball(x, y - 74, z, 33, 41, 27); d = melt(d, brick(x, y - 28, z - 1, 24 + 0.10 * (y - 28), 34, 21, 9), 9);

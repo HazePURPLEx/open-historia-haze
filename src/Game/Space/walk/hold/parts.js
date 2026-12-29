@@ -1,27 +1,22 @@
 /*! Open Historia — the houses, the Great Hold and the street of the Hurn © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Their houses are like they are: black lava with fire in its cracks (organ.js), iron cast like the plates on their shoulders over it, a beast's head for a door and horns on top (faces.js). A house is set down round
+// Their houses are like they are: black lava with fire in its cracks (organ.js), iron cast like the plates on their shoulders over it, a beast's head for a door and horns on top (casts.js). A house is set down round
 // the north, its front looking there (x to its right hand is west). `low`: for whoever sees it from far.
-import { Matrix4 } from "three";
 import { hash, mix } from "../../ground/land.js";
 import { builder, circle } from "../shapes.js";
-import { beast, GATE, helm, shoulder } from "./faces.js";
+import { CASTS, castOf } from "./casts.js";
 import { HOLD_KIND, HUES } from "./look.js";
 import { mass, organ } from "./organ.js";
-import { axis, BRIDGES, along, half, HOLD, LANDING, ledgeAt, LEDGES, RING, STREET } from "./plan.js";
-import { joined } from "./sculpt.js";
+import { axis, BRIDGES, along, GATE, half, HOLD, LANDING, ledgeAt, LEDGES, RING, STREET } from "./plan.js";
 import { gong, hearth, oaths, rack, sawn, streetLife, table } from "./things.js";
-import { band, banner, basket, eight, loft, takeFlames, thorn, tube, unit } from "./tools.js";
+import { band, banner, basket, eight, joined, loft, takeFlames, thorn, tube, unit } from "./tools.js";
 
 const { stone, iron, plate, horn, fire, paving } = HOLD_KIND, { stone: STONE, dark: DARK, iron: IRON, bronze: BRONZE, horn: HORN, fire: FIRE } = HUES, TURN = Math.PI * 2;
-/** One net cast once and set down several times: each time a copy, `s` as large. */
-const casts = new Map(), cast = (name, make, x = 0, y = 0, z = 0, s = 1, turn = 0) => { if (!casts.has(name)) casts.set(name, make()); const at = new Matrix4().makeRotationY(turn).scale({ x: s, y: s, z: s }).setPosition(x, y, z); return casts.get(name).map((net) => { const one = net.clone(); one.userData = { holds: [] }; return one.applyMatrix4(at); }); };
-/** What is only needed while the city is put together. */
-const cooled = () => { for (const nets of casts.values()) for (const net of nets) net.dispose(); casts.clear(); };
-const door = (low, x, z, s = 1, y = 0) => cast(`beast-${low}`, () => beast(low ? 0.3 : 0.085), x, y, z, s);
+const door = (low, x, z, s = 1, y = 0) => castOf("beast", low, { x, y, z, s });
 /** A helmet of iron on top of a mass of columns, with a pair of horns `long` metres high. */
-const helmet = (b, low, { x = 0, y, z = 0, rx, ry, rz, long = 0, rows = 4, luck = 0.6, out = 1, tip = 1 }) => {
+const helmet = (b, low, name, { x = 0, y, z = 0, long = 0, out = 1 }) => {
+  const { rx, ry } = CASTS[name];
   if (long) for (const s of [-1, 1]) tube(b, [[x + s * rx * 0.62, y + ry * 0.35, z, long * 0.105], [x + s * rx * (1.0 + 0.12 * out), y + ry * 0.55 + long * 0.12, z - 0.02 * long, long * 0.100], [x + s * (rx + long * 0.30 * out), y + ry * 0.55 + long * 0.42, z - 0.06 * long, long * 0.078], [x + s * (rx + long * 0.25 * out), y + ry * 0.55 + long * 0.76, z - 0.12 * long, long * 0.045], [x + s * (rx + long * 0.02 * out), y + ry * 0.55 + long, z - 0.16 * long, long * 0.004]], horn, HORN, { sides: low ? 5 : 13, many: low ? 2 : 6, rings: 0.75, ridge: low ? 0 : 0.05, luck: 0.3 });
-  const net = shoulder({ rx, ry, rz, y0: y, rows, points: Math.max(3, Math.round(rx * 0.9)), cell: (low ? 0.5 : 0.21) * Math.max(1, rx / 5), luck, lift: 0.18 + rx * 0.02, tip }); net.translate(x, 0, z); return [net];
+  return castOf(name, low, { x, y, z });
 };
 /** Iron hoops round a mass of columns, as round a barrel. */
 const hoops = (b, low, x, z, w, d, ys) => { for (const y of ys) band(b, x, z, w, d, y, 0.9, low, 0.6, 0.34); };
@@ -33,17 +28,17 @@ export const holdHouses = (low) => {
   const r = 0.95, col = (b, more) => organ(b, { r, low, slits: 0.5, ...more });
   return [
     // One who stands guard: a round mass of columns with a helmet on it.
-    made((b) => { col(b, { height: round(5.4, 5.2, 21), reach: [6, 6], seed: 11 }); hoops(b, low, 0, 0, 5.3, 5.1, [7.4, 15.2]); return [...helmet(b, low, { y: 19.2, rx: 5.7, ry: 8.2, rz: 5.5, long: 9 }), ...door(low, 0, -5.6, 0.82)]; }),
+    made((b) => { col(b, { height: round(5.4, 5.2, 21), reach: [6, 6], seed: 11 }); hoops(b, low, 0, 0, 5.3, 5.1, [7.4, 15.2]); return [...helmet(b, low, "guard", { y: 19.2, long: 9 }), ...door(low, 0, -5.6, 0.82)]; }),
     // A long house, highest in its middle, with a plated shoulder on each side.
-    made((b, smokes) => { col(b, { height: mass(5.4, 5.2, 24, 12, 1.4), reach: [6, 6], z: 0.8, seed: 21 }); for (const s of [-1, 1]) col(b, { x: s * 6, z: 0.6, height: round(2.9, 4.6, 11), reach: [3, 5], seed: 22 + s }); smokes.push([1, 25, 2, 0.9]); return [...[-1, 1].flatMap((s) => helmet(b, low, { x: s * 6, z: 0.4, y: 10.0, rx: 3.2, ry: 5.2, rz: 5.0, luck: 0.55 })), ...door(low, 0, -5.4, 0.9)]; }),
+    made((b, smokes) => { col(b, { height: mass(5.4, 5.2, 24, 12, 1.4), reach: [6, 6], z: 0.8, seed: 21 }); for (const s of [-1, 1]) col(b, { x: s * 6, z: 0.6, height: round(2.9, 4.6, 11), reach: [3, 5], seed: 22 + s }); smokes.push([1, 25, 2, 0.9]); return [...[-1, 1].flatMap((s) => helmet(b, low, "long", { x: s * 6, z: 0.4, y: 10.0 })), ...door(low, 0, -5.4, 0.9)]; }),
     // A watch tower, bound with iron, a fire on its head.
     made((b) => { col(b, { height: round(3.9, 3.9, 36, 0.05), reach: [5, 5], seed: 31, slits: 0.35 }); hoops(b, low, 0, 0, 3.8, 3.8, [9, 18.5, 28]); for (let n = 0; n < 6; n += 1) { const a = ((n + 0.5) / 6) * TURN; thorn(b, [Math.sin(a) * 3.6, 33.4, -Math.cos(a) * 3.6], a, 7.4, 0.42, low, { out: 0.30, curl: 0.44 }); } basket(b, 0, 37.6, 0, 1.3, low); }),
     // Two who have grown together, the one behind higher.
-    made((b) => { col(b, { x: -1.6, z: -1.2, height: round(4.5, 4.2, 15.5), reach: [5, 5], seed: 41 }); col(b, { x: 2.6, z: 2, height: round(3.7, 3.7, 27.5), reach: [5, 5], seed: 42 }); hoops(b, low, 2.6, 2, 3.6, 3.6, [19.5]); return [...helmet(b, low, { x: -1.6, z: -1.2, y: 14.0, rx: 4.8, ry: 6.6, rz: 4.5, luck: 0.57 }), ...helmet(b, low, { x: 2.6, z: 2, y: 25.8, rx: 4.0, ry: 7.4, rz: 4.0, long: 7.5 }), ...door(low, -1.6, -5.2, 0.8)]; }),
+    made((b) => { col(b, { x: -1.6, z: -1.2, height: round(4.5, 4.2, 15.5), reach: [5, 5], seed: 41 }); col(b, { x: 2.6, z: 2, height: round(3.7, 3.7, 27.5), reach: [5, 5], seed: 42 }); hoops(b, low, 2.6, 2, 3.6, 3.6, [19.5]); return [...helmet(b, low, "front", { x: -1.6, z: -1.2, y: 14.0 }), ...helmet(b, low, "back", { x: 2.6, z: 2, y: 25.8, long: 7.5 }), ...door(low, -1.6, -5.2, 0.8)]; }),
     // The great house of a hold: it goes up like an organ, and its horns stand over all the others.
-    made((b) => { col(b, { height: mass(10.2, 6.6, 36, 13, 1.3), reach: [11, 7], seed: 51, r: 1.1 }); for (const s of [-1, 1]) { tube(b, [[s * 5.4, 17, -0.6, 1.5], [s * 9.4, 21, -0.8, 1.55], [s * 12, 28.5, -1.2, 1.25], [s * 11, 37, -1.8, 0.78], [s * 7.6, 43.5, -2.4, 0.08]], horn, HORN, { sides: low ? 5 : 16, many: low ? 2 : 7, rings: 0.6, ridge: low ? 0 : 0.05, luck: 0.3 }); if (!low) banner(b, s * 5.6, 14, -7.2, Math.PI, 2.6, 8.5, 0.2 + s * 0.1); } return [...[-1, 1].flatMap((s) => helmet(b, low, { x: s * 8, z: -2.2, y: 9.6, rx: 3.4, ry: 5.0, rz: 4.6, luck: 0.58 })), ...door(low, 0, -7.1, 1.25)]; }),
+    made((b) => { col(b, { height: mass(10.2, 6.6, 36, 13, 1.3), reach: [11, 7], seed: 51, r: 1.1 }); for (const s of [-1, 1]) { tube(b, [[s * 5.4, 17, -0.6, 1.5], [s * 9.4, 21, -0.8, 1.55], [s * 12, 28.5, -1.2, 1.25], [s * 11, 37, -1.8, 0.78], [s * 7.6, 43.5, -2.4, 0.08]], horn, HORN, { sides: low ? 5 : 16, many: low ? 2 : 7, rings: 0.6, ridge: low ? 0 : 0.05, luck: 0.3 }); if (!low) banner(b, s * 5.6, 14, -7.2, Math.PI, 2.6, 8.5, 0.2 + s * 0.1); } return [...[-1, 1].flatMap((s) => helmet(b, low, "great", { x: s * 8, z: -2.2, y: 9.6 })), ...door(low, 0, -7.1, 1.25)]; }),
     // A small one, squeezed in between.
-    made((b) => { col(b, { height: round(3.4, 4.2, 12.5), reach: [4, 5], z: 0.8, seed: 61 }); return [...helmet(b, low, { z: 0.8, y: 11.2, rx: 3.7, ry: 5.8, rz: 4.5, luck: 0.52 }), ...door(low, 0, -3.8, 0.7)]; }),
+    made((b) => { col(b, { height: round(3.4, 4.2, 12.5), reach: [4, 5], z: 0.8, seed: 61 }); return [...helmet(b, low, "small", { z: 0.8, y: 11.2 }), ...door(low, 0, -3.8, 0.7)]; }),
   ];
 };
 /** The houses of the street, four kinds, with doors for people who are 2.5 metres tall and have horns: { shapes, smokes, lights, flames }. */
@@ -54,10 +49,10 @@ export const streetHouses = (low) => {
     made((b, smokes, lights, sparks) => {
       sparks.push([-3.4, 1.35, -3.4, 1], [0.2, 1.35, 0.2, 1], [0, 1.2, 4, 0]); for (const s of [-1, 1]) col(b, { x: s * 6.1, z: 0.4, height: (x, z) => (Math.abs(x) < 1.35 && Math.abs(z) < 7 ? 6.2 + 0.9 * (1 - Math.abs(z) / 7) : 0), reach: [2, 8], seed: 71 + s, slits: 0 }); col(b, { z: 6.4, height: (x, z) => (Math.abs(x) < 6.6 && Math.abs(z) < 1.2 ? 9 - 0.25 * Math.abs(x) : 0), reach: [7, 2], seed: 74, slits: 0.2 }); col(b, { x: 3.6, z: 4.9, height: round(1.75, 1.75, 19, 0.06), reach: [3, 3], seed: 75, slits: 0 }); hoops(b, low, 3.6, 4.9, 1.7, 1.7, [12, 16.4]); b.flat(circle(3.6, 4.9, 0.8, 8), 19.3, fire, FIRE, { luck: 0.9 }); smokes.push([3.6, 19.4, 4.9, 1.5]);
       b.flat([[5.4, 6.2], [-5.4, 6.2], [-5.4, -7.2], [5.4, -7.2]], 0.03, paving, STONE, { luck: 0.6 }); hearth(b, low); lights.push({ ...hood(0, 2.6, 1.8), tint: "#ff7a2c", power: 320, reach: 22, pool: 9, bright: 0.2 }); for (const s of [-1, 1]) tube(b, [[s * 5.0, 5.6, -6.6, 0.42], [s * 6.6, 7.6, -7.6, 0.40], [s * 7.4, 10.4, -8, 0.30], [s * 6.6, 13, -8, 0.16], [s * 5.6, 14.2, -7.8, 0.02]], horn, HORN, { sides: low ? 5 : 12, many: low ? 1 : 6, rings: 0.9, ridge: 0.05, luck: 0.35 });
-      const roof = shoulder({ rx: 7.6, ry: 4.4, rz: 7.9, y0: 6.3, rows: 5, points: 7, cell: low ? 0.5 : 0.17, lift: 0.34, luck: 0.6 }); return [roof];
+      return castOf("forge", low, { y: 6.3 });
     }),
     // A house of many families, piled up like an organ, two plated shoulders below.
-    made((b, smokes) => { col(b, { height: mass(7.6, 6.4, 23, 9.5, 1.35), reach: [8, 7], z: 0.8, seed: 81 }); smokes.push([-2.5, 19, 3, 1.0]); if (!low) { for (const s of [-1, 1]) banner(b, s * 3.6, 12.4, -6.0, Math.PI, 1.7, 6.2, 0.4 + s * 0.2); oaths(b, 5.6, 2.3, -7.35, 1.7, 3.0, 0.33); } return [...[-1, 1].flatMap((s) => helmet(b, low, { x: s * 6.1, z: -2.6, y: 6.8, rx: 2.5, ry: 4.0, rz: 4.0, luck: 0.56 })), ...door(low, 0, -6.6, 1.0)]; }),
+    made((b, smokes) => { col(b, { height: mass(7.6, 6.4, 23, 9.5, 1.35), reach: [8, 7], z: 0.8, seed: 81 }); smokes.push([-2.5, 19, 3, 1.0]); if (!low) { for (const s of [-1, 1]) banner(b, s * 3.6, 12.4, -6.0, Math.PI, 1.7, 6.2, 0.4 + s * 0.2); oaths(b, 5.6, 2.3, -7.35, 1.7, 3.0, 0.33); } return [...[-1, 1].flatMap((s) => helmet(b, low, "family", { x: s * 6.1, z: -2.6, y: 6.8 })), ...door(low, 0, -6.6, 1.0)]; }),
     // A tall one, bound with iron hoops, a gallery over its door, the oaths of its house hung there on chains.
     made((b) => {
       col(b, { height: mass(5.7, 6.2, 30, 15, 1.7), reach: [6, 7], z: 0.6, seed: 91 }); const y = 8.3; b.box(0, -6.4, 4.4, 1.3, y, y + 0.22, iron, IRON, { luck: 0.6 }); for (const s of [-1, 1]) { tube(b, [[s * 3.6, y - 3.2, -5.6, 0.30], [s * 3.8, y - 1.5, -6.0, 0.28], [s * 3.8, y - 0.1, -7.4, 0.16]], horn, HORN, { sides: 8, many: 4, rings: 0.8, luck: 0.3 }); oaths(b, s * 3.75, 3.3, -7.55, 1.15, 2.7, 0.29 + s * 0.02); if (!low) for (const e of [-1, 1]) b.bar([s * 3.75 + e * 0.9, 5.9, -7.55], [s * 3.75 + e * 0.9, y, -7.55], 0.035, iron, IRON, { sides: 5 }); }
@@ -67,7 +62,7 @@ export const streetHouses = (low) => {
     made((b, smokes, lights) => {
       col(b, { height: (x, z) => { const a = Math.abs(x) / 9.2, e = Math.abs(z) / 7; return a < 1 && e < 1 && a + e < 1.75 && (a > 0.62 || z > 4.2) ? 7 + 1.4 * (1 - a) : 0; }, reach: [10, 8], z: 0.6, seed: 101, slits: 0.2 }); b.flat([[6, 6], [-6, 6], [-6, -7], [6, -7]], 0.04, paving, STONE, { luck: 0.6 }); table(b, 0, 0.6, low); smokes.push([0, 15.5, 2, 1.1]);
       for (const s of [-1, 1]) { tube(b, [[s * 5.2, 11, 0.4, 0.95], [s * 8.2, 13.6, 0, 1.0], [s * 10.2, 18.6, -0.6, 0.82], [s * 9.4, 24.4, -1.2, 0.5], [s * 6.8, 28.6, -1.8, 0.05]], horn, HORN, { sides: low ? 5 : 15, many: low ? 2 : 7, rings: 0.65, ridge: 0.05, luck: 0.4 }); basket(b, s * 5.8, 2.3, -8.3, 0.66, low); b.bar([s * 5.8, 0, -8.3], [s * 5.8, 1.7, -8.3], 0.13, iron, IRON, { sides: 7 }); lights.push({ x: s * 5.8, y: 3.1, z: -8.5, tint: "#ff8436", power: 90, reach: 15, pool: 6, bright: 0.16 }); } lights.push({ x: 0, y: 3, z: 0, tint: "#ff7a2c", power: 160, reach: 16, pool: 6, bright: 0.1 });
-      return [shoulder({ rx: 9.7, ry: 6.2, rz: 8.0, y0: 7.3, rows: 6, points: 9, cell: low ? 0.55 : 0.2, lift: 0.4, luck: 0.62 }), ...door(low, 0, -7.0, 1.5)];
+      return [...castOf("hall", low, { y: 7.3 }), ...door(low, 0, -7.0, 1.5)];
     }),
   ];
 };
@@ -91,7 +86,7 @@ const greatHold = () => {
     // The horns, each in a collar of iron at its root.
     tube(own, [[s * 15, 88, -4, 9.4], [s * 25, 97, -5, 10.2], [s * 39, 110, -4, 9.9], [s * 51, 130, -1, 9.0], [s * 56.5, 154, 3, 7.8], [s * 53, 178, 7, 6.2], [s * 44, 198, 11, 4.4], [s * 34.5, 213, 14, 2.5], [s * 31.5, 226, 15, 0.12]], horn, HORN, { sides: 40, many: 48, rings: 0.36, ridge: 0.045, luck: 0.25 });
     for (const [t, r] of [[0, 11.2], [0.62, 11.4]]) tube(own, [[s * (27 + t * 9), 98.4 + t * 9.4, -5, r], [s * (28.6 + t * 9), 100 + t * 9.6, -5, r + 0.5], [s * (30.6 + t * 9), 101.8 + t * 9.8, -5, r - 0.3]], iron, t ? BRONZE : IRON, { sides: 32, many: 4, luck: 0.8 });
-    for (const [x, z, y, r] of [[47, 12, 56, 9], [70, 8, 42, 8]]) { const net = shoulder({ rx: r, ry: r * 0.8, rz: r * 0.95, y0: y - 9, rows: 5, points: 7, cell: 0.42, lift: 0.7, luck: 0.8 }); net.rotateY(Math.PI).translate(s * x, 0, z); extra.push(net); }
+    for (const [x, z, y, name] of [[47, 12, 47, "arm"], [70, 8, 33, "elbow"]]) extra.push(...castOf(name, 0, { x: s * x, y, z, turn: Math.PI }));
     banner(own, s * 40, 50, 24.5, 0, 6, 27, 0.2 + s * 0.1); for (const y of [74, 104]) chain([X + s * 30, y, Z + 10], [X + s * 88, y + 14, Z + 30], 11, 2.4);
     // Beside the steps, in rows, the horns of all who ever took the throne: they were sawn off with the oath.
     for (let n = 0; n < 4; n += 1) sawn(own, s * (15.6 + n * 1.2), 36 + n * 5.6, 5.4 + 1.8 * hash(n, s + 3, 441), s, n);
@@ -102,7 +97,7 @@ const greatHold = () => {
   own.sheet((u, v) => [(u - 0.5) * 21, foot + v * 26, zi - L + 0.6], 10, 10, fire, FIRE, { luck: 0.8, both: true, skin: (u, v) => [u * 5, v * 7] }); own.quad([[-14, 0, zi - L], [14, 0, zi - L], [14, 56, zi - L], [-14, 56, zi - L]], stone, DARK, { luck: 0.2, both: true });
   const S = 34, E = 52, falls = (z) => (z < S ? foot - 0.35 : foot - 0.35 - (foot + 0.2) * Math.min(1, (z - S) / (E - S)) ** 1.0), wide = (z) => mix(2.3, 1.0, Math.min(1, Math.max(0, (z - S) / (E - S)))); own.sheet((u, v) => { const z = mix(zi - L + 1, E + 1, v), t = (z - S) / (E - S), drop = z > S && z < E ? 0.35 * Math.sin(t * TURN * 5) : 0; return [(0.5 - u) * 2 * wide(z), falls(z) + drop * 0.5, z]; }, 6, 90, fire, FIRE, { luck: 0.2, both: true, skin: (u, v) => [(u - 0.5) * 4, -v * 130] });
   for (const s of [-1, 1]) { for (let n = 0; n < 20; n += 1) { const z = S + n * 0.9 - 3; own.box(s * 7.9, z + 0.45, 5.0 - 0.0 * n, 0.47, -0.5, foot - n * 0.25, paving, STONE, { luck: 0.35 }); } for (let n = 0; n < 24; n += 1) { const z = 28 + n; own.box(s * (wide(z) + 0.45), z + 0.5, 0.45, 0.5, -0.5, falls(z + 0.5) + 0.75, stone, DARK, { luck: hash(n, s, 442) }); } }
-  const nets = [own.done(), ...helm(0.8)]; for (const net of nets) net.translate(X, 0, Z); for (const net of extra.splice(0)) nets.push(net.translate(X, 0, Z)); const flames = takeFlames(); for (const one of [...smokes, ...flames]) { one[0] += X; one[2] += Z; }
+  const nets = [own.done(), ...castOf("helm", 0)]; for (const net of nets) net.translate(X, 0, Z); for (const net of extra.splice(0)) nets.push(net.translate(X, 0, Z)); const flames = takeFlames(); for (const one of [...smokes, ...flames]) { one[0] += X; one[2] += Z; }
   lights.push({ x: X, y: 16, z: Z + 26, tint: "#ff7a2c", power: 5200, reach: 110, pool: 40, bright: 0.10 }); return { shapes: [joined(nets)], smokes, lights, flames };
 };
 const extra = [];
@@ -138,8 +133,6 @@ const edges = (b) => {
 export const cityParts = () => {
   CHAINS.length = 0; takeFlames(); extra.length = 0; const hold = greatHold(), b = builder(), lights = [...hold.lights]; ways(b, lights); edges(b); for (const { z, level } of BRIDGES) bridge(b, z, level); for (const [z, y, s] of [[-96, 15.5, 1], [-36, 17, -1], [28, 16, 1], [84, 16.5, -1]]) { const w = STREET + 1.4, x = axis(z); chain([x - w, y, z], [x + w, y + 0.6 * s, z + 1.5 * s], 2.4, 0.5); banner(b, x, y - 2.6, z + 0.75 * s, 0, 3.0, 8.4, 0.3 + s * 0.2); } return { shapes: [...hold.shapes, b.done()], smokes: hold.smokes, lights, flames: hold.flames, sparks: [[axis(HOLD), 5, HOLD + 24, 0], [axis(HOLD), 3, HOLD + 30, 0], [axis(HOLD), 1, HOLD + 38, 0], ...[48, -70].map((z) => [axis(z) + 0.3, 2, z, 0])] };
 };
-/** Once all of it stands. */
-export { cooled };
 export { half };
 /** Broken rock, three kinds, about a metre across. */
 export const boulders = () => [0, 1, 2].map((kind) => { const b = builder(), n = 9; b.sheet((u, v) => { const a = -u * TURN, e = (v - 0.5) * Math.PI, d = [Math.cos(e) * Math.cos(a), Math.sin(e), Math.cos(e) * Math.sin(a)]; let r = 9; for (let k = 0; k < n; k += 1) { const w = unit([hash(k, kind, 401) - 0.5, (hash(k, kind, 402) - 0.5) * (k < 2 ? 3 : 1), hash(k, kind, 403) - 0.5]), c = d[0] * w[0] + d[1] * w[1] + d[2] * w[2]; if (c > 0.05) r = Math.min(r, (0.36 + 0.22 * hash(k, kind, 404)) / c); } r = Math.min(r, 0.72); return d.map((q) => q * r); }, 18, 12, HOLD_KIND.rock, HUES.rock, { luck: 0 }); return { shapes: [b.done()] }; });

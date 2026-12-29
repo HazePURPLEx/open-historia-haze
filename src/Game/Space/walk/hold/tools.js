@@ -1,5 +1,6 @@
 /*! Open Historia — how the Hurn shape iron, horn and cloth © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Small makers for ../shapes.js's builder that everything in this folder is put together with. Metres; `low`: for whoever sees it from far.
+import { BufferAttribute, BufferGeometry } from "three";
 import { hash, mix } from "../../ground/land.js";
 import { HOLD_KIND, HUES } from "./look.js";
 
@@ -35,3 +36,8 @@ export const takeFlames = () => flames.splice(0);
 /** Coals in an iron basket on a post. */
 export const basket = (b, x, y, z, r, low) => { flames.push([x, y + r * 0.1, z, r]); b.lathe(x, z, low ? [[y - r, r * 0.2], [y, r]] : [[y - r * 1.05, 0.04], [y - r * 0.9, r * 0.45], [y - r * 0.35, r * 0.88], [y, r], [y + 0.05, r * 1.06], [y + 0.05, r * 0.9]], iron, IRON, { sides: low ? 6 : 16, luck: 0.2 }).lathe(x, z, low ? [[y, r * 0.95], [y + r * 0.3, 0.02]] : [[y - 0.02, r * 0.92], [y + r * 0.16, r * 0.70], [y + r * 0.26, r * 0.35], [y + r * 0.28, 0.02]], fire, FIRE, { sides: low ? 5 : 12, luck: 0.8 }); if (!low) for (let n = 0; n < 6; n += 1) { const a = (n / 6) * TURN; thorn(b, [x + Math.sin(a) * r, y - 0.1, z - Math.cos(a) * r], a, r * 1.5, 0.045, false, { out: 0.35, curl: 0.45, kind: iron, hex: IRON }); } return b; };
 export const banner = (b, x, y, z, turn, wide, long, luck = 0.3, hex = CLOTH) => { const c = Math.cos(turn), s = Math.sin(turn); return b.sheet((u, v) => { const w = (u - 0.5) * wide, cut = v > 0.86 ? (v - 0.86) * long * (1 - Math.abs(u - 0.5) * 2) * 0.9 : 0, h = v * long - cut, off = 0.10 * Math.sin(u * 11 + v * 5 + luck * 9) * Math.min(1, v * 3); return [x + w * c - off * s, y - h, z + w * s + off * c]; }, 8, 14, cloth, hex, { both: true, luck, skin: (u, v) => [(0.5 - u) * wide * (2.6 / wide), v * long * (2.6 / wide)] }); };
+/** Several nets as one. What nobody can stand inside of is kept. */
+export const joined = (nets) => {
+  const made = new BufferGeometry(), many = nets.reduce((sum, one) => sum + one.attributes.position.count, 0), index = new Uint32Array(nets.reduce((sum, one) => sum + one.index.count, 0)); let o = 0, from = 0; for (const one of nets) { const rows = one.index.array; for (let k = 0; k < rows.length; k += 1) index[o + k] = rows[k] + from; o += rows.length; from += one.attributes.position.count; }
+  for (const [name, size] of [["position", 3], ["normal", 3], ["tint", 3], ["stuff", 4]]) { const all = new Float32Array(many * size); let at = 0; for (const one of nets) { all.set(one.attributes[name].array, at); at += one.attributes[name].array.length; } made.setAttribute(name, new BufferAttribute(all, size)); } made.setIndex(new BufferAttribute(index, 1)); made.userData.holds = nets.flatMap((one) => one.userData.holds || []); for (const one of nets) one.dispose(); return made;
+};

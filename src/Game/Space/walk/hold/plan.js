@@ -68,3 +68,5 @@ export const FIRES = Object.freeze([
 /** How high he stands there. */
 export const groundOf = (x, z) => { const r = Math.hypot(x - axis(RING.z), z - RING.z); if (r < RING.r) return -2.4 * step(RING.r, RING.r - 4.2, r); const l = Math.hypot(x - axis(LANDING.z), z - LANDING.z); return l < LANDING.r ? 0.6 : l < LANDING.r + 3 ? 0.6 * (1 - (l - LANDING.r) / 3) : 0; };
 export const EDGE = 420;
+/** The beast's mouth over a house is its door: how far to each side, how high. The helm's mouth is the gate of the Great Hold: half as wide, how high, how high its foot lies, how far it stands forward. */
+export const DOOR = Object.freeze([1.3, 4.1]), GATE = Object.freeze({ w: 12.5, h: 43, foot: 5, z: 27 });
