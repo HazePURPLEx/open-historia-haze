@@ -42,7 +42,7 @@ function WarHere({ world, date, star, go }) {
 
 const capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
 export const StarCard = (shared) => (starNamed(shared.at.star) ? <Star key={shared.at.star} {...shared} /> : null);
-function Star({ world, player, when, said, at, go, onTree }) {
+function Star({ world, player, when, said, at, go, map, onTree }) {
   const { star } = at, { date } = when, one = starNamed(star), worlds = worldsRound(star), seen = seenOn(world, star, date), good = goodKnown(world, star, date), his = hisStar(world, star, date), road = roadOn(world, "earth", worlds[0].key, date);
   return <>
     <PirateBase {...{ world, player, when, said, at, go, onTree }} />
@@ -50,6 +50,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
     {his.colonies.length > 0 && <NextUp {...{ world, player, when, go, onTree, star }} />}
     <article>
       <p className="oh-space-says">{isHole(world, star) ? "A black hole" : capital(one.kind)}, {farSaid(star)} away.</p>
+      {isHole(world, star) && <button type="button" className="oh-space-go" data-quiet="" onClick={() => map.act({ kind: "seed" })}>See it happen</button>}
       {(one.wonder || one.says) && !isHole(world, star) && <p>{one.wonder || one.says}</p>}
       {one.wonder && <p className="oh-space-under">There is only one like it{seen ? ": all your space research goes a tenth faster since you came." : ". Get a ship there, and all your space research goes a tenth faster."}</p>}
       <div className="oh-space-line"><span>From the Earth</span><b>{road ? devModeOn(world) ? "At once" : roadSaid(road, date) === "One step" ? gateOpen(world, star, date) && gateOpen(world, "sun", date) ? "One step, by the gate" : "One step, by The Far Door" : `${roadSaid(road, date)} by ${AGE_ENGINES[road.engine]?.label || "ship"}` : "Out of reach"}</b></div>
@@ -65,7 +66,7 @@ function Star({ world, player, when, said, at, go, onTree }) {
       {worlds.map((it) => <World key={it.key} it={it} good={good} {...{ world, date, go }} />)}
     </article>
     <WorksHere {...{ world, when, said, at }} part="can" />
-    <WeaponsHere {...{ world, player, when, said, go, star }} />
+    <WeaponsHere {...{ world, player, when, said, go, star, map }} />
     <Governor world={world} post={starPost(star)} when={when} said={said} go={go} onUp={(post) => go(whoGoes(post))} />
     <Lines world={world} date={date} at={star} />
     <Roads {...{ world, player, when, said, at, go, onTree }} />
