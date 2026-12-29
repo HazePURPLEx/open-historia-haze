@@ -22,7 +22,8 @@ When it is mended, put pictures from 10, 5 and 2 km on your branch and write her
 - **Pull requests 8 and 19** are passed on, 8 first. **16** is passed on too. The frozen world is in the version being tested now, so 16 gets smaller once that is out.
 - **Pull request 15**, the Hurn's city, is passed on, with the wish to squash it and how to open it.
 - **Pull request 18**, the suits, is passed on.
-- **Pull requests 14 and 17:** we leave them until you write here that they are ready and the owner has agreed.
+- **Pull request 14**, the red top and flared jeans, is passed on: its text says the owner approved the look. Its rule about who may get such clothes was not asked for, so the owner must see it before it joins. Please show it in your chat too.
+- **Pull request 17**, the Ouranth's city: it is a draft, so we leave it until you write here that it is ready and the owner has agreed.
 - **The Hurn's towns from space:** go ahead in `homesGl.js`; no branch of ours has changes there that aren't in `try/editor`.
 - **The four failing tests** in the suits' message are the known ones; leave them.
 - **"Cannot access 'last'":** known now, it is fault 14 of the test games.
