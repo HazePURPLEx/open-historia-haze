@@ -7,6 +7,7 @@ import { airOf, createSky, FAR, SKY } from "./air.js";
 import { domeParts, doorShape, makeCity, sideOf } from "./city.js";
 import { createFinish } from "./finish.js";
 import { createGrass, createGreen } from "./green.js";
+import { groundStuff, lookOf } from "./groundLook.js";
 import { createHeavens } from "./heavensOn.js";
 import { DOOR } from "./locks.js";
 import { heightHere, METRES, toMap } from "./plan.js";
@@ -17,26 +18,19 @@ import { besideCity, createSolid } from "./solid.js";
 import { createGrain, createStuff, OPEN, OVER, RIM } from "./stuff.js";
 
 const all_ = (work) => { let now; do now = work.next(); while (!now.done); return now.value; };
+// Far off, where the points lie wide apart, a ridge would stand up as a row of teeth: no point may leave the slope of those round it by more than a part of the way to them.
+const eased = (net) => {
+  const { many, line, height } = net, side = many + 1, was = new Float32Array(height.length);
+  for (let again = 0; again < 5; again += 1) { was.set(height); for (let j = 1; j < many; j += 1) for (let i = 1; i < many; i += 1) { const o = j * side + i, wide = Math.max(line[i + 1] - line[i - 1], line[j + 1] - line[j - 1]) / 2, round = (was[o - 1] + was[o + 1] + was[o - side] + was[o + side]) / 4, off = was[o] - round, most = wide * 0.07; if (Math.abs(off) > most) height[o] = round + Math.sign(off) * most; } }
+  return net;
+};
 /** The land in metres: { shape, at(x, z) }. It rises to meet the paving where the city stands. */
 const createLand = function* ({ city, place, seed, near, many = 360 }) {
-  const net = yield* landNet(many, seed, landOf(place, "", near, ringsOf(city.plots))), beside = besideCity(city), side = many + 1, pos = new Float32Array(side * side * 3), index = new Uint32Array(many * many * 6);
+  const net = eased(yield* landNet(many, seed, landOf(place, "", near, ringsOf(city.plots)))), beside = besideCity(city), side = many + 1, pos = new Float32Array(side * side * 3), index = new Uint32Array(many * many * 6);
   const meet = (x, z, h) => { const d = beside(x, z); return d > 170 ? h : mix(d < 1 ? -0.8 : -0.3, h, step(6, 170, d)); }, own = (x, z) => { const m = toMap(x, z); return meet(x, z, heightHere(heightOn(net, m.x, m.y))); };
   for (let j = 0, n = 0; j < side; j += 1) for (let i = 0; i < side; i += 1, n += 1) { const x = (net.line[i] - MIDDLE.x) * METRES, z = (net.line[j] - MIDDLE.y) * METRES; pos[n * 3] = x; pos[n * 3 + 2] = z; pos[n * 3 + 1] = meet(x, z, heightHere(net.height[n])); if (i === many && j % 24 === 0) yield; }
   for (let j = 0, n = 0; j < many; j += 1) for (let i = 0; i < many; i += 1) { const a = j * side + i, b = a + 1, c = a + side; index[n++] = a; index[n++] = c; index[n++] = b; index[n++] = b; index[n++] = c; index[n++] = c + 1; }
   const shape = new BufferGeometry(); shape.setAttribute("position", new BufferAttribute(pos, 3)); shape.setIndex(new BufferAttribute(index, 1)); shape.computeVertexNormals(); return { shape, net, beside, at: own };
-};
-const landStuff = (all, soil, bars, sea, rim) => {
-  const m = new MeshStandardMaterial({ roughness: 1, ...(rim ? OVER : {}) }), rgb = (hex) => ({ value: new Color(hex) }), cold = coldOf(bars), more = { dust: rgb(soil.dust), sand: rgb(soil.sand), rust: rgb(soil.rust), cliff: rgb(soil.cliff), moss: rgb(soil.moss), olive: rgb(soil.olive), leaf: rgb(soil.leaf), beach: rgb(soil.beach), sea: { value: heightHere(sea) }, life: { value: bars.life }, snow: { value: bars.water > 0.1 ? heightHere(mix(0.9, 2.9, step(-30, 14, cold))) : 9999 } };
-  m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, all, more, rim ? { rim } : {}); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt,vOut;").replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;vOut=normal;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vOut;uniform sampler2D grain;uniform vec3 dust,sand,rust,cliff,moss,olive,leaf,beach;uniform float sea,life,snow;${SKY}${FAR}${rim ? RIM : ""}`)
-      .replace("#include <color_fragment>", `vec2 g=vAt.xz;float off=length(vAt-cameraPosition),close=smoothstep(90.,6.,off);vec4 tiny=texture2D(grain,g*.9),fine=texture2D(grain,g*.17+.3),mid=texture2D(grain,g*.021+.1),wide=texture2D(grain,g*.0031+.6);
-      vec3 N=normalize(vOut);float steep=1.-N.y;vec3 c=mix(dust,sand,smoothstep(.32,.68,wide.r*.6+mid.r*.4));c=mix(c,rust,smoothstep(.55,.75,mid.g*.6+wide.g*.4)*.55);c=mix(c,cliff,smoothstep(.10,.30,steep+.12*(fine.r-.5)));c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(1.12,1.,.86),.34);c*=.62+.35*fine.r+.25*(tiny.g-.5)*close+.18*(mid.r-.5);
-      float grow=smoothstep(.98-life*1.05,1.10-life*1.0,wide.r*.35+mid.r*.35+fine.g*.3)*step(.02,life)*smoothstep(.55,.30,steep-.1*life);vec3 green=mix(mix(moss,olive,mid.g),leaf*.8,smoothstep(.4,.9,life*.7+wide.g*.5));green*=.5+.55*tiny.g+.3*fine.r;c=mix(c,green*.72,grow);
-      float shore=smoothstep(sea+5.,sea+1.5,vAt.y+3.*(mid.r-.5));c=mix(c,beach*(.8+.3*fine.r),shore*step(-300.,sea));c=mix(c,vec3(.86,.89,.93),smoothstep(snow,snow+${rim ? "60." : "18."},vAt.y+22.*(mid.r-.5))*smoothstep(${rim ? ".62,.24" : ".42,.2"},steep));
-      diffuseColor.rgb=c;vec2 lean=(tiny.ba-.5)*1.1*close+(fine.ba-.5)*1.3*smoothstep(500.,40.,off)+(mid.ba-.5)*1.1;vec3 leans=(viewMatrix*vec4(-lean.x,0.,-lean.y,0.)).xyz;`)
-      .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <opaque_fragment>", `outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);${rim ? "diffuseColor.a=within(vAt);" : ""}\n#include <opaque_fragment>`);
-  }; m.customProgramCacheKey = () => (rim ? "walk-land-rim" : "walk-land"); return m;
 };
 // Stones: one shape, bent out of round, set down some thousands of times where the ground is bare.
 const createStones = (all, land, soil, bars, eye) => {
@@ -63,7 +57,7 @@ export const makeWalk = function* ({ canvas, city, place = "mars", seed = 0, nea
   if (!on) heavens?.place(); const sky = createSky(all, heavens || {}), around = 1.7 - 0.85 * all.airy.value.x; let env = sky.around(renderer); scene.environment = env.texture; scene.environmentIntensity = around; scene.add(sky.mesh, town);
   const light = new DirectionalLight(all.sunTint.value, 0); const bright = (5 + 1.8 * all.airy.value.x); light.intensity = bright * step(0, 12, sun[0]); light.castShadow = true; light.shadow.mapSize.set(4096, 4096); light.shadow.bias = -0.0002; light.shadow.normalBias = 0.06; scene.add(light, light.target); const dim = new AmbientLight(0xffffff, 0); scene.add(dim); // (What the ground gives back where no sky does, and the stars by night.)
   const dimAt = (bare, night) => { dim.color.setRGB(0.5 * bare + 0.2 * night, 0.48 * bare + 0.26 * night, 0.46 * bare + 0.38 * night); dim.intensity = 0.5; }; if (!open) dimAt((1 - airy) * step(0, 12, sun[0]) * 2, 0);
-  yield; const land = open || (yield* createLand({ city, place, seed, near })); if (!open) { const ground = new Mesh(land.shape, landStuff(all, soil, bars, sea, rim)); if (rim) ground.renderOrder = -5; ground.receiveShadow = true; scene.add(ground); held.push(ground.material, land.shape); }
+  yield; const land = open || (yield* createLand({ city, place, seed, near })); if (!open) { const ground = new Mesh(land.shape, groundStuff(all, lookOf(soil, bars, heightHere(sea), heightHere), { rim })); if (rim) ground.renderOrder = -5; ground.receiveShadow = true; scene.add(ground); held.push(ground.material, land.shape); }
   const { parts, trees, lawns, lights, lamps: streetLamps, shops, seats } = yield* makeCity(city), under = new Set(city.domes.map((one) => one.at)); for (const one of parts) { const mesh = new Mesh(one.shape, under.has(one.at) ? stuff : outside); mesh.castShadow = mesh.receiveShadow = true; town.add(mesh); held.push(one.shape); }
   yield; const looked = shops.length ? createShops(all, renderer, shops) : null; if (looked) { town.add(...looked.meshes); held.push(looked); }
   for (const one of seats) { const inside = createInside(all, one); town.add(...inside.meshes); held.push(inside); }
