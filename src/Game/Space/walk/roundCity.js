@@ -5,9 +5,10 @@ import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshSt
 import { hash } from "../ground/land.js";
 import { ARCHES, HOUSES, LOW, RIM, ROAD } from "./brass/plan.js";
 import { FAR, SKY } from "./air.js";
+import { OUTSIDE } from "./outside.js";
 import { createWay } from "./caravanWay.js";
 
-const TURN = Math.PI * 2, HUES = { sand: "#c4a577", clay: "#b98d5e", dark: "#4a3426", brass: "#b8893f", eave: "#6b4a2c", stone: "#8c6e4e", rust: "#a8522a", cream: "#e2cfa6", light: "#ffa347" };
+const TURN = Math.PI * 2, HUES = { sand: "#c4a577", clay: "#b98d5e", dark: "#4a3426", brass: "#b8893f", eave: "#6b4a2c", stone: "#8c6e4e", rust: "#8a4526", ochre: "#a87a3a", blue: "#35586a", cream: "#c9a978", light: "#ffa347" };
 /** How high its drum stands over the desert, and how far from its middle nobody can land, in metres. */
 export const DRUM = -LOW, KEEP = 235;
 /** The House of Shares, step by step from the ground: [half as wide, from how high, to how high]. */
@@ -38,18 +39,25 @@ export const cityShape = () => {
     steps.forEach((storeys, m) => { const to = y + storeys * 3.4 + (first ? 1.2 : 0), i = m * 2.6; block(r0 + i, r1 - i, a0 + i / r0, a1 - i / r1, y, to, hue_, HUES.dark); y = to; first = false; });
     const mid = (a0 + a1) / 2, r = (r0 + r1) / 2, s = Math.sin(mid), q = -Math.cos(mid); if (luck > 0.5) { const top = y + 3.4, fan = (e) => put(s * r - q * Math.sin(e) * 4, y + 0.5 + Math.cos(e) * (top - y), q * r + s * Math.sin(e) * 4, s, 0.2, q, HUES.rust), foot = put(s * r, y + 0.2, q * r, s, 0.2, q, HUES.dark); let was = fan(-1.25); for (let m = 1; m <= 8; m += 1) { const one = fan(-1.25 + (2.5 * m) / 8); index.push(foot, was, one); was = one; } }
   }
-  // What was built outside its wall, where the road comes in and in the lee of the drum: low houses of the same clay, no two in a line.
-  for (let n = 0; n < 74; n += 1) {
-    const side = hash(n, 1, 86), a = n < 46 ? Math.PI + (side - 0.5) * 2.1 + Math.sign(side - 0.5) * 0.09 : 0.35 + side * 1.5, r = 112 + 84 * hash(n, 2, 86) ** (n < 46 ? 1.1 : 2), wide = 6 + 8 * hash(n, 3, 86), deep = 6 + 6 * hash(n, 4, 86), storeys = hash(n, 5, 86) > 0.72 ? 2 : 1; if (Math.abs(Math.sin(a) * r) < 14 + wide / 2 && Math.cos(a) < 0) continue;
-    const foot = -DRUM - 1, tall = -DRUM + 1 + storeys * 3.3 + 1.6 * hash(n, 6, 86), h = [HUES.clay, HUES.sand, HUES.stone][Math.floor(hash(n, 7, 86) * 3)]; block(r, r + deep, a - wide / 2 / r, a + wide / 2 / r, foot, tall, h, HUES.dark); if (hash(n, 8, 86) > 0.55) block(r + 1.2, r + deep * 0.6, a - wide * 0.25 / r, a + wide * 0.2 / r, tall, tall + 3.4, h, HUES.rust);
-  }
+  // What was built outside its wall (outside.js): each step ends in a collar of red scales or in a flat roof with a wall round it, some carry a fan, and cloth hangs from one house to the next.
+  const about = (x, z, make) => { const from = at.length; make(); for (let n = from; n < at.length; n += 3) { at[n] += x; at[n + 2] += z; } };
+  OUTSIDE.forEach(({ x, z, steps, luck }, n) => {
+    const h = [HUES.clay, HUES.sand, HUES.stone, HUES.clay][Math.floor(luck * 37) % 4], own = [HUES.rust, HUES.ochre, HUES.blue][Math.floor(luck * 91) % 3]; about(x, z, () => {
+      let low = -DRUM - 1.5; steps.forEach(([r, up], m) => { const y = -DRUM + up, last = m === steps.length - 1; lathe([[r * (m ? 1 : 1.07), low], [r, y]], h, 22, 1); if (!last) { lathe([[r - 0.05, y - 0.35], [r + 0.45, y + 0.2], [r + 0.85, y + 0.75], [r + 0.75, y + 0.8], [r - 0.3, y + 0.12], [r * 0.6, y + 0.1]], HUES.rust, 22); } else lathe([[r + 0.12, y - 0.1], [r + 0.12, y + 0.75], [r - 0.25, y + 0.75], [r - 0.25, y]], h, 22); if (last) lathe(luck > 0.72 ? [[r, y + 0.02], [r * 0.7, y + 0.04], [r * 0.69, y + 0.8], [r * 0.6, y + 1.5], [r * 0.42, y + 2.2], [r * 0.2, y + 2.65], [0.02, y + 2.8]] : [[r, y + 0.02], [0.02, y + 0.03]], h, 22); low = y - 0.3; });
+      // (Its fan: folded cloth on ribs, like the great ones along the way, each fold turned a little from the last.)
+      if (luck < 0.4) { const y = -DRUM + steps.at(-1)[1], turn = luck * 40, s = Math.cos(turn), c_ = Math.sin(turn), tall = 2.6 + 5 * luck, cloth = new Color(own), p = (k, q, h) => { const e = -1.25 + k * 0.139, fold = (k % 2) * 0.32 * q, l = tall * q * (k % 2 && q > 0.9 ? 0.93 : 1), a_ = Math.sin(e) * l, d = 1.3 * q * q + fold; return put(s * a_ - c_ * d, y + 0.5 + Math.cos(e) * l, c_ * a_ + s * d, c_, 0.3, -s, h, 0, 0, 3); }; for (let k = 0; k < 18; k += 1) { const one = cloth.clone().multiplyScalar(k % 2 ? 0.62 : 0.4), end = cloth.clone().multiplyScalar(0.22); quad(p(k, 0.1, one), p(k, 0.86, one), p(k + 1, 0.86, one), p(k + 1, 0.1, one)); quad(p(k, 0.86, end), p(k, 1, end), p(k + 1, 1, end), p(k + 1, 0.86, end)); } }
+    });
+    const near = OUTSIDE.slice(n + 1).find((one) => { const d = Math.hypot(one.x - x, one.z - z) - one.steps[0][0] - steps[0][0]; return d > 0.4 && d < 6; }); if (!near || hash(n, 9, 86) < 0.3) return;
+    // (A sail over the lane, hanging a little in the middle.)
+    const sail = new Color(own).multiplyScalar(0.55), l = Math.hypot(near.x - x, near.z - z), dx = (near.x - x) / l, dz = (near.z - z) / l, r0 = steps[0][0] - 0.2, r1 = l - near.steps[0][0] + 0.2, y0 = -DRUM + steps[0][1] - 0.7, y1 = -DRUM + near.steps[0][1] - 0.7, p = (t, e) => { const d = r0 + (r1 - r0) * t; return put(x + dx * d - dz * e * 2.1, y0 + (y1 - y0) * t - 1.1 * Math.sin(t * Math.PI) + e * 0.2, z + dz * d + dx * e * 2.1, 0, 1, 0, sail, 0, 0, 3); }; for (let k = 0; k < 4; k += 1) quad(p(k / 4, -1), p(k / 4, 1), p((k + 1) / 4, 1), p((k + 1) / 4, -1));
+  });
   // Sails over the street of the bazaar.
   for (let n = 0; n < 40; n += 1) { const a = ((n + 0.5) / 40) * TURN, off = Math.abs((((a / (TURN / 4)) % 1) + 1.5) % 1 - 0.5); if (off < 0.07 || hash(n, 9, 82) < 0.22) continue; const h = 0.052, y = 7.2 + hash(n, 8, 82), one = [HUES.rust, HUES.cream, HUES.clay][Math.floor(hash(n, 7, 82) * 3)], p = (r, e, up) => put(Math.sin(e) * r, y + up, -Math.cos(e) * r, 0, 1, 0, one); quad(p(56, a - h, 0), p(56, a + h, 0.4), p(68, a + h, 0), p(68, a - h, 0.4)); }
   // The House of Shares.
   TOWER.forEach(([r, y0, y1], n) => { lathe([[r, y0 ? y0 - 0.5 : 0], [r, y1]], n % 2 ? HUES.stone : HUES.clay, 48, 1, 0.045); lathe([[r + 0.9, y1 - 0.6], [r - 0.2, y1 + 0.6], [0, y1 + 0.61]], HUES.dark, 48); if (n < 5) { const reach = [5.4, 4.6, 3.8, 3, 2.2][n]; lathe([[r * 0.97, y1 + 0.5], [r * 0.97 + reach * 0.36, y1 + 0.5 + reach * 0.42], [r * 0.97 + reach * 0.7, y1 + 0.5 + reach * 0.72]], HUES.rust, 48); } });
   lathe([[2.2, 103.5], [1.4, 105], [1.5, 106]], HUES.dark, 12); lathe(Array.from({ length: 8 }, (_, n) => { const a = (n / 7) * Math.PI; return [Math.max(0.01, Math.sin(a) * 2.1), 108.4 - Math.cos(a) * 2.1]; }), HUES.light, 14, 2); lathe([[0.7, 110.5], [0.12, 118]], HUES.brass, 6);
   // The road down to the south, with its walls.
-  const down = (z) => -((z - RIM) / 74) * DRUM; { const p = (x, z, up, nx, ny) => put(x, down(Math.max(RIM, z)) + up, z, nx, ny, 0, HUES.stone); quad(p(-5, ROAD.to, 0, 0, 1), p(-5, RIM - 1, 0, 0, 1), p(5, RIM - 1, 0, 0, 1), p(5, ROAD.to, 0, 0, 1)); for (const s of [-1, 1]) { quad(p(s * 5, RIM - 1, 0, -s, 0), p(s * 5, RIM - 1, 0.9, -s, 0), p(s * 5, ROAD.to, 0.9, -s, 0), p(s * 5, ROAD.to, 0, -s, 0)); quad(p(s * 5.6, RIM - 1, -14, s, 0), p(s * 5.6, RIM - 1, 0.9, s, 0), p(s * 5.6, ROAD.to, 0.9, s, 0), p(s * 5.6, ROAD.to, -4, s, 0)); } }
+  const down = (z) => -((z - RIM) / 74) * DRUM; { const p = (x, z, up, nx, ny) => put(x, down(Math.max(RIM, z)) + up, z, nx, ny, 0, ny ? HUES.sand : HUES.eave); quad(p(-5, ROAD.to, 0, 0, 1), p(-5, RIM - 1, 0, 0, 1), p(5, RIM - 1, 0, 0, 1), p(5, ROAD.to, 0, 0, 1)); for (const s of [-1, 1]) { quad(p(s * 5, RIM - 1, 0, -s, 0), p(s * 5, RIM - 1, 0.9, -s, 0), p(s * 5, ROAD.to, 0.9, -s, 0), p(s * 5, ROAD.to, 0, -s, 0)); quad(p(s * 5.6, RIM - 1, -14, s, 0), p(s * 5.6, RIM - 1, 0.9, s, 0), p(s * 5.6, ROAD.to, 0.9, s, 0), p(s * 5.6, ROAD.to, -4, s, 0)); } }
   const shape = new BufferGeometry(); for (const [name, rows] of [["position", at], ["normal", normal], ["color", hue], ["lit", lit]]) shape.setAttribute(name, new BufferAttribute(new Float32Array(rows), 3)); shape.setIndex(index); return shape;
 };
 const cityStuff = (all) => {
@@ -72,7 +80,7 @@ diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.19,.09)*(.6+.8*g_),rim_*see_*.75
 float bar_=smoothstep(.05+k,.05-k,abs(f.x))+smoothstep(.05+k,.05-k,abs(f.y-.1));
 diffuseColor.rgb*=1.-mix(.16,in_*(.9-.25*clamp(bar_,0.,1.)),see_);own_=in_*see_*step(.8,r)*.3*(1.-clamp(bar_,0.,1.)*.8);}}
 else if(vLit.z>2.5){sheer_=1.;float w_=texture2D(grain,vAt.xz*.21+vAt.y*.17).g,t_=texture2D(grain,vec2(dot(vAt.xz,vec2(.31,.27)),vAt.y*.05)).r;diffuseColor.rgb*=.62+.5*w_+.35*t_;}else own_=5.;}`)
-      .replace("#include <opaque_fragment>", "outgoingLight+=diffuseColor.rgb*sheer_*vec3(1.5,1.15,.72)*(.10+.9*pow(max(0.,dot(normalize(vAt-cameraPosition),toSun)),2.))*smoothstep(-.02,.2,toSun.y);outgoingLight+=vec3(1.,.42,.12)*own_*(.35+1.4*smoothstep(.22,-.06,toSun.y));outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+      .replace("#include <opaque_fragment>", "outgoingLight-=.85*(reflectedLight.directSpecular+reflectedLight.indirectSpecular);outgoingLight+=diffuseColor.rgb*sheer_*vec3(1.5,1.15,.72)*(.10+.9*pow(max(0.,dot(normalize(vAt-cameraPosition),toSun)),2.))*smoothstep(-.02,.2,toSun.y);outgoingLight+=vec3(1.,.42,.12)*own_*(.35+1.4*smoothstep(.22,-.06,toSun.y));outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   }; m.customProgramCacheKey = () => "round-city"; return m;
 };
 /** `all`: what the rest of the picture is drawn with (scene.js); `heights`: open/height.js; `town`: the theme's. Put `group` in the scene and say with `from({ site })` where everything is counted from (land/way.js siteOn). */

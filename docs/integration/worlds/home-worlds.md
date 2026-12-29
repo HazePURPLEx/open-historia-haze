@@ -24,7 +24,7 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 - One idea: one long summer of sand. Honey dunes on the hard floor of a dried up lake, striped table mountains, a verdigris sky with a very near sun, and the way of the caravans to the one round city.
 - `src/runtime/space/age/kessariHome.js`: which world. Its row in `worldThemes.js` has the key `dunes`; `town` says where the city stands, its road and the camps; `scrub` the sagebrush and rocks; `sky.near` how much wider the sun looks.
 - `src/Game/Space/open/dunes.js`: the dunes (`duned`), the land round the city (`landRound`: level, road swept free, sand piled against the wall), the colours of rock and ground (`SANDSTONE`, `DUNES`). `open/height.js` asks it.
-- `src/Game/Space/walk/roundCity.js`: the city's outline with the measures of `walk/brass/plan.js`, and houses outside its wall. `walk/caravanWay.js`: its road, the great shade fans, the tents.
+- `src/Game/Space/walk/roundCity.js`: the city's outline with the measures of `walk/brass/plan.js`, and the houses outside its wall (`walk/outside.js`: where they stand, and the sand piled against each). `walk/caravanWay.js`: its road, the great shade fans, the tents.
 - `src/Game/Space/walk/scrub.js`: sagebrush (cut-out pictures) and two rocks, from the owner's models, CC0, made light with `scripts/space-age/life/wild/`.
 - For the main team: the city's middle is at longitude -101.6966, latitude -12.5942, which is 762 m north and 436 m east of the first landing place ("The great plain", -101.7, -12.6). Nothing stands on the landing place.
 

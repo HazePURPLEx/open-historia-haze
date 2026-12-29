@@ -2,6 +2,8 @@
 // For a world whose theme has `dunes` (runtime/space/age/worldThemes.js): { apart: how far one great dune is from the next about, high: how high they get, both in metres }.
 // One wind has blown over all of it for ever. So each dune has a long slope towards the wind and a short steep one behind its crest, as steep as sand can lie; where little sand is left they part into crescents whose horns run ahead with the wind; and
 // between them lies the hard floor of a lake that dried up, level and dry: a ship can stand there. Smaller dunes ride on the backs of the great ones. Pure.
+import { drifted } from "../walk/outside.js";
+
 const clamp = (v, low, high) => (v < low ? low : v > high ? high : v), mix = (a, b, t) => a + (b - a) * t, smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
 /** Which way the wind blows, as a direction through the whole globe, one long. (Where it stands straight up out of the ground, at two points of it, the sand lies nearly level.) */
 export const WIND = Object.freeze([0.3511, 0.8948, -0.2759]);
@@ -20,7 +22,8 @@ export const duned = (ripple, X, Y, Z, ground, fine, { apart, high }, clear = 1)
     // (How high it is here along its crest. Where it is low it runs ahead, and so the horns come.)
     const size = clamp(0.5 + 1.25 * ripple(X / (far * 1.15) + n, Y / (far * 1.15), Z / (far * 1.15) - n) + 0.75 * (much - 0.55), 0, 1), sway = ripple(X / (far * 2.7) - n, Y / (far * 2.7), Z / (far * 2.7) + n) * 2.3 + 0.34 * ripple(X / (far * 0.6), Y / (far * 0.6) + n, Z / (far * 0.6));
     const at = along / far + sway * bend + 0.24 * size, t = at - Math.floor(at), tall_ = Math.min(tall * size * mix(1, 0.72, least), far * (1 - BACK) * SLIDES), one = profile(t) * tall_ - tall * (mix(0.34, 0.02, much) + (n === 3 ? 0.5 * Math.max(0, ripple(X / (far * 1.9) + 31, Y / (far * 1.9), Z / (far * 1.9) + 5)) : 0));
-    if (n === 3) { sum = Math.max(0, one) * near; share = smooth(0, 1.6, one); } else sum += Math.max(0, one + tall * 0.1) * share * near * mix(1, 0.35, smooth(high * 0.45, high, sum));
+    // (It runs out thinly over the floor, not in an edge.)
+    if (n === 3) { const lay = Math.max(0, one); sum = ((lay * lay) / (lay + high * 0.16)) * near; share = smooth(0, 1.1, sum); } else sum += Math.max(0, one + tall * 0.1) * share * near * mix(1, 0.35, smooth(high * 0.45, high, sum));
   }
   it.high = ground + sum; it.sand = share; return it;
 };
@@ -32,7 +35,7 @@ export const landRound = (town, radius) => {
     if (x * up[0] + y * up[1] + z * up[2] < 1 - (3200 / radius) ** 2 / 2) return null; const e = by(east, x, y, z), s = by(south, x, y, z), off = Math.hypot(e, s), a = Math.atan2(e, -s); out.off = off; out.keep = 1; out.bank = 0;
     for (let n = 1; n < town.road.length; n += 1) { const [ax, az] = town.road[n - 1], bx = town.road[n][0] - ax, bz = town.road[n][1] - az, t = clamp(((e - ax) * bx + (s - az) * bz) / (bx * bx + bz * bz), 0, 1); out.keep = Math.min(out.keep, smooth(16, 75, Math.hypot(e - ax - bx * t, s - az - bz * t))); }
     // (Most of it lies on the side the wind comes from, in tongues; the ramp in the south is kept free.)
-    if (off < 210 && off > 84) { const lies = clamp(0.52 + 0.45 * Math.cos(a - 4.1) + 0.24 * Math.sin(a * 5 + 1) + 0.14 * Math.sin(a * 11), 0, 1.15), gate = s > 0 ? smooth(9, 34, Math.abs(e)) : 1; out.bank = 9.2 * lies * gate * (1 - smooth(101, 118 + 80 * lies, off)) ** 1.35 * smooth(84, 96, off); } return out;
+    if (off < 210 && off > 84) { const lies = clamp(0.52 + 0.45 * Math.cos(a - 4.1) + 0.24 * Math.sin(a * 5 + 1) + 0.14 * Math.sin(a * 11), 0, 1.15), gate = s > 0 ? smooth(9, 34, Math.abs(e)) : 1; out.bank = 9.2 * lies * gate * (1 - smooth(101, 118 + 80 * lies, off)) ** 1.35 * smooth(84, 96, off) + drifted(e, s) * gate; } return out;
   } };
 };
 /** The rock of its table mountains, as canyons.js has layers: honey, brown and cream. */
