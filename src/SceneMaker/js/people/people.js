@@ -7,7 +7,7 @@ import { PeopleSkeleton } from "./skeleton.js";
 import { alongJaw, beardGeometry, beardLength, faceBeard, fitBeard, fitWhole, stubbleOn, tuftsOn, wholeBeard } from "./beard.js";
 import { skinMaterial, HIDES, clothMaterial, eyeMaterial, lashMaterial, hairMaterial, metalMaterial, glassMaterial, hairShadow, clothShadow, shadowMaterials, underSkirt, picture, flat, FABRICS, PATTERNS } from "./materials.js";
 import { glasses, faceOf, earrings, clasp } from "./extras.js"; import { edgeOf, tuckedAway, gathered, IN_CODE, METALS, SMALL, made, skullOf, underHat } from "./wear.js";
-import { createPress, pressOn } from "../move/press.js";
+import { createPress, pressOn } from "../move/press.js"; import { openPart } from "../parts/real.js";
 import { aside, atNape, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { overBelt, slanting, above, easeOut, endAt, hidden, inside, intoBoot, intoCuff, intoSkirt, laidWith, movesWith, pairUp, rims, sharing, skirtLap } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { between, plainFar, rounded } from "./round.js"; import { Clay, patchOf } from "./clay.js";
 import { layMix, onPillow } from "./pillow.js"; import { pictured, WHOLE_HEADS, soundHead, openHead, headFrom, jawOf, fitHead, underHead, slimOn, hatOn, headGeometry, headMaterial, headShadow, openMouth, lookOf, paintHead, seat } from "./heads.js"; import { mixName, mixOf } from "./mixed.js"; import { createMixing } from "./mixing.js"; import { jawFor } from "./mouth.js"; import { again, spare } from "./spare.js";
@@ -692,7 +692,7 @@ class Person {
 // How many are kept that nobody wears: some two outfits, and two heads.
 const SPARE_CLOTHES = 16, SPARE_HEADS = 2;
 class People {
-  constructor(light, base) { this.light = light; this.at = base ? base.replace(/\/?$/, "/") + "people/" : OWN; this.packs = new Map(); this.here = new Set(); this.made = new Set(); this.textures = []; this.shadow = shadowMaterials(); this.bytes = 0; this.heads = new Map(); this.mixer = createMixing(this.at, (b) => { this.bytes += b; }); }
+  constructor(light, base) { this.light = light; this.at = base ? base.replace(/\/?$/, "/") + "people/" : OWN; this.packs = new Map(); this.here = new Set(); this.made = new Set(); this.textures = []; this.shadow = shadowMaterials(); this.bytes = 0; this.heads = new Map(); this.parts = new Map(); this.mixer = createMixing(this.at, (b) => { this.bytes += b; }); }
   async load(onProgress) {
     let done = 0; const step = (p) => p.then((v) => { onProgress?.(++done / 2); return v; });
     const count = (n) => { this.bytes += n; };
@@ -724,6 +724,9 @@ class People {
     spare(this.packs, SPARE_CLOTHES, used, (pack, n) => { this.here.delete(n); pack.then(({ map, own }) => { if (map !== this.plain) this.#letGo(map); if (own) this.#letGo(own); }, () => {}); });
   }
   #letGo(t) { const i = this.textures.indexOf(t); if (i >= 0) this.textures.splice(i, 1); t.dispose(); }
+  /** An extra that was cut off a finished model (parts/real.js): only fetched when somebody wears it, and kept. `partNow`: if it is here. */
+  part(key) { const old = this.parts.get(key); if (old) return old.coming; const one = {}; this.parts.set(key, one); return one.coming = openPart(this.at, key, (b) => { this.bytes += b; }).then((g) => { if (this.over) { g.map.dispose(); g.slopes.dispose(); } else this.textures.push(g.map, g.slopes); return one.got = g; }).catch((e) => { this.parts.delete(key); throw e; }); }
+  partNow(key) { return this.parts.get(key)?.got; }
   /** One name for a head as somebody has it. */
   headName(key, mix) { const m = mixOf(key, mix); return m ? mixName(key, m) : key; }
   /** One of his own heads: only fetched when somebody wears it. `mix`: whose eyes, nose, mouth and jaw it has, where they are another's (mixed.js); if that can't be had, the head as it was made. */

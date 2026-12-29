@@ -10,6 +10,7 @@ ROWS=dict(ridged=dict(eye=(.371,.125),cut=((.873,.488,0),.62),all=.8,lean=-13,si
 UNIT=.0286                      # (metres in half the distance between a woman's eyes)
 OUT=np.array([.72,.72,.12])     # (which way the temples face: `placeOf` in parts.js. It stands there as it did on the model)
 MANY,SIZE,LIGHT,LINE=5000,1024,.3,24   # (triangles; the picture; how light its middle is in it; points of the line through its middle)
+FOOT=(.4,.6)                    # (evened out up to this high over the cut, and less and less over so much more: in half the distance between the eyes)
 unit=lambda v:v/(np.linalg.norm(v,axis=-1,keepdims=True)+1e-12)
 def opened(path):
     b=open(path,'rb').read(); n=struct.unpack('<I',b[12:16])[0]; j=json.loads(b[20:20+n]); B=memoryview(b)[28+n:]
@@ -51,6 +52,9 @@ def make(path,key):
     rows=[r]
     for d in (.24,.64,1.28): q=foot+(L[r]-foot)*(1-.075*d)-up*d*row['eye'][1]; rows.append(len(L)+np.arange(len(r))); L=np.vstack([L,q])
     F=np.vstack([F]+[[t for i in range(len(r)) for a,b,c,d in [(A[i],A[(i+1)%len(r)],B[i],B[(i+1)%len(r)])] for t in ((a,c,b),(b,c,d))] for A,B in zip(rows,rows[1:])])
+    # near the skin its ridges are evened out, as skin and horn go over into each other there
+    e=np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); e=np.vstack([e,e[:,::-1]]); G=coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(L),)*2).tocsr(); G.data[:]=1; deg=np.asarray(G.sum(1)).ravel()[:,None]; high=((L-foot)@up)/row['eye'][1]; k=(np.clip(1-(high-FOOT[0])/FOOT[1],0,1)*(high>-.1))[:,None]*.6
+    for _ in range(25): L=L*(1-k)+k*(G@L)/deg
     M=normals(L,F); at=xatlas.Atlas(); at.add_mesh(L.astype(np.float32),F.astype(np.uint32),M.astype(np.float32)); c=xatlas.ChartOptions(); c.max_cost=8.; o=xatlas.PackOptions(); o.resolution=SIZE; o.padding=4; o.bruteForce=True; at.generate(c,o); m,F2,uv=at[0]; m=m.astype(int); F2=F2.astype(int); uv=np.nan_to_num(uv).astype(float)
     # its pictures, from the model
     y,x,tri,b=spots(uv,F2); f=F2[tri]; at3=lambda A,f,b:(A[f]*b[:,:,None]).sum(1); q,n=at3(L[m],f,b),unit(at3(M[m],f,b)); H=V[T]; on,w=nearest(H,q); hu=(U[I[on]]*w[:,:,None]).sum(1); hn=unit((N[I[on]]*w[:,:,None]).sum(1)); s=sampled(relief,hu)[:,::-1]/127.5-1; a,e=tangents(H[on],U[I[on]],hn); full=unit(a*s[:,:1]+e*s[:,1:2]+hn*s[:,2:3]); a,e=tangents(L[m][f],uv[f],n); s=unit(np.stack([(full*a).sum(1),(full*e).sum(1),(full*n).sum(1).clip(.15)],1))
@@ -59,6 +63,6 @@ def make(path,key):
     g=web(L,F); far=dijkstra(g.maximum(g.T),indices=r,min_only=True); far[np.isinf(far)]=0; inner=np.concatenate(rows[1:]); far[inner]=0; long=far/far.max(); k=np.linspace(0,1,LINE); line=np.array([(L*(w:=np.exp(-((long-v)/.03)**2)*(np.arange(len(L))<inner[0]))[:,None]).sum(0)/w.sum() for v in k]); line[0]=foot; line[-1]=L[long.argmax()]
     # as it stands on a head: upright along the way the place faces, in metres
     c,s_=np.cos(np.radians(row['lean'])),np.sin(np.radians(row['lean'])); out=unit(OUT); v=np.cross([0,1,0],out); K=np.array([[0,-v[2],v[1]],[v[2],0,-v[0]],[-v[1],v[0],0]]); up_=np.eye(3)+K+K@K/(1+out[1]); turn=up_.T@np.array([[c,-s_,0],[s_,c,0],[0,0,1]]); by=UNIT*row['size']/row['eye'][1]; put=lambda q:(q-foot)@turn.T*by
-    line=put(line); k=Pack(); k.meta=dict(kind=key,light=LIGHT,line=np.round(line,5).ravel().tolist(),up=np.round(turn@up,4).tolist(),rim=np.unique(m,return_index=True)[1][np.searchsorted(np.unique(m),r)].tolist(),colours=f'part.{key}-c.webp',slopes=f'part.{key}-n.webp'); k.add('pos',put(L)[m],'q16',1e-5); k.add('nor',np.round(M[m]@turn.T*127).astype(np.int8)); k.add('uv',np.round(uv*65535).astype(np.uint16),'d16'); k.add('along',np.round(long[m]*65535).astype(np.uint16),'d16'); k.add('I',F2,'tri')
+    line=put(line); k=Pack(); k.meta=dict(kind=key,light=LIGHT,line=np.round(line,5).ravel().tolist(),up=np.round(turn@up,4).tolist(),rim=np.unique(m,return_index=True)[1][np.searchsorted(np.unique(m),r)].tolist(),colours=f'part.{key}-c.webp',slopes=f'part.{key}-n.webp'); k.add('pos',put(L)[m],'q16',1e-5); k.add('nor',np.round(M[m]@turn.T*127).astype(np.int8)); k.add('uv',np.round(uv*32767).astype(np.uint16),'d16'); k.add('along',np.round(long[m]*32767).astype(np.uint16),'d16'); k.add('I',F2,'tri')
     P_=R+'public/scene-maker/assets/people/'; n=k.save(P_+f'part.{key}.bin'); cv2.imwrite(P_+f'part.{key}-c.webp',C,[cv2.IMWRITE_WEBP_QUALITY,90]); cv2.imwrite(P_+f'part.{key}-n.webp',S,[cv2.IMWRITE_WEBP_QUALITY,90]); print(len(F2),'triangles,',len(m),'corners, %.0f cm long,'%(np.linalg.norm(np.diff(line,axis=0),axis=1).sum()*100),'its own light %.4f,'%level,n,*(os.path.getsize(P_+f'part.{key}-{q}.webp') for q in 'cn'),'bytes')
 if __name__=='__main__': make(sys.argv[1],sys.argv[2])

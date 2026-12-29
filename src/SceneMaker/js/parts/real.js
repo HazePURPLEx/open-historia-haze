@@ -1,0 +1,88 @@
+// REAL PARTS: extras cut off a finished model (tools/scene-maker-parts) instead of made by code. Here is what sets one on a body: how it is bent and
+// stretched, how deep its foot stands in the skin, how the skin rises round it, and what it is drawn with. All of it plain numbers but the material.
+//   data (openPart): { pos, nor, uv, along (0 at its foot .. 32767 at its tip), I, meta: { line, up, rim, light } }: in metres, its foot at 0, as it stands on the temples of a head
+//   once turned so that +Y faces the way they do. meta.line: the line through its middle; up: which way it comes out of the skin; rim: the corners round its foot.
+import { MeshStandardMaterial, Color } from "three"; import { openPack } from "../people/data.js"; import { pictured } from "../people/heads.js";
+const FILES = "part.", U = .0286;   // (U: half the distance between a woman's eyes. What was tried by eye is written in it)
+/** Its file and its two pictures. */
+export const openPart = async (at, key, onBytes) => {
+  const picture = async (name, colour) => { const res = await fetch(at + name); if (!res.ok) throw new Error(`${name}: ${res.status}`); const blob = await res.blob(); onBytes?.(blob.size); return pictured(blob, colour); };
+  const data = await openPack(`${at}${FILES}${key}.bin`, onBytes), [map, slopes] = await Promise.all([picture(data.meta.colours, true), picture(data.meta.slopes)]); return { data, map, slopes };
+};
+
+const norm = (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; a[0] /= l; a[1] /= l; a[2] /= l; return a; }, cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const turned = (v, k, a) => { const c = Math.cos(a), s = Math.sin(a), x = cross(k, v), d = dot(k, v) * (1 - c); return [v[0] * c + x[0] * s + k[0] * d, v[1] * c + x[1] * s + k[1] * d, v[2] * c + x[2] * s + k[2] * d]; };
+/** Longer (`long`), thicker (`wide`) or more curled (`curve`, -1 .. 1): { pos, nor }. The line through its middle is bent, and the rest goes along with it. */
+export const bent = ({ pos, nor, along, meta: { line } }, { long = 1, wide = 1, curve = 0 } = {}) => {
+  const n = line.length / 3, P = new Float32Array(pos.length), N = new Float32Array(pos.length), at = (l, i) => [l[i * 3], l[i * 3 + 1], l[i * 3 + 2]], less = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+  const way = norm(cross(less(at(line, 1), at(line, 0)), less(at(line, n - 1), at(line, 0)))), new_ = [0, 0, 0], angle = [];   // (`way`: what it curls round)
+  for (let i = 0; i < n; i++) angle.push(curve * 1.5 * (i / (n - 1)) ** 1.5); for (let i = 1; i < n; i++) { const d = turned(less(at(line, i), at(line, i - 1)), way, (angle[i] + angle[i - 1]) / 2); for (let c = 0; c < 3; c++) new_.push(new_[i * 3 - 3 + c] + d[c] * long); }
+  const from = at(line, 0); for (let c = 0; c < 3; c++) new_[c] += from[c]; for (let i = 3; i < new_.length; i++) new_[i] += from[i % 3];
+  for (let v = 0; v < along.length; v++) {
+    const f = along[v] / 32767 * (n - 1), i = Math.min(n - 2, Math.floor(f)), t = f - i, a = angle[i] + (angle[i + 1] - angle[i]) * t, o = v * 3, off = [0, 1, 2].map((c) => pos[o + c] - line[i * 3 + c] - (line[i * 3 + 3 + c] - line[i * 3 + c]) * t);
+    const r = turned(off, way, a), m = turned([nor[o] / 127, nor[o + 1] / 127, nor[o + 2] / 127], way, a); for (let c = 0; c < 3; c++) { P[o + c] = new_[i * 3 + c] + (new_[i * 3 + 3 + c] - new_[i * 3 + c]) * t + r[c] * wide; N[o + c] = m[c]; }
+  }
+  return { pos: P, nor: N };
+};
+
+/** The skin near a place, to ask it for its nearest point. `skins`: [{ pos, nor }] (nor -1..1 or in bytes), `off`: where the bone is that `at` is measured from. */
+export const skinNear = (skins, off, at, reach) => {
+  const P = [], N = [], cells = new Map(), C = .008, key = (x, y, z) => (x + 512) * 1048576 + (y + 512) * 1024 + z + 512, cell = (v) => Math.floor(v / C);
+  for (const { pos, nor } of skins) for (let i = 0; i < pos.length; i += 3) { const x = pos[i] - off[0], y = pos[i + 1] - off[1], z = pos[i + 2] - off[2]; if (Math.abs(x - at[0]) > reach || Math.abs(y - at[1]) > reach || Math.abs(z - at[2]) > reach) continue; const k = key(cell(x), cell(y), cell(z)); (cells.get(k) ?? cells.set(k, []).get(k)).push(P.length / 3); P.push(x, y, z); N.push(...norm([nor[i], nor[i + 1], nor[i + 2]])); }
+  // (the ones nearest to `p`, as [how far squared, which]; none further away than `far`)
+  const near = (p, many = 1, far = .036) => { const c = p.map(cell), out = [], most = Math.ceil(far / C); for (let r = 0; r <= most; r++) { for (let a = -r; a <= r; a++) for (let b = -r; b <= r; b++) for (let d = -r; d <= r; d++) { if (Math.max(Math.abs(a), Math.abs(b), Math.abs(d)) !== r) continue; for (const i of cells.get(key(c[0] + a, c[1] + b, c[2] + d)) || []) out.push([(P[i * 3] - p[0]) ** 2 + (P[i * 3 + 1] - p[1]) ** 2 + (P[i * 3 + 2] - p[2]) ** 2, i]); } if (out.length >= many && r && out.sort((x, y) => x[0] - y[0])[many - 1][0] <= (r * C) ** 2) break; } return out.sort((x, y) => x[0] - y[0]).slice(0, many); };
+  /** How high over the skin a place is (below 0: in it), from the few points of it that are nearest; null: nowhere near. */
+  const over = (p, many = 1, far) => { const l = near(p, many, far); if (!l.length) return null; let s = 0; for (const [, i] of l) s += (p[0] - P[i * 3]) * N[i * 3] + (p[1] - P[i * 3 + 1]) * N[i * 3 + 1] + (p[2] - P[i * 3 + 2]) * N[i * 3 + 2]; return s / l.length; };
+  return { over, many: P.length / 3 };
+};
+/** Where the skin is along a line: the last place on it that is still under it, up to `far` metres out and in. */
+export const surface = (skin, at, way, far = .05) => { const under = (t) => { const h = skin.over([at[0] + way[0] * t, at[1] + way[1] * t, at[2] + way[2] * t]); return h !== null && h <= 0; }; let best = null; for (let t = far; t >= -far && best === null; t -= .003) if (under(t)) best = t; if (best !== null) while (under(best + .0005)) best += .0005; return best === null ? at : at.map((v, c) => v + way[c] * best); };
+/** How far back it has to go along `up` until all of its foot is in the skin. `rim`: the points round its foot. */
+export const sunk = (skin, rim, up, deep = .06 * U, most = 2.5 * U) => { const under = (t) => rim.every((p) => { const h = skin.over([p[0] - up[0] * t, p[1] - up[1] * t, p[2] - up[2] * t]); return h !== null && h < -deep; }); for (let t = 0; t < most; t += .003) if (under(t)) { while (t > 0 && under(t - .0005)) t -= .0005; return Math.max(0, t); } return .5 * U; };
+
+const HIGH = .44 * U, WIDE = .8 * U;
+/** How the skin of a whole head rises round what stands in it: how much each corner of it goes out. `I`: its triangles; `points`: those of the part near the skin, from the same bone as `pos` less `off`. */
+export const swell = (pos, I, off, points, { high = HIGH, wide = WIDE } = {}) => {
+  const n = pos.length / 3, key = (x, y, z) => `${x},${y},${z}`, cells = new Map(), up = new Map(); for (let i = 0; i < points.length; i += 3) { const k = key(...[0, 1, 2].map((c) => Math.floor(points[i + c] / wide))); (cells.get(k) ?? cells.set(k, []).get(k)).push(i); }
+  const low = [9, 9, 9], top = [-9, -9, -9]; for (let i = 0; i < points.length; i++) { const c = i % 3; low[c] = Math.min(low[c], points[i] - wide); top[c] = Math.max(top[c], points[i] + wide); }
+  for (let i = 0; i < n; i++) {
+    const q = [pos[i * 3] - off[0], pos[i * 3 + 1] - off[1], pos[i * 3 + 2] - off[2]]; if (q.some((v, c) => v < low[c] || v > top[c])) continue; const [x, y, z] = q.map((v) => Math.floor(v / wide)); let best = wide * wide;
+    for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let c = -1; c < 2; c++) for (const k of cells.get(key(x + a, y + b, z + c)) || []) best = Math.min(best, (points[k] - q[0]) ** 2 + (points[k + 1] - q[1]) ** 2 + (points[k + 2] - q[2]) ** 2);
+    if (best < wide * wide) up.set(i, high * (1 - Math.sqrt(best) / wide) ** 2.2);
+  }
+  // evened out over its neighbours, so that no corner stands out; corners in the same place (where its picture is cut) move as one
+  const place = new Map(), of = new Map(), put = (i) => { let p = of.get(i); if (p === undefined) { const k = key(...[0, 1, 2].map((c) => Math.round(pos[i * 3 + c] * 1e5))); if (!place.has(k)) place.set(k, place.size); of.set(i, p = place.get(k)); } return p; }, edges = [], tris = [];
+  for (let t = 0; t < I.length; t += 3) if (up.has(I[t]) || up.has(I[t + 1]) || up.has(I[t + 2])) { tris.push(t); for (let k = 0; k < 3; k++) edges.push(put(I[t + k]), put(I[t + (k + 1) % 3])); }
+  let R = new Float32Array(place.size); for (const [i, p] of of) R[p] = up.get(i) ?? 0;
+  for (let go = 0; go < 4; go++) { const sum = new Float32Array(R.length), many = new Float32Array(R.length); for (let e = 0; e < edges.length; e += 2) { const a = edges[e], b = edges[e + 1]; sum[a] += R[b]; sum[b] += R[a]; many[a]++; many[b]++; } R = R.map((v, i) => (many[i] ? (v + sum[i] / many[i]) / 2 : v)); }
+  return { up: new Map([...of].map(([i, p]) => [i, R[p]])), of, tris, places: place.size };
+};
+/** Lifts the skin of a mesh round what stands in it, and gives what puts it back as it was (what was made anew since stays as it is). */
+export const raise = (geometry, off, points) => {
+  const A = geometry.attributes.position, B = geometry.attributes.normal, P = A.array, N = B.array, full = N instanceof Int8Array ? 127 : 1, I = geometry.index.array, { up, of, tris, places } = swell(P, I, off, points), was = [];
+  const faces = () => { const o = new Float32Array(places * 3); for (const t of tris) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], m = cross([P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]]); for (let k = 0; k < 3; k++) { const p = of.get(I[t + k]) * 3; o[p] += m[0]; o[p + 1] += m[1]; o[p + 2] += m[2]; } } for (let i = 0; i < o.length; i += 3) o.set(norm([o[i], o[i + 1], o[i + 2]]), i); return o; };
+  const before = faces(), own = new Map(); for (const [i, h] of up) { const o = i * 3, m = norm([N[o], N[o + 1], N[o + 2]]); own.set(i, m); if (h > 0) was.push([i, P[o], P[o + 1], P[o + 2], N[o], N[o + 1], N[o + 2]]); }
+  for (const [i] of was) { const o = i * 3, m = own.get(i), h = up.get(i); for (let c = 0; c < 3; c++) P[o + c] += m[c] * h; } const after = faces();
+  for (const w of was) { const o = w[0] * 3, p = of.get(w[0]) * 3, m = norm(own.get(w[0]).map((v, c) => v + after[p + c] - before[p + c])); for (let c = 0; c < 3; c++) N[o + c] = full > 1 ? Math.round(m[c] * full) : m[c]; w.push(P[o], P[o + 1], P[o + 2]); }
+  A.needsUpdate = B.needsUpdate = true;
+  return () => { for (const [i, x, y, z, a, b, c, X, Y, Z] of was) { const o = i * 3; if (P[o] !== X || P[o + 1] !== Y || P[o + 2] !== Z) continue; P[o] = x; P[o + 1] = y; P[o + 2] = z; N[o] = a; N[o + 1] = b; N[o + 2] = c; } A.needsUpdate = B.needsUpdate = true; };
+};
+
+/** What it is drawn with. Its picture says how light each point is beside the rest; `colour` what colour that is. Near the skin (`over`, how high above it) it is darker and rougher, and at the very foot it is skin, with an uneven edge. */
+export const partMaterial = ({ data: { meta }, map, slopes }, { colour, skin, rough }) => {
+  const m = new MeshStandardMaterial({ map, normalMap: slopes, color: colour, roughness: rough }), u = m.userData.u = { under: { value: new Color(skin) }, light: { value: 1 / meta.light } };
+  m.onBeforeCompile = (s) => {
+    Object.assign(s.uniforms, u);
+    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float over;varying float vOver;varying vec3 vAt;").replace("#include <begin_vertex>", `#include <begin_vertex>\nvOver=over;vAt=position*${(1 / U).toFixed(2)};`);
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>
+      varying float vOver;varying vec3 vAt;uniform vec3 under;uniform float light;float footD,footS;
+      float h3(vec3 p){return fract(sin(dot(p,vec3(12.9898,78.233,37.719)))*43758.5453);}
+      float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h3(i),h3(i+vec3(1,0,0)),f.x),mix(h3(i+vec3(0,1,0)),h3(i+vec3(1,1,0)),f.x),f.y),mix(mix(h3(i+vec3(0,0,1)),h3(i+vec3(1,0,1)),f.x),mix(h3(i+vec3(0,1,1)),h3(i+vec3(1,1,1)),f.x),f.y),f.z);}`)
+      .replace("#include <map_fragment>", `#include <map_fragment>
+      diffuseColor.rgb*=light;{float n=n3(vAt*9.)*.55+n3(vAt*24.)*.3+n3(vAt*60.)*.15,h=vOver+(n-.5)*.22;footS=1.-smoothstep(.24,.37,h);footD=1.-smoothstep(.24,.97,h);diffuseColor.rgb*=mix(1.,.42+.4*n,footD);diffuseColor.rgb=mix(diffuseColor.rgb,under*vec3(.68,.54,.49)*(.75+.5*n),footS*.92);}`)
+      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.88,footD);roughnessFactor=mix(roughnessFactor,.6,footS);")
+      .replace("#include <normal_fragment_maps>", "vec3 nPlain=normal;\n#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nPlain,footS));");
+  };
+  m.customProgramCacheKey = () => "real"; return m;
+};
+export const PER = 1 / U;
