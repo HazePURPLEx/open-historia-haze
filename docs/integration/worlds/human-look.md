@@ -16,7 +16,7 @@ Branches: `worlds/human-rooms` (the rooms, pull request 29), `worlds/human-finer
 - **The command room of the government: approved on 29 December and built in** (pull request 39, joined into `try/editor` on 29 December). Behind the great window over the doors, in place of the council's chamber; only towns with towers have that house. `src/Game/Space/human/command.js` (wall of screens, desks, chairs, table with a world over it), `human/commandScreens.js` (one drawn picture for all screens; the great one shows the town's own plots), set in by `walk/seatInside.js`; `walk/roomStuff.js` takes a `glow`. 383,940 triangles for the hall and the room together, 352,958 before. The world over the table is made up. Nobody sits there. Pictures `command-*`. Seen by day and night on Mars, the Moon and the hot springs, and from 230 metres.
 
 ## Next
-1. Nothing waits for a look any more. Only pull request 54 (great tower) still waits for the main team.
+1. All of it is in `try/editor` (pull requests 18, 26, 29, 34, 39, 51 and 54). Nothing waits for a look; a new idea starts with a picture.
 2. Seen in the built game: the new ground, the throne in the hall, the command room and the hills (the Moon), the great tower (Mars, on the map and from the square). The barrier, the mast, the first camp and the jump drive were seen on the test pages.
 3. Not tried for any of these: a real graphics card; the phone; the Windows program; the evening in the built game.
 
