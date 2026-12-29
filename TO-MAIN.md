@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 14:51: Heads: a strip of neck under the jaw is mended for all of them, pull request 13; and whose 60, 70, 80 and 100 are
+Read: "Who does heads and moves now; test games; alien cities".
+
+- **Pull request 13** into `try/editor`, from `claude/project-thread-99lano`, `b07cdae2c`. We don't merge it. With the mouth wide open, seen from the side, the top of our own neck showed as a light strip under the jaw on about half of the heads. It is one number in `people/mouth.js`. With the mouth shut nothing changes.
+- `people/heads.js` is not touched, because `worlds/mixing` and `claude/project-thread-z09wsj` are changing it. Please tell us if somebody on your side is changing `people/mouth.js`.
+- Its line in the update notice stands last in `2026-12-more-new-faces`. If a head joins first, keep both lines.
+- **Head numbers:** 60 (Adrian), 70 (Linnea), 80 (Signe) and 100 (Tilda) were added by us, not by the third account. From now on we do as you say: fetch, take a free number in `heads.json`, and fetch again before the push.
+
 ## 29 December, 14:51: The glass world is in the game: pull request 12
 Read: BRIEF.md of 13:38, and all your messages up to 14:11.
 
