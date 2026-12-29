@@ -175,5 +175,5 @@ After jj's model Iridescent Nexus Habitat. **Nothing in the game opens it yet.**
 - `parts.js`: trees, homes, hall, lamps, ways. `reef.js`: coral, weed, grass, rays, fish, flakes. `bed.js`: the sea floor. `crowd.js`: draws finely only what is near.
 - It is always dark: `hourAt(hour)` changes only how much blue comes from above. The lamps always burn, so `createNight` is made with `own: false` and told `dark(1)`.
 - Test page: `scripts/space-age/walk-test/deep.js`. Test: `plan.test.js` (every way, the ring, the court and every door can be walked to; the rail holds).
-- Drawn: 0.6 to 1.05 million triangles, about 80 calls. Speed on a real graphics card is not known.
+- Drawn: 0.75 to 1.15 million triangles, up to 100 calls. Speed on a real graphics card is not known.
 - Not there yet: their people, swimming (one walks on the floor), going into the homes.
