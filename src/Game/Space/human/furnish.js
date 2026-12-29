@@ -1,12 +1,14 @@
 /*! Open Historia — what makes a street of people's look lived in: doors, signs, pipes, and the things that stand about © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// walk/city.js builds the houses; this hangs on them and sets before them what people need. `furnish(city, trees)` gives { parts, things, lamps, meets }: `parts` as makeCity's, drawn in the same material and in the way like all else;
+// walk/city.js builds the houses; this hangs on them and sets before them what people need. `furnish(city, trees)` gives { parts, things, lamps, meets }: `parts` as makeCity's (with `fine`: only within so many metres of him), drawn in the same material and in the way like all else;
 // `lamps` are those over the doors, as talk/night.js takes them, and `things`: [{ at, x, z, rows }], a list for each plot of what comes out of files (things.js draws it). `meets`: where people stand of themselves, by a door, a rover or a screen, each a list of { x, z, turn } for one or two (talk/spots.js). Everything goes by `hash`, so a street is the same each time. Nothing here is in a save, and nothing can be used. Metres.
 import { hash } from "../ground/land.js";
 import { ACROSS, FLOOR, GROUND_FLOOR, plotMiddle } from "../walk/plan.js";
 import { builder, circle, KIND, rounded } from "../walk/shapes.js";
 import { airPipes, arrivals, growing, suits, tray } from "./abroad.js";
 import { dressPad } from "./pad.js";
+import { dressQuarter, FINE, WORKING } from "./quarters.js";
 import { rover, ROVER } from "./rover.js";
+import { claysOf } from "./tones.js";
 
 const { panel, metal, paint, lamp, tinted, sign } = KIND, DARK = "#1c2229", STEEL = "#8b9096", WHITE = "#e8eaec", ORANGE = "#e8772e", BLUE = "#5cb3f2", WARM = "#ffdca8", BAY = 3.1;
 // How humans build off Earth: walls cast from the ground of the place, and on them what came by ship, white and grey plates with orange marks and thin blue lines of light. Only what grows is green. No wood.
@@ -82,12 +84,13 @@ const dress = (b, h, front, rows, room, trees, lamps, meets) => {
 // Grown under lamps in little earth: duller than a park's leaves, some grey green, some yellowing, no two plants alike.
 const LEAF = [[0.62, 0.66, 0.66], [0.74, 0.7, 0.52], [0.5, 0.6, 0.6], [0.86, 0.74, 0.55]], leafOf = (x, z) => { const own = (n) => hash(Math.round(x * 20), Math.round(z * 20), n), v = 0.8 + 0.35 * own(2); return LEAF[Math.floor(own(1) * 4)].map((c) => c * v); };
 /** `trees`: makeCity's: nothing is set where one stands, and what grows in the boxes by the doors is put to them. */
-export const furnish = (city, trees) => { const work = makeFurnished(city, trees); let now; do now = work.next(); while (!now.done); return now.value; };
+export const furnish = (city, trees, soil) => { const work = makeFurnished(city, trees, soil); let now; do now = work.next(); while (!now.done); return now.value; };
 /** The same, a house at a time. */
-export const makeFurnished = function* (city, trees = []) {
+export const makeFurnished = function* (city, trees = [], soil = null) {
   const parts = [], things = [], lamps = [], meets = [], domed = new Set(city.domes.map((one) => one.at));
   for (const { at, what } of city.plots) {
     if (what === "port") { const b = builder(), mid = plotMiddle(at), more = dressPad(b, mid, at, { door, onWall, plant: (x, y, z, r) => trees.push({ x, y, z, r, bush: true, hue: leafOf(x, z) }) }); lamps.push(...more.lamps); parts.push({ at, ...mid, shape: b.done() }); things.push({ at, ...mid, rows: more.rows }); yield; continue; }
+    if (WORKING.includes(what)) { const b = builder(), f = builder(), mid = plotMiddle(at), more = dressQuarter(what, { b, f, ...mid, at, door, onWall, clays: claysOf(soil), grown: city.grown }); lamps.push(...more.lamps); parts.push({ at, ...mid, shape: b.done() }, { at, ...mid, shape: f.done(), fine: FINE }); things.push({ at, ...mid, rows: more.rows }); yield; continue; }
     if (what !== "homes" || at === city.night || at === city.garden || city.estates.includes(at)) continue; const mid = plotMiddle(at), own = city.homes.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS * 0.75), low = own.filter((one) => one.kind === "low"), office = city.offices.some((one) => one.at === at), near = trees.filter((one) => one.y < 1 && Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS); if (!low.length) continue;
     const b = builder(), rows = [], away = (one, x, z) => Math.hypot(Math.max(0, Math.abs(x - one.x) - one.w), Math.max(0, Math.abs(z - one.z) - one.d)), free = (x, z, r) => near.every((one) => Math.hypot(one.x - x, one.z - z) > r + (one.bush ? one.r : 0.9)) && Math.hypot(x - mid.x, z - mid.z) < ACROSS * 0.76 - r;
     // (Room to pass: a metre and a half between what stands before one house and the next.)
