@@ -32,7 +32,6 @@ import { religionsOf } from "./religions/kept.js";
 import { cityGround, menWithHim } from "./turf/ground.js";
 import { CITIES } from "./turf/areas.js";
 import { ruleNumber } from "./rules/numbers.js";
-import { globalTurn } from "./rules/locks.js";
 import { fleetsOver, needsFromSpace } from "./space/age/aloft.js";
 import { heldByHim, leadsOf } from "./wars.js";
 
@@ -81,10 +80,10 @@ export const hiddenAs = (world, as) => Boolean(clean(as)) && normalizeCharacter(
 // `can`: those he has something for. `hits`: what they have gone for already (standoff.js).
 // (Asked many times of the same world, by the map, the time panel and every day of a skip: the last few answers are kept, for as long as
 // nothing they were worked out from has changed.)
-const FROM = ["character", "circle", "deals", "wars", "warOrders", "hisUnits", "ventures", "countrySums", "politicalActors", "person", "votes", "forces", "schedule", "regions", "regionOwnershipOverrides", "regionSovereigntyOverrides", "web", "household", "house", "polityOverrides", "hisSpace", "religions", "gangs", "builtInRules", "religions", "gangs", "builtInRules", "lockedRules"], KEEPS = 12;
+const FROM = ["character", "circle", "deals", "wars", "warOrders", "hisUnits", "ventures", "countrySums", "politicalActors", "person", "votes", "forces", "schedule", "regions", "regionOwnershipOverrides", "regionSovereigntyOverrides", "web", "household", "house", "polityOverrides", "hisSpace", "religions", "gangs", "builtInRules", "religions", "gangs", "builtInRules"], KEEPS = 12;
 let answers = [];
 export const behindHim = (world, country, about = {}) => {
-  const key = JSON.stringify([country, about]), from = [...FROM.map((part) => world?.[part]), globalTurn()], had = answers.find((one) => one.key === key && one.from.every((part, at) => part === from[at]));
+  const key = JSON.stringify([country, about]), from = FROM.map((part) => world?.[part]), had = answers.find((one) => one.key === key && one.from.every((part, at) => part === from[at]));
   if (had) return had.said;
   const said = workedOut(world, country, about);
   answers = [{ key, from, said }, ...answers].slice(0, KEEPS);

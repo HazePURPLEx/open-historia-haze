@@ -366,7 +366,7 @@ test("sex only on the scene screen: the Advisor never plays it, and nothing he w
 test("a night adds up under the Bedroom's labels; Fate's practices each have theirs", async () => {
   const m = await import("./scene.js");
   const { summaryLabelsOf, normalizeBedroom } = await import("./bedroom.js");
-  const fate = JSON.parse((await import("node:fs")).readFileSync(process.env.OH_TEST_SCENARIO_JSON || new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8")).data.world.household;
+  const fate = JSON.parse((await import("node:fs")).readFileSync(process.env.OH_TEST_SCENARIO_JSON || new URL("../../server/seed/bundled/rise-to-power/scenario.json", import.meta.url), "utf8")).data.world.household;
   assert.deepEqual(summaryLabelsOf(fate.bedroom), ["Oral (him)", "Sex", "Anal", "Cum inside (vaginal)", "Cum inside (anal)", "Swallowed cum"]);
   const practices = normalizeBedroom(fate.bedroom).practices;
   const labelOf = (name) => practices.find((p) => p.name === name)?.label || "";
