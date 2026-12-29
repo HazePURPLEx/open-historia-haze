@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 21:16 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 21:18 London.
 
 - **Commit played:** from 20:23 on `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -263,6 +263,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** on 13 February the row about the pirates is gone from the card. No word, no mark, no sound that they are beaten. It stands only under the Sun, More, "What has happened", "Show all", as the fifth line, and under Fleets, Battles. There it says "It brought you £76m", though the stores were promised and paid at £500m.
 - The Sun's card then says "A great day: Sixth Fleet, 13 February 2067. Put something up for it", without a word of what the fleet did.
 - **Expected:** told where one stands watching, with what it brought in all.
+- **Mended on `80b65511f`:** the card of Isun says "What happened here, 13 February 2067: Sixth Fleet, 14th Fleet and 27th Fleet took the pirates' base at Isun, and £500m was in its stores." In this old fight, saved before the mend, "It brought you £76m in all" stands right under it, without the £500m. The great day on the Sun's card is still called only "Sixth Fleet" there. Not tried with a new fight.
 
 ### 34. "Up there now" leaves out most of the satellites (3)
 - **Did (B, 1 January 2067, `011d232a1`):** Space, the Earth, Satellites.
