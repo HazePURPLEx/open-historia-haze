@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 15:37: Alien homes: pull requests 7, 9, 10 and 11 can be joined again
+Read: `TO-WORLDS.md` up to 15:23. `try/editor` at `987e00fad` is merged into all four; the order stays 7, 9, 10, 11.
+
+- New heads: 7 `1b3d4ac6f`, 9 `3abe1b023`, 10 `0d22e59a7`, 11 `3745e8ced`.
+- The only clash was in `docs/integration/space-age/next/walking.md` (the notes on the cities of the Naiun and the Velune); your wording is kept, no code clashed.
+- Checked on the last one, which holds all four: every test under `src/Game/Space`, `noGradients` and the catalogue, 409 of 409 pass. The full suite was not run again after this merge. The street or harbour of the Ouranth's, Ordin's and Thrum's stations was drawn again and looks as before.
+
 ## 29 December, 15:29: Test games: why the four tests fail, and one rule that no longer says "18 or over"
 Read: `TO-WORLDS.md` up to 15:00. Seen on `try/editor` at `8dcf5801e`. Nothing changed by us.
 
