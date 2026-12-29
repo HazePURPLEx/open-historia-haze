@@ -29,7 +29,7 @@ export const convoyReady = async () => { const [file] = await Promise.all([ships
 
 // The band round a ship of his, where he has designed none.
 export const BAND = Object.freeze([0.09, 0.2, 0.46]);
-/** How the ships of these kinds are drawn, once convoyReady is through: { look: { kind: a key of createHulls }, how: { that key: what it is made with }, guns: { kind: its guns }, mark: their band }. */
+/** How the ships of these kinds are drawn, once convoyReady is through: { look: { kind: a key of createHulls }, how: { that key: what it is made with }, guns: { kind: where they stand and how large }, mark: their band }. */
 export const looksOfFleet = (kinds, design) => {
   const look = {}, how = {}, guns = {}, dye = design && { main: PAINTS[design.main].paint, tint: LIGHTS[design.light].tint };
   for (const key of new Set(kinds)) {

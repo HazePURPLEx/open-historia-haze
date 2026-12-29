@@ -17,8 +17,13 @@ import { clearMarks, markAbove, markFlying } from "./marks.js";
 import { createBattleScene } from "./scene.js";
 import { gunsReady } from "../../guns/guns.js";
 import { gunsOf, lightOf } from "../../guns/looks.js";
+<<<<<<< HEAD
 import { BAND } from "../convoy.js";
 import { firstPerson } from "../firstPerson.js";
+=======
+import { firstPerson } from "../firstPerson.js";
+import { BAND } from "../convoy.js";
+>>>>>>> origin/claude/project-thread-qd46us
 import { foundReady } from "../found.js";
 import { fleetShipsReady, NAVY } from "../../ships/fleetShips.js";
 import { createSharpness } from "../../sharpness.js";
