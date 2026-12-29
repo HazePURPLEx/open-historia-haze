@@ -29,15 +29,28 @@ SHIPS = {
         "patrol": dict(file="police", long=60, tint=(0.4, 0.75, 1), engines=[(10.6, None, -1, 1.9), (3.8, None, -0.8, 1.2)]),
         "voidwing": dict(file="voidwing", long=90, turn=-90, glow=0.7, shines=(1, 0.05, 0.03), bright=0.03, tint=(0.8, 0.12, 0.06), engines=[(8.5, -2.5, -1.2, 1.1), (13.4, -2.5, -2.8, 1.3)]),
         "dreadwing": dict(file="dreadwing", long=130, turn=-90, tilt=-32, shines=(1, 0.05, 0.03), green=True, tint=(0.75, 0.2, 0.9), engines=[]),
+        "corvette": dict(file="corvette", long=60, tint=(0.25, 1, 0.4), engines=[(0, None, 2.6, 1.7), (0, None, -1.8, 1.7), (8.9, None, 2.6, 1.7), (8.9, None, -1.8, 1.7)]),
+        "sovereign": dict(file="sovereign", long=170, near=34000, tint=(1, 0.5, 0.14), paint="brass", engines=[(10.3, None, 1.3, 1.9), (4.7, None, -5.6, 1.9)]),
+        "starfire": dict(file="starfire", paint="rust", long=110, near=34000, bright=0.05, tint=(1, 0.45, 0.15), engines=[(4.4, None, 5.2, 1.5), (17.5, None, 1.2, 1.9)]),
+        "talon": dict(file="talon", long=60, tint=(0.55, 1, 0.45), paint="leaf", engines=[(6.2, None, -6.3, 1.3)]),
+        "runeblade": dict(file="runeblade", long=90, shift=4, sign=True, tint=(1, 0.55, 0.2), paint="field", engines=[(3.5, None, 0, 1.6)]),
         "exotic": dict(file="exotic", long=200, near=34000, tint=(0.6, 0.7, 1), engines=[]),
     }.items()},
 }
+def painted_anew(how, c, lit):
+    """In the colours of whoever flies it: `c` as it is in the light, `lit` how much of it shines by itself."""
+    much = c.mean(-1); usual = np.median(much[much > 0.002]); most, least = c.max(-1), c.min(-1); full = (most - least) / (most + 1e-4); of = lambda tone, k: np.array(tone) * k[..., None]; mix = lambda a, b, w: a * (1 - np.clip(w, 0, 1)[..., None]) + b * np.clip(w, 0, 1)[..., None]
+    if how == "brass": c = mix(c, of((1.75, 0.98, 0.32), much), (1.25 - full * 2.4) * np.clip(much * 9 - 0.2, 0, 1)); return mix(c, of((0.60, 0.20, 0.025), most), lit * 1.4)
+    if how == "leaf": violet = np.clip((np.minimum(c[..., 0], c[..., 2]) - c[..., 1]) / (most + 1e-4) * 5 - 0.3, 0, 1); k = much / usual; out = of((0.082, 0.05, 0.028), np.minimum(k, 2.4) ** 0.8); out = mix(out, of((0.055, 0.17, 0.035), k ** 0.7), violet); return mix(out, of((0.62, 0.40, 0.13), np.minimum(1, k * 0.045)), (k - 9) * 0.2 * (1 - violet))
+    if how == "rust": return mix(c, of((0.60, 0.20, 0.03), most), lit * 1.4)
+    if how == "field": k = much / usual; out = of((0.058, 0.066, 0.030), np.minimum(k, 3.5) ** 1.35); return mix(out, of((0.16, 0.15, 0.13), np.minimum(k, 4) ** 0.6), (k - 1.9) * 0.9)  # (Worn to the metal where it is light.)
 key, folder, size = sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 2048; S = SHIPS[key]; dice = np.random.default_rng(5)
 film.begin(64, 64, 6); white.matter(); sc = bpy.context.scene; sc.cycles.use_denoising = False
 me = white.take(f"{film.WORK}/{S['file']}.blend"); col, orm, nor = white.pictures(me); v, f, uv = white.arrays(me); k = S["read"] / (v[:, 0].max() - v[:, 0].min()); v = v - (v.max(0) + v.min(0)) / 2; v = np.stack([v[:, 1], -v[:, 0], v[:, 2]], 1) * k
 if S.get("other"): v, f, uv = v * [-1, 1, 1], f[:, ::-1], uv[:, ::-1]
 if S.get("tilt"): a = math.radians(S["tilt"]); v = v @ np.array([[math.cos(a), 0, math.sin(a)], [0, 1, 0], [-math.sin(a), 0, math.cos(a)]])  # (Its nose brought down or up; about the way across, before the turn.)
 if S.get("turn"): a = math.radians(S["turn"]); v = v @ np.array([[math.cos(a), math.sin(a), 0], [-math.sin(a), math.cos(a), 0], [0, 0, 1]])
+if S.get("shift"): v = v + [S["shift"], 0, 0]  # (Where its middle is, of one that isn't alike on both sides.)
 # --- One half of it, without what doesn't belong to it, in metres of its true length.
 def made(name, v, f, uv): m = bpy.data.meshes.new(name); m.from_pydata(v.tolist(), [], f.tolist()); m.uv_layers.new(name="old").data.foreach_set("uv", uv.reshape(-1)); o = bpy.data.objects.new(name, m); sc.collection.objects.link(o); return o
 def alone(o): [q.select_set(False) for q in sc.objects]; o.select_set(True); bpy.context.view_layer.objects.active = o
@@ -61,6 +74,7 @@ bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); 
 def cleaned(im):
     """Without the lettering that means nothing, and lighter."""
     w, h = im.size; a = np.empty(w * h * 4, np.float32); im.pixels.foreach_get(a); a = a.reshape(h, w, 4); c = a[..., :3]
+    if S.get("sign"): odd = binary_dilation(c[..., 0] - np.maximum(c[..., 1], c[..., 2]) > 0.035, iterations=6); keep = (~odd).astype(np.float32); soft = np.stack([gaussian_filter(c[..., i] * keep, 12) / (gaussian_filter(keep, 12) + 1e-4) for i in range(3)], -1); c = np.where(odd[..., None], soft, c)
     if not S["light"]: odd = binary_dilation((c.max(-1) - c.min(-1)) > 0.16, iterations=5); keep = (~odd).astype(np.float32); soft = np.stack([gaussian_filter(c[..., i] * keep, 14) / (gaussian_filter(keep, 14) + 1e-4) for i in range(3)], -1); c = np.where(odd[..., None], soft, c); grey = c.mean(-1, keepdims=True); c = grey + (c - grey) * 0.5
     a[..., :3] = c; out = bpy.data.images.new("clean", w, h); out.pixels.foreach_set(a.reshape(-1)); return out
 if size:
@@ -82,6 +96,7 @@ if size:
     if not S["light"]: c = S["tone"] * (c / usual) ** 1.15; c = c / (1 + 0.5 * np.maximum(0, c / S["tone"] - 1.4))
     if S.get("bare"): shine = p.inputs["Emission Strength"].links[0].from_node.inputs[0].links[0].from_socket; k = max(1, S.get("bright", 0.05) / usual); c = c * k / (1 + c * (k - 1)); lit = np.clip(baked(joined(shine, 0, 0))[..., :1], 0, 1); c = c * (1 - lit) + baked(source("Emission Color")) * lit  # (Not so dark that nothing is seen of it, and what shines in the colour it shines in.)
     if S.get("shines"): most, least = c.max(-1), c.min(-1); w = np.clip((most - least) / (most + 1e-4) * 2.2 - 0.3, 0, 1) * ((c.argmax(-1) == 1) if S.get("green") else 1); c = c * (1 - w[..., None]) + np.array(S["shines"]) * (most * w)[..., None]
+    if S.get("paint"): c = painted_anew(S["paint"], c, lit[..., 0])
     print("TONE", usual, np.round(np.percentile(c[grey > 0.002], [5, 50, 95]), 3)); colour = np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - 0.055); much = p.inputs["Emission Strength"].links[0].from_node.inputs[0].links[0].from_socket if S["light"] else 0.0
     made_ = baked(joined(much, source("Roughness"), source("Metallic"))); made_[..., 2] = np.maximum(made_[..., 2], S.get("metal", 0.45)); ao = t.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 8; ao.inputs["Distance"].default_value = S["long"] * 0.03; shut = baked(ao.outputs["AO"])[..., 0]
     face = next(n for n in t.nodes if n.type == "NORMAL_MAP").inputs["Color"].links[0].from_node.outputs[0]; face = baked(face); three = (colour, made_, np.stack([face[..., 0], face[..., 1], shut], -1)); three = three if S["light"] else painted(*three); [save(name, a) for name, a in zip(("colour", "make", "face"), three)]; bpy.data.objects.remove(other)

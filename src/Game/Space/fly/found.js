@@ -63,7 +63,7 @@ const standingBuilt = (name) => {
   if (name === "glass") return standing(name); const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 });
   m.onBeforeCompile = (made) => {
     made.vertexShader = made.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tone; attribute vec4 stuff; varying vec3 tone_; varying vec4 stuff_;").replace("#include <begin_vertex>", "#include <begin_vertex>\ntone_ = tone; stuff_ = stuff;");
-    made.fragmentShader = made.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 tone_; varying vec4 stuff_;").replace("#include <color_fragment>", "diffuseColor.rgb = tone_ * mix(.4, 1., stuff_.w);").replace("#include <roughnessmap_fragment>", "float roughnessFactor = max(.2, stuff_.x);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = stuff_.y * .8;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += tone_ * stuff_.z * 2.2;");
+    made.fragmentShader = made.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 tone_; varying vec4 stuff_;").replace("#include <color_fragment>", "diffuseColor.rgb = tone_ * mix(.4, 1., stuff_.w);").replace("#include <roughnessmap_fragment>", "float roughnessFactor = max(.2, stuff_.x);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = stuff_.y * .8;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += tone_ * tone_ * stuff_.z * 1.8;");
   };
   return m;
 };

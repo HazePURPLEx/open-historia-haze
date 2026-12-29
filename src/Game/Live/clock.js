@@ -53,9 +53,14 @@ export const slowTime = () => {
     if (before) void runLive(before); else void pauseLive();
   };
 };
+// (He can be off the way again before its speed has come, as when he points at the ground: then it goes slowly as soon as it has, or time would stand still.)
+let ways = 0;
+const offWay = () => { if (!ways && liveSpeed() === "way") void runLive("slow"); };
+onLive(offWay);
 export const wayTime = () => {
-  void runLive("way");
-  return { gone: tellWay, leave: () => { if (liveSpeed() === "way") void runLive("slow"); } };
+  let left = false;
+  ways += 1; void runLive("way");
+  return { gone: tellWay, leave: () => { if (left) return; left = true; ways -= 1; offWay(); } };
 };
 export const wayStops = () => (liveSpeed() ? "" : liveNow().why || "Time stopped.");
 export const passTime = async (to) => {
