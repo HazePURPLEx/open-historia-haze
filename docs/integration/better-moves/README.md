@@ -4,7 +4,7 @@
 
 ## For the owner
 
-People in the Editor now walk, stand, talk, sit at a table and hug like people. He said yes to the walk ("well done thats fine", 29 December). The other four were made the same way and wait for him to look. Two things are his to say: whether he wants an eating move (lifting a cup or a fork; there is none, and none was made), and whether this may be joined.
+People in the Editor now walk, stand, talk, sit at a table and hug like people. He said yes to the walk ("well done thats fine") and then to the other four ("looks great wonderful job"), both on 29 December. One thing is his to say: whether he wants an eating move (lifting a cup or a fork; there is none, and none was made).
 
 ## The five that look most stiff or wrong
 
