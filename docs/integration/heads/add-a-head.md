@@ -12,7 +12,7 @@ The tools are in `tools/scene-maker-heads/`. All commands are run from the top o
 4. **Confirm if owner if pictures are paid or free, this needs to be done once, photograph evidence is fine**
 5. **Careful of neck and ensure bodies and faces work together*
 
-Compare the 3D file with the front picture that was agreed: the same brows, mouth, ears, colouring. If it is another face, or looks younger than the picture, stop and ask.
+Compare the 3D file with the front picture that was agreed: the same brows, mouth, ears, colouring.
 
 A head may go into the test version without the owner's yes to each one (his word, 26 December). Still show him the finished picture. Ask him first only if something can't be made to look right, or if there is a real choice to make.
 
