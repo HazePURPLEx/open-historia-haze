@@ -25,7 +25,7 @@ const shines = (stuff, much, from = "") => {
 };
 const FROM = { console: "yellow", core: "violet", arms: "violet" };
 const stuffOf = async (name, more, much) => { const [map, normalMap, rough] = await Promise.all([loadPicture(`${name}-base`, true), ...(BARE.has(name) ? [] : [loadPicture(`${name}-nor`), loadPicture(`${name}-mr`)])]); return shines(new MeshStandardMaterial({ map, normalMap: normalMap || null, roughnessMap: rough || null, metalnessMap: rough || null, roughness: 1, metalness: 0.6, envMapIntensity: 1.2, ...more }), much, FROM[name]); };
-const LOOKS = { console: [{}, 2.6], core: [{ metalness: 0.75, envMapIntensity: 1.6 }, 1.5], lab: [{ metalness: 0.3 }, 0.15], cell: [{ metalness: 0.2 }, 0.5], wall: [{ metalness: 0.3 }, 1.6], jelly: [{ metalness: 0 }, 0.35], arms: [{ metalness: 0.15, roughness: 0.72, envMapIntensity: 0.9 }, 1.5], aura: [{ metalness: 0.4 }, 0.9] };
+const LOOKS = { console: [{}, 2.6], core: [{ metalness: 0.75, envMapIntensity: 1.6 }, 1.5], jump: [{ metalness: 0.55, envMapIntensity: 1.5 }, 1.5], lab: [{ metalness: 0.3 }, 0.15], cell: [{ metalness: 0.2 }, 0.5], wall: [{ metalness: 0.3 }, 1.6], jelly: [{ metalness: 0 }, 0.35], arms: [{ metalness: 0.15, roughness: 0.72, envMapIntensity: 0.9 }, 1.5], aura: [{ metalness: 0.4 }, 0.9] };
 // (These came with their colours only.)
 const BARE = new Set(["arms"]);
 // The core's crystal, its rings and its stones, each turning by itself: how fast, once round in so many seconds.

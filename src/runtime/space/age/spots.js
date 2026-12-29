@@ -11,8 +11,8 @@ import { sameDice } from "./galaxyShape.js";
 import { LILY_COAST, LILY_SEA } from "./lilyWorld.js";
 import { madeGround, seaLevel, seedOf } from "./madeGround.js";
 import { NOVA } from "./novaWorld.js";
-import { REEF, REEF_SHORE } from "./reefWorld.js";
 import { SPRINGS, SPRINGS_LANDS } from "./springsWorld.js";
+import { REEF, REEF_SHORE } from "./reefWorld.js";
 
 // `what`: the district that does a quarter more there.
 export const GOODS = Object.freeze({

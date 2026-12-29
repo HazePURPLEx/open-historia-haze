@@ -16,9 +16,9 @@ import { flatShape, flatStuff, shadowStuff, wildStuff } from "./stuff.js";
 
 // `tall`: how high they grow, in metres, from and to; `cell`: one at most in a square so wide; `reach`: how far off they are still drawn; `grove`: how wide a wood of them is, and `part` how full; `leans`: in the wind, in its own height;
 // `crooked`: how far from upright some stand; `glows`: how brightly, 1 as it came; `sunk`: how much of its height is under the ground; `varied`: they are of many builds;
-// `afar`: from how far off on it is drawn as a whole and no longer in its parts, and how far off it is still there like that, one in four: of a wood one sees from the air. (Only of what has such a shape: grown.js thingOf.)
 // `sheer`: how much of the Sun its leaves let through;
 // `tide`: it lives between the tides: how high over the water it stands, in metres, from and to (under 0: in a pool);
+// `afar`: from how far off on it is drawn as a whole and no longer in its parts, and how far off it is still there like that, one in four: of a wood one sees from the air. (Only of what has such a shape: grown.js thingOf.)
 // `bark`: how deep the bark one sees close by is, 0 for none; `trunk`: how wide it is where he walks, and `crown`: how high its middle and how wide it is, all in its own height.
 const PLANTS = Object.freeze({
   mushroom: { tall: [6, 14], cell: 19, reach: 700, grove: 190, part: 0.62, leans: 0.008, trunk: 0.08, crown: [0.72, 0.42] },

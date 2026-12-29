@@ -6,8 +6,8 @@
 
 import { GLASS, GLASS_SAID } from "./glassWorld.js";
 import { RED_SEA, RED_SEA_SAID } from "./redSea.js";
-import { REEF, REEF_SAID } from "./reefWorld.js";
 import { SPRINGS, SPRINGS_SAID } from "./springsWorld.js";
+import { REEF, REEF_SAID } from "./reefWorld.js";
 import { exoticKey } from "./exotic.js";
 import { farStar } from "./farStars.js";
 import { regionAt, spotOf, SUN } from "./galaxyShape.js";
