@@ -77,6 +77,7 @@ def sprig(length, bend, depth=0, side=1):
         for k in range(many):
             t = (k + 0.9) / (many + 0.7); i = int(t * n); side = -side; lines2, tips2 = sprig(length * (0.50 - 0.26 * t) * rng.uniform(0.85, 1.12), -side * rng.uniform(0.35, 0.95), depth + 1, side); b = a[min(i, n - 1)] + side * rng.uniform(0.60, 0.90); R = np.array([[np.cos(b), np.sin(b)], [-np.sin(b), np.cos(b)]]); lines += [(q[i] + l @ R.T, th) for l, th in lines2]; tips += [(q[i] + p_ @ R.T, s_) for p_, s_ in tips2]
     return lines, tips
+flare = lambda t: np.interp(t, [0.88, 0.93, 0.972, 0.990], [0.0008, 0.0014, 0.0036, 0.0050]) - 0.0008   # (her cuffs open a little)
 def sew(name, lines, tips, put_, pink=0.30):   # (put_(x, y, w) -> place, and off_(x, y))
     where, away = put_
     for l, th in lines:
@@ -138,10 +139,10 @@ for s, side in ((1, "L"), (-1, "R")):
     Rr = np.where(np.isnan(Rr), np.nanmedian(Rr), Rr); Rr = gaussian_filter(Rr, (1.2, 1.2), mode=("nearest", "wrap"))
     def on_arm(t_, x, w=0.0, o=o, axis_=axis_, Rr=Rr, fwd=fwd, out_=out_, LEN=LEN): t_, x, w = np.broadcast_arrays(*[np.asarray(v, float) for v in (t_, x, w)]); i = np.interp(t_, ts, np.arange(NT)); r_ = smooth_at(np.pad(Rr, ((0, 0), (3, 3)), mode="wrap"), [i, (x + np.pi) % (2 * np.pi) / (2 * np.pi) * NP + 3]) + w; c = np.stack([np.interp(t_, ts, axis_[:, k]) for k in range(3)], -1) + o["down"] * (np.maximum(t_ - ts[-1], 0) * LEN)[..., None]; return c + (fwd * np.cos(x)[..., None] + out_ * np.sin(x)[..., None]) * r_[..., None]
     off_arm = lambda t_, x: norm(on_arm(t_, x, 0.01) - on_arm(t_, x, 0)); name = f"sleeve{side}"; a3 = np.linspace(-np.pi, np.pi, 260, endpoint=False)
-    for t_, th in ((0.962, 0.0017), (0.858, 0.0015)): cord(name, on_arm(np.full(260, t_), a3, 0.0003), off_arm(np.full(260, t_), a3), th, closed=True); L_ = on_arm(np.full(260, t_ + (-0.017 if t_ > 0.9 else 0.017)), a3, 0.0010); pearls(name, along(np.r_[L_, L_[:1]], 0.0043), 0.0020)
-    wv = 5; w_ = 0.910 + 0.020 * np.sin(a3 * wv); cord(name, on_arm(w_, a3, 0.0003), off_arm(w_, a3), 0.0015, closed=True); x = (np.arange(2 * wv) + 0.5) / (2 * wv) * 2 * np.pi - np.pi; pearls(name, on_arm(0.910 - 0.012 * np.sin(x * wv), x, 0.0010), 0.0027, np.where((np.arange(2 * wv) % 3 == 0)[:, None], PINK, PEARL))
+    for t_, th in ((0.962, 0.0017), (0.858, 0.0015)): lift = flare(t_); cord(name, on_arm(np.full(260, t_), a3, 0.0003 + lift), off_arm(np.full(260, t_), a3), th, closed=True); t2 = t_ + (-0.017 if t_ > 0.9 else 0.017); L_ = on_arm(np.full(260, t2), a3, 0.0010 + flare(t2)); pearls(name, along(np.r_[L_, L_[:1]], 0.0043), 0.0020)
+    wv = 5; w_ = 0.910 + 0.020 * np.sin(a3 * wv); cord(name, on_arm(w_, a3, 0.0003 + flare(w_)), off_arm(w_, a3), 0.0015, closed=True); x = (np.arange(2 * wv) + 0.5) / (2 * wv) * 2 * np.pi - np.pi; pearls(name, on_arm(0.910 - 0.012 * np.sin(x * wv), x, 0.0010 + flare(0.910 - 0.012 * np.sin(x * wv))), 0.0027, np.where((np.arange(2 * wv) % 3 == 0)[:, None], PINK, PEARL))
     for m, to in ((30, "light"), (240, "fine")):   # (a clean cuff over the sleeve's end)
-        x = np.linspace(-np.pi, np.pi, m, endpoint=False); rr = [(0.835, -0.003), (0.838, 0.0006), (0.88, 0.0008), (0.93, 0.0008), (0.972, 0.0010), (0.985, 0.0012), (0.987, -0.0012), (0.95, -0.0022)]; p, g = grid(np.stack([on_arm(np.full(m, a), x, w + (0.0006 if to == "light" else 0)) for a, w in rr])); g = g[:, ::-1] if ((np.cross(p[g[:, 1]] - p[g[:, 0]], p[g[:, 2]] - p[g[:, 0]]) * (p[g].mean(1) - axis_[-1])).sum(1)[2 * m:6 * m].sum() < 0) else g
+        x = np.linspace(-np.pi, np.pi, m, endpoint=False); rr = [(0.835, -0.003), (0.838, 0.0006), (0.88, 0.0008), (0.93, 0.0014), (0.972, 0.0036), (0.990, 0.0050), (0.992, 0.0030), (0.95, -0.0004)]; p, g = grid(np.stack([on_arm(np.full(m, a), x, w + (0.0006 if to == "light" else 0)) for a, w in rr])); g = g[:, ::-1] if ((np.cross(p[g[:, 1]] - p[g[:, 0]], p[g[:, 2]] - p[g[:, 0]]) * (p[g].mean(1) - axis_[-1])).sum(1)[2 * m:6 * m].sum() < 0) else g
         if to == "fine": fine(name, p, g, "silk")
         else: X = np.zeros((len(p), len(BONES))); X[:, at["fore" + side]] = 1; piece(name, p, g, X)
     rad = float(np.median(Rr[NT // 2:])); 
@@ -159,7 +160,7 @@ for s, side in ((1, "L"), (-1, "R")):
 # --- shoes, of which one sees little more than the tips ---
 b = shod["shoes"]; bp = raised(b["P"], 1.0); q, g = lighter(bp, b["F"], 3000); piece("boots", q, g, None); fine("boots", bp, b["F"], "deep")
 JO = {**joints, **{k: J[k] for k in J if k.startswith(("upperleg01", "lowerleg01", "foot", "toe"))}}
-save = {"names": np.array(list(low)), "joints": json.dumps({k: list(map(float, v)) for k, v in JO.items()}), "bones": np.array(BONES), "sizes": json.dumps({"robe": 0.62, "under": 0.45, "girdle": 0.9, "strings": 0.9, "clasp": 1.2, "swags": 0.9, "sleeveL": 1.0, "sleeveR": 1.0, "handL": 0.62, "handR": 0.62, "boots": 0.35})}
+save = {"names": np.array(list(low)), "joints": json.dumps({k: list(map(float, v)) for k, v in JO.items()}), "bones": np.array(BONES), "sizes": json.dumps({"robe": 0.74, "under": 0.40, "girdle": 0.8, "strings": 0.7, "clasp": 1.2, "swags": 0.9, "sleeveL": 1.0, "sleeveR": 1.0, "handL": 0.62, "handR": 0.62, "boots": 0.22})}
 for to, tag in ((low, "low"), (high, "high")):
     for name, parts in to.items():
         n, Ps, Fs, S = 0, [], [], []
