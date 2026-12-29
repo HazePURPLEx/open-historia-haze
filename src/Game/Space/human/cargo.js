@@ -1,8 +1,8 @@
 /*! Open Historia — cargo as people leave it standing: crates, barrels and cases, some on a pallet with straps round them © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The pieces are the set "cargo" of parts/parts.js, out of the owner's own model. `cargo({ b, f, x, z, put, own })` belongs to one plot: b is seen from afar and f from near, `put` is quarters.js's or pad.js's, own(n) a number of its own from 0 to 1. Metres; angles go round as x and z do.
+// The pieces are the set "cargo" of parts/parts.js, out of the owner's own model. The two that are drawn here are crisp where a small piece of the model is soft. `cargo({ b, f, x, z, put, own })` belongs to one plot: b is seen from afar and f from near, `put` is quarters.js's or pad.js's, own(n) a number of its own from 0 to 1. Metres; angles go round as x and z do.
 import { KIND } from "../walk/shapes.js";
 
-const { metal, paint } = KIND, DARK = "#1c2229", GREY = "#6e757d", ORANGE = "#e8772e";
+const { metal, paint } = KIND, WHITE = "#e8eaec", STEEL = "#aeb4b9", PALE = "#7d868e", BELT = "#c25f22", DARK = "#1c2229", GREY = "#6e757d", ORANGE = "#e8772e";
 // How things stand together: [piece, along, across, turned, on what (metres up)]. "pallet" and "tall" are small crates strapped to a pallet, one or two high.
 const GROUPS = [
   [["crate-large", -3.1, 0.1, 0.05], ["crate-large", -0.5, -0.15, -0.12], ["crate-small", -0.45, -0.1, 0.4, 1.30], ["tall", 2.3, 0.2, 0.06], ["crates", 0.2, 1.9, 0.7], ["crate-small", 4.0, -0.7, 0.9]],
@@ -11,14 +11,34 @@ const GROUPS = [
   [["tank", -2.8, 0, 0.04], ["tank", -2.75, 1.65, -0.03], ["pallet", 0, 0.3, 0.12], ["crate-large", 2.6, 0.1, -0.1], ["crates", 2.55, 0.1, 0.25, 1.30], ["crate-small", 1.3, 1.9, 0.6]],
 ];
 
+/** A case one can lift by two, 0.94 by 0.84 metres and 0.71 high: painted metal with ribs, a lid held by four latches, guards on its corners worn bright, a handle at each end and one mark. `k` from 0 to 1 is its own; `wide` stretches it along. */
+export const smallCase = (b, f, x, z, turn, y = 0, k = 0, wide = 1) => {
+  const c = Math.cos(turn), s = Math.sin(turn), hex = k < 0.45 ? WHITE : PALE, box = (to, u, v, w, d, y0, y1, kind, own, r = 0) => to.box(x + c * u * wide - s * v, z + s * u * wide + c * v, w * wide, d, y + y0, y + y1, kind, own, { turn, luck: k, ...(r ? { r } : {}) });
+  box(b, 0, 0, 0.45, 0.4, 0.05, 0.475, paint, hex, 0.05); box(b, 0, 0, 0.435, 0.385, 0.475, 0.5, metal, DARK, 0.05); box(b, 0, 0, 0.455, 0.405, 0.5, 0.63, paint, hex, 0.05); box(b, 0, 0, 0.43, 0.38, 0.63, 0.665, paint, hex, 0.05); box(b, 0, 0, 0.36, 0.31, 0.665, 0.69, metal, DARK, 0.03);
+  for (const u of [-0.24, 0, 0.24]) box(f, u, 0, 0.075, 0.3, 0.69, 0.705, paint, hex); for (const u of [-0.3, 0.3]) box(b, u, 0, 0.06, 0.38, 0, 0.06, metal, DARK);
+  // (The guards, dark below and above, and a bright worn edge between them.)
+  for (const u of [-1, 1]) for (const v of [-1, 1]) { for (const [y0, y1] of [[0.03, 0.15], [0.54, 0.65]]) box(f, u * 0.413, v * 0.363, 0.055, 0.055, y0, y1, metal, DARK, 0.03); box(f, u * 0.418, v * 0.368, 0.042, 0.042, 0.15, 0.47, metal, STEEL, 0.03); }
+  for (const v of [-1, 1]) {
+    for (const u of [-0.30, -0.1, 0.1, 0.30]) box(f, u, v * 0.4, 0.018, 0.014, 0.1, 0.44, paint, hex); for (const y0 of [0.085, 0.43]) box(f, 0, v * 0.4, 0.36, 0.013, y0, y0 + 0.025, metal, STEEL);
+    for (const u of [-0.2, 0.2]) { box(f, u, v * 0.408, 0.05, 0.018, 0.4, 0.58, metal, DARK); box(f, u, v * 0.428, 0.028, 0.008, 0.42, 0.56, metal, STEEL); box(f, u, v * 0.436, 0.036, 0.008, 0.405, 0.43, metal, STEEL); }
+    box(f, 0, v * 0.402, 0.08, 0.004, 0.22, 0.36, paint, v > 0 ? ORANGE : DARK);
+  }
+  for (const u of [-1, 1]) { box(f, u * 0.45, 0, 0.006, 0.19, 0.2, 0.38, metal, DARK); for (const v of [-0.14, 0.14]) box(f, u * 0.47, v, 0.025, 0.018, 0.28, 0.32, metal, STEEL); box(f, u * 0.488, 0, 0.013, 0.155, 0.283, 0.317, metal, DARK); for (const v of [-0.27, 0.27]) box(f, u * 0.452, v, 0.012, 0.02, 0.1, 0.44, paint, hex); }
+};
+
+/** Two of them on each other, the upper one put down a little askew. */
+export const twoCases = (b, f, x, z, turn, y = 0, k = 0) => { smallCase(b, f, x, z, turn, y, 0.5 + k / 2, 1.35); smallCase(b, f, x + Math.cos(turn) * 0.1, z + Math.sin(turn) * 0.1, turn + 0.12 + k * 0.2, y + 0.7, k * 0.45); };
+
 export const cargo = ({ b, f, x, z, put, own }) => {
-  const piece = (name, px, pz, turn, y = 0) => put("cargo", name, px, pz, -turn, y ? { y } : {});
+  const piece = (name, px, pz, turn, y = 0) => (name === "crate-small" || name === "crates" ? (name === "crates" ? twoCases : smallCase)(b, f, x + px, z + pz, turn, y, own(Math.round(px * 7 + pz * 13 + y * 31))) : put("cargo", name, px, pz, -turn, y ? { y } : {}));
   // Small crates on a pallet of steel, `high` of them on each other, with two straps round them and their buckles.
   const pallet = (px, pz, turn, high = 1, k = 0) => {
     const c = Math.cos(turn), s = Math.sin(turn), at = (u, v) => [px + c * u - s * v, pz + s * u + c * v], box = (to, u, v, w, d, y0, y1, kind, hex) => { const [X, Z] = at(u, v); to.box(x + X, z + Z, w, d, y0, y1, kind, hex, { turn }); };
     for (const v of [-0.82, 0, 0.82]) box(b, 0, v, 1.04, 0.06, 0, 0.11, metal, DARK); for (let n = 0; n < 7; n += 1) box(b, -0.93 + n * 0.31, 0, 0.12, 0.92, 0.11, 0.15, metal, GREY);
     for (let y = 0; y < high; y += 1) for (const u of [-0.49, 0.49]) for (const v of [-0.44, 0.44]) { const n = k + y * 4 + u * 2 + v, [X, Z] = at(u, v); piece("crate-small", X, Z, turn + (own(n) < 0.5 ? 0 : Math.PI) + (own(n + 9) - 0.5) * 0.03, 0.15 + y * 0.71); }
-    const top = 0.15 + high * 0.715; for (const u of [-0.49, 0.49]) { for (const v of [-0.885, 0.885]) box(f, u, v, 0.028, 0.006, 0.1, top + 0.008, paint, ORANGE); box(f, u, 0, 0.028, 0.885, top, top + 0.008, paint, ORANGE); box(f, u, 0.9, 0.045, 0.022, 0.52, 0.66, metal, DARK); }
+    // (Each strap goes up one side, bends over the edges and comes down the other.)
+    const top = 0.165 + high * 0.71, line = [[-0.9, 0.1], [-0.875, 0.22], [-0.872, top - 0.1], [-0.862, top - 0.045], [-0.835, top - 0.012], [-0.79, top], [-0.4, top - 0.006], [0, top - 0.002], [0.4, top - 0.006], [0.79, top], [0.835, top - 0.012], [0.862, top - 0.045], [0.872, top - 0.1], [0.875, 0.22], [0.9, 0.1]];
+    for (const u of [-0.49, 0.49]) { f.sheet((m, t) => { const [v, y] = line[Math.round(m * (line.length - 1))], [X, Z] = at(u + (t - 0.5) * 0.06, v); return [x + X, y, z + Z]; }, line.length - 1, 1, paint, BELT, { both: true }); box(f, u, 0.89, 0.045, 0.022, 0.52, 0.66, metal, DARK); box(f, u, 0.915, 0.02, 0.012, 0.56, 0.72, metal, STEEL); }
   };
   // What came with one ship or one lorry, set down over eight metres along `turn`; `group`: which of them, or it draws one.
   const load = (px, pz, turn, k, group = Math.floor(own(k) * GROUPS.length)) => { const c = Math.cos(turn), s = Math.sin(turn); GROUPS[group].forEach(([name, u, v, a, y], n) => { const X = px + c * u - s * v, Z = pz + s * u + c * v, way = turn + a + (own(k + n + 3) - 0.5) * 0.12; if (name === "pallet" || name === "tall") pallet(X, Z, way, name === "tall" ? 2 : 1, k + n * 11); else piece(name, X, Z, way, y); }); };

@@ -2,7 +2,7 @@
 // Made by scripts/space-age/parts/make.mjs out of the owner's models (docs/integration/space-stations/README.md), in public/space-age/parts/. In metres, y up. Ten sets, each with one picture for all of its pieces, so that whatever is set down of it is one stuff:
 //
 //   "crates"   stand on the ground: the middle of a piece's foot is at 0
-//   "cargo"    seven of them once more, sharper and in the white, grey and orange of what people bring along
+//   "cargo"    five of them once more, sharper and in the white, grey and orange of what people bring along
 //   "gear"     five machines of the first set, the same way: a generator, an engine, a pipe, a barrier, a radar
 //   "neon"     stand on the ground too, and shine by themselves: a gate with a sheet of light in it, a wall as high as a chest, a low one to stand in a row, and a rack for weapons (its back at -z)
 //   "power"    one thing in two pieces, the power plant and its fire: power.js puts them together
