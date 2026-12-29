@@ -164,6 +164,7 @@ const NEW_UPDATES = [
       title: "People walk like people",
       items: [
         "People in the cities, harbours and ships of space walk naturally now: the leg they stand on straightens, the heel comes down first, and the arms swing by their sides.",
+        "They run like runners: a straight push from the back leg, the heels coming up behind, the arms bent and close to the body.",
         "Heavy people hold their hands clear of their hips, and when somebody stands about, their arms hang loose.",
         "Nobody loses their feet any more: wide trousers follow each leg, there is a leg under a long dress when somebody runs, and people stand on the raised paving by the towers, not in it.",
       ],
