@@ -6,7 +6,7 @@ import { PAVING } from "./paving.js";
 
 /** The colour of the street's lamps. */
 export const WARM = "vec3(1.,.62,.30)";
-const KINDS = `else if(k==${MADE.lead}.){c*=.72+.35*mid.r+.30*(wide.r-.5)+.12*(fine.r-.5);float s1=line(fract(q.x/2.6)-.5,.012);c*=1.-.25*s1*smoothstep(160.,20.,off);rough_=.85;bump_=.12;}
+export const KINDS = `else if(k==${MADE.lead}.){c*=.72+.35*mid.r+.30*(wide.r-.5)+.12*(fine.r-.5);float s1=line(fract(q.x/2.6)-.5,.012);c*=1.-.25*s1*smoothstep(160.,20.,off);rough_=.85;bump_=.12;}
 else if(k==${MADE.slate}.){float r_=q.y/.32,cl=q.x/.30+.5*mod(floor(r_),2.),row=fract(r_);c*=.78+.30*dice(floor(vec2(cl,r_)))*smoothstep(90.,15.,off)+.25*mid.r;c*=1.-.35*smoothstep(.16,.0,row)*smoothstep(70.,12.,off);c*=vec3(1.,.95,.86);rough_=.84;bump_=.1;}
 else if(k==${MADE.plain}.){c*=.88+.16*mid.r+.16*(wide.r-.5);c*=1.-.14*smoothstep(.45,.75,texture2D(grain,vec2(g.x*.13,g.y*.014)).r);rough_=.92;bump_=.35;
  if(worn>.5&&an.y<.5){float clay=smoothstep(.10,.22,max(vTint.r,max(vTint.g,vTint.b))-min(vTint.r,min(vTint.g,vTint.b)));vec3 a;vec2 b;float e;worked(g,0.,2.);a=skin;b=lies;e=dull;worked(g+luck*5.,1.,2.);a=mix(vec3(dot(a,vec3(.333))),a,.4);skin=mix(skin,mix(vec3(1.),a,.75)*mix(vec3(1.),mix(vec3(dot(skin,vec3(.333))),skin,.4),.30),clay);lies=mix(lies*.8,b*.8,clay);c*=mix(vec3(1.),skin,.9);lean+=lies*.6;bump_=.15;float foot=smoothstep(1.25,.05,q.y+.7*(mid.r-.5));c*=1.-.35*foot*step(q.y,4.);}}
