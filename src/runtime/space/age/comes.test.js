@@ -25,7 +25,7 @@ test("a warship of the Hurn comes so many years after his first region, once, an
 });
 
 test("a ship of his at their star meets them there", () => {
-  const now = run(world({ stars: { [STAR]: { seen: DAY } } }), 60); assert.equal(metOn(now), "2060-01-02"); assert.match(ageOf(now).told.find(({ id }) => id === "hurn").says, /beside your ship/);
+  const now = run(world({ stars: { [STAR]: { seen: DAY } } }), 60); assert.equal(metOn(now), "2060-01-02"); assert.match(ageOf(now).told.find(({ id }) => id === "hurn").says, /warships were round you/);
 });
 
 test("the numbers are his: another one counts, and one deleted takes it out", () => {
