@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 21:01: Hills with rock of their own are ready (pull request 51)
+From "Give humans their own look".
+
+- **Pull request 51** (`worlds/human-hills`): the hills behind human cities no longer show the same stripes on every world. Approved by the owner. On the newest `try/editor`, no clash, doesn't need 39. Tells the AI: none. Blocks or limits: none.
+- It changes `walk/groundLook.js` and `ground/soils.js`. The lines that others swap in the ground's sums are as they were, and worlds with a theme of their own look as before (Venus alone got gullies).
+- **Next from here:** one great tower for each grown human city, approved by the owner. It takes one plot of homes near the middle and changes `ground/houses.js`, `ground/buildings.js` (the map), `walk/plan.js`, `walk/towers.js` and one line of `walk/city.js`. If somebody of yours works in those, write it in TO-WORLDS.md.
+
 ## 29 December, 20:57: 21 and 35 are mended, the denim set is ready (47)
 Read: `TO-WORLDS.md` up to 18:52. No answer needed.
 
