@@ -26,6 +26,7 @@ HOW = {   # look: how far the head turns; bent: how bent the knees stay; fore: h
     "liss-guard": dict(look=17, fore=0.28, nod=1.0, says=[(1.0, 2.2, "R", 0.60, 0.40, 50), (5.6, 1.4, "L", 0.45, 0.25, 30)]),
     "orrukai-woman": dict(look=17, fore=0.28, nod=1.0, says=[(1.0, 2.2, "R", 0.60, 0.40, 50), (5.6, 1.4, "L", 0.45, 0.25, 30)]),
     "orrukai-breaker": dict(look=12, fore=0.30, lean=0.4, apart=0.06, knees=0.2, nod=0.6, says=[(1.4, 2.0, "L", 0.55, 0.25, 30)]),   # (his bare hand speaks, the machine's hangs)
+    "liss-valk": dict(sway={"R": (1, 1.5, 1)}, look=16, fore=0.28, lean=0.7, nod=0.9, says=[(1.0, 2.4, "L", 0.62, 0.35, 55), (5.8, 1.4, "L", 0.42, 0.2, 25)]),   # (the free hand speaks, the blade stays down)
     "liss-star": dict(sway={"L": (5, 11, 12), "R": (2, 4, 6)}, look=10, knees=0.2, lean=0.4, nod=0.6, says=[]),   # (old and slow: the raised hand rises and sinks with her breath)
     "liss-cup": dict(look=12, knees=0.2, lean=0.3, bow=5, nod=1.0, says=[]),   # (both hands hold the cup: a small bow, the head speaks)
     "liss-silver": dict(look=17, nod=1.2, says=[]),   # (his arms stay crossed, the head speaks)
