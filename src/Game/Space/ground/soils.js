@@ -18,7 +18,7 @@ const SOILS = Object.freeze({
   mars: soil("#9c4a28", "#c67a48", "#5a3226", "#6e4433"),
   moon: soil("#77757a", "#a3a09c", "#55555a", "#67666a", { airless: true }),
   mercury: soil("#75695f", "#a4978a", "#544a43", "#695e55", { airless: true }),
-  venus: soil("#a8763c", "#d0a060", "#7a5230", "#8a6038"),
+  venus: Object.freeze({ ...LIVING, ...themeOf("venus").soil }),
   ceres: soil("#5f5b56", "#837e77", "#46433f", "#56524e", { airless: true }),
   jupiter: soil("#685c50", "#8f8274", "#463e37", "#5c5248", { airless: true }),
   saturn: soil("#a06c2c", "#c89448", "#6c4820", "#7e5830"),

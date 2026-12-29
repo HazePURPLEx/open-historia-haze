@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Our own Venus from the owner's golden planet (public/venus/, runtime/space/age/worldThemes.js).
+  {
+    id: "2027-01-golden-venus",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Golden Venus",
+      items: [
+        "Venus is a world of burnt gold now. Its thick cloud is torn into long golden streaks, and the channels between them glow, brightest on its night side.",
+        "Those channels are really there. Fly down and they are rivers of golden lava between dark plates, and you can land beside them, get out and look.",
+        "Once you cool Venus down, the fire goes out, and it can turn green as before.",
+      ],
+    }],
+  },
   // The giants of other stars wear whirls in the colours of their own bands (Game/Space/world/windsGl.js).
   {
     id: "2027-01-storms-on-the-giants",

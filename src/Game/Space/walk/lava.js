@@ -1,10 +1,10 @@
 /*! Open Historia — lava, as it lies between the plates of a molten world © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Its skin cools to black rafts that drift, and where they part one sees how hot it is below. It lights itself. BURNT is what the ground beside it looks like (groundLook.js), HOT the colour of a heat from 0 to 1.
-import { MeshStandardMaterial } from "three";
+import { Color, MeshStandardMaterial } from "three";
 import { FAR, SKY } from "./air.js";
 import { OVER } from "./stuff.js";
 
-export const HOT = `vec3 hot(float t){return mix(mix(vec3(.10,.004,.0),vec3(1.,.10,.008),smoothstep(0.,.45,t)),vec3(1.,.56,.13),smoothstep(.4,1.,t))*(.15+3.2*t*t);}
+export const HOT = `uniform vec3 ember,blaze;vec3 hot(float t){return mix(mix(ember*vec3(.10,.04,.0),ember,smoothstep(0.,.45,t)),blaze,smoothstep(.4,1.,t))*(.15+3.2*t*t);}
 vec2 torn_(vec2 p){return fract(sin(vec2(dot(p,vec2(127.1,311.7)),dot(p,vec2(269.5,183.3))))*43758.5453);}
 // How far a place is from where two plates meet, in the size of a plate; and which plate it is.
 vec2 plates(vec2 p){vec2 i=floor(p),f=fract(p),to=vec2(0.),by=vec2(0.);float best=9.,edge=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 b=vec2(float(x),float(y)),r=b+.15+.7*torn_(i+b)-f;float d=dot(r,r);if(d<best){best=d;to=r;by=b;}}for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 b=by+vec2(float(x),float(y)),r=b+.15+.7*torn_(i+b)-f;if(dot(to-r,to-r)>1e-5)edge=min(edge,dot(.5*(to+r),normalize(r-to)));}return vec2(edge,torn_(i+by).x);}`;
@@ -15,9 +15,12 @@ export const BURNT = `{vec3 rock_=c;float up_=vDry+.30*(fine.r-.5)+.10*(tiny.r-.
   lit_=max(seam*(.35+.45*fine.g)*smoothstep(0.,.3,up_+.2),smoothstep(.17,-.03,up_)*(.16+.62*smoothstep(.40,.60,fine.r*.4+mid.g*.3+tiny.g*.3))*smoothstep(.22,.08,steep));
   c=mix(c,rock_,bare);wet_=0.;}`;
 
+/** The colour of a world's lava, dull and at its hottest, for `all` (scene.js): red and orange, or its theme's own. */
+export const emberOf = (theme) => { const [low, high] = theme?.bog?.ember || [[1, 0.1, 0.008], [1, 0.56, 0.13]]; return { ember: { value: new Color(...low) }, blaze: { value: new Color(...high) } }; };
+
 /** `all`: what everything there is drawn with (scene.js). Each point of its shape has `over`: how deep it is there, in metres. */
 export const lavaStuff = (all) => {
-  const m = new MeshStandardMaterial({ roughness: 0.7, metalness: 0, transparent: true, ...OVER });
+  const m = new MeshStandardMaterial({ roughness: 0.95, metalness: 0, transparent: true, ...OVER });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float over;varying vec3 vAt;varying float vOver;").replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;vOver=over;");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt;varying float vOver;uniform sampler2D grain;${SKY}${FAR}${HOT}`)

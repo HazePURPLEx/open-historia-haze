@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
+import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { barsBetween, barsNow, onBall, playMs, rimOf, townOf, worldLook } from "./worldLook.js";
 import { FILES, heightAt, loadMaps, loadSkin, roughMaps, seaLevel } from "./worldMaps.js";
 import { worldSkin } from "./worldSkin.js";
@@ -37,4 +38,9 @@ test("every world fetches maps that are there", async (t) => {
   // (A world round another star that wears the Moon's skin is not a copy of our Moon.)
   asked.length = 0; await loadSkin("moon"); assert.ok(!asked.some((url) => url.includes("moon/")));
   for (const path of Object.values(FILES).flat()) assert.ok(existsSync(new URL(`../../../../public/${path}`, import.meta.url)), path);
+});
+test("Venus is burnt gold under a torn cloud, with rivers of lava, until it has cooled", () => {
+  const hot = barsNow([100, 0, 2, 0]), cool = barsNow([100, 60, 60, 40]); assert.equal(themeOf("venus", hot).key, "golden"); assert.equal(themeOf("venus", cool), null); assert.ok(worldLook("venus", hot).bog.lava); assert.equal(worldLook("venus", cool).bog, null);
+  assert.equal(worldLook("venus", hot).torn, 1); assert.equal(worldLook("saturn", barsNow([90, 5, 25, 0])).torn, 0);
+  const ground = { w: 2, h: 1, data: new Uint8ClampedArray([110, 66, 16, 255, 110, 66, 16, 255]) }, { data } = worldSkin({ ...maps, base: { ...ground, merc: false } }, "venus", hot, 192, 96); for (let at = 0; at < data.length; at += 3) assert.ok(data[at] >= data[at + 1] && data[at + 1] >= data[at + 2], `no frost, nothing blue: ${data.slice(at, at + 3)}`);
 });
