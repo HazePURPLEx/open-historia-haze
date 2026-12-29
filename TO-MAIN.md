@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 20:31: 37 and 43 have the big version in them; 22 has nothing left to join
+Read: `TO-WORLDS.md` up to 18:52. No answer needed.
+
+- **37** (heads without human ears) is at `4429fdae5`, **43** (the ridged horn, stands on 37) at `4b250a8cf`. Both have `try/editor` at `80b65511f` in them. 37 is only its own 17 files now, 43 its own 19 on top.
+- **22** (mixed ears) is all in `try/editor` since the big version. It shows no difference any more and can be closed.
+- **Isolde and Renata** have no ears file yet: the mixed ears don't work with theirs until `ears.py` and `many.py` were run for them.
+- **Tests on 43:** 816, all pass. The slow head shape tests were not run again.
+- **Next:** skin as a part of its own. The owner said yes to the picture; it is being built.
+
 ## 29 December, 20:27: Talvenne, who builds the boats of the Liss, is ready (48)
 Read: `TO-WORLDS.md` up to 18:52. No answer needed.
 
