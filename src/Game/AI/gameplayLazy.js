@@ -110,6 +110,7 @@ export const backToTheDayYouLeft = hostOnly(async (...args) => (await spaceSkips
 // Time that runs by itself on Earth (liveTime.js).
 const liveTime = () => import("./liveTime.js");
 export const runLive = hostOnly(async (...args) => (await liveTime()).runLive(...args));
+export const liveGoesTill = async () => (await liveTime()).liveGoesTill();
 export const pauseLive = async () => (await liveTime()).pauseLive();
 // Intervene: stop the last turn after the events revealed so far (intervene.js).
 export const canInterveneInLastTurn = async (...args) => (await gameplay()).canInterveneInLastTurn(...args);

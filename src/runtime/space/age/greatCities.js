@@ -14,8 +14,9 @@ const CITIES = Object.freeze({
   kessari: Object.freeze({ name: "the round city of the Kessari", into: "Walk into the city" }),
   naiun: Object.freeze({ name: "the city of the Naiun", into: "Walk into the city" }),
   velune: Object.freeze({ name: "the town of the Velune", into: "Walk into the town" }),
+  green: Object.freeze({ name: "the town of the green Liss", into: "Walk into the town" }),
 });
-const MOST = 16;
+const MOST = 24;
 
 /** The city on a world, as he knows it on a day: { people, name, into }, or null. */
 export const cityOn = (world, place, date) => {

@@ -8,13 +8,15 @@
 //   passTime(date)     → { date, why }: the days up to that one go by as fast as they can be worked out (a flight). It ends sooner where time stops by itself,
 //                      and `why` says what for, "" once it is there. For `date`, an order may stand that the days begin with, and that says how long they
 //                      take: (world, when) → { world, due } or { problem }. One that takes no day is given back, { set }, for its screen to write
+//   sendOff(order, speed)   he sends a ship on the map (Space/SpaceMap.jsx). The days on the screen are written down first, so that it sets off from where he sees it; `order()` gives the day it is there, or "".
+//                      Time that stood still goes till then, at `speed()`, and stands again; time that went goes on as it did
 //   wayTime()          → { gone(days), left(), leave() }: he steers a way himself (Space/fly/system), and the days of it go by as he covers them; `left`: those told of that haven't gone by yet. After it an hour is a minute again.
 //                      Time can still stop by itself for what needs him: `wayStops()` says what for then, "" while it goes
 //   holdTime(), goOn() time stands still while a menu, a map or a talk is open over the flight or the walk. Counted: two that hold it both have to let go
 //   pauseTime(), letTimeGo()   his own pause there, and on again
 import { useSyncExternalStore } from "react";
 import { getRuntimeValue } from "../../runtime/runtimeStore.js";
-import { pauseLive, runLive } from "../AI/gameplayLazy.js";
+import { liveGoesTill, pauseLive, runLive } from "../AI/gameplayLazy.js";
 import { heldNow, holdLive, liveNow, liveSpeed, onLive, partOfDay, tellPart, tellWay, wayLeft } from "./liveClock.js";
 
 const saved = () => String(getRuntimeValue("game")?.gameDate ?? "").slice(0, 10);
@@ -62,6 +64,11 @@ export const wayTime = () => {
   let left = false;
   ways += 1; void runLive("way");
   return { gone: tellWay, left: wayLeft, leave: () => { if (left) return; left = true; ways -= 1; offWay(); } };
+};
+export const sendOff = async (order, speed = () => "play") => {
+  let goes = liveSpeed(); const till = goes ? await liveGoesTill() : ""; if (goes) await pauseLive(); if (goes === "slow" && !inside) goes = "";
+  const due = (await order()) || ""; if (heldNow()) return;
+  if (goes) void runLive(goes, { until: till && due > till ? due : till > saved() ? till : "" }); else if (due > saved()) void runLive(speed(), { until: due });
 };
 export const wayStops = () => (liveSpeed() ? "" : liveNow().why || "Time stopped.");
 export const passTime = async (to) => {

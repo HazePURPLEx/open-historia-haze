@@ -16,7 +16,7 @@ import { flatShape, flatStuff, wildStuff } from "./stuff.js";
 
 // `tall`: how high they grow, in metres, from and to; `cell`: one at most in a square so wide; `reach`: how far off they are still drawn; `grove`: how wide a wood of them is, and `part` how full; `leans`: in the wind, in its own height;
 // `crooked`: how far from upright some stand; `glows`: how brightly, 1 as it came; `sunk`: how much of its height is under the ground; `varied`: they are of many builds;
-// `trunk`: how wide it is where he walks, and `crown`: how high its middle and how wide it is, all in its own height.
+// `bark`: how deep the bark one sees close by is, 0 for none; `trunk`: how wide it is where he walks, and `crown`: how high its middle and how wide it is, all in its own height.
 const PLANTS = Object.freeze({
   mushroom: { tall: [6, 14], cell: 19, reach: 700, grove: 190, part: 0.62, leans: 0.008, trunk: 0.08, crown: [0.72, 0.42] },
   cone: { tall: [8, 20], cell: 23, reach: 800, grove: 230, part: 0.55, leans: 0.010, trunk: 0.13, crown: [0.6, 0.3] },
@@ -33,6 +33,18 @@ const PLANTS = Object.freeze({
   orb: { tall: [1.6, 2.6], cell: 7.5, reach: 230, grove: 80, part: 0.55, leans: 0.03, trunk: 0.34, crown: null },
   fingers: { tall: [1, 2], cell: 5.5, reach: 170, grove: 60, part: 0.5, leans: 0.05, trunk: 0.34, crown: null },
   crystals: { tall: [0.8, 1.6], cell: 6, reach: 170, grove: 55, part: 0.45, leans: 0.002, trunk: 0.45, crown: null },
+  lglobe: { tall: [6, 18], cell: 13, reach: 700, grove: 210, part: 0.8, leans: 0.012, trunk: 0.03, crown: [0.72, 0.4], bark: 0, glows: 1.6 },
+  lcrook: { tall: [2, 5], cell: 11, reach: 380, grove: 100, part: 0.62, leans: 0.016, trunk: 0.05, crown: null, bark: 0, glows: 1.6 },
+  lmoss: { tall: [0.35, 1], cell: 7, reach: 260, grove: 70, part: 0.6, leans: 0, trunk: 0.9, crown: null, bark: 0, glows: 1.5 },
+  rtable: { tall: [7, 19], cell: 25, reach: 900, grove: 240, part: 0.8, leans: 0, trunk: 0.13, crown: [0.86, 0.62], bark: 0 },
+  rfan: { tall: [4, 13], cell: 16, reach: 700, grove: 150, part: 0.62, leans: 0.006, trunk: 0.06, crown: [0.5, 0.42], bark: 0 },
+  rhorn: { tall: [1.6, 4], cell: 9, reach: 420, grove: 90, part: 0.6, leans: 0, trunk: 0.5, crown: null, bark: 0 },
+  rpipes: { tall: [3, 7], cell: 21, reach: 500, grove: 120, part: 0.45, leans: 0, trunk: 0.3, crown: null, bark: 0 },
+  rdome: { tall: [0.9, 3.2], cell: 13, reach: 520, grove: 110, part: 0.5, leans: 0, trunk: 0.95, crown: null, bark: 0 },
+  ember: { tall: [1.3, 2.6], cell: 7, reach: 300, grove: 80, part: 0.42, leans: 0.012, trunk: 0.14, crown: null, bark: 0, glows: 1.2 },
+  inferno: { tall: [2.6, 4.2], cell: 95, reach: 420, grove: 300, part: 0.4, leans: 0.004, trunk: 0.28, crown: null, bark: 0, glows: 0.8, sunk: 0.02 },
+  lily: { tall: [2.6, 5.2], cell: 12, reach: 420, grove: 110, part: 0.42, leans: 0.012, trunk: 0.08, crown: null, bark: 0, glows: 1.5, sunk: 0.03 },
+  quantum: { tall: [1, 2.2], cell: 11, reach: 320, grove: 70, part: 0.4, leans: 0, trunk: 0.55, crown: null, bark: 0, glows: 1.5, sunk: 0.12 },
   maw: { tall: [1.9, 2.5], cell: 17, reach: 260, grove: 100, part: 0.42, leans: 0.01, trunk: 0.3, crown: null },
 });
 // How thick all of it stands on each kind of world.
@@ -56,6 +68,7 @@ const EVERY = 58, DOWN = 11, WARNED = 9, ROUND = Object.freeze({ wide: 34, high:
 // What shines by night lights what stands beside it: its colour (that of what glows in its pictures), how strongly and how far for each metre it is high, and how high up in it the light is. LIGHTS of them at a time, the nearest.
 const SHINES = Object.freeze({
   mushroom: ["#96ff5b", 35, 2.4, 0.5], cone: ["#ff9a7a", 25, 2, 0.45], jelly: ["#91ccff", 35, 2.2, 0.55], tshelf: ["#33acff", 35, 2.3, 0.4], tspike: ["#897cff", 25, 2, 0.5], tbulb: ["#517cff", 25, 2.1, 0.5], tplum: ["#bf63ff", 25, 2.1, 0.5], tbud: ["#ff4a2e", 15, 1.8, 0.55],
+  lglobe: ["#d6f59a", 16, 2.2, 0.72], lcrook: ["#d6f59a", 14, 3, 0.55], lmoss: ["#d6f59a", 16, 5, 1.3],
   egg: ["#ff4b95", 8, 2.6, 1.15], orb: ["#2dd8ff", 16, 3.4, 1.2], fingers: ["#ff4333", 16, 3.6, 1.2], crystals: ["#2ed5ff", 20, 4.2, 1.25],
 });
 const LIGHTS = 6, LIT = 38;
@@ -76,7 +89,8 @@ const setDown = (shape, material, room, shade) => {
 };
 // (The same shape with numbers of its own for each one of them, without keeping it twice.)
 const alike = (shape) => { const g = new BufferGeometry(); for (const [name, one] of Object.entries(shape.attributes)) g.setAttribute(name, one); g.setIndex(shape.index); return g; };
-const blobStuff = () => new ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -30, uniforms: { much: { value: 0.5 } }, vertexShader: "varying vec2 q;void main(){q=position.xz;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}", fragmentShader: "varying vec2 q;uniform float much;void main(){float r=length(q);gl_FragColor=vec4(0.,0.,0.,much*smoothstep(1.,.15,r));}" });
+/** The soft dark round under a body that goes about: one InstancedMesh of flat rounds, `much` dark in their middle. */
+export const blobStuff = () => new ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -30, uniforms: { much: { value: 0.5 } }, vertexShader: "varying vec2 q;void main(){q=position.xz;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}", fragmentShader: "varying vec2 q;uniform float much;void main(){float r=length(q);gl_FragColor=vec4(0.,0.,0.,much*smoothstep(1.,.15,r));}" });
 
 /** `all`: what the rest of the picture is drawn with (walk/scene.js); `place`: which world; `bars`: its four, 0 to 1. Put `group` in the scene; it fills as the files come, and `ready` says when it has them all. */
 export const createWild = ({ all, place, bars }) => {
@@ -84,7 +98,7 @@ export const createWild = ({ all, place, bars }) => {
   // (In a drowned land some of the trees stand in the pools, and the animals wade; nobody comes nearer to lava than this.)
   const bog = themeOf(place, bars)?.bog, wades = bog ? (bog.lava ? 0.6 : -0.3) : 0; let ready = false, gone = false, wood = null, blobs = null;
   let land = { height: () => 0, sea: () => -1e9, keepOff: () => 1e9, green: null, seed: 0 }, hole = null, last = null, busy = true, seconds = 0, looks = 0; const him = { x: 0, z: 0 };
-  const water = (x, z) => (typeof land.sea === "function" ? land.sea(x, z) : land.sea), steep = (x, z, y) => Math.hypot(land.height(x + 2.5, z) - y, land.height(x, z + 2.5) - y) / 2.5, open = (rows) => (hole ? rows.filter(({ x, z, r }) => Math.hypot(x - hole.x, z - hole.z) > hole.r + r * 0.8) : rows);
+  const water = (x, z) => (typeof land.sea === "function" ? land.sea(x, z) : land.sea), steep = (x, z, y) => Math.hypot(land.height(x + 2.5, z) - y, land.height(x, z + 2.5) - y) / 2.5, open = (rows) => (hole ? rows.filter(({ x, z, r }) => Math.hypot(x - hole.x, z - hole.z) > hole.r + r * 1.15) : rows);
   const grove = (x, z, wide, n) => step(0.44 - lush, 0.62 - lush, cloudy(x / wide + salt * 0.37 + land.seed * 0.71, z / wide - salt * 0.19, 11 + n, 3));
 
   // --- Where they stand
@@ -213,7 +227,7 @@ export const createWild = ({ all, place, bars }) => {
 
   const bring = async () => {
     const some = (list) => Promise.all(list.map((one) => bringThing(one).catch((error) => { console.warn("[wild]", error); return null; }))), kinds = firs ? firKinds(place) : [], [rooted, going, trees, sheet] = await Promise.all([some(its.plants.map(({ key }) => key)), some(its.beasts.map(({ key }) => key)), some(kinds.map((n) => `fir${String(n + 1).padStart(2, "0")}`)), firs ? bringFlat().catch(() => null) : null]); if (gone) return;
-    for (const it of rooted) if (it) { const { name } = it, how = { ...PLANTS[name], ...its.grows?.[name] }, maw = name === "maw", stuff = wildStuff(all, it, { night, wind: how.leans, kind: maw ? "maw" : "", bark: how.crown ? 1 : 0.4, dye, glows: how.glows ?? 1 }), one = { name, it, how, moods: new Map() }; one.sets = [14, 72, Math.min(900, Math.round(4.5e5 / (it.fine[2].index.count / 3)))].map((room, n) => { const shape = maw ? alike(it.fine[n]) : it.fine[n], set = setDown(shape, stuff, room, n < 2); if (maw) { set.state = new InstancedBufferAttribute(new Float32Array(room * 2), 2); shape.setAttribute("state", set.state); } held.push(set.mesh); group.add(set.mesh); return set; }); held.push(stuff); plants.push(one); }
+    for (const it of rooted) if (it) { const { name } = it, how = { ...PLANTS[name], ...its.grows?.[name] }, maw = name === "maw", stuff = wildStuff(all, it, { night, wind: how.leans, kind: maw ? "maw" : "", bark: how.bark ?? (how.crown ? 1 : 0.4), dye, glows: how.glows ?? 1 }), one = { name, it, how, moods: new Map() }; one.sets = [14, 72, Math.min(900, Math.round(4.5e5 / (it.fine[2].index.count / 3)))].map((room, n) => { const shape = maw ? alike(it.fine[n]) : it.fine[n], set = setDown(shape, stuff, room, n < 2); if (maw) { set.state = new InstancedBufferAttribute(new Float32Array(room * 2), 2); shape.setAttribute("state", set.state); } held.push(set.mesh); group.add(set.mesh); return set; }); held.push(stuff); plants.push(one); }
     for (const it of going) if (it) {
       const { name } = it, dyed = its.owns ? null : dye, how = BEASTS[name], { long } = its.beasts.find(({ key }) => key === name), size = it.high.clone().sub(it.low), one = { name, it, how, actors: [] }, breathes = name === "lava", skin = () => { const stuff = wildStuff(all, it, { night, kind: breathes || name === "wyvern" ? name : its.owns ? "cold" : "", many: false, dye: dyed }); held.push(stuff); return stuff; }, shared = it.bones && !breathes && skin();
       for (let n = 0; n < (how.herd ? how.herd * 2 : how.hunts ? 2 : POOL); n += 1) { const k = (long * (0.85 + 0.3 * hash(n, salt, 41))) / Math.max(size.x, size.y, size.z), holds = new Group(), inner = new Group(), actor = { long: k * size.z, wide: (k * size.x) / 2, deep: (k * size.z) / 2, k, holds, row: null }; if (it.bones) { actor.gait = createGait(name, it.bones); const own = shared || skin(); if (breathes) { actor.breath = own.userData.moves; actor.breath.value = n * 1.7; } actor.mesh = new SkinnedMesh(it.fine[0], own); inner.add(actor.gait.root); } else { const stuff = wildStuff(all, it, { night, kind: name, many: false, dye: dyed }); held.push(stuff); actor.moves = stuff.userData.moves; actor.moves.value = n * 7; actor.mesh = new Mesh(it.fine[0], stuff); }
