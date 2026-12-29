@@ -66,6 +66,8 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - "Your research has found Industry, step 4, Living, step 1, Industry, step 3 and 8 more": commas inside and between.
 - Trust, level 5: "Loans and mortgages cost 50% less" and, as its extra, "Loans and mortgages at half the interest". Twice the same.
 
+- **Your month:** "Where you were: London, 19 days" and in the same list "Copperfield Software, 21 days"; in other months 24 days for 20, and 22 for 30. The firms are counted by weeks, and a player reads it as a mistake.
+
 ### 11. Labels under or over other things in Space (3)
 - A moving fleet's card lies over the fleet's own name on the map (First Fleet, the Sun's system).
 - "To Proxima Centauri d, there in 5 months" is cut by the top of the screen and lies behind the date.
@@ -134,11 +136,15 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **Did (B):** "1 turn can be undone" stood there on 2 January 2041. Stopped the Earth, lived on to 2058, "Back to the day you left", "Yes, take it all back".
 - **Happened:** all came back exactly (see below), but nothing can be undone any more.
 
-### 26. The rule for adults no longer says "18 or over" (2)
-- **Seen on `8dcf5801e`**, while looking into the four failing tests in `foundPeople`, `rules` and `skipNights`. They fail because two commits of 28 December (`2f24b9dbd`, `356236c4a`) reworded what the AI is told, and the tests and the list of rules hold the old words. Nothing in the game is broken by it.
-- **But:** the new rule says "a over 18 rule ... for romance linked to the player". It doesn't say 18 or over, says nothing about two other people of the story, and no longer names an uncertain age or somebody who looks or acts like a child. The game's own check (`sceneGate`) still turns away anyone under 18.
-- **The page of rules** shows sentences the game no longer sends, until `node scripts/rules/build.mjs` is run, with the new words put in `scripts/rules/fixed.mjs` as well.
+### 26. The list of rules is behind the rules themselves (3)
+- **Seen on `8dcf5801e`**, while looking into the four failing tests in `foundPeople`, `rules` and `skipNights`. They fail because two commits of 28 December (`2f24b9dbd`, `356236c4a`) reworded what the AI is told, and the tests and the list still hold the old words. The new words are the owner's own; they aren't to be changed in code.
+- **Happened:** the page of rules lists sentences the game no longer sends as they stand there. `node scripts/rules/build.mjs` mends it, with the new words put in `scripts/rules/fixed.mjs` as well: otherwise a scenario could delete the line for nights in a skip (tried).
 - Told to the main team in full in `TO-MAIN.md`.
+
+### 27. Research is paid first, and then a bill stays unpaid (2)
+- **Did (A, 1 to 31 March and 22 August to 21 September 2016):** four small firms, Rocketry under way at "Normal", skipped a month.
+- **Happened:** the month says "Space research -£13,699" and also "Bills you couldn't pay £729". In such a month the "+6 Trust, every bill paid" is missing. The research page says that it only goes on "on every day you can pay for", and nothing says that it takes the money for the bills.
+- **Expected:** bills first and research from what is left, or a word about it where research is chosen.
 
 ## Not the game: the tools
 - `make-game.mjs` doesn't take over the money of the script's player (`person.values.fortune`), so the game of 2041 opens with £2,052. It also says the base has to be begun as "Alex Carter", but `play-money.mjs` plays under another name.
