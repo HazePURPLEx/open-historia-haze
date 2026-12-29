@@ -17,11 +17,12 @@ const WHY_THEM = Object.freeze({
   short: (it, good) => `They go short of ${good}, and ${it} have enough`, ended: (it) => `${it.replace(/^t/, "T")} let a treaty go`, attacked: (it) => `${it.replace(/^t/, "T")} attacked them`, taken: (it) => `${it.replace(/^t/, "T")} took a region of theirs`,
 });
 const FOR = Object.freeze({ people: "food", building: "metal", ships: "fuel" });
+const BAD = Object.freeze({ people: "A bad harvest this year", building: "Mines fell in this year", ships: "A fire in the works this year" });
 const priceWord = (price) => (price >= 150 ? "very dear" : price >= 115 ? "dear" : price <= 70 ? "very cheap" : price <= 88 ? "cheap" : "the usual price");
 
 function Good({ one, nameOf }) {
   const with_ = [one.buys.length && `bought from ${one.buys.map(nameOf).join(" and ")}`, one.sells.length && `sold to ${one.sells.map(nameOf).join(" and ")}`].filter(Boolean).join(", ");
-  return <div className="oh-space-line"><span>{one.name}<em className="oh-people-till">{`${priceWord(one.price).replace(/^./, (first) => first.toUpperCase())} there${with_ ? `, ${with_}` : ""}`}</em></span><b data-short={one.short ? "" : undefined}>{one.short ? `Short for ${one.short === 1 ? "a month" : `${many(one.short)} months`}` : one.months < 1 ? "Less than a month in store" : `${many(Math.floor(one.months))} ${Math.floor(one.months) === 1 ? "month" : "months"} in store`}</b></div>;
+  return <div className="oh-space-line"><span>{one.name}<em className="oh-people-till">{`${priceWord(one.price).replace(/^./, (first) => first.toUpperCase())} there${with_ ? `, ${with_}` : ""}${one.bad ? `. ${BAD[one.key]}` : ""}`}</em></span><b data-short={one.short ? "" : undefined}>{one.short ? `Short for ${one.short === 1 ? "a month" : `${many(one.short)} months`}` : one.months < 1 ? "Less than a month in store" : `${many(Math.floor(one.months))} ${Math.floor(one.months) === 1 ? "month" : "months"} in store`}</b></div>;
 }
 
 function War({ world, war, date, names, go }) {

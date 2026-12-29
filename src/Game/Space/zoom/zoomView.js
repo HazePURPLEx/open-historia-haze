@@ -23,9 +23,11 @@ import { homeBars, typeOf } from "../world/worldTypes.js";
 import { plotsWithin } from "../../../runtime/space/age/plots.js";
 import { discSeen } from "./bend.js";
 import { C, CELL, HALF_LENS, NEARBY, NEAR_STARS, NOVA_SUN, REACH, S, STAR, SYSTEM, THE_SUN, clamp, inGalaxy, landing, ln, lowest, mix, outOf, outwards, seenAt, smooth, spotUnder, starsOfSquare, wholeWorld } from "./levels.js";
+import { finished } from "../world/moltenMaps.js";
 import { madeMaps, seedOf } from "./madeMaps.js";
 import { isSimulationBusy } from "../../AI/simulationStatus.js";
 import { createPace, lookNow, onLook } from "../lighter.js";
+import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { ringsOf } from "../ground/land.js";
 import { LOOKS } from "../ground/near.js";
 import { shareOn } from "../ships/formation.js";
@@ -49,7 +51,9 @@ const LARGE = { red: 0.62, orange: 0.82, yellow: 1, white: 1.35, dead: 0.3, gian
 // (Round one of the truly large ones its worlds go further out, so that none is inside it.)
 const pathsOf = (look) => { const inner = Math.max(REACH * 0.2, largeOf(look) * 1.75); return { inner, wide: Math.max(REACH * 0.8, REACH * 1.25 - inner) }; };
 // The rings a giant may have: wide and bright, thin and dusty, a few narrow ones far out, or close in. [their colour, from, to, how thick].
-const RINGS = [[[0.86, 0.78, 0.62], 1.34, 2.3, 1.05], [[0.62, 0.56, 0.5], 1.5, 2.15, 0.45], [[0.72, 0.8, 0.86], 1.85, 2.3, 0.9], [[0.8, 0.6, 0.44], 1.34, 1.8, 1]];
+// (What the moon of a giant is like before its own skin is ready: the colour that skin has on the whole.)
+const MOONS = { titan: [0.89, 0.68, 0.37], callisto: [0.4, 0.35, 0.31], ganymede: [0.5, 0.45, 0.4], silver: [0.48, 0.56, 0.62], slate: [0.3, 0.4, 0.51], lilac: [0.49, 0.45, 0.58], cream: [0.68, 0.59, 0.52] };
+const RINGS = [[[0.86, 0.78, 0.62], 1.34, 2.3, 1.05], [[0.62, 0.56, 0.5], 1.5, 2.15, 0.62], [[0.72, 0.8, 0.86], 1.85, 2.3, 0.9], [[0.8, 0.6, 0.44], 1.34, 1.8, 1]];
 const EARTH = { air: 0.72, warmth: 0.94, water: 1, life: 0 };
 const ORDER = ["mercury", "venus", "earth", "mars", "ceres", "jupiter", "saturn", "uranus", "neptune", "pluto"];
 // A giant has no ground: whoever goes down there goes to its largest moon, which goes round it here. Both are one place to the game (`place`).
@@ -83,7 +87,7 @@ const ofStar = (star, homes) => {
     return { key: row.key, place: row.key, name: row.name, skin: row.skin, says: `${row.says} ${row.about}`, kind: row.kind, size: giant ? 0.0009 + 0.0005 * Math.min(1, row.heavy / 400) : 0.0003 + 0.0002 * Math.cbrt(row.heavy), out: inner + broad * ((n + 0.6) / rows.length) ** 0.9, turn: dice() * Math.PI * 2, spin: 0.5 + dice(), solid: !giant, bars: barsNow(row.bars), soil: row.soil, plain: giant ? airOf(globe).map((v) => v / 400) : PLAIN[row.kind], globe, type, home, worn,
       rim: giant ? airOf(globe).map((v) => v / 255) : airless ? [0, 0, 0] : row.kind === "lava" ? [0.7, 0.3, 0.12] : [0.4, 0.62, 0.95], airless, vast, rings: vast ? [0.92, 0.82, 0.64] : type.exotic === "tail" || type.bare ? null : hoops && hoops[0], hoop: vast ? [1.5, 6.1, 1.15] : hoops && hoops.slice(1), ringSeed: n * 3.7 + row.heavy % 7, lean: vast ? -0.46 : type.lean && dice() ? type.lean : (giant && dice() < 0.55 && dice() + dice(), (dice() - 0.5) * (hoops ? 1.3 : 0.7)) };
   });
-  for (const one of all.filter(({ solid }) => !solid)) all.push(moonOf(one, `The moon of ${one.name}`, { skin: one.skin, bars: one.bars, soil: one.soil, airless: one.airless, plain: PLAIN.ice }));
+  for (const one of all.filter(({ solid }) => !solid)) all.push(moonOf(one, `The moon of ${one.name}`, { skin: one.type.moon || one.skin, bars: one.bars, soil: one.soil, airless: one.airless, plain: MOONS[one.type.moon || one.skin] || PLAIN.ice }));
   for (const row of its) if (row.twinOf) all.push(twinOf(all.find(({ key }) => key === row.twinOf), row));
   return [...all, ...fieldsRound(star.key, all)];
 };
@@ -126,12 +130,12 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (one.earth) { const all = await earthMaps(await cloudsOf()); maps.set(one.key, all); return worldSkin(all, "earth", one.bars, 768, 384); }
     if (!one.solid) return (one.globe && await loadGiant(one.globe)) || run(skinOfGiant(one.globe || one.key));
     // (Its own maps where the game has them. Any other of the Sun's, and every moon he can land on, has those made from its skin.)
-    if (star.sun || (one.of && !one.twin) || one.key === NOVA) { const all = await (one.of && one.skin ? loadSkin(one.skin) : loadMaps(one.place)); maps.set(one.key, all); painted.set(one.key, one.bars); await new Promise((r) => { setTimeout(r); }); return one.key === "mars" && sameBars(one.bars, barsNow(START.mars)) ? pictureSkin("mars") : one.key === "moon" && sameBars(one.bars, barsNow(START.moon)) ? pictureSkin("moon") : one.of || one.key === NOVA || !sameBars(one.bars, barsNow(START[one.key])) ? worldSkin(all, one.place, one.bars, 512, 256) : run(plainSkin(one.key)); }
-    const made = await run(one.twin ? madeMaps(one, 1024, 512) : madeMaps(one)), all = { ...made, clouds: await cloudsOf() }; maps.set(one.key, all); await new Promise((r) => { setTimeout(r); }); painted.set(one.key, one.bars); return one.twin ? worldSkin(all, one.place, one.bars, 1024, 512) : worldSkin(all, one.place, one.worn?.far || one.bars, 384, 192, one.home);
+    if (star.sun || (one.of && !one.twin) || one.key === NOVA) { const all = await (one.of && one.skin ? loadSkin(one.skin) : loadMaps(one.place)); maps.set(one.key, all); painted.set(one.key, one.bars); await new Promise((r) => { setTimeout(r); }); return one.key === "mars" && sameBars(one.bars, barsNow(START.mars)) ? pictureSkin("mars") : one.key === "moon" && sameBars(one.bars, barsNow(START.moon)) ? pictureSkin("moon") : one.of || one.key === NOVA || one.key === "venus" || !sameBars(one.bars, barsNow(START[one.key])) ? worldSkin(all, one.place, one.bars, 512, 256) : run(plainSkin(one.key)); }
+    const made = await finished(one.key, await run(one.twin ? madeMaps(one, 1024, 512) : madeMaps(one))), all = { ...made, clouds: await cloudsOf() }; maps.set(one.key, all); await new Promise((r) => { setTimeout(r); }); painted.set(one.key, one.bars); return one.twin ? worldSkin(all, one.place, one.bars, 1024, 512) : worldSkin(all, one.place, one.worn?.far || one.bars, 384, 192, one.home);
   };
   const dressAll = async () => {
     if (busy) return; busy = true;
-    for (;;) { const it = round.find(({ one }) => one === ball && !one.dressed) || round.find(({ one }) => isPair(one, ball) && !one.dressed) || round.find(({ one }) => !one.dressed); if (!it || gone) break; const mine = round; it.one.dressed = true; const skin = skins.get(it.one.key) || await dress(it.one).catch((error) => { console.warn(it.one.key, error); return null; }); if (skin) { skins.set(it.one.key, skin); if (mine === round) it.wear(skin); } }
+    for (;;) { const it = round.find(({ one }) => one === ball && !one.dressed) || round.find(({ one }) => isPair(one, ball) && !one.dressed) || round.find(({ one }) => ball && one.of === ball && !one.dressed) || round.find(({ one }) => !one.dressed); if (!it || gone) break; const mine = round; it.one.dressed = true; const skin = skins.get(it.one.key) || await dress(it.one).catch((error) => { console.warn(it.one.key, error); return null; }); if (skin) { skins.set(it.one.key, skin); if (mine === round) it.wear(skin); } }
     busy = false;
   };
   // (How far he has gone round the black hole he is at, by hand.)
@@ -245,7 +249,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (bordered.from !== from || bordered.by !== by) bordered = { from, by, all: from.map((one) => (by.has(one.id) ? { ...one, edge: by.get(one.id) } : one)) }; return bordered.all;
   };
   // Another world, which turns the side to him where most people of his live.
-  const choose = (one) => { if (one === ball) return; ball = one; spot = null; letLoose(); const home = spotsHere().filter((it) => it.his).sort((a, b) => b.people - a.people)[0]; if (home) { lon = (home.lng * Math.PI) / 180; tilt = clamp((home.lat * Math.PI) / 180, -1.2, 1.2); } else tilt = 0.27; if (one?.type?.locked) { lon = one.type.locked; tilt = 0.2; } went = lon; };
+  const choose = (one) => { if (one === ball) return; ball = one; spot = null; letLoose(); const home = spotsHere().filter((it) => it.his).sort((a, b) => b.people - a.people)[0]; if (home) { lon = (home.lng * Math.PI) / 180; tilt = clamp((home.lat * Math.PI) / 180, -1.2, 1.2); } else tilt = 0.27; if (one?.type?.locked || (one?.type?.face && !home)) { lon = one.type.locked || one.type.face; tilt = 0.2; } went = lon; };
   // (Where he goes down when he hasn't chosen: the place nearest to the middle of what he sees.)
   const under_ = () => { let best = null, most = -2; for (const one of spotsHere()) { const { z } = onBall(one.lng, one.lat, lon, tilt); if (z > most) { most = z; best = one; } } return best; };
   const piece = (one) => { const it = has.ground(one.place, spot?.id || "") || {}; return { place: it.place || one.place, seed: it.seed || 0, shore: it.shore || "", near: it.near || "", rings: ringsOf(it.plots || [], it.free || []), home: one.home || "" }; };
@@ -435,7 +439,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (ball?.earth && l < floor + 0.1 && !landed) { landed = true; const turns = ((lon * 180) / Math.PI + 540) % 360; onEarth({ lng: ((turns + 360) % 360) - 180, lat: (tilt * 180) / Math.PI, radius: size }); } if (landed && l < floor + 0.02) now.l = floor + 0.02; if (landed && l > floor + 0.5) landed = false;
     low.style.opacity = ready ? close : 0; low.style.visibility = close > 0 && ready ? "visible" : "hidden"; ground?.own.rest(!(close > 0 && ready));
     if (close > 0 && ready) { const part = clamp((floor - l) / (floor - ln(lowest(ball.size))), 0, 1); const wide = broad(), side = beside(); if (ground.part === undefined || Math.abs(ground.part - part) > 0.002 || ground.wide !== wide || ground.side !== side) { const fresh = ground.part === undefined, moved = fresh || Math.abs(ground.part - part) > 0.002; Object.assign(ground, { part, wide, side }); ground.own.look({ far: 34 * (8.5 / 34) ** part * wide, side, ...((part < ARRIVED && moved) || fresh ? { tilt: mix(80, LOOKS[ground.near]?.tilt ?? 36, smooth(0.02, ARRIVED, part)) } : {}), ...(fresh ? { yaw: -10 } : {}) }); } }
-    const cloud = ball && (stands || ball.earth) ? smooth(floor + 0.75, floor + 0.12, l) * (1 - smooth(floor - 0.02, floor - 0.42, l)) : 0; haze.style.opacity = cloud * (waits ? mix(0.6, 1, smooth(floor + 0.3, floor + 0.08, l)) : ball?.earth ? 1 : ball?.airless ? 0.35 : 0.82); if (cloud > 0) haze.style.background = ball.airless ? "#0b0d10" : ball.earth ? "#cfdbe4" : ball.bars.air > 0.3 && !["venus", "saturn"].includes(ball.place) ? "#c3d2dc" : ball.place === "venus" ? "#c9a468" : "#a9724d";
+    const cloud = ball && (stands || ball.earth) ? smooth(floor + (ball.earth ? 0.75 : 0.3), floor + 0.1, l) * (1 - smooth(floor - 0.02, floor - 0.42, l)) : 0; haze.style.opacity = cloud * (waits ? mix(0.6, 1, smooth(floor + 0.3, floor + 0.08, l)) : ball?.earth ? 1 : ball?.airless ? 0.35 : 0.82); if (cloud > 0) haze.style.background = ball.airless ? "#0b0d10" : ball.earth ? "#cfdbe4" : themeOf(ball.place, ball.bars)?.sky.low || (ball.bars.air > 0.3 && !["venus", "saturn"].includes(ball.place) ? "#c3d2dc" : ball.place === "venus" ? "#c9a468" : "#a9724d");
 
     // Names, and what he is pointing at.
     const list = [];

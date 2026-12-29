@@ -170,8 +170,8 @@ export const withHisStay = (world, { along = null, stay = null } = {}, when) => 
 
 // Whoever he has met at a star thinks better of him for coming himself, where he has a power for it (powerSpace.js): once at a time, and for some years (rules/numbers.js SPACE_POWERS).
 const withLiked = (world, star, day) => {
-  const power = spacePower(world, "liked"), worth = power ? ruleNumber(world, isFull(power) ? "fp-liked" : "fp-liked-low") : 0; if (!worth) return world;
-  const months = ruleHolds(world, "fp-liked-years") ? Math.round(ruleNumber(world, "fp-liked-years") * 12) : 0; if (!months && ruleHolds(world, "fp-liked-years")) return world;
+  const power = spacePower(world, "liked"), worth = power ? ruleNumber(world, isFull(power) ? "h-liked" : "h-liked-low") : 0; if (!worth) return world;
+  const months = ruleHolds(world, "h-liked-years") ? Math.round(ruleNumber(world, "h-liked-years") * 12) : 0; if (!months && ruleHolds(world, "h-liked-years")) return world;
   return othersOf(world).filter(({ id, met, marks }) => met && met <= day && starOf(homeOf(id)) === star && !marks.some((one) => one.kind === "liked" && one.on <= day && (!one.till || one.till > day))).reduce((next, { id }) => withMark(next, id, "liked", worth, day, months), world);
 };
 
