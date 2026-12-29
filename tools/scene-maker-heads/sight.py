@@ -2,7 +2,7 @@
 Written into <key>.rims.bin, beside the edges of the eyes: `sight`, a picture 96 wide and 144 high (red, green, blue, and how much of it is there), read by people/heads.js:
   rows 0 to 47 the eye at +x, 48 to 95 the one at -x, both from the nose outwards (.42 to 1.58) and from below up (-.26 to .32): the opening as if no iris were in it, and how much each place is of the eyeball and not of lid or lash;
   rows 96 to 143 the two irises whole, 48 by 48 each, 1.25 times as wide as they are, with what the lids hid of them filled in from the rest.
-In its meta, `irises` (found, or as heads.json has them, where they aren't a human's): where each is and how wide, [x, y, half its width], in halves of the distance between the eyes.
+In its meta, `irises` (found, or as `irisesAt` in heads.json has them, where they aren't a human's): where each is and how wide, [x, y, half its width], in halves of the distance between the eyes.
 python3 sight.py --look out.jpg key …  draws each pair looking ahead (as made), to both sides, up and down. LOOK at it for a new head."""
 from rims import *
 WHITE=(.42,1.58,-.26,.32); WW,WH,IS=96,48,48; WIDE=1.25; FINE=250
@@ -41,7 +41,7 @@ def sight(pos,uv,I,C,meta,rims,irises_=None):
         out[side*WH:(side+1)*WH]=np.dstack([small(w)[...,::-1],small(ball)*255]).clip(0,255).round(); out[WH*2:,side*IS:(side+1)*IS]=np.dstack([ir[...,::-1],alpha*255]).clip(0,255).round()
     return out,irises
 def into(key):
-    h,a,_=unpack(OUT+key+'.head.bin'); f=OUT+key+'.rims.bin'; m,b,_=unpack(f); S,irises=sight(a['pos'],a['uv']/65535,a['I'],cv2.imread(OUT+key+'.head-c.webp'),h['meta'],b['rims'],hintOf(key,'irises')); return m['meta'],b['rims'],S,irises
+    h,a,_=unpack(OUT+key+'.head.bin'); f=OUT+key+'.rims.bin'; m,b,_=unpack(f); S,irises=sight(a['pos'],a['uv']/65535,a['I'],cv2.imread(OUT+key+'.head-c.webp'),h['meta'],b['rims'],hintOf(key,'irisesAt')); return m['meta'],b['rims'],S,irises
 def add(key): m,r,S,irises=into(key); k=Pack(); k.meta={**m,'irises':irises}; k.add('rims',r); k.add('sight',S); return key,irises,k.save(OUT+key+'.rims.bin')
 def look(key):
     h,a,_=unpack(OUT+key+'.head.bin'); _,_,S,irises=into(key); v=eyes(a['pos'],a['uv']/65535,a['I'],cv2.imread(OUT+key+'.head-c.webp'),-.35,.45,1.8,FINE,h['meta'].get('slant')); k_=int(1.8*FINE); img=np.hstack([v[1][0][:,::-1][:,:k_],v[0][0][:,k_:]]); x0,x1,y0,y1=WHITE; row=[img]
