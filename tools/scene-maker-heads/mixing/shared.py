@@ -61,8 +61,9 @@ class Shared:
         B=load(key); assert B['meta']['who']==s.who,key; h=dict(X=s.V,nor=s.A['n'],C=s.A['C'],S=s.A['S']) if key==s.key else rebuilt(s.key,s.A,key,B,s.cover); a=s.V; X,nor=s.evened(h['X'],h['nor'][s.first])
         skin=(abs(a[:,0])<1.9)&(a[:,2]>2)&(((a[:,1]>1.1)&(a[:,1]<1.7))|((a[:,1]<-.75)&(a[:,1]>-1.3)&(abs(a[:,0])>.95))); m=skin[s.T].all(1)[s.ti]; tone=np.median(lin(h['C'][s.on][m].astype(float)),0)[::-1]
         nose=(abs(a[:,0])<.35)&(a[:,1]>-1.25)&(a[:,1]<-.35)&(a[:,2]>2); lit=np.median(lin(h['C'][s.on][nose[s.T].all(1)[s.ti]].astype(float)),0)[::-1]   # (how light the nose is painted beside the cheeks)
+        q=np.zeros(s.on.shape,bool); q[s.on]=m; l=lin(h['C'].astype(float))@[.11,.59,.30]; l/=np.median(l[q]); rough=float(np.median(abs(cv2.GaussianBlur(l,(0,0),1.5)-cv2.GaussianBlur(l,(0,0),8))[q])*1.48)   # (how rough the skin is painted: people have .01 to .04, scales .24)
         C,S=h['C'],steep(h['S'],B['meta'].get('slopes',1)); cv2.imwrite(P+key+'.mix-c.webp',C,[cv2.IMWRITE_WEBP_QUALITY,86]); cv2.imwrite(P+key+'.mix-n.webp',S,[cv2.IMWRITE_WEBP_QUALITY,82])
-        k=Pack(); k.meta={**B['meta'],'slopes':SLOPES,'tone':[round(float(v),5) for v in tone],'nose':[round(float(v),5) for v in lit]}; k.add('off',X-s.V,'q16',4e-4)   # (how far each place is from where the shared mesh has it: it takes the least room)
+        k=Pack(); k.meta={**B['meta'],'slopes':SLOPES,'tone':[round(float(v),5) for v in tone],'nose':[round(float(v),5) for v in lit],**({'scales':round(rough,3)} if rough>.1 else {})}; k.add('off',X-s.V,'q16',4e-4)   # (how far each place is from where the shared mesh has it: it takes the least room)
         for n,v in zip(PARTS,s.rest(X-s.V)): k.add(n,v,'q16',4e-4)
         k.add('nor',np.round(nor*127).astype(np.int8)); f=P+key+'.mix.bin'; k.save(f); lidded(f,X[s.w],s.A['uv'],s.A['I'],C,k); print(key,*(os.path.getsize(P+f'{key}.mix{x}') for x in('.bin','-c.webp','-n.webp')),'bytes')
 def lidded(f,p,uv,I,C,k):
