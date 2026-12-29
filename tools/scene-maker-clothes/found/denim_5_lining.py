@@ -1,7 +1,38 @@
 """The jacket as a sheet of cloth: its outer side, a plain lining 3 mm behind it wherever one can look in, and the edge between them"""
 import os,sys; _h=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[_h,os.path.dirname(_h)]
 from pv import *; from PIL import Image
-g=np.load('t1.npz'); P,T,UV=g['P'],g['T'],g['UV']; N=vnorm(P,T); n=len(P); TH=.0032
+g=np.load('t1.npz'); P,T,UV=g['P'],g['T'],g['UV']
+def loops(T):
+    '''the open edges, each as a ring of points'''
+    e=np.r_[T[:,:2],T[:,1:],T[:,[2,0]]]; s=np.sort(e,1); _,i,k=np.unique(s,axis=0,return_index=True,return_counts=True); b=e[i[k==1]]; to={}
+    for a,c in b: to.setdefault(int(a),[]).append(int(c))
+    out=[]
+    while to:
+        a=next(iter(to)); r=[a]
+        while a in to:
+            c=to[a].pop()
+            if not to[a]: del to[a]
+            if c in r: out.append(r[r.index(c):]); r=r[:r.index(c)+1]
+            else: r.append(c)
+            a=c
+    return out
+def sewn(P,r):
+    '''the least cloth that closes a ring'''
+    n=len(r); Q=P[r]; C=np.zeros((n,n)); K=np.zeros((n,n),int)
+    for w in range(2,n):
+        for i in range(n-w): j=i+w; k=np.arange(i+1,j); a=np.linalg.norm(np.cross(Q[k]-Q[i],Q[j]-Q[i]),axis=1); v=C[i,k]+C[k,j]+a; m=v.argmin(); C[i,j]=v[m]; K[i,j]=k[m]
+    F=[]; st=[(0,n-1)]
+    while st:
+        i,j=st.pop()
+        if j-i<2: continue
+        k=K[i,j]; F.append((r[i],r[j],r[k])); st+=[(i,k),(k,j)]   # (turned the other way round than the edge it closes)
+    return F,C[0,n-1]/2
+R_=loops(T); big=max(len(r) for r in R_); New=[]
+for r in R_:
+    q=P[r]; 
+    if len(r)>=3 and len(r)<big and abs(q.mean(0)[0])<.3: f,a=sewn(P,r); New+=f; print('ring of',len(r),'closed at',q.mean(0).round(2).tolist(),'cm2',round(a*1e4,2))
+own={}; [own.setdefault(int(v),(t,c)) for t in range(len(T)) for c,v in enumerate(T[t]) if len(own)<len(P)] if New else None
+New=np.array(New); UV=np.concatenate([UV,np.array([[UV[own[int(f[0])]]]*3 for f in New]).reshape(-1,3,2)]); T=np.r_[T,New]; N=vnorm(P,T); n=len(P); TH=.0032
 e=np.r_[T[:,:2],T[:,1:],T[:,[2,0]]]; E=sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n,n)).tocsr(); E=((E+E.T)>0).astype(float); dg=np.asarray(E.sum(1)).ravel()[:,None]
 # the lining is smoother than the outer side: no buttons or seams pressed through it
 Ns=N.copy()

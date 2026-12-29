@@ -40,7 +40,7 @@ Still weak for Moonlit Ribbon Couture:
 - a hand can go into the side of the skirt for a moment in the walk;
 - not seen on a real graphics card, in the built game, or with other people's hands on it.
 
-The denim set (branch `worlds/clothes-denim`), under way, 29 December 2026, 18:36:
+The denim set (branch `worlds/clothes-denim`), under way, 29 December 2026, 18:33:
 - the jacket is told apart from the printed shirt, fitted, and made into `her.denimjacket` (`denim_1` to `denim_5` in `found/`); not yet tried on in the page, not in `names.js`, no notice;
 - the shirt with its print is left out: the jacket goes over the Editor's own T-shirt;
 - the skirt isn't begun. It is made like Moonlit's, as one sheet (`ribbon_5_sheet.py`), under a key with "skirt" in it.

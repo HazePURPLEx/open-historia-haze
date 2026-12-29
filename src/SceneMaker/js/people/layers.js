@@ -11,6 +11,16 @@ export const rims = (pos, tri, hems) => {
   for (let i = 0; i < n; i++) { if (own[i]) { out[i] = -1; continue; } const o = i * 3, x = Math.floor(pos[o] / step), y = Math.floor(pos[o + 1] / step), z = Math.floor(pos[o + 2] / step); let best = .0064; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) for (let d = -1; d < 2; d++) for (const p of grid.get(key(x + a, y + b, z + d)) ?? []) best = Math.min(best, (pos[p * 3] - pos[o]) ** 2 + (pos[p * 3 + 1] - pos[o + 1]) ** 2 + (pos[p * 3 + 2] - pos[o + 2]) ** 2); out[i] = Math.sqrt(best); }
   return out;
 };
+/** A garment's outer side as one calm surface, for what lies under it to go by: with every seam, button and pocket of a found garment pressed through, the shirt under it tore. Its points go in to
+ *  the cloth's own middle, never out, and which way it faces is evened; its open edges stay where they are. `side`: { pos, tri, rims }; `ring`: kept from one time to the next. */
+export const calmed = (pos, nor, side, rounds = 14) => {
+  const { tri, rims: R } = side, n = pos.length / 3;
+  const ring = side.ring ??= (() => { const all = Array.from({ length: n }, () => new Set()); for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { const a = tri[t + e], b = tri[t + (e + 1) % 3]; if (R[a] < 0 || R[b] < 0) continue; all[a].add(b); all[b].add(a); } const at = new Uint32Array(n + 1), to = []; all.forEach((l, i) => { for (const j of l) to.push(j); at[i + 1] = to.length; }); return { at, to: Uint32Array.from(to), own: Float32Array.from(R, (r) => (r < 0 ? 0 : r < .006 ? .05 : 1)) }; })();
+  const even = (from) => { let a = Float32Array.from(from), b = new Float32Array(a.length); for (let k = 0; k < rounds; k++) { for (let i = 0; i < n; i++) { let x = a[i * 3] * ring.own[i], y = a[i * 3 + 1] * ring.own[i], z = a[i * 3 + 2] * ring.own[i], w = ring.own[i]; for (let e = ring.at[i]; e < ring.at[i + 1]; e++) { const j = ring.to[e], v = ring.own[j]; x += a[j * 3] * v; y += a[j * 3 + 1] * v; z += a[j * 3 + 2] * v; w += v; } if (!w) { b[i * 3] = a[i * 3]; b[i * 3 + 1] = a[i * 3 + 1]; b[i * 3 + 2] = a[i * 3 + 2]; continue; } b[i * 3] = x / w; b[i * 3 + 1] = y / w; b[i * 3 + 2] = z / w; } [a, b] = [b, a]; } return a; };
+  const N = even(nor), P = even(pos), out = Float32Array.from(pos);
+  for (let i = 0; i < n; i++) { const o = i * 3, l = Math.hypot(N[o], N[o + 1], N[o + 2]) || 1; for (let c = o; c < o + 3; c++) N[c] /= l; const d = Math.max(-.012, Math.min(0, (P[o] - pos[o]) * N[o] + (P[o + 1] - pos[o + 1]) * N[o + 1] + (P[o + 2] - pos[o + 2]) * N[o + 2])) * soft(R[i] / .02); for (let c = 0; c < 3; c++) out[o + c] += N[o + c] * d; }
+  return { pos: out, nor: N };
+};
 /** For each point of the inner garment, the point of the outer one it lies under, how surely (0..1), and how far in from that one's edge (metres). */
 export const pairUp = (inner, outer) => {
   const { pos, nor, free, tri } = inner, P = outer.pos, N = outer.nor, R = outer.rims, n = pos.length / 3, grid = new Map(), to = new Int32Array(n).fill(-1), sure = new Float32Array(n), draw = new Float32Array(n), deep = new Float32Array(n);
@@ -163,7 +173,7 @@ export const intoCuff = (pos, arm, P, by, bones, skin, free = null, far = .10, g
 /** How much each corner is drawn in (0..1), and which triangles are left out. */
 export const hidden = (pair, V, I, well = .030) => {
   const inner = new Float32Array(V.length), gone = new Uint8Array(I.length / 3), { draw, deep } = pair; for (let v = 0; v < V.length; v++) inner[v] = draw[V[v]];
-  for (let t = 0; t < I.length; t += 3) gone[t / 3] = Math.min(deep[V[I[t]]], deep[V[I[t + 1]]], deep[V[I[t + 2]]]) > well ? 1 : 0; return { inner, gone };
+  for (let t = 0; t < I.length; t += 3) gone[t / 3] = Math.min(deep[V[I[t]]], deep[V[I[t + 1]]], deep[V[I[t + 2]]]) > (typeof well === "function" ? well(V[I[t]]) : well) ? 1 : 0; return { inner, gone };
 };
 /** Trousers go down from a belly that has grown in a slant to the thighs. Laid on the skin all the way, they went in under it and folded over themselves, and a shirt came through. Only above where the
  *  legs part, and nothing moves on the usual body (`hang`: Tie.hang). `hip`: [how high the hip joint is, how far forward], both on the usual body. */
