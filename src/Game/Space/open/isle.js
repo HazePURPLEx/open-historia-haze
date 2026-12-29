@@ -5,7 +5,9 @@ const smooth = (from, to, v) => { const t = Math.max(0, Math.min(1, (v - from) /
 /** How far out its own sea floor goes, in metres from the shore: from there on it is all as it would be without it. */
 export const REACH = Object.freeze([2600, 5200]);
 /** How high one step of its worn rock is, the lowest of them over the water, and how high it lies on top. */
-export const STEP = 1.05, FIRST = 1.0, TOP = 11.5;
+export const STEP = 1.05, FIRST = 1.0, TOP = 19;
+/** How much of a cliff its edge is there, 0 where one can walk down to the water, to 1: on either side of the way down from where ships land. */
+export const cliffAt = (e, s) => smooth(13, 25, Math.abs(s - 2 + 5 * Math.sin(e / 19))) * smooth(230, 170, Math.hypot(e, s));
 const both = (a, b, k) => { const h = Math.max(0, k - Math.abs(a - b)) / k; return Math.min(a, b) - h * h * k * 0.25; };
 /** How far e, s lies out in the water, in metres: under 0 on land. */
 export const outAt = (ripple, { lobes }, e, s) => {
@@ -20,10 +22,10 @@ export const isleLand = (ripple, isle, e, s, out, fine) => {
     const off = Math.hypot(e - isle.town[0], s - isle.town[1]); return Math.min(-0.2 * smooth(0, 1, out), mix(-isle.floor, bed, smooth(112, 178, off)));
   }
   const inland = -out, here = Math.hypot(e, s), level = smooth(34, 70, here), k = Math.max(0, (inland - 14 + ripple(e / 58, 3, s / 58) * 26) / 52), stair = Math.min(4, Math.floor(k) + smooth(0.86 - Math.min(0.5, fine * 0.05), 1, k - Math.floor(k)));
-  const rise = (TOP - FIRST) * smooth(3, 44, inland + ripple(e / 17, s / 17, 11) * 5) / 1.5, ledge = Math.floor(rise);
+  const cliff = cliffAt(e, s), rise = (TOP - FIRST) * smooth(mix(3, 0, cliff), mix(56, 9, cliff), inland + ripple(e / 17, s / 17, 11) * mix(5, 1.5, cliff)) / 1.5, ledge = Math.floor(rise);
   let up = FIRST * smooth(0, Math.max(1.6, fine), inland) + 1.5 * (ledge + smooth(0.45, 1, rise - ledge)) + STEP * mix(1, stair, level); if (fine < 6) up += (ripple(e / 7.3, 2, s / 7.3) * 0.30 + ripple(e / 2.9, s / 2.9, 5) * 0.12) * (0.25 + 0.75 * level);
   // (Pools the last tide left on its lower steps.)
-  if (fine < 8) { const p = ripple(e / 31, s / 31, 21) + 0.5 * ripple(e / 13, 4, s / 13) + 0.2 * ripple(e / 5, s / 5, 2), pool = smooth(0.15, 0.21, p) * smooth(2.2, 1.2, stair) * level * smooth(48, 60, inland); up -= pool * (0.5 + 0.3 * smooth(0.21, 0.4, p)); }
+  if (fine < 8) { const p = ripple(e / 31, s / 31, 21) + 0.5 * ripple(e / 13, 4, s / 13) + 0.2 * ripple(e / 5, s / 5, 2), pool = smooth(0.15, 0.21, p) * smooth(2.2, 1.2, stair) * level * smooth(mix(58, 14, cliff), mix(68, 20, cliff), inland); up -= pool * (0.5 + 0.3 * smooth(0.21, 0.4, p)); }
   // What is left of the crater: a broken ring, steep inside, with furrows running down its outer side.
   const [x, z, wide, tall] = isle.cone, a = Math.atan2(s - z, e - x), r = Math.hypot(e - x, s - z) / wide, rim = tall * (0.72 + 0.34 * Math.sin(a * 2 + 0.7) + 0.16 * Math.sin(a * 5 + 2)), furrow = (1 - Math.abs(ripple(Math.cos(a) * 7, Math.sin(a) * 7, 3 + r * 0.6)) * 2) * 0.16 + ripple(e / 120, s / 120, 9) * 0.16;
   const side = r < 1 ? 0.30 + 0.70 * smooth(0.55, 1, r) : smooth(2.35, 1, r) ** 1.5; up += rim * side * (1 + furrow * smooth(2.3, 1.6, r)) * smooth(60, 260, inland) * smooth(150, 420, here); if (fine < 20) up += ripple(e / 19, s / 19, 8) * 2.4 * side; return up;

@@ -2,12 +2,11 @@
 // For a world whose theme has `isle` (runtime/space/age/worldThemes.js). They stand in fields along the water, shoulder to shoulder like the pipes of an organ, highest in the middle of a field and lowest where the sea works on them. Each is one shape, put down many times. All of it is counted from where ships come down, metres east and south.
 import { Color, CylinderGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial, Vector3 } from "three";
 import { hash } from "../ground/land.js";
+import { cliffAt, TOP } from "../open/isle.js";
 import { FAR, SKY } from "./air.js";
 
 /** How far apart they stand, and how far from where a ship comes down none do. */
-export const APART = 1.06, OPEN = 40;
-// (Two of the fields stand on either side of the way down to the water: [east, south, how wide].)
-const FIELDS = [[-66, 36, 15], [-70, -34, 19]];
+export const APART = 1.06, OPEN = 34;
 const soft = (x, z, seed) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g), m = (p, q, t) => p + (q - p) * t; return m(m(hash(i, j, seed), hash(i + 1, j, seed), a), m(hash(i, j + 1, seed), hash(i + 1, j + 1, seed), a), b); };
 const smooth = (from, to, v) => { const t = Math.max(0, Math.min(1, (v - from) / (to - from))); return t * t * (3 - 2 * t); };
 /** All of them within `reach` of the landing place: { x, z, foot: how high the ground lies there, top, r, turn, luck }. `land(e, s)`: { high: over the water, out: from its edge, under 0 on land }. */
@@ -15,8 +14,11 @@ export const columnsOf = (land, reach = 230) => {
   const rows = [], many = Math.ceil(reach / (APART * 0.866));
   for (let j = -many; j <= many; j += 1) for (let i = -many; i <= many; i += 1) {
     const x = (i + (j & 1) * 0.5) * APART, z = j * APART * 0.866, off = Math.hypot(x, z); if (off > reach || off < OPEN) continue;
-    const field = soft(x / 23 + 40, z / 23 + 40, 91) * 0.72 + soft(x / 8 + 40, z / 8 + 40, 92) * 0.28 + FIELDS.reduce((most, [a, b, wide]) => Math.max(most, 0.34 * Math.exp(-((x - a) ** 2 + (z - b) ** 2) / wide ** 2)), 0); if (field < 0.53) continue; const { high, out } = land(x, z); if (out > 9 || out < -36) continue;
-    const luck = hash(i, j, 93), up = smooth(0.53, 0.76, field) * smooth(-36, -20, out) * smooth(OPEN, OPEN + 16, off), tall = 5.6 * up ** 1.25 * smooth(12, -9, out) + (luck - 0.42) * (0.25 + 0.9 * up); if (tall < 0.12) continue;
+    // (Along a cliff they are the cliff: from its edge down to the sea, step by step. Elsewhere they stand in fields.)
+    const cliff = cliffAt(x, z), field = soft(x / 23 + 40, z / 23 + 40, 91) * 0.72 + soft(x / 8 + 40, z / 8 + 40, 92) * 0.28; if (field < 0.56 && cliff < 0.25) continue; const { high, out } = land(x, z); if (out > 15 || out < -36) continue; const luck = hash(i, j, 93); let tall = 0;
+    if (field >= 0.56) { const up = smooth(0.56, 0.78, field) * smooth(-36, -20, out) * smooth(OPEN, OPEN + 16, off); tall = 5.2 * up ** 1.25 * smooth(12, -9, out) + (luck - 0.42) * (0.25 + 0.9 * up); }
+    if (cliff > 0.25 && out > -15) { const edge = out + 7 * (soft(x / 9 + 40, z / 9 + 40, 96) - 0.2) + 1.6 * luck, step = smooth(13, -9, edge); tall = Math.max(tall, (TOP - 0.3) * step ** 0.85 * cliff - hash(i, j, 97) * (0.3 + 3.4 * step * (1 - step)) - high); }
+    if (tall < 0.14) continue;
     rows.push({ x, z, foot: high, top: high + tall, r: APART * (0.56 + 0.03 * hash(i, j, 94)), turn: (hash(i, j, 95) - 0.5) * 0.16, luck });
   }
   return rows;
@@ -31,7 +33,7 @@ export const createColumns = (all, land) => {
       .replace("#include <color_fragment>", `vec3 N=normalize(vOut);bool flat_=N.y>.7;vec2 g=flat_?vAt.xz:vec2(dot(vAt.xz,normalize(vec2(-N.z,N.x)+1e-5)),vAt.y);float a=texture2D(grain,g*.11+vIts.x).r,b=texture2D(grain,g*.43+vIts.x*3.).g,off=length(vAt-cameraPosition),near_=smoothstep(60.,8.,off);
         // (Splashed low down, and in the hollows of their heads; pale salt where it has dried.)
         wet_=smoothstep(3.4,.4,vIn.z)*.75+.55*smoothstep(.46,.62,a)*(flat_?1.:.4);wet_=clamp(wet_,0.,1.);float rim_=flat_?smoothstep(.70,1.,length(vIn.xy)):0.,band=flat_?0.:smoothstep(.42,.5,abs(fract(vAt.y*1.35+vIts.x*7.+.12*a)-.5));
-        diffuseColor.rgb*=(.65+.75*vIts.x)*(.62+.75*a*.6+.75*b*.5*near_)*(1.-.45*band)*(1.+.7*rim_)*mix(1.,.62,wet_);diffuseColor.rgb+=vec3(.05,.055,.06)*smoothstep(.60,.72,b)*(1.-wet_)*.5;
+        diffuseColor.rgb*=(.65+.75*vIts.x)*(.62+.75*a*.6+.75*b*.5*near_)*(1.-.24*band)*(1.+.7*rim_)*mix(1.,.62,wet_);diffuseColor.rgb+=vec3(.05,.055,.06)*smoothstep(.60,.72,b)*(1.-wet_)*.5;
         // (Where two stand side by side it is dark between them.)
         if(!flat_)diffuseColor.rgb*=mix(.30,1.,smoothstep(0.,1.6,vIn.z-vIts.y));
         lean_=vec3((texture2D(grain,g*.19).ba-.5)*(flat_?.34:.22)*mix(1.,.35,wet_),0.);`)

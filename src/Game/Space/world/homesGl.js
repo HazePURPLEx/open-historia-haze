@@ -223,5 +223,5 @@ export const HOMES = Object.freeze({
     vec3 lw_=mix(li,vec3(dot(li,vec3(.34)))*vec3(.92,1.,1.12),.75),cw_=lw_*(max(0.,mu)*.92+.02)*mix(.62,1.,st(.55,.85,puff))*st(-.10,.25,mu)+sky*.05*dl+vec3(.010,.016,.028)*st(.05,-.25,mu);o=mix(o,cw_,max(c_*.93,veil_));
     o+=glow_*(late*.95+.03)*(1.-c_*.86)*(1.-veil_*.8);
     // (Close by, at night, it is as bright as the sea that is drawn round the ship, so that no dark edge stands along the horizon.)
-    o+=vec3(.036,.054,.125)*late*st(1.03,1.002,EYE);}`, end: "" },
+    o+=vec3(.026,.041,.090)*late*st(1.03,1.002,EYE);}`, end: "" },
 });
