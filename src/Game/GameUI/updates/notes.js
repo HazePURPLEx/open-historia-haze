@@ -154,6 +154,7 @@ const NEW_UPDATES = [
         "The lightning on the thunder world of Barnard's Star is thin and sharp everywhere, without white blots.",
         "Only the thunder worlds wear lightning in the sky now. Seen from the ground, quiet worlds could have it too.",
         "Set down by night on a world with air and the stars really light the land round you now. An earlier update promised that, and it didn't work.",
+        "The rim of your visor no longer shows a big star a second time, as a bright strip cut off at the edge.",
       ],
       button: "To the stars",
     }, {
