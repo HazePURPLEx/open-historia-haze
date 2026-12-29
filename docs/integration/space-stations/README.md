@@ -70,3 +70,7 @@ The update notice `2026-12-space-stations`, four pictures (Mars, Saturn, and the
 - The workshop has nothing to mend yet, because ships keep no damage. That comes with the battles, and so does losing a station to somebody.
 - A home of your own in a station isn't built. Rooms lets him stay.
 - No built-in scenario has stations of others at the start. A scenario gives them in `age.stations` (`owner`, `size`, `place`, `free`).
+
+## Stations of other peoples
+
+A look (`stations/look.js` `LOOKS`) is another outside, harbour and street on the wheel's skeleton: `pearl` for the Liss (`pearl.js`, `tide.js`, `tideStreet.js`, `tideHall.js`), `bronze` for the Kessari (`bronze.js`, `bazaarStreet.js`, `bazaarHall.js`, with the parts of their city in `walk/brass/`). `tones.js` says what a look may give. Counters, lifts, ways and docks are at the same places in all of them; `inside.test.js` holds that. In the Kessari's street the last 19 metres are the darker corner behind heavy cloth. It is only a place: nothing is sold there and no rule goes with it.
