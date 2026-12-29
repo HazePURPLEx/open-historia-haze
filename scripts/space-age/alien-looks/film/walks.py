@@ -1,6 +1,6 @@
 """Who walks how: each body's own way of the same real walk (gait.py), and what hangs from it (hang.py)."""
 from gait import *; from hang import Hang
-TALLS = {"queen": 1.95, "suit": 1.98, "man": 2.55, "woman-armour": 2.45, "woman": 2.45, "trader": 1.82, "lizard-queen": 2.15, "hunter": 2.3, "nyvaren": 1.98, "dark-elf-woman": 1.9, "pirate": 1.82, "grey": 2.5}
+TALLS = {"queen": 1.95, "suit": 1.98, "gator": 2.35, "man": 2.55, "woman-armour": 2.45, "woman": 2.45, "trader": 1.82, "lizard-queen": 2.15, "hunter": 2.3, "nyvaren": 1.98, "dark-elf-woman": 1.9, "pirate": 1.82, "grey": 2.5}
 HANGS = {"queen": {"hair": (14, 1.4, 0.10), "hairR": (22, 1.6, 0.13), "hairL": (22, 1.6, 0.13), "cape": (30, 2.2, 0.13), "capeR": (42, 2.2, 0.15), "capeL": (42, 2.2, 0.15)},
     "lizard-queen": {"sleeveR": (26, 5.0, 0.17, 0.7), "sleeveL": (26, 5.0, 0.17, 0.7)}, "grey": {"sleeveR": (26, 5.0, 0.13, 0.7), "sleeveL": (26, 5.0, 0.13, 0.7)}, "dark-elf-woman": {"cape": (24, 3.5, 0.12, 0.45)}}
 def hung(who, act, long_, wind=lambda t: (0, 0, 0)):
@@ -29,6 +29,10 @@ def hunter_(b):   # (the hive's hunter: bent legs, on its toes; the upper arms h
     g = Gait(b, beat=1.24, stride=0.95, bend=0.75, sway=0.03, roll=3, twist=7, chest=6, wide=0.09, out=10, lean=9, crouch=(12, 34), heel=0.1, fold=0.55, still=("armL", "armR"), extra=None); base = g.limbs
     def limbs(p, rise): q = base(p, rise); m = more(0, p); q["way"].update(m.pop("way")); q.update(m); return q
     g.limbs = limbs; return g
+def gator_(b): return Gait(b, beat=1.42, stride=0.78, bend=0.85, sway=0.05, roll=4, twist=7, chest=6, arms=0.6, elbow=0.7, wide=0.10, out=14, lean=2, arm_out=20, still=("armL",), extra=lambda t, c: {"tail": trailing(len(b.tails), c + 0.30, high=-3, swing=0.26, beat=1.0, late=0.6)})   # (Gorzhun: a great weight that need not hurry; the left hand stays in its pocket)
+def suit_(b):   # (the serpent in the suit: smooth, unhurried; the head sways on the long neck, the tongue flicks)
+    def more(t, c): w = 2 * math.pi * c; k = math.sin(4 * w) * max(0, math.sin(w)) ** 6; return {"neck": (2.5 * math.sin(2 * w - 0.6), 0, 4 * math.sin(w - 0.4) - 14), "head": (2, 0, -26 - 3 * math.sin(w - 0.4)), "tongue1": (22 * k, 0, 0), "tongue2": (34 * k, 0, 0)}
+    return Gait(b, beat=1.24, stride=0.92, bend=0.6, sway=0.035, roll=2.5, twist=6, chest=5, arms=0.55, elbow=1.1, wide=0.055, out=8, lean=0, arm_out=12, extra=more)
 def nyvaren_(b): return Gait(b, beat=1.18, stride=1.02, bend=0.7, sway=0.028, roll=2.5, twist=7, chest=7, arms=0.85, elbow=0.6, wide=0.045, out=8, lean=0.5, arm_out=13)
 def dark_elf_woman_(b): return Gait(b, beat=1.12, stride=1.05, bend=0.65, sway=0.03, roll=4.5, twist=8, chest=6, arms=0.8, elbow=0.6, wide=0.02, out=5, lean=1, arm_out=12)
 def pirate_(b): return Gait(b, beat=1.12, stride=1.06, bend=0.8, sway=0.04, roll=4, twist=8, chest=8, arms=1.05, elbow=0.8, wide=0.055, out=11, lean=2, arm_out=14)   # (broad and at ease)
@@ -39,7 +43,7 @@ def man_(b):   # (the warlord: broad, heavy, in no hurry; the arm with the axe h
     g.limbs = limbs; return g
 def axe(sw): return {"armL": (0.34, 0.06 + sw * 0.7, -1), "foreL": (0.16, 0.10 + sw, -1)}
 def woman_(b): return Gait(b, beat=1.26, stride=1.0, bend=0.75, sway=0.035, roll=4.5, twist=8, chest=6, arms=0.8, elbow=0.6, wide=0.045, out=8, lean=2, arm_out=15, extra=lambda t, c: {"tail": trailing(len(b.tails), c + 0.30, high=4, swing=0.28, beat=1.0, late=0.6)})
-WALKS = {"man": man_, "woman": woman_, "woman-armour": woman_, "nyvaren": nyvaren_, "pirate": pirate_, "dark-elf-woman": hung("dark-elf-woman", dark_elf_woman_, 4.0), "grey": hung("grey", grey_, 5.0), "hunter": hunter_, "queen": hung("queen", queen_, 4.0), "trader": trader_, "lizard-queen": hung("lizard-queen", lizard_queen_, 5.0)}
+WALKS = {"man": man_, "gator": gator_, "suit": suit_, "woman": woman_, "woman-armour": woman_, "nyvaren": nyvaren_, "pirate": pirate_, "dark-elf-woman": hung("dark-elf-woman", dark_elf_woman_, 4.0), "grey": hung("grey", grey_, 5.0), "hunter": hunter_, "queen": hung("queen", queen_, 4.0), "trader": trader_, "lizard-queen": hung("lizard-queen", lizard_queen_, 5.0)}
 def rest_(b):
     """Standing: the weight on one leg, breath, and the head that comes round slowly."""
     g = queen_(b); base = g.limbs(0.27, 0)

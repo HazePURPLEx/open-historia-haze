@@ -9,6 +9,8 @@ HOW = {   # look: how far the head turns; bent: how bent the knees stay; fore: h
     "hunter": dict(look=26, bent=0.90, long_=5.0, apart=0.075, knees=0.5),
     "nyvaren": dict(look=15, fore=0.24, nod=0.6, says=[(3.4, 1.8, "R", 0.32, 0.12, 45)]), "dark-elf-woman": dict(look=20, fore=0.22, nod=0.8, says=[]),   # (Nyvaren hardly moves a hand, Maelis none at all)
     "pirate": dict(look=18, fore=0.30, nod=1.2, says=[(0.5, 2.2, "R", 0.70, 0.75, 70), (0.9, 1.9, "L", 0.50, 0.60, 50), (4.6, 1.2, "R", 0.90, 0.1, 25), (6.6, 1.4, "L", 0.45, 0.35, 40)]),   # (broad, as if the room belonged to the captain)
+    "gator": dict(look=14, fore=0.30, tail=True, high=-3, apart=0.13, knees=0.35, nod=0.9, says=[(1.2, 2.2, "R", 0.32, 0.15, 10), (5.6, 1.2, "R", 0.18, 0.05, 0)]),   # (Gorzhun: the left hand stays in its pocket, the knife points now and then)
+    "suit": dict(look=12, front=-26, fore=0.55, nod=0.5, says=[(1.0, 2.4, "R", 0.28, 0.10, 10), (5.6, 1.6, "R", 0.20, 0.05, 0)]),   # (Ruzhan: quiet, the knife moves a little and that is enough)
     "grey": dict(look=8, fore=0.34, lean=0.3, bow=4, nod=0.4, says=[(2.0, 4.0, "R", 0.70, 0.10, 20)])}   # (a hand that rises slowly and stays)
 def idle(b, who, kind):
     how = {"look": 14, "nod": 1.0, "says": [], "fore": 0.25, "lean": 1.0, "bow": 0, "bent": 0.985, "long_": 6.0, **HOW.get(who, {})}; make = WALKS[who]; g = {}
@@ -34,6 +36,7 @@ def idle(b, who, kind):
         if who == "man": way.update(axe(0.02 * s1))
         p["way"] = way
         if how.get("tail"): p["tail"] = trailing(len(b.tails), t, high=how.get("high", -14), swing=0.16, beat=1 / long_, late=0.5)
+        if who == "suit": k = math.sin(24 * t) * sum(math.exp(-((t - a) / 0.20) ** 2) for a in (1.6, 4.4)); p["tongue1"], p["tongue2"], p["neck"] = (22 * k, 0, 0), (34 * k, 0, 0), (3 * s2, 0, look * 0.35 - 14)
         if who == "hunter":
             m = base["way"]
             for q, sg, late in (("L", 1, 0.0), ("R", -1, 1.4)):
