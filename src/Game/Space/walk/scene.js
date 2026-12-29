@@ -9,6 +9,7 @@ import { createCrops } from "../human/crops.js";
 import { coldOf, hash, heightOn, landNet, MIDDLE, mix, ringsOf, seaOf, step, treeNow, treeSpots } from "../ground/land.js";
 import { landOf, soilOf } from "../ground/soils.js";
 import { makeFurnished } from "../human/furnish.js";
+import "./calmShadows.js";
 import { boxes, createThings } from "../human/things.js";
 import { claysOf } from "../human/tones.js";
 import { airOf, createSky, FAR, SKY } from "./air.js";
@@ -99,7 +100,7 @@ export const makeWalk = function* ({ canvas, city, place = "mars", seed = 0, nea
     follow(x, z, now = false, wide = 0, y = 0) {
       bog?.near(x, z);
       if (wide && (wide > reach * 1.3 || wide < reach * 0.77)) { reach = wide; last = null; } if (!now && last && Math.hypot(x - last.x, z - last.z) < 14) return false; last = { x, z }; if (home) beside(x, z); const square = (2 * reach) / light.shadow.mapSize.x, set = (way) => Math.round((x * way.x + y * way.y + z * way.z) / square) * square, s = light.shadow.camera;
-      middle.copy(side).multiplyScalar(set(side)).addScaledVector(over, set(over)).addScaledVector(toSun, x * toSun.x + y * toSun.y + z * toSun.z); light.target.position.copy(middle); light.position.copy(middle).addScaledVector(toSun, 700); light.target.updateMatrixWorld(); Object.assign(s, { left: -reach, right: reach, top: reach, bottom: -reach, near: 100, far: 1300 }); s.updateProjectionMatrix(); light.shadow.normalBias = reach * 0.0005; renderer.shadowMap.needsUpdate = true; return true;
+      middle.copy(side).multiplyScalar(set(side)).addScaledVector(over, set(over)).addScaledVector(toSun, x * toSun.x + y * toSun.y + z * toSun.z); light.target.position.copy(middle); light.position.copy(middle).addScaledVector(toSun, 700); light.target.updateMatrixWorld(); Object.assign(s, { left: -reach, right: reach, top: reach, bottom: -reach, near: 100, far: 1300 }); s.updateProjectionMatrix(); light.shadow.normalBias = square; renderer.shadowMap.needsUpdate = true; return true;
     },
     /** `locks`: locks.js createLocks()'s, or null: its doors as far open as they are, and his visor before him while he has his suit on. `moved`: a door has moved. */
     dressed(locks, moved = true) { finish.last.uniforms.suit.value = locks?.suit || 0; if (locks && moved) { doorsAt(locks.locks); doors.instanceMatrix.needsUpdate = true; } },
@@ -120,7 +121,7 @@ export const makeWalk = function* ({ canvas, city, place = "mars", seed = 0, nea
     /** How high he stands there. (Off the paving he steps down on to the land.) */
     ground(x, z) { const d = land.beside(x, z); return d <= 0 ? 0 : land.at(x, z) * step(0, 4, d); },
     sea: bog ? bog.water : heightHere(sea), theme, edge: open ? 1e9 : (land.net.line.at(-1) - MIDDLE.x) * METRES * 0.9,
-    renderer, scene, town, heavens, camera, light, dim, thrownAt, all, land, lights, lamps: streetLamps, shops, doorLamps: more.lamps, meets: more.meets, parts, env, stuff, outside, finish, things, trees,
+    renderer, scene, town, heavens, camera, light, dim, thrownAt, /** The light of its low sun, where its theme says so. */ dusk: themeOf(place, bars)?.sky.dusk ? dusk : null, all, land, lights, lamps: streetLamps, shops, doorLamps: more.lamps, meets: more.meets, parts, env, stuff, outside, finish, things, trees, inAir,
     /** The camera at `from` ([x, y, z]) looking at `to`; shadows are drawn `reach` metres round `on`. */
     look(from, to, { fov = 60, reach = 150, on = null } = {}) { const { width, height } = canvas; renderer.setPixelRatio(1); renderer.setSize(width, height, false); camera.aspect = width / height; camera.fov = fov; camera.position.set(...from); camera.lookAt(...to); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
       const c = new Vector3(...(on || from)); if (!on) c.addScaledVector(new Vector3(to[0] - from[0], 0, to[2] - from[2]).normalize(), reach * 0.7); c.y = 0; const s = light.shadow.camera; light.target.position.copy(c); light.position.copy(c).addScaledVector(toSun, 700); light.target.updateMatrixWorld(); Object.assign(s, { left: -reach, right: reach, top: reach, bottom: -reach, near: 100, far: 1300 }); s.updateProjectionMatrix(); light.shadow.normalBias = reach * 0.0005; renderer.shadowMap.needsUpdate = true; },

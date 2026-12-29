@@ -58,7 +58,7 @@ export const WILD = Object.freeze([
   beast(27, "lava", "Cinderhorn", 5, "Its shell is black stone, and the fire in the cracks grows brighter with each breath. It lives on hot rock, which it scrapes off with its horn.", { legs: 6 }),
   beast(28, "wyvern", "Emberlance", 9, "Its wings are nine metres across. It circles high over the herds, and now and then comes down on them with its beak out. The herd closes up, horns outward, and it goes hungry again.", { legs: 4, medium: "air" }),
   beast(29, "rhino", "Rimehorn", 4.6, "Ice grows on its back all its life, and the oldest carry a whole ridge of it. They graze in herds on the frost that settles on bare stone, and scrape it off with the horn.", { legs: 4 }),
-  beast(30, "wolf", "Hoarwolf", 2.7, "The fur along its back is frozen into feathers of ice, which ring softly when it runs. A pack goes round a herd for days and waits for one to fall behind.", { legs: 4 }),
+  beast(30, "wolf", "Hoarwolf", 2.2, "The fur along its back is frozen into feathers of ice, which ring softly when it runs. A pack goes round a herd for days and waits for one to fall behind.", { legs: 4 }),
   beast(31, "icespider", "Rift spider", 3.2, "It sits beside a crack in the ice for weeks, under its own frost, and waits for something to fall in. The lines on its back light up when it is cold enough to hunt.", { legs: 8 }),
 ]);
 // One world, one theme: only what belongs together lives on a world, in that world's few colours. `plants` and `beasts`: which, by name; `dye`: what each colour of their files turns into there (Game/Space/life/wild/dye.js:

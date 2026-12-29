@@ -43,6 +43,8 @@ export const makePiece = (heights, name) => {
   let sheet = null; if (wet) { sheet = { position: new Float32Array(row * row * 3), over: new Float32Array(row * row) }; for (let j = 0; j <= SIDE; j += 1) for (let i = 0; i <= SIDE; i += 1) { const n = (j + 1) * wide + i + 1, o = j * row + i, level = Math.max(water[n], high[n] - 60); for (let a = 0; a < 3; a += 1) sheet.position[o * 3 + a] = places[n * 3 + a] * (radius + level) - middle[a]; sheet.over[o] = water[n] - high[n]; } }
   return { name, middle, position, normal, hue, spot, low, dry: over_, patch, near, from, water: sheet, least, most };
 };
+/** Where the points of a piece lie on the globe, those round its edge as well: [x, y, z] one after the other; and how far apart they are, in metres. (For whoever has to fetch something before it can be made.) */
+export const pointsIn = (name, radius) => { const [face, cut, i0, j0] = readName(name), s = 2 / 2 ** cut, p = [0, 0, 0], places = []; for (let j = -1; j <= SIDE + 1; j += 1) for (let i = -1; i <= SIDE + 1; i += 1) { placeOf(face, -1 + (i0 + i / SIDE) * s, -1 + (j0 + j / SIDE) * s, p); places.push(...p); } return { places, step: longOf(cut, radius) / SIDE }; };
 /** The net of a piece's water. */
 export const sheetOf = () => { const out = []; for (let j = 0; j < SIDE; j += 1) for (let i = 0; i < SIDE; i += 1) { const a = j * row + i, b = a + 1, c = a + row, d = c + 1; out.push(a, b, d, a, d, c); } return Uint16Array.from(out); };
 

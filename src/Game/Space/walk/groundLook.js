@@ -39,7 +39,8 @@ export const groundStuff = (all, look, { vertex = "", head = "", uniforms = {}, 
       ${lava || ice ? "steep=max(steep,.8-.8*abs(normalize(cross(dFdx(vAt),dFdy(vAt))).y));" : ""}
       // What lies there, up close: sand in the hollows, a crust with small stones between, gravel in patches and below what is steep. Where two meet, the higher grains of one stand out of the other.
       float luck=texture2D(grain,g*.13+.55).g,patch_=smoothstep(.47,.66,texture2D(grain,g*.0123+.7).r*.62+mid.g*.23+fine.b*.15+steep*.6);vec4 sandy=vec4(0.,0.,1.,.5),crusty=sandy,stony=sandy;if(off<220.){if(loose>.05)sandy=strewn(g,gx,gy,.4,0.,luck);if(loose<.95)crusty=strewn(g,gx,gy,.4,1.,luck);if(patch_>.05)stony=strewn(g,gx,gy,.5,2.,luck);}
-      vec3 much=vec3(sandy.w*.3+loose*1.15,crusty.w*.5+(1.-loose)*.95,stony.w*.95+patch_*1.05-.35-.25*loose);much=max(much-max(much.x,max(much.y,much.z))+.24,0.);much/=much.x+much.y+much.z;
+      // (That is seen from close by. From high up they run into each other, or the land would be blotched in two colours.)
+      vec3 much=vec3(sandy.w*.3+loose*1.15,crusty.w*.5+(1.-loose)*.95,stony.w*.95+patch_*1.05-.35-.25*loose);much=max(much-max(much.x,max(much.y,much.z))+mix(.24,1.3,smoothstep(40.,420.,off)),0.);much/=much.x+much.y+much.z;
       vec4 grit=sandy*much.x+crusty*much.y+stony*much.z;vec2 lies=sandy.xy*1.5*much.x+crusty.xy*1.1*much.y+stony.xy*.9*much.z;
       if(close>0.){vec4 s=scan(g,gx,gy,1.7,0.);grit.z*=mix(1.,s.z,.9*close);lies+=s.xy*1.8*close;}
       // (Further off the grains run together. What he sees there is larger: the stones and cracks of a few steps, then of a field.)
