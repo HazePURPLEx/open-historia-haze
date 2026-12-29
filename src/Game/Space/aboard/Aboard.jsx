@@ -30,7 +30,7 @@ import { hisCity } from "../walk/hisCity.js";
 import { SavedThings } from "../walk/things/SavedThings.jsx";
 import { createWalker, EYE } from "../walk/walker.js";
 import { createAbout } from "./about.js";
-import { groundRound, onEarth } from "./ground.js";
+import { groundRound } from "./ground.js";
 import { insideFor, spotOfRoom, upNow } from "./ofShip.js";
 import { createCrew } from "./people.js";
 import { computerNamed, reportOf } from "../../../runtime/space/age/vesper.js";
@@ -93,7 +93,7 @@ export default function Aboard({ ship: id, bars, onEnd }) {
       const at = fliesRound(its, day), place = at || "earth", made = (await madeLists.load("people").catch(() => null)) || [];
       let round = await placeToFly({ place, bars: left.current.bars(place), marks: landingsOn(its, place, day), spot: at ? shipAt(its, day) : null, towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(its, place, day)?.look || "" }); await wait(30); if (gone) return;
       // (Where it stands on the ground, that is what the windows show. On the Earth that is its land alone; at a station over it he is in space.)
-      const on = at && shipAt(its, day), home = place === "earth" && on?.landed && !himOn(its, day); if (home) round = onEarth(round, on); if (round.stands) await foundReady([flownShip(its)?.kind]); const stood = round.stands ? await groundRound({ place: round, craft: craftFor(its), city: (mark) => (home ? { city: null, near: "plain" } : hisCity(its, place, mark.key, day)), hour: hourNow, calm, stops: () => gone }).catch((error) => { console.warn("[aboard]", error); return null; }) : null; if (gone) return;
+      const on = at && shipAt(its, day), home = place === "earth" && on?.landed && !himOn(its, day); if (place === "earth" && !home) round = { ...round, stands: null }; if (round.stands) await foundReady([flownShip(its)?.kind]); const stood = round.stands ? await groundRound({ place: round, craft: craftFor(its), city: (mark) => (home ? { city: null, near: "plain" } : hisCity(its, place, mark.key, day)), hour: hourNow, calm, stops: () => gone }).catch((error) => { console.warn("[aboard]", error); return null; }) : null; if (gone) return;
       const ship = createAboard({ canvas: box, place: round, stood, inside, between: !at }), up = upNow(inside, crewOf(its, id), day), [, second] = inside.rooms;
       ship.set({ runs: at ? 0 : 1 }); const her = (inside.things || []).find(({ what }) => what === VESPER);
       it.current = { ship, inside, made, computer: her ? [{ ...her, id: VESPER }] : [], about: createAbout(up, { inside }), people: createCrew({ scene: ship.scene, base: MAKER_BASE, inside }), walker: createWalker({ x: 0.1, z: second.from - 1, turn: 0, solid: ship.solid }) }; size(); await ship.furnish(calm).catch((error) => console.warn("[aboard]", error)); if (gone) return;

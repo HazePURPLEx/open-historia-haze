@@ -1,7 +1,7 @@
 /*! Open Historia — down to the ground in the game he plays, and up again © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Between fly/Flight.jsx and the way down (scene.js). It makes the ground of the world he flies round ready while he is still in space, about the place of his that is nearest, and
 // changes from fly/'s flight to that one and back where the air begins. Flies he on to another place of his down there, that one is made beside it, and he comes over to it in the air.
-// The Earth isn't among them, nor are his stations: Flight.jsx has its own way of landing there.
+// His stations aren't among them: Flight.jsx has its own way of docking there.
 import * as THREE from "three";
 import { createLanding } from "./scene.js";
 import { createSkies } from "./skies.js";
