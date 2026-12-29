@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The ground of the peoples' home worlds, one after another (docs/integration/worlds/home-worlds.md).
+  {
+    id: "2027-01-home-worlds",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Land on the Hurn's home world",
+      items: [
+        "Once you have met the Hurn, their world has a ground of its own: red canyons, wide enough to fly through, with walls in bands of stone.",
+        "Land on the floor between the walls or up on the plain, and walk from one into the other.",
+        "The sky is the colour of dust, and dust blows past you along the ground.",
+        "Thornbushes as dark as iron grow there.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // The pirates' hideout inside their asteroid, and what guards it (docs/integration/space-age/next/hideout.md, turrets.md).
   {
     id: "2027-01-pirates-hideout",
