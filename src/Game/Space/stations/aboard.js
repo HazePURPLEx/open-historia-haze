@@ -4,6 +4,7 @@
 import { Group, Vector3 } from "three";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
 import { createPeople } from "../arms/people.js";
+import { onBeat, wayFor } from "../races/beat.js";
 import { createSolid } from "../walk/solid.js";
 import { createWalker, EYE } from "../walk/walker.js";
 import { createHall } from "./hall.js";
@@ -20,14 +21,15 @@ const RINGS = Object.freeze({ wheel: { r: 131, reach: 128, streets: 1 }, twin: {
 export const COUNTERS = Object.freeze({ bar: "Bar", market: "Market", mend: "Workshop", bed: "Rooms", yard: "Yard" });
 export const streetsOf = (size, does) => { const has = Object.keys(COUNTERS).filter((one) => does.includes(one)); return RINGS[size].streets < 2 ? [has] : [has.filter((one) => one !== "yard"), has.filter((one) => ["yard", "market", "bar"].includes(one)).sort((a) => (a === "yard" ? -1 : 0))]; };
 
-/** `does`: what can be done there (runtime/space/age/stations.js); `craft`: his ship if it lies here, or null; `beyond`: beyond.js's, or null; `folk(street)`: who is about in a street, stationFolk.js's; `board`: [[what, what it pays]]; `police`: they have gone through his ship today; `looks(one)`: how somebody looks; `base`: where the scene maker keeps its people. */
-export const createAboard = ({ canvas, size, look = "", does, craft = null, beyond = null, folk = () => [], board = [], looks = () => null, police = false, base, calm = false, keep = false }) => {
+const NOBODY = Object.freeze({ door: [], beat: [], hunter: null });
+/** `does`: what can be done there (runtime/space/age/stations.js); `craft`: his ship if it lies here, or null; `beyond`: beyond.js's, or null; `folk(street)`: who is about in a street, stationFolk.js's; `board`: [[what, what it pays]]; `police`: they have gone through his ship today; `duty`: who else of them is there, runtime/space/age/onDuty.js; `looks(one)`: how somebody looks; `base`: where the scene maker keeps its people. */
+export const createAboard = ({ canvas, size, look = "", does, craft = null, beyond = null, folk = () => [], board = [], looks = () => null, police = false, duty = NOBODY, base, calm = false, keep = false }) => {
   const house = createHouse({ canvas, keep }), { camera } = house, ring = RINGS[size], lift = -ring.r * (Math.PI / 6), rooms = new Map(), streets = streetsOf(size, does); let room = null, walker = null, held_ = {}, talks = null, sees = SEES, seconds = 0, gone = false, shadows = 0; const flat = { matrixWorld: { elements: new Float64Array(16) } }, head = new Vector3();
   // --- The rooms, each made when he first comes to it
   const harbour = () => {
     const hall = createHall({ house, size, craft, beyond: beyond?.mesh, calm }), solid = hall.into(createSolid()), { long, wide, ship } = hall, beside = ship ? Math.min(wide - 2, ship.half + 1.6) : 3, kept = { ...solid, clear: (...how) => { const { x, z } = solid.clear(...how); return { x: Math.max(1 - long / 2, Math.min(long / 2 - 3, x)), z: Math.max(0.6 - wide, Math.min(wide - 0.6, z)) }; } };
     const from = ship ? { x: Math.max(1.5 - long / 2, ship.x - ship.long * 0.5 - 4.5), z: beside, turn: Math.PI * 0.4 } : { x: 0, z: 3, turn: Math.PI / 2 };
-    return { name: "harbour", draw: hall, solid, kept, officers: police ? () => createOfficers({ hall, solid, eye: from }) : null, hands: () => createHands({ house, hall, solid, folk: folk(-1).slice(0, 5), calm }), mids: [-long / 4, long / 4], from, back: { x: hall.lift.x - 1.6, z: 0, turn: -Math.PI / 2 }, spots: [{ what: "lift", x: hall.lift.x, z: 0, r: 6 }, ...(ship ? [{ what: "ship", x: ship.x, z: 0, r: ship.half + 1.9, along: ship.long / 2 }] : [])] };
+    return { name: "harbour", draw: hall, solid, kept, officers: police ? () => createOfficers({ hall, solid, eye: from }) : null, hands: () => createHands({ house, hall, solid, folk: folk(-1).slice(0, 5), calm }).then((made) => ({ ...made, rows: [...made.rows, ...(police ? [] : duty.door).map((row, n) => ({ ...row, stays: true, x: hall.lift.x - 1.2, z: n ? 3.7 : -3.7, turn: Math.PI * 1.5 }))] })), mids: [-long / 4, long / 4], from, back: { x: hall.lift.x - 1.6, z: 0, turn: -Math.PI / 2 }, spots: [{ what: "lift", x: hall.lift.x, z: 0, r: 6 }, ...(ship ? [{ what: "ship", x: ship.x, z: 0, r: ship.half + 1.9, along: ship.long / 2 }] : [])] };
   };
   // The job board stands by the lift, half-way between two lamp posts (street.js: one every 15 m).
   const postAt = Math.round((lift + 3.5) / 15) * 15 + 12.5;
@@ -36,6 +38,11 @@ export const createAboard = ({ canvas, size, look = "", does, craft = null, beyo
     solid.add({ position: inside.flat, stuff: shape.attributes.stuff.array, index: shape.index.array }); for (const one of trees) if (one.y < 0.6) solid.post(one.x, one.z, one.bush ? Math.min(0.5, one.r * 0.6) : 0.28);
     const at = Object.fromEntries(names.map((key) => { const one = houses.find(({ use }) => use === COUNTERS[key]); return [key, { x: one.x + (key === "bar" ? 9.4 : 5.2), z: one.side * (FRONT - 1.2), side: one.side }]; }));
     const rows = folk(n).map((one, k) => { const own = at[one.keeps]; if (own) return { ...one, stays: true, x: own.x, z: own.z, turn: own.side > 0 ? Math.PI : 0 }; const table = inside.at.tables[(k * 2 + 1) % Math.max(1, inside.at.tables.length)], seated = k % 3 === 0 && table; return seated ? { ...one, stays: true, x: table.x + 0.2, z: table.z - Math.sign(table.z) * 1.15, turn: table.z > 0 ? 0.2 : Math.PI - 0.2 } : { ...one, x: lift + 14 + k * 9, z: k % 2 ? 7.5 : -7.5, turn: k }; });
+    // (The police walk the first street, where there is a straight way for them, and the hunter reads the board.)
+    if (n === 0) {
+      const free = (x, z, r) => { const to = solid.clear(x, z, r); return Math.hypot(to.x - x, to.z - z) < 1e-3 && Math.abs(x) < ring.reach - 6 && !rows.some((one) => one.stays && Math.hypot(one.x - x, one.z - z) < 1.2); }, starts = [16, 26, 36].flatMap((x) => [7.5, 6.5, 5.5, 4.5, 3.5, 2.5].flatMap((z) => [{ x: lift + x, z: -z }, { x: lift + x, z }])), way = duty.beat.length ? wayFor(free, starts, [0]) : null;
+      if (way) rows.push(...onBeat(duty.beat, way, 0.7)); if (duty.hunter && does.includes("jobs")) rows.push({ ...duty.hunter, stays: true, x: postAt + 2.1, z: 3.6, turn: Math.PI * 0.85 });
+    }
     return { name: `street ${n}`, draw: inside, solid, rows, mids: [lift, lift + 50, 50 + lift + 60].filter((x) => x < ring.reach - 20), from: { x: lift + 6.4, z: 1.2, turn: Math.PI / 2 }, back: { x: lift + 6.4, z: 1.2, turn: Math.PI / 2 }, spots: [...[lift, -lift].map((x) => ({ what: "lift", x, z: 0, r: 8.4 })), ...(does.includes("jobs") ? [{ what: "jobs", x: postAt, z: 4.9, r: NEAR }] : []), ...names.map((what) => ({ what, x: at[what].x, z: at[what].z, r: NEAR }))] };
   };
   // Those who are about there. In the street each stands in a box of their own that is turned to where it bends.

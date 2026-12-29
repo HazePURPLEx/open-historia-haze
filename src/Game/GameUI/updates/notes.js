@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Who keeps the peace out there, and who doesn't (runtime/space/age/onDuty.js).
+  {
+    id: "2027-01-space-police",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The space police, and Jiro Ash",
+      items: [
+        "Two officers of the space police stand by the lift in every harbour, and two more walk the street of every station but those of pirates and of peoples who keep their own.",
+        "Their black corvettes with green light go round the stations. The officers who search your ship are the same ones.",
+        "Jiro Ash hunts whoever has a price on their head. He is at one station a month, by the job board, and his ship with the red light flies outside.",
+        "Two tall white guard robots walk their beat in your colonies.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // The great peoples as they look (Game/Space/races/): the Liss first.
   {
     id: "2027-01-meet-the-liss",
