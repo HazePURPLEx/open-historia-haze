@@ -35,12 +35,12 @@ export const createSystem = ({ towns = async () => [], looks: lookOf = (place) =
   const ballsOf = (place) => [false, true].map((big) => balls.find(({ one }) => one.place === place && Boolean(one.giant) === big));
   // The look of a world, and of the giant with it where it is the moon of one. (It is made again where he has changed the world.)
   const make = async (place) => {
-    const own = lookOf(place), its = await placeToFly({ place, ...own, towns: place === "earth" ? await towns() : [] }), [ball, giant] = ballsOf(place); if (gone) return; const pictures = [[ball, its.earth ? createEarth(its.earth.maps, its.earth.towns, ball.r) : createWorld({ ...its.world, sunny: its.sunny }, ball.r)]];
+    const own = lookOf(place), its = await placeToFly({ place, ...own, date: how.date, towns: place === "earth" ? await towns() : [] }), [ball, giant] = ballsOf(place); if (gone) return; const pictures = [[ball, its.earth ? createEarth(its.earth.maps, its.earth.towns, ball.r) : createWorld({ ...its.world, sunny: its.sunny }, ball.r)]];
     if (giant && !giant.ready) pictures.push([giant, createGiant({ ...its.giant, pole: [0, 1, 0], sunny: its.sunny }, giant.r, V())]);
     for (const [one, look] of pictures) { if (renderer) { for (const { value } of Object.values(look.shell.material.uniforms)) if (value?.isTexture) { renderer.initTexture(value); await new Promise((done) => { setTimeout(done, 30); }); } const wait = new THREE.Scene(); wait.add(look.shell); await renderer.compileAsync(wait, new THREE.PerspectiveCamera()); } if (gone) { look.dispose(); continue; } wear(one, look); one.ready = true; }
     ball.low = its.balls[0].low; ball.below = its.below || [0.14, 0.24, 0.42]; if (giant) giant.below = its.giant.rim.map((v) => v * 0.9); made.set(place, { its, as: JSON.stringify([own.bars, own.home]) });
-    // (Where his places are the Sun stands as their clock says; those marks are read afresh, for he may have built one since.)
-    if (its.turns && hour) ball.one.sunOn = (part) => { const marks = lookOf(place).marks.filter((one) => !one.dock), mark = marks.find(({ key }) => key !== place) || marks[0] || { lng: 0, lat: 0 }; return sunWay(part * 24).applyQuaternion(siteOn({ lng: mark.lng, lat: mark.lat, ...ball }).turn); };
+    // (Where his places are the Sun stands as their clock says, but over the Earth, where the clock is London's, it stands where it truly does; those marks are read afresh, for he may have built one since.)
+    if (its.turns && hour && place !== "earth") ball.one.sunOn = (part) => { const marks = lookOf(place).marks.filter((one) => !one.dock), mark = marks.find(({ key }) => key !== place) || marks[0] || { lng: 0, lat: 0 }; return sunWay(part * 24).applyQuaternion(siteOn({ lng: mark.lng, lat: mark.lat, ...ball }).turn); };
   };
   const ready = (place) => { if (!making.has(place)) making.set(place, make(place).catch((error) => { making.delete(place); throw error; })); return making.get(place); };
   // One after the other, whatever he points at or is near first.

@@ -15,6 +15,7 @@ import { homeBars, typeOf } from "../world/worldTypes.js";
 import { earthGround, earthMaps } from "../zoom/earthMaps.js";
 import { madeMaps } from "../zoom/madeMaps.js";
 import { EARTH, KM } from "./flight.js";
+import { sunOverEarth } from "./system/worlds.js";
 
 // Half across, in kilometres: of a giant's row, the moon he lands on.
 const RADIUS = { moon: 1737, mercury: 2440, venus: 6052, mars: 3390, ceres: 470, pluto: 1188, jupiter: 2410, saturn: 2575, uranus: 789, neptune: 1353 }, LEAST = 340;
@@ -36,11 +37,11 @@ const worked = async (work) => { for (;;) { const until = performance.now() + 24
 function* skinned(key) { const w = 640, h = 320, given = { w, h, data: new Uint8ClampedArray(w * h * 3) }; for (let row = 0; row < h; row += 4) { skinOf(key, { given, row, end: row + 4, w, h }); yield; } return given; }
 
 /** `place`: "earth" or a place of places.js; `bars`: how green it is, 0 to 1 (worldLook.js barsNow); `marks`: [{ key, name, lng, lat, dock }], what he can land at; `over`: the key of the one he begins over, or `spot`: where, { lng, lat, and `landed`, `turn` where his ship stands there };
-    `towns`: the Earth's, [[lng, lat, people]]; `home`: how it looks as the home of some people he has met (runtime/space/age/homes.js), if it is one. (`from`, in what it gives: the station his ship is docked at.) */
-export const placeToFly = async ({ place, bars, marks = [], over = "", spot = null, towns = [], home = "" }) => {
+    `towns`: the Earth's, [[lng, lat, people]]; `home`: how it looks as the home of some people he has met (runtime/space/age/homes.js), if it is one. `date`: the day of the game, for the Earth, whose Sun stands where it truly does then. (`from`, in what it gives: the station his ship is docked at.) */
+export const placeToFly = async ({ place, bars, marks = [], over = "", spot = null, towns = [], home = "", date = "" }) => {
   await modelsReady(marks.filter((one) => one.dock).map((one) => one.size));
   const clouds = (await loadMaps("mars")).clouds, first = spot || marks.find(({ key }) => key === over) || marks[0], docked = !spot || spot.landed ? marks.find((one) => one.dock && one.key === over)?.key || "" : "";
-  if (place === "earth") { const begin = beginOver({ lng: first?.lng ?? -34, lat: first?.lat ?? 22 }, EARTH, 105), maps = await earthMaps(clouds), world = await earthGround(maps); return { place, from: docked, name: "the Earth", balls: [{ r: EARTH, low: 28, km: KM }], earth: { maps: { ...maps, base: world.seen }, towns }, world, turns: true, stands: spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null, begin, sun: begin.sun, sunny: 1, sunSize: 1, marks }; }
+  if (place === "earth") { const begin = beginOver({ lng: first?.lng ?? -34, lat: first?.lat ?? 22 }, EARTH, 105), maps = await earthMaps(clouds), world = await earthGround(maps); return { place, from: docked, name: "the Earth", balls: [{ r: EARTH, low: 28, km: KM }], earth: { maps: { ...maps, base: world.seen }, towns }, world, turns: true, sunOn: (hour) => sunOverEarth(date || "2016-03-20", hour / 24), stands: spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null, begin, sun: begin.sun, sunny: 1, sunSize: 1, marks }; }
   const worn = homeBars(home)?.near; if (worn) bars = worn;
   const it = placeAt(place) || {}, far = Boolean(starOf(place)), giant = far ? it.kind === "giant" : Boolean(GIANTS[place]), type = far && place !== NOVA && it.kind ? typeOf({ ...it, home }) : null;
   const real = far ? 6371 * (giant ? 0.35 : Math.cbrt(it.heavy || 0.3)) : RADIUS[place] || 1737, r = Math.max(LEAST, Math.min(1300, real / KM)), sunny = SUNNY[place] || 1;

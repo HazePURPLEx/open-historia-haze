@@ -34,4 +34,4 @@ Notice `2027-01-earth-globe`.
 ## Open
 - Not known: speed on a real graphics card. Here everything was drawn without one.
 - Not checked: fleets and orbits over the globe, squads, life marks, turf, a phone.
-- Next: landing a ship on the Earth, then cities and streets.
+- Landing a ship on the Earth: [landing.md](landing.md). Next: cities and streets.

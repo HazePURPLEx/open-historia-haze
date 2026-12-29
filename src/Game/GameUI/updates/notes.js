@@ -59,7 +59,7 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-29",
     banners: [{
-      title: "The Earth as a globe",
+      title: "The Earth as a globe, and landing on it",
       items: [
         "Open the Menu and press Globe, beside Political and Atlas. There is the whole Earth, turning under your pointer, with real satellite pictures for its ground.",
         "Zoom from far out in space down to a single country. The nearer you come, the finer the ground gets: mountains, rivers, deserts and forests.",
@@ -67,6 +67,9 @@ const NEW_UPDATES = [
         "Click a country or a province for the same card as on the Political map. The colours at the top, such as People or Economy, work here too.",
         "Zoom out past the whole Earth and you are in space. Come back down and you land on the globe again.",
         "Political, Atlas and The Net are still there, just as they were.",
+        "In your own ship you can now fly down to the Earth and land anywhere on solid ground. The mountains, valleys, coasts and canyons are the real ones, in their real places.",
+        "Get out and walk: snow on the high peaks, firs where it is cool, woods and grass where it is mild, bare rock where it is steep. It is day or night there as it really would be.",
+        "Your ship stays where you left it. The shapes of the land come over the internet as you fly; without it you land on simpler ground.",
       ],
     }],
   },
