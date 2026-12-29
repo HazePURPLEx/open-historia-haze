@@ -10,9 +10,9 @@ import { marks, marksReady } from "./kept/marks.js";
 import { HALF, HIGH, spire } from "./kept/spire.js";
 import { createStuff } from "./stuff.js";
 
-const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), { plate: PLATE, ribs: RIBS, slits: SLITS } = KEPT_KIND;
+const smooth = (from, to, v) => { const t = Math.max(0, Math.min(1, (v - from) / (to - from))); return t * t * (3 - 2 * t); }, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), { plate: PLATE, ribs: RIBS, slits: SLITS } = KEPT_KIND;
 /** How far the towers are drawn whole, in their largest parts, and at all, in metres; and how high a block is over the street. */
-export const WHOLE = 650, PARTS = 3400, SEEN = 11000, STEP = 5;
+export const WHOLE = 420, PARTS = 3400, SEEN = 11000, STEP = 5;
 const TALL = Object.freeze({ split: 430, cross: 330, blade: 390, steps: 250, twin: 320, shaft: 230, low: 43, drums: 64 });
 /** What stands on a block of that rank: [kind, along its front, behind it, how tall]. `pick`: which of the ways it is done there. */
 export const standing = (rank, pick) => {
@@ -43,7 +43,7 @@ export const createBlocks = (all, heights, theme) => {
   { // (What the streets throw up on the feet of the towers, as in the city itself.)
     const lay = stuff.onBeforeCompile, key = stuff.customProgramCacheKey; stuff.onBeforeCompile = (s, renderer) => { lay(s, renderer); Object.assign(s.uniforms, marks, none); s.fragmentShader = s.fragmentShader.replace("#include <aomap_fragment>", "reflectedLight.indirectDiffuse+=material.diffuseContribution*thrown(vAt,N)*2.2;reflectedLight.directSpecular=min(reflectedLight.directSpecular,vec3(.62,.70,.80));reflectedLight.indirectSpecular=min(reflectedLight.indirectSpecular,vec3(.42,.49,.57));"); }; stuff.customProgramCacheKey = () => `${key()}-blocks`; }
   const names = Object.keys(KINDS), held = [], meshOf = (shape, most, casts = false) => { const mesh = new InstancedMesh(shape, stuff, most); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = casts; mesh.receiveShadow = casts; group.add(mesh); held.push(mesh, shape); return mesh; };
-  const whole = Object.fromEntries(names.map((name) => [name, meshOf(KINDS[name](true).shapes[0], 260, true)])), large = Object.fromEntries(names.map((name) => [name, meshOf(parts(name), 5200)])), far = [0, 1, 2, 3, 4, 5].map((rank) => meshOf(block(rank), [9000, 9000, 5200, 2600, 1200, 1200][rank])), steps = meshOf(stepOf(), 420, true), great = meshOf(spire().shapes[0], 40);
+  const whole = Object.fromEntries(names.map((name) => [name, meshOf(KINDS[name](false).shapes[0], 90, true)])), large = Object.fromEntries(names.map((name) => [name, meshOf(parts(name), 5200)])), far = [0, 1, 2, 3, 4, 5].map((rank) => meshOf(block(rank), [9000, 9000, 5200, 2600, 1200, 1200][rank])), steps = meshOf(stepOf(), 420, true), great = meshOf(spire().shapes[0], 40);
   const put = new Matrix4(), own = new Matrix4(), x = V(), y = V(), z = V(), p = V(), q = V(), p3 = [0, 0, 0], tower = [0, 0, 0]; let back = null, down = 0, site = null, last = null, waits = 1, gone = false; marksReady().catch(() => {}).finally(() => { if (!gone) waits = 0; });
   const here = (face, a, b, out) => { spotOn(face, a, b, heights.radius, p3); return out.set(...p3).multiplyScalar(heights.radius).applyQuaternion(back).setY(out.y - down); };
   /** The place of block i, j as a matrix: its front to the avenue. (As the net is drawn in towards the corners of a face, so is what stands on it.) */
@@ -62,7 +62,7 @@ export const createBlocks = (all, heights, theme) => {
       const [face, a, b] = cellOf(px, pz), i0 = Math.floor(a), j0 = Math.floor(b), many = Math.ceil(SEEN / PITCH);
       for (let j = j0 - many; j <= j0 + many; j += 1) for (let i = i0 - many; i <= i0 + many; i += 1) {
         const off = Math.hypot(i + 0.5 - a, j + 0.5 - b) * PITCH; if (off > SEEN || Math.abs((i + 0.5) * PITCH) > edge || Math.abs((j + 0.5) * PITCH) > edge) continue; const lot = lotOf(i, j, begin); if (lot.what === "tower" && lot.heart) { add(great, place(face, i, j, 1)); continue; } if (lot.what !== "block") continue;
-        place(face, i, j, lot.u); const away = Math.hypot(off, over); if (away > PARTS) { add(far[lot.rank], put); continue; } if (away < WHOLE * 1.6) add(steps, put); const to = away < WHOLE ? whole : large;
+        place(face, i, j, lot.u); const away = Math.hypot(off, over); if (away > PARTS) { /* (Towards the edge of what is drawn they sink into the pattern of the ground.) */ add(far[lot.rank], own.makeScale(1, Math.max(0.02, 1 - smooth(SEEN * 0.62, SEEN, off)), 1).premultiply(put)); continue; } if (away < WHOLE * 1.6) add(steps, put); const to = away < WHOLE ? whole : large;
         for (const [kind, dx, dz, tall] of standing(lot.rank, pickOf(lot))) add(to[kind], own.makeScale(1, tall, 1).setPosition(dx, STEP, dz).premultiply(put));
       }
       for (const mesh of held) if (mesh.isInstancedMesh) mesh.instanceMatrix.needsUpdate = true; return true;
