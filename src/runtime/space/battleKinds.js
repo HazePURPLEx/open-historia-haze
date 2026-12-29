@@ -85,4 +85,4 @@ export const YOURS = Object.freeze({
 // harm reaches him; `aim`: how far beside a small ship he may aim, as a share of how far off it is.) Those a player would want to change are on the Rules & AI page: age/battles.js battleRules has them from there.
 export const FIGHT = Object.freeze({ apart: 900, behind: 74, waits: 3, mendsAfter: 4, mends: 0.035, power: 1.5, less: 0.85, near: 260, faster: 1.35, dies: 3.2, drops: 3, flees: 6.5, his: 2.2, lance: 0.25, aim: 0.015 });
 // Beside another people's fleet he begins further back, with their ships to his left and right, and the other side nearer, so that he sees both from the first moment.
-export const BESIDE = Object.freeze({ apart: 520, behind: 190 });
+export const BESIDE = Object.freeze({ apart: 340, behind: 170 });
