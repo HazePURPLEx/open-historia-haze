@@ -1,6 +1,7 @@
 /*! Open Historia — the map of the molten world © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Its rivers of fire lie where they lie on the owner's own planet, "Molten Core", laid out flat (public/space/worlds/molten.webp); its crust is as black as on "Molten Heart". Pure.
 import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
+import { RED_SEA } from "../../../runtime/space/age/redSea.js";
 import { heightAt, heightTo, loadPicture } from "./worldMaps.js";
 
 const soft = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); }, CRUST = [[13, 10, 11], [40, 27, 24]], FIRE = [236, 98, 22], VALLEY = 700;
@@ -21,5 +22,7 @@ const moltenMaps = (maps, whole) => {
   for (let y = 0; y < high.h; y += 1) for (let x = 0; x < high.w; x += 1) { const at = (y * high.w + x) * 4, n = Math.floor((y + 0.5) * h / high.h) * w + Math.floor((x + 0.5) * w / high.w); if (hot[n] > 0) heights.set(heightTo(heightAt(heights[at], heights[at + 1]) - VALLEY * hot[n]), at); }
   return { ...maps, heights: { ...high, data: heights }, base: { w, h, data: base, merc: false } };
 };
-/** The maps a made world has after all: `maps` as madeMaps.js gave them for the world `key`, and for the molten one with its rivers. */
-export const finished = async (key, maps) => (key === MOLTEN ? moltenMaps(maps, await loadPicture("space/worlds/molten.webp")) : maps);
+// (The red world with the blue seas has every map of its own, but for its clouds: scripts/space-age/redsea/bake.py.)
+const redSea = async () => { const [heights, rivers, base] = await Promise.all(["heights", "rivers", "base"].map((name) => loadPicture(`space/worlds/redsea/${name}.webp`))); return { heights, rivers, base: { ...base, merc: false } }; };
+/** The maps a made world has after all: `maps` as madeMaps.js gave them for the world `key`, for the molten one with its rivers, and for the red one its own. */
+export const finished = async (key, maps) => (key === RED_SEA ? { ...maps, ...(await redSea()) } : key === MOLTEN ? moltenMaps(maps, await loadPicture("space/worlds/molten.webp")) : maps);

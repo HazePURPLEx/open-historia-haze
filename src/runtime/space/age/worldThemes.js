@@ -9,6 +9,7 @@
 //   blades   the colours of what stands on the ground like grass; woods, bushes: how many of the ordinary trees and bushes stand there, 0 to 1
 //   plants, beasts   who lives there, by lifeWild.js's keys, the commonest first
 import { MOLTEN } from "./moltenWorld.js";
+import { RED_SEA } from "./redSea.js";
 import { SWAMP } from "./swampWorld.js";
 
 const deep = (row) => { for (const one of Object.values(row)) if (one && typeof one === "object") deep(one); return Object.freeze(row); };
@@ -47,6 +48,17 @@ const THEMES = new Map([
     grows: null, tinge: null, paint: ["#2a1608", "#5c4014", "#8e6824", "#ffb030"], sea: [1, 1, 1],
     water: { shallow: "#ffb030", deep: "#8a4a08", film: "#2a1608" }, bog: { step: 5, dry: 0, deep: 1.6, lava: true, ember: [[0.55, 0.12, 0.006], [0.92, 0.4, 0.035]], wide: 0.28 },
     blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: a red desert that runs down into a warm blue sea. The land is red and bare, the water blue and clear, and the sky goes from the one to the other.
+  [RED_SEA, deep({
+    key: "redsea",
+    colours: { main: "#9c6a4c", second: "#0b5f86", light: "#2fb3c4", dark: "#3a241c", pale: "#c9a284" },
+    sky: { low: "#e2c2a6", high: "#2f78a6", sun: [1, 0.95, 0.86], lit: "#f8ece0", dim: "#8f7f80", cover: 0.45, haze: 0, mist: 0, through: 0.9, halo: "#fff0dc" },
+    over: [],
+    soil: { dust: "#8c5a3e", sand: "#c09070", rust: "#6e3a28", cliff: "#54362a", beach: "#d8b496", shoal: "#2fb3c4", deep: "#0b5f86" },
+    grows: null, tinge: null, paint: ["#54362a", "#9c6a4c", "#c9a284", "#6e3a28"], sea: [0.8, 1.35, 1.35],
+    blades: null, woods: 1, bushes: 1,
     plants: [], beasts: [],
   })],
 ]);
