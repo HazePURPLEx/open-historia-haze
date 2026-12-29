@@ -63,6 +63,26 @@ test("a signed file is plain data: anything that isn't a rule text, a number or 
   const odd = { [RULE]: "<script>alert(1)</script> ${process.exit()} https://example.com" }; assert.deepEqual(readGlobalBody(JSON.stringify(rules(5, { rules: odd }))).rules, odd);
 }));
 
+test("what the admin keeps holds at once on his computer: with the key the game knows, never with another one or from a file somebody wrote", () => folder(async (dir) => {
+  const at = path.join(dir, "draft.json"), first = createGameRules({ dir, adminKey: "", spareKey: "", fetchFile: none }), said = (game) => JSON.parse(game.state({ local: true }).global || "{}").always;
+  first.admin.make({ password: PASSWORD, sparePassword: PASSWORD }); first.admin.draft({ always: { people: "His words." } });
+  assert.equal(first.state({ local: true }).global, "", "anybody can make a key in a game that knows none"); assert.equal(first.state({ local: true }).admin.holds, false);
+  const line = first.state({ local: true }).admin.lines.admin, open = (adminKey = line) => createGameRules({ dir, adminKey, spareKey: "", fetchFile: none });
+  // In the next client, which knows it: at once, with the admin side shut, and for this computer only.
+  let game = open(); assert.deepEqual(said(game), { people: "His words." }); assert.equal(game.state().global, ""); assert.equal(said(open(pair().line)), undefined);
+  game.admin.open({ password: PASSWORD }); let { admin } = game.state({ local: true }); assert.deepEqual([admin.holds, admin.unsent, admin.sent.always], [true, 1, {}]);
+  game.admin.draft({ always: { people: "Others." } }); assert.deepEqual(said(game), { people: "Others." }); game.admin.draft({}); assert.deepEqual(said(game), {}); assert.throws(() => game.admin.draft({ always: { people: " " } }));
+  // Written by hand, or signed by somebody else: nothing. One an older version kept, unsigned, is signed once the admin opens the side.
+  const kept = JSON.parse(fs.readFileSync(at, "utf8")), other = { always: { people: "Not his." } };
+  for (const bad of [other, { ...kept, body: kept.body.replace('"always":{}', '"always":{"people":"Not his."}') }, seal(FOR.draft, rules(1, other), pair()), seal(FOR.global, rules(1, other), { key: pair().key })]) { fs.writeFileSync(at, JSON.stringify(bad)); assert.equal(open().state({ local: true }).global, ""); }
+  fs.writeFileSync(at, JSON.stringify({ rules: {}, added: [], always: { people: "Kept in 0.0.32." } })); game = open(); assert.equal(said(game), undefined); game.admin.open({ password: PASSWORD }); assert.deepEqual(said(game), { people: "Kept in 0.0.32." });
+}));
+
+test("newer rules from outside win over what was kept before them", () => folder(async (dir) => {
+  const admin = pair(), game = createGameRules({ dir, adminKey: admin.line, fetchFile: none }); fs.writeFileSync(path.join(dir, "draft.json"), JSON.stringify(seal(FOR.draft, rules(1, { always: { no: "Kept." } }), admin)));
+  assert.deepEqual(JSON.parse(game.state({ local: true }).global).always, { no: "Kept." }); game.takeGlobal(seal(FOR.global, rules(1, { always: { no: "Sent." } }), admin)); assert.deepEqual(JSON.parse(game.state({ local: true }).global).always, { no: "Sent." });
+}));
+
 test("nothing in the parts that read it runs a text, shows it as HTML, or goes to an address in it", () => {
   const read = (file) => fs.readFileSync(new URL(file, import.meta.url), "utf8");
   for (const file of ["./gameRules.js", "./gameRulesHere.js", "../src/runtime/rules/locks.js", "../src/runtime/rules/builtIn.js", "../src/runtime/rules/numbers.js", "../src/Game/GameUI/BuiltInRules.jsx", "../src/Game/GameUI/GlobalRules.jsx"])
