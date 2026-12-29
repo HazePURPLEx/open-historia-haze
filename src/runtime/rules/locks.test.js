@@ -6,7 +6,7 @@ import { ADULTS_ONLY } from "../bedroom.js";
 import { normalizeWorldState } from "../gameState.js";
 import catalog from "./catalog.js";
 import { applyRules, changesOf, normalizeBuiltInRules, ownChangesOf, ruleChanges, rulesOfWorld, withRule } from "./builtIn.js";
-import { GLOBAL_HEADING, TO_WRITE, alwaysBlock, globalBlock, globalRules, lockOf, lockedRulesOf, takeGlobalRules, withGlobalRules, withLock, withToWrite } from "./locks.js";
+import { GLOBAL_HEADING, TO_WRITE, alwaysAsTold, alwaysBlock, globalBlock, globalRules, lockOf, lockedRulesOf, takeGlobalRules, withGlobalRules, withLock, withToWrite } from "./locks.js";
 import { mostOf, ruleHolds, ruleNumber, takeLimits } from "./numbers.js";
 
 const A = "0123456789", B = "abcdef0123", locked = (rules) => ({ lockedRules: JSON.stringify({ body: JSON.stringify({ scenario: "s", rules }), signature: "x" }), lockedScenario: "s" });
@@ -45,8 +45,10 @@ test("the two that are the admin's to write: until they are, today's words hold,
   takeGlobalRules({ number: 3, always: { no: "Other words." } }); assert.ok((await sent()).endsWith(`3. ${people.until}\n4. A no is kept to. Other words.\nEnd.`));
   // Not a player's to take out, by a rule of the list that is found inside one of them.
   takeGlobalRules(""); const world = locked({ [A]: "" }); for (const { until } of TO_WRITE) assert.equal(applyRules({ systemPrompt: withToWrite("Nights.") }, ruleChanges(world, [[A, 0, until]])).systemPrompt, withToWrite("Nights."));
-  // What is told while one is empty is in the page's list of built-in rules, and the skip is told it too. Written, it says that the title goes with the words.
-  for (const { until } of TO_WRITE) assert.ok(catalog.rules.some(([, , words, fixed]) => fixed && words.endsWith(`. ${until}`)), until); assert.match(fs.readFileSync(new URL("../../Game/GameUI/GlobalRules.jsx", import.meta.url), "utf8"), /name=\{name\} text=""[\s\S]*alwaysOn\(true, unsent\("always", id\)\)/); assert.match(fs.readFileSync(new URL("../../Game/AI/gameplay.js", import.meta.url), "utf8"), /if \(nights\) blocks\.push\(withToWrite\(nights\)\);/);
+  // What is told while one is empty is in the page's list of built-in rules, and the skip is told it too. Written and not sent yet, it says so.
+  const listed = () => catalog.rules.filter(([, , , fixed]) => fixed).map(([, , words]) => alwaysAsTold(words));
+  for (const now of ["", { number: 4, always: { adults: "Words A.", people: "Words B." } }]) { takeGlobalRules(now); for (const line of alwaysBlock().split("\n")) assert.ok(listed().includes(line), line); } takeGlobalRules("");
+  assert.match(fs.readFileSync(new URL("../../Game/GameUI/GlobalRules.jsx", import.meta.url), "utf8"), /name=\{name\} text=""[\s\S]*unsent\("always", id\) \? NOT_SENT/); assert.match(fs.readFileSync(new URL("../../Game/AI/gameplay.js", import.meta.url), "utf8"), /if \(nights\) blocks\.push\(withToWrite\(nights\)\);/);
 }));
 test("a rule the admin added leads each request about the world, once, and is on the page word for word", () => without(() => {
   takeGlobalRules({ number: 1, added: [{ id: "g-1", words: "Nobody can fly." }, { id: "g-2", words: "  " }] });

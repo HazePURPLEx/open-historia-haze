@@ -1,11 +1,10 @@
 /*! Open Historia — Global rules, and the admin side of the Rules & AI page © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// "a global system on the rulepage, Only I can edit, NO player can edit it, only me the admin" (HazePURPLEx, 2026-12-28), made like the pictures of that
-// day. Everybody can open this page and read all of it. What it can do, it can do only with the admin's key, which the game's own server keeps
+// Rules that hold in every game, which only the admin can change. Everybody can open this page and read all of it. What it can do, it can do only with the admin's key, which the game's own server keeps
 // (server/gameRules.js). What holds, and which rule wins: runtime/rules/locks.js. For people: docs/admin-rules.md.
 import React, { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { RULE } from "../../runtime/rules/builtIn.js";
 import { EVERY_NUMBER } from "../../runtime/rules/numbers.js";
-import { ALWAYS_ON, TO_WRITE, alwaysUsual, globalBlock, globalRules, onGlobalRules, readGlobalRules } from "../../runtime/rules/locks.js";
+import { ALWAYS_ON, TO_WRITE, globalBlock, globalRules, onGlobalRules, readGlobalRules } from "../../runtime/rules/locks.js";
 import { adminNow, adminOpen, adminStep, askAdmin, draftAdded, draftAlways, draftRule, onAdmin } from "../../runtime/rules/adminSide.js";
 import { saveTextToDisk } from "../../runtime/saveFile.js";
 import { acceptFor } from "../../runtime/fileAccept.js";
@@ -33,10 +32,8 @@ export function AdminBar({ admin, global = false }) {
 
 // Under every change the admin hasn't sent: it is a draft, and no game has it yet, the admin's own included (server/gameRules.js).
 const NOT_SENT = <small>Not sent yet. Until you send it, the AI isn't told this and no game changes, yours included.</small>;
-// One that is always on. In the admin's words it is told with its title in front (locks.js alwaysBlock), and the page says so.
-const alwaysOn = (words, unsent) => <><span className="oh-built-rule-fixed">Always on</span>{unsent ? NOT_SENT : words && <small>The AI is told this as it stands here, the title in front included.</small>}</>;
-// One of the two that are the admin's to write, while it is empty. Nothing of the game's own stands in it, for the admin or a player ("NOTHING SHOULD BE
-// PRE-WRITTEN", HazePURPLEx, 2026-12-29): what holds until then is in the list of built-in rules, under Fate scenes (rules/catalog.js).
+// One of the four that always hold, while the admin has written nothing for it. Nothing of the game's own stands in it, for the admin or a player.
+// What holds until then is in the list of built-in rules, under Fate scenes (BuiltInRules.jsx).
 function EmptyRule({ lead, name, unsent, busy, onKeep }) {
   const [words, setWords] = useState("");
   return <li className="oh-built-rule">{lead}<div className="oh-built-rule-body">
@@ -58,8 +55,8 @@ export default function GlobalRules({ admin, catalog, busy: pageBusy }) {
     {!asAdmin && admin && !admin.online && <p>Update checks are switched off on this computer, so newer global rules aren't fetched.</p>}
     <Wrong text={error} />
     <ul>
-      {ALWAYS_ON.map(({ id, name }) => <RuleRow key={id} lead={lead} name={now.always[id] ? name : ""} text={now.always[id] ?? alwaysUsual(id)} usual={alwaysUsual(id)} words={now.always[id]} marks={["words", "check"]} busy={busy} can={may({ change: true, putBack: true })} onChange={(said) => run(() => draftAlways(id, said))} notes={alwaysOn(now.always[id], unsent("always", id))} />)}
-      {TO_WRITE.map(({ id, name }) => asAdmin && !now.always[id] ? <EmptyRule key={id} lead={lead} name={name} unsent={unsent("always", id)} busy={busy} onKeep={(said) => run(() => draftAlways(id, said))} /> : <RuleRow key={id} lead={lead} name={name} text="" usual="" words={now.always[id]} marks={now.always[id] ? ["words"] : []} busy={busy} can={may({ change: true, remove: Boolean(now.always[id]) })} onChange={(said) => run(() => draftAlways(id, said || null))} notes={now.always[id] ? alwaysOn(true, unsent("always", id)) : <small>Not written yet</small>} />)}
+      {[...ALWAYS_ON, ...TO_WRITE].map(({ id, name }, i) => asAdmin && !now.always[id] ? <EmptyRule key={id} lead={lead} name={name} unsent={unsent("always", id)} busy={busy} onKeep={(said) => run(() => draftAlways(id, said))} />
+        : <RuleRow key={id} lead={lead} name={name} text="" usual="" words={now.always[id]} marks={!now.always[id] ? [] : i < ALWAYS_ON.length ? ["words", "check"] : ["words"]} busy={busy} can={may({ change: true, remove: true })} onChange={(said) => run(() => draftAlways(id, said || null))} notes={!now.always[id] ? <small>Not written yet</small> : unsent("always", id) ? NOT_SENT : null} />)}
       {Object.entries(now.rules).map(([id, words]) => {
         const rule = known.get(id);
         // (A rule whose text in the game is another one now has another id: said, and never dropped in silence.)

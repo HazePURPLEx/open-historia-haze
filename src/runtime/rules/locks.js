@@ -1,7 +1,6 @@
 /*! Open Historia — the rules only the admin can change: locked in one scenario, or global © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// "What i want is a global system on the rulepage, Only I can edit, NO player can edit it, only me the admin"; "when im creating senarios, i want to play
-// in locked code myself" (HazePURPLEx, 2026-12-28). A rule is open, locked in one scenario, or global (every game and every scenario). Which wins: the
-// global words, then the scenario's locked words, then what is changed in the scenario itself (world.builtInRules, builtIn.js).
+// A rule is open, locked in one scenario, or global (every game and every scenario). Which wins: the global words, then the scenario's locked
+// words, then what is changed in the scenario itself (world.builtInRules, builtIn.js).
 //   world.lockedRules     {"body":"<text>","signature":"…"}: the body is {"scenario":"<its id>","rules":{"<id of a rule>":"<words>"}}, "" for one left out.
 //                         While it is being drafted in the Scenario Designer it has no signature yet: the game signs it as the scenario is saved.
 //   world.lockedScenario  the same id, so that locks cut out of a file are missed.
@@ -39,12 +38,9 @@ export const withLock = (world, id, words) => {
 // The two that are always on. They can be put in other words, for every game at once, and never left out: the name in front stays, and so do the game's
 // own checks of ages and of his family.
 export const ALWAYS_ON = Object.freeze([{ id: "adults", name: "Adults only." }, { id: "family", name: "No family." }]);
-const usualAlways = ADULTS_ONLY.split("\n").slice(1).map((line) => line.replace(/^\d+\.\s*/, ""));
-export const alwaysUsual = (id) => usualAlways[ALWAYS_ON.findIndex((one) => one.id === id)] ?? "";
-// Two more that are the admin's to write, on the Global rules page and nowhere else ("i will add them myselfs just create the system for me to do it",
-// HazePURPLEx, 2026-12-28 17:48). Until one is written, `until` holds in its place, in the words of the Windows client 0.0.23: empty never means allowed.
-// Once it is written, the name and the admin's words stand there instead, as with the two above. `until` stands word for word in the list
-// of built-in rules, under Fate scenes (catalog.js).
+// Two more that are the admin's to write, on the Global rules page and nowhere else. Until one is written, `until` holds in its place: empty
+// never means allowed. Once it is written, the name and the admin's words stand there instead, as with the two above. The words told now stand in the
+// list of built-in rules, under Fate scenes.
 export const TO_WRITE = Object.freeze([
   { id: "people", name: "No real people.", until: "Never a real person, under their own name or another." },
   { id: "no", name: "A no is kept to.", until: "A no is kept to. Either of them can say no or stop at any time, and no power, drink, drug or order overrides it." },
@@ -55,6 +51,8 @@ export const alwaysBlock = (now = globalRules()) => {
   const lines = ADULTS_ONLY.split("\n").map((line, i) => { const one = ALWAYS_ON[i - 1], his = one && reworded(one, now); return his ? `${i}. ${his}` : line; });
   return [...lines, ...toWriteLines(now).map((line, i) => `${lines.length + i}. ${line}`)].join("\n");
 };
+// One of the four as the list of built-in rules has it ("3. …"), in the words the AI is told now.
+export const alwaysAsTold = (text, now = globalRules()) => alwaysBlock(now).split("\n")[/^([1-4])\. /.exec(text)?.[1]] ?? text;
 // For a time skip, whose line for a night together (skipNights.js) is sent without the block above.
 export const withToWrite = (text, now = globalRules()) => (text ? `${text} ${toWriteLines(now).join(" ")}` : text);
 
