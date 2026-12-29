@@ -3213,6 +3213,7 @@ const SettingsWorkspace = ({
                         >
                             <option value="political">Political (Countries and borders)</option>
                             {flatMap.can && <option value="world">World (The sea, the hills and the streets)</option>}
+                            {flatMap.can && <option value="globe">Globe (The Earth as a ball)</option>}
                             {flatMap.can && <option value="net">The Net (Every country's systems)</option>}
                             {!flatMap.can && <option value="diplomatic">Diplomatic (Allies, enemies, trade partners)</option>}
                         </select>

@@ -12,6 +12,8 @@ export const boxNear = (box, from) => { const middle = (box[0] + box[2]) / 2, by
 // The views to draw the map by: `view` itself first, and one for each other turn of the world that is on the screen, `turn` how many round it is. `west`,
 // `east`: how far what is drawn goes, in kilometres; `past`: how many pixels a name or a mark sticks out over that.
 export const turnsOf = (view, { west = -WORLD_KM / 2, east = WORLD_KM / 2, past = 0 } = {}) => {
+  // (A ball has the world on it once: onBall.js.)
+  if (view.ball) return [{ ...view, turn: 0 }];
   const half = (view.width / 2 + past) / view.k, out = [];
   for (let turn = Math.ceil((view.x - half - east) / WORLD_KM) + 0; turn <= Math.floor((view.x + half - west) / WORLD_KM); turn += 1) out.push({ ...view, x: view.x - turn * WORLD_KM, turn });
   return out.sort((a, b) => Math.abs(a.turn) - Math.abs(b.turn));
