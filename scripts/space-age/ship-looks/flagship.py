@@ -92,7 +92,7 @@ def all_of_it():
 if __name__ == "__main__":
     all_of_it(); b.FAR = True; b.dice = np.random.default_rng(7); all_of_it(); b.FAR = False
     there = lambda x, y, z: [round(v * U / b.METRES, 4) for v in (x, z, -y)]; size = lambda q: round(q * U / b.METRES, 4); BLUE = [.45, .72, 1.0]; both = lambda x, y, z, r: [(x, y, z, r), (-x, y, z, r)]
-    TABLE = {"long": 49.21875, "soot": [2.6, 5.0], "glow": 0, "bare": True, "engines": [{"at": there(x, y, z), "r": size(r), "tint": BLUE} for x, y, z, r in (*both(4.1, -52.2, -2.6, 2.05), *both(4.1, -52.2, -8.8, 2.05), *both(15.2, -45.4, -5.2, 1.9), (0, -50.6, -5.7, 1.3))],
+    TABLE = {"long": 49.21875, "soot": [2.6, 5.0], "glow": 0, "bare": True, "engines": [{"at": there(x, y, z), "r": size(r), "long": 2, "tint": BLUE} for x, y, z, r in (*both(4.1, -50.2, -2.6, 1.52), *both(4.1, -50.2, -8.8, 1.52), *both(15.2, -43.5, -5.2, 1.42), (0, -49.3, -5.7, .97))],
         "lamps": [{"at": there(18.1, -12, -5), "tint": [.3, 1, .45]}, {"at": there(-18.1, -12, -5), "tint": [1, .16, .08]}, {"at": there(0, -15.4, 18.5), "tint": [1, .16, .08]}, {"at": there(0, -12, -16), "tint": [.9, .95, 1]}]}
     print("near", sum(len(m[2]) for m in b.made if m[4] == "rest"), "far", sum(len(m[2]) for m in b.made if m[4] == "far"))
     b.save("navy-flagship", sys.argv[1], TABLE, "quick" in sys.argv, 9)

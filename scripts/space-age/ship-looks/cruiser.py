@@ -146,8 +146,8 @@ def tower():
 
 # ---- the stern: great engines in cages of white hoops, and the block that holds them
 def ring_of_light(r0, r1, y, core=False, n=40):
-    rs = np.linspace(r1, r0, 5); t = np.radians(np.linspace(0, 360, n, endpoint=False)); v = np.array([(r * math.sin(a), y, r * math.cos(a)) for r in rs for a in t]); e = np.repeat(np.clip(1 - (rs - r0) / (r1 - r0), 0, 1) if core else np.clip(1 - np.abs(rs - (r0 + r1) / 2) / (r1 - r0) * 2, 0, 1) ** .8, n)[:, None]; m = b.stack[-1]; F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n) for i in range(4) for j in range(n)]; F += [(a, c, c - (c % n) + a % n) for a, _, c in F]
-    look = np.concatenate([np.array([.08, .42, 1.0]) * (1 - e) + np.array([.80, .96, 1.0]) * e, np.tile([.5, 0], (len(v), 1)), .25 + .75 * e], 1); b.made.append((v @ m[:3, :3].T + m[:3, 3], np.tile(m[:3, :3] @ [0, -1, 0], (len(v), 1)), np.array(F), look, "far" if b.FAR else "rest"))
+    rs = np.linspace(r1, r0, 5); t = np.radians(np.linspace(0, 360, n, endpoint=False)); v = np.array([(r * math.sin(a), y, r * math.cos(a)) for r in rs for a in t]); e = np.repeat(np.clip(1 - (rs - r0) / (r1 - r0), 0, 1) if core else np.clip(1 - np.abs(rs - (r0 + r1) / 2) / (r1 - r0) * 2, 0, 1) ** .8, n)[:, None]; m = b.stack[-1]; F = [(i * n + j, i * n + (j + 1) % n, (i + 1) * n + (j + 1) % n) for i in range(4) for j in range(n)]; F += [(a, c, c - (c % n) + a % n) for a, _, c in F]; F = [q[::-1] for q in F]
+    look = np.concatenate([(np.array(b.RIM) * (.8, .93, 1) if b.RIM[2] == 1 else np.array(b.RIM)) * (1 - e) + np.array(b.HEART) * e, np.tile([.5, 0], (len(v), 1)), .25 + .75 * e], 1); b.made.append((v @ m[:3, :3].T + m[:3, 3], np.tile(m[:3, :3] @ [0, -1, 0], (len(v), 1)), np.array(F), look, "far" if b.FAR else "rest"))
 def engine(r, long, cells=12, hoops=3):
     """One of its engines, its axis along y, its mouth at y 0: a drum with cells of works in it, white hoops round that, and a mouth of petals with its light deep inside."""
     round_ = lambda q, a0, a1, y0, y1: (lambda u, v: (lambda a: (q * r * math.sin(a), y0 + (y1 - y0) * v, q * r * math.cos(a)))(math.radians(a0 + (a1 - a0) * u))); turned([(.8 * r, 0), (.98 * r, .15), (1.0 * r, long * .2), (1.0 * r, long), (.7 * r, long + .3 * r)], "black", sides=30)
@@ -191,7 +191,7 @@ if __name__ == "__main__":
     all_of_it()
     b.FAR = True; b.dice = np.random.default_rng(7); all_of_it(); b.FAR = False
     there = lambda x, y, z: [round(v * U / b.METRES, 4) for v in (x, z, -y)]; size = lambda q: round(q * U / b.METRES, 4); BLUE = [.45, .72, 1.0]
-    TABLE = {"long": 28.125, "soot": [2.6, 5.0], "glow": 0, "bare": True, "engines": [{"at": there(x, y, z), "r": size(r), "tint": BLUE} for x, y, z, r in ((3.95, -30, -6.1, 1.4), (-3.95, -30, -6.1, 1.4), (6.95, -29.2, -4.55, .62), (-6.95, -29.2, -4.55, .62), (0, -30, -3.7, 1.0))],
+    TABLE = {"long": 28.125, "soot": [2.6, 5.0], "glow": 0, "bare": True, "engines": [{"at": there(x, y, z), "r": size(r), "long": 2, "tint": BLUE} for x, y, z, r in ((3.95, -28.6, -6.1, 1.05), (-3.95, -28.6, -6.1, 1.05), (6.95, -28.6, -4.55, .46), (-6.95, -28.6, -4.55, .46), (0, -29, -3.7, .74))],
         "lamps": [{"at": there(11.5, -7.6, -4.6), "tint": [.3, 1, .45]}, {"at": there(-11.5, -7.6, -4.6), "tint": [1, .16, .08]}, {"at": there(0, -9, 10.6), "tint": [1, .16, .08]}, {"at": there(0, -8, -10.3), "tint": [.9, .95, 1]}]}
     print("near", sum(len(m[2]) for m in b.made if m[4] == "rest"), "far", sum(len(m[2]) for m in b.made if m[4] == "far"))
     b.save("navy-cruiser", sys.argv[1], TABLE, "quick" in sys.argv, 9)
