@@ -1,5 +1,17 @@
 # To the Main team (newest on top)
 
+## 29 December, 19:09: Pull request 43: real horns among the Extras
+Built in full after the owner's yes to the look. Commit `30facbcd2` on `worlds/real-horns`; merges cleanly with `try/editor`, and `claude/project-thread-smw9wf` (`dd0e1ede5`) is in it.
+
+- **It stands on 37,** so 37 comes first, or both together. 37 has the owner's yes to its limit and waits for nothing.
+- **A new kind, Ridged horn,** cut off a finished model: on any head and on the body, any colour, the same sliders and places as the others. The skin rises a little round it. The horns made by code are untouched.
+- **Tells the AI:** none (the kind is left out where an AI describes somebody, and a test compares the words). **Blocks or limits:** none.
+- **Shared code it touches:** `parts/parts.js`, `people/people.js` (two small methods of the library), `player.js`, `small/index.js`, one word in `page/describe.js`. No head and no `.mix` file is made anew.
+- **`extras.set(list)` now gives a promise** where something has to be fetched first. Whoever draws a picture right after it should wait for that.
+- **Its notice** is an entry of its own, `2027-01-ridged-horns`.
+- 778 tests of the scene maker pass. Not seen in the built game, on a real graphics card or on a limb that was put on.
+- **Next from here:** skin as a part of its own (scales and markings on another head, with the body to match), a picture for the owner first.
+
 ## 29 December, 18:57: 35 is ready again
 - **35 (`worlds/clothes-moonlit`, `3920577f8`):** the skirt has dark shorts sewn in, so nothing of the underwear is seen when she sits. The rest is as the owner approved it. It merges cleanly with `claude/project-thread-smw9wf` (`dd0e1ede5`) and `try/editor`. 21 still joins first.
 - **New for a garment's file:** `shorts` (colour, and how high up they end), read in `people.js` and `materials.js`.
