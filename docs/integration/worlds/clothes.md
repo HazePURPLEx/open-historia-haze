@@ -1,12 +1,13 @@
 # Clothes from found models, fitted to our body
 
-Branches `worlds/clothes` (the first set) and `worlds/clothes-rogue` (from it, the second), from `try/editor`. How it is done: `tools/scene-maker-clothes/found/README.md`. These clothes are for adults only, every one of them.
+Branches `worlds/clothes` (the first set), `worlds/clothes-rogue` (from it, the second) and `worlds/clothes-moonlit` (from that, the third), from `try/editor`. How it is done: `tools/scene-maker-clothes/found/README.md`. These clothes are for adults only, every one of them.
 
 | Set | State |
 | --- | --- |
 | Crimson Eclipse (red top `flaretop`, jeans `flarejeans`) | finished, in a pull request into `try/editor` |
 | Shadow Rogue (corset with gloves `roguetop`, belt and briefs `roguebelt`, hooded cape `roguehood`, stockings with boots `rogueboots`) | finished, in a pull request of its own |
-| Moonlit Ribbon Couture, denim jacket and skirt, Cobalt Siren | agreed to be done the same way, in this order; not begun; any lettering comes off |
+| Moonlit Ribbon Couture (white top with ribbon `ribbontop`, pleated skirt `ribbonskirt`) | finished, in a pull request of its own |
+| Denim jacket and skirt, Cobalt Siren | agreed to be done the same way, in this order; not begun; any lettering comes off |
 | Gothic Chainmail | needs the model with its colours |
 
 New in the Editor's files, each switched on by a word in the garment's own file (`meta`), so that nothing else changes:
@@ -19,12 +20,25 @@ New in the Editor's files, each switched on by a word in the garment's own file 
 - `leg`: shoes with a long leg that isn't always over the trousers: narrow trousers go in, wide ones hang over, and then only the foot of the boot is drawn. Under a skirt or a dress that covers the band at their top the stockings lie close to the leg and end a little above its hem, or along it where it is narrow (`#overStockings` in people.js, `closer` in layers.js): their tops came through the cloth.
 - `bends`: shoes with a heel that bend at the ball. Its joint goes down with the raised foot (`figure.js`), so the toes stay flat on the floor as the heel comes up. The game's own heels are stiff and stay as they were.
 - Walking in a shoe with a heel (`rig.js`, `leg`): it lands on the heel by the same lines as a flat one, and a raised foot goes up on its ball no further than a foot can. (For a while the hips were lowered for it, `lands`; since the walk was mended on 29 December 2026 that did nothing any more and is gone.)
+- `capped`: a wide sleeve that ends just below the shoulder. The skin of the arm goes on up into it. Under a cape with a hood it lies closer round the arm (`weighed`, `layers.js`), or it came out through the cape's edge.
+- `lap`: how many metres further off the legs the front of a skirt lies when somebody sits (8.5 mm for the pleated one), with its pleats side by side.
+- `part`: a wide skirt hangs from the waist. Standing and walking, its hem goes only that much of the way with the thighs (.65), and all the way as somebody sits (`hanging`, `layers.js`). Before, the hem jumped up over the leg in front and hung in points beside it.
+- `shorts`: [red, green, blue, how high up on the thigh they end]: a short skirt with shorts sewn in. What is worn beneath and the thigh above that line are drawn in that dark cloth (`materials.js`, set in `#cover`). Without them one saw the underwear from in front when she sat. The game's own mini skirt still shows a sliver.
+- `lined` tops keep the neckline they were made with: the pressing of necklines to the skin (`layDown`) tore it. They are cut 18 mm below a skirt's waistband.
 - Our bodies have no skin where the underwear always is. A garment smaller than that gets a plain lining there in its own cloth (`lining`, `found/make.py`): the black panel between the cups, the band across the back and the wider briefs of Shadow Rogue are that, not the model's.
 
 The boots' feet are not the model's: its foot is short, blunt and stands on a very high heel. Ours is longer, with an arch and a slim toe, on a heel of about 7 cm.
 
 Still weak for Shadow Rogue:
 - a hoodie's own hood shows a little beside the neck under the cape;
+- not seen on a real graphics card, in the built game, or with other people's hands on it.
+
+Moonlit's skirt is made anew as one sheet with pleats, with a nearly level hem: the model's was 7 cm longer on one side, of double cloth, and tore through itself on a chair. Two black blots in the model's picture beside the ribbon are painted over with its own tweed.
+
+Still weak for Moonlit Ribbon Couture:
+- on a much fuller bust the ribbon is a little crumpled;
+- under the leather jacket a little white shows through the ribbon at its knot;
+- a hand can go into the side of the skirt for a moment in the walk;
 - not seen on a real graphics card, in the built game, or with other people's hands on it.
 
 Still weak or not looked at for Crimson Eclipse:

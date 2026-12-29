@@ -26,6 +26,7 @@ Line to show beside the X-ray: *Anatomy: BodyParts3D, © 2008 Life Science Integ
 | Lines on hands and lips that the skin pictures begin from | [MakeHuman / MPFB](https://github.com/makehumancommunity/mpfb2) data | CC0 |
 | The red top with flared sleeves and the flared jeans (`her.flaretop`, `her.flarejeans`) | Made for this game with [Meshy](https://www.meshy.ai) by its owner, then fitted to our body and made light (`tools/scene-maker-clothes/found`) | The game's own |
 | The laced corset with wrapped gloves, the belted briefs, the hooded cape and the stockings with heeled boots (`her.roguetop`, `her.roguebelt`, `her.roguehood`, `her.rogueboots`) | Made for this game with [Meshy](https://www.meshy.ai) by its owner, then fitted to our body and made light (`tools/scene-maker-clothes/found`) | The game's own |
+| The white top with a black ribbon and the pleated skirt (`her.ribbontop`, `her.ribbonskirt`) | Made for this game with [Meshy](https://www.meshy.ai) by its owner, then fitted to our body and made light (`tools/scene-maker-clothes/found`) | The game's own |
 
 Their other clothes, skin pictures and make-up are our own. Nobody is made to look like a real person, and nothing is copied from a photo of one. All are adults.
 
