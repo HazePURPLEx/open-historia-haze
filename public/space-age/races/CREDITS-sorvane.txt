@@ -1,0 +1,10 @@
+A healer of the Violet Liss
+
+sorvane.glb, sorvane-far.glb: made from the bust "Azure Oracle", generated with Meshy by
+the owner of this project, who may use it in a game that is sold.
+
+Changes: far fewer triangles, her own colours kept. Eyes and lips cut open, with eyeballs, lashes,
+teeth and a tongue put in; hair that was sawn off flat drawn out into locks. The model ended at the
+chest: her hands and boots are shaped from the scene maker's own body, and dress, shoulder caps, apron,
+belt with pouches and vials, and the linen round her forearms are made for her, hung from the model's
+own leather straps and marked with the sign on her forehead (scripts/space-age/characters/).

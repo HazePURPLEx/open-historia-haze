@@ -1,0 +1,9 @@
+A coral builder of the Naiun of the reef
+
+orsithe.glb, orsithe-far.glb: made from the bust "Pearl Crowned Alien", generated with Meshy by
+the owner of this project, who may use it in a game that is sold.
+
+Changes: far fewer triangles, her own colours kept. Eyes and lips cut open, with eyeballs, lashes,
+teeth and a tongue put in. The model ended at the chest: her hands are shaped from the scene maker's
+own body, and sleeves, belt of pearls, robe, pleated skirt and shoes are made for her in the style of
+her own collar and lace (scripts/space-age/characters/).
