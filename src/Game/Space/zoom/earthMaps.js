@@ -1,6 +1,7 @@
 /*! Open Historia — the Earth's own pictures for the map of space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // public/earth (its CREDITS.txt says what they are made from), read as world/worldMaps.js reads another world's. The clouds are the ones it is given.
 import { EARTH_LOOK } from "../../Globe/earth.js";
+import { STREETS_URL } from "../../Map/atlas/host/source.js";
 import { richer } from "../open/real.js";
 import { pointsOf } from "../world/worldMaps.js";
 
@@ -17,5 +18,5 @@ const clear = ({ w, h, data }) => { const out = new Uint8ClampedArray(data), c =
 /** As fly/places.js has the `world` of any other place. `maps`: earthMaps'. (`seen`: its colours from space; `real.sea`: where the sea stands on the game's own map of its heights, which is used where the measured ones can't be had.) */
 export const earthGround = async (maps) => {
   ground ??= Promise.all(["small", "water"].map((name) => pointsOf(`${BASE}earth/globe/${name}.webp`))).then(([base, water]) => [base, water, clear(base)]).catch((error) => { ground = null; throw error; }); const [base, water, seen] = await ground, from = new URL(BASE, window.location.href).href;
-  return { seen, maps: { ...maps, base: { ...base, merc: false }, water }, look: { bars: FULL, mud: 0, bog: null, grows: null, tinge: null, sea: 0, veil: 0, veilColour: [0, 0, 0], roof: 0 }, airless: false, thin: [0.42, 0.58, 0.95], seaTint: [0.42, 0.5, 0.56], odd: 0, real: { heights: HEIGHTS, colours: `${from}earth/globe/ground/{x}-{y}.webp`, pieces: EARTH_LOOK.pieces, sea: -1900 } };
+  return { seen, maps: { ...maps, base: { ...base, merc: false }, water }, look: { bars: FULL, mud: 0, bog: null, grows: null, tinge: null, sea: 0, veil: 0, veilColour: [0, 0, 0], roof: 0 }, airless: false, thin: [0.42, 0.58, 0.95], seaTint: [0.42, 0.5, 0.56], odd: 0, real: { heights: HEIGHTS, colours: `${from}earth/globe/ground/{x}-{y}.webp`, pieces: EARTH_LOOK.pieces, sea: -1900, streets: STREETS_URL } };
 };

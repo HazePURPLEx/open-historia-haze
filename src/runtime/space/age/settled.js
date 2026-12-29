@@ -8,7 +8,7 @@ import { surfacePlaceOf } from "../../spaceSurface.js";
 import { baseOn, handedOver, normalizeSpace } from "../atWork.js";
 import { seedOf } from "./madeGround.js";
 import { landsOn, landWhere, standsAt } from "./lands.js";
-import { cratersOn, isGone } from "./gone.js";
+import { emptiedOn, isGone } from "./gone.js";
 import { programmeBases } from "./programmes.js";
 import { vaultOf } from "./vault.js";
 import { coloniesOf, stageOf, STAGES } from "./standing.js";
@@ -48,8 +48,8 @@ export const othersOn = (world, place, date = "") => {
   if (!SPACE_SITES[place] || isGone(world, place, date)) return [];
   const his = new Set(normalizeSpace(world?.hisSpace).bases.map((one) => one.marker).filter(Boolean));
   const story = (world?.markers || []).filter((one) => spaceBodyOf(one) === place && clean(one?.name) && !GONE.has(clean(one?.status).toLowerCase()) && !clean(one?.id).startsWith("his-space:") && !his.has(idOf(one))).map((one) => { const { lng, lat } = surfacePlaceOf(one); return { id: idOf(one), name: clean(one.name), owner: clean(one.ownerCode), note: clean(one.note), from: isGameDate(one.foundedAt) ? one.foundedAt : "", land: landWhere(place, lng, lat)?.id || "", lng, lat, ...(HALF.has(clean(one.status).toLowerCase()) ? { faint: true } : {}) }; });
-  // (What stood in a region the day a Long Stone struck it is no more: weapons.js.)
-  const pits = cratersOn(world, place); return [...story, ...theirOwn(world, place, date, story)].filter(({ land, from }) => !pits[land] || from > pits[land] || (date && date < pits[land]));
+  // (What stood in a region the day a weapon of his emptied it is no more: weapons.js.)
+  return [...story, ...theirOwn(world, place, date, story)].filter(({ land, from }) => { const on = emptiedOn(world, place, land); return !on || from > on || (date && date < on); });
 };
 // Who a land belongs to, by who is in it: he, wherever he has anybody; those of his who have gone their own way, where only they are; else whoever has the most bases there that work, the first of those with as many.
 const heldBy = (his, others) => {

@@ -11,7 +11,7 @@
 import { addGameDays } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { YOUNG_DIALS as DIALS } from "./dials.js";
-import { isGone } from "./gone.js";
+import { isBare } from "./gone.js";
 import { hasMet, monthsOn, moodOf, otherBy, othersOf, withKnown, withMark, withOther } from "./others.js";
 import { climbOf, nextStepOn, peopleNamed, peoples, settled, stateOn, stepOf, turnsNext, wayOf, youngId, YOUNG_STEPS } from "./peoples.js";
 import { warshipsAt } from "./raids.js";
@@ -30,7 +30,7 @@ export const youngOn = (world, id, date) => {
   return { id, met: row?.met || "", step, stands: STANDS[step], way: wayOf(points), unrest, deal, next: nextStepOn(people, row?.did, date, how), shut: shut > date ? shut : "", people };
 };
 /** Those he has met, the last one first. */
-export const youngMet = (world, date) => othersOf(world).filter(({ kind }) => kind === "young").map(({ id }) => youngOn(world, id, date)).filter((one) => one?.met && one.met <= date && !isGone(world, one.people.world, date)).sort((a, b) => (a.met < b.met ? 1 : a.met > b.met ? -1 : a.people.n - b.people.n));
+export const youngMet = (world, date) => othersOf(world).filter(({ kind }) => kind === "young").map(({ id }) => youngOn(world, id, date)).filter((one) => one?.met && one.met <= date && !isBare(world, one.people.world, date)).sort((a, b) => (a.met < b.met ? 1 : a.met > b.met ? -1 : a.people.n - b.people.n));
 /** The one he has met on a world, or in a region; null, or none. */
 export const youngOnWorld = (world, place, date) => youngMet(world, date).find(({ people }) => people.world === place) || null;
 export const youngIn = (world, n, date) => youngMet(world, date).filter(({ people }) => people.region === Number(n));
@@ -55,7 +55,7 @@ export const youngMonth = (world, { step, deal }) => 1e6 * (deal === "trade" ? (
 /** Why he can't do it, or "". */
 export const heldFrom = (one, deal) => (!YOUNG_DEALS.includes(deal) ? "Choose what to do." : one.step >= YOUNG_STEPS.length - 1 && deal === "help" ? "They have reached the stars, and need no help." : one.shut && deal !== "alone" && deal !== "watch" ? "They have shut their door to everybody." : deal === "trade" && one.step < TOWNS ? "They have no cities yet, and nothing to trade." : "");
 export const withDeal = (world, id, deal, when) => {
-  const { date } = when, one = youngOn(world, id, date); if (!one || !hasMet(world, id, date)) return { world, problem: "You haven't met them." }; if (isGone(world, one.people.world, date)) return { world, problem: "Their world is no more." };
+  const { date } = when, one = youngOn(world, id, date); if (!one || !hasMet(world, id, date)) return { world, problem: "You haven't met them." }; if (isBare(world, one.people.world, date)) return { world, problem: "Their world is no more." };
   const held = heldFrom(one, deal); if (held) return { world, problem: held }; if (one.deal === deal) return { world };
   return { world: withAgeOn(withOther(world, id, ({ did }) => ({ did: { ...stateOn(one.people, did, date, climbOf(world)), deal } })), date, () => ({})) };
 };
@@ -63,7 +63,7 @@ export const withDeal = (world, id, deal, when) => {
 // --- Its days (parts.js) ----------------------------------------------------------------------------------------------------------------------------------------------
 const rowsIn = (age) => Object.entries(age.others).filter(([, { kind }]) => kind === "young");
 // Those he comes to meet: in a region his people are in, round a star a ship of his has been to, and the first of all with his second region.
-const toMeet = (world, day, first) => { const { regions, others } = ageOf(world), many = Object.keys(regions).length; return peoples().filter((one) => one.n <= n(world, "many") && !others[youngId(one)] && !isGone(world, one.world, day) && ((one.n === 1 && many >= first) || regions[one.region] || beenOn(world, one.star, day))); };
+const toMeet = (world, day, first) => { const { regions, others } = ageOf(world), many = Object.keys(regions).length; return peoples().filter((one) => one.n <= n(world, "many") && !others[youngId(one)] && !isBare(world, one.world, day) && ((one.n === 1 && many >= first) || regions[one.region] || beenOn(world, one.star, day))); };
 const TOLD = Object.freeze({
   step: ({ name, sign }, step) => (step === YOUNG_STEPS.length - 1 ? `The ${name} have reached the stars, with ships of their own` : `The ${name} have come from ${YOUNG_STEPS[step - 1]} to ${YOUNG_STEPS[step]}: ${sign[YOUNG_STEPS[step]]}`),
   war: ({ name }) => `The ${name} are at war with each other over what you brought them, and want nothing more from you for now`,
@@ -79,7 +79,7 @@ export const youngPart = Object.freeze({
   key: "young",
   begin: (world) => ({ how: climbOf(world), first: n(world, "first") }),
   nextDay: (age, from, { how, first }) => {
-    const met = rowsIn(age).filter(([id]) => !age.gone[peopleNamed(id)?.world]), days = met.map(([id, { did }]) => { const people = peopleNamed(id); return people ? turnsNext(people, did, from, how) : ""; });
+    const met = rowsIn(age).filter(([id]) => !age.gone[peopleNamed(id)?.world] && !age.swept[peopleNamed(id)?.world]?.all), days = met.map(([id, { did }]) => { const people = peopleNamed(id); return people ? turnsNext(people, did, from, how) : ""; });
     // (Somebody he comes to by a door he opened himself, on the day after.)
     if (Object.keys(age.regions).length || Object.keys(age.stars).length) if (toMeet({ hisSpace: { on: from, age } }, from, first).length) return addGameDays(from, 1);
     if (met.some(([, { did }]) => did?.deal === "watch")) days.push(monthsOn(from, 1)); return days.filter(Boolean).sort()[0] || "";
@@ -87,7 +87,7 @@ export const youngPart = Object.freeze({
   onDay: (world, day, { from, player, kept: { how, first } }) => {
     const rows = []; let next = world, days = 0; const row = (on, people, says) => ({ on, what: "young", id: youngId(people), place: people.world, says });
     for (const [id, { met, did }] of rowsIn(ageOf(world))) {
-      const people = peopleNamed(id); if (!people || met > day || isGone(world, people.world, from)) continue;
+      const people = peopleNamed(id); if (!people || met > day || isBare(world, people.world, from)) continue;
       const now = settled(people, stateOn(people, did, from, how), day, (it) => { rows.push(row(it.day, people, TOLD[it.what](people, it.step))); if (it.what === "war") next = withMark(next, id, "war", -n(world, "hates-war"), it.day, Math.max(1, Math.round(n(world, "forgets") * 12))); }, how);
       if (day.endsWith("-01") && now.deal === "watch") days += n(world, "learn");
     }

@@ -35,8 +35,9 @@ export const canyoned = (ripple, X, Y, Z, land, level, fine, { apart, deep }) =>
 
 const three = (list) => `vec3(${list.map((v) => v.toFixed(4)).join(",")})`, N = LAYERS.length;
 /** In the ground's sums (walk/groundLook.js), last of all: the same layers in their colours. `zero`: how high the place everything is counted from lies over the world's own zero, in metres. */
-export const STRATA = `{float h_=vAt.y+dot(vAt.xz,vAt.xz)/(2.*globe)+zero,wob=(mid.r-.5)*2.6+(fine.r-.5)*.8,at_=mod(h_+wob,${ALL.toFixed(1)}),low_=0.;vec3 soft_=vec3(0.),hard_=vec3(0.);float share=0.,thick_=1.;
-  const vec4 how[${N}]=vec4[${N}](${LAYERS.map(([thick, soft]) => `vec4(${thick.toFixed(1)},${soft.toFixed(2)},0.,0.)`).join(",")});const vec3 softs[${N}]=vec3[${N}](${LAYERS.map((one) => three(one[2])).join(",")}),hards[${N}]=vec3[${N}](${LAYERS.map((one) => three(one[3])).join(",")});
+/** `its`: the layers, as thick as LAYERS has them, in colours of their own. */
+export const strataOf = (its) => `{float h_=vAt.y+dot(vAt.xz,vAt.xz)/(2.*globe)+zero,wob=(mid.r-.5)*2.6+(fine.r-.5)*.8,at_=mod(h_+wob,${ALL.toFixed(1)}),low_=0.;vec3 soft_=vec3(0.),hard_=vec3(0.);float share=0.,thick_=1.;
+  const vec4 how[${N}]=vec4[${N}](${its.map(([thick, soft]) => `vec4(${thick.toFixed(1)},${soft.toFixed(2)},0.,0.)`).join(",")});const vec3 softs[${N}]=vec3[${N}](${its.map((one) => three(one[2])).join(",")}),hards[${N}]=vec3[${N}](${its.map((one) => three(one[3])).join(",")});
   for(int n=0;n<${N};n++){if(at_<low_+how[n].x){thick_=how[n].x;share=how[n].y;soft_=softs[n];hard_=hards[n];break;}low_+=how[n].x;}
   float px=max(fwidth(h_),.02),t_=(at_-low_)/thick_,edge_=max(.02,px/thick_),cliff_=smoothstep(share-edge_,share+edge_,t_)*smoothstep(1.+edge_*.4,1.-edge_,t_),wall_=smoothstep(.07,.22,steep);
   // (Thin beds in it, each a little lighter or darker, and gone where they are finer than a point.)
@@ -50,3 +51,4 @@ export const STRATA = `{float h_=vAt.y+dot(vAt.xz,vAt.xz)/(2.*globe)+zero,wob=(m
   // (The dust between, seen from further off, lies in long soft drifts and not in spots.)
   vec3 drift_=mix(dust,sand,.18+.5*smoothstep(.3,.7,vast.r*.5+wide.r*.3+mid.r*.2))*(.80+.22*wide.g)*mix(1.,.72,smoothstep(.10,.045,vHue.r));c=mix(c,drift_*mix(1.,grit.z,.5),smoothstep(30.,260.,off)*.8);
   c=mix(c,rock_,wall_*.94);}`;
+export const STRATA = strataOf(LAYERS);

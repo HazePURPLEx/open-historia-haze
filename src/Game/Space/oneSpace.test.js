@@ -19,9 +19,9 @@ test("the flat Moon and Mars are gone, with everything that switched the map to 
 
 test("the map's buttons have one for space, in every game, and none for the Moon or Mars", () => {
   const buttons = read("Game/GameUI/MapModeSelector.jsx");
-  // (The other one is no button for space: Find me goes to the world he stands on.)
+  // (The other one is no button for space: Find me goes to the world he stands on, or to his ship on its way.)
   assert.equal(buttons.match(/openSpace\(/g).length, 2);
-  assert.match(buttons, /press: \(\) => \{ if \(upOn\) openSpace\(\{ place: upOn \}\); else \{ shutSpace\(\); flyToHim\(\); \} \}/);
+  assert.match(buttons, /press: \(\) => \{ const at = whereUp\(getRuntimeValue\("world"\)\); if \(at\) openSpace\(\{ place: at \}\); else \{ shutSpace\(\); flyToHim\(\); \} \}/);
   assert.match(buttons, /\{player && <button\n\s*type="button"\n\s*onPointerEnter=\{warmSpace\}\n\s*onClick=\{\(\) => \{ if \(inSpace\) shutSpace\(\); else toSpace\(/);
   assert.doesNotMatch(buttons, /MoonIcon|MarsIcon/);
 });

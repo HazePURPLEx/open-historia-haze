@@ -28,7 +28,7 @@ test("his own ship is picked as a fleet is, and a press on a planet sends it the
   assert.equal(moverOf(start, HIM, { page: "fleets", pick: "fleet-1" }, when).kind, "fleet");
   const { its, world: sent } = goes(start, { place: "mars" }); assert.equal(one.sees({ place: "mars" }).due, its.due); assert.ok(its.days > 0); assert.deepEqual([its.plan.from, its.plan.to, its.plan.arrives], ["earth", "mars", its.due]);
   assert.deepEqual(sent.hisSpace.age.him, withOwnTrip(start, "mars", when).world.hisSpace.age.him); assert.equal(boundFor(sent, DAY), "mars"); assert.equal(fliesRound(sent, its.due), "mars");
-  assert.equal(ownSent(sent, { place: "mars" }, when).state, "told"); assert.equal(moverOf(sent, HIM, { page: "fleets", pick: OWN_SHIP }, when).going, "Mars");
+  assert.equal(ownSent(sent, { place: "mars" }, when).state, "told"); assert.equal(moverOf(sent, HIM, { page: "fleets", pick: OWN_SHIP }, when).going, himOn(sent, DAY).to);
   // Trying it changed nothing, and Undo puts it back as it was.
   assert.deepEqual(start, world()); const kept = withRecordChange(start, sent, { source: "You (Space)", date: DAY, round: 3, player: HIM }); assert.deepEqual(undoRecordChange(kept, kept.recordChanges.at(-1).id).world.hisSpace.age.him ?? null, null);
 });
@@ -69,4 +69,8 @@ test("turned round on its way to a star it is seen where it was, also when it se
   const home = goes(out.world, { place: "earth" }, { date: day, round: 5 }).world, is = OWN_HELM.road(home, day), leg = ownAsFleet(home, day).leg; assert.equal(was.from, "mars"); assert.equal(is.from, was.to); assert.equal(is.to, "earth");
   assert.ok(Math.abs(is.share - (1 - was.share)) < 0.02, `${was.share} ${is.share}`); assert.equal(leg.had, is.share); assert.equal(moverOf(home, HIM, { page: "fleets", pick: OWN_SHIP }, { date: day, round: 5 }).back, null);
   assert.equal(OWN_HELM.road(home, himOn(home, day).back.due), null); assert.ok(OWN_HELM.road(home, addGameDays(himOn(home, day).back.due, -1)).share > 0.98);
+});
+test("on its way it is said to go to the place he goes to, as its card says, and not to the world that is on", () => {
+  const start = world(); start.hisSpace.age.colonies.push({ id: "colony-2", name: "Galileo", place: "jupiter", people: 6 }); const sent = withOwnTrip(start, "colony-2", when).world;
+  const its = moverOf(sent, HIM, { page: "fleets", pick: OWN_SHIP }, when), now = himOn(sent, DAY); assert.equal(now.state, "going"); assert.match(now.to, /^Galileo/); assert.equal(its.going, now.to); assert.equal(boundFor(sent, DAY), "jupiter");
 });
