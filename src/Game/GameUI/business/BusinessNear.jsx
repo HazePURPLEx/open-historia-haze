@@ -4,6 +4,7 @@
 import React, { useMemo, useState } from "react";
 import { empireOf } from "../../../runtime/corporation.js";
 import { askAdvisor } from "../../../runtime/quickCommands.js";
+import { beforeLaunch } from "../../../runtime/ventures.js";
 import { Acts, Close, More } from "../../Space/near/NearCard.jsx";
 import { useEscape } from "../useEscape.js";
 import { useWayBack } from "../window/trail.js";
@@ -14,14 +15,16 @@ const made = (row) => row.year ?? (row.month ? row.month * 12 : 0) ?? 0;
 const initials = (name) => String(name).split(/\s+/).filter(Boolean).slice(0, 2).map((word) => word[0].toUpperCase()).join("");
 
 function One({ row, fmt, locked, onOpen, onClose }) {
-  const year = made(row), acts = [...(locked ? [] : [{ key: "order", icon: "pen", label: "Give an order" }]), ...(row.kind === "company" ? [{ key: "books", icon: "business", label: "The books" }, ...(locked ? [] : [{ key: "money", icon: "coin", label: "Put money in" }])] : [])];
+  const year = made(row), shut = row.kind === "venture" && beforeLaunch(row.venture), acts = [...(shut && !locked ? [{ key: "launch", icon: "spark", label: "Launch" }] : []), ...(locked ? [] : [{ key: "order", icon: "pen", label: "Give an order" }]), ...(row.kind === "company" ? [{ key: "books", icon: "business", label: "The books" }, ...(locked ? [] : [{ key: "money", icon: "coin", label: "Put money in" }])] : [])];
   return <section className="oh-near-box oh-firm-card" aria-label={row.name}>
     <Close onClose={onClose} />
     <h2 data-no-translate="">{row.name}</h2>
     <p>{[row.what, row.stake < 100 ? `You own ${Math.round(row.stake)}%` : ""].filter(Boolean).join(". ")}</p>
     {year !== 0 && <p data-money={year < 0 ? "down" : "up"}>{`${year < 0 ? "Loses" : "Makes"} ${fmt(Math.abs(year))} a year`}</p>}
+    {/* (What he starts brings nothing till he launches it: said here, as its own page says it.) */}
+    {shut && !row.venture.launch && <p className="oh-near-waits">No launch day. It stays private until you launch it.</p>}
     {row.needs[0] && <p className="oh-near-waits" data-no-translate="">{row.needs[0]}</p>}
-    <Acts acts={acts} onAct={(key) => (key === "order" ? askAdvisor(`I tell ${row.name} to`) : onOpen({ tab: "corporation", one: row.key, at: "books" }))} />
+    <Acts acts={acts} onAct={(key) => (key === "order" ? askAdvisor(`I tell ${row.name} to`) : onOpen({ tab: "corporation", one: row.key, at: key === "launch" ? "" : "books" }))} />
     <More open={false} onPress={() => onOpen({ tab: "corporation", one: row.key })} />
   </section>;
 }

@@ -45,7 +45,7 @@
 
 /* The Political map: where he is, as over the map of space, and its own few buttons at the other corner. */
 @media (min-width: 761px) {
-  .oh-clear .oh-flat.oh-flat .oh-flat-top { gap: .5rem; left: calc(1.4rem + var(--beside, 0px) + env(safe-area-inset-left, 0px)); top: calc(.75rem + env(safe-area-inset-top, 0px)); }
+  .oh-clear .oh-flat.oh-flat .oh-flat-top.oh-flat-top { gap: .5rem; left: calc(1.4rem + var(--beside, 0px) + env(safe-area-inset-left, 0px)); top: calc(.75rem + env(safe-area-inset-top, 0px)); }
   /* (Where the colours have no room beside it, they stand under it, and what it says of space under them.) */
   .oh-clear .oh-flat .oh-flat-layers[data-place=below] { top: 2.7rem; }
   .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) .oh-flat-where { margin-bottom: 2.5rem; }
