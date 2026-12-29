@@ -19,6 +19,17 @@
 - Walking sends the AI nothing. Talking does, as a text on the phone does.
 - A building finished while he walks stands there when he comes again.
 - In the middle of a grown city stand blue glass towers with a round garden (`ground/offices.js` says where, for the map too; `walk/glassTower.js` builds them). They are built after jj's model "Blue Glass Tower" (CC0), measured from it: outlines, posts, white bands, 11 by 14 windows. The model itself (2.2 million triangles, 103 MB) is not in the game. One stands on the first plot and on about every second plot of homes in the middle, 7 to 9 floors under a dome and 25 to 35 in the open, either way round.
+- Tall houses: `ground/houses.js` says which kind stands on which plot, how high and how wide, for the map and the walk both; `walk/towers.js` builds them close up, `ground/buildings.js` small. Eleven kinds: the four from before (round, fins, stone, garden) and seven after CC0 models from Meshy (cream with balconies, teal with a gable, white frame, slanting dark glass, stepped stone, two white shafts with bridges, estate). A plot has nearly every kind once; a row may have one house twice as long. An estate (four to six long blocks over shops, round a garden) takes a whole plot, only in the open and only where no glass tower stands: about half of those plots. Nothing of it is in a save.
+- Seat of the government (`seatOn` in `ground/houses.js`): on the first plot of a grown city, under a dome too, across a square from the glass tower, after a CC0 model from Meshy. It can't be gone into yet and nobody is met there by rule.
+- Gardens (`gardenPlot`): on a green world (life over 0.6) one plot has four round towers with planted floors and bridges, after a CC0 model of a city by a river.
+- Which plot is what in a grown city: `quartersOf` in `ground/houses.js`, one answer for map and walk. Estates stand further out too, a little over half as high there. Market hall: on about half the plots of low houses, under domes too, after a CC0 model from Meshy.
+- Shops: `walk/shopRooms.js` works out what stands behind the glass for each dot of the pane: clothes, food, books and boxes, or a café, by the shop's own number; about one in seven is shut. Nothing is built for it. Over about 0.3 m to a dot it is one colour.
+- The sky by night: a star is the first to go behind a thin cloud, and a town lights the clouds over it (`town` in `air.js`, set in `scene.js` by how many lamps it has).
+- Trees: five kinds (`KINDS` in `green.js`, `kind` of a tree), one to a side of a street and mostly one to a bed. Beds between the houses: `yardOf` in `city.js`. The square before the seat of the government stays open.
+- People take the sky's light more from above and from the side of the Sun (`sided` in `arms/people.js`), so that a face in the shade isn't flat.
+- A walk in a grown city begins on the square before the seat of the government (`afoot.js`), elsewhere beside somebody.
+- Night quarter: one plot beside the first one (`nightPlot` in `ground/houses.js`), only in the open: a black tower after a CC0 model from Meshy with eight houses in neon round it, and the bar if there is room. The lit pictures on them (`KIND.advert`) are drawn in `walk/stuff.js` and have no words: a ringed planet, a turning world, a city, a leaf, waves.
+- Night: every lamp, shop and light of the landing pad paints a pool on the ground (`createPools` in `talk/night.js`), one mesh for all of them, fainter near him, where the real lights are. The pad has four masts with floodlights. All closed walls are solid inside too (`holds` in `walk/shapes.js`, `full` in `walk/solid.js`).
 - Under a dome no house of a grown city stands higher than the dome any more.
 
 Played in the whole game on 28 December, in Chromium without a graphics card: to Mars Base by ship, "Walk here", a talk, somebody shot, a dome broken, back on the card, and Undo, after which the colonies were the same to the letter. **How fast it is on a real graphics card isn't known.**
@@ -127,3 +138,15 @@ Parts for a world without an edge. The ground itself is `src/Game/Space/open/`, 
 - Locks lead only to a plot of the city without a dome of its own, as before. Someone who lands outside begins in the suit.
 - Nobody else goes outside yet.
 
+
+## A shop, the government's hall and one set of colours (29 December, 00:45)
+
+- **Colours.** `human/tones.js` `claysOf(soil)` gives four wall colours out of the ground of the place, `SHIPPED` what came by ship. `towers.js`, `glassTower.js`, `shopRoom.js` and `seatInside.js` take all theirs from there (`b.clays`): cast walls, white and grey plates, small orange marks, thin blue light, one blue-grey glass. No wood, no brass. Green only grows. The night quarter keeps its coloured lights.
+- **A shop to look into.** `shopSpots.js` says which houses have one, `shopRoom.js` builds front and room, `shops.js` sets them down (the three nearest as real rooms, the rest as a rendered picture of it), `keepers.js` who stands at the counter. Light in a room: `roomLight.js`, once per point; drawn by `roomStuff.js`.
+- **The government.** `seatInside.js`: doors, emblem, hall, council chamber. `towers.js` `seat` leaves its front open for them.
+- **Trees and land.** `green.js` bark and leaves, `groundLook.js` `groundStuff` for the land round the city.
+- **People** go round him and round each other (`arms/people.js`, `others`).
+
+Nobody asked for these; they are our picks: the adverts have no words and only five pictures; the bar moves to the night quarter; a walk in a big city begins on the square; one plot is the night quarter and one the gardens; about one painted shop in seven is shut; shops are looked into and not entered; whoever is at the counter can't be talked to; the sign says GROCER; the emblem is a world with a ring and three stars; ridges of far mountains are smoothed.
+
+**Begun, not in the game:** towns on green worlds after the eco city model. `/mnt/project-files/space-age/city-walk/green-town-begun/green-town.patch` goes onto `aad1f91f3`: plan, houses, stream, bridges, paths, trees. Never run or looked at. Missing: the glasshouse's frame and panes in `scene.js` (`glasshouseNet`), the same town on the map (`ground/buildings.js`), wind turbines on the power plots, leaf colours from `themeOf(place).blades`, that a bar and an alley still find room, tests.

@@ -11,6 +11,7 @@ import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { barsOf, canGreen } from "../../runtime/space/age/green.js";
 import { homeWorldOf } from "../../runtime/space/age/homes.js";
 import { LISS } from "../../runtime/space/age/liss.js";
+import { HURN } from "../../runtime/space/age/throneHurn.js";
 import { standsOn } from "../../runtime/space/age/plots.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
@@ -41,7 +42,7 @@ export const pictureOf = (world, from, to) => {
     if (row.what === "gone") return { row, lost: row.id, weapon: weaponNamed("sunderer") };
     if (row.what === "weapon") { const one = weaponsIn(world).find(({ id }) => id === row.id); if (one) return { row, weapon: weaponNamed(one.kind), at: one.at }; continue; }
     if (row.what === "work") return { row, work: workNamed(row.id), at: ageOf(world).works[row.id]?.at || "sun" };
-    if (row.what === "visit") return { row, people: LISS };
+    if (row.what === "visit") return { row, people: row.id === HURN ? HURN : LISS };
     if (row.what === "vault") return { row, vault: true, place: vaultOf(world)?.place || "moon" };
     if (row.what === "built") { const fleet = fleetsOf(world).find(({ id }) => id === row.id), ship = fleet && Object.keys(fleet.ships)[0]; if (ship) return { row, ship }; continue; }
     if (place && place !== "orbit" && placeAt(place) && canGreen(place, world)) return { row, place };

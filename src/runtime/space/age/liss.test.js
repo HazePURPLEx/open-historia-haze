@@ -8,9 +8,10 @@ import { ruleNumber } from "../../rules/numbers.js";
 import { TOLD } from "./dials.js";
 import { storeAt } from "./economy.js";
 import { galaxyPrompt } from "./galaxyAdvisor.js";
-import { cheapestTrade, goodsOfTrade, lissOn, lissPresent, lissTold, LISS_TELL, tradeOf, treatyTakes, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "./liss.js";
+import { cheapestTrade, goodsOfTrade, lissOn, lissPresent, lissTold, LISS_TELL, tradeOf, treatyTakes, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty, withTidemotherPresent } from "./liss.js";
 import { COUNT_MOST, lissCount, lissPrompt, lissSaid, PROMPT_MOST } from "./lissTold.js";
-import { monthsOn, withKnown } from "./others.js";
+import { councilOn, TIDEMOTHERS } from "./councilLiss.js";
+import { monthsOn, withKnown, withMark } from "./others.js";
 import { withOrders } from "./orders.js";
 import { ageOf } from "./record.js";
 import { spaceLine } from "./spaceLine.js";
@@ -25,7 +26,7 @@ const world = (more = {}, fortune = 1e12) => ({
 });
 const met = (more, fortune) => withKnown(world(more, fortune), "liss", "met", DAY), REGION = { regions: { 1: { begun: "2055-01-01" } } };
 const START = ruleNumber({}, "o-liss-start"), DIALS = { least: 20, more: 1.5, every: 12, everyTreaty: 6, trade: [3, 60], gift: [10, 60], treaty: 5, ended: [-25, 240], present: 5e8 };
-const mood = (now, date) => lissOn(now, date).mood, run = (from, start, days, step = days) => { let next = from, at = start; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
+const SIGNED = "2060-01-31", mood = (now, date) => lissOn(now, date).mood, run = (from, start, days, step = days) => { let next = from, at = start; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
 
 test("before they have met there is nothing to do with them", () => {
   const now = world(); assert.equal(lissOn(now, DAY), null); assert.deepEqual(lissTold(now), []);
@@ -56,12 +57,29 @@ test("a present: its price goes by the regions he holds, once a year, and they r
   assert.equal(mood(withLissPresent(done, HIM, when("2061-01-01")).world, "2061-01-01"), START + 2 * DIALS.gift[0]); assert.ok(withLissPresent(met({}, 5), HIM, when(DAY)).problem);
 });
 
-test("a treaty takes a region and a friendly mood, doubles the trades, and only he ends it", () => {
-  assert.deepEqual(treatyTakes(met(), DAY), { regions: false, mood: false }); assert.ok(withLissTreaty(met(REGION), when(DAY)).problem);
-  const friend = withLissPresent(met(REGION), HIM, when(DAY)).world, signed = withLissTreaty(friend, when(DAY)); assert.ok(!signed.problem, signed.problem); assert.equal(mood(signed.world, DAY), START + DIALS.gift[0] + DIALS.treaty); assert.ok(withLissTreaty(signed.world, when(DAY)).problem);
-  const traded = withLissTrade(signed.world, HIM, { want: "building", give: "people" }, when(DAY)).world; assert.equal(lissOn(traded, DAY).tradeFrom, monthsOn(DAY, DIALS.everyTreaty));
-  const later = run(signed.world, DAY, 4000); assert.equal(lissOn(later, ageOf(later).on).treaty, DAY);
-  const ended = withoutLissTreaty(signed.world, when("2060-05-01")).world; assert.equal(lissOn(ended, "2060-05-01").treaty, ""); assert.equal(mood(ended, "2060-05-01"), START + DIALS.gift[0] + DIALS.ended[0]); assert.ok(withoutLissTreaty(ended, when("2060-05-01")).problem);
+test("a treaty takes a region, and the votes of four of the seven Tidemothers a month later; only he ends it", () => {
+  const none = treatyTakes(met(), DAY); assert.equal(none.regions, false); assert.equal(none.votes, false); assert.match(withLissTreaty(met(), when(DAY)).problem, /a region/);
+  const friend = withLissPresent(met(REGION), HIM, when(DAY)).world, asked = withLissTreaty(friend, when(DAY)); assert.ok(!asked.problem, asked.problem); assert.equal(lissOn(asked.world, DAY).treaty, ""); assert.match(withLissTreaty(asked.world, when("2060-01-05")).problem, /31 January 2060/); assert.equal(treatyTakes(asked.world, DAY).asked, SIGNED);
+  assert.equal(lissOn(run(asked.world, DAY, 29), "2060-01-30").treaty, ""); const signed = run(asked.world, DAY, 30); assert.equal(lissOn(signed, SIGNED).treaty, SIGNED); assert.equal(mood(signed, SIGNED), START + DIALS.gift[0] + DIALS.treaty); assert.ok(withLissTreaty(signed, when(SIGNED)).problem);
+  assert.match(ageOf(signed).told.at(-1).says, /signed a treaty: 7 of 7/);
+  const traded = withLissTrade(signed, HIM, { want: "building", give: "people" }, when(SIGNED)).world; assert.equal(lissOn(traded, SIGNED).tradeFrom, monthsOn(SIGNED, DIALS.everyTreaty));
+  assert.equal(lissOn(run(signed, SIGNED, 4000), "2070-01-01").treaty, SIGNED);
+  const ended = withoutLissTreaty(signed, when("2060-05-01")).world; assert.equal(lissOn(ended, "2060-05-01").treaty, ""); assert.equal(mood(ended, "2060-05-01"), START + DIALS.gift[0] + DIALS.ended[0]); assert.ok(withoutLissTreaty(ended, when("2060-05-01")).problem);
+});
+
+test("too few votes is a no, and he can ask again after a year; a present turns one of them and nobody else", () => {
+  const said = run(withLissTreaty(met(REGION), when(DAY)).world, DAY, 30); assert.equal(lissOn(said, SIGNED).treaty, ""); assert.match(ageOf(said).told.at(-1).says, /0 of 7/); assert.match(withLissTreaty(said, when(SIGNED)).problem, /1 January 2061/); assert.ok(!withLissTreaty(said, when("2061-01-01")).problem);
+  let now = met(REGION); const given = ["docks", "quiet", "ilvane"]; for (const id of given) { const done = withTidemotherPresent(now, HIM, id, when(DAY)); assert.ok(!done.problem, done.problem); now = done.world; }
+  assert.equal(fortuneOf(now, HIM), 1e12 - 3e8); assert.equal(mood(now, DAY), START); assert.deepEqual(councilOn(now, DAY).voices.filter(({ yes }) => yes).map(({ id }) => id).sort(), [...given].sort()); assert.equal(councilOn(now, DAY).passes, false); assert.ok(withTidemotherPresent(now, HIM, "docks", when("2064-12-01")).problem);
+  now = withTidemotherPresent(now, HIM, "shores", when(DAY)).world; assert.equal(councilOn(now, DAY).passes, true); assert.equal(councilOn(now, "2065-01-01").yes, 0); assert.equal(lissOn(run(withLissTreaty(now, when(DAY)).world, DAY, 45), SIGNED).treaty, SIGNED);
+  assert.ok(withTidemotherPresent(now, HIM, "nobody", when(DAY)).problem); assert.ok(withTidemotherPresent(world(), HIM, "docks", when(DAY)).problem); assert.ok(withTidemotherPresent(met(REGION, 5), HIM, "docks", when(DAY)).problem);
+});
+
+test("each Tidemother goes by the one thing she cares for", () => {
+  const lean = (now) => Object.fromEntries(councilOn(now, DAY).voices.map(({ id, lean: at }) => [id, at])), even = (at, more = {}) => ({ ...Object.fromEntries(TIDEMOTHERS.map(({ id }) => [id, at])), ...more });
+  assert.deepEqual(lean(met()), even(START)); assert.deepEqual(lean(withMark(met(), "liss", "trade", 3, DAY, 60)), even(START + 3, { docks: START + 13, voyages: START + 13 })); assert.deepEqual(lean(withMark(met(), "liss", "guns", -15, DAY, 60)), even(START - 15, { quiet: START - 25 }));
+  assert.deepEqual(lean(met({ others: { "young-1": { kind: "young", knows: "met", met: DAY, did: { deal: "help" } }, liss: { kind: "power", knows: "met", met: DAY } } })), even(START, { shores: START + 10 }));
+  assert.deepEqual(lean(met({ gone: { venus: DAY } })), even(START, { gardens: START - 10, thaleira: START - 10, quiet: START - 10 })); assert.deepEqual(lean(met({ worlds: { mars: { bars: [70, 80, 70, 60] } } })), even(START, { gardens: START + 10, thaleira: START + 10 }));
 });
 
 test("they tell him one thing a year, each once, and a skip is the same however it is cut", () => {

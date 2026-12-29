@@ -30,7 +30,7 @@ const quantum = rifle(0, 0, 6, (b, glass) => {
 });
 
 // Slim, dark, with gold along every edge.
-const EDGE = { color: "#b48a4c", rough: 0.28, metal: 1, kind: KIND.metal, wear: 0.1 }, DUSK = { color: "#2a2c3a", rough: 0.4, metal: 0.78, kind: KIND.metal, wear: 0.4 }, DEEP = { color: "#2c3370", rough: 0.24, metal: 0.7, kind: KIND.metal, wear: 0.2 }, ICE = { color: "#2f8dff", rough: 0.06, metal: 0, kind: KIND.crystal, wear: 0 };
+const EDGE = { color: "#a9acbc", rough: 0.28, metal: 1, kind: KIND.metal, wear: 0.1 }, DUSK = { color: "#1c1e36", rough: 0.4, metal: 0.78, kind: KIND.metal, wear: 0.4 }, DEEP = { color: "#3b3166", rough: 0.24, metal: 0.7, kind: KIND.metal, wear: 0.2 }, ICE = { color: "#8a34ff", rough: 0.06, metal: 0, kind: KIND.crystal, wear: 0 };
 const storm = rifle(0, 0, 5, (b, glass, part) => {
   const { f, y, p } = measured(42, -1.2, 4.3, 50, 0.66), axis = y(10), body = (w, spots, { stuff = DUSK, r = 3, e = 4, edge = 0 } = {}) => { const ring = soft(p(...spots), r); b.of(stuff).side(ring, -w, w, { b: e }); if (edge) trim(b, p(...spots), w, EDGE, { from: e - 0.6, wide: edge, r }); }, stone = (w, spots) => { lamp(b, soft(p(...spots), 2), w, ICE); trim(b, p(...spots), w, EDGE, { from: -3, wide: 2.6, high: 1.8, r: 2 }); };
   // The crystal it shoots with: six sides, cut to a point.
@@ -47,11 +47,11 @@ const storm = rifle(0, 0, 5, (b, glass, part) => {
   // Behind the hand.
   body(20, [[34, 16.6], [40, 18], [51, 15.4], [47, 9], [40, 7], [36, 11]], { stuff: DEEP, edge: 3 }); stone(13, [[53, 13.8], [66, 13.8], [62, 10], [50.4, 10]]); body(16, [[45, 8.8], [70, 8.8], [80, 15.6], [84, 16.8], [78, 6.4], [60, 2.4], [48, 4]], { edge: 2.8 }); const end = p([75, 16.4], [82, 17.6], [95, 13.6], [88, 7.6], [85, 2], [88, -4], [79, -5], [76.4, 3], [79, 9]); b.of(DUSK).side(soft(end, 4), -20, 20, { b: 5 }); trim(b, end, 20, EDGE, { from: 5, wide: 3 }); body(8, [[47, -8], [60, 1.6], [79, 2.4], [79, -3], [62, -2.4], [51, -10.6]], { e: 3 }); bolts(b, p([57, 6], [74, 9.4]), 16, 2.2);
   b.of(DUSK).rail(f(34), f(4), y(21)); const eye = tubeSight(b, glass, f(33), f(10), y(22.8), { r: 16, stuff: DUSK, ring: EDGE });
-  return { grip: DUSK, guard: EDGE, muzzle: [f(-95), axis], eye, dot: "#6fc0ff", down: [0.3, -1], fore: [f(-24), y(-3.4)] };
+  return { grip: DUSK, guard: EDGE, muzzle: [f(-95), axis], eye, dot: "#b87aff", down: [0.3, -1], fore: [f(-24), y(-3.4)] };
 });
 
 // Tubes with lightning standing in them, held by brass rings, between dark blades with threads of it. Shape: "Try It Out" from Meshy, CC0; its round clouds are left out.
-const BRASS = { color: "#a87f45", rough: 0.32, metal: 1, kind: KIND.metal, wear: 0.2 }, NIGHT = { color: "#23263a", rough: 0.46, metal: 0.7, kind: KIND.metal, wear: 0.3 }, BOLT = { color: "#5a55ff", rough: 0.06, metal: 0, kind: KIND.crystal, wear: 0 }, DARKBOLT = { color: "#8f8bff", rough: 0.3, metal: 0.4, kind: KIND.vein, wear: 0 };
+const BRASS = { color: "#7a6796", rough: 0.32, metal: 1, kind: KIND.metal, wear: 0.2 }, NIGHT = { color: "#12233c", rough: 0.46, metal: 0.7, kind: KIND.metal, wear: 0.3 }, BOLT = { color: "#3cb4f0", rough: 0.06, metal: 0, kind: KIND.crystal, wear: 0 }, DARKBOLT = { color: "#6fc8f0", rough: 0.3, metal: 0.4, kind: KIND.vein, wear: 0 };
 const tempest = rifle(0, 0, 4, (b, glass) => {
   const { f, y, p } = measured(39, -3, 4.3, 50, 0.6), axis = y(8);
   const blade = (w, ...spots) => { const ring = p(...spots); b.of(DARKBOLT).side(soft(ring, 2), -w, w, { b: 4 }); trim(b, ring, w, BRASS, { from: 3.4, wide: 2.2, r: 2 }); };
@@ -69,6 +69,6 @@ const tempest = rifle(0, 0, 4, (b, glass) => {
   // The rest for the shoulder: blades laid like feathers round a star.
   b.of(NIGHT).side(soft(p([48, 10], [62, 12], [82, 14], [88, 10], [88, -14], [80, -16], [68, -11], [48, -1]), 6), -13, 13, { b: 5 }); blade(17, [47, 10.4], [54, 14.4], [72, 17.6], [78, 14.6], [68, 10.4], [54, 8]); blade(20, [66, 13], [76, 19], [95, 20], [92, 12], [80, 11]); blade(20, [79, 11], [94, 12], [95, 1], [88, -5], [86, 5]); blade(20, [86, -4], [95, 0], [95, -20], [87, -20]); blade(17, [66, -7.6], [80, -8], [88, -18], [88, -22], [80, -20]); blade(15, [49, 1], [60, -1.4], [70, -10], [66, -11.4], [52, -4]); star(p([73.4, 2])[0], 21, 21); facing(b, p([73.4, 2])[0], NIGHT, [[8, 30], [16, 30], [18, 28], [18, 22]]);
   b.of(BRASS).rail(f(26), f(0), y(17.2)); const eye = tubeSight(b, glass, f(33), f(-23), y(19.2), { r: 17, stuff: NIGHT, ring: BRASS }); for (const x of [-20, 30]) band(x, x < 0 ? 24.4 : 18.6, 2.4, BRASS, eye); b.of(BOLT).turn([[f(26.6), 17.8], [f(25), 17.8]], { y: eye, many: 40 });
-  return { grip: DARKBOLT, guard: BRASS, muzzle: [f(-95), axis], eye, dot: "#8fb4ff", fore: [f(-30), y(-3.4)] };
+  return { grip: DARKBOLT, guard: BRASS, muzzle: [f(-95), axis], eye, dot: "#8fdcff", fore: [f(-30), y(-3.4)] };
 });
 export const CHARGED = Object.freeze({ quantum, storm, tempest });

@@ -6,6 +6,7 @@ import { landsOn } from "../../../runtime/space/age/lands.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { groundName, placeAt, placeSaid } from "../../../runtime/space/places.js";
+import { modelsReady } from "../stations/models.js";
 import { airOf, skinOf } from "../globes.js";
 import { loadGiant, loadMaps, loadSkin } from "../world/worldMaps.js";
 import { heavensOf, ringsOver } from "../walk/heavens.js";
@@ -35,10 +36,11 @@ const worked = async (work) => { for (;;) { const until = performance.now() + 24
 function* skinned(key) { const w = 640, h = 320, given = { w, h, data: new Uint8ClampedArray(w * h * 3) }; for (let row = 0; row < h; row += 4) { skinOf(key, { given, row, end: row + 4, w, h }); yield; } return given; }
 
 /** `place`: "earth" or a place of places.js; `bars`: how green it is, 0 to 1 (worldLook.js barsNow); `marks`: [{ key, name, lng, lat, dock }], what he can land at; `over`: the key of the one he begins over, or `spot`: where, { lng, lat, and `landed`, `turn` where his ship stands there };
-    `towns`: the Earth's, [[lng, lat, people]]; `home`: how it looks as the home of some people he has met (runtime/space/age/homes.js), if it is one. */
+    `towns`: the Earth's, [[lng, lat, people]]; `home`: how it looks as the home of some people he has met (runtime/space/age/homes.js), if it is one. (`from`, in what it gives: the station his ship is docked at.) */
 export const placeToFly = async ({ place, bars, marks = [], over = "", spot = null, towns = [], home = "" }) => {
-  const clouds = (await loadMaps("mars")).clouds, first = spot || marks.find(({ key }) => key === over) || marks[0];
-  if (place === "earth") { const begin = beginOver({ lng: first?.lng ?? -34, lat: first?.lat ?? 22 }, EARTH, 105); return { place, name: "the Earth", balls: [{ r: EARTH, low: 28, km: KM }], earth: { maps: await earthMaps(clouds), towns }, begin, sun: begin.sun, sunny: 1, sunSize: 1, marks }; }
+  await modelsReady(marks.filter((one) => one.dock).map((one) => one.size));
+  const clouds = (await loadMaps("mars")).clouds, first = spot || marks.find(({ key }) => key === over) || marks[0], docked = !spot || spot.landed ? marks.find((one) => one.dock && one.key === over)?.key || "" : "";
+  if (place === "earth") { const begin = beginOver({ lng: first?.lng ?? -34, lat: first?.lat ?? 22 }, EARTH, 105); return { place, from: docked, name: "the Earth", balls: [{ r: EARTH, low: 28, km: KM }], earth: { maps: await earthMaps(clouds), towns }, begin, sun: begin.sun, sunny: 1, sunSize: 1, marks }; }
   const worn = homeBars(home)?.near; if (worn) bars = worn;
   const it = placeAt(place) || {}, far = Boolean(starOf(place)), giant = far ? it.kind === "giant" : Boolean(GIANTS[place]), type = far && place !== NOVA && it.kind ? typeOf({ ...it, home }) : null;
   const real = far ? 6371 * (giant ? 0.35 : Math.cbrt(it.heavy || 0.3)) : RADIUS[place] || 1737, r = Math.max(LEAST, Math.min(1300, real / KM)), sunny = SUNNY[place] || 1;
@@ -63,5 +65,5 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", spot = nu
     twin = { maps: { ...(await worked(madeMaps({ key: other.key, kind: other.kind }, 1024, 512))), clouds }, look: worldLook(other.key, own), airless: bare, seaTint: what.sea || [1, 1, 1] }; balls.push({ at, r: size, low: size * 0.03, km: real / r, name: other.name });
   }
   const about = giant && exotic === "tail" ? "tail" : twin ? "twin" : "", star = far && place !== NOVA ? heavensOf(place, bars).suns[0] : null;
-  return { place, name: giant ? (far ? `the moon of ${it.name}` : groundName(place)) : placeSaid(place), balls, world: { maps, look, airless, thin: ["neptune", "pluto"].includes(place) || soilIce(it) ? [0.42, 0.58, 0.95] : [0.8, 0.46, 0.27], seaTint: type?.sea || [1, 1, 1], odd: giant ? 0 : type?.odd || 0 }, giant: beside, twin, beside: about, stands: spot?.landed ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null, star, turns: !giant && !type?.locked && !type?.side, begin, sun: begin.sun, sunny, sunSize: star ? Math.max(0.3, Math.min(8, star.wide / 0.0112)) : far ? 1 : SUN_SIZE[place] || 1, below: airless ? [0.09, 0.088, 0.085] : [0.2 - 0.06 * bars.air, 0.13 + 0.1 * bars.air, 0.08 + 0.34 * bars.air], marks };
+  return { place, from: docked, name: giant ? (far ? `the moon of ${it.name}` : groundName(place)) : placeSaid(place), balls, world: { maps, look, airless, thin: ["neptune", "pluto"].includes(place) || soilIce(it) ? [0.42, 0.58, 0.95] : [0.8, 0.46, 0.27], seaTint: type?.sea || [1, 1, 1], odd: giant ? 0 : type?.odd || 0 }, giant: beside, twin, beside: about, stands: spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null, star, turns: !giant && !type?.locked && !type?.side, begin, sun: begin.sun, sunny, sunSize: star ? Math.max(0.3, Math.min(8, star.wide / 0.0112)) : far ? 1 : SUN_SIZE[place] || 1, below: airless ? [0.09, 0.088, 0.085] : [0.2 - 0.06 * bars.air, 0.13 + 0.1 * bars.air, 0.08 + 0.34 * bars.air], marks };
 };

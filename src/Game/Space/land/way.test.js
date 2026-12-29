@@ -37,6 +37,10 @@ test("a tower stops him, and a low roof lifts him over it", () => {
   const low = { ...open, stands: (x) => (x > 100 && x < 200 ? 20 : 0) }, over = above(site, V(0, 20, 0), { turn: headed(V(0, 20, 0), V(500, 20, 0)) }); run(over, { ahead: true }, 12, low); assert.ok(over.at.x > 200);
   const hill = { ...open, ground: (x) => (x > 400 ? Math.min(900, (x - 400) * 0.7) : 0) }, up = above(site, V(0, 60, 0), { turn: headed(V(0, 60, 0), V(500, 60, 0)) }); let least = 99; run(up, { ahead: true, boost: true }, 40, hill, 0, (now) => { least = Math.min(least, now.over); }); assert.ok(up.at.x > 1700 && least > 0, `${least}`);
 });
+test("a basin far lower than the land round it: he comes down to its ground and lands", () => {
+  const site = siteOn(MARS), basin = { ...open, ground: () => -900 }, at = V(0, 600, 0), state = above(site, at, { turn: headed(at, V(200, -900, 0)) }), ready = undefined; for (let n = 0; n < 60 / dt && state.over > 100; n += 1) step(state, { x: 0, y: 0, ahead: true }, basin, dt, ready);
+  assert.ok(state.over <= 100, `${state.over}`); assert.ok(setDown(state, basin)); for (let n = 0; n < 40 / dt; n += 1) step(state, { x: 0, y: 0 }, basin, dt, ready); assert.equal(state.stage, "landed"); assert.ok(Math.abs(state.at.y + 900) < 10, `${state.at.y}`);
+});
 test("he waits high up while the ground isn't ready", () => { const site = siteOn(MARS), state = above(site); run(state, { ahead: true }, 60, open, 50000, (now) => assert.ok(now.high > 49000)); });
 test("out of space he goes down only where he points at the ground, wherever it is", () => {
   const site = siteOn(MARS), balls = [{ at: V(), r: MARS.r, low: MARS.low, km: MARS.km }], over = site.there(V(0, MARS.low * site.unit + 60000, 0)), state = createFlight({ at: over.toArray(), ahead: over.clone().negate().add(V(0.1, 40, 0)).toArray(), balls }); state.targets = [];

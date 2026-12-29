@@ -1,0 +1,7 @@
+/*! Open Historia — somebody of another people, face to face. AGPL-3.0-or-later. */
+.oh-face-to-face { border-radius: 10px; overflow: hidden; position: relative; }
+.oh-face-to-face .oh-people-picture { border-radius: 0; margin: 0; }
+.oh-face-to-face canvas { height: 100%; inset: 0; opacity: 0; position: absolute; transition: opacity .6s; width: 100%; }
+.oh-face-to-face[data-there] canvas { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .oh-face-to-face canvas { transition: none; } }
+.oh-win .oh-face-to-face { margin-bottom: .9rem; }

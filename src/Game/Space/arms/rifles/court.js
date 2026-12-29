@@ -4,7 +4,7 @@ import { KIND, oblong, soft } from "../kit.js";
 import { bolts, bore, both, coils, facing, GLOW, joint, ribs, rifle, round, sixth, tubeSight } from "../pieces.js";
 import { ringSight } from "../sights.js";
 
-const BRASS = { color: "#c79a4b", rough: 0.22, metal: 1, kind: KIND.metal, wear: 0 }, WOOD = { color: "#54341d", rough: 0.42, metal: 0, kind: KIND.wood, wear: 0 }, STONES = { color: "#1d4f96", rough: 0.2, metal: 0, kind: KIND.tile, wear: 0 }, HIDE = { color: "#4a2a1b", rough: 0.7, metal: 0, kind: KIND.polymer, wear: 0.1 }, SKY = GLOW("#69b8ff");
+const BRASS = { color: "#c79a4b", rough: 0.22, metal: 1, kind: KIND.metal, wear: 0 }, WOOD = { color: "#54341d", rough: 0.42, metal: 0, kind: KIND.wood, wear: 0 }, SCALES = { color: "#b8986a", rough: 0.3, metal: 0.2, kind: KIND.tile, wear: 0 }, STONES = { color: "#245a86", rough: 0.2, metal: 0, kind: KIND.tile, wear: 0 }, HIDE = { color: "#4a2a1b", rough: 0.7, metal: 0, kind: KIND.polymer, wear: 0.1 }, SKY = GLOW("#f28a2e");
 
 // 11.
 const broker = rifle(-31, -9, 5, (b, glass, part) => {
@@ -13,13 +13,13 @@ const broker = rifle(-31, -9, 5, (b, glass, part) => {
   both(26.4, 2, (x0, x1) => b.of(WOOD).side(soft([[372, 56], [234, 56], [222, 30], [346, 26]], 4), x0, x1, { b: 0.9 })); bolts(b, [[384, 62], [226, 64]], 27, 2.6);
   b.of(BRASS).side(soft([[326, 74], [320, 110], [286, 110], [276, 100], [110, 100], [80, 97], [74, 91], [10, 91], [-10, 80], [-12, 60], [-36, 28], [50, 20], [110, 14], [140, 20], [318, 14], [326, 40]], 4), -26, 26, { b: 5 }); both(25.4, 3, (x0, x1) => { b.of(BRASS).side(soft([[290, 108], [108, 102], [112, 82], [296, 82]], 3), x0, x1, { b: 1.4 }); b.of(WOOD).side(soft([[284, 103], [115, 98], [118, 86], [290, 86]], 3), x0 + (x0 > 0 ? 2 : -1), x1 + (x0 > 0 ? 1 : -2), { b: 0.7 }); }); bolts(b, [[60, 80], [4, 72], [90, 80]], 26, 2.6);
   // The stones that run from the receiver down over the magazine.
-  both(25.4, 4, (x0, x1) => b.of(BRASS).side(soft([[196, 66], [60, 66], [30, 48], [38, 28], [112, 22], [146, 4], [238, 4], [244, 16]], 4), x0, x1, { b: 1.8 })); both(29, 1.2, (x0, x1) => b.of(STONES).side(soft([[192, 60], [63, 60], [38, 46], [44, 34], [114, 28], [150, 10], [230, 10], [236, 16]], 3), x0, x1, { b: 0.4 }));
-  part("mag", (one) => { one.of(BRASS).side(soft([[228, 12], [148, 12], [92, -126], [178, -126]], 3), -15, 15, { b: 2.6 }).side(soft([[182, -120], [90, -120], [82, -134], [86, -139], [174, -139], [181, -133]], 2.5), -17.4, 17.4, { b: 2.2 }); both(14.4, 1.3, (x0, x1) => one.of(STONES).side(soft([[218, -4], [156, -4], [108, -114], [174, -114]], 2), x0, x1, { b: 0.4 })); });
+  both(25.4, 4, (x0, x1) => b.of(BRASS).side(soft([[196, 66], [60, 66], [30, 48], [38, 28], [112, 22], [146, 4], [238, 4], [244, 16]], 4), x0, x1, { b: 1.8 })); both(29, 1.2, (x0, x1) => b.of(SCALES).side(soft([[192, 60], [63, 60], [38, 46], [44, 34], [114, 28], [150, 10], [230, 10], [236, 16]], 3), x0, x1, { b: 0.4 }));
+  part("mag", (one) => { one.of(BRASS).side(soft([[228, 12], [148, 12], [92, -126], [178, -126]], 3), -15, 15, { b: 2.6 }).side(soft([[182, -120], [90, -120], [82, -134], [86, -139], [174, -139], [181, -133]], 2.5), -17.4, 17.4, { b: 2.2 }); both(14.4, 1.3, (x0, x1) => one.of(SCALES).side(soft([[218, -4], [156, -4], [108, -114], [174, -114]], 2), x0, x1, { b: 0.4 })); });
   b.of(BRASS).side(soft([[312, 20], [306, -10], [236, -14], [222, 10]], 3), -14, 14, { b: 3 }).side(soft([[306, -8], [240, -10], [236, -34], [250, -40], [298, -26]], 4), -12, 12, { b: 4 }); both(11.6, 1, (x0, x1) => b.of(WOOD).side(soft([[296, -14], [248, -16], [246, -30], [290, -21]], 3), x0, x1, { b: 0.5 }));
   b.of("bore").side(oblong(66, 104, 70, 78, 2), 25.6, 26.1, { b: 0 }); part("bolt", (one) => { one.of("steel").side(oblong(67, 103, 71, 77, 1.5), 24.6, 27, { b: 0.6 }).turn([[74, 0.1], [74, 5.5], [76, 6.5], [82, 6.5], [84, 5.5], [84, 0.1]], { x: 33, y: 74, many: 24 }).block(26, 32, 71, 77, 75, 83, 1); });
   b.of(BRASS).side(soft([[4, 82], [-120, 82], [-120, 64], [4, 62]], 3), -14, 14, { b: 4 }).side(soft([[-16, 54], [-120, 54], [-120, 32], [-28, 30]], 3), -14, 14, { b: 4 }); b.of(WOOD).side(soft([[-114, 83], [-146, 81], [-146, -74], [-132, -80], [-118, -50]], 4), -22, 22, { b: 5 }); b.of(BRASS).side(soft([[-142, 81], [-166, 79], [-168, -68], [-142, -78]], 4), -20, 20, { b: 4.5 }); both(21.4, 1.2, (x0, x1) => { b.of(BRASS).side(soft([[-117, 60], [-142, 60], [-142, 50], [-117, 50]], 2), x0, x1, { b: 0.6 }).side(soft([[-120, -18], [-142, -18], [-142, -28], [-121, -28]], 2), x0, x1, { b: 0.6 }); }); bolts(b, [[-130, 55], [-132, -23]], 22.6, 2.4); ribs(b, -166, -60, 72, 13); b.of(BRASS).side(soft([[0, -74], [-4, -90], [-16, -98], [-124, -44], [-120, -18], [-54, -60], [-38, -68]], 3), -9, 9, { b: 3 });
   b.of(BRASS).rail(96, 214, 98.6); const eye = ringSight(b, glass, 100, 198, 106.6, { stuff: BRASS, ring: WOOD });
-  return { grip: HIDE, guard: BRASS, muzzle: [536, 41], eye, dot: "#8cd0ff", eject: [27, 74, 86], down: [-0.4, -1], fore: [272, -34] };
+  return { grip: HIDE, guard: BRASS, muzzle: [536, 41], eye, dot: "#ffb060", eject: [27, 74, 86], down: [-0.4, -1], fore: [272, -34] };
 });
 
 // 17: a wheel of rings.
@@ -37,11 +37,11 @@ const wheel = rifle(-33, -6, 4, (b, glass) => {
   b.of(WOOD).side(soft([[-168, 111], [-190, 108], [-190, 2], [-168, -14]], 4), -20, 20, { b: 4.5 }); ribs(b, -188.5, 6, 104, 13); b.of(BRASS).side(soft([[4, -78], [0, -94], [-14, -102], [-152, -24], [-134, 2], [-54, -50], [-36, -68]], 3), -9, 9, { b: 3 });
   // The sight stands high enough to look over the wheel.
   for (const f of [64, 104]) b.of(BRASS).side(soft([[f + 9, 106], [f + 5, 158], [f - 5, 158], [f - 9, 106]], 2), -8, 8, { b: 2 }); b.of(BRASS).side(soft([[128, 156], [122, 164], [46, 164], [40, 156]], 2), -10, 10, { b: 2 }); const eye = ringSight(b, glass, 36, 134, 163, { stuff: BRASS, ring: WOOD });
-  return { grip: HIDE, guard: BRASS, muzzle: [606, 59], eye, dot: "#8cd0ff", fore: [330, -26] };
+  return { grip: HIDE, guard: BRASS, muzzle: [606, 59], eye, dot: "#ffb060", fore: [330, -26] };
 });
 
 // 7: grown, not made.
-const LEAVES = ["#27472a", "#3a5128", "#4a4f27"].map((color) => ({ color, rough: 0.46, metal: 0, kind: KIND.shell, wear: 0 })), MOSS = { color: "#1c3a1f", rough: 0.6, metal: 0, kind: KIND.metal, wear: 0 }, GOLD = { color: "#d2ab55", rough: 0.24, metal: 1, kind: KIND.metal, wear: 0 }, SAP = GLOW("#b9f24a");
+const LEAVES = ["#27472a", "#3a5128", "#4a4f27"].map((color) => ({ color, rough: 0.46, metal: 0, kind: KIND.shell, wear: 0 })), MOSS = { color: "#1c3a1f", rough: 0.6, metal: 0, kind: KIND.metal, wear: 0 }, GOLD = { color: "#a88a45", rough: 0.24, metal: 1, kind: KIND.metal, wear: 0 }, SAP = GLOW("#f2b93a");
 // How wide a leaf is on its way from the stalk to the tip: slender, broad, and one with teeth.
 const LEAF = [(u) => Math.sin(Math.PI * u ** 0.8) ** 0.9, (u) => Math.sin(Math.PI * u ** 0.55) ** 1.1 * (1 - 0.15 * u), (u) => Math.sin(Math.PI * u ** 0.7) * (0.86 + 0.22 * (1 - ((u * 7) % 1)))];
 // One leaf from f, y towards the back: `long`, `wide`, leaning by `lean`; arched over the flank at w, its edges sunk into what it lies on, its tip free. `sort`: which of the three.

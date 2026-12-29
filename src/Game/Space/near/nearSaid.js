@@ -11,12 +11,14 @@ import { fieldNamed } from "../../../runtime/space/age/fields.js";
 import { homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { landAt } from "../../../runtime/space/age/lands.js";
 import { holderOf, homeAt, homesOn, othersOn } from "../../../runtime/space/age/settled.js";
+import { flownShip } from "../../../runtime/space/age/pilot.js";
 import { asksOf } from "../../../runtime/space/age/programmes.js";
 import { coloniesOf, colonyBy } from "../../../runtime/space/age/standing.js";
 import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { PLACES } from "../../../runtime/space/places.js";
 import { monthOn } from "../../../runtime/space/program.js";
 import { peopleSaid } from "../colonySaid.js";
+import { stationNear } from "../stations/door.js";
 import { moneySaid } from "../spaceView.js";
 
 const sum = (rows, of) => rows.reduce((all, one) => all + of(one), 0);
@@ -29,18 +31,19 @@ const SEND = { key: "send", icon: "fight", label: "Send a fleet" }, BUILD = { ke
 // What he is asked, on the full card of the Earth and of the solar system (Choices.jsx).
 const waiting = (world) => choicesOf(world).open.length + asksOf(world).length;
 
-/** `at`: where the map is and what is picked on it. Gives { says, brings: { text, good } | null, acts: [{ key, icon, label }], waits? }: how many things under More want his answer. */
-export function nearSaid(world, player, { level, star, place, spot, colony, region }, date) {
+/** `at`: where the map is and what is picked on it; `seat`: what he is in, with the map open over it. Gives { says, brings: { text, good } | null, acts: [{ key, icon, label }], waits? }: how many things under More want his answer. */
+export function nearSaid(world, player, { level, star, place, spot, colony, region, pick }, date, { seat = "" } = {}) {
+  const station = place && !spot && !colony ? stationNear(world, player, pick, date, { seat }) : null; if (station) return station;
   const fleets = fleetsOf(world).length > 0;
   if (colony) {
     const one = colonyBy(world, colony); if (!one) { const home = homesOn(world, place).find(({ id }) => id === colony); return { says: home ? peopleSaid(home.people) : "", brings: home ? brings(bases(world, [home], date)) : null, acts: [BUILD_THERE, ...THERE] }; }
     const now = colonyOn(world, one, date); return { says: `${now.stage.name}, ${peopleSaid(one.people)}`, brings: brings(now.made - now.costs), acts: [BUILD_THERE, ...THERE] };
   }
-  if (place === "orbit") return { says: "Home", waits: waiting(world), brings: null, acts: [{ key: "satellites", icon: "net", label: "Satellites" }, BUILD] };
+  if (place === "orbit") return { says: "Home", waits: waiting(world), brings: null, acts: [...(!flownShip(world) ? [{ key: "ship", icon: "ship", label: "Get a ship" }] : []), { key: "satellites", icon: "net", label: "Satellites" }, BUILD] };
   if (place && (isGone(world, place) || fieldNamed(place))) return { says: "", brings: null, acts: [] };
   if (place && spot && landAt(place, spot)) {
     const home = homeAt(world, place, spot), holder = holderOf(world, place, spot, date), his = holder.kind === "his", own = home?.colony ? coloniesOf(world, date).filter((one) => one.id === home.id) : [];
-    return { says: his ? `Yours${home?.people ? `, ${peopleSaid(home.people)}` : ""}` : holder.kind ? "Somebody is there" : home ? "Yours soon" : "Nobody's yet", brings: his ? brings(own.length ? inAll(world, own, date) : bases(world, [home].filter(Boolean), date)) : null, acts: [...(home || starOf(place) ? [] : [BUILD]), ...(fleets || starOf(place) ? [SEND] : [])] };
+    return { says: his ? `Yours${home?.people ? `, ${peopleSaid(home.people)}` : ""}` : holder.kind ? "Somebody is there" : home ? "Yours soon" : "Nobody's yet", brings: his ? brings(own.length ? inAll(world, own, date) : bases(world, [home].filter(Boolean), date)) : null, acts: [...(own.length ? [{ key: `down:${home.id}`, icon: "dome", label: "Build" }] : home || starOf(place) ? [] : [BUILD]), ...(fleets || starOf(place) ? [SEND] : [])] };
   }
   if (place) {
     const homes = homesOn(world, place, date).filter((one) => !one.left), his = coloniesOf(world, date).filter((one) => one.place === place && homes.some(({ id }) => id === one.id)), people = sum(homes, (one) => one.people || 0), lived = homeWorldOf(world, place, date), others = othersOn(world, place, date).length;

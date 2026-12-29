@@ -20,13 +20,19 @@ Built on the walk (`walking.md`, `ce220e820`), and since the evening of 28 Decem
 | `arms/models.js`, `kit.js`, `hands.js`, `grown.js`, `hold.js` | The weapons, his gloved hands, and the weapon in view. All made in code; no real maker's weapon. |
 | `arms/made.js`, `public/space-age/arms/` | Ready-made looks the owner found (CC0, makers in `CREDITS.txt`), made light by `scripts/space-age/arm-models/bake.py`. |
 | `arms/launcher.js`, `rockets.js` | The rocket launcher and its rocket, and how a rocket flies. Whom it hurts is `burst` in `fight.js`: all of `harm` for whoever it strikes, less the further off within `bursts` metres, nobody behind a wall, never him. Both numbers stand on the Rules & AI page (`n-rocket-harm`, `n-rocket-wide`). `harmAt` and `flownIn` tested. |
+| `arms/blast.js` | What blows up on the ground: `createBlasts(scene, { all, stuff, ground }).burst(at, normal, wide)`, for a rocket or anything else, larger or smaller by `wide`. Fire and smoke are the same puffs and cool as they grow. |
+| `arms/blades.js`, `swing.js` | The swords, and how one is swung: a curve through three spots, the edge leading, right to left and back. `swept` (shooter.js) says whom a sweep reaches, `cut` in `fight.js` hurts them: everybody within `reach` and `swings` degrees, nobody behind a wall. Only who is within 20 metres of somebody struck runs. Its harm stands on the Rules & AI page (`n-blade-harm`). |
+| `arms/edges.js` | Eight more blades, one of each kind, measured from the owner's two collections. Outlines are in hundredths of their length. `honed` grinds an edge round any outline: where a point is narrower than two edges, they meet lower than the flat. |
+| Colours | Each people's weapons keep to its row of the colour sheet (`graphics-check/COLOURS.md` in the project files): three colours, one accent, one kind of light. What shines also colours the shot. The two found pistols are recoloured by `scripts/space-age/arm-models/tint.py`. |
+| `arms/hewn.js`, `scripts/space-age/arm-models/hew.py` | A found model of few faces, drawn without its picture: `hew.py` keeps its corners, its faces and what each is of; the game gives every kind its stuff and lays a bright strip along each standing edge. What moves on it is cut out by a box (`HEWN` in `made.js`). |
+| `arms/stems.js` | What winds, pricks and hangs: `stem`, `thorn`, `chained`, `link`, `cut`. A part called `chain` hangs from `hangs` and swings; one called `aside` leans away from `leans` while he aims. |
 | `arms/sights.js`, `rifles/mixed.js` | Four more kinds of sight; weapons put together from pieces of others (`mixed` in `pieces.js`, `join` in `kit.js`). |
 | `arms/sparks.js`, `sounds.js`, `range.js` | Sparks, marks, trails, mist; sounds made on the spot; steel targets. |
 | `scripts/space-age/arms-test/` | The test page. |
 
 ## How a weapon is a thing of his
 
-An ordinary possession with a mark, `arm` (`pistol`, `shotgun`, `rifle`, `long`, `coil`, `beam`, `launcher`). The kind is never read from its name. `armsWithHim` gives those he wears or carries, hands first; what is at home can't be used. An old "Pistol with no papers" has no mark, so it isn't a weapon in the walk until it gets one. There are no rounds to buy, carry or count.
+An ordinary possession with a mark, `arm` (`pistol`, `shotgun`, `rifle`, `long`, `coil`, `beam`, `launcher`, `blade`). The kind is never read from its name. `armsWithHim` gives those he wears or carries, hands first; what is at home can't be used. An old "Pistol with no papers" has no mark, so it isn't a weapon in the walk until it gets one. There are no rounds to buy, carry or count.
 
 ## How it looks
 
@@ -49,7 +55,7 @@ The handguns are made in `scripts/space-age/arm-models/` (`bake.py`, `weapons.py
 | Where | What | Code |
 | --- | --- | --- |
 | Black market on his phone | Pistol £1,500, shotgun £1,800, rifle £4,500, long rifle £9,000, all "with no papers", for cash and hidden as everything there is | `shop.js` `BLACK_MARKET` |
-| A garrison in a colony of his, pressed on the ground: "Its armoury" | All seven, from his bank: £600, £900, £2,000, £6,000, coil £25,000, beam £60,000, launcher £18,000 | `shop.js` `ARMOURY`, `ColonyCard.jsx` |
+| A garrison in a colony of his, pressed on the ground: "Its armoury" | All eight, from his bank: £600, £900, £2,000, £6,000, coil £25,000, beam £60,000, launcher £18,000, sword £1,200 | `shop.js` `ARMOURY`, `ColonyCard.jsx` |
 | His Workshop | He says which weapon it is; it takes an evening and a gadget's parts, and is among his Things when done | `workshopRecords.js`, `workshopTab.jsx` |
 | Anything he already owns | Things, press it, Change, "As a weapon it is" | `bodyScreen.js` `withArm`, `wornPanel.jsx` |
 
@@ -121,3 +127,10 @@ The first makes 255 files, 44 MB (most of it the people). The second plays it in
 28 December 2026, in Chromium without a graphics card, on this branch with the joined game (`4d66aa822`) taken in: a colony of 3,026 on the Moon, "Walk here", a rifle and a pistol out of the save. Things on I, the rifle put in the right hand and kept; a jump; somebody shot, who had run; a pane broken, and he left. In the save, as one change: her name, dead; the dome of the homes without air, 109 dead, 2,916 left. Going in again starts him in a dome that has air. One Undo put all of it back. The owner's yes to these consequences: "Keep them all", 19:57.
 
 Not tried: the speed on a real graphics card, hunters in the game (they are only on the test page), and staying till the air is gone.
+
+## Where this stopped (29 December 2026, paused to save usage)
+
+- In the branch, tested, with Claude E to check: the launcher and its explosion, eleven swords, the abyssal pistol, the rose and moon rifles, every look in its people's colours.
+- Next, in this order: the gun tower (the owner's "Neon Sentinel Turret": 1.7 million triangles, its foot, ring, fork, neck and gun hanging apart; to be drawn with `kit.js` like the rifles, gaps closed, ring turning, fork tilting, barrels spinning; at the gates and landing fields of the people's colonies, a look only). Then more mixes: rifle 9 without seams for the Ennu; the axe of "Neon Arsenal", worn, for pirates; a red sword for Jiro Ash.
+- Before a join the owner sees what wasn't asked for: the launcher's numbers and price (GBP 18,000, never hurts him himself), the sword's (harm 100, 2.5 metres, GBP 1,200, quiet, never loads), white weapons as the armoury's first, the changed colours.
+- Pictures out of the game itself: `scripts/space-age/play/`, weapons put into the save's `possessions` with `arm` and `armLook`, then "Walk here" on the Moon's card.

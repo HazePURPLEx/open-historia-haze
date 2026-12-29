@@ -246,11 +246,11 @@ const withMoved = (world, day, ids = null, change = (fleet) => fleet) => {
 };
 
 // --- The yards ------------------------------------------------------------------------------------------------------------------------------------------
-// Where he can build ships on a day: the dock over the Earth, each colony with a Shipyard, and the capital (nova.js). [{ at, name }].
+// Where he can build ships on a day: the dock over the Earth, each colony with a Shipyard, the capital (nova.js), and each station of his with a yard (stations.js). [{ at, name }].
 // Whether he can build ships at all, and one of a kind.
 export const hasDock = (world, date) => devModeOn(world) || knows(world, "Orbital Dock", date);
 export const canBuild = (world, what, date) => devModeOn(world) || knows(world, SHIPS[what].tech, date);
-export const yardsOf = (world, date) => [...(hasDock(world, date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => !leftWith(world, one.id) && (one.place === ageOf(world).capital?.place || docksAt(world, one.place) > 0 || list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date))).map((one) => ({ at: one.id, name: one.name }))];
+export const yardsOf = (world, date) => [...(hasDock(world, date) ? [{ at: "earth", name: "The dock over the Earth" }] : []), ...ageOf(world).colonies.filter((one) => !leftWith(world, one.id) && (one.place === ageOf(world).capital?.place || docksAt(world, one.place) > 0 || list(one.plots).some((plot) => plot?.what === "shipyard" && plot.on && plot.on <= date))).map((one) => ({ at: one.id, name: one.name })), ...ageOf(world).stations.filter((one) => one.owner === "you" && one.since <= date && list(one.parts).some(({ kind }) => kind === "yard")).map((one) => ({ at: one.id, name: one.name }))];
 // How many days one takes there: fewer in the docks of a giant with vast rings (exoticGifts.js).
 const daysAt = (world, at, what) => Math.max(1, Math.ceil(SHIPS[what].days / Math.max(1, docksAt(world, placeOf(world, at)))));
 const atOnce = (world, date) => (devModeOn(world) ? 1000 : knows(world, "World Factories", date) ? 10 : 1);

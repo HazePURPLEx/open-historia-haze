@@ -3,7 +3,7 @@
 import { KIND, oblong, soft } from "../kit.js";
 import { across, bolts, bore, both, discs, facing, GLOW, joint, lamp, measured, ribs, rifle, round, slots, tubeSight } from "../pieces.js";
 
-const SHELL = { color: "#93989e", rough: 0.4, metal: 0.72, kind: KIND.metal, wear: 0.9 }, SLATE = { color: "#454a52", rough: 0.4, metal: 0.86, kind: KIND.metal, wear: 0.5 }, NIGHT = { color: "#282b31", rough: 0.46, metal: 0.8, kind: KIND.metal, wear: 0.4 }, BLUE = GLOW("#1479ff"), PALE = GLOW("#4fb4ff"), AMBER = GLOW("#ff9420");
+const SHELL = { color: "#c2c6ca", rough: 0.4, metal: 0.72, kind: KIND.metal, wear: 0.9 }, SLATE = { color: "#565b61", rough: 0.4, metal: 0.86, kind: KIND.metal, wear: 0.5 }, NIGHT = { color: "#24282d", rough: 0.46, metal: 0.8, kind: KIND.metal, wear: 0.4 }, BLUE = GLOW("#2b9ce8"), PALE = GLOW("#5cb3f2"), AMBER = GLOW("#e8772e");
 
 const railgun = rifle(0, 0, 7, (b, glass, part) => {
   const { f, y, p } = measured(56, -7, 4.4), mid = y(-0.4), plate = (w, out, spots, { stuff = SHELL, r = 4, e = 2 } = {}) => both(w, out, (x0, x1) => b.of(stuff).side(soft(p(...spots), r), x0, x1, { b: e })), body = (w, spots, { stuff = SLATE, r = 4, e = 4 } = {}) => b.of(stuff).side(soft(p(...spots), r), -w, w, { b: e }), light = (w, spots, stuff = BLUE, r = 1) => lamp(b, soft(p(...spots), r), w, stuff);
@@ -48,7 +48,7 @@ const railgun = rifle(0, 0, 7, (b, glass, part) => {
 });
 
 const pulse = rifle(0, 0, 5, (b, glass, part) => {
-  const { f, y, p } = measured(43.5, -11, 4.4, 58, 0.62), mid = y(3.4), COAT = { ...SHELL, color: "#868b91", wear: 0.9 }, plate = (w, out, spots, { stuff = NIGHT, r = 4, e = 2 } = {}) => both(w, out, (x0, x1) => b.of(stuff).side(soft(p(...spots), r), x0, x1, { b: e })), body = (w, spots, { stuff = NIGHT, r = 4, e = 4 } = {}) => b.of(stuff).side(soft(p(...spots), r), -w, w, { b: e }), light = (w, spots, stuff = AMBER, r = 1) => lamp(b, soft(p(...spots), r), w, stuff), CYAN = GLOW("#16b4f5");
+  const { f, y, p } = measured(43.5, -11, 4.4, 58, 0.62), mid = y(3.4), COAT = { ...SHELL, color: "#b4b9be", wear: 0.9 }, plate = (w, out, spots, { stuff = NIGHT, r = 4, e = 2 } = {}) => both(w, out, (x0, x1) => b.of(stuff).side(soft(p(...spots), r), x0, x1, { b: e })), body = (w, spots, { stuff = NIGHT, r = 4, e = 4 } = {}) => b.of(stuff).side(soft(p(...spots), r), -w, w, { b: e }), light = (w, spots, stuff = AMBER, r = 1) => lamp(b, soft(p(...spots), r), w, stuff), CYAN = GLOW("#16b4f5");
   // The open tube.
   b.of(CYAN).turn([[f(-31), 16.4], [f(-93), 16.4]], { y: mid, many: 44 }).turn([[f(-93), 16.4], [f(-93.2), 0.1]], { y: mid, many: 44 }); b.of("bore").turn([[f(-93.3), 9], [f(-93.4), 7]], { y: mid, many: 32 });
   for (const [a, c] of [[-94.6, -91.6], [-80.4, -76.4], [-56.4, -54.6]]) b.of(SLATE).turn([[f(c), 16], [f(c), 19.4], [f(c) + 1.4, 20.8], [f(a) - 1.4, 20.8], [f(a), 19.4], [f(a), 16]], { y: mid, many: 44 }); for (const [a, c, r] of [[-33, -31, 20.6], [-30.6, -28.6, 18.6], [-28.2, -25, 21.6]]) b.of(NIGHT).turn([[f(c), 14], [f(c), r - 1.4], [f(c) + 1.4, r], [f(a) - 1.4, r], [f(a), r - 1.4], [f(a), 14]], { y: mid, many: 44 }); b.of(CYAN).turn([[f(-30.8), 16.6], [f(-33.2), 16.6]], { y: mid, many: 44 });
@@ -73,6 +73,6 @@ const pulse = rifle(0, 0, 5, (b, glass, part) => {
   // The sight: a hood with one pane in it.
   const deck = y(18.4), eye = deck + 27, hood = (w, low, high, cut) => soft([[-w, low], [w, low], [w, high - cut], [w - cut, high], [-w + cut, high], [-w, high - cut]], 2); b.of(SLATE).along(hood(26, deck - 1, deck + 47, 10), f(20), f(9.4), { b: 2.2, holes: [hood(20, deck + 9, deck + 42, 7)] }); both(25, 4, (x0, x1) => b.of(NIGHT).side(soft([[f(8.4), deck + 2], [f(9.6), deck + 38], [f(19), deck + 38], [f(27.4), deck + 16], [f(28.6), deck + 2]], 3), x0, x1, { b: 1.8 })); lamp(b, soft([[f(12), deck + 14], [f(18), deck + 14], [f(18), deck + 10], [f(12), deck + 10]], 1), 29, AMBER); bolts(b, [[f(11.4), deck + 31], [f(24.6), deck + 8]], 29, 2.4); joint(b, [[f(14), deck + 36], [f(14), deck + 20], [f(20), deck + 20]], 29, 0.55);
   b.of(COAT).along(hood(24, deck + 4, deck + 45, 9), f(23), f(20), { b: 1.2, holes: [hood(19, deck + 9, deck + 41, 6)] }); b.of(NIGHT).along(oblong(-14, 14, deck - 1, deck + 7, 2), f(35), f(24), { b: 1.6 }); glass.push([f(12), deck + 25.5, 19.6, 16]);
-  return { grip: "polymer", guard: SLATE, muzzle: [f(-94.6), mid], eye, dot: "#ffb040", down: [-0.3, -1], fore: [f(-19), y(-17.6)] };
+  return { grip: "polymer", guard: SLATE, muzzle: [f(-94.6), mid], eye, dot: "#ff9a50", down: [-0.3, -1], fore: [f(-19), y(-17.6)] };
 });
 export const AZURE = Object.freeze({ railgun, pulse });
