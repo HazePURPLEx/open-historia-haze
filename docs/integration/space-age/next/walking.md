@@ -149,6 +149,20 @@ Parts for a world without an edge. The ground itself is `src/Game/Space/open/`, 
 
 Nobody asked for these; they are our picks: the adverts have no words and only five pictures; the bar moves to the night quarter; a walk in a big city begins on the square; one plot is the night quarter and one the gardens; about one painted shop in seven is shut; shops are looked into and not entered; whoever is at the counter can't be talked to; the sign says GROCER; the emblem is a world with a ring and three stars; ridges of far mountains are smoothed.
 
+## A round city of the Kessari
+
+`brass/` is a city of its own in the desert, on a round drum of stone. Nothing in the game opens it yet. It gives what `createWalk` gives, so the walker, the people and the evening (`talk/night.js`) are the same.
+
+| File | What it does |
+| --- | --- |
+| `brass/plan.js` | From the middle outwards: the House of Shares, the square with its warm stones, two rings of houses with the bazaar between them, the terrace with its arches, the road down, the dunes, the table mountains. Pure. |
+| `brass/look.js` | What only this city is made of: pressed sand, bronze, brass, scales, cloth, windows with lattice, shops that show what they sell. Only orange light, blue enamel in small pieces. |
+| `brass/parts.js` | The houses, the frills (awnings, crests, the collars of the tower), stalls, sails, lamps, arches, and the camp where the road meets the sand. The Kessari's station builds its street and harbour from the same parts (`stations/bazaarStreet.js`, `bazaarHall.js`). |
+| `brass/scene.js` | `createBrass({ canvas })`. |
+| `brass/plan.test.js` | One can walk everywhere in it. |
+
+`scripts/space-age/walk-test/brass.js` draws a picture of it. The basis is jj's find "Dark Cyberpunk Atlantis": a round city on a drum, in rings, with one stepped tower. The model isn't in the game.
+
 ## Towns among green (29 December)
 
 Once the air is open and the world green (`ground/houses.js` `isGreen`: air 0.97, life 0.6), a town's plots of homes lie in a park, after the eco city model; so do the plots round the middle of a grown city.

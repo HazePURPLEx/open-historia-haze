@@ -311,6 +311,12 @@ const STATIONS_SEEN = [
   { name: "Any world", file: "stations/saturn", says: "Build one round any world you have reached." },
 ];
 // (Pictures one can press through.)
+const HIDEOUT_SEEN = [
+  { name: "The way in", file: "pirates/way-in", says: "A mouth of rusty plates, and a tunnel through the rock." },
+  { name: "The deck", file: "pirates/deck", says: "Your ship lands here. The job board is beside it." },
+  { name: "The market", file: "pirates/market", says: "Weapons, drink, tools and loads, with the houses hanging on the walls above." },
+  { name: "A seat", file: "pirates/seat", says: "At the far end of the market is the seat of whoever leads them." },
+];
 const picturesPage = (seen, label) => ({ still, narrow }) => {
   const [at, setAt] = useState(0), one = seen[at];
   return (
@@ -327,9 +333,9 @@ const picturesPage = (seen, label) => ({ still, narrow }) => {
     </div>
   );
 };
-const JobsPage = picturesPage(JOBS_SEEN, "Which job"), StationsPage = picturesPage(STATIONS_SEEN, "Which picture");
+const JobsPage = picturesPage(JOBS_SEEN, "Which job"), StationsPage = picturesPage(STATIONS_SEEN, "Which picture"), HideoutPage = picturesPage(HIDEOUT_SEEN, "Which picture");
 
-const PAGES = { jobs: JobsPage, stations: StationsPage, map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, tenWeapons: TenWeaponsPage, design: DesignPage, people: PeoplePage, legend: LegendPage, stands: StandsPage };
+const PAGES = { jobs: JobsPage, stations: StationsPage, hideout: HideoutPage, map: MapPage, tree: TreePage, earth: EarthPage, fleets: FleetsPage, green: GreenPage, you: YouPage, galaxy: GalaxyPage, theirs: TheirsPage, vault: VaultPage, weapons: WeaponsPage, tenWeapons: TenWeaponsPage, design: DesignPage, people: PeoplePage, legend: LegendPage, stands: StandsPage };
 export default function SpaceAge({ banner, update }) {
   const still = useStill(), narrow = useNarrow(820), Page = PAGES[banner.scene] || TreePage;
   return (

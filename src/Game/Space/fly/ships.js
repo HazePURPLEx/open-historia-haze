@@ -107,12 +107,6 @@ export const MAKE = {
     the.found("raptor"); for (const side of [1, -1]) { the.engine(side * 0.1609, -0.0641, 0.5344, 0.0562, 1.5, BLUE, false); the.muzzle(side * 0.7219, -0.1031, -0.45); }
     return { long: 2.1875, over: 0.06 };
   },
-  // What there is to shoot at besides rocks: a machine with nobody in it, three arms round an engine and one red eye.
-  drone: (the) => {
-    the.add(hullOf([{ z: -0.9, w: 0.13, top: 0.13, flat: 0.45, side: 0.05 }, { z: -0.6, w: 0.34, top: 0.3, flat: 0.45, side: 0.13 }, { z: 0.3, w: 0.38, top: 0.34, flat: 0.45, side: 0.15 }, { z: 0.8, w: 0.2, top: 0.18, flat: 0.45, side: 0.08 }]), "dark2");
-    for (let n = 0; n < 3; n += 1) { const arm = the.part(); arm.add(wingOf([{ at: [0.25, 0], front: -0.35, back: 0.5, thick: 0.16 }, { at: [0.95, 0], front: -0.05, back: 0.55, thick: 0.1 }]), "grey"); arm.add(hullOf([{ z: -0.75, x: 1.05, w: 0.05, top: 0.06 }, { z: -0.2, x: 1.05, w: 0.12, top: 0.15 }, { z: 0.65, x: 1.05, w: 0.1, top: 0.12 }]), "rust"); arm.lamp(1.05, 0, 0.72, 0.5, [1, 0.45, 0.2]); arm.group.rotation.z = Math.PI / 2 + (n * Math.PI * 2) / 3; }
-    the.lamp(0, 0, -0.95, 1.1, [1, 0.18, 0.1]); the.engine(0, 0, 0.8, 0.16, 0.7, WARM); the.muzzle(0, 0, -1); return { long: 2 };
-  },
 };
 
 // Its fire, seen from the side: hottest at the mouth and at its middle, with the bright knots a strong engine has.

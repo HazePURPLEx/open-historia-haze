@@ -43,6 +43,24 @@ Belebex V (`p:r165-8:5`), the only giant in the Liss's region, which is why it i
 
 Every giant round another star has, from a ship, the colours and the rings it has on the map (`fly/places.js`, `ringsOver` in `walk/heavens.js`). Before 29 December it had others.
 
+## Whirls for every giant (29 December 2026; checked, handed over at `e5a3b9dc3`)
+One set of whirls (`whirls.webp`: how far north or south each bit of cloud has come; `threads.webp`: its fine threads) is dyed by the graphics card with each giant's own bands (`beltsOf` in `globes.js`). Its bands drift, its storms turn, half of them wear it upside down, and every band begins somewhere else (`windsOf` in `world/windsGl.js`). `world/cloudSkin.js` puts it on the card once for all giants. The small picture for the sky over a moon and for a room's window is `dyedSkin` in `world/worldMaps.js`.
+
+The small dots on cards (`skinOf`) have belts a little unlike the big ball's.
+
+## The owner's new planets (29 December 2026)
+Each keeps to one palette of its own, from space and on the ground. "Give every world its own theme" makes the molten world, the ice moon, Tau Ceti III and Eta Cassiopeiae IV; the three below are built here.
+
+- **Golden Venus: our Venus.** Maps in `public/venus/`, made by `scripts/space-age/venus/bake.py`. Its cloud is torn (`torn` in `world/worldLook.js`) so that the burnt gold shows; the lava glows at night. Its look is the row `golden` in `src/runtime/space/age/worldThemes.js`, and holds until warmth reaches 35 (`until`): after that it is an ordinary world being made liveable.
+- **The red world with blue seas: Alpha Centauri IV** (`RED_SEA` in `src/runtime/space/age/redSea.js`). Maps in `public/space/worlds/redsea/`, made by `scripts/space-age/redsea/bake.py`. Table mountains and sea stacks: `tables()` in `open/height.js`. Less ice than its cold would bring: `iced`. The side he sees first: `face` in `world/worldTypes.js`.
+- **The Silver Moon: the moon of Belebex V**, under the violet giant (`moon: "silver"` in `world/worldTypes.js`). Our Moon's own craters, turned round, upside down and dyed (`dyedMoon` in `world/worldMaps.js`). Its ground: `ground/soils.js`; its light is paler than its suns' (`PALE` in `walk/heavens.js`).
+- **Three giants:** the Thunder Orb is Barnard's Star V, the Violet Wraith is Wolf 359 V, the Blue Planet is Epsilon Indi b (`storm` in `world/worldTypes.js`). They wear the whirls all giants wear, in colours of their own (`thunder`, `wraith`, `azure` in `globes.js`). The lightning of the first two is `SPARKS` in `globes.js`, drawn by `sparks` in `world/windsGl.js` on the map and from a ship, and by `bolted` in `walk/heavensOn.js` over their moons. Their moons: `DYES` in `world/worldMaps.js`, `ground/soils.js`, `PALE` in `walk/heavens.js`.
+- **Not built:** the glass orb as a small glass world (#3b4bb8, #123a8c, #8a45d0).
+- A giant has no ground: one stands on its moon, with the giant filling half the sky.
+- The flat pictures are in the project files, `space-age/new-planets/`.
+
+**A fault, not looked at yet:** from a ship at Calal (`r165-3`) the two touching stars stand before a plain white disc, the ordinary sun (picture: project files, `space-age/races/star-with-white-disc.jpg`). Likely in `fly/scene.js`.
+
 ## Homes of the races (the owner's yes, 28 December 2026, 18:45)
 Every people has a home with a look of its own on the map: the Liss, the Hurn, the Thrum, the Ouranth, the Ordin (three: city world, forge world, great mind) and each of the thirty young peoples.
 

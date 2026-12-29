@@ -2,6 +2,7 @@
 // It lies along x, its bow to the right, about 3.6 long. Two dark hulls lie one over the other, and the slot between them is one hangar from stern to bow; flocks of small craft come and go.
 import * as THREE from "three";
 import { BOX, hull, lights, many, plain, shared, workOf } from "../../works/real/kit.js";
+import { comesLater, createTowers } from "./body.js";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { clutter, sweep } from "./plates.js";
 
@@ -19,8 +20,8 @@ const slab = (one, from, to, much, up, rise, gap, steps = 90) => {
 // The hangar between the hulls: deep bays one beside another behind its open side, light far in at the back, craft hanging dark before it.
 const BAYS = `if (abs(m.y) < .8) { float px = length(fwidth(o)); vec2 grid_ = vec2(19., 1.), q_ = vec2(o.x * grid_.x, o.y / .11 + .5), id_ = floor(vec2(q_.x, 0.)); vec2 in_ = vec2(fract(q_.x), q_.y) - .5, look_ = (eye - p).xy / max(.25, abs((eye - p).z)), deep_ = in_ - clamp(look_ * vec2(.3, .1), -.3, .3); float back_ = smoothstep(.5, .1, abs(deep_.x)) * smoothstep(.5, .05, abs(deep_.y)), wall_ = smoothstep(.43 - px * 19., .47, abs(in_.x)), warm_ = dice(vec3(id_, 6.)), rack_ = smoothstep(.1, .06, abs(fract(deep_.y * 4.) - .5) * .5) * step(.35, dice(vec3(floor(deep_.x * 11.), floor(deep_.y * 4.) + id_.x * 7., 2.))); c = paint * .4; own += mix(vec3(1., .52, .18), vec3(1., .72, .42), warm_) * (.2 + 1.25 * back_) * (1. - wall_) * (1. - .7 * rack_ * smoothstep(.02, .006, px)) * (.45 + .55 * step(.14, warm_)); }`;
 
-export const createRookery = () => {
-  const all = shared(), dice = sameDice(71), parts = [], lamps = [], dark = [], light = [], metal = (what, more = {}) => hull(all, { grow: "0.", ...what, ...more, more: `c = paint * (1. + (tone - .5) * .16 + (small - .5) * .12 * fine + (dust - .5) * .22) * (1. - .55 * shut); ${more.more || ""}` });
+export const createRookery = ({ metres = 0 } = {}) => comesLater((order) => {
+  const all = shared(metres), dice = sameDice(71), parts = [], lamps = [], dark = [], light = [], metal = (what, more = {}) => hull(all, { grow: "0.", ...what, ...more, more: `c = paint * (1. + (tone - .5) * .16 + (small - .5) * .12 * fine + (dust - .5) * .22) * (1. - .55 * shut); ${more.more || ""}` });
   const big = metal(DARK, { plates: 6, lamps: 0.12 }), fine = metal(DARK, { plates: 17, lamps: 0.5, paint: [0.1, 0.13, 0.185] }), edge = metal(EDGE, { plates: 9 }), works = metal(WORKS, { plates: 34, lamps: 2 }), hangar = metal(WORKS, { plates: 20, more: BAYS });
   for (const one of [1, -1]) {
     const gap = 0.055; parts.push(plain(slab(one, 0, 1, one > 0 ? 1 : 0.88, 0, one > 0 ? 1 : 0.8, gap), big), plain(slab(one, 0.05, 0.4, 0.5, one > 0 ? 0.96 : 0.76, 0.34, gap), fine), plain(slab(one, 0.43, 0.74, 0.44, one > 0 ? 0.96 : 0.76, 0.26, gap), fine));
@@ -43,5 +44,7 @@ export const createRookery = () => {
     vertexShader: `attribute vec4 round_, craft_; uniform float seconds; uniform vec3 eye; varying vec2 q; varying float glow; vec3 way(float t) { float a = t * 6.28318; return vec3(round_.x + round_.w * sin(a) * (1. - .35 * cos(a)), round_.y + craft_.y * (1. - cos(a)) * .32, round_.z + sign(round_.z) * craft_.x * (1. - cos(a)) * .5); }
       void main() { float t = fract(craft_.z + seconds * craft_.w); vec3 a = (modelMatrix * vec4(way(t), 1.)).xyz, b = (modelMatrix * vec4(way(t - .0026), 1.)).xyz, along = a - b; float k = length(modelMatrix[0].xyz); q = position.xy; vec3 side = normalize(cross(along, eye - a)); vec3 at = mix(b, a, position.y * .5 + .5) + side * position.x * .0026 * k; glow = smoothstep(0., .06, t) * smoothstep(1., .94, t); gl_Position = projectionMatrix * viewMatrix * vec4(at, 1.); }`,
     fragmentShader: "varying vec2 q; varying float glow; uniform float much; void main() { float d = 1. - abs(q.x), t = q.y * .5 + .5; gl_FragColor = vec4((vec3(.42, .66, 1.) * t * t * .7 + vec3(1., .96, .9) * smoothstep(.72, 1., t) * 1.1) * d * glow * much, 0.); }" })));
-  parts.push(lights(all, lamps)); return workOf(all, parts);
-};
+  // Gun towers along both flanks, over and under, their barrels to the side.
+  const towers = []; for (const one of [1, -1]) for (const side of [-1, 1]) for (let n = 0; n < 7; n += 1) { const t = 0.14 + n * 0.105; towers.push({ at: [at(t), one * (0.055 + thick(t) * (one > 0 ? 1 : 0.8) * 0.8), side * half(t) * 0.6], way: [0, one, 0], spin: side * one * 1.25, size: 0.115 }); }
+  const stood = createTowers(all, towers, { order }); parts.push(stood.group, lights(all, lamps)); return { work: workOf(all, parts), later: [stood] };
+});
