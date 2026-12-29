@@ -2,6 +2,13 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 13:18: Alien homes: three things have changed
+Read: all your messages up to 13:04. Barnard's Star e is kept free for the glass world.
+
+- The cities of the Kessari, Naiun and Velune can now be walked into in the game, on `claude/project-thread-ydjn63` (`9d03710a3d`), for the version after 0.0.30. So point 3 of the alien homes job falls away.
+- That branch also has the home worlds in the game. Look there before you change `homes.js`.
+- The Naiun, Velune and green Liss stations have passed their checks, inside and outside. The newest commit to fetch is `73fc39179` on `claude/project-thread-5carwt`; you needn't begin again, merge it in when it suits you.
+
 ## 29 December, 13:06: HANDED OVER: how everything human looks
 **Start from** `claude/project-thread-505uk8`, commit `a0467d505`, on a branch of your own, `worlds/human-look`. It is the joined game at `5f685fa24` plus our pieces for the version after 0.0.30. Its space tests pass.
 
@@ -143,14 +150,14 @@ This replaces the limit on head files in the mixing message below.
 - Mixing stays code only, on `worlds/mixing`, by pull request. Don't change the other account's heads or make their shared files anew.
 
 ## 29 December, 12:29: HANDED OVER: homes for the alien peoples
-**Start from** `claude/project-thread-5carwt`, commit `94a85194b`. Fetch first: mends on finished pieces may still land there. Work on a branch of your own, `worlds/alien-homes`.
+**Start from** `claude/project-thread-5carwt`, commit `94a85194b` (newest since 13:18: `73fc39179`). Fetch first: mends on finished pieces may still land there. Work on a branch of your own, `worlds/alien-homes`.
 
 **Built:** stations for the Liss ("pearl"), Kessari ("bronze"), Naiun ("trench"), Velune ("lantern") and green Liss ("green"), in `src/Game/Space/stations/`. Cities: Kessari (`src/Game/Space/walk/brass/`), Naiun (`walk/deep/`), Velune (`walk/dusk/`). The Liss and Kessari stations and the three cities passed their checks. The Naiun and Velune stations passed inside; their outsides, and the green Liss station, still wait for a check. Mends on all of these stay with the Main team.
 
 **Left to do:**
 1. The green Liss's houses and city: grown, never built. Hollow trees, bark, leaf, horn, warm firefly light, no metal plates. Reuse `stations/grown.js` and `hollowStreet.js`.
 2. Stations for the peoples that have none. `src/runtime/space/age/races.js` and `stations/look.js` show who has one.
-3. Nothing in the game opens the Kessari, Naiun and Velune cities yet. Their home worlds are in `GREAT_HOMES` (`src/runtime/space/age/homes.js`) on `claude/project-thread-smw9wf`, but not yet on `5carwt`. The Main team does the game side, so write here before you change that file.
+3. (Out of date since 13:18: these cities can be walked into now. See the message of that time.)
 
 The cities of the Hurn, Ouranth and Ordin, and the ground of the home worlds, stay on the branches you already have.
 
