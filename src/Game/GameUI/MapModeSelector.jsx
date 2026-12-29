@@ -58,6 +58,13 @@ const AtlasIcon = () => (
   </svg>
 );
 
+const GlobeIcon = () => (
+  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <circle cx="12" cy="12" r="9.5" />
+    <path d="M2.5 12h19M12 2.5c-6 6-6 13 0 19M12 2.5c6 6 6 13 0 19" />
+  </svg>
+);
+
 // The Net: three machines and what joins them (PoliticalMap/netLayer.js).
 const NetIcon = () => (
   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -168,7 +175,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   const stale = flat && mapMode === "diplomatic";
   useEffect(() => { if (stale) setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"); }, [stale]);
   const isDiplo = mapMode === "diplomatic" && !stale;
-  const isWorld = flat && mapMode === "world", isNet = flat && mapMode === "net", isPolitical = !isDiplo && !isWorld && !isNet;
+  const isWorld = flat && mapMode === "world", isNet = flat && mapMode === "net", isGlobe = flat && mapMode === "globe", isPolitical = !isDiplo && !isWorld && !isNet && !isGlobe;
   // "keep the atlas toggle on as the map and then we can swap between political and atlas and space" (HazePURPLEx, 2026-12-24): there the other
   // map is the Atlas, with its streets on whenever he is on it, by whichever way he came. (Asked for only then: the flat map needs none of it.)
   const atlas = useAtlasSession(), atlasOff = isWorld && Boolean(atlas) && !atlas.enabled;
@@ -183,7 +190,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   // (With the one Menu button all of these are in its list, menu/Menu.jsx, and only the credit and the legend stand on the map.)
   useOffer("maps", clear ? [
     ["political", "Political", "map", isPolitical && !inSpace],
-    ...(flat ? [["world", "Atlas", "compass", isWorld && !inSpace], ["net", "The Net", "net", isNet && !inSpace]] : [["diplomatic", "Diplomatic", "flag", isDiplo && !inSpace]]),
+    ...(flat ? [["world", "Atlas", "compass", isWorld && !inSpace], ["globe", "Globe", "globe", isGlobe && !inSpace], ["net", "The Net", "net", isNet && !inSpace]] : [["diplomatic", "Diplomatic", "flag", isDiplo && !inSpace]]),
   ].map(([key, label, icon, on]) => ({ key, label, icon, on, count: 0, press: () => { shutSpace(); setMode(key); if (key === "diplomatic") setDiplomaticMapState({ legendOpen: true }); } })).concat(
     player ? { key: "space", label: "Space", icon: "planet", on: inSpace, count: waits, press: () => { if (!inSpace) toSpace(); } } : [],
     whereHeIs ? { key: "find", label: MAP_MODE_LABELS.findMe, icon: "find", on: false, count: 0, press: () => { shutSpace(); flyToHim(); } } : []) : undefined);
@@ -278,7 +285,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
             gap: "0.2rem",
           }}
         >
-          {[["political", "Political", "Political map mode", MapIcon, isPolitical && !inSpace], ...(flat ? [["world", "Atlas", "The Atlas: the world, with its sea, hills and streets", AtlasIcon, isWorld && !inSpace], ["net", "The Net", "The Net: every country's systems, and which are yours", NetIcon, isNet && !inSpace]] : [])].map(([key, label, title, Icon, on]) => (
+          {[["political", "Political", "Political map mode", MapIcon, isPolitical && !inSpace], ...(flat ? [["world", "Atlas", "The Atlas: the world, with its sea, hills and streets", AtlasIcon, isWorld && !inSpace], ["globe", "Globe", "The Globe: the Earth as a ball, from far off down to a country", GlobeIcon, isGlobe && !inSpace], ["net", "The Net", "The Net: every country's systems, and which are yours", NetIcon, isNet && !inSpace]] : [])].map(([key, label, title, Icon, on]) => (
             <button
               key={key}
               type="button"

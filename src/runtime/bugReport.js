@@ -16,7 +16,7 @@ const SCREENS = Object.freeze({
   you: "You", people: "People", business: "Business", power: "Power", plan: "Actions", actions: "Actions", science: "Science", history: "Events", social: "Phone",
   chat: "Chats", laws: "Laws", government: "Government", notifications: "Notifications",
 });
-const MAPS = Object.freeze({ political: "Political", world: "Atlas", net: "The Net", diplomatic: "Diplomatic" });
+const MAPS = Object.freeze({ political: "Political", world: "Atlas", globe: "Globe", net: "The Net", diplomatic: "Diplomatic" });
 // Of these screens the page is one of a few of the game's own. (On You and Business it can be a company's.)
 const PAGED = Object.freeze({ people: "tab", power: "tab", plan: "tab", science: "tab", social: "app" });
 const SPOT_SCREENS = Object.freeze({ social: "phone" });
