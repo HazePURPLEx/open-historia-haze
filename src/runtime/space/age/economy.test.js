@@ -6,11 +6,11 @@ import { settleSpace } from "../program.js";
 import { colonyBy, colonyOn, coloniesOf, metalOfDistrict, priceOfDistrict, withDistrict } from "./colony.js";
 import { fleetPart, priceOfShips, withShips } from "./fleets.js";
 import { ECONOMY_DIALS as DIALS, PEOPLE_DIALS } from "./dials.js";
-import { coverAt, earthBill, earthPrice, flowOf, flowsAt, fromEarth, goodsMonth, heldBy, metalFor, movesOn, powerOf, routesOf, storeAt, withoutRoute, withRoute } from "./economy.js";
-import { barsAt, LINES } from "./lines.js";
+import { coverAt, earthBill, earthPrice, ECONOMY, flowOf, flowsAt, fromEarth, goodsMonth, heldBy, lineStage, metalFor, movesOn, powerOf, routesOf, storeAt, withoutRoute, withRoute } from "./economy.js";
+import { barsAt, goodAt, LINES } from "./lines.js";
 import { ageOf, withAge } from "./record.js";
 import { NOVA } from "./novaWorld.js";
-import { regionOfStar, starOf } from "./stars.js";
+import { regionOfStar, starNamed, starOf } from "./stars.js";
 
 const DAY = "2040-01-01", HIM = "Zed Smith", NOW = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land", "Nuclear Engine"];
 const plots = (...what) => what.map((one, at) => ({ at, what: one, since: "2029-01-01", on: "2029-06-01" }));
@@ -67,6 +67,8 @@ test("a route takes what one star has to spare to another, from the day the firs
   const open = withRoute(now, { from: "sun", to: nova, line: "building" }, DAY); assert.ok(!open.problem && open.on > DAY, open.problem); assert.ok(withRoute(open.world, { from: "sun", to: nova, line: "building" }, DAY).problem);
   assert.ok(coverAt(goodsMonth(open.world, DAY, HIM), nova, "building", DAY) < 1); const there = goodsMonth(open.world, addGameDays(open.on, 1), HIM); assert.equal(coverAt(there, nova, "building", open.on), 1); assert.ok(storeAt(there, "sun", DAY).building > 0);
   assert.equal(routesOf(withoutRoute(open.world, "route-1")).length, 0);
+  // (Named by what goes, and not by the bar it fills: with nothing better found yet, steel.)
+  const steel = goodAt(LINES.find(({ key }) => key === "building"), lineStage(open.world, LINES.find(({ key }) => key === "building"), DAY)); assert.deepEqual(ECONOMY.moved(ageOf(now), ageOf(open.world), open.world), [`A route opened: ${steel} from the Sun to ${starNamed(nova).name}`]); assert.deepEqual(ECONOMY.moved(ageOf(open.world), ageOf(now), now), [`A route closed: ${steel} from the Sun to ${starNamed(nova).name}`]);
   // Through a wormhole goods need no route: the two stars have one store.
   const joined = goodsMonth(world(ageOf(now).colonies, { finds: [...finds, "First Wormhole"], money: 1e9, goods: { sun: { building: 500 } } }), DAY, HIM); assert.equal(coverAt(joined, nova, "building", DAY), 1); assert.deepEqual(storeAt(joined, nova, DAY), storeAt(joined, "sun", DAY));
 });

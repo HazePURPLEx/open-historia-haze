@@ -53,6 +53,323 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/world/lightning.js.
+  {
+    id: "2026-12-space-opens-smoothly",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Space opens without a freeze",
+      items: [
+        "Zooming out from the Earth no longer freezes the game for half a minute. You can carry on while space gets ready behind the map.",
+        "The lightning on storm planets now loads only when you visit one. You see the planet first, and its lightning a little later.",
+      ],
+    }],
+  },
+  // Every hair style of the people in the scene maker, made of thin layers of single hairs (tools/scene-maker-hair/fine.py, docs/integration/better-hair/).
+  {
+    id: "2026-12-new-hair",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "New hair for everybody",
+      items: [
+        "All 42 hairstyles in the Editor are made anew, for women and for men: fine single strands, a soft hairline, light and shade, and loose ends.",
+        "Short cuts, crops and fades lie like real hair now. Curls and afros are made of hundreds of small curls.",
+        "Long hair bends over the shoulders without tearing, and so do the two side braids.",
+        "The styles keep their names, so everybody you have made still has the hair you gave them, only better.",
+        "Every style still goes with every face, hair colour, hat and piece of clothing.",
+      ],
+    }, {
+      title: "Sixteen new hairstyles",
+      items: [
+        "Nine for this world: a wild high ponytail, flipped-out layers, very long and rolled back, a shaggy mullet, short and long locs, cornrows and a bun, one side shaved, and a knot with shaved sides.",
+        "Seven for other worlds, for women and for men: Crystal crown, Living vines, Tide, Ember mane, Tendrils, Feather crest and Star veil.",
+        "Tide, Ember mane and Star veil have light in them. Gems, ribbons, leaves and rings keep their own colours, whatever colour the hair has.",
+        "You will find them in the Editor, among the hair. Everybody else keeps the hair they have.",
+      ],
+    }],
+  },
+  // His launch site on the Earth (Game/Space/port/launch.js).
+  {
+    id: "2027-01-earth-launch-site",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your launch site on the Earth",
+      items: [
+        "The launch site you put on the Earth is there now, in the very place you chose. Fly down, land on its field, get out and walk about.",
+        "Your rocket stands on its pad beside the tower, and the next one waits in the tall hall where your rockets are put together.",
+        "Once your rockets come back and land, it has landing pads for them.",
+        "It is built out of what the place gives, as your space port is, and lamps light the rocket by night.",
+        "If you put your launch site right on top of your space port, it stands three kilometres to one side, so that both have room.",
+      ],
+    }],
+  },
+  // His space port on the Earth (Game/Space/port/, docs/integration/worlds/earth-cities.md).
+  {
+    id: "2027-01-earth-port",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your space port on the Earth",
+      items: [
+        "Fly your ship down to the space port you built on the Earth, land on its field, get out and walk about. It stands where you put it.",
+        "It is built out of what the place gives: rammed earth in a desert, white arches and red tiles by a mild sea, dark timber in the snow.",
+        "It grows with your Freighters: a first one brings a ship into the landing pit, and with more of them up to three lie there side by side.",
+        "Travellers cross the court to their cars, and people in the port's own clothes work round the ships.",
+        "By night its masts, its hall and the lamps round each ship light it.",
+      ],
+    }],
+  },
+  // The Storm Crown, the Hush, the Scythe, the Knell, the Grasp and the Maw (docs/integration/worlds/superweapon-looks.md).
+  {
+    id: "2026-12-six-superweapons",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "sixWeapons",
+      title: "Six new superweapons",
+      lead: "Six more weapons as large as a country to build at your stars. None is ever used up. These three are for the wars you want to end.",
+      sections: [
+        { heading: "The Storm Crown", icon: "rain", picture: "storm", items: [
+          "Hang it over a country on the Earth that is at war. It winds up a storm there and counts for 500,000 soldiers against it.",
+          "Over a country that fights a movement with no land of its own, it ends that war for it the same day. The Falling Legion does this too now.",
+        ] },
+        { heading: "The Hush", icon: "moon", picture: "hush", items: [
+          "It puts out every light and engine under it. The army of the country it hangs over can't fight while it is there.",
+          "Send it to a star where pirates live and they can't raid.",
+        ] },
+        { heading: "The Scythe", icon: "flame", picture: "scythe", items: [
+          "It burns a trench through a planet's ground and empties three regions that lie side by side. It can't be used on the Earth.",
+          "Everybody gets out first, and you can settle there again.",
+        ] },
+      ],
+    }, {
+      theme: "sixWeapons",
+      title: "For worlds and their moons",
+      lead: "Build them under Superweapons in Space. What each one costs and does is on the Rules & AI page, where you can change it.",
+      sections: [
+        { heading: "The Knell", icon: "note", picture: "knell", items: [
+          "It shakes a planet until everything on its ground falls. The planet stays as green as it was.",
+          "Stations above it aren't touched.",
+        ] },
+        { heading: "The Grasp", icon: "moon", picture: "grasp", items: [
+          "A hand that closes round a moon and carries it off, for as much metal as all your colonies use in 25 years.",
+          "Or it drops the moon on its planet, which is dead rock again.",
+        ] },
+        { heading: "The Maw", icon: "ship", picture: "maw", items: [
+          "It eats a planet's moons, a field of asteroids, or the pirates who live at its star. Each can be eaten once.",
+          "Each meal gives you 50 Cruisers.",
+        ] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // What was joined after 0.0.37 went out and belongs to notices that had reached players (docs/integration/worlds/home-worlds.md, alien-cities.md, space-age/long-games-mended.md).
+  {
+    id: "2027-01-cities-and-home-worlds",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Four more cities to walk in",
+      items: [
+        "Meet a people, land on their home world and walk into their city from your ship.",
+        "The Hurn live in a canyon with fire in its walls. Walk up from the landing, past the ring where they fight and the singer who sings of it, to the Great Hold, where whoever has their throne waits by the fire.",
+        "The Ouranth sleep all along the avenue of their city, under a star that never sets. A few are awake.",
+        "The Ordin's city is one plan from pole to pole. Their machines march down the avenue, and nobody lives there but them.",
+        "The green Liss have a town high up on the boughs of trees as thick as houses.",
+        "In the round city of the Kessari a guard lies coiled before Ozhara's door, and Urrashan, lord of the desert clans, waits to be let in.",
+      ],
+      button: "Set out",
+    }, {
+      title: "The desert of the Kessari",
+      items: [
+        "Once you have met the Kessari, their world is one long summer of sand: high dunes, striped table mountains and a huge sun that never sets.",
+        "Fans up to two hundred metres high stand round their city and keep the sun off it. You see them from where you land.",
+        "Outside the wall people live in round houses covered in scales, and the road of the caravans comes in through a gorge.",
+        "Sagebrush and rocks worn by the wind stand on the cracked floor of a lake that dried up long ago.",
+      ],
+    }, {
+      title: "Dusk on the world of the Velune",
+      items: [
+        "Once you have met the Velune, you can stand by a still lake on their world, where it is always dusk.",
+        "Their town hangs over the water with all its lamps lit, and the lake shows it once more, with the sky and both suns.",
+        "Trees with long pale flowers grow along the shore. Silver grass and flowers cover the meadows behind it.",
+      ],
+    }, {
+      title: "One city from pole to pole",
+      items: [
+        "Once you have met the Ordin, their world is one black city from pole to pole, with lights that never go out.",
+        "Land on one of its great squares and walk between the towers. The largest of them stand 1,400 metres high.",
+        "From space you see hair-thin avenues, and the light gathered round the great towers.",
+      ],
+    }, {
+      title: "Land among the stepped hills of the Berrotur",
+      items: [
+        "Once you have met the Berrotur, the hills of their world are cut into level fields from the water to the top, with stone walls between them.",
+        "Still water stands on many of the fields and shows the sky. On others there are young shoots, ripe grain or grass.",
+        "You land on a field above a bay. Paths lead up and down the hill from there.",
+        "Woods stand only on the tops of the hills.",
+      ],
+    }, {
+      title: "The command room over the doors",
+      items: [
+        "Look up at the great window of your government: behind it there is a command room now, in place of the empty seats.",
+        "A wall of screens shows your town from above, plot by plot, as you have built it.",
+        "In front of it a world of light hangs over a table, between desks full of screens.",
+      ],
+    }, {
+      title: "More mended after long games",
+      items: [
+        "Your year counts every day of every company's money, however many you own. Home from years alone in space, Your days shows what your fortune did in all that time. And if you go back to the day you left, you can still undo the turns from before it.",
+        "A job you fly stays on the screen however far out you are, and it says how it ended.",
+        "When you answer something once for good, everything else of that kind that waits is answered with it. An offer that has run out no longer waits for you.",
+        "Research says that it is paid from what you hold, beside what your bills come to. If a bill stays unpaid, Your month says what research took and that it brings you no Trust.",
+        "See what it takes opens on what they need there. A supply route is called by the goods it carries. I closes Your things as well as opening it.",
+        "When you can't pay for something round the Earth, that is said under the button you pressed, and under no other.",
+      ],
+    }],
+  },
+  // Rock of its own behind the cities of humans (Game/Space/ground/soils.js hills, walk/groundLook.js).
+  {
+    id: "2027-01-hills-of-their-own",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [
+      {
+        title: "Hills of their own",
+        items: [
+          "The hills behind your cities no longer look the same on every world.",
+          "Where there is no air, as on the Moon, dust lies over soft slopes and only the steepest rock shows.",
+          "Mars has cliffs in thick layers, cut by gullies, with fallen rock at their feet.",
+          "Round other stars the rock lies flat, leans, stands on end or has no layers at all, from world to world.",
+        ],
+      },
+    ],
+  },
+  // The animals of the sea world (Game/Space/life/wild/sea.js).
+  {
+    id: "2027-01-lily-sea-animals",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Animals on the shore of the giant lilies",
+      items: [
+        "Three animals live between the pools of TRAPPIST-1 e, and you can walk up to all of them.",
+        "The glow crab is as wide as a table and goes sideways. Its green eyes shine by night.",
+        "The house hermit drags a stone shell along and feels its way with red claws.",
+        "The pool slug creeps from pool to pool with a crest of orange spines.",
+        "All three stand in the book of life.",
+      ],
+    }],
+  },
+  // The moon under the violet giant of Wolf 359 (Game/Space/open/sulphur.js, walk/fountains.js).
+  {
+    id: "2027-01-sulphur-moon",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A moon of sulphur and fire",
+      items: [
+        "The moon of Wolf 359 V was plain grey rock. Now it is yellow sulphur with white frost, rust and black lakes, kneaded without end by the violet giant over it.",
+        "Land at the first place it offers and look down: a lake of lava lies there behind steep walls in layers, black crust adrift on it and fire in its cracks.",
+        "Fountains of frost stand over the plain, kilometres high. Fly round them, or into one.",
+        "Walk over yellow crust that has cracked into plates, along black tongues of frozen lava and up to mountains with cliffs in bent layers.",
+        "There are five places to come down on. Found a colony there, walk out of it, and you come to a lake of lava.",
+      ],
+    }],
+  },
+  // Horns cut off a finished model, among the Extras of the Editor (SceneMaker/js/parts/real.js).
+  {
+    id: "2027-01-ridged-horns",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Horns that look real",
+      items: [
+        "The Editor has a new pair of horns under Extras: Ridged horn, dark and grooved from the foot to the tip.",
+        "They go on anybody, her or him, with any hair. The skin rises a little round them, so they look grown and not put on.",
+        "Set their size, length, width and curve, and where they stand. Press the body to put them right there.",
+        "Give them any colour: black, bone, red, or one copied from the picture.",
+      ],
+    }],
+  },
+  // docs/integration/worlds/clothes.md: clothes made from found models, one entry for each set.
+  {
+    id: "2026-12-blue-halter-swimsuit",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A blue swimsuit with a gold plate",
+      items: [
+        "A deep blue swimsuit in gathered cloth, with a gold plate at the waist. It ties behind the neck, and with a bow on each hip.",
+        "You find it under Clothes, with the underwear and swimwear. It can be worn alone, or under a sarong, a skirt or a dressing gown.",
+        "It comes in its own colours and is for women. Only you put it on somebody: people the game dresses by itself never wear it.",
+        "A swimsuit worn with a high pleated skirt no longer turns black above the waistband.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-denim-jacket-and-skirt",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A denim jacket and a pleated denim skirt",
+      items: [
+        "A short dark denim jacket, worn open, with metal buttons and turned-up sleeves. It goes over your other tops and dresses.",
+        "A pleated denim skirt with pockets, a hem that swings as she walks, and dark shorts sewn in.",
+        "Both come in their own colours and are for women. Only you put them on somebody: people the game dresses by itself never wear them.",
+        "Under every jacket, the neckline of a T-shirt tucked into a skirt is whole again.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-white-top-and-pleated-skirt",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A white top with a black ribbon, and a pleated skirt",
+      items: [
+        "A short white top with puffed sleeves over a bodice of grey and white tweed. A black ribbon crosses at the front under a pearl button.",
+        "A short black pleated skirt with a high waist and shorts sewn in. It moves with the legs and lies over the lap when somebody sits down.",
+        "Wear them together, or either one with your other clothes.",
+        "Both come in their own colours and are for women. Only you put them on somebody: people the game dresses by itself never wear them.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-hooded-cape-and-corset",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A hooded cape, a corset and boots in the Editor",
+      items: [
+        "A black leather corset with silver trim, laced at the front and back, with long gloves wrapped round the forearms.",
+        "Black briefs with bows at the sides, under a double belt that carries a pouch.",
+        "A short hooded cape with silver embroidery and a clasp. The hood is up: it turns with the head, and any hair goes inside it.",
+        "Dark stockings with heeled boots. Slim trousers go into them, wide ones hang over them.",
+        "All of these come in their own colours and are for women. Only you put them on somebody: people the game dresses by itself never wear them.",
+        "People in shoes with a heel now walk on them properly: the heel comes down first, then the ball of the foot.",
+      ],
+    }],
+  },
+  // The Earth's towns (Game/Space/streets/, docs/integration/worlds/earth-cities.md).
+  {
+    id: "2027-01-earth-cities",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Walk through the middle of London",
+      items: [
+        "Fly your ship down to London and its middle is there: its streets, houses, parks and bridges, each in its real place, with no loading screen on the way.",
+        "You will find Big Ben, Parliament, the Shard, the London Eye, and Trafalgar Square with its column, lions and fountains.",
+        "Get out and walk the pavements and the bridges. Cars, cabs and buses drive on the left and stop for you.",
+        "By night the street lamps and the windows are lit.",
+        "The map comes over the internet as you fly; without it you land on open ground. The map knows where a house stands and often how high it is. Its walls, windows and roof, and the trees and lamps in the street, are made up.",
+      ],
+    }],
+  },
   // docs/integration/humanoids/PROGRESS.md: the heads that came after the last notice of theirs get their line here until this one has reached players.
   {
     id: "2026-12-fresh-faces-3",
@@ -65,6 +382,22 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // One tower over each grown city of humans (Game/Space/walk/greatTower.js; ground/houses.js says where).
+  {
+    id: "2027-01-great-tower",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [
+      {
+        title: "The great tower",
+        items: [
+          "When your colony grows into a great city under an open sky, a tower rises over it, more than 200 metres high. You see it from every street and on the map.",
+          "Its white ribs spread towards the ground, with rooms behind their windows, four gates, and round landing decks on arms.",
+          "High up is a round room with glass all round. In the evening the whole tower is lit.",
+        ],
+      },
+    ],
+  },
   // Sending a ship by a press on the map (Game/Space/send/), first person and the guns of a fleet (Game/Space/fly/firstPerson.js, convoy.js), and three ships drawn anew.
   {
     id: "2027-01-press-where-it-goes",
@@ -74,8 +407,8 @@ const NEW_UPDATES = [
       title: "Press your ship, then press where it goes",
       items: [
         "Press your ship on the space map, then the planet or star it should go to. It sets off at once, and you see it fly there.",
-        "A line shows the way and the day it arrives before you press. Your ship has a gold ring, from close up to the whole galaxy.",
-        "Your fleets go the same way. What you have picked has a slim bar at the top, so no card lies over the map.",
+        "A line shows the way and the day it arrives before you press. Your ship has a gold ring, from close up to the whole galaxy, and Find me in the menu takes you to it on its way.",
+        "Your fleets go the same way. What you have picked has a slim bar at the top, so no card lies over the map, and Take it back is on it.",
         "Time starts by itself when a ship sets off, and stands still again when it is there. Your own ship's journeys of more than a month go by faster.",
         "Press somewhere else on the way, and your ship turns where it is. Turn back takes it to where it came from.",
         "A journey of ten years or more asks you once first, and tells you the day you would be there.",
@@ -95,7 +428,7 @@ const NEW_UPDATES = [
         "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
         "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
         "Fly round a world and the fleets you have there look just as they do on the map and in a battle.",
-        "Design a ship on the Kestrel's hull and it wears this new body, in your colours and with the guns and engines you pick.",
+        "Design a ship of your own and all four hulls are built anew: the Kestrel, the Anvil, the Splinter and the Bastion. So are the guns and the engines. They come in your colours, and all of them fit every hull.",
         "Size, speed and guns are as before.",
       ],
       button: "To the stars",
@@ -109,10 +442,9 @@ const NEW_UPDATES = [
     banners: [{
       title: "More of the great peoples to visit",
       items: [
-        "The green Liss have a town high up on the boughs of trees as thick as houses. Meet them, land on their world and walk into it from your ship.",
-        "Meetings have more company: a guard and a scout stand beside Thaleira, a soldier beside Nyvaren, a scholar beside the Ennu and an armoured breaker behind the Orrukai captain.",
+        "Meetings have more company: a guard and a scout stand beside Thaleira, a soldier and an old seer beside Nyvaren, a scholar beside the Ennu and an armoured breaker behind the Orrukai captain.",
         "Seven more peoples have a station over their home world: the Naiun, the Velune, the green Liss, the Hurn, the Ouranth, the Ordin and the Thrum. Dock there and walk down their streets.",
-        "Some have a place of their own on their station: a Tidemother, a scholar, a cup bearer and a guard of the Liss, a mask maker of the Kessari, and the keeper of the oldest tree of the green Liss.",
+        "Some have a place of their own on a station: a Tidemother, a scholar, a cup bearer, a guard of the Liss and the one who commands them, a mask maker of the Kessari, the keeper of the oldest tree of the green Liss, and Ysrene, a captain of the violet Liss, in the Bazaar.",
         "In the station of the Ouranth nearly everybody is asleep behind violet glass. A few keep watch, and they are glad of a guest.",
         "Nobody can talk to the Thrum. On the moon they have hollowed out you can only look round, and they look back.",
       ],
@@ -177,28 +509,6 @@ const NEW_UPDATES = [
         "Ribs seven hundred metres high stand there in rows. Some meet as arches, most were never finished.",
       ],
     }, {
-      title: "The desert of the Kessari",
-      items: [
-        "Once you have met the Kessari, their world is one long summer of sand: high dunes, striped table mountains and a huge sun that never sets.",
-        "Fans up to two hundred metres high stand round their city and keep the sun off it. You see them from where you land.",
-        "Outside the wall people live in round houses covered in scales, and the road of the caravans comes in through a gorge.",
-        "Sagebrush and rocks worn by the wind stand on the cracked floor of a lake that dried up long ago.",
-      ],
-    }, {
-      title: "Dusk on the world of the Velune",
-      items: [
-        "Once you have met the Velune, you can stand by a still lake on their world, where it is always dusk.",
-        "Their town hangs over the water with all its lamps lit, and the lake shows it once more, with the sky and both suns.",
-        "Trees with long pale flowers grow along the shore. Silver grass and flowers cover the meadows behind it.",
-      ],
-    }, {
-      title: "One city from pole to pole",
-      items: [
-        "Once you have met the Ordin, their world is one black city from pole to pole, with lights that never go out.",
-        "Land on one of its great squares and walk between the towers. The largest of them stand 1,400 metres high.",
-        "From space you see hair-thin avenues, and the light gathered round the great towers.",
-      ],
-    }, {
       title: "The glass world",
       items: [
         "The outermost planet of Barnard's Star is solid glass now, blue and violet all the way down.",
@@ -251,6 +561,8 @@ const NEW_UPDATES = [
         "The lightning on the thunder world of Barnard's Star is thin and sharp everywhere, without white blots.",
         "Only the thunder worlds wear lightning in the sky now. Seen from the ground, quiet worlds could have it too.",
         "Set down by night on a world with air and the stars really light the land round you now. An earlier update promised that, and it didn't work.",
+        "The rim of your visor no longer shows a big star a second time, as a bright strip cut off at the edge.",
+        "On high ground, clouds no longer lie like a veil across your ship and the hills.",
       ],
     }, {
       title: "Ears to mix in the Editor",
@@ -6632,7 +6944,6 @@ const NEW_UPDATES = [
       },
     ],
   },
-
   {
     // Homes and property (runtime/property.js; character.js settleProperties, withProjectOnProperty): the home he lives
     // in, values that move, letting, mortgages, company-held property and work that adds to a property.
@@ -6703,7 +7014,6 @@ const NEW_UPDATES = [
       },
     ],
   },
-
   {
     // His stats easing back over short time skips too (runtime/person.js settlePersonDrift, driftFrom).
     id: "2026-12-stats-ease-back",
@@ -6720,7 +7030,6 @@ const NEW_UPDATES = [
       },
     ],
   },
-
   {
     // The night on the scene screen (runtime/scene.js sceneTonight, nightLimit, sceneCounts, headsToSex; household.js
     // stageOf by partner, bands and attraction on her profile; bedroom.js finishes): sex played only there, by his stage,
@@ -6799,7 +7108,6 @@ const NEW_UPDATES = [
       },
     ],
   },
-
   {
     // Ventures that run themselves (runtime/ventures.js growthOf, businessTrade, managed): growth on their own, every
     // way of making money, staff, JAX running them; companies with their own accounts (runtime/character.js).

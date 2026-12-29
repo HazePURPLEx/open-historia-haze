@@ -1,5 +1,5 @@
 /*! Open Historia — ground that is like no other: what each of them puts into the ground's sums © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// For a world whose theme says so (runtime/space/age/worldThemes.js): canyons.js, shell.js, dunes.js, streets.js, mossy.js, tide.js. The ground is walk/groundLook.js as everywhere, and what is asked for here comes last of all in it. It may change `c`, the colour; `glow_`, light of its own; `rough_`, how rough it is; and `flat_`, how much of the grain's
+// For a world whose theme says so (runtime/space/age/worldThemes.js): canyons.js, shell.js, dunes.js, streets.js, mossy.js, tide.js, sulphur.js. The ground is walk/groundLook.js as everywhere, and what is asked for here comes last of all in it. It may change `c`, the colour; `glow_`, light of its own; `rough_`, how rough it is; and `flat_`, how much of the grain's
 // leaning is left. `broad`: whether each point has its two numbers of height.js `patch` (as `vOwn`); `zero`: how high the place everything is counted from lies.
 import { STRATA, strataOf } from "./canyons.js";
 import { DUNES, DUNES_HEAD, SANDSTONE } from "./dunes.js";
@@ -9,8 +9,9 @@ import { STEPS, STEPS_HEAD, STEPS_LAY } from "./steps.js";
 import { TIDE, TIDE_HEAD } from "./tide.js";
 import { WHORLS, WHORLS_HEAD } from "./whorls.js";
 import { AGAIN, beginOf, STREETS, STREETS_HEAD } from "./streets.js";
+import { SULPHUR, SULPHUR_HEAD } from "./sulphur.js";
 
-/** (`above`, `lay`: lines for each point of it, before the program and in it.) { key, head, last, broad, uniforms }, or null for a world whose ground is like any other's. */
+/** (`above`, `lay`: lines for each point of it, before the program and in it.) { key, head, last, lean: how it leans by itself, broad, uniforms }, or null for a world whose ground is like any other's. */
 export const ownGround = (theme, radius = 0) => {
   if (theme?.canyons) return { key: "layers", head: "", last: STRATA, broad: false, uniforms: { zero: { value: 0 } } };
   if (theme?.shell) return { key: "shell", head: SHELL_HEAD, last: SHELL, broad: true, uniforms: { zero: { value: 0 }, deepest: { value: theme.shell.deep } } };
@@ -20,12 +21,13 @@ export const ownGround = (theme, radius = 0) => {
   if (theme?.isle) return { key: "tide", head: TIDE_HEAD, last: TIDE, broad: true, uniforms: { zero: { value: 0 } } };
   if (theme?.steps) return { key: "steps", above: "uniform float rise,sea;flat varying int vFrom_;", lay: STEPS_LAY, head: STEPS_HEAD, last: STEPS, broad: true, uniforms: { zero: { value: 0 }, rise: { value: theme.steps.rise } } };
   if (theme?.whorls) return { key: "whorls", head: WHORLS_HEAD, last: WHORLS, broad: true, uniforms: { zero: { value: 0 } } };
+  if (theme?.sulphur) return { key: "sulphur", head: SULPHUR_HEAD, last: SULPHUR, lean: "lean+=own_lean;", broad: true, uniforms: { zero: { value: 0 } } };
   return null;
 };
 /** The lines of the ground that are changed for it: [what stands there, what comes in its place]. */
 export const ownLines = (own) => [
   ["varying vec3 vAt,vOut,", `${own.broad ? "varying vec2 vOwn;" : ""}${Object.keys(own.uniforms).map((name) => `uniform float ${name};`).join("")}vec3 glow_=vec3(0.);float rough_=1.,flat_=1.;varying vec3 vAt,vOut,`],
-  ["void main() {", `${own.head}\nvoid main() {`], ["diffuseColor.rgb=c;", `${own.last}diffuseColor.rgb=c;`], ["vec3 leans=(viewMatrix", "lean*=flat_;vec3 leans=(viewMatrix"],
+  ["void main() {", `${own.head}\nvoid main() {`], ["diffuseColor.rgb=c;", `${own.last}diffuseColor.rgb=c;`], ["vec3 leans=(viewMatrix", `lean*=flat_;${own.lean || ""}vec3 leans=(viewMatrix`],
   ["#include <roughnessmap_fragment>", "float roughnessFactor=rough_;"], ["outgoingLight=seenFar(", "outgoingLight+=glow_;outgoingLight=seenFar("],
   // (Dust doesn't shine, not even against the Sun.)
   ["#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular*=smoothstep(1.02,.8,rough_)+.12;"],

@@ -20,6 +20,14 @@ One bland sea world has a look of its own: sea lilies up to 250 m high stand in 
 - **Round a place where nothing is built yet** the shore keeps its own rock and pools (`empty` in `open/town.js`, asked in `open/height.js`), on a world with `skerries` alone. And no lamps outshine the stars there by night (`starsBy` in `land/scene.js`): that goes for every world.
 - `land-test/`: the test page waits for its ship and has the files of the built ships. Without that the new Kestrel stood nowhere, and every number after it was wrong.
 
+## The animals (branch `worlds/sea-animals`, its own pull request)
+- Numbers 48 to 50 in `lifeWild.js`: the glow crab (`glowcrab`, 1.8 m), the house hermit (`hermit`, 3 m) and the pool slug (`slug`, 2.4 m), from the models and gaits of the creatures job (`92d9e0b38`, merged in). They live on this world alone. The dragon and the reaper came with that merge and live nowhere yet.
+- `life/wild/scene.js`: `wades` is a beast's own now (how deep under the water it still goes), so these three go into the pools and no other animal does more than before. `aside`: the crab's body stands a quarter round to its way, for it goes sideways.
+- Only the crab's eyes shine by night. Its shell doesn't, whatever its name says.
+- Looked at on the test page by day and by night: they stand on the rock, walk, and turn to whoever comes.
+- Update notice: `2027-01-lily-sea-animals`.
+- `gait.test.js` measures every foot of the crab and the hermit. Theirs hung 2 to 4 cm over the ground as they came; `down` in `sea.js` sets them on it.
+
 ## Tests
 - The full suite on the branch before the joined pieces came in: 17,000 and more pass. Two failures were this branch's and are mended (`ground.test.js`, `projection.test.js`). The rest are the known ones: the language packs, and the four in `foundPeople`, `rules` (two) and `skipNights`.
 - After the joined pieces came in: every test of the drawing of space (436), and the notice, colour, text and projection tests again after the newest merge (214 with the ground, walking and human ones). All pass.
@@ -28,7 +36,7 @@ One bland sea world has a look of its own: sea lilies up to 250 m high stand in 
 
 - After the starlight mend: the night in the built game and on the test page have the same light, by its numbers (1.3 over the ground, 2.55 for what mirrors the sky) and by eye. The tests of the drawing of space again, before and after the last merge (`75abc0cf0`): all pass, with the notice, colour, text and projection ones.
 
-- From the air, after the mends: on the test page from 60 m to 14.7 km, by day and by night. In the built game (`5f7005768`) from 800 m, 1.7 and 4.4 km, held at those heights by a test script. The line on the water was mended after that and looked at on the test page alone. The sister worlds were looked at from 4.4, 9 and 14.7 km: what looked cut there is their night side, whose edge lies level when the Sun is high.
+- From the air, after the mends: on the test page from 60 m to 14.7 km, by day and by night. In the built game (`5f7005768`) from 800 m, 1.7 and 4.4 km, held at those heights by a test script. The line on the water was mended after that and looked at on the test page alone. The sister worlds were looked at from 4.4, 9 and 14.7 km: they look cut from high up. That is a fault of `walk/air.js`, which paints plain sky over all that lies below eye level; the main team mends it.
 
 ## Players see
 The update notice `2027-01-lily-sea`, looked at wide and at 375 px with motion off.
@@ -36,7 +44,7 @@ The update notice `2027-01-lily-sea`, looked at wide and at 375 px with motion o
 ## Open
 - Not checked: a real graphics card, speed, phones, the Windows application, and flying all the way down in the built game (the ship was put on the shore in the save).
 - The two book of life cards were not opened in the built game.
-- Three sea animals of the creatures job (glow crab, hermit crab, sea slug; 48 to 50) live on this shore on the branch `worlds/sea-animals`, in a pull request of their own that comes after this one.
+- The three animals were seen in the built game from two to five metres, each once, and their notice too. Their pages in the book of life were not opened there, and nobody has watched them for longer.
 
 ## Traps
 - The tools that make the pictures are in the project's files, `sea-world/work/`, with a README.

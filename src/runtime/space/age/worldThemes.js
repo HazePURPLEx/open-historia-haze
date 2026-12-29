@@ -17,6 +17,7 @@
 //   whorls   ice wound like a shell (Game/Space/open/whorls.js): how high its ridges are, in metres
 //   canyons  a tableland of flat layers of rock with canyons cut into it (Game/Space/open/canyons.js): how far apart the great ones lie about, and how deep they are, in metres
 //   dunes    seas of sand on a hard pale floor (Game/Space/open/dunes.js): how far apart the great dunes are about, and how high, in metres
+//   sulphur  a moon of sulphur with lakes of lava sunk into it (Game/Space/open/sulphur.js, walk/sulphur.js)
 //   shell    the plates of an unfinished shell round a star in place of land (Game/Space/open/shell.js): how far under them the inner deck lies, in metres; masts: whether what was to carry the rest of it stands there (walk/masts.js); stones: false where none lie about, or how steep the steepest ground is that they lie on
 //   streets  a city covers the whole world (Game/Space/open/streets.js, walk/blocks.js): where the middle of its first square lies
 //   town     where a city stands that is seen from the desert (Game/Space/walk/roundCity.js), and round which no dune comes near; road: the way that leads to it, and camps: where caravans rest (walk/caravanWay.js), in metres east and south of its middle; scrub: how thick sagebrush grows on the hard floor, 0 to 1, with rocks between (walk/scrub.js)
@@ -39,6 +40,7 @@ import { ORDIN_HOME } from "./ordinHome.js";
 import { OURANTH_HOME } from "./ouranthHome.js";
 import { HURN_HOME } from "./hurnHome.js";
 import { SPRINGS } from "./springsWorld.js";
+import { SULPHUR } from "./sulphurMoon.js";
 import { SWAMP } from "./swampWorld.js";
 import { VELUNE_HOME } from "./veluneHome.js";
 
@@ -113,7 +115,7 @@ const THEMES = new Map([
     soil: { dust: "#3a4146", sand: "#5b6265", rust: "#5e3a50", cliff: "#2b3136", moss: "#2c6158", olive: "#3a4a3a", leaf: "#2a6a66", beach: "#1b2024", shoal: "#1f6f74", deep: "#062430" },
     grows: { dry: "#3a4146", open: "#2c6158", thick: "#1f4a48", shore: "#4a3040" }, tinge: [1.04, 0.94, 0.86], ice: 0, paint: ["#23292d", "#3a4146", "#5b6265", "#2c2a34"], sea: [0.55, 0.95, 1.05],
     skerries: true, surf: 4.5, lilies: true, blades: null, woods: 0, bushes: 0,
-    plants: ["bloom", "amethyst"], beasts: [],
+    plants: ["bloom", "amethyst"], beasts: ["glowcrab", "hermit", "slug"],
   })],
   // One idea: a reef that lives in the open air. The sea drew back and the corals went on growing. Everything is bone white or coral red, under a pale green sky, and nothing shines.
   [REEF, deep({
@@ -265,6 +267,17 @@ const THEMES = new Map([
     water: { shallow: "#3a4a5c", deep: "#141a26", film: "#cdbfa8" }, moss: true, float: { lng: 92.39259, lat: -53.00227, over: 92 },
     mere: { lng: 92.39259, lat: -53.00227, lobes: [[0, 0, 592], [-900, 520, 760], [-420, -560, 430], [180, 900, 420]], isles: [[250, -300, 26, 3.2], [140, -420, 15, 1.7], [-700, 60, 60, 7], [420, 300, 20, 2.2]], shore: [552, -281] },
     blades: ["#d2c9da", "#a9a0b8", "#cfc6b8"], roots: "#5a6468", tips: "#f0e6da", unlit: true, weepers: 0.5, meadow: true, rock: [1.0, 0.96, 1.16], woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: a moon that is kneaded until it melts. Everything is sulphur, yellow or rust, or lava, black with fire in its cracks; there is no air, and the frost its fountains throw up falls back as snow. (Until it has air.)
+  [SULPHUR, deep({
+    key: "sulphur", sulphur: true, most: 0.05,
+    colours: { main: "#c99a35", second: "#8a4a18", light: "#ff8a30", dark: "#17120f", pale: "#e8dcae" },
+    sky: { low: "#17120f", high: "#07070a", sun: [1, 0.95, 0.86], lit: "#e8dcae", dim: "#17120f", cover: 0, haze: 0, mist: 0, through: 1 },
+    over: [],
+    soil: { dust: "#c39a3c", sand: "#e4d49a", rust: "#8a3c14", cliff: "#6b4a28", moss: "#c39a3c", olive: "#a8923e", leaf: "#a8923e", beach: "#e4d49a", shoal: "#8a3c14", deep: "#17120f", airless: true },
+    grows: null, tinge: null, ice: 0, paint: ["#8a4a18", "#c99a35", "#e8dcae", "#17120f"], sea: [1, 1, 1],
+    stones: false, blades: null, woods: 0, bushes: 0,
     plants: [], beasts: [],
   })],
 ]);

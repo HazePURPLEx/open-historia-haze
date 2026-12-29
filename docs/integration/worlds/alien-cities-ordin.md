@@ -1,6 +1,6 @@
 # The city of the Ordin
 
-The owner agreed to its look on 29 December. Nothing in the game opens it yet. Folder `src/Game/Space/walk/kept/`, test page `scripts/space-age/walk-test/kept.js`, branch `claude/project-thread-q7d5p7` (from `try/editor`; the city came over from `worlds/alien-cities` at `c2cb3c4ac`).
+The owner agreed to its look on 29 December. `src/Game/Space/cities/` opens it. Folder `src/Game/Space/walk/kept/`, test page `scripts/space-age/walk-test/kept.js`, branch `claude/project-thread-q7d5p7` (from `try/editor`; the city came over from `worlds/alien-cities` at `c2cb3c4ac`).
 
 ## What it is
 Black slabs, straight edges, thin cold light, like their station. The world of `p:r235-8:3`. Blocks 126 m apart; what stands on them goes by one rule (`rankOf`), so it looks the same from every crossing. An avenue leads from the great tower (south, z 1008) to the core (north, z -1900).

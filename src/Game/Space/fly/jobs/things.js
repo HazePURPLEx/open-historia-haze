@@ -22,7 +22,7 @@ const beamMaterial = () => new THREE.ShaderMaterial({ transparent: true, depthWr
   vertexShader: "varying vec3 n, e; varying float t; void main() { t = -position.z; vec4 v = modelViewMatrix * vec4(position, 1.); n = normalize(normalMatrix * normal); e = normalize(-v.xyz); gl_Position = projectionMatrix * v; }",
   fragmentShader: "varying vec3 n, e; varying float t; uniform vec3 tint; uniform float much; void main() { float face = pow(abs(dot(normalize(n), e)), 1.6); gl_FragColor = vec4(tint * face * pow(1. - t, 1.8) * much, 0.); }" });
 const beamShape = (wide) => { const g = new THREE.ConeGeometry(Math.tan(wide), 1, 40, 12, true); g.rotateX(Math.PI / 2); g.translate(0, 0, -0.5); return g; };
-const SIZE = { dock: 5, patrol: 2.1, wreck: 2.3, raider: SHIP_METRES.gunboat / SHIP_METRES.splinter }, MADE = { dock: ["dock", { make: dock }], patrol: ["bastion", {}], wreck: ["anvil", {}], raider: ["splinter", {}] };
+const SIZE = { dock: 5, patrol: 2.1, wreck: 2.3, raider: SHIP_METRES.gunboat / SHIP_METRES.splinter }, MADE = { dock: ["dock", { make: dock }], patrol: ["bastion", {}], wreck: ["anvil", { make: (the) => { the.found("anvil", { dead: true }); the.muzzle(0, -0.05, -2.1719); return { long: 3.6 }; } }], raider: ["splinter", {}] };
 
 export const createThings = (fly, canvas) => {
   const scene = fly.ship.group.parent, eye = V(), down = V(), spot = V(), had = new Map(), cone = beamShape(0.3); let camera = null, seconds = 0;

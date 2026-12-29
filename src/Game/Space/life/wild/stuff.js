@@ -6,7 +6,7 @@
 //   "dragon"   the same, for a bright world
 //   "cold"     the ice below throws light up at it     "sand"     the same of bright sand
 //   "drifter"  opens and shuts like a bell, its arms trail     "snail"  one wave after another goes through its foot     "worm"  the same through all of it, and its head swings
-import { BufferAttribute, BufferGeometry, DoubleSide, LessDepth, MeshStandardMaterial, ShaderMaterial } from "three";
+import { BufferAttribute, BufferGeometry, DoubleSide, LessDepth, Matrix4, MeshStandardMaterial, ShaderMaterial, Vector3, Vector4 } from "three";
 import { FAR, SKY } from "../../walk/air.js";
 import { bringBark } from "./bring.js";
 import { DYE } from "./dye.js";
@@ -45,8 +45,18 @@ const SAND = `{float up_=.5-.5*inverseTransformDirection(normal,viewMatrix).y;ou
 // The file's own colour stays in `mine_`. What shines there shines in the one light of its world, and an animal's belly is paler than its back.
 const DYED = (many, glows) => `vec3 mine_=own.rgb;float hi_=max(own.r,max(own.g,own.b));own.rgb=mix(dyed(own.rgb),light_*hi_,(1.-own.a)*${Math.min(1, glows * 0.8).toFixed(2)});${many ? "" : "own.rgb=mix(own.rgb,(own.rgb+pale.rgb*(.25+hi_))*.8,.6*smoothstep(.05,-.65,normalize(vSide).y));"}`;
 /** The shadow of one that flies low, in its own shape: its body thrown along the Sun's light (`toSun`) onto the slope below it. `lie`: { value: Vector4 }, how high that is: x * lie.x + z * lie.y + lie.z, and how dark (w). */
-export const shadowStuff = (toSun, lie) => new ShaderMaterial({ transparent: true, depthFunc: LessDepth, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -30, side: DoubleSide, uniforms: { toSun, lie },
-  vertexShader: "#include <common>\n#include <skinning_pars_vertex>\nuniform vec3 toSun;uniform vec4 lie;void main(){\n#include <skinbase_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nvec4 w=modelMatrix*vec4(transformed,1.);w.xyz-=toSun*(w.y-dot(vec3(w.xz,1.),lie.xyz))/(toSun.y-dot(toSun.xz,lie.xy));w.y+=.07;gl_Position=projectionMatrix*viewMatrix*w;}", fragmentShader: "uniform vec4 lie;void main(){gl_FragColor=vec4(0.,0.,0.,lie.w);}" });
+// (How deep each point of it lies is worked out from its place on the screen alone: so where one wing covers another it is drawn once and is no darker. And it lies a little nearer to the eye than the slope, or bumps of the ground would come through it.)
+export const shadowStuff = (toSun, lie) => {
+  const flat_ = { value: new Vector3() }, back = new Matrix4(), plane = new Vector4(), view = new Vector4(), NEARER = 0.93;
+  const m = new ShaderMaterial({ transparent: true, depthFunc: LessDepth, side: DoubleSide, uniforms: { toSun, lie, flat_ },
+    vertexShader: "#include <common>\n#include <skinning_pars_vertex>\nuniform vec3 toSun;uniform vec4 lie;void main(){\n#include <skinbase_vertex>\n#include <begin_vertex>\n#include <skinning_vertex>\nvec4 w=modelMatrix*vec4(transformed,1.);w.xyz-=toSun*(w.y-dot(vec3(w.xz,1.),lie.xyz))/(toSun.y-dot(toSun.xz,lie.xy));gl_Position=projectionMatrix*viewMatrix*w;}",
+    fragmentShader: "uniform vec4 lie;uniform vec3 flat_;void main(){gl_FragDepth=clamp(dot(vec3(gl_FragCoord.xy,1.),flat_),0.,1.);gl_FragColor=vec4(0.,0.,0.,lie.w);}" });
+  m.onBeforeRender = (renderer, _, camera) => {
+    const { x, y, z } = lie.value, eye = camera.matrixWorld.elements, off = eye[13] - x * eye[12] - y * eye[14]; plane.set(-x, 1, -y, NEARER * (off - z) - off).applyMatrix4(back.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse).transpose());
+    renderer.getCurrentViewport(view); const a = -plane.x / plane.z, b = -plane.y / plane.z, c = -plane.w / plane.z; flat_.value.set(a / view.z, b / view.w, 0.5 * (c + 1 - a - b) - (a * view.x) / view.z - (b * view.y) / view.w); m.uniformsNeedUpdate = true;
+  };
+  return m;
+};
 /** `all`: what everything there is drawn with (walk/scene.js); `it`: bringThing's; `night`: { value }, 0 by day to 1; `wind`: how far it leans at its top, in its own height; `kind`: one of MOVES; `many`: many of them in one go; `glows`: how brightly; `dull`: it never shines, like needles; `bark`: how deep its bark is where one stands before it, 0 to 1 (bring.js bringBark); `dye`: the colours of its world (dye.js dyeOf), or nothing for its own; `sheer`: how much of the Sun its leaves let through. */
 export const wildStuff = (all, it, { night, wind = 0, kind = "", many = true, glows = 1, dull = false, bark = 0, dye = null, sheer = 0 } = {}) => {
   const m = new MeshStandardMaterial({ map: it.map, normalMap: it.slopes, side: DoubleSide }), tall = it.high.y - it.low.y;
