@@ -59,11 +59,12 @@ const standing = (name, maps, glow) => {
   return m;
 };
 
+// (Its dark works are of metal, which shows only what is round it, and down here nothing says what that is: so most of it takes the light of the sky and of the ground as paint does, or its belly would be black.)
 const standingBuilt = (name) => {
   if (name === "glass") return standing(name); const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 });
   m.onBeforeCompile = (made) => {
     made.vertexShader = made.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tone; attribute vec4 stuff; varying vec3 tone_; varying vec4 stuff_;").replace("#include <begin_vertex>", "#include <begin_vertex>\ntone_ = tone; stuff_ = stuff;");
-    made.fragmentShader = made.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 tone_; varying vec4 stuff_;").replace("#include <color_fragment>", "diffuseColor.rgb = tone_ * mix(.4, 1., stuff_.w);").replace("#include <roughnessmap_fragment>", "float roughnessFactor = max(.2, stuff_.x);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = stuff_.y * .8;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += tone_ * tone_ * stuff_.z * 1.8;");
+    made.fragmentShader = made.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 tone_; varying vec4 stuff_;").replace("#include <color_fragment>", "diffuseColor.rgb = (tone_ * (1. + stuff_.y) + .07 * stuff_.y) * mix(.4, 1., stuff_.w);").replace("#include <roughnessmap_fragment>", "float roughnessFactor = max(.2, stuff_.x);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = stuff_.y * .25;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += tone_ * tone_ * stuff_.z * 1.8;");
   };
   return m;
 };

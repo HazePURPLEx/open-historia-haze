@@ -53,7 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // Sending a ship by a press on the map (Game/Space/send/), first person and the guns of a fleet (Game/Space/fly/firstPerson.js, convoy.js).
+  // Sending a ship by a press on the map (Game/Space/send/), first person and the guns of a fleet (Game/Space/fly/firstPerson.js, convoy.js), and three ships drawn anew.
   {
     id: "2027-01-press-where-it-goes",
     kind: "minor",
@@ -84,6 +84,16 @@ const NEW_UPDATES = [
         "When you answer something once for good, everything else of that kind that waits is answered with it.",
         "Research says that it is paid from what you hold, beside what your bills come to. If a bill stays unpaid, Your month says what research took and that it brings you no Trust.",
         "See what it takes opens on what they need there. A supply route is called by the goods it carries. I closes Your things as well as opening it.",
+      ],
+      button: "To the stars",
+    }, {
+      title: "Three more ships, built anew",
+      items: [
+        "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
+        "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
+        "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
+        "Fly round a world and the fleets you have there look just as they do on the map and in a battle.",
+        "Size, speed and guns are as before.",
       ],
       button: "To the stars",
     }],
@@ -141,7 +151,7 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
-  // The outermost world of Barnard's Star, all of glass (docs/integration/worlds/exotic-planets.md). Other new worlds and skies of the version after 0.0.32 get their banners here until it has reached players.
+  // The outermost world of Barnard's Star, all of glass (docs/integration/worlds/exotic-planets.md). Other new worlds and skies, and the small things of the same version, get their banners here until it has reached players.
   {
     id: "2027-01-glass-world",
     kind: "minor",
@@ -190,22 +200,6 @@ const NEW_UPDATES = [
         "Only the thunder worlds wear lightning in the sky now. Seen from the ground, quiet worlds could have it too.",
         "Set down by night on a world with air and the stars really light the land round you now. An earlier update promised that, and it didn't work.",
       ],
-      button: "To the stars",
-    }],
-  },
-  // The fighter that flies with the fleets (scripts/space-age/ship-looks/fighter.py). The small things of the version after 0.0.32 get their banners here until it has reached players.
-  {
-    id: "2027-01-fleet-fighter",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "Three more ships, built anew",
-      items: [
-        "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
-        "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
-        "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
-        "Size, speed and guns are as before.",
-      ],
     }, {
       title: "Ears to mix in the Editor",
       items: [
@@ -240,6 +234,15 @@ const NEW_UPDATES = [
         "A card in space steps aside when a page like Science lies over it, and is back when you shut the page or move it away.",
         "Closed the card beside the Earth or a planet? Press Space and it is back.",
       ],
+    }, {
+      title: "Mended on other worlds",
+      items: [
+        "On the swamp, the lava world and the frozen world a wall of earth and a hole went along with you outside a town, wherever the ground sloped. They are gone.",
+        "The thin high clouds over Mars no longer end in straight edges when you look down from your ship.",
+        "After a fight with pirates the card of that star tells who fought there, how it ended and what it brought you in all. The page of your fleets counts what was in their stores as well.",
+        "A governor on Help me asks you before every dear thing, and begins it once you say yes. The governor's card says what they want to build next, and what holds it up.",
+      ],
+      button: "To the stars",
     }],
   },
   // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).

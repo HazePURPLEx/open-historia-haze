@@ -61,6 +61,7 @@ import { RegionCard } from "./galaxy/RegionCard.jsx";
 import { LifePage } from "./life/LifePage.jsx";
 import { Looking } from "./Looking.jsx";
 import { onWantedSpace, takeWantedSpace, wantedSpace } from "./openSpace.js";
+import { LastFight } from "./Battles.jsx";
 import { NextUp } from "./NextUp.jsx";
 import { OverviewCard } from "./OverviewCard.jsx";
 import { createSeen, roadFrom } from "./theirWay.js";
@@ -327,6 +328,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
       {country && !unread && !page && at.place === "orbit" && <CountryPurse world={world} player={player} />}
       {near ? <Acts acts={near.acts} onAct={onNear}><GetInSpace own key={`${at.place}:${at.spot}:${at.colony}`} {...{ world, player, at, when, said, map, go }} /></Acts> : person && !unread && !page && <GetInSpace key={`${at.place}:${at.spot}:${at.colony}`} {...{ world, player, at, when, said, map, go }} />}
       {near && !more && at.level === 2 && at.star === "sun" && !at.place && !at.page && <NextUp {...{ world, player, when, go, onTree }} brief most={1} />}
+      {near && !more && at.level === 2 && at.star !== "sun" && !at.place && !at.page && <LastFight world={world} date={date} star={at.star} near />}
       {near && <More open={more} waits={near.waits} onPress={() => { setMore(!more); if (more) openRow(null); }} />}
       <div className={clear ? "oh-rows" : "oh-space-all"} ref={parts} hidden={Boolean(near) && !more}>
       {/* (At the Earth all of this is on its own page.) */}
