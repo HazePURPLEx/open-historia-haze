@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Horns cut off a finished model, among the Extras of the Editor (SceneMaker/js/parts/real.js).
+  {
+    id: "2027-01-ridged-horns",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Horns that look real",
+      items: [
+        "The Editor has a new pair of horns under Extras: Ridged horn, dark and grooved from the foot to the tip.",
+        "They go on anybody, her or him, with any hair. The skin rises a little round them, so they look grown and not put on.",
+        "Set their size, length, width and curve, and where they stand. Press the body to put them right there.",
+        "Give them any colour: black, bone, red, or one copied from the picture.",
+      ],
+    }],
+  },
   // docs/integration/worlds/clothes.md: clothes made from found models, one entry for each set.
   {
     id: "2026-12-denim-jacket-and-skirt",
