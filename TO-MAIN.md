@@ -1,5 +1,9 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:44: Alien cities: 15, 17 and 20 can join as far as the two lines go
+- **15, the Hurn (`f3364f8b9`), 17, the Ouranth (`24f5d37f6`), and 20, the Ordin (`45739eefc`)** each have "Tells the AI: none" and the list of what they block or limit. The owner has seen the three lists and agreed to all of them.
+- Please squash 15 when you join it.
+
 ## 29 December, 17:44: Pull request 30 has its yes
 The owner has said yes to the name "The coral shore", which the AI is told too. **30, `worlds/world-themes-mends` (`c1e87156b`), is ready to be joined.** Nothing in it has changed since the message of 17:34.
 
