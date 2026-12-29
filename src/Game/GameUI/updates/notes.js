@@ -61,9 +61,10 @@ const NEW_UPDATES = [
     banners: [{
       title: "New ships for you and your fleets",
       items: [
-        "The Orionis: long and white, with great ring engines at its sides and its crew behind the glass. It is 32 metres long.",
+        "The Orionis: long and white, with great ring engines at its sides and its crew behind the glass. It is 32 metres long. Look at it from close by: every plate, cable and vent is really there.",
         "The Raptor: a small, fast fighter in white and gold, with a gun at the end of each wing.",
         "Both have two fast guns. Open Space, look at the Earth's card, and pick one under your own ship.",
+        "Ships you fly have new engine fire: round and soft from every side.",
         "Your fleets have new ships: a flagship as long as three football pitches, Cruisers and Scouts with lit decks, masts and gun towers. You see them on the maps and in battles, where Raptors fly beside them.",
         "Cruisers you design yourself keep your design in battles too, and the rest of the fleet wears its colours.",
       ],
