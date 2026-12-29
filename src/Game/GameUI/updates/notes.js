@@ -53,6 +53,41 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Three worlds each with one theme (docs/integration/worlds/world-themes.md).
+  {
+    id: "2027-01-three-worlds",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "threeWorlds",
+      scene: "coral",
+      title: "A coral land",
+      lead: "On Tau Ceti III the reefs grow on dry land. Fly there, get out of your ship and walk among them.",
+      sections: [
+        { heading: "What grows there", icon: "leaf", items: ["Table corals as wide as a street, sea fans, horns and pipes, in bone white and coral red.", "Kindle bushes glow like embers after dusk. The Gaper is rare, and there is a fire in its throat."] },
+        { heading: "Woods with open ground", icon: "map", items: ["On green worlds trees and corals stand together in groups now, with open ground between them.", "The more life a world has, the larger its woods grow."] },
+      ],
+    }, {
+      theme: "threeWorlds",
+      scene: "light",
+      title: "Living light",
+      lead: "Eta Cassiopeiae IV is quiet and mossy by day. When the sun goes down everything that lives there begins to shine.",
+      sections: [
+        { heading: "Stay until dusk", icon: "moon", items: ["A light comes on at the end of every thread of the lantern clocks, and the ground lights up under them.", "A cratered moon hangs over it all, large enough to count its lakes."] },
+        { heading: "New in the book of life", icon: "book", items: ["All twelve plants of the coral land and of this one have a page with a picture.", "You can give each of them a name of your own."] },
+      ],
+    }, {
+      theme: "threeWorlds",
+      scene: "works",
+      title: "The lost works",
+      lead: "On Lalande 21185 III robots build, haul and mend all day. Whoever they did it for is long gone, and nobody has told them to stop.",
+      sections: [
+        { heading: "What still goes on", icon: "gear", items: ["Machines as high as towers carry their load to and fro and never set it down.", "Cranes stand over frames that nobody moves into, and carriers drive round and round."] },
+        { heading: "Who you meet", icon: "people", items: ["Nurses go from one empty bed to the next. A guard walks round a pen with nothing in it.", "A row of keepers waits in its docks while one of them looks each over.", "None of them wants anything from you."] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // The fighter that flies with the fleets (scripts/space-age/ship-looks/fighter.py). The small things of the version after 0.0.32 get their banners here until it has reached players.
   {
     id: "2027-01-fleet-fighter",

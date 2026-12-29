@@ -1,7 +1,7 @@
 /*! Open Historia — the heavens over a world, drawn behind its clouds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // heavens.js says what is there. This is air.js createSky's `beyond`: one sum for each dot of the sky, so there is nothing to sort and nothing that jumps as
 // he turns. The bodies wear the skins their globes have on the map (globes.js), lit from where the first sun stands, so their phase is the right one.
-import { BackSide, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Mesh, RepeatWrapping, RGBAFormat, ShaderMaterial, SphereGeometry, SRGBColorSpace, Vector3, Vector4 } from "three";
+import { BackSide, Color, DataTexture, LinearFilter, LinearMipmapLinearFilter, Matrix3, Mesh, RepeatWrapping, RGBAFormat, ShaderMaterial, SphereGeometry, SRGBColorSpace, TextureLoader, Vector3, Vector4 } from "three";
 import { airOf as rimOf, skinOf, sparksOf } from "../globes.js";
 import { pointsOf } from "../world/worldMaps.js";
 import { worldSkin } from "../world/worldSkin.js";
@@ -48,12 +48,14 @@ const smooth = (t) => { t.wrapS = RepeatWrapping; t.magFilter = LinearFilter; t.
 const EARTH = Object.freeze({ air: 0.72, warmth: 0.94, water: 1, life: 0 }), BASE = import.meta.env?.BASE_URL || "/";
 export const earthNow = async () => worldSkin(await earthMaps(await pointsOf(`${BASE}mars/clouds.webp`)), "earth", EARTH, 1024, 512);
 const three = () => new Vector3(), four = () => new Vector4(), many = (n, one) => Array.from({ length: n }, one), GAS = new Set(["jupiter", "saturn", "uranus", "neptune"]);
+// A picture of its own comes a little later; until then it wears the skin it is most like.
+const worn = (file, skin, textures) => { void new TextureLoader().loadAsync(`${BASE}${file}`).then((t) => { t.colorSpace = SRGBColorSpace; textures.push(smooth(t)); skin.value = t; }).catch((error) => console.warn("[sky]", error)); };
 /** The numbers and pictures of heavensOf(), once for all who draw them. `pictures`: { earth: a skin }, in place of globes.js's own (earthNow gives the Earth's); `fine`: how many dots round a great body. */
 export const paintHeavens = (heavens, { pictures = {}, fine = 1024 } = {}) => {
   const { suns, bodies, band, gas } = heavens, textures = [], blank = smooth(new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)), flat = new Vector3(), up = new Vector3(0, 1, 0);
   const own = { skBand: { value: new Vector4(...band.pole, band.much) }, skMiddle: { value: new Vector4(...band.middle, band.heart) }, skGas: { value: new Vector4(...gas.dir, gas.wide) }, skGasA: { value: new Vector3(...gas.a) }, skGasB: { value: new Vector3(...gas.b) }, skGasMuch: { value: gas.much }, skMilk: { value: new Vector3(...(band.tint || [1, 1, 1])) }, skBody: { value: many(MOST, four) }, skPole: { value: many(MOST, four) }, skHoop: { value: many(MOST, four) }, skHoopC: { value: many(MOST, three) }, skRim: { value: many(MOST, three) }, skBolt: { value: many(MOST, four) }, skSuns: { value: many(2, four) }, skSunC: { value: many(2, three) } };
   for (let n = 0; n < MOST; n += 1) {
-    const one = bodies[n]; if (!one) { own[`skSkin${n}`] = { value: blank }; continue; } const t = smooth(skinTexture(pictures[one.skin] || skinOf(one.skin, one.wide > 0.01 ? { w: fine, h: fine / 2 } : { w: 128, h: 64 }), one.tint)); textures.push(t); own[`skSkin${n}`] = { value: t };
+    const one = bodies[n]; if (!one) { own[`skSkin${n}`] = { value: blank }; continue; } const t = smooth(skinTexture(pictures[one.skin] || skinOf(one.skin, one.wide > 0.01 ? { w: fine, h: fine / 2 } : { w: 128, h: 64 }), one.tint)); textures.push(t); own[`skSkin${n}`] = { value: t }; if (one.picture) worn(one.picture, own[`skSkin${n}`], textures);
     own.skBody.value[n].set(...one.dir, Math.sin(one.wide)); own.skPole.value[n].set(...one.pole, one.spin); own.skHoop.value[n].set(...(one.rings ? one.rings.slice(1) : [0, 0, 0]), GAS.has(one.skin) || one.skin.includes(":") ? 1 : 0); if (one.rings) own.skHoopC.value[n].set(...one.rings[0]); const sparks = sparksOf(one.skin); if (sparks) own.skBolt.value[n].set(...sparks.bolt, sparks.fine * 1.15); const rim = rimOf(one.skin); if (rim) own.skRim.value[n].set(...rim.map((c) => (c / 255) ** 2.2));
   }
   return {

@@ -1,0 +1,1 @@
+lakes.webp: the colours of "Cratered Moon", a ball made with Meshy and given by the owner on 29 December 2026; laid out flat by scripts/space-age/moons/flat.py.

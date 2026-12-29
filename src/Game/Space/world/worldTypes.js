@@ -2,10 +2,13 @@
 // What kind a world is (rock, lava, ice, sea, green or a giant: runtime/space/age/stars.js) decides what it is worth, and stays as it is. Here is only how
 // one of a kind looks and what that is called: which of these a world is comes from its name, so it is the same one each time and nothing of it is kept. Pure.
 import { madeGround, seedOf } from "../../../runtime/space/age/madeGround.js";
-import { exoticOf, HOME_LOOKS } from "./exotic.js";
+import { EXOTIC, exoticOf, HOME_LOOKS } from "./exotic.js";
 import { FROZEN_SEA } from "../../../runtime/space/age/frozenWorld.js";
+import { GLADE } from "../../../runtime/space/age/gladeWorld.js";
+import { MACHINE } from "../../../runtime/space/age/machineWorld.js";
 import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
 import { RED_SEA } from "../../../runtime/space/age/redSea.js";
+import { REEF } from "../../../runtime/space/age/reefWorld.js";
 import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
@@ -61,7 +64,7 @@ const violet = Object.freeze({ name: "", globe: "violet", moon: "silver", bare: 
 // Three giants from the owner's own models: a thunder world with lightning all through its clouds, a violet one with ghosts of light in it, and a blue one with peach coloured cloud. (Their colours and their lightning: globes.js.)
 const storm = (globe, seed, moon, ...finds) => Object.freeze({ name: "", globe: `${globe}:${seed}`, moon, bare: true, finds: Object.freeze(finds) });
 const OWN = [["p:barnards-star:5", Object.freeze({ ...storm("thunder", 21, "slate", "Lightning that never stops, all through its clouds.", "One heart of white light, wider than the Earth."), face: 1.95 })], ["p:wolf-359:5", storm("wraith", 8, "lilac", "Pale lights that wander through violet cloud.", "Storms with no floor to them.")], ["p:epsilon-indi:3", storm("azure", 5, "cream", "Blue cloud all the way down, with peach coloured banks on it.", "Storms as wide as the Earth.")]];
-const kept = new Map([...OWN, [NOVA, Object.freeze({ ...TYPES.green[0], name: "" })], [SWAMP, one("one great swamp", themeOf(SWAMP).paint, "", themeOf(SWAMP).sea)], [MOLTEN, one("a molten crust", themeOf(MOLTEN).paint, "crust")], [FROZEN_SEA, one("a frozen sea", themeOf(FROZEN_SEA).paint, "cracks")], [RED_SEA, Object.freeze({ ...one("red land", themeOf(RED_SEA).paint, "", themeOf(RED_SEA).sea), face: 1.95 })]]), ALWAYS = kept.size;
+const kept = new Map([...OWN, [NOVA, Object.freeze({ ...TYPES.green[0], name: "" })], [SWAMP, one("one great swamp", themeOf(SWAMP).paint, "", themeOf(SWAMP).sea)], [MOLTEN, one("a molten crust", themeOf(MOLTEN).paint, "crust")], [FROZEN_SEA, one("a frozen sea", themeOf(FROZEN_SEA).paint, "cracks")], [REEF, one("a coral land", themeOf(REEF).paint, "patches", themeOf(REEF).sea)], [GLADE, Object.freeze({ ...EXOTIC.living, paint: themeOf(GLADE).paint, sea: themeOf(GLADE).sea })], [MACHINE, one("a lost works", themeOf(MACHINE).paint, "patches")], [RED_SEA, Object.freeze({ ...one("red land", themeOf(RED_SEA).paint, "", themeOf(RED_SEA).sea), face: 1.95 })]]), ALWAYS = kept.size;
 /** How a world that is the home of some people looks: the numbers its ball is drawn with, near by and as a small one, or null for any other world. As worldLook.js barsNow has them. */
 const part = ([air, warmth, water, life]) => Object.freeze({ air: air / 100, warmth: warmth / 100, water: water / 100, life: life / 100 }), worn = new Map(Object.entries(HOME_LOOKS).map(([name, { air, water, haze }]) => [name, Object.freeze({ near: part(air), far: part([Math.max(haze, water ? 24 : 0), 78, water, 0]) })]));
 export const homeBars = (home) => worn.get(home) || null;
