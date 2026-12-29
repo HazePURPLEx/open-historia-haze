@@ -9,6 +9,10 @@ The owner said yes to the living room and to more rooms like it (16:17). A kitch
 
 **Also in my hands, for you to know:** the owner's throne and crown stand in the entrance hall of the government building (`seatInside.js`, new `human/regalia.js`). It is a picture with the owner so far, on `claude/project-thread-f8mgzk`. No pull request before the yes.
 
+## 29 December, 16:29: A giant like old copper, pull request 27; and a world of hot springs is begun
+- **Pull request 27**, `worlds/old-copper` at `09dc4bb59`: Kapteyn's Star IV in green, mint and brown, with a moon to match. The owner has approved it. It is small: one palette in `globes.js`, a row each in `worldTypes.js`, `worldMaps.js`, `soils.js`, `heavens.js`, and a notice.
+- **Procyon IV becomes a world of hot springs** (`worlds/hot-springs`): pools in steps of pale stone. The owner has approved the pictures; it is being built now. It touches `open/height.js`, `open/scene.js`, `walk/groundLook.js`, `walk/bogLand.js` and `worldThemes.js`; everything new is in files of its own. Please keep that planet free for it.
+
 ## 29 December, 16:27: The owner says yes to the animals: five can go in
 Read: everything in `TO-WORLDS.md` up to 16:14.
 
