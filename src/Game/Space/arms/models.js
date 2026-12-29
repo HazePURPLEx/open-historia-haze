@@ -2,6 +2,7 @@
 // Our own makes, after no real maker's: millimetres, 0 where the web of the thumb lies on the grip, the muzzle forwards. What moves is a part of its own.
 import { Group, Mesh } from "three";
 import { BLADES, PLAIN_SWORD } from "./blades.js";
+import { EDGES } from "./edges.js";
 import { builder, KIND, oblong, soft } from "./kit.js";
 import { LAUNCHER } from "./launcher.js";
 import { madeArm, madeNow } from "./made.js";
@@ -105,7 +106,7 @@ const BEAM = () => {
 };
 const MAKERS = Object.freeze({ pistol: PISTOL, shotgun: SHOTGUN, rifle: RIFLE, long: LONG, coil: COIL, beam: BEAM, launcher: LAUNCHER, blade: PLAIN_SWORD });
 // The looks that are built here, like our own makes, and not read from a file.
-const BUILT = Object.freeze({ ...PLAIN, ...STRANGE, ...IRONS, ...COURTLY, ...NIGHTLY, ...AZURE, ...CHARGED, ...MIXED, ...ROSE, ...MOON, ...BLADES });
+const BUILT = Object.freeze({ ...PLAIN, ...STRANGE, ...IRONS, ...COURTLY, ...NIGHTLY, ...AZURE, ...CHARGED, ...MIXED, ...ROSE, ...MOON, ...BLADES, ...EDGES });
 export const isBuilt = (look) => Object.hasOwn(BUILT, look ?? "");
 export const ARM_KINDS = Object.freeze(Object.keys(MAKERS));
 

@@ -4,7 +4,7 @@ import { chained, cut, flanks, stem, swell, thorn } from "../stems.js";
 import { KIND, soft } from "../kit.js";
 import { bore, both, measured, rifle } from "../pieces.js";
 
-const M = measured(26, -3, 4.5), { f: F, y: Y, p: P } = M, BLACK = { color: "#34272b", rough: 0.31, metal: 0.9, kind: KIND.metal, wear: 0.12 }, COAL = { color: "#150e10", rough: 0.5, metal: 0.7, kind: KIND.metal, wear: 0 }, EDGE = { color: "#7d6a6d", rough: 0.28, metal: 0.95, kind: KIND.metal, wear: 0 }, RED = { color: "#a30a10", rough: 0.2, metal: 0.35, kind: KIND.metal, wear: 0 }, HOT = { color: "#ff1a12", rough: 0.12, metal: 0, kind: KIND.shard, wear: 0 };
+const M = measured(26, -3, 4.5), { f: F, y: Y, p: P } = M, BLACK = { color: "#2a2833", rough: 0.31, metal: 0.9, kind: KIND.metal, wear: 0.12 }, COAL = { color: "#100f15", rough: 0.5, metal: 0.7, kind: KIND.metal, wear: 0 }, EDGE = { color: "#7d7888", rough: 0.28, metal: 0.95, kind: KIND.metal, wear: 0 }, RED = { color: "#3d3352", rough: 0.2, metal: 0.35, kind: KIND.metal, wear: 0 }, HOT = { color: "#5c4090", rough: 0.12, metal: 0, kind: KIND.shard, wear: 0 };
 const at = (x, y, out = 0) => [out, Y(y), -F(x)];
 /** On both flanks, through [x, y, out]: a rib of black, and a vein of red. */
 const rib = (b, spots, r, stuff = BLACK, a = 0.3, z = 0.12) => flanks((s) => {
@@ -55,6 +55,6 @@ const moonlit = rifle(0, 0, 0, (b, glass, part) => {
   flanks((s) => chained(b, EDGE, Array.from({ length: 13 }, (_, n) => { const t = n / 12; return at(32 + t * 28, -2 + t * 2 - Math.sin(Math.PI * t) * 15, s * (19 + 2 * Math.sin(Math.PI * t))); }), 6)); flanks((s) => chained(b, EDGE, Array.from({ length: 9 }, (_, n) => { const t = n / 8; return at(-64 + t * 18, 10.4 + Math.sin(t * 6) * 0.6, s * (10 + t * 9)); }), 4.6));
   // Two irons that hang from it, and swing.
   part("chain", (one) => flanks((s) => { chained(one, EDGE, [at(-46, 1.4, s * 23), at(-46, -5.6, s * 23)], 5); cut(one, BLACK, at(-46, -5, s * 23), [[0, 1.6], [5, 3], [15, 12.4], [18, 12.4], [39, 0.2]], 6); cut(one, RED, at(-46, -6.7, s * 23), [[6.6, 12.8], [10.6, 12.8]], 6); }));
-  return { grip: BLACK, guard: BLACK, muzzle: [F(-95.6), axis], eye, dot: "#ff2a1c", eject: [20, Y(8), F(-4)], down: [0.1, -1], fore: [F(-37), Y(-0.6)], hangs: [F(-46), Y(1.4)], leans: [F(50), Y(7)] };
+  return { grip: BLACK, guard: BLACK, muzzle: [F(-95.6), axis], eye, dot: "#a47ae0", eject: [20, Y(8), F(-4)], down: [0.1, -1], fore: [F(-37), Y(-0.6)], hangs: [F(-46), Y(1.4)], leans: [F(50), Y(7)] };
 });
 export const MOON = Object.freeze({ moon: moonlit });

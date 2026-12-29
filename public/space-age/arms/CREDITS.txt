@@ -21,5 +21,6 @@ by neetu1985.com, and five after "Azure Railgun", "Azure Pulse Cannon", "Quantum
 Entanglement Rifle", "Azure Stormcaster" and "Try It Out". The rocket launcher
 (launcher.js) after "AT-2X Battlefield Dominator", two rifles (rifles/rose.js,
 moon.js) after "Blue Rose Sniper" and "Blood Moon Mythic", and two swords (blades.js) after
-"Amethyst Riftblade" and "Starlit Runeblade", the signs on that one drawn anew. All of
-these from Meshy, CC0 1.0 (public domain).
+"Amethyst Riftblade" and "Starlit Runeblade", the signs on that one drawn anew. Eight
+more blades (edges.js) after single pieces of "Elemental Blades Collection" and
+"Arcane Armory". All of these from Meshy, CC0 1.0 (public domain).

@@ -6,16 +6,21 @@ import { hew, readHewn } from "./hewn.js";
 import { builder, KIND } from "./kit.js";
 
 const FILES = `${import.meta.env?.BASE_URL || "/"}space-age/arms/`;
+// Tape somebody wound round it, from one spot to another: \`high\` and \`wide\` from its middle, each turn over the end of the last.
+const TAPE = { color: "#6b2a24", rough: 0.86, metal: 0, kind: KIND.cloth, wear: 0 }, taped = (b, [f0, y0], [f1, y1], high, wide, turns) => {
+  const l = Math.hypot(f1 - f0, y1 - y0), u = [(f1 - f0) / l, (y1 - y0) / l], ring = (t, out) => ({ f: 0, ring: Array.from({ length: 28 }, (_, n) => { const a = (n / 28) * 6.28319, c = Math.cos(a), s = Math.sin(a), h = Math.sign(s) * Math.abs(s) ** 0.6 * (high + out); return [Math.sign(c) * Math.abs(c) ** 0.6 * (wide + out), h, t]; }) });
+  for (let n = 0; n < turns; n += 1) { const at = (k) => ((n + k) / turns) * l + Math.sin(n * 2.3) * 0.8, rows = [[0, 0], [0.02, 0.9], [0.98, 1.3], [1.1, 0.2]].map(([k, out]) => ring(at(k), out + (n % 2) * 0.25).ring); b.net(TAPE, rows.length - 1, 28, (i, k) => { const [x, h, t] = rows[i][k % 28]; return [x, y0 + u[1] * t + u[0] * h, -(f0 + u[0] * t - u[1] * h)]; }, (i, k) => { const [x, h] = rows[i][k % 28], n = Math.hypot(x / wide, h / high) || 1; return [x / wide / n, (u[0] * h) / high / n, (u[1] * h) / high / n]; }); }
+};
 // (Millimetres, as in models.js.) `inner`: what is seen under the slide while it is back; `mag`: the magazine above its foot; `rounds`: whether its own screens show what is in it.
 const LOOKS = Object.freeze({
-  hazard: { inner: (b) => { b.of("dark").block(-8, 8, 14, 33, -52, 132, 1); b.of("steel").turn([[60, 7.6], [147, 7.6]], { y: 27.4 }); }, mag: [[-4, -28], [-26, -100], [-60, -96], [-38, -28]], muzzle: [155, 27.4], sight: [49.2, -150], eject: [15, 38, 42], down: [-0.35, -1] },
-  calibrator: { inner: (b) => { b.of("dark").block(-5, 5, 32, 47, -40, 224, 1); b.of("steel").turn([[20, 5.6], [228, 5.6]], { y: 45 }); }, mag: [[0, -24], [-16, -84], [-50, -78], [-34, -24]], muzzle: [237, 45], sight: [74, -150], eject: [14, 60, 48], down: [-0.3, -1], glass: [[4, 74, 10.4, 7.4]], dot: "#ff2a1c", rounds: true },
+  hazard: { inner: (b) => { b.of("dark").block(-8, 8, 14, 33, -52, 132, 1); b.of("steel").turn([[60, 7.6], [147, 7.6]], { y: 27.4 }); taped(b, [-26, -46], [-42, -78], 31, 17.5, 5); }, mag: [[-4, -28], [-26, -100], [-60, -96], [-38, -28]], muzzle: [155, 27.4], sight: [49.2, -150], eject: [15, 38, 42], down: [-0.35, -1] },
+  calibrator: { inner: (b) => { b.of("dark").block(-5, 5, 32, 47, -40, 224, 1); b.of("steel").turn([[20, 5.6], [228, 5.6]], { y: 45 }); }, mag: [[0, -24], [-16, -84], [-50, -78], [-34, -24]], muzzle: [237, 45], sight: [74, -150], eject: [14, 60, 48], down: [-0.3, -1], glass: [[4, 74, 10.4, 7.4]], dot: "#ff6a2a", rounds: true },
 });
 // Those cut of small faces (hewn.js): what they are made of, and which of it moves: [f, y] it turns round, and the box it lies in ([f0, f1, y0, y1, how far to a side]). `chain`: hangs, and swings.
 const HEWN = Object.freeze({
   abyss: {
-    stuffs: [{ color: "#17161b", rough: 0.4, metal: 0.82, kind: KIND.metal, wear: 0.15 }, { color: "#31142a", rough: 0.42, metal: 0.1, kind: KIND.polymer, wear: 0 }, { color: "#7f848d", rough: 0.3, metal: 0.97, kind: KIND.metal, wear: 0 }, { color: "#e01206", rough: 0.1, metal: 0, kind: KIND.crystal, wear: 0 }],
-    rims: [{ color: "#5b5f68", rough: 0.36, metal: 0.95, kind: KIND.metal, wear: 0 }, { color: "#5e3150", rough: 0.4, metal: 0.4, kind: KIND.metal, wear: 0 }, { color: "#a4a8b0", rough: 0.28, metal: 1, kind: KIND.metal, wear: 0 }, null],
+    stuffs: [{ color: "#17140f", rough: 0.4, metal: 0.82, kind: KIND.metal, wear: 0.15 }, { color: "#3a2a24", rough: 0.42, metal: 0.1, kind: KIND.polymer, wear: 0 }, { color: "#7a5f38", rough: 0.3, metal: 0.97, kind: KIND.metal, wear: 0 }, { color: "#ff741c", rough: 0.1, metal: 0, kind: KIND.crystal, wear: 0 }],
+    rims: [{ color: "#5c5147", rough: 0.36, metal: 0.95, kind: KIND.metal, wear: 0 }, { color: "#5a3c2e", rough: 0.4, metal: 0.4, kind: KIND.metal, wear: 0 }, { color: "#a8875a", rough: 0.28, metal: 1, kind: KIND.metal, wear: 0 }, null],
     moves: { trigger: [[17, -4], [4, 28, -30, -6, 7]], chain: [[47.5, -28], [42, 53, -70, -28, 9]] }, light: [[-52, 38], [-38, 38], 19], muzzle: [236, 32], sight: [80, -27], eject: null, down: null,
   },
 });
@@ -42,8 +47,8 @@ const BARS = [[1, 0, 4, 1], [0, 1, 1, 3], [5, 1, 1, 3], [1, 4, 4, 1], [0, 5, 1, 
 /** What the screen of a weapon shows: how many are in it, as a figure and as a row of marks. `ink`: a canvas' 2d. */
 const drawRounds = (ink, wide, high, left, holds) => {
   ink.fillStyle = "#020506"; ink.fillRect(0, 0, wide, high); const size = high / 13.5, figures = String(left).padStart(2, "0");
-  [...figures].forEach((one, n) => { BARS.forEach(([x, y, w, h], k) => { ink.fillStyle = FIGURES[one][k] === "1" ? "#5dff8a" : "#08210f"; ink.fillRect(wide * 0.48 + (n * 7.6 + x) * size, (1.6 + y) * size, w * size * 0.94, h * size * 0.94); }); });
-  const step = (wide * 0.31) / Math.ceil(holds / 2); for (let n = 0; n < holds; n += 1) { ink.fillStyle = n < left ? "#35e0d0" : "#0a2a28"; ink.fillRect(wide * 0.13 + Math.floor(n / 2) * step, (n % 2 ? 6.4 : 1.6) * size, step * 0.6, size * 4); } ink.fillStyle = "#35e0d0"; ink.fillRect(wide * 0.13, 11.6 * size, wide * 0.71 * (left / holds), size * 0.7);
+  [...figures].forEach((one, n) => { BARS.forEach(([x, y, w, h], k) => { ink.fillStyle = FIGURES[one][k] === "1" ? "#a8dcff" : "#0a1c2a"; ink.fillRect(wide * 0.48 + (n * 7.6 + x) * size, (1.6 + y) * size, w * size * 0.94, h * size * 0.94); }); });
+  const step = (wide * 0.31) / Math.ceil(holds / 2); for (let n = 0; n < holds; n += 1) { ink.fillStyle = n < left ? "#5cb3f2" : "#0c2233"; ink.fillRect(wide * 0.13 + Math.floor(n / 2) * step, (n % 2 ? 6.4 : 1.6) * size, step * 0.6, size * 4); } ink.fillStyle = "#5cb3f2"; ink.fillRect(wide * 0.13, 11.6 * size, wide * 0.71 * (left / holds), size * 0.7);
 };
 
 const kept = new Map(), SHINES = 1.6;

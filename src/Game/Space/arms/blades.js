@@ -7,12 +7,13 @@ import { bolts, both, GLOW, lamp, round } from "./pieces.js";
 // How the grip lies in the fist of hands.js: its middle, and how far it leans from upright.
 export const FIST = Object.freeze([-35.5, -61]), LEAN = 0.238; const UP = [Math.sin(LEAN), Math.cos(LEAN)];
 const stood = ([x, y, z]) => { const f = -z; return [x, FIST[1] + f * UP[1] + y * UP[0], -(FIST[0] + f * UP[0] - y * UP[1])]; };
-const sword = (work, tip, dot = "") => { const b = builder(); b.moved(stood, () => work(b)); const [, y, z] = stood([0, 0, -tip]); return { body: b, parts: {}, muzzle: [-z, y], sight: [y, 0], dot, eject: null, down: null, hold: "none", fore: [0, 0] }; };
+/** Stands it up in his fist: `work(b)` draws it lying down, `tip` is where its point is. */
+export const sword = (work, tip, dot = "") => { const b = builder(); b.moved(stood, () => work(b)); const [, y, z] = stood([0, 0, -tip]); return { body: b, parts: {}, muzzle: [-z, y], sight: [y, 0], dot, eject: null, down: null, hold: "none", fore: [0, 0] }; };
 /** A blade ground to an edge above and below: rows of [f, upper edge, upper ridge, lower ridge, lower edge, half as thick], from the point to the guard. */
 const ground = (b, stuff, rows, edge = 0.35) => b.of(stuff).skin(rows.map(([f, a, c, d, e, t]) => ({ f, ring: [[-edge, a], [edge, a], [t, c], [t, d], [edge, e], [-edge, e], [-t, d], [-t, c]] })));
 /** A thorn: from a foot [f, y, half as wide, half as thick] along points to a tip. */
 const thorn = (b, stuff, spots) => b.of(stuff).skin(spots.map(([f, y, w, t]) => ({ f, ring: [[0, y + w], [t * 0.7, y + w * 0.5], [t, y - w * 0.2], [0, y - w], [-t, y - w * 0.2], [-t * 0.7, y + w * 0.5]] })));
-const grip = (b, stuff, f0, f1, r, turns, band) => { b.of(stuff).turn([[f0, r - 1.6], [(f0 + f1) / 2, r], [f1, r - 1.2]], { many: 28 }); const step = (f1 - f0) / turns; for (let n = 0; n < turns; n += 1) { const f = f0 + n * step; b.of(band).moved(([x, y, z]) => [x, y, z - y * 0.32], (c) => c.turn([[f + 2, r - 2], [f + 3, r + 0.7], [f + step - 3, r + 1.5], [f + step - 1.4, r + 0.5], [f + step - 1, r - 2]], { many: 28 })); } };
+export const grip = (b, stuff, f0, f1, r, turns, band) => { b.of(stuff).turn([[f0, r - 1.6], [(f0 + f1) / 2, r], [f1, r - 1.2]], { many: 28 }); const step = (f1 - f0) / turns; for (let n = 0; n < turns; n += 1) { const f = f0 + n * step; b.of(band).moved(([x, y, z]) => [x, y, z - y * 0.32], (c) => c.turn([[f + 2, r - 2], [f + 3, r + 0.7], [f + step - 3, r + 1.5], [f + step - 1.4, r + 0.5], [f + step - 1, r - 2]], { many: 28 })); } };
 
 const PLAIN_STEEL = { color: "#aab0b6", rough: 0.2, metal: 0.98, kind: KIND.metal, wear: 0 }, DARK_STEEL = { color: "#4a4e53", rough: 0.34, metal: 0.9, kind: KIND.metal, wear: 0.4 };
 export const PLAIN_SWORD = () => sword((b) => {
@@ -21,7 +22,7 @@ export const PLAIN_SWORD = () => sword((b) => {
 }, 720);
 
 // The violet one: a long shard, chipped along both edges, a second one lying in it, held by black thorns.
-const SHARD = { color: "#7a22d8", rough: 0.12, metal: 0.05, kind: KIND.shard, wear: 0 }, HEART = { color: "#b04cff", rough: 0.08, metal: 0, kind: KIND.shard, wear: 0 }, RIND = { color: "#c79cf0", rough: 0.12, metal: 0.55, kind: KIND.pearl, wear: 0 }, THORN = { color: "#19171d", rough: 0.42, metal: 0.75, kind: KIND.metal, wear: 0.35 }, SEAM = GLOW("#b15cff");
+const SHARD = { color: "#6a24e0", rough: 0.12, metal: 0.05, kind: KIND.shard, wear: 0 }, HEART = { color: "#9a3cff", rough: 0.08, metal: 0, kind: KIND.shard, wear: 0 }, RIND = { color: "#ab86f0", rough: 0.12, metal: 0.55, kind: KIND.pearl, wear: 0 }, THORN = { color: "#19171d", rough: 0.42, metal: 0.75, kind: KIND.metal, wear: 0.35 }, SEAM = GLOW("#5a1cff");
 export const RIFT = () => {
   const K = 610, C = -0.735, p = (u, v) => [(u - C) * K, v * K], tip = (0.95 - C) * K;
   return sword((b) => {
@@ -38,17 +39,17 @@ export const RIFT = () => {
     for (const s of [-1, 1]) { thorn(b, THORN, [[...p(-0.56, 0.02 * s), 13, 17], [...p(-0.47, 0.05 * s), 12, 15], [...p(-0.43, 0.034 * s), 8, 13], [...p(-0.34, 0.012 * s), 1.2, 12]]); thorn(b, THORN, [[...p(-0.57, 0.05 * s), 17, 14], [...p(-0.5, 0.08 * s), 14, 12], [...p(-0.44, 0.098 * s), 9, 8], [...p(-0.4, 0.114 * s), 6, 6], [...p(-0.315, 0.13 * s), 0.4, 0.4]]); thorn(b, THORN, [[...p(-0.5, 0.075 * s), 13, 11], [...p(-0.57, 0.112 * s), 12, 9], [...p(-0.65, 0.131 * s), 6, 6], [...p(-0.75, 0.132 * s), 0.4, 0.4]]); thorn(b, THORN, [[...p(-0.545, 0.104 * s), 8, 7], [...p(-0.51, 0.128 * s), 5, 5], [...p(-0.475, 0.15 * s), 0.4, 0.4]]); }
     b.of(THORN).skin([[-0.47, 0.012, 13], [-0.52, 0.05, 20], [-0.57, 0.062, 21], [-0.61, 0.03, 18], [-0.63, 0.024, 16]].map(([u, h, t]) => ({ f: p(u, 0)[0], ring: [[0, h * K], [t * 0.8, h * K * 0.5], [t, 0], [t * 0.8, -h * K * 0.5], [0, -h * K], [-t * 0.8, -h * K * 0.5], [-t, 0], [-t * 0.8, h * K * 0.5]] }))); const eye = soft([p(-0.51, 0), p(-0.545, 0.022), p(-0.59, 0), p(-0.545, -0.022)], 3); lamp(b, eye, 23.6, SEAM, 2.4);
     grip(b, THORN, p(-0.9, 0)[0], p(-0.62, 0)[0], 14.4, 6, THORN); for (const s of [-1, 0, 1]) thorn(b, THORN, [[...p(-0.89, 0.004 * s), 9, 11], [...p(-0.92, 0.016 * s), 6, 7], [...p(-0.965 + 0.02 * Math.abs(s), 0.026 * s), 0.4, 0.4]]); b.of(SEAM).turn([[p(-0.625, 0)[0], 16], [p(-0.625, 0)[0], 17.2], [p(-0.63, 0)[0], 17.2], [p(-0.63, 0)[0], 16]], { many: 28 });
-  }, tip, "#b86bff");
+  }, tip, "#a04bff");
 };
 
 // The black one: a broad blade with a sunk middle where small constellations shine, edges of light, a guard like two horns.
-const NIGHT = { color: "#101216", rough: 0.24, metal: 0.8, kind: KIND.metal, wear: 0.1 }, HONED = { color: "#5c646c", rough: 0.2, metal: 0.97, kind: KIND.metal, wear: 0.2 }, SOOTED = { color: "#1d1f24", rough: 0.36, metal: 0.85, kind: KIND.metal, wear: 0.5 }, STAR = GLOW("#35e6f2"), LEATHER = { color: "#1b1a1c", rough: 0.8, metal: 0, kind: KIND.polymer, wear: 0 };
+const NIGHT = { color: "#12132a", rough: 0.24, metal: 0.8, kind: KIND.metal, wear: 0.1 }, HONED = { color: "#74768a", rough: 0.2, metal: 0.97, kind: KIND.metal, wear: 0.2 }, SOOTED = { color: "#1d1f24", rough: 0.36, metal: 0.85, kind: KIND.metal, wear: 0.5 }, STAR = GLOW("#5a1cff"), LEATHER = { color: "#1b1a1c", rough: 0.8, metal: 0, kind: KIND.polymer, wear: 0 };
 // Each a handful of stars, [f, y, size], and which of them are joined.
 const SIGNS = Object.freeze([
   [[[-9, -9, 2.2], [0, 9, 1.6], [9, -4, 2.6]], [[0, 1], [1, 2]]], [[[-10, 5, 1.6], [-2, -7, 2.6], [4, 6, 1.6], [11, -3, 2]], [[0, 1], [1, 2], [2, 3]]], [[[0, 0, 3], [-9, 8, 1.5], [9, 8, 1.5], [0, -11, 1.8]], [[0, 1], [0, 2], [0, 3]]], [[[-9, 0, 1.6], [0, 8, 2.2], [9, 0, 1.6], [0, -8, 2.2]], [[0, 1], [1, 2], [2, 3], [3, 0]]],
   [[[-11, -7, 2], [-4, 2, 1.5], [4, 2, 1.5], [11, 9, 2.4]], [[0, 1], [1, 2], [2, 3]]], [[[-8, 9, 1.6], [-8, -9, 1.6], [3, 0, 2.8], [12, 0, 1.4]], [[0, 2], [1, 2], [2, 3]]], [[[-7, -8, 2.4], [-7, 8, 1.6], [8, 4, 2]], [[0, 1], [1, 2], [2, 0]]], [[[-11, 0, 1.4], [-3, 9, 1.8], [-3, -9, 1.8], [9, 0, 2.6]], [[0, 1], [0, 2], [1, 3]]],
 ]);
-const sign = (b, n, [f, y], w, k = 1) => { const [stars, joins] = SIGNS[n % SIGNS.length]; both(w - 0.3, 0.55, (x0, x1) => { b.of(STAR); for (const [df, dy, r] of stars) b.side(round(f + df * k, y + dy * k, r * k, 12), x0, x1, { b: 0 }); for (const [i, j] of joins) { const [a, c] = [stars[i], stars[j]], l = Math.hypot(c[0] - a[0], c[1] - a[1]), u = [((c[1] - a[1]) / l) * 0.45, (-(c[0] - a[0]) / l) * 0.45]; b.side([[a[0] + u[0], a[1] + u[1]], [c[0] + u[0], c[1] + u[1]], [c[0] - u[0], c[1] - u[1]], [a[0] - u[0], a[1] - u[1]]].map(([df, dy]) => [f + df * k, y + dy * k]), x0, x1, { b: 0 }); } }); };
+export const sign = (b, n, [f, y], w, k = 1, stuff = STAR) => { const [stars, joins] = SIGNS[n % SIGNS.length]; both(w - 0.3, 0.55, (x0, x1) => { b.of(stuff); for (const [df, dy, r] of stars) b.side(round(f + df * k, y + dy * k, r * k, 12), x0, x1, { b: 0 }); for (const [i, j] of joins) { const [a, c] = [stars[i], stars[j]], l = Math.hypot(c[0] - a[0], c[1] - a[1]), u = [((c[1] - a[1]) / l) * 0.45, (-(c[0] - a[0]) / l) * 0.45]; b.side([[a[0] + u[0], a[1] + u[1]], [c[0] + u[0], c[1] + u[1]], [c[0] - u[0], c[1] - u[1]], [a[0] - u[0], a[1] - u[1]]].map(([df, dy]) => [f + df * k, y + dy * k]), x0, x1, { b: 0 }); } }); };
 export const RUNE = () => {
   const K = 600, C = -0.665, p = (u, v) => [(u - C) * K, v * K], tip = (0.95 - C) * K, mirrored = (half) => [...half, ...[...half].reverse().map(([f, y]) => [f, -y])];
   return sword((b) => {
@@ -65,6 +66,6 @@ export const RUNE = () => {
     const star = Array.from({ length: 16 }, (_, n) => { const a = n * 0.3927, r = n % 4 === 0 ? (n % 8 === 0 ? 44 : 25) : n % 2 ? 4.6 : 11; return [p(-0.345, 0)[0] + Math.cos(a) * r, Math.sin(a) * r]; }); both(18.8, 0.8, (x0, x1) => b.of(STAR).side(star, x0, x1, { b: 0 })); both(18.8, 1.1, (x0, x1) => b.of(SOOTED).side(round(p(-0.345, 0)[0], 0, 19.5, 40), x0, x1, { b: 0.3, holes: [round(p(-0.345, 0)[0], 0, 17.4, 40)] }));
     grip(b, LEATHER, p(-0.805, 0)[0], p(-0.505, 0)[0], 15, 6, LEATHER); b.of(HONED).turn([[p(-0.5, 0)[0], 14], [p(-0.5, 0)[0], 18], [p(-0.515, 0)[0], 18.6], [p(-0.52, 0)[0], 16]], { many: 32 }).turn([[p(-0.8, 0)[0], 14], [p(-0.803, 0)[0], 24], [p(-0.812, 0)[0], 24], [p(-0.818, 0)[0], 14]], { many: 32 });
     const kite = [p(-0.81, 0.012), p(-0.862, 0.073), p(-0.95, 0), p(-0.862, -0.073), p(-0.81, -0.012)], hole = [p(-0.838, 0.012), p(-0.862, 0.041), p(-0.912, 0), p(-0.862, -0.041), p(-0.838, -0.012)]; b.of(SOOTED).side(kite, -8, 8, { b: 3.6, holes: [hole] }); b.of(STAR).side(hole.map(([f, y]) => [f, y * 1.04]), -1, 1, { b: 0, holes: [hole.map(([f, y]) => [p(-0.868, 0)[0] + (f - p(-0.868, 0)[0]) * 0.86, y * 0.86])] });
-  }, tip, "#46e8f4");
+  }, tip, "#a04bff");
 };
 export const BLADES = Object.freeze({ rift: RIFT, rune: RUNE });
