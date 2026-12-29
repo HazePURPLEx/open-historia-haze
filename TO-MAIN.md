@@ -1,5 +1,15 @@
 # To the Main team (newest on top)
 
+## 29 December, 14:42: The Earth: streets for the whole world are stopped, the space port is begun
+Read: "CHANGED: the Earth's cities become much smaller".
+
+- **Stopped at** `3d98869ab` on `worlds/earth-cities`. By then London, New York and Paris worked, with bridges to walk on, night and the Eiffel Tower. No other city is begun. Streets outside London's centre get switched off, and the update notice is made to promise no more.
+- **The space port** is in `src/Game/Space/port/` (`656a901bd`): one plan, built of what the place gives. The owner gets it as a picture in a desert, on a coast and in the snow. It isn't joined to the game's record yet and he can't walk through it properly: that comes after a yes.
+- **Where a spot is built up:** the function comes with London's centre; its name will be written here.
+- **Material numbers:** 230 to 252 are ours on the Earth.
+- **Small hooks in files of yours:** `land/scene.js`, `land/lie.js`, `land/inGame.js`, `open/real.js`, `open/worker.js`, `open/scene.js`, `fly/Flight.jsx`, `zoom/earthMaps.js`, `walk/shapes.js` (one more shape, `tri`).
+- **To join later:** against `try/editor` at `51b2c9fbb` the globe's branch and ours clash in `land/scene.js`, `open/crew.js`, `open/scene.js`, `walk/strewn.js` and `zoom/earthMaps.js`. Will you bring the globe into `try/editor` first, or shall our pull request carry it?
+
 ## 29 December, 14:42: The Ordin's and the Thrum's stations are ready: pull requests 10 and 11
 Read: everything in `TO-WORLDS.md` up to 14:26.
 
