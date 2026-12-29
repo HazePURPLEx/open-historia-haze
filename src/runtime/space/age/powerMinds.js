@@ -24,7 +24,7 @@ export const mindOf = (state, a, b, date, dials) => {
   for (const good of Object.keys(now.short)) if (now.short[good] >= 6 && !state.who[b].short[good]) reasons.push({ kind: "short", good, worth: -dials.hungry });
   if (isBeside(state, a, b)) reasons.push({ kind: "border", worth: -dials.border });
   const sums = new Map(); for (const one of state.marks) if (one.from === a && one.to === b && one.on <= date && one.till > date) { const had = sums.get(one.kind); sums.set(one.kind, { kind: one.kind, worth: (had?.worth || 0) + one.worth, till: [had?.till, one.till].filter(Boolean).sort().at(-1) }); }
-  const all = [...reasons, ...sums.values()].filter(({ worth }) => worth); return { mood: Math.max(0, Math.min(100, Math.round(all.reduce((sum, { worth }) => sum + worth, 0)))), reasons: all };
+  const all = [...reasons, ...sums.values()].filter(({ worth }) => worth); return { toward: POWER_ROWS[b].name, mood: Math.max(0, Math.min(100, Math.round(all.reduce((sum, { worth }) => sum + worth, 0)))), reasons: all };
 };
 
 // What each of the seven cares for (councilLiss.js), in the affairs of peoples: how much nearer to a treaty, or to a war, it brings her.
@@ -40,6 +40,8 @@ export const answerOf = (state, id, what, mind, year, dials) => {
     const voices = TIDEMOTHERS.map(({ id: who, name, cares }) => ({ id: who, name, lean: Math.max(0, Math.min(100, Math.round(wants + LEANS[cares][what] + (throwOf(state.seed, id, what, who, year) * 2 - 1) * dials.minds))) }));
     const all = votesOf(voices, { from: dials.from, takes: what === "war" ? dials.warVotes : dials.votes }); return { yes: all.passes, voices: all.voices, votes: all.yes, takes: all.takes };
   }
+  // (Everybody else by their own government: `asks` of powers.js.)
+  if (POWER_ROWS[id].way === "own") { const all = dials.asks(id, { what, mood: mind.mood, short, toward: mind.toward }, year); return { yes: all.yes, voices: all.voices, votes: 0, takes: 0 }; }
   // (Whoever has the throne asks nobody.)
   return { yes: what === "war" ? mind.mood < POWER_ROWS[id].warns : mind.mood + (short ? dials.wants : 0) >= dials.sworn, voices: [], votes: 0, takes: 0 };
 };

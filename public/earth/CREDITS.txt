@@ -8,3 +8,8 @@ Centers for Environmental Information (NCEI). A work of the United States Govern
 
 The colours of the land (deserts, forests, ice) are painted by that script; the heights are read
 back from the relief's colours, and are good enough for a globe and nothing else.
+
+lights.webp, the towns at night, is made by scripts/space-age/earth-lights.py from the 4K night map
+of the Earth by Solar System Scope (https://www.solarsystemscope.com/textures/), as three.js hands it
+out, itself made from NASA pictures. Creative Commons Attribution 4.0 International
+(https://creativecommons.org/licenses/by/4.0/). Changed: only how bright it is was kept.

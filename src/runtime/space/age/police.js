@@ -10,23 +10,29 @@ import { goodName, placeCalled, withJobLost } from "./jobs.js";
 import { lawAt } from "./law.js";
 import { YOU } from "./parties.js";
 import { withLanding, withOwnArrival } from "./pilot.js";
+import { shipWithHim } from "./shipStays.js";
+import { otherFace } from "./stations.js";
+import { spacePower } from "../../powerSpace.js";
 import { ageOf, told, withAge } from "./record.js";
 import { pickOf } from "./waits.js";
 import { withPriceSet } from "./wanted.js";
 
-const oneIn = (world) => (ruleHolds(world, "j-search") ? Math.max(1, Math.round(ruleNumber(world, "j-search"))) : 0);
+// (With a power that brings luck, fewer; and 0, none at all, where the player deleted what holds that back.)
+const oneIn = (world) => { const many = ruleHolds(world, "j-search") ? Math.max(1, Math.round(ruleNumber(world, "j-search") * (spacePower(world, "luck") ? Math.max(1, ruleNumber(world, "h-police")) : 1))) : 0; return Number.isFinite(many) ? many : 0; };
 const looksFor = ({ party, bans }) => (row) => bans.includes(row.key) || row.hot === party;
 const said = (world, rows, date) => { const all = new Map(); for (const { key, many } of rows) all.set(key, (all.get(key) || 0) + many); return [...all].map(([key, many]) => `${many} ${many === 1 ? "load" : "loads"} of ${goodName(world, key, date)}`).join(" and "); };
+// Whether there is a ship of his to look through, and they do: not while it is at another world, nor behind another face where the player deleted that they still take loads.
+const finds = (world, date) => shipWithHim(world, date) && !(otherFace(world) && !ruleHolds(world, "h-loads"));
 /** What police do at a place: { bans: [goods, in words], oneIn, has: the loads aboard they would take, in words, or "" }, or null where nobody is looked through. */
 export const policeAt = (world, at, date) => {
   const law = lawAt(world, at, date), many = oneIn(world); if (!law?.bans.length || law.party === YOU || !many) return null;
-  return { bans: law.bans.map((key) => goodName(world, key, date)), oneIn: many, has: said(world, holdOf(world).filter(looksFor(law)), date) };
+  return { bans: law.bans.map((key) => goodName(world, key, date)), oneIn: many, has: finds(world, date) ? said(world, holdOf(world).filter(looksFor(law)), date) : "" };
 };
 /** The player has docked there: { world, found }, `found` the sentences to read, or null where nothing was found. */
 export const withSearched = (world, at, date) => {
   const now = policeAt(world, at, date); if (!now?.has || pickOf(`search ${date} ${at}`, now.oneIn) !== 0) return { world, found: null };
   const law = lawAt(world, at, date), fits = looksFor(law), jobs = [...new Set(holdOf(world).filter((row) => fits(row) && row.job).map(({ job }) => job))], row = { on: date, what: "police", id: at, says: `Police at ${placeCalled(world, at, date)} went through your ship and took ${now.has}` };
-  const less = jobs.reduce((next, id) => withJobLost(next, id, date).world, withUnloaded(world, fits).world), priced = withPriceSet(withAge(less, (age) => told(age, row)), law.party, "found", date);
+  const less = jobs.reduce((next, id) => withJobLost(next, id, date).world, withUnloaded(world, fits).world), after = withAge(less, (age) => told(age, row)), priced = otherFace(world) ? { world: after, row: null } : withPriceSet(after, law.party, "found", date); // (Whose head it would be on, nobody knows.)
   return { world: priced.world, found: [row, priced.row].filter(Boolean).map(({ says }) => says) };
 };
 /** Whether they took something out of the player's ship at that place on that day. */

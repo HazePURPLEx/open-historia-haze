@@ -3,7 +3,7 @@
 // other battle (Game/Space/fly/battle). What it comes to is what happens: the ships that go down are gone from their houses, and the war goes on from there. Left alone it is fought without them.
 // Both sides remember it. The numbers: rules/numbers.js "o-far-beside", "o-far-against", "o-far-both". Nothing is told to the AI. Pure.
 import { ruleNumber } from "../../rules/numbers.js";
-import { starAt, withBattle } from "./battles.js";
+import { ledByHim, starAt, withBattle } from "./battles.js";
 import { hasMet, withMark } from "./others.js";
 import { fliesRound, flownShip } from "./pilot.js";
 import { partyOfPower, starName } from "./powerWars.js";
@@ -13,10 +13,10 @@ import { told, withAge } from "./record.js";
 const named = (world, id, date) => (hasMet(world, id, date) ? { name: POWER_ROWS[id].name, in: POWER_ROWS[id].in } : { name: "A people you haven't met", in: "a people you haven't met" });
 /** The battles to be fought where he is, one for each side he could take: [fight], as withBattle takes it, with `beside`: whose side, and `by`: the day they fight without him. */
 export const joinsHere = (world, date) => {
-  const place = flownShip(world) ? fliesRound(world, date) : ""; if (!place || place === "earth") return []; const star = starAt(place);
+  const place = flownShip(world) ? fliesRound(world, date) : ""; if (!place || place === "earth") return []; const star = starAt(place), led = ledByHim(world);
   return fightsOpen(world, date).filter((one) => one.star === star).flatMap(({ war, sides, by }) => [0, 1].map((n) => {
     const id = [war.by, war.on].find((each) => partyOfPower(each) === sides[n].party), other = id === war.by ? war.on : war.by, us = named(world, id, date), them = named(world, other, date);
-    return { what: "war", id: war.id, key: "powers", kind: "beside", beside: id, against: other, besideIn: us.in, againstIn: them.in, star, place, at: starName(star), by, fleets: [], sides: [{ ...sides[n], name: us.name }, { ...sides[1 - n], name: them.name }] };
+    return { what: "war", id: war.id, key: "powers", kind: "beside", beside: id, against: other, besideIn: us.in, againstIn: them.in, star, place, at: starName(star), by, fleets: [], sides: [{ ...sides[n], ...(led > 1 ? { guns: (sides[n].guns || 1) * led } : {}), name: us.name }, { ...sides[1 - n], name: them.name }] };
   }));
 };
 /** It has ended: { world, row, battle, wakes, won }, as bands.js withFought gives it. */

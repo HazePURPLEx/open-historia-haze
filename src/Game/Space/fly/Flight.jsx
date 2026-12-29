@@ -24,6 +24,7 @@ import { homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { boundFor, fliesRound, flownShip, OWN_DESIGN, shipAt, shipNamed, withLanding, withOwnCourse, withOwnTrip, withShipAt } from "../../../runtime/space/age/pilot.js";
 import { policeAt, withDocked } from "../../../runtime/space/age/police.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
+import { starOf } from "../../../runtime/space/age/stars.js";
 import { stoppedOf } from "../../../runtime/space/age/stopped.js";
 import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import { letTimeGo, passTime, slowTime, useDay, useTime } from "../../Live/clock.js";
@@ -31,6 +32,7 @@ import { TimeHere } from "../../Live/LiveTime.jsx";
 import { LEAK } from "../arms/leak.js";
 import { setMode } from "../seat/seat.js";
 import { useSeat } from "../seat/useSeat.js";
+import { LOOKS, lookNow } from "../lighter.js";
 import { createSharpness } from "../sharpness.js";
 import { pressSpaceTime } from "../spaceTimePress.js";
 import { createDown } from "../land/inGame.js";
@@ -52,6 +54,8 @@ import { foundReady } from "./found.js";
 import { placeToFly } from "./places.js";
 import { createFly } from "./scene.js";
 import { townsOf } from "./towns.js";
+import { createWonders } from "./wonder/index.js";
+import { seenOf } from "./wonder/seen.js";
 import { createRoaming, roundTheSun } from "./system/inGame.js";
 import { drawWorlds, farSaid as overFar, wayWords } from "./system/over.js";
 import FlightKeys from "./FlightKeys.jsx";
@@ -70,7 +74,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, wish }) 
   const canvas = useRef(null), over = useRef(null), speed = useRef(null), low = useRef(null), fly = useRef(null), ground = useRef(null), stale = useRef(false), latest = useRef({}), held = useRef({}), pointer = useRef({ x: 0, y: 0 }), renewing = useRef(false), trip = useRef(null), begun = useRef(0), stood = useRef({ place: "", gone: "", arms: "[]", as: "" }), wished = useRef(0), battle = useRef(null), docks = useRef(""), docked = useRef(null), read = useRef(null);
 
   // (Out between the worlds round the Sun, on a way he steers himself: system/inGame.js.)
-  const [away, setAway] = useState(false), roam = useRef(null), jobs = useJobFlight({ said, flying: stage === "fly" && !below && !away, lands: Boolean(land), onFight: (job) => latest.current.hunt(job) });
+  const [away, setAway] = useState(false), roam = useRef(null), wonder = useRef(null), jobs = useJobFlight({ said, flying: stage === "fly" && !below && !away, lands: Boolean(land), onFight: (job) => latest.current.hunt(job) });
 
   // Where his ship is, kept in the save: the map of space shows it there, and he begins there again.
   const keepWhere = useCallback(() => { if (latest.current.stage !== "fly" || !fly.current) return; const { when } = today(), { place } = stood.current, its = roam.current?.between ? null : ground.current?.where() || fly.current.where(); if (its) void mutateWorldState((world) => withShipAt(world, { place, lng: its.lng, lat: its.lat, turn: its.turn, landed: Boolean(its.landed) }, when)); }, []);
@@ -84,7 +88,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, wish }) 
   // --- Where he comes to, made ready
   const asIs = useCallback((place, { world, when: { date } }) => ({ place, bars: latest.current.bars(place), marks: isGone(world, place, date) ? [] : landingsOn(world, place, date), gone: isGone(world, place, date) ? "was" : "", arms: armsAt(world, place, date) }), []);
   const standsAt = useCallback((place, is) => { stood.current = { place, gone: is.gone, arms: JSON.stringify(is.arms), as: JSON.stringify(is) }; }, []);
-  const placed = useCallback(async (place, now, spot = null) => { await foundReady([flownShip(now.world)?.kind]); const is = asIs(place, now), had = stood.current, own = roundTheSun(place) && roam.current, lies = spot || shipAt(now.world, now.when.date), docked = !lies || lies.landed ? is.marks.find((one) => one.dock && one.key === himOn(now.world, now.when.date)?.at)?.key || "" : "", made = own ? await own.open(place, lies, docked) : await placeToFly({ ...is, gone: is.gone && had?.place === place && !had.gone ? "now" : is.gone, over: himOn(now.world, now.when.date)?.at || "", spot: spot || shipAt(now.world, now.when.date), towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, place, now.when.date)?.look || "" }); standsAt(place, is); return made; }, [asIs, standsAt]);
+  const placed = useCallback(async (place, now, spot = null) => { await foundReady([flownShip(now.world)?.kind]); const is = asIs(place, now), had = stood.current, own = roundTheSun(place) && roam.current, lies = spot || shipAt(now.world, now.when.date), docked = !lies || lies.landed ? is.marks.find((one) => one.dock && one.key === himOn(now.world, now.when.date)?.at)?.key || "" : "", made = own ? await own.open(place, lies, docked) : await placeToFly({ ...is, gone: is.gone && had?.place === place && !had.gone ? "now" : is.gone, over: himOn(now.world, now.when.date)?.at || "", spot: spot || shipAt(now.world, now.when.date), towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, place, now.when.date)?.look || "" }); if (!own && starOf(place) && wonder.current) made.wonders = wonder.current.elsewhere(starOf(place)); standsAt(place, is); return made; }, [asIs, standsAt]);
   // What the ground under him is made from: the world he is at, in the whole system as anywhere else.
   const dressed = useCallback((made) => ground.current.dress((made.system ? roam.current.ground() : made) || { marks: [] }), []);
   // --- To another world. `place`: where to, or "" to go on with the way he is on already; `to`: a place of his there; `spot`: what of it he comes to, on this same world too. `dock`: `to` is a station, and his ship goes on into it by itself.
@@ -208,7 +212,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, wish }) 
     const feet = {
       begin: ({ home, ...on }) => {
         const now = whoNow(), hour = hourNow(), its = home && ground.current.homes ? asColony(now.world, ground.current.mark.key, now.date) : {}, colony = its.id ? colonyBy(its.world, its.id) : null, id = colony ? its.id : "";
-        const one = createAfoot({ ...on, place: fliesRound(now.world, now.date), people: colony ? peopleAt(id, hour) : [], made, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(colony ? its.world : now.world, LEAK), airless: colony ? airlessIn(colony, now.date) : [], calm: reduceMotionEnabled(), tell: his.tell });
+        const one = createAfoot({ ...on, place: fliesRound(now.world, now.date), people: colony ? peopleAt(id, hour) : [], made, guards: colony?.people > 0, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(colony ? its.world : now.world, LEAK), airless: colony ? airlessIn(colony, now.date) : [], calm: reduceMotionEnabled(), tell: his.tell });
         his.begin(one, { colony: id, box: canvas.current }); setCity(id); pass = id ? goesOn(one, id, hour) : null; one.fill().catch((error) => console.warn("[flight] the people could not be fetched", error)); return one;
       },
       moves: () => his.moves(), turn: (dt, tall) => { pass?.(); his.turn(dt, tall); }, end: () => his.end(),
@@ -217,8 +221,9 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, wish }) 
       const now = today(), way = fliesRound(now.world, now.when.date), him = himOn(now.world, now.when.date);
       // (On his way somewhere already: he comes in under the light of it, and goes on.)
       const looksOf = (place) => { const { world, when } = today(); return { ...asIs(place, { world, when }), home: homeWorldOf(world, place, when.date)?.look || "" }; };
+      const wonders = wonder.current = createWonders({ seen: () => { const { world, when } = today(); return seenOf(world, when.date); }, calm: reduceMotionEnabled(), light: lookNow() !== LOOKS[0] });
       roam.current = createRoaming({
-        today, looks: looksOf, towns: townsOf, hour: hourNow, write: (change) => mutateWorldState((world) => { const next = change(world); return next.problem ? world : next.world; }),
+        wonders,        today, looks: looksOf, towns: townsOf, hour: hourNow, write: (change) => mutateWorldState((world) => { const next = change(world); return next.problem ? world : next.world; }),
         // (He leaves the world he was at: nothing of it is under him any more.)
         onAway: () => { setAway(true); setLand(null); setTalk(""); ground.current.arrive(fly.current, craftFor(today().world), { place: { marks: [] }, skies: null, first: null }); },
         onHere: (place) => { standsAt(place, asIs(place, today())); const { place: whole } = roam.current; ground.current.arrive(fly.current, craftFor(today().world), dressed(whole)); fly.current.renew(whole); setAway(false); },
@@ -284,7 +289,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, wish }) 
 
 const TripDay = () => <p data-no-translate="">{daySaid(useTime().date)}</p>;
 
-// What is marked over the picture: where he aims, the drones, what he can land at, and the way to what he can't see.
+// What is marked over the picture: where he aims, what he can land at, and the way to what he can't see.
 // Words over the picture, with a dark edge, so that they can be read over any world.
 const write = (pen, said, x, y) => { pen.save(); pen.shadowBlur = 0; pen.lineJoin = "round"; pen.strokeStyle = "rgb(0 0 0 / 78%)"; pen.lineWidth = 4; pen.strokeText(said, x, y); pen.fillText(said, x, y); pen.restore(); };
 const arrow = (pen, [x, y], said, tint) => { const w = window.innerWidth, h = window.innerHeight, far = Math.hypot(x, y) || 1, dx = x / far, dy = y / far, k = Math.min((w / 2 - 60) / Math.abs(dx || 1e-6), (h / 2 - 130) / Math.abs(dy || 1e-6)), px = w / 2 + dx * k, py = h / 2 + dy * k; pen.fillStyle = tint; pen.beginPath(); pen.moveTo(px + dx * 12, py + dy * 12); pen.lineTo(px - dy * 8 - dx * 4, py + dx * 8 - dy * 4); pen.lineTo(px + dy * 8 - dx * 4, py - dx * 8 - dy * 4); pen.fill(); write(pen, said, px - dx * (16 + pen.measureText(said).width / 2), py - dy * 22 + 5); };
@@ -296,16 +301,16 @@ const boundTo = (told, bound) => {
   return { ...told, places: [], over: to?.name || told.over, home: to && !comes ? { ...to, seen: to.front && to.x > 0 && to.y > 0 && to.x < window.innerWidth && to.y < window.innerHeight } : { ...told.home, seen: true } };
 };
 const draw = (pen, { marks, places, home, over: above, ready }, pointer, state) => {
-  const w = window.innerWidth, h = window.innerHeight, large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; pen.clearRect(0, 0, w, h); pen.font = `600 ${Math.round(large * 0.9)}px Figtree, system-ui, sans-serif`; pen.textAlign = "center"; pen.shadowColor = "rgb(0 0 0 / 80%)"; pen.shadowBlur = 4; let seen = false;
+  const w = window.innerWidth, h = window.innerHeight, large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; pen.clearRect(0, 0, w, h); pen.font = `600 ${Math.round(large * 0.9)}px Figtree, system-ui, sans-serif`; pen.textAlign = "center"; pen.shadowColor = "rgb(0 0 0 / 80%)"; pen.shadowBlur = 4;
   for (const one of marks) {
-    if (!one.front || one.hidden) continue; const r = Math.max(9, one.wide * 1.15), on = one.x > 0 && one.x < w && one.y > 0 && one.y < h; if (one.kind === "drone" && on) seen = true;
-    pen.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pen.moveTo(one.x + a * r, one.y + b * r * 0.45); pen.lineTo(one.x + a * r, one.y + b * r); pen.lineTo(one.x + a * r * 0.45, one.y + b * r); } pen.lineCap = "round"; pen.strokeStyle = "rgb(0 0 0 / 82%)"; pen.lineWidth = 6; pen.stroke(); pen.strokeStyle = one.aimed ? GOLD : RED; pen.lineWidth = one.aimed ? 2.5 : 2; pen.stroke();
-    if (one.kind === "drone" || one.aimed) { pen.fillStyle = one.aimed ? GOLD : INK; write(pen, `${number.format(Math.round(one.far / 10) * 10)} km`, one.x, one.y + r + 18); }
+    if (!one.front || one.hidden) continue; const r = Math.max(9, one.wide * 1.15);
+    pen.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pen.moveTo(one.x + a * r, one.y + b * r * 0.45); pen.lineTo(one.x + a * r, one.y + b * r); pen.lineTo(one.x + a * r * 0.45, one.y + b * r); } pen.lineCap = "round"; pen.strokeStyle = "rgb(0 0 0 / 82%)"; pen.lineWidth = 6; pen.stroke(); pen.strokeStyle = GOLD; pen.lineWidth = 2.5; pen.stroke();
+    if (one.aimed) { pen.fillStyle = GOLD; write(pen, `${number.format(Math.round(one.far / 10) * 10)} km`, one.x, one.y + r + 18); }
   }
   // (A station is as large as it is beside his ship, so how far it is off is said by that size.)
   let there = false;
   for (const one of places) { if (!one.front || one.hidden || one.x < 0 || one.x > w || one.y < 0 || one.y > h) continue; there = true; pen.strokeStyle = GOLD; pen.lineWidth = 2; pen.beginPath(); pen.moveTo(one.x, one.y - 8); pen.lineTo(one.x + 8, one.y); pen.lineTo(one.x, one.y + 8); pen.lineTo(one.x - 8, one.y); pen.closePath(); pen.stroke(); pen.fillStyle = INK; write(pen, one.name, one.x, one.y - 32); pen.fillStyle = GOLD; write(pen, one.metres ? farSaid(one.metres) : `${number.format(Math.round(one.far / 10) * 10)} km`, one.x, one.y - 15); }
-  const near = marks.filter((one) => one.kind === "drone").sort((a, b) => a.far - b.far)[0]; if (!seen && near) arrow(pen, near.to, "Drone", RED); if (!home.seen) arrow(pen, home.to, above.replace(/^the /, "The "), INK); else if (!there && places[0]) arrow(pen, places[0].to, places[0].name, GOLD);
+  if (!home.seen) arrow(pen, home.to, above.replace(/^the /, "The "), INK); else if (!there && places[0]) arrow(pen, places[0].to, places[0].name, GOLD);
   const x = ((pointer.x + 1) / 2) * w, y = ((1 - pointer.y) / 2) * h, on = marks.some((one) => one.aimed && one.front && !one.hidden); pen.shadowBlur = 0; pen.strokeStyle = "rgb(0 0 0 / 55%)"; pen.lineWidth = 4; const ring = () => { pen.beginPath(); pen.arc(x, y, 11, 0, Math.PI * 2); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { pen.moveTo(x + a * 11, y + b * 11); pen.lineTo(x + a * 17, y + b * 17); } pen.stroke(); }; ring(); pen.strokeStyle = on ? GOLD : INK; pen.lineWidth = 1.75; ring(); pen.fillStyle = on ? GOLD : INK; pen.beginPath(); pen.arc(x, y, 1.75, 0, Math.PI * 2); pen.fill();
   // (The big gun takes a second to load again: the ring round the pointer fills as it does.)
   if (state.row.shot.kind === "slug" && ready < 1) { pen.strokeStyle = "#8fbfff"; pen.lineWidth = 3; pen.beginPath(); pen.arc(x, y, 23, -Math.PI / 2, -Math.PI / 2 + ready * Math.PI * 2); pen.stroke(); }

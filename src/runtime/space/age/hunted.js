@@ -20,7 +20,7 @@ export const huntOf = (world, job, date) => {
   const star = starAt(place), kind = KINDS[vessel.kind] ? vessel.kind : "gunboat", small = robs(world, vessel.party) ? "raider" : "fighter", many = Math.round(ruleNumber(world, "b-hunted")), ships = { [kind]: 1 };
   if (many > 0) ships[small] = (ships[small] || 0) + many;
   const fleets = warshipsAt(world, star, date).filter((one) => fleetNamed(world, one.id) && whereIs(one, date).from === place), name = vessel.party === ROAD_PIRATES ? "Pirates" : partyOf(world, vessel.party)?.name || "Pirates";
-  return { what: "job", id: job.id, key: "hunt", kind: "hunt", vessel: vessel.id, star, place, at: placeCalled(world, job.at, date), by: "", fleets: fleets.map(({ id }) => id), sides: [{ party: YOU, name: fleets.map((one) => one.name).join(", "), mends: true, ...forceOf(world, fleets, date) }, { party: vessel.party, name, ships, lead: kind, guns: 1, shield: 1 }] };
+  return { what: "job", id: job.id, key: "hunt", kind: "hunt", vessel: vessel.id, star, place, at: placeCalled(world, job.at, date), by: "", fleets: fleets.map(({ id }) => id), sides: [{ party: YOU, name: fleets.map((one) => one.name).join(", "), mends: true, ...forceOf(world, fleets, date, { beside: true }) }, { party: vessel.party, name, ships, lead: kind, guns: 1, shield: 1 }] };
 };
 /** It has ended: { world, row, battle, wakes, won, pay }, as bands.js withFought gives it, and `pay`: what the job brought. */
 export const withHunted = (world, player, { job, fight, result, ship }, date) => {

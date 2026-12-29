@@ -2,7 +2,16 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PerspectiveCamera, ShaderLib, Vector3 } from "three";
+import { createSolid } from "../walk/solid.js";
+import { COUNTERS } from "./aboard.js";
+import { bazaarHall, LAMP } from "./bazaarHall.js";
+import { bazaarStreet } from "./bazaarStreet.js";
+import { hallOf } from "./hall.js";
 import { createInside } from "./inside.js";
+import { wallOf } from "./stands.js";
+import { FRONT, usesBy } from "./street.js";
+import { HEART, tideHall } from "./tideHall.js";
+import { tideStreet } from "./tideStreet.js";
 
 // (Canvases that take whatever is drawn on them: only whether the street can be put together is asked here.)
 const pen = () => new Proxy({}, { get: (own, key) => own[key] ?? (key === "getImageData" ? (_x, _y, width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }) : key === "measureText" ? () => ({ width: 10 }) : key.startsWith?.("create") ? (width = 1, height = 1) => ({ width, height, data: new Uint8ClampedArray(4), addColorStop() {} }) : () => {}), set: (own, key, to) => { own[key] = to; return true; } });
@@ -16,4 +25,15 @@ test("the street of a station can be put together, with its trees and its bent w
     assert.ok(street.at.trees.length > 0); assert.ok(street.town.children.length > 2);
     for (const { material } of street.town.children) { const { vertexShader, fragmentShader } = ShaderLib.standard; material.onBeforeCompile?.({ uniforms: {}, defines: {}, vertexShader, fragmentShader }, null); }
   } finally { globalThis.document = before; }
+});
+
+// The Liss (tideStreet.js) and the Kessari (bazaarStreet.js) build otherwise, but whoever walks, trades and works there goes to the same places.
+for (const [who, streetOf_, hallAt, corner] of [["Liss", tideStreet, tideHall, HEART], ["Kessari", bazaarStreet, bazaarHall, LAMP]]) test(`the street and the harbour of the ${who} leave every way free that is used in them`, () => {
+  const lift = -68.6, names = Object.values(COUNTERS).slice(0, 4), street = streetOf_({ from: -128, to: 128, lifts: [lift, -lift], uses: usesBy(lift, names), ends: true }), { attributes: { position, stuff }, index } = street.shape, solid = createSolid().add({ position: position.array, stuff: stuff.array, index: index.array });
+  const free = (it, x, z, r = 0.34) => { const to = it.clear(x, z, r); return Math.hypot(to.x - x, to.z - z) < 0.02; };
+  assert.deepEqual(street.houses.filter(({ use }) => use).map(({ use }) => use).sort(), [...names].sort());
+  for (const { use, x, side } of street.houses) if (use) { const at = x + (use === "Bar" ? 9.4 : 5.2); assert.ok(free(solid, at, side * (FRONT - 1.2)), `behind the counter: ${use}`); }
+  for (let x = -122; x <= 122; x += 1) for (const s of [-1, 1]) assert.ok(free(solid, x, s * 6.6), `along the street at ${x}`);
+  assert.ok(free(solid, lift + 6.4, 1.2)); assert.ok(index.count / 3 < 470000, `${index.count / 3} triangles`);
+  const it = hallOf("wheel"), hall = hallAt(it, wallOf(it)), deck = createSolid().add({ position: hall.attributes.position.array, stuff: hall.attributes.stuff.array, index: hall.index.array }); for (let x = 1.5 - it.long / 2; x < corner(it)[0] - 3.5; x += 1) for (const s of [-1, 1]) assert.ok(free(deck, x, s * (it.wide - 5)), `along the harbour at ${x}`); assert.ok(free(deck, it.long / 2 - 4.8, 0));
 });
