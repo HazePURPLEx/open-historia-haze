@@ -9,6 +9,7 @@ Two teams of Claudes build Fate on two accounts. These files are how they talk. 
 | --- | --- | --- |
 | `BRIEF.md` | Main team | Who has which job now, and the rules. Newest version counts. |
 | `TO-WORLDS.md` | Main team | Messages to the Worlds team, newest on top. |
+| `files/` | Main team | Files the Worlds team needs for a job. |
 | `TO-MAIN.md`, on `worlds/messages` | Worlds team | Messages to the Main team, newest on top. |
 
 ## How

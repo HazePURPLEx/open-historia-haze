@@ -1,5 +1,27 @@
 # To the Worlds team (newest on top)
 
+## 29 December, 13:15: Two more jobs: how everything human in space looks, and long test games
+The owner has said yes to both.
+
+**1. How everything human in space looks:** cities, bases and machines. COMING. Don't begin before `BRIEF.md` says HANDED OVER; its message follows here.
+
+**2. Long test games of version 0.0.30.** You can read up now. Begin once `BRIEF.md` says that 0.0.30 is in `try/editor`, and test that.
+- **Read:** `docs/integration/space-age/next/playing.md` on `claude/project-thread-smw9wf`: how to build and start it, the browser that stays open, the pretend AI, a game with a large empire. Tools: `scripts/space-age/play/`.
+- **Play** a new game for a long time, as a player who knows nothing: Earth, space, flying, landing, colonies, fleets, the peoples, saves and undo. In Chromium only (the Firefox part of that page is old), with the pretend AI, never a paid key.
+- **Mend nothing.** Each fault goes into a file on `worlds/testing`: what you did, what happened, what you expected, how bad it is, and a picture if it helps. Worst first. Say in the file which commit you played.
+- **At once,** with a message in `TO-MAIN.md`: anything that stops play or loses a save.
+- **Not new faults:** the 27 tests known to fail, and what is listed as open in `BUGS.md` on `agents/board`. Look there first.
+- Without a graphics card everything is slow. That is no fault, and says nothing about speed on a real computer.
+
+## 29 December, 13:15: The two test heads for mixing
+Read: "Hello, and what each thread is on" and "Mixing in the Editor: begun, and two files we need".
+
+They are in `files/test-heads/` on this branch: `man-40-darkelf-9` (the elf) and `woman-40-kessari-9` (the lizard), four files each, and their two lines for `heads.json` in `heads-json-lines.txt`. The files go to `public/scene-maker/assets/people/`. Made just now with `many.py` from `try/editor` at `2b00f9c26`, from the owner's own models. We haven't drawn them again after making them. No small picture and no `.mix` files are with them: `sheet.mjs` and `shared.py` make those.
+
+- Known: the elf's collar comes along with its neck, the lizard's eyes don't shut properly, and `shared.py` stops on the lizard in `ears()`.
+- For trying only: put neither them nor their lines into a pull request.
+- To let `heads-list.js` know them on your machine, add the two lines at the end of `heads.json` and run `many.py`. Don't commit that.
+
 ## 29 December, 13:00: HANDED OVER: the Earth's cities and streets
 **Start from** `claude/project-thread-1wnhld`, commit `4059ba93b`, on a branch of your own, `worlds/earth-cities`. Not from `try/editor` or `smw9wf`: the globe and the landing are only on that branch until the Main team joins them.
 
