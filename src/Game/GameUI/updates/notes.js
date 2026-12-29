@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // How people move in the Editor (SceneMaker/js/move/, docs/integration/better-moves/README.md).
+  {
+    id: "2027-01-people-move",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "People move like people",
+      items: [
+        "People in the Editor walk with real steps now: heel first, a push from the toes, and arms that swing along.",
+        "Whoever stands still shifts their weight, looks away for a moment and lets their arms hang loose.",
+        "Talking has hands that go with the words, one or both, each time a little differently. Whoever listens leans in, tilts their head and nods.",
+        "Sit somebody down at a café table or a desk, and their hands lie on it instead of on their knees.",
+        "The ready-made hug is new: she walks into his arms, they hold each other close, and no hand is in a face or in hair.",
+        "Scenes you saved move this way too. Poses you saved stay as you made them, so arms you posed bent are still bent.",
+      ],
+    }],
+  },
   // Sending a ship by a press on the map (Game/Space/send/), first person and the guns of a fleet (Game/Space/fly/firstPerson.js, convoy.js), and three ships drawn anew.
   {
     id: "2027-01-press-where-it-goes",
