@@ -74,7 +74,7 @@ const NEW_UPDATES = [
       items: [
         "Meetings have more company: a guard and a scout stand beside Thaleira, a soldier beside Nyvaren, a scholar beside the Ennu and an armoured breaker behind the Orrukai captain.",
         "Seven more peoples have a station over their home world: the Naiun, the Velune, the green Liss, the Hurn, the Ouranth, the Ordin and the Thrum. Dock there and walk down their streets.",
-        "Some have a place of their own on a station: a Tidemother, a scholar, a cup bearer and a guard of the Liss, a mask maker of the Kessari, the keeper of the oldest tree of the green Liss, and Ysrene, a captain of the violet Liss, in the Bazaar.",
+        "Some have a place of their own on a station: a Tidemother, a scholar, a cup bearer, a guard of the Liss and the one who commands them, a mask maker of the Kessari, the keeper of the oldest tree of the green Liss, and Ysrene, a captain of the violet Liss, in the Bazaar.",
         "In the station of the Ouranth nearly everybody is asleep behind violet glass. A few keep watch, and they are glad of a guest.",
         "Nobody can talk to the Thrum. On the moon they have hollowed out you can only look round, and they look back.",
       ],
