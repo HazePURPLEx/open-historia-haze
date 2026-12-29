@@ -53,6 +53,62 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Three giants from the owner's own Thunder Orb, Violet Wraith and Blue Planet (globes.js SPARKS, world/windsGl.js sparks, world/worldTypes.js storm).
+  {
+    id: "2027-01-living-storms",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Living storms",
+      items: [
+        "Barnard's Star V is a thunder world: lightning wanders through its blue clouds by day and by night.",
+        "Wolf 359 V is a violet storm with pale lights drifting in it, and Epsilon Indi b is a blue giant with peach coloured cloud.",
+        "Each has a moon in colours that go with its own. Land there and watch the storm over the horizon.",
+      ],
+    }],
+  },
+  // The violet giant's moon, from the owner's own "Silver Moon" (world/worldMaps.js dyedMoon).
+  {
+    id: "2027-01-silver-moon",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The Silver Moon",
+      items: [
+        "The moon of Belebex V, the violet storm giant, is silver blue now, with real craters and dark plains.",
+        "Land on it and the violet giant stands huge in a black sky over the silver ground.",
+        "The borders between a planet's regions no longer cut straight across it where they go round the back.",
+      ],
+    }],
+  },
+  // The red world with the blue seas, from the owner's own planet (public/space/worlds/redsea/, runtime/space/age/redSea.js).
+  {
+    id: "2027-01-red-land-blue-seas",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Red land, blue seas",
+      items: [
+        "Alpha Centauri IV is a world of its own now: bare red land round deep blue seas with turquoise shores.",
+        "Fly down and its coasts are where you saw them. Table mountains with steep cliffs stand on the desert and out in the bays.",
+        "Two suns stand in its sky, and nothing grows there until you make it.",
+      ],
+    }],
+  },
+  // Our own Venus from the owner's golden planet (public/venus/, runtime/space/age/worldThemes.js).
+  {
+    id: "2027-01-golden-venus",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Golden Venus",
+      items: [
+        "Venus is a world of burnt gold now. Its thick cloud is torn into long golden streaks, and the channels between them glow, brightest on its night side.",
+        "Those channels are really there. Fly down and they are rivers of golden lava between dark plates, and you can land beside them, get out and look.",
+        "Once you cool Venus down, the fire goes out, and it can turn green as before.",
+      ],
+    }],
+  },
   // Every superweapon seen at its work (docs/integration/space-weapons/README.md, "Seen at work").
   {
     id: "2026-12-weapons-at-work",

@@ -2,6 +2,7 @@
 // placeToFly gives scene.js all it needs of a place of the game: how large its world is, its maps, how green he has made it, the giant beside the moon he can land on,
 // where the Sun stands, where he begins and what he can land at. A small world is drawn a little larger than it is, and a giant nearer to its moon than it is: what is written
 // in the cockpit stays true to the real ones for the world he is over (`km`).
+import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { landsOn } from "../../../runtime/space/age/lands.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
@@ -45,7 +46,7 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", arms = []
   const worn = homeBars(home)?.near; if (worn) bars = worn;
   const it = placeAt(place) || {}, far = Boolean(starOf(place)), giant = far ? it.kind === "giant" : Boolean(GIANTS[place]), type = far && place !== NOVA && it.kind ? typeOf({ ...it, home }) : null;
   const real = far ? 6371 * (giant ? 0.35 : Math.cbrt(it.heavy || 0.3)) : RADIUS[place] || 1737, r = Math.max(LEAST, Math.min(1300, real / KM)), sunny = SUNNY[place] || 1;
-  const maps = it.moonship ? await loadMaps("moon") : far && place !== NOVA ? (giant ? await loadSkin(it.skin) : { ...(await finished(it.key, await worked(madeMaps({ key: it.key, kind: it.kind, home })))), clouds }) : await loadMaps(place);
+  const maps = it.moonship ? await loadMaps("moon") : far && place !== NOVA ? (giant ? await loadSkin(type.moon || it.skin) : { ...(await finished(it.key, await worked(madeMaps({ key: it.key, kind: it.kind, home })))), clouds }) : await loadMaps(place);
   const airless = bars.air < 0.05 && bars.life < 0.05, look = worldLook(giant && place !== "saturn" ? "" : place, bars), low = airless ? 9 : 9 + 14 * Math.min(1, bars.air), land = landsOn(place)[0], begin = beginOver(first || land || { lng: 0, lat: 10 }, r, 34 + r * 0.09, 0.36);
   const exotic = type?.exotic || "", balls = [{ r, low, km: real / r }]; let beside = null, twin = null;
   // (A world that always shows its star one side has it standing over that side, and he comes to it over the edge of the day. What is best seen at dusk has it low.)
@@ -66,5 +67,5 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", arms = []
     twin = { maps: { ...(await worked(madeMaps({ key: other.key, kind: other.kind }, 1024, 512))), clouds }, look: worldLook(other.key, own), airless: bare, seaTint: what.sea || [1, 1, 1] }; balls.push({ at, r: size, low: size * 0.03, km: real / r, name: other.name });
   }
   const about = giant && exotic === "tail" ? "tail" : twin ? "twin" : "", star = far && place !== NOVA ? heavensOf(place, bars).suns[0] : null;
-  return { place, from: docked, name: giant ? (far ? `the moon of ${it.name}` : groundName(place)) : placeSaid(place), balls, world: { maps, look, airless, thin: ["neptune", "pluto"].includes(place) || soilIce(it) ? [0.42, 0.58, 0.95] : [0.8, 0.46, 0.27], seaTint: type?.sea || [1, 1, 1], odd: giant ? 0 : type?.odd || 0 }, giant: beside, twin, beside: about, stands: spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null, star, turns: !giant && !type?.locked && !type?.side, begin, sun: begin.sun, sunny, sunSize: star ? Math.max(0.3, Math.min(8, star.wide / 0.0112)) : far ? 1 : SUN_SIZE[place] || 1, below: airless ? [0.09, 0.088, 0.085] : [0.2 - 0.06 * bars.air, 0.13 + 0.1 * bars.air, 0.08 + 0.34 * bars.air], marks, arms, gone };
+  return { place, from: docked, name: giant ? (far ? `the moon of ${it.name}` : groundName(place)) : placeSaid(place), balls, world: { maps, look, airless, thin: ["neptune", "pluto"].includes(place) || soilIce(it) ? [0.42, 0.58, 0.95] : themeOf(place, bars)?.air || [0.8, 0.46, 0.27], seaTint: type?.sea || [1, 1, 1], odd: giant ? 0 : type?.odd || 0 }, giant: beside, twin, beside: about, stands: spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null, star, turns: !giant && !type?.locked && !type?.side, begin, sun: begin.sun, sunny, sunSize: star ? Math.max(0.3, Math.min(8, star.wide / 0.0112)) : far ? 1 : SUN_SIZE[place] || 1, below: airless ? [0.09, 0.088, 0.085] : [0.2 - 0.06 * bars.air, 0.13 + 0.1 * bars.air, 0.08 + 0.34 * bars.air], marks, arms, gone };
 };

@@ -9,7 +9,7 @@
 import { placeAt } from "../../../runtime/space/places.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { SEA_DRY, seaLevel } from "../../../runtime/space/age/madeGround.js";
-import { beltsOf, isGiant, SKIN, skinOf } from "../globes.js";
+import { beltsOf, isGiant, SKIN, skinOf, sparksOf } from "../globes.js";
 import { COMES, windsOf } from "./windsGl.js";
 
 export { SEA_DRY, seaLevel };
@@ -56,6 +56,7 @@ export const loadPicture = file;
 export const FILES = Object.freeze({
   mars: ["mars/heights.webp", "mars/rivers.webp", "mars/clouds.webp", "mars/mars.jpg"],
   moon: ["moon/heights.webp", "moon/rivers.webp", "moon/clouds.webp", "moon/moon.jpg"],
+  venus: ["venus/heights.webp", "venus/rivers.webp", "venus/clouds.webp", "venus/base.webp"],
   [NOVA]: ["nova/heights.webp", "nova/rivers.webp", "nova/clouds.webp", "nova/base.webp"],
 });
 // The clouds of a giant that has a picture of its own (scripts/space-age/giants/), by its place or by what its skin is called (worldTypes.js `globe`), as fly/planet.js createGiant takes them; null for any other.
@@ -64,7 +65,7 @@ const CLOUDED = Object.freeze({ jupiter: "space/giants/jupiter.webp", saturn: "s
 const whirls = () => once("whirls", async () => { const [came, threads] = await Promise.all(["whirls", "threads"].map((name) => pointsOf(`${BASE}space/giants/${name}.webp`))), data = new Uint8Array(came.w * came.h * 2); for (let n = 0; n < data.length; n += 2) { data[n] = came.data[n * 2]; data[n + 1] = threads.data[n * 2]; } return { w: came.w, h: came.h, data }; });
 export const loadGiant = async (key) => {
   if (CLOUDED[key]) return { ...(await file(CLOUDED[key])), whole: true, ...(key === "violet" ? { winds: windsOf(null) } : {}) };
-  if (!isGiant(key)) return null; const { strong, dice, ...belts } = beltsOf(key); return { ...(await whirls()), whole: true, belts, dyed: strong, winds: windsOf(dice) };
+  if (!isGiant(key)) return null; const { strong, dice, ...belts } = beltsOf(key); return { ...(await whirls()), whole: true, belts, dyed: strong, winds: windsOf(dice), sparks: sparksOf(key) };
 };
 // The same one as a small plain picture, for a ball that is drawn as one (globes.js) and for the sky over its moon: { w, h, data (rgb) }; null for those who have none.
 export const loadGiantSkin = async (key, w = 1024, h = w / 2) => (key === "violet" || (isGiant(key) && !CLOUDED[key]) ? once(`small:${key}:${w}`, async () => smallGiant(await loadGiant(key), w, h)) : null);
@@ -83,7 +84,17 @@ export const dyedSkin = ({ w: wide, h: tall, data, belts, dyed, winds }, w, h) =
 };
 export const smaller = ({ w: wide, h: tall, data }, w, h) => { const out = new Uint8ClampedArray(w * h * 3), n = wide / w, m = tall / h; for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { let r = 0, g = 0, b = 0, much = 0; for (let v = Math.floor(y * m); v < (y + 1) * m; v += 1) for (let u = Math.floor(x * n); u < (x + 1) * n; u += 1) { const at = (v * wide + u) * 4; r += data[at]; g += data[at + 1]; b += data[at + 2]; much += 1; } const to = (y * w + x) * 3; out[to] = r / much; out[to + 1] = g / much; out[to + 2] = b / much; } return { w, h, data: out }; };
 // The made ones, shared by every world that wears that skin.
-export const loadSkin = (skin) => once(`skin:${skin}`, async () => ({ ...roughMaps(skin), clouds: await file("mars/clouds.webp") }));
+// The moons of the giants made from the owner's models have craters as real as our Moon's: they are the Moon's own, turned round and upside down, and dyed, from the darkest to the lightest.
+// (silver: the owner's own "Silver Moon", under the violet giant. slate, lilac and cream: under the thunder world, the violet storm and the blue giant, in colours that go with theirs.)
+export const DYES = Object.freeze({ silver: [[10, 17, 23], [27, 41, 51], [74, 92, 105], [150, 168, 180], [214, 226, 234]], slate: [[6, 11, 20], [18, 31, 50], [44, 66, 92], [96, 126, 156], [176, 204, 226]], lilac: [[16, 13, 24], [38, 32, 54], [86, 78, 108], [152, 142, 178], [220, 212, 236]], cream: [[34, 26, 24], [74, 58, 52], [138, 114, 102], [204, 178, 160], [240, 224, 210]] });
+export const silvered = ({ w, h, data }, dye = null) => {
+  const out = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
+    const at = (y * w + x) * 4, from = ((h - 1 - y) * w + ((x + (w >> 1)) % w)) * 4; for (let n = 0; n < 4; n += 1) out[at + n] = data[from + n]; if (!dye) continue;
+    const t = Math.max(0, Math.min(3.999, ((data[from] * 0.3 + data[from + 1] * 0.59 + data[from + 2] * 0.11 - 42) / 175) * 4)), k = Math.floor(t); for (let n = 0; n < 3; n += 1) out[at + n] = dye[k][n] + (dye[k + 1][n] - dye[k][n]) * (t - k);
+  } return { w, h, data: out };
+};
+const dyedMoon = async (dye) => { const { heights, rivers, base } = await loadMaps("moon"); return { heights: silvered(heights), rivers: silvered(rivers), base: { ...silvered(base, dye), merc: base.merc } }; };
+export const loadSkin = (skin) => once(`skin:${skin}`, async () => ({ ...(DYES[skin] ? await dyedMoon(DYES[skin]) : roughMaps(skin)), clouds: await file("mars/clouds.webp") }));
 // Everything of one world, fetched or made the first time it is looked at.
 export const loadMaps = (place) => once(`world:${place}`, async () => {
   if (!FILES[place]) return loadSkin(skinFor(place));

@@ -42,7 +42,8 @@ const SATURN = banded([[0, [140, 122, 90]], [0.2, [196, 174, 130]], [0.35, [222,
 const NEPTUNE = banded([[0, [28, 56, 128]], [0.3, [40, 84, 170]], [0.5, [58, 108, 196]], [0.7, [42, 86, 172]], [1, [26, 52, 122]]], { turb: 0.07, fine: 7, seed: 71 });
 const SKINS = {
   mercury: (x, y, z) => grey(mix([116, 106, 98], [164, 152, 138], cloudy(x * 2.2, y * 2.2, z * 2.2, 3)), cratered(MERCURY, x, y, z) * 1.15 + (cloudy(x * 14, y * 14, z * 14, 8, 3) - 0.5) * 0.26),
-  venus: (x, y, z, lat) => { const bend = Math.abs(lat) / 60, w = cloudy(x * 1.6 + bend, y * 3.4, z * 1.6 - bend, 12), v = cloudy(x * 3 + w * 3, y * 7 + w * 1.6, z * 3, 17); return grey(ramp([[0, [178, 134, 78]], [0.42, [212, 172, 110]], [0.58, [234, 204, 148]], [1, [250, 234, 196]]], v * 0.65 + w * 0.35 + 0.02), 0); },
+  // (The owner's golden Venus: brown ground, golden veins, torn golden cloud. Where its own maps are fetched it is drawn from those: public/venus/.)
+  venus: (x, y, z, lat) => { const bend = Math.abs(lat) / 60, w = cloudy(x * 1.6 + bend, y * 3.4, z * 1.6 - bend, 12), v = cloudy(x * 3 + w * 3, y * 9 + w * 1.6, z * 3, 17), vein = 1 - smooth(0, 0.045, Math.abs(cloudy(x * 2.2, y * 2.2, z * 2.2, 19) - 0.5)), ground = mix(mix([104, 58, 14], [152, 92, 26], cloudy(x * 6, y * 6, z * 6, 21)), [232, 170, 72], vein * 0.85); return mix(ground, [226, 186, 104], smooth(0.5, 0.64, v) * 0.85); },
   moon: (x, y, z) => { const sea = smooth(0.5, 0.6, cloudy(x * 1.5 + 3.1, y * 1.5, z * 1.5 + 0.4, 23, 4)); return grey(mix([176, 172, 164], [98, 98, 100], sea * 0.85), cratered(MOON, x, y, z) * (1 - sea * 0.4) + (cloudy(x * 12, y * 12, z * 12, 6, 3) - 0.5) * 0.22); },
   mars: (x, y, z, lat) => { const dark = smooth(0.5, 0.66, cloudy(x * 1.9 + 5, y * 2.4, z * 1.9, 31)), dust = cloudy(x * 7, y * 7, z * 7, 33, 4), rgb = mix(mix([176, 88, 48], [208, 126, 78], dust), [92, 54, 40], dark * 0.78), ice = smooth(77, 82, lat + (dust - 0.5) * 9) + smooth(80, 85, -lat + (dust - 0.5) * 9); return mix(rgb, [240, 236, 230], ice); },
   ceres: (x, y, z) => { const spot = Math.hypot(x - 0.62, y - 0.34, z - 0.71); return mix(grey([112, 108, 102], cratered(CERES, x, y, z) + (cloudy(x * 11, y * 11, z * 11, 4, 3) - 0.5) * 0.3), [250, 248, 240], spot < 0.06 ? 1 - spot / 0.06 : 0); },
@@ -76,9 +77,16 @@ const GIANTS = {
   salmon: [[[132, 76, 60], [204, 130, 104], [240, 190, 164], [212, 134, 106], [250, 220, 200], [196, 118, 92], [136, 82, 66]], 0.04, 2],
   // (Belebex V, world/worldTypes.js. It has a picture of its own, public/space/giants/: this is what it looks like where nobody has fetched that yet.)
   violet: [[[84, 52, 122], [104, 74, 142], [52, 54, 112], [150, 138, 184], [112, 58, 124], [70, 78, 142], [120, 68, 136], [186, 178, 212], [110, 78, 146], [92, 54, 128]], 0.05, 4],
+  // (Barnard's Star V, Wolf 359 V and Epsilon Indi b, world/worldTypes.js: from the owner's own Thunder Orb, Violet Wraith and Blue Planet. The first two have lightning, SPARKS below.)
+  thunder: [[[10, 26, 62], [22, 74, 140], [12, 40, 92], [58, 132, 204], [16, 56, 120], [9, 26, 66], [44, 116, 190], [18, 62, 128], [8, 24, 58]], 0.1, 5],
+  wraith: [[[30, 16, 72], [74, 42, 158], [38, 20, 92], [128, 108, 214], [58, 28, 128], [26, 14, 66], [104, 70, 190], [44, 24, 104], [24, 14, 60]], 0.13, 7],
+  azure: [[[26, 64, 116], [52, 108, 164], [112, 164, 204], [38, 92, 150], [222, 188, 168], [66, 126, 180], [28, 76, 132], [150, 192, 220], [30, 78, 134]], 0.09, 4],
   ember: [[[26, 12, 10], [58, 20, 14], [214, 84, 26], [44, 16, 12], [250, 142, 48], [52, 18, 12], [190, 66, 22], [28, 12, 10]], 0.11, 3],
   scorched: [[[40, 26, 20], [104, 58, 36], [62, 38, 28], [170, 96, 54], [54, 32, 24], [138, 78, 46], [38, 24, 20]], 0.07, 4],
 };
+// The lightning that lives in the clouds of some: { bolt: its colour, 0 to 1; fine: how fine its net is; heart: where all of it comes from, [lng, lat], or null }.
+const SPARKS = Object.freeze({ thunder: Object.freeze({ bolt: [0.62, 0.9, 1], fine: 1, heart: [18, 44] }), wraith: Object.freeze({ bolt: [0.74, 0.66, 1], fine: 1.5, heart: null }) });
+export const sparksOf = (key) => SPARKS[String(key).split(":")[0]] || null;
 const giants = new Map();
 const stopsOf = (key) => {
   const [look, tail] = key.split(":"), seed = Number(tail) || 1, [colours, turb, storms] = GIANTS[look], by = (n) => hash(n, 5, 9, seed);
@@ -87,10 +95,12 @@ const stopsOf = (key) => {
   return { stops, colours, turb, storms, seed, by };
 };
 const giantOf = (key) => {
+  const sparks = sparksOf(key);
   if (giants.has(key)) return giants.get(key); const { stops, colours, turb, storms, seed, by } = stopsOf(key);
   const belts = banded(stops, { turb, fine: 10 + 8 * by(80), seed: 200 + (seed % 500), stretch: 1.4 + 1.6 * by(81) }), spots = Array.from({ length: Math.round(storms * (0.5 + by(82))) }, (_, n) => ({ lng: by(n + 90) * 360 - 180, lat: (by(n + 110) - 0.5) * 104, wide: 3.5 + 11 * by(n + 130) ** 3, colour: colours[Math.floor(by(n + 150) * colours.length)], pale: by(n + 170) > 0.4 }));
   const it = (x, y, z, lat, lng) => {
     let rgb = belts(x, y, z, lat, lng); for (const one of spots) { const dy = (lat - one.lat) / (one.wide * 0.52); if (Math.abs(dy) > 1.5) continue; const dx = (((lng - one.lng + 540) % 360) - 180) * Math.max(0.2, Math.cos((lat * Math.PI) / 180)) / one.wide, d = Math.hypot(dx, dy); if (d >= 1.4) continue; const own = one.pale ? mix(rgb, [250, 246, 238], 0.6) : one.colour; rgb = d < 1 ? mix(rgb, grey(own, Math.sin(d * 10 + Math.atan2(dy, dx) * 2) * 0.09), 0.85 * smooth(1, 0.75, d) + 0.1) : grey(rgb, -0.16 * smooth(1.4, 1, d)); }
+    if (sparks) { const { bolt, fine } = sparks, net = Math.min(Math.abs(cloudy(x * 3 * fine, y * 3 * fine, z * 3 * fine, 11, 4) - 0.5), Math.abs(cloudy(x * 3 * fine + 9, y * 3 * fine, z * 3 * fine, 17, 4) - 0.5)); rgb = mix(rgb, bolt.map((v) => v * 255), 0.85 * smooth(0.035, 0, net)); }
     return rgb;
   };
   if (giants.size > 80) giants.clear(); giants.set(key, it); return it;

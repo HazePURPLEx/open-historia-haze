@@ -1,0 +1,13 @@
+The Venus of Open Historia
+
+base.webp, heights.webp and rivers.webp come from the project owner's own 3D
+ball "Golden Venus", which shows the ground of Venus as radar sees it, coloured
+gold. clouds.webp is made from this game's own made-up clouds of Mars
+(public/mars/clouds.webp).
+
+Changes: laid out flat, turned so that its star of golden channels lies at
+Aphrodite Terra, and worked into a picture of the ground (with how hot it glows
+in the fourth channel), heights and rivers by scripts/space-age/venus/bake.py.
+The heights are not measured: channels lie low and dark places high.
+
+Shown on Venus's globe in Space (src/Game/Space/world/worldMaps.js).

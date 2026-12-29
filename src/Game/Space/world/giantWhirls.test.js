@@ -1,10 +1,13 @@
 /*! Open Historia — tests: the giants of other stars and their whirls © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { beltsOf, isGiant } from "../globes.js";
+import { landsOn } from "../../../runtime/space/age/lands.js";
+import { placeAt } from "../../../runtime/space/places.js";
+import { beltsOf, isGiant, sparksOf } from "../globes.js";
 import { windNumbers } from "./cloudSkin.js";
 import { windsOf } from "./windsGl.js";
-import { dyedSkin } from "./worldMaps.js";
+import { DYES, dyedSkin } from "./worldMaps.js";
+import { typeOf } from "./worldTypes.js";
 
 const windsFor = (key) => windsOf(beltsOf(key).dice);
 const plain = (w, h) => new Uint8Array(w * h * 2).fill(128);
@@ -40,4 +43,12 @@ test("only a giant round another star has them, and a plain skin after one leave
   const { strong, dice, ...belts } = beltsOf("jade:2"), it = windNumbers({ belts, dyed: strong, winds: windsOf(dice) });
   assert.equal(it.uniforms.windy.value, 1); assert.ok(it.uniforms.belts.value);
   it.wear(null); assert.equal(it.uniforms.windy.value, 0); assert.equal(it.uniforms.dyed.value, 0); assert.equal(it.uniforms.belts.value, null);
+});
+
+test("the thunder world and the violet storm have lightning, no other giant has, and all three from the owner's models stand where they should", () => {
+  assert.ok(sparksOf("thunder:21").heart); assert.ok(sparksOf("wraith:8")); assert.equal(sparksOf("jove:7"), null); assert.equal(sparksOf("azure:5"), null);
+  const { strong, dice, ...belts } = beltsOf("thunder:21"), it = windNumbers({ belts, dyed: strong, winds: windsOf(dice), sparks: sparksOf("thunder:21") });
+  assert.ok(it.uniforms.bolt.value.z > 0); assert.equal(it.uniforms.heart.value.w, 1); assert.ok(Math.abs(Math.hypot(it.uniforms.heart.value.x, it.uniforms.heart.value.y, it.uniforms.heart.value.z) - 1) < 1e-6);
+  it.wear({ belts, dyed: strong, winds: windsOf(dice), sparks: null }); assert.equal(it.uniforms.bolt.value.z, 0); assert.equal(it.uniforms.heart.value.w, 0);
+  for (const [place, look, moon] of [["p:barnards-star:5", "thunder", "slate"], ["p:wolf-359:5", "wraith", "lilac"], ["p:epsilon-indi:3", "azure", "cream"]]) { const world = placeAt(place), type = typeOf(world); assert.equal(world.kind, "giant"); assert.equal(type.globe.split(":")[0], look); assert.equal(type.moon, moon); assert.ok(DYES[moon]); assert.ok(landsOn(place).length); }
 });
