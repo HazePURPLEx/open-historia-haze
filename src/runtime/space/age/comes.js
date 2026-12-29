@@ -29,17 +29,23 @@ const COMERS = Object.freeze([
     comes: "A black drop in a thin ring stood off your ships, and nobody saw it come. The Ennu have watched the Earth for longer than anybody has written there. They have no world, they said, and they need none" },
   { id: "violet", years: "o-violet-comes", there: "",
     comes: "A dark ship with wings like a dragon's came in, and its captain spoke: they are the violet Liss, who walked out on their own people and never had a home since. Nyvaren leads them, for as long as the ships follow" },
+  { id: "naiun", years: "o-naiun-comes", there: "o-naiun-home",
+    comes: "A ship full of water came in, and somebody looked out of it: he is the envoy of the Naiun, who live at the bottom of a sea. Their two rulers are married, he said, and both of them would like to know who you are",
+    met: "Lights came up from the deep before your ship had touched the water. They are the Naiun, and their envoy asked politely that you leave the sea as you found it" },
   { id: "ordin", years: "o-ordin-comes", there: "o-ordin-home",
     comes: "A grey ship came in, on the second, and a machine spoke: they are the Ordin. Their builders are gone, their work is not. They have counted you, they said, and will count you again",
     met: "They had a place ready for your ship before it was sent. They are the Ordin, machines whose builders are gone, and they have kept every street swept for somebody who isn't coming back" },
   { id: "thrum", years: "o-thrum-comes", there: "o-thrum-home",
     comes: "Something flew in that had grown and wasn't built, and all of it looked at you at once. The Thrum have one mind and one hunger. It said nothing. It went round you once, and left",
     met: "The world was hollow, and it glowed, and all that lived in it turned to your ship at once. The Thrum have one mind and one hunger" },
+  // (They never come. Whoever wants to meet them has to go that far.)
+  { id: "ouranth", years: "", there: "o-ouranth-home",
+    met: "Somebody was waiting, twice as tall as you and as bright as a window. They are the Ouranth, and all but one of them sleep. You are the first in a very long time, she said, and went back to watching" },
 ]);
 const firstRegion = (world) => Object.values(ageOf(world).regions).map(({ begun }) => begun).filter(Boolean).sort()[0] || "";
 const daysThere = (world, { there }) => (there && ruleHolds(world, there) ? Math.max(1, Math.round(ruleNumber(world, there))) : 0);
 /** The day they come to him, or "" while nothing brings them. */
-const comesOn = (world, one) => { const first = ruleHolds(world, one.years) ? firstRegion(world) : ""; return first ? monthsOn(first, Math.max(1, Math.round(ruleNumber(world, one.years) * 12))) : ""; };
+const comesOn = (world, one) => { const first = one.years && ruleHolds(world, one.years) ? firstRegion(world) : ""; return first ? monthsOn(first, Math.max(1, Math.round(ruleNumber(world, one.years) * 12))) : ""; };
 const thereOn = (world, one, day) => { const days = daysThere(world, one), on = days ? beenOn(world, starOf(homeOf(one.id)), day) : ""; return on ? addGameDays(on, days) : ""; };
 const met = (world, one, day, says) => { const row = { on: day, what: "visit", id: one.id, says }; return { world: withRace(withKnown(withAge(world, (age) => told(age, row)), one.id, "met", day), one.id, day), row }; };
 

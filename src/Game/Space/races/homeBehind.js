@@ -1,6 +1,6 @@
 /*! Open Historia — what is behind those who speak to him, for the peoples with a found body © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A sky and what stands before it, in four rows one behind the other, each paler in the air between. One drawing for all of them; HOMES says how each people's looks: `kind` 0 a bazaar of domes and towers, 1 a wood of
-// great trees, 2 the inside of a ship with a window on the stars, 3 a city of straight towers, 4 a hive. (The Liss and the Hurn have their own: lissHome.js, hurnHome.js.)
+// great trees, 2 a hall of ribs with a window on the stars, 3 a city of straight towers, 4 a hive. (The Liss and the Hurn have their own: lissHome.js, hurnHome.js.)
 import { BackSide, Color, Group, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3 } from "three";
 import { NOISE } from "./tide.js";
 
@@ -13,11 +13,13 @@ export const HOMES = Object.freeze({
   green: home(1, "#7f9a5a", "#c8d6a0", "#2a3a1e", "#ffe9a8", "#fff2c4", { eye: { at: [0.12, 1.72, 3.3], to: [0, 1.5, 0] }, key: { colour: "#fff0cc", much: 2.8 }, rim: { colour: "#d8f0a8", much: 2.6 } }),
   violet: home(2, "#0c0e16", "#05060b", "#1a1c28", "#8fa8e8", "#c4d0f4", { eye: { at: [0.3, 1.72, 3.5], to: [0.28, 1.5, 0] }, key: { colour: "#dfe4f4", much: 2.6 }, rim: { colour: "#8f9ce8", much: 3.4 } }),
   ordin: home(3, "#8d989c", "#39444a", "#4a5256", "#eaf6ff", "#f4fbff", { eye: { at: [0.3, 1.8, 5.2], to: [0.3, 1.5, 0] }, key: { colour: "#f2f6f8", much: 2.6 }, rim: { colour: "#cfe6f0", much: 3 } }),
+  naiun: home(1, "#0e2c46", "#3f86a8", "#0c1a30", "#7cd8f5", "#a8e6f8", { leaves: ["#14283f", "#57639a"], eye: { at: [0.3, 1.95, 4.4], to: [0.1, 1.7, 0] }, key: { colour: "#cdeaf6", much: 2.4 }, rim: { colour: "#7cd8f5", much: 3.4 } }),
+  ouranth: home(2, "#6a5636", "#3a3444", "#4e4230", "#ffe2a0", "#fff8ea", { eye: { at: [0.3, 2.9, 6.6], to: [0.1, 2.5, 0] }, key: { colour: "#fff6e4", much: 2.4 }, rim: { colour: "#d9c8f6", much: 3 } }),
   thrum: home(4, "#1a0c08", "#080403", "#24140e", "#e2401c", "#ff7a3a", { eye: { at: [0.3, 1.7, 5.4], to: [0.35, 1.25, 0] }, key: { colour: "#ffc9a4", much: 2.4 }, rim: { colour: "#e2401c", much: 4 } }),
 });
 
-const shell = ({ kind, low, high, stands, light, sun }) => new Mesh(new SphereGeometry(60, 48, 32), new ShaderMaterial({ side: BackSide, depthWrite: false, defines: { KIND: kind }, uniforms: { low: { value: new Color(low) }, high: { value: new Color(high) }, stands: { value: new Color(stands) }, light: { value: new Color(light) }, sunny: { value: new Color(sun) }, way: { value: new Vector3(-0.46, 0.2, -0.87).normalize() } },
-  vertexShader: "varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec3 d; uniform vec3 low, high, stands, light, sunny, way; ${NOISE}
+const LEAVES = ["#40592f", "#7c9440"], shell = ({ kind, low, high, stands, light, sun, leaves = LEAVES }) => new Mesh(new SphereGeometry(60, 48, 32), new ShaderMaterial({ side: BackSide, depthWrite: false, defines: { KIND: kind }, uniforms: { shade: { value: new Color(leaves[0]) }, leaf: { value: new Color(leaves[1]) }, low: { value: new Color(low) }, high: { value: new Color(high) }, stands: { value: new Color(stands) }, light: { value: new Color(light) }, sunny: { value: new Color(sun) }, way: { value: new Vector3(-0.46, 0.2, -0.87).normalize() } },
+  vertexShader: "varying vec3 d; void main() { d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec3 d; uniform vec3 shade, leaf, low, high, stands, light, sunny, way; ${NOISE}
   float cl(vec3 p) { return wave_(p) * .5 + wave_(p * 2.03) * .25 + wave_(p * 4.1) * .13 + wave_(p * 8.3) * .07 + wave_(p * 16.) * .05; }
   float edge(float x, float w) { return smoothstep(-w, w, x); }
   // How far inside what stands there a point is (above 0: in it), in row k, and where on it: x across, 0 its middle, y up from its foot.
@@ -53,7 +55,7 @@ const shell = ({ kind, low, high, stands, light, sun }) => new Mesh(new SphereGe
       float k = float(i), far = k / 4.6; vec2 at; vec3 its; float on = in_(a + k * 2.37, h + .10 - .012 * k, k, at, its), inside = edge(on, .0016); if (inside <= 0.) continue;
       vec3 b = stands * (.5 + .9 * cl(vec3(at.x * 3. + k, h * 30., k))) * (.55 + .75 * smoothstep(.9, -.8, at.x) * (.4 + s)), mist = mix(low, sunny, .35 * pow(s, 3.)) * .9;
     #if KIND == 1
-      b = mix(b, mix(vec3(.05, .10, .03), vec3(.20, .30, .07), cl(vec3(a * 60., h * 60., k))) * (.6 + s), its.z);
+      b = mix(b, mix(shade, leaf, cl(vec3(a * 60., h * 60., k))) * (.6 + s), its.z);
     #else
       vec2 q = vec2(at.x * 4., h * (KIND == 0 ? 52. : 78.)), cell = floor(q), o = abs(fract(q) - .5); float lit = step(KIND == 0 ? .72 : .45, dice_(vec3(cell, k + its.x * 40.))) * smoothstep(.30, .22, o.x) * smoothstep(.34, .26, o.y) * step(abs(at.x), .86) * (KIND == 0 ? 1. - its.z : 1.);
       if (KIND == 0) b = mix(b, mix(vec3(.05, .13, .30), vec3(.42, .25, .09), step(.5, its.y)) * (.45 + 1.1 * smoothstep(.8, -.6, at.x)), its.z * .85);
