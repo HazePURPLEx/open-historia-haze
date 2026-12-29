@@ -143,6 +143,15 @@ const NEW_UPDATES = [
         "Land on the floor between the walls or up on the plain, and walk from one into the other.",
         "The sky is the colour of dust, and dust blows past you along the ground.",
         "Thornbushes as dark as iron grow there.",
+        "From your ship you see its dark towns along the edges of the canyons, and at night their lights.",
+      ],
+    }, {
+      title: "Stand on the shell of the Ouranth",
+      items: [
+        "The home of the Ouranth is a shell round a dim star that nobody finished. Once you have met them you can land on it.",
+        "You stand on dark metal plates as large as villages. The light of the star comes up through the gaps between them.",
+        "Where the work stopped you can fly down between the girders and set down on the deck below.",
+        "Ribs seven hundred metres high stand there in rows. Some meet as arches, most were never finished.",
       ],
     }, {
       title: "The glass world",
@@ -200,12 +209,26 @@ const NEW_UPDATES = [
         "Walk round them and look closely: real treads, seats, lamps and controls, with dust in the colour of the ground there.",
       ],
     }, {
+      title: "Rooms behind the windows",
+      items: [
+        "The windows of your cities on other worlds look into real rooms now: living rooms, kitchens, bedrooms and studies, with their furniture, plants and lamps.",
+        "Behind the glass of the towers and of the government building are offices and meeting rooms.",
+        "Walk past a window and the room turns with you. By day the light falls in from the street, and in the evening the lamps are on.",
+      ],
+    }, {
       title: "People walk like people",
       items: [
         "People in the cities, harbours and ships of space walk naturally now: the leg they stand on straightens, the heel comes down first, and the arms swing by their sides.",
         "They run like runners: a straight push from the back leg, the heels coming up behind, the arms bent and close to the body.",
         "Heavy people hold their hands clear of their hips, and when somebody stands about, their arms hang loose.",
         "Nobody loses their feet any more: wide trousers follow each leg, there is a leg under a long dress when somebody runs, and people stand on the raised paving by the towers, not in it.",
+      ],
+    }, {
+      title: "Cards and pages out of each other's way",
+      items: [
+        "Science, New on Earth has more room for its thirty names.",
+        "A card in space steps aside when a page like Science lies over it, and is back when you shut the page or move it away.",
+        "Closed the card beside the Earth or a planet? Press Space and it is back.",
       ],
     }],
   },
