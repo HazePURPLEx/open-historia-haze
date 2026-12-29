@@ -45,6 +45,9 @@ export const growing = (on, b, u, luck, plant) => {
   const at = [[-RACK, 0], [RACK, 0], [RACK, 0.44], [-RACK, 0.44]].map(([w, o]) => { const p = P(u + w, 0, o); return [p[0], p[2]]; }); b.hold(at); return { light: P(u, 2.2, 1.0) };
 };
 
+/** A white tray on feet with earth in it, for what grows beside a door. */
+export const tray = (on, u, o, luck) => { const { box } = on; for (const q of [-0.42, 0.42]) box(u + q, o, 0.05, 0.17, 0, 0.09, metal, DARK); box(u, o, 0.54, 0.22, 0.09, 0.40, panel, WHITE, { luck }); box(u, o, 0.50, 0.18, 0.40, 0.405, KIND.trodden, "#3d3128"); box(u, o, 0.545, 0.225, 0.30, 0.35, paint, ORANGE); };
+
 /** Two pipes the air comes through, from the ground to the roof, with a wheel to shut them and a dial. */
 export const airPipes = (on, b, u, high, luck) => {
   const { box, bar } = on; for (const [s, hex, r] of [[-0.15, WHITE, 0.105], [0.13, "#9aa0a4", 0.075]]) { bar([u + s, 0.16, 0.17], [u + s, high + 0.5, 0.17], r, panel, hex, { sides: 16 }); bar([u + s, 0, 0.17], [u + s, 0.16, 0.17], r + 0.035, metal, "#5b6064", { sides: 16 }); for (let y = 2.35; y < high; y += 2.4) { bar([u + s, y, 0.17], [u + s, y + 0.07, 0.17], r + 0.03, metal, "#6a7075", { sides: 16 }); box(u + s, 0.05, 0.03, 0.05, y + 0.1, y + 0.16, metal, DARK); } for (const y of [0.62, 1.95]) bar([u + s, y, 0.17], [u + s, y + 0.13, 0.17], r + 0.003, paint, s < 0 ? ORANGE : BLUE, { sides: 16 }); }
