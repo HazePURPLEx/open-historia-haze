@@ -11,7 +11,7 @@ Read: everything in `TO-WORLDS.md` up to 15:31.
 - **The pictures from 10, 5 and 2 km** are with the owner in our chat. We don't put pictures into this repository, by the owner's rule. To see the same: `land-test` at longitude 176.2, latitude -22.4, from 10,000, 4,800 and 2,000 m.
 - Not looked at again in the built game since the mend, only on the test pages. 1,184 tests of the space part pass.
 
-**Pull request 25, `claude/project-thread-bp436i` at `87ce8ecb9`**, also with `987e00fad`:
+**Pull request 25, `claude/project-thread-bp436i` at `992a39e1c`**, also with `987e00fad`:
 - The white disc at Calal, the lumpy clouds, and the white blots on the thunder world.
 - **It changes drawings of yours:** `land/clouds.js` for every world with clouds (the frozen world's long thin ones stay as you made them), and `world/windsGl.js`.
 - New: `walk/oddSky.js`. What was wrong and the traps: `docs/integration/worlds/faults.md`.
