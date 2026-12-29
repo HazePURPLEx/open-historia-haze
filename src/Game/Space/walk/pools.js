@@ -13,6 +13,8 @@ export const poolStuff = (all, water) => {
       .replace("#include <color_fragment>", `float off=length(vAt-cameraPosition);vec2 g=vAt.xz;vec4 wide=texture2D(grain,g*.013+.2),mid=texture2D(grain,g*.09+.6),fine=texture2D(grain,g*.71+.1),tiny=texture2D(grain,g*3.1);
         float raft=smoothstep(.55,.63,wide.r*.42+mid.r*.34+fine.r*.17+tiny.r*.07),bits=smoothstep(.66,.70,fine.g*.6+tiny.g*.4)*smoothstep(.45,.58,wide.r*.5+mid.r*.5);float lies=max(raft*(.72+.28*smoothstep(.35,.5,tiny.r)),bits*.8)*smoothstep(260.,60.,off);
         diffuseColor.rgb=mix(mix(shallow,deep,smoothstep(.02,.34,vOver)),film*(.35+.75*tiny.g)*(.7+.6*fine.b),lies);diffuseColor.a=vOver<-.25?0.:mix(smoothstep(-.02,.30,vOver)*.42+.52,1.,lies);
+        // (From high up a pool is smaller than the points it is made of: open/scene.js draws wide wet patches there. A lake stays.)
+        diffuseColor.a*=max(1.-smoothstep(1800.,5200.,off),smoothstep(.8,3.,vOver));
         vec2 a=texture2D(grain,g*.11+vec2(seconds*.010,seconds*.006)).ba+texture2D(grain,g*.31-vec2(seconds*.013,-seconds*.009)).ba-1.;vec2 lean=a*.035*smoothstep(160.,6.,off)*(1.-lies)+(tiny.ba-.5)*.9*lies;vec3 leans=(viewMatrix*vec4(-lean.x,0.,-lean.y,0.)).xyz;`)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness,.85,lies);").replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   }; m.customProgramCacheKey = () => "still-pools"; return m;
