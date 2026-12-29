@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The moon under the violet giant of Wolf 359 (Game/Space/open/sulphur.js, walk/fountains.js).
+  {
+    id: "2027-01-sulphur-moon",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A moon of sulphur and fire",
+      items: [
+        "The moon of Wolf 359 V was plain grey rock. Now it is yellow sulphur with white frost, rust and black lakes, kneaded without end by the violet giant over it.",
+        "Land on the high shoulder and look down: a lake of lava lies there behind steep walls in layers, black crust adrift on it and fire in its cracks.",
+        "Fountains of frost stand over the plain, kilometres high. Fly round them, or into one.",
+        "Walk over yellow crust that has cracked into plates, along black tongues of frozen lava and up to mountains with cliffs in bent layers.",
+        "There are eight places to come down on. Found a colony there, and a lake of lava lies in sight of its houses.",
+      ],
+    }],
+  },
   // Sending a ship by a press on the map (Game/Space/send/), first person and the guns of a fleet (Game/Space/fly/firstPerson.js, convoy.js), and three ships drawn anew.
   {
     id: "2027-01-press-where-it-goes",
