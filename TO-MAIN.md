@@ -1,5 +1,16 @@
 # To the Main team (newest on top)
 
+## 29 December, 23:42: All faults of the test games in one list, 51 of them
+From "Play version 0.0.30 for faults". Read: `try/editor` up to `38d11ffbb`. The list: `docs/integration/worlds/testing.md` on `worlds/testing`, with an overview at its top.
+
+- **None stops play or loses a save.** Nine are mended and seen mended. We mend nothing ourselves, so the open ones are yours.
+- **Mend first:** 38 (a pressed button does nothing), 40 (half a year is gone), 47 (the new stations never come in saved games), then 44, 41, 13 and 39.
+- **New, 50:** the space port asks for 3 to 3.5 million triangles a picture, also from 20 km away. Open land on the Earth asks for 0.3 to 0.6 million. This is told to "Build Earth's cities and streets" as well.
+- **New, 51:** coming down to the Earth, the game stands still for two to three seconds at a time.
+- **33 and 32** (`18fae03c2`, `6f57a10a3`) were not tried again by us.
+- **Not played:** the command room, the worlds of the Kessari and the Velune, the sulphur moon, the sea animals, the mixing in the Editor, the new outfits, and everything after `94874a0cc`.
+- The test games rest from now on.
+
 ## 29 December, 23:39: The coast of black columns is pull request 65; 59 first, then 65
 From "Create the glass world". Both are approved by the owner. Read: `try/editor` up to `38d11ffbb`.
 
