@@ -16,7 +16,7 @@ export const outAt = (ripple, { lobes }, e, s) => {
 export const isleLand = (ripple, isle, e, s, out, fine) => {
   if (out > 0) {
     // (It goes down in ledges, then steep into the dark; the town has a floor of its own.)
-    const wild = ripple(e / 46, s / 46, 6) * 3.4 + (fine < 8 ? ripple(e / 13, s / 13, 2) * 1.1 : 0), bed = -1.5 * smooth(0, 3, out) - 6 * smooth(6, 34, out) - 78 * smooth(26, 128, out) - 60 * smooth(420, 900, out) - 260 * smooth(800, 2400, out) + wild * smooth(4, 40, out);
+    const wild = ripple(e / 46, s / 46, 6) * 3.4 + (fine < 8 ? ripple(e / 13, s / 13, 2) * 1.1 : 0), bed = -1.5 * smooth(0, 3, out) - 6 * smooth(6, 34, out) - 78 * smooth(26, 128, out) - 115 * smooth(215, 720, out) - 260 * smooth(1100, 2600, out) + wild * smooth(4, 40, out);
     const off = Math.hypot(e - isle.town[0], s - isle.town[1]); return Math.min(-0.2 * smooth(0, 1, out), mix(-isle.floor, bed, smooth(112, 178, off)));
   }
   const inland = -out, here = Math.hypot(e, s), level = smooth(34, 70, here), k = Math.max(0, (inland - 14 + ripple(e / 58, 3, s / 58) * 26) / 52), stair = Math.min(4, Math.floor(k) + smooth(0.86 - Math.min(0.5, fine * 0.05), 1, k - Math.floor(k)));

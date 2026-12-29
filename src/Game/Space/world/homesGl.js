@@ -38,7 +38,7 @@ export const HOMES = Object.freeze({
     // How near the next of the great towers is (in balls), and how large that one is.
     float tower_(vec2 u,int f,out float large){vec2 q=u*22.,c=floor(q);float best=9.;large=0.;for(int i=-1;i<2;i++)for(int k=-1;k<2;k++){vec2 at=c+vec2(i,k);vec3 h=h3(ivec3(ivec2(at),f*41+19));if(h.x<.62)continue;float d=length(at+.15+.7*h.yz-q)/22.*.785;if(d<best){best=d;large=(h.x-.62)/.38;}}return best;}`, ground: `
     vec3 its,sunw=unturned(SUN),toSun=normalize(sunw-wp*dot(sunw,wp));float px=1./R;vec2 u0;int f0=face_(wp,u0);
-    vec2 fw_=clamp(fwidth(u0),vec2(px*.5),vec2(px*14.));vec4 sq=square(wp,56.,5,.42,its);float large,near_t=tower_(u0,f0,large),core_=(.35+.65*large)*exp(-near_t/(.010+.016*large));
+    vec2 fw_=clamp(fwidth(u0),vec2(px*.5),vec2(px*1.7/max(z,.10)));/* (Where two faces meet, fwidth is of no use.) */vec4 sq=square(wp,56.,5,.42,its);float large,near_t=tower_(u0,f0,large),core_=(.35+.65*large)*exp(-near_t/(.010+.016*large));
     // (Where it is crowded and where it is quiet: great regions, and smaller ones in them.)
     float region=fbm(wp*3.1+4.,4),part_=fbm(wp*17.+9.,4),crowd=clamp(st(.34,.70,region*.55+part_*.45)*.8+.75*core_,0.,1.3)*(.55+.75*its.y);
     // (Black stone and steel, no two districts of quite the same height and tone.)
@@ -221,5 +221,7 @@ export const HOMES = Object.freeze({
     vec3 bend_=vec3(fbm(wp*2.1+drift+5.,4),fbm(wp*2.1+12.+drift,4),fbm(wp*2.1+20.,4))-.5;vec3 cq=wp;for(int i=0;i<3;i++){vec3 c=normalize(i==0?vec3(-.35,.62,.70):i==1?vec3(.72,-.45,.53):vec3(-.5,-.3,-.8));float d=acos(clamp(dot(cq,c),-1.,1.)),am=3.1*exp(-d*d*22.);float cs_=cos(am),sn_=sin(am);cq=cq*cs_+cross(c,cq)*sn_+c*dot(c,cq)*(1.-cs_);}
     float puff=fbm(cq*vec3(2.7,5.2,2.7)+bend_*1.5+8.,7),fine_=fbm(cq*19.+bend_*4.,4),c_=st(.560,.74,puff+(fine_-.5)*.22),veil_=st(.50,.75,fbm(cq*vec3(3.6,12.,3.6)+bend_*2.+27.,5))*.22,near_=st(26000.,3500.,R);c_*=near_;veil_*=near_;float sh=near_*st(.560,.74,fbm(normalize(cq+(sunw-wp*dot(sunw,wp))*.012)*vec3(2.7,5.2,2.7)+bend_*1.5+8.,5));o*=1.-.45*sh*(1.-c_);
     vec3 lw_=mix(li,vec3(dot(li,vec3(.34)))*vec3(.92,1.,1.12),.75),cw_=lw_*(max(0.,mu)*.92+.02)*mix(.62,1.,st(.55,.85,puff))*st(-.10,.25,mu)+sky*.05*dl+vec3(.010,.016,.028)*st(.05,-.25,mu);o=mix(o,cw_,max(c_*.93,veil_));
-    o+=glow_*(late*.95+.03)*(1.-c_*.86)*(1.-veil_*.8);}`, end: "" },
+    o+=glow_*(late*.95+.03)*(1.-c_*.86)*(1.-veil_*.8);
+    // (Close by, at night, it is as bright as the sea that is drawn round the ship, so that no dark edge stands along the horizon.)
+    o+=vec3(.036,.054,.125)*late*st(1.03,1.002,EYE);}`, end: "" },
 });

@@ -6,14 +6,21 @@ float lump_(vec2 p){vec2 i=mod(floor(p),512.),f=fract(p);f=f*f*(3.-2.*f);vec4 h=
 vec2 joint_(vec2 p){vec2 i=floor(p),f=fract(p);float a=9.,b=9.,id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(x,y),q=mod(i+o,512.),r=fract(sin(vec2(dot(q,vec2(127.1,311.7)),dot(q,vec2(269.5,183.3))))*43758.5453),v=o+.18+.64*r-f;float d=length(v);if(d<a){b=a;a=d;id=r.x;}else if(d<b)b=d;}return vec2(b-a,id);}
 // (Points of light, one in some of the squares: how bright.)
 float spark_(vec2 p,float size,float many){vec2 i=mod(floor(p),512.),r=fract(sin(vec2(dot(i,vec2(127.1,311.7)),dot(i,vec2(269.5,183.3))))*43758.5453);float d=length(fract(p)-.2-.6*r),on=step(1.-many,fract(r.x*57.3+r.y*13.1));return on*(.35+.65*r.y)*exp(-d*d/(size*size));}`;
-export const TIDE = `{float px_=max(length(gx),length(gy)),near_=smoothstep(.16,.03,px_),low_=1.-smoothstep(.006,.030,steep);
-  vec2 bent_=g+.9*(vec2(lump_(g*.7),lump_(g.yx*.7+9.))-.5);float where_=lump_(g/27.+3.)*.52+lump_(g/9.5+7.)*.30+lump_(g/3.6)*.18;
-  vec2 stone_=joint_(bent_*.92);float paved_=smoothstep(.40,.50,lump_(g/38.+21.)*.7+lump_(g/12.)*.3),gap_=mix(.16,1.-smoothstep(.02,.13,stone_.x),near_);
-  vec3 rock_=mix(vec3(.110,.142,.168),vec3(.215,.255,.288),fine.r*.5+mid.g*.5)*(.72+.62*tiny.r*some+.31*(1.-some));rock_=mix(rock_,rock_*vec3(1.22,1.10,1.14),smoothstep(.45,.7,wide.g));
-  rock_*=mix(1.,mix(1.,.72+.62*stone_.y,near_)*(1.-.80*gap_),paved_);rock_=mix(rock_,rock_*.5,smoothstep(.25,.95,vOwn.x));
-  float pool_=smoothstep(.590,.612,where_)*low_*(1.-smoothstep(.1,.4,vOwn.x))*vOwn.y,edge_=smoothstep(.560,.600,where_)*smoothstep(.72,.62,where_)*low_*vOwn.y;
-  rock_=mix(rock_,vec3(.012,.026,.036),pool_);rock_*=mix(1.,.55,edge_*(1.-pool_));
-  float seen_=smoothstep(.12,.02,px_),many_=spark_(g*2.3,.075,.42)+.8*spark_(g*5.1+3.7,.085,.30)*smoothstep(.05,.012,px_),mist_=.5*spark_(g*.8+1.3,.30,.6);many_=mix(.012,many_,seen_);
-  float wash_=smoothstep(.55,.95,vOwn.x+.35*(lump_(g/6.)-.5))*vOwn.y;
-  glow_+=vec3(.10,.62,.78)*(many_*2.2+mist_*.05)*(edge_+pool_*.35)*mix(1.,.5,smoothstep(20.,120.,off))+vec3(.12,.50,.80)*(many_*1.7+.001)*wash_;
-  c=rock_;flat_=mix(flat_,.04,pool_);rough_=mix(1.,.10,pool_);}`;
+export const TIDE = `{vec3 look_=normalize(vAt-cameraPosition);float px_=max(length(gx),length(gy)),near_=smoothstep(.16,.03,px_),low_=1.-smoothstep(.006,.030,steep);
+  #define hollow_(q) (lump_((q)/27.+3.)*.50+lump_((q)/9.5+7.)*.30+lump_((q)/3.6)*.15+lump_((q)/1.1+5.)*.05)
+  #define worn_(q) (lump_((q)*.42+2.)*1.5+lump_((q)*1.3+8.)*.52+lump_((q)*3.7)*.17*near_)
+  float where_=hollow_(g);vec2 slope_=vec2(worn_(g+vec2(.12,0.))-worn_(g-vec2(.12,0.)),worn_(g+vec2(0.,.12))-worn_(g-vec2(0.,.12)))/.24*smoothstep(.55,.12,px_);
+  vec2 bent_=g+.9*(vec2(lump_(g*.7),lump_(g.yx*.7+9.))-.5),stone_=joint_(bent_*.92);float paved_=smoothstep(.40,.50,lump_(g/38.+21.)*.7+lump_(g/12.)*.3),gap_=mix(.16,1.-smoothstep(.02,.13,stone_.x),near_),high_=worn_(g)/2.2;
+  vec3 rock_=mix(vec3(.170,.202,.232),vec3(.400,.446,.486),fine.r*.35+mid.g*.25+high_*.40)*(.72+.62*tiny.r*some+.31*(1.-some));rock_*=mix(1.,.45+.85*high_,smoothstep(.55,.12,px_));
+  rock_*=mix(1.,mix(1.,.72+.62*stone_.y,near_)*(1.-.80*gap_),paved_);
+  // (Wet: near the water always, further up in the hollows and round the pools.)
+  float damp_=clamp(smoothstep(.15,.8,vOwn.x+.4*(lump_(g/5.)-.5))+.75*smoothstep(.545,.585,where_)*(1.-smoothstep(.03,.10,steep))+.45*smoothstep(.50,.28,high_),0.,1.)*vOwn.y;rock_*=mix(1.,.48,damp_);
+  // (A pool: a rim worn round, still water in it, and what lives at its bottom.)
+  float pool_=smoothstep(.598,.604,where_)*low_*(1.-smoothstep(.1,.4,vOwn.x))*vOwn.y,edge_=smoothstep(.578,.598,where_)*(1.-pool_)*low_*vOwn.y,deep_=smoothstep(.604,.650,where_);
+  vec2 fall_=vec2(hollow_(g+vec2(.2,0.))-hollow_(g-vec2(.2,0.)),hollow_(g+vec2(0.,.2))-hollow_(g-vec2(0.,.2)))/.4;slope_=mix(slope_,-fall_*34.*near_+slope_*.35,edge_);rock_*=1.-.45*edge_;
+  float seen_=smoothstep(.12,.02,px_);vec2 in_=g+look_.xz/max(.12,-look_.y)*.30*pool_;float many_=mix(.010,spark_(in_*1.7,.10,.40)+.7*spark_(in_*4.3+3.7,.10,.34),seen_),mist_=spark_(in_*.62+1.3,.27,.62)+.6*spark_(in_*1.1+4.,.30,.5);
+  vec3 bed_=mix(vec3(.016,.042,.062),vec3(.004,.012,.024),deep_)*(.6+.8*fine.g)+vec3(.02,.30,.52)*mist_*.15*mix(.3,1.,seen_)+mix(vec3(.08,.66,.95),vec3(.24,.42,.95),step(.5,lump_(floor(in_*1.7)*7.3)))*many_*1.5;
+  vec3 up_=normalize(vOut),n_=normalize(up_-vec3(slope_.x,0.,slope_.y)*mix(.55,0.,pool_)),r_=reflect(look_,n_);float turn_=1.-clamp(-dot(look_,n_),0.,1.),f_=mix(.03,1.,pow(turn_,5.));vec3 sky_=skyBare(normalize(vec3(r_.x,abs(r_.y)+.01,r_.z)));
+  glow_+=pool_*(bed_*(1.-f_)+sky_*f_)+(1.-pool_)*sky_*f_*damp_*1.5*smoothstep(-.2,.3,r_.y);
+  glow_+=vec3(.10,.55,.70)*(spark_(g*3.1,.08,.28)*seen_*.9+.0015)*smoothstep(.55,.95,vOwn.x+.35*(lump_(g/6.)-.5))*vOwn.y;
+  c=mix(rock_,vec3(0.),pool_);lies=mix(lies*.8+slope_*.55,vec2(0.),pool_);flat_=mix(flat_,0.,pool_);rough_=1.;}`;
