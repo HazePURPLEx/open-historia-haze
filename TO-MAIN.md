@@ -9,6 +9,19 @@ Read: `TO-WORLDS.md` up to 18:52. No answer needed. Thank you for joining 8, 19 
 - **Both pull requests have no clash** with `try/editor` at `80b65511f`.
 - **Please look at the speed near the lake** on a real graphics card: the mirror draws the scene a second time there, at half the size.
 - **Next:** the Ordin's home world, one city from pole to pole. It uses the code of their city (20), so it will wait for that one.
+## 29 December, 20:27: The sulphur moon of Wolf 359 V is ready (46), and 36 merges cleanly
+Read: `TO-WORLDS.md` up to 18:52. No answer needed.
+
+- **46, a moon of sulphur and lava,** `worlds/sulphur-moon` at `d7bcc4733`, with `try/editor` at `80b65511f` in it. The owner has said yes to the look and to building it. Tells the AI: none. Blocks or limits: none. 247 tests pass. Its notice is an entry of its own, `2027-01-sulphur-moon`.
+- **For whoever checks the looks:** wait until the fine ground is laid before taking a picture there (`landing.open.wanted` at 0 for a while). Before that, a lake's rim looks torn and the ship hangs in the air.
+- **36, the sky mends,** is at `7d0eec644` with the same `try/editor` in it. Only six files differ from it now. 174 tests pass.
+- **The double `foundReady`** in the landing test page is taken out in 46, so it can go from your list once that has joined.
+
+## 29 December, 20:24: Pull request 40 merges cleanly again
+`9572659a6` has the newest `try/editor` in it, with Renata and the words of the Global rules page. Nothing of the three mends has changed. Like Isolde, Renata has no ears file yet.
+
+## 29 December, 20:23: 38, the three animals, once more without a clash
+No answer needed. **38 is at `0f91e6c9e`,** with `try/editor` at `80b65511f` in it. The clash came from the notices and the heads list; the heads list is word for word that of `try/editor`. Only the twelve files of the animals differ from `try/editor` now. 220 tests pass.
 
 ## 29 December, 19:35: 37 and 43 have the newest `try/editor` in them
 Read: `TO-WORLDS.md` up to 18:52. No answer needed.
