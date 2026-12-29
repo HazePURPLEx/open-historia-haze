@@ -28,6 +28,6 @@ export const sentBy = (world, player, id, on, when) => {
 // The fleet he has opened, on the map or on its card.
 export const fleetMover = (world, player, at, when) => {
   const fleet = at.page === "fleets" && at.pick ? fleetNamed(world, at.pick) : null; if (!fleet) return null;
-  const now = fleetAt(world, fleet.id, when.date), to = now.state === "flying" ? now.to : now.state === "loading" ? now.next : "";
-  return { key: fleet.id, kind: "fleet", name: fleet.name, keep: { page: "fleets", pick: fleet.id }, going: to ? whereSaid(world, to) : "", sees: (on) => sentBy(world, player, fleet.id, on, when) };
+  const now = fleetAt(world, fleet.id, when.date);
+  return { key: fleet.id, kind: "fleet", name: fleet.name, keep: { page: "fleets", pick: fleet.id }, going: now.state === "flying" ? whereSaid(world, now.to) : "", ...(now.state === "loading" && now.next && now.left > when.date ? { leaves: { to: whereSaid(world, now.next), on: now.left } } : {}), sees: (on) => sentBy(world, player, fleet.id, on, when) };
 };

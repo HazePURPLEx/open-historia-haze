@@ -5,17 +5,20 @@ import { useLayoutEffect } from "react";
 import { sized } from "../../../runtime/interfaceSize.js";
 
 const styled = (one, how) => { if (one) Object.assign(one.style, how); };
-const GAP = 44, EDGE = 14, ABOVE = 46;
+const GAP = 44, EDGE = 14, ABOVE = 46, CLEAR = 12;
 // Where the card goes: `at` { x, y, r } on the screen, how large the card is, and the part of the screen it has [left, top, right, bottom]. Gives { left, top, line: { x, y, long } }, `long` below 0 where it stands to the left.
+// `name`: where the words under a fleet stand, [left, top, right, bottom]: never covered where there is room beside them.
 // `world`: the world a fleet lies beside, { x, y, r }. Its card stands on the fleet's far side from it, or under the fleet where there is no room, so that it doesn't cover the world.
-export const besideOf = ({ x, y, r, ships = null }, { wide, high }, [left, top, right, bottom], { gap = GAP, above = ABOVE, world: globe = null } = {}) => {
+export const besideOf = ({ x, y, r, ships = null, name = null }, { wide, high }, [left, top, right, bottom], { gap = GAP, above = ABOVE, world: globe = null } = {}) => {
   if (globe && x < globe.x && x + r + gap + wide > globe.x - globe.r) {
-    const from = (ships ? ships[0] : x - r) - 4, its = from - gap - wide, lineY = y - Math.min(r * 0.34, 74);
+    const from = Math.min(ships ? ships[0] : x - r, name ? name[0] : Infinity) - 4, its = from - gap - wide, lineY = y - Math.min(r * 0.34, 74);
     if (its >= left) return { left: its, top: Math.max(top, Math.min(bottom - high, lineY - above)), line: { x: from, y: lineY, long: -gap } };
-    return { left: Math.max(left, Math.min(right - wide, (ships ? (ships[0] + ships[2]) / 2 : x) - wide / 2)), top: Math.max(top, Math.min(bottom - high, ships ? ships[3] + gap / 2 : y + r)), line: { x, y, long: 0 } };
+    return { left: Math.max(left, Math.min(right - wide, (ships ? (ships[0] + ships[2]) / 2 : x) - wide / 2)), top: Math.max(top, Math.min(bottom - high, Math.max(ships ? ships[3] + gap / 2 : y + r, name ? name[3] + CLEAR : 0))), line: { x, y, long: 0 } };
   }
-  const up = Math.min(r * 0.34, 74), out = Math.sqrt(Math.max(0, r * r - up * up)), edge = x + out + 4, fits = edge + gap + wide <= right, back = x - out - 4, side = fits || back - gap - wide < left ? 1 : -1;
-  const from = side > 0 ? edge : back, at = Math.max(left, Math.min(right - wide, side > 0 ? from + gap : from - gap - wide)), lineY = y - up, its = Math.max(top, Math.min(bottom - high, lineY - above));
+  const up = Math.min(r * 0.34, 74), out = Math.sqrt(Math.max(0, r * r - up * up)), edge = x + out + 4, back = x - out - 4, after = Math.max(edge + gap, name ? name[2] + CLEAR : 0), before = Math.min(back - gap, name ? name[0] - CLEAR : Infinity) - wide, fits = after + wide <= right, side = fits || before < left ? 1 : -1;
+  const from = side > 0 ? edge : back, at = Math.max(left, Math.min(right - wide, side > 0 ? after : before)), lineY = y - up, its = Math.max(top, Math.min(bottom - high, lineY - above));
+  // (No room on either side of the words: under them, or over them.)
+  if (name && at < name[2] && at + wide > name[0] && its < name[3] && its + high > name[1]) { const low = name[3] + CLEAR; return { left: Math.max(left, Math.min(right - wide, x - wide / 2)), top: low + high <= bottom ? low : Math.max(top, Math.min(name[1], y - r) - CLEAR - high), line: { x, y, long: 0 } }; }
   return { left: at, top: its, line: { x: from, y: lineY, long: side > 0 ? at - from : at + wide - from } };
 };
 /** `head`: the words at the top left, which stand right of whatever page is open there; the card does too. `on`: whether the card stands beside something now; `what`: the fleet it is about, or "" for the world or land the map is at. */
@@ -30,7 +33,7 @@ export function useBeside({ card, line, zoom, box, head, on, what = "", right = 
       // (On the way there it is out of sight: what it is about isn't in the picture yet.)
       if (!spot || spot.moving) { if (was !== "away") { was = "away"; styled(its, { opacity: "0", pointerEvents: "none" }); styled(to, { opacity: "0" }); } return; }
       const least = Math.max(sized(EDGE), head?.current?.offsetLeft || 0);
-      const put = besideOf({ x: spot.x + from, y: spot.y, r: spot.r, ships: spot.ships && [spot.ships[0] + from, spot.ships[1], spot.ships[2] + from, spot.ships[3]] }, { wide: its.offsetWidth, high: its.offsetHeight }, [least, sized(56), window.innerWidth - right - sized(EDGE), window.innerHeight - sized(64)], { gap: sized(GAP), above: sized(ABOVE), world: near && !near.moving ? { ...near, x: near.x + from } : null }), now = [put.left, put.top, put.line.x, put.line.y].map(Math.round).join();
+      const put = besideOf({ x: spot.x + from, y: spot.y, r: spot.r, ships: spot.ships && [spot.ships[0] + from, spot.ships[1], spot.ships[2] + from, spot.ships[3]], name: spot.name && [spot.name[0] + from, spot.name[1], spot.name[2] + from, spot.name[3]] }, { wide: its.offsetWidth, high: its.offsetHeight }, [least, sized(56), window.innerWidth - right - sized(EDGE), window.innerHeight - sized(64)], { gap: sized(GAP), above: sized(ABOVE), world: near && !near.moving ? { ...near, x: near.x + from } : null }), now = [put.left, put.top, put.line.x, put.line.y].map(Math.round).join();
       if (now === was) return; was = now; styled(its, { opacity: "1", pointerEvents: "", translate: `${Math.round(put.left)}px ${Math.round(put.top)}px` });
       const long = Math.abs(put.line.long), seen = long > 3 && put.line.y > put.top + 6 && put.line.y < put.top + its.offsetHeight - 6; styled(to, { opacity: "1", width: `${Math.round(long)}px`, visibility: seen ? "" : "hidden", translate: `${Math.round(Math.min(put.line.x, put.line.x + put.line.long))}px ${Math.round(put.line.y)}px` });
     };

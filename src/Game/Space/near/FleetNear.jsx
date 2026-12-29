@@ -1,5 +1,5 @@
 /*! Open Historia — the small card of a fleet he has pressed on the map of space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// `to`: where it is still seen to fly to on the map, though it is there by the record. It is picked already: the next press on the map sends it (send/movers.js), and the line says so. The rest is the same orders as on its page (Fleets.jsx).
+// `to`: where it is still seen to fly to on the map, though it is there by the record. It is picked already: the next press on the map sends it (send/movers.js), and the line says so. While it is still seen flying, that alone is said of where it is. The rest is the same orders as on its page (Fleets.jsx).
 import React, { useState } from "react";
 import { fleetNamed, fleetsOf, shipsSaid, withOrder } from "../../../runtime/space/age/fleets.js";
 import { whereSaid } from "../../../runtime/space/age/roads.js";
@@ -16,7 +16,7 @@ export function FleetNear({ id, world, player, when, said, map, mover, would, to
     <p className="oh-near-says">{to ? `On its way to ${whereSaid(world, to)}` : fleetSaid(world, fleet, when.date)}</p>
     <Acts busy={said.busy} onAct={act} acts={[...(can ? [{ key: "steer", icon: "fly", label: steers ? "Back to your ship" : "Take control", on: picks }] : []), { key: "fight", icon: "fight", label: "Fight", off: lacks, on: open && begin === "fight" }, { key: "guard", icon: "shield", label: "Guard", off: lacks, on: open && begin === "guard" }, { key: "home", icon: "home", label: "Home", off: fleet.order?.do === "home" ? "It is on its way home" : "" }]} />
     {picks && can && !steers && <WhichShip fleet={fleet} onPick={(kind) => { setPicks(false); map.steer(id, kind); }} />}
-    {mover && <div className="oh-near-send"><SendLine mover={mover} its={would} error={said.error} /></div>}
+    {mover && <div className="oh-near-send"><SendLine mover={to ? { ...mover, going: "", leaves: null } : mover} its={would} error={said.error} /></div>}
     <More open={open} onPress={() => { setBegin(""); setOpen(!open); }} />
     {open && <Fleet near key={begin} begin={begin} {...{ fleet, world, player, when, said, map, onGone, onPeople }} fleets={fleetsOf(world)} />}
   </>;
