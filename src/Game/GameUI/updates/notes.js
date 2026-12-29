@@ -213,6 +213,13 @@ const NEW_UPDATES = [
         "Woods stand only on the tops of the hills.",
       ],
     }, {
+      title: "Inside the shell of ice",
+      items: [
+        "Once you have met the Hrogarn, the ice of their world is wound into one great shell, ridge upon ridge, and you see it from space.",
+        "You land inside a coil of ice three kilometres wide. Walk along its floor, between a round white slope and a cliff of old blue ice.",
+        "Fine ice in the air draws a ring of light round the sun.",
+      ],
+    }, {
       title: "The command room over the doors",
       items: [
         "Look up at the great window of your government: behind it there is a command room now, in place of the empty seats.",

@@ -74,7 +74,7 @@ export const throughOf = ({ skSpace, skShows }) => skShows.value + (1 - skShows.
  * Gives { beyond, sun: false } for createSky, `place()` to call whenever all.toSun has moved, and `second`: how the other sun lights the ground, or null.
  */
 export const createHeavens = (all, painted) => {
-  const { suns, air, bare } = painted.heavens; if (air?.evening !== undefined) Object.assign(all.evening.value, eveningOf({ sky: air }));
+  const { suns, air, bare } = painted.heavens; if (air?.ring) all.ring.value = air.ring; if (air?.evening !== undefined) Object.assign(all.evening.value, eveningOf({ sky: air }));
   if (air) { const low = new Color(air.low), high = new Color(air.high); all.dustLow.value.lerpColors(low.multiplyScalar(1.12), all.dustLow.value, air.ours); all.dustHigh.value.lerpColors(high.multiplyScalar(1.05), all.dustHigh.value, air.ours); all.airy.value.x *= air.ours; if (!air.ours) all.airy.value.y = 1; if (air.thick) { all.airy.value.z *= 3 - 2 * air.ours; all.airy.value.w *= air.ours; } if (air.haze) { all.airy.value.z *= air.haze; all.airy.value.w = air.cover; all.cloudLit.value.set(air.lit).multiplyScalar(1.5); all.cloudDim.value.set(air.dim).multiplyScalar(1.5); } } // (Haze without a gap in it, over the two of the Sun's.)
   if (bare) { all.airy.value.y = 1 - 0.985 * (1 - all.airy.value.x); all.airy.value.z *= all.airy.value.x; }
   const space = air?.evening === undefined ? Math.min(1, Math.max(0, (1 - all.airy.value.y) / 0.985)) : 0.5 + 0.3 * air.evening; // (As much of it as the air leaves.)
