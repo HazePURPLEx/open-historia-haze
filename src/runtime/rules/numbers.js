@@ -318,13 +318,21 @@ export const SPACE_BATTLES = Object.freeze([
   part("b-luck", 10, "Where you aren't there yourself the stronger side wins. Luck makes yours up to {n}% stronger or weaker."),
   part("b-mended", 30, "A warship of yours that is beaten is back in its fleet after {n} days.", { high: 9999 }),
   part("b-lets", 50, "With your own ship down you wake at the nearest place that lets you in: your own, or one of somebody who thinks {n} of 100 of you. Nothing is lost but what was in its hold.", { none: 0 }),
-  part("b-left", 2, "What is left of the ships you bring down is worth £{n} million for each point of their strength. A raider is 1, a gunboat 5, a warship 11, a flagship 40, and a Cruiser of yours 24.", { high: 99999 }),
+  part("b-left", 2, "What is left of the ships you bring down is worth £{n} million for each point of their strength. A raider is 1, a gunboat 5, a warship 11, a flagship 40, a Cruiser of yours 24, a turret 1 and a guard drone 0.5.", { high: 99999 }),
   much("b-alarm", 1, "You are warned a month before pirates come for a road that nobody guards, and time stops for it. Deleted, you never are.", { only: true }),
   part("b-raid", 8, "Pirates begin with a strength of {n}.", { high: 9999 }),
   part("b-year", 1, "Each year they are left alone adds {n} to it.", { high: 9999 }),
   part("b-more", 8, "Those who come after a base of theirs is taken have {n} more for each one you took.", { high: 9999 }),
   part("b-far", 30, "Those in the regions of the galaxy have {n} more.", { high: 9999 }),
-  part("b-base", 50, "They are {n}% stronger at their base.", { high: 9999 }),
+  part("b-base", 50, "They are {n}% stronger at their base, with its turrets and guard drones counted in, and have never fewer ships there than on a raid.", { high: 9999 }),
+  part("b-turrets", 4, "{n} turrets stand at their base. They turn and shoot by themselves, only at whoever fights those who own them and never at a guest.", { high: 40 }),
+  part("b-turret-reach", 4, "A turret reaches {n} kilometres,", { none: 0 }),
+  part("b-turret-harm", 6, "does {n} of harm with each shot, five shots in two seconds (the smallest ship you can fly holds 110, and as much shield),", { high: 9999 }),
+  part("b-turret-holds", 300, "and is shot to pieces after {n} of harm.", { none: 1, high: 99999 }),
+  part("b-drones", 4, "{n} guard drones fly round their base, by the same rule as the turrets.", { high: 60 }),
+  part("b-drone-far", 2.5, "They go no further than {n} kilometres from it,", { none: 0 }),
+  part("b-drone-harm", 0.95, "each shot of theirs does {n} of harm, four in a second,", { high: 9999 }),
+  part("b-drone-holds", 26, "and one is destroyed after {n} of harm.", { none: 1, high: 99999 }),
   part("b-hunted", 2, "A ship you are paid to bring down is a gunboat, with {n} small ships beside it.", { none: 0, high: 99 }),
   part("b-hurt", 12, "Ships of theirs that you brought down are missing for {n} months."),
 ]);
@@ -426,6 +434,22 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-liss-ended-years", 20, "They remember that for {n} years."),
   part("o-hurn-comes", 5, "The Hurn come to you in a warship {n} years after your first region of the galaxy. Deleted, only you can come to them.", never),
   part("o-hurn-home", 1, "If a ship of yours comes to the star of the Hurn first, you meet them there {n} days later, or on the same day if you come yourself. Deleted, only they can come to you.", never),
+  part("o-kessari-comes", 2, "The Kessari come to you in a merchant ship {n} years after your first region of the galaxy. Deleted, only you can come to them.", never),
+  part("o-kessari-home", 1, "If a ship of yours comes to the star of the Kessari first, you meet them there {n} days later, or on the same day if you come yourself. Deleted, only they can come to you.", never),
+  part("o-velune-comes", 3, "The Velune come to your brightest light {n} years after your first region of the galaxy. Deleted, only you can come to them.", never),
+  part("o-velune-home", 1, "If a ship of yours comes to the star of the Velune first, you meet them there {n} days later, or on the same day if you come yourself. Deleted, only they can come to you.", never),
+  part("o-green-comes", 4, "The green Liss come to you in a long green ship {n} years after your first region of the galaxy. Deleted, only you can come to them.", never),
+  part("o-green-home", 1, "If a ship of yours comes to the star of the green Liss first, you meet them there {n} days later, or on the same day if you come yourself. Deleted, only they can come to you.", never),
+  part("o-ennu-comes", 6, "The Ennu come to you in a ship nobody saw come {n} years after your first region of the galaxy. Deleted, you never meet them.", never),
+  part("o-violet-comes", 7, "The violet Liss come to you in a dark ship {n} years after your first region of the galaxy. Deleted, you never meet them.", never),
+  part("o-naiun-comes", 8, "The Naiun come to you {n} years after your first region of the galaxy. Deleted, only you can come to them.", never),
+  part("o-naiun-home", 1, "If a ship of yours comes to the star of the Naiun first, you meet them there {n} days later, or on the same day if you come yourself. Deleted, only they can come to you.", never),
+  part("o-ouranth-home", 1, "The Ouranth never come to you. If a ship of yours comes to their star, you meet them there {n} days later, or on the same day if you come yourself. Deleted, you never meet them.", never),
+  part("o-orrukai-comes", 10, "The Orrukai come to you with their book of contracts {n} years after your first region of the galaxy. Deleted, you never meet them.", never),
+  part("o-ordin-comes", 9, "The Ordin come to you in a grey ship {n} years after your first region of the galaxy. Deleted, only you can come to them.", never),
+  part("o-ordin-home", 1, "If a ship of yours comes to the star of the Ordin first, you meet them there {n} days later, or on the same day if you come yourself. Deleted, only they can come to you.", never),
+  part("o-thrum-comes", 11, "The Thrum come to you in a ship that has grown {n} years after your first region of the galaxy. Deleted, only you can come to them.", never),
+  part("o-thrum-home", 1, "If a ship of yours comes to the star of the Thrum first, you meet them there {n} days later, or on the same day if you come yourself. Deleted, only they can come to you.", never),
   part("o-hurn-start", 57, "Each house of the Hurn begins by standing {n} of 100 by whoever has their throne."),
   part("o-hurn-sworn", 40, "A house stands by the throne from {n} of 100."),
   part("o-hurn-half", 50, "The throne stands while houses with more than {n} of every 100 warships stand by it. Deleted, it never falls."),
@@ -507,7 +531,7 @@ export const SPACE_OTHERS = Object.freeze([
   // The young peoples (runtime/space/age/young.js, peoples.js).
   part("o-young-first", 2, "You meet the first of the thirty young peoples once you have {n} regions of the galaxy, wherever they are. Any other you meet when your people come to its region, or a ship of yours or you yourself to its star.", never),
   part("o-young-many", 30, "{n} young peoples live in the galaxy, of the thirty there are. Deleted, there are none.", { high: 30 }),
-  part("o-young-year", 2016, "They stand where they begin, from tools to the stars, on 1 January of the year {n}, and climb from there.", { none: 2016, high: 9999 }),
+  part("o-young-year", 2016, "They stand where they begin, from tools to the stars, on 1 January of the year {n}, and climb from there. The rulers of the other peoples, and what goes on among them, are counted from that day too.", { none: 2016, high: 9999 }),
   part("o-young-pace", 100, "The young peoples climb by themselves at {n} of 100 of their own pace, from tools to cities, machines, first flight and the stars.", { high: 10000 }),
   part("o-young-trade", 1.5, "One you trade with climbs {n} times as fast.", { none: 1 }),
   part("o-young-help", 3, "One you help climbs {n} times as fast.", { none: 1 }),
@@ -544,6 +568,7 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-far-ship-metal", 4, "Each warship they build takes {n} loads of metal.", { none: 0.01 }),
   part("o-far-builds", 15, "Each year they build {n} of every 100 warships they are short of."),
   part("o-far-spreads", 14, "About once in {n} years a great people goes on to a free region beside its own. Never one of yours, or one with the home of another. Deleted, none does.", { high: 1000 }),
+  part("o-far-middle", 44, "They go on to none of the {n} regions nearest the middle of the galaxy. Deleted, they may.", { high: 480 }),
   part("o-far-treaty", 12, "A treaty makes two of them think {n} of 100 better of each other."),
   part("o-far-trades", 6, "Trade makes whoever buys think {n} of 100 better of whoever sells."),
   part("o-far-hungry", 16, "After half a year short of something, a people thinks {n} of 100 worse of one that has enough of it."),
@@ -572,6 +597,7 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-far-waits", 10, "It fights {n} days after it comes."),
   part("o-far-rests", 3, "After a battle nobody sets off again for {n} months."),
   part("o-far-at-home", 15, "Whoever holds the star is {n}% stronger there."),
+  part("o-far-front", 12, "The Thrum and the Ordin fight at one star every {n} months, without an end, and neither gains a region by it. Deleted, they never do."),
   part("o-far-gives", 60, "Whoever has fewer than {n} of every 100 warships left that they began a war with, and would have to attack next, gives up."),
   part("o-far-longest", 5, "A war of theirs lasts {n} years at most. Whoever holds the star then keeps the region.", { none: 100 }),
   part("o-far-truce", 10, "After a war the two don't fight again for {n} years, and don't trade or sign anything either."),
@@ -581,6 +607,15 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-far-beside", 15, "Fight beside a great people in one of its battles, and it thinks {n} of 100 better of you."),
   part("o-far-against", 20, "The other side thinks {n} of 100 worse of you."),
   part("o-far-both", 10, "Both remember it for {n} years."),
+  part("o-far-word", 1, "Speak between two great peoples for a treaty or for peace, and each counts what it thinks of the other, and {n} point for every point it thinks of you over 50. Under 50 it counts against you."),
+  part("o-far-word-lost", 1, "For peace it also counts {n} point for each of 100 warships it has lost since the war began."),
+  part("o-far-word-from", 50, "Each says yes from {n} points. Both must."),
+  part("o-far-word-waits", 12, "You can speak between the same two again after {n} months."),
+  part("o-far-word-thanks", 8, "If they do as you asked, both think {n} of 100 better of you, for as long as they remember a battle with you in it."),
+  part("o-far-help", 1, "What they lack you can send them: {n} month's need of it. Deleted, you can't."),
+  part("o-far-help-worth", 6, "They think {n} of 100 better of you for it, for as long as they remember a battle with you in it."),
+  part("o-far-help-short", 8, "{n} points more if they went short of it."),
+  part("o-far-help-waits", 6, "You can send the same people something again after {n} months."),
 ]);
 // Space stations (runtime/space/age/stations.js).
 export const STATION_NUMBERS = Object.freeze([
@@ -634,6 +669,18 @@ export const SPACE_WAY = Object.freeze([
   part("w-rocket", 259, "When you fly there yourself, a rocket takes {n} days for 225 million km, about as far as Mars is.", { high: 9999 }),
   part("w-nuclear", 166, "When you fly there yourself, a nuclear engine takes {n} days for 225 million km.", { high: 9999 }),
 ]);
+// The player's powers up in space (runtime/powerSpace.js, space/age/teleport.js). A deleted limit doesn't hold any of them back.
+export const SPACE_POWERS = Object.freeze([
+  { id: "h-been", usual: 1, only: true, text: "A power takes you at once only to a world you have stood on before, or to the Earth. Deleted, it takes you to any world." },
+  { id: "h-ship", usual: 1, only: true, text: "Your own ship stays where it is when a power takes you somewhere at once. Deleted, it comes with you." },
+  { id: "h-loads", usual: 1, only: true, text: "Police still take what is banned out of your ship while you wear another face. Deleted, they don't look." },
+  part("h-police", 2, "With a power that brings luck, police look through your ship {n} times less often. Deleted, they never do.", { none: Infinity, high: 9999 }),
+  part("h-liked", 5, "With a power that makes peoples like you, a people thinks {n} of 100 better of you once you come to its star yourself."),
+  part("h-liked-low", 2, "With that power set lower than it goes, {n} of 100 better."),
+  part("h-liked-years", 5, "They think so for {n} years, and it counts once at a time. Deleted, it counts for good.", { high: 1000 }),
+  part("h-skill", 100, "With a power that flies or mends your ship, you count as somebody aboard with a skill of {n} of 100.", { none: 0 }),
+  part("h-lead", 15, "With a power that leads, fleets that fight beside you do {n}% more harm, unless an admiral of theirs does better."),
+]);
 // Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
 export const FAMILY = Object.freeze([
   { id: "f-on", usual: 1, only: true, text: "Your grown children, and those who come after them, live on by themselves as time passes, as the rules below say. What you or the story say of somebody always comes first." },
@@ -645,7 +692,7 @@ export const FAMILY = Object.freeze([
   part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
   part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

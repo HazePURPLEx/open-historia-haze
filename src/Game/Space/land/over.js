@@ -22,5 +22,5 @@ export const saidDown = (told) => {
   if (told.mode === "foot") return { hint: "", does: told.near ? "Climb in" : "" }; if (told.mode !== "ship") return { hint: "", does: "" };
   if (told.lost) return { hint: "You lost your ship", does: "" }; if (told.stage === "landed") return { hint: "Hold W to lift off", does: told.leave ? "Get out" : "" }; if (told.waits) return { hint: "The ground is being made ready", does: "" }; if (told.stage !== "air") return { hint: "", does: "" };
   if (told.forced) return { hint: "Pull up", does: "" };
-  if (told.land) return { hint: "", does: told.pad ? "Land on the pad" : "Land here" }; return { hint: told.low ? (told.water ? "You can't land on water" : "No room to land here") : "", does: "" };
+  if (told.land) return { hint: "", does: told.pad ? "Land on the pad" : "Land here" }; return { hint: told.low ? (told.water ? (told.lava ? "You can't land on lava" : "You can't land on water") : "No room to land here") : "", does: "" };
 };

@@ -30,8 +30,8 @@
   {"name": "quarter-farm", "year": 2028, "from": [112, 1.7, 100], "to": [95, 2, 40], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
   {"name": "quarter-water", "year": 2028, "from": [30, 1.7, 172], "to": [-10, 5, 110], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
   {"name": "quarter-power", "year": 2028, "from": [118, 1.7, -140], "to": [95, 3, -190], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
-  {"name": "quarter-lab", "year": 2028, "from": [-190, 1.7, 165], "to": [-205, 6, 115], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
-  {"name": "quarter-air", "year": 2028, "from": [-185, 1.7, -75], "to": [-215, 12, -122], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
+  {"name": "quarter-lab", "year": 2028, "from": [-214, 1.7, 170], "to": [-203, 7, 115], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
+  {"name": "quarter-air", "year": 2028, "from": [-252, 1.7, -78], "to": [-215, 11, -122], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
   {"name": "quarter-garrison", "year": 2028, "from": [330, 1.7, -22], "to": [305, 4, -70], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
-  {"name": "quarter-shipyard", "year": 2028, "from": [235, 1.7, -190], "to": [205, 14, -242], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900}
+  {"name": "quarter-shipyard", "year": 2028, "from": [160, 1.7, -212], "to": [205, 11, -245], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900}
 ]

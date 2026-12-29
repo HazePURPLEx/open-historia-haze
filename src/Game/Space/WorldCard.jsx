@@ -46,7 +46,7 @@ export function WorldCard({ at, ...more }) {
   if (isGone(more.world, place)) return <GoneCard key={place} {...shared} />;
   if (placeAt(place)?.moonship) return <MoonCard key={place} {...shared} />;
   if (place === NOVA) return <NovaCard at={at} {...more} />;
-  if (spot && landAt(place, spot)) return <LandCard key={`${place}:${spot}`} land={spot} {...shared} />;
+  if (spot && landAt(place, spot)) return <LandCard key={`${place}:${spot}`} land={spot} form={at.form} {...shared} />;
   return starOf(place) ? <StarWorld key={place} pick={at.pick || ""} form={at.form} {...shared} /> : <SunWorld key={place} pick={at.pick || ""} form={at.form} {...shared} />;
 }
 

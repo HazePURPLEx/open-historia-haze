@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import { fortuneOf } from "../../../runtime/space/purse.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { addsAlone, JOBS, riskOf, TASTES, thinks, turnsOf } from "../../../runtime/space/age/crew.js";
-import { ageNow, crewBy, crewGone, crewOf, forHire, helpOf, hiresAt, hisCrew, shipCalled, wagesOf, withCrewLetGo, withCrewMoved, withHired } from "../../../runtime/space/age/crewed.js";
+import { ageNow, crewBy, crewGone, crewOf, forHire, helpOf, hiresAt, hisCrew, shipCalled, wagesOf, canHeal, himAboard, withCrewHealed, withCrewLetGo, withCrewMoved, withHired } from "../../../runtime/space/age/crewed.js";
 import { computerNamed, NAME_MOST, withComputerNamed } from "../../../runtime/space/age/vesper.js";
 import { wordsFor } from "../../../runtime/space/age/names.js";
 import { flownShip, OWN_DESIGN, ownShips } from "../../../runtime/space/age/pilot.js";
@@ -13,6 +13,7 @@ import { Bar, signed, up } from "../people/bars.jsx";
 import { PersonFace } from "../people/PersonFace.jsx";
 import { daySaid, moneySaid } from "../spaceView.js";
 import { TalkAboard } from "./TalkAboard.jsx";
+import { shipWithHim } from "../../../runtime/space/age/shipStays.js";
 import { canWalkIn } from "./ofShip.js";
 import "./crew.css";
 
@@ -21,6 +22,7 @@ const monthSaid = (date) => daySaid(date).replace(/^\d+ /, ""), part = (times) =
 const ADDS = { turn: (much) => `Turns the ship ${much} quicker`, aim: (much) => `Its shots do ${much} more harm`, mend: (much) => `Mends the ship ${much} quicker`, heal: (much) => `The hurt get well ${much} quicker` };
 const WHY = { wins: "You won a fight", loses: "You lost a fight", hurt: "Was hurt in a fight", paid: "Paid on time", unpaid: "Wages not paid" }, GONE = { died: "Died", left: "Left you", robbed: "Robbed you and left", sold: "Told pirates of your ship", mutiny: "Took your ship", home: "Let go" };
 const whySaid = ({ key, name }) => (key === "died" ? `${name} died` : WHY[key] || up(TASTES[key] || key)), feels = (loyal) => (loyal < 25 ? "low" : loyal < 45 ? "" : "high");
+const listed = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]);
 const Named = ({ world, ship }) => <span data-no-translate={ship === OWN_DESIGN ? undefined : ""}>{shipCalled(world, ship)}</span>;
 const Tastes = ({ one }) => <><div className="oh-space-line"><span>Likes</span><b>{one.likes.map((key) => TASTES[key]).join(", ")}</b></div><div className="oh-space-line"><span>Can&apos;t stand</span><b>{TASTES[one.hates]}</b></div></>;
 
@@ -68,12 +70,13 @@ function Rows({ all, world, when, said, onPick }) {
 }
 
 function Ship({ ship, world, when, said, onPick, map }) {
-  const crew = crewOf(world, ship.id), adds = helpOf(world, ship.id), all = ["turn", "aim", "mend", "heal"].filter((key) => adds[key] > 1);
+  const crew = crewOf(world, ship.id), you = himAboard(world, ship.id), adds = helpOf(world, ship.id), all = ["turn", "aim", "mend", "heal"].filter((key) => adds[key] > 1);
   return <article>
     <small><Named world={world} ship={ship.id} /></small>
     {crew.length ? <Rows all={crew} {...{ world, when, said, onPick }} /> : <p>Nobody works on it yet. You fly it alone.</p>}
-    {crew.length > 1 && all.length > 0 && <><h4>Together</h4>{all.map((key) => <p key={key}>{ADDS[key](part(adds[key]))}</p>)}</>}
-    {canWalkIn(world, ship.kind) && <button type="button" className="oh-space-go" onClick={() => map.board(ship.id)}>Walk aboard</button>}
+    {you.length > 0 && <p>{`By your powers you count as a ${listed(you.map(({ job }) => JOBS[job].name.toLowerCase()))} too, with a skill of ${you[0].skill}.`}</p>}
+    {(crew.length > 1 || you.length > 0) && all.length > 0 && <><h4>Together</h4>{all.map((key) => <p key={key}>{ADDS[key](part(adds[key]))}</p>)}</>}
+    {canWalkIn(world, ship.kind) && shipWithHim(world, when.date) && <button type="button" className="oh-space-go" onClick={() => map.board(ship.id)}>Walk aboard</button>}
     <button type="button" className="oh-space-go" data-quiet={canWalkIn(world, ship.kind) ? "" : undefined} onClick={() => onPick(`${HIRE_PICK}${ship.id}`)}>Hire somebody</button>
   </article>;
 }
@@ -111,6 +114,7 @@ function CrewPerson({ one, world, when, said, onPick }) {
     </article>
     <article>
       {one.ship && <button type="button" className="oh-space-go" onClick={() => setTalks(true)}>Talk to {words.ob}</button>}
+      {canHeal(world, one) && <button type="button" className="oh-space-go" data-quiet={one.ship ? "" : undefined} disabled={said.busy} onClick={() => void said.write((was) => withCrewHealed(was, one.id, when))}>Heal {words.ob}</button>}
       {others.map(({ id }) => <button type="button" className="oh-win-row" key={id} disabled={said.busy} onClick={() => void said.write((was) => withCrewMoved(was, one.id, id, when))}><Named world={world} ship={id} /><em>Move {words.ob} there</em></button>)}
       {sure ? <><p>{`${up(words.sub)} goes home for good.`}</p>
         <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withCrewLetGo(was, one.id, when), () => onPick(""))}>Yes, let {words.ob} go</button>

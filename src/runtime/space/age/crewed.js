@@ -21,7 +21,8 @@ import { OWN_DESIGN } from "./design.js";
 import { everAboard, everNamed, namesIn, tidyName } from "./named.js";
 import { familyFrom, townOf } from "./officers.js";
 import { isYou, partyRef } from "./parties.js";
-import { fliesRound, flownShip, ownShips, shipNamed } from "./pilot.js";
+import { fliesRound, flownShip, ownShips, shipIsAt, shipNamed } from "./pilot.js";
+import { spacePower } from "../../powerSpace.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
 
 const list = (value) => (Array.isArray(value) ? value : []), fold = (value) => String(value ?? "").trim().toLowerCase(), month1 = (date) => `${date.slice(0, -2)}01`, nextMonth = (from) => month1(addGameDays(month1(from), 32));
@@ -38,7 +39,12 @@ export const hisCrew = (world) => everAboard(world).filter(({ left }) => !left).
 export const crewGone = (world) => everAboard(world).filter(({ left }) => left).map(flat).reverse();
 export const crewBy = (world, id) => { const row = everAboard(world).find((one) => one.id === id && !one.left); return row ? flat(row) : null; };
 /** What a ship's crew adds: { turn, aim, mend, heal }, how many times as much, 1 and up. All a flight, a fight or a job asks of them. */
-export const helpOf = (world, ship) => addsOf(world, crewOf(world, ship).map((one) => ({ ...one, end: "" })));
+export const helpOf = (world, ship) => addsOf(world, [...crewOf(world, ship).map((one) => ({ ...one, end: "" })), ...himAboard(world, ship)]);
+/** What the player is aboard the ship they fly, by powers of theirs (powerSpace.js): rows as crew.js counts them, one for each job. */
+export const himAboard = (world, ship) => {
+  if (!ship || flownShip(world)?.id !== ship) return []; const skill = Math.min(100, ruleNumber(world, "h-skill")); if (!skill) return [];
+  return [...(spacePower(world, "fly") ? ["pilot", "gunner"] : []), ...(spacePower(world, "mend") ? ["engineer"] : [])].map((job) => ({ id: "you", job, skill, end: "" }));
+};
 /** What the wages of all of them come to in a month. */
 export const wagesOf = (world) => hisCrew(world).reduce((sum, one) => sum + one.pay, 0);
 /** What a ship is called: one the player flies, or one of `age.vessels`. */
@@ -63,6 +69,9 @@ export const withHired = (world, ship, one, { date }) => {
 const change = (world, id, to, date = "") => withAgeOn(world, date, (age) => ({ names: namesIn(age).map((one) => tidyName(one.id === id ? { ...one, ...to(one) } : one)) }));
 /** They move to another ship of the player's. */
 export const withCrewMoved = (world, id, ship, { date }) => (crewBy(world, id) && ownShips(world).some((one) => one.id === ship) ? { world: change(world, id, (one) => ({ crew: { ...one.crew, ship } }), date) } : { world, problem: "They can't go there." });
+/** Whether a power of the player's makes somebody hurt well again (powerSpace.js), and doing it: { world } or { world, problem }. */
+export const canHeal = (world, one) => Boolean(one?.hurt && spacePower(world, "heal"));
+export const withCrewHealed = (world, id, { date }) => { const one = crewBy(world, id); return !canHeal(world, one) ? { world, problem: one ? "They aren't hurt." : "They have gone already." } : { world: change(world, id, (row) => ({ crew: { ...row.crew, hurt: 0 } }), date) }; };
 /** The player lets one of them go. */
 export const withCrewLetGo = (world, id, { date }) => (crewBy(world, id) ? { world: change(world, id, () => ({ left: { on: date, how: "home", fleet: "" } }), date) } : { world, problem: "They have gone already." });
 
@@ -104,7 +113,7 @@ const isWaiting = (age) => { const crew = namesIn(age).filter((one) => one.crew 
 // They have taken a ship of the player's: from then on it is one of `age.vessels`, theirs, with them aboard and whatever was in its hold.
 const withShipTaken = (world, ship, crew, date) => {
   const id = newAgeId(world, "vessel"), { pilot, vessels } = ageOf(world), own = ownShips(world).find((one) => one.id === ship), ids = new Set(crew.map((one) => one.id)), flown = flownShip(world)?.id === ship, rest = pilot.ships.filter((one) => one.id !== ship), { hold = [], ...more } = pilot;
-  const row = { id, name: shipCalled(world, ship), kind: own.kind, party: partyRef("person", crew[0].id), lead: crew[0].id, at: fliesRound(world, date) || "earth", state: "flying", hold: flown ? list(hold) : [], since: date };
+  const row = { id, name: shipCalled(world, ship), kind: own.kind, party: partyRef("person", crew[0].id), lead: crew[0].id, at: shipIsAt(world, date) || "earth", state: "flying", hold: flown ? list(hold) : [], since: date };
   return withAge(world, (age) => ({
     vessels: [...list(vessels), row], pilot: { ...more, ...(flown || !list(hold).length ? {} : { hold }), ships: rest, flies: flown ? rest[0]?.id || "" : pilot.flies },
     // (Whoever didn't go with them has no ship now.)
