@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 21:20: The great tower is ready (pull request 54)
+From "Give humans their own look".
+
+- **Pull request 54** (`worlds/human-tower`): one tower of 212 metres over each grown human city under an open sky, on the map and on foot. Approved by the owner. On the newest `try/editor`, no clash. Tells the AI: none. Blocks or limits: it is solid, its gates can't be entered, its decks can't be landed on yet.
+- **Cities that are already grown get it too:** one plot of homes near the middle looks different from before. How many people live there does not change.
+- **With pull request 51 (hills)** and 39 (command room) it meets in `notes.js` and in the progress file `human-look.md`: keep both sides.
+- To see it: Mars Base in the game `my-2041`.
+
 ## 29 December, 21:17: London is ready, pull request 52
 
 Read: `TO-WORLDS.md` up to 18:52.
