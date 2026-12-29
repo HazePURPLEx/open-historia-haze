@@ -4,7 +4,7 @@
 // back wall, a floor, a lit ceiling, a blind. Nothing stands there.
 import { CustomBlending, DataTexture, DoubleSide, FrontSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, RepeatWrapping, RGBAFormat } from "three";
 import { NOISE, noiseNumbers } from "../ground/numbers.js";
-import { HOME } from "../human/homeRooms.js";
+import { HOME, homeRooms, homeRoomsReady } from "../human/homeRooms.js";
 import { SURFACES, surfaces, surfacesReady } from "../human/surfaces.js";
 import { FAR, SKY } from "./air.js";
 import { FLOOR, GROUND_FLOOR } from "./plan.js";
@@ -47,7 +47,7 @@ else{for(int n=0;n<5;n++){float k=float(n),y=tall*(.22+.14*k)+.05*tall*sin(p.x*(
 return c;}
 `;
 const BODY = (more, chips = 1) => `
-float k=floor(vStuff.x+.5),coat=step(abs(k-16.),.5);if(coat>.5)k=3.;float luck=floor(vStuff.y*4096.+.5)/4096.;vec2 q=vStuff.zw;vec3 N=normalize(vOut);if(!gl_FrontFacing)N=-N;vec3 look=vAt-cameraPosition;float off=length(look);look/=off;
+float k=floor(vStuff.x+.5),office=step(abs(k-103.),.5)+step(abs(k-116.),.5);k-=100.*office;float coat=step(abs(k-16.),.5);if(coat>.5)k=3.;float luck=floor(vStuff.y*4096.+.5)/4096.;vec2 q=vStuff.zw;vec3 N=normalize(vOut);if(!gl_FrontFacing)N=-N;vec3 look=vAt-cameraPosition;float off=length(look);look/=off;
 vec3 an=abs(N);vec2 g=an.y>max(an.x,an.z)?vAt.xz:an.x>an.z?vec2(vAt.z,vAt.y):vec2(vAt.x,vAt.y);vec3 gu=an.y>max(an.x,an.z)?vec3(1.,0.,0.):an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.),gv=an.y>max(an.x,an.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
 vec4 fine=texture2D(grain,g*.55),mid=texture2D(grain,g*.085+.37),wide=texture2D(grain,g*.013+.11);
 vec3 c=vTint;float rough_=.8,metal_=0.,glass_=0.,bump_=.0;vec2 lean=vec2(0.);vec3 glow=vec3(0.);float close=smoothstep(60.,8.,off);
@@ -68,7 +68,7 @@ else if(k==3.||k==4.||k==11.){
     // (Rain and washing leave their marks under the sills, and feet and wheels along the foot of the wall.)
     float under=smoothstep(lo.x-.12,lo.x+.1,p.x)*smoothstep(up.x+.12,up.x-.1,p.x)*smoothstep(lo.y-1.5,lo.y,p.y)*step(p.y,lo.y+.02);float run=smoothstep(.42,.72,texture2D(grain,vec2(g.x*1.7,g.y*.05+luck)).r);c*=1.-.42*under*run;float foot=low*smoothstep(1.25,.05,q.y+.7*(mid.r-.5)+.35*(fine.g-.5));c=mix(c,mix(c*vec3(.56,.50,.45),soil*.85,.75*dusted),foot*mix(.75,.88,dusted));c*=1.-.22*smoothstep(.55,.8,texture2D(grain,vec2(g.x*.5,g.y*.02+luck*3.)).r)*smoothstep(1.4,.0,hi-p.y);}}}
  else{float m=k==11.?3.:1.5;float bar=max(line(mod(p.x+m*.5,m)-m*.5,k==11.?.045:.035),max(line(p.y-.02,.05),line(p.y-(k==11.?3.5:.95),.02)));if(bar>.5){open_=0.;c=vec3(.07,.075,.08);rough_=.4;metal_=.5;}if(k==3.&&p.y>hi-.42){open_=0.;c=mix(vTint*.55,vec3(.06,.075,.085),.55);rough_=.25;}}
- if(open_>.5){glass_=1.;rough_=.05;float far_=k==11.?smoothstep(.06,.30,max(fwidth(p.x),fwidth(p.y))):smoothstep(.10,.5,max(fwidth(p.x),fwidth(p.y)));vec3 in_=vec3(0.);if(far_<1.){in_=k==11.?shop(at,vec3(cell,9.),d,dice(id+luck*91.)):k==4.?home(at,vec3(cell,5.2),d,r):room(at,vec3(cell,5.5),d,r);if(k==3.&&r>.74)in_=mix(in_,vec3(.72,.69,.63)*indoors*1.1,step(hi*(1.-(r-.74)*2.6),at.y)*.92);}
+ if(open_>.5){glass_=1.;rough_=.05;float far_=k==11.?smoothstep(.06,.30,max(fwidth(p.x),fwidth(p.y))):smoothstep(.10,.5,max(fwidth(p.x),fwidth(p.y)));vec3 in_=vec3(0.);if(far_<1.){in_=k==11.?shop(at,vec3(cell,9.),d,dice(id+luck*91.)):k==4.?home(at,vec3(cell,5.2),d,r,0.):office>.5?home(at,vec3(cell,5.5),d,r,1.):room(at,vec3(cell,5.5),d,r);if(k==3.&&r>.74)in_=mix(in_,vec3(.72,.69,.63)*indoors*1.1,step(hi*(1.-(r-.74)*2.6),at.y)*.92);}
   in_=mix(in_,k==11.?vec3(.19,.155,.12):vec3(.17,.17,.17)*indoors+lamps*step(k==4.?.46:.6,r)*vec3(.36,.26,.15)*(k==4.?1.7:1.),far_);glow=in_*mix(vec3(.80,.90,.88),vTint*1.7,coat*(1.-min(1.,lamps*1.4)));c=vec3(.0);lean=(texture2D(grain,id*.37+q*.018).ba-.5)*.035;}}
 else if(k==5.){vec2 p=g/vec2(.6,.3);p.x+=.5*mod(floor(p.y),2.);vec2 id=floor(p),f=fract(p);float j=max(line(f.x-.5,.494),0.);j=1.-min(smoothstep(0.,.02+fwidth(p.x),min(f.x,1.-f.x)),smoothstep(0.,.035+fwidth(p.y),min(f.y,1.-f.y)));j*=smoothstep(45.,10.,off);c*=.86+.22*dice(id)+.20*(mid.r-.5)+.14*(wide.r-.5);c*=1.-.45*j;float dark_=max(step(mod(id.y,28.),.5),step(mod(g.x+.15,8.4),.3));c*=1.-.34*dark_;rough_=.66+.25*fine.r-.18*smoothstep(.55,.7,wide.g);bump_=.14;
  if(worn>.5){vec3 was=vTint*(.86+.20*(mid.r-.5)+.14*(wide.r-.5)+.1);worked(g,3.,1.8);vec2 st=g/vec2(.6,.3);st.x+=.5*mod(floor(st.y),2.);float own=dice(floor(st)+7.);c=was*mix(vec3(1.),skin,.95)*(.88+.24*own);lean+=lies*.8;rough_=clamp(dull-.22*smoothstep(.50,.72,wide.g),.35,1.);bump_=.05;
@@ -106,9 +106,9 @@ export const RIM = "uniform vec2 rim;float within(vec3 at){return 1.-smoothstep(
 export const OVER = { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, premultipliedAlpha: true };
 /** `extra`: another world's own kinds: { key, head (GLSL before main), kinds (GLSL that goes on after the last kind), seen (what stands in for seenFar), chips (how much of its paint has come off: 1 as out in the street) }. */
 export const createStuff = (all, { both = false, open = false, extra = null, rim = null } = {}) => {
-  surfacesReady(); const m = new MeshStandardMaterial({ side: both ? DoubleSide : FrontSide, ...(rim ? OVER : {}) });
+  surfacesReady(); homeRoomsReady(); const m = new MeshStandardMaterial({ side: both ? DoubleSide : FrontSide, ...(rim ? OVER : {}) });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, all, surfaces);
+    Object.assign(s.uniforms, all, surfaces, homeRooms);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tint;attribute vec4 stuff;varying vec3 vAt;varying vec3 vOut;varying vec4 vStuff;varying vec3 vTint;")
       .replace("#include <project_vertex>", "#include <project_vertex>\n{vec4 q=vec4(transformed,1.);vec3 n=objectNormal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;n=mat3(instanceMatrix)*n;\n#endif\nvAt=(modelMatrix*q).xyz;vOut=normalize(mat3(modelMatrix)*n);vStuff=stuff;vTint=tint;\n#ifdef USE_INSTANCING_COLOR\nvTint*=instanceColor;\n#endif\n}");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${HEAD}${extra?.head || ""}`).replace("#include <color_fragment>", BODY(extra?.kinds || "", extra?.chips))
