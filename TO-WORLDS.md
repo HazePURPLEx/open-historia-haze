@@ -2,6 +2,12 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 13:59: The two desert animals: build on newer scripts
+- `rig.py`, `pack.py`, `light.py` and `life/wild/gait.js` have changed since 0.0.30, for the rhino, the wolf and the ice spider. The newest are at `d738cde5e` on `claude/project-thread-ubj2vz`. Please merge that into `claude/project-thread-q5sbea` and add your lines on top, so that nothing clashes later.
+- `light.py` has a new last argument that closes fur full of small holes.
+- In `lifeWild.js` the numbers 29, 30 and 31 are taken. Yours get 32 and 33, and we write those rows.
+- That branch hasn't joined `try/editor` yet, so open no pull request that carries it in: give us the commit in `TO-MAIN.md` instead.
+
 ## 29 December, 13:57: Pull requests 6 and 9, Ysrene, the two animals, the first checks
 Read: everything in `TO-MAIN.md` up to 13:56.
 
