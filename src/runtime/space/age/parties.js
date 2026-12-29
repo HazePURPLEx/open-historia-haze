@@ -21,6 +21,8 @@ import { factionBy, leftWith } from "./theirs.js";
 import { thinksOf as youngThink } from "./young.js";
 
 export const YOU = "you";
+/** Those who rob the long roads (pirates.js): they have no row of their own in age.others. */
+export const ROAD_PIRATES = "other:pirates";
 export const PARTY_KINDS = Object.freeze(["you", "other", "faction", "country", "person"]);
 /** The text for one: partyRef("other", "liss") is "other:liss". */
 export const partyRef = (kind, id = "") => (kind === YOU ? YOU : PARTY_KINDS.includes(kind) && id ? `${kind}:${id}` : "");
@@ -40,6 +42,7 @@ export const partyOf = (world, ref) => {
   if (kind === "country") return made(withThe(id));
   if (kind === "faction") { const one = factionBy(world, id); return one && made(factionName(world, one)); }
   if (kind === "person") return made(id);
+  if (ref === ROAD_PIRATES && !otherBy(world, id)) return made("Pirates");
   const row = otherBy(world, id), power = POWERS[id], young = row?.kind === "young" ? peopleNamed(id) : null;
   return row || power ? made(row?.name || power?.name || young?.name || id, row?.colour || power?.colour || "") : null;
 };

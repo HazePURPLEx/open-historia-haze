@@ -7,17 +7,20 @@ import {
   AmbientLight, BufferAttribute, BufferGeometry, Color, CustomToneMapping, DataTexture, DirectionalLight, DoubleSide, DynamicDrawUsage, Group, HalfFloatType, HemisphereLight, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter,
   Matrix4, Mesh, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Points, Quaternion, Raycaster, RedFormat, RepeatWrapping, RGFormat, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer, DataUtils,
 } from "three";
+import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { cellOf, middleOf, plotNear, PLOTS_MOST } from "../../../runtime/space/age/plots.js";
 import { districtGeometry, parkTrees } from "./buildings.js";
 import { flagOn } from "./flag.js";
 import { DOMED, DUG } from "./kinds.js";
-import { quartersOf } from "./houses.js";
+import { treesOnGreen } from "./greenTown.js";
+import { isGreen, quartersOf } from "./houses.js";
 import { coldOf, domeOf, EDGE, hash, heightOn, landNet, MIDDLE, mix, PAD, seaOf, SIZE, step, tallOf, treeNow, treeSpots } from "./land.js";
 import { laidOut } from "./laidOut.js";
 import { markShape } from "./marks.js";
 import { SHORES } from "./novaLand.js";
 import { iceAt, iceLeft, LOOKS } from "./near.js";
 import { NOISE, REACH, spotRows, WIDE } from "./numbers.js";
+import { claysOf } from "../human/tones.js";
 import { soilOf } from "./soils.js";
 
 const rgb = (hex) => new Color(hex);
@@ -109,7 +112,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.toneMapping = CustomToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = PCFShadowMap; renderer.info.autoReset = false;
   let gone = false, resting = false, drawn = false; const breathe = () => new Promise((done) => { setTimeout(done); });
   await breathe();
-  const spots = spotRows(net.spots), soil = soilOf(place, home), scene = new Scene(), camera = new PerspectiveCamera(24, 1, 1, 160), sun = new DirectionalLight(0xffffff, Math.PI), dome = new HemisphereLight(0xffffff, 0xffffff, Math.PI), fill = new AmbientLight(0xffffff, Math.PI);
+  const spots = spotRows(net.spots), soil = soilOf(place, home), clays = claysOf(soil), scene = new Scene(), camera = new PerspectiveCamera(24, 1, 1, 160), sun = new DirectionalLight(0xffffff, Math.PI), dome = new HemisphereLight(0xffffff, 0xffffff, Math.PI), fill = new AmbientLight(0xffffff, Math.PI);
   const toSun = new Vector3(Math.cos((143 * Math.PI) / 180) * Math.cos((37 * Math.PI) / 180), Math.sin((37 * Math.PI) / 180), Math.sin((143 * Math.PI) / 180) * Math.cos((37 * Math.PI) / 180));
   sun.position.copy(toSun).multiplyScalar(40); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 10, far: 70 }); sun.shadow.mapSize.set(fine ? 4096 : 2048, fine ? 4096 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.018; sun.shadow.intensity = 0.94;
   scene.add(sun, sun.target, dome, fill);
@@ -159,6 +162,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const plant = () => {
     const sea = seaOf(bars), most = STEPS[stepNow].trees, taken = new Set(shown.plots.map((one) => one.at)); let n = 0;
     const put = (x, y, z, r, high, kind, mixed) => { matrix.compose(where.set(x, y, z), turn.setFromAxisAngle(UP, mixed * 6.3), big.set(r, high, r)); woods.setMatrixAt(n, matrix); if (kind > 0.35) leafy.copy(LEAF[0]).lerp(LEAF[1], mixed); else leafy.copy(LEAF[2]); woods.setColorAt(n, leafy); n += 1; };
+    for (const { at, up, green } of built.values()) if (green && up) { const mid = spotOf(at); for (const { x, z, r } of treesOnGreen(at)) { if (n >= most) break; put(mid.x + (x / 70) * SIZE, PAD + (r / 70) * SIZE * 1.2, mid.z + (z / 70) * SIZE, (r / 70) * SIZE * 0.95, (r / 70) * SIZE * 1.2, hash(at, Math.round(x), 4), hash(at, Math.round(z), 5)); } }
     if (bars.life > 0.02) for (const spot of spots) { if (n >= most) break; const grown = treeNow(spot, bars.life, sea); if (!grown || taken.has(plotNear(spot.x - MIDDLE.x, spot.y - MIDDLE.y, SIZE))) continue; const r = spot.r * grown, high = r * (0.72 + 0.6 * spot.tall); put(spot.x, spot.ground + high * 0.7, spot.y, r, high, spot.kind, spot.tall); }
     for (const one of shown.plots) if (one.what === "park" && built.get(one.at)?.up) { const mid = spotOf(one.at); for (const [x, z, r] of parkTrees(one.at)) put(mid.x + x * SIZE, PAD + r * SIZE * 0.8, mid.z + z * SIZE, r * SIZE, r * SIZE * 1.1, hash(one.at, Math.round(x * 90), 4), hash(one.at, Math.round(z * 90), 5)); }
     woods.count = n; woods.instanceMatrix.needsUpdate = true; woods.instanceColor.needsUpdate = true;
@@ -175,11 +179,11 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     if (any) landShape.attributes.position.needsUpdate = true;
   };
   const build = (fresh) => {
-    const want = new Map(shown.plots.filter((one) => cellOf(one.at)).map((one) => [one.at, one])), tall = Math.round(tallOf(bars) * 20) / 20, quarters = quartersOf(shown.plots, { towers: shown.towers, tall, life: bars.life }), keyOf = (one) => `${one.what}:${one.what === "homes" ? JSON.stringify([tall, quarters.get(one.at)]) : ""}`;
+    const want = new Map(shown.plots.filter((one) => cellOf(one.at)).map((one) => [one.at, one])), tall = Math.round(tallOf(bars) * 20) / 20, quarters = quartersOf(shown.plots, { towers: shown.towers, tall, life: bars.life }), windy = isGreen(tall, bars.life), keyOf = (one) => `${one.what}:${one.what === "homes" ? JSON.stringify([tall, quarters.get(one.at)]) : one.what === "power" ? `${windy}${shown.towers}` : ""}`;
     for (const [at, it] of built) { const one = want.get(at), key = one && keyOf(one); if (key === it.key) { want.delete(at); continue; } it.mesh.geometry.dispose(); city.remove(it.mesh); built.delete(at); if (one) one.known = it.what === one.what; }
     for (const [at, one] of want) {
-      const mesh = new Mesh(districtGeometry(one.what, at, { tall, ...quarters.get(at) }), walls), mid = spotOf(at); mesh.position.set(mid.x, PAD, mid.z); mesh.castShadow = mesh.receiveShadow = true; city.add(mesh);
-      const it = { mesh, what: one.what, key: keyOf(one), size: 1, up: true }; built.set(at, it); if (!fresh && !one.known && !still()) { it.size = 0.02; mesh.scale.y = 0.02; rising.push(it); } delete one.known;
+      const mesh = new Mesh(districtGeometry(one.what, at, { tall, clays, windy, grown: Boolean(shown.towers), ...quarters.get(at) }), walls), mid = spotOf(at); mesh.position.set(mid.x, PAD, mid.z); mesh.castShadow = mesh.receiveShadow = true; city.add(mesh);
+      const it = { mesh, at, green: Boolean(quarters.get(at)?.green), what: one.what, key: keyOf(one), size: 1, up: true }; built.set(at, it); if (!fresh && !one.known && !still()) { it.size = 0.02; mesh.scale.y = 0.02; rising.push(it); } delete one.known;
     }
   };
   // Whose a base is, where it is a country's: its flag beside the houses.
@@ -198,6 +202,8 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const paint = () => {
     const airy = step(0.12, 0.62, bars.air); stars.material.uniforms.how.value = soil.airless ? 1 - airy : 0; stars.visible = Boolean(soil.airless) && airy < 1; u.sky.value.setRGB(mix(DUSK[0] * 1.28, 0.34, airy), mix(DUSK[1] * 1.6, 0.56, airy), mix(DUSK[2] * 1.76, 1, airy)); if (soil.airless) u.sky.value.lerp(new Color(0.5, 0.52, 0.56), 1 - airy);
     u.haze.value.setRGB(mix(DUSK[0] * 0.92, 0.44, airy), mix(DUSK[1] * 1.07, 0.62, airy), mix(DUSK[2] * 1.15, 0.86, airy)); if (soil.airless) u.haze.value.lerp(new Color(0.0022, 0.0025, 0.0035), 1 - airy); u.sun.value.setRGB(mix(1.45, 1.75, airy), mix(1.12, 1.56, airy), mix(0.86, 1.26, airy)); if (soil.airless) u.sun.value.lerp(new Color(1.7, 1.66, 1.58), 1 - airy);
+    // (A world with a theme of its own has that sky here too: its light, its shadows and its haze are in its colours, as bright as any.)
+    const air = themeOf(place, bars)?.sky; if (air) for (const [to, from] of [[u.sky.value, air.high], [u.haze.value, air.low]]) { const own = new Color(...[1, 3, 5].map((at) => parseInt(from.slice(at, at + 2), 16) / 255)), light = (c) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11; to.lerp(own.multiplyScalar(light(to) / Math.max(0.05, light(own))), 0.8 * bars.air); }
     u.thick.value.x = mix(0.3, 0.42, bars.air); u.sea.value = seaOf(bars); u.cold.value = coldOf(bars); u.wet.value = bars.water; u.life.value = bars.life; u.thin.value = bars.air; u.overcast.value = step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water);
     sun.color.copy(u.sun.value); dome.color.copy(u.sky.value).multiplyScalar(0.34); dome.groundColor.copy(u.sky.value).multiplyScalar(0.034); fill.color.setRGB(0.06, 0.045, 0.035); scene.background = u.haze.value; water.visible = u.sea.value > -4; water.position.y = u.sea.value;
   };

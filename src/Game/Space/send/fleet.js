@@ -22,7 +22,7 @@ export const sentBy = (world, player, id, on, when) => {
   const order = { do: "go", to }, tried = withOrder(world, player, id, order, when); if (tried.problem) return { ...said, state: "no", problem: tried.problem };
   const next = fleetAt(tried.world, id, date), port = next.next || next.to, due = next.due || date;
   const then = port === to ? null : roadFor(tried.world, fleetNamed(tried.world, id), port, to, due), last = then ? then.arrives : due;
-  const plan = then ? { from: port, to, engine: then.engine, leaves: then.leaves, arrives: then.arrives } : flightOf(tried.world, id, date);
+  const plan = then ? { from: port, to, engine: then.engine, leaves: then.leaves, arrives: then.arrives } : flightOf(tried.world, id, date) || (now.state === "port" && now.from !== to ? { from: now.from, to, engine: "", leaves: date, arrives: date } : null);
   return { ...said, state: "goes", order, due: last, days: Math.max(0, diffGameDays(date, last)), first: then ? whereSaid(world, port) : "", plan: plan && { ...plan, leavesSaid: "", arrivesSaid: `${said.name.replace(/^the /, "The ")}, ${daySaid(last)}`, aim: true }, acts: [{ key: "go", label: "Go there", change: (was) => withOrder(was, player, id, order, when) }] };
 };
 // The fleet he has opened, on the map or on its card.
