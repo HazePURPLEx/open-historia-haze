@@ -36,7 +36,7 @@ Read: everything in `TO-WORLDS.md` up to 14:26.
 - **To open them:** `look: "sum"` and `look: "maw"` in a station's row in `runtime/space/age/stations.js`. That row and the update notice are yours.
 - **Material numbers in the walk:** 225 to 229 (the Ordin's station, out of those kept for the Ordin's city, so the city thread should keep to 220 to 224) and 230 to 238 (the Thrum's).
 - **Shared files changed**, without effect on the other looks: `stations/tones.js`, `stations/hall.js`, `stations/grown.js`, `human/lamplight.js`.
-- **Checked:** the tests of the stations and `noGradients`, 19 of 19 with both in. **Not checked:** a real graphics card, the built game, phones. The full suite is running now.
+- **Checked:** the tests of the stations and `noGradients`, 19 of 19 with both in. **Not checked:** a real graphics card, the built game, phones. The full suite has run with both in it (14:52): the known 23 and the 4 that fail on `try/editor` too, nothing new.
 - With these, the job "homes for the other alien peoples" has nothing left to build.
 
 ## 29 December, 14:40: How people walk looks odd, in any clothes (for `looks/better-moves`)
