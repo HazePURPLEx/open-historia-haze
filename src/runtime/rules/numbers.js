@@ -434,7 +434,7 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-green-home", 1, "If a ship of yours comes to the star of the green Liss first, you meet them there {n} days later, or on the same day if you come yourself. Deleted, only they can come to you.", never),
   part("o-ennu-comes", 6, "The Ennu come to you in a ship nobody saw come {n} years after your first region of the galaxy. Deleted, you never meet them.", never),
   part("o-violet-comes", 7, "The violet Liss come to you in a dark ship {n} years after your first region of the galaxy. Deleted, you never meet them.", never),
-  part("o-naiun-comes", 8, "The Naiun send you their envoy {n} years after your first region of the galaxy. Deleted, only you can come to them.", never),
+  part("o-naiun-comes", 8, "The Naiun come to you {n} years after your first region of the galaxy. Deleted, only you can come to them.", never),
   part("o-naiun-home", 1, "If a ship of yours comes to the star of the Naiun first, you meet them there {n} days later, or on the same day if you come yourself. Deleted, only they can come to you.", never),
   part("o-ouranth-home", 1, "The Ouranth never come to you. If a ship of yours comes to their star, you meet them there {n} days later, or on the same day if you come yourself. Deleted, you never meet them.", never),
   part("o-ordin-comes", 9, "The Ordin come to you in a grey ship {n} years after your first region of the galaxy. Deleted, only you can come to them.", never),

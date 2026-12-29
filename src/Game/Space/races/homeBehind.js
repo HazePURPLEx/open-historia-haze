@@ -13,7 +13,7 @@ export const HOMES = Object.freeze({
   green: home(1, "#7f9a5a", "#c8d6a0", "#2a3a1e", "#ffe9a8", "#fff2c4", { eye: { at: [0.12, 1.72, 3.3], to: [0, 1.5, 0] }, key: { colour: "#fff0cc", much: 2.8 }, rim: { colour: "#d8f0a8", much: 2.6 } }),
   violet: home(2, "#0c0e16", "#05060b", "#1a1c28", "#8fa8e8", "#c4d0f4", { eye: { at: [0.3, 1.72, 3.5], to: [0.28, 1.5, 0] }, key: { colour: "#dfe4f4", much: 2.6 }, rim: { colour: "#8f9ce8", much: 3.4 } }),
   ordin: home(3, "#8d989c", "#39444a", "#4a5256", "#eaf6ff", "#f4fbff", { eye: { at: [0.3, 1.8, 5.2], to: [0.3, 1.5, 0] }, key: { colour: "#f2f6f8", much: 2.6 }, rim: { colour: "#cfe6f0", much: 3 } }),
-  naiun: home(1, "#0e2c46", "#3f86a8", "#0c1a30", "#7cd8f5", "#a8e6f8", { leaves: ["#14283f", "#57639a"], eye: { at: [0.3, 1.95, 4.4], to: [0.1, 1.7, 0] }, key: { colour: "#cdeaf6", much: 2.4 }, rim: { colour: "#7cd8f5", much: 3.4 } }),
+  naiun: home(1, "#0e2c46", "#3f86a8", "#0c1a30", "#7cd8f5", "#a8e6f8", { leaves: ["#14283f", "#57639a"], eye: { at: [0.3, 1.9, 4.4], to: [0.2, 1.62, 0] }, key: { colour: "#e2f0f6", much: 3.6 }, rim: { colour: "#7cd8f5", much: 3.4 } }),
   ouranth: home(2, "#6a5636", "#3a3444", "#4e4230", "#ffe2a0", "#fff8ea", { eye: { at: [0.3, 2.9, 6.6], to: [0.1, 2.5, 0] }, key: { colour: "#fff6e4", much: 2.4 }, rim: { colour: "#d9c8f6", much: 3 } }),
   thrum: home(4, "#1a0c08", "#080403", "#24140e", "#e2401c", "#ff7a3a", { eye: { at: [0.3, 1.7, 5.4], to: [0.35, 1.25, 0] }, key: { colour: "#ffc9a4", much: 2.4 }, rim: { colour: "#e2401c", much: 4 } }),
 });
