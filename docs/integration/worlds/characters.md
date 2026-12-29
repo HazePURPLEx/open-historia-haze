@@ -13,12 +13,13 @@ The near file is twice as many triangles as the others there (they have about 45
 
 Made for her, since a bust has none of it: everything below her waist and elbows, and all that moves in her face. Speech is made up, not fitted to words.
 
-## Where it stands (29 December 2026, 22:29)
+## Where it stands (29 December 2026, 22:33)
 - **Ysrene:** finished and approved by the owner, PR 23.
 - **The horned woman** (head only), Hurn, Orskhane, a singer of deeds (`hurn-singer.json`): approved by the owner, PR 32 (branch `worlds/orskhane`).
 - **The blonde elf** (a bust sawn off flat), Liss of the sea, Talvenne, who builds their boats (`talvenne.json`): approved by the owner, PR 48 (branch `worlds/talvenne`).
 - **The pearl-crowned alien** (a bust in a silk top), Naiun of the reef, Orsithe, who builds with coral (`orsithe.json`): approved by the owner, PR 56 (branch `worlds/orsithe`).
-- **The old blue woman** (a bust with bare shoulders and two leather straps), Violet Liss, Sorvane, a healer aboard their ships (`sorvane.json`): finished and shown to the owner, no answer yet; no pull request before the owner's yes. 133,111 triangles near (8.8 MB), 26,702 far (2.3 MB), both drawn by the game's `found.js`. Order: `bust.py`, `face.py`, `healer.py`, `bake.py`, `rig.py`. Known: a few tiny gaps in her hair ends, seen from close behind. She is the last of the five.
+- **The old blue woman** (a bust with bare shoulders and two leather straps), Violet Liss, Sorvane, a healer aboard their ships (`sorvane.json`): approved by the owner, PR 61 (branch `worlds/sorvane`). 133,111 triangles near (8.8 MB), 26,702 far (2.3 MB), both drawn by the game's `found.js`. Order: `bust.py`, `face.py`, `healer.py`, `bake.py`, `rig.py`. Known: a few tiny gaps in her hair ends, seen from close behind. She is the last of the five.
+- **Next:** once 23 is in `try/editor`, a small pull request with the tool scripts.
 
 Options of `bust.py` for a sawn bust, all in `place`: `cuts` (the flat faces to take away), `ends` and `lies` (hair sawn flat is drawn out into locks, and laid against our back), `fair` (yellow hair, fair skin and pale plates told apart), `care` (places that must keep their points), `off` and `collar` (scraps of clothes behind; collar edges taken for skin).
 
