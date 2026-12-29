@@ -42,4 +42,15 @@ export const WINDS = `
     vec3 c = bandAt(skin, lng, lat, n, stir, dx, dy, t); float much = .5 * smoothstep(1.5, 0., abs(to));
     if (much > .002) c = mix(c, bandAt(skin, lng, lat, int(side) + (to > 0. ? 0 : 1), stir, dx, dy, t), much);
     return c;
+  }
+  // The lightning in the clouds of some giants (globes.js sparksOf), by day and by night: a net of thin bolts with their own light round them, which wanders slowly. Whole parts of it brighten and fade over some seconds, so that nothing flashes.
+  // bolt: its colour, black for a giant without any; fine: how fine the net is; heart: where all of it comes from, and w is 1 where there is such a place. foot: how much of the ball a dot of the picture covers.
+  uniform vec3 bolt; uniform float fine; uniform vec4 heart;
+  float bolts(vec3 p, float t, float thin, float foot) { vec3 bent = p + (vec3(cloudy(p * 1.7 + 4., 2), cloudy(p * 1.7 + 11., 2), cloudy(p * 1.7 + 19., 2)) - .5) * .7 + (vec3(cloudy(p * 9. + 23., 3), cloudy(p * 9. + 37., 3), cloudy(p * 9. + 41., 3)) - .5) * .16; float a = abs(cloudy(bent + vec3(0., 0., t * .010), 2) - .5), w = max(thin, foot * 1.1); return (thin / w) * exp(-a * a / (w * w)) + .13 * exp(-a / (thin * 9.)); }
+  vec3 sparks(vec3 q, float t, float foot) {
+    if (bolt.b <= 0.) return vec3(0.); vec3 p = q * 2.9 * fine; float near = 0., rays = 0.;
+    if (heart.w > .5) { float d = distance(q, heart.xyz); near = exp(-d * d / .16); rays = exp(-d * d / .0016) * 2.4 + exp(-d / .06) * .7; }
+    float awake = smoothstep(.36, .64, cloudy(q * 2.1 * fine + vec3(t * .05, 3., -t * .035), 3)), some = smoothstep(.40, .64, cloudy(q * 3.3 * fine + vec3(9., t * .06, t * .03), 3)), other = smoothstep(.40, .64, cloudy(q * 2.6 * fine + vec3(t * .04, 27., t * .05), 3));
+    float net = bolts(p, t, .010, foot * 2.9 * fine) * (.16 + 1.1 * awake + 1.2 * near) + bolts(p * 1.6 + 31., t * 1.4, .008, foot * 4.6 * fine) * (.10 + .8 * other + .9 * near) + (foot * fine > .006 ? 0. : .5 * bolts(p * 3.4 + 57., t * 2., .012, foot * 9.9 * fine) * (.08 + .8 * some + near));
+    return bolt * bolt * net + (bolt * .5 + .5) * (min(net * net, 2.2) * .55 + rays);
   }`;

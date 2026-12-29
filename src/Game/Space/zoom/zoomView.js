@@ -47,7 +47,7 @@ const LARGE = { red: 0.62, orange: 0.82, yellow: 1, white: 1.35, dead: 0.3, gian
 const pathsOf = (look) => { const inner = Math.max(REACH * 0.2, largeOf(look) * 1.75); return { inner, wide: Math.max(REACH * 0.8, REACH * 1.25 - inner) }; };
 // The rings a giant may have: wide and bright, thin and dusty, a few narrow ones far out, or close in. [their colour, from, to, how thick].
 // (What the moon of a giant is like before its own skin is ready: the colour that skin has on the whole.)
-const MOONS = { titan: [0.89, 0.68, 0.37], callisto: [0.4, 0.35, 0.31], ganymede: [0.5, 0.45, 0.4], silver: [0.48, 0.56, 0.62] };
+const MOONS = { titan: [0.89, 0.68, 0.37], callisto: [0.4, 0.35, 0.31], ganymede: [0.5, 0.45, 0.4], silver: [0.48, 0.56, 0.62], slate: [0.3, 0.4, 0.51], lilac: [0.49, 0.45, 0.58], cream: [0.68, 0.59, 0.52] };
 const RINGS = [[[0.86, 0.78, 0.62], 1.34, 2.3, 1.05], [[0.62, 0.56, 0.5], 1.5, 2.15, 0.62], [[0.72, 0.8, 0.86], 1.85, 2.3, 0.9], [[0.8, 0.6, 0.44], 1.34, 1.8, 1]];
 const EARTH = { air: 0.72, warmth: 0.94, water: 1, life: 0 };
 const ORDER = ["mercury", "venus", "earth", "mars", "ceres", "jupiter", "saturn", "uranus", "neptune", "pluto"];

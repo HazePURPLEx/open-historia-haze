@@ -53,7 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // The violet giant's moon, from the owner's own "Silver Moon" (world/worldMaps.js silverMoon).
+  // Three giants from the owner's own Thunder Orb, Violet Wraith and Blue Planet (globes.js SPARKS, world/windsGl.js sparks, world/worldTypes.js storm).
+  {
+    id: "2027-01-living-storms",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Living storms",
+      items: [
+        "Barnard's Star V is a thunder world: lightning wanders through its blue clouds by day and by night.",
+        "Wolf 359 V is a violet storm with pale lights drifting in it, and Epsilon Indi b is a blue giant with peach coloured cloud.",
+        "Each has a moon in colours that go with its own. Land there and watch the storm over the horizon.",
+      ],
+    }],
+  },
+  // The violet giant's moon, from the owner's own "Silver Moon" (world/worldMaps.js dyedMoon).
   {
     id: "2027-01-silver-moon",
     kind: "minor",

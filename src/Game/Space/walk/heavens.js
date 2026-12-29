@@ -26,8 +26,8 @@ const OVER = Object.freeze({
 const NEARER = 2.4;
 const AU = Object.freeze({ moon: 1, mercury: 0.387, venus: 0.723, mars: 1.524, ceres: 2.77, jupiter: 5.2, saturn: 9.54, uranus: 19.2, neptune: 30.1, pluto: 39.5 });
 // Air of their own colour: [near the ground, overhead]. The Sun's two that have thick air lose it as they are made liveable; a world of another star keeps its own.
-// Where the light is paler than its suns' own colour, so that its ground looks as it does from space: the silver moon of the violet giant.
-const PALE = Object.freeze({ "p:r165-8:5": [0.97, 0.95, 0.96] });
+// Where the light is paler than its suns' own colour, so that its ground looks as it does from space: the moons of the violet giant and of the three other giants made from the owner's models.
+const PALE = Object.freeze({ "p:r165-8:5": [0.97, 0.95, 0.96], "p:barnards-star:5": [0.9, 0.95, 1], "p:wolf-359:5": [0.95, 0.92, 1], "p:epsilon-indi:3": [1, 0.96, 0.92] });
 const OWN = Object.freeze({ venus: ["#efd9a6", "#cfa45c"], saturn: ["#d08a42", "#8f5420"] });
 const AIRS = Object.freeze([["#c4e2dc", "#3d8b98"], ["#f0dcb4", "#b98f56"], ["#f0ccb8", "#a8675a"], ["#b4cdec", "#2456a4"], ["#dde8c6", "#7c9c78"], ["#e6e0d2", "#8a94a0"], ["#cfe6ee", "#2f7fb4"]]), FIRE = ["#c9714a", "#4c2c24"];
 
