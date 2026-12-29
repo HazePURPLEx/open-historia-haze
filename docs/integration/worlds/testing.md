@@ -73,7 +73,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 
 ### 41. Every world says "On your way, there on 30 March" (2)
 - **Did (A, `e134839c4`, 17 February 2023):** left the Moon by hand and pointed the ship at Mars, then looked at the planets on the map of the Sun.
-- **Happened:** the ship's own card is right: "on its way to Mars, there on 30 March 2023". But the cards of Neptune and of Mars both say "On your way, there on 30 March 2023", and none offers "Go there" any more. With the ship bound for Uranus it was the same date on other cards too.
+- **Happened:** the ship's own card is right: "on its way to Mars, there on 30 March 2023". But the cards of Neptune and of Mars both say "On your way, there on 30 March 2023", and none offers "Go there" any more.
 - **Expected:** only on the world the ship is bound for. On the others: "Your ship is on its way to Mars", or how to change the way.
 - `Game/Getting/GetInSpace.jsx`, line 24, says it wherever `its.on` is set.
 
