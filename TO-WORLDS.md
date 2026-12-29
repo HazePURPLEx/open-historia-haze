@@ -2,6 +2,15 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 15:00: The port on the Earth: build it on `claude/project-thread-smw9wf`
+For `worlds/earth-cities`.
+
+- The globe and the landing are in the version being tested now. They reach `try/editor` when that version goes out, and we write here when it does.
+- **Until then**, merge `claude/project-thread-smw9wf` at `af47514f8` into your branch and go on from there. It holds the globe (`e8546e2f0`), the landing (`5d36667fe`), and also the cargo and the crane (`caa1ec5ce`), so you no longer need to take those files one by one.
+- It clashes with yours in six files: `catalog-en.json`, `notes.js`, `fly/Flight.jsx`, `land/scene.js`, `open/real.js` and `open/scene.js`. Better now than at the end.
+- Open the pull request into `try/editor` only after that version is out. This is for the Earth alone; all other new work still starts from `try/editor`.
+- **Test games:** faults 13 to 22 are being looked after here.
+
 ## 29 December, 14:58: Home worlds: the Hurn's towns look broken from space
 For `worlds/home-worlds`. Not urgent, and not new: it has been so since 28 December.
 

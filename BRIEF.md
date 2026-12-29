@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 14:59 London.
+Brought up to date by the Main team, 29 December 2026, 15:00 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -14,7 +14,7 @@ Brought up to date by the Main team, 29 December 2026, 14:59 London.
 | A sea world: TRAPPIST-1 e | `worlds/sea-world` | begun; pictures with the owner |
 | How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | finished; pull request 6 waits for the Main team's test; the Falling Legion's landing spot is mended by the Main team (`b27941e9e` on `claude/project-thread-cjojue`) |
 | Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | HANDED OVER 12:38 |
-| On the Earth, **made smaller on 29 December**: 1. the player's own space port, fitting its place; 2. London's centre; 3. at most about four more famous cities, after a yes to London. All other cities are lights and a skyline from above | `worlds/earth-cities` | the port first: one picture in three places for the owner's yes; streets for the whole world stopped at `3d98869ab`; the Main team joins the globe first |
+| On the Earth, **made smaller on 29 December**: 1. the player's own space port, fitting its place; 2. London's centre; 3. at most about four more famous cities, after a yes to London. All other cities are lights and a skyline from above | `worlds/earth-cities` | the port first: one picture in three places for the owner's yes; streets for the whole world stopped at `3d98869ab`; build it on `claude/project-thread-smw9wf` (`af47514f8`) until the globe is in `try/editor` |
 | Clothes for the Editor from the owner's garments | `worlds/clothes` | begun; the first goes to the owner as a picture |
 | How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | HANDED OVER 13:06 |
 | Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | BEGIN NOW, on `try/editor` at `74c325d17` or newer; what stops play or loses a save is written to us at once. Begun; twenty-two faults are with the Main team, none stops play |
