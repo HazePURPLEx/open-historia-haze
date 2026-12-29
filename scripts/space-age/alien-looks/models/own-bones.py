@@ -166,9 +166,20 @@ if sh:
     b = bmesh.new(); b.from_mesh(body.data); U = b.loops.layers.uv.active; b.faces.ensure_lookup_table(); at_ = np.array([f.calc_center_median()[:] for f in b.faces]); f_ = b.faces[int(np.argmin(((at_ - np.array(sh["like"])) ** 2).sum(1)))]; uv_ = sum((l[U].uv for l in f_.loops), f_.loops[0][U].uv * 0) / len(f_.loops); mat_ = f_.material_index; more = []
     for s_ in "RL":
         o_, e_ = np.array(J[f"arm{s_}"]), np.array(J[f"fore{s_}"]); v = (e_ - o_) / np.linalg.norm(e_ - o_); up = np.cross(v, [0, 1, 0]); up /= np.linalg.norm(up); si = np.cross(v, up); L_ = np.linalg.norm(e_ - o_) * sh["to"]; r = sh["r"]; rings = []
-        for h_, k_ in [(-r * np.cos(x), r * np.sin(x)) for x in np.linspace(0.15, np.pi / 2, 7)] + [(x * L_, r) for x in np.linspace(0.12, 1, 8)]:
+        if sh.get("wide"):   # ("wide": [[where from joint to elbow, half as deep, half as high], ...]: the sleeve as thick as the openings it stands in, not a round pipe, with "folds" that lie slantwise round it; "patch": [u, v, size], a piece of the same cloth in the picture that it is covered with)
+            w_ = np.array(sh["wide"]); K_ = np.linspace(0, 2 * np.pi, 37)[:-1]; T_ = np.linspace(w_[0, 0], w_[-1, 0], 26); pu, pv, ps = sh["patch"]; many = len(K_); side_ = 1 if s_ == "L" else -1
+            for t_ in T_:
+                dy_, dz_ = np.interp(t_, w_[:, 0], w_[:, 1]), np.interp(t_, w_[:, 0], w_[:, 2]); f_ = sh.get("folds", 0) * min(1, max(0, (t_ + 0.05) / 0.12)) * (0.6 * np.sin(t_ * 34 + 1.7 * np.sin(K_ * side_ + 0.6)) + 0.4 * np.sin(t_ * 57 - 2.2 * np.cos(K_ * side_) + 1.1))
+                rings.append([b.verts.new((o_ + v * np.linalg.norm(e_ - o_) * t_ + up * np.cos(x) * (dz_ + q) + si * np.sin(x) * (dy_ + q)).tolist()) for x, q in zip(K_, f_)]); more += [names.index(f"arm{s_}")] * many
+            fold = lambda x: abs((x % 2) - 1)   # (there and back again over the piece, so that no edge of it shows)
+            for n_, (a_, b_) in enumerate(zip(rings, rings[1:])):
+                for i in range(many):
+                    q_ = b.faces.new((a_[i], a_[(i + 1) % many], b_[(i + 1) % many], b_[i])); q_.smooth = True; q_.material_index = mat_
+                    for l, (x, y) in zip(q_.loops, ((i, n_), (i + 1, n_), (i + 1, n_ + 1), (i, n_ + 1))): l[U].uv = (pu + ps * fold(x * 4 / many), pv + ps * fold(y * 2.5 / 25))
+        else:
+          for h_, k_ in [(-r * np.cos(x), r * np.sin(x)) for x in np.linspace(0.15, np.pi / 2, 7)] + [(x * L_, r) for x in np.linspace(0.12, 1, 8)]:
             rings.append([b.verts.new((o_ + v * h_ + (up * np.cos(x) + si * np.sin(x)) * k_).tolist()) for x in np.linspace(0, 2 * np.pi, 25)[:-1]]); more += [names.index(f"arm{s_}")] * 24
-        for a_, b_ in zip(rings, rings[1:]):
+          for a_, b_ in zip(rings, rings[1:]):
             for i in range(24):
                 q_ = b.faces.new((a_[i], a_[(i + 1) % 24], b_[(i + 1) % 24], b_[i])); q_.smooth = True; q_.material_index = mat_
                 for i_, l in enumerate(q_.loops): l[U].uv = uv_ + type(uv_)((((i_ in (1, 2)) * 4e-4), ((i_ > 1) * 4e-4)))   # (a small patch of the cloth: with no size at all the light has no direction and leaves specks)

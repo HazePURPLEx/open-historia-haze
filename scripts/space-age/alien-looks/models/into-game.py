@@ -1,7 +1,7 @@
 """A boned body with its moves as one file for the game: metres, feet on 0, facing +z, `walk <metres a second>`, `stand` and `talk` inside, each a round that closes; and a copy for far away.
-python into-game.py <folder of boned bodies> <out folder> <who> [far]"""
+python into-game.py <folder of boned bodies> <out folder> <who> [far [sharp]]   (sharp: 1024 points of picture instead of 512, for somebody many of whom stand about)"""
 import sys, os; sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/film"); from idles import *; sys.path.insert(0, __file__.rsplit("/", 1)[0]); from moves_in import *
-bodies, out, who = sys.argv[1:4]; far = "far" in sys.argv[4:]; bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.fps = 30; os.makedirs(out, exist_ok=True)
+bodies, out, who = sys.argv[1:4]; far = "far" in sys.argv[4:]; sharp = "sharp" in sys.argv[4:]; bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.fps = 30; os.makedirs(out, exist_ok=True)
 b = Body(f"{bodies}/{who}-b.blend", who, TALLS[who]); moves = []
 if who in WALKS: walk = WALKS[who](b); beat = walk.beat; moves = [(f"walk {abs(walk.long_) * b.scale / beat:.2f}", lambda t: (walk(2 * beat + t)[0], None, None), beat)]   # (a coiled guard has no walk)
 for kind in ("stand", "talk") if who not in ("hunter", "knight") else ("stand",):   # (the hive doesn't talk, nor does the iron knight)
@@ -24,7 +24,7 @@ bpy.context.view_layer.update()
 if far:
     m = b.skin.modifiers.new("less", "DECIMATE"); m.ratio = 12000 / max(12000, len(b.skin.data.polygons)); bpy.context.view_layer.objects.active = b.skin; b.skin.modifiers.move(len(b.skin.modifiers) - 1, 0); bpy.ops.object.modifier_apply(modifier="less")
 for i in bpy.data.images:
-    most = 512 if far else 2048
+    most = (1024 if sharp else 512) if far else 2048
     if i.size[0] > most: i.scale(most, most)
 path = f"{out}/{who}{'-far' if far else ''}.glb"; write(b.arm, poses, k, S.render.fps); save(path, 2 if far else 1)
 print(path, round(os.path.getsize(path) / 1e6, 2), "MB", len(b.skin.data.polygons), "triangles", [(q, v[0], round(v[1], 2)) for q, v in poses.items()], flush=True)
