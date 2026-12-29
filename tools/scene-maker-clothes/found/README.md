@@ -24,6 +24,7 @@ What went wrong and what mended it:
 - There is no skin where the underwear always is: `lining` closes that in the garment's own cloth, or one looks through the body.
 - Boots with a heel are fitted to the foot turned up by `heel`; all skin in them is hidden (`hide`), or the heel and toes came out.
 - A cape is pushed clear of the skin only a little (6 mm), then moved out evenly: pushed further, its clasp was crumpled.
+- What pushed a thick cloth out is evened over what lies near it (`even`, `rogue_4_body.py`), or its trim crinkles. A model's hood is far too big for our head: `hooded` brings it down.
 - A hood goes with the head, the cape with the shoulders, and what is between with both (`bones`).
 - In the page: `belted` in the file's meta keeps a belt from being pressed flat under a top, and the top goes out over it.
 - The light version is thinned from the points with their picture places, or wrong patches of colour showed on it.

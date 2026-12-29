@@ -2,13 +2,22 @@
 import os,sys; _h=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[_h,os.path.dirname(_h)]
 from fitv import *; from wglb import write; import time; t0=time.time()
 B=body('her'); V=B.allV; z=np.load('parts.npz'); J=lambda b:B.heads[B.BONES.index(b)]; bodyS=Solid((V,B.allT))
+def even(A,C,H=.008,wide=2.5):
+    """from A to C, but what lies near each other goes the same way: thick cloth pushed out of a body point by point is crumpled"""
+    from scipy.ndimage import gaussian_filter as gauss, map_coordinates as read
+    lo=A.min(0)-10*H; g=(A-lo)/H; n=np.ceil(g.max(0)).astype(int)+11; i=np.ravel_multi_index(np.round(g).astype(int).T,n); w=gauss(np.bincount(i,minlength=n.prod()).reshape(n).astype(float),wide)
+    return A+np.stack([read(gauss(np.bincount(i,(C-A)[:,k],n.prod()).reshape(n),wide)/np.maximum(w,1e-9),g.T,order=1) for k in range(3)],1)
+def hooded(C):
+    """the hood brought down close to the head, about a hand's breadth narrower all round than the model's, its back hanging down instead of standing off"""
+    y=C[:,1]; k=soft((y-1.40)/.11); c=np.array([0,1.50,.028]); s=np.array([.775,.70,.70]); D=(C-c)*s+c; D[:,1]=np.where(y>1.50,D[:,1],y); D=C*(1-k)[:,None]+D*k[:,None]
+    b=soft((-.02-D[:,2])/.09); h=soft((D[:,1]-1.405)/.05)*(1-soft((D[:,1]-1.50)/.20)); D[:,1]-=.020*b*h; w=soft((D[:,1]-1.375)/.03)*(1-soft((D[:,1]-1.52)/.10)); z0=-.098-.10*np.abs(D[:,0])**2; o=np.minimum(0,D[:,2]-z0); D[:,2]-=o*.68*w; return D
 S=.82; at=lambda G:np.c_[G[:,0]*S,.872+S*G[:,1],G[:,2]*S]
 # corset, cups, belt, briefs, pouch
 G=z['body_P']; T=z['body_T']; Q=at(G); print('bust',B.bust)
 bu=soft((Q[:,1]-1.13)/.07); fr=soft((Q[:,2]-.03)/.05); Q[:,1]+=.028*soft((Q[:,1]-1.16)/.10)*fr; Q[:,0]*=1+.17*bu*fr; Q[:,2]+=.030*bu*fr
 np.savez('t0.npz',P=Q,T=T); m=settle(Q,T,bodyS,.003,rounds=22,wide=.035); Q=together(Q,T,m,most=.02); np.savez('t1.npz',P=Q,T=T)
 # hood and cape: from the collar up it grows with our higher head
-G=z['cape_P']; Tc=z['cape_T']; C=at(G); k=soft((G[:,1]-.56)/.10); s=1+.24*k; y=C[:,1]+np.maximum(0,G[:,1]-.56)*.33; C=np.c_[C[:,0]*s,y,(C[:,2]-.0)*s+.012*k]; C=C*[1.13,1,1.06]+[0,.045,.004]; np.savez('c0.npz',P=C,T=Tc); m=settle(C,Tc,bodyS,.006,rounds=24,wide=.05); C=together(C,Tc,m,most=.02); r=np.c_[C[:,0],np.zeros(len(C)),C[:,2]+.01]; r/=np.maximum(np.linalg.norm(r,axis=1,keepdims=True),.06); C=C+(r*.009+[0,.008,0])*soft((1.47-C[:,1])/.09)[:,None]; np.savez('c1.npz',P=C,T=Tc)
+G=z['cape_P']; Tc=z['cape_T']; C=at(G); k=soft((G[:,1]-.56)/.10); s=1+.24*k; y=C[:,1]+np.maximum(0,G[:,1]-.56)*.33; C=np.c_[C[:,0]*s,y,(C[:,2]-.0)*s+.012*k]; C=C*[1.13,1,1.06]+[0,.045,.004]; np.savez('c0.npz',P=C,T=Tc); m=settle(C,Tc,bodyS,.006,rounds=24,wide=.05); A=C; C=together(C,Tc,m,most=.02); C=even(A,even(A,C)); r=np.c_[C[:,0],np.zeros(len(C)),C[:,2]+.01]; r/=np.maximum(np.linalg.norm(r,axis=1,keepdims=True),.06); C=C+(r*.009+[0,.008,0])*soft((1.47-C[:,1])/.09)[:,None]; C=hooded(C); np.savez('c1.npz',P=C,T=Tc)
 # gloves along our forearm
 G=z['gloves_P']; Tg=z['gloves_T']; sg=np.where(G[:,0]>0,1.,-1.); g=G*np.c_[sg,np.ones(len(G)),np.ones(len(G))]
 lo,hi_=g[g[:,1]<.035].mean(0),g[g[:,1]>.25].mean(0); up=g[(g[:,1]>.22)&(g[:,1]<.25)].mean(0); wr=g[(g[:,1]>.075)&(g[:,1]<.10)].mean(0); print('glove axis',up.round(3),wr.round(3),lo.round(3))

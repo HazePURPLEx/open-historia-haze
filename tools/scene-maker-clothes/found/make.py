@@ -41,8 +41,8 @@ def lining(who,keep,P,T,UVc,imgs):
     for _ in range(2): e=np.sort(F[:,[[0,1],[1,2],[2,0]]].reshape(-1,2),1); u,i=np.unique(e,axis=0,return_inverse=True); m=len(V)+i.reshape(-1,3); a,b,c=F.T; x,y,z=m.T; V=np.r_[V,V[u].mean(1)]; F=np.concatenate([np.c_[a,x,z],np.c_[x,b,y],np.c_[z,y,c],np.c_[x,y,z]])   # (as fine as the cloth round it, or its edge is nibbled when both are thinned)
     c=UVc.mean(1); col=look_at(imgs[0],c); nm=look_at(imgs[2],c)/127.5-1; m=np.median(col[(col.max(1)-col.min(1))<14],0); b=np.argmin(abs(col-m).sum(1)+60*np.linalg.norm(nm[:,:2],axis=1)); return V,F,np.broadcast_to(c[b],(len(F),3,2)).copy()
 def compact(P,T): u,i=np.unique(T,return_inverse=True); return P[u],i.reshape(-1,3),u
-def make(who,key,P,T,UVc,imgs,slot,target,light,out,size=2048,sleeve=None,meta={},keep_in=.02,margin=.03,bare=False,flared=False,bones=None,heel=0.,hide=None):
-    """P,T: the fitted cloth, welded, both sides of it; UVc: the original picture's places, three corners a triangle. bare: from where up (or, a function of heights, where) no underwear is seen by it; bones: its own way of saying what moves with what, (cloth, triangles) -> weights; heel: how far the foot is turned up in it; hide: skin that is never drawn in it, by where it is"""
+def make(who,key,P,T,UVc,imgs,slot,target,light,out,size=2048,sleeve=None,meta={},keep_in=.02,margin=.03,bare=False,flared=False,bones=None,heel=0.,hide=None,sink=0.):
+    """P,T: the fitted cloth, welded, both sides of it; UVc: the original picture's places, three corners a triangle. bare: from where up (or, a function of heights, where) no underwear is seen by it; bones: its own way of saying what moves with what, (cloth, triangles) -> weights; heel: how far the foot is turned up in it; hide: skin that is never drawn in it, by where it is; sink: how much further in the lining is put, where it came through thin cloth"""
     t0=time.time(); say=lambda *a:print('  ',*a,f'{time.time()-t0:.0f}s',flush=True); B=body(who); Bv,Bf=body_low(who); Bv=shoes.heeled(who,Bv,heel) if heel else Bv; no=(lambda y:y>1.12) if bare is True else bare
     def thin(P,T,t): r,=simplify(P,np.zeros((len(P),2)),T,normals(P,T),np.zeros(len(P),bool),[t],wn=.006); return compact(P,r)
     M,F,_=thin(P,T,90000); say('middle',len(F))
@@ -89,7 +89,7 @@ def make(who,key,P,T,UVc,imgs,slot,target,light,out,size=2048,sleeve=None,meta={
         e=np.r_[OF[:,:2],OF[:,1:],OF[:,[2,0]]]; m=sl[e[:,0]]!=sl[e[:,1]]; near=cKDTree(OV[np.unique(e[m])]).query(OV)[0]; k=np.clip(1.25-near/.07,0,1)[:,None]; ln=1/np.maximum(np.linalg.norm(OV[e[:,0]]-OV[e[:,1]],axis=1),.002); A=sp.coo_matrix((ln,(e[:,0],e[:,1])),(len(OV),)*2).tocsr(); A=A+A.T; dg=np.maximum(np.asarray(A.sum(1)).ravel(),1e-9)[:,None]
         for _ in range(90): w=w*(1-.8*k)+(A@w)/dg*.8*k
         w/=w.sum(1,keepdims=True)
-    W[ou]=w; rest=np.setdiff1d(np.arange(len(V)),ou); say('bones')
+    W[ou]=w; rest=np.setdiff1d(np.arange(len(V)),ou); V=V.copy(); V[rest]+=normals(V,I)[rest]*sink; say('bones')
     tr,wt=on_faces(OV,OF,V[rest]); W[rest]=(w[tr]*wt[...,None]).sum(1); wq=np.round(wt*254).astype(int); wq[:,0]=255-wq[:,1]-wq[:,2]
     if flared:   # a flared leg hangs in one: below the knee all of it at one height moves alike, or its panels slid out through one another as the knee bent
         kn=B.heads[B.BONES.index('lowerleg01.L')][1]; ys=np.arange(0,kn+.2,.01); k=np.clip((kn+.05-V[:,1])/.12,0,1); k=(k*k*(3-2*k))[:,None]

@@ -1,6 +1,6 @@
 // Clothes from found models: who may be put in them by chance (nobody), and how they lie over and under others (layers.js overBelt, intoCuff).
 import assert from "node:assert/strict"; import test from "node:test";
-import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { intoCuff, overBelt, pairUp } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
+import { Tie } from "./figure.js"; import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { intoCuff, overBelt, pairUp } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
 
 const painted = ["him", "her"].flatMap((who) => Object.entries(WARDROBE[who]).flatMap(([kind, rows]) => rows.filter((r) => r.painted).map((r) => [who, kind, r.key])));
 test("only the player puts them on somebody: not a name, not a portrait, not an AI", () => {
@@ -26,4 +26,10 @@ test("hair stays inside a hood that is up, and what is long is not drawn below t
   const cloth = [], mid = [0, 1.5, 0], low = 1.4; for (let a = 0; a < 90; a += 1) { const u = a / 90 * 2 * Math.PI, x = Math.sin(u), z = Math.cos(u); if (z < .6) for (let e = -7; e < 15; e += 1) { const v = e / 15 * Math.PI / 2; cloth.push(x * .16 * Math.cos(v), 1.5 + .16 * Math.sin(v), z * .16 * Math.cos(v)); } for (let k = 0; k < 14; k += 1) cloth.push(x * (.07 + k * .01), 1.40 - k * .008, z * (.07 + k * .01)); }
   const hair = [[-.2, 1.5, 0], [0, 1.6, -.2], [0, 1.5, .12], [.05, 1.5, -.05], [.12, 1.3, -.1], [0, 1.2, -.12]], pos = Float32Array.from(hair.flat()), ha = new Uint8Array(24).fill(200), gone = underHood(Float32Array.from(cloth), mid, low, pos, ha, new Uint8Array(24).fill(200)), far = (i) => Math.hypot(pos[i * 3], pos[i * 3 + 1] - 1.5, pos[i * 3 + 2]);
   assert.ok(far(0) < .16 && far(1) < .16, "it came out through the hood"); assert.ok(Math.abs(pos[8] - .12) < .02, "what is in the opening stays"); assert.ok(Math.abs(far(3) - Math.hypot(.05, .05)) < 1e-3); assert.deepEqual([...gone], [0, 0, 0, 0, 1, 1]);
+});
+test("a thick stiff thing keeps its shape: what lies near each other goes the same way", () => {
+  // two sides of a cloth, 4 mm apart; one goes 3 cm, the other nowhere, and every third point jumps
+  const from = []; for (let a = 0; a < 40; a += 1) for (let b = 0; b < 40; b += 1) for (const z of [0, .004]) from.push(a * .005, b * .005, z); const was = Float32Array.from(from), to = was.slice(); for (let i = 0; i < to.length / 3; i += 1) to[i * 3 + 1] += (i % 2 ? .03 : 0) + (i % 3 ? 0 : .01);
+  Tie.even(was, to); const up = (i) => to[i * 3 + 1] - was[i * 3 + 1]; for (let i = 0; i + 2 < to.length / 3; i += 1) if (i % 80 < 78) assert.ok(Math.abs(up(i) - up(i + 2)) < 2e-3, "a crumple"); for (let i = 0; i < to.length / 3; i += 2) { assert.ok(Math.abs(up(i) - up(i + 1)) < 1e-3, "one side came through the other"); assert.ok(Math.abs(up(i) - .0183) < 4e-3, `${up(i)}`); }
+  const all = was.map((v, k) => v + (k % 3 === 0 ? .02 : 0)); Tie.even(was, all); for (let k = 0; k < all.length; k += 1) assert.ok(Math.abs(all[k] - was[k] - (k % 3 === 0 ? .02 : 0)) < 1e-5);
 });

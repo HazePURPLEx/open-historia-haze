@@ -48,5 +48,5 @@ if say=='over':
     c=np.load('c1.npz')
     def bones(V,F_):
         W=follow('her',V,F_,'over'); y=V[:,1]; h=soft((y-1.42)/.13)[:,None]; n=soft((y-1.35)/.10)[:,None]; H=np.zeros(len(B.BONES)); H[at('head')]=1; N=np.zeros(len(B.BONES)); N[at('neck02')]=1; W=W*(1-n)+N*n; return W*(1-h)+H*h
-    r=make('her','roguehood',c['P'],c['T'],q['cape_UV'],im,'over',24000,8000,out,bones=bones,margin=.05,keep_in=.6,meta=dict(fabric='wool',tile=40,detail=.25,sleeveless=1,hood=1))
+    r=make('her','roguehood',c['P'],c['T'],q['cape_UV'],im,'over',24000,8000,out,bones=bones,margin=.05,keep_in=.04,sink=.0015,meta=dict(fabric='wool',tile=40,detail=.25,sleeveless=1,hood=1))
 np.savez('low_'+say+'.npz',**r)

@@ -217,6 +217,15 @@ export class Tie {
     const on = this.sewn === undefined ? this.sewn = sewnOn(from, tri, n) : this.sewn; if (!on) return;
     for (let k = 0; k < on.at.length; k++) for (let e = 0; e < 3; e++) { let v = 0; for (let j = on.start[k]; j < on.start[k + 1]; j++) { const q = on.to[j] * 3 + e; v += (to[q] - from[q]) * on.w[j]; } to[on.at[k] * 3 + e] = from[on.at[k] * 3 + e] + v; }
   }
+  /** For a thick, stiff thing with more to it than a cloth (a hooded cape with its clasp): what lies near each other in the air goes the same way, so that it keeps its shape whatever the skin under it does. In boxes of `H` metres, evened out over some five of them. */
+  static even(from, to, H = .02) {
+    const n = from.length, lo = [9, 9, 9], hi = [-9, -9, -9]; let any = 0; for (let i = 0; i < n; i++) { any = Math.max(any, Math.abs(to[i] - from[i])); lo[i % 3] = Math.min(lo[i % 3], from[i]); hi[i % 3] = Math.max(hi[i % 3], from[i]); } if (any < 1e-4) return;
+    const S = lo.map((v, c) => Math.ceil((hi[c] - v) / H) + 6), step = [1, S[0], S[0] * S[1]], size = S[0] * S[1] * S[2]; let G = new Float32Array(size * 4), Q = new Float32Array(size * 4);
+    const at = (o, put) => { let box = 0; const u = [0, 0, 0]; for (let c = 0; c < 3; c++) { const v = (from[o + c] - lo[c]) / H + 2, k = Math.floor(v); u[c] = v - k; box += k * step[c]; } for (let e = 0; e < 8; e++) { let w = 1, b = box; for (let c = 0; c < 3; c++) if (e >> c & 1) { w *= u[c]; b += step[c]; } else w *= 1 - u[c]; if (w) put(b * 4, w); } };
+    for (let o = 0; o < n; o += 3) at(o, (b, w) => { for (let c = 0; c < 3; c++) G[b + c] += (to[o + c] - from[o + c]) * w; G[b + 3] += w; });
+    for (let k = 0; k < 4; k++) for (const s of step) { const d = s * 4; for (let i = 0; i < size * 4; i++) Q[i] = G[i] * 2 + (G[i - d] || 0) + (G[i + d] || 0); [G, Q] = [Q, G]; }
+    for (let o = 0; o < n; o += 3) { const v = [0, 0, 0, 0]; at(o, (b, w) => { for (let c = 0; c < 4; c++) v[c] += G[b + c] * w; }); for (let c = 0; c < 3; c++) to[o + c] = from[o + c] + v[c] / v[3]; }
+  }
   /** Cloth that hangs goes on down from where the body has grown under it, and not in again beneath a belly: whatever it is further out at one height, all the way round, it is
       nearly that a little lower down (`slope`: how much less for each metre, in front and behind). For somebody of the usual shape nothing moves. `high`: from where it hangs. `skip`: 1 for the points it doesn't count (sleeves). */
   static hang(from, to, mid, high, slope = [.08, .4], skip = null) {
