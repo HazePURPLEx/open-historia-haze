@@ -8,6 +8,7 @@ import { FROZEN_SEA } from "./frozenWorld.js";
 import { GLADE } from "./gladeWorld.js";
 import { homeWorlds } from "./homes.js";
 import { lifeOf } from "./life.js";
+import { LILY_SEA } from "./lilyWorld.js";
 import { MOLTEN } from "./moltenWorld.js";
 import { RED_SEA } from "./redSea.js";
 import { REEF } from "./reefWorld.js";
@@ -35,6 +36,8 @@ export const WILD = Object.freeze([
   plant(23, "tplum", "Plum lantern", 13, ["green", "sea"], "It carries lilac globes on every branch. They come off in the first storm of the year and roll until they find wet ground."),
   plant(24, "tcrown", "Blue umbrella", 12, ["green", "sea"], "A flat crown of blue needles, wider than the tree is high. Its shade is the coolest place for miles."),
   plant(25, "tbud", "Emberbud", 14, ["green", "sea"], "Its buds never open. They are warm to the touch, and glow like coals from dusk on."),
+  plant(46, "bloom", "Glass lily", 1.5, ["sea"], "Its petals are so thin that the sun shines through them. The giants out in the sea began as one of these."),
+  plant(47, "amethyst", "Violet reef", 1.2, ["sea"], "A coral that lays down crystals in its own hollows. It keeps to the pools the sea leaves behind."),
   plant(32, "rtable", "Table coral", 14, ["green"], "It spreads its roofs flat to catch the light, one above another. The widest are as broad as a street of houses, and everything small lives in their shade."),
   plant(33, "rfan", "Red fan", 11, ["green"], "One great net, always set across the wind. It combs the air for what blows about in it, and by its fans one can tell where the wind comes from."),
   plant(34, "rhorn", "Bone thicket", 4, ["green"], "Pale branching horns, sharp at the ends. A thicket grows a finger's breadth a year, and some are older than any town on Earth."),
@@ -70,7 +73,9 @@ const THEMES = Object.freeze({
   // The swamp: deep teal, violet, and one light, cyan. Everything else is dark and wet.
   [SWAMP]: { plants: ["tcap", "mushroom", "tplum", "orb", "maw"], beasts: ["croc", "giant", "boar", "snail", "spider", "drifter"], light: "#5ff0e6",
     dye: { turns: [[0, "#4b2f68"], [26, "#403c66"], [46, "#2c6b70"], [80, "#1f7a78"], [150, "#0d5654"], [185, "#1f8a8c"], [215, "#17606e"], [250, "#3b2f6c"], [285, "#442660"], [330, "#5e2f78"]], pale: "#7d6aa8" }, grows: { tplum: { tall: [3, 9], cell: 17, part: 0.38, crooked: 0.24 }, orb: { cell: 10 }, mushroom: { glows: 0.35 } } },
-  // The molten world: black stone with fire in it, as the ground there is, and what hunts it. Nothing else could live on it (`hot`: though life.js finds nothing there), and nothing grows. They keep the colours of their files.
+  // The sea of lilies: what lives in the pools of its shore. They keep the colours of their files.
+  [LILY_SEA]: { plants: ["bloom", "amethyst"], beasts: [], hot: true },
+  // The molten world: black stone with fire in it, as the ground there is, and what hunts it. Nothing else could live on it (`hot`: though life.js may find nothing there), and nothing grows. They keep the colours of their files.
   [MOLTEN]: { plants: [], beasts: ["lava", "wyvern"], hot: true },
   // The reef: bone and coral red. They are made in these colours already (Game/Space/life/wild/reef.js; scripts/space-age/life/wild/pack.py).
   [REEF]: { plants: ["rtable", "rfan", "rhorn", "rpipes", "rdome", "ember", "inferno"], beasts: [] },

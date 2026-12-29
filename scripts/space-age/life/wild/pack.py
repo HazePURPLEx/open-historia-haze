@@ -28,6 +28,7 @@ GLOW = {
     "tbud": lambda m: near(m["h"], 12, 20) * S(0.4, 0.8, m["v"]) * S(0.38, 0.45, m["y"]),
     "lava": lambda m: near(m["h"], 30, 40) * S(0.4, 0.8, m["v"]) * S(0.5, 0.75, m["s"]),
     "dragon": lambda m: S(0.2, 0.4, np.abs(m["x"])) * S(0.36, 0.6, m["v"]),   # (Not what glows: the skin of its wings, for the Sun to shine through, stuff.js SAIL.)
+    "glowcrab": lambda m: near(m["h"], 190, 40) * S(0.45, 0.8, m["v"]) * S(0.4, 0.7, m["s"]),
     "icespider": lambda m: 0.8 * near(m["h"], 188, 24) * S(0.45, 0.75, m["v"]) * S(0.45, 0.7, m["s"]) + near(m["h"], 8, 34) * S(0.35, 0.6, m["s"]) * S(0.35, 0.65, m["v"]),
     "glowcrab": lambda m: near(m["h"], 165, 28) * S(0.35, 0.6, m["v"]) * S(0.3, 0.5, m["s"]) * (np.hypot(np.abs(m["x"]) - 0.155, m["y"] - 0.58) < 0.06) + 0.8 * near(m["h"], 292, 26) * S(0.45, 0.75, m["v"]) * S(0.3, 0.55, m["s"]),
     "drifter": lambda m: near(m["h"], 130, 50) * S(0.35, 0.7, m["v"]),
@@ -44,6 +45,8 @@ def eyes(c, m, mid, high, at, wide):
     return c
 TINTS["dragon"] = lambda c, m: eyes(paler(c, 0.70, [1.06, 0.97, 0.88]), m, 0.024, 0.483, {1: 0.771, -1: 0.780}, 0.0115)
 TINTS["reaper"] = lambda c, m: (lambda b: np.clip(b.mean(2, keepdims=True) + (b - b.mean(2, keepdims=True)) * 1.25, 0, 1))(c ** 0.66)
+# (Quieter, so that they lie in the light of their sea and don't look dyed.)
+for k_, much_, dim_ in (("bloom", 0.72, 1.0), ("amethyst", 0.72, 1.15)): TINTS[k_] = lambda c, m, much=much_, dim=dim_: (c.mean(2, keepdims=True) * (1 - much) + c * much) * dim
 # (The wolves of the ice run wild: the chain on their chest and the signs on their legs become the fur beside them.)
 def worn(m):
     x, y, z = m["x"], m["y"], -m["z"]; chest = (x > -0.86) & (x < -0.32) & (y > 0.66) & (y < 1.16) & (z > 0.22); link = np.abs((y - 0.87) - (x + 0.55) * 1.2) < 0.05; grey = chest & (((m["s"] < 0.16) & (m["v"] < 0.72)) | (link & (x > -0.52) & (m["s"] < 0.22))); jewel = chest & (np.abs(m["h"] - 183) < 22) & (m["s"] > 0.25); signs = (y < 1.02) & (y > 0.08) & (x < -0.2) & (np.abs(m["h"] - 200) < 26) & (m["s"] > 0.52) & (m["v"] > 0.30)
