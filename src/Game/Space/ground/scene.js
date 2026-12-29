@@ -22,6 +22,7 @@ import { coldAt, iceAt, iceLeft, LOOKS } from "./near.js";
 import { NOISE, REACH, spotRows, WIDE } from "./numbers.js";
 import { claysOf, pavingOf } from "../human/tones.js";
 import { soilOf } from "./soils.js";
+import { bandsPicture, GLASS_PLAN } from "../walk/glass.js";
 
 const rgb = (hex) => new Color(hex);
 // (Bare ground of a strong colour is held back a little, so that from up here it looks as it does to somebody standing on it: walk/groundLook.js. A world with a theme of its own has its colours just as they should be.)
@@ -134,7 +135,8 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const side = net.many + 1, own = net.height, { pos } = net;
   await breathe();
   const landShape = new BufferGeometry(); landShape.setAttribute("position", new BufferAttribute(pos, 3).setUsage(DynamicDrawUsage)); landShape.setAttribute("normal", new BufferAttribute(net.normal, 3)); landShape.setAttribute("hollow", new BufferAttribute(net.hollow, 1)); landShape.setAttribute("frost", new BufferAttribute(net.frost, 1)); landShape.setIndex(new BufferAttribute(net.index, 1));
-  const land = new Mesh(landShape, material(u, { key: "land", vertex: "attribute float hollow,frost;varying float vHollow,vFrost;", place: "vHollow=hollow;vFrost=frost;", head: SOIL, colour: LAND })); land.castShadow = land.receiveShadow = true; scene.add(land);
+  let bands = null; if (themeOf(place)?.glass) await new Promise((done) => { bands = bandsPicture(done); }); // (A world of glass has it as its land.)
+  const land = new Mesh(landShape, material(u, { key: bands ? "land-glass" : "land", vertex: "attribute float hollow,frost;varying float vHollow,vFrost;", place: "vHollow=hollow;vFrost=frost;", head: bands ? SOIL + GLASS_PLAN.head : SOIL, colour: bands ? LAND.replace("c*=mix(1.,.62,near*", `${GLASS_PLAN.colour}c*=mix(1.,.62,near*`) : LAND, own: bands ? { bands: { value: bands } } : {} })); land.castShadow = land.receiveShadow = true; scene.add(land);
   await breathe();
 
   // --- The sea
@@ -172,7 +174,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     for (const one of shown.plots) if (one.what === "park" && built.get(one.at)?.up) { const mid = spotOf(one.at); for (const [x, z, r] of parkTrees(one.at)) put(mid.x + x * SIZE, PAD + r * SIZE * 0.8, mid.z + z * SIZE, r * SIZE, r * SIZE * 1.1, hash(one.at, Math.round(x * 90), 4), hash(one.at, Math.round(z * 90), 5)); }
     woods.count = n; woods.instanceMatrix.needsUpdate = true; woods.instanceColor.needsUpdate = true;
   };
-  const strew = () => { const sea = seaOf(bars), left = iceLeft(coldAt(place, bars)), taken = new Set(shown.plots.map((one) => one.at)); let n = 0; for (const one of rocks) { if (one.ground < sea - 0.05 || one.ice * left > 0.4 || one.luck < bars.life * 0.7 || taken.has(plotNear(one.x - MIDDLE.x, one.y - MIDDLE.y, SIZE))) continue; matrix.compose(where.set(one.x, one.ground + one.r * 0.15, one.y), turn.setFromAxisAngle(UP, one.turn), big.set(one.r * one.wide, one.r * 0.75, one.r)); stones.setMatrixAt(n, matrix); n += 1; } stones.count = n; stones.instanceMatrix.needsUpdate = true; };
+  const strew = () => { const sea = seaOf(bars), left = iceLeft(coldAt(place, bars)), taken = new Set(shown.plots.map((one) => one.at)); let n = 0; for (const one of bands ? [] : rocks) { if (one.ground < sea - 0.05 || one.ice * left > 0.4 || one.luck < bars.life * 0.7 || taken.has(plotNear(one.x - MIDDLE.x, one.y - MIDDLE.y, SIZE))) continue; matrix.compose(where.set(one.x, one.ground + one.r * 0.15, one.y), turn.setFromAxisAngle(UP, one.turn), big.set(one.r * one.wide, one.r * 0.75, one.r)); stones.setMatrixAt(n, matrix); n += 1; } stones.count = n; stones.instanceMatrix.needsUpdate = true; };
   const glaze = () => {
     const left = domeOf(bars); let n = 0; if (left > 0.01) for (const one of shown.plots) { const it = built.get(one.at); if (!DOMED.includes(one.what) || !it) continue; const mid = spotOf(one.at), k = left * it.size; if (k < 0.02) continue; matrix.compose(where.set(mid.x, PAD - 0.01, mid.z), turn.identity(), big.set(SIZE * 0.8, SIZE * 0.66 * k, SIZE * 0.8)); glass.setMatrixAt(n, matrix); n += 1; }
     glass.count = n; glass.instanceMatrix.needsUpdate = true;
@@ -292,6 +294,6 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     // For a test and for a picture: one frame, as it stands.
     snap(at = 0) { u.time.value = at; Object.assign(view, aim); for (const it of rising) { it.size = 1; it.mesh.scale.y = 1; } rising = []; glaze(); renderer.shadowMap.needsUpdate = true; render(); return calls; },
     step(n) { stepNow = Math.max(0, Math.min(STEPS.length - 1, n)); fit(); plant(); renderer.shadowMap.needsUpdate = true; },
-    destroy() { gone = true; for (const one of flown) one.drop(); cancelAnimationFrame(raf); for (const [name, f] of heard) canvas.removeEventListener(name, f); canvas.removeEventListener("wheel", wheel); scene.traverse((one) => { one.geometry?.dispose(); for (const m of [one.material].flat()) m?.dispose?.(); }); deepness.dispose(); u.grain.value.dispose(); sun.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
+    destroy() { gone = true; for (const one of flown) one.drop(); cancelAnimationFrame(raf); for (const [name, f] of heard) canvas.removeEventListener(name, f); canvas.removeEventListener("wheel", wheel); scene.traverse((one) => { one.geometry?.dispose(); for (const m of [one.material].flat()) m?.dispose?.(); }); deepness.dispose(); bands?.dispose(); u.grain.value.dispose(); sun.shadow.map?.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };

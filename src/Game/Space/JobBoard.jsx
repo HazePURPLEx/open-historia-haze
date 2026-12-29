@@ -4,7 +4,7 @@
 import React, { useState } from "react";
 import { diffGameDays } from "../../runtime/gameDates.js";
 import { placeName } from "../../runtime/space/places.js";
-import { goodName, JOB_KINDS, jobGoal, jobSaid, jobsAt, jobsTaken, withJobLeft, withJobTaken } from "../../runtime/space/age/jobs.js";
+import { hasBoard, goodName, JOB_KINDS, jobGoal, jobSaid, jobsAt, jobsTaken, withJobLeft, withJobTaken } from "../../runtime/space/age/jobs.js";
 import { holdOf, withThrownOut } from "../../runtime/space/age/hold.js";
 import { placesNow } from "../../runtime/space/age/law.js";
 import { partyOf, YOU } from "../../runtime/space/age/parties.js";
@@ -17,7 +17,7 @@ const EARTH = "earth", kindSaid = (job) => (job.law ? `${JOB_KINDS[job.kind].nam
 const daysSaid = (job, date) => { const days = Math.max(0, diffGameDays(date, job.until)); return days === 1 ? "1 day left." : `${days} days left.`; };
 const worldOfPlace = (world, at, date) => (at === EARTH ? EARTH : placesNow(world, date).find(({ id }) => id === at)?.world || "");
 // The boards to show on a card: of the colony or base he has opened, of the Earth, or of the places on that world, not of each of its lands (of his own only those with work that is found nowhere else).
-export const boardsOn = (world, { colony, place, spot, level }, date) => { if (colony) return [colony]; if (level > 1 || !place || spot) return []; return place === "orbit" ? [EARTH] : placesNow(world, date).filter((one) => one.world === place && (one.party !== YOU || jobsAt(world, one.id, date).some(({ at }) => at === one.id))).map(({ id }) => id); };
+export const boardsOn = (world, { colony, place, spot, level }, date) => { if (colony) return [colony]; if (level > 1 || !place || spot) return []; return place === "orbit" ? [EARTH] : placesNow(world, date).filter((one) => one.world === place && hasBoard(world, one.id) && (one.party !== YOU || jobsAt(world, one.id, date).some(({ at }) => at === one.id))).map(({ id }) => id); };
 
 function Row({ job, world, date, children }) {
   const { title, says } = jobSaid(world, job, date);

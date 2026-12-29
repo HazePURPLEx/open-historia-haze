@@ -129,12 +129,17 @@ for name, (P, I) in plain.items():
     for k in range(3): np.add.at(much, at_[:, k], by[:, k]); np.add.at(c, at_[:, k], full * by[:, k, None])
     c /= np.maximum(much, 1e-12)[:, None]; afar.append((name, P, N, np.round(c * 255).astype(np.uint8), I))
 afar = whole(afar); say("points", len(near_[0]["P"]), "triangles", len(near_[1]) // 3, "far", len(afar[1]) // 3, "drawn")
+# What stands on the ground darkens it: how much of the sky each place under it and round it has left, as a picture seen from above (-under), and where that lies (x and z of two corners).
+under_ = None
+if getattr(thing, "STANDS", False):
+    P = near_[0]["P"]; lo, hi = P.min(0)[[0, 2]] - 0.8, P.max(0)[[0, 2]] + 0.8; many = np.round((hi - lo) / 0.03).astype(int); gx, gz = np.meshgrid(lo[0] + (np.arange(many[0]) + 0.5) / many[0] * (hi[0] - lo[0]), lo[1] + (np.arange(many[1]) + 0.5) / many[1] * (hi[1] - lo[1])); q = np.stack([gx.ravel(), np.full(gx.size, 0.004), gz.ravel()], 1).astype(F)
+    left = shaded(q, np.tile(v(0, 1, 0), (len(q), 1)), sky(())).reshape(gx.shape).astype(F); left = cv2.GaussianBlur(left, (0, 0), 1.6); out = np.minimum(np.minimum(gx - lo[0], hi[0] - gx), np.minimum(gz - lo[1], hi[1] - gz)); shade_ = np.clip(1 - left, 0, 1) * step(0, 0.7, out); cv2.imwrite(f"{stem}-under.webp", np.round(255 * shade_).astype(np.uint8), [cv2.IMWRITE_WEBP_QUALITY, 90]); under_ = [round(float(c), 3) for c in (*lo, *hi)]
 blob, views, accs = b"", [], []
 def add(a, comp, kind, goal, **more):
     global blob; raw = a.tobytes(); views.append({"buffer": 0, "byteOffset": len(blob), "byteLength": len(raw), "target": goal}); accs.append({"bufferView": len(views) - 1, "componentType": comp, "count": len(a), "type": kind, **more}); blob += raw + b"\0" * (-len(raw) % 4); return len(accs) - 1
 def one(rows, index, groups, far):
     P = rows["P"].astype(F); look = {"_LOOK": add(rows["UV"], 5121, "VEC4", 34962, normalized=True)} if far else {"TEXCOORD_0": add(rows["UV"], 5123, "VEC2", 34962, normalized=True)}
     attr = {"POSITION": add(P, 5126, "VEC3", 34962, min=P.min(0).tolist(), max=P.max(0).tolist()), "NORMAL": add(rows["N"], 5120, "VEC4", 34962, normalized=True), **look, **({"JOINTS_0": add(rows["J"], 5121, "VEC4", 34962), "WEIGHTS_0": add(rows["W"], 5121, "VEC4", 34962, normalized=True)} if hangs else {}), "_COAT": add(rows["C"], 5121, "VEC4", 34962, normalized=True)}
-    return {"primitives": [{"attributes": attr, "indices": add(index, 5125, "SCALAR", 34963)}], "extras": {"parts": groups, **({"bones": thing.B.bones, "joints": {b: [round(float(c), 5) for c in j] for b, j in thing.B.J6.items()}} if hangs else {})}}
+    return {"primitives": [{"attributes": attr, "indices": add(index, 5125, "SCALAR", 34963)}], "extras": {"parts": groups, **({"under": under_} if under_ else {}), **({"bones": thing.B.bones, "joints": {b: [round(float(c), 5) for c in j] for b, j in thing.B.J6.items()}} if hangs else {})}}
 called = os.path.basename(target)[:-4]; doc = {"asset": {"version": "2.0"}, "scene": 0, "scenes": [{"nodes": [0, 1]}], "nodes": [{"mesh": 0, "name": called}, {"mesh": 1, "name": f"{called}-far"}], "meshes": [one(*near_, False), one(*afar, True)], "bufferViews": views, "accessors": accs}; doc["buffers"] = [{"byteLength": len(blob)}]
 j = json.dumps(doc, separators=(",", ":")).encode(); j += b" " * (-len(j) % 4); open(target, "wb").write(struct.pack("<III", 0x46546C67, 2, 28 + len(j) + len(blob)) + struct.pack("<II", len(j), 0x4E4F534A) + j + struct.pack("<II", len(blob), 0x004E4942) + blob); say("written", target)

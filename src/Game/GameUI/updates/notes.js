@@ -106,6 +106,49 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // The outermost world of Barnard's Star, all of glass (docs/integration/worlds/exotic-planets.md). Other new worlds and skies of the version after 0.0.32 get their banners here until it has reached players.
+  {
+    id: "2027-01-glass-world",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Land on the Hurn's home world",
+      items: [
+        "Once you have met the Hurn, their world has a ground of its own: red canyons, wide enough to fly through, with walls in bands of stone.",
+        "Land on the floor between the walls or up on the plain, and walk from one into the other.",
+        "The sky is the colour of dust, and dust blows past you along the ground.",
+        "Thornbushes as dark as iron grow there.",
+      ],
+    }, {
+      title: "The glass world",
+      items: [
+        "The outermost planet of Barnard's Star is solid glass now, blue and violet all the way down.",
+        "Land there and look at your feet: you see past cracks and layers of colour deep into the ground, and the sky and its star are mirrored in it.",
+        "Blades of glass stand along the breaks, some taller than a tower. You see through them, and they throw blue shadows.",
+        "On the map and from your ship it is one ball of banded glass.",
+        "Give it air and life, and grass grows between the blades.",
+      ],
+    }, {
+      title: "A giant like old copper",
+      items: [
+        "The fourth world of Kapteyn's Star, one of the oldest stars near the Sun, is a giant in green, mint and brown, like copper that has stood in the rain for ages.",
+        "Its bands drift past each other and its storms turn. Look at it on the map or fly up to it in your ship.",
+        "Its moon has colours to match. Land there, and the giant stands over you.",
+      ],
+    }, {
+      title: "Better skies on other worlds",
+      items: [
+        "Two stars that touch no longer have a white disc behind them when you fly near their worlds.",
+        "Stars that touch, brown dwarfs, pulsars and the other strange ones now hang in the sky as they are when you come down and when you walk there.",
+        "They used to turn into a plain round sun on the way to the ground.",
+        "The clouds you fly through look like real ones, with flat feet, piled tops and dark sides. They were smooth lumps before.",
+        "The lightning on the thunder world of Barnard's Star is thin and sharp everywhere, without white blots.",
+        "Only the thunder worlds wear lightning in the sky now. Seen from the ground, quiet worlds could have it too.",
+        "Set down by night on a world with air and the stars really light the land round you now. An earlier update promised that, and it didn't work.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // The fighter that flies with the fleets (scripts/space-age/ship-looks/fighter.py). The small things of the version after 0.0.32 get their banners here until it has reached players.
   {
     id: "2027-01-fleet-fighter",
@@ -119,6 +162,26 @@ const NEW_UPDATES = [
         "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
         "Fly round a world and the fleets you have there look just as they do on the map and in a battle.",
         "Size, speed and guns are as before.",
+      ],
+    }, {
+      title: "Ears to mix in the Editor",
+      items: [
+        "Ears can be mixed too: a head can now have another's ears, as it can their eyes, nose, mouth and jaw. A face you mix also keeps the real ears of the head you began with.",
+      ],
+    }, {
+      title: "Vehicles on other worlds",
+      items: [
+        "New vehicles stand where people work on other worlds: an open runabout with two seats, a closed rover with six wheels, and a loader with a case on its forks.",
+        "You find them in the streets, at the first camp, the mine, the works, the garrison, building sites and the landing field.",
+        "Walk round them and look closely: real treads, seats, lamps and controls, with dust in the colour of the ground there.",
+      ],
+    }, {
+      title: "People walk like people",
+      items: [
+        "People in the cities, harbours and ships of space walk naturally now: the leg they stand on straightens, the heel comes down first, and the arms swing by their sides.",
+        "They run like runners: a straight push from the back leg, the heels coming up behind, the arms bent and close to the body.",
+        "Heavy people hold their hands clear of their hips, and when somebody stands about, their arms hang loose.",
+        "Nobody loses their feet any more: wide trousers follow each leg, there is a leg under a long dress when somebody runs, and people stand on the raised paving by the towers, not in it.",
       ],
     }],
   },
