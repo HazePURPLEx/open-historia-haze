@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 18:24 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 18:30 London.
 
 - **Commit played:** since 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -11,6 +11,8 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 **Nothing of kind 1 so far.**
 
 ## Where this stands
+
+**Checkpoint, 18:30 London.** Game A stands at 17 February 2023, in flight over the Moon in the middle of that rescue. Game C (Robin Vale, Hard) stands at 3 February 2018 with £0.86m and five satellites; six of the ten firms are sold at asked prices. Next: how the rescue ends; the faults not tried again yet (20, 22, 25, 3, 7, 8, 12, 15); then the next version of `try/editor`, which closed at 18:45. `8b4aab14c` changes one line and wasn't built.
 - **Played through:** see "Played, and right" at the end.
 - **Going on now:** the newest `try/editor`, `011d232a1`: each fault of the list tried again there. Where nothing about it is said under a fault, it hasn't been tried again yet.
 - **Next:** game C on to space; landing on the Earth's land; walking in the cities; wars with fleets against a country.
@@ -41,6 +43,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** from about 12,900 km above Ceres the box with "Their air" and "Coming across" is gone, while the green mark of the ship stays and the job goes on. Turned round and flew back: the box stayed away, and at about 1,200 km from the ship the mark went too. Nothing says whether the job was lost, or why.
 - **Expected:** the box stays as long as the job goes on, and its end is told ("Their air ran out before you got there").
 - **Where it may lie:** `fly/jobs/useJobFlight.jsx` shows nothing while `away` is set (`fly/Flight.jsx`), neither the bars nor the words about the end, and those are kept for ten seconds only.
+- **Still there on `011d232a1`** (A, 17 February 2023, a rescue at Moon Base): flown past the ship with Shift, the box with "Their air 44%" went away at about 10,000 km above the Moon, while the green mark stayed. How it ends from here isn't tried yet.
 
 ### 1. A captain loses the fleet without a word when made governor (2)
 - **Did (B, 1 January 2042):** on the Earth's card, "Who leads First Fleet?": chose Yara Hansen. Then "Who governs Barnard's Star d?": the list offers the same person ("You know them. Good at people"). Chose them.
@@ -112,6 +115,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Did (B):** a skip of a year, 2041.
 - **Happened:** under "What changed for you", "The country", life gets better because prices rose.
 - **Expected:** a reason that fits, or none.
+- Not seen in a year's skip on `011d232a1` (A, 2022).
 
 ### 7. "Your last order: What you have in space changed" (3)
 - **Did (B):** bought the Orionis, flew a little, left the ship at the launch site.
