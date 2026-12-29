@@ -41,9 +41,9 @@ export const surface = (skin, at, way, far = .05) => { const under = (t) => { co
 export const sunk = (skin, rim, up, most = 1.5 * U, deep = .06 * U) => { const under = (t) => rim.every((p) => { const h = skin.over([p[0] - up[0] * t, p[1] - up[1] * t, p[2] - up[2] * t]); return h !== null && h < -deep; }); for (let t = 0; t < most; t += .003) if (under(t)) { while (t > 0 && under(t - .0005)) t -= .0005; return Math.max(0, t); } return most / 3; };
 
 const HIGH = .44 * U, WIDE = .8 * U;
-/** How the skin of a whole head rises round what stands in it: how much each corner of it goes out. `I`: its triangles; `points`: those of the part near the skin, from the same bone as `pos` less `off`; `by`: how large the part is; `still`: places that stay as they are (the eyes, the mouth), as [x, y, z, how far round, how far until it rises in full]. */
-export const swell = (pos, I, off, points, by = 1, still = []) => {
-  const high = HIGH * Math.min(1.2, by), wide = WIDE * Math.min(1.2, by), kept = (q) => { let k = 1; for (const [x, y, z, a, b] of still) k *= Math.min(1, Math.max(0, (Math.hypot(q[0] - x, q[1] - y, q[2] - z) - a) / (b - a))); return k; };
+/** How the skin of a whole head rises round what stands in it: how much each corner of it goes out. `I`: its triangles; `points`: those of the part near the skin, from the same bone as `pos` less `off`; `by`: how large the part is; `much`: how much of it there is room for; `still`: places that stay as they are (the eyes, the mouth), as [x, y, z, how far round, how far until it rises in full]. */
+export const swell = (pos, I, off, points, by = 1, still = [], much = 1) => {
+  const high = HIGH * Math.min(1.2, by) * much, wide = WIDE * Math.min(1.2, by) * Math.sqrt(much), kept = (q) => { let k = 1; for (const [x, y, z, a, b] of still) k *= Math.min(1, Math.max(0, (Math.hypot(q[0] - x, q[1] - y, q[2] - z) - a) / (b - a))); return k; };
   const n = pos.length / 3, key = (x, y, z) => `${x},${y},${z}`, cells = new Map(), up = new Map(); for (let i = 0; i < points.length; i += 3) { const k = key(...[0, 1, 2].map((c) => Math.floor(points[i + c] / wide))); (cells.get(k) ?? cells.set(k, []).get(k)).push(i); }
   const low = [9, 9, 9], top = [-9, -9, -9]; for (let i = 0; i < points.length; i++) { const c = i % 3; low[c] = Math.min(low[c], points[i] - wide); top[c] = Math.max(top[c], points[i] + wide); }
   for (let i = 0; i < n; i++) {
@@ -59,8 +59,8 @@ export const swell = (pos, I, off, points, by = 1, still = []) => {
   return { up: new Map([...of].map(([i, p]) => [i, R[p]])), of, tris, places: place.size };
 };
 /** Lifts the skin of a mesh round what stands in it, and gives what puts it back as it was (what was made anew since stays as it is). */
-export const raise = (geometry, off, points, by, still) => {
-  const A = geometry.attributes.position, B = geometry.attributes.normal, P = A.array, N = B.array, full = N instanceof Int8Array ? 127 : 1, I = geometry.index.array, { up, of, tris, places } = swell(P, I, off, points, by, still), was = [];
+export const raise = (geometry, off, points, by, still, much) => {
+  const A = geometry.attributes.position, B = geometry.attributes.normal, P = A.array, N = B.array, full = N instanceof Int8Array ? 127 : 1, I = geometry.index.array, { up, of, tris, places } = swell(P, I, off, points, by, still, much), was = [];
   const faces = () => { const o = new Float32Array(places * 3); for (const t of tris) { const [a, b, c] = [I[t] * 3, I[t + 1] * 3, I[t + 2] * 3], m = cross([P[b] - P[a], P[b + 1] - P[a + 1], P[b + 2] - P[a + 2]], [P[c] - P[a], P[c + 1] - P[a + 1], P[c + 2] - P[a + 2]]); for (let k = 0; k < 3; k++) { const p = of.get(I[t + k]) * 3; o[p] += m[0]; o[p + 1] += m[1]; o[p + 2] += m[2]; } } for (let i = 0; i < o.length; i += 3) o.set(norm([o[i], o[i + 1], o[i + 2]]), i); return o; };
   const before = faces(), own = new Map(); for (const [i, h] of up) { const o = i * 3, m = norm([N[o], N[o + 1], N[o + 2]]); own.set(i, m); if (h > 0) was.push([i, P[o], P[o + 1], P[o + 2], N[o], N[o + 1], N[o + 2]]); }
   for (const [i] of was) { const o = i * 3, m = own.get(i), h = up.get(i); for (let c = 0; c < 3; c++) P[o + c] += m[c] * h; } const after = faces();
