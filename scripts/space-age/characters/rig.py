@@ -30,10 +30,18 @@ F = T[lab == 1]; c = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r
 wear = np.zeros(n, bool); wear[T[lab == 2]] = True; wear[T[lab == 1]] = True; wear &= ~hair & (V[:, 2] < 1.56)
 # The arms: known at the elbow, known at the ribs, and evened out between them over the cloth.
 arm = np.zeros(n)
+def lie(v):
+    """Loose scraps of lace go with the cloth they lie on, and over the shoulder the pull is evened out through the air, so that nothing stands up when an arm is lifted."""
+    if not it.get("lace"): return v
+    G = T[wear[T].all(1)]; c = connected_components(coo_matrix((np.ones(len(G) * 2), (np.r_[G[:, 0], G[:, 1]], np.r_[G[:, 1], G[:, 2]])), shape=(n, n)), False)[1]; many = np.bincount(c[wear], minlength=c.max() + 1); big = wear & (many[c] >= many.max() * 0.2); v = v.copy(); s = wear & ~big
+    if s.any(): d, i = cKDTree(V[big]).query(V[s], 6); v[s] = (v[big][i] / (d + 1e-4)).sum(1) / (1 / (d + 1e-4)).sum(1)
+    top = np.flatnonzero(wear & (V[:, 2] > 1.36)); t = cKDTree(V[top]); d, i = t.query(V[top], 60, distance_upper_bound=3 * it["lace"]); g = np.where(np.isfinite(d), np.exp(-(np.minimum(d, 1) / it["lace"]) ** 2), 0); i = np.minimum(i, len(top) - 1)
+    for _ in range(4): v[top] = (v[top][i] * g).sum(1) / g.sum(1)
+    return v
 WING = it.get("wings", {"arm": [[1.19, 1.30, 1.38, 1.405], [0.137, 0.139, 0.150, 0.165]], "body": [[1.19, 1.32, 1.42, 1.50], [0.131, 0.128, 0.105, 0.085]], "to": 1.405})   # (from how far out, height by height, her clothes go with the arm, and up to where with the ribs)
 for s, sg in (("L", 1), ("R", -1)) if "bones" not in u or "wings" in it else ():   # (gown.py brings arms of its own)
-    x = V[:, 0] * sg; sure = wear & (x > np.interp(V[:, 2], *WING["arm"])) & (V[:, 2] < WING["to"]); no = wear & ((x < np.interp(V[:, 2], *WING["body"])) | (V[:, 2] > 1.508)); G = T[wear[T].all(1)]; E = np.unique(np.sort(np.r_[G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]], 1), axis=0); w = 1 / np.maximum(np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1), 5e-4); A = coo_matrix((np.r_[w, w], (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); D = (diags(np.asarray(A.sum(1)).ravel() + 1e-6) - A).tocsr()
-    v = sure.astype(float); free = np.flatnonzero(wear & ~sure & ~no); fx = np.flatnonzero(sure); v[free] = splu(D[free][:, free].tocsc()).solve(-(D[free][:, fx] @ v[fx])); v = np.clip(v, 0, 1); k = soft(-V[:, 2], -1.345, -1.31); v = v * (1 - k) + soft(v, 0.46, 0.54) * k; arm = np.maximum(arm, v);   # (below the armpit a point goes with the arm or with the ribs, never half)
+    x = V[:, 0] * sg; sure = wear & (x > np.interp(V[:, 2], *WING["arm"])) & (V[:, 2] < WING["to"]); no = wear & ((x < np.interp(V[:, 2], *WING["body"])) | ((V[:, 2] > 1.508) & (x < WING.get("over", 9)))); G = T[wear[T].all(1)]; E = np.unique(np.sort(np.r_[G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]], 1), axis=0); w = 1 / np.maximum(np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1), 5e-4); A = coo_matrix((np.r_[w, w], (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); D = (diags(np.asarray(A.sum(1)).ravel() + 1e-6) - A).tocsr()
+    v = sure.astype(float); free = np.flatnonzero(wear & ~sure & ~no); fx = np.flatnonzero(sure); v[free] = splu(D[free][:, free].tocsc()).solve(-(D[free][:, fx] @ v[fx])); v = np.clip(v, 0, 1); k = soft(-V[:, 2], -1.345, -1.31); v = v * (1 - k) + soft(v, 0.46, 0.54) * k; v = lie(v); arm = np.maximum(arm, v);   # (below the armpit a point goes with the arm or with the ribs, never half)
     clav = soft(x, 0.05, 0.13) * wear * (V[:, 2] > 1.36) * (1 - v) * 0.8 * soft(V[:, 2], 1.36, 1.44); elbow = soft(-V[:, 2], -1.268, -1.205); W = W * (1 - v - clav)[:, None]; W[:, at[f"clav{s}"]] += clav; W[:, at[f"arm{s}"]] += v * (1 - elbow); W[:, at[f"fore{s}"]] += v * elbow
 def caps(P, W, on): k = soft(np.abs(P[:, 0]), 0.07, 0.15) * on * soft(P[:, 2], 1.36, 1.44) * 0.7; W = W * (1 - k)[:, None]; W[P[:, 0] > 0, at["clavL"]] += k[P[:, 0] > 0]; W[P[:, 0] <= 0, at["clavR"]] += k[P[:, 0] <= 0]; return W
 if it.get("caps"): W = caps(V, W, wear)   # (the bust brings the tops of its shoulders along: they go with the collar bones)
