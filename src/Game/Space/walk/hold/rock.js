@@ -1,7 +1,7 @@
 /*! Open Historia — the canyon the Hurn have cut their holds into: its walls, its floor and the tableland © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Nets of points for ../stuff.js, `stuff` = [kind, how far the rock there is dressed by hand (0 to 1), metres along the canyon, height]. Fine where the city is, coarse far off.
 import { BufferAttribute, BufferGeometry, Color } from "three";
-import { mix, step } from "../../ground/land.js";
+import { hash, mix, step } from "../../ground/land.js";
 import { HOLD_KIND, HUES } from "./look.js";
 import { axis, BEDS, built, bulge, CITY, cloud, dip, FAR, half, LANDING, LEDGES, profile, RING, rough, TOP } from "./plan.js";
 
@@ -30,7 +30,7 @@ const wall = (side, z0, z1, pace, thin = 1) => {
       const t = share[n][k], w = mix(y0, y1, t), y = w - low * Math.min(1, t * 6, (1 - t) * 6), out = mix(a0, a1, t), under = level < 3 ? built(z, side, level) : 0;
       // (Under a hold the rock is cut smooth; on a ledge one walks, so it is level; loose rock lies at the foot where nobody has cleared it.)
       if (flat) { const on = built(z, side, level), edge = Math.min(1, k / 1.5); put(out, y0 + (1 - on) * (1.6 * cloud(z / 9, out / 7, 341, 2) + 0.3 * k), on, k ? 0 : rough(z, y0 - 0.4, side, Math.max(on, 0.5)) * (1 - edge)); continue; }
-      const dressed = under * (level === 0 ? 0.96 : 0.9) * step(0, 3, y - y0 + (n ? 0 : 3)), scree = wild * Math.max(0, 1 - y / (7 + 9 * cloud(z / 31, side, 342, 2))) ** 1.2 * 9; put(out, y, dressed, rough(z, w, side, dressed) + scree * (0.35 + 1.3 * cloud(z / 3.1, y / 2.4, 343, 2)));
+      const dressed = under * (level === 0 ? 0.96 : 0.9) * step(0, 3, y - y0 + (n ? 0 : 3)), scree = wild * Math.max(0, 1 - y / (3 + 6 * cloud(z / 31, side, 342, 2))) * 4; put(out, y, dressed, rough(z, w, side, dressed) + scree * (0.35 + 1.3 * cloud(z / 3.1, y / 2.4, 343, 2)));
     } }
     const [far] = line.at(-1), lip = here.at(-1); put(far, TOP, 0, rough(z, TOP - 1, side)); for (const more of AWAY) { const w = step(0, 300, more); put(far + more, TOP + 5 * (cloud(z / 60, more / 60 + side * 9, 344, 3) - 0.35) * step(0, 25, more) + w * 190 * Math.max(0, cloud(z / 620 + 3, more / 700 + side * 5, 345, 4) - 0.52) * 2.6, 0, 0); } lines.push(here); if (!lip) break;
   }
@@ -47,3 +47,5 @@ export const canyon = () => {
   near.push(floor(z0, z1, 1.25, 110)); far.push(floor(FAR[0], z0, 8, 16), floor(z1, FAR[1], 7, 16)); return { near, far };
 };
 export { LEDGES };
+/** Where broken rock lies: at the foot of the walls, most of it where nobody has built, and a little on the ledges nobody uses. */
+export const fallen = () => { const out = []; for (let n = 0; n < 1500; n += 1) { const side = n % 2 ? 1 : -1, z = -120 + 510 * hash(n, 1, 411), wild = 1 - built(z, side, 0); if (hash(n, 2, 411) > 0.10 + 0.9 * wild) continue; const big = 0.35 + 5.5 * hash(n, 3, 411) ** 5, away = 1.5 + 17 * hash(n, 4, 411) ** 2.2 * (big > 2 ? 0.6 : 1), x = axis(z) + side * (footAt(z, side) - away - big * 0.2); if (Math.hypot(x - axis(RING.z), z - RING.z) < RING.r + 9 || Math.hypot(x - axis(LANDING.z), z - LANDING.z) < LANDING.r + 6 || Math.abs(x - axis(z)) < 16) continue; out.push({ kind: n % 3, x, y: big * 0.12, z, turn: 6.28 * hash(n, 5, 411), s: big }); } return out; };
