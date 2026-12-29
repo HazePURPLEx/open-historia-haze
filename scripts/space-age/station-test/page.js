@@ -20,7 +20,7 @@ const docking = async ({ dock, place: key = "earth", over, w, h, dots = 1 }) => 
   for (let t = 0; t < (dock.leave ? dock.seconds : 0.1); t += 1 / 30) told = fly.frame(1 / 30, {}, { x: 0, y: 0 }); for (let t = 0; !dock.leave && t < dock.seconds; t += 1 / 30) fly.dockAt("s", 1 / 30); await Promise.all([partsOf("crates"), partsOf("power")]); await new Promise((go) => setTimeout(go, 50)); renderer.render = draws; if (dock.leave) told = fly.frame(0.001, {}, { x: 0, y: 0 }); else fly.dockAt("s", 0.001); console.info(JSON.stringify({ land: told.land?.key, near: told.places[0]?.near })); return canvas.toDataURL("image/jpeg", 0.94);
 };
 window.shoot = async (one) => {
-  await Promise.all(["outpost", "wheel", "twin"].map((size) => modelOf(size).ready));
+  await modelOf("outpost").ready;
   await foundReady([one.dock?.craft]);
   if (one.dock) return docking(one);
   const place = await placeToFly({ place: one.place || "earth", bars: barsNow(asFound(one.place || "")), towns: await fetch("earth/towns.json").then((answer) => answer.json()), marks: one.over ? [{ key: "", name: "", lng: one.over[0], lat: one.over[1] }] : [] });
