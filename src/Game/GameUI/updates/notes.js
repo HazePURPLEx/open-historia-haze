@@ -370,6 +370,7 @@ const NEW_UPDATES = [
         "Renata, 28, with green eyes, strong brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
         "Coralie, 25, with grey eyes, straight dark brows and coral lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
         "Juno, 29, with brown eyes, sharp cheekbones and soft red lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+        "Lenora, 30, with brown eyes, strong dark brows and a square jaw, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },
