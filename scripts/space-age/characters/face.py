@@ -67,6 +67,8 @@ one = (on & ~upper & (np.abs(x) < 0.020) & (z > it["chin"] - 0.004) & (z < zl - 
 jaw[fr] = splu(A[fr][:, fr].tocsc()).solve(-(A[fr][:, fx] @ jaw[fx])); jaw = np.clip(jaw, 0, 1)
 hinge = np.array([0, it["hinge"][0], it["hinge"][1]])
 def drop(Q, w, deg=9.0): a = np.radians(deg) * np.asarray(w)[:, None]; r = Q - hinge; y, z_ = r[:, 1:2], r[:, 2:3]; return np.c_[np.zeros(len(Q)), (y * np.cos(a) - z_ * np.sin(a) - y), (y * np.sin(a) + z_ * np.cos(a) - z_)]   # (the front, -y, goes down)
+if it.get("threads"):   # (thin threads left between the lips would be drawn out when she opens her mouth: away with them)
+    o_ = P + drop(P, jaw); n1, n2 = (np.max([np.linalg.norm(q_[T[:, k]] - q_[T[:, k - 1]], axis=1) for k in range(3)], 0) for q_ in (P, o_)); k_ = on[T].any(1) & (n2 > 3 * n1) & (n2 > 0.0045) & (np.abs(P[T].mean(1)[:, 0] - mid) < half * 1.02); print("threads", k_.sum()); T, lab = T[~k_], lab[~k_]
 moves["open"] = drop(P, jaw); near = np.exp(-((z - zl) / 0.0135) ** 2) * on * free; side = np.exp(-((np.abs(x) - half) / 0.0125) ** 2) * near; centre = np.exp(-(x / (half * 0.75)) ** 2) * near; O = np.zeros(n0)
 moves["round"] = np.c_[-np.sign(x) * 0.0058 * np.minimum(np.abs(x) / (half * 0.8), 1) * np.maximum(side, centre * 0.75), -0.0036 * centre, np.where(upper, 0.0006, -0.0010) * centre]
 moves["wide"] = np.c_[np.sign(x) * 0.0034 * side, 0.0010 * side, 0.0017 * side]
