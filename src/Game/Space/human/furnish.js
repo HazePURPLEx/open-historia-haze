@@ -8,11 +8,13 @@ import { builder, circle, KIND, rounded } from "../walk/shapes.js";
 import { airPipes, arrivals, growing, suits, tray } from "./abroad.js";
 import { dressPad } from "./pad.js";
 import { dressQuarter, FINE, WORKING } from "./quarters.js";
-import { rover, ROVER } from "./rover.js";
+import { SUITS, VEHICLES } from "./things.js";
 import { claysOf } from "./tones.js";
 
 const { panel, metal, paint, lamp, tinted, sign } = KIND, DARK = "#1c2229", STEEL = "#8b9096", WHITE = "#e8eaec", ORANGE = "#e8772e", BLUE = "#5cb3f2", WARM = "#ffdca8", BAY = 3.1;
 // How humans build off Earth: walls cast from the ground of the place, and on them what came by ship, white and grey plates with orange marks and thin blue lines of light. Only what grows is green. No wood.
+// How long and wide the closed rover is (vehicles.js), and so how much room it wants.
+const ROVER = Object.freeze({ long: 5.4, wide: 2.5 });
 const COATS = [ORANGE, WHITE, ORANGE, "#5b6166"];
 
 /** The straight walls of a low house as walk/city.js draws them: [{ a, way: [x, z] along it, out: [x, z], long, from }]; `from`: how far round the house it begins, which its windows go by. */
@@ -61,7 +63,7 @@ const dress = (b, h, front, rows, room, trees, lamps, meets) => {
       for (let f = 1; f < h.floors; f += 1) { const y = GROUND_FLOOR + (f - 1) * FLOOR, r = hash(f * 13 + n, w, Math.round(h.x)); box(mid, 0.05, reach + 0.08, 0.08, y + base - 0.07, y + base, metal, trim); if (r > 0.62) { box(mid, 0.16, reach + 0.10, 0.15, y + 2.92, y + 3.06, metal, DARK); if (r > 0.80) for (let k = 0; k < 7; k += 1) box(mid, 0.20, reach, 0.035, y + 2.80 - k * 0.12, y + 2.815 - k * 0.12, metal, r > 0.9 ? coat : "#a9a59d"); } }
     }
     if (main && !front) { door(on, at, coat, own(3)); const [x, y, z] = P(at, 2.75, 1.15); lamps.push({ x, y, z, tint: WARM, power: 13, reach: 8, pool: 3.4, bright: 0.13 }); const q = extra < at ? 1 : -1, [mx, , mz] = P(at + q * 1.75, 0, 1.45); meets.push([{ x: mx, z: mz, turn: face + q * 0.35 }]); }
-    if (extra !== undefined) { const { advert, light } = pick(21) < 0.55 ? suits(on, b, extra, ORANGE, pick(22)) : growing(on, b, extra, pick(22), (x, y, z, r) => trees.push({ x, y, z, r, bush: true, hue: leafOf(x, z) })); if (advert) b.advert(advert, 1, BLUE); lamps.push({ x: light[0], y: light[1], z: light[2], tint: "#cfe6f2", power: 9, reach: 7, pool: 2.8, bright: 0.10 }); } if (front && main) shopDoor(on, Math.min(wall.long - 1.4, Math.max(1.4, at)), coat);
+    if (extra !== undefined) { const { advert, light, hung = [] } = pick(21) < 0.55 ? suits(on, b, extra, ORANGE, pick(22)) : growing(on, b, extra, pick(22), (x, y, z, r) => trees.push({ x, y, z, r, bush: true, hue: leafOf(x, z) })); if (advert) b.advert(advert, 1, BLUE); rows.push(...hung.map((one) => ({ set: SUITS, name: "suit", ...one }))); lamps.push({ x: light[0], y: light[1], z: light[2], tint: "#cfe6f2", power: 9, reach: 7, pool: 2.8, bright: 0.10 }); } if (front && main) shopDoor(on, Math.min(wall.long - 1.4, Math.max(1.4, at)), coat);
     // A pipe down the wall, and cables in a tray over the ground floor, with a box where they part.
     const down = seams[Math.floor(pick(2) * seams.length)]; if (down !== undefined) { bar([down, front ? GROUND_FLOOR : 0.25, 0.11], [down, h.high + 0.9, 0.11], 0.055, metal, trim, { sides: 10 }); for (let y = 2; y < h.high; y += 1.9) if (!front || y > GROUND_FLOOR) box(down, 0.06, 0.08, 0.06, y, y + 0.05, metal, DARK); if (!front) bar([down, 0.27, 0.11], [down, 0.06, 0.26], 0.06, metal, trim, { sides: 10 }); }
     if (!front) { const u = seams.find((v) => v !== down && (!main || Math.abs(v - at) > 1.2) && pick(v * 3 + 23) < 0.5); if (u !== undefined) airPipes(on, b, u, h.high, pick(24)); }
@@ -100,7 +102,7 @@ export const makeFurnished = function* (city, trees = [], soil = null) {
     // Lids in the paving (a park has none), and a rover in the widest place there is.
     if (!city.greens?.includes(at)) for (let n = 0, many = 0; n < 24 && many < 4; n += 1) { const a = hash(n, at, 91) * 6.283, r = 48 * Math.sqrt(hash(n, at, 92)), x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (!free(x, z, 1.2) || own.some((one) => away(one, x, z) < 1.4)) continue; many += 1; rows.push({ set: "street", name: "manhole", at: [x, -0.052, z], turn: a, flat: true }); }
     let best = null; if (!office) { let most = 2.6; for (let n = 0; n < 160; n += 1) { const a = hash(n, at, 93) * 6.283, r = 47 * Math.sqrt(hash(n, at, 94)), x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r, open = Math.min(...own.map((one) => away(one, x, z)), ...near.map((one) => Math.hypot(one.x - x, one.z - z) - (one.bush ? 0.8 : 1.4)), ACROSS * 0.76 - Math.hypot(x - mid.x, z - mid.z)); if (open > most && open < 5.5) { most = open; best = { x, z }; } }
-      if (best) { const h = own.reduce((a, c) => (away(c, best.x, best.z) < away(a, best.x, best.z) ? c : a)), along = Math.abs(best.x - h.x) - h.w > Math.abs(best.z - h.z) - h.d ? 0 : Math.PI / 2, turn = along + (hash(at, 5, 95) - 0.5) * 0.16; if (most > ROVER.long / 2 + 0.2 || most > ROVER.wide) { rover(b, { ...best, turn, coat: COATS[Math.floor(hash(at, 6, 95) * 2)] }); rows.push({ set: "cargo", name: "cases", at: [best.x + Math.cos(turn) * 2.1, 0, best.z - Math.sin(turn) * 2.1], turn: turn + 0.4 }, { set: "street", name: "crate", at: [best.x + Math.cos(turn) * 2.0 + Math.sin(turn) * 0.95, 0, best.z - Math.sin(turn) * 2.0 + Math.cos(turn) * 0.95], turn: turn + 1.2 });
+      if (best) { const h = own.reduce((a, c) => (away(c, best.x, best.z) < away(a, best.x, best.z) ? c : a)), along = Math.abs(best.x - h.x) - h.w > Math.abs(best.z - h.z) - h.d ? 0 : Math.PI / 2, turn = along + (hash(at, 5, 95) - 0.5) * 0.16; if (most > ROVER.long / 2 + 0.2 || most > ROVER.wide) { rows.push({ set: VEHICLES, name: "cruiser", at: [best.x, 0, best.z], turn }, { set: "cargo", name: "cases", at: [best.x + Math.cos(turn) * 2.1, 0, best.z - Math.sin(turn) * 2.1], turn: turn + 0.4 }, { set: "street", name: "crate", at: [best.x + Math.cos(turn) * 2.0 + Math.sin(turn) * 0.95, 0, best.z - Math.sin(turn) * 2.0 + Math.cos(turn) * 0.95], turn: turn + 1.2 });
         // (Two can stand and talk beside it.)
         { const x = best.x - Math.cos(turn) * 2.3, z = best.z + Math.sin(turn) * 2.3; if (own.every((one) => away(one, x, z) > 1)) meets.push([[-0.62, 1], [0.62, -1]].map(([k, w]) => ({ x: x + Math.sin(turn) * k, z: z + Math.cos(turn) * k, turn: turn + (w > 0 ? 0 : Math.PI) }))); } } } }
     // A screen with the ships that come in, where most people pass.

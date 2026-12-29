@@ -2,6 +2,7 @@
 // What globeGl.js draws more, or otherwise, for one of the exotic worlds (exotic.js, `odd`). Each has a program of its own, made the first time one is
 // looked at, so that every other world is drawn exactly as before and as quickly. Four places in the picture: `head` before it, `ground` once the ground has its
 // colour, `light` once that is lit, and `end` over all of it, beside the ball too. `reach`: how far from its middle there is anything to see, in its own radii. `EYE`: how far from the middle he is who looks, so that nothing behind him is drawn.
+import { GLASS_BALL, GLASSY } from "./glassGl.js";
 import { homeParts } from "./homesGl.js";
 
 // Whoever draws a ball says which way of it he looks along: on the map all of it is seen from one side (this one), and from a ship each point from where he is (fly/oddWorld.js).
@@ -75,4 +76,5 @@ export const ODD = Object.freeze({
       o+=sum*by*16.;
       if(r<1.){vec3 w=own(vec3(p,low_));float s=abs(dot(w,pole));o+=vec3(.04,.42,.22)*exp(-pow((s-.88)/.07,2.))*.16*st(.35,-.1,dot(vec3(p,low_),SUN));}}` },
 });
-export const oddParts = (odd, turned = TURNED) => { const it = ODD[odd] || homeParts(odd); return it ? { head: turned + WAYS + it.head, ground: it.ground, light: it.light, end: it.end, reach: it.reach } : { head: "", ground: "", light: "", end: "", reach: 1.16 }; };
+// (The world of glass is none of the exotic kinds, but it is drawn as one: glassGl.js.)
+export const oddParts = (odd, turned = TURNED) => { const it = odd === GLASSY ? GLASS_BALL : ODD[odd] || homeParts(odd); return it ? { head: turned + WAYS + it.head + (it.turned || ""), ground: it.ground, light: it.light, end: it.end, reach: it.reach } : { head: "", ground: "", light: "", end: "", reach: 1.16 }; };

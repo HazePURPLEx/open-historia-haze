@@ -93,10 +93,10 @@ export function* treesOn(net, seed = 0, reach = 12.5) {
   return out;
 }
 export const treeSpots = (net, seed, reach) => { const work = treesOn(net, seed, reach); for (;;) { const now = work.next(); if (now.done) return now.value; } };
-// How big the tree of a spot is at this life and this sea: 0 for none yet, to 1. More of them stand near the water and low down, and they come
-// one at a time, never all at once.
+// How big the tree of a spot is at this life and this sea: 0 for none yet, to 1. They stand in woods with open ground between them, where a tree
+// stands alone here and there; the more life, the larger the woods. More of them lie near the water and low down, and the trees come one at a time, never all at once.
 export const treeNow = (spot, life, sea) => {
   if (spot.ground < sea + 0.05) return 0;
-  const thick = step(0.46, 1.02, life + (spot.wood - 0.5) * 1.7 - 0.15 * (spot.ground - (sea > DRY ? sea : -0.3)) + 0.04) * step(2.6, 1.7, spot.ground) * step(0, 0.03, life) * 0.94;
+  const lush = spot.wood - 0.06 * (spot.ground - (sea > DRY ? sea : -0.3)), edge = mix(0.78, 0.5, life), inside = step(edge - 0.015, edge + 0.045, lush), thick = mix(0.035 * life, 0.95, inside) * step(2.6, 1.7, spot.ground) * step(0, 0.03, life);
   return spot.luck > thick ? 0 : mix(0.45, 1, step(0, 0.22, thick - spot.luck + 0.03));
 };

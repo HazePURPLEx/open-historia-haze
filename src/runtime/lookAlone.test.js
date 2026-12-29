@@ -1,7 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { OWN_AGE_FIRST, aloneIn, canEditLook, canEditOwnLook, drawnAs, isAlone, notInScenes } from "./lookAlone.js";
+import { OWN_AGE_FIRST, aloneIn, canEditLook, canEditOwnLook, drawnAs, drawnOnCard, isAlone, notInScenes, withDrawn } from "./lookAlone.js";
+import { circleText, fileCircleReply } from "./circle.js";
+import { isLocalName } from "./space/age/locals.js";
 import { hereNow } from "./sceneMoves.js";
 import { bornInPower } from "./inPower/born.js";
 import { castOf, COUNTRIES_WITH_A_CAST } from "./inPower/index.js";
@@ -68,4 +70,16 @@ test("only them: the other seat is empty", () => {
 test("opened for a man alone, the page begins with him", () => {
   const page = readFileSync(new URL("../SceneMaker/js/page/page.js", import.meta.url), "utf8"), begins = page.match(/if \(only\) \{ begin_\(\); app\.openTool\("people", \{ who: (.+?) \}\);/)[1], who = (here) => new Function("here", `return ${begins};`)(here);
   assert.deepEqual([who(aloneIn(hereNow({ you: "Rory Vale" }), "him")), who(aloneIn(hereNow({ names: ["Mara Finch"] }), "her")), who(hereNow({ you: "Rory Vale", names: ["Mara Finch"] })), who(null)], ["him", "her", "her", "him"]);
+});
+test("the player's answer is kept on their card, told to no AI, and stays through a change", () => {
+  const next = withDrawn(world, "Olu Bright", "her");
+  assert.equal(drawnOnCard(world, "Olu Bright"), ""); assert.equal(drawnOnCard(next, "olu bright"), "her");
+  assert.equal(withDrawn(world, "Nobody Here", "her"), world); assert.equal(withDrawn(world, "Olu Bright", "x"), world);
+  assert.equal(circleText(next.circle, { deeds: 2, date }), circleText(withDrawn(world, "Olu Bright", "him").circle, { deeds: 2, date }));
+  assert.ok(!circleText(next.circle, { deeds: 2, date }).includes("drawn"));
+  const said = fileCircleReply(next, "[CIRCLE] update | name: Olu Bright | drawn: him | where: Leeds", { date });
+  assert.equal(drawnOnCard(said.world, "Olu Bright"), "her"); assert.equal(said.world.circle.people.find((one) => one.name === "Olu Bright").where, "Leeds");
+});
+test("only a whole name of the people of the far worlds says how they are drawn", () => {
+  assert.equal(isLocalName("Priya Okoye"), true); assert.equal(isLocalName("Priya Thursfield"), false); assert.equal(isLocalName("Priya"), false); assert.equal(isLocalName("Imogen Thursfield"), false);
 });
