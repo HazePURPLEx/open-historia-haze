@@ -53,6 +53,25 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // What the player's own powers do up there (runtime/powerSpace.js, space/age/teleport.js).
+  {
+    id: "2027-01-fate-powers-in-space",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [
+      {
+        title: "Your powers work in space",
+        items: [
+          "With Teleportation, press Teleport there on the card of any world you have stood on, or Teleport home. Your ship stays where it is.",
+          "Mend heals anybody hurt in your crew, and with New Face any station lets you in while you go by another identity.",
+          "Kinetic Engine makes you a pilot and gunner aboard your own ship, and Master Roboticist an engineer.",
+          "Past Lives makes fleets fight better beside you, Fortune Thread brings luck in battles and with police, and Magnetism makes a people think better of you once you visit.",
+          "Any power can do one of these: pick What it does in space on its page. In a game you have begun already, Kinetic Engine, Past Lives, Fortune Thread and Magnetism need that pick.",
+          "What holds them back is on the Rules & AI page, under Fate powers in space. You can change or delete each of it.",
+        ],
+      },
+    ],
+  },
   // The great peoples as they look (Game/Space/races/): the Liss first.
   {
     id: "2027-01-meet-the-liss",

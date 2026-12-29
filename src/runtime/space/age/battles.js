@@ -22,6 +22,8 @@ import { knows } from "./knows.js";
 import { leadsBy } from "./named.js";
 import { partyRead, partyThinks, placesOf, YOU } from "./parties.js";
 import { fliesRound } from "./pilot.js";
+import { shipWithHim } from "./shipStays.js";
+import { spacePower } from "../../powerSpace.js";
 import { ageOf, newAgeId, withAge, withAgeOn } from "./record.js";
 import { lightYears, starOf } from "./stars.js";
 
@@ -31,9 +33,9 @@ export const starAt = (place) => starOf(place) || SUN;
 // --- How strong a side is -----------------------------------------------------------------------------------------------------------------------------------
 export const WARSHIPS = Object.freeze(["cruiser", "flagship"]);
 export const warshipsIn = (ships) => Object.fromEntries(WARSHIPS.filter((kind) => ships?.[kind] > 0).map((kind) => [kind, ships[kind]]));
-/** The warships of some fleets of his as they come to a battle, with the fighters their Cruisers bring: { ships, guns, shield }. `guns`, `shield`: how much stronger they are for what he has found, and for who leads them. */
-export const forceOf = (world, fleets, date) => {
-  const ships = fleets.reduce((all, one) => added(all, warshipsIn(one.ships)), {}), fighters = (ships.cruiser || 0) * ruleNumber(world, "b-fighters"), leads = Math.max(1, ...fleets.map((one) => leadsBy(world, one, "war")));
+/** The warships of some fleets of his as they come to a battle, with the fighters their Cruisers bring: { ships, guns, shield }. `guns`, `shield`: how much stronger they are for what he has found, and for who leads them. `beside`: he fights with them himself. */
+export const forceOf = (world, fleets, date, { beside = false } = {}) => {
+  const ships = fleets.reduce((all, one) => added(all, warshipsIn(one.ships)), {}), fighters = (ships.cruiser || 0) * ruleNumber(world, "b-fighters"), leads = Math.max(beside && fleets.length && spacePower(world, "lead") ? 1 + ruleNumber(world, "fp-lead") / 100 : 1, ...fleets.map((one) => leadsBy(world, one, "war")));
   return { ships: { ...ships, ...(fighters ? { fighter: fighters } : {}) }, ...foundOf(world, date, leads) };
 };
 export const foundOf = (world, date, leads = 1) => ({ guns: leads * (1 + (knows(world, "Star Lances", date) ? ruleNumber(world, "b-lances") / 100 : 0)), shield: 1 + (knows(world, "Shields", date) ? ruleNumber(world, "b-shields") / 100 : 0) });
@@ -51,9 +53,9 @@ export const forceSaid = (ships) => { const all = ["flagship", "cruiser", "warsh
 
 // --- One that nobody flies ------------------------------------------------------------------------------------------------------------------------------------
 const hash = (text) => { let sum = 2166136261; for (const letter of text) sum = Math.imul(sum ^ letter.codePointAt(0), 16777619); return (sum ^ (sum >>> 13)) >>> 0; };
-/** Two sides, { party, name, ships, lead, guns, shield, mends }, as battle.js has them: who won and what each lost, in the shape battleOf there gives. The stronger wins, give or take a little luck; `seed`: a text, and the same one gives the same battle. */
+/** Two sides, { party, name, ships, lead, guns, shield, mends }, as battle.js has them: who won and what each lost, in the shape battleOf there gives. The stronger wins, give or take a little luck; `seed`: a text, and the same one gives the same battle. With a power that brings luck (powerSpace.js) it is never against the player. */
 export const bySum = (world, sides, seed) => {
-  const dice = sameDice(hash(seed)), luck = ruleNumber(world, "b-luck") / 100, worth = [worthOf(sides[0]) * (1 + (dice() * 2 - 1) * luck), worthOf(sides[1])], first = worth[0] >= worth[1] ? 0 : 1, share = Math.max(...worth) > 0 ? Math.min(...worth) / Math.max(...worth) : 0;
+  const dice = sameDice(hash(seed)), luck = ruleNumber(world, "b-luck") / 100, lucky = sides[0].party === YOU && Boolean(spacePower(world, "luck")), worth = [worthOf(sides[0]) * (1 + (lucky ? dice() : dice() * 2 - 1) * luck), worthOf(sides[1])], first = worth[0] >= worth[1] ? 0 : 1, share = Math.max(...worth) > 0 ? Math.min(...worth) / Math.max(...worth) : 0;
   const lost = [0, 0]; lost[first] = 1 - Math.sqrt(1 - share * share); lost[1 - first] = 1;
   const out = sides.map((side, n) => {
     const downed = {}; let fled = 0;
@@ -110,7 +112,7 @@ const withWoken = (was, wakes, date) => {
   // (The jobs whose loads he carried are lost with them.)
   const world = [...new Set(list(ageOf(was).pilot?.hold).map(({ job }) => job).filter(Boolean))].reduce((next, id) => withJobLost(next, id, date).world, was), { him } = ageOf(world), had = himOn(world, date), with_ = list(him?.with);
   // (What he had in his hold on that trip is gone, and nothing else of his.)
-  const { hold: _hold, at: _at, ...pilot } = ageOf(world).pilot || {}, next = withAgeOn(world, date, () => ({ pilot, him: wakes.key ? { at: wakes.key, since: date, left: date, due: date, there: true, ...(with_.length ? { with: with_ } : {}) } : null }));
+  const { hold: _hold, at: _at, stays: _stays, ...pilot } = ageOf(world).pilot || {}, next = withAgeOn(world, date, () => ({ pilot, him: wakes.key ? { at: wakes.key, since: date, left: date, due: date, there: true, ...(with_.length ? { with: with_ } : {}) } : null }));
   return had || wakes.key ? withHisDays(next, date) : next;
 };
 /**
@@ -130,7 +132,7 @@ export const withBattle = (world, player, { fight, result, ship = "" }, date) =>
 /** Every battle there was, the newest first. */
 export const battlesOf = (world) => [...ageOf(world).battles].reverse();
 /** Whether he is at a star in his own ship, or on his way there: a battle there waits for him. */
-export const hisAt = (world, star, date) => { if (!ageOf(world).pilot) return false; const now = himOn(world, date); if (!now || now.state === "coming") return false; const at = fliesRound(world, date); return at ? starAt(at) === star : now.state === "going" && starAt(ageOf(world).colonies.find(({ id }) => id === now.at)?.place || now.at) === star; };
+export const hisAt = (world, star, date) => { if (!ageOf(world).pilot || !shipWithHim(world, date)) return false; const now = himOn(world, date); if (!now || now.state === "coming") return false; const at = fliesRound(world, date); return at ? starAt(at) === star : now.state === "going" && starAt(ageOf(world).colonies.find(({ id }) => id === now.at)?.place || now.at) === star; };
 
 export const battlesPart = Object.freeze({
   key: "battles",

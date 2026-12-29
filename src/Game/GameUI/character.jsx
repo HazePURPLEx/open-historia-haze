@@ -71,6 +71,7 @@ import {
 import { BodyAndLooks } from "./you/BodyAndLooks.jsx";
 import { POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
 import { canUse, seenText } from "../../runtime/powersInPlay.js";
+import { POWER_SPACE, powerInSpace } from "../../runtime/powerSpace.js";
 import { getLibraryState } from "../../runtime/library.js";
 import { hostingSharedGame } from "../../runtime/humanPolities.js";
 import { playerIsPerson } from "../../runtime/groups.js";
@@ -100,7 +101,7 @@ const money = (value) => (Number.isFinite(Number(value)) ? Number(value).toLocal
 const FIELDS = {
   businesses: [["name", "Name"], ["kind", "What it does"], ["stake", "Your stake (%)", "number"], ["value", "Value", "number"], ["income", "Income a year", "number"], ["status", "Status", "status"], ["heldBy", "In whose name", "holder"], ["cash", "Paid in cash", "check"], ["account", "Own business account", "check"], ["icon", "Its icon on the map", "icon"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value (each)", "number"], ["upkeep", "Costs a year (rent, bills, upkeep)", "number"], ["slot", "Worn as", "slot"], ["from", "Who gave it to you"], ["got", "Got it on", "date"], ["heldBy", "In whose name", "holder"], ["icon", "Its icon on the map", "icon"], ["secret", "Secret (nobody sees it)", "check"], ["notes", "Notes"]],
-  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["when", "When it comes into things"], ["always", "Always at work", "check"], ["every", "Days it can go unused before the story is reminded (empty for never)", "number"], ["scene", "Only in scenes", "check"], ["act", "What the game does when you use it", "act"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["settings", "Settings you can switch between (such as: Off, Low, Full)"], ["setting", "Set to now"], ["effects", "What the game applies (such as: stress rises ×0.5; learning ×2)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["when", "When it comes into things"], ["always", "Always at work", "check"], ["every", "Days it can go unused before the story is reminded (empty for never)", "number"], ["scene", "Only in scenes", "check"], ["act", "What the game does when you use it", "act"], ["space", "What it does in space", "space"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["settings", "Settings you can switch between (such as: Off, Low, Full)"], ["setting", "Set to now"], ["effects", "What the game applies (such as: stress rises ×0.5; learning ×2)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   injuries: [["what", "Injury"], ["since", "Since", "date"], ["heals", "Heals by", "date"], ["notes", "Notes"]],
   studies: [["name", "Where (school, college, university)"], ["kind", "Kind", "studyKind"], ["subject", "Subject or course"], ["year", "Year"], ["started", "Started", "date"], ["ends", "Ends", "date"], ["status", "Status", "studyStatus"], ["notes", "Notes"]],
   // His regular money (runtime/character.js regularFor): paid and charged by the game every time skip.
@@ -176,6 +177,14 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
               {Object.entries(POWER_ACTS).map(([act, word]) => <option key={act} value={act}>{word}</option>)}
             </select>
+          ) : type === "space" ? (
+            // (What it comes to, in words: also where it goes by what it does on the Earth.)
+            <>
+              <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
+                {Object.entries(POWER_SPACE).map(([kind, { name }]) => <option key={kind} value={kind}>{name}</option>)}
+              </select>
+              {POWER_SPACE[powerInSpace(values)].says && <span>{POWER_SPACE[powerInSpace(values)].says}</span>}
+            </>
           ) : type === "holder" ? (
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
               <option value="">Yours</option>
