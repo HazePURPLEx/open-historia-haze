@@ -30,6 +30,8 @@ The list with how to make each happen: branch `worlds/testing`, and `/mnt/projec
 | 25. Undo after "Back to the day you left" | The restore points from before that day are kept beside it, twelve at most | `runtime/restorePointBudget.js` |
 | 27. Research takes the money and bills stay unpaid | Who is paid first is as it was. The research page says it before; Your month says what research took and that it brings no Trust | `ResearchPage.jsx`, `YourWeek.jsx`, `program.js` |
 | 29. A refusal under another button | On the Earth's card and page each part says what was said to a press in it; a launch site's stands under that site | `ownSaid.jsx`, `earth/EarthParts.jsx` |
+| 38. "Yes" to an offer that has run out does nothing | One that came and ran out within the same skip is gone when it ends, as older ones always were. It no longer stands under "Waiting for you" | `investors.js` `settleInvestors` |
+| 39. After a year's skip the bank has only the last 153 days of each company | The lines of a skip are made one with every books day, not at its end, so none fall out of the 300 his account keeps (40 in a company's books) | `businessDays.js` `asOneLine` |
 | 10, again. "21 days"; "The asteroids reports" | "3 weeks"; Ceres speaks for the asteroids, and a station there is "Ceres Wheel" | `gameDates.js`, `reports.js`, `stations.js` |
 | Found on the way: fleets that wait burn fuel | A fleet waiting at a world you have finished draws its water from the colony there | `age/fleets.js` `waterAt` |
 

@@ -124,7 +124,8 @@ const asOnePeriod = (record, had, periods, turns, manager) => ({
   }),
 });
 // A skip's takings and costs of one business as one line each in the account they went through, not one for every books day.
-const asOneLine = (rows, posted) => {
+// `made`: what stands for each of those lines, for the next books day to be put with it.
+const asOneLine = (rows, posted, made) => {
   const kept = [...rows];
   const at = new Map();
   for (let index = kept.length - 1; index >= 0; index -= 1) {
@@ -140,7 +141,10 @@ const asOneLine = (rows, posted) => {
     line.cash = cents(line.cash + (Number(row.cash) || 0));
     kept[index] = null;
   }
-  for (const { index, days, amount, cash, own } of at.values()) kept[index] = { ...kept[index], text: own.said(days), amount, ...(kept[index].cash !== undefined ? { cash } : {}) };
+  for (const { index, days, amount, cash, own } of at.values()) {
+    const cashed = Boolean(kept[index].cash); kept[index] = { ...kept[index], text: own.said(days), amount, ...(kept[index].cash !== undefined ? { cash } : {}) };
+    made.push({ key: own.key, date: kept[index].date, days, text: kept[index].text, said: own.said, ...(cashed ? { bank: true } : { cash: true }) });
+  }
   return kept.filter(Boolean);
 };
 
@@ -250,27 +254,30 @@ const settledBusiness = (world, player, { from = "", to = "", lines = [], orders
       periods.get(venture.id).push({ row, last: venture.last?.days === row.days ? venture.last : null });
     }
   };
+  // (Done with every books day: an account keeps only its newest lines, and in a year of ten companies the first months had fallen out before the end.)
+  const inOneLine = () => {
+    if (steps.length < 2 || !next.character) return;
+    const sheet = next.character, made = [];
+    next = { ...next, character: { ...sheet,
+      ...(sheet.ledger ? { ledger: asOneLine(sheet.ledger, posted, made) } : {}),
+      ...(sheet.businesses ? { businesses: sheet.businesses.map((firm) => (firm.books?.length ? { ...firm, books: asOneLine(firm.books, posted, made) } : firm)) } : {}),
+    } };
+    posted.splice(0, posted.length, ...made);
+  };
   let booked = 0, said = 0;
   days?.((date, countrySums) => {
     next = { ...next, countrySums };
-    while (booked < steps.length && compareGameDates(steps[booked][1], date) <= 0) doBooks(booked++);
+    while (booked < steps.length && compareGameDates(steps[booked][1], date) <= 0) { doBooks(booked++); inOneLine(); }
     const rows = staffDays.slice(said);
     said = staffDays.length;
     return rows;
   });
-  while (booked < steps.length) doBooks(booked++);
+  while (booked < steps.length) { doBooks(booked++); inOneLine(); }
   if (netOn) next = { ...next, net: world.net };
   // (The country's numbers are the turn's to settle: as they were given.)
   if (days) { next = { ...next, countrySums: world.countrySums }; if (world.countrySums === undefined) delete next.countrySums; }
   const had = new Map(began.ventures.map((venture) => [venture.id, venture.history]));
   next = { ...next, ventures: { ...asOnePeriod(normalizeVentures(next.ventures), had, periods, turns, began.settings.manager), books: { to: steps.at(-1)[1], on: to } } };
-  if (steps.length > 1 && next.character) {
-    const sheet = next.character;
-    next = { ...next, character: { ...sheet,
-      ...(sheet.ledger ? { ledger: asOneLine(sheet.ledger, posted) } : {}),
-      ...(sheet.businesses ? { businesses: sheet.businesses.map((firm) => (firm.books?.length ? { ...firm, books: asOneLine(firm.books, posted) } : firm)) } : {}),
-    } };
-  }
   // Last, a firm an Action of his bought: it is his from the end of the skip.
   const bought = settleFirmsBought(next, player, lines, { date: to, orders });
   return { world: bought.world, steps, staffDays, totals, notes: [...notes, ...bought.notes], paid, managed, changed: changed || bought.notes.length > 0 };

@@ -79,9 +79,9 @@ const NEW_UPDATES = [
     }, {
       title: "More mended after long games",
       items: [
-        "Home from years alone in space, Your days shows what your fortune did in all that time. And if you go back to the day you left, you can still undo the turns from before it.",
+        "Your year counts every day of every company's money, however many you own. Home from years alone in space, Your days shows what your fortune did in all that time. And if you go back to the day you left, you can still undo the turns from before it.",
         "A job you fly stays on the screen however far out you are, and it says how it ended.",
-        "When you answer something once for good, everything else of that kind that waits is answered with it.",
+        "When you answer something once for good, everything else of that kind that waits is answered with it. An offer that has run out no longer waits for you.",
         "Research says that it is paid from what you hold, beside what your bills come to. If a bill stays unpaid, Your month says what research took and that it brings you no Trust.",
         "See what it takes opens on what they need there. A supply route is called by the goods it carries. I closes Your things as well as opening it.",
         "When you can't pay for something round the Earth, that is said under the button you pressed, and under no other.",

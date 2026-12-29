@@ -5,7 +5,7 @@
 // after twelve of 30. A business now does its books on fixed days, so the same time comes to the same however it is skipped.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addGameDays, weeksSaid } from "./gameDates.js";
+import { addGameDays, diffGameDays, weeksSaid } from "./gameDates.js";
 import { booksDaysIn, booksSteps, businessChanged, nextBooks, settleBusiness } from "./businessDays.js";
 import { withPolicy } from "./companyDesk.js";
 import { normalizeCharacter } from "./character.js";
@@ -175,4 +175,14 @@ test("what new locations cost is a line of its own in the ledger, apart from wha
 
 test("what is counted by weeks is said in weeks, so that nobody holds it against the days of the skip", () => {
   assert.deepEqual([7, 21, 27, 1, 0].map(weeksSaid), ["1 week", "3 weeks", "27 days", "1 day", "0 days"]);
+});
+
+test("a year of many companies in one skip keeps every one of its days in his account, and the lines from before it", () => {
+  const ME = "Rowan Marsh", names = Array.from({ length: 12 }, (_, n) => `Cafe ${String.fromCharCode(65 + n)}`), before = { date: "2016-01-02", text: "Sold the old car", amount: 900 };
+  const start = { person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "money" }], values: { fortune: 5e7 } }, character: { settings: { fortuneStat: "fortune" }, ledger: [before] },
+    ventures: { ventures: names.map((name, n) => ({ id: `cafe-${n}`, name, kind: "cafe", stage: "launched", audience: 2400, sites: 3, siteRent: 1500, staff: 18, wage: 17000, quality: 60, orders: 1.5, price: 6, unitCost: 2, started: "2015-01-01" })) } };
+  const from = "2016-01-08", to = "2017-01-08", { world, steps } = settleBusiness(start, ME, { from, to }), days = steps.reduce((sum, [a, b]) => sum + diffGameDays(a, b), 0), { ledger } = world.character;
+  assert.ok(steps.length * names.length * 2 > 300, "more lines than his account keeps"); assert.equal(ledger[0].text, before.text);
+  for (const name of names) { assert.equal(ledger.filter((line) => line.text === `${name}, ${weeksSaid(days)}`).length, 1, name); assert.equal(ledger.filter((line) => line.text === `${name}: running costs, ${weeksSaid(days)}`).length, 1, name); }
+  assert.ok(Math.abs(ledger.reduce((sum, line) => sum + line.amount, 0) - before.amount - (world.person.values.fortune - 5e7)) < steps.length * names.length, "and together they are what his Fortune moved by, but for the pence of each payment");
 });
