@@ -84,8 +84,8 @@ const GIANTS = {
   ember: [[[26, 12, 10], [58, 20, 14], [214, 84, 26], [44, 16, 12], [250, 142, 48], [52, 18, 12], [190, 66, 22], [28, 12, 10]], 0.11, 3],
   scorched: [[[40, 26, 20], [104, 58, 36], [62, 38, 28], [170, 96, 54], [54, 32, 24], [138, 78, 46], [38, 24, 20]], 0.07, 4],
 };
-// The lightning that lives in the clouds of some: { bolt: its colour, 0 to 1; fine: how fine its net is; heart: where all of it comes from, [lng, lat], or null }.
-const SPARKS = Object.freeze({ thunder: Object.freeze({ bolt: [0.62, 0.9, 1], fine: 1, heart: [18, 44] }), wraith: Object.freeze({ bolt: [0.74, 0.66, 1], fine: 1.5, heart: null }) });
+// The lightning that lives in the clouds of some: { bolt: its colour, 0 to 1; fine: how fine its net is; heart: where all of it comes from, [lng, lat], or null; veils: 1 where most of its light is slow glowing cloud }.
+const SPARKS = Object.freeze({ thunder: Object.freeze({ bolt: [0.62, 0.9, 1], fine: 1, heart: [18, 44], veils: 0 }), wraith: Object.freeze({ bolt: [0.74, 0.66, 1], fine: 1.5, heart: null, veils: 1 }) });
 export const sparksOf = (key) => SPARKS[String(key).split(":")[0]] || null;
 const giants = new Map();
 const stopsOf = (key) => {

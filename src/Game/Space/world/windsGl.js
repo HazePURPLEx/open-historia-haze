@@ -44,13 +44,21 @@ export const WINDS = `
     return c;
   }
   // The lightning in the clouds of some giants (globes.js sparksOf), by day and by night: a net of thin bolts with their own light round them, which wanders slowly. Whole parts of it brighten and fade over some seconds, so that nothing flashes.
-  // bolt: its colour, black for a giant without any; fine: how fine the net is; heart: where all of it comes from, and w is 1 where there is such a place. foot: how much of the ball a dot of the picture covers.
-  uniform vec3 bolt; uniform float fine; uniform vec4 heart;
-  float bolts(vec3 p, float t, float thin, float foot) { vec3 bent = p + (vec3(cloudy(p * 1.7 + 4., 2), cloudy(p * 1.7 + 11., 2), cloudy(p * 1.7 + 19., 2)) - .5) * .7 + (vec3(cloudy(p * 9. + 23., 3), cloudy(p * 9. + 37., 3), cloudy(p * 9. + 41., 3)) - .5) * .16; float a = abs(cloudy(bent + vec3(0., 0., t * .010), 2) - .5), w = max(thin, foot * 1.1); return (thin / w) * exp(-a * a / (w * w)) + .13 * exp(-a / (thin * 9.)); }
+  // bolt: its colour, black for a giant without any; fine: how fine the net is; heart: where all of it comes from, and w is 1 where there is such a place; veils: how much of its light is slow glowing cloud and not bolts. foot: how much of the ball a dot of the picture covers.
+  uniform vec3 bolt; uniform float fine, veils; uniform vec4 heart;
+  // (A bolt runs where two noises are alike. How steeply they part there says how far off it is, so that it is as thin everywhere; and it is there only for a part of its way, so that it forks and ends and doesn't close into a ring.)
+  float bolts(vec3 p, float t, float thin, float foot, float scale) {
+    vec3 bent = p + (vec3(cloudy(p * 1.7 + 4., 2), cloudy(p * 1.7 + 11., 2), cloudy(p * 1.7 + 19., 2)) - .5) * .7 + (vec3(cloudy(p * 9. + 23., 3), cloudy(p * 9. + 37., 3), cloudy(p * 9. + 41., 3)) - .5) * .16;
+    vec3 at = bent + vec3(0., 0., t * .010); float way = cloudy(at, 2) - .5, steep = length(vec3(cloudy(at + vec3(.04, 0., 0.), 2), cloudy(at + vec3(0., .04, 0.), 2), cloudy(at + vec3(0., 0., .04), 2)) - .5 - way) / .04, there = smoothstep(.40, .60, cloudy(p * 1.25 + vec3(51., t * .02, 0.), 3)), off = abs(way) / max(steep, .25), w = max(thin * (.25 + .75 * there), foot * scale * .9);
+    return smoothstep(.22, .70, steep) * there * ((thin / w) * exp(-off * off / (w * w)) + .15 * exp(-off / (thin * 6.)));
+  }
   vec3 sparks(vec3 q, float t, float foot) {
-    if (bolt.b <= 0.) return vec3(0.); vec3 p = q * 2.9 * fine; float near = 0., rays = 0.;
-    if (heart.w > .5) { float d = distance(q, heart.xyz); near = exp(-d * d / .16); vec3 way = normalize(q - heart.xyz + 1e-5) * 3.4; float ray = pow(1. - abs(2. * cloudy(way + (vec3(cloudy(q * 13., 3), cloudy(q * 13. + 7., 3), 0.) - .5) * 1.6 + vec3(0., 0., t * .03), 2) - 1.), 16.); rays = exp(-d * d / .00025) * 1.8 + exp(-d / .035) * .7 + ray * exp(-d / .19) * 1.4; }
+    if (bolt.b <= 0.) return vec3(0.); vec3 p = q * 2.9 * fine; float near = 0., rays = 0., by = 2.9 * fine;
+    if (heart.w > .5) { float d = distance(q, heart.xyz); near = exp(-d * d / .16); vec3 way = normalize(q - heart.xyz + 1e-5) * 3.4; float ray = pow(1. - abs(2. * cloudy(way + (vec3(cloudy(q * 13., 3), cloudy(q * 13. + 7., 3), 0.) - .5) * 1.6 + vec3(0., 0., t * .03), 2) - 1.), 10.); rays = exp(-d * d / .00025) * 1.8 + exp(-d / .035) * .7 + ray * exp(-d / .19) * 1.4; }
     float awake = smoothstep(.36, .64, cloudy(q * 2.1 * fine + vec3(t * .05, 3., -t * .035), 3)), some = smoothstep(.40, .64, cloudy(q * 3.3 * fine + vec3(9., t * .06, t * .03), 3)), other = smoothstep(.40, .64, cloudy(q * 2.6 * fine + vec3(t * .04, 27., t * .05), 3));
-    float net = bolts(p, t, .010, foot * 2.9 * fine) * (.16 + 1.1 * awake + 1.2 * near) + bolts(p * 1.6 + 31., t * 1.4, .008, foot * 4.6 * fine) * (.10 + .8 * other + .9 * near) + (foot * fine > .006 ? 0. : .5 * bolts(p * 3.4 + 57., t * 2., .012, foot * 9.9 * fine) * (.08 + .8 * some + near));
-    return bolt * bolt * net + (bolt * .5 + .5) * (min(net * net, 2.2) * .55 + rays);
+    float a = bolts(p, t, .030, foot, by) * (.25 + 1.1 * awake + .9 * near), b = bolts(p * 1.6 + 31., t * 1.4, .026, foot, by * 1.6) * (.18 + .9 * other + .7 * near), c = foot * fine > .006 ? 0. : .6 * bolts(p * 3.4 + 57., t * 2., .034, foot, by * 3.4) * (.12 + .8 * some + near), net = (a + b + c) * (1. - .45 * veils);
+    vec3 seen = bolt * bolt * net + (bolt * .5 + .5) * (min(net * net, 1.5) * .6 + rays);
+    if (veils > 0.) { vec3 r = q * vec3(1.7, 1.7, 2.6), bend = vec3(cloudy(r + vec3(t * .012, 0., 5.), 4), cloudy(r + vec3(7., t * .010, 0.), 4), cloudy(r + vec3(0., 13., -t * .011), 4)) - .5; float e = 1. - abs(2. * cloudy(r * 1.3 + bend * 3.2, 5) - 1.), f = 1. - abs(2. * cloudy(r * 2.4 + bend * 4.6 + 21., 5) - 1.), glow = (.25 + .75 * awake) * (pow(e, 9.) * .75 + pow(f, 14.) * .5 + pow(e, 3.) * .10);
+      seen += veils * (mix(bolt * bolt, vec3(.52, .62, 1.), some) * glow + vec3(.95, .9, 1.) * min(a * b * 3., 1.5)); }
+    return seen;
   }`;
