@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Vehicles standing about where humans work (docs/integration/worlds/human-look.md).
+  {
+    id: "2026-12-human-vehicles",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Vehicles on other worlds",
+      items: [
+        "New vehicles stand where people work on other worlds: an open runabout with two seats, a closed rover with six wheels, and a loader with a case on its forks.",
+        "You find them at the first camp, the mine, the works, the garrison, building sites and the landing field.",
+        "Walk round them and look closely: real treads, seats, lamps and controls, with dust in the colour of the ground there.",
+      ],
+      button: "Have a look",
+    }],
+  },
   // Suits for whoever is outside where there is no air (docs/integration/worlds/human-look.md).
   {
     id: "2026-12-space-suits",
@@ -67,6 +82,18 @@ const NEW_UPDATES = [
         "The same suits hang in the lit racks beside the doors.",
       ],
       button: "Out you go",
+    }],
+  },
+  // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.31 get their line here until this one has reached players.
+  {
+    id: "2026-12-newest-faces",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The newest faces in the Editor",
+      items: [
+        "Celeste, 28, with warm brown eyes, strong dark brows and red lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+      ],
     }],
   },
   // The Earth as a ball, and his ship landing on it (Game/Globe/, Game/Space/open/relief.js, docs/integration/earth-globe/); the Earth as one large page (Game/Space/earth/EarthPanel.jsx), the buttons and pages of the clear view (menu/Menu.jsx), and a race on everybody's name (GameUI/raceTag.jsx).
@@ -219,7 +246,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.30 get their line here until this one has reached players.
   {
     id: "2026-12-more-new-faces",
     kind: "minor",
