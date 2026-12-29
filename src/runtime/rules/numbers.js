@@ -428,7 +428,7 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-hurn-start", 57, "Each house of the Hurn begins by standing {n} of 100 by whoever has their throne."),
   part("o-hurn-sworn", 40, "A house stands by the throne from {n} of 100."),
   part("o-hurn-half", 50, "The throne stands while houses with more than {n} of every 100 warships stand by it. Deleted, it never falls."),
-  part("o-hurn-grudge", 30, "The house of Tharsika, who wants the throne, stands {n} points less by it. A house whose own head has it stands that much more by it."),
+  part("o-hurn-grudge", 30, "The house of Tharsika, who wants the throne, stands {n} points less by it, and so does a house whose own head has just lost it. A house whose own head has it stands that much more by it."),
   part("o-hurn-swing", 9, "Each year what goes on between a house and the throne moves that house by up to {n} points either way. Deleted, nothing moves by itself."),
   part("o-hurn-calm", 6, "Each year {n}% of that is forgotten."),
   part("o-hurn-quarrel", 25, "Each year there is a chance of {n} in 100 that two houses begin to quarrel."),
