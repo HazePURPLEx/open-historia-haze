@@ -6,7 +6,7 @@ import { circle, KIND } from "../walk/shapes.js";
 import { tray } from "./abroad.js";
 import { rover } from "./rover.js";
 
-const { panel, metal, paint, lamp, tinted, sign } = KIND, DARK = "#2b2f33", STEEL = "#8b9096", WHITE = "#d4d1ca", ORANGE = "#c65a1c", BLUE = "#59b4ec", WARM = "#ffdca8", RED = "#d8321c";
+const { panel, metal, paint, lamp, tinted, sign } = KIND, DARK = "#1c2229", STEEL = "#8b9096", WHITE = "#e8eaec", ORANGE = "#e8772e", BLUE = "#5cb3f2", WARM = "#ffdca8", RED = "#d8321c";
 export const CLEAR_OF = 43;
 
 // A box six metres long for cargo: ribs along its sides, posts at its corners, and at one end two doors with their bars.
