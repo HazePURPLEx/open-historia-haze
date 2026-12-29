@@ -28,8 +28,9 @@ function Row({ job, world, date, children }) {
 export function JobBoard({ at, world, player, when, said, folded = false }) {
   const { date } = when, all = jobsAt(world, at, date), place = placesNow(world, date).find(({ id }) => id === at), owner = place && place.party !== YOU ? partyOf(world, place.party)?.name : "", there = fliesRound(world, date) === worldOfPlace(world, at, date), ship = flownShip(world);
   const [open, setOpen] = useState(!folded), shown = open || !all.length;
-  return <article className="oh-jobs" data-form="jobs">
-    <small>Job board</small>
+  // (On a world with more than one of them, each row of the card says whose it is.)
+  return <article className="oh-jobs" data-form={folded && place ? `jobs:${at}` : "jobs"}>
+    <small>{folded && place ? <>Job board, <span data-no-translate="">{place.name}</span></> : "Job board"}</small>
     {place && <h3><span data-no-translate="">{place.name}</span>{owner && <em data-no-translate="">{owner}</em>}</h3>}
     {!all.length && <p>No work here today. New jobs come on the first of the month.</p>}
     {!shown && <button type="button" className="oh-space-go" aria-expanded="false" onClick={() => setOpen(true)}>{all.length === 1 ? "See the job" : `See the ${all.length} jobs`}</button>}
