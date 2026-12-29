@@ -16,7 +16,7 @@ test("somebody new, with longer or shorter legs, stands at once as they go on st
 });
 test("in shoes with a heel a foot that comes down in front lands on the heel, and goes up on its ball no further than a foot can", () => {
   const her = JSON.parse(JSON.stringify(sk.her)), up = .07; for (const r of Object.values(her.rest)) for (const end of ["head", "tail"]) if (r[end]) r[end][1] += up;
-  const ends = (heel, z, lift) => { her.figure = { heel }; const B = new Body("her").attach(her), l = B.l[0], i = LEG[0]; B.x.set(new Float64Array(SIZE)); B.x[HY] = B.stand * .985; B.x[i + FX] = l.stand; B.x[LEG[1] + FX] = -l.stand; B.x[i + FZ] = z; B.x[i + LIFT] = lift; B.lands(); B.trunk(); B.leg(0); const a = v3(), ft = l.ids[4]; spin(a, B.Q[ft], l.heel); return { tip: B.P[ft][1] + a[1], lift: B.lifted[0], hips: B.x[HY] / B.stand }; };
-  const flat = ends(0, .32, -.28), high = ends(.56, .32, -.28); assert.ok(high.tip < .012 && high.lift < -.2, JSON.stringify(high)); assert.ok(high.hips > .93 && high.hips < flat.hips); assert.equal(flat.hips, .985);
-  assert.ok(Math.abs(ends(.56, 0, 0).hips - .985) < 1e-9); assert.ok(ends(.56, -.4, .8).lift <= 1.2 - .56 + 1e-9); assert.ok(ends(0, -.4, .8).lift >= .79);
+  const ends = (heel, z, lift) => { her.figure = { heel }; const B = new Body("her").attach(her), l = B.l[0], i = LEG[0]; B.x.set(new Float64Array(SIZE)); B.x[HY] = B.stand * .965; B.x[i + FX] = l.stand; B.x[LEG[1] + FX] = -l.stand; B.x[i + FZ] = z; B.x[i + LIFT] = lift; B.trunk(); B.leg(0); const a = v3(), ft = l.ids[4]; spin(a, B.Q[ft], l.heel); return { tip: B.P[ft][1] + a[1], lift: B.lifted[0] }; };
+  const high = ends(.56, .32, -.28); assert.ok(high.tip < .012 && high.lift < -.2, JSON.stringify(high));
+  assert.ok(ends(.56, -.4, .8).lift <= 1.2 - .56 + 1e-9); assert.ok(ends(0, -.4, .8).lift >= .79);
 });

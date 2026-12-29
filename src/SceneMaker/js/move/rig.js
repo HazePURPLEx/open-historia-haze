@@ -135,23 +135,12 @@ export class Body {
 
   // The fingers as bones: where each joint is and ends, from the wrist on. `at`: fifteen ends. Turns are read from L.
   digit(k, f, at) { const A = this.a[k], { P, Q, L, off } = this; let q = Q[A.ids[6]], p = P[A.ids[6]]; for (let m = 0; m < 3; m += 1) { const id = A.fingers[f * 3 + m]; if (m === 0) { spin(a1, q, off[id]); add(P[id], p, a1); } qmul(Q[id], q, L[id]); spin(a1, Q[id], m < 2 ? off[A.fingers[f * 3 + m + 1]] : A.tips[f]); add(at[m], P[id], a1); if (m < 2) put(P[A.fingers[f * 3 + m + 1]], at[m]); q = Q[id]; } }
-
-  /** Walking in shoes with a heel: as a foot comes down in front, the hips give so far that its leg reaches the floor with the heel, and not with the toes first. On `x`, before `trunk`. */
-  lands() {
-    const { x } = this; let low = 0; if (!this.l[0].raised) return;
-    for (let k = 0; k < 2; k += 1) {
-      const l = this.l[k], i = LEG[k], lift = x[i + LIFT], comes = soft(-lift / (7 * RAD)); if (!comes) continue;
-      turn(qb, Y, x[i + FDIR]); qx(qa, qb, lift); spin(a3, qb, l.heel); spin(a4, qa, l.heel); sub(a3, a3, a4); a3[0] += x[i + FX]; a3[1] += x[i + FY] + l.high; a3[2] += x[i + FZ];   // (its ankle)
-      turn(qc, Y, x[YAW]); spin(a4, qc, l.hip); a4[0] += x[HX]; a4[1] += x[HY]; a4[2] += x[HZ]; const flat = Math.hypot(a4[0] - a3[0], a4[2] - a3[2]), long = l.len * .992, most = a3[1] + Math.sqrt(Math.max(0, long * long - flat * flat)); low = Math.max(low, comes * Math.min(.045, a4[1] - most));
-    }
-    x[HY] -= low;
-  }
   // One leg. The foot is flat when it bears, and goes up on its toes by itself when the hips are too high for it.
   leg(k, knee = this.x[LEG[k] + KNEE]) {
     const l = this.l[k], { P, Q, x } = this, i = LEG[k], [t1, t2, s1, s2, ft, toe] = l.ids, S = this.hipJ[k], y = x[i + FY], dir = turn(qb, Y, x[i + FDIR]); let lift = x[i + LIFT];
     // (In shoes with a heel the foot is up on its ball already, and only so much more of that is left in it: about sixty degrees in all.)
     if (l.raised && lift > 0) lift *= Math.max(0, 1 - l.raised / 1.05);
-    set(a1, x[i + FX], y + l.high, x[i + FZ]); sub(a2, S, a1); if (l.raised && lift < 0) { /* (coming down on a high heel, the ankle is that much further back: no need to reach for the floor with the toes) */ qx(qa, dir, lift); spin(a3, dir, l.heel); spin(a4, qa, l.heel); sub(a3, a3, a4); sub(a2, a2, a3); } const d0 = len(a2) || 1e-6, bears = soft((a2[1] / d0 - .12) / .35), most = l.len * (.9965 - .034 * this.quick), over = hinge(d0 - most, .006 + .03 * this.quick); if (over > 0 && bears > 0) lift = mix(lift, Math.max(lift, 0), soft(over / .015)) + Math.asin(clamp(over / Math.max(.45, a2[1] / d0) / (Math.hypot(l.ball[2], l.high) || .15), 0, .92)) * bears; if (l.raised) lift = Math.min(lift, 1.2 - l.raised); this.lifted[k] = lift; this.flat[k] = bears;
+    set(a1, x[i + FX], y + l.high, x[i + FZ]); sub(a2, S, a1); /* (Down on the heel with the toes up, the ankle is nearer than over a flat foot.) */ if (lift < 0) { qx(qa, dir, lift); spin(a3, dir, l.heel); spin(a4, qa, l.heel); sub(a3, a4, a3); add(a2, a2, a3); } const d0 = len(a2) || 1e-6, bears = soft((a2[1] / d0 - .12) / .35), most = l.len * (.9965 - .034 * this.quick), over = hinge(d0 - most, .006 + .03 * this.quick); if (over > 0 && bears > 0) lift = mix(lift, Math.max(lift, 0), soft(over / .015)) + Math.asin(clamp(over / Math.max(.45, a2[1] / d0) / (Math.hypot(l.ball[2], l.high) || .15), 0, .92)) * bears; if (l.raised) lift = Math.min(lift, 1.2 - l.raised); this.lifted[k] = lift; this.flat[k] = bears;
     // (Legs out along the floor lie on the backs of the heels, whatever is worn on them; on a side, on the edge of the foot.)
     let lies = .052; if (bears < 1 && this.cover) { a1[1] = y + .06; sub(a2, a1, S); norm(a2, a2); set(a4, 0, .38, 1); spin(a3, Q[0], a4); square(a3, a3, a2); lies = mix(.052, Math.max(.052, this.cover.shoe[3] * .92 + l.high * .38 + .004), soft(a3[1] * 1.3)); } a1[1] = y + mix(lies, l.high, bears);
     if (Math.abs(lift) > 1e-4) { const pivot = lift > 0 ? l.toe : l.heel; /* (a foot bends in its joint, and not on the floor below that: so its toes stay flat where they are) */ qx(qa, dir, lift); spin(a3, dir, pivot); add(a3, a3, a1); spin(a4, qa, pivot); sub(a1, a3, a4); } else qput(qa, dir);

@@ -11,8 +11,8 @@ import { eases, folds, liesDown, sits, works } from "./poses.js";
 
 const to = v3(), row = () => new Float64Array(SIZE);
 // (Hung at 0, as arms/people.js has it: whole heads are drawn wrong far from there otherwise.)
-const hangFree = (person) => person.root.traverse((mesh) => { if (mesh.isSkinnedMesh) { mesh.bindMode = "detached"; mesh.matrixWorldAutoUpdate = false; mesh.matrixWorld.identity(); mesh.bindMatrixInverse.copy(mesh.bindMatrix).invert(); } if (mesh.isMesh) { mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; } });
-const pose = (body, x) => { body.x.set(x); body.lands(); body.trunk(); for (let k = 0; k < 2; k += 1) { body.handGoal(to, k); body.arm(k, to); body.leg(k); } body.write(); };
+const hangFree = (person) => person.root.traverse((mesh) => { if (mesh.isSkinnedMesh) { mesh.bindMode = "detached"; mesh.matrixWorldAutoUpdate = false; mesh.matrixWorld.identity(); mesh.bindMatrixInverse.copy(mesh.bindMatrix).invert(); } if (mesh.isMesh) { mesh.castShadow = mesh.receiveShadow = !mesh.userData.clear; mesh.frustumCulled = false; } });
+const pose = (body, x) => { body.x.set(x); body.trunk(); for (let k = 0; k < 2; k += 1) { body.handGoal(to, k); body.arm(k, to); body.leg(k); } body.write(); };
 /** What somebody has on aboard, over what goes with their name: their job shows. */
 const WEARS = Object.freeze({
   pilot: { wear: { onepiece: "none", top: "tee", over: "leather", bottom: "jeans", shoes: "boots" }, colours: { top: "white", over: "brown", bottom: "charcoal", shoes: "black" } },

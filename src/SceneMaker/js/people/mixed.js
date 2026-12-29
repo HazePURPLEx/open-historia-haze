@@ -3,7 +3,7 @@
 // mixed face; a head worn as it is keeps its own. A new head joins by having its three `.mix` files: the list (heads-list.js) then says `mixes`. Pure, but for `openMixed`.
 import { openPack, openRims } from "./data.js";  import { WHOLE_HEADS } from "./heads-list.js"; import { normals } from "./figure.js";
 
-import { PARTS, beardWhole, canMix, mixOf } from "./mixes.js"; export { PARTS, beardWhole, canMix, mixOf };
+import { FEATURES, PARTS, beardWhole, canMix, mixOf } from "./mixes.js"; import { earsOn, withEars } from "./ears.js"; export { FEATURES, PARTS, beardWhole, canMix, mixOf };
 /** One name for one such face. */
 export const mixName = (key, mix) => `${key} ${PARTS.map((p) => mix[p] ?? "").join()}`;
 
@@ -11,7 +11,7 @@ const LIN = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2), FINE
 
 /** The shape. `S`: the shared mesh; `B`: her own head on it; `from`: { part: the head it comes from }. Gives what openPack gives for a head. */
 export const mixShape = (S, B, from) => {
-  const n = S.at.length / 3, tri = S.tri ??= Uint32Array.from(S.I, (i) => S.place[i]), parts = Object.keys(from).map((k) => ({ k, i: PARTS.indexOf(k), H: from[k] })), w = (v, i) => S.part[v * PARTS.length + i];
+  const n = S.at.length / 3, tri = S.tri ??= Uint32Array.from(S.I, (i) => S.place[i]), parts = Object.keys(from).map((k) => ({ k, i: FEATURES.indexOf(k), H: from[k] })), w = (v, i) => S.part[v * FEATURES.length + i];
   // every part keeps its own form; what doesn't meet between two heads is spread out over the whole face (`rest`, worked out beforehand for each part of each head, and smooth)
   const rest = new Float32Array(n * 3); for (const { k, H } of parts) for (let o = 0; o < rest.length; o++) rest[o] += H[k][o] - B[k][o];
   const at = (H) => H.places ??= S.at.map((v, o) => v + H.off[o]), turned = (H) => H.turned ??= normals(at(H), tri, new Float32Array(n * 3)), P = Float32Array.from(at(B)); for (let v = 0; v < n; v++) for (const { i, H } of parts) { const g = w(v, i); if (g) for (let c = 0; c < 3; c++) P[v * 3 + c] += g * (H.off[v * 3 + c] - B.off[v * 3 + c]); } for (let o = 0; o < P.length; o++) P[o] += rest[o];
@@ -53,6 +53,7 @@ export function* mixPictures(size, base, mask, from) {
   }
 }
 
+const LIN_BY = [LIN, LIN, LIN];   // (her own ears: in her own colours)
 // How many heads are kept opened for mixing: one face is made of five at most.
 const OPEN = 6;
 const ALIKE = ["mix-c", "mix-n"];   // (its colours, and its slopes)
@@ -71,10 +72,12 @@ export class Mixer {
   /** { data, colour, slopes }: the shape as openPack gives one, and two ImageData. `mix` as mixOf gives it. */
   async open(who, key, mix) {
     // (its pictures are opened all at once, while the shape is made)
-    const names = [...new Set([key, ...Object.values(mix)])]; this.#wanted(names); const pictures = [this.#mask(who), ...names.flatMap((k) => ALIKE.map((n) => this.#points(`${k}.${n}.webp`)))]; for (const q of pictures) q.catch(() => {}); const [S, ...heads] = await Promise.all([this.#pack(`shared.${who}.bin`), ...names.map((k) => this.#pack(`${k}.mix.bin`).then(async (H) => { if (!("rims" in H)) Object.assign(H, { rims: null }, await openRims(this.at, k, this.onBytes)); return H; }))]), of = (k) => heads[names.indexOf(k)], from = Object.fromEntries(Object.entries(mix).map(([p, k]) => [p, of(k)])), data = mixShape(S, of(key), from), breath = () => (this.alone ? null : new Promise((r) => setTimeout(r)));
+    const names = [...new Set([key, ...FEATURES.map((p) => mix[p]).filter(Boolean)])], own = WHOLE_HEADS.some((h) => h.key === key && h.ears) ? key : "", worn = mix.ears || own; this.#wanted([...new Set([...names, worn].filter(Boolean))]); const pictures = [this.#mask(who), ...names.flatMap((k) => ALIKE.map((n) => this.#points(`${k}.${n}.webp`)))]; const ears = worn ? Promise.all([this.#pack(`shared.${who}.ears.bin`), this.#pack(`${worn}.ears.bin`), this.#points(`${worn}.ears-c.webp`), this.#points(`${worn}.ears-n.webp`)]) : null; for (const q of [...pictures, ears]) q?.catch(() => {}); const [S, ...heads] = await Promise.all([this.#pack(`shared.${who}.bin`), ...names.map((k) => this.#pack(`${k}.mix.bin`).then(async (H) => { if (!("rims" in H)) Object.assign(H, { rims: null }, await openRims(this.at, k, this.onBytes)); return H; }))]), of = (k) => heads[names.indexOf(k)], from = Object.fromEntries(FEATURES.filter((p) => mix[p]).map((p) => [p, of(mix[p])])), breath = () => (this.alone ? null : new Promise((r) => setTimeout(r)));
+    let data = mixShape(S, of(key), from), on = null; const [H, E, colour, slopes] = (await ears) ?? []; if (E) ({ data, ears: on } = withEars(S, H, data, E, worn === own));
     await breath(); const [mask, ...points] = await Promise.all(pictures), its = (k) => { const i = names.indexOf(k) * 2; return { colour: points[i], slopes: points[i + 1] }; }, base = its(key);
-    const bits = Object.entries(mix).map(([p, k]) => ({ part: PARTS.indexOf(p), by: toned(of(key), of(k), p), lips: p === "mouth" ? lipsOn(of(key), of(k)) : null, colour: its(k).colour.data, slopes: its(k).slopes.data }));
-    const work = mixPictures(base.colour.width, { colour: base.colour.data, slopes: base.slopes.data }, mask.data, bits); let last = performance.now(); while (!work.next().done) if (!this.alone && performance.now() - last > 24) { await breath(); last = performance.now(); }
+    const bits = Object.entries(mix).filter(([p]) => p !== "ears").map(([p, k]) => ({ part: FEATURES.indexOf(p), by: toned(of(key), of(k), p), lips: p === "mouth" ? lipsOn(of(key), of(k)) : null, colour: its(k).colour.data, slopes: its(k).slopes.data }));
+    const work = !bits.length ? [][Symbol.iterator]() : mixPictures(base.colour.width, { colour: base.colour.data, slopes: base.slopes.data }, mask.data, bits); let last = performance.now(); while (!work.next().done) if (!this.alone && performance.now() - last > 24) { await breath(); last = performance.now(); }
+    if (on) { await breath(); earsOn(on, base, { colour, slopes }, worn === key ? LIN_BY : toned(of(key), E)); }
     return { data, ...base };
   }
 }
