@@ -57,7 +57,7 @@ import { createFly } from "./scene.js";
 import { townsOf } from "./towns.js";
 import { createWonders } from "./wonder/index.js";
 import { seenOf } from "./wonder/seen.js";
-import { createRoaming, roundTheSun } from "./system/inGame.js";
+import { createRoaming, roundTheSun, wayOut } from "./system/inGame.js";
 import { drawWorlds, farSaid as overFar, wayWords } from "./system/over.js";
 import FlightKeys from "./FlightKeys.jsx";
 import "./flight.css";
@@ -78,7 +78,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
   const [away, setAway] = useState(false), roam = useRef(null), wonder = useRef(null), jobs = useJobFlight({ said, flying: stage === "fly" && !below && !away, lands: Boolean(land), onFight: (job) => latest.current.hunt(job) });
 
   // Where his ship is, kept in the save: the map of space shows it there, and he begins there again.
-  const keepWhere = useCallback(() => { if (latest.current.stage !== "fly" || !fly.current) return; const { when } = today(), { place } = stood.current, its = roam.current?.between ? null : ground.current?.where() || fly.current.where(); if (its) void mutateWorldState((world) => withShipAt(world, { place, lng: its.lng, lat: its.lat, turn: its.turn, landed: Boolean(its.landed) }, when)); }, []);
+  const keepWhere = useCallback(() => { if (latest.current.stage !== "fly" || !fly.current) return; const { when } = today(), { place } = stood.current; if (roam.current?.between) { roam.current.keep(fly.current.state.at); return; } const its = ground.current?.where() || fly.current.where(); if (its) void mutateWorldState((world) => withShipAt(world, { place, lng: its.lng, lat: its.lat, turn: its.turn, landed: Boolean(its.landed) }, when)); }, []);
   // Out of the ship, and back to the map: over the world he has flown to.
   const out = useCallback(() => { keepWhere(); const { world, when } = today(), place = fliesRound(world, when.date), stands = ground.current?.where()?.key; latest.current.onEnd(); if (place) latest.current.go(stands && colonyBy(world, stands) ? { colony: stands } : { place: place === "earth" ? "orbit" : place }); }, [keepWhere]);
   // Into the city of a great people, from where he has landed: his ship stands there meanwhile.
@@ -91,7 +91,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
   // --- Where he comes to, made ready
   const asIs = useCallback((place, { world, when: { date } }) => ({ place, bars: latest.current.bars(place), marks: isGone(world, place, date) ? [] : landingsOn(world, place, date), gone: isGone(world, place, date) ? "was" : "", arms: armsAt(world, place, date) }), []);
   const standsAt = useCallback((place, is) => { stood.current = { place, gone: is.gone, arms: JSON.stringify(is.arms), as: JSON.stringify(is) }; }, []);
-  const placed = useCallback(async (place, now, spot = null) => { await foundReady([flownShip(now.world)?.kind]); const is = asIs(place, now), had = stood.current, own = roundTheSun(place) && roam.current, lies = spot || shipAt(now.world, now.when.date), docked = !lies || lies.landed ? is.marks.find((one) => one.dock && one.key === himOn(now.world, now.when.date)?.at)?.key || "" : "", made = own ? await own.open(place, lies, docked) : await placeToFly({ ...is, gone: is.gone && had?.place === place && !had.gone ? "now" : is.gone, over: himOn(now.world, now.when.date)?.at || "", spot: spot || shipAt(now.world, now.when.date), towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, place, now.when.date)?.look || "" }); if (!own && starOf(place) && wonder.current) made.wonders = wonder.current.elsewhere(starOf(place)); standsAt(place, is); return made; }, [asIs, standsAt]);
+  const placed = useCallback(async (place, now, spot = null, way = null) => { await foundReady([flownShip(now.world)?.kind]); const is = asIs(place, now), had = stood.current, own = roundTheSun(place) && roam.current, lies = way ? null : spot || shipAt(now.world, now.when.date), docked = !way && (!lies || lies.landed) ? is.marks.find((one) => one.dock && one.key === himOn(now.world, now.when.date)?.at)?.key || "" : "", made = own ? await own.open(place, lies, docked, way) : await placeToFly({ ...is, gone: is.gone && had?.place === place && !had.gone ? "now" : is.gone, over: himOn(now.world, now.when.date)?.at || "", spot: spot || shipAt(now.world, now.when.date), towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, place, now.when.date)?.look || "" }); if (!own && starOf(place) && wonder.current) made.wonders = wonder.current.elsewhere(starOf(place)); standsAt(place, is); return made; }, [asIs, standsAt]);
   // What the ground under him is made from: the world he is at, in the whole system as anywhere else.
   const dressed = useCallback((made) => ground.current.dress((made.system ? roam.current.ground() : made) || { marks: [] }), []);
   // --- To another world. `place`: where to, or "" to go on with the way he is on already; `to`: a place of his there; `spot`: what of it he comes to, on this same world too. `dock`: `to` is a station, and his ship goes on into it by itself.
@@ -221,8 +221,8 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
       moves: () => his.moves(), turn: (dt, tall) => { pass?.(); his.turn(dt, tall); }, end: () => his.end(),
     };
     (async () => {
-      const now = today(), way = fliesRound(now.world, now.when.date), him = himOn(now.world, now.when.date);
-      // (On his way somewhere already: he comes in under the light of it, and goes on.)
+      const now = today(), way = fliesRound(now.world, now.when.date), him = himOn(now.world, now.when.date), out = way ? null : wayOut(now.world, now.when.date);
+      // (On his way somewhere already: between the worlds round the Sun he is out there still, and flies on from there. On the way to another star he comes in under the light of it, and goes on.)
       const looksOf = (place) => { const { world, when } = today(); return { ...asIs(place, { world, when }), home: homeWorldOf(world, place, when.date)?.look || "" }; };
       const wonders = wonder.current = createWonders({ seen: () => { const { world, when } = today(); return seenOf(world, when.date); }, calm: reduceMotionEnabled(), light: lookNow() !== LOOKS[0] });
       roam.current = createRoaming({
@@ -232,10 +232,10 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
         onHere: (place) => { standsAt(place, asIs(place, today())); const { place: whole } = roam.current; ground.current.arrive(fly.current, craftFor(today().world), dressed(whole)); fly.current.renew(whole); setAway(false); },
         onHome: () => void latest.current.leave("earth", "the Earth"), onStop: (why) => { setTalk(why); setStage("stopped"); }, onSearched: (found) => setTalk(`${found.join(". ")}.`),
       });
-      const made = await placed(way || "earth", now); if (gone) return;
+      const made = await placed(way || out?.to || "earth", now, null, out); if (gone) return;
       const craft = craftFor(now.world), calm = reduceMotionEnabled(), its = createDown({ canvas: canvas.current, calm, hear, feet, hour: hourNow, city: (mark) => { const { world, when: { date } } = today(), place = fliesRound(world, date); return hisCity(world, place, mark.key, date); } }), under = its.dress((made.system ? roam.current.ground() : made) || { marks: [] });
-      fly.current = createFly(canvas.current, { place: made, calm, craft, under: !way, hear, hum: (near) => spaceSound().hole(near) }); its.arrive(fly.current, craft, under); ground.current = its; void roam.current.fill(); size(); latest.current.jobs.made(fly.current, canvas.current); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn);
-      if (way) setStage("fly"); else void leave("", him?.state === "coming" ? "the Earth" : him?.to || "");
+      fly.current = createFly(canvas.current, { place: made, calm, craft, under: !way && !out, hear, hum: (near) => spaceSound().hole(near) }); its.arrive(fly.current, craft, under); ground.current = its; void roam.current.fill(); size(); latest.current.jobs.made(fly.current, canvas.current); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn);
+      if (out) setAway(true); if (way || out) setStage("fly"); else void leave("", him?.state === "coming" ? "the Earth" : him?.to || "");
     })().catch((error) => { console.warn("[flight]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; away = true; }, back = () => { away = false; }, onMove = (event) => {
       const { movementX: right, movementY: up } = event, small = Math.abs(right) < 400 && Math.abs(up) < 400, { eyes } = held.current; if (latest.current.mode !== "in") return;
