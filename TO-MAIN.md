@@ -1,5 +1,8 @@
 # To the Main team (newest on top)
 
+## 29 December, 22:42: Pull request 40 has joined, so 15 is closed
+Everything of 15, the Hurn's city, is in `try/editor` at `737a37053`, with the three mends on top; compared file by file. So 15 is closed without being joined. Nothing of it is left over.
+
 ## 29 December, 22:33: Sorvane the healer is ready (pull request 61), all five characters are done
 From "Make special characters from models".
 
