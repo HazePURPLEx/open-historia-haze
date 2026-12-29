@@ -27,6 +27,12 @@ No step is a rule of its own. Each is one the game asked for already, by the sam
 
 While the list stands there, "You need a ship of your own first" and "Build a ship" do not, nor does "Build", since a base takes the same research, nor "Send a fleet" at another star, since there is no fleet yet. What a base takes is still under More, at "Live there".
 
+## Mended after the long test games, 29 December
+
+- **A card under a page.** A card in space that a page of the game's touches (Science, People, You and the like) is out of sight till the page is shut or moved off it (`src/Game/Space/near/useStepsAside.js`). A card beside the page stays. The phone and the events leave the cards alone.
+- **"Space" while in space** brings back a card that was closed, from the bottom row and from the menu (`MapModeSelector.jsx`, `SpaceMap.jsx`).
+- **Science, New on Earth:** the text beside the tree is 15.5rem wide and no longer 18.5rem, so the names have room (`earth.css`).
+
 ## Nothing to the AI
 
 No text to the AI was added or changed.

@@ -278,6 +278,20 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Three faults of the long test games (Game/Space/near/useStepsAside.js, earth.css; docs/integration/easier-space/next-step.md).
+  {
+    id: "2027-01-cards-step-aside",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Cards and pages out of each other's way",
+      items: [
+        "Science, New on Earth has more room for its thirty names.",
+        "A card in space steps aside when a page like Science lies over it, and is back when you shut the page or move it away.",
+        "Closed the card beside the Earth or a planet? Press Space and it is back.",
+      ],
+    }],
+  },
   // The Earth as a ball, and his ship landing on it (Game/Globe/, Game/Space/open/relief.js, docs/integration/earth-globe/); the Earth as one large page (Game/Space/earth/EarthPanel.jsx), the buttons and pages of the clear view (menu/Menu.jsx), and a race on everybody's name (GameUI/raceTag.jsx).
   {
     id: "2027-01-earth-globe",
