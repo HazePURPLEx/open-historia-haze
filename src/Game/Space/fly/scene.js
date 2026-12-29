@@ -22,7 +22,7 @@ import { createSparks } from "./sparks.js";
 import { createRush } from "./trip.js";
 import { createStream } from "./system/stream.js";
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LENS = 52, DRAWN = 11, SHAPES = 5, ease = (rate, dt) => 1 - Math.exp(-rate * dt), TINT = { bolt: [1, 0.62, 0.22], slug: [0.45, 0.72, 1], missile: [1, 0.7, 0.4] };
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LENS = 52, DRAWN = 11, STAYS = 27, SHAPES = 5, ease = (rate, dt) => 1 - Math.exp(-rate * dt), TINT = { bolt: [1, 0.62, 0.22], slug: [0.45, 0.72, 1], missile: [1, 0.7, 0.4] };
 let firstPerson = false;
 const createRocks = (all) => {
   const material = new THREE.ShaderMaterial({ uniforms: all, vertexShader: "attribute float tone; varying vec3 q, n, p; varying float t; void main() { q = position; t = tone; n = normalize(mat3(instanceMatrix) * normal); vec4 w = instanceMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
@@ -165,10 +165,10 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   // Small pieces that only fly off and are gone: nothing hits them.
   const chip = (at, r, quick, tone, way) => { if (chips.length > 60) chips.shift(); chips.push({ at: at.clone(), way: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(quick * (0.4 + dice())).add(way), r, tone, shape: Math.floor(dice() * SHAPES), turn: new THREE.Quaternion(), axis: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), age: 9, left: 1.5 + 2 * dice() }); };
 
-  // When a world bursts that he stands close to, the view draws back from his ship to where the whole of it is seen to come apart, and returns to him after it: at once, if he flies, shoots or looks round. (Not with Reduce motion.)
-  let drawn = 0, asked = ""; const afar = V(), turned_ = new THREE.Quaternion(), looks = new THREE.Matrix4();
+  // When a world bursts that he stands close to, the view draws back from his ship to where the whole of it is seen to come apart, and stays there till its fire has burnt out, for he may stand in the middle of that. Then it returns to him slowly; sooner, and for good, if he flies, shoots or looks round. (Not with Reduce motion.)
+  let drawn = 0, takes = false, asked = ""; const afar = V(), turned_ = new THREE.Quaternion(), looks = new THREE.Matrix4();
   const drawBack = (held, dt) => {
-    const s = blast?.told.seconds ?? -1, ball = ballOf(), busy = ["ahead", "back", "left", "right", "fire", "eyes"].some((key) => held[key]), wants = !calm && !busy && !sits && blast?.running && s > WHEN.bursts - 1.6 && s < WHEN.bursts + DRAWN; drawn = wants ? Math.min(1, drawn + dt / 1.7) : Math.max(0, drawn - dt / (busy ? 1.2 : 4)); if (drawn <= 0 || !ball) return;
+    const s = blast?.told.seconds ?? -1, ball = ballOf(), busy = ["ahead", "back", "left", "right", "fire", "eyes"].some((key) => held[key]), wants = !calm && !busy && !sits && blast?.running && s > WHEN.bursts - 1.6 && s < WHEN.bursts + STAYS && !takes; if (s < WHEN.bursts - 1.6) takes = false; else if (busy && drawn > 0) takes = true; drawn = wants ? Math.min(1, drawn + dt / 1.7) : Math.max(0, drawn - dt / (takes ? 2 : 6)); if (drawn <= 0 || !ball) return;
     const whole = ball.whole || ball.r, k = drawn * drawn * (3 - 2 * drawn), high = afar.copy(camera.position).sub(ball.at).length(), to = whole * (4 + 2 * Math.min(1, Math.max(0, s - WHEN.bursts) / DRAWN)); if (high >= to) return;
     afar.multiplyScalar((high * (to / high) ** k) / high).add(ball.at); looks.lookAt(afar, ball.at, spot.set(0, 1, 0).applyQuaternion(camera.quaternion)); camera.position.copy(afar); camera.quaternion.slerp(turned_.setFromRotationMatrix(looks), k);
   };
@@ -195,7 +195,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   // (What is far off is drawn with an eye that sees nothing nearer than a few metres: so there are steps enough in the distance to tell the plates of a weapon from what lies under them.)
   const paintFar = () => { const { near: own } = camera; camera.near = 1; camera.updateProjectionMatrix(); renderer.clear(); renderer.render(far, camera); camera.near = own; camera.updateProjectionMatrix(); };
   const draw = (flying, dt) => {
-    const { burn, open, charge } = state; if (blast?.told.shake > 0.004) { const k = blast.told.shake * state.row.long * 0.16; camera.position.add(shaken.set(Math.sin(seconds * 41) + Math.sin(seconds * 67 + 1), Math.sin(seconds * 53 + 2) + Math.sin(seconds * 31), 0).multiplyScalar(k * 0.5).applyQuaternion(camera.quaternion)); } camera.updateMatrixWorld(true); lit.eye.value.copy(camera.position); down.copy(nearest(state, state.at).ball.at).sub(state.at).normalize(); lit.earth.value.copy(down);
+    const { burn, open, charge } = state; if (blast?.told.shake > 0.004) { const k = blast.told.shake * state.row.long * (0.16 - 0.145 * sits); /* (Less from the bridge, or his eyes would be thrown into the ship's own hull.) */ camera.position.add(shaken.set(Math.sin(seconds * 41) + Math.sin(seconds * 67 + 1), Math.sin(seconds * 53 + 2) + Math.sin(seconds * 31), 0).multiplyScalar(k * 0.5).applyQuaternion(camera.quaternion)); } camera.updateMatrixWorld(true); lit.eye.value.copy(camera.position); down.copy(nearest(state, state.at).ball.at).sub(state.at).normalize(); lit.earth.value.copy(down);
     ship.group.position.copy(state.at); ship.group.quaternion.copy(state.turn).multiply(flying ? leant.setFromAxisAngle(V(0, 0, 1), state.bank) : leant.setFromAxisAngle(V(0, 1, 0), Math.PI)); ship.set({ fires: blast?.told.fires || null, ends: blast ? state.at.distanceTo(ballOf().at) - (ballOf().whole || ballOf().r) * 0.99 : 0, burn: flying ? burn : 0.45, far: sits > 0.5 ? 1 : behind.far, aim: flying ? state.goal : null, open, charge, sun: SUN, eye: camera.position, earth: goings?.sheds?.way || down, below: goings?.sheds?.tint || BELOW, seconds });
     // (Whichever is nearer lies over the other.)
     if (worlds[1]) worlds[1].shell.renderOrder = nearest(state, camera.position).ball === balls[1] ? -4 : -6;
