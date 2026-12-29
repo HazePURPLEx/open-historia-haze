@@ -43,8 +43,15 @@ Pictures in the card's memory: 22 before, 26 after. Sea and copper were counted 
 ## Next, after a yes
 
 1. Weak: black basalt and lava are too dark, and lava is hardly seen from the ground; dark rocks stand about singly like chess pieces; green worlds hardly changed and need plants not of the Earth. The dull grey sky is the same on most dry worlds.
-2. Models that are missing: basalt columns, salt towers, rock arches, rocks of a sea shore, a tree and a few plants for green worlds.
-3. Towns on ordinary worlds, the built game, tests for `ordinary.js`, then an update notice and a pull request.
+2. Each kind needs a shape of land of its own. Now nearly all of them get striped table mountains in another colour, so the sameness could come back in a new form. Proposed (nothing of it is built):
+   - ice: broken ridges, spires and crevasses, no table mountains;
+   - salt: flat pans with low ridges and pools;
+   - lava: cones, flows and glowing cracks, in brighter light;
+   - green: valleys, outcrops of rock and other plants;
+   - sea: the sea in sight from the landing place (landing places keep their number, names, ids and uses);
+   - table mountains and canyons stay with the deserts, copper hills and layered canyons.
+3. Models that are missing: basalt columns, salt towers, rock arches, rocks of a sea shore, a tree and a few plants for green worlds.
+4. Towns on ordinary worlds, the built game, tests for `ordinary.js`, then an update notice and a pull request.
 
 ## Traps
 
