@@ -1,7 +1,7 @@
 /*! Open Historia — what the houses, quays and bridges of a real town are made of © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // walk/stuff.js draws what every city has: walls with rooms behind their windows, glass, paint. These are a town's own, by the numbers of houses.js MADE.
 import { createStuff } from "../walk/stuff.js";
-import { MADE } from "./houses.js";
+import { FIRST, FLOOR, MADE } from "./houses.js";
 import { PAVING } from "./paving.js";
 
 const KINDS = `else if(k==${MADE.lead}.){c*=.72+.35*mid.r+.30*(wide.r-.5)+.12*(fine.r-.5);float s1=line(fract(q.x/2.6)-.5,.012);c*=1.-.25*s1*smoothstep(160.,20.,off);rough_=.85;bump_=.12;}
@@ -13,6 +13,20 @@ else if(k==${MADE.leaf}.){c*=.55+.9*texture2D(grain,g*.31).r*smoothstep(1500.,30
 else if(k==${MADE.paved}.){c=flags(q,off,rough_,lean);bump_=0.;}
 else if(k==${MADE.road}.){c=asphalt(vec2(q.x,q.y),q.x,q.y,luck*16.,0.,99.,off,rough_,lean);bump_=0.;}
 else if(k==${MADE.rails}.){c=rails(abs(q.y)>1.1?abs(q.y)-1.7:q.y,q.x,q,off,rough_,lean);bump_=0.;}
+else if(k==${MADE.gothic}.){vec2 cell=vec2(1.62,5.4),p=q,id=floor(p/cell);p-=id*cell;float x=abs(p.x-.81),y=p.y,arch=3.75+.75*sqrt(max(0.,1.-pow(x/.46,1.6))),soft=1.-smoothstep(.25,1.1,fwidth(q.x)),win=step(x,.46)*step(1.35,y)*step(y,arch),bar=max(step(x,.035),step(abs(mod(y,1.2)-.6),.03)),rib=smoothstep(.62,.70,x),tr=step(abs(fract(q.x/.54)-.5),.10)*step(y,1.1)*step(.2,y);
+ c*=.80+.30*mid.r+.16*(wide.r-.5);c*=1.-.26*smoothstep(.45,.75,texture2D(grain,vec2(g.x*.13,g.y*.014)).r);vec2 bl=vec2(q.x/.62,q.y/.34);bl.x+=.5*mod(floor(bl.y),2.);c*=.90+.18*dice(floor(bl))*close;vec3 st=c;c=mix(c,c*.70,step(x,.60)*step(1.15,y)*step(y,arch+.25)*(1.-win));c=mix(c,c*.62,tr);c=mix(c,c*1.14,rib);c*=1.-.35*line(y-.12,.05)-.3*line(y-1.15,.04);
+ if(win>.5&&bar<.5){c=vec3(.018,.022,.028);rough_=.16;glow+=lamps*step(.6,dice(id+luck*91.))*vec3(.36,.24,.12);}else rough_=.88;c=mix(st*.72,c,soft);bump_=.2;}
+else if(k==${MADE.gloss}.){rough_=.24;c*=.94+.10*mid.r;}
+else if(k==${MADE.dark}.){c=vec3(.012,.014,.016);rough_=.06;}
+// The walls of the houses seen close: bricks where they have the colour of bricks, blocks of stone where they don't, and white sashes with bars in the windows of the older ones.
+if((k==4.||k==${MADE.plain}.)&&an.y<.5&&off<140.){
+ float pane_=0.;if(k==4.&&luck<.5){float low=q.y<${FIRST.toFixed(1)}?1.:0.,hi=low>.5?${FIRST.toFixed(1)}:${FLOOR.toFixed(1)};vec2 p=vec2(mod(q.x,3.1),low>.5?q.y:mod(q.y-${FIRST.toFixed(1)},hi)),lo=vec2(.72,low>.5?1.05:.85),up=vec2(2.38,low>.5?3.5:2.85);if(all(greaterThan(p,lo))&&all(lessThan(p,up))){pane_=1.;vec3 T=normalize(cross(vec3(0.,1.,0.),N));vec2 at=p+vec2(dot(look,T),look.y)/max(.02,-dot(look,N))*.17;vec2 e=min(at-lo,up-at),px=fwidth(p);if(min(e.x,e.y)>0.){float mid_=(lo.y+up.y)*.5,bars=min(abs(mod(at.x-lo.x,.5533)-.0),.5533-mod(at.x-lo.x,.5533)),rows_=(up.y-lo.y)*.25,barh=min(mod(at.y-lo.y,rows_),rows_-mod(at.y-lo.y,rows_));float on=max(max(1.-smoothstep(.075-px.x,.075+px.x,min(e.x,e.y)),1.-smoothstep(.03,.03+px.y*2.,abs(at.y-mid_))),max(stripe(bars,.026,px.x*1.5),stripe(barh,.026,px.y*1.5)));on*=smoothstep(140.,70.,off);if(on>.5){glass_=0.;glow=vec3(0.);rough_=.42;bump_=0.;lean=vec2(0.);}c=mix(c,vec3(.50,.485,.44)*(.85+.2*mid.r),on);glow*=1.-on;}}}
+ if(pane_<.5){float most=max(vTint.r,max(vTint.g,vTint.b)),least=min(vTint.r,min(vTint.g,vTint.b)),clay=step(.46,1.-least/max(most,.001)),in_=smoothstep(34.,9.,off);
+  vec2 size=mix(vec2(.92,.36),vec2(.225,.075),clay),b=q/size;b.x+=.5*mod(floor(b.y),2.);vec2 id=floor(b),f=fract(b),e=min(f,1.-f)*size;float own=dice(id+luck*13.),joint=mix(.006,.005,clay),px=length(fwidth(q))*.5,seam=smoothstep(joint+px,joint-px*.5,min(e.x,e.y))*min(1.,joint*2.5/max(px,.0005));
+  vec3 body=vTint*(.72+.46*mid.r+.22*(wide.r-.5));body*=1.-.30*smoothstep(.42,.78,texture2D(grain,vec2(g.x*.13,g.y*.014+luck*7.)).r);
+  vec3 brick=body*(.70+.55*own)*mix(vec3(1.),vec3(1.10,.94,.86),step(.80,own))*(.82+.36*texture2D(grain,g*2.7).r);brick=mix(brick,vTint*vec3(.30,.27,.27),step(.955,own));brick=mix(brick,vec3(.30,.27,.22)*(.6+.5*mid.r),seam*.85);
+  vec3 block_=body*(.90+.18*own)*(.86+.26*fine.r);block_*=1.-.42*seam;
+  c=mix(c,mix(block_,brick*mix(1.08,1.,in_),clay),mix(.70,.94,clay));rough_=.90;lean=lean*mix(.35,.12,clay)+(f-.5)*seam*.5;float foot=smoothstep(1.3,.05,q.y+.7*(mid.r-.5))*step(q.y,4.);c*=1.-.40*foot;}}
 `;
 /** `all`: what the picture of a place shares (walk/scene.js). (No red dust and no sand lies on it: that is another world's.) */
 export const townStuff = (all) => createStuff({ ...all, dusted: { value: 0 }, sandy: { value: 0 } }, { extra: { key: "town", head: PAVING, kinds: KINDS } });
