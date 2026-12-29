@@ -3,7 +3,7 @@
 import { AmbientLight, Color, DirectionalLight, HalfFloatType, InstancedMesh, LinearMipmapLinearFilter, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer, WebGLRenderTarget } from "three";
 import { airOf } from "../air.js";
 import { createFinish } from "../finish.js";
-import { createMany } from "../hold/many.js";
+import { createMany } from "../many.js";
 import { builder } from "../shapes.js";
 import { createSolid } from "../solid.js";
 import { createGrain, createStuff } from "../stuff.js";

@@ -1,18 +1,9 @@
-/*! Open Historia — many of the same thing in the canyon, drawn finely only where he is near, and the smoke over it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import { AdditiveBlending, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, Vector3, InstancedBufferAttribute, Color } from "three";
+/*! Open Historia — the chains of the canyon city, and the smoke, flames and sparks over it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { AdditiveBlending, InstancedBufferAttribute, InstancedMesh, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, Vector3 } from "three";
 import { hash } from "../../ground/land.js";
 import { FAR, SKY } from "../air.js";
 
-const place = new Matrix4(), turn = new Quaternion(), tip = new Quaternion(), ahead_ = new Vector3(0, 0, 1), up = new Vector3(0, 1, 0), size = new Vector3(), where = new Vector3(), tone = new Color();
-export const createMany = (scene, stuff) => {
-  const kinds = [], held = [];
-  return {
-    /** `levels`: [fine, rough], each the nets of one thing; `rows`: { x, y, z, turn, s, hex, lean }; the fine one is drawn up to `near` metres off. */
-    add(levels, rows, near) { kinds.push({ rows, near, meshes: levels.map((nets) => nets.map((net) => { const mesh = new InstancedMesh(net, stuff, rows.length); mesh.setColorAt(0, tone.set("#ffffff")); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; scene.add(mesh); held.push(mesh, net); return mesh; })) }); },
-    follow(x, y, z) { for (const { rows, near, meshes } of kinds) { const many = meshes.map(() => 0); for (const one of rows) { const k = Math.min(meshes.length - 1, Math.hypot(one.x - x, (one.y || 0) - y, one.z - z) < near ? 0 : 1); place.compose(where.set(one.x, one.y || 0, one.z), turn.setFromAxisAngle(up, -one.turn).multiply(tip.setFromAxisAngle(ahead_, one.lean || 0)), size.setScalar(one.s || 1)); tone.set(one.hex || "#ffffff"); for (const mesh of meshes[k]) { mesh.setMatrixAt(many[k], place); mesh.setColorAt(many[k], tone); } many[k] += 1; } meshes.forEach((nets, k) => { for (const mesh of nets) { mesh.count = many[k]; mesh.visible = many[k] > 0; mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; } }); } },
-    dispose() { for (const one of held) { one.removeFromParent?.(); one.dispose(); } },
-  };
-};
+const turn = new Quaternion(), size = new Vector3();
 /** Chains: links set down one after the other along each hanging line, every second one turned on its side. */
 export const chainLinks = (chains, net, stuff) => {
   const all = [], a = new Vector3(), b = new Vector3(), way = new Vector3(), ahead = new Vector3(0, 0, 1), roll = new Quaternion(); for (const { from, to, sag, size: big } of chains) { const at = (t, v) => v.set(from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t - sag * 4 * t * (1 - t), from[2] + (to[2] - from[2]) * t); let long = 0; for (let n = 0; n < 24; n += 1) long += at(n / 24, a).distanceTo(at((n + 1) / 24, b)); const many = Math.max(2, Math.round(long / (0.92 * big))); for (let n = 0; n < many; n += 1) { at(n / many, a); at((n + 1) / many, b); way.subVectors(b, a).normalize(); turn.setFromUnitVectors(ahead, way); roll.setFromAxisAngle(ahead, n % 2 ? Math.PI / 2 : 0); all.push(new Matrix4().compose(a.add(b).multiplyScalar(0.5).clone(), turn.clone().multiply(roll), size.setScalar(big).clone())); } }
