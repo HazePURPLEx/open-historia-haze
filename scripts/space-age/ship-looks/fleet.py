@@ -12,7 +12,6 @@ BLUE, WARM = (0.45, 0.72, 1.0), (1.0, 0.5, 0.18)
 SHIPS = {
     # (Its Flagship and its Cruiser are built plate by plate, and so is the ship of the Kessari: flagship.py, cruiser.py, kessari.py.)
     # (The Raptor, as its fighters: jj's own can be bought, white.py.)
-    "navy-fighter": dict(file="raptor", long=14, read=14, near=9000, far=1100, bits=0, decks=0, tower=99, band=[(-1.2, -0.7)], scale=1, light="blue", glow=1.2, engines=[(1.03, -3.42, -0.41, 0.36)], masts=[], lamps=[(4.6, -2, -0.5, "side")]),
     "navy-escort": dict(file="ne6", long=100, read=100, turn=-2.3, near=18000, far=2600, bits=260, bit=0.8, decks=0.35, tower=5, band=[(20, 22.4), (17.8, 19)], tone=0.2, scale=3, light="", engines=[(2.5, -49.6, -3.3, 1.9), (13.5, -35.2, -3.4, 1.25)], masts=[(1, -30, 5), (3, 10, 3)], lamps=[(18.5, -27, -3, "side"), (0, -22, 11, "red")]),
     # Those of others. Whose they are is not settled: that will stand in fleetShips.js, so nothing here says it. (An engine without a `y`: its edge is looked for. `other`: its left half is the good one. `bright`: how light its plates are at least. `shines`: the colour of its lights instead of their own, with `green` only of the green ones. `bare`: its engines have mouths of their own.)
     **{name: dict(dict(read=100, near=26000, far=2600, bits=0, decks=0, tower=999, band=[], scale=3, light="own", glow=1.6, bare=True, masts=[], lamps=[], wear=0.2, grime=0.35, lines=False), **q) for name, q in {
@@ -34,6 +33,7 @@ SHIPS = {
         "runeblade": dict(file="runeblade", long=90, shift=4, sign=True, tint=(0.33, 0.78, 1), paint="field", engines=[(3.5, None, 0, 1.6)]),
         "glasswing": dict(file="glasswing", long=60, turn=-90, metal=0.05, metal_most=0.12, smooth=True, silk=2.6, paint="velune", tint=(1, 0.62, 0.22), engines=[]),
         "leviathan": dict(file="leviathan", long=30, turn=-90, glow=2.6, paint="naiun", tint=(0.35, 0.75, 1), engines=[]),
+        "seraph": dict(file="seraph", long=45, turn=-90, paint="ouranth", smooth=True, glow=0.5, metal=0.04, metal_most=0.16, tint=(0.74, 0.62, 1), engines=[]),
         "exotic": dict(file="exotic", long=200, near=34000, tint=(0.6, 0.7, 1), engines=[]),
     }.items()},
 }
@@ -44,6 +44,7 @@ PEOPLES = {
     "ennu": ((0.0042, 0.0048, 0.0056), (0.030, 0.034, 0.040), 2.4, (0.075, 0.084, 0.095), 8, (0.40, 0.68, 0.80)),
     "night": ((0.0075, 0.0085, 0.026), (0.07, 0.049, 0.187), 2.5, (0.42, 0.43, 0.52), 8, (0.35, 0.07, 1.0)),
     "ordin": ((0.022, 0.026, 0.030), (0.085, 0.10, 0.115), 2.2, (0.26, 0.29, 0.32), 6, (0.62, 0.80, 1.0)),
+    "police": ((0.012, 0.013, 0.015), (0.055, 0.060, 0.066), 2.2, (0.55, 0.57, 0.59), 7, (0.06, 0.80, 0.07)),
     "thrum": ((0.0062, 0.0046, 0.0068), (0.050, 0.014, 0.072), 1.5, (0.50, 0.43, 0.33), 2.6, (0.42, 0.012, 0.024)),
 }
 def wide_of(shine):
@@ -58,6 +59,7 @@ def painted_anew(how, c, lit, at):
     if how == "watch":  # (White stripes over its wings, and its plates on top in gunmetal.)
         x, y, z = abs(at[..., 0]), at[..., 1], at[..., 2]; t = y + 0.55 * x; bars = ((x > 5.2) & (((t > -9.4) & (t < -7.9)) | ((t > -7.4) & (t < -6.9)))).astype(float) * (1 - np.clip(lit * 3, 0, 1)); wear = np.clip(0.55 + much / usual * 0.35, 0.5, 1.05); return mix(c, of((0.62, 0.66, 0.68), wear), bars)
     if how == "leaf": violet = np.clip((np.minimum(c[..., 0], c[..., 2]) - c[..., 1]) / (most + 1e-4) * 5 - 0.3, 0, 1); k = much / usual; out = of((0.066, 0.036, 0.019), np.minimum(k, 2.4) ** 0.8); out = mix(out, of((0.052, 0.088, 0.024), np.minimum(k, 2) ** 0.7), violet); return mix(out, of((0.62, 0.40, 0.13), np.minimum(1, k * 0.045)), (k - 9) * 0.2 * (1 - violet))
+    if how == "ouranth": k = much / usual; gold = np.clip((c[..., 0] - c[..., 2]) / (most + 1e-4) * 4 - 1.0, 0, 1); out = mix(of((0.62, 0.52, 0.58), np.clip(k, 0.4, 1.2)), of((0.74, 0.70, 0.62), np.clip(k, 0.6, 1.25)), k * 1.6 - 0.7); out = mix(out, of((0.60, 0.37, 0.11), np.clip(k * 1.15, 0.45, 1.1)), gold); return mix(out, of((0.55, 0.42, 0.95), np.clip(most * 1.6, 0.2, 1.1)), lit * 1.4)
     if how == "rust": return mix(c, of((0.60, 0.20, 0.03), most), lit * 1.4)
     if how == "field": k = much / usual; out = of((0.058, 0.066, 0.030), np.minimum(k, 3.5) ** 1.35); return mix(out, of((0.16, 0.15, 0.13), np.minimum(k, 4) ** 0.6), (k - 1.9) * 0.9)  # (Worn to the metal where it is light.)
 key, folder, size = sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 2048; S = SHIPS[key]; dice = np.random.default_rng(5)

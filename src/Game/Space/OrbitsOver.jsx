@@ -10,6 +10,7 @@ import { placeOf, WORLD_KM } from "../PoliticalMap/geometry.js";
 import { turnsOf } from "../PoliticalMap/round.js";
 import { groundUnder, trackFrom } from "./groundTrack.js";
 import { skyOf } from "./spaceView.js";
+import { putOn } from "../PoliticalMap/onBall.js";
 
 const MOST = 18, STEP_MS = 80, ROUND_S = 95, TRAIL = 14, RING_MS = 5000, FRESH_S = 12;
 // (Where each that went up while the page is open began: kept while he looks at another map.)
@@ -42,7 +43,7 @@ export function OrbitsOver({ world, player, date, view, shown }) {
         const fresh = began.get(id), age = fresh ? (now - fresh.at) / 1000 : 0, fade = fresh && age < FRESH_S ? Math.min(1, (FRESH_S - age) / 4) : 0;
         if (!fade) continue;
         // (It gathers speed as it goes up into its circle, and trails no further back than where it left its rocket.)
-        const track = fresh.track, turn = ((still ? 0 : age < 10 ? (age * age) / 20 : age - 5) / ROUND_S) * Math.PI * 2, at = (back) => { const spot = groundUnder(track, Math.max(0, turn - back * 0.035)), [x, y] = placeOf(spot.lng, spot.lat); return [see.width / 2 + (x - see.x) * see.k, see.height / 2 + (y - see.y) * see.k]; }, [x, y] = at(0), round = WORLD_KM * see.k;
+        const track = fresh.track, turn = ((still ? 0 : age < 10 ? (age * age) / 20 : age - 5) / ROUND_S) * Math.PI * 2, at = (back) => { const spot = groundUnder(track, Math.max(0, turn - back * 0.035)), [x, y] = placeOf(spot.lng, spot.lat); return putOn(see, x, y); }, [x, y] = at(0), round = WORLD_KM * see.k;
         if (x < -60 || y < -60 || x > see.width + 60 || y > see.height + 60) continue;
         let [px, py] = [x, y];
         for (let back = 1; back <= TRAIL; back += 1) { const [ax, ty] = at(back), tx = ax + Math.round((px - ax) / round) * round; if (Math.abs(tx - px) < 200) { g.strokeStyle = `rgba(214,165,75,${0.5 * fade * (1 - back / TRAIL)})`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(px, py); g.lineTo(tx, ty); g.stroke(); } [px, py] = [tx, ty]; }

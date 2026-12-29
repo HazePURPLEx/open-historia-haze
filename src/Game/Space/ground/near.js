@@ -2,7 +2,8 @@
 // Every land of a world says what is near its middle (runtime/space/age/lands.js `near`), and this puts it there, behind the plots where he sees it, or
 // before them for a shore. land.js asks for the height, both drawings for where the ice lies. The plots stay level whatever is beside them: land.js
 // flattens their place last. Pure, and by the seed alone: no two canyons run the same way. x goes east, n north.
-import { cloudy, hash, mix, step } from "./land.js";
+import { themeOf } from "../../../runtime/space/age/worldThemes.js";
+import { cloudy, coldOf, hash, mix, step } from "./land.js";
 
 const of = (seed, n) => hash(seed, n, 71) - 0.5;
 // How far back a thing begins, a line that winds.
@@ -39,4 +40,6 @@ export const NEARS = Object.freeze(Object.keys(SHAPES));
 export const nearAt = (near, h, x, n, seed) => SHAPES[near]?.(h, x, n, seed) ?? h;
 // Where the ice lies, 0 to 1. How much of it is left is the climate's (scene.js, flat.js): it is gone once the world is warm.
 export const iceAt = (near, x, n, seed) => (near === "ice" ? step(-0.1, 0.12, iceEdge(x, n, seed)) : 0);
+/** How cold its ground is to look at. (A world whose theme has little ice has none on its sea and its hills here either.) */
+export const coldAt = (place, bars) => { const cold = coldOf(bars); return mix(Math.max(cold, 8), cold, themeOf(place, bars)?.ice ?? 1); };
 export const iceLeft = (cold) => step(9, -3, cold);

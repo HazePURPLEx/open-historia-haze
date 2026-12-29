@@ -24,3 +24,15 @@ export const drawFleet = (g, ships, seats, { x, y, way = 0, up = 35, nose = 0, l
   g.globalAlpha = 1;
   return box;
 };
+
+// The same `seats` as small marks, a dart for each ship, `size` pixels long and `apart` pixels from one another: what stands for ships beside a world, which are far too small there to be seen.
+// `ink`: "r,g,b"; `burn`: how much of a trail each has. Gives what they cover, as drawFleet.
+export const drawMarks = (g, seats, { x, y, way = 0, up = 35, size = 11, apart = 12, ink = FLEET_INKS.gold, burn = 0, alpha = 1 }) => {
+  const RAD = Math.PI / 180, ahead = [Math.cos(way * RAD), -Math.sin(way * RAD) * Math.sin(up * RAD)], turn = Math.atan2(ahead[1], ahead[0]), box = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const seat of seats.slice(0, 60)) {
+    const one = seatOn(seat, way, up), px = x + one.x * apart, py = y + one.y * apart, long = size * (seat.kind === "flagship" ? 1.35 : 1); box[0] = Math.min(box[0], px - long); box[1] = Math.min(box[1], py - long); box[2] = Math.max(box[2], px + long); box[3] = Math.max(box[3], py + long);
+    g.save(); g.translate(px, py); g.rotate(turn); if (burn > 0) { g.globalAlpha = alpha * burn * 0.5; g.strokeStyle = `rgb(${ink})`; g.lineWidth = 1.4; g.beginPath(); g.moveTo(-long * 0.4, 0); g.lineTo(-long * 1.7, 0); g.stroke(); }
+    g.globalAlpha = alpha; g.beginPath(); g.moveTo(long * 0.62, 0); g.lineTo(-long * 0.48, -long * 0.42); g.lineTo(-long * 0.24, 0); g.lineTo(-long * 0.48, long * 0.42); g.closePath(); g.lineWidth = 2.6; g.lineJoin = "round"; g.strokeStyle = "rgba(7,9,12,.8)"; g.stroke(); g.fillStyle = `rgb(${ink})`; g.fill(); g.restore();
+  }
+  g.globalAlpha = 1; return seats.length ? box : null;
+};

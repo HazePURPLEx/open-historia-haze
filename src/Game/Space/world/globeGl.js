@@ -69,7 +69,7 @@ void main(){
     vec3 cw=li*.80*st(-.10,.75,mu+(cd-.62)*.8)*mix(.72,1.,st(th,th+.3,cd))+sky*.06*dl;cw*=grows[0].g>0.&&wat<.01?pow(tinge,vec3(3.))*.3:tinge;o=mix(o,cw,k1);o=mix(o,cw,k2*(1.-k1));
     ${odd.light}
     // Ground that is hot enough to shine by itself, brightest where it is thinnest.
-    if(glow>.004)o+=mix(vec3(1.,.12,.01),vec3(1.,.62,.2),glow*(.55+.9*n1))*pow(glow,1.4)*(.55+1.1*n1)*2.4*(1.-k1*.7);
+    if(glow>.004)o+=(own.b>own.r?vec3(.012,.10,.17)*(.3+1.1*n1):mix(vec3(1.,.12,.01),vec3(1.,.62,.2),glow*(.55+.9*n1)))*pow(glow,1.4)*(.55+1.1*n1)*2.4*(1.-k1*.7);
     // A world that hides under its own cloud until it has cooled.
     if(veil>0.){float w=textureLod(clouds,torn>0.?vec2(uv.x+drift*8.,uv.y):vec2(uv.x+drift*2.,uv.y*.8+.1),0.).g;
       // (Torn: long streaks of it with gaps between, thick in the middle and thin at the edges, and a little haze everywhere.)
@@ -99,12 +99,12 @@ export const createGlobe = (canvas) => {
   const vertex = made(gl.VERTEX_SHADER, VERTEX), MAPS = ["heights", "rivers", "clouds", "base"]; gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const programOf = (odd) => {
     const parts = oddParts(odd), program = gl.createProgram(); gl.attachShader(program, vertex); gl.attachShader(program, made(gl.FRAGMENT_SHADER, fragmentOf(parts))); gl.bindAttribLocation(program, 0, "at"); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "a shader failed");
-    gl.useProgram(program); [...MAPS, "lamps"].forEach((name, n) => gl.uniform1i(gl.getUniformLocation(program, name), n));
+    gl.useProgram(program); [...MAPS, "lamps", "bands"].forEach((name, n) => gl.uniform1i(gl.getUniformLocation(program, name), n));
     return { program, reach: parts.reach, spot: Object.fromEntries([...PLAIN, "size", "middle", "SUN", "before", "veilColour", "seaTint", "grows", "tinge", "towns", "townCount", "pits", "pitCount", "lamped"].map((name) => [name, gl.getUniformLocation(program, name)])) };
   };
   // (One for every world, and one more for each exotic kind once one of it is looked at: exoticGl.js.)
   const programs = new Map([[0, programOf(0)]]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  let merc = 0, lamps = null; const worn = [];
+  let merc = 0, lamps = null, bands = null; const worn = [];
   return {
     // The maps of one world (worldMaps.js).
     wear: (maps) => {
@@ -115,7 +115,9 @@ export const createGlobe = (canvas) => {
       });
       merc = maps.base.merc ? 1 : 0;
       // (Only the Earth is lit all over: zoom/earthMaps.js `lights`.)
-      if (lamps) gl.deleteTexture(lamps); lamps = null;
+      if (lamps) gl.deleteTexture(lamps); lamps = null; if (bands) gl.deleteTexture(bands); bands = null;
+      // (And only the world of glass has a line of colours: glassGl.js.)
+      if (maps.bands) { const { w, h, data } = maps.bands; gl.activeTexture(gl.TEXTURE0 + MAPS.length + 1); bands = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, bands); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer, data.byteOffset, data.byteLength)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); }
       if (maps.lights) {
         const { w, h, data } = maps.lights; gl.activeTexture(gl.TEXTURE0 + MAPS.length); lamps = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, lamps); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
