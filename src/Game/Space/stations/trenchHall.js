@@ -7,22 +7,13 @@ import { shard, tube } from "../walk/deep/parts.js";
 import { builder, circle, KIND } from "../walk/shapes.js";
 import { spot } from "./tide.js";
 import { seenAs } from "./tideHall.js";
-import { diceOf, drop, gate, plaque, ribbons, thicket } from "./trenchStreet.js";
+import { CELLS, diceOf, drop, gate, goods, plaque, REEF, thicket } from "./trenchStreet.js";
 
-const { skin, veil, ribs: BARS, coral, scales, rock } = DEEP, { lamp } = KIND, { mauve: MAUVE, sea: SEA, light: LIGHT, teal: TEAL, deep: DARK, pale: PALE } = HUES, TURN = Math.PI * 2;
+const { skin, veil, scales, rock } = DEEP, coral = REEF, { lamp } = KIND, { mauve: MAUVE, sea: SEA, light: LIGHT, teal: TEAL, deep: DARK, pale: PALE } = HUES, TURN = Math.PI * 2;
 /** Where the heart of ice stands. */
 export const CORE = ({ long, wide }) => [long / 2 - 4.2, wide - 4];
 // What stands along the sides: [what, how far along, which side, how large]. Nothing where whoever works beside a ship stands, nor where one steps down.
 const GOODS = [["pods", -17.4, 1, 1], ["nets", 5.4, 1, 1], ["shell", 8.6, 1, 1.15], ["pods", 12, 1, 1.1], ["reef", -13.4, -1, 1], ["nets", -9.6, -1, 1], ["pods", 5.2, -1, 1.15], ["shell", 8.6, -1, 1], ["nets", 12, -1, 1.1], ["reef", 15.6, -1, 1.1], ["shell", -20.6, 1, 1], ["nets", -18, -1, 1], ["shell", 20.6, -1, 1.1]];
-const goods = {
-  // (A shell that shuts, with light in the slit.)
-  shell: (b, x, z, k, dice) => { b.lathe(x, z, [[0, 0.5 * k], [0.12 * k, 0.74 * k], [0.45 * k, 0.90 * k], [0.53 * k, 0.86 * k]], coral, "#7f6fa6", { sides: 30, wide: 1.35 }).lathe(x, z, [[0.53 * k, 0.80 * k], [0.61 * k, 0.80 * k]], lamp, LIGHT, { sides: 30, wide: 1.35 }).sheet((u, v) => { const a = -u * TURN, r = Math.cos(v * Math.PI * 0.5) * 0.90 * k * (1 + 0.03 * Math.cos(a * 16)); return [x + Math.sin(a) * r * 1.35, (0.61 + 0.48 * Math.sin(v * Math.PI * 0.5)) * k, z - Math.cos(a) * r]; }, 48, 7, coral, "#7f6fa6", { luck: dice(), skin: (u, v) => [u * 4, v] }); },
-  // (Pods with a lid of veil.)
-  pods: (b, x, z, k, dice) => { for (const [dx, dz, s, hex] of [[-0.8, 0.1, 1.15, TEAL], [0.15, 0.35, 0.9, "#7f6fa6"], [0.75, -0.2, 1.05, TEAL], [0, -0.5, 0.6, PALE]]) { const q = s * k * 0.62, px = x + dx * k, pz = z + dz * k; b.lathe(px, pz, [[0, 0.42 * q], [0.1 * q, 0.55 * q], [0.75 * q, 0.80 * q], [1.35 * q, 0.62 * q], [1.75 * q, 0.40 * q]], coral, hex, { sides: 24, luck: dice() }).lathe(px, pz, [[1.75 * q, 0.40 * q], [1.86 * q, 0.44 * q], [2.02 * q, 0.34 * q], [2.10 * q, 0.01]], veil, SEA, { sides: 24 }); } },
-  // (Bundles held in a net, on two bowed feet.)
-  nets: (b, x, z, k, dice) => { for (const [dx, y, hex] of [[-0.5, 0.46, SEA], [0.5, 0.46, "#7f6fa6"], [0, 1.02, TEAL]]) { b.sheet((u, v) => { const a = u * TURN, t = v * Math.PI, r = 0.47 * k * Math.max(0.004, Math.sin(t)) ** 0.7 * (1 + 0.05 * Math.sin(a * 7 + v * 9)); return [x + dx * k + Math.cos(a) * r, y * k + Math.sin(a) * r * 0.95, z + (v - 0.5) * 1.7 * k]; }, 24, 12, coral, hex, { luck: dice(), skin: (u, v) => [u * 3, v * 2] }); for (const e of [-0.4, 0, 0.4]) tube(b, Array.from({ length: 13 }, (_, n) => { const a = (n / 12) * TURN; return [x + dx * k + Math.cos(a) * 0.47 * k, y * k + Math.sin(a) * 0.45 * k, z + e * k, 0.028]; }), skin, MAUVE, { sides: 5, many: 2 }); } },
-  reef: (b, x, z, k, dice) => { b.lathe(x, z, [[0, 0.7 * k], [0.12 * k, 0.86 * k], [0.4 * k, 0.94 * k], [0.52 * k, 0.86 * k], [0.46 * k, 0.01]], coral, TEAL, { sides: 26 }); for (const [dx, dz] of [[-0.35, 0.1], [0.36, 0.2], [0.02, -0.35]]) thicket(b, x + dx * k, 0.45 * k, z + dz * k, 1.6 * k, dice, dx > 0.3 ? "#7f6fa6" : TEAL); ribbons(b, x, 0.4 * k, z, 3.2, 6, dice); },
-};
 /** `it`: hallOf's (hall.js), `wall`: what wallOf there gives. `seen`: for whoever only sees it from outside, in fewer pieces. */
 export const trenchHall = (it, wall, seen = false) => {
   const { r, long, wide, high } = it, b = builder(), half = long / 2, { at, ribs } = wall, fine = seen ? 0.5 : 1, edge = wide - 0.75, dice = diceOf(5, 7), limb = (points, sides = 11, many = 3, luck = 0) => tube(b, points, skin, MAUVE, { sides: seen ? 6 : sides, many: seen ? 1 : many, luck });
@@ -31,8 +22,8 @@ export const trenchHall = (it, wall, seen = false) => {
   const c = wide - 3.4, oval = (k) => Array.from({ length: 96 }, (_, n) => { const a = (n / 96) * TURN, p = (v) => Math.sign(v) * Math.abs(v) ** 0.55; return [-1 + p(Math.cos(a)) * (half - 6 + k), p(Math.sin(a)) * (c + k)]; }); b.band(oval(0), oval(-0.13), 0.014, lamp, LIGHT).band(oval(-0.35), oval(-0.75), 0.012, coral, "#5a5488");
   for (const s of [-1, 1]) { b.quad([[-half, 0.05, s > 0 ? wide + 0.3 : -edge], [half, 0.05, s > 0 ? wide + 0.3 : -edge], [half, 0.05, s > 0 ? edge : -wide - 0.3], [-half, 0.05, s > 0 ? edge : -wide - 0.3]], coral, TEAL); limb(Array.from({ length: 15 }, (_, n) => [-half + (long * n) / 14, 0.10, s * (edge + 0.03 * Math.sin(n * 1.7)), 0.17]), 9, 3); }
   // The wall: rows of small lights low down, above them a veil, between limbs that branch as they rise.
-  const LOW = 0.15, lay = (a, e, from, to, kind, hex, nu, nv, k) => b.sheet((u, v) => { const n = from + (to - from) * u, [z, y] = at(n, 1 + (kind === veil ? 0.012 * Math.sin(u * 60 + v * 5) : 0)); return [a + (e - a) * v, y, z]; }, Math.round(nu * fine), nv, kind, hex, { luck: hash(k, 1, 225), skin: kind === BARS ? (u, v) => [v * 5.76, u * 4.6] : (u, v) => [u * 30, v * 6] });
-  for (let k = 1; k < ribs.length; k += 1) { const a = ribs[k - 1], e = ribs[k]; lay(a, e, 0, LOW, BARS, DARK, 10, 2, k); lay(a, e, 1 - LOW, 1, BARS, DARK, 10, 2, k); lay(a, e, LOW, 1 - LOW, veil, SEA, 60, 3, k); for (const n of [LOW, 1 - LOW]) { const [z, y] = at(n, 0.99); limb([a, (a * 2 + e) / 3, (a + e * 2) / 3, e].map((x, m) => [x, y + 0.08 * Math.sin(m * 2), z, 0.17]), 8, 3); } }
+  const LOW = 0.15, lay = (a, e, from, to, kind, hex, nu, nv, k) => b.sheet((u, v) => { const n = from + (to - from) * u, [z, y] = at(n, 1 + (kind === veil ? 0.012 * Math.sin(u * 60 + v * 5) : 0)); return [a + (e - a) * v, y, z]; }, Math.round(nu * fine), nv, kind, hex, { luck: hash(k, 1, 225), skin: kind === CELLS ? (u, v) => [v * (e - a), u * 6.4] : (u, v) => [u * 30, v * 6] });
+  for (let k = 1; k < ribs.length; k += 1) { const a = ribs[k - 1], e = ribs[k]; lay(a, e, 0, LOW, CELLS, DARK, 10, 2, k); lay(a, e, 1 - LOW, 1, CELLS, DARK, 10, 2, k); lay(a, e, LOW, 1 - LOW, veil, SEA, 60, 3, k); for (const n of [LOW, 1 - LOW]) { const [z, y] = at(n, 0.99); limb([a, (a * 2 + e) / 3, (a + e * 2) / 3, e].map((x, m) => [x, y + 0.08 * Math.sin(m * 2), z, 0.17]), 8, 3); } }
   const arch = (x, k, thick, lean = 0, many = Math.round(22 * fine)) => Array.from({ length: many + 1 }, (_, n) => { const t = n / many, [z, y] = at(t, k); return [x + lean * Math.sin(t * Math.PI), y, z, thick * (1.35 - 0.6 * Math.sin(t * Math.PI))]; });
   for (const [k, x] of ribs.entries()) { limb(arch(x, 1 - 0.12 / r, 0.42), 11, 2); if (k && k < ribs.length - 1) for (const s of [-1, 1]) limb(arch(x, 1 - 0.10 / r, 0.22, s * 2.2), 8, 2); }
   // Four lines of light under the roof in troughs that have grown, and drops of light between.
@@ -59,7 +50,7 @@ export const trenchCart = () => {
   for (const s of [-1, 1]) { for (const e of [-1, 1]) { b.bar([s * 0.29 - 0.03, 0.15, e * 0.42], [s * 0.29 + 0.03, 0.15, e * 0.42], 0.15, rock, HUES.rock, { sides: 20 }); for (const o of [-1, 1]) b.bar([s * 0.29 + o * 0.03, 0.15, e * 0.42], [s * 0.29 + o * 0.035, 0.15, e * 0.42], 0.15, rock, HUES.rock, { sides: 20, r2: 0.002 }); tube(b, [[s * 0.29, 0.15, e * 0.42, 0.04], [s * 0.24, 0.32, e * 0.4, 0.03], [s * 0.2, 0.42, e * 0.36, 0.03]], skin, MAUVE, { sides: 6, many: 2 }); } tube(b, [[s * 0.28, 0.56, 0.5, 0.026], [s * 0.3, 0.82, 0.66, 0.022], [s * 0.3, 1, 0.76, 0.02]], skin, MAUVE, { sides: 7, many: 3 }); } b.bar([-0.3, 1, 0.76], [0.3, 1, 0.76], 0.022, skin, MAUVE, { sides: 9 });
   for (const [x, z, q, hex] of [[-0.13, -0.3, 0.2, TEAL], [0.14, -0.1, 0.18, PALE], [-0.08, 0.2, 0.21, TEAL]]) b.lathe(x, z, [[0.36, 0.5 * q], [0.45, 0.9 * q], [0.60, q], [0.74, 0.7 * q], [0.82, 0.4 * q], [0.85, 0.01]], coral, hex, { sides: 16 }); return b.done();
 };
-const PLATES = { [skin]: "rib", [veil]: "sheer", [BARS]: "bars", [coral]: "crust", [scales]: "deck", [rock]: "shade", [lamp]: "strip", [DEEP.ice]: "frost", [DEEP.polyp]: "strip", [DEEP.weed]: "crust", [KIND.paint]: "shade" };
+const PLATES = { [skin]: "rib", [veil]: "sheer", [CELLS]: "bars", [REEF]: "crust", [scales]: "deck", [rock]: "shade", [lamp]: "strip", [DEEP.ice]: "frost", [DEEP.polyp]: "strip", [DEEP.weed]: "crust", [KIND.paint]: "shade" };
 export const trenchSeen = (it, wall) => seenAs(trenchHall(it, wall, true), PLATES);
 /** The rim round its mouth, seen from outside: a lip of flesh in soft folds, and a ring of light. `inner`, `outer`: how wide; at `z`, bulging to -z. */
 export const trenchMouth = (inner, outer, z) => {
