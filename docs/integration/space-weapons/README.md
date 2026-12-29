@@ -4,7 +4,7 @@
 
 ## What a player has
 
-- **The Sunderer**: a small satellite of four dark blades. They open round a glowing core, which fires one orange beam. It opens with Star Lances and 7 regions, is built at a star where people of the player's live, and moves from star to star. On the card of a world at its star: "Destroy this world", with the price and what is lost. On the first of a month, six months later, the world comes apart on the map, and a field of asteroids stays where it was, which Freighters can mine. "See it happen" on its card, or the picture in the news after a skip, plays it again.
+- **The Sunderer**: a dark dreadnought seven kilometres long. Its bow slides apart round a glowing core, which fires one blue beam. It opens with Star Lances and 7 regions, is built at a star where people of the player's live, and moves from star to star. On the card of a world at its star: "Destroy this world", with the price and what is lost. On the first of a month, six months later, the world comes apart on the map, and a field of asteroids stays where it was, which Freighters can mine. "See it happen" on its card, or the picture in the news after a skip, plays it again.
 - **The Errant Moon**: a moon built of steel, with a trench round its middle and one big dish. A colony that moves. It opens with Worldships and 10 regions; there is only one, unless that rule is deleted. It has room for a billion, never runs short, can be governed, built on, lived on and sent to any star he has seen.
 - **The Rookery**: a carrier with one long hangar and swarms of robot craft. It opens with Fleet Mind, costs a quarter of a year of what space brings, and takes two years. It counts as 200 Cruisers: with the first of the player's armed fleets over a country while it is at the Sun (`aloft.js`), and against pirates at whatever star it stands (`raids.js`): they turn back, and a base of theirs at that star is taken the next day.
 - **The Long Winter**: a shade of black leaves. It opens with Cool Skies, costs £25bn and takes a year. "Freeze this world" on the card of a world at its star hangs it there the same day; "Take it away" undoes it the same day. While it hangs, that world has no warmth (`shade` in its row, `green.js`): it stops turning green, and its colonies have the room, food and prices of a world that far back. Nobody dies of it by itself. What the world had come to is kept and comes back whole. It goes along when the shade is sent elsewhere or the world is destroyed.
@@ -58,10 +58,10 @@ The owner looks for models to replace the ones made of plates. On 28 December th
 3. Its metal (`armour` there) is worked out in the shader: lines, tones, rivets and window panes, each of which fades out before it gets finer than a dot. No picture is fetched.
 4. `src/Game/Space/weapons/bodies.js` says where it lies, which parts open, where the fire and the engines are and what a ship can't fly through. How long it is stays in `src/runtime/space/shipSizes.js`. New card picture in `public/space-age/works/<key>.webp` (736 by 336).
 
-- **The Sunderer** has the outline of the Dreadnought Warship of the Void (Meshy community, CC0 by the owner's word, 28 December 2026). Its bow is in two halves that slide apart, with the core and the beam between them. On its back stands a tower of five storeys under wide brims, with a crown, a needle and masts, all our own drawing; pale bare steel runs along both edges of the bow, and its four engines burn deep inside burnt petals. Few spikes, no two alike, some broken off.
+- **The Sunderer** has the outline of the Dreadnought Warship of the Void (Meshy community, CC0 by the owner's word, 28 December 2026). Its bow is in two halves that slide apart, with the core and the beam between them. On its back stands a tower of five storeys under wide brims, with a crown, a needle and masts, all our own drawing; white plates with two orange bands run along both edges of the bow, and its four engines burn blue deep inside burnt petals. Its colours are those of every human ship (`/mnt/project-files/graphics-check/COLOURS.md`): white, grey, small orange marks, blue light. Few spikes, no two alike, some broken off.
 - **Gun towers** are the Neon Siege Turret (the same source), still as it was found, made light by `scripts/space-age/weapon-bodies/body.py`: 28 on the Rookery, two rows along the trench of the Errant Moon. They are only to be seen: they don't fire.
 
-![The Sunderer fires at Mars](pictures/sunderer-dreadnought.jpg)
+![The Sunderer over Mars, from the Orionis](pictures/sunderer-dreadnought.jpg)
 
 ## From the cockpit and on the map
 
@@ -107,3 +107,11 @@ Not tried: a real graphics card, speed, Reduce motion on the screen, building on
 ![In a new game](pictures/new-game.webp)
 ![Star Lances on the space tree](pictures/research.webp)
 ![Its numbers on the Rules & AI page](pictures/rules-page.webp)
+
+## Where it stopped (29 December 2026, 00:40)
+
+- Done: the Sunderer as real shape, with tower, white blades, orange bands, blue light and a blue beam (the colours of every human ship); no stripes on its pale plates; its own card on the map sends it and destroys the world it stands by. Seen in the built game from the Orionis at 1920x1080. "Take it back" gave a destroyed Mars back.
+- Seen firing in the built game only with the old orange beam, up to the lava cracks; the blue beam only in the trial scene. The burst has not been seen in the open solar system yet.
+- Next: film the charge, the blue shot and the burst in the built game; three pieces at full size for the graphics check; then the owner sees it.
+- Not tried: going back to a destroyed world, arriving by hyperdrive at a world with a weapon, a real graphics card's speed.
+- After that, one weapon at a time, looks only: charging up, the shot, the hit, what is left, light on everything around, size. The gun towers of the Rookery and the Errant Moon are still a scan and get built with `look/forge.js` too. A weapon that makes a black hole uses the game's own black hole.

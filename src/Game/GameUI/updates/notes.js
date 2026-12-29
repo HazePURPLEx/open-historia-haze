@@ -63,7 +63,7 @@ const NEW_UPDATES = [
       items: [
         "Press a superweapon on the map of space, then press where it should go. It flies there while you watch, and does its work.",
         "Fly your own ship to where one stands: they are kilometres long, with streets of lit windows, and your ship is a speck beside them.",
-        "The Sunderer is a new ship, a black dreadnought. Its bow slides apart and the beam comes out between the halves.",
+        "The Sunderer is a new ship, a dark dreadnought with white blades and blue light, like your own. Its bow slides apart and the beam comes out between the halves.",
         "Gun towers stand along the Rookery and the Errant Moon.",
         "Be there when a Sunderer fires, and the planet cracks and bursts in front of you. Its pieces fly past your ship.",
         "Every superweapon's card has a button, See it at work. See it happen shows a strike again on the card of the region or star it hit.",
