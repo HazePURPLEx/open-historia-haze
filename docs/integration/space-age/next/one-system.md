@@ -29,7 +29,7 @@ There is a page of the flight alone as well: `node scripts/space-age/system-test
 
 ## Our own picks, for the owner to see
 
-The speeds above; where it turns itself off; nothing to shoot at while it is on (asteroids and drones are there again as soon as it stops); a job he is in the middle of ends when he turns it on; no waiting for planets to line up; the ship turns itself upright on the way; names of the far moons show from 30 million km.
+The speeds above; where it turns itself off; nothing to shoot at while it is on (asteroids are there again as soon as it stops); a job he is in the middle of ends when he turns it on; no waiting for planets to line up; the ship turns itself upright on the way; names of the far moons show from 30 million km.
 
 Eight numbers are on the Rules & AI page, under "Flying between the planets" (`SPACE_WAY` in `rules/numbers.js`): how fast the hyperdrive is, how much faster straight away from a world, the most, how high over a world it turns itself off and never lower than, how long he points at a world before he is bound for it, and how many days a rocket and a nuclear engine take. A change counts from the next time he turns the hyperdrive on. A deleted one is that nothing holds it back, or that it takes no time.
 
@@ -61,6 +61,8 @@ His fleets' ships themselves (only their names stand by the worlds); stations; c
 - Mended on the way: straight down into the air at few pictures a second he stood still at the top of it (`land/way.js` `goesDown`).
 - With changed numbers in the save (three times as near a second, five radii high): from Callisto to Mars, there at 4.99 radii and counted as arrived. Mended on the way: coming to Saturn or Jupiter itself he still counted as under way, so jobs there stayed hidden (`picture.js` `ground`); and with a great stopping height he never counted as arrived.
 - Mended: with the hyperdrive turned on while he points at the ground it goes off again at once, and time stood still from there on (`Live/clock.js` `wayTime`). Tried again in the built game over Callisto: time goes on.
+- In the version of 29 December (`c97d7b413`), with the rebuilt Orionis: Mars to Saturn (nine days) and home (ten days), stopped by itself each time, the day and the place right in the save. Kourou took the ship. On Mars it landed on open ground on a slope, stood there after leaving and coming back, and the place was kept. For the last few hundred metres the script set the ship lower by hand. Not tried: landing on the pad of a base with the Orionis.
+- Still to make: a clip of Jupiter with its red spot in view, then Saturn, with the rebuilt Orionis. (Jupiter turns once in ten hours; at the hour of a flight that is ten minutes of waiting. Coming straight from Mars he always arrives on the lit side.)
 - `rules.test.js` has two failures (the list of rules is older than the words in the code; three fixed rules where six are expected). Both are there without this work too.
 - Tests: `fly/`, `land/`, `Live/`, `pilot.test.js`, the notice, the catalog. Not the whole suite.
 - Nothing here asks the AI for anything or tells it anything.
