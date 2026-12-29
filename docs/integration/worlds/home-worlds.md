@@ -48,6 +48,8 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 - `land/way.js`: a ship goes round what stands there up to 1,500 m instead of 700 m, as the great towers are 1,400 m high.
 
 ## Tested
+
+- The Ordin's, in the built game (state e48a97e14, before the last merge): the ship on the great square, out, a walk, in again, lifted off; its page in the notice at both widths. The way down from space and flying between the towers: on the test page only. Its globe had dark seams where two faces of the cube meet (`fwidth` jumps there): mended, looked at on the test page.
 - `open/canyons.test.js`: level ground within 1.5 km of 60 places all round the world, canyons near each of them, layers that never fall back. The ground there is worked out no slower than an ordinary one.
 - `open/shell.test.js`: a third of the places and more are level enough to stand on, plates and inner deck; the net meets itself; every rib stands on its hub from wherever one looks.
 - The tests of `open/`, `world/`, `land/`, `walk/`, `homes`, `lifeWild` and `noGradients`: none failed.
