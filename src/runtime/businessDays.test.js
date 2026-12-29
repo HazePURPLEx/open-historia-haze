@@ -5,7 +5,7 @@
 // after twelve of 30. A business now does its books on fixed days, so the same time comes to the same however it is skipped.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { addGameDays } from "./gameDates.js";
+import { addGameDays, weeksSaid } from "./gameDates.js";
 import { booksDaysIn, booksSteps, businessChanged, nextBooks, settleBusiness } from "./businessDays.js";
 import { withPolicy } from "./companyDesk.js";
 import { normalizeCharacter } from "./character.js";
@@ -171,4 +171,8 @@ test("what new locations cost is a line of its own in the ledger, apart from wha
   const run = Object.entries(said).find(([text]) => /^Corner Coffee: running costs, /.test(text))[1], taken = Object.entries(said).find(([text]) => /^Corner Coffee, /.test(text))[1];
   assert.equal(Math.round((taken + run - opened) * 100), Math.round(venture.earned * 100), "the two together are what they were");
   assert.ok(Math.abs(world.person.values.fortune - 5e6 - venture.earned) < 5, "and so is his Fortune");
+});
+
+test("what is counted by weeks is said in weeks, so that nobody holds it against the days of the skip", () => {
+  assert.deepEqual([7, 21, 27, 1, 0].map(weeksSaid), ["1 week", "3 weeks", "27 days", "1 day", "0 days"]);
 });

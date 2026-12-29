@@ -75,6 +75,15 @@ const NEW_UPDATES = [
         "Every ship of your fleets has guns you fire yourself, also the scouts, freighters, arks and builders. They turn to where you aim.",
         "You can now take control between two planets of another star too, and fly from one to the other yourself.",
       ],
+    }, {
+      title: "More mended after long games",
+      items: [
+        "Home from years alone in space, Your days shows what your fortune did in all that time. And if you go back to the day you left, you can still undo the turns from before it.",
+        "A job you fly stays on the screen however far out you are, and it says how it ended.",
+        "When you answer something once for good, everything else of that kind that waits is answered with it.",
+        "Research says that it is paid from what you hold, beside what your bills come to. If a bill stays unpaid, Your month says what research took and that it brings you no Trust.",
+        "See what it takes opens on what they need there. A supply route is called by the goods it carries. I closes Your things as well as opening it.",
+      ],
       button: "To the stars",
     }],
   },

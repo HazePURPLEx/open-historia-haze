@@ -16,6 +16,7 @@ import { createKeepers } from "./keepers.js";
 import { createLocks, needsSuit } from "./locks.js";
 import { createMachines } from "./machines.js";
 import { plotMiddle } from "./plan.js";
+import { beforeDoors } from "./seatInside.js";
 import { createWalker, EYE } from "./walker.js";
 import { createWalkers } from "./walkers.js";
 
@@ -71,8 +72,8 @@ export const createAfoot = ({ walk, city, place, people = [], made = [], looks =
       await bodies.fill(folk, each); if (!guards) return; const free = (x, z, r) => { const to = solid.clear(x, z, r); return Math.hypot(to.x - x, to.z - z) < 1e-6 && under(x, z); }, starts = [6, 9, 13].flatMap((far) => [0, 1, 2, 3, 4, 5, 6, 7].map((n) => ({ x: begins.x + Math.sin((n * Math.PI) / 4) * far, z: begins.z + Math.cos((n * Math.PI) / 4) * far }))), way = wayFor(free, starts, [0, Math.PI / 2]);
       if (way) await bodies.fill(onBeat(GUARDS, way, 0.74)).catch((error) => console.warn("[walk] the guard robots could not be fetched", error));
     },
-    /** Whom he could talk to, and who says something as he goes by. Nobody who runs for their life. */
-    see() { if (talks) return { near: null, passes: null }; const it = town.see(walker.me), good = (one) => (one?.body && one.body.health > 0 && !one.body.awaits && !one.body.afraid ? one : null); return { near: good(it.near), passes: good(it.passes) }; },
+    /** Whom he could talk to, who says something as he goes by, and whether he stands before doors that stay shut (`shut`). Nobody who runs for their life. */
+    see() { if (talks) return { near: null, passes: null, shut: false }; const it = town.see(walker.me), good = (one) => (one?.body && one.body.health > 0 && !one.body.awaits && !one.body.afraid ? one : null); return { near: good(it.near), passes: good(it.passes), shut: beforeDoors(city.homes, walker.me.x, walker.me.z) }; },
     /** He talks to one of them, or to nobody any more. */
     talk(one) { if (talks?.body) talks.body.talks = null; talks = one; if (!one) return; town.stepUp(walker.me, one); if (one.body) one.body.talks = walker.me; }, get talks() { return talks; },
     /** Where there was no air left for him: he comes to where there is some, as well as he was. */

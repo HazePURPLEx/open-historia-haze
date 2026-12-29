@@ -28,7 +28,7 @@ const an = (word) => `${/^[aeiou]/i.test(word) ? "an" : "a"} ${word.toLowerCase(
 // Whose report a place's news is in.
 export const reportKey = (place) => { const star = starOf(place); return !star ? place : isFar(star) && regionOfStar(star) ? `r${regionOfStar(star)}` : star; };
 const regionIn = (key) => Number(/^r(\d+)$/.exec(key)?.[1]) || 0;
-const nameOf = (world, key) => (regionIn(key) ? regionName(world, regionIn(key)) : key === "orbit" ? "Your station over the Earth" : starNamed(key)?.name || placeName(key));
+const nameOf = (world, key) => (regionIn(key) ? regionName(world, regionIn(key)) : key === "orbit" ? "Your station over the Earth" : starNamed(key)?.name || (key === "ceres" ? "Ceres" : placeName(key))); // (One world speaks for the asteroids, as on the map.)
 // (A star or a region is no town, however many live at the one home there: it has one.)
 const wide = (key) => Boolean(regionIn(key) || starNamed(key));
 const goTo = (key) => (regionIn(key) ? { region: regionIn(key) } : starNamed(key) ? { star: key } : { place: key });
