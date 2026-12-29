@@ -73,6 +73,7 @@ const NEW_UPDATES = [
       items: [
         "In your own ship you can now fly down to the Earth and land anywhere on solid ground. The mountains, valleys, coasts and canyons are the real ones, in their real places.",
         "Get out and walk: snow on the high peaks, firs where it is cool, woods and grass where it is mild, bare rock where it is steep. It is day or night there as it really would be.",
+        "Deserts have seas of sand with dunes, woods have edges and clearings, and the sea breaks white along its shores.",
         "Your ship stays where you left it. The shapes of the land come over the internet as you fly; without it you land on simpler ground.",
       ],
     }],

@@ -2,7 +2,7 @@
 // A world that has been measured from space (`real` of its row in fly/places.js) has its ground from there. Its heights come over the internet in the square sheets such maps are cut into, a point
 // for every 38 metres at the finest, and only those round him; its colours come with the game. This fetches both and says how high it is at a place. Nothing here is made up: height.js does that
 // for the worlds nobody has been to, and real.js puts the smallest things on top. It runs beside the picture (worker.js) and in it.
-const SIDE = 256, WAYS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]], NONE = -1e9, LEAST = 60, PI = Math.PI, clamp = (v, low, high) => (v < low ? low : v > high ? high : v);
+const SIDE = 256, WAYS = [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]], NONE = -1e9, LEAST = 60, DEEP = 22, PI = Math.PI, clamp = (v, low, high) => (v < low ? low : v > high ? high : v);
 /** The finest sheets, and how fine a sheet has to be for points that lie `fine` metres apart. (Not finer for a place further north: a piece of ground would have two kinds of sheet.) */
 export const FINEST = 12, sheetFor = (fine) => clamp(Math.ceil(Math.log2(94000 / Math.max(1, fine))), 0, FINEST);
 const pointsAt = async (url) => { const got = await fetch(url); if (!got.ok) throw new Error(`${got.status} ${url}`); const image = await createImageBitmap(await got.blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" }), g = new OffscreenCanvas(image.width, image.height).getContext("2d", { willReadFrequently: true }); g.drawImage(image, 0, 0); image.close(); return g.getImageData(0, 0, g.canvas.width, g.canvas.height); };
@@ -19,7 +19,7 @@ export const watered = (raw, wet, z) => {
     for (let j = 0; j < SIDE; j += 1) for (let i = 0; i < SIDE; i += 1) { const n = j * SIDE + i, h = raw[n]; let on = false; for (let b = -1; b <= 1 && !on; b += 1) for (let a = -1; a <= 1; a += 1) { const m = clamp(j + b, 0, SIDE - 1) * SIDE + clamp(i + a, 0, SIDE - 1); if (still[m] && Math.abs(raw[m] - h) <= 0.01) { on = true; break; } } if (on) level[n] = Math.abs(h) < 1.2 || (h < 0 && h > -6 && wet(i, j) > 0.12) ? 0 : h; }
   }
   for (let j = 0; j < SIDE; j += 1) for (let i = 0; i < SIDE; i += 1) {
-    const n = j * SIDE + i; if (level[n] > NONE) { high[n] = level[n] - 4; continue; } const h = raw[n]; if (fine ? h > 0.4 : h > 5 && z > 9) continue; const much = wet(i, j);
+    const n = j * SIDE + i; if (level[n] > NONE) { high[n] = level[n] - DEEP; continue; } const h = raw[n]; if (fine ? h > 0.4 : h > 5 && z > 9) continue; const much = wet(i, j);
     if (h <= 0.4 && much > (h > -0.6 ? 0.12 : 0.45)) { level[n] = 0; high[n] = Math.min(h, -3 - 20 * much); } else if (!fine && h > 0.4 && much > 0.6) { let low = Infinity; for (let r = 1; r < 14 && low === Infinity; r += 1) for (const [a, b] of [[r, 0], [-r, 0], [0, r], [0, -r], [r, r], [-r, r], [r, -r], [-r, -r]]) if (wet(i + a, j + b) < 0.4) low = Math.min(low, at(i + a, j + b)); level[n] = low === Infinity ? h : low; high[n] = level[n] - 20; }
   }
   return { high, level };
@@ -40,12 +40,14 @@ export const createRelief = ({ real, water, kept = 140, take = pointsAt }) => {
   // Where on the net of sheets a place lies, one round the world: across, and down. (It ends short of the poles.)
   const down = (y) => clamp(0.5 - Math.atanh(clamp(y, -0.99627, 0.99627)) / (2 * PI), 0, 0.999999), across = (x, z) => Math.atan2(x, z) / (2 * PI) + 0.5;
   const it = { high: 0, water: NONE, steep: 0 }, find = (z, i, j) => { const many = 2 ** z, x = ((i % many) + many) % many, y = clamp(j, 0, many - 1), one = sheets.get(`${z}/${x}/${y}`); if (one) one.used = used; return one; };
-  // (Sixteen points round it, so that the ground bends softly and shows no squares.)
-  const w = [0, 0, 0, 0], q = [0, 0, 0, 0], bend = (t, out) => { const s = 1 - t; out[0] = (s * s * s) / 6; out[1] = (3 * t * t * t - 6 * t * t + 4) / 6; out[2] = (3 * s * s * s - 6 * s * s + 4) / 6; out[3] = (t * t * t) / 6; };
+  // (Sixteen points round it, so that the ground shows no squares; and it goes nearly through each of them, or every peak would be round.)
+  const w = [0, 0, 0, 0], q = [0, 0, 0, 0], bend = (t, out) => { const s = 1 - t, a = 0.25, b = 0.75; out[0] = (a * s * s * s) / 6 - (b * t * s * s) / 2; out[1] = (a * (3 * t * t * t - 6 * t * t + 4)) / 6 + b * (1 - 2.5 * t * t + 1.5 * t * t * t); out[2] = (a * (3 * s * s * s - 6 * s * s + 4)) / 6 + b * (1 - 2.5 * s * s + 1.5 * s * s * s); out[3] = (a * t * t * t) / 6 - (b * s * t * t) / 2; };
   const ask = (z, u, v) => {
-    const size = 2 ** z * SIDE, X = u * size - 0.5, Y = v * size - 0.5, i = Math.floor(X), j = Math.floor(Y); bend(X - i, w); bend(Y - j, q); let high = 0, level = NONE, last = null, li = NaN, lj = NaN, least = Infinity, most = -Infinity;
-    for (let b = 0; b < 4; b += 1) for (let a = 0; a < 4; a += 1) { const m = i - 1 + a, n = clamp(j - 1 + b, 0, size - 1), si = m >> 8, sj = n >> 8; if (si !== li || sj !== lj) { last = find(z, si, sj); li = si; lj = sj; if (!last) return false; } const k = (n & 255) * SIDE + (m & 255), h = last.high[k], l = last.level[k]; high += h * w[a] * q[b]; if (l > level) level = l; if (h < least) least = h; if (h > most) most = h; }
-    it.high = high; it.water = level; it.steep = (most - least) / ((3 * 40075016 * Math.sqrt(Math.max(0.01, 1 - Math.tanh((0.5 - v) * 2 * PI) ** 2))) / size); return true;
+    const size = 2 ** z * SIDE, X = u * size - 0.5, Y = v * size - 0.5, i = Math.floor(X), j = Math.floor(Y); bend(X - i, w); bend(Y - j, q); let high = 0, level = NONE, last = null, li = NaN, lj = NaN, least = Infinity, most = -Infinity, all = 0;
+    for (let b = 0; b < 4; b += 1) for (let a = 0; a < 4; a += 1) { const m = i - 1 + a, n = clamp(j - 1 + b, 0, size - 1), si = m >> 8, sj = n >> 8; if (si !== li || sj !== lj) { last = find(z, si, sj); li = si; lj = sj; if (!last) return false; } const k = (n & 255) * SIDE + (m & 255), h = last.high[k], l = last.level[k]; high += h * w[a] * q[b]; if (l > level) level = l; all += h; if (h < least) least = h; if (h > most) most = h; }
+    it.steep = (most - least) / ((3 * 40075016 * Math.sqrt(Math.max(0.01, 1 - Math.tanh((0.5 - v) * 2 * PI) ** 2))) / size); it.water = level;
+    // (What is measured is worn round between two points. Where steep sides meet, what stands out over all round it goes on up to a point, or to an edge.)
+    it.high = high + 0.9 * Math.max(0, high - all / 16) * clamp((it.steep - 0.7) / 0.6, 0, 1); return true;
   };
   const namesFor = (z, x, y, zz, out) => { const size = 2 ** z * SIDE, X = across(x, zz) * size, Y = down(y) * size, many = 2 ** z; for (const [a, b] of [[-3, -3], [3, -3], [-3, 3], [3, 3]]) { const i = Math.floor((X + a) / SIDE), j = clamp(Math.floor((Y + b) / SIDE), 0, many - 1); out.add((((i % many) + many) % many) * 65536 + j); } };
   const pieceAt = (x, y, z) => [Math.min(31, Math.floor(across(x, z) * 32)), Math.min(15, Math.floor((0.5 - Math.asin(clamp(y, -1, 1)) / PI) * 16))];
