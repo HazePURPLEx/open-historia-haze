@@ -65,12 +65,12 @@ export const createRoaming = ({ today, looks, towns, hour, write, onAway, onHere
     /** What land/inGame.js takes of the world he is at, or null; `stands`: where his ship was left on its ground, as places.js has it. */
     ground: () => { const its = place && drive().held ? place.system.ground(drive().anchor) : null; return its && { ...its, stands }; },
     /** The hyperdrive, on or off. */
-    press() { if (!this.on || busy) return; if (drive().on) { drive().stop(); return; } drive().start(); way = wayTime(); since = 0; },
+    press() { if (!this.on || busy) return; if (drive().on) { drive().stop(); return; } drive().start(); way ||= wayTime(); since = 0; },
     stop() { if (this.on) { drive().stop(); drive().quick = 0; } slow(); },
     /** After every picture he flies in. `at`: where he is, as flight.js has it. */
     step(dt, at) {
       if (!this.on || busy) return; const its = drive(), moving = its.on || its.quick > 0; since += dt;
-      if (moving) { way ||= wayTime(); way.gone(its.went); if (its.on && since > BEGINS) { const why = wayStops(); if (why) { its.stop(); its.quick = 0; way = null; if (!here && bound) course(bound, at); onStop(why); return; } } } else if (way) { slow(); if (!here && bound) course(bound, at); }
+      if (moving) { way ||= wayTime(); way.gone(its.went); if (its.on && since > BEGINS) { const why = wayStops(); if (why) { its.stop(); its.quick = 0; slow(); if (!here && bound) course(bound, at); onStop(why); return; } } } else if (way) { slow(); if (!here && bound) course(bound, at); }
       if (here && !its.anchor) { here = ""; onAway(); }
       if (its.held && its.anchor.one.place && its.anchor.one.place !== here) { void comes(its.anchor.one.place).catch((error) => console.warn("[system]", error)); return; }
       if (here) return;

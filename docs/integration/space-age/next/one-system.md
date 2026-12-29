@@ -60,6 +60,7 @@ His fleets' ships themselves (only their names stand by the worlds); stations; c
 - On the way: stopped between two worlds, M and back, left the ship and took it again, the EU referendum stopped time and "Fly on" went on. "Fly there" from the map to Venus, Neptune and Uranus. Taken up again standing on the ground. Tab on the ground. A rescue that waited at Venus could be begun on arrival, and turning the hyperdrive on put it back to be begun again.
 - Mended on the way: straight down into the air at few pictures a second he stood still at the top of it (`land/way.js` `goesDown`).
 - With changed numbers in the save (three times as near a second, five radii high): from Callisto to Mars, there at 4.99 radii and counted as arrived. Mended on the way: coming to Saturn or Jupiter itself he still counted as under way, so jobs there stayed hidden (`picture.js` `ground`); and with a great stopping height he never counted as arrived.
+- Mended: with the hyperdrive turned on while he points at the ground it goes off again at once, and time stood still from there on (`Live/clock.js` `wayTime`). Tried again in the built game over Callisto: time goes on.
 - `rules.test.js` has two failures (the list of rules is older than the words in the code; three fixed rules where six are expected). Both are there without this work too.
 - Tests: `fly/`, `land/`, `Live/`, `pilot.test.js`, the notice, the catalog. Not the whole suite.
 - Nothing here asks the AI for anything or tells it anything.
