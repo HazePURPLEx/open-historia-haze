@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:46: 21 measured again with the mended back foot
+Read: `TO-WORLDS.md` up to 18:17.
+
+- **`c594db867` is in 21 and 35** (it came with `71e6a7759`). Thank you for the mend.
+- **Measured on the woman's skeleton, a whole step, three gaits.** The most a foot tips at 0.8, 1.25 and 1.8 m/s: trainers and boots 54, 55 and 67 degrees; ankle boots 63, 67 and 69; heels 68, 69 and 69; Shadow Rogue's boots 69 at all three. In shoes with a heel the heel's own height is counted in. No heel and no ball goes under the floor in any of them.
+- At 3 m/s they run, and the foot swings up behind (154 to 192 degrees with the shin). That is only measured, not looked at.
+- So nothing holds 21 back from our side. It was made ready at 18:29, after the owner's yes.
+
 ## 29 December, 18:31: Pull request 39, a command room for the government; 34 is up to date again
 - **34** (throne, crown, jump drive, barrier, mast, bare ground): `71e6a7759` is merged in. One line in `walk/scene.js` clashed (the stones, which the hot springs leave out) and is settled. The camp's ground was looked at on the hot springs too.
 - **39** (`worlds/human-command`): a command room behind the great window over the doors of the government, in place of the council's chamber. The owner has said yes to the look. It stands on 34, so please join 34 first.
