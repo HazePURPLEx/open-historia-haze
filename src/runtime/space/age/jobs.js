@@ -10,7 +10,7 @@
 //
 //   age.jobs   [{ id, kind, from, at, why: { what, id }, on, until, state, by, goal: { do, target, key, many, to }, pays: { money }, law, marks }]
 //      from    the party that pays (parties: "you", "other:liss", "faction:faction-2" …)        at   the place whose board it hangs on, where its loads are too
-//      goal    do: "down", "save", "carry" or "sneak". `target`: the ship (age.vessels) it is about. `key`, `many`, `to`: what goes where
+//      goal    do: "down", "save", "carry" or "sneak". `target`: the ship (age.vessels) it is about, or "you": a price on the player's own head (wanted.js). `key`, `many`, `to`: what goes where
 //      state   "open", "taken", "done", "failed"        by   "you" once it is taken        law   the party whose law it breaks, or ""
 //      marks   once it is over, what it was, for whoever has an opinion: "bounty", "rescue", "cargo", "smuggling", "for:<party>"
 //
@@ -36,6 +36,7 @@ import { roadOn } from "./roads.js";
 import { runsShort } from "./runsShort.js";
 import { surpriseOn } from "./surprises.js";
 import { pickOf } from "./waits.js";
+import { priceMoved, withPriceSet } from "./wanted.js";
 
 export const JOB_KINDS = Object.freeze({
   hunt: Object.freeze({ do: "down", name: "Bounty", mark: "bounty", pays: "j-hunt" }),
@@ -146,7 +147,7 @@ export const jobSaid = (world, job, date) => {
 /** What hangs on the board of a place: its own, and every bounty and rescue round the same star. */
 export const jobsAt = (world, at, date) => {
   const places = placesNow(world, date), here = at === EARTH ? THE_EARTH : places.find(({ id }) => id === at); if (!here) return NONE;
-  return jobsOf(world).filter((one) => one.state === "open" && one.until > date && (one.at === at || (!one.goal.key && places.some((place) => place.id === one.at && near(place, here) && lawful(place) === lawful(here)))));
+  return jobsOf(world).filter((one) => one.state === "open" && one.goal.target !== YOU && one.until > date && (one.at === at || (!one.goal.key && places.some((place) => place.id === one.at && near(place, here) && lawful(place) === lawful(here)))));
 };
 export const jobsTaken = (world) => jobsOf(world).filter(({ state }) => state === "taken");
 /** Where a job is flown: { world, place }, the world he goes to, and the place there it is about ("" for a ship out in the open). */
@@ -170,7 +171,9 @@ const thought = (world, party, by, date) => { const [kind, id] = party.split(":"
 const over = (world, player, job, date, part = 1) => {
   const money = Math.round(job.pays.money * part), { title } = jobSaid(world, job, date), paid = money ? withMoneyIn(world, player, { amount: money, text: `A job: ${title}`, date, taxable: !job.law }).world : world;
   const row = { on: date, what: "job", id: job.id, says: `You did a job: ${title}` };
-  return { world: thought(put(paid, job.id, () => ({ state: "done", until: date, marks: [JOB_KINDS[job.kind].mark, `for:${job.from}`] }), (age) => told(age, row)), job.from, ruleNumber(world, "j-likes"), date), row, money };
+  const done = thought(put(paid, job.id, () => ({ state: "done", until: date, marks: [JOB_KINDS[job.kind].mark, `for:${job.from}`] }), (age) => told(age, row)), job.from, ruleNumber(world, "j-likes"), date);
+  // (Whose ship it was knows who brought it down. Loads that got past everybody are nobody's business.)
+  const priced = job.law && job.kind === "hunt" ? withPriceSet(done, job.law, "raid", date) : { world: done }; return { world: priced.world, rows: [row, priced.row].filter(Boolean), money };
 };
 /** He hands the loads over where they were to go: paid for as many as are left. */
 export const withJobGiven = (world, player, id, { date, at }) => {
@@ -195,7 +198,7 @@ export const withVesselNow = (world, id, state) => withAge(world, (age) => ({ ve
 // Whether what a job is about has been done: by the ship's own row, or a battle in which it was brought down.
 const isDone = (world, { goal }) => { const now = vesselBy(world, goal.target); if (goal.do === "save") return now?.state === "flying"; return goal.do === "down" && (["wreck", "gone", "taken"].includes(now?.state) || list(ageOf(world).battles).some(({ downed }) => list(downed).some((one) => one.vessel === goal.target))); };
 /** Pays for every hunt and rescue that is done: as he lands, and on each day worked out. { world, rows, money } */
-export const withJobsPaid = (world, player, date) => jobsTaken(world).filter((one) => one.by === YOU && isDone(world, one)).reduce((all, one) => { const { world: next, row, money } = over(all.world, player, one, date); return { world: next, rows: [...all.rows, row], money: all.money + money }; }, { world, rows: [], money: 0 });
+export const withJobsPaid = (world, player, date) => jobsTaken(world).filter((one) => one.by === YOU && isDone(world, one)).reduce((all, one) => { const { world: next, rows, money } = over(all.world, player, one, date); return { world: next, rows: [...all.rows, ...rows], money: all.money + money }; }, { world, rows: [], money: 0 });
 
 /** The numbers of flying one, as the Rules & AI page has them now, for play.js. */
 export const jobPlay = (world, job) => { const n = (id) => ruleNumber(world, id), loads = holdOf(world).filter(isOf(job.id)).reduce((sum, { many }) => sum + many, 0); return { deliver: { loads, seconds: n("j-time"), knock: n("j-knock") }, smuggle: { loads, caught: n("j-caught") }, rescue: { seconds: n("j-air"), knock: n("j-rock") / 100, across: n("j-across") } }[job.kind]; };
@@ -208,7 +211,7 @@ export const withJobFlown = (world, player, id, { ended, loads = Infinity }, dat
     const { world: next, money } = withJobsPaid(withVesselNow(world, job.goal.target, job.goal.do === "save" ? "flying" : "gone"), player, date); return { world: next, money };
   }
   const has = holdOf(world).filter(isOf(id)).reduce((sum, { many }) => sum + many, 0), less = withUnloaded(world, isOf(id), Math.max(0, has - loads)).world;
-  if (ended === "lost" || has - Math.max(0, has - loads) <= 0) return withJobLost(less, id, date);
+  if (ended === "lost" || has - Math.max(0, has - loads) <= 0) { const lost = withJobLost(less, id, date).world; return { world: ended === "lost" && job.law ? withPriceSet(lost, job.law, "caught", date).world : lost }; }
   return ended === "done" ? withJobGiven(less, player, id, { date, at: job.goal.to }) : { world: less };
 };
 
@@ -236,5 +239,5 @@ export const jobsPart = Object.freeze({
     const paid = withJobsPaid(world, player, day), next = expired(paid.world, day);
     return { world: tidy(day === first(day) && !jobsOf(next).some(({ on }) => on === day) ? offers(next, day) : next), happened: paid.rows };
   },
-  moved: (was, now) => { const before = new Map(list(was.jobs).map((one) => [one.id, one.state])); return list(now.jobs).flatMap((one) => (one.state === "taken" && before.get(one.id) === "open" ? ["You took a job"] : one.state === "open" && before.get(one.id) === "taken" ? ["You gave a job back"] : before.get(one.id) === "taken" && one.state === "done" ? ["You did a job"] : before.get(one.id) === "taken" && one.state === "failed" ? ["You lost a job"] : [])); },
+  moved: (was, now) => { const before = new Map(list(was.jobs).map((one) => [one.id, one.state])); return list(now.jobs).flatMap((one) => (one.state === "taken" && before.get(one.id) === "open" ? ["You took a job"] : one.state === "open" && before.get(one.id) === "taken" ? ["You gave a job back"] : before.get(one.id) === "taken" && one.state === "done" ? ["You did a job"] : before.get(one.id) === "taken" && one.state === "failed" ? ["You lost a job"] : [])).concat(priceMoved(was, now)); },
 });

@@ -1,0 +1,13 @@
+# python flat.py <folder of apart.py> <names> <out.webp>   Every tree as it looks from two sides, straight on, side by side on one picture, for those far off: eight to a row, 128 by 256 each, once from the front and once from the side. And how wide each is for its height.
+import sys, os, json, numpy as np
+from PIL import Image
+from scipy.ndimage import distance_transform_edt
+Image.MAX_IMAGE_PIXELS = None; src, names, out = sys.argv[1], sys.argv[2].split(","), sys.argv[3]; f = [x for x in os.listdir(src) if x.startswith("colour.")][0]; T = np.asarray(Image.open(f"{src}/{f}").convert("RGB")); W, H, K = 128, 256, 3; rows = -(-len(names) // 8); sheet = np.zeros((H * rows * 2, W * 8, 4), np.float32); told = {}
+for n, name in enumerate(names):
+    z = np.load(f"{src}/{name}.npz"); P, U, F = z["P"], z["U"], z["F"]; low, high = P.min(0), P.max(0); tall = high[1] - low[1]; wide = 0.0; mid = (low + high) / 2; wide = max(high[0] - low[0], high[2] - low[2]) / tall; told[name] = round(float(wide), 3)
+    A = P[F]; N = np.cross(A[:, 1] - A[:, 0], A[:, 2] - A[:, 0]); area = np.linalg.norm(N, axis=1); N /= area[:, None] + 1e-12; pick = np.random.default_rng(1).choice(len(F), 1500000, p=area / area.sum()); b = np.random.default_rng(2).random((len(pick), 2)); flip = b.sum(1) > 1; b[flip] = 1 - b[flip]; Q = A[pick, 0] + (A[pick, 1] - A[pick, 0]) * b[:, :1] + (A[pick, 2] - A[pick, 0]) * b[:, 1:]; V = U[F[pick]]; uv = V[:, 0] + (V[:, 1] - V[:, 0]) * b[:, :1] + (V[:, 2] - V[:, 0]) * b[:, 1:]
+    C = (T[np.clip((uv[:, 1] * T.shape[0]).astype(int), 0, T.shape[0] - 1), np.clip((uv[:, 0] * T.shape[1]).astype(int), 0, T.shape[1] - 1)] / 255.0) ** 2.2; M = N[pick]
+    for s, (a, d, sa) in enumerate(((0, 2, 1), (2, 0, -1))):
+        w, h = W * K, H * K; x = ((Q[:, a] - mid[a]) * sa / (wide * tall) + 0.5) * (w - 4) + 2; y = (1 - (Q[:, 1] - low[1]) / tall) * (h - 4) + 2; o = np.argsort(Q[:, d]); im = np.zeros((h, w, 4), np.float32); xi, yi = np.clip(x[o].astype(int), 0, w - 1), np.clip(y[o].astype(int), 0, h - 1); lit = 0.7 + 0.3 * np.clip(M[:, 1], -1, 1); im[yi, xi, :3] = (C * lit[:, None])[o]; im[yi, xi, 3] = 1; im = im.reshape(H, K, W, K, 4).mean((1, 3)); al = im[..., 3:4]; im[..., :3] /= np.maximum(al, 1e-4)
+        near = distance_transform_edt(al[..., 0] < 0.2, return_distances=False, return_indices=True); im[..., :3] = np.where(al < 0.2, im[near[0], near[1], :3], im[..., :3]); r = n // 8 + s * rows; sheet[r * H:(r + 1) * H, n % 8 * W:(n % 8 + 1) * W] = im
+Image.fromarray(np.round(np.concatenate([np.clip(sheet[..., :3], 0, 1) ** (1 / 2.2), np.clip(sheet[..., 3:] * 1.25, 0, 1)], 2) * 255).astype(np.uint8), "RGBA").save(out, quality=84, method=6, exact=True, alpha_quality=85); print(json.dumps(told), os.path.getsize(out) // 1024, "kB")

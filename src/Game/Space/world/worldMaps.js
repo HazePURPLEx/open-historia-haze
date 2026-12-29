@@ -55,9 +55,12 @@ export const FILES = Object.freeze({
   moon: ["moon/heights.webp", "moon/rivers.webp", "moon/clouds.webp", "moon/moon.jpg"],
   [NOVA]: ["nova/heights.webp", "nova/rivers.webp", "nova/clouds.webp", "nova/base.webp"],
 });
-// The clouds of a giant that has a picture of its own (scripts/space-age/giants/bake.py), as fly/planet.js createGiant takes them; null for any other.
-const CLOUDED = Object.freeze({ jupiter: "space/giants/jupiter.webp", saturn: "space/giants/saturn.webp" });
-export const loadGiant = async (key) => (CLOUDED[key] ? { ...(await file(CLOUDED[key])), whole: true } : null);
+// The clouds of a giant that has a picture of its own (scripts/space-age/giants/), by its place or by what its skin is called (worldTypes.js `globe`), as fly/planet.js createGiant takes them; null for any other.
+const CLOUDED = Object.freeze({ jupiter: "space/giants/jupiter.webp", saturn: "space/giants/saturn.webp", violet: "space/giants/violet.webp" });
+export const loadGiant = async (key) => (CLOUDED[key] ? { ...(await file(CLOUDED[key])), whole: true, windy: key === "violet" } : null);
+// The violet one's, small, for a ball that is drawn as a picture (globes.js) and for the sky over its moon: { w, h, data (rgb) }; null for any other.
+export const loadGiantSkin = async (key, w = 1024, h = w / 2) => { const all = key === "violet" && await loadGiant(key); return all ? once(`small:${key}:${w}`, async () => smaller(all, w, h)) : null; };
+export const smaller = ({ w: wide, h: tall, data }, w, h) => { const out = new Uint8ClampedArray(w * h * 3), n = wide / w, m = tall / h; for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) { let r = 0, g = 0, b = 0, much = 0; for (let v = Math.floor(y * m); v < (y + 1) * m; v += 1) for (let u = Math.floor(x * n); u < (x + 1) * n; u += 1) { const at = (v * wide + u) * 4; r += data[at]; g += data[at + 1]; b += data[at + 2]; much += 1; } const to = (y * w + x) * 3; out[to] = r / much; out[to + 1] = g / much; out[to + 2] = b / much; } return { w, h, data: out }; };
 // The made ones, shared by every world that wears that skin.
 export const loadSkin = (skin) => once(`skin:${skin}`, async () => ({ ...roughMaps(skin), clouds: await file("mars/clouds.webp") }));
 // Everything of one world, fetched or made the first time it is looked at.

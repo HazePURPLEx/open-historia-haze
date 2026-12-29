@@ -28,4 +28,8 @@ test("from outside he gets through no dome, wherever he pushes against one", () 
     const { locks, walker } = stands({ x: at.x, z: at.z }); assert.equal(locks.now, "out"); goTo(walker, locks, dome, 6); assert.ok(Math.hypot(walker.me.x - dome.x, walker.me.z - dome.z) > 56.4); assert.equal(locks.now, "out"); }
 });
 test("where no domes stand there are no locks", () => assert.equal(createLocks({ domes: [], ways: [], locks: [] }, { x: 0, z: 0 }), null));
+test("before the first dome stands on a world without air, he has his suit on wherever he goes", () => {
+  const bare = cityOf({ plots: [{ at: 6, what: "port" }], bars: CITY.bars }), locks = createLocks(bare, { x: 0, z: 0 }); assert.equal(bare.domes.length, 0); assert.equal(locks.suit, 1); assert.equal(locks.now, "out"); assert.deepEqual(locks.air(3, 4), { x: 3, z: 4 }); assert.equal(locks.step(0.1, { x: 3, z: 4 }), false);
+  assert.equal(createLocks(cityOf({ plots: [{ at: 0, what: "homes" }], bars: { air: 1, warmth: 1, water: 1, life: 1 } }), { x: 0, z: 0 }), null);
+});
 test("the doors stand within the passage they shut", () => assert.ok(DOOR < 3.2));

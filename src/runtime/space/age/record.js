@@ -35,7 +35,7 @@
 //   legend    [{ id, on, what, place, … }]                   his great days, and what he put up for each (legendKept.js)
 //   stands    { id, on, day, chose, saw }                     who of them wants his job, and the day the colonies choose (stands.js)
 //   battles, vessels         every fight that ended, and ships with a name of their own that are in no fleet of his
-//   jobs                     work that is offered, taken or done          stations    everybody's stations, his among them (`owner`, parties.js)
+//   jobs                     work that is offered, taken or done          stations    everybody's stations, his among them (`owner`, stations.js)
 //   troubles                 what has gone wrong on a colony and waits for somebody
 //   told      [{ on, what, id, … }]: the last 200 things that happened
 //

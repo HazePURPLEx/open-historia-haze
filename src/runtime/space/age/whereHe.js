@@ -9,10 +9,10 @@ import { placeOf } from "./roads.js";
 const list = (value) => (Array.isArray(value) ? value : []);
 export const flagshipOf = (world) => fleetsOf(world).find((one) => one.ships.flagship || list(one.joining).some((each) => each.ships?.flagship)) || null;
 export const baseBy = (world, id) => normalizeSpace(world?.hisSpace).bases.find((one) => one.id === id) || null;
-// The world a place of his is on, on a day (`key`: a colony's or a base's id, a key of places.js, or "flagship"): a key of places.js, or "earth".
+// The world a place of his is on, on a day (`key`: a colony's, a base's or a station's id, a key of places.js, or "flagship"): a key of places.js, or "earth".
 export const worldOf = (world, key, date) => {
   if (key === "flagship") { const ship = flagshipOf(world), now = ship && fleetAt(world, ship.id, date); return now ? (now.state === "flying" ? now.to : now.from) : ""; }
-  const base = baseBy(world, key);
+  const base = baseBy(world, key), station = key && ageOf(world).stations.find((one) => one.id === key); if (station) return station.place;
   return base ? (base.place === "orbit" ? "earth" : base.place) : key ? placeOf(world, key) : "earth";
 };
 // The world he stands on, on a day: "moon", "mars", a world round another star; "earth" where he is at home (or over it), and "" while he is on his way.

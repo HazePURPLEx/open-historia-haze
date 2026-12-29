@@ -70,36 +70,126 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // The colours of the black holes (Game/Space/zoom/holeOn.js).
+  {
+    id: "2027-01-black-holes-in-colour",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Black holes change their colours",
+      items: [
+        "The gas round a black hole glows in two colours that wind into each other as it streams round and falls in, and slowly take turns.",
+        "Every black hole has its own two: fire and blue for the great one in the middle of the galaxy, sea green, gold or crimson for others.",
+        "Now and then a flare lights up in the gas, is drawn out into a long curl and cools.",
+      ],
+    }],
+  },
+  // The great peoples as they look (Game/Space/races/): the Liss first.
+  {
+    id: "2027-01-meet-the-liss",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Meet the Liss and the Hurn",
+      items: [
+        "Ilvane speaks for the Liss, and she stands before you alive: on the day you meet them, and on their page under Aliens. She changes her form as she likes.",
+        "Long ships in white and gold keep watch over their home, a world of warm shallow seas. One like them is the white ship that watches the solar system.",
+        "Ask them for a treaty, and their seven eldest women vote on it a month later. On their page you see how each would vote today and why, and a present can turn one of them.",
+        "A second people can find you now, or you them: the Hurn, five houses of warriors under one throne. Their warship comes to you some years after your first region of the galaxy.",
+        "The throne stands while enough of their warships stand by it. Back whoever holds it or a rival, give a house Cruisers, or end a quarrel between two of them, and see on their page what it changes.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Plants, animals and firs one walks among on living worlds (docs/integration/space-age/next/wild.md).
+  {
+    id: "2027-01-wild-worlds",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A swamp to walk in",
+      items: [
+        "Delta Pavonis III is one great swamp in teal and violet. Get out of your ship and walk among trees with caps like mushrooms, violet globe trees and thorn globes that shine at night.",
+        "The land lies in steps of still, shallow water you can wade through, with moss, black mud and reeds whose tips glow. Violet mist hangs over the pools, and small lights drift in it.",
+        "A great ringed moon hangs in its teal sky. From space the whole world has the same colours as the ground you walk on.",
+        "Six animals live there and nowhere else: a walking mushroom giant, a crocodile whose back looks like roots, a snail as big as a car, a tusker with moss on its back, a spider like a fallen branch and jellyfish that hang in the air.",
+        "One of the plants is mostly mouth. It turns its head to you, and snaps if you come too close. It can't hurt you.",
+        "Firs grow on worlds you make green, Mars too.",
+        "All that lives in the swamp is in the book of life with a picture. You can give them your own names.",
+      ],
+    }],
+  },
+  // What human places are built of and what stands in them (docs/integration/space-age/next/human-look.md, walking.md).
+  {
+    id: "2027-01-lived-in-cities",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Your cities look lived in",
+      items: [
+        "Walk in one of your young colonies: the houses have front doors with a lamp over them, pipes, sunshades and lit signs. Look through a window and there are furnished rooms behind the glass.",
+        "Planters, crates and barrels stand along the streets, a rover is parked in each quarter where people live, and people stand by their doors, at the screen and beside the rover.",
+        "You can tell it is another world: racks with spacesuits by the doors, walls where food grows under lamps, red dust along the houses, and a big screen with the ships that come in.",
+        "Your great cities take the colour of the world they stand on. They have a grocer you can look into, and a seat of government with a lit hall behind its windows.",
+        "Trees have bark, small leaves in many greens, and trunks you can see at night. People step round you instead of walking into you.",
+        "The landing field has a control tower with a lit gallery, doors and signs on its houses, containers, fuel tanks and rovers waiting at its edge.",
+      ],
+      button: "Go for a walk",
+    }],
+  },
   // The clear view: one Menu button, small cards, smaller letters (src/Game/GameUI/menu/, src/Game/Space/near/).
   {
     id: "2027-01-clear-view",
     kind: "major",
-    date: "2027-01-02",
+    date: "2026-12-29",
     banners: [{
       theme: "clearView",
       title: "A clear view",
       lead: "The boxes round the screen are gone, the letters are smaller, and what you press says only what you need. Everything is still there, one press away.",
       sections: [
-        { heading: "One Menu button", icon: "gear", items: ["Every page, every map, Settings and the way out are in one list. Press Menu at the bottom left, or Tab.", "A gold number says how many things wait for you."] },
-        { heading: "Small cards", icon: "star", items: ["Press a planet, a colony or a fleet and a small card opens beside it. More shows the rest, a row at a time.", "Business opens small too, with a row for each company."] },
+        { heading: "One Menu button", icon: "gear", items: ["Every page, every map, Settings and the way out are in one list. Press Menu at the bottom left, or Tab.", "A gold number says how many things wait for you.", "A game played as a country keeps its bars, with smaller letters."] },
+        { heading: "Small cards", icon: "star", items: ["Press a planet, a colony, a fleet or your own ship and a small card opens beside it. More shows the rest, a row at a time.", "Business opens small too, with a row for each company.", "While you fly, the list of keys goes after a while. Press Keys to see it again."] },
         { heading: "The Earth's pages", icon: "map", items: ["You, People, Business, Power, Science and Actions stand at the left, with the map beside them."] },
         { heading: "Smaller letters", icon: "eye", items: ["Everything is an eighth smaller. Settings has Interface size, if you want it larger or smaller still."] },
       ],
       button: "Look around",
     }],
   },
+  // Stations to dock at and walk about in (docs/integration/space-stations/README.md).
+  {
+    id: "2026-12-space-stations",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "spaceAge",
+      scene: "stations",
+      title: "Space stations",
+      lead: "Build a station round any world you have reached. Fly to it, dock, and walk down its street.",
+      sections: [
+        { heading: "Build one", icon: "map", items: ["Open Space, press a world and choose Build a station. There are three sizes, for 50, 2,000 or 20,000 people."] },
+        { heading: "Dock and walk", icon: "ship", items: ["Fly near it and press E, or press it on the map and choose Dock. In the harbour, press E at the lift to go down to the street.", "People work in the harbour: one pushes a cart, and one works at your ship."] },
+        { heading: "What is there", icon: "coins", items: ["Buy and sell loads for your ship, change ships, take jobs and stay in a room. The largest has a yard that builds ships."] },
+        { heading: "Other owners", icon: "flag", items: ["Others can own stations too. An owner who thinks badly of you turns you away and says why. Every number is under Rules & AI."] },
+        { heading: "Police", icon: "swords", items: ["Police can look through your ship when you dock where something is banned. You can throw loads out on your ship's card in Space before you get there. If they take something, you see them at work beside your ship.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations."] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // The rifles the owner found and the launcher (Game/Space/arms/), and a ship's windows and crew (Game/Space/aboard/).
   {
     id: "2027-01-new-weapons-and-windows",
     kind: "minor",
-    date: "2027-01-02",
+    date: "2026-12-29",
     banners: [{
       title: "New weapons, and windows that show where you are",
       items: [
         "The armoury of a garrison in one of your colonies has new rifles and pistols. Most weapons come in more than one look: press one among your Things and choose how it looks in your hand.",
         "It also sells a rocket launcher. It fires one rocket at a time, hits everyone near where it bursts, and one is enough for a pane of a dome.",
+        "It sells a sword too, long or short and broad. One sweep hits everyone in front of you, and hardly anybody hears it.",
         "The windows of your ship show the ground, the city and the sky where it has landed, and the world below you in space.",
+        "The ground where you land is real sand, gravel and broken stone. The Moon's craters have soft, worn rims, and forests can be seen from high up.",
         "When you buy another ship, one press on the Crew page moves each of your crew over to it.",
+        "On a slow computer the screen no longer goes black for a moment while you fly or walk.",
       ],
       button: "To the armoury",
     }],
@@ -108,13 +198,14 @@ const NEW_UPDATES = [
   {
     id: "2027-01-orionis-and-raptor",
     kind: "minor",
-    date: "2027-01-01",
+    date: "2026-12-29",
     banners: [{
       title: "New ships for you and your fleets",
       items: [
-        "The Orionis: long and white, with great ring engines at its sides and its crew behind the glass. It is 32 metres long.",
+        "The Orionis: long and white, with great ring engines at its sides and its crew behind the glass. It is 32 metres long. Look at it from close by: every plate, cable and vent is really there.",
         "The Raptor: a small, fast fighter in white and gold, with a gun at the end of each wing.",
         "Both have two fast guns. Open Space, look at the Earth's card, and pick one under your own ship.",
+        "Ships you fly have new engine fire: round and soft from every side.",
         "Your fleets have new ships: a flagship as long as three football pitches, Cruisers and Scouts with lit decks, masts and gun towers. You see them on the maps and in battles, where Raptors fly beside them.",
         "Cruisers you design yourself keep your design in battles too, and the rest of the fleet wears its colours.",
       ],
@@ -125,7 +216,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-space-as-a-country",
     kind: "minor",
-    date: "2027-01-01",
+    date: "2026-12-29",
     banners: [{
       title: "Take your country to space",
       items: [
@@ -141,7 +232,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-crew-of-your-ship",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-29",
     banners: [{
       theme: "theCrew",
       title: "A crew for your ship",
@@ -159,7 +250,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-one-solar-system",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-29",
     banners: [{
       title: "One solar system to explore",
       items: [
@@ -167,6 +258,7 @@ const NEW_UPDATES = [
         "Point your ship at any of them and press the space bar for the hyperdrive. It slows down by itself as you come near, and you can stop anywhere on the way.",
         "Beside each world you see its name, how far it is and which of your fleets are there. Point at one to see how long your engine takes. Those days go by as you fly, on the Earth as well.",
         "Jupiter has its storms and its red spot now, and Saturn its bands of cloud and its shadow on the rings.",
+        "Far out, by the red star Belebex, a violet giant full of storms goes round. Its bands drift past each other and its dark eyes turn.",
         "Leave your ship on the way and it flies on. You see it between the planets on the map of space.",
         "Fly there on the map still works, and it is how you get to the stars. How fast the hyperdrive is stands under Rules & AI.",
       ],
@@ -176,7 +268,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-space-battles",
     kind: "major",
-    date: "2027-01-01",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceBattle",
       title: "Battles in space",
@@ -194,7 +286,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-brexit-you-can-change",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       theme: "division",
       title: "Brexit you can change",
@@ -210,7 +302,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-send-fleets-on-the-map",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "Send your fleets on the map",
       items: [
@@ -226,7 +318,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-down-to-the-ground",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "Fly down and land",
       items: [
@@ -242,7 +334,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-one-way-anywhere",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "One way to get anywhere",
       items: [
@@ -258,7 +350,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-jobs-in-space",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceAge",
       scene: "jobs",
@@ -281,7 +373,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Walk in your own colonies",
       items: [
-        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there. In the middle of a big city stand blue glass towers with a round garden, lit at night.",
+        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there. A big city has a seat of government, a night quarter with neon lights, estates of flats round a garden, a dozen kinds of towers, and lamps that light the streets.",
         "Meet the people who live there. Stand near somebody and press E to talk to them, by typing, as on your phone.",
         "Under glass domes the locks let you out in your suit. Where you have made the air good, you just walk on.",
         "Every world pulls as hard as it really does, so on the Moon you jump high. Where there is no air you see the stars by day.",

@@ -3,13 +3,17 @@
 // It never runs empty and never has to be loaded. Whoever likes to can load it (R): then a fresh magazine goes in, and nothing else changes.
 import { ARMS } from "../../../runtime/carriedArms.js";
 
-const DRAW = 0.42, AIM = 9;
+const DRAW = 0.42, AIM = 9, MEETS = 0.34; // (`MEETS`: how far through a stroke the edge is before him.)
 export const createShooter = ({ kind }) => {
   const arm = ARMS[kind]; let wait = 0, pulled = false, asked = false;
-  const me = { kind, arm, loaded: arm.holds, aim: 0, draw: 0, load: 0, loading: false, charge: 0, burning: false, heat: 0 };
+  const me = { kind, arm, loaded: arm.holds, aim: 0, draw: 0, load: 0, loading: false, charge: 0, burning: false, heat: 0, /** Of something that is swung: how far through the stroke it is, 0 to 1, and which way it goes: 1 from right to left, -1 back. */ stroke: 1, side: -1 };
   /** `held`: { fire, aim, load }; `load` is only for the moment it is pressed. */
   me.step = (dt, held = {}) => {
     const out = [], fresh = held.fire && !pulled; pulled = Boolean(held.fire); me.draw = Math.min(1, me.draw + dt / DRAW); wait = Math.max(-dt, wait - dt); me.heat = Math.max(0, me.heat - dt * 0.45);
+    if (arm.swings) {
+      if (me.stroke < 1) { const was = me.stroke; me.stroke = Math.min(1, was + dt / arm.every); if (was < MEETS && me.stroke >= MEETS) out.push({ type: "cut" }); }
+      if (fresh) asked = true; if (me.draw >= 1 && wait <= 0 && me.stroke >= 1 && (asked || held.fire)) { asked = false; me.stroke = 0; me.side = -me.side; wait += arm.every; out.push({ type: "swing" }); } return out;
+    }
     const ready = me.draw >= 1, aiming = held.aim && ready && !(me.loading && !arm.each); me.aim += ((aiming ? 1 : 0) - me.aim) * (1 - Math.exp(-dt * AIM)); if (me.aim < 0.002) me.aim = 0; if (me.aim > 0.995) me.aim = 1;
     // (Pressed a moment too early, just after a shot, it is remembered until the weapon is ready.)
     if (held.load) asked = true; if (fresh) asked = false;
@@ -37,3 +41,5 @@ export const waysOf = (arm, aim, way, moving = 0, dice = Math.random) => {
   const wide = ((arm.wide[0] + (arm.wide[1] - arm.wide[0]) * aim) * (1 + moving * 0.6) * Math.PI) / 180, l = Math.hypot(way[0], way[2]) || 1, right = [-way[2] / l, 0, way[0] / l], up = [(-way[0] * way[1]) / l, l, (-way[2] * way[1]) / l];
   return Array.from({ length: arm.many }, () => { const a = dice() * Math.PI * 2, r = Math.tan(wide) * Math.sqrt(dice()), x = Math.cos(a) * r, y = Math.sin(a) * r, to = way.map((v, k) => v + right[k] * x + up[k] * y), size = Math.hypot(...to); return to.map((v) => v / size); });
 };
+/** Whether a sweep of so many degrees reaches somebody: `from` and `to` [x, z], `way` where he looks. Gives how far off, or -1. */
+export const swept = (arm, from, way, to, thick = 0.3) => { const x = to[0] - from[0], z = to[1] - from[1], far = Math.hypot(x, z), l = Math.hypot(way[0], way[2]) || 1; if (far - thick > arm.reach) return -1; if (far < 0.6) return far; const lean = Math.acos(Math.max(-1, Math.min(1, (x * way[0] + z * way[2]) / (far * l)))); return lean <= ((arm.swings / 2) * Math.PI) / 180 + Math.atan2(thick, far) ? far : -1; };

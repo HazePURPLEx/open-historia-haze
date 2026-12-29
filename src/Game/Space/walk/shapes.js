@@ -4,7 +4,7 @@
 import { BufferAttribute, BufferGeometry, Color, ShapeUtils, Vector2 } from "three";
 
 // What a thing is made of: a number stuff.js knows.
-export const KIND = Object.freeze({ printed: 0, panel: 1, metal: 2, glass: 3, wall: 4, paving: 5, road: 6, grass: 7, lamp: 8, wood: 9, water: 10, shop: 11, trodden: 12, solar: 13, paint: 14, crop: 15, blue: 16 });
+export const KIND = Object.freeze({ printed: 0, panel: 1, metal: 2, glass: 3, wall: 4, paving: 5, road: 6, grass: 7, lamp: 8, wood: 9, water: 10, shop: 11, trodden: 12, solar: 13, paint: 14, crop: 15, blue: 16, advert: 17, tinted: 18, sign: 19, cloth: 40 });
 const colours = new Map(), rgb = (hex) => { if (!colours.has(hex)) colours.set(hex, new Color(hex)); return colours.get(hex); };
 
 /** The corners of a box with rounded edges, seen from above, going round so that the outside is on the same hand all the way: [[x, z], …]. */
@@ -19,9 +19,9 @@ export const builder = () => {
   const pos = [], nor = [], tint = [], stuff = [], index = [], holds = [];
   const point = (x, y, z, nx, ny, nz, c, kind, luck, u, v) => { pos.push(x, y, z); nor.push(nx, ny, nz); tint.push(c.r, c.g, c.b); stuff.push(kind, luck, u, v); return pos.length / 3 - 1; };
   const make = {
-    /** Walls round `line` from y0 up to y1. Round corners are smooth and sharp ones sharp. `inside`: seen from within. */
-    walls(line, y0, y1, kind, hex, { luck = 0, inside = false, open = false } = {}) {
-      if (!inside && !open && y0 < 0.5 && y1 > 1.9) holds.push(line); const c = rgb(hex), many = line.length, face = (n) => { const [ax, az] = line[n], [bx, bz] = line[(n + 1) % many], l = Math.hypot(bx - ax, bz - az) || 1; return [(bz - az) / l, -(bx - ax) / l, l]; };
+    /** Walls round `line` from y0 up to y1. Round corners are smooth and sharp ones sharp. `inside`: seen from within. `open`: not closed, and then `whole` is the line nobody can stand inside of. */
+    walls(line, y0, y1, kind, hex, { luck = 0, inside = false, open = false, whole = null } = {}) {
+      if (whole) holds.push(whole); else if (!inside && !open && y0 < 0.5 && y1 > 1.9) holds.push(line); const c = rgb(hex), many = line.length, face = (n) => { const [ax, az] = line[n], [bx, bz] = line[(n + 1) % many], l = Math.hypot(bx - ax, bz - az) || 1; return [(bz - az) / l, -(bx - ax) / l, l]; };
       const faces = line.map((_, n) => face(n)), sign = inside ? -1 : 1; let u = 0;
       for (let n = 0; n < many - (open ? 1 : 0); n += 1) {
         const [nx, nz, long] = faces[n], before = faces[(n + many - 1) % many], after = faces[(n + 1) % many], soft = (o) => { if (o[0] * nx + o[1] * nz < 0.75) return [nx * sign, nz * sign]; const x = o[0] + nx, z = o[1] + nz, l = Math.hypot(x, z); return [(x / l) * sign, (z / l) * sign]; };
@@ -62,6 +62,8 @@ export const builder = () => {
       const c = rgb(hex), [a, b, , d] = corners, u = b.map((v, n) => v - a[n]), v = d.map((w, n) => w - a[n]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, U = Math.hypot(...u), W = Math.hypot(...v);
       for (const s of both ? [1, -1] : [1]) { const i = corners.map((p, k) => point(...p, ...n.map((w) => (w / l) * s), c, kind, luck, k === 1 || k === 2 ? U : 0, k > 1 ? W : 0)); if (s > 0) index.push(i[0], i[1], i[2], i[0], i[2], i[3]); else index.push(i[0], i[2], i[1], i[0], i[3], i[2]); } return make;
     },
+    /** A lit picture without words on four corners (bottom left, bottom right, top right, top left, as one stands before it): `picture` 0 to 5, stuff.js draws them. */
+    advert(corners, picture, hex) { const c = rgb(hex), [a, b, , d] = corners, u = b.map((v, n) => v - a[n]), v = d.map((w, n) => w - a[n]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, tall = Math.hypot(...v) / Math.hypot(...u), i = corners.map((p, k) => point(...p, ...n.map((w) => w / l), c, KIND.advert, picture + Math.min(0.99, tall / 16), k === 1 || k === 2 ? 1 : 0, k > 1 ? tall : 0)); index.push(i[0], i[1], i[2], i[0], i[2], i[3]); return make; },
     /** A bent sheet: `at(u, v)` gives a point, u and v from 0 to 1. `skin(u, v)`: its two numbers for stuff.js. `thick`: with an inner side that far behind it and an edge all round, `inner` what that is made of. */
     sheet(at, nu, nv, kind, hex, { luck = 0, thick = 0, skin = (u, v) => [u, v], inner = [kind, hex], both = false } = {}) {
       const c = rgb(hex), ci = rgb(inner[1]), rows = [], e = 1e-3; for (let j = 0; j <= nv; j += 1) for (let i = 0; i <= nu; i += 1) { const u = i / nu, v = j / nv, p = at(u, v), a = at(Math.max(0, u - e), v), b = at(Math.min(1, u + e), v), d = at(u, Math.max(0, v - e)), f = at(u, Math.min(1, v + e)), s = b.map((w, k) => w - a[k]), t = f.map((w, k) => w - d[k]); let n = [s[1] * t[2] - s[2] * t[1], s[2] * t[0] - s[0] * t[2], s[0] * t[1] - s[1] * t[0]]; const l = Math.hypot(...n); n = l > 1e-9 ? n.map((w) => w / l) : [0, 1, 0]; rows.push({ p, n, q: skin(u, v) }); }
@@ -70,6 +72,8 @@ export const builder = () => {
       const edge = [...Array.from({ length: nu }, (_, i) => [i + 1, i]), ...Array.from({ length: nv }, (_, j) => [j * side, (j + 1) * side]), ...Array.from({ length: nu }, (_, i) => [nv * side + i, nv * side + i + 1]), ...Array.from({ length: nv }, (_, j) => [(j + 1) * side + nu, j * side + nu])];
       for (const [i, j] of edge) { const a = rows[i], b = rows[j], a2 = a.p.map((w, m) => w - a.n[m] * thick), b2 = b.p.map((w, m) => w - b.n[m] * thick); if (Math.hypot(...a.p.map((w, m) => w - b.p[m])) > 1e-6) make.quad([a.p, b.p, b2, a2], kind, hex, { luck, both: true }); } return make;
     },
+    /** Nobody can stand inside of `line`, though nothing is drawn for it. */
+    hold(line) { holds.push(line); return make; },
     get many() { return index.length / 3; },
     done() { const g = new BufferGeometry(), put = (name, rows, size) => g.setAttribute(name, new BufferAttribute(Float32Array.from(rows), size)); put("position", pos, 3); put("normal", nor, 3); put("tint", tint, 3); put("stuff", stuff, 4); /** What nobody can stand inside of, seen from above (solid.js). */ g.userData.holds = holds; g.setIndex(pos.length / 3 > 65535 ? new BufferAttribute(Uint32Array.from(index), 1) : new BufferAttribute(Uint16Array.from(index), 1)); return g; },
   };
