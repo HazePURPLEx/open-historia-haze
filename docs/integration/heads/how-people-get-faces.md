@@ -10,11 +10,12 @@ To add a head: [add-a-head.md](add-a-head.md). The heads one by one: [README.md]
 
 ## Rules the owner has set
 
-- **Every head must look clearly grown up by itself,** whatever age is typed beside it. One that could pass for under 18 isn't fitted. Compare each new 3D file with the picture that was agreed.
+- **Every head must look over 18** 
 - **No face of a real person.**
 - The heads and their skins are the base of the whole game. The older faces are deleted and don't come back.
 - No time goes into old saves or old looks: the next big update is for new games.
 - Looks go to the owner as pictures, before and after. Thirty sliders moved at once were turned down ("deformed"): mix heads, and move few sliders a little.
+- Heads and bodies need to go together care for neck and fingers and arms.
 
 ## Where a look is kept
 
