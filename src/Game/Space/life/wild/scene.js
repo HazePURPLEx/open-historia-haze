@@ -15,6 +15,7 @@ import { createGait } from "./gait.js";
 import { flatShape, flatStuff, wildStuff } from "./stuff.js";
 
 // `tall`: how high they grow, in metres, from and to; `cell`: one at most in a square so wide; `reach`: how far off they are still drawn; `grove`: how wide a wood of them is, and `part` how full; `leans`: in the wind, in its own height;
+// `crooked`: how far from upright some stand; `glows`: how brightly, 1 as it came;
 // `trunk`: how wide it is where he walks, and `crown`: how high its middle and how wide it is, all in its own height.
 const PLANTS = Object.freeze({
   mushroom: { tall: [6, 14], cell: 19, reach: 700, grove: 190, part: 0.62, leans: 0.008, trunk: 0.08, crown: [0.72, 0.42] },
@@ -36,10 +37,12 @@ const PLANTS = Object.freeze({
 });
 // How thick all of it stands on each kind of world.
 const THICK = Object.freeze({ green: 1, sea: 0.85, rock: 0.45 });
-// `cell`: one lives in a square so wide, at most; `pace`: metres a second; `roams`: how far from home; `shy`: how near he may come before it walks off; `over`: how high over the ground it hangs; `wide`: how much of its length he can't walk through.
+// `cell`: one lives in a square so wide, at most; `pace`: metres a second; `roams`: how far from home; `shy`: how near he may come before it walks off; `over`: how high over the ground it hangs; `wide`: how much of its length he can't walk through;
+// `herd`: how many go together, and `apart`: how far each keeps from the next, in metres.
 const BEASTS = Object.freeze({
   beetle: { cell: 120, pace: 0.8, roams: 30, shy: 5.5, wide: 0.3 }, fly: { cell: 95, pace: 1.7, roams: 26, shy: 4.5, over: 1.3, wide: 0 }, giant: { cell: 170, pace: 0.75, roams: 55, wide: 0.22 }, croc: { cell: 110, pace: 0.55, roams: 16, wide: 0.24 },
   worm: { cell: 130, pace: 0, roams: 0, wide: 0.34 }, spider: { cell: 120, pace: 0.9, roams: 24, shy: 4.5, wide: 0.3 }, drifter: { cell: 80, pace: 0.35, roams: 20, over: 1.9, wide: 0 }, boar: { cell: 105, pace: 0.95, roams: 32, shy: 5, wide: 0.27 }, snail: { cell: 125, pace: 0.09, roams: 12, wide: 0.36 },
+  titan: { cell: 230, pace: 0.95, roams: 60, shy: 5, wide: 0.31, herd: 6, apart: 5.5 }, lava: { cell: 240, pace: 0.7, roams: 50, shy: 4.5, wide: 0.34, herd: 5, apart: 6 },
 });
 // What shines by night lights what stands beside it: its colour (that of what glows in its pictures), how strongly and how far for each metre it is high, and how high up in it the light is. LIGHTS of them at a time, the nearest.
 const SHINES = Object.freeze({
@@ -50,7 +53,7 @@ const LIGHTS = 6, LIT = 38;
 const SEEN = 240, POOL = 4, NEAR_FIRS = 46, FIRS = 24, KINDS = 7, MOST_FLAT = 9000;
 // The snapper turns to whoever is so near, and snaps at whoever is nearer; how long one snap and the wait after it take; and which way its mouth looks in its file.
 const TURNS = 8, SNAPS = 3.3, SNAP = 1.5, WAY = Math.atan2(-0.2425, 0.9701);
-const UP = new Vector3(0, 1, 0), put = new Matrix4(), spin = new Quaternion(), tilt = new Quaternion(), where = new Vector3(), big = new Vector3(), hue = new Color();
+const UP = new Vector3(0, 1, 0), put = new Matrix4(), spin = new Quaternion(), tilt = new Quaternion(), where = new Vector3(), where2 = new Vector3(), big = new Vector3(), hue = new Color();
 const saltOf = (text) => { let n = 7; for (const one of text) n = (Math.imul(n, 31) + one.charCodeAt(0)) & 0xffff; return n; }, id = (i, j) => (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) & 0x7ffffff, short = (a) => Math.atan2(Math.sin(a), Math.cos(a)), ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 /** Which kinds of fir grow on a world: seven of the twenty-four, always the same ones. */
 export const firKinds = (place) => { const salt = saltOf(place), all = Array.from({ length: FIRS }, (_, n) => n); return all.map((n) => [hash(n, salt, 31), n]).sort((a, b) => a[0] - b[0]).slice(0, KINDS).map(([, n]) => n); };
@@ -58,7 +61,7 @@ export const firKinds = (place) => { const salt = saltOf(place), all = Array.fro
 // One shape set down many times. Each keeps its own turn and tint, however fine it is drawn.
 const setDown = (shape, material, room, shade) => {
   const mesh = new InstancedMesh(shape, material, room); mesh.castShadow = shade; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.setColorAt(0, hue.setRGB(1, 1, 1)); mesh.setMatrixAt(0, put.makeTranslation(0, -1e5, 0)); mesh.count = 1;
-  return { mesh, rows: [], fill(rows, tint = 0.3) { this.rows = rows.length > room ? rows.slice(0, room) : rows; mesh.count = this.rows.length; this.rows.forEach((one, n) => { mesh.setMatrixAt(n, put.compose(where.set(one.x, one.y - one.sinks, one.z), spin.setFromAxisAngle(UP, one.turn), big.set(one.w ?? one.k, one.k, one.w ?? one.k))); const v = 1 - tint / 2 + tint * hash(one.id, 5, 91); mesh.setColorAt(n, hue.setRGB(v, v, v)); }); mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; } };
+  return { mesh, rows: [], fill(rows, tint = 0.3) { this.rows = rows.length > room ? rows.slice(0, room) : rows; mesh.count = this.rows.length; this.rows.forEach((one, n) => { mesh.setMatrixAt(n, put.compose(where.set(one.x, one.y - one.sinks, one.z), one.leans ? tilt.setFromAxisAngle(where2.set(Math.sin(one.id), 0, Math.cos(one.id)), one.leans).multiply(spin.setFromAxisAngle(UP, one.turn)) : spin.setFromAxisAngle(UP, one.turn), big.set(one.w ?? one.k, one.k, one.w ?? one.k))); const v = 1 - tint / 2 + tint * hash(one.id, 5, 91); mesh.setColorAt(n, hue.setRGB(v, v, v)); }); mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; } };
 };
 // (The same shape with numbers of its own for each one of them, without keeping it twice.)
 const alike = (shape) => { const g = new BufferGeometry(); for (const [name, one] of Object.entries(shape.attributes)) g.setAttribute(name, one); g.setIndex(shape.index); return g; };
@@ -66,7 +69,7 @@ const blobStuff = () => new ShaderMaterial({ transparent: true, depthWrite: fals
 
 /** `all`: what the rest of the picture is drawn with (walk/scene.js); `place`: which world; `bars`: its four, 0 to 1. Put `group` in the scene; it fills as the files come, and `ready` says when it has them all. */
 export const createWild = ({ all, place, bars }) => {
-  const its = wildOn(place), dye = its.dye ? dyeOf(its.dye) : null, firs = firsOn(place, bars), group = new Group(), night = { value: 0 }, salt = saltOf(place), held = [], lit = [], plants = [], beasts = [], lush = place === SWAMP ? 0.08 : 0, thick = lush ? 1.5 : THICK[starWorld(place)?.kind] ?? 1; // (A swamp is overgrown.)
+  const its = wildOn(place), dye = its.dye ? dyeOf({ ...its.dye, light: its.light }) : null, firs = firsOn(place, bars), group = new Group(), night = { value: 0 }, salt = saltOf(place), held = [], lit = [], plants = [], beasts = [], lush = place === SWAMP ? 0.08 : 0, thick = lush ? 1.5 : THICK[starWorld(place)?.kind] ?? 1; // (A swamp is overgrown.)
   // (In a drowned land some of the trees stand in the pools, and the animals wade.)
   const wades = themeOf(place)?.bog ? -0.3 : 0; let ready = false, gone = false, wood = null, blobs = null;
   let land = { height: () => 0, sea: () => -1e9, keepOff: () => 1e9, green: null, seed: 0 }, hole = null, last = null, busy = true, seconds = 0, looks = 0; const him = { x: 0, z: 0 };
@@ -78,7 +81,7 @@ export const createWild = ({ all, place, bars }) => {
     const { tall: [least, most], cell, reach, part, grove: wide } = one.how, seed = 200 + n * 10, tall_ = one.it.high.y - one.it.low.y, across = Math.max(one.it.high.x - one.it.low.x, one.it.high.z - one.it.low.z) / tall_;
     one.field = createField({ cell, reach, seed: seed + (salt % 97), make(x, z, i, j) {
       const luck = hash(i, j, seed + salt + 3), there = part * thick; if (luck > there * 1.02) return null; if (luck > there * (0.03 + grove(x, z, wide, n)) || land.keepOff(x, z) < 9 || (land.green && thick > 0.5 && luck > there * (0.12 + 0.88 * land.green(x, z)))) return null;
-      const y = land.height(x, z), over = y - water(x, z); if (over < (wades && one.how.crown && hash(i, j, seed + salt + 6) < 0.4 ? wades : 0.35) || steep(x, z, y) > 0.55) return null; const tall = least + (most - least) * hash(i, j, seed + salt + 4) ** 1.4; return { x, z, y, tall, k: tall / tall_, r: (tall * across) / 2, turn: hash(i, j, seed + salt + 5) * 6.283, sinks: tall * 0.015 + (one.it.low.y * tall) / tall_, id: id(i, j) };
+      const y = land.height(x, z), over = y - water(x, z); if (over < (wades && one.how.crown && hash(i, j, seed + salt + 8) < 0.4 ? wades : 0.35) || steep(x, z, y) > 0.55) return null; const tall = least + (most - least) * hash(i, j, seed + salt + 4) ** 1.4; const k = tall / tall_, crooked = one.how.crooked ?? (one.how.crown ? 0.05 : 0); return { x, z, y, tall, k, w: k * (0.86 + 0.32 * hash(i, j, seed + salt + 6)), leans: crooked * hash(i, j, seed + salt + 7), r: (tall * across) / 2, turn: hash(i, j, seed + salt + 5) * 6.283, sinks: tall * 0.015 + (one.it.low.y * tall) / tall_, id: id(i, j) };
     } });
   };
   const forest = () => {
@@ -128,23 +131,28 @@ export const createWild = ({ all, place, bars }) => {
   const lies = (actor) => { const { x, z } = actor, y = land.height(x, z), e = Math.max(0.6, actor.long * 0.35), sx = (land.height(x + e, z) - land.height(x - e, z)) / (2 * e), sz = (land.height(x, z + e) - land.height(x, z - e)) / (2 * e); actor.on = { x, z, y, sx, sz }; };
   const flat = ({ on }, x, z) => on.y + on.sx * (x - on.x) + on.sz * (z - on.z);
   const come = (one, actor, row) => { Object.assign(actor, { row, x: row.x, z: row.z, turn: hash(row.id, 8, salt) * 6.283, goal: null, rests: 2 + 6 * hash(row.id, 9, salt), speed: 0, look: 0, late: 0 }); lies(actor); actor.holds.visible = true; actor.holds.quaternion.identity(); };
+  // A herd wanders as one: this is where its middle is by now, and each of it keeps a place of its own round that.
+  const middle = (one, { x, z, herd }) => { const t = seconds / 95, a = hash(herd, 1, salt) * 6.283, b = hash(herd, 2, salt) * 6.283, far = one.how.roams; return { x: x + far * 0.7 * (Math.sin(t + a) - Math.sin(a)), z: z + far * 0.7 * (Math.sin(t * 0.73 + b) - Math.sin(b)) }; };
+  const herds = (one, rows) => { const { herd, apart } = one.how; return herd ? rows.flatMap((row) => Array.from({ length: herd }, (_, n) => { const a = n * 2.4 + hash(row.id, 3, salt) * 6.283, d = apart * 1.25 * Math.sqrt(n), side = { x: Math.sin(a) * d, z: Math.cos(a) * d }, own = { ...row, id: row.id * 16 + n, herd: row.id, side }, at = middle(one, own); return { ...own, x: at.x + side.x, z: at.z + side.z, home: row }; })) : rows; };
   const free = (one, actor, x, z) => { const y = land.height(x, z); return land.keepOff(x, z) > 7 && (one.how.over || y > water(x, z) + (wades || 0.15)) && Math.hypot(land.height(x + 1, z) - y, land.height(x, z + 1) - y) < 0.75; };
   const settle = () => { for (const one of beasts) {
     for (const actor of one.actors) if (actor.row && (Math.hypot(actor.x - him.x, actor.z - him.z) > SEEN * 1.2 || (hole && Math.hypot(actor.x - hole.x, actor.z - hole.z) < hole.r))) letGo(actor);
-    const has = new Set(one.actors.map(({ row }) => row?.id)), rows = open(one.field.round(him.x, him.z)).filter((row) => !has.has(row.id)).map((row) => [Math.hypot(row.x - him.x, row.z - him.z), row]).sort((a, b) => a[0] - b[0]);
+    const has = new Set(one.actors.map(({ row }) => row?.id)), rows = open(herds(one, one.field.round(him.x, him.z))).filter((row) => !has.has(row.id) && (!row.herd || free(one, null, row.x, row.z))).map((row) => [Math.hypot(row.x - him.x, row.z - him.z), row]).sort((a, b) => a[0] - b[0]);
     for (const [d, row] of rows) { let actor = one.actors.find((each) => !each.row); if (!actor) { const [off, last_] = one.actors.map((each) => [Math.hypot(each.x - him.x, each.z - him.z), each]).sort((a, b) => b[0] - a[0])[0]; if (off < d + 50) break; actor = last_; } come(one, actor, row); }
   } };
   const goes = (one, actor, dt) => {
     const { how } = one, dx = him.x - actor.x, dz = him.z - actor.z, d = Math.hypot(dx, dz), { row } = actor; let pace = 0, toward = null;
     if (how.shy && d < how.shy + actor.long * 0.5 && !actor.flees) { const a = Math.atan2(-dx, -dz) + (hash(row.id, Math.round(seconds), 3) - 0.5) * 0.8; actor.goal = { x: actor.x + Math.sin(a) * 13, z: actor.z + Math.cos(a) * 13 }; actor.flees = 6; }
     if (actor.flees) actor.flees = Math.max(0, actor.flees - dt);
-    if (!actor.goal && how.roams) { actor.rests -= dt; if (actor.rests <= 0) { const n = Math.round(seconds * 10), a = hash(row.id, n, 1) * 6.283, r = how.roams * Math.sqrt(hash(row.id, n, 2)); actor.goal = { x: row.x + Math.sin(a) * r, z: row.z + Math.cos(a) * r }; if (!free(one, actor, actor.goal.x, actor.goal.z)) { actor.goal = null; actor.rests = 0.5; } } }
+    if (!actor.goal && row.herd) { actor.rests -= dt; if (actor.rests <= 0) { const n = Math.round(seconds * 10), at = middle(one, { ...row.home, herd: row.herd }), x = at.x + row.side.x + (hash(row.id, n, 1) - 0.5) * how.apart * 0.7, z = at.z + row.side.z + (hash(row.id, n, 2) - 0.5) * how.apart * 0.7; if (Math.hypot(x - actor.x, z - actor.z) > actor.long && free(one, actor, x, z)) actor.goal = { x, z }; else actor.rests = 2; } }
+    else if (!actor.goal && how.roams) { actor.rests -= dt; if (actor.rests <= 0) { const n = Math.round(seconds * 10), a = hash(row.id, n, 1) * 6.283, r = how.roams * Math.sqrt(hash(row.id, n, 2)); actor.goal = { x: row.x + Math.sin(a) * r, z: row.z + Math.cos(a) * r }; if (!free(one, actor, actor.goal.x, actor.goal.z)) { actor.goal = null; actor.rests = 0.5; } } }
     if (actor.goal) { const gx = actor.goal.x - actor.x, gz = actor.goal.z - actor.z; if (Math.hypot(gx, gz) < 0.6 + actor.long * 0.25) { actor.goal = null; actor.rests = 3 + 9 * hash(row.id, Math.round(seconds), 4); } else { toward = Math.atan2(gx, gz); pace = how.pace * (actor.flees ? 1.7 : 1); } }
     else if (!how.pace && d < 16) toward = Math.atan2(dx, dz);
     const off = toward === null ? 0 : short(toward - actor.turn), quick = Math.min(1.1, 0.35 + how.pace * 0.6), turns = Math.max(-quick, Math.min(quick, off * 1.6)); actor.turn += turns * dt; actor.speed += (pace * Math.max(0, Math.cos(off)) ** 2 - actor.speed) * ease(2.5, dt); if (actor.speed < 0.003) actor.speed = 0;
     if (actor.speed) {
       const nx = actor.x + Math.sin(actor.turn) * actor.speed * dt, nz = actor.z + Math.cos(actor.turn) * actor.speed * dt, ahead = actor.long * 0.5; if (!free(one, actor, nx + Math.sin(actor.turn) * ahead, nz + Math.cos(actor.turn) * ahead) && free(one, actor, actor.x, actor.z)) { actor.goal = null; actor.rests = 0.6; actor.speed = 0; }
-      else { const to = how.over ? { x: nx, z: nz } : trunks(nx, nz, actor.long * 0.28); if (d < 90 && !how.over && Math.hypot(to.x - nx, to.z - nz) > actor.speed * dt * 3) { actor.goal = null; actor.rests = 0.4; } actor.x = to.x; actor.z = to.z; }
+      else { const to = how.over ? { x: nx, z: nz } : trunks(nx, nz, actor.long * 0.28);
+        if (row.herd) for (const other of one.actors) if (other !== actor && other.row) { const ax = to.x - other.x, az = to.z - other.z, far = Math.hypot(ax, az), least = actor.long * 0.95; if (far < least && far > 1e-6) { const k = Math.min(dt * 0.8, least - far) / far; to.x += ax * k; to.z += az * k; } } if (d < 90 && !how.over && Math.hypot(to.x - nx, to.z - nz) > actor.speed * dt * 3) { actor.goal = null; actor.rests = 0.4; } actor.x = to.x; actor.z = to.z; }
     }
     if (Math.hypot(actor.x - actor.on.x, actor.z - actor.on.z) > 0.5) lies(actor);
     // (It looks round at him.)
@@ -165,16 +173,16 @@ export const createWild = ({ all, place, bars }) => {
 
   const bring = async () => {
     const some = (list) => Promise.all(list.map((one) => bringThing(one).catch((error) => { console.warn("[wild]", error); return null; }))), kinds = firs ? firKinds(place) : [], [rooted, going, trees, sheet] = await Promise.all([some(its.plants.map(({ key }) => key)), some(its.beasts.map(({ key }) => key)), some(kinds.map((n) => `fir${String(n + 1).padStart(2, "0")}`)), firs ? bringFlat().catch(() => null) : null]); if (gone) return;
-    for (const it of rooted) if (it) { const { name } = it, how = { ...PLANTS[name], ...its.grows?.[name] }, maw = name === "maw", stuff = wildStuff(all, it, { night, wind: how.leans, kind: maw ? "maw" : "", bark: how.crown ? 1 : 0.4, dye }), one = { name, it, how, moods: new Map() }; one.sets = [14, 72, Math.min(900, Math.round(4.5e5 / (it.fine[2].index.count / 3)))].map((room, n) => { const shape = maw ? alike(it.fine[n]) : it.fine[n], set = setDown(shape, stuff, room, n < 2); if (maw) { set.state = new InstancedBufferAttribute(new Float32Array(room * 2), 2); shape.setAttribute("state", set.state); } held.push(set.mesh); group.add(set.mesh); return set; }); held.push(stuff); plants.push(one); }
+    for (const it of rooted) if (it) { const { name } = it, how = { ...PLANTS[name], ...its.grows?.[name] }, maw = name === "maw", stuff = wildStuff(all, it, { night, wind: how.leans, kind: maw ? "maw" : "", bark: how.crown ? 1 : 0.4, dye, glows: how.glows ?? 1 }), one = { name, it, how, moods: new Map() }; one.sets = [14, 72, Math.min(900, Math.round(4.5e5 / (it.fine[2].index.count / 3)))].map((room, n) => { const shape = maw ? alike(it.fine[n]) : it.fine[n], set = setDown(shape, stuff, room, n < 2); if (maw) { set.state = new InstancedBufferAttribute(new Float32Array(room * 2), 2); shape.setAttribute("state", set.state); } held.push(set.mesh); group.add(set.mesh); return set; }); held.push(stuff); plants.push(one); }
     for (const it of going) if (it) {
       const { name } = it, how = BEASTS[name], { long } = its.beasts.find(({ key }) => key === name), size = it.high.clone().sub(it.low), one = { name, it, how, actors: [] }, shared = it.bones && wildStuff(all, it, { night, many: false, dye }); if (shared) held.push(shared);
-      for (let n = 0; n < POOL; n += 1) { const k = (long * (0.85 + 0.3 * hash(n, salt, 41))) / Math.max(size.x, size.y, size.z), holds = new Group(), inner = new Group(), actor = { long: k * size.z, wide: (k * size.x) / 2, deep: (k * size.z) / 2, k, holds, row: null }; if (it.bones) { actor.gait = createGait(name, it.bones); actor.mesh = new SkinnedMesh(it.fine[0], shared); inner.add(actor.gait.root); } else { const stuff = wildStuff(all, it, { night, kind: name, many: false, dye }); held.push(stuff); actor.moves = stuff.userData.moves; actor.moves.value = n * 7; actor.mesh = new Mesh(it.fine[0], stuff); }
+      for (let n = 0; n < (how.herd ? how.herd * 2 : POOL); n += 1) { const k = (long * (0.85 + 0.3 * hash(n, salt, 41))) / Math.max(size.x, size.y, size.z), holds = new Group(), inner = new Group(), actor = { long: k * size.z, wide: (k * size.x) / 2, deep: (k * size.z) / 2, k, holds, row: null }; if (it.bones) { actor.gait = createGait(name, it.bones); actor.mesh = new SkinnedMesh(it.fine[0], shared); inner.add(actor.gait.root); } else { const stuff = wildStuff(all, it, { night, kind: name, many: false, dye }); held.push(stuff); actor.moves = stuff.userData.moves; actor.moves.value = n * 7; actor.mesh = new Mesh(it.fine[0], stuff); }
         inner.add(actor.mesh); inner.scale.setScalar(k); inner.position.y = how.over ? 0 : -it.low.y * k; holds.add(inner); holds.updateMatrixWorld(true); if (actor.gait) { const skeleton = new Skeleton(actor.gait.bones); actor.mesh.bind(skeleton, actor.mesh.matrixWorld); held.push(skeleton); } actor.mesh.frustumCulled = false; actor.mesh.receiveShadow = true; holds.visible = false; group.add(holds); one.actors.push(actor); }
       beasts.push(one);
     }
     if (firs && sheet && trees.every(Boolean)) { const stuff = trees.map((it) => wildStuff(all, it, { night, wind: 0.012, glows: 0, dull: true })), shape = flatShape(), leaf = flatStuff(all, sheet), flat_ = setDown(shape, leaf, MOST_FLAT, false), cell = new InstancedBufferAttribute(new Float32Array(MOST_FLAT * 2), 2); shape.setAttribute("cell", cell); wood = { kinds, wide: trees.map(({ low, high }) => Math.max(high.x - low.x, high.z - low.z) / (high.y - low.y)), trees: trees.map((it, n) => ({ it, set: setDown(it.fine[0], stuff[n], 40, true) })), flat: flat_, cell }; group.add(flat_.mesh, ...wood.trees.map(({ set }) => set.mesh)); held.push(...stuff, shape, leaf, flat_.mesh, ...wood.trees.map(({ set }) => set.mesh)); }
     if (plants.some(({ name }) => SHINES[name])) for (let n = 0; n < LIGHTS; n += 1) { const light = new PointLight("#ffffff", 0, 1, 2); light.visible = false; group.add(light); lit.push({ light, on: null, much: 0 }); }
-    if (beasts.length) { const round = new CircleGeometry(1, 24); round.rotateX(-Math.PI / 2); blobs = new InstancedMesh(round, blobStuff(), beasts.length * POOL); blobs.frustumCulled = false; blobs.count = 0; blobs.renderOrder = 2; group.add(blobs); held.push(round, blobs.material, blobs); } if (dye) held.push(dye.map);
+    if (beasts.length) { const round = new CircleGeometry(1, 24); round.rotateX(-Math.PI / 2); blobs = new InstancedMesh(round, blobStuff(), its.beasts.length * POOL * 3); blobs.frustumCulled = false; blobs.count = 0; blobs.renderOrder = 2; group.add(blobs); held.push(round, blobs.material, blobs); } if (dye) held.push(dye.map);
     placed();
   };
   const any = its.plants.length || its.beasts.length || firs > 0, comes = any ? bring().catch((error) => { console.warn("[wild]", error); }).then(() => { ready = true; }) : Promise.resolve(); if (!any) ready = true;

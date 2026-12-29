@@ -1,19 +1,15 @@
 /*! Open Historia — what is met on foot on the living worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Sixteen plants and nine animals have bodies of their own (Game/Space/life/wild/). wildOn(place) says which of them live on a world, from the world alone, so it is the same each time
-// he comes back and nothing of it is kept:
-//   plants   on every world with life out in the open: so many tall and so many low ones (PLANTS_ON), a mix of its own for each world. The snapper only where the air is good
-//   beetles  on green worlds with animals, away from where the Thrum and the Ordin fight
-//   the swamp animals   on SWAMP, and nowhere else (THEMES)
+// Sixteen plants and nine animals have bodies of their own (Game/Space/life/wild/). wildOn(place) says which of them live on a world: only those of its theme (THEMES), so that all that is met
+// there belongs together. A world without a theme has none of them yet. It is the same each time he comes back, and nothing of it is kept.
 // They stand in the book of life like everything else there (lifeFound.js), and before the rest, for they are seen from above. None of them hurts anybody.
-// firsOn(place, bars): how thick firs stand there, 0 to 1. They are brought from the Earth to a world he makes green, and something very like them grows on cold seas with life. Pure: no AI, no clock.
+// firsOn(place, bars): how thick firs stand there, 0 to 1. They are brought from the Earth to a world he makes green. Pure: no AI, no clock.
 import { exoticKey } from "./exotic.js";
 import { homeWorlds } from "./homes.js";
-import { diceFor, lifeOf } from "./life.js";
-import { regionOfStar, starOf, starWorld } from "./stars.js";
+import { lifeOf } from "./life.js";
+import { starWorld } from "./stars.js";
 import { SWAMP } from "./swampWorld.js";
 
 export { SWAMP };
-const JUNGLE = "p:tau-ceti:3", WAR = new Set([2, 8, 14, 16]), PLANTS_ON = Object.freeze({ green: [3, 2], sea: [2, 2], rock: [0, 2] }), TALL = 6, COLD_SEA = 270;
 // `long`: how big it grows, in metres (a plant's height, an animal's length), for the book and for the picture; `on`: the kinds of world a plant can stand (stars.js KINDS).
 const row = (id, key, name, long, says, more) => Object.freeze({ id: 100 + id, key, name, long, habit: "", use: "", medium: "land", place: "", says, wild: true, ...more });
 const plant = (id, key, name, long, on, says) => row(id, key, name, long, says, { rooted: true, plan: "crown", on: Object.freeze(on) }), beast = (id, key, name, long, says, more = {}) => row(id, key, name, long, says, { rooted: false, plan: "low", ...more });
@@ -49,24 +45,18 @@ export const WILD = Object.freeze([
 const THEMES = Object.freeze({
   // The swamp: deep teal, violet, and one light, cyan. Everything else is dark and wet.
   [SWAMP]: { plants: ["tcap", "mushroom", "tplum", "orb", "maw"], beasts: ["croc", "giant", "boar", "snail", "spider", "drifter"], light: "#5ff0e6",
-    dye: { turns: [[0, "#4b2f68"], [26, "#403c66"], [46, "#2c6b70"], [80, "#1f7a78"], [150, "#0f6462"], [185, "#3fc9c6"], [215, "#17606e"], [250, "#3b2f6c"], [285, "#442660"], [330, "#5e2f78"]], pale: "#7d6aa8" }, grows: { tplum: { tall: [4, 8], cell: 14 }, orb: { cell: 9 } } },
+    dye: { turns: [[0, "#4b2f68"], [26, "#403c66"], [46, "#2c6b70"], [80, "#1f7a78"], [150, "#0d5654"], [185, "#1f8a8c"], [215, "#17606e"], [250, "#3b2f6c"], [285, "#442660"], [330, "#5e2f78"]], pale: "#7d6aa8" }, grows: { tplum: { tall: [3, 9], cell: 17, part: 0.38, crooked: 0.24 }, orb: { cell: 10 }, mushroom: { glows: 0.35 } } },
 });
 const NONE = Object.freeze({ plants: Object.freeze([]), beasts: Object.freeze([]) }), made = new Map(); let homes = null;
 // (Asked for only once somebody asks: homes.js and this one wait for each other as they load.)
 const isHome = (place) => (homes ||= new Set(homeWorlds())).has(place);
 const work = (place) => {
-  const ball = place && !isHome(place) ? starWorld(place) : null; if (!ball || !PLANTS_ON[ball.kind] || exoticKey(ball)) return NONE;
-  const life = lifeOf(ball); if (!life.level || life.about.dark || life.about.sort === "harsh") return NONE;
-  const theme = THEMES[place]; if (theme) return Object.freeze({ ...theme, plants: Object.freeze(WILD.filter(({ key }) => theme.plants.includes(key)).sort((a, b) => b.long - a.long)), beasts: Object.freeze(WILD.filter(({ key }) => theme.beasts.includes(key))) });
-  const dice = diceFor(`${place}/wild`), left = WILD.filter((one) => one.on?.includes(ball.kind) && one.key !== "maw"), plants = ball.kind === "green" ? WILD.filter(({ key }) => key === "maw") : [];
-  const tall = left.filter(({ long }) => long > TALL), low = left.filter(({ long }) => long <= TALL); [tall, low].forEach((from, n) => { for (let k = 0; k < PLANTS_ON[ball.kind][n] && from.length; k += 1) plants.push(...from.splice(Math.floor(dice.roll() * from.length), 1)); });
-  const beasts = ball.kind === "green" && (place === JUNGLE || (life.level > 1 && !WAR.has(regionOfStar(starOf(place))))) ? WILD.filter(({ key }) => key === "beetle") : [];
-  return Object.freeze({ plants: Object.freeze(plants.sort((a, b) => b.long - a.long)), beasts: Object.freeze(beasts) });
+  const theme = THEMES[place], ball = theme && !isHome(place) ? starWorld(place) : null; if (!ball || exoticKey(ball)) return NONE; const life = lifeOf(ball); if (!life.level || life.about.dark) return NONE;
+  return Object.freeze({ ...theme, plants: Object.freeze(WILD.filter(({ key }) => theme.plants.includes(key)).sort((a, b) => b.long - a.long)), beasts: Object.freeze(WILD.filter(({ key }) => theme.beasts.includes(key))) });
 };
 /** Which of WILD live on a world: { plants, beasts }, and in what colours: { dye, light, grows } (THEMES), if it has any of its own. */
-export const wildOn = (place) => { let its = made.get(place); if (!its) { if (made.size > 2000) made.clear(); its = work(place); made.set(place, its); } return its; };
+export const wildOn = (place) => { if (!THEMES[place]) return NONE; if (!made.has(place)) made.set(place, work(place)); return made.get(place); };
 /** How thick firs stand on a world, 0 for none to 1. `bars`: its four, 0 to 1 (green.js). */
 export const firsOn = (place, bars) => {
-  const ball = starWorld(place); if (ball && wildOn(place).plants.length && ball.kind === "sea" && ball.warm < COLD_SEA) return 0.8;
-  if ((ball?.bars[3] ?? 0) > 0 || !(bars.life > 0.25) || isHome(place)) return 0; return Math.min(1, 0.45 + (1 - Math.min(1, bars.warmth)) * 1.6);
+  const ball = starWorld(place); if ((ball?.bars[3] ?? 0) > 0 || !(bars.life > 0.25) || isHome(place)) return 0; return Math.min(1, 0.45 + (1 - Math.min(1, bars.warmth)) * 1.6);
 };
