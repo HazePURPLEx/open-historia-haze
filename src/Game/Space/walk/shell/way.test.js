@@ -1,0 +1,28 @@
+/*! Open Historia — tests of the Ouranth's city: its ways are free, its walls hold © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { createWalker } from "../walker.js";
+import { KINDS } from "./built.js";
+import { ABOUTS, edgeLamp, porch, post, railing } from "./kit.js";
+import { arms, bridge, crown, hall, halo, stair, valley } from "./landmarks.js";
+import { ABOUT, BRIDGES, CROWN, deckOf, EDGE, EDGES, FLIGHTS, groundOf, HALL, HALO, NICHES, POSTS, RAILS, SOUTH, STAIR, STANDING, TIERS, wallOf } from "./plan.js";
+import { solidOf } from "./way.js";
+
+const solid = solidOf(), at = (x, z, y) => { const walker = createWalker({ x, z, solid, ground: groundOf, edge: EDGE }); if (y !== undefined) walker.me.y = y; return walker; };
+/** Goes on toward each of `points` in turn; gives where he is at the end, and whether he came to all of them. */
+const go = ({ me, step }, points) => { for (const [x, z] of points) { let best = Infinity, still = 0; while (Math.hypot(me.x - x, me.z - z) > 1.2) { me.turn = Math.atan2(x - me.x, me.z - z); step(1 / 30, { ahead: true, fast: true }); const off = Math.hypot(me.x - x, me.z - z); if (off < best - 0.05) { best = off; still = 0; } else if ((still += 1) > 90) return { ...me, there: false }; } } return { ...me, there: true }; };
+const tris = ({ shapes, index }) => (shapes ? shapes.reduce((all, one) => all + one.index.count / 3, 0) : index.count / 3), beside = (one, along, out) => [one.x - one.oz * along - one.ox * out, one.z + one.ox * along - one.oz * out];
+
+test("from the mouth of the valley one walks up the avenue, up the steps and into the round hall", () => { const end = go(at(0, SOUTH - 10), [[0, 0], [0, -500], [0, CROWN.z + 70], [3, CROWN.z + 40], [10, CROWN.z + 18]]); assert.ok(end.there, `${end.x}, ${end.z}`); assert.ok(Math.abs(end.y - HALL.floor) < 0.3); });
+test("every stair can be climbed, and gone down again", () => { for (const one of FLIGHTS) { const from = one.arms ? beside(one, STAIR.landing + STAIR.arm + 3, 3) : beside(one, 0, STAIR.long + 5), top = one.y + TIERS.step, over = beside(one, 0, -3), up = go(at(...from, one.y), [...(one.arms ? [beside(one, 0, 3)] : []), over]); assert.ok(up.there && Math.abs(up.y - top) < 0.3, `up at ${one.x}, ${one.z}: ${up.y}`); const down = go(at(...over, top), [...(one.arms ? [beside(one, 0, 3)] : []), from]); assert.ok(down.there && Math.abs(down.y - one.y) < 0.3, `down at ${one.x}, ${one.z}: ${down.y}`); } });
+test("every bridge can be crossed, and nobody falls off it", () => { for (const one of BRIDGES) { const end = go(at(-one.half - 4, one.z, one.y), [[0, one.z], [one.half + 4, one.z]]); assert.ok(end.there && Math.abs(end.y - one.y) < 0.3); const off = go(at(0, one.z, deckOf(one, 0)), [[0, one.z + 20]]); assert.ok(!off.there && off.z < one.z + 5 && off.y > one.y); } });
+test("along every terrace there is a way from stair to stair", () => { for (let t = 1; t <= TIERS.many; t += 1) { const wall = wallOf(t); let ways = null; for (let u = 14; u < wall.all - 14; u += 0.5) { const [x, z, ox, oz] = wall.at(u), y = t * TIERS.step, free = Array.from({ length: 23 }, (_, k) => { const d = 1.5 + k * 0.5, px = x + ox * d, pz = z + oz * d, to = solid.clear(px, pz, 0.32, y); return Math.hypot(to.x - px, to.z - pz) < 0.05; }); ways = free.map((one, k) => one && (!ways || ways[k - 1] || ways[k] || ways[k + 1])); for (let k = 1; k < 23; k += 1) ways[k] ||= free[k] && ways[k - 1]; for (let k = 21; k >= 0; k -= 1) ways[k] ||= free[k] && ways[k + 1]; assert.ok(ways.some(Boolean), `terrace ${t} is shut at ${Math.round(x)}, ${Math.round(z)}`); } } });
+test("rails, walls and the ends of the city hold", () => {
+  const [x, z] = wallOf(2).at(450), edge = go(at(x + 6, z), [[0, z]]); assert.ok(!edge.there && edge.y === 2 * TIERS.step); const south = go(at(0, SOUTH - 20), [[0, SOUTH + 50]]); assert.ok(!south.there && south.z < SOUTH);
+  for (const one of STANDING.filter((_, n) => n % 60 === 0)) { const { x: hx, z: hz } = go(at(one.x + Math.sin(one.turn) * 28, one.z - Math.cos(one.turn) * 28, one.y), [[one.x, one.z]]); assert.ok(Math.hypot(hx - one.x, hz - one.z) > 3, `${one.kind} at ${one.x}, ${one.z}`); }
+});
+test("no house stands in a stair, under a bridge or under the halo", () => { for (const { x, z, y, kind } of STANDING) { for (const one of FLIGHTS) if (one.y === y) { const along = Math.abs((x - one.x) * one.oz - (z - one.z) * one.ox), out = -((x - one.x) * one.ox + (z - one.z) * one.oz); assert.ok(along > STAIR.half + 6 || out > STAIR.long + 14 || out < 0, `${kind} at ${x}, ${z}`); } for (const one of BRIDGES) assert.ok(y >= one.y || Math.abs(z - one.z) > 12 || Math.abs(x) > one.half + 10, `${kind} at ${x}, ${z}`); assert.ok(Math.hypot(x - HALO.x, z - HALO.z) > HALO.r); } });
+test("what is drawn stays light: each thing plainer the farther it is", () => {
+  for (const [name, make] of Object.entries(KINDS)) { const all = [0, 1, 2, 3].map((level) => tris(make(level))); assert.ok(all.every((many, k) => !k || many < all[k - 1]), name); assert.ok(all[3] < 2300, `${name}: ${all[3]}`); } for (const [name, make] of Object.entries(ABOUTS)) assert.ok(tris(make(true)) < 320, name); for (const make of [post, edgeLamp]) assert.ok(tris(make(true)) < 100); assert.ok(tris(railing()) < 500 && tris(porch()) < 2000);
+  for (const make of [stair, arms, halo, crown, (level) => bridge(150, level)]) assert.ok(tris(make(1)) < tris(make(0)) / 2); assert.ok(tris(valley()) < 140000 && tris(hall()) < 215000); assert.ok([STANDING, ABOUT, EDGES, NICHES, POSTS, RAILS].every((rows) => rows.length));
+});
