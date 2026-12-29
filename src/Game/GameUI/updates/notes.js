@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/worlds/faults.md: faults on other worlds, mended.
+  {
+    id: "2026-12-strange-suns",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [
+      {
+        title: "Strange suns, from the ground too",
+        items: [
+          "Two stars that touch no longer have a white disc behind them when you fly near their worlds.",
+          "Stars that touch, brown dwarfs, pulsars and the other strange ones now hang in the sky as they are when you come down and when you walk there.",
+          "They used to turn into a plain round sun on the way to the ground.",
+        ],
+      },
+    ],
+  },
   // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.30 get their line here until this one has reached players.
   {
     id: "2026-12-more-new-faces",
