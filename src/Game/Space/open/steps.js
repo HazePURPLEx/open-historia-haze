@@ -8,11 +8,11 @@ export const LEANS = 1.1, PATH = 1.5;
 // The curves of a hill: [how far apart, how much of its height].
 const CURVES = [[2700, 1], [1130, 0.52], [430, 0.17], [163, 0.045], [57, 0.008]], it = { high: 0, s: 0, path: 0, wood: 0 };
 export const swell = (ripple, X, Y, Z, fine = 0) => { let sum = 0; for (const [far, much] of CURVES) if (far > fine * 1.5) sum += ripple(X / far + 13, Y / far + 5, Z / far) * much; return sum; };
-/** Where ships come down: a level field, and at the first of them a hollow in the hills that opens to the sea. `places`: [lng, lat]; `at(x, y, z)`: { e, s: metres east and south of the nearest, first, level: how high its field lies over the sea (`tall(up, landAt)`) }, the same object each time, or null further off than REACH. */
+/** Where ships come down: a level field, and at the first of them a hollow in the hills that opens to the sea. `places`: [lng, lat]; `at(x, y, z)`: { e, s: metres east and south of the nearest, first, level: how high its field lies over the sea (`tall(up, landAt)`), land: how high the land lies there without its hills: round about it is held at that, so that no steep old slope is left under the steps }, the same object each time, or null further off than REACH. */
 export const REACH = 2600;
 export const landings = (places, radius, landAt = () => 0, tall = () => 0) => {
-  const all = places.map(([lng, lat], n) => { const la = lat * Math.PI / 180, lo = lng * Math.PI / 180; return { n, up: [Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)], east: [Math.cos(lo), 0, -Math.sin(lo)], south: [Math.sin(la) * Math.sin(lo), -Math.cos(la), Math.sin(la) * Math.cos(lo)] }; }), given = { e: 0, s: 0, first: false, level: 0 }, levels = [], least = 1 - (REACH / radius) ** 2 / 2;
-  return { all, at(x, y, z) { for (const { n, up, east, south } of all) if (x * up[0] + y * up[1] + z * up[2] > least) { given.e = (x * east[0] + z * east[2]) * radius; given.s = (x * south[0] + y * south[1] + z * south[2]) * radius; given.first = n === 0; given.level = n === 0 ? FIELD : levels[n] ??= tall(up, landAt(...up)); return given; } return null; } };
+  const all = places.map(([lng, lat], n) => { const la = lat * Math.PI / 180, lo = lng * Math.PI / 180; return { n, up: [Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)], east: [Math.cos(lo), 0, -Math.sin(lo)], south: [Math.sin(la) * Math.sin(lo), -Math.cos(la), Math.sin(la) * Math.cos(lo)] }; }), given = { e: 0, s: 0, first: false, level: 0, land: 0 }, levels = [], lands = [], least = 1 - (REACH / radius) ** 2 / 2;
+  return { all, at(x, y, z) { for (const { n, up, east, south } of all) if (x * up[0] + y * up[1] + z * up[2] > least) { given.e = (x * east[0] + z * east[2]) * radius; given.s = (x * south[0] + y * south[1] + z * south[2]) * radius; given.first = n === 0; given.land = lands[n] ??= landAt(...up); given.level = n === 0 ? FIELD : levels[n] ??= tall(up, given.land); return given; } return null; } };
 };
 // The hollow at the first landing place, in metres over the sea: he comes down on a field half way up; in front of him, to the west, it goes down in steps to the water, hills stand on either side and behind.
 export const FIELD = 118, YARD = 22; // (YARD: how far a path goes round the grass he lands on, which itself is no path: there `path` is under 0.)
@@ -20,21 +20,30 @@ const soft = (v, k) => (v + Math.sqrt(v * v + k * k)) / 2; // (0 below 0 and v a
 const hollow = (e, s) => { const out = -e, side = Math.hypot(s, 40) - 0.22 * soft(out, 260); return FIELD - 0.27 * soft(out - 30, 30) * (1 - 0.35 * smooth(300, 900, out)) + 190 * smooth(130, 900, side) * smooth(1900, 700, out) + 150 * smooth(20, 1000, -out); };
 export const hill = (land, one, high) => land * 0.55 + smooth(0, 90, land) * (high * (one + 0.42) + 6);
 /** `land`: how high the land lies there over the sea with its hills left out; `near`: landings().at there. Gives { high: over the sea, s: how many steps up, path: how far off the next path is in metres }, the same object each time. */
+const tallAt = (one, small, land, high, near, e, s, rise) => {
+  if (!near) return hill(land, one, high); const off = Math.hypot(e, s); let h = hill(near.first ? land : mix(near.land, land, smooth(200, 1300, off)), one, high); const level = smooth(27, near.first ? 58 : 420, off), own = near.first ? 1 - smooth(1300, REACH - 100, off) : 0;
+  if (own > 0) h = mix(h, hollow(e, s) + small * high * 0.75, own); return level < 1 ? mix((Math.floor(near.level / rise) + 0.55) * rise, h, level) : h;
+};
 export const stepped = (ripple, X, Y, Z, land, fine, { rise, high }, near) => {
-  const one = swell(ripple, X, Y, Z, fine); let h = hill(land, one, high), level = 1;
-  if (near) { const off = Math.hypot(near.e, near.s); level = smooth(27, near.first ? 58 : 130, off); const own = near.first ? 1 - smooth(1300, REACH - 100, off) : 0, small = one - swell(ripple, X, Y, Z, 500); if (own > 0) h = mix(h, hollow(near.e, near.s) + small * high * 0.75, own); if (level < 1) h = mix((Math.floor(near.level / rise) + 0.55) * rise, h, level); }
+  const one = swell(ripple, X, Y, Z, fine), h = tallAt(one, near?.first ? one - swell(ripple, X, Y, Z, 500) : 0, land, high, near, near?.e, near?.s, rise), level = near ? smooth(27, near.first ? 58 : 420, Math.hypot(near.e, near.s)) : 1;
   const s = h / rise; let path = Math.abs(ripple(X / 310 + 3, Y / 310, Z / 310 + 21) + 0.13 * ripple(X / 47, Y / 47 + 9, Z / 47)) * 310 * 0.62; if (near) { const off = Math.hypot(near.e, near.s) - YARD; path = off < 0 ? off : Math.min(path, off, Math.abs(near.s + (15 * Math.sin(near.e / 47) + 6 * Math.sin(near.e / 17 + 1)) * smooth(0, 60, off)) + Math.max(0, off - 700)); }
   // (On the tops of the hills woods stand, and there the ground was left as it was.)
   it.wood = level * smooth(0.13, 0.2, one * 0.75 + 0.3 * ripple(X / 370, Y / 370 + 31, Z / 370));
   if (near?.first) it.wood = Math.max(it.wood * smooth(FIELD, FIELD + 60, h), smooth(FIELD + 66, FIELD + 84, h + 60 * ripple(X / 210 + 5, Y / 210, Z / 210) + 24 * ripple(X / 61, Y / 61, Z / 61))); it.s = s; it.path = path; if (s <= 0) { it.high = h; return it; }
-  // (How steep the hill is there says how much of a step is its wall.)
-  const k = Math.floor(s), f = s - k, lean = fine < 9 ? steepness(ripple, X, Y, Z, high, fine) : 0.2, wall = clamp((Math.max(LEANS, fine * 0.9) * lean) / rise, 0.04, 0.6), stair = (k + smooth(0, wall, f)) * rise, bund = fine < 1.2 ? 0.16 * smooth(wall * 0.7, wall, f) * (1 - smooth(wall + (0.45 * lean) / rise, wall + (0.8 * lean) / rise, f)) : 0;
-  it.high = mix(mix(mix(stair + bund, h - rise * 0.35, it.wood), h - rise * 0.35, smooth(PATH + 1.1, PATH * 0.6, path) * smooth(0, 0.2, level)), h - rise * 0.4, smooth(3.5, 14, fine)); return it;
+  const begun = near ? smooth(0, 8, Math.hypot(near.e, near.s) - YARD) : 1; // (A path leaves the grass he lands on level.)
+  // (How steep the hill is there says how much of a step is its wall. The colours below ask the same of the ground itself, so both must come to the same: all that `h` is made of counts.)
+  const k = Math.floor(s), f = s - k, lean = fine < 9 ? steepness(ripple, X, Y, Z, land, high, near, rise) : 0.2, wall = clamp((Math.max(LEANS, fine * 0.9) * lean) / rise, 0.04, 0.6), stair = (k + smooth(0, wall, f)) * rise, bund = fine < 1.2 ? 0.16 * smooth(wall * 0.7, wall, f) * (1 - smooth(wall + (0.45 * lean) / rise, wall + (0.8 * lean) / rise, f)) : 0;
+  // (A path lies as high as the fields do in the middle, so that it meets each of them somewhere, and he can step off it.)
+  it.high = mix(mix(mix(stair + bund, h + rise * 0.45, it.wood), h + rise * 0.45, smooth(PATH + 1.1, PATH * 0.6, path) * begun), h - rise * 0.4, smooth(3.5, 14, fine)); return it;
 };
 /** How much wood stands at the last place `stepped` was asked for, 0 to 1. */
 export const stepWood = () => it.wood;
-// (Asked for its three widest curves only: metres up for each along.)
-const steepness = (ripple, X, Y, Z, high, fine) => { const d = 9, a = swell(ripple, X, Y, Z, 60), b = swell(ripple, X + d, Y, Z, 60), c = swell(ripple, X, Y + d, Z, 60), e = swell(ripple, X, Y, Z + d, 60); return clamp((Math.hypot(b - a, c - a, e - a) / d) * high, 0.03, 1.2); };
+// How steep the hill is: metres up for each along, asked for along the ground, once to the east and once to the south.
+const steepness = (ripple, X, Y, Z, land, high, near, rise) => {
+  const d = 4, flat = Math.hypot(X, Z) || 1, all = Math.hypot(X, Y, Z), ex = Z / flat, ez = -X / flat, sx = (X * Y) / flat / all, sy = -flat / all, sz = (Y * Z) / flat / all;
+  const of = (e, s) => { const x = X + ex * e + sx * s, y = Y + sy * s, z = Z + ez * e + sz * s, one = swell(ripple, x, y, z, 20); return tallAt(one, near?.first ? one - swell(ripple, x, y, z, 500) : 0, land, high, near, near?.e + e, near?.s + s, rise); };
+  const h = of(0, 0); return clamp(Math.hypot(of(d, 0) - h, of(0, d) - h) / d, 0.03, 1.2);
+};
 
 // What a field is, by which step it lies on and how many times CUT metres it is from the next path: young shoots in water, still water, ripe grain, or grass. The same whole numbers here and in the ground's sums.
 export const CUT = 34, KINDS = Object.freeze([0.26, 0.76, 0.89]);
@@ -57,7 +66,8 @@ export const STEPS = `{lies*=.35;vec3 look_=normalize(vAt-cameraPosition);float 
   uint o_u=uint(at_k)*374761393u+77u*668265263u;o_u=(o_u^(o_u>>13u))*1274126177u;float from_=float((o_u^(o_u>>16u))&0xffffffu)/16777216.;vec2 to_p=vec2(dFdx(vOwn.y)*b_.y-dFdy(vOwn.y)*a_.y,dFdy(vOwn.y)*a_.x-dFdx(vOwn.y)*b_.x)/(abs(det_)<1e-9?1e-9:det_);float run_=vOwn.y/${CUT.toFixed(1)}+from_,cut_=floor(run_),cross_=min(run_-cut_+step(cut_,.5)*9.,cut_+1.-run_)*${CUT.toFixed(1)}/clamp(length(to_p),.4,2.);cross_+=step(vOwn.y,1.)*99.;
   uint n_u=uint(at_k)*374761393u+uint(int(cut_))*668265263u;n_u=(n_u^(n_u>>13u))*1274126177u;float kind_=float((n_u^(n_u>>16u))&0xffffffu)/16777216.;
   float path_=smoothstep(${(PATH + 0.35).toFixed(2)},${(PATH - 0.35).toFixed(2)},vOwn.y+.5*(fine.r-.5))*smoothstep(-1.6,-1.1,vOwn.y),yard_=smoothstep(0.,-.4,vOwn.y);
-  float bund_=max(smoothstep(.62+.2*(fine.g-.5),.40,out_),smoothstep(.42,.24,cross_)*(1.-yard_));
+  // (Grass on what holds the water in, and on the banks of a path.)
+  float bund_=max(max(smoothstep(.62+.2*(fine.g-.5),.40,out_),smoothstep(.42,.24,cross_)*(1.-yard_)),smoothstep(${(PATH + 1.7).toFixed(2)},${(PATH + 1.35).toFixed(2)},vOwn.y+.3*(fine.g-.5)));
   float dry_=max(yard_,step(${KINDS[1].toFixed(2)},kind_)),young_=(1.-yard_)*step(kind_,${KINDS[0].toFixed(2)}),ripe_=dry_*(1.-yard_)*step(kind_,${KINDS[2].toFixed(2)}),wood_=smoothstep(.0,.03,vHue.g-vHue.r),pool_=(1.-face_)*(1.-bund_)*(1.-path_)*(1.-dry_)*smoothstep(.10,.32,in_+.25*(fine.b-.5))*step(1.,all_)*(1.-wood_);face_*=1.-wood_;bund_*=1.-wood_;
   // The wall: stones laid without mortar, earth between, grass that hangs over from above.
   float h_=(f_/wall_);vec2 brick_=vec2(dot(g,vec2(-way_.y,way_.x))*1.25,h_*rise*2.6);vec2 cell_=vec2(brick_.x+.5*mod(floor(brick_.y),2.)+.35*lump_(floor(brick_.yy)*3.1),brick_.y);vec2 in2_=abs(fract(cell_)-.5);float joint_=smoothstep(.40,.49,max(in2_.x,in2_.y+.02)),tone_=fract(sin(dot(mod(floor(cell_),512.),vec2(127.1,311.7)))*43758.5453);
