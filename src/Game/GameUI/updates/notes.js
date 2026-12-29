@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The navy's large ships, built plate by plate (Game/Space/ships/fleetShips.js).
+  {
+    id: "2027-01-new-cruiser",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Your great ships, built anew",
+      items: [
+        "Your Cruisers look like the Orionis now: white armour with orange marks over dark metal, a tower with lit decks, docks at the sides and five great engines. Everything on them is really there, so they stay sharp from close by.",
+        "Your Flagships are their big sister, 315 metres long: a great gun in white rings out of the bow, a hull of its own on either side with a landing deck in it, and a tower lit from top to bottom.",
+        "Both carry white gun turrets that turn towards whatever they shoot at.",
+        "You see them on the maps, in the ship designer and in battles.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // The look of human places (docs/integration/space-age/next/human-look.md).
   {
     id: "2027-01-cities-closer-up",
@@ -118,21 +134,6 @@ const NEW_UPDATES = [
         "Jiro Ash hunts whoever has a price on their head. He is at one station a month, by the job board, and his ship with the red light flies outside.",
         "Two tall white guard robots walk their beat in your colonies.",
         "The Liss have a station of their own over their home, the Celestial Ring. Dock there and walk among them, between round pearl houses and still water.",
-      ],
-      button: "To the stars",
-    }],
-  },
-  // The navy's large ships, built plate by plate (Game/Space/ships/fleetShips.js).
-  {
-    id: "2027-01-new-cruiser",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "Your Cruisers, built anew",
-      items: [
-        "Your Cruisers look like the Orionis now: white armour with orange marks over dark metal, a tower with lit decks, docks at the sides and five great engines. Everything on them is really there, so they stay sharp from close by.",
-        "They carry white gun turrets that turn towards whatever they shoot at.",
-        "You see them on the maps, in the ship designer and in battles.",
       ],
       button: "To the stars",
     }],
