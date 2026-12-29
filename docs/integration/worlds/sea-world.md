@@ -1,27 +1,37 @@
 # A sea of giant lilies (TRAPPIST-1 e)
 
-One bland sea world with a look of its own: sea lilies up to 250 m high stand in clear, dark water off black tide rocks and hold their bowls into the wind, under one low sun. Glass lilies and violet reef grow in the tide pools.
+**2026-12-29 · Worlds team · branch `worlds/sea-world`.** Holds `try/editor` `396e93bdc` and the joined pieces of `claude/project-thread-smw9wf` `08313b98c`.
 
-## Done
+## For the owner
+One bland sea world has a look of its own: sea lilies up to 250 m high stand in clear, dark water off black tide rocks and hold their bowls into the wind, under one low sun. Glass lilies, their young, and a violet reef grow round and in the tide pools. The look was approved on 2026-12-29 from the pictures.
+
+## What changed
 - The world's row in `worldThemes.js` (key `lilies`), its place in `lilyWorld.js`, its soils, its name as a kind of world.
-- `open/skerries.js`: flat stepped rock with pools and channels, and what the tide leaves on it. `open/scene.js`: clear water and foam (a theme's `surf`).
+- From space: dark land, teal shallows, a golden rim of air (`grows`, `tinge`, `paint`, `sea` in that row).
+- `open/skerries.js`: flat stepped rock with pools and channels, and what the tide leaves on it. `open/scene.js`: clear water and foam (a theme's `surf`), and water that mirrors hardly any sky by night.
 - `walk/lilies.js`: the giants, in four finenesses and four kinds.
-- `lifeWild.js`: numbers 46 (`bloom`) and 47 (`amethyst`), given by the Main team at 15:23.
-- `life/wild/`: `bloom` (glass lily) and `amethyst` (violet reef), with `tide` (how high over the water a plant lives) and `sheer` (the Sun comes through its leaves).
-- `walk/heavens.js`: a sister world in the sky can stand to one side (`side`). `open/changed.js`: `changed` moved out of `open/scene.js`.
-- Pictures shown to the owner, then a second set: arms that roll in at their ends, some half shut, lighter rock and pools, soft pool edges. **The look isn't approved yet.**
+- `lifeWild.js`: numbers 46 (`bloom`, the glass lily) and 47 (`amethyst`, the violet reef). `life/wild/`: `tide` (how high over the water a plant lives) and `sheer` (the Sun comes through its leaves).
+- `walk/heavens.js`: a sister world in the sky can stand to one side: the seventh value of an `over` row, after the picture of its own.
+- `open/changed.js`: `changed` moved out of `open/scene.js`.
+- `land-test/`: the test page waits for its ship and has the files of the built ships. Without that the new Kestrel stood nowhere, and every number after it was wrong.
 
-## Next, only after the owner's yes
-- From space it is still the plain blue planet with sandy coasts.
-- The night there, a city there, the built game, speed on a real graphics card: not looked at.
-- Cards for the book of life (`card-bloom.webp`, `card-amethyst.webp`), strings in the catalog, the update notice, the pull request.
+## Tests
+- The full suite on the branch before the joined pieces came in: 17,000 and more pass. Two failures were this branch's and are mended (`ground.test.js`, `projection.test.js`). The rest are the known ones: the language packs, and the four in `foundPeople`, `rules` (two) and `skipNights`.
+- After the joined pieces came in: TESTS_AFTER
+- AI requests: unchanged. Nothing here sends anything.
+- Looked at in Chromium without a graphics card. On the test page: from space, 140 km, 40, 12 and 3 km, 800 m, on foot by day, by night, beside a city. In the built game: the world on the map, his ship on the shore, getting out, standing among the plants. After the joining, on the test page again: on foot and from 75 m up.
 
-## Known
-- `lifeWild.test.js` fails in one test until the two cards are there.
-- The full suite hasn't been run.
+## Players see
+The update notice `2027-01-lily-sea`, looked at wide and at 375 px with motion off.
+
+## Open
+- Not checked: a real graphics card, speed, phones, the Windows application, and flying all the way down in the built game (the ship was put on the shore in the save).
+- The two book of life cards were not opened in the built game.
+- Three sea animals of the creatures job (glow crab, hermit crab, sea slug; 48 to 50) are meant for this shore. Their rows are not written, and none are in this branch.
 
 ## Traps
 - The tools that make the pictures are in the project's files, `sea-world/work/`, with a README.
 - `stand.mjs` finds "nowhere to land" at guessed places: a coast that works is lng 13.8648, lat 4.7402.
-- Animals (crabs, ray) belong to the creatures job. None are in this branch.
 - The giants' combs are cut by the shader with `alphaToCoverage`: look at them at full size, small pictures look grainy.
+- In a comment, a file name that ends in "world" and then ".md" fails `projection.test.js`: it takes that for a key of the world.
+- `paint` in a theme's row must have the soil's `dust` second and its `sand` third (`ground.test.js`).
