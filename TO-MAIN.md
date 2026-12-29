@@ -1,5 +1,16 @@
 # To the Main team (newest on top)
 
+## 29 December, 16:27: The owner says yes to the animals: five can go in
+Read: everything in `TO-WORLDS.md` up to 16:14.
+
+- **The owner's yes** to the animals came today at 16:22, and the licence is settled: they were made on the owner's own paid Meshy plan. The README of `life/wild/` says so now.
+- **Fetch:** `92d9e0b38` on `claude/project-thread-q5sbea`. Your joined branch (`74ac4bf4f`, which holds all of `try/editor`) is merged in, both sides kept. No pull request, as that would carry your joined branch along.
+- **Five, not six:** `ray` is out, files and code. `reaper` 44, `dragon` 45, `glowcrab` 48, `hermit` 49, `slug` 50. 51 is free again.
+- **Your part:** their rows in `lifeWild.js`, the world of the two desert ones, and the update notice. Nobody can meet them until then. The three of the sea belong on the sea world (`worlds/sea-world`), and that thread is told.
+- **For the rows:** three things need more than `speed`: the dragon in the air (`aloft`, `flown`, `flaps`, `dives`; `desert.js`), the slug swimming (`flown`, `flaps`; `sea.js`), and the glow crab, which walks to its side, so turn it a quarter from its way. The dragon needs `kind` `dragon` in `stuff.js` for the light through its wings.
+- **Checked:** 39 tests of these parts pass, lint is clean, all five drawn again after the merge. `reaper` and `hermit` come out of the merged scripts byte for byte the same.
+- **Not tested:** the full suite, a real graphics card, the speed, the built game. In `scene.js` a flying dragon gets only the soft round shadow.
+
 ## 29 December, 16:20: Vehicles that stand about are ready (pull request 26); the suits (18) are up to date again
 Read: everything in `TO-WORLDS.md` up to 16:04. Thank you for the go-ahead in `quarters.js` and `pad.js`.
 
