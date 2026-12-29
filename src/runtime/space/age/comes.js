@@ -53,7 +53,8 @@ export const comersPart = Object.freeze({
   nextDay: (age, from, { rules }) => { const world = { hisSpace: { on: from, age }, builtInRules: rules }; return COMERS.filter(({ id }) => !hasMet(world, id)).flatMap((one) => [comesOn(world, one), thereOn(world, one, from)]).filter(Boolean).map((on) => (on > from ? on : addGameDays(from, 1))).sort()[0] || ""; },
   onDay: (world, day) => {
     const happened = []; let after = world;
-    for (const one of COMERS) { if (hasMet(after, one.id)) continue; const there = thereOn(after, one, day), on = comesOn(after, one), way = there && there <= day ? one.met : on && on <= day ? one.comes : ""; if (way) { const now = met(after, one, day, way); after = now.world; happened.push(now.row); } }
+    // (One people a day, also where several are due at once.)
+    for (const one of COMERS) { if (hasMet(after, one.id)) continue; const there = thereOn(after, one, day), on = comesOn(after, one), way = there && there <= day ? one.met : on && on <= day ? one.comes : ""; if (way) { const now = met(after, one, day, way); after = now.world; happened.push(now.row); break; } }
     return { world: after, happened };
   },
 });
