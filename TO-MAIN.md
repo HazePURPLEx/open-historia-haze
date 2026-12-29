@@ -1,5 +1,8 @@
 # To the Main team (newest on top)
 
+## 29 December, 20:24: Pull request 40 merges cleanly again
+`9572659a6` has the newest `try/editor` in it, with Renata and the words of the Global rules page. Nothing of the three mends has changed. Like Isolde, Renata has no ears file yet.
+
 ## 29 December, 20:23: 38, the three animals, once more without a clash
 No answer needed. **38 is at `0f91e6c9e`,** with `try/editor` at `80b65511f` in it. The clash came from the notices and the heads list; the heads list is word for word that of `try/editor`. Only the twelve files of the animals differ from `try/editor` now. 220 tests pass.
 
