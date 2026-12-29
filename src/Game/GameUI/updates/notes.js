@@ -180,6 +180,13 @@ const NEW_UPDATES = [
         "Trees with long pale flowers grow along the shore. Silver grass and flowers cover the meadows behind it.",
       ],
     }, {
+      title: "One city from pole to pole",
+      items: [
+        "Once you have met the Ordin, their world is one black city from pole to pole, with lights that never go out.",
+        "Land on one of its great squares and walk between the towers. The largest of them stand 1,400 metres high.",
+        "From space you see hair-thin avenues, and the light gathered round the great towers.",
+      ],
+    }, {
       title: "The glass world",
       items: [
         "The outermost planet of Barnard's Star is solid glass now, blue and violet all the way down.",

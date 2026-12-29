@@ -38,6 +38,15 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 - `src/Game/Space/open/mossy.js`: moss and the gravel of the shore. `walk/weepers.js`: the trees, from the owner's model, CC0 (`scripts/space-age/velune/wisteria.py` and `core.py`, then `life/wild/pack.py`). `walk/meadow.js`: silver grass and standing flowers in uneven patches, in place of the ordinary grass.
 - The landing place, "The green shore" (92.4, -53), lies 27 m from the water; the town's middle hangs 620 m away.
 
+**The Ordin's, Belux III, `p:r235-8:3`: "One city from pole to pole, with its lights in perfect lines."** Built, and the owner has said yes to the look, on the ground and from space.
+
+- One idea: black stone and dark metal under a high grey cover of cloud, and only thin straight lines of cold light shine.
+- `src/runtime/space/age/ordinHome.js`: which world. Its row in `worldThemes.js` has the key `streets`.
+- `src/Game/Space/open/streets.js`: one net of blocks, 125 m from one to the next, that begins again every 5 km: a great square, two avenues, a great tower. `lotOf` says what lies where; the pavement and its lines are drawn by `STREETS`. The ground is level all over (`open/height.js`).
+- `src/Game/Space/walk/blocks.js`: the towers, from the Ordin's own city (`walk/kept/`), whole near by, then in their largest parts, then as two boxes. 11 km out they sink into the pattern of the ground.
+- From space (`world/homesGl.js`, look 11): districts of every size, avenues of which only some are lit, windows as fine as the screen can show, light round the great towers. The old look was sand coloured close by, because the width of a road was given the wrong way round.
+- `land/way.js`: a ship goes round what stands there up to 1,500 m instead of 700 m, as the great towers are 1,400 m high.
+
 ## Tested
 - `open/canyons.test.js`: level ground within 1.5 km of 60 places all round the world, canyons near each of them, layers that never fall back. The ground there is worked out no slower than an ordinary one.
 - `open/shell.test.js`: a third of the places and more are level enough to stand on, plates and inner deck; the net meets itself; every rib stands on its hub from wherever one looks.
@@ -47,6 +56,7 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 - In the built game (Chromium, no graphics card), in a game of the year 2066 made by `long-game.mjs` with the Hurn met: from the map into the ship, down through the air from 560 km up, landed on a canyon's floor, and got out. (Where the ground rises behind the ship, the view from behind it stands higher and shows little of the ship. `land/scene.js` `chase` does that on every world.)
 - In the built game, in a game of 2066 with the Ouranth met and the ship standing on the shell: got out, walked about, climbed in, lifted off to 90 metres; the sky stays black.
 - The update notice, the pages of all four, on the desktop and at phone width.
+- `open/streets.test.js`: the first landing place is free, the world is level and dry, every block has streets round it, nobody ends up inside a tower.
 - `open/mere.test.js`: the lake, its islands and its shore. `open/homeLand.test.js`: all four keep their own land round the landing place.
 - In the built game, in a game of 2066 with the Velune met and the ship standing on the green shore: got out, walked by the lake, climbed in, lifted off to above the trees.
 
@@ -62,7 +72,7 @@ A real graphics card; how fast it runs there; the night there. The canyons are t
 6. `land-test`: `stand.mjs` takes `home`, and `build.mjs` copies the photographs of the ground too.
 
 ## Next
-1. The Ordin's streets and towers (it needs their city's code), a picture for the owner first. Then the Naiun's lights under the sea; then the thirty young peoples', in the order of `YOUNG_HOMES`.
+1. The Ordin's: the built game and its pull request (after the one of their city, whose code it uses). Then the Naiun's lights under the sea; then the thirty young peoples', in the order of `YOUNG_HOMES`.
 2. Each world, once it has its yes, adds its lines to the update notice `2027-01-glass-world` (`notes.js`), where the main team keeps the new worlds, as long as that has not reached players.
 
 ## Traps
