@@ -19,9 +19,9 @@ export const builder = () => {
   const pos = [], nor = [], tint = [], stuff = [], index = [], holds = [];
   const point = (x, y, z, nx, ny, nz, c, kind, luck, u, v) => { pos.push(x, y, z); nor.push(nx, ny, nz); tint.push(c.r, c.g, c.b); stuff.push(kind, luck, u, v); return pos.length / 3 - 1; };
   const make = {
-    /** Walls round `line` from y0 up to y1. Round corners are smooth and sharp ones sharp. `inside`: seen from within. */
-    walls(line, y0, y1, kind, hex, { luck = 0, inside = false, open = false } = {}) {
-      if (!inside && !open && y0 < 0.5 && y1 > 1.9) holds.push(line); const c = rgb(hex), many = line.length, face = (n) => { const [ax, az] = line[n], [bx, bz] = line[(n + 1) % many], l = Math.hypot(bx - ax, bz - az) || 1; return [(bz - az) / l, -(bx - ax) / l, l]; };
+    /** Walls round `line` from y0 up to y1. Round corners are smooth and sharp ones sharp. `inside`: seen from within. `open`: not closed, and then `whole` is the line nobody can stand inside of. */
+    walls(line, y0, y1, kind, hex, { luck = 0, inside = false, open = false, whole = null } = {}) {
+      if (whole) holds.push(whole); else if (!inside && !open && y0 < 0.5 && y1 > 1.9) holds.push(line); const c = rgb(hex), many = line.length, face = (n) => { const [ax, az] = line[n], [bx, bz] = line[(n + 1) % many], l = Math.hypot(bx - ax, bz - az) || 1; return [(bz - az) / l, -(bx - ax) / l, l]; };
       const faces = line.map((_, n) => face(n)), sign = inside ? -1 : 1; let u = 0;
       for (let n = 0; n < many - (open ? 1 : 0); n += 1) {
         const [nx, nz, long] = faces[n], before = faces[(n + many - 1) % many], after = faces[(n + 1) % many], soft = (o) => { if (o[0] * nx + o[1] * nz < 0.75) return [nx * sign, nz * sign]; const x = o[0] + nx, z = o[1] + nz, l = Math.hypot(x, z); return [(x / l) * sign, (z / l) * sign]; };

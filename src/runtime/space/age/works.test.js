@@ -74,7 +74,8 @@ test("a long skip and a day at a time come to the same, and the AI is told nothi
 test("one that is finished is told before any city, and the galaxy's Advisor hears nothing of it", () => {
   const now = run(near(world(), "lighthouse", `r${ONE}`), DAY, 40), after = on(now); assert.equal(told(now, "work").length, 1);
   const city = withAge(now, (age) => ({ told: [...age.told, { on: after, what: "stage", id: "colony-1", place: "moon", stage: "world", says: "Home has become a world" }] }));
-  assert.equal(bigFirst(city, { from: DAY, to: after })[0].what, "work");
+  // (The Hurn come in these days too, and a people he meets is told before either.)
+  assert.equal(bigFirst(city, { from: DAY, to: after }).find(({ what }) => what !== "visit").what, "work");
   const sheet = sheetOf(now, HIM, after); assert.ok(sheet); for (const { name } of WORKS) assert.ok(!sheet.includes(name), name);
 });
 

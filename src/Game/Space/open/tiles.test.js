@@ -1,6 +1,7 @@
 /*! Open Historia — tests of a world's ground in pieces © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { pavedAt } from "./height.js";
 import { choose, cutsOf, leftBehind } from "./tiles.js";
 
 const radius = 1737000, cuts = cutsOf(radius), RAD = Math.PI / 180, KEEP = 900;
@@ -15,4 +16,9 @@ test("however long he flies low, the ground under him never goes coarse again", 
     for (const name of leftBehind([...used], now, KEEP)) used.delete(name); most = Math.max(most, used.size);
   }
   assert.ok(most < 2500, `${most} pieces kept`);
+});
+
+test("a city never stands beside a wall of water: where the world's sea would lie over it, both are one water", () => {
+  assert.equal(pavedAt(-4000, -3257, -82) - 82, -3257); assert.equal(pavedAt(-3240, -3257, -82) - 82, -3257); assert.equal(pavedAt(-2739, -3257, -82), -2739);
+  assert.equal(pavedAt(-4000, -3257, -803), -3257); assert.equal(pavedAt(120, -1e9, -803), 120);
 });

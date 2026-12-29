@@ -29,8 +29,9 @@ export const createSolid = () => {
     line, taken: (x, z) => taken(Math.floor(x / CELL), Math.floor(z / CELL)), get size() { return tiles.size * TILE * TILE; },
     /** A round thing: a trunk, a leg, somebody standing there. */
     post(x, z, r, top = 1e9) { for (let i = Math.floor((x - r) / WIDER); i <= Math.floor((x + r) / WIDER); i += 1) for (let j = Math.floor((z - r) / WIDER); j <= Math.floor((z + r) / WIDER); j += 1) rise(i, j, between(WIDER, top)); const many = Math.max(6, Math.ceil((r * 6.3) / CELL)); for (let n = 0; n < many; n += 1) { const a = (n / many) * Math.PI * 2, b = ((n + 1) / many) * Math.PI * 2; line(x + Math.cos(a) * r, z + Math.sin(a) * r, x + Math.cos(b) * r, z + Math.sin(b) * r); } return made; },
-    /** All that lies within a closed line, so that nobody is ever set down inside a house. (Every second square is enough to be noticed.) */
+    /** A closed line and all that lies within it, so that nobody is ever set down inside a house. (Every second square is enough to be noticed.) */
     full(outline) {
+      outline.forEach(([ax, az], n) => line(ax, az, ...outline[(n + 1) % outline.length]));
       const zs = outline.map((p) => p[1]), step = CELL * 2;
       for (let z = Math.min(...zs) + step; z < Math.max(...zs); z += step) { const cuts = outline.flatMap(([ax, az], n) => { const [bx, bz] = outline[(n + 1) % outline.length]; return az > z !== bz > z ? [ax + ((bx - ax) * (z - az)) / (bz - az)] : []; }).sort((a, b) => a - b); for (let n = 1; n < cuts.length; n += 2) for (let x = cuts[n - 1] + step; x < cuts[n]; x += step) mark(Math.floor(x / CELL), Math.floor(z / CELL)); }
       return made;

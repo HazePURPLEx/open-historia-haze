@@ -4,6 +4,7 @@
 // and the ice at the poles all follow from the numbers. The recipe is docs/integration/space-age/look/globe.c, that of the film he was shown.
 // createGlobe(canvas) throws where there is no WebGL 2; worldSkin.js draws the same world without it.
 import { oddParts } from "./exoticGl.js";
+import { growsOf } from "./worldLook.js";
 
 export const NOISE = `
 float hs(ivec3 p){uint n=uint(p.x)*374761393u+uint(p.y)*668265263u+uint(p.z)*2246822519u;n=(n^(n>>13))*1274126177u;return float((n^(n>>16))&0xffffffu)/16777216.;}
@@ -12,13 +13,13 @@ return mix(mix(mix(hs(i),hs(i+ivec3(1,0,0)),f.x),mix(hs(i+ivec3(0,1,0)),hs(i+ive
 float fbm(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o;i++){s+=a*n3(p);t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}`;
 const fragmentOf = (odd) => `#version 300 es
 precision highp float;precision highp int;
-uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof;uniform vec3 veilColour,seaTint;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec3 before;uniform vec4 towns[8];uniform int townCount;out vec4 done;
+uniform sampler2D heights,rivers,clouds,base;uniform vec2 size,middle;uniform float R,lon,tilt,air,warm,wat,life,drift,sea,merc,veil,roof,mud;uniform vec3 veilColour,seaTint,grows[4],tinge;uniform float grain,frost;uniform vec4 pits[16];uniform int pitCount;uniform vec3 before;uniform vec4 towns[8];uniform int townCount;out vec4 done;
 const float PI=3.14159265,EYE=1e9;uniform vec3 SUN;
 #define st(a,b,v) smoothstep(a,b,v)
 ${NOISE}
 float down(float a,float b,float v){return 1.-smoothstep(b,a,v);}
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
-vec3 hex(int h){return lin(vec3(float((h>>16)&255),float((h>>8)&255),float(h&255))/255.);}
+vec3 hex(int h){return lin(vec3(float((h>>16)&255),float((h>>8)&255),float(h&255))/255.);}vec3 aired(vec3 c){return grows[0].g>0.?vec3(dot(c,vec3(.3,.45,.35)))*pow(tinge,vec3(4.)):c;}vec3 grows_(int n,int h){return grows[n].g>0.?grows[n]:hex(h);}
 vec3 tone(vec3 c){c=max(c,0.)*.8;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
 ${odd.head}
 float high(vec2 p){vec3 t=textureLod(heights,p,0.).rgb*255.;return -8000.+8.*(t.r*16.+t.g/17.);}
@@ -40,9 +41,9 @@ void main(){
     float v=merc>.5?clamp(.5-log(tan(PI/4.+clamp(la,-1.4748,1.4748)/2.))/(2.*PI),.0003,.9997):uv.y;vec4 own=textureLod(base,vec2(uv.x,v),0.);vec3 col=lin(own.rgb)*vec3(.92,.98,1.06);float glow=(1.-own.a)*1.275;
     // (A made world's map is a coarse one: close to, its ground has a grain of its own.)
     if(grain>0.)col*=1.+grain*((fbm(wp*140.,4)-.5)*1.1+(n1-.5)*.7);
-    float moist=clamp(ws*1.5+.44*(n2-.5)+.10*wat,0.,1.);col*=mix(1.,.66,st(.25,.8,moist)*st(.2,.6,wat));
+    float moist=clamp(ws*1.5+.44*(n2-.5)+.10*wat+.62*mud,0.,1.);col*=mix(1.,.66,st(.25,.8,moist)*st(.2,.6,wat));
     float ok=st(-7.,6.,temp)*st(.05,.42,moist+life*.33+(n1-.5)*.35)*down(9000.,3500.,hh),grow=st(0.,1.,life*1.45+(n2-.5)*.55-(1.-moist)*.95)*ok;
-    vec3 grass=mix(hex(0x8c8a4c),hex(0x6f8443),n2),g=mix(hex(0x85703f),grass,st(.12,.45,grow+(n1-.5)*.3));g=mix(g,mix(hex(0x37562f),hex(0x28482a),st(14.,26.,temp)),st(.42,.80,grow*mix(.7,1.15,moist)+(n1-.5)*.55));
+    vec3 grass=mix(grows_(1,0x8c8a4c),grows_(1,0x6f8443),n2),g=mix(grows_(0,0x85703f),grass,st(.12,.45,grow+(n1-.5)*.3));g=mix(g,mix(grows_(2,0x37562f),grows_(2,0x28482a),st(14.,26.,temp)),st(.42,.80,grow*mix(.7,1.15,moist)+(n1-.5)*.55));
     col=mix(col,g*(.75+.5*n1),st(0.,.42,grow));
     if(rv>0.&&lkOn>0.)col=mix(col,vec3(.03,.11,.15),st(.10,.6,rv)*lkOn*.85*st(-10.,-2.,temp));
     float snow=down(-9.,-20.,temp+(n1-.5)*14.+(n2-.5)*10.)*st(.10,.32,air)*st(.08,.30,wat)*mix(.65,1.,down(-14.,-26.,temp));col=mix(col,vec3(.84,.89,.94),snow*.94);
@@ -52,7 +53,7 @@ void main(){
     if(frost>0.)col=mix(col,mix(vec3(.60,.71,.80),vec3(.86,.91,.95),n1),frost*(.90-.45*st(.35,.75,n2)-.5*min(1.,abs(dx+dy)/2600.)));
     float ex=5.5,shine=0.;
     if(isSea||isLake){float d=isSea?sea-hh:lk;vec3 wc=mix(mix(hex(0x3c9a9e),hex(0x0f5478),st(20.,520.,d)),hex(0x062a4e),st(420.,2600.,d))*seaTint*(.86+.28*n2);float ice=down(-5.,-13.,temp+(n1-.5)*13.);col=mix(wc,mix(vec3(.62,.76,.84),vec3(.88,.92,.95),n1),ice);shine=1.-ice;ex=.12+ice*.8;}
-    else if(hh<sea+110.&&wat>.15)col=mix(col,hex(0xc9b083),.55*(1.-(hh-sea)/110.));
+    else if(hh<sea+110.&&wat>.15)col=mix(col,grows_(3,0xc9b083),.55*(1.-(hh-sea)/110.));
     float cap=mix(80.5,84.5,warm)+(n2-.5)*7.,k=st(cap,cap+1.6,abs(lad));col=mix(col,vec3(.88,.91,.94),k*(1.-.9*st(.55,.95,warm)));
     ${odd.ground}
     vec3 east=vec3(cos(turn),0.,-sin(turn)),n0=vec3(-sin(la)*sin(turn),cos(la),-sin(la)*cos(turn)),north=vec3(n0.x,n0.y*ct-n0.z*sn,n0.y*sn+n0.z*ct),e2=vec3(east.x,-east.z*sn,east.z*ct);
@@ -65,7 +66,7 @@ void main(){
     float dl=st(-.06,.28,mu);vec3 li=exp(-tau/(max(mu,0.)+.10))*1.25;
     o=col*(li*max(0.,ml)*st(-.05,.1,mu)*(1.-shd)+sky*(.012+.055*air)*dl);
     if(shine>0.){vec3 hv=normalize(SUN+vec3(0.,0.,1.)),wn=normalize(n+vec3((n1-.5)*.05,(n2-.5)*.05,0.));float q=max(0.,dot(wn,hv)),s=pow(q,260.)*.85+pow(q,26.)*.05;o+=li*s*shine*(1.-shd)*(1.-k1)*st(0.,.15,mu)+sky*pow(1.-z,4.)*.12*dl*shine*air;}
-    vec3 cw=li*.80*st(-.10,.75,mu+(cd-.62)*.8)*mix(.72,1.,st(th,th+.3,cd))+sky*.06*dl;o=mix(o,cw,k1);o=mix(o,cw,k2*(1.-k1));
+    vec3 cw=li*.80*st(-.10,.75,mu+(cd-.62)*.8)*mix(.72,1.,st(th,th+.3,cd))+sky*.06*dl;cw*=tinge;o=mix(o,cw,k1);o=mix(o,cw,k2*(1.-k1));
     ${odd.light}
     // Ground that is hot enough to shine by itself, brightest where it is thinnest.
     if(glow>.004)o+=mix(vec3(1.,.12,.01),vec3(1.,.62,.2),glow*(.55+.9*n1))*pow(glow,1.4)*(.55+1.1*n1)*2.4*(1.-k1*.7);
@@ -77,14 +78,14 @@ void main(){
     float dark=down(.10,-.10,mu);if(dark>0.){float lights=0.;for(int i=0;i<townCount;i++){float d=distance(wp,towns[i].xyz)/towns[i].w;if(d<1.)lights+=pow(1.-d,1.4)*(hs(ivec3(floor(wp*560.)))>.5?1.:.16)*st(.30,.62,fbm(wp*70.,3)+.35*(1.-d));}if(!isSea||isLake)o+=vec3(1.,.62,.26)*min(1.,lights)*dark*1.1*(1.-k1*.8);}
     // The air over it.
     float pv=1./(z+.11)-.55;vec3 ti=mix(tau,vec3(tau.y*.9,tau.y,tau.z*.62),bl),ab=1.-exp(-ti*pv*.40),sl=mix(vec3(1.25,.42,.16),vec3(1.1),st(-.06,.34,mu));
-    o=o*(1.-ab)+ab*mix(sky,vec3(.62,.78,1.),.55*bl*(1.-veil))*sl*st(-.18,.50,mu)*.85;
+    o=o*(1.-ab)+aired(ab*mix(sky,vec3(.62,.78,1.),.55*bl*(1.-veil)))*sl*st(-.18,.50,mu)*.85;
     whole=1.;o*=clamp((1.-r)*R+.2,0.,1.);
-  }else{float hgt=r-1.;if(hgt<.13){float mu=dot(p,SUN.xy)/r,d=exp(-hgt/.0085)*.9+exp(-hgt/.022)*.10;vec3 ab=1.-exp(-tau*8.*d),sl=mix(vec3(1.25,.42,.16),vec3(1.1),st(-.30,.10,mu));o=ab*sky*sl*st(-.45,.45,mu)*.95*(1.-st(.08,.13,hgt));}}
+  }else{float hgt=r-1.;if(hgt<.13){float mu=dot(p,SUN.xy)/r,d=exp(-hgt/.0085)*.9+exp(-hgt/.022)*.10;vec3 ab=1.-exp(-tau*8.*d),sl=mix(vec3(1.25,.42,.16),vec3(1.1),st(-.30,.10,mu));o=aired(ab*sky)*sl*st(-.45,.45,mu)*.95*(1.-st(.08,.13,hgt));}}
   ${odd.end}
   vec3 c=tone(o);done=vec4(c,max(whole*clamp((1.-r)*R+.5,0.,1.),max(c.r,max(c.g,c.b))));
 }`;
 const VERTEX = "#version 300 es\nin vec2 at;void main(){gl_Position=vec4(at,0.,1.);}";
-const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "roof", "grain", "frost"];
+const PLAIN = ["R", "lon", "tilt", "air", "warm", "wat", "life", "drift", "sea", "merc", "veil", "roof", "grain", "frost", "mud"];
 
 const LIT = [-.62, .34, .71].map((v) => v / Math.hypot(.62, .34, .71));
 
@@ -95,7 +96,7 @@ export const createGlobe = (canvas) => {
   const programOf = (odd) => {
     const parts = oddParts(odd), program = gl.createProgram(); gl.attachShader(program, vertex); gl.attachShader(program, made(gl.FRAGMENT_SHADER, fragmentOf(parts))); gl.bindAttribLocation(program, 0, "at"); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "a shader failed");
     gl.useProgram(program); MAPS.forEach((name, n) => gl.uniform1i(gl.getUniformLocation(program, name), n));
-    return { program, reach: parts.reach, spot: Object.fromEntries([...PLAIN, "size", "middle", "SUN", "before", "veilColour", "seaTint", "towns", "townCount", "pits", "pitCount"].map((name) => [name, gl.getUniformLocation(program, name)])) };
+    return { program, reach: parts.reach, spot: Object.fromEntries([...PLAIN, "size", "middle", "SUN", "before", "veilColour", "seaTint", "grows", "tinge", "towns", "townCount", "pits", "pitCount"].map((name) => [name, gl.getUniformLocation(program, name)])) };
   };
   // (One for every world, and one more for each exotic kind once one of it is looked at: exoticGl.js.)
   const programs = new Map([[0, programOf(0)]]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
@@ -117,7 +118,7 @@ export const createGlobe = (canvas) => {
       gl.viewport(0, 0, width, height); gl.uniform3fv(spot.SUN, look.sun || LIT); gl.uniform3fv(spot.before, look.before || [0, 0, 0]);
       const reach = look.R * far + 2; gl.disable(gl.SCISSOR_TEST); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT); gl.enable(gl.SCISSOR_TEST); gl.scissor(Math.max(0, Math.floor(look.x - reach)), Math.max(0, Math.floor(look.y - reach)), Math.ceil(reach * 2) + 2, Math.ceil(reach * 2) + 2);
       for (const name of PLAIN) gl.uniform1f(spot[name], all[name] || 0);
-      gl.uniform2f(spot.size, width, height); gl.uniform2f(spot.middle, look.x, look.y); gl.uniform3fv(spot.veilColour, look.veilColour || [0, 0, 0]); gl.uniform3fv(spot.seaTint, look.seaTint || [1, 1, 1]);
+      gl.uniform2f(spot.size, width, height); gl.uniform2f(spot.middle, look.x, look.y); gl.uniform3fv(spot.veilColour, look.veilColour || [0, 0, 0]); gl.uniform3fv(spot.seaTint, look.seaTint || [1, 1, 1]); gl.uniform3fv(spot.grows, growsOf(look.grows)); gl.uniform3fv(spot.tinge, look.tinge || [1, 1, 1]);
       const few = towns.slice(0, 8), flat = new Float32Array(32); few.forEach((one, n) => flat.set(one, n * 4)); gl.uniform4fv(spot.towns, flat); gl.uniform1i(spot.townCount, few.length); const struck = pits.slice(0, 16), dug = new Float32Array(64); struck.forEach((one, n) => dug.set(one, n * 4)); gl.uniform4fv(spot.pits, dug); gl.uniform1i(spot.pitCount, struck.length); gl.drawArrays(gl.TRIANGLES, 0, 3);
     },
     destroy: () => gl.getExtension("WEBGL_lose_context")?.loseContext(),

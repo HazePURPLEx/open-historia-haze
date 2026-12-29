@@ -6,10 +6,10 @@ import { partsOf } from "./parts.js";
 
 /** How bright the fire is after so many seconds, about 1: three slow waves that never meet the same way, so it lives and doesn't blink. */
 export const fireAt = (seconds) => 1 + 0.16 * Math.sin(seconds * 2.3) + 0.1 * Math.sin(seconds * 5.9 + 1.3) + 0.06 * Math.sin(seconds * 11.7 + 0.4);
-/** `await createPower()`: { group, size: [across, high, deep] in metres, body (what one walks against), step(seconds since the start), dispose() }. `lamp`: whether its fire lights what stands before it; `calm`: it burns evenly (Reduce motion). */
-export const createPower = async ({ lamp = true, calm = false } = {}) => {
+/** `await createPower()`: { group, size: [across, high, deep] in metres, body (what one walks against), step(seconds since the start), dispose() }. `lamp`: whether its fire lights what stands before it; `calm`: it burns evenly (Reduce motion); `bright`: how much of its glow it has. */
+export const createPower = async ({ lamp = true, calm = false, bright = 1 } = {}) => {
   const power = await partsOf("power"), group = new Group(), black = power.stuff(), fire = power.stuff(), body = new Mesh(power.shape("power-core"), black), burns = new Mesh(power.shape("power-fire"), fire);
   black.emissive.setScalar(0); Object.assign(fire, { metalness: 0, metalnessMap: null, roughnessMap: null, normalMap: null }); fire.color.setScalar(0.35); fire.emissive.setRGB(1, 0.72, 0.4); body.castShadow = body.receiveShadow = true; group.add(body, burns); const light = lamp ? new PointLight(new Color(1, 0.5, 0.12), 1, 12, 2) : null; if (light) { light.position.set(0, 2.5, 1.9); group.add(light); }
-  const step = (seconds) => { const k = calm ? 1 : fireAt(seconds); fire.emissiveIntensity = 1.15 * k; if (light) light.intensity = 5 * k; }; step(0);
+  const step = (seconds) => { const k = calm ? 1 : fireAt(seconds); fire.emissiveIntensity = 1.15 * k * bright; if (light) light.intensity = 5 * k * bright; }; step(0);
   return { group, size: power.get("power-core").size, body, step, dispose() { black.dispose(); fire.dispose(); light?.dispose(); group.removeFromParent(); } };
 };

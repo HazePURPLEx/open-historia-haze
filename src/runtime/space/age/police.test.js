@@ -8,7 +8,7 @@ import { himOn, withHim } from "./him.js";
 import { holdOf, withLoaded } from "./hold.js";
 import { jobBy, jobsAt, jobsOf, withJobFlown, withJobTaken } from "./jobs.js";
 import { partsOf } from "./parts.js";
-import { policeAt, withCome, withDocked, withSearched } from "./police.js";
+import { policeAt, withCome, withDocked, withSearched, searchedOn } from "./police.js";
 import { ageOf } from "./record.js";
 import { letsIn } from "./stations.js";
 import { pricesOn, withPricePaid, withPriceSet } from "./wanted.js";
@@ -31,7 +31,7 @@ test("police take what is banned there, and nothing else: no ship, no money, no 
   const now = loaded(loaded(world()), { key: "metals", many: 3 }), { world: next, found, problem } = withDocked(now, "s1", when, ME);
   assert.equal(problem, undefined); assert.equal(found.length, 2); assert.match(found[0], /Redwater.*4 loads of/); assert.match(found[1], /The Ring Company put a price on your head, £2\.5m$/); assert.doesNotMatch(found.join(), /undefined|other:/);
   assert.deepEqual(holdOf(next).map(({ key, many }) => [key, many]), [["metals", 3]]); assert.equal(fortuneOf(next, ME), 1e8); assert.equal(ageOf(next).pilot.ships.length, 1); assert.equal(himOn(next, DAY).at, "s1");
-  assert.equal(price(next), 2.5e6);
+  assert.equal(price(next), 2.5e6); assert.ok(searchedOn(next, "s1", DAY)); assert.ok(!searchedOn(next, "s2", DAY)); assert.ok(!searchedOn(next, "s1", "2100-01-01")); assert.ok(!searchedOn(now, "s1", DAY));
 });
 test("nobody is searched with nothing to find, at a place without a law, at a band's or at the player's own", () => {
   assert.equal(withDocked(world(), "s1", when, ME).found, null); for (const at of ["s3", "s4"]) { assert.equal(policeAt(loaded(world()), at, DAY), null); assert.equal(holdOf(withDocked(loaded(world()), at, when, ME).world).length, 1); }

@@ -27,6 +27,7 @@ test("the AI is told who she is, where the ship is and who is aboard, and that s
 test("talking to her never makes a person of her", () => {
   const said = { from: "player", text: "Who is hurt?", date: DAY, round: 1 }, talked = (extra) => syncPeople({ ...game(), phone: { threads: [{ id: "t1", author: "Vesper", role: "Your ship's computer", messages: [said, { ...said, from: "them", text: "Nobody." }], readTo: 2, ...extra }] } }, { date: DAY });
   const world = talked({ robot: SHIP_COMPUTER }); assert.ok(isComputer(world, "Vesper")); assert.deepEqual(world.circle.people, []); assert.equal(world.phone.threads[0].author, "Vesper"); assert.ok(isComputer(withComputerNamed(world, "Ada", when).world, "Ada"));
+  const renamed = withComputerNamed(world, "Ada", when).world, back = syncPeople({ ...renamed, hisSpace: world.hisSpace }, { date: DAY }); assert.equal(back.phone.threads[0].author, "Vesper", "taking the name back brings their talk along");
   assert.equal(talked({}).circle.people.length, 1, "without its mark it would be somebody he met");
 });
 test("what they say to each other goes into no other request", () => {
