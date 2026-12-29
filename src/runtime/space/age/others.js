@@ -20,14 +20,14 @@ import { ageOf, withAge } from "./record.js";
 export const POWERS = Object.freeze({
   liss: Object.freeze({ name: "The Liss", word: "The peaceful union", colour: "#4f9fb5", light: "#bfe6f1" }),
   hurn: Object.freeze({ name: "The Hurn", word: "Five houses, one throne", colour: "#b5502f", light: "#ffc4a8" }),
-  kessari: Object.freeze({ name: "The Kessari", word: "A hundred shares, all for sale", colour: "#c08a3e" }),
+  kessari: Object.freeze({ name: "The Kessari", word: "A hundred shares, all for sale", colour: "#c08a3e", light: "#f2d9a6" }),
   ennu: Object.freeze({ name: "The Ennu", word: "All of them, or nobody", colour: "#8f9aa3" }),
-  green: Object.freeze({ name: "The green Liss", word: "A queen for as long as the wood is well", colour: "#5d9a5b" }),
+  green: Object.freeze({ name: "The green Liss", word: "A queen for as long as the wood is well", colour: "#5d9a5b", light: "#c3e6bf" }),
   violet: Object.freeze({ name: "The violet Liss", word: "A captain for as long as the ships follow", colour: "#7d8fb0" }),
   velune: Object.freeze({ name: "The Velune", word: "Whoever shines brightest tonight", colour: "#d9c48f" }),
   naiun: Object.freeze({ name: "The Naiun", word: "A marriage, and both must say yes", colour: "#3f7f95" }),
-  ordin: Object.freeze({ name: "The Ordin", word: "No ruler, only a sum", colour: "#a3a9ab" }),
-  thrum: Object.freeze({ name: "The Thrum", word: "One mind, one hunger", colour: "#8c2f2a" }),
+  ordin: Object.freeze({ name: "The Ordin", word: "No ruler, only a sum", colour: "#a3a9ab", light: "#e2e6e8" }),
+  thrum: Object.freeze({ name: "The Thrum", word: "One mind, one hunger", colour: "#8c2f2a", light: "#f0a59f" }),
   orrukai: Object.freeze({ name: "The Orrukai", word: "The contract is the state", colour: "#8b7a55" }),
   ouranth: Object.freeze({ name: "The Ouranth", word: "The one who is awake", colour: "#d8b04a" }),
 });

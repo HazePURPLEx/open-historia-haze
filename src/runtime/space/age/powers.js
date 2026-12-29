@@ -16,20 +16,21 @@
 import { changesOf } from "../../rules/builtIn.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { regionName } from "./galaxy.js";
+import { answerFor } from "./governments.js";
 import { hasMet, monthsOn, othersOf } from "./others.js";
 import { ageOf, told, withAge } from "./record.js";
 import { answerOf, atWar, mindOf, pairOf, treatyOf, warOf } from "./powerMinds.js";
 import { beginsWith, closedRegions, GOOD_NAMES, POWER_IDS, POWER_ROWS } from "./powerRows.js";
 import { keepsOf, monthsOf, needsOf, nextRegion, priceOf, regionsOfPower, shipsOfPower, withBuilt, withMonth } from "./powerGoods.js";
 import { ruleOf, throwOf, withVoiceMark } from "./rule.js";
-import { ends, sidesOf, starName, whySaid, withFight, withFights, withWarMonth, withWarnings, wouldFight } from "./powerWars.js";
+import { ends, frontOf, sidesOf, starName, whySaid, withFight, withFights, withWarMonth, withWarnings, wouldFight } from "./powerWars.js";
 
 // --- Its numbers -------------------------------------------------------------------------------------------------------------------------------------------------------
-const DIALS = { year: "year", road: "road", treatyRoad: "treaty-road", holds: "holds", turns: "turns", bad: "bad", badLess: "bad-less", burns: "burns", shipTakes: "ship-metal", builds: "builds", spreads: "spreads", treaty: "treaty", trades: "trades", hungry: "hungry", border: "border", wants: "wants", from: "from", votes: "votes", warVotes: "war-votes", minds: "minds", sworn: "sworn", lasts: "lasts", affair: "affair", affairWorth: "affair-worth", affairYears: "affair-years", ended: "ended", notice: "notice", calms: "calms", dares: "dares", reach: "reach", attacked: "attacked", taken: "taken", remembers: "remembers", sends: "sends", way: "way", waits: "waits", rests: "rests", atHome: "at-home", gives: "gives", longest: "longest", truce: "truce", shame: "shame", glory: "glory", counts: "counts" };
+const DIALS = { year: "year", front: "front", road: "road", treatyRoad: "treaty-road", holds: "holds", turns: "turns", bad: "bad", badLess: "bad-less", burns: "burns", shipTakes: "ship-metal", builds: "builds", spreads: "spreads", treaty: "treaty", trades: "trades", hungry: "hungry", border: "border", wants: "wants", from: "from", votes: "votes", warVotes: "war-votes", minds: "minds", sworn: "sworn", lasts: "lasts", affair: "affair", affairWorth: "affair-worth", affairYears: "affair-years", ended: "ended", notice: "notice", calms: "calms", dares: "dares", reach: "reach", attacked: "attacked", taken: "taken", remembers: "remembers", sends: "sends", way: "way", waits: "waits", rests: "rests", atHome: "at-home", gives: "gives", longest: "longest", truce: "truce", shame: "shame", glory: "glory", counts: "counts" };
 const kept = new Map();
 /** The same object for the same numbers. */
 export const powerDials = (world) => {
-  const changes = changesOf(world), key = Object.keys(changes).filter((id) => id.startsWith("o-far-")).sort().map((id) => `${id}=${changes[id]}`).join("|");
+  const changes = changesOf(world), key = Object.keys(changes).filter((id) => /^o-(far|gov|young-year|kessari|green|ordin)/.test(id)).sort().map((id) => `${id}=${changes[id]}`).join("|");
   if (!kept.has(key)) { if (kept.size > 20) kept.clear(); const all = Object.fromEntries(Object.entries(DIALS).map(([name, id]) => [name, ruleNumber(world, `o-far-${id}`)])); kept.set(key, Object.freeze({ ...all, atHome: 1 + all.atHome / 100, key })); }
   return kept.get(key);
 };
@@ -37,15 +38,15 @@ export const powerDials = (world) => {
 // --- How it stood as it began, and from one day to another ------------------------------------------------------------------------------------------------------
 const list = (value) => (Array.isArray(value) ? value : []), first = (date) => `${date.slice(0, -2)}01`, nextFirst = (date) => monthsOn(date, 1);
 const begins = (dials, seed = "") => {
-  const who = {}; for (const id of POWER_IDS) { const now = { parts: Object.fromEntries(Object.entries(beginsWith()[id]).map(([part, regions]) => [part, { regions: [...regions], ships: 0 }])), store: {}, short: {} }; for (const part of Object.keys(now.parts)) now.parts[part].ships = keepsOf(id, now, part); const needs = needsOf(now, dials); for (const good of Object.keys(needs)) now.store[good] = Math.round(needs[good] * 6); who[id] = now; }
-  return { on: `${String(Math.max(1, dials.year)).padStart(4, "0")}-01-01`, seed, count: 0, who, sent: {}, deals: [], marks: [], truces: {}, warned: [], wars: [], fleets: [], past: [] };
+  const who = {}; for (const id of POWER_IDS) { const now = { parts: Object.fromEntries(Object.entries(beginsWith()[id]).map(([part, regions]) => [part, { regions: [...regions], ships: 0 }])), store: {}, short: {}, ...(POWER_ROWS[id].without ? { without: [...POWER_ROWS[id].without] } : {}) }; for (const part of Object.keys(now.parts)) now.parts[part].ships = keepsOf(id, now, part); const needs = needsOf(now, dials); for (const good of Object.keys(needs)) now.store[good] = Math.round(needs[good] * 6); who[id] = now; }
+  const state = { on: `${String(Math.max(1, dials.year)).padStart(4, "0")}-01-01`, seed, count: 0, who, sent: {}, deals: [], marks: [], truces: {}, warned: [], wars: [], fleets: [], past: [] }; for (const id of POWER_IDS) if (POWER_ROWS[id].front) state.wars.push(frontOf(state, id, state.on)); return state;
 };
 const pairs = (state) => { const ids = Object.keys(state.who); return ids.flatMap((a, n) => ids.slice(n + 1).map((b) => [a, b])); };
 const once = (state, date, dials, his, tell) => {
   const year = date.slice(0, 4), dice = (...words) => throwOf(state.seed, ...words, year);
   state.marks = state.marks.filter(({ till }) => till > date); for (const pair of Object.keys(state.truces)) if (state.truces[pair] <= date) delete state.truces[pair];
   for (const [a, b] of pairs(state)) {
-    const war = warOf(state, a, b), deal = treatyOf(state, a, b), short = [a, b].filter((id) => Object.keys(state.who[id].short).length); if (war) continue;
+    const war = warOf(state, a, b), deal = treatyOf(state, a, b), short = [a, b].filter((id) => Object.keys(state.who[id].short).length); if (war || [a, b].some((id) => POWER_ROWS[id].alone)) continue;
     // Something happens between them, good or bad, and one of them remembers it.
     if (dice("affair", a, b) * 100 < dials.affair && dials.affairYears) { const good = dice("good", a, b) < 0.45, [from, to] = dice("whom", a, b) < 0.5 ? [a, b] : [b, a]; state.marks.push({ from, to, kind: good ? "good" : "bad", worth: good ? dials.affairWorth : -dials.affairWorth, on: date, till: monthsOn(date, Math.round(dials.affairYears * 12)) }); tell("affair", { from, to, good }); }
     const minds = { [a]: mindOf(state, a, b, date, dials), [b]: mindOf(state, b, a, date, dials) }, ask = (id) => answerOf(state, id, "treaty", minds[id], year, dials);
@@ -71,11 +72,12 @@ const once = (state, date, dials, his, tell) => {
 };
 const nextOf = (state) => state.fleets.flatMap(({ meets }) => (meets && meets > state.on ? [meets] : [])).concat(nextFirst(state.on)).sort()[0];
 /** The working rows brought on to `to`. `his`: the regions his people are in; `tell(kind, what, day)` hears of everything. */
-const bringOn = (state, to, world, dials, his, tell = () => {}) => {
+const bringOn = (state, to, world, numbers, his, tell = () => {}) => {
+  const dials = { ...numbers, asks: (id, ask, year) => answerFor(id, ask, `${year}-01-01`, { world, seed: state.seed }) };
   for (let day = nextOf(state); day <= to; day = nextOf(state)) {
     state.on = day; const say = (kind, what) => tell(kind, what, day); withFights(state, world, day, dials, say);
     if (day.endsWith("-01")) {
-      withMonth(state, dials, new Set(state.wars.map(({ aim }) => aim)), (a, b) => (warOf(state, a, b) ? 0 : treatyOf(state, a, b) ? dials.treatyRoad : state.truces[pairOf(a, b)] > day ? 0 : dials.road));
+      withMonth(state, dials, new Set(state.wars.map(({ aim }) => aim)), (a, b) => (warOf(state, a, b) || POWER_ROWS[a].alone || POWER_ROWS[b].alone ? 0 : treatyOf(state, a, b) ? dials.treatyRoad : state.truces[pairOf(a, b)] > day ? 0 : dials.road));
       withWarnings(state, day, dials, say); withWarMonth(state, day, dials, say); if (day.endsWith("-01-01")) once(state, day, dials, his, say);
     }
   }
@@ -108,11 +110,11 @@ export const withPartShips = (world, id, part, more, date) => { const next = wit
 export const powerPrice = (world, id, good, date) => { const now = powersOn(world, date).who[id]; return priceOf(now, good, needsOf(now, powerDials(world))); };
 /** One of them, as its page shows it, or null before he has met them: { regions, ships, goods: [{ key, name, made, store, months, price, short, goes: [{ to, many }], comes }], others: [{ id, name, mood, reasons, treaty, no, war, warned, truce }], past }. Whom he hasn't met is left out. */
 export const powerSeen = (world, id, date) => {
-  if (!POWER_ROWS[id] || !hasMet(world, id, date)) return null; const state = powersOn(world, date), dials = powerDials(world), now = state.who[id], needs = needsOf(now, dials), known = Object.keys(state.who).filter((one) => one !== id && hasMet(world, one, date));
+  const state = powersOn(world, date), now = state.who[id]; if (!now || !hasMet(world, id, date)) return null; const dials = powerDials(world), needs = needsOf(now, dials), known = Object.keys(state.who).filter((one) => one !== id && hasMet(world, one, date));
   const sum = (from, to, good) => state.sent[`${from}>${to}`]?.[good] || 0;
   return {
     regions: regionsOfPower(now).length, ships: shipsOfPower(now), wants: Object.keys(now.parts).reduce((all, part) => all + keepsOf(id, now, part), 0),
-    goods: Object.keys(needs).map((good) => ({ key: good, name: GOOD_NAMES[good], months: monthsOf(now, good, needs), price: priceOf(now, good, needs), short: now.short[good] || 0, sells: known.filter((to) => sum(id, to, good) > 0), buys: known.filter((from) => sum(from, id, good) > 0) })),
+    goods: Object.keys(needs).filter((good) => needs[good] > 0).map((good) => ({ key: good, name: GOOD_NAMES[good], months: monthsOf(now, good, needs), price: priceOf(now, good, needs), short: now.short[good] || 0, sells: known.filter((to) => sum(id, to, good) > 0), buys: known.filter((from) => sum(from, id, good) > 0) })),
     others: known.map((other) => ({ id: other, name: POWER_ROWS[other].name, in: POWER_ROWS[other].in, ...mindOf(state, id, other, date, dials), treaty: treatyOf(state, id, other), no: state.no?.[pairOf(id, other)] || null, war: warOf(state, id, other), warned: state.warned.find((one) => pairOf(one.by, one.on) === pairOf(id, other)) || null, truce: state.truces[pairOf(id, other)] > date ? state.truces[pairOf(id, other)] : "" })),
     past: state.past.filter((one) => [one.by, one.on].every((each) => each === id || known.includes(each)) && [one.by, one.on].includes(id)).reverse(),
   };
