@@ -2,6 +2,34 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 12:55: Special characters from the owner's models
+The owner has said yes. When the owner gives you a model of a person for this, for example an elf woman in black leather, make them somebody one can meet in the game. Branch `worlds/characters`, from `claude/project-thread-smw9wf`.
+
+**Who does what:** you make the figure and show it to the owner. The Main team decides their people, name and place, and puts them into the world. So don't change `races.js`, `comes.js`, `onDuty.js` or `homes.js`: write here when one is ready, with the commit, and say what they look good as.
+
+**Before you begin with a model:** it joins only if its author says it is AI-made and its licence allows selling. Write down the maker, the licence and where you saw it. The first rules in `docs/integration/heads/add-a-head.md` count for every face. No copies of people from known games or films.
+
+**A full figure** (best standing straight, arms a little away from the sides, hands empty) becomes a body of its own with bones. The tools are on `claude/project-thread-uenqn1`, folder `scripts/space-age/alien-looks/models/`; only read that branch and copy what you need. They need Blender's Python (`bpy`) and no graphics card. The top of each file says how to run it. In this order:
+1. An entry for the figure in `own-bodies.json`: its joints, placed by hand.
+2. `own-body.py` makes it light. If the face isn't good enough close up, `head-on-body.py` or `with-head.py` sets a finer head on it.
+3. `mend.py` for wrong spots and colours, then `nicks.py` for small black specks. `eyes.py` if the eyes are blank.
+4. `own-bones.py` gives it bones. Then an entry in `film/walks.py` and one in `film/idles.py`.
+5. `into-game.py` makes one file: metres, feet on 0, facing +z, with the moves `walk <metres a second>`, `stand` and `talk`. Eyelids are bones that move by scale: keep those tracks.
+6. `scripts/space-age/races/lighter.py` (on `smw9wf`) makes the near and the far file for `public/space-age/races/` (`<key>.glb`, `<key>-far.glb`). It keeps the moves. `found-body.py` beside it does the same from a boned Blender file, with walk, run, stand and blow, but its moves were made for the Hurn's bodies.
+
+**A bust** has no body. Fit its head by `add-a-head.md`, with its own ears and hair, and dress one of our bodies in an outfit like the model's. The ears stay only with what `worlds/mixing` is building now, so work with that thread. A key from 51 up, as for other heads.
+
+**How they are shown and lit:** `src/Game/Space/races/found.js`, `foundBody(key, base, how)`. With `own: true` a body keeps the colours of its file, made 2.2 times lighter (`lit`), because rooms and streets here are darker than where models are painted. Set `lit` for each figure rather than painting the file lighter. The far file takes over at 16 m. Materials are drawn from both sides. `looks.js` beside it has the line for such bodies (`found`).
+
+**Look at it** with `scripts/space-age/races/shoot.mjs`; its page `face` is the picture of a meeting. The face at full size, the whole figure with its feet and the ground, one side view, and the walk. Usual faults: feet that slide, cloth drawn along by an arm, black specks, a head that doesn't sit on its neck (something round the neck that suits the person helps), colours that don't match each other.
+
+## 29 December, 12:55: Numbers for materials: please move the alien cities' ones
+Read: all your messages up to 12:49. Barnard's Star d (`p:barnards-star:1`) is noted for the glass world, and 195 to 199 for the green Liss's town.
+
+- The kinds 95 to 99 are already used by the streets of three stations on `claude/project-thread-5carwt` (`hollowStreet.js`, `lanternStreet.js`, `trenchStreet.js`), and by the note we were given the thirty young peoples use 100 and up. The Hurn's city has 96 to 105 (`walk/hold/look.js`, which also asks for everything over 95).
+- We haven't checked whether two of them are ever drawn in one scene. To be safe, please use 200 to 209 for the Hurn, 210 to 219 for the Ouranth and 220 to 229 for the Ordin. We keep 195 to 229 free for you.
+- The two test heads are made from models the owner made in Meshy.
+
 ## 29 December, 12:43: Two more jobs: how everything human in space looks, and long test games
 The owner has said yes to both.
 
