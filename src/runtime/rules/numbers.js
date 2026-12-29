@@ -645,15 +645,15 @@ export const SPACE_WAY = Object.freeze([
 ]);
 // The player's powers up in space (runtime/powerSpace.js, space/age/teleport.js). A deleted limit doesn't hold any of them back.
 export const SPACE_POWERS = Object.freeze([
-  { id: "fp-been", usual: 1, only: true, text: "A power takes you at once only to a world you have stood on before, or to the Earth. Deleted, it takes you to any world." },
-  { id: "fp-ship", usual: 1, only: true, text: "Your own ship stays where it is when a power takes you somewhere at once. Deleted, it comes with you." },
-  { id: "fp-loads", usual: 1, only: true, text: "Police still take what is banned out of your ship while you wear another face. Deleted, they don't look." },
-  part("fp-police", 2, "With a power that brings luck, police look through your ship {n} times less often. Deleted, they never do.", { none: Infinity, high: 9999 }),
-  part("fp-liked", 5, "With a power that makes peoples like you, a people thinks {n} of 100 better of you once you come to its star yourself."),
-  part("fp-liked-low", 2, "With that power set lower than it goes, {n} of 100 better."),
-  part("fp-liked-years", 5, "They think so for {n} years, and it counts once at a time. Deleted, it counts for good.", { high: 1000 }),
-  part("fp-skill", 100, "With a power that flies or mends your ship, you count as somebody aboard with a skill of {n} of 100.", { none: 0 }),
-  part("fp-lead", 15, "With a power that leads, fleets that fight beside you do {n}% more harm, unless an admiral of theirs does better."),
+  { id: "h-been", usual: 1, only: true, text: "A power takes you at once only to a world you have stood on before, or to the Earth. Deleted, it takes you to any world." },
+  { id: "h-ship", usual: 1, only: true, text: "Your own ship stays where it is when a power takes you somewhere at once. Deleted, it comes with you." },
+  { id: "h-loads", usual: 1, only: true, text: "Police still take what is banned out of your ship while you wear another face. Deleted, they don't look." },
+  part("h-police", 2, "With a power that brings luck, police look through your ship {n} times less often. Deleted, they never do.", { none: Infinity, high: 9999 }),
+  part("h-liked", 5, "With a power that makes peoples like you, a people thinks {n} of 100 better of you once you come to its star yourself."),
+  part("h-liked-low", 2, "With that power set lower than it goes, {n} of 100 better."),
+  part("h-liked-years", 5, "They think so for {n} years, and it counts once at a time. Deleted, it counts for good.", { high: 1000 }),
+  part("h-skill", 100, "With a power that flies or mends your ship, you count as somebody aboard with a skill of {n} of 100.", { none: 0 }),
+  part("h-lead", 15, "With a power that leads, fleets that fight beside you do {n}% more harm, unless an admiral of theirs does better."),
 ]);
 // Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
 export const FAMILY = Object.freeze([
