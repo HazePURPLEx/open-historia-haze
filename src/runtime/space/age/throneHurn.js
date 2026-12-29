@@ -9,13 +9,14 @@ import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { SHIPS } from "./aloft.js";
 import { fleetsOf } from "./fleets.js";
 import { hasMet, monthsOn, moodOf, otherBy, withMark } from "./others.js";
+import { partShips, withoutTreaties, withPartShips } from "./powers.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { leanOf, marksOf, rivalOf, ruleOf, THRONE, throneOf, throwOf, withRule, withVoiceMark, yearDay, yearsBy } from "./rule.js";
 
 export const HURN = "hurn";
-const house = (id, name, head = "", ships = 15) => Object.freeze({ id, name, head, ships });
-/** The houses; `head`: whoever leads it, where one can be shown; `ships`: the fewest warships it begins with. Dhorn and Varr are the two largest. */
-export const HOUSES = Object.freeze([house("dhorn", "House Dhorn", "Drovhan", 20), house("varr", "House Varr", "Yskarra", 20), house("ovrane", "House Ovrane", "Tharsika"), house("keld", "House Keld"), house("durrow", "House Durrow")]);
+const house = (id, name, head = "") => Object.freeze({ id, name, head });
+/** The houses; `head`: whoever leads it, where one can be shown. (Their warships: powers.js. Dhorn and Varr begin as the two largest.) */
+export const HOUSES = Object.freeze([house("dhorn", "House Dhorn", "Drovhan"), house("varr", "House Varr", "Yskarra"), house("ovrane", "House Ovrane", "Tharsika"), house("keld", "House Keld"), house("durrow", "House Durrow")]);
 const FIRST = "Vharenne", ROW = "hurn", houseOf = (id) => HOUSES.find((one) => one.id === id), n = (world, id) => ruleNumber(world, `o-hurn-${id}`), list = (value) => (Array.isArray(value) ? value : []);
 /** Whoever has the throne, by the voice they come from ("" for the one who has no house). */
 export const nameOnThrone = (who) => houseOf(who)?.head || FIRST;
@@ -36,7 +37,8 @@ export const quarrelsOn = (world, date) => {
 };
 // What a house and the throne have had to do with each other, year by year since it was won: each year fades a little in the next.
 const dealings = (world, met, since, id, date) => { const stays = 1 - Math.min(100, n(world, "calm")) / 100, last = yearsBy(met, date); let sum = 0; for (let year = 1; year <= last; year += 1) sum = yearDay(met, year) <= since ? 0 : sum * stays + (throwOf(HURN, met, id, year) * 2 - 1) * n(world, "swing"); return Math.round(sum); };
-const shipsOf = (world, met, id) => houseOf(id).ships + Math.floor(throwOf(HURN, met, "ships", id) * 4) + (ruleOf(world, HURN).ships?.[id] || 0);
+// (Its warships are those it fights the Hurn's wars with: powers.js. `ships` in an older save: what he gave it before they were counted there.)
+const shipsOf = (world, date, id) => partShips(world, HURN, id, date) + (ruleOf(world, HURN).ships?.[id] || 0);
 
 // --- As it stands ------------------------------------------------------------------------------------------------------------------------------------------------------------
 /** His own warships that count for the side he backs. */
@@ -45,7 +47,7 @@ export const lentShips = (world) => Math.floor((fleetsOf(world).reduce((sum, { s
 export const throneOn = (world, date) => {
   const now = moodOf(world, HURN, date); if (!now) return null;
   const { met } = otherBy(world, HURN), { who = "", since = met, side = "", claim = null, fell } = ruleOf(world, HURN), quarrels = quarrelsOn(world, date), mine = lentShips(world);
-  const voices = HOUSES.map((one) => ({ ...one, weight: shipsOf(world, met, one.id), ...leanOf([
+  const voices = HOUSES.map((one) => ({ ...one, weight: shipsOf(world, date, one.id), ...leanOf([
     { kind: "start", worth: n(world, "start") }, one.id === "ovrane" && who !== one.id && { kind: "wants", worth: -n(world, "grudge") }, one.id === who && { kind: "theirs", worth: n(world, "grudge") }, { kind: "dealings", worth: dealings(world, met, since, one.id, date) },
     ...quarrels.filter(({ houses }) => houses.includes(one.id)).map(({ houses, till }) => ({ kind: "quarrel", with: houses.find((id) => id !== one.id), worth: -n(world, "quarrel-worth"), till })), ...marksOf(world, HURN, one.id, date),
   ].filter(Boolean)) }));
@@ -72,7 +74,7 @@ export const withCruisersFor = (world, id, many, { date }) => {
   const now = throneOn(world, date), ships = Math.floor(Number(many)) || 0; if (!now) return { world, problem: noneYet }; if (!houseOf(id)) return { world, problem: "Choose a house." }; if (!now.side) return { world, problem: "Choose whom to back first." };
   if (ships < 1) return { world, problem: "Choose how many." }; if (ships > spareCruisers(world, date)) return { world, problem: "You haven't that many Cruisers to give. Every fleet keeps one ship, and one on its way can't give any." };
   let left = ships; const fleets = fleetsOf(world).map((one) => { const out = Math.min(left, Math.max(0, spare(one, date))); if (!out) return one; left -= out; const { cruiser, ...rest } = one.ships; return { ...one, ships: cruiser > out ? { ...rest, cruiser: cruiser - out } : rest }; });
-  const given = withRule(withAge(world, () => ({ fleets })), HURN, ({ ships: had }) => ({ ships: { ...had, [id]: (had?.[id] || 0) + ships } }));
+  const given = withPartShips(withAge(world, () => ({ fleets })), HURN, id, ships, date);
   return { world: pressed(withVoiceMark(given, HURN, id, now.side === THRONE ? "ships" : "ships-against", toward(now.side) * ships * n(world, "ship"), date, months(world, "remembers")), date, `You gave ${houseOf(id).name} ${ships.toLocaleString("en-GB")} ${ships === 1 ? SHIPS.cruiser.label : SHIPS.cruiser.many}`) };
 };
 /** A quarrel between two houses is ended, and both owe him: they come nearer to the side he backs, or to the throne where he backs nobody. */
@@ -92,8 +94,10 @@ const inTheRing = (world, now, date) => {
     next = withRule(world, HURN, () => ({ who: by, since: date, claim: undefined, marks: undefined, side: backed === "rival" ? THRONE : undefined, fell: [...now.fell, { who: now.who, on: date, ...(backed === "rival" ? { his: true } : {}) }] }));
     if (now.who) next = withVoiceMark(next, HURN, now.who, "lost", -n(world, "grudge"), date, months(world, "remembers"));
   } else { next = withRule(world, HURN, () => ({ claim: undefined })); for (const one of HOUSES) next = withVoiceMark(next, HURN, one.id, "ring", n(world, one.id === by ? "beaten" : "spoke"), date, months(world, "remembers")); }
+  // (A treaty of theirs is with whoever has the throne.)
+  let gone = ""; if (won) { const done = withoutTreaties(next, HURN, date); next = done.world; gone = done.says.map((one) => `. ${one}`).join(""); }
   if (backed) next = thought(next, pleased ? "crowned" : "against", pleased ? n(world, "crowned") : -n(world, "against"), date);
-  return { world: next, says: won ? `${rival.head} of ${rival.name} beat ${now.name} in the ring, and has the throne of the Hurn. ${now.name} lives` : `${now.name} beat ${rival.head} of ${rival.name} in the ring, and keeps the throne of the Hurn` };
+  return { world: next, says: won ? `${rival.head} of ${rival.name} beat ${now.name} in the ring, and has the throne of the Hurn. ${now.name} lives${gone}` : `${now.name} beat ${rival.head} of ${rival.name} in the ring, and keeps the throne of the Hurn` };
 };
 export const hurnPart = Object.freeze({
   key: HURN,
@@ -110,7 +114,7 @@ export const hurnPart = Object.freeze({
     return rows.length ? { world: withAge(next, (age) => told(age, ...rows)), happened: rows } : { world: next };
   },
   moved: ({ others: was }, { others: now }) => {
-    const before = was[HURN]?.rule || {}, after = now[HURN]?.rule || {}, gave = (rule) => Object.values(rule.ships || {}).reduce((sum, many) => sum + many, 0);
+    const before = was[HURN]?.rule || {}, after = now[HURN]?.rule || {}, gave = (rule) => list(rule.marks).filter(({ kind }) => kind.startsWith("ships")).length;
     return [(before.side || "") !== (after.side || "") && (before.who || "") === (after.who || "") ? "The Hurn: whom you back" : "", gave(after) > gave(before) ? "The Hurn: Cruisers for a house" : "", list(after.settled).length > list(before.settled).length ? "The Hurn: a quarrel ended" : ""].filter(Boolean);
   },
 });

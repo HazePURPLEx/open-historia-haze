@@ -38,4 +38,5 @@
 .oh-voice .oh-space-line > span { flex: 1; min-width: 0; white-space: normal; }
 .oh-voice .oh-space-line > b { flex: none; margin-left: .6rem; }
 .oh-voice .oh-space-go:disabled { cursor: default; opacity: .5; }
+.oh-space-line > b[data-short] { color: #e58a74; }
 .oh-voice[data-share]:not([data-yes]) summary u { background: #8a949d; }
