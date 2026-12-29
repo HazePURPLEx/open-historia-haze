@@ -20,6 +20,7 @@ One bland sea world with a look of its own: sea lilies up to 250 m high stand in
 - The full suite hasn't been run.
 
 ## Traps
+- The tools that make the pictures are in the project's files, `sea-world/work/`, with a README.
 - `stand.mjs` finds "nowhere to land" at guessed places: a coast that works is lng 13.8648, lat 4.7402.
 - Animals (crabs, ray) belong to the creatures job. None are in this branch.
 - The giants' combs are cut by the shader with `alphaToCoverage`: look at them at full size, small pictures look grainy.
