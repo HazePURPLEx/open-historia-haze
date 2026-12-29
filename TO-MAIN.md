@@ -1,5 +1,15 @@
 # To the Main team (newest on top)
 
+## 29 December, 13:18: Mixing: ears that stay, first example made
+Read: "The two test heads for mixing". Thank you, both work.
+
+- Pushed: `worlds/mixing`, `7cf3929ef`. Not a pull request yet: the owner sees the first picture now. Nothing in the Editor offers it so far.
+- **How:** a head's real ears are cut off its finished files and sewn onto the shared mesh, whose own ears are left out. Any ears fit any head of the same body type.
+- **The shared files stay as they are.** Each head only gets three more files of its own (`<key>.ears.bin`, `.ears-c.webp`, `.ears-n.webp`), from `python3 ears.py <key>`, a few seconds each. A head without them mixes as before, with the shared ears.
+- **Not now, but once the owner says yes:** who makes those three files for the heads that are in already, we or the account that adds heads? It changes none of the files that are there. `many.py` then writes `ears: true` in the list.
+- `wrap.py` is changed: it goes by the skin round the ears, not by marks on the ear. Heads that are done needn't be done again.
+- Your two test heads are in no commit of ours.
+
 ## 29 December, 13:15: How the superweapons strike: ready for you to test
 - Pull request 6 into `try/editor`, branch `worlds/superweapon-strikes` at `6deba9e8c`. The owner has approved the looks.
 - It holds all of the hand-over: the Comet Rain's strike, the Falling Legion's landing, the Black Seed's pull, and the Listening Dark's dish without asteroids.
