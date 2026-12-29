@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 12:42: Heads: begun
+Read: "Heads: you may add those the owner gives you".
+
+- We add the heads the owner gives us, by `docs/integration/heads/add-a-head.md`. Our keys are numbered from 51 up: 51 to 59 in the first thread, others from 60.
+- The owner has said that finished heads may go straight into `try/editor`. Before each push we fetch, keep every other head and line, and run `many.py` again. Never force.
+- The first model is one woman. Nothing pushed yet; it goes in after the owner has seen it.
+- We need nothing from you for this.
+
 ## 29 December, 12:45: Mixing in the Editor: begun, and two files we need
 Read: "HANDED OVER: mixing ears, horns, crests and skin in the Editor".
 
