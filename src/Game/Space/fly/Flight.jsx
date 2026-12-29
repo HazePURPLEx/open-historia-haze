@@ -10,7 +10,7 @@ import { madeLists } from "../../../runtime/makerKeep.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { getRuntimeValue } from "../../../runtime/runtimeStore.js";
 import { spaceSound } from "../../../runtime/spaceSound.js";
-import { helpOf, withCrewUpToDate } from "../../../runtime/space/age/crewed.js";
+import { withCrewUpToDate } from "../../../runtime/space/age/crewed.js";
 import { asColony } from "../../../runtime/space/age/colony.js";
 import { fightsHere, withFought } from "../../../runtime/space/age/bands.js";
 import { huntOf, withHunted } from "../../../runtime/space/age/hunted.js";
@@ -19,7 +19,6 @@ import { himOn } from "../../../runtime/space/age/him.js";
 import { airlessIn, leakRules } from "../../../runtime/space/age/onFoot.js";
 import { colonyBy } from "../../../runtime/space/age/standing.js";
 import { homeWorldOf } from "../../../runtime/space/age/homes.js";
-import { designOf } from "../../../runtime/space/age/design.js";
 import { boundFor, fliesRound, flownShip, OWN_DESIGN, shipAt, shipNamed, withLanding, withOwnCourse, withOwnTrip, withShipAt } from "../../../runtime/space/age/pilot.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { stoppedOf } from "../../../runtime/space/age/stopped.js";
@@ -40,13 +39,13 @@ import { hisCity } from "../walk/hisCity.js";
 import { useFoot, useFootKeys } from "../walk/useFoot.js";
 import { daySaid } from "../spaceView.js";
 import BattleScreen from "./battle/BattleScreen.jsx";
-import { craftOfDesign } from "./design.js";
+import { craftFor } from "./craft.js";
 import { useJobFlight } from "./jobs/useJobFlight.jsx";
 import { landingsOn } from "./marks.js";
 import { Meetings } from "./Met.jsx";
 import { foundReady } from "./found.js";
 import { placeToFly } from "./places.js";
-import { craftOf, createFly } from "./scene.js";
+import { createFly } from "./scene.js";
 import { townsOf } from "./towns.js";
 import { createRoaming, roundTheSun } from "./system/inGame.js";
 import { drawWorlds, farSaid as overFar, wayWords } from "./system/over.js";
@@ -56,8 +55,6 @@ const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLe
 // The light of the way lies over everything for at least so long, and he comes down over so many milliseconds.
 const LEAST = 2.6, DOWN = 750;
 const today = () => { const game = getRuntimeValue("game"); return { world: getRuntimeValue("world"), when: { date: String(game?.gameDate ?? "").slice(0, 10), round: Number(game?.round) || 0 } }; };
-// (With what its crew adds: a pilot turns it quicker, a gunner's shots do more. runtime/space/age/crewed.js.)
-const craftFor = (world) => { const { id, kind } = flownShip(world), craft = kind === OWN_DESIGN ? craftOfDesign(designOf(world), world) : craftOf(kind), { turn, aim, mend } = helpOf(world, id), { row } = craft; return { ...craft, mend, row: { ...row, turn: row.turn * turn, shot: { ...row.shot, harm: row.shot.harm * aim } } }; };
 const wait = (ms) => new Promise((done) => { window.setTimeout(done, ms); });
 
 // `said`: useSpaceSaid; `go`: the map's own way of going somewhere; `bars(place)`: how green a world is; `onEnd()`: back to the map. `wish`: { n, to }, where he pressed "Fly there" on the
@@ -268,13 +265,15 @@ const arrow = (pen, [x, y], said, tint) => { const w = window.innerWidth, h = wi
 // Between the worlds the arrow at the edge is for the one he is bound for, where that isn't on the picture; before he points at any there is none.
 const boundTo = (told, bound) => {
   if (!told.system || (!bound && !told.system.on)) return told; const to = told.system.worlds.filter((one) => one.place === bound).sort((a, b) => a.moon - b.moon)[0];
-  return { ...told, places: [], over: to?.name || told.over, home: to ? { ...to, seen: to.front && to.x > 0 && to.y > 0 && to.x < window.innerWidth && to.y < window.innerHeight } : { ...told.home, seen: true } };
+  // (Nor while he comes to another: that one lies large before him.)
+  const comes = told.system.worlds.some((one) => one.place !== bound && one.front && !one.hidden && one.wide > window.innerHeight * 0.08);
+  return { ...told, places: [], over: to?.name || told.over, home: to && !comes ? { ...to, seen: to.front && to.x > 0 && to.y > 0 && to.x < window.innerWidth && to.y < window.innerHeight } : { ...told.home, seen: true } };
 };
 const draw = (pen, { marks, places, home, over: above, ready }, pointer, state) => {
   const w = window.innerWidth, h = window.innerHeight, large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; pen.clearRect(0, 0, w, h); pen.font = `600 ${Math.round(large * 0.9)}px Figtree, system-ui, sans-serif`; pen.textAlign = "center"; pen.shadowColor = "rgb(0 0 0 / 80%)"; pen.shadowBlur = 4; let seen = false;
   for (const one of marks) {
     if (!one.front || one.hidden) continue; const r = Math.max(9, one.wide * 1.15), on = one.x > 0 && one.x < w && one.y > 0 && one.y < h; if (one.kind === "drone" && on) seen = true;
-    pen.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pen.moveTo(one.x + a * r, one.y + b * r * 0.45); pen.lineTo(one.x + a * r, one.y + b * r); pen.lineTo(one.x + a * r * 0.45, one.y + b * r); } pen.strokeStyle = "rgb(0 0 0 / 55%)"; pen.lineWidth = 4; pen.stroke(); pen.strokeStyle = one.aimed ? GOLD : RED; pen.lineWidth = one.aimed ? 2.5 : 2; pen.stroke();
+    pen.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pen.moveTo(one.x + a * r, one.y + b * r * 0.45); pen.lineTo(one.x + a * r, one.y + b * r); pen.lineTo(one.x + a * r * 0.45, one.y + b * r); } pen.lineCap = "round"; pen.strokeStyle = "rgb(0 0 0 / 82%)"; pen.lineWidth = 6; pen.stroke(); pen.strokeStyle = one.aimed ? GOLD : RED; pen.lineWidth = one.aimed ? 2.5 : 2; pen.stroke();
     if (one.kind === "drone" || one.aimed) { pen.fillStyle = one.aimed ? GOLD : INK; write(pen, `${number.format(Math.round(one.far / 10) * 10)} km`, one.x, one.y + r + 18); }
   }
   let there = false;

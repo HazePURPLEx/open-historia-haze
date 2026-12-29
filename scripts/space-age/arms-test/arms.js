@@ -1,7 +1,7 @@
 /*! Open Historia — the test page for weapons on foot: keys, mouse, his things and how fast it is drawn © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Not part of the game: build.mjs makes one page of it. The weapons are src/Game/Space/arms; his things, and the page of them, are the game's own (runtime/character.js, belongings.js, carriedArms.js, Game/Space/walk/things); the land and the walking src/Game/Space/walk.
 import { withItemInside, withItemState } from "../../../src/runtime/belongings.js";
-import { ARMS, armsWithHim } from "../../../src/runtime/carriedArms.js";
+import { ARMS, armLookOf, armsWithHim } from "../../../src/runtime/carriedArms.js";
 import { normalizeCharacter } from "../../../src/runtime/character.js";
 import { withOwnChange } from "../../../src/runtime/ownChange.js";
 import { pullAt } from "../../../src/runtime/space/pull.js";
@@ -25,14 +25,14 @@ const STREET = { x: -8, z: 50, turn: 0.2 }, one = (who, name, age, at, family = 
 // What he owns here. In the game it is what he has bought, made or found.
 const OWNED = () => { let c = normalizeCharacter({ possessions: [
   { id: "holster", name: "Shoulder holster", category: "Gear", slot: "holster", wearing: true, holds: true }, { id: "pack", name: "Backpack", category: "Gear", slot: "back", wearing: true, holds: true },
-  ...Object.values(ARMS).map((arm) => ({ id: arm.id, name: arm.name, category: "Weapons", arm: arm.id })),
-] }); c = withItemInside(c, "pistol", "holster"); c = withItemState(c, "rifle", "carried", { place: "right-hand" }); for (const id of ["shotgun", "long", "coil", "beam"]) c = withItemInside(c, id, "pack"); return normalizeCharacter(c); };
+  ...Object.values(ARMS).map((arm) => ({ id: arm.id, name: arm.name, category: "Weapons", arm: arm.id })), { id: "yellow", name: "Pistol with no papers", category: "Weapons", arm: "pistol", armLook: "hazard" },
+] }); c = withItemInside(c, "pistol", "holster"); c = withItemState(c, "rifle", "carried", { place: "right-hand" }); for (const id of ["yellow", "shotgun", "long", "coil", "beam"]) c = withItemInside(c, id, "pack"); return normalizeCharacter(c); };
 const now = { mode: "town", men: 0, full: true, playing: false, things: false, locked: false, before: 0, count: 0, since: 0, rates: [], wave: 0, killed: 0, rest: 0, said: 0, red: 0, drawn: 0 }; let mine = OWNED(), town = null; const canvas = $("land"), sounds = createSounds();
 const thing = (id) => mine.possessions.find((one) => one.id === id), size = () => { if (!town) return; const dots = window.devicePixelRatio || 1; town.walk.size(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), now.full ? Math.min(dots, 1.5) : Math.min(dots, 1) * 0.75); };
 const letGo = () => { for (const key of Object.keys(held)) held[key] = false; }, say = (text, seconds = 3) => { $("said").textContent = text; $("said").hidden = !text; now.said = seconds; };
 const pressed = () => { for (const [box, own] of [["modes", now.mode], ["fuller", String(now.full)]]) for (const one of $(box).children) one.setAttribute("aria-pressed", String(one.dataset.key === own)); };
 
-const take = (n) => { const all = armsWithHim(mine), item = all[((n % all.length) + all.length) % all.length]; if (item) town.fight.draw(item.id, item.arm); draw(); };
+const take = (n) => { const all = armsWithHim(mine), item = all[((n % all.length) + all.length) % all.length]; if (item) town.fight.draw(item.id, item.arm, armLookOf(item)); draw(); };
 const cross = [0, 1, 2, 3].map(() => $("cross").appendChild(document.createElement("i"))); $("scope").innerHTML = '<svg viewBox="-160 -90 320 180" preserveAspectRatio="xMidYMid slice"><path fill="#050505" fill-rule="evenodd" d="M-900-900H900V900H-900ZM0-82A82 82 0 1 0 0 82A82 82 0 1 0 0-82Z"/><circle r="82" fill="none" stroke="#000" stroke-width="1.6"/><g stroke="#000"><path stroke-width="1.1" d="M-82 0H-34M34 0H82M0 34V82"/><path stroke-width=".28" d="M-34 0H-1.4M1.4 0H34M0 1.4V34M0-1.4V-82"/><path stroke-width=".28" d="M-8-1.4V1.4M-16-1.4V1.4M-24-1.4V1.4M8-1.4V1.4M16-1.4V1.4M24-1.4V1.4M-1.4 8H1.4M-2.2 16H2.2M-1.4 24H1.4"/></g><circle r=".45" fill="#c4200f"/></svg>'; let shown = "";
 // What stands over the picture; written again only when it has changed.
 const draw = () => {

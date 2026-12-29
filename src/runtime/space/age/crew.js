@@ -15,7 +15,7 @@ export const JOBS = Object.freeze({
 export const TASTES = Object.freeze({ bounty: "hunting bounties", rescue: "saving people", cargo: "honest cargo", smuggling: "smuggling", killed: "killing those who gave up", won: "winning a fight", fled: "running from a fight" });
 const LIKED = ["bounty", "rescue", "cargo", "smuggling", "won"], HATED = ["killed", "smuggling", "fled", "bounty"];
 
-const held = (value, most = 100) => Math.max(0, Math.min(most, value)), of100 = (seed) => pickOf(seed, 100), there = (one) => !one.end, N = (world, id) => ruleNumber(world, `crew-${id}`);
+const held = (value, most = 100) => Math.max(0, Math.min(most, value)), of100 = (seed) => pickOf(seed, 100), there = (one) => !one.end, N = (world, id) => ruleNumber(world, `s-${id}`);
 export const paysFor = (skill) => Math.round((3 + (skill * skill) / 260) * 2) * 500;
 /** Those for hire somewhere, four at a time (one of each job), as many as anybody asks for: `from`, how many have been seen already. Others come with each quarter of a year. */
 export const forHire = (at, date, { from = 0, many = OFFERED } = {}) => {
