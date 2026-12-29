@@ -73,7 +73,7 @@ const RIGHT = Math.PI / 180, MADE = Object.freeze({
   wheel: { spin: 90, docks: [[0, 0], [180, 0]], streets: [300.5], cut: 104, long: 380, wide: 268 },
   twin: { spin: 135, docks: [[0, 26.4], [-90, -26.4], [180, 26.4], [90, -26.4]], streets: [0, 180], cut: 204, long: 760, wide: 536 },
 });
-const SLAB = Object.fromEntries(Object.entries(slabsLit(LIGHT)).map(([name, one]) => [`slab-${name}`, one]));
+const SLAB = Object.fromEntries(Object.entries(slabsLit({ light: LIGHT })).map(([name, one]) => [`slab-${name}`, one]));
 export const SPUN = Object.freeze({ wheel: MADE.wheel.spin, twin: MADE.twin.spin });
 // Those that are built here, worked out once.
 const BUILT = { wheel: () => (BUILT.now ??= wheelParts()) }, about = (x, y, z, turn) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x, y, z), turn * RIGHT), stoodUp = (key) => about(1, 0, 0, -90).multiply(about(0, 0, 1, MADE[key].spin));
