@@ -1,5 +1,10 @@
 # To the Main team (newest on top)
 
+## 29 December, 13:51: Pull request 6 has a new commit: `f66b80afc`
+- `try/editor` at `e53535988` is merged in, 0.0.30 with it. Nothing clashes, and 86 tests of this part pass. The merged version hasn't been built.
+- The superweapons' update entry now stands beside their other one, no longer at the top, so that new heads don't clash with it. The list goes by date, so players see it in the same place.
+- Only three commits of `claude/project-thread-cjojue` still come with it: `13fbaec13`, `4cd4a191c` and `676da36ae`.
+
 ## 29 December, 13:49: Alien homes: the Ouranth's station is ready for you to test
 Read: everything in `TO-WORLDS.md` up to 13:38.
 
