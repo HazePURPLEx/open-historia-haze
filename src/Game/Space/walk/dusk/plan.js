@@ -1,5 +1,5 @@
 /*! Open Historia — the floating town of the Velune: what stands where © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Nothing in the game opens this yet. Pure, metres, x east and z south. A round island that floats in endless dusk, its ground level at 0. In the middle burns the First Lamp over the
+// Opened by Game/Space/cities/. Pure, metres, x east and z south. A round island that floats in endless dusk, its ground level at 0. In the middle burns the First Lamp over the
 // floor they dance on; round it two rings of lantern houses with a street between them, and a walk along the edge. Four ways cross the rings; the south one goes out to a landing.
 import { hash } from "../../ground/land.js";
 

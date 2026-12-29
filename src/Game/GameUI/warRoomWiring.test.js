@@ -58,7 +58,7 @@ test("the button is there only while there is a war, beside the dock where Searc
   assert.match(main, /<Search mapRef=\{mapRef\} besideWarRoom=\{hasFronts\} panel=/);
   // Both from the dock the game shows (hudDock.js useDockGeometry: Rostra can be switched off).
   assert.match(read("search.jsx"), /besideWarRoom && !isMobile \? dock\.besideWarRoomLeft : dock\.besideDockLeft/);
-  assert.match(main, /isMobile \? `\$\{DOCK_LEFT_REM\}rem` : clear \? BESIDE_MENU : dock\.besideDockLeft\}/);
+  assert.match(main, /isMobile \? `\$\{DOCK_LEFT_REM\}rem` : clear \? "1\.4rem" : dock\.besideDockLeft\}/);
   assert.equal(WAR_ROOM_BUTTON_REM, DOCK_HEIGHT_REM, "as tall as the dock it stands beside");
   assert.ok(parseFloat(BESIDE_WAR_ROOM_LEFT) >= parseFloat(BESIDE_DOCK_LEFT) + WAR_ROOM_BUTTON_REM, "Search clears the button");
   for (const buttons of [2, 3]) {

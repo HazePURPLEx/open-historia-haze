@@ -218,7 +218,7 @@ export const withDrop = (world, id, country, when) => {
   const to = warsOn(world).find((each) => each.country === country); if (!to) return { world, problem: "No war is on there that it can fight in." };
   // (A movement has no army that could stand against it: that war is over the day it lands, and it is up again.)
   if (to.told) {
-    const wars = world.wars.map((war) => (war.id === to.told.id ? { ...war, status: "ended", endedDate: date, lastUpdatedDate: date, note: `${one.name} came down and ended it`, outcome: { lost: [...(war.sideB || [])], dissolved: [], date } } : war)), over = { on: date, what: "weaponat", id, place: "sun", says: `${one.name} came down on ${polityDisplayName(country)} and ended ${to.told.title.replace(/^The /, "the ")}` };
+    const wars = world.wars.map((war) => (war.id === to.told.id ? { ...war, status: "ended", endedDate: date, lastUpdatedDate: date, note: `${one.name} came down and ended it`, outcome: { lost: [...(war.sideB || [])], dissolved: [], date } } : war)), over = { on: date, what: "weaponat", id, place: "sun", landed: country, says: `${one.name} came down on ${polityDisplayName(country)} and ended ${to.told.title.replace(/^The /, "the ")}` };
     return { world: withAge({ ...world, wars }, (age) => told(age, over)) };
   }
   const said = { on: date, what: "weaponat", id, place: "sun", says: `${one.name} came down on ${polityDisplayName(country)}` };
