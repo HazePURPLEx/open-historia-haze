@@ -81,7 +81,7 @@ const yardOf = (b, mid, at, green, clear, trees) => {
     for (let k = 0; k < many; k += 1) { const u = (((k + 0.5) / many) * 2 - 1) * (w - 0.9) + (hash(k, n, 72) - 0.5) * 0.8, v = (hash(k, n + at, 73) - 0.5) * (d - 0.7) * 1.7; trees.push({ ...on(u, v), y: 0.35, r: (1.15 + 1.75 * hash(k, n + at, 74) ** 1.4) * (k ? 1 : 1.15), kind }); }
     for (let k = 0; k < many + 2; k += 1) trees.push({ ...on((hash(k, n, 75) - 0.5) * 2 * (w - 0.7), (hash(k, n, 76) < 0.5 ? -1 : 1) * (d - 0.6)), y: 0.35, r: 0.35 + 0.4 * hash(k, n, 77), bush: true }); const seat = on((hash(n, at, 78) - 0.5) * w, d + 0.55); bench(b, seat.x, seat.z, turn);
   }
-  for (let n = 0, alone = 0; n < 60 && alone < 6; n += 1) { const [x, z] = spot(n, 61); if (!clear(x, z, 1.7) || !far(x, z, 4.5)) continue; alone += 1; beds.push({ x, z, r: 2.4 }); trees.push({ x, y: 0.3, z, r: 1.5 + 1.7 * hash(n, at, 63), kind: own }); b.box(x, z, 1.5, 1.05, 0, 0.46, printed, "#c3b199", { r: 0.5, top: grass, lid: LEAFY }); trees.push({ x: x + 0.8, y: 0.4, z, r: 0.55, bush: true }); if (n % 2) bench(b, x, z + 1.75, 0); }
+  for (let n = 0, alone = 0; n < 60 && alone < 6; n += 1) { const [x, z] = spot(n, 61); if (!clear(x, z, 1.7) || !far(x, z, 4.5)) continue; alone += 1; beds.push({ x, z, r: 2.4 }); trees.push({ x, y: 0.3, z, r: 1.5 + 1.7 * hash(n, at, 63), kind: own }); b.box(x, z, 1.5, 1.05, 0, 0.46, printed, "#c3b199", { r: 0.5, top: grass, lid: LAWN }); trees.push({ x: x + 0.8, y: 0.4, z, r: 0.55, bush: true }); if (n % 2) bench(b, x, z + 1.75, 0); }
 };
 
 // --- Streets
@@ -95,7 +95,7 @@ const streets = (city) => {
     // (Down to the ground, where the city ends.)
     for (let n = 0; n < 6; n += 1) { const [ax, az] = hex[0][n], [cx, cz] = hex[0][(n + 1) % 6]; b.quad([[cx, 0, cz], [ax, 0, az], [ax, -9, az], [cx, -9, cz]], printed, "#8b7764"); const [kx, kz] = hexagon(at, 0.93)[n], [lx, lz] = hexagon(at, 0.93)[(n + 1) % 6];
       for (const t of [0.2, 0.5, 0.8]) if (t !== 0.5 || !passes.has(`${at}/${n}`)) lamps.push({ x: kx + (lx - kx) * t, z: kz + (lz - kz) * t, turn: Math.atan2(mid.z - kz - (lz - kz) * 0.5, mid.x - kx - (lx - kx) * 0.5) + Math.PI });
-      if (green) for (const t of [0.08, 0.35, 0.65, 0.92]) { const x = kx + (lx - kx) * t, z = kz + (lz - kz) * t; trees.push({ x, y: 0, z, r: 2.1 + 1.5 * hash(at, n, Math.round(t * 9)), kind: Math.floor(4 * hash(at, n, 79)) }); b.box(x, z, 0.9, 0.9, 0, 0.42, printed, "#b8a68e", { r: 0.3, top: grass, lid: LEAFY }); } }
+      if (green) for (const t of [0.08, 0.35, 0.65, 0.92]) { const x = kx + (lx - kx) * t, z = kz + (lz - kz) * t; trees.push({ x, y: 0, z, r: 2.1 + 1.5 * hash(at, n, Math.round(t * 9)), kind: Math.floor(4 * hash(at, n, 79)) }); b.box(x, z, 0.9, 0.9, 0, 0.42, printed, "#b8a68e", { r: 0.3, top: grass, lid: LAWN }); for (let k = 0; k < 4; k += 1) { const a = (k + hash(at, n, 80 + k) * 0.6) * 1.571; trees.push({ x: x + Math.cos(a) * 0.52, y: 0.36, z: z + Math.sin(a) * 0.52, r: 0.2 + 0.16 * hash(k, n + at, 84), bush: true }); } } }
   }
   for (const { x, z, turn } of lamps) { const c = Math.cos(turn), s = Math.sin(turn); b.bar([x, 0, z], [x, 5.4, z], 0.075, metal, DARK, { sides: 8, r2: 0.05 }).bar([x, 5.4, z], [x + c * 1.5, 5.75, z + s * 1.5], 0.045, metal, DARK).box(x + c * 1.25, z + s * 1.25, 0.5, 0.11, 5.66, 5.74, metal, DARK, { turn }).box(x + c * 1.25, z + s * 1.25, 0.42, 0.08, 5.63, 5.66, lamp, "#ffdca8", { turn }); }
   return { shape: b.done(), trees, lamps };
