@@ -4,11 +4,15 @@
 // The breaks are worked out once, into pictures that come again after some ten metres; each of their points knows the line of the break nearest to it, so that a break is sharp from however near.
 import { BufferAttribute, BufferGeometry, CubeCamera, DataTexture, FloatType, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Matrix4, Mesh, NearestFilter, NoColorSpace, OrthographicCamera, RepeatWrapping, RGBAFormat, Scene, ShaderMaterial, TextureLoader, Vector3, Vector4, WebGLCubeRenderTarget, WebGLRenderTarget } from "three";
 import { BANDS, STRUCK } from "../world/glassGl.js";
+import { PERIOD } from "../open/tiles.js";
 import { FAR, SKY } from "./air.js";
 
 const FILES = import.meta.env?.BASE_URL || "/";
 // How many metres each picture goes, and of how many points it is.
-const PLATES = { wide: 36, cells: 12, dots: 512 }, BLOWS = { wide: 54, cells: 6, dots: 1024 }, FOLDS = 16;
+const PLATES = { wide: 40, cells: 12, dots: 512 }, BLOWS = { wide: 50, cells: 6, dots: 1024 }, FOLDS = 16;
+// The open ground counts its metres anew after PERIOD of them (open/tiles.js), so all that lies in the floor has to come again after just so many, else it breaks off there along a straight line. Both pictures
+// above fit; `fit` and `leant` give the nearest number, and the nearest slant, with which the folds do. `halved`: how often it may be made twice as wide and fit still.
+const FIT = PERIOD / FOLDS, fit = (k, halved = 0) => ((Math.max(1, Math.round((k * FIT) / 2 ** halved)) * 2 ** halved) / FIT).toFixed(6), leant = (k, along, across, halved = 0) => { const [a, b] = [along, across].map((v) => ((Math.round((v * k * FIT) / 2 ** halved) * 2 ** halved) / FIT).toFixed(6)); return `mat2(${a},${b},${-b},${a})`; }, HALVED = 4;
 const NUMBERS = `float hs(ivec3 p){uvec3 u=uvec3(p);uint n=u.x*374761393u+u.y*668265263u+u.z*2246822519u;n=(n^(n>>13))*1274126177u;return float((n^(n>>16))&0xffffffu)/16777216.;}
 vec3 h3(ivec3 p){return vec3(hs(p),hs(p+ivec3(71,13,5)),hs(p+ivec3(17,131,47)));}`;
 // Softly up and down, and the same again after `m` steps.
@@ -21,12 +25,15 @@ for(int y=-2;y<=2;y++)for(int x=-2;x<=2;x++){ivec2 b=by+ivec2(x,y);vec2 r=vec2(b
 return vec3(edge*${(PLATES.wide / PLATES.cells).toFixed(1)},hs(ivec3((((i+by)%${PLATES.cells})+${PLATES.cells})%${PLATES.cells},9))*.998+.001,0.);}`;
 const swapped = (text, pairs) => pairs.reduce((all, [from, to]) => { if (!all.includes(from)) throw new Error(`The blows in the glass have changed: ${from}`); return all.replaceAll(from, to); }, text);
 const BLOW = `float ends(ivec2 i,float lo,float n,float R_){return R_*(.35+.65*hs(ivec3(i*5,int(floor(mod(lo+.01,n)*5.+100.)))));}float n3(vec3 p){return waved(p.xy/1.1,${BLOWS.wide},6);}
-${swapped(STRUCK, [["ivec2 i=c+ivec2(x,y);", `ivec2 i_=c+ivec2(x,y),i=((i_%${BLOWS.cells})+${BLOWS.cells})%${BLOWS.cells};`], ["(vec2(i)+k.xy)*9.", "(vec2(i_)+k.xy)*9."],
+${swapped(STRUCK, [["ivec2 i=c+ivec2(x,y);", `ivec2 i_=c+ivec2(x,y),i=((i_%${BLOWS.cells})+${BLOWS.cells})%${BLOWS.cells};`], ["(vec2(i)+k.xy)*9.", `(vec2(i_)+k.xy)*${(BLOWS.wide / BLOWS.cells).toFixed(6)}`], ["floor(g/9.)", `floor(g/${(BLOWS.wide / BLOWS.cells).toFixed(6)})`],
   // (A crack between a long piece and a short one is known on both its sides.)
   ["lo=-9.,hi=99.;", "lo=-9.,hi=99.,lo2=-9.;"], ["for(int s=-1;s<=2;s++){float w=floor(a)", "for(int s=-2;s<=2;s++){float w=floor(a)"], ["if(e<=a)lo=max(lo,e);", "if(e<=a){lo2=lo;lo=e;}"], ["side=d<out_?d*sin(min((a-lo),(hi-a))*turn_):9.,", "side=min(d<max(out_,ends(i,lo2,n,R_))?d*sin((a-lo)*turn_):9.,d<max(out_,ends(i,hi,n,R_))?d*sin((hi-a)*turn_):9.),"], ["d<out_?across:9.),d<out_?hs", "d<out_?across:9.),d<out_?hs"]])}
 vec3 broke(vec2 g){return struck(g);}`;
 // One point of such a picture: which way the nearest line lies and how far off, whose piece it is and whose lies beyond, and how far out of a blow.
-const LINES = ({ wide, dots }) => `void main(){vec2 g=gl_FragCoord.xy*${(wide / dots).toFixed(8)};vec3 b=broke(g);float e=clamp(b.x*.4,.0004,${((wide / dots) * 0.25).toFixed(8)});vec2 n=vec2(broke(g+vec2(e,0.)).x-broke(g-vec2(e,0.)).x,broke(g+vec2(0.,e)).x-broke(g-vec2(0.,e)).x);float l=max(1e-6,length(n)),far=min(b.x*clamp(2.*e/l,.6,1.7),8.);n=-n/l;float on=far>7.?b.y:broke(g+n*(far*1.12+.015)).y;
+const LINES = ({ wide, dots }) => `void main(){vec2 g=gl_FragCoord.xy*${(wide / dots).toFixed(8)};vec3 b=broke(g);float e=clamp(b.x*.4,.0004,${((wide / dots) * 0.25).toFixed(8)});vec2 n=vec2(broke(g+vec2(e,0.)).x-broke(g-vec2(e,0.)).x,broke(g+vec2(0.,e)).x-broke(g-vec2(0.,e)).x);float l=max(1e-6,length(n)),far=min(b.x*clamp(2.*e/l,.6,1.7),8.);n=-n/l;
+// (Right on a line both sides are as far from it, and that tells nothing: there it is felt out all round. Else single points turn the wrong way, and rows of small triangles run along the line.)
+if(b.x<.004){vec2 two=vec2(0.);for(int i=0;i<8;i++){float a=float(i)*.392699,s=broke(g+vec2(cos(a),sin(a))*.014).x;two+=s*s*vec2(cos(2.*a),sin(2.*a));}float a=.5*atan(two.y,two.x);n=vec2(cos(a),sin(a));if(broke(g-n*.014).x<broke(g+n*.014).x)n=-n;if(broke(g+n*(b.x+.008)).y==b.y)n=-n;far=b.x;}
+float on=far>7.?b.y:broke(g+n*(far*1.12+.015)).y;
 gl_FragColor=vec4(atan(n.y,n.x),far,min(b.y,.999)+floor(min(on,.999)*1000.),b.z);}`;
 const OUT = `void main(){gl_FragColor=vec4(broke(gl_FragCoord.xy*${(BLOWS.wide / 256).toFixed(8)}).z);}`;
 const FOLD = `void main(){vec2 p=gl_FragCoord.xy/${FOLDS}.;gl_FragColor=vec4(waved(p,${FOLDS},31),waved(p,${FOLDS},32),waved(p,${FOLDS},33),waved(p,${FOLDS},34));}`;
@@ -61,6 +68,7 @@ export const GLASS = `uniform sampler2D bands,glFolds;uniform samplerCube glSky;
 ${NUMBERS}
 ${BANDS}
 // Soft folds, k of them to a metre, for a point of the picture that is px metres wide.
+vec4 folded(vec2 q,float k,float px){return textureLod(glFolds,q*${(1 / FOLDS).toFixed(5)},log2(max(1.,px*k*16.)));}
 vec4 folds(vec2 p,float k,float px){return textureLod(glFolds,p*k*${(1 / FOLDS).toFixed(5)},log2(max(1.,px*k*16.)));}
 // The picture's last step takes the paler part out of deep colours: so much of it is given back before (k: 1 for none).
 vec3 lively(vec3 c,float k){float m=max(c.r,max(c.g,c.b))+1e-6;return m*pow(c/m,vec3(k))*1.7;}
@@ -74,36 +82,38 @@ vec4 blow_(vec2 g){return line_(glBlows,g,${BLOWS.wide}.,${BLOWS.dots}.);}
 // How far along a way he comes through the line, from a first guess.
 float meets(float s,float t,vec2 way){float v=dot(across_,way);return t+(abs(v)<.05?0.:clamp(s/v,-.25,.25));}
 // Where on the line of bands a place v layers down is.
-float layer(vec2 p,float v,float px){vec2 q=mat2(.83,.56,-.56,.83)*p+v*vec2(13.,7.);vec4 b=folds(q+v*3.,.171,px),c=folds(q-v*5.,.70,px);return .77*v+3.6*folds(mat2(.6,.8,-.8,.6)*q+9.*(b.ba-.5),.047,px).r+.80*b.g+.09*c.b+.28*c.a;}
-// The same from far off, as wide folds as he can still see: at every height another size of them.
-vec3 broad(vec2 p,float px){float s=log2(max(.02,px)*26.),k=floor(s);vec3 c=vec3(0.);for(int i=0;i<2;i++){float n=k+float(i),z=exp2(-n);vec2 q=p*z+n*vec2(5.3,2.1);vec4 g_=folds(q,.17,px*z);float at=3.4*folds(mat2(.6,.8,-.8,.6)*q+8.*(g_.ba-.5),.05,px*z).r+.8*g_.g+.10*folds(q,.7,px*z).b;vec3 b=band(at,.006);b*=b;vec4 l=line_(glPlates,q*.12,${PLATES.wide}.,${PLATES.dots}.);b=mix(b,vec3(.22,.27,.62),.5*smoothstep(px*z*.12*1.6,.0,abs(l.x)-.01)*step(.5,fract((l.y+l.z)*7.31)));c+=b*(i==0?1.-fract(s):fract(s));}return c;}
+float layer(vec2 p,float v,float px){vec2 s=v*vec2(13.,7.);vec4 b=folded(${leant(0.171, 0.83, -0.56)}*p+.171*(s+v*3.),.171,px),c=folded(${leant(0.7, 0.83, -0.56)}*p+.70*(s-v*5.),.70,px);return .77*v+3.6*folded(${leant(0.047, 0.05, -1)}*p+.047*(s.yx+9.*(b.ba-.5)),.047,px).r+.80*b.g+.09*c.b+.28*c.a;}
+// The same from far off, as wide folds as he can still see: at every height another size of them. (p: where, counted anew after so many metres; whole: counted on. The wide ones don't come again so soon, and needn't be so exact.)
+vec3 broad(vec2 p,vec2 whole,float px){float s=log2(max(.02,px)*26.),k=floor(s);vec3 c=vec3(0.);for(int i=0;i<2;i++){float n=k+float(i),z=exp2(-n);vec2 u=(n>${HALVED}.5?whole:p)*z,o=n*vec2(5.3,2.1);vec4 g_=folded(u*${fit(0.17, HALVED)}+.17*o,.17,px*z);float at=3.4*folded(${leant(0.05, 0.6, 0.9, HALVED)}*u+.05*(o.yx+8.*(g_.ba-.5)),.05,px*z).r+.8*g_.g+.10*folded(u*${fit(0.7, HALVED)}+.7*o,.7,px*z).b;vec3 b=band(at,.006);b*=b;vec4 l=line_(glPlates,u*.128+o,${PLATES.wide}.,${PLATES.dots}.);b=mix(b,vec3(.22,.27,.62),.5*smoothstep(px*z*.128*1.6,.0,abs(l.x)-.01)*step(.5,fract((l.y+l.z)*7.31)));c+=b*(i==0?1.-fract(s):fract(s));}return c;}
 vec3 mirrored(vec3 p,vec3 d,float soft){vec3 sky=skyward(d,soft*.22);if(glMuch.x<=0.)return sky;float t=clamp(26./max(.12,d.y+.1),20.,150.);vec4 q=glMirrorAt*vec4(p+d*t,1.);vec2 u=q.xy/q.w*.5+.5;if(q.w<=0.||any(lessThan(u,vec2(.004)))||any(greaterThan(u,vec2(.996))))return sky;vec4 s=textureLod(glMirror,u,soft*2.);return mix(sky,s.rgb+sky*(1.-min(1.,s.a)),glMuch.x);}
-// The floor. g: where, in metres; d: the way he looks, and S: the way to the star, both along the floor's own three directions; out_: what turns such a one back into the picture's; off: how far; sun_: how much sun lies there; hue: the world's own colour there from far off.
-vec3 glassFloor(vec2 g,vec3 d,vec3 S,mat3 out_,vec3 at,float off,float dot_,vec3 sun_,float open_,vec3 hue){
+// The floor. g: where, in metres, and whole: the same, never counted anew; d: the way he looks, and S: the way to the star, both along the floor's own three directions; out_: what turns such a one back into the picture's; off: how far; sun_: how much sun lies there; hue: the world's own colour there from far off.
+vec3 glassFloor(vec2 g,vec2 whole,vec3 d,vec3 S,mat3 out_,vec3 at,float off,float dot_,vec3 sun_,float open_,vec3 hue){
   float px=off*dot_,flat_=max(.02,-d.y),near_=smoothstep(.30,.03,px),wide_=px/sqrt(flat_);
   // Poured glass is never quite even: long slow swells in the mirror; and the pieces round a blow lie a hair aslant, each its own way.
-  vec4 w1=folds(g,.55,wide_),w2=folds(g+9.,2.3,wide_),blow=vec4(9.,0.,0.,1.),its=vec4(9.,0.,0.,0.);vec3 bend=vec3(w1.r-.5,0.,w1.g-.5)*.014+vec3(w2.r-.5,0.,w2.g-.5)*.0026;float there=0.;
-  if(near_>0.){blow=blow_(g);blow.w=textureLod(glOut,g/${BLOWS.wide}.,0.).r;its=plate_(g);there=smoothstep(.40,.52,folds(g,.041,wide_).b)*near_;vec3 k=h3(ivec3(int(its.y*1000.),4,2))-.5;bend+=vec3(k.x,0.,k.y)*(k.z>.38?.075:.018)*smoothstep(.06,.012,px);if(blow.y>0.){k=h3(ivec3(int(blow.y*1000.),1,2))-.5;bend+=vec3(k.x,0.,k.y)*.075*(1.-.6*blow.w)*there;}
-    vec2 c=floor(g/5.);vec3 l=h3(ivec3(ivec2(c),77));vec2 r=g-(c+l.xy)*5.;float far=length(r);bend+=vec3(r.x,0.,r.y)/(far+1e-3)*cos(pow(far*3.,.8)*13.+4.*w2.b)*.085*step(.72,l.z)*smoothstep(1.7,.2,far)*smoothstep(.02,.004,px)*smoothstep(.35,.6,w1.b);}
+  vec4 w1=folds(g,${fit(0.55)},wide_),w2=folds(g+9.,${fit(2.3)},wide_),blow=vec4(9.,0.,0.,1.),its=vec4(9.,0.,0.,0.);vec3 bend=vec3(w1.r-.5,0.,w1.g-.5)*.014+vec3(w2.r-.5,0.,w2.g-.5)*.0026;float there=0.;
+  if(near_>0.){blow=blow_(g);blow.w=textureLod(glOut,g/${BLOWS.wide}.,0.).r;its=plate_(g);there=smoothstep(.40,.52,folds(g,${fit(0.041)},wide_).b)*near_;vec3 k=h3(ivec3(int(its.y*1000.),4,2))-.5;bend+=vec3(k.x,0.,k.y)*(k.z>.38?.075:.018)*smoothstep(.06,.012,px);if(blow.y>0.){k=h3(ivec3(int(blow.y*1000.),1,2))-.5;bend+=vec3(k.x,0.,k.y)*.075*(1.-.6*blow.w)*there;}
+    vec2 c=floor(g/5.);vec3 l=h3(ivec3((ivec2(c)%${PERIOD / 5}+${PERIOD / 5})%${PERIOD / 5},77));vec2 r=g-(c+l.xy)*5.;float far=length(r);bend+=vec3(r.x,0.,r.y)/(far+1e-3)*cos(pow(far*3.,.8)*13.+4.*w2.b)*.085*step(.72,l.z)*smoothstep(1.7,.2,far)*smoothstep(.02,.004,px)*smoothstep(.35,.6,w1.b);}
   vec3 M=normalize(vec3(0.,1.,0.)+bend);if(dot(M,d)>-.004)M=normalize(M-d*(dot(M,d)+.004));float F=.04+.96*pow(1.-max(0.,-dot(M,d)),5.);vec3 up=reflect(d,M);up.y=abs(up.y);
   vec3 lit=mirrored(vec3(at.x,glMuch.z,at.z),out_*up,clamp(px*4.,0.,.7))*F,R=refract(d,M,1./1.5),T=vec3(1.-F),soak=vec3(.21,.165,.085),blue=mix(vec3(.10,.17,.62),vec3(1.),open_)*sun_;float down_=max(.05,-R.y),sunny=max(.34,sqrt(1.-(1.-S.y*S.y)/2.25));
   // The walls of the breaks that lie before the layers behind them: found first, from line to line.
   float hits[4];vec3 shine[4];int many=0;for(int i=0;i<4;i++){hits[i]=99.;shine[i]=vec3(0.);}
   if(px<.06){vec2 way=R.xz/down_+vec2(.36,-.27);float deep=2.6/max(.8,length(way)),before=0.;vec2 a=g;vec4 la=its;
-    for(int i=1;i<=5&&many<2;i++){float f=deep*float(i)/5.;vec2 b=g+way*f;vec4 lb=plate_(b);if(lb.y!=la.y){float t=mix(before,f,clamp(abs(la.x)/max(1e-4,abs(la.x)+abs(lb.x)),0.,1.));t=meets(plate_(g+way*t).x,t,way);t=clamp(meets(plate_(g+way*t).x,t,way),before-.1*deep,f+.1*deep);vec2 e=g+way*t;float pair=la.y+lb.y,kept=step(.52,fract(pair*7.31));vec3 h=h3(ivec3(int(pair*1000.),3,1));vec4 r1=folds(e+vec2(t*1.7,-t*.8),1.1,px),r2=folds(e+vec2(t*2.,t),4.3,px);float ring=.5+.5*cos(length(vec3(e-h.xy*3.,t*1.4))*9.+3.*r1.g),torn=smoothstep(.42,.66,r1.r*.65+r2.r*.35)*smoothstep(.06,.02,px);
+    for(int i=1;i<=5&&many<2;i++){float f=deep*float(i)/5.;vec2 b=g+way*f;vec4 lb=plate_(b);if(lb.y!=la.y){float t=mix(before,f,clamp(abs(la.x)/max(1e-4,abs(la.x)+abs(lb.x)),0.,1.));t=meets(plate_(g+way*t).x,t,way);t=clamp(meets(plate_(g+way*t).x,t,way),before-.1*deep,f+.1*deep);vec2 e=g+way*t;float pair=la.y+lb.y,kept=step(.52,fract(pair*7.31));vec3 h=h3(ivec3(int(pair*1000.),3,1));vec4 r1=folds(e+vec2(t*1.7,-t*.8),${fit(1.1)},px),r2=folds(e+vec2(t*2.,t),${fit(4.3)},px);float ring=.5+.5*cos(length(vec3(e-h.xy*3.,t*1.4))*9.+3.*r1.g),torn=smoothstep(.42,.66,r1.r*.65+r2.r*.35)*smoothstep(.06,.02,px);
       t=max(t,.001);if(abs(plate_(e).x)>.03)kept=0.;hits[many]=t;shine[many]=vec3(.34,.42,.95)*(.16+.84*ring*ring*ring*ring)*exp(-soak*1.2*t/sunny)*1.2*torn*kept*.30;many++;}la=lb;a=b;before=f;}}
   if(there>0.&&blow.w<1.&&px<.02){vec2 way=R.xz/down_;float deep=(.62-.42*blow.w)*(.5+w1.a),before=0.;vec4 la=blow;for(int i=1;i<=4;i++){float f=deep*float(i)/4.;vec2 b=g+way*f;vec4 lb=blow_(b);if(lb.y!=la.y){float t=mix(before,f,clamp(abs(la.x)/max(1e-4,abs(la.x)+abs(lb.x)),0.,1.));t=meets(blow_(g+way*t).x,t,way);t=clamp(meets(blow_(g+way*t).x,t,way),before-.1*deep,f+.1*deep);vec2 e=g+way*t;if(abs(blow_(e).x)<.02&&t>0.){float ring=.35+.65*pow(.5+.5*cos(length(vec3(e-g,t))*34.+blow.w*60.+2.*folds(e+t,7.,px).r),2.);lit+=exp(-soak*t*2.)*vec3(.34,.42,.98)*blue*ring*(1.-t/deep)*.42*smoothstep(.02,.006,px)*there;}}la=lb;before=f;}}
   // Down past the layers, each of them a skin of colour, thick here and clear there.
   if(px<.11){float deeps[5];deeps[0]=.05;deeps[1]=.30;deeps[2]=.95;deeps[3]=2.4;deeps[4]=5.2;float before=0.;int seen_=0;
-    for(int v=0;v<5;v++){float n=float(v),deep=deeps[v];for(int i=seen_;i<many;i++)if(hits[i]<deep){lit+=T*exp(-soak*(hits[i]-before)/down_)*shine[i]*blue;seen_=i+1;}T*=exp(-soak*(deep-before)/down_);before=deep;if(T.z<.02)break;vec2 q=g+R.xz/down_*deep;float w_=wide_*(1.+deep*.1);vec4 thick=folds(mat2(.4,-.917,.917,.4)*q+n*17.,.19,w_);float body=smoothstep(.40,.62,thick.g*.70+thick.r*.30);
+    for(int v=0;v<5;v++){float n=float(v),deep=deeps[v];for(int i=seen_;i<many;i++)if(hits[i]<deep){lit+=T*exp(-soak*(hits[i]-before)/down_)*shine[i]*blue;seen_=i+1;}T*=exp(-soak*(deep-before)/down_);before=deep;if(T.z<.02)break;vec2 q=g+R.xz/down_*deep;float w_=wide_*(1.+deep*.1);vec4 thick=folded(${leant(0.19, 0.4, -0.917)}*q+n*3.23,.19,w_);float body=smoothstep(.40,.62,thick.g*.70+thick.r*.30);
       float where_=layer(q,n,w_);vec3 c=band(where_,.0006+w_*.30);if(px<.02)c=mix(c,band(where_*9.7+n*.31,.004+w_*2.8),.42*smoothstep(.02,.004,px));c*=c;float hold=body*(.10+.76*smoothstep(.02,.20,bright(c)))*(v==0?.34:v==1?.7:1.);vec3 sunk=blue*exp(-soak*1.2*deep/sunny);lit+=T*pow(c,vec3(1.18))*(sunk*.98+.02)*hold;T*=1.-hold*.86;}
     lit+=T*vec3(.0012,.0022,.0085)*(.2+.8*open_);}
   // Where a break comes up it is a hair of light, and so is every crack of a blow.
   if(near_>0.){vec3 hair=vec3(.44,.52,1.)*blue*1.05+vec3(.004,.006,.018);float thin=px*.8/pow(flat_,.6);{float kept=step(.52,fract((its.y+its.z)*7.31))*smoothstep(.38,.62,w1.a*.65+w2.a*.35),wd=.003+.010*w2.g,l=abs(its.x);lit=mix(lit,hair,smoothstep(wd+thin,.0,l)*wd/(wd+thin)*kept*.8*near_);}
     if(blow.w<1.){float wd=.003+.011*w2.b*(1.-blow.w),l=abs(blow.x);lit=mix(lit,hair,smoothstep(wd+thin,.0,l)*wd/(wd+thin)*(.45+.55*w2.r)*.9*there);}}
-  if(px>.02){vec3 far=broad(g,wide_),own_=hue*mix(1.,bright(far)*6.,.55);far=mix(far,own_,.45)*(blue*.85+.012)*vec3(.82,.86,1.)*(1.-F);lit=mix(lit,far+skyward(out_*up,.5)*F,smoothstep(.02,.11,px));}
+  if(px>.02){vec3 far=broad(g,whole,wide_),own_=hue*mix(1.,bright(far)*6.,.55);far=mix(far,own_,.45)*(blue*.85+.012)*vec3(.82,.86,1.)*(1.-F);lit=mix(lit,far+skyward(out_*up,.5)*F,smoothstep(.02,.11,px));}
   return lit;}
 `;
+// Where on its square of the globe a point lies, in metres, as open/tiles.js counts it but never anew. (Which square: the one the middle of its piece lies in.)
+const WHOLE = `vSpot=spot;{mat3 m=mat3(modelMatrix);vec3 q=normalize(modelMatrix[3].xyz+vec3(0.,globe,0.))*m,a=abs(q),p=normalize((modelMatrix*vec4(position,1.)).xyz+vec3(0.,globe,0.))*m;vec2 w;float f;if(a.z>=a.x&&a.z>=a.y){f=sign(q.z);w=vec2(p.x*f,p.y);f*=p.z;}else if(a.x>=a.y){f=sign(q.x);w=vec2(-p.z*f,p.y);f*=p.x;}else{f=sign(q.y);w=vec2(p.x,-p.z*f);f*=p.y;}vWhole=atan(w/f)*globe;}`;
 /** Whether nothing at all covers the glass there: no green, no water, no snow. */
 export const bareOn = (bars) => bars.life < 0.02 && bars.water < 0.1;
 /**
@@ -116,11 +126,11 @@ export const glazed = (material, all, { bare = true, open = false } = {}) => {
   #if NUM_DIR_LIGHTS > 0
   sun_=directionalLights[0].color*.2;float lies_=max(dot(geometryNormal,directionalLights[0].direction),.002);open_=clamp(reflectedLight.directDiffuse.g/max(1e-6,directionalLights[0].color.g*lies_*RECIPROCAL_PI*material.diffuseColor.g),0.,1.);sun_*=.35+.65*smoothstep(0.,.35,dot(normalize(vOut),toSun));
   #endif
-  vec3 glass_=lively(glassFloor(${open ? "vSpot" : "vAt.xz"},d_,vec3(dot(toSun,A_),dot(toSun,U_),dot(toSun,B_)),out_,vAt,off_,length(fwidth(way_))*.7,sun_+ambientLightColor*.05,open_,${open ? "vHue" : "band(.37,.2)"}),.72);outgoingLight=mix(outgoingLight,glass_,${bare ? "1." : "(1.-smoothstep(.05,.5,grow))*(1.-shore*step(-300.,sea))*(1.-white_)"});}`;
+  vec3 glass_=lively(glassFloor(${open ? "vSpot,vWhole" : "vAt.xz,vAt.xz"},d_,vec3(dot(toSun,A_),dot(toSun,U_),dot(toSun,B_)),out_,vAt,off_,length(fwidth(way_))*.7,sun_+ambientLightColor*.05,open_,${open ? "vHue" : "band(.37,.2)"}),.72);outgoingLight=mix(outgoingLight,glass_,${bare ? "1." : "(1.-smoothstep(.05,.5,grow))*(1.-shore*step(-300.,sea))*(1.-white_)"});}`;
   material.onBeforeCompile = (s, renderer) => {
-    const plain = s.fragmentShader; own(s, renderer); Object.assign(s.uniforms, all); const names = `varying vec3 vAt,vOut${open ? ",vHue,vAlong,vAcross;varying vec2 vSpot;uniform float globe;" : ";"}`;
+    const plain = s.fragmentShader; own(s, renderer); Object.assign(s.uniforms, all); const names = `varying vec3 vAt,vOut${open ? ",vHue,vAlong,vAcross;varying vec2 vSpot,vWhole;uniform float globe;" : ";"}`; if (open) s.vertexShader = swapped(s.vertexShader, [["varying vec2 vSpot;", "varying vec2 vSpot,vWhole;"], ["vSpot=spot;", WHOLE]]);
     if (bare) s.fragmentShader = plain.replace("#include <common>", `#include <common>\n${names}uniform sampler2D grain;${SKY}${FAR}${GLASS}${WET}`).replace("#include <color_fragment>", "diffuseColor.rgb=vec3(1.);").replace("#include <opaque_fragment>", `${FLOOR}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
-    else s.fragmentShader = swapped(s.fragmentShader, [["void main() {", `${GLASS}${WET}void main() {`], ["diffuseColor.rgb=c;", `float white_=${open ? "white" : "smoothstep(snow,snow+18.,vAt.y)"};diffuseColor.rgb=c;`], ["outgoingLight=seenFar(", `${FLOOR}outgoingLight=seenFar(`]]);
+    else s.fragmentShader = swapped(s.fragmentShader, [["void main() {", `${open ? "varying vec2 vWhole;" : ""}${GLASS}${WET}void main() {`], ["diffuseColor.rgb=c;", `float white_=${open ? "white" : "smoothstep(snow,snow+18.,vAt.y)"};diffuseColor.rgb=c;`], ["outgoingLight=seenFar(", `${FLOOR}outgoingLight=seenFar(`]]);
   };
   material.customProgramCacheKey = () => `${key()}-glass${bare ? "-bare" : ""}`; return material;
 };

@@ -17,7 +17,7 @@ export const cutsOf = (radius) => Math.max(4, Math.round(Math.log2((radius * Mat
 const row = SIDE + 1, ROUND = []; for (let n = 0; n < SIDE; n += 1) ROUND.push(n); for (let n = 0; n < SIDE; n += 1) ROUND.push(n * row + SIDE); for (let n = SIDE; n > 0; n -= 1) ROUND.push(SIDE * row + n); for (let n = SIDE; n > 0; n -= 1) ROUND.push(n * row);
 export const POINTS = row * row + ROUND.length;
 export const netOf = () => { const out = []; for (let j = 0; j < SIDE; j += 1) for (let i = 0; i < SIDE; i += 1) { const a = j * row + i, b = a + 1, c = a + row, d = c + 1; if ((i + j) % 2) out.push(a, b, c, b, d, c); else out.push(a, b, d, a, d, c); } for (let n = 0; n < ROUND.length; n += 1) { const a = ROUND[n], b = ROUND[(n + 1) % ROUND.length], c = row * row + n, d = row * row + ((n + 1) % ROUND.length); out.push(a, c, b, b, c, d); } return Uint16Array.from(out); };
-const PERIOD = 10000; // (In metres: after so many the ground's grain begins anew, so its numbers stay small and exact.)
+export const PERIOD = 10000; // (In metres: after so many the ground's grain begins anew, so its numbers stay small and exact.)
 
 /** One piece: { middle: [x, y, z] in metres from the globe's own, position, normal, hue, spot (where on its face, for the grain), dry (how high over the water beside it), patch (height.js), near and from (where on the globe, on a molten world: lines.js), low (how much higher each point is than the coarser piece has it, and how far off that takes over), water: { position, over } or null, least, most }. */
 export const makePiece = (heights, name) => {
