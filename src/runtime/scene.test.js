@@ -161,7 +161,9 @@ test("the scene screen's wiring: its own task, the end filed with its own Undo, 
   const advisor = readFileSync(new URL("../Game/GameUI/advisor.jsx", import.meta.url), "utf8");
   assert.match(advisor, /flushSceneCompletion\(pendingSceneCompletion\)/);
   assert.match(advisor, /if \(hasBootstrapped && !loadFailed && activeThreadIdRef\.current === CHIEF_ADVISOR_THREAD\)/);
-  assert.match(advisor, /const sceneAsk = requestMode === "chat" && .*imagine.* && bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD \? readSceneIntent\(text, everyoneKnown\) : null;/);
+  assert.match(advisor, /const sceneAsk = requestMode === "chat" && bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD \? readSceneIntent\(text, everyoneKnown\) : null;/);
+  // A power is used by the command's own form, and no word after it stops it (HazePURPLEx, 2026-12-29).
+  assert.match(advisor, /&& \/\^POWER\\s\*>\/i\.test\(text\)\) \{/);
   const gameplay = readFileSync(new URL("../Game/AI/gameplay.js", import.meta.url), "utf8");
   assert.match(gameplay, /const night = sceneNightReport\(scene, latest\.household/);
   assert.match(gameplay, /prepareHouseholdFiling\(\[night, \.\.\.keptTonight\(scene\)[\s\S]{0,200}sceneId: scene\.id/);
