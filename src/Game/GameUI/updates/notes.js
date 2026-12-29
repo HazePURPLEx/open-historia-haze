@@ -115,6 +115,16 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-29",
     banners: [{
+      title: "Walk in the cities of other peoples",
+      items: [
+        "Land on the home world of the Kessari, the Naiun or the Velune once you have met them, and walk into their city from your ship.",
+        "The Kessari live in a round city of bronze in the desert, with a bazaar all the way round it.",
+        "The city of the Naiun stands at the bottom of a dark sea, round a great tree that lights it.",
+        "The town of the Velune floats in a dusk that never ends, and the First Lamp burns in the middle of it.",
+        "Their people are about in the streets. Stop somebody and hear what they have to say.",
+      ],
+      button: "To the stars",
+    }, {
       title: "A frozen sea",
       items: [
         "Proxima Centauri III, the nearest frozen world round another star, is a sea under great plates of ice, with blue cracks between them that you see from space.",
@@ -173,14 +183,7 @@ const NEW_UPDATES = [
         "The Black Seed is seen to pull. Before it drops into the star it tears up the rocks near it and draws a stream of fire out of the star's side.",
         "No asteroids float in the dish of the Listening Dark any more.",
       ],
-    }],
-  },
-  // Ships as small as they should look (fly/behind.js, zoom/shipsOn.js); three more peoples by themselves (age/powerRows.js).
-  {
-    id: "2027-01-true-sizes",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
+    }, {
       title: "Small ship, huge Sun",
       items: [
         "Your ship is small beside a world now, and a speck before the Sun. Beside a station and on your way down to the ground you see it from as near as before.",
