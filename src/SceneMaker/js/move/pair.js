@@ -20,7 +20,7 @@ export const kindOf = (key) => kinds[key] || (key === "rest" || key === "ownhand
 
 export class Pair {
   constructor() {
-    this.b = [new Body("him"), new Body("her")]; this.ground = () => 0; this.base = [new Float64Array(SIZE), new Float64Array(SIZE)];
+    this.b = [new Body("him"), new Body("her")]; this.ground = () => 0; this.board = () => 0; this.base = [new Float64Array(SIZE), new Float64Array(SIZE)];
     this.look = [{ eyes: 0, lips: 0, hands: 0, down: 0, away: 0, camera: 0 }, { eyes: 0, lips: 0, hands: 0, down: 0, away: 0, camera: 0 }]; this.camera = v3(0, 1.5, 4); this.eyes = [[0, 0, 0], [0, 0, 0]];   /* (sideways, up, and how near what they look at is: one over the metres) */
     this.links = []; this.stiff = [1, 1]; this.pull = []; this.kissing = 0; this.lipGap = 9; this.wrists = [[v3(), v3()], [v3(), v3()]]; this.turns = [[q4(), q4()], [q4(), q4()]]; this.raised = [[0, 0], [0, 0]]; this.holds = [[0, 0], [0, 0]]; this.swung = [[0, 0], [0, 0]]; this.shaped = new Float64Array(20).fill(NaN); this.chosen = [[0, 0], [0, 0]]; this.elbowNow = [[0, 0], [0, 0]]; this.slip = [[0, 0], [0, 0]]; this.detour = [[v3(), v3()], [v3(), v3()]]; this.loose = [[v3(), v3()], [v3(), v3()]]; this.before = null; this.gone = [0, 0]; this.fing = [0, 1].map(() => [new Float64Array(15), new Float64Array(15)]); this.balance = [null, null]; this.free = [[null, null], [null, null]]; this.approach = false; this.asLaid = 0; this.track = null; this.pushed = [[v3(), v3()], [v3(), v3()]]; this.kneeMoved = [[0, 0], [0, 0]]; this.feetGive = false; this.iterations = 6;
   }
@@ -77,6 +77,8 @@ export class Pair {
     }
   }
   // Whatever was asked, hips, chest and head end up on top of what is under them.
+  // What is beneath a hand or an elbow: the floor or a seat, or the table it is over (stage.js).
+  beneath(p) { const g = this.ground(p[0], p[2]), t = this.board(p[0], p[2]); return t > g && p[1] > t - .1 ? t : g; }
   above() { if (this.asLaid > .99) return; for (let b = 0; b < 2; b += 1) { const B = this.b[b]; let up = 0; for (const i of ALL_LOW) { const S = B.solids[i], c = S.c, g = this.ground(c[0], c[2]), v = g + Math.min(radius(B, S, Y) * .8, .075) - c[1]; if (v > up && (v < .3 || !this.track)) up = v; } if (up > 0) { B.x[HY] += up; B.trunk(); } } }
   // H·DX = G, by halves (H is the same both ways round the diagonal).
   solve() {
@@ -254,8 +256,8 @@ export class Pair {
   // Fingers lie on what they touch: each opens until it is clear of both of them, and one that holds closes until it is there. Found as how much
   // each joint gives (`fing`: three for every finger, and for the thumb how far it moves beside the hand), which playing knows beforehand.
   touch(b, k) {
-    const D = this.fing[b][k]; D.fill(0); if (this.asLaid > .5 && !this.handLinks[b][k].length) return; const B = this.b[b], A = B.a[k], mine = MINE << k, holds = this.holds[b][k], O = this.b[1 - b], given = this.given ||= new Float64Array(5), ends = this.ends ||= [v3(), v3(), v3()], both = this.together; let near = B.cover.depth(B.palmAt[k], null, mine, .16); if (both) near = Math.max(near, O.cover.depth(B.palmAt[k], null, 0, .16)); const low = this.ground(B.palmAt[k][0], B.palmAt[k][2]) - B.palmAt[k][1]; if (near < -.15 && low < -.16) return;
-    const deep = (p, r) => { let d = B.cover.depth(p, null, mine, r + .002); if (both) d = Math.max(d, O.cover.depth(p, null, 0, r + .002)); const g = this.ground(p[0], p[2]) - p[1]; if (g > d && g < .12) d = g; return d + r; };
+    const D = this.fing[b][k]; D.fill(0); if (this.asLaid > .5 && !this.handLinks[b][k].length) return; const B = this.b[b], A = B.a[k], mine = MINE << k, holds = this.holds[b][k], O = this.b[1 - b], given = this.given ||= new Float64Array(5), ends = this.ends ||= [v3(), v3(), v3()], both = this.together; let near = B.cover.depth(B.palmAt[k], null, mine, .16); if (both) near = Math.max(near, O.cover.depth(B.palmAt[k], null, 0, .16)); const low = this.beneath(B.palmAt[k]) - B.palmAt[k][1]; if (near < -.15 && low < -.16) return;
+    const deep = (p, r) => { let d = B.cover.depth(p, null, mine, r + .002); if (both) d = Math.max(d, O.cover.depth(p, null, 0, r + .002)); const g = this.beneath(p) - p[1]; if (g > d && g < .12) d = g; return d + r; };
     // A hand that rests on somebody: every finger goes round to where all of it lies on them, bent a little more or less at each joint.
     const l = holds > .5 && this.handLinks[b][k].find((o) => o.w > .5 && o.who === b && o.k === k && !o.own && kindOf(o.key) === 21), much_ = l ? soft((holds - .5) * 2) : 0, on = l && SPOTS[l.key]?.late ? 0 : ARMS;
     for (let f = 0; f < 5; f += 1) {
@@ -287,11 +289,11 @@ export class Pair {
   // An arm folds only so far: a loose hand never comes nearer its own shoulder than that.
   offShoulder(b, k, to, share) { share *= 1 - this.asLaid; const B = this.b[b]; sub(t2, to, B.sh[k]); const d = len(t2) || 1e-5, r = hinge(B.a[k].len * .45 - d, .03); if (r > 0) addMul(to, to, t2, r / d * share); }
   push2(b, k, to) {
-    if (to[1] < 1) { const g = this.ground(to[0], to[2]) + .05; to[1] += hinge(g - to[1], .01); } const B = this.b[b], A = B.a[k]; for (let n = 0; n < 2; n += 1) { sub(t2, to, B.sh[k]); norm(t2, t2); for (let i = 0; i < 3; i += 1) for (let o = 0; o < 2; o += 1) { if (o !== b && !this.together) continue; addMul(t3, to, t2, A.handLong * i * .95); const d = this.b[o].cover.depth(t3, t5, ARMS | 6144, .04), r = hinge(d + HANDY[i] + (o === b && B.cover.loose && this.b[o].cover.part !== 1 && t3[1] < B.H[1] + (B.cover.hangs > .03 ? .06 : 0) ? B.cover.hangs : 0), .008); if (r > 0) { t5[1] *= .3; addMul(to, to, t5, r * (i === 2 ? .8 : .9)); } } } }
+    if (to[1] < 1) { const g = this.beneath(to) + .05; to[1] += hinge(g - to[1], .01); } const B = this.b[b], A = B.a[k]; for (let n = 0; n < 2; n += 1) { sub(t2, to, B.sh[k]); norm(t2, t2); for (let i = 0; i < 3; i += 1) for (let o = 0; o < 2; o += 1) { if (o !== b && !this.together) continue; addMul(t3, to, t2, A.handLong * i * .95); const d = this.b[o].cover.depth(t3, t5, ARMS | 6144, .04), r = hinge(d + HANDY[i] + (o === b && B.cover.loose && this.b[o].cover.part !== 1 && t3[1] < B.H[1] + (B.cover.hangs > .03 ? .06 : 0) ? B.cover.hangs : 0), .008); if (r > 0) { t5[1] *= .3; addMul(to, to, t5, r * (i === 2 ? .8 : .9)); } } } }
   inside(b, k, o) { // how far this arm is in either of them, with the elbow swung by `o`
     const B = this.b[b], c = B.circle[k], C = Math.cos(o), S = Math.sin(o), e = t3, sh = B.P[B.a[k].ids[2]], own = B.cover, arms = this.handLinks[b][k].some((l) => this.folded(b, k, l)) ? ARMS : MINE << k; for (let i = 0; i < 3; i += 1) e[i] = c.c[i] + (c.u[i] * C + c.v[i] * S) * c.r; let sum = 0;
     for (let j = 0; j < 7; j += 1) { if (j < 2) lerp(t4, sh, e, .5 + j * .27); else lerp(t4, e, c.end, (j - 2) * .21); const mine = j < 2 ? own.thick(3 + k, .5 + j * .27) : own.thick(5 + k, (j - 2) * .21); for (let who = 0; who < 2; who += 1) { const self = who === b; if (self ? j < 1 : !this.together) continue; const d = this.b[who].cover.depth(t4, null, self ? arms : 0, mine + .01), p = hinge(d + mine * .94, .008); if (p > 0) sum += p * p; } }
-    if (e[1] < 1) { const p = hinge(this.ground(e[0], e[2]) + .068 - e[1], .01); sum += p * p * 3; } return sum; }
+    if (e[1] < 1) { const p = hinge(this.beneath(e) + .068 - e[1], .01); sum += p * p * 3; } return sum; }
   // How far a forearm would have to twist, and a wrist bend, with the elbow there: more than an arm does costs dearly. (And an elbow above both its
   // shoulder and its hand looks forced.)
   strain(b, k, o) {
