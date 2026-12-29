@@ -595,6 +595,7 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-far-waits", 10, "It fights {n} days after it comes."),
   part("o-far-rests", 3, "After a battle nobody sets off again for {n} months."),
   part("o-far-at-home", 15, "Whoever holds the star is {n}% stronger there."),
+  part("o-far-front", 12, "The Thrum and the Ordin fight at one star every {n} months, without an end, and neither gains a region by it. Deleted, they never do."),
   part("o-far-gives", 60, "Whoever has fewer than {n} of every 100 warships left that they began a war with, and would have to attack next, gives up."),
   part("o-far-longest", 5, "A war of theirs lasts {n} years at most. Whoever holds the star then keeps the region.", { none: 100 }),
   part("o-far-truce", 10, "After a war the two don't fight again for {n} years, and don't trade or sign anything either."),

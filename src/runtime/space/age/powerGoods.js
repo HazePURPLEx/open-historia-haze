@@ -10,7 +10,7 @@ const round = (value) => Math.round(value * 10) / 10;
 export const regionsOfPower = (now) => Object.values(now.parts).flatMap(({ regions }) => regions);
 export const shipsOfPower = (now) => Object.values(now.parts).reduce((sum, { ships }) => sum + ships, 0);
 /** { people, building, ships }: what they need in a month. A warship burns fuel. */
-export const needsOf = (now, dials) => { const each = regionsOfPower(now).length * EACH; return { people: each, building: each, ships: each + shipsOfPower(now) * dials.burns }; };
+export const needsOf = (now, dials) => { const each = regionsOfPower(now).length * EACH; const all = { people: each, building: each, ships: each + shipsOfPower(now) * dials.burns }; for (const good of now.without || []) all[good] = 0; return all; };
 /** What they make in a month. `idle`: the regions that are fought over, which make nothing. In a bad year they make less of one of the three; and of what they have a year's need of in store they make less, and more of what is shortest. */
 export const makesOf = (id, now, idle, dials) => { const needs = needsOf(now, dials), all = { people: 0, building: 0, ships: 0 }; for (const n of regionsOfPower(now)) if (!idle.has(n)) { const rich = richesOf(n); for (const good of FAR_GOODS) all[good] += EACH * rich[good] * POWER_ROWS[id].good[good]; }
   if (now.bad) all[now.bad.good] *= 1 - dials.badLess / 100;
