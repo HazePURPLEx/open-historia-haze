@@ -116,3 +116,12 @@ test("a party with no id of its own is named for its name in any script, as its 
   assert.match(idOf({ name: "Единая Россия" }), /^party-[0-9a-f]{8}$/);
   assert.equal(idOf({ name: "Единая Россия", aliases: ["United Russia"] }), "united-russia");
 });
+
+test("the requested country takes priority over another country's alias", () => {
+  const world = makeWorld();
+  const actors = world.politicalActors.byPolity;
+  world.polityOverrides["Republic of Poland"].aliases.push("Ukraine");
+  assert.equal(getPoliticalProfile(world, "Ukraine"), actors.Ukraine);
+  delete actors.Ukraine;
+  assert.equal(getPoliticalProfile(world, "Ukraine"), actors["Republic of Poland"]);
+});

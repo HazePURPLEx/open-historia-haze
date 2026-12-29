@@ -9,8 +9,8 @@ export const HUMAN = Object.freeze({
   ink: { sign: "#fff3df", board: "#0c1216", rule: "#26323a", words: "#f1f4f6", bright: "#dba94c", quiet: "#aab4ba" },
   /** The light in its street: from above, from its lamps and over the tables of its bar. */
   day: [1, 0.95, 0.86], post: [2, 1.36, 0.74], table: [2.3, 1.25, 0.52],
-  /** Where somebody builds otherwise: `street` (as street.js streetOf), `stuff` (more kinds for walk/stuff.js), `hall` (the shape of a harbour, for hall.js), `cart` (what is pushed through it, for hands.js), `seen` and `mouth` (the same from outside, for look.js). `soft`: how much of `fill` comes from everywhere, so that white walls stay white in the shade. `lit`: how bright the windows of its houses are, where that is more than in ours. */
-  street: null, soft: 0, lit: 0, stuff: null, hall: null, cart: null, seen: null, mouth: null,
+  /** Where somebody builds otherwise: `street` (as street.js streetOf), `stuff` (more kinds for walk/stuff.js), `hall` (the shape of a harbour, for hall.js), `cart` (what is pushed through it, for hands.js), `seen` and `mouth` (the same from outside, for look.js). `soft`: how much of `fill` comes from everywhere, so that white walls stay white in the shade. `pane`: what mirrors in the glass over it. `lit`: how bright the windows of its houses are, where that is more than in ours. */
+  street: null, pane: [0.42, 0.44, 0.45], soft: 0, lit: 0, stuff: null, hall: null, cart: null, seen: null, mouth: null,
   /** Seen from outside: paints of look.js that are other here ({ <name>: { paint, … } }), and the lamps round the mouth: all of them, and every fourth. */
   paints: {}, lamps: [[1, 0.93, 0.8], [0.3, 1, 0.45]],
 });
