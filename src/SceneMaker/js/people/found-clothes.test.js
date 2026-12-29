@@ -42,3 +42,7 @@ test("a wide skirt hangs from the waist while they walk, and goes all the way wi
   const walk = hanging(sk, legs, 0, .45, 0), sat = hanging(sk, legs, 0, .45, 1), half = hanging(sk, legs, 0, .45, .5); assert.deepEqual([...sat.W], [...sk.W]); assert.deepEqual([...sat.I].filter((_, i) => sat.W[i]), [...sk.I].filter((_, i) => sk.W[i]));
   for (const r of [walk, sat, half]) for (let v = 0; v < 3; v += 1) assert.equal(of(r, v, () => true), 255); assert.equal(leg(walk, 0), 0); assert.ok(Math.abs(leg(walk, 1) - 115) < 3 && of(walk, 1, (b) => b === 0) > 130, "its hem goes not quite half the way"); assert.ok(leg(half, 1) > leg(walk, 1) && leg(half, 1) < 255); assert.ok(leg(walk, 2) > 45, "by the hips hardly anything changes");
 });
+test("a short skirt made from a found model has shorts sewn in: sitting, one looks in under it from in front", async () => {
+  const { gunzipSync } = await import("node:zlib"), fs = await import("node:fs"), says = (key) => { const raw = gunzipSync(fs.readFileSync(new URL(`../../../../public/scene-maker/assets/people/her.${key}.bin`, import.meta.url))); return JSON.parse(raw.subarray(4, 4 + raw.readUInt32LE(0)).toString()).meta; }, skirts = painted.filter(([who, kind, key]) => who === "her" && kind === "bottom" && /skirt/.test(key)); assert.ok(skirts.length);
+  for (const [, , key] of skirts) { const m = says(key); assert.equal(m.shorts?.length, 4, key); assert.ok(m.shorts[3] > m.low + .02 && m.shorts[3] < .80, "they end above its hem and well down the thigh"); assert.ok(Math.max(...m.shorts.slice(0, 3)) < .05, "dark"); }
+});
