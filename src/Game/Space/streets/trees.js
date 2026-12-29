@@ -9,6 +9,8 @@ export const createTrees = (all, shadows = true) => {
   const shapes = createTreeShapes(all), crown = ball(6, 44, 0.36), post = trunk(), broad = createBroad(), east = new Vector3(), up = new Vector3(), south = new Vector3(), put = new Matrix4();
   // (As land/scene.js has it for all leaves: in a picture laid over another they must hide what is behind.)
   Object.assign(shapes.leafy, { blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor });
+  // (Leaves on the far side of a crown look away from him: the sky must not shine in them, or mist seems to hang in the tree.)
+  const { onBeforeCompile, customProgramCacheKey } = shapes.leafy; shapes.leafy.onBeforeCompile = (s, r) => { onBeforeCompile(s, r); s.fragmentShader = s.fragmentShader.replace("outgoingLight=seenFar(", "outgoingLight-=reflectedLight.indirectSpecular*.92;outgoingLight=seenFar("); }; shapes.leafy.customProgramCacheKey = () => `${customProgramCacheKey()}-town`;
   const hue = ({ id }) => [0.8 + 0.24 * ((id % 7) / 7), 0.86 + 0.16 * ((id % 5) / 5), 0.8];
   return {
     /** The trees of one piece: { meshes, turn, middle, near(x, z) }: `near`: he is there, in the piece's metres from its middle: those round him are drawn whole. */
