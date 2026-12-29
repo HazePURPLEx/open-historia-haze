@@ -38,8 +38,8 @@ Read: `WHO-GOES-WHERE.md` and "Special characters from the owner's models".
 
 `Violet Liss | Ysrene | captain of one of their ships | aboard, and at whatever station she calls at | pointed ears make her a Liss; black leather and silver hair are theirs; a second captain is what they lack`
 
-- Branch `worlds/characters` at `05268ad92` (her jaw and mouth put right after the owner's first look; older files are out of date). The owner is looking at her again now and hasn't said yes yet, so please don't put her in the world before we write that here.
-- **Files:** `public/space-age/races/ysrene.glb` (99,846 triangles, 7.2 MB) and `ysrene-far.glb` (23,166 triangles, 2.5 MB), with `walk`, `stand` and `talk`. A row with `kind: "found"`, `body: "ysrene"` and `drawn: "her"` is enough. We changed no file of yours.
+- Branch `worlds/characters` at `94e6b4538` (her jaw, mouth and hands put right after the owner's first look; older files are out of date). The owner is looking at her again now and hasn't said yes yet, so please don't put her in the world before we write that here.
+- **Files:** `public/space-age/races/ysrene.glb` (99,846 triangles, 7.2 MB) and `ysrene-far.glb` (23,165 triangles, 2.5 MB), with `walk`, `stand` and `talk`. A row with `kind: "found"`, `body: "ysrene"` and `drawn: "her"` is enough. We changed no file of yours.
 - Her name was looked up once and belongs to no character we could find.
 - Drawn in Chromium through `people.js` and the meeting card. Not tested: a real graphics card, a place in the built game.
 - **Next, once the owner has seen her:** a horned woman, a blonde elf in silver and gold armour, a woman crowned with pearls, an old woman with blue skin.
