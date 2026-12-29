@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { PerspectiveCamera, ShaderLib, Vector3 } from "three";
 import { createSolid } from "../walk/solid.js";
+import { folkOf } from "../../../runtime/space/age/races.js";
 import { COUNTERS } from "./aboard.js";
 import { bazaarHall, LAMP } from "./bazaarHall.js";
 import { bazaarStreet } from "./bazaarStreet.js";
@@ -38,12 +39,13 @@ test("the street of a station can be put together, with its trees and its bent w
 });
 
 // The Liss (tideStreet.js), the Kessari (bazaarStreet.js), the Naiun (trenchStreet.js), the Velune (lanternStreet.js), the green Liss (hollowStreet.js), the Hurn (ironStreet.js) and the Ouranth (shellStreet.js) build otherwise, but whoever walks, trades and works there goes to the same places.
-for (const [who, streetOf_, hallAt, corner] of [["Liss", tideStreet, tideHall, HEART], ["Kessari", bazaarStreet, bazaarHall, LAMP], ["Naiun", trenchStreet, trenchHall, CORE], ["Velune", lanternStreet, lanternHall, FLAME], ["green Liss", hollowStreet, hollowHall, RESIN], ["Hurn", ironStreet, ironHall, FURNACE], ["Ouranth", shellStreet, shellHall, LAST]]) test(`the street and the harbour of the ${who} leave every way free that is used in them`, () => {
+for (const [who, streetOf_, hallAt, corner, id] of [["Liss", tideStreet, tideHall, HEART, "liss"], ["Kessari", bazaarStreet, bazaarHall, LAMP, "kessari"], ["Naiun", trenchStreet, trenchHall, CORE, "naiun"], ["Velune", lanternStreet, lanternHall, FLAME, "velune"], ["green Liss", hollowStreet, hollowHall, RESIN, "green"], ["Hurn", ironStreet, ironHall, FURNACE, "hurn"], ["Ouranth", shellStreet, shellHall, LAST, "ouranth"]]) test(`the street and the harbour of the ${who} leave every way free that is used in them`, () => {
   const lift = -68.6, names = Object.values(COUNTERS).slice(0, 4), street = streetOf_({ from: -128, to: 128, lifts: [lift, -lift], uses: usesBy(lift, names), ends: true }), { attributes: { position, stuff }, index } = street.shape, solid = createSolid().add({ position: position.array, stuff: stuff.array, index: index.array });
   const free = (it, x, z, r = 0.34) => { const to = it.clear(x, z, r); return Math.hypot(to.x - x, to.z - z) < 0.02; };
   assert.deepEqual(street.houses.filter(({ use }) => use).map(({ use }) => use).sort(), [...names].sort());
   for (const { use, x, side } of street.houses) if (use) { const at = x + (use === "Bar" ? 9.4 : 5.2); assert.ok(free(solid, at, side * (FRONT - 1.2)), `behind the counter: ${use}`); }
   for (let x = -122; x <= 122; x += 1) for (const s of [-1, 1]) assert.ok(free(solid, x, s * 6.6), `along the street at ${x}`);
+  for (const { name, x, z } of folkOf(`other:${id}`).stands || []) assert.ok(free(solid, x, z), `where ${name} stands`);
   assert.ok(free(solid, lift + 6.4, 1.2)); assert.ok(index.count / 3 < 470000, `${index.count / 3} triangles`);
   const it = hallOf("wheel"), hall = hallAt(it, wallOf(it)), deck = createSolid().add({ position: hall.attributes.position.array, stuff: hall.attributes.stuff.array, index: hall.index.array }); for (let x = 1.5 - it.long / 2; x < corner(it)[0] - 3.5; x += 1) for (const s of [-1, 1]) assert.ok(free(deck, x, s * (it.wide - 5)), `along the harbour at ${x}`); assert.ok(free(deck, it.long / 2 - 4.8, 0));
 });

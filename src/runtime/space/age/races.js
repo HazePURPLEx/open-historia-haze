@@ -28,6 +28,8 @@ export const OWNERS = Object.freeze({
   "naiun-folk": "naiun",
   "trench-ring": "naiun",
   watcher: "ouranth",
+  "ouranth-folk": "ouranth",
+  "sleeping-ring": "ouranth",
   seraph: "ouranth",
   captain: "orrukai",
   "the-ennu": "ennu",
@@ -63,13 +65,15 @@ const SPEAKERS = Object.freeze({ ilvane: Object.freeze({ kind: "ilvane", drawn: 
   nyvaren: Object.freeze({ kind: "found", body: "nyvaren", drawn: "him", name: "Nyvaren", home: "violet", x: -0.1, beside: Object.freeze([Object.freeze({ body: "maelis", drawn: "her", name: "Maelis", x: 0.92, z: -0.5 }), Object.freeze({ body: "violet-liss-soldier", drawn: "her", name: "Their soldier", x: -1.25, z: -1.6 })]) }),
   soldiers: Object.freeze({ kind: "found", body: "soldier", drawn: "him", name: "A Keeper", home: "ordin", beside: Object.freeze([Object.freeze({ body: "soldier", drawn: "him", name: "Another", x: 1.7, z: -1.6 })]) }),
   hive: Object.freeze({ kind: "found", body: "thrum-hunter", drawn: "him", name: "The Thrum", home: "thrum", beside: Object.freeze([Object.freeze({ body: "thrum-worker", drawn: "him", name: "Another of it", x: 1.7, z: -1.7 })]) }) });
-// The people in their streets. `kind`: their body; their names, women's and men's; and what they say to whoever stops, each line true on any day.
+// The people in their streets. `stands`: who has a place of their own in the first street of their station. `kind`: their body; their names, women's and men's; and what they say to whoever stops, each line true on any day.
 const FOLK = Object.freeze({
   "liss-folk": Object.freeze({
     kind: "liss",
     her: Object.freeze(["Aelis", "Mirea", "Sela", "Ione", "Wynna", "Nerys", "Talia", "Oruel", "Ysenne", "Liora", "Caith", "Elowe", "Senna", "Avaris", "Thessa", "Maruen"]),
     him: Object.freeze(["Tharen", "Oriel", "Dorian", "Luen", "Kaeso", "Ilar", "Nerian", "Sorel", "Eskan", "Veyl", "Arden", "Taliesh", "Corin", "Hael", "Ruan", "Isander"]),
     says: Object.freeze(["We listened to your radio for a century. Is it true that you argue about the weather?", "The light on my arms? My mother's pattern, and a little of a friend's.", "At home we would be lying in the shallows at this hour.", "You walk so fast, all of you. Is somebody waiting?", "I am older than your country. It isn't polite to ask how much.", "In our houses the women decide. I hear you do it otherwise.", "Listen. The ring sings when a ship comes in.", "Stay until the evening. We tell our stories in light."]),
+    stands: Object.freeze([Object.freeze({ body: "sea-liss-scholar", drawn: "him", name: "Ithriel", who: "reads the tides", x: -53.5, z: 7.4, turn: Math.PI * 1.25, says: Object.freeze(["I have read nine thousand years of tides. They repeat themselves, but never quite.", "Your numbers go by tens. Is it the fingers?", "Every star you have named had a name already. I am making a list, so that both are kept.", "Ask me about the weather in your year 1200. Go on, nobody ever does."]) }),
+      Object.freeze({ body: "sea-liss-cup-bearer", drawn: "her", name: "Maelwyn", who: "carries the cup", x: -38, z: 8, turn: Math.PI, says: Object.freeze(["Guests drink first. It is older than the ring, that rule.", "Only water, from the first sea. You will remember the taste.", "I carry it with both hands, so that everybody sees I hold nothing else.", "Whoever has drunk from it is under our roof. That holds for a year and a day."]) })]),
   }),
   "hurn-folk": Object.freeze({
     kind: "hurn",
@@ -82,7 +86,6 @@ const FOLK = Object.freeze({
     kind: "found", body: "kessari-trader",
     her: Object.freeze(["Ashuni", "Tesmet", "Orsha", "Vazira", "Keleth", "Imrani", "Sabet", "Nahuri", "Jezhar", "Parisa", "Zamira", "Uthane", "Marezh", "Irsa", "Dhalet", "Yasmeh", "Sirwa", "Melikhe", "Tahirat", "Bezura", "Ranoush", "Ishtel", "Corazim", "Naveh"]),
     says: Object.freeze(["Everything here has a price. The price also has a price.", "Look with your hands behind your back. Whoever touches, buys.", "You were told we cheat? Who told you, and what did you pay for it?", "I remember your face, and what you owe. So far it is nothing.", "It never gets light in here. Nobody sees a flaw by lamplight.", "My grandmother sold water in the desert. I sell the way to it.", "A secret is best on the day it is made. After that it is only news.", "The Mother of Coins sees every ledger. Every one."]),
-    // Who has a place of their own in the street of their station.
     stands: Object.freeze([Object.freeze({ body: "gorzhun", drawn: "him", name: "Gorzhun", who: "of the darker corner", x: 122, z: -9.4, turn: 0, says: Object.freeze(["You walked past every lamp to get here. So you want something.", "Ozhara owns the street. I own what falls off it.", "Nothing is for sale here today. I say that every day.", "Sit, if you like. The chair is mine. So is the quiet."]) }),
       Object.freeze({ body: "kessari-water-carrier", drawn: "him", name: "Hadur", who: "carries water", x: -53.5, z: 7.4, turn: Math.PI * 1.25, says: Object.freeze(["Water, cold and clean. From under the ice, not out of the pipes.", "The first cup costs nothing. That is how I got rich.", "Where I was born, whoever has water has friends.", "The pot is older than the station. It never leaks. I do, on hot days."]) })]),
   }),
@@ -97,6 +100,13 @@ const FOLK = Object.freeze({
     her: Object.freeze(["Briala", "Mosswyn", "Ivara", "Fernelle", "Tamsin", "Aldera", "Rowenna", "Sedge", "Linnea", "Hazelin", "Verbena", "Yarrow"]),
     him: Object.freeze(["Alder", "Corvane", "Thornel", "Bracken", "Oakhar", "Sorrel", "Rushan", "Elmar", "Hollin", "Birkan", "Lindor", "Tarrow"]),
     says: Object.freeze(["Nobody built this. We asked it to grow, and we waited.", "Step over the roots. They were here first.", "The sea Liss left the forest. We stayed. Both of us think the others will be sorry.", "Thaleira knows every tree by its name. She expects us to know them too.", "I guard a door that has never been shut. It's a good post.", "Eat the fruit, but plant the stone. That is the whole law.", "You smell of metal. Don't mind me, so does every guest.", "The lights at night are alive. Don't catch them, they are off duty."]),
+    stands: Object.freeze([Object.freeze({ body: "green-liss-tree-keeper", drawn: "her", name: "Eldruin", who: "keeps the oldest tree", x: -53.5, z: 7.4, turn: Math.PI * 1.25, says: Object.freeze(["The ring grew from one seed. I carried it up here in my hand.", "Speak a little slower. I keep a tree's hours.", "The antlers? They are its wood, not mine. It lends them to whoever keeps it.", "It has dropped one leaf in my time. We held a feast."]) })]),
+  }),
+  // (`few`: most of them sleep, so no more than these are about in a street, and one in the harbour.)
+  "ouranth-folk": Object.freeze({
+    kind: "found", body: "ouranth", few: 5,
+    her: Object.freeze(["Auriane", "Hesperel", "Solenne", "Celestine", "Orphiel", "Immarel", "Vigilia", "Anahel", "Theoriel", "Eluned", "Sarisel", "Dormiel", "Halcyone", "Empyra", "Ophanne", "Aeviterne"]),
+    says: Object.freeze(["Softly, please. Every pane of violet glass has one of us asleep behind it.", "We wake by turns. My turn is a hundred years, and I am near the end of it.", "I was asleep when your people learned to write. I am told I missed very little.", "The star in the shell isn't finished. Whoever began it is asleep, and nobody likes to ask.", "We gave a gift once to everybody who came. Some of them remember.", "They dream, all of them. On quiet days one can almost hear it.", "You are the first guest of my watch. Forgive me if I forget how it is done.", "When I lie down somebody else gets up. We meet for as long as it takes to say good night."]),
   }),
   "velune-folk": Object.freeze({
     kind: "found", body: "velune",
@@ -106,7 +116,8 @@ const FOLK = Object.freeze({
 });
 // A station that stands at their home from the day he has met them. `size` and `look`: stations.js; `people`: how many live there.
 const STATIONS = Object.freeze({ "celestial-ring": Object.freeze({ name: "Celestial Ring", size: "wheel", look: "pearl", people: 1800 }), bazaar: Object.freeze({ name: "The Bazaar of Ozhara", size: "wheel", look: "bronze", people: 1900 }),
-  "trench-ring": Object.freeze({ name: "The Heart of Ice", size: "wheel", look: "trench", people: 1600 }), "lantern-ring": Object.freeze({ name: "The Lantern Ring", size: "wheel", look: "lantern", people: 1700 }), "great-hold": Object.freeze({ name: "The Great Hold", size: "wheel", look: "iron", people: 1900 }), "grown-ring": Object.freeze({ name: "The Grown Ring", size: "wheel", look: "green", people: 1200 }) });
+  "trench-ring": Object.freeze({ name: "The Heart of Ice", size: "wheel", look: "trench", people: 1600 }), "lantern-ring": Object.freeze({ name: "The Lantern Ring", size: "wheel", look: "lantern", people: 1700 }), "great-hold": Object.freeze({ name: "The Great Hold", size: "wheel", look: "iron", people: 1900 }), "grown-ring": Object.freeze({ name: "The Grown Ring", size: "wheel", look: "green", people: 1200 }),
+  "sleeping-ring": Object.freeze({ name: "The Sleeping Ring", size: "wheel", look: "dream", people: 1000 }) });
 
 // Their ships, by their names in Game/Space/ships/fleetShips.js, and which kind of a battle (battleKinds.js) each is.
 const SHIPS = Object.freeze({ golden: "cruiser", shadow: "cruiser", demon: "escort", sovereign: "cruiser", void: "cruiser", talon: "cruiser", dragon: "cruiser", patrol: "cruiser", dreadwing: "cruiser", glasswing: "cruiser", leviathan: "fighter", saucer: "escort", seraph: "escort" });
