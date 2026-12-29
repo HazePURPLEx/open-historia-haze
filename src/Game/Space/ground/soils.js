@@ -2,6 +2,7 @@
 // One set for each place he can settle, as its own pictures show it. `airless`: a black sky and white sunlight until there is air. The greens, the
 // beach and the sea are the Earth's, a little changed: they are what he brings.
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
+import { GLASS } from "../../../runtime/space/age/glassWorld.js";
 import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
 import { RED_SEA } from "../../../runtime/space/age/redSea.js";
 import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
@@ -36,6 +37,7 @@ const SOILS = Object.freeze({
   [RED_SEA]: Object.freeze({ ...LIVING, ...themeOf(RED_SEA).soil }),
   [MOLTEN]: Object.freeze({ ...LIVING, ...themeOf(MOLTEN).soil }),
   [SWAMP]: Object.freeze({ ...LIVING, ...themeOf(SWAMP).soil }),
+  [GLASS]: Object.freeze({ ...LIVING, ...themeOf(GLASS).soil }),
 });
 // The land of a place, for landNet: one of Nova Prime's three shores, or its own ground, which nothing has ever fallen on; else the plan's. `near`: what lies beside it (near.js).
 export const landOf = (place, shore = "", near = "", rings = 2) => (shore ? (x, y) => shoreAt(shore, x, y) : place === NOVA || near || rings > 2 ? (x, y, seed) => landAt(x, y, seed, place === NOVA, near, rings) : landAt);

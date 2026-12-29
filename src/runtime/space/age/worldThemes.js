@@ -7,8 +7,10 @@
 //   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours; air: the colour of its thin air from a ship (red, green, blue, 0 to 1), dust where nothing is said; ice: how much there is of the snow and ice that its cold would bring, 1 where nothing is said
 //   water    shallow, deep, and what swims on it; `bog`: terraces of pools and hummocks: how high a step is, how much of it is dry (metres), how deep the pools are (null: none); `lava`: it is lava that lies in them, between plates of crust; `ember`: the colour of that lava, dull and at its hottest, and `wide`: how much of the width that its map gives its rivers they have, 0 to 1
 //   tables   table mountains and pillars of rock with steep sides: how far apart about, and how high, in metres
+//   glass    its ground is glass that one sees down into, and what stands on it are blades of it (Game/Space/walk/glass.js, world/glassGl.js); no stones lie there
 //   blades   the colours of what stands on the ground like grass; woods, bushes: how many of the ordinary trees and bushes stand there, 0 to 1
 //   plants, beasts   who lives there, by lifeWild.js's keys, the commonest first
+import { GLASS } from "./glassWorld.js";
 import { MOLTEN } from "./moltenWorld.js";
 import { RED_SEA } from "./redSea.js";
 import { SWAMP } from "./swampWorld.js";
@@ -60,6 +62,17 @@ const THEMES = new Map([
     soil: { dust: "#96512f", sand: "#c98a60", rust: "#76331f", cliff: "#5a3020", beach: "#e0ae8c", shoal: "#2fb3c4", deep: "#0b5f86" },
     grows: null, tinge: [0.84, 1.08, 1.02], air: [0.34, 0.6, 0.72], ice: 0.12, paint: ["#5a3020", "#96512f", "#c98a60", "#76331f"], sea: [0.66, 1.12, 1.1],
     tables: { apart: 1150, high: 210 }, blades: null, woods: 1, bushes: 1,
+    plants: [], beasts: [],
+  })],
+  // One idea: the whole world is one piece of banded glass, poured in layers and struck. Everything is blue, dark blue or violet, and only where light catches a broken edge is it pale.
+  [GLASS, deep({
+    key: "glass", glass: true,
+    colours: { main: "#3b4bb8", second: "#8a45d0", light: "#b9c4ff", dark: "#0b1238", pale: "#c9d0ff" },
+    sky: { low: "#7f86d8", high: "#1c2a78", sun: [0.93, 0.94, 1], lit: "#d4d8ff", dim: "#4a4f96", cover: 0.3, haze: 0.4, mist: 0, through: 1.3, halo: "#d8dcff" },
+    over: [],
+    soil: { dust: "#26358f", sand: "#3b4bb8", rust: "#5a2f9c", cliff: "#123a8c", beach: "#8f9ae6", shoal: "#4a63d8", deep: "#0b1c5c", airless: true },
+    grows: null, tinge: null, ice: 0.3, paint: ["#123a8c", "#26358f", "#3b4bb8", "#5a2f9c"], sea: [0.8, 0.8, 1.5],
+    blades: null, woods: 1, bushes: 1,
     plants: [], beasts: [],
   })],
 ]);

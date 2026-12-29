@@ -1,6 +1,7 @@
 /*! Open Historia — the map of the molten world © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Its rivers of fire lie where they lie on the owner's own planet, "Molten Core", laid out flat (public/space/worlds/molten.webp); its crust is as black as on "Molten Heart". Pure.
 import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
+import { GLASS } from "../../../runtime/space/age/glassWorld.js";
 import { RED_SEA } from "../../../runtime/space/age/redSea.js";
 import { heightAt, heightTo, loadPicture } from "./worldMaps.js";
 
@@ -24,5 +25,7 @@ const moltenMaps = (maps, whole) => {
 };
 // (The red world with the blue seas has every map of its own, but for its clouds: scripts/space-age/redsea/bake.py.)
 const redSea = async () => { const [heights, rivers, base] = await Promise.all(["heights", "rivers", "base"].map((name) => loadPicture(`space/worlds/redsea/${name}.webp`))); return { heights, rivers, base: { ...base, merc: false } }; };
-/** The maps a made world has after all: `maps` as madeMaps.js gave them for the world `key`, for the molten one with its rivers, and for the red one its own. */
-export const finished = async (key, maps) => (key === RED_SEA ? { ...maps, ...(await redSea()) } : key === MOLTEN ? moltenMaps(maps, await loadPicture("space/worlds/molten.webp")) : maps);
+// (The world of glass is drawn from one line of colours (glassGl.js); its map is what that drawing shows, laid flat: scripts/space-age/glass-look/flat.mjs.)
+const glass = async (maps) => { const [bands, base] = await Promise.all([loadPicture("space/worlds/glass/bands.png"), loadPicture("space/worlds/glass/base.webp")]); return { ...maps, base: { ...base, merc: false }, bands }; };
+/** The maps a made world has after all: `maps` as madeMaps.js gave them for the world `key`, for the molten one with its rivers, for the red one its own, and for the one of glass its colours. */
+export const finished = async (key, maps) => (key === RED_SEA ? { ...maps, ...(await redSea()) } : key === GLASS ? glass(maps) : key === MOLTEN ? moltenMaps(maps, await loadPicture("space/worlds/molten.webp")) : maps);
