@@ -87,6 +87,6 @@
   {"name": "mast-foot", "from": [3.0, 1.7, 14.6], "to": [1.6, 1.05, 11.6], "fov": 55, "reach": 70, "w": 900, "h": 1200, "year": 2020, "scene": {"sun": [34, 150]}, "stand": [{"kind": "aerial", "at": [1.6, -0.03, 11.6], "turn": 20}]},
   {"name": "mast-top", "from": [3.6, 1.7, 17.6], "to": [1.6, 6.9, 11.6], "fov": 26, "reach": 70, "w": 900, "h": 1200, "year": 2020, "scene": {"sun": [34, 150]}, "stand": [{"kind": "aerial", "at": [1.6, -0.03, 11.6], "turn": 20}]},
   {"name": "mast-all", "from": [4.4, 1.7, 22.2], "to": [1.4, 4.0, 11.6], "fov": 52, "reach": 70, "w": 900, "h": 1200, "year": 2020, "scene": {"sun": [34, 150]}, "stand": [{"kind": "aerial", "at": [1.6, -0.03, 11.6], "turn": 20}]},
-  {"name": "offices-seat", "from": [-12, 1.7, 20], "to": [-14.4, 4.6, 32], "fov": 55, "hour": 20.5, "year": 2066, "reach": 120, "w": 1600, "h": 1000},
+  {"name": "offices-seat", "from": [-13, 1.7, 21], "to": [-14.6, 5.4, 32], "fov": 44, "hour": 20.5, "year": 2066, "reach": 120, "w": 1600, "h": 1000},
   {"name": "offices-tower", "from": [30, 1.7, 34], "to": [8, 14, -8], "fov": 70, "hour": 20.5, "year": 2066, "reach": 120, "w": 1600, "h": 1000}
 ]
