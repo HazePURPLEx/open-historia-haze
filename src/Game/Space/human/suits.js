@@ -12,8 +12,8 @@ export const SHAPE = Object.freeze({ him: { height: 183, weight: 0, muscle: 0.1 
 // What each role leaves off, and how its plates, its marks and its glass are.
 export const ROLES = Object.freeze({
   worker: { without: [], plate: "#ffffff", mark: "#ffffff", glass: 0.16 },
-  pilot: { without: ["thigh", "thigh-straps", "shin", "shin-straps", "belt-things", "mast", "tank"], plate: "#aab0b5", mark: "#ffffff", glass: 0.16 },
-  guard: { without: ["mast"], plate: "#5b6167", mark: "#ffffff", glass: 0.55 },
+  pilot: { without: ["thigh", "thigh-straps", "shin", "shin-straps", "belt-things", "mast", "tank"], plate: "#c2c7cb", mark: "#ffffff", glass: 0.16 },
+  guard: { without: ["mast"], plate: "#878d94", mark: "#ffffff", glass: 0.55 },
 });
 const HEAD = new Vector3(0, 1.764, 0.03), BOWL = new Vector3(0.158, 0.186, 0.182), CORE = "spine02";
 
@@ -28,15 +28,15 @@ const givenUp = () => { used -= 1; if (used > 0 || !held) return; const it = hel
 // The suit is made round his body. On hers each piece goes where the same bone of hers is, as long and as wide as it is there.
 const fitted = (shape, joints, bones, figure) => {
   const p = shape.attributes.position, n = shape.attributes.normal, J = shape.attributes.skinIndex, W = shape.attributes.skinWeight, out = new Float32Array(p.count * 3), turned = new Float32Array(p.count * 3), a = new Vector3(), b = new Vector3(), c = new Vector3(), sum = new Vector3(), way = new Vector3(), slim = figure.joints[bones.indexOf("neck01") * 6 + 1] / joints.neck01[1];
-  const ways = bones.map((name, k) => { const was = joints[name], now = figure.joints.subarray(k * 6, k * 6 + 6), limb = /leg|arm0|wrist|foot|toe/.test(name), d0 = a.set(was[3] - was[0], was[4] - was[1], was[5] - was[2]).clone(), d1 = b.set(now[3] - now[0], now[4] - now[1], now[5] - now[2]).clone(), long = d1.length() / d0.length(); return { from: new Vector3(...was.slice(0, 3)), to: new Vector3(now[0], now[1], now[2]), along: d0.clone().normalize(), stretch: limb ? long / slim : 1, turn: limb ? new Quaternion().setFromUnitVectors(d0.normalize(), d1.normalize()) : new Quaternion(), core: !limb && /spine|root/.test(name) }; });
-  // (The trunk is stiff: it goes by where the hips and the neck are.)
+  const ways = bones.map((name, k) => { const was = joints[name], now = figure.joints.subarray(k * 6, k * 6 + 6), limb = /leg|arm0|wrist|foot|toe/.test(name), d0 = a.set(was[3] - was[0], was[4] - was[1], was[5] - was[2]).clone(), d1 = b.set(now[3] - now[0], now[4] - now[1], now[5] - now[2]).clone(), long = d1.length() / d0.length(); const wide = /^upperleg/.test(name) ? Math.max(slim, Math.min(1.12, Math.abs(figure.joints[bones.indexOf("upperleg02.L") * 6] / joints["upperleg02.L"][0]))) : slim; return { wide, from: new Vector3(...was.slice(0, 3)), to: new Vector3(now[0], now[1], now[2]), along: d0.clone().normalize(), stretch: limb ? long / wide : 1, turn: limb ? new Quaternion().setFromUnitVectors(d0.normalize(), d1.normalize()) : new Quaternion(), core: !limb && /spine|root/.test(name) }; });
+  // (Her hips are wider than his beside her height, so her thighs are too: `wide`. The trunk is stiff: it goes by where the hips and the neck are.)
   const hip = bones.indexOf("root"), neck = bones.indexOf("neck01"), H0 = joints.root, N0 = joints.neck01, H1 = figure.joints.subarray(hip * 6, hip * 6 + 3), N1 = figure.joints.subarray(neck * 6, neck * 6 + 3);
   for (let k = 0; k < p.count; k += 1) {
     sum.set(0, 0, 0); way.set(0, 0, 0);
     for (let e = 0; e < 4; e += 1) {
       const w = W.getComponent(k, e); if (!w) continue; const it = ways[J.getComponent(k, e)]; a.fromBufferAttribute(p, k); c.fromBufferAttribute(n, k);
       if (it.core) { const t = (a.y - H0[1]) / (N0[1] - H0[1]), z = H0[2] + (N0[2] - H0[2]) * t, z1 = H1[2] + (N1[2] - H1[2]) * t; a.set(a.x * slim, H1[1] + (N1[1] - H1[1]) * Math.min(1, t) + Math.max(0, a.y - N0[1]) * 1, z1 + (a.z - z) * (a.y > N0[1] + 0.02 ? 1 : slim)); }
-      else { a.sub(it.from).multiplyScalar(slim); const l = a.dot(it.along) * (it.stretch - 1); a.addScaledVector(it.along, l).applyQuaternion(it.turn).add(it.to); c.applyQuaternion(it.turn); }
+      else { a.sub(it.from).multiplyScalar(it.wide); const l = a.dot(it.along) * (it.stretch - 1); a.addScaledVector(it.along, l).applyQuaternion(it.turn).add(it.to); c.applyQuaternion(it.turn); }
       sum.addScaledVector(a, w); way.addScaledVector(c, w);
     }
     way.normalize(); out.set([sum.x, sum.y, sum.z], k * 3); turned.set([way.x, way.y, way.z], k * 3);

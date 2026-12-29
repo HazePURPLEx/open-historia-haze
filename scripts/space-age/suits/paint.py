@@ -18,7 +18,7 @@ def scratches(p, n):
     ax = np.abs(n).argmax(1); uv = np.where((ax == 0)[:, None], p[:, [2, 1]], np.where((ax == 1)[:, None], p[:, [0, 2]], p[:, [0, 1]])); q = (uv / 0.40 * 2048 + ax[:, None] * 700) % 2048; return map_coordinates(SCRATCH, q[:, ::-1].T, order=1, mode="grid-wrap")
 mix = lambda a, b, t: a + (b - a) * t[:, None]
 hue = lambda c: np.array([int(c[k:k + 2], 16) / 255 for k in (1, 3, 5)], F)
-WHITE, GREY, DARK, BLACK, CLOTH, WEB, ORANGE, STEEL, RUBBER, BARE, DIRT, BLUE = map(hue, ("#d2d0ca", "#83878a", "#3c4043", "#1d1f21", "#50555a", "#655f54", "#cf5f1d", "#a4a7aa", "#26272a", "#85898c", "#6a5d50", "#5cb3f2"))
+WHITE, GREY, DARK, BLACK, CLOTH, WEB, ORANGE, STEEL, RUBBER, BARE, DIRT, BLUE = map(hue, ("#d2d0ca", "#83878a", "#3c4043", "#1d1f21", "#666c72", "#655f54", "#cf5f1d", "#a4a7aa", "#26272a", "#85898c", "#6a5d50", "#5cb3f2"))
 # A screw's head at each of some places on a plate, measured along it.
 def screws(x, y, at):
     r = np.full(len(x), 9.0, F)
@@ -51,7 +51,7 @@ def look(name, p, n, edge, ao):
     if name == "chest":
         low = step(1.263, 1.261, y + 0.10 * ax) * (z > 0.05); m = plated(p, n, edge, ao, two(WHITE, GREY, low)); at = lambda q: screws(np.abs(q[:, 0]), q[:, 1], [(0.104, 1.40), (0.050, 1.292), (0.128, 1.288), (0.132, 1.20), (0.045, 1.185), (0.030, 1.505), (0.118, 1.475)]); screw = at
         slot = (z > 0.03) & (s.patch(ax - 0.085, y - 1.482 - 0.25 * (ax - 0.085), 0.0230, 0.0036, 0.002) < 0); glow = np.where(slot, 1, 0)
-    elif name in ("helmet",): m = plated(p, n, edge, ao, two(WHITE, ORANGE, step(0.0225, 0.0215, ax) * step(-0.12, -0.08, z - 0.03 + (y - 1.70))), 0.8, 0.08); inner = s.bowl(p, 0.0075) < 0; m["colour"][inner] = hue("#4a4d50"); m["rough"][inner] = 0.8; m["metal"][inner] = 0
+    elif name in ("helmet",): m = plated(p, n, edge, ao, two(WHITE, ORANGE, step(0.0225, 0.0215, ax) * step(-0.12, -0.08, z - 0.03 + (y - 1.70))), 0.8, 0.08); inner = s.bowl(p, 0.0075) < 0; m["colour"][inner] = hue("#7d8184"); m["rough"][inner] = 0.8; m["metal"][inner] = 0
     elif name == "shoulder": t, a, _ = s.UP_ARM(p); m = plated(p, n, edge, ao, two(WHITE, GREY, step(0.1155, 0.1165, t))); screw = lambda q: (lambda t, a, _: screws(np.abs(a) * 0.085, t, [(0.085, 0.094), (0.035, 0.094), (0.060, 0.128)]))(*s.UP_ARM(q))
     elif name == "forearm": t, a, r = s.FORE(p); L = s.FORE.long; m = plated(p, n, edge, ao, two(WHITE, GREY, step(L * 0.36 - 0.0005, L * 0.36 - 0.0015, t))); screw = lambda q: (lambda t, a, r: screws(np.abs(a) * r, t, [(0.070, L * 0.41), (0.070, L * 0.66), (0.030, L * 0.30), (0.100, L * 0.30)]))(*s.FORE(q))
     elif name == "thigh":
@@ -77,7 +77,7 @@ def look(name, p, n, edge, ao):
     elif name == "arm-screen": q = (p - s.CUFF) @ np.stack([s.ARM_SIDE, s.FORE.w, s.ARM_UP], 1); m = made_of(p, n, edge, ao, hue("#2f3336"), 0.5, 0.0, 0.8, BARE); sx, sy = -(q[:, 1] - 0.005) / 0.031, q[:, 0] / 0.0258; screen = (np.abs(sx) < 0.98) & (np.abs(sy) < 0.98) & (q[:, 2] > 0.077) & (q[:, 2] < 0.0822); art = drawn(sx, sy); m["colour"][screen] = art[screen]; m["rough"][screen] = 0.12; glow = np.where(screen, 1.0, 0)
     elif name == "hose": m = made_of(p, n, edge, ao, hue("#34373a"), 0.62, 0.0, 0.5)
     elif name == "loops": m = made_of(p, n, edge, ao, ORANGE, 0.85, 0.0, 0.3)
-    elif name in ("elbow", "knee-ribs", "ankle-ribs", "shoulder-ribs", "waist-ribs"): m = cloth_look(p, n, edge, ao, hue("#42464a"), limbs); m["rough"] -= 0.12
+    elif name in ("elbow", "knee-ribs", "ankle-ribs", "shoulder-ribs", "waist-ribs"): m = cloth_look(p, n, edge, ao, hue("#53585d"), limbs); m["rough"] -= 0.12
     elif name == "cloth":
         m = cloth_look(p, n, edge, ao, CLOTH, limbs); net = m["high"]
         def seams(q): tt, a, _ = s.THIGH(q); ts, b, _ = s.SHIN(q); a = np.where(ts > 0, b * 0.07, a * 0.10); arm = q[:, 0] > np.where(q[:, 1] > 0.98, 0.215, 0.32); side = np.abs(a - np.where(ts > 0, -0.115, -0.165)); return np.where(arm, 1, side), np.where(ts > 0, ts, tt)

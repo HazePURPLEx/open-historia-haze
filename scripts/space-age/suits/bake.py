@@ -67,7 +67,7 @@ assert atlas.atlas_count == 1
 near = {n: RayMeshIntersector(trimesh.Trimesh(f["V"], f["T"], process=False)) for n, f in fine.items()}
 # Shade: how much of the sky a place sees, with all parts and both sides standing there.
 sky = lambda without: (lambda all_: (lambda off: RayMeshIntersector(trimesh.Trimesh(np.concatenate([a for a, _ in all_]), np.concatenate([b + o for (_, b), o in zip(all_, off)]), process=False)))(np.cumsum([0] + [len(a) for a, _ in all_])))([(f["V"] * (v(s, 1, 1)), f["T"] if s > 0 else f["T"][:, ::-1]) for n, f in fine.items() if n not in without for s in ((1, -1) if f["pair"] else (1,))])
-CAP = ("shoulder", "arm-band"); world, open_ = sky(()), sky(CAP) # (a cap slides off what it covers as soon as the arm hangs: no shade from it)
+CAP = ("shoulder", "arm-band"); LEGS = ("thigh", "shin", "thigh-straps", "shin-straps"); world, open_, bare_ = sky(()), sky(CAP), sky(CAP + LEGS) # (a cap slides off what it covers as soon as the arm hangs, and not every role has plates on the legs: no shade from those)
 SOFT = ("cloth", "shoulder-ribs", "elbow", "knee-ribs", "waist-ribs", "ankle-ribs") # (what moves out of the shade when he bends)
 rng = np.random.default_rng(4); golden = np.arange(40) + 0.5; phi, cz = golden * 2.39996, np.sqrt(1 - golden / 40); DIRS = np.stack([np.cos(phi) * np.sqrt(1 - cz ** 2), np.sin(phi) * np.sqrt(1 - cz ** 2), cz], 1)
 def shaded(p, n, world):
@@ -99,8 +99,8 @@ for k, (name, Q, M) in enumerate(order):
     T = f["T"][found]; p0, p1, p2 = (f["V"][T[:, q]] for q in range(3)); e1, e2, q = p1 - p0, p2 - p0, where - p0; d00, d01, d11, d20, d21 = (e1 * e1).sum(1), (e1 * e2).sum(1), (e2 * e2).sum(1), (q * e1).sum(1), (q * e2).sum(1); den = d00 * d11 - d01 * d01; den = np.where(np.abs(den) < 1e-30, 1e-30, den); vv, uu = np.clip((d11 * d20 - d01 * d21) / den, 0, 1), np.clip((d00 * d21 - d01 * d20) / den, 0, 1); bary = np.stack([np.clip(1 - vv - uu, 0, 1), vv, uu], 1)
     n = norm((f["N"][T] * bary[:, :, None]).sum(1)); edge = (f["edge"][T] * bary).sum(1); where = where.astype(F)
     # shade, worked out on some of the dots and evened out over the rest (never from the back of a thin part to its front)
-    some = rng.permutation(len(pos))[: max(1500, len(pos) // 14)]; ao = shaded(where[some], n[some], world if name in CAP else open_); at6 = np.c_[where, n * 0.03]; far, i = cKDTree(at6[some]).query(at6, k=8, workers=-1); far = 1 / (far + 1e-4); ao = (ao[i] * far).sum(1) / far.sum(1)
-    ao = np.maximum(ao, 0.38) if name in SOFT else ao; look = paint.look(name, where, n.astype(F), edge, ao); EPS = F(0.0007); along, up = frame(P[tri], uv[tri], nor)
+    some = rng.permutation(len(pos))[: max(1500, len(pos) // 14)]; ao = shaded(where[some], n[some], world if name in CAP else bare_ if name in SOFT else open_); at6 = np.c_[where, n * 0.03]; far, i = cKDTree(at6[some]).query(at6, k=8, workers=-1); far = 1 / (far + 1e-4); ao = (ao[i] * far).sum(1) / far.sum(1)
+    ao = np.maximum(ao, 0.5) if name in SOFT else ao; look = paint.look(name, where, n.astype(F), edge, ao); EPS = F(0.0007); along, up = frame(P[tri], uv[tri], nor)
     if look.get("high") is not None: h0 = look["high"](where); du = (look["high"](where + (along * EPS).astype(F)) - h0) / EPS; dv = (look["high"](where + (up * EPS).astype(F)) - h0) / EPS; n = norm(n - along * np.clip(du, -1.2, 1.2)[:, None] - up * np.clip(dv, -1.2, 1.2)[:, None])
     who[jy, ix] = k; pic["skin"][jy, ix] = look["colour"]; pic["rough"][jy, ix] = np.stack([ao, look["rough"], look["metal"]], 1); b = np.stack([(n * along).sum(1), (n * up).sum(1), np.maximum(0.05, (n * nor).sum(1))], 1); b = norm(b); pic["bumps"][jy, ix] = np.stack([b[:, 0] * 0.5 + 0.5, b[:, 1] * 0.5 + 0.5, np.where(look["glow"] > 0, 0.55 + 0.45 * look["glow"], 0.45 * look["dust"])], 1)
 say("painted")
