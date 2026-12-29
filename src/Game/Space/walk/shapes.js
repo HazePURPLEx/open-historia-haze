@@ -57,10 +57,10 @@ export const builder = () => {
       for (let s = 0; s <= sides; s += 1) { const t = (s / sides) * Math.PI * 2, n = p.map((v, k) => v * Math.cos(t) + q[k] * Math.sin(t)), row = [point(...a.map((v, k) => v + n[k] * r), ...n, c, kind, 0, t * r, 0), point(...b.map((v, k) => v + n[k] * r2), ...n, c, kind, 0, t * r, long)]; if (last) index.push(last[0], row[1], last[1], last[0], row[0], row[1]); last = row; }
       return make;
     },
-    /** Four corners in space, facing the way they turn. */
-    quad(corners, kind, hex, { luck = 0, both = false } = {}) {
+    /** Four corners in space, facing the way they turn. `on`: where each lies on the surface it is a piece of, so that several show one surface. */
+    quad(corners, kind, hex, { luck = 0, both = false, on = null } = {}) {
       const c = rgb(hex), [a, b, , d] = corners, u = b.map((v, n) => v - a[n]), v = d.map((w, n) => w - a[n]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, U = Math.hypot(...u), W = Math.hypot(...v);
-      for (const s of both ? [1, -1] : [1]) { const i = corners.map((p, k) => point(...p, ...n.map((w) => (w / l) * s), c, kind, luck, k === 1 || k === 2 ? U : 0, k > 1 ? W : 0)); if (s > 0) index.push(i[0], i[1], i[2], i[0], i[2], i[3]); else index.push(i[0], i[2], i[1], i[0], i[3], i[2]); } return make;
+      for (const s of both ? [1, -1] : [1]) { const i = corners.map((p, k) => point(...p, ...n.map((w) => (w / l) * s), c, kind, luck, on ? on[k][0] : k === 1 || k === 2 ? U : 0, on ? on[k][1] : k > 1 ? W : 0)); if (s > 0) index.push(i[0], i[1], i[2], i[0], i[2], i[3]); else index.push(i[0], i[2], i[1], i[0], i[3], i[2]); } return make;
     },
     /** A lit picture without words on four corners (bottom left, bottom right, top right, top left, as one stands before it): `picture` 0 to 5, stuff.js draws them. */
     advert(corners, picture, hex) { const c = rgb(hex), [a, b, , d] = corners, u = b.map((v, n) => v - a[n]), v = d.map((w, n) => w - a[n]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, tall = Math.hypot(...v) / Math.hypot(...u), i = corners.map((p, k) => point(...p, ...n.map((w) => w / l), c, KIND.advert, picture + Math.min(0.99, tall / 16), k === 1 || k === 2 ? 1 : 0, k > 1 ? tall : 0)); index.push(i[0], i[1], i[2], i[0], i[2], i[3]); return make; },

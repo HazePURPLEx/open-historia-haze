@@ -11,7 +11,8 @@ import { cellOf, middleOf, plotNear, PLOTS_MOST } from "../../../runtime/space/a
 import { districtGeometry, parkTrees } from "./buildings.js";
 import { flagOn } from "./flag.js";
 import { DOMED, DUG } from "./kinds.js";
-import { quartersOf } from "./houses.js";
+import { treesOnGreen } from "./greenTown.js";
+import { isGreen, quartersOf } from "./houses.js";
 import { coldOf, domeOf, EDGE, hash, heightOn, landNet, MIDDLE, mix, PAD, seaOf, SIZE, step, tallOf, treeNow, treeSpots } from "./land.js";
 import { laidOut } from "./laidOut.js";
 import { markShape } from "./marks.js";
@@ -159,6 +160,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const plant = () => {
     const sea = seaOf(bars), most = STEPS[stepNow].trees, taken = new Set(shown.plots.map((one) => one.at)); let n = 0;
     const put = (x, y, z, r, high, kind, mixed) => { matrix.compose(where.set(x, y, z), turn.setFromAxisAngle(UP, mixed * 6.3), big.set(r, high, r)); woods.setMatrixAt(n, matrix); if (kind > 0.35) leafy.copy(LEAF[0]).lerp(LEAF[1], mixed); else leafy.copy(LEAF[2]); woods.setColorAt(n, leafy); n += 1; };
+    for (const { at, up, green } of built.values()) if (green && up) { const mid = spotOf(at); for (const { x, z, r } of treesOnGreen(at)) { if (n >= most) break; put(mid.x + (x / 70) * SIZE, PAD + (r / 70) * SIZE * 1.2, mid.z + (z / 70) * SIZE, (r / 70) * SIZE * 0.95, (r / 70) * SIZE * 1.2, hash(at, Math.round(x), 4), hash(at, Math.round(z), 5)); } }
     if (bars.life > 0.02) for (const spot of spots) { if (n >= most) break; const grown = treeNow(spot, bars.life, sea); if (!grown || taken.has(plotNear(spot.x - MIDDLE.x, spot.y - MIDDLE.y, SIZE))) continue; const r = spot.r * grown, high = r * (0.72 + 0.6 * spot.tall); put(spot.x, spot.ground + high * 0.7, spot.y, r, high, spot.kind, spot.tall); }
     for (const one of shown.plots) if (one.what === "park" && built.get(one.at)?.up) { const mid = spotOf(one.at); for (const [x, z, r] of parkTrees(one.at)) put(mid.x + x * SIZE, PAD + r * SIZE * 0.8, mid.z + z * SIZE, r * SIZE, r * SIZE * 1.1, hash(one.at, Math.round(x * 90), 4), hash(one.at, Math.round(z * 90), 5)); }
     woods.count = n; woods.instanceMatrix.needsUpdate = true; woods.instanceColor.needsUpdate = true;
@@ -175,11 +177,11 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     if (any) landShape.attributes.position.needsUpdate = true;
   };
   const build = (fresh) => {
-    const want = new Map(shown.plots.filter((one) => cellOf(one.at)).map((one) => [one.at, one])), tall = Math.round(tallOf(bars) * 20) / 20, quarters = quartersOf(shown.plots, { towers: shown.towers, tall, life: bars.life }), keyOf = (one) => `${one.what}:${one.what === "homes" ? JSON.stringify([tall, quarters.get(one.at)]) : ""}`;
+    const want = new Map(shown.plots.filter((one) => cellOf(one.at)).map((one) => [one.at, one])), tall = Math.round(tallOf(bars) * 20) / 20, quarters = quartersOf(shown.plots, { towers: shown.towers, tall, life: bars.life }), windy = isGreen(tall, bars.life), keyOf = (one) => `${one.what}:${one.what === "homes" ? JSON.stringify([tall, quarters.get(one.at)]) : one.what === "power" ? `${windy}${shown.towers}` : ""}`;
     for (const [at, it] of built) { const one = want.get(at), key = one && keyOf(one); if (key === it.key) { want.delete(at); continue; } it.mesh.geometry.dispose(); city.remove(it.mesh); built.delete(at); if (one) one.known = it.what === one.what; }
     for (const [at, one] of want) {
-      const mesh = new Mesh(districtGeometry(one.what, at, { tall, ...quarters.get(at) }), walls), mid = spotOf(at); mesh.position.set(mid.x, PAD, mid.z); mesh.castShadow = mesh.receiveShadow = true; city.add(mesh);
-      const it = { mesh, what: one.what, key: keyOf(one), size: 1, up: true }; built.set(at, it); if (!fresh && !one.known && !still()) { it.size = 0.02; mesh.scale.y = 0.02; rising.push(it); } delete one.known;
+      const mesh = new Mesh(districtGeometry(one.what, at, { tall, windy, grown: Boolean(shown.towers), ...quarters.get(at) }), walls), mid = spotOf(at); mesh.position.set(mid.x, PAD, mid.z); mesh.castShadow = mesh.receiveShadow = true; city.add(mesh);
+      const it = { mesh, at, green: Boolean(quarters.get(at)?.green), what: one.what, key: keyOf(one), size: 1, up: true }; built.set(at, it); if (!fresh && !one.known && !still()) { it.size = 0.02; mesh.scale.y = 0.02; rising.push(it); } delete one.known;
     }
   };
   // Whose a base is, where it is a country's: its flag beside the houses.
