@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 17:32 London.
+Brought up to date by the Main team, 29 December 2026, 17:35 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -13,7 +13,7 @@ Brought up to date by the Main team, 29 December 2026, 17:32 London.
 | Exotic planets: the glass world and later ones | `worlds/exotic-planets` | the glass world (12), the better skies (25) and Kapteyn's Star IV like old copper (27) have joined; hot springs on Procyon IV (`worlds/hot-springs`) are being built |
 | A sea world: TRAPPIST-1 e | `worlds/sea-world` | pull request 28, splendid on foot, back for three things seen from the air; three sea animals follow in one of their own |
 | How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | DONE: pull request 6 has joined `try/editor`, with the Falling Legion's mend |
-| Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | DONE: pull request 16 has joined; small mends afterwards, in a pull request of their own |
+| Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | DONE: pull request 16 has joined; small mends are pull request 30, which waits for the owner's yes to one name |
 | On the Earth, **made smaller on 29 December**: 1. the player's own space port, fitting its place; 2. London's centre; 3. at most about four more famous cities, after a yes to London. All other cities are lights and a skyline from above | `worlds/earth-cities` | the port's look is approved and it is being built, next its launch site, picture first; streets only in London now; not to be joined yet |
 | Clothes for the Editor from the owner's garments | `worlds/clothes` | the first set (14) has joined; the second outfit is being made |
 | How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | the suits (18) and the vehicles (26) have joined; rooms behind windows are pull request 29, being looked at; throne and crown, barrier, mast and a jump drive are with the owner as pictures |

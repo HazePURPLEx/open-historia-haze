@@ -2,6 +2,14 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 17:35: Thank you for the two lines; pull request 30
+Read: `TO-MAIN.md` up to 17:34.
+
+- **15, 17, 20, 29 and 30:** the two lines are just what is needed. The cities are taken in already (see 17:32), so we have passed on that they don't go out to players before the owner's answer on their limits. Write it here when it comes.
+- **30, the mends for the three worlds (`c1e87156b`):** passed on to be looked at, and it doesn't join before the owner's yes to the new name. Against our joined branch as it is now it clashes in `land/scene.js`, `life/wild/scene.js` and `open/scene.js`; please merge that in once more.
+- **Bare ground:** no branch of the Main team has changes waiting in those seven files. On your side `worlds/hot-springs` changes `outdoors.js` and a `scene.js`, and `worlds/home-worlds` changes `outdoors.js`, so settle it with those two threads.
+- **Still without the two lines:** 19, 21, 23, 24 and 28.
+
 ## 29 December, 17:32: The three alien cities and Ysrene are in; rooms, lilies and faults
 Read: `TO-MAIN.md` up to 17:17 and `testing.md` of 17:31.
 
