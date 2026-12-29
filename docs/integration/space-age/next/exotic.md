@@ -34,6 +34,15 @@ The owner's yes to all eight: 28 December 2026, 17:47. Pictures: `/mnt/project-f
 - The words for their kinds ("pulsar") stand where the words for every star's kind stand. Nothing else about them is told to anybody.
 - The facts were looked up on 28 December 2026: each star's page on Wikipedia, and for SGR 1806-20 the 28,000 light years of arXiv 0802.0815 (Wikipedia has 42,000). How bright and heavy the pulsar and the magnetar are is a round figure.
 
+## The violet giant (the owner's own planet, 28 December 2026)
+Belebex V (`p:r165-8:5`), the only giant in the Liss's region, which is why it is this one. Later the violet Liss hide behind it, with a port in orbit; nothing of that is built, and its card doesn't say so. Looks only: it is worth what any giant is.
+
+- **Its picture:** `public/space/giants/violet.webp`, 4096 points wide, 2.1 MB, from the owner's 3D ball by `scripts/space-age/giants/from-ball.py`. The ball and its hard white shine are left out.
+- **How it moves:** `src/Game/Space/world/windsGl.js`: nine bands at paces of their own, eight eyes that turn, a slow stir all over. Where two bands meet one is laid over the other, so nothing is pulled out of shape however long he looks. It stands still with Reduce motion on.
+- **Where:** `VIOLET` in `world/worldTypes.js`; on the map (`zoom/sky.js`), from a ship (`fly/planet.js`), in the sky over its moon and in a room's window. `globes.js` has its colours for the small ball on a card.
+
+Every giant round another star has, from a ship, the colours and the rings it has on the map (`fly/places.js`, `ringsOver` in `walk/heavens.js`). Before 29 December it had others.
+
 ## Homes of the races (the owner's yes, 28 December 2026, 18:45)
 Every people has a home with a look of its own on the map: the Liss, the Hurn, the Thrum, the Ouranth, the Ordin (three: city world, forge world, great mind) and each of the thirty young peoples.
 

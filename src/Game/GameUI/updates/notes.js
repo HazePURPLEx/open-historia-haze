@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // One set of colours for the great cities, a shop, the government's hall (docs/integration/space-age/next/walking.md).
+  {
+    id: "2027-01-great-cities",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your great cities match their world",
+      items: [
+        "Walls take the colour of the world they stand on, with white plates, orange marks and thin blue lines of light, on every tower.",
+        "A grocer you can look into from right before the glass: fruit in trays, full shelves, and somebody at the counter.",
+        "The seat of government has real doors, an emblem, and a lit hall and council chamber behind its windows.",
+        "Trees have bark, small leaves in many greens, and trunks you can see at night. Rock, grass and snow lie in layers on the mountains.",
+        "People step round you and round each other instead of walking into you.",
+      ],
+      button: "Go and look",
+    }],
+  },
   // What human places are built of and what stands in them (docs/integration/space-age/next/human-look.md).
   {
     id: "2027-01-lived-in-cities",
@@ -82,7 +99,7 @@ const NEW_UPDATES = [
       lead: "The boxes round the screen are gone, the letters are smaller, and what you press says only what you need. Everything is still there, one press away.",
       sections: [
         { heading: "One Menu button", icon: "gear", items: ["Every page, every map, Settings and the way out are in one list. Press Menu at the bottom left, or Tab.", "A gold number says how many things wait for you."] },
-        { heading: "Small cards", icon: "star", items: ["Press a planet, a colony or a fleet and a small card opens beside it. More shows the rest, a row at a time.", "Business opens small too, with a row for each company."] },
+        { heading: "Small cards", icon: "star", items: ["Press a planet, a colony, a fleet or your own ship and a small card opens beside it. More shows the rest, a row at a time.", "Business opens small too, with a row for each company.", "While you fly, the list of keys goes after a while. Press Keys to see it again."] },
         { heading: "The Earth's pages", icon: "map", items: ["You, People, Business, Power, Science and Actions stand at the left, with the map beside them."] },
         { heading: "Smaller letters", icon: "eye", items: ["Everything is an eighth smaller. Settings has Interface size, if you want it larger or smaller still."] },
       ],
@@ -101,10 +118,10 @@ const NEW_UPDATES = [
       lead: "Build a station round any world you have reached. Fly to it, dock, and walk down its street.",
       sections: [
         { heading: "Build one", icon: "map", items: ["Open Space, press a world and choose Build a station. There are three sizes, for 50, 2,000 or 20,000 people."] },
-        { heading: "Dock and walk", icon: "ship", items: ["Fly near it and press E, or press it on the map and choose Dock. In the harbour, press E at the lift to go down to the street."] },
+        { heading: "Dock and walk", icon: "ship", items: ["Fly near it and press E, or press it on the map and choose Dock. In the harbour, press E at the lift to go down to the street.", "People work in the harbour: one pushes a cart, and one works at your ship."] },
         { heading: "What is there", icon: "coins", items: ["Buy and sell loads for your ship, change ships, take jobs and stay in a room. The largest has a yard that builds ships."] },
         { heading: "Other owners", icon: "flag", items: ["Others can own stations too. An owner who thinks badly of you turns you away and says why. Every number is under Rules & AI."] },
-        { heading: "Police", icon: "swords", items: ["Police can look through your ship when you dock where something is banned. You can throw loads out on the card in Space before you get there.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations."] },
+        { heading: "Police", icon: "swords", items: ["Police can look through your ship when you dock where something is banned. You can throw loads out on your ship's card in Space before you get there.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations."] },
       ],
       button: "To the stars",
     }],
@@ -133,9 +150,10 @@ const NEW_UPDATES = [
     banners: [{
       title: "New ships for you and your fleets",
       items: [
-        "The Orionis: long and white, with great ring engines at its sides and its crew behind the glass. It is 32 metres long.",
+        "The Orionis: long and white, with great ring engines at its sides and its crew behind the glass. It is 32 metres long. Look at it from close by: every plate, cable and vent is really there.",
         "The Raptor: a small, fast fighter in white and gold, with a gun at the end of each wing.",
         "Both have two fast guns. Open Space, look at the Earth's card, and pick one under your own ship.",
+        "Ships you fly have new engine fire: round and soft from every side.",
         "Your fleets have new ships: a flagship as long as three football pitches, Cruisers and Scouts with lit decks, masts and gun towers. You see them on the maps and in battles, where Raptors fly beside them.",
         "Cruisers you design yourself keep your design in battles too, and the rest of the fleet wears its colours.",
       ],
@@ -186,8 +204,9 @@ const NEW_UPDATES = [
       items: [
         "The Sun, the planets and their moons are all round your ship at once, as large and as far apart as they really are.",
         "Point your ship at any of them and press the space bar for the hyperdrive. It slows down by itself as you come near, and you can stop anywhere on the way.",
-        "Beside each world you see its name, how far it is and which of your fleets are there. Point at one to see how long your engine takes.",
-        "Those days go by as you fly, on the Earth as well.",
+        "Beside each world you see its name, how far it is and which of your fleets are there. Point at one to see how long your engine takes. Those days go by as you fly, on the Earth as well.",
+        "Jupiter has its storms and its red spot now, and Saturn its bands of cloud and its shadow on the rings.",
+        "Far out, by the red star Belebex, a violet giant full of storms goes round. Its bands drift past each other and its dark eyes turn.",
         "Leave your ship on the way and it flies on. You see it between the planets on the map of space.",
         "Fly there on the map still works, and it is how you get to the stars. How fast the hyperdrive is stands under Rules & AI.",
       ],
