@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The Earth's towns (Game/Space/streets/, docs/integration/worlds/earth-cities.md).
+  {
+    id: "2027-01-earth-cities",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Walk through the Earth's real cities",
+      items: [
+        "Fly your ship down to a city on the Earth and it is there: its streets, houses, parks, rivers and bridges, each in its real place, with no loading screen on the way.",
+        "In London you will find Big Ben, Parliament, the Shard and the London Eye.",
+        "Get out and walk the pavements and the bridges. Cars, cabs and buses keep to the side they drive on in that country, and stop for you.",
+        "By night the street lamps and the windows are lit.",
+        "The map comes over the internet as you fly; without it you land on open ground. The map knows where a house stands and often how high it is. Its walls, windows and roof, and the trees and lamps in the street, are made up.",
+      ],
+    }],
+  },
   // His ship lands on the Earth (Game/Space/open/relief.js, docs/integration/earth-globe/landing.md).
   {
     id: "2027-01-earth-landing",

@@ -7,7 +7,7 @@ import { areaOf, middleOf, offNet } from "./pieces.js";
 import { frontsOf } from "./written.js";
 
 // What stuff.js calls a wall with windows, a front of glass, and paint; and what look.js adds: a lead roof, slates, a wall without windows, blocks of stone, paving, a road on a bridge and a railway on one, the leaves of trees far off, and walls with pointed windows between ribs, shining paint and dark glass. (200 to 229 are the cities' of other worlds.)
-export const MADE = Object.freeze({ glass: 3, wall: 4, paint: 14, lead: 230, slate: 231, plain: 232, stone: 233, paved: 234, road: 235, rails: 236, leaf: 237, gothic: 238, gloss: 239, dark: 240 });
+export const MADE = Object.freeze({ glass: 3, wall: 4, paint: 14, lead: 230, slate: 231, plain: 232, stone: 233, paved: 234, road: 235, rails: 236, leaf: 237, gothic: 238, gloss: 239, dark: 240, lit: 241, dial: 242 });
 /** How wide a window's part of a wall is and how high a floor, over the ground floor: walk/stuff.js and walk/plan.js have the same. */
 export const BAY = 3.1, FLOOR = 3.4, FIRST = 4.6;
 const DEEP = 2.5; // (So far into the ground every wall goes, so that none hangs over a slope.)

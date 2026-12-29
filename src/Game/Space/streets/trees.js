@@ -4,7 +4,7 @@ import { CustomBlending, Matrix4, OneFactor, Quaternion, Vector3, ZeroFactor } f
 import { createBroad, createTreeShapes, many } from "../walk/green.js";
 import { offNet } from "./pieces.js";
 
-const CLOSE = 105, WHOLE = 260;
+const CLOSE = 72, WHOLE = 160;
 export const createTrees = (all, shadows = true) => {
   const shapes = createTreeShapes(all), broad = createBroad(), east = new Vector3(), up = new Vector3(), south = new Vector3(), put = new Matrix4();
   // (As land/scene.js has it for all leaves: in a picture laid over another they must hide what is behind.)

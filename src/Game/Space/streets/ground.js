@@ -3,8 +3,10 @@
 // holds the line of the nearest road as numbers (pieces.js roadsIn), so that a kerb is as sharp from a hand's breadth as from a roof; further off from a small picture of the piece from above (make.js aboveOf).
 import { ClampToEdgeWrapping, DataArrayTexture, DataTexture, FloatType, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, NearestFilter, RGBAFormat, Vector2, Vector3, Vector4 } from "three";
 import { FINE, WIDE } from "./make.js";
-import { onNet, ROADS } from "./pieces.js";
+import { KINDS, onNet, ROADS } from "./pieces.js";
+import { WARM } from "./look.js";
 import { PAVING } from "./paving.js";
+import { LAMPS } from "./written.js";
 
 /** How many pieces a side are kept of what lies further off, and how many near ones there are. */
 export const SPAN = 8, NEAR = 4;
@@ -14,7 +16,7 @@ float halfOf(int k){float w[${many * 2}]=float[${many * 2}](${[...halves, ...one
 ${PAVING}`;
 // (`townIs`: x: how much of it is seen, y: metres to a side of a piece, z: how dark the evening is.)
 const BODY = `
-float townHard=0.,townRough=1.;vec2 townLean=vec2(0.);vec3 townTilt=vec3(0.);
+float townHard=0.,townRough=1.;vec3 townLit=vec3(0.);vec2 townLean=vec2(0.);vec3 townTilt=vec3(0.);
 if(townIs.x>0.){vec2 d_=vAt.xz-townMid,t_=townFrom+townWay0*d_.x+townWay1*d_.y+townBend0*(d_.x*d_.x)+townBend1*(d_.x*d_.y)+townBend2*(d_.y*d_.y);
 if(t_.x>0.&&t_.y>0.&&t_.x<${SPAN}.&&t_.y<${SPAN}.){ivec2 cell_=ivec2(t_);vec4 has_=texelFetch(townMap,cell_,0);vec2 u_=t_-vec2(cell_);vec2 gx_=dFdx(t_),gy_=dFdy(t_);
  float rim_t=min(min(t_.x,t_.y),${SPAN}.-max(t_.x,t_.y)),much_=smoothstep(0.,.5,rim_t)*townIs.x;vec3 far_c=diffuseColor.rgb;float far_a=0.;
@@ -33,8 +35,11 @@ if(t_.x>0.&&t_.y>0.&&t_.x<${SPAN}.&&t_.y<${SPAN}.){ivec2 cell_=ivec2(t_);vec4 ha
   else c_=yard(m_,off,rough_,lean_);
   // The kerb is a step: it throws a line of shadow on the road, and its edge catches the light.
   if(rail_<.5&&kind>=0.&&off<120.){vec2 out_=vec2(-dir.y,dir.x)*sign(side);float sun_=dot(normalize(toSun.xz+1e-4),out_);c_*=1.-.55*smoothstep(-.16-.12*max(0.,sun_),-.01,best)*step(best,0.)*(.45+.55*step(0.,sun_));c_*=1.+.35*smoothstep(.05,.0,abs(best-.02))*step(0.,best);townTilt=vec3(out_.x,0.,out_.y)*(smoothstep(.05,.0,abs(best-.01))*.9);}
+  // (By night a pool of light under each lamp: written.js says where they stand.)
+  float pool_=0.;if(townIs.z>.01&&kind>=0.&&rail_<.5&&best<30.&&off<600.){float gap_=mod(kind,16.)==${KINDS.indexOf("minor")}.?${LAMPS * 2}.:${LAMPS}.,n0_=floor(run/gap_),half_=abs(side)-best+.75;for(int k=-1;k<3;k++){float n_=n0_+float(k);vec2 d_=vec2(run-n_*gap_,side-(mod(n_,2.)>.5?half_:-half_));pool_+=pow(1.+dot(d_,d_)/16.,-1.8);}}
+  townLit=${WARM}*townIs.z*(pool_*1.15+.04)*c_*close_;
   near_c=c_;townRough=mix(1.,rough_,close_*near_a);townLean=lean_*smoothstep(260.,60.,off);}
- float all_=mix(far_a,near_a,close_)*much_;diffuseColor.rgb=mix(diffuseColor.rgb,mix(far_c,near_c,close_),all_);townHard=all_;townTilt*=all_*close_;}}
+ float all_=mix(far_a,near_a,close_)*much_;diffuseColor.rgb=mix(diffuseColor.rgb,mix(far_c,near_c,close_),all_);townHard=all_;townLit=(townLit*close_+far_c*${WARM}*townIs.z*.20*(1.-close_))*all_;townTilt*=all_*close_;}}
 `;
 const picture = (n, deep, type, room, filter) => { const t = new DataArrayTexture(room, n, n, deep); t.format = RGBAFormat; t.type = type; t.magFilter = filter === NearestFilter ? NearestFilter : LinearFilter; t.minFilter = filter; t.wrapS = t.wrapT = ClampToEdgeWrapping; t.generateMipmaps = filter === LinearMipmapLinearFilter; if (t.generateMipmaps) t.anisotropy = 8; t.needsUpdate = true; return t; };
 
@@ -54,7 +59,7 @@ export const createFloor = () => {
     },
     /** The ground's look with the streets in it: `shader` as open/scene.js has it. */
     told(shader, changed) {
-      Object.assign(shader.uniforms, uniforms); shader.fragmentShader = changed(shader.fragmentShader, [["void main() {", `${HEAD}\nvoid main() {`], ["// Ripples the wind made,", `${BODY}\n// Ripples the wind made,`], ["vec3 leans=(viewMatrix*vec4(-(along*lean.x+across*lean.y+juts*bare),0.)).xyz;", "vec3 leans=(viewMatrix*vec4(-mix(along*lean.x+across*lean.y+juts*bare,vec3(townLean.x,0.,townLean.y),townHard)+townTilt,0.)).xyz;"], ["#include <roughnessmap_fragment>", "float roughnessFactor=mix(1.,townRough,townHard);"]]);
+      Object.assign(shader.uniforms, uniforms); shader.fragmentShader = changed(shader.fragmentShader, [["void main() {", `${HEAD}\nvoid main() {`], ["// Ripples the wind made,", `${BODY}\n// Ripples the wind made,`], ["vec3 leans=(viewMatrix*vec4(-(along*lean.x+across*lean.y+juts*bare),0.)).xyz;", "vec3 leans=(viewMatrix*vec4(-mix(along*lean.x+across*lean.y+juts*bare,vec3(townLean.x,0.,townLean.y),townHard)+townTilt,0.)).xyz;"], ["#include <emissivemap_fragment>", "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=townLit;"], ["#include <roughnessmap_fragment>", "float roughnessFactor=mix(1.,townRough,townHard);"]]);
     },
     /** The colour of the water on it: a river in a town is brown and green with what it carries, not the blue of the sea. */
     wet(shader, changed) { Object.assign(shader.uniforms, uniforms); shader.fragmentShader = changed(shader.fragmentShader, [["void main() {", `${HEAD}\nvoid main() {`], ["float hold=smoothstep(", `if(townIs.x>0.){vec2 d_=vAt.xz-townMid,t_=townFrom+townWay0*d_.x+townWay1*d_.y+townBend0*(d_.x*d_.x)+townBend1*(d_.x*d_.y)+townBend2*(d_.y*d_.y);if(t_.x>0.&&t_.y>0.&&t_.x<${SPAN}.&&t_.y<${SPAN}.){ivec2 cell_=ivec2(t_);float has_=texelFetch(townMap,cell_,0).y;if(has_>=0.){vec4 s_=textureGrad(townAbove,vec3(t_-vec2(cell_),has_),dFdx(t_),dFdy(t_));float rim_t=min(min(t_.x,t_.y),${SPAN}.-max(t_.x,t_.y));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.052,.054,.036)*(.8+.4*texture2D(grain,g*.004).r),s_.a*townIs.x*smoothstep(0.,.5,rim_t));}}}float hold=smoothstep(`]]); },

@@ -3,13 +3,14 @@
 import { Color, InstancedMesh, Matrix4 } from "three";
 import { coarseShape } from "./coarse.js";
 
-// Further off than this (metres) they are drawn with fewer triangles: all within so much of each other are one point.
-const FINE = 32, SIZE = 0.1;
+// Further off than this (metres) they are drawn with fewer triangles: all within so large a part of its length are one point.
+const FINE = 32, PART = 1 / 45;
+const longOf = (shape) => { shape.computeBoundingBox(); const { min, max } = shape.boundingBox; return Math.max(max.x - min.x, max.y - min.y, max.z - min.z); };
 const put = new Matrix4(), tone = new Color();
 /** `kinds`: { name: { shapes: [[geometry, material, shade, order]], most, hues (whether each has a colour of its own) } }. */
 export const createNearby = (kinds, shadows = true) => {
   const sets = new Map(), middle = [0, 0, 0], own = [], made = ({ shapes, most, hues = false }) => ({ most, hues, meshes: shapes.map(([shape, stuff, shade = true, order = 0]) => { const mesh = new InstancedMesh(shape, stuff, most); mesh.count = 0; mesh.castShadow = shade && shadows; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = order; if (hues) mesh.setColorAt(0, tone.set(1, 1, 1)); return mesh; }) });
-  for (const [name, kind] of Object.entries(kinds)) { const one = made(kind), rough = kind.shapes.map(([shape, ...rest]) => { const less = coarseShape(shape, SIZE); if (less !== shape) own.push(less); return [less, ...rest]; }); one.far = rough.some(([shape], n) => shape !== kind.shapes[n][0]) ? made({ ...kind, shapes: rough }) : null; sets.set(name, one); }
+  for (const [name, kind] of Object.entries(kinds)) { const one = made(kind), size = Math.max(...kind.shapes.map(([shape]) => longOf(shape))) * PART, rough = kind.shapes.map(([shape, ...rest]) => { const less = coarseShape(shape, size); if (less !== shape) own.push(less); return [less, ...rest]; }); one.far = rough.some(([shape], n) => shape !== kind.shapes[n][0]) ? made({ ...kind, shapes: rough }) : null; sets.set(name, one); }
   const meshesOf = (one) => [...one.meshes, ...(one.far?.meshes || [])], meshes = [...sets.values()].flatMap(meshesOf);
   return {
     meshes, middle,
