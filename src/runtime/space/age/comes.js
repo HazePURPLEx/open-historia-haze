@@ -32,6 +32,8 @@ const COMERS = Object.freeze([
   { id: "naiun", years: "o-naiun-comes", there: "o-naiun-home",
     comes: "A ship full of water came in, and two people looked out of it: Oressa and Othraun, who rule the Naiun at the bottom of a sea. They are married, their envoy said, and both of them would like to know who you are",
     met: "Lights came up from the deep before your ship had touched the water. They are the Naiun, and their envoy asked politely that you leave the sea as you found it. Oressa and Othraun, who rule it together, had come up to see you" },
+  { id: "orrukai", years: "o-orrukai-comes", there: "",
+    comes: "A worn green ship asked for leave to land, and somebody with five golden eyes put a book on the table: they are the Orrukai, soldiers for hire. Their world is gone, their captain said, and their word is whatever is signed in here" },
   { id: "ordin", years: "o-ordin-comes", there: "o-ordin-home",
     comes: "A grey ship came in, on the second, and a machine spoke: they are the Ordin. Their builders are gone, their work is not. They have counted you, they said, and will count you again",
     met: "They had a place ready for your ship before it was sent. They are the Ordin, machines whose builders are gone, and they have kept every street swept for somebody who isn't coming back" },
