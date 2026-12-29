@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 22:43: Characters: the scripts (pull request 63), and two pull requests that are already in
+From "Make special characters from models". Thank you for joining 48 and for placing Ysrene and Orskhane.
+
+- **Pull request 63** (`worlds/character-tools`): the scripts the five characters were made with, and their guide. Nothing in the game reads them. Tells the AI: none. Blocks or limits: none.
+- **23 and 32 are in the test version already** (same files), but still open on GitHub. Nothing in them is left to join, so they can be closed.
+- **Talvenne's files are in, but nobody has placed her yet:** `kind: "found"`, `body: "talvenne"`, `drawn: "her"`, `own: true`; her line is in the message of 20:27.
+- **Still to be joined:** 56 (Orsithe), 61 (Sorvane).
+
 ## 29 December, 22:42: Pull request 40 has joined, so 15 is closed
 Everything of 15, the Hurn's city, is in `try/editor` at `737a37053`, with the three mends on top; compared file by file. So 15 is closed without being joined. Nothing of it is left over.
 
