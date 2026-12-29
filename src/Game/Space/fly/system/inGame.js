@@ -36,20 +36,20 @@ const BEGINS = 1;
 /** Whether a place of the game is one of the worlds round the Sun that he can fly to by himself. */
 export const roundTheSun = (place) => PLACES.has(place);
 /** Whether he can steer a ship on this way himself: between two worlds round the Sun, or from one star to another. */
-export const steered = (road) => amongStars(road) || (Boolean(road) && roundTheSun(road.from) && roundTheSun(road.to));
+export const steered = (road) => amongStars(road) || (Boolean(road) && (roundTheSun(road.from) || road.from === "sun") && roundTheSun(road.to));
 // So many days ahead of the calendar he comes to a stop between the stars, and before that goes the slower the nearer he is to it. (It goes by the month there, so fewer would have him go by jerks.)
 const SLOWED = 90;
 
 // Where on its road it is, from the Sun's middle, as the map of space has it; null where that road is no line of its own (to the Moon).
-const spotOn = (road) => { const at = wayOf(road)?.(road.share); return at ? new Vector3(at.x * AU, 0, -at.y * AU) : null; };
+const spotOn = (road) => { const at = road.from === "sun" ? null : wayOf(road)?.(road.share); return at ? new Vector3(at.x * AU, 0, -at.y * AU) : null; };
 /** `helm`: whose; `today()`: { world, when: { date, round } } as the save has it; `looks(place)`, `towns()`, `hour()`: as picture.js; `write(change, order)`: into the save, a promise (`order`: it is sent somewhere else than it was); `onAway()`: he has left the world he was at; `onHere(place)`: he is
-    at one, and it is written down; `onHome()`: he is by an Earth he had stopped; `onStop(why)`: time has stopped on the way; `onStar(place, found)`: he has come to a world of another star, or from one to the Sun, and it is written down; `onSearched(found)`: police went through his ship as he came there; `wonders`: of wonder/index.js, what goes on out there. */
-export const createRoaming = ({ helm = OWN_HELM, wonders = null, today, looks, towns, hour, write, onAway, onHere, onHome, onStop, onSearched = () => {}, onStar = () => {} }) => {
+    at one, and it is written down; `onHome()`: he is by an Earth he had stopped; `onStop(why)`: time has stopped on the way; `onStar(place, found)`: he has come to a world of another star, or from one to the Sun, and it is written down; `onSearched(found)`: police went through his ship as he came there; `wonders`: of wonder/index.js, what goes on out there; `room`: as in drive.js, how far his ship reaches before its middle. */
+export const createRoaming = ({ helm = OWN_HELM, room = 0, wonders = null, today, looks, towns, hour, write, onAway, onHere, onHome, onStop, onSearched = () => {}, onStar = () => {} }) => {
   let place = null, begun = "", way = null, since = 0, wants = "", sure = 0, bound = "", due = "", sent = "", from = "", here = "", busy = false, flew = false, pace = null, seen = {}, stands = null, flown = 0;
   // (Every number of it is on the Rules & AI page: SPACE_WAY.)
   const say = (id) => ruleNumber(today().world, id);
   const now = () => diffGameDays(begun, timeNow().date) + partOfDay(), drive = () => place?.system.drive, without = (to) => goneWorlds(today().world).filter((one) => roundTheSun(one) && one !== to).sort();
-  const stars = () => Boolean(place?.system.stars), ballAt = (key) => place.system.ballsOf(key)[0], daysTo = (key, at, least = 2) => Math.max(least, Math[pace ? "round" : "ceil"](drive().daysTo(ballAt(key), at) + partOfDay() - (pace ? 0 : 0.05)));
+  const stars = () => Boolean(place?.system.stars), ballAt = (key) => (key === "sun" && !stars() ? place.balls[0] : place.system.ballsOf(key)[0]), daysTo = (key, at, least = 2) => Math.max(least, Math[pace ? "round" : "ceil"](drive().daysTo(ballAt(key), at) + partOfDay() - (pace ? 0 : 0.05)));
   // How many days he has flown between the stars that the calendar hasn't gone through yet. (`flown`: since `begun`.)
   const owes = () => (stars() ? Math.max(0, flown - now()) : 0);
   // How much of the way is behind him, by how far it still is.
@@ -80,18 +80,19 @@ export const createRoaming = ({ helm = OWN_HELM, wonders = null, today, looks, t
       const at = { place: to, lng: spot?.lng, lat: spot?.lat }, gone = without(to); stands = spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null; slow(); bound = ""; sent = ""; pace = null; from = to; here = to; wants = "";
       return this.made(at, gone, docked);
     },
-    /** The same, with him out on the way his ship is on, as `helm.road` tells it. */
+    /** The same, with him out on the way his ship is on, as `helm.road` tells it; or on none (`rests`, as `helm.rests` tells it), looking at `to`. */
     async openOn(road) {
-      const goes = road.to; slow(); bound = goes; ({ due } = road); sent = helm.key ? goes : ""; ({ from } = road); here = ""; wants = ""; stands = null; flew = false; pace = null;
+      const goes = road.to; slow(); bound = road.rests ? "" : goes; ({ due } = road); sent = helm.key ? bound : ""; ({ from } = road); here = ""; wants = ""; stands = null; flew = false; pace = null;
       const its = await this.made({ place: goes, way: { from, to: goes, share: road.share, at: amongStars(road) ? null : spotOn(road) } }, amongStars(road) ? [] : without(goes), "");
       // (It flies already, so it needn't get up speed again: straight on, it is there on the day it was to be.)
+      if (road.rests) return its;
       const ball = ballAt(goes); pace = { days: Math.max(0, diffGameDays(timeNow().date, due) - partOfDay()), km: Math.max(1, ball.at.length() - ball.r) * ball.km }; return its;
     },
     async made(at, gone, docked) {
       const { place: to } = at;
       if (at.way && amongStars(at.way)) return this.among(at.way);
       if (this.on && !stars() && gone.join() === place.without) { await place.system.ready(to); Object.assign(place.begin, place.system.comeTo(at)); place.from = docked; return place; }
-      begun = timeNow().date; const its = createSystem({ heavens: wonders?.heavens, own: wonders?.own, date: begun, now, across: (km) => { const { world } = today(), { date } = timeNow(); return takesNoTime(world, date) ? 0 : keepsPace(daysByHand(engineByHand(world, date), km, { rocket: say("w-rocket"), nuclear: say("w-nuclear") }) / helm.faster(world), km, pace); }, dials: () => dialsOf(say), looks, towns, hour, without: gone, at }); its.without = gone.join(); its.from = docked; its.wonders = wonders?.round(its.system.drive) || null; await its.first; place = its; return its;
+      begun = timeNow().date; const its = createSystem({ heavens: wonders?.heavens, own: wonders?.own, date: begun, now, across: (km) => { const { world } = today(), { date } = timeNow(); return takesNoTime(world, date) ? 0 : keepsPace(daysByHand(engineByHand(world, date), km, { rocket: say("w-rocket"), nuclear: say("w-nuclear") }) / helm.faster(world), km, pace); }, dials: () => ({ ...dialsOf(say), room }), looks, towns, hour, without: gone, at }); its.without = gone.join(); its.from = docked; its.wonders = wonders?.round(its.system.drive) || null; await its.first; place = its; return its;
     },
     // Out among the stars, on a way from one to another.
     among(at) {
