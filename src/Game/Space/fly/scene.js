@@ -205,7 +205,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     },
     // He is there: the next world in the place of the last, made ready behind the light.
     arrive: async (next) => {
-      if (next === place) { by = near = undefined; letGoOfBlast(); if (arms) { far.remove(arms.group); arms.dispose(); arms = null; } armed = null; begin = { ...begin, at: place.begin.at, ahead: place.begin.ahead }; unwatched(); his(begin); leftOut(); quick = 0; there = true; state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, hits: state.hits }); state.burn = 1; look.copy(state.turn); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9); return; }
+      if (next === place) { by = near = undefined; letGoOfBlast(); if (arms) { far.remove(arms.group); arms.dispose(); arms = null; } armed = null; begin = { ...begin, at: place.begin.at, ahead: place.begin.ahead, level: place.begin.level }; unwatched(); his(begin); leftOut(); quick = 0; there = true; state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, hits: state.hits }); state.burn = 1; look.copy(state.turn); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9); return; }
       const made = madeOf(next), wait = new THREE.Scene(); wait.add(...made.worlds.map((one) => one.shell)); await renderer.compileAsync(wait, camera);
       there = true; take(made); state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, hits: state.hits }); state.burn = 1; look.copy(state.turn); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9);
     },

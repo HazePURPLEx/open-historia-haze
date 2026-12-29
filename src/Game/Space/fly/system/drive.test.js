@@ -44,3 +44,9 @@ test("how fast it goes, and where it turns itself off, go by the numbers of his 
   const high = (one) => nearest(one.state, one.state.at).high / usual.drive.ballOf("mars").r; assert.ok(Math.abs(high(usual) - 0.85) < 0.06, high(usual)); assert.ok(Math.abs(high(far) - 5) < 0.3, high(far)); assert.equal(far.drive.anchor?.one.key, "mars"); assert.ok(far.drive.held); assert.ok(Math.abs(high(both) - 5) < 0.5, high(both)); assert.ok(both.drive.held); assert.ok(high(near) > 0 && high(near) < 0.2, high(near));
   assert.ok(flyTo(begun(by(Object.fromEntries(["w-rate", "w-away", "w-most", "w-stop", "w-least"].map((id) => [id, ""])))), "neptune"));
 });
+test("one he sits down in on its way begins where it has come to, and goes on from there", () => {
+  const one = begun(), { drive, state } = one, ball = (key) => drive.ballOf(key), way = drive.between({ from: ball("earth"), to: ball("mars"), share: 0.5 }); state.at.set(0, 0, 0); const far = ball("mars").at.length(), whole = ball("mars").one.at.distanceTo(ball("earth").one.at); assert.ok(Math.abs(far / whole - 0.5) < 1e-6); assert.ok(way.distanceTo(ball("mars").at.clone().normalize()) < 1e-9);
+  for (let n = 0; n < 60; n += 1) { drive.step(1 / 60, state, one.shift); step(state, STILL, 1 / 60); } assert.equal(drive.anchor, null); assert.ok(Math.abs(ball("mars").at.distanceTo(state.at) / far - 1) < 1e-3); const took = flyTo(one, "mars"); assert.ok(took && took < 45, `${took}`); assert.equal(drive.came, "Mars");
+  // (At either end he is still, or already, a good way off from the world, and by none.)
+  for (const share of [0, 1]) { const at = begun(); at.drive.between({ from: at.drive.ballOf("earth"), to: at.drive.ballOf("moon"), share }); at.state.at.set(0, 0, 0); at.drive.step(1 / 60, at.state, at.shift); assert.equal(at.drive.anchor, null); assert.ok(at.drive.high > 1000); }
+});
