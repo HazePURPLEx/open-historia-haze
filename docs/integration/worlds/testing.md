@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 17:31 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 17:38 London.
 
 - **Commit played:** since 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -11,7 +11,7 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ## Where this stands
 - **Played through:** see "Played, and right" at the end.
-- **Going on now:** the newest `try/editor`, `011d232a1`: each fault of the list tried again there, then on with both games.
+- **Going on now:** the newest `try/editor`, `011d232a1`: each fault of the list tried again there. Where nothing about it is said under a fault, it hasn't been tried again yet.
 - **Next:** a new game from the start form on the newest build; walking aboard and in the cities; wars with fleets.
 - **To go on from here:** build the commit, run `scripts/space-age/play/open.sh` with a folder of games of your own, and play as `docs/integration/space-age/next/playing.md` says.
 
@@ -75,6 +75,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Did (B):** Fleets, First Fleet (trades between the Earth and the asteroids), Play for about twenty seconds, Pause. Seen on 19 January 2042.
 - **Happened:** the top of the card says "On its way to the Earth", the line under the buttons "First Fleet is on its way to the asteroids. Time is paused: press play and it flies". A moment later the top said "Over the Earth, loading", leaving on 23 January, and the line still that it is on its way to the asteroids.
 - **Expected:** both lines say the same.
+- **Seen again** on `011d232a1` (1 to 12 February 2067, 16th Fleet between Mars and the Earth): "On its way to Mars" over "is on its way to the Earth", and "Over the Earth, loading" over "is on its way to Mars".
 
 ### 3. The three who could lead a fleet come from somewhere else each time (2)
 - **Did (B):** left "Who leads First Fleet?" unanswered for a year.
@@ -85,6 +86,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Did (B, the Earth stopped, 1 May 2041):** Timeline says "Barnard's Star has food for 6 months. See what it takes." Pressed it.
 - **Happened:** the star's card opens half under the Timeline, and says only "20,000 people of yours, 5 worlds" and "More". Under More there is no word of what is missing either; one has to open "What it makes, of what it needs in a month" and then "To and from other stars". A row "What they need here" is there only once the food lasts less than a month, and the first load from the Sun takes seven.
 - **Expected:** the card in full view, open at "What they need here", from the first warning on.
+- **The same** on `011d232a1` with "Pirates live at Isun. Beat them there, and that is the end of it": the press opens a card with "Isun, 6 worlds" and "More". The pirates are under More, in a row of their own that has to be opened too.
 
 ### 5. "Living up 2 to 69, as prices rose" (2)
 - **Did (B):** a skip of a year, 2041.
@@ -111,10 +113,12 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - Trust, level 5: "Loans and mortgages cost 50% less" and, as its extra, "Loans and mortgages at half the interest". Twice the same.
 
 - **Your month:** "Where you were: London, 19 days" and in the same list "Copperfield Software, 21 days"; in other months 24 days for 20, and 22 for 30. The firms are counted by weeks, and a player reads it as a mistake.
+- Moon Base: "Homes are what it needs" goes on while enough homes for all are being built.
 
 ### 11. Labels under or over other things in Space (3)
 - A moving fleet's card lies over the fleet's own name on the map (First Fleet, the Sun's system).
 - "To Proxima Centauri d, there in 5 months" is cut by the top of the screen and lies behind the date.
+- **Seen again** on `011d232a1`: the card over "16th Fleet".
 
 ### 12. The Moon's south pole is smeared (3)
 - **Did (B):** flew to Moon Base. From about 30 km up the ground round it is drawn out in rays that meet in one point, where the base stands. Lower down, when the real ground is there, it is right.
@@ -131,6 +135,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 ### 16. "Live there": six people go first, to a Moon where 253,896 live (3)
 - **Did (B):** the Moon's card, More, "Live there".
 - **Happened:** "Six people go first, with a home, air and food. More follow when there is room", and the button "Build a base on the Moon", beside Moon Base, Tycho and Copernicus.
+- **Seen again** on `011d232a1` (A, 14 March 2021, 46 people there).
 
 ### 17. "Your things" opens with I and doesn't close with it (3)
 - **Did (B):** on foot on the Moon, pressed I, and I again. It stays open; only Back closes it, and nothing says so.
@@ -143,6 +148,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Did (B):** the asteroids, More, "Space stations", "Build a station".
 - **Happened:** the three sizes, the price and the button open below the lower edge, so that nothing seems to have happened. One has to roll the card up by hand.
 - The same with "Build a base on the Moon" under "What you need next" (A, 1600 by 900): the button "Launch today" lies under "Your last order".
+- **Seen again** on `011d232a1`: a station at the asteroids and at the Moon (only the first size is in view, name, price and button are below), and "Choose a governor" in Moon Base, whose three answers open under the edge.
 
 ### 22. The doors of the hall stay shut (3)
 - **Did (B):** Ceres Base, "Walk here", up the steps to the lit hall with its stairs and plants.
@@ -174,6 +180,12 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Did (A):** main menu, the three dots at the game, Export. Then looked into the file.
 - **Happened:** beside Export it says that the file carries conversations, advisors and events, "worth a look before posting it publicly". It also holds `settings.txt`, with the player's settings and the address of the AI they play with (the key itself isn't in it: "API key: set").
 - **Expected:** the note names it, or the address stays out.
+
+### 35. The pirates' star is taken, and nobody says so (3)
+- **Did (B, `011d232a1`, 12 February 2067):** Isun, "The pirates live here", three fleets, "Send them", Play, and stayed at Isun to watch.
+- **Happened:** on 13 February the row about the pirates is gone from the card. No word, no mark, no sound that they are beaten. It stands only under the Sun, More, "What has happened", "Show all", as the fifth line, and under Fleets, Battles. There it says "It brought you £76m", though the stores were promised and paid at £500m.
+- The Sun's card then says "A great day: Sixth Fleet, 13 February 2067. Put something up for it", without a word of what the fleet did.
+- **Expected:** told where one stands watching, with what it brought in all.
 
 ### 34. "Up there now" leaves out most of the satellites (3)
 - **Did (B, 1 January 2067, `011d232a1`):** Space, the Earth, Satellites.
