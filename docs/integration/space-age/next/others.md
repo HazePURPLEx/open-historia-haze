@@ -17,6 +17,29 @@ Both peoples hold regions of the galaxy, make food, metal and fuel, sell each ot
 ## Balance
 40 games of 150 years: about three wars in a century with three battles each, at war 3 years in 100, a treaty half of the time, a region changes hands in about one war in six. A skip of ten years comes to the same as many short ones.
 
+# Ten more governments
+
+**29 December 2026 · "Design governments for the alien races" · branch `claude/project-thread-vl7qnt`.**
+
+## For the owner
+The Kessari, the Ennu, the green and the violet Liss, the Velune, the Naiun, the Ordin, the Thrum, the Orrukai and the Ouranth have their governments, one page each. It shows from the day that people is met; none of the ten can be met yet, that comes with each people. What wasn't asked for: `/mnt/project-files/versions/governments-of-ten-more-peoples-unasked.md`.
+
+## Where it is
+- `src/runtime/space/age/ruled.js`: one row for each people: how it begins, what a year does, who rules, who has a say, what the player can do.
+- `governments.js`: asks those rows. `answerFor` tells what any people says to anybody (trade, treaty, peace, alliance, war), without needing a world. `governOn`, `withDeed`, `withAsked`, `withTreatyEnded` are the player's side. How a people stands is worked out from the first year and what the player did, never kept.
+- `src/Game/Space/others/GovernmentCard.jsx`: the page. Its picture is `public/space-age/<id>.webp`, which comes with each people.
+- Numbers `o-gov-…` and `o-<people>-…` in `SPACE_OTHERS`. Nothing is told to any AI.
+
+## Checked
+- `governments.test.js` (10): asking everybody, each people's own ways, one skip the same as many short ones. By themselves rulers first change after (middle of 41 games): Velune 9 years, Kessari 40, violet Liss 54, green Liss 105, Naiun never.
+- Seen in the running game with all ten written into a save: buying shares and taking it back, a treaty with the Kessari, asking the Naiun.
+- Claude G passed `a283d6499` in the built game, with a blight, a split sea, the Ordin's question and a lie found out.
+- Mended after that check: a relic given to the Ordin is no longer told as sold; after a skip of space, "Reports from space" has a line for each people with news, the Hurn too, and pressing it opens their page; the list "Not of the Earth" shows whoever was met even without a first sign. Tests, and the report's line pressed in the running game (its news written in by hand).
+- Not seen: a phone's width. The looks haven't been to Claude E: the ten pages have no picture until each people comes.
+
+## Not done
+- Hiring Orrukai, Kessari loans, bringing the violet Liss home, what the chair of the Kessari can order. The young peoples' governments. The years of the Hurn's throne still count from the day they are met.
+
 # How the Liss and the Hurn are ruled
 
 **28 December 2026 · "Design governments for the alien races" · branch `claude/project-thread-vl7qnt`.** The design, for every people: `/mnt/project-files/space-age/aliens/governments/GOVERNMENTS.md`.
