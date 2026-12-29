@@ -1,8 +1,8 @@
 """Who walks how: each body's own way of the same real walk (gait.py), and what hangs from it (hang.py)."""
 from gait import *; from hang import Hang
-TALLS = {"queen": 1.95, "suit": 1.98, "gator": 2.35, "man": 2.55, "woman-armour": 2.45, "woman": 2.45, "trader": 1.82, "lizard-queen": 2.15, "hunter": 2.3, "nyvaren": 1.98, "dark-elf-woman": 1.9, "pirate": 1.82, "grey": 2.5, "moth": 2.1, "seraphel": 2.2}
+TALLS = {"queen": 1.95, "suit": 1.98, "gator": 2.35, "man": 2.55, "woman-armour": 2.45, "woman": 2.45, "trader": 1.82, "lizard-queen": 2.15, "hunter": 2.3, "nyvaren": 1.98, "dark-elf-woman": 1.9, "pirate": 1.82, "grey": 2.5, "moth": 2.1, "seraphel": 2.2, "knight": 2.02}
 HANGS = {"queen": {"hair": (14, 1.4, 0.10), "hairR": (22, 1.6, 0.13), "hairL": (22, 1.6, 0.13), "cape": (30, 2.2, 0.13), "capeR": (42, 2.2, 0.15), "capeL": (42, 2.2, 0.15)},
-    "lizard-queen": {"sleeveR": (26, 5.0, 0.17, 0.7), "sleeveL": (26, 5.0, 0.17, 0.7)}, "grey": {"sleeveR": (26, 5.0, 0.13, 0.7), "sleeveL": (26, 5.0, 0.13, 0.7)}, "dark-elf-woman": {"cape": (24, 3.5, 0.12, 0.45)}}
+    "lizard-queen": {"sleeveR": (26, 5.0, 0.17, 0.7), "sleeveL": (26, 5.0, 0.17, 0.7)}, "grey": {"sleeveR": (26, 5.0, 0.13, 0.7), "sleeveL": (26, 5.0, 0.13, 0.7)}, "dark-elf-woman": {"cape": (24, 3.5, 0.12, 0.45)}, "knight": {"cape": (22, 4.0, 0.12, 0.6), "capeR": (24, 4.0, 0.12, 0.6), "capeL": (24, 4.0, 0.12, 0.6)}}
 def hung(who, act, long_, wind=lambda t: (0, 0, 0)):
     """The same moves, with hair and cape that follow."""
     def make(b):
@@ -55,7 +55,8 @@ def moth_(b, **own):
     def limbs(p, rise): q = base(p, rise); m = moth_more(p, "feelR1" in b.head); q["way"].update(m.pop("way")); q.update(m); return q
     g.limbs = limbs; return g
 def seraphel_(b): return moth_(b, beat=1.5, stride=0.8, arms=0.35, sway=0.018, roll=2, twist=4)   # (slower than her people, very upright)
-WALKS = {"moth": moth_, "seraphel": seraphel_, "man": man_, "gator": gator_, "suit": suit_, "woman": woman_, "woman-armour": woman_, "nyvaren": nyvaren_, "pirate": pirate_, "dark-elf-woman": hung("dark-elf-woman", dark_elf_woman_, 4.0), "grey": hung("grey", grey_, 5.0), "hunter": hunter_, "queen": hung("queen", queen_, 4.0), "trader": trader_, "lizard-queen": hung("lizard-queen", lizard_queen_, 5.0)}
+def knight_(b): return Gait(b, beat=1.45, stride=0.84, bend=0.7, sway=0.045, roll=3, twist=5, chest=4, arms=0.5, elbow=0.5, wide=0.09, out=11, lean=1, arm_out=17)   # (the silent guard in iron: slow, heavy, never in a hurry)
+WALKS = {"knight": hung("knight", knight_, 5.0), "moth": moth_, "seraphel": seraphel_, "man": man_, "gator": gator_, "suit": suit_, "woman": woman_, "woman-armour": woman_, "nyvaren": nyvaren_, "pirate": pirate_, "dark-elf-woman": hung("dark-elf-woman", dark_elf_woman_, 4.0), "grey": hung("grey", grey_, 5.0), "hunter": hunter_, "queen": hung("queen", queen_, 4.0), "trader": trader_, "lizard-queen": hung("lizard-queen", lizard_queen_, 5.0)}
 def rest_(b):
     """Standing: the weight on one leg, breath, and the head that comes round slowly."""
     g = queen_(b); base = g.limbs(0.27, 0)

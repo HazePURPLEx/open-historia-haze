@@ -13,6 +13,7 @@ HOW = {   # look: how far the head turns; bent: how bent the knees stay; fore: h
     "suit": dict(look=12, front=-26, fore=0.55, nod=0.5, says=[(1.0, 2.4, "R", 0.28, 0.10, 10), (5.6, 1.6, "R", 0.20, 0.05, 0)]),   # (Ruzhan: quiet, the knife moves a little and that is enough)
     "moth": dict(look=18, fore=0.34, nod=1.0, says=[(0.8, 2.6, "R", 0.70, 0.45, 70), (1.2, 2.4, "L", 0.62, 0.45, 70), (5.4, 1.6, "L", 0.45, 0.2, 40)]),   # (the upper hands speak, the lower ones stay folded)
     "seraphel": dict(look=12, fore=0.34, lean=0.5, nod=0.6, says=[(1.0, 3.2, "R", 0.62, 0.35, 75), (5.6, 2.0, "L", 0.55, 0.40, 70)]),
+    "knight": dict(look=10, fore=0.24, lean=0.6, apart=0.10, knees=0.3, nod=0.0),   # (never speaks)
     "grey": dict(look=8, fore=0.34, lean=0.3, bow=4, nod=0.4, says=[(2.0, 4.0, "R", 0.70, 0.10, 20)])}   # (a hand that rises slowly and stays)
 def idle(b, who, kind):
     how = {"look": 14, "nod": 1.0, "says": [], "fore": 0.25, "lean": 1.0, "bow": 0, "bent": 0.985, "long_": 6.0, **HOW.get(who, {})}; make = WALKS[who]; g = {}

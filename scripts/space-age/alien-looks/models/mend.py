@@ -1,5 +1,5 @@
 """Cloth and skin that lay hidden behind an arm or a tail in the find, and got the wrong colour there, take the colours round about. own-bodies.json "mend": [{"box": [x0, x1, y0, y1, z0, z1], "good": [r, g, b], "far": how unlike that a point must be, "dark": or how dark}].
-"recolour": [{"hue": [from, to] in degrees, "sat": [from, 1], "val": [from, to], "to": "#rrggbb", "box": ..., "keep": how much of the old stays, "map": "colour" or "glow"}]: one material after another gets its people's colour, light and dark stay.
+"recolour": [{"hue": [from, to] in degrees, "sat": [from, 1], "val": [from, to], "to": "#rrggbb", "box": ..., "keep": how much of the old stays, "rough": only what is this rough [from, to], "map": "colour" or "glow"}]: one material after another gets its people's colour, light and dark stay.
 "plain": [{"box": ..., "wide": n}]: thin bright lines in dark cloth go. Run before own-bones.py.
 blender-python mend.py <light body.blend> <who>"""
 import sys, json, math, bpy, numpy as np
@@ -11,7 +11,16 @@ A = np.empty(n * n * 4, np.float32); at.pixels.foreach_get(A); P = A.reshape(-1,
 for m in jobs:
     x0, x1, y0, y1, z0, z1 = m["box"]; inside = (P[:, 0] > x0) & (P[:, 0] < x1) & (P[:, 1] > y0) & (P[:, 1] < y1) & (P[:, 2] > z0) & (P[:, 2] < z1) & (np.abs(P).sum(1) > 1e-6); good = np.array(m["good"]); unit = lambda c: c / np.maximum(np.linalg.norm(c, axis=-1, keepdims=True), 1e-3)
     unlike = 1 - (unit(C) @ unit(good)); wrong = unlike > m["far"]; wrong = wrong | (C.mean(1) < m["dark"]) if "dark" in m else wrong; wrong = gaussian_filter((wrong & inside).reshape(n, n).astype(np.float32), 2.5).ravel(); bad = inside & (wrong > 0.12); right = inside & (wrong < 0.02) & (unlike < m["far"] * 0.6) & (C.mean(1) > m.get("dark", 0) * 1.25); src_ = np.flatnonzero(right); src_ = src_[:: max(1, len(src_) // 200000)]; to = np.flatnonzero(bad); _, near = cKDTree(P[src_]).query(P[to], k=24); C[to] = C[src_[near[np.arange(len(to)), luck.integers(0, 24, len(to))]]] * 0.4 + C[src_[near]].mean(1) * 0.6; print("mended", len(to), "from", len(src_), flush=True)
+def dull():   # (how rough each point is, a little evened out: cloth is rough, metal smooth)
+    global DULL
+    if DULL is None:
+        q_ = p.inputs["Roughness"].links[0].from_node; q_ = q_ if q_.type == "TEX_IMAGE" else q_.inputs[0].links[0].from_node; m2 = q_.image.size[0]; V = np.empty(m2 * m2 * 4, np.float32); q_.image.pixels.foreach_get(V); V = V.reshape(m2, m2, 4)[..., 1]; V = V.repeat(n // m2, 0).repeat(n // m2, 1) if m2 < n else V[::m2 // n, ::m2 // n]; DULL = gaussian_filter(V, 4).ravel()
+    return DULL
+DULL = None
 def within(m):
+    if "rough" in m: a_, b_ = m["rough"]; w_ = np.clip((dull() - a_) / 0.04 + 0.5, 0, 1) * np.clip((b_ - dull()) / 0.04 + 0.5, 0, 1); return w_ * within({k: v for k, v in m.items() if k != "rough"})
+    for key in ("not", "near"):   # ([[x, y, z, how far], ...]: all but these places, or these places alone, with a soft edge: an eye)
+        if key in m: w_ = np.max([np.clip((r_ * 1.08 - np.sqrt(((P - np.array([x_, y_, z_])) ** 2).sum(1))) / (r_ * 0.16), 0, 1) for x_, y_, z_, r_ in m[key]], 0); return (w_ if key == "near" else 1 - w_) * within({k: v for k, v in m.items() if k != key})
     if "boxes" in m: return np.any([within({"box": b_}) for b_ in m["boxes"]], 0)
     x0, x1, y0, y1, z0, z1 = m.get("box", [-9, 9] * 3); return (P[:, 0] > x0) & (P[:, 0] < x1) & (P[:, 1] > y0) & (P[:, 1] < y1) & (P[:, 2] > z0) & (P[:, 2] < z1)
 def picture(name): l = p.inputs[name].links; return l[0].from_node.image if l and l[0].from_node.type == "TEX_IMAGE" else None
@@ -40,6 +49,8 @@ for m in spec.get("weave", []):   # ({"hue", "sat", "box", "to", "fine"}: cloth 
     w = told(m); light = C @ np.array([0.30, 0.59, 0.11]); mean = float(np.average(light, weights=w + 1e-9)); a_ = 2 * math.pi / m.get("fine", 0.005); rib = 1 + 0.14 * np.sin((P[:, 0] + P[:, 1]) * a_) * np.sin(P[:, 2] * a_); C[:] = C * (1 - w[:, None]) + np.clip(rgb(m["to"]) * ((light / mean) ** m.get("flat", 1) * rib)[:, None], 0, 1) * w[:, None]; ROUGH.append((w, 0.75)); print("cloth", int((w > 0.5).sum()), flush=True)
 for m in spec.get("recolour", []): recolour((G if m.get("map") == "glow" else A)[:, :3], m, within(m), n)
 if lit and any(m.get("map") == "glow" for m in spec.get("recolour", [])): swap(lit, G, f"{who}-glow")
+for x, y, z, r in spec.get("glints", []):   # (a light in an eye: a soft bright spot, [x, y, z, how large])
+    d_ = np.sqrt(((P - np.array([x, y, z])) ** 2).sum(1)) / r; k = soft(-d_, -1.0, -0.35)[:, None]; C[:] = C * (1 - k) + np.array([1.0, 0.93, 0.80]) * k; print("glint", int((k > 0.5).sum()), flush=True)
 held = S.objects.get(f"{who}-held")   # (what it carries has a picture of its own: the recolourings without a box go for that too)
 for i in [] if not held else {q.image for w in held.data.materials if w.name.endswith("-held") for q in w.node_tree.nodes if q.type == "TEX_IMAGE" and q.image and q.image.name.endswith(("-colour", "-glow"))}:
     m2 = i.size[0]; V = np.empty(m2 * m2 * 4, np.float32); i.pixels.foreach_get(V); V = V.reshape(-1, 4); [recolour(V[:, :3], m, np.ones(m2 * m2), m2) for m in spec.get("recolour", []) if "box" not in m and (m.get("map") == "glow") == i.name.endswith("-glow")]; i.pixels.foreach_set(V.ravel()); i.pack()

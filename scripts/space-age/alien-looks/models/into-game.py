@@ -3,7 +3,7 @@ python into-game.py <folder of boned bodies> <out folder> <who> [far]"""
 import sys, os; sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/film"); from idles import *; sys.path.insert(0, __file__.rsplit("/", 1)[0]); from moves_in import *
 bodies, out, who = sys.argv[1:4]; far = "far" in sys.argv[4:]; bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.fps = 30; os.makedirs(out, exist_ok=True)
 b = Body(f"{bodies}/{who}-b.blend", who, TALLS[who]); walk = WALKS[who](b); beat = walk.beat; moves = [(f"walk {abs(walk.long_) * b.scale / beat:.2f}", lambda t: (walk(2 * beat + t)[0], None, None), beat)]
-for kind in ("stand", "talk") if who != "hunter" else ("stand",):   # (the hive doesn't talk)
+for kind in ("stand", "talk") if who not in ("hunter", "knight") else ("stand",):   # (the hive doesn't talk, nor does the iron knight)
     act, long_ = idle(b, who, kind); moves.append((kind, act, long_))
 import json, lids; eyes = json.load(open(__file__.rsplit("/", 1)[0] + "/own-bodies.json")).get(who, {}).get("lids"); names, back = lids.hang(b, eyes) if eyes and not far else ([], 0)
 k, floor = b.scale, b.floor; poses = {}
