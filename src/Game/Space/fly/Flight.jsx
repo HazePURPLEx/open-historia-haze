@@ -197,7 +197,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, wish }) 
       if (key !== stoodAs) { const had = stoodAs.split("|"); stoodAs = key; setBelow({ mode: told.mode, stage: told.stage, hint, does }); setLand(null); if (told.mode === "ship" && told.stage === "landed" && had[1] !== "landed") landedAt(its.where()); }
       if (low.current) low.current.hidden = true; if (speed.current) speed.current.textContent = told.mode === "ship" && told.stage === "air" ? `${quickSaid(told.speed)} a second · ${farSaid(told.high)} up` : "";
     };
-    const names = (worlds) => { const large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; drawWorlds(pen, worlds, pointer.current, { w: window.innerWidth, h: window.innerHeight, large, foot: large * 7, fleets: roam.current.fleets() }); };
+    const names = (worlds) => { const large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; drawWorlds(pen, worlds, pointer.current, { w: window.innerWidth, h: window.innerHeight, large, foot: large * 7, fleets: roam.current.fleets(), bound: roam.current.bound }); };
     const turn = (now) => {
       if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), { stage: is, mode: seat } = latest.current; before = now;
       if (seat !== "in" || is === "fight") { sounds.stop(); return; }
