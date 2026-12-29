@@ -2,10 +2,10 @@
 
 The owner asked for a solar system one can explore without selecting where to fly. It is in the game on this branch.
 
-![The Earth, the Moon, the way to Mars, Jupiter, Saturn and the Sun, all in one flight](one-system.jpg)
+![Looking back at the Earth, by Jupiter, the hyperdrive from Saturn to Mars, Mars from its night side: all in one flight](one-system.jpg)
 
 ![The hyperdrive towards the Earth: names, distances and which of his fleets are there](one-system-hyperdrive.jpg)
-![Stopped by Saturn](one-system-saturn.jpg)
+![Coming to Saturn, its shadow on the rings](one-system-saturn.jpg)
 
 There is a page of the flight alone as well: `node scripts/space-age/system-test/build.mjs <folder>` (serve the folder over http).
 
@@ -40,6 +40,14 @@ Eight numbers are on the Rules & AI page, under "Flying between the planets" (`S
 `src/Game/Space/fly/system/`: `worlds.js` (where every world is and how it is turned), `drive.js` (the hyperdrive, the days, and what the middle of the space is), `picture.js` (hangs the worlds up, makes each ready on the way), `sun.js`, `over.js` (names over the picture), `inGame.js` (between all that and `fly/Flight.jsx`: the clock and the save). `worlds.js` and `drive.js` know no picture; `drive.test.js` flies from the Earth to Saturn.
 
 `fly/scene.js` takes it as a place with a `system`; everything else about flying is as it was. The world he is near is always the middle of the space and turned as its own maps are, as `land/` needs it. The days go through `Live/clock.js` `wayTime()`; the way itself through `runtime/space/age/pilot.js` `withOwnCourse` and `withOwnArrival`.
+
+## How it looks
+
+- Jupiter and Saturn each have a picture of their clouds, 4096 and 2048 points wide (`public/space/giants/`). `scripts/space-age/giants/bake.py` works them out: the colour of every latitude is written there by hand, and the bands are then stirred by winds and storms. Nothing comes from a photo. `worldMaps.js` `loadGiant` fetches them, `fly/planet.js` `createGiant` draws them; Uranus, Neptune and the giants of other stars are drawn as before.
+- Saturn throws its shadow on its rings. From the Earth he comes with the Sun behind him, where that shadow lies out of sight behind Saturn: it shows from the side.
+- In the hyperdrive the Milky Way is drawn long, blue ahead and gold behind (`fly/system/stream.js`), and the stars fade into lines. It comes from about eight half widths away from a world and is gone near the next; no line of dust is ever drawn over a world (`fly/scene.js` `rushing`).
+- Seen from farther off, the night side of a world with ground is dark. Low over it his eyes still find a little.
+- The names have a dark edge, and Saturn's stands clear of its rings. Between worlds an arrow at the edge shows where the one he is bound for is.
 
 ## Not in it yet
 
