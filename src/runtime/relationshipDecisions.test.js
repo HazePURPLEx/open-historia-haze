@@ -16,16 +16,15 @@ function couple(terms,extra={}) {
 }
 const invite = (w,title="Dinner at a public restaurant") => personalAction(w,"r",{type:"invite",title,due},date);
 const life = w => w.household.personal.find(r=>r.id==="r");
-test("a discreet existing affair counteroffers in private without booking or changing anyone's knowledge",()=>{
+test("an invitation is answered from what is on record: the words of the place, the title and her page change nothing",()=>{
   const w=couple("Kim Hart, spouse");
-  w.household=normalizeHousehold({lovers:[{name:partner.name,cheatingOn:"Kim Hart",meets:"in private"}]});
-  const next=invite(w);
-  assert.equal(next.schedule?.plans?.length || 0,0);
-  assert.match(life(next).projects[0].title,/private/i);
-  assert.equal(next.household.lovers[0].partnerKnows,"nothing");
-  const accepted=personalAction(next,"r",{type:"join",key:life(next).projects[0].key},date);
-  assert.match(accepted.schedule.plans[0].what,/private/i);
-  assert.equal(invite(w,"Dinner at my private home").schedule.plans.length,1);
+  w.household=normalizeHousehold({lovers:[{name:partner.name,cheatingOn:"Kim Hart",meets:"in private"}],profiles:[{name:partner.name,personality:"Discreet, guarded"}]});
+  for (const title of ["Dinner at a public restaurant","Dinner at my private home","Romantic date at the pub"]) {
+    const next=invite(w,title);
+    assert.equal(next.schedule.plans.length,1,title);
+    assert.equal(life(next).projects[0].title,title);
+    assert.equal(next.household.lovers[0].partnerKnows,"nothing");
+  }
 });
 
 import { classifyEncounter,relationshipOf } from "./relationshipDecisions.js";
@@ -45,12 +44,11 @@ test("only explicit current agreements and accepted facts establish a breach, in
     assert.equal(invite(w).household.lovers.length,0);
   }
 });
-test("separation supersedes a Mirror's stale spouse card, explicit open terms respect a privacy clause",()=>{
+test("separation supersedes a Mirror's stale spouse card, and open terms are read from the card",()=>{
   const w=couple("Kim Hart, husband");
   w.household=normalizeHousehold({mirrors:[{form:"paragon",name:partner.name,husband:{name:"Kim Hart",left:true,since:date}}]});
   assert.equal(relationshipOf(w,partner,date).terms,"separated");
   assert.equal(invite(couple("Kim Hart, open relationship")).schedule.plans.length,1);
-  assert.equal(invite(couple("Kim Hart, open relationship, private only")).schedule,undefined);
   w.circle.people.push({...w.circle.people[0],id:"second"});
   assert.equal(relationshipOf(w,partner.name,date),null);
   assert.equal(classifyEncounter(w,partner,fact),null);
@@ -59,7 +57,7 @@ test("separation supersedes a Mirror's stale spouse card, explicit open terms re
 import { partnerDecision,relationshipContext } from "./relationshipDecisions.js";
 import { herSide } from "./sceneHer.js";
 
-test("same scene request changes with venue, experience and desire, without disclosure",()=>{
+test("same scene request changes with experience and desire, never with the venue, without disclosure",()=>{
   const w=couple("Kim Hart, husband");
   w.circle.people.push({id:"k",name:"Kim Hart",born:"1989-04-10"});
   w.household=normalizeHousehold({
@@ -68,13 +66,12 @@ test("same scene request changes with venue, experience and desire, without disc
   });
   w.scene={place:"restaurant",with:[partner.name],beats:[]};
   const mock=()=>herSide(w,partner.name,{date}).split("\n").find(s=>s.includes("Her choice"));
-  assert.match(mock(),/private instead/);
+  assert.match(mock(),/lead/);
   w.scene.beats.push({text:"Same input"});
-  assert.match(mock(),/Wait for a change/);
+  assert.match(mock(),/wait for the answer/);
   w.scene.place="at home";
   assert.match(mock(),/wait for the answer/);
   w.scene.beats=[];
-  assert.match(mock(),/lead/);
   assert.match(herSide(w,partner.name,{date,desire:10}),/just like some time/);
   assert.equal(relationshipContext(w,partner,{id:"k"},{date}),"");
   assert.doesNotMatch(herSide(w,"Kim Hart",{date}),/Private project 9|Ren Bell|affair/i);
@@ -82,13 +79,12 @@ test("same scene request changes with venue, experience and desire, without disc
   assert.doesNotMatch(herSide(w,partner.name,{date}),/Kim Hart|Private project 9/);
   w.household.lovers[0].partnerKnows="knows";
   assert.match(relationshipContext(w,partner,{id:"k"},{date}),/You know/);
-  assert.equal(partnerDecision(w,partner,{date,place:"restaurant"}).action,"lead");
+  assert.equal(partnerDecision(w,partner,{date}).action,"lead");
 });
-test("a romantic invitation can become company, never a completed encounter",()=>{
+test("an invitation is never a completed encounter, and one whose age is not on record goes on no date",()=>{
   const w=couple("Kim Hart, exclusive");
   const next=invite(w,"Romantic date at home");
-  assert.equal(life(next).projects[0].title,"Friendly catch-up");
-  assert.equal(next.schedule,undefined);
+  assert.equal(life(next).projects[0].title,"Romantic date at home");
   assert.equal(life(next).encounters.length,0);
   assert.equal(partnerDecision(w,partner,{date,withdrawn:true}).action,"stop");
   delete w.character.born;
@@ -97,7 +93,7 @@ test("a romantic invitation can become company, never a completed encounter",()=
 });
 test("busy and personal boundaries change invitations, without lowering loyalty",()=>{
   let w=couple("Kim Hart, open, private only",{loyalty:"Devoted"});
-  w=personalAction(w,"r",{type:"facts",busyUntil:due,boundary:"crowds"},date);
+  w=personalAction(w,"r",{type:"facts",busyUntil:due,boundary:"dinner"},date);
   const later=invite(w,"Tea at home");
   assert.equal(life(later).projects[0].due,"2016-01-04");
   assert.equal(later.schedule,undefined);
@@ -118,11 +114,10 @@ test("conflicting and unnamed ties never assign a breach to a guessed person",()
   assert.deepEqual(classifyEncounter(w,partner,fact).playerBreaches,[]);
 });
 
-test("a new public date respects the last stop and keeps a private counteroffer private",()=>{
+test("a new date respects the last stop",()=>{
   const w=couple("Kim Hart, husband");
   w.household=normalizeHousehold({lovers:[{name:partner.name,cheatingOn:"Kim Hart"}]});
-  assert.equal(partnerDecision(w,partner,{date,place:"Private room at the restaurant"}).action,"ask");
-  assert.equal(partnerDecision(w,partner,{date,place:"A crowded private club"}).action,"private");
+  assert.equal(partnerDecision(w,partner,{date}).action,"ask");
   assert.equal(partnerDecision(w,partner,{date,refused:true}).action,"stop");
   assert.match(herSide(w,partner.name,{date,refused:true}),/decision to stop/);
 });
