@@ -78,14 +78,15 @@ const openGame = async () => (await json("/api/library")).body?.activeGameId;
 test("while the engine window is open, no page can open, make-and-open or delete another game in the hosted one's place", async () => {
   let open = false;
   globalThis.__ohSharedGameEngine = { status: () => ({ open }), open: async () => ({ open }), close: () => ({ open }) };
-  const hosted = idOf(await json("/api/games", { method: "POST", body: { name: "The hosted campaign", setActive: true } }));
-  const other = idOf(await json("/api/games", { method: "POST", body: { name: "Another save" } }));
+  await json("/api/scenarios", { method: "POST", body: { id: "home", name: "Home" } });
+  const hosted = idOf(await json("/api/games", { method: "POST", body: { scenarioId: "home", name: "The hosted campaign", setActive: true } }));
+  const other = idOf(await json("/api/games", { method: "POST", body: { scenarioId: "home", name: "Another save" } }));
   assert.ok(hosted && other && hosted !== other);
   assert.equal(await openGame(), hosted);
 
   open = true;
   // A guest's page on this same computer: its stand-in is made, then opened.
-  const standIn = await json("/api/games", { method: "POST", body: { id: "shared-game-0123456789ab", name: "Shared game: a stand-in" } });
+  const standIn = await json("/api/games", { method: "POST", body: { scenarioId: "home", id: "shared-game-0123456789ab", name: "Shared game: a stand-in" } });
   assert.equal(standIn.status, 201, "a game may be made beside the hosted one");
   const switched = await json("/api/games/active", { method: "PUT", body: { gameId: idOf(standIn) } });
   assert.equal(switched.status, 400);
@@ -94,7 +95,7 @@ test("while the engine window is open, no page can open, make-and-open or delete
 
   // Every other way to the same end.
   const before = (await json("/api/library")).body.games.length;
-  const madeOpen = await json("/api/games", { method: "POST", body: { name: "Made and opened", setActive: true } });
+  const madeOpen = await json("/api/games", { method: "POST", body: { scenarioId: "home", name: "Made and opened", setActive: true } });
   assert.equal(madeOpen.status, 400);
   assert.match(madeOpen.body.error, /hosting a shared game/);
   assert.equal((await json("/api/library")).body.games.length, before, "nothing was left half made");

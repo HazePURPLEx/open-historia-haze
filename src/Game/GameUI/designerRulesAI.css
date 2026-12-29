@@ -68,25 +68,5 @@
 .oh-built-rule[data-changed]{border-left:2px solid var(--oh-ui-accent);padding-left:.6rem}
 .oh-built-rule[data-deleted] p{text-decoration:line-through;color:var(--oh-grey-muted)}
 .oh-built-rule-does{display:flex;flex-wrap:wrap;gap:.9rem;align-items:center;margin-top:.3rem;font-size:.75rem;color:var(--oh-grey-muted)}
-.oh-built-rule-does button{border:0;padding:.15rem 0;background:transparent;color:var(--oh-grey-text);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.oh-built-rule-does button{border:0;padding:.15rem 0;background:transparent;color:var(--oh-ui-accent);font:inherit;cursor:pointer}
 
-/* Padlocks, marks and the admin side (RuleRow.jsx, GlobalRules.jsx). */
-.oh-built-rule{display:flex;gap:.7rem;align-items:flex-start}
-.oh-built-rule-body{flex:1;min-width:0}
-.oh-padlock{flex:none;stroke:currentColor;stroke-width:1.6}
-.oh-rule-lock{display:inline-flex;flex:none;margin-top:.15rem;color:var(--oh-grey-muted)}.oh-rule-lock[data-global]{color:var(--oh-hud-amber)}
-.oh-rules-directory .oh-start-roster-list button>.oh-rule-lock{flex:0 0 auto;margin:0}
-.oh-rule-mark{justify-self:start;border:1px solid var(--oh-grey-border-strong);border-radius:20px;padding:0 .55rem;color:var(--oh-grey-text);font-size:.72rem}
-.oh-rule-mark[data-check]{border-color:#6f9a74;color:#abd3af}
-.oh-rule-who{display:flex;flex:none;border:1px solid var(--oh-grey-border-strong);border-radius:7px;overflow:hidden}
-.oh-rule-who button{display:flex;gap:.35rem;align-items:center;border:0;border-left:1px solid var(--oh-grey-border-strong);padding:.28rem .6rem;background:transparent;color:var(--oh-grey-muted);font:inherit;font-size:.74rem;cursor:pointer}
-.oh-rule-who button:first-child{border-left:0}.oh-rule-who button[aria-pressed=true]{background:var(--oh-grey-text);color:var(--oh-grey-bg);font-weight:600;cursor:default}
-.oh-admin-bar{display:flex;flex-wrap:wrap;gap:.7rem;align-items:center;margin:.2rem 0 .5rem;padding:.6rem .85rem;border:1px solid var(--oh-hud-amber);border-radius:8px;background:color-mix(in srgb,var(--oh-hud-amber) 13%,var(--oh-grey-bg));color:var(--oh-grey-text);font-size:.85rem}
-.oh-admin-bar>.oh-padlock{color:var(--oh-hud-amber)}.oh-admin-bar>span{flex:1;min-width:10rem}
-.oh-admin-bar[data-player]{border-color:var(--oh-grey-border);background:transparent}.oh-admin-bar[data-player]>.oh-padlock{color:var(--oh-grey-muted)}
-.oh-built-rules>p{color:var(--oh-grey-muted);font-size:.8rem}
-.oh-admin-form,.oh-admin-form form{display:grid;gap:.6rem}
-.oh-admin-form input,.oh-admin-form textarea{width:100%;min-width:0;border:1px solid var(--oh-grey-border);border-radius:5px;background:var(--oh-grey-bg);color:var(--oh-grey-text);font:inherit;padding:.45rem .55rem}
-.oh-rules-inspector ol{margin:0;padding-left:1.2rem;display:grid;gap:.35rem;font-size:.8rem;color:var(--oh-grey-muted)}.oh-rules-inspector ol li{list-style:decimal}.oh-rules-inspector ol a{color:var(--oh-ui-accent)}
-.oh-admin-door{border:0;padding:.15rem 0;background:transparent;color:var(--oh-grey-muted);font:inherit;font-size:.8rem;cursor:pointer;justify-self:start}.oh-admin-door:hover{color:var(--oh-grey-text)}
-@media(max-width:650px){.oh-built-rule{flex-wrap:wrap}}
