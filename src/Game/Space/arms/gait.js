@@ -3,7 +3,8 @@
 import { AF, AO, ARM, AU, BEND, CL, CS, CT, ELB, FDIR, FING, FX, FY, FZ, HANDS, HX, HY, HZ, KNEE, LEAN, LEG, LIFT, NK, NN, NT, PALM, ROLL, SIZE, TILT, WSIDE, YAW } from "../../../SceneMaker/js/move/rig.js";
 
 const RAD = Math.PI / 180, ANGLES = [YAW, LEAN, ROLL, TILT, CT, CL, CS, NT, NN, NK], mix = (a, b, t) => a + (b - a) * t, soft = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
-const hand = (x, k, [out, up, fwd], { elbow = 4, bend = 4, palm = 0, shape = "relaxed" } = {}) => { const i = ARM[k]; x[i + AO] = out; x[i + AU] = up; x[i + AF] = fwd; x[i + ELB] = elbow * RAD; x[i + PALM] = palm * RAD; x[i + BEND] = bend * RAD; x[i + WSIDE] = 0; HANDS[shape].forEach((v, n) => { x[i + FING + n] = v; }); };
+/** Where a hand is: [to the side, up, forward] from its shoulder, in lengths of the arm. */
+export const hand = (x, k, [out, up, fwd], { elbow = 4, bend = 4, palm = 0, shape = "relaxed" } = {}) => { const i = ARM[k]; x[i + AO] = out; x[i + AU] = up; x[i + AF] = fwd; x[i + ELB] = elbow * RAD; x[i + PALM] = palm * RAD; x[i + BEND] = bend * RAD; x[i + WSIDE] = 0; HANDS[shape].forEach((v, n) => { x[i + FING + n] = v; }); };
 const foot = (x, k, fx, fz, { up = 0, turn = 7, lift = 0, knee = 4 } = {}) => { const i = LEG[k], s = k ? -1 : 1; x[i + FX] = s * fx; x[i + FZ] = fz; x[i + FY] = up; x[i + FDIR] = s * turn * RAD; x[i + LIFT] = lift * RAD; x[i + KNEE] = knee * RAD; };
 /** Metres they go in one round of both feet, at a speed. */
 export const strideOf = (speed) => 0.6 + 0.55 * speed;
