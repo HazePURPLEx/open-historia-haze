@@ -80,5 +80,8 @@
   {"name": "barrier-near", "from": [108.6, 1.7, -27.4], "to": [107.0, 0.7, -30.2], "reach": 90, "w": 1600, "h": 900, "year": 2020, "fov": 52, "scene": {"sun": [38, 40]}},
   {"name": "camp-wide", "from": [-14, 1.7, 8], "to": [4, 3, -6], "reach": 90, "w": 1600, "h": 900, "year": 2020, "fov": 52, "scene": {"sun": [38, 40]}},
   {"name": "barrier-front", "from": [1.6, 1.7, 16.4], "to": [-0.6, 0.6, 12.0], "fov": 46, "year": 2020, "reach": 70, "scene": {"sun": [34, 150]}, "w": 1600, "h": 900, "stand": [{"kind": "barrier", "at": [0.4, -0.03, 11.6], "turn": 25}, {"kind": "barrier", "at": [-2.9, -0.03, 13.0], "turn": 21}]},
-  {"name": "barrier-close", "from": [2.2, 1.6, 13.6], "to": [1.2, 0.75, 11.5], "fov": 50, "year": 2020, "reach": 70, "scene": {"sun": [34, 150]}, "w": 1600, "h": 900, "stand": [{"kind": "barrier", "at": [0.4, -0.03, 11.6], "turn": 25}, {"kind": "barrier", "at": [-2.9, -0.03, 13.0], "turn": 21}]}
+  {"name": "barrier-close", "from": [2.2, 1.6, 13.6], "to": [1.2, 0.75, 11.5], "fov": 50, "year": 2020, "reach": 70, "scene": {"sun": [34, 150]}, "w": 1600, "h": 900, "stand": [{"kind": "barrier", "at": [0.4, -0.03, 11.6], "turn": 25}, {"kind": "barrier", "at": [-2.9, -0.03, 13.0], "turn": 21}]},
+  {"name": "mast-foot", "from": [3.0, 1.7, 14.6], "to": [1.6, 1.05, 11.6], "fov": 55, "reach": 70, "w": 900, "h": 1200, "year": 2020, "scene": {"sun": [34, 150]}, "stand": [{"kind": "aerial", "at": [1.6, -0.03, 11.6], "turn": 20}]},
+  {"name": "mast-top", "from": [3.6, 1.7, 17.6], "to": [1.6, 6.9, 11.6], "fov": 26, "reach": 70, "w": 900, "h": 1200, "year": 2020, "scene": {"sun": [34, 150]}, "stand": [{"kind": "aerial", "at": [1.6, -0.03, 11.6], "turn": 20}]},
+  {"name": "mast-all", "from": [4.4, 1.7, 22.2], "to": [1.4, 4.0, 11.6], "fov": 52, "reach": 70, "w": 900, "h": 1200, "year": 2020, "scene": {"sun": [34, 150]}, "stand": [{"kind": "aerial", "at": [1.6, -0.03, 11.6], "turn": 20}]}
 ]
