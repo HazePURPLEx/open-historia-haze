@@ -9,7 +9,7 @@ test("the station of the Liss stands at their home from the day he has met them,
 });
 test("who is about in their street is of their people, each with a name of their own, the same every time", () => {
   const world = met(), one = { id: "theirs", owner: "other:liss" }, all = folkAboard(one, DAY, ["bar", "market"]), folk = all.filter(({ stands }) => !stands), names = folkOf("other:liss");
-  assert.ok(folk.length > 4); assert.equal(new Set(folk.map(({ name }) => name)).size, folk.length); assert.deepEqual(all, folkAboard(one, DAY, ["bar", "market"])); assert.deepEqual(all.slice(folk.length).map(({ body, race }) => [body, race]), [["sea-liss-scholar", "found"], ["sea-liss-cup-bearer", "found"], ["sea-liss-city-guard", "sea-liss-commander", "found"], ["sea-liss-tidemother", "found"]]);
+  assert.ok(folk.length > 4); assert.equal(new Set(folk.map(({ name }) => name)).size, folk.length); assert.deepEqual(all, folkAboard(one, DAY, ["bar", "market"])); assert.deepEqual(all.slice(folk.length).map(({ body, race }) => [body, race]), [["sea-liss-scholar", "found"], ["sea-liss-cup-bearer", "found"], ["sea-liss-city-guard", "found"], ["sea-liss-commander", "found"], ["sea-liss-tidemother", "found"]]);
   for (const row of folk) { assert.equal(row.race, "liss"); assert.ok(names[row.drawn].includes(row.name)); assert.ok(row.age >= 21); assert.ok(names.says.concat("x").length && typeof saysAboard(world, one, row, DAY) === "string"); }
 });
 test("everybody else's street stays as it was", () => { assert.equal(folkOf("you"), null); assert.equal(folkOf("country:France"), null); assert.equal(folkAboard({ id: "a", owner: "you" }, DAY, []).some((one) => one.race), false); });
