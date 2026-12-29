@@ -1,8 +1,8 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 23:02 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 23:42 London.
 
-- **Commit played:** from 22:50 on `737a37053` (superweapons, space port, command room, two more worlds, horns and skin). From 22:06 `d97cb9184` (three more faces, Rise to Power as the only scenario). From 20:23 `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
+- **Commit played:** the lag measured on `94874a0cc`. From 22:50 on `737a37053` (superweapons, space port, command room, two more worlds, horns and skin). From 22:06 `d97cb9184` (three more faces, Rise to Power as the only scenario). From 20:23 `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
 - **Game B:** the same game with an empire of 2041 put in by `long-game.mjs --who=steady` and `make-game.mjs` (14 colonies, 4 stars, 9 fleets), played on from there.
 - **Game C:** a new game of Rise to Power on `011d232a1`, 1 January 2016, difficulty Hard, strength "The ring wakes".
@@ -10,12 +10,23 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 **Nothing of kind 1 so far.**
 
+## For the main team: all of it at a glance
+
+51 faults. None stops play or loses a save.
+
+- **Mended, seen by us:** 1, 2, 4, 6, 7, 27, 28, 30, 35. **Nearly or half:** 31, 18 (the report of the days in space still shows the fall in money).
+- **Said to be mended, not tried again by us:** 33 (`18fae03c2`), 32 (`6f57a10a3`), 3, 5, 9, 11.
+- **You say it is as it should be:** 8.
+- **Most worth mending first:** 38 (a pressed button does nothing), 40 (half a year gone), 47 (new stations never come in old saves), 44, 41, 13, 39, 50, 51.
+- **Not tried again on the newer builds:** 12, 15, 22, 36.
+- **All others** are open as they are written below.
+- **Came in and not played by us:** the command room, the worlds of the Kessari and the Velune, the sulphur moon, the sea animals, horns and skin in the mixing, the new outfits, and everything after `94874a0cc`. No war of our own fleets against a country was played either.
+
 ## Where this stands
 
-**Checkpoint, 23:02 London.** On `737a37053`: the big empire stands at 12 March 2069 with four new superweapons, its owner's ship on the glass world. Game A stands at 17 July 2023, home on the Earth, with Moon Base and Mars Base. Game B (2041) stands at 31 March 2057. Game C (Robin Vale, Hard) stands at 2 September 2024 with its Moon base on the way. Not tried again yet: 22, 8, 12, 15, 36.
+**Checkpoint, 23:42 London.** The games stand in `737a37053`: the big empire at 13 March 2069 with four new superweapons and a space port at Toledo, its owner's ship in the air over Spain. Game A stands at 17 July 2023, home on the Earth, with Moon Base and Mars Base. Game B (2041) stands at 31 March 2057. Game C (Robin Vale, Hard) stands at 2 September 2024 with its Moon base on the way.
 - **Played through:** see "Played, and right" at the end.
-- **Going on now:** the newest `try/editor`, `737a37053`: each fault of the list tried again there. Where nothing about it is said under a fault, it hasn't been tried again yet.
-- **Next:** the new worlds and cities; walking in them; wars with fleets against a country.
+- **Now:** the test games rest. No new game is begun.
 - **To go on from here:** build the commit, run `scripts/space-age/play/open.sh` with a folder of games of your own, and play as `docs/integration/space-age/next/playing.md` says.
 
 ## Faults, worst first
@@ -159,10 +170,38 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Expected:** the card in full view, open at "What they need here", from the first warning on.
 - **The same** on `011d232a1` with "Pirates live at Isun. Beat them there, and that is the end of it": the press opens a card with "Isun, 6 worlds" and "More". The pirates are under More, in a row of their own that has to be opened too.
 
+### 50. The space port on the Earth is three to ten times heavier than any other place (2)
+- **Measured on `94874a0cc`** by counting what the graphics card is asked to draw, at 1280 by 720, with three Freighters in port. This computer has no graphics card, so pictures a second on a real one were not measured.
+
+| Place | Thousand triangles a picture, 20 km up | 3 km up | Low down |
+|---|---|---|---|
+| Open land on the Earth | 290 | 340 | 630 |
+| Mars | not measured | 320 | about 1,250 |
+| A green world | not measured | 480 | 1,300 |
+| The Hurn's world | not measured | 310 | 650 to 1,000 |
+| The launch site | 880 | 960 | 1,400 to 1,500 |
+| **The space port** | **3,000** | **3,000** | **3,500** |
+
+- **What is wrong:** the port is built from 150 km away (`PORT_FROM` in `land/scene.js`) and never drawn with less, however far off it is.
+- **The heaviest parts:** 24 repeated groups of 48,000 to 134,000 triangles each, about 1.9 million together (by their number and size probably the trees of the courts, from `createBroad`; not made sure of), then one part of 122,000. `coarseShape` in `streets/coarse.js` makes such shapes lighter.
+- **Its shadows** are drawn anew 16 to 19 times a second, also when one stands still, because its people move.
+- **Graphics memory:** 764 MB of pictures there, 480 to 540 MB elsewhere. It didn't grow in 30 seconds of standing and walking. Longer wasn't tried.
+- The Earth's open land is no heavier than other worlds. The Earth from space is as light as Mars: 206,000 triangles, under 1 ms of work a picture.
+
+### 51. Coming down to the Earth, the game stands still for two to three seconds at a time (2)
+- **Measured on `94874a0cc`** (the time of the game's own work, not of drawing): the longest stop while the ground is made is 1.8 to 2.8 s on the Earth, 1.2 s on the Hurn's world, 0.7 s on a green world, 0.3 s on Mars.
+- **At the port** there are about 45 stops, 16 s together, from the start of making it until one stands in it. The longest is about 3 s.
+- **Part of it:** the heads and hair of the port's people are fitted on the thread that draws (`setShape` in `people.js`, called from `streets/strollers.js`), one stop of 2.6 s in one run. Tried: shape and look given in one call. The sum of the stops was 16.1 s instead of 16.8 s, one run each, so that is no mend.
+- **On every world alike:** flying at 300 metres takes 14 to 25 ms of work a picture, with peaks of 44 to 110 ms. Much of it is the setting of plants and stones ahead (`outdoors.ahead`).
+- The Earth's ground is to go altogether. What stays of this is the port's own stops and the flying low on other worlds.
+
 ### 49. Small slips in what is told (3)
 - **Two notices from the future** (`737a37053`): "Your launch site on the Earth" and "Your space port on the Earth" are dated 3 January 2027 in the list of updates, and stand above those of the day they came out (29 December 2026).
 - **"is gone" for several** (`737a37053`, the Scythe's question over Sabaea on Mars): "Mars camp of the United States, Mars camp of New Zealand, Mars camp of Germany is gone then." Expected: "The Mars camps of ... are gone then."
 - **The Third Fleet's name behind the Scythe** (`737a37053`, Mars): a weapon over a world hides the name of the fleet waiting there, and pressing the weapon there does nothing. It can be picked up on the star's map, or used from the world's card.
+- **The port's line in the Atlas is cut off** (`737a37053`): "For space: 2,843 Freighters land at your port, Toled...".
+- **In flight nothing points to the port** (`737a37053`): the arrow points only to the launch site, until the port itself comes into view.
+- **The rest, seen in passing on several builds and not tried again:** "Recently Used" lists a scenario never played. Science says "Working on: Nothing" while research for space runs. Mars's name is hidden when three fleets wait there, and stars' names lie under the clock and the lowest buttons. "Press where it should go" is shown when nothing can be sent. Time ran two days past a fleet's arrival. The world of the machines says "Bare rock, with hardly any air". Black asteroids hang in the light of a hyperspace jump.
 
 ### 5. "Living up 2 to 69, as prices rose" (2)
 - **Did (B):** a skip of a year, 2041.
