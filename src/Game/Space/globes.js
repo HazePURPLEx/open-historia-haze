@@ -98,10 +98,12 @@ const giantOf = (key) => {
 export const isGiant = (key) => String(key).split(":")[0] in GIANTS;
 /** The bands of a giant of another star by themselves, for the whirls it wears (world/windsGl.js): { rows, data: rgba, from the south pole to the north; strong: how torn they are, about 0.5 to 1.3; dice: throws of its own }. */
 export const beltsOf = (key, rows = 1024) => {
-  const { stops, turb, seed, by } = stopsOf(key), data = new Uint8Array(rows * 4); let n = 300;
+  const { stops, turb, seed, by } = stopsOf(key), at = [], data = new Uint8Array(rows * 4), near = Math.round((rows * 2.6) / 180); let n = 300;
   // (Each belt has finer ones in it, some lighter and some darker; and those by the poles are narrower than half the ball would make them.)
-  for (let row = 0; row < rows; row += 1) { const lat = ((row + 0.5) / rows - 0.5) * 180, wave = cloudy(lat * 0.16, 0, 0, seed + 3, 3) - 0.5, thin = cloudy(lat * 0.5, 5, 0, seed + 7, 3) - 0.5, up = 0.4 * ((Math.sin((lat * Math.PI) / 180) + 1) / 2) + 0.6 * (lat / 180 + 0.5), rgb = grey(ramp(stops, up + wave * 0.26), thin * 0.55); data.set([...rgb.map((v) => Math.max(0, Math.min(232, v))), 255], row * 4); }
-  return { rows, data, strong: Math.min(1.3, 0.38 + turb * 9), dice: () => by(n += 1) };
+  for (let row = 0; row < rows; row += 1) { const lat = ((row + 0.5) / rows - 0.5) * 180, wave = cloudy(lat * 0.16, 0, 0, seed + 3, 3) - 0.5, thin = cloudy(lat * 0.34, 5, 0, seed + 7, 2) - 0.5, up = 0.4 * ((Math.sin((lat * Math.PI) / 180) + 1) / 2) + 0.6 * (lat / 180 + 0.5); at.push(grey(ramp(stops, up + wave * 0.26), thin * 0.4)); }
+  // (Where two belts meet, the one runs into the other over a few degrees: a hard edge looks like the coast of a land.)
+  for (let row = 0; row < rows; row += 1) { const rgb = [0, 0, 0]; let all = 0; for (let k = -near * 2; k <= near * 2; k += 1) { const much = Math.exp(-((k / near) ** 2)), one = at[Math.max(0, Math.min(rows - 1, row + k))]; all += much; for (let c = 0; c < 3; c += 1) rgb[c] += one[c] * much; } data.set([...rgb.map((v) => Math.max(0, Math.min(232, v / all))), 255], row * 4); }
+  return { rows, data, strong: Math.min(1.1, 0.34 + turb * 7), dice: () => by(n += 1) };
 };
 export const SKIN_KEYS = Object.freeze(["earth", ...Object.keys(SKINS)]);
 // The whole skin, west to east from 180°, north down: Uint8 rgb. `land`: for the Earth, what is land, 0 to 255 a point, of the same size.
