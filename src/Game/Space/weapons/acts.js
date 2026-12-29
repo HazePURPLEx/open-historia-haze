@@ -21,6 +21,7 @@ import { createShade } from "./look/shade.js";
 import { createShore } from "./look/shore.js";
 import { createStone } from "./look/stone.js";
 import { createThief } from "./look/thief.js";
+import { ACTS_LARGE } from "./actsLarge.js";
 import { HANGS, VEIL, veilTo } from "./onMap.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), X = V(1), Y = V(0, 1), Z = V(0, 0, 1), turnTo = (from, to) => new THREE.Quaternion().setFromUnitVectors(from, to), clamp = (v) => Math.max(0, Math.min(1, v));
@@ -138,6 +139,7 @@ const ACTS = {
     const work = createSatellite();
     return { works: [work], parts: [], step: (s, on) => { const fires = ease(4.2, 0.3, s) * (1 - ease(9, 0.5, s)); work.set({ ...on, y: -4.05, facing: leant(0, 0, 0), seconds: s, open: ease(0.5, 2.6, s) * (1 - ease(9.6, 2.2, s)), charge: ease(1.8, 2.2, s) * (1 - ease(9, 1.2, s)), gather: ease(1.2, 1.6, s) * (1 - ease(3.7, 0.5, s)), rings: fires }); } };
   } },
+  ...ACTS_LARGE,
 };
 export const ACTED = Object.freeze(Object.fromEntries(Object.entries(ACTS).map(([key, { lasts, about }]) => [key, Object.freeze({ lasts, about })])));
 

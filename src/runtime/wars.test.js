@@ -10,7 +10,7 @@ import { sumsOf } from "./countrySums.js";
 import { armyOf, armyText, normalizeForces } from "./warForces.js";
 import { landOf } from "./warLand.js";
 import { normalizeWarRecords } from "./warRecord.js";
-import { homeOf, isQuiet, landLost, liveWars, normalizeFight, warOpsOf, warsOnNewLeader, withFoughtOver } from "./wars.js";
+import { homeOf, isQuiet, landLost, liveWars, normalizeFight, strengthOf, warOpsOf, warsOnNewLeader, withFoughtOver } from "./wars.js";
 import { advisorWarsBlock, skipWarsBlock, splitArmyLines, warCards, warEvents, warsChanged } from "./warsTold.js";
 import { polityChanged } from "../../server/polityChanged.js";
 
@@ -61,6 +61,13 @@ test("a stronger country takes a weaker one, and the war is the same however it 
   // Taken, but still lawfully the other's.
   assert.equal(whole.regionSovereigntyOverrides["5-1"], "Small");
   for (const cuts of [[100, 100], [1, 29, 45, 7, 118], Array(40).fill(5), Array(200).fill(1)]) assert.deepEqual(play(world({ wars: [war()] }), cuts), whole, cuts.length);
+});
+
+test("an army under a Hush can't fight, and those who came to help it still can", () => {
+  const hush = (country) => ({ hisSpace: { age: { weapons: [{ id: "weapon-1", kind: "hush", name: "The Hush", at: "sun", since: "2010-01-01", on: "2012-01-01", drop: { country, on: START } }] } } }), at = (country, more = {}) => ({ ...world({ wars: [war()], ...more }), ...hush(country) });
+  assert.equal(holds(play(at("Big"), [60]), "Big"), 15); assert.ok(holds(play(world({ wars: [war()] }), [60]), "Big") > 15);
+  const alone = strengthOf(at("Small"), land, { ...only(play(at("Small"), [1])) }, addGameDays(START, 1)); assert.equal(alone[1].all, 0); assert.ok(alone[0].all > 0);
+  const helped = play({ ...world({ wars: [war()], ...treaty }), ...hush("Small") }, [20]), sides = strengthOf(helped, land, only(helped), addGameDays(START, 20)); assert.ok(sides[1].friends.length > 0 && sides[1].all > 0); assert.equal(sides[1].own, 0);
 });
 
 test("an even fight goes nowhere, and after six months both sides dig in and it costs nobody anything", () => {

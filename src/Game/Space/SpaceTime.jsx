@@ -30,7 +30,7 @@ const Node = ({ name, under, disabled, onClick, warm = false }) => <button type=
 </button>;
 
 // On the date bar. `left`: the day he left, where it is still kept.
-export default function SpaceTime({ world, date, left = "", busy = false, press }) {
+export default function SpaceTime({ world, date, left = "", busy = false, press, close = () => {} }) {
   // (It may take back a century, so it asks once more.)
   const now = ways(world, date), [sure, setSure] = useState(""), asked = sure === date, back = left && (now || left < date) ? <Node warm name={asked ? "Yes, take it all back" : "Back to the day you left"} under={<>{daySaid(left)}. Everything since is taken back.</>} disabled={busy} onClick={() => { if (!asked) return setSure(date); setSure(""); press({ what: "back" }); }} /> : null;
   if (!now) return cantStop(world, date) && !back ? null : <>
@@ -41,8 +41,8 @@ export default function SpaceTime({ world, date, left = "", busy = false, press 
     <YearsGoing small />
     <Line />
     <div role="status" style={{ color: "#e4e4e7", fontSize: "0.78rem", lineHeight: 1.45, maxWidth: "15rem", textAlign: "center" }}><b>The Earth is stopped</b> since {daySaid(now.since)}. Only space moves on.</div>
-    {now.asks && <><Line /><Node warm name="Something up there needs you" under="Open Space to answer it." disabled={busy} onClick={() => openSpace()} /></>}
-    {now.short.slice(0, 2).map((one) => <React.Fragment key={one.key}><Line /><Node warm name={shortSaid(one)} under="See what it takes." disabled={busy} onClick={() => openSpace({ level: 2, star: one.stars[0] })} /></React.Fragment>)}
+    {now.asks && <><Line /><Node warm name="Something up there needs you" under="Open Space to answer it." disabled={busy} onClick={() => { close(); openSpace(); }} /></>}
+    {now.short.slice(0, 2).map((one) => <React.Fragment key={one.key}><Line /><Node warm name={shortSaid(one)} under="See what it takes." disabled={busy} onClick={() => { close(); openSpace({ level: 2, star: one.stars[0], form: "short" }); }} /></React.Fragment>)}
     {now.up && now.skips.map((one, step) => <React.Fragment key={one.to}><Line /><Node name={lengthSaid(one)} under={daySaid(one.to)} disabled={busy} onClick={() => press({ what: "skip", step })} /></React.Fragment>)}
     {now.home && <><Line /><Node name="Go home" under={now.home > date ? <>There on {daySaid(now.home)}. The Earth catches up.</> : "The Earth catches up."} disabled={busy} onClick={() => press({ what: "home" })} /></>}
     <Line /><Node name={now.up ? "Start the Earth from here" : "Start the Earth again"} under={now.up ? "You stay up there. The Earth catches up." : "It catches up with today."} disabled={busy} onClick={() => press({ what: "here" })} />
@@ -64,7 +64,7 @@ export function EarthStopped({ world, date, brief = false }) {
     </>}
     {now && <>
       <p>Since {daySaid(now.since)}. Today up here is {daySaid(date)}.</p>
-      {now.short.slice(0, 2).map((one) => <button type="button" className="oh-win-row oh-runs-short" key={one.key} onClick={() => openSpace({ level: 2, star: one.stars[0] })}><span>{shortSaid(one)}.</span><b aria-hidden="true">›</b></button>)}
+      {now.short.slice(0, 2).map((one) => <button type="button" className="oh-win-row oh-runs-short" key={one.key} onClick={() => openSpace({ level: 2, star: one.stars[0], form: "short" })}><span>{shortSaid(one)}.</span><b aria-hidden="true">›</b></button>)}
       {now.up && now.skips.map((one, step) => <button type="button" className="oh-win-row" key={one.to} disabled={Boolean(busy)} onClick={() => void go({ what: "skip", step }, one.to)}><span>{lengthSaid(one)}</span><em>{busy === one.to ? "On the way there" : daySaid(one.to)}</em></button>)}
       {now.home && <button type="button" className="oh-space-go" disabled={Boolean(busy)} onClick={() => void go({ what: "home" }, "home")}>{now.home > date ? `Go home, there on ${daySaid(now.home)}` : "Go home"}</button>}
       <button type="button" className="oh-win-quiet" disabled={Boolean(busy)} onClick={() => void go({ what: "here" }, "here")}>{now.up ? "Start the Earth from here" : "Start the Earth again"}</button>

@@ -3,6 +3,7 @@ import test from "node:test";
 import { ACROSS, cityOf, DOME, DOME_HIGH, FLOOR, GROUND_FLOOR, plotMiddle, toMap, heightHere } from "./plan.js";
 import { MIDDLE, PAD } from "../ground/land.js";
 import { officeOn } from "../ground/offices.js";
+import { beforeDoors, OUT } from "./seatInside.js";
 
 const YOUNG = { plots: ["homes", "works", "homes", "farm", "water", "homes", "homes"].map((what, at) => ({ at, what })), bars: { air: 0.03, warmth: 0.32, water: 0.07, life: 0 } };
 const OLD = { ...YOUNG, towers: true, bars: { air: 1, warmth: 1, water: 1, life: 1 } };
@@ -40,3 +41,8 @@ test("one plot of a city on a green world is the gardens, and none where nothing
 test("domes stand over homes and farms until the air can be breathed", () => { assert.equal(cityOf(YOUNG).domes.length, 5); assert.equal(cityOf(OLD).domes.length, 0); });
 test("every dome has a way out: to another dome or to the street", () => { const { domes, ways, locks } = cityOf(YOUNG); for (const { at } of domes) assert.ok(ways.some((way) => way.from === at || way.to === at) || locks.some((lock) => lock.at === at)); });
 test("it lies where the map of space has it", () => { assert.deepEqual(toMap(0, 0), { x: MIDDLE.x, y: MIDDLE.y }); assert.equal(heightHere(PAD), 0); });
+
+test("whoever stands before the doors of the government's seat is told that they stay shut, and nobody else", () => {
+  const { homes } = cityOf({ ...OLD, plots: Array.from({ length: 19 }, (_, at) => ({ at, what: "homes" })) }), seat = homes.find(({ kind }) => kind === "seat"), out = seat.look ? 1 : -1, at = (far, side = 0) => beforeDoors(homes, seat.x + side, seat.z + out * (OUT + far));
+  assert.ok(at(0.5) && at(4)); assert.ok(!at(6) && !at(2, 5) && !at(-OUT) && !at(-2 * OUT - 3)); assert.equal(beforeDoors(homes.filter((one) => one !== seat), seat.x, seat.z + out * (OUT + 1)), false);
+});

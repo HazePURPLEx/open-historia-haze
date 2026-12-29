@@ -156,7 +156,8 @@ export const settleInvestors = (world, from, to, { before = world, leader = "" }
   if (!isGameDate(to)) return { world, notes };
   const fresh = offersComing(before, from, to, { leader }).filter((offer) => !now.offers.some((one) => one.id === offer.id) && (offer.kind === "whole" ? ventureForSale(world, offer.what, leader) : companyNamed(world, offer.what)));
   notes.push(...fresh.map((offer) => `${offer.who} offers ${count(offer.money)} for ${offer.kind === "whole" ? offer.what : `${offer.percent}% of ${offer.what}`}`));
-  const offers = [...now.offers.map((offer) => (offer.status === "offered" && offer.until && diffGameDays(offer.until, to) > 0 ? { ...offer, status: "gone" } : offer)), ...fresh];
+  // (One that came and ran out within the same period too: it can't be taken any more, so it doesn't stand as waiting.)
+  const offers = [...now.offers, ...fresh].map((offer) => (offer.status === "offered" && offer.until && diffGameDays(offer.until, to) > 0 ? { ...offer, status: "gone" } : offer));
   const expired = new Set(offers.filter(o => o.status === "gone").map(o => o.id));
   if (expired.size && list(world.deals?.deals).some(d => expired.has(d.offerId) && d.status === "talking")) {
     world = withKept(world, { deals: world.deals.deals.map(d => expired.has(d.offerId) && d.status === "talking"
