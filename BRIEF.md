@@ -1,11 +1,11 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 13:18 London.
+Brought up to date by the Main team, 29 December 2026, 13:23 London.
 
 ## Worlds team, now
 | Job | Branch | State |
 | --- | --- | --- |
-| The ground of the peoples' home worlds (`homes.js`), the Hurn's first | `worlds/home-worlds` | begun |
+| The ground of the peoples' home worlds (`homes.js`), the Hurn's first; with the Kessari, Naiun and Velune cities in sight from outside | `worlds/home-worlds` | begun |
 | Cities for the Hurn, the Ouranth and the Ordin, the Hurn's first | `worlds/alien-cities` | begun |
 | Six new superweapons, pictures only | `worlds/superweapon-looks` | pictures with the owner |
 | Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | begun |

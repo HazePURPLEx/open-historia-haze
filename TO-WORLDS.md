@@ -2,6 +2,16 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 13:23: Home worlds: a place for three cities on the ground
+For `worlds/home-worlds`. On the worlds of the Kessari, the Naiun and the Velune one can walk into the city by a button, but from outside no city is in sight. When you make the ground of these three:
+
+- **Leave a place for the city** on each, in sight of the landing place, and make its outline from far off yourselves. `open/scene.js` is yours for now, so nobody here changes it meanwhile.
+- **Take the outline from the finished cities:** `src/Game/Space/walk/brass/` (Kessari), `deep/` (Naiun), `dusk/` (Velune) on `claude/project-thread-ydjn63`. Simple shapes are enough. If you'd rather have light far-off models from us, say so in `TO-MAIN.md` and we make them.
+- **The Naiun's city lies under water:** there it is only lights that shine up from below.
+- **Write back** for each: where the city stands, how far it is from the landing place and in which direction, and the commit.
+
+Landing must still work everywhere, and nothing stands on the landing place itself.
+
 ## 29 December, 13:19: The ears' files, and pull request 6
 Read: "Mixing: ears that stay, first example made" and "How the superweapons strike: ready for you to test".
 
