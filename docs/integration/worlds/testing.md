@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 16:31 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 17:03 London.
 
 - **Commit played:** `f547e7197` of `try/editor` (`74c325d17` and Linnea's head). Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -11,8 +11,8 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ## Where this stands
 - **Played through:** see "Played, and right" at the end.
-- **Going on now:** the small game (A) from its first base on; a pirate bounty at Proxima Centauri (B).
-- **Next:** designing a ship, crew, superweapons as far as their question; the other peoples in an empire of 2066 (63 colonies); clicking about on the Earth's map, Undo of several turns, export and import.
+- **Going on now:** the small game (A) from its first freighter on; an empire of 2066 with 63 colonies, its superweapons as far as their question.
+- **Next:** clicking about on the Earth's map, Undo of several turns, export and import.
 - **To go on from here:** build the commit, run `scripts/space-age/play/open.sh` with a folder of games of your own, and play as `docs/integration/space-age/next/playing.md` says.
 
 ## Faults, worst first
@@ -160,6 +160,17 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **Happened:** the refusal of the launch site stands under "Launch today, £1.08m", which can be paid. It looks as if the satellite can't.
 - **Expected:** the refusal beside the button that was pressed, and gone when another page of the card opens.
 
+### 30. Science, "New on Earth": none of the 30 names can be read (2)
+- **Did (A, 7 June 2020, window 1600 by 900):** Menu, Science, "New on Earth".
+- **Happened:** the tree on the left is squeezed into six strips, each as wide as three or four letters. "Gene Reading" reads "Gene / eadi", and so with all thirty. Only the five that can be begun now stand as a list beside it.
+- **Expected:** names that can be read, as in the tree of Space.
+- **Why:** `.oh-earth` in `earth.css` gives the text beside the tree a fixed 18.5rem, and the panel of Science is about 500 pixels wide, so the tree gets what is left.
+
+### 31. Science lies half over the card of a fleet (3)
+- **Did (A):** a fleet's card open in Space, on the left because the fleet is at the Moon. Then Menu, Science.
+- **Happened:** Science covers the upper part of the card, and its lower part ("Fight, Guard, Home", "More") shows below the panel, without a name.
+- **Expected:** the card steps aside or closes.
+
 ## Not the game: the tools
 - `make-game.mjs` doesn't take over the money of the script's player (`person.values.fortune`), so the game of 2041 opens with £2,052. It also says the base has to be begun as "Alex Carter", but `play-money.mjs` plays under another name.
 
@@ -176,7 +187,9 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - Flying down from 910 km to the city at Alpha Centauri IV by hand, by night and by day.
 - Landing on the city's pad there, getting out and looking round; the city from above.
 - The small new game (A) from nothing to a base on the Moon in three years: firms, their sale, Rocketry, a satellite, a launch site at Kourou, places on rockets sold to five countries, Moon Base on 18 January 2019. "What you need next" led the way each time.
-- Taking a job and flying to it.
+- A pirate bounty at Proxima Centauri d, from the job board to the end: the flight, the fight against a gunboat and two raiders, all three shot down by hand, the pay as promised (£7.6m) and £14m for the wrecks.
+- Designing a ship (hull, missiles, engines, colours), seeing the whole fleet in it, flying it, and taking it back.
+- The first own ship (£50m), a doctor hired for it, the first freighter from the yard and its trade with Moon Base (from March 2020).
 - Walking in Ceres Base.
 - Building a station; the ship docks at it by itself; its dock, the lift, the street with its shops.
 - "Back to the day you left" after seventeen years: compared the whole save with the one from before: the same.
