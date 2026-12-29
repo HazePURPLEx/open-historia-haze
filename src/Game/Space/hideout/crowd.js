@@ -30,7 +30,7 @@ export const createCrowd = async (all, rows) => {
   m.onBeforeCompile = (s) => {
     s.uniforms.ways_ = { value: ways }; const across = CELL.row * SIDES, down = Math.ceil(CAST.length / CELL.row);
     s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${before}`).replace("#include <begin_vertex>", `vec3 foot_=instanceMatrix[3].xyz,to_=cameraPosition-foot_;to_.y=0.;to_=normalize(to_+vec3(1e-5,0.,0.));float side_=mod(floor((atan(to_.x,to_.z)-own.x)/${((Math.PI * 2) / SIDES).toFixed(6)}+.5),${SIDES}.);
-      vec3 transformed=(vec3(to_.z,0.,-to_.x)*position.x*${(CELL.metres * CELL.wide / CELL.high).toFixed(3)}+vec3(0.,position.y*${CELL.metres.toFixed(3)}-.04,0.))*own.z;
+      vec3 transformed=(vec3(to_.z,0.,-to_.x)*position.x*${(CELL.metres * CELL.wide / CELL.high).toFixed(3)}+vec3(0.,position.y*${CELL.metres.toFixed(3)}-.02,0.)+to_*.3)*own.z;
       cell_=vec2((mod(own.y,${CELL.row}.)*${SIDES}.+side_+uv.x)/${across}.,(floor(own.y/${CELL.row}.)+1.-uv.y)/${down}.);turn_=vec2(cos(own.x),sin(own.x));`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 cell_;varying vec2 turn_;uniform sampler2D ways_;")
       .replace("#include <map_fragment>", "diffuseColor*=texture2D(map,cell_);")

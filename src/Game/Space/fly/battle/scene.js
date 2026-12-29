@@ -23,6 +23,8 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LENS = 52, ease =
 // A scrap of plate, for what flies off.
 const SHARD = { make: (the) => { const shape = new THREE.BufferGeometry(), at = [[0, 0.9, 0], [0.7, 0.2, 0.1], [0.35, -0.6, 0], [-0.55, -0.5, 0.12], [-0.7, 0.35, 0]], out = [], tri = (...all) => { for (const v of all) out.push(...v); }, back = at.map(([x, y, z]) => [x, y, z - 0.14]); for (let k = 1; k < 4; k += 1) { tri(at[0], at[k + 1], at[k]); tri(back[0], back[k], back[k + 1]); } for (let k = 0; k < 5; k += 1) { const n = (k + 1) % 5; tri(at[k], at[n], back[n]); tri(at[k], back[n], back[k]); } shape.setAttribute("position", new THREE.BufferAttribute(new Float32Array(out), 3)); shape.computeVertexNormals(); the.add(shape, "old"); } };
 
+// How deep the foot of a turret is set into the rock, so that no rim of it stands clear of a slope.
+const SUNK = 0.5;
 // Which shape a gun has on a ship.
 const gunOf = (k, g) => (fleetShip(k.look)?.built && { slug: "turret", flak: "guard" }[g.kind]) || g.kind;
 /** `place`: as places.js gives it, with `battle`: { at, up, ahead } where the middle of it is. `sides`: as battle.js has them, each with `fire` (the colour of its shots) and `mark` (that of its ships' bands), and `design` where its ships are built to one of his own. `craft`: his ship ({ key, row, make }), or null. `lair`: lair.js loadLair's, where the second side lives there. */
@@ -108,7 +110,7 @@ export const createBattleScene = (canvas, { place, sides: sides_, side = 0, craf
     const { k, kind } = one, look = gunsOf(state.sides[one.side].party)[kind], seed = (one.id * 0.37) % 1, hurt = Math.min(1, (1 - one.hull / k.hull) * 0.85), off = one.at.distanceTo(camera.position);
     if (kind === "drone") { if (one.gone) return; posts.drone(look, { at: one.at, turn: one.turn, scale: 1.4 / METRES, hurt, seed, open: one.goal ? 1 : 0 }); sparks.show(spot2.set(0, 0, 0.8).applyQuaternion(one.turn).add(one.at), Math.max(0.5, off * 0.0014), [0.9, 0.4, 0.15]); return; }
     const shot = Math.max(0, 1 - (state.seconds - (one.shotAt ?? -9)) / 0.16); one.spin = (one.spin || 0) + dt * (one.whirl = (one.whirl || 0) + ((state.seconds - (one.shotAt ?? -9) < 0.8 ? 16 : 0) - (one.whirl || 0)) * ease(3, dt));
-    posts.turret(look, { at: spot2.copy(one.at).addScaledVector(one.up, -k.half[1]), floor: one.turn, way: one.aim, scale: 1.6 / METRES, spin: one.spin, kick: shot * 0.6, hurt: one.gone ? 1 : hurt, seed, hot: shot * 0.6, headless: one.gone });
+    posts.turret(look, { at: spot2.copy(one.at).addScaledVector(one.up, -k.half[1] - SUNK), floor: one.turn, way: one.aim, scale: 1.6 / METRES, spin: one.spin, kick: shot * 0.6, hurt: one.gone ? 1 : hurt, seed, hot: shot * 0.6, headless: one.gone });
     if (!one.gone) sparks.show(spot2.copy(one.at).addScaledVector(one.up, k.half[1] + 0.3), Math.max(0.5, off * 0.0016), Math.sin(seconds * 3 + one.id) > 0.2 ? [1, 0.2, 0.08] : [0.1, 0.02, 0.01]); else if (dt > 0 && dice() < dt * 2.2) bursts.burn({ at: one.at.clone().addScaledVector(any(), 1.2), way: one.up.clone().multiplyScalar(1.5), r: 0.8 + 1.1 * dice(), lives: 1 });
     if (dt > 0 && !one.gone && hurt > 0.5 && dice() < dt * 2) sparks.add({ at: one.at.clone().addScaledVector(any(), 1.5), way: one.up.clone().multiplyScalar(2), lives: 1.2, size: 0.5, to: 1.8, tint: [0.3, 0.16, 0.1] });
   };

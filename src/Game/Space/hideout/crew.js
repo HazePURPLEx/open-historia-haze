@@ -9,7 +9,7 @@ import { createPeople } from "../arms/people.js";
 import { CAST } from "./crowd.js";
 import { FADED, lit } from "./made.js";
 
-const FROM = 16, UNTIL = 22, MOST = 10, numbers = (name) => { let a = [...name].reduce((sum, one) => (Math.imul(sum, 31) + one.charCodeAt(0)) | 0, 77); return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const FROM = 16, UNTIL = 22, MOST = 14, numbers = (name) => { let a = [...name].reduce((sum, one) => (Math.imul(sum, 31) + one.charCodeAt(0)) | 0, 77); return () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 /** What somebody wears who lives here: the face and hair that go with the name, a coat or a jacket over something plain, boots and a belt. Gives { shape, look }. */
 export const dressed = ({ name, drawn, age }) => {
   const made = newcomer(drawn, name, { age }), go = numbers(name), one = (rows) => rows[Math.floor(go() * rows.length)], him = drawn === "him", over = one(him ? ["leather", "leather", "coat", "coat", "bomber", "waistcoat", "none", "none"] : ["leather", "leather", "coat", "coat", "none", "none"]);
@@ -43,7 +43,7 @@ export const createCrew = ({ scene, base, all, folk, hide, arms }) => {
       for (const row of [...here.keys()]) if (off(row) > Math.max(UNTIL, from)) leaves(row);
       // (Somebody clearly nearer takes the place of whoever is farthest.)
       const next = folk.filter((one) => one.who && !here.has(one) && off(one) < from).sort((a, b) => far(a) - far(b)).slice(0, most);
-      for (const row of next) { if (gone) break; if (here.size >= most) { const last = [...here.keys()].reduce((a, b) => (far(b) > far(a) ? b : a)); if (far(last) < far(row) + 4) break; leaves(last); } await add(row); } busy = false;
+      for (const row of next) { if (gone) break; if (here.size >= most) { const last = [...here.keys()].reduce((a, b) => (far(b) > far(a) ? b : a)); if (far(last) < far(row) * 1.2 + 0.6) break; leaves(last); } await add(row); } busy = false;
     },
     step(dt, camera) { people.step(dt, { threat: null, camera, reach: UNTIL + 14 }); },
     dispose() { gone = true; people.dispose(); for (const { up } of here.values()) up.removeFromParent(); },

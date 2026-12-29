@@ -20,7 +20,7 @@ export const LOOKS = Object.freeze({
   kessari: { make: "clock", dark: [0.02, 0.02, 0.022], light: [0.26, 0.25, 0.24], mark: [0.75, 0.45, 0.12], much: 0.9, glow: [1, 0.62, 0.22] },
   green: { make: "gatling", dark: [0.09, 0.06, 0.035], light: [0.4, 0.44, 0.16], mark: [0.62, 0.42, 0.12], much: 0.85, glow: [1, 0.72, 0.28] },
   pirate: { make: "gatling", dark: [0.07, 0.062, 0.055], light: [0.52, 0.34, 0.2], mark: [0.55, 0.13, 0.04], much: 0.8, patched: 1, glow: [1, 0.72, 0.12] },
-  "pirate-drone": { make: "drone", dark: [0.02, 0.02, 0.022], light: [0.27, 0.2, 0.15], mark: [0.5, 0.12, 0.04], much: 0.5, glow: [1, 0.72, 0.12] },
+  "pirate-drone": { make: "drone", dark: [0.03, 0.026, 0.023], light: [0.27, 0.15, 0.08], mark: [0.3, 0.17, 0.035], much: 0.85, patched: 0.55, glow: [1, 0.72, 0.12] },
   "guard-drone": { make: "drone", dark: [0.05, 0.055, 0.06], light: [0.5, 0.53, 0.56], mark: [0.3, 0.33, 0.36], much: 0.8, glow: [0.36, 0.7, 1] },
 });
 // Whose are which, by party (parties.js), one line each. Whoever isn't here has those of the Earth.
