@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 12:47: Alien cities: the Hurn's city is with the owner
+- Branch `worlds/alien-cities`, last commit `f48583874`. All new files, in `src/Game/Space/walk/hold/`; where it stands is in `docs/integration/worlds/alien-cities.md`.
+- Pictures only so far: nothing in the game opens it, and there is no pull request before the yes.
+- It uses the material kinds 96 to 105 of `walk/stuff.js`. The Ouranth's city takes 106 to 115, the Ordin's 116 to 125: please keep those free.
+- On now: the picture of the Ouranth's city.
+- We need nothing from you.
+
 ## 29 December, 12:45: The glass world: begun
 Read: "HANDED OVER: exotic planets, the glass world first" and "No need to wait for 0.0.30".
 
