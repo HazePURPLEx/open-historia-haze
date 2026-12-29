@@ -1,6 +1,6 @@
 /*! Open Historia — makes one piece of a town: its houses, and the picture its streets are drawn by © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Beside the picture (open/worker.js). A piece is asked for by name: "town/i/j/far" for its plain houses and its colours from above, "town/i/j/near" for all of it.
-import { crossings, edges, filled, KINDS, offNet, roadsIn, softened, wideOf } from "./pieces.js";
+import { amidst, crossings, edges, filled, KINDS, offNet, roadsIn, softened, wideOf } from "./pieces.js";
 import { housesOf, kinIn, lentBy, madeOf, risen } from "./houses.js";
 import { quaysOf } from "./quays.js";
 import { bridgesOf, decksOf, footingOf } from "./bridges.js";
@@ -19,8 +19,8 @@ const half = (v) => { whole[0] = v; const b = bits[0], s = (b >>> 16) & 0x8000, 
 export const floorOf = (piece, wide, n = FINE) => {
   const { data } = roadsIn(piece.roads.filter(({ bridge, kind }) => !bridge && kind !== "path" && kind !== "service"), n, wide), small = roadsIn(piece.roads.filter(({ bridge, kind }) => !bridge && (kind === "path" || kind === "service")), n, wide, 8), lines = new Uint16Array(data.length); for (let o = 0; o < data.length; o += 1) lines[o] = half(data[o]);
   const green = edges(piece.greens.filter(({ field }) => !field).map(({ rings }) => rings), n, wide, 8), soft = new Uint8Array(n * n * 4), k = n / wide, near = new Float32Array(n * n).fill(16); for (const [x, z, r] of crossings(piece.roads)) { const all = r + 17; for (let j = Math.max(0, Math.floor((z - all) * k)); j <= Math.min(n - 1, (z + all) * k); j += 1) for (let i = Math.max(0, Math.floor((x - all) * k)); i <= Math.min(n - 1, (x + all) * k); i += 1) { const d = Math.hypot((i + 0.5) / k - x, (j + 0.5) / k - z) - r; if (d < near[j * n + i]) near[j * n + i] = d; } }
-  const m = 256, step = n / m, hard = filled(piece.houses.map(({ rings }) => rings), m, wide), built = softened(hard, m, 3);
-  for (let j = 0; j < n; j += 1) for (let i = 0; i < n; i += 1) { const o = j * n + i, b = built[Math.floor(j / step) * m + Math.floor(i / step)]; soft[o * 4] = clamp(128 + green[o] * 15.9, 0, 255); soft[o * 4 + 1] = clamp(128 + small.edge[o] * 15.9, 0, 255); soft[o * 4 + 2] = clamp(128 + near[o] * 7.9, 0, 255); soft[o * 4 + 3] = clamp(b * 5 * 255, 0, 255); }
+  const m = 256, step = n / m, hard = filled(piece.houses.map(({ rings }) => rings), m, wide), built = softened(hard, m, 3), open = amidst(hard, m, wide);
+  for (let j = 0; j < n; j += 1) for (let i = 0; i < n; i += 1) { const o = j * n + i, q = Math.floor(j / step) * m + Math.floor(i / step), b = Math.max(built[q], open[q] / 5); soft[o * 4] = clamp(128 + green[o] * 15.9, 0, 255); soft[o * 4 + 1] = clamp(128 + small.edge[o] * 15.9, 0, 255); soft[o * 4 + 2] = clamp(128 + near[o] * 7.9, 0, 255); soft[o * 4 + 3] = clamp(b * 5 * 255, 0, 255); }
   return { n, lines, soft };
 };
 // What each looks like from high up, in light.
@@ -30,8 +30,8 @@ export const aboveOf = (piece, wide) => {
   const n = WIDE, m = n * 2, cell = new Uint8Array(m * m), roofs = [[0, 0, 0]]; filled(piece.greens.filter(({ wood, field }) => !wood && !field).map(({ rings }) => rings), m, wide, cell, 1); filled(piece.greens.filter(({ wood }) => wood).map(({ rings }) => rings), m, wide, cell, 2);
   filled(piece.waters.filter(({ sea }) => !sea).map(({ rings }) => rings), m, wide, cell, 5); const { data, edge } = roadsIn(piece.roads.filter(({ bridge, kind }) => !bridge && kind !== "path"), m, wide, 4); for (let o = 0; o < cell.length; o += 1) if (edge[o] < 0) cell[o] = KINDS[data[o * 4 + 3] & 15] === "rail" ? 4 : 3;
   const tops = new Uint16Array(m * m); for (const one of piece.houses) { if (roofs.length > 65000) break; const its = madeOf(one); roofs.push(its.lead.map((v) => v / 255)); filled([one.rings], m, wide, tops, roofs.length - 1); }
-  const hard = new Float32Array(m * m); for (let o = 0; o < hard.length; o += 1) hard[o] = tops[o] || cell[o] === 3 ? 1 : 0; const town = softened(hard, m, 8), out = new Uint8Array(n * n * 4), sum = [0, 0, 0];
-  for (let j = 0; j < n; j += 1) for (let i = 0; i < n; i += 1) { sum[0] = sum[1] = sum[2] = 0; let much = 0; for (let k = 0; k < 4; k += 1) { const o = (j * 2 + (k >> 1)) * m + i * 2 + (k & 1), kind = cell[o], luck = ((Math.imul(o, 2654435761) >>> 16) & 255) / 255, c = tops[o] ? roofs[tops[o]] : kind === 5 ? RIVER : kind === 4 ? RAIL : kind === 3 ? ROAD : kind === 2 ? WOOD : kind === 1 ? (luck < 0.2 ? TREES : LAWN) : luck < 0.22 ? TREES : PAVED; for (let q = 0; q < 3; q += 1) sum[q] += c[q]; much += town[o] > 0 ? Math.min(1, town[o] * 5) : 0; if (kind === 1 || kind === 2 || kind === 4 || kind === 5) much += 1 - Math.min(1, town[o] * 5); } const o = (j * n + i) * 4; for (let q = 0; q < 3; q += 1) out[o + q] = 255 * Math.sqrt(sum[q] / 4); out[o + 3] = 255 * Math.min(1, much / 4); }
+  const hard = new Float32Array(m * m); for (let o = 0; o < hard.length; o += 1) hard[o] = tops[o] || cell[o] === 3 ? 1 : 0; const town = softened(hard, m, 8), open = amidst(Float32Array.from(tops, (v) => (v ? 1 : 0)), m, wide), out = new Uint8Array(n * n * 4), sum = [0, 0, 0];
+  for (let j = 0; j < n; j += 1) for (let i = 0; i < n; i += 1) { sum[0] = sum[1] = sum[2] = 0; let much = 0; for (let k = 0; k < 4; k += 1) { const o = (j * 2 + (k >> 1)) * m + i * 2 + (k & 1), kind = cell[o], luck = ((Math.imul(o, 2654435761) >>> 16) & 255) / 255, c = tops[o] ? roofs[tops[o]] : kind === 5 ? RIVER : kind === 4 ? RAIL : kind === 3 ? ROAD : kind === 2 ? WOOD : kind === 1 ? (luck < 0.2 ? TREES : LAWN) : luck < 0.22 ? TREES : PAVED; for (let q = 0; q < 3; q += 1) sum[q] += c[q]; much += Math.min(1, Math.max(town[o] * 5, open[o])); if (kind === 1 || kind === 2 || kind === 4 || kind === 5) much += 1 - Math.min(1, Math.max(town[o] * 5, open[o])); } const o = (j * n + i) * 4; for (let q = 0; q < 3; q += 1) out[o + q] = 255 * Math.sqrt(sum[q] / 4); out[o + 3] = 255 * Math.min(1, much / 4); }
   return out;
 };
 
