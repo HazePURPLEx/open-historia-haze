@@ -27,9 +27,9 @@ export const pairUp = (inner, outer) => {
   for (let j = 0; j < P.length / 3; j++) { if (R[j] < 0) continue; const k = key(c(P[j * 3]), c(P[j * 3 + 1]), c(P[j * 3 + 2])), l = grid.get(k); if (l) l.push(j); else grid.set(k, [j]); }
   const reach = Math.ceil(FAR / CELL); let over = null;
   for (let i = 0; i < n; i++) {
-    const apart = (free && free[i >> 3] & (1 << (i & 7))) || (outer.sleeveless && inner.arm?.[i]); const o = i * 3, x = pos[o], y = pos[o + 1], z = pos[o + 2], X = c(x), Y = c(y), Z = c(z); let best = 9, at = -1;
+    const apart = (free && !outer.loose && free[i >> 3] & (1 << (i & 7))) || (outer.sleeveless && inner.arm?.[i]); const o = i * 3, x = pos[o], y = pos[o + 1], z = pos[o + 2], X = c(x), Y = c(y), Z = c(z); let best = 9, at = -1;
     for (let a = X - reach; a <= X + reach; a++) for (let b = Y - reach; b <= Y + reach; b++) for (let e = Z - reach; e <= Z + reach; e++) for (const j of grid.get(key(a, b, e)) ?? []) {
-      const q = j * 3, dx = x - P[q], dy = y - P[q + 1], dz = z - P[q + 2], face = nor[o] * N[q] + nor[o + 1] * N[q + 1] + nor[o + 2] * N[q + 2]; if (face < (outer.loose ? .6 : .1)) continue;   // (a jacket's front edge faces across: gone by, it would push the shirt sideways)
+      const q = j * 3, dx = x - P[q], dy = y - P[q + 1], dz = z - P[q + 2], face = nor[o] * N[q] + nor[o + 1] * N[q + 1] + nor[o + 2] * N[q + 2]; if (face < (outer.loose && !inner.arm?.[i] ? .6 : .1)) continue;   // (a jacket's front edge faces across: gone by, it would push the shirt sideways)
       const along = dx * N[q] + dy * N[q + 1] + dz * N[q + 2], side = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along)); if (Math.abs(along) > FAR || side > (outer.loose ? .06 : .035)) continue; const d = side * 1.6 + Math.abs(along) * .5 + (1 - face) * .01; if (d < best) { best = d; at = j; }
     }
     if (at < 0) continue; const q = at * 3, dx = x - P[q], dy = y - P[q + 1], dz = z - P[q + 2], along = dx * N[q] + dy * N[q + 1] + dz * N[q + 2], side = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along));
@@ -169,6 +169,13 @@ export const intoCuff = (pos, arm, P, by, bones, skin, free = null, far = .10, g
     }
   }
   return any;
+};
+/** Whether a place on her arm is below the cuff of a jacket whose sleeves are shorter than the arm (or a little way up inside it): a long sleeve under it is pushed up in there, and what looks out is her own arm.
+ *  `P`: the jacket's points on the usual body, `arm`: which of them are sleeves; `elbow` and `wrist` those of the left arm. Null where its sleeves reach the wrist. */
+export const belowCuff = (P, arm, elbow, wrist, up = .035) => {
+  const d = wrist.map((v, c) => v - elbow[c]), l = Math.hypot(...d), along = (x, y, z) => ((Math.abs(x) - elbow[0]) * d[0] + (y - elbow[1]) * d[1] + (z - elbow[2]) * d[2]) / l;
+  let end = -9; for (let i = 0; i < arm.length; i++) if (arm[i]) end = Math.max(end, along(P[i * 3], P[i * 3 + 1], P[i * 3 + 2])); if (end < 0 || end > l - .04) return null;
+  return (x, y, z, more = 0) => { const t = along(x, y, z); return t > end - up - more && Math.hypot(Math.abs(x) - elbow[0] - d[0] * t / l, y - elbow[1] - d[1] * t / l, z - elbow[2] - d[2] * t / l) < .11; };
 };
 /** How much each corner is drawn in (0..1), and which triangles are left out. */
 export const hidden = (pair, V, I, well = .030) => {
