@@ -98,9 +98,9 @@ export function Trip({ world, id, date, said, when }) {
 }
 
 // The finds that something here needs (`only`), and the way to each.
-export function Further({ world, player, when, said, onTree, only }) {
+export function Further({ world, player, when, said, onTree, only, form }) {
   const shown = ageTechs(world).filter((one) => one.status !== "found" && only.includes(one.name)), still = standsStill(world, player); if (!shown.length) return null;
-  return <article>
+  return <article data-form={form}>
     <small>What it needs</small>
     {shown.map((one) => { const days = !one.science && one.status !== "locked" ? daysLeft(world, player, one.name, when.date) : null; return <div className="oh-space-tech" key={one.name} data-state={one.status}>
       <div><b>{one.name}</b><p>{one.gives}</p>{one.status === "going" && <p className="oh-space-under">{Math.floor(one.done)}% done{!days ? "" : still ? ", waits for money" : `, ${spanSaid(days)} to go`}</p>}{one.status === "open" && days && <p className="oh-space-under">{spanSaid(days)}, {moneySaid(costFor(world, one.name, days))} in all</p>}{one.status === "locked" && <p className="oh-space-under">After {one.missing.join(" and ")}</p>}</div>
