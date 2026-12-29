@@ -85,7 +85,7 @@ const THEMES = new Map([
     // (Three of its sister worlds, which pass close by. The real ones look as large as our Moon; here they are drawn up to eight times that.)
     over: [["ganymede", 2.3, 31, null, [1.05, 0.92, 0.82]], ["callisto", 1.2, 41, null, [1.0, 0.8, 0.66], 13], ["europa", 0.8, 23, null, [0.9, 0.98, 1.05], -10]],
     soil: { dust: "#3a4146", sand: "#5b6265", rust: "#5e3a50", cliff: "#2b3136", moss: "#2c6158", olive: "#3a4a3a", leaf: "#2a6a66", beach: "#1b2024", shoal: "#1f6f74", deep: "#062430" },
-    grows: { dry: "#3a4146", open: "#2c6158", thick: "#1f4a48", shore: "#4a3040" }, tinge: [1.04, 0.94, 0.86], ice: 0, paint: ["#15191c", "#23292d", "#3a4146", "#2c2a34"], sea: [0.55, 0.95, 1.05],
+    grows: { dry: "#3a4146", open: "#2c6158", thick: "#1f4a48", shore: "#4a3040" }, tinge: [1.04, 0.94, 0.86], ice: 0, paint: ["#23292d", "#3a4146", "#5b6265", "#2c2a34"], sea: [0.55, 0.95, 1.05],
     skerries: true, surf: 4.5, lilies: true, blades: null, woods: 0, bushes: 0,
     plants: ["bloom", "amethyst"], beasts: [],
   })],
