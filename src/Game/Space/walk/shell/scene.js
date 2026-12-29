@@ -1,5 +1,5 @@
 /*! Open Historia — the city of the Ouranth, drawn to walk through © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Nothing in the game opens this yet. It gives what ../scene.js createWalk gives. Neither the star nor the white sun moves, so there is no evening here: `sunAt` leaves the light where it is.
+// One walks here from the world's card or one's ship: ../../cities/. It gives what ../scene.js createWalk gives. Neither the star nor the white sun moves, so there is no evening here: `sunAt` leaves the light where it is.
 import { AmbientLight, Color, DirectionalLight, HemisphereLight, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { airOf } from "../air.js";
 import { createFinish } from "../finish.js";

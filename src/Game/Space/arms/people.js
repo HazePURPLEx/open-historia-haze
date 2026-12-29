@@ -27,7 +27,7 @@ const pose = (body, x) => { body.x.set(x); body.trunk(); for (let k = 0; k < 2; 
 const OPEN = Object.freeze({ domes: [{ open: [] }], ways: [], airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) });
 
 /** `rows`: [{ name, age, drawn: "him" | "her", x, z, turn, stays }], all of them grown up: talk/town.js `folk`, whose `turn` 0 looks south. `built`: a robot, which runs from nothing and doesn't bleed. Whoever has a `suit` on is outside, where there is no air. Whoever `stays` has a place there (behind the bar, in the alley) and leaves it only when there is shooting; `acts`: what they do there meanwhile ({ step(one, dt, whoever sees them), pose(row, one) }, as stations/hands.js has it).
-    Each row gets `body`, the one who moves, and a body that has `talks` ({ x, z }) stands still and looks there. `city`: walk/plan.js; `air`: leak.js; `solid`: walk/solid.js; `looks(row)`: { shape, look } of somebody he has made, or null; with `dress(person)` where something is laid over them once they stand there; or { found() } where they are a body of their own (races/found.js); `toSun`: { value } the way to the Sun. */
+    `y`: how high the ground is where somebody `stays`, if it isn't 0. Each row gets `body`, the one who moves, and a body that has `talks` ({ x, z }) stands still and looks there. `city`: walk/plan.js; `air`: leak.js; `solid`: walk/solid.js; `looks(row)`: { shape, look } of somebody he has made, or null; with `dress(person)` where something is laid over them once they stand there; or { found() } where they are a body of their own (races/found.js); `toSun`: { value } the way to the Sun. */
 export const createPeople = ({ scene, base, city, air, solid, looks = () => null, ground = 0.02, toSun = null, airy = null }) => {
   const all = [], parts = new Map(), inside = airIn(city); let gone = false, from = null;
   // (Whoever has a suit on goes about outside, where the domes let nobody else.)
@@ -38,7 +38,7 @@ export const createPeople = ({ scene, base, city, air, solid, looks = () => null
     const ways = createWays(mid, free), exits = dome < 0 ? [] : air.ways.filter((way) => way.sides.includes(dome)).map((way) => { const side = way.sides[0] === dome ? 1 : -1, px = way.x - Math.cos(way.turn) * side * 7.6, pz = way.z - Math.sin(way.turn) * side * 7.6; return { way, side, x: px, z: pz, field: ways.field(px, pz) }; }), made = { ways, exits, dome: Math.max(0, dome), air: dome < 0 ? OPEN : air }; parts.set(key, made); return made;
   };
   const show = (one, dt) => {
-    const { view } = one, { body, x, group, person } = view; group.position.set(one.x, ground, one.z); group.rotation.y = Math.PI - one.turn; if (view.found) { view.found.show(one, dt, view.far); return; }
+    const { view } = one, { body, x, group, person } = view; group.position.set(one.x, ground + (one.row?.y || 0), one.z); group.rotation.y = Math.PI - one.turn; if (view.found) { view.found.show(one, dt, view.far); return; }
     if (one.health > 0) { goes(x, one, view); if (one.row?.acts && !one.afraid) one.row.acts.pose(x, one); } else { if (!view.down) { view.down = lies(new Float64Array(SIZE), one.way, view, one.luck, (row) => body.rest(row) - 0.02); view.from = x.slice(); person.setFace({ smile: 0, browUp: 0, stare: 0, open: 0.25, blinkL: 1, blinkR: 1 }); } falls(x, view.from, view.down, Math.min(1, one.dead / 0.95)); }
     for (const l of LEG) x[l + FY] = Math.max(0, x[l + FY]); pose(body, x); group.updateMatrixWorld(true); person.update?.(dt);
   };

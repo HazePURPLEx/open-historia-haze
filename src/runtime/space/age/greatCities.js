@@ -3,6 +3,7 @@
 // bought or fought there, no AI is asked and nothing is told to it. How each looks: Game/Space/cities/streets.js. Pure.
 import { streetFolk } from "../../talk/passing.js";
 import { isGone } from "./gone.js";
+import { rulerOf } from "./governments.js";
 import { himOn } from "./him.js";
 import { GREAT_HOMES } from "./homes.js";
 import { othersOf } from "./others.js";
@@ -15,8 +16,18 @@ const CITIES = Object.freeze({
   naiun: Object.freeze({ name: "the city of the Naiun", into: "Walk into the city" }),
   velune: Object.freeze({ name: "the town of the Velune", into: "Walk into the town" }),
   green: Object.freeze({ name: "the town of the green Liss", into: "Walk into the town" }),
+  hurn: Object.freeze({ name: "the canyon city of the Hurn", into: "Walk into the city" }),
+  ouranth: Object.freeze({ name: "the city of the Ouranth", into: "Walk into the city", many: 8 }),
+  ordin: Object.freeze({ name: "the city of the Ordin", into: "Walk into the city" }),
 });
 const MOST = 24;
+// Who has a place of their own there: `HALL` is before the fire of the Great Hold and belongs to whichever of these has the throne that day; else they are where `x` and `z` say. Every line is true on any day; `rules`: what they say first while the throne is theirs.
+const HALL = Object.freeze({ x: 7.3, z: -155, turn: 0 });
+const STANDS = Object.freeze({ hurn: Object.freeze([
+  Object.freeze({ id: "vharenne", body: "hurn-empress", drawn: "her", name: "Vharenne", who: "of no house", x: -6, z: -113, turn: 0, rules: "Five houses keep the fire outside. I keep this one.", says: Object.freeze(["I belong to no house. That is why all five listen.", "You walked the whole street to stand here. Good. Those who are carried learn nothing.", "The fire in the hall has not gone out in four hundred years. It has been close.", "Speak plainly. Fine words burn up in here."]) }),
+  Object.freeze({ id: "ovrane", body: "hurn-rival", drawn: "her", name: "Tharsika", who: "leads House Ovrane", x: 44.6, z: 150, turn: -Math.PI / 2, rules: "Look well. This is what House Ovrane's fire looks like in the great hall.", says: Object.freeze(["I count ships before I sleep. Others count sheep, I am told.", "The ring settles what talking can't. It is quicker, and nobody has to listen twice.", "House Ovrane remembers who stood by it. And who only stood by.", "Stand a little closer to the ring. You won't fall in. Probably."]) }),
+]) });
+const standsIn = (people, date, world) => { const of = STANDS[people]; if (!of) return []; const has = world && rulerOf(world, people, date)?.id; return of.map(({ rules, ...one }) => ({ ...one, race: "found", stands: true, ...(one.id === has ? { ...HALL, says: [rules, ...one.says] } : {}) })); };
 
 /** The city on a world, as he knows it on a day: { people, name, into }, or null. */
 export const cityOn = (world, place, date) => {
@@ -25,7 +36,7 @@ export const cityOn = (world, place, date) => {
 };
 /** The one on the world he is on himself, or null. */
 export const cityBy = (world, place, date) => { const him = himOn(world, date); return him?.at === place && him.state === "there" ? cityOn(world, place, date) : null; };
-/** Who is about there: as stationFolk.js gives them. */
-export const folkInCity = (people, date) => asFolk(folkOf(partyRef("other", people)), streetFolk({ id: `city ${people}` }, date, MOST));
+/** Who is about there: as stationFolk.js gives them, and last those who have a place of their own there (`world`: his game, for who has the throne). */
+export const folkInCity = (people, date, world = null) => [...asFolk(folkOf(partyRef("other", people)), streetFolk({ id: `city ${people}` }, date, CITIES[people].many || MOST)), ...standsIn(people, date, world)];
 /** What one of them says, another thing each time he asks. */
-export const saysInCity = (people, one, times = 0) => { const { says } = folkOf(partyRef("other", people)), from = [...one.name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0); return says[(from + times) % says.length]; };
+export const saysInCity = (people, one, times = 0) => { if (one.stands) return one.says[times % one.says.length]; const { says } = folkOf(partyRef("other", people)), from = [...one.name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0); return says[(from + times) % says.length]; };

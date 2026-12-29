@@ -1,5 +1,5 @@
 /*! Open Historia — the canyon city of the Hurn: where the rock stands and what is built on it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Nothing in the game opens this yet. Pure, metres, x east and z south, the canyon's floor at 0 and the tableland TOP above it. The canyon runs from the landing in the south to
+// One walks here from the world's card or one's ship: ../../cities/. Pure, metres, x east and z south, the canyon's floor at 0 and the tableland TOP above it. The canyon runs from the landing in the south to
 // the Great Hold, which closes it from wall to wall in the north. Each wall has three ledges, and on them stand the holds of the five houses. The Hurn are 2.5 m tall: a storey is 4.6 m.
 import { hash, mix, step } from "../../ground/land.js";
 

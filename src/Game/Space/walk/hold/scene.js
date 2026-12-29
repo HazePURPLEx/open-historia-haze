@@ -1,5 +1,5 @@
 /*! Open Historia — the canyon city of the Hurn, drawn to walk through © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Nothing in the game opens this yet. It gives what ../scene.js createWalk gives, so that the same walker, the same people and the same evening (Game/Space/talk/night.js) can use it.
+// One walks here from the world's card or one's ship: ../../cities/. It gives what ../scene.js createWalk gives, so that the same walker, the same people and the same evening (Game/Space/talk/night.js) can use it.
 import { AmbientLight, Color, DirectionalLight, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, PointLight, Scene, Vector3, WebGLRenderer } from "three";
 import { airOf, createSky } from "../air.js";
 import { createFinish } from "../finish.js";

@@ -13,12 +13,13 @@ export const SEES = 65; const TALKS = 42, ROOM = 0.55, FACES = 1.45, NEAR = 2.4;
 /** `streets`: one of streets.js; `folk`: greatCities.js's; `looks(one)`: how somebody looks; `hour()`: what the clock says; `pull`: how hard that world pulls; `base`: where the scene maker keeps its people. */
 export const createInCity = async ({ canvas, streets, folk, looks, hour, pull, base, calm = false }) => {
   await surfacesReady(); const city = await streets.made({ canvas }), { camera, all } = city, solid = city.solid(); let lit = hour(), talks = null, sees = SEES, shots = 0, gone = false; const head = new Vector3();
-  const night = createNight(city, { hour: lit, lamps: city.lamps, own: !streets.lit }), light = () => { if (!streets.lit) { night.at(lit); return; } city.hourAt(lit); night.dark(streets.dark?.(city) ?? 1); }; light(); city.set({ full: true });
-  const { domes, under } = homesOf(streets), there = onFloor(solid, city.ground, (x, z) => domes[under(x, z)]);
+  const night = createNight(city, { hour: lit, lamps: city.lamps, own: !streets.lit }), light = () => { if (!streets.lit) { night.at(lit); return; } city.hourAt?.(lit); night.dark(streets.dark?.(city) ?? 1); }; light(); city.set({ full: true });
+  const { domes, under } = homesOf(streets), there = onFloor(solid, (x, z) => (streets.within && !streets.within(x, z) ? -Infinity : city.ground(x, z)), (x, z) => domes[under(x, z)]);
   const people = createPeople({ scene: city.scene, base, city: { domes: [], ways: [], plots: [] }, air: { domes, ways: [], under, airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) }, solid: there, looks });
   const barred = { ...solid, clear: (x, z, ...how) => { const to = solid.clear(x, z, ...how), { me } = walker || {}; if (me) for (const one of people.all) { const dx = to.x - one.x, dz = to.z - one.z, far = Math.hypot(dx, dz); if (far < ROOM && far > 1e-4 && Math.hypot(me.x - one.x, me.z - one.z) > far) { to.x = one.x + (dx / far) * ROOM; to.z = one.z + (dz / far) * ROOM; } } return to; } };
   // (Those who stand in twos talk to each other. In a dark city its people take more of the light round them, or one would see only their outline.)
-  const rows = placed(folk, streets), back = (row) => { const to = rows[row.other]?.body; if (row.body) row.body.talks = to ? { x: to.x, z: to.z } : null; }, arrived = (row) => { back(row); if (row.other >= 0 && rows[row.other].body) back(rows[row.other]); lightUp(row.body.view.group, streets.lights); };
+  // (Whoever has a place of their own may have it up some steps.)
+  const rows = placed(folk, streets).map((row) => (row.stands ? { ...row, y: city.ground(row.x, row.z) } : row)), back = (row) => { const to = rows[row.other]?.body; if (row.body) row.body.talks = to ? { x: to.x, z: to.z } : null; }, arrived = (row) => { back(row); if (row.other >= 0 && rows[row.other].body) back(rows[row.other]); lightUp(row.body.view.group, streets.lights); };
   let walker = null; walker = createWalker({ ...streets.from, solid: barred, ground: city.ground, sea: city.sea, edge: city.edge, gravity: pull });
   return {
     city, walker, people, get talks() { return talks; },
@@ -31,7 +32,7 @@ export const createInCity = async ({ canvas, streets, folk, looks, hour, pull, b
     /** He talks to one of them, or to nobody any more. */
     talk(one) { if (talks?.body) back(talks); talks = one; if (one?.body) one.body.talks = walker.me; },
     /** Where on the picture something over somebody's head goes: [across, down], 0 to 1. */
-    over(one) { head.set(one.body.x, 2.05, one.body.z).project(camera); return [(head.x + 1) / 2, (1 - head.y) / 2]; },
+    over(one) { head.set(one.body.x, 2.05 + (one.y || 0), one.body.z).project(camera); return [(head.x + 1) / 2, (1 - head.y) / 2]; },
     look(right, up) { walker.look(right, up); },
     /** One moment. `held`: walker.js's keys. */
     step(dt, held = {}) {
@@ -39,11 +40,11 @@ export const createInCity = async ({ canvas, streets, folk, looks, hour, pull, b
       if (talks?.body) {
         const to = Math.atan2(talks.body.x - me.x, me.z - talks.body.z) - me.turn; me.turn += Math.atan2(Math.sin(to), Math.cos(to)) * (1 - Math.exp(-dt * 5)); me.up += (0 - me.up) * (1 - Math.exp(-dt * 4));
         // (Whoever came too near to be looked in the face: he takes a step back.)
-        const dx = me.x - talks.body.x, dz = me.z - talks.body.z, far = Math.hypot(dx, dz); if (far > 1e-3 && far < FACES) { const by = Math.min(FACES - far, dt * 1.4) / far, back = solid.clear(me.x + dx * by, me.z + dz * by, 0.36); me.x = back.x; me.z = back.z; }
+        const dx = me.x - talks.body.x, dz = me.z - talks.body.z, far = Math.hypot(dx, dz); if (far > 1e-3 && far < FACES) { const by = Math.min(FACES - far, dt * 1.4) / far, back = solid.clear(me.x + dx * by, me.z + dz * by, 0.36, me.y); me.x = back.x; me.z = back.z; }
       }
       sees += ((talks ? TALKS : SEES) - sees) * (1 - Math.exp(-dt * 5)); const bob = calm || me.air ? 0 : Math.sin(me.steps * 4.4) * 0.018 * Math.min(1, Math.hypot(me.vx, me.vz)), y = me.y + EYE + bob, level = Math.cos(me.up);
       camera.fov = sees; camera.updateProjectionMatrix(); camera.position.set(me.x, y, me.z); camera.lookAt(me.x + Math.sin(me.turn) * level, y + Math.sin(me.up), me.z - Math.cos(me.turn) * level); camera.updateMatrixWorld();
-      people.step(dt, { threat: null, camera, reach: 70 }); night.follow(me.x, me.z, me.turn); shots += 1; if (!city.follow(me.x, me.z, shots === 1) && shots % 3 === 0) city.renderer.shadowMap.needsUpdate = true;
+      people.step(dt, { threat: null, camera, reach: 70 }); night.follow(me.x, me.z, me.turn); shots += 1; if (!city.follow(me.x, me.z, shots === 1, me.y) && shots % 3 === 0) city.renderer.shadowMap.needsUpdate = true;
     },
     draw() { return city.render(night.eye); },
     size: (w, h, dots) => city.size(w, h, dots), get gone() { return gone; },
