@@ -10,6 +10,7 @@ import { goOn, holdTime } from "../../Live/clock.js";
 import { isTyping } from "../../GameUI/useEscape.js";
 import { fetchMade, isMade } from "../arms/made.js";
 import { createTally } from "../arms/tally.js";
+import { roverKey, useRoverKeys } from "../rover/keys.jsx";
 import { SEES } from "./afoot.js";
 import { writeFought } from "./fought.js";
 
@@ -17,6 +18,7 @@ const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLe
 
 /** Everything somebody on foot has about him. `busy`: he talks or looks through his things. */
 export const useFoot = () => {
+  const { keys, update } = useRoverKeys();
   const [near, setNear] = useState(null), [talk, setTalk] = useState(null), [things, setThings] = useState(false), [hand, setHand] = useState(""), [free, setFree] = useState(false), [said, setSaid] = useState("");
   const it = useRef(null), box = useRef(null), held = useRef({}), latest = useRef({}), over = useRef({}), tally = useRef(null), town = useRef(""), hush = useRef(0);
   const character = useRuntimeState("world", (world) => world?.character || null), arms = useMemo(() => armsWithHim(normalizeCharacter(character)), [character]);
@@ -29,13 +31,13 @@ export const useFoot = () => {
     const rest = () => { held.current = {}; it.current?.sounds.beam(false); it.current?.sounds.wind(0); };
     return {
       begin: (afoot, { colony, box: canvas }) => { it.current = afoot; box.current = canvas; town.current = colony; },
-      end: () => { window.clearTimeout(hush.current); count(true); const had = it.current; it.current = null; tally.current = null; setNear(null); setTalk(null); setThings(false); setHand(""); setSaid(""); had?.dispose(); return had; },
+      end: () => { update(null); window.clearTimeout(hush.current); count(true); const had = it.current; it.current = null; tally.current = null; setNear(null); setTalk(null); setThings(false); setHand(""); setSaid(""); had?.dispose(); return had; },
       tell: (what, more) => { tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); tally.current.told(what, more); if (what === "hurt" && over.current.red) over.current.red.style.opacity = "0.7"; if (what === "choked") it.current.wake(); if (SAID[what]) { setSaid(SAID[what]); window.clearTimeout(hush.current); hush.current = window.setTimeout(() => setSaid(""), 5000); } },
       // (Everything stands still with the menus, the map or his things before him; while he talks the others go on.)
       moves: () => Boolean(it.current) && latest.current.mode === "in" && (latest.current.plays || Boolean(it.current.talks)),
-      turn: (dt, tall) => { const on = it.current; on.step(dt, held.current, { tall }); on.draw(); tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); if (tally.current.due(dt)) count(); held.current.load = false; const { near: next, passes } = on.see(); setNear((had) => (had === next ? had : next)); write(over.current, on, passes, dt); },
+      turn: (dt, tall) => { const on = it.current; on.step(dt, held.current, { tall }); on.draw(); update(on); tally.current ||= createTally({ lives: (one) => one.row?.lives !== false }); if (tally.current.due(dt)) count(); held.current.load = false; const { near: next, passes } = on.see(); setNear((had) => (had === next ? had : next)); write(over.current, on, passes, dt); },
       speak: (one) => { it.current.talk(one); setNear(null); setTalk(one); }, hush: () => { it.current?.talk(null); setTalk(null); },
-      take: (n) => { const { arms: all, hand: has } = latest.current, one = all[n]; if (!one || !it.current) return; if (one.id === has) { it.current.fight.forget([]); setHand(""); return; } it.current.fight.draw(one.id, one.arm, armLookOf(one)); setHand(one.id); },
+      take: (n) => { const { arms: all, hand: has } = latest.current, one = all[n]; if (!one || !it.current || it.current.rover?.driving) return; if (one.id === has) { it.current.fight.forget([]); setHand(""); return; } it.current.fight.draw(one.id, one.arm, armLookOf(one)); setHand(one.id); },
       now: (state) => { latest.current = state; }, count, rest, open: () => setThings(true), shut: () => setThings(false),
       // (Where the mouse can't be kept in the picture he looks round with a button held down.)
       lock: () => { const picture = box.current; if (!picture?.requestPointerLock) { setFree(true); return; } Promise.resolve(picture.requestPointerLock()).then(() => setFree(false)).catch(() => setFree(true)); },
@@ -43,7 +45,7 @@ export const useFoot = () => {
   }, []);
   // (Time stands still while he talks or looks through his things; with the map or the menus open it does by seat/useSeat.js.)
   const busy = Boolean(talk || things); useEffect(() => { if (!busy) return undefined; holdTime(); return goOn; }, [busy]);
-  return { ...own, own, it, box, held, latest, over, near, talk, things, arms, hand, free, said, busy };
+  return { ...own, own, it, box, held, latest, over, near, talk, things, arms, hand, free, said: said || (!busy && keys), busy };
 };
 
 /** The keys and the mouse, while `plays`; with the menus, the map, a talk or his things before him the mouse is his again. */
@@ -56,6 +58,7 @@ export const useFootKeys = (foot, { plays, mode }) => {
     const onKey = (event) => {
       const { plays: may, near: one } = latest.current, does = KEYS[event.code]; if (event.type === "keyup") { if (does) held.current[does] = false; return; }
       if (!may || event.ctrlKey || event.metaKey || event.altKey || isTyping(event.target)) return; it.current.sounds.wake(); const n = /^Digit[1-9]$/.test(event.code) ? Number(event.code.at(-1)) - 1 : -1;
+      if (roverKey(event, it.current, own, latest.current)) return;
       if (does) held.current[does] = true; else if (event.repeat) return; else if (event.code === "KeyE" && one) speak(one); else if (event.code === "KeyI") own.open(); else if (event.code === "KeyR") held.current.load = true; else if (n >= 0) take(n); else return; event.preventDefault(); event.stopPropagation();
     };
     const onDown = (event) => { if (!latest.current.plays || event.target !== canvas.current) return; it.current.sounds.wake(); if (document.pointerLockElement !== canvas.current) { lock(); if (!latest.current.hand) return; } if (BUTTONS[event.button]) { held.current[BUTTONS[event.button]] = true; event.preventDefault(); } }, onUp = (event) => { if (BUTTONS[event.button]) held.current[BUTTONS[event.button]] = false; };

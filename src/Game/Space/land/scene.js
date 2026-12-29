@@ -31,6 +31,7 @@ import { createGlow } from "./glow.js";
 import { createGuns } from "./guns.js";
 import { createLamps } from "./lamps.js";
 import { lieOn, padsOf, roofsOf } from "./lie.js";
+import { createRide } from "../rover/ride.js";
 import { createStanding } from "./ship.js";
 import { between, createWay, FOOT, goesDown, highOf, liftOff, moveTo, placesOn, ROOM, setDown, shownHigh, siteOn, smooth, spotUnder, standAt, step, upAt } from "./way.js";
 
@@ -97,6 +98,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   const follow = (always = false) => {
     if (glide) return; const at = mode === "foot" ? V(walker.me.x, walker.me.y, walker.me.z) : state.at, next = placeFor(upAt(site, at).applyQuaternion(site.turn), state.over, site); if (next === site && !always) return; if (next === site) { counted(site); return; }
     const to = moveTo(state, next); look.premultiply(to.turn); camera.position.copy(to.at(camera.position)); if (walker) { const { me } = walker, p = to.at(V(me.x, me.y, me.z)), way = to.way(V(Math.sin(me.turn), 0, -Math.cos(me.turn))), going = to.way(V(me.vx, 0, me.vz)); Object.assign(me, { x: p.x, y: p.y, z: p.z, turn: me.turn + Math.atan2(Math.sin(Math.atan2(way.x, -way.z) - me.turn), Math.cos(Math.atan2(way.x, -way.z) - me.turn)), vx: going.x, vz: going.z }); }
+    rover?.move(to);
     if (door) { const p = to.at(V(door.x, 0, door.z)); door = { ...door, x: p.x, z: p.z }; } spot = null; guns.clear(); counted(next);
   };
   const work = make();
@@ -163,9 +165,17 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     return { solid: { clear, floor, over: above, wet }, door: best || { ...clear(state.at.x - 9, state.at.z, 0.4), turn: view } };
   };
   // What somebody else has him on foot with: the city, or the bare ground where he is far from it, drawn as all this is.
+  let rover = null;
+  const park = () => {
+    if (state.stage !== "landed") { rover?.dispose(); rover = null; return; }
+    if (!feet || rover) return;
+    built = besides(solid);
+    const { door: at, solid: round } = besideShip();
+    rover = createRide(walk, { solid: round, ground: (x, z) => lie.ground(x, z), sea: (x, z) => lie.sea(x, z) }, state.at, at, pullAt(place.place));
+  };
   const steps_ = (at, round) => {
     const its = site.home ? city : cityOf({ plots: [], bars }), near_ = (x, z) => Math.hypot(x - him.x, z - him.z) < 50, seen = Object.create(walk, { ground: { value: (x, z) => (near_(x, z) ? lie.ground(x, z) : lie.far(x, z)) }, solid: { value: () => (site.home ? built : besides(createSolid())) }, render: { value: () => { const { position, quaternion } = walk.camera; fov = walk.camera.fov; suit = locks ? locks.suit : its.roof > 0.01 ? 1 : 0; draw(paced, position.clone(), quaternion.clone(), fov); } } });
-    him.x = at.x; him.z = at.z; afoot = feet.begin({ walk: seen, city: its, at, home: site.home, outdoors: { solid: round, ground: (x, z) => lie.ground(x, z), sea: (x, z) => lie.sea(x, z), edge: 1e9 } }); ({ walker, locks } = afoot); lights();
+    him.x = at.x; him.z = at.z; afoot = feet.begin({ walk: seen, city: its, at, home: site.home, outdoors: { rover, solid: round, ground: (x, z) => lie.ground(x, z), sea: (x, z) => lie.sea(x, z), edge: 1e9 } }); ({ walker, locks } = afoot); lights();
   };
   const offFoot = () => { if (afoot) feet.end(); afoot = null; walker = null; locks = null; built = null; suit = 0; };
   // The way his eyes go from behind his ship to beside it, and back: round the ship, not through it. `near_`: the end that is beside it; `k`: how far along.
@@ -176,7 +186,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   };
   /** Whether the air there would do without a suit, and how far he has his on. */
   const dressed = (dt) => { if (locks && site.home) { walk.dressed(locks, locks.step(dt, walker.me)); suit = locks.suit; } else suit = city.roof > 0.01 ? 1 : 0; };
-  const nearShip = () => Boolean(walker) && Math.min(Math.hypot(walker.me.x - door.x, walker.me.z - door.z), Math.hypot(walker.me.x - state.at.x, walker.me.z - state.at.z) - 4) < 4.5;
+  const nearShip = () => Boolean(walker) && !rover?.offers(walker.me) && Math.min(Math.hypot(walker.me.x - door.x, walker.me.z - door.z), Math.hypot(walker.me.x - state.at.x, walker.me.z - state.at.z) - 4) < 4.5;
   const goIn = () => { if (mode !== "foot" || !nearShip()) return false; const now = eyes(); look.copy(state.turn); glide = { from: { ...now, fov }, t: 0 }; mode = "in"; return true; };
 
   const place_ = V(), sits = () => { const near_ = ready && state.over < 430 && state.stage !== "crashed"; if (!standing) return; standing.group.visible = near_; if (!near_) return; standing.group.scale.setScalar(state.scale); standing.group.position.copy(state.at); standing.group.quaternion.copy(state.turn).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), state.bank)); standing.legs(smoothStep(0, 1, state.legs)); };
@@ -216,7 +226,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
         // (He has flown it into the ground: a new one waits for him up there, over the same place.)
         if (state.stage === "crashed") { if (was !== "crashed") { gone = LOST; guns.lost(state.at, upAt(site, state.at)); } gone -= dt; if (gone <= 0) { const up = upAt(site, state.at).applyQuaternion(site.turn), east = V(up.z, 0, -up.x).normalize(), turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(V(), east, up)); guns.clear(); mode = "none"; fly.rise({ at: up.clone().multiplyScalar(ball.r + ball.low + 60), turn, way: V(), eyes: turn, burn: 0.3 }); return { mode, out: true, lost: true }; } }
         if (state.stage === "out") { this.leave(); return { mode, out: true }; }
-        fov += ((calm ? LENS : LENS + (state.boost ? 13 : 0)) - fov) * ease(3, dt); sits(); const { eye, turn } = chase(dt); draw(dt, eye, turn, fov); drawShip(dt, fov);
+        fov += ((calm ? LENS : LENS + (state.boost ? 13 : 0)) - fov) * ease(3, dt); sits(); park(); const { eye, turn } = chase(dt); draw(dt, eye, turn, fov); drawShip(dt, fov);
       } else if (mode === "foot" && afoot) { if (!feet.moves()) return told; paced = dt; feet.turn(dt, height * ratio); }
       else if (mode === "foot") { dressed(dt); walker.step(dt, { ...held, fast: held.boost }); fov = ON_FOOT; const { eye, turn } = eyes(); draw(dt, eye, turn, fov); }
       else if (mode === "out" || mode === "in") {
@@ -228,6 +238,6 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     },
     /** All that is seen from the middle of his ship where it stands, without the ship: `take(turn)` after each of six square pictures, `turn` which way that one looks as the ship lies. (For its windows: aboard/ground.js.) */
     round(take) { standing.group.visible = false; return SIDES.map(([x, y]) => { const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(x * Math.PI / 2, y * Math.PI / 2, 0, "YXZ")); draw(0, state.at.clone(), state.turn.clone().multiply(turn), 90); return take(turn); }); },
-    dispose() { offFoot(); glow.dispose(); guns.dispose(); holds.dispose(); lay.dispose(); sheet.geometry.dispose(); open?.dispose(); outdoors?.dispose(); wild?.dispose(); mist?.dispose(); clouds?.dispose(); lamps?.dispose(); standing?.dispose(); walk?.dispose(); },
+    dispose() { rover?.dispose(); offFoot(); glow.dispose(); guns.dispose(); holds.dispose(); lay.dispose(); sheet.geometry.dispose(); open?.dispose(); outdoors?.dispose(); wild?.dispose(); mist?.dispose(); clouds?.dispose(); lamps?.dispose(); standing?.dispose(); walk?.dispose(); },
   };
 };
