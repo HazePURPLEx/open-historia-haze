@@ -80,7 +80,7 @@ const NEW_UPDATES = [
       lead: "The boxes round the screen are gone, the letters are smaller, and what you press says only what you need. Everything is still there, one press away.",
       sections: [
         { heading: "One Menu button", icon: "gear", items: ["Every page, every map, Settings and the way out are in one list. Press Menu at the bottom left, or Tab.", "A gold number says how many things wait for you."] },
-        { heading: "Small cards", icon: "star", items: ["Press a planet, a colony or a fleet and a small card opens beside it. More shows the rest, a row at a time.", "Business opens small too, with a row for each company."] },
+        { heading: "Small cards", icon: "star", items: ["Press a planet, a colony, a fleet or your own ship and a small card opens beside it. More shows the rest, a row at a time.", "Business opens small too, with a row for each company.", "While you fly, the list of keys goes after a while. Press Keys to see it again."] },
         { heading: "The Earth's pages", icon: "map", items: ["You, People, Business, Power, Science and Actions stand at the left, with the map beside them."] },
         { heading: "Smaller letters", icon: "eye", items: ["Everything is an eighth smaller. Settings has Interface size, if you want it larger or smaller still."] },
       ],
@@ -102,7 +102,7 @@ const NEW_UPDATES = [
         { heading: "Dock and walk", icon: "ship", items: ["Fly near it and press E, or press it on the map and choose Dock. In the harbour, press E at the lift to go down to the street."] },
         { heading: "What is there", icon: "coins", items: ["Buy and sell loads for your ship, change ships, take jobs and stay in a room. The largest has a yard that builds ships."] },
         { heading: "Other owners", icon: "flag", items: ["Others can own stations too. An owner who thinks badly of you turns you away and says why. Every number is under Rules & AI."] },
-        { heading: "Police", icon: "swords", items: ["Police can look through your ship when you dock where something is banned. You can throw loads out on the card in Space before you get there.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations."] },
+        { heading: "Police", icon: "swords", items: ["Police can look through your ship when you dock where something is banned. You can throw loads out on your ship's card in Space before you get there.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations."] },
       ],
       button: "To the stars",
     }],

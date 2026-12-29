@@ -24,7 +24,9 @@ export function useBeside({ card, line, zoom, box, on, what = "", right = 0 }) {
     const its = card.current, to = line.current; if (!on || !its) { if (its) styled(its, { translate: "", opacity: "" }); return undefined; }
     let frame = 0, was = "";
     const follow = () => {
-      frame = requestAnimationFrame(follow); const spot = zoom.current?.placed(what), near = what ? zoom.current?.placed() : null, from = box.current?.offsetLeft || 0;
+      frame = requestAnimationFrame(follow); const spot = zoom.current?.placed(what), from = box.current?.offsetLeft || 0;
+      // (His own ship can lie over the world itself: then the card stands as beside a land of it.)
+      const by = what ? zoom.current?.placed() : null, near = spot && by && Math.hypot(spot.x - by.x, spot.y - by.y) > by.r ? by : null;
       // (On the way there it is out of sight: what it is about isn't in the picture yet.)
       if (!spot || spot.moving) { if (was !== "away") { was = "away"; styled(its, { opacity: "0", pointerEvents: "none" }); styled(to, { opacity: "0" }); } return; }
       const put = besideOf({ x: spot.x + from, y: spot.y, r: spot.r, ships: spot.ships && [spot.ships[0] + from, spot.ships[1], spot.ships[2] + from, spot.ships[3]] }, { wide: its.offsetWidth, high: its.offsetHeight }, [sized(EDGE), sized(56), window.innerWidth - right - sized(EDGE), window.innerHeight - sized(64)], { gap: sized(GAP), above: sized(ABOVE), world: near && !near.moving ? { ...near, x: near.x + from } : null }), now = [put.left, put.top, put.line.x, put.line.y].map(Math.round).join();
