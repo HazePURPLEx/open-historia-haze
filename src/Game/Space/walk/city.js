@@ -1,21 +1,24 @@
 /*! Open Historia — the streets, houses and domes of a city, close enough to walk in © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // plan.js says what stands where; this builds it. One net of points for each plot and one for the streets. Nothing is by chance (`hash`), so the same city is
-// built the same way every time. Gives { parts, frames, glass, trees, lawns, lights }.
+// built the same way every time. Gives { parts, frames, glass, trees, lawns, lights, shops, seats }.
 import { BufferAttribute, BufferGeometry, IcosahedronGeometry } from "three";
 import { hash } from "../ground/land.js";
+import { claysOf } from "../human/tones.js";
 import { glassTower } from "./glassTower.js";
 import { ACROSS, DOME, DOME_HIGH, FLOOR, GROUND_FLOOR, hexagon, plotMiddle } from "./plan.js";
+import { OUT } from "./seatInside.js";
 import { builder, circle, KIND, rounded } from "./shapes.js";
-import { balcony, estateYard, gardenMiddle, hall, roofThings, tower } from "./towers.js";
+import { shopAt } from "./shopSpots.js";
+import { balcony, estateYard, gardenMiddle, hall, roofThings, shopFloor, tower } from "./towers.js";
 
-const { printed, panel, metal, glass, wall, paving, road, grass, lamp, wood, water, shop, trodden, solar, paint, crop } = KIND;
-const WHITE = "#d9d7d1", CLAY = ["#b5694a", "#c58a62", "#d8c3a2", "#a5553c"], PALE = ["#dcd8cf", "#cfc8ba", "#e2ded6", "#c9cdcf"], DARK = "#3a4046", STEEL = "#8d9499", GOLD = "#b98a45", PAVE = "#a89a88", LANE = "#7d7b78", LAWN = "#4a6b28", LEAFY = "#55762c", SOILS = "#6b4a34";
+const { printed, panel, metal, glass, wall, paving, road, grass, lamp, water, shop, trodden, solar, paint, crop } = KIND;
+const WHITE = "#d9d7d1", PALE = ["#dcd8cf", "#cfc8ba", "#e2ded6", "#c9cdcf"], DARK = "#3a4046", STEEL = "#8d9499", GOLD = "#b98a45", PAVE = "#a89a88", LANE = "#7d7b78", LAWN = "#4a6b28", LEAFY = "#55762c", SOILS = "#6b4a34";
 
 // --- Houses
 const low = (b, h, open, trees) => {
-  const clay = h.look < 2, hex = clay ? CLAY[Math.floor(h.luck * 97) % 4] : PALE[Math.floor(h.luck * 89) % 4], r = clay ? 2.4 : 0.35, line = rounded(h.x, h.z, h.w, h.d, r), kind = wall, luck = (h.luck * 7.7) % 1, top = h.high;
+  const clay = h.look < 2, hex = clay ? b.clays[Math.floor(h.luck * 97) % 4] : PALE[Math.floor(h.luck * 89) % 4], r = clay ? 2.4 : 0.35, line = rounded(h.x, h.z, h.w, h.d, r), kind = wall, luck = (h.luck * 7.7) % 1, top = h.high;
   const front = open(h);
-  if (front) { b.walls(line, 0, 0.35, paint, "#55504a").walls(line, 0.35, GROUND_FLOOR - 0.75, shop, hex, { luck }).walls(line, GROUND_FLOOR - 0.75, GROUND_FLOOR, clay ? printed : panel, hex, { luck }); const eave = rounded(h.x, h.z, h.w + 1.5, h.d + 1.5, r + 1); b.block(eave, GROUND_FLOOR - 0.62, GROUND_FLOOR - 0.38, wood, "#9a6b43", { under: true, top: panel, lid: "#a9a59d" }); }
+  if (front) { shopFloor(b, h, line, GROUND_FLOOR - 0.75, hex, luck).walls(line, GROUND_FLOOR - 0.75, GROUND_FLOOR, clay ? printed : panel, hex, { luck }); const eave = rounded(h.x, h.z, h.w + 1.5, h.d + 1.5, r + 1); b.block(eave, GROUND_FLOOR - 0.62, GROUND_FLOOR - 0.38, panel, "#c9c6bf", { under: true, luck, top: panel, lid: "#a9a59d" }); if (!clay) b.walls(rounded(h.x, h.z, h.w + 1.52, h.d + 1.52, r + 1), GROUND_FLOOR - 0.55, GROUND_FLOOR - 0.45, paint, "#c65a1c"); }
   else b.walls(line, 0, GROUND_FLOOR, kind, hex, { luck });
   b.walls(line, GROUND_FLOOR, top, kind, hex, { luck });
   // (A wall that goes on a little over the roof, a ledge on it, and a garden behind.)
@@ -34,12 +37,12 @@ const BUILD = {
     const W = 28, D = 21; b.box(x - 13, z + 3, W, D, 0, 0.8, printed, "#8b7a6a").box(x - 13, z + 3, W - 0.2, D - 0.2, 0.8, 12, panel, PALE[at % 4], { luck: 0.4 }).walls(rounded(x - 13, z + 3, W, D), 8.4, 10.6, glass, "#7d97a3", { luck: 0.2 });
     for (let n = 0; n < 7; n += 1) { const a = x - 13 - W + n * 8, c = a + 8; b.quad([[a, 12, z + 3 + D], [c, 12, z + 3 + D], [c, 12, z + 3 - D], [a, 12, z + 3 - D]], panel, "#a9a59d").quad([[a, 12, z + 3 + D], [a, 12, z + 3 - D], [a, 16.4, z + 3 - D], [a, 16.4, z + 3 + D]], solar, "#fff", { both: true }).quad([[a, 16.4, z + 3 + D], [c, 12, z + 3 + D], [c, 12, z + 3 - D], [a, 16.4, z + 3 - D]], panel, "#c9c6bf").quad([[a, 12, z + 3 + D], [c, 12, z + 3 + D], [a, 16.4, z + 3 + D], [a, 16.4, z + 3 + D]], panel, "#c9c6bf"); }
     for (const [px, pz, h] of [[-25, -33, 52], [-6, -35, 62]]) { b.lathe(x + px, z + pz, [[0, 4.6], [h * 0.4, 3.6], [h * 0.8, 3.1], [h, 3.3]], printed, "#cbb8a0", { sides: 28 }).lathe(x + px, z + pz, [[h, 3.3], [h, 2.7], [h - 6, 2.5]], metal, DARK, { sides: 28 }); for (const y of [h * 0.55, h * 0.93]) b.lathe(x + px, z + pz, [[y, 3.4], [y, 4.3], [y + 0.3, 4.3], [y + 0.3, 3.3]], metal, STEEL, { sides: 28 }); }
-    block(b, x + 33, z - 3, 10, 22, 5, { look: wall, hex: CLAY[(at + 1) % 4], luck: 0.7 }); pipes(b, [x + 16, z - 30], [x - 10, z - 24], 4, 3); tank(b, x + 26, z - 36, 5, 8); for (let n = 0; n < 5; n += 1) b.box(x - 30 + n * 7, z + 36, 3, 1.25, 0, 2.6, panel, ["#a4553c", "#5d7280", "#c5a15a"][n % 3], { luck: n / 5 });
+    block(b, x + 33, z - 3, 10, 22, 5, { look: wall, hex: b.clays[(at + 1) % 4], luck: 0.7 }); pipes(b, [x + 16, z - 30], [x - 10, z - 24], 4, 3); tank(b, x + 26, z - 36, 5, 8); for (let n = 0; n < 5; n += 1) b.box(x - 30 + n * 7, z + 36, 3, 1.25, 0, 2.6, panel, ["#a4553c", "#5d7280", "#c5a15a"][n % 3], { luck: n / 5 });
   },
   farm(b, { x, z }, at) { for (let n = 0; n < 11; n += 1) for (const side of [-1, 1]) { const pz = -40 + (n + 0.5) * 7.4, room = Math.min(46, 60 - Math.abs(pz) * 0.5), ripe = hash(n >> 1, side + 1 + at, 2) > 0.62; b.box(x + side * room * 0.5, z + pz, room * 0.47, 2.8, 0, 0.5, panel, "#bdb6a8", { top: crop, lid: ripe ? "#a99a3a" : "#5c8a34" }); } tank(b, x + 47, z - 16, 4.4, 13); },
   water(b, { x, z }) { b.block(circle(x, z, 36, 64), 0, 1.6, panel, WHITE, { top: panel }).flat(circle(x, z, 34, 64), 1.62, water, "#ffffff"); for (const s of [-1, 1]) tank(b, x + s * 44, z - 30, 8.5, 20); block(b, x, z + 48, 20, 5, 2, {}); pipes(b, [x - 34, z - 40], [x + 34, z - 40], 3, 2); },
   power(b, { x, z }) { for (let r = 0; r < 8; r += 1) for (let c = 0; c < 7; c += 1) { const px = -44 + c * 14.6, pz = -44 + r * 12; if (Math.abs(px) + Math.abs(pz) * 0.58 > 60) continue; b.quad([[x + px - 6, 1.4, z + pz + 3.4], [x + px + 6, 1.4, z + pz + 3.4], [x + px + 6, 5.2, z + pz - 2.6], [x + px - 6, 5.2, z + pz - 2.6]], solar, "#fff", { both: true }).bar([x + px - 4, 0, z + pz], [x + px - 4, 3.4, z + pz], 0.14, metal, STEEL).bar([x + px + 4, 0, z + pz], [x + px + 4, 3.4, z + pz], 0.14, metal, STEEL); } },
-  lab(b, { x, z }) { block(b, x - 20, z + 6, 21, 15, 5, { r: 5 }); b.lathe(x + 24, z - 7, Array.from({ length: 13 }, (_, n) => { const a = (n / 12) * (Math.PI / 2); return [Math.sin(a) * 23, Math.cos(a) * 21.5 + 0.01]; }), panel, WHITE, { sides: 48 }); tank(b, x - 21, z - 34, 7, 17); block(b, x + 24, z + 37, 11, 6, 2, { look: wall, hex: CLAY[2] }); },
+  lab(b, { x, z }) { block(b, x - 20, z + 6, 21, 15, 5, { r: 5 }); b.lathe(x + 24, z - 7, Array.from({ length: 13 }, (_, n) => { const a = (n / 12) * (Math.PI / 2); return [Math.sin(a) * 23, Math.cos(a) * 21.5 + 0.01]; }), panel, WHITE, { sides: 48 }); tank(b, x - 21, z - 34, 7, 17); block(b, x + 24, z + 37, 11, 6, 2, { look: wall, hex: b.clays[2] }); },
   port(b, { x, z }, at, lights) {
     b.flat(circle(x, z, 50, 72), 0.06, road, "#5a5a5c").band(circle(x, z, 39.5, 72), circle(x, z, 38.4, 72), 0.075, paint, "#c9a24a").band(circle(x, z, 21, 72), circle(x, z, 20.5, 72), 0.075, paint, "#d8d6d0"); for (let n = 0; n < 4; n += 1) b.box(x + Math.cos((n * Math.PI) / 2) * 30, z + Math.sin((n * Math.PI) / 2) * 30, n % 2 ? 0.3 : 7, n % 2 ? 7 : 0.3, 0.06, 0.08, paint, "#d8d6d0");
     for (let n = 0; n < 24; n += 1) { const a = (n / 24) * Math.PI * 2, p = [x + Math.cos(a) * 41.5, z + Math.sin(a) * 41.5]; b.lathe(...p, [[0.06, 0.34], [0.16, 0.3]], metal, DARK, { sides: 10 }).flat(circle(...p, 0.24, 10), 0.17, lamp, "#ffd9a0"); lights.push([p[0], 0.4, p[1]]); }
@@ -48,11 +51,11 @@ const BUILD = {
     b.lathe(x + 56, z, [[0, 4.4], [6, 3], [26, 2.6], [29, 3.4]], printed, "#d8cbb8", { sides: 32 }).lathe(x + 56, z, [[29, 6.2], [33, 7.2]], glass, "#5f7480", { sides: 32 }).lathe(x + 56, z, [[28.2, 0.1], [29, 6.4]], panel, WHITE, { sides: 32 }).lathe(x + 56, z, [[33, 7.6], [33.8, 7.4], [34.4, 3], [34.5, 0.01]], panel, WHITE, { sides: 32 }).bar([x + 56, 34, z], [x + 56, 45, z], 0.16, metal, STEEL, { r2: 0.04 });
     block(b, x - 18, z + 52, 14, 5, 2, { r: 2 }); block(b, x + 18, z - 53, 16, 4, 1, { r: 1 });
   },
-  shipyard(b, { x, z }) { b.box(x, z, 43, 12, 0, 1.4, printed, "#6d6862"); for (let n = 0; n < 9; n += 1) { const px = x - 36 + n * 9, r = 9.5 * Math.sqrt(Math.max(0.05, 1 - ((n - 4) / 5.2) ** 2)); for (let k = 0; k < 14; k += 1) { const a = (k / 14) * Math.PI * 2, c = ((k + 1) / 14) * Math.PI * 2; b.bar([px, 11 + Math.sin(a) * r, z + Math.cos(a) * r], [px, 11 + Math.sin(c) * r, z + Math.cos(c) * r], 0.28, metal, STEEL); } } b.lathe(x, z, [[11, 0.01]], metal, STEEL); for (const s of [-34, 34]) { for (const d of [-26, 20]) b.box(x + s, z + d, 1.2, 1.2, 0, 36, metal, GOLD); b.box(x + s, z - 3, 1.4, 26, 36, 39, metal, GOLD); } b.box(x, z - 3, 40, 1.4, 39, 41, metal, GOLD); block(b, x, z + 42, 25, 7, 3, { look: wall, hex: CLAY[0] }); },
+  shipyard(b, { x, z }) { b.box(x, z, 43, 12, 0, 1.4, printed, "#6d6862"); for (let n = 0; n < 9; n += 1) { const px = x - 36 + n * 9, r = 9.5 * Math.sqrt(Math.max(0.05, 1 - ((n - 4) / 5.2) ** 2)); for (let k = 0; k < 14; k += 1) { const a = (k / 14) * Math.PI * 2, c = ((k + 1) / 14) * Math.PI * 2; b.bar([px, 11 + Math.sin(a) * r, z + Math.cos(a) * r], [px, 11 + Math.sin(c) * r, z + Math.cos(c) * r], 0.28, metal, STEEL); } } b.lathe(x, z, [[11, 0.01]], metal, STEEL); for (const s of [-34, 34]) { for (const d of [-26, 20]) b.box(x + s, z + d, 1.2, 1.2, 0, 36, metal, GOLD); b.box(x + s, z - 3, 1.4, 26, 36, 39, metal, GOLD); } b.box(x, z - 3, 40, 1.4, 39, 41, metal, GOLD); block(b, x, z + 42, 25, 7, 3, { look: wall, hex: b.clays[0] }); },
   garrison(b, { x, z }) { for (const d of [-27, -9, 9]) block(b, x - 16, z + d, 21, 5.5, 3, { look: wall, hex: "#a89c80" }); b.box(x + 25, z - 9, 11, 21, 0, 9, panel, "#7d7f78", { luck: 0.8 }); b.bar([x, 0, z + 32], [x, 26, z + 32], 0.16, metal, WHITE, { r2: 0.08 }); },
-  park(b, { x, z }) { b.flat(circle(x + 14, z - 7, 24, 48), 0.09, water, "#fff").band(circle(x + 14, z - 7, 25.2, 48), circle(x + 14, z - 7, 24, 48), 0.12, printed, "#b8a68e"); for (let n = 0; n < 5; n += 1) { const a = 2 + n * 0.55; b.box(x + 14 + Math.cos(a) * 29, z - 7 + Math.sin(a) * 29, 1.1, 0.28, 0.42, 0.5, wood, "#a5774b", { turn: a + Math.PI / 2 }); } },
-  air(b, { x, z }) { for (const s of [-1, 1]) b.lathe(x + s * 23, z + 1, [[0, 21], [14, 17.6], [29, 15.4], [40, 16.4], [43.5, 17.6]], printed, "#d3c8b8", { sides: 56 }).lathe(x + s * 23, z + 1, [[43.5, 17.6], [43.5, 16.8], [36, 14]], printed, "#8b8478", { sides: 56 }); block(b, x, z + 40, 35, 6, 2, {}); block(b, x, z - 36, 20, 5, 3, { look: wall, hex: CLAY[2] }); },
-  mine(b, { x, z }) { for (let n = 0; n < 5; n += 1) b.lathe(x, z, [[0.05 + n * 0.02, 48 - n * 8], [0.06 + n * 0.02, 42 - n * 8]], trodden, n % 2 ? "#5b3322" : "#7c4128", { sides: 40 }); b.lathe(x - 14, z + 8, [[0, 17], [10, 3], [10.5, 0.1]], trodden, "#7c4128", { sides: 26 }); b.box(x + 44, z - 25, 3, 3, 0, 36, metal, GOLD).box(x + 28, z - 25, 26, 1.2, 36, 38.4, metal, GOLD); block(b, x - 48, z + 12, 5, 10, 3, { look: wall, hex: CLAY[1] }); },
+  park(b, { x, z }) { b.flat(circle(x + 14, z - 7, 24, 48), 0.09, water, "#fff").band(circle(x + 14, z - 7, 25.2, 48), circle(x + 14, z - 7, 24, 48), 0.12, printed, "#b8a68e"); for (let n = 0; n < 5; n += 1) { const a = 2 + n * 0.55; b.box(x + 14 + Math.cos(a) * 29, z - 7 + Math.sin(a) * 29, 1.1, 0.28, 0.42, 0.5, panel, "#d4d1ca", { turn: a + Math.PI / 2 }); } },
+  air(b, { x, z }) { for (const s of [-1, 1]) b.lathe(x + s * 23, z + 1, [[0, 21], [14, 17.6], [29, 15.4], [40, 16.4], [43.5, 17.6]], printed, "#d3c8b8", { sides: 56 }).lathe(x + s * 23, z + 1, [[43.5, 17.6], [43.5, 16.8], [36, 14]], printed, "#8b8478", { sides: 56 }); block(b, x, z + 40, 35, 6, 2, {}); block(b, x, z - 36, 20, 5, 3, { look: wall, hex: b.clays[2] }); },
+  mine(b, { x, z }) { for (let n = 0; n < 5; n += 1) b.lathe(x, z, [[0.05 + n * 0.02, 48 - n * 8], [0.06 + n * 0.02, 42 - n * 8]], trodden, n % 2 ? "#5b3322" : "#7c4128", { sides: 40 }); b.lathe(x - 14, z + 8, [[0, 17], [10, 3], [10.5, 0.1]], trodden, "#7c4128", { sides: 26 }); b.box(x + 44, z - 25, 3, 3, 0, 36, metal, GOLD).box(x + 28, z - 25, 26, 1.2, 36, 38.4, metal, GOLD); block(b, x - 48, z + 12, 5, 10, 3, { look: wall, hex: b.clays[1] }); },
   site(b, { x, z }) { b.box(x - 7, z + 3, 24, 18, 0, 0.6, printed, "#a59a8c"); for (let f = 0; f < 3; f += 1) { for (const px of [-28, -14, 0, 14]) for (const pz of [-12, 3, 18]) b.box(x + px, z + pz, 0.4, 0.4, f * 4, f * 4 + 4, printed, "#b8ada0"); b.box(x - 7, z + 3, 24, 17, f * 4 + 4, f * 4 + 4.35, printed, "#b8ada0"); } b.box(x + 34, z - 8, 0.9, 0.9, 0, 58, metal, GOLD).box(x + 14, z - 8, 32, 0.7, 58, 60, metal, GOLD).bar([x - 6, 58, z - 8], [x - 6, 20, z - 8], 0.06, metal, DARK); },
   // What the first of them landed in: their ship on its legs, three round huts joined up, and two rows of panels (ground/buildings.js has the same from the air).
   camp(b, { x, z }) {
@@ -66,7 +69,7 @@ const BUILD = {
 const FLOORS = { homes: [paving, PAVE], farm: [paving, "#9b8f7f"], park: [grass, LAWN], garrison: [road, "#8b8674"], port: [road, "#77746f"], mine: [trodden, SOILS] };
 
 // --- Between the houses of a plot: beds with trees and bushes in a group, each group of one kind, and a few trees by themselves. `green`: 1 where it is a garden. `clear(x, z, r)`: whether there is room for r metres round a spot.
-const bench = (b, x, z, turn) => { const c = Math.cos(turn), s = Math.sin(turn); b.box(x, z, 0.95, 0.24, 0.4, 0.48, wood, "#a5774b", { turn }); for (const e of [-0.7, 0.7]) b.box(x + c * e, z + s * e, 0.06, 0.2, 0, 0.4, metal, DARK, { turn }); };
+const bench = (b, x, z, turn) => { const c = Math.cos(turn), s = Math.sin(turn); b.box(x, z, 0.95, 0.24, 0.4, 0.48, panel, "#d4d1ca", { turn }); for (const e of [-0.7, 0.7]) b.box(x + c * e, z + s * e, 0.06, 0.2, 0, 0.4, metal, DARK, { turn }); };
 const yardOf = (b, mid, at, green, clear, trees) => {
   const beds = [], own = Math.floor(5 * hash(at, 7, 64)), far = (x, z, r) => beds.every((one) => Math.hypot(one.x - x, one.z - z) > one.r + r), spot = (n, k) => { const a = hash(n, at, k) * 6.283, r = Math.sqrt(hash(n, at, k + 1)) * 49; return [mid.x + Math.cos(a) * r, mid.z + Math.sin(a) * r]; };
   for (let n = 0; n < 90 && beds.length < 8 + 5 * green; n += 1) {
@@ -124,20 +127,21 @@ export const doorShape = () => {
   return b.done();
 };
 
-export const buildCity = (city) => { const work = makeCity(city); let now; do now = work.next(); while (!now.done); return now.value; };
+export const buildCity = (city, soil) => { const work = makeCity(city, soil); let now; do now = work.next(); while (!now.done); return now.value; };
 /** The same, a plot at a time. */
-export const makeCity = function* (city) {
-  const { shape, trees, lamps } = streets(city), parts = [{ at: -1, x: 0, z: 0, shape }], lights = [], lawns = [], ways = passages(city); if (ways.many) parts.push({ at: -2, x: 0, z: 0, shape: ways.done() });
+export const makeCity = function* (city, soil = null) {
+  const clays = claysOf(soil);
+  const { shape, trees, lamps } = streets(city), parts = [{ at: -1, x: 0, z: 0, shape }], lights = [], lawns = [], shops = [], seats = [], ways = passages(city); if (ways.many) parts.push({ at: -2, x: 0, z: 0, shape: ways.done() });
   for (const { at, what } of city.plots) {
-    const b = builder(), mid = plotMiddle(at), [kind, hex] = (at === city.night && [paving, "#6b6765"]) || FLOORS[what] || [road, "#94897b"]; b.flat(hexagon(at, 0.904), 0.004, kind, hex);
+    const b = Object.assign(builder(), { clays }), mid = plotMiddle(at), [kind, hex] = (at === city.night && [paving, "#6b6765"]) || FLOORS[what] || [road, "#94897b"]; b.flat(hexagon(at, 0.904), 0.004, kind, hex);
     if (what === "homes") {
       const own = city.homes.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS * 0.75), office = city.offices.find((one) => one.at === at), clear = (x, z, r) => own.every((one) => Math.abs(one.x - x) > one.w + r || Math.abs(one.z - z) > one.d + r) && !(office && Math.abs(x - office.x) < 26 + r && Math.abs(z - office.z) < 13.2 + r); if (office) glassTower(b, office, trees);
-      for (const h of own) if (h.tower) tower(b, h, trees); else if (h.kind === "hall") hall(b, h, trees); else low(b, h, () => Math.hypot(h.x - mid.x, h.z - mid.z) < 30, trees);
+      for (const one of own) { const h = { ...one, shop: shopAt(one, mid) }; if (h.shop) shops.push(h.shop); if (h.kind === "seat") seats.push({ x: h.x, z: h.z + (h.look ? OUT : -OUT), turn: h.look ? 0 : Math.PI }); if (h.tower) tower(b, h, trees); else if (h.kind === "hall") hall(b, h, trees); else low(b, h, () => Math.hypot(h.x - mid.x, h.z - mid.z) < 30, trees); }
       const free = at === city.garden ? 24 : 0; if (free) gardenMiddle(b, mid, at, own, trees);
       if (city.estates.includes(at)) estateYard(b, mid, at, trees); else { const seat = own.find((one) => one.kind === "seat"), square = (x, z, r) => seat && Math.abs(x - seat.x) < 13 + r && Math.abs(z - (seat.z + office.z) / 2) < Math.abs(seat.z - office.z) / 2 + r; yardOf(b, mid, at, free ? 1 : 0, (x, z, r) => Math.hypot(x - mid.x, z - mid.z) > free + (free && r) && !square(x, z, r) && clear(x, z, r), trees); } // (The square before the seat of the government stays open.)
     } else BUILD[what]?.(b, mid, at, lights);
     if (what === "park") { lawns.push(mid); for (let n = 0; n < 70; n += 1) { const a = hash(n, at, 21) * 6.283, r = Math.sqrt(hash(n, at, 22)) * 53, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (Math.hypot(x - mid.x - 14, z - mid.z + 7) > 30 && !trees.some((one) => Math.hypot(one.x - x, one.z - z) < 5)) trees.push({ x, y: 0, z, r: 1.8 + 3 * hash(n, at, 23), kind: Math.floor(5 * hash(Math.round(x / 19), Math.round(z / 19), 80)) }); } }
     parts.push({ at, ...mid, shape: b.done() }); yield;
   }
-  return { parts, trees, lawns, lamps, lights };
+  return { parts, trees, lawns, lamps, lights, shops, seats };
 };

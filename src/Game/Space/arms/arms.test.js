@@ -74,6 +74,10 @@ test("people hear a shot and run out through a passage; whoever is shut in choke
   assert.equal(hurtOne(calm, 32, [0, 1]), false); assert.equal(hurtOne(calm, 90, [Math.sin(calm.turn), -Math.cos(calm.turn)]), true); assert.equal(calm.way, 1, "hit from behind, onto the front"); assert.equal(hurtOne(calm, 90), false);
   air.hit(0, 1, 500, [40, 5, 0]); while (air.domes[0].air > 0.3) air.step(1); const left = createOne({ x: 0, z: 5 }); for (let t = 0; t < 200; t += 1 / 10) { air.step(1 / 10); stepOne(left, 1 / 10, all); } assert.equal(left.health, 0); assert.equal(left.choked, true);
 });
+test("whoever strolls goes round him and round each other, and gets there", () => {
+  const ways = createWays({ x: 0, z: 0 }, () => true), rest = { air: { domes: [{ open: [] }], airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) }, ways, exits: [], dome: 0, threat: { x: 0, z: 0 }, clear: (x, z) => ({ x, z }) };
+  for (const beside of [0, 0.3, -0.4]) { const one = createOne({ x: beside, z: 12, luck: 0.5 }), others = [{ x: 0, z: 0 }]; one.waits = 0; one.field = ways.field(0, -12); let near = 99, last = 99; for (let t = 0; t < 40 && one.field; t += 1 / 30) { stepOne(one, 1 / 30, { ...rest, others }); near = Math.min(near, Math.hypot(one.x, one.z)); last = Math.hypot(one.x, one.z + 12); } assert.ok(near > 0.75, `${near} from him`); assert.ok(last < 2.5, `${last} from where they went`); }
+});
 test("a look is only a look: kept in the save, only for its own kind, and every one has its files or is built", () => {
   const c = normalizeCharacter(JSON.parse(JSON.stringify(normalizeCharacter({ possessions: [{ id: "a", name: "A", arm: "pistol", armLook: "hazard" }, { id: "b", name: "B", arm: "pistol", armLook: "gold" }, { id: "c", name: "C", arm: "rifle", armLook: "hazard" }] })))), [a, b, r] = c.possessions; assert.deepEqual([a.armLook, b.armLook, r.armLook], ["hazard", undefined, undefined]); assert.deepEqual([armLookOf(a), armLookOf(b), armLookOf(r)], ["hazard", "calibrator", "patrol"]);
   // A look that isn't open isn't his to choose, unless the weapon came with it.

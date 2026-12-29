@@ -4,6 +4,8 @@ import { DOME } from "../walk/plan.js";
 import { strideOf } from "./gait.js";
 
 export const FOLK = Object.freeze({ health: 100, stroll: 1.25, run: 4.7, hears: 90, calms: 22 });
+// From how far off somebody who strolls begins to go round another, how far to the side they pass, and how near they come at the most.
+const MEETS = 3.4, PASSES = 1.05, ROOM = 0.8;
 const CELL = 1, HALF = Math.ceil(DOME) + 2, SIDE = HALF * 2 + 1, FAR = 65535, angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 
 /** The ground under one dome in squares, and the way over it: `field(x, z)` gives how far every square is from there, on foot. `free(x, z)`: whether somebody can stand there. */
@@ -20,8 +22,14 @@ export const createWays = (dome, free) => {
     down(far, x, z) { const c = at(x, z); if (c < 0) return null; const own = far[c]; let gx = 0, gz = 0, best = own === FAR ? FAR - 1 : own; for (let r = 1; r <= 2; r += 1) for (let j = -r; j <= r; j += 1) for (let i = -r; i <= r; i += 1) { const d = at(x + i * CELL, z + j * CELL); if (d >= 0 && far[d] < best && (r === 1 || open[at(x + (i / 2) * CELL, z + (j / 2) * CELL)])) { best = far[d]; gx = i; gz = j; } } return gx || gz ? [gx, gz] : null; }, reached: (far, x, z) => { const c = at(x, z); return c >= 0 && far[c] <= 1; } };
 };
 export const createOne = ({ id, x, z, turn = 0, luck = 0.5, stays = false }) => ({ id, x, z, turn, luck, /** They have a place there, and leave it only when they are afraid. */ stays, /** Whom they talk to: { x, z }. */ talks: null, health: FOLK.health, dead: 0, way: 1, speed: 0, step: luck, seconds: luck * 40, gasps: 0, waits: 1 + luck * 5, afraid: 0, field: null, out: null, safe: false });
-/** One moment. `ways`: createWays; `air`: leak.js; `exits`: [{ way, field, x, z }] the passages of their dome; `threat`: { x, z } who shoots, `clear`: walls. */
-export const stepOne = (one, dt, { ways, air, exits, dome, threat, clear }) => {
+// Who strolls goes round others who are in the way, on the side with more room (`others`: [{ x, z }]), and slowly where they are close. Gives the way to go and how much of the pace is left.
+const roundThem = (one, want, others) => {
+  const l = Math.hypot(...want) || 1, ux = want[0] / l, uz = want[1] / l; let gx = ux, gz = uz, pace = 1;
+  for (const { x, z } of others) { const dx = x - one.x, dz = z - one.z, far = Math.hypot(dx, dz), ahead = dx * ux + dz * uz; if (far > MEETS || far < 1e-6 || ahead <= 0) continue; const off = dz * ux - dx * uz; if (Math.abs(off) > PASSES) continue; const more = (1 - Math.abs(off) / PASSES) * (1 - far / MEETS) * 3, side = off > 0.02 ? -1 : 1; gx -= uz * side * more; gz += ux * side * more; if (far < 1.3) pace = Math.min(pace, 0.45); }
+  return [[gx, gz], pace];
+};
+/** One moment. `ways`: createWays; `air`: leak.js; `exits`: [{ way, field, x, z }] the passages of their dome; `threat`: { x, z } who shoots, `clear`: walls, `others`: whoever they go round, himself among them. */
+export const stepOne = (one, dt, { ways, air, exits, dome, threat, clear, others = [] }) => {
   one.seconds += dt; if (one.health <= 0) { one.dead += dt; one.speed = 0; return; }
   const left = air.airAt(one.x, one.z), leaking = air.domes[dome].open.length > 0, breath = left < 0.55 ? (0.55 - left) / 0.35 : 0; one.gasps = Math.min(1, Math.max(0, breath)); one.health -= air.chokes(one.x, one.z, dt); if (one.health <= 0) { fall(one, 1); one.choked = true; return; }
   one.afraid = Math.max(0, one.afraid - dt); if (leaking && !one.safe) one.afraid = 5; let want = null, wish = 0; const running = FOLK.run * (0.88 + one.luck * 0.24) * (1 - one.gasps * 0.75);
@@ -34,8 +42,9 @@ export const stepOne = (one, dt, { ways, air, exits, dome, threat, clear }) => {
     else if (one.talks) { want = null; const to = angle(Math.atan2(one.talks.x - one.x, one.z - one.talks.z) - one.turn); one.turn += to * (1 - Math.exp(-dt * 5)); } else if (one.stays) { if (one.waits !== -1) { one.waits = -1; one.faces = one.turn; } one.turn += angle(one.faces - one.turn) * (1 - Math.exp(-dt * 2)); }
     else if (one.waits > 0) { one.waits -= dt; one.goal = null; } else { if (!one.field) { const near = ways.spots.filter(([x, z]) => { const d = Math.hypot(x - one.x, z - one.z); return d > 8 && d < 32; }), to = near[Math.floor(Math.random() * near.length)] || [one.x, one.z]; one.field = ways.field(...to); } want = ways.down(one.field, one.x, one.z); wish = FOLK.stroll * (0.85 + one.luck * 0.3); if (!want || ways.reached(one.field, one.x, one.z)) { one.field = null; one.waits = 3 + Math.random() * 8; want = null; } }
   }
+  if (want && wish < 2 && others.length) { const [way, pace] = roundThem(one, want, others); want = way; wish *= pace; }
   if (want) { const to = angle(Math.atan2(want[0], -want[1]) - one.turn), most = (wish > 2 ? 6 : 2.6) * dt; one.turn += Math.max(-most, Math.min(most, to * Math.min(1, dt * 8))); wish *= 1 - 0.7 * Math.min(1, Math.abs(to) / 1.6); } else wish = 0;
-  one.speed += (wish - one.speed) * (1 - Math.exp(-dt * 5)); if (one.speed < 0.02) one.speed = 0; const drag = air.pull(one.x, one.z), from = { x: one.x, z: one.z }; let to = clear(one.x + (Math.sin(one.turn) * one.speed + drag[0] * 0.5) * dt, one.z + (-Math.cos(one.turn) * one.speed + drag[1] * 0.5) * dt); to = air.stopped(from, to.x, to.z); one.x = to.x; one.z = to.z; one.step += (one.speed * dt) / strideOf(one.speed);
+  one.speed += (wish - one.speed) * (1 - Math.exp(-dt * 5)); if (one.speed < 0.02) one.speed = 0; const drag = air.pull(one.x, one.z), from = { x: one.x, z: one.z }; let to = clear(one.x + (Math.sin(one.turn) * one.speed + drag[0] * 0.5) * dt, one.z + (-Math.cos(one.turn) * one.speed + drag[1] * 0.5) * dt); if (one.speed > 0 && one.speed < 2) for (const { x, z } of others) { const dx = to.x - x, dz = to.z - z, far = Math.hypot(dx, dz); if (far < ROOM && far > 1e-4) to = clear(x + (dx / far) * ROOM, z + (dz / far) * ROOM); } to = air.stopped(from, to.x, to.z); one.x = to.x; one.z = to.z; one.step += (one.speed * dt) / strideOf(one.speed);
 };
 const away = (ways, threat, one) => { let best = ways.spots[0], far = -1; for (let n = 0; n < 24; n += 1) { const s = ways.spots[Math.floor(Math.random() * ways.spots.length)], d = threat ? Math.hypot(s[0] - threat.x, s[1] - threat.z) - 0.3 * Math.hypot(s[0] - one.x, s[1] - one.z) : Math.random(); if (d > far) { far = d; best = s; } } return ways.field(...best); };
 /** They hear a shot. */

@@ -8,6 +8,7 @@ import { createAir, LEAK } from "../arms/leak.js";
 import { createPeople } from "../arms/people.js";
 import { createSounds } from "../arms/sounds.js";
 import { createTown } from "../talk/town.js";
+import { createKeepers } from "./keepers.js";
 import { createLocks } from "./locks.js";
 import { plotMiddle } from "./plan.js";
 import { createWalker, EYE } from "./walker.js";
@@ -31,6 +32,7 @@ export const createAfoot = ({ walk, city, place, people = [], made = [], looks =
     // (Nobody is walked through. Whoever lies there is stepped over.)
     for (const one of bodies.all) { const dx = to.x - one.x, dz = to.z - one.z, far = Math.hypot(dx, dz); if (one.health > 0 && !one.awaits && far < ROOM && far > 1e-4 && Math.hypot(walker.me.x - one.x, walker.me.z - one.z) > far) { to.x = one.x + (dx / far) * ROOM; to.z = one.z + (dz / far) * ROOM; } }
     return air.stopped(walker.me, to.x, to.z); } }; let walker = null; walker = createWalker({ ...begins, solid: barred, air: locks ? locks.air : null, ground, sea, edge, gravity: pullAt(place) });
+  const keepers = walk.shops?.length ? createKeepers({ shops: walk.shops, scene: walk.town, base, city, toSun: walk.all.toSun }) : null;
   // What stops a shot: the houses and what stands between them, not the glass (arms/glass.js) and not the ground.
   const solids = []; walk.town.traverse((mesh) => { if (mesh.isMesh && mesh.castShadow && !mesh.isInstancedMesh && mesh.geometry.attributes.stuff) solids.push(mesh); }); walk.camera.near = 0.1;
   const fight = createFight({ walk, walker, clear: barred.clear, solids, sounds, city, air, people: () => bodies, tell, rocket: rules.rocket, blade: rules.blade }); let talks = null, sees = SEES, shots = 0; const head = new Vector3();
@@ -62,11 +64,11 @@ export const createAfoot = ({ walk, city, place, people = [], made = [], looks =
       const { me } = walker, { camera } = walk; if (going.length || coming.length || waits) change(); if (locks) walk.dressed(locks, locks.step(dt, me)); sees += ((talks ? TALKS : SEES) - sees) * (1 - Math.exp(-dt * 5));
       for (const one of folk) if (one.body) { one.x = one.body.x; one.z = one.body.z; }
       if (talks) { town.face(dt, me, talks); held = {}; } fight.step(dt, held, { fov: sees, tall }); if (!fight.gun) { camera.fov = sees; if (calm) { camera.position.y = me.y + EYE; camera.updateMatrixWorld(); } camera.updateProjectionMatrix(); }
-      if (!calm) walk.all.seconds.value += dt; town.follow(me); shots += 1; walk.follow(me.x, me.z, shots % (full ? 2 : 4) === 0);
+      keepers?.step(dt, me, camera); if (!calm) walk.all.seconds.value += dt; town.follow(me); shots += 1; walk.follow(me.x, me.z, shots % (full ? 2 : 4) === 0);
     },
     /** And its picture. */ draw() { walk.render(outdoors ? 1 : town.night.eye); },
     /** What he can see of himself: how much air there is where he stands, 0 to 1, and whether he has his suit on. */
     get breath() { return locks && locks.suit > 0.5 ? 1 : air.under(walker.me.x, walker.me.z) < 0 ? 1 : air.airAt(walker.me.x, walker.me.z); },
-    dispose() { sounds.dispose(); town.dispose(); fight.dispose(); },
+    dispose() { keepers?.dispose(); sounds.dispose(); town.dispose(); fight.dispose(); },
   };
 };
