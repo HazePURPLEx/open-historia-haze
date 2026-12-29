@@ -34,8 +34,7 @@ SHIPS = {
         "runeblade": dict(file="runeblade", long=90, shift=4, sign=True, tint=(0.33, 0.78, 1), paint="field", engines=[(3.5, None, 0, 1.6)]),
         "glasswing": dict(file="glasswing", long=60, turn=-90, metal=0.05, metal_most=0.12, smooth=True, silk=2.6, paint="velune", tint=(1, 0.62, 0.22), engines=[]),
         "leviathan": dict(file="leviathan", long=30, turn=-90, glow=2.6, paint="naiun", tint=(0.35, 0.75, 1), engines=[]),
-        "seraph": dict(file="seraph", long=45, turn=-90, paint="ouranth", smooth=True, metal=0.05, metal_most=0.3, tint=(0.74, 0.62, 1), engines=[]),
-        "drone": dict(file="drone", long=8, near=9000, far=900, paint="police", glow=0.8, tint=(0.25, 1, 0.4), engines=[]),
+        "seraph": dict(file="seraph", long=45, turn=-90, paint="ouranth", smooth=True, glow=0.5, metal=0.04, metal_most=0.16, tint=(0.74, 0.62, 1), engines=[]),
         "exotic": dict(file="exotic", long=200, near=34000, tint=(0.6, 0.7, 1), engines=[]),
     }.items()},
 }
@@ -61,7 +60,7 @@ def painted_anew(how, c, lit, at):
     if how == "watch":  # (White stripes over its wings, and its plates on top in gunmetal.)
         x, y, z = abs(at[..., 0]), at[..., 1], at[..., 2]; t = y + 0.55 * x; bars = ((x > 5.2) & (((t > -9.4) & (t < -7.9)) | ((t > -7.4) & (t < -6.9)))).astype(float) * (1 - np.clip(lit * 3, 0, 1)); wear = np.clip(0.55 + much / usual * 0.35, 0.5, 1.05); return mix(c, of((0.62, 0.66, 0.68), wear), bars)
     if how == "leaf": violet = np.clip((np.minimum(c[..., 0], c[..., 2]) - c[..., 1]) / (most + 1e-4) * 5 - 0.3, 0, 1); k = much / usual; out = of((0.066, 0.036, 0.019), np.minimum(k, 2.4) ** 0.8); out = mix(out, of((0.052, 0.088, 0.024), np.minimum(k, 2) ** 0.7), violet); return mix(out, of((0.62, 0.40, 0.13), np.minimum(1, k * 0.045)), (k - 9) * 0.2 * (1 - violet))
-    if how == "ouranth": k = much / usual; gold = np.clip((c[..., 0] - c[..., 2]) / (most + 1e-4) * 4 - 1.0, 0, 1); out = mix(of((0.50, 0.44, 0.54), np.clip(k, 0.4, 1.2)), of((0.74, 0.70, 0.62), np.clip(k, 0.6, 1.25)), k * 1.6 - 0.7); out = mix(out, of((0.62, 0.36, 0.085), np.clip(k * 1.3, 0.45, 1.5)), gold); return mix(out, of((0.55, 0.42, 0.95), np.clip(most * 1.6, 0.2, 1.1)), lit * 1.4)
+    if how == "ouranth": k = much / usual; gold = np.clip((c[..., 0] - c[..., 2]) / (most + 1e-4) * 4 - 1.0, 0, 1); out = mix(of((0.62, 0.52, 0.58), np.clip(k, 0.4, 1.2)), of((0.74, 0.70, 0.62), np.clip(k, 0.6, 1.25)), k * 1.6 - 0.7); out = mix(out, of((0.60, 0.37, 0.11), np.clip(k * 1.15, 0.45, 1.1)), gold); return mix(out, of((0.55, 0.42, 0.95), np.clip(most * 1.6, 0.2, 1.1)), lit * 1.4)
     if how == "rust": return mix(c, of((0.60, 0.20, 0.03), most), lit * 1.4)
     if how == "field": k = much / usual; out = of((0.058, 0.066, 0.030), np.minimum(k, 3.5) ** 1.35); return mix(out, of((0.16, 0.15, 0.13), np.minimum(k, 4) ** 0.6), (k - 1.9) * 0.9)  # (Worn to the metal where it is light.)
 key, folder, size = sys.argv[1], sys.argv[2], int(sys.argv[3]) if len(sys.argv) > 3 else 2048; S = SHIPS[key]; dice = np.random.default_rng(5)

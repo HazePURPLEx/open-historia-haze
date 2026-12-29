@@ -7,8 +7,8 @@ import build as b, cruiser as c
 from build import at, twice, works, patch, glow, flat, block, loft, pipe, emit
 from cruiser import U, engine
 b.MATS.update({"white": ((.29, .21, .16), .42, .3, 0, .14), "pale": ((.33, .245, .17), .42, .6, 0, .12), "grey": ((.19, .15, .125), .46, .2, 0, .2), "slate": ((.17, .135, .115), .44, .2, 0, .2), "dark": ((.14, .118, .10), .36, .3, 0, .25), "deep": ((.105, .09, .08), .48, .2, 0, .2),
-    "steel": ((.36, .27, .18), .38, .85, 0, .15), "bright": ((.62, .47, .27), .30, .85, 0, .08), "burnt": ((.30, .17, .10), .38, .9, 0, .2), "black": ((.03, .024, .02), .6, .3, 0, 0), "iron": ((.205, .175, .15), .40, .22, 0, .30), "lava": ((.33, .235, .19), .54, .08, 0, .25), "bronze": ((.52, .40, .235), .34, .8, 0, .10)})
-b.RIM, b.HEART, b.HAZE = [1.0, .56, .20], [1.0, .86, .55], [.52, .19, .04]; b.ROUND = 6
+    "steel": ((.36, .27, .18), .38, .85, 0, .15), "bright": ((.62, .47, .27), .30, .85, 0, .08), "burnt": ((.30, .17, .10), .38, .9, 0, .2), "black": ((.03, .024, .02), .6, .3, 0, 0), "iron": ((.30, .255, .215), .44, .22, 0, .30), "worn": ((.50, .36, .20), .38, .6, 0, .25), "lava": ((.42, .295, .23), .54, .08, 0, .25), "bronze": ((.52, .40, .235), .34, .8, 0, .10)})
+b.RIM, b.HEART, b.HAZE = [1.0, .56, .20], [1.0, .86, .55], [.52, .19, .04]; b.ROUND = 6; b.SHINES = .2
 unit = b.unit
 # At `y`: seven points of its right half, from the middle of its back over its side to the middle of its belly.
 HULL = [(-22.5, [(0, 3.3), (2.7, 3.2), (4.9, 1.9), (5.9, -.3), (5.6, -2.3), (3.6, -4.4), (0, -4.8)]), (-12, [(0, 3.5), (2.9, 3.4), (5.2, 2.1), (6.2, -.2), (5.9, -2.3), (3.9, -4.7), (0, -5.1)]), (0, [(0, 3.3), (2.8, 3.2), (5.1, 2.0), (6.1, -.2), (5.7, -2.1), (3.6, -4.2), (0, -4.5)]), (10, [(0, 3.2), (2.5, 3.0), (4.7, 1.8), (5.7, -.3), (5.3, -2.0), (3.4, -4.0), (0, -4.3)]),
@@ -23,7 +23,8 @@ def scale(f, y0, y1, tip, s0, s1, mat="iron", lift=(.05, .30), ridge=.16, th=.16
     out = np.array([q(y0, s0, lift[0]), q(y0, s1, lift[0]), q(y1, s1, mid), q(min(tip, 24.6), sm, lift[1]), q(y1, s0, mid)]); heart = out.mean(0); long = np.linalg.norm(out - heart, axis=1)[:, None]; width = np.linalg.norm(out[1] - out[0]); d = min(.07, width * .12); inner = lambda k: heart + (out - heart) * np.maximum(.5, 1 - k / long)
     low, edge_, top = inner(gap + .02) - n * th, inner(gap), inner(gap + d) + n * d * .8; r = min(ridge, width * .2); R0, R1 = (top[0] + top[1]) / 2 + n * r, (top[2] + top[4]) / 2 * .8 + top[3] * .2 + n * r * 1.15
     V = [*top, *edge_, *low, R0, R1]; F = [(0, 15, 16, 4), (15, 1, 2, 16), (4, 16, 3), (16, 2, 3), (0, 1, 15)] + [(5 + i, 5 + (i + 1) % 5, (i + 1) % 5, i) for i in range(5)] + [(10 + i, 10 + (i + 1) % 5, 5 + (i + 1) % 5, 5 + i) for i in range(5)] + [(14, 13, 12, 11, 10)]
-    emit(V, F, mat, soft=24)
+    if b.FAR: emit(V, F, mat, soft=24); return
+    emit(V, F[:5] + F[10:], mat, soft=24); emit(V, F[5:10], "worn", soft=24)
 def horn(points, r, mat="iron", flat_=.55, n=9, band=0):
     """A blade that runs to a point along a bent line; `r` its half width where it begins; `band`: how far along it wears a clasp of bronze."""
     from scipy.interpolate import CubicSpline
@@ -65,10 +66,9 @@ def beak():
     for s, a, w in ((.55, 8.5, .95), (1.5, 9.5, .95), (2.5, 11, .85), (4.6, 10, .8), (5.5, 9, .9)): horn([on(a, s) + unit(on(a, s) * (1, 0, 1) + (0, 0, .7)) * .15, on(16, s) + unit(on(16, s) * (1, 0, 1) + (0, 0, .7)) * .75, on(20.5, s * .97) + unit(on(20, s) * (1, 0, 1) + (0, 0, .7)) * .7, on(24.6, s) * (1.1, 1, 1) + (0, .4, 0)], w, "lava" if s in (1.5, 4.6) else "iron", .5, 14)
     for x, z, y0, y1 in ((3.9, .9, 14, 26.4), (4.5, -1.7, 13, 27.4), (2.9, -3.3, 14, 25.6)): horn([(x + .7, y0, z), (x + 1.0, y0 + 5, z + .1), (x * .86, y1, z - .15)], .55, "iron", .7, 14, .3)
 def spine():
-    """Down the middle of its back: a ridge of blades one behind the other, with fire between them."""
+    """Down the middle of its back: a ridge of blades one behind the other."""
     for i, y in enumerate(np.arange(-6.5, 18, 3.1)): z = on(y, 0)[2]; horn([(0, y - .6, z + .12), (0, y + 2.0, z + .62), (0, y + 4.7, on(min(y + 4.7, 24), 0)[2] + .55)], .85, "iron" if i % 2 else "lava", .55)
     horn([(0, 15, 2.95), (0, 20, 2.5), (0, 24.6, .5), (0, 28.2, -1.0)], 1.05, "iron", .7, 16); horn([(0, 16, -4.4), (0, 21, -4.1), (0, 26.6, -2.2)], .95, "iron", .7, 14)
-    for s in (-1, 1): [crack((s * 1.25, y, on(y, .45)[2] + .42), (s * 1.0, y + 2.1, on(y + 2.1, .4)[2] + .42), .09) for y in (-5.4, -1.2, 3, 7.4)]
 def crest():
     """At its back a crest like a helmet: blades swept to the rear, a mouth of fire in a V, and slits to look out of."""
     f = lambda y, s: np.array([(.35 + 2.35 * s) * np.interp(y, (-22, -17, -11, -7.2), (.75, 1, .8, .12)), y, 3.3 + np.interp(y, (-22, -18, -12, -7.2), (2.5, 3.2, 2.6, .3)) * (1 - s ** 2.2 * .96)])
@@ -91,7 +91,14 @@ def stern():
     for x, z, r in ((3.7, .9, .72), (3.7, -2.5, .72)):
         with at(x, -25.2, z): engine(r, 3.4, 8, 2)
     for y, x, z in ((11.5, 5.6, -.6), (-1, 6.1, -.3)): horn([(x, y, z), (x + 1.3, y - .5, z + .1), (x + 3.0, y - 1.5, z + .2)], .55, "lava", .8)
+def back_plate(k, s):
+    """The wall its engines stand in, `k` tenths of the way from its middle to its rim."""
+    p = on(-22.5, s); j = k / 10; return np.array([p[0] * j, -23.06 + max(0, j - .8) * 4, p[2] * j])
 def forge_mouth():
+    for a, e, many in ((0, 1, 2), (1, 2, 2), (2, 3, 2), (3, 4, 2), (4, 5, 2), (5, 6, 2)):
+        for s in (-1, 1):
+            n = len(b.made); [scale(back_plate, k, k + 1.5, k + 2.7, a + (e - a) * i / many, a + (e - a) * (i + 1) / many, "lava" if b.dice.random() < .25 else "iron", (.04, .22), .10, .12) for r, k in enumerate((3.4, 5.2, 7.0)) for i in range(many)]
+            if s < 0: b.made[n:] = [(v * (-1, 1, 1), w * (-1, 1, 1), t[:, ::-1], l, part) for v, w, t, l, part in b.made[n:]]
     with at(0, -25.8, -.8): engine(2.3, 4.6, 14, 3)
     loft([[tuple(np.array([s * p[0] * k, y, p[1] * k])) for s, p in [(1, q) for q in PTS[0]] + [(-1, q) for q in PTS[0][-2:0:-1]]][::-1] for y, k in ((-22.3, .97), (-23.0, .8))], "black", soft=20)
 
