@@ -43,7 +43,8 @@ const usualAlways = ADULTS_ONLY.split("\n").slice(1).map((line) => line.replace(
 export const alwaysUsual = (id) => usualAlways[ALWAYS_ON.findIndex((one) => one.id === id)] ?? "";
 // Two more that are the admin's to write, on the Global rules page and nowhere else ("i will add them myselfs just create the system for me to do it",
 // HazePURPLEx, 2026-12-28 17:48). Until one is written, `until` holds in its place, in the words of the Windows client 0.0.23: empty never means allowed.
-// Once it is written, the name and the admin's words stand there instead, as with the two above. The page says so, and shows `until` word for word.
+// Once it is written, the name and the admin's words stand there instead, as with the two above. `until` stands word for word in the list
+// of built-in rules, under Fate scenes (catalog.js).
 export const TO_WRITE = Object.freeze([
   { id: "people", name: "No real people.", until: "Never a real person, under their own name or another." },
   { id: "no", name: "A no is kept to.", until: "A no is kept to. Either of them can say no or stop at any time, and no power, drink, drug or order overrides it." },
