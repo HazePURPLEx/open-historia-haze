@@ -96,6 +96,20 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // The colours of the black holes (Game/Space/zoom/holeOn.js).
+  {
+    id: "2027-01-black-holes-in-colour",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Black holes change their colours",
+      items: [
+        "The gas round a black hole glows in two colours that wind into each other as it streams round and falls in, and slowly take turns.",
+        "Every black hole has its own two: fire and blue for the great one in the middle of the galaxy, sea green, gold or crimson for others.",
+        "Now and then a flare lights up in the gas, is drawn out into a long curl and cools.",
+      ],
+    }],
+  },
   // The great peoples as they look (Game/Space/races/): the Liss first.
   {
     id: "2027-01-meet-the-liss",

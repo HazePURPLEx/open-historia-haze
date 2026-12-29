@@ -4,7 +4,7 @@
 //   colours  main, second, light (the only one that glows), dark, pale: what plants and animals are recoloured to (Game/Space/life/wild/)
 //   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); through: how plainly one sees through it what hangs there; halo: the light round the sun, where the air is thin; soot: what its clouds are of, seen from near by, where that isn't water
 //   over     what hangs there: [skin, half its width in degrees, how far up, its rings or null, its tint]
-//   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours
+//   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours; ice: how much there is of the snow and ice that its cold would bring, 1 where nothing is said
 //   water    shallow, deep, and what swims on it; `bog`: terraces of pools and hummocks: how high a step is, how much of it is dry (metres), how deep the pools are (null: none); `lava`: it is lava that lies in them, between plates of crust; `ember`: the colour of that lava, dull and at its hottest, and `wide`: how much of the width that its map gives its rivers they have, 0 to 1
 //   blades   the colours of what stands on the ground like grass; woods, bushes: how many of the ordinary trees and bushes stand there, 0 to 1
 //   plants, beasts   who lives there, by lifeWild.js's keys, the commonest first
@@ -33,7 +33,7 @@ const THEMES = new Map([
     sky: { low: "#b8481c", high: "#3a1814", sun: [1, 0.74, 0.5], lit: "#a8604a", dim: "#2a1614", cover: 0.6, haze: 1, mist: 0.7, through: 1.4, halo: "#ffb070", soot: "#5a352a" },
     over: [],
     soil: { dust: "#2a201e", sand: "#40302a", rust: "#4a2218", cliff: "#1e1716", moss: "#2a201e", olive: "#40302a", leaf: "#2a201e", beach: "#120c0b", shoal: "#ff6a1a", deep: "#7a1a04" },
-    grows: { dry: "#2a201e", open: "#2a201e", thick: "#1e1716", shore: "#120c0b" }, tinge: [0.98, 0.64, 0.5], paint: ["#181110", "#2a201e", "#40302a", "#ff7a22"], sea: [1, 1, 1],
+    grows: { dry: "#2a201e", open: "#2a201e", thick: "#1e1716", shore: "#120c0b" }, tinge: [0.88, 0.54, 0.42], paint: ["#181110", "#2a201e", "#40302a", "#ff7a22"], sea: [1, 1, 1],
     water: { shallow: "#ff7a22", deep: "#7a1a04", film: "#120c0b" }, bog: { step: 5, dry: 0, deep: 1.6, lava: true },
     blades: null, woods: 0, bushes: 0,
     plants: [], beasts: [],
@@ -57,7 +57,7 @@ const THEMES = new Map([
     sky: { low: "#e2c2a6", high: "#2f78a6", sun: [1, 0.95, 0.86], lit: "#f8ece0", dim: "#8f7f80", cover: 0.45, haze: 0, mist: 0, through: 0.9, halo: "#fff0dc" },
     over: [],
     soil: { dust: "#8c5a3e", sand: "#c09070", rust: "#6e3a28", cliff: "#54362a", beach: "#d8b496", shoal: "#2fb3c4", deep: "#0b5f86" },
-    grows: null, tinge: null, paint: ["#54362a", "#9c6a4c", "#c9a284", "#6e3a28"], sea: [0.8, 1.35, 1.35],
+    grows: null, tinge: [0.84, 1.08, 1.02], ice: 0.12, paint: ["#54362a", "#9c6a4c", "#c9a284", "#6e3a28"], sea: [0.7, 1.55, 1.4],
     blades: null, woods: 1, bushes: 1,
     plants: [], beasts: [],
   })],

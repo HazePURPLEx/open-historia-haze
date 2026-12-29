@@ -16,14 +16,14 @@ export const evens = (fine) => smooth(40, 110, fine);
 export const PATCHES = Object.freeze([[7300, 1.5], [2900, 1.1], [1150, 0.8], [470, 0.4]]);
 /** The edges of a crust don't follow the slope as those of a swamp do: how much higher or lower they lie here, in metres. `ripple`: height.js. */
 export const wander = (ripple, X, Y, Z) => ripple(X / 170, Y / 170 + 3, Z / 170) * 9 + ripple(X / 37, Y / 37 + 5, Z / 37) * 3;
-/** Rivers of lava between plates of crust: how far apart the lines they follow lie, and half how wide they are, in metres. The first two are seen from far off as well. */
+/** Rivers of lava between plates of crust: how far apart the lines they follow lie, and half how wide they are, in metres. */
 export const RIVERS = Object.freeze([[5200, 42], [950, 11], [310, 4], [120, 1.3]]);
-/** In place of humps: how high a place lies over the lava beside it, before it is rounded off. `heat`: how much of the world's own map glows there, 0 to 1: there the rivers are wide, and the plates islands. `far`: takes how far off the middle of the first two rivers is, in halves of their width, one side of them under 0. */
-export const cracked = (ripple, X, Y, Z, fine, heat = 0, far = null) => {
-  let up = 5; RIVERS.forEach(([apart, narrow], n) => {
-    if (apart <= fine * 6 && !(far && n < 2)) return; const half = narrow + (apart * 0.17 - narrow) * heat, off = (ripple(X / apart + 31, Y / apart, Z / apart + 7) + 0.09 * ripple((X / apart) * 4.7, (Y / apart) * 4.7 + 9, (Z / apart) * 4.7)) * apart * 0.6;
-    if (far && n < 2) far[n] = Math.max(-60, Math.min(60, off / half)); if (apart > fine * 6) up = Math.min(up, (Math.abs(off) - half) * 0.55);
-  }); return Math.max(-3, up);
+/** In place of humps: how high a place lies over the lava beside it, before it is rounded off. `heat`: how much of the world's own map glows there, 0 to 1: there the rivers are wide, and the plates islands. */
+export const cracked = (ripple, X, Y, Z, fine, heat = 0) => {
+  let up = 5; for (const [apart, narrow] of RIVERS) {
+    const half = narrow + (apart * 0.17 - narrow) * heat; if (half < fine * 1.2) continue; // (Its bed would be all corners, or a row of holes: there it is only drawn on the ground, lines.js.)
+    const off = (ripple(X / apart + 31, Y / apart, Z / apart + 7) + 0.09 * ripple((X / apart) * 4.7, (Y / apart) * 4.7 + 9, (Z / apart) * 4.7)) * apart * 0.6; up = Math.min(up, (Math.abs(off) - half) * 0.55);
+  } return Math.max(-3, up);
 };
 /** `h`: how high the land would lie; `hump`: the sum of HUMPS there, about 0; `bog`: worldThemes.js. Gives { high, water }, the same object each time. */
 export const bogged = (h, hump, { step, dry, deep, lava = false }) => {

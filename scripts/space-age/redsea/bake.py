@@ -44,7 +44,8 @@ light = a.mean(-1); grain = light - soft(light * good, 6) / (soft(good, 6) + .05
 base = a * clean + (filled + own[..., None]) * (1 - clean)
 # (Under water lies pale sand, darker further out.)
 sand, floor = np.array([196., 158, 128]), np.array([86., 70, 62]); deep = np.clip(inn / 9, 0, 1)[..., None]; base = base * (1 - soft(under.astype(float), 1.5)[..., None]) + (sand * (1 - deep) + floor * deep) * soft(under.astype(float), 1.5)[..., None]
-base = np.clip(base, 0, 255)
+# (Redder and with more between its light and its dark than on the ball, whose light is painted on it.)
+mean = base.mean(-1, keepdims=True); base = np.where(under[..., None], base, (mean + (base - mean) * 1.12 - 128) * 1.1 + 116 + np.array([5., 0, -4])); base = np.clip(base, 0, 255)
 
 # Heights: its coasts are where they are seen, dark rock stands high, and the sea is deepest far from land.
 dark = soft(255 - filled.mean(-1), 2.5); dark = (dark - np.percentile(dark[~under], 5)) / np.ptp(np.percentile(dark[~under], [5, 97])); dark = np.clip(dark, 0, 1.2)
