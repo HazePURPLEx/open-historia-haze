@@ -37,12 +37,10 @@ def make(who,key,P,T,UVc,imgs,slot,target,light,out,size=2048,sleeve=None,meta={
     d_out=cKDTree(c[out_]).query(c,k=1)[0]; e=np.r_[F[:,:2],F[:,1:],F[:,[2,0]]]; n=len(M); A=sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(n,n)).tocsr(); A=((A+A.T)>0).astype(float).tocsr(); on=np.zeros(n); on[np.unique(F[out_])]=1; ln=np.linalg.norm(M[e[:,0]]-M[e[:,1]],axis=1).mean()
     for _ in range(int(keep_in/ln)): on=np.maximum(on,(A@on>0)*1.)
     deep=even_mask(len(M),F,((far>.028)&(o>.03)&~out_)*1.,6)>.5; lin=(on[F].all(1)|deep)&~out_; lin=tidy(M,F,lin,.0025) if lin.any() else lin; k2=out_|lin; side=out_[k2]; mc=c[k2]; mn_=nf[k2]; M,F=compact(M,F[k2])[:2]; say('outer',out_.sum(),'lining kept',(~side).sum(),'of',(~out_).sum())
-    V,I,_=thin(M,F,target); L,=simplify(V,np.zeros((len(V),2)),I,normals(V,I),np.zeros(len(V),bool),[light],wn=.006); say('thin',len(I),len(L))
+    V,I,_=thin(M,F,target); say('thin',len(I))
     nl=fnorm(V,I); d,j=cKDTree(mc).query(V[I].mean(1),k=8,workers=-1); w=((mn_[j]*nl[:,None]).sum(2)>.3)/(d+1e-4); outer=even_mask(len(V),I,(side[j]*w).sum(1)/np.maximum(w.sum(1),1e-9),1)>.5; outer=tidy(V,I,outer,.0015); outer=~tidy(V,I,~outer,.0015); say('outer side',outer.sum())
     # a new picture layout
-    at=xatlas.Atlas(); at.add_mesh(V.astype(np.float32),I.astype(np.uint32),normals(V,I).astype(np.float32)); co=xatlas.ChartOptions(); co.max_cost=6.; co.normal_deviation_weight=1.2; co.straightness_weight=3.; co.max_iterations=3; po=xatlas.PackOptions(); po.resolution=size; po.padding=6; po.bilinear=True; po.create_image=False; at.generate(co,po); src,tri,uv=at[0]; src=src.astype(int); tri=tri.astype(int); say('charts',at.chart_count,'pages',at.atlas_count,'filled',round(float(at.utilization),2),'drawn points',len(src))
-    # the light one keeps to the same corners as far as it can: each of its corners takes the place of the drawn corner there
-    first=np.zeros(len(V),int); 
+    at=xatlas.Atlas(); at.add_mesh(V.astype(np.float32),I.astype(np.uint32),normals(V,I).astype(np.float32)); co=xatlas.ChartOptions(); co.max_cost=12.; co.normal_deviation_weight=.8; co.straightness_weight=2.; co.max_iterations=3; po=xatlas.PackOptions(); po.resolution=size; po.padding=6; po.bilinear=True; po.create_image=False; at.generate(co,po); src,tri,uv=at[0]; src=src.astype(int); tri=tri.astype(int); say('charts',at.chart_count,'pages',at.atlas_count,'filled',round(float(at.utilization),2),'drawn points',len(src))
     # --- pictures
     NV=normals(V,I); lo,hit=raster(uv,tri,np.c_[NV[src],V[src]],size); ok=hit>=0; px=np.where(ok); nl_=lo[px][:,:3].astype(float); nl_/=np.linalg.norm(nl_,axis=1,keepdims=True); p_=lo[px][:,3:6].astype(float)
     RH=Rays((P,T)); fh=fnorm(P,T); best=np.full(len(p_),9.); bt=np.full(len(p_),-1); bw=np.zeros((len(p_),3))
@@ -84,16 +82,12 @@ def make(who,key,P,T,UVc,imgs,slot,target,light,out,size=2048,sleeve=None,meta={
     tn=np.zeros_like(V); on_=normals(OV,OF); tn[ou]=on_; tn[rest]=(on_[tr]*wt[...,None]).sum(1); tn/=np.maximum(np.linalg.norm(tn,axis=1,keepdims=True),1e-9)
     Bq=G.skin_faces(who)[1]; BN=normals(Bv,Bf); vv=np.unique(Bq); see=sees(Bv[vv],BN[vv],(V,I),(Bv,Bf)); vis=vv[see>.02]; tq=cKDTree(Bv[vis]); dq=np.full(len(Bv),9.); dq[vv]=tq.query(Bv[vv],workers=-1)[0]; dq[vis]=0
     far_=margin(Bv) if callable(margin) else np.full(len(Bv),margin); cov=(dq[Bq]>far_[Bq]).all(1); tuck=(dq[Bq]>.004).all(1); say('covers',cov.sum(),tuck.sum(),'of',len(cov))
-    # light: its corners among the drawn ones (the nearest chart's)
-    by=[[] for _ in V]; [by[v].append(i) for i,v in enumerate(src)]; corner={}
-    fc=fnorm(V,I); ctree=cKDTree(V[I].mean(1)); _,nr=ctree.query(V[L].mean(1),k=8); chart=np.full(len(src),-1); l=cc(sp.coo_matrix((np.ones(len(tri)*2),(np.r_[tri[:,0],tri[:,1]],np.r_[tri[:,1],tri[:,2]])),(len(src),)*2),False)[1]; tl=l[tri[:,0]]; L2=[]
-    for k,f in enumerate(L):
-        cs=[set(l[i] for i in by[v]) for v in f]; both=cs[0]&cs[1]&cs[2]; pick=next((tl[q] for q in nr[k] if tl[q] in both),next(iter(both)) if both else None); L2.append([next((i for i in by[v] if l[i]==pick),by[v][0]) for v in f])
-    L2=np.array(L2); say('light one crossing charts',sum(len({l[i] for i in f})>1 for f in L2))
+    # light: thinned from the drawn points, picture places and all, so that no triangle of it lies across two pieces of the picture
+    L2,=simplify(V[src],uv,tri,NV[src],np.zeros(len(src),bool),[light],wn=.006,wuv=.02); say('light',len(L2))
     K=Pack(); fu=np.full(len(src),-1); fl=tri.ravel(); _,fi=np.unique(fl,return_index=True); od=fl[np.sort(fi)]; fu[od]=np.arange(len(od)); I_=fu[tri]; L2=fu[L2]; vs=src[od]; U_=uv[od]; g2=np.full(len(V),-1); _,fi=np.unique(vs,return_index=True); go=vs[np.sort(fi)]; g2[go]=np.arange(len(go))
     rk=g2[rest]>=0; bh=np.c_[rest,ou[tr]][rk]; K.add('behind',g2[bh],'d16'); K.add('behindW',wq[rk].astype(np.uint8)); K.add('pos',V[go],'q16',6e-5); K.add('V',g2[vs][:,None],'d16'); K.add('uv',np.round(np.clip(U_,0,1)*32767).astype(np.int64),'d16'); K.add('I',I_,'tri'); K.add('L',L2,'tri'); K.add('tn',np.round(tn[go]*127).astype(np.int8)); si,sw=four(W[go]); K.add('si',si); K.add('sw',sw); K.add('cover',np.packbits(cov,bitorder='little')); K.add('tuck',np.packbits(tuck,bitorder='little'))
     for u in G.UNDER[who]:
         g=load(PEOPLE+f'{who}.{u}.bin'); t3=g['V'][:,0][g['I']]; uP=g['pos']; h=sees(uP,g['tn']/127.,(V,I),(Bv,Bf))<.02; h|=((uP[:,1]>1.12)&bool(bare)); K.add('u_'+u,np.packbits(h[t3].all(1),bitorder='little'))
     if bare: K.add('bare',np.packbits((Bv[Bq][...,1].mean(1)>1.12)&~cov,bitorder='little'))   # (skin that is drawn though the underwear would lie on it)
-    K.meta=dict(low=round(float(V[:,1].min()),4),fabric=meta.get('fabric','cotton'),tile=meta.get('tile',40),detail=meta.get('detail',.25),map=f'{who}.{key}.webp',colours=f'{who}.{key}-c.webp',side=1,slot=slot,**{k:v for k,v in meta.items() if k not in('fabric','tile','detail')}); nb=K.save(f'{out}{who}.{key}.bin'); say(key,len(I),'triangles',nb//1024,'KB shape',mb//1024,'KB folds',cb//1024,'KB colours')
+    K.meta=dict(low=round(float(V[:,1].min()),4),fabric=meta.get('fabric','cotton'),tile=meta.get('tile',40),detail=meta.get('detail',.25),map=f'{who}.{key}.webp',colours=f'{who}.{key}-c.webp',side=1,slot=slot,lined=1,**{k:v for k,v in meta.items() if k not in('fabric','tile','detail')}); nb=K.save(f'{out}{who}.{key}.bin'); say(key,len(I),'triangles',nb//1024,'KB shape',mb//1024,'KB folds',cb//1024,'KB colours')
     return dict(V=V,I=I,src=src,tri=tri,uv=uv,outer=outer,W=W,cov=cov)
