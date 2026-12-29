@@ -94,7 +94,8 @@ export const groundStuff = (all, look, { vertex = "", head = "", uniforms = {}, 
 };
 const PLACED = "\n{vec4 q=vec4(transformed,1.);vec3 o=normal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;o=mat3(instanceMatrix)*(normal/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz)));vFoot=(q.y-instanceMatrix[3].y)/length(instanceMatrix[1].xyz);\n#endif\nvAt=(modelMatrix*q).xyz;vOut=normalize(o);}";
 /** Loose rock, set down many times: the same stone as the ground's, broken: its edges light, its hollows dark, dusty on top, with sand against its foot. */
-export const rockStuff = (all, look, ice = false) => {
+// (`hue`: the one colour all of its rock has, as [r, g, b] round 1, or null.)
+export const rockStuff = (all, look, ice = false, hue = null) => {
   const m = new MeshStandardMaterial({ roughness: 1 });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, look, { scans }); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float edge;varying vec3 vAt,vOut;varying float vFoot,vEdge;").replace("#include <project_vertex>", `#include <project_vertex>\nvEdge=edge;${PLACED}`);
@@ -106,13 +107,13 @@ export const rockStuff = (all, look, ice = false) => {
       c=mix(c,mix(cliff,sand,.6)*1.12*mix(1.,lit,.6),.55*smoothstep(.10,.42,out_));c*=1.-.5*smoothstep(-.04,-.30,out_);
       float lies=smoothstep(.62,.92,N.y+.5*(.5-r1.y)+.2*(fine.g-.5));c=mix(c,mix(dust,sand,.6)*(.82+.25*fine.r)*r2.x,lies*(1.-.6*life)*.6);c=mix(c,mix(moss,olive,fine.r)*.55*lit,smoothstep(.55,.85,N.y*.6+fine.g*.5+(.5-r1.y)*.4+.12*vColor.g)*life*(.42+.45*vColor.g));
       // (What the wind blew up against its foot is the ground itself.)
-      vec3 heaps;vec2 blown=rocky(vAt,qx,qy,w,vec3(1.,0.,0.),vec3(0.,0.,1.),.9,0.,heaps);float foot=.8*(1.-smoothstep(.0,.20,vFoot+.30*(fine.g-.5)+.24*(r1.y-.5)));c=mix(c,mix(vec3(dot(mix(dust,sand,.6),vec3(.3,.5,.2)))*vec3(1.05,1.,.93),mix(dust,sand,.6),mix(.2,.76,step(1e-6,airy.z)))*mix(vec3(1.),vec3(.45,.50,.34),vColor.g)*(.74+.25*fine.r)*blown.x,foot);c=mix(c,vec3(dot(c,vec3(.35,.5,.15)))*vec3(1.,1.,.86),.85*life);c*=mix(.5,1.,smoothstep(.03,.24,vFoot+.10*(fine.g-.5)));diffuseColor.rgb=c;
+      vec3 heaps;vec2 blown=rocky(vAt,qx,qy,w,vec3(1.,0.,0.),vec3(0.,0.,1.),.9,0.,heaps);float foot=.8*(1.-smoothstep(.0,.20,vFoot+.30*(fine.g-.5)+.24*(r1.y-.5)));c=mix(c,mix(vec3(dot(mix(dust,sand,.6),vec3(.3,.5,.2)))*vec3(1.05,1.,.93),mix(dust,sand,.6),mix(.2,.76,step(1e-6,airy.z)))*mix(vec3(1.),vec3(.45,.50,.34),vColor.g)*(.74+.25*fine.r)*blown.x,foot);c=mix(c,vec3(dot(c,vec3(.35,.5,.15)))*vec3(1.,1.,.86),.85*life);${hue ? `c=dot(c,vec3(.35,.5,.15))*vec3(${hue.map((v) => v.toFixed(3)).join()});` : ""}c*=mix(.5,1.,smoothstep(.03,.24,vFoot+.10*(fine.g-.5)));diffuseColor.rgb=c;
       vec3 leans=(viewMatrix*vec4(-(juts*1.5+more*1.*some)*(1.-foot)-heaps*1.5*foot+vec3(0.,.6*foot,0.),0.)).xyz;`)
       .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);")
       // (Its dark side has the light that the ground round it throws back, and hardly any where that ground lies in the shadow of something high: asked three metres nearer to the Sun, so that its own shadow doesn't count.)
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n#if NUM_DIR_LIGHTS > 0\nfloat sunny=1.;\n#if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0\nsunny=mix(.12,1.,getShadow(directionalShadowMap[0],directionalLightShadows[0].shadowMapSize,directionalLightShadows[0].shadowIntensity,directionalLightShadows[0].shadowBias-.0025,directionalLightShadows[0].shadowRadius,vDirectionalShadowCoord[0]));\n#endif\nreflectedLight.indirectDiffuse+=sunny*directionalLights[0].color*sqrt(max(toSun.y,0.))*mix(vec3(dot(sand,vec3(.35,.45,.2))),sand,.35)*(.75-.45*vOut.y)*.85*BRDF_Lambert(material.diffuseColor);\n#endif")
       .replace("#include <opaque_fragment>", `${ice ? `outgoingLight*=${COLD_NIGHT};` : ""}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
-  }; m.customProgramCacheKey = () => `walk-rock${ice ? "-ice" : ""}`; return m;
+  }; m.customProgramCacheKey = () => `walk-rock${ice ? "-ice" : ""}${hue || ""}`; return m;
 };
 /** The sand that lies against a stone's foot, going over into the ground at its rim: outdoors.js drift(). Its instance colour is the world's own there, seen from far off (red under 0: none is known). */
 export const driftStuff = (all, look, ice = false) => {

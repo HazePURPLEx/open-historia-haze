@@ -9,10 +9,12 @@ import { GLADE } from "../../../runtime/space/age/gladeWorld.js";
 import { MACHINE } from "../../../runtime/space/age/machineWorld.js";
 import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
 import { RED_SEA } from "../../../runtime/space/age/redSea.js";
+import { KESSARI_HOME } from "../../../runtime/space/age/kessariHome.js";
 import { REEF } from "../../../runtime/space/age/reefWorld.js";
 import { OURANTH_HOME } from "../../../runtime/space/age/ouranthHome.js";
 import { HURN_HOME } from "../../../runtime/space/age/hurnHome.js";
 import { SPRINGS } from "../../../runtime/space/age/springsWorld.js";
+import { SULPHUR } from "../../../runtime/space/age/sulphurMoon.js";
 import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { placeAt } from "../../../runtime/space/places.js";
@@ -42,15 +44,16 @@ const SOILS = Object.freeze({
   [NOVA]: soil("#6f7040", "#8f9252", "#5a5636", "#757560", { moss: "#6d8a3c", olive: "#7f9b45", leaf: "#477236", beach: "#ead9a8", shoal: "#3fc0b8", deep: "#0d4a86" }),
   // (The silver moon of the violet giant: world/worldTypes.js VIOLET.)
   "p:r165-8:5": soil("#4d687c", "#93b2c6", "#1c3040", "#3a5264", { airless: true, ...hills("buried") }),
-  // (And those of the thunder world, the violet storm, the blue giant and the copper one.)
+  // (And those of the thunder world, the violet storm, whose moon is of sulphur, the blue giant and the copper one.)
   "p:barnards-star:5": soil("#3c4b5c", "#7a8ea2", "#18212c", "#303d4b", { airless: true, ...hills("buried") }),
-  "p:wolf-359:5": soil("#5b566a", "#a29cb6", "#252130", "#474252", { airless: true, ...hills("buried") }),
+  [SULPHUR]: Object.freeze({ ...LIVING, ...themeOf(SULPHUR).soil }),
   "p:epsilon-indi:3": soil("#a08474", "#e0c4b0", "#54403a", "#846a5e", { airless: true, ...hills("buried") }),
   "p:kapteyns-star:4": soil("#6c705f", "#a4b29f", "#4a3527", "#575a4c", { airless: true, ...hills("buried") }),
   [RED_SEA]: Object.freeze({ ...LIVING, ...themeOf(RED_SEA).soil }),
   [LILY_SEA]: Object.freeze({ ...LIVING, ...themeOf(LILY_SEA).soil }),
   [MOLTEN]: Object.freeze({ ...LIVING, ...themeOf(MOLTEN).soil }),
   [OURANTH_HOME]: Object.freeze({ ...LIVING, ...themeOf(OURANTH_HOME).soil }),
+  [KESSARI_HOME]: Object.freeze({ ...LIVING, ...themeOf(KESSARI_HOME).soil }),
   [FROZEN_SEA]: Object.freeze({ ...LIVING, ...themeOf(FROZEN_SEA).soil }),
   [REEF]: Object.freeze({ ...LIVING, ...themeOf(REEF).soil }),
   [GLADE]: Object.freeze({ ...LIVING, ...themeOf(GLADE).soil }),

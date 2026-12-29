@@ -34,7 +34,7 @@
 // two leaders' standing from the country's own sums (countrySums.js) and moves it there: it keeps none of its own.
 //
 // Pure.
-import { fleetsOver, foughtFromAbove, isAtWar, isTold } from "./space/age/aloft.js";
+import { fleetsOver, foughtFromAbove, isAtWar, isHushed, isTold } from "./space/age/aloft.js";
 import { techArms, techAtWork, techInWar } from "./techAtWork.js";
 import { statsAtWork } from "./yourStats.js";
 import { compareGameDates, diffGameDays, addGameDays, isGameDate } from "./gameDates.js";
@@ -199,16 +199,18 @@ export const strengthOf = (world, land, war, date, { lost = landLost(world, land
   const fight = withThose(normalizeFight(war.fight), fromAbove(world, war, date)), leads = leadsOf(war);
   // (While a call for peace holds, everybody on both sides puts in a step less for each: religions/kept.js.)
   const calm = calmedOn(world, war.id, date), puts = (part) => (lessHard(part, calm));
+  // (An army under a Hush can't fight: space/age/weapons.js.)
+  const fights = (force, who) => (world?.hisSpace?.age && isHushed(world, who, date) ? { ...force, size: 0 } : force);
   return [0, 1].map((side) => {
     // (What he has discovered makes his own soldiers and robots count for more, whichever side they stand beside: techAtWork.js.)
     const tech = list(fight.help).some((one) => one.side === side && one.force) ? techAtWork(world, { date }) : null, he = tech ? statsAtWork(world, { date }) : null;
     // (And so does he: all of them for the Warlord he is, and the men for how he leads them: yourStats.js.)
     const armed = (countsFor, row) => countsFor(row) * (row.force ? techInWar(tech, row.force, countsFor === staysOf) * he.ownForces * (row.force.kind === "robots" ? 1 : he.soldiers) : 1);
-    const against = list(fight.help).some((one) => one.side !== side && one.force), his = isOwn(war, side), holding = fight.aims[side].do !== "attack", lead = his ? ownArmy(fight, date, holding ? staysOf : goesOf) : armedOf(world, leads[side], date, against);
+    const against = list(fight.help).some((one) => one.side !== side && one.force), his = isOwn(war, side), holding = fight.aims[side].do !== "attack", lead = his ? ownArmy(fight, date, holding ? staysOf : goesOf) : fights(armedOf(world, leads[side], date, against), leads[side]);
     // A country attacked at home puts in half of what it has at least, and everything once a tenth of its land is gone.
     const share = puts(his ? 1 : Math.max(EFFORT[fight.aims[side].size], lost[side].lost > lost[side].of / 10 ? EFFORT.huge : fight.aims[1 - side].do === "attack" ? EFFORT.large : 0));
     const friends = fight.came.filter((one) => one.side === side && compareGameDates(one.from, date) <= 0)
-      .map((one) => ({ who: one.who, weight: weightOf(armedOf(world, one.who, date, against), puts(EFFORT[one.size]), !leads.some((who) => meet(world, land, one.who, who))) }));
+      .map((one) => ({ who: one.who, weight: weightOf(fights(armedOf(world, one.who, date, against), one.who), puts(EFFORT[one.size]), !leads.some((who) => meet(world, land, one.who, who))) }));
     const helpers = fight.help.filter((one) => one.side === side && isThere(one, date) && !(his && isHisForce(one))), helped = (countsFor) => helpers.reduce((sum, one) => sum + armed(countsFor, one) * ((one.condition ?? 100) / 100), 0);
     const ownAs = (countsFor) => weightOf(his ? ownArmy(fight, date, (row) => armed(countsFor, row)) : lead, share, !touches && !holding), beside = friends.reduce((sum, one) => sum + one.weight, 0);
     const own = ownAs(holding ? staysOf : goesOf), help = helped(holding ? staysOf : goesOf), go = ownAs(goesOf) + beside + helped(goesOf), stay = ownAs(staysOf) + beside + helped(staysOf);

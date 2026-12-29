@@ -6,9 +6,11 @@ import { NEXT_DIALS } from "./dials.js";
 import { goodsMonth, lacksMost } from "./economy.js";
 import { priceOfShip, priceOfShips } from "./fleets.js";
 import { LINES } from "./lines.js";
-import { nextUp, STEPS } from "./nextUp.js";
+import { nextUp, shortRound, STEPS } from "./nextUp.js";
 import { NOVA } from "./novaWorld.js";
 import { price } from "./priced.js";
+import { withAge } from "./record.js";
+import { runsShort } from "./runsShort.js";
 import { starOf, worldsRound } from "./stars.js";
 
 const DAY = "2040-01-01", HIM = "Zed Smith", EARLY = ["Rocketry", "Reusable Rockets", "Life Support", "Living off the Land"];
@@ -65,6 +67,12 @@ test("what goes wrong comes first: food that runs out, power, a size that is shu
   const none = nextUp(goodsMonth(far({ building: 900, ships: 900 }), DAY, HIM), HIM, DAY); assert.match(none[0].words, /gets \d+% of the food it needs/);
   const town = nextUp(world({ science: EARLY, space: { site }, money: 1e12, colonies: [colony(1, "moon", 4.9e4, "homes", "homes", "homes", "homes", "homes")] }), HIM, DAY); assert.match(town.find(({ key }) => key === "power:colony-1").words, /makes 50% of the power it needs/); assert.match(town.find(({ key }) => key === "held:colony-1").words, /can be a city once you have Titanium\. Find Orbital Works\./);
   assert.ok(town.some(({ key }) => STEPS.some((step) => key.startsWith(step.key))), "and still one step further out");
+});
+
+// The long test games, 29 December 2026: the date bar warned of food for six months, and the star's card said nothing of it for as long as a governor was there.
+test("whatever the date bar warns of round a star stands on that star's card, also where somebody governs", () => {
+  const nova = starOf(NOVA), posts = { [`s:${nova}`]: { run: "robots", since: "2020-01-01", mode: "auto", more: 0.5, may: ["build"] } }, far = world({ science: EARLY, space: { site }, money: 1e9, colonies: [colony(1, NOVA, 5000, "homes", "power", "power")], goods: { [nova]: { people: 100, building: 900, ships: 900 } } });
+  for (const its of [far, withAge(far, () => ({ posts }))]) { const warned = runsShort(its, DAY).filter(({ stars }) => stars.includes(nova)).map(({ line }) => line); assert.ok(warned.includes("people")); const said = shortRound(its, nova, DAY).map(({ line }) => line); for (const line of warned) assert.ok(said.includes(line), `${line}: ${said}`); }
 });
 
 test("whoever runs a colony grows food on poor ground too, where he lives on none that is better round that star", () => {

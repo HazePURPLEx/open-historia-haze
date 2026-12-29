@@ -85,3 +85,7 @@
 .oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-acts .oh-icon { height: 1.1rem; width: 1.1rem; }
 .oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-more { margin: 0; padding: .35rem .4rem; width: auto; }
 .oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-close { top: .5rem; }
+/* (What he did last, and taking it back, is its last line.) */
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-space-back { background: none; border: 0; margin: 0; min-width: 100%; order: 3; padding: 0; position: static; width: 0; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-space-back > span { flex: 0 1 auto; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-space-back em { display: inline; margin-left: .5rem; }
