@@ -35,5 +35,11 @@
   {"name": "quarter-garrison", "year": 2028, "from": [330, 1.7, -22], "to": [305, 4, -70], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
   {"name": "guns", "year": 2028, "from": [294, 1.7, -8], "to": [286, 2.2, -17], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
   {"name": "guns-night", "year": 2028, "from": [373, 1.7, -161], "to": [365, 2.2, -168.5], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900, "hour": 21.5},
-  {"name": "quarter-shipyard", "year": 2028, "from": [160, 1.7, -212], "to": [205, 11, -245], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900}
+  {"name": "quarter-shipyard", "year": 2028, "from": [160, 1.7, -212], "to": [205, 11, -245], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
+  {"name": "quarter-camp", "year": 2020, "from": [-8, 1.7, 52], "to": [6, 6, -8], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
+  {"name": "quarter-lander", "year": 2020, "from": [-6, 1.7, 8], "to": [14, 9, -12], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
+  {"name": "quarter-crane", "year": 2020, "from": [72, 1.7, -98], "to": [112, 14, -66], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
+  {"name": "quarter-mine", "year": 2020, "from": [-6, 1.7, -66], "to": [10, 5, -125], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
+  {"name": "quarter-pit", "year": 2020, "from": [-2, 1.7, -132], "to": [-26, 3.5, -150], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
+  {"name": "quarter-site", "year": 2020, "from": [62, 1.7, -22], "to": [108, 12, -66], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900}
 ]

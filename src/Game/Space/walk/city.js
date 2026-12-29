@@ -15,7 +15,7 @@ import { shopAt } from "./shopSpots.js";
 import { balcony, estateYard, gardenMiddle, hall, roofThings, shopFloor, tower } from "./towers.js";
 
 const { printed, panel, metal, glass, wall, paving, road, grass, lamp, water, shop, trodden, solar, paint, crop } = KIND;
-const WHITE = "#d9d7d1", PALE = ["#dcd8cf", "#cfc8ba", "#e2ded6", "#c9cdcf"], DARK = "#3a4046", STEEL = "#8d9499", GOLD = "#dfe2e4", LANE = "#7d7b78", LAWN = "#4a6b28", LEAFY = "#55762c", SOILS = "#6b4a34";
+const WHITE = "#d9d7d1", PALE = ["#dcd8cf", "#cfc8ba", "#e2ded6", "#c9cdcf"], DARK = "#3a4046", STEEL = "#8d9499", GOLD = "#dfe2e4", LANE = "#7d7b78", LAWN = "#4a6b28", LEAFY = "#55762c";
 
 // --- Houses
 const low = (b, h, open, trees) => {
@@ -58,18 +58,11 @@ const BUILD = {
   garrison(b, { x, z }, at) { for (const d of [-27, -9, 9]) block(b, x - 16, z + d, 21, 5.5, 3, { look: wall, hex: b.clays[(at + d + 27) % 4 | 0] }); b.box(x + 25, z - 9, 11, 21, 0, 9, panel, "#9aa1a6", { luck: 0.8 }); b.bar([x, 0, z + 32], [x, 26, z + 32], 0.16, metal, WHITE, { r2: 0.08 }); },
   park(b, { x, z }) { b.flat(circle(x + 14, z - 7, 24, 48), 0.09, water, "#fff").band(circle(x + 14, z - 7, 25.2, 48), circle(x + 14, z - 7, 24, 48), 0.12, printed, b.clays[2]); for (let n = 0; n < 5; n += 1) { const a = 2 + n * 0.55; b.box(x + 14 + Math.cos(a) * 29, z - 7 + Math.sin(a) * 29, 1.1, 0.28, 0.42, 0.5, panel, "#e8eaec", { turn: a + Math.PI / 2 }); } },
   air(b, { x, z }) { for (const s of [-1, 1]) b.lathe(x + s * 23, z + 1, [[0, 21], [14, 17.6], [29, 15.4], [40, 16.4], [43.5, 17.6]], printed, "#d3c8b8", { sides: 56 }).lathe(x + s * 23, z + 1, [[43.5, 17.6], [43.5, 16.8], [36, 14]], printed, "#8b8478", { sides: 56 }); block(b, x, z + 40, 35, 6, 2, {}); block(b, x, z - 36, 20, 5, 3, { look: wall, hex: b.clays[2] }); },
-  mine(b, { x, z }) { for (let n = 0; n < 5; n += 1) b.lathe(x, z, [[0.05 + n * 0.02, 48 - n * 8], [0.06 + n * 0.02, 42 - n * 8]], trodden, b.clays[n % 2 ? 3 : 0], { sides: 40 }); b.lathe(x - 14, z + 8, [[0, 17], [10, 3], [10.5, 0.1]], trodden, b.clays[0], { sides: 26 }); b.box(x + 44, z - 25, 3, 3, 0, 36, metal, GOLD).box(x + 28, z - 25, 26, 1.2, 36, 38.4, metal, GOLD); block(b, x - 48, z + 12, 5, 10, 3, { look: wall, hex: b.clays[1] }); },
-  site(b, { x, z }) { b.box(x - 7, z + 3, 24, 18, 0, 0.6, printed, "#a59a8c"); for (let f = 0; f < 3; f += 1) { for (const px of [-28, -14, 0, 14]) for (const pz of [-12, 3, 18]) b.box(x + px, z + pz, 0.4, 0.4, f * 4, f * 4 + 4, printed, "#b8ada0"); b.box(x - 7, z + 3, 24, 17, f * 4 + 4, f * 4 + 4.35, printed, "#b8ada0"); } b.box(x + 34, z - 8, 0.9, 0.9, 0, 58, metal, GOLD).box(x + 14, z - 8, 32, 0.7, 58, 60, metal, GOLD).bar([x - 6, 58, z - 8], [x - 6, 20, z - 8], 0.06, metal, DARK); },
-  // What the first of them landed in: their ship on its legs, three round huts joined up, and two rows of panels (ground/buildings.js has the same from the air).
-  camp(b, { x, z }) {
-    const sx = x + 21, sz = z - 15; b.lathe(sx, sz, [[6.4, 0.1], [6.4, 6], [9, 7.6], [22, 7], [29, 3.4], [31, 0.1]], panel, WHITE, { sides: 40 }).lathe(sx, sz, [[6.3, 0.1], [4.4, 2.6], [4.4, 2.3], [6.2, 0.1]], metal, DARK, { sides: 28 }).lathe(sx, sz, [[19, 7.4], [21, 7.2]], glass, "#5f7480", { sides: 40 });
-    for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.bar([sx + a * 4.6, 8.5, sz + c * 4.6], [sx + a * 9.4, 0.3, sz + c * 9.4], 0.32, metal, STEEL, { sides: 10 }).lathe(sx + a * 9.4, sz + c * 9.4, [[0, 1.6], [0.3, 1.4], [0.5, 0.1]], metal, DARK, { sides: 20 });
-    const huts = [[-21, -12, 11], [-18, 20, 9.5], [8, 26, 8.5]]; for (const [hx, hz, r] of huts) b.lathe(x + hx, z + hz, Array.from({ length: 13 }, (_, n) => { const a = (n / 12) * (Math.PI / 2); return [Math.sin(a) * r * 0.86, Math.cos(a) * r + 0.01]; }), panel, WHITE, { sides: 44 }).lathe(x + hx, z + hz, [[2.1, r * 0.985], [3.2, r * 0.955]], glass, "#7d97a3", { sides: 44 });
-    b.box(x - 19.5, z + 5, 1.7, 8, 0, 3.4, panel, "#c9c6bf", { r: 0.8 }).box(x - 5, z + 23, 6.5, 1.7, 0, 3.4, panel, "#c9c6bf", { r: 0.8 }); for (const pz of [12, 27]) b.quad([[x + 28, 1, z + pz + 4], [x + 42, 1, z + pz + 4], [x + 42, 5, z + pz - 3], [x + 28, 5, z + pz - 3]], solar, "#fff", { both: true }).bar([x + 35, 0, z + pz], [x + 35, 3, z + pz], 0.16, metal, STEEL);
-    for (const [cx, cz, hex] of [[-3, -4, GOLD], [2, -1, "#7d7f78"], [0, 5, "#a4553c"], [6, 4, "#7d7f78"]]) b.box(x + cx, z + cz, 1.5, 1.1, 0, 1.9, panel, hex, { luck: 0.5 });
-  },
+  // (What they dig with and what they dug: human/yards.js.)
+  mine(b, { x, z }) { block(b, x - 48, z + 12, 5, 10, 3, { look: wall, hex: b.clays[1] }); block(b, x + 49, z - 14, 4, 6.5, 2, { look: wall, hex: b.clays[2] }); },
+  site(b, { x, z }) { b.box(x - 7, z + 3, 25, 18, 0, 0.06, printed, b.clays[2]); for (let f = 0; f < 3; f += 1) b.box(x - 7, z + 3, 23.8, 16.8, f * 4 + 4, f * 4 + 4.35, printed, b.clays[2]); },
 };
-const FLOORS = { park: [grass, LAWN], garrison: [road, "#8a8782"], port: [road, "#77746f"], mine: [trodden, SOILS] };
+const FLOORS = { park: [grass, LAWN], garrison: [road, "#8a8782"], port: [road, "#77746f"] };
 
 // --- Between the houses of a plot: beds with trees and bushes in a group, each group of one kind, and a few trees by themselves. `green`: 1 where it is a garden. `clear(x, z, r)`: whether there is room for r metres round a spot.
 const bench = (b, x, z, turn) => { const c = Math.cos(turn), s = Math.sin(turn); b.box(x, z, 0.95, 0.24, 0.4, 0.48, panel, "#e8eaec", { turn }); for (const e of [-0.7, 0.7]) b.box(x + c * e, z + s * e, 0.06, 0.2, 0, 0.4, metal, DARK, { turn }); };
@@ -136,7 +129,7 @@ export const makeCity = function* (city, soil = null, theme = null) {
   const clays = claysOf(soil), paves = pavingOf(soil), dull = pavingOf(soil, 0.82), green = greensOf(theme), wheels = [];
   const { shape, trees, lamps } = streets(city, clays, paves), parts = [{ at: -1, x: 0, z: 0, shape }], lights = [], lawns = [], shops = [], seats = [], greenhouses = [], ways = passages(city); if (ways.many) parts.push({ at: -2, x: 0, z: 0, shape: ways.done() });
   for (const { at, what } of city.plots) {
-    const b = Object.assign(builder(), { clays, paves, green }), mid = plotMiddle(at), [kind, hex] = (at === city.night && [paving, "#6b6765"]) || FLOORS[what] || (what === "homes" || what === "farm" ? [paving, paves] : [road, dull]); if (city.greens?.includes(at)) greenGround(b, at); else b.flat(hexagon(at, 0.904), 0.004, kind, hex);
+    const b = Object.assign(builder(), { clays, paves, green }), mid = plotMiddle(at), [kind, hex] = (at === city.night && [paving, "#6b6765"]) || FLOORS[what] || (what === "mine" || what === "site" || what === "camp" ? [trodden, clays[0]] : null) || (what === "homes" || what === "farm" ? [paving, paves] : [road, dull]); if (city.greens?.includes(at)) greenGround(b, at); else b.flat(hexagon(at, 0.904), 0.004, kind, hex);
     if (what === "homes") {
       const own = city.homes.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS * 0.75), office = city.offices.find((one) => one.at === at), clear = (x, z, r) => own.every((one) => Math.abs(one.x - x) > one.w + r || Math.abs(one.z - z) > one.d + r) && !(office && Math.abs(x - office.x) < 26 + r && Math.abs(z - office.z) < 13.2 + r); if (office) glassTower(b, office, trees);
       for (const one of own) { const h = { ...one, shop: shopAt(one, mid) }; if (h.shop) shops.push(h.shop); if (h.kind === "seat") seats.push({ x: h.x, z: h.z + (h.look ? OUT : -OUT), turn: h.look ? 0 : Math.PI }); if (h.kind === "glasshouse") greenhouses.push({ x: h.x, z: h.z, r: h.w }); if (h.tower) tower(b, h, trees); else if (isGreenHouse(h)) greenHouse(b, h, trees); else if (h.kind === "hall") hall(b, h, trees); else low(b, h, () => Math.hypot(h.x - mid.x, h.z - mid.z) < 30, trees); }
