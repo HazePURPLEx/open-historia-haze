@@ -14,4 +14,4 @@ float middle_(int apart){int b=10000000/apart+1,t=apart*10,e=500000000/t+1;ivec3
 export const RIVERS_FAR = `{float off_=smoothstep(200.,340.,off);if(off_>0.){vec4 to_=vec4(${RIVERS.map(([apart]) => `middle_(${apart})`).join(",")}),half_=mix(${four(RIVERS.map(([, narrow]) => narrow))},${four(RIVERS.map(([apart]) => apart * 0.17))},vRill.x),px=clamp(fwidth(to_),vec4(.05),vec4(400.));
   vec4 line=smoothstep(half_+px*.8,max(half_-px*.8,vec4(0.)),abs(to_)+(mid.r+fine.g-1.)*min(half_*.35,vec4(5.)))/(1.+px/half_);float river=max(max(line.x,line.y),max(line.z,line.w))*smoothstep(.16,.05,steep)*smoothstep(.35,.75,vRill.y);
   vec2 q_=g+(mid.ba-.5)*7.+(fine.ba-.5)*1.1;float open_=smoothstep(.62,.40,wide.r*.5+mid.r*.5),gap=mix(.05,.30,open_),skin=smoothstep(gap,gap*.25,plates(q_*.19).x)*(.72+.28*fine.r);
-  lit_=mix(lit_,river*mix(max(skin,.16+.16*fine.g*mid.g+.30*open_),.58+.36*mid.r*(.5+open_),smoothstep(350.,1500.,off)),off_);}}`;
+  lit_=mix(lit_,river*mix(max(skin,.16+.16*fine.g*mid.g+.30*open_),.58+.36*mid.r*(.5+open_),smoothstep(350.,1500.,off))*mix(rafts(q_),1.,smoothstep(700.,2200.,off)),off_);}}`;
