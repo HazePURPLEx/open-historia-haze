@@ -18,6 +18,7 @@ import { whereSaid } from "../../../runtime/space/age/roads.js";
 import { drawMarks, inkOf } from "../ships/drawFleet.js";
 import { alongWay, endsAt, flightOn, glidesOf, goneBy, seenAt as seenOn, sentAtOnce } from "../ships/glide.js";
 import { fewOf, inFormation, seatOn, shareOn, wayOf } from "../ships/formation.js";
+import { sized } from "../../../runtime/interfaceSize.js";
 import { daySaid, skyOf } from "../spaceView.js";
 import { clamp, ln, outOf, REACH, smooth } from "./levels.js";
 import { weaponsSeen } from "../weapons/onMap.js";
@@ -27,6 +28,8 @@ const TAU = Math.PI * 2, INK = "191,197,203", GOLD = "214,165,75", LIT = "#f0cd8
 // (The ships are seen from as high as the ground is: levels.js SLANT.)
 // Beside a world no ship could be seen at all: a small dart stands for each, `MARK` pixels long, `APART` from the next. (Where he can press is wider than they are.)
 const MARK = 11, APART = 12;
+// How far words stay from the edges of the screen, and from its top, where the date is.
+const EDGE = 8, TOP = 72;
 const UP = 46, ARRIVES = 1.9, LEAVES = 2.4, PLAN = 1.5, GLIDE = 3;
 const hash = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -66,16 +69,18 @@ const warsOf = (world, date) => {
 // onPick({ fleet } | { fleets } | { craft } | { base }): what he pressed. onAloft({ id: place }): the fleets that are still seen on their way to where the record has them already.
 export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } = {}) => {
   const g = canvas.getContext("2d");
-  let what = null, works = [], far = [], standing = [], parked = new Map(), armedOne = "", sky = null, stars = {}, roads = { routes: [], bases: [] }, wars = { going: [], stars: [] }, plan = null, pick = "", blank = true, watches = false, ratio = 1, hits = [], boxes = [], words = [], pose = null, glide = null, flights = new Map(), clock = 0, dayAt = -Infinity, aloft = "{}", kept = new Map(), W = 1, H = 1;
+  let what = null, works = [], far = [], standing = [], parked = new Map(), armedOne = "", sky = null, stars = {}, roads = { routes: [], bases: [] }, wars = { going: [], stars: [] }, plan = null, pick = "", blank = true, watches = false, ratio = 1, hits = [], boxes = [], words = [], texts = new Map(), pose = null, glide = null, flights = new Map(), clock = 0, dayAt = -Infinity, aloft = "{}", kept = new Map(), W = 1, H = 1;
 
   // --- The pen -----------------------------------------------------------------------------------------------------------------------------------------
-  const say = (text, x, y, { size = 12.5, bold = 600, colour = `rgba(${INK},.95)`, align = "center", alpha = 1, must = false } = {}) => {
-    if (alpha < 0.03) return false; g.font = `${bold} ${size}px ${FONT}`; const w = g.measureText(text).width, left = align === "center" ? x - w / 2 : align === "right" ? x - w : x, box = [left, y - size * 0.7, left + w, y + size * 0.7];
+  const say = (text, x, y, { size = 12.5, bold = 600, colour = `rgba(${INK},.95)`, align = "center", alpha = 1, must = false, whole = false } = {}) => {
+    if (alpha < 0.03) return false; g.font = `${bold} ${size}px ${FONT}`; const w = g.measureText(text).width; if (whole) x = clamp(x, w / 2 + EDGE, Math.max(w / 2 + EDGE, W - w / 2 - EDGE)); const left = align === "center" ? x - w / 2 : align === "right" ? x - w : x, box = [left, y - size * 0.7, left + w, y + size * 0.7];
     if (!must && boxes.some((one) => box[0] < one[2] + 4 && one[0] < box[2] + 4 && box[1] < one[3] && one[1] < box[3])) return false;
     boxes.push(box); words.push(box); g.globalAlpha = alpha; g.textAlign = align; g.textBaseline = "middle"; g.lineWidth = 3; g.lineJoin = "round"; g.strokeStyle = "rgba(7,9,12,.85)"; g.strokeText(text, x, y); g.fillStyle = colour; g.fillText(text, x, y); g.globalAlpha = 1; return true;
   };
   // (The name of a fleet is pressed as the fleet itself is.)
-  const nameIt = (what, ...said) => { const seen = say(...said); if (seen) hits.push({ box: words.at(-1), what }); return seen; };
+  // (Where the words of a fleet stand is kept, for its card to keep clear of.)
+  const wrote = (id) => { const [l, t, r, b] = words.at(-1), had = texts.get(id) || [l, t, r, b]; texts.set(id, [Math.min(had[0], l), Math.min(had[1], t), Math.max(had[2], r), Math.max(had[3], b)]); return true; };
+  const nameIt = (what, ...said) => { const seen = say(...said); if (seen) { hits.push({ box: words.at(-1), what }); for (const id of what.fleet ? [what.fleet] : what.fleets || []) wrote(id); } return seen; };
   const circle = (x, y, r, colour, wide = 1.5, dash = []) => { g.strokeStyle = colour; g.lineWidth = wide; g.setLineDash(dash); g.beginPath(); g.arc(x, y, r, 0, TAU); g.stroke(); g.setLineDash([]); };
   // One of his: a small gold light, and a ring round the one he has picked.
   const light = (x, y, r, { alpha = 1, picked = false } = {}) => { for (const [wide, much] of [[4.2, 0.1], [2.8, 0.17], [1.8, 0.3]]) { g.globalAlpha = alpha * much; g.fillStyle = "#ecba62"; g.beginPath(); g.arc(x, y, r * wide, 0, TAU); g.fill(); } g.globalAlpha = alpha; g.fillStyle = "#fff3da"; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.globalAlpha = 1; if (picked) circle(x, y, r + 7, `rgba(${GOLD},${alpha})`); };
@@ -97,12 +102,12 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
   // --- One picture --------------------------------------------------------------------------------------------------------------------------------------
   // `covered`: what lies over the zoom, [[left, top, right, bottom]], so that no name is written under it.
   const draw = ({ view, W: w, H: h, seenAt, spotOf, seconds = null, covered = [], sizes = {}, weapons = [], trips = [], moving = false }) => {
-    W = w; H = h; hits = []; words = []; boxes = covered.map((one) => [...one]);
+    W = w; H = h; hits = []; words = []; texts = new Map(); boxes = covered.map((one) => [...one]);
     const next = Math.min(2, globalThis.devicePixelRatio || 1), wide = Math.round(W * next), high = Math.round(H * next); if (canvas.width !== wide || canvas.height !== high) { canvas.width = wide; canvas.height = high; blank = true; } ratio = next;
     if (!blank) { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, wide, high); blank = true; }
     if (!sky) return;
     g.setTransform(ratio, 0, 0, ratio, 0, 0); g.globalAlpha = 1; blank = false;
-    const l = ln(view.far), sun = spotOf("sun"), seen = (p) => seenAt(view, W, H, p.x, p.y), small = W < 900, still = seconds === null;
+    const l = ln(view.far), sun = spotOf("sun"), seen = (p) => seenAt(view, W, H, p.x, p.y), small = W < 900, top = sized(TOP), still = seconds === null;
     if (!sun) return;
     // (A world of a star he isn't at is that star, from here.)
     const spot = (key) => { const one = near(key); return spotOf(one) || spotOf(starOf(one) || "sun"); };
@@ -240,7 +245,8 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
     names.reverse().forEach(({ one, says, x, y, box, much, row, picked }) => {
       const look = { size: small ? 11.5 : 13, bold: 700, colour: `rgb(${inkOf(one.colour)})`, alpha: much, must: picked };
       if (row) { nameIt({ fleet: one.id }, picked && !small && says ? `${one.name}: ${says}` : one.name, x + MARK * 1.4, y, { ...look, align: "left" }); return; }
-      const under = (box ? box[3] : y) + 14, above = (box ? box[1] : y - 8) - (small ? 6 : 23), at = nameIt({ fleet: one.id }, one.name, x, under, look) ? under : nameIt({ fleet: one.id }, one.name, x, above, look) ? above : null; if (at !== null && !small && says) say(says, x, at + 19, { alpha: much * 0.9, must: picked });
+      // (Never half off the screen, nor behind the date at its top.)
+      const whole = inside({ x, y }, 0), low = (box ? box[3] : y) + 14, under = whole ? clamp(low, top, Math.max(top, H - 30)) : low, above = (box ? box[1] : y - 8) - (small ? 6 : 23), at = nameIt({ fleet: one.id }, one.name, x, under, { ...look, whole }) ? under : above >= top && nameIt({ fleet: one.id }, one.name, x, above, { ...look, whole }) ? above : null; if (at !== null && !small && says && say(says, x, at + 19, { alpha: much * 0.9, must: picked, whole })) wrote(one.id);
     });
 
     // --- What goes round each world: satellites and stations over the Earth, and his craft where they have come to.
@@ -260,7 +266,7 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
       if (pose?.id !== led.id) pose = { id: led.id, fleet: led, at: seconds };
       const seats = (led.whole ??= inFormation(led.ships)), across = seats.map((seat) => seatOn(seat, 7, 17).x), low = Math.min(...across), high = Math.max(...across), apart = Math.min(APART * 1.5, (r * 1.2) / Math.max(1, high - low)), t = still ? 1 : clamp((seconds - pose.at) / (pose.leaves ? LEAVES : ARRIVES), 0, 1), off = pose.leaves ? ease(t) * t : (1 - t) ** 3, px = x - (apart * (low + high)) / 2 + (pose.leaves ? off * W * 0.7 : -off * W * 0.7), py = y + r * 0.34 - (pose.leaves ? off * H * 0.45 : off * H * 0.16);
       const box = drawMarks(g, seats, { x: px, y: py, way: 7, up: 17, size: MARK, apart, ink: inkOf(led.colour), burn: pose.leaves || t < 1 ? 1 : 0, alpha: alpha * (pose.leaves ? 1 - Math.max(0, (t - 0.8) * 5) : 1) });
-      if (!box) light(px, py, 4, { alpha, picked: true }); else if (t >= 1) { boxes.push(box); nameIt({ fleet: led.id }, led.name, (box[0] + box[2]) / 2, Math.min(H - 40, box[3] + 16), { bold: 700, size: 14, colour: `rgb(${inkOf(led.colour)})`, alpha, must: true }); say(led.says, (box[0] + box[2]) / 2, Math.min(H - 22, box[3] + 34), { alpha, must: true }); }
+      if (!box) light(px, py, 4, { alpha, picked: true }); else if (t >= 1) { boxes.push(box); nameIt({ fleet: led.id }, led.name, (box[0] + box[2]) / 2, Math.min(H - 40, box[3] + 16), { bold: 700, size: 14, colour: `rgb(${inkOf(led.colour)})`, alpha, must: true }); if (say(led.says, (box[0] + box[2]) / 2, Math.min(H - 22, box[3] + 34), { alpha, must: true })) wrote(led.id); }
       hits.push({ x: px, y: py, r: Math.max(20, apart * (high - low) * 0.6), what: { fleet: led.id }, ships: box }); return;
     }
     all.slice(0, ROUND.length).forEach((one, n) => { const px = x + ROUND[n][0] * r, py = y + ROUND[n][1] * r, box = drawMarks(g, (one.few ??= fewOf(one.ships)), { x: px, y: py, way: 10, up: 24, size: MARK, apart: APART, ink: inkOf(one.colour), alpha }); if (!box) light(px, py, 2.6, { alpha }); else boxes.push(box); const under = (box ? box[3] : py) + 14; nameIt({ fleet: one.id }, one.name, px, under, { bold: 700, size: 13, colour: `rgb(${inkOf(one.colour)})`, alpha, must: true }); say(one.says, px, under + 19, { alpha: alpha * 0.9 }); hits.push({ x: px, y: py, r: 24, what: { fleet: one.id } }); });
@@ -313,8 +319,8 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
     press: (x, y) => { const hit = hitAt(x, y); if (hit) onPick(hit.what); return Boolean(hit); },
     // Where names were written in the last picture, [[left, top, right, bottom]], for the zoom's own to keep clear of. (Those may lie over a ship.)
     covers: () => words,
-    // Where a fleet of his is in the last picture, or null where it isn't in it. `ships`: [left, top, right, bottom] of all its ships, where they are seen one by one.
-    where: (id) => whereIn(hits, id),
+    // Where a fleet of his is in the last picture, or null where it isn't in it. `ships`: [left, top, right, bottom] of all its ships, where they are seen one by one; `name`: the same of its words.
+    where: (id) => { const at = whereIn(hits, id); return at && { ...at, name: texts.get(id) || null }; },
     // How far a fleet of his is seen to have come: { from, to, share }, also on a road that took no time (glide.js), or null where it is in port.
     onWay: (id) => { const one = sky?.fleets.find((each) => each.id === id), flight = flights.get(id), on = flight ? seenOn(flight, clock) : null, share = on ? on.share : shareOn(one?.leg, what?.date), leg = on ? on.leg : one?.leg; return one && share !== null ? { from: leg.from, to: leg.to, share } : null; },
     destroy: () => { sky = null; hits = []; boxes = []; kept.clear(); },
