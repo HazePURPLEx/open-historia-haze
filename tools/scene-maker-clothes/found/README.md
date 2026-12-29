@@ -12,7 +12,7 @@ Needs `requirements.txt` one folder up, and `xatlas`. Run in an empty folder, no
 
 The second set, Shadow Rogue, whose model was one body in six closed pieces: `rogue_1_read.py model.glb`, `rogue_2_thin.py`, `rogue_3_boots.py`, `rogue_4_body.py`, then `rogue_5_make.py` with `top`, `bottom`, `shoes` and `over`.
 
-The third, Moonlit Ribbon Couture, one body with a pleated skirt: `ribbon_1_cut.py model.glb` (tells top and skirt apart), `ribbon_2_hem.py` (cuts them along smooth lines), `ribbon_3_fit.py`, `ribbon_4_close.py` (thin cloth that lies on her, a clean back, the waistband closed), `ribbon_5_sheet.py` (the skirt as one sheet of cloth), then `ribbon_6_make.py` with `top` and `bottom`.
+The third, Moonlit Ribbon Couture, one body with a pleated skirt: `ribbon_1_cut.py model.glb` (tells top and skirt apart), `ribbon_2_hem.py` (cuts them along smooth lines), `ribbon_3_fit.py`, `ribbon_4_close.py` (thin cloth that lies on her, a clean back, the waistband closed), `ribbon_5_sheet.py narrow` (the skirt as one sheet of cloth, no wider at the sides than her arms leave room for), then `ribbon_6_make.py` with `top` and `bottom`.
 
 Steps 1 to 5 are particular to a garment only in their numbers. `make.py` and `fitv.py` are for any garment.
 
@@ -34,6 +34,7 @@ What went wrong and what mended it:
 - The back of a flare keeps a little of the thigh's bone, so that it hangs when the knee bends.
 - A torn hem or waistband is cut off along one smooth line, with the edge turned in.
 - Which side is the outer one is asked of the part of the body it lies on (`facing`): under an arm a sleeve's cloth looked like the lining of the ribs.
+- A skirt that stands out more than about 23 cm to the side at the height of the hands swallows a whole hand at every step. Look at one full step from the side.
 - A pleated skirt of double, folded cloth tore through itself on a chair. `ribbon_5_sheet.py` makes it anew as one sheet with pleats; the model is then only the source of its picture (`sheet` in `make.py`).
 - A wide skirt's bones follow the share the thighs have at that height, or the thighs come through it when sitting.
 - A top under a skirt is cut a little below the waistband, or a full waist shows a gap.
