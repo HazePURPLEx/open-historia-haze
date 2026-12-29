@@ -95,17 +95,21 @@ const LIT = [-.62, .34, .71].map((v) => v / Math.hypot(.62, .34, .71));
 
 export const createGlobe = (canvas) => {
   const gl = canvas.getContext("webgl2", { alpha: true, premultipliedAlpha: true, antialias: false, powerPreference: "high-performance" }); if (!gl) throw new Error("no WebGL 2");
-  const made = (type, text) => { const one = gl.createShader(type); gl.shaderSource(one, text); gl.compileShader(one); if (!gl.getShaderParameter(one, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(one) || "a shader failed"); return one; };
+  const made = (type, text) => { const one = gl.createShader(type); gl.shaderSource(one, text); gl.compileShader(one); return one; };
   const vertex = made(gl.VERTEX_SHADER, VERTEX), MAPS = ["heights", "rivers", "clouds", "base"]; gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  // (Asked for first and used later: whoever asks how it went, or draws with it, before the graphics card has it ready makes the whole game wait. `ready` below says when that is.)
+  const beside = gl.getExtension("KHR_parallel_shader_compile"), begun = new Map(), begin = (odd) => { if (!begun.has(odd)) { const parts = oddParts(odd), program = gl.createProgram(), own = made(gl.FRAGMENT_SHADER, fragmentOf(parts)); gl.attachShader(program, vertex); gl.attachShader(program, own); gl.bindAttribLocation(program, 0, "at"); gl.linkProgram(program); begun.set(odd, { parts, program, own }); } return begun.get(odd); };
   const programOf = (odd) => {
-    const parts = oddParts(odd), program = gl.createProgram(); gl.attachShader(program, vertex); gl.attachShader(program, made(gl.FRAGMENT_SHADER, fragmentOf(parts))); gl.bindAttribLocation(program, 0, "at"); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "a shader failed");
+    const { parts, program, own } = begin(odd); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || gl.getShaderInfoLog(own) || "a shader failed");
     gl.useProgram(program); [...MAPS, "lamps", "bands"].forEach((name, n) => gl.uniform1i(gl.getUniformLocation(program, name), n));
     return { program, reach: parts.reach, spot: Object.fromEntries([...PLAIN, "size", "middle", "SUN", "before", "veilColour", "seaTint", "grows", "tinge", "towns", "townCount", "pits", "pitCount", "lamped"].map((name) => [name, gl.getUniformLocation(program, name)])) };
   };
   // (One for every world, and one more for each exotic kind once one of it is looked at: exoticGl.js.)
-  const programs = new Map([[0, programOf(0)]]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  const programs = new Map(); begin(0); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   let merc = 0, lamps = null, bands = null; const worn = [];
   return {
+    // Whether a world of that kind can be drawn at once.
+    ready: (odd = 0) => programs.has(odd) || !beside || Boolean(gl.getProgramParameter(begin(odd).program, beside.COMPLETION_STATUS_KHR)),
     // The maps of one world (worldMaps.js).
     wear: (maps) => {
       MAPS.forEach((name, n) => {
