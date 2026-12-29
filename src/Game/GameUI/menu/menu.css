@@ -66,6 +66,8 @@
 .oh-clear:has(.oh-flat):not(.oh-space-on) :is([data-oh-clear], .oh-menu-button, .oh-flat .oh-flat-zoom, .oh-flat .oh-flat-where nav, .oh-flat .oh-flat-top .oh-flat-watch) { background: #10141ad9; border-radius: 1.4rem; }
 .oh-clear:has(.oh-flat):not(.oh-space-on) .oh-menu-button { padding-right: 1rem; }
 .oh-clear:has(.oh-flat):not(.oh-space-on) [data-oh-clear] { padding: 0 .4rem; }
+/* Up in space a bright world can lie behind the date: it keeps its dark ground there too. */
+.oh-clear.oh-space-on [data-oh-clear] { background: #10141ad9; border-radius: 10px; padding: 0 .4rem; }
 .oh-clear:has(.oh-flat):not(.oh-space-on) .oh-flat .oh-flat-zoom { padding: 0 .5rem; }
 .oh-clear:has(.oh-flat):not(.oh-space-on) .oh-flat .oh-flat-where nav { padding: .2rem .8rem; width: fit-content; }
 .oh-clear:has(.oh-flat):not(.oh-space-on) .oh-flat .oh-flat-top .oh-flat-watch { padding: .2rem .8rem; }

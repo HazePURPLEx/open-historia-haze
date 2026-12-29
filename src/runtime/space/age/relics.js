@@ -88,6 +88,8 @@ const digging = (world, date) => { const seen = new Map(); for (const one of col
 const every = (world) => Math.floor(ruleNumber(world, "g-relics-months"));
 /** The day the next is dug up on a world, or "" where nobody digs. */
 export const nextRelic = (world, place, date) => { const one = digging(world, date).find((each) => each.place === place), each = every(world); if (!one || !each) return ""; let at = first(addGameDays(first(date), 32)); while ((months(at) - months(one.since)) % each) at = first(addGameDays(at, 32)); return at; };
+// (Given to the Ordin, governments.js, and not sold.)
+const broughtBack = ({ others }, id) => (others?.ordin?.rule?.deeds || []).some((deed) => deed.relic === id);
 export const relicsPart = Object.freeze({
   key: "relics",
   nextDay: (age, from) => (age.colonies.some((one) => isFar(starOf(one?.place))) ? first(addGameDays(first(from), 32)) : ""),
@@ -100,7 +102,7 @@ export const relicsPart = Object.freeze({
   },
   moved: (was, now) => {
     const named = (id) => relicsOf({ hisSpace: { age: { relics: { [id]: { on: id.split("#")[1] } } } } })[0]?.name || "", rows = Object.keys(now.charts).filter((star) => !was.charts[star]).map((star) => `A star chart bought: relics round ${starNamed(star)?.name}`);
-    for (const [id, one] of Object.entries(was.relics)) { const has = now.relics[id]; if (!has) rows.push(`${named(id)}, sold`); else if ((has.home || "") !== (one.home || "")) rows.push(has.home ? `${named(id)}, put on show` : `${named(id)}, put away`); }
+    for (const [id, one] of Object.entries(was.relics)) { const has = now.relics[id]; if (!has) rows.push(broughtBack(now, id) ? `${named(id)}, brought back to the Ordin` : `${named(id)}, sold`); else if ((has.home || "") !== (one.home || "")) rows.push(has.home ? `${named(id)}, put on show` : `${named(id)}, put away`); }
     return rows;
   },
 });

@@ -16,6 +16,7 @@ import { powerOf, starAt } from "./economy.js";
 import { regionName, regionsOf } from "./galaxy.js";
 import { governorAt, holderOfPost, sectorPost, starPost } from "./governed.js";
 import { barsOf, stageOfWorld, WORLD_STAGES } from "./green.js";
+import { POWERS } from "./others.js";
 import { ageOf } from "./record.js";
 import { GOODS_SAID, monthsSaid, runsShort } from "./runsShort.js";
 import { coloniesOf, STAGES, stageOf } from "./standing.js";
@@ -96,11 +97,13 @@ export const reportsOf = (before, after, { from = "", to = "", ofAge = [] } = {}
   const kept = rows.slice(0, AWAY.reports).map(({ size: _size, ...row }) => row), rest = rows.slice(AWAY.reports), left = rest.length;
   return [...kept, ...(left ? [{ key: "", name: number(left, "other place", "other places"), says: rest.some(({ bad }) => bad) ? "report something wrong as well" : left === 1 ? "has nothing wrong" : "have nothing wrong", more: "", go: { level: 4 } }] : []), ...elsewhere(ofAge)];
 };
-// What is of no place, a line for each: what he found, and what the countries did.
+// What is of no place, a line for each: what he found, what the countries did, and what came about among each people that isn't from the Earth (governments.js, throneHurn.js), the newest first.
 const some = (all, most = 3) => (all.length > most ? `${all.slice(0, most).join(", ")} and ${all.length - most} more` : all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0]);
 const elsewhere = (rows) => {
   const found = rows.filter(({ what }) => what === "found").map(({ id }) => id), countries = [...new Set(rows.filter(({ what }) => what === "country").map(({ id }) => id))];
+  const news = new Map(); for (const { what, id, says } of rows) if (["rule", "hurn"].includes(what) && POWERS[id]) news.set(id, [says, ...(news.get(id) || [])]);
   return [
+    ...[...news].map(([id, [last, ...rest]]) => ({ key: "", name: POWERS[id].name, says: `send news: ${last}`, more: rest.slice(0, 2).map((one) => `${one}.`).join(" "), go: { people: id } })),
     ...(found.length ? [{ key: "", name: "Your research", says: `has found ${some(found.reverse())}`, more: "", go: { page: "research" } }] : []),
     ...(countries.length ? [{ key: "", name: "The Earth's countries", says: `came further in space: ${some(countries)}`, more: "", go: { page: "countries" } }] : []),
   ];
