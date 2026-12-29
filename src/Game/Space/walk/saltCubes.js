@@ -26,7 +26,7 @@ const cubeStuff = (all, level) => {
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying float vTone;varying vec3 vAt,vHere;uniform float level;uniform sampler2D grain;${SKY}${FAR}`)
       .replace("#include <color_fragment>", `float deep_=max(0.,level-vAt.y),cloud_=texture2D(grain,vHere.xz*.7+vHere.y*.9).r;vec3 to_=normalize(vAt-cameraPosition);diffuseColor.rgb=mix(vec3(.80,.77,.75),vec3(.95,.935,.92),smoothstep(.35,.65,cloud_))*vTone;
         // (Just over the brine it is stained by it.)
-        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.,.74,.74),.7*smoothstep(.05,.0,vAt.y-level));diffuseColor.rgb*=exp(-vec3(.15,1.57,.94)*deep_*1.15);`)
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(1.,.74,.74),.7*smoothstep(.05,.0,vAt.y-level));diffuseColor.rgb*=exp(-vec3(.26,1.36,.80)*deep_*1.15);`)
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular*=step(level,vAt.y);reflectedLight.indirectSpecular*=step(level,vAt.y);")
       .replace("#include <opaque_fragment>", `outgoingLight+=diffuseColor.rgb*sunTint*(mix(.60,1.15,step(vAt.y,level))*exp(-max(toSun.y,0.)*3.)*smoothstep(-.06,.10,toSun.y))*(.7+.9*pow(max(dot(to_,toSun),0.),3.));outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
   }; m.customProgramCacheKey = () => "salt-cubes"; return m;

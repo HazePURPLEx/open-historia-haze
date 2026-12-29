@@ -65,7 +65,7 @@ export const BRINE = `{float px=max(max(length(gx),length(gy)),1e-4),up_=smooths
   // Hills of old salt, in layers, weathered brown.
   float wall_=hill_*smoothstep(.06,.24,steep+.08*(mid.r-.5));its=mix(its,mix(vec3(.50,.39,.35),vec3(.84,.78,.74),smoothstep(.38,.62,bands*.7+net3.r*.3))*(.75+.5*fine.r),max(wall_*.85,hill_*.35));
   // Under brine: clear, so the salt shows pale through a hand of it; what is alive in it takes the green and the blue away, the more the deeper it is.
-  if(deep_>0.){float path=lies_*(1./cos_+1.15);its=its*exp(-vec3(.15,1.57,.94)*path)+mix(vec3(.245,.050,.100),vec3(.155,.034,.066),smoothstep(.4,2.6,deep_))*(1.-exp(-vec3(.5,.7,.7)*max(0.,path-.35)));own_lean*=.5;
+  if(deep_>0.){float path=lies_*(1./cos_+1.15);its=its*exp(-vec3(.26,1.36,.80)*path)+mix(vec3(.245,.056,.112),vec3(.155,.038,.074),smoothstep(.4,2.6,deep_))*(1.-exp(-vec3(.5,.7,.7)*max(0.,path-.35)));own_lean*=.5;
     }
   its*=mix(1.,.90+.2*fine.r,dry_);
   // What the picture from space has there.

@@ -29,11 +29,11 @@ def part(rows):
     # Every shore the brine ever had is still there, as a line round it: cream, white and rose by turns.
     up = np.maximum(0, level); rings = up * 7 + torn * .25; k = rings - np.floor(rings); turn = h3(np.floor(rings).astype(np.int64)[..., None] * np.array([1, 3, 7])); far = np.exp(-up * 1.5)
     land = lay(np.broadcast_to(np.float32([.80, .77, .72]), p.shape), [.93, .91, .88], ss(.35, .65, f3(p * 9 + 7, 5) + torn * .5)); land = lay(land, [.80, .52, .47], np.minimum(1, far * 1.5) * (.12 + .80 * turn) * ss(0, .2, k)); land = lay(land, [.70, .33, .32], .75 * np.exp(-up * 9))
-    land = lay(land, [.62, .50, .45], .55 * ss(.53, .68, f3(p * 5 + 20, 6) + fine * .3) * (1 - far * .6)); land = land * (.60 * (.86 + .5 * fine + .35 * torn) * (.9 + .16 * ss(0, .16, k)))[..., None]
+    land = lay(land, [.62, .50, .45], .55 * ss(.53, .68, f3(p * 5 + 20, 6) + fine * .3) * (1 - far * .6)); land = land * (.72 * (.90 + .22 * fine + .28 * torn) * (.9 + .16 * ss(0, .16, k)))[..., None]
     # (Under the brine: what little of the ground a map still shows there.)
     deep = lay(np.broadcast_to(np.float32([.56, .19, .21]), p.shape), [.30, .055, .085], ss(.1, 1.1, wet)); col = np.where((level < 0)[..., None], deep, land)
-    # Heights: the plain hardly rises over the brine; far from it stand hills of old salt.
-    hills = ss(.75, 1.7, up + torn * .8) * (260 + 1500 * np.maximum(0, f3(p * 17 + 30, 6) - .38)); high = np.where(level < 0, SEA - 8 - 190 * np.minimum(1.3, wet), SEA + 8 + 90 * np.minimum(1, up) + hills); return col, high, np.where(level < 0, .5, 1.5)
+    # Heights: the plain hardly rises over the brine (but evenly, or every shore shows the squares of this map); far from it stand hills of old salt.
+    hills = ss(.75, 1.7, up + torn * .8) * (260 + 1500 * np.maximum(0, f3(p * 17 + 30, 6) - .38)); high = np.where(level < 0, SEA - 230 * np.minimum(1.1, wet), SEA + 60 * np.minimum(1, up) + 40 * np.minimum(1, up * 5) + hills); return col, high, np.where(level < 0, .5, 1.5)
 with Pool() as crew: all_ = crew.map(part, [np.arange(n, n + ROWS) for n in range(0, H, ROWS)])
 col, high, at = (np.concatenate([one[n] for one in all_]) for n in range(3)); out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 code = np.clip(np.round((high + 8000) / 8), 0, 4095).astype(int); save = lambda name, rows, **how: Image.fromarray(np.stack(rows, -1).round().clip(0, 255).astype(np.uint8)).save(f"{out}/{name}.webp", method=6, **how)

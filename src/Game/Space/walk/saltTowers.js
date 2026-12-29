@@ -7,9 +7,9 @@ import { ripple } from "../open/height.js";
 import { FAR, SKY } from "./air.js";
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), smooth = (from, to, v) => { const t = Math.max(0, Math.min(1, (v - from) / (to - from))); return t * t * (3 - 2 * t); };
-/** How many shapes there are; how far off a tower is drawn whole and plainer, counted in its own half width; how far off the great and the small ones are seen at all, in metres. */
-export const SHAPES = 6, FULL = 9, SOME = 34, SEEN = [9000, 1500];
-const NETS = [[150, 64], [56, 26], [20, 11]], ROOMS = [26, 150, 1500], SUNK = 0.02;
+/** How many shapes there are; how far off a tower is drawn whole, plainer, and very plain, counted in its own half width; how far off the great and the small ones are seen at all, in metres. */
+export const SHAPES = 6, FULL = 7, SOME = 24, LEAST = 75, SEEN = [9000, 1500];
+const NETS = [[150, 64], [46, 22], [16, 9], [9, 5]], ROOMS = [26, 150, 700, 1500], SUNK = 0.02;
 /** One tower, one wide across half and one high: from its foot up its walls and over its top. `hollow` of a point: how deep it lies in a groove, 0 to 1. */
 const build = (seed, [round, up]) => {
   const at = [], hollow = [], index = [], n = (x, y, z, f, s) => ripple(x * f + s * 7.1, y * f + s * 3.3, z * f + s), row = round + 1;
@@ -70,7 +70,7 @@ export const createTowers = (all, heights) => {
       for (const row of made) for (const mesh of row) mesh.count = 0; const put = new Matrix4(), all_ = [];
       rows.forEach((row, n) => { for (const one of row) { const off = Math.hypot(one.x - x, one.z - z); if (off < SEEN[n]) all_.push([off / one.wide, off / SEEN[n], one]); } }); all_.sort((a, b) => a[0] - b[0]);
       // (What is about to go out of sight sinks into the brine first.)
-      for (const [far, share, one] of all_) { const level = far < FULL ? 0 : far < SOME ? 1 : 2, mesh = made[one.kind].slice(level).find((it) => it.count < it.instanceMatrix.count); if (!mesh) continue; put.copy(one.put); const k = 1 - smooth(0.85, 1, share); if (k < 1) for (let i = 4; i < 7; i += 1) put.elements[i] *= k; mesh.setMatrixAt(mesh.count, put); mesh.count += 1; }
+      for (const [far, share, one] of all_) { const level = far < FULL ? 0 : far < SOME ? 1 : far < LEAST ? 2 : 3, mesh = made[one.kind].slice(level).find((it) => it.count < it.instanceMatrix.count); if (!mesh) continue; put.copy(one.put); const k = 1 - smooth(0.85, 1, share); if (k < 1) for (let i = 4; i < 7; i += 1) put.elements[i] *= k; mesh.setMatrixAt(mesh.count, put); mesh.count += 1; }
       for (const row of made) for (const mesh of row) mesh.instanceMatrix.needsUpdate = true; return true;
     },
     /** How high over the ground a tower stands at x, z; and where somebody `r` across can be who wants to be at x, z. */
