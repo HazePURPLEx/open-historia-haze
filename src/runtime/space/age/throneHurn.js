@@ -1,7 +1,7 @@
 /*! Open Historia — the five houses of the Hurn and the throne they share © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Five houses share one throne, and whoever sits on it stands while houses with more than half of all warships stand by them. When that is no longer so, a rival says so ahead,
 // and on that day the two meet in the ring. He can back either side: his own warships count for it, a house he gives Cruisers to comes nearer to it and is stronger for good,
-// and two houses whose quarrel he ends owe him. Whoever loses the throne lives on, and those with a house go back to it.
+// and two houses whose quarrel he ends owe him. Whoever loses the throne lives on, and those from a house go back to it, which holds it against the next.
 //
 // How a throne is counted, and what is kept of it: rule.js. The numbers are his to change: rules/numbers.js SPACE_OTHERS, "o-hurn-…". Nothing here happens before he has met
 // them. Nothing is told to the AI. Pure.
@@ -13,9 +13,9 @@ import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { leanOf, marksOf, rivalOf, ruleOf, THRONE, throneOf, throwOf, withRule, withVoiceMark, yearDay, yearsBy } from "./rule.js";
 
 export const HURN = "hurn";
-const house = (id, name, head = "") => Object.freeze({ id, name, head });
-/** The houses; `head`: whoever leads it, where one can be shown. */
-export const HOUSES = Object.freeze([house("dhorn", "House Dhorn", "Drovhan"), house("varr", "House Varr", "Yskarra"), house("ovrane", "House Ovrane", "Tharsika"), house("keld", "House Keld"), house("durrow", "House Durrow")]);
+const house = (id, name, head = "", ships = 15) => Object.freeze({ id, name, head, ships });
+/** The houses; `head`: whoever leads it, where one can be shown; `ships`: the fewest warships it begins with. Dhorn and Varr are the two largest. */
+export const HOUSES = Object.freeze([house("dhorn", "House Dhorn", "Drovhan", 20), house("varr", "House Varr", "Yskarra", 20), house("ovrane", "House Ovrane", "Tharsika"), house("keld", "House Keld"), house("durrow", "House Durrow")]);
 const FIRST = "Vharenne", ROW = "hurn", houseOf = (id) => HOUSES.find((one) => one.id === id), n = (world, id) => ruleNumber(world, `o-hurn-${id}`), list = (value) => (Array.isArray(value) ? value : []);
 /** Whoever has the throne, by the voice they come from ("" for the one who has no house). */
 export const nameOnThrone = (who) => houseOf(who)?.head || FIRST;
@@ -36,7 +36,7 @@ export const quarrelsOn = (world, date) => {
 };
 // What a house and the throne have had to do with each other, year by year since it was won: each year fades a little in the next.
 const dealings = (world, met, since, id, date) => { const stays = 1 - Math.min(100, n(world, "calm")) / 100, last = yearsBy(met, date); let sum = 0; for (let year = 1; year <= last; year += 1) sum = yearDay(met, year) <= since ? 0 : sum * stays + (throwOf(HURN, met, id, year) * 2 - 1) * n(world, "swing"); return Math.round(sum); };
-const shipsOf = (world, met, id) => 14 + Math.floor(throwOf(HURN, met, "ships", id) * 10) + (ruleOf(world, HURN).ships?.[id] || 0);
+const shipsOf = (world, met, id) => houseOf(id).ships + Math.floor(throwOf(HURN, met, "ships", id) * 4) + (ruleOf(world, HURN).ships?.[id] || 0);
 
 // --- As it stands ------------------------------------------------------------------------------------------------------------------------------------------------------------
 /** His own warships that count for the side he backs. */
@@ -88,8 +88,10 @@ const thought = (world, kind, worth, date) => (worth && months(world, "crowned-y
 const inTheRing = (world, now, date) => {
   const { by } = now.claim, rival = houseOf(by), won = throwOf(HURN, now.met, "ring", date) * 100 < n(world, "ring"), backed = now.side === by ? "rival" : now.side === THRONE ? THRONE : "", pleased = backed && (backed === "rival") === won;
   let next;
-  if (won) next = withRule(world, HURN, () => ({ who: by, since: date, claim: undefined, marks: undefined, side: backed === "rival" ? THRONE : undefined, fell: [...now.fell, { who: now.who, on: date, ...(backed === "rival" ? { his: true } : {}) }] }));
-  else { next = withRule(world, HURN, () => ({ claim: undefined })); for (const one of HOUSES) next = withVoiceMark(next, HURN, one.id, "ring", n(world, one.id === by ? "beaten" : "spoke"), date, months(world, "remembers")); }
+  if (won) {
+    next = withRule(world, HURN, () => ({ who: by, since: date, claim: undefined, marks: undefined, side: backed === "rival" ? THRONE : undefined, fell: [...now.fell, { who: now.who, on: date, ...(backed === "rival" ? { his: true } : {}) }] }));
+    if (now.who) next = withVoiceMark(next, HURN, now.who, "lost", -n(world, "grudge"), date, months(world, "remembers"));
+  } else { next = withRule(world, HURN, () => ({ claim: undefined })); for (const one of HOUSES) next = withVoiceMark(next, HURN, one.id, "ring", n(world, one.id === by ? "beaten" : "spoke"), date, months(world, "remembers")); }
   if (backed) next = thought(next, pleased ? "crowned" : "against", pleased ? n(world, "crowned") : -n(world, "against"), date);
   return { world: next, says: won ? `${rival.head} of ${rival.name} beat ${now.name} in the ring, and has the throne of the Hurn. ${now.name} lives` : `${now.name} beat ${rival.head} of ${rival.name} in the ring, and keeps the throne of the Hurn` };
 };

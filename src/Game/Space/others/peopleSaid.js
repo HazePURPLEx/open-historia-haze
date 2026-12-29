@@ -10,7 +10,7 @@ export const VOICE_WHY = Object.freeze({
   all: "What the Liss think of you", gift: "Your present to her",
   trade: "She cares about trade, and you trade with them", young: "She cares about young peoples, and you help or trade with one", living: "She cares about living worlds, and you made one green", peace: "She cares about peace, and you let their ship watch",
   "young-no": "She cares about young peoples, and one fought itself over what you brought", "living-no": "She cares about living worlds, and you destroyed a world", "peace-no": "She cares about peace, and you raised your guns or destroyed a world",
-  start: "What a house owes the throne", wants: "Tharsika wants the throne", theirs: "One of their own has the throne", dealings: "What went on between them and the throne", ships: "Cruisers you gave them for it", "ships-against": "Cruisers you gave them against it",
+  start: "What a house owes the throne", wants: "Tharsika wants the throne", theirs: "One of their own has the throne", lost: "One of their own lost the throne", dealings: "What went on between them and the throne", ships: "Cruisers you gave them for it", "ships-against": "Cruisers you gave them against it",
   settled: "You ended a quarrel of theirs", "settled-against": "You ended a quarrel of theirs, and stand against the throne", ring: "The last fight for the throne",
 });
 export const CARES = Object.freeze({ trade: "Trade with the Liss wins her.", young: "Helping or trading with a young people wins her.", living: "A world you made green wins her, a destroyed one loses her.", peace: "Letting their ship watch won her. Raised guns or a destroyed world lose her.", "": "She goes by what they all think of you." });

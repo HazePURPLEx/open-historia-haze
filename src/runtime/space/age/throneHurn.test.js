@@ -5,7 +5,7 @@ import { addGameDays } from "../../gameDates.js";
 import { settleSpace } from "../program.js";
 import { moodOf, monthsOn, withKnown } from "./others.js";
 import { ageOf } from "./record.js";
-import { THRONE, throneOf, votesOf } from "./rule.js";
+import { THRONE, throneOf, votesOf, withRule } from "./rule.js";
 import { HOUSES, hurnPart, quarrelsOn, spareCruisers, throneOn, withCruisersFor, withQuarrelEnded, withSide } from "./throneHurn.js";
 
 const DAY = "2060-01-01", HIM = "Zed Smith", when = (date) => ({ date, round: 1 });
@@ -37,6 +37,12 @@ test("his Cruisers win houses for Tharsika; she says so a year ahead, and then t
   const fought = run(warned, "2061-01-01", 365), then = throneOn(fought, "2062-01-01"); assert.equal(then.name, "Tharsika"); assert.equal(then.claim, null); assert.equal(then.side, THRONE); assert.deepEqual(then.fell, [{ who: "", on: "2062-01-01", his: true }]); assert.equal(moodOf(fought, "hurn", "2062-01-01").mood, 70); assert.equal(voice(fought, "ovrane", "2062-01-01").stands, true); assert.ok(!then.backs.includes("ovrane"));
   const kept = run(run({ ...now, builtInRules: JSON.stringify({ "o-hurn-swing": "", "o-hurn-quarrel": "", "o-hurn-ring": "0" }) }, DAY, 366), "2061-01-01", 365); assert.equal(throneOn(kept, "2062-01-01").name, "Vharenne"); assert.equal(moodOf(kept, "hurn", "2062-01-01").mood, 40);
   const back = withCruisersFor(withSide(warned, THRONE, when("2061-06-01")).world, "varr", 10, when("2061-06-01")).world, calmed = run(back, "2061-06-01", 214); assert.equal(rule(calmed).claim, undefined); assert.match(ageOf(calmed).told.at(-1).says, /stand by Vharenne again/);
+});
+
+test("Dhorn and Varr are the two largest, and a house whose head lost the throne stands against the next", () => {
+  for (let game = 0; game < 40; game += 1) { const on = addGameDays(DAY, game * 31), many = (id) => throneOn(withKnown(world(), "hurn", "met", on), on).voices.find((one) => one.id === id).weight; assert.ok(Math.min(many("dhorn"), many("varr")) > Math.max(many("ovrane"), many("keld"), many("durrow"))); }
+  const on = met(0, still), lost = withRule(on, "hurn", () => ({ who: "varr", since: DAY, claim: { by: "ovrane", on: DAY, due: "2061-01-01" }, marks: ["dhorn", "keld", "durrow"].map((voice) => ({ voice, kind: "ships-against", worth: -30, on: DAY, till: "2070-01-01" })) })), end = hurnPart.onDay({ ...lost, builtInRules: JSON.stringify({ "o-hurn-swing": "", "o-hurn-quarrel": "", "o-hurn-ring": "100" }) }, "2061-01-01").world;
+  assert.equal(throneOn(end, "2061-01-01").name, "Tharsika"); assert.deepEqual(voice(end, "varr", "2061-01-01").reasons.map(({ kind, worth }) => [kind, worth]), [["start", 57], ["lost", -30]]);
 });
 
 test("a quarrel he ends brings both houses to his side, and is over", () => {
