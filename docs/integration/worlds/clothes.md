@@ -9,6 +9,7 @@ Branches `worlds/clothes` (the first set), `worlds/clothes-rogue` (from it, the 
 | Moonlit Ribbon Couture (white top with ribbon `ribbontop`, pleated skirt `ribbonskirt`) | finished, in a pull request of its own |
 | Denim set (jacket `denimjacket`, pleated skirt `denimskirt`) | finished, in a pull request of its own |
 | Cobalt Siren (blue swimsuit `sirensuit`) | finished, in a pull request of its own |
+| Evening dress (black, with silver chains, `chaindress`) | finished, in a pull request of its own; the owner is asked before it is joined |
 | Gothic Chainmail | needs the model with its colours |
 
 New in the Editor's files, each switched on by a word in the garment's own file (`meta`), so that nothing else changes:
@@ -72,3 +73,14 @@ Still weak or not looked at for Crimson Eclipse:
 How somebody walks (`src/Game/Space/arms/gait.js`) is the main team's. Still odd there: in flat shoes the back foot tips up to 113 degrees for a moment as it leaves the ground (seen in trainers with leggings). What the clothes did to it is mended: the back of the flares hangs instead of swinging out stiffly with the shin.
 
 To go on from here: run the five `crimson_` steps, or copy them with new numbers for the next set. Look at every set standing (four builds), sitting, arms up, walking from three sides, and with other garments under and over it.
+
+The evening dress (`chaindress`, slot onepiece), `evening_1` to `evening_3` in `found/`:
+- The model is a top and a skirt. Here they are one garment: the top's chains hang down over the skirt, and the Editor cuts off a top at a skirt's waistband.
+- Changed from the model: its back ended at the waist and goes up to just over where a bra lies, because our bodies have no skin there; its two straps ended in the air and are one ribbon round the back of the neck; the skirt is a little longer for its width.
+- `shorts` counts for a dress too now, not only for a skirt (`#cover`, `people.js`).
+- `make.py`: `sink` may be a function (the inner side of the cloth lies 6.5 mm deeper, but not the strands), and `stands` says how far off her the cloth stands before its inner side is kept away from the edges too.
+- The licence is what the owner saw where it was picked (CC0); we have no picture as proof.
+
+Still weak for the evening dress:
+- on a very stout body a few strands under the bust lie half in the cloth; sitting, the strands on the thighs lie stiff;
+- not seen on a real graphics card, in the built game, or with other people's hands on it.
