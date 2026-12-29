@@ -36,6 +36,12 @@ python3 borrow.py make woman-28-white-121 his-file.glb     # /tmp/borrow/<key>/<
 | `brows` | `left` and `right` (of the picture: `right` is the left half, counted from the middle outwards): the end of a brow that hair covered, drawn on. Places along it: how far out, how high, half how broad |
 | `over` | `true`: a lock lies over an eye, so the head is set straight by the marks that can be seen |
 | `hidden` | Lines round what does not belong to the face inside the cut (a mark, the pads of glasses): it is taken out, and the skin round it closes over the place |
+| `balls` | `true`: the irises are modelled as hollows, which go wrong when another woman gets her eyes: a smooth ball lies between the lids instead, with the same picture on it |
+| `marks` | Lines round what is only painted on the skin (a rest of glasses): it takes the colour of the skin round it, the shape stays |
+| `shut` | `{"up": [[x, y], …], "low": […]}`: parted lips are closed. The edge of the upper and of the lower lip, from corner to corner; the teeth go |
+| `alone` | `true`: hair the colour of skin: only what lies inside the cut is hers |
+| `lashes` | `true`: long modelled lashes are laid on the skin |
+| `lips` | `[red, green, blue]`: what colour a loud lipstick becomes; its light and dark stay |
 | `under` | `true`: glasses or loose locks stand clear of the face, and the skin behind them is used |
 | `other` | Whose skull, ears and neck, if not Hanna's |
 | `triangles` | How many the face may keep, 110,000 if not set |
