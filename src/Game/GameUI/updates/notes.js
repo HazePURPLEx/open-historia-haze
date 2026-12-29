@@ -53,7 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // One theme for each world: the sea of giant lilies (docs/integration/worlds/sea-world.md).
+  // One theme for each world: the sea of giant lilies (docs/integration/worlds/).
   {
     id: "2027-01-lily-sea",
     kind: "minor",
