@@ -21,6 +21,7 @@ let store;
 before(async () => {
   ({ httpServer } = await import("./server.js"));
   store = await import("./libraryStore.js");
+  store.createScenario({ id: "home", name: "Home" });
   base = `http://127.0.0.1:${process.env.PORT}`;
 });
 
@@ -36,8 +37,8 @@ const send = (gameId, method, body) => fetch(route(gameId), {
 });
 
 test("a kept turn is stored with its own game while another is open, and goes when removed", async () => {
-  const kept = store.createGame({ id: "where-the-skip-ran", name: "Where the skip ran" }).game.id;
-  const other = store.createGame({ id: "opened-meanwhile", name: "Opened meanwhile", setActive: true }).game.id;
+  const kept = store.createGame({ id: "where-the-skip-ran", scenarioId: "home", name: "Where the skip ran" }).game.id;
+  const other = store.createGame({ id: "opened-meanwhile", scenarioId: "home", name: "Opened meanwhile", setActive: true }).game.id;
   assert.equal(store.getGameCatalog().activeGameId, other);
 
   assert.equal(await (await send(kept, "GET")).json(), null, "none until one is kept");
@@ -56,8 +57,8 @@ test("a kept turn is stored with its own game while another is open, and goes wh
 });
 
 test("a kept turn is refused for another game or a game that is not there", async () => {
-  const kept = store.createGame({ id: "kept-here", name: "Kept here" }).game.id;
-  const other = store.createGame({ id: "elsewhere", name: "Elsewhere" }).game.id;
+  const kept = store.createGame({ id: "kept-here", scenarioId: "home", name: "Kept here" }).game.id;
+  const other = store.createGame({ id: "elsewhere", scenarioId: "home", name: "Elsewhere" }).game.id;
   assert.equal((await send(other, "PUT", { version: 1, campaignId: kept })).status, 400);
   assert.equal((await send("no-such-game", "PUT", { version: 1, campaignId: "no-such-game" })).status, 400);
   assert.equal((await send("no-such-game", "GET")).status, 404);
@@ -65,7 +66,7 @@ test("a kept turn is refused for another game or a game that is not there", asyn
 });
 
 test("a copy of a game does not inherit its kept turn", async () => {
-  const kept = store.createGame({ id: "the-original", name: "The original" }).game.id;
+  const kept = store.createGame({ id: "the-original", scenarioId: "home", name: "The original" }).game.id;
   assert.equal((await send(kept, "PUT", { version: 1, campaignId: kept })).status, 200);
   const copy = store.createGame({ name: "The copy", seedGameId: kept }).game.id;
   assert.equal(await (await send(copy, "GET")).json(), null);
