@@ -29,8 +29,8 @@ function View({ scene, still, narrow, own }) {
   return <div>
     <div style={{ aspectRatio: narrow ? "4 / 3" : "1280 / 560", border: `1px solid ${own.line}`, borderRadius: own.radius === "999px" ? "22px" : own.radius, overflow: "hidden", position: "relative" }}>
       <img alt={SEEN[scene]} src={`${base}space-age/three-worlds/${scene}-day.webp`} style={fill} />
-      <img alt="" src={`${base}space-age/three-worlds/${scene}-night.webp`} style={{ ...fill, clipPath: `inset(0 0 0 ${100 - night}%)`, transition: moves === "none" ? "none" : `clip-path ${moves}` }} />
-      <div aria-hidden="true" style={{ background: own.bright, height: "100%", left: `${100 - night}%`, position: "absolute", top: 0, transition: moves === "none" ? "none" : `left ${moves}`, width: "2px" }} />
+      <img alt="" src={`${base}space-age/three-worlds/${scene}-night.webp`} style={{ ...fill, clipPath: `inset(0 ${100 - night}% 0 0)`, transition: moves === "none" ? "none" : `clip-path ${moves}` }} />
+      <div aria-hidden="true" style={{ background: own.bright, height: "100%", left: `${night}%`, position: "absolute", top: 0, transition: moves === "none" ? "none" : `left ${moves}`, width: "2px" }} />
     </div>
     <label style={{ alignItems: "center", color: own.soft, display: "flex", fontSize: "0.95rem", fontWeight: 600, gap: "0.8rem", marginTop: "0.6rem" }}>
       <span>Day</span><input aria-label="From day to night" type="range" min="0" max="100" value={night} onChange={(event) => { setHis(true); setNight(Number(event.target.value)); }} style={{ accentColor: own.bright, flex: 1, minHeight: "2rem" }} /><span>Night</span>
