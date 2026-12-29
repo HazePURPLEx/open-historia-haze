@@ -4,7 +4,8 @@
 import { DataArrayTexture, DataUtils, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, RGBAFormat, RGFormat, UnsignedByteType } from "three";
 
 /** The rooms there are, in the order they lie upon each other. */
-export const ROOMS = Object.freeze(["living", "kitchen", "bedroom", "study"]);
+export const ROOMS = Object.freeze(["living", "kitchen", "bedroom", "study", "office", "office_meeting"]);
+const HOMES = ROOMS.filter((name) => !name.startsWith("office")).length, OFFICES = ROOMS.length - HOMES;
 const FROM = `${import.meta.env?.BASE_URL || "/"}space-age/rooms/`, SIDE = 768, EYES = 3;
 const pile = (data, side) => { const fine = data instanceof Uint16Array, map = new DataArrayTexture(data, side, side, data.length / (side * side * (data instanceof Uint16Array ? 2 : 4))); map.format = fine ? RGFormat : RGBAFormat; map.type = fine ? HalfFloatType : UnsignedByteType; map.magFilter = LinearFilter; map.minFilter = LinearMipmapLinearFilter; map.generateMipmaps = true; map.anisotropy = 4; map.needsUpdate = true; return map; };
 /** What every material with windows hangs on: the same for all. `roomSkins`: its colours, and what its lamps throw on them; `roomDepths`: how deep in the room a dot lies, and what the day throws on it. */
@@ -24,7 +25,7 @@ export const homeRoomsReady = () => {
   return coming;
 };
 
-// p: where on the opening, big: the room's size, d: the way he looks (right, up, in). Needs `dice`, `indoors` and `lamps`. A room is as high as one upstairs: on the ground floor it lies a little over the street.
+// `work`: 1 behind the glass of a tower and of the government, where people work; 0 in a home. p: where on the opening, big: the room's size, d: the way he looks (right, up, in). Needs `dice`, `indoors` and `lamps`. A room is as high as one upstairs: on the ground floor it lies a little over the street.
 // A dot of a picture is where the line from an eye before the window to that point of the room goes through the window; so a straight look is a straight line on it, along which z / (e + z) grows evenly (z: how deep in the room, e: how far before the window the eye stands, both in depths of the room).
 // The three stand where scripts/space-age/rooms/made.py has them: before the middle, and to the left and right of it half as far from the window. The left one sees whatever looks to the right by .34 or more, and so on.
 export const HOME = `uniform highp sampler2DArray roomSkins,roomDepths;uniform float furnished;
@@ -34,8 +35,8 @@ float eyeSees(float n,float which,vec2 o,vec2 v,float t,float z,int many,out vec
 for(int k=1;k<=many;k++){float s=float(k)/float(many),g=s*m-textureLod(roomDepths,vec3(o+along*s,which),0.).r;if(g<0.)behind=false;else if(!behind){float lo=a,hi=s,over=g;for(int i=0;i<6;i++){float c=(lo+hi)*.5,q=c*m-textureLod(roomDepths,vec3(o+along*c,which),0.).r;if(q>=0.){hi=c;over=q;}else lo=c;}
 ivec3 on=ivec3(clamp((o+along*hi)*${SIDE}.-.5,vec2(0.),vec2(${SIDE - 2}.)),int(which));vec4 d=vec4(texelFetch(roomDepths,on,0).r,texelFetch(roomDepths,on+ivec3(1,0,0),0).r,texelFetch(roomDepths,on+ivec3(0,1,0),0).r,texelFetch(roomDepths,on+ivec3(1,1,0),0).r);if(over<.045&&max(max(d.x,d.y),max(d.z,d.w))-min(min(d.x,d.y),min(d.z,d.w))<.03){b=hi;found=true;break;}if(edge<0.&&over<.045)edge=hi;behind=true;}a=s;}
 at=clamp(o+along*b,.002,.998);if(!found&&!behind)found=abs(m-textureLod(roomDepths,vec3(at,which),0.).r)<.03;if(!found&&edge>=0.)at=clamp(o+along*edge,.002,.998);return found?1.:edge>=0.?.5:0.;}
-vec3 home(vec2 p,vec3 big,vec3 d,float luck){float on=max(step(.62,fract(luck*23.3)),lamps*step(.40,luck)*2.),own=fract(luck*37.1),hang=fract(luck*47.3);vec3 glow=vec3(.30,.27,.22)*indoors+vec3(.46,.31,.18)*on;if(furnished<.5)return glow;
-float which=min(floor(fract(luck*11.73)*${ROOMS.length}.),${ROOMS.length - 1}.)*${EYES}.,turned=step(.5,fract(luck*71.9));vec3 size=vec3(big.x,3.4,big.z);p.y-=big.y>3.5?.42:0.;vec2 o=p/size.xy;vec3 v=d/size;if(turned>.5){o.x=1.-o.x;v.x=-v.x;}v=mix(v,vec3(1e-4),step(abs(v),vec3(1e-4)));
+vec3 home(vec2 p,vec3 big,vec3 d,float luck,float work){float on=max(step(.62,fract(luck*23.3)),lamps*step(.40,luck)*2.),own=fract(luck*37.1),hang=work>.5?.5:fract(luck*47.3);vec3 glow=vec3(.30,.27,.22)*indoors+vec3(.46,.31,.18)*on;if(furnished<.5)return glow;
+float many_=work>.5?${OFFICES}.:${HOMES}.,which=(work*${HOMES}.+min(floor(fract(luck*11.73)*many_),many_-1.))*${EYES}.,turned=step(.5,fract(luck*71.9));vec3 size=vec3(big.x,3.4,big.z);p.y-=big.y>3.5?.42:0.;vec2 o=p/size.xy;vec3 v=d/size;if(turned>.5){o.x=1.-o.x;v.x=-v.x;}v=mix(v,vec3(1e-4),step(abs(v),vec3(1e-4)));
 vec2 wall=((step(0.,v.xy)-o)/v.xy);float t=min(min(wall.x,wall.y),1./max(v.z,1e-3)),z=min(1.,t*v.z);
 // (From the eye that sees it best; what is hidden from that one, from the next; and what none of them saw is in the shade of what hides it.)
 float slant=v.x/max(v.z,1e-3),first=abs(slant)<.34?0.:slant>0.?1.:2.,next=first>.5?0.:slant>0.?1.:2.;vec2 gx=dFdx(o)*.8,gy=dFdy(o)*.8,at;int many=max(length(gx),length(gy))>.012?20:44;float dim=1.,n=first,how=eyeSees(n,which,o,v.xy,t,z,many,at);
