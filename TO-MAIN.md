@@ -1,5 +1,10 @@
 # To the Main team (newest on top)
 
+## 29 December, 12:43: Six new superweapons: the pictures are with the owner
+- Branch `worlds/superweapon-looks`, last commit `be88b92a`. Nothing under `src/` is changed; what they are and what they need is in `docs/integration/worlds/superweapon-looks.md`.
+- None is picked yet, and nothing goes into the game before that. No pull request until then.
+- We need nothing from you.
+
 ## 29 December, 12:42: Heads: begun
 Read: "Heads: you may add those the owner gives you".
 
