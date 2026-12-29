@@ -16,6 +16,7 @@ You can spend an ordinary evening with your partner, a friend or your crew: sit 
 ## Things the plan didn't say (for the list of the version)
 - How close somebody must be: sitting down with anybody who can stand you; a dance or a hug with a friend or somebody fond of you; a kiss with a partner, or somebody as good as one. Somebody cold towards you sits down and no more. Said on the screen when they say no.
 - Family can dance and hug, and there is no Kiss button.
+- On a walk, a woman who is yours by your records is drawn as a woman whatever her name is (one was drawn as a man).
 - With a man, the picture has the two sitting or standing; there are no dance, hug or kiss moves for two men yet, so those buttons aren't shown.
 - By day an evening counts as seven o'clock. Time stands still during it.
 - A date is ticked off once something was done or said. Leaving at once leaves it in the week.
@@ -31,3 +32,8 @@ One request for each thing he says, as in a talk on a walk; sitting, dancing, a 
 ## Open
 - Station people, and alien partners and children, are later steps.
 - On a walk in the park the evening has no picture of its own: they stand before you, and "Sit down together" goes to the bar.
+
+## Tried
+- In the built game, with a pretend AI: the bar on Mars with a girlfriend (every button, one thing said), "Go to my place", a date from the week ticked off, an evening with a male friend.
+- On a scratch page with the game's own screens, not on foot in the game: a gunner in the mess, a girlfriend at home and in the park of a colony.
+- Not tried by hand: The Net, the phone, Nova Prime. Their buttons call the same thing.
