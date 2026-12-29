@@ -46,7 +46,7 @@ const KINDS = [
 ];
 // A plant that stands on the ground, from its middle outwards: leaves all through it, the lowest at the earth. 1 high.
 const mound = (seed, many, size) => cards(Array.from({ length: many }, (_, n) => { const y = hash(n, seed, 1) ** 1.2, a = hash(n, seed, 2) * 6.283, k = Math.sqrt(1 - y * y * 0.85) * 0.78 * Math.sqrt(hash(n, seed, 3)); return { at: new Vector3(Math.cos(a) * k, size * 0.5 + y * (1 - size), Math.sin(a) * k), size, turn: turned(n, seed + 40) }; }), new Vector3(0, 0.1, 0));
-const ball = (seed, many, size) => cards(Array.from({ length: many }, (_, n) => { const y = hash(n, seed, 1) * 2 - 1, a = hash(n, seed, 2) * 6.283, r = 0.55 + 0.4 * hash(n, seed, 3), k = Math.sqrt(1 - y * y) * r; return { at: new Vector3(Math.cos(a) * k, y * r * 0.85, Math.sin(a) * k), size, turn: turned(n, seed + 40) }; }), new Vector3(0, -0.2, 0));
+export const ball = (seed, many, size) => cards(Array.from({ length: many }, (_, n) => { const y = hash(n, seed, 1) * 2 - 1, a = hash(n, seed, 2) * 6.283, r = 0.55 + 0.4 * hash(n, seed, 3), k = Math.sqrt(1 - y * y) * r; return { at: new Vector3(Math.cos(a) * k, y * r * 0.85, Math.sin(a) * k), size, turn: turned(n, seed + 40) }; }), new Vector3(0, -0.2, 0));
 
 // Bark: ridges that run up the tree with dark clefts between them; on a pale one dark lines that lie across.
 const BARK = 45, barkStuff = (all) => createStuff(all, { extra: { key: "bark", kinds: `else if(k==${BARK}.){float a=texture2D(grain,vec2(q.x*3.4,q.y*.42)).r,f=texture2D(grain,vec2(q.x*9.+.3,q.y*1.5)).g,ridge=smoothstep(.30,.66,a*.6+f*.4),pale=smoothstep(.45,.6,vTint.g);float marks=smoothstep(.60,.68,texture2D(grain,vec2(q.x*.35,q.y*3.1)).r);c*=mix(.34+1.05*ridge,.92+.16*f-.72*marks,pale);c*=.86+.3*mid.r;lean.x+=(f-.5)*mix(1.3,.2,pale)*close;rough_=.95;bump_=.7;}` } });
@@ -70,10 +70,12 @@ export const slim = (id) => 0.72 + 0.75 * hash(id, 6, 77) ** 1.4;
 export const createBroad = () => [grow(3, 11, 0.34, { up: 0.3, long: 0.92, wide: 1.9, thick: 0.08 }), grow(9, 11, 0.33, { up: 0.4, long: 0.86, wide: 2, thick: 0.075 }), grow(6, 12, 0.34, { up: 0.24, long: 0.96, wide: 1.9, thick: 0.085 })];
 /** Trees for open ground: three whole ones, a ball of leaves for those far off, a bush, and what leaves are drawn with. */
 export const createTreeShapes = (all) => { const map = spray(), leafy = leafStuff(all, map, { key: "leaves", toned: true }), bark = barkStuff(all), whole = [grow(1, 7, 0.27), grow(2, 7, 0.29), grow(5, 8, 0.25)], far = ball(6, 15, 0.52), bush = ball(4, 34, 0.32), sprig = mound(9, 64, 0.22); return { leafy, bark, whole, far, bush, sprig, dispose() { for (const one of [leafy, bark, map, far, bush, sprig, ...whole.flatMap((kind) => [kind.wood, kind.leaves])]) one.dispose(); } }; };
+/** The trunk of a tree far off, 1 high. */
+export const trunk = () => builder().bar([0, -0.1, 0], [0, 1, 0], 0.075, BARK, "#5e5349", { sides: 6, r2: 0.045 }).done();
 /** `trees`: [{ x, y, z, r, bush, kind }], `kind` one of KINDS by its number; `forest`: those out on the land, `y` the ground they stand on. `near(x, z, reach)`: where he is now. The trees round him are whole ones, the rest are balls of leaves. */
 export const createGreen = (all, { trees, forest = [], theme = null }) => {
   const map = spray(theme?.blades), leafy = leafStuff(all, map, { key: "leaves", toned: true }), bark = barkStuff(all), kinds = KINDS.map(({ how }) => grow(...how)), ROOM = 900;
-  const full = [...trees.filter((one) => !one.bush), ...forest.map((one) => ({ ...one, wild: true }))].map((one, id) => ({ ...one, id })), town = full.filter((one) => !one.wild).length, post = builder().bar([0, -0.1, 0], [0, 1, 0], 0.075, BARK, "#5e5349", { sides: 6, r2: 0.045 }).done();
+  const full = [...trees.filter((one) => !one.bush), ...forest.map((one) => ({ ...one, wild: true }))].map((one, id) => ({ ...one, id })), town = full.filter((one) => !one.wild).length, post = trunk();
   const made = kinds.map((kind) => ({ wood: many(kind.wood, bark, ROOM, { plain: true }), leaves: many(kind.leaves, leafy, ROOM) })), rest = many(ball(3, 90, 0.27), leafy, town), posts = many(post, bark, town, { plain: true }), wild = many(ball(6, 15, 0.52), leafy, full.length - town, { shade: false, tone: 0.8 }), bushes = many(ball(4, 34, 0.32), leafy, trees.length - town, { shade: false });
   bushes.fill(trees.filter((one) => one.bush).map((one) => ({ ...one, y: one.y + one.r * 0.55 })));
   const all_ = [...made.flatMap((one) => [one.wood, one.leaves]), rest, posts, wild, bushes].map((one) => one.mesh);
