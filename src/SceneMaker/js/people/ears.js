@@ -26,7 +26,7 @@ const fitted = (E, H, P) => {
   });
   return { ...E, at, nor, was: undefined };
 };
-/** `data`: a head as mixShape gives it; `S`: the shared mesh; `H`: where the ears go on it (shared.<who>.ears.bin); `E`: the ears (<head>.ears.bin); `own`: they are this head's own, and stay as they are on it. Gives the same head with these ears, and `ears`: what `earsOn` needs for the pictures. `skull`: the head as it was, for hair and hats: they lie on it as if its ears were as small as anybody's. */
+/** `data`: a head as mixShape gives it; `S`: the shared mesh; `H`: where the ears go on it (shared.<who>.ears.bin); `E`: the ears (<head>.ears.bin); `own`: they are this head's own, and stay as they are on it. Gives the same head with these ears, and `ears`: what `earsOn` needs for the pictures. `skull`: the head as it was, for hair and hats: they lie on it as if its ears were as small as anybody's (`far`: which of the corners after those are ear, 0, and not the skin round it). */
 export const withEars = (S, H, data, E, own = false) => {
   const m = S.place.length, corner = S.corner ??= (() => { const c = new Int32Array(S.at.length / 3).fill(-1); S.I.forEach((i, t) => { if (!(H.gone[(t / 3 | 0) >> 3] >> ((t / 3 | 0) & 7) & 1)) c[S.place[i]] = i; }); return c; })();
   const P = new Float32Array(S.at.length); for (let i = 0; i < m; i++) for (let c = 0; c < 3; c++) P[S.place[i] * 3 + c] = data.pos[i * 3 + c];
@@ -56,7 +56,7 @@ export const withEars = (S, H, data, E, own = false) => {
   pos.set(hem.pos, all * 3); nor.set(hem.nor, all * 3); hem.uv.forEach((i, j) => { uv[(all + j) * 2] = uv[(m + i) * 2]; uv[(all + j) * 2 + 1] = uv[(m + i) * 2 + 1]; });
   const kept = []; for (let t = 0; t < S.I.length; t += 3) if (!(H.gone[(t / 3) >> 3] >> ((t / 3) & 7) & 1)) kept.push(S.I[t], S.I[t + 1], S.I[t + 2]);
   const I = new Uint32Array(kept.length + E.I.length + hem.I.length); I.set(kept); for (let t = 0; t < E.I.length; t++) I[kept.length + t] = E.I[t] + m; I.set(hem.I, kept.length + E.I.length);
-  return { data: { ...data, pos, nor, uv, dark, I, skull: { I: S.I, many: m } }, ears: { E, sewn, uv: S.uv, H } };
+  return { data: { ...data, pos, nor, uv, dark, I, skull: { I: S.I, many: m, far: E.far } }, ears: { E, sewn, uv: S.uv, H } };
 };
 
 const LIN = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2), back = (l) => Math.round(255 * hold(l) ** (1 / 2.2));
