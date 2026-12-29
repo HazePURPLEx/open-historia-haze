@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The Build button on the small card beside a place in space (Game/Space/near/nearSaid.js).
+  {
+    id: "2027-01-build-buttons",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Build buttons in space work",
+      items: [
+        "Round the Earth, Build opens your space stations. Before, it opened a list with nothing in it chosen.",
+        "On the Errant Moon, and on land where you have a colony, Build takes you down to that colony and opens it on what to build. Before, nothing happened.",
+        "Where something is still missing before you can build, Build shows what to research first.",
+      ],
+    }],
+  },
   // Flying without the practice drones of its first test (Game/Space/fly/flight.js).
   {
     id: "2027-01-quiet-space",
