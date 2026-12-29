@@ -1,6 +1,6 @@
 """The light body gets its picture layout, and the fine model's colours and relief are drawn on to it, in three pictures of their own: skin, hair, wear.
 python bake.py <big.blend of bust.py> <high.npz> <face.npz> <under.npz> <out folder> [pixels]"""
-import sys, time, bpy, numpy as np, xatlas
+import json, sys, time, bpy, numpy as np, xatlas
 src, high, face, under, out = sys.argv[1:6]; PX = int((sys.argv[6:7] or [2048])[0]); t0 = time.time(); say = lambda *a: print(f"{time.time() - t0:5.0f}s", *a, flush=True)
 bpy.ops.wm.open_mainfile(filepath=src); S = bpy.context.scene; big = next(o for o in S.objects if o.type == "MESH"); f, u = np.load(face), np.load(under)
 S.render.engine = "CYCLES"; S.cycles.device = "CPU"; S.cycles.samples = 1; S.cycles.use_denoising = False; S.render.bake.margin = 6; S.render.bake.use_selected_to_active = True
@@ -22,7 +22,7 @@ _, i = cKDTree(order).query(file, workers=-1); at = P0[i]; me.vertices.foreach_s
 # What the light body is made of: (points, faces, normals, from which part, how large it is drawn, its place in the whole).
 V, T, lab, n0 = f["V"], f["T"], f["lab"], int(f["n0"]); VN = normals(V, T); groups = {"skin": [], "hair": [], "wear": []}
 for name, which, size in (("skin", lab == 0, 1.0), ("skin", (lab >= 3) & (lab != 5) & (lab != 6), 0.55), ("skin", (lab == 5) | (lab == 6), 0.8), ("hair", lab == 1, 1.0), ("wear", lab == 2, 1.0)): groups[name].append(("bust", V, T[which], VN, size))
-SIZE = {"trousers": 0.36, "boots": 0.62, "coat": 0.86, "belt": 1.0, "sleeveL": 0.8, "sleeveR": 0.8, "handL": 0.62, "handR": 0.62}
+SIZE = json.loads(str(u["sizes"])) if "sizes" in u else {"trousers": 0.36, "boots": 0.62, "coat": 0.86, "belt": 1.0, "sleeveL": 0.8, "sleeveR": 0.8, "handL": 0.62, "handR": 0.62}
 for name in u["names"]: P, F = u[f"low/{name}/P"], u[f"low/{name}/F"]; first, inv = weld(P); groups["skin" if name.startswith("hand") else "wear"].append((name, P, F, normals(P[first], inv[F])[inv], SIZE[name]))
 light, saved = {}, {}
 for g, parts in groups.items():
@@ -54,8 +54,14 @@ def leather(name, colour, rough, fold=0.0):
 def plain(name, colour, rough, metal, bump=0.0, scale=300.0, other=None):
     m, t = nodes(name); at = add(t, "ShaderNodeTexCoord").outputs["Object"]; big = add(t, "ShaderNodeTexNoise", Vector=at, Scale=scale / 6, Detail=4.0).outputs[0]; c = mix(t, big, (*[v * 0.8 for v in colour], 1), (*[min(1, v * 1.2) for v in colour], 1)); c = mix(t, add(t, "ShaderNodeAttribute", attribute_name="tint").outputs["Fac"], c, (*other, 1)) if other else c; rm = add(t, "ShaderNodeCombineColor", Red=1.0, Green=rough, Blue=metal).outputs[0]; n = add(t, "ShaderNodeBump", Height=add(t, "ShaderNodeTexVoronoi", Vector=at, Scale=scale * 5).outputs[0], Strength=0.35, Distance=bump).outputs[0] if bump else None; WAYS[m] = finish(t, c, rm, n); return m
 INK = (0.0125, 0.0138, 0.0185); stuffs = {"cloth": leather("cloth", INK, 0.44, 0.0022), "boot": leather("boot", INK, 0.38, 0.0012), "strap": leather("strap", tuple(v * 0.75 for v in INK), 0.40), "metal": plain("metal", (0.50, 0.51, 0.54), 0.30, 1.0), "skin": plain("skin", (0.62, 0.445, 0.385), 0.52, 0.0, 0.00012, 420.0, (0.60, 0.33, 0.30)), "nail": plain("nail", (0.63, 0.375, 0.345), 0.22, 0.0, 0.0, 420.0, (0.80, 0.72, 0.66))}   # (the last: what it goes to where the hand is redder; a nail, at its end)
+def gilded(name, rough, metal, bump=0.0):   # (in the colour its points bring along)
+    m, t = nodes(name); at = add(t, "ShaderNodeTexCoord").outputs["Object"]; c = add(t, "ShaderNodeAttribute", attribute_name="tint").outputs["Color"]; big = add(t, "ShaderNodeTexNoise", Vector=at, Scale=90.0, Detail=5.0).outputs[0]; c = mix(t, big, c, mix(t, 0.55, c, (0.05, 0.035, 0.022, 1))); r = add(t, "ShaderNodeMapRange", Value=big, **{"From Min": 0.3, "From Max": 0.7, "To Min": rough - 0.08, "To Max": rough + 0.12}).outputs[0]; WAYS[m] = finish(t, c, add(t, "ShaderNodeCombineColor", Red=1.0, Green=r, Blue=metal).outputs[0], None); return m
+def wool(name, colour, rough):   # (heavy woven cloth: threads across and along, and a little shabby)
+    m, t = nodes(name); at = add(t, "ShaderNodeTexCoord").outputs["Object"]; big = add(t, "ShaderNodeTexNoise", Vector=at, Scale=7.0, Detail=6.0).outputs[0]; fine_ = add(t, "ShaderNodeTexNoise", Vector=add(t, "ShaderNodeMapping", Vector=at, Scale=(620.0, 620.0, 150.0)).outputs[0], Scale=1.0, Detail=2.0).outputs[0]; weave = add(t, "ShaderNodeTexWave", Vector=at, Scale=260.0, Distortion=1.5, bands_direction="Z").outputs["Fac"]; crease = add(t, "ShaderNodeTexNoise", Vector=add(t, "ShaderNodeMapping", Vector=at, Scale=(22.0, 22.0, 6.0)).outputs[0], Scale=1.0, Detail=3.0, Distortion=0.8).outputs[0]
+    c = mix(t, big, (*[v * 0.65 for v in colour], 1), (*[v * 1.45 for v in colour], 1)); c = mix(t, fine_, mix(t, 0.45, c, (0, 0, 0, 1)), mix(t, 0.10, c, (0.25, 0.2, 0.16, 1))); n1 = add(t, "ShaderNodeBump", Height=crease, Strength=0.5, Distance=0.0022); n2 = add(t, "ShaderNodeBump", Height=weave, Strength=0.25, Distance=0.0004, Normal=n1.outputs[0]); n3 = add(t, "ShaderNodeBump", Height=fine_, Strength=0.35, Distance=0.0005, Normal=n2.outputs[0]); WAYS[m] = finish(t, c, add(t, "ShaderNodeCombineColor", Red=1.0, Green=rough, Blue=0.0).outputs[0], n3.outputs[0]); return m
+stuffs |= {"wool": wool("wool", (0.021, 0.0150, 0.0125), 0.80), "iron": plain("iron", (0.050, 0.046, 0.044), 0.36, 0.85, 0.00006, 260.0, (0.26, 0.235, 0.21)), "gild": gilded("gild", 0.34, 0.92), "gem": gilded("gem", 0.10, 0.0)}
 finer = {"skin": [], "wear": []}
-for name in u["names"]: kinds = sorted(set(u[f"high/{name}/S"])); finer["skin" if name.startswith("hand") else "wear"].append(mesh("h-" + name, u[f"high/{name}/P"], u[f"high/{name}/F"], kinds=np.array([kinds.index(k) for k in u[f"high/{name}/S"]]), mats=[stuffs[k] for k in kinds], tint=np.repeat(np.clip(np.abs(u[f"high/{name}/C"]), 0, 1)[:, None], 3, 1) if f"high/{name}/C" in u else None))
+for name in u["names"]: kinds = sorted(set(u[f"high/{name}/S"])); finer["skin" if name.startswith("hand") else "wear"].append(mesh("h-" + name, u[f"high/{name}/P"], u[f"high/{name}/F"], kinds=np.array([kinds.index(k) for k in u[f"high/{name}/S"]]), mats=[stuffs[k] for k in kinds], tint=(lambda c: np.repeat(np.clip(np.abs(c), 0, 1)[:, None], 3, 1) if c.ndim == 1 else c)(u[f"high/{name}/C"]) if f"high/{name}/C" in u else None))
 say("fine pieces")
 def draw(g, way, image, px):
     show(way); P, F, N, UV, bust, of = light[g]
@@ -70,7 +76,7 @@ for g in light:
 # How much of the sky each place sees.
 for q in S.objects: q.hide_render = True
 all_ = {}
-for g, (P, F, N, UV, _, of) in light.items(): Q = P.copy(); i = np.unique(F[np.char.startswith(of, "hand") | np.char.startswith(of, "sleeve")]); Q[i, 0] += np.sign(Q[i, 0]) * 0.25; all_[g] = mesh("ao-" + g, Q, F, N=N, UV=UV)   # (arms held away, or their shade would stay on the coat when they move)
+for g, (P, F, N, UV, _, of) in light.items(): Q = P.copy(); i = np.unique(F[np.char.startswith(of, "hand") | np.char.startswith(of, "sleeve") | np.char.startswith(of, "cuff")]); Q[i, 0] += np.sign(Q[i, 0]) * 0.25; all_[g] = mesh("ao-" + g, Q, F, N=N, UV=UV)   # (arms held away, or their shade would stay on the coat when they move)
 S.cycles.samples = 16; S.world = bpy.data.worlds.new("w"); S.world.light_settings.distance = 0.16
 for g, o in all_.items():
     i = bpy.data.images.new(f"{g}-ao", PX // 2, PX // 2, is_data=True); m, t = nodes("to"); add(t, "ShaderNodeOutputMaterial"); n = t.nodes.new("ShaderNodeTexImage"); n.image = i; t.nodes.active = n; o.data.materials.append(m); [q.select_set(q is o) for q in S.objects]; bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type="AO", use_selected_to_active=False, margin=6); i.filepath_raw = f"{out}/{g}-ao.png"; i.file_format = "PNG"; i.save(); say(g, "ao")

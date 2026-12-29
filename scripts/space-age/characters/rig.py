@@ -12,6 +12,7 @@ folder, face, under, bare, who, out = sys.argv[1:7]; simple = "plain" in sys.arg
 soft = lambda v, a, b: (lambda k: k * k * (3 - 2 * k))(np.clip((np.asarray(v, float) - a) / (b - a), 0, 1))
 # --- bones ---
 J = {k: np.array(v, float) for k, v in it["joints"].items()}
+J |= {k: UJ[k] for s in "LR" for k in (f"clav{s}", f"arm{s}") if k in UJ}
 for s in "LR": J[f"leg{s}"], J[f"shin{s}"], J[f"foot{s}"], J[f"toe{s}"], J[f"fore{s}"], J[f"hand{s}"], J[f"tip{s}"] = (UJ[k] for k in (f"upperleg01.{s}", f"lowerleg01.{s}", f"foot.{s}", f"toe.{s}", f"elbow{s}", f"hand{s}", f"tip{s}"))
 for s, b in zip("RL", f["balls"]): J[f"eye{s}"] = b
 LINE = [("hips", "spine", None), ("spine", "chest", "hips"), ("chest", "neck", "spine"), ("neck", "head", "chest"), ("head", "top", "neck")]
@@ -28,12 +29,14 @@ F = T[lab == 1]; c = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r
 wear = np.zeros(n, bool); wear[T[lab == 2]] = True; wear[T[lab == 1]] = True; wear &= ~hair & (V[:, 2] < 1.56)
 # The arms: known at the elbow, known at the ribs, and evened out between them over the cloth.
 arm = np.zeros(n)
-for s, sg in (("L", 1), ("R", -1)):
+for s, sg in (("L", 1), ("R", -1)) if "bones" not in u else ():   # (gown.py brings arms of its own)
     x = V[:, 0] * sg; sure = wear & (x > np.interp(V[:, 2], [1.19, 1.30, 1.38, 1.405], [0.137, 0.139, 0.150, 0.165])) & (V[:, 2] < 1.405); no = wear & ((x < np.interp(V[:, 2], [1.19, 1.32, 1.42, 1.50], [0.131, 0.128, 0.105, 0.085])) | (V[:, 2] > 1.508)); G = T[wear[T].all(1)]; E = np.unique(np.sort(np.r_[G[:, [0, 1]], G[:, [1, 2]], G[:, [2, 0]]], 1), axis=0); w = 1 / np.maximum(np.linalg.norm(V[E[:, 0]] - V[E[:, 1]], axis=1), 5e-4); A = coo_matrix((np.r_[w, w], (np.r_[E[:, 0], E[:, 1]], np.r_[E[:, 1], E[:, 0]])), shape=(n, n)).tocsr(); D = (diags(np.asarray(A.sum(1)).ravel() + 1e-6) - A).tocsr()
     v = sure.astype(float); free = np.flatnonzero(wear & ~sure & ~no); fx = np.flatnonzero(sure); v[free] = splu(D[free][:, free].tocsc()).solve(-(D[free][:, fx] @ v[fx])); v = np.clip(v, 0, 1); k = soft(-V[:, 2], -1.345, -1.31); v = v * (1 - k) + soft(v, 0.46, 0.54) * k; arm = np.maximum(arm, v);   # (below the armpit a point goes with the arm or with the ribs, never half)
     clav = soft(x, 0.05, 0.13) * wear * (V[:, 2] > 1.36) * (1 - v) * 0.8 * soft(V[:, 2], 1.36, 1.44); elbow = soft(-V[:, 2], -1.268, -1.205); W = W * (1 - v - clav)[:, None]; W[:, at[f"clav{s}"]] += clav; W[:, at[f"arm{s}"]] += v * (1 - elbow); W[:, at[f"fore{s}"]] += v * elbow
 # The head, and hair that hangs from it: in front it lies on the chest, behind it swings.
-P = V; skin = np.zeros(n, bool); skin[T[lab == 0]] = True; skin[n0:] = True; h1 = one(n, "head"); up_ = (P[:, 2] > 1.625) | ((P[:, 1] < -0.045) & (P[:, 2] > 1.583) & skin) | (np.arange(n) >= n0); k = (up_ & ~hair).astype(float); W = W * (1 - k)[:, None] + h1 * k[:, None]
+P = V; skin = np.zeros(n, bool); skin[T[lab == 0]] = True; skin[n0:] = True; h1 = one(n, "head"); up_ = (P[:, 2] > 1.625) | ((P[:, 1] < -0.045) & (P[:, 2] > 1.583) & skin) | (np.arange(n) >= n0); k = (up_ & ~hair).astype(float)
+if it.get("jaw"): up, y0, z0, z1 = it["jaw"]; k = np.where(np.arange(n) >= n0, 1.0, np.where(skin, soft(P[:, 2] - up * (P[:, 1] + y0), z0, z1), (P[:, 2] > 1.56).astype(float))) * ~hair   # (a bare neck: from the jaw down it lets go of the head little by little)
+W = W * (1 - k)[:, None] + h1 * k[:, None]
 back = soft(P[:, 1], 0.005, 0.055); H = np.zeros((n, len(names))); zs = np.array([J[f"hair{i}"][2] for i in range(1, len(hairs) + 1)]); mid = (zs[:-1] + zs[1:]) / 2; line = np.r_[1.70, mid]; pos = np.interp(-P[:, 2], -line, np.arange(len(line))); lo = np.floor(pos).astype(int); fr = pos - lo; chain = ["head"] + [f"hair{i}" for i in range(1, len(hairs))]
 for i, b in enumerate(chain): H[:, at[b]] += (lo == i) * (1 - fr) + (lo + 1 == i) * fr
 top = soft(P[:, 2], 1.485, 1.625)[:, None]; R = trunk(P); R[:, [at["neck"], at["head"]]] = 0; R /= np.maximum(R.sum(1, keepdims=True), 1e-9); R[R.sum(1) < 0.5, at["chest"]] = 1; frontal = h1 * top + R * (1 - top); W[hair] = (H * back[:, None] + frontal * (1 - back)[:, None])[hair]
@@ -47,6 +50,7 @@ def coat(P):
     Y[:, at["hips"]] = 1 - Y.sum(1); return W * (1 - much)[:, None] + Y * much[:, None]
 for name in u["names"]:
     P = u[f"low/{name}/P"]; s = name[-1]
+    if "bones" in u: X = np.zeros((len(P), len(names))); X[:, [at[b] for b in u["bones"]]] = u[f"low/{name}/W"]; WB[name] = X; continue
     if name in ("trousers", "boots"): d, i = near.query(P, k=6); w = 1 / (d + 0.002); X = (bw[i] * w[..., None]).sum(1) / w.sum(1)[:, None]
     elif name == "coat": X = coat(P)
     elif name == "belt": X = trunk(P)
