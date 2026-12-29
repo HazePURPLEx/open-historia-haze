@@ -74,7 +74,7 @@ const ACTS = {
       const run = ease(1.6, 3.4, s), burst = ease(FIRES, 0.2, s) * (1 - ease(8.2, 0.9, s)); work.set({ ...on, x: middle.x, y: middle.y, z: middle.z, size, facing: leant(0, 0, 0), seconds: s * 3, charge: 0.25 + 0.85 * ease(1.4, 3, s) + 0.7 * burst - 0.9 * ease(8.4, 2, s), run: 0.12 + run * 1.05 });
       raiders.forEach((one, n) => { const at = spots[n].clone().addScaledVector(V(0.9, 0.35, -0.1), 1 - ease(-2, 7.5, s)); one.set({ ...on, x: at.x, y: at.y, z: at.z, size: 0.12, facing: leant(0, 0.2, 0.35), seconds: s, much: s < HIT + n * 0.16 ? on.much : 0 }); });
       flash.set([...Array.from({ length: HOOPS }, (_, n) => { const t = n / (HOOPS - 1), lit = 0.4 + t * 2.4; return { at: on_(t), size: 0.34, much: 0.9 * blink(lit, s, 0.7) + 0.25 * burst, tint: [1, 0.55, 0.25] }; }), { at: end, size: 1, much: burst * 0.9 }, ...spots.map((at, n) => ({ at, size: 1, much: 1.6 * blink(HIT + n * 0.16, s, 0.6), tint: [1, 0.5, 0.2] }))], on.much);
-      const from = end.clone().addScaledVector(way, -0.1); beams.set([{ from, to: from.clone().addScaledVector(way, 0.2 + 11 * ease(FIRES, 1, s)), wide: 0.26, much: burst, tint: [1, 0.42, 0.12] }], { ...on, seconds: s });
+      const from = end.clone().addScaledVector(way, -0.1); beams.set([{ from, to: from.clone().addScaledVector(way, 0.2 + 44 * ease(FIRES, 1.1, s)), wide: 0.26, much: burst, tint: [1, 0.42, 0.12] }, { from, to: from.clone().addScaledVector(way, 0.2 + 44 * ease(FIRES, 1.3, s)), wide: 0.7, much: burst * 0.3, tint: [1, 0.3, 0.07] }], { ...on, seconds: s });
     } };
   } },
   // Light goes over its mirrors, and all of them look at one spot.
