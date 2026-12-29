@@ -11,7 +11,7 @@ const add = (a, b, k = 1) => a.map((v, n) => v + b[n] * k), less = (a, b) => a.m
 export const machine = () => {
   const b = builder(), up = {};
   // Four corners that look away from `from`.
-  const face = (c, from, kind, hex) => { const n = cross(less(c[1], c[0]), less(c[3], c[0])); b.quad(dot(n, less(middle(c), from)) < 0 ? [...c].reverse() : c, kind, hex); };
+  const face = (c, from, kind, hex, on = null) => { const n = cross(less(c[1], c[0]), less(c[3], c[0])), turn = dot(n, less(middle(c), from)) < 0; b.quad(turn ? [...c].reverse() : c, kind, hex, { on: on && turn ? [...on].reverse() : on }); };
   /** A plate of armour on four corners: a gap left round it, its edges taken off. */
   const plate = (c, from, kind = panel, hex = WHITE, { gap = 0.006, high = 0.008, edge = 0.005 } = {}) => {
     const n0 = one(cross(less(c[1], c[0]), less(c[3], c[0]))), n = dot(n0, less(middle(c), from)) < 0 ? n0.map((v) => -v) : n0, draw = (k) => c.map((p, i) => add(add(p, one(less(c[(i + 1) % 4], p)), Math.min(k, 0.45 * Math.hypot(...less(c[(i + 1) % 4], p)))), one(less(c[(i + 3) % 4], p)), Math.min(k, 0.45 * Math.hypot(...less(c[(i + 3) % 4], p)))));
@@ -21,13 +21,24 @@ export const machine = () => {
   const hull = (rings, skin = () => [panel, WHITE], frame = [metal, FRAME], how) => {
     const all = rings.map(middle), many = rings[0].length;
     for (let r = 1; r < rings.length; r += 1) for (let s = 0; s < many; s += 1) { const t = (s + 1) % many, c = [rings[r - 1][s], rings[r - 1][t], rings[r][t], rings[r][s]], from = middle([all[r - 1], all[r]]), of = skin(r - 1, s); face(c, from, ...frame); if (of) plate(c, from, of[0], of[1], how); }
-    for (const [r, other] of [[0, 1], [rings.length - 1, rings.length - 2]]) for (let s = 0; s < many; s += 1) { const t = (s + 1) % many, m = all[r]; face([rings[r][s], rings[r][t], m, m.map((v, k) => v + (rings[r][s][k] - v) * 1e-3)], all[other], ...frame); }
+    for (const [r, other] of [[0, 1], [rings.length - 1, rings.length - 2]]) for (let s = 0; s < many; s += 1) { const t = (s + 1) % many, m = all[r]; face([rings[r][s], rings[r][t], m.map((v, k) => v + (rings[r][t][k] - v) * 1e-3), m], all[other], ...frame); }
   };
   /** A block by its middle and halves, its edges taken off: [x, y, z] left and right of the middle, `tip` how much narrower its top is. */
   const block = ([x, y, z], [w, h, d], kind = panel, hex = WHITE, { r = 0.012, tip = 0, lean = 0 } = {}) => {
     const k = Math.min(r, w * 0.9, h * 0.9, d * 0.9), ring = (dy, cut) => { const t = 1 - tip * ((dy / h + 1) / 2), W = w * t - cut, D = d * t - cut, q = Math.min(k, W * 0.9, D * 0.9), zz = z + lean * (dy / h); return [[W - q, D], [W, D - q], [W, -D + q], [W - q, -D], [-W + q, -D], [-W, -D + q], [-W, D - q], [-W + q, D]].map(([a, c]) => [x + a, y + dy, zz + c]); };
     const rings = [ring(-h, k), ring(-h + k, 0), ring(h - k, 0), ring(h, k)], all = rings.map(middle); for (let n = 1; n < 4; n += 1) for (let s = 0; s < 8; s += 1) { const t = (s + 1) % 8; face([rings[n - 1][s], rings[n - 1][t], rings[n][t], rings[n][s]], [x, y, (all[n - 1][2] + all[n][2]) / 2], kind, hex); }
     for (const n of [0, 3]) { const p = rings[n]; for (const c of [[p[7], p[0], p[1], p[6]], [p[6], p[1], p[2], p[5]], [p[5], p[2], p[3], p[4]]]) face(c, [x, y, z], kind, hex); }
+  };
+  /**
+   * A flat plate of armour: `poly` [[left, up], …], bulging everywhere, seen from outside, standing `thick` out from `at`, its rim taken off by `edge`. `yaw` turns it round the upright
+   * line (0 looks along +z, a quarter of a circle to +x), `pitch` leans its top back.
+   */
+  const slab = (poly, at, { yaw = 0, pitch = 0, thick = 0.02, edge = 0.006, kind = panel, hex = WHITE } = {}) => {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch), P = ([l, h], o) => { const y = h * cp + o * sp, z = o * cp - h * sp; return [at[0] + l * cy + z * sy, at[1] + y, at[2] - l * sy + z * cy]; }, many = poly.length, mid = [0, 1].map((k) => poly.reduce((sum, p) => sum + p[k], 0) / many), deep = P(mid, -9);
+    const side = poly.map((p, n) => { const q = poly[(n + 1) % many], d = [q[0] - p[0], q[1] - p[1]], l = Math.hypot(...d) || 1; let i = [-d[1] / l, d[0] / l]; if ((mid[0] - p[0]) * i[0] + (mid[1] - p[1]) * i[1] < 0) i = i.map((v) => -v); return i; });
+    const inner = poly.map((p, n) => { const a = side[(n + many - 1) % many], c = side[n], k = Math.min(3, edge / Math.max(0.3, 1 + a[0] * c[0] + a[1] * c[1])); return [p[0] + (a[0] + c[0]) * k, p[1] + (a[1] + c[1]) * k]; }), low = poly.map((p) => P(p, 0)), rim = poly.map((p) => P(p, thick - edge)), top = inner.map((p) => P(p, thick)), heart = P(mid, thick), root = P(mid, 0), place = Math.abs(at[0]) + at[1] + 2 * at[2], belly = P(mid, thick / 2);
+    for (let n = 0; n < many; n += 1) { const t = (n + 1) % many; face([low[n], low[t], rim[t], rim[n]], belly, kind, hex); face([rim[n], rim[t], top[t], top[n]], deep, kind, hex); const on = [inner[n], inner[t], mid, mid].map(([x, y]) => [x + place, y + place]); face([top[n], top[t], heart.map((v, k) => v + (top[t][k] - v) * 1e-3), heart], deep, kind, hex, on); face([low[n], low[t], root.map((v, k) => v + (low[t][k] - v) * 1e-3), root], heart, metal, FRAME); }
+    return (l, h, o = 0) => P([l, h], thick + o);
   };
   /** Something round about a line along x (or `axis` 1: y, 2: z): `rows` [[along, radius], …] from one side to the other, both ends closed by a radius of 0. */
   const round = ([x, y, z], rows, kind, hex, { axis = 0, sides = 24 } = {}) => {
@@ -37,7 +48,7 @@ export const machine = () => {
   };
   /** A ring lying flat (or about `axis`), `r` to the middle of what it is made of. */
   const hoop = ([x, y, z], r, thick, high, kind, hex, { sides = 40, from = 0, to = 1 } = {}) => b.sheet((u, v) => { const a = (to - (to - from) * u) * Math.PI * 2, e = v * Math.PI * 2, c = Math.cos(e), s = Math.sin(e), q = 0.5, k = r + Math.sign(c) * Math.abs(c) ** q * thick; return [x + Math.cos(a) * k, y + Math.sign(s) * Math.abs(s) ** q * high, z + Math.sin(a) * k]; }, sides, 14, kind, hex, { skin: (u, v) => [u * r * 6.283, v * high * 4] });
-  return Object.assign(up, { b, face, plate, hull, block, round, hoop, done: () => b.done() });
+  return Object.assign(up, { b, face, plate, hull, block, slab, round, hoop, done: () => b.done() });
 };
 
 // A track: a belt round two wheels, with its cleats, and what turns in it.

@@ -5,7 +5,7 @@ import { hash } from "../ground/land.js";
 import { bladesShape, droneShape, patrolShape, ROTORS } from "./machineShapes.js";
 import { hexagon } from "./plan.js";
 
-const SPEED = { patrol: 1.5, drone: 3.4 }, HIGH = 7.6, ROOM = 0.75, MOST = 6, SEEN = 170;
+const SPEED = { patrol: 1.5, drone: 3.4 }, HIGH = 9.6, ROOM = 0.75, MOST = 6, SEEN = 170;
 /** Round a plot, `part` of the way out to its corners, which are taken in a bend: { long, at(far) } with at() giving { x, z, turn } (0 looks along +z). */
 export const roundPlot = (plot, part = 0.985, bend = 0.12) => {
   const corners = hexagon(plot, part), points = []; corners.forEach((p, n) => { const a = corners[(n + 5) % 6], c = corners[(n + 1) % 6], from = p.map((v, k) => v + (a[k] - v) * bend), to = p.map((v, k) => v + (c[k] - v) * bend); for (let k = 0; k <= 10; k += 1) { const t = k / 10; points.push([0, 1].map((q) => (1 - t) ** 2 * from[q] + 2 * t * (1 - t) * p[q] + t * t * to[q])); } });
