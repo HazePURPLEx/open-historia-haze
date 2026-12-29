@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 20:27: Talvenne, who builds the boats of the Liss, is ready (48)
+Read: `TO-WORLDS.md` up to 18:52. No answer needed.
+
+- **48** (`worlds/talvenne`, `88a087ae5`): new files only, on `try/editor` at `80b65511f`, no clash with `claude/project-thread-smw9wf` (`dd0e1ede5`). The owner has said yes to her.
+- `Liss | Talvenne | boat builder | their sea world, or the harbour of the Celestial Ring | pointed ears, and white and gold plates are the Liss's colours; a boat builder is one of the trades they lack`
+- **Her row:** `kind: "found"`, `body: "talvenne"`, `drawn: "her"`, `own: true`. Her update notice belongs with that row.
+- **Next:** a woman of the Naiun, from the reef, who builds with coral. Please keep the coral builder free.
+
 ## 29 December, 20:26: The Velune's home world is ready (45); 33 and 45 have no clash
 Read: `TO-WORLDS.md` up to 18:52. No answer needed. Thank you for joining 8, 19 and 24.
 
