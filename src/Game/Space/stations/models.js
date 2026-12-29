@@ -1,5 +1,5 @@
-/*! Open Historia — the stations made after a model © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Made light by scripts/space-age/stations/make.mjs out of the models the owner picked (docs/integration/space-stations/README.md), in public/space-age/stations/. In metres: the axis of the ring along z, up; its middle at 0.
+/*! Open Historia — a station made after a model © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Made light by scripts/space-age/stations/make.mjs out of the models the owner picked: the outpost (the two rings are built in wheel.js and twin.js) (docs/integration/space-stations/README.md), in public/space-age/stations/. In metres: the axis of the ring along z, up; its middle at 0.
 // Lit as the ships he flies are (fly/ships.js): its own pictures give the paint, and fine plates and lit windows are laid over them, so that it bears being flown up to.
 import * as THREE from "three";
 
@@ -27,7 +27,7 @@ const lookOf = ({ bright, glow = null, cells = "0." }) => `if (gone.x > 0. && le
   { vec3 s_ = texture2D(skin, uv_).rgb, r_ = texture2D(roughs, uv_).rgb, b_ = texture2D(bumps, uv_).rgb * 2. - 1.; s_ *= s_; float dim_ = dot(s_, vec3(.3, .6, .1));
     vec3 e1 = dFdx(p), e2 = dFdy(p), a2 = cross(e2, f), a1 = cross(f, e1); vec2 u1 = dFdx(uv_), u2 = dFdy(uv_); vec3 t_ = a2 * u1.x + a1 * u2.x, w_ = a2 * u1.y + a1 * u2.y; float k_ = inversesqrt(max(max(dot(t_, t_), dot(w_, w_)), 1e-20)); f = normalize(t_ * k_ * b_.x - w_ * k_ * b_.y + f * b_.z);
     c = s_ * ${bright} * (1. + (tone - .5) * .16 + (small - .5) * .16 * fine) * (1. - .3 * shut); rough = clamp(r_.g * .8 + .12, .2, 1.); float cells_ = ${cells}; lamps_ = smoothstep(.1, .025, dim_) * 1.2 * (1. - cells_); ${glow ? `own += vec3(${glow.join(", ")}) * smoothstep(.035, .16, s_.b - s_.r) * (1. - cells_);` : ""} }`;
-export const PAINTS = Object.freeze({ outpost: { bright: "1.3", glow: ["0.16", "0.99", "1.36"], lamp: [0.75, 0.93, 1], cells: "step(abs(o.y), .6) * step(9., length(o.xz))" }, wheel: { bright: "1.15", glow: ["0.16", "0.99", "1.36"], lamp: [0.75, 0.93, 1] }, twin: { bright: "1.75", lamp: [1, 0.78, 0.48] } });
+export const PAINTS = Object.freeze({ outpost: { bright: "1.3", glow: ["0.16", "0.99", "1.36"], lamp: [0.75, 0.93, 1], cells: "step(abs(o.y), .6) * step(9., length(o.xz))" } });
 /** The plate a model is made of, for createShip's `paints`. */
 export const paintOf = (size) => ({ paint: [0.4, 0.4, 0.4], rough: 0.5, metal: 0.3, plates: 0.09, seams: 0.5, lamps: 20, lamp: PAINTS[size].lamp, more: lookOf(PAINTS[size]) });
 /** Gives a plate made of `paintOf` the pictures of its model. `gone`: [half of the angle, from how far out, the way it lies]. */

@@ -71,6 +71,22 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // What human places are built of and what stands in them (docs/integration/space-age/next/human-look.md).
+  {
+    id: "2027-01-lived-in-cities",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your cities look lived in",
+      items: [
+        "Walk in one of your young colonies: the houses have front doors with a lamp over them, sills, pipes, sunshades and lit signs, and their walls, plates and paving show wear.",
+        "Look through a window: there are furnished rooms behind the glass, with curtains, books and plants. After dark about half of them are lit.",
+        "Planters, crates, barrels and bins stand along the streets, and a white and orange rover is parked in each quarter where people live.",
+        "The landing field has a real control tower with a lit gallery, doors and signs on its houses, containers, fuel tanks and rovers waiting at its edge.",
+      ],
+      button: "Go for a walk",
+    }],
+  },
   // The clear view: one Menu button, small cards, smaller letters (src/Game/GameUI/menu/, src/Game/Space/near/).
   {
     id: "2027-01-clear-view",
@@ -101,7 +117,7 @@ const NEW_UPDATES = [
       lead: "Build a station round any world you have reached. Fly to it, dock, and walk down its street.",
       sections: [
         { heading: "Build one", icon: "map", items: ["Open Space, press a world and choose Build a station. There are three sizes, for 50, 2,000 or 20,000 people."] },
-        { heading: "Dock and walk", icon: "ship", items: ["Fly near it and press E, or press it on the map and choose Dock. In the harbour, press E at the lift to go down to the street."] },
+        { heading: "Dock and walk", icon: "ship", items: ["Fly near it and press E, or press it on the map and choose Dock. In the harbour, press E at the lift to go down to the street.", "People work in the harbour: one pushes a cart, and one works at your ship."] },
         { heading: "What is there", icon: "coins", items: ["Buy and sell loads for your ship, change ships, take jobs and stay in a room. The largest has a yard that builds ships."] },
         { heading: "Other owners", icon: "flag", items: ["Others can own stations too. An owner who thinks badly of you turns you away and says why. Every number is under Rules & AI."] },
         { heading: "Police", icon: "swords", items: ["Police can look through your ship when you dock where something is banned. You can throw loads out on your ship's card in Space before you get there.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations."] },
@@ -133,9 +149,10 @@ const NEW_UPDATES = [
     banners: [{
       title: "New ships for you and your fleets",
       items: [
-        "The Orionis: long and white, with great ring engines at its sides and its crew behind the glass. It is 32 metres long.",
+        "The Orionis: long and white, with great ring engines at its sides and its crew behind the glass. It is 32 metres long. Look at it from close by: every plate, cable and vent is really there.",
         "The Raptor: a small, fast fighter in white and gold, with a gun at the end of each wing.",
         "Both have two fast guns. Open Space, look at the Earth's card, and pick one under your own ship.",
+        "Ships you fly have new engine fire: round and soft from every side.",
         "Your fleets have new ships: a flagship as long as three football pitches, Cruisers and Scouts with lit decks, masts and gun towers. You see them on the maps and in battles, where Raptors fly beside them.",
         "Cruisers you design yourself keep your design in battles too, and the rest of the fleet wears its colours.",
       ],
@@ -186,8 +203,9 @@ const NEW_UPDATES = [
       items: [
         "The Sun, the planets and their moons are all round your ship at once, as large and as far apart as they really are.",
         "Point your ship at any of them and press the space bar for the hyperdrive. It slows down by itself as you come near, and you can stop anywhere on the way.",
-        "Beside each world you see its name, how far it is and which of your fleets are there. Point at one to see how long your engine takes.",
-        "Those days go by as you fly, on the Earth as well.",
+        "Beside each world you see its name, how far it is and which of your fleets are there. Point at one to see how long your engine takes. Those days go by as you fly, on the Earth as well.",
+        "Jupiter has its storms and its red spot now, and Saturn its bands of cloud and its shadow on the rings.",
+        "Far out, by the red star Belebex, a violet giant full of storms goes round. Its bands drift past each other and its dark eyes turn.",
         "Leave your ship on the way and it flies on. You see it between the planets on the map of space.",
         "Fly there on the map still works, and it is how you get to the stars. How fast the hyperdrive is stands under Rules & AI.",
       ],
@@ -302,7 +320,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Walk in your own colonies",
       items: [
-        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there. In the middle of a big city stand blue glass towers with a round garden, lit at night.",
+        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there. A big city has a seat of government, a night quarter with neon lights, estates of flats round a garden, a dozen kinds of towers, and lamps that light the streets.",
         "Meet the people who live there. Stand near somebody and press E to talk to them, by typing, as on your phone.",
         "Under glass domes the locks let you out in your suit. Where you have made the air good, you just walk on.",
         "Every world pulls as hard as it really does, so on the Moon you jump high. Where there is no air you see the stars by day.",

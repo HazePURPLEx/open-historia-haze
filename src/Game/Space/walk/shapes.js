@@ -4,7 +4,7 @@
 import { BufferAttribute, BufferGeometry, Color, ShapeUtils, Vector2 } from "three";
 
 // What a thing is made of: a number stuff.js knows.
-export const KIND = Object.freeze({ printed: 0, panel: 1, metal: 2, glass: 3, wall: 4, paving: 5, road: 6, grass: 7, lamp: 8, wood: 9, water: 10, shop: 11, trodden: 12, solar: 13, paint: 14, crop: 15, blue: 16 });
+export const KIND = Object.freeze({ printed: 0, panel: 1, metal: 2, glass: 3, wall: 4, paving: 5, road: 6, grass: 7, lamp: 8, wood: 9, water: 10, shop: 11, trodden: 12, solar: 13, paint: 14, crop: 15, blue: 16, advert: 17, tinted: 18, sign: 19 });
 const colours = new Map(), rgb = (hex) => { if (!colours.has(hex)) colours.set(hex, new Color(hex)); return colours.get(hex); };
 
 /** The corners of a box with rounded edges, seen from above, going round so that the outside is on the same hand all the way: [[x, z], …]. */
@@ -62,6 +62,8 @@ export const builder = () => {
       const c = rgb(hex), [a, b, , d] = corners, u = b.map((v, n) => v - a[n]), v = d.map((w, n) => w - a[n]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, U = Math.hypot(...u), W = Math.hypot(...v);
       for (const s of both ? [1, -1] : [1]) { const i = corners.map((p, k) => point(...p, ...n.map((w) => (w / l) * s), c, kind, luck, k === 1 || k === 2 ? U : 0, k > 1 ? W : 0)); if (s > 0) index.push(i[0], i[1], i[2], i[0], i[2], i[3]); else index.push(i[0], i[2], i[1], i[0], i[3], i[2]); } return make;
     },
+    /** A lit picture without words on four corners (bottom left, bottom right, top right, top left, as one stands before it): `picture` 0 to 4, stuff.js draws them. */
+    advert(corners, picture, hex) { const c = rgb(hex), [a, b, , d] = corners, u = b.map((v, n) => v - a[n]), v = d.map((w, n) => w - a[n]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1, tall = Math.hypot(...v) / Math.hypot(...u), i = corners.map((p, k) => point(...p, ...n.map((w) => w / l), c, KIND.advert, picture + Math.min(0.99, tall / 16), k === 1 || k === 2 ? 1 : 0, k > 1 ? tall : 0)); index.push(i[0], i[1], i[2], i[0], i[2], i[3]); return make; },
     /** A bent sheet: `at(u, v)` gives a point, u and v from 0 to 1. `skin(u, v)`: its two numbers for stuff.js. `thick`: with an inner side that far behind it and an edge all round, `inner` what that is made of. */
     sheet(at, nu, nv, kind, hex, { luck = 0, thick = 0, skin = (u, v) => [u, v], inner = [kind, hex], both = false } = {}) {
       const c = rgb(hex), ci = rgb(inner[1]), rows = [], e = 1e-3; for (let j = 0; j <= nv; j += 1) for (let i = 0; i <= nu; i += 1) { const u = i / nu, v = j / nv, p = at(u, v), a = at(Math.max(0, u - e), v), b = at(Math.min(1, u + e), v), d = at(u, Math.max(0, v - e)), f = at(u, Math.min(1, v + e)), s = b.map((w, k) => w - a[k]), t = f.map((w, k) => w - d[k]); let n = [s[1] * t[2] - s[2] * t[1], s[2] * t[0] - s[0] * t[2], s[0] * t[1] - s[1] * t[0]]; const l = Math.hypot(...n); n = l > 1e-9 ? n.map((w) => w / l) : [0, 1, 0]; rows.push({ p, n, q: skin(u, v) }); }
