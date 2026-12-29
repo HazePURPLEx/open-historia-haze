@@ -24,7 +24,7 @@ const SETS = {
   // (A gun tower in five pieces that hang apart in the file: human/guns.js sets them on each other. `shines`: its blue lights have a picture of their own, as in "neon".)
   guns: { scale: 1.9, many: [7000, 3400, 1800, 4000, 1600], least: 0.02, stands: true, shines: true, names: "gun gun-base gun-ring gun-fork gun-neck".split(" ") },
   // (The patrol robot, first made light and repainted by light.py.)
-  robots: { single: true, scales: [0.46], many: 20000, least: 1, stands: true, names: ["patrol"] },
+  robots: { single: true, scales: [0.64], many: 20000, least: 1, stands: true, names: ["patrol"] },
   // (One thing in two pieces, so that its fire can flicker while the rest stands still. Both keep the middle of the whole, and the edge where they meet.)
   power: { single: true, scales: [3], many: [16000, 3000], least: 1, stands: true, together: true, apart: ([x, y, z]) => Math.abs(x) < 0.128 && y > -0.258 && y < 0.1 && z > 0.1 && z < 0.355, names: ["power-core", "power-fire"] },
 };

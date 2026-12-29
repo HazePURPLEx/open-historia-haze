@@ -4,6 +4,7 @@ import { Group, Mesh } from "three";
 import { hash } from "../ground/land.js";
 import { bladesShape, droneShape, patrolShape, ROTORS } from "./machineShapes.js";
 import { hexagon } from "./plan.js";
+import { partsOf } from "../parts/parts.js";
 
 const SPEED = { patrol: 1.5, drone: 3.4 }, HIGH = 9.6, ROOM = 0.75, MOST = 6, SEEN = 170;
 /** Round a plot, `part` of the way out to its corners, which are taken in a bend: { long, at(far) } with at() giving { x, z, turn } (0 looks along +z). */
@@ -32,10 +33,12 @@ export const roundsOf = (city, solid, trees = []) => {
   return out;
 };
 const SHAPES = { patrol: patrolShape, drone: droneShape };
-/** `stuff`: what the houses are drawn with (scene.js); `trees`: what a drone keeps clear of; `calm`: they stand where they are. */
-export const createMachines = ({ town, city, solid, stuff, trees = [], calm = false }) => {
+/** `stuff`: what the houses are drawn with (scene.js); `trees`: what a drone keeps clear of; `calm`: they stand where they are; `light(material)`: how the place lights what comes out of files (scene.js). The robot then gets the body of the owner's own one, as soon as that is there. */
+export const createMachines = ({ town, city, solid, stuff, trees = [], calm = false, light = null }) => {
   const all = roundsOf(city, solid, trees).map((one) => ({ ...one, pace: 0, lean: 0, seconds: hash(one.plot, 2, 172) * 9, ...one.way.at(one.far) })), shapes = new Map(), shapeOf = (kind, make) => { if (!shapes.has(kind)) shapes.set(kind, make()); return shapes.get(kind); }, solidMesh = (shape) => { const mesh = new Mesh(shape, stuff); mesh.castShadow = mesh.receiveShadow = true; return mesh; };
   for (const one of all) { one.group = new Group(); one.group.rotation.order = "YXZ"; one.group.add(solidMesh(shapeOf(one.kind, SHAPES[one.kind]))); one.blades = one.kind === "drone" ? ROTORS.map(([x, z]) => { const mesh = solidMesh(shapeOf("blades", bladesShape)); mesh.position.set(x, 0, z); one.group.add(mesh); return mesh; }) : []; town.add(one.group); }
+  let gone = false, painted = null; const robots = all.filter((one) => one.kind === "patrol");
+  if (light && robots.length) partsOf("robots").then((set) => { if (gone) return; painted = light(set.stuff()); for (const { group } of robots) { group.clear(); const mesh = new Mesh(set.shape("patrol"), painted); mesh.castShadow = mesh.receiveShadow = true; mesh.rotation.y = -Math.PI / 2; group.add(mesh); } }).catch((error) => console.warn("The patrol robots keep their plain bodies", error));
   return {
     all,
     /** `me`: where he is; `others`: [{ x, z }], everybody else on foot. */
@@ -50,6 +53,6 @@ export const createMachines = ({ town, city, solid, stuff, trees = [], calm = fa
     },
     /** Where he ends up who would stand at x, z: not in one of them. */
     clear(x, z) { for (const one of all) if (one.kind === "patrol") { const dx = x - one.x, dz = z - one.z, far = Math.hypot(dx, dz); if (far < ROOM && far > 1e-4) return { x: one.x + (dx / far) * ROOM, z: one.z + (dz / far) * ROOM }; } return { x, z }; },
-    dispose() { for (const one of all) one.group.removeFromParent(); for (const one of shapes.values()) one.dispose(); },
+    dispose() { gone = true; painted?.dispose(); for (const one of all) one.group.removeFromParent(); for (const one of shapes.values()) one.dispose(); },
   };
 };
