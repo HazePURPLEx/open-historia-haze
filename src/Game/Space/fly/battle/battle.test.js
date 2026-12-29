@@ -5,6 +5,8 @@ import { METRES, SHIP_METRES } from "../../../../runtime/space/shipSizes.js";
 import { SHIPS } from "../flight.js";
 import { createBattle, frontOf, giveOrder, metShip, powerOf, pushPower, stepBattle, there } from "./battle.js";
 import { FIGHT, KINDS } from "../../../../runtime/space/battleKinds.js";
+import { ENGINES, FIRST_DESIGN, HULLS } from "../../../../runtime/space/age/design.js";
+import { cruiserOf } from "./designed.js";
 import { bake } from "./models.js";
 
 const dt = 1 / 30, balls = [{ at: new THREE.Vector3(), r: 400, low: 20, km: 6 }], frame = { at: [0, 3000, 0], up: [0, 1, 0], ahead: [1, 0, 0] };
@@ -48,4 +50,16 @@ test("every ship is drawn as long as it really is, and its guns stand on it", ()
     const { shape } = bake(KINDS[kind].look); shape.computeBoundingBox(); const { min, max } = shape.boundingBox; assert.ok(Math.abs((max.z - min.z) * METRES - metres) < metres * 0.01, kind); assert.ok(Math.abs(KINDS[kind].half[2] * 2 * METRES - metres) < metres * 0.08, kind);
     for (const { at } of KINDS[kind].guns) for (const [x, y, z] of at) assert.ok(x >= min.x && x <= max.x && y >= min.y - 0.15 && y <= max.y && z >= min.z - 0.1 && z <= max.z, `${kind} gun`);
   }
+});
+test("an engineer aboard has his shield back sooner, and harms nothing else", () => {
+  const back = (mend) => { const state = createBattle({ seed: 7, frame, balls, sides: [{ party: "you", name: "", ships: {}, mends: true }, { party: "other:x", name: "", ships: { gunboat: 1 }, lead: "gunboat" }], you: { side: 0, craft: { key: "kestrel", row: SHIPS.kestrel, ...(mend ? { mend } : {}) } }, rules: { waits: 999 } }); state.you.shield = 10; run(state, 2); return state.you; };
+  const alone = back(0), helped = back(2); assert.ok(Math.abs((helped.shield - 10) / (alone.shield - 10) - 2) < 1e-6); assert.equal(helped.full, alone.full); assert.equal(helped.hull, alone.hull);
+});
+test("Cruisers of his own design are as strong as any, as long, and carry every gun on their plates", () => {
+  for (const hull of Object.keys(HULLS)) for (const engine of Object.keys(ENGINES)) {
+    const { k, how } = cruiserOf({ ...FIRST_DESIGN, hull, engine, gun: "missile" }), of = KINDS.cruiser; for (const word of ["hull", "shield", "speed", "turn", "worth", "big", "name"]) assert.equal(k[word], of[word]);
+    assert.ok(Math.abs(k.half[2] * 2 * METRES - SHIP_METRES.cruiser) < 0.5); assert.deepEqual(k.guns.map(({ at, ...rest }) => [at.length, rest]), of.guns.map(({ at, ...rest }) => [at.length, rest])); assert.ok(bake(k.look, how).engines.length > 0);
+    for (const { at } of k.guns) for (const [x, y, z, face] of at) { assert.ok(Math.abs(x) <= k.half[0] && Math.abs(z) <= k.half[2] && Math.abs(y) <= k.half[1], `${hull} ${engine}`); assert.ok(face); }
+  }
+  const state = make({ sides: [{ ...OURS, looks: { cruiser: cruiserOf(FIRST_DESIGN).k } }, THEIRS] }); assert.equal(state.ships[0].k.look.startsWith("design-"), true); assert.ok(run(state, 400).over);
 });

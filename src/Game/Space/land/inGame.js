@@ -34,8 +34,8 @@ export const createDown = ({ canvas, calm = false, city, hear = () => {}, start 
     get on() { return on; }, get landing() { return own?.landing || null; }, /** Whether the ground is still being made: pictures come slower for that while. */ get busy() { return Boolean((own && !own.landing.ready) || next); }, get mark() { return own?.mark || null; }, get homes() { return Boolean(own?.homes); },
     /** Before fly/ takes a world: the sky over it, the same as on its ground. */
     dress(place) { const [first] = those(place); if (!place.world || !first) return { place, skies: null, first: null }; if (hour && place.turns) place.sun = sunNow(place, first).toArray(); const its = createSkies({ made: place, mark: first, bars: place.world.look.bars }); place.heavens = its.sky; return { place, skies: its, first }; },
-    /** He is there: `dressed` is what dress() gave. (He steps into his ship where he left it: stands it on the ground there, that is where he begins.) */
-    arrive(from, ship, dressed) { drop(); const was = skies; fly = from; craft = ship; ({ place: made, skies, first: under } = dressed); marks = skies ? those(made) : []; broken = !skies; was?.dispose(); stands = first_ && !broken ? made.stands : null; first_ = false; },
+    /** He is there: `dressed` is what dress() gave. The Sun is put where the clock has it with the next picture: fly/ may still have it where it was before that world was turned. (He steps into his ship where he left it: stands it on the ground there, that is where he begins.) */
+    arrive(from, ship, dressed) { drop(); const was = skies; fly = from; craft = ship; ({ place: made, skies, first: under } = dressed); marks = skies ? those(made) : []; broken = !skies; was?.dispose(); stands = first_ && !broken ? made.stands : null; first_ = false; lit = NaN; },
     /** He has changed to another of his ships, up in space: the ground is made ready for that one. */
     ship(to) { craft = to; drop(); },
     size(...to) { size = to; own?.landing.size(...to); next?.landing.size(...to); },

@@ -16,7 +16,7 @@ Your fleets fly now, with the ships from the picture you were shown.
 ![Guarding France](fleets-political.webp)
 
 ## What changed
-- `look/ships/save.py` saves the six Blender models small for the game: `public/space-age/ships.bin`, 550 KB, 273 KB sent. It is only fetched by somebody who has a ship or looks at the yard.
+- `look/ships/save.py` saves the six Blender models small for the game: `public/space-age/ships.bin`, 550 KB, 273 KB sent. It is only fetched by somebody who has a ship or looks at the yard. The flagship, the Cruisers and the Scouts are drawn from `public/space-age/fleet-ships/` since: found models, made ready by `scripts/space-age/ship-looks/fleet.py` and read by `ships/fleetShips.js`, on the maps, in a battle, in the designer and as a monument. Where they cannot be fetched, the ones of `ships.bin` are drawn as before. Which kind is which ship is one line there, `NAVY`.
 - `Game/Space/ships/`: `pictures.js` draws each ship from its model, once for each direction and size, and keeps the picture; `formation.js` says who flies where; `drawFleet.js` lays a fleet on a flat canvas; `ShipPicture.jsx` is one ship on a card.
 - `skyScene.js`: roads, ports, close up, setting off. `spaceView.js`: `fleetsIn`.
 - `FleetsOver.jsx`, mounted in `PoliticalMap.jsx`.

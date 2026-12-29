@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { fortuneOf } from "../../character.js";
 import { FIRST_DESIGN, withDesign } from "./design.js";
+import { daysByHand, straightDays } from "../orbits.js";
 import { himOn, wayFor } from "./him.js";
-import { fliesRound, flownShip, OWN_SHIPS, ownShipNeeds, ownShipPrice, ownShips, pilotPart, shipNamed, wayToFly, shipAt, withShipAt, withLanding, withOwnTrip, withShipBought, withShipFlown } from "./pilot.js";
+import { fliesRound, flownShip, OWN_SHIPS, ownShipNeeds, ownShipPrice, ownShips, pilotPart, shipNamed, boundFor, wayToFly, shipAt, withShipAt, withLanding, withOwnArrival, withOwnCourse, withOwnTrip, withShipBought, withShipFlown } from "./pilot.js";
 import { ageOf, normalizeAge } from "./record.js";
 import { goingHome, settleSpaceOnly, stoppedOf } from "./stopped.js";
 
@@ -15,11 +16,11 @@ const world = ({ found = ["Life Support"], site = { name: "Sutherland", lng: -4.
 });
 const owned = (more) => withShipBought(world(more), ME, "kestrel", when).world, NEAR = ["Life Support", "Living off the Land", "Orbital Dock", "Lift Engine", "Fusion Engine"];
 
-test("he buys each of the four once, for what the Rules & AI page says, and flies the last he bought", () => {
-  assert.equal(ownShipPrice(world()), 5e7); let now = world(); const had = fortuneOf(now, ME);
+test("he buys each of them once, for what the Rules & AI page says, and flies the last he bought", () => {
+  assert.equal(ownShipPrice(world()), 5e7); let now = world({ money: 5e8 }); const had = fortuneOf(now, ME);
   for (const kind of Object.keys(OWN_SHIPS)) { const next = withShipBought(now, ME, kind, when); assert.equal(next.problem, undefined, kind); now = next.world; assert.equal(flownShip(now).kind, kind); }
   assert.equal(fortuneOf(now, ME), had - 5e7 * ownShips(now).length); assert.match(withShipBought(world({ money: 1e6 }), ME, "kestrel", when).problem, /It costs £50,000,000, and you have £1,000,000/); assert.match(withShipBought(now, ME, "kestrel", when).problem, /already/); assert.match(withShipBought(now, ME, "teapot", when).problem, /no such/);
-  const back = withShipFlown(now, "own-1", when).world; assert.equal(flownShip(back).kind, "kestrel"); assert.deepEqual(pilotPart.moved(ageOf(now), ageOf(back)), ["You fly the Kestrel"]); assert.ok(withShipFlown(now, "own-9", when).problem);
+  const back = withShipFlown(now, "own-1", when).world; assert.equal(flownShip(back).kind, "orionis"); assert.deepEqual(pilotPart.moved(ageOf(now), ageOf(back)), ["You fly the Orionis"]); assert.ok(withShipFlown(now, "own-9", when).problem);
   const cheap = { ...world({ money: 1e6 }), builtInRules: { "n-own-ship-price": "1" } }; assert.equal(ownShipPrice(cheap), 1e6); assert.equal(withShipBought(cheap, ME, "anvil", when).problem, undefined);
 });
 test("he needs Life Support and a launch site of his own, unless he takes that rule away", () => {
@@ -59,4 +60,20 @@ test("his own design is one more ship to fly, for nothing, once he has bought an
 test("a design he uses is the ship he flies from then on, and without one he flies what he bought", () => {
   const had = owned(), now = withDesign(had, FIRST_DESIGN, when).world; assert.equal(flownShip(now).kind, "design"); assert.equal(shipNamed(now, "design").name, "Your design");
   assert.equal(flownShip({ ...now, hisSpace: { ...now.hisSpace, age: { ...now.hisSpace.age, design: null } } }).kind, "kestrel");
+});
+
+test("a way he steers himself: he is bound for whichever world he points at, and is there when he has flown there", () => {
+  const his = owned({ found: NEAR }), on = (date) => ({ ...when, date }); assert.equal(withOwnCourse(his, "earth", 3, when).world, his); assert.ok(withOwnCourse(world({ found: NEAR }), "mars", 3, when).problem);
+  const mars = withOwnCourse(his, "mars", 5, when); assert.equal(mars.due, "2030-03-06"); assert.equal(boundFor(mars.world, DAY), "mars"); assert.equal(fliesRound(mars.world, DAY), ""); assert.equal(boundFor(his, DAY), "");
+  // He turns to Jupiter on the way, then flies to Mars after all, sooner than was said.
+  const jupiter = withOwnCourse(mars.world, "jupiter", 9.6, on("2030-03-03")); assert.equal(boundFor(jupiter.world, "2030-03-03"), "jupiter"); assert.equal(jupiter.due, "2030-03-13"); assert.equal(himOn(jupiter.world, "2030-03-03").left, DAY);
+  const again = withOwnCourse(jupiter.world, "mars", 2, on("2030-03-04")), there = withOwnArrival(again.world, on("2030-03-05")).world; assert.equal(fliesRound(there, "2030-03-05"), "mars"); assert.equal(ageOf(there).been.mars, "2030-03-05"); assert.equal(ageOf(there).been.jupiter, undefined);
+  // Home from there; and turned round on the way out he is home as well, and was never on Mars.
+  const home = withOwnCourse(there, "earth", 4, on("2030-03-08")); assert.equal(himOn(home.world, "2030-03-09").state, "coming"); assert.equal(boundFor(home.world, "2030-03-09"), "earth"); assert.equal(fliesRound(withOwnArrival(home.world, on("2030-03-10")).world, "2030-03-10"), "earth");
+  const back = withOwnCourse(mars.world, "earth", 2, on("2030-03-03")); assert.equal(himOn(back.world, "2030-03-03").state, "coming"); const { world: safe } = settleSpaceOnly(back.world, ME, "2030-03-03", "2030-03-08"); assert.equal(fliesRound(safe, "2030-03-08"), "earth"); assert.equal(ageOf(safe).been?.mars, undefined);
+  assert.equal(boundFor(withOwnCourse(back.world, "mars", 2, on("2030-03-04")).world, "2030-03-04"), "mars"); assert.equal(fliesRound(withOwnArrival(his, when).world, DAY), "earth");
+});
+test("a way he steers takes every engine about as many days as a trip does", () => {
+  for (const engine of ["torch", "antimatter", "warp1"]) assert.ok(Math.abs(daysByHand(engine, 2.25e8) - straightDays("earth", "mars", engine, "2030-01-01")) < 2.5, engine);
+  assert.equal(Math.round(daysByHand("rocket", 384400)), 3); assert.equal(Math.round(daysByHand("rocket", 2.25e8)), 259); assert.equal(Math.round(daysByHand("nuclear", 2.25e8)), 166); assert.equal(Math.round(daysByHand("rocket", 2.25e8, { rocket: 30, nuclear: 0 })), 30); assert.equal(daysByHand("nuclear", 2.25e8, { rocket: 30, nuclear: 0 }), 0); assert.ok(daysByHand("rocket", 2.25e8, { rocket: 1, nuclear: 0 }) <= 1); const fusion = daysByHand("fusion", 2.25e8); assert.ok(fusion > 3 && fusion < 60, String(fusion)); assert.equal(daysByHand("rocket", 0), 0);
 });

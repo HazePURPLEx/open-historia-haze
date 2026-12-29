@@ -272,6 +272,33 @@ export const STAND_NUMBERS = Object.freeze([
   much("j-hungry", 15, "That they go hungry: {n}."),
   much("j-sure", 5, "They stand with one of you once it comes to {n} or more. Those who can't decide stay with you."),
 ]);
+// The crew of a ship (space/age/crew.js, crewed.js).
+export const SHIP_CREW = Object.freeze([
+  much("s-turn", 20, "A pilot of skill 100 turns your ship {n}% quicker, one of skill 50 half of that."),
+  much("s-aim", 25, "A gunner makes its shots do {n}% more harm, by their skill in the same way."),
+  much("s-mend", 100, "An engineer mends it {n}% quicker.", { high: 1000 }),
+  much("s-heal", 100, "A doctor has the hurt well {n}% quicker.", { high: 1000 }),
+  much("s-next", 50, "Where several do one job, the best counts in full, and each after them {n}% of what the one before counted."),
+  part("s-fight", 4, "Skill goes from 0 to 100. A fight teaches {n}, less the better they are already:"),
+  part("s-job", 2, "a finished job teaches {n},"),
+  part("s-month", 1, "and a month aboard {n}."),
+  much("s-begins", 50, "What somebody new thinks of you begins at {n} of 100."),
+  much("s-likes", 6, "It goes up by {n} each time you do one of the two things they like,"),
+  much("s-hates", 12, "and down by {n} each time you do the one they can't stand."),
+  much("s-won", 2, "A fight you win adds {n},"),
+  much("s-lost", 3, "and one you don't win takes {n}."),
+  much("s-hurt", 5, "Getting hurt takes {n},"),
+  much("s-died", 8, "and the death of somebody aboard {n}."),
+  much("s-paid", 1, "Wages are paid on the 1st of each month. A month's wages add {n},"),
+  much("s-content", 60, "until they think {n} of 100 of you.", { none: 100 }),
+  much("s-unpaid", 15, "Where you haven't the money for them, it goes down by {n}."),
+  much("s-safe", 20, "The ship is hit from 0 to 100 hard. A hit of {n} or less hurts nobody; a harder one can hurt whoever works in that part."),
+  much("s-risk", 50, "Nobody dies of a first wound. If the ship is hit again before they are well, somebody whose wound is 100 dies {n} times in 100, one of 50 half as often."),
+  much("s-doctor", 70, "A doctor of skill 100 saves {n} of 100 of them."),
+  much("s-heals", 25, "Wounds go from 0 to 100, and get {n} better each month without a doctor."),
+  much("s-turns", 20, "Somebody who thinks 0 of you turns on you {n} times in 100 each month. At 25 it is under half of that, at 50 one eighth, at 75 one in 64, and at 100 never."),
+  much("s-robs", 5, "Some of those who go take {n}% of your money with them."),
+]);
 // Battles in space (space/age/battles.js, bands.js): how one is flown, what comes of it, and how strong pirates are.
 export const SPACE_BATTLES = Object.freeze([
   part("b-shots", 2.2, "In a battle you fly yourself, your own shots do {n} times the harm that the same guns do on any other ship.", { none: 1 }),
@@ -446,6 +473,17 @@ export const SPACE_JOBS = Object.freeze([
   part("j-across", 7, "It takes {n} seconds beside a ship without power till everybody is across.", { high: 9999 }),
   { id: "n-hold", usual: 20, none: Infinity, high: 99999999, text: "The ship you fly has room for {n} loads." },
 ]);
+// Flying between the planets by himself (Game/Space/fly/system/). A deleted one is that nothing holds it back, or that it takes no time.
+export const SPACE_WAY = Object.freeze([
+  part("w-rate", 110, "Your hyperdrive takes you {n}% of the way to the nearest world in a second, so it is slow near a world and fast far from any.", { none: 1000, high: 1000 }),
+  part("w-away", 2.6, "Straight away from a world it goes {n} times as fast as that.", { none: 1, high: 10 }),
+  part("w-most", 450, "It never goes faster than {n} million km a second.", { ...never, high: 99999 }),
+  part("w-stop", 85, "It turns itself off when you come to a world, as high above it as {n}% of that world's radius.", { high: 1000 }),
+  part("w-least", 1300, "It never turns itself off lower than {n} km above a world.", { high: 99999 }),
+  part("w-point", 0.7, "Point your ship at another world for {n} seconds on the way, and you are bound for it.", { high: 60 }),
+  part("w-rocket", 259, "When you fly there yourself, a rocket takes {n} days for 225 million km, about as far as Mars is.", { high: 9999 }),
+  part("w-nuclear", 166, "When you fly there yourself, a nuclear engine takes {n} days for 225 million km.", { high: 9999 }),
+]);
 // Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
 export const FAMILY = Object.freeze([
   { id: "f-on", usual: 1, only: true, text: "Your grown children, and those who come after them, live on by themselves as time passes, as the rules below say. What you or the story say of somebody always comes first." },
@@ -457,7 +495,7 @@ export const FAMILY = Object.freeze([
   part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
   part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_BATTLES, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_WAY, ...SPACE_BATTLES, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

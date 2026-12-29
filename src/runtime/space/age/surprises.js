@@ -10,7 +10,7 @@
 //
 // How it is kept: raids.js. All its numbers: SURPRISE_DIALS. All of it goes by the first of a month, and by every day of a storm, so a year in one skip and in
 // 365 is the same. Nothing is told to the AI. Pure.
-import { withMoneyIn } from "../../character.js";
+import { withMoneyIn } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import { placeAt, placeSaid } from "../places.js";
 import { fleetOf, fleetsOf, howMany, whereIs } from "./aloft.js";

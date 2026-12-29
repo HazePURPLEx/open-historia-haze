@@ -9,14 +9,14 @@
 // Its own small store, so that the page isn't drawn again for every day. Whoever wants the date and the hour asks Live/clock.js.
 //
 // How long a day lasts, in milliseconds, at each speed. "slow" is for whoever flies or walks: an hour of the day is a minute. "trip" is a flight to another
-// world: as fast as its days can be worked out.
-export const DAY_MS = Object.freeze({ slow: 24 * 60000, play: 1000, fast: 1000 / 30, trip: 2 });
+// world: as fast as its days can be worked out. "way" is one he steers himself (Space/fly/system): it stands but for what of its days tellWay says he has covered.
+export const DAY_MS = Object.freeze({ slow: 24 * 60000, play: 1000, fast: 1000 / 30, trip: 2, way: Infinity });
 const STILL = Object.freeze({ speed: "", day: "", on: "", waits: "", why: "", news: Object.freeze([]) });
 const NEWS_KEPT = 4;
 // Where in the day a game opens, or an evening left off: only for the light and for who is up and about, so it isn't saved.
 const MORNING = 11 / 24;
 const listeners = new Set();
-let now = STILL, part = MORNING, since = 0;
+let now = STILL, part = MORNING, since = 0, way = 0;
 const put = (next) => { now = next; for (const listener of [...listeners]) listener(); };
 export const liveNow = () => now;
 export const liveSpeed = () => now.speed;
@@ -29,6 +29,9 @@ export const heldNow = () => holds > 0;
 export const holdLive = (by) => { const gone = partOfDay(), was = holds; holds = Math.max(0, holds + by); if (Boolean(was) !== Boolean(holds)) { tellPart(gone); put({ ...now }); } };
 // How much of the day has gone, 0 to 1: told now and then by whoever runs time, and gone on from there.
 export const tellPart = (gone) => { part = gone; since = performance.now(); };
-export const partOfDay = () => (now.speed && !now.waits && !holds && now.day ? Math.min(0.9999, part + (performance.now() - since) / DAY_MS[now.speed]) : part);
-export const stillAgain = (why = "") => { part = partOfDay(); put({ ...now, speed: "", day: "", on: now.day, waits: "", why }); };
-export const forgetLive = () => { part = MORNING; holds = 0; put(STILL); };
+// Days of a way he has covered since the last picture, and those not yet gone through, for whoever runs time.
+export const tellWay = (days) => { if (now.speed && !holds) way += days; };
+export const takeWay = () => { const days = way; way = 0; return days; };
+export const partOfDay = () => (now.speed && !now.waits && !holds && now.day ? Math.min(0.9999, part + way + (performance.now() - since) / DAY_MS[now.speed]) : part);
+export const stillAgain = (why = "") => { part = partOfDay(); way = 0; put({ ...now, speed: "", day: "", on: now.day, waits: "", why }); };
+export const forgetLive = () => { part = MORNING; holds = 0; way = 0; put(STILL); };

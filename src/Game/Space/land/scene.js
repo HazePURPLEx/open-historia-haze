@@ -37,7 +37,7 @@ const HAZE = 1400;
 // How much of the haze that hangs over a city is left where he can see for fifty kilometres.
 const CLEARER = 0.4;
 // By night: how much wider his eyes are open, and how much less comes from the sky.
-const NIGHT = 0.6, DARK = 0.8;
+const NIGHT = 0.6, DARK = 0.7;
 // What a low Sun does to the colours of the land.
 const LOW_SUN = V(1.12, 0.71, 0.48);
 
@@ -74,7 +74,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   };
   const lowSun = () => { sun.copy(fly.lit.sun).normalize().applyQuaternion(site.turn.clone().invert()); dusk = 1 - smooth(4, 16, (Math.asin(sun.y) * 180) / Math.PI); };
   // (By night the rooms are dark but for their lamps.)
-  const lights = () => { day = walk.sunAt(sun, dusk); walk.scene.environmentIntensity *= 1 - (1 - day) * DARK; walk.all.lamps.value = dusk * (0.75 + 0.25 * day); walk.all.indoors.value = 0.55 - 0.39 * dusk - 0.148 * (1 - day); afoot?.town.night.dark(Math.min(1, 0.7 * smooth(0.3, 1, dusk) + 0.3 * (1 - day))); };
+  const lights = () => { day = walk.sunAt(sun, dusk); standing?.night(1 - day); walk.scene.environmentIntensity *= 1 - (1 - day) * DARK; walk.all.lamps.value = dusk * (0.75 + 0.25 * day); walk.all.indoors.value = 0.55 - 0.39 * dusk - 0.148 * (1 - day); afoot?.town.night.dark(Math.min(1, 0.7 * smooth(0.3, 1, dusk) + 0.3 * (1 - day))); };
   /** Everything is counted from `next` now: the Sun, the city, the ground and what lies on it take their places round it. */
   const counted = (next) => {
     site = next; lowSun(); if (heights) lie = lieOn({ site, heights, town, roofs, pads }); if (!walk) return;
@@ -120,10 +120,12 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     const hull = (seen) => { for (const m of hulls) m.colorWrite = seen; }, held = (seen, much) => { hull(seen); lay.uniforms.much.value = much; renderer.getDrawingBufferSize(size_); if (holds.width !== size_.x || holds.height !== size_.y) holds.setSize(size_.x, size_.y); renderer.setRenderTarget(holds); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(ships, own); renderer.setClearColor(0, 1); renderer.setRenderTarget(null); renderer.render(flat, own); };
     if (all > 0) ship.shade(renderer); if (all >= 1) { renderer.clearDepth(); renderer.render(ships, own); } else if (all <= 0) { hull(false); renderer.clearDepth(); renderer.render(ships, own); } else { held(false, 1 - all); held(true, all); } hull(true); glow.over(renderer);
   }, size_ = new THREE.Vector2();
+  // Whether something thin stands right before his eyes, a floodlight of the pad or a lamp in the street: in the nearest metres of the picture, and up into it.
+  const inFront = (eye, turn) => { const q = V(); for (let far = 2; far <= 28; far += 2) for (let side = -Math.ceil(far / 5) * 3; side <= far * 0.6 + 3; side += 3) { q.set(side, 0, -far).applyQuaternion(turn).add(eye); if (lie.stands(q.x, q.z) > Math.max(2, lie.over(q) - far * 0.4)) return true; } return false; };
   const chase = (dt) => {
     const { long } = state.row; look.slerp(state.turn, ease(7, dt)); const seen = gazing.turned(look), eye = V(0, long * 0.5 + 0.1, long * 2.1 + 1.2).applyQuaternion(seen).multiplyScalar(state.scale).add(state.at), low = ready && state.over < 3000, least = Math.max(2.4, (state.stage === "air" ? 0.5 : 0) * state.over), high_ = low ? lie.over(eye) : highOf(site, eye); if (high_ < least) eye.addScaledVector(upAt(site, eye), least - high_);
     // (With a house or a tree between him and his ship he looks on from nearer.)
-    if (low && state.over < 400) { let to = 1; const p = V(); for (let n = 1; n <= 10; n += 1) { p.copy(state.at).lerp(eye, n / 10); if (lie.over(p) < lie.stands(p.x, p.z) + 1.2 || (state.over < 60 && n > 2 && outdoors.leaves(p))) { to = Math.max(0.25, (n - 1) / 10); break; } } close += (to - close) * ease(to < close ? 9 : 2, dt); } else close = 1; eye.lerp(state.at, 1 - close);
+    if (low && state.over < 400) { let to = 1; const p = V(); for (let n = 1; n <= 10; n += 1) { p.copy(state.at).lerp(eye, n / 10); if (lie.over(p) < lie.stands(p.x, p.z) + 1.2 || (state.over < 60 && n > 2 && outdoors.leaves(p))) { to = Math.max(0.25, (n - 1) / 10); break; } } if (state.stage !== "air") while (to > 0.3 && inFront(p.copy(state.at).lerp(eye, to), seen)) to -= 0.05; close += (to - close) * ease(to < close ? 9 : 2, dt); } else close = 1; eye.lerp(state.at, 1 - close);
     return { eye, turn: seen.multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -0.03)) };
   };
   const eyes = () => { const { me } = walker, bob = calm ? 0 : Math.sin(me.steps * 4.2) * 0.022 * Math.min(1, Math.hypot(me.vx, me.vz)); return { eye: V(me.x, me.y + EYE + bob, me.z), turn: new THREE.Quaternion().setFromEuler(new THREE.Euler(me.up, -me.turn, 0, "YXZ")) }; };
