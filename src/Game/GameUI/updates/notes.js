@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The fighter that flies with the fleets (scripts/space-age/ship-looks/fighter.py). The small things of the version after 0.0.32 get their banners here until it has reached players.
+  {
+    id: "2027-01-fleet-fighter",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The fighters of your fleets",
+      items: [
+        "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
+        "Size, speed and guns are as before.",
+      ],
+    }],
+  },
   // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
   // The controls of a ship on its way (Game/Space/fly/FleetFlight.jsx, runtime/space/age/helm.js).
   {
