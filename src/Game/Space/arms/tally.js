@@ -1,6 +1,6 @@
 /*! Open Historia — what a fight on foot came to, gathered for the save © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // A fight tells one thing after another (fight.js `tell`). Here they are kept until it has been quiet for a while, he opens something or he goes, and then written down
-// in one go (runtime/space/age/onFoot.js withFoughtOn). Whoever had no air left is counted with their dome, not by themselves. Pure.
+// in one go (runtime/space/age/onFoot.js withFoughtOn). Whoever had no air left is counted with their dome, not by themselves. A robot is nobody, and isn't counted. Pure.
 export const QUIET = 10;
 
 /** `lives(one)`: whether somebody lives there, or is a guest. */
@@ -9,7 +9,7 @@ export const createTally = ({ quiet = QUIET, lives = () => true } = {}) => {
   return {
     get empty() { return !killed.length && !lost.length; },
     told(what, more) {
-      if (what === "man") { if (more.choked) choked.push({ name: more.name || "", x: more.x, z: more.z }); else killed.push({ name: more.name || "", lives: lives(more) }); still = 0; }
+      if (what === "man" && !more.row?.built) { if (more.choked) choked.push({ name: more.name || "", x: more.x, z: more.z }); else killed.push({ name: more.name || "", lives: lives(more) }); still = 0; }
       if (what === "lost" && !lost.includes(more)) { lost.push(more); still = 0; }
     },
     /** Some time goes by. Whether it has been quiet for long enough to write it down. */

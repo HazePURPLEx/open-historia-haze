@@ -23,7 +23,7 @@ const FROM = Object.freeze({
   lanterns: { at: [-0.55, 0.12, 2.5], to: [-0.2, 0.03, 0], up: [0.12, 1, 0], lens: 29 },
   bridge: { at: [-0.25, 0.1, 3], to: [-0.12, 0.08, 0], up: [0.05, 1, 0], lens: 34, star: { at: [-15, 7, -8], size: 0.7 }, sun: [-0.6, 0.5, 0.62] },
   cradle: { at: [0, 0, 3.2], to: [-0.16, 0.02, 0], up: [0.05, 1, 0], lens: 33 },
-  sunderer: { at: [2.0, 3.9, 7.4], to: [0, 3.55, 0], up: [-1, 0.1, 0], lens: 23, star: { at: [-14, 9, -9], size: 0.8 }, sun: [0.55, 0.2, 0.8] },
+  sunderer: { at: [2.0, 4.2, 8.4], to: [0, 3.95, 0], up: [-1, 0.1, 0], lens: 22, star: { at: [-14, 9, -9], size: 0.8 }, sun: [0.55, 0.2, 0.8] },
   rookery: { at: [2.7, 1.15, 4.4], to: [-0.25, -0.02, 0], up: [0, 1, 0], lens: 25, sun: [0.35, 0.75, 0.6] },
   winter: { at: [0.6, 0, 5.2], to: [0.42, -0.1, 0], up: [0, 1, 0], lens: 34, star: { at: [-7.2, 4.6, -30], size: 2.5 }, sun: [-0.37, 0.2, -0.9], world: { at: [2.1, -0.5, 0.35], size: 0.85, hue: [0.62, 0.7, 0.78], sun: [-0.85, 0.3, 0.12], ice: true } },
   legion: { at: [2.3, 0.75, 4.1], to: [-0.22, -0.2, 0], up: [0.04, 1, 0], lens: 27, sun: [0.5, 0.7, 0.5], world: { at: [-3, -27.4, -9], size: 26, hue: [0.2, 0.27, 0.36] } },
@@ -31,7 +31,7 @@ const FROM = Object.freeze({
   stone: { at: [-1.2, 0.7, 4.2], to: [-0.42, 0, 0], up: [0, 1, 0], lens: 25, sun: [0.5, 0.7, 0.5] },
   flare: { at: [0.6, 0.5, 4.6], to: [-0.35, 0, 0], up: [0, 1, 0], lens: 24, star: { at: [-6.4, -4.2, -8], size: 3.2 }, sun: [-0.55, 0.2, 0.75] },
   dark: { at: [-2.1, 1.1, 3.6], to: [-0.4, 0, 0.1], up: [0, 1, 0], lens: 31, sun: [-0.3, 0.7, 0.6] },
-  thief: { at: [0.8, 1.25, 4.6], to: [-0.35, -0.18, 0], up: [0, 1, 0], lens: 25, sun: [-0.55, 0.6, 0.6], world: { at: [0, -2.55, 0], size: 1.6, hue: [0.3, 0.24, 0.2] } },
+  thief: { sets: { reach: 0.95, round: 1.6 }, at: [0.8, 1.25, 4.6], to: [-0.35, -0.18, 0], up: [0, 1, 0], lens: 25, sun: [-0.55, 0.6, 0.6], world: { at: [0, -2.55, 0], size: 1.6, hue: [0.3, 0.24, 0.2] } },
   shore: { at: [0, 0, 5.6], to: [-0.9, 0.25, 0], up: [0.1, 1, 0], lens: 37, star: { at: [0, 0, 0], size: 1 } },
   seed: { at: [0.6, 0.5, 4.2], to: [-0.32, 0, 0], up: [0, 1, 0], lens: 26, sun: [-0.55, 0.6, 0.6] },
   moon: { at: [0, 0.16, 5.2], to: [-0.42, 0, 0], up: [0, 1, 0], lens: 25, sun: [-0.62, 0.42, 0.66] },
@@ -39,9 +39,9 @@ const FROM = Object.freeze({
 });
 const FEW = 190;
 // The world it hangs over (`world`: { at, size, hue }): land, cloud and a thin air, by the same light, so that its size can be seen.
-const worldOf = ({ at, size, hue, ice = false, sun: own }, light, tint) => {
+export const worldOf = ({ at, size, hue, ice = false, bare = false, sun: own }, light, tint) => {
   const sun = own || light, m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { sun: { value: new THREE.Vector3(...sun).normalize() }, hue: { value: new THREE.Vector3(...hue) }, tint: { value: new THREE.Vector3(...tint) } }, vertexShader: "varying vec3 n, p; void main() { n = normal; vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
-    fragmentShader: `varying vec3 n, p; uniform vec3 sun, hue, tint; ${NOISE} ${SEEN} void main() { vec3 f = normalize(n), v = normalize(cameraPosition - p); float land = cloudy(f * 5. + 3., 8), cloud = smoothstep(.5, .78, cloudy(f * vec3(7., 13., 7.) + 2. * cloudy(f * 6., 4), 8)), nl = dot(f, sun), day = smoothstep(-.08, .3, nl) * max(nl, .02), rim = pow(1. - max(dot(f, v), 0.), 4.); vec3 c = mix(hue * ${ice ? ".85" : ".5"}, mix(hue, vec3(${ice ? ".52, .57, .62" : ".42, .36, .27"}), .6), smoothstep(.47, .56, land)); c = mix(c, vec3(.8), cloud * .8); gl_FragColor = vec4(seenAs(tint * c * day * 1.5 + (hue + .12) * rim * smoothstep(-.15, .35, nl) * 1.7), 1.); }` }), mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), m); mesh.position.set(...at); mesh.scale.setScalar(size); mesh.renderOrder = 0.5; return mesh;
+    fragmentShader: `varying vec3 n, p; uniform vec3 sun, hue, tint; ${NOISE} ${SEEN} void main() { vec3 f = normalize(n), v = normalize(cameraPosition - p); float land = cloudy(f * 5. + 3., 8), cloud = smoothstep(.5, .78, cloudy(f * vec3(7., 13., 7.) + 2. * cloudy(f * 6., 4), 8)), nl = dot(f, sun), day = smoothstep(-.08, .3, nl) * max(nl, .02), rim = pow(1. - max(dot(f, v), 0.), 4.); vec3 c = mix(hue * ${ice ? ".85" : ".5"}, mix(hue, vec3(${ice ? ".52, .57, .62" : ".42, .36, .27"}), .6), ${bare ? "smoothstep(.3, .72, land) * .8) * (.62 + .75 * cloudy(f * 16. + 4. * land, 6)" : "smoothstep(.47, .56, land)"}); c = mix(c, vec3(.8), cloud * ${bare ? ".0" : ".8"}); gl_FragColor = vec4(seenAs(tint * c * day * 1.5 + (hue + .12) * rim * smoothstep(-.15, .35, nl) * 1.7), 1.); }` }), mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 128, 96), m); mesh.position.set(...at); mesh.scale.setScalar(size); mesh.renderOrder = 0.5; return mesh;
 };
 // (While the Ring is being built, what stands of it ends in front of him: so far round it is turned, in parts of a round.)
 const ENDS = 0.6;
@@ -60,7 +60,7 @@ export const createWorkGl = (canvas, key, w, h, ratio, { slow = false } = {}) =>
   const sun = from.sun || [star.at[0], star.at[1], star.at[2] + 9];
   const planet = from.world ? worldOf(from.world, sun, tint) : null; if (planet) scene.add(planet);
   return {
-    draw: ({ seconds = 0, built = 1 }) => { work.set({ lean, sun, eye: camera.position, tint, built, seconds: hoop && built < 1 ? (ENDS - built) * ROUND_IN : seconds }); renderer.render(scene, camera); },
+    draw: ({ seconds = 0, built = 1 }) => { work.set({ ...from.sets, lean, sun, eye: camera.position, tint, built, seconds: hoop && built < 1 ? (ENDS - built) * ROUND_IN : seconds }); renderer.render(scene, camera); },
     dispose: () => { work.dispose(); fire.dispose(); g.dispose(); m.dispose(); planet?.geometry.dispose(); planet?.material.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };

@@ -13,7 +13,7 @@ import { bySum } from "./battles.js";
 import { starsIn } from "./farStars.js";
 import { monthsOn } from "./others.js";
 import { answerOf, atWar, mindOf, pairOf, treatyOf } from "./powerMinds.js";
-import { GOOD_NAMES, homeRegion, POWER_ROWS, regionsApart, richesOf } from "./powerRows.js";
+import { closedRegions, GOOD_NAMES, homeRegion, POWER_ROWS, regionsApart, richesOf } from "./powerRows.js";
 import { needsOf, monthsOf, regionsOfPower, shipsOfPower } from "./powerGoods.js";
 import { throwOf } from "./rule.js";
 
@@ -33,7 +33,7 @@ const goesTo = (state, id, aim, share, dials, date, war) => {
 /** What one would go to war for: a region of the other's within reach, never one with a home in it, rich in what it is shortest of; for whoever begins none, only one that was taken from it. */
 export const aimOf = (state, id, on, dials) => {
   const mine = regionsOfPower(state.who[id]), needs = needsOf(state.who[id], dials), [wants] = ["people", "building", "ships"].sort((a, b) => monthsOf(state.who[id], a, needs) - monthsOf(state.who[id], b, needs)), lost = new Set(state.past.filter((one) => one.by === on && one.on === id && one.took).map(({ aim }) => aim));
-  const all = regionsOfPower(state.who[on]).filter((n) => n !== homeRegion(on) && (POWER_ROWS[id].begins || lost.has(n))).map((n) => ({ n, far: Math.min(...mine.map((m) => regionsApart(n, m))) })).filter(({ far }) => far <= dials.reach);
+  const all = regionsOfPower(state.who[on]).filter((n) => !closedRegions().has(n) && (POWER_ROWS[id].begins || lost.has(n))).map((n) => ({ n, far: Math.min(...mine.map((m) => regionsApart(n, m))) })).filter(({ far }) => far <= dials.reach);
   return all.sort((a, b) => richesOf(b.n)[wants] * 2 - b.far - (richesOf(a.n)[wants] * 2 - a.far) || a.n - b.n)[0]?.n || 0;
 };
 /** Once a year, one people about another: it says that it goes to war, or it doesn't. */
@@ -54,6 +54,13 @@ export const withWarnings = (state, date, dials, tell) => {
   }
 };
 
+// --- A front ---------------------------------------------------------------------------------------------------------------------------------------------------------------
+/** Two who fight without an end (powerRows.js `front`): at one star of the other's, every so many months, and it stays whose it was. */
+export const frontOf = (state, id, date) => {
+  const on = POWER_ROWS[id].front, [aim] = regionsOfPower(state.who[on]).filter((n) => !closedRegions().has(n)).sort((a, b) => regionsApart(a, homeRegion(id)) - regionsApart(b, homeRegion(id)) || a - b), stars = starsIn(aim);
+  return { id: `front-${id}`, by: id, on, since: date, aim, star: stars[Math.floor(throwOf("front", id, aim) * stars.length)].key, why: { kind: "front" }, front: true, held: on, next: date, began: {}, fights: [] };
+};
+
 // --- How it is fought ------------------------------------------------------------------------------------------------------------------------------------------------------
 const sent = (state, war, id) => state.fleets.filter((one) => one.war === war.id && one.of === id), other = (war, id) => (id === war.by ? war.on : war.by);
 /** The two sides of a battle, as battles.js bySum and the flight take them; whoever holds the star is the stronger for it. */
@@ -70,7 +77,9 @@ export const withFight = (state, war, result, date, dials, tell) => {
   [came, holds].forEach((id, n) => { const had = result.sides[n].ships.cruiser || 0, lost = Math.min(had, result.sides[n].downed.cruiser || 0); sides[id] = [had, lost]; loses(state, war, id, lost); });
   // (Whoever is beaten goes home; whoever has won stays at the star.)
   state.fleets = state.fleets.filter((one) => one.war !== war.id || (one.of === won && one.ships > 0)); for (const one of sent(state, war, won)) delete one.meets;
-  war.fights.push({ on: date, won, sides }); war.held = won; war.next = monthsOn(date, Math.round(dials.rests)); tell("fight", { ...war, won, lost: other(war, won), sides });
+  war.fights.push({ on: date, won, sides }); war.held = won; war.next = monthsOn(date, Math.round(dials.rests));
+  if (war.front) { state.fleets = state.fleets.filter((one) => one.war !== war.id); war.held = war.on; war.next = monthsOn(date, Math.max(1, Math.round(dials.front))); war.fights = war.fights.slice(-6); }
+  tell("fight", { ...war, won, lost: other(war, won), sides });
 };
 /** A war ends: whoever won, or holds the star, has the region. */
 export const ends = (state, war, winner, date, dials, tell) => {
@@ -82,16 +91,17 @@ export const ends = (state, war, winner, date, dials, tell) => {
 /** The first of a month for each war: somebody sets off, or gives up. */
 export const withWarMonth = (state, date, dials, tell) => {
   for (const war of [...state.wars]) {
+    if (war.front && !dials.front) continue;
     if (state.fleets.some((one) => one.war === war.id && one.due > date) || state.fleets.some((one) => one.war === war.id && one.meets > date)) continue;
     const weak = [war.by, war.on].filter((id) => shipsOfPower(state.who[id]) * 100 < war.began[id] * dials.gives), goes = other(war, war.held);
-    if (monthsOn(war.since, Math.round(dials.longest * 12)) <= date) { ends(state, war, war.held, date, dials, tell); continue; }
+    if (!war.front && monthsOn(war.since, Math.round(dials.longest * 12)) <= date) { ends(state, war, war.held, date, dials, tell); continue; }
     // (Whoever would have to come and take the star, and can't any more, gives it up.)
     if (weak.length && (weak.includes(goes) || weak.length === 2)) { ends(state, war, war.held, date, dials, tell); continue; }
-    if (war.next > date) continue; const row = goesTo(state, goes, war.aim, dials.sends, dials, date, war); if (!row) { ends(state, war, war.held, date, dials, tell); continue; }
+    if (war.next > date) continue; const row = goesTo(state, goes, war.aim, dials.sends, dials, date, war); if (!row) { if (!war.front) ends(state, war, war.held, date, dials, tell); continue; }
     if (!sent(state, war, war.held).length) { const waits = goesTo(state, war.held, war.aim, dials.sends, dials, date, war); if (waits) waits.due = waits.due > row.due ? row.due : waits.due; }
-    row.meets = addGameDays(row.due, Math.max(0, Math.round(dials.waits))); tell("sails", { ...war, row });
+    row.meets = addGameDays(row.due, Math.max(0, Math.round(dials.waits))); if (!war.front) tell("sails", { ...war, row });
   }
 };
 /** The battles that are fought on a day with nobody of the Earth in them. */
 export const withFights = (state, world, date, dials, tell) => { for (const war of [...state.wars]) if (state.fleets.some((one) => one.war === war.id && one.meets && one.meets <= date)) { const sides = sidesOf(state, war, dials); withFight(state, war, bySum(world, sides, `${state.seed} ${war.id} ${date}`), date, dials, tell); } };
-export const whySaid = (why, id, on) => (why.kind === "short" ? `they are short of ${GOOD_NAMES[why.good].toLowerCase()}, and ${inName(on)} have plenty` : why.kind === "taken" ? `${inName(on)} took a region of theirs` : why.kind === "attacked" ? `${inName(on)} attacked them before` : why.kind === "border" ? `${inName(on)} live too near` : why.kind === "bad" ? "they have quarrelled before" : why.kind === "ended" ? `${inName(on)} let a treaty go` : "they never liked each other");
+export const whySaid = (why, id, on) => (why.kind === "front" ? `${inName(id)} eat every world they come to, and ${inName(on)} stand in the way` : why.kind === "short" ? `they are short of ${GOOD_NAMES[why.good].toLowerCase()}, and ${inName(on)} have plenty` : why.kind === "taken" ? `${inName(on)} took a region of theirs` : why.kind === "attacked" ? `${inName(on)} attacked them before` : why.kind === "border" ? `${inName(on)} live too near` : why.kind === "bad" ? "they have quarrelled before" : why.kind === "ended" ? `${inName(on)} let a treaty go` : "they never liked each other");
