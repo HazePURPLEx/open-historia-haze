@@ -1,0 +1,63 @@
+// The ground of a street, close up: asphalt, paving, kerbs, grass. GLSL that goes into the walk's one material (stuff.js `extra`), and the drawings of what lies on the road.
+export const LINES = { north: (x) => 740 + (x - 165) * 0.0286 + (x - 165) ** 2 * 0.0001, south: (x) => 754.3 + (x - 165) * 0.057 };
+export const GROUND = `uniform sampler2D roadA,roadB,roadC,roadD;uniform float street;
+float north(float x){float d=x-165.;return 740.+d*.0286+d*d*.0001;}float south(float x){return 754.3+(x-165.)*.057;}
+// Small stones: how far to the nearest, which one it is, and which way it leans.
+vec4 stones(vec2 p){vec2 i=floor(p),f=fract(p);float best=9.;vec2 to=vec2(0.);float id=0.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){vec2 o=vec2(float(x),float(y)),h=i+o;vec2 r=o+vec2(dice(h),dice(h+17.3))-f;float d=dot(r,r);if(d<best){best=d;to=r;id=dice(h+5.1);}}return vec4(sqrt(best),id,to);}
+void drawnOn(vec2 p,out vec3 m,out vec3 n){m=vec3(0.);n=vec3(.5,0.,0.);if(street<.5)return;vec2 u=(p-vec2(149.,736.))/vec2(36.,22.5);if(u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.){m=texture2D(roadA,u).rgb;n=texture2D(roadB,u).rgb;}else{u=(p-vec2(145.,736.))/vec2(120.,30.);if(u.x>0.&&u.y>0.&&u.x<1.&&u.y<1.){m=texture2D(roadC,u).rgb;n=texture2D(roadD,u).rgb;}}}
+vec3 asphalt(vec2 p,float off,inout float rough_,inout vec2 lean){
+ vec4 a=texture2D(grain,p*1.9),b=texture2D(grain,p.yx*.61+.3),d=texture2D(grain,p*.13+.2),w=texture2D(grain,p*.031+.6);float near_=smoothstep(16.,3.,off),mid_=smoothstep(60.,12.,off);vec4 s=stones(p*62.);vec3 m,n;drawnOn(p,m,n);
+ float tone=.80+.34*(b.r-.5)+.42*(d.r-.5)+.30*(w.r-.5);vec3 c=vec3(.112,.110,.107)*tone;c*=1.+(a.r-.5)*.55*mid_;
+ c*=mix(1.,.50+.95*s.y,near_*.75);c+=vec3(.085,.08,.07)*step(.86,s.y)*smoothstep(.55,.25,s.x)*near_;c*=mix(1.,smoothstep(.75,.35,s.x)*.45+.62,near_);
+ float v=p.y-north(p.x),wd=max(south(p.x)-north(p.x),1.),l=v/wd*14.2,track=0.,oil=0.;if(street>.5&&v>0.&&v<wd){for(int i=0;i<4;i++){float at=i==0?1.95:i==1?5.35:i==2?8.85:12.25,x=l-at+.18*(w.g-.5);track+=exp(-pow((abs(x)-.80)/.30,2.));oil+=exp(-pow(x/.26,2.));}}
+ c*=1.-.20*track*(.6+.8*d.g);c*=1.-.34*oil*smoothstep(.42,.7,b.g*.6+d.r*.5);rough_=.84-.16*track-.10*(d.g-.5);
+ c*=mix(.35,1.65,n.r);c=mix(c,c*vec3(1.08,1.0,.90),.6*smoothstep(1.2,.1,min(v,wd-v))*step(0.,v));// (dust and grit gather along the kerbs)
+ c*=1.-.25*smoothstep(.9,.0,min(v,wd-v))*step(0.,v)*(.4+d.r);
+ float tar=m.b;c=mix(c,vec3(.017,.017,.018),tar*.88);rough_=mix(rough_,.42,tar);
+ float worn=a.r*.45+b.g*.35+d.g*.35-.20*track;float wh=smoothstep(.12,.7,m.r)*smoothstep(.26,.44,worn+.20*m.r),ye=smoothstep(.12,.7,m.g)*smoothstep(.26,.46,worn+.16);vec3 grime=vec3(.86,.83,.77)*(.62+.45*d.r+.2*a.r);
+ c=mix(c,vec3(.66,.655,.62)*grime,wh*.93);c=mix(c,vec3(.60,.40,.055)*grime,ye*.92);rough_=mix(rough_,.62,max(wh,ye));
+ lean=(a.ba-.5)*.55*mid_+vec2(-s.z,-s.w)*.55*near_*(1.-.6*max(wh,ye))+(b.ba-.5)*.25;
+ if(n.b>.35){float g=step(.5,fract((p.x+p.y)*14.))*step(.5,fract((p.x-p.y)*14.));c=vec3(.085,.075,.066)*(.7+.5*a.r+.35*g*near_);rough_=.48;lean=(a.ba-.5)*.4;}
+ float wet=n.g+(d.r-.5)*.55+(b.r-.5)*.22;float damp=smoothstep(.30,.52,wet),pool=smoothstep(.50,.56,wet);c*=1.-.52*damp;rough_=mix(rough_,.46,damp);if(pool>0.){c=mix(c,vec3(.020,.021,.020),pool);rough_=mix(rough_,.025,pool);lean*=1.-pool;lean+=(texture2D(grain,p*.9).ba-.5)*.012*pool;}
+ return c;}
+// Yorkstone flags in courses along the kerb, none like its neighbour.
+vec3 flags(vec2 p,float off,inout float rough_,inout vec2 lean){
+ vec4 a=texture2D(grain,p*1.7),b=texture2D(grain,p*.47+.4),d=texture2D(grain,p*.11+.7),w=texture2D(grain,p*.033+.1);float v=(p.y-(p.x-165.)*.033)/.62,row=floor(v),rv=fract(v),L=.74+.42*dice(vec2(row,3.)),u=p.x/L+dice(vec2(row,9.))*7.,i=floor(u);
+ float j0=.30*(dice(vec2(i,row))-.5),j1=.30*(dice(vec2(i+1.,row))-.5),fu=fract(u);if(fu<j0){i-=1.;j1=j0;j0=.30*(dice(vec2(i,row))-.5);fu+=1.;}else if(fu>1.+j1){i+=1.;j0=j1;j1=.30*(dice(vec2(i+1.,row))-.5);fu-=1.;}
+ float eu=min(fu-j0,1.+j1-fu)*L,ev=min(rv,1.-rv)*.62,e=min(eu,ev)+(b.r-.5)*.012;vec2 id=vec2(i,row);float k1=dice(id),k2=dice(id+31.),k3=dice(id+77.);
+ vec3 c=mix(vec3(.335,.300,.240),vec3(.270,.262,.245),k1);c=mix(c,vec3(.36,.28,.19),step(.80,k2)*.55);c=mix(c,vec3(.22,.22,.215),step(.86,k3)*.8);c*=.80+.34*k2;
+ c*=.74+.34*b.r+.30*(a.r-.5)*smoothstep(40.,6.,off)+.36*(d.r-.5);c*=1.-.24*smoothstep(.52,.74,w.g+.25*(d.g-.5));
+ float band=sin((p.x*.6+p.y*1.7)*(5.+9.*k3)+b.r*9.+k1*20.);c*=1.+.05*band*step(.45,k1);
+ float gum=stones(p*2.3).x;vec2 gi=floor(p*2.3);c=mix(c,vec3(.12,.118,.112),smoothstep(.070,.052,gum)*smoothstep(26.,8.,off)*.75);
+ float crack=0.;if(k3>.74){float t=(fu-.5)*(k1-.5)*1.6+.5+.10*(b.g-.5)+.04*(a.g-.5);crack=smoothstep(.012,.003,abs(rv-t)*.62)*smoothstep(30.,8.,off);}
+ float joint=smoothstep(.011+fwidth(p.y)*.5,.002,e);vec3 mortar=mix(vec3(.075,.068,.055),vec3(.060,.080,.030),smoothstep(.5,.66,d.r));c=mix(c,mortar,max(joint*smoothstep(90.,18.,off)*.92,crack*.85));c*=1.-.16*smoothstep(.06,.0,e);
+ rough_=.80-.12*b.g;lean=(a.ba-.5)*.36+(b.ba-.5)*.22+(vec2(k2,k3)-.5)*.035;lean+=vec2(0.,0.);
+ float wet=smoothstep(.63,.72,d.g*.55+w.r*.55);c*=1.-.40*wet;rough_=mix(rough_,.38,wet);return c;}
+vec3 granite(vec2 p,float y,float off,inout float rough_,inout vec2 lean){vec4 s=stones(vec2(p.x,p.y+y)*95.),a=texture2D(grain,p*2.1),d=texture2D(grain,p*.2);float near_=smoothstep(14.,3.,off);vec3 c=vec3(.40,.39,.375)*(.72+.3*d.r+.25*(a.r-.5));c*=mix(1.,s.y<.22?.35:s.y>.8?1.42:.92,near_);c*=.86+.22*dice(vec2(floor(p.x/.915),1.));c=mix(c,vec3(.05),smoothstep(.007+fwidth(p.x)*.4,.001,abs(fract(p.x/.915)-.5)*.915*0.+min(fract(p.x/.915),1.-fract(p.x/.915))*.915)*.85);c*=1.-.45*smoothstep(.09,.0,y)*(.5+d.g);rough_=.62;lean=(a.ba-.5)*.3+(s.zw)*.18*near_;return c;}
+vec3 lawn(vec2 p,float off,inout float rough_,inout vec2 lean){vec4 a=texture2D(grain,p*1.3),b=texture2D(grain,p*.31+.2),d=texture2D(grain,p*.057+.5),w=texture2D(grain,p*.017);vec3 c=mix(vec3(.050,.088,.020),vec3(.105,.125,.035),b.r*.7+.4*(d.r-.5));c=mix(c,vec3(.165,.150,.060),smoothstep(.52,.72,d.g*.7+b.g*.35)*.7);c=mix(c,vec3(.125,.092,.055),smoothstep(.60,.74,d.r*.6+w.g*.5)*.75);c*=.55+.75*a.g+.25*(b.g-.5);c*=.93+.10*step(.5,fract((p.x+p.y*.35)/2.3));rough_=1.;lean=(a.ba-.5)*1.5;return c;}
+`;
+/** Paints a stretch of road: two drawings for what is near him and two for the rest. Red white paint, green yellow paint, blue tar and cracks; then red how light a patch is, green water, blue iron. */
+export const paintRoad = (THREE, hash) => {
+  const { north, south } = LINES, sheet = (x0, z0, w, h, W, H) => {
+    const two = [0, 1].map(() => { const c = document.createElement("canvas"); c.width = W; c.height = H; return c.getContext("2d"); }), [m, n] = two, sx = W / w, sz = H / h, X = (x) => (x - x0) * sx, Z = (z) => (z - z0) * sz, at = (x, v) => mixz(x, v / 14.2), mixz = (x, t) => north(x) + (south(x) - north(x)) * t; m.fillStyle = "#000"; m.fillRect(0, 0, W, H); n.fillStyle = "rgb(128,0,0)"; n.fillRect(0, 0, W, H); m.globalCompositeOperation = n.globalCompositeOperation = "source-over";
+    const poly = (g, pts, c) => { g.fillStyle = c; g.beginPath(); pts.forEach(([x, z], i) => g[i ? "lineTo" : "moveTo"](X(x), Z(z))); g.closePath(); g.fill(); }, along = (g, a, b, v, wide, c) => { const s = Math.max(1, Math.ceil((b - a) / 3)); for (let k = 0; k < s; k += 1) { const p = a + ((b - a) * k) / s, q = a + ((b - a) * (k + 1)) / s; poly(g, [[p, at(p, v - wide / 2)], [q + 0.01, at(q, v - wide / 2)], [q + 0.01, at(q, v + wide / 2)], [p, at(p, v + wide / 2)]], c); } };
+    // old repairs, each with its seam of tar
+    for (let k = 0; k < 26; k += 1) { const a = 148 + hash(k, 1, 91) * 108, l = 1 + 6 * hash(k, 2, 91) ** 2, v = 0.8 + hash(k, 3, 91) * 12, w = 0.7 + 1.1 * hash(k, 4, 91), tone = Math.round(38 + 175 * hash(k, 5, 91)); along(n, a, a + l, v, w, `rgb(${tone},0,0)`); m.strokeStyle = "#00f"; m.lineWidth = Math.max(1, 0.035 * sx); m.beginPath(); m.moveTo(X(a), Z(at(a, v - w / 2))); m.lineTo(X(a + l), Z(at(a + l, v - w / 2))); m.lineTo(X(a + l), Z(at(a + l, v + w / 2))); m.lineTo(X(a), Z(at(a, v + w / 2))); m.closePath(); m.stroke(); }
+    along(n, 145, 262, 3.72, 0.42, "rgb(92,0,0)"); for (const v of [3.5, 3.94, 7.15]) { m.strokeStyle = "rgba(0,0,255,.8)"; m.lineWidth = Math.max(1, 0.022 * sx); m.beginPath(); for (let x = 145; x < 262; x += 0.5) m[x === 145 ? "moveTo" : "lineTo"](X(x), Z(at(x, v + 0.02 * hash(Math.round(x * 2), 1, 5)))); m.stroke(); }
+    // cracks that wander
+    for (let k = 0; k < 46; k += 1) { let x = 147 + hash(k, 1, 33) * 110, v = 0.6 + hash(k, 2, 33) * 13, a = hash(k, 3, 33) * 6.28; m.strokeStyle = `rgba(0,0,255,${0.55 + 0.4 * hash(k, 4, 33)})`; m.lineWidth = Math.max(0.8, (0.006 + 0.012 * hash(k, 5, 33)) * sx); m.beginPath(); m.moveTo(X(x), Z(at(x, v))); for (let i = 0; i < 22; i += 1) { a += (hash(k, i, 34) - 0.5) * 1.5; x += Math.cos(a) * 0.14; v += Math.sin(a) * 0.14; if (v < 0.2 || v > 14) break; m.lineTo(X(x), Z(at(x, v))); } m.stroke(); }
+    // paint: edges, lanes, the middle, the crossing and its zigzags, an arrow
+    const WH = "#f00", YE = "#0f0", over = [156.4, 159.6]; m.globalCompositeOperation = "lighter"; for (const v of [0.34, 0.60, 13.6, 13.86]) { along(m, 177.6, 262, v, 0.085, YE); }
+    for (let x = 178; x < 262; x += 6) { along(m, x, x + 2, 3.62, 0.1, WH); along(m, x + 1.4, x + 3.4, 10.58, 0.1, WH); } for (let x = 178; x < 262; x += 6) along(m, x, x + 4, 7.1, 0.13, WH);
+    for (let v = 0.35; v < 14; v += 1.18) poly(m, [[over[0], at(over[0], v)], [over[1], at(over[1], v)], [over[1], at(over[1], v + 0.59)], [over[0], at(over[0], v + 0.59)]], WH); for (const x of [over[0] - 0.55, over[1] + 0.3]) for (let v = 0.3; v < 14; v += 0.75) along(m, x, x + 0.2, v + 0.2, 0.5, WH);
+    for (const v of [0.45, 7.1, 13.75]) for (let k = 0; k < 8; k += 1) { const x = over[1] + 1 + k * 2, d = k % 2 ? 0.19 : -0.19; m.strokeStyle = WH; m.lineWidth = 0.11 * sx; m.beginPath(); m.moveTo(X(x), Z(at(x, v + d))); m.lineTo(X(x + 2), Z(at(x + 2, v - d))); m.stroke(); }
+    for (const [x, v, s] of [[186, 5.35, 1], [205, 1.95, 1], [196, 8.85, -1], [214, 12.25, -1]]) poly(m, [[x, v - 0.08], [x + s * 2.4, v - 0.08], [x + s * 2.4, v - 0.3], [x + s * 3.9, v], [x + s * 2.4, v + 0.3], [x + s * 2.4, v + 0.08], [x, v + 0.08]].map(([a, b]) => [a, at(a, b)]), WH);
+    m.globalCompositeOperation = "source-over"; // iron: gully grates by the kerb, covers in the road
+    const grate = (x, v) => { along(m, x - 0.03, x + 0.51, v, 0.52, "rgb(0,0,0)"); along(n, x, x + 0.48, v, 0.46, "rgb(128,0,255)"); for (let k = 0; k < 7; k += 1) { along(n, x + 0.04 + k * 0.063, x + 0.072 + k * 0.063, v, 0.36, "rgb(40,0,0)"); along(m, x + 0.04 + k * 0.063, x + 0.072 + k * 0.063, v, 0.36, "rgb(0,0,255)"); } }, cover = (x, v, w, d) => { along(m, x - 0.1, x + w + 0.1, v, d + 0.2, "rgb(0,0,190)"); along(n, x, x + w, v, d, "rgb(128,0,255)"); along(m, x, x + w, v, d, "#000"); along(m, x + w / 2 - 0.006, x + w / 2 + 0.006, v, d, "#00f"); }, disc = (x, v, r) => { for (const [g, k, c] of [[m, 1.18, "rgb(0,0,190)"], [m, 1, "#000"], [n, 1, "rgb(128,0,255)"]]) { g.fillStyle = c; g.beginPath(); g.ellipse(X(x), Z(at(x, v)), r * k * sx, r * k * sz, 0, 0, 7); g.fill(); } };
+    // water first, so that iron lies over it
+    n.globalCompositeOperation = "lighter"; for (const [x, v, a, b] of [[163.2, 0.7, 2.3, 0.55], [171.5, 0.5, 2.6, 0.4], [166.6, 7.6, 2.4, 0.9], [162.6, 4.4, 1.9, 0.8], [177, 5.2, 1.9, 0.55], [189, 0.6, 3.4, 0.45], [195, 8.2, 2.4, 0.6], [171, 13.4, 3, 0.5], [162.4, 11.4, 2, 0.8], [207, 3, 3, 0.7], [221, 9, 3.6, 0.7]]) for (let k = 0; k < 7; k += 1) { const px = x + (hash(k, Math.round(x * 3), 61) - 0.5) * a, pv = Math.max(0.15, v + (hash(k, Math.round(x * 3), 62) - 0.5) * b), r = 0.35 + 0.5 * hash(k, Math.round(x), 63), q = n.createRadialGradient(X(px), Z(at(px, pv)), 0, X(px), Z(at(px, pv)), r * a * 0.36 * sx); q.addColorStop(0, "rgba(0,235,0,1)"); q.addColorStop(1, "rgba(0,0,0,0)"); n.fillStyle = q; n.save(); n.translate(0, Z(at(px, pv)) * (1 - 0.42)); n.scale(1, 0.42); n.fillRect(0, -H * 2, W, H * 6); n.restore(); } n.globalCompositeOperation = "source-over";
+    for (const x of [161.8, 179, 197, 215, 233, 251]) grate(x, 0.27); for (const x of [166, 184, 202, 221, 240]) grate(x, 13.95); cover(165.4, 4.75, 0.68, 0.62); cover(173.8, 9.2, 1.25, 0.62); cover(191, 5.7, 0.68, 0.62); disc(160.9, 9.9, 0.34); disc(182.6, 2.4, 0.33); disc(209, 8.2, 0.34); disc(228, 4, 0.34); cover(218, 11.4, 1.25, 0.62);
+    return two.map((g) => { const t = new THREE.CanvasTexture(g.canvas); t.flipY = false; t.anisotropy = 16; return t; });
+  };
+  const [roadA, roadB] = sheet(149, 736, 36, 22.5, 8192, 5120), [roadC, roadD] = sheet(145, 736, 120, 30, 8192, 2048); return { roadA, roadB, roadC, roadD };
+};

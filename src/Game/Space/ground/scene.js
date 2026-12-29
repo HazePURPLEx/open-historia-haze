@@ -18,13 +18,17 @@ import { coldOf, domeOf, EDGE, hash, heightOn, landNet, MIDDLE, mix, PAD, seaOf,
 import { laidOut } from "./laidOut.js";
 import { markShape } from "./marks.js";
 import { SHORES } from "./novaLand.js";
-import { iceAt, iceLeft, LOOKS } from "./near.js";
+import { coldAt, iceAt, iceLeft, LOOKS } from "./near.js";
 import { NOISE, REACH, spotRows, WIDE } from "./numbers.js";
-import { claysOf } from "../human/tones.js";
+import { claysOf, pavingOf } from "../human/tones.js";
 import { soilOf } from "./soils.js";
 import { bandsPicture, GLASS_PLAN } from "../walk/glass.js";
 
 const rgb = (hex) => new Color(hex);
+// (Bare ground of a strong colour is held back a little, so that from up here it looks as it does to somebody standing on it: walk/groundLook.js. A world with a theme of its own has its colours just as they should be.)
+const HAZY = Object.freeze({ saturn: [1, 0.72, 0.56] }); // (Titan: all light there comes through orange haze.)
+const calm = (hex) => { const c = rgb(hex), most = Math.max(c.r, c.g, c.b), strong = (most - Math.min(c.r, c.g, c.b)) / Math.max(most, 1e-4), grey = 0.3 * c.r + 0.5 * c.g + 0.2 * c.b; return `#${c.lerp(new Color(grey * 1.08, grey, grey * 0.96), 0.44 * strong).multiplyScalar(1 - 0.16 * strong).getHexString()}`; };
+const calmed = (soil) => ({ ...soil, ...Object.fromEntries(["dust", "sand", "rust", "cliff"].map((name) => [name, calm(soil[name])])) });
 const BARE = Object.freeze({ air: 0, warmth: 0, water: 0, life: 0 });
 const LOOK = Object.freeze({ yaw: -10, tilt: 38, far: 21 }), NEAR = 7, FAR = 54;
 // What a slower card is spared, a step at a time: how fine the picture, how many trees.
@@ -59,11 +63,11 @@ const material = (shared, { own = {}, vertex = "", place = "", head = "", colour
   };
   m.customProgramCacheKey = () => `ground-${key}`; return m;
 };
-const SOIL = `uniform float sea,cold,wet,life,thin;uniform vec3 dust,sand,rust,cliff,moss,olive,leaf,beach,rime;varying float vHollow,vFrost;`;
+const SOIL = `uniform float sea,cold,thaw,wet,life,thin;uniform vec3 dust,sand,rust,cliff,moss,olive,leaf,beach,rime;varying float vHollow,vFrost;`;
 const LAND = `{float n1=texture2D(grain,vAt.xz*.1875).r,n2=texture2D(grain,vAt.zx*1.0625+.3).g,n3=texture2D(grain,vAt.xz*.05+.6).r;n1=mix(n1,texture2D(grain,vAt.zx*.071+.1).g,.35);
 float h=vAt.y,ny=normalize(vUp).y,near=smoothstep(1.5,-.1,h-sea-(n3-.5)*1.6),temp=cold-(h>.6?(h-.6)*7.:0.),slope=smoothstep(.93,.72,ny);
 vec3 c=mix(dust,sand,smoothstep(.25,.75,n1));c=mix(c,rust,smoothstep(.52,.72,n3)*.6);c*=.72+.56*n2;float n4=texture2D(grain,vAt.xz*4.3+.7).r,close=smoothstep(30.,8.,vFar);c*=1.+(n4-.5)*(.30+.45*close);c=mix(c,cliff*(.7+.6*n2),slope*.75);c*=mix(1.,.62,near*smoothstep(.10,.4,wet));
-float g=smoothstep(.0,.46,life*1.35+(n1-.5)*.55+(n3-.5)*.5-(1.-near)*.52)*smoothstep(-6.,4.,temp)*(1.-slope*.75);vec3 k=mix(moss,mix(olive,leaf,clamp(n1*1.2-.1,0.,1.)),smoothstep(.1,.55,g));c=mix(c,k*(.72+.55*n2)*(1.+(n4-.5)*(.2+.5*close)),g);
+float g=smoothstep(.0,.46,life*1.35+(n1-.5)*.55+(n3-.5)*.5-(1.-near)*.52)*smoothstep(-6.,4.,temp-thaw)*(1.-slope*.75);vec3 k=mix(moss,mix(olive,leaf,clamp(n1*1.2-.1,0.,1.)),smoothstep(.1,.55,g));c=mix(c,k*(.72+.55*n2)*(1.+(n4-.5)*(.2+.5*close)),g);
 if(wet>.12)c=mix(c,beach*(.8+.4*n2),smoothstep(.075,.03,h-sea+(n1-.5)*.05));
 float snow=smoothstep(-9.,-19.,temp+(n1-.5)*12.+(n3-.5)*8.+6.*smoothstep(.86,.74,ny))*smoothstep(.10,.28,thin)*smoothstep(.06,.22,wet);snow=max(snow,vFrost*smoothstep(9.,-3.,cold)*(.86+.28*n2)*(1.-slope*.35));c=mix(c,rime,min(1.,snow));diffuseColor.rgb=c;dim=1.-.55*vHollow;}`;
 // Windows on the walls that have them, a few of them lit.
@@ -98,11 +102,12 @@ const flat = (pos, index) => { const g = new BufferGeometry(); g.setAttribute("p
 const plus = () => { const a = 0.03 * SIZE, b = 0.17 * SIZE, bar = (w, d) => [-w, 0, d, w, 0, d, w, 0, -d, -w, 0, -d]; return flat([...bar(b, a), ...bar(a, b)], [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]); };
 const hexFill = () => { const pos = [0, 0, 0], index = []; for (let n = 0; n < 6; n += 1) { pos.push(Math.cos((n * Math.PI) / 3) * 0.94 * SIZE, 0, Math.sin((n * Math.PI) / 3) * 0.94 * SIZE); index.push(0, ((n + 1) % 6) + 1, n + 1); } return flat(pos, index); };
 
-// A round crown, a little lumpy, darker underneath.
-const crown = (detail) => {
-  const g = new IcosahedronGeometry(1, detail), p = g.attributes.position, c = new Float32Array(p.count * 3);
-  for (let n = 0; n < p.count; n += 1) { const x = p.getX(n), y = p.getY(n), z = p.getZ(n), k = 0.86 + 0.24 * hash(Math.round(x * 40), Math.round(y * 40), Math.round(z * 40)); p.setXYZ(n, x * k, y * k, z * k); c.fill(0.62 + 0.38 * step(-0.7, 0.6, y), n * 3, n * 3 + 3); }
-  g.setAttribute("color", new BufferAttribute(c, 3)); g.computeVertexNormals(); return g;
+// A tree from above: five crowns that grow into each other, none as large as the next, darker underneath, round as seen from the middle: of so many trees each can only have a hundred sides.
+const CROWNS = [[0, 0.3, 0, 0.72], [0.46, -0.08, 0.2, 0.58], [-0.4, 0.02, 0.32, 0.54], [-0.18, -0.16, -0.46, 0.6], [0.3, 0.12, -0.36, 0.48]];
+const crown = () => {
+  const at = [], out = [], c = [];
+  CROWNS.forEach(([x, y, z, r], k) => { const g = new IcosahedronGeometry(r, 0).rotateY(k * 1.3).rotateX(k * 0.7), p = g.attributes.position; for (let n = 0; n < p.count; n += 1) { const v = [p.getX(n), p.getY(n), p.getZ(n)], q = 0.84 + 0.32 * hash(Math.round(v[0] * 40) + k, Math.round(v[1] * 40), Math.round(v[2] * 40)), w = [x + v[0] * q, y + v[1] * q * 0.9, z + v[2] * q], l = Math.hypot(v[0] / r + w[0] * 0.5, v[1] / r + w[1] * 0.5, v[2] / r + w[2] * 0.5) || 1; at.push(...w); out.push((v[0] / r + w[0] * 0.5) / l, (v[1] / r + w[1] * 0.5) / l, (v[2] / r + w[2] * 0.5) / l); const light = (0.5 + 0.5 * step(-0.6, 0.75, w[1])) * (0.92 + 0.16 * hash(k, 5)); c.push(light, light, light); } g.dispose(); });
+  return new BufferGeometry().setAttribute("position", new BufferAttribute(Float32Array.from(at), 3)).setAttribute("normal", new BufferAttribute(Float32Array.from(out), 3)).setAttribute("color", new BufferAttribute(Float32Array.from(c), 3));
 };
 
 /** `place`: whose soil it is (soils.js), with `home` as it is as the home of some people; `seed`: which piece of it; `near`: what lies beside it (near.js); `rings`: how many rings of plots it is levelled for (land.js ringsOf); `shore`: one of the three of Nova Prime (novaLand.js), with nothing to build; `still()`: Reduce motion; `onPick(at)`: a plot pressed, free or built on; `onPace({ fps, … })`: once a second, and with fps 0 when nothing moves and so nothing is drawn; `onSlow()`: this computer can't; `wanted()`: no once he has gone on,
@@ -113,7 +118,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.toneMapping = CustomToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = PCFShadowMap; renderer.info.autoReset = false;
   let gone = false, resting = false, drawn = false; const breathe = () => new Promise((done) => { setTimeout(done); });
   await breathe();
-  const spots = spotRows(net.spots), soil = soilOf(place, home), clays = claysOf(soil), scene = new Scene(), camera = new PerspectiveCamera(24, 1, 1, 160), sun = new DirectionalLight(0xffffff, Math.PI), dome = new HemisphereLight(0xffffff, 0xffffff, Math.PI), fill = new AmbientLight(0xffffff, Math.PI);
+  const spots = spotRows(net.spots), soil = themeOf(place) || HAZY[place] ? soilOf(place, home) : calmed(soilOf(place, home)), clays = claysOf(soil), paving = pavingOf(soil), scene = new Scene(), camera = new PerspectiveCamera(24, 1, 1, 160), sun = new DirectionalLight(0xffffff, Math.PI), dome = new HemisphereLight(0xffffff, 0xffffff, Math.PI), fill = new AmbientLight(0xffffff, Math.PI);
   const toSun = new Vector3(Math.cos((143 * Math.PI) / 180) * Math.cos((37 * Math.PI) / 180), Math.sin((37 * Math.PI) / 180), Math.sin((143 * Math.PI) / 180) * Math.cos((37 * Math.PI) / 180));
   sun.position.copy(toSun).multiplyScalar(40); sun.castShadow = true; Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 13, bottom: -13, near: 10, far: 70 }); sun.shadow.mapSize.set(fine ? 4096 : 2048, fine ? 4096 : 2048); sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.018; sun.shadow.intensity = 0.94;
   scene.add(sun, sun.target, dome, fill);
@@ -122,7 +127,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const deepness = new DataTexture(Uint16Array.from(net.deep, DataUtils.toHalfFloat), WIDE, WIDE, RedFormat, HalfFloatType); deepness.magFilter = deepness.minFilter = LinearFilter; deepness.needsUpdate = true;
   const u = {
     haze: { value: new Color() }, thick: { value: new Vector2(0.3, 0) }, shift: { value: 0 }, grain: { value: noisePicture() }, time: { value: 0 }, overcast: { value: 0 }, sky: { value: new Color() }, sun: { value: new Color() }, toSun: { value: toSun },
-    sea: { value: -9 }, cold: { value: -40 }, wet: { value: 0 }, life: { value: 0 }, thin: { value: 0 }, ground: { value: deepness }, reach: { value: REACH },
+    sea: { value: -9 }, cold: { value: -40 }, /** How much warmer that is than it really is: moss goes by the real cold. */ thaw: { value: 0 }, wet: { value: 0 }, life: { value: 0 }, thin: { value: 0 }, ground: { value: deepness }, reach: { value: REACH },
     ...Object.fromEntries(Object.entries(soil).filter(([, hex]) => typeof hex === "string").map(([key, hex]) => [key, { value: rgb(hex) }])), soil: { value: rgb(soil.sand) },
   };
 
@@ -141,7 +146,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const stars = new Points(new BufferGeometry().setAttribute("position", new BufferAttribute(new Float32Array(lights), 3)).setAttribute("big", new BufferAttribute(Float32Array.from({ length: STARS }, (_, n) => hash(n, 1) ** 5), 1)), new ShaderMaterial({ uniforms: { how: { value: 0 }, dpr: { value: 1 } }, transparent: true, depthWrite: false, vertexShader: "attribute float big;varying float vBig;uniform float dpr;void main(){vBig=big;gl_PointSize=(1.3+big*1.5)*dpr;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}", fragmentShader: "uniform float how;varying float vBig;void main(){gl_FragColor=vec4(.92,.94,1.,how*(.28+.72*vBig));}" })); stars.frustumCulled = false; stars.visible = false; scene.add(stars);
 
   // --- Trees: one crown drawn thousands of times
-  const TREES = 12000 + 61 * 46, woods = new InstancedMesh(crown(1), material(u, { key: "tree", vertexColors: true, colour: "diffuseColor.rgb*=.75+.5*texture2D(grain,vAt.xz*1.9).g;" }), TREES); woods.castShadow = woods.receiveShadow = true; woods.count = 0; woods.frustumCulled = false; woods.instanceColor = new InstancedBufferAttribute(new Float32Array(TREES * 3), 3); scene.add(woods);
+  const TREES = 12000 + 61 * 46, woods = new InstancedMesh(crown(), material(u, { key: "tree", vertexColors: true, colour: "diffuseColor.rgb*=.75+.5*texture2D(grain,vAt.xz*1.9).g;" }), TREES); woods.castShadow = woods.receiveShadow = true; woods.count = 0; woods.frustumCulled = false; woods.instanceColor = new InstancedBufferAttribute(new Float32Array(TREES * 3), 3); scene.add(woods);
 
   // --- Stones lying about, until the grass is over most of them
   const STONES = 1500, stones = new InstancedMesh(new IcosahedronGeometry(1, 0), material(u, { key: "stone", colour: "diffuseColor.rgb*=.7+.6*texture2D(grain,vAt.xz*1.3).g;" }), STONES); stones.material.color.copy(rgb(soil.cliff)).lerp(rgb(soil.dust), 0.45); stones.castShadow = stones.receiveShadow = true; stones.frustumCulled = false; scene.add(stones);
@@ -159,7 +164,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const spotOf = (at) => { const mid = middleOf(at, SIZE); return { x: mid.x + MIDDLE.x, z: mid.y + MIDDLE.y }; };
 
   let shown = { plots: [], bars: BARE, free: [], pick: -1, towers: false }, bars = { ...BARE }, stepNow = fine ? 3 : 1, W = 0, H = 0, changed = true, raf = 0, last = 0, spent = [], frames = 0, second = 0, moving = null, rising = [], calls = { tris: 0, draws: 0 };
-  const matrix = new Matrix4(), turn = new Quaternion(), where = new Vector3(), big = new Vector3(), UP = new Vector3(0, 1, 0), leafy = new Color(), LEAF = [rgb("#3d6330"), rgb("#5c7f3c"), rgb("#2b4f30")];
+  const matrix = new Matrix4(), turn = new Quaternion(), where = new Vector3(), big = new Vector3(), UP = new Vector3(0, 1, 0), leafy = new Color(), ours = themeOf(place)?.grows && [soil.leaf, soil.olive, soil.moss], /** (What grows on a world with a theme is in its colours.) */ LEAF = (ours || ["#3d6330", "#5c7f3c", "#2b4f30"]).map(rgb);
 
   const plant = () => {
     const sea = seaOf(bars), most = STEPS[stepNow].trees, taken = new Set(shown.plots.map((one) => one.at)); let n = 0;
@@ -169,7 +174,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     for (const one of shown.plots) if (one.what === "park" && built.get(one.at)?.up) { const mid = spotOf(one.at); for (const [x, z, r] of parkTrees(one.at)) put(mid.x + x * SIZE, PAD + r * SIZE * 0.8, mid.z + z * SIZE, r * SIZE, r * SIZE * 1.1, hash(one.at, Math.round(x * 90), 4), hash(one.at, Math.round(z * 90), 5)); }
     woods.count = n; woods.instanceMatrix.needsUpdate = true; woods.instanceColor.needsUpdate = true;
   };
-  const strew = () => { const sea = seaOf(bars), left = iceLeft(coldOf(bars)), taken = new Set(shown.plots.map((one) => one.at)); let n = 0; for (const one of bands ? [] : rocks) { if (one.ground < sea - 0.05 || one.ice * left > 0.4 || one.luck < bars.life * 0.7 || taken.has(plotNear(one.x - MIDDLE.x, one.y - MIDDLE.y, SIZE))) continue; matrix.compose(where.set(one.x, one.ground + one.r * 0.15, one.y), turn.setFromAxisAngle(UP, one.turn), big.set(one.r * one.wide, one.r * 0.75, one.r)); stones.setMatrixAt(n, matrix); n += 1; } stones.count = n; stones.instanceMatrix.needsUpdate = true; };
+  const strew = () => { const sea = seaOf(bars), left = iceLeft(coldAt(place, bars)), taken = new Set(shown.plots.map((one) => one.at)); let n = 0; for (const one of bands ? [] : rocks) { if (one.ground < sea - 0.05 || one.ice * left > 0.4 || one.luck < bars.life * 0.7 || taken.has(plotNear(one.x - MIDDLE.x, one.y - MIDDLE.y, SIZE))) continue; matrix.compose(where.set(one.x, one.ground + one.r * 0.15, one.y), turn.setFromAxisAngle(UP, one.turn), big.set(one.r * one.wide, one.r * 0.75, one.r)); stones.setMatrixAt(n, matrix); n += 1; } stones.count = n; stones.instanceMatrix.needsUpdate = true; };
   const glaze = () => {
     const left = domeOf(bars); let n = 0; if (left > 0.01) for (const one of shown.plots) { const it = built.get(one.at); if (!DOMED.includes(one.what) || !it) continue; const mid = spotOf(one.at), k = left * it.size; if (k < 0.02) continue; matrix.compose(where.set(mid.x, PAD - 0.01, mid.z), turn.identity(), big.set(SIZE * 0.8, SIZE * 0.66 * k, SIZE * 0.8)); glass.setMatrixAt(n, matrix); n += 1; }
     glass.count = n; glass.instanceMatrix.needsUpdate = true;
@@ -184,7 +189,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     const want = new Map(shown.plots.filter((one) => cellOf(one.at)).map((one) => [one.at, one])), tall = Math.round(tallOf(bars) * 20) / 20, quarters = quartersOf(shown.plots, { towers: shown.towers, tall, life: bars.life }), windy = isGreen(tall, bars.life), keyOf = (one) => `${one.what}:${one.what === "homes" ? JSON.stringify([tall, quarters.get(one.at)]) : one.what === "power" ? `${windy}${shown.towers}` : ""}`;
     for (const [at, it] of built) { const one = want.get(at), key = one && keyOf(one); if (key === it.key) { want.delete(at); continue; } it.mesh.geometry.dispose(); city.remove(it.mesh); built.delete(at); if (one) one.known = it.what === one.what; }
     for (const [at, one] of want) {
-      const mesh = new Mesh(districtGeometry(one.what, at, { tall, clays, windy, grown: Boolean(shown.towers), ...quarters.get(at) }), walls), mid = spotOf(at); mesh.position.set(mid.x, PAD, mid.z); mesh.castShadow = mesh.receiveShadow = true; city.add(mesh);
+      const mesh = new Mesh(districtGeometry(one.what, at, { tall, clays, paving, windy, grown: Boolean(shown.towers), ...quarters.get(at) }), walls), mid = spotOf(at); mesh.position.set(mid.x, PAD, mid.z); mesh.castShadow = mesh.receiveShadow = true; city.add(mesh);
       const it = { mesh, at, green: Boolean(quarters.get(at)?.green), what: one.what, key: keyOf(one), size: 1, up: true }; built.set(at, it); if (!fresh && !one.known && !still()) { it.size = 0.02; mesh.scale.y = 0.02; rising.push(it); } delete one.known;
     }
   };
@@ -204,9 +209,10 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const paint = () => {
     const airy = step(0.12, 0.62, bars.air); stars.material.uniforms.how.value = soil.airless ? 1 - airy : 0; stars.visible = Boolean(soil.airless) && airy < 1; u.sky.value.setRGB(mix(DUSK[0] * 1.28, 0.34, airy), mix(DUSK[1] * 1.6, 0.56, airy), mix(DUSK[2] * 1.76, 1, airy)); if (soil.airless) u.sky.value.lerp(new Color(0.5, 0.52, 0.56), 1 - airy);
     u.haze.value.setRGB(mix(DUSK[0] * 0.92, 0.44, airy), mix(DUSK[1] * 1.07, 0.62, airy), mix(DUSK[2] * 1.15, 0.86, airy)); if (soil.airless) u.haze.value.lerp(new Color(0.0022, 0.0025, 0.0035), 1 - airy); u.sun.value.setRGB(mix(1.45, 1.75, airy), mix(1.12, 1.56, airy), mix(0.86, 1.26, airy)); if (soil.airless) u.sun.value.lerp(new Color(1.7, 1.66, 1.58), 1 - airy);
+    if (HAZY[place]) { const [, g, b] = HAZY[place]; for (const it of [u.sky, u.haze, u.sun]) it.value.multiply(new Color(1, mix(1, g, airy), mix(1, b, airy))); }
     // (A world with a theme of its own has that sky here too: its light, its shadows and its haze are in its colours, as bright as any.)
     const air = themeOf(place, bars)?.sky; if (air) for (const [to, from] of [[u.sky.value, air.high], [u.haze.value, air.low]]) { const own = new Color(...[1, 3, 5].map((at) => parseInt(from.slice(at, at + 2), 16) / 255)), light = (c) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11; to.lerp(own.multiplyScalar(light(to) / Math.max(0.05, light(own))), 0.8 * bars.air); }
-    u.thick.value.x = mix(0.3, 0.42, bars.air); u.sea.value = seaOf(bars); u.cold.value = coldOf(bars); u.wet.value = bars.water; u.life.value = bars.life; u.thin.value = bars.air; u.overcast.value = step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water);
+    u.thick.value.x = mix(0.3, 0.42, bars.air); u.sea.value = seaOf(bars); u.cold.value = coldAt(place, bars); u.thaw.value = u.cold.value - coldOf(bars); u.wet.value = bars.water; u.life.value = bars.life; u.thin.value = bars.air; u.overcast.value = step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water);
     sun.color.copy(u.sun.value); dome.color.copy(u.sky.value).multiplyScalar(0.34); dome.groundColor.copy(u.sky.value).multiplyScalar(0.034); fill.color.setRGB(0.06, 0.045, 0.035); scene.background = u.haze.value; water.visible = u.sea.value > -4; water.position.y = u.sea.value;
   };
   const draw = (fresh = false) => { paint(); build(fresh); dig(); plant(); strew(); glaze(); mark(); fly(); renderer.shadowMap.needsUpdate = true; changed = true; };

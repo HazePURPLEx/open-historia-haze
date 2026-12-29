@@ -1,26 +1,56 @@
 /*! Open Historia — the shade that brings the Long Winter © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A sheet as wide as a world, one in size, that lies across z: its star is behind it (-z) and the world it darkens in front (+z). Six-sided leaves of thin black film on
-// a net of masts. `spread` in `set`: 0 folded round its hub, 1 open.
+// A sheet as wide as a world, one in size, that lies across z: its star is behind it (-z) and the world it darkens in front (+z). Sixteen black sails lie one over another like the leaves of a shutter,
+// each with a girder along its edge, round an armoured hub (forge.js). They come out of the hub turning. `spread` in `set`: 0 folded round its hub, 1 open.
 import * as THREE from "three";
-import { ADDED, BEAM, BOX, hull, lights, many, NOISE, OVER, plain, SEEN, shared, workOf } from "../../works/real/kit.js";
+import { lights, NOISE, OVER, plain, SEEN, shared, workOf } from "../../works/real/kit.js";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
+import { armour, forge, IS } from "./forge.js";
 
-const RINGS = 7, STEP = 1 / (RINGS + 0.5) / 1.6, LEAF = STEP * 0.965;
+const SAILS = 16, WIDE = ((Math.PI * 2) / SAILS) * 1.42, TWIST = 0.95, IN = 0.1, STEPS = 40, METRE = 1 / 26000;
+
+// One sail, cut along its length: how far across (0 to 1), how far beside that and above it, which way its face looks (across, out), and what it is (0 film, 1 girder, 2 rib).
+const sail = () => {
+  const strips = [], box = (u, wide, high, is) => strips.push([[u, -wide, high, 0, 1, is], [u, wide, high, 0, 1, is]], [[u, wide, high, 1, 0, is], [u, wide, -high, 1, 0, is]], [[u, wide, -high, 0, -1, is], [u, -wide, -high, 0, -1, is]], [[u, -wide, -high, -1, 0, is], [u, -wide, high, -1, 0, is]]);
+  for (let n = 0; n < 8; n += 1) strips.push([[n / 8, 0, 0, 0, 1, 0], [(n + 1) / 8, 0, 0, 0, 1, 0]]); box(1, 0.0046, 0.008, 1); box(0.68, 0.0022, 0.0045, 2); box(0.34, 0.0022, 0.0045, 2);
+  const how = [], face = [], index = []; for (const [a, b] of strips) { const from = how.length / 4; for (let n = 0; n <= STEPS; n += 1) for (const [u, off, z, nt, nz, is] of [a, b]) { how.push(n / STEPS, u, off, z); face.push(nt, nz, is); } for (let n = 0; n < STEPS; n += 1) { const k = from + n * 2; index.push(k, k + 2, k + 1, k + 1, k + 2, k + 3); } }
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array((how.length / 4) * 3), 3)); g.setAttribute("how", new THREE.BufferAttribute(new Float32Array(how), 4)); g.setAttribute("face", new THREE.BufferAttribute(new Float32Array(face), 3)); g.setIndex(index);
+  g.setAttribute("which", new THREE.InstancedBufferAttribute(new Float32Array(Array.from({ length: SAILS }, (_, n) => n)), 1)); g.instanceCount = SAILS; return g;
+};
+
+// The hub: a drum of armour in steps, twelve stays that run out over the sails, and a spire to the world and one to the star.
+let body = null;
+const hub = () => {
+  const F = forge({ metre: METRE, dice: sameDice(17), closed: true }), SIDES = 24, ring = (r, z) => Array.from({ length: SIDES }, (_, n) => { const a = ((n + 0.5) / SIDES) * Math.PI * 2; return [Math.cos(a) * r, Math.sin(a) * r, z]; });
+  const cuts = [[0.03, 0.098], [0.062, 0.09], [0.07, 0.062], [0.112, 0.054], [0.128, 0.03], [0.142, 0.024], [0.142, -0.018], [0.118, -0.03], [0.072, -0.044], [0.06, -0.08], [0.03, -0.088]], sorts = [{ size: 260, what: { machines: 0.4 } }, { size: 320, is: IS.works, what: { panes: 0.5 } }, { size: 420, city: 0.4, high: [8, 26] }, { size: 300, what: { panes: 0.4 } }, { size: 300, is: IS.works }, { size: 420, city: 0.6, what: { panes: 0.5 } }, { size: 420 }, { size: 420, city: 0.3 }, { size: 300, is: IS.works }, { size: 260 }];
+  for (let n = 1; n < cuts.length; n += 1) F.loft([ring(...cuts[n - 1]), ring(...cuts[n])], Array(SIDES).fill(sorts[n - 1]), [null, null]);
+  F.clad([-0.03, -0.03, 0.097], [0.03, -0.03, 0.097], [0.03, 0.03, 0.097], [-0.03, 0.03, 0.097], { size: 200, out: [0, 0, 1], what: { machines: 0.5 } });
+  for (let n = 0; n < 12; n += 1) { const a = ((n + 0.5) / 12) * Math.PI * 2, X = [Math.cos(a), Math.sin(a)], Y = [-X[1], X[0]], put = (r, off, z) => [X[0] * r + Y[0] * off, X[1] * r + Y[1] * off, z], long = n % 2 ? 0.27 : 0.4, cut = (r, w, z0, z1) => [put(r, -w, z0), put(r, w, z0), put(r, w * 0.6, z1), put(r, -w * 0.6, z1)];
+    F.loft([cut(0.1, 0.0125, 0.034, 0.074), cut(0.17, 0.0105, 0.026, 0.056), cut(long, 0.004, 0.026 + 0.035 * long * long, 0.036 + 0.035 * long * long)], [null, { size: 260, what: { panes: 0.5 } }, { size: 260, is: n % 6 ? IS.plate : IS.red, what: { machines: 0.5 } }, { size: 260, what: { panes: 0.5 } }], [null, {}]); }
+  F.mast(F.frame([0, 0, 0.094], [1, 0, 0], [0, 0, 1]), 5600); F.mast(F.frame([0, 0, -0.085], [1, 0, 0], [0, 0, -1]), 3600);
+  return F.done();
+};
+
 export const createShade = () => {
-  const all = shared(), spread = { value: 1 }, dice = sameDice(17), parts = [], spots = [], own = { ...all, spread };
-  for (let q = -RINGS; q <= RINGS; q += 1) for (let r = -RINGS; r <= RINGS; r += 1) { const x = STEP * 1.5 * q, y = STEP * 1.732 * (r + q / 2), d = Math.hypot(x, y); if (Math.abs(q + r) <= RINGS && (q || r)) spots.push([x, y, d]); }
-  // The leaves: a little hollow each, none quite as another, and none quite flat.
-  const leaf = new THREE.CircleGeometry(LEAF, 6), g = new THREE.InstancedBufferGeometry(), fine = new THREE.BufferGeometry(); { const p = []; for (let n = 0; n < 6; n += 1) { const a = (n * Math.PI) / 3, b = ((n + 1) * Math.PI) / 3, A = [Math.cos(a) * LEAF, Math.sin(a) * LEAF], B = [Math.cos(b) * LEAF, Math.sin(b) * LEAF], S = 6; for (let i = 0; i < S; i += 1) for (let j = 0; j < S - i; j += 1) { const at = (u, v) => [(A[0] * u + B[0] * v) / S, (A[1] * u + B[1] * v) / S, 0]; p.push(...at(i, j), ...at(i + 1, j), ...at(i, j + 1)); if (j < S - i - 1) p.push(...at(i + 1, j), ...at(i + 1, j + 1), ...at(i, j + 1)); } } fine.setAttribute("position", new THREE.BufferAttribute(new Float32Array(p), 3)); } leaf.dispose();
-  g.setAttribute("position", fine.attributes.position); g.setAttribute("spot", new THREE.InstancedBufferAttribute(new Float32Array(spots.flatMap(([x, y, d]) => [x, y, d, dice()])), 4)); g.instanceCount = spots.length;
-  parts.push(plain(g, new THREE.ShaderMaterial({ ...OVER, side: THREE.DoubleSide, uniforms: own, vertexShader: `attribute vec4 spot; uniform float spread; varying vec3 p, n; varying vec2 q; varying float id, far; void main() { q = position.xy / ${LEAF.toFixed(5)}; id = spot.w; far = spot.z; float open_ = smoothstep(spot.z * .7, spot.z * .7 + .3, spread), a = (id - .5) * .09, b = (fract(id * 37.) - .5) * .09, hollow = .035 * dot(q, q) * ${LEAF.toFixed(5)}; vec3 v = vec3(position.xy * open_, 0.); v.z += v.x * a + v.y * b + hollow; v.xy += spot.xy * mix(.06, 1., open_); v.z += .035 * spot.z * spot.z; vec4 w = modelMatrix * vec4(v, 1.); p = w.xyz; n = normalize(mat3(modelMatrix) * vec3(-a - q.x * .07, -b - q.y * .07, 1.)); gl_Position = projectionMatrix * viewMatrix * w; }`,
-    fragmentShader: `precision highp float; varying vec3 p, n; varying vec2 q; varying float id, far; uniform vec3 sun, tint, eye; uniform float much; ${NOISE} ${SEEN} void main() { vec3 f = normalize(n), v = normalize(eye - p); if (dot(f, v) < 0.) f = -f; vec2 a = abs(q); float rim = max(a.y * 1.1547, a.x + a.y * .57735), px = fwidth(rim), nl = dot(f, sun), spar = min(min(abs(q.y), abs(q.y * .5 + q.x * .866)), abs(q.y * .5 - q.x * .866)), fold = wave(vec3(q * 7., id * 40.)) * .6 + wave(vec3(q * 19., id * 80.)) * .4; vec3 h = normalize(sun + v); f = normalize(f + .05 * (vec3(fold, wave(vec3(q * 9., id * 20.)), .5) - .5)); float shine = pow(max(dot(f, h), 0.), 60.) * step(0., nl), front = max(nl, 0.);
-      vec3 c = vec3(.030, .032, .038) * (.75 + .5 * id), l = c * tint * front * 2.2 + tint * shine * .55 + c * vec3(.5, .6, .8) * .6; float edge = smoothstep(1. - .035 - px, 1. - .012, rim), line = smoothstep(.016 + px, .006, spar);
-      // (The star shines a little through the film where it lies behind it, and along every seam.)
-      float through = max(0., -nl) * pow(max(0., dot(-v, sun)), 14.); l += tint * vec3(1., .55, .25) * through * (.05 + .09 * fold + .05 * id); l += vec3(.4, .43, .47) * (edge + line * .7) * (.2 + front * .9 + 1.5 * through); gl_FragColor = vec4(seenAs(l), 1.) * much; }` })));
-  // The masts between them, out from the hub in six arms with rings across, and the hub.
-  const paint = hull(all, { paint: [0.3, 0.31, 0.33], plates: 40, seams: 0.5, lamps: 3, grow: "0." }), beams = [], blocks = [], lamps = [];
-  for (let n = 0; n < 6; n += 1) { const a = (n * Math.PI) / 3 + Math.PI / 6, at = (r, off = 0) => [Math.cos(a) * r - Math.sin(a) * off, Math.sin(a) * r + Math.cos(a) * off, 0.035 * r * r - 0.012]; for (let k = 0; k < 24; k += 1) { const r = 0.05 + k * 0.0396, s = r + 0.0396, wide = 0.012 * (1.15 - r); beams.push({ at: at(r, wide), to: at(s, wide), thick: 0.0017 }, { at: at(r, -wide), to: at(s, -wide), thick: 0.0017 }, { at: at(r, k % 2 ? wide : -wide), to: at(s, k % 2 ? -wide : wide), thick: 0.0011 }); } lamps.push({ at: at(1.005), size: 0.05, tint: [1, 0.35, 0.22] }, { at: at(0.5), size: 0.03, tint: [0.75, 0.88, 1] }); blocks.push({ at: at(1), turn: [0, 0, a], size: [0.03, 0.045, 0.02] }); const b = a + Math.PI / 3; for (const r of [0.34, 0.67]) beams.push({ at: at(r), to: [Math.cos(b) * r, Math.sin(b) * r, 0.035 * r * r - 0.012], thick: 0.0016 }); }
-  for (let n = 0; n < 130; n += 1) { const a = dice() * 6.283, r = 0.07 * Math.sqrt(dice()); blocks.push({ at: [Math.cos(a) * r, Math.sin(a) * r, 0.02 + 0.025 * dice()], turn: [0, 0, a], size: [0.006 + 0.02 * dice(), 0.006 + 0.014 * dice(), 0.008 + 0.03 * dice() ** 2] }); }
-  const hub = new THREE.CylinderGeometry(0.075, 0.085, 0.05, 6); hub.rotateX(Math.PI / 2); parts.push(plain(hub, paint), many(BEAM(), paint, beams), many(BOX(), paint, blocks), lights(all, lamps)); void ADDED;
-  const work = workOf(all, parts), { set } = work; work.set = ({ spread: how = 1, ...more }) => { spread.value = how; set(more); }; return work;
+  const all = shared(), spread = { value: 1 }, own = { ...all, spread };
+  const sails = plain(sail(), new THREE.ShaderMaterial({ ...OVER, side: THREE.DoubleSide, uniforms: own,
+    vertexShader: `attribute vec4 how; attribute vec3 face; attribute float which; uniform float spread; varying vec3 p, n, k; varying vec2 q; varying float r_, out_;
+    void main() { float t = how.x, u = how.y, late = fract(which * .618) * .12, open_ = smoothstep(late, .88 + late, spread), end = mix(.93, 1.01, u) + .012 * sin(which * 2.4), full = mix(${IN}, end, t), r = mix(${IN} + .05 * t, full, open_), a = which * ${((Math.PI * 2) / SAILS).toFixed(6)} + (u - .5) * ${WIDE.toFixed(4)} * mix(.3, 1., open_) + ${TWIST} * r + (1. - open_) * 2.6 * t;
+      vec2 e = vec2(cos(a), sin(a)), s = vec2(-e.y, e.x); vec3 v = vec3(e * r + s * how.z * (1.35 - .8 * t), .035 * r * r + (u - .5) * (.012 + .05 * r) * mix(.4, 1., open_) + how.w * (1.35 - .8 * t)), m = normalize(vec3(s * (face.x - face.y * .16), face.y) - vec3(e, 0.) * .07 * r * face.y);
+      vec4 w = modelMatrix * vec4(v, 1.); p = w.xyz; n = normalize(mat3(modelMatrix) * m); q = vec2(t, u); k = vec3(face.z, which, how.z); r_ = full; out_ = t; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `precision highp float; varying vec3 p, n, k; varying vec2 q; varying float r_, out_; uniform vec3 sun, tint, eye; uniform float much, seconds; ${NOISE} ${SEEN}
+    float line(float x, float wide) { float d = fwidth(x); return smoothstep(wide + d, wide, abs(fract(x + .5) - .5)) * min(1., wide * 2. / max(d, 1e-5)); }
+    void main() { vec3 f = normalize(n), v = normalize(eye - p); if (dot(f, v) < 0.) f = -f; float nl = dot(f, sun), back = smoothstep(.04, -.12, nl) * max(.6, -nl), toStar = max(0., dot(-v, sun)), is = floor(k.x + .5), id = floor(k.y + .5);
+      // (Every sail is sewn of strips of film, each strip of sheets, none quite as black or as smooth as the next.)
+      vec2 cell = vec2(q.x * 26., q.y * 6. + .001), w = floor(cell); float tone = dice(vec3(w, id)), broad = dice(vec3(floor(cell / vec2(4., 2.)), id + 20.)), fold = wave(vec3(q.x * 60., q.y * 9., id * 7.)) * .6 + wave(vec3(q.x * 23., q.y * 31., id * 3.)) * .4;
+      f = normalize(f + .10 * (vec3(tone, broad, .5) - .5) + .05 * (vec3(fold, .5, .5) - .5)); vec3 h = normalize(sun + v); float front = max(dot(f, sun), 0.), nh = max(dot(f, h), 0.), thin = pow(1. - max(dot(f, v), 0.), 4.);
+      vec3 c = is < .5 ? vec3(.020, .022, .027) * (.55 + .5 * tone + .5 * broad) : is < 1.5 ? vec3(.33, .35, .38) * (.8 + .4 * dice(vec3(floor(q.x * 90.), id, 9.))) : vec3(.12, .13, .15); float seam_ = is < .5 ? max(line(cell.x, .035), line(cell.y, .03)) : line(q.x * 90., .06);
+      vec3 l = c * tint * front * 2.4 + c * vec3(.45, .6, .9) * .5 + vec3(.05, .08, .13) * thin * .5; l += tint * (is < .5 ? .30 * pow(nh, 90.) + .10 * pow(nh, 14.) * tone : .4 * pow(nh, 30.)) * step(0., nl); l *= 1. - .55 * seam_;
+      // (The star burns through where one sail ends over the next, along the rim, and a little through every seam that lies before it.)
+      float edge = smoothstep(.44, .29, q.y) * step(is, .5), rim = pow(smoothstep(.93, 1., out_), 3.), before = pow(toStar, 10.), near_ = pow(toStar, 60.);
+      l += tint * vec3(1., .62, .30) * back * (rim * (1.5 + 5. * before) + edge * edge * (.42 + 2.2 * before) + (seam_ * .5 + .05 + .10 * fold) * (is < .5 ? .10 * before + .9 * near_ : 0.));
+      // (Lamps along the girders.)
+      if (is > .5 && is < 1.5) { float a = q.x * 110., d = fwidth(a), mid_ = abs(k.z), wide_ = fwidth(k.z); l += vec3(.45, .72, 1.) * smoothstep(.0016 + wide_, .0016 - wide_ * .5, mid_) * 1.5 * step(.55, dice(vec3(floor(a), id, 4.))) * mix(smoothstep(.2, .1, abs(fract(a) - .5)), .25, smoothstep(.3, 1., d)) * 1.1; }
+      gl_FragColor = vec4(seenAs(l), 1.) * much; }` }));
+  const metal = armour(all, { pale: 1.2, head: "uniform float charge;", uniforms: { charge: { value: 0.6 } } }), lamps = [{ at: [0, 0, 0.31], size: 0.05, tint: [1, 0.35, 0.22] }]; for (let n = 0; n < 6; n += 1) { const a = ((n * 2 + 0.5) / 12) * Math.PI * 2; lamps.push({ at: [Math.cos(a) * 0.4, Math.sin(a) * 0.4, 0.045], size: 0.03, tint: [0.6, 0.82, 1] }); }
+  const work = workOf(all, [sails, plain(body ||= hub(), metal), lights(all, lamps)]), { set } = work; work.set = ({ spread: how = 1, ...more }) => { spread.value = how; set(more); }; return work;
 };

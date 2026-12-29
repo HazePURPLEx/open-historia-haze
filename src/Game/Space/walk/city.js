@@ -4,7 +4,7 @@
 import { BufferAttribute, BufferGeometry, IcosahedronGeometry } from "three";
 import { hash } from "../ground/land.js";
 import { bedsOf } from "../human/crops.js";
-import { claysOf } from "../human/tones.js";
+import { claysOf, pavingOf } from "../human/tones.js";
 import { glassTower } from "./glassTower.js";
 import { greenGround, greenHouse, greensOf, greenYard, isGreenHouse, windTowers } from "./greenTown.js";
 import { ACROSS, DOME, DOME_HIGH, FLOOR, GROUND_FLOOR, hexagon, plotMiddle } from "./plan.js";
@@ -15,7 +15,7 @@ import { shopAt } from "./shopSpots.js";
 import { balcony, estateYard, gardenMiddle, hall, roofThings, shopFloor, tower } from "./towers.js";
 
 const { printed, panel, metal, glass, wall, paving, road, grass, lamp, water, shop, trodden, solar, paint, crop } = KIND;
-const WHITE = "#d9d7d1", PALE = ["#dcd8cf", "#cfc8ba", "#e2ded6", "#c9cdcf"], DARK = "#3a4046", STEEL = "#8d9499", GOLD = "#dfe2e4", PAVE = "#a89a88", LANE = "#7d7b78", LAWN = "#4a6b28", LEAFY = "#55762c", SOILS = "#6b4a34";
+const WHITE = "#d9d7d1", PALE = ["#dcd8cf", "#cfc8ba", "#e2ded6", "#c9cdcf"], DARK = "#3a4046", STEEL = "#8d9499", GOLD = "#dfe2e4", LANE = "#7d7b78", LAWN = "#4a6b28", LEAFY = "#55762c";
 
 // --- Houses
 const low = (b, h, open, trees) => {
@@ -25,7 +25,7 @@ const low = (b, h, open, trees) => {
   else b.walls(line, 0, GROUND_FLOOR, kind, hex, { luck });
   b.walls(line, GROUND_FLOOR, top, kind, hex, { luck });
   // (A wall that goes on a little over the roof, a ledge on it, and a garden behind.)
-  b.walls(line, top, top + 0.95, clay ? printed : panel, hex, { luck }); const within = rounded(h.x, h.z, h.w - 0.35, h.d - 0.35, Math.max(0.02, r - 0.35)); b.band(line, within, top + 0.95, panel, WHITE).walls(within, top, top + 0.95, printed, hex, { inside: true }).flat(within, top + 0.03, h.luck > 0.55 ? grass : paving, h.luck > 0.55 ? LEAFY : PAVE);
+  b.walls(line, top, top + 0.95, clay ? printed : panel, hex, { luck }); const within = rounded(h.x, h.z, h.w - 0.35, h.d - 0.35, Math.max(0.02, r - 0.35)); b.band(line, within, top + 0.95, panel, WHITE).walls(within, top, top + 0.95, printed, hex, { inside: true }).flat(within, top + 0.03, h.luck > 0.55 ? grass : paving, h.luck > 0.55 ? LEAFY : b.paves);
   if (!clay) for (let f = 1; f < h.floors; f += 1) b.block(rounded(h.x, h.z, h.w + 0.22, h.d + 0.22, r), GROUND_FLOOR + (f - 1) * FLOOR - 0.16, GROUND_FLOOR + (f - 1) * FLOOR + 0.02, panel, WHITE, { under: true });
   for (let f = 1; f < h.floors; f += 1) for (const side of [-1, 1]) if (hash(f, Math.round(h.x), side + 5) > 0.35) { const w = 2.6, x = h.x + (hash(f, Math.round(h.z), 8) > 0.5 ? 1 : -1) * (h.w - r - w - 0.2) * 0.8; balcony(b, x, h.z + side * h.d, w, GROUND_FLOOR + (f - 1) * FLOOR + 0.05, side, clay ? hex : "#c9c6bf"); if (hash(f, Math.round(h.x), 31) > 0.5) trees.push({ x: x + 1.4, y: GROUND_FLOOR + (f - 1) * FLOOR + 0.6, z: h.z + side * (h.d + 0.6), r: 0.55, bush: true }); }
   roofThings(b, h, top + 0.03, h.luck); if (h.luck > 0.55) for (let n = 0; n < 4; n += 1) trees.push({ x: h.x + (hash(n, Math.round(h.x), 3) - 0.5) * h.w * 1.4, y: top, z: h.z + (hash(n, Math.round(h.z), 4) - 0.5) * h.d * 1.4, r: 0.8 + hash(n, 1, 2) * 0.7, bush: true });
@@ -54,22 +54,15 @@ const BUILD = {
     b.lathe(x + 56, z, [[0, 4.4], [6, 3], [26, 2.6], [29, 3.4]], printed, "#d8cbb8", { sides: 32 }).lathe(x + 56, z, [[29, 6.2], [33, 7.2]], glass, "#5f7480", { sides: 32 }).lathe(x + 56, z, [[28.2, 0.1], [29, 6.4]], panel, WHITE, { sides: 32 }).lathe(x + 56, z, [[33, 7.6], [33.8, 7.4], [34.4, 3], [34.5, 0.01]], panel, WHITE, { sides: 32 }).bar([x + 56, 34, z], [x + 56, 45, z], 0.16, metal, STEEL, { r2: 0.04 });
     block(b, x - 18, z + 52, 14, 5, 2, { r: 2, sells: true }); block(b, x + 18, z - 53, 16, 4, 1, { r: 1, sells: true });
   },
-  shipyard(b, { x, z }) { b.box(x, z, 43, 12, 0, 1.4, panel, b.clays[2]); for (let n = 0; n < 9; n += 1) { const px = x - 36 + n * 9, r = 9.5 * Math.sqrt(Math.max(0.05, 1 - ((n - 4) / 5.2) ** 2)); b.sheet((s, t) => { const a = s * Math.PI * 2, o = t * Math.PI * 2, w = r + Math.cos(o) * 0.28; return [px + Math.sin(o) * 0.28, 11 + Math.sin(a) * w, z + Math.cos(a) * w]; }, 56, 8, metal, STEEL, { both: true }); } for (const s of [-34, 34]) { for (const d of [-26, 20]) b.box(x + s, z + d, 1.2, 1.2, 0, 36, metal, GOLD); b.box(x + s, z - 3, 1.4, 26, 36, 39, metal, GOLD); } b.box(x, z - 3, 40, 1.4, 39, 41, metal, GOLD); block(b, x, z + 42, 25, 7, 3, { look: wall, hex: b.clays[0] }); },
+  shipyard(b, { x, z }) { b.box(x, z, 43, 12, 0, 1.4, panel, "#8b8f93"); for (let n = 0; n < 9; n += 1) { const px = x - 36 + n * 9, r = 9.5 * Math.sqrt(Math.max(0.05, 1 - ((n - 4) / 5.2) ** 2)); b.sheet((s, t) => { const a = s * Math.PI * 2, o = t * Math.PI * 2, w = r + Math.cos(o) * 0.28; return [px + Math.sin(o) * 0.28, 11 + Math.sin(a) * w, z + Math.cos(a) * w]; }, 56, 8, metal, STEEL, { both: true }); } block(b, x, z + 42, 25, 7, 3, { look: wall, hex: b.clays[0] }); },
   garrison(b, { x, z }, at) { for (const d of [-27, -9, 9]) block(b, x - 16, z + d, 21, 5.5, 3, { look: wall, hex: b.clays[(at + d + 27) % 4 | 0] }); b.box(x + 25, z - 9, 11, 21, 0, 9, panel, "#9aa1a6", { luck: 0.8 }); b.bar([x, 0, z + 32], [x, 26, z + 32], 0.16, metal, WHITE, { r2: 0.08 }); },
-  park(b, { x, z }) { b.flat(circle(x + 14, z - 7, 24, 48), 0.09, water, "#fff").band(circle(x + 14, z - 7, 25.2, 48), circle(x + 14, z - 7, 24, 48), 0.12, printed, "#b8a68e"); for (let n = 0; n < 5; n += 1) { const a = 2 + n * 0.55; b.box(x + 14 + Math.cos(a) * 29, z - 7 + Math.sin(a) * 29, 1.1, 0.28, 0.42, 0.5, panel, "#e8eaec", { turn: a + Math.PI / 2 }); } },
+  park(b, { x, z }) { b.flat(circle(x + 14, z - 7, 24, 48), 0.09, water, "#fff").band(circle(x + 14, z - 7, 25.2, 48), circle(x + 14, z - 7, 24, 48), 0.12, printed, b.clays[2]); for (let n = 0; n < 5; n += 1) { const a = 2 + n * 0.55; b.box(x + 14 + Math.cos(a) * 29, z - 7 + Math.sin(a) * 29, 1.1, 0.28, 0.42, 0.5, panel, "#e8eaec", { turn: a + Math.PI / 2 }); } },
   air(b, { x, z }) { for (const s of [-1, 1]) b.lathe(x + s * 23, z + 1, [[0, 21], [14, 17.6], [29, 15.4], [40, 16.4], [43.5, 17.6]], printed, "#d3c8b8", { sides: 56 }).lathe(x + s * 23, z + 1, [[43.5, 17.6], [43.5, 16.8], [36, 14]], printed, "#8b8478", { sides: 56 }); block(b, x, z + 40, 35, 6, 2, {}); block(b, x, z - 36, 20, 5, 3, { look: wall, hex: b.clays[2] }); },
-  mine(b, { x, z }) { for (let n = 0; n < 5; n += 1) b.lathe(x, z, [[0.05 + n * 0.02, 48 - n * 8], [0.06 + n * 0.02, 42 - n * 8]], trodden, b.clays[n % 2 ? 3 : 0], { sides: 40 }); b.lathe(x - 14, z + 8, [[0, 17], [10, 3], [10.5, 0.1]], trodden, b.clays[0], { sides: 26 }); b.box(x + 44, z - 25, 3, 3, 0, 36, metal, GOLD).box(x + 28, z - 25, 26, 1.2, 36, 38.4, metal, GOLD); block(b, x - 48, z + 12, 5, 10, 3, { look: wall, hex: b.clays[1] }); },
-  site(b, { x, z }) { b.box(x - 7, z + 3, 24, 18, 0, 0.6, printed, "#a59a8c"); for (let f = 0; f < 3; f += 1) { for (const px of [-28, -14, 0, 14]) for (const pz of [-12, 3, 18]) b.box(x + px, z + pz, 0.4, 0.4, f * 4, f * 4 + 4, printed, "#b8ada0"); b.box(x - 7, z + 3, 24, 17, f * 4 + 4, f * 4 + 4.35, printed, "#b8ada0"); } b.box(x + 34, z - 8, 0.9, 0.9, 0, 58, metal, GOLD).box(x + 14, z - 8, 32, 0.7, 58, 60, metal, GOLD).bar([x - 6, 58, z - 8], [x - 6, 20, z - 8], 0.06, metal, DARK); },
-  // What the first of them landed in: their ship on its legs, three round huts joined up, and two rows of panels (ground/buildings.js has the same from the air).
-  camp(b, { x, z }) {
-    const sx = x + 21, sz = z - 15; b.lathe(sx, sz, [[6.4, 0.1], [6.4, 6], [9, 7.6], [22, 7], [29, 3.4], [31, 0.1]], panel, WHITE, { sides: 40 }).lathe(sx, sz, [[6.3, 0.1], [4.4, 2.6], [4.4, 2.3], [6.2, 0.1]], metal, DARK, { sides: 28 }).lathe(sx, sz, [[19, 7.4], [21, 7.2]], glass, "#5f7480", { sides: 40 });
-    for (const [a, c] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) b.bar([sx + a * 4.6, 8.5, sz + c * 4.6], [sx + a * 9.4, 0.3, sz + c * 9.4], 0.32, metal, STEEL, { sides: 10 }).lathe(sx + a * 9.4, sz + c * 9.4, [[0, 1.6], [0.3, 1.4], [0.5, 0.1]], metal, DARK, { sides: 20 });
-    const huts = [[-21, -12, 11], [-18, 20, 9.5], [8, 26, 8.5]]; for (const [hx, hz, r] of huts) b.lathe(x + hx, z + hz, Array.from({ length: 13 }, (_, n) => { const a = (n / 12) * (Math.PI / 2); return [Math.sin(a) * r * 0.86, Math.cos(a) * r + 0.01]; }), panel, WHITE, { sides: 44 }).lathe(x + hx, z + hz, [[2.1, r * 0.985], [3.2, r * 0.955]], glass, "#7d97a3", { sides: 44 });
-    b.box(x - 19.5, z + 5, 1.7, 8, 0, 3.4, panel, "#c9c6bf", { r: 0.8 }).box(x - 5, z + 23, 6.5, 1.7, 0, 3.4, panel, "#c9c6bf", { r: 0.8 }); for (const pz of [12, 27]) b.quad([[x + 28, 1, z + pz + 4], [x + 42, 1, z + pz + 4], [x + 42, 5, z + pz - 3], [x + 28, 5, z + pz - 3]], solar, "#fff", { both: true }).bar([x + 35, 0, z + pz], [x + 35, 3, z + pz], 0.16, metal, STEEL);
-    for (const [cx, cz, hex] of [[-3, -4, GOLD], [2, -1, "#7d7f78"], [0, 5, "#a4553c"], [6, 4, "#7d7f78"]]) b.box(x + cx, z + cz, 1.5, 1.1, 0, 1.9, panel, hex, { luck: 0.5 });
-  },
+  // (What they dig with and what they dug: human/yards.js.)
+  mine(b, { x, z }) { block(b, x - 45, z + 12, 5, 10, 3, { look: wall, hex: b.clays[1] }); block(b, x + 46, z - 14, 4, 6.5, 2, { look: wall, hex: b.clays[2] }); },
+  site(b, { x, z }) { b.box(x - 7, z + 3, 25, 18, 0, 0.06, printed, b.clays[2]); for (let f = 0; f < 3; f += 1) b.box(x - 7, z + 3, 23.8, 16.8, f * 4 + 4, f * 4 + 4.35, printed, b.clays[2]); },
 };
-const FLOORS = { homes: [paving, PAVE], farm: [paving, "#9b8f7f"], park: [grass, LAWN], garrison: [road, "#8a8782"], port: [road, "#77746f"], mine: [trodden, SOILS] };
+const FLOORS = { park: [grass, LAWN], garrison: [road, "#8a8782"], port: [road, "#77746f"] };
 
 // --- Between the houses of a plot: beds with trees and bushes in a group, each group of one kind, and a few trees by themselves. `green`: 1 where it is a garden. `clear(x, z, r)`: whether there is room for r metres round a spot.
 const bench = (b, x, z, turn) => { const c = Math.cos(turn), s = Math.sin(turn); b.box(x, z, 0.95, 0.24, 0.4, 0.48, panel, "#e8eaec", { turn }); for (const e of [-0.7, 0.7]) b.box(x + c * e, z + s * e, 0.06, 0.2, 0, 0.4, metal, DARK, { turn }); };
@@ -77,25 +70,25 @@ const yardOf = (b, mid, at, green, clear, trees) => {
   const beds = [], own = Math.floor(5 * hash(at, 7, 64)), far = (x, z, r) => beds.every((one) => Math.hypot(one.x - x, one.z - z) > one.r + r), spot = (n, k) => { const a = hash(n, at, k) * 6.283, r = Math.sqrt(hash(n, at, k + 1)) * 49; return [mid.x + Math.cos(a) * r, mid.z + Math.sin(a) * r]; };
   for (let n = 0; n < 90 && beds.length < 8 + 5 * green; n += 1) {
     const [x, z] = spot(n, 65), w = (3 + 2.8 * hash(n, at, 67)) * (1 + 0.5 * green), d = (1.7 + 1.7 * hash(n, at, 68)) * (1 + 0.5 * green), turn = hash(n, at, 69) < 0.5 ? 0 : Math.PI / 2, reach = Math.hypot(w, d); if (!clear(x, z, reach) || !far(x, z, reach + 3.2)) continue; beds.push({ x, z, r: reach });
-    const c = Math.cos(turn), s = Math.sin(turn), on = (u, v) => ({ x: x + c * u - s * v, z: z + s * u + c * v }), kind = hash(n, at, 70) < 0.55 ? own : Math.floor(5 * hash(n, at, 71)), many = 2 + Math.floor(w * 0.6); b.box(x, z, w, d, 0, 0.42, printed, "#c3b199", { r: 0.9, top: grass, lid: LAWN, turn });
+    const c = Math.cos(turn), s = Math.sin(turn), on = (u, v) => ({ x: x + c * u - s * v, z: z + s * u + c * v }), kind = hash(n, at, 70) < 0.55 ? own : Math.floor(5 * hash(n, at, 71)), many = 2 + Math.floor(w * 0.6); b.box(x, z, w, d, 0, 0.42, printed, b.clays[2], { r: 0.9, top: grass, lid: LAWN, turn });
     for (let k = 0; k < many; k += 1) { const u = (((k + 0.5) / many) * 2 - 1) * (w - 0.9) + (hash(k, n, 72) - 0.5) * 0.8, v = (hash(k, n + at, 73) - 0.5) * (d - 0.7) * 1.7; trees.push({ ...on(u, v), y: 0.35, r: (1.15 + 1.75 * hash(k, n + at, 74) ** 1.4) * (k ? 1 : 1.15), kind }); }
     for (let k = 0; k < many + 2; k += 1) trees.push({ ...on((hash(k, n, 75) - 0.5) * 2 * (w - 0.7), (hash(k, n, 76) < 0.5 ? -1 : 1) * (d - 0.6)), y: 0.35, r: 0.35 + 0.4 * hash(k, n, 77), bush: true }); const seat = on((hash(n, at, 78) - 0.5) * w, d + 0.55); bench(b, seat.x, seat.z, turn);
   }
-  for (let n = 0, alone = 0; n < 60 && alone < 6; n += 1) { const [x, z] = spot(n, 61); if (!clear(x, z, 1.7) || !far(x, z, 4.5)) continue; alone += 1; beds.push({ x, z, r: 2.4 }); trees.push({ x, y: 0.3, z, r: 1.5 + 1.7 * hash(n, at, 63), kind: own }); b.box(x, z, 1.5, 1.05, 0, 0.46, printed, "#c3b199", { r: 0.5, top: grass, lid: LEAFY }); trees.push({ x: x + 0.8, y: 0.4, z, r: 0.55, bush: true }); if (n % 2) bench(b, x, z + 1.75, 0); }
+  for (let n = 0, alone = 0; n < 60 && alone < 6; n += 1) { const [x, z] = spot(n, 61); if (!clear(x, z, 1.7) || !far(x, z, 4.5)) continue; alone += 1; beds.push({ x, z, r: 2.4 }); trees.push({ x, y: 0.3, z, r: 1.5 + 1.7 * hash(n, at, 63), kind: own }); b.box(x, z, 1.5, 1.05, 0, 0.46, printed, b.clays[2], { r: 0.5, top: grass, lid: LAWN }); trees.push({ x: x + 0.8, y: 0.4, z, r: 0.55, bush: true }); if (n % 2) bench(b, x, z + 1.75, 0); }
 };
 
 // --- Streets
 /** Which of a plot's six sides lies that way: 0 to 5, as hexagon() goes round. */
 export const sideOf = (turn) => ((Math.round((turn - Math.PI / 6) / (Math.PI / 3)) % 6) + 6) % 6;
-const streets = (city) => {
-  const b = builder(), lamps = [], trees = [], green = city.bars.life > 0.35, passes = new Set(); // (No lamp stands in the middle of a passage.)
+const streets = (city, clays, paves) => {
+  const b = Object.assign(builder(), { clays, paves }), lamps = [], trees = [], green = city.bars.life > 0.35, passes = new Set(); // (No lamp stands in the middle of a passage.)
   for (const one of [...city.ways.flatMap(({ from, to, turn }) => [[from, turn], [to, turn + Math.PI]]), ...city.locks.flatMap(({ at, to, turn }) => [[at, turn], [to, turn + Math.PI]])]) passes.add(`${one[0]}/${sideOf(one[1])}`);
   for (const { at } of city.plots) {
-    const hex = [1, 0.968, 0.962, 0.9].map((part) => hexagon(at, part)), mid = plotMiddle(at); b.band(hex[0], hex[1], 0, road, LANE).band(hex[1], hex[2], 0.004, metal, "#4d4b48").band(hex[2], hex[3], 0, paving, "#b3a793");
+    const hex = [1, 0.968, 0.962, 0.9].map((part) => hexagon(at, part)), mid = plotMiddle(at); b.band(hex[0], hex[1], 0, road, LANE).band(hex[1], hex[2], 0.004, metal, "#4d4b48").band(hex[2], hex[3], 0, paving, paves);
     // (Down to the ground, where the city ends.)
-    for (let n = 0; n < 6; n += 1) { const [ax, az] = hex[0][n], [cx, cz] = hex[0][(n + 1) % 6]; b.quad([[cx, 0, cz], [ax, 0, az], [ax, -9, az], [cx, -9, cz]], printed, "#8b7764"); const [kx, kz] = hexagon(at, 0.93)[n], [lx, lz] = hexagon(at, 0.93)[(n + 1) % 6];
+    for (let n = 0; n < 6; n += 1) { const [ax, az] = hex[0][n], [cx, cz] = hex[0][(n + 1) % 6]; b.quad([[cx, 0, cz], [ax, 0, az], [ax, -9, az], [cx, -9, cz]], printed, clays[0]); const [kx, kz] = hexagon(at, 0.93)[n], [lx, lz] = hexagon(at, 0.93)[(n + 1) % 6];
       for (const t of [0.2, 0.5, 0.8]) if (t !== 0.5 || !passes.has(`${at}/${n}`)) lamps.push({ x: kx + (lx - kx) * t, z: kz + (lz - kz) * t, turn: Math.atan2(mid.z - kz - (lz - kz) * 0.5, mid.x - kx - (lx - kx) * 0.5) + Math.PI });
-      if (green) for (const t of [0.08, 0.35, 0.65, 0.92]) { const x = kx + (lx - kx) * t, z = kz + (lz - kz) * t; trees.push({ x, y: 0, z, r: 2.1 + 1.5 * hash(at, n, Math.round(t * 9)), kind: Math.floor(4 * hash(at, n, 79)) }); b.box(x, z, 0.9, 0.9, 0, 0.42, printed, "#b8a68e", { r: 0.3, top: grass, lid: LEAFY }); } }
+      if (green) for (const t of [0.08, 0.35, 0.65, 0.92]) { const x = kx + (lx - kx) * t, z = kz + (lz - kz) * t; trees.push({ x, y: 0, z, r: 2.1 + 1.5 * hash(at, n, Math.round(t * 9)), kind: Math.floor(4 * hash(at, n, 79)) }); b.box(x, z, 0.9, 0.9, 0, 0.42, printed, b.clays[2], { r: 0.3, top: grass, lid: LAWN }); for (let k = 0; k < 4; k += 1) { const a = (k + hash(at, n, 80 + k) * 0.6) * 1.571; trees.push({ x: x + Math.cos(a) * 0.52, y: 0.36, z: z + Math.sin(a) * 0.52, r: 0.2 + 0.16 * hash(k, n + at, 84), bush: true }); } } }
   }
   for (const { x, z, turn } of lamps) { const c = Math.cos(turn), s = Math.sin(turn); b.bar([x, 0, z], [x, 5.4, z], 0.075, metal, DARK, { sides: 8, r2: 0.05 }).bar([x, 5.4, z], [x + c * 1.5, 5.75, z + s * 1.5], 0.045, metal, DARK).box(x + c * 1.25, z + s * 1.25, 0.5, 0.11, 5.66, 5.74, metal, DARK, { turn }).box(x + c * 1.25, z + s * 1.25, 0.42, 0.08, 5.63, 5.66, lamp, "#ffdca8", { turn }); }
   return { shape: b.done(), trees, lamps };
@@ -133,10 +126,10 @@ export const doorShape = () => {
 export const buildCity = (city, soil) => { const work = makeCity(city, soil); let now; do now = work.next(); while (!now.done); return now.value; };
 /** The same, a plot at a time. */
 export const makeCity = function* (city, soil = null, theme = null) {
-  const clays = claysOf(soil), green = greensOf(theme), wheels = [];
-  const { shape, trees, lamps } = streets(city), parts = [{ at: -1, x: 0, z: 0, shape }], lights = [], lawns = [], shops = [], seats = [], greenhouses = [], ways = passages(city); if (ways.many) parts.push({ at: -2, x: 0, z: 0, shape: ways.done() });
+  const clays = claysOf(soil), paves = pavingOf(soil), dull = pavingOf(soil, 0.82), green = greensOf(theme), wheels = [];
+  const { shape, trees, lamps } = streets(city, clays, paves), parts = [{ at: -1, x: 0, z: 0, shape }], lights = [], lawns = [], shops = [], seats = [], greenhouses = [], ways = passages(city); if (ways.many) parts.push({ at: -2, x: 0, z: 0, shape: ways.done() });
   for (const { at, what } of city.plots) {
-    const b = Object.assign(builder(), { clays, green }), mid = plotMiddle(at), [kind, hex] = (at === city.night && [paving, "#6b6765"]) || FLOORS[what] || [road, "#94897b"]; if (city.greens?.includes(at)) greenGround(b, at); else b.flat(hexagon(at, 0.904), 0.004, kind, hex);
+    const b = Object.assign(builder(), { clays, paves, green }), mid = plotMiddle(at), [kind, hex] = FLOORS[what] || (what === "mine" || what === "site" || what === "camp" ? [trodden, clays[0]] : null) || (what === "homes" || what === "farm" ? [paving, paves] : [road, dull]); if (city.greens?.includes(at)) greenGround(b, at); else b.flat(hexagon(at, 0.904), 0.004, kind, hex);
     if (what === "homes") {
       const own = city.homes.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS * 0.75), office = city.offices.find((one) => one.at === at), clear = (x, z, r) => own.every((one) => Math.abs(one.x - x) > one.w + r || Math.abs(one.z - z) > one.d + r) && !(office && Math.abs(x - office.x) < 26 + r && Math.abs(z - office.z) < 13.2 + r); if (office) glassTower(b, office, trees);
       for (const one of own) { const h = { ...one, shop: shopAt(one, mid) }; if (h.shop) shops.push(h.shop); if (h.kind === "seat") seats.push({ x: h.x, z: h.z + (h.look ? OUT : -OUT), turn: h.look ? 0 : Math.PI }); if (h.kind === "glasshouse") greenhouses.push({ x: h.x, z: h.z, r: h.w }); if (h.tower) tower(b, h, trees); else if (isGreenHouse(h)) greenHouse(b, h, trees); else if (h.kind === "hall") hall(b, h, trees); else low(b, h, () => Math.hypot(h.x - mid.x, h.z - mid.z) < 30, trees); }

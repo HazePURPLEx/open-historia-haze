@@ -1,5 +1,5 @@
 /*! Open Historia — the round city of the Kessari, drawn to walk through © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Nothing in the game opens this yet. It gives what ../scene.js createWalk gives, so that the same walker, the same people and the same evening (Game/Space/talk/night.js) can use it.
+// Opened by Game/Space/cities/. It gives what ../scene.js createWalk gives, so that the same walker, the same people and the same evening (Game/Space/talk/night.js) can use it.
 import { AmbientLight, Color, DirectionalLight, Mesh, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { airOf, createSky } from "../air.js";
 import { createFinish } from "../finish.js";

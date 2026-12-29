@@ -1,5 +1,7 @@
-/*! Open Historia — the map of the molten world © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Its rivers of fire lie where they lie on the owner's own planet, "Molten Core", laid out flat (public/space/worlds/molten.webp); its crust is as black as on "Molten Heart". Pure.
+/*! Open Historia — the maps of the molten and the frozen world © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Its rivers of fire lie where they lie on the owner's own planet, "Molten Core", laid out flat (public/space/worlds/molten.webp); its crust is as black as on "Molten Heart".
+// The frozen world's cracks are drawn by scripts/space-age/ground/frozen-map.py (public/space/worlds/frozen.webp). Pure.
+import { FROZEN_SEA } from "../../../runtime/space/age/frozenWorld.js";
 import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
 import { GLASS } from "../../../runtime/space/age/glassWorld.js";
 import { RED_SEA } from "../../../runtime/space/age/redSea.js";
@@ -23,9 +25,19 @@ const moltenMaps = (maps, whole) => {
   for (let y = 0; y < high.h; y += 1) for (let x = 0; x < high.w; x += 1) { const at = (y * high.w + x) * 4, n = Math.floor((y + 0.5) * h / high.h) * w + Math.floor((x + 0.5) * w / high.w); if (hot[n] > 0) heights.set(heightTo(heightAt(heights[at], heights[at + 1]) - VALLEY * hot[n]), at); }
   return { ...maps, heights: { ...high, data: heights }, base: { w, h, data: base, merc: false } };
 };
+// The plates of the frozen world, where their ice is old and where it is clean, and the clear ice between them. (Its cracks shine a little too, in blue: fly/planet.js.)
+const OLD = [150, 182, 206], CLEAN = [238, 245, 250], SHELF = [64, 142, 184], DEEP = [12, 66, 108], LEVEL = 0.35;
+const frozenMaps = (maps, whole) => {
+  const { w, h, data } = maps.heights.w < 256 ? fewer(whole, maps.heights.w, maps.heights.h) : whole, base = new Uint8ClampedArray(w * h * 4);
+  for (let n = 0; n < w * h; n += 1) { const at = n * 4, k = soft(70, 215, data[at]), much = soft(30, 170, data[at + 1]); for (let c = 0; c < 3; c += 1) base[at + c] = (OLD[c] + (CLEAN[c] - OLD[c]) * k) * (1 - much) + (SHELF[c] + (DEEP[c] - SHELF[c]) * much) * much; base[at + 3] = 255 - 90 * much; }
+  // (A frozen sea lies level: what is under it shows only as long, low swells.)
+  const high = maps.heights, heights = new Uint8ClampedArray(high.data); let sum = 0; for (let n = 0; n < high.w * high.h; n += 1) sum += heightAt(heights[n * 4], heights[n * 4 + 1]); const middle = sum / (high.w * high.h);
+  for (let n = 0; n < high.w * high.h; n += 1) heights.set(heightTo(middle + (heightAt(heights[n * 4], heights[n * 4 + 1]) - middle) * LEVEL), n * 4);
+  return { ...maps, heights: { ...high, data: heights }, base: { w, h, data: base, merc: false } };
+};
 // (The red world with the blue seas has every map of its own, but for its clouds: scripts/space-age/redsea/bake.py.)
 const redSea = async () => { const [heights, rivers, base] = await Promise.all(["heights", "rivers", "base"].map((name) => loadPicture(`space/worlds/redsea/${name}.webp`))); return { heights, rivers, base: { ...base, merc: false } }; };
 // (The world of glass is drawn from one line of colours (glassGl.js); its map is what that drawing shows, laid flat: scripts/space-age/glass-look/flat.mjs.)
 const glass = async (maps) => { const [bands, base] = await Promise.all([loadPicture("space/worlds/glass/bands.png"), loadPicture("space/worlds/glass/base.webp")]); return { ...maps, base: { ...base, merc: false }, bands }; };
-/** The maps a made world has after all: `maps` as madeMaps.js gave them for the world `key`, for the molten one with its rivers, for the red one its own, and for the one of glass its colours. */
-export const finished = async (key, maps) => (key === RED_SEA ? { ...maps, ...(await redSea()) } : key === GLASS ? glass(maps) : key === MOLTEN ? moltenMaps(maps, await loadPicture("space/worlds/molten.webp")) : maps);
+/** The maps a made world has after all: `maps` as madeMaps.js gave them for the world `key`, for the molten and the frozen one with what runs through them, for the red one its own, and for the one of glass its colours. */
+export const finished = async (key, maps) => (key === RED_SEA ? { ...maps, ...(await redSea()) } : key === GLASS ? glass(maps) : key === MOLTEN ? moltenMaps(maps, await loadPicture("space/worlds/molten.webp")) : key === FROZEN_SEA ? frozenMaps(maps, await loadPicture("space/worlds/frozen.webp")) : maps);

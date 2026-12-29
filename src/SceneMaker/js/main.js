@@ -1,5 +1,5 @@
 // Puts the four parts together: the place, the people, the movement and the page. In his game this is the one thing that is called:
-//   const maker = await openMaker(element, { base, ask, you, known, portraits, here, only, reach, back, real, portrait });   …   maker.dispose();
+//   const maker = await openMaker(element, { base, ask, you, known, portraits, races, here, only, reach, back, real, portrait });   …   maker.dispose();
 import { mostOf } from "../../runtime/rules/numbers.js";
 import { createCrew } from "./crew.js";
 import { ACTS, FACES, FINGERS, LINKS, LOOKS, PARTS, READY, STARTS, blankPose, blankAnimation, copyPose, mend, mendAnimation } from "./move/move.js";
@@ -35,7 +35,7 @@ export const letGo = () => { if (kept) lost(kept); };
 // What was got ready, taken over: as it is, or, where it is still on its way, as soon as it can be.
 const taken = async ({ base, light, quality }, tell) => { const one = kept; if (!one || light || one.base !== base || one.quality !== quality) return null; one.hurry = true; one.now?.(); one.told = tell; tell(one.k); if (!(await one.done) || one.gone) return null; if (kept === one) kept = null; return one; };
 
-export const openMaker = async (root, { base = "assets/", ask = null, you = "", known = [], portraits = [], here = null, only = "", wearing = null, reach, back = null, photos = null, real = () => null, barred = () => "", portrait = null, light = weak(), quality = "auto" } = {}) => {
+export const openMaker = async (root, { base = "assets/", ask = null, you = "", known = [], portraits = [], races = [], here = null, only = "", wearing = null, reach, back = null, photos = null, real = () => null, barred = () => "", portrait = null, light = weak(), quality = "auto" } = {}) => {
   const loading = createLoading(root); let stage = null, cast = null, crew = null, page = null;
   const dispose = () => { page?.dispose(); crew?.dispose(); cast?.dispose(); stage?.dispose(); page = crew = cast = stage = null; };
   try {
@@ -45,7 +45,7 @@ export const openMaker = async (root, { base = "assets/", ask = null, you = "", 
       if (!canvas) { canvas = document.createElement("canvas"); root.prepend(canvas); }
       [stage, cast] = await Promise.all([createStage(canvas, { base, quality }).then((s) => { part.room = 1; tell(); return s; }), loadPeople({ light, base, onProgress: (k) => { part.people = k; tell(); } })]);
       crew = createCrew({ cast, stage, insides: () => loadInside({ base }) }); await stage.ready(); }   // (what draws them is made ready while the bar still shows, not in one long stop after it)
-    page = startPage({ root, canvas, stage, crew, base, lists, ask, you, known, portraits, here, only, wearing, back, photos, real, barred, portrait, xray: only !== "portrait", ...(reach ? { reach } : {}) }); loading.done(); setTimeout(() => stage?.getOthersReady(cast.textures), 600);
+    page = startPage({ root, canvas, stage, crew, base, lists, ask, you, known, portraits, races, here, only, wearing, back, photos, real, barred, portrait, xray: only !== "portrait", ...(reach ? { reach } : {}) }); loading.done(); setTimeout(() => stage?.getOthersReady(cast.textures), 600);
   } catch (e) { console.error(e); dispose(); loading.failed(/webgl/i.test(String(e?.message)) ? "This browser can't show 3D. Try Chrome, Edge or Safari." : "Something didn't load. Check your connection and try again.", () => location.reload()); return null; }
   return { dispose, stage, get mover() { return crew?.mover; }, crew, get people() { return cast; }, page };
 };

@@ -3,6 +3,7 @@
 // beach and the sea are the Earth's, a little changed: they are what he brings.
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { GLASS } from "../../../runtime/space/age/glassWorld.js";
+import { FROZEN_SEA } from "../../../runtime/space/age/frozenWorld.js";
 import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
 import { RED_SEA } from "../../../runtime/space/age/redSea.js";
 import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
@@ -36,6 +37,7 @@ const SOILS = Object.freeze({
   "p:epsilon-indi:3": soil("#a08474", "#e0c4b0", "#54403a", "#846a5e", { airless: true }),
   [RED_SEA]: Object.freeze({ ...LIVING, ...themeOf(RED_SEA).soil }),
   [MOLTEN]: Object.freeze({ ...LIVING, ...themeOf(MOLTEN).soil }),
+  [FROZEN_SEA]: Object.freeze({ ...LIVING, ...themeOf(FROZEN_SEA).soil }),
   [SWAMP]: Object.freeze({ ...LIVING, ...themeOf(SWAMP).soil }),
   [GLASS]: Object.freeze({ ...LIVING, ...themeOf(GLASS).soil }),
 });

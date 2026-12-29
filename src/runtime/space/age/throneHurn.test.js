@@ -40,7 +40,8 @@ test("his Cruisers win houses for Tharsika; she says so a year ahead, and then t
 });
 
 test("Dhorn and Varr are the two largest, and a house whose head lost the throne stands against the next", () => {
-  for (let game = 0; game < 40; game += 1) { const on = addGameDays(DAY, game * 31), many = (id) => throneOn(withKnown(world(), "hurn", "met", on), on).voices.find((one) => one.id === id).weight; assert.ok(Math.min(many("dhorn"), many("varr")) > Math.max(many("ovrane"), many("keld"), many("durrow"))); }
+  // (As they begin, and for as long as no war has cost them their ships: what comes of the houses later is their own affair, powers.js.)
+  for (let game = 0; game < 40; game += 1) { const on = addGameDays("2040-01-01", game * 31), many = (id) => throneOn(withKnown(world(), "hurn", "met", on), on).voices.find((one) => one.id === id).weight; assert.ok(Math.min(many("dhorn"), many("varr")) > Math.max(many("ovrane"), many("keld"), many("durrow"))); }
   const on = met(0, still), lost = withRule(on, "hurn", () => ({ who: "varr", since: DAY, claim: { by: "ovrane", on: DAY, due: "2061-01-01" }, marks: ["dhorn", "keld", "durrow"].map((voice) => ({ voice, kind: "ships-against", worth: -30, on: DAY, till: "2070-01-01" })) })), end = hurnPart.onDay({ ...lost, builtInRules: JSON.stringify({ "o-young-year": "2060", "o-hurn-swing": "", "o-hurn-quarrel": "", "o-hurn-ring": "100" }) }, "2061-01-01").world;
   assert.equal(throneOn(end, "2061-01-01").name, "Tharsika"); assert.deepEqual(voice(end, "varr", "2061-01-01").reasons.map(({ kind, worth }) => [kind, worth]), [["start", 57], ["lost", -30]]);
 });
