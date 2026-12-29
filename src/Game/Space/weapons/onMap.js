@@ -5,11 +5,22 @@ import { landAt } from "../../../runtime/space/age/lands.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { moonPlace } from "../../../runtime/space/age/stars.js";
 
-// { gone: { place: day }, were: { place: its bars that day }, moons: [{ star, place, name, id }], ships: [{ id, name, kind, star, place, flared: it pulled a flare today }], holes: { star: day }, craters: { place: [{ lng, lat }] }, roads: [{ id, name, kind, leg }] }. (One that is being built isn't there yet.)
+// { gone: { place: day }, were: { place: its bars that day }, moons: [{ star, place, name, id }], ships: [{ id, name, kind, star, place, by: the world it stands at, leg: its way there within this star, or null, flared: it pulled a flare today, did: what it last did to a world, told apart by its day and place }], holes: { star: day }, craters: { place: [{ lng, lat }] }, roads: [{ id, name, kind, leg }] }. (One that is being built isn't there yet.)
 export const weaponsSeen = (world, date) => {
-  const { weapons, gone, were, holes, craters } = ageOf(world), done = weapons.filter(({ on }) => on && on <= date), here = done.filter(({ leg }) => !leg);
-  return { gone, were, holes, craters: Object.fromEntries(Object.entries(craters).map(([place, lands]) => [place, Object.keys(lands).map((land) => landAt(place, land)).filter(Boolean)])), moons: here.filter(({ kind }) => kind === "moon").map(({ id, name, at }) => ({ id, star: at, place: moonPlace(at), name })), ships: here.filter(({ kind }) => kind !== "moon").map(({ id, name, kind, at, aim, over, work, drop, flared }) => ({ id, name, kind, star: at, place: aim?.place || over || work?.place || (drop ? "orbit" : ""), flared: flared === date })), roads: done.filter(({ leg }) => leg).map(({ id, name, kind, leg }) => ({ id, name, kind, leg })) };
+  const { weapons, gone, were, holes, craters } = ageOf(world), done = weapons.filter(({ on }) => on && on <= date), here = done.filter(({ leg }) => !leg || (leg.from === leg.to && leg.place)), lately = (id) => { const row = ageOf(world).told.findLast((each) => each.id === id && each.did); return row ? { on: row.on, place: row.place } : null; };
+  return { gone, were, holes, craters: Object.fromEntries(Object.entries(craters).map(([place, lands]) => [place, Object.keys(lands).map((land) => landAt(place, land)).filter(Boolean)])), moons: here.filter(({ kind, leg }) => kind === "moon" && !leg).map(({ id, name, at }) => ({ id, star: at, place: moonPlace(at), name })), ships: here.filter(({ kind }) => kind !== "moon").map(({ id, name, kind, at, by = "", leg = null, aim, over, work, drop, flared }) => ({ id, name, kind, star: at, place: over || work?.place || (drop ? "orbit" : ""), by: aim?.place || by, leg, did: lately(id), flared: flared === date })), roads: done.filter(({ leg }) => leg && leg.from !== leg.to).map(({ id, name, kind, leg }) => ({ id, name, kind, leg })) };
 };
+
+// Those that stand by a world, for whoever flies there (fly/arms.js): [{ id, kind, name, aimed, works }].
+export const armsAt = (world, place, date) => { const at = place === "earth" ? "orbit" : place; return ageOf(world).weapons.filter(({ on, leg, by, over, work, aim }) => on && on <= date && !leg && at && [by, over, work?.place, aim?.place].includes(at)).map(({ id, kind, name, aim, work, drop }) => ({ id, kind, name, aimed: aim?.place === at, works: work?.place === at || (kind === "legion" && Boolean(drop)) })); };
+
+// What has begun since he last saw the map (`was`, `are`: weaponsSeen of then and now), to be seen once from beginning to end (acts.js): { kind, star, place: over a world, or "", land: { lng, lat } }.
+const OVER_WORLDS = Object.freeze(["comets", "thief", "winter", "legion"]);
+export const actsBegun = (was, are) => [
+  ...Object.entries(are.craters).flatMap(([place, lands]) => (lands.length > (was.craters[place]?.length || 0) ? [{ kind: "stone", star: "", place, land: lands.at(-1) }] : [])),
+  ...Object.keys(are.holes).filter((star) => !was.holes[star]).map((star) => ({ kind: "seed", star, place: "" })),
+  ...are.ships.flatMap((one) => { const old = was.ships.find(({ id }) => id === one.id); return OVER_WORLDS.includes(one.kind) && one.place && old?.place !== one.place ? [{ kind: one.kind, star: one.star, place: one.place }] : one.kind === "flare" && one.flared && !old?.flared ? [{ kind: "flare", star: one.star, place: "" }] : one.did && old && (old.did?.on !== one.did.on || old.did.place !== one.did.place) && !old.place ? [{ kind: one.kind, star: one.star, place: one.did.place }] : []; }),
+];
 
 // How large the Sunderer is beside a world of one, how far over the middle of that world its fore end is, and the way to it: to the left, up, and a little towards him.
 const BOW = 2;
@@ -20,6 +31,8 @@ export const veilTo = ([x, y, z]) => { const far = Math.hypot(x, y, 0.3 * z) || 
 // The others over a world of one: how large, how far off, and which way. (The first is where its shaft just reaches the ground.)
 const way = (x, y, z) => { const far = Math.hypot(x, y, z); return Object.freeze([x / far, y / far, z / far]); };
 export const HANGS = Object.freeze({ thief: { size: 0.4, high: 1.44, way: way(-0.42, 0.86, 0.3) }, legion: { size: 0.4, high: 1.62, way: way(-0.5, 0.78, 0.38) }, comets: { size: 0.42, high: 1.95, way: way(0.62, 0.6, 0.5) }, stone: { size: 0.42, high: 2.05, way: way(-0.78, 0.4, 0.48) } });
+// Where on the round of the world it happens while one is seen at work: nearer to him than where it hangs at rest, for there the blow would be on the world's edge.
+export const NEARER = Object.freeze({ thief: way(-0.42, 0.52, 0.74), comets: way(0.42, 0.42, 0.8), legion: way(-0.42, 0.5, 0.76), stone: way(-0.5, 0.3, 0.81) });
 // The comets come down again and again: how far off they are, `seconds` into it, and how clearly they are seen.
 export const falling = (seconds) => { const t = (seconds / 26 + 0.3) % 1; return { high: 2.45 - 1.45 * t, much: Math.min(1, t * 6, (1 - t) * 9) }; };
 export const LASTS = 18.3;

@@ -1,51 +1,41 @@
-/*! Open Historia — the satellite whose beam breaks worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// It lies along y, between 1.85 and 6.2, and its beam goes down from the core at `CORE`. Four blades hold on at the two ends, two and two; shut, they lie together
-// round the core as one long splinter, and `open` (0 to 1) turns them away from it.
+/*! Open Historia — the great ship whose beam breaks worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// It lies along y, its bow at 1.85 and its stern at 6.2, and its beam goes down from the core at `CORE`. Its hull is built in dreadnought.js: the bow is two halves, and `open` (0 to 1)
+// slides them apart from what lies between them, a long cage of rings with the core at its upper end.
 import * as THREE from "three";
-import { ADDED, BOX, lights, many, NOISE, plain, SEEN } from "../../works/real/kit.js";
-import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
-import { bases, clutter, ended, made, sweep } from "./plates.js";
+import { ADDED, lights, NOISE, plain, SEEN } from "../../works/real/kit.js";
+import { BODIES } from "../bodies.js";
+import { cageShape, hullShapes, HULL_LONG } from "./dreadnought.js";
+import { armour } from "./forge.js";
+import { createGather } from "./gather.js";
+import { bases, ended } from "./plates.js";
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), X = V(1, 0, 0), Z = V(0, 0, 1), CORE = 4.05, WIDE = 0.31, FIRE = [1, 0.42, 0.1];
-const DARK = { paint: [0.075, 0.1, 0.145], rough: 0.34, metal: 0.55, seams: 0.8, glows: [0.026, 0.036, 0.055] }, EDGE = { paint: [0.62, 0.7, 0.8], rough: 0.32, metal: 0.45, seams: 0.4, glows: [0.5, 0.58, 0.7] }, WORKS = { paint: [0.09, 0.095, 0.105], rough: 0.42, metal: 0.65, seams: 0.8 }, STEEL = { paint: [0.27, 0.285, 0.31], rough: 0.3, metal: 0.75, seams: 0.6 };
-// How half a blade's width, and its thickness, go from its point (0) to its broad end (1).
-const half = (t) => 0.012 + WIDE * (t < 0.82 ? (t / 0.82) ** 0.9 : 1 - ((t - 0.82) / 0.18) * 0.5), thick = (t) => 0.012 + 0.105 * Math.sin(Math.min(1, t * 1.25) * 1.57) * (t > 0.86 ? 1 - ((t - 0.86) / 0.14) * 0.72 : 1);
-
-// A slab with a flat back and a raised middle, its faces flat and its edges sharp. `from`, `to`: which part of the blade; `much`: how broad; `up`: how high over it.
-const slab = (long, from, to, much, up, rise, steps = 60) => {
-  const rows = []; for (let n = 0; n <= steps; n += 1) { const t = from + ((to - from) * n) / steps, end = from > 0 || to < 1 ? Math.min(1, n / 5, (steps - n) / 5) : 1, w = half(t) * much * (0.75 + 0.25 * end), h = thick(t) * rise * end, y = t * long, low = thick(t) * up; rows.push([[-w, low], [-w * 0.46, low + h], [w * 0.46, low + h], [w, low], [w * 0.8, low - h * 0.3], [-w * 0.8, low - h * 0.3]].map(([x, z]) => V(x, y, z))); }
-  const out = [], tri = (...all) => all.forEach((v) => out.push(v.x, v.y, v.z)); for (let n = 0; n < steps; n += 1) for (let k = 0; k < 6; k += 1) { const a = rows[n][k], b = rows[n][(k + 1) % 6], c = rows[n + 1][k], d = rows[n + 1][(k + 1) % 6]; tri(a, b, c, b, d, c); }
-  for (let k = 1; k < 5; k += 1) { tri(rows[0][0], rows[0][k + 1], rows[0][k]); tri(rows[steps][0], rows[steps][k], rows[steps][k + 1]); }
-  const g = new THREE.BufferGeometry(); g.setAttribute("position", new THREE.BufferAttribute(new Float32Array(out), 3)); g.computeVertexNormals(); return g;
-};
+const V = (x, y, z) => new THREE.Vector3(x, y, z), CORE = BODIES.sunderer.core[1], LIGHT = [0.12, 0.5, 1], BOW = 1.95;
 const beam = (all, own, from, to, wide, end) => plain(new THREE.PlaneGeometry(2, 1, 1, 60), new THREE.ShaderMaterial({ ...ADDED, side: THREE.DoubleSide, uniforms: { ...all, ...own }, vertexShader: `uniform vec3 eye; varying vec2 q; varying float y_; void main() { float t = .5 - position.y; y_ = mix(${from.toFixed(3)}, ${to.toFixed(3)}, t); vec4 w = modelMatrix * vec4(0., y_, 0., 1.); vec3 way = normalize(mat3(modelMatrix) * vec3(0., 1., 0.)), side = normalize(cross(way, eye - w.xyz)); q = vec2(position.x, t); w.xyz += side * position.x * mix(${wide.toFixed(3)}, ${end.toFixed(3)}, t) * 4. * length(modelMatrix[0].xyz); gl_Position = projectionMatrix * viewMatrix * w; }`,
-  fragmentShader: `varying vec2 q; varying float y_; uniform float seconds, ringing, much; ${NOISE} void main() { float d = abs(q.x) * 4., n = cloudy(vec3(q.x * 3., y_ * 2.5 + seconds * 5., seconds), 3); float heart = smoothstep(.5, .08, d), haze = exp(-d * 1.05) * (.5 + .5 * n) * smoothstep(4., 1.8, d); gl_FragColor = vec4((vec3(1., .9, .66) * heart * 1.15 + vec3(1., .33, .05) * haze * 1.7) * ringing * much, 0.); }` }));
+  fragmentShader: `varying vec2 q; varying float y_; uniform float seconds, ringing, much; ${NOISE} void main() { float d = abs(q.x) * 4., n = cloudy(vec3(q.x * 3., y_ * 2.5 + seconds * 5., seconds), 3); float heart = smoothstep(.5, .08, d) * smoothstep(1., .988, q.y), haze = exp(-d * 1.05) * (.5 + .5 * n) * smoothstep(4., 1.8, d) * smoothstep(.98, .74, q.y); gl_FragColor = vec4((vec3(.78, .94, 1.) * heart * 1.15 + vec3(.05, .38, 1.) * haze * 1.7) * ringing * much, 0.); }` }));
 
-// `reach`: how far it is from its fore end to the ground, in its own lengths. `set` takes `open` (0 shut, 1 open), `rings` (how strongly the beam burns) and `charge` (how bright the core is).
-export const createSatellite = ({ reach = 13 } = {}) => {
-  const { all, own } = bases(), dice = sameDice(41), parts = [], blades = [], core = { charge: { value: 0 }, core: { value: V(0, 0, 0) }, scale: { value: 1 } };
-  const metal = (what) => { const m = made(all, { ...own, ...core }, { ...what, more: "vec3 way_ = (core - p) / scale; float off_ = length(way_); own += (c + .02) * vec3(1., .4, .1) * charge * max(0., dot(f, way_ / off_) * .85 + .15) * 1.7 / (.06 + off_ * off_);" }); m.fragmentShader = `uniform float charge, scale; uniform vec3 core; ${m.fragmentShader}`; return m; };
-  const dark = metal({ ...DARK, plates: 7, lamps: 0.25 }), fine = metal({ ...DARK, paint: [0.1, 0.13, 0.185], plates: 16, lamps: 0.5 }), edge = metal({ ...EDGE, plates: 9 }), works = metal({ ...WORKS, plates: 30, lamps: 2 }), steel = metal({ ...STEEL, plates: 26 });
-  // The blades. (Each in a frame of its own: y from its point to its broad end, z outwards.)
-  for (const fore of [true, false]) for (const one of [-1, 1]) {
-    const long = fore ? 2.36 : 2.3, g = new THREE.Group(), list = [], blocks = [], add = (shape, of) => list.push(plain(shape, of));
-    add(slab(long, 0, 1, 1, 0, 1), dark); add(slab(long, 0.3, 0.62, 0.42, 0.98, 0.3), fine); add(slab(long, 0.66, 0.9, 0.44, 0.9, 0.42), fine);
-    for (const side of [-1, 1]) { const line = sweep((t) => V(side * half(t), t * long, thick(t) * 0.02), () => X, (t) => 0.018 + 0.016 * t, (t) => 0.02 + 0.014 * t, 90, 0.3); add(line.shape, edge); }
-    const rib = sweep((t) => V(0, (0.16 + 0.76 * t) * long, -thick(0.16 + 0.76 * t) * 0.3 - 0.02), () => X, (t) => 0.03 + 0.2 * Math.sin(t * 3.1), () => 0.05, 60, 0.3); add(rib.shape, works); clutter(rib, dice, 260, 0.024, blocks); list.push(many(BOX(), works, blocks));
-    const lamps = [{ at: [0, 0.02, 0.02], size: 0.07, tint: [1, 0.35, 0.2] }]; for (const side of [-1, 1]) lamps.push({ at: [side * half(0.82), 0.82 * long, 0.03], size: 0.05, tint: [1, 0.8, 0.55] }); list.push(lights(all, lamps));
-    g.add(...list); parts.push(g); blades.push({ g, fore, one });
-  }
-  // What the blades hold on to: a thin frame along its length, with the core in a cage at its middle.
-  const spine = sweep((t) => V(0, 4.42 + 1.62 * t, 0), () => X, (t) => 0.13 - 0.08 * t, (t) => 0.13 - 0.08 * t, 60, 0.3), blocks = []; parts.push(plain(spine.shape, works)); clutter(spine, dice, 420, 0.026, blocks);
-  const bars = []; for (let n = 0; n < 4; n += 1) { const a = Math.PI / 4 + (n * Math.PI) / 2, x = Math.cos(a), z = Math.sin(a), bar = sweep((t) => V(x * (0.05 + 0.165 * Math.sin(Math.min(1, t * 1.22) * 1.57)), 1.98 + 2.5 * t, z * (0.05 + 0.165 * Math.sin(Math.min(1, t * 1.22) * 1.57)) * 0.6), () => Z, () => 0.02, () => 0.026, 60, 0.3); bars.push(bar); parts.push(plain(bar.shape, steel)); }
-  for (const [y, r] of [[2.3, 0.07], [2.75, 0.11], [3.2, 0.15], [3.62, 0.18], [4.46, 0.19]]) { const g = new THREE.TorusGeometry(r, 0.018, 8, 48); g.scale(1, 0.8, 1); g.rotateX(Math.PI / 2); g.translate(0, y, 0); parts.push(plain(g, steel)); }
-  parts.push(many(BOX(), works, blocks));
-  // The core: a ball of fire, and the light it gives.
-  const ball = plain(new THREE.SphereGeometry(0.15, 48, 32), new THREE.ShaderMaterial({ transparent: true, uniforms: { ...all, ...core }, vertexShader: "varying vec3 o, n, p; void main() { o = position * 7.; n = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }", fragmentShader: `varying vec3 o, n, p; uniform vec3 eye; uniform float charge, seconds, much; ${NOISE} ${SEEN} void main() { float a = cloudy(o * 2.2 + seconds * .3, 5), v = max(0., dot(normalize(n), normalize(eye - p))); vec3 c = mix(vec3(1.5, .42, .06), vec3(3.2, 2.5, 1.5), smoothstep(.15, .8, v + (a - .5) * .5)); gl_FragColor = vec4(seenAs(c * (.02 + 1.05 * charge)), much); }` })); ball.position.y = CORE; parts.push(ball);
-  const charged = { ...all, much: core.charge }; parts.push(lights(charged, [{ at: [0, CORE, 0], size: 1.25, tint: FIRE }]), beam(all, own, CORE - 0.1, 2.85 - reach, 0.055, 0.13));
-  const work = ended(all, own, parts), set = work.set, spot = V(0, 0, 0), turn = new THREE.Quaternion();
-  work.set = ({ open = 0, charge = 0, ...more }) => {
-    for (const { g, fore, one } of blades) { const y = fore ? 1.88 : 6.18, away = open * (fore ? 0.4 : 0.37) + 0.075; g.scale.set(1, fore ? 1 : -1, one); g.position.set(0, y - (fore ? open * 0.1 : -open * 0.1), one * ((fore ? 0.03 : 0.055) + 0.08 * open)); g.rotation.x = one * away * (fore ? 1 : -1); }
-    if (more.facing) turn.copy(more.facing); core.charge.value = charge; core.scale.value = more.size ?? 1; core.core.value.copy(spot.set(0, CORE, 0).applyQuaternion(turn).multiplyScalar(more.size ?? 1)).add(V(more.x || 0, more.y || 0, more.z || 0)); set(more);
-  }; return work;
+// `reach`: how far it is from its fore end to the ground, in its own lengths. `set` takes `open` (0 shut, 1 open), `rings` (how strongly the beam burns) `charge` (how bright the core is) and `gather` (how strongly it draws light in).
+// (`metres`: for somebody who flies up to it, how long one of its lengths really is. Its hull has decks and lit windows then.)
+export const LONG = HULL_LONG;
+export const createSatellite = ({ reach = 13, metres = 0 } = {}) => {
+  const { all, own } = bases(metres), parts = [], gathers = { value: 0 }, core = { charge: { value: 0 }, core: { value: V(0, 0, 0) }, scale: { value: 1 } };
+  const HEATED = "{ vec3 to_ = (target - p) / unit; float far_ = length(to_); own += c * vec3(1., .43, .14) * heat * max(0., dot(f, to_ / far_) + .15) * 3.2 / (.4 + far_ * far_); }", LIT = "vec3 way_ = (core - p) / scale; float off_ = length(way_); c *= mix(.4, 1., smoothstep(.2, .85, off_)); own += (c + .02) * vec3(.12, .5, 1.) * charge * max(0., dot(f, way_ / off_) * .85 + .15) * 1.7 / (.06 + off_ * off_);", KNOWS = "uniform float charge, scale, heat, unit; uniform vec3 core, target;";
+  const metal = armour(all, { pale: metres ? 1 : 1.5, more: `${LIT} ${HEATED}`, head: KNOWS, uniforms: { ...own, ...core } });
+  // Its hull: the stern stands still, the two halves of the bow slide apart.
+  const { at, along, up, opens, engines } = BODIES.sunderer, shapes = hullShapes(metres > 0), X = V(...along), Y = V(...up), lies = new THREE.Matrix4().makeBasis(X, Y, X.clone().cross(Y)).setPosition(...at), moving = [];
+  const laid = (shape) => { const one = plain(shape, metal); one.matrixAutoUpdate = false; one.matrix.copy(lies); return one; }; parts.push(laid(shapes.hull));
+  for (const [name, { about, slides, turns }] of Object.entries(opens)) { const g = new THREE.Group(), one = laid(shapes[name]); one.matrix.premultiply(new THREE.Matrix4().makeTranslation(...about.map((v) => -v))); g.add(one); moving.push((much) => { g.position.set(...about.map((v, n) => v + slides[n] * much)); g.rotation.set(...turns.map((v) => v * much)); }); parts.push(g); }
+  parts.push(lights(all, engines.map(([x, y, z, size]) => ({ at: [x, y, z], size, tint: [0.02, 0.09, 0.2] }))));
+  // The machine between its two halves that holds the beam. (Shut, it is inside them.)
+  const cage = plain(cageShape(metres > 0), metal); parts.push(cage);
+  // The core: a ball of blue fire, and the light it gives.
+  const ball = plain(new THREE.SphereGeometry(0.15, 48, 32), new THREE.ShaderMaterial({ transparent: true, uniforms: { ...all, ...core }, vertexShader: "varying vec3 o, n, p; void main() { o = position * 7.; n = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }", fragmentShader: `varying vec3 o, n, p; uniform vec3 eye; uniform float charge, seconds, much; ${NOISE} ${SEEN} void main() { vec3 drift = vec3(cloudy(o * 1.1 + seconds * .22, 3), cloudy(o.yzx * 1.1 - seconds * .19, 3), cloudy(o.zxy * 1.1 + 7., 3)) - .5; float churn = cloudy(o * 1.9 + drift * 5. - vec3(0., seconds * .35, 0.), 5), fleck = cloudy(o * 4.4 + drift * 7. + seconds * .2, 4), v = max(0., dot(normalize(n), normalize(eye - p)));
+    float heat_ = v * v * .62 + (churn - .5) * 2.3 + .12; vec3 c = mix(vec3(.006, .07, .36), vec3(.05, .36, 1.05), smoothstep(-.1, .38, heat_)); c = mix(c, vec3(.3, .95, 1.6), smoothstep(.34, .72, heat_)); c = mix(c, vec3(1.7, 2.3, 2.6), smoothstep(.74, 1.15, heat_)); c *= 1. - .72 * smoothstep(.56, .7, fleck) * (1. - .6 * v * v); c += vec3(.05, .4, 1.) * pow(1. - v, 4.) * .9;
+    gl_FragColor = vec4(seenAs(c * (.02 + .95 * charge)), much); }` })); ball.position.y = CORE; parts.push(ball);
+  const charged = { ...all, much: core.charge }; parts.push(lights(charged, [{ at: [0, CORE, 0], size: 1.25, tint: LIGHT }], { heart: 900, wide: 0.5 }), beam(all, own, CORE - 0.1, 2.85 - reach, 0.055, 0.13), lights({ ...all, much: own.ringing }, [{ at: [0, BOW, 0], size: 1.1, tint: LIGHT }], { heart: 300, wide: 0.6 }), ...createGather(all, own, { gathers, core: CORE, bow: BOW, ends: 2.85 - reach }));
+  const work = ended(all, own, parts), { set } = work, spot = V(0, 0, 0), turn = new THREE.Quaternion();
+  work.set = ({ open = 0, charge = 0, gather = 0, ...more }) => {
+    for (const one of moving) one(open); cage.visible = open > 0.02;
+    if (more.facing) turn.copy(more.facing); core.charge.value = charge; gathers.value = gather; core.scale.value = more.size ?? 1; core.core.value.copy(spot.set(0, CORE, 0).applyQuaternion(turn).multiplyScalar(more.size ?? 1)).add(V(more.x || 0, more.y || 0, more.z || 0)); set(more);
+  };
+  return work;
 };

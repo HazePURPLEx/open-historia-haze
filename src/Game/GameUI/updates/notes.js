@@ -83,6 +83,78 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // What the player's own powers do up there (runtime/powerSpace.js, space/age/teleport.js).
+  {
+    id: "2027-01-fate-powers-in-space",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [
+      {
+        title: "Your powers work in space",
+        items: [
+          "With Teleportation, press Teleport there on the card of any world you have stood on, or Teleport home. Your ship stays where it is.",
+          "Mend heals anybody hurt in your crew, and with New Face any station lets you in while you go by another identity.",
+          "Kinetic Engine makes you a pilot and gunner aboard your own ship, and Master Roboticist an engineer.",
+          "Past Lives makes fleets fight better beside you, Fortune Thread brings luck in battles and with police, and Magnetism makes a people think better of you once you visit.",
+          "Any power can do one of these: pick What it does in space on its page. In a game you have begun already, Kinetic Engine, Past Lives, Fortune Thread and Magnetism need that pick.",
+          "What holds them back is on the Rules & AI page, under Fate powers in space. You can change or delete any of these limits.",
+        ],
+      },
+    ],
+  },
+  // Every superweapon seen at its work (docs/integration/space-weapons/README.md, "Seen at work").
+  {
+    id: "2026-12-weapons-at-work",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Superweapons that fly, and tower over you",
+      items: [
+        "Press a superweapon or its name on the map of space, then press where it should go. It flies there while you watch, and does its work. The Flare Hook and the Listening Dark can stand by a world too.",
+        "Fly your own ship to where one stands: they are kilometres long, with streets of lit windows, and your ship is a speck beside them.",
+        "The Sunderer is a new ship, a dark dreadnought with white blades and blue light, like your own. Its bow slides apart and the beam comes out between the halves.",
+        "Gun towers stand along the Rookery and the Errant Moon.",
+        "Be there when a Sunderer fires. It draws light in from all round, goes dark for a moment, and fires. A wave of dust runs round the planet, the ground cracks open, and the planet bursts in front of you. The view draws back so you see all of it come apart, and returns to your ship at once if you fly on.",
+        "The Core Thief is built anew: an armoured ring over three kilometres across, with six great arms. Fly to a world it works on and see molten rock pulled up through its middle while the ground round it splits.",
+        "Six more are built anew, plate by plate: the Black Seed holds a real black hole in the middle of three hoops, a rope of the star's own fire runs through the Flare Hook, and the Comet Rain's comets have huge engines and long bright tails.",
+        "The Falling Legion lets go hundreds of pods that burn as they fall, the Long Stone is a mountain in a cage of armour that leaves a crater of glowing cracks, and what the Listening Dark hears runs over its dish in rings of light.",
+        "Every superweapon's card has a button, See it at work. See it happen shows a strike again on the card of the region or star it hit.",
+        "The Falling Legion can now end the wars against the Taliban, Boko Haram and others like them, the day it lands.",
+      ],
+    }],
+  },
+  // The machines of a colony (Game/Space/walk/machines.js, walkers.js).
+  {
+    id: "2027-01-colony-machines",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Machines at work in your colonies",
+      items: [
+        "A robot on tracks goes round the streets of your colonies, and where the air is open a small drone flies over them. The robot stops when somebody stands before it.",
+        "On the landing field a loader robot carries cases across, puts them down and picks them up again.",
+        "Where your colony digs or builds, a drill machine four metres tall walks from spot to spot and drills. It has a seat and a window.",
+        "All of them are white and grey with orange marks and blue lights, like the houses around them.",
+      ],
+    }],
+  },
+  // Towns on worlds that have grown green (docs/integration/space-age/next/walking.md).
+  {
+    id: "2027-01-garden-towns",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Garden towns on green worlds",
+      items: [
+        "Turn a world green, and your towns there grow into gardens: white towers with plants on every floor, low houses under wavy roofs with solar panels, and trees between them.",
+        "A stream runs through each quarter, with paths and white bridges over it. In some quarters a glasshouse stands beside it, full of plants.",
+        "Wind wheels turn beside the solar panels.",
+        "A beacon with three legs and a column of blue light stands at every landing field.",
+        "Your great cities have a power station: a small star held between two poles, under a heavy roof on four legs.",
+        "From high up you see the same towers, streams and glasshouses, each where you find it on foot.",
+      ],
+    }],
+  },
   // The navy's large ships, built plate by plate (Game/Space/ships/fleetShips.js).
   {
     id: "2027-01-new-cruiser",
@@ -94,7 +166,10 @@ const NEW_UPDATES = [
         "Your Cruisers look like the Orionis now: white armour with orange marks over dark metal, a tower with lit decks, docks at the sides and five great engines. Everything on them is really there, so they stay sharp from close by.",
         "Your Flagships are their big sister, 315 metres long: a great gun in white rings out of the bow, a hull of its own on either side with a landing deck in it, and a tower lit from top to bottom.",
         "Both carry white gun turrets that turn towards whatever they shoot at.",
-        "You see them on the maps, in the ship designer and in battles.",
+        "Your Freighters carry real containers now, five bays of them between white frames.",
+        "Your Arks have a garden along their back, with homes, trees and a stream under white ribs, and boats at their sides.",
+        "Your Builders have two long crane arms, round tanks and a great dish.",
+        "You see them all on the maps and in the ship designer, and the warships in battles.",
       ],
       button: "To the stars",
     }],
@@ -109,7 +184,7 @@ const NEW_UPDATES = [
       items: [
         "By day the ground throws sunlight back up, so you can see the faces of people who stand in the shade, on every world you walk on.",
         "The landing field is lit from mast to mast at night.",
-        "Walls are cast from the ground they stand on, in the same few colours everywhere: white and grey plates, small orange marks, thin blue light.",
+        "Walls are cast from the ground they stand on, with white and grey plates, small orange marks and thin blue light. Your cities have the same colours from above, with cargo, rovers and trees between the houses.",
         "Hedges have leaves, no two plants by a door are alike, and windows mirror the houses across the street.",
         "Factories, water works, power plants, laboratories and garrisons have gates, pipes, cranes, lamps and yards with rovers and cargo.",
         "Farms grow real wheat and vegetables you can walk between, and the shipyard has a hull on its slip inside scaffolds.",

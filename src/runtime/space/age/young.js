@@ -40,7 +40,7 @@ export const warns = (world, { unrest }) => { const { war } = climbOf(world); re
 export const guardsAt = (world, { star }, date) => warshipsAt(world, star, date).reduce((sum, { ships }) => sum + (ships.cruiser || 0) + (ships.flagship || 0), 0);
 
 // What they think of him, or null before he has met them: { mood, reasons: [{ says, worth }] }. What they prize counts double.
-const SAYS = Object.freeze({ start: "As they were when you came", trade: "You trade with them", help: "You help them", guard: "Your warships guard them", visit: "You have been there yourself", leave: "You leave them alone", watch: "You want to know how they live", war: "They fought each other over what you brought" });
+const SAYS = Object.freeze({ start: "As they were when you came", trade: "You trade with them", help: "You help them", guard: "Your warships guard them", visit: "You have been there yourself", liked: "They met you, and like you", leave: "You leave them alone", watch: "You want to know how they live", war: "They fought each other over what you brought" });
 export const thinksOf = (world, id, date) => {
   const one = youngOn(world, id, date); if (!one) return null;
   const { likes, prizes } = one.people, been = ageOf(world).been[one.people.world], quiet = ["alone", "watch"].includes(one.deal);
