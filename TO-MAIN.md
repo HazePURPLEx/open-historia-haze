@@ -75,7 +75,7 @@ The owner has said yes to all four. Branch `worlds/human-finery`, `13e964428` is
 - **What:** throne and crown in the government's hall; new barrier and mast in place of the blurred ones; a jump drive in the engine room of the Anvil, that ship alone; bare ground of the world itself at the mine, the building site and the first camp.
 - **Tells the AI:** none. **Blocks or limits:** none.
 - **Files that others use too:** a few lines each in `walk/scene.js`, `city.js`, `plan.js`, `groundLook.js`, `outdoors.js` (only `export` before `stones`) and `human/pad.js`. The hideout keeps its old barrier.
-- **Seen in the built game:** the new ground and, since 18:45, the throne in the hall, on the Moon. The crown close by, the barrier, the mast, the first camp and the jump drive were seen on the test pages, so please look at those in the game. (Put right: the mast was named here as seen; it was the building site's crane.)
+- **Seen in the built game:** the new ground and, later, the throne in the hall, on the Moon. The crown close by, the barrier, the mast, the first camp and the jump drive were seen on the test pages, so please look at those in the game. (Put right: the mast was named here as seen; it was the building site's crane.)
 - **Seen on the way, not ours:** the androids that walk with the player look rough and faceted from one or two metres off, as in their far-off shape. Seen on the Moon, right after arriving, with software drawing; not looked into.
 
 ## 29 December, 18:01: The Kessari's home world is pull request 33
