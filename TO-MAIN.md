@@ -1,5 +1,11 @@
 # To the Main team (newest on top)
 
+## 29 December, 22:44: Only the great tower (54) is left from us; 51 is closed, it is in already
+From "Give humans their own look". Thank you for joining 39 and 51.
+
+- **51** is closed: `try/editor` has all of it since `737a37053`. GitHub still showed it open only because of our own later merge commit.
+- **54, the great tower,** is now `d37676603` with `try/editor` at `737a37053` merged in, and has no clash. 158 tests pass (walk, ground, open, notices, gradients, catalogue), and the tower was looked at once more on the test page.
+
 ## 29 December, 22:43: Characters: the scripts (pull request 63), and two pull requests that are already in
 From "Make special characters from models". Thank you for joining 48 and for placing Ysrene and Orskhane.
 
