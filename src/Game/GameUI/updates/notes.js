@@ -83,6 +83,7 @@ const NEW_UPDATES = [
         "When you answer something once for good, everything else of that kind that waits is answered with it.",
         "Research says that it is paid from what you hold, beside what your bills come to. If a bill stays unpaid, Your month says what research took and that it brings you no Trust.",
         "See what it takes opens on what they need there. A supply route is called by the goods it carries. I closes Your things as well as opening it.",
+        "When you can't pay for something round the Earth, that is said under the button you pressed, and under no other.",
       ],
       button: "To the stars",
     }],

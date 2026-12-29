@@ -1,6 +1,6 @@
 /*! Open Historia — his rare goods: what he has of each, where it comes from, and what to do with it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // All of them on the overview, once he has a colony; and each where it is used, with its button. What they do is runtime/space/age/wares.js.
-import React, { useId, useState } from "react";
+import React, { useState } from "react";
 import { ruleNumber } from "../../runtime/rules/numbers.js";
 import { barsOf, canGreen, stageOfWorld } from "../../runtime/space/age/green.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
@@ -14,11 +14,9 @@ import { canMake, feastMood, fuelBuyers, fuelEach, fuelPays, MADE_OF, takesOf, w
 import { starOf } from "../../runtime/space/age/stars.js";
 import { placeName } from "../../runtime/space/places.js";
 import { lightYears } from "./galaxy/galaxySaid.js";
+import { useOwn } from "./ownSaid.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 
-// What was said to a press on one card is read there, and not on every card of the page.
-let pressed = "";
-const useOwn = (said) => { const id = useId(); return { busy: said.busy, error: pressed === id ? said.error : "", clear: said.clear, write: (...all) => { pressed = id; return said.write(...all); } }; };
 export function WaresCard({ world, date, when, said, go }) {
   const homes = coloniesOf(world, date), comes = comesIn(world, date), [bad, setBad] = useState(""); if (!homes.length) return null;
   const sow = [...new Set(homes.map(({ place }) => place))].filter((place) => canGreen(place, world) && seedsFor(world, place, date)), has = hasOf(world, "seeds");
