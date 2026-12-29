@@ -38,8 +38,9 @@ Sides are parties, never "the pirates": `BattleScreen` takes a `fight` (`{ key, 
 The notice `2027-01-space-battles`, with a theme of its own.
 
 ## Open
-- The pirates' rock is seen in a battle at their base, not yet in an ordinary flight there (`fly/scene.js` is being rebuilt by another thread). A hideout inside it is only a picture: `/mnt/project-files/space-battles/idea-inside-the-pirates-rock.jpg`, for jj to look at.
+- The pirates' rock is now there in ordinary flight too, with a town inside: hideout.md. Turrets and guard drones: turrets.md.
+- Every people shoots in its own light (`lightOf` in `src/Game/Space/guns/looks.js`): pirates yellow, ours light blue. The picture's sharpness follows the graphics card (`src/Game/Space/sharpness.js`).
 - Not checked: a real graphics card, the sound by ear, Dev mode's new section by eye (its working is tested).
 - Checked by simulation: a clumsy pilot alone wins 15 or 16 of 16 hunts, in each of the four ships.
 - In Chromium: a hunt lost, begun again and won, paid once; pirates and a bounty at one world at once; a fight straight after coming up from the air of a world.
-- Only pirates and hunted ships to fight so far. No base buildings to shoot at, and no special ability for each ship.
+- Only pirates and hunted ships to fight so far. No special ability for each ship.

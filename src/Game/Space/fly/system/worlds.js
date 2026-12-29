@@ -5,6 +5,7 @@
 // From above the Sun's north (y), the angle of orbits.js goes round from x to -z.
 import * as THREE from "three";
 import { AU_KM, moonAngle, planetAt } from "../../../../runtime/space/orbits.js";
+import { cometOn, cometsOf } from "../../zoom/comets.js";
 import { KM } from "../flight.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), RAD = Math.PI / 180, TURN = Math.PI * 2;
@@ -20,14 +21,18 @@ export const BODIES = Object.freeze([
   { key: "mars", name: "Mars", place: "mars", km: 3390, pole: [352.9, 63.3], day: 1.026, dot: [1, 0.6, 0.38] },
   { key: "ceres", name: "Ceres", place: "ceres", km: 470, pole: [11, 82], day: 0.378, dot: [0.7, 0.68, 0.64] },
   { key: "jupiter", name: "Jupiter", place: "jupiter", giant: true, km: 69911, pole: [247.8, 87.8], day: 0.4135, dot: [1, 0.88, 0.7] },
+  { key: "io", name: "Io", km: 1822, of: "jupiter", off: 421700, round: 1.769, dot: [1, 0.86, 0.5] },
   { key: "callisto", name: "Callisto", place: "jupiter", km: 2410, of: "jupiter", off: 1882700, round: 16.689, dot: [0.66, 0.6, 0.52] },
   { key: "saturn", name: "Saturn", place: "saturn", giant: true, km: 58232, pole: [79.5, 61.95], day: 0.444, dot: [1, 0.9, 0.66] },
+  { key: "enceladus", name: "Enceladus", km: 252, of: "saturn", off: 238000, round: 1.37, dot: [0.95, 0.97, 1] },
   { key: "titan", name: "Titan", place: "saturn", km: 2575, of: "saturn", off: 1221870, round: 15.945, dot: [1, 0.74, 0.4] },
   { key: "uranus", name: "Uranus", place: "uranus", giant: true, km: 25362, pole: [257.4, 7.7], day: -0.718, dot: [0.66, 0.92, 0.95] },
   { key: "titania", name: "Titania", place: "uranus", km: 789, of: "uranus", off: 436300, round: 8.706, dot: [0.74, 0.72, 0.7] },
   { key: "neptune", name: "Neptune", place: "neptune", giant: true, km: 24622, pole: [319, 62], day: 0.671, dot: [0.45, 0.62, 1] },
   { key: "triton", name: "Triton", place: "neptune", km: 1353, of: "neptune", off: 354759, round: -5.877, dot: [0.9, 0.82, 0.78] },
   { key: "pluto", name: "Pluto", place: "pluto", km: 1188, pole: [313, 23], day: -6.387, dot: [0.9, 0.78, 0.66] },
+  // The comets of the map of space (zoom/comets.js), each where its path has it that day. (They are a few kilometres across, and so drawn far larger than they are.)
+  ...cometsOf({ sun: true }).map((comet) => ({ key: comet.key, name: comet.name, km: 120, pole: [0, 90], day: 1e9, dot: [0.7, 0.9, 0.86], comet })),
 ]);
 
 const round = (angle, off) => V(Math.cos(angle) * off, 0, -Math.sin(angle) * off);
@@ -41,12 +46,14 @@ const facing = (one, way, lng) => { to.copy(way).applyQuaternion(spun.copy(one.l
 
 // `date`: the day of the game it begins with; `without`: places that are not there any more. Each: { ...of BODIES, sunOn: (part of the day) → where the Sun stands on its maps, or null, r, at: its middle from the Sun's, lean, turn: from its own maps to space }.
 export const createWorlds = (date, without = []) => {
-  const all = BODIES.filter(({ place }) => !place || place === "earth" || !without.includes(place)).map((one) => ({ ...one, sunOn: null, r: one.km / KM, at: V(), was: V(), lean: one.of ? null : leant(one.pole), turn: new THREE.Quaternion() })), by = Object.fromEntries(all.map((one) => [one.key, one]));
+  const all = BODIES.filter(({ place }) => !place || place === "earth" || !without.includes(place)).filter((one, n, left) => !one.of || left.some(({ key }) => key === one.of)).map((one) => ({ ...one, sunOn: null, r: one.km / KM, at: V(), was: V(), lean: one.of ? null : leant(one.pole), turn: new THREE.Quaternion() })), by = Object.fromEntries(all.map((one) => [one.key, one]));
   for (const one of all) if (one.of) one.lean = one.pole ? leant(one.pole) : by[one.of].lean;
+  const began = Date.parse(`${date}T00:00:00Z`) / 864e5;
   // `days`: since that day began, with the part of one it is by now.
   const at = (days) => {
     for (const one of all) {
       one.was.copy(one.at); if (one.key === "sun") { one.turn.setFromAxisAngle(UP, (days / one.day) * TURN); continue; }
+      if (one.comet) { const { x, y, r, tail } = cometOn(one.comet, began + days), out = (r * AU) / (Math.hypot(x, y) || 1); one.tail = tail; one.at.set(x * out, 0, -y * out); one.turn.copy(one.lean); continue; }
       if (!one.of) { const { x, y } = planetAt(one.key, date, days); one.at.set(x * AU, 0, -y * AU); if (one.sunOn) lit(one, way.copy(one.at).negate(), one.sunOn(days - Math.floor(days))); else if (one.key === "earth") facing(one, to.copy(one.at).negate(), (0.5 - (days - Math.floor(days))) * TURN); else one.turn.copy(one.lean).multiply(spun.setFromAxisAngle(UP, ((days / one.day) % 1) * TURN)); continue; }
       const far = one.key === "moon" ? round(moonAngle(date, days), one.off / KM) : round(((days / one.round) % 1) * TURN + one.off, one.off / KM).applyQuaternion(one.lean); one.at.copy(by[one.of].at).add(far); if (one.sunOn) lit(one, way.copy(one.at).negate(), one.sunOn(days - Math.floor(days))); else facing(one, far.negate(), 0);
     }

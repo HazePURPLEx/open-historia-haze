@@ -8,6 +8,7 @@
 import { formatGameDateReadable } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { goodsFor, withGoods } from "./economy.js";
+import { thinksOf } from "./governments.js";
 import { lissOn } from "./liss.js";
 import { hasMet, monthsOn, withMark } from "./others.js";
 import { mindOf, pairOf, treatyOf, warOf } from "./powerMinds.js";
@@ -19,12 +20,12 @@ import { told, withAge } from "./record.js";
 import { throneOn } from "./throneHurn.js";
 
 const n = (world, id) => ruleNumber(world, `o-far-${id}`), day = (date) => formatGameDateReadable(date, "D MMMM YYYY");
-const ofHim = (world, id, date) => ({ liss: lissOn, hurn: throneOn })[id]?.(world, date)?.mood ?? 50;
+const ofHim = (world, id, date) => ({ liss: lissOn, hurn: throneOn }[id] || ((has, day) => thinksOf(has, id, day)))(world, date)?.mood ?? 50;
 const keptIn = (world, key, value) => withAge(world, ({ powers }) => ({ powers: { ...powers, [key]: { ...powers[key], ...value } } }));
 
 /** What a word of his between two of them would come to today: { what: "treaty" or "peace", sides: [{ id, name, rows: [{ kind, worth }], sum, yes }], from, again, no } or null where he can't. `no`: why there is nothing to ask. */
 export const wordOf = (world, a, b, date) => {
-  if (![a, b].every((id) => POWER_ROWS[id] && hasMet(world, id, date))) return null; const state = powersOn(world, date), dials = powerDials(world), war = warOf(state, a, b), from = n(world, "word-from"), last = state.asked?.[pairOf(a, b)], next = last ? monthsOn(last, Math.round(n(world, "word-waits"))) : "";
+  const state = powersOn(world, date); if (![a, b].every((id) => state.who[id] && !POWER_ROWS[id].alone && hasMet(world, id, date))) return null; const dials = powerDials(world), war = warOf(state, a, b), from = n(world, "word-from"), last = state.asked?.[pairOf(a, b)], next = last ? monthsOn(last, Math.round(n(world, "word-waits"))) : "";
   const no = war ? "" : treatyOf(state, a, b) ? "treaty" : state.truces[pairOf(a, b)] > date ? "truce" : !dials.lasts ? "none" : "";
   const sides = [[a, b], [b, a]].map(([id, other]) => {
     const lost = war ? Math.max(0, Math.round(100 - (shipsOfPower(state.who[id]) * 100) / Math.max(1, war.began[id]))) : 0, short = Object.keys(state.who[id].short).length > 0;
@@ -45,7 +46,7 @@ export const withWord = (was, a, b, { date }) => {
 
 /** What one of them goes short of, or has least of, and what it would take to send it: { good, name, loads, has, price, short, again } or null. */
 export const helpOf = (world, id, date) => {
-  if (!POWER_ROWS[id] || !hasMet(world, id, date) || !n(world, "help")) return null; const state = powersOn(world, date), now = state.who[id], needs = needsOf(now, powerDials(world)), months = (good) => (now.store[good] || 0) / Math.max(1, needs[good]), good = Object.keys(needs).sort((a, b) => (now.short[b] || 0) - (now.short[a] || 0) || months(a) - months(b))[0];
+  if (!POWER_ROWS[id] || POWER_ROWS[id].alone || !hasMet(world, id, date) || !n(world, "help")) return null; const state = powersOn(world, date), now = state.who[id], needs = needsOf(now, powerDials(world)), months = (good) => (now.store[good] || 0) / Math.max(1, needs[good]), good = Object.keys(needs).sort((a, b) => (now.short[b] || 0) - (now.short[a] || 0) || months(a) - months(b))[0];
   const loads = Math.ceil(n(world, "help") * needs[good]), { has, price } = goodsFor(world, "sun", good, loads, date), last = state.given?.[id], next = last ? monthsOn(last, Math.round(n(world, "help-waits"))) : ""; return { good, name: GOOD_NAMES[good], loads, has, price, short: now.short[good] || 0, again: next > date ? next : "" };
 };
 /** He sends it: out of what he has in store by the Sun, and the rest bought on the Earth. */
