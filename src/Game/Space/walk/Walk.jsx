@@ -9,6 +9,7 @@ import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
 import { asColony } from "../../../runtime/space/age/colony.js";
 import { airlessIn, leakRules } from "../../../runtime/space/age/onFoot.js";
 import { colonyBy } from "../../../runtime/space/age/standing.js";
+import { overgrown } from "../../../runtime/space/age/swampWorld.js";
 import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import { LEAK } from "../arms/leak.js";
 import { slowTime } from "../../Live/clock.js";
@@ -24,6 +25,7 @@ import { earthNow, paintHeavens } from "./heavensOn.js";
 import { cityThere } from "./hisCity.js";
 import { cityOf } from "./plan.js";
 import { createWalk } from "./scene.js";
+import { createTurf } from "./turf.js";
 import { useFoot, useFootKeys } from "./useFoot.js";
 import "./walk.css";
 
@@ -36,10 +38,10 @@ export default function Walk({ colony: id, onEnd }) {
 
   // --- The city, as it is today
   useEffect(() => {
-    let gone = false, frame = 0, before = 0, sharp = createSharpness(window.devicePixelRatio), painted = null, walk = null, pass = null, wild = null, his = null; const calm = reduceMotionEnabled(), box = canvas.current;
+    let gone = false, frame = 0, before = 0, sharp = createSharpness(window.devicePixelRatio), painted = null, walk = null, pass = null, wild = null, turf = null, his = null; const calm = reduceMotionEnabled(), box = canvas.current;
     const size = () => walk?.size(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), sharp.ratio);
     // (What lives on that world stands and goes about round the city, and moves while he does.)
-    const grows = (dt, now = false) => { if (wild.near(his.x, his.z, now)) walk.renderer.shadowMap.needsUpdate = true; wild.moves(dt, his.x, his.z, sunWay(hourNow()).y); };
+    const grows = (dt, now = false) => { if (wild.near(his.x, his.z, now)) walk.renderer.shadowMap.needsUpdate = true; wild.moves(dt, his.x, his.z, sunWay(hourNow()).y); turf.near(his.x, his.z, now); };
     const turn = (now) => {
       if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000; before = now; if (!own.moves()) return; pass(); const dt = Math.min(0.05, Math.max(0, real)); grows(dt); own.turn(dt, box.height);
       // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly: sharpness.js.)
@@ -50,13 +52,13 @@ export default function Walk({ colony: id, onEnd }) {
       const made = (await madeLists.load("people").catch(() => null)) || []; await breath(); if (gone) return;
       const hour = hourNow(), stands = cityThere(its.world, colony, now.date), city = cityOf(stands), sky = heavensOf(stands.place, stands.bars), earth = sky.bodies.some((one) => (one.skin || one.key) === "earth") ? await earthNow().catch(() => null) : null; if (gone) return; painted = paintHeavens(sky, { pictures: earth ? { earth } : {} });
       walk = createWalk({ canvas: box, city, painted, place: stands.place, seed: stands.seed, near: stands.near, sun: sunAt(hour) });
-      wild = wildRound(walk, { place: stands.place, bars: city.bars, seed: stands.seed });
+      wild = wildRound(walk, { place: stands.place, bars: city.bars, seed: stands.seed }); turf = createTurf(walk, { bars: overgrown(stands.place, city.bars), seed: stands.seed });
       const afoot = createAfoot({ walk, city, place: stands.place, people: peopleAt(id, hour), made, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(its.world, LEAK), airless: airlessIn(colony, now.date), calm, tell: own.tell }); his = afoot.walker.me; own.begin(afoot, { colony: its.id, box }); pass = goesOn(afoot, id, hour);
       size(); afoot.step(0, {}); afoot.draw(); await afoot.fill().catch((error) => console.warn("[walk] the people could not be fetched", error)); await wild.comes; if (gone) return; grows(0.001, true);
       before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[walk]", error); if (!gone) setStage("none"); });
     window.addEventListener("resize", size);
-    return () => { gone = true; cancelAnimationFrame(frame); window.removeEventListener("resize", size); own.end(); wild?.dispose(); walk?.dispose(); painted?.dispose(); };
+    return () => { gone = true; cancelAnimationFrame(frame); window.removeEventListener("resize", size); own.end(); wild?.dispose(); turf?.dispose(); walk?.dispose(); painted?.dispose(); };
   }, [id, own]);
 
   useEffect(() => slowTime(), []);

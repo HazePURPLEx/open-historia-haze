@@ -24,6 +24,8 @@ From the owner's own files (28 December 2026): sixteen plants, a stag beetle, ei
 - Animals walk alone, don't eat or fight each other, and have no young.
 - When somebody has gone some kilometres the animals and plants are counted anew, as the stones are.
 - Animals have a soft round shadow, not one of their own shape.
+- Whoever walks out of a colony has standing grass and bushes round him (`walk/turf.js`), the same as where a ship lands. The ordinary trees out there differ in size and shape, and are fewer where strange ones grow.
+- From close by, trunks have real bark (ambientCG, CC0) with moss in its hollows.
 - By night the six glowing plants nearest to him light the ground and whoever stands beside them; those farther off only glow themselves.
 - Nothing of it is told to the AI, and nothing is kept in the save but names the player gives.
 - The speed on a real graphics card is not known.

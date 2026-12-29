@@ -39,6 +39,8 @@ export const many = (shape, material, room, { shade = true, tone = 1, plain = fa
   return { mesh, fill(rows) { mesh.count = rows.length; rows.forEach((one, n) => { const id = one.id ?? n, v = (0.95 + 0.5 * hash(id, 2, 77)) * tone; mesh.setMatrixAt(n, put.compose(where.set(one.x, one.y, one.z), turn.setFromAxisAngle(UP, hash(id, 1, 77) * 6.283), big.set(one.r, one.r * (one.tall || 1), one.r))); mesh.setColorAt(n, plain ? hue.setRGB(1, 1, 1) : hue.setRGB(v * (0.85 + 0.45 * hash(id, 3, 77)), v, v * 0.85)); }); mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; mesh.visible = rows.length > 0; } };
 };
 
+/** How high a tree out on the land is for how wide it is: some are slim, some broad, by their number. */
+export const slim = (id) => 0.72 + 0.75 * hash(id, 6, 77) ** 1.4;
 /** Trees for open ground: three whole ones, a ball of leaves for those far off, a bush, and what leaves are drawn with. */
 export const createTreeShapes = (all) => { const map = spray(), leafy = leafStuff(all, map), whole = [grow(1, 7, 0.27), grow(2, 7, 0.29), grow(5, 8, 0.25)], far = ball(6, 15, 0.52), bush = ball(4, 34, 0.32); return { leafy, whole, far, bush, dispose() { for (const one of [leafy, map, far, bush, ...whole.flatMap((kind) => [kind.wood, kind.leaves])]) one.dispose(); } }; };
 /** `trees`: [{ x, y, z, r, bush }]; `forest`: those out on the land, `y` the ground they stand on. `near(x, z, reach)`: where he is now. The trees round him are whole ones, the rest are balls of leaves. */
@@ -50,7 +52,7 @@ export const createGreen = (all, stuff, { trees, forest = [] }) => {
   const all_ = [...made.flatMap((one) => [one.wood, one.leaves]), rest, wild, bushes].map((one) => one.mesh);
   return {
     meshes: all_,
-    near(x, z, reach = 120) { const close = [[], [], []], far = [], out = []; for (const one of full) { const row = close[one.id % 3]; if (Math.hypot(one.x - x, one.z - z) < reach && row.length < ROOM) row.push(one.wild ? { ...one, r: one.r * 0.8, y: one.y - 0.2 } : { ...one, r: one.r * 0.95, tall: 1.12 }); else if (one.wild) out.push({ ...one, y: one.y + one.r * 0.75, tall: 1.15 }); else far.push({ ...one, y: one.y + one.r * 1.9 }); } close.forEach((rows, k) => { made[k].wood.fill(rows); made[k].leaves.fill(rows); }); rest.fill(far); wild.fill(out); },
+    near(x, z, reach = 120) { const close = [[], [], []], far = [], out = []; for (const one of full) { const row = close[one.id % 3]; if (Math.hypot(one.x - x, one.z - z) < reach && row.length < ROOM) row.push(one.wild ? { ...one, r: one.r * 0.8, y: one.y - 0.2, tall: slim(one.id) } : { ...one, r: one.r * 0.95, tall: 1.12 }); else if (one.wild) out.push({ ...one, y: one.y + one.r * 0.75, tall: 1.15 }); else far.push({ ...one, y: one.y + one.r * 1.9 }); } close.forEach((rows, k) => { made[k].wood.fill(rows); made[k].leaves.fill(rows); }); rest.fill(far); wild.fill(out); },
     dispose() { for (const m of all_) { m.geometry.dispose(); m.dispose(); } leafy.dispose(); map.dispose(); },
   };
 };
