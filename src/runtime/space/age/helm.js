@@ -47,7 +47,7 @@ export const fleetHelm = (id) => ({
     const fleet = fleetNamed(world, id), now = fleetAt(world, id, when.date), { date } = when; if (!fleet) return { world, ...GONE };
     const due = addGameDays(date, Math.max(1, Math.round(days))), flies = now.state === "flying"; if (!flies && now.from === to) return { world };
     const { leg } = fleet, gone = Math.min(0.98, part01(had)), next = sentTo(fleet, to), engine = leg?.to === to ? leg.engine : roadOn(world, now.from, to, date)?.engine || engineByHand(world, date);
-    return { world: put(world, { ...next, at: flies ? fleet.at : now.from, leg: { from: now.from, to, left: flies ? leg.left : date, due, engine, ...(gone > 0 ? { had: gone, on: date } : {}) } }, date), due };
+    return { world: put(world, { ...next, at: flies ? fleet.at : now.from, leg: { from: now.from, to, left: flies ? leg.left : date, due, engine, ...(flies || gone > 0 ? { had: gone, on: date } : {}) } }, date), due };
   },
   comes: (world, to, when) => {
     const fleet = fleetNamed(world, id), now = fleetAt(world, id, when.date), { date } = when; if (!fleet) return { world, ...GONE };
