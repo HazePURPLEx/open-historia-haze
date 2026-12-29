@@ -10,14 +10,12 @@ Branch `worlds/world-themes`, started from the frozen world's branch and joined 
   - `rounds.js`: who goes on foot. Nurses go from bed to bed, a guard goes round an empty pen, keepers wait in docks while one looks them over.
   - `ground.js`: plates, ruts and oil on foot; from high up the roads and rings only.
 - **Woods in groups** on green worlds: `ground/land.js` `treeNow`.
+- The update notice: `updates/themes/ThreeWorlds.jsx`, its pictures in `public/space-age/three-worlds/`.
+- Nurse, guard and keepers stop somebody who walks into them.
 - Seen in the test pages: all three from 20, 8 and 2 km up, on foot by day and at dusk, and the cities on all three.
 
 ## Next
-1. The update notice: one page for each world, a theme of its own (`updates/themes/`), pictures by day and by night in `public/space-age/three-worlds/`.
-2. New strings into `public/lang/catalog-en.json`: names and lines of the plants, "a coral land", "a lost works", the notice.
-3. `scripts/space-age/life/wild/README.md`: how the new files were made, and their licence.
-4. Walking into the machines and landing beside heaps.
-5. The whole test suite (23 failures are known), then a pull request into `try/editor`, which nobody but its keeper merges.
+Pull request 16 into `try/editor` is open; its keeper merges it. Nothing else is planned.
 
 ## Traps
 - The robots' files have many loose parts: `light.py` needs its last number, 0.0028, or they don't get lighter.
@@ -28,3 +26,4 @@ Branch `worlds/world-themes`, started from the frozen world's branch and joined 
 
 ## Not tested
 - Speed on a real graphics card. All pictures come from a renderer without one.
+- Landing a ship right beside a heap on the lost works.
