@@ -15,6 +15,14 @@ Press a fleet on the map of space, then press the planet, moon or star it should
 - `zoomView.js` tells it what is under the pointer (`onAim`) and what was pressed (`onSend`), only while `sends`.
 - A press sends "Go somewhere", the same order as on the fleet's card. Trade, settlers, making a world green and orders over a country are still given on the card.
 
+## A trip that takes no time is flown too
+29 December, the owner: "didnt we say ships to fly across sectors when you order them atm they just telelport". In Dev mode, through a star gate, by the Far Door and with the late engines a fleet is there the day it is sent, and the map had nothing to show; a road of a day or two was cut off when the next day came.
+- `src/Game/Space/ships/glide.js`: `sentAtOnce` finds those that came somewhere else though no day went by (not by an Undo), `flightOn` makes one flight of whatever comes on top of it, so a fleet goes on from where it is seen to be. A whole road takes 4.5 seconds, never more than 8 for several. `zoom/shipsOn.js` keeps the `flights`.
+- It is only a picture: the record has the fleet where it always had it, and Undo puts it back at once. The small card says "On its way to" until it is seen to arrive. With Reduce motion it is there at once, as before.
+- Sent from out of the picture, the map goes out to where all of the road is seen, and the fleet waits for that.
+- `zoom.onWay(id)` says how far one is seen to have come: `{ from, to, share }`, or null in port.
+- Superweapons have their own flights (`weapons/flights.js`).
+
 ## Rules of it
 - Where the fleet is already, a press is an ordinary one: the map goes there.
 - A press on a star means the world there where people of his live, or else its first world. The Sun means the Earth.

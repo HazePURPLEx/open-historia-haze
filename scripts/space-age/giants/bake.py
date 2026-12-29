@@ -2,6 +2,8 @@
 # Nothing is taken from a photo: the colour of every latitude is written down here by hand, and then those bands are stirred, as the winds of such a world stir them. Wherever a bit of cloud is now,
 # it is followed back to where it began (a wind that has no sources: round eddies, storms, and east and west winds beside each other), and has the colour of that place.
 #   python3 scripts/space-age/giants/bake.py jupiter 4096 out.webp
+# For the giants of other stars there is one set of whirls that all of them wear, each in the colours of its own bands (src/Game/Space/world/windsGl.js): how far from the north or the south each bit
+# of cloud has come, and its fine threads. Two grey pictures:   python3 scripts/space-age/giants/bake.py whirls 4096 whirls.webp threads.webp
 # West to east from 180 degrees, north down. Needs numpy, scipy and Pillow.
 import sys
 import numpy as np
@@ -10,7 +12,7 @@ from scipy.ndimage import map_coordinates
 
 which, W, out = sys.argv[1], int(sys.argv[2]), sys.argv[3]
 H, RAD = W // 2, np.pi / 180
-rng = np.random.default_rng(11 if which == "jupiter" else 5)
+rng = np.random.default_rng({"jupiter": 11, "whirls": 23}.get(which, 5))
 
 # (latitude, colour as on a screen), from the south pole up.
 JUPITER = [(-90, 128, 122, 122), (-74, 140, 132, 128), (-64, 158, 146, 134), (-57, 146, 132, 120), (-52, 180, 166, 148), (-47, 158, 140, 122), (-42, 204, 190, 168), (-38, 172, 150, 128), (-34, 196, 176, 150), (-30, 232, 222, 204), (-25, 228, 214, 192),
@@ -73,6 +75,14 @@ if which == "jupiter":
     psi += 0.42 * bump(7, 2.2) * np.sin(13 * LO + 1.1 * np.sin(3 * LO + 1) + 0.8 * np.sin(5 * LO))
     jets = 1.3 * np.sin(deg * RAD * 14.5) * np.cos(LA) + 1.3 * bump(6, 3) + 1.0 * bump(-7, 3) - 1.5 * bump(-17.5, 2.5) + 1.2 * bump(-27, 2.5) + 1.6 * bump(23.5, 2) - 0.9 * bump(14, 2)
     steps, dt = 130, 0.085
+elif which == "whirls":
+    # Wild and calm belts by turns. The storms stand where windsGl.js turns them (EYES there), well inside a band (EDGES there).
+    wild = 0.30 + 0.75 * bump(-35, 7) + 0.95 * bump(-17, 5) + 0.25 * bump(0, 5) + 0.9 * bump(16, 5) + 0.35 * bump(33, 6) + 0.75 * bump(49, 6) + 0.3 * (np.abs(deg) > 58)
+    psi = wild * (1.75 * clouds(P * np.array([5, 5, 9]), 2) + 0.55 * clouds(P * np.array([17, 17, 29]) + 5, 2) + 0.17 * clouds(P * np.array([48, 48, 74]) + 9, 2)) * 0.85
+    for at, lat_, wide, tall, much in ((-110, -35, 9.5, 6, 3.4), (10, -35.5, 7.5, 5, 2.4), (120, -34.5, 5.5, 4, 1.4), (-40, -18, 7, 4.5, 2.0), (80, 16, 5, 3.4, -1.1), (-150, 16.5, 4, 2.8, -0.8), (-70, 33, 4.6, 3.2, -1.0), (150, 49, 6.5, 4.2, -1.7)):
+        psi = psi * (1 - 0.9 * storm(lat_, at, wide / np.cos(lat_ * RAD) * 1.1, tall * 1.1, 1)) + storm(lat_, at, wide / np.cos(lat_ * RAD) * 0.85, tall * 0.85, much)
+    jets = 1.2 * np.sin(deg * RAD * 13.5) * np.cos(LA) + 1.2 * bump(8, 2.5) - 1.0 * bump(-9, 2.5) + 1.3 * bump(-27, 2.5) - 1.2 * bump(24, 2.5) + 1.0 * bump(41, 2.5) - 0.9 * bump(-44, 2.5)
+    steps, dt = 130, 0.085
 else:
     wild = 0.12 + 0.25 * bump(38, 7) + 0.22 * bump(-38, 8) + 0.2 * (np.abs(deg) > 58)
     psi = wild * (1.0 * clouds(P * np.array([6, 6, 26]), 2) + 0.35 * clouds(P * np.array([18, 18, 60]) + 5, 2))
@@ -98,6 +108,13 @@ def wind(lat, lon):
 
 for n in range(steps):
     u, v = wind(LAT, LON); u, v = wind(LAT - v * dt / 2, LON - u * dt / 2); LAT -= v * dt; LON -= u * dt; np.clip(LAT, -89.9, 89.9, out=LAT)
+
+if which == "whirls":
+    came = LAT - (la0 / RAD)[:, None]; print("came from", np.percentile(came, [0.1, 1, 50, 99, 99.9]).round(1))
+    Q = ball(LAT * RAD, LON * RAD).astype(np.float32)
+    threads = noise(np.stack([LAT * 1.0, Q[..., 0] * 1.5, Q[..., 1] * 1.5 + 9], -1)) * 0.5 + noise(np.stack([LAT * 2.9, Q[..., 0] * 3 + 4, Q[..., 1] * 3], -1)) * 0.5 + clouds(Q * np.array([26, 26, 60], np.float32) + 3, 4) * 0.34
+    for grey, name in ((0.5 + came / 40, out), (0.5 + threads * 0.62, sys.argv[4])): Image.fromarray((np.clip(grey, 0, 1) * 255 + 0.5).astype(np.uint8)).save(name, quality=90 if name == out else 78, method=6)
+    sys.exit()
 
 # --- The colours where each bit began: the bands, their fine threads, and a little unlike all along.
 keys = np.array(KEYS, float); fine = np.linspace(-90, 90, 3601)

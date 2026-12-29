@@ -53,6 +53,385 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.30 get their line here until this one has reached players.
+  {
+    id: "2026-12-more-new-faces",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "More new faces in the Editor",
+      items: [
+        "Adrian, 25, with grey-blue eyes, dark brows and a strong jaw, is a new face for men. His eyes, nose, mouth and jaw can be mixed with those of the other men, and new people you meet can have his face too.",
+        "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
+        "Tilda, 28, with grey-blue eyes, full lips and soft brown brows, is new too. Her features can be mixed as well, and new people you meet can have her face.",
+      ],
+    }],
+  },
+  // The pirates' hideout inside their asteroid, and what guards it (docs/integration/space-age/next/hideout.md, turrets.md).
+  {
+    id: "2027-01-pirates-hideout",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "spaceAge",
+      scene: "hideout",
+      title: "The pirates' hideout",
+      lead: "There is a town inside the pirates' asteroid. Fly in, land, and walk about in it, for as long as you leave it standing.",
+      sections: [
+        { heading: "Fly in", icon: "ship", items: ["Once you have found where the pirates live, press their rock on the map and choose Dock, or fly up to its mouth and press E."] },
+        { heading: "Walk about", icon: "map", items: ["A lift goes from the landing deck down to the market. Bridges lead to the houses on the walls."] },
+        { heading: "Work and trade", icon: "coins", items: ["Their job board has work you find nowhere else. There is a workshop, a bar, and stalls that buy and sell loads for your ship."] },
+        { heading: "Guns round the rock", icon: "swords", items: ["Turrets and guard drones now defend their base. They leave guests alone and shoot at whoever attacks. Every number is under Rules & AI.", "Take the base, and the town is gone for good."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // What goes on round his ship: src/Game/Space/fly/wonder (docs/integration/space-age/next/wonders.md).
+  {
+    id: "2027-01-space-is-alive",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "wonders",
+      title: "Space is alive",
+      lead: "Fly your own ship and look around. There is something going on out there now, near the planets, between them and at other stars.",
+      sections: [
+        { heading: "What is yours", icon: "ship", items: ["Your fleets lie at the worlds they are at, and ships come and go wherever people of yours live.", "A station you have ordered stands half built, with small drones at work on it."] },
+        { heading: "On the way", icon: "star", items: ["Northern lights and lightning, volcanoes on Io, fountains of ice on Enceladus, fire on the Sun, and three real comets that grow their tails near the Sun.", "Fly down through the rings of Saturn, between the blocks of ice."] },
+        { heading: "What lives there", icon: "moon", items: ["Something rises out of the clouds of Jupiter where you fly low over them.", "Other stars have glowing swarms, or something large in the gas that follows you. None of it can hurt you."] },
+        { heading: "If it runs slowly", icon: "gear", items: ["Settings, Lighter picture of space, draws less of all this."] },
+      ],
+    }],
+  },
+  // What the owner found while playing 0.0.29 (Game/Space/ships/glide.js, near/nearSaid.js, fly/flight.js).
+  {
+    id: "2027-01-mended-in-space",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Your fleets fly the whole way",
+      items: [
+        "Send a fleet and you see it set off, cross the map and arrive, between worlds, stars and regions. Before, one with a very fast engine, or in Dev mode, was simply at the other end.",
+        "Send one to another region and the map goes out, so you see all of its way.",
+        "A star of a region you have opened can be pressed to send a fleet there.",
+      ],
+    }, {
+      title: "Build buttons in space work",
+      items: [
+        "Round the Earth, Build opens your space stations. Before, it opened a list with nothing in it chosen.",
+        "On the Errant Moon, and on land where you have a colony, Build takes you down to that colony and opens it on what to build. Before, nothing happened.",
+        "Where something is still missing before you can build, Build shows what to research first.",
+      ],
+    }, {
+      title: "The Earth by night, and quiet space",
+      items: [
+        "The Earth's night side is lit by its towns as they really are: from your ship you see the coasts and countries by their lights, with faint land, sea and clouds under them and a thin line of air round the edge. On the map of space its dark side is lit the same way.",
+        "The practice drones that always flew about your ship are gone. When something comes at you now, it is real.",
+      ],
+      button: "To the stars",
+    }, {
+      title: "Also mended",
+      items: [
+        "The date and its buttons can be read in front of a bright world.",
+        "The tabs on the card of a country show their whole words.",
+        "On a slow computer, stepping out of your ship no longer waits for ever for the ground.",
+      ],
+    }],
+  },
+  // Six more of the great peoples (Game/Space/races/, runtime/space/age/comes.js).
+  {
+    id: "2027-01-six-more-peoples",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Ten more peoples of the galaxy",
+      items: [
+        "The Kessari lend and sell: Ozhara in her bronze scales, Ruzhan her right hand, and Gorzhun, who owns the black market. They live on a desert world.",
+        "Over it hangs the Bazaar of Ozhara, a covered market in a ring where it is always night. Dock there, walk among its lamps, and stop for a word with the man who carries water.",
+        "The green Liss live in the deep woods, and Thaleira speaks for them. The violet Liss walked out on their own people, and Nyvaren leads their dark ships.",
+        "The Velune have four arms and wings, and fly to whatever shines brightest. Seraphel speaks for them. They carry news, on ships with wings of glass.",
+        "The Ennu, tall and grey, have watched the Earth for ages. They have no world and need none.",
+        "The Ordin are machines whose builders are gone. The Thrum have one mind and one hunger.",
+        "The Orrukai are soldiers for hire whose world is gone. They sign with anybody who pays, on the same day. Their captain comes with his sergeant, his quartermaster and his scout.",
+        "The Naiun live at the bottom of a sea with no shore. Oressa and Othraun rule it together, and both come to see you with their envoy. The Ouranth are far out at the rim, all asleep but one, and never come to anybody: go and see them.",
+        "The great peoples live all round the galaxy now, each with room of its own. Nobody lives in the bright middle.",
+        "The others come to you one after another in the years after your first region of the galaxy, or you find their worlds first. When, is on the Rules & AI page.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Three giants from the owner's own Thunder Orb, Violet Wraith and Blue Planet (globes.js SPARKS, world/windsGl.js sparks, world/worldTypes.js storm).
+  {
+    id: "2027-01-living-storms",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Living storms",
+      items: [
+        "Barnard's Star V is a thunder world: lightning wanders through its blue clouds by day and by night.",
+        "Wolf 359 V is a violet storm with pale lights drifting in it, and Epsilon Indi b is a blue giant with peach coloured cloud.",
+        "Each has a moon in colours that go with its own. Land there and watch the storm over the horizon.",
+      ],
+    }],
+  },
+  // The violet giant's moon, from the owner's own "Silver Moon" (world/worldMaps.js dyedMoon).
+  {
+    id: "2027-01-silver-moon",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The Silver Moon",
+      items: [
+        "The moon of Belebex V, the violet storm giant, is silver blue now, with real craters and dark plains.",
+        "Land on it and the violet giant stands huge in a black sky over the silver ground.",
+        "The borders between a planet's regions no longer cut straight across it where they go round the back.",
+      ],
+    }],
+  },
+  // The red world with the blue seas, from the owner's own planet (public/space/worlds/redsea/, runtime/space/age/redSea.js).
+  {
+    id: "2027-01-red-land-blue-seas",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Red land, blue seas",
+      items: [
+        "Alpha Centauri IV is a world of its own now: bare red land round deep blue seas with turquoise shores.",
+        "Fly down and its coasts are where you saw them. Table mountains with steep cliffs stand on the desert and out in the bays.",
+        "Two suns stand in its sky, and nothing grows there until you make it.",
+      ],
+    }],
+  },
+  // Our own Venus from the owner's golden planet (public/venus/, runtime/space/age/worldThemes.js).
+  {
+    id: "2027-01-golden-venus",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Golden Venus",
+      items: [
+        "Venus is a world of burnt gold now. Its thick cloud is torn into long golden streaks, and the channels between them glow, brightest on its night side.",
+        "Those channels are really there. Fly down and they are rivers of golden lava between dark plates, and you can land beside them, get out and look.",
+        "Once you cool Venus down, the fire goes out, and it can turn green as before.",
+      ],
+    }],
+  },
+  // The first animal of the molten world, and the young peoples' cloaks (docs/integration/space-age/next/wild.md).
+  {
+    id: "2027-01-stone-and-fire",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Beetles of stone and fire",
+      items: [
+        "On the molten world Alpha Centauri I herds of the Cinderhorn cross the black crust: beetles as long as an elephant, with a shell of stone and fire in its cracks.",
+        "Their fire grows brighter with each breath, and one can tell from afar how a herd is breathing. They scrape the rock with their horns, step aside when you come too close, and never go into the lava.",
+        "A red hunter with wings nine metres wide circles over each herd. When it comes down, the beetles close up in a ring with their horns outward. It wants nothing from you.",
+        "Beetle and hunter stand in the book of life like everything else that lives out there, and you can give them names of your own.",
+        "Thirteen of the young peoples have new pictures. Each wears a cloak made from what grows or lives on its own world: feathers, leaves, shells, copper, grass or fur.",
+      ],
+    }],
+  },
+  // One theme for each world: the second (docs/integration/space-age/next/world-themes.md).
+  {
+    id: "2027-01-molten-world",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A world of black rock and fire",
+      items: [
+        "Alpha Centauri I, the nearest world round another star that is hot enough to melt, is a crust of black rock with rivers of lava between its plates.",
+        "The glowing cracks you see from space are really there. Fly down and they become rivers of fire, and you can land on the rock beside them, get out and look.",
+        "Its sky is dark red with clouds of ash, and two of its suns hang in it.",
+        "From space the seas of the swamp world Delta Pavonis III are teal now, like the pools you wade through there.",
+      ],
+    }],
+  },
+  // The giants of other stars wear whirls in the colours of their own bands (Game/Space/world/windsGl.js).
+  {
+    id: "2027-01-storms-on-the-giants",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Storms on the giants",
+      items: [
+        "Every giant planet round another star now has real whirls and storms, each in its own mixed colours: teal, amber, salmon, slate, fire and more.",
+        "Its bands drift past each other and its storms turn while you watch.",
+        "A giant looks the same on the map, from your ship and from the ground of its moon.",
+      ],
+    }],
+  },
+  // Who keeps the peace out there, and who doesn't (runtime/space/age/onDuty.js).
+  {
+    id: "2027-01-space-police",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The space police, Jiro Ash and the Celestial Ring",
+      items: [
+        "Two officers of the space police stand by the lift in every harbour, and two more walk the street of every station but those of pirates and of peoples who keep their own.",
+        "Their black corvettes with green light go round the stations. The officers who search your ship are the same ones.",
+        "Jiro Ash hunts whoever has a price on their head. He is at one station a month, by the job board, and his ship with the red light flies outside.",
+        "Two tall white guard robots walk their beat in your colonies.",
+        "The Liss have a station of their own over their home, the Celestial Ring. Dock there and walk among them, between round pearl houses and still water.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // What the player's own powers do up there (runtime/powerSpace.js, space/age/teleport.js).
+  {
+    id: "2027-01-fate-powers-in-space",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [
+      {
+        title: "Your powers work in space",
+        items: [
+          "With Teleportation, press Teleport there on the card of any world you have stood on, or Teleport home. Your ship stays where it is.",
+          "Mend heals anybody hurt in your crew, and with New Face any station lets you in while you go by another identity.",
+          "Kinetic Engine makes you a pilot and gunner aboard your own ship, and Master Roboticist an engineer.",
+          "Past Lives makes fleets fight better beside you, Fortune Thread brings luck in battles and with police, and Magnetism makes a people think better of you once you visit.",
+          "Any power can do one of these: pick What it does in space on its page. In a game you have begun already, Kinetic Engine, Past Lives, Fortune Thread and Magnetism need that pick.",
+          "What holds them back is on the Rules & AI page, under Fate powers in space. You can change or delete any of these limits.",
+        ],
+      },
+    ],
+  },
+  // Every superweapon seen at its work (docs/integration/space-weapons/README.md, "Seen at work").
+  {
+    id: "2026-12-weapons-at-work",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Superweapons that fly, and tower over you",
+      items: [
+        "Press a superweapon or its name on the map of space, then press where it should go. It flies there while you watch, and does its work. The Flare Hook and the Listening Dark can stand by a world too.",
+        "Fly your own ship to where one stands: they are kilometres long, with streets of lit windows, and your ship is a speck beside them.",
+        "The Sunderer is a new ship, a dark dreadnought with white blades and blue light, like your own. Its bow slides apart and the beam comes out between the halves.",
+        "Gun towers stand along the Rookery and the Errant Moon.",
+        "Be there when a Sunderer fires. It draws light in from all round, goes dark for a moment, and fires. A wave of dust runs round the planet, the ground cracks open, and the planet bursts in front of you. The view draws back so you see all of it come apart, and returns to your ship at once if you fly on.",
+        "The Core Thief is built anew: an armoured ring over three kilometres across, with six great arms. Fly to a world it works on and see molten rock pulled up through its middle while the ground round it splits.",
+        "Six more are built anew, plate by plate: the Black Seed holds a real black hole in the middle of three hoops, a rope of the star's own fire runs through the Flare Hook, and the Comet Rain's comets have huge engines and long bright tails.",
+        "The Falling Legion lets go hundreds of pods that burn as they fall, the Long Stone is a mountain in a cage of armour that leaves a crater of glowing cracks, and what the Listening Dark hears runs over its dish in rings of light.",
+        "Every superweapon's card has a button, See it at work. See it happen shows a strike again on the card of the region or star it hit.",
+        "The Falling Legion can now end the wars against the Taliban, Boko Haram and others like them, the day it lands.",
+      ],
+    }],
+  },
+  // The machines of a colony (Game/Space/walk/machines.js, walkers.js).
+  {
+    id: "2027-01-colony-machines",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Machines at work in your colonies",
+      items: [
+        "A robot on tracks goes round the streets of your colonies, and where the air is open a small drone flies over them. The robot stops when somebody stands before it.",
+        "On the landing field a loader robot carries cases across, puts them down and picks them up again.",
+        "Where your colony digs or builds, a drill machine four metres tall walks from spot to spot and drills. It has a seat and a window.",
+        "All of them are white and grey with orange marks and blue lights, like the houses around them.",
+      ],
+    }],
+  },
+  // Towns on worlds that have grown green (docs/integration/space-age/next/walking.md).
+  {
+    id: "2027-01-garden-towns",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Garden towns on green worlds",
+      items: [
+        "Turn a world green, and your towns there grow into gardens: white towers with plants on every floor, low houses under wavy roofs with solar panels, and trees between them.",
+        "A stream runs through each quarter, with paths and white bridges over it. In some quarters a glasshouse stands beside it, full of plants.",
+        "Wind wheels turn beside the solar panels.",
+        "A beacon with three legs and a column of blue light stands at every landing field.",
+        "Your great cities have a power station: a small star held between two poles, under a heavy roof on four legs.",
+        "From high up you see the same towers, streams and glasshouses, each where you find it on foot.",
+      ],
+    }],
+  },
+  // The navy's large ships, built plate by plate (Game/Space/ships/fleetShips.js).
+  {
+    id: "2027-01-new-cruiser",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Your great ships, built anew",
+      items: [
+        "Your Cruisers look like the Orionis now: white armour with orange marks over dark metal, a tower with lit decks, docks at the sides and five great engines. Everything on them is really there, so they stay sharp from close by.",
+        "Your Flagships are their big sister, 315 metres long: a great gun in white rings out of the bow, a hull of its own on either side with a landing deck in it, and a tower lit from top to bottom.",
+        "Both carry white gun turrets that turn towards whatever they shoot at.",
+        "Your Freighters carry real containers now, five bays of them between white frames.",
+        "Your Arks have a garden along their back, with homes, trees and a stream under white ribs, and boats at their sides.",
+        "Your Builders have two long crane arms, round tanks and a great dish.",
+        "You see them all on the maps and in the ship designer, and the warships in battles.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // The look of human places (docs/integration/space-age/next/human-look.md).
+  {
+    id: "2027-01-cities-closer-up",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Your cities, closer up",
+      items: [
+        "By day the ground throws sunlight back up, so you can see the faces of people who stand in the shade, on every world you walk on.",
+        "The landing field is lit from mast to mast at night.",
+        "Walls are cast from the ground they stand on, with white and grey plates, small orange marks and thin blue light. Your cities have the same colours from above, with cargo, rovers and trees between the houses.",
+        "Hedges have leaves, no two plants by a door are alike, and windows mirror the houses across the street.",
+        "Factories, water works, power plants, laboratories and garrisons have gates, pipes, cranes, lamps and yards with rovers and cargo.",
+        "Farms grow real wheat and vegetables you can walk between, and the shipyard has a hull on its slip inside scaffolds.",
+      ],
+      button: "Take a walk",
+    }],
+  },
+  // The great peoples live by themselves (runtime/space/age/powers.js).
+  {
+    id: "2027-01-a-living-galaxy",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The peoples of the galaxy live their own lives",
+      items: [
+        "The Liss, the Hurn, the Kessari, the green Liss and the Ordin farm, mine, trade with each other, sign treaties and go to war, whether or not you do anything about it.",
+        "Their pages show what they have in store and what it costs there, how many warships they have, and what they think of each other, with every reason.",
+        "Who holds which region of the galaxy is on the map in their colours, once you have met them.",
+        "A war is announced a year ahead. You see its fleets set off, the star they fight over and the day they fight, and hear who won and what each side lost. The Thrum and the Ordin fight at their front without an end.",
+        "Be at that star in a ship of your own before the day, and fight beside whichever side you like. Both remember it.",
+        "What the Liss ask for a trade follows their own prices. Send any of them what it lacks, or speak between two of them for a treaty or for peace.",
+      ],
+    }],
+  },
+  // The colours of the black holes (Game/Space/zoom/holeOn.js).
+  {
+    id: "2027-01-black-holes-in-colour",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Black holes change their colours",
+      items: [
+        "The gas round a black hole glows in two colours that wind into each other as it streams round and falls in, and slowly take turns.",
+        "Every black hole has its own two: fire and blue for the great one in the middle of the galaxy, sea green, gold or crimson for others.",
+        "Now and then a flare lights up in the gas, is drawn out into a long curl and cools.",
+      ],
+    }],
+  },
+  // docs/integration/humanoids/PROGRESS.md: every new head of the humanoids' batch gets its line here until this one has reached players.
+  {
+    id: "2026-12-new-faces",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "New faces in the Editor",
+      items: [
+        "Maren, 28, with grey eyes, freckles and strong brows, is a new face for women. Choose her under Face when you make somebody.",
+        "Her eyes, nose, mouth and jaw can be mixed with those of the other women, and theirs with hers.",
+        "New people you meet can have her face too.",
+      ],
+    }],
+  },
   // The great peoples as they look (Game/Space/races/): the Liss first.
   {
     id: "2027-01-meet-the-liss",

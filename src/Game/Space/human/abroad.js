@@ -2,7 +2,7 @@
 // Suits that hang ready by a door, a wall that food and air grow on, the pipes the air comes through, and a screen with the ships that come in. furnish.js says where. `on`: its onWall. Metres.
 import { KIND } from "../walk/shapes.js";
 
-const { panel, metal, paint, lamp, tinted, sign, cloth } = KIND, DARK = "#24282c", STEEL = "#8b9096", WHITE = "#d8d5ce", CLOTH = "#c9c4b8", ORANGE = "#c65a1c", BLUE = "#59b4ec", COOL = "#e6f0f4";
+const { panel, metal, paint, lamp, tinted, sign, cloth } = KIND, DARK = "#1c2229", STEEL = "#8b9096", WHITE = "#e8eaec", CLOTH = "#c9c4b8", ORANGE = "#e8772e", BLUE = "#5cb3f2", COOL = "#e6f0f4";
 /** Half of what a rack or a growing wall takes along the wall: it covers one window of the ground floor, as a door does. */
 export const RACK = 1.3;
 const soft = (v, e) => Math.sign(v) * Math.abs(v) ** e;

@@ -4,7 +4,7 @@
 import { besidePlot, middleOf } from "../../../runtime/space/age/plots.js";
 import { DOMED } from "../ground/kinds.js";
 import { domeOf, hash, MIDDLE, PAD, SIZE, tallOf } from "../ground/land.js";
-import { homesOn, quartersOf } from "../ground/houses.js";
+import { homesOn, isGreen, quartersOf } from "../ground/houses.js";
 import { officeOn } from "../ground/offices.js";
 
 // A plot is 70 metres from its middle to a corner.
@@ -22,7 +22,7 @@ export const housesOn = (at, { domed = false, ...how }) => {
   const { towers } = how;
   const mid = plotMiddle(at);
   return homesOn(at, how).map((one) => {
-    const x = one.x * ACROSS, z = one.z * ACROSS, w = one.w * ACROSS, d = one.d * ACROSS, b = one.luck, estate = one.kind === "estate" || ["seat", "bloom"].includes(one.kind), most = (k, m) => (towers ? floorsIn(roomFor(domed, x, z, w * k, d * m)) : Infinity), floors = one.kind === "hall" ? 1 : Math.max(2, Math.min(most(1, 1), Math.round((one.high * ACROSS - GROUND_FLOOR) / FLOOR) + 1));
+    const x = one.x * ACROSS, z = one.z * ACROSS, w = one.w * ACROSS, d = one.d * ACROSS, b = one.luck, estate = one.kind === "estate" || ["seat", "bloom"].includes(one.kind), most = (k, m) => (towers ? floorsIn(roomFor(domed, x, z, w * k, d * m)) : Infinity), floors = one.kind === "hall" || one.kind === "glasshouse" ? 1 : Math.max(2, Math.min(most(1, 1), Math.round((one.high * ACROSS - GROUND_FLOOR) / FLOOR) + 1));
     return { x: mid.x + x, z: mid.z + z, w, d, floors, high: GROUND_FLOOR + (floors - 1) * FLOOR, tower: Boolean(towers), top: towers && !estate && b > 0.5 ? Math.max(0, Math.min(2 + Math.round(b * 3), most(0.62, 0.66) - floors)) : 0, luck: b, look: one.look, kind: one.kind, lies: one.lies, room: domed ? Math.max(0, roomFor(domed, x, z, w * 0.62, d * 0.66) - GROUND_FLOOR - (floors - 1) * FLOOR) : 99 };
   });
 };
@@ -36,5 +36,5 @@ export const cityOf = ({ plots, bars, towers = false }) => {
   // A way through from each dome to the next one, and a lock out to the street where there is none beside it.
   const ways = domes.flatMap(({ at, x, z }) => besidePlot(at).filter((to) => covered.has(to) && to > at).map((to) => { const b = plotMiddle(to); return { from: at, to, x: (x + b.x) / 2, z: (z + b.z) / 2, turn: Math.atan2(b.z - z, b.x - x) }; }));
   const locks = domes.flatMap(({ at, x, z }) => besidePlot(at).filter((to) => has.has(to) && !covered.has(to)).map((to) => { const b = plotMiddle(to), turn = Math.atan2(b.z - z, b.x - x); return { at, to, x: x + Math.cos(turn) * (DOME + 1.2), z: z + Math.sin(turn) * (DOME + 1.2), turn }; }));
-  return { has, plots, bars, tall, roof, homes, offices, /** The plots that are one estate each; that of the night quarter and that of the gardens, or -1. */ estates: rows.filter(({ how }) => how.estates).map((one) => one.at), night: only("nights"), garden: only("blooms"), domes, ways, locks };
+  return { has, plots, bars, tall, roof, homes, offices, /** Whether it is a great city. */ grown: Boolean(towers), /** Whether wind wheels stand on its plots of power. */ windy: isGreen(tall, bars.life), /** The plots of homes that lie in a park of their own. */ greens: rows.filter(({ how }) => how.green).map((one) => one.at), /** The plots that are one estate each; that of the night quarter and that of the gardens, or -1. */ estates: rows.filter(({ how }) => how.estates).map((one) => one.at), night: only("nights"), garden: only("blooms"), domes, ways, locks };
 };

@@ -2,6 +2,8 @@
 // One set for each place he can settle, as its own pictures show it. `airless`: a black sky and white sunlight until there is air. The greens, the
 // beach and the sea are the Earth's, a little changed: they are what he brings.
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
+import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
+import { RED_SEA } from "../../../runtime/space/age/redSea.js";
 import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { placeAt } from "../../../runtime/space/places.js";
@@ -17,7 +19,7 @@ const SOILS = Object.freeze({
   mars: soil("#9c4a28", "#c67a48", "#5a3226", "#6e4433"),
   moon: soil("#77757a", "#a3a09c", "#55555a", "#67666a", { airless: true }),
   mercury: soil("#75695f", "#a4978a", "#544a43", "#695e55", { airless: true }),
-  venus: soil("#a8763c", "#d0a060", "#7a5230", "#8a6038"),
+  venus: Object.freeze({ ...LIVING, ...themeOf("venus").soil }),
   ceres: soil("#5f5b56", "#837e77", "#46433f", "#56524e", { airless: true }),
   jupiter: soil("#685c50", "#8f8274", "#463e37", "#5c5248", { airless: true }),
   saturn: soil("#a06c2c", "#c89448", "#6c4820", "#7e5830"),
@@ -25,6 +27,14 @@ const SOILS = Object.freeze({
   neptune: soil("#a89890", "#d4c4ba", "#7c6e68", "#948680", { airless: true }),
   pluto: soil("#8e6c54", "#cdb49a", "#5e4434", "#7a5e4a", { airless: true }),
   [NOVA]: soil("#6f7040", "#8f9252", "#5a5636", "#757560", { moss: "#6d8a3c", olive: "#7f9b45", leaf: "#477236", beach: "#ead9a8", shoal: "#3fc0b8", deep: "#0d4a86" }),
+  // (The silver moon of the violet giant: world/worldTypes.js VIOLET.)
+  "p:r165-8:5": soil("#4d687c", "#93b2c6", "#1c3040", "#3a5264", { airless: true }),
+  // (And those of the thunder world, the violet storm and the blue giant.)
+  "p:barnards-star:5": soil("#3c4b5c", "#7a8ea2", "#18212c", "#303d4b", { airless: true }),
+  "p:wolf-359:5": soil("#5b566a", "#a29cb6", "#252130", "#474252", { airless: true }),
+  "p:epsilon-indi:3": soil("#a08474", "#e0c4b0", "#54403a", "#846a5e", { airless: true }),
+  [RED_SEA]: Object.freeze({ ...LIVING, ...themeOf(RED_SEA).soil }),
+  [MOLTEN]: Object.freeze({ ...LIVING, ...themeOf(MOLTEN).soil }),
   [SWAMP]: Object.freeze({ ...LIVING, ...themeOf(SWAMP).soil }),
 });
 // The land of a place, for landNet: one of Nova Prime's three shores, or its own ground, which nothing has ever fallen on; else the plan's. `near`: what lies beside it (near.js).

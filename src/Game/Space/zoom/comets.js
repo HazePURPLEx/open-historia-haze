@@ -26,8 +26,10 @@ export const cometsOf = (star) => {
 };
 const tailAt = (r) => smooth(3.6, 1.1, r);
 // Where one is on a day, from its star, in light years as the map draws them; `r` how far off it really is, in AU; `tail` 0 to 1.
-export const cometAt = (one, date) => {
-  let mean = (((dayOf(date) - dayOf(one.last)) / (one.years * 365.25)) % 1) * TAU; if (mean > Math.PI) mean -= TAU; else if (mean < -Math.PI) mean += TAU; let E = mean + one.e * Math.sin(mean);
+export const cometAt = (one, date) => cometOn(one, dayOf(date));
+// (`day`: a date as days since 1970, with the part of it that has gone.)
+export const cometOn = (one, day) => {
+  let mean = (((day - dayOf(one.last)) / (one.years * 365.25)) % 1) * TAU; if (mean > Math.PI) mean -= TAU; else if (mean < -Math.PI) mean += TAU; let E = mean + one.e * Math.sin(mean);
   for (let n = 0; n < 30; n += 1) E -= (E - one.e * Math.sin(E) - mean) / (1 - one.e * Math.cos(E)); const real = 2 * Math.atan2(Math.sqrt(1 + one.e) * Math.sin(E / 2), Math.sqrt(1 - one.e) * Math.cos(E / 2)), at = spotAt(one, real);
   return { ...at, real, tail: tailAt(at.r) };
 };
