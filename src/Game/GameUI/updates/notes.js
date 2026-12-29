@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Suits for whoever is outside where there is no air (docs/integration/worlds/human-look.md).
+  {
+    id: "2026-12-space-suits",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Space suits",
+      items: [
+        "Where there is no air, people work outside in space suits: workers at the mine, pilots on the landing field, guards at the garrison.",
+        "You see their face through the glass, and you can walk up to them and talk.",
+        "The dust on a suit has the colour of the ground there.",
+        "The same suits hang in the lit racks beside the doors.",
+      ],
+      button: "Out you go",
+    }],
+  },
   // docs/integration/worlds/clothes.md: clothes made from found models. The next sets get their lines here until this one has reached players.
   {
     id: "2026-12-new-editor-clothes",
