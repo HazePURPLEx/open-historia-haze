@@ -46,7 +46,7 @@ export const front = (word, hex, light = "#fff0d2") => {
     const x = mid + s * 0.45, w = 0.435; for (const [ox, y0, y1, hw] of [[-w + 0.05, 0.05, 2.28, 0.05], [w - 0.05, 0.05, 2.28, 0.05], [0, 0.05, 0.42, w], [0, 2.17, 2.28, w], [0, 1.0, 1.08, w]]) b.box(x + ox, -0.01, hw, 0.028, y0, y1, paint, hex);
     b.box(x, 0.024, w - 0.05, 0.004, 0.1, 0.32, metal, "#b98a45"); const hx = mid + s * 0.075; b.bar([hx, 0.72, 0.085], [hx, 1.5, 0.085], 0.014, metal, "#c79a52", { sides: 10 }); for (const y of [0.78, 1.44]) b.bar([hx, y, 0.012], [hx, y, 0.085], 0.01, metal, "#c79a52", { sides: 8 }); b.box(hx, 0.02, 0.028, 0.004, 0.95, 1.13, metal, "#c79a52"); for (const y of [0.35, 1.2, 2.0]) b.bar([mid + s * 0.895, y - 0.06, 0.03], [mid + s * 0.895, y + 0.06, 0.03], 0.013, metal, "#c79a52", { sides: 8 });
   }
-  flatOn(b, at(mid - 0.45, 1.62, 0.022), 0.13, 0.085, label, "#ffffff", 62, (s, t) => [s, t]);
+  flatOn(b, at(mid - 0.45, 1.19, 0.022), 0.13, 0.085, label, "#ffffff", 62, (s, t) => [s, t]);
   // The board: a moulding above and below, the name, and three lamps on bent arms that light it.
   b.box(0, 0.03, H, 0.09, 2.92, 3.66, paint, hex).box(0, 0.08, H + 0.03, 0.15, 3.66, 3.75, paint, hex).box(0, 0.05, H + 0.02, 0.11, 2.9, 2.96, paint, hex).box(0, 0, H, 0.06, 3.7, ROOM.top + 0.02, paint, hex); for (const [y, x, w, h] of [[3.05, 0, H - 0.16, 0.01], [3.56, 0, H - 0.16, 0.01], [3.305, -H + 0.16, 0.01, 0.265], [3.305, H - 0.16, 0.01, 0.265]]) b.box(x, 0.124, w, 0.006, y - h, y + h, metal, "#c79a52");
   written(b, word, 0, 3.15, 0.15, 0.31, light);

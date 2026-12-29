@@ -7,7 +7,7 @@ import { FAR, SKY } from "./air.js";
 import { OVER, RIM } from "./stuff.js";
 
 const HEAD = `varying vec3 vAt,vOut;uniform sampler2D grain;uniform vec3 dust,sand,rust,cliff,moss,olive,leaf,beach;uniform float sea,life,snow;${SKY}${FAR}
-float layers(vec3 p,float w){float y=p.y+2.6*(texture2D(grain,p.xz*.0043).r-.5)+w*.7;return .55*smoothstep(.3,.7,texture2D(grain,vec2(y*.031,.37)).r)+.45*smoothstep(.35,.65,texture2D(grain,vec2(y*.137,.71)).r);}`;
+float layers(vec3 p,float w){float y=p.y+16.*(texture2D(grain,p.xz*.0019).r-.5)+5.*(texture2D(grain,p.xz*.0083).g-.5)+w*.9;return .68*smoothstep(.3,.7,texture2D(grain,vec2(y*.031,.37)).r)+.32*smoothstep(.35,.65,texture2D(grain,vec2(y*.137,.71)).r);}`;
 const rgb = (hex) => ({ value: new Color(hex) });
 /** `soil`: soilOf(place); `sea`: how high the water stands, in metres. */
 export const lookOf = (soil, bars, sea, heightOfSnow) => ({ dust: rgb(soil.dust), sand: rgb(soil.sand), rust: rgb(soil.rust), cliff: rgb(soil.cliff), moss: rgb(soil.moss), olive: rgb(soil.olive), leaf: rgb(soil.leaf), beach: rgb(soil.beach), sea: { value: sea }, life: { value: bars.life }, snow: { value: bars.water > 0.1 ? heightOfSnow(mix(0.9, 2.9, step(-30, 14, coldOf(bars)))) : 9999 } });
