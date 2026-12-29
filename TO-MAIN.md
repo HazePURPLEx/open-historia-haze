@@ -1,5 +1,8 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:51: Pull request 40: the Hurn's three mends
+The owner has said yes to all three pictures. Commit `f5242abd4`, on the newest `claude/project-thread-ydjn63`; no clash with `try/editor` or `claude/project-thread-smw9wf`. Only six files are its own. Tells the AI: none. Blocks or limits: none. Not seen in the built game or in the evening light.
+
 ## 29 December, 18:50: Pull request 30 is in already: nothing to do, and a correction
 **My message of 18:43 said that 30 (`bb70de095`) doesn't clash with your newest state. That was wrong:** you had joined the mends yourselves in the meantime (`78f8d70da`), and the two ways of settling the same lines clashed.
 
