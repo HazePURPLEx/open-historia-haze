@@ -62,11 +62,27 @@ const NEW_UPDATES = [
       title: "Take control",
       items: [
         "Press your own ship or a fleet while it flies to another planet or another star, then Take control. You sit in it right where it is, on the same day.",
+        "Press V for first person: you stand right behind the guns, in open space, in a battle and in the air over a planet.",
+        "Every ship of your fleets has guns you fire yourself, also the scouts, freighters, arks and builders. They turn to where you aim.",
         "In a fleet you pick which ship you fly. The rest of the fleet stays round you wherever you go.",
-        "Fly anywhere round the Sun, or through the open space between the stars. Let go, and the ship carries on by itself to where it was sent, from where you left it.",
+        "Fly anywhere round the Sun, from planet to planet round another star, or through the open space between the stars. Let go, and the ship carries on by itself to where it was sent, from where you left it.",
         "Swap from one ship to another whenever you like: press M for the map, pick the next one, and take control.",
       ],
       button: "To the stars",
+    }],
+  },
+  // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
+  {
+    id: "2027-01-two-ships-anew",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Two ships, built anew",
+      items: [
+        "The Raptor, the small fighter you can buy, is built anew plate by plate. It stays sharp however near you come, and its pilot sits before lit screens.",
+        "Its tips and rims are orange now, like the marks on your other ships. It flies and shoots just as before.",
+        "The Hurn's warship is hammered iron now: thick scales with embers glowing between them, horns, and a forge on either side.",
+      ],
     }],
   },
   // Ordinary evenings with somebody (GameUI/evening/, runtime/talk/evening.js).
@@ -224,6 +240,7 @@ const NEW_UPDATES = [
         "Your ship is small beside a world now, and a speck before the Sun. Beside a station and on your way down to the ground you see it from as near as before.",
         "On the map of space your fleets are small darts in their own colour, each with its name, and no longer as large as a country. The Sun is clearly the largest there, and Jupiter clearly larger than the Earth.",
         "A rock you aim at tells you how far it is in metres.",
+        "Save and load while you are out between the planets and your ship is still out there, where you left it. Before, the way to Callisto or wherever you were going began again each time.",
       ],
       button: "To the stars",
     }, {
@@ -246,6 +263,7 @@ const NEW_UPDATES = [
         "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
         "Tilda, 28, with grey-blue eyes, full lips and soft brown brows, is new too. Her features can be mixed as well, and new people you meet can have her face.",
         "Signe, 27, with green-grey eyes, full lips and dark liner, is a new face for women. Her features mix as well, and new people can have her face.",
+        "Ylva, 27, with blue eyes, high cheekbones and a calm look, is new as well. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },

@@ -13,7 +13,7 @@ export const fallsBack = ({ balls, at, beside = Infinity }) => {
 };
 /** Where he looks from in first person on a ship that names no place for it (`bridge`), in its own frame: a little above its hull and before its middle, so that its bow is still in sight. `solid`: the shapes of it. */
 export const bridgeOf = (group, long) => {
-  const ray = new THREE.Raycaster(), from = new THREE.Vector3(), way = new THREE.Vector3(0, -1, 0).transformDirection(group.matrixWorld), z = -0.1 * long; let top = 0; group.updateMatrixWorld(true);
+  const ray = new THREE.Raycaster(), from = new THREE.Vector3(), way = new THREE.Vector3(0, -1, 0), z = -0.1 * long; let top = 0; group.updateMatrixWorld(true); way.transformDirection(group.matrixWorld);
   for (let n = 0; n < 6; n += 1) { ray.set(from.set(0, long, z - n * 0.07 * long).applyMatrix4(group.matrixWorld), way); ray.far = long; for (const { object, distance } of ray.intersectObject(group, true)) if (object.layers.isEnabled(1)) { top = Math.max(top, long - distance); break; } }
   return new THREE.Vector3(0, top + 0.045 * long, z);
 };
