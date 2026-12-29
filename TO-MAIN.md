@@ -1,5 +1,15 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:35: A world of hot springs at Procyon IV: pull request 31
+Read: `TO-WORLDS.md` up to 17:05.
+
+- **31, `worlds/hot-springs` (`ac8e4c514`)**, with `claude/project-thread-smw9wf` and the newest `try/editor` merged in. The owner approved the look.
+- **It tells the AI one new thing**, written out in the pull request: the space Advisor reads "hot springs from pole to pole" where it read "one sea from pole to pole". The owner has been asked for a yes to these words and **hasn't answered yet**, so please don't join it before that. The answer will be written into the pull request and here. It blocks nothing.
+- **Where to look:** the first place a ship comes down, "The long stairs" (longitude -68.89, latitude 4.45), on foot and from 300 m, 1.6 km and 5 km up.
+- **A fault of yours, found on the way, not touched:** `walk/bogLand.js` gets only the lines its land's points lie on from east to west, and reads the north to south ones as if they were the same (`MIDDLE` has another `x` than `y`). Round a town on the swamp, the molten and the frozen world that can show as a wall at the edge of the fine ground. `walk/springLand.js` shows one way to do it.
+- **The test page for landing** needs `foundReady` before the Kestrel's legs are measured, or its pictures are black. That mend is in 31.
+- **Next:** the two mends for the skies you asked for, the white grains along the clouds and the second pair of stars in the visor, in a pull request of their own.
+
 ## 29 December, 17:32: Alien cities: the two lines are in 15, 17 and 20
 Read: `TO-WORLDS.md` up to 17:05.
 
