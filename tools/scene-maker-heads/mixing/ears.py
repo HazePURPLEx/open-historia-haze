@@ -107,14 +107,14 @@ def baked(H,V,m,I,uv,cor):
     j=edt(~on,return_distances=False,return_indices=True); return C[j[0],j[1]],S[j[0],j[1]],on.mean()
 def head(key,sides=None):
     H=load(key); m=H['meta']; V,w=weld(H['p']); T=w[H['I']]; ok=(T[:,0]!=T[:,1])&(T[:,1]!=T[:,2])&(T[:,0]!=T[:,2]); T=T[ok]; uv=H['uv'][H['I'][ok]]; N=np.stack([np.bincount(w,H['n'][:,c],len(V)) for c in range(3)],1); N/=np.linalg.norm(N,axis=1,keepdims=True)+1e-9; dark=np.zeros(len(V)); np.maximum.at(dark,w,H['dark'] if H['dark'] is not None else 0)
-    far=earsOf(V,T,m['at']['lobe'])
-    if far is None: print(key,'has no ears: the sides of its head as they are'); far=patches(V,T,ringsOn(key,m['who']))
+    far=earsOf(V,T,m['at']['lobe']); bare=far is None
+    if bare: print(key,'has no ears: the sides of its head as they are'); far=patches(V,T,ringsOn(key,m['who']))
     a=abs(V[:,0]); x,y,z=a,V[:,1],V[:,2]; cheek=(x<1.9)&(z>2)&(y<-.75)&(y>-1.3)&(x>.95); q=(uv[cheek[T].all(1)].mean(1)*H['C'].shape[0]).astype(int); tone=np.median(lin(H['C'][q[:,1],q[:,0]].astype(float)),0)[::-1]
     k=Pack(); parts=[]; pics=[]; at=0; corner=0; got={n:[] for n in('at','place','uv','I','nor','far','ring','dark')}
     for g in far:
         p,n,f,I0,cor,dk=cut(V,N,T,uv,dark,g,SKIN); ring=ringed(loops(I0)[0],p); f=np.maximum(0,SKIN-dijkstra(web(p,I0),indices=ring,min_only=True)); l,I,to,many=laidOut(p,I0); C,S,full=baked(H,p,l,I,to,cor); pics.append((C,S)); print(key,'an ear:',len(p),'places,',len(I),'triangles,',len(ring),'round the edge, rings',[len(r) for r in loops(I0)][:4],'charts',many,'filled %.2f'%full,'reaches out to %.2f'%abs(p[:,0]).max(),'up to %.2f'%p[:,1].max())
         got['at'].append(p); got['place'].append(l+at); got['uv'].append(np.round(to*65535).astype(np.uint16)); got['I'].append(I+corner); got['nor'].append(np.round(n[l]*127).astype(np.int8)); got['far'].append(np.round(np.clip(f[l]/SKIN,0,1)*255).astype(np.uint8)); got['ring'].append(ring+at); got['dark'].append(dk[l].round().astype(np.uint8)); parts.append([len(l),len(I),len(ring)]); at+=len(p); corner+=len(l)
-    k.meta=dict(who=m['who'],skin=SKIN,tone=[round(float(v),5) for v in tone],ears=parts); j={n:np.concatenate(v) for n,v in got.items()}; k.add('at',j['at'],'q16',4e-4); k.add('place',j['place'],'d16'); k.add('uv',j['uv']); k.add('I',j['I'],'tri'); k.add('nor',j['nor']); k.add('far',j['far']); k.add('ring',j['ring'].astype(np.uint16)); k.add('dark',j['dark'])
+    k.meta=dict(who=m['who'],skin=SKIN,tone=[round(float(v),5) for v in tone],ears=parts,**({'bare':True} if bare else {})); j={n:np.concatenate(v) for n,v in got.items()}; k.add('at',j['at'],'q16',4e-4); k.add('place',j['place'],'d16'); k.add('uv',j['uv']); k.add('I',j['I'],'tri'); k.add('nor',j['nor']); k.add('far',j['far']); k.add('ring',j['ring'].astype(np.uint16)); k.add('dark',j['dark'])
     size=k.save(P+key+'.ears.bin'); C,S=(np.hstack([a[i] for a in pics]) for i in (0,1)); cv2.imwrite(P+key+'.ears-c.webp',C,[cv2.IMWRITE_WEBP_QUALITY,88]); cv2.imwrite(P+key+'.ears-n.webp',S,[cv2.IMWRITE_WEBP_QUALITY,84]); print(key,size,'bytes, the ears')
 def open_round(V,T,gone,least=.01):
     """More triangles off until the edge goes round the ear one way only, seen from the side: from a nook in it nothing could be sewn to, and a hole was left there."""
