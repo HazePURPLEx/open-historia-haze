@@ -37,11 +37,12 @@ import { ODD_SUNS } from "./oddSuns.js";
 import { LIGHT, createStars } from "./sky.js";
 import { filmAt, HANGS, LASTS, SHIP, STILL, VEIL, veilTo } from "../weapons/onMap.js";
 
-const AIRLESS = new Set(["mercury", "moon", "ceres", "pluto"]), GIANTS = { jupiter: 17, saturn: 14, uranus: 11, neptune: 11 };
-const SIZES = { mercury: 5, venus: 8, earth: 8.8, mars: 6.8, ceres: 3.4, pluto: 3.8, ...GIANTS }, SPIN = { venus: -0.2, uranus: -1.2 };
+const AIRLESS = new Set(["mercury", "moon", "ceres", "pluto"]), GIANTS = { jupiter: 14.5, saturn: 12, uranus: 8, neptune: 7.8 };
+// (Not as large as they are, or none but the Sun could be seen: but the larger is always clearly larger, and the Sun by far the largest.)
+const SIZES = { mercury: 3.2, venus: 5, earth: 5.2, mars: 3.9, ceres: 2.1, pluto: 2.3, ...GIANTS }, SPIN = { venus: -0.2, uranus: -1.2 };
 const PLAIN = { mercury: [0.5, 0.46, 0.42], venus: [0.82, 0.68, 0.45], earth: [0.16, 0.3, 0.5], moon: [0.6, 0.58, 0.55], mars: [0.66, 0.36, 0.22], ceres: [0.42, 0.4, 0.38], jupiter: [0.8, 0.68, 0.54], saturn: [0.85, 0.75, 0.55], uranus: [0.65, 0.85, 0.87], neptune: [0.2, 0.36, 0.7], pluto: [0.65, 0.54, 0.45], rock: [0.5, 0.42, 0.34], lava: [0.45, 0.2, 0.1], ice: [0.8, 0.86, 0.9], sea: [0.14, 0.32, 0.46], green: [0.24, 0.4, 0.34] };
 // How large each kind of star is against the Sun, as the map draws them.
-const LARGE = { red: 0.62, orange: 0.82, yellow: 1, white: 1.35, dead: 0.3, giant: 2.9 }, largeOf = (look) => STAR * (ODD_SUNS[look]?.size || LARGE[look] || 1);
+const LARGE = { red: 0.62, orange: 0.82, yellow: 1, white: 1.3, dead: 0.3, giant: 2.1 }, largeOf = (look) => STAR * (ODD_SUNS[look]?.size || LARGE[look] || 1);
 // (Round one of the truly large ones its worlds go further out, so that none is inside it.)
 const pathsOf = (look) => { const inner = Math.max(REACH * 0.2, largeOf(look) * 1.75); return { inner, wide: Math.max(REACH * 0.8, REACH * 1.25 - inner) }; };
 // The rings a giant may have: wide and bright, thin and dusty, a few narrow ones far out, or close in. [their colour, from, to, how thick].
@@ -387,7 +388,9 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
 
     // Names, and what he is pointing at.
     const list = [];
-    if (l < ln(0.35) && close < 0.2 && !star.hole) { const seen = smooth(ln(0.35), ln(0.16), l); for (const [n, one] of worlds.entries()) { const at = seenAt(v, W, H, spotOf(one).x, spotOf(one).y), r = (one.size / v.far) * at.k, much = seen * (one.field ? smooth(ln(0.35), ln(0.16), l) : places[n].much) * (one === ball ? 1 - smooth(60, 150, r) : 1) * (one.of ? smooth(ln(one.of.size * 60), ln(one.of.size * 30), l) : 1); if (much > 0.03 && r < 260) list.push({ name: one.name, x: at.x, y: at.y + (one.field ? r * 0.6 : r) + 7, soft: one.field, seen: much, gold: one.earth || has.his.has(one.place), bars: close < 0.01 && l > ln(ball ? ball.size * 14 : 0.01) && (!one.of || one.twin) ? has.lines(one.place) : null, must: one === ball }); } }
+    if (l < ln(0.35) && close < 0.2 && !star.hole) { const seen = smooth(ln(0.35), ln(0.16), l), fire = seenAt(v, W, H, star.x, star.y), hot = (largeOf(star.look) / v.far) * fire.k; for (const [n, one] of worlds.entries()) { const at = seenAt(v, W, H, spotOf(one).x, spotOf(one).y), r = (one.size / v.far) * at.k, much = seen * (one.field ? smooth(ln(0.35), ln(0.16), l) : places[n].much) * (one === ball ? 1 - smooth(60, 150, r) : 1) * (one.of ? smooth(ln(one.of.size * 60), ln(one.of.size * 30), l) : 1); if (much > 0.03 && r < 260) {
+          // (A name that would lie across its sun stands beside its world, on the side away from it.)
+          const half = one.name.length * 3.95 + 6, y = at.y + (one.field ? r * 0.6 : r) + 7, aside = !one.field && Math.hypot(Math.max(0, Math.abs(at.x - fire.x) - half), y + 9 - fire.y) < hot + 6, way = at.x < fire.x ? -1 : 1; list.push({ name: one.name, x: aside ? at.x + way * (r + half + 5) : at.x, y: aside ? at.y - 10 : y, soft: one.field, seen: much, gold: one.earth || has.his.has(one.place), bars: close < 0.01 && l > ln(ball ? ball.size * 14 : 0.01) && (!one.of || one.twin) ? has.lines(one.place) : null, must: one === ball }); } } }
     // (A comet of the Sun has its name while it has a tail; a black hole its own, clear of the light round it.)
     if (l < ln(0.35) && l > ln(0.02)) for (const one of sky.comets.names()) { const at = seenAt(v, W, H, star.x + one.x, star.y + one.y); list.push({ name: one.name, x: at.x, y: at.y + 10, seen: smooth(ln(0.35), ln(0.16), l) * 0.8, soft: true }); }
     if (star.hole && l < ln(0.5)) { const at = seenAt(v, W, H, star.x, star.y); list.push({ name: star.name, x: at.x, y: at.y + holeSize(star, v.far, at.k, H) * (2.7 + 1.7 * Math.abs(discSeen(star, about.turn, about.tilt).up[2])), seen: 1, must: true }); }

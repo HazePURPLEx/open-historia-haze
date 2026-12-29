@@ -18,6 +18,20 @@ There is a page of the flight alone as well: `node scripts/space-age/system-test
 - Beside every world he can see stand its name, how far it is, and which of his fleets are there; beside the one he points at also how long the way takes.
 - M and "Fly there" on the map stay as a second way. Other stars are only reached that way.
 
+## How large his ship looks
+
+The owner: "my ship should be tiny compared to the sun". Ship and worlds had their real sizes already, but he always looked on from as near behind the ship, so before the Sun it was drawn as wide as the Sun.
+
+- `fly/behind.js` says how far behind his ship the picture is: as near as it always was beside a station (within 120 lengths, all the way back at 420) and on the way down to the ground, 1.5 times as far between the worlds, 3 times before the Earth, 5 before Jupiter, 9 before the Sun. It gets there slowly. `land/scene.js` takes it over from there and comes nearer; `fly/battle/` has its own picture, as near as ever.
+- He aims from near his ship, not from where the picture is. A rock between his eyes and his ship shrinks away. The engines' flames grow a little with the distance, so that the ship is found before the Sun.
+- A rock he aims at tells how far it is in metres. (It said thousands of kilometres.)
+- The Sun's face (`system/sun.js`): cells as fine as the picture can show from wherever he looks, nine groups of spots in two belts, bright threads round them, small fires at the edge.
+- On the space map (`zoom/shipsOn.js`, `drawMarks` in `ships/drawFleet.js`) a small dart stands for each ship, in the colour of its fleet. The Sun is larger and the planets smaller (`STAR` in `zoom/levels.js`, `SIZES` in `zoom/zoomView.js`): not their real sizes, or none but the Sun could be seen, but the larger is always clearly the larger.
+
+## The Earth by night
+
+`public/earth/lights.webp` is a map of the real lights (made by `scripts/space-age/earth-lights.py`, credit in `public/earth/CREDITS.txt`). `fly/earth.js` puts single lamps along streets into it from close by, over faint land, sea and clouds, with a thin line of air round the edge; `world/globeGl.js` shows the same lights on the space map. The game's own towns get a small light where the map is dark.
+
 ## What it does to his game
 
 - He leaves a world and points at another for 0.7 seconds: he is bound for it, as on any trip. He points at another: he is bound for that one instead.

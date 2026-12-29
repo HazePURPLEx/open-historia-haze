@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Ships as small beside the worlds as they should look (Game/Space/fly/behind.js, zoom/shipsOn.js).
+  {
+    id: "2027-01-true-sizes",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Small ship, huge Sun",
+      items: [
+        "Your ship is small beside a world now, and a speck before the Sun. Beside a station and on your way down to the ground you see it from as near as before.",
+        "The Sun has a new face: it boils, with dark spots in pairs, bright threads round them and small fires at its edge.",
+        "On the map of space your fleets are small darts in their own colour, each with its name, and no longer as large as a country. The Sun is clearly the largest there, and Jupiter clearly larger than the Earth.",
+        "A rock you aim at tells you how far it is in metres.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // Flying without the practice drones of its first test (Game/Space/fly/flight.js).
   {
     id: "2027-01-quiet-space",
