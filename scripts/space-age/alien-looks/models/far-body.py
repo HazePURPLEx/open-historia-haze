@@ -1,7 +1,7 @@
 # blender-python far-body.py <light/who-b.blend> <out.blend> [triangles]   The copy for far away of a body put together from several files. Hair in shreds and lace don't let themselves be thinned, so the smooth parts would crumple instead:
 # here the whole outer skin is made anew from small cubes, thinned evenly, and takes colours and bones from the near body. Then into-game.py <folder of out.blend> <out folder> <who> far.
 import sys, bpy, numpy as np
-src, out = sys.argv[1:3]; many = int(sys.argv[3]) if len(sys.argv) > 3 else 11800
+src, out = sys.argv[1:3]; many = int(sys.argv[3]) if len(sys.argv) > 3 else 11800; deep = float(sys.argv[4]) if len(sys.argv) > 4 else 99   # (deep: what something else hides from further away than this stays, such as a robe behind a wide sleeve)
 bpy.ops.wm.open_mainfile(filepath=src); S = bpy.context.scene; o = max((q for q in S.objects if q.type == "MESH"), key=lambda q: len(q.data.vertices)); arm = next(q for q in S.objects if q.type == "ARMATURE"); name = o.name
 def only(q): [k.select_set(k is q) for k in S.objects]; bpy.context.view_layer.objects.active = q
 def do(q, kind, **how):
@@ -21,7 +21,7 @@ for v in b.verts:
     parts.append(c)
 bmesh.ops.delete(b, geom=[v for c in parts if len(c) < 200 for v in c], context="VERTS"); b.to_mesh(n.data); b.free()
 from mathutils.bvhtree import BVHTree; from mathutils import Vector
-t = BVHTree.FromObject(n, bpy.context.evaluated_depsgraph_get()); ways = [Vector((np.sin(a) * np.cos(h), -np.cos(a) * np.cos(h), np.sin(h))) for h in (0.0, 0.5, -0.3) for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)]; me = n.data; hid = np.array([not any(w.dot(p.normal) > 0.05 and t.ray_cast(p.center + p.normal * 0.0008, w)[0] is None for w in ways) for p in me.polygons]); print("cubes", len(me.polygons), "never seen", int(hid.sum()), flush=True)
+t = BVHTree.FromObject(n, bpy.context.evaluated_depsgraph_get()); ways = [Vector((np.sin(a) * np.cos(h), -np.cos(a) * np.cos(h), np.sin(h))) for h in (0.0, 0.5, -0.3) for a in np.linspace(0, 2 * np.pi, 16, endpoint=False)]; me = n.data; hid = np.array([not any(w.dot(p.normal) > 0.05 and ((lambda h_: h_[0] is None or h_[3] > deep)(t.ray_cast(p.center + p.normal * 0.0008, w))) for w in ways) for p in me.polygons]); print("cubes", len(me.polygons), "never seen", int(hid.sum()), flush=True)
 F = [list(p.vertices) for p in me.polygons]; near_ = np.zeros(len(me.vertices), bool); I = np.concatenate(F); at = np.repeat(np.arange(len(F)), [len(f) for f in F])
 for _ in range(5): near_[I[~hid[at]]] = True; hid = hid & ~np.bincount(at, near_[I]).astype(bool)   # (a border of a few cubes round everything seen, or the edges fray)
 print("taken out", int(hid.sum()), flush=True)
