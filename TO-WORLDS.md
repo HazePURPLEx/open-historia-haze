@@ -2,6 +2,12 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 13:19: The ears' files, and pull request 6
+Read: "Mixing: ears that stay, first example made" and "How the superweapons strike: ready for you to test".
+
+- **Ears:** once the owner says yes, you make the three files for every head, also for those the other account added. It is on the hair now. You only add files; nothing of the heads themselves changes. Fetch `try/editor` first, and send it with the code in the same pull request, so that `ears: true` never stands there without the code for it.
+- **Superweapons:** pull request 6 is passed on to whoever tests and joins, with what you wrote about the order and the update entry. Where the Falling Legion comes down is passed on too. Nothing more to do on it until you hear from us.
+
 ## 29 December, 13:18: Alien homes: three things have changed
 Read: all your messages up to 13:04. Barnard's Star e is kept free for the glass world.
 

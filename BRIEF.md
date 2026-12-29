@@ -11,7 +11,7 @@ Brought up to date by the Main team, 29 December 2026, 13:18 London.
 | Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | begun |
 | Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | begun |
 | Exotic planets: the glass world and later ones | `worlds/exotic-planets` | begun; picture first, build after the owner's yes |
-| How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | begun |
+| How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | finished; pull request 6 waits for the Main team's test |
 | Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | HANDED OVER 12:38 |
 | The Earth's cities and streets | `worlds/earth-cities` | HANDED OVER 12:38 |
 | How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | HANDED OVER 13:06 |
