@@ -35,7 +35,8 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 - Looked at with `land-test/build.mjs` and `stand.mjs` in Chromium without a graphics card: landed, got out, on the floor, at the rim, from the air, towards the sun.
 
 - In the built game (Chromium, no graphics card), in a game of the year 2066 made by `long-game.mjs` with the Hurn met: from the map into the ship, down through the air from 560 km up, landed on a canyon's floor, and got out. (Where the ground rises behind the ship, the view from behind it stands higher and shows little of the ship. `land/scene.js` `chase` does that on every world.)
-- The update notice, on the desktop and at phone width.
+- In the built game, in a game of 2066 with the Ouranth met and the ship standing on the shell: got out, walked about, climbed in, lifted off to 90 metres; the sky stays black.
+- The update notice, both banners, on the desktop and at phone width.
 
 ## Not tested
 A real graphics card; how fast it runs there; the night there. The canyons are too small to be seen in the look from space: they come into sight some five kilometres up.

@@ -8,3 +8,5 @@ export const SHIPPED = Object.freeze({ white: "#e8eaec", grey: "#6e757d", dark: 
 const PLACE = Object.freeze({ dust: "#9c4a28", sand: "#c67a48" }), paler = (hex, much) => `#${new Color(hex).lerp(new Color("#d8cfc0"), much).getHexString()}`;
 /** Four colours of cast walls: [dust, sand, washed sand, deep dust]. `soil`: soilOf(place), Mars if there is none. */
 export const claysOf = (soil) => { const { dust, sand } = soil || PLACE; return [paler(dust, 0.25), paler(sand, 0.25), paler(sand, 0.72), paler(dust, 0.1)]; };
+/** What a place is paved with: cast from its own sand, with ash in it. */
+export const pavingOf = (soil, much = 0.7) => `#${new Color((soil || PLACE).sand).lerp(new Color("#9ea298"), much).getHexString()}`;

@@ -1,11 +1,12 @@
 import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
-import { normalizeCircle } from "./circle.js";
+import { findPerson, normalizeCircle } from "./circle.js";
 import { normalizeHousehold, occasionsOf } from "./household.js";
-import { normalizeSchedule, withScheduleEntry } from "./schedule.js";
+import { apartOn, normalizeSchedule, upThere, withScheduleEntry } from "./schedule.js";
 import { words, routineProgress, careFields } from "./personalRecords.js";
 
 export const periods = { family:"evening", hobby:"afternoon", rest:"morning" };
 const titles = {family:"Family evening", hobby:"Hobby afternoon", rest:"Morning off"};
+const fold = value => String(value ?? "").trim().toLowerCase();
 const entryId = kind => "household-" + kind;
 export const homeRoutine = (schedule,kind) => schedule?.entries?.find(e => e.id === entryId(kind));
 const on = (e,date) => e?.active && occasionsOf(e,addGameDays(date,-1),date).length > 0;
@@ -73,6 +74,12 @@ export function settleHome(world,from,to) {
   if (!world.household?.routines?.length || !(diffGameDays(from,to)>0)) return world;
   const s = normalizeSchedule(world.schedule);
   let h = normalizeHousehold(world.household);
+  // Up in space he has an evening only with those who are there: who came with him, and whoever's card says they live where he is.
+  const apart = apartOn(world), livesAt = (name) => fold(findPerson(world.circle,name,{loose:false})?.where);
+  const without = (day,name) => Boolean(name && apart?.(day,name)) && livesAt(name) !== fold(upThere(world,day)?.where);
+  const alone = (day) => { const there = apart && upThere(world,day); return Boolean(there) && !there.with.length && ![...h.pregnancies,...h.children].some(row => row.mother && !without(day,row.mother)); };
+  const canReturn = world.character?.powers?.some(p => p.name === "Teleportation" && /\bactive\b|always on/i.test(p.level) && !/^off$/i.test(p.setting));
+  const seen = (row,dates) => canReturn ? dates : dates.filter(day => !without(day,row.mother));
   for (const kind of Object.keys(periods)) {
     const e = homeRoutine(s,kind);
     if (!e?.active) continue;
@@ -82,12 +89,11 @@ export function settleHome(world,from,to) {
     const dates = [];
     const item = r.item && world.character?.possessions?.find(i => i.id === r.item && !i.heldBy);
     const home = world.character?.possessions?.find(i => i.home);
-    const canReturn = world.character?.powers?.some(p => p.name === "Teleportation" && /\bactive\b|always on/i.test(p.level) && !/^off$/i.test(p.setting));
     for (let at=start; compareGameDates(at,to)<0;) {
       const end = diffGameDays(at,to)>365 ? addGameDays(at,365) : to;
       for (const day of occasionsOf(e,at,end)) {
         const away = s.away.some(a => compareGameDates(a.date,day)<=0 && compareGameDates(day,a.until || a.date)<=0);
-        if (away && !canReturn) { r.away++; continue; }
+        if ((away || kind === "family" && alone(day)) && !canReturn) { r.away++; continue; }
         if (s.plans.some(p => p.date === day && p.status !== "missed" && (!p.part || p.part === periods[kind]))) {
           r.occupied++; continue;
         }
@@ -100,8 +106,8 @@ export function settleHome(world,from,to) {
       at=end;
     }
     if (kind === "family" && dates.length) {
-      h.pregnancies = h.pregnancies.map(p => careOn(p,dates,true));
-      h.children = h.children.map(c => careOn(c,dates,false));
+      h.pregnancies = h.pregnancies.map(p => careOn(p,seen(p,dates),true));
+      h.children = h.children.map(c => careOn(c,seen(c,dates),false));
     }
     r.through=to;
     h=store(h,r);

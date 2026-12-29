@@ -10,6 +10,7 @@ import { LIFE_ICONS } from "../Map/lifeIcons.js";
 import { placeOf } from "./geometry.js";
 import { provinceAt } from "./model.js";
 import { PROVINCE_LINES } from "./paint.js";
+import { putOn, spotOn } from "./onBall.js";
 
 const FONT = "Figtree, system-ui, sans-serif", INK = "#14181f", GOLD = "#ffc04a";
 // Pixels to a kilometre. (A country he opens is never flown to nearer than 2.2, flatMap.js: it opens with its labels.)
@@ -39,18 +40,18 @@ const nameOf = (name) => (name.length > LONG ? `${name.slice(0, LONG - 1).trim()
 // written under it, where it is one alone and nothing else is there; `kinds` on a region's label only: [[look, how many], …].
 export const lifeAt = (view, { life = [], land = null, him = null, off = [] } = {}) => {
   if (!land && view.k <= PROVINCE_LINES) return [];
-  const X = (x) => (x - view.x) * view.k + view.width / 2, Y = (y) => (y - view.y) * view.k + view.height / 2;
-  const full = [...(view.named || []).map(({ x, y, half, size, up = 0 }) => [X(x) - half, Y(y) - up - size / 2, X(x) + half, Y(y) - up + size / 2]), ...off];
-  if (him) full.push([X(him.x) - 8, Y(him.y) - 8, X(him.x) + 8, Y(him.y) + 8]);
+  const put = (x, y) => putOn(view, x, y);
+  const full = [...(view.named || []).map(({ x, y, half, size, up = 0 }) => { const [px, py] = put(x, y); return [px - half, py - up - size / 2, px + half, py - up + size / 2]; }), ...off];
+  if (him) { const [x, y] = put(him.x, him.y); full.push([x - 8, y - 8, x + 8, y + 8]); }
   const clear = (left, top, right, bottom) => full.every((one) => one[2] <= left || one[0] >= right || one[3] <= top || one[1] >= bottom);
   const here = land ? life.filter((one) => one.region?.holder === land) : life;
-  if (!lifeClose(view)) return labels(here, { view, X, Y, full, clear });
+  if (!lifeClose(view)) return labels(here, { view, put, full, clear });
 
   // Close by. (His robots have their badge.)
   const r = LIFE_SIZE, groups = [];
   for (const one of here) {
     if (one.kind === "robot" || (PEOPLE.has(one.kind) && !isSupplier(one) && view.k < CITY)) continue;
-    const x = X(one.x), y = Y(one.y), near = groups.map((group) => [Math.hypot(group.x - x, group.y - y), group]).filter(([far]) => far < TOUCH).sort((a, b) => a[0] - b[0])[0]?.[1];
+    const [x, y] = put(one.x, one.y), near = groups.map((group) => [Math.hypot(group.x - x, group.y - y), group]).filter(([far]) => far < TOUCH).sort((a, b) => a[0] - b[0])[0]?.[1];
     if (near) { near.rows.push(one); near.x += (x - near.x) / near.rows.length; near.y += (y - near.y) / near.rows.length; } else groups.push({ x, y, rows: [one] });
   }
   const out = groups.filter((one) => one.x > -40 && one.x < view.width + 40 && one.y > -40 && one.y < view.height + 40).map((group) => {
@@ -74,12 +75,12 @@ const kindsOf = (rows) => {
   for (const row of rows) by.set(lookOf(row), (by.get(lookOf(row)) || 0) + (row.count || 1));
   return [...by].sort((a, b) => b[1] - a[1]).slice(0, KINDS);
 };
-const labels = (life, { view, X, Y, full, clear }) => {
+const labels = (life, { view, put, full, clear }) => {
   const by = new Map(), out = [];
   // (A boat out at sea is in no region: it has a label where it is.)
   for (const one of life) if (!NOT_HIS.has(one.kind) || isSupplier(one)) { const { id, at, holder } = one.region || { id: `${one.x},${one.y}`, at: [one.x, one.y], holder: "" }; by.set(id, { at, holder, rows: [...(by.get(id)?.rows || []), one] }); }
   for (const { at, holder, rows } of [...by.values()].sort((a, b) => manyIn(b.rows) - manyIn(a.rows))) {
-    const x = X(at[0]), y = Y(at[1]);
+    const [x, y] = put(...at);
     if (x < -40 || x > view.width + 40 || y < -40 || y > view.height + 40) continue;
     const kinds = kindsOf(rows), w = wideOf(kinds), h = HIGH, name = (view.named || []).find((one) => one.x === at[0] && one.y === at[1]), down = name ? name.size / 2 + h / 2 + 2 : 0;
     const spot = [[0, down], [-12, down], [12, down], [0, down + 10], [-24, down], [24, down], [0, -(down || h + 2)], [w / 2 + (name?.half || 0) + 4, 0], [-w / 2 - (name?.half || 0) - 4, 0], [0, down + h + 2]].find(([a, b]) => clear(x + a - w / 2, y + b - h / 2, x + a + w / 2, y + b + h / 2));

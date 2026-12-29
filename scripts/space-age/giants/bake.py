@@ -6,6 +6,7 @@
 # of cloud has come, and its fine threads. Two grey pictures:   python3 scripts/space-age/giants/bake.py whirls 4096 whirls.webp threads.webp
 # West to east from 180 degrees, north down. Needs numpy, scipy and Pillow.
 import sys
+from multiprocessing import get_context
 import numpy as np
 from PIL import Image
 from scipy.ndimage import map_coordinates
@@ -96,7 +97,6 @@ U = (-north + jets) / cos; V = east  # degrees of longitude and latitude a step
 del north, east
 
 # --- Followed back.
-LAT = np.repeat((la0 / RAD)[:, None], W, 1).astype(np.float32); LON = np.repeat((lo0 / RAD)[None, :], H, 0).astype(np.float32)
 Uw, Vw = np.pad(U, ((1, 1), (2, 2)), mode="wrap").astype(np.float32), np.pad(V, ((1, 1), (2, 2)), mode="wrap").astype(np.float32)
 Uw[0], Uw[-1], Vw[0], Vw[-1] = Uw[1], Uw[-2], Vw[1], Vw[-2]
 
@@ -106,10 +106,16 @@ def wind(lat, lon):
     return map_coordinates(Uw, at, order=1, mode="nearest"), map_coordinates(Vw, at, order=1, mode="nearest")
 
 
-for n in range(steps):
-    u, v = wind(LAT, LON); u, v = wind(LAT - v * dt / 2, LON - u * dt / 2); LAT -= v * dt; LON -= u * dt; np.clip(LAT, -89.9, 89.9, out=LAT)
+# Where the clouds of these latitudes and longitudes (lists, in radians) began.
+def followed(las, los):
+    LAT = np.repeat((las / RAD)[:, None], len(los), 1).astype(np.float32); LON = np.repeat((los / RAD)[None, :], len(las), 0).astype(np.float32)
+    for n in range(steps):
+        u, v = wind(LAT, LON); u, v = wind(LAT - v * dt / 2, LON - u * dt / 2); LAT -= v * dt; LON -= u * dt; np.clip(LAT, -89.9, 89.9, out=LAT)
+    return LAT, LON
+
 
 if which == "whirls":
+    LAT, LON = followed(la0, lo0)
     came = LAT - (la0 / RAD)[:, None]; print("came from", np.percentile(came, [0.1, 1, 50, 99, 99.9]).round(1))
     Q = ball(LAT * RAD, LON * RAD).astype(np.float32)
     threads = noise(np.stack([LAT * 1.0, Q[..., 0] * 1.5, Q[..., 1] * 1.5 + 9], -1)) * 0.5 + noise(np.stack([LAT * 2.9, Q[..., 0] * 3 + 4, Q[..., 1] * 3], -1)) * 0.5 + clouds(Q * np.array([26, 26, 60], np.float32) + 3, 4) * 0.34
@@ -120,32 +126,39 @@ if which == "whirls":
 keys = np.array(KEYS, float); fine = np.linspace(-90, 90, 3601)
 from scipy.interpolate import PchipInterpolator
 table = PchipInterpolator(keys[:, 0], (keys[:, 1:] / 255) ** 2.2)(fine)
-Q = ball(LAT * RAD, LON * RAD).astype(np.float32); waves = clouds(Q * np.array([3, 3, 9], np.float32), 3)
-where = LAT + waves * (2.2 if which == "jupiter" else 1.0); index = np.clip((where + 90) * 20, 0, 3600)
-colour = np.stack([np.interp(index, np.arange(3601), table[:, k]) for k in range(3)], -1).astype(np.float32)
-threads = noise(np.stack([where * (1.1 if which == "jupiter" else 0.9), Q[..., 0] * 1.5, Q[..., 1] * 1.5 + 9], -1)) * 0.6 + noise(np.stack([where * 3.1, Q[..., 0] * 3 + 4, Q[..., 1] * 3], -1)) * 0.4
-grain = clouds(Q * np.array([26, 26, 60], np.float32) + 3, 4)
-if which == "jupiter":
-    colour *= (1 + 0.34 * threads + 0.34 * grain)[..., None]
-    warm = clouds(Q * np.array([5, 5, 16], np.float32) + 21, 3)[..., None]; colour *= 1 + warm * np.array([0.10, -0.06, -0.28])
-    lat, lon = np.repeat((la0 / RAD)[:, None], W, 1), np.repeat((lo0 / RAD)[None, :], H, 0)
 
-    def laid(at_lat, at_lon, wide, tall, tint, much, edge=0.35):
-        global colour
-        d = (lon - at_lon + 180) % 360 - 180; r = np.sqrt((d / wide) ** 2 + ((lat - at_lat) / tall) ** 2); r = r + 0.10 * clouds(ball(lat * RAD, lon * RAD) * 22 + at_lon, 3); k = np.clip((1 - r) / edge, 0, 1); k = (k * k * (3 - 2 * k) * much)[..., None]
-        colour = colour * (1 - k) + (np.array(tint) / 255) ** 2.2 * (1 + 0.5 * grain[..., None]) * k; return r
-    # The great red spot in its pale hollow, wound up inside; the white ovals; the dark barges; the grey-blue feet of the plumes.
-    laid(-22.3, -68, 11.8, 7.6, (232, 218, 196), 0.85, 0.3); r = laid(-22, -68, 8.2, 5.2, (188, 112, 82), 0.95, 0.28)
-    d = (lon + 68 + 180) % 360 - 180; turn = np.arctan2((lat + 22) / 5.2, d / 8.2); inside = np.clip(1 - r, 0, 1); colour *= (1 + 0.16 * np.sin(2 * turn + 13 * r + 2.5 * grain) * np.clip(inside * 4, 0, 1) * (r < 1))[..., None]
-    laid(-22, -68, 3.4, 1.9, (166, 88, 64), 0.6, 0.8)
-    for n, at in enumerate((-160, -138, -112, -84, 20, 44, 71)): laid(-33.5 + 0.6 * np.sin(n * 2.4), at, 2.5 + 0.4 * (n % 3), 1.8, (238, 230, 214), 0.85, 0.5)
-    for n, at in enumerate((-20, 5, 118, 150)): laid(14.5 + 0.5 * (n % 2), at, 3.0, 1.1, (104, 62, 42), 0.75, 0.6)
-    foot = np.clip(np.sin(13 * LON * RAD + 1.1 * np.sin(3 * LON * RAD + 1) + 0.8 * np.sin(5 * LON * RAD)) * 1.4 - 0.35, 0, 1) * np.exp(-((where - 6.2) / 1.5) ** 2) * 0.8
-    colour = colour * (1 - foot[..., None]) + (np.array((118, 124, 136)) / 255) ** 2.2 * foot[..., None]
-else:
-    colour *= (1 + 0.22 * threads + 0.04 * grain)[..., None]
-    # The far north is a little bluer and grey, and its six-sided wind is dark inside.
-    k = np.clip((LAT - 58) / 25, 0, 1)[..., None] * 0.3; colour = colour * (1 - k) + colour * np.array([0.90, 0.95, 1.10]) * k
-    lat, lon = np.repeat(la0 / RAD, W).reshape(H, W), np.repeat((lo0 / RAD)[None, :], H, 0); edge = 77.3 + 0.75 * np.cos(6 * lon * RAD); dark = np.clip((lat - edge) / 0.8, 0, 1)[..., None]; colour *= 1 - dark * np.array([0.16, 0.14, 0.20])
 
-Image.fromarray((np.clip(colour, 0, 1) ** (1 / 2.2) * 255 + 0.5).astype(np.uint8)).save(out, quality=88, method=6)
+# It is painted in strips, each at twice the size and then made half as large, or the edges between two colours would go in small steps.
+def painted(rows):
+    H, W = len(rows) * 2, len(lo0) * 2; la0 = (0.5 - (np.arange(rows[0] * 2, rows[0] * 2 + H) + 0.5) / (W // 2)) * np.pi; los = ((np.arange(W) + 0.5) / W - 0.5) * 2 * np.pi; LAT, LON = followed(la0, los)
+    Q = ball(LAT * RAD, LON * RAD).astype(np.float32); waves = clouds(Q * np.array([3, 3, 9], np.float32), 3)
+    where = LAT + waves * (2.2 if which == "jupiter" else 1.0); index = np.clip((where + 90) * 20, 0, 3600)
+    colour = np.stack([np.interp(index, np.arange(3601), table[:, k]) for k in range(3)], -1).astype(np.float32)
+    threads = noise(np.stack([where * (1.1 if which == "jupiter" else 0.9), Q[..., 0] * 1.5, Q[..., 1] * 1.5 + 9], -1)) * 0.6 + noise(np.stack([where * 3.1, Q[..., 0] * 3 + 4, Q[..., 1] * 3], -1)) * 0.4
+    grain = clouds(Q * np.array([26, 26, 60], np.float32) + 3, 4)
+    if which == "jupiter":
+        colour *= (1 + 0.34 * threads + 0.34 * grain)[..., None]
+        warm = clouds(Q * np.array([5, 5, 16], np.float32) + 21, 3)[..., None]; colour *= 1 + warm * np.array([0.10, -0.06, -0.28])
+        lat, lon = np.repeat((la0 / RAD)[:, None], W, 1), np.repeat((los / RAD)[None, :], H, 0)
+
+        def laid(at_lat, at_lon, wide, tall, tint, much, edge=0.35):
+            nonlocal colour
+            d = (lon - at_lon + 180) % 360 - 180; r = np.sqrt((d / wide) ** 2 + ((lat - at_lat) / tall) ** 2); r = r + 0.10 * clouds(ball(lat * RAD, lon * RAD) * 22 + at_lon, 3); k = np.clip((1 - r) / edge, 0, 1); k = (k * k * (3 - 2 * k) * much)[..., None]
+            colour = colour * (1 - k) + (np.array(tint) / 255) ** 2.2 * (1 + 0.5 * grain[..., None]) * k; return r
+        # The great red spot in its pale hollow, wound up inside; the white ovals; the dark barges; the grey-blue feet of the plumes.
+        laid(-22.3, -68, 11.8, 7.6, (232, 218, 196), 0.85, 0.3); r = laid(-22, -68, 8.2, 5.2, (188, 112, 82), 0.95, 0.28)
+        d = (lon + 68 + 180) % 360 - 180; turn = np.arctan2((lat + 22) / 5.2, d / 8.2); inside = np.clip(1 - r, 0, 1); colour *= (1 + 0.16 * np.sin(2 * turn + 13 * r + 2.5 * grain) * np.clip(inside * 4, 0, 1) * (r < 1))[..., None]
+        laid(-22, -68, 3.4, 1.9, (166, 88, 64), 0.6, 0.8)
+        for n, at in enumerate((-160, -138, -112, -84, 20, 44, 71)): laid(-33.5 + 0.6 * np.sin(n * 2.4), at, 2.5 + 0.4 * (n % 3), 1.8, (238, 230, 214), 0.85, 0.5)
+        for n, at in enumerate((-20, 5, 118, 150)): laid(14.5 + 0.5 * (n % 2), at, 3.0, 1.1, (104, 62, 42), 0.75, 0.6)
+        foot = np.clip(np.sin(13 * LON * RAD + 1.1 * np.sin(3 * LON * RAD + 1) + 0.8 * np.sin(5 * LON * RAD)) * 1.4 - 0.35, 0, 1) * np.exp(-((where - 6.2) / 1.5) ** 2) * 0.8
+        colour = colour * (1 - foot[..., None]) + (np.array((118, 124, 136)) / 255) ** 2.2 * foot[..., None]
+    else:
+        colour *= (1 + 0.22 * threads + 0.04 * grain)[..., None]
+        # The far north is a little bluer and grey, and its six-sided wind is dark inside.
+        k = np.clip((LAT - 58) / 25, 0, 1)[..., None] * 0.3; colour = colour * (1 - k) + colour * np.array([0.90, 0.95, 1.10]) * k
+        lat, lon = np.repeat(la0 / RAD, W).reshape(H, W), np.repeat((los / RAD)[None, :], H, 0); edge = 77.3 + 0.75 * np.cos(6 * lon * RAD); dark = np.clip((lat - edge) / 0.8, 0, 1)[..., None]; colour *= 1 - dark * np.array([0.16, 0.14, 0.20])
+    colour = np.clip(colour, 0, 1).reshape(H // 2, 2, W // 2, 2, 3).mean((1, 3)); return (colour ** (1 / 2.2) * 255 + 0.5).astype(np.uint8)
+
+
+with get_context("fork").Pool() as hands: Image.fromarray(np.concatenate(hands.map(painted, [np.arange(k, min(H, k + 64)) for k in range(0, H, 64)], 1))).save(out, quality=88, method=6)

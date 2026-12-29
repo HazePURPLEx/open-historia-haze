@@ -65,7 +65,7 @@
 .ft-legend svg { margin-right: .5rem; vertical-align: middle; }
 .ft-legend i { background: #4a4f55; border: 2px solid var(--gone); border-radius: 99px; display: inline-block; height: 10px; margin-right: .5rem; vertical-align: -2px; width: 10px; }
 /* (Clear of the game menu's button, in the corner.) */
-@media (min-width: 901px) { .ohc-screen.ft-screen { left: 4.1rem; } }
+@media (min-width: 901px) { .ohc-screen.ft-screen { left: calc(4.1rem + var(--moved-x, 0px)); } }
 @media (max-width: 900px) {
   .ft-body { display: block; overflow-y: auto; }
   .ft-scroll { grid-template-columns: minmax(0, 1fr); overflow: visible; padding: .9rem .8rem 0; }
