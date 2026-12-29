@@ -5,13 +5,12 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { COUNTRIES_WITH_A_CAST, castOf } from "./inPower/index.js";
 import { WOMEN } from "./inPower/people.js";
-import { keptOut, livesHere, notThatLeader, settleLeaders, trulyLives } from "./inPower/leaders.js";
+import { livesHere, notThatLeader, settleLeaders, trulyLives } from "./inPower/leaders.js";
 import { withPerson } from "./circle.js";
 import { canEditLook, lookFor } from "./lookAlone.js";
 import { BRITISH_DAYS } from "./laterBritain.js";
 import { LATER_VOTES } from "./votesLater.js";
 import { syncPeople } from "./people.js";
-import { webGate } from "./theWeb.js";
 import { photosFrom, portraitIn } from "./personPhotos.js";
 import { drawable, hereNow } from "./sceneMoves.js";
 import { FIXED_RULES } from "./sceneRules.js";
@@ -42,23 +41,11 @@ test("who is one, with a card: only the card's mark says, never the name", () =>
   // Added by hand: somebody else, for good. One who is the leader stays the leader.
   const own = { politicalActors, circle: notThatLeader({ people: [{ id: "f", name: "Theresa May" }, { id: "a", name: "David Cameron", leader: "gb-cameron" }] }, "Theresa May") };
   assert.equal(trulyLives(settleLeaders(own), "Theresa May"), null); assert.equal(trulyLives({ circle: notThatLeader(own.circle, "David Cameron") }, "David Cameron").id, "gb-cameron");
+  assert.deepEqual(drawable(["Theresa May", "David Cameron"], livesHere(own)), ["Theresa May"]); assert.equal(livesHere(null, "David Cameron")("david cameron"), null, "whoever he plays is his own");
   // It is kept by the card, and no line or form can put it on or take it off.
   const kept = withPerson({ people: [{ id: "a", name: "David Cameron", leader: "gb-cameron" }] }, { id: "a", name: "Dave Smith", leader: "" }); assert.deepEqual([kept.people[0].name, kept.people[0].leader], ["Dave Smith", "gb-cameron"]);
   assert.equal(withPerson({ people: [] }, { name: "Mara Finch", leader: "gb-cameron" }).people[0].leader, undefined);
   assert.equal(syncPeople({ politicalActors, circle: { people: [{ id: "a", name: "Theresa May" }] } }).circle.people[0].leader, "gb-may", "as a game is read and written, so a card from before has it too");
-});
-test("a leader's name keeps anybody out of what is intimate: added by hand, marked, renamed or played", () => {
-  const politicalActors = { byPolity: { Canada: { leader: { name: "Justin Trudeau" } } } }, born = "1980-01-01", add = (name) => ({ politicalActors, character: { born }, circle: notThatLeader({ people: [{ id: "f", name, born, grown: "adult" }] }, name) });
-  for (const name of ["Theresa May", "David Cameron", "Mr David Cameron", "Justin Trudeau"]) {
-    const world = settleLeaders(add(name)), lives = livesHere(world);
-    assert.equal(trulyLives(world, name), null, "somebody else, for everything ordinary"); assert.ok(keptOut(world, name), name);
-    assert.deepEqual(drawable([name, "Mara Finch"], lives), ["Mara Finch"]); assert.deepEqual(hereNow({ you: "Rory Vale", names: [name], lives }).her, [{ away: true }]);
-    assert.equal(hereNow({ you: name, names: ["Mara Finch"], lives }).him, null, "nor whoever is played");
-    assert.match(webGate(world, name, { date: "2016-03-04" }).problem, /can't be on your web/);
-  }
-  const renamed = { politicalActors, circle: { people: [{ id: "a", name: "Dave Smith", leader: "gb-cameron" }] } }; assert.ok(keptOut(renamed, "Dave Smith"));
-  assert.equal(keptOut(add("Mark Phillips"), "Mark Phillips"), null, "a name of somebody who holds no office here"); assert.equal(keptOut(add("Mara Finch"), "Mara Finch"), null);
-  for (const [path, what] of [["../Game/GameUI/scene.jsx", /busy === "end" \|\| lives\(player\)/], ["../Game/GameUI/night/Ending.jsx", /\[player, \.\.\.names\]\.some\(livesHere\(before\)\)/], ["./lust.js", /keptOut\(world, card\?\.name \|\| name\)/]]) assert.match(read(path), what, path);
 });
 test("a portrait is a face and everyday clothes, always dressed", () => {
   assert.ok(PORTRAIT_SHAPES.every((s) => s.group === "Face" || ["height", "weight"].includes(s.key)));

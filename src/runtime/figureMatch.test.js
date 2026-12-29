@@ -28,9 +28,9 @@ test("his own card is the one that changes; a woman's never", () => {
 test("where he has made nobody of himself he stands in a scene as he begins in the editor, and what he has made comes first", () => {
   const world = { character: { ...him, born: "1990-01-01" } }, ageOf = looksHere(world, "Nat Bryce", "2016-01-01"), said = himAsSaid(world.character, "Nat Bryce", "2016-01-01"), as = ({ shape, look }) => ({ shape, look });
   assert.equal(said.look.hair, "none"); assert.equal(said.look.skin, "olive"); assert.equal(said.shape.height, 205, "as tall as the maker goes");
-  assert.deepEqual(as(hereNow({ lives: () => null, you: "Nat Bryce", ageOf }).him), JSON.parse(JSON.stringify(said))); assert.deepEqual(as(playedBy({ play: () => ({ people: {} }) }, { you: "Nat Bryce", ageOf }).people.him), said);
+  assert.deepEqual(as(hereNow({ you: "Nat Bryce", ageOf }).him), JSON.parse(JSON.stringify(said))); assert.deepEqual(as(playedBy({ play: () => ({ people: {} }) }, { you: "Nat Bryce", ageOf }).people.him), said);
   const made = [{ id: "p", name: "Nat", what: JSON.stringify({ who: "him", npc: "Nat Bryce", shape: { height: 170 }, look: { hair: "curly" } }) }];
-  assert.equal(hereNow({ lives: () => null, made, you: "Nat Bryce", ageOf }).him.shape.height, 170); assert.deepEqual(hereNow({ lives: () => null, you: "Nat Bryce" }).him.look, {}, "nobody asked: as it was");
+  assert.equal(hereNow({ made, you: "Nat Bryce", ageOf }).him.shape.height, 170); assert.deepEqual(hereNow({ you: "Nat Bryce" }).him.look, {}, "nobody asked: as it was");
   assert.equal(looksHere({}, "Nat Bryce", "2016-01-01").him(), null);
 });
 
@@ -54,7 +54,7 @@ test("the beard he chose stands on the head he has, and goes when he is clean-sh
 
 test("he is seen in what he has on, everywhere; clothes he picked in the maker stay till he changes in his game", () => {
   const on = (piece, colour) => ({ ...him, possessions: [{ id: "a", name: "a", category: "Wardrobe", slot: "top", wearing: true, looks: { piece, colour } }] }), date = "2016-01-01", you = "Rowan Vale";
-  const seen = (character, made = []) => hereNow({ lives: () => null, made, you, ageOf: looksHere({ character }, you, date) }).him.look;
+  const seen = (character, made = []) => hereNow({ made, you, ageOf: looksHere({ character }, you, date) }).him.look;
   assert.deepEqual([seen(on("jumper", "navy")).wear.top, seen(on("jumper", "navy")).colours.top], ["jumper", "navy"]);
   const saved = (worn) => [{ id: "a", what: JSON.stringify({ who: "him", npc: you, shape: {}, look: { wear: { top: "tee" } }, ...(worn ? { worn } : {}) }) }], { mark } = looksHere({ character: on("jumper", "navy") }, you, date).on;
   assert.equal(seen(on("jumper", "navy"), saved()).wear.top, "jumper", "saved before there was a mark");

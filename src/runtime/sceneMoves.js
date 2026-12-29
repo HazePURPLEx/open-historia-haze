@@ -72,8 +72,8 @@ export const playedBy = (move, { made = [], you = "", names = [], ageOf = null }
 // Whom the pictures of the scene screen may show, and the scene maker opened from it: everybody but a real leader (`lives`: inPower/leaders.js livesHere), who is in ordinary scenes only (SceneMaker/js/page/ordinary.js).
 export const drawable = (names, lives) => (Array.isArray(names) ? names : []).filter((name) => !lives(name));
 // Whoever is in the scene, for the scene maker to begin with: { him, her: [...] }, each with their name, who they are in his game, and how they look.
-export const hereNow = ({ made = [], you: called = "", names: all = [], ageOf = null, lives } = {}) => {
-  const names = drawable(all, lives), you = drawable(called ? [called] : [], lives)[0] || "";
+export const hereNow = ({ made = [], you = "", names: all = [], ageOf = null, lives } = {}) => {
+  const names = drawable(all, lives);
   const card = (name, who) => { for (const one of Array.isArray(made) ? made : []) { let what = null; try { what = typeof one?.what === "string" ? JSON.parse(one.what) : one?.what; } catch { continue; } if (what?.who === who && fold(what.npc) && fold(what.npc) === fold(name)) return { id: one.id, name: clean(one.name, 60) }; } return null; };
   const one = (name, who, look) => { const saved = card(name, who); return JSON.parse(JSON.stringify({ name: saved?.name || clean(name, 60), npc: clean(name, 80), ...(saved?.id ? { id: saved.id } : {}), shape: look?.shape || {}, look: look?.look || {} })); };
   const looks = looksOf(made, names, null, ageOf); return { him: clean(you) ? one(you, "him", hisLook(made, you, null, ageOf)) : null, her: all.length && !names.length ? [{ away: true }] : looks.map((look, at) => one(names[at], "her", look)) };

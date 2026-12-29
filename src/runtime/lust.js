@@ -17,7 +17,7 @@ import { normalizeBedroom, whereOf } from "./bedroom.js";
 import { findPerson, normalizeCircle } from "./circle.js";
 import { addGameDays as addDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { HER_OWN, actsOfNightIn, foldName, normalizeHousehold, togetherWith } from "./household.js";
-import { keptOut } from "./inPower/leaders.js";
+import { trulyLives } from "./inPower/leaders.js";
 import { MIRROR_FORMS } from "./mirrorsRecords.js";
 import { sceneGate } from "./sceneGate.js";
 
@@ -98,7 +98,7 @@ export const withFormOnNight = (world, scene) => (scene?.id && MIRROR_FORMS.incl
   ? { ...world, household: { ...world.household, log: { ...world.household.log, nights: world.household.log.nights.map((night) => (night.sceneId === scene.id ? { ...night, form: formOfNight(world, scene) } : night)) } } } : world);
 
 // Whoever has died, left him or is against him wants nothing of him, whatever the log has of her; nor anybody who truly lives.
-const wantsNothing = (world, h, card, name) => keptOut(world, card?.name || name) || card?.status === "dead" || card?.stage === "ex" || card?.standing === "hostile" || [...h.brides, ...h.girlfriends, ...h.lovers].some((one) => one.died && same(one.name, name));
+const wantsNothing = (world, h, card, name) => trulyLives(world, card?.name || name) || card?.status === "dead" || card?.stage === "ex" || card?.standing === "hostile" || [...h.brides, ...h.girlfriends, ...h.lovers].some((one) => one.died && same(one.name, name));
 
 // --- For the AI ---------------------------------------------------------------------------------------------------------------------------------
 // How good it is for her is something the two of them can talk about ("a intemacy thing between partners they can discuss", HazePURPLEx, 2026-12-27): told of

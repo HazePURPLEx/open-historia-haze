@@ -27,7 +27,7 @@
 import { findPerson, normalizeCircle, withPerson } from "./circle.js";
 import { isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
-import { keptOut } from "./inPower/leaders.js";
+import { trulyLives } from "./inPower/leaders.js";
 import { cityLike, placeNamed, placeWithin, tableProvince } from "./regions/provinces.js";
 import { countryNamed } from "./regions/whereSaid.js";
 import { sceneGate } from "./sceneGate.js";
@@ -143,7 +143,7 @@ export const introducedBy = (world, id) => womenOf(world).filter((one) => one.by
 // Who may be there: grown, nobody of his family, and nobody who truly lives (docs/agents/fate-content.md). Asked when she is put there and at
 // every step after it. { ok, problem, needsAge }, as sceneGate gives it.
 export const webGate = (world, name, { date = "" } = {}) => {
-  const lives = keptOut(world, name);
+  const lives = trulyLives(world, name);
   return lives ? { ok: false, problem: `${lives.name} can't be on your web.`, needsAge: [] } : sceneGate(world, [name], { date });
 };
 

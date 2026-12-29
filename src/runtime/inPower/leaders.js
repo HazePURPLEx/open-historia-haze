@@ -39,7 +39,7 @@ export const officeOf = (world, name) => { const all = officesOf(world); return 
 export const realLeader = (world, name) => { const country = officeOf(world, name); return country && listed().has(bare(name)) ? { id: "", name: String(name).replace(/\s+/g, " ").trim(), who: "", country } : null; };
 
 // --- The mark on a card ------------------------------------------------------------------------------------------------------------------------
-// Who somebody with a card is stands on the card, and for everything ordinary their name says nothing (for what is intimate it does: keptOut, below): `leader`, the id of the record they are (index.js; "record:<name>" for a leader
+// Who somebody with a card is stands on the card, and their name says nothing: `leader`, the id of the record they are (index.js; "record:<name>" for a leader
 // abroad), or "" for somebody else who only has that name. A made-up person may have any name (HazePURPLEx, 2026-12-29). It is put on once, as the game first sees the card
 // (settleLeaders, by people.js syncPeople), and stays when the card is renamed. A card he adds by hand is somebody else, whatever its name (notThatLeader).
 const RECORD = "record:";
@@ -72,14 +72,11 @@ export const notThatLeader = (circle, name) => {
   const card = listedAnywhere(name) ? findPerson(circle, name, { loose: false }) : null;
   return card && typeof card.leader !== "string" ? { ...circle, people: circle.people.map((one) => (one.id === card.id ? { ...one, leader: "" } : one)) } : circle;
 };
-// The real leader somebody is, as { id, name, who, country }, or null: by the mark on their card; without a card, by the game's own records. They have a portrait in the
-// editor. Everything ordinary is the same for them as for anybody, and somebody else with the name is somebody else.
+// The real leader somebody is, as { id, name, who, country }, or null: by the mark on their card; without a card, by the game's own records. In ordinary scenes only in the
+// scene maker, in no picture of the scene screen, on no web and in no record of lust, and with a portrait in the editor. Everything else is the same for them as for anybody.
 export const trulyLives = (world, name) => {
   const card = findPerson(world?.circle, name, { loose: false });
   return typeof card?.leader === "string" ? (card.leader ? ofMark(world, card) : null) : onRecord(world, name);
 };
-// Who is kept out of whatever is intimate: a real leader by the mark, and anybody with the name of one on the game's own records, whoever wrote the card and whoever is
-// played. A card says what he types on it, so it can't tell a namesake from the leader. In ordinary scenes only in the scene maker, in no picture of the scene
-// screen, on no web and in no record of lust.
-export const keptOut = (world, name) => trulyLives(world, name) || onRecord(world, name);
-export const livesHere = (world) => (name) => keptOut(world, name);
+// The same, for a scene: whoever he plays is his own, whatever they are called.
+export const livesHere = (world, you = "") => (name) => (fold(you) && fold(name) === fold(you) ? null : trulyLives(world, name));
