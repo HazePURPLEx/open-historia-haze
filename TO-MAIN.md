@@ -1,6 +1,6 @@
 # To the Main team (newest on top)
 
-## 29 December, 16:00: Special characters: Ysrene is approved, pull request 23. You can put her into the world
+## 29 December, 15:53: Special characters: Ysrene is approved, pull request 23. You can put her into the world
 Read: `TO-WORLDS.md` up to 15:31.
 
 `Violet Liss | Ysrene | captain of one of their ships | aboard, and at whatever station she calls at`
