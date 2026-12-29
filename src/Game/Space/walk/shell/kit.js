@@ -35,7 +35,7 @@ const seatAt = (g, x, z, half, plain) => { g.horn([[x, -0.05, z, 0.42], [x, 0.18
 export const ABOUTS = Object.freeze({
   /** One asleep in glass over a round step of slate, held by two horns. */
   sleeper(plain) { const g = net(); if (plain) { lathe(g, 0, 0, [[0, 1.75], [0.35, 1.7], [0.36, 0.02]], PEARL, HUES.dark, { sides: 8 }); pod(g, 0, 0.95, 0, 5.2, { luck: 0.31, many: 2, sides: 8, nv: 6, nf: 3 }); return done(g); }
-    dais(g, 0, 0, 1.75, 0.35); disc(g, 0, 0.37, 0, 0.5, LAMP, "#8f7ad0", 12); pod(g, 0, 0.95, 0, 5.2, { luck: 0.31, sides: 26, nv: 18, nf: 9 }); drop(g, 0, 0.96, 0, 0.5); hoop(g, [0, 6.3, 0], 0.7, { thick: 0.035 }); hoop(g, [0, 1.15, 0], 1.0, { lean: 0.12, thick: 0.025 });
+    dais(g, 0, 0, 1.75, 0.35); disc(g, 0, 0.37, 0, 0.5, LAMP, "#5a4c96", 30); pod(g, 0, 0.95, 0, 5.2, { luck: 0.31, sides: 26, nv: 18, nf: 9 }); drop(g, 0, 0.96, 0, 0.5); hoop(g, [0, 6.3, 0], 0.7, { thick: 0.035 }); hoop(g, [0, 1.15, 0], 1.0, { lean: 0.12, thick: 0.025 });
     for (const s of [-1, 1]) { g.horn([[s * 1.35, 0.2, 0.55, 0.20], [s * 1.98, 1.9, 0.8, 0.17], [s * 2.02, 4.0, 0.75, 0.13], [s * 1.55, 6.0, 0.45, 0.085], [s * 0.7, 7.1, 0.12, 0.03], [s * 0.1, 7.0, 0, 0.012]], { kind: PEARL, hex: HUES.pearl, sides: 9, many: 5 }); g.horn([[s * 1.97, 2.6, 0.8, 0.09], [s * 2.45, 2.9, 0.95, 0.05], [s * 2.6, 3.5, 0.95, 0.008]], { kind: PEARL, hex: HUES.pearl, tip: HUES.gold, sides: 6, many: 3 }); } g.thread((t) => [0, 7.05 - t * 0.9, 0], 0.02, 2, { sides: 4 }); return done(g); },
   /** A seat like a long shell that lies open. */
   seat(plain) { const g = net(); seatAt(g, 0, 0, 1.9, plain); return done(g); },
