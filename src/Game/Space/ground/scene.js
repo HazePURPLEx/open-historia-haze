@@ -14,11 +14,11 @@ import { flagOn } from "./flag.js";
 import { DOMED, DUG } from "./kinds.js";
 import { treesOnGreen } from "./greenTown.js";
 import { isGreen, quartersOf } from "./houses.js";
-import { coldOf, domeOf, EDGE, hash, heightOn, landNet, MIDDLE, mix, PAD, seaOf, SIZE, step, tallOf, treeNow, treeSpots } from "./land.js";
+import { domeOf, EDGE, hash, heightOn, landNet, MIDDLE, mix, PAD, seaOf, SIZE, step, tallOf, treeNow, treeSpots } from "./land.js";
 import { laidOut } from "./laidOut.js";
 import { markShape } from "./marks.js";
 import { SHORES } from "./novaLand.js";
-import { iceAt, iceLeft, LOOKS } from "./near.js";
+import { coldAt, iceAt, iceLeft, LOOKS } from "./near.js";
 import { NOISE, REACH, spotRows, WIDE } from "./numbers.js";
 import { claysOf, pavingOf } from "../human/tones.js";
 import { soilOf } from "./soils.js";
@@ -172,7 +172,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     for (const one of shown.plots) if (one.what === "park" && built.get(one.at)?.up) { const mid = spotOf(one.at); for (const [x, z, r] of parkTrees(one.at)) put(mid.x + x * SIZE, PAD + r * SIZE * 0.8, mid.z + z * SIZE, r * SIZE, r * SIZE * 1.1, hash(one.at, Math.round(x * 90), 4), hash(one.at, Math.round(z * 90), 5)); }
     woods.count = n; woods.instanceMatrix.needsUpdate = true; woods.instanceColor.needsUpdate = true;
   };
-  const strew = () => { const sea = seaOf(bars), left = iceLeft(coldOf(bars)), taken = new Set(shown.plots.map((one) => one.at)); let n = 0; for (const one of rocks) { if (one.ground < sea - 0.05 || one.ice * left > 0.4 || one.luck < bars.life * 0.7 || taken.has(plotNear(one.x - MIDDLE.x, one.y - MIDDLE.y, SIZE))) continue; matrix.compose(where.set(one.x, one.ground + one.r * 0.15, one.y), turn.setFromAxisAngle(UP, one.turn), big.set(one.r * one.wide, one.r * 0.75, one.r)); stones.setMatrixAt(n, matrix); n += 1; } stones.count = n; stones.instanceMatrix.needsUpdate = true; };
+  const strew = () => { const sea = seaOf(bars), left = iceLeft(coldAt(place, bars)), taken = new Set(shown.plots.map((one) => one.at)); let n = 0; for (const one of rocks) { if (one.ground < sea - 0.05 || one.ice * left > 0.4 || one.luck < bars.life * 0.7 || taken.has(plotNear(one.x - MIDDLE.x, one.y - MIDDLE.y, SIZE))) continue; matrix.compose(where.set(one.x, one.ground + one.r * 0.15, one.y), turn.setFromAxisAngle(UP, one.turn), big.set(one.r * one.wide, one.r * 0.75, one.r)); stones.setMatrixAt(n, matrix); n += 1; } stones.count = n; stones.instanceMatrix.needsUpdate = true; };
   const glaze = () => {
     const left = domeOf(bars); let n = 0; if (left > 0.01) for (const one of shown.plots) { const it = built.get(one.at); if (!DOMED.includes(one.what) || !it) continue; const mid = spotOf(one.at), k = left * it.size; if (k < 0.02) continue; matrix.compose(where.set(mid.x, PAD - 0.01, mid.z), turn.identity(), big.set(SIZE * 0.8, SIZE * 0.66 * k, SIZE * 0.8)); glass.setMatrixAt(n, matrix); n += 1; }
     glass.count = n; glass.instanceMatrix.needsUpdate = true;
@@ -210,7 +210,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     if (HAZY[place]) { const [, g, b] = HAZY[place]; for (const it of [u.sky, u.haze, u.sun]) it.value.multiply(new Color(1, mix(1, g, airy), mix(1, b, airy))); }
     // (A world with a theme of its own has that sky here too: its light, its shadows and its haze are in its colours, as bright as any.)
     const air = themeOf(place, bars)?.sky; if (air) for (const [to, from] of [[u.sky.value, air.high], [u.haze.value, air.low]]) { const own = new Color(...[1, 3, 5].map((at) => parseInt(from.slice(at, at + 2), 16) / 255)), light = (c) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11; to.lerp(own.multiplyScalar(light(to) / Math.max(0.05, light(own))), 0.8 * bars.air); }
-    u.thick.value.x = mix(0.3, 0.42, bars.air); u.sea.value = seaOf(bars); u.cold.value = coldOf(bars); u.wet.value = bars.water; u.life.value = bars.life; u.thin.value = bars.air; u.overcast.value = step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water);
+    u.thick.value.x = mix(0.3, 0.42, bars.air); u.sea.value = seaOf(bars); u.cold.value = coldAt(place, bars); u.wet.value = bars.water; u.life.value = bars.life; u.thin.value = bars.air; u.overcast.value = step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water);
     sun.color.copy(u.sun.value); dome.color.copy(u.sky.value).multiplyScalar(0.34); dome.groundColor.copy(u.sky.value).multiplyScalar(0.034); fill.color.setRGB(0.06, 0.045, 0.035); scene.background = u.haze.value; water.visible = u.sea.value > -4; water.position.y = u.sea.value;
   };
   const draw = (fresh = false) => { paint(); build(fresh); dig(); plant(); strew(); glaze(); mark(); fly(); renderer.shadowMap.needsUpdate = true; changed = true; };

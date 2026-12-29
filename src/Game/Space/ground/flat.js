@@ -1,8 +1,8 @@
 /*! Open Historia — the ground of a colony from straight above © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The same land, sea and woods as the 3D one, worked out in plain sums and laid on a picture in a few flat tones, for a machine without 3D and for
 // anybody who would rather build on a plan. GroundFlat.jsx puts the plots on it. Pure: gives the points, and draws nothing itself.
-import { coldOf, heightOn, MIDDLE, mix, seaOf, SIZE, step, treeNow } from "./land.js";
-import { iceLeft } from "./near.js";
+import { heightOn, MIDDLE, mix, seaOf, SIZE, step, treeNow } from "./land.js";
+import { coldAt, iceLeft } from "./near.js";
 import { soilOf } from "./soils.js";
 
 // What the picture shows, in the land's own measure.
@@ -12,7 +12,7 @@ const in3 = (v, n) => Math.round(v * n) / n;
 
 /** Uint8 rgba, `w` by `h`. `net`: landNet's; `ice(x, y)`: where ice lies by itself, 0 to 1 (near.js). In steps, as a map is: no tone runs into the next. */
 export const flatPicture = (net, bars, place, w = 768, h = 584, ice = null, home = "") => {
-  const out = new Uint8ClampedArray(w * h * 4), soil = Object.fromEntries(Object.entries(soilOf(place, home)).filter(([, v]) => typeof v === "string").map(([key, hex]) => [key, rgb(hex)])), sea = seaOf(bars), cold = coldOf(bars), dx = FLAT.w / w, dy = FLAT.h / h, OFF = Math.max(1, Math.round(w / 130)), last = [], left = ice ? iceLeft(cold) : 0;
+  const out = new Uint8ClampedArray(w * h * 4), soil = Object.fromEntries(Object.entries(soilOf(place, home)).filter(([, v]) => typeof v === "string").map(([key, hex]) => [key, rgb(hex)])), sea = seaOf(bars), cold = coldAt(place, bars), dx = FLAT.w / w, dy = FLAT.h / h, OFF = Math.max(1, Math.round(w / 130)), last = [], left = ice ? iceLeft(cold) : 0;
   for (let j = -OFF; j < h; j += 1) {
     const row = new Float32Array(w + OFF); for (let i = 0; i < row.length; i += 1) row[i] = heightOn(net, FLAT.x + (i + 0.5) * dx, FLAT.y + (j + 0.5) * dy);
     const above = last.length < OFF ? row : last.shift(); if (j >= 0) for (let i = 0; i < w; i += 1) {
