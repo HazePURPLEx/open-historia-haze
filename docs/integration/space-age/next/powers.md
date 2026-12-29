@@ -23,14 +23,14 @@ A power switched off does nothing up there. Before this, using Teleportation "to
 
 | Rule | Usual | Deleted |
 |---|---|---|
-| `fp-been` | only to worlds he has stood on, and the Earth | to any world |
-| `fp-ship` | his own ship stays where it is | it comes with him |
-| `fp-loads` | police still take banned loads behind another face | they don't look |
-| `fp-police` | police look 2 times less often with luck | never |
-| `fp-liked`, `fp-liked-low` | 5 of 100, or 2 with the power set lower | nothing |
-| `fp-liked-years` | 5 years, once at a time | for good |
-| `fp-skill` | counts as skill 100 | he doesn't count |
-| `fp-lead` | 15% more harm, unless an admiral does better | nothing |
+| `h-been` | only to worlds he has stood on, and the Earth | to any world |
+| `h-ship` | his own ship stays where it is | it comes with him |
+| `h-loads` | police still take banned loads behind another face | they don't look |
+| `h-police` | police look 2 times less often with luck | never |
+| `h-liked`, `h-liked-low` | 5 of 100, or 2 with the power set lower | nothing |
+| `h-liked-years` | 5 years, once at a time | for good |
+| `h-skill` | counts as skill 100 | he doesn't count |
+| `h-lead` | 15% more harm, unless an admiral does better | nothing |
 
 A station that doesn't let him in doesn't by teleport either (New Face changes that).
 

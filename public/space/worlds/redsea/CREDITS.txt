@@ -1,0 +1,9 @@
+Alpha Centauri IV of Open Historia
+
+base.webp, heights.webp and rivers.webp come from the project owner's own 3D
+ball of an ultra-real planet: its land, and where its coasts are.
+
+Changes: laid out flat and turned, so that the places where one lands are dry;
+the clouds painted on it are taken off and filled in from the land round them;
+three small bays are added; heights and rivers are made up from its colours and
+coasts (scripts/space-age/redsea/bake.py). Its water and clouds are the game's.

@@ -5,7 +5,7 @@ import { createPeople } from "../arms/people.js";
 import { createSolid } from "../walk/solid.js";
 import { lookOfRace } from "./looks.js";
 
-const HOMES = Object.freeze({ liss: async () => (await import("./lissHome.js")).createLissHome(), hurn: async () => (await import("./hurnHome.js")).createHurnHome() });
+const HOMES = Object.freeze({ liss: async () => (await import("./lissHome.js")).createLissHome(), hurn: async () => (await import("./hurnHome.js")).createHurnHome() }), homeFor = async (id) => (HOMES[id] ? HOMES[id]() : (await import("./homeBehind.js")).createHomeBehind(id));
 const OPEN = Object.freeze({ domes: [{ x: 0, z: 0, open: [] }], ways: [], under: () => 0, airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) });
 const soft = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const BLINK = 0.16, RATE = 1 / 30;
@@ -18,7 +18,7 @@ export const createFaceToFace = async ({ canvas, who, base, maker, calm = false,
   renderer.toneMapping = ACESFilmicToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; camera.position.set(0.1, 1.7, 1.72); camera.lookAt(-0.05, 1.645, 0); camera.updateMatrixWorld();
   const dispose = () => { if (gone) return; gone = true; cancelAnimationFrame(frame); people?.dispose(); home?.dispose(); renderer.dispose(); renderer.forceContextLoss(); };
   try {
-    const rows = [who, ...(who.beside || [])].map(({ kind = who.kind, name, drawn, x = 0, z = 0 }) => ({ kind, name, drawn, age: 34, x, z, turn: 0, stays: true })), row = rows[0], [made, ...owns] = await Promise.all([HOMES[who.home](), ...rows.map((one) => lookOfRace(one.kind, one, base))]), own = owns[0]; home = made; if (gone) { home.dispose(); return { size() {}, dispose }; }
+    const rows = [who, ...(who.beside || [])].map(({ kind = who.kind, body, name, drawn, x = 0, z = 0 }) => ({ kind, body, name, drawn, lit: 1, age: 34, x, z, turn: 0, stays: true })), row = rows[0], [made, ...owns] = await Promise.all([homeFor(who.home), ...rows.map((one) => lookOfRace(one.kind, one, base))]), own = owns[0]; home = made; if (gone) { home.dispose(); return { size() {}, dispose }; }
     if (home.eye) { camera.position.set(...home.eye.at); camera.lookAt(...home.eye.to); camera.updateMatrixWorld(); }
     scene.add(home.group); home.light(scene, renderer);
     const sun = new DirectionalLight(home.sun.colour, home.sun.much), rim = new DirectionalLight(home.rim.colour, home.rim.much); sun.position.set(...home.sun.at); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.radius = 3; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.004; Object.assign(sun.shadow.camera, { left: -1.3, right: 1.3, top: 2, bottom: -1.2, near: 0.5, far: 14 }); rim.position.set(...home.rim.at); scene.add(sun, rim);
