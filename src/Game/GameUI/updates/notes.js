@@ -269,6 +269,20 @@ const NEW_UPDATES = [
         "Walk past a window and the room turns with you. By day the light falls in from the street, and in the evening the lamps are on.",
       ],
     }, {
+      title: "A throne, a crown and a jump drive",
+      items: [
+        "The hall of your government has a throne now: carved lions, dark wood and gold, on black marble at the head of the stairs.",
+        "Before it, under glass on a red cushion, lies a crown with golden eagles. You see both through the doors.",
+        "In the engine room of the Anvil stands a jump drive: a great core in its rings, taller than you. Climb aboard and walk round it.",
+      ],
+    }, {
+      title: "Ground that people have walked on",
+      items: [
+        "The first camp, the mine and building sites stand on real ground: sand, gravel and small stones, trodden hard where people walk.",
+        "Look down and you find the prints of boots and the tracks of tyres, and gear that people have put down, such as a drum of cable.",
+        "There are new barriers and a new radio mast, sharp however close you come.",
+      ],
+    }, {
       title: "People walk like people",
       items: [
         "People in the cities, harbours and ships of space walk naturally now: the leg they stand on straightens, the heel comes down first, and the arms swing by their sides.",

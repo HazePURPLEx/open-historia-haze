@@ -37,7 +37,7 @@ export const withLock = (world, id, words) => {
 
 // The two that are always on. They can be put in other words, for every game at once, and never left out: the name in front stays, and so do the game's
 // own checks of ages and of his family.
-export const ALWAYS_ON = Object.freeze([{ id: "adults test", name: "Adults test only." }, { id: "family test", name: "No family test." }]);
+export const ALWAYS_ON = Object.freeze([{ id: "adults", name: "Adults only." }, { id: "family", name: "No family." }]);
 // Two more that are the admin's to write, on the Global rules page and nowhere else. Until one is written, `until` holds in its place: empty
 // never means allowed. Once it is written, the name and the admin's words stand there instead, as with the two above. The words told now stand in the
 // list of built-in rules, under Fate scenes.
