@@ -7,6 +7,7 @@ import { NOISE } from "../works/real/kit.js";
 import { dressed, heightsOf, pictureOf } from "./mapsOn.js";
 import { cloudTexture, windNumbers } from "../world/cloudSkin.js";
 import { growsOf } from "../world/worldLook.js";
+import { withLightning } from "../world/lightning.js";
 import { WINDS } from "../world/windsGl.js";
 import { oddFragment } from "./oddWorld.js";
 
@@ -120,7 +121,11 @@ const GIANT = `precision highp float; varying vec3 to; uniform sampler2D skin; u
       float mu = dot(n, sun), day = st(-.05, .3, mu) * max(0., mu + .06); if (rings.z > 0.) { float t = -dot(n, pole) / (dot(sun, pole) + 1e-5); if (t > 0.) day *= 1. - .85 * band(length(n + sun * t)); }
       // (Its rings light its night: most on the side where the Sun is on them, halfway to the pole, and less at midnight, where they lie in its shadow.)
       float north = dot(n, pole), hung = abs(north), glow = rings.z > 0. ? hung * (1.35 - hung) * 2.2 * (north * dot(sun, pole) > 0. ? 1. : .4) * mix(.3, 1., st(-1., -.15, mu)) * rings.z * .045 : 0.;
-      o = col * (day * 1.55 * (.55 + .45 * pow(slant, .5)) + vec3(.0018, .002, .0027) + hoop * glow) * sunny; if (windy > .5) o += sparks(vec3(q.z, q.x, q.y), seconds, foot) * 1.1 * (.5 + .5 * slant) * smoothstep(.02, .30, slant); o = mix(o, rim * day * .8 * sunny, pow(1. - slant, 3.5) * .6); hold = 1.; }
+      o = col * (day * 1.55 * (.55 + .45 * pow(slant, .5)) + vec3(.0018, .002, .0027) + hoop * glow) * sunny; 
+      #ifdef LIGHTNING
+      if (windy > .5) o += sparks(vec3(q.z, q.x, q.y), seconds, foot) * 1.1 * (.5 + .5 * slant) * smoothstep(.02, .30, slant);
+      #endif
+      o = mix(o, rim * day * .8 * sunny, pow(1. - slant, 3.5) * .6); hold = 1.; }
     // Its thin edge of haze, and its rings before and behind it.
     else { float off = sqrt(max(0., 1. - hit)) - 1.; if (b < 0. && off < .03) { vec3 p = normalize(eye - d * b); float e = exp(-off / .0045) * .42 * down(.026, .006, off) * st(0., .10, -b); o = rim * e * st(-.2, .4, dot(p, sun)) * sunny; hold = e; } }
     if (rings.z > 0.) { float t = -dot(eye, pole) / dot(d, pole); if (t > 0. && t < far) { vec3 p = eye + d * t; float r = length(p), k = band(r), wide = point * t / max(.0004, abs(dot(d, pole))); if (rings.y < 3.) k = mix(k, .5 * rings.z * st(rings.x, rings.x + .3, r) * down(rings.y, rings.y - .05, r), st(.02, .12, wide)); float whole = k; if (k > 0.) { vec3 fine_ = thread(p, r, point * t / max(.0004, abs(dot(d, pole)))); if (rings.y < 3.) { k = clamp(k * fine_.x, 0., .97) * mix(.004, 1., pow(st(.008, .12, t), 1.6)); whole *= st(.001, .045, t); } else fine_ = vec3(1., 1., 0.); float into = dot(p, sun), shade = into < 0. ? st(.985, 1.02, length(p - sun * into)) : 1., same = dot(eye, pole) * dot(sun, pole) > 0. ? 1. : .45; vec3 own = rings.y > 3. ? mix(hoop * (.72 + .5 * lane(r * 7.)), mix(vec3(.66, .70, .72), vec3(.66, .42, .28), smoothstep(.5, .7, lane(r * 2.3 + 11.))), smoothstep(2.2, 4.6, r)) : hoop, c = own * mix(.65 + .5 * cloudy(vec3(r * 22., seed, 1.), 3), .90, st(.012, .06, wide)) * (.03 + shade * 1.05 * same) * sunny * fine_.y * mix(vec3(1.), vec3(.86, .74, .60), fine_.z); o = o * (1. - k) + c * k; float dim = 1. - pow(1. - whole, 3.5); hold = hold * (1. - dim) + dim; } } }
@@ -130,10 +135,10 @@ const GIANT = `precision highp float; varying vec3 to; uniform sampler2D skin; u
 export const createGiant = ({ skin, rim, rings, pole, seed = 0, sunny = 1 }, size, at) => {
   const { whole = false } = skin, clouds = cloudTexture(skin), winds = windNumbers(skin), reach = (rings ? rings.to : 1.04) * 1.03;
   const uniforms = { skin: { value: clouds.map }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(1, 0, 0) }, rim: { value: new THREE.Vector3(...rim) }, hoop: { value: new THREE.Vector3(...(rings?.colour || [0, 0, 0])) }, pole: { value: new THREE.Vector3(...pole).normalize() }, rings: { value: new THREE.Vector4(rings?.from || 0, rings?.to || 0, rings?.much || 0, 0) }, point: { value: 0.001 }, drift: { value: 0 }, seed: { value: seed }, sunny: { value: sunny }, whole: { value: whole ? 1 : 0 }, ...winds.uniforms, seconds: { value: 0 } };
-  const material = new THREE.ShaderMaterial({ ...OVER, uniforms, vertexShader: VERTEX, fragmentShader: GIANT }), shell = new THREE.Mesh(new THREE.SphereGeometry(reach, 64, 40), material), solid = solidOf(size); shell.frustumCulled = false; shell.scale.setScalar(size); shell.position.copy(at); solid.position.copy(at); shell.renderOrder = -6;
+  const look = (more = {}) => new THREE.ShaderMaterial({ ...OVER, uniforms, vertexShader: VERTEX, fragmentShader: GIANT, ...more }), material = look(), shell = new THREE.Mesh(new THREE.SphereGeometry(reach, 64, 40), material), solid = solidOf(size); shell.frustumCulled = false; shell.scale.setScalar(size); shell.position.copy(at); solid.position.copy(at); shell.renderOrder = -6; const lightning = withLightning(shell, look);
   return {
     shell, solid,
     set: ({ eye, sun, tall, lens, seconds }) => { uniforms.eye.value.copy(eye).sub(at).divideScalar(size); uniforms.sun.value.copy(sun); uniforms.point.value = lens / tall; uniforms.drift.value = seconds * 0.0004; uniforms.seconds.value = seconds; },
-    dispose: () => { shell.geometry.dispose(); solid.geometry.dispose(); solid.material.dispose(); material.dispose(); clouds.gone(); winds.gone(); },
+    dispose: () => { shell.geometry.dispose(); solid.geometry.dispose(); solid.material.dispose(); material.dispose(); clouds.gone(); winds.gone(); lightning.gone(); },
   };
 };

@@ -8,6 +8,7 @@ import * as THREE from "three";
 import { ARMS, EDGE, KPC, REGION_COUNT, REGION_CORNERS, REGIONS, starsOf } from "../../../runtime/space/age/galaxyShape.js";
 
 import { FAR_CLOUDS, cloudPicture, createClouds } from "../zoom/clouds.js";
+import { madeReady } from "../zoom/madeReady.js";
 
 const CLOSE = 700, HALF = 17 * KPC, SLANT = 44 * Math.PI / 180, LENS = 32, STARS = 130000, LIGHTS = 70, GRAIN = 900, DEEP = 0x05070a, GOLD = 0xd6a54b;
 const RAD = Math.PI / 180, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -56,7 +57,7 @@ export const createGalaxyView = (canvas) => {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   renderer.setClearColor(DEEP, 1); renderer.outputColorSpace = THREE.LinearSRGBColorSpace;   // (its colours are written as they are to be seen)
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(LENS, 1, 100, 1e6), own = [], keep = (one) => { own.push(one); return one; };
-  let width = 1, height = 1, ratio = 1, frame = 0, gone = false, lost = false, begun = false;
+  let width = 1, height = 1, ratio = 1, frame = 0, gone = false, lost = false, begun = false, prepared = false;
   // `now`: the spot in the middle and how far off it is looked at from. `whole`: from where all of it is seen.
   const whole = () => { const tall = 2 * Math.tan(LENS / 2 * RAD), side = tall * Math.max(.2, width / height); return clamp(Math.max(2 * EDGE * 1.1 / side, 2 * EDGE * .86 / tall), 60000, 420000); };
   const now = { x: 0, y: -2500, far: 200000 };
@@ -65,12 +66,13 @@ export const createGalaxyView = (canvas) => {
   const size = renderer.capabilities.maxTextureSize >= 4096 ? 3072 : 2048;
   const picture = keep(new THREE.WebGLRenderTarget(size, size, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthBuffer: false, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()) }));
   const sheet = keep(new THREE.PlaneGeometry(2, 2));
-  const bake = () => {
+  const light = (() => {
     const from = (d) => d * RAD, tan = (d) => Math.tan(d * RAD);
     const paint = new THREE.ShaderMaterial({ vertexShader: "varying vec2 spot; void main() { spot = uv * 2. - 1.; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: LIGHT, depthTest: false, depthWrite: false, blending: THREE.NoBlending, uniforms: {
       bend: { value: ARMS.map((a) => new THREE.Vector4(from(a.at), a.r, tan(a.before), tan(a.after))) }, reach: { value: ARMS.map((a) => new THREE.Vector4(from(a.seen[0]), from(a.seen[1]), from(a.from), from(a.to))) }, look: { value: ARMS.map((a) => new THREE.Vector3(tan(a.on), a.bright, a.wide)) } } });
-    const mesh = new THREE.Mesh(sheet, paint), stage = new THREE.Scene(); mesh.frustumCulled = false; stage.add(mesh); renderer.setRenderTarget(picture); renderer.render(stage, camera); renderer.setRenderTarget(null); paint.dispose(); gas.bake();
-  };
+    const mesh = new THREE.Mesh(sheet, keep(paint)), stage = new THREE.Scene(); mesh.frustumCulled = false; stage.add(mesh); return { mesh, stage };
+  })();
+  const bake = () => { renderer.setRenderTarget(picture); renderer.render(light.stage, camera); renderer.setRenderTarget(null); gas.bake(); };
   const add = (geometry, material, order, more = {}) => { const mesh = Object.assign(new THREE.Mesh(keep(geometry), keep(material)), { renderOrder: order, frustumCulled: false }, more); scene.add(mesh); return mesh; };
   const glow = { depthTest: false, depthWrite: false, transparent: true, blending: THREE.AdditiveBlending };
   const haze = add(sheet, new THREE.ShaderMaterial({ ...glow, vertexShader: FLAT, uniforms: { picture: { value: picture.texture }, much: { value: 1 }, near: { value: 0 } }, fragmentShader: HAZE }), 1); haze.scale.set(HALF, HALF, 1);
@@ -146,7 +148,7 @@ export const createGalaxyView = (canvas) => {
   // --- Looking -------------------------------------------------------------------------------------------------------------------------
   const stand = (at) => { camera.position.set(at.x, at.y - Math.sin(SLANT) * at.far, Math.cos(SLANT) * at.far); camera.up.set(0, 1, 0); camera.lookAt(at.x, at.y, 0); camera.near = at.far * .05; camera.far = at.far * 6 + 2 * EDGE; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); };
   const paint = () => {
-    if (gone || lost) return;
+    if (gone || lost || !prepared) return;
     // (Nearer than that only its light is left, as something far behind him: every star and line of it goes out before it, as from there on they would
     // stay where they are on the screen while all else grows. The stars he flies among are zoom/sky.js's.)
     const near = clamp(Math.log(whole() / now.far) / Math.log(whole() / 9000), 0, 1), out = clamp((now.far - CLOSE) / CLOSE, 0, 1), dots = out * out * (3 - 2 * out); stand({ ...now, far: Math.max(CLOSE, now.far) });
@@ -158,7 +160,7 @@ export const createGalaxyView = (canvas) => {
   const ask = () => { if (!frame && !gone && begun) frame = requestAnimationFrame(() => { frame = 0; paint(); }); };
   const mark = (mesh, region) => { mesh.visible = Boolean(region); if (region) mesh.position.set(region.x, region.y, 0); };
   // (A graphics card that was taken away gives back nothing of the picture of the light: it is worked out again.)
-  const fell = (event) => { event.preventDefault(); lost = true; }, back = () => { lost = false; bake(); ask(); };
+  const fell = (event) => { event.preventDefault(); lost = true; }, back = () => { lost = false; if (prepared) bake(); ask(); };
   canvas.addEventListener("webglcontextlost", fell); canvas.addEventListener("webglcontextrestored", back);
   // (Out of sight, as it is close to a planet, it has no size of its own; it is as large as what it lies in, and how far off the whole of it is seen
   // from is asked for there too.)
@@ -167,9 +169,12 @@ export const createGalaxyView = (canvas) => {
     width = box.width; height = box.height; ratio = Math.min(2, globalThis.devicePixelRatio || 1);
     renderer.setPixelRatio(ratio); renderer.setSize(width, height, false); camera.aspect = width / height; for (const m of [sky, stars, gold.dots, ...grains.map((one) => one.m)]) m.uniforms.ratio.value = ratio; ask();
   };
-  const watch = new ResizeObserver(fit); watch.observe(canvas); if (canvas.parentElement) watch.observe(canvas.parentElement); bake(); fit();
+  const watch = new ResizeObserver(fit); watch.observe(canvas); if (canvas.parentElement) watch.observe(canvas.parentElement); fit();
+  // (Nothing of it is drawn till the graphics card has all it is drawn with ready, or the whole game would wait for it: zoom/madeReady.js.)
+  const ready = (() => { const list = [light.mesh, ...gas.meshes]; scene.traverse((one) => { if (one.material) list.push(one); }); return madeReady(renderer, list, scene, camera).then(() => { if (gone) return; prepared = true; if (!lost) bake(); ask(); }); })();
 
   return {
+    ready,
     // One picture from there, now: { x, y, far }, in light years. And from how far off the whole of it is seen.
     hold: (at) => { Object.assign(now, at); begun = true; paint(); }, far: () => whole(),
     // His regions: [{ n, share, left }]. The one he has open, and the one under his pointer: one of REGIONS, or null.
