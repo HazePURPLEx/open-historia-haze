@@ -8,9 +8,8 @@ import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { groundName, placeAt, placeSaid } from "../../../runtime/space/places.js";
 import { modelsReady } from "../stations/models.js";
 import { airOf, skinOf } from "../globes.js";
-import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
-import { moltenMaps } from "../world/moltenMaps.js";
-import { loadGiant, loadMaps, loadPicture, loadSkin } from "../world/worldMaps.js";
+import { finished } from "../world/moltenMaps.js";
+import { loadGiant, loadMaps, loadSkin } from "../world/worldMaps.js";
 import { heavensOf, ringsOver } from "../walk/heavens.js";
 import { barsNow, worldLook } from "../world/worldLook.js";
 import { homeBars, typeOf } from "../world/worldTypes.js";
@@ -46,8 +45,7 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", spot = nu
   const worn = homeBars(home)?.near; if (worn) bars = worn;
   const it = placeAt(place) || {}, far = Boolean(starOf(place)), giant = far ? it.kind === "giant" : Boolean(GIANTS[place]), type = far && place !== NOVA && it.kind ? typeOf({ ...it, home }) : null;
   const real = far ? 6371 * (giant ? 0.35 : Math.cbrt(it.heavy || 0.3)) : RADIUS[place] || 1737, r = Math.max(LEAST, Math.min(1300, real / KM)), sunny = SUNNY[place] || 1;
-  const maps = it.moonship ? await loadMaps("moon") : far && place !== NOVA ? (giant ? await loadSkin(it.skin) : { ...(await worked(madeMaps({ key: it.key, kind: it.kind, home }))), clouds }) : await loadMaps(place);
-  if (place === MOLTEN) Object.assign(maps, moltenMaps(maps, await loadPicture("space/worlds/molten.webp")));
+  const maps = it.moonship ? await loadMaps("moon") : far && place !== NOVA ? (giant ? await loadSkin(it.skin) : { ...(await finished(it.key, await worked(madeMaps({ key: it.key, kind: it.kind, home })))), clouds }) : await loadMaps(place);
   const airless = bars.air < 0.05 && bars.life < 0.05, look = worldLook(giant && place !== "saturn" ? "" : place, bars), low = airless ? 9 : 9 + 14 * Math.min(1, bars.air), land = landsOn(place)[0], begin = beginOver(first || land || { lng: 0, lat: 10 }, r, 34 + r * 0.09, 0.36);
   const exotic = type?.exotic || "", balls = [{ r, low, km: real / r }]; let beside = null, twin = null;
   // (A world that always shows its star one side has it standing over that side, and he comes to it over the edge of the day. What is best seen at dusk has it low.)

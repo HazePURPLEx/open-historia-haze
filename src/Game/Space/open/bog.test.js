@@ -4,9 +4,9 @@ import test from "node:test";
 import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { WADE } from "../walk/walker.js";
-import { createHeights } from "./height.js";
+import { createHeights, ripple } from "./height.js";
 import { makePiece } from "./tiles.js";
-import { bogged, evens, lies, sinks } from "./bog.js";
+import { bogged, cracked, evens, lies, sinks } from "./bog.js";
 
 const { bog } = themeOf(SWAMP);
 test("every pool of the swamp can be waded through, and water lies level between its banks", () => {
@@ -24,5 +24,12 @@ test("from high up no pool is left that the ground's points are too far apart fo
   assert.equal(evens(30), 0); assert.equal(evens(170), 1);
   const radius = 6371000, map = (fill) => ({ w: 8, h: 4, data: Uint8Array.from({ length: 128 }, (_, n) => fill[n % 4]) }), maps = { heights: map([140, 0, 0, 255]), rivers: map([0, 0, 0, 255]), base: map([90, 90, 90, 255]) }, heights = createHeights({ maps, look: { bars: { air: 1, warmth: 0.9, water: 0.1, life: 0.6 }, sea: -8000, bog }, radius });
   const far = makePiece(heights, "0/8/130/130"), near = makePiece(heights, "0/16/33280/33280"); assert.equal(far.water, null); assert.ok(near.water);
-  assert.ok(Math.min(...far.patch) < 0.4 && Math.max(...far.patch) > 0.4); assert.equal(far.patch.length, far.dry.length);
+  const wet = far.patch.filter((_, n) => n % 2 === 0); assert.ok(Math.min(...wet) < 0.4 && Math.max(...wet) > 0.4); assert.equal(far.patch.length, far.dry.length * 2);
 });
+
+// --- The molten world: the same steps, with lava in them
+const molten = (heat, x) => { const far = [0, 0]; return [cracked(ripple, x, 0, 0, 1, heat, far), ...far]; }, along = (heat) => Array.from({ length: 4000 }, (_, n) => molten(heat, n * 7));
+test("its rivers are narrow between wide plates, and where its own map glows it is mostly lava", () => {
+  const under = (rows) => rows.filter(([up]) => up < 0).length / rows.length; assert.ok(under(along(0)) > 0.01 && under(along(0)) < 0.2, `${under(along(0))}`); assert.ok(under(along(1)) > 0.4, `${under(along(1))}`);
+});
+test("a river seen from high up is the one that lies there", () => { for (const [up, wide, narrow] of along(0)) if (Math.abs(wide) < 0.98 || Math.abs(narrow) < 0.98) assert.ok(up < 0); });
