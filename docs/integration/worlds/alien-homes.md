@@ -1,6 +1,6 @@
 # Homes for the other alien peoples
 
-Branch `worlds/alien-homes`, from `claude/project-thread-5carwt` at `94a85194b`.
+Branch `worlds/alien-homes`, from `claude/project-thread-5carwt` at `94a85194b`; that branch is merged in up to `73fc39179`.
 
 ## Done
 - **The green Liss's town: finished, the owner said yes to the look.** `src/Game/Space/walk/bough/` (`plan.js`, `look.js`, `parts.js`, `light.js`, `scene.js`, `plan.test.js`), test page `scripts/space-age/walk-test/green.js`. Trees as thick as houses are long; the town lies on their boughs, 70 m above the ground. A court round the eldest tree, one bough as broad as a street with ten hollow houses, two bridges to two more trees, galleries with windows in the trunks. Every way can be walked, rails hold all round, no way is blocked (a test walks out from the court and must reach everything without a place to fall). Nothing in the game opens it yet: that is a line in `homes.js`, which the Main team adds.
