@@ -15,12 +15,12 @@ export const GAITS = Object.freeze({
   // (Heavy ones: three feet always on the ground, or four of six.)
   titan: { beat: { L2: 0, L1: 0.25, R2: 0.5, R1: 0.75 }, stands: 0.72, step: 0.36, lift: 0.09, bob: 0.012 },
   lava: { beat: { L1: 0, R2: 0.03, L3: 0.06, R1: 0.5, L2: 0.53, R3: 0.56 }, stands: 0.62, step: 0.28, lift: 0.1, bob: 0.01 },
-  fly: { beat: {}, stands: 0.6, step: 1, lift: 0, bob: 0 },
+  fly: { beat: {}, stands: 0.6, step: 1, lift: 0, bob: 0 }, wyvern: { beat: {}, stands: 0.6, step: 1, lift: 0, bob: 0 },
 });
 // Two bones that reach to a point: where the joint between them goes, on the side `to` which it stood.
 const joint = (from, to, a, b, side) => { const way = V().subVectors(to, from), long = Math.min(way.length(), (a + b) * 0.999); way.normalize(); const k = (a * a - b * b + long * long) / (2 * long), out = side.clone().addScaledVector(way, -side.dot(way)).normalize(); return from.clone().addScaledVector(way, k).addScaledVector(out, Math.sqrt(Math.max(0, a * a - k * k))); };
 
-/** The bones of one of them: { bones, root, pose(dt, how) }. `how`: { speed: how fast it goes, in its own measure a second, turn: how fast it turns, ground(x, z): how much higher the ground is there than under its middle, looks: which way its head turns, far: too far off for its feet to be seen one by one }. */
+/** The bones of one of them: { bones, root, pose(dt, how) }. `how`: { speed: how fast it goes, in its own measure a second, turn: how fast it turns, ground(x, z): how much higher the ground is there than under its middle, looks: which way its head turns, flown, flaps, dives: how its wings go (wyvern), far: too far off for its feet to be seen one by one }. */
 export const createGait = (kind, rows) => {
   const gait = GAITS[kind], by = {}, bones = rows.map((row) => { const bone = new Bone(); bone.name = row.name; by[row.name] = bone; bone.position.copy(at(row.at)); if (row.on >= 0) bone.position.sub(at(rows[row.on].at)); return bone; }), rest = Object.fromEntries(rows.map((row) => [row.name, { at: at(row.at), to: at(row.to), on: row.on >= 0 ? rows[row.on].name : "" }]));
   rows.forEach((row, n) => { if (row.on >= 0) bones[row.on].add(bones[n]); }); const root = bones[0], home = root.position.clone();
@@ -37,6 +37,12 @@ export const createGait = (kind, rows) => {
     titan(m, s, how) { const eats = (1 - m) * Math.min(1, Math.max(0, 0.5 + 1.4 * wave(0.28))), sway = Math.sin(s) * m; root.quaternion.multiply(q.setFromAxisAngle(Z, 0.022 * sway)); turn("thorax", Y, 0.03 * sway + (how.looks || 0) * 0.12 * (1 - eats), X, 0.07 * eats); turn("head", X, 0.04 * Math.sin(s * 2 + 0.6) * m + 0.36 * eats + 0.03 * eats * wave(3.4) + 0.03 * wave(0.7), Y, (how.looks || 0) * 0.4 * (1 - eats) + 0.10 * wave(0.45) * (1 - m) + 0.05 * eats * wave(1.7)); turn("tail1", Y, 0.3 * wave(1.9), X, 0.1 * wave(1.3)); },
     // (It scrapes the rock with its horn when it stands.)
     lava(m, s, how) { const eats = (1 - m) * Math.min(1, Math.max(0, 0.4 + 1.5 * wave(0.25))); root.quaternion.multiply(q.setFromAxisAngle(Z, 0.02 * Math.sin(s) * m)); turn("thorax", Y, 0.04 * Math.sin(s) * m + (how.looks || 0) * 0.12, X, 0.05 * eats); turn("head", X, 0.24 * eats + 0.10 * eats * wave(1.5) + 0.03 * wave(0.8), Y, (how.looks || 0) * 0.35 * (1 - eats) + 0.08 * wave(0.5)); },
+    // (In its file its wings stand up. Here they lie on the air, beat by `flown` as hard as `flaps` says, and fold back as it dives, when its claws come forward.)
+    wyvern(m, s, { flown = 0, flaps = 0, dives = 0 }) {
+      const beats = 0.62 * flaps * (1 - dives), a = beats * Math.sin(flown), b = beats * 0.5 * Math.sin(flown - 0.8), c = beats * 0.8 * Math.sin(flown - 1.5), sways = 0.03 * wave(1.3); root.position.y -= 0.05 * beats * Math.sin(flown - 0.5);
+      for (const [side, k] of [["L", 1], ["R", -1]]) { turn(`wing${side}1`, Y, k * 0.42 * dives, Z, k * (-0.62 + a + 0.42 * dives + sways)); turn(`wing${side}2`, Y, k * 0.40 * dives, Z, k * (-0.20 + b - 0.35 * dives)); turn(`wing${side}3`, Y, k * 0.55 * dives, Z, k * (0.22 + c)); turn(`web${side}1`, Z, k * (-0.08 + 0.3 * b)); turn(`web${side}2`, Z, k * (-0.05 + 0.4 * c)); turn(`arm${side}`, X, 0.75 - 0.75 * dives + 0.05 * wave(1.1, k)); turn(`fore${side}`, X, 0.3 - 0.5 * dives); turn(`leg${side}`, X, 0.85 - 1.0 * dives + 0.05 * wave(0.9, k)); turn(`shin${side}`, X, 0.45 - 0.6 * dives); }
+      turn("neck", X, -0.18 + 0.05 * wave(0.7), Y, 0.16 * wave(0.45) * (1 - dives)); turn("head", X, -0.22 - 0.2 * dives, Y, 0.22 * wave(0.45, 0.6) * (1 - dives)); turn("tail1", X, 0.25 + 0.10 * wave(1.5), Y, 0.15 * wave(0.9)); turn("tail2", X, 0.2 + 0.14 * wave(1.5, -0.9), Y, 0.2 * wave(0.9, -0.8));
+    },
     spider(m, s) { root.quaternion.multiply(q.setFromAxisAngle(Z, 0.03 * Math.sin(s) * m)).multiply(q.setFromAxisAngle(X, 0.02 * wave(0.8))); },
     giant(m, s, how) {
       // (Standing, it bends down and feels through the grass with one hand, then rises and looks about.)
@@ -55,7 +61,7 @@ export const createGait = (kind, rows) => {
     pose(dt, how) {
       const { speed = 0, turn: spins = 0, ground = null, far = false } = how, pace = Math.abs(speed) + Math.abs(spins) * 0.25; time += dt; going += ((pace > 0.01 ? 1 : 0) - going) * (1 - Math.exp(-5 * dt)); const { step, stands, lift, bob } = gait, k = Math.min(1.5, Math.max(0.55, pace / (step * 1.6)));
       // (Slow, it takes shorter steps, and fast, longer ones and more of them.)
-      const long = step * k; round = (round + (dt * pace * stands) / long) % 1; const s = round * TAU, m = Math.min(1, going); root.position.copy(home); root.quaternion.identity(); root.position.y += bob * Math.sin(s * 2) * m + (gait === GAITS.fly ? 0 : 0.003 * wave(1.4)); does[kind]?.(m, s, how);
+      const long = step * k; round = (round + (dt * pace * stands) / long) % 1; const s = round * TAU, m = Math.min(1, going); root.position.copy(home); root.quaternion.identity(); root.position.y += bob * Math.sin(s * 2) * m + (!legs.length ? 0 : 0.003 * wave(1.4)); does[kind]?.(m, s, how);
       root.updateMatrixWorld(true); const inside = root.parent ? root.parent.matrixWorld.clone().invert() : null;
       for (const leg of legs) {
         const part = (round + 1 - gait.beat[leg.name]) % 1, swings = 1 - stands; let along, high = 0; if (part < swings) { const t = part / swings, e = t * t * (3 - 2 * t); along = -0.5 + e; high = Math.sin(t * Math.PI); } else along = 0.5 - (part - swings) / stands;

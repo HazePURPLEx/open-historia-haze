@@ -29,6 +29,8 @@ GLOW = {
     "lava": lambda m: near(m["h"], 30, 40) * S(0.4, 0.8, m["v"]) * S(0.5, 0.75, m["s"]),
     "drifter": lambda m: near(m["h"], 130, 50) * S(0.35, 0.7, m["v"]),
 }
+# (One that came too pale for its world: skin nearly black, the wings a deep red that lets fire through.)
+TINTS = {"wyvern": lambda c, m: (lambda red: c ** 1.25 * (np.array([0.30, 0.25, 0.25]) * (1 - red) + np.array([0.86, 0.60, 0.42]) * red))(S(0.48, 0.72, m["s"])[..., None]) + (0.9 * near(m["h"], 56, 20) * S(0.5, 0.8, m["v"]))[..., None] * c}
 def octs(n): n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9); return np.round(n * 127).astype(np.int8)
 for f in sorted(os.listdir(src)):
     if not f.endswith(".npz") or (only and f[:-4] not in only): continue
@@ -42,7 +44,7 @@ for f in sorted(os.listdir(src)):
     head = dict(low=low.round(5).tolist(), high=high.round(5).tolist(), fine=fine); 
     if "bones" in more: head["bones"] = json.loads(str(more["bones"]))
     t = json.dumps(head, separators=(",", ":")).encode(); t += b" " * (-len(t) % 4); open(f"{out}/{name}.bin", "wb").write(struct.pack("<I", len(t)) + t + b"".join(parts))
-    c, m = look(name); g = np.clip(GLOW[name](m), 0, 1) if name in GLOW else np.zeros(c.shape[:2]); g = gaussian_filter(g, 1.2)
+    c, m = look(name); c = TINTS[name](c, m) if name in TINTS else c; g = np.clip(GLOW[name](m), 0, 1) if name in GLOW else np.zeros(c.shape[:2]); g = gaussian_filter(g, 1.2)
     Image.fromarray(np.concatenate([np.round(c * 255), (255 - 8 * np.round(127 * g / 8))[..., None]], 2).astype(np.uint8), "RGBA").save(f"{out}/{name}.webp", quality=82, method=6, exact=True, alpha_quality=80)
     n = np.load(f"{src}/{name}-slopes.npy"); r = np.load(f"{src}/{name}-rough.npy"); Image.fromarray(np.stack([n[..., 0], n[..., 1], r[..., 1]], 2), "RGB").save(f"{out}/{name}-slopes.webp", quality=80, method=6)
     print(name, *(round(os.path.getsize(f"{out}/{name}{e}") / 1024) for e in (".bin", ".webp", "-slopes.webp")), "kB", (high - low).round(2).tolist(), flush=True)
