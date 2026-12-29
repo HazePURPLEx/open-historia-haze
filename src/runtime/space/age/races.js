@@ -10,7 +10,7 @@ import { ageOf, withAge } from "./record.js";
 export const OWNERS = Object.freeze({
   ilvane: "liss",
   "liss-folk": "liss",
-  "celestial-ring": "liss",
+  // (The Liss's station, "celestial-ring", has no owner yet, so it stands nowhere: it waits for a harbour and streets of their own.)
   golden: "liss",
   drovhan: "hurn",
   "hurn-folk": "hurn",

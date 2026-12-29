@@ -1,15 +1,14 @@
 // Whose is what among the great peoples.
 import assert from "node:assert/strict"; import { test } from "node:test";
 import { asFolk, folkOf, looksOf, OWNERS, shipOf, speakerOf, withRace } from "./races.js";
-import { withKnown } from "./others.js"; import { ageOf } from "./record.js"; import { letsIn, stationsOn } from "./stations.js"; import { homeOf } from "./homes.js"; import { folkAboard, saysAboard } from "./stationFolk.js";
+import { withKnown } from "./others.js"; import { stationsOn } from "./stations.js"; import { homeOf } from "./homes.js"; import { folkAboard, saysAboard } from "./stationFolk.js";
 
 const DAY = "2036-04-01", met = () => withKnown({ hisSpace: { on: DAY } }, "liss", "met", DAY);
-test("a people's station stands at their home from the day he has met them, once, and lets him in", () => {
-  const before = { hisSpace: { on: DAY } }; assert.equal(withRace(before, "liss", DAY), before); const world = withRace(met(), "liss", DAY), [one, ...more] = stationsOn(world, DAY, { place: homeOf("liss") });
-  assert.equal(more.length, 0); assert.equal(one.owner, "other:liss"); assert.equal(one.name, "Celestial Ring"); assert.equal(withRace(world, "liss", DAY), world); assert.equal(letsIn(world, one.id, DAY).in, true); assert.equal(ageOf(world).stations.length, 1);
+test("the station of the Liss stands nowhere while nobody owns it", () => {
+  assert.equal(OWNERS["celestial-ring"], undefined); const world = met(); assert.equal(withRace(world, "liss", DAY), world); assert.deepEqual(stationsOn(world, DAY, { place: homeOf("liss") }), []);
 });
 test("who is about in their street is of their people, each with a name of their own, the same every time", () => {
-  const world = withRace(met(), "liss", DAY), [one] = stationsOn(world, DAY), folk = folkAboard(one, DAY, ["bar", "market"]), names = folkOf("other:liss");
+  const world = met(), one = { id: "theirs", owner: "other:liss" }, folk = folkAboard(one, DAY, ["bar", "market"]), names = folkOf("other:liss");
   assert.ok(folk.length > 4); assert.equal(new Set(folk.map(({ name }) => name)).size, folk.length); assert.deepEqual(folk, folkAboard(one, DAY, ["bar", "market"]));
   for (const row of folk) { assert.equal(row.race, "liss"); assert.ok(names[row.drawn].includes(row.name)); assert.ok(row.age >= 21); assert.ok(names.says.concat("x").length && typeof saysAboard(world, one, row, DAY) === "string"); }
 });
