@@ -3,6 +3,8 @@
 // beach and the sea are the Earth's, a little changed: they are what he brings.
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { FROZEN_SEA } from "../../../runtime/space/age/frozenWorld.js";
+import { GLADE } from "../../../runtime/space/age/gladeWorld.js";
+import { MACHINE } from "../../../runtime/space/age/machineWorld.js";
 import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
 import { RED_SEA } from "../../../runtime/space/age/redSea.js";
 import { REEF } from "../../../runtime/space/age/reefWorld.js";
@@ -39,6 +41,8 @@ const SOILS = Object.freeze({
   [MOLTEN]: Object.freeze({ ...LIVING, ...themeOf(MOLTEN).soil }),
   [FROZEN_SEA]: Object.freeze({ ...LIVING, ...themeOf(FROZEN_SEA).soil }),
   [REEF]: Object.freeze({ ...LIVING, ...themeOf(REEF).soil }),
+  [GLADE]: Object.freeze({ ...LIVING, ...themeOf(GLADE).soil }),
+  [MACHINE]: Object.freeze({ ...LIVING, ...themeOf(MACHINE).soil }),
   [SWAMP]: Object.freeze({ ...LIVING, ...themeOf(SWAMP).soil }),
 });
 // The land of a place, for landNet: one of Nova Prime's three shores, or its own ground, which nothing has ever fallen on; else the plan's. `near`: what lies beside it (near.js).

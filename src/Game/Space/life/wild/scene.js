@@ -33,6 +33,9 @@ const PLANTS = Object.freeze({
   orb: { tall: [1.6, 2.6], cell: 7.5, reach: 230, grove: 80, part: 0.55, leans: 0.03, trunk: 0.34, crown: null },
   fingers: { tall: [1, 2], cell: 5.5, reach: 170, grove: 60, part: 0.5, leans: 0.05, trunk: 0.34, crown: null },
   crystals: { tall: [0.8, 1.6], cell: 6, reach: 170, grove: 55, part: 0.45, leans: 0.002, trunk: 0.45, crown: null },
+  lglobe: { tall: [6, 18], cell: 13, reach: 700, grove: 210, part: 0.8, leans: 0.012, trunk: 0.03, crown: [0.72, 0.4], bark: 0, glows: 1.6 },
+  lcrook: { tall: [2, 5], cell: 11, reach: 380, grove: 100, part: 0.62, leans: 0.016, trunk: 0.05, crown: null, bark: 0, glows: 1.6 },
+  lmoss: { tall: [0.35, 1], cell: 7, reach: 260, grove: 70, part: 0.6, leans: 0, trunk: 0.9, crown: null, bark: 0, glows: 1.5 },
   rtable: { tall: [7, 19], cell: 25, reach: 900, grove: 240, part: 0.8, leans: 0, trunk: 0.13, crown: [0.86, 0.62], bark: 0 },
   rfan: { tall: [4, 13], cell: 16, reach: 700, grove: 150, part: 0.62, leans: 0.006, trunk: 0.06, crown: [0.5, 0.42], bark: 0 },
   rhorn: { tall: [1.6, 4], cell: 9, reach: 420, grove: 90, part: 0.6, leans: 0, trunk: 0.5, crown: null, bark: 0 },
@@ -61,6 +64,7 @@ const EVERY = 58, DOWN = 11, WARNED = 9, ROUND = Object.freeze({ wide: 34, high:
 // What shines by night lights what stands beside it: its colour (that of what glows in its pictures), how strongly and how far for each metre it is high, and how high up in it the light is. LIGHTS of them at a time, the nearest.
 const SHINES = Object.freeze({
   mushroom: ["#96ff5b", 35, 2.4, 0.5], cone: ["#ff9a7a", 25, 2, 0.45], jelly: ["#91ccff", 35, 2.2, 0.55], tshelf: ["#33acff", 35, 2.3, 0.4], tspike: ["#897cff", 25, 2, 0.5], tbulb: ["#517cff", 25, 2.1, 0.5], tplum: ["#bf63ff", 25, 2.1, 0.5], tbud: ["#ff4a2e", 15, 1.8, 0.55],
+  lglobe: ["#d6f59a", 16, 2.2, 0.72], lcrook: ["#d6f59a", 14, 3, 0.55], lmoss: ["#d6f59a", 16, 5, 1.3],
   egg: ["#ff4b95", 8, 2.6, 1.15], orb: ["#2dd8ff", 16, 3.4, 1.2], fingers: ["#ff4333", 16, 3.6, 1.2], crystals: ["#2ed5ff", 20, 4.2, 1.25],
 });
 const LIGHTS = 6, LIT = 38;

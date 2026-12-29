@@ -6,10 +6,14 @@
 //   over     what hangs there: [skin, half its width in degrees, how far up, its rings or null, its tint]
 //   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours; air: the colour of its thin air from a ship (red, green, blue, 0 to 1), dust where nothing is said; ice: how much there is of the snow and ice that its cold would bring, 1 where nothing is said
 //   water    shallow, deep, and what swims on it; `bog`: terraces of pools and hummocks: how high a step is, how much of it is dry (metres), how deep the pools are (null: none); `lava`: it is lava that lies in them, between plates of crust; `ember`: the colour of that lava, dull and at its hottest, and `wide`: how much of the width that its map gives its rivers they have, 0 to 1; `ice`: they are frozen over, and one can walk there
+//   veins    the ground is lit by night, in threads: the colours of the threads, of the web between them and of its points (Game/Space/open/veins.js)
+//   slabs    machines have cut it into exact blocks: how high each kind of step on it is, in metres (Game/Space/open/slabs.js)
 //   tables   table mountains and pillars of rock with steep sides: how far apart about, and how high, in metres
 //   blades   the colours of what stands on the ground like grass; woods, bushes: how many of the ordinary trees and bushes stand there, 0 to 1
 //   plants, beasts   who lives there, by lifeWild.js's keys, the commonest first
+import { GLADE } from "./gladeWorld.js";
 import { FROZEN_SEA } from "./frozenWorld.js";
+import { MACHINE } from "./machineWorld.js";
 import { MOLTEN } from "./moltenWorld.js";
 import { RED_SEA } from "./redSea.js";
 import { REEF } from "./reefWorld.js";
@@ -78,7 +82,7 @@ const THEMES = new Map([
   })],
   // One idea: a reef that lives in the open air. The sea drew back and the corals went on growing. Everything is bone white or coral red, under a pale green sky, and nothing shines.
   [REEF, deep({
-    key: "reef",
+    key: "reef", unlit: true,
     colours: { main: "#a8281c", second: "#eadcc4", light: "#f6ead2", dark: "#5e1610", pale: "#f6ead2" },
     sky: { low: "#ffebc4", high: "#a6c6ba", sun: [1, 0.93, 0.80], lit: "#fff6e4", dim: "#a9b5a4", cover: 0.4, haze: 2.2, mist: 0.25, through: 1.2, halo: "#fff1d0", dusk: [1, 0.66, 0.44], stars: [[0.55, 0.30, 0.22], [0.42, 0.52, 0.44], [1.4, 1.3, 1.1]] },
     over: [],
@@ -86,6 +90,28 @@ const THEMES = new Map([
     grows: { dry: "#cdbb9e", open: "#c08a70", thick: "#94402f", shore: "#efe4cd" }, tinge: [1.04, 1.02, 0.92], paint: ["#a58f78", "#c4b195", "#e6d9c0", "#b98d74"], sea: [1.25, 1.02, 0.78],
     blades: ["#a8382a", "#c9694c", "#e0a488"], woods: 0, bushes: 0,
     plants: ["rtable", "rfan", "rhorn", "rpipes", "rdome"], beasts: [],
+  })],
+  // One idea: living light. By day a quiet land of dark moss and silver threads; after dusk all that lives there shines, in a soft yellow green, and the ground with it.
+  [GLADE, deep({
+    key: "glade",
+    colours: { main: "#3d5240", second: "#b9c4ae", light: "#d6f59a", dark: "#1f2b22", pale: "#c9d2bd" },
+    sky: { low: "#e9d9b4", high: "#5f7f86", sun: [1, 0.92, 0.78], lit: "#f4e8cc", dim: "#7c8a86", cover: 0.5, haze: 3, mist: 0.6, through: 1.3, halo: "#ffe9b8", dusk: [1, 0.70, 0.42], stars: [[0.16, 0.42, 0.30], [0.46, 0.44, 0.18], [0.9, 1.3, 1.1]] },
+    over: [],
+    soil: { dust: "#556248", sand: "#7f8a6a", rust: "#5c6645", cliff: "#5b6358", moss: "#4d6d48", olive: "#8b9b66", leaf: "#3e6040", beach: "#6d745e", shoal: "#4f8074", deep: "#12302e" },
+    grows: { dry: "#66734f", open: "#52704a", thick: "#304a34", shore: "#7f8a6a" }, tinge: [0.98, 1.02, 0.94], paint: ["#2c362c", "#3a4636", "#5e6a52", "#46503a"], sea: [0.7, 0.8, 0.62],
+    veins: ["#c8ff7a", "#5fe0a0", "#ffd27a"], blades: ["#5d7a52", "#93a680", "#c3cfb2"], woods: 0, bushes: 0,
+    plants: ["lglobe", "lcrook", "lmoss"], beasts: [],
+  })],
+  // One idea: exact. Machines have cut the whole world into blocks of one grey, by one rule, and nothing on it moves, shines or makes a sound. Whoever built it isn't there.
+  [MACHINE, deep({
+    key: "machine",
+    colours: { main: "#83868a", second: "#5c5f63", light: "#c9cdd1", dark: "#2c2e31", pale: "#b4b8bc" },
+    sky: { low: "#c3c8cc", high: "#6f757b", sun: [1, 0.99, 0.97], lit: "#c9cdd1", dim: "#7f848a", cover: 0, haze: 1.6, mist: 0, through: 1, halo: "#e6eaee", dusk: [0.96, 0.97, 1], thin: true, stars: [[0.10, 0.11, 0.12], [0.10, 0.11, 0.12], [0.5, 0.52, 0.56]] },
+    over: [],
+    soil: { dust: "#7c7f83", sand: "#92969a", rust: "#6d7074", cliff: "#63666a", moss: "#7c7f83", olive: "#92969a", leaf: "#7c7f83", beach: "#7c7f83", shoal: "#7c7f83", deep: "#5c5f63" },
+    grows: null, tinge: null, air: [0.62, 0.65, 0.68], ice: 0, paint: ["#5c5f63", "#7c7f83", "#92969a", "#6d7074"], sea: [1, 1, 1],
+    slabs: [48, 6, 70, 9], blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
   })],
 ]);
 export const themeOf = (place, bars = null) => { const row = THEMES.get(place) || null; return row?.until && bars && bars.warmth > row.until ? null : row; };

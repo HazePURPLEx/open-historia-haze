@@ -5,6 +5,7 @@
 // firsOn(place, bars): how thick firs stand there, 0 to 1. They are brought from the Earth to a world he makes green. Pure: no AI, no clock.
 import { exoticKey } from "./exotic.js";
 import { FROZEN_SEA } from "./frozenWorld.js";
+import { GLADE } from "./gladeWorld.js";
 import { homeWorlds } from "./homes.js";
 import { lifeOf } from "./life.js";
 import { MOLTEN } from "./moltenWorld.js";
@@ -38,6 +39,9 @@ export const WILD = Object.freeze([
   plant(34, "rhorn", "Bone thicket", 4, ["green"], "Pale branching horns, sharp at the ends. A thicket grows a finger's breadth a year, and some are older than any town on Earth."),
   plant(35, "rpipes", "Pipe sponge", 7, ["green"], "Open pipes that breathe in at the foot and out at the top. When the wind is right a whole field of them hums."),
   plant(36, "rdome", "Furrow dome", 3, ["green"], "A round stone that is alive on the outside. No two have the same furrows."),
+  plant(37, "lglobe", "Lantern clock", 16, ["green"], "By day a ball of silver threads on a dark stem. At dusk a light comes on at the end of every thread, all of them within a minute."),
+  plant(38, "lcrook", "Bell crook", 5, ["green"], "It bows until its lamps nearly touch the ground. Whoever walks by at night walks in its light."),
+  plant(39, "lmoss", "Hearth moss", 1.4, ["green"], "Soft and dark, and warm to the touch. Its hairs are the first to light up in the evening and the last to go out."),
   beast(9, "beetle", "Midnight stag beetle", 3, "A beetle as big as a horse, black as oil. It eats fallen wood, minds its own business, and walks away from anybody who comes too close.", { legs: 6 }),
   beast(10, "fly", "Marsh needler", 1.6, "It hangs over the wet ground on two pairs of wings and drinks sap through its long nose. It keeps its distance from people.", { legs: 4, medium: "air" }),
   beast(11, "giant", "Capwalker", 3.4, "A giant that grew out of the same stock as the mushrooms. It walks from wood to wood, very slowly, and new caps come up where it has stood."),
@@ -64,6 +68,8 @@ const THEMES = Object.freeze({
   // The frozen sea: white and blue, and one light, ice blue. `dark`: nearly all that lives there lives in the dark under the ice, and these on top of it. `owns`: the animals keep the colours of their files, which are this world's already.
   // The reef: bone and coral red. They are made in these colours already (Game/Space/life/wild/reef.js).
   [REEF]: { plants: ["rtable", "rfan", "rhorn", "rpipes", "rdome"], beasts: [] },
+  // Living light: dark moss and silver by day, one soft yellow green by night. (`exotic`: it is one of exotic.js's, and has this life besides.)
+  [GLADE]: { exotic: true, plants: ["lglobe", "lcrook", "lmoss"], beasts: [], light: "#d6f59a" },
   [FROZEN_SEA]: { dark: true, plants: ["crystals"], beasts: ["rhino", "wolf", "icespider"], owns: true, light: "#7fe6ff", dye: { turns: [[0, "#2f6f94"], [60, "#4f97bf"], [180, "#8fe2f6"], [220, "#5fb4dc"], [285, "#3f8fc0"], [320, "#3a86b8"]], pale: "#a9d4ea" },
     grows: { crystals: { tall: [1.6, 24], cell: 15, reach: 900, grove: 150, part: 0.62, crooked: 0.3, glows: 0.55, sunk: 0.27, varied: 1 } } },
 });
@@ -71,7 +77,7 @@ const NONE = Object.freeze({ plants: Object.freeze([]), beasts: Object.freeze([]
 // (Asked for only once somebody asks: homes.js and this one wait for each other as they load.)
 const isHome = (place) => (homes ||= new Set(homeWorlds())).has(place);
 const work = (place) => {
-  const theme = THEMES[place], ball = theme && !isHome(place) ? starWorld(place) : null; if (!ball || exoticKey(ball)) return NONE; const life = lifeOf(ball); if ((!life.level && !theme.hot) || (life.about.dark && !theme.dark)) return NONE;
+  const theme = THEMES[place], ball = theme && !isHome(place) ? starWorld(place) : null; if (!ball || (exoticKey(ball) && !theme.exotic)) return NONE; const life = lifeOf(ball); if ((!life.level && !theme.hot) || (life.about.dark && !theme.dark)) return NONE;
   return Object.freeze({ ...theme, plants: Object.freeze(WILD.filter(({ key }) => theme.plants.includes(key)).sort((a, b) => b.long - a.long)), beasts: Object.freeze(WILD.filter(({ key }) => theme.beasts.includes(key))) });
 };
 /** Which of WILD live on a world: { plants, beasts }, and in what colours: { dye, light, grows } (THEMES), if it has any of its own. */
