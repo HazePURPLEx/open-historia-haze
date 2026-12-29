@@ -13,6 +13,7 @@
 //   tables   table mountains and pillars of rock with steep sides: how far apart about, and how high, in metres
 //   skerries a shore cut flat by the sea (Game/Space/open/skerries.js); surf: the sea breaks on it, and how clear it is: how far down one sees, in metres; lilies: the giants that stand in it (Game/Space/walk/lilies.js)
 //   glass    its ground is glass that one sees down into, and what stands on it are blades of it (Game/Space/walk/glass.js, world/glassGl.js); no stones lie there
+//   steps    hills cut into level fields with water on them (Game/Space/open/steps.js): how high one step is, and how high the hills are, in metres
 //   canyons  a tableland of flat layers of rock with canyons cut into it (Game/Space/open/canyons.js): how far apart the great ones lie about, and how deep they are, in metres
 //   dunes    seas of sand on a hard pale floor (Game/Space/open/dunes.js): how far apart the great dunes are about, and how high, in metres
 //   shell    the plates of an unfinished shell round a star in place of land (Game/Space/open/shell.js): how far under them the inner deck lies, in metres; masts: whether what was to carry the rest of it stands there (walk/masts.js); stones: false where none lie about, or how steep the steepest ground is that they lie on
@@ -31,6 +32,7 @@ import { MOLTEN } from "./moltenWorld.js";
 import { RED_SEA } from "./redSea.js";
 import { KESSARI_HOME } from "./kessariHome.js";
 import { REEF } from "./reefWorld.js";
+import { STEPPED_HILLS } from "./youngGrounds.js";
 import { ORDIN_HOME } from "./ordinHome.js";
 import { OURANTH_HOME } from "./ouranthHome.js";
 import { HURN_HOME } from "./hurnHome.js";
@@ -188,6 +190,18 @@ const THEMES = new Map([
     grows: null, tinge: null, ice: 0, paint: ["#14181d", "#3a424c", "#5c6670", "#ffa040"], sea: [1, 1, 1],
     water: { shallow: "#3a424c", deep: "#14181d", film: "#14181d" }, shell: { deep: 70 }, masts: true, stones: false,
     blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: whole hills laid out as fields, one step above the next, and every one of them holds a piece of the sky. A clear early morning, green, straw and brown stone, and no light but the sun's.
+  [STEPPED_HILLS, deep({
+    key: "steps", least: 0.6,
+    colours: { main: "#6f7f3a", second: "#8a7350", light: "#ffd58a", dark: "#26361f", pale: "#d8cda6" },
+    sky: { low: "#e6d6b2", high: "#5c8c9c", sun: [1, 0.86, 0.64], lit: "#fff0d2", dim: "#8a97a0", cover: 0.35, haze: 1.15, mist: 0, through: 1, halo: "#ffe2a8", dusk: [1, 0.62, 0.34], veils: true },
+    over: [],
+    soil: { dust: "#8a7350", sand: "#b39a6c", rust: "#6e5236", cliff: "#5c4e3a", moss: "#5d7034", olive: "#7f8440", leaf: "#8aa045", beach: "#a89468", shoal: "#3f7a6c", deep: "#0f3a44" },
+    grows: { dry: "#8f8a4c", open: "#6f7f3a", thick: "#3d5228", shore: "#a89468" }, tinge: null, ice: 0, paint: ["#5a6636", "#75824a", "#a39c80", "#2f4a30"], sea: [0.8, 1.05, 0.95],
+    steps: { rise: 2.2, high: 340 }, stones: false,
+    blades: null, woods: 1, bushes: 0,
     plants: [], beasts: [],
   })],
   // One idea: one city from pole to pole, kept by machines. Everything is black stone and dark metal under a high grey cover of cloud, and only thin straight lines of cold light shine.
