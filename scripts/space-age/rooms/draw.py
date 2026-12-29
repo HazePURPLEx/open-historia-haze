@@ -1,0 +1,18 @@
+"""Open Historia: draws a room as it is seen through its window (c) 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE).
+python3 draw.py <living> <folder> [how many dots across, 768] [how many rays, 160]
+Writes <room>-day.exr (what comes in by the window), <room>-night.exr (its own lamps) and <room>-far.exr (how far each dot is).
+The eye stands as far before the window as the room is deep, and sees just the opening: a dot of the picture is where the line from the eye to a point of the room goes through the window."""
+import sys, os, importlib
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from made import *
+name, out = sys.argv[1:3]; across, rays = int(sys.argv[3]) if len(sys.argv) > 3 else 768, int(sys.argv[4]) if len(sys.argv) > 4 else 160
+s = fresh(); importlib.import_module(name).room()
+c = bpy.data.cameras.new("eye"); c.sensor_fit = "VERTICAL"; c.sensor_height = 24; c.lens = 24 * D / H; c.clip_start = D - 0.02; eye = bpy.data.objects.new("eye", c); bpy.context.collection.objects.link(eye); eye.location = (W / 2, -D, H / 2); eye.rotation_euler = (math.pi / 2, 0, 0); s.camera = eye
+s.render.resolution_x, s.render.resolution_y = round(across * W / H), across; s.cycles.samples = rays; s.cycles.use_denoising = True; s.cycles.max_bounces = 7; s.cycles.sample_clamp_indirect = 6; s.render.threads_mode = "AUTO"; s.view_settings.view_transform = "Raw"; s.render.image_settings.file_format = "OPEN_EXR"; s.render.image_settings.color_mode = "RGB"
+lamp((W / 2, -0.02, 1.85), (1.9, 2.3), "#fff6ea", 95, (math.pi / 2, 0, 0), night=False, day=True)
+for when in ("day", "night"):
+    for o in bpy.data.objects:
+        if o.type == "LIGHT": o.hide_render = not o[when]
+    for m in bpy.data.materials:
+        if "glow" in m: m.node_tree.nodes["Principled BSDF"].inputs["Emission Strength"].default_value = m["glow"] if when == "night" else 0
+    s.render.filepath = f"{out}/{name}-{when}.exr"; bpy.ops.render.render(write_still=True)

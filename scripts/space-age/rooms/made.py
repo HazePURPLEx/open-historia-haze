@@ -1,0 +1,103 @@
+"""Open Historia: what the rooms behind the windows of people's homes are shaped from (c) 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE).
+Metres: x to the right, y into the room, z up; the window is at y 0. Needs `pip install bpy`."""
+import bpy, bmesh, math, random
+from mathutils import Vector, noise
+
+W, D, H = 3.1, 5.2, 3.4  # a room of walk/stuff.js: how wide, deep and high
+WHITE, GREY, DARK, STEEL, ORANGE, BLUE = "#d9dad6", "#8e9497", "#23282d", "#9aa0a4", "#d9551c", "#66b8ff"
+kept = {}
+
+def fresh():
+    bpy.ops.wm.read_factory_settings(use_empty=True); kept.clear()
+    s = bpy.context.scene; s.render.engine = "CYCLES"; s.world = bpy.data.worlds.new("w"); s.world.use_nodes = True; s.world.node_tree.nodes["Background"].inputs[1].default_value = 0; return s
+
+def rgb(hex_): return [((int(hex_[i:i + 2], 16) / 255 + 0.055) / 1.055) ** 2.4 if int(hex_[i:i + 2], 16) > 10 else int(hex_[i:i + 2], 16) / 3295 for i in (1, 3, 5)] + [1]
+
+def stuff(kind, hex_="#ffffff", much=1.0):
+    """What a thing is made of: plate (painted, worn), cast (walls cast from the ground), cloth, knit, metal, glow, rubber, leaf, glass, gloss."""
+    key = (kind, hex_, much)
+    if key in kept: return kept[key]
+    m = kept[key] = bpy.data.materials.new("-".join(map(str, key))); m.use_nodes = True; t = m.node_tree; b = t.nodes["Principled BSDF"]; N, L = t.nodes.new, t.links.new
+    b.inputs["Base Color"].default_value = rgb(hex_); at = N("ShaderNodeTexCoord").outputs["Object"]
+    def grain(scale, detail=6, rough=0.6, stretch=None):
+        n = N("ShaderNodeTexNoise"); n.inputs["Scale"].default_value = scale; n.inputs["Detail"].default_value = detail; n.inputs["Roughness"].default_value = rough
+        if stretch: p = N("ShaderNodeMapping"); p.inputs["Scale"].default_value = stretch; L(at, p.inputs["Vector"]); L(p.outputs[0], n.inputs["Vector"])
+        else: L(at, n.inputs["Vector"])
+        return n.outputs[0]
+    def ramp(v, a, b_, lo=(0, 0, 0, 1), hi=(1, 1, 1, 1)):
+        r = N("ShaderNodeValToRGB"); L(v, r.inputs[0]); e = r.color_ramp.elements; e[0].position, e[1].position = a, b_; e[0].color, e[1].color = lo, hi; return r.outputs[0]
+    def bump(v, strength, far=0.01): u = N("ShaderNodeBump"); u.inputs["Strength"].default_value = strength; u.inputs["Distance"].default_value = far; L(v, u.inputs["Height"]); L(u.outputs[0], b.inputs["Normal"])
+    def tint(v, dark):
+        x = N("ShaderNodeMix"); x.data_type = "RGBA"; x.blend_type = "MULTIPLY"; x.inputs[0].default_value = 1; x.inputs[6].default_value = rgb(hex_); L(ramp(v, 0.3, 0.7, (dark, dark, dark, 1)), x.inputs[7]); L(x.outputs[2], b.inputs["Base Color"])
+    if kind == "plate": b.inputs["Roughness"].default_value = 0.42; tint(grain(3.0), 0.86); bump(grain(60, 2), 0.05); L(ramp(grain(5), 0.3, 0.75, (0.30,) * 3 + (1,), (0.62,) * 3 + (1,)), b.inputs["Roughness"])
+    if kind == "cast": b.inputs["Roughness"].default_value = 0.9; tint(grain(2.2, 9, 0.68), 0.70); bump(grain(26, 9, 0.7), 0.55, 0.012)
+    if kind in ("cloth", "knit"):
+        b.inputs["Roughness"].default_value = 0.95; b.inputs["Sheen Weight"].default_value = 0.35; tint(grain(9), 0.80)
+        w = N("ShaderNodeTexWave"); w.inputs["Scale"].default_value = 95 if kind == "cloth" else 42; w.inputs["Distortion"].default_value = 1.6; L(at, w.inputs["Vector"]); x = N("ShaderNodeTexWave"); x.bands_direction = "Z"; x.inputs["Scale"].default_value = 95 if kind == "cloth" else 30; L(at, x.inputs["Vector"]); a = N("ShaderNodeMath"); L(w.outputs[0], a.inputs[0]); L(x.outputs[0], a.inputs[1]); bump(a.outputs[0], 0.35 if kind == "cloth" else 0.7, 0.004)
+    if kind == "metal": b.inputs["Metallic"].default_value = 1; b.inputs["Roughness"].default_value = 0.34; L(ramp(grain(4, stretch=(1, 1, 30)), 0.3, 0.7, (0.24,) * 3 + (1,), (0.46,) * 3 + (1,)), b.inputs["Roughness"])
+    if kind == "rubber": b.inputs["Roughness"].default_value = 0.75; tint(grain(7), 0.75); bump(grain(150, 2), 0.12)
+    if kind == "gloss": b.inputs["Roughness"].default_value = 0.16
+    if kind == "leaf": b.inputs["Roughness"].default_value = 0.38; tint(grain(14), 0.55); b.inputs["Subsurface Weight"].default_value = 0.12
+    if kind == "glow": b.inputs["Emission Color"].default_value = rgb(hex_); b.inputs["Emission Strength"].default_value = much; m["glow"] = much
+    if kind == "glass": b.inputs["Transmission Weight"].default_value = 1; b.inputs["Roughness"].default_value = 0.03
+    return m
+
+def put(name, me, m, smooth=False):
+    o = bpy.data.objects.new(name, me); bpy.context.collection.objects.link(o); o.data.materials.append(m)
+    if smooth:
+        for p in me.polygons: p.use_smooth = True
+    return o
+
+def box(at, size, m, edge=0.008, turn=0.0, tilt=0.0, steps=3):
+    """By its middle and its whole size, its edges broken."""
+    me = bpy.data.meshes.new("box"); g = bmesh.new(); bmesh.ops.create_cube(g, size=1); bmesh.ops.scale(g, vec=size, verts=g.verts); g.to_mesh(me); g.free(); o = put("box", me, m, True); o.location = at; o.rotation_euler = (tilt, 0, turn)
+    if edge: v = o.modifiers.new("b", "BEVEL"); v.width = min(edge, min(size) * 0.45); v.segments = steps; w = o.modifiers.new("n", "WEIGHTED_NORMAL"); w.keep_sharp = True
+    return o
+
+def pillow(at, size, m, turn=0.0, tilt=0.0, roll=0.0, puff=0.5, seed=0, crease=0.012):
+    """Something stuffed: round, a little uneven, with creases."""
+    me = bpy.data.meshes.new("pillow"); g = bmesh.new(); bmesh.ops.create_cube(g, size=2); bmesh.ops.subdivide_edges(g, edges=g.edges, cuts=23, use_grid_fill=True); q = 2 + (1 - puff) * 10
+    for p in g.verts:
+        c = p.co; r = (abs(c.x) ** q + abs(c.y) ** q + abs(c.z) ** q) ** (1 / q); e = c / r; k = 1 + 0.05 * noise.noise(e * 1.7 + Vector((seed, 0, 0)))
+        w = Vector((e.x * size[0] / 2, e.y * size[1] / 2, e.z * size[2] / 2)) * k; w += e.normalized() * crease * (noise.fractal(w * 7 + Vector((0, seed * 3.1, 0)), 0.8, 2.1, 5) - 0.2); p.co = w
+    g.to_mesh(me); g.free(); o = put("pillow", me, m, True); o.location = at; o.rotation_euler = (tilt, roll, turn); return o
+
+def tube(points, r, m, sides=16):
+    cu = bpy.data.curves.new("tube", "CURVE"); cu.dimensions = "3D"; cu.bevel_depth = r; cu.bevel_resolution = 5; s = cu.splines.new("BEZIER"); s.bezier_points.add(len(points) - 1)
+    for p, c in zip(s.bezier_points, points): p.co = c; p.handle_left_type = p.handle_right_type = "AUTO" if len(points) > 2 else "VECTOR"
+    cu.use_fill_caps = True; o = bpy.data.objects.new("tube", cu); bpy.context.collection.objects.link(o); cu.materials.append(m); return o
+
+def rod(at, r, long, m, along="z", edge=0.004, r2=None):
+    me = bpy.data.meshes.new("rod"); g = bmesh.new(); bmesh.ops.create_cone(g, cap_ends=True, segments=48, radius1=r, radius2=r if r2 is None else r2, depth=long); g.to_mesh(me); g.free(); o = put("rod", me, m, True); o.location = at; o.rotation_euler = {"z": (0, 0, 0), "x": (0, math.pi / 2, 0), "y": (math.pi / 2, 0, 0)}[along]
+    v = o.modifiers.new("b", "BEVEL"); v.width = edge; v.segments = 3; v.limit_method = "ANGLE"; o.modifiers.new("n", "WEIGHTED_NORMAL"); return o
+
+def frame(x, z, w, h, r, y, deep, thick, m, wall="back"):
+    """A ring with round corners on a wall: round a door, a screen or a niche. `x`: along the wall, `z`: its middle."""
+    def ring(w, h, r): return [(sx * (w / 2 - r) + r * math.cos(a), sz * (h / 2 - r) + r * math.sin(a)) for (sx, sz, a0) in ((1, 1, 0), (-1, 1, 1), (-1, -1, 2), (1, -1, 3)) for a in [math.pi / 2 * (a0 + k / 8) for k in range(9)]]
+    A, B = ring(w, h, r), ring(w - 2 * thick, h - 2 * thick, max(0.01, r - thick)); n = len(A); V, F = [], []
+    for c in (A, B):
+        for d in (0, -deep): V += [(x + a, y + d, z + b) if wall == "back" else (y - d if wall == "left" else y + d, x + a, z + b) for a, b in c]
+    for i in range(n): j = (i + 1) % n; F += [(i, j, n + j, n + i), (n + i, n + j, 3 * n + j, 3 * n + i), (2 * n + i, 3 * n + i, 3 * n + j, 2 * n + j)]
+    me = bpy.data.meshes.new("frame"); me.from_pydata(V, [], F); me.update(); o = put("frame", me, m); v = o.modifiers.new("b", "BEVEL"); v.width = 0.004; v.segments = 2; v.limit_method = "ANGLE"; return o
+
+def plant(at, tall, seed=0, many=26, wide=0.05, droop=0.7, hexes=("#2f6b2a", "#3f7f30", "#25571f")):
+    """Blades that rise from a pot and bend over."""
+    rnd = random.Random(seed)
+    for k in range(many):
+        a, l, lean, w = rnd.random() * 6.283, tall * (0.55 + 0.45 * rnd.random()), 0.25 + 0.5 * rnd.random(), wide * (0.7 + 0.6 * rnd.random()); V, F, S = [], [], 12
+        for i in range(S + 1):
+            t = i / S; out = l * (lean * t + droop * 0.45 * t * t * t); up = l * (t - droop * 0.42 * t ** 3); side = w * math.sin(math.pi * min(1, 0.10 + t * 0.92)) ** 0.8 * (1 if i < S else 0.05)
+            for e in (-1, 0, 1): V.append((at[0] + math.cos(a) * out - math.sin(a) * side * e, at[1] + math.sin(a) * out + math.cos(a) * side * e, at[2] + up + (0.18 * side if e else 0)))
+        for i in range(S):
+            for e in (0, 1): p = i * 3 + e; F.append((p, p + 1, p + 4, p + 3))
+        me = bpy.data.meshes.new("blade"); me.from_pydata(V, [], F); me.update(); o = put("blade", me, stuff("leaf", rnd.choice(hexes)), True); s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = 0.002
+
+def bush(at, r, seed=0, many=120, size=0.05, hexes=("#3c7a2c", "#4d8f37", "#2c5f24", "#6a9a3c")):
+    """Small leaves round a middle: herbs and salad under grow lamps."""
+    rnd = random.Random(seed)
+    for k in range(many):
+        d = Vector((rnd.gauss(0, 1), rnd.gauss(0, 1), abs(rnd.gauss(0, 0.9)))).normalized(); p = Vector(at) + d * r * (0.45 + 0.55 * rnd.random()); s = size * (0.6 + 0.8 * rnd.random()); u = d.cross(Vector((rnd.random() - 0.5, rnd.random() - 0.5, 1))).normalized(); f = (d * 0.6 + Vector((0, 0, 0.5))).normalized(); n = u.cross(f) * 0.25
+        V = [p, p + f * s * 0.5 + u * s * 0.42 + n * s, p + f * s * 1.15, p + f * s * 0.5 - u * s * 0.42 + n * s, p + f * s * 0.55 - n * s * 0.2]; me = bpy.data.meshes.new("leaf"); me.from_pydata([tuple(v) for v in V], [], [(0, 1, 4), (1, 2, 4), (2, 3, 4), (3, 0, 4)]); me.update(); put("leaf", me, stuff("leaf", rnd.choice(hexes)), True)
+
+def lamp(at, size, colour, watts, turn=(0, 0, 0), night=True, day=False):
+    l = bpy.data.lights.new("lamp", "AREA"); l.shape = "RECTANGLE"; l.size, l.size_y = size; l.color = rgb(colour)[:3]; l.energy = watts; o = bpy.data.objects.new("lamp", l); bpy.context.collection.objects.link(o); o.location = at; o.rotation_euler = turn; o.visible_camera = False; o["night"], o["day"] = night, day; return o
