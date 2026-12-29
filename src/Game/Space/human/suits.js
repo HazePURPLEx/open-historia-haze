@@ -43,7 +43,7 @@ const onBone = (g, bone) => { const many = g.attributes.position.count, at = new
 const bent = (m, key) => { const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { skinned(s); was?.call(m, s, r); }; m.customProgramCacheKey = () => `suit-${key}`; return m; };
 
 // The glass: clear, with the light of the sky on it, and darker towards its edge.
-const pane = (off) => { const g = new SphereGeometry(1, 48, 32, Math.PI / 2 - 1.45, 2.9, Math.PI / 2 - 0.70, 1.5); g.rotateY(-Math.PI / 2); g.scale(BOWL.x + 0.005, BOWL.y + 0.005, BOWL.z + 0.005); g.translate(HEAD.x, HEAD.y + off.y, HEAD.z + off.z); g.computeVertexNormals(); return g; };
+const pane = (off) => { const g = new SphereGeometry(1, 48, 32, Math.PI / 2 - 1.45, 2.9, Math.PI / 2 - 0.70, 1.5); g.scale(BOWL.x + 0.005, BOWL.y + 0.005, BOWL.z + 0.005); g.translate(HEAD.x, HEAD.y + off.y, HEAD.z + off.z); g.computeVertexNormals(); return g; };
 const paneStuff = (much, worn = false) => {
   const made = new MeshPhysicalMaterial({ color: "#20262b", roughness: 0.04, metalness: 0, transparent: true, opacity: much, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.7 }), m = worn ? bent(made, "glass") : made, was = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "{ float f = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.); float shine = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); diffuseColor.a = clamp(opacity + f * .55 + shine * .5, 0., 1.); }\n#include <opaque_fragment>"); }; if (!worn) m.customProgramCacheKey = () => "suit-pane"; return m;
