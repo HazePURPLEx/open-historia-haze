@@ -178,3 +178,5 @@ export const runLive = async (speed, { until = "", sets = null } = {}) => {
 };
 // Answers once the days on the screen are written down.
 export const pauseLive = async () => { if (!run) return; run.off = true; await run.done; };
+// The day it goes up to, where it was told one.
+export const liveGoesTill = () => run?.until || "";

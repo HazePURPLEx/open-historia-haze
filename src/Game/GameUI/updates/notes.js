@@ -266,6 +266,22 @@ const NEW_UPDATES = [
   },
   // The faults of the long test games of 0.0.30 (docs/integration/space-age/long-games-mended.md).
   {
+    id: "2027-01-press-where-it-goes",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Press your ship, then press where it goes",
+      items: [
+        "Press your ship on the space map, then the planet or star it should go to. It sets off at once, and you see it fly there.",
+        "A line shows the way and the day it arrives before you press. Your ship has a gold ring, from close up to the whole galaxy.",
+        "Your fleets go the same way. What you have picked has a slim bar at the top, so no card lies over the map.",
+        "Time starts by itself when a ship sets off, and stands still again when it is there. Your own ship's journeys of more than a month go by faster.",
+        "Press somewhere else on the way, and your ship turns where it is. Turn back takes it to where it came from.",
+        "A journey of ten years or more asks you once first, and tells you the day you would be there.",
+      ],
+    }],
+  },
+  {
     id: "2027-01-long-games-mended",
     kind: "minor",
     date: "2026-12-29",

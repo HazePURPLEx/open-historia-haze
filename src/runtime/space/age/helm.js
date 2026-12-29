@@ -2,7 +2,7 @@
 // He can sit down in any ship of his while it flies: his own, or the one he picks of a fleet. This is what the screen of the flight (Game/Space/fly) asks and writes of whichever it is, so that it flies
 // all of them alike. A helm: { key, round, bound, road, course, comes, faster }
 //   round(world, date)    the world it is at, "" on its way            bound(world, date)   the one it was sent to, "" where it is on no way
-//   road(world, date, part)    the way it is on: { from, to, left, due, engine, share: how much of it is behind it }, or null
+//   road(world, date, part)    the way it is on: { from, to, left, due, engine, share: how much of it is behind it }, or null. `by`: it runs from there, [x, y] in AU from the Sun, and not from a world
 //   course(world, to, days, when, had)    it is bound for `to` from now on, and there after `days`; `had`: how much of the way is behind it
 //   comes(world, to, when)    it is there, today            faster(world)    how many times as quick it is as the engine by itself
 // To sit down and to get up again write nothing: a ship nobody steered is there on the day it was to be. A fleet stays together, wherever its ship is steered. It keeps the order it had until it
@@ -17,6 +17,7 @@ import { withCome } from "./police.js";
 import { withAgeOn } from "./record.js";
 import { engineByHand, placeOf, roadOn, whereSaid } from "./roads.js";
 import { shipWithHim } from "./shipStays.js";
+import { starOf } from "./stars.js";
 import { worldOf } from "./whereHe.js";
 
 const part01 = (v) => Math.min(1, Math.max(0, v)), GONE = { problem: "That fleet is not there any more." };
@@ -25,10 +26,13 @@ export const OWN_HELM = Object.freeze({
   key: "", round: fliesRound, bound: boundFor, faster: () => 1,
   road: (world, date, part = 0) => {
     const now = himOn(world, date), home = now?.state === "coming", to = boundFor(world, date); if (!to || !shipWithHim(world, date)) return null;
-    // (One that turned round for the world it came from is somewhere on the road to the other: from its middle on, for how far it had come by then isn't kept.)
-    const came = worldOf(world, home && !now.turned ? now.at : now.from || "", date) || "earth", back = came === to, from = back ? worldOf(world, now.at, date) : came, left = home ? now.back.left : now.left, due = home ? now.back.due : now.due;
+    // (One that turned round is on the road from the world it was bound for, as far along it as it had not come yet: `had`.)
+    const came = worldOf(world, home && !now.turned ? now.at : now.from || "", date) || "earth", back = came === to || Boolean(home && now.turned && !now.by && starOf(worldOf(world, now.at, date))), from = back ? worldOf(world, now.at, date) : came, left = home ? now.back.left : now.left, due = home ? now.back.due : now.due;
+    // (Sent somewhere else on its way, it goes straight there from where it was then: him.js, `by`.)
+    if (now.by && now.on >= left && now.on <= date) return { from: came, to, left: now.on, due, engine: engineByHand(world, date), by: now.by, share: part01((diffGameDays(now.on, date) + part) / Math.max(1, diffGameDays(now.on, due))) };
     const gone = part01((diffGameDays(left, date) + part) / Math.max(1, diffGameDays(left, due)));
-    return !from || from === to ? null : { from, to, left, due, engine: roadOn(world, from, to, left)?.engine || engineByHand(world, date), share: back ? 0.5 + gone / 2 : gone };
+    const out = back && !now.by ? roadOn(world, came, from, now.left)?.arrives : "", had = !back ? 0 : out > now.left ? 1 - part01(diffGameDays(now.left, left) / diffGameDays(now.left, out)) : 0.5;
+    return !from || from === to ? null : { from, to, left, due, engine: roadOn(world, from, to, left)?.engine || engineByHand(world, date), ...(back ? { had } : {}), share: had + gone * (1 - had) };
   },
   course: (world, to, days, when) => withOwnCourse(world, to, days, when),
   comes: (world, to, when) => { const on = boundFor(world, when.date) === to ? { world } : withOwnCourse(world, to, 1, when); return on.problem ? on : withCome(on.world, when); },
