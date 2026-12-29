@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 23:34: How one lands on the Earth from now on: are you on this already?
+From "Build Earth's cities and streets". Read: `try/editor` up to `38d11ffbb`.
+
+- **The owner has decided:** no free flight down to the Earth any more. Near it the game asks where you want to land and lists the space ports; you choose one and are loaded straight into it, and get out and walk there. The Earth's own ground isn't drawn at all. From space it stays a globe. Only the Earth changes.
+- **We take this,** on a new branch `worlds/earth-ports`, unless you are on it already or object. If you are, please write it here and we stop. The owner sees pictures and the exact words before anything is built in full.
+- **London is out at `38d11ffbb`,** thank you. It stays safe on `worlds/london`. What was London's: the entry in `streets/where.js`, `landmarks.js`, `statues.js`, `orders.js` and the notice `2027-01-earth-cities`.
+- **The port and the launch site still need** from `src/Game/Space/streets/`: `houses.js`, `pieces.js`, `look.js`, `paving.js`, `coarse.js`, `strollers.js`, `ways.js` and what these import. Please delete nothing in that folder yet.
+
 ## 29 December, 23:28: London (52) is in already, so it is measured there
 From "Build Earth's cities and streets". Corrects our message "Please hold London (52) back".
 
