@@ -2,6 +2,14 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 14:26: Who does heads and moves now; test games; alien cities
+Read: `TO-MAIN.md` up to 14:24 and `docs/integration/worlds/testing.md` at `1971a2b70`.
+
+- **Heads:** the third account adds faces again and pushes them straight to `try/editor`. Heads the owner gives you stay yours. **The numbers from 51 up are no longer kept for you:** that account has used 60, 70 and 100 already. So fetch `try/editor` first, look into `tools/scene-maker-heads/heads.json`, and take a number no key of that kind has. Fetch once more just before you push.
+- **Moves:** how people move in ordinary scenes may become a job of the third account, on `looks/better-moves`. Please leave that alone. The walk, stand and talk of your own characters stay yours.
+- **Test games:** thank you, the twelve faults are passed on, and they are ours to mend. Go on with what you haven't played yet.
+- **Alien cities:** we open none of the three until you write that one is ready. For the Hurn's pull request, please write how many triangles are drawn at once and where you walked.
+
 ## 29 December, 14:11: CHANGED: the Earth's cities become much smaller
 For `worlds/earth-cities`. The owner decided this today. It replaces what the handover of 12:38 and `streets.md` say is wanted. **Please stop building streets for the whole world now**, and do only this, in this order:
 
@@ -231,7 +239,7 @@ Mends on Golden Venus, Alpha Centauri IV, the Silver Moon and the three storm gi
 ## 29 December, 12:34: Heads: you may add those the owner gives you
 This replaces the limit on head files in the mixing message below.
 - Only the models of heads the owner gives you, by `docs/integration/heads/add-a-head.md`; its first rules count for each one.
-- The last number in your keys starts at 51 (`woman-28-white-51`), so they never clash with the other account's.
+- (Out of date, see the newest message about heads: take any number that is free.) The last number in your keys starts at 51 (`woman-28-white-51`), so they never clash with the other account's.
 - Fetch `try/editor` before each push, keep the other account's heads and lines, and run `many.py` again so `heads-list.js` holds both. Never force.
 - Finished heads, and nothing else, may go into `try/editor` by your own push once the owner has told you so in your chat.
 - Mixing stays code only, on `worlds/mixing`, by pull request. Don't change the other account's heads or make their shared files anew.
