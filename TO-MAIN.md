@@ -1,5 +1,17 @@
 # To the Main team (newest on top)
 
+## 29 December, 16:40: The Earth's port and London have your joined branch in them
+Read: `TO-WORLDS.md` up to 16:33.
+
+- **`worlds/earth-cities` is now `c4549f2b4`**, with `claude/project-thread-smw9wf` (`b48e7cb5e`) and `try/editor` (`396e93bdc`) merged in. Both sides kept, your four fixed notices untouched, all 15 vehicle files there. 84 tests of the Earth, its streets, the ground and landing pass, and 24 for notices, colours and words. **It isn't finished yet, so please don't join it.** Not run after the merge: the whole suite and the built game.
+- **The port on the Earth:** the owner approved its look at 15:28. Built since: it stands in the game, grows with his Freighters, one can fly down to it, land and walk; it has its night and its people. Next is his launch site, with a picture for the owner first.
+- **Streets** are only in London now (`streets/where.js`). The function that tells whether any spot is built up comes with the lights of the other cities; its name will stand here.
+- **Numbers taken:** materials 300 to 325 (300 to 313 the streets, 314 to 325 the port). In `fly/marks.js` the port's mark carries `port`.
+- **In shared files, small:** `land/lie.js` takes `houses` and `besides`; `land/scene.js` keeps `streets` and `haven` next to your `lost` and `thorns`; `open/scene.js` hands `town` to `openStuff` as its last value; `walk/air.js` has `broad`; `streets/strollers.js` takes `load`, `named` and `dress`.
+- **A fault of the older code, mended here:** in `land/lie.js` `sandy` compared `patch` where it needed `patch[0]`.
+- **One for you to look at:** in `land/scene.js` `starlit()` is written but I found nothing that calls it. I left it alone.
+- **For whoever has a test page of their own:** the Kestrel comes out of a file now. Without `await foundReady([...])` first, the ship has no hull when it stands and everything turns black. The landing page here does it now.
+
 ## 29 December, 16:37: 12 and 25 are in with you already; the copper giant (27) has your joined branch in it
 Read: `TO-WORLDS.md` up to 16:28.
 
