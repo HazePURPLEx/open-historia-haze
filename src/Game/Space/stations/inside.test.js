@@ -12,6 +12,12 @@ import { wallOf } from "./stands.js";
 import { FRONT, usesBy } from "./street.js";
 import { HEART, tideHall } from "./tideHall.js";
 import { tideStreet } from "./tideStreet.js";
+import { hollowHall, RESIN } from "./hollowHall.js";
+import { hollowStreet } from "./hollowStreet.js";
+import { FLAME, lanternHall } from "./lanternHall.js";
+import { lanternStreet } from "./lanternStreet.js";
+import { CORE, trenchHall } from "./trenchHall.js";
+import { trenchStreet } from "./trenchStreet.js";
 
 // (Canvases that take whatever is drawn on them: only whether the street can be put together is asked here.)
 const pen = () => new Proxy({}, { get: (own, key) => own[key] ?? (key === "getImageData" ? (_x, _y, width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }) : key === "measureText" ? () => ({ width: 10 }) : key.startsWith?.("create") ? (width = 1, height = 1) => ({ width, height, data: new Uint8ClampedArray(4), addColorStop() {} }) : () => {}), set: (own, key, to) => { own[key] = to; return true; } });
@@ -27,8 +33,8 @@ test("the street of a station can be put together, with its trees and its bent w
   } finally { globalThis.document = before; }
 });
 
-// The Liss (tideStreet.js) and the Kessari (bazaarStreet.js) build otherwise, but whoever walks, trades and works there goes to the same places.
-for (const [who, streetOf_, hallAt, corner] of [["Liss", tideStreet, tideHall, HEART], ["Kessari", bazaarStreet, bazaarHall, LAMP]]) test(`the street and the harbour of the ${who} leave every way free that is used in them`, () => {
+// The Liss (tideStreet.js), the Kessari (bazaarStreet.js), the Naiun (trenchStreet.js), the Velune (lanternStreet.js) and the green Liss (hollowStreet.js) build otherwise, but whoever walks, trades and works there goes to the same places.
+for (const [who, streetOf_, hallAt, corner] of [["Liss", tideStreet, tideHall, HEART], ["Kessari", bazaarStreet, bazaarHall, LAMP], ["Naiun", trenchStreet, trenchHall, CORE], ["Velune", lanternStreet, lanternHall, FLAME], ["green Liss", hollowStreet, hollowHall, RESIN]]) test(`the street and the harbour of the ${who} leave every way free that is used in them`, () => {
   const lift = -68.6, names = Object.values(COUNTERS).slice(0, 4), street = streetOf_({ from: -128, to: 128, lifts: [lift, -lift], uses: usesBy(lift, names), ends: true }), { attributes: { position, stuff }, index } = street.shape, solid = createSolid().add({ position: position.array, stuff: stuff.array, index: index.array });
   const free = (it, x, z, r = 0.34) => { const to = it.clear(x, z, r); return Math.hypot(to.x - x, to.z - z) < 0.02; };
   assert.deepEqual(street.houses.filter(({ use }) => use).map(({ use }) => use).sort(), [...names].sort());

@@ -186,3 +186,27 @@ Our picks, nobody asked for them: from when on a town turns green; one plot in t
 - They wait for whoever stands before them, one can't walk through them, and they stand still with less motion asked for.
 
 Our picks, nobody asked for them: how many there are and where; that they wait; that the machines' work is only to look at (no goods are counted, nothing is dug); that nobody can ride in or shoot them yet.
+## The city of the Naiun under the sea (`src/Game/Space/walk/deep/`)
+
+After jj's model Iridescent Nexus Habitat. **Nothing in the game opens it yet.** It gives what `walk/scene.js` gives, so the same walker can use it.
+
+- `plan.js`: what stands where. In the middle the great tree with the hall of both thrones between its roots, round it the court, eight smaller trees, a ring, twelve homes on the ground, four ways; in the south a lookout over the black trench, with more of the city down there.
+- `grown.js`: limbs that melt into each other (a skin found on a grid of cells). Everything built is made with it.
+- `look.js`: materials 72 to 83, and the water: red goes first, blue last. Light comes from inside and is light blue only.
+- `parts.js`: trees, homes, hall, lamps, ways. `reef.js`: coral, weed, grass, rays, fish, flakes. `bed.js`: the sea floor. `crowd.js`: draws finely only what is near.
+- It is always dark: `hourAt(hour)` changes only how much blue comes from above. The lamps always burn, so `createNight` is made with `own: false` and told `dark(1)`.
+- Test page: `scripts/space-age/walk-test/deep.js`. Test: `plan.test.js` (every way, the ring, the court and every door can be walked to; the rail holds).
+- Drawn: 0.75 to 1.15 million triangles, up to 100 calls. Speed on a real graphics card is not known.
+- Not there yet: their people, swimming (one walks on the floor), going into the homes.
+
+## The floating town of the Velune (`src/Game/Space/walk/dusk/`)
+
+After jj's model Elysia, a round walled town that floats. **Nothing in the game opens it yet.** It gives what `walk/scene.js` gives, so the same walker can use it.
+
+- `plan.js`: what stands where. In the middle the First Lamp over the floor they dance on, round it two rings of lantern houses with a street between them, a walk along the edge, four ways; in the south a bridge to a landing. Twenty-eight houses of seven kinds (lantern houses, two halls, workshops with silk hung to dry, cocoons, low ones with spread wings) and four watch towers; thirteen far islands.
+- `look.js`: materials 84 to 94, and the sky. Cream, lavender and dusk violet; the only light is amber.
+- `parts.js`: houses (paper on ribs, roofs of folded wings, a dark loft on top where they sleep), towers, lamps, the First Lamp, ways, rail, the rock underneath. It uses `deep/grown.js` for the stems. `grove.js`: willows, flowers, moths, drifting down, clouds.
+- It is always dusk: `hourAt(hour)` only makes it a little earlier or later. The lamps always burn, so `createNight` is made with `own: false` and told `dark(1)`.
+- Test page: `scripts/space-age/walk-test/dusk.js`. Test: `plan.test.js` (floor, street, edge, four ways, landing and every door can be walked to; the rails hold).
+- Drawn: 0.68 to 1.16 million triangles, up to 70 calls. Speed on a real graphics card is not known.
+- Not there yet: their people, flying, going into the houses.
