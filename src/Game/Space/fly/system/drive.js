@@ -18,7 +18,8 @@ const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), ease = (r
 const usual = (id) => ruleNumber({}, id);
 export const dialsOf = (say = usual) => ({ rate: say("w-rate") / 100, away: say("w-away"), most: (say("w-most") * 1e6) / KM, out: say("w-stop") / 100, least: say("w-least") / KM, pull: (say("w-pull") * Math.PI) / 180 });
 // Where all of a world can be seen he comes out; and, where he turns it on again from there, close over the ground or the clouds.
-const deepAt = (ball, { least }) => Math.max(least, ball.whole * 0.04, ball.low * 1.5), outAt = (ball, dials) => ball.one.out || Math.max(deepAt(ball, dials), ball.whole * dials.out);
+// (`room`: how far a ship as long as a superweapon reaches before its middle: so much farther out, or its bow would be in the ground.)
+const deepAt = (ball, { least, room = 0 }) => Math.max(least, ball.whole * 0.04, ball.low * 1.5) + room, outAt = (ball, dials) => ball.one.out || Math.max(deepAt(ball, dials), ball.whole * dials.out + (dials.room || 0));
 // How near he counts as by a world, and how far as gone from it: always farther than where he comes out.
 const NEAR = (ball, dials) => Math.max(ball.whole * 1.5 + 500, outAt(ball, dials) * 1.2), GONE = (ball, dials) => Math.max(ball.whole * 2.4 + 900, NEAR(ball, dials) * 1.6), FAR = 2500, HOUR = 1 / 24 / 60;
 // How quickly he comes to a stop out of it: a second at speed v takes him v / SLOWS farther.
