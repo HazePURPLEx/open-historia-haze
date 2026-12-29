@@ -2,7 +2,7 @@
 // The violet giant (worldTypes.js VIOLET): its bands go round at paces of their own, some one way and some the other, its eyes turn, and all of it stirs a little. For the map (zoom/sky.js)
 // and for his ship (fly/planet.js), so that both show the same storms. Where two bands meet, one is laid over the other along a torn edge: so nothing is ever pulled out of shape, however long he
 // looks. The numbers are for its picture (public/space/giants/violet.webp): degrees of latitude and longitude there, and radians a second.
-const EDGES = [-54, -40, -25, -7, 17, 36, 45, 56], PACES = [0.0012, -0.0035, 0.0045, -0.0052, 0.0085, -0.0045, 0.0052, -0.0026, 0.0014];
+const EDGES = [-54, -40, -25, -7, 17, 36, 45, 56], PACES = [0.0024, -0.007, 0.009, -0.0104, 0.017, -0.009, 0.0104, -0.0052, 0.0028];
 // Each eye: where it is, how wide and how tall; and how fast it turns, the way storms do on that side of its middle line.
 const EYES = [[-95.6, -32.6, 9.2, 6.2], [-11.2, -30.4, 8, 5], [34.9, -33, 10, 6.2], [102.4, -34.4, 9, 5.5], [177.7, -33.3, 8.4, 6], [-33.7, -29.3, 3.4, 2.8], [166.5, -2.9, 4.8, 2.5], [159.8, -18.5, 5.4, 2.4]], TURNS = [0.07, 0.085, 0.06, 0.075, 0.07, 0.12, 0.11, 0.1];
 const list = (kind, all, text) => `${kind}[${all.length}](${all.map(text).join(", ")})`, number = (v) => (Number.isInteger(v) ? `${v}.` : `${v}`);
