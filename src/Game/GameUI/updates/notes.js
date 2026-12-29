@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The great peoples as they look (Game/Space/races/): the Liss first.
+  {
+    id: "2027-01-meet-the-liss",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Meet the Liss and the Hurn",
+      items: [
+        "Ilvane speaks for the Liss, and she stands before you alive: on the day you meet them, and on their page under Aliens. She changes her form as she likes.",
+        "Celestial Ring, a station of the Liss, hangs over their home from the day you have met. Dock there and walk among them. They let you in for as long as they don't think badly of you.",
+        "Long ships in white and gold go round it. One like them is the white ship that watches the solar system.",
+        "Ask them for a treaty, and their seven eldest women vote on it a month later. On their page you see how each would vote today and why, and a present can turn one of them.",
+        "A second people can find you now, or you them: the Hurn, five houses of warriors under one throne. Their warship comes to you some years after your first region of the galaxy.",
+        "The throne stands while enough of their warships stand by it. Back whoever holds it or a rival, give a house Cruisers, or end a quarrel between two of them, and see on their page what it changes.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // What human places are built of and what stands in them (docs/integration/space-age/next/human-look.md, walking.md).
   {
     id: "2027-01-lived-in-cities",
