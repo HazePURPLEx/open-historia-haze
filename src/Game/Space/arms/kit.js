@@ -39,8 +39,11 @@ export const builder = () => {
   // Where each piece begins, and what it is made of: so that one weapon can take over pieces of another.
   const begin = () => pieces.push({ from: worns.length, lamp: lamps.length, of: now, tag });
   const point = (p, n, worn) => { let q = p, x = n[0], y = n[1], z = n[2]; if (move) { q = move(p); const o = zero, m = move(n); x = m[0] - o[0]; y = m[1] - o[1]; z = m[2] - o[2]; const l = Math.sqrt(x * x + y * y + z * z) || 1; x /= l; y /= l; z /= l; } position.push(q[0] / 1000, q[1] / 1000, q[2] / 1000); normal.push(x, y, z); tint.push(colour[0], colour[1], colour[2]); stuff.push(now.rough, now.metal, now.kind, worn * now.wear); worns.push(worn); };
-  // (Wound so that its front is the way its normals point.)
-  const tri = (a, b, c) => { const [p, n] = a, [q, m] = b, [r, o] = c, ex = q[0] - p[0], ey = q[1] - p[1], ez = q[2] - p[2], gx = r[0] - p[0], gy = r[1] - p[1], gz = r[2] - p[2], out = (ey * gz - ez * gy) * (n[0] + m[0] + o[0]) + (ez * gx - ex * gz) * (n[1] + m[1] + o[1]) + (ex * gy - ey * gx) * (n[2] + m[2] + o[2]); point(p, n, a[2]); if (out < 0) { point(r, o, c[2]); point(q, m, b[2]); } else { point(q, m, b[2]); point(r, o, c[2]); } };
+  // (Wound so that its front is the way its normals point. A point that says no way faces as its triangle does; one without any width isn't drawn.)
+  const tri = (a, b, c) => {
+    const [p, n] = a, [q, m] = b, [r, o] = c, ex = q[0] - p[0], ey = q[1] - p[1], ez = q[2] - p[2], gx = r[0] - p[0], gy = r[1] - p[1], gz = r[2] - p[2], x = ey * gz - ez * gy, y = ez * gx - ex * gz, z = ex * gy - ey * gx, size = Math.sqrt(x * x + y * y + z * z); if (size < 1e-7) return;
+    const back = x * (n[0] + m[0] + o[0]) + y * (n[1] + m[1] + o[1]) + z * (n[2] + m[2] + o[2]) < 0, k = (back ? -1 : 1) / size, put = ([at, way, worn]) => point(at, way[0] * way[0] + way[1] * way[1] + way[2] * way[2] < 0.01 ? [x * k, y * k, z * k] : way, worn); put(a); put(back ? c : b); put(back ? b : c);
+  };
   const quad = (a, b, c, d) => { tri(a, b, c); tri(a, c, d); };
   // What glows also shines on what lies beside it: kept as a line from a to b, `r` thick, in metres. Weapons are the same on both sides, so only the right one is kept.
   const shines = (a, b, r) => { if (!SHINING.includes(now.kind)) return; const [p, q] = [a, b].map((v) => (move ? move(v) : v).map((n) => n / 1000)); if (p[0] + q[0] < -1e-6) return; lamps.push({ a: [Math.abs(p[0]), p[1], p[2]], b: [Math.abs(q[0]), q[1], q[2]], r: r / 1000, colour: colour.map((v) => v * shareOf(now.kind)), big: Math.hypot(...a.map((v, k) => v - b[k])) * r + r * r * 3 }); };

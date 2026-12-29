@@ -87,6 +87,6 @@ test("a look is only a look: kept in the save, only for its own kind, and every 
   // The others are built: whole numbers everywhere, the muzzle in front, the eye over it, a hand under it.
   for (const [kind, looks] of Object.entries(ARM_LOOKS)) for (const { id } of looks.filter((one) => one.id !== "plain" && !isMade(one.id))) {
     assert.ok(isBuilt(id), id); const made = createArm(kind, { stuff: null, look: id }); assert.equal(made.look, id); if (kind === "blade") assert.ok(made.muzzle.y > 0.5 && made.hold === "none", id); else assert.ok(made.muzzle.z < -0.25 && made.sight.y > made.muzzle.y && made.fore.z < -0.1 && made.fore.z > made.muzzle.z, id);
-    made.group.traverse((one) => { if (one.isMesh) for (const name of ["position", "normal"]) assert.ok(one.geometry.attributes[name].array.every(Number.isFinite), `${id} ${name}`); }); assert.ok(made.lamps.every((one) => one.r > 0 && one.a.concat(one.b, one.colour).every(Number.isFinite)), id); made.dispose();
+    made.group.traverse((one) => { if (one.isMesh) for (const name of ["position", "normal"]) assert.ok(one.geometry.attributes[name].array.every(Number.isFinite), `${id} ${name}`); if (one.isMesh) { const { array } = one.geometry.attributes.normal; let none = 0; for (let n = 0; n < array.length; n += 3) none += Math.hypot(array[n], array[n + 1], array[n + 2]) < 0.2; assert.equal(none, 0, `${id}: every point faces some way, or it is drawn as a speck`); } }); assert.ok(made.lamps.every((one) => one.r > 0 && one.a.concat(one.b, one.colour).every(Number.isFinite)), id); made.dispose();
   }
 });

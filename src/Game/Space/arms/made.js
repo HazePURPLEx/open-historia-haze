@@ -14,8 +14,8 @@ const LOOKS = Object.freeze({
 // Those cut of small faces (hewn.js): what they are made of, and which of it moves: [f, y] it turns round, and the box it lies in ([f0, f1, y0, y1, how far to a side]). `chain`: hangs, and swings.
 const HEWN = Object.freeze({
   abyss: {
-    stuffs: [{ color: "#17161b", rough: 0.4, metal: 0.82, kind: KIND.metal, wear: 0.15 }, { color: "#4a1f3c", rough: 0.46, metal: 0.1, kind: KIND.polymer, wear: 0 }, { color: "#a9adb5", rough: 0.24, metal: 0.97, kind: KIND.metal, wear: 0 }, { color: "#ff1c0a", rough: 0.12, metal: 0, kind: KIND.shard, wear: 0 }],
-    rims: [{ color: "#8f939b", rough: 0.26, metal: 0.95, kind: KIND.metal, wear: 0 }, { color: "#8a4a74", rough: 0.36, metal: 0.4, kind: KIND.metal, wear: 0 }, { color: "#e2e5ea", rough: 0.18, metal: 1, kind: KIND.metal, wear: 0 }, null],
+    stuffs: [{ color: "#17161b", rough: 0.4, metal: 0.82, kind: KIND.metal, wear: 0.15 }, { color: "#31142a", rough: 0.42, metal: 0.1, kind: KIND.polymer, wear: 0 }, { color: "#7f848d", rough: 0.3, metal: 0.97, kind: KIND.metal, wear: 0 }, { color: "#e01206", rough: 0.1, metal: 0, kind: KIND.crystal, wear: 0 }],
+    rims: [{ color: "#5b5f68", rough: 0.36, metal: 0.95, kind: KIND.metal, wear: 0 }, { color: "#5e3150", rough: 0.4, metal: 0.4, kind: KIND.metal, wear: 0 }, { color: "#a4a8b0", rough: 0.28, metal: 1, kind: KIND.metal, wear: 0 }, null],
     moves: { trigger: [[17, -4], [4, 28, -30, -6, 7]], chain: [[47.5, -28], [42, 53, -70, -28, 9]] }, light: [[-52, 38], [-38, 38], 19], muzzle: [236, 32], sight: [80, -27], eject: null, down: null,
   },
 });
