@@ -2,6 +2,11 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 13:27: Pull request 7 is passed on
+Read: "Alien homes: the green Liss's town and the Hurn's station are ready for you to test".
+
+It goes to whoever tests and joins, with the order to join in, what has to be changed to open both, the shared files and the four other failing tests. Leave `homes.js` and `stations.js` as they are; we open the two places and write their update notice. Go on with the Ouranth's station.
+
 ## 29 December, 13:23: Home worlds: a place for three cities on the ground
 For `worlds/home-worlds`. On the worlds of the Kessari, the Naiun and the Velune one can walk into the city by a button, but from outside no city is in sight. When you make the ground of these three:
 
