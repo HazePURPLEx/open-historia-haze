@@ -14,7 +14,7 @@ const roundOf = (who, speed) => {
   return Array.from({ length: ROUND }, (_, n) => {
     goes(x, { speed, step: n / ROUND, seconds: 0, luck: 0.5 }, build); body.x.set(x); body.trunk(); for (let k = 0; k < 2; k += 1) { body.handGoal(to, k); body.arm(k, to); body.leg(k); }
     const thigh = way(at("lowerleg01"), at("upperleg01")), shin = way(at("foot"), at("lowerleg01")), upper = way(at("lowerarm01"), at("upperarm01")), lower = way(at("wrist"), at("lowerarm01"));
-    return { thigh: forward(thigh), knee: between(thigh, shin), arm: forward(upper), elbow: between(upper, lower), hand: at("wrist")[2] - at("upperarm01")[2] };
+    return { thigh: forward(thigh), knee: between(thigh, shin), arm: forward(upper), elbow: between(upper, lower), hand: at("wrist")[2] - at("upperarm01")[2], tipped: body.lifted[0] * DEGREES };
   });
 };
 for (const who of ["her", "him"]) {
@@ -35,3 +35,4 @@ for (const who of ["her", "him"]) test(`${who}: running, they push off with a le
   const round = roundOf(who, 4.7), off = round.slice(Math.round(ROUND * 0.2), Math.round(ROUND * 0.36)); assert.ok(off.some((one) => one.knee < 30 && one.thigh < -15), "no straight push off"); assert.ok(Math.max(...round.map((one) => one.knee)) > 95, "the heel stays low"); assert.ok(Math.max(...round.map((one) => one.thigh)) < 60, "the knee goes too high");
   const lands = round[0]; assert.ok(lands.knee > 10 && lands.knee < 32 && lands.thigh < 35, `lands with ${JSON.stringify(lands)}`);
 });
+for (const who of ["her", "him"]) test(`${who}: walking, a foot comes down on its heel with the toes up, not on the toes`, () => { for (const speed of [0.8, 1.25, 1.6]) { const [lands] = roundOf(who, speed); assert.ok(lands.tipped < -10 && lands.knee < 24, `at ${speed}: ${JSON.stringify(lands)}`); } });

@@ -154,6 +154,11 @@ const NEW_UPDATES = [
         "Size, speed and guns are as before.",
       ],
     }, {
+      title: "Ears to mix in the Editor",
+      items: [
+        "Ears can be mixed too: a head can now have another's ears, as it can their eyes, nose, mouth and jaw. A face you mix also keeps the real ears of the head you began with.",
+      ],
+    }, {
       title: "Vehicles on other worlds",
       items: [
         "New vehicles stand where people work on other worlds: an open runabout with two seats, a closed rover with six wheels, and a loader with a case on its forks.",
