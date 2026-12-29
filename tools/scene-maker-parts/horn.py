@@ -48,16 +48,17 @@ def make(path,key):
     side=P[I].mean(1); near=(side[:,0]>.05)&(side[:,1]>row['eye'][0]); V,T,I=welded(P,I[near]); mid=V[T].mean(1); on=(mid@up>D)|((mid[:,1]>row['all'])&(mid[:,0]>.1)); T,I=T[on],I[on]
     l=connected_components(web(V,T),directed=False)[1]; most=np.bincount(l[T[:,0]]).argmax(); on=l[T[:,0]]==most; T,I=T[on],I[on]; used,t=np.unique(T,return_inverse=True); t=t.reshape(-1,3); Q=V[used]; r=np.array(rims(t)[0]); Q[r]-=np.outer(Q[r]@up-D,up); print(len(t),'triangles on the model')
     L,F=fast_simplification.simplify(Q.astype(np.float32),t.astype(np.int32),target_count=MANY,agg=3); L=L.astype(float); F=F.astype(int); r=np.array(rims(F)[0]); foot=L[r].mean(0)
-    # its foot goes on into the head, a little narrower
+    # its foot goes on into the head a little, somewhat narrower
     rows=[r]
-    for d in (.24,.64,1.28): q=foot+(L[r]-foot)*(1-.075*d)-up*d*row['eye'][1]; rows.append(len(L)+np.arange(len(r))); L=np.vstack([L,q])
+    for d in (.15,.3,.45): q=foot+(L[r]-foot)*(1-.075*d)-up*d*row['eye'][1]; rows.append(len(L)+np.arange(len(r))); L=np.vstack([L,q])
     F=np.vstack([F]+[[t for i in range(len(r)) for a,b,c,d in [(A[i],A[(i+1)%len(r)],B[i],B[(i+1)%len(r)])] for t in ((a,c,b),(b,c,d))] for A,B in zip(rows,rows[1:])])
     # near the skin its ridges are evened out, as skin and horn go over into each other there
     e=np.vstack([F[:,[0,1]],F[:,[1,2]],F[:,[2,0]]]); e=np.vstack([e,e[:,::-1]]); G=coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),shape=(len(L),)*2).tocsr(); G.data[:]=1; deg=np.asarray(G.sum(1)).ravel()[:,None]; high=((L-foot)@up)/row['eye'][1]; k=(np.clip(1-(high-FOOT[0])/FOOT[1],0,1)*(high>-.1))[:,None]*.6
+    K,O=L.copy(),normals(L,F)   # (as it was: what its pictures are taken from)
     for _ in range(25): L=L*(1-k)+k*(G@L)/deg
     M=normals(L,F); at=xatlas.Atlas(); at.add_mesh(L.astype(np.float32),F.astype(np.uint32),M.astype(np.float32)); c=xatlas.ChartOptions(); c.max_cost=8.; o=xatlas.PackOptions(); o.resolution=SIZE; o.padding=4; o.bruteForce=True; at.generate(c,o); m,F2,uv=at[0]; m=m.astype(int); F2=F2.astype(int); uv=np.nan_to_num(uv).astype(float)
     # its pictures, from the model
-    y,x,tri,b=spots(uv,F2); f=F2[tri]; at3=lambda A,f,b:(A[f]*b[:,:,None]).sum(1); q,n=at3(L[m],f,b),unit(at3(M[m],f,b)); H=V[T]; on,w=nearest(H,q); hu=(U[I[on]]*w[:,:,None]).sum(1); hn=unit((N[I[on]]*w[:,:,None]).sum(1)); s=sampled(relief,hu)[:,::-1]/127.5-1; a,e=tangents(H[on],U[I[on]],hn); full=unit(a*s[:,:1]+e*s[:,1:2]+hn*s[:,2:3]); a,e=tangents(L[m][f],uv[f],n); s=unit(np.stack([(full*a).sum(1),(full*e).sum(1),(full*n).sum(1).clip(.15)],1))
+    y,x,tri,b=spots(uv,F2); f=F2[tri]; at3=lambda A,f,b:(A[f]*b[:,:,None]).sum(1); q,n=at3(K[m],f,b),unit(at3(O[m],f,b)); H=V[T]; on,w=nearest(H,q); hu=(U[I[on]]*w[:,:,None]).sum(1); hn=unit((N[I[on]]*w[:,:,None]).sum(1)); s=sampled(relief,hu)[:,::-1]/127.5-1; a,e=tangents(H[on],U[I[on]],hn); full=unit(a*s[:,:1]+e*s[:,1:2]+hn*s[:,2:3]); a,e=tangents(K[m][f],uv[f],n); s=unit(np.stack([(full*a).sum(1),(full*e).sum(1),(full*n).sum(1).clip(.15)],1))
     col=(sampled(colour,hu)/255)**2.2@np.array([.11,.59,.30]); level=col.mean(); C=np.full((SIZE,SIZE),round(255*LIGHT**(1/2.2)),np.uint8); C[y,x]=((LIGHT*(col/level)**.9).clip(0,1)**(1/2.2)*255).round(); S=np.zeros((SIZE,SIZE,3),np.uint8)+np.array([255,128,128],np.uint8); S[y,x]=((s[:,::-1]*.5+.5)*255).round().clip(0,255)
     # the line through its middle, from the foot to the tip, and how far along it each place is
     g=web(L,F); far=dijkstra(g.maximum(g.T),indices=r,min_only=True); far[np.isinf(far)]=0; inner=np.concatenate(rows[1:]); far[inner]=0; long=far/far.max(); k=np.linspace(0,1,LINE); line=np.array([(L*(w:=np.exp(-((long-v)/.03)**2)*(np.arange(len(L))<inner[0]))[:,None]).sum(0)/w.sum() for v in k]); line[0]=foot; line[-1]=L[long.argmax()]
