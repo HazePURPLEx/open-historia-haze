@@ -70,7 +70,7 @@ const NEW_UPDATES = [
         "Meetings have more company: a guard and a scout stand beside Thaleira, a soldier beside Nyvaren, a scholar beside the Ennu and an armoured breaker behind the Orrukai captain.",
         "The Ouranth have a ship of their own now, white and gold, near their world.",
         "The Naiun, the Velune, the green Liss, the Hurn and the Ouranth have stations over their home worlds. Dock there and walk down their streets.",
-        "Some have a place of their own on their station: a scholar and a cup bearer of the Liss, and the keeper of the oldest tree of the green Liss.",
+        "Some have a place of their own on their station: a scholar, a cup bearer and a guard of the Liss, and the keeper of the oldest tree of the green Liss.",
         "In the station of the Ouranth nearly everybody is asleep behind violet glass. A few keep watch, and they are glad of a guest.",
       ],
       button: "To the stars",

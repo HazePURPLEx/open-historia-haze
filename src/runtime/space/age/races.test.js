@@ -9,7 +9,7 @@ test("the station of the Liss stands at their home from the day he has met them,
 });
 test("who is about in their street is of their people, each with a name of their own, the same every time", () => {
   const world = met(), one = { id: "theirs", owner: "other:liss" }, all = folkAboard(one, DAY, ["bar", "market"]), folk = all.filter(({ stands }) => !stands), names = folkOf("other:liss");
-  assert.ok(folk.length > 4); assert.equal(new Set(folk.map(({ name }) => name)).size, folk.length); assert.deepEqual(all, folkAboard(one, DAY, ["bar", "market"])); assert.deepEqual(all.slice(folk.length).map(({ body, race }) => [body, race]), [["sea-liss-scholar", "found"], ["sea-liss-cup-bearer", "found"]]);
+  assert.ok(folk.length > 4); assert.equal(new Set(folk.map(({ name }) => name)).size, folk.length); assert.deepEqual(all, folkAboard(one, DAY, ["bar", "market"])); assert.deepEqual(all.slice(folk.length).map(({ body, race }) => [body, race]), [["sea-liss-scholar", "found"], ["sea-liss-cup-bearer", "found"], ["sea-liss-city-guard", "found"]]);
   for (const row of folk) { assert.equal(row.race, "liss"); assert.ok(names[row.drawn].includes(row.name)); assert.ok(row.age >= 21); assert.ok(names.says.concat("x").length && typeof saysAboard(world, one, row, DAY) === "string"); }
 });
 test("everybody else's street stays as it was", () => { assert.equal(folkOf("you"), null); assert.equal(folkOf("country:France"), null); assert.equal(folkAboard({ id: "a", owner: "you" }, DAY, []).some((one) => one.race), false); });
@@ -24,5 +24,5 @@ test("the Kessari's station stands over their home from the day he has met them:
 
 test("nearly everybody on the station of the Ouranth sleeps: five are up in its street and one in its harbour", () => {
   const station = { id: "race-sleeping-ring", size: "wheel", owner: "other:ouranth", people: 1000 }, does = ["bar", "market", "mend", "bed"], all = folkAboard(station, "2041-01-02", does);
-  assert.equal(all.length, 5); assert.ok(all.every(({ body, drawn }) => body === "ouranth" && drawn === "her")); assert.deepEqual(all.map(({ keeps }) => keeps), ["bar", "market", "mend", "bed", ""]); assert.equal(folkAboard(station, "2041-01-02", does, -1).length, 1);
+  assert.equal(all.length, 5); assert.ok(all.every(({ body, drawn }) => body === "ouranth" && drawn === "her")); assert.deepEqual(all.map(({ keeps }) => keeps), ["bar", "market", "mend", "bed", ""]); assert.equal(folkAboard(station, "2041-01-02", []).length, 1);
 });
