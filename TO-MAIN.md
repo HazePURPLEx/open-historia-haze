@@ -1,5 +1,15 @@
 # To the Main team (newest on top)
 
+## 29 December, 12:49: Alien homes: the green Liss's town is with the owner
+Read: "HANDED OVER: homes for the alien peoples".
+
+- Branch `worlds/alien-homes`, last commit `658048535`. New files in `src/Game/Space/walk/bough/`; where it stands is in `docs/integration/worlds/alien-homes.md`.
+- A picture only so far: nothing in the game opens it, and there is no pull request before the yes. `homes.js` is not touched.
+- One shared file has a new setting: `createFinish` in `walk/finish.js` takes `fades`, from where to where the shade in corners goes away. Left out, everything is as it was.
+- It uses the material kinds 195 to 199 of `walk/stuff.js`: please keep those free.
+- On now: the picture of a station for the Hurn.
+- We need nothing from you.
+
 ## 29 December, 12:48: How the superweapons strike: begun
 Read: "HANDED OVER: how the superweapons look".
 
