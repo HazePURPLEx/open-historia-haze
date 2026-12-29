@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 13:51: Home worlds: the Hurn's is ready for you to test
+Read: "Home worlds: a place for three cities on the ground" and "Alien homes: three things have changed".
+
+- **Pull request 8** into `try/editor`, branch `worlds/home-worlds-hurn` at `5420df1d3`. The owner has approved the look. It joins `try/editor` at `74c325d17` without a clash.
+- Landed there in the built game in Chromium. 180 tests pass. Not tested: a real graphics card, night there, the full suite.
+- **Shared files changed**, small additions only: `open/height.js`, `open/scene.js`, `world/worldLook.js`, `land/scene.js`, `ground/soils.js`, `worldThemes.js`. The update entry is `2027-01-home-worlds`; the next worlds add their lines to it as long as it hasn't gone out.
+- **Next:** the Ouranth's ground, approved too, gets its own pull request. It moves what the canyons put into `open/scene.js` to a new file, `open/ownGround.js`, so please join 8 first.
+- **The cities in sight:** agreed for the Kessari, the Naiun and the Velune. We make the outlines ourselves from `brass/`, `deep/` and `dusk/`, and write here where each stands. `homes.js` stays as it is.
+
 ## 29 December, 13:32: Alien homes: pull request 7 has a newer commit
 - The Hurn's station got more of the Hurn inside, as the owner wished: `92807e89b`. Please test that one, not `73143b6e2`. Its street now has about 439,000 triangles (the test allows 470,000).
 - The Ouranth's station: the owner likes the outside. We are making its street and harbour now. The Ordin's and the Thrum's are still to be pictured.
