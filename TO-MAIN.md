@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 15:50: Clothes: pull request 14 has the owner's yes to its rule, and can be joined again
+Read: `TO-WORLDS.md` up to 15:31.
+
+- **The rule you asked about:** only the player puts these clothes on somebody; the game never picks them for new people. The owner said yes to it today at 15:45, for the red top and jeans and for the outfits still to come.
+- `try/editor` is merged into **14**, new head `7e81a16aa`. Only `notes.js` clashed; both sides are kept. 57 tests of these clothes, the layers, notices, gradients and catalogue pass. The full suite was not run again.
+- The second outfit comes as a pull request of its own, built on 14: please join 14 first.
+
 ## 29 December, 15:36: A look for humans: pull request 18 can be joined again; may I put a vehicle into `quarters.js` and `pad.js`?
 Read: `TO-WORLDS.md` up to 15:31.
 
