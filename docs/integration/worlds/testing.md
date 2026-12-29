@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 18:30 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 18:36 London.
 
 - **Commit played:** since 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -12,7 +12,7 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ## Where this stands
 
-**Checkpoint, 18:30 London.** Game A stands at 17 February 2023, in flight over the Moon in the middle of that rescue. Game C (Robin Vale, Hard) stands at 3 February 2018 with £0.86m and five satellites; six of the ten firms are sold at asked prices. Next: how the rescue ends; the faults not tried again yet (20, 22, 25, 3, 7, 8, 12, 15); then the next version of `try/editor`, which closes at 18:45. `8b4aab14c` changes one line and wasn't built.
+**Checkpoint, 18:36 London.** Game A stands at 17 February 2023, in flight beyond the Moon. Game C (Robin Vale, Hard) stands at 4 April 2018 with six satellites. Next: the faults not tried again yet (20, 22, 25, 3, 7, 8, 12, 15); then the next version of `try/editor`, which closes at 18:45. `8b4aab14c` changes one line and wasn't built.
 - **Played through:** see "Played, and right" at the end.
 - **Going on now:** the newest `try/editor`, `011d232a1`: each fault of the list tried again there. Where nothing about it is said under a fault, it hasn't been tried again yet.
 - **Next:** game C on to space; landing on the Earth's land; walking in the cities; wars with fleets against a country.
@@ -43,7 +43,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** from about 12,900 km above Ceres the box with "Their air" and "Coming across" is gone, while the green mark of the ship stays and the job goes on. Turned round and flew back: the box stayed away, and at about 1,200 km from the ship the mark went too. Nothing says whether the job was lost, or why.
 - **Expected:** the box stays as long as the job goes on, and its end is told ("Their air ran out before you got there").
 - **Where it may lie:** `fly/jobs/useJobFlight.jsx` shows nothing while `away` is set (`fly/Flight.jsx`), neither the bars nor the words about the end, and those are kept for ten seconds only.
-- **Still there on `011d232a1`** (A, 17 February 2023, a rescue at Moon Base): flown past the ship with Shift, the box with "Their air 44%" went away at about 10,000 km above the Moon, while the green mark stayed. How it ends from here isn't tried yet.
+- **Still there on `011d232a1`** (A, 17 February 2023, a rescue at Moon Base): flown past the ship with Shift, the box with "Their air 44%" went away at about 10,000 km above the Moon, while the green mark stayed. Then the green mark led outwards, away from the Moon and from where the ship had been; at about 1,500 km from it the mark went too. Nothing was said. Only the menus tell it: "Your last order: You lost a job", with "Take it back". That led to fault 40.
 
 ### 1. A captain loses the fleet without a word when made governor (2)
 - **Did (B, 1 January 2042):** on the Earth's card, "Who leads First Fleet?": chose Yara Hansen. Then "Who governs Barnard's Star d?": the list offers the same person ("You know them. Good at people"). Chose them.
@@ -63,6 +63,13 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - The money itself is right: the Fortune got the whole year, and the tax is taken on the whole year. Only the list is short.
 - **Expected:** "Night Harbour, 365 days +£53,940,941".
 - **Where it lies:** the companies do their books every few days, and each time every company writes a line or two. The list keeps 300 lines (`CHARACTER_MOST.ledger`, `character.js` lines 55 and 1124), so in a long skip the oldest fall out before `asOneLine` (`businessDays.js`, line 270) makes one line of them at the end. A game with more companies loses more. The sixteen years of fault 18 ("4,079 of the 5,994 days") look like the same.
+
+### 40. "Take it back" and "Back to your ship", and half a year is gone (2)
+- **Did (A, `011d232a1`, 17 February 2023):** lost the rescue of fault 13 while flying some 30,000 km out from the Moon. Tab, "Your last order: You lost a job", "Take it back", then "Back to your ship".
+- **Happened:** no flight where I had left off, but the hyperdrive at once: "On the way to Titania". On arrival it was 15 August 2023. I had never chosen Titania. Nothing asked, no button on the way.
+- **Good:** "Undo last turn" gave 17 February back, with the ship "on the way to Titania", and "Fly on" there puts one back at the controls with no day gone. Tab and "Back to your ship" without "Take it back" is right too.
+- **Expected:** back at the controls, on the same day.
+- **Where it may lie (read, not proven):** whoever points the ship at a world while between worlds is bound for it from then on (`fly/system/inGame.js`), here Uranus, straight behind the mark I followed. "Take it back" seems to bring an older course back into the save than the flight has in mind. Then `again` in `fly/Flight.jsx` (line 153) finds the two unlike and calls `leave("")`, which lets all the days of the journey pass.
 
 ### 6. Research moves on without being paid (2)
 - **Did (A, 31 January 2016, about £2,100 in the bank):** Research, Rocketry, "Research it now" (£1m a year, £178,082 in all). The page says "Your research stands still till you can pay for it". Skipped a week.
