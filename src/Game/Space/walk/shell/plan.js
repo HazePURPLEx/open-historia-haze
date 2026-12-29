@@ -38,21 +38,23 @@ export const groundOf = (x, z, y = -Infinity) => {
   if (off > -STAIR.long - 9) for (const one of FLIGHTS) if (one.tier === level && Math.abs(one.x - x) < 40 && Math.abs(one.z - z) < 40) high = Math.max(high, onFlight(one, x, z));
   for (const one of BRIDGES) if (Math.abs(z - one.z) < BRIDGE && Math.abs(x) < one.half) { const deck = deckOf(one, x); if (y > deck - 2.5) high = Math.max(high, deck); } return high;
 };
+/** Bridges from one side of the valley to the other: where, from which terrace. */
+export const BRIDGES = Object.freeze([[690, 2], [330, 3], [-30, 2]].map(([z, tier]) => Object.freeze({ z, y: tier * TIERS.step, half: half(z) + (tier - 1) * TIERS.deep + 1 })));
 /** What stands on the terraces. `kind`: which of built.js KINDS. The nearer to the crown the higher; great towers stand alone or in threes, never in a row. */
-export const GREAT = Object.freeze([[3, 1, 470], [4, 1, 60], [2, -1, 330], [4, -1, 760], [5, -1, -120], [3, -1, -470], [4, 1, -420], [6, 1, 330], [7, -1, 420], [7, 1, -160], [6, -1, -560], [5, 1, 800], [8, 1, 620], [8, -1, 120]].map(([tier, east, z], n) => Object.freeze({ tier, east, z, kind: n % 3 === 1 ? "wing" : n % 3 ? "needle" : "spire", s: [1.0, 0.92, 0.78, 0.86, 1.08, 1.12, 0.96, 1.05, 0.9, 1.15, 1.2, 0.8, 0.95, 1.0][n] })));
+export const GREAT = Object.freeze([[3, 1, 470], [4, 1, 60], [2, -1, 280], [4, -1, 760], [5, -1, -120], [3, -1, -470], [4, 1, -420], [6, 1, 330], [7, -1, 420], [7, 1, -160], [6, -1, -560], [5, 1, 800], [8, 1, 620], [8, -1, 120]].map(([tier, east, z], n) => Object.freeze({ tier, east, z, kind: n % 3 === 1 ? "wing" : n % 3 ? "needle" : "spire", s: [1.0, 0.92, 0.78, 0.86, 1.08, 1.12, 0.96, 1.05, 0.9, 1.15, 1.2, 0.8, 0.95, 1.0][n] })));
 /** No two neighbours are of quite the same pearl. */
 const TONES = ["#ffffff", "#fbf3ee", "#f3ecfb", "#fdeef0", "#e9eef8", "#e3dcea", "#f6e9da"];
 /** The halo: a ring of feathers on horns, under which the oldest of the sleepers hang; a great open place under it. */
 export const HALO = Object.freeze({ x: -238, z: 330, y: 3 * TIERS.step, r: 74 });
 const WIDE = { bud: 21, home: 25, tall: 25, row: 58, front: 56, front2: 48, hall: 62, slim: 24 };
-/** Whether a house from `a` to `b` along the line `off` metres up would stand in a stair's way; gives where one may go on. */
-const stairIn = (off, a, b) => { const side = SOUTH - CROWN.z, all = round(off).long, r = CROWN.r + off, at = [...STAIRS.map((v) => SOUTH - v), ...ANGLES.map((v) => side + v * r), ...STAIRS.map((v) => all - (SOUTH - v))].find((v) => b > v - 9 && a < v + 9); return at === undefined ? 0 : at + 9.5; };
+/** Where along the line `off` metres up something comes through the houses of terrace `tier`: stairs, and bridges over them. */
+const ways = (off, tier) => { const side = SOUTH - CROWN.z, all = round(off).long, r = CROWN.r + off, both = [...STAIRS, ...BRIDGES.filter((one) => one.y > tier * TIERS.step).map(({ z }) => z)].map((z) => SOUTH - z); return [...both, ...ANGLES.map((v) => side + v * r), ...both.map((v) => all - v)]; };
 export const STANDING = Object.freeze((() => {
   const out = []; for (let tier = 1; tier <= TIERS.many; tier += 1) {
-    const off = (tier - 1) * TIERS.deep, mid = off + TIERS.street + 17, line = round(mid), far = tier === TIERS.many ? 2 : 1; let s = 12; for (let n = 0; s < line.long - 20; n += 1) {
-      const d = (m) => hash(n, tier, m), [x0, z0] = line.at(s), near = 1 - smooth(250, 1500, Math.hypot(x0, z0 - CROWN.z)), pick = d(701), kind = pick < 0.09 * far ? "slim" : pick < 0.13 + 0.03 * near ? "hall" : pick < 0.26 ? "tall" : pick < 0.50 ? "front" : pick < 0.68 ? "front2" : pick < 0.77 ? "row" : pick < 0.90 ? "home" : "bud", wide = WIDE[kind], at = line.at(s + wide / 2), [x, z, ox, oz] = at; const step = stairIn(mid, s, s + wide); if (step) { s = step; continue; } s += wide + 2 + 13 * d(702) ** 4;
+    const off = (tier - 1) * TIERS.deep, mid = off + TIERS.street + 17, line = round(mid), open = ways(mid, tier), far = tier === TIERS.many ? 2 : 1; let s = 12; for (let n = 0; s < line.long - 20; n += 1) {
+      const d = (m) => hash(n, tier, m), [x0, z0] = line.at(s), near = 1 - smooth(250, 1500, Math.hypot(x0, z0 - CROWN.z)), pick = d(701), kind = pick < 0.09 * far ? "slim" : pick < 0.13 + 0.03 * near ? "hall" : pick < 0.26 ? "tall" : pick < 0.50 ? "front" : pick < 0.68 ? "front2" : pick < 0.77 ? "row" : pick < 0.90 ? "home" : "bud", wide = WIDE[kind], at = line.at(s + wide / 2), [x, z, ox, oz] = at; const way = open.find((v) => s + wide > v - 9 && s < v + 9); if (way !== undefined) { s = way + 9.5; continue; } const room = Math.min(...open.map((v) => Math.abs(v - s - wide / 2))) - STAIR.half - 1.5; s += wide + 2 + 13 * d(702) ** 4;
       if (Math.hypot(x - HALO.x, z - HALO.z) < HALO.r + 22 || GREAT.some((one) => one.tier === tier && Math.sign(x) === one.east && Math.abs(z - one.z) < 34 + wide / 2)) continue;
-      out.push(Object.freeze({ kind, hex: TONES[Math.floor(d(706) * TONES.length)], x: x + ox * (d(703) - 0.5) * 5, y: tier * TIERS.step, z: z + oz * (d(703) - 0.5) * 5, turn: Math.atan2(-ox, oz) + (d(704) - 0.5) * 0.12, s: (kind.startsWith("front") ? 0.92 + 0.14 * d(705) : 0.74 + 0.62 * d(705) ** 1.6) * (kind === "slim" || kind === "tall" ? 0.85 + 0.45 * near : 1) }));
+      out.push(Object.freeze({ kind, hex: TONES[Math.floor(d(706) * TONES.length)], x: x + ox * (d(703) - 0.5) * 5, y: tier * TIERS.step, z: z + oz * (d(703) - 0.5) * 5, turn: Math.atan2(-ox, oz) + (d(704) - 0.5) * 0.12, s: Math.min(room / (wide / 2), (kind.startsWith("front") ? 0.92 + 0.14 * d(705) : 0.74 + 0.62 * d(705) ** 1.6) * (kind === "slim" || kind === "tall" ? 0.85 + 0.45 * near : 1)) }));
     }
   } for (const { tier, east, z, kind, s } of GREAT) { const w = half(z) + (tier - 1) * TIERS.deep + TIERS.street + 24; out.push(Object.freeze({ kind, x: east * w, y: tier * TIERS.step, z, turn: east > 0 ? -Math.PI / 2 : Math.PI / 2, s })); } return out;
 })());
@@ -60,8 +62,6 @@ export const STANDING = Object.freeze((() => {
 export const STEPS = Object.freeze({ from: 128, to: 92, high: 12.6 });
 /** Inside it: how high its floor lies, how far it reaches, how high the small star hangs; half as wide as its gate, and how high. */
 export const HALL = Object.freeze({ floor: 12.6, r: 66, ember: 50, gate: 6.5, high: 23 });
-/** Bridges from one side of the valley to the other: where, from which terrace. */
-export const BRIDGES = Object.freeze([[690, 2], [330, 3], [-30, 2]].map(([z, tier]) => Object.freeze({ z, y: tier * TIERS.step, half: half(z) + (tier - 1) * TIERS.deep + 1 })));
 /** Half as wide as one can walk on them; how high the way is at x. */
 export const BRIDGE = 4.7, deckOf = ({ y, half: h }, x) => y + h * 0.10 * (1 - (x / h) ** 2);
 /** The lamps along the avenue and the terraces' edges. */
@@ -81,4 +81,4 @@ export const ABOUT = Object.freeze((() => {
   // (Round the steps of the hall they stand closest, a ring of them, open where the avenue comes in.)
   for (let n = 0; n < 40; n += 1) { const a = ((n + 0.5) / 40) * Math.PI * 2, R = 138; if (Math.abs(a - Math.PI) < 0.24) continue; put("sleeper", Math.sin(a) * R, 0, CROWN.z - Math.cos(a) * R, a, 0.5 + 0.5 * hash(n, 1, 799)); } return out;
 })());
-export const EDGE = 1000;
+export const EDGE = 1500;

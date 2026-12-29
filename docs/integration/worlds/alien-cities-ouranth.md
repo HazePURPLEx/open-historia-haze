@@ -11,14 +11,14 @@ A long valley with eleven terraces, each a street with houses on one side and a 
 - `built.js`: eleven kinds of building (`KINDS`), each fine and plain: long houses with a wing folded on the roof, towers of flats, small houses, rows, domed halls, slim and great towers; lamp posts and flights of steps. `body` is a round or square form with storeys, `roof` and `plumes` lay feathers on it.
 - `landmarks.js`: the valley, the bridges, the halo, the crown. `lights.js`: lamps seen from afar.
 - `look.js` (kinds 210 to 219): pearl, gold, slate, walls with niches, windows with rooms behind them, feathers near (`feather`) and far (`plumage`). `heaven.js`: sky, star and shell; `seenHere` is this city's own haze.
-- About 8.6 million triangles in 78 calls, a bit over one second to put together here. Still too many for an ordinary computer.
 
 ## Where it stands
 Branch `claude/project-thread-yd1kif`, begun from `try/editor` with this city's files and the shared ones of `worlds/alien-cities`.
 
-- Done, not yet shown to the owner: what one sees at walking height. `kit.js` (porches before the niches, rails, lamps, seats, tables, stalls, sleepers in glass), stairs between all terraces, the round hall with its gate and its inside (`landmarks.js` `hall`), light on the ground (`lights.js` `createPools`).
-- Done: four finenesses for each house (`built.js`), only what is seen (`many.js`), two shadows. A picture takes about 1.7 to 2.2 million triangles now (8.6 before).
-- Next: faults seen in the first pictures, pictures for the owner, `way.js` (what one can't walk through; now only a stub), `plan.test.js`, the lighter setting, the pull request into `try/editor`.
+- Shown to the owner, no answer yet: what one sees at walking height. `kit.js` (porches before the niches, rails, lamps, seats, tables, stalls, sleepers in glass), stairs between all terraces, the round hall with its gate and its inside (`landmarks.js` `hall`), light on the ground (`lights.js` `createPools`).
+- Done: four finenesses for each house (`built.js`), only what is seen (`many.js`), two shadows. A picture takes 0.8 to 1.6 million triangles now (8.6 before), the first after a few steps about twice that, for the shadows.
+- Done: `way.js`, what one can't walk through, worked out from the nets that are drawn, for each kind when one first comes near it. `way.test.js` walks up the avenue into the hall, up and down every stair, over every bridge, along every terrace. No house stands under a bridge any more; one great tower (tier 2, west) moved from z 330 to 280, for the bridge ran into it.
+- Next: sleepers with real bodies in the glass, deeper windows, more people in the avenue; the lighter setting; the pull request into `try/editor`.
 - Pictures: `scripts/space-age/walk-test/shell.js` is the page; what draws with it and the camera places lie in the project's files, `alien-cities/tools/`.
 
 ## The part all three cities share
