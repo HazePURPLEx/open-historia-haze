@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // A race on everybody's name (GameUI/raceTag.jsx, runtime/raceTags.js), and the Editor's faces sorted by it (SceneMaker/js/page/faceRaces.js).
+  {
+    id: "2027-01-race-tags",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Everybody has a race",
+      items: [
+        "A tag with somebody's race stands beside Adult, Child or Ageless, on their page and on their contact card: Human, Liss, Hurn, Berrotur and every other people.",
+        "To change it, open somebody's page, press Edit, tick Not human and choose a race.",
+        "Make a race of your own there or in the Editor, with a name and a colour.",
+        "In the Editor, under Face, the faces can be sorted by race, and you choose which ones are in a race of your own. Any face still goes on anybody.",
+      ],
+      button: "Good",
+    }],
+  },
   // The great peoples as they look (Game/Space/races/): the Liss first.
   {
     id: "2027-01-meet-the-liss",

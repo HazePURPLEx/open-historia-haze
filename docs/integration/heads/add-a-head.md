@@ -56,6 +56,7 @@ node tools/scene-maker-heads/scenes.mjs <key> '[{"start":"talk","at":{"far":0.62
 - `name`: a first name of its own (the owner may change it).
 - For a head that everybody may get: `family` (`white`, `black`, …, as the lines of its kind have it) and `skins`, three shades of its skin, the lightest first. The first is what `bodyTone` in `head.py` gives for the second colour of `tone`, the other two the same times .877, .861, .809 and .782, .767, .716.
 - A man may have `age` and, if stubble or a beard is part of his face, `"beard": true`.
+- A face that is no human's: `race`, so that the Editor can sort it, such as `"race": "kessari"`. One of `liss`, `green`, `violet`, `hurn`, `kessari`, `naiun`, `velune`, `ennu`, `ordin`, `thrum`, `orrukai`, `ouranth`, a young people as `young-1` to `young-30`, or `other`. It only sorts: any face still goes on anybody. A human's has none.
 
 ## Set the colours by hand
 
