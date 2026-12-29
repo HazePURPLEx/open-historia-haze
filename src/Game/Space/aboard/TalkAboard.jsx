@@ -9,6 +9,7 @@ import { OWN_DESIGN, ownShips } from "../../../runtime/space/age/pilot.js";
 import { computerNamed, reportOf } from "../../../runtime/space/age/vesper.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { useEscape } from "../../GameUI/useEscape.js";
+import { timeNow } from "../../Live/clock.js";
 import { PersonFace } from "../people/PersonFace.jsx";
 import { meeting } from "../talk/inGame.js";
 import { TalkPanel } from "../talk/TalkPanel.jsx";
@@ -16,15 +17,14 @@ import { CrewFacts } from "./Crew.jsx";
 import { postOf } from "./ofShip.js";
 import "./crew.css";
 
-// (Until the game has an hour of its own: as on a walk, walk/Walk.jsx.)
 // i18n-ignore: the model's own data, never shown.
-const HOUR = 11, placeTold = (world, ship) => (ship === OWN_DESIGN ? "his own ship" : `the ${shipCalled(world, ship)}`);
+const placeTold = (world, ship) => (ship === OWN_DESIGN ? "his own ship" : `the ${shipCalled(world, ship)}`);
 const Closes = ({ onClose }) => { useEscape(onClose); return null; };
 export function TalkAboard({ id, spot = "", onAnswer, onClose }) {
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (value) => value?.gameDate || ""), one = world ? crewBy(world, id) : null, kind = one ? ownShips(world).find((ship) => ship.id === one.ship)?.kind : "";
   const name = one?.name || "", role = one ? JOBS[one.job].name : "", at = spot || (one ? postOf(world, kind, one) : "");
   const place = one ? placeTold(world, one.ship) : "";
-  const { speak } = useMemo(() => meeting({ person: { author: name, role }, meets: (its, when) => { const met = withCrewMet(its, id, when.date); return met.problem ? met : met.world; }, here: () => ({ aboard: true, place, spot: { at }, hour: HOUR }) }), [id, name, role, at, place]);
+  const { speak } = useMemo(() => meeting({ person: { author: name, role }, meets: (its, when) => { const met = withCrewMet(its, id, when.date); return met.problem ? met : met.world; }, here: () => ({ aboard: true, place, spot: { at }, hour: timeNow().hour }) }), [id, name, role, at, place]);
   useEffect(() => { document.body.dataset.talking = ""; return () => { delete document.body.dataset.talking; }; }, []);
   if (!one) return null;
   const both = <><section className="oh-crew-facts" aria-label={`About ${name}`}><CrewFacts one={one} world={world} /></section><TalkPanel key={id} name={name} who={role} speak={speak} buy={null} leave={spot ? "Walk on" : "Close"} onAnswer={onAnswer} onClose={onClose} /></>;
@@ -34,7 +34,7 @@ export function TalkAboard({ id, spot = "", onAnswer, onClose }) {
 /** The ship's computer, before him on the bridge: what she has to report is there already, and the AI answers for her once he says something. */
 export function TalkToComputer({ ship, onClose }) {
   const world = useRuntimeState("world", (value) => value), date = useRuntimeState("game", (value) => String(value?.gameDate ?? "").slice(0, 10)), name = computerNamed(world), role = "Your ship's computer", place = placeTold(world, ship), [said] = useState(() => reportOf(world, ship, date).map((text) => ({ from: "them", text: `${text}.` })));
-  const { speak } = useMemo(() => meeting({ person: { author: name, role }, meets: (its) => its, here: () => ({ aboard: true, place, spot: { at: "bridge" }, hour: HOUR }) }), [name, place]);
+  const { speak } = useMemo(() => meeting({ person: { author: name, role }, meets: (its) => its, here: () => ({ aboard: true, place, spot: { at: "bridge" }, hour: timeNow().hour }) }), [name, place]);
   useEffect(() => { document.body.dataset.talking = ""; return () => { delete document.body.dataset.talking; }; }, []);
   return <TalkPanel name={name} who={role} said={said} speak={speak} buy={null} leave="Walk on" onClose={onClose} />;
 }
