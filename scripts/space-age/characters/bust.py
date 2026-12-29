@@ -29,8 +29,8 @@ if it.get("fair"):   # (yellow hair beside fair skin and grey plates edged with 
     for _ in range(it["fair"].get("even", 8)):
         s_ = np.stack([np.bincount(F.ravel(), np.repeat(one_[:, q], 3), len(P)) for q in range(3)], 1).astype(np.float32); one_ = (s_ / np.maximum(s_.sum(1, keepdims=True), 1))[F].mean(1)
     kinds = one_.argmax(1); skin, locks = kinds == 0, kinds == 1
-if it.get("crown"):   # (a head without hair, set with pearls: what lies inside an outline seen from the side, in the model's own numbers (back, up), is the crown and goes where hair goes otherwise. "clothes": [below which height, less warm than this])
-    from matplotlib.path import Path; m = P[F].mean(1); hers = Path(it["crown"]["side"]).contains_points(np.c_[-m[:, 2], m[:, 1]]) & (np.abs(m[:, 0]) < it["crown"].get("wide", 9)); y_, warm = it["crown"]["clothes"]; kinds = np.where(hers, 1, np.where((m[:, 1] < y_) & (col[:, 0] - col[:, 2] < warm), 2, 0)); one_ = np.eye(3, dtype=np.float32)[kinds]
+if it.get("crown"):   # (a head without hair, set with pearls: what lies inside an outline seen from the side, in the model's own numbers (back, up), is the crown and goes where hair goes otherwise. "collar": the outline of a stiff collar, all clothes. "clothes": [below which height, less warm than this])
+    from matplotlib.path import Path; m = P[F].mean(1); hers = Path(it["crown"]["side"]).contains_points(np.c_[-m[:, 2], m[:, 1]]) & (np.abs(m[:, 0]) < it["crown"].get("wide", 9)); y_, warm = it["crown"]["clothes"]; kinds = np.where(hers, 1, np.where(((m[:, 1] < y_) & (col[:, 0] - col[:, 2] < warm)) | Path(it["crown"]["collar"]).contains_points(np.c_[-m[:, 2], m[:, 1]]), 2, 0)); one_ = np.eye(3, dtype=np.float32)[kinds]
     for _ in range(it["crown"].get("even", 10)):
         s_ = np.stack([np.bincount(F.ravel(), np.repeat(one_[:, q], 3), len(P)) for q in range(3)], 1).astype(np.float32); one_ = (s_ / np.maximum(s_.sum(1, keepdims=True), 1))[F].mean(1)
     kinds = one_.argmax(1); skin, locks = kinds == 0, kinds == 1
