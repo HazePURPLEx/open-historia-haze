@@ -5,7 +5,7 @@ import React, { useState } from "react";
 import { TOLD } from "../../../runtime/space/age/dials.js";
 import { homeOf, homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { cheapestTrade, goodsOfTrade, LISS, lissOn, lissPresent, lissRule, lissTold, regionsSaid, tradeOf, treatyTakes, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "../../../runtime/space/age/liss.js";
-import { hasMet, othersOf, POWERS } from "../../../runtime/space/age/others.js";
+import { POWERS } from "../../../runtime/space/age/others.js";
 import { starNamed } from "../../../runtime/space/age/stars.js";
 import { youngMet } from "../../../runtime/space/age/young.js";
 import { placeName } from "../../../runtime/space/places.js";
@@ -17,8 +17,6 @@ import { moodWord, pointsSaid, WHY } from "./peopleSaid.js";
 import "../factions.css";
 import "./others.css";
 
-/** Those he has met that have a page. */
-export const peoplesMet = (world, date) => othersOf(world).filter(({ id }) => POWERS[id] && hasMet(world, id, date));
 const many = (value) => Math.round(value).toLocaleString("en-GB"), starSaid = (star) => (star === "sun" ? "the Sun" : starNamed(star)?.name || "");
 
 function Trade({ world, player, when, said, now }) {

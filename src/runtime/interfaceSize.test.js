@@ -11,20 +11,25 @@ test("there are four sizes, and anything else is 100%", () => {
   assert.equal(soundInterfaceSize("80"), 80);
 });
 
-test("at 100% the page carries nothing at all, so it is as it always was", () => {
-  for (const zoomed of [false, true]) assert.deepEqual(Object.values(rootStyleAt(100, zoomed)), ["", "", ""]);
-  assert.equal(rootStyleAt(110)["font-size"], "110%");
-  assert.equal(rootStyleAt(110)["--oh-letters-least"], "");
+test("100% is 14 pixels where a rule says 16, in a browser and in the desktop app, and the whole of it on a phone", () => {
+  for (const zoomed of [false, true]) assert.equal(rootStyleAt(100, zoomed)["font-size"], "87.5%");
+  assert.deepEqual(Object.values(rootStyleAt(100, false, 1)), ["", "", ""]);
+  assert.equal(rootStyleAt(110)["font-size"], "96.25%");
+  assert.equal(rootStyleAt(110, false, 1)["font-size"], "110%");
 });
 
 test("small letters keep a size that can be read, in a browser and in the window's own zoom", () => {
-  const browser = rootStyleAt(80), windowed = rootStyleAt(80, true);
-  assert.deepEqual([browser["font-size"], browser["--oh-letters-keep"], browser["--oh-letters-least"]], ["80%", "1.25", "10.5px"]);
-  // The window's zoom scales by itself: the root's letters are left alone, or the two would add up.
-  assert.equal(windowed["font-size"], "");
+  const usual = rootStyleAt(100), browser = rootStyleAt(80), windowed = rootStyleAt(80, true);
+  // Those drawn smaller than the least stay as they are drawn, and no others come under it.
+  assert.deepEqual([usual["--oh-letters-keep"], usual["--oh-letters-least"]], ["1.1429", "11.5px"]);
+  assert.deepEqual([browser["font-size"], browser["--oh-letters-keep"], browser["--oh-letters-least"]], ["70%", "1.4286", "10.5px"]);
+  // The window's zoom scales by itself: the root's letters are the usual ones, or the two would add up.
+  assert.equal(windowed["font-size"], "87.5%");
   assert.equal(parseFloat(windowed["--oh-letters-least"]) * 0.8 >= 10.49, true);
   // Smaller still, which only the keys reach: they shrink with the rest from there.
-  assert.equal(rootStyleAt(60, true)["--oh-letters-keep"], "1.25");
+  assert.equal(rootStyleAt(60, true)["--oh-letters-keep"], "1.4286");
+  // At a size where they come out larger than drawn there is nothing to keep.
+  assert.equal(rootStyleAt(125, true)["--oh-letters-keep"], "");
 });
 
 test("without a page, a worked-out length is what it is at 100%", () => assert.equal(sized(400), 400));

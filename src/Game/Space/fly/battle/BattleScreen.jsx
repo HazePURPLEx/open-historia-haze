@@ -126,7 +126,7 @@ function End({ end: { result, came }, onOn }) {
     <h2>{won ? "You won" : "You were beaten"}</h2>
     {came?.problem ? <p role="alert">{came.problem}</p> : came ? <p>{came.says}.</p> : <p role="status">Counting what is left</p>}
     {came?.crew?.map((says) => <p key={says} data-no-translate="">{says}.</p>)}
-    {came?.wakes && <p>{won ? "Your own ship went down, but the others fought on without you. " : ""}You wake at <span data-no-translate="">{came.wakes}</span>, and your ship is mended.{came.lost ? " What was in its hold is gone." : ""}</p>}
+    {came?.wakes && <p>{won ? "Your own ship went down, but the others fought on without you. " : ""}You wake at <span data-no-translate="">{came.wakes}</span>. Your ship is mended, and you are back in it.{came.lost ? " What was in its hold is gone." : ""}</p>}
     <table><tbody>
       {row(`${theirs.name} brought down`, forceSaid(theirs.downed) || "None")}{theirs.fled > 0 && row("Ran", whole.format(theirs.fled))}{row("By your own hand", whole.format(result.his))}
       {Object.keys(ours.ships).length > 0 && row("Yours that dropped out", forceSaid(ours.downed) || "None")}{came?.mended && row("Back in their fleet", came.mended)}{came?.money > 0 && row("What was left of their ships is worth", moneySaid(came.money))}{came?.pay > 0 && row("Your pay for the job", moneySaid(came.pay))}

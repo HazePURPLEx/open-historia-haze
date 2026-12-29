@@ -101,6 +101,8 @@ export const withTakes = (character, id, takes, per = 1) => ({ ...character, pos
 // What it looks like in his picture (figureClothes.js).
 export const withLooks = (character, id, change) => ({ ...character, possessions: character.possessions.map((item) => (item.id === id ? { ...item, looks: { ...item.looks, ...change } } : item)) });
 // Which weapon it is, where he walks (carriedArms.js), or none. Nothing of it is read from its name.
-export const withArm = (character, id, kind) => ({ ...character, possessions: character.possessions.map((item) => { if (item.id !== id) return item; const { arm: _arm, ...rest } = item; return { ...rest, ...armFields({ arm: kind }) }; }) });
+export const withArm = (character, id, kind) => ({ ...character, possessions: character.possessions.map((item) => { if (item.id !== id) return item; const { arm: _arm, armLook: _look, ...rest } = item; return { ...rest, ...armFields({ arm: kind }) }; }) });
+// How it looks in his hand, where its kind has more than one look.
+export const withArmLook = (character, id, armLook) => ({ ...character, possessions: character.possessions.map((item) => { if (item.id !== id) return item; const { arm: _arm, armLook: _look, ...rest } = item; return { ...rest, ...armFields({ arm: item.arm, armLook }) }; }) });
 export const withHidden = (character, id, secret) => ({ ...character, possessions: character.possessions.map((item) => (item.id === id ? { ...item, secret } : item)) });
 export { needsPlace };

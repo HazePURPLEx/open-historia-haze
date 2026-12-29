@@ -17,9 +17,13 @@ import { MAP_SETTING_KEYS, getMapSettingValue, setMapSettingValue } from "./mapS
 
 export const INTERFACE_SIZES = Object.freeze([80, 90, 100, 110]);
 export const USUAL_SIZE = 100;
-// No letters smaller than this on the screen at 80% or 90%, but for those that
-// are smaller at 100% already: they keep the size they have.
-const LEAST_LETTERS_PX = 10.5;
+// How large 100% is, next to what everything is drawn at: 14 pixels where a rule
+// says 16. "the default sizes are too big" (the owner, 2026-12-28: menu/Menu.jsx).
+// On a phone, where a finger needs the room, it is the whole of it as it always was.
+export const USUAL_SCALE = 0.875;
+// No letters smaller than this on the screen, at 100% and up and below it, but for
+// those drawn at 10.5 and less: they keep the size they are drawn at.
+const LEAST_LETTERS_PX = 11.5, LEAST_LETTERS_SMALL_PX = 10.5;
 const CHANGED = "oh:interface-size";
 const DESKTOP = "/api/desktop/interface-size";
 
@@ -35,19 +39,22 @@ const inDesktopApp = () => typeof navigator !== "undefined" && /\bElectron\//.te
 
 export const currentInterfaceSize = () => desktopSize ?? soundInterfaceSize(getMapSettingValue(MAP_SETTING_KEYS.interfaceSize, ""));
 
-// What <html> carries at a size: nothing at all at 100%, where the page is as it
-// always was. `zoomed`: the window's zoom does the scaling, so only the smallest
-// letters are left to see to. (Below 80%, which only the keys reach, letters
-// shrink with the rest.)
-export const rootStyleAt = (size, zoomed = false) => {
-    const small = size < USUAL_SIZE ? Math.max(size, INTERFACE_SIZES[0]) : 0;
-    const least = zoomed ? (LEAST_LETTERS_PX * 100) / (small || 100) : LEAST_LETTERS_PX;
+// What <html> carries at a size. `zoomed`: the window's zoom does the scaling, so
+// the root's letters are only the usual ones, and the smallest letters are seen
+// to. (Below 80%, which only the keys reach, letters shrink with the rest.)
+// `scale`: what 100% is here, 1 on a phone.
+const rounded = (value, by) => Math.round(value * by) / by;
+export const rootStyleAt = (size, zoomed = false, scale = USUAL_SCALE) => {
+    const zoom = Math.max(size, INTERFACE_SIZES[0]) / 100, all = scale * zoom, letters = zoomed ? scale : (size / 100) * scale;
+    const least = size < USUAL_SIZE ? LEAST_LETTERS_SMALL_PX : LEAST_LETTERS_PX;
     return {
-        "font-size": zoomed || size === USUAL_SIZE ? "" : `${size}%`,
-        "--oh-letters-keep": small ? String(Math.round(1e4 * (100 / small)) / 1e4) : "",
-        "--oh-letters-least": small ? `${Math.round(least * 100) / 100}px` : "",
+        "font-size": letters === 1 ? "" : `${rounded(letters * 100, 1e3)}%`,
+        "--oh-letters-keep": all < 1 ? String(rounded(1 / all, 1e4)) : "",
+        "--oh-letters-least": all < 1 ? `${rounded(zoomed ? least / zoom : least, 100)}px` : "",
     };
 };
+const PHONE = "(max-width: 700px)";
+const usualScale = () => (globalThis.matchMedia?.(PHONE).matches ? 1 : USUAL_SCALE);
 
 // Everything takes its new size at once, and not over a transition: what
 // measures itself next would read a size on the way. (With Reduce motion on, the
@@ -62,7 +69,7 @@ const atOnce = () => {
 const draw = (size, zoomed) => {
     const root = globalThis.document?.documentElement;
     if (!root) return;
-    const changes = Object.entries(rootStyleAt(size, zoomed)).filter(([name, value]) => root.style.getPropertyValue(name) !== value);
+    const changes = Object.entries(rootStyleAt(size, zoomed, usualScale())).filter(([name, value]) => root.style.getPropertyValue(name) !== value);
     if (!changes.length) return;
     const still = atOnce();
     for (const [name, value] of changes) {
@@ -105,6 +112,7 @@ export const installInterfaceSize = () => {
         // Ctrl with + or - changes the page's width, so it is read again.
         window.addEventListener("resize", () => { if (desktopSize !== null) ask(); });
     } else own();
+    globalThis.matchMedia?.(PHONE).addEventListener?.("change", () => draw(currentInterfaceSize(), desktopSize !== null));
     // Changed in another tab.
     window.addEventListener("storage", (event) => { if (event.key === MAP_SETTING_KEYS.interfaceSize) { setMapSettingValue(event.key, event.newValue || ""); own(); } });
 };
