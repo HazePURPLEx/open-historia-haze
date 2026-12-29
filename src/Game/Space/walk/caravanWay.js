@@ -5,7 +5,7 @@ import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshSt
 import { hash } from "../ground/land.js";
 import { FAR, SKY } from "./air.js";
 
-const HUES = { dark: "#4a3426", brass: "#c1913f", rust: "#8a4526", cream: "#c9a978", blue: "#35586a", ochre: "#a87a3a", band: "#4a2c1c", clay: "#b98d5e", basalt: "#3b2c23", light: "#ffa347" }, HALF = 5.5, APART = 50, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
+const HUES = { dark: "#6e5240", brass: "#c1913f", rust: "#8a4526", cream: "#c9a978", blue: "#3f5558", ochre: "#94703e", band: "#4a2c1c", clay: "#b98d5e", basalt: "#74604e", light: "#ffa347" }, HALF = 5.5, APART = 50, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 /** A soft line through `points` ([x, z]), a point about every `by` metres: [{ x, z, dx, dz (the way it goes, one long), far (how far along) }]. */
 export const wayThrough = (points, by) => {
   const at = (n) => points[Math.max(0, Math.min(points.length - 1, n))], out = []; let far = 0;
@@ -16,8 +16,8 @@ export const wayThrough = (points, by) => {
 export const fansOn = (road) => {
   const line = wayThrough(road, 4), out = []; let next = 26; for (const one of line) { if (one.far < next) continue; const n = out.length, side = n % 2 ? 1 : -1, off = 19 + 9 * hash(n, 1, 87); out.push({ x: one.x - one.dz * off * side, z: one.z + one.dx * off * side, turn: Math.atan2(one.dz * side, -one.dx * side) + (hash(n, 2, 87) - 0.5) * 0.35, tall: 24 + 24 * hash(n, 3, 87) ** 1.5, luck: hash(n, 4, 87) }); next = one.far + APART * (0.8 + 0.4 * hash(n, 5, 87)); } return out;
 };
-/** The great ones round the city, that keep the sun off it: their feet stand outside its wall, and they lean in over it. The way in from the south stays free. */
-export const crown = () => Array.from({ length: 13 }, (_, n) => { const a = Math.PI + 0.42 + ((n + 0.5) / 13) * (2 * Math.PI - 0.84), r = 128 + 46 * hash(n, 6, 87); return { x: Math.sin(a) * r, z: -Math.cos(a) * r, turn: a + Math.PI + (hash(n, 7, 87) - 0.5) * 0.3, tall: 112 + 96 * hash(n, 8, 87), luck: (hash(n, 9, 87) * 0.6 + n * 0.37) % 1 }; });
+/** The great ones round the city, that keep the sun off it: their feet stand outside its wall, and they lean in over it. The way in from the south, and the side that looks to the landing place, stay free. */
+export const crown = () => Array.from({ length: 11 }, (_, n) => { const a = Math.PI + 1.28 + ((n + 0.5) / 11) * (2 * Math.PI - 1.75), r = 128 + 46 * hash(n, 6, 87); return { x: Math.sin(a) * r, z: -Math.cos(a) * r, turn: a + Math.PI + (hash(n, 7, 87) - 0.5) * 0.3, tall: 112 + 96 * hash(n, 8, 87), luck: (hash(n, 9, 87) * 0.6 + n * 0.37) % 1 }; });
 const shapeOf = () => {
   const at = [], normal = [], hue = [], lit = [], index = [], c = new Color(), put = (p, d, h, k = 0, v = 0, u = 0) => { c.set(h); at.push(p.x, p.y, p.z); normal.push(d.x, d.y, d.z); hue.push(c.r, c.g, c.b); lit.push(v, u, k); return at.length / 3 - 1; };
   const bar = (a, b, r0, r1, h, sides = 6) => { const way = b.clone().sub(a).normalize(), x = V(0, 0, 1).cross(way); if (x.lengthSq() < 0.01) x.set(1, 0, 0); x.normalize(); const y = V().crossVectors(way, x); let last = null; for (let n = 0; n <= sides; n += 1) { const t = (n / sides) * 6.2832, o = x.clone().multiplyScalar(Math.cos(t)).addScaledVector(y, Math.sin(t)), row = [put(a.clone().addScaledVector(o, r0), o, h), put(b.clone().addScaledVector(o, r1), o, h)]; if (last) index.push(last[0], last[1], row[1], last[0], row[1], row[0]); last = row; } };

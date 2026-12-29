@@ -8,7 +8,7 @@ import { FAR, SKY } from "./air.js";
 import { OUTSIDE } from "./outside.js";
 import { createWay } from "./caravanWay.js";
 
-const TURN = Math.PI * 2, HUES = { sand: "#c4a577", clay: "#b98d5e", dark: "#4a3426", brass: "#b8893f", eave: "#6b4a2c", stone: "#8c6e4e", rust: "#8a4526", ochre: "#a87a3a", blue: "#35586a", cream: "#c9a978", light: "#ffa347" };
+const TURN = Math.PI * 2, HUES = { sand: "#c4a577", clay: "#b98d5e", dark: "#4a3426", brass: "#b8893f", eave: "#6b4a2c", stone: "#8c6e4e", rust: "#8a4526", ochre: "#94703e", blue: "#3f5558", cream: "#c9a978", light: "#ffa347" };
 /** How high its drum stands over the desert, and how far from its middle nobody can land, in metres. */
 export const DRUM = -LOW, KEEP = 262;
 /** The House of Shares, step by step from the ground: [half as wide, from how high, to how high]. */
@@ -17,8 +17,8 @@ export const TOWER = Object.freeze([[15, 0, 17], [12.4, 17, 37], [9.7, 37, 58], 
 export const cityShape = () => {
   const at = [], normal = [], hue = [], lit = [], index = [], c = new Color(), put = (x, y, z, nx, ny, nz, h, a = 0, b = 0, k = 0) => { c.set(h); at.push(x, y, z); normal.push(nx, ny, nz); hue.push(c.r, c.g, c.b); lit.push(a, b, k); return at.length / 3 - 1; };
   const quad = (a, b, d, e) => index.push(a, b, d, a, d, e);
-  /** Rings one over the other round the middle: [[radius, height]], going up. */
-  const lathe = (rows, h, sides, k = 0, wave = 0) => { for (let m = 1; m < rows.length; m += 1) { const [r0, y0] = rows[m - 1], [r1, y1] = rows[m], l = Math.hypot(r1 - r0, y1 - y0) || 1, up = (r0 - r1) / l, out = (y1 - y0) / l; let last = null; for (let n = 0; n <= sides; n += 1) { const a = (n / sides) * TURN, s = Math.sin(a), q = -Math.cos(a), w = 1 + wave * Math.cos(a * 12), row = [put(s * r0 * w, y0, q * r0 * w, s * out, up, q * out, h, y0, a * r0, k), put(s * r1 * w, y1, q * r1 * w, s * out, up, q * out, h, y1, a * r0, k)]; if (last) quad(last[0], last[1], row[1], row[0]); last = row; } } };
+  /** Rings one over the other round the middle: [[radius, height]], going up. `round`: how wide it counts as for what is drawn on it, where that must run through from one ring to the next. */
+  const lathe = (rows, h, sides, k = 0, wave = 0, round = 0) => { for (let m = 1; m < rows.length; m += 1) { const [r0, y0] = rows[m - 1], [r1, y1] = rows[m], l = Math.hypot(r1 - r0, y1 - y0) || 1, up = (r0 - r1) / l, out = (y1 - y0) / l; let last = null; for (let n = 0; n <= sides; n += 1) { const a = (n / sides) * TURN, s = Math.sin(a), q = -Math.cos(a), w = 1 + wave * Math.cos(a * 12), row = [put(s * r0 * w, y0, q * r0 * w, s * out, up, q * out, h, y0, a * (round || r0), k), put(s * r1 * w, y1, q * r1 * w, s * out, up, q * out, h, y1, a * (round || r0), k)]; if (last) quad(last[0], last[1], row[1], row[0]); last = row; } } };
   const disc = (r0, r1, y, h, sides) => lathe([[r1, y], [r0, y + 0.001]], h, sides);
   /** A piece of a ring, standing up: a house's step. */
   const block = (r0, r1, a0, a1, y0, y1, h, roof) => {
@@ -40,13 +40,13 @@ export const cityShape = () => {
     const mid = (a0 + a1) / 2, r = (r0 + r1) / 2, s = Math.sin(mid), q = -Math.cos(mid); if (luck > 0.5) { const top = y + 3.4, fan = (e) => put(s * r - q * Math.sin(e) * 4, y + 0.5 + Math.cos(e) * (top - y), q * r + s * Math.sin(e) * 4, s, 0.2, q, HUES.rust), foot = put(s * r, y + 0.2, q * r, s, 0.2, q, HUES.dark); let was = fan(-1.25); for (let m = 1; m <= 8; m += 1) { const one = fan(-1.25 + (2.5 * m) / 8); index.push(foot, was, one); was = one; } }
   }
   // What was built outside its wall (outside.js): pods in glazed scales, slits for windows, a frill of folded cloth round the neck, and sails from one to the next.
-  const about = (x, z, make) => { const from = at.length; make(); for (let n = from; n < at.length; n += 3) { at[n] += x; at[n + 2] += z; } }, GLAZE = [HUES.rust, HUES.ochre, HUES.blue, HUES.clay, HUES.rust];
+  const about = (x, z, make) => { const from = at.length; make(); for (let n = from; n < at.length; n += 3) { at[n] += x; at[n + 2] += z; } }, GLAZE = ["#7a4a30", "#94703e", "#4c5650", "#a07850", "#5e4434"];
   OUTSIDE.forEach(({ x, z, r, tall, luck }, n) => {
     const h = GLAZE[Math.floor(luck * 5)], own = new Color([HUES.ochre, HUES.rust, HUES.blue][Math.floor(luck * 91) % 3]), y = (u) => -DRUM + u * tall; about(x, z, () => {
-      lathe([[r * 0.8, -DRUM - 2.5], [r * 0.86, y(0.06)], [r * 0.97, y(0.2)], [r, y(0.34)], [r * 0.95, y(0.5)], [r * 0.8, y(0.66)], [r * 0.6, y(0.8)], [r * 0.43, y(0.91)], [r * 0.36, y(1)]], h, 26, 4); lathe([[r * 0.36, y(1)], [r * 0.4, y(1.04)], [r * 0.3, y(1.12)], [r * 0.1, y(1.2)], [0.02, y(1.34)]], HUES.brass, 12);
+      lathe([[r * 0.8, -DRUM - 2.5], [r * 0.86, y(0.06)], [r * 0.97, y(0.2)], [r, y(0.34)], [r * 0.95, y(0.5)], [r * 0.8, y(0.66)], [r * 0.6, y(0.8)], [r * 0.43, y(0.91)], [r * 0.36, y(1)]], h, 26, 4, 0, r); lathe([[r * 0.36, y(1)], [r * 0.4, y(1.04)], [r * 0.3, y(1.12)], [r * 0.1, y(1.2)], [0.02, y(1.34)]], HUES.brass, 12);
       // (The frill: every other fold set back, its edge dark.)
       const F = 30, rim = r * (0.95 + 0.5 * hash(n, 10, 86)), p = (k, q, c_) => { const a = (k / F) * TURN, out = r * 0.34 + (rim - r * 0.34) * q, up = y(0.94) + q * q * r * 0.75 + (k % 2) * 0.13 * r * q; return put(Math.sin(a) * out, up, -Math.cos(a) * out, Math.sin(a) * 0.4, 0.9, -Math.cos(a) * 0.4, c_, q, k / 2 + 1, 3); };
-      for (let k = 0; k < F; k += 1) { const one = own.clone().multiplyScalar(k % 2 ? 0.95 : 0.68); quad(p(k, 0, one), p(k, 0.55, one), p(k + 1, 0.55, one), p(k + 1, 0, one)); quad(p(k, 0.55, one), p(k, 1, one), p(k + 1, 1, one), p(k + 1, 0.55, one)); }
+      for (let k = 0; k < F; k += 1) { const one = own.clone().multiplyScalar(k % 2 ? 0.62 : 0.4); quad(p(k, 0, one), p(k, 0.55, one), p(k + 1, 0.55, one), p(k + 1, 0, one)); quad(p(k, 0.55, one), p(k, 1, one), p(k + 1, 1, one), p(k + 1, 0.55, one)); }
     });
     const near = OUTSIDE.slice(n + 1).find((one) => { const d = Math.hypot(one.x - x, one.z - z) - one.r - r; return d > 0.4 && d < 6; }); if (!near || hash(n, 9, 86) < 0.3) return;
     // (A sail over the lane, hanging a little in the middle.)
@@ -82,32 +82,34 @@ float bar_=smoothstep(.05+k,.05-k,abs(f.x))+smoothstep(.05+k,.05-k,abs(f.y-.1));
 diffuseColor.rgb*=1.-mix(.16,in_*(.9-.25*clamp(bar_,0.,1.)),see_);own_=in_*see_*step(.8,r)*.3*(1.-clamp(bar_,0.,1.)*.8);}}
 else if(vLit.z>2.5&&vLit.z<3.5){sheer_=1.;float w_=texture2D(grain,vAt.xz*.21+vAt.y*.17).g,t_=texture2D(grain,vec2(dot(vAt.xz,vec2(.31,.27)),vAt.y*.05)).r;diffuseColor.rgb*=.62+.5*w_+.35*t_;
 if(vLit.y>.5){// Marked like the frill on their own heads: a dark edge, a row of pale eyes under it, and bars that fade out towards the hub.
-float v=vLit.x,u=fract(vLit.y)-.5,pv=max(fwidth(v),.004),pu=max(fwidth(vLit.y),.01);float bar_=smoothstep(.10,.03,abs(fract(v*5.+u*u*.9+.25)-.5))*smoothstep(.15,.6,v)*(1.-smoothstep(.3,.8,pv*5.));diffuseColor.rgb*=1.-.55*bar_;
-float eye_=length(vec2(u*1.0,(v-.80)*3.6));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.030,.028),smoothstep(.34+pu,.34-pu,eye_)*.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.50,.24),smoothstep(.21+pu,.21-pu,eye_)*.9);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.10,.12),smoothstep(.10+pu,.10-pu,eye_));
+float v=vLit.x,u=fract(vLit.y)-.5,pv=max(fwidth(v),.004),pu=max(fwidth(vLit.y),.01);float bar_=smoothstep(.10,.03,abs(fract(v*5.+u*u*.9+.25)-.5))*smoothstep(.15,.6,v)*(1.-smoothstep(.3,.8,pv*5.));diffuseColor.rgb*=1.-.34*bar_*(.4+.6*w_);
+float cell_=floor(vLit.y),d_=fract(sin(cell_*7.13)*431.7),worn_=.35+.65*smoothstep(.3,.65,w_),eye_=length(vec2(u*1.05,(v-.80-.05*d_)*4.4))+.10*(t_-.5);diffuseColor.rgb*=1.-.55*smoothstep(.36+pu,.26-pu,eye_)*worn_;diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(3.0,2.7,2.2)+.02,smoothstep(.17+pu,.11-pu,eye_)*worn_*.8);
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06,.03,.026),smoothstep(.93-pv,.93+pv,v+.02*cos(u*6.283)));}}
 else if(vLit.z>3.5){// Glazed scales, each row half a scale on from the last and lying over the one below; slits like the pupils of their eyes, lit from inside.
-float hi=vLit.x+${DRUM.toFixed(1)};vec2 q=vec2(vLit.y/1.15,hi/.82);float row=floor(q.y);q.x+=.5*mod(row,2.);vec2 id=vec2(floor(q.x),row),f=vec2(fract(q.x)-.5,fract(q.y));float px=max(fwidth(q.x),fwidth(q.y)),see_=smoothstep(1.1,.3,px),lucky=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453),g_=texture2D(grain,vLit.yx*.5).r;
-float lip=f.y-.55*(f.x*f.x*4.),edge_=smoothstep(.16,.0,lip)+smoothstep(.0,-.02,lip)*.0;diffuseColor.rgb*=mix(1.,(.62+.62*lucky)*(.75+.5*g_)*(1.-.62*edge_)*(.72+.5*smoothstep(0.,1.,f.y)),see_);
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.32,.16)*(.7+.6*g_),(smoothstep(2.4,.2,hi+g_*1.6)*.85+.16*smoothstep(.5,.75,texture2D(grain,vLit.yx*.09).g)));
-vec2 w=vec2(vLit.y/3.1,(hi-2.6)/3.9),wi=floor(w),wf=fract(w)-.5;float r_=fract(sin(dot(wi,vec2(39.35,11.13)))*24634.6345),wp=max(fwidth(w.x),fwidth(w.y)),slit=abs(wf.x)*3.1-.52*max(0.,1.-pow(abs(wf.y)*2.75,2.)),k=wp*3.4,here_=step(.38,r_)*step(0.,wi.y)*step(hi,${(24).toFixed(1)});float in_=smoothstep(k*.6+.02,-k*.6-.02,slit)*step(abs(wf.y),.362)*here_*smoothstep(1.2,.4,wp),rim_=smoothstep(.20+k,.16,slit)*step(abs(wf.y),.40)*here_*smoothstep(1.,.3,wp)-in_;
-diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.25,.10),max(0.,rim_)*.85);diffuseColor.rgb*=1.-.9*in_;own_=in_*(.25+.55*step(.62,r_))*(1.-1.1*abs(wf.y));}
+float hi=vLit.x+${DRUM.toFixed(1)};vec4 big_=texture2D(grain,vLit.yx*.06+.2),g4=texture2D(grain,vLit.yx*.5),g5=texture2D(grain,vLit.yx*1.9);vec2 q=vec2(vLit.y/.62,hi/.44)+(g4.rg-.5)*.16;float row=floor(q.y);q.x+=.5*mod(row,2.);vec2 id=vec2(floor(q.x),row),f=vec2(fract(q.x)-.5,fract(q.y));float px=max(fwidth(q.x),fwidth(q.y)),see_=smoothstep(1.,.25,px),lucky=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453),g_=g4.r;
+// (Each a little shield, thickest at its lower edge; some are chipped or gone, and the glaze has run and crazed.)
+float lip=f.y-.62*pow(abs(f.x)*2.,2.4)*.7,under_=smoothstep(.0,.05+px,lip),swell=smoothstep(0.,.35,lip)*.35+.65,gone_=step(.955,lucky);vec3 glaze=diffuseColor.rgb*(.62+.55*lucky)*(.62+.62*big_.g)*(.70+.5*g_)*(.86+.25*g5.r);glaze=mix(glaze,vec3(.33,.21,.12)*(.6+.7*g_),max(gone_,smoothstep(.60,.74,big_.b*.6+g_*.45)*.7));
+diffuseColor.rgb=mix(diffuseColor.rgb*(.70+.5*big_.g),glaze*mix(.34,1.,under_)*mix(1.12,.74,smoothstep(.05,.9,lip))*swell*1.25,see_);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.32,.16)*(.7+.6*g_),(smoothstep(2.6,.1,hi+g_*1.8)*.85+.22*smoothstep(.5,.75,big_.r)));
+vec2 w=vec2(vLit.y/2.7,(hi-2.6)/4.3),wi=floor(w),wf=fract(w)-.5;float r_=fract(sin(dot(wi,vec2(39.35,11.13)))*24634.6345),wp=max(fwidth(w.x),fwidth(w.y)),slit=abs(wf.x)*2.7-.30*max(0.,1.-pow(abs(wf.y)*2.75,2.)),k=wp*3.4,here_=step(.66,r_)*step(0.,wi.y)*step(hi,${(24).toFixed(1)});float in_=smoothstep(k*.6+.02,-k*.6-.02,slit)*step(abs(wf.y),.362)*here_*smoothstep(1.2,.4,wp),rim_=smoothstep(.20+k,.16,slit)*step(abs(wf.y),.40)*here_*smoothstep(1.,.3,wp)-in_;
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.25,.10),max(0.,rim_)*.85);diffuseColor.rgb*=1.-.9*in_;own_=in_*(.10+.38*step(.84,r_))*(1.-1.1*abs(wf.y));}
 else own_=5.;}`)
-      .replace("#include <opaque_fragment>", "outgoingLight-=.85*(reflectedLight.directSpecular+reflectedLight.indirectSpecular);outgoingLight+=diffuseColor.rgb*sheer_*vec3(1.5,1.15,.72)*(.10+.9*pow(max(0.,dot(normalize(vAt-cameraPosition),toSun)),2.))*smoothstep(-.02,.2,toSun.y);outgoingLight+=vec3(1.,.42,.12)*own_*(.35+1.4*smoothstep(.22,-.06,toSun.y));outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+      .replace("#include <opaque_fragment>", "outgoingLight-=.85*(reflectedLight.directSpecular+reflectedLight.indirectSpecular);outgoingLight+=diffuseColor.rgb*(step(3.5,vLit.z)+(1.-step(.5,vLit.z))*.55)*vec3(.42,.26,.13)*smoothstep(-.02,.2,toSun.y);outgoingLight+=diffuseColor.rgb*sheer_*vec3(1.5,1.15,.72)*(.10+.9*pow(max(0.,dot(normalize(vAt-cameraPosition),toSun)),2.))*smoothstep(-.02,.2,toSun.y);outgoingLight+=vec3(1.,.42,.12)*own_*(.35+1.4*smoothstep(.22,-.06,toSun.y));outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   }; m.customProgramCacheKey = () => "round-city"; return m;
 };
 /** `all`: what the rest of the picture is drawn with (scene.js); `heights`: open/height.js; `town`: the theme's. Put `group` in the scene and say with `from({ site })` where everything is counted from (land/way.js siteOn). */
 export const createRoundCity = (all, heights, town) => {
-  const group = new Group(), way = createWay(all, heights, town, cityStuff), shape = cityShape(), stuff = cityStuff(all), mesh = new Mesh(shape, stuff), k = Math.PI / 180, la = town.lat * k, lo = town.lng * k, up = new Vector3(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)), here = new Vector3(0, -1e9, 0); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.add(way.group); group.add(mesh);
+  const group = new Group(), way = createWay(all, heights, town, cityStuff), shape = cityShape(), stuff = cityStuff(all), mesh = new Mesh(shape, stuff), k = Math.PI / 180, la = town.lat * k, lo = town.lng * k, up = new Vector3(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)), here = new Vector3(0, -1e9, 0), pods = OUTSIDE.map(() => new Vector3(0, -1e9, 0)); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.add(way.group); group.add(mesh);
   const stands = (x, z) => (Math.hypot(x - here.x, z - here.z) < KEEP ? 225 : way.stands(x, z));
   return {
     group,
     from({ site }) {
       const back = site.turn.clone().invert(), high = heights.at(up.x, up.y, up.z, 1, false).high + DRUM, y = up.clone().applyQuaternion(back), east = new Vector3(Math.cos(lo), 0, -Math.sin(lo)).applyQuaternion(back), south = new Vector3().crossVectors(east, y); mesh.position.copy(y).multiplyScalar(heights.radius + high).y -= site.radius; here.copy(mesh.position);
-      group.visible = here.length() < 60000 && y.y > 0; mesh.matrixAutoUpdate = true; mesh.quaternion.setFromRotationMatrix(mesh.matrix.makeBasis(east, y, south)); mesh.updateMatrix(); mesh.updateMatrixWorld(true); way.from(mesh.matrixWorld);
+      group.visible = here.length() < 60000 && y.y > 0; mesh.matrixAutoUpdate = true; mesh.quaternion.setFromRotationMatrix(mesh.matrix.makeBasis(east, y, south)); mesh.updateMatrix(); mesh.updateMatrixWorld(true); way.from(mesh.matrixWorld); OUTSIDE.forEach(({ x, z }, n) => pods[n].set(x, -DRUM, z).applyMatrix4(mesh.matrixWorld));
     },
     stands,
-    /** Where somebody `size` across can be who wants to be at x, z: outside its drum. */
-    clear(x, z, size) { const dx = x - here.x, dz = z - here.z, off = Math.hypot(dx, dz), least = RIM + 4 + size; if (off >= least) return way.clear(x, z, size); const j = least / Math.max(off, 1e-6); return { x: here.x + dx * j, z: here.z + dz * j }; },
+    /** Where somebody `size` across can be who wants to be at x, z: outside its drum and the houses round it. */
+    clear(x, z, size) { const dx = x - here.x, dz = z - here.z, off = Math.hypot(dx, dz), least = RIM + 4 + size; if (off >= least) { if (off < 230) for (let n = 0; n < pods.length; n += 1) { const p = pods[n], ex = x - p.x, ez = z - p.z, r = OUTSIDE[n].r + size, e = Math.hypot(ex, ez); if (e < r) { const k = r / Math.max(e, 1e-6); return { x: p.x + ex * k, z: p.z + ez * k }; } } return way.clear(x, z, size); } const j = least / Math.max(off, 1e-6); return { x: here.x + dx * j, z: here.z + dz * j }; },
     dispose() { way.dispose(); shape.dispose(); stuff.dispose(); },
   };
 };
