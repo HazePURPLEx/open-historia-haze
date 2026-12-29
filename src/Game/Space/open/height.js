@@ -3,6 +3,7 @@
 // here, out of the place on the globe alone, so that it is the same each time he comes back and wherever he landed. The noise is the one the picture from space is drawn with
 // (fly/planet.js), worked out as a graphics card does it, so that the coasts and hills he saw from up there are the ones he comes down to. Pure.
 import { heightAt } from "../world/worldMaps.js";
+import { bogged, HUMPS } from "./bog.js";
 
 const f = Math.fround, PI = Math.PI, clamp = (v, low, high) => (v < low ? low : v > high ? high : v), mix = (a, b, t) => a + (b - a) * t;
 export const smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
@@ -36,11 +37,11 @@ const dents = (x, y, z) => {
 };
 const DENTS = [[26, 0.3, 1], [118, 0.36, 1], [640, 0.42, 0.7], [4100, 0.5, 0.6], [26000, 0.55, 0.6]]; // [cells across, how deep, how much of it its colour shows: a floor is darker, a rim lighter]
 const lin = Float32Array.from({ length: 256 }, (_, n) => (n / 255) ** 2.2), hex = (h) => [lin[(h >> 16) & 255], lin[(h >> 8) & 255], lin[h & 255]];
-const DRY = hex(0x85703f), GRASS = [hex(0x8c8a4c), hex(0x6f8443)], WOOD = [hex(0x37562f), hex(0x28482a)], BEACH = hex(0xc9b083), MUD = hex(0x3a5a24), blend = (a, b, t) => { for (let n = 0; n < 3; n += 1) a[n] = mix(a[n], b[n], t); return a; };
+const DRY = hex(0x85703f), GRASS = [hex(0x8c8a4c), hex(0x6f8443)], WOOD = [hex(0x37562f), hex(0x28482a)], BEACH = hex(0xc9b083), blend = (a, b, t) => { for (let n = 0; n < 3; n += 1) a[n] = mix(a[n], b[n], t); return a; };
 
 /** `maps`: { heights, rivers, base } of worldMaps.js; `look`: worldLook.js ({ bars, sea }); `radius`: half across the world, in metres; `airless`: craters all over it; `towns`: [{ here(n), at(x, z), sea, high }] of cityGround, whose land it runs into. */
 export const createHeights = ({ maps, look, radius, airless = false, towns = [] }) => {
-  const { heights, rivers, base } = maps, { bars, sea } = look, { w, h } = heights, pits = airless ? 1 : 0.55 * (1 - Math.min(1, bars.water * bars.air * 6)), lakes = smooth(0.3, 0.65, bars.water), lakeFrom = lakes > 0.02 ? mix(1700, 430, lakes) : 1e9, calmer = airless ? 0.55 : 1, wet = bars.water > 0.15;
+  const { heights, rivers, base } = maps, { bars, sea } = look, own_ = look.grows && Object.fromEntries(Object.entries(look.grows).map(([name, text]) => [name, hex(parseInt(text.slice(1), 16))])), dry_ = own_?.dry || DRY, grass_ = own_ ? [own_.open, own_.open] : GRASS, wood_ = own_ ? [own_.thick, own_.thick] : WOOD, beach_ = own_?.shore || BEACH, { w, h } = heights, pits = airless ? 1 : 0.55 * (1 - Math.min(1, bars.water * bars.air * 6)), lakes = smooth(0.3, 0.65, bars.water), lakeFrom = lakes > 0.02 ? mix(1700, 430, lakes) : 1e9, calmer = airless ? 0.55 : 1, wet = bars.water > 0.15;
   const high = new Float32Array(w * h), deep = new Float32Array(w * h); for (let n = 0; n < high.length; n += 1) { high[n] = heightAt(heights.data[n * 4], heights.data[n * 4 + 1]); deep[n] = heights.data[n * 4 + 2] * 10; }
   // (Between four points of a map it goes softly, as in the picture from space.)
   const soft = (map, u, v) => { const x = u * w - 0.5, y = clamp(v * h - 0.5, 0, h - 1.001), i = Math.floor(x), j = Math.floor(y), s_ = x - i, t_ = y - j, s = mix(s_ * s_ * s_ * (s_ * (s_ * 6 - 15) + 10), s_, 0.35), t = mix(t_ * t_ * t_ * (t_ * (t_ * 6 - 15) + 10), t_, 0.35), a = ((i % w) + w) % w, b = (a + 1) % w, r = j * w, q = Math.min(h - 1, j + 1) * w; return mix(mix(map[r + a], map[r + b], s), mix(map[q + a], map[q + b], s), t); };
@@ -61,19 +62,24 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     let pit = 0, dented = 0; if (pits > 0.01) for (const [cells, much, shows] of DENTS) { if ((radius / cells) * 0.5 < fine) break; const dent = dents(x * cells, y * cells, z * cells); pit += dent * (radius / cells) * much * pits; dented += dent * shows; }
     let ground = more * quiet + little * (0.25 + 0.75 * quiet) + pit * (airless ? 1 : quiet), water = -1e9; if (over > 0) { ground = Math.max(ground, -over * 0.75); ground += map; } else ground = map + Math.min(ground, -over * 0.6);
     if (over < 420) water = sea; if (lake > -260) { const level = map - 1.5 - Math.max(0, -lake) * 8; if (level > water) water = level; if (lake > 0) ground = map - 1.5 - Math.min(45, lake * 0.12) + little * 0.2; }
+    // (A drowned land, where it isn't too steep for water to lie. Beside its sea and its lakes it goes over into their shores.)
+    if (look.bog) { const flat = (1 - smooth(0.25, 0.55, wild)) * smooth(25, 70, over) * smooth(-40, -140, lake); if (flat > 0) { let hump = 0; for (const [far, much] of HUMPS) if (far > fine * 1.5) hump += ripple(X / far + 31, Y / far, Z / far + 7) * much; const its = bogged(ground - little * 0.8, hump, look.bog); if (flat > 0.98 && its.water > water) water = its.water; ground = mix(ground, its.high, flat); } }
     if (hue) {
       point(base, bu, base.merc ? clamp(0.5 - Math.log(Math.tan(PI / 4 + clamp(la, -1.4748, 1.4748) / 2)) / (2 * PI), 0.0003, 0.9997) : bv, own); point(rivers, bu, bv, damp); const col = it.hue, grey = 0.35 * own[0] ** 2.2 + 0.5 * own[1] ** 2.2 + 0.15 * own[2] ** 2.2, bright = mix(1.01, 0.62 + 0.5 * n1 + 0.28 * n3, airless ? 0.4 : 1) * (airless ? clamp(1 + dented * pits * 4, 0.6, 1.4) : 1); for (let n = 0; n < 3; n += 1) col[n] = mix(grey, own[n] ** 2.2, 0.84) * bright * mix(1.08, 0.5, airless && bars.air < 0.004 ? pits : 0);
       const lad = Math.abs((la * 180) / PI), cla = Math.max(0.08, Math.cos(la)), here = map + more * 0.5, temp = mix(-52, 15, bars.warmth) + 30 * (cla * cla - 0.45) - Math.max(0, (here + 2000) / 1000) * 3.4 * smooth(0.1, 0.8, bars.air) + (n2 - 0.5) * 9, moist = clamp(damp[1] * 1.5 + 0.44 * (n2 - 0.5) + 0.1 * bars.water + 0.62 * (look.mud || 0), 0, 1), dull = mix(1, 0.66, smooth(0.25, 0.8, moist) * smooth(0.2, 0.6, bars.water)); for (let n = 0; n < 3; n += 1) col[n] *= dull;
       const grow = smooth(0, 1, bars.life * 1.45 + (n2 - 0.5) * 0.55 - (1 - moist) * 0.95) * smooth(-7, 6, temp) * smooth(0.05, 0.42, moist + bars.life * 0.33 + (n1 - 0.5) * 0.35) * (1 - smooth(3500, 9000, here));
-      if (grow > 0) { const g = blend([...DRY], blend([...GRASS[0]], GRASS[1], n2), smooth(0.12, 0.45, grow + (n1 - 0.5) * 0.3)); blend(g, blend([...WOOD[0]], WOOD[1], smooth(14, 26, temp)), smooth(0.42, 0.8, grow * mix(0.7, 1.15, moist) + (n1 - 0.5) * 0.55)); const much = 0.6 + 0.5 * n1 + 0.3 * n3; for (let n = 0; n < 3; n += 1) g[n] *= much; blend(col, g, smooth(0, 0.42, grow)); }
+      if (grow > 0) { const g = blend([...dry_], blend([...grass_[0]], grass_[1], n2), smooth(0.12, 0.45, grow + (n1 - 0.5) * 0.3)); blend(g, blend([...wood_[0]], wood_[1], smooth(14, 26, temp)), smooth(0.42, 0.8, grow * mix(0.7, 1.15, moist) + (n1 - 0.5) * 0.55)); const much = 0.6 + 0.5 * n1 + 0.3 * n3; for (let n = 0; n < 3; n += 1) g[n] *= much; blend(col, g, smooth(0, 0.42, grow)); }
       const snow = (1 - smooth(-20, -9, temp + (n1 - 0.5) * 14 + (n2 - 0.5) * 10)) * smooth(0.1, 0.32, bars.air) * smooth(0.08, 0.3, bars.water) * mix(0.65, 1, 1 - smooth(-26, -14, temp)); blend(col, [0.84, 0.89, 0.94], snow * 0.94);
       const edge = 84 - 44 * clamp((bars.air - 0.01) / 0.15, 0, 1) ** 0.6; blend(col, [0.8, 0.85, 0.9], smooth(edge, edge + 11, lad + (n2 - 0.5) * 16 + (n1 - 0.5) * 9) * 0.78 * (1 - smooth(-14, 2, temp)) * smooth(0.008, 0.02, bars.air));
-      const cap = mix(80.5, 84.5, bars.warmth) + (n2 - 0.5) * 7; blend(col, [0.88, 0.91, 0.94], smooth(cap, cap + 1.6, lad) * smooth(0.004, 0.012, bars.air) * (1 - 0.9 * smooth(0.55, 0.95, bars.warmth))); if (wet && over > 0 && over < 110) blend(col, look.mud ? MUD : BEACH, 0.55 * (1 - over / 110));
+      const cap = mix(80.5, 84.5, bars.warmth) + (n2 - 0.5) * 7; blend(col, [0.88, 0.91, 0.94], smooth(cap, cap + 1.6, lad) * smooth(0.004, 0.012, bars.air) * (1 - 0.9 * smooth(0.55, 0.95, bars.warmth))); if (wet && over > 0 && over < 110) blend(col, beach_, 0.55 * (1 - over / 110));
     }
-    for (const town of towns) { const p = town.here(x, y, z); if (!p) continue; const off = Math.hypot(p.x, p.z); if (off > OUT) continue; const its = town.high + town.at(p.x, p.z), level = town.high + town.sea; ground = mix(its, ground, smooth(IN, OUT, off)); if (off > SHORE) ground = Math.max(ground, level + 5 * smooth(SHORE, SHORE + 500, off) - 0.5); water = level; }
+    for (const town of towns) { const p = town.here(x, y, z); if (!p) continue; const off = Math.hypot(p.x, p.z); if (off > OUT) continue; const level = town.high + town.sea; let its = town.high + town.at(p.x, p.z), pool = level;
+      // (His city's own land is drowned as well, from a little way off its paving on.)
+      if (look.bog) { const flat = smooth(25, 90, town.beside(p.x, p.z)) * smooth(1, 6, its - level) * (1 - smooth(IN, IN + 300, off)); if (flat > 0) { let hump = 0; for (const [far, much] of HUMPS) if (far > fine * 1.5) hump += ripple(X / far + 31, Y / far, Z / far + 7) * much; const lies = bogged(its, hump, look.bog); if (flat > 0.98) pool = Math.max(pool, lies.water); its = mix(its, lies.high, flat); } }
+      ground = off < OUT ? mix(its, ground, smooth(IN, OUT, off)) : ground; if (off > SHORE) ground = Math.max(ground, level + 5 * smooth(SHORE, SHORE + 500, off) - 0.5); water = pool; }
     it.high = ground; it.water = water; return it;
   };
-  return { at, sea, radius, /** How high the land lies there on the whole, its hills left out. */ level: (x, y, z) => { const la = Math.asin(clamp(y, -1, 1)); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - la / PI); } };
+  return { at, sea, radius, /** Whether what grows here has colours of its own, and grows wherever it isn't white. */ lush: Boolean(own_), /** How high the land lies there on the whole, its hills left out. */ level: (x, y, z) => { const la = Math.asin(clamp(y, -1, 1)); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - la / PI); } };
 };
 // How far from its middle a city's own land goes on by itself, where the world's has taken over from it, and from where on no water of its own is left.
 export const IN = 1900, OUT = 4000, SHORE = 2900;

@@ -22,7 +22,7 @@ vec3 seenFar(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l
 export const GLINT = `float waves(vec2 g,vec2 gx,vec2 gy,float size){vec2 p=g/(size*32.),w=vec2(seconds*.021,seconds*.013)/sqrt(size);return textureGrad(grain,p+w,gx/(size*64.),gy/(size*64.)).r*.55+textureGrad(grain,p.yx*1.37-w*1.2+.37,gx/(size*46.),gy/(size*46.)).r*.45;}
 float glint(vec3 v,vec2 g){vec3 h=normalize(v+toSun);vec2 m=h.xz/max(h.y,.02),gx=dFdx(g),gy=dFdy(g);float p=exp(-dot(m,m)/.022),f=.02+.98*pow(1.-clamp(dot(v,h),0.,1.),5.);if(p<.004)return 0.;
 float size=log2(clamp(sqrt(length(gx)*length(gy))*1.7,.3,400.)),k=floor(size),n=mix(waves(g,gx,gy,exp2(k)),waves(g+17.,gx,gy,exp2(k+1.)),size-k),t=mix(.66,.45,p);return f*(smoothstep(t,t+.07,n)*24.+p*p*.9);}`;
-const CLOUDS = `uniform sampler2D grain;float bank(vec2 p){vec2 w=vec2(seconds*.0016,seconds*.0007);float a=texture2D(grain,p*.21+w).r*.55+texture2D(grain,p*.47+w*1.6+.3).r*.27+texture2D(grain,p*1.1+w*2.+.7).g*.13+texture2D(grain,p*2.9+w*3.).g*.07;return a;}`;
+const CLOUDS = `uniform sampler2D grain;uniform vec3 cloudLit,cloudDim;float bank(vec2 p){vec2 w=vec2(seconds*.0016,seconds*.0007);float a=texture2D(grain,p*.21+w).r*.55+texture2D(grain,p*.47+w*1.6+.3).r*.27+texture2D(grain,p*1.1+w*2.+.7).g*.13+texture2D(grain,p*2.9+w*3.).g*.07;return a;}`;
 export const airOf = (bars, soil) => {
   // (Dust hanging in the air is paler than dust on the ground.)
   const dusty = (hex, pale, bright) => new Color(hex).lerp(new Color(0.72, 0.6, 0.47), pale).multiplyScalar(bright), airy = step(0.12, 0.62, bars.air), none = soil.airless ? 1 - airy : 0;
@@ -30,7 +30,7 @@ export const airOf = (bars, soil) => {
     dustLow: { value: dusty(soil.sand, 0.62, 1.15) }, dustHigh: { value: dusty(soil.sand, 0.5, 0.62) },
     toSun: { value: null }, sunTint: { value: new Color(1, 0.9 + 0.03 * airy, 0.8 + 0.04 * airy) },
     // x: how much our own sky it is, y: how much sky there is at all, z: how thick it is far off, w: how many clouds
-    airy: { value: { x: airy, y: 1 - 0.985 * none, z: (0.00028 - 0.00008 * airy) * (1 - none), w: step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water), isVector4: true } }, seconds: { value: 0 },
+    airy: { value: { x: airy, y: 1 - 0.985 * none, z: (0.00028 - 0.00008 * airy) * (1 - none), w: step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water), isVector4: true } }, seconds: { value: 0 }, cloudLit: { value: new Color(1.18, 1.13, 1.05) }, cloudDim: { value: new Color(0.46, 0.52, 0.62) },
     // For somebody coming down from space (land/scene.js), all 0 on foot. x: 1 / how high the haze goes, y: how much of haze and sky is taken away, z: whether what lies behind the sky shows
     thins: { value: { x: 0, y: 0, z: 0, isVector3: true } }, late: { value: 0 },
   };
@@ -40,7 +40,7 @@ export const createSky = (all, { beyond = "", sun = true } = {}) => {
   const far = new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, uniforms: { ...all, ball: { value: 1 } }, vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}",
     fragmentShader: `precision highp float;varying vec3 d;uniform float ball;${SKY}${FAR}${CLOUDS}${beyond}
     void main(){vec3 w=normalize(d);vec3 c=skyBare(w);float s=dot(w,toSun);${beyond && "c=beyond(c,w);"}
-    if(w.y>.015&&airy.w>0.){vec2 p=w.xz/(w.y+.09);float n=bank(p),cover=mix(.62,.50,airy.w),a=smoothstep(cover,cover+.16,n)*smoothstep(.015,.14,w.y)*airy.w;float lit=clamp((n-bank(p+toSun.xz*.10))*4.+.62,.0,1.);vec3 cl=mix(vec3(.46,.52,.62),vec3(1.18,1.13,1.05),lit)*airy.y*mix(vec3(1.),mix(vec3(.36,.38,.46),vec3(.62,.44,.30),lit),late);c=mix(c,cl,a*.92);}
+    if(w.y>.015&&airy.w>0.){vec2 p=w.xz/(w.y+.09);float n=bank(p),cover=mix(.62,.50,airy.w),a=smoothstep(cover,cover+.16,n)*smoothstep(.015,.14,w.y)*airy.w;float lit=clamp((n-bank(p+toSun.xz*.10))*4.+.62,.0,1.);vec3 cl=mix(cloudDim,cloudLit,lit)*airy.y*mix(vec3(1.),mix(vec3(.36,.38,.46),vec3(.62,.44,.30),lit),late);c=mix(c,cl,a*.92);}
     if(w.y<0.)c=mix(c,mix(dustHigh,vec3(.20,.22,.16),airy.x)*.5*airy.y,smoothstep(0.,-.12,w.y));
     ${sun ? "c+=ball*sunTint*(smoothstep(.99990,.99996,s)*30.+pow(max(s,0.),1800.)*3.);" : ""}float a=1.;if(thins.z>0.){a=(1.-thins.y)*airy.y;if(w.y<0.){float t=hazeTo(cameraPosition.y/max(-w.y,1e-4),cameraPosition.y,0.);c=mix(c,skyBare(normalize(vec3(w.x,.02,w.z))),min(1.,thins.z));a=mix(a,t,min(1.,thins.z));}}gl_FragColor=vec4(c*a,a);}` });
   const mesh = new Mesh(new SphereGeometry(1, 48, 32), far); mesh.frustumCulled = false; mesh.renderOrder = -10;

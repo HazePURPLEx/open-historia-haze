@@ -7,16 +7,18 @@ import { FAR, SKY } from "./air.js";
 
 const HEAD = `varying vec3 vAt,vOut;uniform sampler2D grain;uniform vec3 dust,sand,rust,cliff,moss,olive,leaf,beach;uniform float sea,life,snow;${SKY}${FAR}
 float layers(vec3 p,float w){float y=p.y+2.6*(texture2D(grain,p.xz*.0043).r-.5)+w*.7;return .55*smoothstep(.3,.7,texture2D(grain,vec2(y*.031,.37)).r)+.45*smoothstep(.35,.65,texture2D(grain,vec2(y*.137,.71)).r);}`;
+// Where water stands beside it: moss in cushions on the humps, black mud lower down, wet where the water was a moment ago, and a rim of slime along it.
+const BOG = `{float up_=vDry+.30*(fine.r-.5)+.10*(tiny.r-.5),cushion=smoothstep(.32,.68,fine.g*.6+tiny.g*.4);c*=.62+.75*cushion*smoothstep(.2,.7,up_);float mud=1.-smoothstep(.10,.55,up_);c=mix(c,beach*(.55+.8*tiny.r),mud*.92);float slime=smoothstep(-.12,.02,up_)*smoothstep(.30,.10,up_)*smoothstep(.42,.62,mid.g*.5+fine.b*.5);c=mix(c,leaf*(.45+.7*tiny.g),slime*.8);wet_=1.-smoothstep(.02,.34,up_);wet_*=1.-.5*slime;}`;
 const rgb = (hex) => ({ value: new Color(hex) });
 /** `soil`: soilOf(place); `sea`: how high the water stands, in metres. */
 export const lookOf = (soil, bars, sea, heightOfSnow) => ({ dust: rgb(soil.dust), sand: rgb(soil.sand), rust: rgb(soil.rust), cliff: rgb(soil.cliff), moss: rgb(soil.moss), olive: rgb(soil.olive), leaf: rgb(soil.leaf), beach: rgb(soil.beach), sea: { value: sea }, life: { value: bars.life }, snow: { value: bars.water > 0.1 ? heightOfSnow(mix(0.9, 2.9, step(-30, 14, coldOf(bars)))) : 9999 } });
 
-/** The ground. `more`: GLSL put in before anything else, and what it asks for (the pieces of open ground slide into each other there). */
-export const groundStuff = (all, look, { vertex = "", head = "", uniforms = {}, key = "" } = {}) => {
+/** The ground. `bog`: a drowned land (open/bog.js), each point with `dry`: how high it lies over the water beside it. `more`: GLSL put in before anything else, and what it asks for (the pieces of open ground slide into each other there). */
+export const groundStuff = (all, look, { vertex = "", head = "", uniforms = {}, key = "", bog = false } = {}) => {
   const m = new MeshStandardMaterial({ roughness: 1 });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, all, look, uniforms); s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vOut;${head}`).replace("#include <begin_vertex>", `#include <begin_vertex>\nvOut=normal;${vertex}`).replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${HEAD}`)
+    Object.assign(s.uniforms, all, look, uniforms); s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vOut;${head}${bog ? "attribute float dry;varying float vDry;" : ""}`).replace("#include <begin_vertex>", `#include <begin_vertex>\nvOut=normal;${bog ? "vDry=dry;" : ""}${vertex}`).replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;");
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${HEAD}${bog ? "varying float vDry;float wet_=0.;" : ""}`)
       .replace("#include <color_fragment>", `vec2 g=vAt.xz;float off=length(vAt-cameraPosition),close=smoothstep(26.,3.,off),some=smoothstep(150.,20.,off);
       vec4 tiny=texture2D(grain,g*.9),dot_=texture2D(grain,g*2.7+.4),fine=texture2D(grain,g*.17+.3),mid=texture2D(grain,g*.021+.1),wide=texture2D(grain,g*.0031+.6),vast=texture2D(grain,g*.00043+.2);
       vec3 N=normalize(vOut);float steep=1.-N.y,loose=smoothstep(.34,.66,wide.r*.45+mid.r*.35+vast.r*.2)*smoothstep(.16,.03,steep);
@@ -28,12 +30,13 @@ export const groundStuff = (all, look, { vertex = "", head = "", uniforms = {}, 
       c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(1.10,1.,.88),.24);
       float grow=smoothstep(.98-life*1.05,1.10-life*1.0,wide.r*.35+mid.r*.35+fine.g*.3)*step(.02,life)*smoothstep(.55,.30,steep-.1*life);vec3 green=mix(mix(moss,olive,mid.g),leaf*.8,smoothstep(.4,.9,life*.7+wide.g*.5));green*=.5+.55*tiny.g+.3*fine.r;c=mix(c,green*.72,grow);
       float shore=smoothstep(sea+5.,sea+1.5,vAt.y+3.*(mid.r-.5));c=mix(c,beach*(.8+.3*fine.r),shore*step(-300.,sea));c=mix(c,vec3(.86,.89,.93),smoothstep(snow,snow+18.,vAt.y+22.*(mid.r-.5))*smoothstep(.42,.2,steep));
+      ${bog ? BOG : ""}
       diffuseColor.rgb=c;
       // Ripples the wind made: long, a hand high, across it, and only where sand lies.
       vec2 wind=normalize(vec2(.86,.51)+.5*(wide.ba-.5));float ph=dot(g,wind)*8.2+(mid.r-.5)*26.+(fine.r-.5)*2.2;float rip=cos(ph)*loose*(1.-grow)*(1.-shore)*smoothstep(60.,8.,off)*.30*smoothstep(.35,.6,mid.g*.6+wide.r*.4);
       vec2 lean=(tiny.ba-.5)*(1.2-.7*loose)*some+(dot_.ba-.5)*.5*close+(fine.ba-.5)*(1.5-.9*loose)*smoothstep(500.,40.,off)+(mid.ba-.5)*1.0+wind*rip+(in_-o)/r_*peb*-1.1;vec3 leans=(viewMatrix*vec4(-lean.x,0.,-lean.y,0.)).xyz;`)
-      .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
-  }; m.customProgramCacheKey = () => `walk-ground${key}`; return m;
+      .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <roughnessmap_fragment>", bog ? "float roughnessFactor=mix(1.,.30,wet_);" : "#include <roughnessmap_fragment>").replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+  }; m.customProgramCacheKey = () => `walk-ground${key}${bog ? "-bog" : ""}`; return m;
 };
 /** Loose rock, set down many times: the same stone as the ground's, dusty on top and dark where it meets the ground. */
 export const rockStuff = (all, look) => {
