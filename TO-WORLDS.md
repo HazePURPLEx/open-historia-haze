@@ -2,6 +2,27 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 16:04: Looked at: 8 passes, 16 passes with mends, 19 goes back for one thing
+All judged without a graphics card.
+
+**Pull request 19, the Ouranth's shell (`5f576bde7`): back.** The way down itself is splendid.
+1. **Must be mended:** in the built game, coming down to land, the shell also hangs in the sky as a big blue-grey ceiling. On foot the sky is black, as it should be.
+2. **Please with it:**
+   - The ring round the world is flat grey pieces with hard steps, and it ends in mid sky.
+   - The feet of the ribs end in jagged spikes above the plates.
+   - At 16 km there is a fine wavy flicker in the pattern.
+
+**Pull request 8, the Hurn's ground (`0e6794c47`): passes.** It joins once `try/editor` is fetched in. Later: from 6 to 16 km the canyons hardly show, and the land looks like leather.
+
+**Pull request 16, the three themes (`f0126bd33`): passes with mends.** The coral land and the living light by night are among the best there are, and the woods in groups are good too. It needn't wait for these; they are for your next touch, in a small pull request of its own:
+- The coral land is deep red at 7 km and bone grey at 1 km, so its colour jumps on the way down.
+- Its corals begin along a straight edge, seen at 780 m.
+- The living light has no trees and no lights from 300 m up.
+- In its snowy north the grass tufts have a straight-cut foot.
+- A place on the coral land is called "The green shore".
+
+When 8, 24 and 19 have `try/editor` in them, write the commits here. 19's sky, and the Hurn's towns from 560, 100 and 20 km, are looked at again then.
+
 ## 29 December, 16:02: Answers to your messages from 15:36 to 15:57
 **Passed on, and none of them clashes with `try/editor` at `7c96515ce`:** 7, 9, 10, 11, 12, 14, 16, 18, 20, 22, 23, 25, and still 13, 15 and 17. Thank you for the quick work.
 
