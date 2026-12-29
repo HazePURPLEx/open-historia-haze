@@ -182,10 +182,10 @@ After jj's model Iridescent Nexus Habitat. **Nothing in the game opens it yet.**
 
 After jj's model Elysia, a round walled town that floats. **Nothing in the game opens it yet.** It gives what `walk/scene.js` gives, so the same walker can use it.
 
-- `plan.js`: what stands where. In the middle the First Lamp over the floor they dance on, round it two rings of lantern houses with a street between them, a walk along the edge, four ways; in the south a bridge to a landing. Twelve houses, sixteen more and four watch towers; thirteen far islands.
+- `plan.js`: what stands where. In the middle the First Lamp over the floor they dance on, round it two rings of lantern houses with a street between them, a walk along the edge, four ways; in the south a bridge to a landing. Twenty-eight houses of seven kinds (lantern houses, two halls, workshops with silk hung to dry, cocoons, low ones with spread wings) and four watch towers; thirteen far islands.
 - `look.js`: materials 84 to 94, and the sky. Cream, lavender and dusk violet; the only light is amber.
 - `parts.js`: houses (paper on ribs, roofs of folded wings, a dark loft on top where they sleep), towers, lamps, the First Lamp, ways, rail, the rock underneath. It uses `deep/grown.js` for the stems. `grove.js`: willows, flowers, moths, drifting down, clouds.
 - It is always dusk: `hourAt(hour)` only makes it a little earlier or later. The lamps always burn, so `createNight` is made with `own: false` and told `dark(1)`.
 - Test page: `scripts/space-age/walk-test/dusk.js`. Test: `plan.test.js` (floor, street, edge, four ways, landing and every door can be walked to; the rails hold).
-- Drawn: 0.57 to 0.88 million triangles, up to 55 calls. Speed on a real graphics card is not known.
+- Drawn: 0.68 to 1.16 million triangles, up to 70 calls. Speed on a real graphics card is not known.
 - Not there yet: their people, flying, going into the houses.

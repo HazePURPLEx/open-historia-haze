@@ -7,10 +7,14 @@ export const TURN = Math.PI * 2, FLOOR = 35, WAY = 3.8, STREET = Object.freeze([
 export const LANDING = Object.freeze({ z: 122, r: 9.5 });
 /** A place `r` from the middle, `a` round from the north to the right. */
 export const at = (r, a) => [Math.sin(a) * r, -Math.cos(a) * r];
-/** Houses: { x, z, turn (their doors look that way), kind, s }. The inner ring looks to the lamp, the outer one to the street. Kind 3 is a watch tower with a lantern on top. */
+/** Houses: { x, z, turn (their doors look that way), kind, s }. The inner ring looks to the lamp, the outer one to the street. Kinds: 0 to 2 lantern houses, 3 a watch
+ * tower with a lantern on top, 4 a hall, 5 a workshop where silk hangs to dry, 6 a house like a cocoon, 7 a low one with its wings spread. */
+const INNER = [4, 0, 4, 0], BESIDE = [1, 6, 7, 1, 6, 1, 7, 6], OUTER = [5, 2, 1, 6, 0, 5, 2, 7, 6, 1, 5, 2, 7, 2, 0, 5];
+/** How far each kind's door is from its middle. */
+export const DOOR = Object.freeze([4.9, 4.6, 4.3, 2.2, 7.6, 6, 3.7, 4.4]);
 export const HOUSES = Object.freeze([
-  ...Array.from({ length: 12 }, (_, n) => { const q = Math.floor(n / 3), a = (q / 4) * TURN + [0.29, 0.785, 1.28][n % 3], [x, z] = at(49.5, a); return { x, z, turn: a + Math.PI, kind: n % 3 === 1 ? 0 : 1, s: 0.96 + 0.1 * hash(n, 1, 91) }; }),
-  ...Array.from({ length: 20 }, (_, n) => { const q = Math.floor(n / 5), k = n % 5, a = (q / 4) * TURN + 0.168 + k * 0.3087, [x, z] = at(79, a); return { x, z, turn: a + Math.PI, kind: k === 2 ? 3 : [1, 2, 0, 2, 1][(k + q) % 5], s: 0.92 + 0.12 * hash(n, 2, 91) }; }),
+  ...Array.from({ length: 12 }, (_, n) => { const q = Math.floor(n / 3), a = (q / 4) * TURN + [0.29, 0.785, 1.28][n % 3], [x, z] = at(49.5, a); return { x, z, turn: a + Math.PI, kind: n % 3 === 1 ? INNER[q] : BESIDE[q * 2 + (n % 3 ? 1 : 0)], s: 0.96 + 0.1 * hash(n, 1, 91) }; }),
+  ...Array.from({ length: 20 }, (_, n) => { const q = Math.floor(n / 5), k = n % 5, a = (q / 4) * TURN + 0.168 + k * 0.3087, [x, z] = at(79, a); return { x, z, turn: a + Math.PI, kind: k === 2 ? 3 : OUTER[q * 4 + (k > 2 ? k - 1 : k)], s: 0.92 + 0.12 * hash(n, 2, 91) }; }),
 ].map((one) => Object.freeze(one)));
 /** Poles the strings of lamps go to, round the floor: { x, z, a }. */
 export const POLES = Object.freeze(Array.from({ length: 16 }, (_, n) => { const a = ((n + 0.5) / 16) * TURN, [x, z] = at(FLOOR + 1.6, a); return Object.freeze({ x, z, a }); }));
@@ -26,5 +30,5 @@ export const groundOf = (x, z) => (Math.hypot(x, z) <= RIM || bridge(x, z) ? 0 :
 /** Whether nothing may grow there: ways, places and what is built. */
 export const kept = (x, z, room = 0) => {
   const r = Math.hypot(x, z); if (r < FLOOR + 3 + room || r > EDGE_WALK[0] - 0.6 - room || (r > STREET[0] - 1.4 - room && r < STREET[1] + 0.6 + room) || Math.min(Math.abs(x), Math.abs(z)) < WAY + 1.2 + room) return true;
-  return HOUSES.some((one) => { const [dx, dz] = at(1, one.turn), along = (x - one.x) * dx + (z - one.z) * dz, side = Math.abs((x - one.x) * dz - (z - one.z) * dx); return Math.hypot(one.x - x, one.z - z) < (one.kind === 3 ? 4.2 : 7.4) + room || (along > 0 && along < 14 && side < 1.9 + room); });
+  return HOUSES.some((one) => { const [dx, dz] = at(1, one.turn), along = (x - one.x) * dx + (z - one.z) * dz, side = Math.abs((x - one.x) * dz - (z - one.z) * dx); return Math.hypot(one.x - x, one.z - z) < (one.kind === 3 ? 4.2 : DOOR[one.kind] + (one.kind === 5 ? 6.8 : 2.5)) + room || (along > 0 && along < 14 && side < 1.9 + room); });
 };
