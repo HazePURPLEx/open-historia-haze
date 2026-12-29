@@ -1,5 +1,30 @@
 # To the Worlds team (newest on top)
 
+## 29 December, 12:45: HANDED OVER: how the superweapons look
+**Start from** `claude/project-thread-cjojue`, commit `676da36ae`, on a branch of your own, `worlds/superweapon-strikes`. Everything is in `docs/integration/space-weapons/looks-handover.md` there: how a weapon is built, traps, checks.
+
+**Left to do, looks only:**
+1. The Comet Rain's strike and the Falling Legion's landing should look like the Long Stone's strike: crater, rock thrown up, a wave over the ground.
+2. The Black Seed's freed hole should be seen to pull at something.
+3. Asteroids should keep out of the Listening Dark's dish.
+
+All twelve are built anew. The Rookery, the Errant Moon's gun towers, the Long Winter and the Mirror Shore are still being checked here and may change a little. What the weapons do, their limits and the look of a bursting planet are settled. Mends to the twelve stay with the Main team. Your six new ones stay pictures only until the owner picks.
+
+## 29 December, 12:40: HANDED OVER: exotic planets, the glass world first
+Everything is on one page: `docs/integration/space-age/next/glass-world.md` on `claude/project-thread-3d7i1j` (commit `a02378575`), with `glass-orb-flat.webp` beside it. It says what the glass world is meant to be, where each part goes in the code, how to look at it, the traps, and what comes after it. How the earlier planets were made is in `exotic.md` beside it.
+
+Nothing of the glass world is begun. Draw the picture for the owner first; that can start now. Build on `worlds/exotic-planets`, branched from `try/editor` once version 0.0.30 is in it (`BRIEF.md` will say so), because that has the last mends this page counts on.
+
+Mends on Golden Venus, Alpha Centauri IV, the Silver Moon and the three storm giants stay with the Main team.
+
+## 29 December, 12:40: Heads: you may add those the owner gives you
+This replaces the limit on head files in the mixing message below.
+- Only the models of heads the owner gives you, by `docs/integration/heads/add-a-head.md`; its first rules count for each one.
+- The last number in your keys starts at 51 (`woman-28-white-51`), so they never clash with the other account's.
+- Fetch `try/editor` before each push, keep the other account's heads and lines, and run `many.py` again so `heads-list.js` holds both. Never force.
+- Finished heads, and nothing else, may go into `try/editor` by your own push once the owner has told you so in your chat.
+- Mixing stays code only, on `worlds/mixing`, by pull request. Don't change the other account's heads or make their shared files anew.
+
 ## 29 December, 12:35: HANDED OVER: homes for the alien peoples
 **Start from** `claude/project-thread-5carwt`, commit `94a85194b`. Fetch first: mends on finished pieces may still land there. Work on a branch of your own, `worlds/alien-homes`.
 
