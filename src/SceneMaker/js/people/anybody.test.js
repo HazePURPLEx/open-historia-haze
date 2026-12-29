@@ -13,5 +13,5 @@ test("most are in their twenties and thirties; a known age is theirs, and change
   for (const age of [17, 5, NaN, "9", null]) assert.deepEqual(anybody("her", "Ana", { age }), a);
 });
 test("they differ: every hairstyle and every skin is somebody's, and nobody is quite like another", () => {
-  for (const w of ["her", "him"]) { const all = names.map((n) => anybody(w, n).look), of = (f) => new Set(all.map(f)).size; assert.ok(of((l) => l.hair) >= N.WARDROBE[w].hair.length - 1); assert.equal(of((l) => l.skin), N.SKINS.length); assert.equal(new Set(names.map((n) => JSON.stringify(anybody(w, n)))).size, names.length); }
+  for (const w of ["her", "him"]) { const all = names.map((n) => anybody(w, n).look), of = (f) => new Set(all.map(f)).size; const byHand = N.WARDROBE[w].hair.filter((r) => r.late).map((r) => r.key); assert.ok(of((l) => l.hair) >= N.WARDROBE[w].hair.length - byHand.length - 1); assert.ok(all.every((l) => !byHand.includes(l.hair)), "a style chosen by hand only is nobody's by name"); assert.equal(of((l) => l.skin), N.SKINS.length); assert.equal(new Set(names.map((n) => JSON.stringify(anybody(w, n)))).size, names.length); }
 });

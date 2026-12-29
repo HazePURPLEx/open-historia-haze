@@ -182,6 +182,13 @@ export const hidden = (pair, V, I, well = .030) => {
   const inner = new Float32Array(V.length), gone = new Uint8Array(I.length / 3), { draw, deep } = pair; for (let v = 0; v < V.length; v++) inner[v] = draw[V[v]];
   for (let t = 0; t < I.length; t += 3) gone[t / 3] = Math.min(deep[V[I[t]]], deep[V[I[t + 1]]], deep[V[I[t + 2]]]) > (typeof well === "function" ? well(V[I[t]]) : well) ? 1 : 0; return { inner, gone };
 };
+/** The bows and the buckle of something worn next to the skin (`pieces` in its file: each hangs from one place of the cloth) stand off it, and came through what is worn over it: each is there whole, or left out
+ *  whole where the place it hangs from is well under. `gone`: a flag for every triangle, changed in place. */
+export const wholePieces = (gone, deep, behind, W, V, I, well = .008) => {
+  const many = new Map(), at = new Map(), place = (k) => `${behind[k + 1]} ${behind[k + 2]} ${behind[k + 3]} ${W[k / 4 * 3]} ${W[k / 4 * 3 + 1]}`; for (let k = 0; k < behind.length; k += 4) many.set(place(k), (many.get(place(k)) ?? 0) + 1);
+  for (let k = 0; k < behind.length; k += 4) if (many.get(place(k)) > 5) at.set(behind[k], Math.min(deep[behind[k + 1]], deep[behind[k + 2]], deep[behind[k + 3]]) > well ? 1 : 0);
+  for (let t = 0; t < gone.length; t++) { const a = at.get(V[I[t * 3]]); if (a !== undefined && at.has(V[I[t * 3 + 1]]) && at.has(V[I[t * 3 + 2]])) gone[t] = a; } return gone;
+};
 /** Trousers go down from a belly that has grown in a slant to the thighs. Laid on the skin all the way, they went in under it and folded over themselves, and a shirt came through. Only above where the
  *  legs part, and nothing moves on the usual body (`hang`: Tie.hang). `hip`: [how high the hip joint is, how far forward], both on the usual body. */
 export const slanting = (from, to, hip, hang) => {

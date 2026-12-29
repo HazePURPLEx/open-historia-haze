@@ -69,6 +69,43 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Game/Space/world/lightning.js.
+  {
+    id: "2026-12-space-opens-smoothly",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Space opens without a freeze",
+      items: [
+        "Zooming out from the Earth no longer freezes the game for half a minute. You can carry on while space gets ready behind the map.",
+        "The lightning on storm planets now loads only when you visit one. You see the planet first, and its lightning a little later.",
+      ],
+    }],
+  },
+  // Every hair style of the people in the scene maker, made of thin layers of single hairs (tools/scene-maker-hair/fine.py, docs/integration/better-hair/).
+  {
+    id: "2026-12-new-hair",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "New hair for everybody",
+      items: [
+        "All 42 hairstyles in the Editor are made anew, for women and for men: fine single strands, a soft hairline, light and shade, and loose ends.",
+        "Short cuts, crops and fades lie like real hair now. Curls and afros are made of hundreds of small curls.",
+        "Long hair bends over the shoulders without tearing, and so do the two side braids.",
+        "The styles keep their names, so everybody you have made still has the hair you gave them, only better.",
+        "Every style still goes with every face, hair colour, hat and piece of clothing.",
+      ],
+    }, {
+      title: "Sixteen new hairstyles",
+      items: [
+        "Nine for this world: a wild high ponytail, flipped-out layers, very long and rolled back, a shaggy mullet, short and long locs, cornrows and a bun, one side shaved, and a knot with shaved sides.",
+        "Seven for other worlds, for women and for men: Crystal crown, Living vines, Tide, Ember mane, Tendrils, Feather crest and Star veil.",
+        "Tide, Ember mane and Star veil have light in them. Gems, ribbons, leaves and rings keep their own colours, whatever colour the hair has.",
+        "You will find them in the Editor, among the hair. Everybody else keeps the hair they have.",
+      ],
+    }],
+  },
   // His launch site on the Earth (Game/Space/port/launch.js).
   {
     id: "2027-01-earth-launch-site",
@@ -98,6 +135,100 @@ const NEW_UPDATES = [
         "It grows with your Freighters: a first one brings a ship into the landing pit, and with more of them up to three lie there side by side.",
         "Travellers cross the court to their cars, and people in the port's own clothes work round the ships.",
         "By night its masts, its hall and the lamps round each ship light it.",
+      ],
+    }],
+  },
+  // The Storm Crown, the Hush, the Scythe, the Knell, the Grasp and the Maw (docs/integration/worlds/superweapon-looks.md).
+  {
+    id: "2026-12-six-superweapons",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "sixWeapons",
+      title: "Six new superweapons",
+      lead: "Six more weapons as large as a country to build at your stars. None is ever used up. These three are for the wars you want to end.",
+      sections: [
+        { heading: "The Storm Crown", icon: "rain", picture: "storm", items: [
+          "Hang it over a country on the Earth that is at war. It winds up a storm there and counts for 500,000 soldiers against it.",
+          "Over a country that fights a movement with no land of its own, it ends that war for it the same day. The Falling Legion does this too now.",
+        ] },
+        { heading: "The Hush", icon: "moon", picture: "hush", items: [
+          "It puts out every light and engine under it. The army of the country it hangs over can't fight while it is there.",
+          "Send it to a star where pirates live and they can't raid.",
+        ] },
+        { heading: "The Scythe", icon: "flame", picture: "scythe", items: [
+          "It burns a trench through a planet's ground and empties three regions that lie side by side. It can't be used on the Earth.",
+          "Everybody gets out first, and you can settle there again.",
+        ] },
+      ],
+    }, {
+      theme: "sixWeapons",
+      title: "For worlds and their moons",
+      lead: "Build them under Superweapons in Space. What each one costs and does is on the Rules & AI page, where you can change it.",
+      sections: [
+        { heading: "The Knell", icon: "note", picture: "knell", items: [
+          "It shakes a planet until everything on its ground falls. The planet stays as green as it was.",
+          "Stations above it aren't touched.",
+        ] },
+        { heading: "The Grasp", icon: "moon", picture: "grasp", items: [
+          "A hand that closes round a moon and carries it off, for as much metal as all your colonies use in 25 years.",
+          "Or it drops the moon on its planet, which is dead rock again.",
+        ] },
+        { heading: "The Maw", icon: "ship", picture: "maw", items: [
+          "It eats a planet's moons, a field of asteroids, or the pirates who live at its star. Each can be eaten once.",
+          "Each meal gives you 50 Cruisers.",
+        ] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // What was joined after 0.0.37 went out and belongs to notices that had reached players (docs/integration/worlds/home-worlds.md, alien-cities.md, space-age/long-games-mended.md).
+  {
+    id: "2027-01-cities-and-home-worlds",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Four more cities to walk in",
+      items: [
+        "Meet a people, land on their home world and walk into their city from your ship.",
+        "The Hurn live in a canyon with fire in its walls. Walk up from the landing, past the ring where they fight and the singer who sings of it, to the Great Hold, where whoever has their throne waits by the fire.",
+        "The Ouranth sleep all along the avenue of their city, under a star that never sets. A few are awake.",
+        "The Ordin's city is one plan from pole to pole. Their machines march down the avenue, and nobody lives there but them.",
+        "The green Liss have a town high up on the boughs of trees as thick as houses.",
+        "In the round city of the Kessari a guard lies coiled before Ozhara's door, and Urrashan, lord of the desert clans, waits to be let in.",
+      ],
+      button: "Set out",
+    }, {
+      title: "The desert of the Kessari",
+      items: [
+        "Once you have met the Kessari, their world is one long summer of sand: high dunes, striped table mountains and a huge sun that never sets.",
+        "Fans up to two hundred metres high stand round their city and keep the sun off it. You see them from where you land.",
+        "Outside the wall people live in round houses covered in scales, and the road of the caravans comes in through a gorge.",
+        "Sagebrush and rocks worn by the wind stand on the cracked floor of a lake that dried up long ago.",
+      ],
+    }, {
+      title: "Dusk on the world of the Velune",
+      items: [
+        "Once you have met the Velune, you can stand by a still lake on their world, where it is always dusk.",
+        "Their town hangs over the water with all its lamps lit, and the lake shows it once more, with the sky and both suns.",
+        "Trees with long pale flowers grow along the shore. Silver grass and flowers cover the meadows behind it.",
+      ],
+    }, {
+      title: "The command room over the doors",
+      items: [
+        "Look up at the great window of your government: behind it there is a command room now, in place of the empty seats.",
+        "A wall of screens shows your town from above, plot by plot, as you have built it.",
+        "In front of it a world of light hangs over a table, between desks full of screens.",
+      ],
+    }, {
+      title: "More mended after long games",
+      items: [
+        "Your year counts every day of every company's money, however many you own. Home from years alone in space, Your days shows what your fortune did in all that time. And if you go back to the day you left, you can still undo the turns from before it.",
+        "A job you fly stays on the screen however far out you are, and it says how it ended.",
+        "When you answer something once for good, everything else of that kind that waits is answered with it. An offer that has run out no longer waits for you.",
+        "Research says that it is paid from what you hold, beside what your bills come to. If a bill stays unpaid, Your month says what research took and that it brings you no Trust.",
+        "See what it takes opens on what they need there. A supply route is called by the goods it carries. I closes Your things as well as opening it.",
+        "When you can't pay for something round the Earth, that is said under the button you pressed, and under no other.",
       ],
     }],
   },
@@ -167,6 +298,20 @@ const NEW_UPDATES = [
   },
   // docs/integration/worlds/clothes.md: clothes made from found models, one entry for each set.
   {
+    id: "2026-12-blue-halter-swimsuit",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A blue swimsuit with a gold plate",
+      items: [
+        "A deep blue swimsuit in gathered cloth, with a gold plate at the waist. It ties behind the neck, and with a bow on each hip.",
+        "You find it under Clothes, with the underwear and swimwear. It can be worn alone, or under a sarong, a skirt or a dressing gown.",
+        "It comes in its own colours and is for women. Only you put it on somebody: people the game dresses by itself never wear it.",
+        "A swimsuit worn with a high pleated skirt no longer turns black above the waistband.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-denim-jacket-and-skirt",
     kind: "minor",
     date: "2026-12-29",
@@ -210,6 +355,22 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // The Earth's towns (Game/Space/streets/, docs/integration/worlds/earth-cities.md).
+  {
+    id: "2027-01-earth-cities",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Walk through the middle of London",
+      items: [
+        "Fly your ship down to London and its middle is there: its streets, houses, parks and bridges, each in its real place, with no loading screen on the way.",
+        "You will find Big Ben, Parliament, the Shard, the London Eye, and Trafalgar Square with its column, lions and fountains.",
+        "Get out and walk the pavements and the bridges. Cars, cabs and buses drive on the left and stop for you.",
+        "By night the street lamps and the windows are lit.",
+        "The map comes over the internet as you fly; without it you land on open ground. The map knows where a house stands and often how high it is. Its walls, windows and roof, and the trees and lamps in the street, are made up.",
+      ],
+    }],
+  },
   // docs/integration/humanoids/PROGRESS.md: the heads that came after the last notice of theirs get their line here until this one has reached players.
   {
     id: "2026-12-fresh-faces-3",
@@ -221,6 +382,22 @@ const NEW_UPDATES = [
         "Roxy, 26, with grey-green eyes, long lashes and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
+  },
+  // One tower over each grown city of humans (Game/Space/walk/greatTower.js; ground/houses.js says where).
+  {
+    id: "2027-01-great-tower",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [
+      {
+        title: "The great tower",
+        items: [
+          "When your colony grows into a great city under an open sky, a tower rises over it, more than 200 metres high. You see it from every street and on the map.",
+          "Its white ribs spread towards the ground, with rooms behind their windows, four gates, and round landing decks on arms.",
+          "High up is a round room with glass all round. In the evening the whole tower is lit.",
+        ],
+      },
+    ],
   },
   // Sending a ship by a press on the map (Game/Space/send/), first person and the guns of a fleet (Game/Space/fly/firstPerson.js, convoy.js), and three ships drawn anew.
   {
@@ -246,16 +423,6 @@ const NEW_UPDATES = [
         "Take control of the Sunderer from its card: steer it from its bridge, point it at a world and hold the left mouse button to fire. It says first what is lost, and Undo takes it back.",
       ],
     }, {
-      title: "More mended after long games",
-      items: [
-        "Your year counts every day of every company's money, however many you own. Home from years alone in space, Your days shows what your fortune did in all that time. And if you go back to the day you left, you can still undo the turns from before it.",
-        "A job you fly stays on the screen however far out you are, and it says how it ended.",
-        "When you answer something once for good, everything else of that kind that waits is answered with it. An offer that has run out no longer waits for you.",
-        "Research says that it is paid from what you hold, beside what your bills come to. If a bill stays unpaid, Your month says what research took and that it brings you no Trust.",
-        "See what it takes opens on what they need there. A supply route is called by the goods it carries. I closes Your things as well as opening it.",
-        "When you can't pay for something round the Earth, that is said under the button you pressed, and under no other.",
-      ],
-    }, {
       title: "Three more ships, built anew",
       items: [
         "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
@@ -274,17 +441,6 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-29",
     banners: [{
-      title: "Four more cities to walk in",
-      items: [
-        "Meet a people, land on their home world and walk into their city from your ship.",
-        "The Hurn live in a canyon with fire in its walls. Walk up from the landing, past the ring where they fight and the singer who sings of it, to the Great Hold, where whoever has their throne waits by the fire.",
-        "The Ouranth sleep all along the avenue of their city, under a star that never sets. A few are awake.",
-        "The Ordin's city is one plan from pole to pole. Their machines march down the avenue, and nobody lives there but them.",
-        "The green Liss have a town high up on the boughs of trees as thick as houses.",
-        "In the round city of the Kessari a guard lies coiled before Ozhara's door, and Urrashan, lord of the desert clans, waits to be let in.",
-      ],
-      button: "Set out",
-    }, {
       title: "More of the great peoples to visit",
       items: [
         "Meetings have more company: a guard and a scout stand beside Thaleira, a soldier and an old seer beside Nyvaren, a scholar beside the Ennu and an armoured breaker behind the Orrukai captain.",
@@ -352,21 +508,6 @@ const NEW_UPDATES = [
         "You stand on dark metal plates as large as villages. The light of the star comes up through the gaps between them.",
         "Where the work stopped you can fly down between the girders and set down on the deck below.",
         "Ribs seven hundred metres high stand there in rows. Some meet as arches, most were never finished.",
-      ],
-    }, {
-      title: "The desert of the Kessari",
-      items: [
-        "Once you have met the Kessari, their world is one long summer of sand: high dunes, striped table mountains and a huge sun that never sets.",
-        "Fans up to two hundred metres high stand round their city and keep the sun off it. You see them from where you land.",
-        "Outside the wall people live in round houses covered in scales, and the road of the caravans comes in through a gorge.",
-        "Sagebrush and rocks worn by the wind stand on the cracked floor of a lake that dried up long ago.",
-      ],
-    }, {
-      title: "Dusk on the world of the Velune",
-      items: [
-        "Once you have met the Velune, you can stand by a still lake on their world, where it is always dusk.",
-        "Their town hangs over the water with all its lamps lit, and the lake shows it once more, with the sky and both suns.",
-        "Trees with long pale flowers grow along the shore. Silver grass and flowers cover the meadows behind it.",
       ],
     }, {
       title: "The glass world",
@@ -456,13 +597,6 @@ const NEW_UPDATES = [
         "The first camp, the mine and building sites stand on real ground: sand, gravel and small stones, trodden hard where people walk.",
         "Look down and you find the prints of boots and the tracks of tyres, and gear that people have put down, such as a drum of cable.",
         "There are new barriers and a new radio mast, sharp however close you come.",
-      ],
-    }, {
-      title: "The command room over the doors",
-      items: [
-        "Look up at the great window of your government: behind it there is a command room now, in place of the empty seats.",
-        "A wall of screens shows your town from above, plot by plot, as you have built it.",
-        "In front of it a world of light hangs over a table, between desks full of screens.",
       ],
     }, {
       title: "People walk like people",
@@ -716,50 +850,6 @@ const NEW_UPDATES = [
         "Land by night on a world with air and the stars give a little light, so you see where you set down.",
         "A land you press on the night side of a world no longer turns into a flat grey patch.",
       ],
-    }],
-  },
-  // The Storm Crown, the Hush, the Scythe, the Knell, the Grasp and the Maw (docs/integration/worlds/superweapon-looks.md).
-  {
-    id: "2026-12-six-superweapons",
-    kind: "major",
-    date: "2026-12-29",
-    banners: [{
-      theme: "sixWeapons",
-      title: "Six new superweapons",
-      lead: "Six more weapons as large as a country to build at your stars. None is ever used up. These three are for the wars you want to end.",
-      sections: [
-        { heading: "The Storm Crown", icon: "rain", picture: "storm", items: [
-          "Hang it over a country on the Earth that is at war. It winds up a storm there and counts for 500,000 soldiers against it.",
-          "Over a country that fights a movement with no land of its own, it ends that war for it the same day. The Falling Legion does this too now.",
-        ] },
-        { heading: "The Hush", icon: "moon", picture: "hush", items: [
-          "It puts out every light and engine under it. The army of the country it hangs over can't fight while it is there.",
-          "Send it to a star where pirates live and they can't raid.",
-        ] },
-        { heading: "The Scythe", icon: "flame", picture: "scythe", items: [
-          "It burns a trench through a planet's ground and empties three regions that lie side by side. It can't be used on the Earth.",
-          "Everybody gets out first, and you can settle there again.",
-        ] },
-      ],
-    }, {
-      theme: "sixWeapons",
-      title: "For worlds and their moons",
-      lead: "Build them under Superweapons in Space. What each one costs and does is on the Rules & AI page, where you can change it.",
-      sections: [
-        { heading: "The Knell", icon: "note", picture: "knell", items: [
-          "It shakes a planet until everything on its ground falls. The planet stays as green as it was.",
-          "Stations above it aren't touched.",
-        ] },
-        { heading: "The Grasp", icon: "moon", picture: "grasp", items: [
-          "A hand that closes round a moon and carries it off, for as much metal as all your colonies use in 25 years.",
-          "Or it drops the moon on its planet, which is dead rock again.",
-        ] },
-        { heading: "The Maw", icon: "ship", picture: "maw", items: [
-          "It eats a planet's moons, a field of asteroids, or the pirates who live at its star. Each can be eaten once.",
-          "Each meal gives you 50 Cruisers.",
-        ] },
-      ],
-      button: "To the stars",
     }],
   },
   // The Rookery, the Long Winter, the Mirror Shore and the Errant Moon with new bodies (docs/integration/space-weapons/README.md).
