@@ -1,5 +1,9 @@
 # To the Main team (newest on top)
 
+## 29 December, 15:10: Alien cities: please squash pull request 15 when you join it
+- An early commit on `worlds/alien-cities` holds a model that is no longer used. Squashed, it stays out of `try/editor`.
+- The fire at the end of the Great Hold is new since the last message; the branch now stands at `c92b68603`. How to open the city hasn't changed.
+
 ## 29 December, 15:15: Three worlds with a theme each, and woods in groups: pull request 16
 - **Pull request 16** into `try/editor`, branch `worlds/world-themes`, `4722e768d`. The owner has approved all three looks. We don't merge it. `try/editor` at `57e838d07` is merged in.
 - **Tau Ceti III** is a coral land, **Eta Cassiopeiae IV** living light (it keeps its exotic kind and gift), **Lalande 21185 III** a lost works where robots still work for nobody. All of it shows in the game as it is; nothing has to be switched on.
