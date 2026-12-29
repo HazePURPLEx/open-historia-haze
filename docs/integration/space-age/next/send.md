@@ -33,3 +33,30 @@ Press a fleet on the map of space, then press the planet, moon or star it should
 
 ## Not changed
 The AI is told nothing new. Nothing new is kept in the save.
+
+## Your own ship, and time starts by itself
+29 December, the owner: "is it just not possible to select my ships or the fleets and just click where to go, my ship should be easily clickable and fly where needed".
+
+Press your ship, press where it goes: two presses, on every zoom from the Earth and its Moon out to the whole galaxy, and from the cockpit after M. Before, it took four (the planet, "Go there", "Go", play). A fleet took three (the fleet, the goal, play) and takes two.
+
+![Your ship, and the way to Uranus](send-4-your-ship.jpg)
+![Turning on the way](send-5-turning.jpg)
+
+- `send/ownShip.js` is the mover of the own ship, `runtime/space/age/ownWay.js` gives it to the map as a fleet (`OWN_SHIP`). It is the same trip as before (`withOwnTrip`), in as many days. "Fly there" on the cards stays as it was.
+- Round the Sun it can be sent somewhere else on its way: it turns where it is (`him.by`, `him.on`) and goes straight on from there. On its way to a star it turns round for home only.
+- "Turn back" stands on the strip while something is on its way, and on the card of the world he is bound for and of the Earth. Turned round on a way to a star it is seen where it was (`had`, helm.js), no longer in the middle of its road.
+- A journey of ten years or more (`send/longWay.js`) is asked about once at the place he pressed. On a world's card the button says how long it takes.
+- Time that stood still goes by itself till what he sent is there, and stands again (`sendOff`, `Live/clock.js`): a day a second, or a month a second for the own ship on a way of more than 30 days. Time that ran already goes on as it did. What he sends sets off on the day he sees.
+- With something picked, the small card is a slim strip at the top; "More" and the choices open it as a card.
+- A second press on the own ship does nothing, however near a planet is.
+- Coming home to an Earth he had stopped is asked first, as it catches up in one skip.
+- Kept in the save: `him.by` and `him.on`, for a ship sent elsewhere on its way. The AI is told nothing new.
+
+## Small things found in play, mended after
+- "Find me" goes to his ship while it is on its way, picked, with all of its road in the picture (`Game/Space/findHim.js`); without a ship of his own, to the road he is on, and aboard his flagship to the flagship. It showed London.
+- The strip names where he goes as his card does ("Callisto"), not the world that is on ("Jupiter") a line below.
+- A trip of no days is said to be under way till the ship is seen to arrive, as with a fleet (`aloft`).
+- A ship that waits to leave says when, not "Flying round" and "Press where it should go".
+- What the days bring stands below the strip, at the right, and not over it (`Live/liveTime.css`).
+- "Take it back" is the last line of the strip on the day of the order.
+- "Which ship do you fly?" left open while the fleet came in kept the card beside the fleet, over the planets: it goes with the question now (`near/FleetNear.jsx`).

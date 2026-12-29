@@ -487,7 +487,7 @@ import { eraSettingOf } from "../../runtime/warSettings.js";
 import { PLACEMENT_DIRECTIVE, describeApproximatePlacement, describeOtherKind, distanceKm as placementDistanceKm, hashText as placementHash, homeWaters, isOpenSea, nearestInteriorPoint, nearestSea, pointInGeometry, regionWithinContainer, resolvePlacement, resolveRegionPlacement, seasForMap } from "./placement.js";
 import { loadWorldCities } from "./worldCities.js";
 import { FOOTPRINT_KM, obstaclesOf, spaceOut } from "../../runtime/featureSpacing.js";
-import { restorePointsWithin } from "../../runtime/restorePointBudget.js";
+import { restorePointsWith } from "../../runtime/restorePointBudget.js";
 import { LOOKUP_DIRECTIVE, buildLookupContext, executeLookup, lookupDirective, lookupToolsFor, placesListed, withPastTalks, withSimilarEvents } from "./lookupTools.js";
 import { findPastTalks, findRelatedForSkip, installRelatedEventsIndexer, pastTalksSearch, similarEventsSearch } from "./relatedEventsSearch.js";
 import { renderDiplomaticRelatedHeadlines } from "./relatedEvents.js";
@@ -584,7 +584,7 @@ import { lovedCloseness, lovedPace, spotText } from "../../runtime/herSpot.js";
 import { impactOf, sizeText } from "../../runtime/sizeImpact.js";
 import { pactsTonight } from "../../runtime/dicksBook.js";
 import { skipNightsBlock, withSkipNights } from "../../runtime/skipNights.js";
-import { withToWrite } from "../../runtime/rules/locks.js";
+import { withLastTwo } from "../../runtime/rules/alwaysOn.js";
 import { strikingSkipText } from "../../runtime/strikingPeople.js";
 import { withHerReminded, fedTonight, herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
 import { tidyLife } from "../../runtime/tidyLife.js";
@@ -3736,7 +3736,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
     if (web) blocks.push(web);
     // And the line for a night with a woman already his (runtime/skipNights.js).
     const nights = keepsPerson(world) ? skipNightsBlock(world, { player: leaderOf(world, playerName) || playerName, date: normalizeString(game?.gameDate) }) : "";
-    if (nights) blocks.push(withToWrite(nights));
+    if (nights) blocks.push(withLastTwo(nights));
   }
   // The Warlord's Ledger (runtime/warlordsLedger.js): his enemies and his turf, carried on, and the lines that move them.
   if (!amendRetry) {
@@ -9387,7 +9387,7 @@ const normalizeGeneratedEvent = (entry, index = 0) => {
 };
 
 // At most twelve restore points, and no more than fit the server's limit for the archive
-// (runtime/restorePointBudget.js restorePointsWithin).
+// (runtime/restorePointBudget.js restorePointsWith).
 
 // flags.json as a rename is about to rewrite it, or null when it could not be
 // read. Read with no default: getNationFlags answers {} on an error, and the
@@ -9469,7 +9469,7 @@ export const captureRollbackSnapshot = async ({ campaignId = "", round, fromDate
     // The read and the copies above took a moment: the list is this campaign's.
     assertCampaignUnchanged(campaignId, activeCampaignId(), "restore point");
     // (Only the new one goes to the store whole: it has the others, up to 24 MB of them.)
-    const points = left ? [...list, snapshot] : [...restorePointsWithin([snapshot, ...list]), ...(dayLeft ? [dayLeft] : [])];
+    const points = left ? [...list, snapshot] : restorePointsWith([snapshot, ...list], dayLeft);
     await writeJson(JSON_URLS.snapshots, points, {
       wire: points.map((point) => (point === snapshot ? point : storedRestorePoint(point))),
       cacheClone: false,
@@ -11790,7 +11790,8 @@ const applySimulationResult = async ({
   // What he has in space over the same days (runtime/space/program.js): what it earned and cost, what came to where it was going, and the
   // rockets that went up on their day, for the map to show. A game with nothing up there is left as it is.
   readIn(worldWithImpacts, { ...baseGame, ...nextGame });
-  worldWithImpacts = settleSpace(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 }).world;
+  const inSpace = settleSpace(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 });
+  worldWithImpacts = inSpace.world;
   // And what of it is on Rostra, from the accounts of what is his up there (runtime/space/age/posts.js): written by the game, by no request.
   if (isActiveFeatureEnabled("socialMedia")) worldWithImpacts = withSpacePosts(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
   // What he has on the Net over the same days (runtime/net/program.js): the break-ins that are done, each country's Notice, and those that
@@ -11900,7 +11901,7 @@ const applySimulationResult = async ({
   // kept with his schedule; shown at the top of the period's events (GameUI/YourWeek.jsx). After the history of
   // changes, which it is not one of. Only where days passed and something of his own life is there to tell.
   if (result.mode !== "interactive") {
-    const recap = buildRecap({ before: baseWorld, after: worldWithImpacts, ventureTotals, unpaid: billsUnpaid, from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
+    const recap = buildRecap({ before: baseWorld, after: worldWithImpacts, ventureTotals, unpaid: billsUnpaid, research: inSpace.research, home: Boolean(away), from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate) });
     if (recap) worldWithImpacts = { ...worldWithImpacts, schedule: withRecap(worldWithImpacts.schedule, recap) };
   }
   // The routine of months ago put into totals (runtime/tidyLife.js), so a long life's save and its rollback points stay
@@ -15420,7 +15421,7 @@ export const answerPhoneGift = async ({ person, gift, signal } = {}) => answerPh
 export const speakOnPhone = async ({ person, text = "", call, ringing = false, signal } = {}) => answerPhoneText({ person, text: ringing ? "(rang them)" : text, signal, call, ringing });
 // He says something to somebody he is standing in front of, in a city of his (Game/Space/talk): the same person as on the phone, out of the same conversation.
 // `talk`: this meeting's id; `here`: { colony, place, spot, hour, stranger, dealer } (runtime/talk/told.js). { replied, reply, ended, off }: `off`, a dealer came down.
-export const speakFaceToFace = async ({ person, text, talk, here, again = false, signal } = {}) => answerPhoneText({ person, text, signal, again, call: talk, here: { ...here, said: `${spotTold(here.spot).replace("your home", "their home").replace("your work", "their work")} in ${here.place}` } });
+export const speakFaceToFace = async ({ person, text, talk, here, again = false, signal } = {}) => answerPhoneText({ person, text, signal, again, call: talk, here: { ...here, said: `${spotTold(here.spot).replace("your home", "their home").replace("your work", "their work").replace(" with him", "")} in ${here.place}` } });
 // What a robot's answer never has, whatever comes back: a plan to meet, a photo, a change of heart, heat.
 const ROBOT_ANSWER = Object.freeze({ planAction: "none", photo: "", feeling: "same", feelingWhy: "", heat: 0 });
 // `again`: he presses Send on the same words once more, no answer having come: they are in the conversation already.

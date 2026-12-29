@@ -1,0 +1,65 @@
+// Clothes from found models: who may be put in them by chance (nobody), and how they lie over and under others (layers.js overBelt, intoCuff).
+import assert from "node:assert/strict"; import test from "node:test";
+import { Tie } from "./figure.js"; import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { belowCuff, calmed, closer, hanging, intoCuff, overBelt, pairUp, weighed } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
+
+const painted = ["him", "her"].flatMap((who) => Object.entries(WARDROBE[who]).flatMap(([kind, rows]) => rows.filter((r) => r.painted).map((r) => [who, kind, r.key])));
+test("only the player puts them on somebody: not a name, not a portrait, not an AI", () => {
+  assert.ok(painted.length >= 2); for (const [who, kind, key] of painted) { assert.ok(WARDROBE[who][kind].find((r) => r.key === key).late); assert.ok(!PORTRAIT_WARDROBE[who][kind].some((r) => r.key === key)); }
+  const keys = painted.map(([, , key]) => key); for (let i = 0; i < 400; i += 1) for (const v of Object.values(anybody("her", `Somebody ${i}`).look.wear)) assert.ok(!keys.includes(v));
+});
+const tube = (rows, turns, at) => { const pos = []; for (let k = 0; k < rows; k += 1) for (let a = 0; a < turns; a += 1) pos.push(...at(k, a / turns * 2 * Math.PI)); return Float32Array.from(pos); };
+test("a top goes out over a belt, level and no further than it must", () => {
+  const jeans = tube(20, 60, (k, a) => { const r = .15 + (k === 15 && a < .3 ? .02 : 0); return [Math.sin(a) * r, .8 + k * .01, Math.cos(a) * r]; }), top = tube(20, 60, (k, a) => [Math.sin(a) * .14, .85 + k * .01, Math.cos(a) * .14]), was = top.slice(); assert.ok(overBelt(top, jeans, 0));
+  for (let o = 0; o < top.length; o += 3) { const r = Math.hypot(top[o], top[o + 2]); assert.equal(top[o + 1], was[o + 1]); if (top[o + 1] < .985) assert.ok(r > .149 && r < .185, `${r} at ${top[o + 1]}`); if (top[o + 1] > 1.03) assert.ok(Math.abs(r - .14) < 1e-6); }
+});
+test("a wide sleeve goes into a coat's cuff, over the arm, and opens again past it; its lining stays inside it", () => {
+  const A = [.3, 1.2, 0], B = [.3, .95, 0], along = (r) => (k, a) => [.3 + Math.cos(a) * r(k * .01), 1.2 - k * .01, Math.sin(a) * r(k * .01)], wide = (t) => .05 + t * .12, sleeve = tube(33, 40, along(wide)), lining = tube(33, 40, along((t) => wide(t) - .002)), coat = tube(24, 40, along(() => .05)), arm = tube(40, 40, along(() => .03));
+  const all = Float32Array.from([...sleeve, ...lining]), on = new Uint8Array(all.length / 3).fill(1), freed = []; assert.ok(intoCuff(all, on, coat, new Uint8Array(coat.length / 3).fill(1), [[A, B]], arm, (i) => freed.push(i))); const n = sleeve.length / 3, r = (i) => Math.hypot(all[i * 3] - .3, all[i * 3 + 2]);
+  for (let i = 0; i < n; i += 1) { const t = 1.2 - all[i * 3 + 1]; assert.ok(r(i) > r(i + n), "the lining came out"); assert.ok(r(i + n) > .03, "the arm came out"); if (t > .02 && t < .225) assert.ok(r(i) < .0495, `${r(i)} at ${t}`); if (t > .229) assert.ok(freed.includes(i)); } assert.ok(r(n - 1) > .075);
+});
+test("a lining is left out and drawn in as the cloth before it is", () => {
+  const flat = (y, up) => ({ pos: Float32Array.from([0, y, 0, .02, y, 0, 0, y, .02]), nor: Float32Array.from([0, up, 0, 0, up, 0, 0, up, 0]) }), cloth = flat(0, 1), under = flat(-.002, -1), inner = { pos: Float32Array.from([...cloth.pos, ...under.pos]), nor: Float32Array.from([...cloth.nor, ...under.nor]), behind: Uint16Array.from([3, 0, 1, 2, 4, 1, 0, 2, 5, 2, 0, 1]), lined: Uint8Array.from([255, 0, 0, 255, 0, 0, 255, 0, 0]) }, over = { ...flat(.005, 1), rims: new Float32Array(3).fill(.08) };
+  const p = pairUp(inner, over); assert.ok(p.draw[0] > 0 && p.deep[0] > 0); for (const [a, b] of [[3, 0], [4, 1], [5, 2]]) { assert.ok(Math.abs(p.draw[a] - p.draw[b]) < 1e-6); assert.ok(Math.abs(p.deep[a] - p.deep[b]) < 1e-6); }
+});
+test("hair stays inside a hood that is up, and what is long is not drawn below the cape", () => {
+  // a hood: a ball round the head, open in front, on a cape that slopes down from the neck
+  const cloth = [], mid = [0, 1.5, 0], low = 1.4; for (let a = 0; a < 90; a += 1) { const u = a / 90 * 2 * Math.PI, x = Math.sin(u), z = Math.cos(u); if (z < .6) for (let e = -7; e < 15; e += 1) { const v = e / 15 * Math.PI / 2; cloth.push(x * .16 * Math.cos(v), 1.5 + .16 * Math.sin(v), z * .16 * Math.cos(v)); } for (let k = 0; k < 14; k += 1) cloth.push(x * (.07 + k * .01), 1.40 - k * .008, z * (.07 + k * .01)); }
+  const hair = [[-.2, 1.5, 0], [0, 1.6, -.2], [0, 1.5, .12], [.05, 1.5, -.05], [.12, 1.3, -.1], [0, 1.2, -.12]], pos = Float32Array.from(hair.flat()), ha = new Uint8Array(24).fill(200), gone = underHood(Float32Array.from(cloth), mid, low, pos, ha, new Uint8Array(24).fill(200)), far = (i) => Math.hypot(pos[i * 3], pos[i * 3 + 1] - 1.5, pos[i * 3 + 2]);
+  assert.ok(far(0) < .16 && far(1) < .16, "it came out through the hood"); assert.ok(Math.abs(pos[8] - .12) < .02, "what is in the opening stays"); assert.ok(Math.abs(far(3) - Math.hypot(.05, .05)) < 1e-3); assert.deepEqual([...gone], [0, 0, 0, 0, 1, 1]);
+});
+test("a thick stiff thing keeps its shape: what lies near each other goes the same way", () => {
+  // two sides of a cloth, 4 mm apart; one goes 3 cm, the other nowhere, and every third point jumps
+  const from = []; for (let a = 0; a < 40; a += 1) for (let b = 0; b < 40; b += 1) for (const z of [0, .004]) from.push(a * .005, b * .005, z); const was = Float32Array.from(from), to = was.slice(); for (let i = 0; i < to.length / 3; i += 1) to[i * 3 + 1] += (i % 2 ? .03 : 0) + (i % 3 ? 0 : .01);
+  Tie.even(was, to); const up = (i) => to[i * 3 + 1] - was[i * 3 + 1]; for (let i = 0; i + 2 < to.length / 3; i += 1) if (i % 80 < 78) assert.ok(Math.abs(up(i) - up(i + 2)) < 2e-3, "a crumple"); for (let i = 0; i < to.length / 3; i += 2) { assert.ok(Math.abs(up(i) - up(i + 1)) < 1e-3, "one side came through the other"); assert.ok(Math.abs(up(i) - .0183) < 4e-3, `${up(i)}`); }
+  const all = was.map((v, k) => v + (k % 3 === 0 ? .02 : 0)); Tie.even(was, all); for (let k = 0; k < all.length; k += 1) assert.ok(Math.abs(all[k] - was[k] - (k % 3 === 0 ? .02 : 0)) < 1e-5);
+});
+test("under a cape a wide short sleeve lies closer round the arm, level, and nothing breaks at the shoulder", () => {
+  const n = 40, r = (k) => .05 + .03 * Math.sin(k / 19 * Math.PI), pos = tube(20, n, (k, a) => [.2 + Math.cos(a) * r(k), 1.4 - k * .01, Math.sin(a) * r(k)]), was = pos.slice(), share = Float32Array.from(pos.subarray(0, pos.length / 3), (_, i) => Math.min(1, Math.floor(i / n) / 8)), none = new Float32Array(share.length); weighed(pos, [share, none], [[[.2, 1.4, 0], [.2, 1.1, 0]], [[-.2, 1.4, 0], [-.2, 1.1, 0]]]);
+  const far = (P, i) => Math.hypot(P[i * 3] - .2, P[i * 3 + 2]); for (let i = 0; i < share.length; i += 1) { assert.ok(Math.abs(pos[i * 3 + 1] - was[i * 3 + 1]) < 1e-6); assert.ok(far(pos, i) <= far(was, i) + 1e-6 && far(pos, i) > .0499); if (i >= n) assert.ok(Math.abs((far(was, i) - far(pos, i)) - (far(was, i - n) - far(pos, i - n))) < 4e-3, "a step"); if (i < n) assert.ok(Math.abs(far(pos, i) - far(was, i)) < 1e-6); } assert.ok(far(was, 10 * n) - far(pos, 10 * n) > .008);
+});
+test("a wide skirt hangs from the waist while they walk, and goes all the way with the thighs when they sit", () => {
+  const legs = [false, true, true, false], sk = { I: Uint8Array.from([0, 1, 0, 0, 1, 2, 0, 0, 3, 1, 0, 0]), W: Uint8Array.from([255, 0, 0, 0, 155, 100, 0, 0, 205, 50, 0, 0]) }, of = ({ I, W }, v, on) => [0, 1, 2, 3].reduce((s, c) => s + (on(I[v * 4 + c]) ? W[v * 4 + c] : 0), 0), leg = (r, v) => of(r, v, (b) => legs[b]);
+  const walk = hanging(sk, legs, 0, .45, 0), sat = hanging(sk, legs, 0, .45, 1), half = hanging(sk, legs, 0, .45, .5); assert.deepEqual([...sat.W], [...sk.W]); assert.deepEqual([...sat.I].filter((_, i) => sat.W[i]), [...sk.I].filter((_, i) => sk.W[i]));
+  for (const r of [walk, sat, half]) for (let v = 0; v < 3; v += 1) assert.equal(of(r, v, () => true), 255); assert.equal(leg(walk, 0), 0); assert.ok(Math.abs(leg(walk, 1) - 115) < 3 && of(walk, 1, (b) => b === 0) > 130, "its hem goes not quite half the way"); assert.ok(leg(half, 1) > leg(walk, 1) && leg(half, 1) < 255); assert.ok(leg(walk, 2) > 45, "by the hips hardly anything changes");
+});
+test("a short skirt made from a found model has shorts sewn in: sitting, one looks in under it from in front", async () => {
+  const { gunzipSync } = await import("node:zlib"), fs = await import("node:fs"), says = (key) => { const raw = gunzipSync(fs.readFileSync(new URL(`../../../../public/scene-maker/assets/people/her.${key}.bin`, import.meta.url))); return JSON.parse(raw.subarray(4, 4 + raw.readUInt32LE(0)).toString()).meta; }, skirts = painted.filter(([who, kind, key]) => who === "her" && kind === "bottom" && /skirt/.test(key)); assert.ok(skirts.length);
+  for (const [, , key] of skirts) { const m = says(key); assert.equal(m.shorts?.length, 4, key); assert.ok(m.shorts[3] > m.low + .02 && m.shorts[3] < .80, "they end above its hem and well down the thigh"); assert.ok(Math.max(...m.shorts.slice(0, 3)) < .05, "dark"); }
+});
+test("a shirt goes by an open jacket as one calm surface: no button pressed through, nothing pushed sideways at the front edge", () => {
+  // a sheet with a button's bump and a deep buttonhole; its open edges stay where they are
+  const n = 41, at = (i, j) => i * n + j, pos = new Float32Array(n * n * 3), tri = []; for (let i = 0; i < n; i += 1) for (let j = 0; j < n; j += 1) { const r = Math.hypot(i - 20, j - 12), q = Math.hypot(i - 20, j - 28); pos.set([i * .005, j * .005, r < 2 ? .006 : q < 2 ? -.004 : 0], at(i, j) * 3); if (i < n - 1 && j < n - 1) tri.push(at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)); }
+  const nor = new Float32Array(n * n * 3); for (let i = 2; i < nor.length; i += 3) nor[i] = 1; const outer = { pos, nor, tri: Uint32Array.from(tri), rims: Float32Array.from({ length: n * n }, (_, v) => { const i = Math.floor(v / n), j = v % n; return Math.min(.08, Math.min(i, j, n - 1 - i, n - 1 - j) * .005); }) }, calm = calmed(pos, nor, outer);
+  for (let v = 0; v < n * n; v += 1) { assert.ok(calm.pos[v * 3 + 2] <= pos[v * 3 + 2] + 1e-6, "never out"); if (outer.rims[v] === 0) assert.equal(calm.pos[v * 3 + 2], pos[v * 3 + 2]); } assert.ok(calm.pos[at(20, 12) * 3 + 2] < .003, "the button is pressed through");
+  // the front edge faces across: a shirt point beside it is not paired with it, but one under the cloth is
+  const across = { pos: Float32Array.from([.03, 0, 0]), nor: Float32Array.from([-.95, 0, .31]), rims: Float32Array.from([.05]) }, shirt = { pos: Float32Array.from([0, 0, 0]), nor: Float32Array.from([0, 0, 1]) }; assert.equal(pairUp(shirt, { ...across, loose: true }).to[0], -1); assert.equal(pairUp(shirt, across).to[0], 0);
+});
+test("a long sleeve ends inside a jacket's turned-up cuff, and nowhere where the jacket's sleeve reaches the wrist", () => {
+  const elbow = [.4, 1.2, 0], wrist = [.6, 1.0, 0], sleeve = (far) => Float32Array.from([.4, 1.2, .03, .4 + far * .2, 1.2 - far * .2, .03]), on = Uint8Array.from([1, 1]), below = belowCuff(sleeve(.5), on, elbow, wrist);
+  assert.ok(below(.58, 1.02, .02) && below(-.58, 1.02, .02), "both forearms"); assert.ok(!below(.42, 1.18, .02), "well up in the sleeve"); assert.ok(!below(.2, .7, 0), "never her hip"); assert.equal(belowCuff(sleeve(1), on, elbow, wrist), null);
+});
+test("stockings lie close to the leg from a skirt's hem up, and below it stay as they are", () => {
+  const leg = (r) => tube(40, 24, (k, a) => [Math.sin(a) * r(k), .4 + k * .01, Math.cos(a) * r(k)]), skin = leg(() => .08), nor = tube(40, 24, (_, a) => [Math.sin(a), 0, Math.cos(a)]), made = leg((k) => (k > 35 ? .1 : .088)), now = made.slice(), n = made.length / 3;
+  closer(now, made, { start: Uint32Array.from({ length: n + 1 }, (_, i) => i), ix: Uint32Array.from({ length: n }, (_, i) => i), we: new Float32Array(n).fill(1) }, { pos: skin, nor }, .6);
+  for (let i = 0; i < n; i += 1) { const y = made[i * 3 + 1], off = Math.hypot(now[i * 3], now[i * 3 + 2]) - .08; if (y < .565) assert.ok(Math.abs(off - .008) < 1e-6); if (y > .635) assert.ok(off > .0019 && off < .0041, `${off} at ${y}`); }
+});

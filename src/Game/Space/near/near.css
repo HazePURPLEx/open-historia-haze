@@ -67,5 +67,25 @@
 .oh-space-map[data-clear] > aside > .oh-rows[hidden] { display: none; }
 .oh-space-map[data-clear] > aside > .oh-space-back { background: #0d1117; border-top: 1px solid #ffffff1f; bottom: -1rem; font-size: .93rem; margin: .7rem -1rem -1rem; padding: .3rem .5rem .3rem 1rem; }
 
+/* Out of the way of a page of the game's that lies over it (useStepsAside.js). */
+.oh-space-map > aside[data-under], .oh-near-line:has(+ aside[data-under]) { visibility: hidden !important; }
+
 /* Research and the countries, beside their card. */
 .oh-space-map[data-clear] .oh-space-over > * { bottom: 4.6rem; right: calc(26rem + var(--oh-right-drawer-safe-offset, 0px)); top: 1.2rem; }
+
+/* A ship or a fleet he has picked: a strip under the date, so that the map is free for where it is to go. Its card is there with More. */
+.oh-space.oh-space-map[data-clear] > aside[data-dock=strip] { align-items: center; column-gap: .9rem; display: flex; flex-wrap: wrap; left: calc((100vw - var(--oh-right-drawer-safe-offset, 0px)) / 2); max-width: calc(100vw - var(--oh-right-drawer-safe-offset, 0px) - 3rem); padding: .55rem 2.7rem .55rem 1rem; row-gap: .1rem; top: 3.6rem; transform: translateX(-50%); width: max-content; }
+.oh-space.oh-space-map[data-clear] > aside[data-dock=strip][hidden] { display: none; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > h2 { font-size: 1.1rem; padding: 0; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-says { font-size: .93rem; margin: 0; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-send { color: #f0cd8b; font-weight: 600; min-width: 100%; order: 2; width: 0; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-send p { margin: 0; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-acts { display: flex; gap: .2rem; margin: 0; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-acts > button { align-items: center; display: flex; gap: .4rem; padding: .35rem .6rem; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-acts .oh-icon { height: 1.1rem; width: 1.1rem; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-more { margin: 0; padding: .35rem .4rem; width: auto; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-near-close { top: .5rem; }
+/* (What he did last, and taking it back, is its last line.) */
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-space-back { background: none; border: 0; margin: 0; min-width: 100%; order: 3; padding: 0; position: static; width: 0; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-space-back > span { flex: 0 1 auto; }
+.oh-space-map[data-clear] > aside[data-dock=strip] > .oh-space-back em { display: inline; margin-left: .5rem; }

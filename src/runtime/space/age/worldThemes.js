@@ -1,18 +1,42 @@
 /*! Open Historia — one theme for each living world © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Whatever is drawn of a world with a theme takes its colours from here, so that sky, light, haze, ground, water, plants, animals and the ball from space belong together.
-// themeOf(place, bars): its row, or null for a world that has none yet (that one looks as it always did), and for one that has cooled past its `until`, how warm it is of 1 (green.js; `bars` 0 to 1). Data only: no AI, no clock, nothing kept in a save.
+// themeOf(place, bars): its row, or null for a world that has none yet (that one looks as it always did), and for one that has cooled past its `until`, how warm it is of 1 (green.js; `bars` 0 to 1), or whose air is thinner than its `least`: the home of a people has the air it is drawn with (exotic.js HOME_LOOKS) only once he has met them, and until then it is a world like any other. The same with `most`, for a home without air. Data only: no AI, no clock, nothing kept in a save.
 //   colours  main, second, light (the only one that glows), dark, pale: what plants and animals are recoloured to (Game/Space/life/wild/)
-//   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); through: how plainly one sees through it what hangs there; halo: the light round the sun, where the air is thin; dusk: its light as the sun goes down, gold where nothing is said; thin: so even where there is hardly any air; stars: its night: the two colours of the gas behind the stars, and what the band of the galaxy is tinted; veils: its clouds are long and thin; soot: what its clouds are of, seen from near by, where that isn't water
-//   over     what hangs there: [skin, half its width in degrees, how far up, its rings or null, its tint]
+//   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); blown: how much dust the wind drives over it (walk/dust.js), where there is no mist; through: how plainly one sees through it what hangs there; halo: the light round the sun, where the air is thin; dusk: its light as the sun goes down, gold where nothing is said; thin: so even where there is hardly any air; stars: its night: the two colours of the gas behind the stars, and what the band of the galaxy is tinted; veils: its clouds are long and thin; soot: what its clouds are of, seen from near by, where that isn't water; near: how many times as wide its sun looks, for a world so close to it that it never cools; stands: on a world whose sun does not move, how high it stands over the first landing place, and which way, in degrees from the north round by the east; gas: the two colours of the cloud of gas among its stars
+//   over     what hangs there: [skin, half its width in degrees, how far up, its rings or null, its tint, a picture of its own (in public/), whose middle is the side it turns to its world, how far round from the first]
 //   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours; air: the colour of its thin air from a ship (red, green, blue, 0 to 1), dust where nothing is said; ice: how much there is of the snow and ice that its cold would bring, 1 where nothing is said
+//   soon     from how far off its ground begins to have the colour it has from space, and where it has it, in metres: where what grows is not green, and stands too far apart to colour the land by itself
 //   water    shallow, deep, and what swims on it; `bog`: terraces of pools and hummocks: how high a step is, how much of it is dry (metres), how deep the pools are (null: none); `lava`: it is lava that lies in them, between plates of crust; `ember`: the colour of that lava, dull and at its hottest, and `wide`: how much of the width that its map gives its rivers they have, 0 to 1; `ice`: they are frozen over, and one can walk there
+//   veins    the ground is lit by night, in threads: the colours of the threads, of the web between them and of its points (Game/Space/open/veins.js)
+//   lost     robots run it, and nobody runs the robots (Game/Space/open/lost); unlit: nothing that grows there shines; roots: the colour its grass goes over into at the ground
+//   springs  hot springs all over it: pools in steps of pale stone, and steam over them (Game/Space/open/springs.js, walk/springs.js)
 //   tables   table mountains and pillars of rock with steep sides: how far apart about, and how high, in metres
+//   skerries a shore cut flat by the sea (Game/Space/open/skerries.js); surf: the sea breaks on it, and how clear it is: how far down one sees, in metres; lilies: the giants that stand in it (Game/Space/walk/lilies.js)
+//   glass    its ground is glass that one sees down into, and what stands on it are blades of it (Game/Space/walk/glass.js, world/glassGl.js); no stones lie there
+//   canyons  a tableland of flat layers of rock with canyons cut into it (Game/Space/open/canyons.js): how far apart the great ones lie about, and how deep they are, in metres
+//   dunes    seas of sand on a hard pale floor (Game/Space/open/dunes.js): how far apart the great dunes are about, and how high, in metres
+//   sulphur  a moon of sulphur with lakes of lava sunk into it (Game/Space/open/sulphur.js, walk/sulphur.js)
+//   shell    the plates of an unfinished shell round a star in place of land (Game/Space/open/shell.js): how far under them the inner deck lies, in metres; masts: whether what was to carry the rest of it stands there (walk/masts.js); stones: false where none lie about, or how steep the steepest ground is that they lie on
+//   town     where a city stands that is seen from the desert (Game/Space/walk/roundCity.js), and round which no dune comes near; road: the way that leads to it, and camps: where caravans rest (walk/caravanWay.js), in metres east and south of its middle; scrub: how thick sagebrush grows on the hard floor, 0 to 1, with rocks between (walk/scrub.js)
+//   thorns   how thick ironthorn stands there (Game/Space/walk/thorn.js), 0 to 1
+//   weepers  how thick trees with hanging flowers stand there (Game/Space/walk/weepers.js), 0 to 1; meadow: silver grass and flowers in patches (walk/meadow.js); mere: a still lake (open/mere.js); float: the town that hangs over it (walk/floatTown.js); moss: its ground (open/mossy.js); rock: the one colour of its stones
 //   blades   the colours of what stands on the ground like grass; woods, bushes: how many of the ordinary trees and bushes stand there, 0 to 1
 //   plants, beasts   who lives there, by lifeWild.js's keys, the commonest first
+import { LILY_SEA } from "./lilyWorld.js";
+import { GLADE } from "./gladeWorld.js";
+import { GLASS } from "./glassWorld.js";
 import { FROZEN_SEA } from "./frozenWorld.js";
+import { MACHINE } from "./machineWorld.js";
 import { MOLTEN } from "./moltenWorld.js";
 import { RED_SEA } from "./redSea.js";
+import { KESSARI_HOME } from "./kessariHome.js";
+import { REEF } from "./reefWorld.js";
+import { OURANTH_HOME } from "./ouranthHome.js";
+import { HURN_HOME } from "./hurnHome.js";
+import { SPRINGS } from "./springsWorld.js";
+import { SULPHUR } from "./sulphurMoon.js";
 import { SWAMP } from "./swampWorld.js";
+import { VELUNE_HOME } from "./veluneHome.js";
 
 const deep = (row) => { for (const one of Object.values(row)) if (one && typeof one === "object") deep(one); return Object.freeze(row); };
 const THEMES = new Map([
@@ -75,5 +99,132 @@ const THEMES = new Map([
     tables: { apart: 1150, high: 210 }, blades: null, woods: 1, bushes: 1,
     plants: [], beasts: [],
   })],
+  // One idea: a sea with giants in it. Black rock, dark clear water and one low, warm sun; whatever is alive is sea glass, blue green with a pale gold edge, from the flowers in the pools to the lilies that stand out of the sea as high as towers.
+  [LILY_SEA, deep({
+    key: "lilies",
+    colours: { main: "#1d5a62", second: "#3b3350", light: "#8fe8d8", dark: "#0c1216", pale: "#d8c79a" },
+    sky: { low: "#e2b48c", high: "#3a6478", sun: [1.25, 0.86, 0.56], lit: "#f3d2ae", dim: "#5b6470", cover: 0.42, haze: 1.7, mist: 0, through: 1.1, halo: "#ffcf96" },
+    // (Three of its sister worlds, which pass close by. The real ones look as large as our Moon; here they are drawn up to eight times that.)
+    over: [["ganymede", 2.3, 31, null, [1.05, 0.92, 0.82]], ["callisto", 1.2, 41, null, [1.0, 0.8, 0.66], null, 13], ["europa", 0.8, 23, null, [0.9, 0.98, 1.05], null, -10]],
+    soil: { dust: "#3a4146", sand: "#5b6265", rust: "#5e3a50", cliff: "#2b3136", moss: "#2c6158", olive: "#3a4a3a", leaf: "#2a6a66", beach: "#1b2024", shoal: "#1f6f74", deep: "#062430" },
+    grows: { dry: "#3a4146", open: "#2c6158", thick: "#1f4a48", shore: "#4a3040" }, tinge: [1.04, 0.94, 0.86], ice: 0, paint: ["#23292d", "#3a4146", "#5b6265", "#2c2a34"], sea: [0.55, 0.95, 1.05],
+    skerries: true, surf: 4.5, lilies: true, blades: null, woods: 0, bushes: 0,
+    plants: ["bloom", "amethyst"], beasts: ["glowcrab", "hermit", "slug"],
+  })],
+  // One idea: a reef that lives in the open air. The sea drew back and the corals went on growing. Everything is bone white or coral red, under a pale green sky, and nothing shines.
+  [REEF, deep({
+    key: "reef", unlit: true,
+    colours: { main: "#a8281c", second: "#eadcc4", light: "#f6ead2", dark: "#5e1610", pale: "#f6ead2" },
+    sky: { low: "#ffebc4", high: "#a6c6ba", sun: [1, 0.93, 0.80], lit: "#fff6e4", dim: "#a9b5a4", cover: 0.4, haze: 2.2, mist: 0.25, through: 1.2, halo: "#fff1d0", dusk: [1, 0.66, 0.44], stars: [[0.55, 0.30, 0.22], [0.42, 0.52, 0.44], [1.4, 1.3, 1.1]] },
+    over: [],
+    soil: { dust: "#c4b195", sand: "#e6d9c0", rust: "#b98d74", cliff: "#a58f78", moss: "#a8604a", olive: "#c98f74", leaf: "#8c3a2c", beach: "#efe4cd", shoal: "#8fc7b4", deep: "#2e6a62" },
+    grows: { dry: "#cdbb9e", open: "#c08a70", thick: "#a4553f", shore: "#efe4cd" }, soon: [50, 900], tinge: [1.04, 1.02, 0.92], paint: ["#a58f78", "#c4b195", "#e6d9c0", "#b98d74"], sea: [1.25, 1.02, 0.78],
+    blades: ["#a8382a", "#c9694c", "#e0a488"], roots: "#c39a80", woods: 0, bushes: 0,
+    plants: ["rtable", "rfan", "rhorn", "rpipes", "rdome", "ember", "inferno"], beasts: [],
+  })],
+  // One idea: living light. By day a quiet land of dark moss and silver threads; after dusk all that lives there shines, in a soft yellow green, and the ground with it.
+  [GLADE, deep({
+    key: "glade",
+    colours: { main: "#3d5240", second: "#b9c4ae", light: "#d6f59a", dark: "#1f2b22", pale: "#c9d2bd" },
+    sky: { low: "#e9d9b4", high: "#5f7f86", sun: [1, 0.92, 0.78], lit: "#f4e8cc", dim: "#7c8a86", cover: 0.5, haze: 3, mist: 0.6, through: 1.3, halo: "#ffe9b8", dusk: [1, 0.70, 0.42], stars: [[0.16, 0.42, 0.30], [0.46, 0.44, 0.18], [0.9, 1.3, 1.1]] },
+    over: [["moon", 5.5, 27, null, undefined, "space/moons/lakes.webp"]],
+    soil: { dust: "#556248", sand: "#7f8a6a", rust: "#5c6645", cliff: "#5b6358", moss: "#4d6d48", olive: "#8b9b66", leaf: "#3e6040", beach: "#6d745e", shoal: "#4f8074", deep: "#12302e" },
+    grows: { dry: "#66734f", open: "#52704a", thick: "#304a34", shore: "#7f8a6a" }, tinge: [0.98, 1.02, 0.94], paint: ["#3e4a3c", "#556248", "#7f8a6a", "#5c6645"], sea: [0.7, 0.8, 0.62],
+    veins: ["#c8ff7a", "#5fe0a0", "#ffd27a"], blades: ["#5d7a52", "#93a680", "#c3cfb2"], roots: "#34482f", woods: 0, bushes: 0,
+    plants: ["lglobe", "lcrook", "lmoss", "lily", "quantum"], beasts: [],
+  })],
+  // One idea: work without a reason. Robots run this world and nobody runs the robots: they build, take apart and build again, paint what is painted and carry parts in circles. (Its machines: Game/Space/open/lost.)
+  [MACHINE, deep({
+    key: "machine", unlit: true, lost: true,
+    colours: { main: "#8b8170", second: "#5e7f72", light: "#ffcf8a", dark: "#2a2622", pale: "#b9b19c" },
+    sky: { low: "#f0cd92", high: "#9c927c", sun: [1.75, 1.40, 0.96], lit: "#e4d0aa", dim: "#76777a", cover: 0.55, haze: 4.2, mist: 0, through: 1.2, halo: "#ffdca0", thin: true, dusk: [1, 0.68, 0.42], stars: [[0.30, 0.24, 0.16], [0.20, 0.24, 0.26], [0.9, 0.9, 0.9]] },
+    over: [],
+    soil: { dust: "#7d7364", sand: "#968a76", rust: "#6b5442", cliff: "#5f5a52", moss: "#7d7364", olive: "#968a76", leaf: "#7d7364", beach: "#968a76", shoal: "#5f5a52", deep: "#2a2622" },
+    grows: null, tinge: null, air: [0.72, 0.64, 0.52], ice: 0, paint: ["#5f5a52", "#7d7364", "#968a76", "#6b5442"], sea: [1, 1, 1],
+    blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: the whole world is one piece of banded glass, poured in layers and struck. Everything is blue, dark blue or violet, and only where light catches a broken edge is it pale.
+  [GLASS, deep({
+    key: "glass", glass: true,
+    colours: { main: "#3b4bb8", second: "#8a45d0", light: "#b9c4ff", dark: "#0b1238", pale: "#c9d0ff" },
+    sky: { low: "#7f86d8", high: "#1c2a78", sun: [0.93, 0.94, 1], lit: "#d4d8ff", dim: "#4a4f96", cover: 0.3, haze: 0.4, mist: 0, through: 1.3, halo: "#d8dcff", gas: [[0.26, 0.3, 0.86], [0.42, 0.22, 0.74]] },
+    over: [],
+    soil: { dust: "#26358f", sand: "#3b4bb8", rust: "#5a2f9c", cliff: "#123a8c", beach: "#8f9ae6", shoal: "#4a63d8", deep: "#0b1c5c", airless: true },
+    grows: null, tinge: null, ice: 0.3, paint: ["#123a8c", "#26358f", "#3b4bb8", "#5a2f9c"], sea: [0.8, 0.8, 1.5],
+    blades: null, woods: 1, bushes: 1,
+    plants: [], beasts: [],
+  })],
+  // One idea: a tableland of rust red rock, cut open by the wind. Everything is rust, blood red or black, the air is full of amber dust, and nothing out here shines: the only fires are those of whoever lives in the canyons.
+  [HURN_HOME, deep({
+    key: "canyons", least: 0.1,
+    colours: { main: "#864429", second: "#522d24", light: "#cb936a", dark: "#1c0f0c", pale: "#c8976f" },
+    sky: { low: "#ecb27a", high: "#96603a", sun: [1, 0.82, 0.6], lit: "#e0b080", dim: "#7a4a30", cover: 0, haze: 1.1, mist: 0, blown: 1, through: 0.6, halo: "#ffe2b0", soot: "#a8683e" },
+    over: [],
+    soil: { dust: "#864429", sand: "#b67146", rust: "#522d24", cliff: "#7c4d35", moss: "#864429", olive: "#b67146", leaf: "#864429", beach: "#522d24", shoal: "#7c4d35", deep: "#452921" },
+    grows: null, tinge: null, ice: 0, paint: ["#5c2312", "#a04a24", "#c27a48", "#6e2c18"], sea: [1, 1, 1], air: [0.62, 0.32, 0.16],
+    water: { shallow: "#7c4d35", deep: "#452921", film: "#1c0f0c" }, canyons: { apart: 5200, deep: 260 },
+    thorns: 0.7, blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: hot water that has built the land. Everything is ivory stone or turquoise water, and only where living films lie along the water is it amber and rust.
+  [SPRINGS, deep({
+    key: "springs", springs: true,
+    colours: { main: "#d8cbb2", second: "#2fa6a4", light: "#7fe0d8", dark: "#5a3014", pale: "#f0e8d8" },
+    sky: { low: "#dce6e4", high: "#4b8fbd", sun: [1, 0.96, 0.88], lit: "#fbf4ea", dim: "#93a0a8", cover: 0.42, haze: 0.8, mist: 0, through: 0.9, halo: "#fff2dc", veils: true },
+    over: [],
+    soil: { dust: "#d2c3a6", sand: "#e8dfca", rust: "#a8602a", cliff: "#b9a688", beach: "#d9b878", shoal: "#39b5b0", deep: "#0a4a66" },
+    grows: null, tinge: [1.02, 1, 0.97], air: [0.5, 0.64, 0.7], ice: 0.1, paint: ["#b08a52", "#d2c3a6", "#ece4d2", "#a8602a"], sea: [0.8, 1.55, 1.1],
+    blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: a shell of dark metal round a dim star, left unfinished. Everything is slate and black, there is no air, and the one light besides the Sun's comes from below, amber, through every seam and gap.
+  [OURANTH_HOME, deep({
+    key: "shell", most: 0.05,
+    colours: { main: "#3a424c", second: "#5c6670", light: "#ffa040", dark: "#14181d", pale: "#8a939c" },
+    sky: { low: "#14181d", high: "#0a0c10", sun: [0.95, 0.97, 1], lit: "#5c6670", dim: "#14181d", cover: 0, haze: 0, mist: 0, through: 1 },
+    over: [],
+    soil: { dust: "#5f5b56", sand: "#837e77", rust: "#3a424c", cliff: "#3a424c", moss: "#5f5b56", olive: "#5f5b56", leaf: "#5f5b56", beach: "#3a424c", shoal: "#3a424c", deep: "#14181d", airless: true },
+    grows: null, tinge: null, ice: 0, paint: ["#14181d", "#3a424c", "#5c6670", "#ffa040"], sea: [1, 1, 1],
+    water: { shallow: "#3a424c", deep: "#14181d", film: "#14181d" }, shell: { deep: 70 }, masts: true, stones: false,
+    blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: one long summer of sand. Everything is honey, bronze or cream under a high pale blue sky, and the only things that shine are the lamps of the one round city.
+  [KESSARI_HOME, deep({
+    key: "dunes", least: 0.2,
+    colours: { main: "#c08a4a", second: "#7a5228", light: "#ffa347", dark: "#4d3420", pale: "#e2bd82" },
+    sky: { low: "#f0a052", high: "#7d5644", sun: [1, 0.76, 0.46], lit: "#ffd9a0", dim: "#8a5a4c", cover: 0, haze: 1.25, mist: 0, blown: 0.8, through: 0.8, halo: "#ffcf86", soot: "#e6b47c", near: 2.6, stands: [12, 72] },
+    over: [],
+    soil: { dust: "#a87440", sand: "#d8a868", rust: "#8a5a30", cliff: "#6e4a2c", moss: "#a87440", olive: "#c08a4a", leaf: "#a87440", beach: "#d8b894", shoal: "#c08a4a", deep: "#7a5228" },
+    grows: null, tinge: null, ice: 0, paint: ["#7a5228", "#c08a4a", "#e2bd82", "#4d3420"], sea: [1, 1, 1], air: [0.72, 0.62, 0.5],
+    water: { shallow: "#c08a4a", deep: "#7a5228", film: "#4d3420" }, tables: { apart: 2300, high: 330 }, dunes: { apart: 620, high: 92 }, town: { lng: -101.69766, lat: -12.597488, road: [[0, 170], [-30, 250], [-120, 330], [-215, 400], [-330, 520], [-470, 760], [-560, 1080], [-820, 1480]], camps: [[62, 246], [-392, 700]] }, scrub: 0.8, stones: 0.09,
+    blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: it is always dusk. Everything is lilac, slate or cream under a sky that goes from amber to violet and never darker, a still lake shows all of it once more, and the only things that shine are the lamps of the floating town.
+  [VELUNE_HOME, deep({
+    key: "dusk", most: 0.8, least: 0.2,
+    colours: { main: "#7d6e8c", second: "#4a3d5c", light: "#f0a63c", dark: "#3a4a5c", pale: "#cdbfa8" },
+    sky: { low: "#c98a5a", high: "#4a3d5c", sun: [1, 0.62, 0.36], lit: "#d9a48a", dim: "#4a3d5c", cover: 0, haze: 0.62, mist: 0, through: 1, halo: "#ffb070", evening: 0.25, stands: [3, 229] },
+    over: [],
+    soil: { dust: "#7d6e8c", sand: "#cdbfa8", rust: "#4a3d5c", cliff: "#5c5a70", moss: "#7d6e8c", olive: "#8f82a0", leaf: "#6d5f86", beach: "#b8aa9c", shoal: "#3a4a5c", deep: "#2a3444" },
+    grows: { dry: "#8f82a0", open: "#7d6e8c", thick: "#6d5f86", shore: "#cdbfa8" }, tinge: null, ice: 0, paint: ["#4a3d5c", "#7d6e8c", "#cdbfa8", "#3a4a5c"], sea: [0.7, 0.62, 0.85],
+    water: { shallow: "#3a4a5c", deep: "#141a26", film: "#cdbfa8" }, moss: true, float: { lng: 92.39259, lat: -53.00227, over: 92 },
+    mere: { lng: 92.39259, lat: -53.00227, lobes: [[0, 0, 592], [-900, 520, 760], [-420, -560, 430], [180, 900, 420]], isles: [[250, -300, 26, 3.2], [140, -420, 15, 1.7], [-700, 60, 60, 7], [420, 300, 20, 2.2]], shore: [552, -281] },
+    blades: ["#d2c9da", "#a9a0b8", "#cfc6b8"], roots: "#5a6468", tips: "#f0e6da", unlit: true, weepers: 0.5, meadow: true, rock: [1.0, 0.96, 1.16], woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: a moon that is kneaded until it melts. Everything is sulphur, yellow or rust, or lava, black with fire in its cracks; there is no air, and the frost its fountains throw up falls back as snow. (Until it has air.)
+  [SULPHUR, deep({
+    key: "sulphur", sulphur: true, most: 0.05,
+    colours: { main: "#c99a35", second: "#8a4a18", light: "#ff8a30", dark: "#17120f", pale: "#e8dcae" },
+    sky: { low: "#17120f", high: "#07070a", sun: [1, 0.95, 0.86], lit: "#e8dcae", dim: "#17120f", cover: 0, haze: 0, mist: 0, through: 1 },
+    over: [],
+    soil: { dust: "#c39a3c", sand: "#e4d49a", rust: "#8a3c14", cliff: "#6b4a28", moss: "#c39a3c", olive: "#a8923e", leaf: "#a8923e", beach: "#e4d49a", shoal: "#8a3c14", deep: "#17120f", airless: true },
+    grows: null, tinge: null, ice: 0, paint: ["#8a4a18", "#c99a35", "#e8dcae", "#17120f"], sea: [1, 1, 1],
+    stones: false, blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
 ]);
-export const themeOf = (place, bars = null) => { const row = THEMES.get(place) || null; return row?.until && bars && bars.warmth > row.until ? null : row; };
+export const themeOf = (place, bars = null) => { const row = THEMES.get(place) || null; return row && bars && ((row.until && bars.warmth > row.until) || (row.least && bars.air < row.least) || (row.most && bars.air > row.most)) ? null : row; };

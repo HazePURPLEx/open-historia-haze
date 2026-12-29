@@ -61,12 +61,14 @@ import { ONE_LOOK_CHROME } from "./oneLookChrome.js";
 import { ONE_MAP_CHROME } from "./oneMapChrome.js";
 import { ARCHITECTS_WEB_CHROME } from "./architectsWebChrome.js";
 import { CLEAR_VIEW_CHROME } from "./clearViewChrome.js";
+import { SIX_WEAPONS_CHROME } from "./sixWeaponsChrome.js";
 import { SPACE_AGE_CHROME } from "./spaceAgeChrome.js";
 import { SPACE_BATTLE_CHROME } from "./spaceBattleChrome.js";
 import { THE_NET_CHROME } from "./theNetChrome.js";
 import { THE_STREETS_CHROME } from "./theStreetsChrome.js";
 import { WALL_CHART_CHROME } from "./wallChartChrome.js";
 import { THREE_SIDES_CHROME } from "./threeSidesChrome.js";
+import { worldsChrome } from "./threeWorldsChrome.js";
 import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 
 const LIVING_ATLAS_CHROME = { ...DIPLOMATIC_ATLAS_CHROME, button: { ...DIPLOMATIC_ATLAS_CHROME.button, background: "#f2c14e", borderColor: "#f2c14e" } };
@@ -77,6 +79,7 @@ const PLANETS_CHROME = { button: { background: "#d6a54b", border: "1px solid #d6
 export const THEMES = Object.freeze({
   clearView: { Page: lazy(() => import("./ClearView.jsx")), chrome: CLEAR_VIEW_CHROME },
   spaceBattle: { Page: lazy(() => import("./SpaceBattle.jsx")), chrome: SPACE_BATTLE_CHROME },
+  sixWeapons: { Page: lazy(() => import("./SixWeapons.jsx")), chrome: SIX_WEAPONS_CHROME },
   spaceAge: { Page: lazy(() => import("./SpaceAge.jsx")), chrome: SPACE_AGE_CHROME },
   theNet: { Page: lazy(() => import("./TheNet.jsx")), chrome: THE_NET_CHROME },
   planets: { Page: lazy(() => import("./Planets.jsx")), chrome: PLANETS_CHROME },
@@ -92,6 +95,7 @@ export const THEMES = Object.freeze({
   oneLook: { Page: lazy(() => import("./OneLook.jsx")), chrome: ONE_LOOK_CHROME },
   wallChart: { Page: lazy(() => import("./WallChart.jsx")), chrome: WALL_CHART_CHROME },
   theStreets: { Page: lazy(() => import("./TheStreets.jsx")), chrome: THE_STREETS_CHROME },
+  threeWorlds: { Page: lazy(() => import("./ThreeWorlds.jsx")), chrome: worldsChrome },
   threeSides: { Page: lazy(() => import("./ThreeSides.jsx")), chrome: THREE_SIDES_CHROME },
   engineRoom: { Page: lazy(() => import("./EngineRoom.jsx")), chrome: ENGINE_ROOM_CHROME },
   afterHours: { Page: lazy(() => import("./AfterHours.jsx")), chrome: AFTER_HOURS_CHROME },

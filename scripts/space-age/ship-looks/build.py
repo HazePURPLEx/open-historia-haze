@@ -10,6 +10,8 @@ METRES = 6.4  # of src/runtime/space/shipSizes.js
 MATS, made, lamps, stack = {}, [], [], [np.eye(4)]  # MATS: name -> (colour as on a screen, rough, how much of a metal, light of its own, how much one plate differs from the next)
 dice = np.random.default_rng(7)
 RIM, HEART, HAZE = [.10, .45, 1.0], [.80, .96, 1.0], [.05, .22, .55]  # its light: at the edge of it, in the middle, and as a haze in the air before it
+PALE = 0.0  # how open a pale plate lies at the least, where another one covers a corner of it: else its shade is drawn over the whole of it like a smudge
+SHINES = .6  # how bright a light of a warm colour must be to fall on the plates round it
 FAR = False  # while it is on, what is made is the ship as it is seen from far off: its large forms, without edges, gaps and small things
 STEP, SWEEP, ROUND, SEAM, SMALL = 0.55, 0.22, 8, 0.004, 0.7  # how finely armour bends, how finely its outline runs, how many sides a cable has, half a hair-thin seam, and how long one of its works is
 EDGE, GAP = 0.35, 0.45  # how much of an edge is taken off and how wide a gap stands, of what is written: a hair of light, a centimetre or two of dark
@@ -24,7 +26,7 @@ def twice():
     """What is made in here is there on the left as well."""
     first, lit = len(made), len(lamps); yield
     for v, n, t, l, part in made[first:]: made.append((v * (-1, 1, 1), n * (-1, 1, 1), t[:, ::-1], l, part))
-    for (x, y, z), size, tint in lamps[lit:]: lamps.append(((-x, y, z), size, tint))
+    for (x, y, z), *rest in lamps[lit:]: lamps.append(((-x, y, z), *rest))
 
 @numba.njit(cache=True)
 def _soft(corner, face, normal, points, limit):
@@ -41,6 +43,12 @@ def _soft(corner, face, normal, points, limit):
             if (a * b).sum() > limit * long[face[i]] * long[face[row[k]]]: s += b
         out[i] = s / (np.sqrt((s ** 2).sum()) + 1e-12)
     return out
+ROLES = {}  # which of its materials take the colours of a design: 1 its first, 2 its second
+def _whole(look): return np.pad(look, ((0, 0), (0, 7 - look.shape[1])))
+def piece(first, kind, lit=None):
+    """All that was made since `first`, and every lamp since `lit`, is a piece of its own: 1 a gun, 2 an engine, so that a design can have others there."""
+    for n in range(len(lamps) if lit is None else lit, len(lamps)): lamps[n] = (*lamps[n][:3], kind)
+    for n in range(first, len(made)): v, m, t, look, part = made[n]; made[n] = (v, m, t, _whole(look) + (0, 0, 0, 0, 0, 0, 4 * kind), part)
 def emit(points, faces, mat, soft=52, tone=None, part="rest"):
     """A solid out of flat faces. Faces that meet at less than `soft` degrees run into each other, the larger one winning: so a narrow edge looks rounded and the plate stays flat."""
     part = "far" if FAR else part; v = np.asarray(points, float); m = stack[-1]; v = v @ m[:3, :3].T + m[:3, 3]; tris, which, normals = [], [], []
@@ -51,7 +59,7 @@ def emit(points, faces, mat, soft=52, tone=None, part="rest"):
     if not tris: return
     t = np.array(tris); _, at_ = np.unique(np.round(v, 5), axis=0, return_inverse=True); at_ = at_.ravel(); corner = at_[t.ravel()]; n = _soft(corner, np.array(which), np.array(normals), len(v), math.cos(math.radians(soft)))
     key = np.concatenate([corner[:, None], np.round(n * 60).astype(int)], 1); _, first, back = np.unique(key, axis=0, return_index=True, return_inverse=True); c, rough, metal, light, vary = MATS[mat]; k = 1 + (dice.random() * 2 - 1) * vary if tone is None else tone
-    look = np.array([*(np.clip(np.array(c) * k, 0, 1)), np.clip(rough + (dice.random() - 0.5) * vary, 0, 1), metal, light]); made.append((v[t.ravel()][first], n[first], back.reshape(-1, 3), np.tile(look, (len(first), 1)), part))
+    look = np.array([*(np.clip(np.array(c) * k, 0, 1)), np.clip(rough + (dice.random() - 0.5) * vary, 0, 1), metal, light, ROLES.get(mat, 0)]); made.append((v[t.ravel()][first], n[first], back.reshape(-1, 3), np.tile(look, (len(first), 1)), part))
 
 unit = lambda a: a / (np.linalg.norm(a) + 1e-12)
 def patch(P, mat, th=0.05, ch=0.018, gap=0.02, nu=2, nv=2, deep=0.05, lift=0.0, **more):
@@ -250,14 +258,14 @@ def save(key, out, table, quick=False, reach=1.6):
     game = lambda q: np.stack([q[:, 0], q[:, 2], -q[:, 1]], 1); parts = {p: [m for m in made if m[4] == p] for p in ("rest", "glass", "far")}; joined, count = {}, 0
     for p, rows in parts.items():
         if not rows: continue
-        start = np.cumsum([0] + [len(r[0]) for r in rows]); joined[p] = [np.concatenate([r[k] for r in rows]) for k in (0, 1, 3)] + [np.concatenate([r[2] + s for r, s in zip(rows, start)])]
-    v, n, look, t = joined["rest"]; big = max(abs(q[0]).max() for q in joined.values()) / METRES * 1.02; data = b""; table = {**table, "big": big, "built": True, "parts": {}, "lamps": table.get("lamps") or [{"at": [round(q / METRES, 3) for q in (x, z, -y)], "size": round(size / METRES, 3), "tint": [round(q, 2) for q in tint]} for (x, y, z), size, tint in lamps]}
+        start = np.cumsum([0] + [len(r[0]) for r in rows]); joined[p] = [np.concatenate([_whole(r[k]) if k == 3 else r[k] for r in rows]) for k in (0, 1, 3)] + [np.concatenate([r[2] + s for r, s in zip(rows, start)])]
+    v, n, look, t = joined["rest"]; big = max(abs(q[0]).max() for q in joined.values()) / METRES * 1.02; data = b""; table = {**table, "big": big, "built": True, "parts": {}, "lamps": table.get("lamps") or [{"at": [round(q / METRES, 3) for q in (x, z, -y)], "size": round(size / METRES, 3), "tint": [round(q, 2) for q in tint], **({"of": of[0]} if of else {})} for (x, y, z), size, tint, *of in lamps]}
     if quick: open_ = {p: np.tile([1.0, 0.0], (len(q[0]), 1)) for p, q in joined.items()}
     else:
         half = v[:, 0] >= -1e-6; idx = np.flatnonzero(half); cut = [idx[i::4] for i in range(4)]
-        with Pool(4) as pool: got = pool.map(_shut, [(v, t, look[t[:, 0], 5] * ((look[t[:, 0], 2] > look[t[:, 0], 0]) | (look[t[:, 0], 5] > .6)), v[c], n[c], reach) for c in cut]); o = np.empty((len(idx), 2)); [o.__setitem__(slice(i, None, 4), g) for i, g in enumerate(got)]
+        with Pool(4) as pool: got = pool.map(_shut, [(v, t, look[t[:, 0], 5] * ((look[t[:, 0], 2] > look[t[:, 0], 0]) | (look[t[:, 0], 5] > SHINES)), v[c], n[c], reach) for c in cut]); o = np.empty((len(idx), 2)); [o.__setitem__(slice(i, None, 4), g) for i, g in enumerate(got)]
         a = np.tile([1.0, 0.0], (len(v), 1)); a[idx] = o; look_up = {k: q for k, q in zip(map(tuple, np.round(np.c_[v[idx], n[idx]], 3).tolist()), o.tolist())}; rest = np.flatnonzero(~half); a[rest] = [look_up.get(k, [0.7, 0]) for k in map(tuple, np.round(np.c_[v[rest] * (-1, 1, 1), n[rest] * (-1, 1, 1)] + 0.0, 3).tolist())]; open_ = {"rest": a, **{p: np.tile([1.0, 0.0], (len(joined[p][0]), 1)) for p in ("glass", "far") if p in joined}}
     for p, (v, n, look, t) in joined.items():
-        a = np.empty(len(v), [("at", "<i2", 3), ("n", "i1", 3), ("x", "i1"), ("rest", "u1", 8)]); a["at"] = np.round(game(v) / METRES / big * 32767); a["n"] = np.round(game(n) * 127); a["x"] = np.where(look[:, :3].sum(1) == 0, 5, 0); a["rest"][:, :6] = np.round(np.clip(look, 0, 1) * 255); a["rest"][:, 6:] = np.round(open_[p] * 255)
+        a = np.empty(len(v), [("at", "<i2", 3), ("n", "i1", 3), ("x", "i1"), ("rest", "u1", 8)]); a["at"] = np.round(game(v) / METRES / big * 32767); a["n"] = np.round(game(n) * 127); a["x"] = np.where(look[:, :3].sum(1) == 0, 5, look[:, 6]); a["rest"][:, :6] = np.round(np.clip(look[:, :6], 0, 1) * 255); open_[p][:, 0] = np.where(look[:, :3].mean(1) > .55, np.maximum(open_[p][:, 0], PALE), open_[p][:, 0]); a["rest"][:, 6:] = np.round(open_[p] * 255)
         table["parts"]["near" if p == "rest" and "far" in joined else p] = {"at": len(data), "points": len(a), "corners": int(t.size)}; data += a.tobytes(); data += t.astype("<u4").tobytes(); count += len(t)
     head = json.dumps(table).encode(); head += b" " * (-len(head) % 4); open(f"{out}/{key}.bin", "wb").write(len(head).to_bytes(4, "little") + head + data); print("DONE", key, count, "faces", {p: q["points"] for p, q in table["parts"].items()}, round((len(head) + len(data)) / 1e6, 2), "MB")

@@ -1,28 +1,28 @@
 /*! Open Historia — the sky over the Ouranth's city: the dim star, and round it the shell that nobody finished © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The star stands low in the north and never moves; another sun, small and white, stands behind whoever comes up the valley. Far things take the colour of the air before them: violet, and warm where the star is.
-import { BackSide, BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3 } from "three";
+import { BackSide, BufferAttribute, BufferGeometry, Group, IcosahedronGeometry, Matrix4, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry, Vector3 } from "three";
+import { BAND, createHeavens, HEART } from "../../fly/wonder/heavens.js";
 import { FAR, SKY } from "../air.js";
 import { cross, minus, plus, unit } from "./grow.js";
-import { HEART } from "./plan.js";
+import { HEART as STAR } from "./plan.js";
 
-const WIDE = (HEART.half * Math.PI) / 180;
+const WIDE = (STAR.half * Math.PI) / 180;
 /** GLSL: the colour of the air toward `w`; needs `heart`. */
-export const AIR = `vec3 airTo(vec3 w){float h=max(w.y,0.),s=max(0.,dot(normalize(vec3(w.x,max(w.y,0.),w.z)),heart)),o=acos(min(s,1.));vec3 c=mix(vec3(.155,.125,.205),vec3(.020,.020,.055),1.-exp(-h*4.2));c+=vec3(.42,.155,.075)*exp(-o*3.6)*(.35+.65*exp(-h*3.));c+=vec3(.60,.24,.08)*exp(-max(0.,o-${WIDE.toFixed(4)})*13.)*.55;return c;}
+export const AIR = `vec3 airTo(vec3 w){float h=max(w.y,0.),s=max(0.,dot(normalize(vec3(w.x,max(w.y,0.),w.z)),heart)),o=acos(min(s,1.));vec3 c=mix(vec3(.034,.026,.042),vec3(.0012,.0012,.0024),1.-exp(-h*9.));c+=vec3(.42,.155,.075)*exp(-o*3.6)*(.35+.65*exp(-h*3.));c+=vec3(.60,.24,.08)*exp(-max(0.,o-${WIDE.toFixed(4)})*13.)*.55;return c;}
 vec3 seenHere(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l;float thick=exp(-max(0.,(at.y+eye.y)*.5)/260.);d.y=max(d.y,0.)*.5+.015;return mix(c,airTo(normalize(d)),(1.-exp(-l*l/(l+420.)*airy.z*thick)));}`;
 const HEAVEN = `uniform sampler2D grain;uniform vec3 heart;uniform float full;
 ${AIR}
 float dice3(vec3 p){p=fract(p*.1031);p+=dot(p,p.zyx+31.32);return fract((p.x+p.y)*p.z);}
 float skin_(vec3 w,float s){vec3 a=pow(abs(w),vec3(4.));a/=a.x+a.y+a.z;return texture2D(grain,w.yz*s).r*a.x+texture2D(grain,w.zx*s+.31).r*a.y+texture2D(grain,w.xy*s+.67).r*a.z;}
-vec3 stars_(vec3 w){vec3 c=vec3(0.);for(int k=0;k<2;k++){float n=k==0?95.:210.;vec3 p=w*n,id=floor(p);float r=dice3(id+float(k)*17.);if(r>.982){vec3 at=id+.3+.4*vec3(dice3(id+3.),dice3(id+5.),dice3(id+7.));float d=length(p-at);c+=mix(vec3(1.,.82,.62),vec3(.75,.84,1.),dice3(id+11.))*smoothstep(.16,.0,d)*(k==0?1.6:.8)*(.3+pow(dice3(id+13.),3.)*2.4);}}
- vec3 pole=normalize(vec3(.45,.62,.64));float band=exp(-pow(dot(w,pole)*3.0,2.)),cl=skin_(w,.55)*.6+skin_(w,1.4)*.4;return c+(vec3(.075,.062,.125)*smoothstep(.34,.70,cl)+vec3(.06,.035,.045)*smoothstep(.54,.72,cl))*band;}
 // The dim star: grains that boil slowly, spots with a frayed edge, bright threads round them, darker and redder toward its rim. v: on it, from its middle; m: how squarely it is seen.
 vec3 ember_(vec3 v,float m){vec3 o=vec3(.0004*seconds,0.,.0003*seconds),y=v+.035*(vec3(skin_(v,1.1),skin_(v+.3,1.1),skin_(v+.6,1.1))-.5);float a=skin_(v+.17,.33)*.6+skin_(v+.31,.9)*.4,g=1.-abs(2.*skin_(y+o,3.1)-1.),f=1.-abs(2.*skin_(y-o,7.)-1.),t=skin_(y+.5,15.);
  float s=skin_(v+.71,.55)*.62+skin_(y+.13,2.0)*.26+skin_(y,6.)*.12,spot=smoothstep(.405,.345,s),half_=smoothstep(.46,.39,s),net_=pow(max(0.,1.-abs(2.*skin_(y+.8,1.5)-1.)),6.)*smoothstep(.46,.60,skin_(v+.45,.7));
  float h=a*.40+g*.28+f*.20+t*.12;vec3 c=mix(vec3(.75,.115,.014),vec3(2.0,.68,.13),smoothstep(.36,.70,h));c+=vec3(1.6,.75,.22)*net_*.45;c=mix(c,vec3(.62,.12,.020)*(.6+.6*t),half_*.75);c=mix(c,vec3(.12,.020,.006),spot*.85);
  return .62*c*c*vec3(.95,1.10,1.3)*mix(vec3(.30,.10,.05),vec3(1.),pow(clamp(m,0.,1.),.62));}
-vec3 heaven(vec3 w){float s=dot(w,heart),o=acos(clamp(s,-1.,1.)),h=max(w.y,0.);vec3 c=airTo(w);c+=stars_(w)*full*smoothstep(.02,.45,h)*smoothstep(.1,.5,o);c+=vec3(1.4,.48,.12)*exp(-max(0.,o-${WIDE.toFixed(4)})*46.)*.55;
+vec4 heaven(vec3 w){float s=dot(w,heart),o=acos(clamp(s,-1.,1.)),h=max(w.y,0.);vec3 c=airTo(w);{float n_=acos(clamp(dot(w,toSun),-1.,1.));c+=full*vec3(1.,.96,.92)*(smoothstep(.0125,.0105,n_)*14.+exp(-n_*34.)*.55+exp(-n_*7.)*.05);}c+=vec3(1.4,.48,.12)*exp(-max(0.,o-${WIDE.toFixed(4)})*46.)*.55;
  float R=sin(${WIDE.toFixed(4)}),e2=1.-s*s,px=max(length(fwidth(w)),1e-5);float edge=sqrt(e2),in_=smoothstep(R+px,R-px,edge)*step(0.,s);if(in_>0.){float t=s-sqrt(max(0.,R*R-e2));vec3 v=(w*t-heart)/R;c=mix(c,mix(ember_(v,max(0.,-dot(v,w))),airTo(w),.05+.20*exp(-h*9.)),in_);}
- return c;}`;
+ // (What lies behind it all shows through: less low down over the lamps of the city, and not through the star.)
+ return vec4(c,max(in_,max(step(w.y,0.),.75*exp(-h*14.))));}`;
 // The shell: triangles laid on a ball round the star, whole below and behind, ragged at the edge, only beams beyond that.
 const shellNet = () => {
   const ball = new IcosahedronGeometry(1, 7).toNonIndexed().attributes.position.array, pos = [], nor = [], dice = (v, m) => { const q = Math.sin(v[0] * 127.1 + v[1] * 311.7 + v[2] * 74.7 + m * 17.3) * 43758.5453; return q - Math.floor(q); }, put = (a, b, c, n) => { for (const v of [a, b, c]) { pos.push(...v); nor.push(...n); } }, seen = new Set(), OPEN = unit([0.30, 0.72, 0.63]);
@@ -31,10 +31,10 @@ const shellNet = () => {
   const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(Float32Array.from(pos), 3)); g.setAttribute("normal", new BufferAttribute(Float32Array.from(nor), 3)); return g;
 };
 export const createHeaven = (all, sun) => {
-  const stuff = new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, uniforms: { ...all, full: { value: 1 } }, vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}", fragmentShader: `precision highp float;varying vec3 d;${SKY}${FAR}${HEAVEN}void main(){gl_FragColor=vec4(heaven(normalize(d)),1.);}` });
-  const mesh = new Mesh(new SphereGeometry(1, 64, 40), stuff), group = new Group(); mesh.frustumCulled = false; mesh.renderOrder = -10; group.add(mesh);
+  const stuff = new ShaderMaterial({ side: BackSide, depthWrite: false, transparent: true, premultipliedAlpha: true, uniforms: { ...all, full: { value: 1 } }, vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}", fragmentShader: `precision highp float;varying vec3 d;${SKY}${FAR}${HEAVEN}void main(){gl_FragColor=heaven(normalize(d));}` });
+  const mesh = new Mesh(new SphereGeometry(1, 64, 40), stuff), group = new Group(); mesh.frustumCulled = false; mesh.renderOrder = -8; group.add(mesh);
   const metal = new ShaderMaterial({ uniforms: { ...all, sun: { value: sun } }, vertexShader: "varying vec3 n,at,from_;void main(){n=normalize(mat3(modelMatrix)*normal);from_=position;vec4 p=modelMatrix*vec4(position,1.);at=p.xyz-cameraPosition;gl_Position=projectionMatrix*viewMatrix*p;}", fragmentShader: `precision highp float;varying vec3 n,at,from_;uniform vec3 sun,heart;${SKY}${FAR}${AIR}void main(){vec3 N=normalize(n),c=vec3(.085,.088,.115)*(.35+2.2*max(0.,dot(N,sun)));float in_=max(0.,-dot(N,normalize(from_)));c+=vec3(1.5,.44,.10)*in_*.55;vec3 w=normalize(at);{float s=dot(w,heart);if(1.-s*s<${(Math.sin(WIDE) ** 2).toFixed(6)}&&length(at)>s*9000.)discard;}gl_FragColor=vec4(mix(c,airTo(w),.16+.30*exp(-max(w.y,0.)*10.)),1.);}` });
   const FARNESS = 9000, shell = new Mesh(shellNet(), metal); shell.position.set(all.heart.value.x, all.heart.value.y, all.heart.value.z).multiplyScalar(FARNESS); shell.scale.setScalar(FARNESS * Math.sin(WIDE) * 1.24); shell.frustumCulled = false; group.add(shell);
-  return { mesh: group, around(renderer) { const only = new Scene(), was = group.parent; only.add(group); group.position.set(0, 0, 0); stuff.uniforms.full.value = 0; const pm = new PMREMGenerator(renderer), made = pm.fromScene(only, 0.01, 0.1, 12000); pm.dispose(); stuff.uniforms.full.value = 1; was?.add(group); return made; }, dispose() { mesh.geometry.dispose(); shell.geometry.dispose(); stuff.dispose(); metal.dispose(); } };
+  return { mesh: group, /** The same stars and the same Milky Way as over the shell outside, turned so that the way stands over the gate. */ behind(renderer) { const far = createHeavens(renderer, { glory: 0.12 }), frame = (n, m) => { const z = m.clone().addScaledVector(n, -m.dot(n)).normalize(); return new Matrix4().makeBasis(new Vector3().crossVectors(n, z), n, z); }; far.group.quaternion.setFromRotationMatrix(frame(new Vector3(0.63, 0.63, -0.29).normalize(), new Vector3(0.70, -0.25, 0.80)).multiply(frame(BAND, HEART).invert())); far.group.children[1].material.depthTest = true; return far; }, around(renderer) { const only = new Scene(), was = group.parent; only.add(group); group.position.set(0, 0, 0); stuff.uniforms.full.value = 0; const pm = new PMREMGenerator(renderer), made = pm.fromScene(only, 0.01, 0.1, 12000); pm.dispose(); stuff.uniforms.full.value = 1; was?.add(group); return made; }, dispose() { mesh.geometry.dispose(); shell.geometry.dispose(); stuff.dispose(); metal.dispose(); } };
 };
-export const heart = () => { const a = (HEART.high * Math.PI) / 180; return new Vector3(0, Math.sin(a), -Math.cos(a)); };
+export const heart = () => { const a = (STAR.high * Math.PI) / 180; return new Vector3(0, Math.sin(a), -Math.cos(a)); };

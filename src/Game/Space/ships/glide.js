@@ -38,7 +38,7 @@ export const glidesOf = (was, now) => {
 // The way of each fleet that has come to another world though no day went by, by its id: sent on a road that takes no time (a star gate, the Far Door, Dev mode). It is seen to fly
 // there all the same. Not where he took something back: then they are where they were.
 const undoneIn = (world) => (Array.isArray(world?.recordChanges) ? world.recordChanges : []).filter((one) => one?.undone).length;
-const tookBack = (was, now) => undoneIn(now.world) > undoneIn(was.world);
+export const tookBack = (was, now) => undoneIn(now.world) > undoneIn(was.world);
 export const sentAtOnce = (was, now) => {
   const all = new Map(); if (!was || !now || was.player !== now.player || was.date !== now.date || tookBack(was, now)) return all;
   const before = new Map(fleetsOf(was.world).map((one) => [one.id, one]));
@@ -47,6 +47,14 @@ export const sentAtOnce = (was, now) => {
     if (from.state !== "flying" && to.state !== "flying" && from.from !== to.from && one.came === now.date) all.set(one.id, [{ leg: { from: from.from, to: to.from, left: now.date, due: now.date, engine: one.knew || "" }, from: 0, to: 1 }]);
   }
   return all;
+};
+
+// The same of his own ship (ownWay.js, ownAsFleet): the way it has gone from one to the other, as flightOn takes it. `days`: days have gone by.
+export const glideOfOwn = (a, was, b, now, days) => {
+  if (!a || !b) return []; const at = (leg, date) => shareOf(leg, date);
+  if (b.leg) { const from = a.leg && sameRoad(a.leg, b.leg) && a.leg.due === b.leg.due && String(a.leg.by) === String(b.leg.by) ? at(a.leg, was) : 0, to = at(b.leg, now); return days && to > from ? [{ leg: b.leg, from, to }] : []; }
+  if (a.leg) return a.leg.to === b.at && days ? [{ leg: a.leg, from: at(a.leg, was), to: 1 }] : [];
+  return a.at === b.at ? [] : [{ leg: { from: a.at, to: b.at, left: days ? was : now, due: now, engine: "" }, from: 0, to: 1 }];
 };
 
 // --- What is seen of it -------------------------------------------------------------------------------------------------------------------------
@@ -67,7 +75,7 @@ export const flightOn = (had, more, seconds, since = Infinity) => {
 };
 export const seenAt = ({ way, lasts, at, even }, seconds) => alongWay(way, paced(even, at === undefined ? 0 : (seconds - at) / lasts));
 // Whether a flight ends where the record has the fleet on a day.
-export const endsAt = ({ way }, fleet, date) => { const { leg, to } = way.at(-1), now = whereIs(fleet, date); return now.state === "flying" ? sameRoad(leg, fleet.leg) && Math.abs(to - now.part) < 0.001 : to === 1 && leg.to === now.from; };
+export const endsAt = ({ way }, fleet, date) => { const { leg, to } = way.at(-1), now = whereIs(fleet, date); if (String(leg.by) !== String(fleet.leg?.by) && now.state === "flying") return false; return now.state === "flying" ? sameRoad(leg, fleet.leg) && Math.abs(to - now.part) < 0.001 : to === 1 && leg.to === now.from; };
 // Where on such a way a ship is, `t` of the time gone: the part it is on, and how much of that road is behind it (`share`).
 export const alongWay = (way, t) => {
   let left = way.reduce((sum, { from, to }) => sum + to - from, 0) * held(t);

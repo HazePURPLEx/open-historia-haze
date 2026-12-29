@@ -1,11 +1,12 @@
 /*! Open Historia — the city of the Ouranth, drawn to walk through © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Nothing in the game opens this yet. It gives what ../scene.js createWalk gives. Neither the star nor the white sun moves, so there is no evening here: `sunAt` leaves the light where it is.
+// One walks here from the world's card or one's ship: ../../cities/. It gives what ../scene.js createWalk gives. Neither the star nor the white sun moves, so there is no evening here: `sunAt` leaves the light where it is.
 import { AmbientLight, Color, DirectionalLight, HemisphereLight, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer } from "three";
 import { airOf } from "../air.js";
 import { createFinish } from "../finish.js";
 import { createMany, pieces } from "../many.js";
 import { createGrain, createStuff } from "../stuff.js";
 import { KINDS } from "./built.js";
+import { createOutside, gate } from "./end.js";
 import { AIR, createHeaven, heart } from "./heaven.js";
 import { ABOUTS, edgeLamp, porch, post, railing } from "./kit.js";
 import { arms, bridge, crown, hall, halo, stair, valley } from "./landmarks.js";
@@ -29,8 +30,8 @@ export const createShell = ({ canvas, samples = 4 }) => {
   const kinds = ouranth(); kinds.head = `uniform vec3 heart;${AIR}${kinds.head}`; kinds.seen = "seenHere"; const stuff = layMore(createStuff(all, { extra: kinds, both: true })), held = [stuff], light = new DirectionalLight(new Color(1, 0.94, 0.88), 4.3), wide = new DirectionalLight("#000000", 0), star = new DirectionalLight(new Color(1, 0.42, 0.14), 1.1), dim = new AmbientLight(new Color(0.52, 0.46, 0.72), 0.28), above = new HemisphereLight(new Color(0.40, 0.42, 0.72), new Color(0.40, 0.26, 0.26), 0.55), sky = createHeaven(all, toSun); star.position.copy(toStar).setY(0.34); scene.add(light, light.target, wide, wide.target, star, dim, above, sky.mesh); scene.environmentIntensity = 0.65;
   for (const [one, bias] of [[light, -0.0003], [wide, -0.0004]]) { one.castShadow = true; one.shadow.mapSize.set(4096, 4096); one.shadow.bias = bias; one.shadow.radius = 2; one.shadow.autoUpdate = false; } const side = new Vector3(0, 1, 0).cross(toSun).normalize(), over = new Vector3().copy(toSun).cross(side), middle = new Vector3(); let reach = 130, last = null, near = null;
   const cast = (one, x, y, z, far, depth) => { const square = (2 * far) / one.shadow.mapSize.x, on = (w) => Math.round((x * w.x + y * w.y + z * w.z) / square) * square, s = one.shadow.camera; middle.copy(side).multiplyScalar(on(side)).addScaledVector(over, on(over)).addScaledVector(toSun, x * toSun.x + y * toSun.y + z * toSun.z); one.target.position.copy(middle); one.position.copy(middle).addScaledVector(toSun, depth); one.target.updateMatrixWorld(); Object.assign(s, { left: -far, right: far, top: far, bottom: -far, near: 10, far: depth * 2 }); s.updateProjectionMatrix(); one.shadow.normalBias = square * 1.4; one.shadow.needsUpdate = true; };
-  const env = sky.around(renderer); scene.environment = env.texture; cast(wide, 0, 60, 0, 1250, 2200);
-  for (const shape of pieces(valley(), 130)) { const mesh = new Mesh(shape, stuff); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); held.push(shape); }
+  const env = sky.around(renderer), behind = sky.behind(renderer); scene.add(behind.group); scene.environment = env.texture; cast(wide, 0, 60, 0, 1250, 2200);
+  const outside = createOutside(all, toSun); scene.add(outside.group); for (const shape of [...pieces(valley(), 130), ...pieces(gate(), 130)]) { const mesh = new Mesh(shape, stuff); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); held.push(shape); }
   // (Who throws which shadow: near him everything, as finely as from across the avenue; for the whole valley the plainest of each. What only stands about throws none on the whole.)
   const many = createMany(scene, stuff, { casts: [{ shadow: light.shadow, reach: () => reach, level: 1 }, { shadow: wide.shadow, reach: 1e9, level: 3 }] }), drawn = {}, set = (levels, rows, off, name = null) => { const nets = levels.map((made) => made?.shapes || []); if (name) drawn[name] = nets[1]?.length ? nets[1] : nets[0]; many.add(nets, rows, off); }, one = [{ x: 0, z: CROWN.z }];
   for (const [name, make] of Object.entries(KINDS)) set([0, 1, 2, 3].map(make), STANDING.filter(({ kind }) => kind === name), GREAT_.has(name) ? [220, 600, 1400] : name === "slim" ? TOWER : HOUSE, name); set([crown(), crown(1)], one, 520, "crown"); set([hall(), null], one, 210, "hall"); set([halo(), halo(1)], [HALO], 260, "halo"); for (const { z, y, half } of BRIDGES) set([bridge(half), bridge(half, 1)], [{ x: 0, y, z }], 260);
@@ -44,7 +45,7 @@ export const createShell = ({ canvas, samples = 4 }) => {
     set({ full, far }) { finish.set({ samples: full ? 4 : 0, shade: full }); for (const at of [light, wide]) { at.shadow.mapSize.setScalar(full ? 4096 : 2048); at.shadow.map?.dispose(); at.shadow.map = null; at.shadow.needsUpdate = true; } reach = far || (full ? 130 : 80); last = null; },
     size(w, h, ratio = 1) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); high.value = h * ratio; camera.aspect = w / h; camera.updateProjectionMatrix(); },
     sunAt() {}, ground: groundOf, sea: -Infinity, edge: EDGE, lamps: [], lights: [], renderer, scene, camera, light, dim, all, stuff, finish,
-    render(open = 1) { renderer.info.reset(); sky.mesh.position.copy(camera.position); many.look(camera); finish.render(scene, camera, open); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },
-    dispose() { many.dispose(); shine.dispose(); pools.dispose(); for (const at of held) at.dispose(); sky.dispose(); env.dispose(); grain.value.dispose(); finish.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
+    render(open = 1) { renderer.info.reset(); sky.mesh.position.copy(camera.position); behind.set({ eye: camera.position, ratio: renderer.getPixelRatio(), drawn: 0.3 }); many.look(camera); finish.render(scene, camera, open); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },
+    dispose() { many.dispose(); shine.dispose(); pools.dispose(); for (const at of held) at.dispose(); sky.dispose(); outside.dispose(); behind.dispose(); env.dispose(); grain.value.dispose(); finish.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };
