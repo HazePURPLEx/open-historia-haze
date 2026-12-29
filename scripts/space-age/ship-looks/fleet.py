@@ -10,7 +10,7 @@ BLUE, WARM = (0.45, 0.72, 1.0), (1.0, 0.5, 0.18)
 # Of each: its length; how long the model was held to be when the numbers were read off it (`read`); `cut`: what lies behind this is no part of it; `turn`: how far it lies askew (degrees); its engines (x, y, z, radius: x right, y ahead,
 # z up, in metres of `read`); `band`: where it wears the colour of its side; `decks`: how much of its sides is lit; `near`, `far`: how many triangles; `bits`: how many small works; `masts`, `lamps`.
 SHIPS = {
-    # (Its Flagship and its Cruiser are built plate by plate: flagship.py, cruiser.py.)
+    # (Its Flagship and its Cruiser are built plate by plate, and so is the ship of the Kessari: flagship.py, cruiser.py, kessari.py.)
     # (The Raptor, as its fighters: jj's own can be bought, white.py.)
     "navy-fighter": dict(file="raptor", long=14, read=14, near=9000, far=1100, bits=0, decks=0, tower=99, band=[(-1.2, -0.7)], scale=1, light="blue", glow=1.2, engines=[(1.03, -3.42, -0.41, 0.36)], masts=[], lamps=[(4.6, -2, -0.5, "side")]),
     "navy-escort": dict(file="ne6", long=100, read=100, turn=-2.3, near=18000, far=2600, bits=260, bit=0.8, decks=0.35, tower=5, band=[(20, 22.4), (17.8, 19)], tone=0.2, scale=3, light="", engines=[(2.5, -49.6, -3.3, 1.9), (13.5, -35.2, -3.4, 1.25)], masts=[(1, -30, 5), (3, 10, 3)], lamps=[(18.5, -27, -3, "side"), (0, -22, 11, "red")]),
@@ -29,15 +29,18 @@ SHIPS = {
         "voidwing": dict(file="voidwing", long=90, turn=-90, glow=0.7, shines=(1, 0.05, 0.03), bright=0.03, tint=(0.8, 0.12, 0.06), engines=[(8.5, -2.5, -1.2, 1.1), (13.4, -2.5, -2.8, 1.3)]),
         "dreadwing": dict(file="dreadwing", long=130, turn=-90, tilt=-32, shines=(1, 0.05, 0.03), green=True, paint="thrum", smooth=True, tint=(0.8, 0.08, 0.06), engines=[]),
         "corvette": dict(file="corvette", long=60, paint="watch", rims=(0.045, 0.05, 0.055), lip=(1.5, 1.15), tint=(0.25, 1, 0.4), engines=[(0, -48.4, 2.6, 1.75), (0, -47.9, -1.9, 1.75), (8.9, None, 2.6, 1.7), (8.9, -47.9, -1.9, 1.75)]),
-        "sovereign": dict(file="sovereign", long=170, rims=(0.20, 0.10, 0.045), near=34000, tint=(1, 0.5, 0.14), paint="brass", engines=[(10.3, None, 1.3, 1.9), (4.7, None, -5.6, 1.9)]),
         "starfire": dict(file="starfire", paint="rust", long=110, near=34000, bright=0.05, tint=(1, 0.45, 0.15), engines=[(4.4, None, 5.2, 1.5), (17.5, None, 1.2, 1.9)]),
         "talon": dict(file="talon", long=60, smooth=True, tint=(1, 0.68, 0.25), paint="leaf", engines=[(6.2, None, -6.3, 1.3)]),
         "runeblade": dict(file="runeblade", long=90, shift=4, sign=True, tint=(0.33, 0.78, 1), paint="field", engines=[(3.5, None, 0, 1.6)]),
+        "glasswing": dict(file="glasswing", long=60, turn=-90, metal=0.05, metal_most=0.12, smooth=True, silk=2.6, paint="velune", tint=(1, 0.62, 0.22), engines=[]),
+        "leviathan": dict(file="leviathan", long=30, turn=-90, glow=2.6, paint="naiun", tint=(0.35, 0.75, 1), engines=[]),
         "exotic": dict(file="exotic", long=200, near=34000, tint=(0.6, 0.7, 1), engines=[]),
     }.items()},
 }
 # Each people's own three (graphics-check/COLOURS.md): of its darkest plates, of those a little lighter and of its lightest, each with how much lighter than usual a plate is to be that; and the one light it has.
 PEOPLES = {
+    "velune": ((0.135, 0.098, 0.145), (0.35, 0.29, 0.375), 0.10, (0.47, 0.41, 0.31), 0.5, (0.90, 0.40, 0.055)),
+    "naiun": ((0.011, 0.020, 0.052), (0.085, 0.058, 0.135), 2.2, (0.10, 0.24, 0.38), 6, (0.20, 0.62, 0.92)),
     "ennu": ((0.0042, 0.0048, 0.0056), (0.030, 0.034, 0.040), 2.4, (0.075, 0.084, 0.095), 8, (0.40, 0.68, 0.80)),
     "night": ((0.0075, 0.0085, 0.026), (0.07, 0.049, 0.187), 2.5, (0.42, 0.43, 0.52), 8, (0.35, 0.07, 1.0)),
     "ordin": ((0.022, 0.026, 0.030), (0.085, 0.10, 0.115), 2.2, (0.26, 0.29, 0.32), 6, (0.62, 0.80, 1.0)),
@@ -52,9 +55,6 @@ def painted_anew(how, c, lit, at):
     if how in PEOPLES:
         dark, mid, from_, pale, over, light = PEOPLES[how]; k = much / usual; hue = np.clip(full * 2.4 - 0.7, 0, 1); shine = np.maximum(lit * 1.4, hue * np.clip(most * 6 - 0.5, 0, 1))
         out = of(dark, np.clip(k, 0.35, 1.8)); out = mix(out, of(mid, np.clip(k / from_, 0.5, 1.6)), (k / from_ - 0.55) * 1.5); out = mix(out, of(pale, np.clip(k / over, 0.5, 1.5)), (k / over - 0.6) * 1.6); wide = wide_of(shine); out = mix(out, of(mid, np.clip(k / over, 0.45, 1.0)), wide); return mix(out, of(light, np.clip(most * 1.6, 0.15, 1.1)), np.clip(shine - (0.5 if S["lines"] else 0), 0, 1) * (1 - wide))
-    if how == "brass":  # (Its white plates are dark bronze, worn to sand where they are lightest; its gold is brass; of its blue only the deepest stays, as enamel.)
-        k = np.minimum(much / usual, 5); warm = np.clip((c[..., 0] - c[..., 2]) / (most + 1e-4) * 3 - 0.9, 0, 1); blue = np.clip((c[..., 2] - c[..., 0]) / (most + 1e-4) * 3 - 1.5, 0, 1); pale = np.clip(much * 9 - 0.2, 0, 1) * np.clip(1.25 - full * 2.4, 0, 1)
-        out = of((0.085, 0.045, 0.024), 0.35 + 0.65 * np.minimum(k, 2)); out = mix(out, of((0.17, 0.085, 0.040), np.clip(much / (np.percentile(much[pale > 0.5], 50) + 1e-4), 0.3, 1.5) ** 1.6), pale); out = mix(out, of((0.55, 0.38, 0.20), np.clip(much * 2, 0, 1)), pale * np.clip((much / (np.percentile(much[pale > 0.5], 90) + 1e-4) - 1) * 5, 0, 1)); out = mix(out, of((0.36, 0.195, 0.055), np.clip(much * 5, 0.25, 1)), warm); out = mix(out, of((0.018, 0.09, 0.21), np.clip(most * 3, 0.4, 1.3)), blue * np.clip((most / (np.percentile(most[blue > 0.5], 70) + 1e-4) - 0.8) * 4, 0, 1)); return mix(out, of((0.42, 0.115, 0.010), most), lit * 1.4)
     if how == "watch":  # (White stripes over its wings, and its plates on top in gunmetal.)
         x, y, z = abs(at[..., 0]), at[..., 1], at[..., 2]; t = y + 0.55 * x; bars = ((x > 5.2) & (((t > -9.4) & (t < -7.9)) | ((t > -7.4) & (t < -6.9)))).astype(float) * (1 - np.clip(lit * 3, 0, 1)); wear = np.clip(0.55 + much / usual * 0.35, 0.5, 1.05); return mix(c, of((0.62, 0.66, 0.68), wear), bars)
     if how == "leaf": violet = np.clip((np.minimum(c[..., 0], c[..., 2]) - c[..., 1]) / (most + 1e-4) * 5 - 0.3, 0, 1); k = much / usual; out = of((0.066, 0.036, 0.019), np.minimum(k, 2.4) ** 0.8); out = mix(out, of((0.052, 0.088, 0.024), np.minimum(k, 2) ** 0.7), violet); return mix(out, of((0.62, 0.40, 0.13), np.minimum(1, k * 0.045)), (k - 9) * 0.2 * (1 - violet))
@@ -114,7 +114,7 @@ if size:
     if S.get("shines"): most, least = c.max(-1), c.min(-1); w = np.clip((most - least) / (most + 1e-4) * 2.2 - 0.3, 0, 1) * ((c.argmax(-1) == 1) if S.get("green") else 1); c = c * (1 - w[..., None]) + np.array(S["shines"]) * (most * w)[..., None]
     if S.get("paint"): c = painted_anew(S["paint"], c, lit[..., 0], baked(t.nodes.new("ShaderNodeNewGeometry").outputs["Position"]))
     print("TONE", usual, np.round(np.percentile(c[grey > 0.002], [5, 50, 95]), 3)); colour = np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - 0.055); much = p.inputs["Emission Strength"].links[0].from_node.inputs[0].links[0].from_socket if S["light"] else 0.0
-    made_ = baked(joined(much, source("Roughness"), source("Metallic"))); made_[..., 2] = np.maximum(made_[..., 2], S.get("metal", 0.45)); ao = t.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 8; ao.inputs["Distance"].default_value = S["long"] * 0.03; shut = baked(ao.outputs["AO"])[..., 0]
+    made_ = baked(joined(much, source("Roughness"), source("Metallic"))); made_[..., 2] = np.clip(made_[..., 2], S.get("metal", 0.45), S.get("metal_most", 1)); ao = t.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 8; ao.inputs["Distance"].default_value = S["long"] * 0.03; shut = baked(ao.outputs["AO"])[..., 0]
     if S.get("lines"): made_[..., 0] = np.clip(made_[..., 0] - 0.3, 0, 1) * (1 - wide_of(np.maximum(lit[..., 0] * 1.4, made_[..., 0])))
     face = next(n for n in t.nodes if n.type == "NORMAL_MAP").inputs["Color"].links[0].from_node.outputs[0]; face = baked(face); three = (colour, made_, np.stack([face[..., 0], face[..., 1], shut], -1)); three = three if S["light"] else painted(*three); [save(name, a) for name, a in zip(("colour", "make", "face"), three)]; bpy.data.objects.remove(other)
 # --- Its shape, both halves, and what is put on it.
@@ -161,7 +161,7 @@ def put(name, hull, bits=None):
     if bits: v, n = np.concatenate([v, bits[0]]), np.concatenate([n, bits[1]]); a["tone"][h:] = np.round(bits[2][:, :3] ** (1 / 2.2) * 255); a["rough"][h:] = np.round(bits[2][:, 3] * 255)
     a["at"] = np.round(turned(v) / METRES / big * 32767); q = turned(n); a["n"] = np.round(q / (np.linalg.norm(q, axis=1)[:, None] + 1e-9) * 127); u, back = np.unique(a, return_inverse=True); table["parts"][name] = {"at": len(data), "points": len(u), "corners": len(back)}; data += u.tobytes() + back.reshape(-1).astype("<u4").tobytes(); print(name, len(u), len(back) // 3)
 put("near", near, bits); put("far", far); there = lambda x, y, z: [round(float(q) / METRES, 4) for q in (lambda a: (a[0], a[2], -a[1]))(place(x, y, z))]; sides = lambda x: (1, -1) if x else (1,)
-table["smooth"] = bool(S.get("smooth")); table["engines"] = [{"at": there(s * x, y - (0.1 * r if S.get("rims") else 0), z), "r": round(r * grow / METRES, 4), "tint": S.get("tint", BLUE)} for x, y, z, r in S["engines"] for s in sides(x)]; table["lamps"] = [{"at": there(s * x, y, z), "tint": {"red": (1, 0.16, 0.08), "white": (0.9, 0.95, 1), "side": (0.3, 1, 0.45) if s > 0 else (1, 0.16, 0.08)}[t]} for x, y, z, t in S["lamps"] for s in sides(x)]
+table["smooth"] = bool(S.get("smooth")); table.update({"silk": S["silk"]} if "silk" in S else {}); table["engines"] = [{"at": there(s * x, y - (0.1 * r if S.get("rims") else 0), z), "r": round(r * grow / METRES, 4), "tint": S.get("tint", BLUE)} for x, y, z, r in S["engines"] for s in sides(x)]; table["lamps"] = [{"at": there(s * x, y, z), "tint": {"red": (1, 0.16, 0.08), "white": (0.9, 0.95, 1), "side": (0.3, 1, 0.45) if s > 0 else (1, 0.16, 0.08)}[t]} for x, y, z, t in S["lamps"] for s in sides(x)]
 # (Where a gun can stand: how high it is above and below, along the middle and to the side; for battleKinds.js.)
 whole = BVHTree.FromPolygons(turned(near[0]).tolist(), np.arange(len(near[0])).reshape(-1, 3).tolist()); lo, hi = turned(near[0]).min(0) / METRES, turned(near[0]).max(0) / METRES; print("BOX", np.round(lo, 2), np.round(hi, 2))
 if "guns" in sys.argv:

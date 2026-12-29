@@ -11,6 +11,7 @@ import { jobSaid, jobsAt } from "../../../runtime/space/age/jobs.js";
 import { designOf } from "../../../runtime/space/age/design.js";
 import { flownShip, OWN_DESIGN } from "../../../runtime/space/age/pilot.js";
 import { onDutyAt } from "../../../runtime/space/age/onDuty.js";
+import { shipWithHim } from "../../../runtime/space/age/shipStays.js";
 import { searchedOn } from "../../../runtime/space/age/police.js";
 import { folkAboard, saysAboard } from "../../../runtime/space/age/stationFolk.js";
 import { doesAt, stationBy } from "../../../runtime/space/age/stations.js";
@@ -87,7 +88,7 @@ export default function StationWalk({ station: id, said, go, map, bars, onFly, o
     (async () => {
       const now = today(), its = stationBy(now.world, id, now.date); if (!its) { latest.current.onEnd(); return; } await breath(); if (gone) return;
       const mark = landingsOn(now.world, its.place, now.date).find(({ key }) => key === id), made = await placeToFly({ place: its.place, bars: latest.current.bars(its.place), marks: [mark], towns: its.place === "earth" ? await townsOf() : [] }); if (gone) return;
-      const ship = himOn(now.world, now.date)?.at === id ? flownShip(now.world) : null, craft = ship && (ship.kind === OWN_DESIGN ? craftOfDesign(designOf(now.world), now.world) : craftOf(ship.kind)), can = doesAt(now.world, id, now.date); await foundReady([ship?.kind]); if (gone) return;
+      const ship = himOn(now.world, now.date)?.at === id && shipWithHim(now.world, now.date) ? flownShip(now.world) : null, craft = ship && (ship.kind === OWN_DESIGN ? craftOfDesign(designOf(now.world), now.world) : craftOf(ship.kind)), can = doesAt(now.world, id, now.date); await foundReady([ship?.kind]); if (gone) return;
       const beyond = createBeyond({ place: made, mark }); await breath(); if (gone) { beyond.dispose(); return; }
       const it = aboard.current = createAboard({ canvas: canvas.current, size: its.size, look: its.look, does: can, craft, beyond, folk: (n) => (n < 0 ? folkAboard({ ...its, id: `${id}/dock` }, now.date, []) : folkAboard(its, now.date, it.streets[n], n)), board: boardRows(now.world, id, now.date), police: searchedOn(now.world, id, now.date), duty: onDutyAt(now.world, its, now.date), looks: (one) => (one.race ? lookOfRace(one.race, one, import.meta.env?.BASE_URL || "/") : newcomer(one.drawn, one.name, { age: one.age })), base: MAKER_BASE, calm });
       size(); it.into("harbour"); it.step(0); it.draw(); await Promise.race([it.filled, wait(6000)]).catch((error) => console.warn("[station] the people could not be fetched", error)); if (gone) return;

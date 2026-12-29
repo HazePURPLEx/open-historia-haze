@@ -23,11 +23,14 @@ export const OWNERS = Object.freeze({
   oressa: "naiun",
   othraun: "naiun",
   envoy: "naiun",
+  leviathan: "naiun",
   watcher: "ouranth",
   captain: "orrukai",
   "the-ennu": "ennu",
   void: "ennu",
+  saucer: "ennu",
   seraphel: "velune",
+  glasswing: "velune",
   thaleira: "green",
   talon: "green",
   nyvaren: "violet",
@@ -79,7 +82,7 @@ const FOLK = Object.freeze({
 const STATIONS = Object.freeze({ "celestial-ring": Object.freeze({ name: "Celestial Ring", size: "wheel", look: "pearl", people: 1800 }), bazaar: Object.freeze({ name: "The Bazaar of Ozhara", size: "wheel", look: "bronze", people: 1900 }) });
 
 // Their ships, by their names in Game/Space/ships/fleetShips.js, and which kind of a battle (battleKinds.js) each is.
-const SHIPS = Object.freeze({ golden: "cruiser", shadow: "cruiser", demon: "escort", sovereign: "cruiser", void: "cruiser", talon: "cruiser", dragon: "cruiser", patrol: "cruiser", dreadwing: "cruiser" });
+const SHIPS = Object.freeze({ golden: "cruiser", shadow: "cruiser", demon: "escort", sovereign: "cruiser", void: "cruiser", talon: "cruiser", dragon: "cruiser", patrol: "cruiser", dreadwing: "cruiser", glasswing: "cruiser", leviathan: "fighter", saucer: "escort" });
 
 const theirs = (id, rows) => Object.keys(rows).filter((key) => OWNERS[key] === id);
 /** Who speaks for a people, or null where nobody is made yet. */

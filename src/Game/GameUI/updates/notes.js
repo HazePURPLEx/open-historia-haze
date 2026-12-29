@@ -92,6 +92,60 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // Flying without the practice drones of its first test (Game/Space/fly/flight.js).
+  {
+    id: "2027-01-quiet-space",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The Earth by night, and quiet space",
+      items: [
+        "The Earth's night side is lit by its towns as they really are: from your ship you see the coasts and countries by their lights, with faint land, sea and clouds under them and a thin line of air round the edge. On the map of space its dark side is lit the same way.",
+        "The practice drones that always flew about your ship are gone. When something comes at you now, it is real.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // What the player's own powers do up there (runtime/powerSpace.js, space/age/teleport.js).
+  {
+    id: "2027-01-fate-powers-in-space",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [
+      {
+        title: "Your powers work in space",
+        items: [
+          "With Teleportation, press Teleport there on the card of any world you have stood on, or Teleport home. Your ship stays where it is.",
+          "Mend heals anybody hurt in your crew, and with New Face any station lets you in while you go by another identity.",
+          "Kinetic Engine makes you a pilot and gunner aboard your own ship, and Master Roboticist an engineer.",
+          "Past Lives makes fleets fight better beside you, Fortune Thread brings luck in battles and with police, and Magnetism makes a people think better of you once you visit.",
+          "Any power can do one of these: pick What it does in space on its page. In a game you have begun already, Kinetic Engine, Past Lives, Fortune Thread and Magnetism need that pick.",
+          "What holds them back is on the Rules & AI page, under Fate powers in space. You can change or delete any of these limits.",
+        ],
+      },
+    ],
+  },
+  // Every superweapon seen at its work (docs/integration/space-weapons/README.md, "Seen at work").
+  {
+    id: "2026-12-weapons-at-work",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Superweapons that fly, and tower over you",
+      items: [
+        "Press a superweapon or its name on the map of space, then press where it should go. It flies there while you watch, and does its work. The Flare Hook and the Listening Dark can stand by a world too.",
+        "Fly your own ship to where one stands: they are kilometres long, with streets of lit windows, and your ship is a speck beside them.",
+        "The Sunderer is a new ship, a dark dreadnought with white blades and blue light, like your own. Its bow slides apart and the beam comes out between the halves.",
+        "Gun towers stand along the Rookery and the Errant Moon.",
+        "Be there when a Sunderer fires. It draws light in from all round, goes dark for a moment, and fires. A wave of dust runs round the planet, the ground cracks open, and the planet bursts in front of you. The view draws back so you see all of it come apart, and returns to your ship at once if you fly on.",
+        "The Core Thief is built anew: an armoured ring over three kilometres across, with six great arms. Fly to a world it works on and see molten rock pulled up through its middle while the ground round it splits.",
+        "Six more are built anew, plate by plate: the Black Seed holds a real black hole in the middle of three hoops, a rope of the star's own fire runs through the Flare Hook, and the Comet Rain's comets have huge engines and long bright tails.",
+        "The Falling Legion lets go hundreds of pods that burn as they fall, the Long Stone is a mountain in a cage of armour that leaves a crater of glowing cracks, and what the Listening Dark hears runs over its dish in rings of light.",
+        "Every superweapon's card has a button, See it at work. See it happen shows a strike again on the card of the region or star it hit.",
+        "The Falling Legion can now end the wars against the Taliban, Boko Haram and others like them, the day it lands.",
+      ],
+    }],
+  },
   // The machines of a colony (Game/Space/walk/machines.js, walkers.js).
   {
     id: "2027-01-colony-machines",
@@ -135,7 +189,10 @@ const NEW_UPDATES = [
         "Your Cruisers look like the Orionis now: white armour with orange marks over dark metal, a tower with lit decks, docks at the sides and five great engines. Everything on them is really there, so they stay sharp from close by.",
         "Your Flagships are their big sister, 315 metres long: a great gun in white rings out of the bow, a hull of its own on either side with a landing deck in it, and a tower lit from top to bottom.",
         "Both carry white gun turrets that turn towards whatever they shoot at.",
-        "You see them on the maps, in the ship designer and in battles.",
+        "Your Freighters carry real containers now, five bays of them between white frames.",
+        "Your Arks have a garden along their back, with homes, trees and a stream under white ribs, and boats at their sides.",
+        "Your Builders have two long crane arms, round tanks and a great dish.",
+        "You see them all on the maps and in the ship designer, and the warships in battles.",
       ],
       button: "To the stars",
     }],
@@ -150,7 +207,7 @@ const NEW_UPDATES = [
       items: [
         "By day the ground throws sunlight back up, so you can see the faces of people who stand in the shade, on every world you walk on.",
         "The landing field is lit from mast to mast at night.",
-        "Walls are cast from the ground they stand on, in the same few colours everywhere: white and grey plates, small orange marks, thin blue light.",
+        "Walls are cast from the ground they stand on, with white and grey plates, small orange marks and thin blue light. Your cities have the same colours from above, with cargo, rovers and trees between the houses.",
         "Hedges have leaves, no two plants by a door are alike, and windows mirror the houses across the street.",
         "Factories, water works, power plants, laboratories and garrisons have gates, pipes, cranes, lamps and yards with rovers and cargo.",
         "Farms grow real wheat and vegetables you can walk between, and the shipyard has a hull on its slip inside scaffolds.",
@@ -164,14 +221,14 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-29",
     banners: [{
-      title: "The peoples of the galaxy live their own lives",
+      title: "The Liss and the Hurn live their own lives",
       items: [
-        "The Liss, the Hurn, the Kessari, the green Liss and the Ordin farm, mine, trade with each other, sign treaties and go to war, whether or not you do anything about it.",
+        "They farm, mine and make fuel, trade with each other, sign treaties and go to war, whether or not you do anything about it.",
         "Their pages show what they have in store and what it costs there, how many warships they have, and what they think of each other, with every reason.",
         "Who holds which region of the galaxy is on the map in their colours, once you have met them.",
-        "A war is announced a year ahead. You see its fleets set off, the star they fight over and the day they fight, and hear who won and what each side lost. The Thrum and the Ordin fight at their front without an end.",
+        "A war is announced a year ahead. You see its fleets set off, the star they fight over and the day they fight, and hear who won and what each side lost.",
         "Be at that star in a ship of your own before the day, and fight beside whichever side you like. Both remember it.",
-        "What the Liss ask for a trade follows their own prices. Send any of them what it lacks, or speak between two of them for a treaty or for peace.",
+        "What the Liss ask for a trade follows their own prices. Send either people what it lacks, or speak between them for a treaty or for peace.",
       ],
     }],
   },
