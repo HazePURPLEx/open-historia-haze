@@ -1,5 +1,5 @@
 /*! Open Historia — sketch of a superweapon: the Scythe © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A curved blade 220 km long out of one heavy hull, its lower edge white hot. It flies along x and cuts as it goes. Frame in km, y up.
+// A curved blade 210 km long out of one heavy hull, its lower edge white hot. It flies along x and cuts as it goes. Frame in km, y up.
 import * as THREE from "three";
 import { sameDice } from "../../../src/runtime/space/age/galaxyShape.js";
 import { nozzle } from "../../../src/Game/Space/weapons/look/nozzle.js";

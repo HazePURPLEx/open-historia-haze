@@ -13,7 +13,7 @@ Branch `worlds/superweapon-looks`, from `claude/project-thread-smw9wf` (`3d3bfc1
 | The Storm Crown | `storm.js` | 150 km across | winds a world's weather into one storm |
 | The Knell | `knell.js` | 200 km high | shakes the ground of a world until it rolls |
 | The Maw | `maw.js` | 190 km long, its mouth 16 | eats moons, rings and fleets, and builds from them |
-| The Scythe | `scythe.js` | 220 km long | cuts a burning trench across a continent |
+| The Scythe | `scythe.js` | 210 km long | cuts a burning trench across a continent |
 | The Grasp | `grasp.js` | 320 km across, round a moon of 190 | crushes a moon or carries it off |
 | The Hush | `hush.js` | 120 km across | puts out every light and engine under it |
 
