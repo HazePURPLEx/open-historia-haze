@@ -36,10 +36,13 @@ export const createAfoot = ({ walk, city, place, people = [], made = [], looks =
     const rows = [...folk.filter(({ spot }) => spot?.at === "street"), ...folk.filter(({ spot }) => spot?.at === "park")], one = rows.find((row) => sees(row, by(row))) || rows[0] || folk[0]; if (one) { const to = by(one); return { ...to, turn: Math.atan2(one.x - to.x, to.z - one.z) }; }
     const from = air.domes.find((dome) => dome.air > 0.9) || beforeIt(plotMiddle(city.plots[0]?.at ?? 0)); return { ...roomBy((x, z) => !taken(x, z) && under(x, z), from.x, from.z), turn: 0 };
   })();
+  const rover = outdoors?.rover;
   const bodies = createPeople({ scene: walk.town, base, city, air, solid, looks, toSun: walk.all.toSun, airy: walk.all.airy }), locks = createLocks(city, begins), barred = { ...(outdoors?.solid || solid), clear: (x, z, ...how) => { const to = (outdoors?.solid || solid).clear(x, z, ...how); if (!walker) return to;
     // (Nobody is walked through. Whoever lies there is stepped over.)
     for (const one of bodies.all) { const dx = to.x - one.x, dz = to.z - one.z, far = Math.hypot(dx, dz); if (one.health > 0 && !one.awaits && far < ROOM && far > 1e-4 && Math.hypot(walker.me.x - one.x, walker.me.z - one.z) > far) { to.x = one.x + (dx / far) * ROOM; to.z = one.z + (dz / far) * ROOM; } }
+    if (rover) Object.assign(to, rover.clear(to, how[0]));
     return air.stopped(walker.me, to.x, to.z); } }; let walker = null; walker = createWalker({ ...begins, solid: barred, air: locks ? locks.air : null, ground, sea, edge, gravity: pullAt(place) });
+  if (rover) walker = rover.controls(walker);
   const keepers = walk.shops?.length ? createKeepers({ shops: walk.shops, scene: walk.town, base, city, toSun: walk.all.toSun, airy: walk.all.airy }) : null;
   // What stops a shot: the houses and what stands between them, not the glass (arms/glass.js) and not the ground.
   const solids = []; walk.town.traverse((mesh) => { if (mesh.isMesh && mesh.castShadow && !mesh.isInstancedMesh && mesh.geometry.attributes.stuff) solids.push(mesh); }); walk.camera.near = 0.1;
@@ -52,7 +55,7 @@ export const createAfoot = ({ walk, city, place, people = [], made = [], looks =
     if (brings) return; const next = coming.find((row) => !folk.some((one) => one.name === row.name)); if (!next) return; coming = coming.filter((row) => row !== next); brings = true; folk.push(next); void bodies.fill([next], () => { waits = true; }, { awaits: true }).catch((error) => { console.warn("[walk] somebody could not be fetched", error); folk.splice(folk.indexOf(next), 1); }).then(() => { brings = false; });
   };
   return {
-    walk, walker, town, folk, fight, air, locks, sounds, bodies,
+    rover, walk, walker, town, folk, fight, air, locks, sounds, bodies,
     /** It is another hour: the light of it, where the sun isn't somebody else's. */
     light(now) { if (!outdoors) town.night.at(now); },
     /** Others are about now: `next` is everybodyNow's, for this hour. Those who stay do, and nobody goes or comes before his eyes. */
@@ -60,7 +63,7 @@ export const createAfoot = ({ walk, city, place, people = [], made = [], looks =
     /** Those who are about, one after the other; `each(one)` as somebody comes. */
     fill: (each = () => {}) => bodies.fill(folk, each),
     /** Whom he could talk to, and who says something as he goes by. Nobody who runs for their life. */
-    see() { if (talks) return { near: null, passes: null }; const it = town.see(walker.me), good = (one) => (one?.body && one.body.health > 0 && !one.body.awaits && !one.body.afraid ? one : null); return { near: good(it.near), passes: good(it.passes) }; },
+    see() { if (talks || rover?.offers(walker.me)) return { near: null, passes: null }; const it = town.see(walker.me), good = (one) => (one?.body && one.body.health > 0 && !one.body.awaits && !one.body.afraid ? one : null); return { near: good(it.near), passes: good(it.passes) }; },
     /** He talks to one of them, or to nobody any more. */
     talk(one) { if (talks?.body) talks.body.talks = null; talks = one; if (!one) return; town.stepUp(walker.me, one); if (one.body) one.body.talks = walker.me; }, get talks() { return talks; },
     /** Where there was no air left for him: he comes to where there is some, as well as he was. */
@@ -72,6 +75,7 @@ export const createAfoot = ({ walk, city, place, people = [], made = [], looks =
       const { me } = walker, { camera } = walk; if (going.length || coming.length || waits) change(); if (locks) walk.dressed(locks, locks.step(dt, me)); sees += ((talks ? TALKS : SEES) - sees) * (1 - Math.exp(-dt * 5));
       for (const one of folk) if (one.body) { one.x = one.body.x; one.z = one.body.z; }
       if (talks) { town.face(dt, me, talks); held = {}; } fight.step(dt, held, { fov: sees, tall }); if (!fight.gun) { camera.fov = sees; if (calm) { camera.position.y = me.y + EYE; camera.updateMatrixWorld(); } camera.updateProjectionMatrix(); }
+      rover?.camera();
       keepers?.step(dt, me, camera); if (!calm) walk.all.seconds.value += dt; town.follow(me); shots += 1; walk.follow(me.x, me.z, shots % (full ? 2 : 4) === 0);
     },
     /** And its picture. */ draw() { walk.render(outdoors ? 1 : town.night.eye); },

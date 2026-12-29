@@ -1,0 +1,26 @@
+.oh-walk-said:has(.oh-rover-keys) {
+  background: rgba(15, 19, 24, .7);
+  color: #d3d8dc;
+  font-size: .9rem;
+  font-weight: 400;
+  left: 1rem;
+  max-width: calc(100% - 2rem);
+  line-height: 1.9;
+  padding: .3rem .9rem;
+  top: 1rem;
+  transform: none;
+}
+.oh-rover-keys kbd:not(:first-child) { margin-left: .5rem; }
+.oh-rover-enter kbd { color: var(--gold); }
+.oh-walk:has(.oh-rover-keys) :is(.oh-walk-keys, .oh-walk-arms, .oh-walk-how) { display: none; }
+@media (max-width: 70rem) {
+  .oh-walk-said:has(.oh-rover-keys) {
+    bottom: 1rem;
+    left: 50%;
+    text-align: center;
+    top: auto;
+    transform: translateX(-50%);
+    width: max-content;
+  }
+}
+.oh-rover-keys [aria-disabled="true"] { opacity: .55; }
