@@ -90,10 +90,10 @@ const LEAF = [[0.62, 0.66, 0.66], [0.74, 0.7, 0.52], [0.5, 0.6, 0.6], [0.86, 0.7
 export const furnish = (city, trees, soil) => { const work = makeFurnished(city, trees, soil); let now; do now = work.next(); while (!now.done); return now.value; };
 /** The same, a house at a time. */
 export const makeFurnished = function* (city, trees = [], soil = null) {
-  const parts = [], things = [], lamps = [], meets = [], domed = new Set(city.domes.map((one) => one.at));
+  const parts = [], things = [], lamps = [], meets = [], paths = {}, unders = [], domed = new Set(city.domes.map((one) => one.at));
   for (const { at, what } of city.plots) {
     if (what === "port") { const b = builder(), mid = plotMiddle(at), more = dressPad(b, mid, at, { door, onWall, plant: (x, y, z, r) => trees.push({ x, y, z, r, bush: true, hue: leafOf(x, z) }) }); lamps.push(...more.lamps); parts.push({ at, ...mid, shape: b.done() }); things.push({ at, ...mid, rows: more.rows }); yield; continue; }
-    if (WORKING.includes(what)) { const b = builder(), f = builder(), mid = plotMiddle(at), more = dressQuarter(what, { b, f, ...mid, at, door, onWall, clays: claysOf(soil), grown: city.grown }); lamps.push(...more.lamps); parts.push({ at, ...mid, shape: b.done() }, { at, ...mid, shape: f.done(), fine: FINE }); things.push({ at, ...mid, rows: more.rows }); yield; continue; }
+    if (WORKING.includes(what)) { const b = builder(), f = builder(), mid = plotMiddle(at), more = dressQuarter(what, { b, f, ...mid, at, door, onWall, clays: claysOf(soil), grown: city.grown }); lamps.push(...more.lamps); parts.push({ at, ...mid, shape: b.done() }, { at, ...mid, shape: f.done(), fine: FINE }); things.push({ at, ...mid, rows: more.rows }); if (more.paths.length) paths[at] = more.paths; unders.push(...more.unders); yield; continue; }
     if (what !== "homes" || at === city.night || at === city.garden || city.estates.includes(at)) continue; const mid = plotMiddle(at), own = city.homes.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS * 0.75), low = own.filter((one) => one.kind === "low"), office = city.offices.some((one) => one.at === at), near = trees.filter((one) => one.y < 1 && Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS); if (!low.length) continue;
     const b = builder(), rows = [], away = (one, x, z) => Math.hypot(Math.max(0, Math.abs(x - one.x) - one.w), Math.max(0, Math.abs(z - one.z) - one.d)), free = (x, z, r) => near.every((one) => Math.hypot(one.x - x, one.z - z) > r + (one.bush ? one.r : 0.9)) && Math.hypot(x - mid.x, z - mid.z) < ACROSS * 0.76 - r;
     // (Room to pass: a metre and a half between what stands before one house and the next.)
@@ -114,5 +114,5 @@ export const makeFurnished = function* (city, trees = [], soil = null) {
     for (const { at: [x, , z], turn } of rows.filter((one) => one.name === "cases")) twoCases(b, b, x, z, -turn, 0, hash(Math.round(x), Math.round(z), 98));
     parts.push({ at, ...mid, shape: b.done() }); things.push({ at, ...mid, rows: rows.filter((one) => one.name !== "cases") });
   }
-  return { parts, things, lamps, meets };
+  return { parts, things, lamps, meets, paths, unders };
 };
