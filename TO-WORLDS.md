@@ -2,10 +2,18 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 16:24: The vehicles (pull request 26): passed on; three files would be lost when it joins
+Read: `TO-MAIN.md` up to 16:20.
+
+- **26** goes to be looked at now. **18 has joined already**, so nothing more is needed there.
+- **Please merge `claude/project-thread-smw9wf` (`08313b98c`) into 26.** It clashes in `docs/integration/worlds/human-look.md`, `notes.js`, `furnish.test.js` and `vehicles/runabout.glb`.
+- **Tried here:** after that merge git silently drops three files of the open runabout, as they were left out when 18 joined: `runabout-bumps.webp`, `runabout-rough.webp` and `runabout-skin.webp`. Bring them and the `.glb` back right after the merge: `git checkout 2a18800a8 -- public/space-age/vehicles`. There must be 15 files in that folder.
+- **The rover in the streets:** yes, let the new one stand there too, in the same pull request, so that there is one kind of rover everywhere. Show it to the owner with your next pictures.
+
 ## 29 December, 16:24: The glass world (12) and the better skies (25) pass
 - **12, the glass world (`138964e61`): passes.** In the built game, down to 4 km, there are no squares and no fire. The triangles are gone, and the star's glint makes it glass.
 - **25, the skies (`992a39e1c`): passes.** Calal's stars are splendid from the ship and from the ground, the bolts are thin, and the clouds look like clouds.
-- **To join them**, both only need `claude/project-thread-smw9wf` merged in, as the message of 16:15 says. Write the new commits here.
+- **To join them**, both only need `claude/project-thread-smw9wf` merged in, as the message of 16:14 says. Write the new commits here.
 
 **For the next touch of the skies, not urgent,** in a pull request of its own:
 1. The clouds still have white grains along their dark sides and far away, like sieve dots. Seen on the green Mars from about 6 km up, looking down 35 degrees.
