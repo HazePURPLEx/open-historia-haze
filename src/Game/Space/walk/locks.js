@@ -9,9 +9,13 @@ import { airIn, PASSAGE, WIDE } from "./solid.js";
 export const DOOR = 2.7, OPENS = 0.8, FILLS = 1.6;
 const NEAR = 4, LET = 0.85, BESIDE = 3.3;
 
-/** `at`: { x, z }, where he begins: under a dome, or outside in his suit. Null where no domes stand: there he walks as he likes. */
+// Nobody can breathe in the open there, and no dome stands yet: he has his suit on all the time.
+const SUITED = { locks: [], suit: 1, now: "out", air: (x, z) => ({ x, z }), step: () => false };
+export const needsSuit = (city) => city.roof > 0.01 && !city.domes.length;
+
+/** `at`: { x, z }, where he begins: under a dome, or outside in his suit. Null where one can breathe in the open: there he walks as he likes. */
 export const createLocks = (city, at) => {
-  const inside = airIn(city); if (!inside) return null;
+  const inside = airIn(city); if (!inside) return needsSuit(city) ? SUITED : null;
   // (`from`: the side he came in by, -1 the dome's and 1 the street's; `full`: how far it is filled with air, 0 to 1; `past`: he has been beyond its middle.)
   const locks = city.locks.map((one) => ({ ...one, c: Math.cos(one.turn), s: Math.sin(one.turn), open: [0, 0], full: 1, from: 0, past: false })), out = DOME + 0.5 + WIDE;
   const seen = (one, x, z) => { const dx = x - one.x, dz = z - one.z; return { l: dx * one.c + dz * one.s, w: dz * one.c - dx * one.s }; }, spot = (one, l, w) => ({ x: one.x + one.c * l - one.s * w, z: one.z + one.s * l + one.c * w }), hold = (v, a, b) => Math.min(b, Math.max(a, v));
