@@ -2,10 +2,10 @@
 // One family: white and grey plates over dark cloth, small orange marks, thin blue light. One shape for everybody (public/space-age/suits/, made by scripts/space-age/suits), laid over the scene maker's
 // people on their own bones, so whoever wears it walks, talks and looks about as they always do, and their own face is behind the glass. `suited(row, base, how)` is a look for arms/people.js.
 // `how`: { role: "worker" | "pilot" | "guard", dust: the colour of the ground there, worn: how much of it lies on them, 0 to 1 }.
-import { BufferAttribute, BufferGeometry, Color, DoubleSide, FrontSide, LatheGeometry, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, NoColorSpace, Quaternion, SkinnedMesh, SphereGeometry, SRGBColorSpace, TextureLoader, Vector2, Vector3 } from "three";
-import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { BufferAttribute, BufferGeometry, DoubleSide, InstancedMesh, LatheGeometry, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, Quaternion, SkinnedMesh, SphereGeometry, Vector2, Vector3 } from "three";
 import { skinned } from "../../../SceneMaker/js/people/skeleton.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
+import { shaped, stuffOf } from "./shaped.js";
 
 /** The one build everybody has in a suit (it is made round these two), and how much higher they stand on its soles. */
 export const SHAPE = Object.freeze({ him: { height: 183, weight: 0, muscle: 0.1 }, her: { height: 173, weight: 0, muscle: 0.1 } }), SOLE = 0.03;
@@ -15,15 +15,7 @@ export const ROLES = Object.freeze({
   pilot: { without: ["thigh", "shin", "belt-things", "mast", "tank"], plate: "#c2c7cb", mark: "#ffffff", glass: 0.16 },
   guard: { without: ["mast"], plate: "#878d94", mark: "#ffffff", glass: 0.55 },
 });
-const HEAD = new Vector3(0, 1.764, 0.03), BOWL = new Vector3(0.158, 0.186, 0.182), CORE = "spine02";
-
-let held = null, used = 0;
-const fetched = (base) => {
-  used += 1; if (held) return held; const at = `${base}space-age/suits/`, pictures = new TextureLoader(), open = (name, space) => pictures.loadAsync(`${at}suit-${name}.webp`).then((t) => { t.colorSpace = space; t.anisotropy = 8; return t; });
-  held = Promise.all([new GLTFLoader().loadAsync(`${at}suit.glb`), open("skin", SRGBColorSpace), open("bumps", NoColorSpace), open("rough", NoColorSpace)]).then(([{ scene }, skin, bumps, rough]) => { let mesh = null; scene.traverse((one) => { if (one.isMesh) mesh = one; }); return { shape: mesh.geometry, ...mesh.userData, skin, bumps, rough }; });
-  held.catch(() => { held = null; }); return held;
-};
-const givenUp = () => { used -= 1; if (used > 0 || !held) return; const it = held; held = null; it.then(({ shape, skin, bumps, rough }) => { shape.dispose(); for (const one of [skin, bumps, rough]) one.dispose(); }).catch(() => {}); };
+const HEAD = new Vector3(0, 1.764, 0.03), BOWL = new Vector3(0.158, 0.186, 0.182), CORE = "spine02", FILE = "suits/suit";
 
 // The suit is made round his body. On hers each piece goes where the same bone of hers is, as long and as wide as it is there.
 const fitted = (shape, joints, bones, figure) => {
@@ -46,32 +38,19 @@ const fitted = (shape, joints, bones, figure) => {
 // How far off his own places the helmet of whoever wears it is.
 const moved = (joints, figure) => { const k = figure.data.meta.bones.indexOf("neck01") * 6, J = figure.joints; return new Vector3(0, J[k + 1] - joints.neck01[1], J[k + 2] - joints.neck01[2]); };
 
-const cloth = ({ skin, bumps, rough }, { plate, mark }, { dust, worn }) => {
-  const m = new MeshStandardMaterial({ map: skin, normalMap: bumps, roughnessMap: rough, metalnessMap: rough, aoMap: rough, metalness: 1, roughness: 1, side: FrontSide }); m.normalScale = new Vector2(1, 1);
-  m.onBeforeCompile = (s) => {
-    skinned(s); Object.assign(s.uniforms, { plate: { value: new Color(plate) }, mark: { value: new Color(mark) }, dust: { value: new Color(dust) }, worn: { value: worn } });
-    s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 _coat; varying vec2 vCoat;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvCoat = _coat.xy;");
-    s.fragmentShader = s.fragmentShader.replace("void main() {", "uniform vec3 plate, mark, dust; uniform float worn; varying vec2 vCoat; float dusty = 0.;\nvoid main() {")
-      .replace("#include <map_fragment>", "{ vec4 it = texture2D(map, vMapUv); diffuseColor.rgb = it.rgb * mix(vec3(1.), plate, vCoat.x) * mix(vec3(1.), mark, vCoat.y); float low = texture2D(normalMap, vMapUv).z; dusty = low < .5 ? clamp(low * 2.7 * worn, 0., 1.) : 0.; diffuseColor.rgb = mix(diffuseColor.rgb, dust * (.75 + .5 * dot(it.rgb, vec3(.333))), dusty * .72); }")
-      .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .95, dusty);").replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - dusty;")
-      .replace("#include <normal_fragment_maps>", "vec3 bump = texture2D(normalMap, vNormalMapUv).xyz; float lit_ = smoothstep(.5, .56, bump.z); bump.xy = bump.xy * 2. - 1.; bump.z = sqrt(max(.02, 1. - dot(bump.xy, bump.xy))); normal = normalize(tbn * bump);")
-      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += texture2D(map, vMapUv).rgb * lit_ * 1.5;");
-  };
-  m.customProgramCacheKey = () => "suit"; return m;
-};
 const rest = new Matrix4(), laid = (person, geometry, material, shadow = true) => { const one = new SkinnedMesh(geometry, material); one.bind(person.skeleton, rest); one.frustumCulled = false; one.castShadow = shadow; one.receiveShadow = true; return one; };
 const onBone = (g, bone) => { const many = g.attributes.position.count, at = new Uint8Array(many * 4), w = new Uint8Array(many * 4); for (let k = 0; k < many; k += 1) { at[k * 4] = bone; w[k * 4] = 255; } g.setAttribute("skinIndex", new BufferAttribute(at, 4)); g.setAttribute("skinWeight", new BufferAttribute(w, 4, true)); return g; };
 const bent = (m, key) => { const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { skinned(s); was?.call(m, s, r); }; m.customProgramCacheKey = () => `suit-${key}`; return m; };
 
 // The glass: clear, with the light of the sky on it, and darker towards its edge.
-const glass = (person, off, bone, much) => {
-  const g = new SphereGeometry(1, 48, 32, Math.PI / 2 - 1.45, 2.9, Math.PI / 2 - 0.70, 1.5); g.rotateY(-Math.PI / 2); g.scale(BOWL.x + 0.005, BOWL.y + 0.005, BOWL.z + 0.005); g.translate(HEAD.x, HEAD.y + off.y, HEAD.z + off.z); g.computeVertexNormals();
-  const m = bent(new MeshPhysicalMaterial({ color: "#20262b", roughness: 0.04, metalness: 0, transparent: true, opacity: much, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.7 }), "glass"), was = m.onBeforeCompile;
-  m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "{ float f = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.); float shine = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); diffuseColor.a = clamp(opacity + f * .55 + shine * .5, 0., 1.); }\n#include <opaque_fragment>"); };
-  const one = laid(person, onBone(g, bone), m, false); one.renderOrder = 20; one.receiveShadow = false; return one;
+const pane = (off) => { const g = new SphereGeometry(1, 48, 32, Math.PI / 2 - 1.45, 2.9, Math.PI / 2 - 0.70, 1.5); g.rotateY(-Math.PI / 2); g.scale(BOWL.x + 0.005, BOWL.y + 0.005, BOWL.z + 0.005); g.translate(HEAD.x, HEAD.y + off.y, HEAD.z + off.z); g.computeVertexNormals(); return g; };
+const paneStuff = (much, worn = false) => {
+  const made = new MeshPhysicalMaterial({ color: "#20262b", roughness: 0.04, metalness: 0, transparent: true, opacity: much, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.7 }), m = worn ? bent(made, "glass") : made, was = m.onBeforeCompile;
+  m.onBeforeCompile = (s, r) => { was?.call(m, s, r); s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "{ float f = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.); float shine = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); diffuseColor.a = clamp(opacity + f * .55 + shine * .5, 0., 1.); }\n#include <opaque_fragment>"); }; if (!worn) m.customProgramCacheKey = () => "suit-pane"; return m;
 };
 // What closes the suit round the neck, below the glass.
-const collar = (person, off, bone) => { const g = new LatheGeometry([[0.132, 0.012], [0.118, 0.006], [0.100, 0.012], [0.084, 0.022], [0.070, 0.026], [0.050, 0.010]].map(([r, y]) => new Vector2(r, y)), 40); g.rotateX(0.262); g.translate(0, 1.592 + off.y, 0.012 + off.z); return laid(person, onBone(g, bone), bent(new MeshStandardMaterial({ color: "#24272b", roughness: 0.95, side: DoubleSide }), "collar"), false); };
+const DARK = { color: "#24272b", roughness: 0.95, side: DoubleSide };
+const collar = (off) => { const g = new LatheGeometry([[0.132, 0.012], [0.118, 0.006], [0.100, 0.012], [0.084, 0.022], [0.070, 0.026], [0.050, 0.010]].map(([r, y]) => new Vector2(r, y)), 40); g.rotateX(0.262); g.translate(0, 1.592 + off.y, 0.012 + off.z); return g; };
 // A soft cap with what he hears by; it goes with the head, and hides whatever hair there is.
 const cap = (person) => {
   const from = person.whole?.mesh || person.head, g = new BufferGeometry(); for (const k of ["position", "normal", "skinIndex", "skinWeight"]) g.setAttribute(k, from.geometry.attributes[k]); g.setIndex(from.geometry.index);
@@ -88,17 +67,46 @@ const heard = (person, eye) => {
   for (const s of [-1, 1]) { const g = new SphereGeometry(1, 20, 14); g.scale(0.017, 0.030, 0.027); g.translate(s * (side + 0.010), eye.y - 0.012, eye.z - 0.098); parts.push(laid(person, onBone(g, bone), dark, false)); } return parts;
 };
 
+// Without what a role leaves off.
+const orderOf = ({ shape, parts }, without) => { if (!without.length) return shape.index; const all = shape.index.array, out = []; for (const [name, from, many] of parts) if (!without.includes(name)) for (let k = from; k < from + many; k += 1) out.push(all[k]); return new BufferAttribute(Uint32Array.from(out), 1); };
+/** From how far off the light shape does. */
+const NEAR = 13;
+
 /** How somebody looks who wears one: { shape, look, dress }, as arms/people.js takes it. `own`: their own look, if they have one. */
 export const suited = (row, base, { role = "worker", dust = "#8a5a42", worn = 0.7 } = {}, own = null) => {
   const who = row.drawn, them = own || newcomer(who, row.name, { age: row.age, family: row.family || "" }), wear = Object.fromEntries(Object.keys(them.look.wear || {}).map((k) => [k, "none"])), as = ROLES[role] || ROLES.worker;
   return {
     shape: { ...SHAPE[who], age: them.shape?.age ?? row.age }, look: { ...them.look, hair: "none", wear: { ...wear, under: who === "him" ? "trunks" : "bra" } },
     async dress(person) {
-      const it = await fetched(base), { figure } = person, { bones } = figure.data.meta, core = bones.indexOf(CORE), off = moved(it.joints, figure), g = fitted(it.shape, it.joints, bones, figure);
-      if (as.without.length) { const ix = it.shape.index.array, out = []; for (const [name, from, many] of it.parts) if (!as.without.includes(name)) for (let k = from; k < from + many; k += 1) out.push(ix[k]); g.setIndex(out); }
-      const { mesh: hood, eye } = cap(person), all = [laid(person, g, cloth(it, as, { dust, worn })), collar(person, off, core), hood, ...heard(person, eye), glass(person, off, core, as.glass)]; for (const one of all) person.root.add(one);
-      person.bodySkin.visible = false; for (const one of Object.values(person.worn)) if (one?.mesh) one.mesh.visible = false; person.root.position.y = SOLE;
-      const dispose = person.dispose.bind(person); person.dispose = () => { for (const one of all) { one.geometry.dispose(); one.material.dispose(); } dispose(); givenUp(); };
+      const it = await shaped(base, FILE), { joints } = it.near, { figure } = person, { bones } = figure.data.meta, core = bones.indexOf(CORE), off = moved(joints, figure), how = { ...as, dust, worn, bent: skinned };
+      const [near, far] = [it.near, it.far].map((one, n) => { const g = fitted(one.shape, joints, bones, figure); g.setIndex(orderOf(one, as.without)); return laid(person, g, stuffOf(n ? null : it, how)); }); far.visible = false;
+      const { mesh: hood, eye } = cap(person), all = [near, far, laid(person, collar(off), bent(new MeshStandardMaterial(DARK), "collar"), false), hood, ...heard(person, eye), laid(person, pane(off), paneStuff(as.glass, true), false)]; onBone(all[2].geometry, core); { const glass = all.at(-1); onBone(glass.geometry, core); glass.renderOrder = 20; glass.receiveShadow = false; glass.userData.clear = true; } for (const one of all) person.root.add(one);
+      person.bodySkin.visible = false; for (const one of Object.values(person.worn)) if (one?.mesh) one.mesh.visible = false; person.root.position.y = SOLE; person.seenFrom = (metres) => { near.visible = metres < NEAR; far.visible = !near.visible; };
+      const dispose = person.dispose.bind(person); person.dispose = () => { for (const one of all) { one.geometry.dispose(); one.material.dispose(); } dispose(); it.done(); };
     },
+  };
+};
+
+// (The place lights it on top of what it is made of.)
+const lit = (m, light) => { const own = m.onBeforeCompile, key = m.customProgramCacheKey(); light(m); const place = m.onBeforeCompile; if (place !== own) { m.onBeforeCompile = (s, r) => { own.call(m, s, r); place.call(m, s, r); }; m.customProgramCacheKey = () => `${key}-placed`; } return m; };
+// --- Those that hang ready. An empty one, its arms down: the bones of an arm turn about the shoulder, all else stays.
+const ARM = /upperarm|lowerarm|wrist|finger/, DOWN = 0.76, IN = 0.14;
+const hung = ({ shape, joints, bones, parts }) => {
+  const { position: p, normal: n, skinIndex: J, skinWeight: W } = shape.attributes, at = new Float32Array(p.count * 3), way = new Float32Array(p.count * 3), v = new Vector3(), w = new Vector3(), q = new Quaternion(), z = new Vector3(0, 0, 1), x = new Vector3(1, 0, 0), sum = new Vector3(), to = new Vector3();
+  const moves = bones.map((name) => { if (!ARM.test(name)) return null; const s = name.endsWith("L") ? 1 : -1, low = /lowerarm|wrist|finger/.test(name), turn = new Quaternion().setFromAxisAngle(z, -s * DOWN), top = new Vector3(...joints[`upperarm01.${s > 0 ? "L" : "R"}`].slice(0, 3)), elbow = new Vector3(...joints[`lowerarm01.${s > 0 ? "L" : "R"}`].slice(0, 3)); return { turn, top, low, elbow: elbow.sub(top).applyQuaternion(turn).add(top), bend: q.clone().setFromAxisAngle(x, IN) }; });
+  for (let k = 0; k < p.count; k += 1) { sum.set(0, 0, 0); to.set(0, 0, 0); for (let e = 0; e < 4; e += 1) { const much = W.getComponent(k, e); if (!much) continue; v.fromBufferAttribute(p, k); w.fromBufferAttribute(n, k); const it = moves[J.getComponent(k, e)]; if (it) { v.sub(it.top).applyQuaternion(it.turn).add(it.top); w.applyQuaternion(it.turn); if (it.low) { v.sub(it.elbow).applyQuaternion(it.bend).add(it.elbow); w.applyQuaternion(it.bend); } } sum.addScaledVector(v, much); to.addScaledVector(w, much); } to.normalize(); at.set([sum.x, sum.y, sum.z], k * 3); way.set([to.x, to.y, to.z], k * 3); }
+  const g = new BufferGeometry(); for (const [key, one] of Object.entries(shape.attributes)) if (!["position", "normal", "skinIndex", "skinWeight"].includes(key)) g.setAttribute(key, one); g.setAttribute("position", new BufferAttribute(at, 3)); g.setAttribute("normal", new BufferAttribute(way, 3)); g.setIndex(orderOf({ shape, parts }, ["mast"])); g.computeBoundingSphere(); return g;
+};
+/** Suits that hang by the doors: `places` [{ at: [x, y, z], turn }]. `light(material)`: how the place lights what stands in it. Gives { meshes, near(x, z), dispose() }: near him they are drawn finely. */
+export const hanging = async (base, places, { light = (one) => one, dust = "#8a5a42" } = {}) => {
+  const it = await shaped(base, FILE), how = { ...ROLES.worker, dust, worn: 0.45 }, shapes = [hung(it.near), hung({ ...it.far, joints: it.near.joints, bones: it.near.bones })], glass = pane(new Vector3()), throat = collar(new Vector3()), stuffs = [stuffOf(it, how), stuffOf(null, how), new MeshStandardMaterial(DARK), paneStuff(0.72)].map((stuff) => lit(stuff, light));
+  // (Each of them by itself is drawn finely or lightly: a plot has up to a dozen, and he stands at one rack.)
+  const all = places.map(({ at, turn }) => ({ x: at[0], z: at[2], put: new Matrix4().compose(new Vector3(...at), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), turn), new Vector3(1, 1, 1)) }));
+  const meshes = [shapes[0], shapes[1], throat, glass].map((g, n) => { const mesh = new InstancedMesh(g, stuffs[n], all.length); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = n < 2; mesh.receiveShadow = n < 3; if (n === 3) mesh.renderOrder = 20; return mesh; });
+  const show = (mesh, some) => { some.forEach(({ put }, k) => mesh.setMatrixAt(k, put)); mesh.count = some.length; mesh.visible = some.length > 0; mesh.instanceMatrix.needsUpdate = true; };
+  return {
+    meshes,
+    near(x, z, reach) { const near = [], far = []; for (const one of all) { const d = Math.hypot(one.x - x, one.z - z); if (d < NEAR) near.push(one); else if (d < reach) far.push(one); } [near, far, near, [...near, ...far]].forEach((some, n) => show(meshes[n], some)); },
+    dispose() { for (const mesh of meshes) { mesh.removeFromParent(); mesh.dispose(); } for (const g of [...shapes, glass, throat]) g.dispose(); for (const stuff of stuffs) stuff.dispose(); it.done(); },
   };
 };

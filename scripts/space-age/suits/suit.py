@@ -206,6 +206,44 @@ def sole(p):
     q = p.copy(); q[:, Y] = 0.036; f = smax(B(q) - 0.0265 + 0.10 * np.maximum(0, 0.01 - p[:, Y]), np.maximum(p[:, Y] - 0.026, -0.030 - p[:, Y]), 0.005); f = groove(f, p[:, Y] - 0.010, 0.0014, 0.0025); z = p[:, Z]
     lug = np.abs((z + 0.4 + 0.35 * np.abs(p[:, X] - A[0])) % 0.030 - 0.015) - 0.0045; return np.maximum(f, -np.maximum(lug, p[:, Y] + 0.017))
 
+# --- What bake.py asks.
+# How many triangles each may have, and how fine its picture is beside the others.
+MANY = {"cloth": (4200, 0.80), "elbow": (900, 0.8), "knee-ribs": (1100, 0.8), "ankle-ribs": (420, 0.7), "shoulder-ribs": (620, 0.7), "waist-ribs": (1300, 0.7), "chest": (2800, 1.0), "neck-ring": (1500, 0.8), "arm-ring": (420, 0.8), "waist-ring": (900, 0.7), "harness-straps": (520, 1.0), "loops": (160, 0.7), "chest-box": (1300, 1.6), "hose": (900, 0.7), "pack": (1500, 0.85), "tank": (600, 0.8), "pack-top": (620, 0.8), "mast": (60, 0.4), "helmet": (2500, 1.05), "helmet-rim": (1000, 0.9), "shade": (800, 0.7), "helmet-sides": (800, 1.2), "shoulder": (900, 1.0), "arm-band": (300, 1.0), "forearm": (800, 1.1), "wrist-ring": (420, 0.8), "arm-screen": (420, 1.5), "glove": (2600, 1.1), "belt": (420, 0.8), "belt-things": (1000, 0.9), "thigh": (560, 1.0), "thigh-straps": (620, 0.8), "knee": (640, 1.0), "shin": (560, 1.0), "shin-straps": (320, 0.8), "boot": (900, 0.8), "boot-plates": (1000, 0.9), "sole": (900, 0.7)}
+HIDES = {"cloth": ("chest", "belt", "forearm", "arm-band", "wrist-ring", "elbow", "shoulder-ribs", "waist-ribs", "boot", "knee-ribs", "ankle-ribs"), "chest": ("pack",), "knee-ribs": ("knee",), "boot": ("sole", "boot-plates"), "shin-straps": ("shin",), "thigh-straps": ("thigh",), "helmet": ("helmet-rim",), "glove": ("wrist-ring",), "harness-straps": ("pack", "chest"), "belt": ("belt-things",), "ankle-ribs": ("boot",), "pack": ("chest",), "tank": ("pack",), "waist-ribs": ("belt",), "arm-ring": ("chest",), "shoulder-ribs": ("chest",)}
+SOFT = ("cloth", "shoulder-ribs", "elbow", "knee-ribs", "waist-ribs", "ankle-ribs") # (what moves out of the shade when he bends)
+CAP, LEGS = ("shoulder", "arm-band"), ("thigh", "shin", "thigh-straps", "shin-straps")
+def aside(name): return () if name in CAP else CAP + LEGS if name in SOFT or name.endswith("-straps") else CAP # (a cap slides off what it covers as soon as the arm hangs, and not every role has plates on the legs: no shade from those)
+def painter(): import paint; return paint
+BONE = {b: k for k, b in enumerate(B.bones)}
+def on_body(p, k=14):
+    q = p.copy(); left = q[:, X] < 0; far, i = B.tree.query(q, k=k, workers=-1); w = 1 / (far + 0.004) ** 2; w /= w.sum(1, keepdims=True); full = np.zeros((len(p), len(B.bones)), F); ids = B.used[i]
+    for a in range(k):
+        for c in range(4): np.add.at(full, (np.arange(len(p)), B.si[ids[:, a], c]), w[:, a] * B.sw[ids[:, a], c])
+    return full
+def rigid(p, **bones): full = np.zeros((len(p), len(B.bones)), F); [full.__setitem__((slice(None), BONE[k.replace("_", ".")]), w) for k, w in bones.items()]; return full
+def between(p, t, a, b): full = np.zeros((len(p), len(B.bones)), F); full[:, BONE[a]] = 1 - t; full[:, BONE[b]] += t; return full
+CORE = "spine02"; STIFF = ("chest", "neck-ring", "arm-ring", "waist-ring", "harness-straps", "loops", "chest-box", "hose", "pack", "tank", "pack-top", "mast", "helmet", "helmet-rim", "helmet-sides", "shade")
+def hangs(name, p):
+    if name in STIFF: return rigid(p, **{CORE: 1})
+    if name in ("belt", "belt-things"): return rigid(p, root=1)
+    if name == "waist-ribs": return between(p, step(1.03, 1.155, p[:, Y]), "root", CORE)
+    if name == "shoulder-ribs": return between(p, step(0.045, 0.125, UP_ARM(p)[0]), CORE, "upperarm02.L")
+    if name == "shoulder": return rigid(p, **{CORE: 0.45, "upperarm02_L": 0.55})
+    if name == "arm-band": return rigid(p, upperarm02_L=1)
+    if name == "elbow": t = step(-0.055, 0.055, (p - E) @ unit(FORE.w + UP_ARM.w)); return between(p, t, "upperarm02.L", "lowerarm01.L")
+    if name in ("forearm", "arm-screen"): return rigid(p, lowerarm01_L=0.6, lowerarm02_L=0.4)
+    if name == "wrist-ring": return rigid(p, lowerarm02_L=1)
+    if name in ("thigh", "thigh-straps"): return rigid(p, upperleg02_L=1)
+    if name == "knee-ribs": return between(p, step(-0.07, 0.07, SHIN(p)[0]), "upperleg02.L", "lowerleg01.L")
+    if name == "knee": return rigid(p, upperleg02_L=0.5, lowerleg01_L=0.5)
+    if name in ("shin", "shin-straps"): return rigid(p, lowerleg01_L=0.5, lowerleg02_L=0.5)
+    if name in ("boot", "boot-plates", "sole"): q = p.copy(); q[:, Y] = np.maximum(q[:, Y], 0.035); t = step(0.120, 0.160, q[:, Z]); foot_ = between(q, t, "foot.L", "toe.L"); up = step(0.10, 0.17, q[:, Y])[:, None]; return foot_ * (1 - up) + rigid(q, lowerleg02_L=1) * up
+    full = on_body(p)
+    if name == "cloth":
+        arm = p[:, X] > np.where(p[:, Y] > 0.98, 0.215, 0.32); full[arm] = 0; ta = UP_ARM(p)[0]; tf = FORE(p)[0]; a = between(p, step(0.02, 0.12, ta), CORE, "upperarm02.L"); a = a * (1 - step(-0.05, 0.05, tf))[:, None] + between(p, step(0.05, 0.2, tf), "lowerarm01.L", "lowerarm02.L") * step(-0.05, 0.05, tf)[:, None]; full[arm] = a[arm]
+        leg = ~arm & (p[:, Y] < 0.60); ts = SHIN(p)[0]; full[leg] = between(p, step(-0.07, 0.07, ts), "upperleg02.L", "lowerleg01.L")[leg]; mid = np.isin(np.arange(len(B.bones)), [k for b, k in BONE.items() if b.endswith(".R")]); full = np.where(mid & (p[:, X:X + 1] > 0.02), 0, full)
+    return full
+
 if __name__ == "__main__":
     for name in sys.argv[3:] or PARTS:
         f, lo, hi, h, pair = PARTS[name]; s = time.time(); V, T = shape(f, np.array(lo, F), np.array(hi, F), h); np.savez(f"{out}/{name}.npz", V=V, T=T, pair=pair); print(name, len(T), round(time.time() - s, 1), flush=True)
