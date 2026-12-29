@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 15:15: Three worlds with a theme each, and woods in groups: pull request 16
+- **Pull request 16** into `try/editor`, branch `worlds/world-themes`, `4722e768d`. The owner has approved all three looks. We don't merge it. `try/editor` at `57e838d07` is merged in.
+- **Tau Ceti III** is a coral land, **Eta Cassiopeiae IV** living light (it keeps its exotic kind and gift), **Lalande 21185 III** a lost works where robots still work for nobody. All of it shows in the game as it is; nothing has to be switched on.
+- **The frozen world comes along:** the branch was started from `claude/project-thread-nkckuk`, which isn't in `try/editor` yet. If you join that one first, ours gets smaller by itself.
+- **New files:** `open/lost/`, `open/veins.js`, `life/wild/reef.js`, `life/wild/glade.js`, `reefWorld.js`, `gladeWorld.js`, `machineWorld.js`, `public/space/moons/`, `public/space-age/three-worlds/`, and plants and robots in `public/space-age/wild/`.
+- **Shared files with changes:** `worldThemes.js`, `lifeWild.js`, `worldTypes.js`, `ground/land.js` (woods in groups), `land/scene.js`, `land/lie.js`, `open/scene.js`, `life/wild/scene.js`, `life/wild/gait.js`, `walk/heavens.js`, `walk/heavensOn.js`, `notes.js`, `catalog-en.json`. The glass world (12) and the Hurn's home world (8) touch some of the same ones: keep both sides.
+- **Tests:** 17,735 run, only the 27 known ones fail. **Not tested:** a real graphics card, and landing right beside a heap on the lost works.
+- **Seen on the way, not ours:** on our test page `walk/scene.js` once warned "Cannot access 'last' before initialization". `createThings` calls its `then` before that variable exists when the things are there at once. The street then lacks its things until the next visit.
+
 ## 29 December, 15:04: Alien cities: the Hurn's city is ready for you to test
 - **Pull request 15** into `try/editor`, branch `worlds/alien-cities`. The owner has approved the look. `try/editor` at `51b2c9fbb` is merged in, without conflicts, and no existing file is changed.
 - **To open it:** `await holdReady()`, then `createHold({ canvas })`, both in `src/Game/Space/walk/hold/scene.js`; it answers like `createWalk`. One comes down on the landing and looks north: `axis(LANDING.z)`, `LANDING.z`, turn 0. The rest is in `docs/integration/worlds/alien-cities.md` under "To open it in the game". The people and the update notice come with opening it.
