@@ -1,0 +1,69 @@
+/*! Open Historia — how the animals of other worlds walk © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Nothing of it is a film: each foot is set down, stays where it stands while the body goes on over it, and is lifted to where it is wanted next, on whatever ground there is. The bones
+// (bring.js `bones`) come as they stand in the file, all of them unturned. All in the animal's own measure, it looks along +z.
+import { Bone, Quaternion, Vector3 } from "three";
+
+const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), at = (row) => new Vector3(...row), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), TAU = Math.PI * 2;
+/** `beat`: when each foot is lifted, of one round of steps; `stands`: how much of a round a foot stands; `step`: how far the body goes meanwhile; `lift`: how high a foot goes. */
+export const GAITS = Object.freeze({
+  // (Three feet at a time, as insects do.)
+  beetle: { beat: { L1: 0, R2: 0.04, L3: 0.08, R1: 0.5, L2: 0.54, R3: 0.58 }, stands: 0.58, step: 0.3, lift: 0.1, bob: 0.008 },
+  spider: { beat: { L1: 0, R2: 0.1, L3: 0.03, R4: 0.12, R1: 0.5, L2: 0.6, R3: 0.53, L4: 0.62 }, stands: 0.6, step: 0.13, lift: 0.055, bob: 0.006 },
+  croc: { beat: { L2: 0, L1: 0.25, R2: 0.5, R1: 0.75 }, stands: 0.7, step: 0.12, lift: 0.035, bob: 0.004 },
+  boar: { beat: { L2: 0, L1: 0.22, R2: 0.5, R1: 0.72 }, stands: 0.66, step: 0.12, lift: 0.035, bob: 0.006 },
+  giant: { beat: { L1: 0, R1: 0.5 }, stands: 0.62, step: 0.09, lift: 0.03, bob: 0.01 },
+  // (Heavy ones: three feet always on the ground, or four of six.)
+  titan: { beat: { L2: 0, L1: 0.25, R2: 0.5, R1: 0.75 }, stands: 0.72, step: 0.36, lift: 0.09, bob: 0.012 },
+  lava: { beat: { L1: 0, R2: 0.03, L3: 0.06, R1: 0.5, L2: 0.53, R3: 0.56 }, stands: 0.62, step: 0.28, lift: 0.1, bob: 0.01 },
+  fly: { beat: {}, stands: 0.6, step: 1, lift: 0, bob: 0 },
+});
+// Two bones that reach to a point: where the joint between them goes, on the side `to` which it stood.
+const joint = (from, to, a, b, side) => { const way = V().subVectors(to, from), long = Math.min(way.length(), (a + b) * 0.999); way.normalize(); const k = (a * a - b * b + long * long) / (2 * long), out = side.clone().addScaledVector(way, -side.dot(way)).normalize(); return from.clone().addScaledVector(way, k).addScaledVector(out, Math.sqrt(Math.max(0, a * a - k * k))); };
+
+/** The bones of one of them: { bones, root, pose(dt, how) }. `how`: { speed: how fast it goes, in its own measure a second, turn: how fast it turns, ground(x, z): how much higher the ground is there than under its middle, looks: which way its head turns, far: too far off for its feet to be seen one by one }. */
+export const createGait = (kind, rows) => {
+  const gait = GAITS[kind], by = {}, bones = rows.map((row) => { const bone = new Bone(); bone.name = row.name; by[row.name] = bone; bone.position.copy(at(row.at)); if (row.on >= 0) bone.position.sub(at(rows[row.on].at)); return bone; }), rest = Object.fromEntries(rows.map((row) => [row.name, { at: at(row.at), to: at(row.to), on: row.on >= 0 ? rows[row.on].name : "" }]));
+  rows.forEach((row, n) => { if (row.on >= 0) bones[row.on].add(bones[n]); }); const root = bones[0], home = root.position.clone();
+  const legs = Object.keys(gait.beat).map((name) => { const hip = rest[`${name}a`].at, knee = rest[`${name}b`].at, ankle = rest[`${name}c`].at, toe = rest[`${name}c`].to; return { name, hip, knee, ankle, toe, a: hip.distanceTo(knee), b: knee.distanceTo(ankle), out: knee.clone().sub(hip.clone().add(ankle).multiplyScalar(0.5)), upper: knee.clone().sub(hip), lower: ankle.clone().sub(knee), foot: V(), was: 0 }; });
+  let round = Math.random(), time = Math.random() * 60, going = 0; const q = new Quaternion(), p = new Quaternion(), w = new Quaternion(), up = V(), held = V();
+  const turn = (name, axis, angle, axis2 = null, angle2 = 0) => { const bone = by[name]; if (!bone) return; bone.quaternion.setFromAxisAngle(axis, angle); if (axis2) bone.quaternion.multiply(q.setFromAxisAngle(axis2, angle2)); };
+  const wave = (rate, by_ = 0) => Math.sin(time * rate + by_);
+  // What each does besides its feet. `m`: how much it is going, 0 to 1; `s`: where in its round of steps it is.
+  const does = {
+    beetle(m, s, how) { turn("thorax", Y, 0.05 * Math.sin(s) * m + (how.looks || 0) * 0.15); turn("head", Y, 0.07 * wave(0.6) + (how.looks || 0) * 0.25, X, 0.05 * wave(0.9, 1)); const snaps = Math.max(0, wave(0.5, 2)) ** 6 * 0.28; turn("jawL", Y, snaps); turn("jawR", Y, -snaps); turn("feelL", Y, 0.22 * wave(1.7), X, 0.16 * wave(2.3, 1)); turn("feelR", Y, -0.22 * wave(1.5, 2), X, 0.16 * wave(2.1)); },
+    croc(m, s, how) { const bend = 0.10 * Math.sin(s) * m; root.quaternion.multiply(q.setFromAxisAngle(Y, -bend * 0.5)); turn("head", Y, bend + (how.looks || 0) * 0.35 + 0.05 * wave(0.4), X, 0.04 * wave(0.7)); turn("jaw", X, -0.42 + 0.42 * Math.max(0, wave(0.33, 1)) ** 3); ["tail1", "tail2", "tail3"].forEach((name, n) => turn(name, Y, (0.13 * m + 0.05) * Math.sin(s * (m > 0.1 ? 1 : 0) + time * 0.6 * (1 - m) - n * 0.8) * (1 + n * 0.4))); },
+    boar(m, s, how) { turn("head", X, 0.05 * Math.sin(s * 2) * m + 0.09 * wave(0.5) * (1 - m) + 0.10 * (1 - m), Y, (how.looks || 0) * 0.4 + 0.06 * wave(0.37, 2)); turn("tail1", Y, 0.4 * wave(2.6)); turn("tail2", Y, 0.5 * wave(2.6, -0.9)); },
+    // (A grazer: standing, it puts its head down into the grass and pulls, and now and then looks up.)
+    titan(m, s, how) { const eats = (1 - m) * Math.min(1, Math.max(0, 0.5 + 1.4 * wave(0.28))), sway = Math.sin(s) * m; root.quaternion.multiply(q.setFromAxisAngle(Z, 0.022 * sway)); turn("thorax", Y, 0.03 * sway + (how.looks || 0) * 0.12 * (1 - eats), X, 0.07 * eats); turn("head", X, 0.04 * Math.sin(s * 2 + 0.6) * m + 0.36 * eats + 0.03 * eats * wave(3.4) + 0.03 * wave(0.7), Y, (how.looks || 0) * 0.4 * (1 - eats) + 0.10 * wave(0.45) * (1 - m) + 0.05 * eats * wave(1.7)); turn("tail1", Y, 0.3 * wave(1.9), X, 0.1 * wave(1.3)); },
+    // (It scrapes the rock with its horn when it stands.)
+    lava(m, s, how) { const eats = (1 - m) * Math.min(1, Math.max(0, 0.4 + 1.5 * wave(0.25))); root.quaternion.multiply(q.setFromAxisAngle(Z, 0.02 * Math.sin(s) * m)); turn("thorax", Y, 0.04 * Math.sin(s) * m + (how.looks || 0) * 0.12, X, 0.05 * eats); turn("head", X, 0.24 * eats + 0.10 * eats * wave(1.5) + 0.03 * wave(0.8), Y, (how.looks || 0) * 0.35 * (1 - eats) + 0.08 * wave(0.5)); },
+    spider(m, s) { root.quaternion.multiply(q.setFromAxisAngle(Z, 0.03 * Math.sin(s) * m)).multiply(q.setFromAxisAngle(X, 0.02 * wave(0.8))); },
+    giant(m, s, how) {
+      // (Standing, it bends down and feels through the grass with one hand, then rises and looks about.)
+      const still = (1 - m) ** 2, bends = still * Math.max(0, wave(0.55)) ** 1.5, looks = still * Math.max(0, -wave(0.55)) * wave(1.1, 1) * 0.75;
+      const sway = 0.09 * Math.sin(s) * m; root.position.x += 0.012 * Math.sin(s) * m; root.quaternion.multiply(q.setFromAxisAngle(Z, -sway * 0.5)); turn("chest", Y, 0.12 * Math.sin(s) * m, Z, sway * 0.3 + 0.015 * wave(0.9)); by.chest?.quaternion.multiply(q.setFromAxisAngle(X, 0.42 * bends)); turn("head", Y, 0.10 * wave(0.4) + (how.looks || 0) * 0.5 * (1 - bends) + looks, X, 0.05 * m + 0.03 * wave(0.7) + 0.12 * bends);
+      for (const [side, k] of [["L", 1], ["R", -1]]) { const feels = side === "L" ? bends : 0; turn(`arm${side}`, X, k * 0.28 * Math.sin(s) * m + 0.03 * wave(0.8, k) - 0.55 * feels, Z, -k * 0.04); turn(`fore${side}`, X, -0.22 - 0.1 * m + k * 0.14 * Math.sin(s - 0.6) * m + 0.12 * feels * wave(3.1), Z, k * 0.14); turn(`hand${side}`, X, k * 0.2 * Math.sin(s - 1.1) * m + 0.05 * wave(1.1, k) + 0.25 * feels * wave(4.3)); }
+      const shake = 0.04 * Math.sin(s * 2 - 0.9) * m + 0.012 * wave(1.3); turn("capL", Z, shake); turn("capR", Z, -shake); turn("capF", X, shake); turn("capB", X, -shake);
+    },
+    fly(m, s, how) {
+      const beat = time * 62; root.quaternion.setFromAxisAngle(X, 0.10 + 0.22 * m); root.position.y += 0.014 * wave(2.3) + 0.01 * wave(5.1); turn("wingL", Z, 0.55 * Math.sin(beat), Y, 0.12); turn("wingl", Z, 0.5 * Math.sin(beat - 0.7), Y, 0.1); turn("wingR", Z, -0.55 * Math.sin(beat), Y, -0.12); turn("wingr", Z, -0.5 * Math.sin(beat - 0.7), Y, -0.1);
+      turn("head", Y, 0.2 * wave(0.9) + (how.looks || 0) * 0.5, X, 0.1 * wave(1.3)); turn("nose", X, 0.12 * wave(3.1)); turn("tail1", X, 0.10 * wave(1.7) + 0.2 * m); turn("tail2", X, 0.14 * wave(1.7, -0.8) + 0.15 * m); for (const [n, name] of ["armL", "armR", "legL", "legR"].entries()) turn(name, X, 0.16 * wave(1.4, n * 1.7) + 0.3 * m); for (const [n, name] of ["foreL", "foreR", "shinL", "shinR"].entries()) turn(name, X, 0.2 * wave(1.6, n * 2.1) + 0.2 * m);
+    },
+  };
+  return {
+    bones, root, get round() { return round; },
+    pose(dt, how) {
+      const { speed = 0, turn: spins = 0, ground = null, far = false } = how, pace = Math.abs(speed) + Math.abs(spins) * 0.25; time += dt; going += ((pace > 0.01 ? 1 : 0) - going) * (1 - Math.exp(-5 * dt)); const { step, stands, lift, bob } = gait, k = Math.min(1.5, Math.max(0.55, pace / (step * 1.6)));
+      // (Slow, it takes shorter steps, and fast, longer ones and more of them.)
+      const long = step * k; round = (round + (dt * pace * stands) / long) % 1; const s = round * TAU, m = Math.min(1, going); root.position.copy(home); root.quaternion.identity(); root.position.y += bob * Math.sin(s * 2) * m + (gait === GAITS.fly ? 0 : 0.003 * wave(1.4)); does[kind]?.(m, s, how);
+      root.updateMatrixWorld(true); const inside = root.parent ? root.parent.matrixWorld.clone().invert() : null;
+      for (const leg of legs) {
+        const part = (round + 1 - gait.beat[leg.name]) % 1, swings = 1 - stands; let along, high = 0; if (part < swings) { const t = part / swings, e = t * t * (3 - 2 * t); along = -0.5 + e; high = Math.sin(t * Math.PI); } else along = 0.5 - (part - swings) / stands;
+        // (Turning, each goes round the middle; standing still, all of them come to rest under it.)
+        const go = along * long * m * Math.sign(speed || 1) * Math.min(1, Math.abs(speed) / Math.max(1e-6, pace)), round_ = along * m * (long / Math.max(1e-6, pace)) * spins, goal = held.copy(leg.ankle); goal.x += Math.sin(round_) * leg.ankle.z; goal.z += go - Math.sin(round_) * leg.ankle.x; goal.y += high * lift * m * k + (ground && !far ? ground(goal.x + leg.toe.x - leg.ankle.x, goal.z + leg.toe.z - leg.ankle.z) : 0);
+        const up_ = by[`${leg.name}a`], low = by[`${leg.name}b`], foot = by[`${leg.name}c`], over = up_.parent; over.matrixWorld.decompose(V(), p, V()); const from = V().setFromMatrixPosition(up_.matrixWorld); if (inside) { from.applyMatrix4(inside); p.premultiply(w.setFromRotationMatrix(inside)); }
+        const knee = joint(from, goal, leg.a, leg.b, leg.out); w.setFromUnitVectors(up.copy(leg.upper).normalize(), V().subVectors(knee, from).normalize()); up_.quaternion.copy(p).invert().multiply(w); const mid = V().subVectors(goal, knee).normalize(), t = new Quaternion().setFromUnitVectors(up.copy(leg.lower).normalize(), mid); low.quaternion.copy(w).invert().multiply(t); foot.quaternion.copy(t).invert(); if (high) foot.quaternion.multiply(q.setFromAxisAngle(X, 0.35 * high * m));
+      }
+    },
+  };
+};

@@ -8,5 +8,5 @@ let heights = null;
 const done = (work) => { let now; do now = work.next(); while (!now.done); return now.value; };
 self.onmessage = ({ data }) => {
   if (data.world) { const { towns, ...world } = data.world; heights = createHeights({ ...world, towns: towns.map((one) => done(townOn(one))) }); return; }
-  const piece = makePiece(heights, data.name), lent = [piece.position, piece.normal, piece.hue, piece.spot, piece.low]; if (piece.water) lent.push(piece.water.position, piece.water.over); self.postMessage(piece, lent.map((one) => one.buffer));
+  const piece = makePiece(heights, data.name), lent = [piece.position, piece.normal, piece.hue, piece.spot, piece.low, piece.dry]; if (piece.water) lent.push(piece.water.position, piece.water.over); self.postMessage(piece, lent.map((one) => one.buffer));
 };

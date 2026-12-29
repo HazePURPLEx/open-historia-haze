@@ -70,6 +70,24 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // Plants, animals and firs one walks among on living worlds (docs/integration/space-age/next/wild.md).
+  {
+    id: "2027-01-wild-worlds",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "A swamp to walk in",
+      items: [
+        "Delta Pavonis III is one great swamp in teal and violet. Get out of your ship and walk among trees with caps like mushrooms, violet globe trees and thorn globes that shine at night.",
+        "The land lies in steps of still, shallow water you can wade through, with moss, black mud and reeds whose tips glow. Violet mist hangs over the pools, and small lights drift in it.",
+        "A great ringed moon hangs in its teal sky. From space the whole world has the same colours as the ground you walk on.",
+        "Six animals live there and nowhere else: a walking mushroom giant, a crocodile whose back looks like roots, a snail as big as a car, a tusker with moss on its back, a spider like a fallen branch and jellyfish that hang in the air.",
+        "One of the plants is mostly mouth. It turns its head to you, and snaps if you come too close. It can't hurt you.",
+        "Firs grow on worlds you make green, Mars too.",
+        "All that lives in the swamp is in the book of life with a picture. You can give them your own names.",
+      ],
+    }],
+  },
   // What human places are built of and what stands in them (docs/integration/space-age/next/human-look.md, walking.md).
   {
     id: "2027-01-lived-in-cities",
@@ -138,6 +156,7 @@ const NEW_UPDATES = [
         "It also sells a rocket launcher. It fires one rocket at a time, hits everyone near where it bursts, and one is enough for a pane of a dome.",
         "It sells a sword too, long or short and broad. One sweep hits everyone in front of you, and hardly anybody hears it.",
         "The windows of your ship show the ground, the city and the sky where it has landed, and the world below you in space.",
+        "The ground where you land is real sand, gravel and broken stone, and forests can be seen from high up.",
         "When you buy another ship, one press on the Crew page moves each of your crew over to it.",
         "On a slow computer the screen no longer goes black for a moment while you fly or walk.",
       ],

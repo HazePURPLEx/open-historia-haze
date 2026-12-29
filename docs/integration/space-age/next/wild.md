@@ -1,0 +1,36 @@
+# Plants, animals and firs on living worlds
+
+From the owner's own files (28 December 2026): sixteen plants, a stag beetle, eight swamp animals and 24 conifers. How they were made light: `scripts/space-age/life/wild/README.md`.
+
+## What a player meets
+One world, one theme (the owner, 29 December 2026: "we need seriously matching theemes for each world"). Only worlds with a row in `THEMES` (`src/runtime/space/age/lifeWild.js`) have any of these plants and animals; the chance mixes are gone. So far that is one.
+- **Delta Pavonis III, the swamp**: deep teal, violet and one light, cyan. Greencap, Lantern cap, Plum lantern, Lamp thistle and the Snapper; crocodile, mushroom giant, tusker, snail, branch spider and air jellyfish. All of them are dyed in the world's colours (`life/wild/dye.js`); teeth and tusks stay bone, bellies are paler. Sky, ground and mist: "Give every world its own theme".
+- **The Snapper** turns to whoever comes within 8 metres and snaps within 3. It hurts nobody.
+- **Firs** on worlds made green, from a quarter of life on, thicker the colder it is. Seven of the 24 kinds to a world.
+- Out of a landed ship, from the ship, and round a colony in "Walk here".
+- **The book of life** has what lives there, first in the list, with a picture, a line and a name the player can change. A ship sees them from orbit.
+
+## What comes next
+1. Placing by the water, once the ground says where it is wet: big trees round the pools, the crocodile at their edge, open water between.
+2. A row in `THEMES` for each world after the swamp. The other eleven plants, the stag beetle, the marsh fly and the ring worm wait for a world they fit.
+3. Two herd animals are ready but have no world yet: the shell beetle on four legs (seen walking) and the beetle of stone and fire (not yet seen). Files, their two rows for `WILD` and how to put them in: `/mnt/project-files/space-age/aliens/life/wild/next/`. Herds, their gaits and sizes are in `scene.js` and `gait.js` already. Each needs a card picture.
+4. The cards of the young peoples from the chest up: `scripts/space-age/alien-looks/young-*.js`, first pictures in `/mnt/project-files/space-age/aliens/life/young-cards/`.
+
+## Not asked for, for the owner's list
+- The names and the line of each in the book are ours.
+- Sizes are ours: trees 6 to 20 metres, low plants 1 to 3.
+- They add to the kinds on a world, so a first ship there brings that many more days of research (one each, the number on the Rules & AI page).
+- Delta Pavonis III was a red and dry world; it is green and mossy now.
+- Where these plants grow, three of four ordinary leafy trees are gone.
+- No home world of a people has any of them: that waits until all finds are shared out.
+
+## Limits
+- Nothing happens when one is shot. They can't be caught, tamed, eaten or sold.
+- Animals walk alone, don't eat or fight each other, and have no young.
+- When somebody has gone some kilometres the animals and plants are counted anew, as the stones are.
+- Animals have a soft round shadow, not one of their own shape.
+- Whoever walks out of a colony has standing grass and bushes round him (`walk/turf.js`), the same as where a ship lands. The ordinary trees out there differ in size and shape, and are fewer where strange ones grow.
+- From close by, trunks have real bark (ambientCG, CC0) with moss in its hollows.
+- By night the six glowing plants nearest to him light the ground and whoever stands beside them; those farther off only glow themselves.
+- Nothing of it is told to the AI, and nothing is kept in the save but names the player gives.
+- The speed on a real graphics card is not known.

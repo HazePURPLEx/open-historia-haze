@@ -3,6 +3,7 @@
 // light: a graphics card can't have hundreds of them, so a few lights go along with him from lamp to lamp.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, Color, InstancedBufferAttribute, InstancedMesh, Matrix4, Points, PointsMaterial, PointLight, ShaderMaterial, Vector3 } from "three";
 import { hash, step } from "../ground/land.js";
+import { throughOf } from "../walk/heavensOn.js";
 
 // `sky`: how bright the sky is, `around`: what comes from it, `beam`: the sun or moon, `warm`: how far the sun has gone red, `cold`: how far it is a moon, `inside`: daylight in the rooms, `lamps`: how bright lamps and lit windows are, `throws`: how much light they throw, `stars`: how far they are out.
 const LOOK = Object.freeze({
@@ -47,7 +48,7 @@ export const createNight = (walk, { hour, lamps, own = true }) => {
   const at = (now) => {
     look = lookOf(now); const [high, way] = sunAt(now), sun = sunNow(now); walk.sunAt(wayOf([high, way]), look.warm * base.air); tint.copy(base.tint).lerp(WARM, look.warm * base.air).lerp(COLD, look.cold);
     all.airy.value.y = base.sky * look.sky; all.indoors.value = look.inside; all.lamps.value = look.lamps; scene.environmentIntensity = base.around * look.around; light.intensity = base.beam * step(0, 12, high) * look.beam; light.color.copy(tint); all.sunTint.value.copy(tint).multiplyScalar(Math.max(look.beam, 0.03)); dim.color.copy(base.dim).multiplyScalar(look.around);
-    if (heavens) { all.skSpace.value = base.space + (1 - base.space) * look.stars; all.skThrough.value = 0.3 + 0.7 * all.skSpace.value; const true_ = all.toSun.value.clone(); all.toSun.value.copy(wayOf(sun || [-40, way])); heavens.place(); all.toSun.value.copy(true_); } else if (look.stars && !stars) starsOut(); if (stars) { stars.visible = look.stars > 0; stars.material.opacity = look.stars; }
+    if (heavens) { all.skSpace.value = base.space + (1 - base.space) * look.stars; all.skThrough.value = throughOf(all); const true_ = all.toSun.value.clone(); all.toSun.value.copy(wayOf(sun || [-40, way])); heavens.place(); all.toSun.value.copy(true_); } else if (look.stars && !stars) starsOut(); if (stars) { stars.visible = look.stars > 0; stars.material.opacity = look.stars; }
   };
   if (own) at(hour);
   return {

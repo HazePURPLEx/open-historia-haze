@@ -7,6 +7,7 @@ import { placeAt } from "../../../runtime/space/places.js";
 import { seedOf } from "../../../runtime/space/age/madeGround.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { spotOf, SUN, GREAT_PLACES, sameDice } from "../../../runtime/space/age/galaxyShape.js";
+import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { step } from "../ground/land.js";
 import { typeOf } from "../world/worldTypes.js";
@@ -41,6 +42,7 @@ export const heavensOf = (place, bars, { over = null } = {}) => {
   // Bodies: [{ skin, dir, wide (half, in radians), pole, spin, rings: null or [colour, from, to, how thick] }].
   const round = dice() * 6.283, own = (OVER[place] || []).map(([skin, half, up, rings = null], n) => ({ skin, wide: half * NEARER * DEG, dir: dirOf(up * DEG, round + n * (0.22 + 0.16 * n)), rings, seed: n + 3 }));
   if (world?.star && world.kind === "giant") { const { globe, bare } = typeOf(world), rings = bare ? null : ringsOver(place), half = (rings ? 5 : 6.5) + 5.5 * dice() ** 1.5; own.push({ skin: globe, wide: half * DEG, dir: dirOf((16 + half + 14 * dice()) * DEG, round), rings, seed: seedOf(place) % 97 }); }
+  const theme = themeOf(place); for (const [skin, half, up, rings, tint] of theme?.over || []) own.push({ skin, wide: half * DEG, dir: dirOf(up * DEG, round), rings, tint, seed: 5 });
   const bodies = own.map((one) => { const a = dice() * 6.283, tilt = 0.14 + (one.rings ? 0.10 : 0.35) * dice(); return { ...one, pole: norm([Math.sin(a) * tilt, 1, Math.cos(a) * tilt]), spin: dice() }; }); if (over && bodies[0]) Object.assign(bodies[0], over);
   // The galaxy: how it lies across the sky, which way its middle is, and how much of it there is: more from further in.
   const spot = star ? star.spot || spotOf(star.ra, star.dec, star.ly) : { x: SUN.x, y: SUN.y, z: 0 }, out = Math.hypot(spot.x, spot.y) / Math.hypot(SUN.x, SUN.y), a = dice() * 6.283, lie = (0.45 + 0.75 * dice()) * (dice() < 0.5 ? -1 : 1), pole = norm([Math.cos(a) * Math.sin(lie), Math.cos(lie), Math.sin(a) * Math.sin(lie)]), any = norm([Math.cos(round + 1.1), 0.35, Math.sin(round + 1.1)]), middle = norm(less(any, times(pole, dot(any, pole))));
@@ -50,6 +52,7 @@ export const heavensOf = (place, bars, { over = null } = {}) => {
   const gas = { dir: dirOf((18 + 34 * dice()) * DEG, round + 2.2 + 1.6 * dice()), wide: 0.34 + 0.24 * dice() + 0.45 * close, much: star ? 0.30 + 0.45 * dice() + 1.0 * close : 0.16, a: hues[0], b: hues[1], seed: dice() * 7 };
   // Air of its own colour, or null for the one every sky has (air.js): dusty while it is thin, and blue as ours once he has made it so.
   let air = null; if (OWN[place]) air = { low: OWN[place][0], high: OWN[place][1], ours: step(0.12, 0.62, bars.warmth), thick: true }; else if (world?.star && place !== NOVA && bars.air >= 0.1) { const set = world.kind === "lava" ? FIRE : AIRS[Math.floor(dice() * AIRS.length)]; air = { low: set[0], high: set[1], ours: 0 }; }
+  if (theme && bars.air >= 0.1) { const { sky } = theme; air = { ...sky, ours: 0 }; suns[0].tint = sky.sun; } // (All of it is of one piece there: worldThemes.js.)
   return { suns, bodies, band, gas, air, bare: Boolean(world?.star) && world.bars[0] < 5 };
 };
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], times = (a, k) => a.map((v) => v * k), less = (a, b) => a.map((v, n) => v - b[n]), norm = (a) => times(a, 1 / (Math.hypot(...a) || 1));
