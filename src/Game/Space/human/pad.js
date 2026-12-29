@@ -6,7 +6,7 @@ import { gunTower } from "./guns.js";
 import { hash } from "../ground/land.js";
 import { circle, KIND } from "../walk/shapes.js";
 import { tray } from "./abroad.js";
-import { rover } from "./rover.js";
+import { VEHICLES } from "./things.js";
 
 const { panel, metal, paint, lamp, tinted, sign } = KIND, DARK = "#1c2229", STEEL = "#8b9096", WHITE = "#e8eaec", ORANGE = "#e8772e", BLUE = "#5cb3f2", WARM = "#ffdca8", RED = "#d8321c";
 export const CLEAR_OF = 43;
@@ -76,9 +76,10 @@ export const dressPad = (b, { x, z }, at, { door, onWall, plant = () => {} }) =>
 
   // --- Round the field, where nothing comes down: vehicles in their places, containers, tanks, and cargo that waits.
   for (let n = 0; n < 72; n += 1) if (n % 3) { const p = spot(n * 5 + 1.2, 44.2); b.box(p[0], p[1], 0.10, 0.95, 0.062, 0.076, paint, n % 3 === 1 ? ORANGE : "#cfccc4", { turn: p[2] }); } for (let n = 0; n < 48; n += 1) { const p = spot(n * 7.5 + 3.7, 43.4); b.lathe(p[0], p[1], [[0.06, 0.11], [0.12, 0.09]], metal, DARK, { sides: 10 }).flat(circle(p[0], p[1], 0.065, 10), 0.123, sign, BLUE); }
-  for (const [deg, r, coat, more] of [[28, 48.6, ORANGE, 0.03], [36.5, 48.4, "#5b6166", -0.02], [202, 48.8, ORANGE, 0.02]]) { const [px, pz, a] = spot(deg, r), c = Math.cos(a), s = Math.sin(a); rover(b, { x: px, z: pz, y: 0.06, turn: Math.atan2(-c, -s) + more, coat }); for (const q of [-1, 1]) b.box(px - s * q * 1.9, pz + c * q * 1.9, 3.1, 0.06, 0.062, 0.078, paint, "#cfccc4", { turn: a }); }
+  for (const [deg, r, more] of [[28, 48.6, 0.03], [36.5, 48.4, -0.02], [202, 48.8, 0.02]]) { const [px, pz, a] = spot(deg, r), c = Math.cos(a), s = Math.sin(a); put(VEHICLES, "cruiser", px, pz, Math.atan2(-c, -s) + more, { y: 0.06 }); for (const q of [-1, 1]) b.box(px - s * q * 1.9, pz + c * q * 1.9, 3.1, 0.06, 0.062, 0.078, paint, "#cfccc4", { turn: a }); }
+  { const [px, pz, a] = spot(44.4, 48); put(VEHICLES, "runabout", px, pz, Math.atan2(-Math.cos(a), -Math.sin(a)) + 0.05, { y: 0.06 }); const [qx, qz, e] = spot(90, 46.8); put(VEHICLES, "loader", qx, qz, Math.atan2(Math.sin(e), -Math.cos(e)) + 0.12, { y: 0.06 }); }
   for (const [deg, r, y, hex, off] of [[214, 49.6, 0.06, "#d9763a", 0], [221.5, 49.8, 0.06, "#d9dcde", 0.02], [217.2, 49.7, 2.73, "#8b9298", -0.03], [130, 50.2, 0.06, "#d9dcde", 0.04]]) { const [px, pz, a] = spot(deg, r); container(b, px, pz, a + Math.PI / 2 + off, y, hex, own(deg)); }
-  for (const deg of [145, 155.2]) { const [px, pz, a] = spot(deg, 49.4); lying(b, px, pz, a - Math.PI / 2, ORANGE); } for (const [deg, turn] of [[138.4, 0], [161.8, 0.3]]) { const [px, pz, a] = spot(deg, 47.6); put("gear", "barrier", px, pz, a + turn, { scale: 0.8 }); }
+  for (const deg of [145, 155.2]) { const [px, pz, a] = spot(deg, 49.4); lying(b, px, pz, a - Math.PI / 2, ORANGE); } for (const [deg, turn] of [[138.4, 0], [161.8, 0.3]]) { const [px, pz, a] = spot(deg, 47.6); put(VEHICLES, "barrier", px, pz, a + turn, { y: 0.06 }); }
   for (const [name, deg, r, turn, scale, y] of [["crate-large", 76, 47.2, 0.3, 1, 0], ["crates", 79.4, 47.8, 1.2, 1, 0], ["crate-small", 79.0, 46.2, 0.2, 1, 0], ["generator", 83.6, 48.4, 2.9, 0.9, 0], ["crate-large", 228.5, 48.4, 1.0, 1, 0], ["crates", 230.8, 47.0, 0.4, 1, 0], ["crate-small", 232.0, 48.6, 2.0, 1, 0], ["cells", 262, 48.2, 0.2, 0.9, 0], ["barrels", 266, 48.6, 1.4, 0.8, 0], ["tank", 270.2, 48.0, 0.8, 1, 0], ["lockers", 342, 48.8, 1.9, 0.8, 0], ["crate-large", 337.4, 48.0, 0.6, 0.9, 0]]) { const [px, pz, a] = spot(deg, r); if (DRAWN[name]) DRAWN[name](b, b, x + px, z + pz, -a - turn, 0.02, own(deg)); else put(name === "generator" ? "gear" : "cargo", name, px, pz, a + turn, { y: y || 0.02, scale, on: false }); }
   for (const [deg, r, turn] of [[77.6, 45.4, 1], [226.4, 46.6, 2.5]]) { const [px, pz] = spot(deg, r); put("street", "hand-truck", px, pz, turn); } for (const [deg, r] of [[222, 46.4], [222.9, 46.7], [264.2, 46.4]]) { const [px, pz] = spot(deg, r); put("street", "crate", px, pz, deg); put("street", "crate", px + 0.02, pz, deg + 0.1, { y: 0.25 }); }
   // Two gun towers, looking out over the land.

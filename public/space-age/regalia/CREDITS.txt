@@ -1,0 +1,5 @@
+The throne and the crown (this folder) and the jump drive (aboard/jump*)
+
+Models made with Meshy (https://www.meshy.ai) by the owner of this game, who saw them marked CC0 there on 29 December 2026.
+No picture of that page is kept as proof.
+Made light, their marks tidied and set into the game by scripts/space-age/regalia/light.py, scripts/space-age/aboard/jump.py and lighter.mjs.

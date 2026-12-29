@@ -99,12 +99,12 @@ export const createGlobe = (canvas) => {
   const vertex = made(gl.VERTEX_SHADER, VERTEX), MAPS = ["heights", "rivers", "clouds", "base"]; gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
   const programOf = (odd) => {
     const parts = oddParts(odd), program = gl.createProgram(); gl.attachShader(program, vertex); gl.attachShader(program, made(gl.FRAGMENT_SHADER, fragmentOf(parts))); gl.bindAttribLocation(program, 0, "at"); gl.linkProgram(program); if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program) || "a shader failed");
-    gl.useProgram(program); [...MAPS, "lamps"].forEach((name, n) => gl.uniform1i(gl.getUniformLocation(program, name), n));
+    gl.useProgram(program); [...MAPS, "lamps", "bands"].forEach((name, n) => gl.uniform1i(gl.getUniformLocation(program, name), n));
     return { program, reach: parts.reach, spot: Object.fromEntries([...PLAIN, "size", "middle", "SUN", "before", "veilColour", "seaTint", "grows", "tinge", "towns", "townCount", "pits", "pitCount", "lamped"].map((name) => [name, gl.getUniformLocation(program, name)])) };
   };
   // (One for every world, and one more for each exotic kind once one of it is looked at: exoticGl.js.)
   const programs = new Map([[0, programOf(0)]]); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  let merc = 0, lamps = null; const worn = [];
+  let merc = 0, lamps = null, bands = null; const worn = [];
   return {
     // The maps of one world (worldMaps.js).
     wear: (maps) => {
@@ -115,7 +115,9 @@ export const createGlobe = (canvas) => {
       });
       merc = maps.base.merc ? 1 : 0;
       // (Only the Earth is lit all over: zoom/earthMaps.js `lights`.)
-      if (lamps) gl.deleteTexture(lamps); lamps = null;
+      if (lamps) gl.deleteTexture(lamps); lamps = null; if (bands) gl.deleteTexture(bands); bands = null;
+      // (And only the world of glass has a line of colours: glassGl.js.)
+      if (maps.bands) { const { w, h, data } = maps.bands; gl.activeTexture(gl.TEXTURE0 + MAPS.length + 1); bands = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, bands); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA8, w, h, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(data.buffer, data.byteOffset, data.byteLength)); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR); }
       if (maps.lights) {
         const { w, h, data } = maps.lights; gl.activeTexture(gl.TEXTURE0 + MAPS.length); lamps = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, lamps); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, w, h, 0, gl.RED, gl.UNSIGNED_BYTE, data); gl.pixelStorei(gl.UNPACK_ALIGNMENT, 4); gl.generateMipmap(gl.TEXTURE_2D);
         gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.REPEAT); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);

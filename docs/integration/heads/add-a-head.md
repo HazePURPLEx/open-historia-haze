@@ -118,7 +118,7 @@ Change one thing, run `many.py`, draw it, and lay it beside the picture. The roo
 
 ## Let its features be mixed
 
-Only for a head that everybody may get, women and men: `python3 shared.py <key>` in `tools/scene-maker-heads/mixing/`, then `many.py` with no folder, and look at it beside the original ([how](../../../tools/scene-maker-heads/mixing/README.md)). After that the editor offers its eyes, nose, mouth and jaw for others. An error about `SHUTTING_DOWN` at the very end is harmless. A head changed later needs it again.
+Only for a head that everybody may get, women and men: `python3 shared.py <key>` and `python3 ears.py <key>` in `tools/scene-maker-heads/mixing/` (it needs `pip install xatlas`), then `many.py` with no folder, and look at it beside the original ([how](../../../tools/scene-maker-heads/mixing/README.md)). After that the editor offers its eyes, nose, mouth, jaw and ears for others. An error about `SHUTTING_DOWN` at the very end is harmless. A head changed later needs it again.
 
 ## A head for one person alone
 
