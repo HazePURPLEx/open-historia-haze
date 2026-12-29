@@ -22,7 +22,7 @@ export const createAmongStars = ({ from, to, meant, heavens = null, dials, at: b
   for (const ball of balls) { ball.ready = true; ball.below = [0, 0, 0]; }
   const colour = ({ one }) => (one.key === "sun" ? [1, 1, 1] : LIGHT[one.look] || LIGHT.yellow), ballsOf = (place) => balls.filter(({ one }) => one.key === starAt(place));
   const wear = (ball) => { if (worn === ball) return suns.get(ball); if (!suns.has(ball)) suns.set(ball, createSun(ball.r, colour(ball))); const had = suns.get(worn); if (had) { all.remove(had.shell, had.fire, had.shine); solids.remove(had.solid); } worn = ball; const its = suns.get(ball); all.add(its.shell, its.fire, its.shine); solids.add(its.solid); return its; };
-  const comeTo = ({ way: on }) => { const [a, b] = [on.from, on.to].map((key) => ballsOf(key)[0]), ahead = drive.between({ from: a, to: b, share: on.share }), side = V(0, 1, 0).cross(ahead).normalize(); return { at: [0, 0, 0], ahead: ahead.addScaledVector(side, 0.1).addScaledVector(V(0, 1, 0), -0.03).toArray(), level: [0, 1, 0] }; };
+  const comeTo = ({ way: on }) => { const [a, b] = [on.from, on.to].map((key) => ballsOf(key)[0]), ahead = drive.between({ from: a, to: b, share: on.share, off: on.off }), side = V(0, 1, 0).cross(ahead).normalize(); return { at: [0, 0, 0], ahead: ahead.addScaledVector(side, 0.1).addScaledVector(V(0, 1, 0), -0.03).toArray(), level: [0, 1, 0] }; };
   const hang = ({ eye: looks, tall, lens, aspect, seconds }) => {
     eye.copy(looks); dots.position.copy(eye); let near = null, least = Infinity;
     for (const [n, ball] of balls.entries()) {
