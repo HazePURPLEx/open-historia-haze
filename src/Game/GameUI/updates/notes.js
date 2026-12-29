@@ -55,6 +55,20 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   // docs/integration/worlds/clothes.md: clothes made from found models, one entry for each set.
   {
+    id: "2026-12-denim-jacket-and-skirt",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A denim jacket and a pleated denim skirt",
+      items: [
+        "A short dark denim jacket, worn open, with metal buttons and turned-up sleeves. It goes over your other tops and dresses.",
+        "A pleated denim skirt with pockets, a hem that swings as she walks, and dark shorts sewn in.",
+        "Both come in their own colours and are for women. Only you put them on somebody: people the game dresses by itself never wear them.",
+        "Under every jacket, the neckline of a T-shirt tucked into a skirt is whole again.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-white-top-and-pleated-skirt",
     kind: "minor",
     date: "2026-12-29",
@@ -391,6 +405,18 @@ const NEW_UPDATES = [
     }],
   },
   // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.31 get their line here until this one has reached players.
+  // docs/integration/humanoids/PROGRESS.md: the heads that came after the last notice of theirs get their line here until this one has reached players.
+  {
+    id: "2026-12-fresh-faces",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Fresh faces in the Editor",
+      items: [
+        "Isolde, 27, with warm brown eyes, high cheekbones and pale lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+      ],
+    }],
+  },
   {
     id: "2026-12-newest-faces",
     kind: "minor",
