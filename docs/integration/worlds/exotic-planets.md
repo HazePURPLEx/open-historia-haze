@@ -20,7 +20,7 @@ It uses three.js with shapes and shaders, as the game does, so that it can be ca
 - **From space:** great breaks go straight through the ball and shift its bands; light that goes in is gathered on the far side.
 
 ## Next
-**First: the pull request into `try/editor`.** Built, played in Chromium, `try/editor` merged in up to `51b2c9fbb`, its notice written, all 1,069 space tests passed (before that merge, which brought only heads for the Editor). Still running on 29 December, 14:40: the rest of `npm test`. Then the pull request is opened, not merged, and the Main team told in `TO-MAIN.md`.
+The pull request into `try/editor` waits for the owner and the Main team. We never merge it.
 
 The list "After it" in [glass-world.md](../space-age/next/glass-world.md): Calal's white disc, the clouds over Alpha Centauri IV, the thunder world's bolts, then more planets, each with a picture first.
 
