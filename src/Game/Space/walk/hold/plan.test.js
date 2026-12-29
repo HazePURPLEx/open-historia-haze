@@ -7,7 +7,7 @@ import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { createWalker } from "../walker.js";
 import { CASTS, castOf, readCasts, rockOf } from "./casts.js";
 import { boulders, cityParts, holdHouses, streetHouses, wayFire } from "./parts.js";
-import { along, axis, EDGE, FIRES, GATE, groundOf, half, HOLD, IRON, LANDING, LEDGE_HOUSES, RING, STEPS, STONES, STREET_HOUSES, STREET_SIZES, TREE } from "./plan.js";
+import { along, axis, EDGE, FIRES, GATE, groundOf, half, HOLD, IRON, LANDING, LEDGE_HOUSES, RING, SOUTH, STEPS, STONES, STREET_HOUSES, STREET_SIZES, TREE } from "./plan.js";
 import { fallen } from "./rock.js";
 import { wayOf } from "./way.js";
 
@@ -39,4 +39,10 @@ test("what is cast is there in every fineness, and the city stays light", () => 
   for (const name of Object.keys(CASTS)) { const sums = [0, 1, 2].map((level) => many(castOf(name, level))); assert.ok(sums[0] >= sums[1] && sums[1] >= sums[2] && sums[2] > 50, `${name}: ${sums}`); }
   const [fine, , far] = [0, 1, 2].map((level) => [holdHouses(level), streetHouses(level)].flat().map(({ shapes }) => many(shapes))); assert.ok(Math.max(...fine) < 50000); assert.ok(Math.max(...far) < 4500); assert.ok(LEDGE_HOUSES.length + STREET_HOUSES.length > 110);
   assert.ok(many(city.shapes) < 340000); assert.ok(rockOf().near.reduce((sum, [one]) => sum + one.index.count / 3, 0) < 480000); assert.equal(STONES.length, 2);
+});
+test("whoever runs and jumps about falls off nothing, gets into no iron and stays in the city", () => {
+  let seed = 7; const luck = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, H = axis(HOLD), iron = (me) => { const off = Math.abs(me.x - axis(me.z)); return me.y < 0.1 && me.z > IRON.from && me.z < IRON.to && off < IRON.half - 0.4 && Math.abs(((me.z - IRON.first + IRON.every * 8.5) % IRON.every) - IRON.every / 2) > IRON.wide + 0.4; };
+  assert.ok(groundOf(axis(SOUTH), SOUTH + 1) < -1); for (const gravity of [9.81, 3.5]) for (const [x, z] of [[axis(LANDING.z), LANDING.z], [axis(330), 335], [axis(200) + 4, 200], [axis(60) + 5, 60], [axis(IRON.first + 90), IRON.first + 90], [axis(-90) - 5, -90], ...[-1, 1].flatMap((s) => [[H + s * 7.9, STEPS.end - 6], [H + s * 7.9, STEPS.top], [H + s * 7.9, STEPS.top - 9]])]) for (let n = 0; n < 6; n += 1) {
+    const one = createWalker({ x, z, turn: luck() * 6.28, solid, ground: groundOf, edge: EDGE, gravity }), { me } = one; for (let k = 0; k < 900; k += 1) { if (luck() < 0.02) me.turn += (luck() - 0.5) * 3; const on = me.x - H, was = groundOf(me.x, me.z); one.step(1 / 30, { ahead: true, fast: true, jump: n % 2 === 1 && luck() < 0.15 }); const at = `${me.x.toFixed(1)}, ${me.z.toFixed(1)}`; assert.ok(me.z < SOUTH, `out to the south at ${at}`); assert.ok(Math.abs(me.x - axis(me.z)) < half(me.z) + 14, `in the rock at ${at}`); assert.ok(!iron(me), `in the iron at ${at}`); if (me.z < STEPS.end && Math.abs(on) < STEPS.wide) assert.ok(was - groundOf(me.x, me.z) < 0.6, `off the steps at ${at}`); }
+  }
 });

@@ -66,16 +66,19 @@ export const FIRES = Object.freeze([
   ...Array.from({ length: 8 }, (_, n) => { const a = ((n + 0.5) / 8) * Math.PI * 2; return { x: axis(LANDING.z) + Math.sin(a) * (LANDING.r + 2), z: LANDING.z - Math.cos(a) * (LANDING.r + 2), turn: a + Math.PI }; }),
 ].map((one) => Object.freeze(one)));
 export const EDGE = 420;
+/** As far as the ground is level to the south; behind it the wild canyon begins, and for whoever walks there is no ground. */
+export const SOUTH = 360;
 /** The beast's mouth over a house is its door: how far to each side, how high. The helm's mouth is the gate of the Great Hold: half as wide, how high, how high its foot lies, how far it stands forward. */
 export const DOOR = Object.freeze([1.3, 4.1]), GATE = Object.freeze({ w: 12.5, h: 43, foot: 5, z: 27 });
 /** Two old stones where the road leaves the landing, and the one tree of the city, in the open between the road and the eastern wall: { x, z, turn, s (metres in one of the model's units), tall }. */
 export const STONES = Object.freeze([-1, 1].map((side) => Object.freeze({ x: axis(279) + side * 15, z: 279, turn: side > 0 ? 0.4 : 3.3, s: 8.2, tall: 1 }))), TREE = Object.freeze({ x: axis(257) + 30, z: 257, turn: 2.2, s: 14 });
 /** The poured iron down the street: from where to where, how far its kerbs stand from the middle; a grating lies over it at `first` and every so many metres on, `wide` to each side. */
 export const IRON = Object.freeze({ from: -113, to: 121, half: 1.45, first: -108, every: 18, wide: 1.7 });
-/** The way up into the Great Hold: from `end` on the street up to `top`, and through the hall as far as `back`, before the fire; how far out from the middle the iron runs there, and how far out one can stand. */
-export const STEPS = Object.freeze({ end: HOLD - 13 + 49, top: HOLD - 13 + 31, back: HOLD - 13 - 36, iron: 2.3, wide: 13.2 });
+/** The way up into the Great Hold: from `end` on the street up to `top`, and through the hall as far as `back`, before the fire; how far out from the middle the iron runs there, how far out the steps are drawn, and how far out one can stand. */
+export const STEPS = Object.freeze({ end: HOLD - 13 + 49, top: HOLD - 13 + 31, back: HOLD - 13 - 36, iron: 2.3, wide: 13.2, side: 12.8 });
 /** How high he stands there. */
 export const groundOf = (x, z) => {
+  if (z > SOUTH) return -20;
   if (z < STEPS.end && Math.abs(x - axis(HOLD)) < STEPS.wide) return GATE.foot * Math.min(1, (STEPS.end - z) / (STEPS.end - STEPS.top)); const r = Math.hypot(x - axis(RING.z), z - RING.z); if (r < RING.r) return -2.4 * step(RING.r, RING.r - 4.2, r);
   const l = Math.hypot(x - axis(LANDING.z), z - LANDING.z); return l < LANDING.r ? 0.6 : l < LANDING.r + 3 ? 0.6 * (1 - (l - LANDING.r) / 3) : 0;
 };
