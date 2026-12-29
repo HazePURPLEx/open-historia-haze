@@ -9,6 +9,7 @@ import { GLADE } from "../../../runtime/space/age/gladeWorld.js";
 import { MACHINE } from "../../../runtime/space/age/machineWorld.js";
 import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
 import { RED_SEA } from "../../../runtime/space/age/redSea.js";
+import { KESSARI_HOME } from "../../../runtime/space/age/kessariHome.js";
 import { REEF } from "../../../runtime/space/age/reefWorld.js";
 import { OURANTH_HOME } from "../../../runtime/space/age/ouranthHome.js";
 import { HURN_HOME } from "../../../runtime/space/age/hurnHome.js";
@@ -47,6 +48,7 @@ const SOILS = Object.freeze({
   [LILY_SEA]: Object.freeze({ ...LIVING, ...themeOf(LILY_SEA).soil }),
   [MOLTEN]: Object.freeze({ ...LIVING, ...themeOf(MOLTEN).soil }),
   [OURANTH_HOME]: Object.freeze({ ...LIVING, ...themeOf(OURANTH_HOME).soil }),
+  [KESSARI_HOME]: Object.freeze({ ...LIVING, ...themeOf(KESSARI_HOME).soil }),
   [FROZEN_SEA]: Object.freeze({ ...LIVING, ...themeOf(FROZEN_SEA).soil }),
   [REEF]: Object.freeze({ ...LIVING, ...themeOf(REEF).soil }),
   [GLADE]: Object.freeze({ ...LIVING, ...themeOf(GLADE).soil }),

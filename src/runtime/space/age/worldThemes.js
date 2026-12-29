@@ -2,7 +2,7 @@
 // Whatever is drawn of a world with a theme takes its colours from here, so that sky, light, haze, ground, water, plants, animals and the ball from space belong together.
 // themeOf(place, bars): its row, or null for a world that has none yet (that one looks as it always did), and for one that has cooled past its `until`, how warm it is of 1 (green.js; `bars` 0 to 1), or whose air is thinner than its `least`: the home of a people has the air it is drawn with (exotic.js HOME_LOOKS) only once he has met them, and until then it is a world like any other. The same with `most`, for a home without air. Data only: no AI, no clock, nothing kept in a save.
 //   colours  main, second, light (the only one that glows), dark, pale: what plants and animals are recoloured to (Game/Space/life/wild/)
-//   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); blown: how much dust the wind drives over it (walk/dust.js), where there is no mist; through: how plainly one sees through it what hangs there; halo: the light round the sun, where the air is thin; dusk: its light as the sun goes down, gold where nothing is said; thin: so even where there is hardly any air; stars: its night: the two colours of the gas behind the stars, and what the band of the galaxy is tinted; veils: its clouds are long and thin; soot: what its clouds are of, seen from near by, where that isn't water; gas: the two colours of the cloud of gas among its stars
+//   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); blown: how much dust the wind drives over it (walk/dust.js), where there is no mist; through: how plainly one sees through it what hangs there; halo: the light round the sun, where the air is thin; dusk: its light as the sun goes down, gold where nothing is said; thin: so even where there is hardly any air; stars: its night: the two colours of the gas behind the stars, and what the band of the galaxy is tinted; veils: its clouds are long and thin; soot: what its clouds are of, seen from near by, where that isn't water; near: how many times as wide its sun looks, for a world so close to it that it never cools; stands: on a world whose sun does not move, how high it stands over the first landing place, and which way, in degrees from the north round by the east; gas: the two colours of the cloud of gas among its stars
 //   over     what hangs there: [skin, half its width in degrees, how far up, its rings or null, its tint, a picture of its own (in public/), whose middle is the side it turns to its world, how far round from the first]
 //   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours; air: the colour of its thin air from a ship (red, green, blue, 0 to 1), dust where nothing is said; ice: how much there is of the snow and ice that its cold would bring, 1 where nothing is said
 //   soon     from how far off its ground begins to have the colour it has from space, and where it has it, in metres: where what grows is not green, and stands too far apart to colour the land by itself
@@ -14,7 +14,9 @@
 //   skerries a shore cut flat by the sea (Game/Space/open/skerries.js); surf: the sea breaks on it, and how clear it is: how far down one sees, in metres; lilies: the giants that stand in it (Game/Space/walk/lilies.js)
 //   glass    its ground is glass that one sees down into, and what stands on it are blades of it (Game/Space/walk/glass.js, world/glassGl.js); no stones lie there
 //   canyons  a tableland of flat layers of rock with canyons cut into it (Game/Space/open/canyons.js): how far apart the great ones lie about, and how deep they are, in metres
-//   shell    the plates of an unfinished shell round a star in place of land (Game/Space/open/shell.js): how far under them the inner deck lies, in metres; masts: whether what was to carry the rest of it stands there (walk/masts.js); stones: false where none lie about
+//   dunes    seas of sand on a hard pale floor (Game/Space/open/dunes.js): how far apart the great dunes are about, and how high, in metres
+//   shell    the plates of an unfinished shell round a star in place of land (Game/Space/open/shell.js): how far under them the inner deck lies, in metres; masts: whether what was to carry the rest of it stands there (walk/masts.js); stones: false where none lie about, or how steep the steepest ground is that they lie on
+//   town     where a city stands that is seen from the desert (Game/Space/walk/roundCity.js), and round which no dune comes near; road: the way that leads to it, and camps: where caravans rest (walk/caravanWay.js), in metres east and south of its middle; scrub: how thick sagebrush grows on the hard floor, 0 to 1, with rocks between (walk/scrub.js)
 //   thorns   how thick ironthorn stands there (Game/Space/walk/thorn.js), 0 to 1
 //   blades   the colours of what stands on the ground like grass; woods, bushes: how many of the ordinary trees and bushes stand there, 0 to 1
 //   plants, beasts   who lives there, by lifeWild.js's keys, the commonest first
@@ -25,6 +27,7 @@ import { FROZEN_SEA } from "./frozenWorld.js";
 import { MACHINE } from "./machineWorld.js";
 import { MOLTEN } from "./moltenWorld.js";
 import { RED_SEA } from "./redSea.js";
+import { KESSARI_HOME } from "./kessariHome.js";
 import { REEF } from "./reefWorld.js";
 import { OURANTH_HOME } from "./ouranthHome.js";
 import { HURN_HOME } from "./hurnHome.js";
@@ -180,6 +183,18 @@ const THEMES = new Map([
     soil: { dust: "#5f5b56", sand: "#837e77", rust: "#3a424c", cliff: "#3a424c", moss: "#5f5b56", olive: "#5f5b56", leaf: "#5f5b56", beach: "#3a424c", shoal: "#3a424c", deep: "#14181d", airless: true },
     grows: null, tinge: null, ice: 0, paint: ["#14181d", "#3a424c", "#5c6670", "#ffa040"], sea: [1, 1, 1],
     water: { shallow: "#3a424c", deep: "#14181d", film: "#14181d" }, shell: { deep: 70 }, masts: true, stones: false,
+    blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: one long summer of sand. Everything is honey, bronze or cream under a high pale blue sky, and the only things that shine are the lamps of the one round city.
+  [KESSARI_HOME, deep({
+    key: "dunes", least: 0.2,
+    colours: { main: "#c08a4a", second: "#7a5228", light: "#ffa347", dark: "#4d3420", pale: "#e2bd82" },
+    sky: { low: "#f0a052", high: "#7d5644", sun: [1, 0.76, 0.46], lit: "#ffd9a0", dim: "#8a5a4c", cover: 0, haze: 1.25, mist: 0, blown: 0.8, through: 0.8, halo: "#ffcf86", soot: "#e6b47c", near: 2.6, stands: [12, 72] },
+    over: [],
+    soil: { dust: "#a87440", sand: "#d8a868", rust: "#8a5a30", cliff: "#6e4a2c", moss: "#a87440", olive: "#c08a4a", leaf: "#a87440", beach: "#d8b894", shoal: "#c08a4a", deep: "#7a5228" },
+    grows: null, tinge: null, ice: 0, paint: ["#7a5228", "#c08a4a", "#e2bd82", "#4d3420"], sea: [1, 1, 1], air: [0.72, 0.62, 0.5],
+    water: { shallow: "#c08a4a", deep: "#7a5228", film: "#4d3420" }, tables: { apart: 2300, high: 330 }, dunes: { apart: 620, high: 92 }, town: { lng: -101.69766, lat: -12.597488, road: [[0, 170], [-30, 250], [-120, 330], [-215, 400], [-330, 520], [-470, 760], [-560, 1080], [-820, 1480]], camps: [[62, 246], [-392, 700]] }, scrub: 0.8, stones: 0.09,
     blades: null, woods: 0, bushes: 0,
     plants: [], beasts: [],
   })],

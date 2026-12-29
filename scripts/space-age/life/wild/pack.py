@@ -93,6 +93,9 @@ def rusted(c, m, look=eye):
     return np.clip(w * (1 - e) + c * e, 0, 1)
 TINTS["guard"] = rusted
 TINTS["keeper"] = lambda c, m: rusted(c * (1 - lens(m)[..., None]) + c * [1.25, 0.85, 0.45] * lens(m)[..., None], m, lens)
+def honey(c, m):   # (Red desert rock in the colours of a honey one.)
+    g = (c @ np.array([0.3, 0.55, 0.15]))[..., None]; t = np.clip((c - g) * 0.62 + g, 0, 1); return np.clip(t * np.array([1.12, 1.10, 0.92]) + (0.05 * g + 0.02) * np.array([1, 0.8, 0.35]), 0, 1)
+TINTS["sandstone"] = TINTS["mesa"] = honey
 def octs(n): n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9); return np.round(n * 127).astype(np.int8)
 for f in sorted(os.listdir(src)):
     if not f.endswith(".npz") or (only and f[:-4] not in only): continue
