@@ -79,7 +79,7 @@ for s, side in ((1, "L"), (-1, "R")):
 tints = {}
 for s, side in ((1, "L"), (-1, "R")):
     E0, W0 = J[f"lowerarm01.{side}"], J[f"wrist.{side}"]; elbow = np.array([s * 0.198, 0.018 if s < 0 else 0.002, 1.247]); down = unit([s * 0.10, -0.17, -1]); was = unit(W0 - E0); arm = [n for n in names if n.endswith(f".{side}") and n.startswith(("lowerarm", "wrist", "finger", "metacarpal"))]; on = W[:, [names.index(n) for n in arm]].sum(1)
-    A = np.array(Quaternion(Vector(was).rotation_difference(Vector(down))).to_matrix()); thumb = A @ (J[f"finger1-1.{side}"] - W0); thumb -= down * (thumb @ down); want = np.array([-s * 0.50, -1, 0]); want -= down * (want @ down); turn = np.arctan2(np.cross(unit(thumb), unit(want)) @ down, unit(thumb) @ unit(want)); A = np.array(Matrix.Rotation(turn, 3, Vector(down))) @ A
+    A = np.array(Quaternion(Vector(was).rotation_difference(Vector(down))).to_matrix()); thumb = A @ (J[f"finger1-1.{side}"] - W0); thumb -= down * (thumb @ down); want = np.array([-s * 0.10, -1, 0]); want -= down * (want @ down); turn = np.arctan2(np.cross(unit(thumb), unit(want)) @ down, unit(thumb) @ unit(want)); A = np.array(Matrix.Rotation(turn, 3, Vector(down))) @ A
     q = (P - E0) @ A.T + elbow; R = lambda v: (np.asarray(v) - E0) @ A.T + elbow; wrist = R(W0); t = ((q - elbow) @ down) / np.linalg.norm(W0 - E0)
     made = hand(P, F, W, names, J, side)
     for to, which in ((low, "light"), (high, "fine")):
