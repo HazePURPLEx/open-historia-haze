@@ -8,6 +8,7 @@ import { FROZEN_SEA } from "./frozenWorld.js";
 import { homeWorlds } from "./homes.js";
 import { lifeOf } from "./life.js";
 import { MOLTEN } from "./moltenWorld.js";
+import { REEF } from "./reefWorld.js";
 import { starWorld } from "./stars.js";
 import { SWAMP } from "./swampWorld.js";
 
@@ -32,6 +33,11 @@ export const WILD = Object.freeze([
   plant(23, "tplum", "Plum lantern", 13, ["green", "sea"], "It carries lilac globes on every branch. They come off in the first storm of the year and roll until they find wet ground."),
   plant(24, "tcrown", "Blue umbrella", 12, ["green", "sea"], "A flat crown of blue needles, wider than the tree is high. Its shade is the coolest place for miles."),
   plant(25, "tbud", "Emberbud", 14, ["green", "sea"], "Its buds never open. They are warm to the touch, and glow like coals from dusk on."),
+  plant(32, "rtable", "Table coral", 14, ["green"], "It spreads its roofs flat to catch the light, one above another. The widest are as broad as a street of houses, and everything small lives in their shade."),
+  plant(33, "rfan", "Red fan", 11, ["green"], "One great net, always set across the wind. It combs the air for what blows about in it, and by its fans one can tell where the wind comes from."),
+  plant(34, "rhorn", "Bone thicket", 4, ["green"], "Pale branching horns, sharp at the ends. A thicket grows a finger's breadth a year, and some are older than any town on Earth."),
+  plant(35, "rpipes", "Pipe sponge", 7, ["green"], "Open pipes that breathe in at the foot and out at the top. When the wind is right a whole field of them hums."),
+  plant(36, "rdome", "Furrow dome", 3, ["green"], "A round stone that is alive on the outside. No two have the same furrows."),
   beast(9, "beetle", "Midnight stag beetle", 3, "A beetle as big as a horse, black as oil. It eats fallen wood, minds its own business, and walks away from anybody who comes too close.", { legs: 6 }),
   beast(10, "fly", "Marsh needler", 1.6, "It hangs over the wet ground on two pairs of wings and drinks sap through its long nose. It keeps its distance from people.", { legs: 4, medium: "air" }),
   beast(11, "giant", "Capwalker", 3.4, "A giant that grew out of the same stock as the mushrooms. It walks from wood to wood, very slowly, and new caps come up where it has stood."),
@@ -56,6 +62,8 @@ const THEMES = Object.freeze({
   // The molten world: black stone with fire in it, as the ground there is, and what hunts it. Nothing else could live on it (`hot`: though life.js finds nothing there), and nothing grows. They keep the colours of their files.
   [MOLTEN]: { plants: [], beasts: ["lava", "wyvern"], hot: true },
   // The frozen sea: white and blue, and one light, ice blue. `dark`: nearly all that lives there lives in the dark under the ice, and these on top of it. `owns`: the animals keep the colours of their files, which are this world's already.
+  // The reef: bone and coral red. They are made in these colours already (Game/Space/life/wild/reef.js).
+  [REEF]: { plants: ["rtable", "rfan", "rhorn", "rpipes", "rdome"], beasts: [] },
   [FROZEN_SEA]: { dark: true, plants: ["crystals"], beasts: ["rhino", "wolf", "icespider"], owns: true, light: "#7fe6ff", dye: { turns: [[0, "#2f6f94"], [60, "#4f97bf"], [180, "#8fe2f6"], [220, "#5fb4dc"], [285, "#3f8fc0"], [320, "#3a86b8"]], pale: "#a9d4ea" },
     grows: { crystals: { tall: [1.6, 24], cell: 15, reach: 900, grove: 150, part: 0.62, crooked: 0.3, glows: 0.55, sunk: 0.27, varied: 1 } } },
 });

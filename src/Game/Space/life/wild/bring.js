@@ -1,6 +1,7 @@
 /*! Open Historia — the plants and animals of other worlds, as they are kept in public/space-age/wild © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Each has three files: its shape in three finenesses (and its bones, if it walks), its colours, and its bumps. How they were made: scripts/space-age/life/wild/README.md. Fetched once, when a world needs them.
 import { BufferAttribute, BufferGeometry, DataTexture, RepeatWrapping, SRGBColorSpace, TextureLoader, Vector3 } from "three";
+import { reefThing } from "./reef.js";
 
 const BASE = `${import.meta.env?.BASE_URL || "/"}space-age/wild/`, held = new Map();
 /** What a .bin holds: { low, high, bones, fine: [geometry, the finest first] }. In a geometry `position` has a fourth number, `much` (how much of it glows). */
@@ -16,7 +17,8 @@ export const readThing = (data) => {
 };
 const picture = async (file, colour) => { const map = await new TextureLoader().loadAsync(`${BASE}${file}.webp`); map.flipY = false; map.anisotropy = 4; if (colour) map.colorSpace = SRGBColorSpace; return map; };
 /** One of them, by its name: readThing's, with `map` (its colours, and in their alpha how much it glows) and `slopes` (its bumps, and in the blue how rough it is). */
-export const bringThing = (name) => {
+export const bringThing = async (name) => {
+  const own = reefThing(name); if (own) return own;
   if (!held.has(name)) held.set(name, Promise.all([fetch(`${BASE}${name}.bin`).then((answer) => { if (!answer.ok) throw new Error(`${name}: ${answer.status}`); return answer.arrayBuffer(); }), picture(name, true), picture(`${name}-slopes`, false)]).then(([data, map, slopes]) => ({ name, ...readThing(data), map, slopes })).catch((error) => { held.delete(name); throw error; }));
   return held.get(name);
 };
