@@ -79,7 +79,7 @@ const NEW_UPDATES = [
       title: "A clear view",
       lead: "The boxes round the screen are gone, the letters are smaller, and what you press says only what you need. Everything is still there, one press away.",
       sections: [
-        { heading: "One Menu button", icon: "gear", items: ["Every page, every map, Settings and the way out are in one list. Press Menu at the bottom left, or Tab.", "A gold number says how many things wait for you."] },
+        { heading: "One Menu button", icon: "gear", items: ["Every page, every map, Settings and the way out are in one list. Press Menu at the bottom left, or Tab.", "A gold number says how many things wait for you.", "A game played as a country keeps its bars, with smaller letters."] },
         { heading: "Small cards", icon: "star", items: ["Press a planet, a colony, a fleet or your own ship and a small card opens beside it. More shows the rest, a row at a time.", "Business opens small too, with a row for each company.", "While you fly, the list of keys goes after a while. Press Keys to see it again."] },
         { heading: "The Earth's pages", icon: "map", items: ["You, People, Business, Power, Science and Actions stand at the left, with the map beside them."] },
         { heading: "Smaller letters", icon: "eye", items: ["Everything is an eighth smaller. Settings has Interface size, if you want it larger or smaller still."] },
