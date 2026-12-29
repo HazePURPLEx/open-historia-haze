@@ -7,15 +7,18 @@ import { createNight } from "../../../src/Game/Space/talk/night.js";
 import { lampsOf, shopLights, towerLights } from "../../../src/Game/Space/talk/spots.js";
 import { createMover } from "../../../src/SceneMaker/js/move/move.js";
 import { Group } from "three";
+import { suited } from "../../../src/Game/Space/human/suits.js";
 
 const canvas = document.getElementById("c"), rest = (ms) => new Promise((go) => { setTimeout(go, ms); }), BOTH = ["him", "her"]; let walk = null, shot = null, eyes = 1;
 
+// (`suit`: they wear one, as human/suits.js takes it.)
+const inSuit = async (cast, who, row) => { const person = cast.create(who), it = suited({ ...row, drawn: who }, "/", row.suit); await person.settled; person.setShape(it.shape); await person.setLook(it.look); await person.settled; await it.dress(person); return person; };
 // The scene maker's people. A mover works on two; somebody alone has a hidden second.
 const peopleIn = async (scene, rows) => {
   const cast = await peopleLoaded("/assets/"), left = [...rows];
   while (left.length) {
     const one = left.shift(), n = left.findIndex((other) => other.who !== one.who), pair = [one, n < 0 ? null : left.splice(n, 1)[0]], mover = createMover({ ground: () => 0, places: () => ({}) }), them = [];
-    for (const who of BOTH) { const row = pair.find((each) => each?.who === who), person = await makePerson(cast, who, row); mover.attach(who, person); them.push([who, person, row]); }
+    for (const who of BOTH) { const row = pair.find((each) => each?.who === who), person = await (row?.suit ? inSuit(cast, who, row) : makePerson(cast, who, row)); mover.attach(who, person); them.push([who, person, row]); }
     for (const [who, person, row] of them) { person.root.visible = Boolean(row); if (!row) { mover.absent(who, true); continue; } for (const key of (row.pose || "stand").split("+")) mover.ready(key, who); if (row.face) mover.set(who, "face", "key", row.face); }
     for (const [, person, row] of them) {
       if (!row) continue; person.root.updateMatrixWorld(true); for (let k = 0; k < 30; k += 1) person.update?.(k ? 1 / 30 : 0);
