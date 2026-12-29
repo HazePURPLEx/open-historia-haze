@@ -16,8 +16,8 @@ export const setOnHead = (look, head, f) => {
   const was = onHead(look, head), rec = { ...was, shape: { ...was.shape } }; f(rec); for (const k of Object.keys(rec)) if (rec[k] === undefined || rec[k] === "" || (rec[k] && typeof rec[k] === "object" && !Object.keys(rec[k]).length)) delete rec[k];
   const all = { ...look.heads, [head.key]: rec }; if (!Object.keys(rec).length) delete all[head.key]; if (Object.keys(all).length) look.heads = all; else delete look.heads; return look;
 };
-/** The heads whose eyes, nose, mouth and jaw can go on this one: none, for one that can't be mixed. */
-export const mixesWith = (heads, head) => (head && canMix(head.who, head.key) ? headsFor(heads, head.who).filter((h) => h.key !== head.key && canMix(head.who, h.key)) : []);
+/** The heads whose features can go on this one, or whose `part`: none, for one that can't be mixed. */
+export const mixesWith = (heads, head, part) => (head && canMix(head.who, head.key) ? headsFor(heads, head.who).filter((h) => h.key !== head.key && canMix(head.who, h.key, part)) : []);
 /** What of this head is another's: { nose: "hazel" }, or {}. */
 export const mixOn = (look, head) => (head && mixOf(head.key, onHead(look, head).mix)) || {};
 /** Another's `part` on it, or her own again (""). */
