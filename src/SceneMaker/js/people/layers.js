@@ -32,6 +32,8 @@ export const pairUp = (inner, outer) => {
   if (inner.rims) for (let i = 0; i < n; i++) if (deep[i] < .02 && inner.rims[i] >= 0) draw[i] *= soft((inner.rims[i] - .016) / .014);
   // the shirt under a tie goes in as far as the tie does, or it would show through it where the two go in under a waistcoat
   const B = inner.behind; if (B && inner.tie) for (let k = 0; k < B.length; k += 4) if (inner.tie[B[k]]) for (let e = 1; e < 4; e++) draw[B[k + e]] = Math.max(draw[B[k + e]], draw[B[k]]);
+  // a garment with a lining of its own (`lined`: how much of each of the three points before it): the lining goes in, and is left out, as the cloth before it, or it came out through it
+  if (B && inner.lined) for (let k = 0, m = 0; k < B.length; k += 4, m += 3) { let d = 0, h = 0; for (let e = 0; e < 3; e++) { const p = inner.lined[m + e] / 255; d += draw[B[k + e + 1]] * p; h += deep[B[k + e + 1]] * p; } draw[B[k]] = d; deep[B[k]] = h; }
   return { to, sure, draw, deep, over };
 };
 /** Moves the inner garment's points (in place) inside the outer one, as both are now, at least `gap` metres under it. */
@@ -123,6 +125,30 @@ export const intoBoot = (pos, cut, P, high, far = .13, gap = .014) => {
     const cx = leg.x + leg.sx * (pos[o + 1] - leg.y), cz = leg.z + leg.sz * (pos[o + 1] - leg.y), x = pos[o] - cx, z = pos[o + 2] - cz, r = Math.hypot(x, z), a = (Math.atan2(z, x) / 6.2831853 + .5) * turns - .5 + turns, k = Math.floor(a), t = a - k;
     const w = leg.wide[k % turns] * (1 - t) + leg.wide[(k + 1) % turns] * t - gap; if (r <= w) continue; const m = 1 - soft((up - .01) / (far - .01)), to = (r + (w - r) * m) / r; pos[o] = cx + x * to; pos[o + 2] = cz + z * to; }
 };
+/** A wide sleeve goes into a coat's narrower one: inside it all of it, lining and all, is pressed in evenly, and past the cuff it opens again within `far` metres.
+ *  `arm`, `by`: which points of the two are sleeves; `bones`: for each arm [elbow, wrist]; `skin`: the body's points, which it stays over. Points of `pos` are moved in place; those from the cuff on are told to `free`. */
+export const intoCuff = (pos, arm, P, by, bones, skin, free = null, far = .10, gap = .004) => {
+  const step = .01, turns = 24, low = -.06, NT = 48; let any = false;
+  for (const [A, B] of bones) {
+    const side = Math.sign(A[0]), d = [B[0] - A[0], B[1] - A[1], B[2] - A[2]], len = Math.hypot(...d), x = d.map((v) => v / len), h = Math.hypot(x[0], x[1]), u = [x[1] / h, -x[0] / h, 0], v = [-x[2] * u[1], x[2] * u[0], x[0] * u[1] - x[1] * u[0]];
+    const see = (Q, i) => { const o = i * 3, a = Q[o] - A[0], b = Q[o + 1] - A[1], c = Q[o + 2] - A[2], t = a * x[0] + b * x[1] + c * x[2], p = a * u[0] + b * u[1], q = a * v[0] + b * v[1] + c * v[2]; return [t, Math.hypot(p, q), (Math.atan2(q, p) / (2 * Math.PI) + .5) * turns]; };
+    const mine = (Q, on, i) => on[i] && Q[i * 3] * side > 0, cuff = new Float32Array(NT).fill(9); let end = -9;
+    for (let i = 0; i < by.length; i++) if (mine(P, by, i)) { const [t, r] = see(P, i), k = Math.floor((t - low) / step); if (r > .12) continue; if (t > end) end = t; if (k >= 0 && k < NT) cuff[k] = Math.min(cuff[k], r); }
+    if (end < .03) continue; const last = Math.min(NT - 1, Math.floor((end - low) / step)); for (let k = 0, near = 9; k <= last; k++) { if (cuff[k] < 9) near = cuff[k]; else cuff[k] = near; } for (let k = last - 1; k >= 0; k--) if (cuff[k] === 9) cuff[k] = cuff[k + 1];
+    let wide = new Float32Array(NT * turns); const all = []; for (let i = 0; i < arm.length; i++) if (mine(pos, arm, i)) { const s = see(pos, i), k = Math.floor((s[0] - low) / step); if (k < 0) continue; all.push([i, ...s]); const g = Math.min(k, NT - 1) * turns + Math.floor(s[2]) % turns; wide[g] = Math.max(wide[g], s[1]); }
+    let flesh = new Float32Array(NT * turns); for (let i = 0; i < skin.length / 3; i++) if (skin[i * 3] * side > 0) { const s = see(skin, i), k = Math.floor((s[0] - low) / step); if (k < 0 || k >= NT || s[1] > .075) continue; const g = k * turns + Math.floor(s[2]) % turns; flesh[g] = Math.max(flesh[g], s[1]); }
+    const at = (W, k, a) => W[Math.max(0, Math.min(NT - 1, k)) * turns + (a + turns) % turns];
+    const spread = (W) => W.map((_, g) => { const k = Math.floor(g / turns), a = g % turns; let m = 0; for (let e = -1; e < 2; e++) for (let b = -1; b < 2; b++) m = Math.max(m, at(W, k + e, a + b)); return m; }); wide = spread(spread(wide)); flesh = spread(flesh);
+    const even = (W) => W.map((w, g) => { const k = Math.floor(g / turns), a = g % turns; return (w * 2 + at(W, k - 1, a) + at(W, k + 1, a) + at(W, k, a - 1) + at(W, k, a + 1)) / 6; }); wide = even(even(even(wide))); flesh = even(even(flesh));
+    const read = (W, t, a) => { const K = Math.max(0, (t - low) / step - .5), k = Math.floor(K), f = K - k, s = a - .5 + turns, j = Math.floor(s), g = s - j; return (at(W, k, j) * (1 - g) + at(W, k, j + 1) * g) * (1 - f) + (at(W, k + 1, j) * (1 - g) + at(W, k + 1, j + 1) * g) * f; };
+    // what lies between the skin and the widest cloth is all pressed together by the same share, so that every layer keeps its place
+    for (const [i, t, r, a] of all) {
+      if (t > end - .012) free?.(i); const under = read(flesh, t, a) + .002, most = Math.max(under + .002, read(wide, t, a)); if (r <= under) continue; const K = Math.max(0, (Math.min(t, end) - low) / step - .5), k = Math.min(last, Math.floor(K)), c = cuff[k] + (cuff[Math.min(last, k + 1)] - cuff[k]) * (K - Math.floor(K));
+      const s = Math.min(1, Math.max(.003, c - gap - under) / (most - under)), go = 1 - (1 - s) * soft((t - low) / .05) * (1 - soft((t - end - .004) / far)); if (go >= 1) continue; any = true; const to = (under + (r - under) * go) / r, o = i * 3; for (let e = 0; e < 3; e++) { const on = A[e] + x[e] * t; pos[o + e] = on + (pos[o + e] - on) * to; }
+    }
+  }
+  return any;
+};
 /** How much each corner is drawn in (0..1), and which triangles are left out. */
 export const hidden = (pair, V, I, well = .030) => {
   const inner = new Float32Array(V.length), gone = new Uint8Array(I.length / 3), { draw, deep } = pair; for (let v = 0; v < V.length; v++) inner[v] = draw[V[v]];
@@ -134,4 +160,17 @@ export const slanting = (from, to, hip, hang) => {
   const n = from.length / 3, low = hip[0] - .16, own = to.slice(), legs = new Uint8Array(n); for (let i = 0; i < n; i++) if (from[i * 3 + 1] < low - .02) legs[i] = 1;
   hang(from, to, hip[1], hip[0] + .16, [.16, .5], legs);
   for (let i = 0; i < n; i++) { const k = soft((from[i * 3 + 1] - low) / .08); for (let c = i * 3; c < i * 3 + 3; c++) to[c] = own[c] + (to[c] - own[c]) * k; }
+};
+/** Trousers with a belt, a buckle and a chain of their own (`belted` in their file) are never pressed in under what is worn over them: that crumpled the metal. What is over them goes out instead, over one smooth
+ *  round shape that holds all of it. `P`: the trousers' points now, `pos`: the other's, changed in place; `z0`: the middle of the hips, from the back to the front; `skip`: its sleeves. */
+export const overBelt = (pos, P, z0, skip = null, gap = .003) => {
+  const NA = 120, step = .005; let top = -9; for (let i = 1; i < P.length; i += 3) if (P[i] > top) top = P[i]; const low = top - .20, NY = Math.ceil((top + .02 - low) / step) + 1, at = (B, a, y) => (y < 0 || y >= NY ? 0 : B[y * NA + (a + NA) % NA]);
+  let G = new Float32Array(NA * NY); for (let i = 0; i < P.length; i += 3) { const y = Math.round((P[i + 1] - low) / step); if (y < 0 || y >= NY) continue; const x = P[i], z = P[i + 2] - z0, k = y * NA + (Math.round(Math.atan2(x, z) / (2 * Math.PI) * NA) + NA) % NA, r = Math.hypot(x, z); if (r > G[k]) G[k] = r; }
+  const each = (f) => { const B = new Float32Array(G.length); for (let y = 0; y < NY; y++) for (let a = 0; a < NA; a++) B[y * NA + a] = f(a, y); G = B; };
+  for (let k = 0; k < 2; k++) each((a, y) => { let m = 0; for (let e = -1; e < 2; e++) for (let b = -1; b < 2; b++) m = Math.max(m, at(G, a + b, y + e)); return m; });
+  for (let k = 0; k < 5; k++) each((a, y) => { const up = at(G, a, y + 1) || at(G, a, y), down = at(G, a, y - 1) || at(G, a, y); return (at(G, a, y) * 2 + up + down + at(G, a - 1, y) + at(G, a + 1, y)) / 6; });
+  let any = false; const n = pos.length / 3, out = new Float32Array(n);
+  for (let i = 0; i < n; i++) { if (skip?.[i]) continue; const o = i * 3, Y = (pos[o + 1] - low) / step, x = pos[o], z = pos[o + 2] - z0, r = Math.hypot(x, z); if (Y < 0 || Y > NY - 1.001 || r > .3 || r < .02) continue; const A = (Math.atan2(x, z) / (2 * Math.PI) * NA + NA) % NA, a = Math.floor(A), y = Math.floor(Y), u = A - a, v = Y - y, R = (at(G, a, y) * (1 - u) + at(G, a + 1, y) * u) * (1 - v) + (at(G, a, y + 1) * (1 - u) + at(G, a + 1, y + 1) * u) * v, go = R + gap - r; if (go > 0) { out[i] = go; any = true; } }
+  if (any) for (let i = 0; i < n; i++) if (out[i]) { const o = i * 3, x = pos[o], z = pos[o + 2] - z0, r = Math.hypot(x, z); pos[o] += x / r * out[i]; pos[o + 2] += z / r * out[i]; }
+  return any;
 };

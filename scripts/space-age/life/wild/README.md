@@ -1,6 +1,6 @@
 # The plants, animals and firs of living worlds
 
-What is in `public/space-age/wild/` was made here from seven files of the owner's, all from the Meshy Community, licence CC0 (the owner's word, 28 December 2026):
+What is in `public/space-age/wild/` was made here from ten files of the owner's, all from the Meshy Community, licence CC0 (the owner's word, 28 December 2026):
 
 | File | What it became |
 |---|---|
@@ -10,7 +10,24 @@ What is in `public/space-age/wild/` was made here from seven files of the owner'
 | Bestiário do Pântano Encantado | `fly giant croc worm spider drifter boar snail` |
 | rhino_beetle_igneous | `lava` |
 | Crimson Wyvern | `wyvern` (made darker and redder: `TINTS` in `pack.py`) |
+| Glacial Rhinoceros | `rhino` |
+| Frostbound Wolf | `wolf` (without its chain and the signs on its forelegs: `pack.py`) |
+| Frostfang Arachnid | `icespider` (`light.py` with `skin` 0.0045, for its fur is full of small holes; red eyes made ice blue: `TINTS`) |
 | Conifer Collection | `fir01` to `fir24`, `firs-flat` |
+
+And from seven more, made with Meshy and given by the owner on 29 December 2026:
+
+| File | What it became | How |
+|---|---|---|
+| Ember Blossoms | `ember` | `cut.py` at -0.87; 8000 and 1024 |
+| Inferno Bloom | `inferno` | `cut.py` at -0.775; 12000 and 2048 |
+| Moonlit Lumina Lily | `lily` | `cut.py` at -0.86; 9000 and 1024 |
+| quantum mushroom cluster | `quantum` | `cut.py` at -0.22; 10000 and 1024 |
+| Mercy Machine | `nurse` | 12000 and 2048, `skin` 0.0028; its red crosses replaced: `mark.py` |
+| Iron Sentinel | `guard` | 12000 and 2048, `skin` 0.0028; rusted: `TINTS` |
+| Steel Sentinel | `keeper` | 12000 and 2048, `skin` 0.0028; rusted: `TINTS` |
+
+Their colours were brought into those of the world each is on (`TINTS`). The last three are no animals: they go their rounds on the lost world (`src/Game/Space/open/lost/rounds.js`). `rtable rfan rhorn rpipes rdome lglobe lcrook lmoss` have no file at all but their card: they are made in the game (`life/wild/reef.js`, `glade.js`).
 
 The files themselves (3 to 8 million triangles) are not in the repository. The colours and shapes are as they came; only lighter.
 

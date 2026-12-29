@@ -46,6 +46,8 @@ test("levels, and the words for them", () => {
   assert.deepEqual([38, 19, 88].map(toNextLevel), [2, 1, 0]);
   assert.match(barDoes("fitness", 31), /8 men/); assert.match(barDoes("leadership", 19), /5% more done/); assert.match(barDoes("underworld", 27), /8% less.*14% more/);
   for (const key of ALL) assert.ok(barDoes(key, 50), key);
+  // At level 5 the loans are said once: as what it gives besides.
+  assert.match(barDoes("reputation", 60), /Loans and mortgages/); assert.doesNotMatch(barDoes("reputation", 100), /Loans/); assert.match(barDoes("reputation", 100), /100% further when you ask/); assert.match(barExtra("reputation"), /half the interest/);
   for (const { key } of BARS) assert.ok(barExtra(key), key);
 });
 

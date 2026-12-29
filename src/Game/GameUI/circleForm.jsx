@@ -19,6 +19,7 @@ import { portraitIn } from "../../runtime/personPhotos.js";
 import { WANT_MOST } from "../../runtime/wants.js";
 import { DateInput } from "./dateInput.jsx";
 import { unstaged } from "./people/model.js";
+import { RaceChoice } from "./raceTag.jsx";
 import { LOOKS_LABEL, STAGE_LABEL, STANDING_LABEL, STATUS_LABEL, field, pill, profileOf, recordOf, soft } from "./circleKit.jsx";
 
 // Their age from what the form says: a date or a year, or an age typed as it is. NaN where it says none.
@@ -98,7 +99,7 @@ export const PersonForm = ({ person, busy, gameDate = "", household = null, onSa
         <Box label="What they do" wide>{text("does", 200)}</Box>
         {!draft.works && <Box label="Where you'd find them" wide>{text("where", 240)}</Box>}
         {!isAgeless(person) && tick("notHuman", "Not human")}
-        {draft.notHuman && <Box label="Species" wide>{text("species", 60)}</Box>}
+        {draft.notHuman && <RaceChoice value={draft.species || ""} box={Box} onChange={(species) => setDraft((was) => ({ ...was, species }))} />}
       </Part>
       <Part title="You and them">
         <Box label="What they are to you">
