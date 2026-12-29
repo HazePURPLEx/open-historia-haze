@@ -10,7 +10,7 @@ import { createBroad, createTreeShapes, many as manyOf } from "../walk/green.js"
 import { createVehicles } from "../walk/vehicles.js";
 import { freighterParts, makePort, TREES } from "./build.js";
 import { BUILT } from "./places.js";
-import { BERTHS, builtOf, fieldOf, HALL, offField, PARKED, portAxes, ROAD_LONG } from "./plan.js";
+import { BERTHS, builtOf, busy, fieldOf, HALL, offField, PARKED, portAxes, ROAD_LONG } from "./plan.js";
 import { createStands } from "./stands.js";
 import { portStuff } from "./stuff.js";
 import { createVapour } from "./vapour.js";
@@ -33,11 +33,11 @@ const STEAM = [[-70, -4, 22, 9, 0.30, 16, 5], [-38, -4, 23, 11, 0.38, 18, 6], [-
 export const makePortScene = function* ({ all, heights, shadows = true }) {
   const { port, radius } = heights, axes = portAxes(port), up = V(axes.up), east = V(axes.east), south = V(axes.south), group = new Group(), turn = new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(east, up, south)), high = port.high, many = Math.min(BERTHS.length, port.freighters || 0), p = new Vector3();
   const on = (x, z) => p.copy(up).multiplyScalar(radius).addScaledVector(east, x).addScaledVector(south, z).normalize(), own = new Matrix4();
-  const said = [heights.warm(...up.toArray()), heights.lushAt(...up.toArray())], kind = builtOf(...said), its = BUILT[kind], stuff = portStuff(all, { lies: its.lies, wet: its.wet, wall: its.wall[1], ships: many }), field = fieldOf(many), clear = all.airy.value.z; yield; const ground = (x, z) => { const { x: a, y: b, z: c } = on(x, z); return heights.at(a, b, c, 1.3).high - high; }; const parts = yield* makePort({ kind, ground, freighters: many }), all_ = parts.map(([name, shape]) => ({ name, shape }));
+  const said = [heights.warm(...up.toArray()), heights.lushAt(...up.toArray())], kind = builtOf(...said), its = BUILT[kind], stuff = portStuff(all, { lies: its.lies, wet: its.wet, wall: its.wall[1], ships: many }), field = fieldOf(many), clear = all.airy.value.z; yield; const ground = (x, z) => { const { x: a, y: b, z: c } = on(x, z); return heights.at(a, b, c, 1.3).high - high; }; const parts = yield* makePort({ kind, ground, freighters: port.freighters || 0 }), all_ = parts.map(([name, shape]) => ({ name, shape }));
   const add = (shape, x = 0, z = 0) => { const mesh = new Mesh(shape, stuff); mesh.position.set(x, 0, z); mesh.castShadow = mesh.receiveShadow = shadows; group.add(mesh); return mesh; }; for (const [name, shape] of parts) { const mesh = add(shape); if (name === "field") mesh.castShadow = false; yield; }
   if (many) { let had = null; fetch(FILE).then((one) => one.arrayBuffer()).then((buffer) => { had = readShips(buffer); }).catch((error) => { console.warn("[port]", error); had = false; }); while (had === null) yield "wait"; if (had) { const shape = yield* freighterParts(had.ships.freighter, had.paint, SHIP_METRES.freighter); for (let n = 0; n < many; n += 1) { add(shape, ...BERTHS[n]); all_.push({ name: "ship", shape, x: BERTHS[n][0], z: BERTHS[n][1] }); } } }
   const steam = many ? createVapour(all, BERTHS.slice(0, many).flatMap(([bx, bz]) => STEAM.map(([x, y, z, ...more]) => [bx + x, y, bz + z, ...more]))) : null; if (steam) group.add(steam.mesh);
-  const fleet = createVehicles({ sharp: 512 }); yield; const { own: own_, spots: cars } = yield* parked(fleet, group, shadows, 0.55); yield; const wood = its.trees ? planted(all, group, shadows) : null; yield; const stands = yield* createStands({ parts: all_, freighters: many, trees: its.trees ? TREES : [], cars }); let zero = 0;
+  const fleet = createVehicles({ sharp: 512 }); yield; const { own: own_, spots: cars } = yield* parked(fleet, group, shadows, 0.15 + 0.4 * busy(port.freighters)); yield; const wood = its.trees ? planted(all, group, shadows) : null; yield; const stands = yield* createStands({ parts: all_, freighters: many, trees: its.trees ? TREES : [], cars }); let zero = 0;
   // (From here to the port's own metres, and how high here a height of its own is.)
   const into = (x, z) => p.set(x, zero, z).applyMatrix4(own), up_ = (x, y, z) => { const { elements: e } = group.matrixWorld; return e[1] * x + e[5] * y + e[9] * z + e[13]; };
   return {
