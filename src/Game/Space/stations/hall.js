@@ -1,7 +1,7 @@
 /*! Open Historia — the harbour of a station from inside: his ship at its true size, and a deck to walk round it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // As large as look.js draws it from outside (HARBOURS): a round hall with a flat deck in it, its mouth at -x shut with glass, and the lift to the street at +x. Metres, y up,
 // drawn by the same house as the street (inside.js). His ship is the very one he flies, on its legs, as long as shipSizes.js says.
-import { BufferAttribute, BufferGeometry, Color, DirectionalLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Scene, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, Color, DirectionalLight, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, Raycaster, Scene, Vector3 } from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { createStanding } from "../land/ship.js";
 import { circle, builder, KIND } from "../walk/shapes.js";
@@ -78,7 +78,7 @@ export const createHall = ({ house, size, craft = null, beyond = null, calm = fa
   };
   let shaded = false;
   return {
-    scene, ...it, ship: stands, into, /** Once all that stands about is there. */ ready, lift: { x: half - 3.2, z: 0 }, town: scene, bend: (v) => v,
+    scene, ...it, ship: stands, into, /** Once all that stands about is there. */ ready, /** How high his ship is over the deck there; Infinity beside it. */ over: (x, z) => { const [hit] = ship ? new Raycaster(new Vector3(x, 0.4, z), new Vector3(0, 1, 0), 0, 12).intersectObjects(ship.hull.filter((mesh) => !mesh.isInstancedMesh), false) : []; return hit ? hit.point.y : Infinity; }, /** Something new stands there. */ fresh() { fresh_ = true; }, lift: { x: half - 3.2, z: 0 }, town: scene, bend: (v) => v,
     see([x, y, z_], turn, up) { camera.position.set(x, y, z_); camera.rotation.set(up, -turn, 0, "YXZ"); camera.updateMatrixWorld(); },
     stand() {},
     render(seconds = 0, fresh = false) { power?.step(house.all.seconds.value); if (beyond) { if (beyond.parent !== scene) scene.add(beyond); beyond.position.copy(camera.position); beyond.material.uniforms.spin.value = 0; beyond.material.uniforms.how.value = HALL; } if (fresh || fresh_ || !shaded) { lamplight.over(scene); fresh_ = false; house.renderer.shadowMap.needsUpdate = true; shaded = true; } return house.draw(scene); },

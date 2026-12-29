@@ -27,7 +27,7 @@ const LIGHT = `{ float r_ = length(o.xy), way_ = atan(o.y, o.x), d2_ = (abs(o.x)
     else if (r_ > 80.) own += c * ${SOFT} * .35 * exp(-max(0., abs(o.z) - 6.) * .2);
     else { own += c * ${SOFT} * .5 * (exp(-abs(o.z - 21.) * .16) + exp(-max(0., o.z - 56.) * .12) * step(56., o.z) + exp(-max(0., -2. - o.z) * .16) * step(o.z, -1.) + exp(-max(0., -72. - o.z) * .2) * step(o.z, -71.)); } }`;
 /** For slabs.js slabsLit: white plates, gold stripes, warm windows; the works between them are dark, with small lights all over. */
-export const TWIN = { light: LIGHT, dim: little(0.62, WARMS), skin: [0.7, 0.69, 0.66], shade: [0.2, 0.205, 0.215], edge: [0.82, 0.81, 0.78], glow: [2.9, 1.35, 0.35], cyan: 0, lit: 66 };
+export const TWIN = { light: LIGHT, dim: little(0.62, WARMS), skin: [0.6, 0.592, 0.568], shade: [0.2, 0.205, 0.215], edge: [0.82, 0.81, 0.78], glow: [2.9, 1.35, 0.35], cyan: 0, lit: 66 };
 /** Its parts, as wheel.js gives them. */
 export const twinParts = () => [0, 1].map((level) => { const b = createSlabs({ seed: 91, fine: !level }), lamps = []; ring(b, lamps); for (const way of SPOKES) spoke(b, way * RIGHT); for (const [way, off] of ARMS) arm(b, armAt(way * RIGHT, off), lamps); core(b, lamps); return { level, turns: false, shapes: b.done(), lamps }; });
 
