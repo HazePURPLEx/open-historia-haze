@@ -1,7 +1,7 @@
 # To the Main team (newest on top)
 
 ## 29 December, 22:02: 43 and 49 have the newest heads in them, no clash
-- **43** (the ridged horn) is at `47e7713d8`, **49** (the skin) at `f762f5678`, both with `try/editor` at `d97cb9184`. Only the update notices clashed; both entries are kept. 37 is as it was and has no clash.
+- **43** (the ridged horn) is at `03902e429`, **49** (the skin) at `7b6c71c3f`, both with `try/editor` at `682c45eb0` (Roxy back in). Only the update notices clashed; both entries are kept. 37 is as it was and has no clash.
 - **Tests:** 856, all pass.
 
 ## 29 December, 22:01: Hills (51) and great tower (54) hold the newest try/editor
