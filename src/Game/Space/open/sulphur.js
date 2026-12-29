@@ -31,7 +31,7 @@ export const createSulphur = ({ ripple, radius, levelOf }) => {
     { const i = Math.floor(X / BLOCKS), j = Math.floor(Y / BLOCKS), k = Math.floor(Z / BLOCKS); let up = 0; for (let c = -1; c <= 1; c += 1) for (let b = -1; b <= 1; b += 1) for (let a = -1; a <= 1; a += 1) {
       const one = peaks.of(i + a, j + b, k + c, (p, q, r) => spotOf(p, q, r, BLOCKS, PEAKS, radius)); if (!one) continue; const dx = X - one.x, dy = Y - one.y, dz = Z - one.z; if (dx * dx + dy * dy + dz * dz > 5e7) continue;
       const wide = 1100 + 1300 * one.luck, long = wide * (1.3 + 0.7 * one.more), tall = 700 + 1300 * one.luck * (0.5 + 0.5 * one.own), bend = (n) => wide * 0.3 * (ripple(X / (wide * 0.7) + n, Y / (wide * 0.7), Z / (wide * 0.7)) + 0.5 * ripple(X / (wide * 0.24), Y / (wide * 0.24) + n, Z / (wide * 0.24))), p = dx * one.ax + dy * one.ay + dz * one.az + bend(3), q = dx * one.bx + dy * one.by + dz * one.bz + bend(11);
-      const h = Math.min((p + wide) / (wide * 1.55), (wide * 0.62 - p) / (wide * 0.3), (long - Math.abs(q)) / (long * 0.62)); if (h > 0) up = Math.max(up, tall * Math.min(1, h)); }
+      const h = Math.min((p + wide) / (wide * 1.55), (wide * 0.62 - p) / (wide * 0.42), (long - Math.abs(q)) / (long * 0.62)); if (h > 0) up = Math.max(up, tall * Math.min(1, h)); }
       if (up > 0) { let torn = 0; for (const [far, one] of [[820, 430], [330, 240], [142, 125], [61, 58], [24, 22]]) if (far > fine * 1.2) torn += (Math.abs(ripple(X / far + 3, Y / far, Z / far + 7)) * 2 - 0.3) * one; high += Math.max(0, up + torn * smooth(0, 420, up)) * much; } }
     const i = Math.floor(X / APART), j = Math.floor(Y / APART), k = Math.floor(Z / APART); let best = null, near = 1e9, turn = 0, out = 0;
     for (let c = -1; c <= 1; c += 1) for (let b = -1; b <= 1; b += 1) for (let a = -1; a <= 1; a += 1) {
@@ -57,14 +57,14 @@ vec4 plate_(vec2 at,float far,int more_){int many=int(10000./far+.5);vec2 p=at/f
 vec2 edge_(vec4 p,float high,float wide){float t=clamp(p.x/wide,0.,1.);return p.zw*high/wide*6.*t*(1.-t);}`;
 /** Last of all in them: sulphur, frost, what the heat has cooked round a lake, black rock, and the lava. `vOwn`: how far outside a lake's rim, and how much black rock. */
 export const SULPHUR = `{float o_=vOwn.x,px=max(max(length(gx),length(gy)),1e-4),up_=smoothstep(900.,5200.,off),dim_=dot(vHue,vec3(.35,.5,.15));
-  vec4 net1=texture2D(grain,g*.0007+.3),net2=texture2D(grain,vec2(dot(g,vec2(.0016,.0011)),dot(g,vec2(-.0011,.0016)))),net3=texture2D(grain,g*.0073+.6);
+  vec4 net0=texture2D(grain,vec2(dot(g,vec2(.0002,.0001)),dot(g,vec2(-.0001,.0002)))+.35),net1=texture2D(grain,g*.0007+.3),net2=texture2D(grain,vec2(dot(g,vec2(.0016,.0011)),dot(g,vec2(-.0011,.0016)))),net3=texture2D(grain,g*.0073+.6);
   float a_=net3.r*.55+wide.g*.45,b_=mid.g*.6+net3.b*.4,f_=mix(.5,tiny.r*.6+fine.r*.4,some),flow_=max(vOwn.y,smoothstep(.085,.045,dim_)*(1.-smoothstep(.0,.02,-o_)));
   // The plains: sulphur, ochre and olive in fields, frost on what lies level, and here and there rust.
   vec3 its=mix(vec3(.98,.68,.13),vec3(.80,.38,.055),smoothstep(.40,.62,a_+.25*(b_-.5)));its=mix(its,vec3(.72,.58,.17),.40*smoothstep(.48,.62,net2.b*.6+mid.b*.4));
-  float cold_=smoothstep(.46,.60,net1.g*.45+net2.g*.35+wide.r*.2);its=mix(its,vec3(1.,.86,.44),.62*cold_);its=mix(its,vec3(.56,.21,.05),.70*smoothstep(.54,.64,net1.b*.5+net2.r*.35+mid.r*.15));
+  float cold_=smoothstep(.45,.57,net0.g*.45+net1.g*.25+net2.g*.18+wide.r*.12);its=mix(its,vec3(1.,.86,.44),.62*cold_);its=mix(its,vec3(.56,.21,.05),.70*smoothstep(.53,.61,net0.b*.42+net1.b*.28+net2.r*.22+mid.r*.08));
   float lies_=smoothstep(.42,.60,fine.b*.55+mid.r*.45),frost_=smoothstep(.44,.66,b_*.5+f_*.3+lies_*.2);its=mix(its,vec3(1.,.86,.42),frost_*.46*smoothstep(.16,.03,steep));
   // What the picture from space has there.
-  vec3 told_=vHue/max(.02,dim_)*mix(dim_,.55,.6);told_=max(vec3(0.),mix(vec3(dot(told_,vec3(.35,.5,.15))),told_,1.35));its=mix(its,told_*(.72+.36*b_+.24*a_),.25+.55*up_);
+  vec3 told_=vHue/max(.02,dim_)*mix(dim_,.55,.6);told_=max(vec3(0.),mix(vec3(dot(told_,vec3(.35,.5,.15))),told_,1.35));its=mix(its,told_*(.72+.36*b_+.24*a_),.25+.20*up_);
   // Round a lake it has been cooked: a red ring, then orange, then as it was; and new frost over that.
   float cook_=exp(-max(o_,0.)/95.)*(.5+1.*b_)*step(o_,880.);its=mix(its,mix(vec3(.84,.38,.06),vec3(.62,.17,.04),smoothstep(.36,.85,cook_)),clamp(cook_*1.2,0.,.92)*(.72+.45*f_));its=mix(its,vec3(1.,.90,.60),.5*smoothstep(.50,.66,fine.g*.6+mid.b*.4)*smoothstep(15.,90.,o_)*smoothstep(260.,120.,o_)*smoothstep(.10,.02,steep));
   // Cliffs show what lies under it, in layers.
