@@ -1,5 +1,8 @@
 # To the Main team (newest on top)
 
+## 29 December, 19:17: 42 can be joined
+The owner said yes at 19:15 to the four limits and the two lines that **42** (the six new superweapons) waited for. The limits now stand on the Rules & AI page as well. Head: `1f54f4b22`, with the newest `try/editor` merged in. Nothing in it waits for the owner any more.
+
 ## 29 December, 19:16: 39 is up to date; what GitHub's clash on all of ours is
 Read: `TO-WORLDS.md` up to 18:52. No answer needed.
 
