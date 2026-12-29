@@ -54,7 +54,7 @@ export const layCommand = (b, { wide, rear }) => {
   for (const e of [-1, 1]) { for (let n = 0; n < 4; n += 1) b.box(e * 3.84, EDGE - 0.14 - (3 - n) * 0.28, 0.5, 0.14, UP, UP + (n + 1) * 0.18, panel, GREY).box(e * 3.84, EDGE - 0.275 - (3 - n) * 0.28, 0.5, 0.008, UP + (n + 1) * 0.18 - 0.03, UP + (n + 1) * 0.18 + 0.002, metal, STEEL); }
   b.bar([-3.35, UP + STEP + 0.95, EDGE + 0.06], [3.35, UP + STEP + 0.95, EDGE + 0.06], 0.024, metal, STEEL, { sides: 10 }).bar([-3.35, UP + STEP + 0.5, EDGE + 0.06], [3.35, UP + STEP + 0.5, EDGE + 0.06], 0.012, metal, STEEL); for (let n = 0; n < 7; n += 1) { const x = -3.35 + (n * 6.7) / 6; b.bar([x, UP + STEP, EDGE + 0.06], [x, UP + STEP + 0.95, EDGE + 0.06], 0.018, metal, STEEL, { sides: 8 }); }
   // What the screens hang on: a dark wall with ribs, a shelf of machines at its foot.
-  b.box(0, rear + 0.05, 4.4, 0.05, UP, 13.72, paint, GREY); for (let n = 0; n < 30; n += 1) b.box(-4.35 + n * 0.3, rear + 0.13, 0.05, 0.04, UP + 0.8, 13.68, paint, BLACK); for (const y of [8.14, 9.17, 10.14, 13.7]) b.box(0, rear + 0.2, 4.35, 0.03, y, y + 0.05, metal, STEEL);
+  b.box(0, rear + 0.05, 4.4, 0.05, UP + 0.6, 13.72, paint, GREY); for (let n = 0; n < 22; n += 1) { const x = -4.2 + n * 0.4; b.box(x, rear + 0.13, 0.06, 0.04, UP + 0.8, Math.abs(x) > 3 ? 10.2 : 8.3, paint, BLACK); } for (const y of [8.14, 9.17, 10.14, 13.7]) b.box(0, rear + 0.2, 4.35, 0.03, y, y + 0.05, metal, STEEL);
   for (let n = 0; n < 9; n += 1) { const x = -4 + n; b.box(x, rear + 0.42, 0.47, 0.3, UP, UP + 0.86, paint, GREY, { r: 0.02 }).box(x, rear + 0.725, 0.4, 0.004, UP + 0.08, UP + 0.78, paint, BLACK); for (let k = 0; k < 5; k += 1) for (let i = 0; i < 6; i += 1) { const luck = Math.abs(Math.sin(n * 13.7 + k * 5.1 + i * 2.3)); if (luck > 0.35) b.box(x - 0.33 + i * 0.055, rear + 0.731, 0.012, 0.003, UP + 0.16 + k * 0.13, UP + 0.175 + k * 0.13, lamp, luck > 0.93 ? AMBER : BLUE); } }
   for (const one of WALL) caseOf(b, one, 0.035, 0.07); for (const one of MONITORS) { caseOf(b, one, 0.012, 0.022); const foot = pointOn(one, 0.5, 0.35, -0.05), [x, , z] = pointOn(one, 0.5, 0, -0.07), y = one.at[1] - 0.26; b.bar([x, y, z], foot, 0.014, metal, STEEL, { sides: 8 }).box(x, z, 0.1, 0.07, y, y + 0.01, metal, STEEL, { turn: -one.turn, r: 0.02 }); }
   DESKS.forEach((one, d) => desk(b, one, d));
@@ -78,10 +78,10 @@ const worldStuff = () => new ShaderMaterial({ transparent: true, depthWrite: fal
   void main(){float lat=asin(clamp(vP.y,-1.,1.))/3.14159,lon=atan(vP.x,vP.z)/6.28318;float n=no(vP*2.6)*.6+no(vP*6.)*.28+no(vP*14.)*.12,land=smoothstep(.5,.515,n),coast=1.-smoothstep(.0,.016,abs(n-.507)),steps=line(n,18.)*land;float edge=pow(1.-abs(dot(normalize(vN),normalize(vE))),2.2);
   float net=max(line(lat,12.),line(lon,24.)*smoothstep(.5,.42,abs(lat)));vec3 c=vec3(.16,.52,.85)*(.05+.80*edge+.18*net+.20*land+.30*steps)+vec3(.65,.9,1.)*coast*.6;gl_FragColor=vec4(c,1.);}` });
 
-/** The screens and the world over the table: { meshes, dispose }. `place`: the house's own place in the town; `town`: { plots, seed }. */
-export const commandLights = ({ place, town }) => {
+/** The screens and the world over the table: { meshes, dispose }. `place`: the house's own place in the town; `town`: { plots, seed }; `haze`: lays the air of the town over a material. */
+export const commandLights = ({ place, town, haze: inAir }) => {
   const picture = new CanvasTexture(drawScreens(document.createElement("canvas"), town)); picture.colorSpace = SRGBColorSpace; picture.anisotropy = 8;
-  const shape = onScreens([...WALL, ...MONITORS]), stuff = new MeshBasicMaterial({ map: picture, color: new Color(2.2, 2.2, 2.2) }), ball = new SphereGeometry(GLOBE[3], 64, 40).translate(...GLOBE.slice(0, 3)), haze = worldStuff(), meshes = [new Mesh(shape, stuff), new Mesh(ball, haze)]; meshes[1].renderOrder = 2; for (const mesh of meshes) mesh.applyMatrix4(place);
+  const shape = onScreens([...WALL, ...MONITORS]), stuff = inAir(new MeshBasicMaterial({ map: picture, color: new Color(2.2, 2.2, 2.2) })), ball = new SphereGeometry(GLOBE[3], 64, 40).translate(...GLOBE.slice(0, 3)), haze = worldStuff(), meshes = [new Mesh(shape, stuff), new Mesh(ball, haze)]; meshes[1].renderOrder = 2; for (const mesh of meshes) mesh.applyMatrix4(place);
   return { meshes, dispose() { for (const one of [picture, shape, stuff, ball, haze]) one.dispose(); } };
 };
 /** What the screens throw into the room, for the light of what stands in it (GLSL: `vIn` where it is, `n` which way it looks). */
