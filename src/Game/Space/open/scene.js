@@ -22,7 +22,7 @@ import { PLATED, TRODDEN, YARDS } from "./lost/ground.js";
 import { veinsOf } from "./veins.js";
 import { choose, cutsOf, leftBehind, netOf, sheetOf } from "./tiles.js";
 
-const KEEP = 900, HEAVY = 56; // (So many pieces at most, and so many of those that are heavy: whose columns are drawn one by one.)
+const KEEP = 900, HEAVY = 80; // (So many pieces at most, and so many of those that are heavy: whose columns are drawn one by one.)
 // The ground itself is walk/groundLook.js, as he sees it close up. Here it is told where on the globe each point lies (so that its grain stays where it is, whatever everything is counted from),
 // where anything grows, and further off it takes the colour the picture from space has there. (White without a colour is snow, smooth and without grain; pale sand isn't.)
 export { changed } from "./changed.js";

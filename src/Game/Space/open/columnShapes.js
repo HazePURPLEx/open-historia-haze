@@ -1,13 +1,16 @@
 /*! Open Historia — columns of basalt as they stand, for a piece of ground near him © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // For a world whose theme has `columns`. columns.js says where each stands and how high; here they get their shapes: a top with as many corners as it has neighbours, and a side wherever the column beside it is lower. In the finest pieces of tiles.js that is all the ground there is; in the
-// next ones only the cliffs and what lies at their feet are drawn so, since of the rest nothing but its tops is seen from there. Made beside the picture (worker.js). Pure.
+// next ones only the cliffs and what lies at their feet are drawn so, since of the rest nothing but its tops is seen from there; and from some way off whole bundles of columns stand for the single ones. Made beside the picture (worker.js). Pure.
 import { DEEP, sown, standsAt, WIDE } from "./columns.js";
 
 /** How many sizes of pieces have columns, the finest first; how far under the sea they still count, in metres; what `broad` is counted in, in metres; and how long a side can be, in metres. */
-export const SIZES = 2, UNDER = 9, FAR = 160, LONG = 1.6;
+export const SIZES = 6, UNDER = 9, FAR = 160, LONG = 1.6;
 /** How steep a square of the ground must be for its columns to be drawn where not all are, and how much of a cliff may stand over it. */
 const STEEP = 0.8, FOOT = 0.22, REACH = 1.45;
-const KINDS = Object.freeze({ top: 128, side: 255 });
+// (A bundle says how wide it is as well: columnLook.js sees single columns on it.)
+const TOP = 128, SIDE_ = 255;
+/** How many times as wide as a column the bundles are in pieces of a size, the finest 0. */
+export const bundled = (size) => (size < 2 ? 1 : 2 ** (size - 1));
 /** Which squares of a net have columns. `of(i, j)`: { high: over the sea, wall, free } of a point; `size`: how long a square is in metres; `all`: whether level ones have them too. */
 export const pillared = (of, i, j, by, size, all) => {
   let least = Infinity, most = -Infinity, wall = 0; for (let n = 0; n < 4; n += 1) { const [high, foot, free] = of(i + (n & 1) * by, j + (n >> 1) * by); if (free < 0.02) return false; if (high < least) least = high; if (high > most) most = high; if (foot > wall) wall = foot; }
@@ -15,9 +18,9 @@ export const pillared = (of, i, j, by, size, all) => {
 };
 /** `top(i, j)`: how high the column of a cell stands, in metres over the world's zero; `x`, `y`: where the net begins on its face, in metres, `step`: how long its squares are, `side`: how many there are; `has(i, j)`: which of them have columns; `sinks(x, y, high)`: how much higher than the coarser ground a point is; `range`: how far off that takes its place;
     `put(x, y, high, out)`: where a point of the face lies in the piece; `spot`: { x, y }: what is counted there for the grain. Gives { position, normal, spot, low, pillar, broad, index }, or null where there are none. */
-export const makeColumns = ({ top, x, y, step, side, has, sinks, range, put, spot }) => {
-  const long = step * side, more = 0.75, i0 = Math.floor((x - more) / WIDE) - 3, j0 = Math.floor((y - more) / DEEP) - 3, wide = Math.ceil((long + more * 2) / WIDE) + 7, deep = Math.ceil((long + more * 2) / DEEP) + 7, sites = new Float64Array(wide * deep * 2), tops = new Float64Array(wide * deep).fill(NaN), own = [0, 0], p = [0, 0, 0];
-  for (let j = 0; j < deep; j += 1) for (let i = 0; i < wide; i += 1) { standsAt(i0 + i, j0 + j, own); sites[(j * wide + i) * 2] = own[0]; sites[(j * wide + i) * 2 + 1] = own[1]; }
+export const makeColumns = ({ top, by = 1, x, y, step, side, has, sinks, range, put, spot }) => {
+  const long = step * side, more = 0.75 * by, W = WIDE * by, D = DEEP * by, less = Math.log2(by) * 8, i0 = Math.floor((x - more) / W) - 3, j0 = Math.floor((y - more) / D) - 3, wide = Math.ceil((long + more * 2) / W) + 7, deep = Math.ceil((long + more * 2) / D) + 7, sites = new Float64Array(wide * deep * 2), tops = new Float64Array(wide * deep).fill(NaN), own = [0, 0], p = [0, 0, 0];
+  for (let j = 0; j < deep; j += 1) for (let i = 0; i < wide; i += 1) { standsAt(i0 + i, j0 + j, own, by); sites[(j * wide + i) * 2] = own[0]; sites[(j * wide + i) * 2 + 1] = own[1]; }
   const topAt = (n) => { if (Number.isNaN(tops[n])) tops[n] = top(i0 + (n % wide), j0 + Math.floor(n / wide)); return tops[n]; };
   // (A little more than its squares, so that no gap is left beside them.)
   const inside = (u, v) => { const i = Math.floor((u - x) / step), j = Math.floor((v - y) / step); return i >= 0 && j >= 0 && i < side && j < side && has(i, j); }, wanted = (u, v) => inside(u, v) || inside(u - more, v) || inside(u + more, v) || inside(u, v - more) || inside(u, v + more);
@@ -30,19 +33,19 @@ export const makeColumns = ({ top, x, y, step, side, has, sinks, range, put, spo
   for (let j = 2; j < deep - 2; j += 1) for (let i = 2; i < wide - 2; i += 1) {
     const n = j * wide + i, u = sites[n * 2], v = sites[n * 2 + 1]; if (!wanted(u, v)) continue; const high = topAt(n), luck = (sown(i0 + i, j0 + j, 61) >>> 16) & 255;
     // Its outline: what is nearer to it than to any of the others. Each corner is [across, along, whose side begins there].
-    ring = [[-REACH, -REACH, -1], [REACH, -REACH, -1], [REACH, REACH, -1], [-REACH, REACH, -1]];
+    ring = [[-REACH * by, -REACH * by, -1], [REACH * by, -REACH * by, -1], [REACH * by, REACH * by, -1], [-REACH * by, REACH * by, -1]];
     for (let b = -2; b <= 2; b += 1) for (let a = -2; a <= 2; a += 1) {
-      if (!a && !b) continue; const m = n + b * wide + a, dx = sites[m * 2] - u, dy = sites[m * 2 + 1] - v, l = dx * dx + dy * dy; if (l > 8.2) continue; const half = l / 2; let cut = false; for (const q of ring) if (q[0] * dx + q[1] * dy > half) { cut = true; break; } if (!cut) continue;
+      if (!a && !b) continue; const m = n + b * wide + a, dx = sites[m * 2] - u, dy = sites[m * 2 + 1] - v, l = dx * dx + dy * dy; if (l > 8.2 * by * by) continue; const half = l / 2; let cut = false; for (const q of ring) if (q[0] * dx + q[1] * dy > half) { cut = true; break; } if (!cut) continue;
       next = []; for (let k = 0; k < ring.length; k += 1) { const A = ring[k], B = ring[(k + 1) % ring.length], sa = A[0] * dx + A[1] * dy - half, sb = B[0] * dx + B[1] * dy - half; if (sa <= 0) next.push(A); if (sa <= 0 !== sb <= 0) { const t = sa / (sa - sb); next.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t, sa <= 0 ? m : A[2]]); } } ring = next;
     }
     // (The ring goes round so that its top looks up.)
-    const many = ring.length, hash = (Math.imul(n + luck, 2654435761) >>> 0) / 4294967296, turn = hash * 6.283, tilt = 0.055 * ((luck * 37) % 256) / 255; let around = 0, lowest = Infinity; for (const q of ring) if (q[2] >= 0) { const its = topAt(q[2]); around += Math.max(-1, Math.min(3, its - high)); if (its < lowest) lowest = its; } around /= many;
+    const many = ring.length, hash = (Math.imul(n + luck, 2654435761) >>> 0) / 4294967296, turn = hash * 6.283, tilt = (0.055 / by) * ((luck * 37) % 256) / 255; let around = 0, lowest = Infinity; for (const q of ring) if (q[2] >= 0) { const its = topAt(q[2]); around += Math.max(-1, Math.min(3, its - high)); if (its < lowest) lowest = its; } around /= many;
     const [ax, ay, az] = leans(Math.cos(turn) * tilt, Math.sin(turn) * tilt, 1), slope = (q) => high - (q[0] * Math.cos(turn) + q[1] * Math.sin(turn)) * tilt, shut = Math.max(0, around), free = high - lowest; let inner = 9; for (let k = 0; k < many; k += 1) { const A = ring[k], B = ring[(k + 1) % many]; inner = Math.min(inner, Math.abs(A[0] * B[1] - A[1] * B[0]) / Math.max(1e-6, Math.hypot(B[0] - A[0], B[1] - A[1]))); }
-    const mid = add(u, v, high, ax, ay, az, luck, inner, KINDS.top, 1, shut, free), first = count; for (const q of ring) add(u + q[0], v + q[1], slope(q), ax, ay, az, luck, 0, KINDS.top, 1, shut, free);
+    const mid = add(u, v, high, ax, ay, az, luck, inner, TOP - less, 1, shut, free), first = count; for (const q of ring) add(u + q[0], v + q[1], slope(q), ax, ay, az, luck, 0, TOP - less, 1, shut, free);
     for (let k = 0; k < many; k += 1) index.push(mid, first + k, first + ((k + 1) % many));
     for (let k = 0; k < many; k += 1) {
-      const A = ring[k], B = ring[(k + 1) % many], m = A[2]; if (m < 0) continue; const its = topAt(m), dx = sites[m * 2] - u, dy = sites[m * 2 + 1] - v, l = Math.hypot(dx, dy), beside = wanted(sites[m * 2], sites[m * 2 + 1]), base = its - (beside ? 0.06 : 1.3), a = slope(A), b = slope(B); if (Math.max(a, b) <= its - 0.05) continue;
-      const w = Math.hypot(B[0] - A[0], B[1] - A[1]) / LONG, [nx, ny, nz] = leans(dx / l, dy / l, 0.03), s = add(u + A[0], v + A[1], a, nx, ny, nz, luck, 0, KINDS.side, w, a - its, 0); add(u + B[0], v + B[1], b, nx, ny, nz, luck, 1, KINDS.side, w, b - its, 0); add(u + A[0], v + A[1], base, nx, ny, nz, luck, 0, KINDS.side, w, base - its, a - base); add(u + B[0], v + B[1], base, nx, ny, nz, luck, 1, KINDS.side, w, base - its, b - base);
+      const A = ring[k], B = ring[(k + 1) % many], m = A[2]; if (m < 0) continue; const its = topAt(m), dx = sites[m * 2] - u, dy = sites[m * 2 + 1] - v, l = Math.hypot(dx, dy), beside = wanted(sites[m * 2], sites[m * 2 + 1]), base = its - (beside ? 0.06 : 1.3 * by), a = slope(A), b = slope(B); if (Math.max(a, b) <= its - 0.05) continue;
+      const w = Math.hypot(B[0] - A[0], B[1] - A[1]) / (LONG * by), [nx, ny, nz] = leans(dx / l, dy / l, 0.03), s = add(u + A[0], v + A[1], a, nx, ny, nz, luck, 0, SIDE_ - less, w, a - its, 0); add(u + B[0], v + B[1], b, nx, ny, nz, luck, 1, SIDE_ - less, w, b - its, 0); add(u + A[0], v + A[1], base, nx, ny, nz, luck, 0, SIDE_ - less, w, base - its, a - base); add(u + B[0], v + B[1], base, nx, ny, nz, luck, 1, SIDE_ - less, w, base - its, b - base);
       index.push(s, s + 2, s + 1, s + 1, s + 2, s + 3);
     }
   }

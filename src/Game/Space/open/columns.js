@@ -11,8 +11,8 @@ const FLOW = 44;
 const over_ = (n, many) => ((n % many) + many) % many;
 /** The same throw as `sown_` in the ground's sums (sulphur.js PLATES), whose numbers begin anew every AGAIN. */
 export const sown = (i, j, more) => { let n = (Math.imul(over_(i, ALONG), 374761393) + Math.imul(over_(j, ROWS), 668265263) + Math.imul(more, 2246822519)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return (n ^ (n >>> 16)) >>> 0; };
-/** Where the column of a cell stands on its face of the globe, in metres, into `out`. */
-export const standsAt = (i, j, out) => { const n = sown(i, j, 61); out[0] = (i + 0.5 + 0.5 * (j & 1) + OUT_OF * ((n & 255) / 255 - 0.5)) * WIDE; out[1] = (j + 0.5) * DEEP + OUT_OF * (((n >>> 8) & 255) / 255 - 0.5) * WIDE; return out; };
+/** Where the column of a cell stands on its face of the globe, in metres, into `out`. `by`: so many times as wide, for whole bundles of them. */
+export const standsAt = (i, j, out, by = 1) => { const n = sown(i, j, 61); out[0] = (i + 0.5 + 0.5 * (j & 1) + OUT_OF * ((n & 255) / 255 - 0.5)) * WIDE * by; out[1] = ((j + 0.5) * DEEP + OUT_OF * (((n >>> 8) & 255) / 255 - 0.5) * WIDE) * by; return out; };
 /** The cell whose column stands under a point of a face, into `out`. */
 export const cellUnder = (x, y, out, own = [0, 0]) => { const row = Math.floor(y / DEEP); let best = Infinity; for (let j = row - 1; j <= row + 1; j += 1) { const mid = Math.floor(x / WIDE - 0.5 * (j & 1)); for (let i = mid - 1; i <= mid + 1; i += 1) { standsAt(i, j, own); const d = (own[0] - x) ** 2 + (own[1] - y) ** 2; if (d < best) { best = d; out[0] = i; out[1] = j; } } } return out; };
 

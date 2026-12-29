@@ -215,7 +215,7 @@ const THEMES = new Map([
   [BASALT, deep({
     key: "basalt", unlit: true, columns: true,
     colours: { main: "#34383a", second: "#2f7f6e", light: "#ffd9a8", dark: "#15181a", pale: "#a8a297" },
-    sky: { low: "#e8d5bc", high: "#5a7f99", sun: [1.22, 0.94, 0.64], lit: "#fbe6c8", dim: "#7f8890", cover: 0.34, haze: 1.5, mist: 0, through: 1.05, halo: "#ffd9a0", veils: true, dusk: [1, 0.66, 0.40], stars: [[0.34, 0.26, 0.20], [0.20, 0.32, 0.36], [1.2, 1.15, 1.05]] },
+    sky: { low: "#e8d5bc", high: "#7399ab", sun: [1.22, 0.94, 0.64], lit: "#fbe6c8", dim: "#7f8890", cover: 0.34, haze: 1.5, mist: 0, through: 1.05, halo: "#ffd9a0", veils: true, dusk: [1, 0.66, 0.40], stars: [[0.34, 0.26, 0.20], [0.20, 0.32, 0.36], [1.2, 1.15, 1.05]] },
     over: [["mars", 8, 22, null, undefined, "space/worlds/basalt/twin.webp"]],
     soil: { dust: "#4a4a47", sand: "#6b6861", rust: "#6a4427", cliff: "#33363a", moss: "#4a4a47", olive: "#5a564c", leaf: "#4a4a47", beach: "#2a2d30", shoal: "#3f9c86", deep: "#0a3a3a" },
     grows: null, tinge: [1.02, 0.98, 0.92], air: [0.56, 0.62, 0.62], ice: 0, paint: ["#25282b", "#4a4a47", "#6b6861", "#6a4427"], sea: [1.05, 1.30, 0.86],

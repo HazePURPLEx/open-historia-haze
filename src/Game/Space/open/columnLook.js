@@ -15,13 +15,14 @@ vec2 own_lean=vec2(0.);
 vec3 column_(vec2 g){int row=int(floor(g.y/${n(DEEP)}));float a=99.,b=99.;vec2 A=vec2(0.),B=vec2(1.);uint own=0u;for(int k=0;k<9;k++){int j=row+k/3-1;float s=.5*float(j&1);int i=int(floor(g.x/${n(WIDE)}-s))+k%3-1;uint h=sown_(ivec2((i%${ALONG}+${ALONG})%${ALONG},(j%${ROWS}+${ROWS})%${ROWS}),61);
 vec2 to=vec2((float(i)+.5+s+${n(OUT_OF)}*(float(h&255u)/255.-.5))*${n(WIDE)},(float(j)+.5)*${n(DEEP)}+${n(OUT_OF * WIDE)}*(float((h>>8)&255u)/255.-.5))-g;float d=dot(to,to);if(d<a){b=a;B=A;a=d;A=to;own=h;}else if(d<b){b=d;B=to;}}return vec3(float((own>>16)&255u)/255.,(b-a)*.5/max(.01,distance(A,B)),float(own>>24)/255.);}`;
 /** Last of all in the ground's sums. \`vPillar\`: what it was thrown; how far from its edge (a top, in metres) or how far along (a side, 0 to 1); 0 plain ground, about a half a top, 1 a side; how wide that side is. \`vOwn\`: of a top how much stands over it and how far it stands out, of a side how high over the one before it and how far under its own top; of plain ground how much of a cliff stands over it, and how near it is to the edge of one. */
-export const STONE = `{float side_=step(.7,vPillar.z),top_=step(.3,vPillar.z)*(1.-side_),plain_=1.-side_-top_,w_=max(1e-4,min(max(length(dFdx(vAt)),length(dFdy(vAt))),off*.004)),hy=vAt.y-sea+dot(vAt.xz,vAt.xz)/(2.*globe),wall_=max(side_,plain_*smoothstep(.20,.40,steep));bool turned_=abs(dot(N,along))>abs(dot(N,across));float t_=turned_?g.y:g.x;vec3 way_=turned_?across:along;
+export const STONE = `{float side_=step(.75,vPillar.z),top_=step(.2,vPillar.z)*(1.-side_),plain_=1.-side_-top_,w_=max(1e-4,min(max(length(dFdx(vAt)),length(dFdy(vAt))),off*.004)),hy=vAt.y-sea+dot(vAt.xz,vAt.xz)/(2.*globe),wall_=max(side_,plain_*smoothstep(.20,.40,steep));bool turned_=abs(dot(N,along))>abs(dot(N,across));float t_=turned_?g.y:g.x;vec3 way_=turned_?across:along;
   float luck_=vPillar.x,edge_=vPillar.y,shut_=0.,up_=99.,down_=99.,own2_=fract(vPillar.x*7.31),face_=0.;
-  if(side_>.5){edge_=min(vPillar.y,1.-vPillar.y)*vPillar.w*${n(LONG)};up_=vOwn.x*${n(FAR)};down_=vOwn.y*${n(FAR)};}else if(top_>.5)shut_=vOwn.x*${n(FAR)};
-  else if(wall_>.5){float k_=t_/${n(WIDE)},i_=floor(k_);uint h_=sown_(ivec2(int(mod(i_,${n(ALONG)})),turned_?3:4),71);luck_=float(h_&255u)/255.;own2_=float((h_>>8)&255u)/255.;face_=fract(k_)-.5;edge_=(.5-abs(face_))*${n(WIDE)};}
-  else if(off<900.){vec3 q_=column_(g);luck_=q_.x;edge_=q_.y;own2_=fract(q_.x*7.31);}else edge_=.4;
+  float by_=side_>.5?exp2((1.-vPillar.z)*255./8.):top_>.5?exp2((128./255.-vPillar.z)*255./8.):1.,plate_1=max(plain_,step(1.5,by_));
+  if(side_>.5){float long_=vPillar.w*${n(LONG)}*by_;edge_=min(vPillar.y,1.-vPillar.y)*long_;if(by_>1.5){float many_=max(1.,floor(long_/${n(WIDE)}+.5)),k_=vPillar.y*many_,i_=min(floor(k_),many_-1.);uint h_=sown_(ivec2(int(i_),int(luck_*255.+.5)),75);luck_=float(h_&255u)/255.;own2_=float((h_>>8)&255u)/255.;face_=k_-i_-.5;edge_=(.5-abs(face_))*long_/many_;}up_=vOwn.x*${n(FAR)};down_=vOwn.y*${n(FAR)};}else if(top_>.5)shut_=vOwn.x*${n(FAR)};
+  if(side_>.5){}else if(wall_>.5&&plain_>.5){float k_=t_/${n(WIDE)},i_=floor(k_);uint h_=sown_(ivec2(int(mod(i_,${n(ALONG)})),turned_?3:4),71);luck_=float(h_&255u)/255.;own2_=float((h_>>8)&255u)/255.;face_=fract(k_)-.5;edge_=(.5-abs(face_))*${n(WIDE)};}
+  else if(plate_1>.5&&off<900.){vec3 q_=column_(g);luck_=q_.x;edge_=q_.y;own2_=fract(q_.x*7.31);}else if(plate_1>.5)edge_=.4;
   // (What is finer than a point of the picture runs together.)
-  float one_=plain_>.5?smoothstep(.75,.25,w_):1.;luck_=mix(.5,luck_,one_);
+  float one_=plate_1>.5?smoothstep(.75,.25,w_):1.;luck_=mix(.5,luck_,one_);
   vec4 a1=fine,a2=tiny,a3=mid;if(wall_>.5){a1=texture2D(grain,vec2(t_*.17,hy*.045+luck_*3.*one_));a2=texture2D(grain,vec2(t_*.9,hy*.55+own2_));a3=texture2D(grain,vec2(t_*.021,hy*.0062));}
   float g1=smoothstep(.30,.70,mix(a1.r,a3.r,smoothstep(.4,2.5,w_))),g2=smoothstep(.32,.68,mix(a2.r,.5,smoothstep(.12,.5,w_))),b_=smoothstep(.32,.68,a3.g*.6+a1.g*.4);
   vec3 its=mix(vec3(.052,.055,.060),vec3(.128,.126,.122),g1*.58+luck_*.42);
@@ -33,8 +34,8 @@ export const STONE = `{float side_=step(.7,vPillar.z),top_=step(.3,vPillar.z)*(1
   if(wall_<.5){
     its=mix(its,vec3(.285,.272,.250),(.25+.62*luck_)*smoothstep(.25,.75,b_*.5+g1*.5));its=mix(its,vec3(.265,.170,.090),smoothstep(.58,.80,b_*.5+g2*.3+own2_*.2)*.50);
     // The edges are worn round, and chipped.
-    float e_=edge_+.05*(a2.g-.5)*near1-.03*r1.w*near1,rim_=smoothstep(.10,.0,e_)*smoothstep(.10,.02,w_);if(top_>.5&&w_<.05){vec2 de_=vec2(dFdx(edge_),dFdy(edge_));float D_=gx.x*gy.y-gx.y*gy.x;if(abs(D_)>1e-12)own_lean+=clamp(vec2(gy.y*de_.x-gx.y*de_.y,gx.x*de_.y-gy.x*de_.x)/D_,-1.,1.)*rim_*.75;}
-    its*=1.+.25*rim_*(.5+g2);its*=1.-.62*smoothstep(max(.035,w_*.9),0.,edge_)*smoothstep(.7,.15,w_)*mix(.6,1.,plain_);
+    float e_=edge_+.05*(a2.g-.5)*near1-.03*r1.w*near1,rim_=smoothstep(.10,.0,e_)*smoothstep(.10,.02,w_);if(top_>.5&&by_<1.5&&w_<.05){vec2 de_=vec2(dFdx(edge_),dFdy(edge_));float D_=gx.x*gy.y-gx.y*gy.x;if(abs(D_)>1e-12)own_lean+=clamp(vec2(gy.y*de_.x-gx.y*de_.y,gx.x*de_.y-gy.x*de_.x)/D_,-1.,1.)*rim_*.75;}
+    its*=1.+.25*rim_*(.5+g2);its*=1.-.62*smoothstep(max(.035,w_*.9),0.,edge_)*smoothstep(.7,.15,w_)*mix(.6,1.,plate_1);
     // Hair cracks over the tops.
     float crack_=abs(texture2D(grain,g*.31+luck_*5.).g*.6+a2.b*.4-.5);its*=1.-.55*smoothstep(.014,.003,crack_)*smoothstep(.03,.006,w_);
     its*=1.-.60*clamp(shut_/1.1,0.,1.)-.35*plain_*vOwn.x;
@@ -45,7 +46,7 @@ export const STONE = `{float side_=step(.7,vPillar.z),top_=step(.3,vPillar.z)*(1
     // (Bundles of columns, and the streaks that rain has left on them: those are what is seen from far off.)
     float bundle_=texture2D(grain,vec2(t_*.047,hy*.0031)).r*.6+texture2D(grain,vec2(t_*.0093,hy*.0017)).g*.4;its*=1.+2.6*(bundle_-.5)*mix(.45,1.,1.-one_);its*=1.-.45*(1.-one_)*smoothstep(.47,.38,texture2D(grain,vec2(t_*.0231+.3,hy*.0009)).b);
     float gap_=smoothstep(.17,.0,edge_)*smoothstep(1.1,.3,w_);its*=1.-.62*gap_*mix(1.,.75,side_);its*=mix(.42,1.,smoothstep(-.4,3.2,up_));its*=1.+.30*smoothstep(.22,.0,down_)*(g2-.1);
-    if(plain_>.5){its*=1.-.18*smoothstep(.5,1.5,w_);rough2.x+=-face_*2.1*one_*smoothstep(.9,.3,w_)+(luck_-.5)*.8*one_;}
+    if(plate_1>.5){its*=1.-.18*smoothstep(.5,1.5,w_);rough2.x+=-face_*2.1*one_*smoothstep(.9,.3,w_)+(luck_-.5)*.8*one_;}
   }
   // Salt, where the highest tides stood.
   its=mix(its,vec3(.43,.41,.37),(smoothstep(1.5,.0,abs(tide_-${n(TIDES[0])}))*.55+smoothstep(.8,.0,abs(tide_-${n(TIDES[1])}))*.32)*smoothstep(.25,.62,g1*.5+b_*.5)*smoothstep(9000.,3000.,off));
