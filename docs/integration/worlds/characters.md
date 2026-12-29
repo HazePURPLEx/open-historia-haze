@@ -16,7 +16,7 @@ Made for her, since a bust has none of it: everything below her waist and elbows
 ## Where it stands (29 December 2026, 18:30)
 - **Ysrene:** finished and approved by the owner, hands included. The main team puts her into the world.
 - **The horned woman** (head only), Hurn, Orskhane, a singer of deeds (`hurn-singer.json`): approved by the owner, handed in as PR 32 (branch `worlds/orskhane`).
-- **The blonde elf** (a bust sawn off flat), Liss of the sea, Talvenne, who builds their boats (`talvenne.json`): face, body, outfit and colours made; moves and close-up checks under way. Not in the repository until the owner has seen her.
+- **The blonde elf** (a bust sawn off flat), Liss of the sea, Talvenne, who builds their boats (`talvenne.json`): face, body, outfit, colours and moves are made and look right standing, walking and talking. Not in the repository until the owner has seen her. Order: `bust.py`, `face.py`, `shipwright.py`, `bake.py` (5 minutes), `rig.py`. Left to do: the edges of the bust at both armpits (what `shipwright.py` calls `covered`), the hanging plates bending with the coat, then draw the colours again, look at mouth, hands and back close up, the far file, pictures and film for the owner, and after a yes a pull request on `worlds/talvenne` with new files only.
 - **After her:** the pearl-crowned alien, the old blue woman.
 
 Options of `bust.py` for a sawn bust, all in `place`: `cuts` (the flat faces to take away), `ends` and `lies` (hair sawn flat is drawn out into locks, and laid against our back), `fair` (yellow hair, fair skin and pale plates told apart), `care` (places that must keep their points), `off` and `collar` (scraps of clothes behind; collar edges taken for skin).
