@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // His launch site on the Earth (Game/Space/port/launch.js).
+  {
+    id: "2027-01-earth-launch-site",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your launch site on the Earth",
+      items: [
+        "The launch site you put on the Earth is there now, in the very place you chose. Fly down, land on its field, get out and walk about.",
+        "Your rocket stands on its pad beside the tower, and the next one waits in the tall hall where your rockets are put together.",
+        "Once your rockets come back and land, it has landing pads for them.",
+        "It is built out of what the place gives, as your space port is, and lamps light the rocket by night.",
+        "If you put your launch site right on top of your space port, it stands three kilometres to one side, so that both have room.",
+      ],
+    }],
+  },
   // His space port on the Earth (Game/Space/port/, docs/integration/worlds/earth-cities.md).
   {
     id: "2027-01-earth-port",
