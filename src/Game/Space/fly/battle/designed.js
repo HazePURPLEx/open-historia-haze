@@ -1,6 +1,6 @@
 /*! Open Historia — Cruisers of his own design, in a battle © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Every hull, gun and engine goes with every other (fly/design.js), so where a Cruiser's guns stand on one of them is found on the ship itself: each keeps its place along the ship and to its side, and stands
-// on whatever plate is there. How strong a Cruiser is, how quick, and how many guns it has is the same as of any other (runtime/space/battleKinds.js).
+// on whatever plate is there. The same goes for a ship out of a file (ships/fleetShips.js) that battleKinds.js has no places written for. How strong such a ship is, how quick, and how many guns it has is the same as of any other of its kind (runtime/space/battleKinds.js).
 import { designKey } from "../../../../runtime/space/age/design.js";
 import { KINDS } from "../../../../runtime/space/battleKinds.js";
 import { METRES, SHIP_METRES } from "../../../../runtime/space/shipSizes.js";
@@ -25,9 +25,14 @@ const standing = (points, x, z, face, foot) => {
   return [0, heightAt(points, 0, 0, face) ?? 0, 0, face];
 };
 
-/** What battle/scene.js takes as the look of his Cruisers: { k: the kind as battleKinds.js kindOf gives one, how: what models.js bakes it from }. */
-export const cruiserOf = (design) => {
-  const k = KINDS.cruiser, look = `design-${designKey(design)}`, how = { ...designMade(design), long: SHIP_METRES.cruiser / METRES, plates: 0.16 }, { shape } = bake(look, { ...how, fine: false }), points = shape.attributes.position.array; shape.computeBoundingBox(); const { min, max } = shape.boundingBox, half = [Math.max(-min.x, max.x), Math.max(-min.y, max.y), Math.max(-min.z, max.z)]; shape.dispose();
-  const guns = k.guns.map((g) => ({ ...g, at: g.at.map(([x, y, z, face]) => (face ? standing(points, (x / k.half[0]) * half[0], (z / k.half[2]) * half[2] * 0.9, face, g.kind === "slug" ? 0.5 : 0.2) : [x, y, z, face])) }));
-  return { k: Object.freeze({ ...k, look, size: 1, half, guns }), how };
+// The kind `k` as a ship that `how` bakes looks: its size, and its guns where they stand on it.
+const kindOn = (k, look, how) => {
+  const { shape } = bake(look, { ...how, fine: false }), { index, attributes } = shape, from = attributes.position; let points = from.array; if (index) { points = new Float32Array(index.count * 3); for (let n = 0; n < index.count; n += 1) points.set([from.getX(index.getX(n)), from.getY(index.getX(n)), from.getZ(index.getX(n))], n * 3); }
+  shape.computeBoundingBox(); const { min, max } = shape.boundingBox, half = [Math.max(-min.x, max.x), Math.max(-min.y, max.y), Math.max(-min.z, max.z)]; shape.dispose(); const moved = ([x, y, z]) => [(x / k.half[0]) * half[0], (y / k.half[1]) * half[1], (z / k.half[2]) * half[2]];
+  const guns = k.guns.map((g) => ({ ...g, at: g.at.map((at) => { const [x, y, z] = moved(at), face = at[3]; return face ? standing(points, x, z * 0.9, face, g.kind === "slug" ? 0.5 : 0.2) : [x, y, z, face]; }) }));
+  return Object.freeze({ ...k, look, size: 1, half, guns });
 };
+/** What battle/scene.js takes as the look of his Cruisers: { k: the kind as battleKinds.js kindOf gives one, how: what models.js bakes it from }. */
+export const cruiserOf = (design) => { const look = `design-${designKey(design)}`, how = { ...designMade(design), long: SHIP_METRES.cruiser / METRES, plates: 0.16 }; return { k: kindOn(KINDS.cruiser, look, how), how }; };
+/** A kind as a ship out of a file looks, by its key in fleetShips.js. (Whoever asks has fetched it.) */
+export const foundKind = (kind, look) => kindOn(KINDS[kind], look, {});

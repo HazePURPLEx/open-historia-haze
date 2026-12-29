@@ -82,9 +82,10 @@ export default function Aboard({ ship: id, bars, onEnd }) {
       const next = with_ ? null : facing(me, [...about.folk.filter((one) => people.all.has(one.id)), ...(vesper ? it.current.computer : [])]); setNear((had) => (had === next ? had : next));
     };
     const turn = (now) => {
-      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000; before = now; if (latest.current.mode !== "in" || !(latest.current.plays || latest.current.talk)) return; draw(Math.min(0.05, Math.max(0, real)));
-      // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly: sharpness.js.)
+      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000; before = now; if (latest.current.mode !== "in" || !(latest.current.plays || latest.current.talk)) return;
+      // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly: sharpness.js. Before it is drawn: a new size empties the canvas, and the screen would go black for a moment.)
       if (sharp.frame(real)) size();
+      draw(Math.min(0.05, Math.max(0, real)));
     };
     (async () => {
       const { world: its, date: day } = today(), kind_ = ownShips(its).find((one) => one.id === id)?.kind, inside = kind_ ? insideFor(its, kind_) : null; if (!inside) { left.current.onEnd(); return; }

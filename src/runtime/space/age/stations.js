@@ -5,6 +5,7 @@
 //      size     a key of SIZES            owner   a party (parties.js): "you", "other:…", "faction:…", "country:…"
 //      place    the world it goes round: "earth", or a key of places.js or stars.js
 //      begun    the day it was ordered     since   the day it opens. One that a scenario brings has no `begun`: it is as full as its `people` say
+//      look     how it looks from outside, where it isn't one of ours: a key of LOOKS in Game/Space/stations/look.js
 //      parts    what can be done there (DOES), each from a day on     free    it takes anybody, whatever its owner thinks of them
 //
 // The smallest round the Earth is the station the game had before (a base with `place: "orbit"`, program.js), and stays one: stationBy and stationsOn give it as well,

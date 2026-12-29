@@ -10,12 +10,12 @@ import { createGiant, createWorld } from "../planet.js";
 import { createSparks } from "../sparks.js";
 import { createBattle, frontOf, stepBattle, there } from "./battle.js";
 import { createBeams, createBursts, createFlames, createRings, createShields } from "./fire.js";
-import { KINDS, kindOf } from "../../../../runtime/space/battleKinds.js";
+import { formed, KINDS, kindOf } from "../../../../runtime/space/battleKinds.js";
 import { createGuns } from "../../guns/guns.js";
 import { gunsOf } from "../../guns/looks.js";
 import { fleetShip } from "../../ships/fleetShips.js";
 import { LIGHTS, PAINTS } from "../../../../runtime/space/age/design.js";
-import { cruiserOf } from "./designed.js";
+import { cruiserOf, foundKind } from "./designed.js";
 import { createLair, lairBall } from "./lair.js";
 import { createHulls, FLASHES } from "./models.js";
 
@@ -34,8 +34,8 @@ export const createBattleScene = (canvas, { place, sides: sides_, side = 0, craf
   // (`looks` of a side: which ship each kind of its is, by fleetShips.js. One that couldn't be had is drawn as the kind is otherwise.)
   // With a `design` of his (runtime/space/age/design.js) his Cruisers are that, and the others are in its colours, as on the maps.
   const hows = {}, sides = sides_.map((one) => {
-    const looks = Object.fromEntries(Object.entries(one.looks || {}).filter(([, look]) => fleetShip(look))), { design } = one; if (!design) return { ...one, looks }; const main = PAINTS[design.main].paint, second = PAINTS[design.second].paint;
-    for (const look of Object.values(looks)) if (!fleetShip(look).glow) hows[look] = { dye: { main, tint: LIGHTS[design.light].tint } };
+    const looks = Object.fromEntries(Object.entries(one.looks || {}).filter(([, look]) => fleetShip(look)).map(([kind, look]) => [kind, formed(kind, look) ? look : foundKind(kind, look)])), { design } = one; if (!design) return { ...one, looks }; const main = PAINTS[design.main].paint, second = PAINTS[design.second].paint;
+    for (const look of Object.values(looks)) if (fleetShip(look) && !fleetShip(look).glow) hows[look] = { dye: { main, tint: LIGHTS[design.light].tint } };
     if (one.ships.cruiser) { const { k, how } = cruiserOf(design); looks.cruiser = k; hows[k.look] = how; } return { ...one, looks, mark: second };
   });
   const count = new Map(); for (const one of sides) for (const [kind, many] of Object.entries(one.ships)) { if (KINDS[kind].post) continue; const k = kindOf(kind, one.looks[kind]); count.set(k, (count.get(k) || 0) + many); }

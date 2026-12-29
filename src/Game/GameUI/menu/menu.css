@@ -45,7 +45,7 @@
 
 /* The Political map: where he is, as over the map of space, and its own few buttons at the other corner. */
 @media (min-width: 761px) {
-  .oh-clear .oh-flat.oh-flat .oh-flat-top { gap: .5rem; left: calc(1.4rem + var(--beside, 0px) + env(safe-area-inset-left, 0px)); top: calc(.75rem + env(safe-area-inset-top, 0px)); }
+  .oh-clear .oh-flat.oh-flat .oh-flat-top.oh-flat-top { gap: .5rem; left: calc(1.4rem + var(--beside, 0px) + env(safe-area-inset-left, 0px)); top: calc(.75rem + env(safe-area-inset-top, 0px)); }
   /* (Where the colours have no room beside it, they stand under it, and what it says of space under them.) */
   .oh-clear .oh-flat .oh-flat-layers[data-place=below] { top: 2.7rem; }
   .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) .oh-flat-where { margin-bottom: 2.5rem; }
@@ -62,10 +62,12 @@
   .oh-clear .oh-flat .oh-flat-zoom button:hover { background: #10141acc; }
 }
 
-/* Over the Atlas's light ground white letters alone can't be read: each stands on a plate of its own. */
-.oh-clear.oh-flat-ground:not(.oh-space-on) :is([data-oh-clear], .oh-menu-button, .oh-flat .oh-flat-zoom, .oh-flat .oh-flat-where nav, .oh-flat .oh-flat-top .oh-flat-watch) { background: #10141ad9; border-radius: 1.4rem; }
-.oh-clear.oh-flat-ground:not(.oh-space-on) .oh-menu-button { padding-right: 1rem; }
-.oh-clear.oh-flat-ground:not(.oh-space-on) [data-oh-clear] { padding: 0 .4rem; }
-.oh-clear.oh-flat-ground:not(.oh-space-on) .oh-flat .oh-flat-zoom { padding: 0 .5rem; }
-.oh-clear.oh-flat-ground:not(.oh-space-on) .oh-flat .oh-flat-where nav { padding: .2rem .8rem; width: fit-content; }
-.oh-clear.oh-flat-ground:not(.oh-space-on) .oh-flat .oh-flat-top .oh-flat-watch { padding: .2rem .8rem; }
+/* Over the lands of a map white letters alone can't be read, with its names under them: each stands on a plate of its own. */
+.oh-clear:has(.oh-flat):not(.oh-space-on) :is([data-oh-clear], .oh-menu-button, .oh-flat .oh-flat-zoom, .oh-flat .oh-flat-where nav, .oh-flat .oh-flat-top .oh-flat-watch) { background: #10141ad9; border-radius: 1.4rem; }
+.oh-clear:has(.oh-flat):not(.oh-space-on) .oh-menu-button { padding-right: 1rem; }
+.oh-clear:has(.oh-flat):not(.oh-space-on) [data-oh-clear] { padding: 0 .4rem; }
+.oh-clear:has(.oh-flat):not(.oh-space-on) .oh-flat .oh-flat-zoom { padding: 0 .5rem; }
+.oh-clear:has(.oh-flat):not(.oh-space-on) .oh-flat .oh-flat-where nav { padding: .2rem .8rem; width: fit-content; }
+.oh-clear:has(.oh-flat):not(.oh-space-on) .oh-flat .oh-flat-top .oh-flat-watch { padding: .2rem .8rem; }
+/* (Whose maps they are stands over the zoom buttons, not on them.) */
+.oh-clear [data-atlas-credit] { margin-bottom: 3.2rem; }

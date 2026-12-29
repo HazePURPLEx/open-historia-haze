@@ -24,12 +24,13 @@ function Row({ job, world, date, children }) {
   return <li><small data-law={job.law ? "" : undefined}>{kindSaid(job)}</small><b>{title}</b><strong>{moneySaid(job.pays.money)}</strong><p>{says} {daysSaid(job, date)}</p>{children}</li>;
 }
 
-// `at`: the id of a place, or "earth". `folded`: on a card with much else on it, only how many there are until he opens it.
-export function JobBoard({ at, world, player, when, said, folded = false }) {
+// `at`: the id of a place, or "earth". `folded`: on a card with much else on it, only how many there are until he opens it. `named`: its row says whose it is.
+export function JobBoard({ at, world, player, when, said, folded = false, named = false }) {
   const { date } = when, all = jobsAt(world, at, date), place = placesNow(world, date).find(({ id }) => id === at), owner = place && place.party !== YOU ? partyOf(world, place.party)?.name : "", there = fliesRound(world, date) === worldOfPlace(world, at, date), ship = flownShip(world);
   const [open, setOpen] = useState(!folded), shown = open || !all.length;
-  return <article className="oh-jobs" data-form="jobs">
-    <small>Job board</small>
+  // (On a world with more than one of them, each row of the card says whose it is.)
+  return <article className="oh-jobs" data-form={named && place ? `jobs:${at}` : "jobs"}>
+    <small>{named && place ? <>Job board, <span data-no-translate="">{place.name}</span></> : "Job board"}</small>
     {place && <h3><span data-no-translate="">{place.name}</span>{owner && <em data-no-translate="">{owner}</em>}</h3>}
     {!all.length && <p>No work here today. New jobs come on the first of the month.</p>}
     {!shown && <button type="button" className="oh-space-go" aria-expanded="false" onClick={() => setOpen(true)}>{all.length === 1 ? "See the job" : `See the ${all.length} jobs`}</button>}

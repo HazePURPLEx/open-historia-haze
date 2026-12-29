@@ -71,11 +71,13 @@ const sized = ({ metres, drawn, ...k }) => { const size = metres ? metres / METR
 export const KINDS = Object.freeze(Object.fromEntries(Object.entries({ ...DRAWN, ...POSTS }).map(([kind, one]) => [kind, sized(one)])));
 
 // A kind as somebody's own ships of it look (`look`: a key of FORMS, one already made (Game/Space/fly/battle/designed.js), or nothing: as it is drawn otherwise).
-const formed = new Map();
+const kept = new Map();
+/** Whether it is written here where the guns of this kind stand on that ship. (If not, they are found on the ship itself: battle/designed.js.) */
+export const formed = (kind, look) => FORMS[look]?.of === kind;
 export const kindOf = (kind, look = "") => {
   if (look?.guns) return look; const form = FORMS[look], k = KINDS[kind]; if (form?.of !== kind) return k;
-  if (!formed.has(look)) formed.set(look, Object.freeze({ ...k, look, size: 1, half: form.half, guns: k.guns.map((g, n) => ({ ...g, at: form.at[n] })) }));
-  return formed.get(look);
+  if (!kept.has(look)) kept.set(look, Object.freeze({ ...k, look, size: 1, half: form.half, guns: k.guns.map((g, n) => ({ ...g, at: form.at[n] })) }));
+  return kept.get(look);
 };
 
 // What the ship he flies himself holds, by its hull (flight.js SHIPS has how it moves and shoots). `mends`: how much of its shield comes back in a second.

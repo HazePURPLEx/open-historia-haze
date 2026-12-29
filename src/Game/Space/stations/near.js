@@ -4,6 +4,7 @@ import { Matrix4, Quaternion, Vector3 } from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { offRock } from "../hideout/outside.js";
 import { HARBOURS, PORT, SPUN, STATIONS } from "./look.js";
+import { FINS, SPOKES } from "./wheel.js";
 
 const HARBOUR = (size) => -HARBOURS[size].z;
 const TAU = Math.PI * 2, RIGHT = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), clamp = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -15,7 +16,7 @@ export const OVER = 60, REACH = 75;
 const each = (ways, ...rest) => ways.map((way) => [way, ...rest]);
 const BUILT = Object.freeze({
   outpost: { rods: [[7, -50, 40], [11.5, -39, -34], [12, -8, 38]], slabs: [-1, 1].flatMap((side) => [-1, 1].map((up) => [side * 25, up * 19, 0, 17, 13, 1])) },
-  wheel: { rounds: [[107, 136, -28, 28], [0, 66, -14, 11], [0, 32, -80, 42], [0, 20, -136, 84], [0, 6, -222, 120]], beams: each([0, 180], 20, HARBOUR("wheel"), 23, -73, -27), turning: each([42.5, 93, 125, 155.5, 234, 267.5, 333.5], 60, 112, 9, -9, 9).concat(each([44, 122.5, 237, 324], 130, 177, 13, -20, 20)) },
+  wheel: { rounds: [[107, 136, -28, 28], [0, 66, -14, 11], [0, 32, -80, 42], [0, 20, -136, 84], [0, 6, -222, 120]], beams: each([0, 180], 20, HARBOUR("wheel"), 23, -73, -27), turning: each(SPOKES, 60, 112, 9, -20, 11).concat(each(FINS, 130, 178, 11, -22, 6)) },
   twin: { rounds: [[204, 271, -44, 42], [0, 82, -56, 58], [0, 60, -150, 92], [0, 42, -196, 138], [0, 27, -239, 199]], beams: [...each([0, 90, 180, 270], 60, 212, 24, -48, 26), ...[[45, 26.4], [135, -26.4], [225, 26.4], [315, -26.4]].map(([way, off]) => [way, 260, HARBOUR("twin"), 38, -45, 48, off])] },
 });
 const slab = (x, y, z, a, b, c) => { const p = Math.abs(x) - a, q = Math.abs(y) - b, s = Math.abs(z) - c; return Math.hypot(Math.max(p, 0), Math.max(q, 0), Math.max(s, 0)) + Math.min(Math.max(p, q, s), 0); };
@@ -50,8 +51,8 @@ export const keepOff = (station, one, r, seconds) => {
   return touched;
 };
 
-/** A rock stays farther off, so that none hangs before a station: its nearest side at least one and a half times its width from the middle of it. */
-export const clearOf = (station, rock) => { const least = halfOf(station.size) * 3 + rock.r; way.copy(rock.at).sub(station.at); const off = way.length(); if (off >= least) return false; if (off < 1e-6) way.set(0, 1, 0); way.normalize(); rock.at.copy(station.at).addScaledVector(way, least); const into = rock.way.dot(way); if (into < 0) rock.way.addScaledVector(way, -into); return true; };
+/** A rock stays farther off, so that none hangs before a station: its nearest side at least three and a half times its width from the middle of it. */
+export const clearOf = (station, rock) => { const least = halfOf(station.size) * 7 + rock.r; way.copy(rock.at).sub(station.at); const off = way.length(); if (off >= least) return false; if (off < 1e-6) way.set(0, 1, 0); way.normalize(); rock.at.copy(station.at).addScaledVector(way, least); const into = rock.way.dot(way); if (into < 0) rock.way.addScaledVector(way, -into); return true; };
 
 /** Where a ship lies when it has docked, how it comes to it, and where it is when it has just left: in metres, as the station stands. `long`: of the ship. */
 export const berthOf = (size, long) => { const { x, y, z, deep } = HARBOURS[size] || { x: 0, y: 0, z: PORT - 0.3 - long / 2, deep: 0 }, mouth = HARBOURS[size] ? z : PORT - 0.3; return { front: V(x, y, mouth - 70 - long), berth: V(x, y, deep ? z + deep * 0.5 : z), out: V(x, y, mouth - 330) }; };

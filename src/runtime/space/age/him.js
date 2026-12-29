@@ -23,6 +23,7 @@ import { roadOn, whereSaid } from "./roads.js";
 import { letsIn } from "./stations.js";
 import { NOVA } from "./novaWorld.js";
 import { lissGreet } from "./meetings.js";
+import { comersGreet } from "./comes.js";
 import { withSeen } from "./starMap.js";
 import { starOf } from "./stars.js";
 import { vaultSince } from "./vault.js";
@@ -172,7 +173,7 @@ const withArrived = (world, day) => {
   const star = at === "flagship" ? "" : starOf(place), rows = [row]; let after = next;
   if (star) {
     const found = withSeen(after, star, HIS_SHIP, day); after = found.world; if (found.row) { after = withAge(after, (age) => told(age, found.row)); rows.push(found.row); }
-    for (const greet of [lissGreet, youngGreet]) { const met = greet(after, star, day); after = met.world; rows.push(...met.happened); }
+    for (const greet of [lissGreet, comersGreet, youngGreet]) { const met = greet(after, star, day); after = met.world; rows.push(...met.happened); }
   }
   return { world: first && PLACES[place] ? firstSteps(after, place, day) : after, happened: rows };
 };
