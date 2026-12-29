@@ -56,9 +56,10 @@ export const plotSpot = (city, solid, what, near = { x: 0, z: 0 }, away = []) =>
   for (const mid of plots) for (let r = 44; r > 4; r -= 2) for (let k = 0; k < 24; k += 1) { const a = (k / 24) * Math.PI * 2, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (under(city, x, z, 1) && away.every((one) => Math.hypot(one.x - x, one.z - z) > 6) && roomy(solid, { x, z, turn: 0 }, 1, 1)) return { x, z, turn: Math.atan2(Math.cos(a), Math.sin(a)) }; }
   return null;
 };
-/** Out in the streets round `near`: as many places as are asked for, some way from each other and from him. */
-export const streetSpots = (city, solid, many, near = { x: 0, z: 0 }) => {
-  const out = []; for (let r = 24; r < 90 && out.length < many; r += 6) for (let k = 0; k < 12 && out.length < many; k += 1) { const a = ((k * 5) % 12) * (Math.PI / 6) + r, x = near.x + Math.cos(a) * r, z = near.z + Math.sin(a) * r; if (city.plots.some((one) => { const m = plotMiddle(one.at); return Math.hypot(m.x - x, m.z - z) < DOME; }) && under(city, x, z, 1) && roomy(solid, { x, z, turn: 0 }, 1, 1) && out.every((one) => Math.hypot(one.x - x, one.z - z) > 18)) out.push({ x, z, turn: Math.atan2(near.x - x, near.z - z) }); }
+/** Out in the streets round `near`: as many places as are asked for, some way from each other and from him. `meets`: where people stand of themselves (human/furnish.js), the nearest first; the rest stand anywhere. */
+export const streetSpots = (city, solid, many, near = { x: 0, z: 0 }, meets = []) => {
+  const out = [], far = (one) => Math.hypot(one.x - near.x, one.z - near.z); for (const group of [...meets].sort((a, b) => far(a[0]) - far(b[0]))) if (out.length + group.length <= many && far(group[0]) > 7 && far(group[0]) < 90 && group.every((one) => under(city, one.x, one.z, 1) && roomy(solid, { ...one, turn: 0 }, 0.24, 0.24) && out.every((other) => Math.hypot(one.x - other.x, one.z - other.z) > 10))) out.push(...group.map((one) => ({ ...one })));
+  for (let r = 24; r < 90 && out.length < many; r += 6) for (let k = 0; k < 12 && out.length < many; k += 1) { const a = ((k * 5) % 12) * (Math.PI / 6) + r, x = near.x + Math.cos(a) * r, z = near.z + Math.sin(a) * r; if (city.plots.some((one) => { const m = plotMiddle(one.at); return Math.hypot(m.x - x, m.z - z) < DOME; }) && under(city, x, z, 1) && roomy(solid, { x, z, turn: 0 }, 1, 1) && out.every((one) => Math.hypot(one.x - x, one.z - z) > 18)) out.push({ x, z, turn: Math.atan2(near.x - x, near.z - z) }); }
   return out;
 };
 /** The light the shops throw on the paving before them, on every side. (It comes from just behind the glass, or it would shine back at him from there.) */

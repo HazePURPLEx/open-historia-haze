@@ -1,9 +1,10 @@
 /*! Open Historia — what makes a street of people's look lived in: doors, signs, pipes, and the things that stand about © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// walk/city.js builds the houses; this hangs on them and sets before them what people need. `furnish(city, trees)` gives { parts, things, lamps }: `parts` as makeCity's, drawn in the same material and in the way like all else;
-// `lamps` are those over the doors, as talk/night.js takes them, and `things`: [{ at, x, z, rows }], a list for each plot of what comes out of files (things.js draws it). Everything goes by `hash`, so a street is the same each time. Nothing here is in a save, and nothing can be used. Metres.
+// walk/city.js builds the houses; this hangs on them and sets before them what people need. `furnish(city, trees)` gives { parts, things, lamps, meets }: `parts` as makeCity's, drawn in the same material and in the way like all else;
+// `lamps` are those over the doors, as talk/night.js takes them, and `things`: [{ at, x, z, rows }], a list for each plot of what comes out of files (things.js draws it). `meets`: where people stand of themselves, by a door, a rover or a screen, each a list of { x, z, turn } for one or two (talk/spots.js). Everything goes by `hash`, so a street is the same each time. Nothing here is in a save, and nothing can be used. Metres.
 import { hash } from "../ground/land.js";
 import { ACROSS, FLOOR, GROUND_FLOOR, plotMiddle } from "../walk/plan.js";
 import { builder, circle, KIND, rounded } from "../walk/shapes.js";
+import { airPipes, arrivals, growing, suits } from "./abroad.js";
 import { dressPad } from "./pad.js";
 import { rover, ROVER } from "./rover.js";
 
@@ -41,23 +42,25 @@ const shopDoor = (on, u, coat) => {
 // A lit picture on an arm, and a flat one on the wall.
 const hanging = (on, u, y, picture, hex) => { on.bar([u, y + 1.02, 0.05], [u, y + 1.02, 0.95], 0.022, metal, DARK, { sides: 8 }); for (const o of [0.32, 0.82]) on.bar([u, y + 1.02, o], [u, y + 0.92, o], 0.008, metal, DARK); on.box(u, 0.57, 0.045, 0.40, y, y + 0.92, paint, DARK); const { P } = on; return [[P(u - 0.05, y + 0.05, 0.94), P(u - 0.05, y + 0.05, 0.20), P(u - 0.05, y + 0.87, 0.20), P(u - 0.05, y + 0.87, 0.94)], [P(u + 0.05, y + 0.05, 0.20), P(u + 0.05, y + 0.05, 0.94), P(u + 0.05, y + 0.87, 0.94), P(u + 0.05, y + 0.87, 0.20)]].map((four) => [four, picture, hex]); };
 
-const dress = (b, h, front, rows, room, trees, lamps) => {
+const dress = (b, h, front, rows, room, trees, lamps, meets) => {
   const clay = h.look < 2, own = (n) => hash(Math.round(h.x), Math.round(h.z), n), coat = COATS[Math.floor(own(1) * COATS.length)], glass = (h.luck * 7.7) % 1 > 0.5, half = glass ? 1.2 : 0.83, base = glass ? 0.32 : 0.85, trim = clay ? "#8e8a82" : "#6c7276", walls = wallsOf(h);
   const best = walls.reduce((far, one, n) => (one.long > walls[far].long ? n : far), 0);
   walls.forEach((wall, w) => {
     const on = onWall(b, wall), { box, bar, P, face } = on, bays = baysOn(wall), pick = (n) => hash(n, Math.round(h.x + w * 7), Math.round(h.z)), seams = [...bays.map((u) => u - BAY / 2), ...(bays.length ? [bays.at(-1) + BAY / 2] : [])].filter((u) => u > 0.25 && u < wall.long - 0.25), set = (name, u, o, more = {}) => { const [x, y, z] = P(u, more.y || 0, o); if (more.y || room(x, z, h, more.r ?? 0.5)) { rows.push({ set: "street", name, at: [x, y, z], turn: face, ...more }); if (name === "planter") for (const q of [-0.26, 0.04, 0.30]) { const at_ = P(u + q, 0, o); trees.push({ x: at_[0], y: 0.30 + 0.05 * pick(q * 90 + u), z: at_[2], r: 0.23 + 0.12 * pick(u * 9 + q * 50), bush: true }); } } };
-    if (!bays.length) return; const main = w === best || w === (best + 2) % walls.length, at = bays[Math.floor(pick(1) * bays.length)];
+    if (!bays.length) return; const main = w === best || w === (best + 2) % walls.length, at = bays[Math.floor(pick(1) * bays.length)], extra = main && !front && pick(20) < 0.6 ? baysOn(wall, 1.5).filter((u) => Math.abs(Math.abs(u - at) - BAY) < 0.1)[0] : undefined; // (`extra`: the window beside the door that suits or a growing wall stand before.)
     // The foot of the wall, but for the door.
     if (!front) { const gap = main ? at : -9; for (const [from, to] of [[0, gap - 1.4], [Math.max(0, gap + 1.4), wall.long]]) if (to - from > 0.3) box((from + to) / 2, 0.02, (to - from) / 2, 0.045, 0, 0.42, paint, "#4d4a46"); }
     // Sills under the windows, a frame round some, and shades that can be let down.
     for (const [n, u] of baysOn(wall, half - 0.35).entries()) { // (One that goes a little way round the corner has its frame up to there.)
       const low = Math.max(0, u - half), end = Math.min(wall.long, u + half), mid = (low + end) / 2, reach = (end - low) / 2;
-      if (!front && !(main && u === at)) { box(mid, 0.06, reach + 0.10, 0.09, 0.97, 1.05, metal, trim); for (const q of [-1, 1]) box(mid + q * (reach + 0.045), 0.02, 0.045, 0.035, 1.05, 3.5, metal, DARK); box(mid, 0.02, reach + 0.09, 0.035, 3.5, 3.59, metal, DARK); }
+      if (!front && !(main && u === at) && u !== extra) { box(mid, 0.06, reach + 0.10, 0.09, 0.97, 1.05, metal, trim); for (const q of [-1, 1]) box(mid + q * (reach + 0.045), 0.02, 0.045, 0.035, 1.05, 3.5, metal, DARK); box(mid, 0.02, reach + 0.09, 0.035, 3.5, 3.59, metal, DARK); }
       for (let f = 1; f < h.floors; f += 1) { const y = GROUND_FLOOR + (f - 1) * FLOOR, r = hash(f * 13 + n, w, Math.round(h.x)); box(mid, 0.05, reach + 0.08, 0.08, y + base - 0.07, y + base, metal, trim); if (r > 0.62) { box(mid, 0.16, reach + 0.10, 0.15, y + 2.92, y + 3.06, metal, DARK); if (r > 0.80) for (let k = 0; k < 7; k += 1) box(mid, 0.20, reach, 0.035, y + 2.80 - k * 0.12, y + 2.815 - k * 0.12, metal, r > 0.9 ? coat : "#a9a59d"); } }
     }
-    if (main && !front) { door(on, at, coat, own(3)); const [x, y, z] = P(at, 2.85, 0.75); lamps.push({ x, y, z, tint: WARM, power: 26, reach: 9, pool: 3.6, bright: 0.14 }); } if (front && main) shopDoor(on, Math.min(wall.long - 1.4, Math.max(1.4, at)), coat);
+    if (main && !front) { door(on, at, coat, own(3)); const [x, y, z] = P(at, 2.75, 1.15); lamps.push({ x, y, z, tint: WARM, power: 13, reach: 8, pool: 3.4, bright: 0.13 }); const q = extra < at ? 1 : -1, [mx, , mz] = P(at + q * 1.75, 0, 1.45); meets.push([{ x: mx, z: mz, turn: face + q * 0.35 }]); }
+    if (extra !== undefined) { const { advert, light } = pick(21) < 0.55 ? suits(on, b, extra, coat === "#4b5157" ? ORANGE : coat, pick(22)) : growing(on, b, extra, pick(22), (x, y, z, r) => trees.push({ x, y, z, r, bush: true })); if (advert) b.advert(advert, 1, BLUE); lamps.push({ x: light[0], y: light[1], z: light[2], tint: "#cfe6f2", power: 9, reach: 7, pool: 2.8, bright: 0.10 }); } if (front && main) shopDoor(on, Math.min(wall.long - 1.4, Math.max(1.4, at)), coat);
     // A pipe down the wall, and cables in a tray over the ground floor, with a box where they part.
     const down = seams[Math.floor(pick(2) * seams.length)]; if (down !== undefined) { bar([down, front ? GROUND_FLOOR : 0.25, 0.11], [down, h.high + 0.9, 0.11], 0.055, metal, trim, { sides: 10 }); for (let y = 2; y < h.high; y += 1.9) if (!front || y > GROUND_FLOOR) box(down, 0.06, 0.08, 0.06, y, y + 0.05, metal, DARK); if (!front) bar([down, 0.27, 0.11], [down, 0.06, 0.26], 0.06, metal, trim, { sides: 10 }); }
+    if (!front) { const u = seams.find((v) => v !== down && (!main || Math.abs(v - at) > 1.2) && pick(v * 3 + 23) < 0.5); if (u !== undefined) airPipes(on, b, u, h.high, pick(24)); }
     const high = 3.94; if (!front) { box(wall.long / 2, 0.09, wall.long / 2 - 0.12, 0.075, high, high + 0.045, metal, "#5b6064"); for (const [k, r] of [[0.045, 0.02], [0.09, 0.026], [0.135, 0.017]]) bar([0.15, high + 0.045 + r, k], [wall.long - 0.15, high + 0.045 + r, k], r, paint, k > 0.1 ? ORANGE : DARK); const from = seams.find((u) => u !== down); if (from !== undefined) { box(from, 0.09, 0.17, 0.09, 3.25, 3.72, panel, "#a7a59e"); box(from, 0.185, 0.02, 0.006, 3.56, 3.60, sign, "#7ddc6a"); for (const q of [-0.07, 0, 0.07]) bar([from + q, 3.72, 0.08], [from + q, high, 0.08], 0.014, paint, DARK); } }
     // A lamp on the wall beside the door.
     if (main && !front) for (const u of seams.filter((v) => Math.abs(v - at) < BAY).slice(0, 2)) { box(u, 0.06, 0.07, 0.06, 2.42, 2.78, metal, DARK); box(u, 0.13, 0.045, 0.012, 2.46, 2.74, lamp, WARM); }
@@ -65,8 +68,8 @@ const dress = (b, h, front, rows, room, trees, lamps) => {
     if (front ? main : main && pick(4) > 0.45) for (const one of hanging(on, front ? Math.min(wall.long - 0.5, Math.max(0.5, at + 2.6)) : seams.find((u) => u > at) ?? seams[0], front ? 4.72 : 2.05, Math.floor(pick(5) * 5), [BLUE, "#ffb45c", "#7fd6c2"][Math.floor(pick(6) * 3)])) b.advert(...one);
     // What stands before the wall and hangs on it, out of files.
     if (h.floors > 2 && seams.length > 1) { const u = bays[(Math.floor(pick(7) * bays.length) + 1) % bays.length], f = 1 + Math.floor(pick(8) * (h.floors - 1)); if (pick(9) > 0.55) set("aircon", u, 0.40, { y: GROUND_FLOOR + (f - 1) * FLOOR + (glass ? -0.62 : -0.35), scale: 0.62 }); }
-    if (main && !front) { set("planter", at - 2.0, 0.42, { r: 0.45 }); if (pick(10) > 0.4) set("planter", at + 2.0, 0.42, { r: 0.45 }); }
-    if (seams.length > 2) { const far = seams.filter((u) => !main || Math.abs(u - at) > 2.6), u = far[Math.floor(pick(11) * far.length)]; if (u !== undefined && !front) { const kind = Math.floor(pick(12) * 4);
+    if (main && !front) for (const q of [-2, 2]) if (!(Math.abs(extra - at - q) < 1.5) && (q < 0 || pick(10) > 0.4)) set("planter", at + q, 0.42, { r: 0.45 });
+    if (seams.length > 2) { const far = seams.filter((u) => (!main || Math.abs(u - at) > 2.6) && !(Math.abs(u - extra) < 2.9)), u = far[Math.floor(pick(11) * far.length)]; if (u !== undefined && !front) { const kind = Math.floor(pick(12) * 4);
       if (kind === 0) { set("utility-box", u, 0.36); set("power-box", u + 0.85, 0.12, { y: 1.15 }); }
       if (kind === 1) { set("container", u - 0.62, 0.62, { turn: face + 0.1 }); set("container", u, 0.6, { turn: face - 0.06 }); set("bag", u + 0.65, 0.5, { turn: face + 1 }); set("bag", u + 1.05, 0.62, { turn: face + 2.4, scale: 0.85 }); }
       if (kind === 2) { set("box", u - 0.5, 0.75, { turn: face + Math.PI / 2 + 0.05 }); set("box", u - 0.46, 0.7, { y: 0.45, turn: face + Math.PI / 2 - 0.09, on: true }); set("crate", u + 0.55, 0.45, { turn: face + 0.2 }); set("crate", u + 0.57, 0.46, { y: 0.25, turn: face - 0.05, on: true }); set("crate", u + 0.54, 0.44, { y: 0.5, turn: face + 0.12, on: true }); set("hand-truck", u + 1.35, 0.42, { turn: face + 0.15 }); }
@@ -79,21 +82,26 @@ const dress = (b, h, front, rows, room, trees, lamps) => {
 export const furnish = (city, trees) => { const work = makeFurnished(city, trees); let now; do now = work.next(); while (!now.done); return now.value; };
 /** The same, a house at a time. */
 export const makeFurnished = function* (city, trees = []) {
-  const parts = [], things = [], lamps = [], domed = new Set(city.domes.map((one) => one.at));
+  const parts = [], things = [], lamps = [], meets = [], domed = new Set(city.domes.map((one) => one.at));
   for (const { at, what } of city.plots) {
     if (what === "port") { const b = builder(), mid = plotMiddle(at), more = dressPad(b, mid, at, { door, onWall }); lamps.push(...more.lamps); parts.push({ at, ...mid, shape: b.done() }); things.push({ at, ...mid, rows: more.rows }); yield; continue; }
     if (what !== "homes" || at === city.night || at === city.garden || city.estates.includes(at)) continue; const mid = plotMiddle(at), own = city.homes.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS * 0.75), low = own.filter((one) => !one.tower && one.kind !== "hall"), office = city.offices.some((one) => one.at === at), near = trees.filter((one) => one.y < 1 && Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS); if (!low.length) continue;
     const b = builder(), rows = [], away = (one, x, z) => Math.hypot(Math.max(0, Math.abs(x - one.x) - one.w), Math.max(0, Math.abs(z - one.z) - one.d)), free = (x, z, r) => near.every((one) => Math.hypot(one.x - x, one.z - z) > r + (one.bush ? one.r : 0.9)) && Math.hypot(x - mid.x, z - mid.z) < ACROSS * 0.76 - r;
     // (Room to pass: a metre and a half between what stands before one house and the next.)
     const room = (x, z, h, r) => free(x, z, r) && own.every((one) => one === h || away(one, x, z) > r + 1.5);
-    for (const h of low) { dress(b, h, Math.hypot(h.x - mid.x, h.z - mid.z) < 30, rows, room, trees, lamps); yield; }
+    for (const h of low) { dress(b, h, Math.hypot(h.x - mid.x, h.z - mid.z) < 30, rows, room, trees, lamps, meets); yield; }
     // Lids in the paving, and a rover in the widest place there is.
     for (let n = 0, many = 0; n < 24 && many < 4; n += 1) { const a = hash(n, at, 91) * 6.283, r = 48 * Math.sqrt(hash(n, at, 92)), x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (!free(x, z, 1.2) || own.some((one) => away(one, x, z) < 1.4)) continue; many += 1; rows.push({ set: "street", name: "manhole", at: [x, -0.052, z], turn: a, flat: true }); }
-    if (!office) { let best = null, most = 2.6; for (let n = 0; n < 160; n += 1) { const a = hash(n, at, 93) * 6.283, r = 47 * Math.sqrt(hash(n, at, 94)), x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r, open = Math.min(...own.map((one) => away(one, x, z)), ...near.map((one) => Math.hypot(one.x - x, one.z - z) - (one.bush ? 0.8 : 1.4)), ACROSS * 0.76 - Math.hypot(x - mid.x, z - mid.z)); if (open > most && open < 5.5) { most = open; best = { x, z }; } }
-      if (best) { const h = own.reduce((a, c) => (away(c, best.x, best.z) < away(a, best.x, best.z) ? c : a)), along = Math.abs(best.x - h.x) - h.w > Math.abs(best.z - h.z) - h.d ? 0 : Math.PI / 2, turn = along + (hash(at, 5, 95) - 0.5) * 0.16; if (most > ROVER.long / 2 + 0.2 || most > ROVER.wide) { rover(b, { ...best, turn, coat: COATS[Math.floor(hash(at, 6, 95) * 2)] }); rows.push({ set: "crates", name: "crate", at: [best.x + Math.cos(turn) * 2.1, 0, best.z - Math.sin(turn) * 2.1], turn: turn + 0.4 }, { set: "street", name: "crate", at: [best.x + Math.cos(turn) * 2.0 + Math.sin(turn) * 0.95, 0, best.z - Math.sin(turn) * 2.0 + Math.cos(turn) * 0.95], turn: turn + 1.2 }); } } }
+    let best = null; if (!office) { let most = 2.6; for (let n = 0; n < 160; n += 1) { const a = hash(n, at, 93) * 6.283, r = 47 * Math.sqrt(hash(n, at, 94)), x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r, open = Math.min(...own.map((one) => away(one, x, z)), ...near.map((one) => Math.hypot(one.x - x, one.z - z) - (one.bush ? 0.8 : 1.4)), ACROSS * 0.76 - Math.hypot(x - mid.x, z - mid.z)); if (open > most && open < 5.5) { most = open; best = { x, z }; } }
+      if (best) { const h = own.reduce((a, c) => (away(c, best.x, best.z) < away(a, best.x, best.z) ? c : a)), along = Math.abs(best.x - h.x) - h.w > Math.abs(best.z - h.z) - h.d ? 0 : Math.PI / 2, turn = along + (hash(at, 5, 95) - 0.5) * 0.16; if (most > ROVER.long / 2 + 0.2 || most > ROVER.wide) { rover(b, { ...best, turn, coat: COATS[Math.floor(hash(at, 6, 95) * 2)] }); rows.push({ set: "crates", name: "crate", at: [best.x + Math.cos(turn) * 2.1, 0, best.z - Math.sin(turn) * 2.1], turn: turn + 0.4 }, { set: "street", name: "crate", at: [best.x + Math.cos(turn) * 2.0 + Math.sin(turn) * 0.95, 0, best.z - Math.sin(turn) * 2.0 + Math.cos(turn) * 0.95], turn: turn + 1.2 });
+        // (Two can stand and talk beside it.)
+        { const x = best.x - Math.cos(turn) * 2.3, z = best.z + Math.sin(turn) * 2.3; if (own.every((one) => away(one, x, z) > 1)) meets.push([[-0.62, 1], [0.62, -1]].map(([k, w]) => ({ x: x + Math.sin(turn) * k, z: z + Math.cos(turn) * k, turn: turn + (w > 0 ? 0 : Math.PI) }))); } } } }
+    // A screen with the ships that come in, where most people pass.
+    let spot = null, least = Infinity; for (let n = 0; n < 200; n += 1) { const a = hash(n, at, 96) * 6.283, r = 40 * Math.sqrt(hash(n, at, 97)), x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (r < least && free(x, z, 1.7) && own.every((one) => away(one, x, z) > 3.2) && (!best || Math.hypot(best.x - x, best.z - z) > 5.5) && rows.every((one) => one.flat || Math.hypot(one.at[0] - x, one.at[2] - z) > 2.6)) { least = r; spot = { x, z, turn: a + Math.PI / 2 }; } }
+    if (spot) { for (const [x, y, z] of arrivals(b, spot)) lamps.push({ x, y, z, tint: BLUE, power: 11, reach: 8, pool: 3.2, bright: 0.09 }); const [x, z] = [spot.x + Math.sin(spot.turn) * 2.2, spot.z + Math.cos(spot.turn) * 2.2]; meets.push([{ x, z, turn: spot.turn + Math.PI }]); }
     // A thin blue line of light along the foot of the dome, so that one finds the wall at night.
     if (domed.has(at)) b.walls(circle(mid.x, mid.z, ACROSS * 0.8 - 0.53, 72), 0.10, 0.125, sign, BLUE, { inside: true });
     parts.push({ at, ...mid, shape: b.done() }); things.push({ at, ...mid, rows });
   }
-  return { parts, things, lamps };
+  return { parts, things, lamps, meets };
 };

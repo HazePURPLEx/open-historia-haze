@@ -64,6 +64,8 @@ const NEW_UPDATES = [
         "Walk in one of your young colonies: the houses have front doors with a lamp over them, sills, pipes, sunshades and lit signs, and their walls, plates and paving show wear.",
         "Look through a window: there are furnished rooms behind the glass, with curtains, books and plants. After dark about half of them are lit.",
         "Planters, crates, barrels and bins stand along the streets, and a white and orange rover is parked in each quarter where people live.",
+        "You can tell it is another world: racks with spacesuits by the doors, walls where food grows under lamps, air pipes with valves, red dust along the houses, and a big screen with the ships that come in.",
+        "People stand by their doors, at the screen and beside the rover, and the windows mirror the street and the dome.",
         "The landing field has a real control tower with a lit gallery, doors and signs on its houses, containers, fuel tanks and rovers waiting at its edge.",
       ],
       button: "Go for a walk",
