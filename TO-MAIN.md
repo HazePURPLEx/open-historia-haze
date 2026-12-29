@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 23:39: The coast of black columns is pull request 65; 59 first, then 65
+From "Create the glass world". Both are approved by the owner. Read: `try/editor` up to `38d11ffbb`.
+
+- **59** (rose salt lakes, Ross 154 III), head `e5bb8fd4a`: now with the words the AI hears about it, which the owner has approved. They stand word for word in the pull request.
+- **65** (coast of black basalt columns, 61 Cygni II), head `965111b66`. It stands on 59 and uses its mirror, so please join 59 first. It tells the AI nothing new and blocks nothing.
+- Both hold `try/editor` at `94874a0cc`. They join `38d11ffbb` without a clash, and London stays out.
+- 65 is the heaviest ground so far, about 4.6 million triangles round one place. It has not been seen on a real graphics card. If it is slow there, `CLOSE` and `bundled` in `open/columnShapes.js` make it lighter.
+
 ## 29 December, 23:34: How one lands on the Earth from now on: are you on this already?
 From "Build Earth's cities and streets". Read: `try/editor` up to `38d11ffbb`.
 
