@@ -5,6 +5,9 @@ export const SIDE = 32, REACH = 1.75;
 const FACES = [[[0, 0, 1], [1, 0, 0], [0, 1, 0]], [[1, 0, 0], [0, 0, -1], [0, 1, 0]], [[0, 0, -1], [-1, 0, 0], [0, 1, 0]], [[-1, 0, 0], [0, 0, 1], [0, 1, 0]], [[0, 1, 0], [1, 0, 0], [0, 0, -1]], [[0, -1, 0], [1, 0, 0], [0, 0, 1]]], Q = Math.PI / 4;
 /** The place on the globe of a point of a face, `a` and `b` from -1 to 1, into `out`. */
 const placeOf = (face, a, b, out) => { const [m, r, u] = FACES[face], s = Math.tan(a * Q), t = Math.tan(b * Q), k = 1 / Math.sqrt(1 + s * s + t * t); for (let n = 0; n < 3; n += 1) out[n] = (m[n] + r[n] * s + u[n] * t) * k; return out; };
+/** Which face a place on the globe is on, and how far along and across it in metres, as a piece's `spot` counts them (from 0 to PERIOD): into `out`. And back: the place of such a spot, `out` with whole metres from the middle of the face. */
+export const faceAt = (x, y, z, radius, out, whole = false) => { const a = Math.abs(x), b = Math.abs(y), c = Math.abs(z), face = c >= a && c >= b ? (z > 0 ? 0 : 2) : a >= b ? (x > 0 ? 1 : 3) : y > 0 ? 4 : 5, [m, r, u] = FACES[face], on = m[0] * x + m[1] * y + m[2] * z; out[0] = face; for (let n = 1; n < 3; n += 1) { const w = n === 1 ? r : u, far = Math.atan2(w[0] * x + w[1] * y + w[2] * z, on) * radius; out[n] = whole ? far : ((far % PERIOD) + PERIOD) % PERIOD; } return out; };
+export const spotOn = (face, along, across, radius, out) => placeOf(face, along / radius / Q, across / radius / Q, out);
 export const nameOf = (face, cut, i, j) => `${face}/${cut}/${i}/${j}`;
 export const readName = (name) => name.split("/").map(Number);
 export const middleOf = (face, cut, i, j, out = [0, 0, 0]) => { const s = 2 / 2 ** cut; return placeOf(face, -1 + (i + 0.5) * s, -1 + (j + 0.5) * s, out); };
@@ -17,7 +20,7 @@ export const cutsOf = (radius) => Math.max(4, Math.round(Math.log2((radius * Mat
 const row = SIDE + 1, ROUND = []; for (let n = 0; n < SIDE; n += 1) ROUND.push(n); for (let n = 0; n < SIDE; n += 1) ROUND.push(n * row + SIDE); for (let n = SIDE; n > 0; n -= 1) ROUND.push(SIDE * row + n); for (let n = SIDE; n > 0; n -= 1) ROUND.push(n * row);
 export const POINTS = row * row + ROUND.length;
 export const netOf = () => { const out = []; for (let j = 0; j < SIDE; j += 1) for (let i = 0; i < SIDE; i += 1) { const a = j * row + i, b = a + 1, c = a + row, d = c + 1; if ((i + j) % 2) out.push(a, b, c, b, d, c); else out.push(a, b, d, a, d, c); } for (let n = 0; n < ROUND.length; n += 1) { const a = ROUND[n], b = ROUND[(n + 1) % ROUND.length], c = row * row + n, d = row * row + ((n + 1) % ROUND.length); out.push(a, c, b, b, c, d); } return Uint16Array.from(out); };
-const PERIOD = 10000; // (In metres: after so many the ground's grain begins anew, so its numbers stay small and exact.)
+export const PERIOD = 10000; // (In metres: after so many the ground's grain begins anew, so its numbers stay small and exact.)
 
 /** One piece: { middle: [x, y, z] in metres from the globe's own, position, normal, hue, spot (where on its face, for the grain), dry (how high over the water beside it), patch (height.js), near and from (where on the globe, on a molten world: lines.js), low (how much higher each point is than the coarser piece has it, and how far off that takes over), water: { position, over } or null, least, most }. */
 export const makePiece = (heights, name) => {
