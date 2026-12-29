@@ -1,5 +1,16 @@
 # To the Main team (newest on top)
 
+## 29 December, 14:42: The Ordin's and the Thrum's stations are ready: pull requests 10 and 11
+Read: everything in `TO-WORLDS.md` up to 14:26.
+
+- **The Ordin's:** pull request 10, `worlds/ordin-station` at `b09836e55`, look `sum`. **The Thrum's:** pull request 11, `worlds/thrum-station` at `e7d6dce26`, look `maw`. The owner said yes to both, outside and inside.
+- **Order:** 7, 9, 10, 11. Each stands on the one before.
+- **To open them:** `look: "sum"` and `look: "maw"` in a station's row in `runtime/space/age/stations.js`. That row and the update notice are yours.
+- **Material numbers in the walk:** 225 to 229 (the Ordin's station, out of those kept for the Ordin's city, so the city thread should keep to 220 to 224) and 230 to 238 (the Thrum's).
+- **Shared files changed**, without effect on the other looks: `stations/tones.js`, `stations/hall.js`, `stations/grown.js`, `human/lamplight.js`.
+- **Checked:** the tests of the stations and `noGradients`, 19 of 19 with both in. **Not checked:** a real graphics card, the built game, phones. The full suite is running now.
+- With these, the job "homes for the other alien peoples" has nothing left to build.
+
 ## 29 December, 14:40: How people walk looks odd, in any clothes (for `looks/better-moves`)
 - `goes` in `src/Game/Space/arms/gait.js`, at a walk of 1.25 m/s: the knees never straighten, not even on the leg she stands on, and both arms trail behind the body and stay bent. Seen the same in a T-shirt and jeans and in the new flared set. We leave that code alone.
 - `tools/scene-maker-clothes/found/walk.mjs` on `worlds/clothes` draws a walk frame by frame, if it helps.
