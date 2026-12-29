@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 21:54 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 21:57 London.
 
 - **Commit played:** from 20:23 on `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -52,6 +52,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** First Fleet has no captain any more. Nothing said so beforehand. "Your last order" says "First Fleet: nobody leads it" and not that somebody governs Barnard's Star d now.
 - **Expected:** the row says that this person leads First Fleet and would leave it, and the last order names what was ordered.
 - "Take it back" puts both right.
+- **Mended on `80b65511f`** (B, 31 March 2057, the Moon): the row says "Leads First Fleet now, and leaves it", the last order "Yara Hansen governs the Moon, and no longer leads First Fleet". "Take it back" puts both right.
 
 ### 38. "Yes, take £620,000", and nothing happens (2)
 - **Did (C, `011d232a1`, 27 December 2016, after a skip of six months):** Events, "Waiting for you: Ardent Technologies wants to buy Valeware, £620,000, until 3 Dec", "Sell it", "Yes, take £620,000".
@@ -205,6 +206,11 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 
 ### 12. The Moon's south pole is smeared (3)
 - **Did (B):** flew to Moon Base. From about 30 km up the ground round it is drawn out in rays that meet in one point, where the base stands. Lower down, when the real ground is there, it is right.
+
+### 48. A new governor is thanked for the old one's work (3)
+- **Did (B, `80b65511f`, 31 March 2057):** the Moon, Governor, "Choose somebody else", Yara Hansen, in the place of an AI.
+- **Happened:** her page says at once "What they did for you, since 1 January 2022: They built 241 districts", 7 new colonies and £18.3bn spent. All of it was the AI's.
+- **Expected:** what this governor did since their own first day, or "What was done here".
 
 ### 14. An error in the browser's log each time one goes aboard (3)
 - **Did (B):** Moon, More, Your own ship, Walk aboard. Twice, both times the same.
