@@ -185,3 +185,14 @@ export const overBelt = (pos, P, z0, skip = null, gap = .003) => {
   if (any) for (let i = 0; i < n; i++) if (out[i]) { const o = i * 3, x = pos[o], z = pos[o + 2] - z0, r = Math.hypot(x, z); pos[o] += x / r * out[i]; pos[o + 2] += z / r * out[i]; }
   return any;
 };
+/** Stockings lie close to the leg from the hem of the skirt or dress over them up (`hem`, on the usual body, as `cut` is), or their folds and the band at their top come through it on a lap: `gap` metres off the skin, and
+ *  of what they stood out over that only a tenth is left. They begin to close in a little below it. Points are moved in place. */
+export const closer = (pos, cut, tie, { pos: B, nor: N }, hem, gap = .002, far = .06) => {
+  const { start, ix, we } = tie;
+  for (let i = 0; i < pos.length / 3; i++) {
+    const much = soft((cut[i * 3 + 1] - hem + .03) / far), at = [0, 0, 0], n = [0, 0, 0]; if (!much) continue; let sum = 0;
+    for (let j = start[i]; j < start[i + 1]; j++) { sum += we[j]; for (let c = 0; c < 3; c++) { at[c] += B[ix[j] * 3 + c] * we[j]; n[c] += N[ix[j] * 3 + c] * we[j]; } }
+    const long = Math.hypot(...n); if (!sum || !long) continue; let off = 0; for (let c = 0; c < 3; c++) off += (pos[i * 3 + c] - at[c] / sum) * n[c] / long;
+    if (off > gap) for (let c = 0; c < 3; c++) pos[i * 3 + c] -= n[c] / long * (off - gap) * .9 * much;
+  }
+};

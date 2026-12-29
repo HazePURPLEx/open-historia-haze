@@ -88,20 +88,11 @@ export function adultsEligible(world,c,date,{family=false}={}) {
     sceneGate(world,[c.name],{date,family}).ok;
 }
 
-export function venueOf(place) {
-  const where = fold(place);
-  if (/\bprivate (room|suite|dining room|booth)\b/.test(where) && !/\b(crowded|public)\b/.test(where)) return "private";
-  if (/\b(public|crowded|restaurant|café|cafe|gala|pub|street|club|park)\b/.test(where)) return "public";
-  if (/\b(private|home|alone|our place|my place|your place)\b/.test(where)) return "private";
-  return "unknown";
-}
-
 const response = (action,reason) => ({action,reason});
-const romantic = place => /\b(date|romantic|anniversary|intimate|overnight)\b/i.test(place);
 const has = (s,pattern) => pattern.test(fold(s));
 
 function decide(world,r,options) {
-  const {date,place="",phase="scene",withdrawn=false,refused=false,desire,turn=0,acceptedChoice=""} = options;
+  const {date,phase="scene",withdrawn=false,refused=false,desire,turn=0,acceptedChoice=""} = options;
   if (withdrawn || refused || r?.life?.paused) return response("stop","Respect the decision to stop.");
   if (!r || r.c.status !== "active") return response("pause","Check who is present.");
   const {c,life,profile} = r;
@@ -109,20 +100,12 @@ function decide(world,r,options) {
   if (life?.busyUntil && diffGameDays(date,life.busyUntil)>=0) return response("later","I already have plans then.");
   if (["paused","ended"].includes(r.status)) return response("space","I’d like to leave things where we agreed.");
   const last = life?.encounters.filter(e => e.result && diffGameDays(e.date,date)>=0).at(-1);
+  // (Only what she suggests by herself, and how she says it: neither stops or changes anything of his.)
   const cares = has(profile?.likes,/\b(quiet|time together|company|conversation)\b/);
-  const valuesPrivacy = has(profile?.personality,/\b(discreet|guarded|reserved)\b/);
   const confident = life?.confidence >= 2 || has(profile?.personality,/\b(confident|bold|forthright|assertive)\b/);
   const initiative = confident || c.standing === "close" || life?.trust >= 2;
-  const intimate = phase !== "invite" || romantic(place);
-  const privacy = r.discreet || (valuesPrivacy && intimate);
-  if (intimate && r.terms === "exclusive" && !r.affair && !r.established)
+  if (phase !== "invite" && r.terms === "exclusive" && !r.affair && !r.established)
     return response("company","Let’s keep this friendly. I have a commitment.");
-  if (privacy && venueOf(place)==="public") {
-    if (life?.boundary && has(life.boundary,/\b(public|crowds)\b/))
-      return response("decline","I’d rather skip a public meeting.");
-    return turn ? response("wait","Wait for a change of venue. Keep talking here.")
-      : response("private","Could we meet somewhere private instead?");
-  }
   if (phase === "invite") return response("accept","");
   if (last && !last.consent && /declined|boundary|stopped/i.test(last.result))
     return response("space","We stopped last time. Let’s talk first.");

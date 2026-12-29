@@ -1746,7 +1746,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         // Once, for a new message: a retry is the same one.
         let momentId = "", heldUp = "";
         if (!replaceTrailingError && !typedRequest && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession()
-            && /^POWER\s*>[^\n[\]"?]+$/i.test(text) && !/\b(imagine|pretend|suppose|if|would)\b/i.test(text)) {
+            && /^POWER\s*>/i.test(text)) {
             momentId = `moment-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
             const queued = await readJson(JSON_URLS.actions, { defaultValue: [], force: true }).catch(() => []);
             let kept = false;
@@ -2151,7 +2151,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         if (!text || !hasBootstrapped || loadFailed || saveFailed || turnInFlightRef.current || sideEffectPendingRef.current || contactMutationRef.current || threadSwitchingRef.current || recipientLocked) return;
         // Asking for sex there and then (SEX >, "sex", "sleep with Clem", "take her to bed") starts it on the scene screen
         // at once: with whom he named, else the woman the story is with, else the picker. The Advisor never writes it in the chat.
-        const sceneAsk = requestMode === "chat" && !/[\[\]"“”?]|\b(imagine|pretend|suppose|would|if)\b/i.test(text) && bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD ? readSceneIntent(text, everyoneKnown) : null;
+        const sceneAsk = requestMode === "chat" && bedroomKept && !scene && activeThreadId === CHIEF_ADVISOR_THREAD ? readSceneIntent(text, everyoneKnown) : null;
         // Going back to earlier today (a power of his: runtime/rewind.js): he picks the moment.
         if (activeThreadId === CHIEF_ADVISOR_THREAD && goesBack && (/^\s*REWIND\s*$/i.test(text) || readPowerUse(text, characterRef.current)?.power.act === "back")) {
             setInput("");

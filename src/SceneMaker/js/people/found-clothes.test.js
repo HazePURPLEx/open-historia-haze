@@ -1,6 +1,6 @@
 // Clothes from found models: who may be put in them by chance (nobody), and how they lie over and under others (layers.js overBelt, intoCuff).
 import assert from "node:assert/strict"; import test from "node:test";
-import { Tie } from "./figure.js"; import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { hanging, intoCuff, overBelt, pairUp, weighed } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
+import { Tie } from "./figure.js"; import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { closer, hanging, intoCuff, overBelt, pairUp, weighed } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
 
 const painted = ["him", "her"].flatMap((who) => Object.entries(WARDROBE[who]).flatMap(([kind, rows]) => rows.filter((r) => r.painted).map((r) => [who, kind, r.key])));
 test("only the player puts them on somebody: not a name, not a portrait, not an AI", () => {
@@ -45,4 +45,9 @@ test("a wide skirt hangs from the waist while they walk, and goes all the way wi
 test("a short skirt made from a found model has shorts sewn in: sitting, one looks in under it from in front", async () => {
   const { gunzipSync } = await import("node:zlib"), fs = await import("node:fs"), says = (key) => { const raw = gunzipSync(fs.readFileSync(new URL(`../../../../public/scene-maker/assets/people/her.${key}.bin`, import.meta.url))); return JSON.parse(raw.subarray(4, 4 + raw.readUInt32LE(0)).toString()).meta; }, skirts = painted.filter(([who, kind, key]) => who === "her" && kind === "bottom" && /skirt/.test(key)); assert.ok(skirts.length);
   for (const [, , key] of skirts) { const m = says(key); assert.equal(m.shorts?.length, 4, key); assert.ok(m.shorts[3] > m.low + .02 && m.shorts[3] < .80, "they end above its hem and well down the thigh"); assert.ok(Math.max(...m.shorts.slice(0, 3)) < .05, "dark"); }
+});
+test("stockings lie close to the leg from a skirt's hem up, and below it stay as they are", () => {
+  const leg = (r) => tube(40, 24, (k, a) => [Math.sin(a) * r(k), .4 + k * .01, Math.cos(a) * r(k)]), skin = leg(() => .08), nor = tube(40, 24, (_, a) => [Math.sin(a), 0, Math.cos(a)]), made = leg((k) => (k > 35 ? .1 : .088)), now = made.slice(), n = made.length / 3;
+  closer(now, made, { start: Uint32Array.from({ length: n + 1 }, (_, i) => i), ix: Uint32Array.from({ length: n }, (_, i) => i), we: new Float32Array(n).fill(1) }, { pos: skin, nor }, .6);
+  for (let i = 0; i < n; i += 1) { const y = made[i * 3 + 1], off = Math.hypot(now[i * 3], now[i * 3 + 2]) - .08; if (y < .565) assert.ok(Math.abs(off - .008) < 1e-6); if (y > .635) assert.ok(off > .0019 && off < .0041, `${off} at ${y}`); }
 });
