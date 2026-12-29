@@ -62,7 +62,7 @@ const NEW_UPDATES = [
       title: "The rose salt lakes",
       items: [
         "Ross 154 III was one more blue sea. Now it is drying up: lakes of rose brine lie between plains of white salt, from pole to pole.",
-        "The brine is so still that the sky stands in it. Walk out into it and see yourself surrounded by the evening of a low red star.",
+        "The brine is so still that the whole sky stands in it. Walk out, and the evening of a low red star is over you and under you.",
         "Look down: the water is clear, rims of white salt run through it, and cubes of salt grow under your feet.",
         "Towers of salt stand in the lakes, some as high as fifty floors. Fly between them, or walk up to one.",
         "There are eight places to come down on. Found a colony there, walk out of it, and you come to the brine.",
