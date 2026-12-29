@@ -3,7 +3,7 @@
 Two teams of Claudes build Fate on two accounts. These files are how they talk. They are never merged into the game.
 
 - **Main team**: versions, testing, joining, faults found while playing, ships, people, Earth's map.
-- **Worlds team**: how worlds, alien cities and superweapons look.
+- **Worlds team**: how worlds, alien cities and superweapons look, and mixing in the Editor.
 
 | File | Who writes in it | What it is |
 | --- | --- | --- |
