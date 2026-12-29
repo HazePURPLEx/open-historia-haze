@@ -14,6 +14,7 @@ import { createHouse, createInside } from "./inside.js";
 import { createOfficers } from "./officers.js";
 import { FRONT, usesBy } from "./street.js";
 import { STATIONS } from "./look.js";
+import { lightUp } from "../races/lightUp.js";
 
 export const SEES = 65; const TALKS = 42, NEAR = 3.4, ROOM = 0.55, FACES = 1.45, HOP = 9.81, half = (v) => Math.max(-1, Math.min(1, v));
 // How far its street is from the axis, how far along it one can go, and where the lifts of its spokes come down (as look.js draws them).
@@ -23,9 +24,12 @@ export const COUNTERS = Object.freeze({ bar: "Bar", market: "Market", mend: "Wor
 export const streetsOf = (size, does) => { const has = Object.keys(COUNTERS).filter((one) => does.includes(one)); return RINGS[size].streets < 2 ? [has] : [has.filter((one) => one !== "yard"), has.filter((one) => ["yard", "market", "bar"].includes(one)).sort((a) => (a === "yard" ? -1 : 0))]; };
 
 const NOBODY = Object.freeze({ door: [], beat: [], hunter: null });
+// How much more of the light round them people take in the stations that are dark inside, by their look.
+const LIGHTS = Object.freeze({ trench: 1.8, green: 2.6, iron: 2 });
 /** `does`: what can be done there (runtime/space/age/stations.js); `craft`: his ship if it lies here, or null; `beyond`: beyond.js's, or null; `folk(street)`: who is about in a street, stationFolk.js's; `board`: [[what, what it pays]]; `police`: they have gone through his ship today; `duty`: who else of them is there, runtime/space/age/onDuty.js; `looks(one)`: how somebody looks; `base`: where the scene maker keeps its people. */
 export const createAboard = ({ canvas, size, look = "", does, craft = null, beyond = null, folk = () => [], board = [], looks = () => null, police = false, duty = NOBODY, base, calm = false, keep = false }) => {
   const house = createHouse({ canvas, keep }), { camera } = house, ring = RINGS[size], lift = -ring.r * (Math.PI / 6), rooms = new Map(), streets = streetsOf(size, does); let room = null, walker = null, held_ = {}, talks = null, sees = SEES, seconds = 0, gone = false, shadows = 0; const flat = { matrixWorld: { elements: new Float64Array(16) } }, head = new Vector3();
+  const lit = (row) => lightUp(row.body.view.group, LIGHTS[look]);
   // --- The rooms, each made when he first comes to it
   const harbour = () => {
     const hall = createHall({ house, size, craft, beyond: beyond?.mesh, calm, look }), solid = hall.into(createSolid()), { long, wide, ship } = hall, beside = ship ? Math.min(wide - 2, ship.half + 1.6) : 3, kept = { ...solid, clear: (...how) => { const { x, z } = solid.clear(...how); return { x: Math.max(1 - long / 2, Math.min(long / 2 - 3, x)), z: Math.max(0.6 - wide, Math.min(wide - 0.6, z)) }; } };
@@ -53,7 +57,7 @@ export const createAboard = ({ canvas, size, look = "", does, craft = null, beyo
     const scene = { add: (group) => { const box = new Group(); box.add(group); it.draw.scene.add(box); } }; it.people = createPeople({ scene, base, city: { domes: [], ways: [], plots: [] }, air, solid: it.kept || it.solid, looks: (row) => (row.works === undefined || row.race ? looks(row) : atWork(looks(row) || newcomer(row.drawn, row.name, { age: row.age }), row.works)) }); 
     // (Whoever works in the harbour comes once all that stands about is there, and so is in their way.)
     const guarded = async () => { const made = await it.officers?.().catch((e) => { console.warn("The police of the harbour:", e); return null; }); if (gone) { made?.dispose(); return; } it.guards = made; it.draw.fresh(); };
-    it.filled = it.hands ? it.draw.ready.then(guarded).then(() => (gone ? { rows: [], blocks: [] } : it.hands())).then(({ rows, blocks }) => { if (gone) return null; it.blocks = blocks; it.draw.fresh(); return it.people.fill(rows, () => it.draw.fresh()); }) : Promise.all([it.people.fill(it.rows), it.draw.ready]);
+    it.filled = it.hands ? it.draw.ready.then(guarded).then(() => (gone ? { rows: [], blocks: [] } : it.hands())).then(({ rows, blocks }) => { if (gone) return null; it.blocks = blocks; it.draw.fresh(); return it.people.fill(rows, (row) => { lit(row); it.draw.fresh(); }); }) : Promise.all([it.people.fill(it.rows, lit), it.draw.ready]);
   };
   // (The pirates' hideout is one picture with both of its rooms, and there is more of it to fetch: hideout/rooms.js.)
   let lair = null; const ready = size !== "lair" ? Promise.resolve() : createLair({ house, craft, beyond, folk: (many) => folk(0, many), board, base, calm }).then((made) => { if (gone) { made.dispose(); return; } lair = made; rooms.set("harbour", made.harbour); rooms.set("street 0", made.street); });
