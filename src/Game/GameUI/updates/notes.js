@@ -112,6 +112,14 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-29",
     banners: [{
+      title: "Land on the Hurn's home world",
+      items: [
+        "Once you have met the Hurn, their world has a ground of its own: red canyons, wide enough to fly through, with walls in bands of stone.",
+        "Land on the floor between the walls or up on the plain, and walk from one into the other.",
+        "The sky is the colour of dust, and dust blows past you along the ground.",
+        "Thornbushes as dark as iron grow there.",
+      ],
+    }, {
       title: "The glass world",
       items: [
         "The outermost planet of Barnard's Star is solid glass now, blue and violet all the way down.",
@@ -120,6 +128,7 @@ const NEW_UPDATES = [
         "On the map and from your ship it is one ball of banded glass.",
         "Give it air and life, and grass grows between the blades.",
       ],
+      button: "To the stars",
     }],
   },
   // The fighter that flies with the fleets (scripts/space-age/ship-looks/fighter.py). The small things of the version after 0.0.32 get their banners here until it has reached players.
