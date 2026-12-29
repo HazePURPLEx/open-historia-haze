@@ -123,8 +123,8 @@ const flameOf = (all, tint) => new THREE.ShaderMaterial({ ...ADDED, side: THREE.
 const discOf = (all, tint, over) => new THREE.ShaderMaterial({ ...(over ? ADDED : {}), uniforms: { ...all, tint2: { value: new THREE.Vector3(...tint) } }, vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec2 q; uniform vec3 tint2; uniform float burn; void main() { float r = length(q); vec3 c = mix(vec3(1.), tint2, smoothstep(.1, .9, r)) * (.08 + 1.1 * burn) * (1.15 - .55 * r); gl_FragColor = vec4(1. - exp(-c * 1.8), 1.)${over ? " * smoothstep(1., .55, r) * smoothstep(.05, .3, burn)" : ""}; }` });
 
 // `make`: another way to make it than its key's, and `paints`: other colours for some plates, both for a design of his own (design.js).
-// `shades`: whether it throws a shadow on itself (not worth it for what is seen from far).
-export const createShip = (key, { shades = true, make = MAKE[key], paints = {} } = {}) => {
+// `shades`: whether it throws a shadow on itself (not worth it for what is seen from far). `shadow`: how many points across that is; with more than a ship has, its edges run smoothly from one to the next too (a station is so large that one would see them as teeth).
+export const createShip = (key, { shades = true, shadow = SHADOW, make = MAKE[key], paints = {} } = {}) => {
   const all = { ...shared(), burn: { value: 0 }, charge: { value: 0 }, earth: { value: V(0, -1, 0) }, below: { value: V(0.14, 0.24, 0.42) }, glow: { value: V(0, 0, 0) }, warm: { value: new THREE.Vector3(...WARM) }, near: { value: null }, nearAt: { value: new THREE.Matrix4() }, reach: { value: 1 } }, group = new THREE.Group(), dice = sameDice(key.length * 97 + key.charCodeAt(0)), muzzles = [], plates = new Map(), own = new Set(), solids = [], found = [];
   // What every plate here has besides the kit's: the ship's own shadow, the Earth's light from below, and the light of its core while it burns.
   const metal = (what) => {
@@ -132,7 +132,7 @@ export const createShip = (key, { shades = true, make = MAKE[key], paints = {} }
     m.transparent = false; m.uniforms.near = all.near; m.uniforms.nearAt = all.nearAt;
     m.fragmentShader = m.fragmentShader.replace("void main() {", `uniform vec3 earth, below, glow, warm; uniform float charge, burn, reach; uniform sampler2D near; uniform mat4 nearAt;
       float day_() { return clamp(-dot(earth, sun) * 1.4 + .35, 0., 1.); }
-      float unshaded(vec3 at, vec3 face) { vec3 q = (nearAt * vec4(at + face * reach * .006, 1.)).xyz * .5 + .5; if (min(min(q.x, q.y), min(1. - q.x, 1. - q.y)) < 0.) return 1.; float sum = 0.; for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) sum += step(q.z - .0016, texture2D(near, q.xy + vec2(x, y) * ${(1.1 / SHADOW).toFixed(6)}).r); return sum / 9.; }
+      float unshaded(vec3 at, vec3 face) { vec3 q = (nearAt * vec4(at + face * reach * .006, 1.)).xyz * .5 + .5; if (min(min(q.x, q.y), min(1. - q.x, 1. - q.y)) < 0.) return 1.; float sum = 0.; ${shadow > SHADOW ? `vec2 s = q.xy * ${shadow.toFixed(1)} - .5, part = fract(s), from = (floor(s) + .5) / ${shadow.toFixed(1)}; for (int x = -1; x <= 2; x++) for (int y = -1; y <= 2; y++) sum += (x < 0 ? 1. - part.x : x > 1 ? part.x : 1.) * (y < 0 ? 1. - part.y : y > 1 ? part.y : 1.) * step(q.z - .0016, texture2D(near, from + vec2(x, y) / ${shadow.toFixed(1)}).r); return sum / 9.;` : ""} for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) sum += step(q.z - .0016, texture2D(near, q.xy + vec2(x, y) * ${(1.1 / SHADOW).toFixed(6)}).r); return sum / 9.; }
       void main() {`);
     return m;
   };
@@ -167,7 +167,7 @@ export const createShip = (key, { shades = true, make = MAKE[key], paints = {} }
   for (const [to, rows] of lampsAt) { const mesh = lights(all, rows); mesh.renderOrder = 6; to.add(mesh); own.add(mesh.geometry); }
   made.opens?.(0);
   // Its shadow on itself: the ship as its star sees it, once a picture.
-  const target = new THREE.WebGLRenderTarget(SHADOW, SHADOW, { depthTexture: new THREE.DepthTexture(SHADOW, SHADOW, THREE.FloatType) }), half = made.long * 0.62, camera = new THREE.OrthographicCamera(-half, half, half, -half, 0, half * 4), flat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false }), alone = new THREE.Scene(), way = V(); all.near.value = target.depthTexture; all.reach.value = made.long; camera.layers.set(1); alone.overrideMaterial = flat; alone.matrixWorldAutoUpdate = false;
+  const target = new THREE.WebGLRenderTarget(shadow, shadow, { depthTexture: new THREE.DepthTexture(shadow, shadow, THREE.FloatType) }), half = made.long * 0.62, camera = new THREE.OrthographicCamera(-half, half, half, -half, 0, half * 4), flat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false }), alone = new THREE.Scene(), way = V(); all.near.value = target.depthTexture; all.reach.value = made.long; camera.layers.set(1); alone.overrideMaterial = flat; alone.matrixWorldAutoUpdate = false;
   if (!shades) all.nearAt.value.makeTranslation(9, 9, 9);
   return {
     key, group, muzzles, long: made.long, legs: made.legs,

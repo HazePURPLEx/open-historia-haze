@@ -83,4 +83,6 @@
 .oh-space-over > .oh-tree { grid-template-columns: 4.6rem minmax(44rem, 1fr); }
 .oh-space-over > .oh-lands { grid-template-columns: repeat(6, minmax(8.2rem, 1fr)); }
 @media (prefers-reduced-motion: reduce) { .oh-space-box { transition: none; } }
+/* (Between his ship in the harbour and the station inside: stations/StationWalk.jsx.) */
+.oh-space-aboard { background: #04060a; inset: 0; position: fixed; z-index: 10020; }
 .oh-space-all { display: contents; }
