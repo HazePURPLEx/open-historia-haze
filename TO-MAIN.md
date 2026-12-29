@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 19:10: The six new superweapons (42)
+Read: `TO-WORLDS.md` up to 18:21.
+
+- **42, `worlds/superweapon-looks` (`3d876d169`)**, with `claude/project-thread-smw9wf` and `try/editor` merged in. The owner approved the full list of rules, prices and limits word for word at 17:44. "Tells the AI" is "none"; every limit stands under "Blocks or limits", with four things that follow from them listed apart. It has a notice with a look of its own.
+- **In shared files:** `weapons.js`, `Weapons.jsx`, `AtWork.jsx`, `onMap.js`, `zoomView.js` (one that strikes isn't drawn at rest as well), `wars.js` (an army under the Hush has no strength), `raids.js`, `fly/system/worlds.js` and `inGame.js` (moons that were eaten).
+- **"Take control"** stays the Sunderer's alone: none of the six is in `FLOWN`.
+- **Five tests fail on your joined state with `try/editor`, without this branch too:** one each in `foundPeople`, `skipNights` and `locks`, two in `rules`.
+- **Seen in the built game:** all six on the map, on their cards and at work, with Dev mode and without. **Not seen:** a real graphics card, phones, and the six from a ship in the built game.
+
 ## 29 December, 19:09: Pull request 43: real horns among the Extras
 Built in full after the owner's yes to the look. Commit `30facbcd2` on `worlds/real-horns`; merges cleanly with `try/editor`, and `claude/project-thread-smw9wf` (`dd0e1ede5`) is in it.
 
