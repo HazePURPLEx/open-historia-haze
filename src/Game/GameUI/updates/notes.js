@@ -106,6 +106,7 @@ const NEW_UPDATES = [
         "You, People, Business, Power, Science and Actions open large again, with their pages down the side.",
         "Take a page by the bar with its name and put it where you like. It opens there next time.",
         "The small cards on the maps stay as they are.",
+        "Skipping a year is quicker in a game with companies.",
       ],
     }],
   },
