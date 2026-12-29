@@ -20,13 +20,14 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 - `src/Game/Space/open/ownGround.js`: the one place where a ground like no other puts its lines into the ground's sums. The canyons go through it as well.
 - `land/lie.js` takes `tall`: how high something stands there that is neither ground nor city, so that no ship sets down in it.
 
-### The Kessari's, Norurine III (`p:r258-3:3`): not yet approved
-- One idea: one long summer of sand. Honey dunes on the hard floor of a dried up lake, striped table mountains, a verdigris sky with a very near sun, and the way of the caravans to the one round city.
-- `src/runtime/space/age/kessariHome.js`: which world. Its row in `worldThemes.js` has the key `dunes`; `town` says where the city stands, its road and the camps; `scrub` the sagebrush and rocks; `sky.near` how much wider the sun looks.
-- `src/Game/Space/open/dunes.js`: the dunes (`duned`), the land round the city (`landRound`: level, road swept free, sand piled against the wall), the colours of rock and ground (`SANDSTONE`, `DUNES`). `open/height.js` asks it.
-- `src/Game/Space/walk/roundCity.js`: the city's outline with the measures of `walk/brass/plan.js`, and the houses outside its wall (`walk/outside.js`: where they stand, and the sand piled against each). `walk/caravanWay.js`: its road, the great shade fans, the tents.
+**The Kessari's, Norurine III, `p:r258-3:3`.** Built, and the owner has said yes to the look.
+
+- One idea: one long summer of sand. A huge sun that stands low and never sets, high dunes on the hard floor of a dried up lake, striped table mountains, and round the one city giant fans that keep the sun off it.
+- `src/runtime/space/age/kessariHome.js`: which world. Its row in `worldThemes.js` has the key `dunes`; `town` says where the city stands, its road and the camps; `scrub` the sagebrush and rocks; `sky.near` how much wider the sun looks; `sky.stands` how high and which way it stands over the first landing place (`fly/places.js`), as this world does not turn.
+- `src/Game/Space/open/dunes.js`: the dunes (`duned`), the land round the city (`landRound`: level, the road swept free and cut through rock as a gorge, sand piled against the wall), the colours of rock and ground (`SANDSTONE`, `DUNES`). `open/height.js` asks it.
+- `src/Game/Space/walk/roundCity.js`: the city's outline with the measures of `walk/brass/plan.js`, and the houses outside its wall: pods in weathered scales (`walk/outside.js`: where they stand, and the sand piled against each). Nobody walks into them. `walk/caravanWay.js`: its road, the fans along it, the tents, and `crown()`, the eleven giant fans round the city.
 - `src/Game/Space/walk/scrub.js`: sagebrush (cut-out pictures) and two rocks, from the owner's models, CC0, made light with `scripts/space-age/life/wild/`.
-- For the main team: the city's middle is at longitude -101.6966, latitude -12.5942, which is 762 m north and 436 m east of the first landing place ("The great plain", -101.7, -12.6). Nothing stands on the landing place.
+- For the main team: the city's middle is at longitude -101.69766, latitude -12.597488, which is 330 m north and 300 m east of the first landing place ("The great plain", -101.7, -12.6). The giant fans stand 128 to 174 m from its middle. Nothing stands on the landing place.
 
 ## Tested
 - `open/canyons.test.js`: level ground within 1.5 km of 60 places all round the world, canyons near each of them, layers that never fall back. The ground there is worked out no slower than an ordinary one.
@@ -45,11 +46,11 @@ A real graphics card; how fast it runs there; the night there. The canyons are t
 1. The ironthorn shrubs.
 2. The lone towers of rock.
 3. The ribs of the shell, and the joints that glow.
-4. `land-test`: `stand.mjs` takes `home`, and `build.mjs` copies the photographs of the ground too.
+4. The Kessari's: the giant fans round the city, the houses in scales, the gorge of the road, the tents.
+5. `land-test`: `stand.mjs` takes `home`, and `build.mjs` copies the photographs of the ground too.
 
 ## Next
-0. The Ouranth's: a last look in the built game at the sky after lifting off and at the update notice, then the pull request from `worlds/home-worlds-ouranth` into `try/editor` (after pull request 8). The Kessari's: new pictures for the owner, then the built game, notice, pull request.
-1. The Kessari's and the Velune's, each with its finished city in sight of the landing place (outlines from `walk/brass/` and `walk/dusk/` on `claude/project-thread-ydjn63`), and the Naiun's lights under the sea; then the thirty young peoples', in the order of `YOUNG_HOMES`.
+1. The Velune's, with its town in sight of the landing place (its measures: `walk/dusk/plan.js`), and the Naiun's lights under the sea; then the thirty young peoples', in the order of `YOUNG_HOMES`. The Ordin's from 100 km is a bare plain: a picture for the owner first.
 2. Each world, once it has its yes, adds its lines to the update notice `2027-01-home-worlds` (`notes.js`), as long as that has not reached players.
 
 ## Traps

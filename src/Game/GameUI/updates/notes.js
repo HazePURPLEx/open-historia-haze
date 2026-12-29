@@ -66,6 +66,14 @@ const NEW_UPDATES = [
         "Where the work stopped you can fly down between the girders and set down on the deck below.",
         "Ribs seven hundred metres high stand there in rows. Some meet as arches, most were never finished.",
       ],
+    }, {
+      title: "The desert of the Kessari",
+      items: [
+        "Once you have met the Kessari, their world is one long summer of sand: high dunes, striped table mountains and a huge sun that never sets.",
+        "Fans up to two hundred metres high stand round their city and keep the sun off it. You see them from where you land.",
+        "Outside the wall people live in round houses covered in scales, and the road of the caravans comes in through a gorge.",
+        "Sagebrush and rocks worn by the wind stand on the cracked floor of a lake that dried up long ago.",
+      ],
       button: "To the stars",
     }],
   },
