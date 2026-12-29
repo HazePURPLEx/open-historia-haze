@@ -162,3 +162,12 @@ Once the air is open and the world green (`ground/houses.js` `isGreen`: air 0.97
 Our picks, nobody asked for them: from when on a town turns green; one plot in two has a glasshouse, the others the market hall; three wind wheels on each plot of power; the bar on the small square.
 
 `walk/plant.js` holds the beacon that stands at every landing field, across from its control tower, and the power station in the middle of a great city's plots of power (after two more models). Both are on the map too. Our picks: blue light instead of the models' amber, no numbers or words on them, and the panels in the station's way left out.
+
+## Machines (29 December)
+
+- `walk/machineShapes.js` draws the robot on tracks and the drone, `walk/walkerShapes.js` the loader and the drill machine, all after the owner's models and in the builder's own materials: plates over a dark frame, no download, no lettering. `machine()` adds armour plates, blocks with their edges taken off and round things about any axis.
+- `walk/machines.js` sends one robot round a plot of homes for every four of them, and a drone for every six (six of each at most). `walk/walkers.js` gives every landing field a loader (three at most), and a mine or building site a drill machine (two at most; a works, where there is neither). Each finds its own way clear of what stands there (`solid.taken`), the same in every visit.
+- They walk by turning joints: `stand` sets the feet on the ground and works out hip, knee and foot from them, so they don't slide.
+- They wait for whoever stands before them, one can't walk through them, and they stand still with less motion asked for.
+
+Our picks, nobody asked for them: how many there are and where; that they wait; that the machines' work is only to look at (no goods are counted, nothing is dug); that nobody can ride in or shoot them yet.

@@ -49,7 +49,7 @@ const KINDS = {
   },
   // A low house: cast walls below, a white floor over them that stands out, a roof like a wave with solar panels, or one with a garden.
   villa(b, h, trees) {
-    const f = h.look ? 1 : -1, luck = (h.luck * 7.7) % 1, clay = b.clays[Math.floor(h.luck * 89) % 3 ? 2 : 1], N = h.floors, line = roundly(h.x, h.z, h.w, h.d, 1.2), low = roundly(h.x, h.z, h.w - 0.7, h.d - 0.7, 0.8), first = 3.7, up = (n) => first + (n - 1) * FLOOR, put = (l, s, w, d, y0, y1, kind, hex, how) => b.box(h.x + l, h.z + f * s, w, d, y0, y1, kind, hex, how);
+    const f = h.look ? 1 : -1, luck = (h.luck * 7.7) % 1, clay = b.clays[2], N = h.floors, line = roundly(h.x, h.z, h.w, h.d, 1.2), low = roundly(h.x, h.z, h.w - 0.7, h.d - 0.7, 0.8), first = 3.7, up = (n) => first + (n - 1) * FLOOR, put = (l, s, w, d, y0, y1, kind, hex, how) => b.box(h.x + l, h.z + f * s, w, d, y0, y1, kind, hex, how);
     b.block(line(0.5), 0, 0.12, printed, b.clays[2], { top: paving, lid: "#bdb7ac" }).walls(low(), 0.12, first - 0.3, printed, clay, { luck });
     // Its front: a wide window with a room behind it on one side, its door on the other.
     const side = h.luck > 0.5 ? 1 : -1, gx = side * h.w * 0.34, gw = h.w * 0.44, face = h.d - 0.7; put(gx, face, gw + 0.12, 0.1, 0.12, first - 0.3, metal, DARK); b.quad([[h.x + gx - f * gw, 0.25, h.z + f * (face + 0.12)], [h.x + gx + f * gw, 0.25, h.z + f * (face + 0.12)], [h.x + gx + f * gw, first - 0.42, h.z + f * (face + 0.12)], [h.x + gx - f * gw, first - 0.42, h.z + f * (face + 0.12)]], glass, "#7d97a3", { luck: luck * 0.98 }); for (const l of [-0.33, 0.33]) put(gx + l * gw * 2, face + 0.12, 0.035, 0.05, 0.12, first - 0.3, metal, DARK);

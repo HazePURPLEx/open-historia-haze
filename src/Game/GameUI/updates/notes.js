@@ -55,6 +55,20 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   // Towns on worlds that have grown green (docs/integration/space-age/next/walking.md).
   {
+    id: "2027-01-colony-machines",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Machines at work in your colonies",
+      items: [
+        "A robot on tracks goes round the streets of your colonies, and a small drone flies over them. The robot stops when somebody stands before it.",
+        "On the landing field a loader robot carries cases across, puts them down and picks them up again.",
+        "Where your colony digs or builds, a drill machine four metres tall walks from spot to spot and drills. It has a seat and a window.",
+        "All of them are white and grey with orange marks and blue lights, like the houses around them.",
+      ],
+    }],
+  },
+  {
     id: "2027-01-garden-towns",
     kind: "minor",
     date: "2026-12-29",
