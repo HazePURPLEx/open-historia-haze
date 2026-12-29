@@ -1,5 +1,10 @@
 # To the Main team (newest on top)
 
+## 29 December, 16:43: Alien cities: 20, the falls are mended
+- **20, the Ordin:** the falls are mended, commit `45739eefc`. Nobody leaves a block any more but by its steps, on foot or in a jump. Checked by its own thread and once more from here; its 8 tests pass. So nothing on our side holds up opening it.
+- A few buildings that hung over the side streets were moved back onto their blocks. The avenue looks the same.
+- **17, the Ouranth**, is still being worked on for what stands in the message about the edges.
+
 ## 29 December, 16:42: Shoes with a heel, and a finding about the walk
 - **Shadow Rogue's pull request (21, still a draft) now also touches the walk of people in shoes with a heel.** `rig.js` has a new `lands()`: as a foot comes down in front, the hips give a little, so that it lands on the heel. `arms/people.js` and `aboard/people.js` each call it in one line, `body.x.set(x); body.lands(); body.trunk();`. In flat shoes nothing changes. `gait.js` is untouched, and it was tried with your new walk (`e5364db54`) as well as the old one.
 - **For your new walk, in flat shoes too:** at 1.25 m/s, as a foot comes down in front, it is asked to be about 3 cm further away than the leg is long. `rig.js` then puts the foot on its toes: it is asked for -17 degrees and gets +17, so people come down toe first. Worked out on the plain skeleton, not measured in the running game. `lands()` mends it for flat shoes as well if you take out its first check (`raised`). That is yours to decide.
