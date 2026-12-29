@@ -5,7 +5,7 @@
 // one made before then fills up as soon as they are there. One that was built anew plate by plate (`built`, scripts/space-age/ship-looks/build.py) is a .bin alone, without a picture to it.
 import * as THREE from "three";
 
-export const FOUND = Object.freeze(["orionis", "raptor"]), BUILT = Object.freeze(["orionis"]);
+export const FOUND = Object.freeze(["orionis", "raptor"]), BUILT = Object.freeze(["orionis", "raptor"]);
 const FOLDER = `${import.meta.env?.BASE_URL || "/"}space-age/found-ships/`, had = new Map(), going = new Map();
 
 // { long, engines: [{ at, r, long }], muzzles, glow, parts: { hull, glass, rest } } out of the .bin, each part a shape. `hull` and `glass` lie on the pictures (`uv`); `rest`, and all of one that was built, has its own colour (`tone`) and what it is like (`stuff`: rough, metal, light, and of one that was built how open it lies there; `lamp`: how much of its own lamps falls on it).
