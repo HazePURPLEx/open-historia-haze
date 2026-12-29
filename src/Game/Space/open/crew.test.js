@@ -1,0 +1,11 @@
+/*! Open Historia — tests: who makes the pieces of a world's ground © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Run: node --test src/Game/Space/open/crew.test.js
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createCrew } from "./crew.js";
+
+test("a piece that is finished and not yet taken is not made again", () => {
+  const told = [], made = { postMessage: (what) => told.push(what), terminate() {} }, crew = createCrew({ world: { maps: { heights: {}, rivers: {}, base: {} } }, start: () => made, many: 1 }), ends = (name) => made.onmessage({ data: { name } }), names = () => told.slice(1).map((one) => one.name);
+  crew.ask(["a", "b"]); crew.ask(["a", "b"]); ends("a"); crew.ask(["a", "b"]); ends("b"); crew.ask(["a", "b"]); assert.deepEqual(names(), ["a", "b"]);
+  assert.equal(crew.take().name, "a"); assert.equal(crew.take().name, "b"); assert.equal(crew.take(), undefined); crew.ask(["a"]); assert.deepEqual(names(), ["a", "b", "a"]);
+});

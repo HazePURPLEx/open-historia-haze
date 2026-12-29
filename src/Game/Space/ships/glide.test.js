@@ -5,7 +5,8 @@ import { whereIs, fleetsOf } from "../../../runtime/space/age/aloft.js";
 import { withOrder } from "../../../runtime/space/age/fleets.js";
 import { settleSpace } from "../../../runtime/space/program.js";
 import { skyOf } from "../spaceView.js";
-import { alongWay, glidesOf, goneBy } from "./glide.js";
+import { undoRecordChange, withRecordChange } from "../../../runtime/recordChanges.js";
+import { alongWay, endsAt, flightOn, glidesOf, goneBy, seenAt, sentAtOnce, WHOLE } from "./glide.js";
 
 const ME = "Zed Smith", DAY = "2030-01-01", when = { date: DAY, round: 1 };
 const found = ["Rocketry", "Reusable Rockets", "Orbital Dock", "Cruisers", "Fusion Engine", "Torch Engine"].map((name) => ({ name, on: "2029-01-01" }));
@@ -51,4 +52,27 @@ test("his craft go there and come back the same way", () => {
 });
 test("the way is gone along at one pace from its beginning to its end", () => {
   const way = [{ from: 0.5, to: 1, leg: 1 }, { from: 0, to: 0.5, leg: 2 }]; assert.deepEqual([0, 0.25, 0.75, 1].map((t) => { const { leg, share } = alongWay(way, t); return [leg, share]; }), [[1, 0.5], [1, 0.75], [2, 0.25], [2, 0.5]]);
+});
+
+const dev = (more) => ({ ...base(more), devMode: { on: true, since: DAY } }), one = (world, id) => fleetsOf(world).find((row) => row.id === id), order = { source: "You (Space)", date: DAY, round: 1, player: ME };
+test("a fleet that is there the same day flies the whole way all the same, to another star too, and Undo has it back at once", () => {
+  const start = dev(), done = withRecordChange(start, told(start, "a", { do: "go", to: "p:tau-ceti:1" }), order); assert.equal(whereIs(one(done, "a"), DAY).from, "p:tau-ceti:1");
+  const way = sentAtOnce(seen(start, DAY), seen(done, DAY)).get("a"); assert.deepEqual([way[0].leg.from, way[0].leg.to, way[0].from, way[0].to], ["earth", "p:tau-ceti:1", 0, 1]);
+  const flight = flightOn(null, way, 10); flight.at = 10; assert.equal(flight.lasts, WHOLE); assert.equal(seenAt(flight, 10).share, 0); assert.ok(Math.abs(seenAt(flight, 10 + WHOLE / 2).share - 0.5) < 1e-9); assert.equal(seenAt(flight, 10 + WHOLE).share, 1); assert.ok(endsAt(flight, one(done, "a"), DAY));
+  const back = undoRecordChange(done, done.recordChanges.at(-1).id).world; assert.equal(whereIs(one(back, "a"), DAY).from, "earth"); assert.equal(sentAtOnce(seen(done, DAY), seen(back, DAY)).size, 0); assert.ok(!endsAt(flight, one(back, "a"), DAY));
+});
+test("sent on while it is still seen to fly, it goes on from there and jumps nowhere", () => {
+  const start = dev(), first = told(start, "a", { do: "go", to: "mars" }), then = told(first, "a", { do: "go", to: "jupiter" }), flight = flightOn(null, sentAtOnce(seen(start, DAY), seen(first, DAY)).get("a"), 0); flight.at = 0;
+  const now = seenAt(flight, 2), next = flightOn(flight, sentAtOnce(seen(first, DAY), seen(then, DAY)).get("a"), 2); next.at = 2;
+  assert.equal(seenAt(next, 2).share, now.share); assert.equal(seenAt(next, 2).leg.to, "mars"); assert.equal(seenAt(next, 2 + next.lasts).leg.to, "jupiter"); assert.ok(endsAt(next, one(then, "a"), DAY));
+});
+test("days that go by one a second are one flight at one pace, and a road of a single day is still seen whole", () => {
+  let world = told(base(), "a", { do: "go", to: "jupiter" }), date = DAY, flight = null, was = 0; const { leg } = one(world, "a");
+  for (let n = 1; n <= 6; n += 1) { const next = new Date(Date.parse(leg.left) + n * 864e5).toISOString().slice(0, 10), then = later(world, date, next), way = glidesOf(seen(world, date), seen(then, next)).fleets.get("a"); flight = flightOn(flight, way, n, n > 1 ? 1 : Infinity); flight.at = n; const at = seenAt(flight, n).share; assert.ok(Math.abs(at - was) < 1e-9 || n === 1, `${at} after ${was}`); was = seenAt(flight, n + 1).share; assert.ok(was >= at); assert.ok(endsAt(flight, one(then, "a"), next)); world = then; date = next; }
+  const short = { from: "earth", to: "p:tau-ceti:1", left: DAY, due: "2030-01-02", engine: "warp2" }; assert.equal(flightOn(null, [{ leg: short, from: 0, to: 1 }], 5, 1).lasts, WHOLE);
+});
+test("rounds that go by faster than they can be seen are left out, and it still ends where it is", () => {
+  const out = (n) => ({ leg: { from: "earth", to: "mars", left: `a${n}`, due: `b${n}` }, from: 0, to: 1 }), home = (n) => ({ leg: { from: "mars", to: "earth", left: `c${n}`, due: `d${n}` }, from: 0, to: 1 }); let flight = null;
+  for (let n = 0; n < 30; n += 1) { flight = flightOn(flight, [out(n), home(n)], n * 0.25, 0.25); flight.at = n * 0.25; assert.ok(flight.way.length <= 5); assert.ok(flight.lasts <= 8); for (let k = 1; k < flight.way.length; k += 1) assert.equal(flight.way[k].leg.from, flight.way[k - 1].leg.to); }
+  assert.equal(seenAt(flight, 100).leg.to, "earth");
 });
