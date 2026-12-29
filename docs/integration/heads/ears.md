@@ -1,6 +1,6 @@
 # Heads: ears that stay, and ears to choose
 
-**29 December 2026 · the Worlds team's Claude · `worlds/mixing`.** Built on `try/editor` `8dcf5801e`.
+**29 December 2026 · the Worlds team's Claude · `worlds/mixing`.** `try/editor` `987e00fad` is merged in.
 
 ## For the owner
 In the Editor, under Face, a mixed face now keeps the real ears of the head it began with, and "Ears" is a new choice beside Eyes, Nose, Mouth and Jaw. 40 of the 41 heads that mix have ears to give. Signe's are not offered: the skin over her ears stands out, and on another head that shows as a crease. Pointed ears aren't in the list yet; they come with a head that has them.
@@ -18,6 +18,7 @@ In the Editor, under Face, a mixed face now keeps the real ears of the head it b
 ## Tests
 - Everything outside the scene maker: 16,948 tests, 27 fail, all of them known: 22 language packs, institution translations, "no secret rules" and the three that look for replaced sentences (`foundPeople`, `rules`, `skipNights`).
 - The scene maker: 795 tests, none fails.
+- These ran before `987e00fad` was merged in. After it: the Editor page, ears, mixing, new people, notices, no gradients and the word list, 231 tests, none fails; and the ears were chosen once more in the Editor. The built game was not built again.
 - In Chromium, in the Editor: ears chosen, taken back with Undo, given back with "Her own", at desktop and phone width.
 - In the built game, in a new game: a man given another man's ears, the scene saved, the game loaded again, the ears still there; the update notice on screen.
 - Every head's ears looked at from the side and from behind.
