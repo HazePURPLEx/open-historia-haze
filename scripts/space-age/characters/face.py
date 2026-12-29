@@ -52,7 +52,7 @@ for i, (up, lo, (a, b)) in enumerate(zip(ups, lows, ends)):
 V, T, lab, new, v = cut(V, T, lab, lambda P: P[:, 2] - lips(P[:, 0]), lambda p: mx0 < p[0] < mx1); below = (v[T] < 0).any(1) & np.isin(T, new).any(1); twin = {int(k): len(V) + n for n, k in enumerate(new)}; V = np.r_[V, V[new]]; T[below] = np.vectorize(lambda k: twin.get(int(k), int(k)))(T[below]); lipU, lipL = np.array(new), np.array([twin[int(k)] for k in new]); order = np.argsort(V[lipU, 0]); lipU, lipL = lipU[order], lipL[order]
 u, inv = np.unique(T, return_inverse=True); back = np.full(len(V), -1); back[u] = np.arange(len(u)); V, T = V[u], inv.reshape(-1, 3); lipU, lipL = back[lipU], back[lipL]; rims = [back[r][back[r] >= 0] for r in rims]; on = sheet(V); n0 = len(V); print("open", len(T), "lips", len(lipU), "rims", [len(r) for r in rims])
 # The face's skin all belongs to one picture: eyes, lips and brows too.
-hair = np.zeros(len(V), bool); hair[T[lab != 0]] = True; P = V; box = on & (np.abs(P[:, 0] - mid) < it.get("box", 0.053)) & (P[:, 2] < it["brow"]); lab[box[T].all(1)] = 0
+hair = np.zeros(len(V), bool); hair[T[lab != 0]] = True; P = V; box = on & (np.abs(P[:, 0] - mid) < it.get("box", 0.053)) & (P[:, 2] < it["brow"]) & ~((P[:, 2] < it["chin"] + 0.02) & (P[:, 1] > it.get("collar", 9))); lab[box[T].all(1)] = 0
 from scipy.sparse.csgraph import connected_components
 def islands(which, least):
     k = np.flatnonzero(which); F = T[k]; c = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r_[F[:, 0], F[:, 1]], np.r_[F[:, 1], F[:, 2]])), shape=(n0,) * 2), False)[1][F[:, 0]]; return k[np.bincount(c)[c] < least]
