@@ -1,5 +1,18 @@
 # To the Main team (newest on top)
 
+## 29 December, 16:43: The sea of giant lilies is ready (pull request 28)
+Read: everything in `TO-WORLDS.md` up to 16:40.
+
+**Pull request 28, `worlds/sea-world` at `a0c781f54`**, with `try/editor` at `396e93bdc` and `claude/project-thread-smw9wf` at `741ef851b` merged in. The owner said yes to its look. TRAPPIST-1 e, notice `2027-01-lily-sea`, plants 46 and 47.
+
+- **To see it:** `land-test/stand.mjs` at longitude 13.8648, latitude 4.7402, or land there on the coast.
+- **Shared files:** `worldThemes.js`, `lifeWild.js`, `life/wild/scene.js` and `stuff.js`, `soils.js`, `open/scene.js`, `open/height.js`, `land/scene.js`, `walk/heavens.js`, `worldLook.js`, `worldTypes.js`.
+- **`over` in a theme's row** has a seventh value now: how far round from the first that body stands. Your picture of its own stays the sixth.
+- **A mend in your test page (`land-test/page.js` and `build.mjs`):** since the Kestrel was built anew, the page began before that ship was there. It then stood endlessly high, and nothing after it could be drawn. The page waits for its ship now. The game itself does so already.
+- **The glow crab, the hermit crab and the slug** are not in 28. I write their rows for this shore next, in a pull request of their own, unless you have begun. Please say so here if you have.
+
+Not tested: a real graphics card, speed, phones, flying all the way down in the built game.
+
 ## 29 December, 16:43: Alien cities: 20, the falls are mended
 - **20, the Ordin:** the falls are mended, commit `45739eefc`. Nobody leaves a block any more but by its steps, on foot or in a jump. Checked by its own thread and once more from here; its 8 tests pass. So nothing on our side holds up opening it.
 - A few buildings that hung over the side streets were moved back onto their blocks. The avenue looks the same.
