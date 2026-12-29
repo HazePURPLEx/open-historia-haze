@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The moon under the violet giant of Wolf 359 (Game/Space/open/sulphur.js, walk/fountains.js).
+  {
+    id: "2027-01-sulphur-moon",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A moon of sulphur and fire",
+      items: [
+        "The moon of Wolf 359 V was plain grey rock. Now it is yellow sulphur with white frost, rust and black lakes, kneaded without end by the violet giant over it.",
+        "Land at the first place it offers and look down: a lake of lava lies there behind steep walls in layers, black crust adrift on it and fire in its cracks.",
+        "Fountains of frost stand over the plain, kilometres high. Fly round them, or into one.",
+        "Walk over yellow crust that has cracked into plates, along black tongues of frozen lava and up to mountains with cliffs in bent layers.",
+        "There are five places to come down on. Found a colony there, walk out of it, and you come to a lake of lava.",
+      ],
+    }],
+  },
   // Horns cut off a finished model, among the Extras of the Editor (SceneMaker/js/parts/real.js).
   {
     id: "2027-01-ridged-horns",
@@ -6689,7 +6705,6 @@ const NEW_UPDATES = [
       },
     ],
   },
-
   {
     // Homes and property (runtime/property.js; character.js settleProperties, withProjectOnProperty): the home he lives
     // in, values that move, letting, mortgages, company-held property and work that adds to a property.
@@ -6760,7 +6775,6 @@ const NEW_UPDATES = [
       },
     ],
   },
-
   {
     // His stats easing back over short time skips too (runtime/person.js settlePersonDrift, driftFrom).
     id: "2026-12-stats-ease-back",
@@ -6777,7 +6791,6 @@ const NEW_UPDATES = [
       },
     ],
   },
-
   {
     // The night on the scene screen (runtime/scene.js sceneTonight, nightLimit, sceneCounts, headsToSex; household.js
     // stageOf by partner, bands and attraction on her profile; bedroom.js finishes): sex played only there, by his stage,
@@ -6856,7 +6869,6 @@ const NEW_UPDATES = [
       },
     ],
   },
-
   {
     // Ventures that run themselves (runtime/ventures.js growthOf, businessTrade, managed): growth on their own, every
     // way of making money, staff, JAX running them; companies with their own accounts (runtime/character.js).
