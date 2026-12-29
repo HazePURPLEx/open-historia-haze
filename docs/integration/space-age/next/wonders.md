@@ -30,7 +30,7 @@ Films for looking at it by itself: `scripts/space-age/wonder-film/`.
 
 ## Checked
 
-In the built game, by eye, on 29 December 2026: the Maw at Barnard's Star, the swarm at Sirius, the Stormweaver at Jupiter, Saturn's rings and their ice, the Sun, Encke's comet, Io and Enceladus. The northern lights, the lightning, the half-built station and the passing ships were seen on the film page only.
+In the built game, by eye, on 29 December 2026: the Maw at Barnard's Star, the swarm at Sirius, the Stormweaver at Jupiter, Saturn's rings and their ice, the Sun, Encke's comet, Io and Enceladus, and over the Earth the northern lights, the lightning, his fleets, freighters and a half-built station.
 
 ## Not checked
 
