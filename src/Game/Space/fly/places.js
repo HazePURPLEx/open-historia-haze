@@ -51,6 +51,8 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", arms = []
   const exotic = type?.exotic || "", balls = [{ r, low, km: real / r }]; let beside = null, twin = null;
   // (A world that always shows its star one side has it standing over that side, and he comes to it over the edge of the day. What is best seen at dusk has it low.)
   if (type?.locked && !giant) Object.assign(begin, beginOver({ lng: -58, lat: 8 }, r, 34 + r * 0.09, 0.36), { sun: onBall(0, 0) }); else if (type?.side) { const [x, y, z] = type.side; begin.sun = onBall((first?.lng ?? land?.lng ?? 0) - Math.min(30, Math.atan2(-x, z) / RAD), Math.asin(y) / RAD); }
+  // (Its theme may say where the sun stands over the first landing place.)
+  const stands = !type?.locked && type?.side ? themeOf(place, bars)?.sky.stands : null; if (stands && land) { const [high, way] = stands.map((v) => v * RAD), la = land.lat * RAD, lo = land.lng, up_ = onBall(lo, land.lat), east = onBall(lo + 90, 0), north = la > 1.5 ? onBall(lo + 180, 0) : onBall(lo, land.lat + 90); begin.sun = unit(up_.map((v, n) => v * Math.sin(high) + (north[n] * Math.cos(way) + east[n] * Math.sin(way)) * Math.cos(high))); }
   const { at, ahead } = begin, up = times(at, 1 / Math.hypot(...at)), flat = ahead.reduce((sum, v, n) => sum + v * up[n], 0), fore = unit(ahead.map((v, n) => v - up[n] * flat)), right = [fore[1] * up[2] - fore[2] * up[1], fore[2] * up[0] - fore[0] * up[2], fore[0] * up[1] - fore[1] * up[0]], from = (a, b, c) => unit(right.map((v, n) => v * a + up[n] * b + fore[n] * c));
   if (giant) {
     // (A giant of another star has the clouds and the rings it has on the map: zoom/zoomView.js ofStar.)

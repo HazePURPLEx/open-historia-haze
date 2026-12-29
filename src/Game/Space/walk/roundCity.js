@@ -10,10 +10,10 @@ import { createWay } from "./caravanWay.js";
 
 const TURN = Math.PI * 2, HUES = { sand: "#c4a577", clay: "#b98d5e", dark: "#4a3426", brass: "#b8893f", eave: "#6b4a2c", stone: "#8c6e4e", rust: "#8a4526", ochre: "#a87a3a", blue: "#35586a", cream: "#c9a978", light: "#ffa347" };
 /** How high its drum stands over the desert, and how far from its middle nobody can land, in metres. */
-export const DRUM = -LOW, KEEP = 235;
+export const DRUM = -LOW, KEEP = 262;
 /** The House of Shares, step by step from the ground: [half as wide, from how high, to how high]. */
 export const TOWER = Object.freeze([[15, 0, 17], [12.4, 17, 37], [9.7, 37, 58], [7, 58, 77], [4.6, 77, 92], [2.7, 92, 103]]);
-/** Its shape: `position` in metres from the middle of its paving, `color`, and `lit`: [how high up its storeys it is, how far round, whether a wall with windows (1), a lamp (2), cloth that lets light through (3) or none of them (0)]. */
+/** Its shape: `position` in metres from the middle of its paving, `color`, and `lit`: [how high up its storeys it is, how far round, whether a wall with windows (1), a lamp (2), cloth that lets light through (3), glazed scales with slits (4) or none of them (0)]. */
 export const cityShape = () => {
   const at = [], normal = [], hue = [], lit = [], index = [], c = new Color(), put = (x, y, z, nx, ny, nz, h, a = 0, b = 0, k = 0) => { c.set(h); at.push(x, y, z); normal.push(nx, ny, nz); hue.push(c.r, c.g, c.b); lit.push(a, b, k); return at.length / 3 - 1; };
   const quad = (a, b, d, e) => index.push(a, b, d, a, d, e);
@@ -39,17 +39,18 @@ export const cityShape = () => {
     steps.forEach((storeys, m) => { const to = y + storeys * 3.4 + (first ? 1.2 : 0), i = m * 2.6; block(r0 + i, r1 - i, a0 + i / r0, a1 - i / r1, y, to, hue_, HUES.dark); y = to; first = false; });
     const mid = (a0 + a1) / 2, r = (r0 + r1) / 2, s = Math.sin(mid), q = -Math.cos(mid); if (luck > 0.5) { const top = y + 3.4, fan = (e) => put(s * r - q * Math.sin(e) * 4, y + 0.5 + Math.cos(e) * (top - y), q * r + s * Math.sin(e) * 4, s, 0.2, q, HUES.rust), foot = put(s * r, y + 0.2, q * r, s, 0.2, q, HUES.dark); let was = fan(-1.25); for (let m = 1; m <= 8; m += 1) { const one = fan(-1.25 + (2.5 * m) / 8); index.push(foot, was, one); was = one; } }
   }
-  // What was built outside its wall (outside.js): each step ends in a collar of red scales or in a flat roof with a wall round it, some carry a fan, and cloth hangs from one house to the next.
-  const about = (x, z, make) => { const from = at.length; make(); for (let n = from; n < at.length; n += 3) { at[n] += x; at[n + 2] += z; } };
-  OUTSIDE.forEach(({ x, z, steps, luck }, n) => {
-    const h = [HUES.clay, HUES.sand, HUES.stone, HUES.clay][Math.floor(luck * 37) % 4], own = [HUES.rust, HUES.ochre, HUES.blue][Math.floor(luck * 91) % 3]; about(x, z, () => {
-      let low = -DRUM - 1.5; steps.forEach(([r, up], m) => { const y = -DRUM + up, last = m === steps.length - 1; lathe([[r * (m ? 1 : 1.07), low], [r, y]], h, 22, 1); if (!last) { lathe([[r - 0.05, y - 0.35], [r + 0.45, y + 0.2], [r + 0.85, y + 0.75], [r + 0.75, y + 0.8], [r - 0.3, y + 0.12], [r * 0.6, y + 0.1]], HUES.rust, 22); } else lathe([[r + 0.12, y - 0.1], [r + 0.12, y + 0.75], [r - 0.25, y + 0.75], [r - 0.25, y]], h, 22); if (last) lathe(luck > 0.72 ? [[r, y + 0.02], [r * 0.7, y + 0.04], [r * 0.69, y + 0.8], [r * 0.6, y + 1.5], [r * 0.42, y + 2.2], [r * 0.2, y + 2.65], [0.02, y + 2.8]] : [[r, y + 0.02], [0.02, y + 0.03]], h, 22); low = y - 0.3; });
-      // (Its fan: folded cloth on ribs, like the great ones along the way, each fold turned a little from the last.)
-      if (luck < 0.4) { const y = -DRUM + steps.at(-1)[1], turn = luck * 40, s = Math.cos(turn), c_ = Math.sin(turn), tall = 2.6 + 5 * luck, cloth = new Color(own), p = (k, q, h) => { const e = -1.25 + k * 0.139, fold = (k % 2) * 0.32 * q, l = tall * q * (k % 2 && q > 0.9 ? 0.93 : 1), a_ = Math.sin(e) * l, d = 1.3 * q * q + fold; return put(s * a_ - c_ * d, y + 0.5 + Math.cos(e) * l, c_ * a_ + s * d, c_, 0.3, -s, h, 0, 0, 3); }; for (let k = 0; k < 18; k += 1) { const one = cloth.clone().multiplyScalar(k % 2 ? 0.62 : 0.4), end = cloth.clone().multiplyScalar(0.22); quad(p(k, 0.1, one), p(k, 0.86, one), p(k + 1, 0.86, one), p(k + 1, 0.1, one)); quad(p(k, 0.86, end), p(k, 1, end), p(k + 1, 1, end), p(k + 1, 0.86, end)); } }
+  // What was built outside its wall (outside.js): pods in glazed scales, slits for windows, a frill of folded cloth round the neck, and sails from one to the next.
+  const about = (x, z, make) => { const from = at.length; make(); for (let n = from; n < at.length; n += 3) { at[n] += x; at[n + 2] += z; } }, GLAZE = [HUES.rust, HUES.ochre, HUES.blue, HUES.clay, HUES.rust];
+  OUTSIDE.forEach(({ x, z, r, tall, luck }, n) => {
+    const h = GLAZE[Math.floor(luck * 5)], own = new Color([HUES.ochre, HUES.rust, HUES.blue][Math.floor(luck * 91) % 3]), y = (u) => -DRUM + u * tall; about(x, z, () => {
+      lathe([[r * 0.8, -DRUM - 2.5], [r * 0.86, y(0.06)], [r * 0.97, y(0.2)], [r, y(0.34)], [r * 0.95, y(0.5)], [r * 0.8, y(0.66)], [r * 0.6, y(0.8)], [r * 0.43, y(0.91)], [r * 0.36, y(1)]], h, 26, 4); lathe([[r * 0.36, y(1)], [r * 0.4, y(1.04)], [r * 0.3, y(1.12)], [r * 0.1, y(1.2)], [0.02, y(1.34)]], HUES.brass, 12);
+      // (The frill: every other fold set back, its edge dark.)
+      const F = 30, rim = r * (0.95 + 0.5 * hash(n, 10, 86)), p = (k, q, c_) => { const a = (k / F) * TURN, out = r * 0.34 + (rim - r * 0.34) * q, up = y(0.94) + q * q * r * 0.75 + (k % 2) * 0.13 * r * q; return put(Math.sin(a) * out, up, -Math.cos(a) * out, Math.sin(a) * 0.4, 0.9, -Math.cos(a) * 0.4, c_, q, k / 2 + 1, 3); };
+      for (let k = 0; k < F; k += 1) { const one = own.clone().multiplyScalar(k % 2 ? 0.95 : 0.68); quad(p(k, 0, one), p(k, 0.55, one), p(k + 1, 0.55, one), p(k + 1, 0, one)); quad(p(k, 0.55, one), p(k, 1, one), p(k + 1, 1, one), p(k + 1, 0.55, one)); }
     });
-    const near = OUTSIDE.slice(n + 1).find((one) => { const d = Math.hypot(one.x - x, one.z - z) - one.steps[0][0] - steps[0][0]; return d > 0.4 && d < 6; }); if (!near || hash(n, 9, 86) < 0.3) return;
+    const near = OUTSIDE.slice(n + 1).find((one) => { const d = Math.hypot(one.x - x, one.z - z) - one.r - r; return d > 0.4 && d < 6; }); if (!near || hash(n, 9, 86) < 0.3) return;
     // (A sail over the lane, hanging a little in the middle.)
-    const sail = new Color(own).multiplyScalar(0.55), l = Math.hypot(near.x - x, near.z - z), dx = (near.x - x) / l, dz = (near.z - z) / l, r0 = steps[0][0] - 0.2, r1 = l - near.steps[0][0] + 0.2, y0 = -DRUM + steps[0][1] - 0.7, y1 = -DRUM + near.steps[0][1] - 0.7, p = (t, e) => { const d = r0 + (r1 - r0) * t; return put(x + dx * d - dz * e * 2.1, y0 + (y1 - y0) * t - 1.1 * Math.sin(t * Math.PI) + e * 0.2, z + dz * d + dx * e * 2.1, 0, 1, 0, sail, 0, 0, 3); }; for (let k = 0; k < 4; k += 1) quad(p(k / 4, -1), p(k / 4, 1), p((k + 1) / 4, 1), p((k + 1) / 4, -1));
+    const sail = own.clone().multiplyScalar(0.7), l = Math.hypot(near.x - x, near.z - z), dx = (near.x - x) / l, dz = (near.z - z) / l, r0 = r * 0.9, r1 = l - near.r * 0.9, y0 = -DRUM + tall * 0.52, y1 = -DRUM + near.tall * 0.52, p = (t, e) => { const d = r0 + (r1 - r0) * t; return put(x + dx * d - dz * e * 2.1, y0 + (y1 - y0) * t - 1.1 * Math.sin(t * Math.PI) + e * 0.2, z + dz * d + dx * e * 2.1, 0, 1, 0, sail, 0, 0, 3); }; for (let k = 0; k < 4; k += 1) quad(p(k / 4, -1), p(k / 4, 1), p((k + 1) / 4, 1), p((k + 1) / 4, -1));
   });
   // Sails over the street of the bazaar.
   for (let n = 0; n < 40; n += 1) { const a = ((n + 0.5) / 40) * TURN, off = Math.abs((((a / (TURN / 4)) % 1) + 1.5) % 1 - 0.5); if (off < 0.07 || hash(n, 9, 82) < 0.22) continue; const h = 0.052, y = 7.2 + hash(n, 8, 82), one = [HUES.rust, HUES.cream, HUES.clay][Math.floor(hash(n, 7, 82) * 3)], p = (r, e, up) => put(Math.sin(e) * r, y + up, -Math.cos(e) * r, 0, 1, 0, one); quad(p(56, a - h, 0), p(56, a + h, 0.4), p(68, a + h, 0), p(68, a - h, 0.4)); }
@@ -79,14 +80,25 @@ float in_=smoothstep(k,-k,e)*here_,rim_=smoothstep(.17+k,.17-k,e)*here_-in_;
 diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.30,.19,.09)*(.6+.8*g_),rim_*see_*.75);
 float bar_=smoothstep(.05+k,.05-k,abs(f.x))+smoothstep(.05+k,.05-k,abs(f.y-.1));
 diffuseColor.rgb*=1.-mix(.16,in_*(.9-.25*clamp(bar_,0.,1.)),see_);own_=in_*see_*step(.8,r)*.3*(1.-clamp(bar_,0.,1.)*.8);}}
-else if(vLit.z>2.5){sheer_=1.;float w_=texture2D(grain,vAt.xz*.21+vAt.y*.17).g,t_=texture2D(grain,vec2(dot(vAt.xz,vec2(.31,.27)),vAt.y*.05)).r;diffuseColor.rgb*=.62+.5*w_+.35*t_;}else own_=5.;}`)
+else if(vLit.z>2.5&&vLit.z<3.5){sheer_=1.;float w_=texture2D(grain,vAt.xz*.21+vAt.y*.17).g,t_=texture2D(grain,vec2(dot(vAt.xz,vec2(.31,.27)),vAt.y*.05)).r;diffuseColor.rgb*=.62+.5*w_+.35*t_;
+if(vLit.y>.5){// Marked like the frill on their own heads: a dark edge, a row of pale eyes under it, and bars that fade out towards the hub.
+float v=vLit.x,u=fract(vLit.y)-.5,pv=max(fwidth(v),.004),pu=max(fwidth(vLit.y),.01);float bar_=smoothstep(.10,.03,abs(fract(v*5.+u*u*.9+.25)-.5))*smoothstep(.15,.6,v)*(1.-smoothstep(.3,.8,pv*5.));diffuseColor.rgb*=1.-.55*bar_;
+float eye_=length(vec2(u*1.0,(v-.80)*3.6));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.055,.030,.028),smoothstep(.34+pu,.34-pu,eye_)*.85);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.72,.50,.24),smoothstep(.21+pu,.21-pu,eye_)*.9);diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.045,.10,.12),smoothstep(.10+pu,.10-pu,eye_));
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.06,.03,.026),smoothstep(.93-pv,.93+pv,v+.02*cos(u*6.283)));}}
+else if(vLit.z>3.5){// Glazed scales, each row half a scale on from the last and lying over the one below; slits like the pupils of their eyes, lit from inside.
+float hi=vLit.x+${DRUM.toFixed(1)};vec2 q=vec2(vLit.y/1.15,hi/.82);float row=floor(q.y);q.x+=.5*mod(row,2.);vec2 id=vec2(floor(q.x),row),f=vec2(fract(q.x)-.5,fract(q.y));float px=max(fwidth(q.x),fwidth(q.y)),see_=smoothstep(1.1,.3,px),lucky=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453),g_=texture2D(grain,vLit.yx*.5).r;
+float lip=f.y-.55*(f.x*f.x*4.),edge_=smoothstep(.16,.0,lip)+smoothstep(.0,-.02,lip)*.0;diffuseColor.rgb*=mix(1.,(.62+.62*lucky)*(.75+.5*g_)*(1.-.62*edge_)*(.72+.5*smoothstep(0.,1.,f.y)),see_);
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.50,.32,.16)*(.7+.6*g_),(smoothstep(2.4,.2,hi+g_*1.6)*.85+.16*smoothstep(.5,.75,texture2D(grain,vLit.yx*.09).g)));
+vec2 w=vec2(vLit.y/3.1,(hi-2.6)/3.9),wi=floor(w),wf=fract(w)-.5;float r_=fract(sin(dot(wi,vec2(39.35,11.13)))*24634.6345),wp=max(fwidth(w.x),fwidth(w.y)),slit=abs(wf.x)*3.1-.52*max(0.,1.-pow(abs(wf.y)*2.75,2.)),k=wp*3.4,here_=step(.38,r_)*step(0.,wi.y)*step(hi,${(24).toFixed(1)});float in_=smoothstep(k*.6+.02,-k*.6-.02,slit)*step(abs(wf.y),.362)*here_*smoothstep(1.2,.4,wp),rim_=smoothstep(.20+k,.16,slit)*step(abs(wf.y),.40)*here_*smoothstep(1.,.3,wp)-in_;
+diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.25,.10),max(0.,rim_)*.85);diffuseColor.rgb*=1.-.9*in_;own_=in_*(.25+.55*step(.62,r_))*(1.-1.1*abs(wf.y));}
+else own_=5.;}`)
       .replace("#include <opaque_fragment>", "outgoingLight-=.85*(reflectedLight.directSpecular+reflectedLight.indirectSpecular);outgoingLight+=diffuseColor.rgb*sheer_*vec3(1.5,1.15,.72)*(.10+.9*pow(max(0.,dot(normalize(vAt-cameraPosition),toSun)),2.))*smoothstep(-.02,.2,toSun.y);outgoingLight+=vec3(1.,.42,.12)*own_*(.35+1.4*smoothstep(.22,-.06,toSun.y));outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   }; m.customProgramCacheKey = () => "round-city"; return m;
 };
 /** `all`: what the rest of the picture is drawn with (scene.js); `heights`: open/height.js; `town`: the theme's. Put `group` in the scene and say with `from({ site })` where everything is counted from (land/way.js siteOn). */
 export const createRoundCity = (all, heights, town) => {
   const group = new Group(), way = createWay(all, heights, town, cityStuff), shape = cityShape(), stuff = cityStuff(all), mesh = new Mesh(shape, stuff), k = Math.PI / 180, la = town.lat * k, lo = town.lng * k, up = new Vector3(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)), here = new Vector3(0, -1e9, 0); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.add(way.group); group.add(mesh);
-  const stands = (x, z) => (Math.hypot(x - here.x, z - here.z) < KEEP ? 130 : way.stands(x, z));
+  const stands = (x, z) => (Math.hypot(x - here.x, z - here.z) < KEEP ? 225 : way.stands(x, z));
   return {
     group,
     from({ site }) {
