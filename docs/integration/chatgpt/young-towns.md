@@ -25,3 +25,10 @@ These are design choices for this review. The numbers are the default deal in `p
 - In progress — design only. No visual change or game imports.
 - Next — build the Berrotur plan, homes, court and walk tests. Then light and inspect the standalone page, put pictures in the draft and stop for review.
 - Test from the root with `node --input-type=module -e "import {peoples} from './src/runtime/space/age/peoples.js'; console.table(peoples().map(({n,name,body,kind,way,gift})=>({n,name,body,kind,way,gift})))"`.
+
+## Checkpoint 2 · Streets, buildings and walking
+
+- Done — `src/Game/Space/young/terraces` has the metre plan, material numbers from 100, meshes and collision. Thirty open houses, two pool belts crossed by ten sloping streets and the common record stand on three levels. The two streets loop behind the ramps. The walker starts on the outer street facing uphill.
+- In progress — the solid town is built. The material finish, landscape, lighting, page and pictures are next. No game imports were added.
+- Test from the root with `node --test src/Game/Space/young/terraces/walk.test.js`. All three passed using Three 0.188.0 and the existing walker. Both streets, all 30 rooms, the centre and all ten ways in both directions were reached. Running into stone stopped. The meshes total 368,720 triangles before shadows and scenery.
+- Draft [#4](https://github.com/HazePURPLEx/open-historia-haze/pull/4) is open. Stop after the first town is shown. No full suite, Windows or visual check yet.
