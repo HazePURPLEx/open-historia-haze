@@ -1,6 +1,6 @@
 /*! Open Historia — a town on a world that has grown green, close enough to walk in: white houses under planted roofs, a stream with bridges, paths among trees © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // After a model of a small town in a park (Meshy, CC0): built after it, not loaded. ground/greenTown.js says where everything lies. Metres, x east, y up, z south.
-import { BufferAttribute, BufferGeometry, IcosahedronGeometry, InstancedBufferAttribute } from "three";
+import { BufferAttribute, BufferGeometry, Color, IcosahedronGeometry, InstancedBufferAttribute } from "three";
 import { besideLine, linesOn, PATH, roomOnGreen, treesOnGreen, WHEELS } from "../ground/greenTown.js";
 import { hash } from "../ground/land.js";
 import { door, onWall } from "../human/furnish.js";
@@ -12,12 +12,15 @@ const { printed, panel, metal, glass, wall, paving, grass, lamp, water, shop, so
 const PLATE = "#dddeda", PANE = "#56707e", FLAT = "#a9a59d", floorAt = (f) => GROUND_FLOOR + f * FLOOR;
 /** The green of what grows close to the ground: the world's own where it has a theme (worldThemes.js). */
 export const greensOf = (theme) => ({ lawn: theme?.grows?.open || "#4a6b28", leafy: theme?.blades?.[0] || "#55762c" });
+// The same green in the shade of its own leaves.
+const shade = (hex) => `#${new Color(hex).multiplyScalar(0.5).getHexString()}`;
 const roundly = (x, z, w, d, r, steps = 5) => (k = 0) => rounded(x, z, w + k, d + k, Math.max(0.02, r + k), 0, steps);
 
 // --- The houses
 // A trough with plants along the edge of a floor.
 const trough = (b, line, y, trees, every, seed, r = 0.55) => { const out = line(), in_ = line(-0.85); b.walls(out, y, y + 0.5, panel, PLATE).walls(in_, y, y + 0.5, panel, PLATE, { inside: true }).band(out, line(-0.14), y + 0.5, panel, WHITE).band(line(-0.14), in_, y + 0.42, grass, b.green.leafy); const mid = line(-0.48); let left = 0; mid.forEach(([x, z], n) => { const [a, c] = mid[(n + 1) % mid.length], long = Math.hypot(a - x, c - z); for (; left < long; left += every * (0.7 + 0.6 * hash(n, Math.round(left * 9), seed))) trees.push({ x: x + ((a - x) * left) / long, y: y + 0.42, z: z + ((c - z) * left) / long, r: r * (0.65 + 0.7 * hash(n, Math.round(left * 7), seed + 1)), bush: true }); left -= long; }); };
-const rail = (b, line, y) => { b.walls(line(), y, y + 0.95, tinted, "#5c7480").walls(line(0.02), y + 0.95, y + 1.0, metal, STEEL).band(line(0.02), line(-0.05), y + 1.0, metal, STEEL); };
+// (Its glass begins where the trough ends: two walls in one place would tear each other.)
+const rail = (b, line, y) => { b.walls(line(), y, y + 0.8, tinted, "#5c7480").walls(line(0.02), y + 0.8, y + 0.85, metal, STEEL).band(line(0.02), line(-0.05), y + 0.85, metal, STEEL); };
 
 const KINDS = {
   // Round, every floor a white ring that reaches out further on one side than on the other, with plants along its edge; a garden and a mast on top.
@@ -41,8 +44,8 @@ const KINDS = {
     const half = h.w * 0.56, spring = H * 0.72, wide = (y) => (y < spring ? half : half * Math.sqrt(Math.max(0, 1 - ((y - spring) / (H * 0.2)) ** 2))), crown = spring + H * 0.2;
     for (const s of [-1, 1]) {
       const z = (o) => h.z + s * (h.d + o), steps = 26, at = (t) => { const a = t * Math.PI; return [Math.cos(a) * half, spring + Math.sin(a) * H * 0.2]; }; for (const e of [-1, 1]) b.box(h.x + e * half, z(0.05), 0.3, 0.45, GROUND_FLOOR, spring, panel, WHITE); for (let n = 0; n < steps; n += 1) { const [x0, y0] = at(n / steps), [x1, y1] = at((n + 1) / steps); b.bar([h.x + x0, y0, z(0.05)], [h.x + x1, y1, z(0.05)], 0.42, panel, WHITE, { sides: 8 }); }
-      b.sheet((u, v) => { const y = GROUND_FLOOR + (crown - GROUND_FLOOR) * v, a = (u * 2 - 1) * wide(y) * s; return [h.x + a, y, z(-0.12)]; }, 8, 24, grass, b.green.leafy, { skin: (u, v) => [u * half * 2, v * H] });
-      for (let f = 1; f < N; f += 1) { const y = floorAt(f), w = wide(y + 0.5) - 0.2; if (w < 0.7) break; b.box(h.x, z(0.2), w, 0.5, y - 0.12, y + 0.42, panel, PLATE, { top: grass, lid: b.green.leafy }); for (let n = 0, many = Math.max(2, Math.round(w * 1.5)); n < many; n += 1) trees.push({ x: h.x + ((n + 0.5) / many - 0.5) * 2 * w, y: y + 0.36, z: z(0.32), r: 0.42 + 0.3 * hash(n, f, 146 + s), bush: true }); }
+      b.sheet((u, v) => { const y = GROUND_FLOOR + (crown - GROUND_FLOOR) * v, a = (u * 2 - 1) * wide(y) * s; return [h.x + a, y, z(-0.12)]; }, 8, 24, grass, shade(b.green.leafy), { skin: (u, v) => [u * half * 2, v * H] });
+      for (let f = 1; f < N; f += 1) { const y = floorAt(f), w = wide(y + 0.5) - 0.2; if (w < 0.7) break; b.box(h.x, z(0.2), w, 0.5, y - 0.12, y + 0.42, panel, PLATE, { top: grass, lid: b.green.leafy }); for (let n = 0, many = Math.max(3, Math.round(w * 2.6)); n < many; n += 1) { const v = 0.6 + 0.6 * hash(n, f, 147 + s); trees.push({ x: h.x + ((n + 0.5) / many - 0.5) * 2 * w, y: y + 0.36, z: z(0.3), r: 0.36 + 0.34 * hash(n, f, 146 + s), bush: true, hue: [v * (0.8 + 0.4 * hash(n, f, 148)), v, v * 0.8] }); } }
       b.box(h.x, z(0.5), 0.05, 0.02, 1, 1.1, paint, ORANGE);
     }
     b.walls(line(0.27), GROUND_FLOOR - 0.2, GROUND_FLOOR - 0.13, lamp, BLUE);
@@ -59,7 +62,7 @@ const KINDS = {
     put(-side * h.w * 0.3, back - 0.5, h.w * 0.34, 0.34, 0.12, 0.66, panel, PLATE, { top: grass, lid: b.green.leafy }); for (let n = 0; n < 6; n += 1) trees.push({ x: h.x - side * h.w * 0.3 + ((n + 0.5) / 6 - 0.5) * h.w * 0.64, y: 0.55, z: h.z + f * (back - 0.5), r: 0.28 + 0.14 * hash(n, Math.round(h.x), 166), bush: true });
     for (const s of [-1, 1]) for (const z of [-0.45, 0.4]) { b.box(h.x + s * (h.w - 0.7), h.z + z * h.d, 0.05, 0.75, 1.1, 2.6, metal, DARK); b.box(h.x + s * (h.w - 0.67), h.z + z * h.d, 0.05, 0.67, 1.18, 2.52, tinted, "#50636d"); }
     for (let n = 1; n < N; n += 1) {
-      const y = up(n), back = n === 1 ? 0 : 1.7, own = roundly(h.x, h.z - f * back * 0.6, h.w - back * 0.5, h.d - back * 0.6, 1.4); b.block(own(0.25), y - 0.34, y + 0.06, panel, PLATE, { under: true, luck, top: paving, lid: FLAT }).walls(own(0.27), y - 0.2, y - 0.14, lamp, n === 1 ? BLUE : WARM).walls(own(-0.9), y + 0.06, y + FLOOR - 0.3, wall, PLATE, { luck: 0.5 + luck / 2 }); trough(b, own, y + 0.06, trees, 1.5, Math.round(h.x + n * 9), 0.45); rail(b, own, y + 0.4);
+      const y = up(n), back = n === 1 ? 0 : 1.7, own = roundly(h.x, h.z - f * back * 0.6, h.w - back * 0.5, h.d - back * 0.6, 1.4); b.block(own(0.25), y - 0.34, y + 0.06, panel, PLATE, { under: true, luck, top: paving, lid: FLAT }).walls(own(0.27), y - 0.2, y - 0.14, lamp, n === 1 ? BLUE : WARM).walls(own(-0.9), y + 0.06, y + FLOOR - 0.3, wall, PLATE, { luck: 0.5 + luck / 2 }); trough(b, own, y + 0.06, trees, 0.9, Math.round(h.x + n * 9), 0.27); rail(b, (k = 0) => own(k - 0.05), y + 0.56);
     }
     const y = up(N) - 0.3, own = roundly(h.x, h.z, h.w - (N > 2 ? 0.8 : 0), h.d - (N > 2 ? 0.9 : 0), 1.2), W = h.w + 0.5, D = h.d + 0.5;
     if (h.luck < 0.6) {
@@ -133,7 +136,7 @@ export const greenYard = (b, mid, at, trees) => {
   const on = ([x, z]) => bridges.some((one) => { const c = Math.cos(one.turn), s = Math.sin(one.turn), l = (x - one.x) * c + (z - one.z) * s, w = (z - one.z) * c - (x - one.x) * s; return Math.abs(l) < one.half && Math.abs(w) < PATH + 0.75; });
   const wet = edges(stream, 0), bank = edges(stream, 0, 0.42), pieces = []; let run = []; stream.forEach((one, n) => { if (on(one)) { if (run.length > 1) pieces.push(run); run = []; } else run.push(n); }); if (run.length > 1) pieces.push(run);
   for (const piece of pieces) for (let k = 1; k < piece.length; k += 1) { const [n, m] = [piece[k - 1], piece[k]]; for (let j = 0; j < 3; j += 1) { const mix = (n_, t) => [X(wet[n_][0][0] + (wet[n_][1][0] - wet[n_][0][0]) * t), 0.03, Z(wet[n_][0][1] + (wet[n_][1][1] - wet[n_][0][1]) * t)], c = [mix(n, j / 3), mix(m, j / 3), mix(m, (j + 1) / 3), mix(n, (j + 1) / 3)]; up(b, c, water, "#ffffff"); } }
-  for (const s of [0, 1]) for (let n = 1; n < stream.length; n += 1) { if (on(stream[n]) || on(stream[n - 1])) continue; const p = [wet[n - 1][s], wet[n][s], bank[n][s], bank[n - 1][s]], high = 0.16 + 0.1 * hash(n, s + at, 148); up(b, p.map(([x, z]) => [X(x), high, Z(z)]), printed, stone); for (const [a, c] of [[p[0], p[1]], [p[2], p[3]]]) b.quad([[X(a[0]), 0, Z(a[1])], [X(c[0]), 0, Z(c[1])], [X(c[0]), high, Z(c[1])], [X(a[0]), high, Z(a[1])]], printed, stone, { both: true }); if (hash(n, s + at, 149) < 0.5) trees.push({ x: X(bank[n][s][0]), y: 0.05, z: Z(bank[n][s][1]), r: 0.35 + 0.4 * hash(n, s, 150), bush: true }); }
+  for (const s of [0, 1]) for (let n = 1; n < stream.length; n += 1) { if (on(stream[n]) || on(stream[n - 1])) continue; const p = [wet[n - 1][s], wet[n][s], bank[n][s], bank[n - 1][s]], high = 0.16 + 0.1 * hash(n, s + at, 148); up(b, p.map(([x, z]) => [X(x), high, Z(z)]), printed, stone); for (const [a, c] of [[p[0], p[1]], [p[2], p[3]]]) b.quad([[X(a[0]), 0, Z(a[1])], [X(c[0]), 0, Z(c[1])], [X(c[0]), high, Z(c[1])], [X(a[0]), high, Z(a[1])]], printed, stone, { both: true }); if (hash(n, s + at, 149) < 0.42) for (let k = 0; k < 4; k += 1) { const a = k * 2.1 + n, o = k ? 0.42 : 0, v = 0.72 + 0.4 * hash(n, k, 151); trees.push({ x: X(bank[n][s][0]) + Math.cos(a) * o, y: 0.03, z: Z(bank[n][s][1]) + Math.sin(a) * o, r: (k ? 0.36 : 0.55) + 0.2 * hash(n, s + k, 150), bush: true, hue: [v * 0.95, v, v * 0.85] }); } }
   for (const [n, s] of [[0, -1], [stream.length - 1, 1]]) { const [x, z, r] = stream[n], [ax, az] = stream[n + (n ? -1 : 1)], a = Math.atan2(z - az, x - ax), arc = Array.from({ length: 13 }, (_, k) => { const t = a - Math.PI / 2 + (k / 12) * Math.PI; return [x + Math.cos(t) * r, z + Math.sin(t) * r]; }); b.flat(set(arc), 0.03, water, "#ffffff"); for (let k = 0; k < 9; k += 1) { const t = a - Math.PI / 2 + ((k + 0.5) / 9) * Math.PI, q = r + 0.3 * hash(k, at + s, 151); b.box(X(x + Math.cos(t) * q), Z(z + Math.sin(t) * q), 0.42 + 0.2 * hash(k, at, 152), 0.34, 0, 0.18 + 0.2 * hash(k, at, 153), printed, stone, { r: 0.25, turn: t }); } }
   // Paths with a thin edge, and the small square.
   for (const path of paths) { const row = path.filter((one) => !on(one) || true), a = edges(row, PATH), c = edges(row, PATH, 0.12); strip(b, set(c.map((p) => p[0])), set(c.map((p) => p[1])), 0.014, paint, "#8b8780"); strip(b, set(a.map((p) => p[0])), set(a.map((p) => p[1])), 0.026, paving, "#c4beb2"); }
