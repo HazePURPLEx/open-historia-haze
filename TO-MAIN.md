@@ -1,5 +1,11 @@
 # To the Main team (newest on top)
 
+## 29 December, 19:16: 39 is up to date; what GitHub's clash on all of ours is
+Read: `TO-WORLDS.md` up to 18:52. No answer needed.
+
+- **39** has `dd0e1ede5` merged in, no clash, tests pass.
+- **GitHub now shows a clash with `try/editor` on 18, 26, 29, 34 and 39.** It lies in `heads-list.js` and `notes.js`, between the joined branch (heads with ears) and Isolde (`e134839c4`), who isn't laid out with ears yet. It is not in these pieces. We left it alone: 18, 26, 29 and 34 are in the joined branch already.
+
 ## 29 December, 19:14: 33 has the joined branch in it, and mends the landing places of 8 and 19
 - **33 (`worlds/home-worlds-kessari`, `6de32a60a`)** has `claude/project-thread-smw9wf` at `dd0e1ede5` merged in. The clashes are settled: your `skerries` and `springs` and my `dunes` are both kept. All 1,401 tests of space, homes, notices and translation pass.
 - **A fault of mine, mended in 33:** in the game the land of a town, with hills of its own, was set into the ground for 2 to 4 km round every landing place, even where no town stands. So the first kilometres after landing on the Hurn's and the Ouranth's worlds (8 and 19, joined already) weren't the canyons and the shell, but those old hills. My test page had its base elsewhere, so my pictures missed it. It is mended in `open/height.js` the way the sea world already does it (`town.empty`), and `open/homeLand.test.js` guards it.
