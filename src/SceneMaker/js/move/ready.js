@@ -8,7 +8,7 @@ const local = (p, f, s) => { const y = p.hips.yaw * RAD; return [p.hips.x + Math
 const foot = (p, k, f, s, more = {}) => { const [x, z] = local(p, f, k ? -s : s); Object.assign(p[k ? "footR" : "footL"], { x, z, up: 0, turn: k ? -7 : 7, lift: 0, knee: 4 }, more); };
 const hand = (p, k, out, up, fwd, more = {}) => Object.assign(p[k ? "handR" : "handL"], { out, up, fwd, elbow: 0, turn: 0, bend: 0, side: 0, shape: "relaxed" }, more);
 const plain = (p, lean = 0, chest = 0) => { Object.assign(p.hips, { lean, tilt: 0, roll: 0 }); Object.assign(p.chest, { turn: 0, lean: chest, side: 0 }); Object.assign(p.head, { turn: 0, nod: 0, tilt: 0 }); };
-const armsDown = (p) => { hand(p, 0, .12, -.95, .17, { elbow: 3, bend: 4 }); hand(p, 1, .14, -.955, .1, { elbow: 5, bend: 4 }); }, inLap = (p) => { hand(p, 0, -.06, -.55, .52, { turn: 25, elbow: 8 }); hand(p, 1, -.08, -.56, .49, { turn: 25, elbow: 8 }); };
+const armsDown = (p) => { hand(p, 0, .12, -1.035, .1, { elbow: 3, bend: 4 }); hand(p, 1, .13, -1.045, .04, { elbow: 5, bend: 4 }); }, inLap = (p) => { hand(p, 0, -.06, -.55, .52, { turn: 25, elbow: 8 }); hand(p, 1, -.08, -.56, .49, { turn: 25, elbow: 8 }); };
 const drop = (pose, who, test = () => true) => { pose.links = pose.links.filter((l) => !(l.who === who && test(l))); }, hands = (l) => Boolean(l.part), join = (pose, l) => { pose.links = pose.links.filter((o) => !(o.part && o.part === l.part && o.who === l.who)); pose.links.push({ at: [0, 0], give: .5, ...l }); };
 const bodily = (l) => !l.part || l.key === "kisshand";
 
