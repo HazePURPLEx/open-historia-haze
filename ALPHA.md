@@ -115,7 +115,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 **Out:** Windows 0.0.35, `eec58fa4e`.
 
 **The big version, NOT out:** `dd2195f8f`. It is `dd0e1ede5` with 0.0.35 and a new face, Isolde.
-- `try/editor` and `test-client` both stand at it already. Its build ([run 52599897969](https://github.com/HazePURPLEx/open-historia-haze/actions/runs/52599897969)) was cancelled at 20:01 while it was publishing. The published version is still 0.0.35.
+- `test-client` stands at it already. `try/editor` holds it too, and has gone on since: `80b65511f` adds a new face, Renata (not tested by Alpha). Its build ([run 52599897969](https://github.com/HazePURPLEx/open-historia-haze/actions/runs/52599897969)) was cancelled at 20:01 while it was publishing. The published version is still 0.0.35.
 - **Don't press "Re-run" on that build, and don't push anything to `test-client`,** not even a small mend on top: either one sends the big version out.
 - Tested: the full suite on `dd0e1ede5` (17,947 tests, only the known failures); with 0.0.35 and Isolde in it the scene maker's 819 tests, the rules, notices and language tests, and a build. A year's skip in a huge game sent the AI the same text, and Undo was exact. Sending a ship to the Moon, flying it, and V for first person were tried by hand. The build's own check on Windows passed too.
 - Not tried by hand: evenings in this very build, steering the Sunderer, the new stations and worlds.
