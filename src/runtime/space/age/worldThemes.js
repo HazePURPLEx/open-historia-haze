@@ -98,7 +98,7 @@ const THEMES = new Map([
     sky: { low: "#e9d9b4", high: "#5f7f86", sun: [1, 0.92, 0.78], lit: "#f4e8cc", dim: "#7c8a86", cover: 0.5, haze: 3, mist: 0.6, through: 1.3, halo: "#ffe9b8", dusk: [1, 0.70, 0.42], stars: [[0.16, 0.42, 0.30], [0.46, 0.44, 0.18], [0.9, 1.3, 1.1]] },
     over: [["moon", 5.5, 27, null, undefined, "space/moons/lakes.webp"]],
     soil: { dust: "#556248", sand: "#7f8a6a", rust: "#5c6645", cliff: "#5b6358", moss: "#4d6d48", olive: "#8b9b66", leaf: "#3e6040", beach: "#6d745e", shoal: "#4f8074", deep: "#12302e" },
-    grows: { dry: "#66734f", open: "#52704a", thick: "#304a34", shore: "#7f8a6a" }, tinge: [0.98, 1.02, 0.94], paint: ["#2c362c", "#3a4636", "#5e6a52", "#46503a"], sea: [0.7, 0.8, 0.62],
+    grows: { dry: "#66734f", open: "#52704a", thick: "#304a34", shore: "#7f8a6a" }, tinge: [0.98, 1.02, 0.94], paint: ["#3e4a3c", "#556248", "#7f8a6a", "#5c6645"], sea: [0.7, 0.8, 0.62],
     veins: ["#c8ff7a", "#5fe0a0", "#ffd27a"], blades: ["#5d7a52", "#93a680", "#c3cfb2"], roots: "#34482f", woods: 0, bushes: 0,
     plants: ["lglobe", "lcrook", "lmoss", "lily", "quantum"], beasts: [],
   })],

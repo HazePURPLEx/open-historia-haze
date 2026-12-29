@@ -69,11 +69,11 @@ const THEMES = Object.freeze({
     dye: { turns: [[0, "#4b2f68"], [26, "#403c66"], [46, "#2c6b70"], [80, "#1f7a78"], [150, "#0d5654"], [185, "#1f8a8c"], [215, "#17606e"], [250, "#3b2f6c"], [285, "#442660"], [330, "#5e2f78"]], pale: "#7d6aa8" }, grows: { tplum: { tall: [3, 9], cell: 17, part: 0.38, crooked: 0.24 }, orb: { cell: 10 }, mushroom: { glows: 0.35 } } },
   // The molten world: black stone with fire in it, as the ground there is, and what hunts it. Nothing else could live on it (`hot`: though life.js finds nothing there), and nothing grows. They keep the colours of their files.
   [MOLTEN]: { plants: [], beasts: ["lava", "wyvern"], hot: true },
-  // The frozen sea: white and blue, and one light, ice blue. `dark`: nearly all that lives there lives in the dark under the ice, and these on top of it. `owns`: the animals keep the colours of their files, which are this world's already.
   // The reef: bone and coral red. They are made in these colours already (Game/Space/life/wild/reef.js; scripts/space-age/life/wild/pack.py).
   [REEF]: { plants: ["rtable", "rfan", "rhorn", "rpipes", "rdome", "ember", "inferno"], beasts: [] },
   // Living light: dark moss and silver by day, one soft yellow green by night. (`exotic`: it is one of exotic.js's, and has this life besides.)
   [GLADE]: { exotic: true, plants: ["lglobe", "lcrook", "lmoss", "lily", "quantum"], beasts: [], light: "#d6f59a" },
+  // The frozen sea: white and blue, and one light, ice blue. `dark`: nearly all that lives there lives in the dark under the ice, and these on top of it. `owns`: the animals keep the colours of their files, which are this world's already.
   [FROZEN_SEA]: { dark: true, plants: ["crystals"], beasts: ["rhino", "wolf", "icespider"], owns: true, light: "#7fe6ff", dye: { turns: [[0, "#2f6f94"], [60, "#4f97bf"], [180, "#8fe2f6"], [220, "#5fb4dc"], [285, "#3f8fc0"], [320, "#3a86b8"]], pale: "#a9d4ea" },
     grows: { crystals: { tall: [1.6, 24], cell: 15, reach: 900, grove: 150, part: 0.62, crooked: 0.3, glows: 0.55, sunk: 0.27, varied: 1 } } },
 });

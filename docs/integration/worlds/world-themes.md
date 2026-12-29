@@ -1,23 +1,30 @@
 # Three worlds of their own, and woods in groups
 
-Branch `worlds/world-themes`. Newest state on top; keep it true after every step.
+Branch `worlds/world-themes`, started from the frozen world's branch and joined with `try/editor` since. Keep this page true after every step.
 
 ## Done
-- First look of three worlds, on the ground only, waiting for the owner's yes:
-  - Tau Ceti III: a coral land. Row `reef` in `worldThemes.js`, plants in `life/wild/reef.js`. Nothing there shines (`unlit`).
-  - Eta Cassiopeiae IV: calm by day, shines by night. Row `glade`, plants in `life/wild/glade.js`, threads in the ground in `open/veins.js`.
-  - Lalande 21185 III: the grey machine world. Row `machine`, blocks in `open/slabs.js`, what stands on them seen from afar in `open/ranks.js`.
+- **Tau Ceti III, a coral land.** Row `reef` in `worldThemes.js`. Its corals are made in code (`life/wild/reef.js`); two plants are files (`ember`, `inferno`). Nothing there shines but those two.
+- **Eta Cassiopeiae IV, living light.** Row `glade`. Plants in `life/wild/glade.js`, two as files (`lily`, `quantum`), threads in the ground in `open/veins.js`, a cratered moon over it (`walk/heavens.js`, `public/space/moons`). From space it keeps the look and the gift of its exotic kind.
+- **Lalande 21185 III, a lost works.** Row `machine`, `lost: true`. Robots still work and nobody runs them. All of it is in `open/lost/`:
+  - `machines.js`: the forms. `scene.js`: where each stands and how it moves; one yard to each square of 470 m, some squares left open.
+  - `rounds.js`: who goes on foot. Nurses go from bed to bed, a guard goes round an empty pen, keepers wait in docks while one looks them over.
+  - `ground.js`: plates, ruts and oil on foot; from high up the roads and rings only.
+- **Woods in groups** on green worlds: `ground/land.js` `treeNow`.
+- Seen in the test pages: all three from 20, 8 and 2 km up, on foot by day and at dusk, and the cities on all three.
 
 ## Next
-1. After a yes, each world in full: its globe from space, city there, dusk, walking and bumping into things, a way out of the deep trenches, cards in the book of life, interface strings, an update notice.
-2. Woods in groups: `ground/land.js` `treeNow`.
-
-## Tests that fail until step 1 is done
-- "he comes down on the world he saw": the globes from space do not have the new colours yet.
-- "they live only on worlds with a theme": it still expects no wild life on Tau Ceti III, and counts the worlds.
-- "all of them stand in the book of life first": the eight new plants have no card and no model file (they are grown in code).
+1. The update notice: one page for each world, a theme of its own (`updates/themes/`), pictures by day and by night in `public/space-age/three-worlds/`.
+2. New strings into `public/lang/catalog-en.json`: names and lines of the plants, "a coral land", "a lost works", the notice.
+3. `scripts/space-age/life/wild/README.md`: how the new files were made, and their licence.
+4. Walking into the machines and landing beside heaps.
+5. The whole test suite (23 failures are known), then a pull request into `try/editor`, which nobody but its keeper merges.
 
 ## Traps
-- `open/scene.js` `openStuff` swaps exact lines of `walk/groundLook.js`; `open/scene.test.js` tells when one is gone.
-- Blocks lie on the net of the ground tiles. Ground points wider apart than one step make hills of towers, so from there on `ranks.js` draws them alone.
-- Not tested: speed on a real graphics card.
+- The robots' files have many loose parts: `light.py` needs its last number, 0.0028, or they don't get lighter.
+- Arms that hang beside the thighs pull at them: `rig.py` has `thigh` and the keeper's belt bones for that.
+- In `ground.js`, whatever is smaller than a dot of the picture has to fade out (`off_`, `far_`), or it shows as spots in rows from high up.
+- The blue of a `-slopes.webp` is how rough the thing is, so its height has to be worked out again.
+- The test page puts a city wherever `base` says, on Tau Ceti III also into the sea: 21.03, 12.93 is land.
+
+## Not tested
+- Speed on a real graphics card. All pictures come from a renderer without one.
