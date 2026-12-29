@@ -107,8 +107,20 @@ def coat(cols, count):
         for x, zz, sh, rr in zip(a, z, shift, r):   # (how far out the legs reach there)
             d = np.array([np.sin(x), -np.cos(x), 0]); c = np.array([mid[0], mid[1] + sh, zz]); h = trousers.ray_cast(Vector(c + d * 0.42), Vector(-d), 0.42)[0]; row.append(max(0.0, (np.array(h) - c) @ d + 0.009 - rr) if h is not None else 0.0)
         R.append(r); A.append(a); Y.append((z, shift)); need.append(row)
-    push = gaussian_filter(maximum_filter(np.array(need), (3, 17), mode="nearest"), (2.6, 7), mode="nearest") * soft(np.linspace(0, 1, count), 0.0, 0.12)[:, None]; push = np.maximum(push, np.array(need) - 0.003); r = np.array(R) + push; a = np.array(A); return np.stack([mid[0] + r * np.sin(a), mid[1] + np.array([y[1] for y in Y]) - r * np.cos(a), np.array([y[0] for y in Y])], 2)
+    # Leather hangs: it goes out over the widest place, the same on both sides, and falls from there instead of following the body in again.
+    need = np.array(need); need = np.maximum(need, need[:, ::-1]); full = np.array(R) + gaussian_filter(maximum_filter(need, (3, 17), mode="nearest"), (2.6, 7), mode="nearest") * soft(np.linspace(0, 1, count), 0.0, 0.12)[:, None]
+    r = np.maximum.accumulate(full, 0); r = full + (gaussian_filter(r, (1.6, 3), mode="nearest") - full) * soft(np.linspace(0, 1, count), 0.03, 0.22)[:, None]; 
+    r = r + gaussian_filter(np.maximum(0, np.array(R) + need - 0.004 - r), (1.2, 4), mode="nearest") * 1.6; a = np.array(A); return np.stack([mid[0] + r * np.sin(a), mid[1] + np.array([y[1] for y in Y]) - r * np.cos(a), np.array([y[0] for y in Y])], 2)
 cols = np.linspace(0, 1, N_ + 1); rows = coat(cols, R_); rows += (gaussian_filter1d(rows, 1.6, axis=1, mode="nearest") - rows) * soft(np.linspace(0, 1, R_), 0.1, 0.6)[:, None, None] * soft(np.minimum(cols, 1 - cols), 0.0, 0.03)[None, :, None]; flat = lambda R: (lambda g, h: (g, h[:, ::-1]))(*grid(R, False)); add(low, "coat", *flat(rows), "cloth")
+# Where the coat lies over them, her trousers keep eight millimetres under it.
+over = tree(*flat(rows))
+def below(P):
+    P = P.copy()
+    for i in np.flatnonzero((P[:, 2] < 1.17) & (P[:, 2] > 0.64)):
+        t = (1.190 - P[i, 2]) / 0.58; c = np.array([mid[0], mid[1] + 0.03 * t * (P[i, 1] > mid[1]), P[i, 2]]); d = P[i] - c; far = np.linalg.norm(d); h = over.ray_cast(Vector(c), Vector(d / max(far, 1e-6)), 0.5)[3]
+        if h is not None and far > h - 0.008: P[i] = c + d / far * (h - 0.008)
+    return P
+for to in (low, high): to["trousers"] = [(below(P_), F_, s_) for P_, F_, s_ in to["trousers"]]
 # What is worked into its leather: panels sewn together, and a band of leaves above the hem, like those on her shoulders and in her hair.
 from scipy.ndimage import map_coordinates
 n1, n2 = 460, 1400; I, K = np.meshgrid(np.linspace(0, R_ - 1, n1), np.linspace(0, N_, n2), indexing="ij"); fine = np.stack([map_coordinates(rows[..., k], [I, K], order=3, mode="nearest") for k in range(3)], 2); du, dv = np.gradient(fine, axis=1), np.gradient(fine, axis=0); X = np.cumsum(np.linalg.norm(du, axis=2), 1); X -= X[:, n2 // 2][:, None]; Y = np.cumsum(np.linalg.norm(dv, axis=2)[::-1], 0)[::-1]; NN = np.cross(du, dv); NN /= np.linalg.norm(NN, axis=2, keepdims=True); NN *= np.sign((NN * (fine - [0, -0.045, 0]))[..., :2].sum(2, keepdims=True)); deep = np.zeros((n1, n2))
