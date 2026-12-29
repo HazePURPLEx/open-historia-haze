@@ -17,13 +17,13 @@ def picture(what, wide, high):
     else:
         big = ImageFont.truetype(FONT, 400); x0, y0, x1, y1 = big.getbbox(what); t = Image.new("L", (x1 - x0, y1 - y0)); ImageDraw.Draw(t).text((-x0, -y0), what, 255, font=big); t = t.resize((int(w * 0.98), int(h * 0.96)), Image.LANCZOS); im.paste(Image.new("RGBA", t.size, pale), (int(w * 0.01), int(h * 0.02)), t)
     a = np.array(im)[::-1].astype(np.float32) / 255; worn = np.random.default_rng(len(what)).normal(0, 1, (h // 8, w // 8)); a[..., 3] *= np.kron(np.where(worn > 2.2, 0.5, 0.96), np.ones((8, 8))); a[..., :3] = np.where(a[..., 3:] > 0, a[..., :3], pale[0] / 255); i = bpy.data.images.new(f"sign-{what}", w, h, alpha=True); i.alpha_mode = "STRAIGHT"; write(i, a); return i
-def sheet(body, arm, tree, what, side, where, nr):
-    """A sheet laid over the body from one side; it bridges narrow seams, and each of its points moves like the skin under it."""
-    x0, x1, z0, z1 = where; n, m = int((x1 - x0) / 0.003) + 1, int((z1 - z0) / 0.003) + 1; way = {"front": (0, 1), "back": (0, -1), "right": (1, 0), "left": (-1, 0)}[side]; way = Vector((*way, 0)); far = np.full((m, n), np.nan); at = lambda u, z: Vector((u, 0, z)) if way.x == 0 else Vector((0, u, z))
+def sheet(body, arm, tree, what, side, where, nr, turned=0, stiff=3):
+    """A sheet laid over the body from one side; it bridges seams (stiff: how many of its squares wide), and each of its points moves like the skin under it."""
+    x0, x1, z0, z1 = where; n, m = int((x1 - x0) / 0.003) + 1, int((z1 - z0) / 0.003) + 1; away = {"front": 0, "right": -90, "back": 180, "left": 90}[side] + turned; r = np.radians(away); way = Vector((-np.sin(r), np.cos(r), 0)); across = Vector((np.cos(r), np.sin(r), 0)) * (1 if side in ("front", "left") else -1); far = np.full((m, n), np.nan); at = lambda u, z: across * u + Vector((0, 0, z))
     for j, z in enumerate(np.linspace(z0, z1, m)):
         for i, u in enumerate(np.linspace(x0, x1, n)):
             hit = tree.ray_cast(at(u, z) - way * 2, way); far[j, i] = -hit[3] if hit[0] else np.nan
-    gap = np.isnan(far); far[gap] = np.nanmin(far); up = np.maximum(gaussian_filter(maximum_filter(far, 3), 1.2), far) + 0.0012; V = [tuple(at(u, z) - way * (2 + up[j, i])) for j, z in enumerate(np.linspace(z0, z1, m)) for i, u in enumerate(np.linspace(x0, x1, n))]
+    gap = np.isnan(far); far[gap] = np.nanmin(far); up = np.maximum(gaussian_filter(maximum_filter(far, stiff), stiff * 0.4), far) + 0.0012; V = [tuple(at(u, z) - way * (2 + up[j, i])) for j, z in enumerate(np.linspace(z0, z1, m)) for i, u in enumerate(np.linspace(x0, x1, n))]
     good = lambda j, i: not gap[j:j + 2, i:i + 2].any() and np.ptp(up[j:j + 2, i:i + 2]) < 0.012; flip = side in ("back", "right"); me = bpy.data.meshes.new(f"sign-{what}"); Q = [(j * n + i, j * n + i + 1, (j + 1) * n + i + 1, (j + 1) * n + i) for j in range(m - 1) for i in range(n - 1) if good(j, i)]; me.from_pydata(V, [], [q[::-1] for q in Q] if side in ("back", "right") else Q)
     uv = me.uv_layers.new(name="UVMap"); [setattr(uv.data[l.index], "uv", ((lambda k: 1 - k if flip else k)((l.vertex_index % n) / (n - 1)), (l.vertex_index // n) / (m - 1))) for l in me.loops]; me.polygons.foreach_set("use_smooth", [True] * len(me.polygons))
     mat = bpy.data.materials.new(f"sign-{what}"); mat.use_nodes = True; N = mat.node_tree; p = [q for q in N.nodes if q.type == "BSDF_PRINCIPLED"][0]; t = N.nodes.new("ShaderNodeTexImage"); t.image = picture(what, x1 - x0, z1 - z0); N.links.new(t.outputs[0], p.inputs["Base Color"]); N.links.new(t.outputs[1], p.inputs["Alpha"]); p.inputs["Roughness"].default_value = 0.55; me.materials.append(mat)
@@ -49,5 +49,5 @@ if __name__ == "__main__":
     if spec.get("lamps off"):
         p = [q for q in body.data.materials[0].node_tree.nodes if q.type == "BSDF_PRINCIPLED"][0]; dots = off(body, p.inputs["Base Color"].links[0].from_node.image, spec["lamps off"]); glow = p.inputs["Emission Color"].links[0].from_node.image; a = pixels(glow); a[dots[:, 0], dots[:, 1], :3] = 0; write(glow, a)
     tree = BVHTree.FromPolygons([v.co[:] for v in body.data.vertices], [p.vertices[:] for p in body.data.polygons])
-    for nr, s in enumerate(spec["signs"]): sheet(body, arm, tree, s["what"], s["from"], s["where"], nr)
+    for nr, s in enumerate(spec["signs"]): sheet(body, arm, tree, s["what"], s["from"], s["where"], nr, s.get("turned", 0), s.get("stiff", 3))
     bpy.ops.wm.save_as_mainfile(filepath=path)
