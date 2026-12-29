@@ -994,7 +994,7 @@ const Main = ({
           {!flat.shapes ? <FlatMapComing /> : <div style={spaceOver ? MAP_UNDER_SPACE : hudStyle}><LazyPoliticalMap key={activeGame?.id} game={String(activeGame?.id || "")} shapes={flat.shapes} net={flat.net} covered={isMobile && Boolean(activeBottomPanel || isAdvisorOpen || isCountryOpen)} drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
         </Suspense>
       )}
-      {gameEntered && <div style={hudStyle}><SpaceHost drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} /></div>}
+      {gameEntered && <div style={hudStyle}><SpaceHost drawer={rightDrawerOpen && !isMobile ? advisorWidth : 0} events={eventsOpen && !isMobile} page={activeBottomPanel} onPage={toggleBottomPanel} /></div>}
       <div data-oh-hud="" style={hudStyle}>
         <LibraryTopBar settingsOpen={isSettingsOpen} onOpenSettings={() => {
           setSettingsScope("app");

@@ -61,12 +61,14 @@ export function LegendPart({ world, onPick }) {
     </> : <p>Your great days up there are kept here, from the first landing on. You can put up a monument for each, and have the day kept every year.</p>}
   </article>;
 }
-/** On the cards of the Sun and the Earth: the newest great day, while he has done nothing with it. (The older ones wait on their page, and never stand in line here.) */
-export function GreatDay({ world, when, said, onPeople }) {
+/** On the cards of the Sun and the Earth: the newest great day, while he has done nothing with it. (The older ones wait on their page, and never stand in line here.) `wide`: along the top of the Earth's own page. */
+export function GreatDay({ world, when, said, onPeople, wide = false }) {
   const one = legendOf(world).at(-1); if (!one || !onPeople || !undecided(world).includes(one)) return null;
+  const how = () => onPeople(`${DAY_PICK}${one.id}`), leave = () => void said.write((was) => withLeftAlone(was, one.id, when));
+  if (wide) return <article className="ohc-card oh-great-day"><img src={`${import.meta.env.BASE_URL}space-age/legend/statue.webp`} alt="" draggable={false} /><div><small><span data-no-translate="">{daySaid(one.on)}</span>, a great day</small><h3>{one.says}</h3><p>People will remember this. You can put up a statue for it, or keep the day as a holiday each year.</p></div><span><button type="button" onClick={how}>Choose how to mark it</button><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={leave}>No thanks</button></span></article>;
   return <article className="oh-lands-first"><small>A great day</small><h3>{one.says}</h3><p className="oh-space-under" data-no-translate="">{daySaid(one.on)}</p>
-    <button type="button" className="oh-space-go" onClick={() => onPeople(`${DAY_PICK}${one.id}`)}>Put something up for it</button>
-    <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withLeftAlone(was, one.id, when))}>Leave it as it is</button>
+    <button type="button" className="oh-space-go" onClick={how}>Put something up for it</button>
+    <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={leave}>Leave it as it is</button>
   </article>;
 }
 

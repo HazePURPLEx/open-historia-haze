@@ -1,0 +1,52 @@
+/*! Open Historia — the Earth's own page (EarthPanel.jsx). AGPL-3.0-or-later. */
+.oh-earth-globe { border-radius: 50%; flex: none; height: 2.6rem; order: -1; width: 2.6rem; }
+.oh-earth-says { align-self: center; color: var(--soft); font-size: 1rem; }
+.oh-earth-page .oh-win-nav button { align-items: center; display: flex; gap: .5rem; justify-content: space-between; }
+.oh-earth-page .oh-win-nav i { color: var(--gold); font-style: normal; font-weight: 700; }
+.oh-earth-in { display: flex; flex-direction: column; gap: 1rem; min-height: 100%; }
+.oh-earth-in section > small, .oh-earth-page .oh-earth-parts article > small:first-child { color: var(--ink); font-size: .95rem; }
+
+/* The great day, along the top. */
+.oh-win .oh-great-day { align-items: center; background: rgba(214, 165, 75, .08); border-color: rgba(214, 165, 75, .55); display: flex; gap: 1.1rem; padding: .7rem 1.1rem; }
+.oh-great-day > img { border-radius: 10px; flex: none; height: 4.2rem; object-fit: cover; width: 4.2rem; }
+.oh-great-day > div { flex: 1; }
+.oh-great-day small { margin: 0; }
+.oh-great-day > span { display: grid; flex: none; justify-items: center; }
+.oh-great-day > span > button:first-child, .oh-earth-tile > button { background: transparent; border: 1px solid rgba(244, 241, 234, .3); border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 .92rem Figtree, system-ui, sans-serif; min-height: 2.35rem; padding: .25rem 1rem; }
+
+/* What is being built: its picture, how far it is and the day it is there. */
+.oh-earth-two { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 24rem), 1fr)); }
+.oh-win .oh-earth-build { align-items: center; display: flex; gap: 1rem; padding: .7rem .8rem; }
+.oh-earth-build > img, .oh-earth-build > .oh-earth-ship { border-radius: 9px; flex: none; height: 5.4rem; object-fit: cover; width: 7.6rem; }
+.oh-earth-build > div { flex: 1; min-width: 0; }
+.oh-earth-build i { background: rgba(244, 241, 234, .16); border-radius: 999px; display: block; height: .45rem; margin: .5rem 0 .3rem; overflow: hidden; }
+.oh-earth-build i > b { background: var(--gold); display: block; height: 100%; }
+.oh-win .oh-earth-when { display: flex; flex-wrap: wrap; gap: 0 1rem; justify-content: space-between; }
+
+/* One thing in each. */
+.oh-earth-tiles { display: grid; gap: .8rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 12.2rem), 1fr)); }
+.oh-win .oh-earth-tile { display: flex; flex-direction: column; padding: .7rem; }
+.oh-earth-tile > img, .oh-earth-tile > .oh-earth-ship { border-radius: 9px; display: block; height: 5.6rem; margin-bottom: .55rem; object-fit: cover; width: 100%; }
+/* (His ships fly high in their pictures: whole, and not the middle.) */
+.oh-earth-tile > img[src*="own-ships/"] { object-position: 50% 0; }
+.oh-earth-ship { align-items: center; background: #05070a; display: flex; justify-content: center; overflow: hidden; }
+.oh-win .oh-earth-tile h3 { font-size: 1.05rem; overflow-wrap: anywhere; }
+.oh-win .oh-earth-tile[data-none] h3 { color: var(--soft); }
+.oh-win .oh-earth-tile p { flex: 1; font-size: .88rem; line-height: 1.35; }
+.oh-win .oh-earth-tile em { color: #f0cd8b; margin-top: .3rem; }
+.oh-earth-tile > button { margin-top: .6rem; }
+.oh-earth-tile > button:hover:not(:disabled), .oh-great-day > span > button:first-child:hover { background: rgba(244, 241, 234, .1); }
+.oh-earth-tile > button[data-main] { background: #f4f1ea; border-color: #f4f1ea; color: #14181c; }
+.oh-earth-tile > button[data-main]:hover:not(:disabled) { background: #fff; }
+.oh-earth-tile > button:disabled { cursor: default; opacity: .5; }
+
+/* The parts of its card, each in a box of its own. */
+.oh-earth-parts { align-items: start; display: grid; gap: .9rem; grid-template-columns: repeat(auto-fill, minmax(min(100%, 24rem), 1fr)); }
+.oh-earth-parts > article, .oh-earth-in > .oh-choice { background: #171c22; border: 1px solid var(--line); border-radius: 13px; box-sizing: border-box; padding: 1rem 1.1rem; }
+.oh-earth-view { border-radius: 13px; display: block; width: 100%; }
+.oh-earth-parts > p { grid-column: 1 / -1; }
+.oh-earth-parts article > .oh-win-quiet { display: block; }
+
+/* The last thing he did today, at the foot. */
+.oh-earth-in > .oh-space-back { align-items: center; background: #1b222a; border-top: 1px solid var(--line); bottom: -1.4rem; display: flex; flex-wrap: wrap; font-size: .9rem; gap: .7rem; margin: auto -1.25rem -1.4rem; padding: .35rem .9rem .35rem 1.25rem; position: sticky; z-index: 1; }
+@media (max-width: 760px) { .oh-win .oh-great-day { flex-wrap: wrap; } }

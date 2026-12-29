@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The Earth as one large page (Game/Space/earth/EarthPanel.jsx).
+  {
+    id: "2027-01-earth-page",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The Earth on one large page",
+      items: [
+        "Press the Earth in space and all you have there opens on one large page: your ship, satellites, stations, launch site and port, each with its picture.",
+        "Being built now shows every station and ship on its way, how far it is and the day it is ready.",
+        "Build something new has a picture and a price for all you can put up round the Earth. Each part has a page of its own down the side.",
+        "What your satellites do for you is counted for them alone. Before, Watching also took credit for what your research did for your soldiers.",
+        "Close the small card beside a planet and a press on that planet brings it back.",
+      ],
+    }],
+  },
   // Buttons along the bottom again, the pages as large as before the clear view, and moved by their bar (menu/Menu.jsx Along, window/place.js).
   {
     id: "2026-12-buttons-and-large-pages",
