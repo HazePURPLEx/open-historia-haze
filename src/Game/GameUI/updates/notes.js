@@ -99,6 +99,23 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // The faults of the long test games of 0.0.30 (docs/integration/space-age/long-games-mended.md).
+  {
+    id: "2027-01-long-games-mended",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Mended after long games",
+      items: [
+        "A list of people to choose a governor or an admiral from now says what each of them does for you already, and that they would leave it.",
+        "The card of a fleet says one thing about where it is and where it goes. While it still loads, it says on which day it leaves.",
+        "The three who offer to lead a fleet keep their home towns for as long as they offer.",
+        "When a world you make green is finished, you are told so once. Its Builders stop burning fuel and wait there for your next order.",
+        "Research you have no money for stands still from the first day, and nothing of it is done for free.",
+        "The names of flying fleets stay on the screen, clear of their cards, and the words in the space tree are whole beside the Events. The Moon's south pole is no longer smeared from above.",
+      ],
+    }],
+  },
   // The Earth as a ball, and his ship landing on it (Game/Globe/, Game/Space/open/relief.js, docs/integration/earth-globe/); the Earth as one large page (Game/Space/earth/EarthPanel.jsx), the buttons and pages of the clear view (menu/Menu.jsx), and a race on everybody's name (GameUI/raceTag.jsx).
   {
     id: "2027-01-earth-globe",
@@ -263,23 +280,6 @@ const NEW_UPDATES = [
         "When somebody opens their mouth wide, a strip of neck no longer shows under the jaw.",
         "Signe, 27, with green-grey eyes, full lips and dark liner, is a new face for women. Her features mix as well, and new people can have her face.",
         "Ylva, 27, with blue eyes, high cheekbones and a calm look, is new as well. Her features can be mixed with those of the other women, and new people you meet can have her face.",
-      ],
-    }],
-  },
-  // The faults of the long test games of 0.0.30 (docs/integration/space-age/long-games-mended.md).
-  {
-    id: "2027-01-long-games-mended",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "Mended after long games",
-      items: [
-        "A list of people to choose a governor or an admiral from now says what each of them does for you already, and that they would leave it.",
-        "The card of a fleet says one thing about where it is and where it goes. While it still loads, it says on which day it leaves.",
-        "The three who offer to lead a fleet keep their home towns for as long as they offer.",
-        "When a world you make green is finished, you are told so once. Its Builders stop burning fuel and wait there for your next order.",
-        "Research you have no money for stands still from the first day, and nothing of it is done for free.",
-        "The names of flying fleets stay on the screen, clear of their cards, and the words in the space tree are whole beside the Events. The Moon's south pole is no longer smeared from above.",
       ],
     }],
   },
