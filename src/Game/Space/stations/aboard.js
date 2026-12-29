@@ -25,7 +25,7 @@ export const streetsOf = (size, does) => { const has = Object.keys(COUNTERS).fil
 
 const NOBODY = Object.freeze({ door: [], beat: [], hunter: null });
 // How much more of the light round them people take in the stations that are dark inside, by their look.
-const LIGHTS = Object.freeze({ trench: 1.8, green: 2.6, iron: 2 });
+const LIGHTS = Object.freeze({ trench: 1.8, green: 3.2, iron: 2 });
 /** `does`: what can be done there (runtime/space/age/stations.js); `craft`: his ship if it lies here, or null; `beyond`: beyond.js's, or null; `folk(street)`: who is about in a street, stationFolk.js's; `board`: [[what, what it pays]]; `police`: they have gone through his ship today; `duty`: who else of them is there, runtime/space/age/onDuty.js; `looks(one)`: how somebody looks; `base`: where the scene maker keeps its people. */
 export const createAboard = ({ canvas, size, look = "", does, craft = null, beyond = null, folk = () => [], board = [], looks = () => null, police = false, duty = NOBODY, base, calm = false, keep = false }) => {
   const house = createHouse({ canvas, keep }), { camera } = house, ring = RINGS[size], lift = -ring.r * (Math.PI / 6), rooms = new Map(), streets = streetsOf(size, does); let room = null, walker = null, held_ = {}, talks = null, sees = SEES, seconds = 0, gone = false, shadows = 0; const flat = { matrixWorld: { elements: new Float64Array(16) } }, head = new Vector3();

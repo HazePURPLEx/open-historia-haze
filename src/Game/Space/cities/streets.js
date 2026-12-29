@@ -9,7 +9,7 @@ const BOUGH = [0.8, 0.68, 0.56, 0.42, 0.28, 0.14].map((t, n) => { const [x, z] =
 export const STREETS = Object.freeze({
   kessari: Object.freeze({ made: async (how) => (await import("../walk/brass/scene.js")).createBrass(how), from: { x: 0, z: 95, turn: NORTH }, rings: [62, 30], lit: false }),
   naiun: Object.freeze({ made: async (how) => (await import("../walk/deep/scene.js")).createDeep(how), from: { x: 0, z: 100, turn: NORTH }, rings: [82.5, 34], lit: true, lights: 2.4 }),
-  green: Object.freeze({ made: async (how) => { const town = (await import("../walk/bough/scene.js")).createGreen(how); await town.ready; return town; }, from: { x: -14.6, z: 137, turn: NORTH }, road: [[7, 1], [15, 3]], spots: BOUGH, rings: [27, 21], lit: true, lights: 2.2, dark: (town) => 0.4 + 0.6 * town.all.dusk.value }),
+  green: Object.freeze({ made: async (how) => { const town = (await import("../walk/bough/scene.js")).createGreen(how); await town.ready; return town; }, from: { x: -14.6, z: 137, turn: NORTH }, road: [[7, 1], [15, 3]], spots: BOUGH, rings: [27, 21], lit: true, lights: 3.4, dark: (town) => 0.4 + 0.6 * town.all.dusk.value }),
   velune: Object.freeze({ made: async (how) => (await import("../walk/dusk/scene.js")).createVelune(how), from: { x: 0, z: 118, turn: NORTH }, rings: [64, 26], lit: true }),
 });
 // Two are on the road he comes in by: [how far on, how far beside its middle].
