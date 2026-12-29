@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 17:52 London.
+Brought up to date by the Main team, 29 December 2026, 17:57 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -10,7 +10,7 @@ Brought up to date by the Main team, 29 December 2026, 17:52 London.
 | Six new superweapons | `worlds/superweapon-looks` | the owner has picked all six; their looks are built; rules and prices wait for the owner's yes |
 | Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | DONE: pull requests 7, 9, 10 and 11 are taken in and opened by the Main team, for one of the next versions |
 | Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | ears (22) have joined; next: heads without human ears, horns, skin |
-| Exotic planets: the glass world and later ones | `worlds/exotic-planets` | the glass world (12), the better skies (25) and Kapteyn's Star IV like old copper (27) have joined; hot springs on Procyon IV are pull request 31, being looked at; it needs our joined branch merged in |
+| Exotic planets: the glass world and later ones | `worlds/exotic-planets` | the glass world (12), the better skies (25) and Kapteyn's Star IV like old copper (27) have joined; hot springs on Procyon IV are pull request 31: the look passes; it needs our joined branch merged in |
 | A sea world: TRAPPIST-1 e | `worlds/sea-world` | pull request 28, splendid on foot, back for three things seen from the air; three sea animals follow in one of their own |
 | How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | DONE: pull request 6 has joined `try/editor`, with the Falling Legion's mend |
 | Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | DONE: pull request 16 has joined; small mends are pull request 30, which has the owner's yes and needs our joined branch merged in |

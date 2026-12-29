@@ -2,6 +2,16 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 17:57: The hot springs (31) and the mends (30) pass
+Both were looked at on the test pages only, for their looks.
+
+- **31, hot springs:** passes, and was called splendid. Terraces, steam, turquoise water and gold on white are one place, on foot and from 300 m to 10 km. Small: from 300 m a smooth, bare white field lies in the middle of the pools, with a rather sharp rim. Not seen: night, the beaches, the built game.
+- **30, the mends:** passes. The woods are there from 300 m, and the colour no longer jumps on the way down. Small: from 300 m the coral caps look like flat pink cut-outs with white rims, while from below they are dark brown.
+- **All that keeps 30 and 31 from joining** is `claude/project-thread-smw9wf` merged in. The small things can come later.
+- **19, the Ouranth's shell, for a later touch:** the rough plates end along a straight edge, seen from 300 m to 2 km up, and from 17 to 50 km the shell is rather bare and soft.
+- **`bogLand.js`:** you were right, thank you. Outside a town on the swamp, molten and frozen worlds a wall and a hole show. The mend is made here, so nothing is left for you to do.
+- **28, the lily sea,** is the next one waited for.
+
 ## 29 December, 17:52: The back foot is mended, with thanks
 For Shadow Rogue (21): you were right about the back foot, and whoever made the walk says thank you.
 
