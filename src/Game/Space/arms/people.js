@@ -8,7 +8,7 @@ import { loadPeople } from "../../../SceneMaker/js/people/people.js";
 import { plotMiddle } from "../walk/plan.js";
 import { airIn } from "../walk/solid.js";
 import { createOne, createWays, hears, hurtOne, stepOne } from "./folk.js";
-import { falls, goes, lies } from "./gait.js";
+import { buildOf, falls, goes, lies } from "./gait.js";
 
 const to = v3(), HEAD = 2.5;
 // (Hung at 0, as docs/integration/space-age/next/walking.md says: whole heads are drawn wrong far from there otherwise.)
@@ -49,7 +49,7 @@ export const createPeople = ({ scene, base, city, air, solid, looks = () => null
       for (const row of rows) {
         const own = (await looks(row)) || newcomer(row.drawn, row.name, { age: row.age, family: row.family || "" }), found = own.found ? await own.found() : null, person = found?.person || from.create(row.drawn); if (!found) { await person.settled; person.setShape(own.shape); await person.setLook(own.look); await person.settled; if (!gone) await own.dress?.(person); } if (gone) { person.dispose(); return; }
         const group = new Group(), body = found || new Body(row.drawn).attach(person), part = partOf(row.x, row.z), at = row.stays || !part.ways.spots.length ? [row.x, row.z] : part.ways.spots.reduce((a, b) => (Math.hypot(b[0] - row.x, b[1] - row.z) < Math.hypot(a[0] - row.x, a[1] - row.z) ? b : a)); group.add(person.root); scene.add(group);
-        const one = createOne({ id: row.name, x: at[0], z: at[1], turn: Math.PI - (row.turn || 0), luck: (all.length * 0.37 + 0.13) % 1, stays: Boolean(row.stays) }); one.awaits = awaits; one.steady = Boolean(row.built); one.part = part; one.row = row; one.name = row.name; row.body = one; one.start = { x: one.x, z: one.z, turn: one.turn, stays: one.stays }; one.view = found ? { person, group, body, found, far: 0 } : { person, group, body, x: new Float64Array(SIZE), stand: body.stand, wide: Math.abs(body.l[0].wide) }; show(one, 0); if (!found) { hangFree(person); lightOn(person, toSun, airy); } all.push(one); each(row, all.length); await new Promise((go) => { setTimeout(go, 0); });
+        const one = createOne({ id: row.name, x: at[0], z: at[1], turn: Math.PI - (row.turn || 0), luck: (all.length * 0.37 + 0.13) % 1, stays: Boolean(row.stays) }); one.awaits = awaits; one.steady = Boolean(row.built); one.part = part; one.row = row; one.name = row.name; row.body = one; one.start = { x: one.x, z: one.z, turn: one.turn, stays: one.stays }; one.view = found ? { person, group, body, found, far: 0 } : { person, group, body, x: new Float64Array(SIZE), ...buildOf(body) }; show(one, 0); if (!found) { hangFree(person); lightOn(person, toSun, airy); } all.push(one); each(row, all.length); await new Promise((go) => { setTimeout(go, 0); });
       }
     },
     /** Somebody has gone out of the picture and doesn't come back. */

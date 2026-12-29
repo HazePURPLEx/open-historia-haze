@@ -65,6 +65,12 @@ const NEW_UPDATES = [
         "Its tips and rims are orange now, like the marks on your other ships. It flies and shoots just as before.",
         "The Hurn's warship is hammered iron now: thick scales with embers glowing between them, horns, and a forge on either side.",
       ],
+    }, {
+      title: "People walk like people",
+      items: [
+        "People in the cities, harbours and ships of space walk naturally now: the leg they stand on straightens, the heel comes down first, and the arms swing by their sides.",
+        "Heavy people hold their hands clear of their hips, and when somebody stands about, their arms hang loose.",
+      ],
     }],
   },
   // Ordinary evenings with somebody (GameUI/evening/, runtime/talk/evening.js).
