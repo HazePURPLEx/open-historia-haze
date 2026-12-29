@@ -6,6 +6,8 @@ import { settleSpace } from "../program.js";
 import { answerFor, ASKS, governmentOf, governOn, rulerOf, stateOf, withAsked, withDeed, withTreatyEnded } from "./governments.js";
 import { moodOf, withKnown, withMark } from "./others.js";
 import { ageOf } from "./record.js";
+import { relicsPart } from "./relics.js";
+import { reportsOf } from "./reports.js";
 import { RULED } from "./ruled.js";
 
 const DAY = "2060-03-05", HIM = "Zed Smith", when = (date) => ({ date, round: 1 }), PEOPLES = Object.keys(RULED);
@@ -74,4 +76,11 @@ test("by themselves rulers change about as often as they were planned to, and ne
   const first = (id, key, seed) => { let was = null; for (let year = 2017; year < 2167; year += 1) { const now = key(stateOf(world(), id, `${year}-06-01`, seed)); if (was !== null && now !== was) return year - 2016; was = now; } return Infinity; };
   const middle = (id, key) => Array.from({ length: 41 }, (_, i) => first(id, key, `game ${i}`)).sort((a, b) => a - b)[20], all = { kessari: middle("kessari", (s) => s.top), velune: middle("velune", (s) => s.top), green: middle("green", (s) => s.who), violet: middle("violet", (s) => s.chose), naiun: middle("naiun", (s) => s.split) };
   if (process.env.SHOW) console.log(all); assert.ok(all.kessari > 15 && all.kessari < 120, `${all.kessari}`); assert.ok(all.velune >= 3 && all.velune < 40, `${all.velune}`); assert.ok(all.green > 50); assert.ok(all.violet > 10 && all.violet < 150); assert.equal(all.naiun, Infinity);
+});
+
+test("a relic brought back isn't told as sold, and a skip's own page tells of a people's news", () => {
+  const relics = { "p:r1-1:1#2050-01-01": { on: "2050-01-01" } }, before = met("ordin", {}, { relics }), given = does(before, "ordin", "relic"), lines = relicsPart.moved(ageOf(before), ageOf(given));
+  assert.equal(lines.length, 1); assert.match(lines[0], /, brought back to the Ordin$/);
+  const ill = met("green", { "o-green-blight": "100", "o-young-year": "2059" }), helped = does(ill, "green", "heal", { voice: on(ill, "green").voices[1].id }), { world: after, ofAge } = settleSpace(helped, HIM, DAY, "2061-01-02"), said = reportsOf(helped, after, { from: DAY, to: "2061-01-02", ofAge });
+  const queen = said.find(({ go }) => go.people === "green"); assert.match(`${queen?.says} ${queen?.more}`, /is its queen now/);
 });
