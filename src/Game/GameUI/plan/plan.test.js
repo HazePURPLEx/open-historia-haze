@@ -40,7 +40,7 @@ test("every page is on the one window, and nothing the Week Planner did is lost"
   const screen = read("./PlanScreen.jsx"), week = read("./WeekPage.jsx"), bar = read("../chat.jsx"), css = read("./plan.css");
   assert.match(screen, /<OneWindow name=\{name\}/);
   for (const [key] of PLAN_TABS) assert.ok(screen.includes(`tab === "${key}"`), key);
-  for (const what of ["withLastWeekCopied", "withPlanAsRoutine", "withWeekCleared", "withoutScheduleEntry", "withoutPlan", "askForScene", "CatchUpStrip", "useVoteDays", "pastPlans", "outfits", "planSuggestions"]) assert.ok(week.split(what).length > 2, what);
+  for (const what of ["withLastWeekCopied", "withPlanAsRoutine", "withWeekCleared", "withoutScheduleEntry", "withoutPlan", "askForEvening", "CatchUpStrip", "useVoteDays", "pastPlans", "outfits", "planSuggestions"]) assert.ok(week.split(what).length > 2, what);
   assert.match(bar, /activePanel === "plan" && <PlanScreen /);
   assert.doesNotMatch(css, /gradient|purple|violet/);
 });
