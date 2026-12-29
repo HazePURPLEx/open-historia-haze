@@ -4,7 +4,6 @@ import * as THREE from "three";
 import { OWN_SHIPS } from "../../../src/runtime/space/age/ownShips.js";
 import { foundReady } from "../../../src/Game/Space/fly/found.js";
 import { placeToFly } from "../../../src/Game/Space/fly/places.js";
-import { foundReady } from "../../../src/Game/Space/fly/found.js";
 import { craftOf, createFly } from "../../../src/Game/Space/fly/scene.js";
 import { createLanding } from "../../../src/Game/Space/land/scene.js";
 import { createSkies } from "../../../src/Game/Space/land/skies.js";
