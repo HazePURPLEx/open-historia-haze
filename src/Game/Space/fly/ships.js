@@ -7,7 +7,7 @@ import { ADDED, BOX, hull, lights, many, NOISE, plain, shared } from "../works/r
 import { putFound } from "./found.js";
 import { box, hullOf, mirrored, nozzle, solid, studs, tube, wingOf } from "./shapes.js";
 
-const V = (x, y, z) => new THREE.Vector3(x, y, z), SHADOW = 1024;
+const V = (x, y, z) => new THREE.Vector3(x, y, z), SHADOW = 2048;
 const GREY = { paint: [0.44, 0.46, 0.49], rough: 0.42, metal: 0.5, seams: 0.42 }, PALE = { paint: [0.66, 0.68, 0.7], rough: 0.4, metal: 0.4, seams: 0.36 }, DARK = { paint: [0.1, 0.108, 0.12], rough: 0.45, metal: 0.6, seams: 0.8 }, STEEL = { paint: [0.27, 0.285, 0.31], rough: 0.3, metal: 0.75, seams: 0.6 }, NIGHT = { paint: [0.075, 0.1, 0.145], rough: 0.34, metal: 0.55, seams: 0.8 }, EDGE = { paint: [0.62, 0.7, 0.8], rough: 0.32, metal: 0.45, seams: 0.3 }, GLASS = { paint: [0.012, 0.03, 0.045], rough: 0.12, metal: 0.2, seams: 0.15 };
 // The beam's own gun, as the Splinter has it: a barrel, four rods and the rings round its core.
 export const beamOf = (the) => {
@@ -100,12 +100,12 @@ export const MAKE = {
   },
   // Those he found (found.js): their shape is in a file. What is here is where their fire comes out and where they shoot from, as bake.py wrote it down in lengths of ours.
   orionis: (the) => {
-    the.found("orionis"); for (const side of [1, -1]) { the.engine(side * 1.0906, -0.12, 2.2406, 0.1562, 1.35, BLUE, false); the.engine(side * 0.1906, -0.1, 2.3312, 0.1094, 1.2, BLUE, false); the.muzzle(side * 0.7656, -0.35, -1.02); }
-    return { long: 5, legs: [[0, -0.12], [-0.128, 0.2], [0.128, 0.2]] };
+    the.found("orionis"); for (const side of [1, -1]) { the.engine(side * 1.0828, -0.1453, 2.1875, 0.15, 1.35, BLUE, false); the.engine(side * 0.1453, -0.1031, 2.3906, 0.085, 1.2, BLUE, false); the.muzzle(side * 0.7656, -0.35, -1.02); }
+    return { long: 5, legs: [[0, -0.12], [-0.085, 0.15], [0.085, 0.15]], over: 0.17, stout: 2 };
   },
   raptor: (the) => {
     the.found("raptor"); for (const side of [1, -1]) { the.engine(side * 0.1609, -0.0641, 0.5344, 0.0562, 1.5, BLUE, false); the.muzzle(side * 0.7219, -0.1031, -0.45); }
-    return { long: 2.1875 };
+    return { long: 2.1875, over: 0.06 };
   },
   // What there is to shoot at besides rocks: a machine with nobody in it, three arms round an engine and one red eye.
   drone: (the) => {
@@ -116,9 +116,14 @@ export const MAKE = {
 };
 
 // Its fire, seen from the side: hottest at the mouth and at its middle, with the bright knots a strong engine has.
-const flameOf = (all, tint) => new THREE.ShaderMaterial({ ...ADDED, side: THREE.DoubleSide, uniforms: { ...all, tint2: { value: new THREE.Vector3(...tint) } },
-  vertexShader: "varying vec3 p, n; varying float t; void main() { t = position.z; vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }",
-  fragmentShader: `varying vec3 p, n; varying float t; uniform vec3 eye, tint2; uniform float burn, seconds; ${NOISE} void main() { float face = abs(dot(normalize(n), normalize(eye - p))), core = smoothstep(.35, 1., face), knots = .72 + .5 * pow(.5 + .5 * cos(t * 26. - .6), 3.) * (1. - t), shake = .85 + .3 * wave(vec3(t * 9. - seconds * 34., seconds * 7., face * 2.)); float a = pow(1. - t, 1.7) * smoothstep(0., .8, face) * knots * shake * burn; gl_FragColor = vec4((tint2 * .8 + vec3(1.) * core * (1. - t) * .7) * a, 0.); }` });
+// Its jet has no skin: how much of it one looks through is added up along the way one looks (in its own measure: 1 wide at the mouth, 1 long), so it is round and soft from every side.
+const flameOf = (all, tint) => new THREE.ShaderMaterial({ ...ADDED, side: THREE.FrontSide, uniforms: { ...all, tint2: { value: new THREE.Vector3(...tint) } },
+  vertexShader: "varying vec3 at, from; void main() { at = position; from = (inverse(modelMatrix) * vec4(eye, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.); }".replace("varying", "uniform vec3 eye; varying"),
+  fragmentShader: `varying vec3 at, from; uniform vec3 tint2; uniform float burn, seconds; ${NOISE} void main() {
+    vec3 way = at - from; float a = dot(way.xy, way.xy), b = dot(at.xy, way.xy), far = a > 1e-6 ? max(0., (sqrt(max(0., b * b - a * (dot(at.xy, at.xy) - 2.25))) - b) / a) : 9.; if (way.z > 1e-5) far = min(far, (1. - at.z) / way.z); if (way.z < -1e-5) far = min(far, -at.z / way.z);
+    float pace = length(way * vec3(1., 1., 3.)) * far / 14., core = 0., rim = 0., off = fract(sin(dot(gl_FragCoord.xy, vec2(12.99, 78.23))) * 43758.5);
+    for (int i = 0; i < 14; i++) { vec3 q = at + way * far * (float(i) + off) / 14.; float t = q.z, r = length(q.xy), stir = wave(vec3(q.xy * 1.6, t * 7. - seconds * 26.)), wide = mix(.42, .62, smoothstep(0., .3, t)) * (.82 + .36 * stir) * (1. - .35 * t), thin = pow(max(0., 1. - t), 1.7) * smoothstep(0., .03, t) * smoothstep(1.5, .8, r); core += exp(-r * r / (wide * wide * .16)) * pow(max(0., 1. - t * 1.7), 2.) * smoothstep(0., .03, t); rim += exp(-r * r / (wide * wide)) * thin * (.7 + .6 * stir); }
+    vec3 c = (tint2 * rim * 3.4 + (tint2 * .4 + .6) * core * 7.) * pace * burn * (.9 + .2 * wave(vec3(seconds * 11., 3., 7.))); gl_FragColor = vec4(1. - exp(-c), 0.); }` });
 // (`over`: only the light of it, over a mouth the ship has already.)
 const discOf = (all, tint, over) => new THREE.ShaderMaterial({ ...(over ? ADDED : {}), uniforms: { ...all, tint2: { value: new THREE.Vector3(...tint) } }, vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec2 q; uniform vec3 tint2; uniform float burn; void main() { float r = length(q); vec3 c = mix(vec3(1.), tint2, smoothstep(.1, .9, r)) * (.08 + 1.1 * burn) * (1.15 - .55 * r); gl_FragColor = vec4(1. - exp(-c * 1.8), 1.)${over ? " * smoothstep(1., .55, r) * smoothstep(.05, .3, burn)" : ""}; }` });
 
@@ -132,7 +137,7 @@ export const createShip = (key, { shades = true, shadow = SHADOW, make = MAKE[ke
     m.transparent = false; m.uniforms.near = all.near; m.uniforms.nearAt = all.nearAt;
     m.fragmentShader = m.fragmentShader.replace("void main() {", `uniform vec3 earth, below, glow, warm; uniform float charge, burn, reach; uniform sampler2D near; uniform mat4 nearAt;
       float day_() { return clamp(-dot(earth, sun) * 1.4 + .35, 0., 1.); }
-      float unshaded(vec3 at, vec3 face) { vec3 q = (nearAt * vec4(at + face * reach * .006, 1.)).xyz * .5 + .5; if (min(min(q.x, q.y), min(1. - q.x, 1. - q.y)) < 0.) return 1.; float sum = 0.; ${shadow > SHADOW ? `vec2 s = q.xy * ${shadow.toFixed(1)} - .5, part = fract(s), from = (floor(s) + .5) / ${shadow.toFixed(1)}; for (int x = -1; x <= 2; x++) for (int y = -1; y <= 2; y++) sum += (x < 0 ? 1. - part.x : x > 1 ? part.x : 1.) * (y < 0 ? 1. - part.y : y > 1 ? part.y : 1.) * step(q.z - .0016, texture2D(near, from + vec2(x, y) / ${shadow.toFixed(1)}).r); return sum / 9.;` : ""} for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) sum += step(q.z - .0016, texture2D(near, q.xy + vec2(x, y) * ${(1.1 / SHADOW).toFixed(6)}).r); return sum / 9.; }
+      float unshaded(vec3 at, vec3 face) { vec3 q = (nearAt * vec4(at + face * reach * .006, 1.)).xyz * .5 + .5; if (min(min(q.x, q.y), min(1. - q.x, 1. - q.y)) < 0.) return 1.; ${shadow > SHADOW ? `float sum = 0.; vec2 s = q.xy * ${shadow.toFixed(1)} - .5, part = fract(s), from = (floor(s) + .5) / ${shadow.toFixed(1)}; for (int x = -1; x <= 2; x++) for (int y = -1; y <= 2; y++) sum += (x < 0 ? 1. - part.x : x > 1 ? part.x : 1.) * (y < 0 ? 1. - part.y : y > 1 ? part.y : 1.) * step(q.z - .0016, texture2D(near, from + vec2(x, y) / ${shadow.toFixed(1)}).r); return sum / 9.;` : `vec2 at_ = q.xy * ${SHADOW.toFixed(1)} - .5, in_ = fract(at_); at_ = (floor(at_) + .5) / ${SHADOW.toFixed(1)}; float sum = 0., all_ = 0.; for (int x = -2; x < 4; x++) for (int y = -2; y < 4; y++) { vec2 k_ = max(vec2(0.), 1. - abs(vec2(x, y) - in_) / 2.5); k_ *= k_ * (3. - 2. * k_); all_ += k_.x * k_.y; sum += k_.x * k_.y * step(q.z - .0016, texture2D(near, at_ + vec2(x, y) / ${SHADOW.toFixed(1)}).r); } return sum / all_;`} }
       void main() {`);
     return m;
   };
@@ -149,13 +154,13 @@ export const createShip = (key, { shades = true, shadow = SHADOW, make = MAKE[ke
       muzzle: (x, y, z) => muzzles.push(V(x, y, z)),
       part: () => { const g = new THREE.Group(), one = into(g); to.add(g); it.parts.push(one); return one; },
       // One of those he found: its parts come in by themselves (found.js).
-      found: (name) => { found.push(putFound(name, { plate: metal, into: (shape, material, { solid: whole }) => { const mesh = plain(shape, material); if (whole) { mesh.layers.enable(1); solids.push(mesh); } to.add(mesh); own.add(shape); return mesh; } })); },
+      found: (name) => { found.push(putFound(name, { plate: metal, into: (shape, material, { solid: whole }) => { const mesh = plain(shape, material); if (whole) { mesh.layers.enable(1); solids.push(mesh); } to.add(mesh); own.add(shape); return mesh; }, halo: (rows) => { const mesh = lights(all, rows); mesh.material.fragmentShader = "uniform float much; varying vec2 q; varying vec3 c; void main() { float d = min(1., length(q)); gl_FragColor = vec4(c * much * (1. - d) * (1. - d) * (.35 + .65 * exp(-d * d * 9.)), 0.); }"; mesh.renderOrder = 6; to.add(mesh); own.add(mesh.geometry); } })); },
       // (`mouth`: whether it has none of its own yet.)
       engine: (x, y, z, r, long, tint, mouth = true) => {
         if (mouth) it.add(nozzle(x, y, z, r, r * 1.5), "steel"); const disc = plain(new THREE.CircleGeometry(1, 28), discOf(all, tint, !mouth)); disc.position.set(x, y, z + r * 0.22); disc.scale.setScalar(r * 0.8); to.add(disc);
-        const fire = new THREE.CylinderGeometry(1, 0.1, 1, 24, 14, true); fire.rotateX(-Math.PI / 2); fire.translate(0, 0, 0.5); { const at = fire.attributes.position; for (let n = 0; n < at.count; n += 1) { const t = at.getZ(n), wide = (0.86 + 0.22 * Math.sin(Math.min(1, t * 2.4) * 3.14)) * (1 - t) ** 0.7 + 0.03, r_ = Math.hypot(at.getX(n), at.getY(n)) || 1; at.setXY(n, (at.getX(n) / r_) * wide, (at.getY(n) / r_) * wide); } fire.computeVertexNormals(); }
-        const flame = plain(fire, flameOf(all, tint)); flame.position.set(x, y, z + r * 0.9); flame.renderOrder = 5; to.add(flame); engines.push({ flame, r, long }); own.add(fire).add(disc.geometry);
-        const shine = lights({ ...all, much: all.burn }, [{ at: [x, y, z + r * 1.6], size: r * 6, tint }]); shine.renderOrder = 6; to.add(shine); own.add(shine.geometry);
+        const fire = new THREE.CylinderGeometry(1.5, 1.5, 1, 20); fire.rotateX(-Math.PI / 2); fire.translate(0, 0, 0.5);
+        const flame = plain(fire, flameOf(all, tint)); flame.position.set(x, y, z + r * (mouth ? 0.9 : 0.2)); flame.renderOrder = 5; to.add(flame); engines.push({ flame, r, long }); own.add(fire).add(disc.geometry);
+        const shine = lights({ ...all, much: all.burn }, [{ at: [x, y, z + r * (mouth ? 1.6 : 0.5)], size: r * (mouth ? 6 : 4.5), tint }]); shine.renderOrder = 6; to.add(shine); own.add(shine.geometry);
       },
       core: (x, y, z, r) => {
         const ball = plain(new THREE.SphereGeometry(r, 32, 20), new THREE.ShaderMaterial({ uniforms: all, vertexShader: "varying vec3 o, n, p; void main() { o = position; n = normalize(mat3(modelMatrix) * normal); vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }", fragmentShader: `varying vec3 o, n, p; uniform vec3 eye; uniform float charge, seconds; ${NOISE} void main() { float a = cloudy(o * 26. + seconds * .7, 4), v = max(0., dot(normalize(n), normalize(eye - p))); vec3 c = mix(vec3(1.5, .42, .06), vec3(3.2, 2.5, 1.5), smoothstep(.15, .8, v + (a - .5) * .6)) * (.12 + charge); gl_FragColor = vec4(1. - exp(-c * 1.6), 1.); }` }));
@@ -170,7 +175,7 @@ export const createShip = (key, { shades = true, shadow = SHADOW, make = MAKE[ke
   const target = new THREE.WebGLRenderTarget(shadow, shadow, { depthTexture: new THREE.DepthTexture(shadow, shadow, THREE.FloatType) }), half = made.long * 0.62, camera = new THREE.OrthographicCamera(-half, half, half, -half, 0, half * 4), flat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false }), alone = new THREE.Scene(), way = V(); all.near.value = target.depthTexture; all.reach.value = made.long; camera.layers.set(1); alone.overrideMaterial = flat; alone.matrixWorldAutoUpdate = false;
   if (!shades) all.nearAt.value.makeTranslation(9, 9, 9);
   return {
-    key, group, muzzles, long: made.long, legs: made.legs,
+    key, group, muzzles, long: made.long, legs: made.legs, over: made.over, stout: made.stout,
     // `burn`: how hard its engines go, 0 to 1 (more with a boost). `open`: how far its blades are, 0 to 1. `charge`: how hot its gun is. `earth`: the way down to the world he is over, and `below` the colour of the light it sends up.
     set: ({ burn, open = 0, charge = 0, sun, eye, earth, below = null, seconds }) => {
       all.burn.value = Math.min(1.25, burn); all.charge.value = charge; all.sun.value.copy(sun); all.eye.value.copy(eye); all.earth.value.copy(earth); if (below) all.below.value.copy(below); all.seconds.value = seconds; made.opens?.(open);

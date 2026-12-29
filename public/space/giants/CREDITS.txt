@@ -1,2 +1,4 @@
 jupiter.webp and saturn.webp: worked out by scripts/space-age/giants/bake.py, from colours and winds written down in it by hand. Nothing in them is taken from a photo or from anybody else's map.
 (c) 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE).
+
+violet.webp: the colours of "Violet Storm Giant", a ball made with Meshy and picked by the owner on 28 December 2026 from the Meshy Community, as CC0; laid out flat by scripts/space-age/giants/from-ball.py. How it moves is src/Game/Space/world/windsGl.js.

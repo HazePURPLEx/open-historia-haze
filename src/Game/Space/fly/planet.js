@@ -5,6 +5,7 @@
 import * as THREE from "three";
 import { NOISE } from "../works/real/kit.js";
 import { dressed, heightsOf, pictureOf } from "./mapsOn.js";
+import { WINDS } from "../world/windsGl.js";
 import { oddFragment } from "./oddWorld.js";
 
 const AIR = 1.05, OVER = { side: THREE.BackSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true };
@@ -78,7 +79,7 @@ export const createWorld = ({ maps, odd = 0, look, airless = false, thin = [0.8,
   };
 };
 
-const GIANT = `precision highp float; varying vec3 to; uniform sampler2D skin; uniform vec3 eye, sun, rim, hoop, pole; uniform vec4 rings; uniform float point, drift, seed, sunny, whole; ${COMMON}
+const GIANT = `precision highp float; varying vec3 to; uniform sampler2D skin; uniform vec3 eye, sun, rim, hoop, pole; uniform vec4 rings; uniform float point, drift, seed, sunny, whole, windy, seconds; ${COMMON} ${WINDS}
   // How much of the light is stopped by its rings, so far from its middle: many thin ones with gaps between.
   // (Rings as wide as the giant is many times over: whole roads of dust, with the dark between them that its moons have swept: as zoom/sky.js draws them.)
   float lane(float r) { return cloudy(vec3(r, seed * 1.7, 4.), 2); }
@@ -91,7 +92,7 @@ const GIANT = `precision highp float; varying vec3 to; uniform sampler2D skin; u
     vec3 d = normalize(to), o = vec3(0.); float b = dot(eye, d), hit = b * b - (dot(eye, eye) - 1.), far = 1e9, hold = 0.; bool meets = hit > 0. && -b - sqrt(max(0., hit)) > 0.;
     if (meets) { far = -b - sqrt(hit); vec3 n = normalize(eye + d * far), side = normalize(cross(vec3(0., 0., 1.), pole)), fore = cross(pole, side); vec3 m = vec3(dot(n, side), dot(n, pole), -dot(n, fore)); float la = asin(clamp(m.y, -1., 1.)), lo = atan(m.x, m.z) + drift, slant = max(.03, dot(n, -d)), foot = point * far / sqrt(slant), fine = down(.03, .004, foot), finer = down(.005, .0008, foot);
       vec3 q = vec3(cos(la) * sin(lo), sin(la), cos(la) * cos(lo)), w = vec3(cloudy(vec3(q.x, q.y * 3.2, q.z) * 5., 5), cloudy(vec3(q.x, q.y * 4., q.z) * 16. + 7., 5), cloudy(vec3(q.x, q.y * 3., q.z) * 60. + 3., 5)) - .5; w.z *= fine;
-      vec2 uv = vec2(lo / (2. * PI) + .5 + w.y * .012 + w.z * .004, .5 - la / PI + (w.x * .012 + w.y * .009 + w.z * .003) * cos(la)); if (whole > .5) uv = vec2(lo / (2. * PI) + .5, .5 - la / PI) + vec2(w.y * .0016 + w.z * .0008, (w.x * .0008 + w.y * .0008 + w.z * .0005) * cos(la)) * fine; vec3 col = lin(whole > .5 ? textureGrad(skin, uv, vec2(foot / (2. * PI) / max(.1, cos(la)), 0.), vec2(0., foot / PI)).rgb : textureLod(skin, uv, max(0., log2(foot * 640. / (2. * PI)))).rgb); float curl = finer > 0. ? (cloudy(q * vec3(220., 700., 220.) + w * 26., 5) - .5) * finer : 0.; col *= whole > .5 ? 1. + (w.z * .3 + curl * .35) * fine : 1. + w.y * .35 + w.z * .55 + curl * .6;
+      vec2 uv = vec2(lo / (2. * PI) + .5 + w.y * .012 + w.z * .004, .5 - la / PI + (w.x * .012 + w.y * .009 + w.z * .003) * cos(la)); if (whole > .5) uv = vec2(lo / (2. * PI) + .5, .5 - la / PI) + vec2(w.y * .0016 + w.z * .0008, (w.x * .0008 + w.y * .0008 + w.z * .0005) * cos(la)) * fine; vec3 col = lin(windy > .5 ? winds(skin, la, lo, vec2(foot / (2. * PI) / max(.1, cos(la)), 0.), vec2(0., foot / PI), q, seconds) : whole > .5 ? textureGrad(skin, uv, vec2(foot / (2. * PI) / max(.1, cos(la)), 0.), vec2(0., foot / PI)).rgb : textureLod(skin, uv, max(0., log2(foot * 640. / (2. * PI)))).rgb); float curl = finer > 0. ? (cloudy(q * vec3(220., 700., 220.) + w * 26., 5) - .5) * finer : 0.; col *= whole > .5 ? 1. + (w.z * .3 + curl * .35) * fine : 1. + w.y * .35 + w.z * .55 + curl * .6;
       float mu = dot(n, sun), day = st(-.05, .3, mu) * max(0., mu + .06); if (rings.z > 0.) { float t = -dot(n, pole) / (dot(sun, pole) + 1e-5); if (t > 0.) day *= 1. - .85 * band(length(n + sun * t)); }
       // (Its rings light its night: most on the side where the Sun is on them, halfway to the pole, and less at midnight, where they lie in its shadow.)
       float north = dot(n, pole), hung = abs(north), glow = rings.z > 0. ? hung * (1.35 - hung) * 2.2 * (north * dot(sun, pole) > 0. ? 1. : .4) * mix(.3, 1., st(-1., -.15, mu)) * rings.z * .045 : 0.;
@@ -103,13 +104,13 @@ const GIANT = `precision highp float; varying vec3 to; uniform sampler2D skin; u
   }`;
 // A giant: cloud all the way down. `skin`: { w, h, data (rgb) }, or `whole`: a picture that has all its swirls in it (rgba); `rings`: { colour, from, to, much } in its own size, or null; `pole`: which way its north looks.
 export const createGiant = ({ skin, rim, rings, pole, seed = 0, sunny = 1 }, size, at) => {
-  const { w, h, data, whole = false } = skin, rgba = whole ? new Uint8Array(data.buffer, data.byteOffset, data.length) : new Uint8Array(w * h * 4); if (!whole) for (let n = 0; n < w * h; n += 1) { rgba[n * 4] = data[n * 3]; rgba[n * 4 + 1] = data[n * 3 + 1]; rgba[n * 4 + 2] = data[n * 3 + 2]; rgba[n * 4 + 3] = 255; }
+  const { w, h, data, whole = false, windy = false } = skin, rgba = whole ? new Uint8Array(data.buffer, data.byteOffset, data.length) : new Uint8Array(w * h * 4); if (!whole) for (let n = 0; n < w * h; n += 1) { rgba[n * 4] = data[n * 3]; rgba[n * 4 + 1] = data[n * 3 + 1]; rgba[n * 4 + 2] = data[n * 3 + 2]; rgba[n * 4 + 3] = 255; }
   const map = dressed(new THREE.DataTexture(rgba, w, h, THREE.RGBAFormat)), reach = (rings ? rings.to : 1.04) * 1.03;
-  const uniforms = { skin: { value: map }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(1, 0, 0) }, rim: { value: new THREE.Vector3(...rim) }, hoop: { value: new THREE.Vector3(...(rings?.colour || [0, 0, 0])) }, pole: { value: new THREE.Vector3(...pole).normalize() }, rings: { value: new THREE.Vector4(rings?.from || 0, rings?.to || 0, rings?.much || 0, 0) }, point: { value: 0.001 }, drift: { value: 0 }, seed: { value: seed }, sunny: { value: sunny }, whole: { value: whole ? 1 : 0 } };
+  const uniforms = { skin: { value: map }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(1, 0, 0) }, rim: { value: new THREE.Vector3(...rim) }, hoop: { value: new THREE.Vector3(...(rings?.colour || [0, 0, 0])) }, pole: { value: new THREE.Vector3(...pole).normalize() }, rings: { value: new THREE.Vector4(rings?.from || 0, rings?.to || 0, rings?.much || 0, 0) }, point: { value: 0.001 }, drift: { value: 0 }, seed: { value: seed }, sunny: { value: sunny }, whole: { value: whole ? 1 : 0 }, windy: { value: windy ? 1 : 0 }, seconds: { value: 0 } };
   const material = new THREE.ShaderMaterial({ ...OVER, uniforms, vertexShader: VERTEX, fragmentShader: GIANT }), shell = new THREE.Mesh(new THREE.SphereGeometry(reach, 64, 40), material), solid = solidOf(size); shell.frustumCulled = false; shell.scale.setScalar(size); shell.position.copy(at); solid.position.copy(at); shell.renderOrder = -6;
   return {
     shell, solid,
-    set: ({ eye, sun, tall, lens, seconds }) => { uniforms.eye.value.copy(eye).sub(at).divideScalar(size); uniforms.sun.value.copy(sun); uniforms.point.value = lens / tall; uniforms.drift.value = seconds * 0.0004; },
+    set: ({ eye, sun, tall, lens, seconds }) => { uniforms.eye.value.copy(eye).sub(at).divideScalar(size); uniforms.sun.value.copy(sun); uniforms.point.value = lens / tall; uniforms.drift.value = seconds * 0.0004; uniforms.seconds.value = seconds; },
     dispose: () => { shell.geometry.dispose(); solid.geometry.dispose(); solid.material.dispose(); material.dispose(); map.dispose(); },
   };
 };

@@ -8,7 +8,7 @@ import * as THREE from "three";
 export const NAVY = Object.freeze({ flagship: "navy-flagship", cruiser: "navy-cruiser", scout: "navy-escort", fighter: "navy-fighter" });
 const FOLDER = `${import.meta.env?.BASE_URL || "/"}space-age/fleet-ships/`, had = new Map(), going = new Map();
 
-// { long, engines: [{ at, r, tint }], lamps: [{ at, tint }], glow, parts: { near, far } } out of the .bin. A part: { places, normals, own (1: its decks are lit, 5: it wears its side's colour), uv (past 1: no picture there, but), tone, rough, corners }.
+// { long, engines: [{ at, r, tint }], bare (its engines have their own mouths), lamps: [{ at, tint }], glow, parts: { near, far } } out of the .bin. A part: { places, normals, own (1: its decks are lit, 5: it wears its side's colour), uv (past 1: no picture there, but), tone, rough, corners }.
 export const readFleetShip = (buffer) => {
   const view = new DataView(buffer), head = view.getUint32(0, true), told = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, head))), start = 4 + head, parts = {};
   for (const [name, one] of Object.entries(told.parts)) {
@@ -37,5 +37,15 @@ export const PICTURED = `uniform sampler2D colourMap, makeMap, faceMap; uniform 
 vec3 facing(vec2 uv, vec2 to, vec3 at, vec3 way) { vec2 s = to * 2. - 1.; vec3 a = dFdx(at), b = dFdy(at); vec2 u = dFdx(uv), v = dFdy(uv); vec3 x = cross(b, way), y = cross(way, a), t = x * u.x + y * v.x, d = x * u.y + y * v.y; float big = max(dot(t, t), dot(d, d)); if (big < 1e-20) return way; big = inversesqrt(big); return normalize(t * big * s.x - d * big * s.y + way * sqrt(max(.04, 1. - dot(s, s)))); }
 void pictured(vec2 uv, vec3 at, vec3 way, inout vec3 c, inout float rough, inout float metal, out vec3 face, inout vec3 light) { vec3 a = texture2D(colourMap, uv).rgb, b = texture2D(makeMap, uv).rgb, f = texture2D(faceMap, uv).rgb; face = way; if (uv.x > 1.5) return; c = a * mix(.45, 1., f.b); rough = clamp(b.g, .16, 1.); metal = b.b; face = facing(uv, f.rg, at, way); light += a * b.r * glowing * 3.; }
 float speck(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
-float plating(vec3 o, vec3 m) { vec3 a = abs(m); vec2 q = a.y > a.x && a.y > a.z ? o.xz : a.x > a.z ? o.zy : o.xy; vec2 big = floor(q * vec2(.9, .55) + .37 * floor(q.y * .55)), small = floor(q * vec2(2.3, 1.7)); return (1. + (speck(big + 11.) - .5) * .5) * (1. + (speck(small + 5.) - .5) * .22) * mix(.62, 1., smoothstep(-.7, .5, m.y)); }
+// Its hull is laid out in fields, each cut into plates of its own size. x: how light a plate is, y: how deep its seam is here, z: whether it is one of bare metal.
+vec3 plates(vec3 o, vec3 m) {
+  vec3 a = abs(m); vec2 q = (a.y > a.x && a.y > a.z ? o.xz : a.x > a.z ? o.yz : o.xy).yx, field = vec2(4.6, 2.3); q.x += 1.7 * floor(q.y / field.y); vec2 id = floor(q / field), in_ = q - id * field; float kind = speck(id + 3.);
+  vec2 cut_ = kind < .22 ? vec2(1.) : kind < .45 ? vec2(3., 1.) : kind < .65 ? vec2(2.) : kind < .82 ? vec2(1., 3.) : vec2(6., 3.), size = field / cut_, one = floor(in_ / size), at = in_ - one * size, e = min(at, size - at), e2 = min(in_, field - in_); float w = max(fwidth(q.x), fwidth(q.y)), tone = speck(id * 7. + one + 5.), thin = min(1., .035 / w), wide = min(1., .075 / w);
+  float seam_ = max(.62 * thin * (1. - smoothstep(.012, .02 + w, min(e.x, e.y))), wide * (1. - smoothstep(.03, .04 + w, min(e2.x, e2.y))));
+  if (tone > .72 && size.x > 1.) { vec2 r = abs(at - size * .5) - size * .5 + .22; seam_ = max(seam_, .5 * thin * (1. - smoothstep(.01, .02 + w, abs(max(r.x, r.y))))); }
+  return vec3((1. + (speck(id + 11.) - .5) * .34) * (1. + (tone - .5) * .34), seam_, step(.93, speck(id * 3. + one + 9.)));
+}
+float plating(vec3 o, vec3 m) { vec3 k = plates(o, m); return k.x * (1. - .6 * k.y) * mix(.62, 1., smoothstep(-.7, .5, m.y)); }
+// Its blocks with crisp edges: what is only softly round becomes faces that meet at an edge. (Not from far away, where they would only flicker.)
+vec3 crisp(vec3 o, vec3 m) { vec3 n = normalize(m), r = floor(n * 1.8 + .5); float far = fwidth(o.x) + fwidth(o.y) + fwidth(o.z); return normalize(mix(n, normalize(r), .8 * (1. - smoothstep(.25, .8, far)))); }
 vec3 windows(vec3 o, vec3 m) { vec2 q = (abs(m.x) > abs(m.z) ? o.zy : o.xy) * vec2(7.4, 4.), id = floor(q), k = fract(q) - .5; float far = max(fwidth(q.x), fwidth(q.y)), on = step(.42, speck(id + 3.)) * step(.35, speck(floor(vec2(id.x / 9., id.y)) + 7.)) * step(.4, speck(vec2(id.y, 5.))), seen = smoothstep(.34, .2, abs(k.x)) * smoothstep(.3, .16, abs(k.y)); return mix(vec3(1., .74, .44), vec3(.8, .9, 1.), step(.86, speck(id + 9.))) * on * mix(seen, .22, smoothstep(.45, 1.3, far)) * (.5 + speck(id + 1.)); }`;
