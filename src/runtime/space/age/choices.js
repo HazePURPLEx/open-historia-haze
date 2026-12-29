@@ -108,7 +108,12 @@ export const withChoiceAlways = (world, player, id, answer, when) => {
   const one = choicesOf(world).open.find((each) => each.id === id), own = one?.kind === "runner" && standingAnswer(one, answer), next = own && withSomebody(world, one.about, own, when.date);
   // (Somebody for a world, and on Automatic, as for every one after it.)
   const done = own && governorAt(next, one.about) ? { world: settledNow(next, one, when.date) } : withChoice(world, player, id, answer, when); if (done.problem || !one) return done;
-  return withAlways(done.world, alwaysKey(one), standingAnswer(one, answer), when);
+  const stands = withAlways(done.world, alwaysKey(one), standingAnswer(one, answer), when); return stands.problem ? stands : { world: sameNow(stands.world, player, alwaysKey(one), when.date) };
+};
+/** The same for what a country asks (asks.js). */
+export const withAskAlways = (world, player, id, answer, when) => {
+  const one = asksOf(world).find((each) => each.id === id), done = withAskAnswered(world, player, id, answer, when); if (done.problem || !one) return done;
+  const key = `country:${one.kind}`, stands = withAlways(done.world, key, answer, when); return stands.problem ? stands : { world: sameNow(stands.world, player, key, when.date) };
 };
 // The answer to one of them out of what he always says: a find of the kind he wants first, a name for a sea, somebody for a world, or the very word.
 const wordFor = (one, answer) => (one.kind === "dig" ? one.finds.find((key) => FINDS[key].gives === answer) || "" : one.kind === "sea" ? `The Sea of ${one.name}` : answer);
@@ -125,6 +130,15 @@ const answered = (world, player, one, day) => {
   const done = withChoice(world, player, one.id, word || own, { date: day }); if (done.problem) return null;
   const next = bySelf(done.world, one.id); return word ? withDone(next, key, day) : withDid(next, [{ place: colonyBy(next, homeNow(next, one.about, day)).place, what: "find" }], day, world);
 };
+// Whatever else of that kind waits for him already is answered with it, the same day; one that can't be waits on.
+const sameNow = (world, player, key, day) => {
+  if (!alwaysAt(world, key)) return world; let next = world;
+  for (const one of choicesOf(next).open) if (alwaysKey(one) === key) next = answered(next, player, one, day) || next;
+  for (const one of asksOf(next)) if (`country:${one.kind}` === key) next = askAnswered(next, player, one, day) || next;
+  return next;
+};
+// What a country asks, as he always answers it; null where that can't be.
+const askAnswered = (world, player, one, day) => { const key = `country:${one.kind}`, always = alwaysAt(world, key), done = always && withAskAnswered(world, player, one.id, always, { date: day, self: true }); return done && !done.problem ? withDone(done.world, key, day) : null; };
 // What was told of between the two.
 const since = (was, now) => { const had = new Set(ageOf(was).told); return ageOf(now).told.filter((row) => !had.has(row)); };
 const opened = (world, one, day) => withChoices(world, ({ open }) => ({ open: [...open, one], ...(one.kind === "dig" ? { dug: day } : {}) }));
@@ -172,7 +186,7 @@ export const choicesPart = Object.freeze({
     if (Object.keys(ageOf(next).always).length) {
       const was = next;
       for (const one of choicesOf(next).open) if ((monthly || one.on === day) && alwaysAt(next, alwaysKey(one))) next = answered(next, player, one, day) || next;
-      for (const one of asksOf(next)) { const key = `country:${one.kind}`, always = (monthly || one.on === day) && alwaysAt(next, key), done = always && withAskAnswered(next, player, one.id, always, { date: day, self: true }); if (done && !done.problem) next = withDone(done.world, key, day); }
+      for (const one of asksOf(next)) if (monthly || one.on === day) next = askAnswered(next, player, one, day) || next;
       const always = monthly && alwaysAt(next, "runner"); if (always) for (const key of ungoverned(next, day)) { const more = withSomebody(next, key, always, day); if (more !== next) next = withDone(more, "runner", day); }
       happened.push(...since(was, next));
     }

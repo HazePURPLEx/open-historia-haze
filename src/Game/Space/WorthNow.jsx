@@ -24,10 +24,12 @@ export function WorthNow({ world, name, date, found, shut = false }) {
 }
 
 // What was found in some days, for the card after a skip: the furthest up the tree first, `most` of them, and how many more there were.
-export function FoundNow({ from, to, most = 3 }) {
+// (`lines`: the same in words, as they were written then. After years away what happened since may have pushed it out of the list it is read from.)
+export function FoundNow({ from, to, most = 3, lines = [] }) {
   // (What he can do something with today comes before what has nothing of his to be at work on yet.)
   const world = useRuntimeState("world", (value) => value), rows = foundIn(world, { from, to }).map((row) => ({ ...row, use: worthNow(world, row.id, to) })).sort((a, b) => Boolean(a.use.none) - Boolean(b.use.none)), more = rows.slice(most);
   const pageOf = (id) => (techNamed(id).side === "earth" ? { screen: "science", tab: "earth", find: id } : { space: { tree: true, craft: id } });
+  if (!rows.length) return lines.map((line) => <p key={line} data-no-translate="">{line}</p>);
   return <div className="oh-found-now">
     {rows.slice(0, most).map(({ id, says, use }) => <article key={id}>
       <button type="button" className="oh-win-quiet" onClick={() => follow(pageOf(id))}>{id}</button>

@@ -16,6 +16,23 @@ The list with how to make each happen: branch `worlds/testing`, and `/mnt/projec
 | 10. Two full stops; the loans twice | One full stop; at level 5 the loans are said once | `WorldCard.jsx`, `yourStats.js` |
 | 11. Labels under other things | A fleet's words stay on the screen and below the date; its card stands beside its words, or under or over them where there is no room | `zoom/shipsOn.js`, `near/useBeside.js` |
 | 12. The Moon's south pole | Round its poles a map is read on a square net. Past the edge of the Moon's picture (84.5 degrees) the ground has the colour of what lies round it | `fly/planet.js` |
+| 13. A job's box goes while he is away from that world | The box and its end stay on the screen however far out he is; no other job begins there | `fly/jobs/useJobFlight.jsx` |
+| 14. A city's shadows on the second visit | Where the things' files are there already, the picture is ready for them: the shadows are drawn | `walk/scene.js` |
+| 15. The Moon's and Mercury's day | Their cards say what is so on the ground too: the side the Moon shows the Earth, and how long Mercury's year is | `runtime/space/places.js` |
+| 16. "Live there" where people live already | Says how many live there, and that six people go first to a new base; the button builds "another" one | `Bases.jsx` |
+| 17. I opens Your things and doesn't close it | It closes it too | `walk/things/` |
+| 18. A fortune after years away | Your days says what it did from the day the Earth was stopped | `runtime/recap.js`, `WorthNow.jsx` |
+| 19. "See what it takes" | Opens on what they need there | `age/nextUp.js`, `SpaceTime.jsx` |
+| 20. "A route changed" | A supply route is called by the goods it carries, one without goods or a road says so | `age/economy.js`, `program.js` |
+| 21. A form opens under the card's edge | The card rolls up to it, and stops above the bar of the last order | `intoView.js`, `spaceMap.css` |
+| 22. Doors of a hall that stay shut | Said as he stands before them: "You can only look in." | `walk/seatInside.js`, `FootScreen.jsx` |
+| 23. "Always" answers one, and the rest wait | It answers those of that kind that wait as well, and "Take it back" puts all of them back | `age/choices.js` `withAskAlways` |
+| 25. Undo after "Back to the day you left" | The restore points from before that day are kept beside it, twelve at most | `runtime/restorePointBudget.js` |
+| 27. Research takes the money and bills stay unpaid | Who is paid first is as it was. The research page says it before; Your month says what research took and that it brings no Trust | `ResearchPage.jsx`, `YourWeek.jsx`, `program.js` |
+| 10, again. "21 days"; "The asteroids reports" | "3 weeks"; Ceres speaks for the asteroids, and a station there is "Ceres Wheel" | `gameDates.js`, `reports.js`, `stations.js` |
+| Found on the way: fleets that wait burn fuel | A fleet waiting at a world you have finished draws its water from the colony there | `age/fleets.js` `waterAt` |
+
+A journey of ten years or more asks once first (24, `send/longWay.js`). 28 is gone: a press on the Earth opens its page again. 26 is left as it is.
 
 **What changes in play:** a fleet at a finished world burns no fuel any more (its keep stays); the first day of research nobody could pay for is no longer free. Nothing more is sent to the AI: the new line about a finished world isn't among what it is told (`spaceLine.js`, `TOLD`).
 

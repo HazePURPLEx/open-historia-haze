@@ -105,6 +105,9 @@ test("bills he had nothing left to pay with are told, even where nothing was pai
   const broke = buildRecap({ before: { person: person({}) }, after: { person: person({}) }, unpaid: 207.13, from: "2016-01-08", to: "2016-01-15" });
   assert.deepEqual([broke.money.in, broke.money.out, broke.money.unpaid, broke.money.lines.length], [0, 0, 207.13, 0]);
   assert.equal(normalizeSchedule({ recaps: [broke] }).recaps[0].money.unpaid, 207.13);
+  // (And what his space research took meanwhile: only beside a bill that stayed.)
+  const both = (unpaid) => buildRecap({ before: { person: person({}) }, after: { person: person({}) }, unpaid, research: 13699, from: "2016-01-08", to: "2016-01-15" })?.money;
+  assert.equal(normalizeSchedule({ recaps: [{ from: "2016-01-08", to: "2016-01-15", days: 7, money: both(729) }] }).recaps[0].money.research, 13699); assert.equal("research" in (both(0) || {}), false);
   assert.equal("unpaid" in buildRecap({ before, after: afterSkip(), from: "2016-01-01", to: "2016-01-08" }).money, false);
 });
 
@@ -217,4 +220,17 @@ test("what his Fortune moved by says since when, where the last skip was longer 
   // A month and more after the long one it is the month again.
   assert.deepEqual(monthMove([...ledger, { date: "2018-07-05", amount: 3 }], "2018-07-05", { from: "2017-06-01", to: "2018-06-01" }), { moved: 3, since: "" });
   assert.deepEqual(monthMove([], "2018-06-01"), { moved: 0, since: "" });
+});
+
+// The long test games, 29 December 2026: home after sixteen years, "You had £505bn … and have £3.75tn now", and right under it "Fortune -£1,667,007,350,484".
+test("home from an Earth that stood still, his fortune is told from what he held as he stopped it, and the money adds up to it", () => {
+  const holds = (fortune) => ({ ...person({}), stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune } });
+  const space = (stopped) => ({ on: "2041-01-02", age: { colonies: [{ id: "colony-1", name: "Ares", place: "mars", people: 6 }], ...(stopped ? { stopped: { since: "2041-01-02", round: 3, with: [], had: 505 } } : {}) } });
+  const old = [{ date: "2040-12-30", text: "Sold a firm", amount: 20 }, { date: "2046-04-01", text: "What space brings", amount: 1500 }, { date: "2057-05-01", text: "What space brings", amount: 2000 }], tax = { date: "2057-06-01", text: "Tax", amount: -1667 };
+  const start = { person: holds(5417), character: { ledger: old }, hisSpace: space(true) }, home = { person: holds(3750), character: { ledger: [...old, tax] }, hisSpace: space(false) }, days = { from: "2041-01-02", to: "2057-06-01" };
+  const back = buildRecap({ before: start, after: home, ...days }), [fortune] = back.stats; assert.deepEqual([fortune.from, fortune.to, fortune.change], [505, 3750, 3245]);
+  assert.equal(Math.round(back.money.in - back.money.out), 3245); assert.equal(back.money.earlier, undefined);
+  assert.deepEqual(back.money.lines.map(({ text, amount }) => [text, amount]), [["What space brings", 3500], ["Tax", -1667], ["Everything before 1 April 2046", 1412]]);
+  // Another skip up there, with the Earth still stopped, is told as it always was.
+  const on = buildRecap({ before: start, after: { ...home, hisSpace: space(true) }, ...days }); assert.equal(on.stats[0].change, -1667); assert.deepEqual(on.money.lines.map(({ text }) => text), ["Tax"]);
 });
