@@ -15,6 +15,8 @@ class Body:
         def walk(b): s.order.append(b.name); [walk(c) for c in b.children]
         walk([b for b in s.arm.data.bones if not b.parent][0]); s.toe = {q: s.tail[f"foot{q}"].copy() for q in "RL"}; s.legs = {q: ((s.head[f"shin{q}"] - s.head[f"leg{q}"]).length, (s.head[f"foot{q}"] - s.head[f"shin{q}"]).length) for q in "RL"}
         P = np.empty(len(s.skin.data.vertices) * 3, np.float32); s.skin.data.vertices.foreach_get("co", P); P = P.reshape(-1, 3); g = {v.index: v.name for v in s.skin.vertex_groups}; s.sole = {q: P[[v.index for v in s.skin.data.vertices if any(g[w.group] == f"foot{q}" and w.weight > 0.5 for w in v.groups)]] - np.array(s.toe[q]) for q in "RL"}   # (so that no foot goes into the ground or hangs over it)
+        for q in "RL":   # (feet that nobody sees under a gown: the hem's height counts as the sole)
+            if not len(s.sole[q]): s.sole[q] = np.array([[0, y, s.floor - s.toe[q].z] for y in (-0.02, 0.0, 0.10)], float)
         s.tails = [n for n in s.order if n.startswith("tail")]
     def solve(s, pose):   # (each bone's turn and where it begins)
         """pose: {bone: (x, y, z)}, "hips": the same for the whole trunk, "sink": how far the hips go down, "shift": (x, y) of the hips; "R"/"L": (x, y, lift, heel) of each foot from where it stands in the sculpt; "tail": a way for each bone of it."""
