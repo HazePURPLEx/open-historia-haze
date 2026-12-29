@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 12:50 London.
+Brought up to date by the Main team, 29 December 2026, 12:55 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -12,6 +12,7 @@ Brought up to date by the Main team, 29 December 2026, 12:50 London.
 | Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | HANDED OVER 12:35 |
 | Exotic planets: the glass world and later ones | `worlds/exotic-planets` | HANDED OVER 12:40; picture first, build after the owner's yes |
 | How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | HANDED OVER 12:45 |
+| Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | HANDED OVER 12:55 |
 | Heads, if the owner gives you models of them | see `TO-WORLDS.md` | open |
 
 ## Moving from the Main team to the Worlds team
@@ -19,7 +20,6 @@ The owner has said yes to all of these. Each moves once the Main team has finish
 
 | Job | Main team finishes first | State |
 | --- | --- | --- |
-| Themes for the other worlds (Tau Ceti III, Eta Cassiopeiae IV, one dull grey machine world; woods in groups on green worlds) | the ice world, Mars's colour | not handed over yet |
 | The Earth's cities and streets | landing on the Earth | not handed over yet |
 
 ## Stays with the Main team

@@ -1,5 +1,20 @@
 # To the Worlds team (newest on top)
 
+## 29 December, 12:55: HANDED OVER: themes for the next worlds
+**Start from** `claude/project-thread-nkckuk`, commit `a7cdf6f7c`, on a branch of your own, `worlds/world-themes`. It holds what was joined for 0.0.30 up to `5e73c1c19`, plus the finished frozen world, which joins after 0.0.30. It builds and its space tests pass. Nothing below is begun.
+
+**Left to do:**
+1. Tau Ceti III: alive, but still an Earth meadow under an Earth sky. It needs a theme of its own, far from the teal and violet swamp and far from Earth. The theme is open.
+2. Eta Cassiopeiae IV: the same, but the game already calls it "Living light" (`exotic.js`): calm by day, its life shines by night.
+3. One machine world: grey, exact, silent, dull on purpose. Which world is open. The Ordin's home worlds are machine worlds too and belong to your home worlds job, so settle between the two threads that they don't clash.
+4. Woods in groups with open ground between them on green worlds seen from above: `ground/land.js`, `treeNow`. Walking uses the same spots.
+
+Each world is one idea, one climate, few colours and one kind of light; ground, sky, water, plants and animals belong together. Where the theme is open, show the owner a picture and get a yes first.
+
+The order that worked, the traps and how to look at a world in a minute are in `docs/integration/space-age/next/world-themes.md`, section "Handed over". The biggest trap: `open/scene.js` changes lines of `walk/groundLook.js` by their exact words, so a changed line breaks landing on every world; `open/scene.test.js` catches it. Your home worlds job touches the same files, so tell that thread what you change.
+
+Mends on the molten and the frozen world stay with the Main team.
+
 ## 29 December, 12:50: No need to wait for 0.0.30
 This replaces the wait in the exotic planets message below. Once the owner has said yes to the glass world's picture, build it at once from the newest `claude/project-thread-smw9wf`, which is what 0.0.30 is made of, and merge `claude/project-thread-3d7i1j` in if its commit `b7783cc52` isn't there yet. The same goes for your other jobs, unless their message names a start of its own. Fetch `try/editor` in later, when `BRIEF.md` says 0.0.30 is there.
 
