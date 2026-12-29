@@ -75,19 +75,28 @@ for s, side in ((1, "L"), (-1, "R")):
             for t in np.linspace(0, 2 * np.pi, 24, endpoint=False): m = at + n * 0.0036 + (np.cos(t) * u + np.sin(t) * ax) * wide * 0.72; q.append([m + (np.cos(e) * (np.cos(t) * u + np.sin(t) * ax) + np.sin(e) * n) * 0.0021 for e in np.linspace(0, 2 * np.pi, 8, endpoint=False)])
             q = np.array(q); q = np.concatenate([q, q[:1]]); g, h = grid(q); add(high, "boots", g, h, "metal"); add(low, "boots", *grid(q[::3][:, ::2]), "metal")
 # Forearms and hands: ours, turned until they hang on from the sleeves.
-curl = {"1": 4, "2": 20, "3": 17}
+CURL = {2: (-11, 10, 10), 3: (-12, 16, 11), 4: (-8, 18, 12), 5: (-5, 18, 12)}; FAN = {2: 2.5, 3: 0.0, 4: -2.0, 5: -5.0}   # (a hand at rest: each finger a little more closed than the one before it, and a little apart)
 for s, side in ((1, "L"), (-1, "R")):
     E0, W0 = J[f"lowerarm01.{side}"], J[f"wrist.{side}"]; elbow = np.array([s * 0.198, 0.018 if s < 0 else 0.002, 1.247]); down = unit([s * 0.10, -0.17, -1]); was = unit(W0 - E0); arm = [n for n in names if n.endswith(f".{side}") and n.startswith(("lowerarm", "wrist", "finger", "metacarpal"))]; on = W[:, [names.index(n) for n in arm]].sum(1)
     A = np.array(Quaternion(Vector(was).rotation_difference(Vector(down))).to_matrix()); thumb = A @ (J[f"finger1-1.{side}"] - W0); thumb -= down * (thumb @ down); want = np.array([-s * 0.30, -1, 0]); want -= down * (want @ down); turn = np.arctan2(np.cross(unit(thumb), unit(want)) @ down, unit(thumb) @ unit(want)); A = np.array(Matrix.Rotation(turn, 3, Vector(down))) @ A
     # The fingers close a little: joint by joint, about the line across the palm.
-    palm = np.cross(unit(J[f"finger5-1.{side}"] - J[f"finger2-1.{side}"]), unit(J[f"finger3-1.{side}"] - W0))
-    M = {n: np.eye(4) for n in arm}
+    ahead = unit(J[f"finger3-1.{side}"] - W0); palm = unit(np.cross(ahead, unit(J[f"finger2-1.{side}"] - J[f"finger5-1.{side}"]))); palm = palm * np.sign(palm @ [-s, 0, 0])   # (out of the palm: towards the body on both sides)
+    first = unit(np.cross(palm, ahead)); first = first * np.sign(first @ (J[f"finger2-1.{side}"] - J[f"finger5-1.{side}"]))   # (towards the thumb's side)
+    M = {n: np.eye(4) for n in arm}; about = lambda at, ax, angle: (lambda r: np.r_[np.c_[r, at - r @ at], [[0, 0, 0, 1]]])(np.array(Matrix.Rotation(angle, 3, Vector(ax))))
     for k in range(2, 6):
         for j in (1, 2, 3):
-            n = f"finger{k}-{j}.{side}"; at = J[n]; along = unit(J[f"finger{k}-{min(3, j + 1)}.{side}"] - J[f"finger{k}-{min(3, j + 1) - 1}.{side}"]); ax = unit(np.cross(along, unit(palm))) * (1 if (np.cross(np.cross(along, palm), along) @ palm) > 0 else -1); r = np.eye(4); r[:3, :3] = np.array(Matrix.Rotation(np.radians(curl[str(j)] * (1.0 + 0.12 * (k - 2))), 3, Vector(ax))); r[:3, 3] = at - r[:3, :3] @ at; M[n] = (M[f"finger{k}-{j - 1}.{side}"] if j > 1 else np.eye(4)) @ r
+            n = f"finger{k}-{j}.{side}"; along = unit(J[f"finger{k}-{min(3, j + 1)}.{side}"] - J[f"finger{k}-{min(3, j + 1) - 1}.{side}"]); r = about(J[n], unit(np.cross(along, palm)), np.radians(CURL[k][j - 1]))
+            if j == 1: r = about(J[n], unit(np.cross(ahead, first)), np.radians(FAN[k])) @ r
+            M[n] = (M[f"finger{k}-{j - 1}.{side}"] if j > 1 else np.eye(4)) @ r
+    # The thumb comes in, to lie along the first finger's side.
+    lies = unit(J[f"finger1-3.{side}"] - J[f"finger1-1.{side}"]); goal = unit(ahead * 0.86 + first * 0.34 + palm * 0.16); ax, angle = unit(np.cross(lies, goal)), np.arccos(np.clip(lies @ goal, -1, 1)); print("thumb", side, "comes in by", round(np.degrees(angle), 1)); M[f"finger1-1.{side}"] = about(J[f"finger1-1.{side}"], ax, angle * 0.62); M[f"finger1-2.{side}"] = M[f"finger1-1.{side}"] @ about(J[f"finger1-2.{side}"], ax, angle * 0.26); M[f"finger1-3.{side}"] = M[f"finger1-2.{side}"] @ about(J[f"finger1-3.{side}"], ax, angle * 0.16)
     h4 = np.c_[P, np.ones(len(P))]; q = np.zeros_like(P); rest = 1 - on
     for n in arm: q += W[:, [names.index(n)]] * (h4 @ M[n].T)[:, :3]
-    q = q / np.maximum(on, 1e-6)[:, None]; q = (q - E0) @ A.T + elbow; R = lambda v: (np.asarray(v) - E0) @ A.T + elbow; wrist = R(W0); t = ((q - elbow) @ down) / np.linalg.norm(W0 - E0)
+    q = q / np.maximum(on, 1e-6)[:, None]
+    # (a joint is round, not a fold: where two finger bones share a point it is evened out)
+    fingers = [names.index(n) for n in arm if n.startswith("finger")]; share = np.sort(W[:, fingers], 1); fold = np.clip(share[:, -2] * 3, 0, 1)[:, None] * (on > 0.6)[:, None]; g = F[(on[F] > 0.6).all(1)]
+    for step in (0.6, -0.63) * 4: q = q + (eased(q, g, 1, 1.0) - q) * fold * step   # (there and back, or the fingers would go thin)
+    q = (q - E0) @ A.T + elbow; R = lambda v: (np.asarray(v) - E0) @ A.T + elbow; wrist = R(W0); t = ((q - elbow) @ down) / np.linalg.norm(W0 - E0)
     skin = F[(on[F] > 0.6).all(1) & (t[F].min(1) > 0.86)]; hp, hf, hu = used(q, skin, np.arange(len(q))); ht = (hp - elbow) @ down; c = elbow + down * ht[:, None]; hp = c + (hp - c) * (1 - 0.20 * (1 - soft(ht / 0.2735, 0.945, 1.0)))[:, None];   # (it goes into the cuff)
     add(low, f"hand{side}", hp, hf, "skin"); add(high, f"hand{side}", hp, hf, "skin")
     arm_f = F[(on[F] > 0.6).all(1) & (t[F].min(1) > -0.1) & (t[F].max(1) < 1.12)]; ap, af = used(q, arm_f); at_ = tree(eased(ap, af, 4), af); T_ = np.r_[np.linspace(-0.02, 0.98, 16), 0.985]; rows = []
@@ -95,7 +104,7 @@ for s, side in ((1, "L"), (-1, "R")):
     rows = np.array(rows); g, h = grid(rows); add(low, f"sleeve{side}", g, h, "cloth"); fine = np.array([[np.interp(y, T_, rows[:, i, k]) for i in range(36) for k in range(3)] for y in np.linspace(T_[0], T_[-1], 60)]).reshape(60, 36, 3); add(high, f"sleeve{side}", *grid(fine), "cloth")
     for x, wide in ((0.945, 0.020), (0.60, 0.014)): c = elbow + down * 0.2735 * x; r = np.array([[np.interp(x, T_, rows[:, i, k]) for k in range(3)] for i in range(36)]); n = r - r.mean(0); n -= down * (n @ down)[:, None]; strap(f"sleeve{side}", r + unit(n[0]) * 0, n, wide, 0.0015)
     line = np.array([[np.interp(x, T_, rows[:, 9 if s < 0 else 27, k]) for k in range(3)] for x in np.linspace(0.12, 0.92, 24)]); n = line - (elbow + down * 0.2735 * np.linspace(0.12, 0.92, 24)[:, None]); n -= down * (n @ down)[:, None]; strap(f"sleeve{side}", line, n, 0.012, 0.0008, closed=False, studs=0.02, stud=0.0024, both=False)
-    J[f"elbow{side}"], J[f"hand{side}"], J[f"tip{side}"] = elbow, wrist, R(J[f"finger3-3.{side}"])
+    J[f"elbow{side}"], J[f"hand{side}"], J[f"tip{side}"] = elbow, wrist, R((M[f"finger3-2.{side}"] @ np.r_[J[f"finger3-3.{side}"], 1])[:3])
 # The coat goes on below the bust's belt: two skirts that part in front, wider towards the hem, with a pointed edge like the shoulder pieces.
 N_, R_ = 108, 20; edge = ring(bust_tree, WAIST, [0, 0, -1], [0, -1, 0], 180); mid = WAIST; ang = np.linspace(0, 2 * np.pi, 180, endpoint=False); rad_ = np.linalg.norm(edge[:, :2] - mid[:2], axis=1); way = np.arctan2(edge[:, 0] - mid[0], -(edge[:, 1] - mid[1])) % (2 * np.pi); o = np.argsort(way)
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, maximum_filter, median_filter; rad_ = rad_[o]; way = way[o]; o = np.arange(180); rad_ = gaussian_filter1d(median_filter(rad_, 25, mode='wrap'), 3, mode='wrap'); top = lambda a: np.interp(a % (2 * np.pi), way[o], rad_[o], period=2 * np.pi)

@@ -5,7 +5,7 @@ One model at a time becomes a person the game can open: a near and a far file in
 ## Done
 | Key | Who | Near | Far |
 |---|---|---|---|
-| `ysrene` | Violet Liss, Ysrene, captain of one of their ships | 99,846 triangles, 7.2 MB | 23,167 triangles, 2.5 MB |
+| `ysrene` | Violet Liss, Ysrene, captain of one of their ships | 99,846 triangles, 7.2 MB | 23,165 triangles, 2.5 MB |
 
 She is not in the world yet: nothing in the game asks for her file. To put her there, a row in the list of people with `kind: "found"`, `body: "ysrene"` and `own: true` is enough.
 

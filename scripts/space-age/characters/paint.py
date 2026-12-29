@@ -45,7 +45,7 @@ def dressed(folder, L, f, it):
         if g == "wear" and it.get("ink"):
             for name, much in it["depth"].items(): m = np.zeros((H, W), np.uint8); k = np.char.startswith(L["wear/part"], name); [cv2.fillConvexPoly(m, t, 255, cv2.LINE_8, 4) for t in px(F[k[F].all(1)])]; m = (cv2.dilate(m, np.ones((5, 5), np.uint8)) > 0) & (col.max(-1) < 0.36); col[m] *= much
             lum = col.max(-1); w = (1 - soft(lum, 0.16, 0.34))[..., None]; to = np.array(it["ink"][::-1]); col = col * (1 - w) + col * to * w
-        a = cv2.resize(ao, r.shape[1::-1]).astype(float); a = np.maximum(a, 130 * np.maximum(cv2.resize(keep, a.shape[::-1]), cv2.resize(hands.astype(float), a.shape[::-1]))) if g == "skin" else 50 + a * 0.8 if g == "wear" else a; r = np.dstack([r[..., 0], r[..., 1], a]); out[g] = ((np.clip(col, 0, 1) * 255).round().astype(np.uint8), np.clip(r, 0, 255).round().astype(np.uint8), nrm if g != "hair" else cv2.resize(nrm, (W // 2, H // 2), interpolation=cv2.INTER_AREA))
+        a = cv2.resize(ao, r.shape[1::-1]).astype(float); a = np.maximum(a, np.maximum(130 * cv2.resize(keep, a.shape[::-1]), 178 * cv2.resize(hands.astype(float), a.shape[::-1]))) if g == "skin" else 50 + a * 0.8 if g == "wear" else a; r = np.dstack([r[..., 0], r[..., 1], a]); out[g] = ((np.clip(col, 0, 1) * 255).round().astype(np.uint8), np.clip(r, 0, 255).round().astype(np.uint8), nrm if g != "hair" else cv2.resize(nrm, (W // 2, H // 2), interpolation=cv2.INTER_AREA))
     return out
 def eye(n, R, it):
     """An eye seen from in front: light grey with a dark rim, as she was painted."""
