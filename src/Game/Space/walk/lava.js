@@ -12,7 +12,7 @@ vec2 plates(vec2 p){vec2 i=floor(p),f=fract(p),to=vec2(0.),by=vec2(0.);float bes
 float rafts(vec2 q){if(rafted<=0.)return 1.;vec2 a=plates(q*.075+9.),b=plates(q*.031+2.);float over=max(step(.74,a.y)*smoothstep(.01,.06,a.x),step(.80,b.y)*smoothstep(.006,.03,b.x)),dim=.35*step(.45,a.y)*smoothstep(.0,.05,a.x);return 1.-max(over,dim)*rafted;}`;
 export const BURNT = `{vec3 rock_=c;float up_=vDry+.30*(fine.r-.5)+.10*(tiny.r-.5);
   c=mix(c,beach*(.7+.8*tiny.g),smoothstep(1.0,.1,up_)*.85);vec2 q_=g+vAt.y*vec2(.8,.6)+(mid.ba-.5)*5.+(fine.ba-.5)*.9;vec2 big_=plates(q_*.085),small_=plates(q_*.42+3.);
-  float near_=smoothstep(140.,30.,off),wide_=.016+.03*mid.g,seam=smoothstep(wide_,.0,big_.x)*smoothstep(.40,.60,wide.g*.5+mid.b*.5)+smoothstep(.030,.0,small_.x)*near_*smoothstep(.50,.62,mid.r*.5+wide.b*.5)*.7;
+  float near_=smoothstep(140.,30.,off),wide_=.016+.03*mid.g,thin_=min(fwidth(big_.x),.4),seam=smoothstep(wide_+thin_,.0,big_.x)/(1.+2.*thin_/wide_)*smoothstep(.40,.60,wide.g*.5+mid.b*.5)+smoothstep(.030,.0,small_.x)*near_*smoothstep(.50,.62,mid.r*.5+wide.b*.5)*.7;
   c*=mix(.45,1.,smoothstep(.0,.05,big_.x))*mix(1.,.72+.28*smoothstep(.0,.06,small_.x),near_)*(.8+.4*small_.y);
   lit_=max(seam*(.35+.45*fine.g)*smoothstep(0.,.3,up_+.2),smoothstep(.17,-.03,up_)*(.16+.62*smoothstep(.40,.60,fine.r*.4+mid.g*.3+tiny.g*.3))*smoothstep(.22,.08,steep));
   c=mix(c,rock_,bare);wet_=0.;}`;

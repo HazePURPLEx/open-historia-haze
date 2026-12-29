@@ -1,0 +1,18 @@
+/*! Open Historia — small repair drones that go about in swarms © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// All of them are one draw. `made`: what GLTFLoader gives for the light model (its front is +z); `size`: how long one is across its arms, in lengths of flight.js.
+import * as THREE from "three";
+
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+/** `drones(seconds)`: a list of { at, front, up, sparks } for this picture; one with `sparks` is at work with its lower arms. */
+export const createDrones = (made, drones, { many = 40, size = 0.62 } = {}) => {
+  let from = null; made.scene.updateMatrixWorld(true); made.scene.traverse((one) => { if (one.isMesh) from ||= one; }); const g = from.geometry.clone().applyMatrix4(from.matrixWorld); g.computeBoundingBox(); const middle = g.boundingBox.getCenter(V()), wide = g.boundingBox.getSize(V()).x; g.translate(-middle.x, -middle.y, -middle.z); g.scale(size / wide, size / wide, size / wide);
+  const { map, emissiveMap } = from.material, uniforms = { map: { value: map }, glow: { value: emissiveMap || map }, glows: { value: emissiveMap ? 1.6 : 0 }, sun: { value: V(1) }, down: { value: V(0, -1) }, below: { value: V(0.1, 0.13, 0.18) } };
+  const m = new THREE.ShaderMaterial({ uniforms, vertexShader: "varying vec2 at; varying vec3 n, to; void main() { at = uv; vec4 w = instanceMatrix * vec4(position, 1.); n = mat3(instanceMatrix) * normal; to = cameraPosition - w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
+    fragmentShader: "precision highp float; varying vec2 at; varying vec3 n, to; uniform sampler2D map, glow; uniform float glows; uniform vec3 sun, down, below; void main() { vec3 f = normalize(n), e = normalize(to), c = pow(texture2D(map, at).rgb, vec3(2.2)), h = normalize(e + sun); float day = max(0., dot(f, sun)); vec3 o = c * (day * 2.2 + below * (.35 + max(0., dot(f, down)) * 1.6)) + pow(max(0., dot(f, h)), 40.) * day * .35 + pow(texture2D(glow, at).rgb, vec3(2.2)) * glows; gl_FragColor = vec4(pow(1. - exp(-o * 1.6), vec3(1. / 2.)), 1.); }" });
+  const mesh = new THREE.InstancedMesh(g, m, many), group = new THREE.Group(), at = new THREE.Matrix4(), side = V(), up = V(), front = V(), spot = V(); mesh.frustumCulled = false; group.add(mesh);
+  return { group, set: ({ sun, seconds, sparks, down, below, camera }) => { uniforms.sun.value.copy(sun); if (down) uniforms.down.value.copy(down); if (below) uniforms.below.value.copy(below); let n = 0;
+    for (const one of drones(seconds)) { if (n >= many) break; front.copy(one.front).normalize(); side.copy(one.up).cross(front).normalize(); up.copy(front).cross(side); at.makeBasis(side, up, front).setPosition(one.at); mesh.setMatrixAt(n, at); n += 1; const large = 1 + one.at.distanceTo(camera.position) / 300;
+      sparks.show(spot.copy(one.at).addScaledVector(front, size * 0.36), size * 0.16 * large, [0.35, 0.65, 1]); sparks.show(spot.copy(one.at).addScaledVector(front, -size * 0.4), size * 0.3 * large, [0.35, 0.5, 0.7]);
+      if (one.sparks && Math.sin(seconds * 31 + n * 7) + Math.sin(seconds * 47 + n * 3) > -0.2) { spot.copy(one.at).addScaledVector(front, size * 0.75).addScaledVector(up, -size * 0.3); sparks.show(spot, size * 1.1 * large, [0.8, 0.92, 1.2]); if (Math.sin(seconds * 19 + n) > 0.2) for (let k = 0; k < 2; k += 1) sparks.add({ kind: 1, at: spot.clone(), way: V(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(5), lives: 0.2 + 0.5 * Math.random(), size: 0.035, tint: [1, 0.7, 0.35], streak: 0.06 }); } }
+    mesh.count = n; mesh.instanceMatrix.needsUpdate = true; }, dispose: () => { g.dispose(); m.dispose(); mesh.dispose(); } };
+};
