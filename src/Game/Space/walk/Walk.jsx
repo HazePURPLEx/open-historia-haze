@@ -18,6 +18,7 @@ import { sunAt } from "../talk/night.js";
 import { createAfoot } from "./afoot.js";
 import { goesOn, hourNow, looksIn, peopleAt, today } from "./company.js";
 import { FootScreen } from "./FootScreen.jsx";
+import { loadGiantSkin } from "../world/worldMaps.js";
 import { heavensOf } from "./heavens.js";
 import { earthNow, paintHeavens } from "./heavensOn.js";
 import { cityThere } from "./hisCity.js";
@@ -46,7 +47,7 @@ export default function Walk({ colony: id, onEnd }) {
     (async () => {
       const now = today(), its = asColony(now.world, id, now.date), colony = its.id ? colonyBy(its.world, its.id) : null; if (!colony) { left.current(); return; }
       const made = (await madeLists.load("people").catch(() => null)) || []; await breath(); if (gone) return;
-      const hour = hourNow(), stands = cityThere(its.world, colony, now.date), city = cityOf(stands), sky = heavensOf(stands.place, stands.bars), earth = sky.bodies.some((one) => (one.skin || one.key) === "earth") ? await earthNow().catch(() => null) : null; if (gone) return; painted = paintHeavens(sky, { pictures: earth ? { earth } : {} });
+      const hour = hourNow(), stands = cityThere(its.world, colony, now.date), city = cityOf(stands), sky = heavensOf(stands.place, stands.bars), earth = sky.bodies.some((one) => (one.skin || one.key) === "earth") ? await earthNow().catch(() => null) : null, giant = sky.bodies[0]?.skin, clouds = giant ? await loadGiantSkin(giant).catch(() => null) : null; if (gone) return; painted = paintHeavens(sky, { pictures: { ...(earth ? { earth } : {}), ...(clouds ? { [giant]: clouds } : {}) } });
       walk = createWalk({ canvas: box, city, painted, place: stands.place, seed: stands.seed, near: stands.near, sun: sunAt(hour) });
       const afoot = createAfoot({ walk, city, place: stands.place, people: peopleAt(id, hour), made, looks: looksIn(made, now), base: MAKER_BASE, hour, rules: leakRules(its.world, LEAK), airless: airlessIn(colony, now.date), calm, tell: own.tell }); own.begin(afoot, { colony: its.id, box }); pass = goesOn(afoot, id, hour);
       size(); afoot.step(0, {}); afoot.draw(); await afoot.fill().catch((error) => console.warn("[walk] the people could not be fetched", error)); if (gone) return;

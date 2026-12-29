@@ -11,6 +11,7 @@ import { fieldNamed } from "../../../runtime/space/age/fields.js";
 import { homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { landAt } from "../../../runtime/space/age/lands.js";
 import { holderOf, homeAt, homesOn, othersOn } from "../../../runtime/space/age/settled.js";
+import { flownShip } from "../../../runtime/space/age/pilot.js";
 import { asksOf } from "../../../runtime/space/age/programmes.js";
 import { coloniesOf, colonyBy } from "../../../runtime/space/age/standing.js";
 import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
@@ -38,7 +39,7 @@ export function nearSaid(world, player, { level, star, place, spot, colony, regi
     const one = colonyBy(world, colony); if (!one) { const home = homesOn(world, place).find(({ id }) => id === colony); return { says: home ? peopleSaid(home.people) : "", brings: home ? brings(bases(world, [home], date)) : null, acts: [BUILD_THERE, ...THERE] }; }
     const now = colonyOn(world, one, date); return { says: `${now.stage.name}, ${peopleSaid(one.people)}`, brings: brings(now.made - now.costs), acts: [BUILD_THERE, ...THERE] };
   }
-  if (place === "orbit") return { says: "Home", waits: waiting(world), brings: null, acts: [{ key: "satellites", icon: "net", label: "Satellites" }, BUILD] };
+  if (place === "orbit") return { says: "Home", waits: waiting(world), brings: null, acts: [...(!flownShip(world) ? [{ key: "ship", icon: "ship", label: "Get a ship" }] : []), { key: "satellites", icon: "net", label: "Satellites" }, BUILD] };
   if (place && (isGone(world, place) || fieldNamed(place))) return { says: "", brings: null, acts: [] };
   if (place && spot && landAt(place, spot)) {
     const home = homeAt(world, place, spot), holder = holderOf(world, place, spot, date), his = holder.kind === "his", own = home?.colony ? coloniesOf(world, date).filter((one) => one.id === home.id) : [];

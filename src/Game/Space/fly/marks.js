@@ -8,7 +8,7 @@ import { groundName } from "../../../runtime/space/places.js";
 import { siteOf } from "../../../runtime/space/program.js";
 
 // (Stations go round and round, so where each hangs is ours: some way east of the first place to land at there, one after the other. On a small world they stand further apart.)
-const stationsAt = (world, place, date, from) => stationsOn(world, date, { place }).map((one, n) => ({ key: one.id, name: one.name, size: one.size, lng: from.lng + (place === "earth" ? 14 + 16 * n : 24 + 40 * n), lat: Math.max(-55, Math.min(55, from.lat + (n % 2 ? -7 : 7))), dock: true }));
+const stationsAt = (world, place, date, from) => stationsOn(world, date, { place }).map((one, n) => ({ key: one.id, name: one.name, size: one.size, ...(one.look ? { look: one.look } : {}), lng: from.lng + (place === "earth" ? 14 + 16 * n : 24 + 40 * n), lat: Math.max(-55, Math.min(55, from.lat + (n % 2 ? -7 : 7))), dock: true }));
 export const landingsOn = (world, place, date) => {
   if (place === "earth") {
     const site = siteOf(world), from = site || { lng: 0, lat: 0 }, up = stationsAt(world, place, date, from);

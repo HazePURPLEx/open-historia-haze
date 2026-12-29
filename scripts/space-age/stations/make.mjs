@@ -1,6 +1,7 @@
 /*! Open Historia — makes the stations of space light enough for the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The models the owner picked (docs/integration/space-stations/README.md: where they come from, and their licences) are two to three million triangles each. This gives public/space-age/stations/<look>.bin
 // and its three pictures. Only run again for another model:   npm i --no-save meshoptimizer && node scripts/space-age/stations/make.mjs <a key of MODELS> <model.glb>
+// (The wheel and the twin wheel were made so once; now src/Game/Space/stations/wheel.js and twin.js build them.)
 // In the file, metres: the axis of its ring along z (up), the middle of the ring at 0. Read by src/Game/Space/stations/models.js.
 import fs from "node:fs";
 import path from "node:path";
@@ -12,12 +13,8 @@ const [size, from] = process.argv.slice(2), out = path.resolve(path.dirname(file
 // `scale`: metres in one of the model's own units, so that its ring is as large as the game says; `middle`: how high its ring lies; `turns`: what is farther out than this turns, the rest stands still.
 // `leaves`: loose pieces left out, the largest being 0. `levels`: how many triangles near and far.
 const MODELS = {
-  // Its ring is a third as broad as the street in it: made broader, and its spokes and arms with it where they meet it.
-  wheel: { scale: 180, middle: 0.2815, turns: 0.32, shape: (v) => { const r = far(v), y = v[1]; if (y < 0.2 || y > 0.36) return v; const k = 1 + 1.85 * soft(0.4, 0.58, r) * (1 - soft(0.77, 0.95, r) * 0.75); return [v[0], 0.2815 + (y - 0.2815) * k, v[2], v[3], v[4], v[5], v[6] / k, v[7]]; } },
   // The first and smallest, which lies along z; its two little ships are left out.
   outpost: { scale: 52, middle: 0, leaves: (n, { lo, hi }) => n > 0 && (hi[1] < -0.36 && lo[2] > 0.08 || lo[2] > 0.5), levels: [60000, 30000] },
-  // A mouth in each of its four blocks: what stands in the way of a ship there is left out.
-  twin: { scale: 303, middle: 0.137, keep: (t) => ![[45, 1], [135, -1], [225, 1], [315, -1]].some(([a, side]) => { const c = Math.cos((a * Math.PI) / 180), s = Math.sin((a * Math.PI) / 180); return t.some(([x, y, z]) => x * c + z * s > 1 && Math.hypot(z * c - x * s - side * 0.087, y - 0.14) < 23 / 303); }) },
 };
 const LEVELS = MODELS[size].levels || [110000, 36000], model = MODELS[size]; await MeshoptSimplifier.ready;
 
