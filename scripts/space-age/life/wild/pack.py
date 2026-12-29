@@ -31,10 +31,22 @@ GLOW = {
 }
 # (One that came too pale for its world: skin nearly black, the wings a deep red that lets fire through.)
 TINTS = {"wyvern": lambda c, m: (lambda red: c ** 1.25 * (np.array([0.30, 0.25, 0.25]) * (1 - red) + np.array([0.86, 0.60, 0.42]) * red))(S(0.48, 0.72, m["s"])[..., None]) + (0.9 * near(m["h"], 56, 20) * S(0.5, 0.8, m["v"]))[..., None] * c}
+# (The wolves of the ice run wild: the chain on their chest and the signs on their legs become the fur beside them.)
+def worn(m):
+    x, y, z = m["x"], m["y"], -m["z"]; chest = (x > -0.86) & (x < -0.32) & (y > 0.66) & (y < 1.16) & (z > 0.22); link = np.abs((y - 0.87) - (x + 0.55) * 1.2) < 0.05; grey = chest & (((m["s"] < 0.16) & (m["v"] < 0.72)) | (link & (x > -0.52) & (m["s"] < 0.22))); jewel = chest & (np.abs(m["h"] - 183) < 22) & (m["s"] > 0.25); signs = (y < 1.02) & (y > 0.08) & (x < -0.2) & (np.abs(m["h"] - 200) < 26) & (m["s"] > 0.52) & (m["v"] > 0.30)
+    return [gaussian_filter(k.astype(np.float32), 2.5) > 0.22 for k in (grey | jewel, grey | jewel | signs)]
+def wild(c, m):
+    from scipy.spatial import cKDTree
+    x, y, z = m["x"], m["y"], -m["z"]; off = worn(m)[1]; P = np.stack([x, y, z], -1); near_ = (y < 1.3) & (x < 0.0) & (m["v"] > 0.02); good = near_ & ~(gaussian_filter(off.astype(np.float32), 4) > 0.04); G = np.flatnonzero(good)[::7]; tree = cKDTree(P.reshape(-1, 3)[G]); bad = np.flatnonzero(off); at = P.reshape(-1, 3)[bad]; _, i = tree.query(at + np.random.default_rng(3).normal(0, 0.012, at.shape), k=3); C = c.reshape(-1, 3).copy(); C[bad] = C[G[i]].mean(1); return C.reshape(c.shape)
+TINTS["wolf"] = wild
 def octs(n): n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9); return np.round(n * 127).astype(np.int8)
 for f in sorted(os.listdir(src)):
     if not f.endswith(".npz") or (only and f[:-4] not in only): continue
-    name = f[:-4]; own = f"{RIG}/{f}"; z = np.load(own if os.path.exists(own) else f"{src}/{f}"); more = z; low, high = z["lo_p"].min(0), z["lo_p"].max(0); parts, fine, at = [], [], 0
+    name = f[:-4]; own = f"{RIG}/{f}"; z = np.load(own if os.path.exists(own) else f"{src}/{f}"); more = z
+    if name == "wolf":   # (What the chain was made of sinks into the fur.)
+        more = z = dict(z); gone = gaussian_filter(worn(look(name)[1])[0].astype(np.float32), 3); t = np.radians(55); mid = np.array([-0.40, 0.95, 0.10]); mid = np.array([np.cos(t) * mid[0] + np.sin(t) * mid[2], mid[1], -np.sin(t) * mid[0] + np.cos(t) * mid[2]])
+        for k in ("lo", "mid", "far"): u = np.clip((z[f"{k}_u"] * gone.shape[0]).astype(int), 0, gone.shape[0] - 1); w = np.clip(gone[u[:, 1], u[:, 0]] * 2.2, 0, 1)[:, None]; to = mid - z[f"{k}_p"]; z[f"{k}_p"] = (z[f"{k}_p"] + to / np.linalg.norm(to, axis=1, keepdims=True) * 0.075 * w).astype(np.float32)
+    low, high = z["lo_p"].min(0), z["lo_p"].max(0); parts, fine, at = [], [], 0
     def put(a): global at; b = a.tobytes(); b += b"\0" * (-len(b) % 4); parts.append(b); was = at; at += len(b); return was
     for k in (("lo",) if name.startswith("fir") else ("lo", "mid", "far")):
         p = np.clip((z[f"{k}_p"] - low) / (high - low), 0, 1); w = more[f"{k}_w"] if f"{k}_w" in more else np.zeros(len(p)); row = dict(points=len(p), faces=len(z[f"{k}_f"]))
@@ -46,5 +58,5 @@ for f in sorted(os.listdir(src)):
     t = json.dumps(head, separators=(",", ":")).encode(); t += b" " * (-len(t) % 4); open(f"{out}/{name}.bin", "wb").write(struct.pack("<I", len(t)) + t + b"".join(parts))
     c, m = look(name); c = TINTS[name](c, m) if name in TINTS else c; g = np.clip(GLOW[name](m), 0, 1) if name in GLOW else np.zeros(c.shape[:2]); g = gaussian_filter(g, 1.2)
     Image.fromarray(np.concatenate([np.round(c * 255), (255 - 8 * np.round(127 * g / 8))[..., None]], 2).astype(np.uint8), "RGBA").save(f"{out}/{name}.webp", quality=82, method=6, exact=True, alpha_quality=80)
-    n = np.load(f"{src}/{name}-slopes.npy"); r = np.load(f"{src}/{name}-rough.npy"); Image.fromarray(np.stack([n[..., 0], n[..., 1], r[..., 1]], 2), "RGB").save(f"{out}/{name}-slopes.webp", quality=80, method=6)
+    n = np.load(f"{src}/{name}-slopes.npy").copy(); n[worn(look(name)[1])[0] if name == "wolf" else np.zeros(n.shape[:2], bool)] = [128, 128, 255]; r = np.load(f"{src}/{name}-rough.npy"); Image.fromarray(np.stack([n[..., 0], n[..., 1], r[..., 1]], 2), "RGB").save(f"{out}/{name}-slopes.webp", quality=80, method=6)
     print(name, *(round(os.path.getsize(f"{out}/{name}{e}") / 1024) for e in (".bin", ".webp", "-slopes.webp")), "kB", (high - low).round(2).tolist(), flush=True)
