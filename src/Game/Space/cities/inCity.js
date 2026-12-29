@@ -6,7 +6,7 @@ import { surfacesReady } from "../human/surfaces.js";
 import { lightUp } from "../races/lightUp.js";
 import { createNight } from "../talk/night.js";
 import { createWalker, EYE } from "../walk/walker.js";
-import { homesOf, onFloor, placed, reachOf } from "./streets.js";
+import { homesOf, looksAt, onFloor, placed, reachOf } from "./streets.js";
 
 export const SEES = 65; const TALKS = 42, ROOM = 0.55, FACES = 1.45, NEAR = 2.4;
 
@@ -18,7 +18,7 @@ export const createInCity = async ({ canvas, streets, folk, looks, hour, pull, b
   const people = createPeople({ scene: city.scene, base, city: { domes: [], ways: [], plots: [] }, air: { domes, ways: [], under, airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) }, solid: there, looks });
   const barred = { ...solid, clear: (x, z, ...how) => { const to = solid.clear(x, z, ...how), { me } = walker || {}; if (me) for (const one of people.all) { const dx = to.x - one.x, dz = to.z - one.z, far = Math.hypot(dx, dz); if (far < ROOM && far > 1e-4 && Math.hypot(me.x - one.x, me.z - one.z) > far) { to.x = one.x + (dx / far) * ROOM; to.z = one.z + (dz / far) * ROOM; } } return to; } };
   // (Those who stand in twos talk to each other. In a dark city its people take more of the light round them, or one would see only their outline.)
-  const back = (row) => { const to = rows[row.other]?.body; if (row.body) row.body.talks = to ? { x: to.x, z: to.z } : null; }, arrived = (row) => { back(row); if (row.other >= 0 && rows[row.other].body) back(rows[row.other]); lightUp(row.body.view.group, streets.lights); };
+  const back = (row) => looksAt(rows, row), arrived = (row) => { back(row); if (row.other >= 0) back(rows[row.other]); lightUp(row.body.view.group, streets.lights); };
   let walker = null; walker = createWalker({ ...streets.from, solid: barred, ground: city.ground, sea: city.sea, edge: city.edge, gravity: pull });
   return {
     city, walker, people, get talks() { return talks; },

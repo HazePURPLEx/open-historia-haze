@@ -32,6 +32,10 @@ export const placed = (rows, { from, rings, spots = [], road: road_ = ROAD }) =>
   // (Each looks at the other: along the ring.)
   return { ...row, ...(stays && i + (n % 2 ? -1 : 1) < last ? { stays, other: i + (n % 2 ? -1 : 1) } : {}), x: Math.sin(a) * r, z: -Math.cos(a) * r, turn: Math.atan2(-one * Math.cos(a), -one * Math.sin(a)) };
 });
+/** Who has been fetched stands there with a body of its own; before that `body` is only the name of what is to be fetched. */
+const stands = (row) => (row?.body && typeof row.body === "object" ? row.body : null);
+/** Somebody turns to whom they talk to, once both are there. */
+export const looksAt = (rows, row) => { const body = stands(row), to = stands(rows[row.other]); if (body) body.talks = to ? { x: to.x, z: to.z } : null; };
 const RIM = 8;
 /** How far its people go: as its row says, and whoever has a place of their own stays there (`rows`: placed's). */
 export const reachOf = (streets, rows) => { const own = rows.filter(({ stands }) => stands); return (x, z) => !streets.within || streets.within(x, z) || own.some((one) => Math.hypot(one.x - x, one.z - z) < 1); };
