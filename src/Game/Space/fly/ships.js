@@ -73,6 +73,16 @@ export const MAKE = {
   },
   // Four dark blades, shut into one splinter. They open round a burning core, and the beam leaves from it.
   splinter: (the, bare = false) => {
+    const opens = (open) => { for (const { group } of the.parts) { const turn = group.userData.turn; if (turn === undefined) continue; group.rotation.set(0, 0, turn); group.position.set(-Math.sin(turn), Math.cos(turn), 0).multiplyScalar(0.13 + 0.12 * open); group.position.z = 0.1 - 0.12 * open; group.rotateX(open * 0.2 - 0.04); } };
+    const its = { long: 3.8, opens, sides: [0.42, 0, -0.05], middle: [0, 0, -0.1], back: [0.43, -0.05, 0.05], size: 0.9, engines: [[0.25, 0, 0.42, 0.062, 0.8], [0, 0.25, 0.42, 0.062, 0.8], [-0.25, 0, 0.42, 0.062, 0.8], [0, -0.25, 0.42, 0.062, 0.8], [0, 0, 0.78, 0.115, 1.1]] };
+    // (Out of its file as the Kestrel is: one blade is in there, two lengths above it.)
+    if (filed(the, "splinter", bare)) {
+      const guns = !bare || bare.gun === "beam", drive = !bare || bare.engine === "drive", paints = bare ? bare.paints : null; the.found("splinter", { guns, drive, paints });
+      if (guns) { the.core(0, 0, -0.98, 0.085); the.muzzle(0, 0, -0.98); }
+      if (drive) { for (let n = 0; n < 4; n += 1) { const a = (n * Math.PI) / 2; the.engine(Math.cos(a) * 0.25, Math.sin(a) * 0.25, 0.4094, 0.064, 0.8, bare ? bare.tint : BLUE, false); } the.engine(0, 0, 0.7734, 0.115, 1.1, bare ? bare.tint : BLUE, false); }
+      for (let n = 0; n < 4; n += 1) { const blade = the.part(); blade.found("splinter", { only: 3, move: [0, -2, 0], paints }); blade.group.userData.turn = Math.PI / 4 + (n * Math.PI) / 2; }
+      return { ...its, guns, drive };
+    }
     const LONG = 2.6, half = (t) => 0.012 + 0.3 * (t < 0.84 ? (t / 0.84) ** 0.9 : 1 - ((t - 0.84) / 0.16) * 0.45), thick = (t) => 0.012 + 0.1 * Math.sin(Math.min(1, t * 1.25) * 1.57) * (t > 0.86 ? 1 - ((t - 0.86) / 0.14) * 0.6 : 1);
     for (let n = 0; n < 4; n += 1) {
       // (Each in a frame of its own: its foot, where it turns, is at 0; it reaches forward from there; its back looks up.)
@@ -88,8 +98,7 @@ export const MAKE = {
       const tail = the.part(), rows = [], edges = [[], []]; for (let k = 0; k <= 24; k += 1) { const t = k / 24, w = half(t) * 0.86, h = thick(t) * 0.8, z = 1.05 * (1 - t), y = 0.115 + 0.12 * (1 - t) ** 1.4; rows.push([[w, y, z], [w * 0.46, y + h, z], [-w * 0.46, y + h, z], [-w, y, z], [-w * 0.7, y - h * 0.3, z], [w * 0.7, y - h * 0.3, z]]); edges[0].push([w, y, z]); edges[1].push([-w, y, z]); }
       tail.add(solid(rows), "night"); for (const line of edges) tail.add(solid(line.map(([x, y, z], k) => { const r = 0.008 + 0.01 * (k / 24); return [[x + r, y, z], [x, y + r, z], [x - r, y, z], [x, y - r, z]]; })), "edge"); tail.group.rotation.z = Math.PI / 4 + (n * Math.PI) / 2; tail.group.position.z = 0.03;
     }
-    const opens = (open) => { for (const { group } of the.parts) { const turn = group.userData.turn; if (turn === undefined) continue; group.rotation.set(0, 0, turn); group.position.set(-Math.sin(turn), Math.cos(turn), 0).multiplyScalar(0.13 + 0.12 * open); group.position.z = 0.1 - 0.12 * open; group.rotateX(open * 0.2 - 0.04); } };
-    if (bare) return { long: 3.8, opens, sides: [0.42, 0, -0.05], middle: [0, 0, -0.1], back: [0.43, -0.05, 0.05], size: 0.9, engines: [[0.25, 0, 0.42, 0.062, 0.8], [0, 0.25, 0.42, 0.062, 0.8], [-0.25, 0, 0.42, 0.062, 0.8], [0, -0.25, 0.42, 0.062, 0.8], [0, 0, 0.78, 0.115, 1.1]] };
+    if (bare) return its;
     beamOf(the); for (let n = 0; n < 4; n += 1) { const a = (n * Math.PI) / 2; the.engine(Math.cos(a) * 0.25, Math.sin(a) * 0.25, 0.42, 0.062, 0.8, WARM); } the.engine(0, 0, 0.78, 0.115, 1.1, WARM);
     the.muzzle(0, 0, -0.98); return { long: 3.8, opens };
   },

@@ -36,7 +36,8 @@ const FIT = {
     the.muzzle(at.middle[0], at.middle[1], at.middle[2] - 1.8 * k);
   },
   // The Splinter's own core and rings, in a mount that holds them. (`middle`)
-  beam: (the, at) => {
+  beam: (the, at, paints) => {
+    if (the.has?.("splinter")) { const k = at.size, [x, y, z] = at.middle; the.found("splinter", { only: 1, size: k, move: at.middle, paints }); the.core(x, y, z - 0.98 * k, 0.085 * k); the.muzzle(x, y, z - 0.98 * k); return; }
     const k = at.size, part = the.part(); part.group.position.set(...at.middle); part.group.scale.setScalar(k); beamOf(part);
     part.add(hullOf([{ z: -0.32, w: 0.2, top: 0.2, flat: 0.45, side: 0.083 }, { z: -0.1, w: 0.23, top: 0.23, flat: 0.45, side: 0.095 }, { z: 0.3, w: 0.21, top: 0.21, flat: 0.45, side: 0.087 }, { z: 0.6, w: 0.1, top: 0.1, flat: 0.45, side: 0.04 }]), "pale");
     the.muzzle(at.middle[0], at.middle[1], at.middle[2] - 0.98 * k);
