@@ -1,6 +1,6 @@
 # A sea of giant lilies (TRAPPIST-1 e)
 
-**2026-12-29 · Worlds team · branch `worlds/sea-world`.** Holds `try/editor` `396e93bdc` and the joined pieces of `claude/project-thread-smw9wf` `08313b98c`.
+**2026-12-29 · Worlds team · branch `worlds/sea-world`.** Holds `try/editor` `396e93bdc` and the joined pieces of `claude/project-thread-smw9wf` `741ef851b`.
 
 ## For the owner
 One bland sea world has a look of its own: sea lilies up to 250 m high stand in clear, dark water off black tide rocks and hold their bowls into the wind, under one low sun. Glass lilies, their young, and a violet reef grow round and in the tide pools. The look was approved on 2026-12-29 from the pictures.
@@ -17,7 +17,7 @@ One bland sea world has a look of its own: sea lilies up to 250 m high stand in 
 
 ## Tests
 - The full suite on the branch before the joined pieces came in: 17,000 and more pass. Two failures were this branch's and are mended (`ground.test.js`, `projection.test.js`). The rest are the known ones: the language packs, and the four in `foundPeople`, `rules` (two) and `skipNights`.
-- After the joined pieces came in: TESTS_AFTER
+- After the joined pieces came in: every test of the drawing of space (436), and the notice, colour, text and projection tests again after the newest merge (214 with the ground, walking and human ones). All pass.
 - AI requests: unchanged. Nothing here sends anything.
 - Looked at in Chromium without a graphics card. On the test page: from space, 140 km, 40, 12 and 3 km, 800 m, on foot by day, by night, beside a city. In the built game: the world on the map, his ship on the shore, getting out, standing among the plants. After the joining, on the test page again: on foot and from 75 m up.
 
