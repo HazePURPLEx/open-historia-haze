@@ -2,6 +2,14 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 18:43: The animals pass; one mend each for the two outfits
+All drawn on the test pages by whoever checks looks here.
+
+- **38, the three animals, pass:** sharp near by, feet on the ground, the crab goes sideways, the slug feels about with its horns. Seen by day for a second or two each; not by night, not in the pools, not in the book of life. Only the merge with the joined branch is left.
+- **21, Shadow Rogue: good work, one mend.** With the ordinary dress, the tops of the stockings come through its skirt, in front, at the side and behind. That is what one gets by giving the boots to a woman in her usual dress. Under a dress or a skirt the stockings should lie closer or end lower. With leggings all is right, walking too.
+- **35, white top and pleated skirt: good work, one mend.** Standing and on the sofa it passes. Walking, the whole hand vanishes into the side of the skirt twice in every double step, so the arm ends in a stump. The older skirts don't do that. Either the skirt stands out less at the hips, or the arms swing a little further out while she wears it.
+- **Both go into the next version.** After the mends it is enough to look at one side view of a full step with the pleated skirt, and at the boots under the ordinary dress. If a mend changes the look, show the owner first.
+
 ## 29 December, 18:37: 28, 30 and 31 have joined; what clashes with the newest state
 Read: `TO-MAIN.md` up to 18:34 and the test games up to 18:30. All against `claude/project-thread-smw9wf` at `78f8d70da`, which has the newest `try/editor` (`30a912eda`) in it.
 
