@@ -40,8 +40,9 @@ Decided by us:
 - Where the names have no room (a narrow window with the Advisor open) the row shows pictures only.
 - The Political map's zoom buttons, and whose maps the Atlas has, stand over the row. So does the War room's button, at the left.
 - On a window up to 1720 pixels wide a page begins under the date, so that its × is free.
+- A country's card on the Political map ends over the zoom buttons.
 - With the menus open over a flight or a walk, a page begins under "Back to your ship". A press in the row shuts the Menu's list.
-- Each page keeps its own place, on that computer. A page moved down gets lower, so that all of it can still be read; some of its bar always stays on the screen. This holds in country games too. Not on a phone.
+- Each page keeps its own place, on that computer. The family tree, which is wider, has one of its own. A page moved down gets lower, so that all of it can still be read; some of its bar always stays on the screen. This holds in country games too. Not on a phone.
 
 ## What changed
 - `src/Game/GameUI/menu/`: `Menu.jsx` the button and its list, `clear.js` whether it applies (`useClear`, and the class `oh-clear` on the page), `offers.js` how the maps' switch, the phone, Search and the way out tell the menu what they have, `icons.jsx`, `menu.css` (also the windows and the Political map while it is clear).

@@ -44,8 +44,10 @@
 @media (min-width: 761px) {
   .oh-clear .oh-flat.oh-flat .oh-flat-top.oh-flat-top { gap: .5rem; left: calc(1.4rem + var(--beside, 0px) + env(safe-area-inset-left, 0px)); top: calc(.75rem + env(safe-area-inset-top, 0px)); }
   /* (Where the colours have no room beside it, they stand under it, and what it says of space under them.) */
-  .oh-clear .oh-flat .oh-flat-layers[data-place=below] { top: 2.7rem; }
-  .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) .oh-flat-where { margin-bottom: 2.5rem; }
+  .oh-clear .oh-flat .oh-flat-layers[data-place=below] { top: 3.3rem; }
+  .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) .oh-flat-where { margin-bottom: 3rem; }
+  .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) .oh-flat-where:has(p) { margin-bottom: 0; }
+  .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) .oh-flat-where:has(p) nav { margin-bottom: 3rem; }
   .oh-clear .oh-flat .oh-flat-where { background: none; border-radius: 0; padding: 0; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
   .oh-clear .oh-flat .oh-flat-where button, .oh-clear .oh-flat .oh-flat-where nav button:last-child { font-size: 1rem; min-height: 0; padding: .15rem 0; }
   .oh-clear .oh-flat .oh-flat-where nav button + button::before { margin: 0 .5rem; }
@@ -55,6 +57,9 @@
   /* (What the map does for space is one line, and all of it under the mouse.) */
   .oh-clear .oh-flat .oh-flat-top .oh-flat-space:not(:hover, :focus-visible) { white-space: nowrap; }
   .oh-clear .oh-flat.oh-flat .oh-flat-zoom { bottom: 4.3rem; gap: .2rem; left: auto; right: calc(1.4rem + var(--oh-right-drawer-safe-offset, 0px)); }
+  /* (A country's card ends over them, and over whose maps they are.) */
+  .oh-clear .oh-flat.oh-flat .oh-flat-card { max-height: calc(100vh - 4.6rem - 7.2rem); }
+  .oh-clear:has([data-atlas-credit]) .oh-flat.oh-flat .oh-flat-card { max-height: calc(100vh - 4.6rem - 8.8rem); }
   .oh-clear .oh-flat .oh-flat-zoom button { background: none; border: 0; border-radius: 7px; color: #f4f5f6; font-weight: 500; min-height: 2.15rem; min-width: 2.15rem; padding: 0 .55rem; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
   .oh-clear .oh-flat .oh-flat-zoom button:hover { background: #10141acc; }
 }
