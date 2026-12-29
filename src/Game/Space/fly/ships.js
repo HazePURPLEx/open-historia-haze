@@ -22,6 +22,8 @@ const BLUE = [0.45, 0.72, 1], WARM = [1, 0.55, 0.2];
 export const MAKE = {
   // A quick, narrow one, its wings swept forward, a gun at the end of each.
   kestrel: (the, bare = false) => {
+    // (Whole, it comes out of a file, found.js. Here are its hull for a design of his own, which wears his paint and other guns, and all of it for whoever draws a great many at once.)
+    if (!bare && the.found) { the.found("kestrel"); for (const side of [1, -1]) { the.engine(side * 0.3203, 0, 1.0078, 0.08, 0.85, BLUE, false); the.muzzle(side * 1.2156, -0.0906, -1.0391); } return { long: 2.5 }; }
     const body = the.add(hullOf([{ z: -1.5, w: 0.018, top: 0.014, low: -0.02, y: -0.03 }, { z: -1.15, w: 0.085, top: 0.045, low: -0.055, y: -0.02, side: 0.012 }, { z: -0.6, w: 0.16, top: 0.1, low: -0.1, side: 0.025 }, { z: 0, w: 0.21, top: 0.15, low: -0.12, side: 0.035 }, { z: 0.62, w: 0.2, top: 0.15, low: -0.11, side: 0.035 }, { z: 0.95, w: 0.12, top: 0.09, low: -0.07 }]), "grey");
     the.add(hullOf([{ z: -0.86, w: 0.03, top: 0.02, low: -0.05, flat: 0.4, y: 0.075 }, { z: -0.6, w: 0.082, top: 0.085, low: -0.05, flat: 0.45, y: 0.09 }, { z: -0.3, w: 0.088, top: 0.095, low: -0.05, flat: 0.45, y: 0.11 }, { z: 0.02, w: 0.05, top: 0.045, low: -0.05, flat: 0.5, y: 0.135 }]), "glass");
     the.add(hullOf([{ z: -0.01, w: 0.065, top: 0.06, low: -0.05, y: 0.135 }, { z: 0.25, w: 0.07, top: 0.055, low: -0.05, y: 0.14 }, { z: 0.8, w: 0.035, top: 0.03, low: -0.05, y: 0.13 }]), "pale");

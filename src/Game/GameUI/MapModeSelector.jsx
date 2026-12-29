@@ -189,13 +189,14 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   const legendShown = isDiplo && legendOpen;
   // A phone's bar has room for five beside search. Where there are two maps of the Earth, Find me stands above it with the streets.
   const apart = isMobile && flat;
-  const toSpace = () => openSpace({ ...(waits ? firstWaiting(getRuntimeValue("world")) : null), rise: flatSpot() || {} });
+  // (Asked for in space, it brings back the card he shut, wherever he is there.)
+  const toSpace = () => openSpace(inSpace ? {} : { ...(waits ? firstWaiting(getRuntimeValue("world")) : null), rise: flatSpot() || {} });
   // (With the one Menu button all of these are in its list, menu/Menu.jsx, and only the credit and the legend stand on the map.)
   useOffer("maps", clear ? [
     ["political", "Political", "map", isPolitical && !inSpace],
     ...(flat ? [["world", "Atlas", "compass", isWorld && !inSpace], ["globe", "Globe", "globe", isGlobe && !inSpace], ["net", "The Net", "net", isNet && !inSpace]] : [["diplomatic", "Diplomatic", "flag", isDiplo && !inSpace]]),
   ].map(([key, label, icon, on]) => ({ key, label, icon, on, count: 0, press: () => { shutSpace(); setMode(key); if (key === "diplomatic") setDiplomaticMapState({ legendOpen: true }); } })).concat(
-    player ? { key: "space", label: "Space", icon: "planet", on: inSpace, count: waits, press: () => { if (!inSpace) toSpace(); } } : [],
+    player ? { key: "space", label: "Space", icon: "planet", on: inSpace, count: waits, press: toSpace } : [],
     // (On another world Find me goes there on the map of space.)
     upOn || whereHeIs ? { key: "find", label: MAP_MODE_LABELS.findMe, icon: "find", on: false, count: 0, press: () => { if (upOn) openSpace({ place: upOn }); else { shutSpace(); flyToHim(); } } } : []) : undefined);
   // Find me: the map flies to where he is today (Map/LifeLayers.jsx).

@@ -1,11 +1,11 @@
 /*! Open Historia — ships he found, as they come out of their files © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The Orionis and the Raptor aren't made of plates here (ships.js): their shape, their paint with its wear, their glass and whoever sits behind it come out of files in
+// The Orionis, the Raptor and the Kestrel aren't made of plates here (ships.js): their shape, their paint with its wear, their glass and whoever sits behind it come out of files in
 // public/space-age/found-ships, made by scripts/space-age/ship-looks/bake.py. Of each: `<key>.bin`, `<key>-colour.webp`, `<key>-make.webp` (red: what shines, green: how rough, blue: how much of a
 // metal) and `<key>-face.webp` (red and green: which way it faces there, blue: how shut in it is). `foundReady(keys)` fetches them, and whoever has waited for that has the whole ship at once;
 // one made before then fills up as soon as they are there. One that was built anew plate by plate (`built`, scripts/space-age/ship-looks/build.py) is a .bin alone, without a picture to it.
 import * as THREE from "three";
 
-export const FOUND = Object.freeze(["orionis", "raptor"]), BUILT = Object.freeze(["orionis", "raptor"]);
+export const FOUND = Object.freeze(["orionis", "raptor", "kestrel"]), BUILT = Object.freeze(["orionis", "raptor", "kestrel"]);
 const FOLDER = `${import.meta.env?.BASE_URL || "/"}space-age/found-ships/`, had = new Map(), going = new Map();
 
 // { long, engines: [{ at, r, long }], muzzles, glow, parts: { hull, glass, rest } } out of the .bin, each part a shape. `hull` and `glass` lie on the pictures (`uv`); `rest`, and all of one that was built, has its own colour (`tone`) and what it is like (`stuff`: rough, metal, light, and of one that was built how open it lies there; `lamp`: how much of its own lamps falls on it).
@@ -59,11 +59,12 @@ const standing = (name, maps, glow) => {
   return m;
 };
 
+// (Its dark works are of metal, which shows only what is round it, and down here nothing says what that is: so most of it takes the light of the sky and of the ground as paint does, or its belly would be black.)
 const standingBuilt = (name) => {
   if (name === "glass") return standing(name); const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 });
   m.onBeforeCompile = (made) => {
     made.vertexShader = made.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tone; attribute vec4 stuff; varying vec3 tone_; varying vec4 stuff_;").replace("#include <begin_vertex>", "#include <begin_vertex>\ntone_ = tone; stuff_ = stuff;");
-    made.fragmentShader = made.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 tone_; varying vec4 stuff_;").replace("#include <color_fragment>", "diffuseColor.rgb = tone_ * mix(.4, 1., stuff_.w);").replace("#include <roughnessmap_fragment>", "float roughnessFactor = max(.2, stuff_.x);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = stuff_.y * .8;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += tone_ * tone_ * stuff_.z * 1.8;");
+    made.fragmentShader = made.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 tone_; varying vec4 stuff_;").replace("#include <color_fragment>", "diffuseColor.rgb = (tone_ * (1. + stuff_.y) + .07 * stuff_.y) * mix(.4, 1., stuff_.w);").replace("#include <roughnessmap_fragment>", "float roughnessFactor = max(.2, stuff_.x);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = stuff_.y * .25;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += tone_ * tone_ * stuff_.z * 1.8;");
   };
   return m;
 };
