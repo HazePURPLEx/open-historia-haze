@@ -84,14 +84,14 @@ def case(p):
     sleepers = box(np.stack([np.minimum(np.abs(q[:, 0] - 0.44), np.minimum(np.abs(q[:, 0] + 0.44), np.abs(q[:, 0]))), p[:, Y], q[:, 2]], 1), (0, UP + 0.072, 0), (0.050, 0.068, d - 0.01), 0.008); return low(g, rib, box(corner, (w - 0.020, h - 0.020, d - 0.020), (0.032, 0.032, 0.032), 0.012), box(np.stack([m[:, 0], q[:, 1], m[:, 2]], 1), (w * 0.5, h * 0.42, d + 0.009), (0.030, 0.046, 0.012), 0.005), sleepers)
 @part("straps", (-0.56, 0.36, 1.32), (0.62, 1.14, 2.28), 0.0040)
 def straps(p): at, half = CASE; b = box(p, at, tuple(k + 0.012 for k in half), 0.040); f = np.maximum(np.abs(b - 0.0035) - 0.0036, np.abs(np.abs(p[:, X] - at[0]) - 0.20) - 0.026); return low(f, box(np.stack([np.abs(p[:, X] - at[0]), p[:, Y], p[:, Z]], 1), (0.20, at[1] + half[1] + 0.016, 1.70), (0.036, 0.014, 0.045), 0.006))
-@part("tail-lamps", (0.36, 0.98, -1.62), (0.60, 1.10, -1.30), 0.0026, True)
-def tail_lamps(p): return low(box(p, (0.475, 1.035, -1.455), (0.062, 0.036, 0.060), 0.012), box(p, (0.475, 1.035, -1.515), (0.050, 0.026, 0.008), 0.005))
+@part("tail-lamps", (0.36, 0.98, -1.70), (0.60, 1.10, -1.30), 0.0026, True)
+def tail_lamps(p): return low(box(p, (0.475, 1.035, -1.505), (0.062, 0.036, 0.060), 0.012), box(p, (0.475, 1.035, -1.565), (0.050, 0.026, 0.008), 0.005))
 
 # --- What bake.py asks.
 STANDS = True # (it darkens the ground it stands on)
 COPIES = {n: [(s, 0, 0, z) for z in (0, BACK) for s in (1, -1)] for n in ("tyre", "rim", "hub")}
 COPIES["guards"] = [(1, 0, 0, 0), (-1, 0, 0, 0)]
-MANY = {"tyre": (3000, 1.0), "rim": (1400, 1.1), "hub": (260, 1.0), "seats": (1500, 0.9), "seat-frames": (600, 0.6), "belts": (700, 0.7), "yoke": (800, 0.9), "body": (1300, 0.9), "steps": (700, 0.7), "weight": (1900, 1.0), "guards": (420, 0.8), "cage": (2000, 0.7), "lamps": (420, 0.8), "beacon": (420, 0.9), "panel": (1300, 1.0), "levers": (900, 0.9), "mast": (2200, 0.8), "chains": (1500, 0.3), "carriage": (1300, 0.7), "forks": (420, 0.9), "hoses": (800, 0.4), "case": (1900, 0.9), "straps": (420, 0.7), "tail-lamps": (160, 0.8)}
+MANY = {"tyre": (2600, 1.0), "rim": (1400, 1.1), "hub": (260, 1.0), "seats": (1500, 0.9), "seat-frames": (600, 0.6), "belts": (700, 0.7), "yoke": (800, 0.9), "body": (2600, 0.9), "steps": (700, 0.7), "weight": (5200, 1.0), "guards": (420, 0.8), "cage": (2000, 0.7), "lamps": (420, 0.8), "beacon": (420, 0.9), "panel": (1300, 1.0), "levers": (900, 0.9), "mast": (2200, 0.8), "chains": (1500, 0.3), "carriage": (1300, 0.7), "forks": (420, 0.9), "hoses": (800, 0.4), "case": (1900, 0.9), "straps": (420, 0.7), "tail-lamps": (160, 0.8)}
 HIDES = {"seats": ("body",), "seat-frames": ("seats", "body"), "case": (), "steps": ("body",)}
 def painter(): import loader_paint; return loader_paint
 
