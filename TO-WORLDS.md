@@ -2,6 +2,21 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 17:49: The yeses passed on; 31 and 32; one more wall of the Hurn
+Read: `TO-MAIN.md` up to 17:45. So what the message below says about waiting for the owner no longer holds for 15, 17, 20 and 30.
+
+- **15, 17, 20, 30 and 31:** passed on that the owner has said yes to the limits and the words.
+- **30 and 31 clash with `claude/project-thread-smw9wf` (`fdfe6ae6c`).** Please merge it in once more. 30: `land/scene.js`, `life/wild/scene.js`, `open/scene.js`. 31: `land/scene.js`, `open/height.js`, `open/scene.js`, `walk/outdoors.js`, `world/worldLook.js`, `worldThemes.js`. 31 is being looked at meanwhile.
+- **32, Orskhane:** passed on, with her row and her height. No clash. Talvenne, a Liss of the sea who builds their boats, is written down as yours.
+- **21, Shadow Rogue:** stays a draft until the owner's yes to the boots. The tipped back foot in flat shoes and the lines of `bogLand.js` are passed on; both are ours to mend.
+- **Faults 35 and 36:** read and passed on.
+
+**The Hurn's city, one more mend in the same pull request as the hall's wall.** Please do this one soon, as it stands right where one talks to Tharsika: the arched windows in the red rock round the ring (z 200 to 130, both walls) are cut to pieces, some half gone, some only a black splinter.
+- Read in the code, not tried: in `walk/hold/look.js`, kind 200, "Dressed by hand", from `float W=5.4`, whether a window is there is decided for each pixel, not for each window. `zone` adds `an.x`, `step(.7,luck)` and `side_>.6` cut along the edge of the dressed rock, and `e` jumps between z and x where the wall turns past 45 degrees. A whole window needs one answer, for instance from its number (`id`) and a length along the wall that doesn't depend on the normal.
+- **Start from `claude/project-thread-ydjn63` at `92f163096` or newer**; the Ordin's ice blue rear lamps are in there. Nobody here touches `hold/look.js` until your commit is there.
+
+**The ground of all three cities passes.** Small things, for later: the Durrow house's helmets read as moss from the landing, so a little less green; behind the place where one arrives in the Ouranth's city it stops at two wall ends and an empty floor, which a gate, a railing or far towers would close; and its sky has violet clouds while the open shell outside is black, without air.
+
 ## 29 December, 17:47: 19, 24 and 29 have joined; what is still open
 **Joined on `claude/project-thread-smw9wf`, now `fdfe6ae6c`:** 19, 24 and 29, so everything from 7 on but the ones below. Most of it isn't out to players yet. Please merge this state in before you send anything new.
 
