@@ -12,7 +12,7 @@ A new version of a scenario that has locks here is taken only with its locks. Wh
 
 ## The four rules that always hold
 
-"Adults only.", "No family.", "No real people." and "A no is kept to." are the owner's to write, in the game, on Global rules. All four are one list in `src/runtime/rules/locks.js` (`ALWAYS`). While a place is empty, the page says "Not written yet" and nothing else, and the AI is told the usual words for that rule: empty, or deleted again, never means allowed. Once the owner has written one, its title and the owner's words are told instead. What is told now stands in the list of built-in rules, under Fate scenes, marked "Always on". The game's own checks of ages and family hold whatever the words say.
+"Adults only.", "No family.", "No real people." (over its box the page says "This effects all characters") and "A no is kept to." are the owner's to write, in the game, on Global rules. All four are one list in `src/runtime/rules/locks.js` (`ALWAYS`). While a place is empty, the page says "Not written yet" and nothing else, and the AI is told the owner's own sentence for it (the first two are in `src/runtime/bedroom.js`), and for the last one the title alone: empty, or deleted again, never means allowed. Once the owner has written one, the title and the owner's words are told. What is told now stands in the list of built-in rules, under Fate scenes, marked "Always on". The game's own checks of ages and family hold whatever the words say.
 
 ## What is kept and not sent yet
 

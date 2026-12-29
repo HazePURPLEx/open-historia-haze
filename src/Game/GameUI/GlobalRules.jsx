@@ -58,8 +58,8 @@ export default function GlobalRules({ admin, catalog, busy: pageBusy }) {
     {!asAdmin && admin && !admin.online && <p>Update checks are switched off on this computer, so newer global rules aren't fetched.</p>}
     <Wrong text={error} />
     <ul>
-      {ALWAYS.map(({ id, name, check }) => asAdmin && !now.always[id] ? <EmptyRule key={id} lead={lead} name={name} unsent={unsent("always", id)} busy={busy} onKeep={(said) => run(() => draftAlways(id, said))} />
-        : <RuleRow key={id} lead={lead} name={name} text="" usual="" words={now.always[id]} marks={!now.always[id] ? [] : check ? ["words", "check"] : ["words"]} busy={busy} can={may({ change: true, remove: true })} onChange={(said) => run(() => draftAlways(id, said || null))} notes={!now.always[id] ? <small>Not written yet</small> : unsent("always", id)} />)}
+      {ALWAYS.map(({ id, name, page = name, check }) => asAdmin && !now.always[id] ? <EmptyRule key={id} lead={lead} name={page} unsent={unsent("always", id)} busy={busy} onKeep={(said) => run(() => draftAlways(id, said))} />
+        : <RuleRow key={id} lead={lead} name={page} text="" usual="" words={now.always[id]} marks={!now.always[id] ? [] : check ? ["words", "check"] : ["words"]} busy={busy} can={may({ change: true, remove: true })} onChange={(said) => run(() => draftAlways(id, said || null))} notes={!now.always[id] ? <small>Not written yet</small> : unsent("always", id)} />)}
       {Object.entries(now.rules).map(([id, words]) => {
         const rule = known.get(id);
         // (A rule whose text in the game is another one now has another id: said, and never dropped in silence.)

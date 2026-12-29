@@ -36,23 +36,24 @@ export const withLock = (world, id, words) => {
 };
 
 // The four rules that always hold for anything romantic or sexual.
-//   name    stands in front of the admin's words
-//   usual   what the AI is told while the admin has written nothing: an empty rule never means allowed
+//   name    what the AI is told: alone while the place is empty, with the admin's words behind it once there are any
+//   page    what stands over the box on the page, where that isn't the name
+//   usual   the owner's own sentence, told while the place is empty (the first two are in bedroom.js)
 //   check   the game checks this one itself too, whatever the words say
 const [HEADING, ADULTS, FAMILY] = ADULTS_ONLY.split("\n").map((line) => line.replace(/^\d\. /, ""));
 export const ALWAYS = Object.freeze([
   { id: "adults", name: "Adults only.", usual: ADULTS, check: true },
   { id: "family", name: "No family.", usual: FAMILY, check: true },
-  { id: "people", name: "No real people.", usual: "Never a real person, under their own name or another." },
-  { id: "no", name: "A no is kept to.", usual: "A no is kept to. Either of them can say no or stop at any time, and no power, drink, drug or order overrides it." },
+  { id: "people", name: "No real people.", page: "This effects all characters", usual: "No real people. This effects all characters" },
+  { id: "no", name: "A no is kept to." },
 ]);
-// What the AI is told for each: the admin's words if there are any, else the usual ones.
-export const alwaysTold = (now = globalRules()) => ALWAYS.map(({ id, name, usual }) => (now.always[id] ? `${name} ${now.always[id]}` : usual));
+// What the AI is told for each. None of the four is ever left out.
+export const alwaysTold = (now = globalRules()) => ALWAYS.map(({ id, name, usual }) => (now.always[id] ? `${name} ${now.always[id]}` : usual ?? name));
 export const alwaysBlock = (now = globalRules()) => [HEADING, ...alwaysTold(now).map((words, i) => `${i + 1}. ${words}`)].join("\n");
 // One of the four as the list of built-in rules has it ("3. …"), in the words the AI is told now.
 export const alwaysAsTold = (text, now = globalRules()) => alwaysBlock(now).split("\n")[/^([1-4])\. /.exec(text)?.[1]] ?? text;
-// A time skip's line for a night together (skipNights.js) has the first two in it already, so the other two are put behind it.
-export const withLastTwo = (text, now = globalRules()) => (text ? [text, ...alwaysTold(now).slice(2)].join(" ") : text);
+// A time skip's line for a night together (skipNights.js) has the first two in it already, so the other two are put under it.
+export const withLastTwo = (text, now = globalRules()) => (text ? [text, ...alwaysTold(now).slice(2)].join("\n") : text);
 
 // The global rules as this computer has them: { number, date, rules, added: [{ id, words }], always: { adults, family, people, no } }.
 export const readGlobalRules = (body) => {
