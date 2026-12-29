@@ -5,14 +5,15 @@ import earcut from "earcut";
 import { hash } from "../ground/land.js";
 import { areaOf, middleOf, offNet } from "./pieces.js";
 
-// What stuff.js calls a wall with windows, a front of glass, and paint; and what look.js adds: a lead roof, slates, a wall without windows, blocks of stone, paving, a road on a bridge and a railway on one.
-export const MADE = Object.freeze({ glass: 3, wall: 4, paint: 14, lead: 200, slate: 201, plain: 202, stone: 203, paved: 204, road: 205, rails: 206 });
+// What stuff.js calls a wall with windows, a front of glass, and paint; and what look.js adds: a lead roof, slates, a wall without windows, blocks of stone, paving, a road on a bridge and a railway on one, and the leaves of trees far off.
+export const MADE = Object.freeze({ glass: 3, wall: 4, paint: 14, lead: 200, slate: 201, plain: 202, stone: 203, paved: 204, road: 205, rails: 206, leaf: 207 });
 /** How wide a window's part of a wall is and how high a floor, over the ground floor: walk/stuff.js and walk/plan.js have the same. */
 export const BAY = 3.1, FLOOR = 3.4, FIRST = 4.6;
 const DEEP = 2.5; // (So far into the ground every wall goes, so that none hangs over a slope.)
 
 const lin = (hex) => { const n = parseInt(hex.slice(1), 16); return [n >> 16, (n >> 8) & 255, n & 255].map((v) => { const s = v / 255; return 255 * (s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4); }); };
 const BRICK = ["#a8906a", "#9a8262", "#b09a78", "#93593f", "#84503c", "#a26a4c", "#8d7a62"].map(lin), PALE = ["#e4dccb", "#d9cfba", "#e9e3d6"].map(lin), STONE = ["#cbc2ae", "#bfb59f", "#d2cab8", "#b5ab97", "#a99e8a"].map(lin), GREY = ["#a8a59c", "#96948d", "#8b8f92"].map(lin), GLASS = ["#5d6f7c", "#6d7d86", "#4d5e6a", "#7c878b"].map(lin), SLATE = ["#5b626b", "#4e545c", "#666a6e", "#6d5a4e"].map(lin), LEAD = ["#8b8a86", "#726f6a", "#9d978c", "#7e776d", "#b0a898", "#5d5b58", "#8f7f6d"].map(lin);
+const LEAF = [16, 24, 7];
 const NAMED = { white: "#e8e6e0", grey: "#8c8c8a", gray: "#8c8c8a", black: "#2c2c2e", silver: "#b4b8ba", brown: "#7a5a42", red: "#9a4a3a", beige: "#d8cbb0", yellow: "#cdb679", maroon: "#6e3530", green: "#6d7f66", blue: "#5d7690", orange: "#b87a4c", lightbrown: "#b59a78", light_brown: "#b59a78", cream: "#eadfc6", "yellow-brown": "#b3965f", darkbrown: "#6b4f3a", dark_brown: "#6b4f3a", lightblue: "#a9bcc8", lightgrey: "#c2c1bc", lightgray: "#c2c1bc", light_grey: "#c2c1bc", darkgrey: "#5e6062", dark_grey: "#5e6062", tan: "#c0a57e", pink: "#d3aaa0", peach: "#dcb394" };
 const from = (list, r) => list[Math.floor(r * 0.9999 * list.length)], mixed = (a, b, k) => a.map((v, n) => v + (b[n] - v) * k), shade = (c, k) => c.map((v) => Math.min(255, v * k));
 /** A colour from the map as walls have it: duller than somebody drew it, or null where it says nothing. */
@@ -23,6 +24,8 @@ export const madeOf = ({ high, low, colour, rings }) => {
   const [mx, mz] = middleOf(rings[0]), area = Math.abs(areaOf(rings[0])), id = Math.round(mx * 3 + mz * 7), r1 = hash(id, 1, 5), r2 = hash(id, 2, 5), r3 = hash(id, 3, 5), tall = high - low, slim = tall < 2.6 || area < 14; let kind = MADE.wall, c;
   if (high > 48 && low < 5 && r1 > 0.22 && !colour) { kind = MADE.glass; c = from(GLASS, r2); } else if (area > 900 && r1 < 0.45 && high > 16) { c = r2 < 0.25 ? from(GREY, r1 * 2) : from(STONE, r1 / 0.45); if (r2 > 0.72) { kind = MADE.glass; c = from(GLASS, r3); } } else c = r1 < 0.5 ? from(BRICK, r2) : r1 < 0.86 ? from(STONE, r2) : from(PALE, r2);
   if (colour) { const own = ownColour(colour); if (own) { c = own; if (kind === MADE.glass && high < 48) kind = MADE.wall; } } if (slim) kind = MADE.paint;
+  // (Pale stone in full sun would be white in the picture: the paler, the more it is held back.)
+  const pale = (c[0] * 0.35 + c[1] * 0.5 + c[2] * 0.15) / 255; if (kind !== MADE.glass) c = shade(c, 0.92 - 0.55 * pale);
   return { kind, colour: shade(c, 0.86 + 0.24 * r3), lead: shade(from(LEAD, hash(id, 4, 5)), 0.42 + 0.55 * r1), slate: shade(from(SLATE, r3), 0.8 + 0.4 * r1), slim, luck: Math.floor(r3 * 2000) / 4096, r: [r1, r2, r3], id, area, middle: [mx, mz] };
 };
 
@@ -95,11 +98,13 @@ export const within = (ring, x, z) => { let is = false; for (let a = 0, b = ring
 /** For the houses further off: corners that hardly show are left out. */
 const plainer = (ring, by) => { const keep = []; for (let n = 0; n < ring.length; n += 2) { const m = keep.length, x = ring[n], z = ring[n + 1]; if (m && Math.hypot(x - keep[m - 2], z - keep[m - 1]) < by) continue; keep.push(x, z); } if (keep.length < 6) return ring; const out = []; for (let n = 0, many = keep.length / 2; n < many; n += 1) { const a = (n + many - 1) % many, c = (n + 1) % many, x = keep[c * 2] - keep[a * 2], z = keep[c * 2 + 1] - keep[a * 2 + 1], off = Math.abs((keep[n * 2] - keep[a * 2]) * z - (keep[n * 2 + 1] - keep[a * 2 + 1]) * x) / (Math.hypot(x, z) || 1); if (off > 0.4) out.push(keep[n * 2], keep[n * 2 + 1]); } return out.length >= 6 ? Float32Array.from(out) : ring; };
 /** The houses of a piece: { shape, plans }. `ground(x, z)`: how high the ground lies at a spot of it. `plans`: the outlines he can't walk through: { rings (every outline after the other), starts, tops, feet }. */
-export const housesOf = (piece, { i, j, wide, radius, full, ground }) => {
+export const housesOf = (piece, { i, j, wide, radius, full, ground, trees = null }) => {
   const b = lot(), rings = [], starts = [0], tops = [], feet = [];
   for (const one of piece.houses) {
     const [ring] = one.rings, step = Math.max(2, Math.floor(ring.length / 16) * 2); let foot = Infinity; for (let n = 0; n < ring.length; n += step) foot = Math.min(foot, ground(ring[n], ring[n + 1])); if (!Number.isFinite(foot)) continue;
     if (full) { house(b, one, foot, true); for (const v of ring) rings.push(v); starts.push(rings.length / 2); tops.push(foot + one.high); feet.push(foot + one.low); } else { const area = Math.abs(areaOf(ring)); if (area < 25 || (area < 60 && one.low > 3)) continue; house(b, { ...one, rings: [plainer(ring, 2.5)] }, foot, false); }
   }
+  // (From far off a tree is a green shape with eight sides, and one stands for two.)
+  if (trees) for (let n = 0; n < trees.length; n += 10) { const [x, z, y, r, id] = trees.subarray(n, n + 5), w = r * 1.2, c = shade(LEAF, 0.7 + 0.6 * hash(id, 3, 48)), at = [[x + w, z], [x, z + w], [x - w, z], [x, z - w]], high = y + r * 3.1, mid = y + r * 1.7, low = y + r * 0.5; for (let k = 0; k < 4; k += 1) { const [px, pz] = at[k], [qx, qz] = at[(k + 1) % 4]; for (const [tip, up] of [[high, 0.75], [low, -0.4]]) { const nx = (px + qx) / 2 - x, nz = (pz + qz) / 2 - z, l = Math.hypot(nx, nz) || 1, id_ = [[px, mid, pz], [qx, mid, qz], [x, tip, z]].map((o) => b.point(...o, (nx / l) * 0.6, up, (nz / l) * 0.6, c, MADE.leaf, 0, 0, 0)); if (up > 0) b.three(id_[0], id_[2], id_[1]); else b.three(id_[0], id_[1], id_[2]); } } }
   return { shape: b.done(i, j, wide, radius), plans: full ? { rings: Float32Array.from(rings), starts: Uint32Array.from(starts), tops: Float32Array.from(tops), feet: Float32Array.from(feet) } : null };
 };

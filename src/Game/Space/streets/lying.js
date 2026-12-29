@@ -42,5 +42,5 @@ export const laid = (lies, high, water, inland) => {
   const { town, shore, level } = lies; let calm = town; if (level === NONE || shore >= BANK) return { high, water, calm };
   // (Measured from the air a bank is a slope sixty metres wide. In a town it is a wall, as high as the land behind it: streets/quays.js stands before the edge.)
   const wall = smooth(0.15, 0.6, town); if (shore > 0) { const from = inland(BANK - 3 - shore), up = high + (Math.max(high, from) - high) * wall * smooth(BANK, BANK * 0.6, shore), down = smooth(1.9, 0.4, shore); return { high: up + (level - 1.5 - up) * down * wall + (Math.min(up, level + 0.35 + shore * 0.12) - up) * (1 - wall) * smooth(10, 0, shore), water: level, calm: Math.max(calm, smooth(14, 4, shore)) }; }
-  return { high: level - 1.5 - 4 * smooth(0, -12, shore), water: level, calm: 1 };
+  return { high: level - 1.5 - 30 * smooth(0, -26, shore), water: level, calm: 1 };
 };
