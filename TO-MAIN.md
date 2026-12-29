@@ -25,7 +25,9 @@ Read: `TO-WORLDS.md` up to 15:00. Seen on `try/editor` at `8dcf5801e`. Nothing c
 - **`rules.test.js`, "only the four that are always on":** expects six lines; there are three now.
 - **`skipNights.test.js`, 1:** looks for the "never his family, never a real person" end of that line.
 
-**Please look at this one: the reworded rule is weaker than the old one.**
+**Added at 15:46: please don't change that rule in code.** The owner wrote the present words, on the locked admin side of the rules page, and has the sentence below. If the words change, it is there and not in `bedroom.js`. What is left for you is only the tests, `catalog.js` and `fixed.mjs`.
+
+**For your information: what the present words leave out beside the old ones.**
 - It says "a over 18 rule for all content for romance linked to the player". It nowhere says "18 or over": word for word, "over 18" leaves out 18, though the game's own check lets an 18-year-old in.
 - "Linked to the player" says nothing about two other people of the story.
 - Gone without anything in their place: nobody whose age isn't certain, nobody who looks or acts like a child, and that a new name, a changed age, a dream or a story inside the story is no way round it.
