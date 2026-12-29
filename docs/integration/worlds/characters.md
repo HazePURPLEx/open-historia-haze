@@ -13,6 +13,16 @@ The near file is twice as many triangles as the others there (they have about 45
 
 Made for her, since a bust has none of it: everything below her waist and elbows, and all that moves in her face. Speech is made up, not fitted to words.
 
+## Where it stands (29 December 2026, 14:45)
+- **Ysrene:** the owner has approved everything but her **hands, which are not approved**. No pull request before that.
+  - Done: fingers no longer bend backwards. Still wrong: the back of the hand is a smooth mitt, each finger folds at one joint, the thumb hangs flat, the nails are square blocks.
+  - What was found: our body's own hand, untouched, looks more natural than the posed one, so the pose spoils a part of it. The hand itself has only about 1,200 triangles and no knuckles or tendons. The free WebXR hand is no better (no nails, no knuckles).
+  - Next: refine our hand (smoother, slimmer, with knuckles, tendons and nails drawn into its relief), a soft curl over all three joints with more towards the little finger, the thumb turned in; compare it with a real relaxed hand, then show it from six sides and from talking distance.
+- **The horned woman** (head only) waits for good hands. Her people: Hurn. Job by the list's gaps: a singer of deeds. No name chosen yet. She needs a neck, a body and an outfit that goes with her crown.
+- **After her:** the elf warrior, the pearl-crowned alien, the old blue woman.
+
+Traps: the finger bends turn about "along x palm", with the palm pointing towards the body on both sides; drawing five views of a six million triangle model at once runs out of memory, so one at a time.
+
 ## How a bust is made whole
 Python needs `bpy numpy scipy opencv-python-headless xatlas embreex fast_simplification`. All of it is in `scripts/space-age/characters/`, with one JSON for each person (`ysrene.json`) that holds what has to be read off her pictures by eye: where lips and eyelids run, the joints, how she stands and walks, and her colours.
 
