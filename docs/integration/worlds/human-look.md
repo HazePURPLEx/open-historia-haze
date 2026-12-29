@@ -17,6 +17,12 @@ Branches: `worlds/human-rooms` (the rooms, pull request 29), `worlds/human-finer
 1. Hills behind cities that don't all show the same stripes: drawn on the test page, NOT agreed yet (shown to the owner 29 December). `ground/soils.js` says how each world's rock is built (`hills`: `buried`, `buttes`, `shelves`, `leaning`, `upended`, `massif`; round other stars picked by the world's own name), `walk/groundLook.js` draws it (`beds`, `worn`). A soil without `hills` looks exactly as before: compared pixel by pixel on the coral, living light, lost works and hot spring worlds. The open ground outside a city uses the same look and still has to be looked at. Then: notice, built game, pull request.
 2. In the built game the new ground, the throne in the hall and the command room were seen (colonies on the Moon; in a grown one the player arrives on the square before that house). The barrier, the mast, the first camp and the jump drive were seen on the test pages.
 3. Not tried for any of these: a real graphics card; the phone; the Windows program.
+- **Hills behind cities, each world with its own rock: approved on 29 December and built in** (branch `worlds/human-hills`). `ground/soils.js` says how the rock is built (`hills`: `buried` without air, `buttes` on Mars, `shelves`, `leaning`, `upended`, `massif`; round other stars picked by the world's own name) and `walk/groundLook.js` draws it (`beds`, `worn`). The shape of the hills is as before. A soil without `hills` looks exactly as before: compared point by point on the coral, living light, lost works and hot spring worlds. The open ground outside a city has it too. Trap: whatever is asked by the way a slope faces must change only where it isn't seen, or dotted lines show on cliffs (`runs`).
+
+## Next
+1. The command room of the government, with the owner's data centre as a guide only. A picture first.
+3. In the built game only the new ground was seen (a colony on the Moon). The hall, the barrier, the mast, the first camp and the jump drive were seen on the test pages.
+4. Not tried for any of these: a real graphics card; the phone; the Windows program.
 
 ## To make the suit again
 `node scripts/space-age/suits/body.mjs /tmp/w`, then `python3 suit.py /tmp/w/him.json /tmp/w/p`, then `python3 bake.py /tmp/w/him.json /tmp/w/p <whole path>/public/space-age/suits/suit.glb 2048`. About three minutes in all. For a vehicle: `runabout.py` in place of `suit.py`, and `python3 ../suits/bake.py - <folder of shapes> <out.glb> 2048 runabout.py`.
