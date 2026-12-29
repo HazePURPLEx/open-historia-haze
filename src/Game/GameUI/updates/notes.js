@@ -129,6 +129,13 @@ const NEW_UPDATES = [
         "Give it air and life, and grass grows between the blades.",
       ],
     }, {
+      title: "A giant like old copper",
+      items: [
+        "The fourth world of Kapteyn's Star, one of the oldest stars near the Sun, is a giant in green, mint and brown, like copper that has stood in the rain for ages.",
+        "Its bands drift past each other and its storms turn. Look at it on the map or fly up to it in your ship.",
+        "Its moon has colours to match. Land there, and the giant stands over you.",
+      ],
+    }, {
       title: "Better skies on other worlds",
       items: [
         "Two stars that touch no longer have a white disc behind them when you fly near their worlds.",
@@ -136,6 +143,8 @@ const NEW_UPDATES = [
         "They used to turn into a plain round sun on the way to the ground.",
         "The clouds you fly through look like real ones, with flat feet, piled tops and dark sides. They were smooth lumps before.",
         "The lightning on the thunder world of Barnard's Star is thin and sharp everywhere, without white blots.",
+        "Only the thunder worlds wear lightning in the sky now. Seen from the ground, quiet worlds could have it too.",
+        "Set down by night on a world with air and the stars really light the land round you now. An earlier update promised that, and it didn't work.",
       ],
       button: "To the stars",
     }],
@@ -152,6 +161,11 @@ const NEW_UPDATES = [
         "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
         "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
         "Size, speed and guns are as before.",
+      ],
+    }, {
+      title: "Ears to mix in the Editor",
+      items: [
+        "Ears can be mixed too: a head can now have another's ears, as it can their eyes, nose, mouth and jaw. A face you mix also keeps the real ears of the head you began with.",
       ],
     }, {
       title: "Vehicles on other worlds",
