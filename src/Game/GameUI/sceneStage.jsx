@@ -22,19 +22,20 @@ import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { PAST_THE_ROOM, wearIn, wideView } from "../../runtime/smallScenes.js";
 
 const VEIL = 320;
-export const SceneStage = ({ move = null, shown = true, him = null, her = null, others = [], place = "living" }) => {
+export const SceneStage = ({ move = null, shown = true, him = null, her = null, others = [], place = "living", dark = false }) => {
   const box = React.useRef(null), player = React.useRef(null), last = React.useRef("");
   const [state, setState] = React.useState("loading"), [there, setThere] = React.useState(false);
   React.useEffect(() => {
     let gone = false; const shut = sceneOpened();
     (async () => {
       try {
-        const [{ openPlayer }] = await Promise.all([import("../../SceneMaker/js/player.js"), roomsReady()]); if (gone) return;
+        const [{ openPlayer }] = await Promise.all([import("../../SceneMaker/js/player.js"), roomsReady(null, { dark })]); if (gone) return;
         const made = await openPlayer(box.current, { base: BASE, still: reduceMotionEnabled() }); if (gone) { made?.dispose(); return; }
         player.current = made; setState("ready");
       } catch (error) { console.warn("The scene's picture can't be shown here.", error); if (!gone) setState("none"); }
     })();
     return () => { gone = true; player.current?.dispose(); player.current = null; shut(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `dark` is as it was when the picture was opened
   }, []);
   const people = JSON.stringify([him, her, others]);
   React.useEffect(() => {

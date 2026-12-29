@@ -62,7 +62,7 @@ export function Evening({ name, role = "", drawn = "her", at: from = "bar", plac
   const home = () => { (onHome || onClose)(); askForScene({ with: [name, ...along], place: "", plan, ...(form ? { form } : {}) }); };
   const where = { home: "Your home", bar: "The bar", park: "The park", mess: "The mess" }[at];
   return createPortal(<section className="oh-evening" data-walk={room ? undefined : ""} role="dialog" aria-modal="true" aria-label={`Evening with ${name}`}>
-    {room && may.ok && <SceneStage key={room.place} move={move} shown={!real} place={room.place} />}
+    {room && may.ok && <SceneStage dark key={room.place} move={move} shown={!real} place={room.place} />}
     {!may.ok ? <div className="oh-evening-no"><h2 data-no-translate="">{name}</h2>
       {may.away ? <HeIsAway date={date} who={name} round={round} player={player} /> : may.needsAge.length ? <Age {...{ name, date, round, player }} /> : <p>{may.problem}</p>}
       <button type="button" onClick={onClose}>Close</button></div>

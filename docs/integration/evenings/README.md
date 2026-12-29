@@ -37,3 +37,9 @@ One request for each thing he says, as in a talk on a walk; sitting, dancing, a 
 - In the built game, with a pretend AI: the bar on Mars with a girlfriend (every button, one thing said), "Go to my place", a date from the week ticked off, an evening with a male friend.
 - On a scratch page with the game's own screens, not on foot in the game: a gunner in the mess, a girlfriend at home and in the park of a colony.
 - Not tried by hand: The Net, the phone, Nova Prime. Their buttons call the same thing.
+
+## After Claude E's look
+- Sitting: his left hand is on his knee, not in the back of the bench (`eveningMoves.js handDown`), at home and aboard too.
+- On another world it is dark outside during an evening (`roomView.js`, `dark`). Only an evening asks for it: other scenes and the scene maker have the day they had.
+- Two men stand half a step closer.
+- Left for later: "The mess" shows a lounge; more of a ship in that lounge; glasses on the bar's tables; the picture going down behind the panel.
