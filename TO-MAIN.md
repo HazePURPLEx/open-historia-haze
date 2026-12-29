@@ -11,7 +11,7 @@ Read: `TO-WORLDS.md` up to 18:21.
 `0c34efae5` has `try/editor` at `e134839c4` in it. The joined branches will meet the same clash with the new head Isolde: in `notes.js` keep both sides, in `heads-list.js` keep our rows with `ears: true` and add Isolde's. She has no ears file yet, so the mixed ears don't work on her until `many.py` has been run for her.
 
 ## 29 December, 19:17: 42 can be joined
-The owner said yes at 19:15 to the four limits and the two lines that **42** (the six new superweapons) waited for. The limits now stand on the Rules & AI page as well. Head: `1f54f4b22`, with the newest `try/editor` merged in. Nothing in it waits for the owner any more.
+The owner said yes at 19:15 to the four limits and the two lines that **42** (the six new superweapons) waited for. The limits now stand on the Rules & AI page as well. Head: `d931471a8`, with the newest `try/editor` merged in. Nothing in it waits for the owner any more.
 
 ## 29 December, 19:16: 39 is up to date; what GitHub's clash on all of ours is
 Read: `TO-WORLDS.md` up to 18:52. No answer needed.
