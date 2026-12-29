@@ -679,6 +679,50 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // The Storm Crown, the Hush, the Scythe, the Knell, the Grasp and the Maw (docs/integration/worlds/superweapon-looks.md).
+  {
+    id: "2026-12-six-superweapons",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "sixWeapons",
+      title: "Six new superweapons",
+      lead: "Six more weapons as large as a country to build at your stars. None is ever used up. These three are for the wars you want to end.",
+      sections: [
+        { heading: "The Storm Crown", icon: "rain", picture: "storm", items: [
+          "Hang it over a country on the Earth that is at war. It winds up a storm there and counts for 500,000 soldiers against it.",
+          "Over a country that fights a movement with no land of its own, it ends that war for it the same day. The Falling Legion does this too now.",
+        ] },
+        { heading: "The Hush", icon: "moon", picture: "hush", items: [
+          "It puts out every light and engine under it. The army of the country it hangs over can't fight while it is there.",
+          "Send it to a star where pirates live and they can't raid.",
+        ] },
+        { heading: "The Scythe", icon: "flame", picture: "scythe", items: [
+          "It burns a trench through a planet's ground and empties three regions that lie side by side. It can't be used on the Earth.",
+          "Everybody gets out first, and you can settle there again.",
+        ] },
+      ],
+    }, {
+      theme: "sixWeapons",
+      title: "For worlds and their moons",
+      lead: "Build them under Superweapons in Space. What each one costs and does is on the Rules & AI page, where you can change it.",
+      sections: [
+        { heading: "The Knell", icon: "note", picture: "knell", items: [
+          "It shakes a planet until everything on its ground falls. The planet stays as green as it was.",
+          "Stations above it aren't touched.",
+        ] },
+        { heading: "The Grasp", icon: "moon", picture: "grasp", items: [
+          "A hand that closes round a moon and carries it off, for as much metal as all your colonies use in 25 years.",
+          "Or it drops the moon on its planet, which is dead rock again.",
+        ] },
+        { heading: "The Maw", icon: "ship", picture: "maw", items: [
+          "It eats a planet's moons, a field of asteroids, or the pirates who live at its star. Each can be eaten once.",
+          "Each meal gives you 50 Cruisers.",
+        ] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // The Rookery, the Long Winter, the Mirror Shore and the Errant Moon with new bodies (docs/integration/space-weapons/README.md).
   {
     id: "2027-01-superweapons-anew",
