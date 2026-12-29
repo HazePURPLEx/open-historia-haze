@@ -35,7 +35,7 @@ for s, sg in (("L", 1), ("R", -1)) if "bones" not in u else ():   # (gown.py bri
     clav = soft(x, 0.05, 0.13) * wear * (V[:, 2] > 1.36) * (1 - v) * 0.8 * soft(V[:, 2], 1.36, 1.44); elbow = soft(-V[:, 2], -1.268, -1.205); W = W * (1 - v - clav)[:, None]; W[:, at[f"clav{s}"]] += clav; W[:, at[f"arm{s}"]] += v * (1 - elbow); W[:, at[f"fore{s}"]] += v * elbow
 # The head, and hair that hangs from it: in front it lies on the chest, behind it swings.
 P = V; skin = np.zeros(n, bool); skin[T[lab == 0]] = True; skin[n0:] = True; h1 = one(n, "head"); up_ = (P[:, 2] > 1.625) | ((P[:, 1] < -0.045) & (P[:, 2] > 1.583) & skin) | (np.arange(n) >= n0); k = (up_ & ~hair).astype(float)
-if it.get("jaw"): up, y0, z0, z1 = it["jaw"]; k = np.where(np.arange(n) >= n0, 1.0, np.where(skin, soft(P[:, 2] - up * (P[:, 1] + y0), z0, z1), (P[:, 2] > 1.56).astype(float))) * ~hair   # (a bare neck: from the jaw down it lets go of the head little by little)
+if it.get("jaw"): rise, y0, z0, z1 = it["jaw"]; k = np.where(np.arange(n) >= n0, 1.0, np.where(skin, soft(P[:, 2] - rise * (P[:, 1] + y0), z0, z1), (P[:, 2] > 1.56).astype(float))) * ~hair   # (a bare neck: from the jaw down it lets go of the head little by little)
 W = W * (1 - k)[:, None] + h1 * k[:, None]
 back = soft(P[:, 1], 0.005, 0.055); H = np.zeros((n, len(names))); zs = np.array([J[f"hair{i}"][2] for i in range(1, len(hairs) + 1)]); mid = (zs[:-1] + zs[1:]) / 2; line = np.r_[1.70, mid]; pos = np.interp(-P[:, 2], -line, np.arange(len(line))); lo = np.floor(pos).astype(int); fr = pos - lo; chain = ["head"] + [f"hair{i}" for i in range(1, len(hairs))]
 for i, b in enumerate(chain): H[:, at[b]] += (lo == i) * (1 - fr) + (lo + 1 == i) * fr
