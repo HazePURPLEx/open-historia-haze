@@ -8,19 +8,19 @@ import { WIDE } from "./solid.js";
 const SIDE = 8; // (Squares are worked out in blocks of so many to a side.)
 /** One kind of thing. `cell`: how wide a square is; `reach`: how far off it is still there; `make(x, z, i, j)`: what stands in the square, whose place in it is x, z, or null. */
 export const createField = ({ cell, reach, make, seed = 0 }) => {
-  const blocks = new Map(), wide = cell * SIDE, keyOf = (a, b) => `${a}/${b}`, close = (a, b, x, z) => Math.hypot(Math.max(a * wide - x, 0, x - (a + 1) * wide), Math.max(b * wide - z, 0, z - (b + 1) * wide));
+  let whole = 0; const blocks = new Map(), wide = cell * SIDE, keyOf = (a, b) => `${a}/${b}`, close = (a, b, x, z) => Math.hypot(Math.max(a * wide - x, 0, x - (a + 1) * wide), Math.max(b * wide - z, 0, z - (b + 1) * wide));
   const fill = (a, b) => { const rows = []; for (let j = b * SIDE; j < (b + 1) * SIDE; j += 1) for (let i = a * SIDE; i < (a + 1) * SIDE; i += 1) { const one = make((i + 0.1 + 0.8 * hash(i, j, seed + 1)) * cell, (j + 0.1 + 0.8 * hash(i, j, seed + 2)) * cell, i, j); if (one) rows.push(one); } return rows; };
   return {
     /** Works out what is missing round x, z, the nearest first, until `until` (by `clock`). Says whether nothing is missing any more. */
     work(x, z, until = Infinity, clock = () => 0) {
       const a0 = Math.floor((x - reach) / wide), a1 = Math.floor((x + reach) / wide), b0 = Math.floor((z - reach) / wide), b1 = Math.floor((z + reach) / wide), missing = [];
       for (let b = b0; b <= b1; b += 1) for (let a = a0; a <= a1; a += 1) { const far = close(a, b, x, z); if (far < reach && !blocks.has(keyOf(a, b))) missing.push([far, a, b]); }
-      if (missing.length) missing.sort((p, q) => p[0] - q[0]); for (const [, a, b] of missing) { if (clock() >= until) return false; blocks.set(keyOf(a, b), { a, b, rows: fill(a, b) }); }
-      for (const [key, { a, b }] of blocks) if (close(a, b, x, z) > reach * 1.5 + wide) blocks.delete(key); return true;
+      if (missing.length) missing.sort((p, q) => p[0] - q[0]); for (const [far, a, b] of missing) { if (clock() >= until) { whole = far; return false; } blocks.set(keyOf(a, b), { a, b, rows: fill(a, b) }); }
+      for (const [key, { a, b }] of blocks) if (close(a, b, x, z) > reach * 1.5 + wide) blocks.delete(key); whole = reach; return true;
     },
     /** What stands within `far` of x, z. */
     round(x, z, far = reach) { const out = []; for (const { a, b, rows } of blocks.values()) if (close(a, b, x, z) < far) for (const one of rows) if (Math.hypot(one.x - x, one.z - z) < far) out.push(one); return out; },
-    get size() { return blocks.size; },
+    get size() { return blocks.size; }, /** How far off everything is worked out by now, as of the last time. */ get whole() { return whole; },
   };
 };
 
