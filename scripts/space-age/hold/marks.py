@@ -1,8 +1,9 @@
-# Open Historia: makes the two pictures that what the Hurn build is worked with. (c) 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE).
-# Both are grown here out of numbers, nothing is taken from anywhere, and both repeat without a seam. Read by src/Game/Space/walk/hold/marks.js.
+# Open Historia: makes the pictures that what the Hurn build is worked with. (c) 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE).
+# All are grown here out of numbers, nothing is taken from anywhere, and the first two repeat without a seam. Read by src/Game/Space/walk/hold/marks.js.
 #   python3 scripts/space-age/hold/marks.py
 # relief.webp: cast iron as on their armour, strands that run together, part and close round knots. Red and green: which way it leans; blue: how high.
 # cracks.webp: red: how near the next wide crack is (1 in it); green: the same for fine ones; blue: where slag lies thick.
+import math
 import os
 import numpy as np
 from PIL import Image
@@ -58,3 +59,26 @@ w = cells(5, 0.10, 3); shut = noise(48); wide = np.clip(1 - w / (0.10 + 0.55 * n
 f = cells(17, 0.035, 4); shut = noise(40); fine = np.clip(1 - f / (0.06 + 0.6 * np.clip(shut - 0.35, 0, 1)), 0, 1)
 save = lambda name, rows: Image.fromarray(np.uint8(np.clip(np.stack(rows, -1), 0, 1) * 255 + 0.5)).save(os.path.join(OUT, name), quality=88, method=6)
 save("relief.webp", [lean[..., 0], lean[..., 1], high]); save("cracks.webp", [wide, fine, noise(20)])
+
+
+# spray.webp: a spray of small pointed leaves on dark twigs, for the one old tree of the city (guests.mjs says where each hangs). See-through round the leaves.
+def spray(size=512, more=4):
+    big = size * more; from PIL import ImageDraw, ImageFilter
+    dice = np.random.default_rng(77); picture = Image.new("RGBA", (big, big), (92, 14, 16, 0)); pen = ImageDraw.Draw(picture); mid = big / 2
+    def leaf(x, y, way, long, tone):
+        c, s = math.cos(way), math.sin(way); half = [(0, 0), (0.18, 0.16), (0.42, 0.24), (0.68, 0.15), (1, 0)]; line = [(t, w) for t, w in half] + [(t, -w) for t, w in half[-2:0:-1]]; bend = dice.uniform(-0.25, 0.25)
+        put = [(x + long * (t * c - (w + bend * t * t) * s), y + long * (t * s + (w + bend * t * t) * c)) for t, w in line]; r = (int(118 * tone), int(17 * tone), int(18 * tone), 255); pen.polygon(put, fill=r)
+        pen.line([put[0], (x + long * (0.9 * c - bend * 0.81 * s), y + long * (0.9 * s + bend * 0.81 * c))], fill=(int(150 * tone), int(44 * tone), int(34 * tone), 255), width=int(big * 0.0022))
+    def twig(x, y, way, long, deep):
+        step = long / 7
+        for n in range(7):
+            u, v = x + step * math.cos(way), y + step * math.sin(way); pen.line([(x, y), (u, v)], fill=(40, 24, 20, 255), width=max(2, int(big * 0.007 * (1 - n / 9) / (deep + 1)))); x, y = u, v; way += dice.uniform(-0.28, 0.28)
+            for side in (-1, 1):
+                if dice.random() < 0.88: leaf(x, y, way + side * dice.uniform(0.5, 1.15), big * dice.uniform(0.055, 0.095), dice.uniform(0.55, 1.25))
+            if deep < 1 and dice.random() < 0.55: twig(x, y, way + dice.choice([-1, 1]) * dice.uniform(0.5, 0.9), long * 0.5, deep + 1)
+        leaf(x, y, way, big * 0.085, 1.1)
+    for n in range(9): twig(mid + dice.uniform(-0.06, 0.06) * big, mid + dice.uniform(-0.06, 0.06) * big, n / 9 * 2 * math.pi + dice.uniform(-0.2, 0.2), big * dice.uniform(0.30, 0.41), 0)
+    picture = picture.resize((size, size), Image.LANCZOS); rgba = np.asarray(picture).copy(); flat = np.asarray(Image.fromarray(rgba[..., :3]).filter(ImageFilter.GaussianBlur(6))); rgba[..., :3] = np.where(rgba[..., 3:] > 8, rgba[..., :3], flat); return Image.fromarray(rgba)
+
+
+spray().save(os.path.join(OUT, "spray.webp"), quality=88, exact=True)

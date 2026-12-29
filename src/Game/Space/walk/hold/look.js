@@ -126,4 +126,4 @@ export const layMore = (material) => {
   }; const key = material.customProgramCacheKey; material.customProgramCacheKey = () => `${key()}-hold`; return material;
 };
 export const HURN = Object.freeze({ key: "hold", head: HEAD, kinds: KINDS, seen: "seenFar", chips: 0 });
-export { FIRE };
+export { FIRE, SUNS };

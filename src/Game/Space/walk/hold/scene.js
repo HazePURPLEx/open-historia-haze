@@ -10,6 +10,7 @@ import { HUES, HURN, layMore } from "./look.js";
 import { marksReady } from "./marks.js";
 import { chainLinks, createFlames, createSparks, createSmoke } from "./many.js";
 import { castsReady, rockOf } from "./casts.js";
+import { addGuests, guestsReady } from "./guests.js";
 import { boulders, CHAINS, cityParts, holdHouses, link, streetHouses, wayFire } from "./parts.js";
 import { axis, EDGE, FIRES, groundOf, LEDGE_HOUSES, STREET_HOUSES } from "./plan.js";
 import { fallen } from "./rock.js";
@@ -18,7 +19,7 @@ import { fallen } from "./rock.js";
 const BLOWN = `vec3 beyond(vec3 c,vec3 w){float up=max(w.y,0.),s=max(0.,dot(w,toSun));vec2 p=w.xz/(up+.16);float n=texture2D(grain,vec2(p.x*.05+p.y*.012,p.y*.021)+vec2(seconds*.0006,seconds*.0011)).r*.6+texture2D(grain,vec2(p.x*.16,p.y*.055)+seconds*.0015).r*.4;float a=smoothstep(.34,.62,n)*smoothstep(.0,.10,up);return c*mix(1.10,.70,a)+vec3(.30,.17,.09)*a*airy.y*(.10+.9*pow(s,6.));}`;
 const put = ({ x, y = 0, z, turn, s = 1 }) => new Matrix4().makeRotationY(-turn).scale(new Vector3(s, s, s)).setPosition(x, y, z), moved = (light, one) => { const c = Math.cos(-one.turn), s = Math.sin(-one.turn); return { ...light, x: one.x + light.x * c + light.z * s, z: one.z - light.x * s + light.z * c }; };
 /** Fetches what the city is made of; `createHold` can only be called after it. */
-export const holdReady = () => Promise.all([castsReady(), marksReady()]);
+export const holdReady = () => Promise.all([castsReady(), marksReady(), guestsReady()]);
 /** `sun`: how high it stands and which way round from the north, in degrees. */
 export const createHold = ({ canvas, sun = [31, 192], samples = 4 }) => {
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance", preserveDrawingBuffer: true }); renderer.shadowMap.enabled = true; renderer.shadowMap.type = PCFShadowMap; renderer.info.autoReset = false;
@@ -29,7 +30,7 @@ export const createHold = ({ canvas, sun = [31, 192], samples = 4 }) => {
   for (const [one, px, bias] of [[light, 4096, -0.0002], [wide, 4096, -0.0004]]) { one.castShadow = true; one.shadow.mapSize.set(px, px); one.shadow.bias = bias; one.shadow.autoUpdate = false; } const side = new Vector3(), over = new Vector3(), middle = new Vector3(); let reach = 90, last = null, near = null, env = null;
   const cast = (one, x, y, z, far, depth) => { const square = (2 * far) / one.shadow.mapSize.x, on = (w) => Math.round((x * w.x + y * w.y + z * w.z) / square) * square, s = one.shadow.camera; middle.copy(side).multiplyScalar(on(side)).addScaledVector(over, on(over)).addScaledVector(toSun, x * toSun.x + y * toSun.y + z * toSun.z); one.target.position.copy(middle); one.position.copy(middle).addScaledVector(toSun, depth); one.target.updateMatrixWorld(); Object.assign(s, { left: -far, right: far, top: far, bottom: -far, near: 10, far: depth * 2 }); s.updateProjectionMatrix(); one.shadow.normalBias = square * 1.4; one.shadow.needsUpdate = true; };
   const sunAt = (way, late = 0) => { toSun.copy(way).normalize(); all.late.value = late; side.set(0, 1, 0).cross(toSun).normalize(); over.copy(toSun).cross(side); env?.dispose(); env = sky.around(renderer); scene.environment = env.texture; cast(wide, axis(20), 90, 30, 440, 900); last = null; };
-  const { shapes, smokes, lights, flames, sparks } = cityParts(), rock = rockOf(), walls = [...shapes]; const stand = (shape, casts) => { const mesh = new Mesh(shape, stuff); mesh.castShadow = casts; mesh.receiveShadow = true; scene.add(mesh); held.push(shape); return mesh; }; for (const shape of shapes) { held.push(shape); for (const one of pieces(shape, 60)) stand(one, true); } for (const shape of rock.far) stand(shape, false);
+  const guests = addGuests(scene, all), { shapes, smokes, lights, flames, sparks } = cityParts(guests), rock = rockOf(), walls = [...shapes]; const stand = (shape, casts) => { const mesh = new Mesh(shape, stuff); mesh.castShadow = casts; mesh.receiveShadow = true; scene.add(mesh); held.push(shape); return mesh; }; for (const shape of shapes) { held.push(shape); for (const one of pieces(shape, 60)) stand(one, true); } for (const shape of rock.far) stand(shape, false);
   // (The rock round the city: each piece finely where he is near.)
   const cliffs = rock.near.map((levels) => ({ at: levels[0].boundingSphere, levels: levels.map((shape) => stand(shape, true)) }));
   const many = createMany(scene, stuff, { casts: [{ shadow: light.shadow, reach: () => reach }, { shadow: wide.shadow, reach: 1e9, level: 9 }] }), lamps = [...lights], set = (levels, rows, far) => { if (!rows.length) return; many.add(levels.map((made) => made.shapes), rows, far); for (const one of rows) { for (const shine of levels[0].lights || []) lamps.push(moved(shine, one)); for (const [x, y, z, r] of levels[0].smokes || []) { const at = new Vector3(x, y, z).applyMatrix4(put(one)); smokes.push([at.x, at.y, at.z, r * (one.s || 1)]); } for (const [x, y, z, r] of levels[0].flames || []) { const at = new Vector3(x, y, z).applyMatrix4(put(one)); flames.push([at.x, at.y, at.z, r * (one.s || 1)]); } for (const [x, y, z, r] of levels[0].sparks || []) { const at = new Vector3(x, y, z).applyMatrix4(put(one)); sparks.push([at.x, at.y, at.z, r]); } if (!one.y) for (const shape of levels[Math.min(1, levels.length - 1)].shapes) walls.push(shape.clone().applyMatrix4(put(one))); } };
@@ -44,11 +45,11 @@ export const createHold = ({ canvas, sun = [31, 192], samples = 4 }) => {
       if (now || !near || Math.hypot(x - near.x, z - near.z) > 6) { near = { x, z }; many.follow(x, y, z); for (const { at, levels } of cliffs) { const fine = Math.hypot(at.center.x - x, at.center.z - z) - at.radius < 40; levels[0].visible = fine; levels[1].visible = !fine; } burn(x, y, z); if (now) wide.shadow.needsUpdate = true; }
       if (!now && last && Math.hypot(x - last.x, z - last.z) < 14) return false; last = { x, z }; cast(light, x, y, z, reach, 500); return true;
     },
-    solid() { const made = createSolid(); for (const shape of [...walls, ...rock.near.map(([shape]) => shape)]) made.add({ position: shape.attributes.position.array, stuff: shape.attributes.stuff.array, index: shape.index.array }); return made; },
+    solid() { const made = createSolid(); for (const shape of [...walls, ...rock.near.map(([shape]) => shape)]) made.add({ position: shape.attributes.position.array, stuff: shape.attributes.stuff.array, index: shape.index.array }); for (const [net, at] of guests.walls) { const own = net.clone().applyMatrix4(at); made.add({ position: own.attributes.position.array, stuff: new Float32Array(own.attributes.position.count * 4), index: own.index.array }); own.dispose(); } return made; },
     set({ full }) { finish.set({ samples: full ? 4 : 0, shade: full }); for (const one of [light, wide]) { one.shadow.mapSize.setScalar(full ? 4096 : 2048); one.shadow.map?.dispose(); one.shadow.map = null; one.shadow.needsUpdate = true; } reach = full ? 90 : 60; last = null; },
     size(w, h, ratio = 1) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
     sunAt, ground: groundOf, sea: -Infinity, edge: EDGE, lamps, lights: [], renderer, scene, camera, light, dim, all, stuff, finish,
     render(open = 1) { renderer.info.reset(); for (const one of near_) one.visible = all.lamps.value < 0.55; sky.mesh.position.copy(camera.position); many.look(camera); finish.render(scene, camera, open); return { calls: renderer.info.render.calls, triangles: renderer.info.render.triangles }; },
-    dispose() { many.dispose(); for (const one of held) one.dispose(); sky.dispose(); env?.dispose(); grain.value.dispose(); finish.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
+    dispose() { many.dispose(); guests.dispose(); for (const one of held) one.dispose(); sky.dispose(); env?.dispose(); grain.value.dispose(); finish.dispose(); renderer.dispose(); renderer.forceContextLoss(); },
   };
 };

@@ -70,3 +70,5 @@ export const groundOf = (x, z) => { const r = Math.hypot(x - axis(RING.z), z - R
 export const EDGE = 420;
 /** The beast's mouth over a house is its door: how far to each side, how high. The helm's mouth is the gate of the Great Hold: half as wide, how high, how high its foot lies, how far it stands forward. */
 export const DOOR = Object.freeze([1.3, 4.1]), GATE = Object.freeze({ w: 12.5, h: 43, foot: 5, z: 27 });
+/** Two old stones where the road leaves the landing, and the one tree of the city, in the open between the road and the eastern wall: { x, z, turn, s (metres in one of the model's units), tall }. */
+export const STONES = Object.freeze([-1, 1].map((side) => Object.freeze({ x: axis(279) + side * 15, z: 279, turn: side > 0 ? 0.4 : 3.3, s: 8.2, tall: 1 }))), TREE = Object.freeze({ x: axis(257) + 30, z: 257, turn: 2.2, s: 14 });
