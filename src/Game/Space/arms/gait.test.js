@@ -3,6 +3,7 @@ import fs from "node:fs";
 import { test } from "node:test";
 import { v3 } from "../../../SceneMaker/js/move/math.js";
 import { Body, N, SIZE } from "../../../SceneMaker/js/move/rig.js";
+import { createSolid } from "../walk/solid.js";
 import { buildOf, goes } from "./gait.js";
 
 const SKELETON = JSON.parse(fs.readFileSync(new URL("../../../../public/scene-maker/assets/skeleton.json", import.meta.url), "utf8")), DEGREES = 180 / Math.PI, ROUND = 64;
@@ -26,3 +27,7 @@ for (const who of ["her", "him"]) {
     for (const speed of [0.45, 1.2, 2.6, 4.7]) { const round = roundOf(who, speed); for (const part of ["arm", "elbow", "thigh"]) round.forEach((one, n) => { const step = Math.abs(one[part] - round[(n + 1) % ROUND][part]); assert.ok(step < 14, `${part} jumps by ${step.toFixed(1)} at ${speed} m/s, ${n} of ${ROUND}`); }); }
   });
 }
+test("somebody on a low slab stands on it and not in it, and what is higher or as good as flat counts for nothing", () => {
+  const plate = (x, y) => ({ position: Float32Array.from([x, y, 0, x + 4, y, 0, x + 4, y, 4, x, y, 4]), stuff: new Float32Array(16), index: [0, 1, 2, 0, 2, 3] }), solid = createSolid(); for (const [x, y] of [[0, 0.16], [10, 0.004], [20, 0.6]]) solid.add(plate(x, y));
+  assert.equal(solid.step(2, 2), 0.16); for (const x of [-1, 5, 12, 22]) assert.equal(solid.step(x, 2), 0);
+});

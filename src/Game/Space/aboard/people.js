@@ -35,7 +35,7 @@ export const createCrew = ({ scene, base, inside = INSIDES.bastion }) => {
     all,
     /** Somebody comes aboard: { id, name, who: "her" | "him", age, from, job, own: how he made them himself, if he did: { shape, look } }. */
     async add(row_) {
-      from ??= await loadPeople({ base, light: false }); const { who, name, age, from: born = "", job, own = null } = row_, person = from.create(who); await person.settled; const made = own || newcomer(who, name, { age, from: born }); person.setShape(made.shape); await person.setLook(own ? made.look : wearsFor(made.look, job)); await person.settled; if (gone) { person.dispose(); return null; }
+      from ??= await loadPeople({ base, light: false }); const { who, name, age, from: born = "", job, own = null } = row_, person = from.create(who); person.strides = true; await person.settled; const made = own || newcomer(who, name, { age, from: born }); person.setShape(made.shape); await person.setLook(own ? made.look : wearsFor(made.look, job)); await person.settled; if (gone) { person.dispose(); return null; }
       const group = new Group(), body = new Body(who).attach(person); group.add(person.root); scene.add(group); const view = { person, group, body, x: row(), next: row(), was: row(), part: 1, how: "", ...buildOf(body), eyes: 1.6 }; all.set(row_.id, view); view.first = true;
       // (The maker takes legs that lie level for legs that sit, and lays a loose hem out over the lap. Whoever lies flat has none, and it hangs as when they stand.)
       const before = person.skeleton.before; person.skeleton.before = () => { before(); if (view.how.endsWith("sickbed") || view.how === "dead") for (const { lap } of [person.worn.top, person.worn.over].filter(Boolean)) lap?.value.setScalar(0); };
