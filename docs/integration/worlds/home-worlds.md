@@ -11,8 +11,18 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 - `src/Game/Space/walk/dust.js`: dust driven along the ground, and off the edges of cliffs (`sky.blown`).
 - `src/Game/Space/walk/thorn.js`: ironthorn, a low black shrub with dark red leaves, bent by the wind (`thorns`).
 
+**The Ouranth's, `p:r416-7:3`: "A dim star, half wrapped in a shell that nobody finished."** Built, and the owner has said yes to the look.
+
+- One idea: he stands on the shell itself. Dark metal plates as large as villages, the light of the star up through the gaps, and the ribs of what was to come next, broken off.
+- `src/runtime/space/age/ouranthHome.js`: which world. Its row in `worldThemes.js` has the key `shell`.
+- `src/Game/Space/open/shell.js`: the net of three-cornered plates, 24 by 28 to the ten kilometres the ground's grain takes to begin anew. The heights (`shelled`) and the colours (`SHELL`) work it out with the same whole numbers (`dice` here, `once_` there): change one, change the other. How much was finished follows the look from space (`builtAt`).
+- `src/Game/Space/walk/masts.js`: the ribs, on every second row of hubs, in three degrees of detail. They stand by where they are on the globe, not by the net of 8 km that all else strewn goes by.
+- `src/Game/Space/open/ownGround.js`: the one place where a ground like no other puts its lines into the ground's sums. The canyons go through it as well.
+- `land/lie.js` takes `tall`: how high something stands there that is neither ground nor city, so that no ship sets down in it.
+
 ## Tested
 - `open/canyons.test.js`: level ground within 1.5 km of 60 places all round the world, canyons near each of them, layers that never fall back. The ground there is worked out no slower than an ordinary one.
+- `open/shell.test.js`: a third of the places and more are level enough to stand on, plates and inner deck; the net meets itself; every rib stands on its hub from wherever one looks.
 - The tests of `open/`, `world/`, `land/`, `walk/`, `homes`, `lifeWild` and `noGradients`: none failed.
 - Looked at with `land-test/build.mjs` and `stand.mjs` in Chromium without a graphics card: landed, got out, on the floor, at the rim, from the air, towards the sun.
 
@@ -25,13 +35,16 @@ A real graphics card; how fast it runs there; the night there. The canyons are t
 ## Not asked for in so many words
 1. The ironthorn shrubs.
 2. The lone towers of rock.
-3. `land-test`: `stand.mjs` takes `home`, and `build.mjs` copies the photographs of the ground too.
+3. The ribs of the shell, and the joints that glow.
+4. `land-test`: `stand.mjs` takes `home`, and `build.mjs` copies the photographs of the ground too.
 
 ## Next
-1. The Ouranth's, the Kessari's, the Velune's, then the thirty young peoples', in the order of `YOUNG_HOMES`.
+1. The Kessari's and the Velune's, each with its finished city in sight of the landing place (outlines from `walk/brass/` and `walk/dusk/` on `claude/project-thread-ydjn63`), and the Naiun's lights under the sea; then the thirty young peoples', in the order of `YOUNG_HOMES`.
 2. Each world, once it has its yes, adds its lines to the update notice `2027-01-home-worlds` (`notes.js`), as long as that has not reached players.
 
 ## Traps
+- A ship can fly through a rib: only its foot is solid.
+- `shell.js` has its own `most` in the row, as the shell has no air: before the Ouranth are met the world has a little.
 - A theme goes by the world, but a home is only drawn as one once its people are met. `least` in a row keeps it away until then: the air of the home's look (`HOME_LOOKS`) is thicker than the air the world was made with. The colours of its bare soil (`ground/soils.js`) don't ask, and are there before.
 - `stand.mjs`: the `base` must lie near `off`, or it is night there.
 - `look.canyons` also leaves out craters and most of the hills (`calmer` in `height.js`).
