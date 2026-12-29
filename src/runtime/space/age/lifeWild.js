@@ -42,6 +42,10 @@ export const WILD = Object.freeze([
   plant(37, "lglobe", "Lantern clock", 16, ["green"], "By day a ball of silver threads on a dark stem. At dusk a light comes on at the end of every thread, all of them within a minute."),
   plant(38, "lcrook", "Bell crook", 5, ["green"], "It bows until its lamps nearly touch the ground. Whoever walks by at night walks in its light."),
   plant(39, "lmoss", "Hearth moss", 1.4, ["green"], "Soft and dark, and warm to the touch. Its hairs are the first to light up in the evening and the last to go out."),
+  plant(40, "ember", "Kindle bush", 2.6, ["green"], "It carries its buds shut for years, and the light inside them can be seen through the skin. They open all at once, for one day."),
+  plant(41, "inferno", "Gaper", 4.2, ["green"], "It smells of nothing and moves for nobody. The teeth close on what falls in by itself, over a week or two."),
+  plant(42, "lily", "Veil lily", 5, ["green"], "Its petals are thin enough to read through. At night the light gathers in its throat and runs out along the threads."),
+  plant(43, "quantum", "Stair caps", 2.2, ["green"], "One root, a dozen caps, each a little higher than the one before. They light up from the lowest to the highest."),
   beast(9, "beetle", "Midnight stag beetle", 3, "A beetle as big as a horse, black as oil. It eats fallen wood, minds its own business, and walks away from anybody who comes too close.", { legs: 6 }),
   beast(10, "fly", "Marsh needler", 1.6, "It hangs over the wet ground on two pairs of wings and drinks sap through its long nose. It keeps its distance from people.", { legs: 4, medium: "air" }),
   beast(11, "giant", "Capwalker", 3.4, "A giant that grew out of the same stock as the mushrooms. It walks from wood to wood, very slowly, and new caps come up where it has stood."),
@@ -66,10 +70,10 @@ const THEMES = Object.freeze({
   // The molten world: black stone with fire in it, as the ground there is, and what hunts it. Nothing else could live on it (`hot`: though life.js finds nothing there), and nothing grows. They keep the colours of their files.
   [MOLTEN]: { plants: [], beasts: ["lava", "wyvern"], hot: true },
   // The frozen sea: white and blue, and one light, ice blue. `dark`: nearly all that lives there lives in the dark under the ice, and these on top of it. `owns`: the animals keep the colours of their files, which are this world's already.
-  // The reef: bone and coral red. They are made in these colours already (Game/Space/life/wild/reef.js).
-  [REEF]: { plants: ["rtable", "rfan", "rhorn", "rpipes", "rdome"], beasts: [] },
+  // The reef: bone and coral red. They are made in these colours already (Game/Space/life/wild/reef.js; scripts/space-age/life/wild/pack.py).
+  [REEF]: { plants: ["rtable", "rfan", "rhorn", "rpipes", "rdome", "ember", "inferno"], beasts: [] },
   // Living light: dark moss and silver by day, one soft yellow green by night. (`exotic`: it is one of exotic.js's, and has this life besides.)
-  [GLADE]: { exotic: true, plants: ["lglobe", "lcrook", "lmoss"], beasts: [], light: "#d6f59a" },
+  [GLADE]: { exotic: true, plants: ["lglobe", "lcrook", "lmoss", "lily", "quantum"], beasts: [], light: "#d6f59a" },
   [FROZEN_SEA]: { dark: true, plants: ["crystals"], beasts: ["rhino", "wolf", "icespider"], owns: true, light: "#7fe6ff", dye: { turns: [[0, "#2f6f94"], [60, "#4f97bf"], [180, "#8fe2f6"], [220, "#5fb4dc"], [285, "#3f8fc0"], [320, "#3a86b8"]], pale: "#a9d4ea" },
     grows: { crystals: { tall: [1.6, 24], cell: 15, reach: 900, grove: 150, part: 0.62, crooked: 0.3, glows: 0.55, sunk: 0.27, varied: 1 } } },
 });

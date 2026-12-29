@@ -3,7 +3,7 @@
 // themeOf(place, bars): its row, or null for a world that has none yet (that one looks as it always did), and for one that has cooled past its `until`, how warm it is of 1 (green.js; `bars` 0 to 1). Data only: no AI, no clock, nothing kept in a save.
 //   colours  main, second, light (the only one that glows), dark, pale: what plants and animals are recoloured to (Game/Space/life/wild/)
 //   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); through: how plainly one sees through it what hangs there; halo: the light round the sun, where the air is thin; dusk: its light as the sun goes down, gold where nothing is said; thin: so even where there is hardly any air; stars: its night: the two colours of the gas behind the stars, and what the band of the galaxy is tinted; veils: its clouds are long and thin; soot: what its clouds are of, seen from near by, where that isn't water
-//   over     what hangs there: [skin, half its width in degrees, how far up, its rings or null, its tint]
+//   over     what hangs there: [skin, half its width in degrees, how far up, its rings or null, its tint, a picture of its own (in public/), whose middle is the side it turns to its world]
 //   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours; air: the colour of its thin air from a ship (red, green, blue, 0 to 1), dust where nothing is said; ice: how much there is of the snow and ice that its cold would bring, 1 where nothing is said
 //   water    shallow, deep, and what swims on it; `bog`: terraces of pools and hummocks: how high a step is, how much of it is dry (metres), how deep the pools are (null: none); `lava`: it is lava that lies in them, between plates of crust; `ember`: the colour of that lava, dull and at its hottest, and `wide`: how much of the width that its map gives its rivers they have, 0 to 1; `ice`: they are frozen over, and one can walk there
 //   veins    the ground is lit by night, in threads: the colours of the threads, of the web between them and of its points (Game/Space/open/veins.js)
@@ -89,18 +89,18 @@ const THEMES = new Map([
     soil: { dust: "#c4b195", sand: "#e6d9c0", rust: "#b98d74", cliff: "#a58f78", moss: "#a8604a", olive: "#c98f74", leaf: "#8c3a2c", beach: "#efe4cd", shoal: "#8fc7b4", deep: "#2e6a62" },
     grows: { dry: "#cdbb9e", open: "#c08a70", thick: "#94402f", shore: "#efe4cd" }, tinge: [1.04, 1.02, 0.92], paint: ["#a58f78", "#c4b195", "#e6d9c0", "#b98d74"], sea: [1.25, 1.02, 0.78],
     blades: ["#a8382a", "#c9694c", "#e0a488"], roots: "#c39a80", woods: 0, bushes: 0,
-    plants: ["rtable", "rfan", "rhorn", "rpipes", "rdome"], beasts: [],
+    plants: ["rtable", "rfan", "rhorn", "rpipes", "rdome", "ember", "inferno"], beasts: [],
   })],
   // One idea: living light. By day a quiet land of dark moss and silver threads; after dusk all that lives there shines, in a soft yellow green, and the ground with it.
   [GLADE, deep({
     key: "glade",
     colours: { main: "#3d5240", second: "#b9c4ae", light: "#d6f59a", dark: "#1f2b22", pale: "#c9d2bd" },
     sky: { low: "#e9d9b4", high: "#5f7f86", sun: [1, 0.92, 0.78], lit: "#f4e8cc", dim: "#7c8a86", cover: 0.5, haze: 3, mist: 0.6, through: 1.3, halo: "#ffe9b8", dusk: [1, 0.70, 0.42], stars: [[0.16, 0.42, 0.30], [0.46, 0.44, 0.18], [0.9, 1.3, 1.1]] },
-    over: [],
+    over: [["moon", 5.5, 27, null, undefined, "space/moons/lakes.webp"]],
     soil: { dust: "#556248", sand: "#7f8a6a", rust: "#5c6645", cliff: "#5b6358", moss: "#4d6d48", olive: "#8b9b66", leaf: "#3e6040", beach: "#6d745e", shoal: "#4f8074", deep: "#12302e" },
     grows: { dry: "#66734f", open: "#52704a", thick: "#304a34", shore: "#7f8a6a" }, tinge: [0.98, 1.02, 0.94], paint: ["#2c362c", "#3a4636", "#5e6a52", "#46503a"], sea: [0.7, 0.8, 0.62],
     veins: ["#c8ff7a", "#5fe0a0", "#ffd27a"], blades: ["#5d7a52", "#93a680", "#c3cfb2"], roots: "#34482f", woods: 0, bushes: 0,
-    plants: ["lglobe", "lcrook", "lmoss"], beasts: [],
+    plants: ["lglobe", "lcrook", "lmoss", "lily", "quantum"], beasts: [],
   })],
   // One idea: work without a reason. Robots run this world and nobody runs the robots: they build, take apart and build again, paint what is painted and carry parts in circles. (Its machines: Game/Space/open/lost.)
   [MACHINE, deep({

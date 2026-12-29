@@ -41,6 +41,10 @@ const PLANTS = Object.freeze({
   rhorn: { tall: [1.6, 4], cell: 9, reach: 420, grove: 90, part: 0.6, leans: 0, trunk: 0.5, crown: null, bark: 0 },
   rpipes: { tall: [3, 7], cell: 21, reach: 500, grove: 120, part: 0.45, leans: 0, trunk: 0.3, crown: null, bark: 0 },
   rdome: { tall: [0.9, 3.2], cell: 13, reach: 520, grove: 110, part: 0.5, leans: 0, trunk: 0.95, crown: null, bark: 0 },
+  ember: { tall: [1.3, 2.6], cell: 7, reach: 300, grove: 80, part: 0.42, leans: 0.012, trunk: 0.14, crown: null, bark: 0, glows: 1.2 },
+  inferno: { tall: [2.6, 4.2], cell: 95, reach: 420, grove: 300, part: 0.4, leans: 0.004, trunk: 0.28, crown: null, bark: 0, glows: 0.8, sunk: 0.02 },
+  lily: { tall: [2.6, 5.2], cell: 12, reach: 420, grove: 110, part: 0.42, leans: 0.012, trunk: 0.08, crown: null, bark: 0, glows: 1.5, sunk: 0.03 },
+  quantum: { tall: [1, 2.2], cell: 11, reach: 320, grove: 70, part: 0.4, leans: 0, trunk: 0.55, crown: null, bark: 0, glows: 1.5, sunk: 0.12 },
   maw: { tall: [1.9, 2.5], cell: 17, reach: 260, grove: 100, part: 0.42, leans: 0.01, trunk: 0.3, crown: null },
 });
 // How thick all of it stands on each kind of world.
@@ -83,7 +87,8 @@ const setDown = (shape, material, room, shade) => {
 };
 // (The same shape with numbers of its own for each one of them, without keeping it twice.)
 const alike = (shape) => { const g = new BufferGeometry(); for (const [name, one] of Object.entries(shape.attributes)) g.setAttribute(name, one); g.setIndex(shape.index); return g; };
-const blobStuff = () => new ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -30, uniforms: { much: { value: 0.5 } }, vertexShader: "varying vec2 q;void main(){q=position.xz;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}", fragmentShader: "varying vec2 q;uniform float much;void main(){float r=length(q);gl_FragColor=vec4(0.,0.,0.,much*smoothstep(1.,.15,r));}" });
+/** The soft dark round under a body that goes about: one InstancedMesh of flat rounds, `much` dark in their middle. */
+export const blobStuff = () => new ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -30, uniforms: { much: { value: 0.5 } }, vertexShader: "varying vec2 q;void main(){q=position.xz;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}", fragmentShader: "varying vec2 q;uniform float much;void main(){float r=length(q);gl_FragColor=vec4(0.,0.,0.,much*smoothstep(1.,.15,r));}" });
 
 /** `all`: what the rest of the picture is drawn with (walk/scene.js); `place`: which world; `bars`: its four, 0 to 1. Put `group` in the scene; it fills as the files come, and `ready` says when it has them all. */
 export const createWild = ({ all, place, bars }) => {
