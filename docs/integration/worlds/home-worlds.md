@@ -67,5 +67,5 @@ A real graphics card; how fast it runs there; the night there. The canyons are t
 - A ship can fly through a rib: only its foot is solid.
 - `shell.js` has its own `most` in the row, as the shell has no air: before the Ouranth are met the world has a little.
 - A theme goes by the world, but a home is only drawn as one once its people are met. `least` in a row keeps it away until then: the air of the home's look (`HOME_LOOKS`) is thicker than the air the world was made with. The colours of its bare soil (`ground/soils.js`) don't ask, and are there before.
-- `stand.mjs`: the `base` must lie near `off`, or it is night there.
+- `stand.mjs`: the `base` must lie near `off`, or it is night there. **Put it where the ship stands and give `empty: true`, as it is in the game:** the land of a town, with hills of its own, is set into the ground for 2 to 4 km round every landing place (`open/height.js`, `for (const town of towns)`). It is left out for an empty place where the world's look has `canyons`, `shell`, `dunes`, `mere` or `skerries`: a new world with a land of its own must be added there, and to `open/homeLand.test.js`.
 - `look.canyons` also leaves out craters and most of the hills (`calmer` in `height.js`).
