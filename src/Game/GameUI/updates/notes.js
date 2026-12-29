@@ -195,6 +195,13 @@ const NEW_UPDATES = [
       ],
       button: "To the stars",
     }, {
+      title: "Two ships, built anew",
+      items: [
+        "The Raptor, the small fighter you can buy, is built anew plate by plate. It stays sharp however near you come, and its pilot sits before lit screens.",
+        "Its tips and rims are orange now, like the marks on your other ships. It flies and shoots just as before.",
+        "The Hurn's warship is hammered iron now: thick scales with embers glowing between them, horns, and a forge on either side.",
+      ],
+    }, {
       title: "Three more peoples live their own lives",
       items: [
         "The Velune and the Naiun farm, mine and trade with the others, sign treaties and go to war now, whether or not you do anything about it.",
