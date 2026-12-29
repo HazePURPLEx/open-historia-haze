@@ -30,7 +30,6 @@ const PROJECT_ROOT = path.join(__dirname, "..");
 const DIST_DIR = path.join(PROJECT_ROOT, "dist");
 const PUBLIC_DIR = path.join(PROJECT_ROOT, "public");
 import { DATA_DIR as SERVER_DATA_DIR } from "./dataDir.js";
-import { gameRules } from "./gameRulesHere.js";
 import { coarsenFeatureCollection } from "./coarseGeometry.js";
 import { nameId } from "./nameId.js";
 import {
@@ -607,9 +606,6 @@ const TEMPLATE_WORLD_OVERRIDE_KEYS = [
   "makerRules",
   "intimacyRules",
   "builtInRules",
-  // The rules the admin locked in the scenario (src/runtime/rules/locks.js), signed (server/gameRules.js).
-  "lockedRules",
-  "lockedScenario",
   "startingTimelineText",
   "startingStatBaselines",
   // The scenario's pre-history (src/runtime/scenarioPrehistory.js): applied by
@@ -856,6 +852,10 @@ path.join(
 );
 const getScenarioUploadPath = (scenarioId, assetKey) =>
 path.join(getScenarioDirectory(scenarioId), UPLOADABLE_SCENARIO_ASSET_FILES[assetKey]);
+
+// A file of the built-in world: the library's copy, or the game's own where the library has none.
+const builtInFile = (installed) =>
+  fs.existsSync(installed) ? installed : path.join(BUILT_IN_SEED_DIR, path.relative(getScenarioDirectory(DEFAULT_SCENARIO_ID), installed));
 
 const getGameDirectory = (gameId) => resolveWithinDirectory(GAMES_DIR, gameId, "game id");
 const getGameMetaPath = (gameId) => path.join(getGameDirectory(gameId), "game-instance.json");
@@ -1212,7 +1212,7 @@ const readDefaultScenarioJsonAsset = (assetKey) =>
 normalizeBaseSaveSeedAsset(
   assetKey,
   readJsonFile(
-    getScenarioJsonPath(DEFAULT_SCENARIO_ID, assetKey),
+    builtInFile(getScenarioJsonPath(DEFAULT_SCENARIO_ID, assetKey)),
                cloneJson(JSON_ASSET_DEFAULTS[assetKey]),
   ),
 );
@@ -1829,6 +1829,15 @@ const ensureDefaultScenario = () => {
   if (changed || !fs.existsSync(SCENARIO_MANIFEST_PATH)) saveScenarioManifest(manifest);
 };
 
+// A first run starts without Modern Day in the list, as if the player had deleted it: the game comes with Rise to
+// Power alone (server/seed/bundled), and server.js calls this before it opens the library. A library that is there
+// already keeps what it holds.
+const startWithoutBuiltInScenario = () => {
+  if (fs.existsSync(SCENARIO_MANIFEST_PATH) || fs.existsSync(getScenarioDirectory(DEFAULT_SCENARIO_ID))) return;
+  ensureDirectory(SCENARIOS_DIR);
+  saveScenarioManifest({ order: [], selectedScenarioId: "" });
+};
+
 const ensureScenarioStore = () => {
   ensureDirectory(SERVER_DATA_DIR);
   ensureDirectory(SCENARIOS_DIR);
@@ -2361,8 +2370,6 @@ const setActiveGame = (gameId) => {
     throw new Error(`Game not found: ${gameId}`);
   }
   assertActiveGameMayChange(gameId);
-  // A game whose locked rules were changed or cut out isn't opened (gameRules.js).
-  gameRules.checkLocks(readJsonFile(getGameJsonPath(gameId, "world"), {}), "game");
 
   const manifest = getGameManifest();
   manifest.activeGameId = gameId;
@@ -2384,35 +2391,6 @@ const mergeJsonAsset = (targetPath, patch, fallback) => {
 
   writeJsonFile(targetPath, next);
   return next;
-};
-
-// The rules the admin locked stay with a scenario or a game whatever is written over it: a save, a turn, a rollback (gameRules.js).
-const LOCK_KEYS = ["lockedRules", "lockedScenario"];
-const withLocks = (world, locks) => {
-  const next = { ...world };
-  for (const key of LOCK_KEYS) { if (locks?.[key]) next[key] = locks[key]; else delete next[key]; }
-  return next;
-};
-// (A long game's world is a big file, and only these two words of it are wanted at every write.)
-const lockCache = new Map(); // path -> { stamp, locks }
-const locksAt = (worldPath) => {
-  let stamp = "";
-  try { const stat = fs.statSync(worldPath); stamp = `${stat.size}:${stat.mtimeMs}`; } catch { return {}; }
-  const known = lockCache.get(worldPath);
-  if (known?.stamp === stamp) return known.locks;
-  const world = readJsonFile(worldPath, {}), locks = Object.fromEntries(LOCK_KEYS.filter((key) => world?.[key]).map((key) => [key, world[key]]));
-  lockCache.set(worldPath, { stamp, locks });
-  return locks;
-};
-
-// A game's world as it is read, looked at once for each version of its file.
-const soundLocks = new Map(); // path -> the locks last found good
-const assertLocksSound = (worldPath, world) => {
-  if (!world?.lockedRules && !world?.lockedScenario) return;
-  const seen = JSON.stringify([world.lockedRules, world.lockedScenario]);
-  if (soundLocks.get(worldPath) === seen) return;
-  gameRules.checkLocks(world, "game");
-  soundLocks.set(worldPath, seen);
 };
 
 const createScenario = ({
@@ -2463,7 +2441,7 @@ const createScenario = ({
     // Seed from the built-in scenario's files: its world and game state...
     for (const [assetKey] of Object.entries(JSON_ASSET_FILES)) {
       copyJsonFile(
-        getScenarioJsonPath(DEFAULT_SCENARIO_ID, assetKey),
+        builtInFile(getScenarioJsonPath(DEFAULT_SCENARIO_ID, assetKey)),
                    getScenarioJsonPath(scenarioId, assetKey),
                    JSON_ASSET_DEFAULTS[assetKey],
       );
@@ -2473,13 +2451,13 @@ const createScenario = ({
     // world, so the Workshop opens on the same map the game shows.
     for (const [assetKey] of Object.entries(OPTIONAL_JSON_ASSET_FILES)) {
       copyFileIfPresent(
-        getScenarioJsonPath(DEFAULT_SCENARIO_ID, assetKey),
+        builtInFile(getScenarioJsonPath(DEFAULT_SCENARIO_ID, assetKey)),
         getScenarioJsonPath(scenarioId, assetKey),
       );
     }
     for (const [assetKey] of Object.entries(SCENARIO_GEOJSON_ASSET_FILES)) {
       copyFileIfPresent(
-        getScenarioUploadPath(DEFAULT_SCENARIO_ID, assetKey),
+        builtInFile(getScenarioUploadPath(DEFAULT_SCENARIO_ID, assetKey)),
         getScenarioUploadPath(scenarioId, assetKey),
       );
     }
@@ -2577,10 +2555,8 @@ const createGame = ({
 
   if (cloning) {
     sourceGame = getGameSummary(seedGameId);
-    gameRules.checkLocks(readJsonFile(getGameJsonPath(seedGameId, "world"), {}), "game");
   } else {
     sourceScenario = getScenarioSummary(nextScenarioId);
-    gameRules.checkLocks(readJsonFile(getScenarioJsonPath(nextScenarioId, "world"), {}), "scenario");
   }
   const scenarioSummary = sourceScenario ?? getGameScenarioSummary(sourceGame.scenarioId);
   const seedName = sourceGame?.name ?? scenarioSummary.name;
@@ -2701,15 +2677,6 @@ const createGame = ({
 // it was downloaded from (a write that tries to link one is refused),
 // hubPublished (the player's own posts) and hubReviews (suggestions reviewed).
 const updateScenario = (scenarioId, body = {}, { bundleReplacement = false } = {}) => {
-  if (body?.world || body?.worldPatch) {
-    // A file brought in has to have its locks as the admin signed them. In a save they are the ones here, or what the admin has made of them.
-    const given = body.world ?? body.worldPatch;
-    if (bundleReplacement) gameRules.checkLocks(given, "scenario");
-    else {
-      const locks = gameRules.locksToSave(locksAt(getScenarioJsonPath(scenarioId, "world")), given.lockedRules);
-      body = { ...body, ...(body.world ? { world: withLocks(given, locks) } : { worldPatch: { ...given, lockedRules: locks.lockedRules, lockedScenario: locks.lockedScenario } }) };
-    }
-  }
   const {
     accentColor,
     countryNameOverrides,
@@ -2974,13 +2941,11 @@ const updateGame = (
     mergeJsonAsset(getGameJsonPath(gameId, "prompts"), promptsPatch, JSON_ASSET_DEFAULTS.prompts);
   }
 
-  const locks = world || worldPatch ? locksAt(getGameJsonPath(gameId, "world")) : null;
   if (world && typeof world === "object") {
-    writeJsonFile(getGameJsonPath(gameId, "world"), withLocks(canonicalizeWorldCountryRefs(world), locks));
+    writeJsonFile(getGameJsonPath(gameId, "world"), canonicalizeWorldCountryRefs(world));
     invalidateOwnerSchemaCache("game", gameId);
   } else if (worldPatch && typeof worldPatch === "object") {
-    const patch = Object.fromEntries(Object.entries(canonicalizeWorldCountryRefs(worldPatch)).filter(([key]) => !LOCK_KEYS.includes(key)));
-    mergeJsonAsset(getGameJsonPath(gameId, "world"), patch, JSON_ASSET_DEFAULTS.world);
+    mergeJsonAsset(getGameJsonPath(gameId, "world"), canonicalizeWorldCountryRefs(worldPatch), JSON_ASSET_DEFAULTS.world);
     invalidateOwnerSchemaCache("game", gameId);
   }
 
@@ -4052,7 +4017,6 @@ const writeRuntimeTurnState = (payload, { failAfterAssetIndex = -1, controlSessi
     readJsonFile(getGameJsonPath(activeGameId,"actions"),null),
     readJsonFile(getGameJsonPath(activeGameId,"world"),null),resolveOwnerRef)
     : canonicalizeTurnCommit(payload);
-  if (assets.world) assets.world = withLocks(assets.world, locksAt(getGameJsonPath(activeGameId, "world")));
   const transactionId = `turn-${Date.now()}-${process.pid}-${Math.random().toString(16).slice(2)}`;
   const journalPath = turnCommitJournalPath(activeGameId);
   writeJsonFileAtomic(journalPath, { version: 1, ...(paired?{kind:"unit-order"}:{}), transactionId, createdAt: new Date().toISOString(), assets });
@@ -4214,8 +4178,6 @@ const readRuntimeJsonAssetAsStored = (assetKey) => {
 
   if (gamePath && fs.existsSync(gamePath)) {
     const gameValue = readJsonFile(gamePath, JSON_ASSET_DEFAULTS[assetKey] ?? {});
-    // (The game that was open when the program closed is opened again without being asked for.)
-    if (assetKey === "world") assertLocksSound(gamePath, gameValue);
     return {
       contentType: "application/json; charset=utf-8",
       data: normalizeRuntimeWorld(assetKey, gameValue),
@@ -4413,7 +4375,7 @@ const writeRuntimeJsonAsset = (assetKey, value, { readBack = true, expectedGameI
   // Restore points go one file each: the turn's new one is written, the rest
   // are already there.
   if (assetKey === "snapshots") storeRestorePoints(activeGameId, canonical);
-  else writeJsonFile(getGameJsonPath(activeGameId, assetKey), assetKey === "world" && canonical && typeof canonical === "object" ? withLocks(canonical, locksAt(getGameJsonPath(activeGameId, "world"))) : canonical);
+  else writeJsonFile(getGameJsonPath(activeGameId, assetKey), canonical);
   writeGameMeta(activeGameId, {});
   return readBack ? readRuntimeJsonAsset(assetKey) : null;
 };
@@ -4749,7 +4711,6 @@ const importScenarioBundle = (bundle, { setSelected = true } = {}) => {
   if (!isScenarioBundleSchema(bundle.schema)) {
     throw new Error("Unsupported scenario bundle schema.");
   }
-  gameRules.checkLocks(bundle.data?.world, "scenario");
   assertBundleHasBasicMap(bundle.data, bundle.assets);
   if (bundle.assets?.stats?.mode === "embedded") assertCustomStatsAsset(bundle.assets.stats.data);
   assertScenarioBundleBaselines(bundle);
@@ -4884,8 +4845,6 @@ const updateScenarioFromBundle = (scenarioId, bundle) => {
   if (!fs.existsSync(getScenarioMetaPath(scenarioId))) {
     throw new Error(`Scenario not found: ${scenarioId}`);
   }
-  gameRules.checkLocks(bundle.data?.world, "scenario");
-  gameRules.checkUpdate(locksAt(getScenarioJsonPath(scenarioId, "world")), bundle.data?.world);
   assertBundleHasBasicMap(bundle.data, bundle.assets);
   if (bundle.assets?.stats?.mode === "embedded") assertCustomStatsAsset(bundle.assets.stats.data);
   assertScenarioBundleBaselines(bundle);
@@ -5180,7 +5139,6 @@ const importGameBundle = (bundle) => {
   const meta = bundle.game && typeof bundle.game === "object" ? bundle.game : {};
   const data = bundle.data && typeof bundle.data === "object" ? bundle.data : {};
   const ref = bundle.scenarioRef && typeof bundle.scenarioRef === "object" ? bundle.scenarioRef : {};
-  gameRules.checkLocks(data.world, "game");
   const requestedScenarioId = String(ref.scenarioId ?? "").trim() || DEFAULT_SCENARIO_ID;
   // A map the sender says is a hub file is this library's copy of that file,
   // never merely whatever holds the same id here (hubProvenance.js).
@@ -5311,6 +5269,7 @@ export {
   emptyTrash,
   ensureGameStore,
   ensureScenarioStore,
+  startWithoutBuiltInScenario,
   exportGameBundle,
   exportScenarioBundle,
   getGameCatalog,

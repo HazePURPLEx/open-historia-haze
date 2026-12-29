@@ -123,10 +123,11 @@ test("a record from before edits were told apart counts the copy as the player's
   assert.equal(store.library.get("fate").scenario.subtitle, undefined);
 });
 
-test("Fate ships in the seed, and the installer packs it", () => {
-  const fate = JSON.parse(fs.readFileSync(path.join(BUNDLED_SEED_ROOT, "fate", "scenario.json"), "utf-8"));
-  assert.equal(fate.scenario.id, "fate-sandbox-2-0");
-  for (const descriptor of Object.values(fate.assets)) if (descriptor.mode === "file") assert.ok(fs.existsSync(path.join(BUNDLED_SEED_ROOT, "fate", descriptor.file)), descriptor.file);
+test("Rise to Power ships in the seed, it alone, and the installer packs it", () => {
+  assert.deepEqual(fs.readdirSync(BUNDLED_SEED_ROOT), ["rise-to-power"]);
+  const fate = JSON.parse(fs.readFileSync(path.join(BUNDLED_SEED_ROOT, "rise-to-power", "scenario.json"), "utf-8"));
+  assert.equal(fate.scenario.id, "fate-rise-to-power");
+  for (const descriptor of Object.values(fate.assets)) if (descriptor.mode === "file") assert.ok(fs.existsSync(path.join(BUNDLED_SEED_ROOT, "rise-to-power", descriptor.file)), descriptor.file);
   const files = JSON.parse(fs.readFileSync(path.join(BUNDLED_SEED_ROOT, "..", "..", "..", "package.json"), "utf-8")).build.files;
   assert.ok(files.includes("server/**") && !files.some((entry) => /^!server\/seed/.test(entry)));
 });
