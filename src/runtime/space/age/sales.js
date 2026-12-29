@@ -66,11 +66,11 @@ export const salesPart = {
     return rows.length ? { world: withAge(world, (age) => told(age, ...rows)), happened: rows } : { world };
   },
   month: (world, date) => {
-    // (Every country's power, on every day a skip stops at: worked out once for as long as the same stations send it.)
-    const { sells } = ageOf(world), had = powered.get(sells); if (had && had.since <= date && (!had.till || date < had.till)) return had.rows;
+    // (Every country's power, on every day a skip stops at: worked out once for as long as the same stations send it and nothing new is found that makes it worth more.)
+    const { sells } = ageOf(world), more = moreBy(world, "sunPower", date), had = powered.get(sells); if (had && had.more === more && had.since <= date && (!had.till || date < had.till)) return had.rows;
     const on = sells.filter((one) => one.what === "power" && one.country && one.on <= date), all = new Map(); for (const one of on) all.set(fold(one.country), (all.get(fold(one.country)) || 0) + one.many);
     const rows = on.map((one) => ({ key: one.id, sale: one.id, name: `Power for ${withThe(one.country)}`, amount: saleMonth(world, one, date, all.get(fold(one.country))) }));
-    powered.set(sells, { since: date, till: sells.map((one) => one.on).filter((day) => day > date).sort()[0] || "", rows }); return rows;
+    powered.set(sells, { more, since: date, till: sells.map((one) => one.on).filter((day) => day > date).sort()[0] || "", rows }); return rows;
   },
   moved: (was, now) => now.sells.flatMap((one) => { const old = was.sells.find((row) => row.id === one.id); return !old ? [lineOf(one)] : old.country === one.country ? [] : [one.country ? `${lineOf(one)}, instead` : `${withThe(old.country)} has no more power from you`.replace(/^./, (first) => first.toUpperCase())]; })
     .concat(was.sells.filter((one) => !now.sells.some((row) => row.id === one.id)).map((one) => `No longer: ${lineOf(one).toLowerCase().replace(fold(one.country), one.country)}`)),

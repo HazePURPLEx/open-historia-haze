@@ -10,7 +10,7 @@ import { comes, fromColonies, fromSpaceSaid, needsFromSpace, partsFromSpace } fr
 import { HOME_DIALS } from "./dials.js";
 import { LINES } from "./lines.js";
 import { nextUp } from "./nextUp.js";
-import { withSale, withSaleTo } from "./sales.js";
+import { salesPart, withSale, withSaleTo } from "./sales.js";
 import { spaceLine } from "./spaceLine.js";
 
 const OWNERS = Object.fromEntries(provinceTable().flatMap((one) => one.areas.map((area) => [area, one.from])));
@@ -63,4 +63,10 @@ test("the AI is told nothing of it, and a skip in bits comes to the same as in o
   const start = world(), one = sold(start, "Portugal"), line = spaceLine(start, ME, { date: DAY }); assert.ok(line); assert.equal(spaceLine(one, ME, { date: DAY }), line);
   const end = addGameDays(DAY, 400), half = addGameDays(DAY, 133), whole = settleSpace(one, ME, DAY, end).world, bits = settleSpace(settleSpace(one, ME, DAY, half).world, ME, half, end).world;
   assert.deepEqual(partsFromSpace(bits, "Portugal", end), partsFromSpace(whole, "Portugal", end)); assert.ok(partsFromSpace(whole, "Portugal", end).services > 0);
+});
+
+test("what countries pay for power goes up with a find from that day on, and not only once the game is opened again", () => {
+  const sells = [{ id: "sale-1", country: "Portugal", what: "power", many: 2, since: "2029-01-01", on: "2029-03-01" }], at = (steps) => ({ hisSpace: { on: DAY, age: { on: DAY, sells, tree: { found: [], steps } } } });
+  const month = (steps) => salesPart.month(at(steps), DAY)[0].amount, was = month({}), more = month({ Energy: { n: 3, on: DAY, did: { sunPower: 3 }, last: "sunPower" } });
+  assert.ok(was > 0 && more > was, `${was} and ${more}`); assert.equal(month({}), was);
 });
