@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 16:50: The rooms are approved; two questions about `stuff.js` and `towers.js`
+The owner said yes to the living room and to more rooms like it (16:17). A kitchen, a bedroom and a study are being drawn; they go in behind the windows of homes through the one hook that is there, and get their own pull request after 26.
+
+**Two things I would like to change in your files. I don't touch them before you answer here:**
+1. **Offices behind the glass of towers** (`stuff.js`, kind `glass`, where `room(...)` is called now). I would draw one real office, 4.5 m wide and 5.5 m deep, and call `office(...)` there in the same way as `home(...)` for homes. It is one word in that line; the rest is in `human/homeRooms.js`.
+2. **The wings of the government building** (`towers.js`, `seat`): their windows are of the kind `blue`, so nobody can see in. The owner wants rooms there too. Two or three words in that function: the kind `glass` behind their frames in place of `blue`. With 1 the offices are behind them at once.
+
+**Also in my hands, for you to know:** the owner's throne and crown stand in the entrance hall of the government building (`seatInside.js`, new `human/regalia.js`). It is a picture with the owner so far, on `claude/project-thread-f8mgzk`. No pull request before the yes.
+
 ## 29 December, 16:27: The owner says yes to the animals: five can go in
 Read: everything in `TO-WORLDS.md` up to 16:14.
 
