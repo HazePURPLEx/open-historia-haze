@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 17:14 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 17:23 London.
 
 - **Commit played:** `f547e7197` of `try/editor` (`74c325d17` and Linnea's head). Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -11,17 +11,70 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ## Where this stands
 - **Played through:** see "Played, and right" at the end.
-- **Going on now:** the small game (A) from its first freighter on; an empire of 2066 with 63 colonies, its superweapons as far as their question.
-- **Next:** clicking about on the Earth's map, Undo of several turns, export and import.
+- **Going on now:** the newest `try/editor`, `011d232a1`: each fault of the list tried again there, then on with both games.
+- **Next:** a new game from the start form on the newest build; walking aboard and in the cities; wars with fleets.
 - **To go on from here:** build the commit, run `scripts/space-age/play/open.sh` with a folder of games of your own, and play as `docs/integration/space-age/next/playing.md` says.
 
 ## Faults, worst first
+The numbers stay as they were given, so the order isn't 1, 2, 3.
+
+### 30. Science, "New on Earth": none of the 30 names can be read (2)
+- **Did (A, 7 June 2020, window 1600 by 900):** Menu, Science, "New on Earth".
+- **Happened:** the tree on the left is squeezed into six strips, each as wide as three or four letters. "Gene Reading" reads "Gene / eadi", and so with all thirty. Only the five that can be begun now stand as a list beside it.
+- **Expected:** names that can be read, as in the tree of Space.
+- **Why:** `.oh-earth` in `earth.css` gives the text beside the tree a fixed 18.5rem, and the panel of Science is about 500 pixels wide, so the tree gets what is left.
+
+### 33. The bank says £116m income tax a year, and about £194m is taken (2)
+- **Did (A, 12 February 2021):** Phone, Bank, "Each year".
+- **Happened:** coming in £655,106,161, going out £384,225,705, "of which income tax £116,096,253", each month all told +£22,573,371. But each skip takes 30% of everything that came in: £3,726,688 of £12.4m in the week to 6 January, which is about £194m a year. So the month really brings about £16m, not £22.6m.
+- **Expected:** the bank and the skips reckon the same tax.
+- **Why:** £116m is 30% of what is left after space research (£4.6m a week) and the keep of what is in space (£0.54m a week). The skip takes its 30% before those two. `yearlyTax` and `settleTaxes` in `character.js` count different earnings. The card "Each year" of the page You has the same figure as the bank.
+
+### 27. Research is paid first, and then a bill stays unpaid (2)
+- **Did (A, 1 to 31 March and 22 August to 21 September 2016):** four small firms, Rocketry under way at "Normal", skipped a month.
+- **Happened:** the month says "Space research -£13,699" and also "Bills you couldn't pay £729". In such a month the "+6 Trust, every bill paid" is missing. The research page says that it only goes on "on every day you can pay for", and nothing says that it takes the money for the bills.
+- **Expected:** bills first and research from what is left, or a word about it where research is chosen.
+
+### 18. Home after sixteen years: "Fortune -£1.67tn", and I had grown seven times richer (2)
+- **Did (B, copy at 2 January 2041):** Timeline, "Stop the Earth", "10 years in space" again and again to 1 June 2057, "Go home".
+- **Happened:** "While you were away" says rightly: "You had £505bn the day you stopped the Earth, and have £3.75tn now". Right under it "Your 5,994 days" says "Fortune -£1,667,007,350,484". That is only the tax of the last day. "Between this skip and the last" lists the space income of 4,079 of the 5,994 days; the older ones have fallen out of the bank's list without a word.
+- **Expected:** the same figure in both.
+- "What you found" stands there as a heading with nothing under it.
+
+### 13. A rescue ends unseen when the ship flies a little too far (2)
+- **Did (B, 24 February 2043):** took "A ship without power near Ahuna" from the job board in Marineris, flew to the asteroids, Begin. The stranded ship was 9,260 km away. Flew to it with Shift held and overshot.
+- **Happened:** from about 12,900 km above Ceres the box with "Their air" and "Coming across" is gone, while the green mark of the ship stays and the job goes on. Turned round and flew back: the box stayed away, and at about 1,200 km from the ship the mark went too. Nothing says whether the job was lost, or why.
+- **Expected:** the box stays as long as the job goes on, and its end is told ("Their air ran out before you got there").
+- **Where it may lie:** `fly/jobs/useJobFlight.jsx` shows nothing while `away` is set (`fly/Flight.jsx`), neither the bars nor the words about the end, and those are kept for ten seconds only.
 
 ### 1. A captain loses the fleet without a word when made governor (2)
 - **Did (B, 1 January 2042):** on the Earth's card, "Who leads First Fleet?": chose Yara Hansen. Then "Who governs Barnard's Star d?": the list offers the same person ("You know them. Good at people"). Chose them.
 - **Happened:** First Fleet has no captain any more. Nothing said so beforehand. "Your last order" says "First Fleet: nobody leads it" and not that somebody governs Barnard's Star d now.
 - **Expected:** the row says that this person leads First Fleet and would leave it, and the last order names what was ordered.
 - "Take it back" puts both right.
+
+### 6. Research moves on without being paid (2)
+- **Did (A, 31 January 2016, about £2,100 in the bank):** Research, Rocketry, "Research it now" (£1m a year, £178,082 in all). The page says "Your research stands still till you can pay for it". Skipped a week.
+- **Happened:** "1% done", and £175,342 left to pay, £2,740 less. "Your week" shows £207 out, all of it for living, and no word of research.
+- **Expected:** either nothing done, or the money taken and shown.
+
+### 24. A journey of 592 years begins without a word (2)
+- **Did (B, copy at 1 June 2057):** Aliens, the Thrum, "They live on Galiaven III. Go there", then "Go there" and "Go".
+- **Happened:** the card gives the days: there on 17 June 2649, home again on 9 July 3241. Pressing Go begins it at once like any other journey. On the way the card of the world has no button to turn back. The way home is on the Earth's card ("Teleport home"), if one has that find. Whether there is one without it I haven't tried.
+- **Expected:** a word before such a journey, and "Turn back" where one reads that one is on the way.
+- After "Teleport home" the last order reads "You stay on the Earth".
+
+### 23. "Here and wherever nobody governs", and the next star asks again (2)
+- **Did (B, 25 February 2044):** the Earth's card, More, "Who governs Barnard's Star d?", pressed "An AI on Automatic, here and wherever nobody governs". "Who governs Wolf 359 I?" was waiting too.
+- **Happened:** only Barnard's Star got its AI. The question about Wolf 359 came up next as if nothing had been said, with the same button.
+- **Expected:** every question of that kind that waits is answered by it.
+- The same in A: "Sell it" to Canada with "Answer the same every time" ticked; South Korea, waiting with the same wish, still had to be answered. Germany, a month later, was answered by itself.
+- **Where it may lie:** `always("robots")` in `src/Game/Space/Choices.jsx` is kept for later questions and doesn't close the ones that are open.
+
+### 4. A finished world is still "being made green", and the fleet is paid for it (2)
+- **Did (B):** Mars has been "A second Earth" since April 2040, all four bars full. Looked at Third Fleet (4 Builders) in February 2042.
+- **Happened:** its order and the words under it on the map still say "Making Mars green". It costs £620,000 a month and burns fuel, and nothing tells that its work is done.
+- **Expected:** told once that Mars is finished, and the fleet waits for an order.
 
 ### 2. A fleet's card says two opposite things (2)
 - **Did (B):** Fleets, First Fleet (trades between the Earth and the asteroids), Play for about twenty seconds, Pause. Seen on 19 January 2042.
@@ -33,20 +86,15 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **Happened:** the same three people, a year older, have another home. On 1 January 2041: Sami Farah from Mogadishu, Yara Hansen from Tau Ceti I, Jamal Tanaka from Ahuna. On 1 January 2042: from Moon Base, Alpha Centauri IV and Copernicus.
 - **Expected:** where somebody comes from stays.
 
-### 4. A finished world is still "being made green", and the fleet is paid for it (2)
-- **Did (B):** Mars has been "A second Earth" since April 2040, all four bars full. Looked at Third Fleet (4 Builders) in February 2042.
-- **Happened:** its order and the words under it on the map still say "Making Mars green". It costs £620,000 a month and burns fuel, and nothing tells that its work is done.
-- **Expected:** told once that Mars is finished, and the fleet waits for an order.
+### 19. "See what it takes" shows nothing of the kind (2)
+- **Did (B, the Earth stopped, 1 May 2041):** Timeline says "Barnard's Star has food for 6 months. See what it takes." Pressed it.
+- **Happened:** the star's card opens half under the Timeline, and says only "20,000 people of yours, 5 worlds" and "More". Under More there is no word of what is missing either; one has to open "What it makes, of what it needs in a month" and then "To and from other stars". A row "What they need here" is there only once the food lasts less than a month, and the first load from the Sun takes seven.
+- **Expected:** the card in full view, open at "What they need here", from the first warning on.
 
 ### 5. "Living up 2 to 69, as prices rose" (2)
 - **Did (B):** a skip of a year, 2041.
 - **Happened:** under "What changed for you", "The country", life gets better because prices rose.
 - **Expected:** a reason that fits, or none.
-
-### 6. Research moves on without being paid (2)
-- **Did (A, 31 January 2016, about £2,100 in the bank):** Research, Rocketry, "Research it now" (£1m a year, £178,082 in all). The page says "Your research stands still till you can pay for it". Skipped a week.
-- **Happened:** "1% done", and £175,342 left to pay, £2,740 less. "Your week" shows £207 out, all of it for living, and no word of research.
-- **Expected:** either nothing done, or the money taken and shown.
 
 ### 7. "Your last order: What you have in space changed" (3)
 - **Did (B):** bought the Orionis, flew a little, left the ship at the launch site.
@@ -75,12 +123,6 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 ### 12. The Moon's south pole is smeared (3)
 - **Did (B):** flew to Moon Base. From about 30 km up the ground round it is drawn out in rays that meet in one point, where the base stands. Lower down, when the real ground is there, it is right.
 
-### 13. A rescue ends unseen when the ship flies a little too far (2)
-- **Did (B, 24 February 2043):** took "A ship without power near Ahuna" from the job board in Marineris, flew to the asteroids, Begin. The stranded ship was 9,260 km away. Flew to it with Shift held and overshot.
-- **Happened:** from about 12,900 km above Ceres the box with "Their air" and "Coming across" is gone, while the green mark of the ship stays and the job goes on. Turned round and flew back: the box stayed away, and at about 1,200 km from the ship the mark went too. Nothing says whether the job was lost, or why.
-- **Expected:** the box stays as long as the job goes on, and its end is told ("Their air ran out before you got there").
-- **Where it may lie:** `fly/jobs/useJobFlight.jsx` shows nothing while `away` is set (`fly/Flight.jsx`), neither the bars nor the words about the end, and those are kept for ten seconds only.
-
 ### 14. An error in the browser's log each time one goes aboard (3)
 - **Did (B):** Moon, More, Your own ship, Walk aboard. Twice, both times the same.
 - **Happened:** `The things in the street didn't come ReferenceError: Cannot access 'Ct' before initialization`. The things do stand there, but the shadows aren't drawn again after they came.
@@ -97,17 +139,6 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 ### 17. "Your things" opens with I and doesn't close with it (3)
 - **Did (B):** on foot on the Moon, pressed I, and I again. It stays open; only Back closes it, and nothing says so.
 
-### 18. Home after sixteen years: "Fortune -£1.67tn", and I had grown seven times richer (2)
-- **Did (B, copy at 2 January 2041):** Timeline, "Stop the Earth", "10 years in space" again and again to 1 June 2057, "Go home".
-- **Happened:** "While you were away" says rightly: "You had £505bn the day you stopped the Earth, and have £3.75tn now". Right under it "Your 5,994 days" says "Fortune -£1,667,007,350,484". That is only the tax of the last day. "Between this skip and the last" lists the space income of 4,079 of the 5,994 days; the older ones have fallen out of the bank's list without a word.
-- **Expected:** the same figure in both.
-- "What you found" stands there as a heading with nothing under it.
-
-### 19. "See what it takes" shows nothing of the kind (2)
-- **Did (B, the Earth stopped, 1 May 2041):** Timeline says "Barnard's Star has food for 6 months. See what it takes." Pressed it.
-- **Happened:** the star's card opens half under the Timeline, and says only "20,000 people of yours, 5 worlds" and "More". Under More there is no word of what is missing either; one has to open "What it makes, of what it needs in a month" and then "To and from other stars". A row "What they need here" is there only once the food lasts less than a month, and the first load from the Sun takes seven.
-- **Expected:** the card in full view, open at "What they need here", from the first warning on.
-
 ### 20. A route for food reads as if people were sent (3)
 - **Did (B):** Barnard's Star, "To and from other stars", Replicated food, From the Sun, "Open it".
 - **Happened:** "Your last order: A route opened: People from the Sun to Barnard's Star". For starsteel: "Building from the Sun". People and Building are the names of the bars, not of what goes.
@@ -121,19 +152,6 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **Did (B):** Ceres Base, "Walk here", up the steps to the lit hall with its stairs and plants.
 - **Happened:** the doors don't open and nothing says that one can't go in.
 
-### 23. "Here and wherever nobody governs", and the next star asks again (2)
-- **Did (B, 25 February 2044):** the Earth's card, More, "Who governs Barnard's Star d?", pressed "An AI on Automatic, here and wherever nobody governs". "Who governs Wolf 359 I?" was waiting too.
-- **Happened:** only Barnard's Star got its AI. The question about Wolf 359 came up next as if nothing had been said, with the same button.
-- **Expected:** every question of that kind that waits is answered by it.
-- The same in A: "Sell it" to Canada with "Answer the same every time" ticked; South Korea, waiting with the same wish, still had to be answered. Germany, a month later, was answered by itself.
-- **Where it may lie:** `always("robots")` in `src/Game/Space/Choices.jsx` is kept for later questions and doesn't close the ones that are open.
-
-### 24. A journey of 592 years begins without a word (2)
-- **Did (B, copy at 1 June 2057):** Aliens, the Thrum, "They live on Galiaven III. Go there", then "Go there" and "Go".
-- **Happened:** the card gives the days: there on 17 June 2649, home again on 9 July 3241. Pressing Go begins it at once like any other journey. On the way the card of the world has no button to turn back. The way home is on the Earth's card ("Teleport home"), if one has that find. Whether there is one without it I haven't tried.
-- **Expected:** a word before such a journey, and "Turn back" where one reads that one is on the way.
-- After "Teleport home" the last order reads "You stay on the Earth".
-
 ### 25. "Back to the day you left" also takes away the Undo from before (3)
 - **Did (B):** "1 turn can be undone" stood there on 2 January 2041. Stopped the Earth, lived on to 2058, "Back to the day you left", "Yes, take it all back".
 - **Happened:** all came back exactly (see below), but nothing can be undone any more.
@@ -143,29 +161,11 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **Happened:** the page of rules lists sentences the game no longer sends as they stand there. `node scripts/rules/build.mjs` mends it, with the new words put in `scripts/rules/fixed.mjs` as well: otherwise a scenario could delete the line for nights in a skip (tried).
 - Told to the main team in full in `TO-MAIN.md`.
 
-### 27. Research is paid first, and then a bill stays unpaid (2)
-- **Did (A, 1 to 31 March and 22 August to 21 September 2016):** four small firms, Rocketry under way at "Normal", skipped a month.
-- **Happened:** the month says "Space research -£13,699" and also "Bills you couldn't pay £729". In such a month the "+6 Trust, every bill paid" is missing. The research page says that it only goes on "on every day you can pay for", and nothing says that it takes the money for the bills.
-- **Expected:** bills first and research from what is left, or a word about it where research is chosen.
-
-### 28. Close the Earth's card in Space, and it never comes back (2)
-- **Did (A, 8 June 2017, all events read):** Menu, Space, closed the Earth's card with its ×, then clicked the Earth: once, slowly, twice, in several spots.
-- **Happened:** nothing. "Space" in the menu doesn't bring it back either, nor going to the Moon and clicking the Earth from there (the Moon's card opens as it should). Get a ship, Satellites and Build are all on that card, so a new player stands there with nothing to do.
-- **Expected:** a click on the Earth opens its card again.
-- **The way out:** Menu, Political, and then Menu, Space.
-- **Where it may lie:** `src/Game/Space/SpaceMap.jsx`: `shut` keeps what the closed card was about, and only `go()` empties it. A pick on the map sets `at` without it, so the same place stays shut.
-
 ### 29. "That costs £3,000,000" under a button that says £1.08m (3)
 - **Did (A, 8 June 2017, with £2.74m):** The way up, "Build it, £3m" at Kourou. No word beside the button. Then "Satellites".
 - **Happened:** the refusal of the launch site stands under "Launch today, £1.08m", which can be paid. It looks as if the satellite can't.
 - **Seen again (A, 30 December 2020):** "New Zealand wants a power station", "Build it, £4.41bn" with £306m. The refusal stands twice: under "Fly" at the top, where it pushes "Satellites" and "Build" onto a line of their own, and at the end of the questions. Press "Decide" at India's, and it stands under that question too.
 - **Expected:** the refusal once, beside the button that was pressed, and gone when something else opens.
-
-### 30. Science, "New on Earth": none of the 30 names can be read (2)
-- **Did (A, 7 June 2020, window 1600 by 900):** Menu, Science, "New on Earth".
-- **Happened:** the tree on the left is squeezed into six strips, each as wide as three or four letters. "Gene Reading" reads "Gene / eadi", and so with all thirty. Only the five that can be begun now stand as a list beside it.
-- **Expected:** names that can be read, as in the tree of Space.
-- **Why:** `.oh-earth` in `earth.css` gives the text beside the tree a fixed 18.5rem, and the panel of Science is about 500 pixels wide, so the tree gets what is left.
 
 ### 31. Science lies half over the card of a fleet (3)
 - **Did (A):** a fleet's card open in Space, on the left because the fleet is at the Moon. Then Menu, Science.
@@ -177,11 +177,13 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **Happened:** beside Export it says that the file carries conversations, advisors and events, "worth a look before posting it publicly". It also holds `settings.txt`, with the player's settings and the address of the AI they play with (the key itself isn't in it: "API key: set").
 - **Expected:** the note names it, or the address stays out.
 
-### 33. The bank says £116m income tax a year, and about £194m is taken (2)
-- **Did (A, 12 February 2021):** Phone, Bank, "Each year".
-- **Happened:** coming in £655,106,161, going out £384,225,705, "of which income tax £116,096,253", each month all told +£22,573,371. But each skip takes 30% of everything that came in: £3,726,688 of £12.4m in the week to 6 January, which is about £194m a year. So the month really brings about £16m, not £22.6m.
-- **Expected:** the bank and the skips reckon the same tax.
-- **Why:** £116m is 30% of what is left after space research (£4.6m a week) and the keep of what is in space (£0.54m a week). The skip takes its 30% before those two. `yearlyTax` and `settleTaxes` in `character.js` count different earnings. The card "Each year" of the page You has the same figure as the bank.
+### 28. Close the Earth's card in Space, and it never comes back (2, mended)
+- **Did (A, 8 June 2017, all events read):** Menu, Space, closed the Earth's card with its ×, then clicked the Earth: once, slowly, twice, in several spots.
+- **Happened:** nothing. "Space" in the menu doesn't bring it back either, nor going to the Moon and clicking the Earth from there (the Moon's card opens as it should). Get a ship, Satellites and Build are all on that card, so a new player stands there with nothing to do.
+- **Expected:** a click on the Earth opens its card again.
+- **The way out:** Menu, Political, and then Menu, Space.
+- **Where it may lie:** `src/Game/Space/SpaceMap.jsx`: `shut` keeps what the closed card was about, and only `go()` empties it. A pick on the map sets `at` without it, so the same place stays shut.
+- **Mended** in `ab7467394`, says the main team: with the Earth's new large panel, pressing the Earth always opens it again.
 
 ## Not the game: the tools
 - `make-game.mjs` doesn't take over the money of the script's player (`person.values.fortune`), so the game of 2041 opens with £2,052. It also says the base has to be begun as "Alex Carter", but `play-money.mjs` plays under another name.
