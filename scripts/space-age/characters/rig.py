@@ -117,9 +117,9 @@ def spoken(long_):
     for k in ("open", "round", "wide", "lift"): x[k] = gaussian_filter1d(x[k], 0.7); x[k][[0, -1]] = 0
     x["round"] *= 1 - 0.6 * x["wide"]; return x
 BLINKS = {"walk": [], "stand": [1.3, 4.2], "talk": [0.7, 2.9, 3.35, 6.2, 8.1]}; LOOKS = {"walk": [], "stand": [(1.35, 5, 1), (2.6, -4, 0), (4.25, 0, 0)], "talk": [(2.92, -4, 2), (3.7, 0, 0), (6.2, 3, -1), (7.0, 0, 0)]}   # (where the eyes jump to: when, how far to its left, how far down)
-face_, eyes = {}, {}
+face_, eyes = {}, {}; REST = it["face"].get("rest", 0.23)
 for name, m, long_, rot, hips in clips:
-    k = name.split(" ")[0]; x = spoken(long_) if k == "talk" else {q: np.zeros(m + 1) for q in KEYS}; T_ = np.arange(m + 1) * long_ / m; x["blink"] = np.array([shut(t, BLINKS[k]) for t in T_]) * 0.77 + 0.23   # (at rest the upper lid covers the top of the iris)
+    k = name.split(" ")[0]; x = spoken(long_) if k == "talk" else {q: np.zeros(m + 1) for q in KEYS}; T_ = np.arange(m + 1) * long_ / m; x["blink"] = np.array([shut(t, BLINKS[k]) for t in T_]) * (1 - REST) + REST   # (at rest the upper lid covers the top of the iris)
     if k == "stand": x["wide"] += 0.10
     face_[name] = np.stack([x[q] for q in KEYS], 1); e = np.zeros((m + 1, 2)); was = np.zeros(2)
     for t, a, c in LOOKS[k]: e += soft(T_, t, t + 0.07)[:, None] * (np.array([a, c]) - was); was = np.array([a, c], float)
