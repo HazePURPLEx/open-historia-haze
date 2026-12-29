@@ -67,6 +67,9 @@ It was made smaller (`TO-WORLDS.md` of the Main team). In this order: 1. his own
 - Houses of the map up to about six kilometres round him (the far tier London already had); beyond them and from higher up `carpet.js` draws blocks, streets, roofs and parks on the ground.
 - `lands.js`: what towns are built of in each part of the Earth. `lights.js`: street lamps, cars and the red lights on high towers.
 - `look.js`: windows from far off are averaged, so they don't flicker. `lying.js`: a harbour's water stands at the sea. `relief.js` `evened`: single wrong points of the height map are taken out (Tokyo, Cairo).
-- Looked at in the test page only: New York by day and night, Paris, Tokyo and Cairo by day.
+- Looked at in the test page only: New York by day and night, the Golden Gate, Paris, Tokyo and Cairo by day.
 - Still to do: no landing in those cities (its words need a yes first), the function that says whether a spot is built up for the main team, London looked at again, tests, the notice, the built game.
-- Known: hanging bridges have no cables; the far river is a little brown after dark; a black line lies along the horizon by night.
+- `cables.js`: 16 great hanging bridges whose towers stand on the map get cables, hangers and towers of their own (`HANGING`: where, how high, what colour); `withoutTowers` takes the map's blocks for them out. Others (George Washington, Lions Gate, Tsing Ma) have none, because the map has no towers for them.
+- After dark all water of a town mirrors the night sky (`MIRROR` in `ground.js`), not the light the houses are lit by: that had made the far river brown.
+- `walk/air.js` (shared): the sky goes down to the edge of the round world, so no black line lies along the horizon.
+- Known: the walls of the Seine have a jagged edge from above, and there are white blocks at the feet of the Eiffel Tower. The blocky streaks in the sky over Tokyo are the game's own clouds (`land/clouds.js`).
