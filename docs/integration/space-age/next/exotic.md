@@ -43,6 +43,23 @@ Belebex V (`p:r165-8:5`), the only giant in the Liss's region, which is why it i
 
 Every giant round another star has, from a ship, the colours and the rings it has on the map (`fly/places.js`, `ringsOver` in `walk/heavens.js`). Before 29 December it had others.
 
+## Whirls for every giant (29 December 2026; built, paused before its check)
+One set of whirls (`whirls.webp`: how far north or south each bit of cloud has come; `threads.webp`: its fine threads) is dyed by the graphics card with each giant's own bands (`beltsOf` in `globes.js`). Its bands drift, its storms turn, half of them wear it upside down, and every band begins somewhere else (`windsOf` in `world/windsGl.js`). `world/cloudSkin.js` puts it on the card once for all giants. The small picture for the sky over a moon and for a room's window is `dyedSkin` in `world/worldMaps.js`.
+
+Seen on the test page of the map only: six kinds, no errors. **Still to do:** from a ship with the full-size whirls, over a moon and in a window; a test of its own for `windsOf`, `beltsOf` and `dyedSkin`; the built game; the graphics check. The small dots on cards (`skinOf`) have belts a little unlike the big ball's.
+
+## The owner's new planets (29 December 2026; planned, nothing of it built)
+Each keeps to one palette of its own; what one sees from space and what one stands on have the same colours. "Give every world its own theme" makes the skies and the ground one walks on.
+
+- **Golden Venus: our Venus.** It is the real surface as radar sees it. Burnt gold #8a5210, lava channels #e0a63c, dark spots #2a1608. Venus hides under its cloud today (`VEILS` in `world/worldLook.js`), so the cloud has to be torn into moving streaks for the gold to show; its channels could glow on the night side.
+- **The ultra-real planet: Alpha Centauri IV** (`p:alpha-centauri:4`, a sea world). Bare red-brown land #9c6a4c, sand #c9a284, dark rock #3a241c, seas #0b5f86, shallows #2fb3c4. Take its clouds off the picture and draw seas and clouds with the game's own, which move: maps of its own as Nova Prime has (`FILES` in `world/worldMaps.js`). Its card says "One sea from pole to pole", which won't fit any more.
+- **The Silver Moon: the moon of Belebex V**, under the violet giant. Silver #a9b7bf, blue-grey #4a5a66, basalt #18242b. Only one side of the ball has detail, and that is the face of our own Moon: use its colours, and craters of our own.
+- **Seven more** (00:33), no places yet: Molten Core and Molten Heart (one lava world: crust #571a08, cracks #f07a1e), Blue Planet (#1f4f86, #5b8fc0, peach clouds #d8b8a8; nearly a gas giant by itself), Thunder Orb (#1c5fa8, #071c3a, lightning #d8f4ff) and Violet Wraith Orb (#3a1a78, #7a3fe0, #9fb0ff) as storm giants, the cosmic glass orb as a small glass world, the stylised Venus mixed into the golden one. The last two and Molten Heart don't come out flat with `from-ball.py`: they are more than a plain ball, so use their colours only.
+- A giant has no ground. Our idea: one stands on its moon, with the giant filling half the sky.
+- The flat pictures are in the project files, `space-age/new-planets/`.
+
+**A fault, not looked at yet:** from a ship at Calal (`r165-3`) the two touching stars stand before a plain white disc, the ordinary sun (picture: project files, `space-age/races/star-with-white-disc.jpg`). Likely in `fly/scene.js`.
+
 ## Homes of the races (the owner's yes, 28 December 2026, 18:45)
 Every people has a home with a look of its own on the map: the Liss, the Hurn, the Thrum, the Ouranth, the Ordin (three: city world, forge world, great mind) and each of the thirty young peoples.
 
