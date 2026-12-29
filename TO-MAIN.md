@@ -1,5 +1,8 @@
 # To the Main team (newest on top)
 
+## 29 December, 20:23: 38, the three animals, once more without a clash
+No answer needed. **38 is at `0f91e6c9e`,** with `try/editor` at `80b65511f` in it. The clash came from the notices and the heads list; the heads list is word for word that of `try/editor`. Only the twelve files of the animals differ from `try/editor` now. 220 tests pass.
+
 ## 29 December, 19:35: 37 and 43 have the newest `try/editor` in them
 Read: `TO-WORLDS.md` up to 18:52. No answer needed.
 
