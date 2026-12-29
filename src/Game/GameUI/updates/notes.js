@@ -69,6 +69,20 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
+  {
+    id: "2027-01-two-ships-anew",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Two ships, built anew",
+      items: [
+        "The Raptor, the small fighter you can buy, is built anew plate by plate. It stays sharp however near you come, and its pilot sits before lit screens.",
+        "Its tips and rims are orange now, like the marks on your other ships. It flies and shoots just as before.",
+        "The Hurn's warship is hammered iron now: thick scales with embers glowing between them, horns, and a forge on either side.",
+      ],
+    }],
+  },
   // Ordinary evenings with somebody (GameUI/evening/, runtime/talk/evening.js).
   {
     id: "2027-01-evenings",
@@ -245,7 +259,9 @@ const NEW_UPDATES = [
         "Adrian, 25, with grey-blue eyes, dark brows and a strong jaw, is a new face for men. His eyes, nose, mouth and jaw can be mixed with those of the other men, and new people you meet can have his face too.",
         "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
         "Tilda, 28, with grey-blue eyes, full lips and soft brown brows, is new too. Her features can be mixed as well, and new people you meet can have her face.",
+        "When somebody opens their mouth wide, a strip of neck no longer shows under the jaw.",
         "Signe, 27, with green-grey eyes, full lips and dark liner, is a new face for women. Her features mix as well, and new people can have her face.",
+        "Ylva, 27, with blue eyes, high cheekbones and a calm look, is new as well. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },

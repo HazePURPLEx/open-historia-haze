@@ -13,6 +13,8 @@ const WOMEN = new Set("Ada Amara Anika Aiko Carmen Clara Dara Elif Esther Freya 
 export const drawnAs = (name) => (WOMEN.has(String(name).split(" ")[0]) ? "her" : "him");
 /** The year the five began in which a day is. */
 export const firstOf = (date) => Math.floor(Number(date.split("-")[0]) / YEARS) * YEARS;
+/** Whether a name is one of theirs, so that the line above knows them. */
+export const isLocalName = (name) => { const [first, last, ...more] = String(name).split(" "); return !more.length && FIRST.includes(first) && LAST.includes(last); };
 /** [{ id, who: { name, good, keen, born } }] on a world, the same three for five years. `many`: more of them than the three, for whoever has to choose somebody new. */
 export const localsAt = (place, date, many = EACH) => {
   const from = firstOf(date), skills = skillsOf();

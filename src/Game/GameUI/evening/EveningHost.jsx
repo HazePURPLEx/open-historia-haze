@@ -4,7 +4,9 @@ import { findPerson } from "../../../runtime/circle.js";
 import { useMade } from "../../../runtime/makerKeep.js";
 import { beginsAt, closeness, goesHome } from "../../../runtime/talk/evening.js";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
-import { drawnHere } from "../../Space/talk/looks.js";
+import { trulyLives } from "../../../runtime/inPower/leaders.js";
+import { drawnAs, drawnOnCard } from "../../../runtime/lookAlone.js";
+import { drawnAs as namedAs, isLocalName } from "../../../runtime/space/age/locals.js";
 import { Evening } from "./Evening.jsx";
 import { EVENING_ASKED, takeEvening } from "./eveningOpen.js";
 
@@ -14,5 +16,7 @@ export default function EveningHost() {
   useEffect(() => { const take = () => { const next = takeEvening(); if (next) setAsked(next); }; take(); window.addEventListener(EVENING_ASKED, take); return () => window.removeEventListener(EVENING_ASKED, take); }, []);
   if (!asked || !world) return null;
   const name = asked.with, card = findPerson(world.circle, name, { loose: false }), hers = closeness(world, name) === 3 || goesHome(world, name);
-  return <Evening key={`${name}:${asked.plan}`} name={name} role={card?.role || card?.title || ""} drawn={drawnHere({ name, kind: hers ? "partner" : "" }, made)} at={asked.at || beginsAt(world, name)} place={asked.place} label={asked.place} along={asked.along} plan={asked.plan} form={asked.form} there={asked.there} onClose={() => setAsked(null)} />;
+  // (Where nothing says whether they are a woman or a man, "", the evening asks once. Whoever truly lives is not drawn at all.)
+  const drawn = asked.drawn || drawnAs(made, name, { hers }) || drawnOnCard(world, name) || trulyLives(world, name)?.who || (isLocalName(name) || trulyLives(world, name) ? namedAs(name) : "");
+  return <Evening key={`${name}:${asked.plan}`} name={name} role={card?.role || card?.title || ""} drawn={drawn} at={asked.at || beginsAt(world, name)} place={asked.place} label={asked.place} along={asked.along} plan={asked.plan} form={asked.form} there={asked.there} onClose={() => setAsked(null)} />;
 }
