@@ -1,7 +1,9 @@
 /*! Open Historia — where in a city there is room for a bar and a back alley, and where people stand © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The city is the map's, house for house (walk/plan.js), so nothing is moved for them: a bar goes where a square of ground is free among the homes, an alley
 // between two houses that stand near each other. The same city has them in the same place every time. Pure, metres, x east and z south.
+import { linesOn } from "../ground/greenTown.js";
 import { officeLights } from "../walk/glassTower.js";
+import { plantLights } from "../walk/plant.js";
 import { DOME, hexagon, plotMiddle } from "../walk/plan.js";
 import { NEON, seatLights, yardLamps } from "../walk/towers.js";
 
@@ -21,6 +23,8 @@ const homesFrom = (city, near) => city.plots.filter((one) => one.what === "homes
 /** Room for a bar, in the night quarter if there is one, else as near to `near` as there is: { x, z, turn }, or null. */
 export const barSpot = (city, solid, near = { x: 0, z: 0 }) => {
   for (const plot of homesFrom(city, near).sort((a, b) => (b.at === city.night) - (a.at === city.night))) {
+    // (In a town among green a small square is kept for it, clear of the paths.)
+    if (city.greens?.includes(plot.at)) { const [x, z] = linesOn(plot.at).square, spot = { x: plot.x + x, z: plot.z + z, turn: z > 0 ? Math.PI : 0 }; if (roomy(solid, spot, BAR.wide, BAR.deep)) return spot; }
     let best = null, least = Infinity;
     for (let x = plot.x - 48; x <= plot.x + 48; x += 1.5) for (let z = plot.z - 48; z <= plot.z + 48; z += 1.5) for (let k = 0; k < 4; k += 1) {
       const far = Math.hypot(x - plot.x, z - plot.z), spot = { x, z, turn: (k * Math.PI) / 2 }; if (far >= least || !under(city, x, z, Math.hypot(BAR.wide, BAR.deep)) || solid.taken(x, z) || !roomy(solid, spot, BAR.wide, BAR.deep)) continue; best = spot; least = far;
@@ -65,7 +69,7 @@ export const streetSpots = (city, solid, many, near = { x: 0, z: 0 }, meets = []
 /** The light the shops throw on the paving before them, on every side. (It comes from just behind the glass, or it would shine back at him from there.) */
 export const shopLights = (city) => {
   const mids = city.plots.filter((one) => one.what === "homes").map(({ at }) => plotMiddle(at)), here = { y: 2.4, tint: "#fff0d6", power: 34, reach: 20 };
-  return city.homes.filter((one) => (one.tower && one.kind !== "seat") || mids.some((mid) => Math.hypot(one.x - mid.x, one.z - mid.z) < SHOPS)).flatMap((one) => { const back = one.tower ? 1.5 : 0.4, w = one.w - back, d = one.d - back, many = (far) => (far > 12 ? [-0.5, 0.5] : [0]), own = one.kind === "neon" ? { ...here, tint: NEON[one.look], power: 60 } : one.kind === "landmark" ? { ...here, tint: NEON[0], power: 80, reach: 26 } : here; return [-1, 1].flatMap((s) => [...many(w).map((t) => ({ ...own, x: one.x + t * w, z: one.z + s * d })), ...many(d).map((t) => ({ ...own, x: one.x + s * w, z: one.z + t * d }))]); });
+  return city.homes.filter((one) => (one.tower && one.kind !== "seat") || (["low", "hall"].includes(one.kind) && mids.some((mid) => Math.hypot(one.x - mid.x, one.z - mid.z) < SHOPS)) || one.kind === "rings" || one.kind === "arch").flatMap((one) => { const back = one.tower ? 1.5 : 0.4, w = one.w - back, d = one.d - back, many = (far) => (far > 12 ? [-0.5, 0.5] : [0]), own = one.kind === "neon" ? { ...here, tint: NEON[one.look], power: 60 } : one.kind === "landmark" ? { ...here, tint: NEON[0], power: 80, reach: 26 } : here; return [-1, 1].flatMap((s) => [...many(w).map((t) => ({ ...own, x: one.x + t * w, z: one.z + s * d })), ...many(d).map((t) => ({ ...own, x: one.x + s * w, z: one.z + t * d }))]); });
 };
 /** The lamps along the streets and in the garden of an estate, where their light comes from: as walk/city.js puts them up. */
-export const lampsOf = (city) => [...city.homes.filter((one) => one.kind === "seat").flatMap(seatLights), ...(city.estates || []).flatMap((at) => yardLamps(plotMiddle(at)).map(([x, z]) => ({ x, y: 3.2, z, power: 60, reach: 24 }))), ...city.plots.flatMap(({ at }) => { const mid = plotMiddle(at), line = hexagon(at, 0.93); return line.flatMap(([kx, kz], n) => { const [lx, lz] = line[(n + 1) % 6], turn = Math.atan2(mid.z - (kz + lz) / 2, mid.x - (kx + lx) / 2) + Math.PI; return [0.2, 0.5, 0.8].map((t) => ({ x: kx + (lx - kx) * t + Math.cos(turn) * 1.25, y: 5.5, z: kz + (lz - kz) * t + Math.sin(turn) * 1.25 })); }); })];
+export const lampsOf = (city) => [...plantLights(city, plotMiddle), ...city.homes.filter((one) => one.kind === "seat").flatMap(seatLights), ...(city.estates || []).flatMap((at) => yardLamps(plotMiddle(at)).map(([x, z]) => ({ x, y: 3.2, z, power: 60, reach: 24 }))), ...city.plots.flatMap(({ at }) => { const mid = plotMiddle(at), line = hexagon(at, 0.93); return line.flatMap(([kx, kz], n) => { const [lx, lz] = line[(n + 1) % 6], turn = Math.atan2(mid.z - (kz + lz) / 2, mid.x - (kx + lx) / 2) + Math.PI; return [0.2, 0.5, 0.8].map((t) => ({ x: kx + (lx - kx) * t + Math.cos(turn) * 1.25, y: 5.5, z: kz + (lz - kz) * t + Math.sin(turn) * 1.25 })); }); })];

@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Towns on worlds that have grown green (docs/integration/space-age/next/walking.md).
+  {
+    id: "2027-01-garden-towns",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Garden towns on green worlds",
+      items: [
+        "Turn a world green, and your towns there grow into gardens: white towers with plants on every floor, low houses under wavy roofs with solar panels, and trees between them.",
+        "A stream runs through each quarter, with paths and white bridges over it. In some quarters a glasshouse stands beside it, full of plants.",
+        "Wind wheels turn beside the solar panels.",
+        "A beacon with three legs and a column of blue light stands at every landing field.",
+        "Your great cities have a power station: a small star held between two poles, under a heavy roof on four legs.",
+        "From high up you see the same towers, streams and glasshouses, each where you find it on foot.",
+      ],
+    }],
+  },
   // The great peoples as they look (Game/Space/races/): the Liss first.
   {
     id: "2027-01-meet-the-liss",
