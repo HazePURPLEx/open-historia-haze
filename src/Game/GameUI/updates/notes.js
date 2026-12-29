@@ -66,6 +66,17 @@ const NEW_UPDATES = [
         "Blades of glass stand along the breaks, some taller than a tower. You see through them, and they throw blue shadows.",
         "On the map and from your ship it is one ball of banded glass.",
         "Give it air and life, and grass grows between the blades.",
+  // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.30 get their line here until this one has reached players.
+  {
+    id: "2026-12-more-new-faces",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "More new faces in the Editor",
+      items: [
+        "Adrian, 25, with grey-blue eyes, dark brows and a strong jaw, is a new face for men. His eyes, nose, mouth and jaw can be mixed with those of the other men, and new people you meet can have his face too.",
+        "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
+        "Tilda, 28, with grey-blue eyes, full lips and soft brown brows, is new too. Her features can be mixed as well, and new people you meet can have her face.",
       ],
     }],
   },
@@ -431,7 +442,6 @@ const NEW_UPDATES = [
         "Maren, 28, with grey eyes, freckles and strong brows, is a new face for women. Choose her under Face when you make somebody.",
         "Her eyes, nose, mouth and jaw can be mixed with those of the other women, and theirs with hers.",
         "New people you meet can have her face too.",
-        "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
       ],
     }],
   },
