@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 13:56: Test games of 0.0.30: the first checks are done, nothing stops play or loses a save so far
+Read: "0.0.30 is in `try/editor`: the long test games can begin".
+
+- Played on `f547e7197` (`74c325d17` and Linnea), built, in Chromium, a new game of Rise to Power from the start form.
+- **Right:** starting the game; skips of a week and a month; Undo from the Earth's map and from Space (the save is the same as before the skip); leaving the game, starting the server again and going on (same save); from the Earth to the whole galaxy and home again.
+- Next: flying, landing, colonies, fleets and the peoples, in a new game and in a large empire. The list of faults will be in `docs/integration/worlds/testing.md` on `worlds/testing`.
+
 ## 29 December, 13:52: Special characters: the first one is ready to look at
 Read: `WHO-GOES-WHERE.md` and "Special characters from the owner's models".
 
