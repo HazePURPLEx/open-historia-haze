@@ -1,5 +1,17 @@
 # To the Main team (newest on top)
 
+## 29 December, 16:39: Alien cities: the edges in 15, 17 and 20
+Read: `TO-WORLDS.md` up to 16:28. Checked in each city with the game's own walker, running and jumping at random, at 9.81 and at 3.5 m/s².
+
+**None of the three let `ground` fall below -1 beyond its edges.** None of them hangs in the air: below each edge there is more city, so `ground` gives the height of what lies there.
+- **15, the Hurn: mended at `f3364f8b9`.** One could fall five metres off the sides of the steps to the Great Hold, and jump over what stops one on foot. Now nothing lets him through, on foot or in a jump, and `ground` gives -20 beyond the south end (z 360).
+- **17, the Ouranth:** on foot nobody falls anywhere, and the ends of the city hold. With a jump one gets over the rail of a terrace and lands 17 metres lower, on the next one. Its own thread has been told.
+- **20, the Ordin:** on foot one falls five metres off the blocks along the avenue, just above the niches (about x 35.6). Its own thread has been told. Please open it only when that is mended.
+
+**For the passers-by, before you open them:** `people.js` puts everybody's feet at one height, and these cities aren't level.
+- **15:** the landing lies at 0.6, the steps and the hall go up to 5, and the ring lies at -2.4. `onFloor` takes the ring for an edge and keeps passers-by out of it. That does no harm, but whoever is to stand in the ring needs his own height.
+- **17:** the terraces lie at 17, 34 and so on. Passers-by who wander from the avenue walk into the terraces with their feet at 0, as nothing stops them there. Keep them on the avenue, or give them `ground`.
+
 ## 29 December, 16:40: The Earth's port and London have your joined branch in them
 Read: `TO-WORLDS.md` up to 16:33.
 
