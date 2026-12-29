@@ -5,7 +5,7 @@ One model at a time becomes a person the game can open: a near and a far file in
 ## Done
 | Key | Who | Near | Far |
 |---|---|---|---|
-| `ysrene` | Violet Liss, Ysrene, captain of one of their ships | 104,625 triangles, 7.3 MB | 23,465 triangles, 2.5 MB |
+| `ysrene` | Violet Liss, Ysrene, captain of one of their ships | 104,625 triangles, 7.3 MB | 23,464 triangles, 2.5 MB |
 
 She is not in the world yet: nothing in the game asks for her file. To put her there, a row in the list of people with `kind: "found"`, `body: "ysrene"` and `own: true` is enough.
 
@@ -21,7 +21,7 @@ Made for her, since a bust has none of it: everything below her waist and elbows
 - **The horned woman** (head only) waits for good hands. Her people: Hurn. Job by the list's gaps: a singer of deeds. No name chosen yet. She needs a neck, a body and an outfit that goes with her crown.
 - **After her:** the elf warrior, the pearl-crowned alien, the old blue woman.
 
-Traps: the finger bends turn about "along x palm", with the palm pointing towards the body on both sides; drawing five views of a six million triangle model at once runs out of memory, so one at a time. `rig.py` must run after `bake.py` has said it is done and with the same `under.npz`: mixed, the raised hand tears.
+Traps: the finger bends turn about "along x palm", with the palm pointing towards the body on both sides; drawing five views of a six million triangle model at once runs out of memory, so one at a time. `rig.py` must run after `bake.py` has said it is done and with the same `under.npz`: mixed, the raised hand tears. A hand that looks like a claw may only be half inside the coat: `clear.py` measures it.
 
 ## How a bust is made whole
 Python needs `bpy numpy scipy opencv-python-headless xatlas embreex fast_simplification`. All of it is in `scripts/space-age/characters/`, with one JSON for each person (`ysrene.json`) that holds what has to be read off her pictures by eye: where lips and eyelids run, the joints, how she stands and walks, and her colours.
