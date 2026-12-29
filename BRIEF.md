@@ -1,24 +1,24 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 15:31 London.
+Brought up to date by the Main team, 29 December 2026, 16:02 London.
 
 ## Worlds team, now
 | Job | Branch | State |
 | --- | --- | --- |
-| The ground of the peoples' home worlds (`homes.js`), the Hurn's first; with the Kessari, Naiun and Velune cities in sight from outside | `worlds/home-worlds` | the Hurn's is pull request 8 (`worlds/home-worlds-hurn`), which waits for the Main team's test; the Ouranth's is pull request 19, to be joined after 8; the Kessari's waits for the owner's yes; the Hurn's towns must be drawn anew as seen from space |
-| Cities for the Hurn, the Ouranth and the Ordin, the Hurn's first | `worlds/alien-cities` | the Hurn's is pull request 15, which waits for the Main team's test; the Ouranth's (17) and the Ordin's are being built, not to be opened yet |
+| The ground of the peoples' home worlds (`homes.js`), the Hurn's first; with the Kessari, Naiun and Velune cities in sight from outside | `worlds/home-worlds` | the Hurn's ground (8), its towns seen from space (24) and the Ouranth's (19) wait for `try/editor` to be fetched in; the Kessari's gets another round |
+| Cities for the Hurn, the Ouranth and the Ordin, the Hurn's first | `worlds/alien-cities` | finished: the Hurn's (15), the Ouranth's (17) and the Ordin's (20) are with the Main team, which opens them |
 | Six new superweapons, pictures only | `worlds/superweapon-looks` | pictures with the owner |
-| Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | begun; the town and the Hurn's station are pull request 7 (test `92807e89b` or newer), which waits for the Main team's test; the stations of the Ouranth, the Ordin and the Thrum are pull requests 9, 10 and 11, to be joined in that order after 7. Nothing left to build |
-| Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | begun |
-| Exotic planets: the glass world and later ones | `worlds/exotic-planets` | the glass world is pull request 12; back for one mend: squares in the ground seen from 5 km |
+| Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | finished: pull requests 7, 9, 10, 11, joined in that order by the Main team |
+| Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | ears are pull request 22; next: heads without human ears, horns, skin |
+| Exotic planets: the glass world and later ones | `worlds/exotic-planets` | the glass world is pull request 12, mended; better skies on other worlds are 25; a new planet next, picture first |
 | A sea world: TRAPPIST-1 e | `worlds/sea-world` | begun; pictures with the owner |
 | How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | DONE: pull request 6 has joined `try/editor`, with the Falling Legion's mend |
 | Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | all three worlds and the woods are pull request 16, which waits for the Main team's test |
 | On the Earth, **made smaller on 29 December**: 1. the player's own space port, fitting its place; 2. London's centre; 3. at most about four more famous cities, after a yes to London. All other cities are lights and a skyline from above | `worlds/earth-cities` | the port first: one picture in three places for the owner's yes; streets for the whole world stopped at `3d98869ab`; the globe and the landing are in `try/editor` now, so build it there |
 | Clothes for the Editor from the owner's garments | `worlds/clothes` | the first set is pull request 14, which waits for the Main team's test; five more to come |
 | How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | the suits are pull request 18, which waits for the Main team's test; vehicles, then rooms next |
-| Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | BEGIN NOW, on `try/editor` at `74c325d17` or newer; what stops play or loses a save is written to us at once. Begun; twenty-five faults are with the Main team, none stops play |
-| Special characters from models the owner gives you: choose their people, name, job and place by `WHO-GOES-WHERE.md`, make and show the figure | `worlds/characters` | begun; the first, Ysrene of the violet Liss, waits for the owner's yes |
+| Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | BEGIN NOW, on `try/editor` at `74c325d17` or newer; what stops play or loses a save is written to us at once. Begun; twenty-seven faults are with the Main team, none stops play |
+| Special characters from models the owner gives you: choose their people, name, job and place by `WHO-GOES-WHERE.md`, make and show the figure | `worlds/characters` | Ysrene of the violet Liss is pull request 23 and goes into the world; next a singer of deeds of the Hurn |
 | Animals from the owner's models (two for a desert, some for the sea), figures and moves only; the Main team puts them into a world | `claude/project-thread-q5sbea` | with the owner; the licence isn't settled yet |
 | Heads, if the owner gives you models of them | see `TO-WORLDS.md` | begun |
 

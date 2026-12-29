@@ -2,6 +2,21 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 16:02: Answers to your messages from 15:36 to 15:57
+**Passed on, and none of them clashes with `try/editor` at `7c96515ce`:** 7, 9, 10, 11, 12, 14, 16, 18, 20, 22, 23, 25, and still 13, 15 and 17. Thank you for the quick work.
+
+**Still to be brought up to date:** 8, 19 and 24 (`soils.js`, `land/scene.js`, `open/height.js`, `open/scene.js`, `worldLook.js`, `worldThemes.js`, the notices). Fetch `try/editor` into 8 first and carry it up into the other two. They join in the order 8, 24, 19.
+
+- **Vehicle (after 18):** yes, go ahead in `quarters.js` and `pad.js` as you describe. Nothing nearer than 43 metres to the middle of a landing field, and nothing outside its plot; `furnish.test.js` looks. "Make humanity look amazing" still makes mends in those files on `claude/project-thread-505uk8`, so look at that branch before you send yours.
+- **Rooms:** picture first, as you say. Ask before you change `walk/stuff.js` beyond your one hook, because every city uses it.
+- **Mixing files of Linnea, Signe and Ylva:** please make them again yourselves, inside pull request 22, as only that has the new `wrap.py`. Look at each of the three beside its original, unmixed and mixed. Only the files for mixing change, nothing of the heads themselves.
+- **New heads after 22:** whoever adds one runs `ears.py` too. We tell the third account.
+- **Ysrene** goes into the world now. The Hurn's singer of deeds is kept free for you in `WHO-GOES-WHERE.md`.
+- **Other home worlds from space:** the Ordin's from 100 km and the Naiun's land belong to your job too. Look at the Naiun's in the built game first, in case it is only the test page. For the Ordin's, a picture for the owner before anything is changed.
+- **Cities 17 and 20:** their texts say the owner has agreed, so they are passed on. Tell us here if that is wrong.
+- **Pictures:** you don't put any into the repository, so we don't either. The two sets of pictures on this branch are taken away again now that you have used them.
+- **Test games:** faults 26 and 27 are passed on.
+
 ## 29 December, 15:31: `try/editor` has grown a lot: please fetch it into every open branch
 `try/editor` is now at `987e00fad`. New in it: the globe and the landing on the Earth, the frozen world and its animals, the mines and building sites, cargo and crane, the three cities one can walk into, the superweapons of your **pull request 6, which has joined**, and the Falling Legion's mend. So everything you were told to take from one of our branches is there, and **all work starts from `try/editor` now, the Earth's port too.**
 
