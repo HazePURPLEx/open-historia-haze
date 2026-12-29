@@ -4,6 +4,7 @@
 // limit. Left alone, each is what it always was. Pure.
 import { GALAXY_DIALS, RESEARCH, TREE_DIALS, WORK_DIALS } from "../space/age/dials.js";
 import { changesOf } from "./builtIn.js";
+import { globalTurn } from "./locks.js";
 
 export const NUMBERS = Object.freeze([
   { id: "n-asks", usual: 2, text: "At most {n} things a month wait for your answer: requests, offers, crises. The rest is told as news." },
@@ -78,6 +79,8 @@ export const NUMBERS = Object.freeze([
   { id: "n-dome-dead", usual: 50, none: 0, high: 100, text: "Of the people who live under a dome that loses its air, {n} in 100 die." },
   { id: "n-dome-mood", usual: 25, none: 0, text: "Where the people of a colony speak for themselves, they like you {n} points less, out of 100, for each dome that lost its air by your hand." },
   { id: "n-shot-mood", usual: 5, none: 0, text: "Where the people of a colony speak for themselves, they like you {n} points less, out of 100, for each of them you kill." },
+  { id: "n-rocket-wide", usual: 6, none: 0, text: "A rocket from a rocket launcher hits everybody within {n} metres of where it bursts, unless a wall stands between, and bursts the glass of a dome that near. It never hurts you." },
+  { id: "n-rocket-harm", usual: 300, none: 0, text: "A rocket does {n} of harm in the middle and less the further off. Somebody has 100 of health, and a pane of a dome bursts at 100." },
   { id: "n-bodies", usual: 2, text: "A time skip founds at most {n} new government bodies by itself." },
   { id: "n-dev", usual: 1, only: true, text: "Dev mode can be switched on under Cheats, in Dev mode. While it is on, any superweapon can be put at any star, for nothing, and does what you tell it at once; the great works cost nothing and need nothing first; any ship can be built for nothing; what you build in Space is finished at once; ships and you yourself arrive the day you go; and land on the Atlas is free, and built on at once. You can also set your money and the date, find all research, and have a colony, a region of the galaxy or a home anywhere." },
 ]);
@@ -100,6 +103,7 @@ export const MOSTS = Object.freeze([
   { id: "m-girlfriends", usual: 200, text: "You can have at most {n} girlfriends." },
   { id: "m-lovers", usual: 600, text: "Your records hold at most {n} lovers." },
   { id: "m-children", usual: 400, text: "You can have at most {n} children." },
+  { id: "m-family", usual: 1000, text: "The game keeps at most {n} grandchildren and others who come after them. Once there are that many, no more are born by themselves." },
   { id: "m-groups", usual: 12, text: "You can have at most {n} groups of your own." },
   { id: "m-ais", usual: 30, text: "You can have at most {n} AIs." },
   { id: "m-copies", usual: 100000, text: "There can be at most {n} copies of one AI." },
@@ -203,6 +207,17 @@ export const LINKS = Object.freeze([
   part("l-borough", 1, "What you do in a vote counts {n}% more for each borough you hold in that country."),
   part("l-seat", 50, "What you do in a race for a seat in a borough you hold counts {n}% more.", { high: 1000 }),
 ]);
+// What he does in a vote from its card (stepIn.js). A deleted one is that nothing is done that way.
+export const STEP_IN = Object.freeze([
+  part("v-point", 5, "£{n} million spent on a side in a vote of the country moves it 1 point out of 100. Deleted, money moves nobody.", never),
+  part("v-mp", 1, "£{n} million changes the mind of 1 MP in a vote of Parliament. Deleted, money changes none.", never),
+  part("v-firm", 0.5, "A company of yours that speaks up for a side, once a vote, moves it {n} points."),
+  part("v-firm1", 1, "With 1 million customers in that country it moves it {n} points."),
+  part("v-firm2", 2, "With 10 million customers there it moves it {n} points."),
+  part("v-firm3", 4, "With 100 million customers there it moves it {n} points."),
+  { id: "v-politicians", usual: 1, only: true, text: "Politicians of yours who sit in its parliament vote as you ask, once a vote." },
+  { id: "v-force", usual: 1, only: true, text: "With as much behind you as it takes to demand a country, you can order how a vote there goes. If you lead it, you decide." },
+]);
 // Those who matter in space: his admirals and governors (space/age/names.js).
 const much = (id, usual, text, more = {}) => ({ id, usual, text, none: 0, high: 100, ...more });
 export const PEOPLE_ALOFT = Object.freeze([
@@ -258,6 +273,59 @@ export const STAND_NUMBERS = Object.freeze([
   much("j-far", 8, "That they live round another star: {n}."),
   much("j-hungry", 15, "That they go hungry: {n}."),
   much("j-sure", 5, "They stand with one of you once it comes to {n} or more. Those who can't decide stay with you."),
+]);
+// The crew of a ship (space/age/crew.js, crewed.js).
+export const SHIP_CREW = Object.freeze([
+  much("s-turn", 20, "A pilot of skill 100 turns your ship {n}% quicker, one of skill 50 half of that."),
+  much("s-aim", 25, "A gunner makes its shots do {n}% more harm, by their skill in the same way."),
+  much("s-mend", 100, "An engineer mends it {n}% quicker.", { high: 1000 }),
+  much("s-heal", 100, "A doctor has the hurt well {n}% quicker.", { high: 1000 }),
+  much("s-next", 50, "Where several do one job, the best counts in full, and each after them {n}% of what the one before counted."),
+  part("s-fight", 4, "Skill goes from 0 to 100. A fight teaches {n}, less the better they are already:"),
+  part("s-job", 2, "a finished job teaches {n},"),
+  part("s-month", 1, "and a month aboard {n}."),
+  much("s-begins", 50, "What somebody new thinks of you begins at {n} of 100."),
+  much("s-likes", 6, "It goes up by {n} each time you do one of the two things they like,"),
+  much("s-hates", 12, "and down by {n} each time you do the one they can't stand."),
+  much("s-won", 2, "A fight you win adds {n},"),
+  much("s-lost", 3, "and one you don't win takes {n}."),
+  much("s-hurt", 5, "Getting hurt takes {n},"),
+  much("s-died", 8, "and the death of somebody aboard {n}."),
+  much("s-paid", 1, "Wages are paid on the 1st of each month. A month's wages add {n},"),
+  much("s-content", 60, "until they think {n} of 100 of you.", { none: 100 }),
+  much("s-unpaid", 15, "Where you haven't the money for them, it goes down by {n}."),
+  much("s-safe", 20, "The ship is hit from 0 to 100 hard. A hit of {n} or less hurts nobody; a harder one can hurt whoever works in that part."),
+  much("s-risk", 50, "Nobody dies of a first wound. If the ship is hit again before they are well, somebody whose wound is 100 dies {n} times in 100, one of 50 half as often."),
+  much("s-doctor", 70, "A doctor of skill 100 saves {n} of 100 of them."),
+  much("s-heals", 25, "Wounds go from 0 to 100, and get {n} better each month without a doctor."),
+  much("s-turns", 20, "Somebody who thinks 0 of you turns on you {n} times in 100 each month. At 25 it is under half of that, at 50 one eighth, at 75 one in 64, and at 100 never."),
+  much("s-robs", 5, "Some of those who go take {n}% of your money with them."),
+]);
+// Battles in space (space/age/battles.js, bands.js): how one is flown, what comes of it, and how strong pirates are.
+export const SPACE_BATTLES = Object.freeze([
+  part("b-shots", 2.2, "In a battle you fly yourself, your own shots do {n} times the harm that the same guns do on any other ship.", { none: 1 }),
+  part("b-beam", 25, "A great beam does {n}% of its harm to the ship you fly.", never),
+  part("b-aim", 15, "Your shots go after what you aim at, even when you are {n} thousandths beside it."),
+  part("b-mends", 4, "Your shield comes back once nobody has hit you for {n} seconds."),
+  part("b-waits", 3, "Nobody shoots in the first {n} seconds of a battle."),
+  part("b-power", 50, "Power put into engines, guns or shield makes that one {n}% stronger:"),
+  part("b-less", 15, "and the other two {n}% weaker."),
+  part("b-bastion", 35, "Your ships that are near you shoot {n}% faster while you fly a Bastion."),
+  part("b-fighters", 3, "Each Cruiser of yours brings {n} fighters to a battle.", { high: 20 }),
+  part("b-lances", 50, "Once you have Star Lances, the guns of your fleet do {n}% more harm."),
+  part("b-shields", 50, "Once you have Shields, the shields of your ships hold {n}% more."),
+  part("b-luck", 10, "Where you aren't there yourself the stronger side wins. Luck makes yours up to {n}% stronger or weaker."),
+  part("b-mended", 30, "A warship of yours that is beaten is back in its fleet after {n} days.", { high: 9999 }),
+  part("b-lets", 50, "With your own ship down you wake at the nearest place that lets you in: your own, or one of somebody who thinks {n} of 100 of you. Nothing is lost but what was in its hold.", { none: 0 }),
+  part("b-left", 2, "What is left of the ships you bring down is worth £{n} million for each point of their strength. A raider is 1, a gunboat 5, a warship 11, a flagship 40, and a Cruiser of yours 24.", { high: 99999 }),
+  much("b-alarm", 1, "You are warned a month before pirates come for a road that nobody guards, and time stops for it. Deleted, you never are.", { only: true }),
+  part("b-raid", 8, "Pirates begin with a strength of {n}.", { high: 9999 }),
+  part("b-year", 1, "Each year they are left alone adds {n} to it.", { high: 9999 }),
+  part("b-more", 8, "Those who come after a base of theirs is taken have {n} more for each one you took.", { high: 9999 }),
+  part("b-far", 30, "Those in the regions of the galaxy have {n} more.", { high: 9999 }),
+  part("b-base", 50, "They are {n}% stronger at their base.", { high: 9999 }),
+  part("b-hunted", 2, "A ship you are paid to bring down is a gunboat, with {n} small ships beside it.", { none: 0, high: 99 }),
+  part("b-hurt", 12, "Ships of theirs that you brought down are missing for {n} months."),
 ]);
 // Rare goods in space (runtime/space/age/wares.js). A deleted one is that nothing of it happens.
 export const SPACE_GOODS = Object.freeze([
@@ -324,7 +392,9 @@ export const SPACE_EXOTIC = Object.freeze([
 export const SPACE_OTHERS = Object.freeze([
   part("o-relic", 1000, "The first town of yours off the Earth with {n} people finds a thing nobody on the Earth could have made. Without it none of the other signs come either.", { ...never, high: 99999999 }),
   part("o-ship", 50000, "Once a place of yours off the Earth has {n} people, a white ship comes and watches. Without it nobody comes to visit either.", { ...never, high: 99999999 }),
+  part("o-signal", 0, "Nobody can read a signal that reaches your ships {n} months after you have the Antimatter Engine. Without it no ship comes, and nobody comes to visit.", never),
   part("o-apart", 6, "At least {n} months lie between two of the first signs of somebody else out there."),
+  part("o-liss-home", 1, "If a ship of yours comes to the star of the Liss before they visit you, you meet them there {n} days later, or on the same day if you come yourself, and none of the other signs come any more. Deleted, only they can come to you.", never),
   part("o-waited", 5, "Letting the white ship watch makes the Liss think {n} of 100 better of you."),
   part("o-guns", 15, "Raising your guns at it makes them think {n} of 100 worse of you."),
   part("o-remembered", 20, "They remember either for {n} years."),
@@ -354,7 +424,9 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-life-days", 1, "Each new kind does {n} days of research at once, in everything you have under way."),
   part("o-life-use", 10, "A new kind that is of use to people does {n} days of it instead."),
   // The young peoples (runtime/space/age/young.js, peoples.js).
-  part("o-young-first", 2, "You meet the first of the thirty young peoples once you have {n} regions of the galaxy, wherever they are. Any other you meet when your people come to its region, or a ship of yours to its star.", never),
+  part("o-young-first", 2, "You meet the first of the thirty young peoples once you have {n} regions of the galaxy, wherever they are. Any other you meet when your people come to its region, or a ship of yours or you yourself to its star.", never),
+  part("o-young-many", 30, "{n} young peoples live in the galaxy, of the thirty there are. Deleted, there are none.", { high: 30 }),
+  part("o-young-year", 2016, "They stand where they begin, from tools to the stars, on 1 January of the year {n}, and climb from there.", { none: 2016, high: 9999 }),
   part("o-young-pace", 100, "The young peoples climb by themselves at {n} of 100 of their own pace, from tools to cities, machines, first flight and the stars.", { high: 10000 }),
   part("o-young-trade", 1.5, "One you trade with climbs {n} times as fast.", { none: 1 }),
   part("o-young-help", 3, "One you help climbs {n} times as fast.", { none: 1 }),
@@ -381,33 +453,80 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-young-hates-war", 30, "It thinks {n} of 100 worse of you for a war over what you brought."),
   part("o-young-forgets", 10, "It remembers such a war for {n} years."),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SPACE_GOODS, ...LINKS, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...MOSTS].map((one) => [one.id, one]));
+// Jobs and bounties in space (runtime/space/age/jobs.js), and the hold of the ship he flies (hold.js). A deleted kind of job is never offered.
+export const SPACE_JOBS = Object.freeze([
+  part("j-hunt", 15, "Bringing down a ship somebody wants gone pays {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-rescue", 6, "Reaching a ship without power pays {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-deliver", 4, "Taking loads where they are needed pays {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-smuggle", 12, "Smuggling pays {n}% of what a ship to fly costs.", { high: 99999999 }),
+  part("j-way", 25, "Every job pays {n}% more for each 30 days of flying it takes.", { high: 99999999 }),
+  part("j-loads", 10, "A delivery or a smuggling job is for {n} loads."),
+  part("j-days", 60, "You have twice as long for a job as the flight takes, and {n} days more.", { high: 9999 }),
+  part("j-days-rescue", 30, "For a rescue you have twice as long as the flight takes, and {n} days more.", { high: 9999 }),
+  part("j-adrift", 6, "Near each place where people live, a ship breaks down in 1 month out of {n}.", { ...never, high: 9999 }),
+  part("j-banned", 3, "Where a law bans something, somebody wants it smuggled in, in 1 month out of {n}.", { ...never, high: 9999 }),
+  part("j-likes", 2, "Whoever you do a job for thinks {n} of 100 better of you."),
+  part("j-keeps", 10, "If you don't bring loads by the day, they stay in your ship, and whoever they belonged to thinks {n} of 100 worse of you."),
+  part("j-time", 80, "In flight a delivery has {n} seconds.", { none: Infinity, high: 9999 }),
+  part("j-knock", 1, "On a delivery each hard knock costs {n} of the loads.", { high: 9999 }),
+  part("j-caught", 2, "A patrol catches you after {n} seconds beside you: you lose the loads and the pay.", { none: Infinity, high: 9999 }),
+  part("j-air", 170, "In flight a ship without power has air for {n} seconds.", { none: Infinity, high: 9999 }),
+  part("j-rock", 20, "Each rock that hits a ship without power takes {n}% of its air."),
+  part("j-across", 7, "It takes {n} seconds beside a ship without power till everybody is across.", { high: 9999 }),
+  { id: "n-hold", usual: 20, none: Infinity, high: 99999999, text: "The ship you fly has room for {n} loads." },
+]);
+// Flying between the planets by himself (Game/Space/fly/system/). A deleted one is that nothing holds it back, or that it takes no time.
+export const SPACE_WAY = Object.freeze([
+  part("w-rate", 110, "Your hyperdrive takes you {n}% of the way to the nearest world in a second, so it is slow near a world and fast far from any.", { none: 1000, high: 1000 }),
+  part("w-away", 2.6, "Straight away from a world it goes {n} times as fast as that.", { none: 1, high: 10 }),
+  part("w-most", 450, "It never goes faster than {n} million km a second.", { ...never, high: 99999 }),
+  part("w-stop", 85, "It turns itself off when you come to a world, as high above it as {n}% of that world's radius.", { high: 1000 }),
+  part("w-least", 1300, "It never turns itself off lower than {n} km above a world.", { high: 99999 }),
+  part("w-point", 0.7, "Point your ship at another world for {n} seconds on the way, and you are bound for it.", { high: 60 }),
+  part("w-rocket", 259, "When you fly there yourself, a rocket takes {n} days for 225 million km, about as far as Mars is.", { high: 9999 }),
+  part("w-nuclear", 166, "When you fly there yourself, a nuclear engine takes {n} days for 225 million km.", { high: 9999 }),
+]);
+// Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
+export const FAMILY = Object.freeze([
+  { id: "f-on", usual: 1, only: true, text: "Your grown children, and those who come after them, live on by themselves as time passes, as the rules below say. What you or the story say of somebody always comes first." },
+  part("f-from", 20, "Once they are grown up and {n} or older they may find a partner. Deleted, nobody does.", never),
+  part("f-partner", 12, "Each year {n} of 100 of those who are alone find one: a daughter a man, a son a woman, unless you or the story say otherwise."),
+  part("f-child", 14, "Each year {n} of 100 couples have a child, ten months or more after the last one."),
+  part("f-until", 42, "They have children till one of the two is older than {n}. Deleted, there is no such age.", never),
+  part("f-most", 4, "By itself a couple has at most {n} children.", never),
+  part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
+  part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_WAY, ...SPACE_BATTLES, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
-  const { usual, none = MOST, part: parted = false, high = MOST } = by.get(id), said = world?.builtInRules ? changesOf(world)[id] : undefined;
+  const { usual, none = MOST, part: parted = false, high = MOST } = by.get(id), said = changesOf(world)[id];
   if (said === undefined) return usual;
   const number = parted ? Number(said) : Math.floor(Number(said)); return !said.trim() ? none : Number.isFinite(number) && number >= 0 ? Math.min(high, number) : usual;
 };
-export const ruleHolds = (world, id) => !(world?.builtInRules && changesOf(world)[id]?.trim() === "");
+export const ruleHolds = (world, id) => changesOf(world)[id]?.trim() !== "";
 
 export const HIGHEST = 99999999;
 // The most of a thing is asked for where only a record is at hand, so what the world at hand says is kept here (gameState.js normalizeWorldState takes it up).
 const seen = new Map();
-let hand = {};
+let hand = {}, lastWorld = {}, turn = 0;
 // Whether he may write a part of a whole one ("0.5").
 export const mayPart = (id) => by.get(id).part === true;
 export const highestOf = (id) => by.get(id).high ?? (id.startsWith("m-") ? HIGHEST : MOST - 1);
 export const takeLimits = (world) => {
-  const his = world?.builtInRules ? changesOf(world) : {}; hand = {};
+  const his = changesOf(world); hand = {}; turn = globalTurn();
+  lastWorld = { builtInRules: world?.builtInRules, lockedRules: world?.lockedRules };
   for (const { id, usual, high } of MOSTS) if (typeof his[id] === "string") {
     const said = his[id].trim(), number = Math.floor(Number(said)), most = !said ? high ?? Infinity : Number.isFinite(number) && number >= 0 ? Math.min(high ?? HIGHEST, number) : usual;
     hand[id] = most; if (most > (seen.get(id) ?? usual)) seen.set(id, most);
   }
 };
 // How many there can be before one more is refused; and how many a record keeps, never fewer than any world here has asked for, so that nothing of a game is lost.
-export const mostOf = (id) => hand[id] ?? usualOf(id);
-export const keptOf = (id) => Math.max(usualOf(id), seen.get(id) ?? 0);
+// (The global rules can come in after the world at hand did.)
+const fresh = () => { if (turn !== globalTurn()) takeLimits(lastWorld); };
+export const mostOf = (id) => { fresh(); return hand[id] ?? usualOf(id); };
+export const keptOf = (id) => { fresh(); return Math.max(usualOf(id), seen.get(id) ?? 0); };
 // `after` without what is one too many. What was there `before` always stays.
 export const noMore = (id, before, after) => {
   const most = mostOf(id); if (after.length <= most || after.length <= before.length) return after;
@@ -415,3 +534,5 @@ export const noMore = (id, before, after) => {
   return after.filter((one) => had.has(one.id) || (room -= 1) >= 0);
 };
 export const noneTooMany = (ids, before, after) => { let out = after; for (const [key, id] of Object.entries(ids)) { const rows = noMore(id, before[key] || [], after[key] || []); if (rows !== after[key] && after[key]) out = { ...out, [key]: rows }; } return out; };
+// All of them, whatever their kind: what can be locked or made global (GameUI/GlobalRules.jsx, server/gameRules.js).
+export const EVERY_NUMBER = Object.freeze([...by.values()]);

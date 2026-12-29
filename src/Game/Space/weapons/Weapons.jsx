@@ -3,7 +3,7 @@
 // On a world's: destroying it (`DestroyIt`), freezing it (`FreezeIt`), what is left of one that is gone (`GoneCard`), and the Errant Moon, which is a world itself (`MoonCard`). What is done with the
 // others is AtWork.jsx's. What they are, cost and do is runtime/space/age/weapons.js.
 import React, { useState } from "react";
-import { fortuneOf } from "../../../runtime/character.js";
+import { fortuneOf } from "../../../runtime/space/purse.js";
 import { devModeOn } from "../../../runtime/devMode.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { placeName, placeSaid } from "../../../runtime/space/places.js";

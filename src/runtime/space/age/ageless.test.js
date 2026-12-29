@@ -80,3 +80,11 @@ test("Undo takes it back, to the byte", () => {
   const plain = game([card("Ann", "1990-01-01")]), was = { ...plain, circle: normalizeCircle(plain.circle), character: normalizeCharacter(plain.character) }, now = withRecordChange(was, given(given(was, "ann"), HIM), { source: "You (Space)", date: DAY, round: 9, player: "Zed Smith" }), back = undoRecordChange(now, now.recordChanges?.at?.(-1)?.id || now.recordChanges?.entries?.at(-1)?.id), world = back.world || back;
   assert.equal(JSON.stringify([world.circle, world.character]), JSON.stringify([was.circle, was.character]));
 });
+
+test("a grown grandchild has it as a grown child does, on both their records, and one still young never", () => {
+  const family = [{ id: "a", name: "Ada Hale", born: "2005-02-02", parents: ["Tom", "Jo Hale"] }, { id: "b", name: "Bea Hale", born: "2015-02-02", parents: ["Tom", "Jo Hale"] }];
+  const world = game([card("Ada Hale", "2005-02-02"), card("Bea Hale", "2015-02-02")], { household: { children: [], family } });
+  assert.deepEqual(mayBeAgeless(world, DAY).map((one) => one.name), ["Ada Hale"]);
+  const now = given(world, "ada-hale"), rows = normalizeHousehold(now.household).family; assert.deepEqual(rows.map((one) => one.stopped), [DAY, undefined]); assert.equal(ageNow(rows[0], LATER), 25);
+  assert.equal(may(game([card("Bea Hale", "1995-02-02")], { household: { family } }), "Bea Hale"), false, "two records that don't agree");
+});

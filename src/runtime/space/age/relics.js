@@ -8,7 +8,7 @@
 // People of his who live on such a world dig one up every so many months, on the first of one. So many bid for each, others every month. What one is called, what
 // it is worth and who bids is by its own id, and kept nowhere. Every number is on the Rules & AI page (runtime/rules/numbers.js SPACE_GOODS). Nothing is told to
 // the AI. Pure.
-import { withMoneyIn } from "../../character.js";
+import { withMoneyIn } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import { isProperty } from "../../property.js";
 import { ruleNumber } from "../../rules/numbers.js";

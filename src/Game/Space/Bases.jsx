@@ -1,6 +1,6 @@
 /*! Open Historia — his bases and stations: who lives there, what it has, what it makes, and the next ship © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import React, { useState } from "react";
-import { fortuneOf } from "../../runtime/character.js";
+import { fortuneOf } from "../../runtime/space/purse.js";
 import { baseOn, clean, normalizeSpace, storySpace } from "../../runtime/space/atWork.js";
 import { moonOf, PARTS, PLACES, placeSaid } from "../../runtime/space/places.js";
 import { keepOf, monthOn, needsFor, priceOf, siteOf, supplyOf, waysTo, withAdded, withBase, withBaseShut, withStoryBase } from "../../runtime/space/program.js";
@@ -96,7 +96,7 @@ export const NeedsSite = ({ world, go }) => (siteOf(world) ? null : <p className
 export function NewBase({ place, land = "", world, player, when, said, onTree, go: goTo, sent = false }) {
   const { date } = when, site = siteOf(world), needs = needsFor(world, place, { people: true, stay: true }), [open, setOpen] = useState(sent), [picked, setPicked] = useState(""), lands = place === "orbit" ? [] : freeLands(world, place), at = lands.find((one) => one.id === (land || picked)) || (land ? null : lands[0]), [name, setName] = useState(""), go = waysTo(world, place, date, { people: true })[0], what = place === "orbit" ? "a space station" : land && at ? `a base in ${landSaid(at)}` : `a base on ${placeSaid(place)}`, price = priceOf.base(world, place, 6, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
   if (place !== "orbit" && !at) return null;
-  if (needs.length) return open ? <Further world={world} player={player} when={when} said={said} onTree={onTree} only={needs} /> : <article><small>Live there</small><p>Build {what}: people live there, and it makes things. You need {needs.join(" and ")} first.</p><button type="button" className="oh-win-quiet" onClick={() => setOpen(true)}>What that takes</button></article>;
+  if (needs.length) return open ? <Further world={world} player={player} when={when} said={said} onTree={onTree} only={needs} /> : <article data-form="base"><small>Live there</small><p>Build {what}: people live there, and it makes things. You need {needs.join(" and ")} first.</p><button type="button" className="oh-win-quiet" onClick={() => setOpen(true)}>What that takes</button></article>;
   if (!go) return null;
   return <article data-form="base">
     <small>Live there</small>

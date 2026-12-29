@@ -21,7 +21,8 @@ const day = (date) => (date ? formatGameDateReadable(date, "D MMM YYYY") || date
 const FIELDS = {
   // (Brides, girlfriends and contacts are changed on their page in the Inner Circle: circleForm.jsx.)
   pregnancies: [["mother", "Mother"], ["kind", "Kind", "kind"], ["conceived", "Conceived", "date"], ["due", "Due", "date"], ["raisedBy", "Raised by"], ["notes", "Notes"]],
-  children: [["name", "Name"], ["born", "Born", "date"], ["mother", "Mother"], ["secret", "Secret", "check"], ["raisedBy", "Raised by"], ["suspicion", "Suspicion (0 to 100)", "number"], ["notes", "Notes"]],
+  children: [["name", "Name"], ["born", "Born", "date"], ["mother", "Mother"], ["father", "Father, where it isn't you"], ["adopted", "Adopted", "check"], ["job", "Work"], ["died", "Died", "date"], ["secret", "Secret", "check"], ["raisedBy", "Raised by"], ["suspicion", "Suspicion (0 to 100)", "number"], ["notes", "Notes"]],
+  family: [["name", "Name"], ["born", "Born", "date"], ["parents", "Parents (their names, with a comma between)"], ["adopted", "Adopted", "check"], ["job", "Work"], ["died", "Died", "date"], ["notes", "Notes"]],
   chronicle: [["date", "Date", "date"], ["text", "What happened"]],
   lovers: [["name", "Name"], ["met", "Where they met"], ["firstNight", "First night", "date"], ["cheatingOn", "Cheating on"], ["bride", "Bride", "check"], ["notes", "Notes"]],
   order: [["name", "Name"], ["rank", "Rank", "rank"], ["bloomed", "Joined (her Blooming)", "date"], ["notes", "Notes"]],
@@ -34,6 +35,7 @@ const TITLE_OF = {
   girlfriends: (r) => r.name,
   pregnancies: (r) => r.mother,
   children: (r) => r.name || "(unnamed)",
+  family: (r) => r.name || "(unnamed)",
   chronicle: (r) => r.date || "undated",
   lovers: (r) => r.name,
   order: (r) => r.name,
@@ -49,7 +51,8 @@ const LINE_OF = {
   brides: (r, h) => [r.died && "died", r.age, r.job, rankIn(h, r.name), r.since && `since ${day(r.since)}`].filter(Boolean).join(" · "),
   girlfriends: (r, h) => [r.died && "died", r.secret ? `SECRET from ${r.deceiving || "everyone"}` : "", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : "", r.foundOut ? `found out${r.foundBy ? ` by ${r.foundBy}` : ""} ${day(r.foundOut)}` : "", r.age, r.job, rankIn(h, r.name), r.since && `since ${day(r.since)}`].filter(Boolean).join(" · "),
   pregnancies: (r) => [r.kind, r.due && `due ${day(r.due)}`, r.raisedBy && `raised by ${r.raisedBy}`].filter(Boolean).join(" · "),
-  children: (r) => [r.mother && `mother ${r.mother}`, r.born && `born ${day(r.born)}`, r.secret ? `secret${r.raisedBy ? `, raised by ${r.raisedBy}` : ""}` : "household", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : ""].filter(Boolean).join(" · "),
+  family: (r) => [`parents ${r.parents.join(" and ")}`, r.adopted && "adopted", r.born && `born ${day(r.born)}`, r.died && `died ${day(r.died)}`, r.job].filter(Boolean).join(" · "),
+  children: (r) => [r.mother && `mother ${r.mother}`, r.father && `father ${r.father}`, r.adopted && "adopted", r.born && `born ${day(r.born)}`, r.died && `died ${day(r.died)}`, r.job, r.secret ? `secret${r.raisedBy ? `, raised by ${r.raisedBy}` : ""}` : "household", r.secret && r.suspicion ? `suspicion ${r.suspicion}` : ""].filter(Boolean).join(" · "),
   chronicle: (r) => r.text,
   lovers: (r, h) => [r.died && "died", r.bride ? "Bride" : "", rankIn(h, r.name), r.cheatingOn ? `taken: ${r.cheatingOn}` : "single", r.firstNight && `first night ${day(r.firstNight)}`].filter(Boolean).join(" · "),
   order: (r, h) => [r.rank, r.bloomed && `since ${day(r.bloomed)}`, h?.brides?.some((bride) => bride.name.toLowerCase() === r.name.toLowerCase()) ? "Bride" : ""].filter(Boolean).join(" · "),

@@ -3,10 +3,12 @@
 // runtime/space/age/liss.js, and each press has its Undo. The talk (LissTalk.jsx) is switched off with TOLD.liss, dials.js.
 import React, { useState } from "react";
 import { TOLD } from "../../../runtime/space/age/dials.js";
+import { homeOf, homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { cheapestTrade, goodsOfTrade, LISS, lissOn, lissPresent, lissRule, lissTold, regionsSaid, tradeOf, treatyTakes, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "../../../runtime/space/age/liss.js";
-import { hasMet, othersOf, POWERS } from "../../../runtime/space/age/others.js";
+import { POWERS } from "../../../runtime/space/age/others.js";
 import { starNamed } from "../../../runtime/space/age/stars.js";
 import { youngMet } from "../../../runtime/space/age/young.js";
+import { placeName } from "../../../runtime/space/places.js";
 import { YoungRow } from "../life/LifePage.jsx";
 import { daySaid, moneySaid } from "../spaceView.js";
 import { LissTalk } from "./LissTalk.jsx";
@@ -15,8 +17,6 @@ import { moodWord, pointsSaid, WHY } from "./peopleSaid.js";
 import "../factions.css";
 import "./others.css";
 
-/** Those he has met that have a page. */
-export const peoplesMet = (world, date) => othersOf(world).filter(({ id }) => POWERS[id] && hasMet(world, id, date));
 const many = (value) => Math.round(value).toLocaleString("en-GB"), starSaid = (star) => (star === "sun" ? "the Sun" : starNamed(star)?.name || "");
 
 function Trade({ world, player, when, said, now }) {
@@ -52,15 +52,16 @@ function Treaty({ world, when, said, now }) {
   </article>;
 }
 
-export function PeopleCard({ world, player, when, said, onLife }) {
+export function PeopleCard({ world, player, when, said, go, onLife }) {
   const { date } = when, now = lissOn(world, date); if (!now) return null;
-  const { name, word } = POWERS[LISS], heard = lissTold(world), young = youngMet(world, date);
+  const { name, word } = POWERS[LISS], heard = lissTold(world), home = homeOf(LISS), young = youngMet(world, date);
   return <>
     <article>
       <PeoplePicture id={LISS} />
       <div className="oh-faction-head"><h3 data-no-translate="">{name}</h3></div>
       <p className="oh-space-says">{word}. You have known them since <span className="oh-people-day" data-no-translate="">{daySaid(now.met)}</span>.</p>
       <span className="oh-faction-mood" data-mood={now.mood >= 70 ? "high" : now.mood < 25 ? "low" : undefined}><b>{moodWord(now.mood)}</b><i><u style={{ width: `${now.mood}%` }} /></i><em data-no-translate="">{now.mood}</em></span>
+      {homeWorldOf(world, home, date) && <button type="button" className="oh-win-row" onClick={() => go({ place: home, level: 1 })}><span>They live on <span data-no-translate="">{placeName(home)}</span></span><em>Go there</em></button>}
     </article>
     <article>
       <small>What they think of you</small>

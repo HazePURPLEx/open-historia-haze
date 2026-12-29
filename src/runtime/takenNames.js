@@ -6,6 +6,7 @@
 //
 // Pure, and runs in bare node.
 
+import { SHIP_COMPUTER } from "./robotPeople.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizeCircle } from "./circle.js";
 import { normalizePhone } from "./phoneTexts.js";
@@ -34,7 +35,10 @@ export const takenNames = (world = {}, { player = "" } = {}) => {
     ...h.pregnancies.map((p) => p.mother),
     ...h.contacts.map((p) => p.name),
     ...h.profiles.map((p) => p.name),
-    ...phone.threads.map((t) => t.author),
+    ...phone.threads.filter((t) => t.robot !== SHIP_COMPUTER).map((t) => t.author),
+    // (Last, so that a long line of them takes nobody else's place.)
+    ...(h.family || []).map((p) => p.name),
+    ...[...h.children, ...(h.family || [])].flatMap((p) => (p.together || []).map((one) => one.name)),
   ];
   const self = personName(player).toLowerCase();
   const seen = new Set();

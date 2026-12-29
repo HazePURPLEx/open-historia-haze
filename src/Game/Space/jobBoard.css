@@ -1,0 +1,12 @@
+/*! Open Historia — the job board. AGPL-3.0-or-later. */
+.oh-jobs h3 { display: grid; gap: .1rem; margin: 0; }
+.oh-jobs h3 em { color: var(--soft); font-size: .9rem; font-style: normal; font-weight: 500; }
+.oh-jobs ul { display: grid; gap: 0; list-style: none; margin: 0; padding: 0; }
+.oh-jobs li { border-top: 1px solid var(--line, rgba(244, 241, 234, .14)); display: grid; gap: .15rem .8rem; grid-template-columns: minmax(0, 1fr) auto; padding: .8rem 0; }
+.oh-jobs li:first-child { border-top: 0; }
+.oh-jobs li > * { grid-column: 1 / -1; margin: 0; }
+.oh-jobs li > small { color: var(--soft); font-size: .85rem; grid-column: 1; }
+.oh-jobs li > small[data-law] { color: #ff9a86; }
+.oh-jobs li > b { font-size: 1.05rem; grid-column: 1; line-height: 1.25; }
+.oh-jobs li > strong { color: var(--gold, #d6a54b); font-size: 1.1rem; font-variant-numeric: tabular-nums; grid-column: 2; grid-row: 1 / span 2; }
+.oh-jobs li > .oh-space-go { margin-top: .5rem; }

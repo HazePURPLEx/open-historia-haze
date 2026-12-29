@@ -43,7 +43,11 @@ const sleeveOf = ({ arm }) => {
   const shape = b.net(SLEEVE, ALONG, AROUND, at, normal).done(); return shape;
 };
 /** { right, left: { under, both } }: each a group to hang on the weapon. */
+// (To shape them takes a while, so it is done once: they are the same hands wherever he goes.)
+const shaped = new Map(), shapesOf = (row) => { if (!shaped.has(row)) shaped.set(row, [gloveOf(row), sleeveOf(row)]); return shaped.get(row); };
+/** Shapes them ahead of time, one after the other, for whoever has a moment for it before he is on foot. */
+export const readyHands = function* () { for (const row of [RIGHT, UNDER, BOTH]) { shapesOf(row); yield; } };
 export const createHands = (stuff) => {
-  const own = [], hang = (row) => { const group = new Group(); for (const shape of [gloveOf(row), sleeveOf(row)]) { const mesh = new Mesh(shape, stuff); own.push(shape); mesh.frustumCulled = false; mesh.receiveShadow = true; group.add(mesh); } return group; };
+  const own = [], hang = (row) => { const group = new Group(); for (const shape of shapesOf(row)) { const mesh = new Mesh(shape, stuff); own.push(shape); mesh.frustumCulled = false; mesh.receiveShadow = true; group.add(mesh); } return group; };
   return { right: hang(RIGHT), left: { under: hang(UNDER), both: hang(BOTH) }, dispose() { for (const one of own) one.dispose(); } };
 };

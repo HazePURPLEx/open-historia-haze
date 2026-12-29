@@ -4,6 +4,7 @@
 import * as THREE from "three";
 import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
 import { ADDED, BOX, hull, lights, many, NOISE, plain, shared } from "../works/real/kit.js";
+import { putFound } from "./found.js";
 import { box, hullOf, mirrored, nozzle, solid, studs, tube, wingOf } from "./shapes.js";
 
 const V = (x, y, z) => new THREE.Vector3(x, y, z), SHADOW = 1024;
@@ -97,6 +98,15 @@ export const MAKE = {
     if (!bare) the.engine(0, 0.0, 2.05, 0.15, 1, BLUE); the.lamp(0.03, 0.87, 1.02, 0.05, [1, 0.3, 0.2]);
     return { long: 4.8, sides: [0.5, 0.045, -0.15], middle: [0, 0.2, -0.75], back: [0.17, 0.215, -0.25], size: 1.05, engines: [[0.24, 0, 2.02, 0.12, 0.8], [-0.24, 0, 2.02, 0.12, 0.8], [0, 0, 2.05, 0.15, 1]] };
   },
+  // Those he found (found.js): their shape is in a file. What is here is where their fire comes out and where they shoot from, as bake.py wrote it down in lengths of ours.
+  orionis: (the) => {
+    the.found("orionis"); for (const side of [1, -1]) { the.engine(side * 1.0906, -0.12, 2.2406, 0.1562, 1.35, BLUE, false); the.engine(side * 0.1906, -0.1, 2.3312, 0.1094, 1.2, BLUE, false); the.muzzle(side * 0.7656, -0.35, -1.02); }
+    return { long: 5, legs: [[0, -0.12], [-0.128, 0.2], [0.128, 0.2]] };
+  },
+  raptor: (the) => {
+    the.found("raptor"); for (const side of [1, -1]) { the.engine(side * 0.1609, -0.0641, 0.5344, 0.0562, 1.5, BLUE, false); the.muzzle(side * 0.7219, -0.1031, -0.45); }
+    return { long: 2.1875 };
+  },
   // What there is to shoot at besides rocks: a machine with nobody in it, three arms round an engine and one red eye.
   drone: (the) => {
     the.add(hullOf([{ z: -0.9, w: 0.13, top: 0.13, flat: 0.45, side: 0.05 }, { z: -0.6, w: 0.34, top: 0.3, flat: 0.45, side: 0.13 }, { z: 0.3, w: 0.38, top: 0.34, flat: 0.45, side: 0.15 }, { z: 0.8, w: 0.2, top: 0.18, flat: 0.45, side: 0.08 }]), "dark2");
@@ -109,15 +119,16 @@ export const MAKE = {
 const flameOf = (all, tint) => new THREE.ShaderMaterial({ ...ADDED, side: THREE.DoubleSide, uniforms: { ...all, tint2: { value: new THREE.Vector3(...tint) } },
   vertexShader: "varying vec3 p, n; varying float t; void main() { t = position.z; vec4 w = modelMatrix * vec4(position, 1.); p = w.xyz; n = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }",
   fragmentShader: `varying vec3 p, n; varying float t; uniform vec3 eye, tint2; uniform float burn, seconds; ${NOISE} void main() { float face = abs(dot(normalize(n), normalize(eye - p))), core = smoothstep(.35, 1., face), knots = .72 + .5 * pow(.5 + .5 * cos(t * 26. - .6), 3.) * (1. - t), shake = .85 + .3 * wave(vec3(t * 9. - seconds * 34., seconds * 7., face * 2.)); float a = pow(1. - t, 1.7) * smoothstep(0., .8, face) * knots * shake * burn; gl_FragColor = vec4((tint2 * .8 + vec3(1.) * core * (1. - t) * .7) * a, 0.); }` });
-const discOf = (all, tint) => new THREE.ShaderMaterial({ uniforms: { ...all, tint2: { value: new THREE.Vector3(...tint) } }, vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "varying vec2 q; uniform vec3 tint2; uniform float burn; void main() { float r = length(q); vec3 c = mix(vec3(1.), tint2, smoothstep(.1, .9, r)) * (.08 + 1.1 * burn) * (1.15 - .55 * r); gl_FragColor = vec4(1. - exp(-c * 1.8), 1.); }" });
+// (`over`: only the light of it, over a mouth the ship has already.)
+const discOf = (all, tint, over) => new THREE.ShaderMaterial({ ...(over ? ADDED : {}), uniforms: { ...all, tint2: { value: new THREE.Vector3(...tint) } }, vertexShader: "varying vec2 q; void main() { q = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `varying vec2 q; uniform vec3 tint2; uniform float burn; void main() { float r = length(q); vec3 c = mix(vec3(1.), tint2, smoothstep(.1, .9, r)) * (.08 + 1.1 * burn) * (1.15 - .55 * r); gl_FragColor = vec4(1. - exp(-c * 1.8), 1.)${over ? " * smoothstep(1., .55, r) * smoothstep(.05, .3, burn)" : ""}; }` });
 
 // `make`: another way to make it than its key's, and `paints`: other colours for some plates, both for a design of his own (design.js).
 // `shades`: whether it throws a shadow on itself (not worth it for what is seen from far).
 export const createShip = (key, { shades = true, make = MAKE[key], paints = {} } = {}) => {
-  const all = { ...shared(), burn: { value: 0 }, charge: { value: 0 }, earth: { value: V(0, -1, 0) }, below: { value: V(0.14, 0.24, 0.42) }, glow: { value: V(0, 0, 0) }, warm: { value: new THREE.Vector3(...WARM) }, near: { value: null }, nearAt: { value: new THREE.Matrix4() }, reach: { value: 1 } }, group = new THREE.Group(), dice = sameDice(key.length * 97 + key.charCodeAt(0)), muzzles = [], plates = new Map(), own = new Set(), solids = [];
+  const all = { ...shared(), burn: { value: 0 }, charge: { value: 0 }, earth: { value: V(0, -1, 0) }, below: { value: V(0.14, 0.24, 0.42) }, glow: { value: V(0, 0, 0) }, warm: { value: new THREE.Vector3(...WARM) }, near: { value: null }, nearAt: { value: new THREE.Matrix4() }, reach: { value: 1 } }, group = new THREE.Group(), dice = sameDice(key.length * 97 + key.charCodeAt(0)), muzzles = [], plates = new Map(), own = new Set(), solids = [], found = [];
   // What every plate here has besides the kit's: the ship's own shadow, the Earth's light from below, and the light of its core while it burns.
   const metal = (what) => {
-    const { more = "", ...rest } = what, m = hull(all, { grow: "0.", ...rest, more: `c = paint * (1. + (tone - .5) * .2 + (small - .5) * .13 * fine + (dust - .5) * .3) * (1. - .55 * shut); rough = clamp(how.x + (tone - .5) * .16 + (dust - .5) * .15, .1, 1.); shade = unshaded(p, normalize(n)); own += c * below * max(0., dot(f, earth) * .8 + .2) * (.25 + .75 * day_()); { vec3 to_ = glow - p; float far_ = length(to_); own += (c + .02) * warm * charge * max(0., dot(f, to_ / far_) * .85 + .15) * 1.1 / (.08 + far_ * far_ * 2.); } ${more}` });
+    const { more = "", base = "c = paint * (1. + (tone - .5) * .2 + (small - .5) * .13 * fine + (dust - .5) * .3) * (1. - .55 * shut); rough = clamp(how.x + (tone - .5) * .16 + (dust - .5) * .15, .1, 1.);", ...rest } = what, m = hull(all, { grow: "0.", ...rest, more: `${base} shade = unshaded(p, normalize(n)); own += c * below * max(0., dot(f, earth) * .8 + .2) * (.25 + .75 * day_()); { vec3 to_ = glow - p; float far_ = length(to_); own += (c + .02) * warm * charge * max(0., dot(f, to_ / far_) * .85 + .15) * 1.1 / (.08 + far_ * far_ * 2.); } ${more}` });
     m.transparent = false; m.uniforms.near = all.near; m.uniforms.nearAt = all.nearAt;
     m.fragmentShader = m.fragmentShader.replace("void main() {", `uniform vec3 earth, below, glow, warm; uniform float charge, burn, reach; uniform sampler2D near; uniform mat4 nearAt;
       float day_() { return clamp(-dot(earth, sun) * 1.4 + .35, 0., 1.); }
@@ -137,8 +148,11 @@ export const createShip = (key, { shades = true, make = MAKE[key], paints = {} }
       lamp: (x, y, z, size, tint) => { if (!lampsAt.has(to)) lampsAt.set(to, []); lampsAt.get(to).push({ at: [x, y, z], size, tint }); },
       muzzle: (x, y, z) => muzzles.push(V(x, y, z)),
       part: () => { const g = new THREE.Group(), one = into(g); to.add(g); it.parts.push(one); return one; },
-      engine: (x, y, z, r, long, tint) => {
-        it.add(nozzle(x, y, z, r, r * 1.5), "steel"); const disc = plain(new THREE.CircleGeometry(1, 28), discOf(all, tint)); disc.position.set(x, y, z + r * 0.22); disc.scale.setScalar(r * 0.8); to.add(disc);
+      // One of those he found: its parts come in by themselves (found.js).
+      found: (name) => { found.push(putFound(name, { plate: metal, into: (shape, material, { solid: whole }) => { const mesh = plain(shape, material); if (whole) { mesh.layers.enable(1); solids.push(mesh); } to.add(mesh); own.add(shape); return mesh; } })); },
+      // (`mouth`: whether it has none of its own yet.)
+      engine: (x, y, z, r, long, tint, mouth = true) => {
+        if (mouth) it.add(nozzle(x, y, z, r, r * 1.5), "steel"); const disc = plain(new THREE.CircleGeometry(1, 28), discOf(all, tint, !mouth)); disc.position.set(x, y, z + r * 0.22); disc.scale.setScalar(r * 0.8); to.add(disc);
         const fire = new THREE.CylinderGeometry(1, 0.1, 1, 24, 14, true); fire.rotateX(-Math.PI / 2); fire.translate(0, 0, 0.5); { const at = fire.attributes.position; for (let n = 0; n < at.count; n += 1) { const t = at.getZ(n), wide = (0.86 + 0.22 * Math.sin(Math.min(1, t * 2.4) * 3.14)) * (1 - t) ** 0.7 + 0.03, r_ = Math.hypot(at.getX(n), at.getY(n)) || 1; at.setXY(n, (at.getX(n) / r_) * wide, (at.getY(n) / r_) * wide); } fire.computeVertexNormals(); }
         const flame = plain(fire, flameOf(all, tint)); flame.position.set(x, y, z + r * 0.9); flame.renderOrder = 5; to.add(flame); engines.push({ flame, r, long }); own.add(fire).add(disc.geometry);
         const shine = lights({ ...all, much: all.burn }, [{ at: [x, y, z + r * 1.6], size: r * 6, tint }]); shine.renderOrder = 6; to.add(shine); own.add(shine.geometry);
@@ -156,7 +170,7 @@ export const createShip = (key, { shades = true, make = MAKE[key], paints = {} }
   const target = new THREE.WebGLRenderTarget(SHADOW, SHADOW, { depthTexture: new THREE.DepthTexture(SHADOW, SHADOW, THREE.FloatType) }), half = made.long * 0.62, camera = new THREE.OrthographicCamera(-half, half, half, -half, 0, half * 4), flat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false }), alone = new THREE.Scene(), way = V(); all.near.value = target.depthTexture; all.reach.value = made.long; camera.layers.set(1); alone.overrideMaterial = flat; alone.matrixWorldAutoUpdate = false;
   if (!shades) all.nearAt.value.makeTranslation(9, 9, 9);
   return {
-    key, group, muzzles, long: made.long,
+    key, group, muzzles, long: made.long, legs: made.legs,
     // `burn`: how hard its engines go, 0 to 1 (more with a boost). `open`: how far its blades are, 0 to 1. `charge`: how hot its gun is. `earth`: the way down to the world he is over, and `below` the colour of the light it sends up.
     set: ({ burn, open = 0, charge = 0, sun, eye, earth, below = null, seconds }) => {
       all.burn.value = Math.min(1.25, burn); all.charge.value = charge; all.sun.value.copy(sun); all.eye.value.copy(eye); all.earth.value.copy(earth); if (below) all.below.value.copy(below); all.seconds.value = seconds; made.opens?.(open);
@@ -168,6 +182,6 @@ export const createShip = (key, { shades = true, make = MAKE[key], paints = {} }
       // (`children` by hand: `add` would take the ship out of the scene it is seen in.)
       alone.children = [group]; const before = renderer.getRenderTarget(); renderer.setRenderTarget(target); renderer.clear(); renderer.render(alone, camera); renderer.setRenderTarget(before); alone.children = [];
     },
-    dispose: () => { group.removeFromParent(); group.traverse((one) => { if (one.isMesh) { one.geometry.dispose(); one.material.dispose(); one.dispose?.(); } }); for (const one of own) one.dispose(); target.depthTexture.dispose(); target.dispose(); flat.dispose(); },
+    dispose: () => { for (const one of found) one.dispose(); group.removeFromParent(); group.traverse((one) => { if (one.isMesh) { one.geometry.dispose(); one.material.dispose(); one.dispose?.(); } }); for (const one of own) one.dispose(); target.depthTexture.dispose(); target.dispose(); flat.dispose(); },
   };
 };

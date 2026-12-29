@@ -80,7 +80,7 @@ export const usePeople = ({ game, circle, world: inGame = null }) => {
       const card = {
         ...withWantTyped(draft, draft, was), born, loyalty: "",
         ...(does !== doesWas ? { title: "", role: does } : {}), ...(notHuman ? {} : { species: "" }), figure: years < 18 ? null : draft.figure,
-        group: works || (stage === "friend" || stage === "family" ? "friend" : "people"), stage: was?.stage || "",
+        ...(draft.status === "dead" && was && was.status !== "dead" ? { died: date } : {}), group: works || (stage === "friend" || stage === "family" ? "friend" : "people"), stage: was?.stage || "",
       };
       const saved = await people((read) => {
         // (How old they are first, as a child on their card is not made an adult by hand.)

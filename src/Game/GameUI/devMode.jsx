@@ -9,9 +9,11 @@ import { mutateGameData, mutateWorldState } from "../../runtime/gameState.js";
 import { HOME_KINDS, HOME_ORDER } from "../../runtime/homeRise.js";
 import { isProperty } from "../../runtime/property.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
+import { withPiratesAt } from "../../runtime/space/age/bands.js";
 import { himOn, withHim, withHimHome } from "../../runtime/space/age/him.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { hisStars } from "../../runtime/space/age/starMap.js";
+import { STARS } from "../../runtime/space/age/stars.js";
 import { starSaid, weaponsFor, withWeapon } from "../../runtime/space/age/weapons.js";
 import { groundName, placeName } from "../../runtime/space/places.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -62,6 +64,20 @@ function Worlds({ world, date, busy, write, closePanel }) {
       <button type="button" disabled={busy || !place || now?.at === place} onClick={() => void write((was, when) => withHim(was, { to: place, stay: "open" }, when), () => `You are on ${groundName(place)}.`)}>Go there yourself</button>
       {now && <button type="button" disabled={busy} onClick={() => void write((was, when) => withHimHome(was, when), () => "You are on the Earth.")}>Come home</button>}
       <button type="button" disabled={busy || !place} onClick={() => { closePanel(); openSpace({ place }); }}>Look at it</button>
+    </div>
+  </section>;
+}
+
+// Pirates to fight, without waiting years for them.
+function Pirates({ date, busy, write, closePanel }) {
+  const stars = useMemo(() => STARS.map(({ key }) => key).filter((key) => key !== "sun").sort((a, b) => starName(a).localeCompare(starName(b))), []), [star, setStar] = useState(stars[0]);
+  return <section>
+    <h3>Pirates</h3>
+    <p>They live at the star you pick, and everybody knows it. Send warships there, or fly there in your own ship and fight them. Pirates you had at another star go.</p>
+    <div className="oh-dev-row">
+      <StarPick {...{ stars, star, busy }} onPick={setStar} />
+      <button type="button" disabled={busy} onClick={() => void write((was) => withPiratesAt(was, star, date), () => `Pirates live at ${starName(star)}.`)}>Put pirates there</button>
+      <button type="button" disabled={busy} onClick={() => { closePanel(); openSpace({ star, level: 2 }); }}>Go to this star</button>
     </div>
   </section>;
 }
@@ -170,6 +186,7 @@ export function DevModeView({ header, title, subtitle, navigateTool, closePanel 
         </section>
         <Worlds {...{ world, date, busy, write, closePanel }} />
         <Regions {...{ world, date, busy, write }} />
+        <Pirates {...{ date, busy, write, closePanel }} />
         <Property {...{ world, busy, closePanel }} />
         <section>
           <h3>People</h3>

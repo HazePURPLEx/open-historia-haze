@@ -23,7 +23,7 @@ export const createSatellite = ({ reach = 13, metres = 0 } = {}) => {
   const { at, along, up, opens, engines } = BODIES.sunderer, shapes = hullShapes(metres > 0), X = V(...along), Y = V(...up), lies = new THREE.Matrix4().makeBasis(X, Y, X.clone().cross(Y)).setPosition(...at), moving = [];
   const laid = (shape) => { const one = plain(shape, metal); one.matrixAutoUpdate = false; one.matrix.copy(lies); return one; }; parts.push(laid(shapes.hull));
   for (const [name, { about, slides, turns }] of Object.entries(opens)) { const g = new THREE.Group(), one = laid(shapes[name]); one.matrix.premultiply(new THREE.Matrix4().makeTranslation(...about.map((v) => -v))); g.add(one); moving.push((much) => { g.position.set(...about.map((v, n) => v + slides[n] * much)); g.rotation.set(...turns.map((v) => v * much)); }); parts.push(g); }
-  parts.push(lights(all, engines.map(([x, y, z, size]) => ({ at: [x, y, z], size, tint: [1, 0.5, 0.2] }))));
+  parts.push(lights(all, engines.map(([x, y, z, size]) => ({ at: [x, y, z], size, tint: [0.2, 0.07, 0.02] }))));
   // The machine between its two halves that holds the beam. (Shut, it is inside them.)
   const cage = plain(cageShape(metres > 0), metal); parts.push(cage);
   // The core: a ball of fire, and the light it gives.

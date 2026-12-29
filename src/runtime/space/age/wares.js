@@ -37,8 +37,8 @@ export const loadsSaid = (n) => `${n.toLocaleString("en-GB")} ${n === 1 ? "load"
 export const seedWorlds = (world, date) => {
   const his = new Set(coloniesOf(world, date).filter((one) => !leftWith(world, one.id)).map(({ place }) => place));
   // (And where the light is alive, from the day people of his live there: exoticGifts.js.)
-  const { worlds } = ageOf(world), made = (place) => !isHollow(world, place) && !isShaded(world, place) && (!(worlds[place]?.first?.green || worlds[place]?.first?.earth) ? 0 : ruleNumber(world, stageOfWorld(barsOf(world, place)).key === "earth" ? "g-seeds-earth" : "g-seeds-green"));
-  return [...his].map((place) => ({ place, loads: made(place) + seedsAt(world, place) })).filter(({ loads }) => loads > 0);
+  const { worlds } = ageOf(world), made = (place) => (!(worlds[place]?.first?.green || worlds[place]?.first?.earth) ? 0 : ruleNumber(world, stageOfWorld(barsOf(world, place)).key === "earth" ? "g-seeds-earth" : "g-seeds-green"));
+  return [...his].filter((place) => !isHollow(world, place) && !isShaded(world, place)).map((place) => ({ place, loads: made(place) + seedsAt(world, place) })).filter(({ loads }) => loads > 0);
 };
 export const sowDays = (world) => ruleNumber(world, "g-seeds-days");
 /** How many whole loads a world can still use, as the work there stands today: 0 where nothing is at work on it. */

@@ -5,6 +5,7 @@
 import fs from "node:fs";
 import JSZip from "jszip";
 import { yourStatRows } from "../../src/runtime/yourStats.js";
+import { BREXIT } from "./rise-to-power/brexit.mjs";
 
 const HERE = new URL("./rise-to-power/", import.meta.url);
 const text = (name) => fs.readFileSync(new URL(name, HERE), "utf8").trim();
@@ -51,6 +52,8 @@ const direction = pack.scenario.features.worldDirection;
 direction.priorityRules = text("top.md");
 direction.rulesSummary = text("summary.md");
 // (The Mayor's, the referendum's, May's and Trump's days stay in the calendar: the game reads them for the days its own votes are counted, votes.js.)
+// What Britain votes on after the referendum joins them.
+direction.scriptedEvents.push(...BREXIT);
 
 // The words 6.6 gives the AI for its jobs: only that the game counts the votes.
 const tasks = pack.data.prompts.guidance.tasks;
@@ -125,6 +128,12 @@ const before = world.startForm.fields.find((field) => field.id === "start").opti
 // (His date of birth is a question of its own here, filled in as the story has it: "Yes to all 3", 2026-12-25, B-126.)
 const lines = before.filter((line) => !/date: 2015-12-25/.test(line) && line !== "[CHARACTER] born set | 19 March 1997");
 if (lines.length !== before.length - 2) throw new Error("6.7's start has changed.");
+// (The days his parents died, as their notes have them, and that they were married: for the family tree.)
+for (const [name, said] of [["Martin", "died: 2015-10-02 | partner: Lorraine {surname}, his wife"], ["Lorraine", "died: 2015-02-19"]]) {
+  const at = lines.findIndex((line) => line.startsWith(`[CIRCLE] add | name: ${name} {surname} |`) && line.includes("| status: dead |"));
+  if (at < 0) throw new Error("6.7's start has changed.");
+  lines[at] = lines[at].replace("| status: dead |", `| status: dead | ${said} |`);
+}
 const off = (names) => names.map((name) => `[CHARACTER] power update | name: ${name} | setting: Off`);
 world.startForm = {
   title: "Fate: Rise to Power",

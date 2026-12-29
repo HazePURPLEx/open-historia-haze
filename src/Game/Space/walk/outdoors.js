@@ -2,7 +2,7 @@
 // strewn.js says what stands where; here a few shapes of each are made once and set down wherever they are wanted. The near ones are whole, the far ones plain.
 import { Color, IcosahedronGeometry, InstancedMesh, Matrix4, Quaternion, Vector3 } from "three";
 import { mergeVertices } from "three/examples/jsm/utils/BufferGeometryUtils.js";
-import { hash } from "../ground/land.js";
+import { hash, step } from "../ground/land.js";
 import { createGrassShape, createTreeShapes, many } from "./green.js";
 import { rockStuff } from "./groundLook.js";
 import { createStrewn } from "./strewn.js";
@@ -16,7 +16,7 @@ const rock = (seed, detail) => {
 const put = new Matrix4(), turn = new Quaternion(), lean = new Quaternion(), where = new Vector3(), big = new Vector3(), UP = new Vector3(0, 1, 0), slant = new Vector3(), hue = new Color();
 const stones = (shape, material, room, shade) => {
   const mesh = new InstancedMesh(shape, material, room); mesh.castShadow = shade; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.setColorAt(0, hue.setRGB(1, 1, 1)); mesh.count = 0;
-  return { mesh, fill(rows) { const n_ = Math.min(room, rows.length); mesh.count = n_; for (let n = 0; n < n_; n += 1) { const { x, y, z, r, id } = rows[n], v = 0.3 + 0.7 * hash(id, 4, 88); lean.setFromAxisAngle(slant.set(hash(id, 5, 88) - 0.5, 0, hash(id, 6, 88) - 0.5).normalize(), 0.5 * hash(id, 7, 88)); mesh.setMatrixAt(n, put.compose(where.set(x, y + r * 0.22, z), turn.setFromAxisAngle(UP, hash(id, 1, 88) * 6.283).multiply(lean), big.set(r, r * (0.72 + 0.5 * hash(id, 2, 88)), r * (0.8 + 0.25 * hash(id, 3, 88))))); mesh.setColorAt(n, hue.setRGB(v, v, v)); } mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; mesh.visible = n_ > 0; } };
+  return { mesh, fill(rows) { const n_ = Math.min(room, rows.length); mesh.count = n_; for (let n = 0; n < n_; n += 1) { const { x, y, z, r, id } = rows[n], v = 0.3 + 0.7 * hash(id, 4, 88); lean.setFromAxisAngle(slant.set(hash(id, 5, 88) - 0.5, 0, hash(id, 6, 88) - 0.5).normalize(), 0.5 * hash(id, 7, 88)); mesh.setMatrixAt(n, put.compose(where.set(x, y + r * 0.12, z), turn.setFromAxisAngle(UP, hash(id, 1, 88) * 6.283).multiply(lean), big.set(r, r * (0.72 + 0.5 * hash(id, 2, 88)), r * (0.8 + 0.25 * hash(id, 3, 88))))); mesh.setColorAt(n, hue.setRGB(v, v, v)); } mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; mesh.visible = n_ > 0; } };
 };
 const split = (rows, n) => { const out = Array.from({ length: n }, () => []); for (const one of rows) out[one.id % n].push(one); return out; };
 
@@ -29,23 +29,29 @@ export const createOutdoors = ({ all, stuff, look, height, sea, bars, seed = 0, 
   const whole = [1, 2, 3, 4].map((n) => rock(n, 4)), plain = [1, 2, 3, 4].map((n) => rock(n, 1)); held.push(...whole, ...plain);
   const close = whole.map((shape) => keep(stones(shape, rocky, 160, true))), away = plain.map((shape) => keep(stones(shape, rocky, 1400, false))), tiny = plain.map((shape) => keep(stones(shape, rocky, 1200, true)));
   const green = fields.trees && createTreeShapes(all), blades = fields.trees && createGrassShape(all), wood = green?.whole.map((kind) => ({ wood: keep(many(kind.wood, stuff, 260, { plain: true })), leaves: keep(many(kind.leaves, green.leafy, 260)) })), balls = green && keep(many(green.far, green.leafy, 9000, { shade: false, tone: 0.8 })), low = green && keep(many(green.bush, green.leafy, 1500, { shade: false })), grass = blades && keep(many(blades.shape, blades.material, 14000, { shade: false, tone: 0.8 })); if (green) held.push(green, blades);
-  let last = null, busy = true, fine = null; const from = (rows, x, z, reach) => { const near = [], far = []; for (const one of rows) (Math.hypot(one.x - x, one.z - z) < reach ? near : far).push(one); return [near, far]; };
+  let last = null, busy = true, fine = null, hole = null; const from = (rows, x, z, reach) => { const near = [], far = []; for (const one of rows) (Math.hypot(one.x - x, one.z - z) < reach ? near : far).push(one); return [near, far]; };
   const draw = (x, z) => {
     const [near, far] = from([...fields.middle.round(x, z), ...fields.big.round(x, z)], x, z, 70); split(near, 4).forEach((rows, k) => close[k].fill(rows)); split(far, 4).forEach((rows, k) => away[k].fill(rows));
     if (green) { const [there, off] = from(fields.trees.round(x, z), x, z, 105); split(there, 3).forEach((rows, k) => { const set = rows.map((one) => ({ ...one, r: one.r * 0.8, y: one.y - 0.2 })); wood[k].wood.fill(set.slice(0, 260)); wood[k].leaves.fill(set.slice(0, 260)); }); balls.fill(off.slice(0, 9000).map((one) => ({ ...one, y: one.y + one.r * 0.75, tall: 1.15 }))); low.fill(fields.bushes.round(x, z).slice(0, 1500).map((one) => ({ ...one, y: one.y + one.r * 0.5 }))); }
   };
-  const drawFine = (x, z) => { split(fields.small.round(x, z), 4).forEach((rows, k) => tiny[k].fill(rows)); grass?.fill(fields.grass.round(x, z).slice(0, 14000)); };
+  const drawFine = (x, z) => { split(fields.small.round(x, z), 4).forEach((rows, k) => tiny[k].fill(rows)); grass?.fill(fields.grass.round(x, z).slice(0, 14000).map(thin(x, z)).filter(Boolean)); };
+  // (Grass gets thinner and lower towards the edge of what is drawn, so that it has no edge.)
+  const thin = (x, z) => (one) => { const k = 1 - step(12, 34, Math.hypot(one.x - x, one.z - z)); return hash(one.id, 9, 88) > k * 1.15 ? null : k > 0.95 ? one : { ...one, tall: one.tall * (0.35 + 0.65 * k), r: one.r * (0.6 + 0.4 * k) }; };
   return {
     meshes, get strewn() { return strewn; }, rocky,
     /** He is counted from another place now: the same things drawn, set down by its ground. (What createStrewn takes, but `bars`.) */
-    from(where) { strewn = createStrewn({ bars, ...where }); ({ fields } = strewn); last = fine = null; busy = true; },
+    from(where) { strewn = createStrewn({ bars, ...where }); strewn.hole = hole; ({ fields } = strewn); last = fine = null; busy = true; },
+    /** Goes on working out what stands round x, z, for so many milliseconds more than `near` does by itself. */
+    ahead(x, z, more) { if (busy) strewn.work(x, z, performance.now() + more, () => performance.now()); },
+    /** Where something has come down: { x, z, r }, or null. No stone and nothing that grows is in its way there, but for grass. */
+    hole(where) { if (where === hole || (where && hole && Math.hypot(where.x - hole.x, where.z - hole.z) < 0.01)) return; hole = where; strewn.hole = where; last = null; },
     /** He stands at x, z. `now`: everything at once, before a picture that is looked at. Says whether what casts a shadow has changed. */
     near(x, z, now = false) {
       const was = busy; busy = !strewn.work(x, z, now ? Infinity : performance.now() + ms, () => performance.now()); let changed = false;
       if (now || !last || (was && !busy) || Math.hypot(x - last.x, z - last.z) > 9) { last = { x, z }; draw(x, z); changed = true; }
       if (now || !fine || (was && !busy) || Math.hypot(x - fine.x, z - fine.z) > 2.5) { fine = { x, z }; drawFine(x, z); } return changed;
     },
-    clear: (x, z, r) => strewn.clear(x, z, r),
+    clear: (x, z, r) => strewn.clear(x, z, r), /** Whether a place is in the leaves of something. */ leaves: (at) => strewn.leaves(at),
     dispose() { for (const one of held) one.dispose?.(); },
   };
 };

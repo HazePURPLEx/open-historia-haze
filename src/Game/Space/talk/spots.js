@@ -1,12 +1,15 @@
 /*! Open Historia — where in a city there is room for a bar and a back alley, and where people stand © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The city is the map's, house for house (walk/plan.js), so nothing is moved for them: a bar goes where a square of ground is free among the homes, an alley
 // between two houses that stand near each other. The same city has them in the same place every time. Pure, metres, x east and z south.
+import { officeLights } from "../walk/glassTower.js";
 import { DOME, hexagon, plotMiddle } from "../walk/plan.js";
 
 // (walk/city.js: the houses nearer to the middle of their plot than this have a shop below.)
 const SHOPS = 30;
 /** Half the ground a bar takes: across, and from its back wall to the end of its terrace. */
 export const BAR = Object.freeze({ wide: 4.5, deep: 3.5 }), ALLEY = Object.freeze({ long: 4.5, least: 3, most: 10 });
+/** The lights round the glass towers by night. */
+export const towerLights = (city) => (city.offices || []).flatMap(officeLights);
 /** From a spot's own measure (x to its right, z ahead of it) to the city's. */
 export const fromSpot = ({ x, z, turn }, px, pz) => { const c = Math.cos(turn), s = Math.sin(turn); return { x: x + px * c + pz * s, z: z - px * s + pz * c }; };
 const roomy = (solid, spot, wide, deep, step = 0.24) => { for (let a = -wide; a <= wide; a += step) for (let b = -deep; b <= deep; b += step) { const at = fromSpot(spot, a, b); if (solid.taken(at.x, at.z)) return false; } return true; };
@@ -57,7 +60,7 @@ export const streetSpots = (city, solid, many, near = { x: 0, z: 0 }) => {
   const out = []; for (let r = 24; r < 90 && out.length < many; r += 6) for (let k = 0; k < 12 && out.length < many; k += 1) { const a = ((k * 5) % 12) * (Math.PI / 6) + r, x = near.x + Math.cos(a) * r, z = near.z + Math.sin(a) * r; if (city.plots.some((one) => { const m = plotMiddle(one.at); return Math.hypot(m.x - x, m.z - z) < DOME; }) && under(city, x, z, 1) && roomy(solid, { x, z, turn: 0 }, 1, 1) && out.every((one) => Math.hypot(one.x - x, one.z - z) > 18)) out.push({ x, z, turn: Math.atan2(near.x - x, near.z - z) }); }
   return out;
 };
-/** The light the shops throw on the paving before them, on every side. */
-export const shopLights = (city) => city.plots.filter((one) => one.what === "homes").flatMap(({ at }) => { const mid = plotMiddle(at); return city.homes.filter((one) => !one.tower && Math.hypot(one.x - mid.x, one.z - mid.z) < SHOPS).flatMap((one) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => ({ x: one.x + a * (one.w + 1.8), y: 2.6, z: one.z + b * (one.d + 1.8), tint: "#fff0d6", power: 26, reach: 18 }))); });
+/** The light the shops throw on the paving before them, on every side. (It comes from just behind the glass, or it would shine back at him from there.) */
+export const shopLights = (city) => city.plots.filter((one) => one.what === "homes").flatMap(({ at }) => { const mid = plotMiddle(at); return city.homes.filter((one) => !one.tower && Math.hypot(one.x - mid.x, one.z - mid.z) < SHOPS).flatMap((one) => [[1, 0], [-1, 0], [0, 1], [0, -1]].map(([a, b]) => ({ x: one.x + a * (one.w - 0.4), y: 2.4, z: one.z + b * (one.d - 0.4), tint: "#fff0d6", power: 34, reach: 20 }))); });
 /** The lamps along the streets, where their light comes from: as walk/city.js puts them up. */
 export const lampsOf = (city) => city.plots.flatMap(({ at }) => { const mid = plotMiddle(at), line = hexagon(at, 0.93); return line.flatMap(([kx, kz], n) => { const [lx, lz] = line[(n + 1) % 6], turn = Math.atan2(mid.z - (kz + lz) / 2, mid.x - (kx + lx) / 2) + Math.PI; return [0.2, 0.5, 0.8].map((t) => ({ x: kx + (lx - kx) * t + Math.cos(turn) * 1.25, y: 5.5, z: kz + (lz - kz) * t + Math.sin(turn) * 1.25 })); }); });

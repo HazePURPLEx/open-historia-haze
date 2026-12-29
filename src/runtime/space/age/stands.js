@@ -142,7 +142,7 @@ export const STANDS = Object.freeze({
   // (Nobody goes in the same skip they say it in, however long that is: he has always had the chance to answer. As in factions.js.)
   begin: (world) => { const now = standsNow(world); return { said: now ? `${now.id} ${now.day}` : "" }; },
   nextDay: (age, from, kept) => {
-    if (!namesIn(age).some(({ left }) => !left)) return ""; const due = (on) => (on > from ? on : addGameDays(from, 1)), days = [nextMonth(from), ...awayNow(age).map(({ away }) => due(away.back))];
+    if (!namesIn(age).some(({ left, crew }) => !left && !crew)) return ""; const due = (on) => (on > from ? on : addGameDays(from, 1)), days = [nextMonth(from), ...awayNow(age).map(({ away }) => due(away.back))];
     if (age.stands && kept?.said === `${age.stands.id} ${age.stands.day}`) days.push(due(age.stands.day)); return days.sort()[0];
   },
   onDay: (world, day, { kept }) => {

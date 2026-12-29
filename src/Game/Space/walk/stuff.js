@@ -26,7 +26,7 @@ else c=wall*(.75+.1*d.x);
 float in_=exp(-q.z*.30)*.85+.12;in_*=.65+.35*smoothstep(0.,.7,min(q.y,big.y-q.y));return c*(in_*indoors+lamps*step(.6,luck)*vec3(1.,.72,.42)*.55);}
 `;
 const BODY = (more) => `
-float k=floor(vStuff.x+.5),luck=floor(vStuff.y*4096.+.5)/4096.;vec2 q=vStuff.zw;vec3 N=normalize(vOut);if(!gl_FrontFacing)N=-N;vec3 look=vAt-cameraPosition;float off=length(look);look/=off;
+float k=floor(vStuff.x+.5),coat=step(abs(k-16.),.5);if(coat>.5)k=3.;float luck=floor(vStuff.y*4096.+.5)/4096.;vec2 q=vStuff.zw;vec3 N=normalize(vOut);if(!gl_FrontFacing)N=-N;vec3 look=vAt-cameraPosition;float off=length(look);look/=off;
 vec3 an=abs(N);vec2 g=an.y>max(an.x,an.z)?vAt.xz:an.x>an.z?vec2(vAt.z,vAt.y):vec2(vAt.x,vAt.y);vec3 gu=an.y>max(an.x,an.z)?vec3(1.,0.,0.):an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.),gv=an.y>max(an.x,an.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
 vec4 fine=texture2D(grain,g*.55),mid=texture2D(grain,g*.085+.37),wide=texture2D(grain,g*.013+.11);
 vec3 c=vTint;float rough_=.8,metal_=0.,glass_=0.,bump_=.0;vec2 lean=vec2(0.);vec3 glow=vec3(0.);float close=smoothstep(60.,8.,off);
@@ -41,7 +41,7 @@ else if(k==3.||k==4.||k==11.){
   else{open_=0.;float l=vAt.y/.14;c*=.88+.16*mid.r+.16*(wide.r-.5);c*=1.-.14*smoothstep(.45,.75,texture2D(grain,vec2(g.x*.13,g.y*.014)).r);c*=1.-.35*smoothstep(.35,1.4,max(w.x,w.y))*.8;rough_=.92;bump_=.35;}}
  else{float m=k==11.?3.:1.5;float bar=max(line(mod(p.x+m*.5,m)-m*.5,k==11.?.045:.035),max(line(p.y-.02,.05),line(p.y-(k==11.?3.5:.95),.02)));if(bar>.5){open_=0.;c=vec3(.07,.075,.08);rough_=.4;metal_=.5;}if(k==3.&&p.y>hi-.42){open_=0.;c=mix(vTint*.55,vec3(.06,.075,.085),.55);rough_=.25;}}
  if(open_>.5){glass_=1.;rough_=.05;vec3 in_=room(at,vec3(cell,k==11.?9.:5.5),d,r);if(k!=11.&&r>.74)in_=mix(in_,vec3(.72,.69,.63)*indoors*1.1,step(hi*(1.-(r-.74)*2.6),at.y)*.92);if(k==11.){in_*=1.25;in_+=vec3(1.,.78,.5)*lamps*.5;}
-  float far_=smoothstep(.10,.5,max(fwidth(p.x),fwidth(p.y)));in_=mix(in_,vec3(.17,.17,.17)*indoors,far_);glow=in_*vec3(.80,.90,.88);c=vec3(.0);lean=(texture2D(grain,id*.37+q*.018).ba-.5)*.035;}}
+  float far_=smoothstep(.10,.5,max(fwidth(p.x),fwidth(p.y)));in_=mix(in_,vec3(.17,.17,.17)*indoors+lamps*step(.6,r)*vec3(.36,.26,.15),far_);glow=in_*mix(vec3(.80,.90,.88),vTint*1.7,coat*(1.-min(1.,lamps*1.4)));c=vec3(.0);lean=(texture2D(grain,id*.37+q*.018).ba-.5)*.035;}}
 else if(k==5.){vec2 p=g/vec2(.6,.3);p.x+=.5*mod(floor(p.y),2.);vec2 id=floor(p),f=fract(p);float j=max(line(f.x-.5,.494),0.);j=1.-min(smoothstep(0.,.02+fwidth(p.x),min(f.x,1.-f.x)),smoothstep(0.,.035+fwidth(p.y),min(f.y,1.-f.y)));j*=smoothstep(45.,10.,off);c*=.86+.22*dice(id)+.20*(mid.r-.5)+.14*(wide.r-.5);c*=1.-.45*j;rough_=.66+.25*fine.r-.18*smoothstep(.55,.7,wide.g);bump_=.14;}
 else if(k==6.){vec2 f=abs(fract(g/4.)-.5);float j=smoothstep(.492-fwidth(g.x)*.2,.497,max(f.x,f.y));c*=.82+.26*mid.r+.12*(fine.r-.5);c*=1.-.4*j*smoothstep(70.,14.,off);rough_=.62+.3*mid.g;bump_=.12;}
 else if(k==7.){c=mix(c,c*vec3(1.5,1.25,.7),smoothstep(.45,.7,wide.r)*.5);c*=.55+.55*fine.g+.35*mid.r;rough_=1.;bump_=.8;}
@@ -72,7 +72,7 @@ export const createStuff = (all, { both = false, open = false, extra = null, rim
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=rough_;").replace("#include <metalnessmap_fragment>", "float metalnessFactor=metal_;")
       .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);")
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=glow;")
-      .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nif(glass_>.9){material.specularColor=vec3(.10,.125,.13);material.specularColorBlended=material.specularColor;float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),5.);totalEmissiveRadiance*=.86*(1.-fr);}")
+      .replace("#include <lights_physical_fragment>", "#include <lights_physical_fragment>\nif(glass_>.9){material.specularColor=mix(vec3(.10,.125,.13),vTint*.55,coat);material.specularColorBlended=material.specularColor;float fr=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),5.);totalEmissiveRadiance*=.86*(1.-fr);}")
       .replace("#include <opaque_fragment>", "if(any(isnan(outgoingLight))||any(isinf(outgoingLight)))outgoingLight=vec3(.1);outgoingLight=SEEN(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>".replace("SEEN", extra?.seen || "seenFar"));
     if (rim) { s.uniforms.rim = rim; s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${RIM}`).replace("#include <opaque_fragment>", "diffuseColor.a=within(vAt);\n#include <opaque_fragment>"); }
     if (open) { s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float ways;varying vec3 vFrom;varying float vWays;").replace("#include <project_vertex>", "#include <project_vertex>\nvFrom=transformed;vWays=ways;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${OPEN}`).replace("#include <clipping_planes_fragment>", "opened();\n#include <clipping_planes_fragment>"); }

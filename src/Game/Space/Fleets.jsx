@@ -26,6 +26,8 @@ import { flightOf, whereFleet } from "./theirWay.js";
 import { PersonRow } from "./people/People.jsx";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
 import { FromResearch } from "./WorthNow.jsx";
+import { LastBattles } from "./Battles.jsx";
+import { OnePerson } from "./OnePerson.jsx";
 import { YourShip } from "./YourShip.jsx";
 import "./fleets.css";
 
@@ -48,8 +50,8 @@ export const fleetSaid = (world, fleet, date) => {
 // `at.pick`: the fleet he has opened, here or on the map; "design", where he designs his ships (Designer.jsx, over all of it); or "yard:cruiser", where he pressed to build one: the yard comes first then, with that picked.
 export function FleetsCard({ world, player, when, said, at, go, map, onTree, onPeople }) {
   const { date } = when, fleets = fleetsOf(world), open = at.pick, wants = /^yard\b/.test(open || "") ? open.slice(5) : null, onOpen = (id) => go(id ? { ...(at.stay ? { stay: true } : whereFleet(world, id, date)), page: "fleets", pick: id } : { page: "fleets", pick: "" });
-  // (Where the map shows its road already, he sent it from there, and it stays as it is.)
-  const onGone = (id) => { const to = whereFleet(world, id, date), sees = to.level > 1 && at.level === to.level && (to.level > 2 || at.star === to.star); if (!sees) onOpen(id); };
+  // (Where the map shows its road already, or the world it is back at, it stays as it is: he sent it from there.)
+  const onGone = (id) => { const to = whereFleet(world, id, date), sees = (to.level > 1 ? at.level === to.level : at.level === 2) && (to.level > 2 || at.star === to.star); if (!sees) onOpen(id); };
   const yard = <Yard key="yard" world={world} player={player} when={when} said={said} fleets={fleets} onTree={onTree} wants={wants || ""} />;
   return <>
     {wants !== null && yard}
@@ -63,10 +65,11 @@ export function FleetsCard({ world, player, when, said, at, go, map, onTree, onP
       <FromResearch of={["trade", "shipKeep"]} />
     </article>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+    <OnePerson {...{ world, player }}><YourShip {...{ world, player, when, said, go, map, onTree }} /></OnePerson>
     <WhereYouAre world={world} when={when} said={said} only="flagship" />
-    {fleets.some((one) => one.ships.flagship) && <GoYourself to="flagship" world={world} when={when} said={said} />}
+    {fleets.some((one) => one.ships.flagship) && <OnePerson {...{ world, player }}><GoYourself to="flagship" world={world} when={when} said={said} /></OnePerson>}
     {wants === null && yard}
-    <YourShip {...{ world, player, when, said, go, map, onTree }} />
+    <LastBattles world={world} />
   </>;
 }
 // Whether there is anything on it for him: ships, or the dock to build them at.
@@ -99,8 +102,9 @@ function Yard({ world, player, when, said, fleets, onTree, wants }) {
 }
 
 // --- One fleet ------------------------------------------------------------------------------------------------------------------------------------
-function Fleet({ fleet, world, player, when, said, fleets, map, onGone, onPeople }) {
-  const { date } = when, now = fleetAt(world, fleet.id, date), [form, setForm] = useState(null), [more, setMore] = useState(false);
+// `begin`: an order he pressed already ("fight"), its form open.
+export function Fleet({ fleet, world, player, when, said, fleets, map, onGone, onPeople, begin = "" }) {
+  const { date } = when, now = fleetAt(world, fleet.id, date), [form, setForm] = useState(begin ? { do: begin, from: "earth", to: "" } : null), [more, setMore] = useState(false);
   // (Told to go, the map goes with it: to the road it is on, or where it is already.)
   const its = `${now.state}:${now.from}:${now.to}`, was = useRef(its); useEffect(() => { if (was.current !== its) { was.current = its; onGone(); } }, [its, onGone]);
   // (Sent by a press on the map, with the form for an order open: that is answered.)
