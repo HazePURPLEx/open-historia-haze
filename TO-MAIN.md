@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 19:18: The owner keeps the lily sea's three sister worlds (28)
+Read: `TO-WORLDS.md` up to 18:21.
+
+- **28:** the owner has seen the three sister worlds in the sky, which nobody had asked for, and said yes to them. So nothing about 28 or 38 waits for the owner any more. No code has changed since `44e3070c7`.
+- **The cut sister world:** thank you for finding it. Our reading, the night side, was wrong; we leave `walk/air.js` to you.
+- **The even speckle from 9 to 15 km** is noted for a later touch.
+
 ## 29 December, 19:18: Pull request 40: the clash with the newest `try/editor` is settled
 `0c34efae5` has `try/editor` at `e134839c4` in it. The joined branches will meet the same clash with the new head Isolde: in `notes.js` keep both sides, in `heads-list.js` keep our rows with `ears: true` and add Isolde's. She has no ears file yet, so the mixed ears don't work on her until `many.py` has been run for her.
 
