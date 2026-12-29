@@ -1,11 +1,12 @@
 # Clothes from found models, fitted to our body
 
-Branch `worlds/clothes`, from `try/editor`. How it is done: `tools/scene-maker-clothes/found/README.md`. These clothes are for adults only, every one of them.
+Branches `worlds/clothes` (the first set) and `worlds/clothes-rogue` (from it, the second), from `try/editor`. How it is done: `tools/scene-maker-clothes/found/README.md`. These clothes are for adults only, every one of them.
 
 | Set | State |
 | --- | --- |
 | Crimson Eclipse (red top `flaretop`, jeans `flarejeans`) | finished, in a pull request into `try/editor` |
-| Shadow Rogue, Moonlit Ribbon Couture, denim jacket and skirt, Cobalt Siren | agreed to be done the same way, in this order; not begun; any lettering comes off |
+| Shadow Rogue (corset with gloves `roguetop`, belt and briefs `roguebelt`, hooded cape `roguehood`, stockings with boots `rogueboots`) | finished, in a pull request of its own |
+| Moonlit Ribbon Couture, denim jacket and skirt, Cobalt Siren | agreed to be done the same way, in this order; not begun; any lettering comes off |
 | Gothic Chainmail | needs the model with its colours |
 
 New in the Editor's files, each switched on by a word in the garment's own file (`meta`), so that nothing else changes:
@@ -14,6 +15,13 @@ New in the Editor's files, each switched on by a word in the garment's own file 
 - `wide`: wide sleeves close in evenly before they go into a coat's (`intoCuff`).
 - `lined`: the lining is pressed in and left out with the cloth before it.
 - In `names.js`, `painted`: chosen by hand only. No name, no AI and no portrait of somebody else puts it on anybody, so it never lands on somebody whose age isn't certain. Every one of these garments must have it. The colour and pattern choosers don't show for it.
+- `hood`: a cape with its hood up. Hair is kept inside it (`underHood`, `wear.js`), no hat is drawn under it, and nothing worn beneath is pressed in: the cape is made to hang clear of that.
+- `leg`: shoes with a long leg that isn't always over the trousers: narrow trousers go in, wide ones hang over, and then only the foot of the boot is drawn.
+- Our bodies have no skin where the underwear always is. A garment smaller than that gets a plain lining there in its own cloth (`lining`, `found/make.py`): the black panel between the cups, the band across the back and the wider briefs of Shadow Rogue are that, not the model's.
+
+Still weak for Shadow Rogue:
+- a hoodie's own hood shows a little beside the neck under the cape;
+- not seen on a real graphics card, in the built game, or with other people's hands on it.
 
 Still weak or not looked at for Crimson Eclipse:
 - not seen on a real graphics card or in the built game;

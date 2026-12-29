@@ -1,6 +1,6 @@
 // Clothes from found models: who may be put in them by chance (nobody), and how they lie over and under others (layers.js overBelt, intoCuff).
 import assert from "node:assert/strict"; import test from "node:test";
-import { anybody } from "./anybody.js"; import { intoCuff, overBelt, pairUp } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
+import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { intoCuff, overBelt, pairUp } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
 
 const painted = ["him", "her"].flatMap((who) => Object.entries(WARDROBE[who]).flatMap(([kind, rows]) => rows.filter((r) => r.painted).map((r) => [who, kind, r.key])));
 test("only the player puts them on somebody: not a name, not a portrait, not an AI", () => {
@@ -20,4 +20,10 @@ test("a wide sleeve goes into a coat's cuff, over the arm, and opens again past 
 test("a lining is left out and drawn in as the cloth before it is", () => {
   const flat = (y, up) => ({ pos: Float32Array.from([0, y, 0, .02, y, 0, 0, y, .02]), nor: Float32Array.from([0, up, 0, 0, up, 0, 0, up, 0]) }), cloth = flat(0, 1), under = flat(-.002, -1), inner = { pos: Float32Array.from([...cloth.pos, ...under.pos]), nor: Float32Array.from([...cloth.nor, ...under.nor]), behind: Uint16Array.from([3, 0, 1, 2, 4, 1, 0, 2, 5, 2, 0, 1]), lined: Uint8Array.from([255, 0, 0, 255, 0, 0, 255, 0, 0]) }, over = { ...flat(.005, 1), rims: new Float32Array(3).fill(.08) };
   const p = pairUp(inner, over); assert.ok(p.draw[0] > 0 && p.deep[0] > 0); for (const [a, b] of [[3, 0], [4, 1], [5, 2]]) { assert.ok(Math.abs(p.draw[a] - p.draw[b]) < 1e-6); assert.ok(Math.abs(p.deep[a] - p.deep[b]) < 1e-6); }
+});
+test("hair stays inside a hood that is up, and what is long is not drawn below the cape", () => {
+  // a hood: a ball round the head, open in front, on a cape that slopes down from the neck
+  const cloth = [], mid = [0, 1.5, 0], low = 1.4; for (let a = 0; a < 90; a += 1) { const u = a / 90 * 2 * Math.PI, x = Math.sin(u), z = Math.cos(u); if (z < .6) for (let e = -7; e < 15; e += 1) { const v = e / 15 * Math.PI / 2; cloth.push(x * .16 * Math.cos(v), 1.5 + .16 * Math.sin(v), z * .16 * Math.cos(v)); } for (let k = 0; k < 14; k += 1) cloth.push(x * (.07 + k * .01), 1.40 - k * .008, z * (.07 + k * .01)); }
+  const hair = [[-.2, 1.5, 0], [0, 1.6, -.2], [0, 1.5, .12], [.05, 1.5, -.05], [.12, 1.3, -.1], [0, 1.2, -.12]], pos = Float32Array.from(hair.flat()), ha = new Uint8Array(24).fill(200), gone = underHood(Float32Array.from(cloth), mid, low, pos, ha, new Uint8Array(24).fill(200)), far = (i) => Math.hypot(pos[i * 3], pos[i * 3 + 1] - 1.5, pos[i * 3 + 2]);
+  assert.ok(far(0) < .16 && far(1) < .16, "it came out through the hood"); assert.ok(Math.abs(pos[8] - .12) < .02, "what is in the opening stays"); assert.ok(Math.abs(far(3) - Math.hypot(.05, .05)) < 1e-3); assert.deepEqual([...gone], [0, 0, 0, 0, 1, 1]);
 });

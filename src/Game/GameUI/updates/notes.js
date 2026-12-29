@@ -63,7 +63,11 @@ const NEW_UPDATES = [
       items: [
         "A red top off the shoulder, with black thorns, laces at the side and wide flared sleeves. It is for women, in the Editor under Clothes.",
         "Dark flared jeans with red panels and worn patches, with a belt and a chain of their own.",
-        "Both come in their own colours. Only you put them on somebody: people the game dresses by itself never wear them.",
+        "A black leather corset with silver trim, laced at the front and back, with long gloves wrapped round the forearms.",
+        "Black briefs with bows at the sides, under a double belt that carries a pouch.",
+        "A short hooded cape with silver embroidery and a clasp. The hood is up: it turns with the head, and any hair goes inside it.",
+        "Dark stockings with heeled boots. Slim trousers go into them, wide ones hang over them.",
+        "All of these come in their own colours and are for women. Only you put them on somebody: people the game dresses by itself never wear them.",
       ],
     }],
   },
