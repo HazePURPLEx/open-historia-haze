@@ -53,6 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+<<<<<<< HEAD
   // Six more of the great peoples (Game/Space/races/, runtime/space/age/comes.js).
   {
     id: "2027-01-six-more-peoples",
@@ -89,6 +90,38 @@ const NEW_UPDATES = [
         "The Liss have a station of their own over their home, the Celestial Ring. Dock there and walk among them, between round pearl houses and still water.",
       ],
       button: "To the stars",
+=======
+  // The machines of a colony (Game/Space/walk/machines.js, walkers.js).
+  {
+    id: "2027-01-colony-machines",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Machines at work in your colonies",
+      items: [
+        "A robot on tracks goes round the streets of your colonies, and where the air is open a small drone flies over them. The robot stops when somebody stands before it.",
+        "On the landing field a loader robot carries cases across, puts them down and picks them up again.",
+        "Where your colony digs or builds, a drill machine four metres tall walks from spot to spot and drills. It has a seat and a window.",
+        "All of them are white and grey with orange marks and blue lights, like the houses around them.",
+      ],
+    }],
+  },
+  // Towns on worlds that have grown green (docs/integration/space-age/next/walking.md).
+  {
+    id: "2027-01-garden-towns",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Garden towns on green worlds",
+      items: [
+        "Turn a world green, and your towns there grow into gardens: white towers with plants on every floor, low houses under wavy roofs with solar panels, and trees between them.",
+        "A stream runs through each quarter, with paths and white bridges over it. In some quarters a glasshouse stands beside it, full of plants.",
+        "Wind wheels turn beside the solar panels.",
+        "A beacon with three legs and a column of blue light stands at every landing field.",
+        "Your great cities have a power station: a small star held between two poles, under a heavy roof on four legs.",
+        "From high up you see the same towers, streams and glasshouses, each where you find it on foot.",
+      ],
+>>>>>>> 6bf179b64d2a1d4389fbb03f793105b662f2d08a
     }],
   },
   // The navy's large ships, built plate by plate (Game/Space/ships/fleetShips.js).
@@ -117,7 +150,7 @@ const NEW_UPDATES = [
       items: [
         "By day the ground throws sunlight back up, so you can see the faces of people who stand in the shade, on every world you walk on.",
         "The landing field is lit from mast to mast at night.",
-        "Walls are cast from the ground they stand on, in the same few colours everywhere: white and grey plates, small orange marks, thin blue light.",
+        "Walls are cast from the ground they stand on, with white and grey plates, small orange marks and thin blue light. Your cities have the same colours from above, with cargo, rovers and trees between the houses.",
         "Hedges have leaves, no two plants by a door are alike, and windows mirror the houses across the street.",
         "Factories, water works, power plants, laboratories and garrisons have gates, pipes, cranes, lamps and yards with rovers and cargo.",
         "Farms grow real wheat and vegetables you can walk between, and the shipyard has a hull on its slip inside scaffolds.",
