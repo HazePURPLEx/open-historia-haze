@@ -5,14 +5,15 @@ import React, { useEffect, useRef, useState, useSyncExternalStore } from "react"
 import { launchSaves } from "../../runtime/space/launchSite.js";
 import { getInteractionMode, subscribeUnits } from "../Map/unitsController.js";
 import { latOf } from "./geometry.js";
+import { spotOn } from "./onBall.js";
 
 const waits = () => ["property-buy", "property-place"].includes(getInteractionMode().kind);
 export function LaunchHere({ view }) {
   const on = useSyncExternalStore(subscribeUnits, waits, waits), at = useRef(null), [saves, setSaves] = useState(null);
   useEffect(() => {
     if (!on) return undefined;
-    const map = at.current?.closest(".oh-flat")?.querySelector("canvas[tabindex]"), read = (y) => { const now = view(); if (now) setSaves(Math.round(launchSaves({ lat: latOf((y - now.height / 2) / now.k + now.y) }) * 100)); };
-    const move = (event) => read(event.clientY - map.getBoundingClientRect().top), middle = () => { const now = view(); if (now) read(now.height / 2); };
+    const map = at.current?.closest(".oh-flat")?.querySelector("canvas[tabindex]"), read = (x, y) => { const now = view(); if (now) setSaves(Math.round(launchSaves({ lat: latOf(spotOn(now, x, y)[1]) }) * 100)); };
+    const move = (event) => { const box = map.getBoundingClientRect(); read(event.clientX - box.left, event.clientY - box.top); }, middle = () => { const now = view(); if (now) read(now.width / 2, now.height / 2); };
     middle(); map?.addEventListener("pointermove", move);
     return () => map?.removeEventListener("pointermove", move);
   }, [on, view]);

@@ -1122,14 +1122,17 @@ function findPoliticalProfile(world, polityKey) {
     const byPolity = world?.politicalActors?.byPolity;
     if (!byPolity) return null;
 
+    // The requested key always comes first. Daily office changes ask for
+    // it repeatedly, so only scan the world's aliases if that lookup missed.
+    if (polityKey && byPolity[polityKey]) return byPolity[polityKey];
     const normalizeActorKey = nameKey;
-
-    for (const candidate of candidatesForPolity(world, polityKey)) {
+    const names = candidatesForPolity(world, polityKey);
+    for (const candidate of names) {
         if (byPolity[candidate]) return byPolity[candidate];
     }
 
     const normalizedTargetKeys = new Set(
-        candidatesForPolity(world, polityKey).map(normalizeActorKey).filter(Boolean),
+        names.map(normalizeActorKey).filter(Boolean),
     );
 
     for (const [actorKey, actor] of Object.entries(byPolity)) {
@@ -1138,7 +1141,7 @@ function findPoliticalProfile(world, polityKey) {
         if (actor?.name && normalizedTargetKeys.has(normalizeActorKey(actor.name))) return actor;
     }
 
-    const candidates = new Set(candidatesForPolity(world, polityKey));
+    const candidates = new Set(names);
     for (const actor of Object.values(byPolity)) {
         if (!actor || typeof actor !== "object") continue;
         if (actor.polityKey && candidates.has(actor.polityKey)) return actor;
