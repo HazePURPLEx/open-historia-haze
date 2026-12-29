@@ -52,13 +52,14 @@ export const createWonders = ({ seen, calm = false, light = false }) => {
     return { group, set: (of) => { drive.turned(ball, q); its.group.position.copy(spot.copy(at).applyQuaternion(q)).add(ball.at); its.group.quaternion.copy(q).multiply(turn); its.group.updateMatrixWorld(true); its.set(of); swarm.set(of); }, dispose: () => { its.dispose(); swarm.dispose(); } };
   };
   // The one that lives in the storms of Jupiter. Where he flies low over the clouds, towards the night, a storm gathers far ahead of him; something in it uncoils, slowly, and goes down again, and the storm goes with it.
+  // (`lights`: how much daylight there is on it. Out here days go by in moments: the light in its cloud follows slowly.)
   const weaver = (ball, drive, model) => {
-    const beast = createWeaver(model, { r: ball.r, steps: light ? 70 : 140, scale: light ? 0.34 : 0.5, calm }), GATHERS = 9, LONG = 62, q = Q(), up = V(), front = V(), dice = sameDice(3); let begun = -1, waits = 8, home = null, his = null, was = 0; beast.group.visible = false;
+    const beast = createWeaver(model, { r: ball.r, steps: light ? 70 : 140, scale: light ? 0.34 : 0.5, calm }), GATHERS = 9, LONG = 62, q = Q(), up = V(), front = V(), dice = sameDice(3); let begun = -1, waits = 8, home = null, his = null, was = 0, lights = -1; beast.group.visible = false;
     return { group: beast.group, set: (how) => {
       const dt = Math.min(0.1, how.seconds - was); was = how.seconds; const high = how.at.distanceTo(ball.at) - ball.r, sunward = up.copy(how.at).sub(ball.at).normalize().dot(how.sun); if (begun < 0 && high < 1400 && sunward < 0.35) waits -= dt;
       if (begun < 0 && waits <= 0) { const mine = nearHim(ball, drive, how), ahead = level(mine.clone().normalize(), how.ahead.clone().applyQuaternion(drive.turned(ball, Q()).invert())); his = ahead.clone().negate(); home = mine.addScaledVector(ahead, 2300).addScaledVector(across(ahead, mine), 620 * (dice() < 0.5 ? 1 : -1)).normalize(); begun = how.seconds; }
       if (begun < 0) return; const t = how.seconds - begun; if (t > LONG + GATHERS) { begun = -1; waits = 60 + 60 * dice(); beast.group.visible = false; return; }
-      drive.turned(ball, q); up.copy(home).applyQuaternion(q); beast.put({ middle: ball.at, up, ahead: front.copy(his).applyQuaternion(q), rise: soft((t - 4) / 20) * soft((LONG - t) / 16), t, much: soft(t / GATHERS) * soft((LONG + GATHERS - t) / GATHERS), day: 0.55 * soft((up.dot(how.sun) + 0.16) / 0.5) }); beast.set(how);
+      drive.turned(ball, q); up.copy(home).applyQuaternion(q); { const now = soft((up.dot(how.sun) + 0.16) / 0.5); lights = lights < 0 ? now : lights + (now - lights) * Math.min(1, dt * 0.4); } beast.put({ middle: ball.at, up, ahead: front.copy(his).applyQuaternion(q), rise: soft((t - 4) / 20) * soft((LONG - t) / 16), t, much: soft(t / GATHERS) * soft((LONG + GATHERS - t) / GATHERS), day: 0.55 * lights }); beast.set(how);
     }, dispose: beast.dispose };
   };
   // The maw. A cloud gathers far ahead of him, lit from inside; something black crosses before that light, turns to him and comes out of it. It keeps by him for a while, slower than he can fly, and goes back into its cloud.

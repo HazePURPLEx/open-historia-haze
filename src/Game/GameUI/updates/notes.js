@@ -89,7 +89,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-space-is-alive",
     kind: "major",
-    date: "2027-01-02",
+    date: "2026-12-29",
     banners: [{
       theme: "wonders",
       title: "Space is alive",
