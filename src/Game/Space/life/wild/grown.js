@@ -43,4 +43,4 @@ export const skinned = (paint, { size = 256, deep = 3, both = false } = {}) => {
   return { map: made(map, true), slopes: made(slopes, false) };
 };
 /** A plant as bring.js gives one: `shape(n)`: its geometry, 0 the finest to 2. */
-export const thingOf = (name, shape, skin) => { const fine = [0, 1, 2].map(shape); fine[0].computeBoundingBox(); const { min, max } = fine[0].boundingBox; return { name, low: min.clone(), high: max.clone(), bones: null, fine, ...skin }; };
+export const thingOf = (name, shape, skin, afar = null) => { const fine = [0, 1, 2].map(shape); fine[0].computeBoundingBox(); const { min, max } = fine[0].boundingBox; return { name, low: min.clone(), high: max.clone(), bones: null, fine, afar: afar?.() || null, ...skin }; };

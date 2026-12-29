@@ -38,6 +38,8 @@ export const createRounds = ({ all, name }) => {
     for (const { on, ward, n } of wanted) { const old = actors.find((one) => one.on === on); if (old) { old.ward = ward; continue; } const one = free.pop(); if (!one) continue; const spot = WAITS[n - EACH]; if (spot) { Object.assign(one, { on, ward, waits: true, x: spot.x, z: spot.z, turn: spot.to, up: spot.up }); continue; } const at = Math.floor((n * ROUND.length) / EACH) + 1; Object.assign(one, { on, ward, waits: false, up: 0, at, x: ROUND[at].x, z: ROUND[at].z, turn: ROUND[at].to, left: 2 + 4 * n, cares: 1, speed: 0 }); }
     for (const one of free) Object.assign(one, { on: "", ward: null }).holds.visible = false;
   };
+  // (How much higher the ground is under a foot than under its middle, in its own measure.)
+  const under = (one) => { const { ward, k } = one, turn = one.turn + ward.turn, c = Math.cos(turn), s = Math.sin(turn), C = Math.cos(ward.turn), S = Math.sin(ward.turn), X = ward.x + C * one.x + S * one.z, Z = ward.z - S * one.x + C * one.z, y = height(X, Z); return (x, z) => Math.max(-0.12, Math.min(0.12, (height(X + (c * x + s * z) * k, Z + (c * z - s * x) * k) - y) / k)); };
   const goes = (one, dt) => {
     if (one.waits) { one.gait.pose(dt, { speed: 0, turn: 0, waits: 1 }); return; }
     const to = ROUND[one.at], dx = to.x - one.x, dz = to.z - one.z, far = Math.hypot(dx, dz); let spin = 0, speed = 0, busy = false;
@@ -45,7 +47,7 @@ export const createRounds = ({ all, name }) => {
     if (far > 0.03) { if (turn(Math.atan2(dx, dz)) < 0.35) { speed = Math.min(PACE, 0.25 + far * 1.6); const by = Math.min(far, speed * dt); one.x += (dx / far) * by; one.z += (dz / far) * by; } }
     else if (to.care && one.left > 0) { if (turn(to.to) < 0.06) { one.left -= dt; busy = one.left > 1.2; } }
     else { one.at = (one.at + 1) % ROUND.length; one.left = ROUND[one.at].care || 0; }
-    one.speed += (speed - one.speed) * (1 - Math.exp(-6 * dt)); one.cares += ((busy ? 1 : 0) - one.cares) * (1 - Math.exp(-1.6 * dt)); one.gait.pose(dt, { speed: one.speed / one.k, turn: spin, cares: one.cares });
+    one.speed += (speed - one.speed) * (1 - Math.exp(-6 * dt)); one.cares += ((busy ? 1 : 0) - one.cares) * (1 - Math.exp(-1.6 * dt)); one.gait.pose(dt, { speed: one.speed / one.k, turn: spin, cares: one.cares, ground: under(one) });
   };
   const place = (one, him) => { const { ward } = one, c = Math.cos(ward.turn), s = Math.sin(ward.turn), x = ward.x + c * one.x + s * one.z, z = ward.z - s * one.x + c * one.z, d = Math.hypot(x - him.x, z - him.z); one.at_ = [x, z]; one.holds.visible = d < SEEN; if (!one.holds.visible) return; one.holds.position.set(x, height(x, z) + one.up, z); one.holds.rotation.y = one.turn + ward.turn; one.mesh.geometry = one.fine[d < FINE[0] ? 0 : d < FINE[1] ? 1 : 2]; };
   return {

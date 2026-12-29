@@ -2,6 +2,7 @@
 // One set for each place he can settle, as its own pictures show it. `airless`: a black sky and white sunlight until there is air. The greens, the
 // beach and the sea are the Earth's, a little changed: they are what he brings.
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
+import { LILY_SEA } from "../../../runtime/space/age/lilyWorld.js";
 import { GLASS } from "../../../runtime/space/age/glassWorld.js";
 import { FROZEN_SEA } from "../../../runtime/space/age/frozenWorld.js";
 import { GLADE } from "../../../runtime/space/age/gladeWorld.js";
@@ -12,6 +13,7 @@ import { KESSARI_HOME } from "../../../runtime/space/age/kessariHome.js";
 import { REEF } from "../../../runtime/space/age/reefWorld.js";
 import { OURANTH_HOME } from "../../../runtime/space/age/ouranthHome.js";
 import { HURN_HOME } from "../../../runtime/space/age/hurnHome.js";
+import { SPRINGS } from "../../../runtime/space/age/springsWorld.js";
 import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { placeAt } from "../../../runtime/space/places.js";
@@ -43,6 +45,7 @@ const SOILS = Object.freeze({
   "p:epsilon-indi:3": soil("#a08474", "#e0c4b0", "#54403a", "#846a5e", { airless: true }),
   "p:kapteyns-star:4": soil("#6c705f", "#a4b29f", "#4a3527", "#575a4c", { airless: true }),
   [RED_SEA]: Object.freeze({ ...LIVING, ...themeOf(RED_SEA).soil }),
+  [LILY_SEA]: Object.freeze({ ...LIVING, ...themeOf(LILY_SEA).soil }),
   [MOLTEN]: Object.freeze({ ...LIVING, ...themeOf(MOLTEN).soil }),
   [OURANTH_HOME]: Object.freeze({ ...LIVING, ...themeOf(OURANTH_HOME).soil }),
   [KESSARI_HOME]: Object.freeze({ ...LIVING, ...themeOf(KESSARI_HOME).soil }),
@@ -51,6 +54,7 @@ const SOILS = Object.freeze({
   [GLADE]: Object.freeze({ ...LIVING, ...themeOf(GLADE).soil }),
   [MACHINE]: Object.freeze({ ...LIVING, ...themeOf(MACHINE).soil }),
   [HURN_HOME]: Object.freeze({ ...LIVING, ...themeOf(HURN_HOME).soil }),
+  [SPRINGS]: Object.freeze({ ...LIVING, ...themeOf(SPRINGS).soil }),
   [SWAMP]: Object.freeze({ ...LIVING, ...themeOf(SWAMP).soil }),
   [GLASS]: Object.freeze({ ...LIVING, ...themeOf(GLASS).soil }),
 });

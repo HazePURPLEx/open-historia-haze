@@ -2,6 +2,7 @@
 import { cityOf } from "../../../src/Game/Space/walk/plan.js";
 import { createWalk } from "../../../src/Game/Space/walk/scene.js";
 import { AGES, hangFree, makePerson, peopleLoaded, shipIn } from "./cast.js";
+import { homeRoomsReady } from "../../../src/Game/Space/human/homeRooms.js";
 import { surfacesReady } from "../../../src/Game/Space/human/surfaces.js";
 import { createNight } from "../../../src/Game/Space/talk/night.js";
 import { lampsOf, shopLights, towerLights } from "../../../src/Game/Space/talk/spots.js";
@@ -30,9 +31,11 @@ const peopleIn = async (scene, rows) => {
   await rest(400);
 };
 window.shoot = async (one) => {
-  shot = one; Object.assign(canvas, { width: one.w, height: one.h }); await surfacesReady(); const from = performance.now(); walk = createWalk({ canvas, city: cityOf(AGES[one.year]), eye: { x: one.from[0], z: one.from[2] }, ...one.scene }); await walk.things.ready; if (one.hour) { const city = cityOf(AGES[one.year]), night = createNight(walk, { hour: one.hour, lamps: [...lampsOf(city), ...shopLights(city), ...towerLights(city), ...walk.doorLamps] }); night.follow(one.from[0], one.from[2], Math.atan2(one.to[0] - one.from[0], one.from[2] - one.to[2])); eyes = night.eye; } if (one.ship) shipIn(walk.scene, one.ship);
+  shot = one; Object.assign(canvas, { width: one.w, height: one.h }); await Promise.all([surfacesReady(), homeRoomsReady()]); const from = performance.now(); walk = createWalk({ canvas, city: cityOf(AGES[one.year]), eye: { x: one.from[0], z: one.from[2] }, ...one.scene }); await Promise.all([walk.things.ready, walk.bare?.ready]); if (one.hour) { const city = cityOf(AGES[one.year]), night = createNight(walk, { hour: one.hour, lamps: [...lampsOf(city), ...shopLights(city), ...towerLights(city), ...walk.doorLamps] }); night.follow(one.from[0], one.from[2], Math.atan2(one.to[0] - one.from[0], one.from[2] - one.to[2])); eyes = night.eye; } if (one.ship) shipIn(walk.scene, one.ship);
   const made = performance.now(); if (one.people) await peopleIn(walk.scene, one.people); walk.look(one.from, one.to, one);
   for (const { kind, at, turn = 0, ...how } of one.stand || []) { const its = await vehicles("/", kind, [{ at, turn: (turn * Math.PI) / 180 }], how); its.near(one.from[0], one.from[2], 1000); walk.scene.add(...its.meshes); walk.renderer.shadowMap.needsUpdate = true; }
+  // (`wait`: till the light in the rooms is worked out, in milliseconds.)
+  if (one.wait) { walk.render(); await rest(one.wait); }
   // (Twice where there are people: their pictures reach the card with the first.)
   if (one.people || one.stand) { walk.render(); await rest(300); walk.renderer.shadowMap.needsUpdate = true; }
   const said = walk.render(eyes), url = canvas.toDataURL("image/jpeg", 0.93), gl = walk.renderer.getContext(), spot = new Uint8Array(4), begun = performance.now(); if (one.time) for (let n = 0; n < one.time; n += 1) { walk.render(eyes); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, spot); }
