@@ -42,7 +42,7 @@ export const poolAt = (X, Y, Z, levelOf) => {
     if (up > 0.05) { const wide = Math.min(5, 0.7 + 0.34 * up), t = 1 - off / wide; if (t > 0) fall = Math.max(fall, mine - 0.3 + (up + LIP + 0.3) * (0.12 * t + 0.88 * smooth(0, 1, t) ** 0.85)); } else if (off < rim) rim = off;
   }
   // (Few of them are dry: their floor is flat, and stands as high as their water would.)
-  const wet = luck < 0.12 + 0.86 * many(PX[first], PY[first], PZ[first]), deep = 0.45 + 1.0 * luck, in_ = Math.max(0, rim - RIM); let high = mine + LIP * (1 - 0.35 * smooth(0, RIM, rim));
+  const wet = luck < 0.12 + 0.86 * many(PX[first], PY[first], PZ[first]), deep = 0.4 + 0.75 * luck, in_ = Math.max(0, rim - RIM); let high = mine + LIP * (1 - 0.35 * smooth(0, RIM, rim));
   high -= wet ? smooth(0, 0.9, in_) * (LIP * 0.65 + 0.16) + deep * (1 - Math.exp(-in_ / 2.2)) : smooth(0, 0.7, in_) * LIP * 0.6;
   it.high = Math.max(high, fall); it.water = wet ? mine : -1e9; it.off = rim; return it;
 };
@@ -55,3 +55,11 @@ vec3 pool_(vec3 more_){int apart=${APART},b=10000000/apart+1;ivec3 s=ivec3(vFrom
   float d1=99.;vec3 u1=vec3(0.),p[27];float d[27];ivec3 me=i;for(int n=0;n<27;n++){ivec3 o=ivec3(n%3,(n/3)%3,n/9)-1;uint h=mixed_(i+o);vec3 r=f-vec3(o)-.1-.8*vec3(float(h&1023u),float((h>>10)&1023u),float((h>>20)&1023u))/1023.;float l=length(r)+1e-6;p[n]=r/l;d[n]=l*float(apart)-${n(MORE)}*float(mixed_(i+o+ivec3(77,0,0))&1023u)/1023.;if(d[n]<d1||n==0){d1=d[n];u1=p[n];me=i+o;}}
   float rim=99.;for(int n=0;n<27;n++){float gap=d[n]-d1;if(gap>1e-5&&gap<14.)rim=min(rim,gap/max(.35,length(p[n]-u1)));}return vec3(rim,float(mixed_(me+ivec3(0,77,0))&1023u)/1023.,float(mixed_(me)&1023u)/1023.);}
 vec3 bent_(){vec3 m=vec3(0.);${BENDS.map(([far, much]) => `m+=vec3(some_(${Math.round(far * 10)},ivec3(3,0,0)),some_(${Math.round(far * 10)},ivec3(0,7,0)),some_(${Math.round(far * 10)},ivec3(0,0,11)))*${n(much)};`).join("")}return m;}`;
+/** Between the pools lie bare shelves of stone, wide enough for a ship to stand on. */
+const shelf = (X, Y, Z) => smooth(0.10, 0.15, ripple(X / 135 + 21, Y / 135, Z / 135 + 5));
+const got = { high: 0, water: -1e9, many: 0, much: 0 };
+/** The land of the springs at a place: `fine`: how far apart the ground's points lie; `land`: how high it lies there without its smallest hills, `less`: how high those are; `flat`: how much of the springs there can be, 0 to 1; `levelOf`: as in poolAt. Gives { high, water, many: how many springs run there, much: how much of their land it is }, the same object each time. */
+export const sprung = (X, Y, Z, fine, land, less, flat, levelOf) => {
+  const some = many(X, Y, Z), much = flat * smooth(0.03, 0.22, some) * (1 - shelf(X, Y, Z)), even = evens(fine), part = much * (1 - even), bare = (flat > 0 ? land + (stairs(land, X, Y, Z) - land) * flat : land) + less * (1 - 0.7 * much); got.many = some; got.much = much; got.high = bare; got.water = -1e9; if (part <= 0) return got;
+  const its = poolAt(X, Y, Z, levelOf); got.high = bare + (its.high - bare) * smooth(0, 0.6, part); if (its.water > -1e8) got.water = its.water - Math.max(0, 0.6 - part) * 12; return got;
+};

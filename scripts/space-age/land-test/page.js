@@ -2,6 +2,7 @@
 // Not part of the game: build.mjs makes one page of it. The flying is src/Game/Space/fly, the way down src/Game/Space/land, the city src/Game/Space/walk.
 import * as THREE from "three";
 import { OWN_SHIPS } from "../../../src/runtime/space/age/ownShips.js";
+import { foundReady } from "../../../src/Game/Space/fly/found.js";
 import { placeToFly } from "../../../src/Game/Space/fly/places.js";
 import { craftOf, createFly } from "../../../src/Game/Space/fly/scene.js";
 import { createLanding } from "../../../src/Game/Space/land/scene.js";
@@ -76,6 +77,7 @@ const press = () => { if (now.stage !== "down") return; const { mode, state } = 
 const lock = () => { if (canvas.requestPointerLock) Promise.resolve(canvas.requestPointerLock()).catch(() => {}); };
 
 export const build = async ({ place = now.world, bars = WORLDS[now.world].bars || AGES[WORLDS[now.world].age].bars, city = cityOf({ ...AGES[WORLDS[now.world].age], bars }), base = WORLDS[now.world].base, sun = WORLDS[now.world].sun, home = "" } = {}) => {
+  await foundReady([now.ship]); // (How high it stands on its legs is measured from its own shape.)
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
   const made = await placed(place, bars, base, sun, home), craft = craftOf(now.ship); skies = createSkies({ made, mark: base, bars }); fly = createFly(canvas, { place: made, calm, craft, on: renderer, heavens: skies.sky }); landing = createLanding({ fly, on: renderer, canvas, place: made, mark: base, city, craft, calm, full: now.full, painted: skies.painted, start: () => new Worker("ground-worker.js", { type: "module" }) }); size(); return { fly, landing, renderer };
 };
