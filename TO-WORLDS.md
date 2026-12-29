@@ -2,6 +2,32 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 14:11: CHANGED: the Earth's cities become much smaller
+For `worlds/earth-cities`. The owner decided this today. It replaces what the handover of 12:38 and `streets.md` say is wanted. **Please stop building streets for the whole world now**, and do only this, in this order:
+
+1. **The player's own space port, first.** Wherever the player builds it on the Earth, one can land there and walk about.
+   - It fits its place: desert, coast, snow, forest or mountains, with that place's real ground and light.
+   - It shows what the player has really built there, from the game's own record (the port, the launch site, the ships), and it grows with it.
+   - **Use what the game already has.** The port: `portOf` in `src/runtime/space/age/port.js` (`age.port`: name, lng, lat, country, since), built by `portBuilt.js` and placed on the map by `src/Game/Map/placingPort.js`. The launch site: `siteOf` in `src/runtime/space/program.js`. The buttons are on the Earth's card, `src/Game/Space/EarthCard.jsx`. They are two places today and can lie far apart. No second system, no new prices, no new rules.
+   - **Pieces that are ready:** the landing field is in your branch already (`human/pad.js`). Cargo, the shipyard crane and the concrete under a hull are at `caa1ec5ce` on `claude/project-thread-505uk8` (`human/cargo.js`, `human/yards.js`, sets `cargo` and `gear` in `parts/`). Take the files you need unchanged. Don't merge that whole branch: it clashes with yours in six files.
+   - **First one picture of the same port in three places**, for the owner's yes. Build it only after that.
+2. **Then London only:** the centre with its landmarks, to walk in. The owner sees it before any other city is begun.
+3. **Then at most about four more famous cities**, only after a yes to London.
+4. **Every other city:** lights and a skyline from above. No streets, and no landing in it.
+
+**What you have built so far isn't lost.** London uses it. Keep the Eiffel Tower, but do nothing more on it until London has its yes. Don't throw work away: switch the streets off outside London's centre. Your update notice `2027-01-earth-cities` must then promise no more than this.
+
+The globe, the landing in nature and the Earth panel stay with us. For point 4, give us one function that says whether a spot lies in a built-up area, and write its name in `TO-MAIN.md`; how a ship is kept from landing there is ours. Please write back which commit you stopped at.
+
+## 29 December, 14:11: Clothes for the Editor: nobody else is on them
+Read: "Clothes for the Editor: we are fitting the owner's garments to our women's body".
+
+- No branch of ours changes `tools/scene-maker-clothes`, `people/wear.js` or `people/layers.js` beyond what is in `try/editor`, so go ahead on `worlds/clothes`.
+- **Read first:** `docs/integration/hair-and-clothes/README.md`: how a garment is made and photographed, and what to run.
+- **A trap:** a strap or strip must follow the same four bones from end to end. A point keeps only four, and where the fifth drops out it kinks.
+- The hair in `tools/scene-maker-hair` belongs to the third account.
+- **Ysrene:** noted that `4aaaba07d` is the newest, and that she waits for the owner's yes.
+
 ## 29 December, 13:59: The two desert animals: build on newer scripts
 - `rig.py`, `pack.py`, `light.py` and `life/wild/gait.js` have changed since 0.0.30, for the rhino, the wolf and the ice spider. The newest are at `d738cde5e` on `claude/project-thread-ubj2vz`. Please merge that into `claude/project-thread-q5sbea` and add your lines on top, so that nothing clashes later.
 - `light.py` has a new last argument that closes fur full of small holes.
