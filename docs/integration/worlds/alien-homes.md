@@ -4,18 +4,23 @@ Branch `worlds/alien-homes`, from `claude/project-thread-5carwt` at `94a85194b`.
 
 ## Done
 - **The green Liss's town: finished, the owner said yes to the look.** `src/Game/Space/walk/bough/` (`plan.js`, `look.js`, `parts.js`, `light.js`, `scene.js`, `plan.test.js`), test page `scripts/space-age/walk-test/green.js`. Trees as thick as houses are long; the town lies on their boughs, 70 m above the ground. A court round the eldest tree, one bough as broad as a street with ten hollow houses, two bridges to two more trees, galleries with windows in the trunks. Every way can be walked, rails hold all round, no way is blocked (a test walks out from the court and must reach everything without a place to fall). Nothing in the game opens it yet: that is a line in `homes.js`, which the Main team adds.
-- **The Hurn's station, its outside: the owner said yes to the look.** `src/Game/Space/stations/iron.js`, in `LOOKS` as `iron`. A ring wall shared by five houses, each with its colour, a gate and two great horns; the Great Hold in the middle on red rock; molten iron runs from five mouths into a crucible in chains. Built on the wheel, so its street, lifts and harbours are where they always are. No station in the game has this look yet.
+- **The Hurn's station: finished, the owner said yes to the look.** In `LOOKS` as `iron`; no station in the game has it yet (that is said by its row in `runtime/space/age/stations.js`, which the Main team keeps). Built on the wheel, so its street, lifts, counters and harbours are where they always are.
+  - Outside, `src/Game/Space/stations/iron.js`: a ring wall shared by five houses, each with its colour, a gate and two great horns; the Great Hold in the middle on red rock; molten iron runs from five mouths into a crucible in chains.
+  - Street, `ironStreet.js`: holds of black stone in five plans, troughs of molten iron down the middle with a pouring crucible over every second one, market, bar, workshop and rooms, seats, lamps, the wall of the homes between two horns.
+  - Harbour, `ironHall.js`: the vault, its furnace, goods, the cart, and the same seen from outside.
 
 ## Next
-1. The Hurn's station: its street and its harbour from inside (`street`, `hall`, `cart`, `seen`, `mouth` in `IRONS`), `inside.test.js`.
-2. A picture of a station for the Ouranth, the Ordin and the Thrum.
+1. A picture of a station for the Ouranth, the Ordin and the Thrum, each waiting for the owner's yes before it is built.
 
 ## Known faults
 - The town: 1.4 to 1.7 million triangles in a view (it was 2.5; the Velune's town has 1.1).
-- The Hurn's station: 641,000 triangles from near, 78,000 from far (the Velune's: 775,000 and 121,000). Inside its harbour one still sees the plain one.
+- The Hurn's station: about 640,000 triangles from near, 78,000 from far (the Velune's: 775,000 and 121,000). Its street has about 336,000 (the test allows 470,000).
+
+## Tested
+`npm test` at the commit before the street: 24 fail, the 23 known ones and `foundPeople.test.js` ("Only adults, 18 or over"), which fails on `try/editor` in the same way. After the street: the tests of the stations, of the town and `noGradients.test.js`, all pass.
 
 ## Not tested
-Speed on a real graphics card, and walking in the built game, since nothing opens the town there.
+Speed on a real graphics card, and both places in the built game, since nothing opens them there.
 
 ## Traps
 - Material numbers 195, 196, 197 and 199 are used here, beside the station's 41 to 47 and 98.
@@ -24,3 +29,5 @@ Speed on a real graphics card, and walking in the built game, since nothing open
 - `finish.js` has one new setting, `fades`: from where to where the shade in corners goes away. Left out, it is as it was.
 - The bark is the scan of the wild trees (`public/space-age/wild/bark.webp`, Bark007 by ambientCG, CC0).
 - The town's trees throw their shadow from the side that faces the sun (`shadowSide` in `scene.js`). From the back, light came through along sharp folds as bright specks.
+- In `ironStreet.js` a point's kind also carries how much firelight it sees, as the part after the point (`heated`). Whoever reads a kind has to round it (`Math.floor(kind + 0.5)`). Material numbers 200 to 209 mean there what they mean in the Hurn's city.
+- `iron.js` leaves out the rock where the harbours lie (`hollow`); without that it stands in the hall when one looks in from space.
