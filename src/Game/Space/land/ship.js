@@ -14,7 +14,7 @@ const strut = (high, way, { steel, bright }) => {
     part(round(0.074, 0.098, 0.022, 28), steel, [0, -high + 0.022, 0]), part(round(0.098, 0.098, 0.011, 28), bright, [0, -high + 0.0055, 0]),
   ];
 };
-const UP = new Vector3(0, 1, 0), LEGS = [[0, -0.3], [-0.128, 0.2], [0.128, 0.2]], OVER_GROUND = 0.28, GLOW = 0.08; // (`legs` of a ship: where its own come out, in parts of its length, if not there. `over`: how far its lowest part is over the ground, if not OVER_GROUND: fins that hang down would have it on stilts. `stout`: how thick its legs are.)
+const UP = new Vector3(0, 1, 0), LEGS = [[0, -0.3], [-0.128, 0.2], [0.128, 0.2]], OVER_GROUND = 0.28, GLOW = 0.08; // (`legs` of a ship: where its own come out, in parts of its length, if not there. `over`: how far its lowest part is over the ground, if not OVER_GROUND: fins that hang down would have it on stilts.)
 
 /** `make`: what fly/scene.js craftOf has. Gives { group, stand (how high its middle is over the ground), legs(0 to 1), feet: [[x, z]], hull (its solid shapes), long, half, dispose }. */
 export const createStanding = (make) => {
@@ -25,12 +25,12 @@ export const createStanding = (make) => {
     mesh.userData.was = mesh.material; mesh.material = stuff.get(key); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; hull.push(mesh);
   });
   made.group.updateMatrixWorld(true); for (const mesh of hull) if (!mesh.isInstancedMesh) box.expandByObject(mesh);
-  const stand = -box.min.y + (made.over ?? OVER_GROUND), ray = new Raycaster(), steel = new MeshStandardMaterial({ color: "#6a6f75", roughness: 0.45, metalness: 0.45 }), bright = new MeshStandardMaterial({ color: "#c3c8cc", roughness: 0.25, metalness: 0.8 }), stout = made.stout || 1, legs = [], solid = hull.filter((mesh) => !mesh.isInstancedMesh); group.add(made.group);
+  const stand = -box.min.y + (made.over ?? OVER_GROUND), ray = new Raycaster(), steel = new MeshStandardMaterial({ color: "#6a6f75", roughness: 0.45, metalness: 0.45 }), bright = new MeshStandardMaterial({ color: "#c3c8cc", roughness: 0.25, metalness: 0.8 }), legs = [], solid = hull.filter((mesh) => !mesh.isInstancedMesh); group.add(made.group);
   for (const [a, b] of made.legs || LEGS) {
     // (Under its body, not under the thin end of a wing: from there it is moved in until there is something over it that is thick enough.)
     const z = b * made.long, under = (x) => { ray.set(new Vector3(x, -9, z), UP); return ray.intersectObjects(solid, false); }, thick = (rows) => rows.length > 1 && rows.at(-1).point.y - rows[0].point.y > 0.1; let x = a * made.long, over = under(x); for (let n = 0; n < 6 && !thick(over); n += 1) { x *= 0.85; over = under(x); }
     const met = over[0], top = (met ? met.point.y : 0) + 0.05, high = top + stand, leg = new Group();
-    leg.position.set(x, top, z); leg.add(...strut(high, b < 0 ? 1 : -1, { steel, bright })); leg.scale.set(stout, 1, stout); leg.visible = false; group.add(leg); legs.push(leg);
+    leg.position.set(x, top, z); leg.add(...strut(high, b < 0 ? 1 : -1, { steel, bright })); leg.visible = false; group.add(leg); legs.push(leg);
   }
   return {
     group, stand, hull, long: made.long, half: Math.max(box.max.x, -box.min.x), feet: legs.map((leg) => [leg.position.x, leg.position.z]),
