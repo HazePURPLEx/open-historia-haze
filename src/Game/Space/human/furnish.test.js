@@ -1,0 +1,42 @@
+/*! Open Historia — tests for what makes a street look lived in © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Run: node --test src/Game/Space/human/furnish.test.js
+import assert from "node:assert/strict";
+import fs from "node:fs";
+import test from "node:test";
+import { readParts } from "../parts/parts.js";
+import { buildCity } from "../walk/city.js";
+import { cityOf } from "../walk/plan.js";
+import { builder } from "../walk/shapes.js";
+import { createSolid } from "../walk/solid.js";
+import { baysOn, door, furnish, onWall, wallsOf } from "./furnish.js";
+import { CLEAR_OF, dressPad } from "./pad.js";
+import { rover, ROVER } from "./rover.js";
+import { LAYERS } from "./surfaces.js";
+import { boxes } from "./things.js";
+
+const plots = "0:homes 1:works 2:homes 3:farm 4:water 5:homes 6:homes".split(" ").map((one) => ({ at: Number(one.split(":")[0]), what: one.split(":")[1] })), CITY = cityOf({ plots, bars: { air: 0.03, warmth: 0.32, water: 0.07, life: 0 } });
+const made = () => { const { trees } = buildCity(CITY), was = [...trees]; return { ...furnish(CITY, trees), trees: was, grown: trees.length - was.length }; }, IT = made();
+const pieces = (set) => { const file = fs.readFileSync(new URL(`../../../../public/space-age/parts/${set}.bin`, import.meta.url)); return readParts(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)); };
+
+test("a street is the same each time", () => { const again = made(); assert.deepEqual(again.things, IT.things); assert.deepEqual(again.parts.map(({ shape }) => shape.attributes.position.array), IT.parts.map(({ shape }) => shape.attributes.position.array)); });
+test("only houses of homes are dressed, and every number is one", () => { assert.deepEqual(IT.parts.map(({ at }) => at), [0, 2, 5, 6]); for (const { shape } of IT.parts) for (const key of ["position", "normal", "stuff", "tint"]) assert.ok(shape.attributes[key].array.every(Number.isFinite), key); });
+test("everything that stands about is in its file, and the pictures of the surfaces are there", () => {
+  const sets = new Map(["street", "crates"].map((set) => [set, pieces(set)])); for (const { rows } of IT.things) for (const { set, name } of rows) assert.ok(sets.get(set).has(name), `${set}/${name}`); assert.ok(IT.grown > 50);
+  for (const name of Object.keys(LAYERS)) for (const what of ["colour", "lie"]) assert.ok(fs.existsSync(new URL(`../../../../public/space-age/human/${name}-${what}.webp`, import.meta.url)), `${name}-${what}`);
+});
+test("nothing on the ground stands in a house or in a tree", () => {
+  const inside = (one, x, z) => Math.abs(x - one.x) < one.w - 0.05 && Math.abs(z - one.z) < one.d - 0.05;
+  for (const { rows } of IT.things) for (const { name, at: [x, y, z] } of rows) if (y < 0.2) { assert.ok(!CITY.homes.some((one) => inside(one, x, z)), name); assert.ok(!IT.trees.some((one) => one.y < 1 && !one.bush && Math.hypot(one.x - x, one.z - z) < 0.6), `${name} in a tree`); }
+});
+test("one can still go round every house: something stands in the way at its walls, but a way of a metre is left between it and the next house", () => {
+  const solid = createSolid(), shape = boxes(IT.things); solid.add({ position: shape.attributes.position.array, stuff: shape.attributes.stuff.array, index: shape.index.array });
+  for (const { rows } of IT.things) for (const { name, at: [x, y, z] } of rows) { if (y > 0.2 || name === "manhole") continue; const beside = CITY.homes.map((one) => Math.hypot(Math.max(0, Math.abs(x - one.x) - one.w), Math.max(0, Math.abs(z - one.z) - one.d))).sort((a, b) => a - b); assert.ok(beside[1] > 1.4, `${name} ${beside[1]}`); }
+});
+test("doors and frames go by the windows of the house", () => { for (const h of CITY.homes.filter((one) => !one.tower && one.kind !== "hall")) for (const wall of wallsOf(h)) { assert.ok(Math.abs(Math.hypot(...wall.out) - 1) < 1e-9); const p = [wall.a[0] + wall.way[0] * wall.long * 0.5 + wall.out[0], wall.a[1] + wall.way[1] * wall.long * 0.5 + wall.out[1]]; assert.ok(Math.abs(p[0] - h.x) > h.w || Math.abs(p[1] - h.z) > h.d, "its outside is outside"); for (const u of baysOn(wall)) assert.ok(Math.abs((((u + wall.from) / 3.1) % 1) - 0.5) < 1e-6); } });
+test("the rover stands on its wheels and is as large as it says", () => { const b = builder(); rover(b, { x: 0, z: 0 }); const shape = b.done(); shape.computeBoundingBox(); const { min, max } = shape.boundingBox; assert.ok(min.y > -0.05 && min.y < 0.05); assert.ok(Math.abs(max.z - min.z - ROVER.long) < 0.15); assert.ok(max.x - min.x < ROVER.wide + 0.35); });
+
+test("on a landing field everything stands clear of where ships come down, on the field's own ground", () => {
+  const b = builder(), { rows, lamps } = dressPad(b, { x: 0, z: 0 }, 22, { door, onWall }), { position: { array }, stuff } = b.done().attributes, sets = new Map(["street", "crates"].map((set) => [set, pieces(set)])); assert.equal(lamps.length, 3); assert.ok(stuff.array.every(Number.isFinite));
+  for (let n = 0; n < array.length; n += 3) { assert.ok([array[n], array[n + 1], array[n + 2]].every(Number.isFinite)); if (array[n + 1] > 0.3) assert.ok(Math.hypot(array[n], array[n + 2]) > CLEAR_OF - 0.6, `${array.slice(n, n + 3)}`); }
+  for (const { set, name, at } of rows) { assert.ok(sets.get(set).has(name), name); assert.ok(Math.hypot(at[0], at[2]) > CLEAR_OF, name); }
+});

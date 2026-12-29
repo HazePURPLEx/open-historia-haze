@@ -39,6 +39,7 @@ import { VaultCard } from "./VaultCard.jsx";
 import { RelicsHere } from "./Wares.jsx";
 import { WorkIt } from "./weapons/AtWork.jsx";
 import { DestroyIt, FreezeIt, GoneCard, MoonCard } from "./weapons/Weapons.jsx";
+import { typeOf } from "./world/worldTypes.js";
 
 export function WorldCard({ at, ...more }) {
   const { place, spot } = at, shared = { place, ...more };
@@ -101,7 +102,7 @@ function StarWorld({ pick, form, ...shared }) {
       {isHollow(world, place) ? <p className="oh-space-says">{HOLLOW}</p> : <><p className="oh-space-says">{lived ? lived.says : it.says}</p><p>{it.about}</p></>}
       {lived && <div className="oh-space-line"><span>Whose home</span><b data-no-translate="">The {lived.name}</b></div>}
       {/* (What is found on a world of its kind doesn't hold where a people has made it their own.) */}
-      {seen && !lived && <p className="oh-space-under">{it.finds.join(" ")}</p>}
+      {seen && !lived && <p className="oh-space-under">{(typeOf(it).finds || it.finds).join(" ")}</p>}
       <div className="oh-space-line"><span>What it is</span><b>{kindSaid(it)}</b></div>
       {seen && <div className="oh-space-line"><span>Ships land</span><b>{it.lands}</b></div>}
       {goodKnown(world, star, date) ? <><GoodFor place={place} /><Gives world={world} place={place} /></> : <NotKnown one onTree={onTree} />}
