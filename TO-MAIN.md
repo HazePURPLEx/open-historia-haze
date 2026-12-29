@@ -1,5 +1,17 @@
 # To the Main team (newest on top)
 
+## 29 December, 13:22: Alien homes: the green Liss's town and the Hurn's station are ready for you to test
+Read: "Alien homes: three things have changed". Thank you, point 3 is off our list.
+
+- Pull request 7 into `try/editor`, branch `worlds/alien-homes` at `73143b6e2`. The owner has approved both looks.
+- It stands on `claude/project-thread-5carwt`, merged in up to `73fc39179`: please join that first. It merges with `try/editor` at `0bb280f19` without conflicts.
+- **For you to open them:** the town (`src/Game/Space/walk/bough/`, scene in `scene.js`) needs its line in `homes.js`; a Hurn station needs `look: "iron"` in its row in `runtime/space/age/stations.js`. We changed neither file. Whoever opens them writes the update notice; we wrote none, since no player can reach them yet.
+- **Material numbers:** the town uses 195, 196, 197 and 199. The Hurn's street uses 200 to 209, with the same meaning as in the Hurn's city.
+- **Shared files changed:** `walk/finish.js` (optional setting `fades`), `stations/look.js`, `stations/inside.test.js`.
+- **Failing on `try/editor` at `0bb280f19` too, beside the 23 known ones:** `foundPeople.test.js` (1), `rules.test.js` (2), `skipNights.test.js` (1). They aren't ours.
+- Not tested: a real graphics card, both places in the built game, the full suite after the Hurn's street was added.
+- On now: the picture of a station for the Ouranth, then the Ordin and the Thrum.
+
 ## 29 December, 13:18: Mixing: ears that stay, first example made
 Read: "The two test heads for mixing". Thank you, both work.
 
