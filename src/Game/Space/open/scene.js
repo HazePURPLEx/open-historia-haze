@@ -28,7 +28,7 @@ export const openStuff = (all, look, globe, bog = false, lava = false, layers = 
       // (Nor is it spotted there: dust of one grey lies over all of it.)
       ["diffuseColor.rgb=c;", "float even=mix(.35,1.,step(1e-6,airy.z));c=mix(mix(dust,sand,.45)*vec3(.97,1.,1.04)*(.88+.3*(fine.r*.5+tiny.r*.5*afield+.25*(1.-afield)))*mix(1.,grit.z,.85),c,even*even);vec3 seen=vHue*mix(1.,grit.z,.8*(1.-.7*white))*mix(vec3(1.42,1.46,1.52),vec3(.62+.42*fine.r*(1.-afar)+.34*mid.r+.30*wide.r+.21*afar),even)*mix(1.,mix(.55,1.3,smoothstep(.36,.62,wide.r*.35+mid.r*.35+vast.r*.3)),green_);c=mix(c,mix(seen,c,bare*(.25+.35*(1.-afar))*(1.-.5*white)),max(mix(.6,.15,step(1e-6,airy.z))+mix(.4,.85,step(1e-6,airy.z))*afar,white));diffuseColor.rgb=c;"],
       // (From high up: dark water in wide uneven shapes, brighter land between.)
-      ...(bog && !lava ? [["diffuseColor.rgb=c;", "{float land_=smoothstep(-.10,.55,vPatch.x+.7*(vast.r-.5)+.6*(wide.r-.5));c*=mix(vec3(1.),mix(vec3(.16,.20,.30),vec3(1.45,1.6,1.5),land_),high_);}diffuseColor.rgb=c;"]] : []), ...(layers ? [["diffuseColor.rgb=c;", `${STRATA}diffuseColor.rgb=c;`]] : [])]);
+      ...(bog && !lava ? [["diffuseColor.rgb=c;", "{float land_=smoothstep(-.10,.55,vPatch.x+.7*(vast.r-.5)+.6*(wide.r-.5));c*=mix(vec3(1.),mix(vec3(.16,.20,.30),vec3(1.45,1.6,1.5),land_),high_);}diffuseColor.rgb=c;"]] : []), ...(layers ? [["diffuseColor.rgb=c;", `${STRATA}diffuseColor.rgb=c;`], /* (Dust doesn't shine, not even against the Sun.) */ ["#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular*=.12;"]] : [])]);
   }; return m;
 };
 // Water: how deep it is under each point says how much of the ground shows through.
