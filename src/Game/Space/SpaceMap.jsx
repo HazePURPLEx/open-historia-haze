@@ -74,6 +74,7 @@ import { Acts, Close, More } from "./near/NearCard.jsx";
 import { FleetNear, FleetsNear } from "./near/FleetNear.jsx";
 import { OWN_SHIP, ShipNear } from "./near/ShipNear.jsx";
 import { useBeside } from "./near/useBeside.js";
+import { useStepsAside } from "./near/useStepsAside.js";
 import { useRows } from "../GameUI/window/rows.js";
 import "../GameUI/window/rows.css";
 import { useClear } from "../GameUI/menu/clear.js";
@@ -173,6 +174,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   useEffect(() => { if (at.place !== "orbit" || at.level > 1) setOpened((was) => (was.about === "earth" ? { about: "", more: false } : was)); }, [at.place, at.level]);
   const parts = useRef(null), line = useRef(null), table = at.page === "countries" || (at.page === "research" && (playerIsPerson(world, player) || (Boolean(player) && !inSharedGame()))), dock = !clear ? "" : at.page && !pressed ? "right" : pressed ? "" : at.level > 1 ? "left" : at.level === 0 ? "right" : "", [, openRow] = useRows(parts, { on: clear && !table && !at.colony, about: `${about}|${at.page ? at.pick : ""}`, first: Boolean(at.page) });
   useBeside({ card, line, zoom, box, head, on: clear && !dock && !hidden, what: pressed, right: drawer });
+  useStepsAside(card, clear && Boolean(over));
   // (`asked`: asked for the same again, it opens again.)
   useEffect(() => { if (clear && at.form) { setMore(true); openRow(at.form); } }, [clear, at.form, at.asked, setMore, openRow]);
   // --- A look at a road from the card beside a world (SeeWay.jsx): the map goes out to it, and the card stays till he comes back or goes somewhere himself. `shut`: the card has gone, and beside his fleets the map stays with the road.
@@ -192,7 +194,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   const onTree = useCallback((tech = "") => go({ page: "research", pick: tech }), [go]), onOthers = useCallback((land = "") => go({ page: "countries", pick: land }), [go]), onFactions = useCallback((who = "") => go({ page: "factions", pick: who }), [go]), onPeople = useCallback((who = "") => go({ page: "people", pick: who }), [go]), onLife = useCallback((what = "") => go({ page: "life", pick: what }), [go]);
   useEffect(() => { ensureScreenStyles(); }, []);
   // (Let go of once it stands, and not while it is drawn: that may begin twice.)
-  useEffect(() => { const first = takeWantedSpace(); if (first && onCard(askedFor(first))) setFolded(false); return onWantedSpace(() => { const wanted = takeWantedSpace() || {}, to = askedFor(wanted); if (onCard(to)) setFolded(false); if (wanted.rise) { const next = { ...NOWHERE, ...to }; zoom.current?.rise(wanted.rise); setAt(next); now.current = next; } else if (to) { go(to); if (to.breaks) zoom.current?.breakUp(to.place); } }); }, [go]);
+  useEffect(() => { const first = takeWantedSpace(); if (first && onCard(askedFor(first))) setFolded(false); return onWantedSpace(() => { const wanted = takeWantedSpace() || {}, to = askedFor(wanted); if (onCard(to)) setFolded(false); if (wanted.rise) { const next = { ...NOWHERE, ...to }; zoom.current?.rise(wanted.rise); setAt(next); now.current = next; } else if (to) { go(to); if (to.breaks) zoom.current?.breakUp(to.place); } else setShut(""); }); }, [go]);
   const leave = useCallback((over) => latest.current.onClose(over), []);
   useEscape(() => { if (acts) setActs(null); else if (mover?.kind === "weapon") setAt({ ...at, pick: "" }); else if (clear && !table && pressed) setAt({ ...at, page: "", pick: "", stay: false, among: null }); else if (clear && !at.page && more && !hidden) setMore(false); else if (at.page && at.pick) setAt({ ...at, pick: "" }); else if (at.page) setAt({ ...at, page: "" }); else if (at.level === 4 && at.region) setAt({ ...at, region: 0 }); else onClose(); });
 
