@@ -114,4 +114,6 @@ test("all of them at once: whom he meets has a page, each decides by its own gov
   assert.equal(fought, 7 - 1); assert.ok(rows.every(({ says }) => !/undefined|NaN|null/.test(says))); assert.ok(rows.some(({ says }) => /Kessari/.test(says)));
   for (const id of POWER_IDS) { const page = powerSeen(end, id, "2104-03-05"); assert.equal(page.others.length, POWER_IDS.length - 1); assert.ok(page.regions > 0); } assert.deepEqual(powerSeen(end, "ordin", "2104-03-05").goods.map(({ key }) => key), ["building", "ships"], "machines eat nothing");
   assert.equal(wordOf(end, "thrum", "ordin", "2104-03-05"), null); assert.equal(helpOf(end, "thrum", "2104-03-05"), null);
+  // (What the player has done for any of them counts when they are asked, not only with the first two.)
+  for (const id of ["kessari", "green", "ordin"]) { const you = (state) => wordOf(state, id, "liss", DAY).sides[0].rows.find(({ kind }) => kind === "you")?.worth || 0; assert.ok(you(withMark(first, id, "help", 40, DAY, 120)) > you(first), id); }
 });

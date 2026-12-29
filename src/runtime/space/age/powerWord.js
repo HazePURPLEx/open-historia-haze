@@ -8,6 +8,7 @@
 import { formatGameDateReadable } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { goodsFor, withGoods } from "./economy.js";
+import { thinksOf } from "./governments.js";
 import { lissOn } from "./liss.js";
 import { hasMet, monthsOn, withMark } from "./others.js";
 import { mindOf, pairOf, treatyOf, warOf } from "./powerMinds.js";
@@ -19,7 +20,7 @@ import { told, withAge } from "./record.js";
 import { throneOn } from "./throneHurn.js";
 
 const n = (world, id) => ruleNumber(world, `o-far-${id}`), day = (date) => formatGameDateReadable(date, "D MMMM YYYY");
-const ofHim = (world, id, date) => ({ liss: lissOn, hurn: throneOn })[id]?.(world, date)?.mood ?? 50;
+const ofHim = (world, id, date) => ({ liss: lissOn, hurn: throneOn }[id] || ((has, day) => thinksOf(has, id, day)))(world, date)?.mood ?? 50;
 const keptIn = (world, key, value) => withAge(world, ({ powers }) => ({ powers: { ...powers, [key]: { ...powers[key], ...value } } }));
 
 /** What a word of his between two of them would come to today: { what: "treaty" or "peace", sides: [{ id, name, rows: [{ kind, worth }], sum, yes }], from, again, no } or null where he can't. `no`: why there is nothing to ask. */
