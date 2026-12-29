@@ -16,7 +16,7 @@ test("Escape closes the window opened last, then the one under it, and nothing w
 
 test("the big windows make room for the Advisor when he opens it beside them", () => {
   const css = readFileSync(new URL("./characterScreen.jsx", import.meta.url), "utf8");
-  assert.match(css, /\.ohc-screen \{[^\n]*right: calc\(0\.5rem \+ var\(--oh-right-drawer-safe-offset, 0px\)\)/);
+  assert.match(css, /\.ohc-screen \{[^\n]*right: calc\(0\.5rem \+ var\(--oh-right-drawer-safe-offset, 0px\) - var\(--moved-x, 0px\)\)/);
 });
 
 test("what opens over a window keeps Escape to itself: the scene maker, a scene's start and the night (B-493)", () => {

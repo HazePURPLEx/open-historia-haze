@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { reduceMotionEnabled } from "../../../../runtime/mapSettings.js";
 import { battleRules, drawnSides, forceSaid, foughtOn, realResult } from "../../../../runtime/space/age/battles.js";
-import { KINDS } from "../../../../runtime/space/battleKinds.js";
+import { BESIDE, KINDS } from "../../../../runtime/space/battleKinds.js";
 import { YOU } from "../../../../runtime/space/age/parties.js";
 import { spaceSound } from "../../../../runtime/spaceSound.js";
 import { designOf } from "../../../../runtime/space/age/design.js";
@@ -15,8 +15,11 @@ import { giveOrder, pushPower, there } from "./battle.js";
 import { loadLair } from "./lair.js";
 import { clearMarks, markAbove, markFlying } from "./marks.js";
 import { createBattleScene } from "./scene.js";
+import { gunsReady } from "../../guns/guns.js";
+import { gunsOf, lightOf } from "../../guns/looks.js";
 import { foundReady } from "../found.js";
 import { fleetShipsReady, NAVY } from "../../ships/fleetShips.js";
+import { createSharpness } from "../../sharpness.js";
 import { withBattle } from "./where.js";
 import "./battle.css";
 
@@ -41,8 +44,8 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
   // --- The picture
   useEffect(() => {
     const { fight: its, world: now, craft: his } = given.current, sound = spaceSound(), sounds = sound.flight(), { sides, each } = drawnSides(its.sides), pen = over.current.getContext("2d");
-    let gone = false, frame = 0, before = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.5), slow = 0, frames = 0, noise = 0, written = 0, ended = false, away = false;
-    const size = () => { const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight), dots = window.devicePixelRatio || 1; fly.current?.size(w, h, ratio); over.current.width = w * dots; over.current.height = h * dots; pen.setTransform(dots, 0, 0, dots, 0, 0); };
+    let gone = false, frame = 0, before = 0, noise = 0, written = 0, ended = false, away = false;
+    const sharp = createSharpness(window.devicePixelRatio), size = () => { const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight), dots = window.devicePixelRatio || 1; fly.current?.size(w, h, sharp.ratio); over.current.width = w * dots; over.current.height = h * dots; pen.setTransform(dots, 0, 0, dots, 0, 0); };
     const letters = Math.round((parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) * 0.88);
     // (Many shoot at once: only so many of the others' shots a second are heard, and the near ones.)
     const hear = (one, where) => {
@@ -66,12 +69,12 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       if (is === "fly" && !away && !it.you?.down && fly.current.state.flight) { const { burn, beam } = fly.current.state.flight; sounds.set({ ship: his.key, burn, beam: Boolean(beam) }); } else sounds.stop();
       written += dt; if (written > EVERY && !ended) { written = 0; const next = { ours: left(fly.current.state, 0), theirs: left(fly.current.state, 1), shield: Math.round((it.you?.shield ?? 0) * 100), hull: Math.round((it.you?.hull ?? 0) * 100), power: it.power, order: it.order.do, down: Boolean(it.you?.down) }; setHud((had) => (JSON.stringify(had) === JSON.stringify(next) ? had : next)); }
       // On a slow graphics card the picture is drawn with fewer points, and the fire less finely, until it goes smoothly.
-      if (real < 0.5 && is === "fly") { slow += real; frames += 1; } if (slow > 2) { if (slow / frames > 0.024 && ratio > 0.5) { ratio = Math.max(0.5, ratio * 0.8); fly.current.fine(ratio < 0.8 ? 8 : 11); size(); } slow = 0; frames = 0; }
+      if (is === "fly" && sharp.frame(real)) { fly.current.fine(sharp.ratio < 0.8 ? 8 : 11); size(); }
       if (it.over && !ended && !above) void finish(it.over);
     };
     (async () => {
-      const [there_, lair] = await Promise.all([given.current.place(), its.kind === "base" ? loadLair() : null, fleetShipsReady([...COLOURS.map(({ looks = {} }) => looks), ...sides.map(({ party }) => looksOf(party))].flatMap(Object.values)), foundReady([his.key]).catch(() => {})]), made = withBattle(there_); if (gone) return;
-      fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n], looks: { ...COLOURS[n].looks, ...looksOf(one.party) }, design: n === 0 ? designOf(now) : null })), craft: his, calm: reduceMotionEnabled(), seed: 1 + Math.floor(Math.random() * 1e6), rules: battleRules(now), lair, hear }); size(); await fly.current.ready(); if (gone) return;
+      const [there_, lair] = await Promise.all([given.current.place(), its.kind === "base" ? loadLair() : null, fleetShipsReady([...COLOURS.map(({ looks = {} }) => looks), ...sides.map(({ party }) => looksOf(party))].flatMap(Object.values)), foundReady([his.key]).catch(() => {}), its.kind === "base" ? gunsReady(Object.values(gunsOf(sides[1].party))) : null]), made = withBattle(there_); if (gone) return;
+      fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n], ...(n === 1 && lightOf(one.party) ? { fire: lightOf(one.party) } : {}), looks: { ...COLOURS[n].looks, ...looksOf(one.party) }, design: n === 0 ? designOf(now) : null })), craft: his, calm: reduceMotionEnabled(), seed: 1 + Math.floor(Math.random() * 1e6), rules: { ...battleRules(now), ...(its.beside ? BESIDE : {}) }, lair, hear }); size(); await fly.current.ready(); if (gone) return;
       sound.mood("battle"); setStage("fly"); if (its.kind === "hunt") say("There it is, and it has seen you", 3); before = performance.now(); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[battle]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; box.current = null; away = true; }, back = () => { away = false; }, spot = (event) => ({ x: event.clientX, y: event.clientY });

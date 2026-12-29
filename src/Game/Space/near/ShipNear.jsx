@@ -3,9 +3,10 @@
 import React, { useState } from "react";
 import { himOn } from "../../../runtime/space/age/him.js";
 import { fliesRound, flownShip, OWN_DESIGN, shipAt, shipNamed } from "../../../runtime/space/age/pilot.js";
+import { shipWithHim } from "../../../runtime/space/age/shipStays.js";
 import { canWalkIn } from "../aboard/ofShip.js";
 import { placeSaid } from "../../../runtime/space/places.js";
-import { daySaid } from "../spaceView.js";
+import { daySaid, shipSaid } from "../spaceView.js";
 import { LoadsAboard } from "../JobBoard.jsx";
 import { YourShip } from "../YourShip.jsx";
 import { Acts } from "./NearCard.jsx";
@@ -15,12 +16,12 @@ export const OWN_SHIP = "own-ship";
 
 export function ShipNear(shared) {
   const { world, when, said, go, map } = shared, { date } = when, [open, setOpen] = useState(false), ship = flownShip(world); if (!ship) return null;
-  const now = himOn(world, date), round = fliesRound(world, date), it = shipNamed(world, ship.kind), at = shipAt(world, date), landed = at ? at.landed : now?.state === "there", held = !round && ["going", "coming"].includes(now?.state);
+  const now = himOn(world, date), round = fliesRound(world, date), it = shipNamed(world, ship.kind), at = shipAt(world, date), landed = at ? at.landed : now?.state === "there", here = shipWithHim(world, date), held = here && !round && ["going", "coming"].includes(now?.state);
   const act = (key) => { if (key === "fly") map.fly(); else if (key === "aboard") map.board(ship.id); else if (key === "crew") go({ page: "crew" }); else { said.clear(); setOpen(!open); } };
   return <>
     <h2 data-no-translate={ship.kind === OWN_DESIGN ? undefined : ""}>{it.name}</h2>
-    <p className="oh-near-says">{held ? <>{now.state === "coming" ? "You are on your way home" : `You are on your way to ${now.to}`}, there on <span data-no-translate="">{daySaid(now.state === "coming" ? now.back.due : now.due)}</span></> : round ? <><span>{landed ? "On the ground:" : "Flying round:"}</span> <span>{round === "earth" ? "the Earth" : placeSaid(round)}</span></> : null}</p>
-    <Acts busy={said.busy} onAct={act} acts={[...(round || held ? [{ key: "fly", icon: "fly", label: held ? "Fly on" : "Fly" }] : []), ...(canWalkIn(world, ship.kind) ? [{ key: "aboard", icon: "walk", label: "Walk aboard" }] : []), { key: "crew", icon: "people", label: "Crew" }, { key: "other", icon: "ship", label: "Another ship", on: open }]} />
+    <p className="oh-near-says">{!here ? shipSaid(world, date) : held ? <>{now.state === "coming" ? "You are on your way home" : `You are on your way to ${now.to}`}, there on <span data-no-translate="">{daySaid(now.state === "coming" ? now.back.due : now.due)}</span></> : round ? <><span>{landed ? "On the ground:" : "Flying round:"}</span> <span>{round === "earth" ? "the Earth" : placeSaid(round)}</span></> : null}</p>
+    <Acts busy={said.busy} onAct={act} acts={[...(round || held ? [{ key: "fly", icon: "fly", label: held ? "Fly on" : "Fly" }] : []), ...(here && canWalkIn(world, ship.kind) ? [{ key: "aboard", icon: "walk", label: "Walk aboard" }] : []), { key: "crew", icon: "people", label: "Crew" }, { key: "other", icon: "ship", label: "Another ship", on: open }]} />
     <LoadsAboard {...{ world, when, said }} />
     {open && <YourShip {...shared} begin onKept={() => setOpen(false)} />}
   </>;

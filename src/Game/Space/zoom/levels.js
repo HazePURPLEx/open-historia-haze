@@ -12,7 +12,7 @@ export { SQUARE as CELL, starsOfSquare };
 export const SLANT = (44 * Math.PI) / 180, HALF_LENS = Math.tan((16 * Math.PI) / 180), S = Math.sin(SLANT), C = Math.cos(SLANT);
 export const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), ln = Math.log, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }, mix = (a, b, t) => a + (b - a) * t;
 // How far round a star its last planet goes, how large a star is, and how far off all of it is seen.
-export const REACH = 0.03, STAR = 0.0017, SYSTEM = 0.104, NEARBY = 34;
+export const REACH = 0.03, STAR = 0.0027, SYSTEM = 0.104, NEARBY = 34;
 // How far out from the Sun something so many AU from it is drawn: the planets one after another, evenly, so that none is on top of the next, and what is
 // between two of them as far along as it really is.
 const PATHS = [0.387, 0.723, 1, 1.524, 2.77, 5.2, 9.54, 19.2, 30.1, 39.5];

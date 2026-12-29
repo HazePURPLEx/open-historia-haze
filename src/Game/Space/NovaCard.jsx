@@ -1,13 +1,13 @@
 /*! Open Historia — Nova Prime, beside it on the one map © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // "its a lush paradise but empty" (HazePURPLEx, 2026-12-26). The world with the three places he stood in, and each of them close up (`at.spot`, one of
 // NOVA_PLACES): as he remembers it until a ship of his is there, and as it is from then on. What he does there is for him to begin: a fleet sent, a city
-// founded, a scene with the Mirror of that life (the scene screen's own picker, with the place filled in). Only there once he has been in the Vault: runtime/space/age/nova.js.
+// founded, an evening with the Mirror of that life. Only there once he has been in the Vault: runtime/space/age/nova.js.
 import React, { useEffect, useMemo } from "react";
 import { withOrder, fleetsOf } from "../../runtime/space/age/fleets.js";
 import { NOVA, novaOn, withNovaCapital } from "../../runtime/space/age/nova.js";
 import { AGE_ENGINES } from "../../runtime/space/orbits.js";
 import { placeAt } from "../../runtime/space/places.js";
-import { askForScene } from "../GameUI/sceneOpen.js";
+import { askForEvening } from "../GameUI/evening/eveningOpen.js";
 import { peopleSaid } from "./colonySaid.js";
 import { YouThere } from "./Him.jsx";
 import { OnePerson } from "./OnePerson.jsx";
@@ -30,7 +30,7 @@ export function NovaCard({ at, world, player, when, said, go, map, close, onTree
     {one ? <article>
       <small>Where you stood as {LIFE[one.form]}</small>
       <p>{one.says}</p>
-      {one.her ? now.here ? <button type="button" className="oh-space-go" onClick={() => { askForScene({ with: [one.her.name], place: `Nova Prime, ${one.name.toLowerCase()}`, form: one.form }); close(); }}>Be here with <span data-no-translate="">{first(one.her.name)}</span></button>
+      {one.her ? now.here ? <button type="button" className="oh-space-go" onClick={() => { askForEvening({ with: one.her.name, at: "home", place: `Nova Prime, ${one.name.toLowerCase()}`, form: one.form, there: true }); close(); }}>Be here with <span data-no-translate="">{first(one.her.name)}</span></button>
         : <p className="oh-space-under">You can bring <span data-no-translate="">{first(one.her.name)}</span> here once a ship of yours has come.</p> : null}
     </article> : <article>
       <p>{now.colony ? "Seas, forests, and air to breathe. Nobody lived here before you." : WORLD.says}</p>

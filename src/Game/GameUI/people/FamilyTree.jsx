@@ -62,7 +62,7 @@ export function FamilyTree({ world, date, player, who = "", pages, onWho, onOpen
   const press = (card) => { if (card.open) setOpen(open.slice(0, open.indexOf(card.key))); else setOpen(lineTo(tree, card.key, focus)?.slice(1) || []); setChosen(card.key); };
   const typed = fold(find), found = typed ? [...tree.people.values()].filter((each) => each.name && fold(each.name).includes(typed)).slice(0, 8) : [];
   const generations = drawn ? new Set(drawn.rows.map((row) => row.far)).size : 0, name = mine ? "Family tree" : `${tree.people.get(focus).name}'s family`;
-  return <OneWindow name={name} className="oh-people-screen ft-screen" page={`tree:${focus}`} spot={{ screen: "people", tab: "tree", name: mine ? "" : tree.people.get(focus).name }} said={name} up={mine ? { said: "Home and family", go: onBack } : { said: "Family tree", go: () => onWho("") }} onClose={onClose}
+  return <OneWindow name={name} className="oh-people-screen ft-screen" place="family-tree" page={`tree:${focus}`} spot={{ screen: "people", tab: "tree", name: mine ? "" : tree.people.get(focus).name }} said={name} up={mine ? { said: "Home and family", go: onBack } : { said: "Family tree", go: () => onWho("") }} onClose={onClose}
     beside={<>
       <span className="ft-sub"><span data-no-translate>{readable(date)}</span> · <span data-no-translate>{family.size}</span> {family.size === 1 ? "person" : "people"}</span>
       <div className="oh-win-top" role="group" aria-label="Whose family">

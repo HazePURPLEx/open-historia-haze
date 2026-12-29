@@ -1,7 +1,7 @@
 /*! Open Historia — the superweapons on the map: tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { falling, HANGS, weaponsSeen } from "./onMap.js";
+import { actsBegun, falling, HANGS, weaponsSeen } from "./onMap.js";
 
 const DAY = "2070-01-01", one = (kind, more = {}) => ({ id: kind, kind, name: kind, at: "sun", since: "2060-01-01", on: "2061-01-01", ...more });
 test("each superweapon is drawn over the world it is at work on, and beside its star when it isn't", () => {
@@ -14,4 +14,18 @@ test("each superweapon is drawn over the world it is at work on, and beside its 
 test("those over a world lie clear of it, and the comets come down onto it", () => {
   for (const [kind, { size, high, way }] of Object.entries(HANGS)) { assert.ok(high > 1 + 0.4 * size, kind); assert.ok(Math.abs(Math.hypot(...way) - 1) < 1e-9, kind); }
   const all = Array.from({ length: 260 }, (_, n) => falling(n / 10)); assert.ok(all.every(({ high, much }) => high >= 1 && high < 2.5 && much >= 0 && much <= 1)); assert.ok(falling(0).much > 0.9);
+});
+
+test("what begins while he has the map open is seen once: the blow, the star, those set to work on a world, and a flare", () => {
+  const none = { ships: [], craters: {}, holes: {} }, land = { lng: 1, lat: 2 }, ship = (kind, more) => ({ id: kind, kind, star: "sun", place: "", flared: false, ...more });
+  const was = { ...none, ships: [ship("comets"), ship("flare"), ship("winter", { place: "mars" }), ship("rookery"), ship("sunderer")] }, are = { craters: { moon: [land] }, holes: { sirius: DAY }, ships: [ship("comets", { place: "mars" }), ship("flare", { flared: true }), ship("winter", { place: "mars" }), ship("rookery"), ship("sunderer", { place: "mars" })] };
+  assert.deepEqual(actsBegun(was, are).map(({ kind, star, place }) => [kind, star, place]), [["stone", "", "moon"], ["seed", "sirius", ""], ["comets", "sun", "mars"], ["flare", "sun", ""]]);
+  assert.deepEqual(actsBegun(are, are), []); assert.deepEqual(actsBegun(are, was), []);
+});
+test("a Falling Legion that is dropped comes down on the country it was sent to", () => {
+  const at = (more) => weaponsSeen({ hisSpace: { on: DAY, age: { on: DAY, weapons: [one("legion", more)] } } }, DAY), up = at({}), down = at({ drop: { country: "India", on: DAY } });
+  assert.deepEqual(actsBegun(up, down), [{ kind: "legion", star: "sun", place: "orbit", country: "India" }]); assert.deepEqual(actsBegun(down, up), []);
+  // (On one that only fights a movement it is up again the same day: it is seen to land all the same, each time.)
+  const told = (...landed) => weaponsSeen({ hisSpace: { on: DAY, age: { on: DAY, weapons: [one("legion")], told: landed.map((country) => ({ on: DAY, what: "weaponat", id: "legion", place: "sun", landed: country })) } } }, DAY), its = { kind: "legion", star: "sun", place: "orbit", id: "legion" };
+  assert.deepEqual(actsBegun(up, told("Yemen")), [{ ...its, country: "Yemen" }]); assert.deepEqual(actsBegun(told("Yemen"), told("Yemen", "Libya")), [{ ...its, country: "Libya" }]); assert.deepEqual(actsBegun(told("Yemen"), told("Yemen")), []); assert.deepEqual(actsBegun(told("Yemen"), up), []);
 });

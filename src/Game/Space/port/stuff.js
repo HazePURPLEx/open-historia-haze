@@ -7,7 +7,7 @@ import { PAVING } from "../streets/paving.js";
 import { BERTHS, PIT, ROAD } from "./plan.js";
 
 /** The numbers of its materials. `field`: slabs of concrete ships come down on, `box`: the ribbed steel of a container, `roof`: sheets of metal with a seam every 0.6 m, `earth`: walls rammed out of the ground they stand on, `boards`: weathered wood, upright, `lying`: snow or sand as the wind left it, `hull`: a ship's plates, `tiles`: red tiles, laid in rows, `pane`: the glass of the hall, with the whole hall behind it, `line`: paint on the field that wheels have worn, `steel`: the painted plates of cranes and cradles, `throat`: the inside of an engine, on which nothing lies. */
-export const PORT = Object.freeze({ field: 244, box: 245, roof: 246, earth: 247, boards: 248, lying: 249, hull: 250, tiles: 251, pane: 252, line: 253, steel: 254, throat: 255 });
+export const PORT = Object.freeze({ field: 314, box: 315, roof: 316, earth: 317, boards: 318, lying: 319, hull: 320, tiles: 321, pane: 322, line: 323, steel: 324, throat: 325 });
 
 // `strewn`: how much snow or sand lies on what faces up, and `strewnTint` its colour (1 brighter than sand is snow). `pooled`: how much water stands on the field, `toPort`: from the picture's own directions to the port's, `lying`: how many
 // ships lie there, `behind_`: the colour of what stands behind them. Water shows the sky, and what stands before it: the ships and that wall are asked for by where they are, as nothing is drawn a second time for it.

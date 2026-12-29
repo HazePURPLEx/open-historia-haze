@@ -19,6 +19,7 @@ import { firstWaiting } from "../Space/firstWaiting.js";
 import { isSpaceShown, onSpaceShown, openSpace, shutSpace } from "../Space/openSpace.js";
 import { asksOf } from "../../runtime/space/age/programmes.js";
 import { choicesOf } from "../../runtime/space/age/waits.js";
+import { heIsOn } from "../../runtime/space/age/whereHe.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 
@@ -27,6 +28,8 @@ const SEARCH_ROOM_REM = 3.6;
 // (Of which this much is the gap after it.)
 const SEARCH_GAP_REM = 0.4;
 const selectCountry = (game) => String(game?.country ?? "");
+// The world he stands on up in space, or "": on the Earth and on his way he is on none.
+const worldHeIsOn = (world) => { const on = world?.hisSpace?.age?.him ? heIsOn(world, String(getRuntimeValue("game")?.gameDate ?? "").slice(0, 10)) : ""; return on === "earth" ? "" : on; };
 
 const MAP_MODE_LABELS = Object.freeze({
   showLegend: "Show legend",
@@ -182,7 +185,7 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
   useEffect(() => { if (atlasOff) toggleAtlas(); }, [atlasOff]);
   // Where he is, while the map knows (Map/whereHeIs.js): a game played as one person.
   const whereHeIs = useSyncExternalStore(subscribeWhereHeIs, getWhereHeIs, getWhereHeIs);
-  const inSpace = useSyncExternalStore(onSpaceShown, isSpaceShown, isSpaceShown);
+  const inSpace = useSyncExternalStore(onSpaceShown, isSpaceShown, isSpaceShown), upOn = useRuntimeState("world", worldHeIsOn) || "";
   const legendShown = isDiplo && legendOpen;
   // A phone's bar has room for five beside search. Where there are two maps of the Earth, Find me stands above it with the streets.
   const apart = isMobile && flat;
@@ -193,7 +196,8 @@ export const MapModeSelector = memo(function MapModeSelector({ dockStyle = DEFAU
     ...(flat ? [["world", "Atlas", "compass", isWorld && !inSpace], ["globe", "Globe", "globe", isGlobe && !inSpace], ["net", "The Net", "net", isNet && !inSpace]] : [["diplomatic", "Diplomatic", "flag", isDiplo && !inSpace]]),
   ].map(([key, label, icon, on]) => ({ key, label, icon, on, count: 0, press: () => { shutSpace(); setMode(key); if (key === "diplomatic") setDiplomaticMapState({ legendOpen: true }); } })).concat(
     player ? { key: "space", label: "Space", icon: "planet", on: inSpace, count: waits, press: () => { if (!inSpace) toSpace(); } } : [],
-    whereHeIs ? { key: "find", label: MAP_MODE_LABELS.findMe, icon: "find", on: false, count: 0, press: () => { shutSpace(); flyToHim(); } } : []) : undefined);
+    // (On another world Find me goes there on the map of space.)
+    upOn || whereHeIs ? { key: "find", label: MAP_MODE_LABELS.findMe, icon: "find", on: false, count: 0, press: () => { if (upOn) openSpace({ place: upOn }); else { shutSpace(); flyToHim(); } } } : []) : undefined);
   // Find me: the map flies to where he is today (Map/LifeLayers.jsx).
   const findMe = whereHeIs && (
     <button

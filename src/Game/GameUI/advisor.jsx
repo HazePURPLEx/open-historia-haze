@@ -89,6 +89,7 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import { RewindPicker } from "./rewindPicker.jsx";
 import { backTo, canGoBack, rewindNote, withMoment } from "../../runtime/rewind.js";
 import { applyPowerUse, readPowerUse } from "../../runtime/powersInPlay.js";
+import { usedInSpace } from "../../runtime/space/age/teleport.js";
 import { powersToldLast } from "../../runtime/character.js";
 import { CatchUpStrip } from "./catchUp.jsx";
 import { storyAhead } from "../../runtime/storyDate.js";
@@ -1175,6 +1176,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const [budgetAmount,setBudgetAmount]=useState("");
     const [budgetCurrency,setBudgetCurrency]=useState(getActiveEconomicDisplayCurrency);
     const [budgetError,setBudgetError]=useState("");
+    // Why a power can't do up in space what he wrote (space/age/teleport.js): his words stay in the box, and nothing is sent.
+    const [powerHeld, setPowerHeld] = useState("");
     const [typed, setTyped]         = useState(false);
     const [isLoading, setIsLoading] = useState(false);
     const [contacts, setContacts] = useState([]);
@@ -1741,7 +1744,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         // How his records stand as he sends this, for his power to go back to (runtime/rewind.js); then a power he uses
         // (POWER > name: what he does), whose part the game does before a word is written (runtime/powersInPlay.js).
         // Once, for a new message: a retry is the same one.
-        let momentId = "";
+        let momentId = "", heldUp = "";
         if (!replaceTrailingError && !typedRequest && threadId === CHIEF_ADVISOR_THREAD && !isSharedMultiplayerSession()
             && /^POWER\s*>[^\n[\]"?]+$/i.test(text) && !/\b(imagine|pretend|suppose|if|would)\b/i.test(text)) {
             momentId = `moment-${globalThis.crypto?.randomUUID?.() || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`}`;
@@ -1754,12 +1757,18 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
                 if (!use || !powersToldLast(world?.character)) return null;
                 // (Never to before his life began: the message that opens the game is no moment.)
                 const before = !messagesRef.current.some((message) => message?.role === "advisor") ? world : withMoment(world, { id: momentId, text, date: gameDate, actions: (Array.isArray(queued) ? queued : []).map((action) => String(action?.id ?? "")) });
+                const used = applyPowerUse(before, use, { date: gameDate }).world;
+                // (Another world, by its name, or somebody of his crew.)
+                const inSpace = usedInSpace(used, use, { date: gameDate }, playerCountry || "");
+                heldUp = inSpace?.problem || "";
+                if (heldUp) return null;
                 kept = before !== world;
 
-                return withRecordChange(world, applyPowerUse(before, use, { date: gameDate }).world, { source: `Power: ${use.power.name}`, date: gameDate, round: Number(gameRound) || 0, player: playerCountry || "" });
+                return withRecordChange(world, inSpace?.world || used, { source: `Power: ${use.power.name}`, date: gameDate, round: Number(gameRound) || 0, player: playerCountry || "" });
             }, capturedOptions);
             if (!kept) momentId = "";
             if (leftCampaign()) return;
+            if (heldUp) { setPowerHeld(heldUp); setInput(text); return; }
         }
         updateMessages(prev => (replaceTrailingError
             ? (prev[prev.length - 1]?.role === "error" ? prev.slice(0, -1) : prev.slice())
@@ -2168,6 +2177,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
             monthlyCeilingMinor=mode==="project" && fundingMode!=="nonmonetary" ? parseProjectBudgetInput(budgetAmount,budgetCurrency) : undefined;
         }catch(error){setBudgetError(String(error.message||error));return;}
         setInput("");
+        setPowerHeld("");
         setRequestMode("chat");
         setBudgetAmount("");
         setBudgetError("");
@@ -2227,7 +2237,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     // The scene screen (GameUI/scene.jsx, runtime/scene.js): a scene played on its own screen, kept on the world while
     // it lasts (world.scene), its beats from its own task (AI/gameplay.js playSceneBeat); nothing comes to this chat
     // until it ends, and then one summary, its records filed as a reply's are, with its own Undo. Started from SEX >,
-    // the header's Start a scene, her card, or a reply that opens a scene here (Play it on the scene screen).
+    // The bedroom's Start a scene, an evening's Go to my place, or a reply that opens a scene here (Play it on the scene screen).
     const sceneStored = useRuntimeState("world", selectScene);
     const pendingSceneCompletion = useRuntimeState("world", selectPendingSceneCompletion);
     const completionWrite = useRef(null);
@@ -2365,12 +2375,11 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         setSceneHidden(false);
         await sceneStep("");
     };
-    // Who a scene would be with, as the story stands: whoever its latest reply is about. Offered under the chat with who, how old and where; nobody in it, or (where he asked himself, `asked`)
-    // somebody the gate is not open to: the picker, which says why.
-    const offerScene = async ({ asked = false } = {}) => {
+    // Who a scene would be with, as the story stands: whoever its latest reply is about. Offered under the chat with who, how old and where; nobody in it: the picker.
+    const offerScene = () => {
         const lastReply = [...messages].reverse().find((message) => message?.role === "advisor" && !message.scene)?.text || "";
-        const withWhom = [womanInStory(lastReply, everyoneKnown)].filter(Boolean).map(onRecord), gate = withWhom.length && asked ? await checkScene(withWhom) : null;
-        if (withWhom.length && (!gate || gate.ok || gate.needsAge.length)) setSexOffer({ with: withWhom }); else setScenePicker({ with: withWhom.length ? withWhom : [partner].filter(Boolean), place: "" });
+        const withWhom = [womanInStory(lastReply, everyoneKnown)].filter(Boolean).map(onRecord);
+        if (withWhom.length) setSexOffer({ with: withWhom }); else setScenePicker({ with: [partner].filter(Boolean), place: "" });
     };
     // A reply that played it in the chat after all, against its rules: offered the screen once (runtime/scene.js
     // playedInChat, by its tally line). His own messages are never held back.
@@ -2381,7 +2390,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         if (!last || last.role !== "advisor" || last.streaming || last.scene || !last.id || repliesOffered.current.has(last.id)) return;
         if (!playedInChat(last.text)) return;
         repliesOffered.current.add(last.id);
-        void offerScene();
+        offerScene();
     }, [scene, bedroomKept, activeThreadId, isLoading, messages]);
     // The world commits the ending and journal first, with a durable chat
     // outbox. Upsert the same message ID on retry and clear only on success.
@@ -2825,7 +2834,6 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {(() => {
             const pill = { background: "#2a1620", border: "1px solid rgba(251,113,133,0.55)", borderRadius: "8px", color: "#fecdd3", cursor: "pointer", fontFamily: "sans-serif", fontSize: "0.84rem", fontWeight: 600, padding: "0.3rem 0.6rem", marginRight: "0.5rem" };
             if (scene) return sceneHidden ? <button type="button" className="oh-tap" style={pill} onClick={() => setSceneHidden(false)}>Continue in the scene</button> : null;
-            if (bedroomKept && activeThreadId === CHIEF_ADVISOR_THREAD) return <button type="button" className="oh-tap" style={{ ...pill, background: "transparent" }} onClick={() => void offerScene({ asked: true })}>Start a scene</button>;
             return null;
         })()}
         <button
@@ -3108,6 +3116,7 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
         {canUseTypedModes && requestMode==="project" && fundingMode!=="nonmonetary" && <ProjectBudgetInput amount={budgetAmount} onAmount={value=>{setBudgetAmount(value);setBudgetError("");}} currency={budgetCurrency} onCurrency={value=>{setBudgetCurrency(value);setBudgetError("");}} compact disabled={isLoading}/>}
         {!scene && <EarthWaits kind="advisor" style={{ color: "#fcd9a8", fontSize: ".82rem", lineHeight: 1.45, margin: 0, padding: ".5rem 1rem" }} />}
         {budgetError && <div role="alert" className="oh-advisor-typed-error">{budgetError}</div>}
+        {powerHeld && <div role="alert" className="oh-advisor-typed-error">{powerHeld}</div>}
         {advisorCommands.length > 0 && activeThreadId === CHIEF_ADVISOR_THREAD && (
             <div className="oh-advisor-commands" data-oh-advisor-commands="" data-all={allCommands ? "" : undefined}>
             <div>

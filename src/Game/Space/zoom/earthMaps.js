@@ -7,7 +7,8 @@ import { pointsOf } from "../world/worldMaps.js";
 
 const BASE = import.meta.env?.BASE_URL || "/";
 let kept = null;
-export const earthMaps = async (clouds) => { kept ??= Promise.all(["heights", "rivers", "base"].map((name) => pointsOf(`${BASE}earth/${name}.webp`))).catch((error) => { kept = null; throw error; }); const [heights, rivers, base] = await kept; return { heights, rivers, clouds, base: { ...base, merc: false } }; };
+// `lights`: how brightly each part is lit at night, one number a point.
+export const earthMaps = async (clouds) => { kept ??= Promise.all(["heights", "rivers", "base", "lights"].map((name) => pointsOf(`${BASE}earth/${name}.webp`))).then(([heights, rivers, base, { w, h, data }]) => [heights, rivers, base, { w, h, data: Uint8Array.from({ length: w * h }, (_, n) => data[n * 4]) }]).catch((error) => { kept = null; throw error; }); const [heights, rivers, base, lights] = await kept; return { heights, rivers, clouds, lights, base: { ...base, merc: false } }; };
 
 // --- The Earth to land on (open/relief.js): measured, not made up. Its heights are Mapzen's Terrain Tiles, which anybody may fetch; its colours are the Globe's pictures (Globe/earth.js), and so is the map of where its water is.
 const HEIGHTS = "https://elevation-tiles-prod.s3.amazonaws.com/terrarium/{z}/{x}/{y}.png", FULL = Object.freeze({ air: 1, warmth: 0.75, water: 0.45, life: 1, frost: 0 });
