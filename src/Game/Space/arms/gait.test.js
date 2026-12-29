@@ -31,3 +31,7 @@ test("somebody on a low slab stands on it and not in it, and what is higher or a
   const plate = (x, y) => ({ position: Float32Array.from([x, y, 0, x + 4, y, 0, x + 4, y, 4, x, y, 4]), stuff: new Float32Array(16), index: [0, 1, 2, 0, 2, 3] }), solid = createSolid(); for (const [x, y] of [[0, 0.16], [10, 0.004], [20, 0.6]]) solid.add(plate(x, y));
   assert.equal(solid.step(2, 2), 0.16); for (const x of [-1, 5, 12, 22]) assert.equal(solid.step(x, 2), 0);
 });
+for (const who of ["her", "him"]) test(`${who}: running, they push off with a leg all but straight behind them, fold the heel up under the seat and land with the foot not far ahead`, () => {
+  const round = roundOf(who, 4.7), off = round.slice(Math.round(ROUND * 0.2), Math.round(ROUND * 0.36)); assert.ok(off.some((one) => one.knee < 30 && one.thigh < -15), "no straight push off"); assert.ok(Math.max(...round.map((one) => one.knee)) > 95, "the heel stays low"); assert.ok(Math.max(...round.map((one) => one.thigh)) < 60, "the knee goes too high");
+  const lands = round[0]; assert.ok(lands.knee > 10 && lands.knee < 32 && lands.thigh < 35, `lands with ${JSON.stringify(lands)}`);
+});

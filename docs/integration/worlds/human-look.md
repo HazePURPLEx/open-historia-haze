@@ -1,15 +1,15 @@
 # A look of their own for humans
 
-Branch `worlds/human-look`, started from `a0467d505`. The guide is `docs/integration/space-age/next/human-look.md`.
+Branches: `worlds/human-vehicles` (the vehicles, pull request 26), `claude/project-thread-f8mgzk` (what is being made now: rooms, the owner's throne and crown). The suits have joined. The guide is `docs/integration/space-age/next/human-look.md`.
 
 ## Done
 - **Suits: approved by the owner on 29 December and built into the game.** One shape for everybody, worn by worker, pilot and guard (`src/Game/Space/human/suits.js`; what it is made of, `shaped.js`). Who wears one: `talk/town.js` (`suit` on a row): whoever works where there is neither dome nor air, and three of the strangers when there are domes (landing field, garrison, mine first). `walk/afoot.js` dresses them, `arms/people.js` lets them stand outside a dome and changes to the light shape from 13 metres. The same suits hang in the racks by the doors (`human/abroad.js` says where, `furnish.js` and `things.js` pass it on, `hanging` in `suits.js` draws them).
 - Seen in the built game (a game of 2041 on the Moon): pilot and guard outside, talking to one, the racks in the test page.
-- **First vehicle, an open runabout with two seats:** files made (`scripts/space-age/vehicles/`, `public/space-age/vehicles/`), nothing in the game uses it, nobody has looked at it yet. The game's files of it (`public/space-age/vehicles/`) were left out when this joined `claude/project-thread-smw9wf`: bring them back (`git checkout b7625fe16 -- public/space-age/vehicles`) with the piece that uses them.
+- **Vehicles that stand about: approved on 29 December and built in.** An open runabout, a closed rover with six wheels (`cruiser`) and a loader with a case on its forks. Shape and paint in `scripts/space-age/vehicles/`, files in `public/space-age/vehicles/`, drawn by `src/Game/Space/human/vehicles.js` (`things.js` asks for them: the set is `VEHICLES`, the name is the kind). Where they stand: `quarters.js` (first camp, mine, works, garrison, building site, lab) and `pad.js`. `furnish.js` puts the closed rover in the widest place of every street plot. The plain one of `rover.js` is gone. Pictures: `both-*`, `load-*`, `ride-*`, `cruiser-*`, `loader-*`.
 
 ## Next
 1. Suits: the pull request into `try/editor` is open. Not tried: a real graphics card; the phone.
-2. The runabout: something that draws it (`shaped.js` has all it needs, `bent` left out), a picture, the owner's yes. Then more vehicles.
+2. Vehicles: pull request 26. Not tried: a real graphics card; the phone. Next to them the grey barrier of the building site and the foot of the white mast at the first camp look poor: the same treatment, a picture first.
 3. Rooms, the owner's models. Each a picture first.
 
 ## To make the suit again
@@ -19,6 +19,9 @@ Branch `worlds/human-look`, started from `a0467d505`. The guide is `docs/integra
 `docs/integration/space-age/next/playing.md`. The one who plays has to be on that world: `hisSpace.age.him` in the game's `world.json` (`at` the colony, `left` and `due` before today, `with: []`), then "Walk here" on the world's card.
 
 ## Traps
+- A vehicle needs the ground under it darkened (`-under.webp`, made when `STANDS = True`), or it seems to float.
+- A place lights its things by `onBeforeCompile`. Setting that again throws out what `stuffOf` does: use `lit()` of `shaped.js`, which keeps both.
+- Small parts that lie flat in a big smooth one (lamps, slots) get black or red spots in the light shape: let them stand out 5 cm, or give that part more triangles.
 - WebP throws colours away where alpha is 0: dust and glow lie in the blue of the bumps, never in alpha.
 - Shade is evened out over places that look the same way only. Without that, thin straps take the shade of their own backs and get spots.
 - `fast_simplification` tears holes; `lighter.mjs` (meshoptimizer) does not. It has to be in `node_modules` and is not in `package.json`.

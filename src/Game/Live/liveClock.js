@@ -26,13 +26,17 @@ export const tellNews = (events) => { if (events.length) put({ ...now, news: [..
 // Held by whoever has something open over a flight or a walk (clock.js holdTime): counted, so that two that hold it both have to let go.
 let holds = 0;
 export const heldNow = () => holds > 0;
-export const holdLive = (by) => { const gone = partOfDay(), was = holds; holds = Math.max(0, holds + by); if (Boolean(was) !== Boolean(holds)) { tellPart(gone); put({ ...now }); } };
+export const holdLive = (by) => { const gone = partGone(), was = holds; holds = Math.max(0, holds + by); if (Boolean(was) !== Boolean(holds)) { tellPart(gone); put({ ...now }); } };
 // How much of the day has gone, 0 to 1: told now and then by whoever runs time, and gone on from there.
 export const tellPart = (gone) => { part = gone; since = performance.now(); };
 // Days of a way he has covered since the last picture, and those not yet gone through, for whoever runs time.
 export const tellWay = (days) => { if (now.speed && !holds) way += days; };
 export const wayLeft = () => way;
 export const takeWay = () => { const days = way; way = 0; return days; };
-export const partOfDay = () => (now.speed && !now.waits && !holds && now.day ? Math.min(0.9999, part + way + (performance.now() - since) / DAY_MS[now.speed]) : part);
+// (For whoever runs time: without the days of a way it hasn't taken yet. It takes those itself, and they must count once only.)
+export const partGone = () => (now.speed && !now.waits && !holds && now.day ? Math.min(0.9999, part + (performance.now() - since) / DAY_MS[now.speed]) : part);
+export const partOfDay = () => (now.speed && now.day ? Math.min(0.9999, partGone() + way) : part);
+// The part of the day left once `passed` days of `part` have gone by. What he has covered beyond that counts for the next stretch.
+export const runOver = (part, passed, speed) => { if (!passed) return part; const over = part - passed; if (speed !== "way") return Math.min(0.999, over) % 1; if (over >= 1) tellWay(Math.floor(over)); return over % 1; };
 export const stillAgain = (why = "") => { part = partOfDay(); way = 0; put({ ...now, speed: "", day: "", on: now.day, waits: "", why }); };
 export const forgetLive = () => { part = MORNING; holds = 0; way = 0; put(STILL); };

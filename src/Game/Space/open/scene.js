@@ -5,10 +5,12 @@
 import { BufferAttribute, BufferGeometry, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import { FAR, GLINT, SKY } from "../walk/air.js";
 import { stillStuff } from "../walk/pools.js";
+import { seenThrough } from "../walk/blades.js";
+import { glazed } from "../walk/glass.js";
 import { groundStuff } from "../walk/groundLook.js";
 import { OVER } from "../walk/stuff.js";
-import { STRATA } from "./canyons.js";
 import { CLEAR } from "../walk/ice.js";
+import { STRATA } from "./canyons.js";
 import { CRACKS_FAR, RILLS, RIVERS_FAR } from "./lines.js";
 import { SEAMS } from "./plates.js";
 import { PLATED, TRODDEN, YARDS } from "./lost/ground.js";
@@ -36,7 +38,7 @@ export const openStuff = (all, look, globe, bog = false, lava = false, ice = fal
       // (Nor is it spotted there: dust of one grey lies over all of it.)
       ["diffuseColor.rgb=c;", (real ? OWN_ROCK : "") + "float even=mix(.35,1.,step(1e-6,airy.z));c=mix(mix(dust,sand,.45)*vec3(.97,1.,1.04)*(.88+.3*(fine.r*.5+tiny.r*.5*afield+.25*(1.-afield)))*mix(1.,grit.z,.85),c,even*even);vec3 seen=vHue*mix(1.,grit.z,.8*(1.-.7*white))*mix(vec3(1.42,1.46,1.52),vec3(" + (real ? "mix(.62+.42*fine.r*(1.-afar)+.34*mid.r+.30*wide.r+.21*afar,1.08+.1*(fine.r-.5),vPatch)" : ".62+.42*fine.r*(1.-afar)+.34*mid.r+.30*wide.r+.21*afar") + "),even)*mix(1.,mix(.55,1.3,smoothstep(.36,.62,wide.r*.35+mid.r*.35+vast.r*.3)),green_);c=mix(c,mix(seen,c,bare*(.25+.35*(1.-afar))*(1.-.5*white)),max(mix(.6,.15,step(1e-6,airy.z))+mix(.4,.85,step(1e-6,airy.z))*afar,white));diffuseColor.rgb=c;"],
       // (From high up: dark water in wide uneven shapes, brighter land between.)
-      ...(ice ? [["diffuseColor.rgb=c;", `${CLEAR}diffuseColor.rgb=c;`]] : []), ...(bog && !plates ? [["diffuseColor.rgb=c;", "{float land_=smoothstep(-.10,.55,vPatch.x+.7*(vast.r-.5)+.6*(wide.r-.5));c*=mix(vec3(1.),mix(vec3(.16,.20,.30),vec3(1.45,1.6,1.5),land_),high_);}diffuseColor.rgb=c;"]] : []), ...(layers ? [["diffuseColor.rgb=c;", `${STRATA}diffuseColor.rgb=c;`], /* (Dust doesn't shine, not even against the Sun.) */ ["#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular*=.12;"]] : []), ...(plated ? [["void main() {", `${TRODDEN}void main() {`], ["diffuseColor.rgb=c;", `${PLATED}diffuseColor.rgb=c;`], ["#include <lights_fragment_begin>", "material.roughness=mix(material.roughness,.42,wet_*.8);\n#include <lights_fragment_begin>"]] : []), ...(veins ? [["outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);", `${veinsOf(veins)}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);`]] : [])]);
+      ...(ice ? [["diffuseColor.rgb=c;", `${CLEAR}diffuseColor.rgb=c;`]] : []), ...(bog && !plates ? [["diffuseColor.rgb=c;", "{float land_=smoothstep(-.10,.55,vPatch.x+.7*(vast.r-.5)+.6*(wide.r-.5));c*=mix(vec3(1.),mix(vec3(.16,.20,.30),vec3(1.45,1.6,1.5),land_),high_);}diffuseColor.rgb=c;"]] : []), ...(plated ? [["void main() {", `${TRODDEN}void main() {`], ["diffuseColor.rgb=c;", `${PLATED}diffuseColor.rgb=c;`], ["#include <lights_fragment_begin>", "material.roughness=mix(material.roughness,.42,wet_*.8);\n#include <lights_fragment_begin>"]] : []), ...(veins ? [["outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);", `${veinsOf(veins)}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);`]] : []), ...(layers ? [["diffuseColor.rgb=c;", `${STRATA}diffuseColor.rgb=c;`], /* (Dust doesn't shine, not even against the Sun.) */ ["#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular*=.12;"]] : [])]);
   }; return m;
 };
 // Water: how deep it is under each point says how much of the ground shows through.
@@ -56,13 +58,13 @@ const waterStuff = (all, tint, surf = false) => {
   }; m.customProgramCacheKey = () => (surf ? "open-sea" : "open-water"); return m;
 };
 
-/** `crew`: crew.js; `radius`: half across the world, in metres; `all`: what the picture of a place shares (walk/scene.js); `look`: groundLook.js lookOf; `seaTint`; `theme`: worldThemes.js, or null. */
-export const createOpen = ({ crew, radius, all, look, seaTint = [1, 1, 1], theme = null, real = false }) => {
-  const group = new Group(), pieces = new Map(), cuts = cutsOf(radius), globe = { value: radius }, zero = theme?.canyons ? { value: 0 } : null, stuff = openStuff(all, look, globe, theme?.bog ? theme.colours.light : false, theme?.bog?.lava, theme?.bog?.ice, real, theme?.veins || null, Boolean(theme?.lost), zero), wet = theme?.bog ? stillStuff(all, theme) : waterStuff(all, seaTint), surf = real ? waterStuff(all, seaTint, true) : null, net = new BufferAttribute(netOf(), 1), sheet = new BufferAttribute(sheetOf(), 1), up = new Vector3(0, 1, 0), level = new Vector3(); let site = null, base = 0, last = null, count = 0, still = 0;
+/** `crew`: crew.js; `radius`: half across the world, in metres; `all`: what the picture of a place shares (walk/scene.js); `look`: groundLook.js lookOf; `seaTint`; `theme`: worldThemes.js, or null; `bare`: walk/glass.js bareOn. */
+export const createOpen = ({ crew, radius, all, look, seaTint = [1, 1, 1], theme = null, bare = false, real = false }) => {
+  const group = new Group(), pieces = new Map(), cuts = cutsOf(radius), globe = { value: radius }, zero = theme?.canyons ? { value: 0 } : null, ground_ = openStuff(all, look, globe, theme?.bog ? theme.colours.light : false, theme?.bog?.lava, theme?.bog?.ice, real, theme?.veins || null, Boolean(theme?.lost), zero), stuff = theme?.glass ? glazed(ground_, all, { open: true, bare }) : ground_, wet = theme?.bog ? stillStuff(all, theme) : waterStuff(all, seaTint), surf = real ? waterStuff(all, seaTint, true) : null, net = new BufferAttribute(netOf(), 1), sheet = new BufferAttribute(sheetOf(), 1), up = new Vector3(0, 1, 0), level = new Vector3(); let site = null, base = 0, last = null, count = 0, still = 0;
   const set = (one) => { for (const mesh of one.meshes) { mesh.quaternion.copy(site.turn).invert(); level.set(...one.middle).applyQuaternion(mesh.quaternion); mesh.position.set(level.x, level.y - radius - base, level.z); mesh.updateMatrix(); mesh.updateMatrixWorld(true); } };
   const take = (made) => {
     if (pieces.has(made.name)) return; const shape = new BufferGeometry(), put = (to, name, data, n) => to.setAttribute(name, new BufferAttribute(data, n)); put(shape, "position", made.position, 3); put(shape, "normal", made.normal, 3); put(shape, "hue", made.hue, 3); put(shape, "spot", made.spot, 2); put(shape, "low", made.low, 2); if (theme?.bog) { put(shape, "dry", made.dry, 1); put(shape, "broad", made.patch, 2); } else if (real) put(shape, "broad", made.patch, 2); if (made.near) { put(shape, "near", made.near, 3); put(shape, "from", made.from, 3); } shape.setIndex(net); shape.computeBoundingSphere();
-    const ground = new Mesh(shape, stuff), meshes = [ground]; ground.receiveShadow = true; ground.renderOrder = 5;
+    const ground = new Mesh(shape, stuff), meshes = [ground]; ground.receiveShadow = true; ground.renderOrder = 5; if (theme?.glass) seenThrough(ground);
     if (made.water) { const { position, over } = made.water, flat = new BufferGeometry(), normal = new Float32Array(position.length), u = new Vector3(...made.middle).normalize(); for (let n = 0; n < normal.length; n += 3) { normal[n] = u.x; normal[n + 1] = u.y; normal[n + 2] = u.z; } put(flat, "position", position, 3); put(flat, "normal", normal, 3); put(flat, "over", over, 1); flat.setIndex(sheet); flat.computeBoundingSphere(); const at = made.middle, off = (n) => Math.hypot(at[0] + position[n * 3], at[1] + position[n * 3 + 1], at[2] + position[n * 3 + 2]) - radius; let sea = false; if (surf) for (let n = 0; n < over.length && !sea; n += 1) sea = over[n] > 0 && Math.abs(off(n)) < 0.7; const water = new Mesh(flat, sea ? surf : wet); water.receiveShadow = true; water.renderOrder = -4; meshes.push(water); }
     const one = { name: made.name, middle: made.middle, meshes, used: count }; for (const mesh of meshes) { mesh.matrixAutoUpdate = false; mesh.visible = false; group.add(mesh); } pieces.set(made.name, one); if (site) set(one);
   };
