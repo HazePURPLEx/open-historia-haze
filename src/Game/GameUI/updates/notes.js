@@ -238,6 +238,8 @@ const NEW_UPDATES = [
       items: [
         "On the swamp, the lava world and the frozen world a wall of earth and a hole went along with you outside a town, wherever the ground sloped. They are gone.",
         "The thin high clouds over Mars no longer end in straight edges when you look down from your ship.",
+        "After a fight with pirates the card of that star tells who fought there, how it ended and what it brought you in all. The page of your fleets counts what was in their stores as well.",
+        "A governor on Help me asks you before every dear thing, and begins it once you say yes. The governor's card says what they want to build next, and what holds it up.",
       ],
       button: "To the stars",
     }],
