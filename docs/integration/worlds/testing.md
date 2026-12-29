@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 19:24 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 19:28 London.
 
 - **Commit played:** since 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -12,7 +12,7 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ## Where this stands
 
-**Checkpoint, 19:24 London.** Game A stands at 17 February 2023, the ship bound for Mars. Game B (2041) stands at 7 August 2046, at Ceres Base. Game C (Robin Vale, Hard) stands at 12 December 2019 with eight satellites; a station needs Orbital Dock first. Not tried again yet: 22 (the walk to the doors was too slow here), 8, 12, 15, 18, 27, 33, 6, 1, 23.
+**Checkpoint, 19:28 London.** Game A stands at 17 February 2023, home on the Earth, the ship bound for Mars. Game B (2041) stands at 7 August 2046, at Ceres Base. Game C (Robin Vale, Hard) stands at 28 June 2021 with eight satellites, own rockets that land again, a launch site at Kourou, Orbital Dock found, and no money. Not tried again yet: 22 (the walk to the doors was too slow here), 8, 12, 15, 18, 27, 33, 6, 1, 23.
 - **Played through:** see "Played, and right" at the end.
 - **Going on now:** the newest `try/editor`, `011d232a1`: each fault of the list tried again there. Where nothing about it is said under a fault, it hasn't been tried again yet.
 - **Next:** game C on to space; landing on the Earth's land; walking in the cities; wars with fleets against a country.
@@ -81,6 +81,12 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Did (A, 16 to 17 February 2023):** "Fly to The Moon" for the rescue of fault 13, and flew about from 370 km up.
 - **Happened:** "+6 Fame, You stood on the Moon", and on the Earth's page "17 February 2023, a great day: You stood on the Moon yourself. You can put up a statue for it".
 - **Expected:** that day comes with the first steps, or it reads "You reached the Moon".
+
+### 43. "Open a launch business, £2m", with no money: nothing happens, and nobody says why (2)
+- **Did (C, `e134839c4`, 28 June 2021, £0 in the bank):** the Earth's page, Launch site, "Open a launch business, £2m". Pressed it twice.
+- **Happened:** nothing at all. The button looks as if it could be pressed. Beside it, under Satellites, "Launch today, £872,000" is greyed out, with "You have £0." under it.
+- **Expected:** the same here.
+- **Why:** `withSpaceBusiness` (`program.js`, line 258) gives the reason back, but the Earth's page (`earth/EarthParts.jsx`, line 59) shows it nowhere and only shuts the button while something is being saved. Other buttons on that page may be as silent; not tried.
 
 ### 6. Research moves on without being paid (2)
 - **Did (A, 31 January 2016, about £2,100 in the bank):** Research, Rocketry, "Research it now" (£1m a year, £178,082 in all). The page says "Your research stands still till you can pay for it". Skipped a week.
