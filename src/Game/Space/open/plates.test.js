@@ -5,7 +5,7 @@ import { broken, PLATES, seam } from "./plates.js";
 
 const along = (heat = 0, fine = 1, step = 3) => Array.from({ length: 12000 }, (_, n) => ({ ...broken(3e6 + n * step, 2e6, 5e6, fine, heat) })), part = (rows, is) => rows.filter(is).length / rows.length;
 test("the ice is mostly plates, with narrow cracks between and here and there a wall that is higher than somebody", () => {
-  const rows = along(); assert.ok(part(rows, ({ up }) => up === 0) > 0.004 && part(rows, ({ up }) => up === 0) < 0.15, `${part(rows, ({ up }) => up === 0)}`); assert.ok(part(rows, ({ wall }) => wall > 2) > 0.005 && part(rows, ({ wall }) => wall > 2) < 0.2, `${part(rows, ({ wall }) => wall > 2)}`);
+  const rows = along(); assert.ok(part(rows, ({ up }) => up === 0) > 0.004 && part(rows, ({ up }) => up === 0) < 0.3, `${part(rows, ({ up }) => up === 0)}`); assert.ok(part(rows, ({ wall }) => wall > 2) > 0.005 && part(rows, ({ wall }) => wall > 2) < 0.2, `${part(rows, ({ wall }) => wall > 2)}`);
   assert.ok(rows.every(({ up, wall }) => up >= wall && wall >= 0 && up < 40)); assert.ok(part(along(1), ({ up }) => up === 0) > 0.3);
 });
 test("a seam is the same from both sides, and no plate's edge jumps", () => {

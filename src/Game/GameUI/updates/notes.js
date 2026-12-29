@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // One theme for each world: the third (docs/integration/space-age/next/world-themes.md).
+  {
+    id: "2027-01-frozen-sea",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A frozen sea",
+      items: [
+        "Proxima Centauri III, the nearest frozen world round another star, is a sea under great plates of ice, with blue cracks between them that you see from space.",
+        "Land there and walk through canyons of blue ice, between walls pushed up where two plates meet.",
+        "Blades of clear blue ice stand on the plates, some of them as tall as a house.",
+        "By night light shines up through the ice of the cracks.",
+      ],
+    }],
+  },
   // One theme for each world: the second (docs/integration/space-age/next/world-themes.md).
   {
     id: "2027-01-molten-world",
