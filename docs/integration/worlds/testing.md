@@ -177,6 +177,12 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **Happened:** beside Export it says that the file carries conversations, advisors and events, "worth a look before posting it publicly". It also holds `settings.txt`, with the player's settings and the address of the AI they play with (the key itself isn't in it: "API key: set").
 - **Expected:** the note names it, or the address stays out.
 
+### 33. The bank says £116m income tax a year, and about £194m is taken (2)
+- **Did (A, 12 February 2021):** Phone, Bank, "Each year".
+- **Happened:** coming in £655,106,161, going out £384,225,705, "of which income tax £116,096,253", each month all told +£22,573,371. But each skip takes 30% of everything that came in: £3,726,688 of £12.4m in the week to 6 January, which is about £194m a year. So the month really brings about £16m, not £22.6m.
+- **Expected:** the bank and the skips reckon the same tax.
+- **Why:** £116m is 30% of what is left after space research (£4.6m a week) and the keep of what is in space (£0.54m a week). The skip takes its 30% before those two. `yearlyTax` and `settleTaxes` in `character.js` count different earnings. The card "Each year" of the page You has the same figure as the bank.
+
 ## Not the game: the tools
 - `make-game.mjs` doesn't take over the money of the script's player (`person.values.fortune`), so the game of 2041 opens with £2,052. It also says the base has to be begun as "Alex Carter", but `play-money.mjs` plays under another name.
 
@@ -210,3 +216,4 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - The Earth's map: countries and their cards, Look back, the Atlas, The Net (two break-ins in China, using them, a week and a month after).
 - Every tab of Science and of You; the monument and the holiday for the first people on the Moon.
 - Exporting the small game (5.7 MB) and importing it: the second game is the same as the first, with its steps of Undo. Only its own id differs.
+- The phone: opened every app of it.
