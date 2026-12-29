@@ -66,6 +66,8 @@ const NEW_UPDATES = [
         "The city of the Naiun stands at the bottom of a dark sea, round a great tree that lights it.",
         "The town of the Velune floats in a dusk that never ends, and the First Lamp burns in the middle of it.",
         "Their people are about in the streets. Stop somebody and hear what they have to say.",
+        "Meetings have more company: a guard stands beside Thaleira, a soldier beside Nyvaren, a scholar beside the Ennu and an armoured breaker behind the Orrukai captain.",
+        "The Ouranth have a ship of their own now, white and gold, near their world.",
       ],
       button: "To the stars",
     }],
