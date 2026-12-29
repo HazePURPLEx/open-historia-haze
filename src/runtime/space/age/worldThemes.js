@@ -16,6 +16,7 @@
 //   canyons  a tableland of flat layers of rock with canyons cut into it (Game/Space/open/canyons.js): how far apart the great ones lie about, and how deep they are, in metres
 //   brine    a sea that is drying up: still rose brine a hand deep between rims of salt, and towers of salt (Game/Space/open/brine.js, walk/brine.js, walk/saltTowers.js)
 //   sulphur  a moon of sulphur with lakes of lava sunk into it (Game/Space/open/sulphur.js, walk/sulphur.js)
+//   columns  its land is made of columns of basalt: a pavement in steps along the sea, cliffs behind it (Game/Space/open/columns.js, open/columnShapes.js)
 //   shell    the plates of an unfinished shell round a star in place of land (Game/Space/open/shell.js): how far under them the inner deck lies, in metres; masts: whether what was to carry the rest of it stands there (walk/masts.js); stones: false where none lie about
 //   thorns   how thick ironthorn stands there (Game/Space/walk/thorn.js), 0 to 1
 //   blades   the colours of what stands on the ground like grass; woods, bushes: how many of the ordinary trees and bushes stand there, 0 to 1
@@ -34,6 +35,7 @@ import { ROSE } from "./roseWorld.js";
 import { SPRINGS } from "./springsWorld.js";
 import { SULPHUR } from "./sulphurMoon.js";
 import { SWAMP } from "./swampWorld.js";
+import { BASALT } from "./basaltWorld.js";
 
 const deep = (row) => { for (const one of Object.values(row)) if (one && typeof one === "object") deep(one); return Object.freeze(row); };
 const THEMES = new Map([
@@ -207,6 +209,17 @@ const THEMES = new Map([
     soil: { dust: "#c39a3c", sand: "#e4d49a", rust: "#8a3c14", cliff: "#6b4a28", moss: "#c39a3c", olive: "#a8923e", leaf: "#a8923e", beach: "#e4d49a", shoal: "#8a3c14", deep: "#17120f", airless: true },
     grows: null, tinge: null, ice: 0, paint: ["#8a4a18", "#c99a35", "#e8dcae", "#17120f"], sea: [1, 1, 1],
     stones: false, blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: islands that cooled slowly. Everything is black stone in columns, stained by the tide, in a jade sea under a warm pale sky; nothing shines, and the other of the two worlds stands large over it.
+  [BASALT, deep({
+    key: "basalt", unlit: true, columns: true,
+    colours: { main: "#34383a", second: "#2f7f6e", light: "#ffd9a8", dark: "#15181a", pale: "#a8a297" },
+    sky: { low: "#e8d5bc", high: "#5a7f99", sun: [1.22, 0.94, 0.64], lit: "#fbe6c8", dim: "#7f8890", cover: 0.34, haze: 1.5, mist: 0, through: 1.05, halo: "#ffd9a0", veils: true, dusk: [1, 0.66, 0.40], stars: [[0.34, 0.26, 0.20], [0.20, 0.32, 0.36], [1.2, 1.15, 1.05]] },
+    over: [["mars", 8, 22, null, undefined, "space/worlds/basalt/twin.webp"]],
+    soil: { dust: "#4a4a47", sand: "#6b6861", rust: "#6a4427", cliff: "#33363a", moss: "#4a4a47", olive: "#5a564c", leaf: "#4a4a47", beach: "#2a2d30", shoal: "#3f9c86", deep: "#0a3a3a" },
+    grows: null, tinge: [1.02, 0.98, 0.92], air: [0.56, 0.62, 0.62], ice: 0, paint: ["#25282b", "#4a4a47", "#6b6861", "#6a4427"], sea: [1.05, 1.30, 0.86],
+    surf: 6, stones: false, blades: null, woods: 0, bushes: 0,
     plants: [], beasts: [],
   })],
 ]);

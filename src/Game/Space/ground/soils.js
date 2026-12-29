@@ -13,6 +13,7 @@ import { REEF } from "../../../runtime/space/age/reefWorld.js";
 import { OURANTH_HOME } from "../../../runtime/space/age/ouranthHome.js";
 import { HURN_HOME } from "../../../runtime/space/age/hurnHome.js";
 import { ROSE } from "../../../runtime/space/age/roseWorld.js";
+import { BASALT } from "../../../runtime/space/age/basaltWorld.js";
 import { SPRINGS } from "../../../runtime/space/age/springsWorld.js";
 import { SULPHUR } from "../../../runtime/space/age/sulphurMoon.js";
 import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
@@ -55,6 +56,7 @@ const SOILS = Object.freeze({
   [MACHINE]: Object.freeze({ ...LIVING, ...themeOf(MACHINE).soil }),
   [HURN_HOME]: Object.freeze({ ...LIVING, ...themeOf(HURN_HOME).soil }),
   [ROSE]: Object.freeze({ ...LIVING, ...themeOf(ROSE).soil }),
+  [BASALT]: Object.freeze({ ...LIVING, ...themeOf(BASALT).soil }),
   [SPRINGS]: Object.freeze({ ...LIVING, ...themeOf(SPRINGS).soil }),
   [SWAMP]: Object.freeze({ ...LIVING, ...themeOf(SWAMP).soil }),
   [GLASS]: Object.freeze({ ...LIVING, ...themeOf(GLASS).soil }),

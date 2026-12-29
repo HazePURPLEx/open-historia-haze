@@ -1,8 +1,9 @@
 /*! Open Historia — ground that is like no other: what each of them puts into the ground's sums © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// For a world whose theme says so (runtime/space/age/worldThemes.js): brine.js, canyons.js, shell.js, sulphur.js. The ground is walk/groundLook.js as everywhere, and what is asked for here comes last of all in it. It may change `c`, the colour; `glow_`, light of its own; `rough_`, how rough it is; and `flat_`, how much of the grain's
-// leaning is left. `broad`: whether each point has its two numbers of height.js `patch` (as `vOwn`); `zero`: how high the place everything is counted from lies.
+// For a world whose theme says so (runtime/space/age/worldThemes.js): brine.js, canyons.js, columnLook.js, shell.js, sulphur.js. The ground is walk/groundLook.js as everywhere, and what is asked for here comes last of all in it. It may change `c`, the colour; `glow_`, light of its own; `rough_`, how rough it is; and `flat_`, how much of the grain's
+// leaning is left. `broad`: whether each point has its two numbers of height.js `patch` (as `vOwn`); `vertex`, `varying`: what else each point has; `zero`: how high the place everything is counted from lies.
 import { BRINE, BRINE_HEAD } from "./brine.js";
 import { STRATA } from "./canyons.js";
+import { STONE, STONE_HEAD, STONE_VERTEX } from "./columnLook.js";
 import { SHELL, SHELL_HEAD } from "./shell.js";
 import { SULPHUR, SULPHUR_HEAD } from "./sulphur.js";
 
@@ -11,12 +12,13 @@ export const ownGround = (theme) => {
   if (theme?.canyons) return { key: "layers", head: "", last: STRATA, broad: false, uniforms: { zero: { value: 0 } } };
   if (theme?.shell) return { key: "shell", head: SHELL_HEAD, last: SHELL, broad: true, uniforms: { zero: { value: 0 }, deepest: { value: theme.shell.deep } } };
   if (theme?.sulphur) return { key: "sulphur", head: SULPHUR_HEAD, last: SULPHUR, lean: "lean+=own_lean;", broad: true, uniforms: { zero: { value: 0 } } };
+  if (theme?.columns) return { key: "columns", head: STONE_HEAD, last: STONE, lean: "lean+=own_lean;", broad: true, vertex: STONE_VERTEX, varying: "varying vec4 vPillar;", uniforms: { zero: { value: 0 } } };
   if (theme?.brine) return { key: "brine", head: BRINE_HEAD, last: BRINE, lean: "lean+=own_lean;", broad: true, uniforms: { zero: { value: 0 } } };
   return null;
 };
 /** The lines of the ground that are changed for it: [what stands there, what comes in its place]. */
 export const ownLines = (own) => [
-  ["varying vec3 vAt,vOut,", `${own.broad ? "varying vec2 vOwn;" : ""}${Object.keys(own.uniforms).map((name) => `uniform float ${name};`).join("")}vec3 glow_=vec3(0.);float rough_=1.,flat_=1.;varying vec3 vAt,vOut,`],
+  ["varying vec3 vAt,vOut,", `${own.broad ? "varying vec2 vOwn;" : ""}${own.varying || ""}${Object.keys(own.uniforms).map((name) => `uniform float ${name};`).join("")}vec3 glow_=vec3(0.);float rough_=1.,flat_=1.;varying vec3 vAt,vOut,`],
   ["void main() {", `${own.head}\nvoid main() {`], ["diffuseColor.rgb=c;", `${own.last}diffuseColor.rgb=c;`], ["vec3 leans=(viewMatrix", `lean*=flat_;${own.lean || ""}vec3 leans=(viewMatrix`],
   ["#include <roughnessmap_fragment>", "float roughnessFactor=rough_;"], ["outgoingLight=seenFar(", "outgoingLight+=glow_;outgoingLight=seenFar("],
   // (Dust doesn't shine, not even against the Sun.)

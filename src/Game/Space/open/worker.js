@@ -9,5 +9,5 @@ const done = (work) => { let now; do now = work.next(); while (!now.done); retur
 self.onmessage = async ({ data }) => {
   if (data.world) { const { towns, ...world } = data.world; heights = groundOfWorld({ ...world, towns: towns.map((one) => done(townOn(one))) }); begun = heights.begin?.(); return; }
   if (heights.ready) { await begun; const { places, step } = pointsIn(data.name, heights.radius); await heights.ready(places, step); }
-  const piece = makePiece(heights, data.name), lent = [piece.position, piece.normal, piece.hue, piece.spot, piece.low, piece.dry, piece.patch]; if (piece.water) lent.push(piece.water.position, piece.water.over); self.postMessage(piece, lent.map((one) => one.buffer));
+  const piece = makePiece(heights, data.name), lent = [piece.position, piece.normal, piece.hue, piece.spot, piece.low, piece.dry, piece.patch]; if (piece.columns) lent.push(...Object.values(piece.columns)); if (piece.net) lent.push(piece.net); if (piece.water) lent.push(piece.water.position, piece.water.over); self.postMessage(piece, lent.map((one) => one.buffer));
 };
