@@ -4,7 +4,8 @@
 import * as THREE from "three";
 import { NOISE } from "../works/real/kit.js";
 import { lumpOf, STONE } from "../zoom/rocks.js";
-import { bridgeOf, createBehind, fallsBack } from "./behind.js";
+import { createBehind, fallsBack } from "./behind.js";
+import { createEyes, firstPerson } from "./firstPerson.js";
 import { bowOver, createArms } from "./arms.js";
 import { createBeside } from "./beside.js";
 import { createBlast, WHEN } from "./blast.js";
@@ -23,7 +24,6 @@ import { createRush } from "./trip.js";
 import { createStream } from "./system/stream.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), LENS = 52, DRAWN = 11, SHAPES = 5, ease = (rate, dt) => 1 - Math.exp(-rate * dt), TINT = { bolt: [1, 0.62, 0.22], slug: [0.45, 0.72, 1], missile: [1, 0.7, 0.4] };
-let firstPerson = false;
 const createRocks = (all) => {
   const material = new THREE.ShaderMaterial({ uniforms: all, vertexShader: "attribute float tone; varying vec3 q, n, p; varying float t; void main() { q = position; t = tone; n = normalize(mat3(instanceMatrix) * normal); vec4 w = instanceMatrix * vec4(position, 1.); p = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }",
     fragmentShader: `precision highp float; varying vec3 q, n, p; varying float t; uniform vec3 sun, eye, earth, below; ${NOISE} ${STONE} void main() { vec3 f = normalize(n), o = q * 4. + t * 50.; float far = length(fwidth(o)), fine = 1. - smoothstep(.12, .6, far), h = .5, g = .5; if (fine > .01) { h = mix(.5, cloudy(o, 6), fine); g = mix(.5, cloudy(o * 4.1, 4), fine); vec3 bump = vec3(cloudy(o + vec3(.18, 0., 0.), 5), cloudy(o + vec3(0., .18, 0.), 5), cloudy(o + vec3(0., 0., .18), 5)) - cloudy(o, 5); f = normalize(f - bump * 2.6 * fine); }
@@ -123,11 +123,8 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   };
   take(madeOf(first_)); far.add(rush.mesh, stream.mesh); scene.add(rocks.group, sparks.mesh, beam.mesh);
   let much = under ? 0.99 : 0, there = false, state = createFlight({ ship: first.key, row: first.row, ...begin }), ship = first.make(), width = 1, height = 1, ratio = 1, seconds = 0, round = 0.6; scene.add(ship.group);
-  // First person: he looks out from a place on his ship (`bridge`), which leans with it. `sits`: how far his eyes have come there from behind it, 0 to 1.
-  let sits = firstPerson ? 1 : 0; const seat = V(), sitting = new THREE.Quaternion(), stepIn = (dt) => {
-    sits = calm ? (firstPerson ? 1 : 0) : Math.max(0, Math.min(1, sits + (firstPerson ? dt : -dt) / 0.45)); if (!sits) return; const k = sits * sits * (3 - 2 * sits); ship.bridge ||= bridgeOf(ship.group, ship.long);
-    sitting.copy(state.turn); if (!calm) sitting.multiply(leant.setFromAxisAngle(V(0, 0, 1), state.bank)); seat.copy(ship.bridge).applyQuaternion(sitting).add(state.at); camera.position.lerp(seat, k); camera.quaternion.slerp(gazing.turned(sitting), k);
-  };
+  // First person (firstPerson.js). `sits`: how far his eyes have come from behind his ship to the place on it, 0 to 1.
+  let sits = 0; const eyes = createEyes({ calm }), stepIn = (dt) => { sits = eyes.step(dt, { eye: camera.position, turn: camera.quaternion, ship, at: state.at, way: state.turn, bank: state.bank, gazing }); };
   const leant = new THREE.Quaternion(), look = state.turn.clone(), gazing = createGazing(), behind = createBehind(), ray = new THREE.Raycaster(), spot = V(), down = V(), dice = Math.random;
   const spray = (at, many, quick, tint, { way = null, size = 0.07, lives = 0.6 } = {}) => { for (let n = 0; n < many; n += 1) { const v = V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(quick * (0.25 + dice())); if (way) v.add(way); sparks.add({ kind: 1, at: at.clone(), way: v, lives: lives * (0.4 + dice()), size, tint, streak: 0.06 }); } };
   const heard = {
@@ -205,7 +202,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     rise: ({ at, turn, way, eyes = turn, burn = 1, boost = false }) => { state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, at: at.toArray(), hits: state.hits }); state.turn.copy(turn); state.way.copy(way); state.burn = burn; state.boost = boost; look.copy(eyes); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9); ship.group.visible = true; ship.group.scale.setScalar(1); scene.add(ship.group); },
     // The world he is at is to be blown up: `next` is a blast (blast.js), which begins when it is told to; null puts all back as it was.
     /** Whether he looks out from his ship (first person) or at it from behind. It stays so for the next ship he takes. */
-    get within() { return firstPerson; }, set within(on) { firstPerson = Boolean(on); },
+    get within() { return firstPerson.on; }, set within(on) { firstPerson.on = Boolean(on); },
     set blast(next) { breakUp(next); }, get blast() { return blast; }, get eye() { return camera.position; }, get arms() { return arms?.all || []; },
     size: (w, h, dots) => { width = w; height = h; ratio = dots; renderer.setPixelRatio(dots); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
     choose: (craft) => { if (craft.key === state.ship) { state.row = craft.row; return; } ship.dispose(); ship = craft.make(); scene.add(ship.group); changeShip(state, craft.key, craft.row); },
