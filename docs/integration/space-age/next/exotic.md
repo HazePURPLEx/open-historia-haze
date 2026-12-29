@@ -55,7 +55,7 @@ Each keeps to one palette of its own, from space and on the ground. "Give every 
 - **The red world with blue seas: Alpha Centauri IV** (`RED_SEA` in `src/runtime/space/age/redSea.js`). Maps in `public/space/worlds/redsea/`, made by `scripts/space-age/redsea/bake.py`. Table mountains and sea stacks: `tables()` in `open/height.js`. Less ice than its cold would bring: `iced`. The side he sees first: `face` in `world/worldTypes.js`.
 - **The Silver Moon: the moon of Belebex V**, under the violet giant (`moon: "silver"` in `world/worldTypes.js`). Our Moon's own craters, turned round, upside down and dyed (`dyedMoon` in `world/worldMaps.js`). Its ground: `ground/soils.js`; its light is paler than its suns' (`PALE` in `walk/heavens.js`).
 - **Three giants:** the Thunder Orb is Barnard's Star V, the Violet Wraith is Wolf 359 V, the Blue Planet is Epsilon Indi b (`storm` in `world/worldTypes.js`). They wear the whirls all giants wear, in colours of their own (`thunder`, `wraith`, `azure` in `globes.js`). The lightning of the first two is `SPARKS` in `globes.js`, drawn by `sparks` in `world/windsGl.js` on the map and from a ship, and by `bolted` in `walk/heavensOn.js` over their moons. Their moons: `DYES` in `world/worldMaps.js`, `ground/soils.js`, `PALE` in `walk/heavens.js`.
-- **Not built:** the glass orb as a small glass world (#3b4bb8, #123a8c, #8a45d0).
+- **Not built:** the glass orb as a small glass world. What it is meant to be, and all that is left: [glass-world.md](glass-world.md).
 - A giant has no ground: one stands on its moon, with the giant filling half the sky.
 - The flat pictures are in the project files, `space-age/new-planets/`.
 
