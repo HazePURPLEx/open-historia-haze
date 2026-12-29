@@ -8,8 +8,8 @@ import { fleetShip, fleetShipsReady } from "../ships/fleetShips.js";
 
 // Each: how far out it goes round, how high over the station's middle, where it begins, how fast (under 0: the other way round), and how much its round is tipped.
 const ROUNDS = Object.freeze([[92, 34, 3.6, 2.2, 0.05], [128, -40, 5.4, -1.9, -0.07], [168, 62, 1.2, 1.7, 0.04]]);
-// (`AWAY`: how far off they keep whoever flies up to them, about 130 metres from the hull: their surface is a scan for now, and doesn't bear being stood beside.)
-const AWAY = 20, CLOSE = 420, BURN = 0.45, UP = new Vector3(0, 1, 0), ONE = new Vector3(1, 1, 1);
+// (`awayFrom`: how far off they keep whoever flies up to them: twice the ship's length and never less than 130 metres, for their surface is a scan for now and doesn't bear being stood beside.)
+const METRES = 6.4, awayFrom = (long) => Math.max(130 / METRES, long * 2), CLOSE = 420, BURN = 0.45, UP = new Vector3(0, 1, 0), ONE = new Vector3(1, 1, 1);
 
 /** `keys`: of ships/fleetShips.js, one for each round, over again where there are fewer. `group` stands where the station does and turns with it. */
 export const createGuard = (keys) => {
@@ -18,7 +18,7 @@ export const createGuard = (keys) => {
   const all = { sun: { value: new Vector3() }, eye: { value: new Vector3() }, earth: { value: new Vector3() }, below: { value: new Vector3() }, seconds: { value: 0 }, reach: { value: 1 }, flash: { value: Array.from({ length: FLASHES }, () => new Vector4()) }, flashTint: { value: Array.from({ length: FLASHES }, () => new Vector3()) }, near: { value: none }, nearAt: { value: new Matrix4().makeTranslation(9, 9, 9) } };
   let hulls = null, flames = null, gone = false, halves = new Map(); const m = new Matrix4(), spot = new Vector3(), look = new Matrix4(), ahead = new Vector3(), up = new Vector3(), back = new Quaternion();
   fleetShipsReady(each).then(() => {
-    if (gone || !each.every(fleetShip)) return; hulls = createHulls(Object.fromEntries(each.map((key) => [key, null])), () => ROUNDS.length, all); flames = createFlames(all, ROUNDS.length * 8); for (const key of each) { const { shape } = hulls.kinds.get(key); shape.computeBoundingBox(); halves.set(key, shape.boundingBox.getSize(new Vector3()).multiplyScalar(0.5).addScalar(AWAY)); } group.add(hulls.group, flames.mesh);
+    if (gone || !each.every(fleetShip)) return; hulls = createHulls(Object.fromEntries(each.map((key) => [key, null])), () => ROUNDS.length, all); flames = createFlames(all, ROUNDS.length * 8); for (const key of each) { const { shape } = hulls.kinds.get(key); shape.computeBoundingBox(); const size = shape.boundingBox.getSize(new Vector3()); halves.set(key, size.clone().multiplyScalar(0.5).addScalar(awayFrom(Math.max(size.x, size.y, size.z)))); } group.add(hulls.group, flames.mesh);
   }).catch((error) => console.warn("[races] their ships can't be drawn", error));
   return {
     // (What stands in the world's own places: the hulls work their light out there, so the group itself stays at 0.)

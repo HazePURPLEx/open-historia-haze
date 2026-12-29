@@ -7,7 +7,7 @@ import * as THREE from "three";
 import { designKey, LIGHTS } from "../../../runtime/space/age/design.js";
 import { designShip, hotOf, openOf, paintsOf } from "../fly/design.js";
 import { SHIP_METRES } from "../../../runtime/space/shipSizes.js";
-import { fleetPaint, fleetShip, fleetShipsReady, NAVY, PICTURED } from "./fleetShips.js";
+import { fleetPaint, fleetShip, fleetShipsReady, NAVY, PICTURED, PLATES } from "./fleetShips.js";
 
 const FILE = `${import.meta.env?.BASE_URL || "/"}space-age/ships.bin`, RAD = Math.PI / 180, DOWN = new THREE.Vector3(0, -1, 0);
 export const WAYS = 72, BURNS = 3, SIZES = Object.freeze([24, 40, 64, 104, 168, 272, 440, 640]);
@@ -29,8 +29,8 @@ export const readShips = (buffer) => {
 export const withNavy = async (told) => {
   await fleetShipsReady(Object.values(NAVY)); const ships = { ...told.ships };
   for (const kind of Object.keys(ships)) {
-    const one = fleetShip(NAVY[kind]); if (!one) continue; const { points, places, normals, own, uv, corners } = one.parts.near, turned = (list) => { const out = new Float32Array(points * 3); for (let n = 0; n < points; n += 1) out.set([-list[n * 3 + 2], -list[n * 3], list[n * 3 + 1]], n * 3); return out; };
-    ships[kind] = { size: SHIP_METRES[kind] / SHIP_METRES.cruiser, places: turned(places), normals: turned(normals), paints: Float32Array.from(own, (is, n) => (uv[n * 2] > 1.5 ? 1 : is === 5 ? 4 : 0)), corners, solid: corners.length, long: one.long, middle: 0, flames: one.engines.map(({ at: [x, y, z], r }) => [-z, -x, y, r, r * 6]) };
+    const one = fleetShip(NAVY[kind]); if (!one) continue; const { points, places, normals, own, uv, tone, stuff, corners } = one.parts.near, steel = (n) => (stuff ? tone[n * 3] < 0.25 : uv[n * 2] > 1.5), turned = (list) => { const out = new Float32Array(points * 3); for (let n = 0; n < points; n += 1) out.set([-list[n * 3 + 2], -list[n * 3], list[n * 3 + 1]], n * 3); return out; };
+    ships[kind] = { size: SHIP_METRES[kind] / SHIP_METRES.cruiser, places: turned(places), normals: turned(normals), paints: Float32Array.from(own, (is, n) => (stuff && is === 5 ? 4 : steel(n) ? 1 : is === 5 ? 4 : 0)), corners, solid: corners.length, long: one.long, middle: 0, flames: one.engines.map(({ at: [x, y, z], r }) => [-z, -x, y, r, r * 6]) };
   }
   return { ...told, ships };
 };
@@ -50,14 +50,15 @@ void main() {
 }`,
 });
 // The same light on a ship out of a file (fleetShips.js). `dyed`: his own colours on it, his main one and his second; without a design it has its own, and a band of dark blue.
-const FOUND_HULL = {
-  vertexShader: "attribute float own, rough; attribute vec3 tone; varying vec3 at, o, m, face, tone_; varying vec2 uv_; varying float own_, rough_; void main() { o = position; m = normal; uv_ = uv; own_ = own; rough_ = rough; tone_ = tone; at = mat3(modelMatrix) * position; face = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
-  fragmentShader: `precision highp float; varying vec3 at, o, m, face, tone_; varying vec2 uv_; varying float own_, rough_; uniform vec3 eye, lit, main_, second; uniform float dyed; ${PICTURED}
+const foundHull = (built) => ({
+  vertexShader: `${built ? "attribute vec4 stuff; varying vec4 stuff_;" : ""} attribute float own, rough; attribute vec3 tone; varying vec3 at, o, m, face, tone_; varying vec2 uv_; varying float own_, rough_; void main() { ${built ? "stuff_ = stuff;" : ""} o = position; m = normal; uv_ = uv; own_ = own; rough_ = rough; tone_ = tone; at = mat3(modelMatrix) * position; face = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
+  fragmentShader: `precision highp float; varying vec3 at, o, m, face, tone_; varying vec2 uv_; varying float own_, rough_; uniform vec3 eye, lit, main_, second; uniform float dyed; ${built ? `varying vec4 stuff_; ${PLATES}` : PICTURED}
 vec3 lamp(vec3 way, vec3 light, vec3 n, vec3 c, float rough, float metal) { float d = max(dot(n, way), 0.), g = 2. / max(rough * rough * rough, .004), s = pow(max(dot(n, normalize(way + eye)), 0.), g) * (g + 8.) * .02; return light * d * (c * (1. - .6 * metal) + mix(vec3(.05), c, metal) * min(s, 3.)); }
-void main() { vec3 c = tone_, n = normalize(face), f = n, own = vec3(0.); float rough = rough_, metal = .5; pictured(uv_, at, n, c, rough, metal, f, own); float much = dot(c, vec3(.33)); if (glowing <= 0.) c *= vec3(.8, .83, .88) * plating(o, m); c = mix(c, main_ * (.12 + 4.2 * much), dyed * .8); if (own_ > 4.5) c = mix(c, second * (.2 + 4. * much), .88 * smoothstep(.08, .15, much)); if (own_ > .5 && own_ < 1.5) own += windows(o, m) * 1.6;
+void main() { vec3 c = tone_, n = normalize(face), f = n, own = vec3(0.); float rough = rough_, metal = .5;
+  ${built ? "metal = stuff_.x; float much = dot(c, vec3(.33)); if (own_ > 4.5) c = second; else c = mix(c, main_ * (.12 + 1.3 * much), dyed * .85 * smoothstep(.25, .45, much) * (1. - metal)); vec3 k_ = plates(o * 2.4, m); c *= .62 * mix(1., k_.x, .6) * (1. - .7 * k_.y) * mix(.45, 1., stuff_.z); own += tone_ * tone_ * stuff_.y * 3. + (c + .02) * vec3(.10, .48, 1.) * stuff_.w * 2.;" : "pictured(uv_, at, n, c, rough, metal, f, own); float much = dot(c, vec3(.33)); if (glowing <= 0.) c *= vec3(.8, .83, .88) * plating(o, m); c = mix(c, main_ * (.12 + 4.2 * much), dyed * .8); if (own_ > 4.5) c = mix(c, second * (.2 + 4. * much), .88 * smoothstep(.08, .15, much)); if (own_ > .5 && own_ < 1.5) own += windows(o, m) * 1.6;"}
   vec3 sum = c * vec3(.10, .135, .19) + lamp(lit, vec3(1.9, 1.7, 1.42), f, c, rough, metal) + lamp(normalize(vec3(-lit.x * .7, .35, -.55)), vec3(.2, .42, .7), f, c, rough, metal) + lamp(vec3(0., 1., 0.), vec3(.1, .17, .26), f, c, rough, metal) + own;
   gl_FragColor = vec4(pow(clamp(sum, 0., 1.), vec3(1. / 2.2)), 1.); }`,
-};
+});
 const FLAME = {
   vertexShader: "varying vec3 face; varying float along; void main() { along = position.x; face = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
   fragmentShader: "precision highp float; varying vec3 face; varying float along; uniform vec3 eye, fire[3]; void main() { float edge = abs(dot(normalize(face), eye)), a = pow(1. - along, 1.3) * smoothstep(0., .75, edge); vec3 c = mix(fire[0], mix(fire[1], fire[2], smoothstep(.35, 1., along)), smoothstep(0., .4, along)); gl_FragColor = vec4(c * a, a * .55); }",
@@ -81,8 +82,8 @@ export const createShips = (file, { canvas = document.createElement("canvas"), m
   const fires = fire.clone(); fires.uniforms = { eye: { value: eye }, fire: { value: FIRE } }; own.push(fires);
   // One out of a file: its nose to -z as in flight, turned to x here.
   const foundOf = (kind, ship) => {
-    const part = ship.parts.near, shape = new THREE.BufferGeometry(), paint = fleetPaint(ship), group = new THREE.Group(), body = new THREE.Group(), flames = new THREE.Group(), hull_ = new THREE.ShaderMaterial({ ...FOUND_HULL, uniforms: { eye: { value: eye }, lit: { value: lit }, ...dye, ...paint.uniforms }, ...mix });
-    for (const [name, list, size] of [["position", part.places, 3], ["normal", part.normals, 3], ["own", part.own, 1], ["uv", part.uv, 2], ["tone", part.tone, 3], ["rough", part.rough, 1]]) shape.setAttribute(name, new THREE.BufferAttribute(list, size)); shape.setIndex(new THREE.BufferAttribute(part.corners, 1));
+    const part = ship.parts.near, shape = new THREE.BufferGeometry(), paint = fleetPaint(ship), group = new THREE.Group(), body = new THREE.Group(), flames = new THREE.Group(), hull_ = new THREE.ShaderMaterial({ ...foundHull(Boolean(ship.built)), uniforms: { eye: { value: eye }, lit: { value: lit }, ...dye, ...paint.uniforms }, ...mix });
+    for (const [name, list, size] of [["position", part.places, 3], ["normal", part.normals, 3], ["own", part.own, 1], ["uv", part.uv, 2], ["tone", part.tone, 3], ["rough", part.rough, 1], ...(ship.built ? [["stuff", part.stuff, 4]] : [])]) shape.setAttribute(name, new THREE.BufferAttribute(list, size)); shape.setIndex(new THREE.BufferAttribute(part.corners, 1));
     const mesh = new THREE.Mesh(shape, hull_); mesh.frustumCulled = false; body.add(mesh); body.rotation.y = -Math.PI / 2; group.add(body);
     for (const { at: [x, y, z], r } of ship.engines) { const l = r * 6, flame = new THREE.Mesh(cone, fires); flame.position.set(-z, y, x); flame.scale.set(-l, r, r); flame.userData.long = l; flame.frustumCulled = false; flame.renderOrder = 2; flames.add(flame); }
     group.add(flames); own.push(shape, hull_, paint); return { group, flames, long: ship.long, size: SHIP_METRES[kind] / SHIP_METRES.cruiser };

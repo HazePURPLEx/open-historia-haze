@@ -87,6 +87,21 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // The navy's large ships, built plate by plate (Game/Space/ships/fleetShips.js).
+  {
+    id: "2027-01-new-cruiser",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Your Cruisers, built anew",
+      items: [
+        "Your Cruisers look like the Orionis now: white armour with orange marks over dark metal, a tower with lit decks, docks at the sides and five great engines. Everything on them is really there, so they stay sharp from close by.",
+        "They carry white gun turrets that turn towards whatever they shoot at.",
+        "You see them on the maps, in the ship designer and in battles.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // The colours of the black holes (Game/Space/zoom/holeOn.js).
   {
     id: "2027-01-black-holes-in-colour",
