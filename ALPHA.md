@@ -128,7 +128,11 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 
 **The hold is lifted for reviewing pull requests and joining them into `try/editor`.** Don't push to `test-client` without the owner's word.
 
-**`try/editor` is `737a37053`.** It holds pull requests 21, 33, 35 to 40, 42 to 49 and 51, and with 40 also 15, 17, 20, 23 and 32. The full suite ran on `f33100f38` (18,123 tests, only the 26 known failures); since then only two documents changed. What the AI is sent is unchanged. Tried by hand: a saved game, placing the six new superweapons and the Scythe's film, the Editor's new clothes and horns in the lists. Not tried by hand: landing on the port and the launch site, the new home worlds, walking in the new cities. **Not in a Windows version yet.**
+**`try/editor` is `94874a0cc`** (29 December, 23:35). It holds pull requests 21, 33, 35 to 49, 51 to 56, 61 and 64, and with 40 also 15, 17, 20, 23 and 32. The full suite ran on `3507fec90` (18,133 tests, only the 26 known failures). After it came: the update notices put in order, the gems of a hairstyle kept inside a hood, and 64 (the freeze on zooming out), with 144 tests of the parts they touch. What the AI is sent was unchanged on `3507fec90`. Seen: the zoom from the Earth to the galaxy in a young game, the new hair in the Editor, London on the test page, the new superweapons. Not seen: landing on the port, the new home worlds, walking in the new cities. **Not in a Windows version yet: the owner sends it themselves.**
+
+**A freeze that is still there:** the ground of a planet as one flies to it (`src/Game/Space/fly/planet.js`) takes 56 seconds in Windows' own shader compiler. It is older than these pull requests. Smaller ones: about 7, 6 and 4 seconds, also on taking off.
+
+**A notice that has reached players is never added to.** Pages that came into `2027-01-glass-world` and two others after 0.0.37 went out were moved to `2027-01-cities-and-home-worlds`.
 
 **Closed pull requests:** those that GitHub doesn't call "merged" were closed because all of their work is in `try/editor`, not because it was turned down.
 
@@ -136,10 +140,8 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 | Number | What | State |
 |---|---|---|
 | 50 | People move like people | yes to all five moves; clashes with 21 in `move/rig.js` (heels, and rolling over the toes): merge the two and look at people walking in heels |
-| 53 (holds 41) | New hair: all 42 styles, and sixteen more | the board says the owner has said yes; join 53 alone, it brings both. Not tested by Alpha yet |
-| 52, 54, 56, 57, 59, 61 | London, great towers, Orsithe, the Ordin's world, salt lakes, Sorvane | for the next round, not looked at yet |
+| 57, 59 | The Ordin's home world, salt lakes | clash with `try/editor` in ten files each: merge the newest `try/editor` in first |
 | 3, 4, 60, 62 | Rover, water terraces, evening dress, riding leathers | drafts |
-| 55 | Halter swimsuit | not looked at yet |
 | 2 | CLAUDE.md | waits for the owner's pick |
 
 **Also not joined:** flying the other nine superweapons (`f62ed0509`) and taking control of a fleet at rest (`45b5dbbe9` on `claude/project-thread-7awtm1`): still to be checked, and the owner hasn't seen their lists. `980f03a33` on `claude/project-thread-licfe3` was a trial: don't use it.

@@ -6,7 +6,7 @@
 
 **Taking over Alpha's job (test, join, build, send)? Read [ALPHA.md](ALPHA.md).** Alpha in the owner's main project has it again since 29 Dec, 21:54.
 
-**29 Dec, 22:45: OUT is Windows 0.0.37. Seventeen pull requests are joined in `try/editor` (`737a37053`): fetch it before you go on. Nobody pushes to `test-client` without the owner's word. What is open: [ALPHA.md](ALPHA.md), section 11.**
+**29 Dec, 23:35: OUT is Windows 0.0.37. `try/editor` is `94874a0cc`, with twenty-five more pull requests than 0.0.37: fetch it before you go on. Nobody pushes to `test-client` without the owner's word. What is open: [ALPHA.md](ALPHA.md), section 11.**
 
 **29 Dec, 11:25, the owner's decision: `try/editor` can move by itself.** The Claude on the owner's separate account who brings humanoid heads into the Editor pushes finished heads, their files and lines in the lists, ready-made people and Editor assets straight into `try/editor`. Nobody takes those commits out or waits for Alpha to join them. Its changes to the game's own code still come as a pull request, and Alpha joins those. Everybody else: nothing changes, Alpha joins your work. So fetch `try/editor` before you branch, before each join and before a Windows version is built.
 
