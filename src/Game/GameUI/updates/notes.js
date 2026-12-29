@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/worlds/clothes.md: clothes made from found models. The next sets get their lines here until this one has reached players.
+  {
+    id: "2026-12-new-editor-clothes",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "New clothes in the Editor",
+      items: [
+        "A red top off the shoulder, with black thorns, laces at the side and wide flared sleeves. It is for women, in the Editor under Clothes.",
+        "Dark flared jeans with red panels and worn patches, with a belt and a chain of their own.",
+        "Both come in their own colours. Only you put them on somebody: people the game dresses by itself never wear them.",
+      ],
+    }],
+  },
   // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.30 get their line here until this one has reached players.
   {
     id: "2026-12-more-new-faces",
