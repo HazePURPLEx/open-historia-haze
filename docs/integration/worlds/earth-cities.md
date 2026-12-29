@@ -61,3 +61,12 @@ It was made smaller (`TO-WORLDS.md` of the Main team). In this order: 1. his own
 
 ## Looking at it
 `node scripts/space-age/land-test/build.mjs <folder>`, then `node scripts/space-age/streets-test/shoot.mjs` (its head says how).
+
+## Every city from above (branch `worlds/earth-skylines`, on top of `worlds/london`; not finished, waits for a yes to its look)
+- Which places are cities: `where.js` `citiesBy(lights)`, by the map of the Earth's lights at night. `heights.hasTown(i, j)` says it of a piece of the map, `heights.hasStreets(i, j)` only of London.
+- Houses of the map up to about six kilometres round him (the far tier London already had); beyond them and from higher up `carpet.js` draws blocks, streets, roofs and parks on the ground.
+- `lands.js`: what towns are built of in each part of the Earth. `lights.js`: street lamps, cars and the red lights on high towers.
+- `look.js`: windows from far off are averaged, so they don't flicker. `lying.js`: a harbour's water stands at the sea. `relief.js` `evened`: single wrong points of the height map are taken out (Tokyo, Cairo).
+- Looked at in the test page only: New York by day and night, Paris, Tokyo and Cairo by day.
+- Still to do: no landing in those cities (its words need a yes first), the function that says whether a spot is built up for the main team, London looked at again, tests, the notice, the built game.
+- Known: hanging bridges have no cables; the far river is a little brown after dark; a black line lies along the horizon by night.
