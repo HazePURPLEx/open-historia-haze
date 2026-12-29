@@ -46,6 +46,11 @@ It is built the way the Hurn themselves look: black lava with fire in its cracks
 ## Not checked
 Speed on a real graphics card; the city in the built game; people walking about in it.
 
+## Mends of 29 December, evening (branch `worlds/hurn-mends`)
+- **Windows in the red rock.** Each point of the picture used to decide for itself whether a window was there, so a turn of the wall cut them in two. `plan.js` `PANES` now lists every window beforehand, only where the rock is dressed and straight over its whole width; `look.js` reads them from a small table (`panes`). `plan.test.js` checks that each is whole.
+- **The Great Hold's hall.** The inner rolls of the gate and the tunnel behind them are of cut stone (`parts.js` `jambs`; kind 202 with luck from 1 up: blocks in courses, u and v in metres), the walls are half-sunk columns, `hallAt` in `look.js` takes glow and dust out in there, and the light before the gate stands 16 m further out.
+- **The furnaces in the station's street.** `ironStreet.js` `gate` with `open`: leaves of lapped plates, a stoke hole with teeth, and coals behind (fire with luck above .9).
+
 ## Next
 1. The main team opens it in the game.
 2. Joined to the wild canyon of `worlds/home-worlds`: the ground to the south ends at an unseen line at z 360.
