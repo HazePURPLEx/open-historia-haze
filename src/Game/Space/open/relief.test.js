@@ -2,6 +2,7 @@
 // Run: node --test src/Game/Space/open/relief.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
+import { createCrew } from "./crew.js";
 import { createReal, woodsAt } from "./real.js";
 import { createRelief, sheetFor, watered } from "./relief.js";
 import { makePiece, pointsIn } from "./tiles.js";
@@ -30,4 +31,10 @@ test("a piece of it is made like one of any other world, its points where he wal
 });
 test("firs stand where it is cool and no tree where it is too cold for any", () => {
   const at_ = woodsAt; assert.deepEqual(at_(0, 100), { trees: 1, firs: 0 }); assert.equal(at_(28.5, 3).firs, 0); assert.ok(at_(38, 1300).firs > 0.4); assert.ok(at_(62, 200).firs > 0.9 && at_(62, 200).trees > 0.9 && at_(52, 50).firs < 0.2); assert.ok(at_(46, 2700).trees < 0.2); assert.equal(at_(80, 0).trees, 0);
+});
+
+test("a piece that is finished and not yet taken is not made again", () => {
+  const told = [], made = { postMessage: (what) => told.push(what), terminate() {} }, crew = createCrew({ world: { maps: { heights: {}, rivers: {}, base: {} } }, start: () => made, many: 1 }), ends = (name) => made.onmessage({ data: { name } }), names = () => told.slice(1).map((one) => one.name);
+  crew.ask(["a", "b"]); crew.ask(["a", "b"]); ends("a"); crew.ask(["a", "b"]); ends("b"); crew.ask(["a", "b"]); assert.deepEqual(names(), ["a", "b"]);
+  assert.equal(crew.take().name, "a"); assert.equal(crew.take().name, "b"); assert.equal(crew.take(), undefined); crew.ask(["a"]); assert.deepEqual(names(), ["a", "b", "a"]);
 });
