@@ -33,7 +33,7 @@ export const POWER_ROWS = Object.freeze({
     parts: [{ id: "green", regions: 4 }] }),
   ordin: power({ name: "The Ordin", in: "the Ordin", way: "own", warns: 20, begins: false, keeps: 12, most: 8, without: ["people"], good: { people: 0, building: 1.5, ships: 1.7 }, starts: { hurn: 45, liss: 50, kessari: 50, green: 50, thrum: 10 },
     parts: [{ id: "ordin", regions: 8 }] }),
-  thrum: power({ name: "The Thrum", in: "the Thrum", way: "own", warns: 0, begins: false, keeps: 22, most: 4, alone: true, front: "ordin", good: { people: 1.4, building: 1.4, ships: 1.4 }, starts: { ordin: 5, hurn: 5, liss: 5, kessari: 5, green: 5 },
+  thrum: power({ name: "The Thrum", in: "the Thrum", way: "own", warns: 0, begins: false, keeps: 22, most: 4, alone: true, front: "ordin", good: { people: 1.4, building: 1.4, ships: 1.7 }, starts: { ordin: 5, hurn: 5, liss: 5, kessari: 5, green: 5 },
     parts: [{ id: "thrum", regions: 4 }] }),
 });
 export const POWER_IDS = Object.freeze(Object.keys(POWER_ROWS));
