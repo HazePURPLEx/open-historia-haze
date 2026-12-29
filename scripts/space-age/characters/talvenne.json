@@ -539,7 +539,11 @@
     ]
    }
   ],
-  "collar": -0.055
+  "collar": -0.055,
+  "lids": [
+   0.0095,
+   0.009
+  ]
  },
  "warm": true,
  "calm": true,

@@ -147,6 +147,7 @@ def piece(name, P, N, UV, F, W, material, moved=None):
 material = lambda name, **k: (G.j["materials"].append(dict(name=name, doubleSided=True, **k)), len(G.j["materials"]) - 1)[1]
 def normals(P, F): q = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); N = np.zeros_like(P); [np.add.at(N, F[:, k], q) for k in range(3)]; return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
 rest = normals(V, T); M = {k: f[f"move/{k}"] for k in KEYS}; M |= {"n/" + k: (normals(V + M[k], T) - rest) * (np.linalg.norm(M[k], axis=1) > 1e-5)[:, None] for k in KEYS}; faces = []
+if it["face"].get("lids"): k = np.flatnonzero((L["skin/part"] == "bust") & (L["skin/index"] < n0)); i_ = L["skin/index"][k]; k = k[f["band"][i_, 0] > 0]; i_ = L["skin/index"][k]; L["skin/P"], L["skin/N"] = L["skin/P"].copy(), L["skin/N"].copy(); L["skin/P"][k] = V[i_]; L["skin/N"][k] = rest[i_]   # (lids that face.py has laid smooth)
 pics = dressed(folder, L, f, it)
 for q in ("skin", "hair", "wear"):   # (the thinnest triangles got no place in the picture: they take the colour of the point next to them)
     F_, U_, P_ = L[f"{q}/F"], L[f"{q}/UV"].copy(), L[f"{q}/P"]; lost = U_[F_].max((1, 2)) < 1e-3; good = np.unique(F_[~lost]); L[f"{q}/UV"] = U_
