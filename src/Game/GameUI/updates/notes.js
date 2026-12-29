@@ -65,6 +65,8 @@ const NEW_UPDATES = [
         "Land there and walk through canyons of blue ice, between walls pushed up where two plates meet.",
         "Blades of clear blue ice stand on the plates, some of them as tall as a house.",
         "By night light shines up through the ice of the cracks.",
+        "Rimehorns graze there, great beasts with a ridge of ice on their backs. A pack of hoarwolves goes round each herd, and when it closes in the herd stands together, horns outward.",
+        "Now and then a rift spider sits beside a crack, waiting. None of them wants anything from you, and all three stand in the book of life.",
       ],
     }],
   },
