@@ -1,11 +1,11 @@
 """Takes some of the loose pieces out of a model of many: python3 pick.py <file.glb> <out.glb> [piece ...]
-A piece is a point in it (x,y,z, in the model's own units) that lies nearest to its middle; `large` is the large crate of the cargo set, which lies on a lamp and touches it. For light.py, which gives those few a picture to themselves. Needs numpy and scipy."""
+A piece is a point in it (x,y,z, in the model's own units) that lies nearest to its middle. For light.py, which gives those few a picture to themselves. Needs numpy and scipy."""
 import json, struct, sys
 import numpy as np
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 
-src, out, wanted = sys.argv[1], sys.argv[2], [np.array([float(v) for v in (one if one != "large" else "-0.133,-0.002,-0.664").split(",")]) for one in sys.argv[3:]]
+src, out, wanted = sys.argv[1], sys.argv[2], [np.array([float(v) for v in one.split(",")]) for one in sys.argv[3:]]
 raw = open(src, "rb").read(); n = struct.unpack("<I", raw[12:16])[0]; doc = json.loads(raw[20:20 + n]); blob = raw[28 + n:]
 def view(k): v = doc["bufferViews"][k]; return blob[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]]
 def accessor(k, w, kind): a = doc["accessors"][k]; return np.frombuffer(view(a["bufferView"]), kind, a["count"] * w, a.get("byteOffset", 0)).reshape(-1, w)
@@ -19,7 +19,6 @@ own = [large[np.argmin(np.linalg.norm(mid[large] - w, axis=1))] for w in wanted]
 keep = np.zeros(len(size), bool)
 for k in own: keep |= ((mid > low[k] - 0.004) & (mid < high[k] + 0.004)).all(1) & (size <= size[k])
 T = I[keep[group[I[:, 0]]]]
-if "large" in sys.argv: x, y, z = P[T].mean(1).T; lamp = group[T[:, 0]] == own[sys.argv[3:].index("large")]; T = T[~lamp | ((z < -0.62) & ((y > 0.047) | ((y > 0.026) & (np.hypot(x + 0.184, z + 0.566) > 0.115))))]
 used, new = np.unique(T, return_inverse=True); T = new.reshape(-1, 3); images = [view(i["bufferView"]) for i in doc["images"]]
 views, body = [], b""
 for one in [T.astype("<u4").tobytes(), P[used].tobytes(), UV[used].tobytes(), N[used].tobytes(), *images]: views.append({"buffer": 0, "byteOffset": len(body), "byteLength": len(one)}); body += one + b"\0" * (-len(one) % 4)

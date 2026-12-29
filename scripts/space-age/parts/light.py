@@ -29,7 +29,7 @@ def cargo(im, X, three):
     one = np.unique(np.round(V2 * 2e4).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1); J = one[F2]; bits = connected_components(coo_matrix((np.ones(len(J) * 2), (np.r_[J[:, 0], J[:, 0]], np.r_[J[:, 1], J[:, 2]])), (one.max() + 1,) * 2), directed=False)[1][one]
     mids = np.array([[(V2[bits == k, d].min() + V2[bits == k, d].max()) / 2 for d in (0, 2)] for k in range(bits.max() + 1)]); of = bits[three[:, 0]]; is_ = lambda x, z, far=0.03: np.isin(of, np.flatnonzero(np.linalg.norm(mids - np.array([x, z]), axis=1) < far))
     c = im.astype(np.float64); step = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))[:, None]; low, high = c.min(1), c.max(1); lum = c @ np.array([0.3, 0.6, 0.1]); warm = step(0.38, 0.6, (high - low) / np.maximum(high, 1)) * (c[:, 0] >= high - 1)[:, None] * step(50, 90, high)
-    coat = np.tile(WHITE, (len(c), 1)); coat[is_(-0.667, -0.568, 0.1)] = GREY; coat[is_(-0.1, -0.7, 0.2) & (X[:, 1] > 0.146) & (X[:, 1] < 0.158)] = [255, 138, 58]
+    coat = np.tile(WHITE, (len(c), 1)); coat[is_(-0.667, -0.568, 0.1)] = GREY
     for (px, pz), share in (((-0.648, -0.769), 0.3), ((0.754, -0.777), 0.24), ((-0.11, -0.123), 0.36), ((0.283, -0.588), 0.2)):
         its = is_(px, pz, 0.02)
         if its.any(): y = X[:, 1]; foot = y[its].min(); coat[its & (y < foot + (y[its].max() - foot) * share)] = SLATE
