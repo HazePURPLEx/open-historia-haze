@@ -118,6 +118,15 @@ const NEW_UPDATES = [
         "Land on the floor between the walls or up on the plain, and walk from one into the other.",
         "The sky is the colour of dust, and dust blows past you along the ground.",
         "Thornbushes as dark as iron grow there.",
+        "From your ship you see its dark towns along the edges of the canyons, and at night their lights.",
+      ],
+    }, {
+      title: "Stand on the shell of the Ouranth",
+      items: [
+        "The home of the Ouranth is a shell round a dim star that nobody finished. Once you have met them you can land on it.",
+        "You stand on dark metal plates as large as villages. The light of the star comes up through the gaps between them.",
+        "Where the work stopped you can fly down between the girders and set down on the deck below.",
+        "Ribs seven hundred metres high stand there in rows. Some meet as arches, most were never finished.",
       ],
     }, {
       title: "The glass world",
@@ -147,6 +156,12 @@ const NEW_UPDATES = [
         "Set down by night on a world with air and the stars really light the land round you now. An earlier update promised that, and it didn't work.",
       ],
       button: "To the stars",
+    }, {
+      title: "Mended on other worlds",
+      items: [
+        "On the swamp, the lava world and the frozen world a wall of earth and a hole went along with you outside a town, wherever the ground sloped. They are gone.",
+        "The thin high clouds over Mars no longer end in straight edges when you look down from your ship.",
+      ],
     }],
   },
   // The fighter that flies with the fleets (scripts/space-age/ship-looks/fighter.py). The small things of the version after 0.0.32 get their banners here until it has reached players.
@@ -160,6 +175,7 @@ const NEW_UPDATES = [
         "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
         "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
         "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
+        "Fly round a world and the fleets you have there look just as they do on the map and in a battle.",
         "Size, speed and guns are as before.",
       ],
     }, {
@@ -182,12 +198,33 @@ const NEW_UPDATES = [
         "Walk past a window and the room turns with you. By day the light falls in from the street, and in the evening the lamps are on.",
       ],
     }, {
+      title: "A throne, a crown and a jump drive",
+      items: [
+        "The hall of your government has a throne now: carved lions, dark wood and gold, on black marble at the head of the stairs.",
+        "Before it, under glass on a red cushion, lies a crown with golden eagles. You see both through the doors.",
+        "In the engine room of the Anvil stands a jump drive: a great core in its rings, taller than you. Climb aboard and walk round it.",
+      ],
+    }, {
+      title: "Ground that people have walked on",
+      items: [
+        "The first camp, the mine and building sites stand on real ground: sand, gravel and small stones, trodden hard where people walk.",
+        "Look down and you find the prints of boots and the tracks of tyres, and gear that people have put down, such as a drum of cable.",
+        "There are new barriers and a new radio mast, sharp however close you come.",
+      ],
+    }, {
       title: "People walk like people",
       items: [
         "People in the cities, harbours and ships of space walk naturally now: the leg they stand on straightens, the heel comes down first, and the arms swing by their sides.",
         "They run like runners: a straight push from the back leg, the heels coming up behind, the arms bent and close to the body.",
         "Heavy people hold their hands clear of their hips, and when somebody stands about, their arms hang loose.",
         "Nobody loses their feet any more: wide trousers follow each leg, there is a leg under a long dress when somebody runs, and people stand on the raised paving by the towers, not in it.",
+      ],
+    }, {
+      title: "Cards and pages out of each other's way",
+      items: [
+        "Science, New on Earth has more room for its thirty names.",
+        "A card in space steps aside when a page like Science lies over it, and is back when you shut the page or move it away.",
+        "Closed the card beside the Earth or a planet? Press Space and it is back.",
       ],
     }],
   },
