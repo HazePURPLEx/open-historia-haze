@@ -1,10 +1,11 @@
 /*! Open Historia — the streets, houses and domes of a city, close enough to walk in © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // plan.js says what stands where; this builds it. One net of points for each plot and one for the streets. Nothing is by chance (`hash`), so the same city is
-// built the same way every time. Gives { parts, frames, glass, trees, lawns, lights, shops }.
+// built the same way every time. Gives { parts, frames, glass, trees, lawns, lights, shops, seats }.
 import { BufferAttribute, BufferGeometry, IcosahedronGeometry } from "three";
 import { hash } from "../ground/land.js";
 import { glassTower } from "./glassTower.js";
 import { ACROSS, DOME, DOME_HIGH, FLOOR, GROUND_FLOOR, hexagon, plotMiddle } from "./plan.js";
+import { OUT } from "./seatInside.js";
 import { builder, circle, KIND, rounded } from "./shapes.js";
 import { shopAt } from "./shopSpots.js";
 import { balcony, estateYard, gardenMiddle, hall, roofThings, shopFloor, tower } from "./towers.js";
@@ -128,17 +129,17 @@ export const doorShape = () => {
 export const buildCity = (city) => { const work = makeCity(city); let now; do now = work.next(); while (!now.done); return now.value; };
 /** The same, a plot at a time. */
 export const makeCity = function* (city) {
-  const { shape, trees, lamps } = streets(city), parts = [{ at: -1, x: 0, z: 0, shape }], lights = [], lawns = [], shops = [], ways = passages(city); if (ways.many) parts.push({ at: -2, x: 0, z: 0, shape: ways.done() });
+  const { shape, trees, lamps } = streets(city), parts = [{ at: -1, x: 0, z: 0, shape }], lights = [], lawns = [], shops = [], seats = [], ways = passages(city); if (ways.many) parts.push({ at: -2, x: 0, z: 0, shape: ways.done() });
   for (const { at, what } of city.plots) {
     const b = builder(), mid = plotMiddle(at), [kind, hex] = (at === city.night && [paving, "#6b6765"]) || FLOORS[what] || [road, "#94897b"]; b.flat(hexagon(at, 0.904), 0.004, kind, hex);
     if (what === "homes") {
       const own = city.homes.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS * 0.75), office = city.offices.find((one) => one.at === at), clear = (x, z, r) => own.every((one) => Math.abs(one.x - x) > one.w + r || Math.abs(one.z - z) > one.d + r) && !(office && Math.abs(x - office.x) < 26 + r && Math.abs(z - office.z) < 13.2 + r); if (office) glassTower(b, office, trees);
-      for (const one of own) { const h = { ...one, shop: shopAt(one, mid) }; if (h.shop) shops.push(h.shop); if (h.tower) tower(b, h, trees); else if (h.kind === "hall") hall(b, h, trees); else low(b, h, () => Math.hypot(h.x - mid.x, h.z - mid.z) < 30, trees); }
+      for (const one of own) { const h = { ...one, shop: shopAt(one, mid) }; if (h.shop) shops.push(h.shop); if (h.kind === "seat") seats.push({ x: h.x, z: h.z + (h.look ? OUT : -OUT), turn: h.look ? 0 : Math.PI }); if (h.tower) tower(b, h, trees); else if (h.kind === "hall") hall(b, h, trees); else low(b, h, () => Math.hypot(h.x - mid.x, h.z - mid.z) < 30, trees); }
       const free = at === city.garden ? 24 : 0; if (free) gardenMiddle(b, mid, at, own, trees);
       if (city.estates.includes(at)) estateYard(b, mid, at, trees); else { const seat = own.find((one) => one.kind === "seat"), square = (x, z, r) => seat && Math.abs(x - seat.x) < 13 + r && Math.abs(z - (seat.z + office.z) / 2) < Math.abs(seat.z - office.z) / 2 + r; yardOf(b, mid, at, free ? 1 : 0, (x, z, r) => Math.hypot(x - mid.x, z - mid.z) > free + (free && r) && !square(x, z, r) && clear(x, z, r), trees); } // (The square before the seat of the government stays open.)
     } else BUILD[what]?.(b, mid, at, lights);
     if (what === "park") { lawns.push(mid); for (let n = 0; n < 70; n += 1) { const a = hash(n, at, 21) * 6.283, r = Math.sqrt(hash(n, at, 22)) * 53, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (Math.hypot(x - mid.x - 14, z - mid.z + 7) > 30 && !trees.some((one) => Math.hypot(one.x - x, one.z - z) < 5)) trees.push({ x, y: 0, z, r: 1.8 + 3 * hash(n, at, 23), kind: Math.floor(5 * hash(Math.round(x / 19), Math.round(z / 19), 80)) }); } }
     parts.push({ at, ...mid, shape: b.done() }); yield;
   }
-  return { parts, trees, lawns, lamps, lights, shops };
+  return { parts, trees, lawns, lamps, lights, shops, seats };
 };

@@ -7,6 +7,7 @@ import { FLOOR, GROUND_FLOOR } from "./plan.js";
 import { circle, KIND, rounded } from "./shapes.js";
 import { ROOM } from "./shopRoom.js";
 import { roundShop } from "./shopSpots.js";
+import { DOORWAY, WINDOW } from "./seatInside.js";
 
 const { printed, panel, metal, glass, wall, paving, grass, lamp, shop, solar, paint, blue } = KIND;
 const WHITE = "#d9d7d1", PALE = ["#dcd8cf", "#cfc8ba", "#e2ded6", "#c9cdcf"], DARK = "#3a4046", STEEL = "#8d9499", GOLD = "#b98a45", LEAFY = "#55762c", FLAT = "#a9a59d";
@@ -178,13 +179,14 @@ const KINDS = {
       // (The pillars either side of the middle, with masts.)
       box(e * 8.9, 4.6, 2, 2.9, 0, 1.2, panel, dark); box(e * 8.9, 4.6, 1.8, 2.7, 1.2, 3.4, panel, white, { r: 0.3 }); box(e * 8.9, 3.6, 1.3, 2.3, 3.4, 14.6, panel, white, { r: 0.3 }); box(e * 8.9, 5.92, 0.5, 0.06, 4.4, 13.6, paint, dark); box(e * 8.9, 5.98, 0.16, 0.06, 9.4, 13.2, lamp, glow); box(e * 8.9, -3.4, 1.4, 4.4, 9, 13.4, panel, white, { r: 0.4 }); for (const [l, s, k] of [[0, 3.4, 8.5], [0.7, 2.4, 5.5], [-0.6, 2.2, 4]]) b.bar(p(e * 8.9 + l, 14.6, s), p(e * 8.9 + l, 14.6 + k, s), 0.16, metal, dark, { r2: 0.05 });
     }
-    const middle = (k = 0) => to([[7.9 + k, 4.6 + k], [5.6 + k, 6.9 + k], [-5.6 - k, 6.9 + k], [-7.9 - k, 4.6 + k], [-7.9 - k, -7.6 - k], [7.9 + k, -7.6 - k]]); b.block(middle(0.3), 0, 0.8, panel, dark).walls(middle(), 0.8, 14.8, panel, white).block(middle(0.35), 14.6, 15.3, panel, white, { under: true, lid: "#c9ccce" });
-    // (The window of six corners: glass below and above a white band, in a frame, with a line of light.)
-    const S = 6.98, pane = (y0, a0, y1, a1) => b.quad([p(-a0, y0, S), p(a0, y0, S), p(a1, y1, S), p(-a1, y1, S)], blue, ink); pane(6.9, 4.3, 9.4, 5.5); pane(10.1, 5.5, 13.9, 3.9);
+    const middle = (k = 0) => to([[7.9 + k, 4.6 + k], [5.6 + k, 6.9 + k], [-5.6 - k, 6.9 + k], [-7.9 - k, 4.6 + k], [-7.9 - k, -7.6 - k], [7.9 + k, -7.6 - k]]); b.block(middle(0.3), 0, 0.8, panel, dark).block(middle(0.35), 14.6, 15.3, panel, white, { under: true, lid: "#c9ccce" });
+    // (Its front is left open for the doors and the great window: seatInside.js has the doors, the glass and the rooms behind.)
+    const S = 6.98, F = 6.9, D = DOORWAY.half, [[y0, a0], [y1, a1], [y2, a2]] = WINDOW, face = (l0, y0_, l1, y1_, l2, y2_, l3, y3_) => b.quad([p(l0, y0_, F), p(l1, y1_, F), p(l2, y2_, F), p(l3, y3_, F)], panel, white); b.walls(to([[-5.6, F], [-7.9, 4.6], [-7.9, -7.6], [7.9, -7.6], [7.9, 4.6], [5.6, F]]), 0.8, 14.8, panel, white, { open: true, whole: middle() });
+    face(-5.6, 0.8, -D, 0.8, -D, DOORWAY.high, -5.6, DOORWAY.high); face(D, 0.8, 5.6, 0.8, 5.6, DOORWAY.high, D, DOORWAY.high); face(-5.6, DOORWAY.high, 5.6, DOORWAY.high, 5.6, y0, -5.6, y0); face(-5.6, y2, 5.6, y2, 5.6, 14.8, -5.6, 14.8); face(-5.6, y0, -a0, y0, -a1, y1, -5.6, y1); face(-5.6, y1, -a1, y1, -a2, y2, -5.6, y2); face(a0, y0, 5.6, y0, 5.6, y1, a1, y1); face(a1, y1, 5.6, y1, 5.6, y2, a2, y2);
     for (const [q, r, kind, hex, out] of [[0.34, 0, panel, white, 0.05], [0.1, 0.42, lamp, glow, 0.2]]) for (const e of [-1, 1]) for (const [y0, a0, y1, a1] of [[6.9, 4.3, 9.75, 5.6], [9.75, 5.6, 13.9, 3.9]]) b.bar(p(e * (a0 + r), y0, S + out), p(e * (a1 + r), y1, S + out), q, kind, hex, { sides: 6 }); for (const [y, a] of [[6.9, 4.4], [9.75, 5.6], [13.9, 4]]) b.bar(p(-a, y, S + 0.05), p(a, y, S + 0.05), 0.36, panel, white); for (const l of [-2.6, 0, 2.6]) b.bar(p(l, 6.9, S + 0.02), p(l * 0.9, 13.9, S + 0.02), 0.08, metal, dark, { sides: 4 });
     // (The gate with its two doors, and the steps up to it.)
-    for (const e of [-1, 1]) { box(e * 3.5, 8, 0.95, 1.5, 0, 5.4, panel, white, { r: 0.25 }); box(e * 3.5, 9.52, 0.18, 0.05, 1.6, 4.4, lamp, glow); box(e * 1.24, 7.3, 1.2, 0.16, 0.62, 4.7, panel, "#b9bfc2", { r: 0.1 }); box(e * 1.24, 7.47, 0.75, 0.03, 1.5, 3.9, metal, "#8d9499"); box(e * 0.16, 7.5, 0.05, 0.05, 0.7, 4.6, paint, dark); box(e * 3.45, 10.1, 0.5, 0.9, 0, 1, panel, white); box(e * 2.9, 10.2, 0.05, 1, 0.3, 0.42, lamp, glow); }
-    box(0, 8, 4.45, 1.5, 4.7, 6.3, panel, white, { r: 0.3 }); box(0, 9.52, 2, 0.05, 5.4, 5.62, lamp, glow); box(0, 9.3, 2.5, 0.05, 4.62, 4.7, lamp, "#f2fbff"); box(0, 8.2, 2.5, 1.5, 0, 0.6, printed, "#6d7478"); for (let n = 0; n < 3; n += 1) box(0, 9.9 + n * 0.45, 2.8, 0.45, 0, 0.45 - n * 0.15, printed, "#767d81");
+    for (const e of [-1, 1]) { box(e * 3.5, 8, 0.95, 1.5, 0, 5.4, panel, white, { r: 0.25 }); box(e * 3.5, 9.52, 0.18, 0.05, 1.6, 4.4, lamp, glow); box(e * 3.45, 10.1, 0.5, 0.9, 0, 1, panel, white); box(e * 2.9, 10.2, 0.05, 1, 0.3, 0.42, lamp, glow); }
+    box(0, 8, 4.45, 1.5, 4.7, 6.3, panel, white, { r: 0.3 }); box(0, 9.3, 2.5, 0.05, 4.62, 4.7, lamp, "#f2fbff"); box(0, 8.3, 2.55, 1.5, 0, 0.8, panel, "#6d7478"); for (let n = 0; n < 4; n += 1) box(0, 9.7 + n * 0.36, 2.8, 0.45, 0, 0.64 - n * 0.16, panel, "#7d8488");
     const [cx, , cz] = p(0, 0, -0.8), ring = { sides: 24 }; b.lathe(cx, cz, [[15.3, 7], [16.8, 6.6], [17.2, 5.9]], panel, white, ring).lathe(cx, cz, [[17.2, 5.7], [19.4, 6.6]], blue, ink, ring).lathe(cx, cz, [[19.3, 6.4], [19.4, 7.2], [20.1, 7.3], [21.6, 5.9], [21.7, 3.6]], panel, white, ring).lathe(cx, cz, [[21.7, 3.5], [22.4, 3.5]], paint, dark, ring).lathe(cx, cz, [[22.4, 3.7], [22.9, 3.6], [23.2, 2.6], [23.25, 0.01]], panel, white, ring).walls(circle(cx, cz, 7.32, 24), 19.9, 20.02, lamp, glow);
   },
   // Of the gardens: round, wide at its foot and narrow above it, white ribs that close to an arch on each side, planted floors inside two of the arches.
