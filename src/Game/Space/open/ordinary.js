@@ -57,3 +57,5 @@ export const ordinaryOf = (place) => {
   }
   if (kept.size > 400) kept.clear(); kept.set(place, its); return its;
 };
+/** What a world looks like (world/worldLook.js), with the land of an ordinary one put in, for the ground he flies over and walks on: `own` says that it goes on wherever he comes down. */
+export const withLand = (look, place) => { const its = ordinaryOf(place); return its ? { ...look, tables: its.tables || null, canyons: its.canyons || null, dunes: its.dunes || null, own: true } : look; };
