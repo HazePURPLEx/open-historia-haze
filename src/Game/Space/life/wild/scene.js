@@ -46,8 +46,8 @@ const BEASTS = Object.freeze({
   // (`hunts`: one of them to each herd of those. It has no place of its own.)
   wyvern: { cell: 240, pace: 11, roams: 0, over: 1, wide: 0, hunts: "lava" },
 });
-// The hunter goes round over the middle of a herd, `wide` metres off and `high` up, and every EVERY seconds comes down on it in DOWN seconds, right over its middle `low` above the ground, and up on the other side. The herd sees it WARNED seconds before.
-const EVERY = 58, DOWN = 10, WARNED = 9, ROUND = Object.freeze({ wide: 34, high: 22, low: 5, turn: 0.31 });
+// The hunter goes round over the middle of a herd, `wide` metres off and `high` up, and every EVERY seconds comes down on it in DOWN seconds, right over its middle `low` above the ground, where it hangs for a moment on its wings, and up on the other side. The herd sees it WARNED seconds before.
+const EVERY = 58, DOWN = 11, WARNED = 9, ROUND = Object.freeze({ wide: 34, high: 22, low: 5, turn: 0.31 });
 // What shines by night lights what stands beside it: its colour (that of what glows in its pictures), how strongly and how far for each metre it is high, and how high up in it the light is. LIGHTS of them at a time, the nearest.
 const SHINES = Object.freeze({
   mushroom: ["#96ff5b", 35, 2.4, 0.5], cone: ["#ff9a7a", 25, 2, 0.45], jelly: ["#91ccff", 35, 2.2, 0.55], tshelf: ["#33acff", 35, 2.3, 0.4], tspike: ["#897cff", 25, 2, 0.5], tbulb: ["#517cff", 25, 2.1, 0.5], tplum: ["#bf63ff", 25, 2.1, 0.5], tbud: ["#ff4a2e", 15, 1.8, 0.55],
@@ -142,13 +142,13 @@ export const createWild = ({ all, place, bars }) => {
   const hunted = (one) => beasts.some(({ how }) => how.hunts === one.name);
   // Where the hunter over a herd is, `on` seconds from now.
   const soars = (prey, { home, herd }, on = 0) => {
-    const was = hunt(herd), t = was.t + on, n = Math.floor(t / EVERY), u = Math.max(0, (t % EVERY - EVERY + DOWN) / DOWN), s = u * u * (3 - 2 * u), { x, z } = middle(prey, { ...home, herd }), a = t * ROUND.turn + n * Math.PI + hash(herd, 7, salt) * 6.283, r = ROUND.wide * Math.cos(Math.PI * s), low = Math.sin(Math.PI * s) ** 2, over = (ROUND.high + 4 * Math.sin(t * 0.17)) * (1 - low) + ROUND.low * low, at = { x: x + Math.sin(a) * r, z: z + Math.cos(a) * r };
-    return { ...at, y: Math.max(land.height(x, z) + over, land.height(at.x, at.z) + ROUND.low * 0.8), dives: u > 0 && u < 0.62 ? Math.min(1, Math.sin((Math.PI * u) / 0.62) * 1.3) : 0 };
+    const was = hunt(herd), t = was.t + on, n = Math.floor(t / EVERY), u = Math.max(0, (t % EVERY - EVERY + DOWN) / DOWN), v = 2 * u - 1, s = 0.5 + 0.2 * v + 0.3 * v ** 3, { x, z } = middle(prey, { ...home, herd }), a = t * ROUND.turn + n * Math.PI + hash(herd, 7, salt) * 6.283, r = ROUND.wide * Math.cos(Math.PI * s), low = Math.sin(Math.PI * s) ** 2, over = (ROUND.high + 4 * Math.sin(t * 0.17)) * (1 - low) + ROUND.low * low, at = { x: x + Math.sin(a) * r, z: z + Math.cos(a) * r };
+    return { ...at, y: Math.max(land.height(x, z) + over, land.height(at.x, at.z) + ROUND.low * 0.8), dives: u > 0 && u < 0.36 ? Math.min(1, Math.sin((Math.PI * u) / 0.36) * 1.3) : 0, hangs: u > 0.3 && u < 0.72 ? 1 : 0 };
   };
   const flies = (one, actor, dt) => {
     const { row, holds } = actor, now = soars(one.prey, row), next = soars(one.prey, row, 0.15), dx = next.x - now.x, dz = next.z - now.z, way = Math.hypot(dx, dz), turn = Math.atan2(dx, dz), up = (next.y - now.y) / Math.max(0.01, way), first = actor.flown === undefined; if (first) Object.assign(actor, { turn, flown: row.id % 7, flaps: 0, dives: 0, leans: 0, climbs: 0 });
     const spun = short(turn - actor.turn) / dt; actor.turn = turn; actor.speed = way / 0.15; actor.leans += (Math.max(-0.9, Math.min(0.9, -spun * 1.5)) - actor.leans) * ease(2.5, dt); actor.climbs += (Math.max(-1, Math.min(0.8, up)) - actor.climbs) * ease(4, dt); actor.dives += (now.dives - actor.dives) * ease(5, dt);
-    actor.flaps += (Math.max(0, Math.min(1, 0.12 + 0.75 * Math.max(0, Math.sin(seconds * 0.55 + row.id)) + 2.2 * actor.climbs)) - actor.flaps) * ease(2, dt); actor.flown += dt * (3.6 + 2.4 * actor.flaps); actor.x = now.x; actor.z = now.z; actor.on = { x: now.x, z: now.z, y: now.y, sx: 0, sz: 0 };
+    actor.flaps += (Math.max(0, Math.min(1, 0.12 + 0.75 * Math.max(0, Math.sin(seconds * 0.55 + row.id)) + 2.2 * actor.climbs + now.hangs)) - actor.flaps) * ease(3, dt); actor.flown += dt * (3.6 + 2.4 * actor.flaps); actor.x = now.x; actor.z = now.z; actor.on = { x: now.x, z: now.z, y: now.y, sx: 0, sz: 0 };
     holds.position.set(now.x, first || Math.abs(holds.position.y - now.y) > 6 ? now.y : holds.position.y + (now.y - holds.position.y) * ease(6, dt), now.z); holds.quaternion.setFromAxisAngle(UP, turn).multiply(tilt.setFromAxisAngle(where.set(1, 0, 0), -Math.atan(actor.climbs) * 0.85)).multiply(spin.setFromAxisAngle(where.set(0, 0, 1), actor.leans));
     const d = Math.hypot(him.x - now.x, him.z - now.z), fine = d < actor.long * 7 ? 0 : d < actor.long * 28 ? 1 : 2; if (actor.fine !== fine) { actor.fine = fine; actor.mesh.geometry = one.it.fine[fine]; } actor.gait.pose(dt, { speed: actor.speed / actor.k, flown: actor.flown, flaps: actor.flaps, dives: actor.dives });
   };
@@ -170,7 +170,7 @@ export const createWild = ({ all, place, bars }) => {
     else if (!actor.goal && how.roams) { actor.rests -= dt; if (actor.rests <= 0) { const n = Math.round(seconds * 10), a = hash(row.id, n, 1) * 6.283, r = how.roams * Math.sqrt(hash(row.id, n, 2)); actor.goal = { x: row.x + Math.sin(a) * r, z: row.z + Math.cos(a) * r }; if (!free(one, actor, actor.goal.x, actor.goal.z)) { actor.goal = null; actor.rests = 0.5; } } }
     if (actor.goal) { const gx = actor.goal.x - actor.x, gz = actor.goal.z - actor.z; if (Math.hypot(gx, gz) < 0.6 + actor.long * 0.25) { actor.goal = null; actor.rests = 3 + 9 * hash(row.id, Math.round(seconds), 4); } else { toward = Math.atan2(gx, gz); pace = how.pace * (actor.flees ? 1.7 : 1); } }
     else if (!how.pace && d < 16) toward = Math.atan2(dx, dz);
-    const off = toward === null ? 0 : short(toward - actor.turn), quick = Math.min(1.1, 0.35 + how.pace * 0.6), turns = Math.max(-quick, Math.min(quick, off * 1.6)); actor.turn += turns * dt; actor.speed += (pace * Math.max(0, Math.cos(off)) ** 2 - actor.speed) * ease(2.5, dt); if (actor.speed < 0.003) actor.speed = 0;
+    const off = toward === null ? 0 : short(toward - actor.turn), quick = Math.min(1.1, 0.35 + how.pace * 0.6) * (how.herd ? 0.6 : 1), turns = Math.max(-quick, Math.min(quick, off * 1.6)); actor.turn += turns * dt; actor.speed += (pace * Math.max(0, Math.cos(off)) ** 2 - actor.speed) * ease(2.5, dt); if (actor.speed < 0.003) actor.speed = 0;
     if (actor.speed) {
       const nx = actor.x + Math.sin(actor.turn) * actor.speed * dt, nz = actor.z + Math.cos(actor.turn) * actor.speed * dt, ahead = actor.long * 0.5; if (!free(one, actor, nx + Math.sin(actor.turn) * ahead, nz + Math.cos(actor.turn) * ahead) && free(one, actor, actor.x, actor.z)) { actor.goal = null; actor.rests = 0.6; actor.speed = 0; }
       else { const to = how.over ? { x: nx, z: nz } : trunks(nx, nz, actor.long * 0.28);
