@@ -135,6 +135,9 @@ const NEW_UPDATES = [
         "The glowing cracks you see from space are really there. Fly down and they become rivers of fire, and you can land on the rock beside them, get out and look.",
         "Its sky is dark red with clouds of ash, and two of its suns hang in it.",
         "From space the seas of the swamp world Delta Pavonis III are teal now, like the pools you wade through there.",
+      ],
+    }],
+  },
   // The navy's large ships, built plate by plate (Game/Space/ships/fleetShips.js).
   {
     id: "2027-01-new-cruiser",
