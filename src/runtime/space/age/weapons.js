@@ -42,7 +42,7 @@ import { NOVA } from "./novaWorld.js";
 import { flownShip, shipAt } from "./pilot.js";
 import { withPost } from "./governed.js";
 import { ageOf, newAgeId, told, withAge, withAgeOn } from "./record.js";
-import { roadOn } from "./roads.js";
+import { engineByHand, roadOn } from "./roads.js";
 import { coloniesOf } from "./standing.js";
 import { seenOn } from "./starMap.js";
 import { lightYears, moonPlace, starNamed, starOf } from "./stars.js";
@@ -316,6 +316,19 @@ const arrived = (world, day, player) => {
     if (leg.then) { const before = ageOf(next).told.length, done = withDone(next, player, id, leg.then, { date: day }); if (done.problem) { const no = { on: day, what: "weaponat", id, place: leg.place || leg.to, says: `${name} is at ${legSaid(leg)}, and can't do it: ${done.problem}` }; next = withAge(next, (age) => told(age, no)); happened.push(no); } else { next = done.world; happened.push(...ageOf(next).told.slice(before)); } }
   }
   return { world: next, happened };
+};
+// He steers one himself (weaponHelm.js). It is bound for a world from now on, and there after `days`; `had`: how much of the way is behind it. What it was at work on it leaves alone, as when it is sent.
+export const withWeaponSteered = (world, id, to, days, when, had = 0) => {
+  const { date } = when, one = weaponsIn(world).find((each) => each.id === id), place = near(to), { leg } = one || {}; if (!one?.on) return { world, problem: "It isn't there any more." };
+  if (!leg && one.by === place) return { world };
+  const due = addGameDays(date, Math.max(1, Math.round(days))), same = leg?.place === place, gone = Math.min(0.98, Math.max(0, had)), engine = (same && leg.engine) || engineByHand(world, date);
+  return { world: change(withVeilOff(world, id, when).world, id, ({ by, ...row }) => ({ ...idle(row), leg: { from: one.at, to: starOn(to), ...(leg ? (leg.by ? { by: leg.by } : {}) : by ? { by } : {}), place, ...(same && leg.then ? { then: leg.then } : {}), left: leg ? leg.left : date, due, engine, ...(leg || gone > 0 ? { had: gone, on: date } : {}) } }), date), due };
+};
+// He has brought it to a world himself, today.
+export const withWeaponBrought = (world, id, to, when, player) => {
+  const one = weaponsIn(world).find((each) => each.id === id), place = near(to); if (!one?.on) return { world, problem: "It isn't there any more." };
+  if (!one.leg && one.by === place) return { world };
+  const next = withWeaponSteered(world, id, to, 1, when).world; return arrived(change(next, id, (row) => ({ ...row, leg: { ...row.leg, due: when.date } }), when.date), when.date, player);
 };
 const put = (world, id, more) => withAge(world, ({ weapons }) => ({ weapons: weapons.map((one) => (one.id === id ? { ...one, ...more } : one)) }));
 export const weaponsPart = Object.freeze({

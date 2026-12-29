@@ -4,12 +4,14 @@ import React, { useState } from "react";
 import { himOn, spotsOn, wayFor, whoCanCome, withHim, withHimHome, withHisStay } from "../../runtime/space/age/him.js";
 import { personOf } from "../../runtime/space/age/people.js";
 import { ageOf } from "../../runtime/space/age/record.js";
+import { diffGameDays } from "../../runtime/gameDates.js";
 import { stoppedOf } from "../../runtime/space/age/stopped.js";
 import { withTeleport } from "../../runtime/space/age/teleport.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { Stay } from "../Getting/GetRow.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
-import { daySaid } from "./spaceView.js";
+import { isLongWay } from "./send/longWay.js";
+import { daySaid, spanSaid } from "./spaceView.js";
 
 // Who comes: those he has picked, and everybody else he could ask.
 function Along({ world, date, picked, onChange, busy = false }) {
@@ -31,7 +33,7 @@ export function GoYourself({ place = "", first = "", to = "", begun = false, onE
   // (On that very world already, all there is to choose is another place on it.)
   const here = !to && Boolean(now?.at) && worldOf(world, now.at, date) === place, small = to ? "Your flagship" : here ? "Somewhere else here" : "Go yourself";
   if (!open || way.problem) return <article><small>{small}</small><p>{way.problem || (to ? "Live aboard it, with whoever you like, wherever it goes." : here ? "There is another place to go to on this world." : "Take whoever you like with you. Your plans, dates and calls go on where you are.")}</p>{!way.problem && !to && !now && !stoppedOf(world) && <p className="oh-space-under">Up there you can stop the Earth, and play on in space alone for as long as you like.</p>}{way.ship && go && <button type="button" className="oh-space-go" data-quiet="" onClick={() => go({ page: "fleets", pick: "yard" })}>Build a ship</button>}{!way.problem && <button type="button" className="oh-space-go" onClick={() => { said.clear(); setOpen(true); }}>{to ? "Go aboard" : here ? "Choose where" : "Go there yourself"}</button>}</article>;
-  const shut = () => { setOpen(false); onEnd?.(); };
+  const shut = () => { setOpen(false); onEnd?.(); }, lasts = Math.max(0, diffGameDays(date, way.arrives) || 0), long = isLongWay(lasts);
   return <article>
     {!begun && <small>{small}</small>}
     {spots.length > 1 && <label className="oh-space-line"><span>Where</span><select value={key} onChange={(event) => setSpot(event.target.value)}>{spots.filter((one) => one.key !== now?.at).map((one) => <option key={one.key} value={one.key} data-no-translate="">{one.name}</option>)}</select></label>}
@@ -41,7 +43,7 @@ export function GoYourself({ place = "", first = "", to = "", begun = false, onE
     <div className="oh-space-line"><span>{to ? "Aboard" : "You are there"}</span><b data-no-translate="">{way.arrives === date ? "Today" : daySaid(way.arrives)}</b></div>
     {goes?.back && <div className="oh-space-line"><span>Home again on</span><b data-no-translate="">{daySaid(goes.back.due)}</b></div>}
     {tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
-    <button type="button" className="oh-space-go" disabled={said.busy || Boolean(tried?.problem)} onClick={() => void said.write((was) => withHim(was, { to: key, along: with_him, stay }, when), shut)}>{to ? "Go aboard" : "Go"}</button>
+    <button type="button" className="oh-space-go" disabled={said.busy || Boolean(tried?.problem)} onClick={() => void said.write((was) => withHim(was, { to: key, along: with_him, stay }, when), shut)}>{to ? "Go aboard" : long ? <><span>Go</span>, <span>{`${spanSaid(lasts)} on the way`}</span></> : "Go"}</button>
     <button type="button" className="oh-win-quiet" onClick={shut}>Not now</button>
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;

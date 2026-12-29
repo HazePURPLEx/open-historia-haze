@@ -1,6 +1,8 @@
 /*! Open Historia — sending something on the map of space © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 .oh-send-acts { background: rgba(15, 19, 24, .95); border: 1px solid #39424b; border-radius: 12px; color: var(--ink); display: grid; gap: .3rem; min-width: 11rem; padding: .6rem; position: fixed; transform: translate(1rem, -50%); z-index: 9991; }
 .oh-send-acts b { padding: 0 .4rem .2rem; }
+.oh-send-acts p { margin: 0; max-width: 16rem; padding: 0 .4rem .3rem; }
+.oh-send-acts p b { padding: 0; }
 .oh-send-acts button { background: #1b2229; border: 1px solid #39424b; border-radius: 8px; color: var(--ink); cursor: pointer; font: 600 .95rem Figtree, system-ui, sans-serif; min-height: 2.4rem; padding: .3rem .7rem; text-align: left; }
 .oh-send-acts button:hover, .oh-send-acts button:focus-visible { border-color: var(--gold); color: var(--gold); }
 .oh-send-acts button[data-quiet] { background: none; border-color: transparent; color: #b4bcc4; font-weight: 500; }
