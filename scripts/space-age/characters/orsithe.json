@@ -637,13 +637,13 @@
   "wide": 0.026,
   "out": 4,
   "lean": 0.5,
-  "arm_out": 26
+  "arm_out": 21
  },
  "idle": {
   "look": 12,
-  "fore": 0.3,
+  "fore": 0.36,
   "apart": 0.075,
-  "arm_out": 23,
+  "arm_out": 18,
   "says": [
    [
     0.6,
@@ -670,7 +670,7 @@
     40
    ]
   ],
-  "fore_out": 0.24
+  "fore_out": 0.17
  },
  "hang": [
   90,
