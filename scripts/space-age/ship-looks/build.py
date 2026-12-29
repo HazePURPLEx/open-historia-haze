@@ -2,13 +2,14 @@
 Metres: x to the right, y ahead, z up. Every plate has its own thickness, a gap round it and an edge that catches the light. `save(key, out, table)` writes the file src/Game/Space/fly/found.js reads."""
 import json, math, numpy as np, mapbox_earcut, numba
 from contextlib import contextmanager
-from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator
+from scipy.interpolate import LinearNDInterpolator, NearestNDInterpolator, RBFInterpolator
 from shapely.geometry import LineString, Polygon
 from shapely.ops import split
 
 METRES = 6.4  # of src/runtime/space/shipSizes.js
-MATS, made, stack = {}, [], [np.eye(4)]  # MATS: name -> (colour as on a screen, rough, how much of a metal, light of its own, how much one plate differs from the next)
+MATS, made, lamps, stack = {}, [], [], [np.eye(4)]  # MATS: name -> (colour as on a screen, rough, how much of a metal, light of its own, how much one plate differs from the next)
 dice = np.random.default_rng(7)
+EDGE, GAP = 0.35, 0.45  # how much of an edge is taken off and how wide a gap stands, of what is written: a hair of light, a centimetre or two of dark
 
 @contextmanager
 def at(x=0, y=0, z=0, turn=0, tilt=0, roll=0):
@@ -18,8 +19,9 @@ def at(x=0, y=0, z=0, turn=0, tilt=0, roll=0):
 @contextmanager
 def twice():
     """What is made in here is there on the left as well."""
-    first = len(made); yield
+    first, lit = len(made), len(lamps); yield
     for v, n, t, l, part in made[first:]: made.append((v * (-1, 1, 1), n * (-1, 1, 1), t[:, ::-1], l, part))
+    for (x, y, z), size, tint in lamps[lit:]: lamps.append(((-x, y, z), size, tint))
 
 @numba.njit(cache=True)
 def _soft(corner, face, normal, points, limit):
@@ -51,7 +53,7 @@ def emit(points, faces, mat, soft=52, tone=None, part="rest"):
 unit = lambda a: a / (np.linalg.norm(a) + 1e-12)
 def patch(P, mat, th=0.05, ch=0.018, gap=0.02, nu=2, nv=2, deep=0.05, lift=0.0, **more):
     """One plate on any surface P(u, v), u and v from 0 to 1: a gap round it, an edge taken off, its side going down."""
-    e = 1e-3; mid = lambda u, v: np.asarray(P(u, v), float); lu = np.linalg.norm(mid(1, .5) - mid(0, .5)) + 1e-9; lv = np.linalg.norm(mid(.5, 1) - mid(.5, 0)) + 1e-9; ch = min(ch, lu * 0.2, lv * 0.2, max(th, 0.004) * 0.9)
+    e = 1e-3; mid = lambda u, v: np.asarray(P(u, v), float); lu = np.linalg.norm(mid(1, .5) - mid(0, .5)) + 1e-9; lv = np.linalg.norm(mid(.5, 1) - mid(.5, 0)) + 1e-9; ch = min(ch * EDGE, lu * 0.2, lv * 0.2, max(th, 0.004) * 0.9); gap = gap * GAP if gap < .1 else gap
     if lu < gap * 3 or lv < gap * 3: return
     def normal(u, v): a, b, c, d = np.clip([u + e, u - e, v + e, v - e], 0, 1); n = np.cross(mid(a, v) - mid(b, v), mid(u, c) - mid(u, d)); return unit(n) if n @ n > 1e-18 else unit(np.cross(mid(.6, .5) - mid(.4, .5), mid(.5, .6) - mid(.5, .4)))
     def ring(inset, up):
@@ -61,6 +63,14 @@ def patch(P, mat, th=0.05, ch=0.018, gap=0.02, nu=2, nv=2, deep=0.05, lift=0.0, 
     else:
         i0 = gap / 2 + ch; us, vs = np.linspace(i0 / lu, 1 - i0 / lu, nu), np.linspace(i0 / lv, 1 - i0 / lv, nv); s = len(V); V += [mid(u, v) + normal(u, v) * (lift + th) for u in us for v in vs]; F += [(s + i * nv + j, s + (i + 1) * nv + j, s + (i + 1) * nv + j + 1, s + i * nv + j + 1) for i in range(nu - 1) for j in range(nv - 1)]
     emit(V, F, mat, **more)
+def glow(P, much=1.0, up=0.0, halo=True, k=(6, 5)):
+    """Light from inside: white hot in the middle, deep blue at its rim, and a haze of it in the air before it."""
+    p_ = lambda *a: np.asarray(P(*a), float); lu, lv = np.linalg.norm(p_(1, 0) - p_(0, 0)), np.linalg.norm(p_(0, 1) - p_(0, 0)); s = min(lu, lv) / 2; row = lambda l: np.array([0, .5 * s / l, s / l, 1 - s / l, 1 - .5 * s / l, 1]) if s / l < .499 else np.array([0, .25, .5, .5, .75, 1])
+    us, vs = row(lu), row(lv); k = (6, 6); q = np.array([[P(u, v) for v in vs] for u in us], float); n = unit(np.cross(p_(1, .5) - p_(0, .5), p_(.5, 1) - p_(.5, 0))); m = stack[-1]; v = (q.reshape(-1, 3) + n * up) @ m[:3, :3].T + m[:3, 3]
+    e = np.array([[min(1, min(u, 1 - u) * lu / s, min(w, 1 - w) * lv / s) for w in vs] for u in us]).ravel()[:, None]; look = np.concatenate([np.array([.10, .45, 1.0]) * (1 - e) + np.array([.80, .96, 1.0]) * e, np.tile([.5, 0], (len(v), 1)), (.22 + .78 * e) * much], 1)
+    t = [(i * k[1] + j, (i + 1) * k[1] + j, (i + 1) * k[1] + j + 1) for i in range(k[0] - 1) for j in range(k[1] - 1)]; t += [(a, c + 0, c - k[1]) for a, _, c in t]; made.append((v, np.tile(n @ m[:3, :3].T, (len(v), 1)), np.array(t), look, "rest"))
+    if halo:
+        for i in range(max(1, round(max(lu, lv) / max(.5, 2.2 * s * 2)))): w = (i + .5) / max(1, round(max(lu, lv) / max(.5, 2.2 * s * 2))); at_ = (np.asarray(P(w, .5) if lu > lv else P(.5, w)) + n * (up + s * .6)) @ m[:3, :3].T + m[:3, 3]; lamps.append((tuple(at_), max(.18, s * 5.5), tuple(np.array([.05, .22, .55]) * much)))
 def flat(a, b, c, d): a, b, c, d = (np.asarray(q, float) for q in (a, b, c, d)); return lambda u, v: (a * (1 - u) + b * u) * (1 - v) + (d * (1 - u) + c * u) * v
 def part_of(P, u0, u1, v0, v1): return lambda u, v: P(u0 + (u1 - u0) * u, v0 + (v1 - v0) * v)
 def parted(n, uneven=0.35): w = 1 + (dice.random(n) * 2 - 1) * uneven; return np.concatenate([[0], np.cumsum(w) / w.sum()])
@@ -85,47 +95,69 @@ def sheet(shape, top, low, mat, ch=0.02, bottom=True, **more):
     """A plate of any outline seen from above, with holes: `top(x, y)` and `low(x, y)` say how high it lies."""
     for one in getattr(shape, "geoms", [shape]):
         if one.is_empty or one.area < 1e-3: continue
-        one = one.simplify(0.004); out, holes = flush(one); rings = [out, *holes]; V, F = [], []
+        ch_ = ch * EDGE; one = one.simplify(0.004); over = getattr(top, "over", None); one = lying(one, over.mesh, over.spots) if over else one; out, holes = flush(one); rings = [out, *holes]; V, F = [], []
         for ring in rings:
-            k, s = len(ring), len(V); inner = pushed(ring, ch); hi, lo = top(*ring.T), low(*ring.T); V += [(*p, z) for p, z in zip(ring, lo)] + [(*p, z - ch) for p, z in zip(ring, hi)] + [(*p, z) for p, z in zip(inner, top(*inner.T))]; F += [(s + j * k + i, s + j * k + (i + 1) % k, s + (j + 1) * k + (i + 1) % k, s + (j + 1) * k + i) for j in range(2) for i in range(k)]
+            k, s = len(ring), len(V); inner = pushed(ring, ch_); hi, lo = top(*ring.T), low(*ring.T); V += [(*p, z) for p, z in zip(ring, lo)] + [(*p, z - ch_) for p, z in zip(ring, hi)] + [(*p, z) for p, z in zip(inner, top(*inner.T))]; F += [(s + j * k + i, s + j * k + (i + 1) % k, s + (j + 1) * k + (i + 1) % k, s + (j + 1) * k + i) for j in range(2) for i in range(k)]
         ends = np.cumsum([len(r) for r in rings]).astype(np.uint32)
         for level, turned in ((2, False), (0, True)) if bottom else ((2, False),):
-            q = [np.array(r) if level == 0 else pushed(r, ch) for r in rings]; a = np.concatenate(q); T = mapbox_earcut.triangulate_float64(a, ends).reshape(-1, 3); e, g = a[T[:, 1]] - a[T[:, 0]], a[T[:, 2]] - a[T[:, 0]]; s = e[:, 0] * g[:, 1] - e[:, 1] * g[:, 0]; T[(s < 0) != turned] = T[(s < 0) != turned][:, ::-1]; h = top(*a.T) if level else low(*a.T); s = len(V); V += [(*p, z) for p, z in zip(a, h)]; F += [tuple(s + t) for t in T]
+            if over and level:
+                face = Polygon(pushed(rings[0], ch_), [pushed(r, ch_) for r in rings[1:]]).buffer(0)
+                for t in over.spots[over.mesh]:
+                    for g in getattr(met := face.intersection(Polygon(t)), "geoms", [met]):
+                        if g.geom_type != "Polygon" or g.area < 1e-6: continue
+                        a = np.array(g.exterior.coords[:-1]); a = a if g.exterior.is_ccw else a[::-1]; s = len(V); V += [(*p, z) for p, z in zip(a, top(*a.T))]
+                        if g.convex_hull.area - g.area < 1e-6 and not g.interiors: F.append(tuple(range(s, s + len(a))))
+                        else: hs = [a, *(np.array(h.coords[:-1]) for h in g.interiors)]; a = np.concatenate(hs); V[s:] = [(*p, z) for p, z in zip(a, top(*a.T))]; T = mapbox_earcut.triangulate_float64(a, np.cumsum([len(h) for h in hs]).astype(np.uint32)).reshape(-1, 3); e, g_ = a[T[:, 1]] - a[T[:, 0]], a[T[:, 2]] - a[T[:, 0]]; w = e[:, 0] * g_[:, 1] - e[:, 1] * g_[:, 0] < 0; T[w] = T[w][:, ::-1]; F += [tuple(s + t_) for t_ in T]
+                continue
+            q = [np.array(r) if level == 0 else pushed(r, ch_) for r in rings]; a = np.concatenate(q); T = mapbox_earcut.triangulate_float64(a, ends).reshape(-1, 3); e, g = a[T[:, 1]] - a[T[:, 0]], a[T[:, 2]] - a[T[:, 0]]; s = e[:, 0] * g[:, 1] - e[:, 1] * g[:, 0]; T[(s < 0) != turned] = T[(s < 0) != turned][:, ::-1]; h = top(*a.T) if level else low(*a.T); s = len(V); V += [(*p, z) for p, z in zip(a, h)]; F += [tuple(s + t) for t in T]
         emit(V, F, mat, **more)
-def surface(points):
-    """How high it lies at x, y, through points (y, x, z)."""
-    p = np.array(points, float); q = p[:, [1, 0]]; inside, near = LinearNDInterpolator(q, p[:, 2]), NearestNDInterpolator(q, p[:, 2])
-    def high(x, y): z = np.asarray(inside(x, y), float); return np.where(np.isnan(z), near(x, y), z)
-    return high
-def bolt(x, y, z, r=0.022, mat="steel"): t = np.linspace(0, 2 * np.pi, 6, endpoint=False); emit([(x + k * r * math.cos(a), y + k * r * math.sin(a), z + h) for k, h in ((1, -.01), (.8, .009)) for a in t], [(i, (i + 1) % 6, 6 + (i + 1) % 6, 6 + i) for i in range(6)] + [tuple(range(6, 12))], mat)
+def surface(points, soft=None, step=0.55):
+    """How high it lies at x, y, through points (y, x, z). `soft`: run smoothly from one to the next, not in facets."""
+    p = np.array(points, float); q = p[:, [1, 0]]
+    if soft is None: inside, near = LinearNDInterpolator(q, p[:, 2]), NearestNDInterpolator(q, p[:, 2]); high = lambda x, y: (lambda z: np.where(np.isnan(z), near(x, y), z))(np.asarray(inside(x, y), float)); high.mesh, high.spots = inside.tri.simplices, q; return high
+    bent = RBFInterpolator(q, p[:, 2], smoothing=soft, kernel="thin_plate_spline"); lo, up = q.min(0) - step, q.max(0) + step; n = np.ceil((up - lo) / step).astype(int) + 1; spots = np.stack(np.meshgrid(lo[0] + np.arange(n[0]) * step, lo[1] + np.arange(n[1]) * step, indexing="ij"), -1).reshape(-1, 2); z = bent(spots); k = n[1]
+    mesh = np.array([t for i in range(n[0] - 1) for j in range(k - 1) for a in [i * k + j] for t in ((a, a + k, a + k + 1), (a, a + k + 1, a + 1))])
+    def high(x, y):
+        x, y = np.asarray(x, float), np.asarray(y, float); u, v = np.clip((x - lo[0]) / step, 0, n[0] - 1.001), np.clip((y - lo[1]) / step, 0, k - 1.001); i, j = u.astype(int), v.astype(int); f, g = u - i, v - j; a = i * k + j; A, B, C, D = z[a], z[a + k], z[a + k + 1], z[a + 1]; return np.where(f >= g, A + (B - A) * f + (C - B) * g, A + (C - D) * f + (D - A) * g)
+    high.mesh, high.spots = mesh, spots; return high
 def finer(q):
-    """A wide plate comes in parts: cut across its length by hair-thin seams, now and then one of them lengthwise again."""
-    box_ = np.array(q.minimum_rotated_rectangle.exterior.coords)[:4]; a, b = box_[1] - box_[0], box_[2] - box_[1]; o = box_[0]; a, b, o = (a, b, o) if a @ a > b @ b else (b, -a, box_[1]); long, wide = np.linalg.norm(a), np.linalg.norm(b); out = [q]; n = int(long / 0.95 + dice.random() * .6)
-    for t in parted(max(1, n), .5)[1:-1]: k = (dice.random() - .5) * .25; line = LineString([o + a * (t + k * .3) - b * .2, o + a * (t - k * .3) + b * 1.2]); out = [g for p in out for g in split(p, line).geoms]
-    if wide > .75: line = lambda t: LineString([o + b * t - a * .2, o + b * t + a * 1.2]); out = [g for p in out for g in (split(p, line(.3 + .4 * dice.random())).geoms if dice.random() < .45 else [p])]
-    return [g.buffer(-.006, join_style="mitre") for g in out if g.area > .004]
-def slab(outline, inner=(), cuts=(), thick=0.25, mat="white", ch=0.03, gap=0.03, holes=(), level=0.07, step=0.012, foot=None, fine=True, other="pale"):
-    """Armour laid over the ship: its outline and points on it as (y, x, z), cut along lines of (y, x) into plates with a gap between. A plate that is nearly even is made even."""
-    whole = Polygon([(x, y) for y, x, _ in outline]).buffer(0); high = surface([*outline, *inner]); pieces = [whole]
+    """A long plate comes in two or three: cut across by hair-thin seams, all swept back the same way."""
+    box_ = np.array(q.minimum_rotated_rectangle.exterior.coords)[:4]; a, b = box_[1] - box_[0], box_[2] - box_[1]; o = box_[0]; a, b, o = (a, b, o) if a @ a > b @ b else (b, -a, box_[1]); long = np.linalg.norm(a); out = [q]
+    if a[1] < 0: a, b, o = -a, -b, o + a + b
+    if b[0] < 0: o, b = o + b, -b
+    for t in parted(max(1, round(long / 2.1)), .3)[1:-1]: out = [g for p in out for g in split(p, LineString([o + a * t - b * .2 + unit(a) * .28, o + a * t + b * 1.2 - unit(a) * .28])).geoms]
+    return [h for g in out if g.area > .004 for h in (lambda k: getattr(k, "geoms", [k]))(g.buffer(-.004, join_style="mitre"))]
+def lying(q, mesh, spots):
+    """The outline of `q` with a corner wherever it goes over a crease of what it lies on."""
+    out = [np.array(ring.coords) for ring in (q.exterior, *q.interiors)]; edges = np.array(sorted({tuple(sorted((t[i], t[(i + 1) % 3]))) for t in mesh for i in range(3)})); A, B = spots[edges[:, 0]], spots[edges[:, 1]]; rings = []
+    for r in out:
+        ring = []
+        for p, c in zip(r[:-1], r[1:]):
+            d, e = c - p, B - A; w = d[0] * e[:, 1] - d[1] * e[:, 0]; w = np.where(abs(w) < 1e-12, 1e9, w); g = A - p; t = (g[:, 0] * e[:, 1] - g[:, 1] * e[:, 0]) / w; k = (g[:, 0] * d[1] - g[:, 1] * d[0]) / w; ring += [p] + [p + d * x for x in np.unique(np.round(t[(t > .002) & (t < .998) & (k > 0) & (k < 1)], 3))]
+        rings.append(ring)
+    return Polygon(rings[0], rings[1:])
+def slab(outline, inner=(), cuts=(), thick=0.25, mat="white", ch=0.03, gap=0.03, holes=(), step=0.008, foot=None, fine=True, other="pale", soft=0.02, hatches=()):
+    """Armour laid over the ship: its outline and points on it as (y, x, z), cut along lines of (y, x) into plates with a gap between."""
+    whole = Polygon([(x, y) for y, x, _ in outline]).buffer(0); high = surface([*outline, *inner], soft); pieces = [whole]
     for h in holes: pieces = [p.difference(Polygon([(x, y) for y, x in h])) for p in pieces]
     for c in cuts: line = LineString([(x, y) for y, x in c]); pieces = [g for p in pieces for g in split(p, line).geoms if g.geom_type == "Polygon"]
+    for y, x, l, w, turn in hatches:  # (small lids in it, each with a hair of a gap round it)
+        c, d = math.cos(math.radians(turn)), math.sin(math.radians(turn)); lid = Polygon([(x + a * c - e * d, y + a * d + e * c) for a, e in ((-l / 2, -w / 2 + .04), (-l / 2 + .04, -w / 2), (l / 2 - .04, -w / 2), (l / 2, -w / 2 + .04), (l / 2, w / 2 - .04), (l / 2 - .04, w / 2), (-l / 2 + .04, w / 2), (-l / 2, w / 2 - .04))]); near = min([lid.distance(LineString([(x_, y_) for y_, x_ in q])) for q in cuts] + [lid.distance(whole.exterior) if whole.contains(lid) else 0]); assert near > .05, (y, x, near); pieces = [g for p in pieces for g in getattr(p.difference(lid.buffer(.003)), "geoms", [p.difference(lid.buffer(.003))])]
+        top = lambda x, y: high(x, y) + .006; sheet(lid, top, lambda x, y: high(x, y) - .05, mat, .008, False)
     low = foot or (lambda x, y: high(x, y) - thick)
     for p in pieces:
         p = p.buffer(-gap / 2, join_style="mitre")
         for q in getattr(p, "geoms", [p]):
             if q.is_empty or q.area < 0.004: continue
-            a = np.array(q.exterior.coords[:-1]); z = high(*a.T); A = np.c_[a, np.ones(len(a))]; k = np.linalg.lstsq(A, z, rcond=None)[0]; up = dice.random() * step
-            top = (lambda x, y, k=k, up=up: k[0] * x + k[1] * y + k[2] + up) if abs(A @ k - z).max() < level else (lambda x, y, up=up: high(x, y) + up); parts = finer(q) if fine and q.area > .3 else [q]
+            up = dice.random() * step; parts = finer(q) if fine and q.area > .3 else [q]
             for one in parts:
                 if one.geom_type != "Polygon" or one.is_empty: continue
-                sheet(one, top, low, other if len(parts) > 2 and dice.random() < .13 else mat, min(ch, .014) if len(parts) > 1 else ch)
-                inner = one.buffer(-.075, join_style="mitre").simplify(.05)
-                if fine and one.area > .12 and inner.geom_type == "Polygon":
-                    for x, y in list(inner.exterior.coords)[:-1][:6]: bolt(x, y, float(top(np.array([x]), np.array([y]))[0]), .013)
+                k = up + dice.random() * .003; top = lambda x, y, k=k: high(x, y) + k; top.over = high; sheet(one, top, low, other if len(parts) > 2 and dice.random() < .1 else mat, ch)
+    return high
 
 def block(x, y, z, w, l, h, mat, ch=0.02, **more):
     """A box round x, y, z, its edges taken off."""
-    ch = min(ch, w / 3, l / 3, h / 3); r = lambda i, k: [(x + a * (w / 2 - i), y + b * (l / 2 - i), k) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; V = r(ch, z - h / 2) + r(0, z - h / 2 + ch) + r(0, z + h / 2 - ch) + r(ch, z + h / 2); emit(V, [(j * 4 + i, j * 4 + (i + 1) % 4, (j + 1) * 4 + (i + 1) % 4, (j + 1) * 4 + i) for j in range(3) for i in range(4)] + [(3, 2, 1, 0), (12, 13, 14, 15)], mat, **more)
+    ch = min(ch * EDGE, w / 3, l / 3, h / 3); r = lambda i, k: [(x + a * (w / 2 - i), y + b * (l / 2 - i), k) for a, b in ((-1, -1), (1, -1), (1, 1), (-1, 1))]; V = r(ch, z - h / 2) + r(0, z - h / 2 + ch) + r(0, z + h / 2 - ch) + r(ch, z + h / 2); emit(V, [(j * 4 + i, j * 4 + (i + 1) % 4, (j + 1) * 4 + (i + 1) % 4, (j + 1) * 4 + i) for j in range(3) for i in range(4)] + [(3, 2, 1, 0), (12, 13, 14, 15)], mat, **more)
 def armoured(x0, x1, y0, y1, z0, z1, mats="dark", size=0.7, sides="tbrlfa", th=0.04, **more):
     """A box shut with plates: top, bottom, right, left, fore, aft."""
     q = lambda x, y, z: (x, y, z); X, Y, Z = x1 - x0, y1 - y0, z1 - z0; n = lambda l: max(1, round(l / size)); block((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2, X, Y, Z, "black", 0.01)
@@ -141,8 +173,8 @@ def turned(line, mat, a0=0, a1=360, sides=64, shut=False, **more):
     emit(V, F, mat, **more)
 def hoop(r0, r1, y0, y1, mat, a0=0, a1=360, ch=0.03, r2=None, **more):
     """A band of metal from radius r0 to r1 (at its far end to r2), its edges taken off."""
-    r2 = r2 or r1; turned([(r1 - ch, y0), (r1, y0 + ch), (r2, y1 - ch), (r2 - ch, y1), (r0, y1), (r0, y0)], mat, a0, a1, shut=True, **more)
-def pieces(n, gap=1.0, start=0.0): return [(start + 360 * i / n + gap / 2, start + 360 * (i + 1) / n - gap / 2) for i in range(n)]
+    r2, ch = r2 or r1, ch * EDGE; turned([(r1 - ch, y0), (r1, y0 + ch), (r2, y1 - ch), (r2 - ch, y1), (r0, y1), (r0, y0)], mat, a0, a1, shut=True, **more)
+def pieces(n, gap=1.0, start=0.0): gap *= GAP; return [(start + 360 * i / n + gap / 2, start + 360 * (i + 1) / n - gap / 2) for i in range(n)]
 def round_box(w, h, r, n=5): return [(sx * (w - r) + r * math.cos(a + q), sz * (h - r) + r * math.sin(a + q)) for sx, sz, q in ((1, 1, 0), (-1, 1, math.pi / 2), (-1, -1, math.pi), (1, -1, 1.5 * math.pi)) for a in np.linspace(0, math.pi / 2, n)]
 def pipe(points, r, mat, sides=8):
     p = np.asarray(points, float); t = np.gradient(p, axis=0); a = unit(np.cross(t[0], (0.13, 0.2, 1))); w = np.linspace(0, 2 * np.pi, sides, endpoint=False); rings = []
@@ -168,7 +200,7 @@ def save(key, out, table, quick=False):
     for p, rows in parts.items():
         if not rows: continue
         start = np.cumsum([0] + [len(r[0]) for r in rows]); joined[p] = [np.concatenate([r[k] for r in rows]) for k in (0, 1, 3)] + [np.concatenate([r[2] + s for r, s in zip(rows, start)])]
-    v, n, look, t = joined["rest"]; big = max(abs(q[0]).max() for q in joined.values()) / METRES * 1.02; data = b""; table = {**table, "big": big, "built": True, "parts": {}}
+    v, n, look, t = joined["rest"]; big = max(abs(q[0]).max() for q in joined.values()) / METRES * 1.02; data = b""; table = {**table, "big": big, "built": True, "parts": {}, "lamps": [{"at": [round(q / METRES, 3) for q in (x, z, -y)], "size": round(size / METRES, 3), "tint": [round(q, 2) for q in tint]} for (x, y, z), size, tint in lamps]}
     if quick: open_ = {p: np.tile([1.0, 0.0], (len(q[0]), 1)) for p, q in joined.items()}
     else:
         half = v[:, 0] >= -1e-6; idx = np.flatnonzero(half); cut = [idx[i::4] for i in range(4)]
