@@ -7,6 +7,8 @@ import { HAZE } from "./rock.js";
 
 /** ribbed steel of a container, plates of a deck, cloth, a sign, a lit window, a lamp, steel with rust, worn paint on a floor, a drain, spilt oil, a hull, rope */
 export const OF = Object.freeze({ ribs: 20, deck: 21, cloth: 22, sign: 23, window: 24, lamp: 25, steel: 26, worn: 27, drain: 28, oil: 29, hull: 30, rope: 31, plank: 9 });
+/** For `more` of `lit`: in this light a red cloth would shine; here it has faded. */
+export const FADED = "{vec3 d=diffuseColor.rgb;float l=dot(d,vec3(.3,.59,.11)),loud=smoothstep(.62,.88,(d.r-min(d.g,d.b))/max(.02,d.r));diffuseColor.rgb=mix(d,l*vec3(2.,.6,.45),loud*.8);}";
 
 const HEAD = `uniform sampler2D deckSkin,deckBumps;${LIT}${HAZE}vec3 aired(vec3 c,vec3 at,vec3 eye){return hazed(c,at);}
 vec3 along_(vec3 N,vec2 q){vec3 a=dFdx(vAt),b=dFdy(vAt);vec2 da=dFdx(q),db=dFdy(q);vec3 t=a*db.y-b*da.y;t-=N*dot(t,N);float l=length(t);return l>1e-9?t/l*sign(da.x*db.y-db.x*da.y+1e-20):vec3(0.);}
