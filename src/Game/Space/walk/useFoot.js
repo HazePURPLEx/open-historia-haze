@@ -42,7 +42,7 @@ export const useFoot = () => {
       // (Where the mouse can't be kept in the picture he looks round with a button held down.)
       lock: () => { const picture = box.current; if (!picture?.requestPointerLock) { setFree(true); return; } Promise.resolve(picture.requestPointerLock()).then(() => setFree(false)).catch(() => setFree(true)); },
     };
-  }, []);
+  }, [update]);
   // (Time stands still while he talks or looks through his things; with the map or the menus open it does by seat/useSeat.js.)
   const busy = Boolean(talk || things); useEffect(() => { if (!busy) return undefined; holdTime(); return goOn; }, [busy]);
   return { ...own, own, it, box, held, latest, over, near, talk, things, arms, hand, free, said: said || (!busy && keys), busy };

@@ -72,3 +72,24 @@ test("cannot cross a thin wall, an off-centre rock or a shore on a long frame", 
     assert.ok(car.speed < 0);
   }
 });
+
+test("all six springs follow a slope and gravity changes the climb", () => {
+  function climb(gradient) {
+    const land = { ...plain, ground: (x, z) => z * gradient + x * 0.05 };
+    const car = start("mars", land);
+    drive(car, land, { ahead: true }, 1);
+    assert.equal(car.contacts, 6);
+    for (const wheel of car.wheels)
+      assert.ok(Math.abs(wheel.height - land.ground(wheel.x, wheel.z) - 0.54) < 1e-6);
+    return car.speed;
+  }
+  assert.ok(climb(0.15) < climb(-0.15));
+});
+
+test("a low overhang that clears a walker stops the cabin", () => {
+  const land = { ...plain, solid: { ...plain.solid, over: (_, z, y) => z > 8 && y >= 1 } };
+  const car = start("mars", land);
+  drive(car, land, { ahead: true }, 3);
+  assert.equal(car.speed, 0);
+  assert.ok(car.z < 5.4);
+});

@@ -1,15 +1,15 @@
 // Open Historia — reuse the on-foot status slot and key styling. AGPL-3.0-or-later.
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
 import "./keys.css";
 
 export function useRoverKeys() {
   const [hint, setHint] = useState("");
-  const update = on => setHint(on?.rover?.hint(on.walker.me) ?? "");
+  const update = useCallback(on => setHint(on?.rover?.hint(on.walker.me) ?? ""), []);
   const keys = !hint ? null : hint === "enter"
-    ? <span className="oh-rover-enter"><kbd>E</kbd> Get in the rover</span>
+    ? <span className="oh-rover-enter"><kbd>E</kbd> Drive</span>
     : <span className="oh-rover-keys">
-        <kbd>W</kbd> drive <kbd>S</kbd> reverse <kbd>A</kbd> <kbd>D</kbd> steer <kbd>Space</kbd> brake
-        {hint === "blocked" ? " · Move to clear ground" : <> <kbd>E</kbd> {hint === "exit" ? "get out" : "get out when stopped"}</>}
+        <kbd>W</kbd> forward <kbd>S</kbd> back <kbd>A</kbd> <kbd>D</kbd> turn <span><kbd>Space</kbd> Stop</span>
+        {hint === "blocked" ? <span> · <strong>Move</strong></span> : <span aria-disabled={hint !== "exit"}> <kbd>E</kbd> Get out</span>}
         {" "}<kbd>M</kbd> map <kbd>Tab</kbd> menus
       </span>;
   return { keys, update };

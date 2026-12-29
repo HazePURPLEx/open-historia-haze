@@ -23,11 +23,14 @@ export function fits(car, land) {
   const mid = land.ground(car.x, car.z);
   for (const along of [-1.8, -0.9, 0, 0.9, 1.8]) {
     const { x, z } = point(car, 0, along);
-    if (!clearAt(land, x, z, 1.5)) return false;
+    if (!clearAt(land, x, z, 1.55)) return false;
   }
   for (const side of [-ROVER.wide / 2, 0, ROVER.wide / 2]) {
     for (const along of [-ROVER.long / 2, 0, ROVER.long / 2]) {
       const { x, z } = point(car, side, along), h = land.ground(x, z);
+      // The walking collision map stops at head height. Check its upper
+      // layers too, for a ship's wing or a low overhang above the path.
+      if (land.solid.over?.(x, z, h + 0.5) || land.solid.over?.(x, z, h + 1)) return false;
       if (land.sea(x, z) - h > WADE || Math.abs(h - mid) > 0.65 * Math.hypot(side, along)) return false;
     }
   }
@@ -94,7 +97,11 @@ function step(car, land, held, dt) {
   const braking = held.jump || drive * car.speed < 0;
   const target = held.jump ? 0 : drive * (drive < 0 ? 6 : 17);
   const power = braking ? Math.min(9, grip) : drive ? Math.min(4, 0.85 * grip) : Math.min(1.6, grip * 0.4);
-  car.speed += clamp(target - car.speed, power * dt);
+  // The component of gravity along the wheelbase eases the load downhill.
+  // Hold still with no pedal at rest and keep the brakes from reversing it.
+  const slope = grip * Math.sin(car.pitch);
+  const force = braking || !drive ? power + Math.sign(car.speed) * slope : power - drive * slope;
+  car.speed += clamp(target - car.speed, Math.max(0, force) * dt);
   if (!car.speed) return;
   const ds = car.speed * dt;
   const curve = car.steer * Math.min(0.22, 0.72 * grip / (car.speed ** 2));

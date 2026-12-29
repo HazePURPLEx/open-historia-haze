@@ -165,10 +165,11 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     return { solid: { clear, floor, over: above, wet }, door: best || { ...clear(state.at.x - 9, state.at.z, 0.4), turn: view } };
   };
   // What somebody else has him on foot with: the city, or the bare ground where he is far from it, drawn as all this is.
-  let rover = null;
+  let rover = null, parked = false;
   const park = () => {
-    if (state.stage !== "landed") { rover?.dispose(); rover = null; return; }
-    if (!feet || rover) return;
+    if (state.stage !== "landed") { rover?.dispose(); rover = null; parked = false; return; }
+    if (!feet || parked) return;
+    parked = true;
     built = besides(solid);
     const { door: at, solid: round } = besideShip();
     rover = createRide(walk, { solid: round, ground: (x, z) => lie.ground(x, z), sea: (x, z) => lie.sea(x, z) }, state.at, at, pullAt(place.place));

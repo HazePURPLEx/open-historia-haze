@@ -33,3 +33,11 @@ Checkpoint 2 is 92d1640. Done — rover/trail.js leaves paired, shaped prints at
 Tests — all 9 rover tests pass, including loss of contact, buffer limits and dust settling. In a Chromium test scene using createLanding, createAfoot, useFoot, FootScreen and useSeat, the Kestrel stood on Mars. Walked up, pressed E, drove, toggled M and Tab, braked and exited. Both overlays paused movement. The first Moon capture reached the ground but timed out drawing the picture.
 
 Open — repeat the capture with effects on all three worlds. The full suite is running. Verify visual quality, list any limitations and attach the captures to #3. No Windows run yet. To test locally, use the steps in section 2 and the tests in section 1.
+
+## 4. Refine the drive and fit the English catalogue
+
+Checkpoint 3 is 2eb9242. The Moon run now also reached E, drove, turned, toggled both overlays and exited. The initial labels needed entries in the catalogue. The owner is handling that file, so the lander now uses existing words. E shows Drive on approach and Get out at the wheel, dimmed while moving. The proposal for a longer prompt belongs in #3. The three files shared with others still only carry the connections.
+
+Done — gravity now changes the load uphill and downhill. Clearance includes the upper layers of the walking collision map. A blocked parking search cannot repeat every frame. Tests passed (19) with `node --test src/Game/Space/rover/*.test.js src/Game/Space/seat/seat.test.js src/runtime/space/age/onFoot.test.js`. Includes 11 rover tests, plus map and menu keys and the existing on-foot Undo test. The label extractor found no unknown labels in rover/keys.jsx.
+
+Open — complete Nova Prime, screenshots, film and suite. This sandbox denies Node's os.networkInterfaces() with uv_interface_addresses error 1 outside the game too. In npm test the unmodified server returns 500 at /api/server/network, so the agent server startup tests fail. Do not alter them. No Windows, real GPU or whole campaign Undo check.
