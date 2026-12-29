@@ -26,7 +26,7 @@ import { farPiratesOn } from "./farPirates.js";
 import { withCheered } from "./factions.js";
 import { holdOf, withLoaded, withUnloaded } from "./hold.js";
 import { lawAt, placesNow } from "./law.js";
-import { partyOf, YOU } from "./parties.js";
+import { partyOf, ROAD_PIRATES, YOU } from "./parties.js";
 import { goodAt, LINES, richOf } from "./lines.js";
 import { withMark } from "./others.js";
 import { fliesRound, flownShip, ownShipPrice } from "./pilot.js";
@@ -44,8 +44,7 @@ export const JOB_KINDS = Object.freeze({
   deliver: Object.freeze({ do: "carry", name: "Delivery", mark: "cargo", pays: "j-deliver" }),
   smuggle: Object.freeze({ do: "sneak", name: "Smuggling", mark: "smuggling", pays: "j-smuggle" }),
 });
-// The band that robs the player's own long roads (pirates.js) has no row of its own yet.
-export const ROAD_PIRATES = "other:pirates";
+export { ROAD_PIRATES };
 const OVER_KEPT = 40, EARTH = "earth", NONE = Object.freeze([]);
 const list = (value) => (Array.isArray(value) ? value : NONE), first = (date) => `${date.slice(0, -2)}01`, monthAfter = (date) => first(addGameDays(first(date), 32));
 export const jobsOf = (world) => list(ageOf(world).jobs);
@@ -88,7 +87,15 @@ export const CAUSES = Object.freeze({
     const prey = places.filter(lawful).map((one) => [one, daysTo(world, band.world, one.world, day)]).filter(([, days]) => days !== null).sort((a, b) => a[1] - b[1] || a[0].id.localeCompare(b[0].id)); if (!prey.length) return [];
     // (Nobody asks the player to bring down a ship of his own.)
     const [one, days] = prey[0], other = prey.find(([{ party }]) => party !== YOU), why = { what: "band", id: band.party };
-    return [{ kind: "hunt", at: one, why, vessel: ship(band.party, band.world, "flying"), days }, ...(other ? [{ kind: "hunt", at: band, why: { what: "band", id: other[0].party }, vessel: ship(other[0].party, other[0].world, "flying"), days: other[1], law: other[0].party }] : [])];
+    // (Of those who rob the player's own roads `raid` tells already.)
+    return [...(band.party === ROAD_PIRATES ? [] : [{ kind: "hunt", at: one, why, vessel: ship(band.party, band.world, "flying"), days }]), ...(other ? [{ kind: "hunt", at: band, why: { what: "band", id: other[0].party }, vessel: ship(other[0].party, other[0].world, "flying"), days: other[1], law: other[0].party }] : [])];
+  }),
+  // What those who rob the player's roads took, and can't sell themselves: it goes to whoever lives nearest.
+  loot: (world, day, places) => places.filter((one) => one.party === ROAD_PIRATES).flatMap((lair) => {
+    const { taken, took } = ageOf(world)[lair.id.split(":")[1]] || {}, to = taken && places.filter((one) => lawful(one) && one.people > 0).map((place) => ({ place, days: daysTo(world, lair.world, place.world, day) })).filter(({ days }) => days !== null).sort((a, b) => a.days - b.days || a.place.id.localeCompare(b.place.id))[0]; if (!to) return [];
+    // (What they have most of. Of loads that were only counted in money, it is what is scarcest there.)
+    const rich = richOf(to.place.world) || {}, trades = LINES.filter(({ stays }) => !stays), key = trades.filter((line) => took?.[line.key] > 0).sort((a, b) => took[b.key] - took[a.key])[0]?.key || [...trades].sort((a, b) => (rich[a.key] ?? 1) - (rich[b.key] ?? 1))[0].key;
+    return [{ kind: "deliver", at: lair, from: ROAD_PIRATES, why: { what: "loot", id: lair.id }, goal: { key, to: to.place.id }, days: to.days }];
   }),
   // What the player's own people go short of.
   short: (world, day, places) => runsShort(world, day).flatMap((one) => { const to = one.line === "energy" ? null : near2(places, one.stars[0]), at = to && sourceOf(world, places, to, one.line, day); return at ? [{ kind: "deliver", at: at.place, from: to.party, why: { what: "short", id: one.line }, goal: { key: one.line, to: to.id }, days: at.days }] : []; }),
@@ -140,7 +147,7 @@ export const jobSaid = (world, job, date) => {
   const title = { hunt: job.law ? `Bring down a ship of ${lower(party)}` : party === "Pirates" ? "Hunt down a pirate" : `Hunt down a ship of ${lower(party)}`, rescue: `A ship without power near ${at}`, deliver: `Take ${good} to ${to}`, smuggle: `Get ${good} into ${to}` }[job.kind];
   const says = {
     raid: `Pirates are on the road to ${at}. One of their ships waits near here.`, band: `${party} ${job.law ? "carry more than they can guard" : "rob the ships that come to"}${job.law ? "." : ` ${at}.`}`, robbed: `Pirates took its load and left it without power.`, storm: `The storm caught it on its way in.`, adrift: `Its engines stopped, and it is drifting.`,
-    short: `${to} is running short. ${loads} are ready.`, needs: `There isn't enough of it there. ${loads} are ready.`, ban: `It is banned there, and somebody wants ${loads}.`,
+    short: `${to} is running short. ${loads} are ready.`, loot: `They took it off somebody's ship. ${loads} are ready, and nobody asks where they are from.`, needs: `There isn't enough of it there. ${loads} are ready.`, ban: `It is banned there, and somebody wants ${loads}.`,
   }[job.why.what] || job.says || "";
   return { title: job.title || title, says: says.replace(/^./, (letter) => letter.toUpperCase()) };
 };

@@ -4,7 +4,7 @@
 //   raid    a month before they strike a road that nobody guards he is asked: send a fleet, lead it himself, or leave it (choices.js "raid"). Whoever he sends is there in time, or isn't offered. Any battle
 //           saves the load, won or lost; won, it is known where they live, too. Left alone it goes as it always did
 //   base    his warships at their star fight for it the day after they come. Beaten, they stay and try
-//           again once they are mended. While he is there himself in his own ship, or on his way, they wait for him
+//           again once they are mended (turrets and guard drones stand there too, and are whole again each time). While he is there himself in his own ship, or on his way, they wait for him
 //
 //   age.<key>.meet   { star, by, sure }     the raid he was warned of: where, the day, and whether he sends somebody
 //   age.<key>.hurt   { on, worth }          what they have lost of late: they are so much weaker till they have found others
@@ -15,7 +15,7 @@ import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { KINDS } from "../battleKinds.js";
 import { fleetAt, fleetNamed, fleetsOf, whereIs } from "./aloft.js";
 import { alwaysAt, withDone } from "./always.js";
-import { bandOf, bySum, forceOf, forceSaid, hisAt, starAt, withBattle, worthOf } from "./battles.js";
+import { bandOf, bySum, forceOf, forceSaid, guardsOf, hisAt, starAt, withBattle, worthOf } from "./battles.js";
 import { withOrder } from "./fleets.js";
 import { withHisDays } from "./him.js";
 import { takenFar } from "./farPirates.js";
@@ -23,6 +23,7 @@ import { YOU } from "./parties.js";
 import { fliesRound, flownShip, withOwnTrip } from "./pilot.js";
 import { taken } from "./pirates.js";
 import { isArmed, warshipsAt } from "./raids.js";
+import { withLairs } from "./lairs.js";
 import { ageOf, told, withAge } from "./record.js";
 import { coloniesOf } from "./standing.js";
 import { starNamed, worldsRound } from "./stars.js";
@@ -39,7 +40,11 @@ export const strengthOf = (world, key, what, date) => {
   const all = n("b-raid") + n("b-year") * years + n("b-more") * (now.beaten || 0) + (key === "farPirates" ? n("b-far") : 0), hurt = now.hurt && diffGameDays(now.hurt.on, date) < n("b-hurt") * 30.4 ? now.hurt.worth : 0;
   return Math.max(4, Math.round(all * (what === "base" ? 1 + n("b-base") / 100 : 1) - hurt));
 };
-export const foeOf = (world, key, what, date) => ({ party: PARTY, name: "Pirates", ...bandOf(strengthOf(world, key, what, date)), guns: 1, shield: 1 });
+export const foeOf = (world, key, what, date) => {
+  // (At their base its turrets and drones are some of that strength, not more of it.)
+  const all = strengthOf(world, key, what, date), stand = what === "base" ? guardsOf(world) : {}, { ships, lead } = bandOf(what === "base" ? Math.max(strengthOf(world, key, "raid", date), all - worthOf({ ships: stand })) : all);
+  return { party: PARTY, name: "Pirates", ships: { ...ships, ...stand }, lead, guns: 1, shield: 1 };
+};
 /** How a force of his stands beside them, in words. */
 export const oddsSaid = (ours, theirs) => { const share = worthOf(ours) / Math.max(1, worthOf(theirs)); return share >= 2 ? "Far stronger than they are" : share >= 1.15 ? "Stronger than they are" : share >= 0.87 ? "About as strong as they are" : share >= 0.5 ? "Weaker than they are" : "Far weaker than they are"; };
 
@@ -71,12 +76,12 @@ const who = (names, flew) => { const all = [...(flew ? ["You"] : []), ...names];
  * `ship`: the id of the ship he flew himself, "" where he wasn't there.
  */
 export const withFought = (world, player, { fight, result, ship = "" }, date) => {
-  const { key, kind } = fight, done = withBattle(world, player, { fight, result, ship }, date), won = result.won === YOU, names = fleetsOf(world).filter(({ id }) => fight.fleets.includes(id)).map(({ name }) => name), by = who(names, Boolean(ship)), worth = Object.entries(result.sides[1].downed).reduce((sum, [one, many]) => sum + many * KINDS[one].worth, 0);
+  const { key, kind } = fight, done = withBattle(world, player, { fight, result, ship }, date), won = result.won === YOU, names = fleetsOf(world).filter(({ id }) => fight.fleets.includes(id)).map(({ name }) => name), by = who(names, Boolean(ship)), worth = Object.entries(result.sides[1].downed).reduce((sum, [one, many]) => sum + (KINDS[one].post ? 0 : many * KINDS[one].worth), 0);
   if (won && kind === "base") { const end = (key === "pirates" ? taken : takenFar)(done.world, player, date, { by, fleet: fight.fleets[0] || "" }); return { ...end, battle: done.row, wakes: done.wakes, won }; }
   const now = ageOf(world)[key], fresh = now.hurt && diffGameDays(now.hurt.on, date) < ruleNumber(world, "b-hurt") * 30.4 ? now.hurt.worth : 0, finds = won && !now.found, out = kind === "raid";
   const says = won ? `${by} beat the pirates at ${fight.at}, and the load is safe${finds ? `. It is known now where they live: at ${starSaid(now.base)}` : ""}` : out ? `${by} lost to the pirates at ${fight.at}. The load got away while they fought` : `${by} lost to the pirates at their base, at ${fight.at}${fight.fleets.length ? ". They try again once their ships are mended" : ""}`;
   const next = setBand(done.world, key, { ...(worth ? { hurt: { on: date, worth: fresh + worth } } : {}), ...(out ? { meet: null, ...(key === "pirates" ? { next: null, got: null } : {}) } : {}), ...(finds ? { found: date } : {}), ...(won ? { turned: null } : {}) });
-  const row = { on: date, what: "battle", id: done.row.id, place: fight.place, says }; return { world: withAge(next, (age) => told(age, row)), row, battle: done.row, wakes: done.wakes, won };
+  const row = { on: date, what: "battle", id: done.row.id, place: fight.place, says }; return { world: withLairs(withAge(next, (age) => told(age, row)), date), row, battle: done.row, wakes: done.wakes, won };
 };
 /** His warships at their star, or where he sent them against a raid, on a day nobody waits for: the same with no hand of his in it, or null where there is no battle. */
 export const foughtBySum = (world, player, key, kind, day) => {
@@ -128,4 +133,4 @@ export const withRaidAnswer = (world, player, one, answer, when) => {
 };
 export const raidWaits = (world) => choicesOf(world).open.find(({ kind }) => kind === "raid") || null;
 /** Pirates at a star from today, and everybody knows of it: a press of Dev mode's (devTools.js). */
-export const withPiratesAt = (world, star, date) => (star && star !== SUN && worldsRound(star).length ? { world: withAge(world, () => ({ pirates: { since: addGameDays(date, -365), base: star, warned: date, found: date } })) } : { world, problem: "Choose a star other than the Sun." });
+export const withPiratesAt = (world, star, date) => (star && star !== SUN && worldsRound(star).length ? { world: withLairs(withAge(world, () => ({ pirates: { since: addGameDays(date, -365), base: star, warned: date, found: date } })), date) } : { world, problem: "Choose a star other than the Sun." });
