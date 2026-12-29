@@ -52,6 +52,7 @@ past = np.max([(sp - o["e"]) @ o["down"] / o["long"] - 9 * (np.sign(sp[:, 0]) !=
 p, f, X = used(sp, sf[use], sX); p = eased(p, f, 6, 0.5, inner(p, f)); a_ = X[:, [at[b + s] for b in ("arm", "fore", "hand") for s in "LR"]].sum(1); n = normals(p, f); scaled = (1 - soft(a_, 0.05, 0.4)) * (1 - soft(p[:, 2], 1.47, 1.50))
 flat = eased(p, f, 60, 0.5, inner(p, f)); valley = soft(np.abs(p[:, 0]), 0.075, 0.03) * soft(p[:, 1], -0.05, -0.09) * soft(p[:, 2], 1.28, 1.34) * (1 - soft(p[:, 2], 1.45, 1.49)); p = p + (flat - p) * (0.85 * valley)[:, None]   # (the cloth goes straight from one side to the other)
 base = p + n * (0.0040 + 0.0025 * scaled)[:, None]; base = eased(base, f, 3, 0.5, inner(p, f)); short = lambda p, f: f[(np.max([(p - o["e"]) @ o["down"] / o["long"] - 9 * (np.sign(p[:, 0]) != np.sign(o["e"][0])) for o in SHAPE.values()], 0)[f] < 0.975).all(1)]; q, g = lighter(base, f, 9200); g = short(q, g); d, i = cKDTree(base).query(q, k=4); w = 1 / (d + 1e-4); piece("bodice", q, g, (X[i] * w[..., None]).sum(1) / w.sum(1)[:, None]); fine("bodice", base - normals(base, f) * (0.0022 * scaled)[:, None], short(base, f), "wool")   # (the sleeves end inside the cuffs)
+fine("sleeves", base, (lambda g: g[(a_[g] > 0.15).any(1)])(short(base, f)), "wool"); of_arm = (lambda t: lambda q: a_[t.query(q)[1]])(cKDTree(base))   # (what the arms are drawn from: without the scales of her side)
 body_ = (a_[f] < 0.35).all(1); torso = tree(*used(base, f[body_])[:2])
 def scale(o, across, down_, off, wide, long_, stand):   # (one scale: a shield with a ridge, its lower end standing off a little)
     v, u = np.meshgrid(np.linspace(0, 1, 9), np.linspace(-1, 1, 9), indexing="ij"); half = wide / 2 * np.clip(1 - np.clip((v - 0.45) / 0.55, 0, 1) ** 2.2, 0.03, 1); x = u * half; h = stand * v + wide * 0.10 * (1 - u * u) + 0.0006 * np.exp(-(u / 0.13) ** 2) * (1 - v ** 3); rim = np.maximum(np.abs(u) ** 5, soft(v, 0.72, 1.0)); pts = o + (x[..., None] * across + (v * long_)[..., None] * down_ + h[..., None] * off); return pts.reshape(-1, 3), rim.ravel()
@@ -68,7 +69,7 @@ for r_, z in enumerate(np.arange(1.100, 1.490, 0.0118)):
     s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))]; many = 2 * round(s_[-1] / WIDE / 0.90 / 2)
     for x in (np.arange(many) + 0.5 * (r_ % 2)) / many * s_[-1]:
         o, m = (np.array([np.interp(x, s_, a[:, k]) for k in range(3)]) for a in (pts, nor)); m = unit(m); near_ = np.interp(x, s_, ok.astype(float)) > 0.6
-        if near_ and o[2] < top(o[0]): dn = np.array([0, 0, -1.0]); dn = unit(dn - m * (dn @ m)); places.append((o - m * 0.0012 - dn * LONG * 0.35, unit(np.cross(m, dn)), dn, m))
+        if near_ and o[2] < top(o[0]) and of_arm(o) < 0.42: dn = np.array([0, 0, -1.0]); dn = unit(dn - m * (dn @ m)); places.append((o - m * 0.0012 - dn * LONG * 0.35, unit(np.cross(m, dn)), dn, m))
 scales("bodice", places, WIDE, LONG)
 # --- the skirt: from the waist over the hips and out, in deep folds, to the ground ---
 hips = tree(np.r_[B, VB], np.r_[F[(arms[F] < 0.2).all(1)], VF + len(B)]); COLS, ROWS, Z0, Z1 = 128, 30, 1.120, 0.040; ang = np.linspace(0, 2 * np.pi, COLS, endpoint=False); zs = Z0 + (Z1 - Z0) * np.linspace(0, 1, ROWS) ** 1.05; back = 0.5 - 0.5 * np.cos(ang); reach = np.zeros((ROWS, COLS)); mids = np.zeros((ROWS, 2))
@@ -126,7 +127,7 @@ rr = [on_collar(v, ca, w) for v, w in ((0, -0.004), (0.02, 0.0024), (0.35, 0.002
 for j_ in range(many): a = (j_ + 0.5) / many * 2 * np.pi; high_ = np.linalg.norm(on_collar(0.98, a, 0) - on_collar(0.03, a, 0)); p_, f__, c_, g__ = SMALL; sz = high_ / np.ptp(p_[:, 1]) * 0.98; u, v, w = p_.T * sz; rad_ = np.interp(a, np.r_[ca, 2 * np.pi], np.r_[base_r[3], base_r[3, 0]]); v_ = 0.5 - v / high_ * 0.98; q_ = on_collar(v_, a + u * 1.15 / rad_, w * 0.35 + 0.0004); gild("collar", q_, f__, c_, g__)
 for v, w in ((0.985, 0.0012), (0.03, 0.0020)): L_ = on_collar(v, a2, w); cord("collar", L_, on_collar(v, a2, w + 0.01) - L_, 0.0024)
 p_, f__, c_, g__ = LACE["drop"]; size = 1.75; cz = 1.492; u, v, w = p_.T * size; hit = lambda x, z: np.array([(lambda h: h[1] if h is not None else np.nan)(torso.ray_cast(Vector((x_, -0.4, z_)), Vector((0, 1, 0)), 0.5)[0]) for x_, z_ in zip(np.atleast_1d(x), np.atleast_1d(z))]); y0, y1 = (float(hit(0.0, cz + d)[0]) for d in (0.025, -0.03)); lean = np.interp(v, [-0.03, 0.025], [y1, y0]); pend_ = np.stack([u, lean - 0.0060 - w * 1.1, cz + v], 1); gild("jewel", pend_, f__[:, ::1], c_, g__); a, b = fs.simplify(pend_.astype(np.float32), f__.astype(np.int32), target_count=1500, agg=2); piece("jewel", a.astype(float), b, trunk(a.astype(float)))
-x = np.linspace(-0.150, 0.150, 420); y = hit(x, top(x)); ok = ~np.isnan(y); L_ = np.stack([x, gaussian_filter1d(np.interp(x, x[ok], y[ok]), 6), top(x)], 1)[ok]; cord("bodice", L_ + [0, -0.0030, 0.002], np.tile([0, -1.0, 0], (len(L_), 1)), 0.0024, False)   # (a cord along the upper edge of her scales)
+x = np.linspace(-0.150, 0.150, 420); y = hit(x, top(x)); ok = ~np.isnan(y); L_ = np.stack([x, gaussian_filter1d(np.interp(x, x[ok], y[ok]), 6), top(x)], 1)[ok]; L_ = L_[of_arm(L_) < 0.42]; cord("bodice", L_ + [0, -0.0030, 0.002], np.tile([0, -1.0, 0], (len(L_), 1)), 0.0024, False)   # (a cord along the upper edge of her scales)
 # --- three plates of iron on each shoulder, the upper over the lower ---
 for s, side in ((1, "L"), (-1, "R")):
     A0 = SHAPE[side]["a"]; ax = unit([s * 0.60, 0.02, -0.80]); up_ = unit([s * 0.80, 0, 0.60]); fr = np.array([0, -1.0, 0]); c0 = A0 + np.array([-s * 0.004, 0.0, -0.010]); whole = tree(base, f); phi = np.linspace(-1.75, 1.75, 23)
@@ -168,5 +169,6 @@ for to, tag in ((low, "low"), (high, "high")):
         n, Ps, Fs, S = 0, [], [], []
         for p, f, stuff in parts: Ps.append(p); Fs.append(f + n); n += len(p); S += [stuff] * len(f)
         save[f"{tag}/{name}/P"], save[f"{tag}/{name}/F"], save[f"{tag}/{name}/S"] = np.concatenate(Ps), np.concatenate(Fs), np.array(S); print(tag, name, n, len(S))
-for name in low: save[f"low/{name}/W"] = np.concatenate(put[name]); save[f"high/{name}/C"] = np.concatenate(tints[name])
+for name in low: save[f"low/{name}/W"] = np.concatenate(put[name])
+for name in high: save[f"high/{name}/C"] = np.concatenate(tints[name])
 save["far"] = json.dumps({"girdle": 0.016, "collar": 0.008, "cuff": 0.008, "jewel": 0.014, "plates": 0.007}); np.savez(out, **save); print("light, all", sum(len(save[f"low/{n}/F"]) for n in low))
