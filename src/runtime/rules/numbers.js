@@ -428,6 +428,8 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-hurn-home", 1, "If a ship of yours comes to the star of the Hurn first, you meet them there {n} days later, or on the same day if you come yourself. Deleted, only they can come to you.", never),
   part("o-kessari-comes", 2, "The Kessari come to you in a merchant ship {n} years after your first region of the galaxy. Deleted, only you can come to them.", never),
   part("o-kessari-home", 1, "If a ship of yours comes to the star of the Kessari first, you meet them there {n} days later, or on the same day if you come yourself. Deleted, only they can come to you.", never),
+  part("o-velune-comes", 3, "The Velune come to your brightest light {n} years after your first region of the galaxy. Deleted, only you can come to them.", never),
+  part("o-velune-home", 1, "If a ship of yours comes to the star of the Velune first, you meet them there {n} days later, or on the same day if you come yourself. Deleted, only they can come to you.", never),
   part("o-green-comes", 4, "The green Liss come to you in a long green ship {n} years after your first region of the galaxy. Deleted, only you can come to them.", never),
   part("o-green-home", 1, "If a ship of yours comes to the star of the green Liss first, you meet them there {n} days later, or on the same day if you come yourself. Deleted, only they can come to you.", never),
   part("o-ennu-comes", 6, "The Ennu come to you in a ship nobody saw come {n} years after your first region of the galaxy. Deleted, you never meet them.", never),

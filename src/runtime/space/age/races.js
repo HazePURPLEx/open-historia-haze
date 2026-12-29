@@ -22,6 +22,7 @@ export const OWNERS = Object.freeze({
   sovereign: "kessari",
   "the-ennu": "ennu",
   void: "ennu",
+  seraphel: "velune",
   thaleira: "green",
   talon: "green",
   nyvaren: "violet",
@@ -38,6 +39,7 @@ const SPEAKERS = Object.freeze({ ilvane: Object.freeze({ kind: "ilvane", drawn: 
   // (`body`: a found body, its file in public/space-age/races/.)
   ozhara: Object.freeze({ kind: "found", body: "ozhara", drawn: "her", name: "Ozhara", home: "kessari", x: -0.1, beside: Object.freeze([Object.freeze({ body: "ruzhan", drawn: "him", name: "Ruzhan", x: 1.05, z: -0.55 }), Object.freeze({ body: "gorzhun", drawn: "him", name: "Gorzhun", x: -1.5, z: -1.5 })]) }),
   "the-ennu": Object.freeze({ kind: "found", body: "ennu", drawn: "him", name: "The Ennu", home: "ennu", beside: Object.freeze([Object.freeze({ body: "ennu", drawn: "him", name: "Another of them", x: 0.95, z: -1.3 })]) }),
+  seraphel: Object.freeze({ kind: "found", body: "seraphel", drawn: "her", name: "Seraphel", home: "velune", x: -0.2, beside: Object.freeze([Object.freeze({ body: "velune", drawn: "her", name: "Another of them", x: 1.5, z: -1.7 })]) }),
   thaleira: Object.freeze({ kind: "found", body: "thaleira", drawn: "her", name: "Thaleira", home: "green" }),
   nyvaren: Object.freeze({ kind: "found", body: "nyvaren", drawn: "him", name: "Nyvaren", home: "violet", x: -0.1, beside: Object.freeze([Object.freeze({ body: "maelis", drawn: "her", name: "Maelis", x: 0.92, z: -0.5 })]) }),
   soldiers: Object.freeze({ kind: "found", body: "soldier", drawn: "him", name: "A Keeper", home: "ordin", beside: Object.freeze([Object.freeze({ body: "soldier", drawn: "him", name: "Another", x: 1.7, z: -1.6 })]) }),

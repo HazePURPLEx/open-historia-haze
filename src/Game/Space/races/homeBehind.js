@@ -8,6 +8,7 @@ const home = (kind, low, high, stands, light, sun, more) => Object.freeze({ kind
 export const HOMES = Object.freeze({
   // (Dusk over the desert, dark bronze and brass, orange lamps.)
   kessari: home(0, "#b06a2c", "#1c2a44", "#3a2616", "#ff8a2a", "#ffc27a", { eye: { at: [0.15, 1.95, 4.3], to: [0.12, 1.62, 0] }, key: { colour: "#ffd9ac", much: 2.6 }, rim: { colour: "#ff9a48", much: 3 } }),
+  velune: home(2, "#8a5a44", "#3a3058", "#2a2240", "#ffb860", "#ffd9a0", { eye: { at: [0.3, 1.95, 4.4], to: [0.3, 1.6, 0] }, key: { colour: "#ffe6c4", much: 2.6 }, rim: { colour: "#f0a63c", much: 3 } }),
   ennu: home(2, "#0a0c0f", "#040506", "#15181b", "#cfe3ea", "#dfeef2", { eye: { at: [0.2, 2.1, 4.2], to: [0.25, 1.95, 0] }, key: { at: [1.6, 3.6, 4], colour: "#e6eef0", much: 2 }, rim: { colour: "#bcd2da", much: 3 } }),
   green: home(1, "#7f9a5a", "#c8d6a0", "#2a3a1e", "#ffe9a8", "#fff2c4", { eye: { at: [0.12, 1.72, 3.3], to: [0, 1.5, 0] }, key: { colour: "#fff0cc", much: 2.8 }, rim: { colour: "#d8f0a8", much: 2.6 } }),
   violet: home(2, "#0c0e16", "#05060b", "#1a1c28", "#8fa8e8", "#c4d0f4", { eye: { at: [0.3, 1.72, 3.5], to: [0.28, 1.5, 0] }, key: { colour: "#dfe4f4", much: 2.6 }, rim: { colour: "#8f9ce8", much: 3.4 } }),
@@ -38,7 +39,7 @@ const shell = ({ kind, low, high, stands, light, sun }) => new Mesh(new SphereGe
     vec3 n = normalize(d); float a = atan(n.x, -n.z), h = n.y, s = max(0., dot(n, way)); vec3 c = mix(low, high, pow(smoothstep(-.05, .7, h), .6));
   #if KIND == 2
     // (A dark hall of ribs; between two of them the window.)
-    float open = smoothstep(.62, .60, abs(a + .1)) * smoothstep(.52, .50, abs(h - .14)); vec3 g = floor(n * 190.); float star = step(.9965, dice_(g)) * dice_(g + 3.); vec3 out_ = high * .6 + vec3(star * 1.4) + light * .16 * cl(n * 3.) * cl(n * 5. + 2.); float rib = abs(fract(a * 5.2 + .5) - .5) / 5.2, bar = smoothstep(.016, .013, rib);
+    float open = smoothstep(.62, .60, abs(a + .1)) * smoothstep(.52, .50, abs(h - .14)); vec3 g = floor(n * 190.); float star = step(.9965, dice_(g)) * dice_(g + 3.); vec3 out_ = high * .6 + light * star * 1.7 + light * .16 * cl(n * 3.) * cl(n * 5. + 2.); float rib = abs(fract(a * 5.2 + .5) - .5) / 5.2, bar = smoothstep(.016, .013, rib);
     float seam = smoothstep(.004, .0, abs(abs(h - .14) - .535)) + smoothstep(.003, .0, abs(fract(h * 6.) - .5) / 6.) * .25; vec3 wall = stands * (.35 + .5 * cl(vec3(a * 3., h * 9., 1.))) * (1. - .5 * smoothstep(.0, .9, abs(a))); c = mix(wall, out_, open * (1. - bar)); c = mix(c, stands * .55, bar * open); c += light * (seam * .5 * (1. - open) + .8 * smoothstep(.02, .0, abs(rib - .017)) * open * .12);
     c = mix(c, stands * .3, smoothstep(-.2, -.5, h));
   #elif KIND == 4
