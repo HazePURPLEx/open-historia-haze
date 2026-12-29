@@ -56,6 +56,7 @@ export const loadPicture = file;
 export const FILES = Object.freeze({
   mars: ["mars/heights.webp", "mars/rivers.webp", "mars/clouds.webp", "mars/mars.jpg"],
   moon: ["moon/heights.webp", "moon/rivers.webp", "moon/clouds.webp", "moon/moon.jpg"],
+  venus: ["venus/heights.webp", "venus/rivers.webp", "venus/clouds.webp", "venus/base.webp"],
   [NOVA]: ["nova/heights.webp", "nova/rivers.webp", "nova/clouds.webp", "nova/base.webp"],
 });
 // The clouds of a giant that has a picture of its own (scripts/space-age/giants/), by its place or by what its skin is called (worldTypes.js `globe`), as fly/planet.js createGiant takes them; null for any other.
