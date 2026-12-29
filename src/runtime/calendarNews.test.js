@@ -11,7 +11,7 @@ import { LATER_YEARS } from "./laterYears.js";
 import { withoutBeatIds } from "../Game/AI/worldDirection.js";
 
 const UK = "United Kingdom";
-const beats = JSON.parse(readFileSync(new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url))).scenario.features.worldDirection.scriptedEvents;
+const beats = JSON.parse(readFileSync(new URL("../../server/seed/bundled/rise-to-power/scenario.json", import.meta.url))).scenario.features.worldDirection.scriptedEvents;
 const world = (prime = "David Cameron") => ({ person: { home: UK }, politicalActors: { schemaVersion: 1, byPolity: { [UK]: { politicalSystem: { type: "parliamentary_republic", representation: "electoral" },
   government: { approval: 42, stability: 80, headOfGovernment: { name: prime, title: "Prime Minister" }, rulingPartyIds: [] }, parties: [] } } } });
 const play = (w, days, more = {}) => days.slice(1).reduce(({ world: at, settled }, to, index) => { const next = runDays(at, { from: days[index], to, beats, ...more }); return { world: next.world, settled: [...settled, ...next.settled] }; }, { world: w, settled: [] });
