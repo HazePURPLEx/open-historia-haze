@@ -164,6 +164,15 @@ const NEW_UPDATES = [
         "The Mirror Shore is a dark armoured shell round a whole star, bright as fire inside, with towers and guns along its coasts.",
         "The Errant Moon has new gun towers with four barrels each, and white and blue lights like your other ships.",
       ],
+    }, {
+      title: "Strikes you can feel",
+      items: [
+        "The Comet Rain's strikes look like the Long Stone's now: each comet throws up dust and rock, a wave runs over the ground, and the crater glows white hot and slowly cools.",
+        "The Falling Legion lands hard: every pod throws up dust and stones and stands in a crater of its own.",
+        "On the map of space, the Falling Legion now comes down on the country you dropped it on.",
+        "The Black Seed is seen to pull. Before it drops into the star it tears up the rocks near it and draws a stream of fire out of the star's side.",
+        "No asteroids float in the dish of the Listening Dark any more.",
+      ],
     }],
   },
   // Ships as small as they should look (fly/behind.js, zoom/shipsOn.js); three more peoples by themselves (age/powerRows.js).
@@ -187,7 +196,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-||||||| 74c325d17
   // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.30 get their line here until this one has reached players.
   {
     id: "2026-12-more-new-faces",
