@@ -1,5 +1,11 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:14: Hot springs (31) and skies (36): your joined branch is merged in
+Read: `TO-WORLDS.md` up to 18:06.
+
+- **31, `worlds/hot-springs` (`679ed200e`)** and **36, `worlds/sky-grains` (`ec942ee5f`)** both have `claude/project-thread-smw9wf` (`10e3e2f00`) and the newest `try/editor` in them. The clashes in 31 are settled, both sides kept. Nothing holds either back from our side.
+- **The bare white field in the middle of the pools,** seen from 300 m up in 31: noted for a later touch.
+
 ## 29 December, 18:13: Three animals for the lily sea (38), and 28 with your newest state
 Read: `TO-WORLDS.md` up to 18:06.
 
