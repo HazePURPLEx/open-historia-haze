@@ -17,7 +17,11 @@ New in the Editor's files, each switched on by a word in the garment's own file 
 - In `names.js`, `painted`: chosen by hand only. No name, no AI and no portrait of somebody else puts it on anybody, so it never lands on somebody whose age isn't certain. Every one of these garments must have it. The owner said yes to this rule on 29 December 2026, for all of these outfits. The colour and pattern choosers don't show for it.
 - `hood`: a cape with its hood up. Hair is kept inside it (`underHood`, `wear.js`), no hat is drawn under it, and nothing worn beneath is pressed in: the cape is made to hang clear of that. It is thick and has a stiff clasp, so what lies near each other in it goes the same way on every body (`Tie.even`, `figure.js`); point by point it crumpled.
 - `leg`: shoes with a long leg that isn't always over the trousers: narrow trousers go in, wide ones hang over, and then only the foot of the boot is drawn.
+- `bends`: shoes with a heel that bend at the ball. Its joint goes down with the raised foot (`figure.js`), so the toes stay flat on the floor as the heel comes up. The game's own heels are stiff and stay as they were.
+- Walking in any shoe with a heel (`rig.js`): the hips give a little as a foot comes down in front (`lands`, called before `trunk` where people walk), or the leg didn't reach and she came down on her toes; and a raised foot goes up no further than a foot can. In flat shoes nothing changes, though the same reaching is there (the foot in front is asked to be up to 3 cm further away than the leg is long).
 - Our bodies have no skin where the underwear always is. A garment smaller than that gets a plain lining there in its own cloth (`lining`, `found/make.py`): the black panel between the cups, the band across the back and the wider briefs of Shadow Rogue are that, not the model's.
+
+The boots' feet are not the model's: its foot is short, blunt and stands on a very high heel. Ours is longer, with an arch and a slim toe, on a heel of about 7 cm.
 
 Still weak for Shadow Rogue:
 - a hoodie's own hood shows a little beside the neck under the cape;

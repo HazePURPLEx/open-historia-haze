@@ -21,7 +21,7 @@ const sided = (material, toSun, airy) => {
   material.customProgramCacheKey = () => `${key}-sided`; material.needsUpdate = true;
 };
 const lightOn = (person, toSun, airy) => { if (toSun) person.root.traverse((mesh) => { for (const material of [mesh.material].flat()) sided(material, toSun, airy); }); };
-const pose = (body, x) => { body.x.set(x); body.trunk(); for (let k = 0; k < 2; k += 1) { body.handGoal(to, k); body.arm(k, to); body.leg(k); } body.write(); };
+const pose = (body, x) => { body.x.set(x); body.lands(); body.trunk(); for (let k = 0; k < 2; k += 1) { body.handGoal(to, k); body.arm(k, to); body.leg(k); } body.write(); };
 
 // Where the air is good everywhere nobody is short of it, and nothing drags at them.
 const OPEN = Object.freeze({ domes: [{ open: [] }], ways: [], airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) });

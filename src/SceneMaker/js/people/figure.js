@@ -72,7 +72,7 @@ export class Figure {
   heeled(angle) {
     if (!angle) return null; if (this.heels?.angle === angle) return this.heels; const P = this.data.pos, B = this.meta.bones, J = this.data.joints, at = (n) => B.indexOf(n) * 6, a = at("foot.L"), b = at("toe.L"), ay = J[a + 1], az = J[a + 2], by = J[b + 1] - ay, bz = J[b + 2] - az, c = Math.cos(angle), s = Math.sin(angle), dy = c * by - s * bz - by, dz = s * by + c * bz - bz, soft = (v) => { const k = Math.min(1, Math.max(0, v)); return k * k * (3 - 2 * k); }, ids = [], go = [];
     for (let i = 0; i < this.n; i++) { const y = P[i * 3 + 1] - ay, z = P[i * 3 + 2] - az, w = 1 - soft((y + .005) / .05); if (w <= 0) continue; const t = soft((z - bz + .022) / .044); ids.push(i); go.push(w * ((1 - t) * (c * y - s * z - y) + t * dy), w * ((1 - t) * (s * y + c * z - z) + t * dz)); }
-    return this.heels = { angle, ids, go };
+    return this.heels = { angle, ids, go, ball: [dy, dz] };
   }
   /** The slope from neck to shoulder, worked out once on the body as it is with every slider in the middle. */
   #nape() { const { data, meta } = this, pos = Float32Array.from(data.pos), root = data.joints.slice(meta.bones.indexOf("neck01") * 6, meta.bones.indexOf("neck01") * 6 + 3); meta.ends.forEach((e, i) => { if (!e.always) return; const ix = data[`m${i}i`], d = data[`m${i}d`]; for (let j = 0; j < (ix ? ix.length : pos.length / 3); j++) for (let c = 0; c < 3; c++) pos[(ix ? ix[j] : j) * 3 + c] += d[j * 3 + c] * 1e-4; for (let c = 0; c < 3; c++) root[c] += data.jointEnds[i * data.joints.length + meta.bones.indexOf("neck01") * 6 + c]; }); return nape(meta.who, pos, normals(pos, this.tri, new Float32Array(pos.length)), root); }
@@ -111,6 +111,7 @@ export class Figure {
     if (this.sculpt) for (let i = 0; i < move.length; i++) this.pos[i] += this.sculpt[i];   // (sculpt.js. How tall they are, and their bones, are the body's own)
     for (let i = 0; i < move.length; i++) move[i] = this.pos[i] - data.pos[i];
     const up = this.heeled(this.heel); if (up) up.ids.forEach((i, k) => { this.pos[i * 3 + 1] += up.go[k * 2]; this.pos[i * 3 + 2] += up.go[k * 2 + 1]; });
+    if (up && this.bends) for (const q of ["L", "R"]) for (const o of [meta.bones.indexOf(`foot.${q}`) * 6 + 3, meta.bones.indexOf(`toe.${q}`) * 6, meta.bones.indexOf(`toe.${q}`) * 6 + 3]) { J[o + 1] += up.ball[0]; J[o + 2] += up.ball[1]; }   // (and the ball of the foot, for shoes that bend there; others are stiff, and turn about where it is in a flat shoe)
     const mix = (base, ends) => { let v = base; for (let i = 0; i < k.length; i++) if (k[i]) v += ends(i) * k[i]; return v; };
     const hs = inner / meta.height, by = BUILD[meta.who], large = meta.bones.map((b) => (b === "head" ? by.head : /^(wrist|finger)/.test(b) ? by.hand : 1)), dense = (i) => meta.ends[i].k === "height";
     this.radii = meta.radii.map((r, b) => mix(r, (i) => dense(i) ? 0 : meta.radiiEnds[i][b]) * hs * large[b]);

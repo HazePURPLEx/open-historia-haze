@@ -153,7 +153,7 @@ class Person {
   /** Somebody else in their place, all of whose things are here (`got`, as setLook has them): what the last one wore comes off, and the body is made once for the new one's head, face and heels. What they wear is put on after it. */
   #anew(got, own, head) {
     const f = this.figure; this.#from(this.look); for (const [slot, key, g] of got) if ((g || key === "none") && this.worn[slot]?.key !== key) { this.#off(slot); if (slot === "hair") this.#dropOld(); }
-    const shoes = (got.find(([slot, , g]) => slot === "shoes" && g)?.[2] ?? this.worn.shoes)?.data.meta; f.lift = shoes?.lift ?? 0; f.heel = shoes?.heel ?? 0;
+    const shoes = (got.find(([slot, , g]) => slot === "shoes" && g)?.[2] ?? this.worn.shoes)?.data.meta; f.lift = shoes?.lift ?? 0; f.heel = shoes?.heel ?? 0; f.bends = Boolean(shoes?.bends);
     this.shape = this.next; this.shapedAt = -9999; if (!this.#ownHead(own, head)) { this.turning = true; this.setShape(this.shape); this.turning = false; } if (this.whole) this.whole.shaped = JSON.stringify(this.look.heads?.[own]?.shape ?? null);
   }
   /** One of his own heads (look.head, heads.js) in the place of ours, hair and all; null: ours again. The body takes its skin. */
@@ -362,7 +362,7 @@ class Person {
         const wait = unseen && breath(); if (wait) { await wait; if (this.gone) return; if (this.turn !== turn) return this.settled; }   // (nobody sees them yet: one thing at a time)
       }
       this.skin.userData.u.scalp.value = L.hair === "none" ? .34 : .5; // soles lift the whole person; the floor stays where it is
-      const lift = this.worn.shoes?.data.meta.lift ?? 0, heel = this.worn.shoes?.data.meta.heel ?? 0; if (lift !== (this.figure.lift ?? 0) || heel !== (this.figure.heel ?? 0)) { this.figure.lift = lift; this.figure.heel = heel; this.setShape(this.shape); }
+      const lift = this.worn.shoes?.data.meta.lift ?? 0, heel = this.worn.shoes?.data.meta.heel ?? 0, bends = Boolean(this.worn.shoes?.data.meta.bends); if (lift !== (this.figure.lift ?? 0) || heel !== (this.figure.heel ?? 0) || bends !== Boolean(this.figure.bends)) { this.figure.lift = lift; this.figure.heel = heel; this.figure.bends = bends; this.setShape(this.shape); }
       const grows = this.#bearded(); this.#seen(); this.#small(); this.#tuckIn(true); this.#small(true); this.#drape(whole); this.#colour(); this.#cover(); this.#extras();
       // Swimwear and the like is cut high and fits close: what is worn over it is drawn a little nearer, so that it doesn't show through
       { const u = this.worn.under, thick = u && !("u_" + u.key in (this.worn.top ?? this.worn.onepiece ?? this.worn.bottom ?? { data: {} }).data); const bow = this.worn.top && this.worn.bottom && !this.worn.bottom.lap && !this.#tucks(); /* (the cord or the button of trousers stays under a top that hangs over them) */ const { over, bottom: b } = this.worn;

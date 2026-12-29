@@ -60,7 +60,7 @@ export class Body {
       const curl = norm(v3(), cross(v3(), hand, palm)), td = norm(v3(), sub(v3(), t3, i1)), tcurl = norm(v3(), cross(v3(), td, square(v3(), sub(v3(), i5, i1), td)));
       this.a.push({ out, a: dist(sh, el), b: dist(el, wr), len: dist(sh, el) + dist(el, wr), up, fore, n, bu: qback(q4(), axes(q4(), up, square(v3(), n, up))), bf: qback(q4(), axes(q4(), fore, square(v3(), n, fore))), hand, palm, curl, tcurl, bh: qback(q4(), axes(q4(), hand, palm)), handLong: dist(wr, i3), bend: bendsOf(p, s, hand, palm), base: sub(v3(), sh, R[5]), ids: ["clavicle", "shoulder01", "upperarm01", "upperarm02", "lowerarm01", "lowerarm02", "wrist"].map((b) => N[`${b}.${s}`]), fingers: FINGER(s).map((b) => N[b]), thick: Math.max(.012, (rad[`wrist.${s}`] || .022) * .72) });
       const hp = R[N[`upperleg01.${s}`]], kn = R[N[`lowerleg01.${s}`]], an = R[N[`foot.${s}`]], ball = R[N[`toe.${s}`]], lw = norm(v3(), sub(v3(), an, hp)), lh = square(v3(), Z, lw), ln = cross(v3(), lh, lw), th = norm(v3(), sub(v3(), kn, hp)), shn = norm(v3(), sub(v3(), an, kn));
-      this.l.push({ out, a: dist(hp, kn), b: dist(kn, an), len: dist(hp, kn) + dist(kn, an), th, shn, bt: qback(q4(), axes(q4(), th, square(v3(), ln, th))), bs: qback(q4(), axes(q4(), shn, square(v3(), ln, shn))), hip: sub(v3(), hp, mid), high: an[1], heel: v3(0, -an[1], -.052), ball: v3(ball[0] - an[0], -an[1], ball[2] - an[2]), toe: sub(v3(), ball, an), ids: ["upperleg01", "upperleg02", "lowerleg01", "lowerleg02", "foot", "toe"].map((b) => N[`${b}.${s}`]), wide: hp[0] - mid[0], stand: an[0] - mid[0], standZ: an[2] - mid[2] });
+      this.l.push({ out, a: dist(hp, kn), b: dist(kn, an), len: dist(hp, kn) + dist(kn, an), th, shn, bt: qback(q4(), axes(q4(), th, square(v3(), ln, th))), bs: qback(q4(), axes(q4(), shn, square(v3(), ln, shn))), hip: sub(v3(), hp, mid), high: an[1], heel: v3(0, -an[1], -.052), ball: v3(ball[0] - an[0], -an[1], ball[2] - an[2]), toe: sub(v3(), ball, an), ids: ["upperleg01", "upperleg02", "lowerleg01", "lowerleg02", "foot", "toe"].map((b) => N[`${b}.${s}`]), wide: hp[0] - mid[0], stand: an[0] - mid[0], standZ: an[2] - mid[2], raised: p.figure?.heel || 0 });
     });
     // (Nobody stands with their knees locked.)
     this.stand = mid[1] - Math.max(0, dist(R[N["upperleg01.L"]], R[N["foot.L"]]) - this.l[0].len * .9975); this.scale = this.stand / .95;
@@ -136,10 +136,22 @@ export class Body {
   // The fingers as bones: where each joint is and ends, from the wrist on. `at`: fifteen ends. Turns are read from L.
   digit(k, f, at) { const A = this.a[k], { P, Q, L, off } = this; let q = Q[A.ids[6]], p = P[A.ids[6]]; for (let m = 0; m < 3; m += 1) { const id = A.fingers[f * 3 + m]; if (m === 0) { spin(a1, q, off[id]); add(P[id], p, a1); } qmul(Q[id], q, L[id]); spin(a1, Q[id], m < 2 ? off[A.fingers[f * 3 + m + 1]] : A.tips[f]); add(at[m], P[id], a1); if (m < 2) put(P[A.fingers[f * 3 + m + 1]], at[m]); q = Q[id]; } }
 
+  /** Walking in shoes with a heel: as a foot comes down in front, the hips give so far that its leg reaches the floor with the heel, and not with the toes first. On `x`, before `trunk`. */
+  lands() {
+    const { x } = this; let low = 0; if (!this.l[0].raised) return;
+    for (let k = 0; k < 2; k += 1) {
+      const l = this.l[k], i = LEG[k], lift = x[i + LIFT], comes = soft(-lift / (7 * RAD)); if (!comes) continue;
+      turn(qb, Y, x[i + FDIR]); qx(qa, qb, lift); spin(a3, qb, l.heel); spin(a4, qa, l.heel); sub(a3, a3, a4); a3[0] += x[i + FX]; a3[1] += x[i + FY] + l.high; a3[2] += x[i + FZ];   // (its ankle)
+      turn(qc, Y, x[YAW]); spin(a4, qc, l.hip); a4[0] += x[HX]; a4[1] += x[HY]; a4[2] += x[HZ]; const flat = Math.hypot(a4[0] - a3[0], a4[2] - a3[2]), long = l.len * .992, most = a3[1] + Math.sqrt(Math.max(0, long * long - flat * flat)); low = Math.max(low, comes * Math.min(.045, a4[1] - most));
+    }
+    x[HY] -= low;
+  }
   // One leg. The foot is flat when it bears, and goes up on its toes by itself when the hips are too high for it.
   leg(k, knee = this.x[LEG[k] + KNEE]) {
     const l = this.l[k], { P, Q, x } = this, i = LEG[k], [t1, t2, s1, s2, ft, toe] = l.ids, S = this.hipJ[k], y = x[i + FY], dir = turn(qb, Y, x[i + FDIR]); let lift = x[i + LIFT];
-    set(a1, x[i + FX], y + l.high, x[i + FZ]); sub(a2, S, a1); const d0 = len(a2) || 1e-6, bears = soft((a2[1] / d0 - .12) / .35), most = l.len * (.9965 - .034 * this.quick), over = hinge(d0 - most, .006 + .03 * this.quick); if (over > 0 && bears > 0) lift = mix(lift, Math.max(lift, 0), soft(over / .015)) + Math.asin(clamp(over / Math.max(.45, a2[1] / d0) / (Math.hypot(l.ball[2], l.high) || .15), 0, .92)) * bears; this.lifted[k] = lift; this.flat[k] = bears;
+    // (In shoes with a heel the foot is up on its ball already, and only so much more of that is left in it: about sixty degrees in all.)
+    if (l.raised && lift > 0) lift *= Math.max(0, 1 - l.raised / 1.05);
+    set(a1, x[i + FX], y + l.high, x[i + FZ]); sub(a2, S, a1); if (l.raised && lift < 0) { /* (coming down on a high heel, the ankle is that much further back: no need to reach for the floor with the toes) */ qx(qa, dir, lift); spin(a3, dir, l.heel); spin(a4, qa, l.heel); sub(a3, a3, a4); sub(a2, a2, a3); } const d0 = len(a2) || 1e-6, bears = soft((a2[1] / d0 - .12) / .35), most = l.len * (.9965 - .034 * this.quick), over = hinge(d0 - most, .006 + .03 * this.quick); if (over > 0 && bears > 0) lift = mix(lift, Math.max(lift, 0), soft(over / .015)) + Math.asin(clamp(over / Math.max(.45, a2[1] / d0) / (Math.hypot(l.ball[2], l.high) || .15), 0, .92)) * bears; if (l.raised) lift = Math.min(lift, 1.2 - l.raised); this.lifted[k] = lift; this.flat[k] = bears;
     // (Legs out along the floor lie on the backs of the heels, whatever is worn on them; on a side, on the edge of the foot.)
     let lies = .052; if (bears < 1 && this.cover) { a1[1] = y + .06; sub(a2, a1, S); norm(a2, a2); set(a4, 0, .38, 1); spin(a3, Q[0], a4); square(a3, a3, a2); lies = mix(.052, Math.max(.052, this.cover.shoe[3] * .92 + l.high * .38 + .004), soft(a3[1] * 1.3)); } a1[1] = y + mix(lies, l.high, bears);
     if (Math.abs(lift) > 1e-4) { const pivot = lift > 0 ? l.toe : l.heel; /* (a foot bends in its joint, and not on the floor below that: so its toes stay flat where they are) */ qx(qa, dir, lift); spin(a3, dir, pivot); add(a3, a3, a1); spin(a4, qa, pivot); sub(a1, a3, a4); } else qput(qa, dir);

@@ -41,9 +41,9 @@ if say=='shoes':
     b=np.load('boots.npz'); hv=float(b['A'])
     def bones(V,F_):
         W=follow('her',V,F_,'shoes'); a=J('foot.L')[1]; k=np.clip((V[:,1]-a+.01)/.06,0,1); k=(k*k*(3-2*k))[:,None]
-        for k1,sg in(('L',1),('R',-1)): m=V[:,0]*sg>0; no=[i for i,b_ in enumerate(B.BONES) if b_.endswith('.R' if sg>0 else '.L')]; W[np.ix_(m,no)]=0; W[m]/=np.maximum(W[m].sum(1,keepdims=True),1e-9); f=np.zeros(len(B.BONES)); f[at('foot.'+k1)]=1; W[m]=W[m]*k[m]+f*(1-k[m])
+        for k1,sg in(('L',1),('R',-1)): m=V[:,0]*sg>0; no=[i for i,b_ in enumerate(B.BONES) if b_.endswith('.R' if sg>0 else '.L')]; W[np.ix_(m,no)]=0; W[m]/=np.maximum(W[m].sum(1,keepdims=True),1e-9); f=np.zeros(len(B.BONES)); f[at('foot.'+k1)]=1; W[m]=W[m]*k[m]+f*(1-k[m]); j=at('toe.'+k1); u=soft((V[m][:,2]-float(b['ball'])+.016)/.034)*soft((.05-V[m][:,1])/.03); W[m]*=(1-u)[:,None]; W[np.where(m)[0],j]+=u
         return W
-    r=make('her','rogueboots',b['P'],b['T'],q['legs_UV'],im,'shoes',18000,7000,out,bones=bones,margin=.012,heel=hv,hide=lambda V:V[:,1]<.30,meta=dict(fabric='leather',tile=40,detail=.2,heel=round(hv,3),lift=round(float(b['lift']),4),leg=1,tie=dict(reach=.02,keep=8,facing=-.2)))
+    r=make('her','rogueboots',b['P'],b['T'],q['legs_UV'],im,'shoes',18000,7000,out,bones=bones,margin=.012,heel=hv,hide=lambda V:V[:,1]<.30,meta=dict(fabric='leather',tile=40,detail=.2,heel=round(hv,3),lift=round(float(b['lift']),4),leg=1,bends=1,tie=dict(reach=.02,keep=8,facing=-.2)))
 if say=='over':
     c=np.load('c1.npz')
     def bones(V,F_):

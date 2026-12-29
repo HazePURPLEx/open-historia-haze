@@ -25,6 +25,7 @@ What went wrong and what mended it:
 - Boots with a heel are fitted to the foot turned up by `heel`; all skin in them is hidden (`hide`), or the heel and toes came out.
 - A cape is pushed clear of the skin only a little (6 mm), then moved out evenly: pushed further, its clasp was crumpled.
 - What pushed a thick cloth out is evened over what lies near it (`even`, `rogue_4_body.py`), or its trim crinkles. A model's hood is far too big for our head: `hooded` brings it down.
+- A model's foot is not ours: boots are led along our own foot place by place (`rogue_3_boots.py`), and must stay outside the heeled foot, or `make.py` takes the lining for the outer side (dark patches at the ankle).
 - A hood goes with the head, the cape with the shoulders, and what is between with both (`bones`).
 - In the page: `belted` in the file's meta keeps a belt from being pressed flat under a top, and the top goes out over it.
 - The light version is thinned from the points with their picture places, or wrong patches of colour showed on it.
