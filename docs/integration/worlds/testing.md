@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 16:12 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 16:31 London.
 
 - **Commit played:** `f547e7197` of `try/editor` (`74c325d17` and Linnea's head). Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -11,8 +11,8 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ## Where this stands
 - **Played through:** see "Played, and right" at the end.
-- **Going on now:** a small new game (A) from its first weeks; flying to another star (B).
-- **Next:** pirates and a battle, designing a ship, crew; the other peoples in an empire of 2066 (63 colonies); a small new game from the start to the first launch site, satellites and a base on the Moon; clicking about on the Earth's map, Undo of several turns, export and import.
+- **Going on now:** the small game (A) from its first base on; a pirate bounty at Proxima Centauri (B).
+- **Next:** designing a ship, crew, superweapons as far as their question; the other peoples in an empire of 2066 (63 colonies); clicking about on the Earth's map, Undo of several turns, export and import.
 - **To go on from here:** build the commit, run `scripts/space-age/play/open.sh` with a folder of games of your own, and play as `docs/integration/space-age/next/playing.md` says.
 
 ## Faults, worst first
@@ -115,6 +115,7 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 ### 21. A press opens something below the edge of the card (3)
 - **Did (B):** the asteroids, More, "Space stations", "Build a station".
 - **Happened:** the three sizes, the price and the button open below the lower edge, so that nothing seems to have happened. One has to roll the card up by hand.
+- The same with "Build a base on the Moon" under "What you need next" (A, 1600 by 900): the button "Launch today" lies under "Your last order".
 
 ### 22. The doors of the hall stay shut (3)
 - **Did (B):** Ceres Base, "Walk here", up the steps to the lit hall with its stairs and plants.
@@ -124,6 +125,7 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **Did (B, 25 February 2044):** the Earth's card, More, "Who governs Barnard's Star d?", pressed "An AI on Automatic, here and wherever nobody governs". "Who governs Wolf 359 I?" was waiting too.
 - **Happened:** only Barnard's Star got its AI. The question about Wolf 359 came up next as if nothing had been said, with the same button.
 - **Expected:** every question of that kind that waits is answered by it.
+- The same in A: "Sell it" to Canada with "Answer the same every time" ticked; South Korea, waiting with the same wish, still had to be answered. Germany, a month later, was answered by itself.
 - **Where it may lie:** `always("robots")` in `src/Game/Space/Choices.jsx` is kept for later questions and doesn't close the ones that are open.
 
 ### 24. A journey of 592 years begins without a word (2)
@@ -153,6 +155,11 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **The way out:** Menu, Political, and then Menu, Space.
 - **Where it may lie:** `src/Game/Space/SpaceMap.jsx`: `shut` keeps what the closed card was about, and only `go()` empties it. A pick on the map sets `at` without it, so the same place stays shut.
 
+### 29. "That costs £3,000,000" under a button that says £1.08m (3)
+- **Did (A, 8 June 2017, with £2.74m):** The way up, "Build it, £3m" at Kourou. No word beside the button. Then "Satellites".
+- **Happened:** the refusal of the launch site stands under "Launch today, £1.08m", which can be paid. It looks as if the satellite can't.
+- **Expected:** the refusal beside the button that was pressed, and gone when another page of the card opens.
+
 ## Not the game: the tools
 - `make-game.mjs` doesn't take over the money of the script's player (`person.values.fortune`), so the game of 2041 opens with £2,052. It also says the base has to be begun as "Alex Carter", but `play-money.mjs` plays under another name.
 
@@ -167,6 +174,8 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - Flying by hyperdrive to Alpha Centauri IV. The green Liss met me on the way.
 - Selling firms to buyers, tax on the sale in the next skip.
 - Flying down from 910 km to the city at Alpha Centauri IV by hand, by night and by day.
+- Landing on the city's pad there, getting out and looking round; the city from above.
+- The small new game (A) from nothing to a base on the Moon in three years: firms, their sale, Rocketry, a satellite, a launch site at Kourou, places on rockets sold to five countries, Moon Base on 18 January 2019. "What you need next" led the way each time.
 - Taking a job and flying to it.
 - Walking in Ceres Base.
 - Building a station; the ship docks at it by itself; its dock, the lift, the street with its shops.
