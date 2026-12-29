@@ -16,8 +16,8 @@ const SNOWLINE = [[0, 5000], [30, 5100], [46, 2950], [62, 1400], [72, 600], [82,
 /** How warm it is there over the year, in degrees: by how far from the equator and how high up. Trees stand where it is warm enough, and firs among them only where it is cool, or on mountains. */
 export const warmAt = (lat, high) => 27 - 28 * Math.sin((lat * PI) / 180) ** 2 - 6 * smooth(66, 74, Math.abs(lat)) - Math.max(0, high) * 0.006;
 export const woodsAt = (lat, high) => { const warm = warmAt(lat, high); return { trees: smooth(-1.5, 1.5, warm), firs: Math.max(smooth(9, 5, warm), smooth(700, 1600, high) * smooth(16, 11, warm)) }; };
-/** The ground of a world, whichever way it is known. `world`: as createHeights takes it, with `real` (relief.js) and `maps.water` where it was measured. */
-export const groundOfWorld = (world) => (world.real ? createReal(world) : createHeights(world));
+/** The ground of a world, whichever way it is known. `its`: as createHeights takes it, with `real` (relief.js) and `maps.water` where it was measured. */
+export const groundOfWorld = (its) => (its.real ? createReal(its) : createHeights(its));
 export const createReal = ({ maps, look, radius, real, take }) => {
   const relief = createRelief({ real, water: maps.water, ...(take ? { take } : {}) }), { base } = maps, it = { high: 0, water: -1e9, hue: [0, 0, 0], patch: 1 }, own = [0, 0, 0];
   const far = (x, y, z) => { const u = Math.atan2(x, z) / (2 * PI) + 0.5, v = 0.5 - Math.asin(clamp(y, -1, 1)) / PI, X = u * base.w - 0.5, Y = clamp(v * base.h - 0.5, 0, base.h - 1.001), i = Math.floor(X), j = Math.floor(Y), s = X - i, t = Y - j, a = ((i % base.w) + base.w) % base.w, b = (a + 1) % base.w, q = (m, n, k) => base.data[(n * base.w + m) * 4 + k]; for (let k = 0; k < 3; k += 1) own[k] = (q(a, j, k) * (1 - s) + q(b, j, k) * s) * (1 - t) + (q(a, j + 1, k) * (1 - s) + q(b, j + 1, k) * s) * t; };

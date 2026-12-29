@@ -25,4 +25,4 @@ In your own ship you fly down to the Earth and land where you like. The mountain
 - `public/earth/globe/small.webp`, `water.webp`.
 
 ## Players see
-Notice `2027-01-earth-globe`, the last three lines.
+Notice `2027-01-earth-landing`, above the one of the globe: the globe goes out first.
