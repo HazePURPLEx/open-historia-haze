@@ -15,9 +15,9 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, low, 
 // As in picture.js: how far off the dots and a ball are hung. And from where on a star is more than a dot.
 const FROM = 60, HUNG = 9000, DOTS = 4500, SHINES = LIGHT_YEAR / 50, FULL = (12 * AU_KM) / KM;
 
-/** `from`, `to`, `meant`: as in amongStars.js; `heavens(renderer)`: the sky; `at`: { way: { from, to, share } }, where on it he is; the rest as in drive.js. */
-export const createAmongStars = ({ from, to, meant, heavens = null, at: begins, ...how }) => {
-  const stars = createStars({ from, to, meant }), drive = createDrive({ ...how, worlds: stars }), { balls } = drive, all = new THREE.Group(), solids = new THREE.Group(), below = V(), eye = V(), way = V(), told = V(), suns = new Map(); let sky = null, gone = false, worn = null;
+/** `from`, `to`, `meant`: as in amongStars.js; `heavens(renderer)`: the sky; `at`: { way: { from, to, share } }, where on it he is; `dials(apart)`: as in drive.js, by how far the two are from each other; the rest as there. */
+export const createAmongStars = ({ from, to, meant, heavens = null, dials, at: begins, ...how }) => {
+  const stars = createStars({ from, to, meant }), drive = createDrive({ ...how, worlds: stars, dials: () => dials(stars.apart) }), { balls } = drive, all = new THREE.Group(), solids = new THREE.Group(), below = V(), eye = V(), way = V(), told = V(), suns = new Map(); let sky = null, gone = false, worn = null;
   const g = new THREE.BufferGeometry(), spots = new Float32Array(balls.length * 3), hues = new Float32Array(balls.length * 3); g.setAttribute("position", new THREE.BufferAttribute(spots, 3)); g.setAttribute("hue", new THREE.BufferAttribute(hues, 3)); const dots = createDots(g); dots.frustumCulled = false; dots.renderOrder = -8.5; all.add(dots);
   for (const ball of balls) { ball.ready = true; ball.below = [0, 0, 0]; }
   const colour = ({ one }) => (one.key === "sun" ? [1, 1, 1] : LIGHT[one.look] || LIGHT.yellow), ballsOf = (place) => balls.filter(({ one }) => one.key === starAt(place));
@@ -35,7 +35,7 @@ export const createAmongStars = ({ from, to, meant, heavens = null, at: begins, 
     const shines = clamp(Math.log(SHINES / least) / Math.log(SHINES / FULL), 0, 1); its.light({ eye, at: way, wide: Math.asin(Math.min(1, size)), seconds, much: shines }); its.fire.visible = shines > 0;
   };
   const system = {
-    stars: true, drive, below, ballsOf, comeTo, apart: stars.apart, ready: async () => {}, get gone() { return gone; },
+    stars: true, drive, below, ballsOf, comeTo, ready: async () => {}, get gone() { return gone; },
     look: { shell: all, solid: solids, set: hang, dispose: () => { gone = true; for (const one of suns.values()) one.dispose(); g.dispose(); dots.material.dispose(); } },
     sky: (renderer) => { sky = heavens ? heavens(renderer) : createSky(renderer, V(1), { ours: false, bare: true, balls: [] }); return { group: sky.group, set: (seen) => { sky.set(seen); sky.group.quaternion.copy(drive.back); dots.material.uniforms.ratio.value = seen.ratio; }, dispose: sky.dispose }; },
     // (Nothing stands at a star here, and nothing breaks up: scene.js asks.)

@@ -8,14 +8,14 @@
 //   passTime(date)     → { date, why }: the days up to that one go by as fast as they can be worked out (a flight). It ends sooner where time stops by itself,
 //                      and `why` says what for, "" once it is there. For `date`, an order may stand that the days begin with, and that says how long they
 //                      take: (world, when) → { world, due } or { problem }. One that takes no day is given back, { set }, for its screen to write
-//   wayTime()          → { gone(days), leave() }: he steers a way himself (Space/fly/system), and the days of it go by as he covers them. After it an hour is a minute again.
+//   wayTime()          → { gone(days), left(), leave() }: he steers a way himself (Space/fly/system), and the days of it go by as he covers them; `left`: those told of that haven't gone by yet. After it an hour is a minute again.
 //                      Time can still stop by itself for what needs him: `wayStops()` says what for then, "" while it goes
 //   holdTime(), goOn() time stands still while a menu, a map or a talk is open over the flight or the walk. Counted: two that hold it both have to let go
 //   pauseTime(), letTimeGo()   his own pause there, and on again
 import { useSyncExternalStore } from "react";
 import { getRuntimeValue } from "../../runtime/runtimeStore.js";
 import { pauseLive, runLive } from "../AI/gameplayLazy.js";
-import { heldNow, holdLive, liveNow, liveSpeed, onLive, partOfDay, tellPart, tellWay } from "./liveClock.js";
+import { heldNow, holdLive, liveNow, liveSpeed, onLive, partOfDay, tellPart, tellWay, wayLeft } from "./liveClock.js";
 
 const saved = () => String(getRuntimeValue("game")?.gameDate ?? "").slice(0, 10);
 export const timeNow = () => {
@@ -61,7 +61,7 @@ onLive(offWay);
 export const wayTime = () => {
   let left = false;
   ways += 1; void runLive("way");
-  return { gone: tellWay, leave: () => { if (left) return; left = true; ways -= 1; offWay(); } };
+  return { gone: tellWay, left: wayLeft, leave: () => { if (left) return; left = true; ways -= 1; offWay(); } };
 };
 export const wayStops = () => (liveSpeed() ? "" : liveNow().why || "Time stopped.");
 export const passTime = async (to) => {

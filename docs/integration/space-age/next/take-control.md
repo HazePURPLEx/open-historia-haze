@@ -3,7 +3,7 @@
 **29 December 2026 · the thread "Take control of ships mid-flight" · `claude/project-thread-7awtm1`.** The owner, 29 December: "you should be able to swap to a ship when its flying somewhere over time so you can take control even your own ship".
 
 ## For the owner
-Press your own ship or a fleet while it flies between two planets, then **Take control**. You are in its cockpit where it is at that moment, on the same day. In a fleet you pick the ship first, and the rest of the fleet flies round you. Fly where you like. **Let go** (Esc), and it carries on by itself to where it was sent, from where you left it. M opens the map, and there you can press another ship and take that one instead.
+Press your own ship or a fleet while it flies between two planets or on its way to another star, then **Take control**. You are in its cockpit where it is at that moment, on the same day. In a fleet you pick the ship first, and the rest of the fleet flies round you. Fly where you like. **Let go** (Esc), and it carries on by itself to where it was sent, from where you left it. M opens the map, and there you can press another ship and take that one instead.
 
 ## How it works
 - `src/runtime/space/age/helm.js`: what a cockpit asks and writes of the ship it flies: where it is on its road, where it is bound, a new course, an arrival. One helm for the own ship, one for a fleet. Pure, tested in `helm.test.js`.
@@ -24,8 +24,16 @@ Press your own ship or a fleet while it flies between two planets, then **Take c
 - In the hyperdrive the world one points at, within 8 degrees, draws the ship's nose onto it. It holds for every ship, the own one too. The distance halves every 0.6 seconds there, so a small miss grew faster than a slow ship could turn, and one flew past. One can always steer away. The number is on the Rules & AI page, "Flying between the planets" (`w-pull`).
 - In the cockpit the name of the world the ship is bound for is written before nearer ones, so it is always there to be steered at.
 
+## Between the stars
+- `src/Game/Space/fly/system/amongStars.js` (where the stars are and how near one comes) and `starPicture.js` (their picture): the Sun, the forty near stars and the two ends of the way, each where it really stands. `inGame.js` takes them instead of the planets when the way goes from one star to another.
+- The hyperdrive never goes faster than 8 in a hundred of the whole way in a second, so that one sees something of it. The number is on the Rules & AI page (`w-stars`).
+- Such a way takes months or years with the engine the ship has, also when it is flown by hand. The calendar can't go through them as fast as the ship flies, so the ship slows down the more days it is ahead (`owes` in `inGame.js`) and arrives once the calendar has caught up. Left on the way, those days are added to the rest.
+- It comes to the world of the star it was sent to. At any other star it comes to the first world of it that can be reached.
+- The own ship is drawn on the map between two stars too, where its fleets are (`zoom/zoomView.js`, `pinShip`): until now it was on no map there.
+
 ## Not there
-- Ways to another star: those fleets have no button, and the own ship keeps "Fly on". The open space one flies in ends at the edge of the solar system so far.
+- From world to world round another star: those fleets have no button, and the own ship keeps "Fly on".
+- At a world of another star a fleet's cockpit has no hyperdrive: from there it is sent on by the map.
 - Landing, docking, jobs and meetings with a fleet's ship.
 
 ## Mended on the way
@@ -35,4 +43,4 @@ Time went on by itself after leaving a ship with the hyperdrive on (`Live/clock.
 The AI is told nothing new. A fleet on its way keeps two more numbers in the save, only once it has been steered: how much of the way is behind it, and since when (`had`, `on`).
 
 ## Checked
-Played in Chromium: a flagship and a cruiser, a swap from the own ship into a fleet's, to Mars with the whole fleet, letting go on the way, at a world and with the hyperdrive on, and the save after a reload. Not tried: a real graphics card, the Windows client.
+Played in Chromium: a flagship and a cruiser, a swap from the own ship into a fleet's, to Mars with the whole fleet, letting go on the way, at a world and with the hyperdrive on, and the save after a reload. Between the stars: "Star Guard" with its whole fleet and the own ship, each the last part of the way to Proxima Centauri, both there on the planned day; 2.5 light years to Alpha Centauri without a jolt; getting up again at once keeps the planned day. Not tried: a real graphics card, the Windows client, a whole way of many years, a star outside the near ones, letting go half way between two stars.

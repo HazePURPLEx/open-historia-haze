@@ -40,7 +40,7 @@ const today = () => { const game = getRuntimeValue("game"); return { world: getR
 
 // `fleet`: its id; `kind`: which of its ships he sits in; `seen`: where the map shows it on its way, { from, to, share }, where its trip takes no time and the save has it there already; `said`, `bars`: as Flight.jsx has them; `onEnd()`: he has let go of it.
 export default function FleetFlight({ fleet: id, kind, seen = null, said, bars, onEnd }) {
-  const [stage, setStage] = useState("wait"), [talk, setTalk] = useState("");
+  const [stage, setStage] = useState("wait"), [talk, setTalk] = useState(""), /* (Round another star there is nowhere for the hyperdrive to take it.) */ [drives, setDrives] = useState(true);
   const canvas = useRef(null), over = useRef(null), speed = useRef(null), low = useRef(null), fly = useRef(null), roam = useRef(null), latest = useRef({}), held = useRef({}), pointer = useRef({ x: 0, y: 0 }), ships = useRef(""), trip = useRef(null), /* The world of another star it has come to. */ stands = useRef("");
   // It goes on by itself from where he has brought it.
   const keep = useCallback(async () => { if (roam.current && fly.current) await roam.current.letGo(fly.current.state.at).catch((error) => console.warn("[fleet]", error)); }, []);
@@ -57,7 +57,7 @@ export default function FleetFlight({ fleet: id, kind, seen = null, said, bars, 
     const next = craft(), { world, when: { date } } = today(), helm = fleetHelm(id), its = roam.current, there = helm.round(world, date), same = its.between ? (there || helm.bound(world, date)) === its.bound : there === (its.here || stands.current), road = same ? null : helm.road(world, date, partOfDay());
     if (!next || !seatsOf(fleetNamed(world, id)).includes(kind) || (!same && !steered(road))) { latest.current.onEnd(); return; }
     if (next.key !== ships.current) { ships.current = next.key; fly.current.choose(next); }
-    if (road) stands.current = "";
+    if (road) { stands.current = ""; setDrives(true); }
     if (road) void its.openOn(road).then((made) => fly.current?.arrive(made)).catch((error) => { console.warn("[fleet]", error); latest.current.onEnd(); }); else void its.refresh();
   }, [stage, mode, craft, id, keep, kind]);
 
@@ -72,7 +72,7 @@ export default function FleetFlight({ fleet: id, kind, seen = null, said, bars, 
       if (is === "trip") { pen.clearRect(0, 0, window.innerWidth, window.innerHeight); if (fly.current.trip(dt) >= 1 && trip.current) { const covered = trip.current; trip.current = null; covered(); } return; }
       const steers = is === "fly"; roam.current.step(dt, fly.current.state.at); const told = fly.current.frame(dt, steers ? held.current : {}, steers ? pointer.current : { x: 0, y: 0 });
       if (steers && told.clear) { draw(pen, boundTo({ ...told, places: [] }, roam.current.bound), pointer.current, fly.current.state); if (told.system) { const large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; drawWorlds(pen, told.system.worlds, pointer.current, { w: window.innerWidth, h: window.innerHeight, large, foot: large * 7, fleets: roam.current.fleets(), bound: roam.current.bound }); } } else pen.clearRect(0, 0, window.innerWidth, window.innerHeight);
-      if (speed.current) speed.current.textContent = told.system?.on ? wayWords({ quick: told.speed, high: told.high, over: told.over }) : `Speed ${number.format(Math.round(told.speed))} km a second${told.over ? ` · ${told.high >= 1e6 ? farSaid(told.high) : `${number.format(Math.round(told.high / 10) * 10)} km`} above ${told.over}` : ""}`;
+      if (speed.current) speed.current.textContent = told.system?.on ? wayWords({ quick: told.speed, high: told.high, over: told.over }) : `Speed ${number.format(Math.round(told.speed))} km a second${!told.over ? "" : told.high >= 1e6 ? ` · ${farSaid(told.high)} from ${told.over}` : ` · ${number.format(Math.round(told.high / 10) * 10)} km above ${told.over}`}`;
       if (low.current) low.current.hidden = !told.low;
       if (away) sounds.stop(); else sounds.set({ ship: "bastion", burn: fly.current.state.burn, beam: false, way: Boolean(roam.current.drive?.on) });
     };
@@ -87,7 +87,7 @@ export default function FleetFlight({ fleet: id, kind, seen = null, said, bars, 
         // It comes in at a world of the star, or at the Earth, under the light of the way.
         onStar: (to) => void (async () => {
           held.current = {}; setStage("trip"); await new Promise((covered) => { trip.current = covered; }); const sun = roundTheSun(to), place = sun ? await roam.current.open(to) : await placeToFly({ ...looks(to), towns: [] }); if (gone) return;
-          await fly.current.arrive(place); if (gone) return; stands.current = sun ? "" : to; if (sun) void roam.current.fill(); else roam.current.drop(); setStage("fly");
+          await fly.current.arrive(place); if (gone) return; stands.current = sun ? "" : to; setDrives(sun); if (sun) void roam.current.fill(); else roam.current.drop(); setStage("fly");
         })().catch((error) => { console.warn("[fleet]", error); if (!gone) latest.current.onEnd(); }),
       });
       const [made] = await Promise.all([roam.current.openOn(road), convoyReady()]); if (gone) return; ships.current = ship.key;
@@ -124,7 +124,7 @@ export default function FleetFlight({ fleet: id, kind, seen = null, said, bars, 
     {flying && <p className="oh-flight-speed"><b data-no-translate="">{name}</b><span>{SHIPS[kind].label}</span><span ref={speed} /></p>}
     {flying && <p className="oh-flight-low" ref={low} hidden>Too low to go further down</p>}
     <nav className="oh-flight-ways">{flying && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}<button type="button" onClick={out}>Let go <kbd>Esc</kbd></button></nav>
-    {flying && mode === "in" && <FlightKeys drives shoots={armed} />}
+    {flying && mode === "in" && <FlightKeys drives={drives} shoots={armed} />}
     {said.error && flying && <p className="oh-flight-talk" role="alert">{said.error}</p>}
   </section>, document.body);
 }

@@ -25,7 +25,7 @@ const NEAR = (ball, dials) => Math.max(ball.whole * 1.5 + 500, outAt(ball, dials
 const SLOWS = 5;
 // How quickly the world he points at draws the nose onto it, in the hyperdrive: quicker than a small miss grows as the way gets shorter, and slower than any ship turns by itself.
 const DRAWS = 3;
-// So near to where he points, the one he is bound for among the stars (`meant`) is the one he points at, however near another stands beside it.
+// So near to where he points, or as near as the hyperdrive draws him onto it, the one he is bound for among the stars (`meant`) is the one he points at, however near another stands beside it.
 const MEANT = (3 * Math.PI) / 180;
 
 /** How many days so many km take a ship that was on its way already when he sat down in it, with `pace` { days, km } still before it then: no more than at the speed it had. `rest`: from a standstill. */
@@ -35,7 +35,7 @@ export const keepsPace = (rest, km, pace) => (pace ? Math.min(rest, (km * pace.d
     the hyperdrive; `without`: places that are gone; `worlds`: other ones than those round the Sun (amongStars.js); `dials()`: dialsOf the numbers of his game, asked for whenever he turns it on. */
 export const createDrive = ({ date, part = 0.5, engine = "torch", across = null, now = null, without = [], worlds = createWorlds(date, without), low = () => 9, dials = () => dialsOf() }) => {
   const balls = worlds.all.map((one) => ({ at: V(), r: one.r, whole: one.r, low: one.key === "sun" || one.look ? one.r * 0.4 : low(one), km: KM, name: one.name, one })), sun = V(), O = V(), turn = Q(), back = Q(), front = V(), spot = V(), move = V(), level = V(), roll = Q(), UP = new THREE.Vector3(0, 1, 0);
-  const own = { worlds, balls, sun, turn, back, engine, on: false, quick: 0, by: V(), high: 0, days: now ? now() : part, went: 0, near: null, anchor: null, held: false, ahead: null, came: "", meant: null, brake: 1 }; let gone = 0, high = 0, deep = null, dial = dials();
+  const own = { worlds, balls, sun, turn, back, engine, on: false, quick: 0, by: V(), high: 0, days: now ? now() : part, went: 0, near: null, anchor: null, held: false, ahead: null, came: "", meant: null, there: null, brake: 1 }; let gone = 0, high = 0, deep = null, dial = dials();
   const takes = (km) => (across ? across(km) : daysByHand(own.engine, km));
   worlds.at(own.days); worlds.at(own.days);
   const ballOf = (key) => balls.find(({ one }) => one.key === key);
@@ -77,11 +77,13 @@ export const createDrive = ({ date, part = 0.5, engine = "torch", across = null,
       const least = high - ball.low, by = climbs < 0 ? Math.min(own.quick * dt, Math.max(0, least * 0.5)) : own.quick * dt; state.at.addScaledVector(front, by); own.by.copy(front).multiplyScalar(by);
       const before = takes(gone * KM); gone += by; own.went = (by ? takes(gone * KM) - before : 0) + dt * HOUR; if (now && !own.on && !own.quick) own.days = now(); else own.days += own.went; worlds.at(own.days);
       // (Between the worlds the point he is by goes along with the one he is still near, and with the one he points at: a planet does not run away from him while the days go by.)
-      let most = 0.9; own.ahead = null; for (const one of balls) { spot.copy(one.at).sub(state.at).normalize(); const c = spot.dot(front); if (c > most) { most = c; own.ahead = one; } if (one === own.meant && c > Math.cos(MEANT)) { most = 2; own.ahead = one; } }
+      let most = 0.9; own.ahead = null; for (const one of balls) { spot.copy(one.at).sub(state.at).normalize(); const c = spot.dot(front); if (c > most) { most = c; own.ahead = one; } if (one === own.meant && c > Math.cos(Math.max(MEANT, dial.pull))) { most = 2; own.ahead = one; } }
       if (!own.anchor) { const k = 1 - clamp((high / ball.r - 60) / 540, 0, 1); O.addScaledVector(move.copy(ball.one.at).sub(ball.one.was), k); if (own.ahead) O.addScaledVector(move.copy(own.ahead.one.at).sub(own.ahead.one.was), 1 - k); }
       settle(state.at); ({ ball, high } = nearest(state, state.at));
       if (own.on) own.held = false; if (own.anchor && own.anchor.at.distanceTo(state.at) - own.anchor.r > GONE(own.anchor, dial)) { own.anchor = null; own.held = false; }
-      if ((own.anchor !== ball || !own.held) && !own.on && !own.quick && high < NEAR(ball, dial)) { const from = turn.clone(), o = O.clone(); holdTo(ball); settle(state.at); shift(back.clone().multiply(from), o.sub(O).applyQuaternion(back)); settle(state.at); }
+      // (A star is so far across from where he stops that nothing near him could be drawn exactly from its middle: he is `there`, and the point he is by stays the one.)
+      own.there = ball.one.out && !own.on && !own.quick && high < NEAR(ball, dial) ? ball : null; if (ball.one.out) { /* (Nothing turns.) */ }
+      else if ((own.anchor !== ball || !own.held) && !own.on && !own.quick && high < NEAR(ball, dial)) { const from = turn.clone(), o = O.clone(); holdTo(ball); settle(state.at); shift(back.clone().multiply(from), o.sub(O).applyQuaternion(back)); settle(state.at); }
       // (In the hyperdrive the world he comes near is the middle too, but nothing turns.)
       else if (own.anchor !== ball && high < NEAR(ball, dial)) { const o = O.clone(); own.anchor = ball; settle(state.at); shift(Q(), o.sub(O).applyQuaternion(back)); settle(state.at); }
       if (!own.anchor && state.at.length() > FAR) { const off = state.at.clone(); O.add(move.copy(off).applyQuaternion(turn)); shift(Q(), off.negate()); settle(state.at); }

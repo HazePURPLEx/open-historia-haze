@@ -31,6 +31,7 @@ export const holdLive = (by) => { const gone = partOfDay(), was = holds; holds =
 export const tellPart = (gone) => { part = gone; since = performance.now(); };
 // Days of a way he has covered since the last picture, and those not yet gone through, for whoever runs time.
 export const tellWay = (days) => { if (now.speed && !holds) way += days; };
+export const wayLeft = () => way;
 export const takeWay = () => { const days = way; way = 0; return days; };
 export const partOfDay = () => (now.speed && !now.waits && !holds && now.day ? Math.min(0.9999, part + way + (performance.now() - since) / DAY_MS[now.speed]) : part);
 export const stillAgain = (why = "") => { part = partOfDay(); way = 0; put({ ...now, speed: "", day: "", on: now.day, waits: "", why }); };
