@@ -7,10 +7,12 @@
 //   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours; air: the colour of its thin air from a ship (red, green, blue, 0 to 1), dust where nothing is said; ice: how much there is of the snow and ice that its cold would bring, 1 where nothing is said
 //   water    shallow, deep, and what swims on it; `bog`: terraces of pools and hummocks: how high a step is, how much of it is dry (metres), how deep the pools are (null: none); `lava`: it is lava that lies in them, between plates of crust; `ember`: the colour of that lava, dull and at its hottest, and `wide`: how much of the width that its map gives its rivers they have, 0 to 1
 //   tables   table mountains and pillars of rock with steep sides: how far apart about, and how high, in metres
+//   canyons  a tableland of flat layers of rock with canyons cut into it (Game/Space/open/canyons.js): how far apart the great ones lie about, and how deep they are, in metres
 //   blades   the colours of what stands on the ground like grass; woods, bushes: how many of the ordinary trees and bushes stand there, 0 to 1
 //   plants, beasts   who lives there, by lifeWild.js's keys, the commonest first
 import { MOLTEN } from "./moltenWorld.js";
 import { RED_SEA } from "./redSea.js";
+import { HURN_HOME } from "./hurnHome.js";
 import { SWAMP } from "./swampWorld.js";
 
 const deep = (row) => { for (const one of Object.values(row)) if (one && typeof one === "object") deep(one); return Object.freeze(row); };
@@ -60,6 +62,18 @@ const THEMES = new Map([
     soil: { dust: "#96512f", sand: "#c98a60", rust: "#76331f", cliff: "#5a3020", beach: "#e0ae8c", shoal: "#2fb3c4", deep: "#0b5f86" },
     grows: null, tinge: [0.84, 1.08, 1.02], air: [0.34, 0.6, 0.72], ice: 0.12, paint: ["#5a3020", "#96512f", "#c98a60", "#76331f"], sea: [0.66, 1.12, 1.1],
     tables: { apart: 1150, high: 210 }, blades: null, woods: 1, bushes: 1,
+    plants: [], beasts: [],
+  })],
+  // One idea: a tableland of rust red rock, cut open by the wind. Everything is rust, blood red or black, the air is full of amber dust, and nothing out here shines: the only fires are those of whoever lives in the canyons.
+  [HURN_HOME, deep({
+    key: "canyons",
+    colours: { main: "#864429", second: "#522d24", light: "#cb936a", dark: "#1c0f0c", pale: "#c8976f" },
+    sky: { low: "#cf9a62", high: "#7c4a2a", sun: [1, 0.8, 0.56], lit: "#d8a878", dim: "#6a3e28", cover: 0, haze: 0.9, mist: 0, through: 0.6, halo: "#ffd9a0", soot: "#a8683e" },
+    over: [],
+    soil: { dust: "#864429", sand: "#b67146", rust: "#522d24", cliff: "#7c4d35", moss: "#864429", olive: "#b67146", leaf: "#864429", beach: "#522d24", shoal: "#7c4d35", deep: "#452921" },
+    grows: null, tinge: null, ice: 0, paint: ["#5c2312", "#a04a24", "#c27a48", "#6e2c18"], sea: [1, 1, 1], air: [0.62, 0.32, 0.16],
+    water: { shallow: "#7c4d35", deep: "#452921", film: "#1c0f0c" }, canyons: { apart: 5200, deep: 260 },
+    blades: null, woods: 0, bushes: 0,
     plants: [], beasts: [],
   })],
 ]);
