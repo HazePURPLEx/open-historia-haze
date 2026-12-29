@@ -16,6 +16,7 @@
 //   canyons  a tableland of flat layers of rock with canyons cut into it (Game/Space/open/canyons.js): how far apart the great ones lie about, and how deep they are, in metres
 //   dunes    seas of sand on a hard pale floor (Game/Space/open/dunes.js): how far apart the great dunes are about, and how high, in metres
 //   shell    the plates of an unfinished shell round a star in place of land (Game/Space/open/shell.js): how far under them the inner deck lies, in metres; masts: whether what was to carry the rest of it stands there (walk/masts.js); stones: false where none lie about, or how steep the steepest ground is that they lie on
+//   streets  a city covers the whole world (Game/Space/open/streets.js, walk/blocks.js): where the middle of its first square lies
 //   town     where a city stands that is seen from the desert (Game/Space/walk/roundCity.js), and round which no dune comes near; road: the way that leads to it, and camps: where caravans rest (walk/caravanWay.js), in metres east and south of its middle; scrub: how thick sagebrush grows on the hard floor, 0 to 1, with rocks between (walk/scrub.js)
 //   thorns   how thick ironthorn stands there (Game/Space/walk/thorn.js), 0 to 1
 //   weepers  how thick trees with hanging flowers stand there (Game/Space/walk/weepers.js), 0 to 1; meadow: silver grass and flowers in patches (walk/meadow.js); mere: a still lake (open/mere.js); float: the town that hangs over it (walk/floatTown.js); moss: its ground (open/mossy.js); rock: the one colour of its stones
@@ -30,6 +31,7 @@ import { MOLTEN } from "./moltenWorld.js";
 import { RED_SEA } from "./redSea.js";
 import { KESSARI_HOME } from "./kessariHome.js";
 import { REEF } from "./reefWorld.js";
+import { ORDIN_HOME } from "./ordinHome.js";
 import { OURANTH_HOME } from "./ouranthHome.js";
 import { HURN_HOME } from "./hurnHome.js";
 import { SPRINGS } from "./springsWorld.js";
@@ -185,6 +187,18 @@ const THEMES = new Map([
     soil: { dust: "#5f5b56", sand: "#837e77", rust: "#3a424c", cliff: "#3a424c", moss: "#5f5b56", olive: "#5f5b56", leaf: "#5f5b56", beach: "#3a424c", shoal: "#3a424c", deep: "#14181d", airless: true },
     grows: null, tinge: null, ice: 0, paint: ["#14181d", "#3a424c", "#5c6670", "#ffa040"], sea: [1, 1, 1],
     water: { shallow: "#3a424c", deep: "#14181d", film: "#14181d" }, shell: { deep: 70 }, masts: true, stones: false,
+    blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: one city from pole to pole, kept by machines. Everything is black stone and dark metal under a high grey cover of cloud, and only thin straight lines of cold light shine.
+  [ORDIN_HOME, deep({
+    key: "streets", least: 0.2,
+    colours: { main: "#3b4047", second: "#4a525c", light: "#dcecff", dark: "#0e1216", pale: "#8a97a3" },
+    sky: { low: "#8a9ba8", high: "#1c242d", sun: [0.80, 0.90, 1], lit: "#93a4b1", dim: "#1a2128", cover: 0.9, haze: 1.5, mist: 0, through: 1, veils: true, stands: [9, 20] },
+    over: [],
+    soil: { dust: "#3b4047", sand: "#4a525c", rust: "#2a2f36", cliff: "#2a2f36", moss: "#3b4047", olive: "#3b4047", leaf: "#3b4047", beach: "#2a2f36", shoal: "#1b2026", deep: "#0e1216" },
+    grows: null, tinge: null, air: [0.5, 0.58, 0.66], ice: 0, paint: ["#1b2026", "#2a2f36", "#3b4047", "#dcecff"], sea: [1, 1, 1],
+    water: { shallow: "#1b2026", deep: "#0e1216", film: "#0e1216" }, streets: { lng: 143.4, lat: 43 }, stones: false,
     blades: null, woods: 0, bushes: 0,
     plants: [], beasts: [],
   })],
