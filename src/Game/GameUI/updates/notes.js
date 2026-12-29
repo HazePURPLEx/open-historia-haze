@@ -252,6 +252,13 @@ const NEW_UPDATES = [
         "There are new barriers and a new radio mast, sharp however close you come.",
       ],
     }, {
+      title: "The command room over the doors",
+      items: [
+        "Look up at the great window of your government: behind it there is a command room now, in place of the empty seats.",
+        "A wall of screens shows your town from above, plot by plot, as you have built it.",
+        "In front of it a world of light hangs over a table, between desks full of screens.",
+      ],
+    }, {
       title: "People walk like people",
       items: [
         "People in the cities, harbours and ships of space walk naturally now: the leg they stand on straightens, the heel comes down first, and the arms swing by their sides.",
