@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-rookery-anew",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The Rookery, built anew",
+      items: [
+        "The Rookery is a new ship: two armoured hulls five kilometres long, and between them one lit hangar with sixty-eight bays.",
+        "Fly up to its side and look in: small craft stand on the floors and hang from the ceilings, and flocks of them come and go.",
+        "The Errant Moon has new gun towers with four barrels each, and white and blue lights like your other ships.",
+      ],
+    }],
+  },
   // Every superweapon seen at its work (docs/integration/space-weapons/README.md, "Seen at work").
   {
     id: "2026-12-weapons-at-work",
