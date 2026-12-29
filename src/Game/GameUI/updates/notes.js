@@ -127,7 +127,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-orionis-and-raptor",
     kind: "minor",
-    date: "2027-01-01",
+    date: "2026-12-29",
     banners: [{
       title: "New ships for you and your fleets",
       items: [
@@ -145,7 +145,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-space-as-a-country",
     kind: "minor",
-    date: "2027-01-01",
+    date: "2026-12-29",
     banners: [{
       title: "Take your country to space",
       items: [
@@ -161,7 +161,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-crew-of-your-ship",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-29",
     banners: [{
       theme: "theCrew",
       title: "A crew for your ship",
@@ -179,7 +179,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-one-solar-system",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-29",
     banners: [{
       title: "One solar system to explore",
       items: [

@@ -3,6 +3,7 @@
 // words, without any request (`reportOf`). Only when he talks to her does the AI answer for her, and `computerTold` is all it is told of her. Pure.
 import { findPerson } from "../../circle.js";
 import { addGameDays, formatGameDateReadable } from "../../gameDates.js";
+import { COMPUTER } from "../../robotPeople.js";
 import { fold } from "../atWork.js";
 import { wholeSaid } from "../coins.js";
 import { whereIs } from "./aloft.js";
@@ -14,7 +15,7 @@ import { ageOf, withAgeOn } from "./record.js";
 import { whereSaid } from "./roads.js";
 import { bigFirst } from "./whatHappened.js";
 
-export const COMPUTER = "Vesper", NAME_MOST = 40;
+export const NAME_MOST = 40;
 export const computerNamed = (world) => ageOf(world).pilot?.computer || COMPUTER;
 /** Whether whoever has this name is her: he has a ship, and it isn't somebody he knows. */
 export const isComputer = (world, name) => Boolean(name) && fold(name) === fold(computerNamed(world)) && ownShips(world).length > 0 && !findPerson(world.circle, name, { loose: false });

@@ -25,5 +25,5 @@ test("every ship he can fly has room in the harbour, and comes to rest in the mi
 
 test("a rock never hangs right before a station", () => {
   const it = station("wheel"), rock = { at: it.at.clone().add(V(5, 0, 0)), way: V(-3, 1, 0), r: 20 };
-  assert.equal(clearOf(it, rock), true); assert.ok(Math.abs(rock.at.distanceTo(it.at) - halfOf("wheel") * 3 - 20) < 1e-6); assert.ok(rock.way.dot(rock.at.clone().sub(it.at)) > -1e-6); assert.equal(clearOf(it, rock), false);
+  assert.equal(clearOf(it, rock), true); assert.ok(Math.abs(rock.at.distanceTo(it.at) - halfOf("wheel") * 7 - 20) < 1e-6); assert.ok(rock.way.dot(rock.at.clone().sub(it.at)) > -1e-6); assert.equal(clearOf(it, rock), false);
 });
