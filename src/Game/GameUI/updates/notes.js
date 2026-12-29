@@ -64,7 +64,7 @@ const NEW_UPDATES = [
         "61 Cygni II has shores of its own now: black stone that cooled into thousands of six-sided columns, each one standing there for you to walk on.",
         "Cliffs of columns rise straight out of a clear jade sea. Close to the shore you see the stone go on under the water.",
         "Rain falls over the edges of the cliffs in white threads, with spray at their foot.",
-        "Pale lines on the stone show how high the tide comes, pulled by the other of the two worlds, which hangs red and large in the sky.",
+        "Pale lines on the stone show how high the tide comes, pulled by the other of the two worlds, which hangs large in the sky.",
         "There are nine places to come down on. Found a colony there, walk out of it, and you come to the columns.",
       ],
     }],
