@@ -31,7 +31,7 @@ It was made smaller (`TO-WORLDS.md` of the Main team). In this order: 1. his own
 
 ## Next
 - The pull request into `try/editor` (report: `earth-port-and-launch-site.md`). London was tried in the built game with the live map on 29 December, 18:50.
-- London's look: the owner's yes before any other city.
+- London was taken out of that pull request (`where.js` names no city here). It goes on in `worlds/london`: on foot it is too plain. Whitehall's blank wall and bare concrete, Trafalgar Square's column, lions, fountains and people, Parliament's jagged towers, windows that are all alike, the bridge's double walls. Then one picture of Whitehall and one of Trafalgar Square for the owner's yes, before any other city.
 - Lights and a skyline from above for every other city, and one function that says whether a spot is built up.
 - A fault: some people far off have a thin line shooting from the head. It is the head's lighter shape (`roughly` in `coarse.js`): the full one is fine.
 - `npm test`: 27 failures were there before this branch, none of them is from it. Run in full on 29 December, 19:02: 27 failures, all of them without this branch too.

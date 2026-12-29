@@ -85,22 +85,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // The Earth's towns (Game/Space/streets/, docs/integration/worlds/earth-cities.md).
-  {
-    id: "2027-01-earth-cities",
-    kind: "minor",
-    date: "2027-01-03",
-    banners: [{
-      title: "Walk through the middle of London",
-      items: [
-        "Fly your ship down to London and its middle is there: its streets, houses, parks and bridges, each in its real place, with no loading screen on the way.",
-        "You will find Big Ben, Parliament, the Shard and the London Eye.",
-        "Get out and walk the pavements and the bridges. Cars, cabs and buses drive on the left and stop for you.",
-        "By night the street lamps and the windows are lit.",
-        "The map comes over the internet as you fly; without it you land on open ground. The map knows where a house stands and often how high it is. Its walls, windows and roof, and the trees and lamps in the street, are made up.",
-      ],
-    }],
-  },
   // Sending a ship by a press on the map (Game/Space/send/), first person and the guns of a fleet (Game/Space/fly/firstPerson.js, convoy.js), and three ships drawn anew.
   {
     id: "2027-01-press-where-it-goes",

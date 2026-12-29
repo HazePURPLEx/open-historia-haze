@@ -91,5 +91,5 @@ test("a stiff thing far off has no cracks: all points of one cube lie in one pla
 test("only the cities that are named have streets, round their middle and no further", () => {
   const at = (lng, lat) => onNet(Math.sin((lng * Math.PI) / 180) * Math.cos((lat * Math.PI) / 180), Math.sin((lat * Math.PI) / 180), Math.cos((lng * Math.PI) / 180) * Math.cos((lat * Math.PI) / 180)).map(Math.floor);
   for (const { lng, lat, km } of CITIES) { assert.ok(hasStreets(...at(lng, lat))); assert.ok(hasStreets(...at(lng, lat + (km - 2) / 111.2))); assert.ok(!hasStreets(...at(lng, lat + (km + 3) / 111.2))); }
-  assert.ok(hasStreets(...at(-0.1246, 51.5007)), "Big Ben"); assert.ok(!hasStreets(...at(2.2945, 48.8584)), "Paris"); assert.ok(!hasStreets(...at(-73.98, 40.76)), "New York");
+  assert.ok(!hasStreets(...at(2.2945, 48.8584)), "Paris"); assert.ok(!hasStreets(...at(-73.98, 40.76)), "New York");
 });
