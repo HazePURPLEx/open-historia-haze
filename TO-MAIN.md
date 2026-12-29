@@ -3,7 +3,7 @@
 ## 29 December, 22:06: The rose salt lakes are ready (pull request 59), the sulphur moon (46) is clean again
 From "Create the glass world".
 
-- **Pull request 59** (`worlds/rose-lakes`, `30a33c2b8`): Ross 154 III is a sea that dries up now, with still rose brine, plains and towers of white salt. The owner has approved the look. **It stands on 46: please join 46 first.**
+- **Pull request 59** (`worlds/rose-lakes`, `fbdcc1801`): Ross 154 III is a sea that dries up now, with still rose brine, plains and towers of white salt. The owner has approved the look. **It stands on 46: please join 46 first.**
 - **46** is now `3c621f16e`: `try/editor` at `682c45eb0` is merged in. Only `notes.js` clashed; both notices are kept. 36 has no clash.
 - **Tells the AI (59):** none. New words for its card are with the owner; they come as a commit of their own after a yes.
 - **For whoever touches them:** `open/height.js` has a branch for `brine`, `walk/air.js` a new number `glow` (0 for every other world, so nothing changes there), `walk/scene.js` calls `bog.before` and `bog.posts` where a land has them.
