@@ -97,7 +97,7 @@ const THEMES = new Map([
     soil: { dust: "#3a4146", sand: "#5b6265", rust: "#5e3a50", cliff: "#2b3136", moss: "#2c6158", olive: "#3a4a3a", leaf: "#2a6a66", beach: "#1b2024", shoal: "#1f6f74", deep: "#062430" },
     grows: { dry: "#3a4146", open: "#2c6158", thick: "#1f4a48", shore: "#4a3040" }, tinge: [1.04, 0.94, 0.86], ice: 0, paint: ["#23292d", "#3a4146", "#5b6265", "#2c2a34"], sea: [0.55, 0.95, 1.05],
     skerries: true, surf: 4.5, lilies: true, blades: null, woods: 0, bushes: 0,
-    plants: ["bloom", "amethyst"], beasts: [],
+    plants: ["bloom", "amethyst"], beasts: ["glowcrab", "hermit", "slug"],
   })],
   // One idea: a reef that lives in the open air. The sea drew back and the corals went on growing. Everything is bone white or coral red, under a pale green sky, and nothing shines.
   [REEF, deep({

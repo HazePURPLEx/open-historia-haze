@@ -1,5 +1,5 @@
 /*! Open Historia — what is met on foot on the living worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Sixteen plants and fourteen animals have bodies of their own (Game/Space/life/wild/). wildOn(place) says which of them live on a world: only those of its theme (THEMES), so that all that is met
+// Plants and animals here have bodies of their own (Game/Space/life/wild/). wildOn(place) says which of them live on a world: only those of its theme (THEMES), so that all that is met
 // there belongs together. A world without a theme has none of them yet. It is the same each time he comes back, and nothing of it is kept.
 // They stand in the book of life like everything else there (lifeFound.js), and before the rest, for they are seen from above. None of them hurts anybody.
 // firsOn(place, bars): how thick firs stand there, 0 to 1. They are brought from the Earth to a world he makes green. Pure: no AI, no clock.
@@ -63,6 +63,9 @@ export const WILD = Object.freeze([
   beast(29, "rhino", "Rimehorn", 4.6, "Ice grows on its back all its life, and the oldest carry a whole ridge of it. They graze in herds on the frost that settles on bare stone, and scrape it off with the horn.", { legs: 4 }),
   beast(30, "wolf", "Hoarwolf", 2.2, "The fur along its back is frozen into feathers of ice, which ring softly when it runs. A pack goes round a herd for days and waits for one to fall behind.", { legs: 4 }),
   beast(31, "icespider", "Rift spider", 3.2, "It sits beside a crack in the ice for weeks, under its own frost, and waits for something to fall in. The lines on its back light up when it is cold enough to hunt.", { legs: 8 }),
+  beast(48, "glowcrab", "Glow crab", 1.8, "It goes sideways, as crabs do anywhere, and picks at the rock with one claw after the other. The spots on its shell shine by night.", { legs: 4 }),
+  beast(49, "hermit", "House hermit", 3, "It pulls a stone shell along as its house, and swaps it when it finds a bigger one. It stops every few steps and feels about.", { legs: 4 }),
+  beast(50, "slug", "Pool slug", 2.4, "It creeps from pool to pool while the tide is out, and tastes the way with the horns on its head."),
 ]);
 // One world, one theme: only what belongs together lives on a world, in that world's few colours. `plants` and `beasts`: which, by name; `dye`: what each colour of their files turns into there (Game/Space/life/wild/dye.js:
 // a hue, 0 to 360, and what a half light point of it becomes); `light`: the one colour that shines there by night; `grows`: where a plant differs from how it grows elsewhere (life/wild/scene.js PLANTS).
@@ -71,7 +74,7 @@ const THEMES = Object.freeze({
   [SWAMP]: { plants: ["tcap", "mushroom", "tplum", "orb", "maw"], beasts: ["croc", "giant", "boar", "snail", "spider", "drifter"], light: "#5ff0e6",
     dye: { turns: [[0, "#4b2f68"], [26, "#403c66"], [46, "#2c6b70"], [80, "#1f7a78"], [150, "#0d5654"], [185, "#1f8a8c"], [215, "#17606e"], [250, "#3b2f6c"], [285, "#442660"], [330, "#5e2f78"]], pale: "#7d6aa8" }, grows: { tplum: { tall: [3, 9], cell: 17, part: 0.38, crooked: 0.24 }, orb: { cell: 10 }, mushroom: { glows: 0.35 } } },
   // The sea of lilies: what lives in the pools of its shore. They keep the colours of their files.
-  [LILY_SEA]: { plants: ["bloom", "amethyst"], beasts: [], hot: true },
+  [LILY_SEA]: { plants: ["bloom", "amethyst"], beasts: ["glowcrab", "hermit", "slug"], hot: true },
   // The molten world: black stone with fire in it, as the ground there is, and what hunts it. Nothing else could live on it (`hot`: though life.js may find nothing there), and nothing grows. They keep the colours of their files.
   [MOLTEN]: { plants: [], beasts: ["lava", "wyvern"], hot: true },
   // The reef: bone and coral red. They are made in these colours already (Game/Space/life/wild/reef.js; scripts/space-age/life/wild/pack.py).
