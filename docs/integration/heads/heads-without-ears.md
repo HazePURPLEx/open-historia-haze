@@ -15,7 +15,7 @@ A head with a muzzle, scales or spikes can now be mixed in the Editor like the o
 - `heads.json` and the shared files are as they were. No head has to be made again.
 
 ## Tests
-- The scene maker's people and Editor pages: TESTS_
+- The scene maker's people and Editor pages: 741 tests, none fails. Nothing outside the scene maker changed, so the rest of the suite was not run again.
 - New ones: a head without ears wears another's and is not asked for its own; ears take the skin they go on; scales end one after another; a light scale on human skin; horns go along with the skin under them.
 - Human heads come out as before: one laid out again with the old and the new tool was the same to the last number, and so were the pictures of a mixed human face.
 - In Chromium, in the Editor run from source, with a lizard head put into the list for the trial only: ears chosen, "Her own", a human's nose, Undo, a human with her eyes. All mixes were looked at from the front, the side and behind.
