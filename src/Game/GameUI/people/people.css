@@ -19,6 +19,9 @@
 .oh-win .oh-mark { border: 1px solid #7d8790; border-radius: 999px; color: #c9ced4; display: inline-block; font-size: .78rem; font-style: normal; font-weight: 700; margin-left: .6rem; padding: .1rem .6rem; vertical-align: middle; }
 .oh-win .oh-mark[data-mark="child"] { border-color: #6f9ec0; color: #a9cbe2; }
 .oh-win .oh-mark[data-mark="ageless"] { border-color: #4f9a93; color: #8fd0c8; }
+/* Their race, beside it (raceTag.jsx): filled, with a dot of its colour, so that the two are told apart. */
+.oh-win .oh-race { background: color-mix(in srgb, var(--race) 22%, transparent); border-radius: 999px; color: var(--race-light); display: inline-block; font-size: .78rem; font-style: normal; font-weight: 700; margin-left: .45rem; overflow-wrap: anywhere; padding: .16rem .65rem; vertical-align: middle; }
+.oh-win .oh-race::before { background: var(--race); border-radius: 999px; content: ""; display: inline-block; height: .5rem; margin-right: .42rem; vertical-align: .06em; width: .5rem; }
 .oh-people-screen .oh-person-who { color: var(--ink); font-size: 1rem; }
 .oh-people-screen .oh-person-press button { border: 1px solid rgba(244, 241, 234, .3); min-height: var(--tap); }
 .oh-people-screen .oh-person-press button:hover:not(:disabled) { border-color: var(--gold); }

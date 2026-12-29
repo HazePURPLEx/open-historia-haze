@@ -1,7 +1,7 @@
 /*! Open Historia — which house stands where on a plot of homes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The map (buildings.js) and whoever walks there (walk/plan.js) both ask here, so that it is the same house. Measures are parts of a plot (1: from its middle to a
 // corner). A town has low houses in rows, some of its plots with a market hall in the middle. The middle of a grown city has tall ones, each plot nearly every kind once and never the same kind twice in a row, some
-// twice as long as the rest; and in the open air some plots are one estate: long blocks of flats over rows of shops, round a garden. One plot is the night quarter: dark houses with coloured lights round a black tower. By `hash` alone. Pure.
+// twice as long as the rest; and in the open air some plots are one estate: long blocks of flats over rows of shops, round a garden. One plot is the night quarter: dark grey houses with blue lights round a darker tower. By `hash` alone. Pure.
 import { cellOf } from "../../../runtime/space/age/plots.js";
 import { standsOnGreen } from "./greenTown.js";
 import { hash } from "./land.js";

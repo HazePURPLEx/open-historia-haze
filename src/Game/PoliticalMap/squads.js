@@ -6,6 +6,7 @@ import { shortly } from "./armyUnits.js";
 import { icon, plate } from "./counters.js";
 import { provinceAt } from "./model.js";
 import { PICKED, PROVINCE_LINES } from "./paint.js";
+import { putOn, spotOn } from "./onBall.js";
 
 const FONT = "Figtree, system-ui, sans-serif", HIGH = 24, ICON = 23, GAP = 4, LONG = 14;
 const nameOf = (name) => (name.length > LONG ? `${name.slice(0, LONG - 1).trim()}…` : name);
@@ -19,13 +20,13 @@ export const wideOf = ({ label }, s = 1) => (label ? ICON + 13 + label.length * 
 // Where each badge stands, on the screen: [{ x, y, s, w, h, icon, label, many, rows, at }], `at` the province or the country. `robots`: Map(province id → rows).
 // Under the name of its place, or beside or over it where that is on another name, a badge, one of the map's buttons (`off`) or him. A small country far off has the icon alone.
 export const squadsAt = (model, view, { robots, land = null, pick = null, lift = 1, phone = false, him = null, off = [] } = {}) => {
-  const out = [], s = phone ? 0.86 : 0.92, h = HIGH * s, X = (x) => (x - view.x) * view.k + view.width / 2, Y = (y) => (y - view.y) * view.k + view.height / 2;
-  const full = (view.named || []).map(({ x, y, half, size }) => ({ x: X(x), y: Y(y), w: half * 2, h: size }));
+  const out = [], s = phone ? 0.86 : 0.92, h = HIGH * s, put = (x, y) => putOn(view, x, y);
+  const full = (view.named || []).map(({ x, y, half, size }) => { const [px, py] = put(x, y); return { x: px, y: py, w: half * 2, h: size }; });
   for (const [left, top, right, bottom] of off) full.push({ x: (left + right) / 2, y: (top + bottom) / 2, w: right - left, h: bottom - top });
-  if (him && (land || view.k > PROVINCE_LINES)) full.push({ x: X(him.x), y: Y(him.y), w: 16, h: 16 });
+  if (him && (land || view.k > PROVINCE_LINES)) { const [x, y] = put(him.x, him.y); full.push({ x, y, w: 16, h: 16 }); }
   const clear = (x, y, w) => full.every((one) => Math.abs(one.x - x) >= (one.w + w) / 2 || Math.abs(one.y - y) >= (one.h + h) / 2);
   const seen = (x, y, w) => x - w / 2 > 0 && x + w / 2 < view.width && y - h / 2 > 0 && y + h / 2 < view.height;
-  const whose = (x, y) => provinceAt(model, (x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y)?.holder || "";
+  const whose = (x, y) => provinceAt(model, ...spotOn(view, x, y))?.holder || "";
   // (Under its name as it is written now, and on the spot itself where it is too small to have one.)
   const written = (spot) => (view.named || []).find((one) => one.x === spot[0] && one.y === spot[1]), room = (spot) => { const name = written(spot); return { down: name ? (name.size + h) / 2 + 2 : 3, beside: name?.half || 0 }; };
   const add = (badges, x, y, at, { of, down, beside = 0 }) => {
@@ -46,13 +47,14 @@ export const squadsAt = (model, view, { robots, land = null, pick = null, lift =
       if (!country) continue;
       const [x, y] = country.shape.name, box = view.homeAt && holder === view.homeName ? view.homeAt : null, badge = badgeOf(rows.sort((a, b) => b.count - a.count));
       if (!box && (country.main[2] - country.main[0]) * view.k < wideOf(badge, s) + 12) badge.label = "";
-      if (box) add([badge], (box[0] + box[2]) / 2, box[3], holder, { of: "", down: h / 2 + 2 }); else add([badge], X(x), Y(y), holder, { of: holder, ...room(country.shape.name) });
+      if (box) add([badge], (box[0] + box[2]) / 2, box[3], holder, { of: "", down: h / 2 + 2 }); else add([badge], ...put(x, y), holder, { of: holder, ...room(country.shape.name) });
     }
   } else for (const { province, rows } of mine) {
     if (land && province.holder !== land) continue;
     const [x, y, half] = province.shape.name, wideEnough = Math.max(60, 2 * half * view.k * 1.15);
     const each = rows.map((one) => badgeOf([one])), wide = each.reduce((sum, one) => sum + wideOf(one, s) + GAP, -GAP);
-    add(each.length === 1 || wide <= wideEnough ? each : [badgeOf(rows)], X(x), Y(y) - (province.id === pick ? lift * 4 : 0), province.id, { of: province.holder, ...room(province.shape.name) });
+    const [px, py] = put(x, y);
+    add(each.length === 1 || wide <= wideEnough ? each : [badgeOf(rows)], px, py - (province.id === pick ? lift * 4 : 0), province.id, { of: province.holder, ...room(province.shape.name) });
   }
   return out.filter((one) => one.x > -80 && one.x < view.width + 80 && one.y > -30 && one.y < view.height + 30);
 };

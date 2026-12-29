@@ -33,7 +33,10 @@ import { getPlaceFinder, getWhereHeIs, subscribePlaceFinder, subscribeWhereHeIs 
 import COLOURS_FIRST from "./colours.json";
 import { openSpace } from "../Space/openSpace.js";
 import { warmSpace } from "../Space/SpaceHost.jsx";
+import { createBall } from "../Globe/ball.js";
+import { EARTH_LOOK } from "../Globe/earth.js";
 import { createFlatMap, scaleAsGlobe } from "./flatMap.js";
+import { putOn, spotOn } from "./onBall.js";
 import { boxOf, EARTH_KM, latOf, lngOf, placeOf, scaleOfZoom, WORLD_KM, wrapped } from "./geometry.js";
 import { nearTo } from "./round.js";
 import { holesOf } from "./marks.js";
@@ -107,8 +110,8 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   // (The map follows a moment after what he pressed: working it all out holds the page a tenth of a second in a long game, and the page he pressed on
   // is drawn first. What he can press on its cards has the world as it is now.)
   const worldNow = useRuntimeState("world", (value) => value), world = useDeferredValue(useAsLastSeen(worldNow)), phone = useIsMobile(), clear = useClear(), onBar = useMemo(() => usesPhoneForChats(world), [world]);
-  const isAtlas = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political") === "world";
-  const canvas = useRef(null), men = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null), zoom = useRef(null);
+  const mode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"), isAtlas = mode === "world", isGlobe = mode === "globe";
+  const canvas = useRef(null), globe = useRef(null), men = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null), zoom = useRef(null);
   // Where he left it (whereLeft.js): what is open, and what the map shows.
   const [open, setOpen] = useState(() => { const { land, pick, layer } = readLeft(game); return { land, pick, layer }; });
   const [, renamed] = useState(0);
@@ -223,7 +226,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   useLayoutEffect(() => {
     let waiting = 0;
     const left = () => { waiting = 0; if (map.current) writeLeft(game, { view: map.current.place() }); };
-    const own = createFlatMap(canvas.current, { men: men.current, room, off: () => buttons.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onTurf: (id, at) => { if (!putAt.current?.(at)) setStreet((was) => (was?.id === id ? null : { id, at })); }, onPlot: (one, at) => { if (!putAt.current?.(at)) { setHere(null); setStreet(null); setPiece(0); setPlot((was) => (was?.id === one.id ? null : one)); } }, onLife: (mark, at, pressed = at) => { if (putAt.current?.(pressed)) return; if (mark.rows.length > 1 || !openLife(mark.rows[0])) setHere({ rows: mark.rows, at }); }, onView: () => { looked.current?.(); setHere(null); setStreet(null); waiting ||= window.setTimeout(left, LEFT_MS); }, onOut: () => openSpace({ rise: spotNow() }), onEdge: warmSpace, start: readLeft(game).view, onDraw: window.__OH_FLAT_DRAWN__ || null });
+    const own = createFlatMap(canvas.current, { men: men.current, ball: (redraw) => createBall(globe.current, EARTH_LOOK, { redraw, still: reduceMotionEnabled }), onNoBall: () => setMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"), room, off: () => buttons.current, names, still: reduceMotionEnabled, onClick: (province, how) => click.current?.(province, how), onTurf: (id, at) => { if (!putAt.current?.(at)) setStreet((was) => (was?.id === id ? null : { id, at })); }, onPlot: (one, at) => { if (!putAt.current?.(at)) { setHere(null); setStreet(null); setPiece(0); setPlot((was) => (was?.id === one.id ? null : one)); } }, onLife: (mark, at, pressed = at) => { if (putAt.current?.(pressed)) return; if (mark.rows.length > 1 || !openLife(mark.rows[0])) setHere({ rows: mark.rows, at }); }, onView: () => { looked.current?.(); setHere(null); setStreet(null); waiting ||= window.setTimeout(left, LEFT_MS); }, onOut: () => openSpace({ rise: spotNow() }), onEdge: warmSpace, start: readLeft(game).view, onDraw: window.__OH_FLAT_DRAWN__ || null });
     map.current = own; const spotNow = () => ({ lng: lngOf(own.view.x), lat: latOf(own.view.y) }), unend = onFlatEnds({ spot: spotNow, land: ({ lng, lat, radius }) => { own.land(placeOf(lng, lat), scaleAsGlobe(radius, lat)); return true; } });
     over.current = createStrikesOver(sky.current, own.view, { still: reduceMotionEnabled });
     const fit = () => { own.resize(window.innerWidth, window.innerHeight, Math.min(2, window.devicePixelRatio || 1)); bring.current?.(); };
@@ -302,7 +305,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     const flown = strikes.map((strike, n) => ({ ...strike, id: strike.id || `film-${day.date}-${n}` })).filter((strike) => at(strike.from) && at(strike.to));
     if (flown.length) over.current?.play(flown.slice(0, 3), (strike) => ({ from: at(strike.from), to: at(strike.to, true) }));
   }, [day, strikes, playing, model]);
-  useEffect(() => onStrikeFlat({ play: (list, endsOf) => over.current?.play(list, endsOf) ?? null, point: ([lng, lat]) => { const view = map.current?.view; if (!view) return undefined; const [x, y] = placeOf(lng, lat); return { x: view.width / 2 + (nearTo(x, view.x) - view.x) * view.k, y: view.height / 2 + (y - view.y) * view.k }; } }), []);
+  useEffect(() => onStrikeFlat({ play: (list, endsOf) => over.current?.play(list, endsOf) ?? null, point: ([lng, lat]) => { const view = map.current?.view; if (!view) return undefined; const [x, y] = placeOf(lng, lat); const [px, py] = putOn(view, nearTo(x, view.x), y); return { x: px, y: py }; } }), []);
   // Each region lights as it comes in.
   const latest = night?.length && playing ? night[night.length - 1].id : "";
   useEffect(() => { if (latest) map.current?.pulse([latest]); }, [latest]);
@@ -359,7 +362,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   }, []);
   useLayoutEffect(() => {
     const put = ([x, y]) => pressToPlace({ lng: lngOf(x), lat: latOf(y), atSea: () => !provinceAt(model, x, y), landAt: () => { const its = provinceAt(today, x, y); return its?.holder ? { id: its.id, country: its.holder } : null; } });
-    putAt.current = ([x, y]) => { const { view } = map.current; return put([(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y]); };
+    putAt.current = ([x, y]) => { const { view } = map.current; return put(spotOn(view, x, y)); };
     click.current = (province, how) => {
       if (put(how.at)) return;
       if (onNet()) {
@@ -452,9 +455,10 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     <OrbitsOver world={world} player={player} date={date} view={viewNow} shown={showRobots && !net} />
     <FleetsOver world={world} date={date} model={model} view={viewNow} shown={showRobots && !net} />
     <canvas ref={sky} className="oh-flat-sky" hidden aria-hidden="true" />
-    <canvas ref={canvas} tabIndex={0} aria-label={net ? "The Net: a map of every country's systems. Arrow keys move it, plus and minus zoom." : "Political map of the world. Arrow keys move it, plus and minus zoom. The lists on the card do the same as clicking."} />
+    <canvas ref={globe} className="oh-flat-globe" hidden={!isGlobe} aria-hidden="true" />
+    <canvas ref={canvas} tabIndex={0} aria-label={isGlobe ? "The Earth as a globe, with every country on it. Arrow keys turn it, plus and minus zoom. The lists on the card do the same as clicking." : net ? "The Net: a map of every country's systems. Arrow keys move it, plus and minus zoom." : "Political map of the world. Arrow keys move it, plus and minus zoom. The lists on the card do the same as clicking."} />
     <div className="oh-flat-top" ref={top}>
-      <div className="oh-flat-title"><h1 data-unseen={net ? "" : undefined}>{net ? "The Net" : "Political"}</h1>
+      <div className="oh-flat-title"><h1 data-unseen={net ? "" : undefined}>{net ? "The Net" : isGlobe ? "Globe" : "Political"}</h1>
         {wayBack && !watch && <button type="button" className="oh-flat-back" aria-label="Back" onClick={wayBack.go}><span aria-hidden="true">‹ </span><span data-no-translate>{wayBack.said}</span></button>}</div>
       {!phone && world && <div className="oh-flat-where" data-oh-top={clear ? "left" : undefined}>
         <nav aria-label="Where you are"><button type="button" onClick={() => openSpace({ place: "orbit" })}>Space</button><button type="button" onClick={() => map.current?.goHome()}>Earth</button>{looking.land && <button type="button" data-no-translate="" onClick={() => map.current?.flyTo(model.country.get(looking.land).main, 0.92, INTO_K)}>{names(looking.land)}</button>}{looking.pick && <button type="button" data-no-translate="" onClick={() => map.current?.flyTo(model.province.get(looking.pick).shape.box, 0.92, INTO_K)}>{model.province.get(looking.pick).name}</button>}</nav>
