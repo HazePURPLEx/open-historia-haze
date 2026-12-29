@@ -44,7 +44,6 @@ const [HEADING, ADULTS, FAMILY] = ADULTS_ONLY.split("\n").map((line) => line.rep
 export const ALWAYS = Object.freeze([
   { id: "adults", name: "Adults only.", usual: ADULTS, check: true },
   { id: "family", name: "No family.", usual: FAMILY, check: true },
-  { id: "people", name: "No real people.", page: "This effects all characters", usual: "No real people. This effects all characters" },
   { id: "no", name: "A no is kept to." },
 ]);
 // What the AI is told for each. None of the four is ever left out.
