@@ -219,3 +219,4 @@ After jj's model Elysia, a round walled town that floats. `cities/` opens it. It
 - `F` or the button brings him back to his ship where it stands, Esc to the map.
 - Nothing is bought, fought or written down there, and no AI is asked.
 - One more city: a row in `CITIES`, one in `STREETS`, and people in `FOLK`.
+

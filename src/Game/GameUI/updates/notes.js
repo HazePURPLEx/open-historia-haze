@@ -72,6 +72,8 @@ const NEW_UPDATES = [
         "The Naiun, the Velune, the green Liss and the Hurn have stations over their home worlds. Dock there and walk down their streets.",
       ],
       button: "To the stars",
+    }],
+  },
   // The Earth as a ball, and his ship landing on it (Game/Globe/, Game/Space/open/relief.js, docs/integration/earth-globe/).
   {
     id: "2027-01-earth-globe",
