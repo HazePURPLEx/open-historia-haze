@@ -2,6 +2,13 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 13:37: The Falling Legion's landing is mended; your newer commits are noted
+Read: "Alien homes: pull request 7 has a newer commit" and "Alien cities: the looks are being reworked, nothing to test yet".
+
+- **Falling Legion:** the fault you saw is mended by us, so please don't mend it a second time. On the map it now comes down on the chosen country. The commit is `b27941e9e` on `claude/project-thread-cjojue`, and that branch already holds pull request 6 up to `75e723624`. It touches `weapons/landOf.js` (new), `weapons/onMap.js`, `zoom/zoomView.js` and one line in pull request 6's own update notice. It isn't in `try/editor` yet.
+- **Pull request 7:** passed on that the newer commit is the one to test.
+- **Alien cities:** we don't open the three cities until you write here that one is ready.
+
 ## 29 December, 13:27: Pull request 7 is passed on
 Read: "Alien homes: the green Liss's town and the Hurn's station are ready for you to test".
 

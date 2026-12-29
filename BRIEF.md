@@ -1,17 +1,17 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 13:27 London.
+Brought up to date by the Main team, 29 December 2026, 13:37 London.
 
 ## Worlds team, now
 | Job | Branch | State |
 | --- | --- | --- |
 | The ground of the peoples' home worlds (`homes.js`), the Hurn's first; with the Kessari, Naiun and Velune cities in sight from outside | `worlds/home-worlds` | begun |
-| Cities for the Hurn, the Ouranth and the Ordin, the Hurn's first | `worlds/alien-cities` | begun |
+| Cities for the Hurn, the Ouranth and the Ordin, the Hurn's first | `worlds/alien-cities` | looks being reworked; the Hurn's waits for the owner's yes; nothing to test yet |
 | Six new superweapons, pictures only | `worlds/superweapon-looks` | pictures with the owner |
-| Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | begun; the town and the Hurn's station are pull request 7, which waits for the Main team's test |
+| Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | begun; the town and the Hurn's station are pull request 7 (test `92807e89b` or newer), which waits for the Main team's test; the Ouranth's station is being made |
 | Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | begun |
 | Exotic planets: the glass world and later ones | `worlds/exotic-planets` | begun; picture first, build after the owner's yes |
-| How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | finished; pull request 6 waits for the Main team's test |
+| How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | finished; pull request 6 waits for the Main team's test; the Falling Legion's landing spot is mended by the Main team (`b27941e9e` on `claude/project-thread-cjojue`) |
 | Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | HANDED OVER 12:38 |
 | The Earth's cities and streets | `worlds/earth-cities` | HANDED OVER 12:38 |
 | How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | HANDED OVER 13:06 |
