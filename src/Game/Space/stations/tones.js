@@ -3,8 +3,8 @@
 export const HUMAN = Object.freeze({
   /** Inside, as walk/stuff.js has colours: the wall, its foot, what is dark, the frame of the glass, ribs, lines and stripes, the deck, the grating along the wall, the lift. */
   wall: "#cfd0cd", foot: "#747b81", dark: "#33383d", frame: "#9aa1a6", rib: "#4c545b", line: "#c79a3f", deck: "#7d8388", grate: "#8b9298", end: "#a3a8aa", shaft: "#c9cbc9", pipes: ["#8f979d", "#a8452f", "#8f979d", "#6c757c"],
-  /** What the lamps under the roof throw, the light all round, and the fire of the power plant (null: as it is). `tint`: over all that stands about. */
-  pool: [2.3, 1.9, 1.38], fill: [0.9, 0.86, 0.78], fire: null, tint: [1, 1, 1],
+  /** What the lamps under the roof throw, the dust in it (null: warm), the light all round, and the fire of the power plant (null: as it is). `tint`: over all that stands about. */
+  pool: [2.3, 1.9, 1.38], air: null, fill: [0.9, 0.86, 0.78], fire: null, tint: [1, 1, 1],
   /** What is written on signs and on the job board: the words, the board, its lines, what stands out, and what is quiet. */
   ink: { sign: "#fff3df", board: "#0c1216", rule: "#26323a", words: "#f1f4f6", bright: "#dba94c", quiet: "#aab4ba" },
   /** The light in its street: from above, from its lamps and over the tables of its bar. */
