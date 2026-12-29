@@ -5,7 +5,7 @@ from mathutils import Vector, noise
 
 W, D, H = 3.1, 5.2, 3.4  # a room of walk/stuff.js: how wide, deep and high
 # Where the eyes stand that see it for the game: how far to the right, and how far before the window. human/homeRooms.js has the same.
-EYES = ((W / 2, D), (-0.42 * W, D / 2), (1.42 * W, D / 2))
+EYES = ((W / 2, D), (-0.17 * W, D / 2), (1.17 * W, D / 2))
 WHITE, GREY, DARK, STEEL, ORANGE, BLUE = "#d9dad6", "#8e9497", "#23282d", "#9aa0a4", "#d9551c", "#66b8ff"
 kept = {}
 

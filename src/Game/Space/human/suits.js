@@ -5,7 +5,7 @@
 import { BufferAttribute, BufferGeometry, DoubleSide, InstancedMesh, LatheGeometry, Matrix4, MeshPhysicalMaterial, MeshStandardMaterial, Quaternion, SkinnedMesh, SphereGeometry, Vector2, Vector3 } from "three";
 import { skinned } from "../../../SceneMaker/js/people/skeleton.js";
 import { newcomer } from "../../../SceneMaker/js/people/newcomer.js";
-import { shaped, stuffOf } from "./shaped.js";
+import { lit, shaped, stuffOf } from "./shaped.js";
 
 /** The one build everybody has in a suit (it is made round these two), and how much higher they stand on its soles. */
 export const SHAPE = Object.freeze({ him: { height: 183, weight: 0, muscle: 0.1 }, her: { height: 173, weight: 0, muscle: 0.1 } }), SOLE = 0.03;
@@ -87,8 +87,6 @@ export const suited = (row, base, { role = "worker", dust = "#8a5a42", worn = 0.
   };
 };
 
-// (The place lights it on top of what it is made of.)
-const lit = (m, light) => { const own = m.onBeforeCompile, key = m.customProgramCacheKey(); light(m); const place = m.onBeforeCompile; if (place !== own) { m.onBeforeCompile = (s, r) => { own.call(m, s, r); place.call(m, s, r); }; m.customProgramCacheKey = () => `${key}-placed`; } return m; };
 // --- Those that hang ready. An empty one, its arms down: the bones of an arm turn about the shoulder, all else stays.
 const ARM = /upperarm|lowerarm|wrist|finger/, DOWN = 0.76, IN = 0.14;
 const hung = ({ shape, joints, bones, parts }) => {

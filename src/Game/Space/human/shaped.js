@@ -29,3 +29,6 @@ export const stuffOf = (pictures, { plate = "#ffffff", mark = "#ffffff", dust, w
   };
   m.customProgramCacheKey = () => `shaped-${pictures ? "near" : "far"}-${bent ? "worn" : "stands"}`; return m;
 };
+
+/** `light(material)`: how a place lights what stands in it (scene.js), over what the thing is made of. */
+export const lit = (m, light) => { const own = m.onBeforeCompile, key = m.customProgramCacheKey(); light(m); const place = m.onBeforeCompile; if (place !== own) { m.onBeforeCompile = (s, r) => { own.call(m, s, r); place.call(m, s, r); }; m.customProgramCacheKey = () => `${key}-placed`; } return m; };
