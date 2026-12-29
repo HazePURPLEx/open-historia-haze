@@ -116,7 +116,7 @@ export const makeWalk = function* ({ canvas, city, place = "mars", seed = 0, nea
     /** How high he stands there. (Off the paving he steps down on to the land.) */
     ground(x, z) { const d = land.beside(x, z); return d <= 0 ? 0 : land.at(x, z) * step(0, 4, d); },
     sea: bog ? bog.water : heightHere(sea), theme, edge: open ? 1e9 : (land.net.line.at(-1) - MIDDLE.x) * METRES * 0.9,
-    renderer, scene, town, heavens, camera, light, dim, thrownAt, all, land, lights, lamps: streetLamps, shops, doorLamps: more.lamps, meets: more.meets, parts, env, stuff, outside, finish, things,
+    renderer, scene, town, heavens, camera, light, dim, thrownAt, all, land, lights, lamps: streetLamps, shops, doorLamps: more.lamps, meets: more.meets, parts, env, stuff, outside, finish, things, trees,
     /** The camera at `from` ([x, y, z]) looking at `to`; shadows are drawn `reach` metres round `on`. */
     look(from, to, { fov = 60, reach = 150, on = null } = {}) { const { width, height } = canvas; renderer.setPixelRatio(1); renderer.setSize(width, height, false); camera.aspect = width / height; camera.fov = fov; camera.position.set(...from); camera.lookAt(...to); camera.updateProjectionMatrix(); camera.updateMatrixWorld();
       const c = new Vector3(...(on || from)); if (!on) c.addScaledVector(new Vector3(to[0] - from[0], 0, to[2] - from[2]).normalize(), reach * 0.7); c.y = 0; const s = light.shadow.camera; light.target.position.copy(c); light.position.copy(c).addScaledVector(toSun, 700); light.target.updateMatrixWorld(); Object.assign(s, { left: -reach, right: reach, top: reach, bottom: -reach, near: 100, far: 1300 }); s.updateProjectionMatrix(); light.shadow.normalBias = reach * 0.0005; renderer.shadowMap.needsUpdate = true; },
