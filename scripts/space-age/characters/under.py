@@ -83,7 +83,7 @@ for s, side in ((1, "L"), (-1, "R")):
     q = (P - E0) @ A.T + elbow; R = lambda v: (np.asarray(v) - E0) @ A.T + elbow; wrist = R(W0); t = ((q - elbow) @ down) / np.linalg.norm(W0 - E0)
     made = hand(P, F, W, names, J, side)
     for to, which in ((low, "light"), (high, "fine")):
-        hp, hf, kind, tint = made[which]; hp = R(hp); ht = (hp - elbow) @ down; c = elbow + down * ht[:, None]; hp = c + (hp - c) * (1 - 0.20 * (1 - soft(ht / 0.2735, 0.945, 1.0)))[:, None]   # (it goes into the cuff)
+        hp, hf, kind, tint = made[which]; hp = R(hp); ht = (hp - elbow) @ down; c = elbow + down * ht[:, None]; hp = c + (hp - c) * (1 - 0.26 * (1 - soft(ht / 0.2735, 0.955, 1.14)))[:, None]   # (it goes into the cuff)
         ok = (ht[hf] > 0.2735 * 0.86).all(1); parts = [(ok & (kind == n), what) for n, what in ((0, "skin"), (1, "nail"))]
         for on_, what in parts:
             p_, f_, t_ = used(hp, hf[on_], tint)

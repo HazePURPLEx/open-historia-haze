@@ -9,8 +9,8 @@ soft = lambda v, a, b: (lambda u: u * u * (3 - 2 * u))(np.clip((np.asarray(v, fl
 unit = lambda v: np.asarray(v, float) / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 bump = lambda d, wide: np.exp(-(np.asarray(d) / wide) ** 2)
 # How far each joint of each finger is closed in all, in degrees, from the back of the hand on: knuckle, middle joint, last joint. A hand at rest closes more towards the little finger.
-CLOSED = {2: (7, 28, 13), 3: (12, 34, 16), 4: (17, 38, 18), 5: (21, 37, 18)}
-APART = {2: 3.0, 3: 0.5, 4: -2.0, 5: -5.5}   # (degrees to the thumb's side)
+CLOSED = {2: (4, 21, 13), 3: (8, 26, 16), 4: (12, 30, 19), 5: (15, 31, 20)}
+APART = {2: 1.0, 3: 0.0, 4: -0.5, 5: 0.0}   # (degrees to the thumb's side)
 SLIM = {1: 0.88, 2: 0.86, 3: 0.86, 4: 0.86, 5: 0.86}
 LONG = 1.07
 NAIL = {1: 1.18, 2: 0.98, 3: 1.04, 4: 0.98, 5: 0.80}
@@ -73,9 +73,9 @@ def hand(P, F, W, names, J, side):
         """Knuckles, tendons, creases: how far each point stands out, and how much redder or lighter it is there."""
         n = normals(q, t); h = np.zeros(len(q)); red = np.zeros(len(q)); back = soft(-(n @ palm), 0.15, 0.6); front = soft(n @ palm, 0.1, 0.6); r = (q - wrist) @ first; a = (q - wrist) @ ahead; heads = {k: J[f"finger{k}-1"] for k in range(2, 6)}
         for k, c in heads.items():
-            cr, ca = (c - wrist) @ first, (c - wrist) @ ahead; x = np.clip(a / ca, 0, 1.05); line = cr * (0.30 + 0.70 * x ** 0.9); fade = soft(a, 0.012, 0.030) * (1 - soft(a, ca - 0.004, ca + 0.004)); h += 0.00075 * bump(r - line, 0.0021) * fade * back * {2: 0.8, 3: 1.0, 4: 0.9, 5: 0.7}[k]; d = np.hypot(r - cr, (a - ca) * 0.85); h += 0.0014 * bump(d, 0.0062) * back; red += 0.55 * bump(d, 0.0075) * back
+            cr, ca = (c - wrist) @ first, (c - wrist) @ ahead; x = np.clip(a / ca, 0, 1.05); line = cr * (0.30 + 0.70 * x ** 0.9); fade = soft(a, 0.012, 0.030) * (1 - soft(a, ca - 0.004, ca + 0.004)); h += 0.00050 * bump(r - line, 0.0023) * fade * back * {2: 0.8, 3: 1.0, 4: 0.9, 5: 0.7}[k]; d = np.hypot(r - cr, (a - ca) * 0.85); h += 0.0014 * bump(d, 0.0062) * back; red += 0.55 * bump(d, 0.0075) * back
         for k in (2, 3, 4): m = (heads[k] + heads[k + 1]) / 2; d = np.hypot((r - (m - wrist) @ first) * 1.5, (a - (m - wrist) @ ahead) * 0.55); h -= 0.0010 * bump(d, 0.0055) * back
-        for pts, deep in (((( -0.020, 0.030), (-0.014, 0.046), (-0.017, 0.062), (-0.010, 0.074)), 0.00032), (((0.004, 0.026), (0.001, 0.042), (0.008, 0.056), (0.006, 0.068)), 0.00026)):   # (two veins)
+        for pts, deep in (((( -0.020, 0.030), (-0.014, 0.046), (-0.017, 0.062), (-0.010, 0.074)), 0.00016), (((0.004, 0.026), (0.001, 0.042), (0.008, 0.056), (0.006, 0.068)), 0.00013)):   # (two veins)
             pts = np.array(pts); y = np.linspace(pts[0, 1], pts[-1, 1], 60); c = np.interp(y, pts[:, 1], pts[:, 0]); c = gaussian_filter1d(c, 5); d = np.abs(r - np.interp(a, y, c)); h += deep * bump(d, 0.0013) * back * soft(a, y[0], y[0] + 0.01) * (1 - soft(a, y[-1] - 0.01, y[-1]))
         w1 = fingers[1]
         for k, g in fingers.items():
