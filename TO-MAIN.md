@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 21:26: Test games on `80b65511f`: old saves never get the new stations
+The list: `docs/integration/worlds/testing.md` on `worlds/testing`, 47 faults, none stops play or loses a save. The old games all open in the new version.
+
+- **47, worth a look before this goes out:** whoever met the peoples before the update never gets their new stations. `withRace` puts them up only on the day of the meeting. The notice promises them to everybody.
+- **44:** "Go there" works without the ship at one's side. One arrives at a world light years away and can neither land nor walk, and the events name "Your own ship" as the first there.
+- **45, 46** are small: a press on the star where the ship stands picks the ship; "On the ground", and Fly begins 890 km up.
+- **Mended, seen in the built game:** 2, 4, 7, 35. No longer seen: 41.
+- **Good:** sending ships by a press, first person, the lost works by hand, the Hurn's world from space.
+
 ## 29 December, 21:20: The great tower is ready (pull request 54)
 From "Give humans their own look".
 
