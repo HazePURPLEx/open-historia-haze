@@ -8,7 +8,7 @@ import { goOnEarth } from "./earthMaps.js";
 export function NextUp({ world, player, when, go, onTree, here = "", star = "", most, brief = false }) {
   const rows = useMemo(() => (star ? shortRound(world, star, when.date) : nextUp(world, player, when.date).filter((row) => !here || row.go.place !== here || row.go.form || row.go.colony)), [world, player, when.date, here, star]), [all, setAll] = useState(false);
   if (!rows.length) return null;
-  return <article className="oh-next">
+  return <article className="oh-next" data-form="short">
     <small>{star ? "What they need here" : "What you need next"}</small>
     {(all ? rows : rows.slice(0, most)).map((row) => <button type="button" key={row.key} onClick={() => (row.go.page === "research" ? onTree(row.go.pick) : row.go.map || row.go.screen ? goOnEarth(row.go) : go(row.go))}><span>{(brief && row.brief) || row.words}</span><i aria-hidden="true">›</i></button>)}
     {!brief && rows.length > most && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${rows.length}`}</button>}

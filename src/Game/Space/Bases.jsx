@@ -14,6 +14,7 @@ import { GOODS } from "../../runtime/space/age/spots.js";
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { surfacePlaceOf } from "../../runtime/spaceSurface.js";
 import { ENGINES } from "../../runtime/space/orbits.js";
+import { useIntoView } from "./intoView.js";
 import { FleetsFaster, Further } from "./OverviewCard.jsx";
 import { daySaid, moneySaid } from "./spaceView.js";
 
@@ -94,13 +95,13 @@ function Base({ base, world, player, when, said, go }) {
 // (His own rockets leave from a launch site of his: built on the Earth's card.)
 export const NeedsSite = ({ world, go }) => (siteOf(world) ? null : <p className="oh-space-under">Your rockets need a launch site of their own first. <button type="button" className="oh-win-quiet" onClick={() => go({ place: "orbit", form: "site" })}>Build one on the Earth</button></p>);
 export function NewBase({ place, land = "", world, player, when, said, onTree, go: goTo, sent = false }) {
-  const { date } = when, site = siteOf(world), needs = needsFor(world, place, { people: true, stay: true }), [open, setOpen] = useState(sent), [picked, setPicked] = useState(""), lands = place === "orbit" ? [] : freeLands(world, place), at = lands.find((one) => one.id === (land || picked)) || (land ? null : lands[0]), [name, setName] = useState(""), go = waysTo(world, place, date, { people: true })[0], what = place === "orbit" ? "a space station" : land && at ? `a base in ${landSaid(at)}` : `a base on ${placeSaid(place)}`, price = priceOf.base(world, place, 6, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
+  const { date } = when, site = siteOf(world), lived = land || place === "orbit" ? 0 : homesOn(world, place).reduce((sum, one) => sum + (one.left || one.since > date ? 0 : one.people), 0), needs = needsFor(world, place, { people: true, stay: true }), [open, setOpen] = useState(sent), [picked, setPicked] = useState(""), lands = place === "orbit" ? [] : freeLands(world, place), at = lands.find((one) => one.id === (land || picked)) || (land ? null : lands[0]), [name, setName] = useState(""), go = waysTo(world, place, date, { people: true })[0], what = place === "orbit" ? "a space station" : land && at ? `a base in ${landSaid(at)}` : `${lived > 0 ? "another" : "a"} base on ${placeSaid(place)}`, price = priceOf.base(world, place, 6, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price, box = useIntoView(open);
   if (place !== "orbit" && !at) return null;
   if (needs.length) return open ? <Further world={world} player={player} when={when} said={said} onTree={onTree} only={needs} form="base" /> : <article data-form="base"><small>Live there</small><p>Build {what}: people live there, and it makes things. You need {needs.join(" and ")} first.</p><button type="button" className="oh-win-quiet" onClick={() => setOpen(true)}>What that takes</button></article>;
   if (!go) return null;
-  return <article data-form="base">
+  return <article data-form="base" ref={box}>
     <small>Live there</small>
-    {!open ? <><p>Six people go first, with a home, air and food. More follow when there is room.</p><button type="button" className="oh-space-go" data-quiet="" onClick={() => setOpen(true)}>Build {what}</button></> : <>
+    {!open ? <><p>{lived > 0 ? `${manyPeople(lived)} ${lived === 1 ? "lives" : "live"} there already. Six people go first to a new base, with a home, air and food. More follow when there is room.` : "Six people go first, with a home, air and food. More follow when there is room."}</p><button type="button" className="oh-space-go" data-quiet="" onClick={() => setOpen(true)}>Build {what}</button></> : <>
       {!land && lands.length > 1 && <><label className="oh-space-line"><span>{moonOf(place) ? <>Where on {moonOf(place)}</> : "Where"}</span><select value={at.id} onChange={(event) => setPicked(event.target.value)}>{lands.map((one) => <option key={one.id} value={one.id}>{one.name}: {GOODS[one.good].name.toLowerCase()}</option>)}</select></label><GoodFor land={at} /></>}
       <label className="oh-space-line"><span>Call it</span><input value={name} maxLength={40} placeholder={place === "orbit" ? "Station One" : `${PLACES[place].name.replace(/^The /, "")} Base`} onChange={(event) => setName(event.target.value)} /></label>
       <div className="oh-space-line"><span>{go.now ? "Leaves" : "Next chance"}</span><b data-no-translate="">{go.now ? "Today" : daySaid(go.leaves)}</b></div>

@@ -15,6 +15,7 @@ import { createOfficers } from "./officers.js";
 import { FRONT, usesBy } from "./street.js";
 import { STATIONS } from "./look.js";
 import { lightUp } from "../races/lightUp.js";
+import { wordsAt } from "../races/wordsAt.js";
 
 export const SEES = 65; const TALKS = 42, NEAR = 3.4, ROOM = 0.55, FACES = 1.45, HOP = 9.81, half = (v) => Math.max(-1, Math.min(1, v));
 // How far its street is from the axis, how far along it one can go, and where the lifts of its spokes come down (as look.js draws them).
@@ -42,7 +43,8 @@ export const createAboard = ({ canvas, size, look = "", does, craft = null, beyo
     const names = streets[n], uses = usesBy(lift, names.map((one) => COUNTERS[one])), inside = createInside({ house, size, r: ring.r, reach: ring.reach, second: n === 1, look, lifts: [lift, -lift], uses, boards: does.includes("jobs") ? [{ x: postAt, y: 1.75, z: 4.9, rows: board }] : [], beyond: beyond?.mesh, sun: beyond?.sun }), solid = createSolid(), { shape, trees, houses } = inside.at;
     solid.add({ position: inside.flat, stuff: shape.attributes.stuff.array, index: shape.index.array }); for (const one of trees) if (one.y < 0.6) solid.post(one.x, one.z, one.bush ? Math.min(0.5, one.r * 0.6) : 0.28);
     const at = Object.fromEntries(names.map((key) => { const one = houses.find(({ use }) => use === COUNTERS[key]); return [key, { x: one.x + (key === "bar" ? 9.4 : 5.2), z: one.side * (FRONT - 1.2), side: one.side }]; }));
-    const rows = folk(n).map((one, k) => { if (one.stands) return { ...one, stays: true }; const own = at[one.keeps]; if (own) return { ...one, stays: true, x: own.x, z: own.z, turn: own.side > 0 ? Math.PI : 0 }; const table = inside.at.tables[(k * 2 + 1) % Math.max(1, inside.at.tables.length)], seated = k % 3 === 0 && table; return seated ? { ...one, stays: true, x: table.x + 0.2, z: table.z - Math.sign(table.z) * 1.15, turn: table.z > 0 ? 0.2 : Math.PI - 0.2 } : { ...one, x: lift + 14 + k * 9, z: k % 2 ? 7.5 : -7.5, turn: k }; });
+    // (Those who go about begin near the lift, so that he meets somebody as he comes out.)
+    let going = 0; const rows = folk(n).map((one, k) => { if (one.stands) return { ...one, stays: true }; const own = at[one.keeps]; if (own) return { ...one, stays: true, x: own.x, z: own.z, turn: own.side > 0 ? Math.PI : 0 }; const table = inside.at.tables[(k * 2 + 1) % Math.max(1, inside.at.tables.length)], seated = k % 3 === 0 && table; return seated ? { ...one, stays: true, x: table.x + 0.2, z: table.z - Math.sign(table.z) * 1.15, turn: table.z > 0 ? 0.2 : Math.PI - 0.2 } : { ...one, x: lift + 14 + (going += 1) * 5, z: k % 2 ? 7.5 : -7.5, turn: k }; });
     // (The police walk the first street, where there is a straight way for them, and the hunter stands by the board, and sees who comes from the lift.)
     if (n === 0) {
       const free = (x, z, r) => { const to = solid.clear(x, z, r); return Math.hypot(to.x - x, to.z - z) < 1e-3 && Math.abs(x) < ring.reach - 6 && !rows.some((one) => one.stays && Math.hypot(one.x - x, one.z - z) < 1.2); }, starts = [16, 26, 36].flatMap((x) => [7.5, 6.5, 5.5, 4.5, 3.5, 2.5].flatMap((z) => [{ x: lift + x, z: -z }, { x: lift + x, z }])), way = duty.beat.length ? wayFor(free, starts, [0]) : null;
@@ -82,14 +84,14 @@ export const createAboard = ({ canvas, size, look = "", does, craft = null, beyo
     /** He talks to one of them, or to nobody any more. */
     talk(one) { if (talks?.body) talks.body.talks = null; talks = one; if (one?.body) one.body.talks = walker.me; },
     /** Where on the picture something over somebody's head goes: [across, down], 0 to 1. */
-    over(one) { head.set(...room.draw.bend([one.body.x, 2.05, one.body.z])).project(camera); return [(half(head.x) + 1) / 2, (1 - half(head.y)) / 2]; },
+    over(one) { head.set(...room.draw.bend([one.body.x, wordsAt(one.body), one.body.z])).project(camera); return [(half(head.x) + 1) / 2, (1 - half(head.y)) / 2]; },
     look(right, up) { walker.look(right, up); },
     /** One moment. `held`: walker.js's keys. */
     step(dt, held = {}) {
       if (!room) return; held_ = talks ? {} : held; seconds += dt; if (!calm) house.all.seconds.value += dt; room.guards?.step(dt); const { me } = walker; walker.step(dt, held_);
-      if (talks?.body) { const to = Math.atan2(talks.body.x - me.x, me.z - talks.body.z) - me.turn; me.turn += Math.atan2(Math.sin(to), Math.cos(to)) * (1 - Math.exp(-dt * 5)); me.up += (0 - me.up) * (1 - Math.exp(-dt * 4));
-        // (Whoever came too near to be looked in the face: he takes a step back.)
-        const dx = me.x - talks.body.x, dz = me.z - talks.body.z, far = Math.hypot(dx, dz); if (far > 1e-3 && far < FACES) { const by = Math.min(FACES - far, dt * 1.4) / far, back = (room.kept || room.solid).clear(me.x + dx * by, me.z + dz * by, 0.36); me.x = back.x; me.z = back.z; } }
+      if (talks?.body) { const to = Math.atan2(talks.body.x - me.x, me.z - talks.body.z) - me.turn; me.turn += Math.atan2(Math.sin(to), Math.cos(to)) * (1 - Math.exp(-dt * 5)); const tall = wordsAt(talks.body), apart = FACES * (tall / 2.05); me.up += (Math.atan2(tall - 2.05, apart) - me.up) * (1 - Math.exp(-dt * 4));
+        // (Whoever came too near to be looked in the face: he takes a step back, a longer one from somebody tall, and looks up at them.)
+        const dx = me.x - talks.body.x, dz = me.z - talks.body.z, far = Math.hypot(dx, dz); if (far > 1e-3 && far < apart) { const by = Math.min(apart - far, dt * 1.4) / far, back = (room.kept || room.solid).clear(me.x + dx * by, me.z + dz * by, 0.36); me.x = back.x; me.z = back.z; } }
       sees += ((talks ? TALKS : SEES) - sees) * (1 - Math.exp(-dt * 5)); camera.fov = sees; camera.updateProjectionMatrix(); const eye = eyeOf(); room.draw.see(eye, me.turn, me.up);
       // (The people are moved as if all were flat, so they are told where he is in the same way.)
       const e = flat.matrixWorld.elements; e[12] = eye[0]; e[13] = eye[1]; e[14] = eye[2]; e[8] = -Math.sin(me.turn); e[9] = 0; e[10] = Math.cos(me.turn); for (const one of room.people.all) room.draw.stand(one.view.group.parent, one.x); room.people.step(dt, { threat: null, camera: flat, reach: 70 });

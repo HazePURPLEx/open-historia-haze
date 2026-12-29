@@ -34,6 +34,7 @@
   },
   "dependencies": {
     "@huggingface/transformers": "4.3.1",
+    "@mapbox/vector-tile": "^3.0.0",
     "@noble/ciphers": "^2.4.0",
     "@noble/curves": "^2.4.0",
     "@noble/hashes": "^2.4.0",
@@ -62,6 +63,7 @@
     "maplibre-gl": "https://github.com/Open-Historia/maplibre-gl-js/releases/download/v6.16.0-openhistoria.1/maplibre-gl-6.16.0-openhistoria.1.tgz",
     "ol": "^10.9.0",
     "ol-pmtiles": "^2.0.2",
+    "pbf": "^4.0.1",
     "pmtiles": "^4.4.0",
     "polygon-clipping": "^0.15.7",
     "react": "^19.2.4",

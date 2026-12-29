@@ -333,8 +333,9 @@ export const ECONOMY = Object.freeze({
   key: "goods",
   nextDay: (age, from) => (age.colonies.length || age.fleets?.some(({ order }) => order?.do) ? nextMonth(from) : ""),
   onDay: (world, day, { player }) => ({ world: day === month1(day) && (coloniesOf(world, day).length || takers(world, day).length) ? goodsMonth(world, day, player) : world, happened: [] }),
-  moved: (was, now) => {
-    const said = (one) => `${LINES.find(({ key }) => key === one.line)?.name || "Goods"} from ${starName(one.from)} to ${starName(one.to)}`, had = was.routes || [], has = now.routes || [];
+  // (What goes by a road, as the page of the roads names it: replicated food, and not "People", the name of the bar it fills.)
+  moved: (was, now, world) => {
+    const goes = (key) => { const line = LINES.find((one) => one.key === key); return line ? goodAt(line, lineStage(world, line, String(world?.hisSpace?.on || ""))) : "Goods"; }, said = (one) => `${goes(one.line)} from ${starName(one.from)} to ${starName(one.to)}`, had = was.routes || [], has = now.routes || [];
     return [...has.filter((one) => !had.some(({ id }) => id === one.id)).map((one) => `A route opened: ${said(one)}`), ...had.filter((one) => !has.some(({ id }) => id === one.id)).map((one) => `A route closed: ${said(one)}`)];
   },
 });
