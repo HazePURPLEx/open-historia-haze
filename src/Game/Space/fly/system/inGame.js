@@ -4,8 +4,10 @@
 //   he turns to another on the way              he is bound for that one instead
 //   he comes to a world, whichever              he is there that day (withOwnArrival); what waits there and the ground under him are made ready
 //   he leaves his ship on the way               the trip goes on by itself, as one he pressed "Fly there" for
+//   he comes back to it before he is there      he is out there still, as far on as the days have brought him (wayOut), after a save and a load too
 // Time can stop by itself on the way, for what needs him: then the hyperdrive is off, and Flight.jsx asks him.
 import { addGameDays, diffGameDays } from "../../../../runtime/gameDates.js";
+import { himOn } from "../../../../runtime/space/age/him.js";
 import { boundFor, fliesRound, withOwnCourse } from "../../../../runtime/space/age/pilot.js";
 import { withCome } from "../../../../runtime/space/age/police.js";
 import { fleetsOf } from "../../../../runtime/space/age/fleets.js";
@@ -27,6 +29,12 @@ const PLACES = new Set(BODIES.map(({ place }) => place).filter(Boolean));
 const BEGINS = 1;
 /** Whether a place of the game is one of the worlds round the Sun that he can fly to by himself. */
 export const roundTheSun = (place) => PLACES.has(place);
+/** Where he is on a way between two worlds round the Sun: { to, from, rest: the days yet, off: how far from there, or null where the save doesn't know }. Null where he is on none. */
+export const wayOut = (world, date) => {
+  const to = boundFor(world, date), now = to && himOn(world, date); if (!to || !roundTheSun(to) || goneWorlds(world).includes(to)) return null;
+  const home = now.state === "coming", due = home ? now.back.due : now.due, from = home ? worldOf(world, now.at, date) : now.from ? worldOf(world, now.from, date) : "earth"; if (!roundTheSun(from)) return null;
+  const rest = Math.max(1, diffGameDays(date, due)), share = now.off ? Math.min(1, rest / Math.max(1, diffGameDays(now.off.on, due))) : 1; return { to, from, rest, off: now.off ? now.off.at.map((v) => v * share) : null };
+};
 
 /** `today()`: { world, when: { date, round } } as the save has it; `looks(place)`, `towns()`, `hour()`: as picture.js; `write(change)`: into the save, a promise; `onAway()`: he has left the world he was at; `onHere(place)`: he is
     at one, and it is written down; `onHome()`: he is by an Earth he had stopped; `onStop(why)`: time has stopped on the way; `onSearched(found)`: police went through his ship as he came there; `wonders`: of wonder/index.js, what goes on out there. */
@@ -38,7 +46,7 @@ export const createRoaming = ({ wonders = null, today, looks, towns, hour, write
   const ballAt = (key) => place.system.ballsOf(key)[0], daysTo = (key, at) => Math.max(2, Math.ceil(drive().daysTo(ballAt(key), at)));
   const slow = () => { way?.leave(); way = null; }, lag = ({ date }) => Math.max(0, diffGameDays(date, timeNow().date));
   // (The save may be some days behind the clock on the screen while time goes quickly.)
-  const course = (to, at) => { const days = daysTo(to, at); bound = to; due = addGameDays(timeNow().date, days); void write((was) => { const { when } = today(); return withOwnCourse(was, to, days + lag(when), when); }); };
+  const course = (to, at) => { const days = daysTo(to, at), off = { on: timeNow().date, at: drive().offFrom(ballAt(to), at) }; bound = to; due = addGameDays(timeNow().date, days); void write((was) => { const { when } = today(); return withOwnCourse(was, to, days + lag(when), when, off); }); };
   const comes = async (to) => {
     busy = true; slow(); let found = null;
     try {
@@ -53,9 +61,11 @@ export const createRoaming = ({ wonders = null, today, looks, towns, hour, write
     get between() { return this.on && !here; },
     /** The one he is bound for there, or "". */
     get bound() { return this.between ? bound : ""; }, daysTo: (key, at) => daysTo(key, at),
-    /** The place for createFly or its arrive(), with him at a world of it: over a spot of it, { lng, lat }, or the first of his places there; or before the harbour of the station `docked`, where his ship lay in it. */
-    async open(to, spot = null, docked = "") {
-      const at = { place: to, lng: spot?.lng, lat: spot?.lat }, gone = without(to); stands = spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null; slow(); bound = ""; here = to; wants = "";
+    /** Where he is on his way, into the save. */
+    keep(at) { if (this.between && bound) course(bound, at); },
+    /** The place for createFly or its arrive(), with him at a world of it: over a spot of it, { lng, lat }, or the first of his places there; or before the harbour of the station `docked`, where his ship lay in it; or still on his way there, `out` (wayOut). */
+    async open(to, spot = null, docked = "", out = null) {
+      const at = { place: to, lng: spot?.lng, lat: spot?.lat, out }, gone = without(to); stands = spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null; slow(); bound = out ? to : ""; due = out ? addGameDays(timeNow().date, out.rest) : ""; here = out ? "" : to; wants = "";
       if (this.on && gone.join() === place.without) { await place.system.ready(to); Object.assign(place.begin, place.system.comeTo(at)); place.from = docked; return place; }
       begun = timeNow().date; const its = createSystem({ heavens: wonders?.heavens, own: wonders?.own, date: begun, now, across: (km) => { const { world } = today(), { date } = timeNow(); return takesNoTime(world, date) ? 0 : daysByHand(engineByHand(world, date), km, { rocket: say("w-rocket"), nuclear: say("w-nuclear") }); }, dials: () => dialsOf(say), looks, towns, hour, without: gone, at }); its.without = gone.join(); its.from = docked; its.wonders = wonders?.round(its.system.drive) || null; await its.first; place = its; return its;
     },
