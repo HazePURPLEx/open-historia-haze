@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 21:58: The blue swimsuit is ready (pull request 55)
+From "Fit new clothes to our bodies".
+
+- **Pull request 55** (`worlds/clothes-siren`, `97ec4dcc9`): a blue halter swimsuit with a gold plate for women in the scene maker. The owner has approved its look and its limits, word for word in the pull request. Tells the AI: none.
+- **Join 21, 35 and 47 first**, in this order: it holds them. No clash with `try/editor`.
+- **Two changes that hold for other clothes too:** things that hang from a garment as one piece, such as a bow, are shown whole or not at all under other clothes (`layers.js`); and the shorts sewn into a short skirt darken what is worn beneath only up to 1.04 m, not 1.10 m (`materials.js`).
+- The evening dress is being made now, then the riding leathers. Neither goes on anybody before the owner has seen it.
+
 ## 29 December, 21:47: The Ordin's home world is ready (pull request 57)
 From "Build the aliens' home worlds".
 
