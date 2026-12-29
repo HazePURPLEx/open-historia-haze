@@ -35,7 +35,7 @@ void main(){
     vec3 light=through(mu,1.)*1.6,up=vec3(.05,.1,.2)*smoothstep(-.12,.5,mu)+vec3(.010,.014,.024);
     float cloud=cover>0.?third(uv,0.,max(0.,level-1.))*cover:0.,shade=cover>0.?third(uv+vec2(-.0011,-.0014),0.,max(0.,level-.4))*cover:0.;
     o=own*(light*max(0.,mu)*(1.-.55*shade)+up*1.1);
-    vec3 half_=normalize(sun-d);float sp=pow(max(0.,dot(n,half_)),70.);o+=light*sp*water*.10*(1.-shade)*smoothstep(0.,.15,mu);o+=vec3(.03,.07,.15)*pow(1.-slant,4.)*water*smoothstep(-.05,.3,mu);
+    vec3 half_=normalize(sun-d);float sp=pow(max(0.,dot(n,half_)),110.);o+=light*sp*water*.045*(1.-.85*near)*(1.-shade)*smoothstep(0.,.15,mu);o+=vec3(.03,.07,.15)*pow(1.-slant,4.)*water*smoothstep(-.05,.3,mu);
     float lump=cover>0.?third(uv+vec2(-.0007,-.0009),0.,max(0.,level-1.))*cover:0.;vec3 white=(light*(.36+.64*smoothstep(-.05,.6,mu))*clamp(.74+(cloud-lump)*1.5,.3,1.15)*smoothstep(-.06,.2,mu)+up*.9)*.5;o=mix(o,white,clamp(cloud,0.,.95));
     float dark=smoothstep(.10,-.10,mu);if(dark>0.){float l=third(uv,2.,max(0.,level-1.)),e=l*l;e=e*1.3+pow(l,6.)*3.;o+=mix(vec3(1.,.50,.17),vec3(1.,.80,.52),smoothstep(.45,.95,l))*e*dark*(1.-cloud*.8);}
     day=smoothstep(-.15,.2,mu);

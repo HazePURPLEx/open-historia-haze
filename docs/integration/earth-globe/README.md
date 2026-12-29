@@ -17,6 +17,7 @@ Menu, Globe shows the whole Earth as a ball. Turn it, zoom from orbit down to a 
 - `src/Game/Globe/`: the ball's drawing (`ball.js`, WebGL2, no library), Earth's pictures (`earth.js`), credits. Nothing in `ball.js` is about the Earth: another world needs only a list like `earth.js`.
 - `src/Game/PoliticalMap/flatMap.js`, `paint.js` and the layers over them: the countries are painted flat and worn by the ball; names, armies and marks are drawn over it.
 - The fourth map in `MapModeSelector.jsx`, `settings.jsx`, `store.js`.
+- `src/Game/Space/walk/vehicles.js`: the cars from the street pictures. Nothing uses them yet; they are for the streets that come later.
 - `public/earth/globe/`, 21 MB; made by `scripts/globe/`.
 
 ## Tests
