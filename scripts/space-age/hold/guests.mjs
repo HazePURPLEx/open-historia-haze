@@ -1,5 +1,5 @@
 /*! Open Historia — makes the owner's own models for the Hurn's canyon city light enough to draw © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// node --max-old-space-size=13000 guests.mjs <folder with the models as they came: circle.glb, monolith.glb, heart.glb, tree.glb> <public/space-age/hold>
+// node --max-old-space-size=13000 guests.mjs <folder with the models as they came: circle.glb, monolith.glb, tree.glb> <public/space-age/hold>
 // Needs meshoptimizer and @gltf-transform/{core,extensions,functions} beside sharp; they aren't among the game's own packages.
 import fs from "node:fs";
 import { NodeIO } from "@gltf-transform/core";
@@ -15,7 +15,7 @@ const pictures = async (doc, sizes) => { doc.createExtension(EXTTextureWebP).set
 const thin = async (doc, many, error) => { await doc.transform(dedup(), weld()); await doc.transform(simplify({ simplifier: MeshoptSimplifier, ratio: many / count(doc), error }), prune()); };
 const PICTURES = [["BaseColor", 2048, 86], ["Emissive", 1024, 86], ["Normal", 1024, 86], ["MetallicRoughness", 1024, 78]];
 
-for (const [name, many, error] of [["circle", 9000, 0.02], ["monolith", 0, 0], ["heart", 10000, 0.02]]) { const doc = await io.read(`${from}/${name}.glb`); if (many) await thin(doc, many, error); await pictures(doc, PICTURES); await io.write(`${out}/${name}.glb`, doc); console.log(name, count(doc), "triangles"); }
+for (const [name, many, error] of [["circle", 9000, 0.02], ["monolith", 0, 0]]) { const doc = await io.read(`${from}/${name}.glb`); if (many) await thin(doc, many, error); await pictures(doc, PICTURES); await io.write(`${out}/${name}.glb`, doc); console.log(name, count(doc), "triangles"); }
 
 // The tree: its wood and the resin that hangs from it as they are, only thinner; its foliage, 1.8 million triangles of it, becomes sprays of leaves (spray.webp, made by marks.py) in the same places. tree.bin: for each spray
 // where it is, which way the leaves there look, how large it is and how it is turned: 8 numbers of 16 bits.
