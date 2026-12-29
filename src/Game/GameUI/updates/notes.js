@@ -404,8 +404,18 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.31 get their line here until this one has reached players.
   // docs/integration/humanoids/PROGRESS.md: the heads that came after the last notice of theirs get their line here until this one has reached players.
+  {
+    id: "2026-12-fresh-faces-2",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "More fresh faces in the Editor",
+      items: [
+        "Renata, 28, with green eyes, strong brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+      ],
+    }],
+  },
   {
     id: "2026-12-fresh-faces",
     kind: "minor",
