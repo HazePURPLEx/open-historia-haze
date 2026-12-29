@@ -67,7 +67,7 @@ const NEW_UPDATES = [
           "Kinetic Engine makes you a pilot and gunner aboard your own ship, and Master Roboticist an engineer.",
           "Past Lives makes fleets fight better beside you, Fortune Thread brings luck in battles and with police, and Magnetism makes a people think better of you once you visit.",
           "Any power can do one of these: pick What it does in space on its page. In a game you have begun already, Kinetic Engine, Past Lives, Fortune Thread and Magnetism need that pick.",
-          "What holds them back is on the Rules & AI page, under Fate powers in space. You can change or delete each of it.",
+          "What holds them back is on the Rules & AI page, under Fate powers in space. You can change or delete any of these limits.",
         ],
       },
     ],

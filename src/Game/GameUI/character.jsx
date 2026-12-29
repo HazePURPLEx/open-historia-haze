@@ -163,7 +163,7 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
           })}
         </div>
       ) : (
-        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "does", "when", "limits", "cover", "look", "people"].includes(key) ? "1 / -1" : "auto" }}>
+        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "does", "when", "limits", "space", "cover", "look", "people"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           {type === "status" ? (
             <select value={values[key] || "running"} onChange={(event) => set(key, event.target.value)} style={field}>

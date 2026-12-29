@@ -36,7 +36,7 @@ export function YourShip({ world, player, when, said, go, map, onTree, form = "s
       {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
     </>)}
     {choosing && owned && owned.id !== flown.id && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withShipFlown(was, owned.id, when), () => { setOpen(false); setPick(""); onKept?.(); })}>{kind === OWN_DESIGN ? "Take your own design" : `Take the ${one.name}`}</button>}
-    {flown && !choosing && away && now && <p>{now.state === "coming" ? "You are on your way home" : `You are on your way to ${now.to}`}, there on <span data-no-translate="">{daySaid(now.state === "coming" ? now.back.due : now.due)}</span>.</p>}
+    {flown && !choosing && away && now && (here || held) && <p>{now.state === "coming" ? "You are on your way home" : `You are on your way to ${now.to}`}, there on <span data-no-translate="">{daySaid(now.state === "coming" ? now.back.due : now.due)}</span>.</p>}
     {flown && !choosing && !here && <p>{shipSaid(world, date)}</p>}
     {flown && !choosing && here && (!away || held) && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => map.fly()}>{held ? "Fly on" : map.inShip ? "Back to your ship" : "Fly"}</button>}
     {flown && !choosing && here && canWalkIn(world, flown.kind) && <button type="button" className="oh-space-go" data-quiet="" onClick={() => map.board(flown.id)}>Walk aboard</button>}
