@@ -13,6 +13,9 @@ export const richer = (c) => { const much = growsBy(c), grey = c[0] * 0.3 + c[1]
 const ROCK = [0.17, 0.155, 0.135], SNOW = [0.84, 0.88, 0.94];
 // How high the snow that never melts begins, in metres, by how far from the equator, in degrees.
 const SNOWLINE = [[0, 5000], [30, 5100], [46, 2950], [62, 1400], [72, 600], [82, 0], [90, 0]], snowAt = (lat) => { for (let n = 1; n < SNOWLINE.length; n += 1) { const [a, h] = SNOWLINE[n - 1], [b, i] = SNOWLINE[n]; if (lat <= b) return h + ((i - h) * (lat - a)) / (b - a); } return 0; };
+/** How warm it is there over the year, in degrees: by how far from the equator and how high up. Trees stand where it is warm enough, and firs among them only where it is cool, or on mountains. */
+export const warmAt = (lat, high) => 27 - 28 * Math.sin((lat * PI) / 180) ** 2 - 6 * smooth(66, 74, Math.abs(lat)) - Math.max(0, high) * 0.006;
+export const woodsAt = (lat, high) => { const warm = warmAt(lat, high); return { trees: smooth(-1.5, 1.5, warm), firs: Math.max(smooth(9, 5, warm), smooth(700, 1600, high) * smooth(16, 11, warm)) }; };
 /** The ground of a world, whichever way it is known. `world`: as createHeights takes it, with `real` (relief.js) and `maps.water` where it was measured. */
 export const groundOfWorld = (world) => (world.real ? createReal(world) : createHeights(world));
 export const createReal = ({ maps, look, radius, real, take }) => {
@@ -33,7 +36,7 @@ export const createReal = ({ maps, look, radius, real, take }) => {
     } return it;
   };
   return {
-    at, sea: look.sea, radius, lush: false, grows: growsBy, /** How far over the water ground must lie for a ship to stand on it, in metres. */ dry: 0.4, level: (x, y, z) => { const now = relief.at(x, y, z, 1500); return Math.max(now.high, now.water); },
+    at, sea: look.sea, radius, lush: false, grows: growsBy, /** What of its woods stands at a place: { trees, firs }, 0 to 1 each. */ woods: (x, y, z) => woodsAt((Math.asin(clamp(y, -1, 1)) * 180) / PI, relief.at(x, y, z, 700).high), /** How far over the water ground must lie for a ship to stand on it, in metres. */ dry: 0.4, level: (x, y, z) => { const now = relief.at(x, y, z, 1500); return Math.max(now.high, now.water); },
     /** Whether it can be had at all. */ begin: relief.begin, get version() { return relief.version; }, known: relief.known,
     /** What a piece needs before it can be made: `places` as relief.js ready takes them. */ ready: (places, fine) => relief.ready(places, fine, fine <= 1500), sheet: sheetFor,
   };

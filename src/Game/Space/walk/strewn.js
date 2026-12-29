@@ -26,11 +26,11 @@ export const createField = ({ cell, reach, make, seed = 0 }) => {
 
 export const BLOCKS = 0.45; // (How big a stone is that he can't step over.)
 /**
- * What strews one world. `height(x, z)`: its ground; `sea`: how high its water stands, or sea(x, z); `green(x, z)`: how well anything grows there, 0 to 1; `bars`: the four of the world, 0 to 1; `keepOff(x, z)`: how far it is
+ * What strews one world. `height(x, z)`: its ground; `sea`: how high its water stands, or sea(x, z); `green(x, z)`: how well anything grows there, 0 to 1; `trees(x, z)`: how much of its woods stands there, 0 to 1, where that goes by how cold it is (without it they thin out some way above the water); `bars`: the four of the world, 0 to 1; `keepOff(x, z)`: how far it is
  * to the nearest place that is built on (under 0: on it); `woods`, `shrubs`: how many of its trees and bushes stand, 0 to 1, where others grow there as well (life/wild/); `reeds`: what grows there like grass stands in tufts along still water, and in it.
  */
-export const createStrewn = ({ height, sea = -1e9, bars, seed = 0, keepOff = () => 1e9, green = null, woods = 1, shrubs = 1, reeds = false }) => {
-  const water = typeof sea === "function" ? sea : () => sea, low = typeof sea === "function" ? -40 : Math.max(sea, -40);
+export const createStrewn = ({ height, sea = -1e9, bars, seed = 0, keepOff = () => 1e9, green = null, trees: may = null, woods = 1, shrubs = 1, reeds = false }) => {
+  const water = typeof sea === "function" ? sea : () => sea, low = may ? 1e9 : typeof sea === "function" ? -40 : Math.max(sea, -40);
   const a = seed ? hash(seed, 7, 1) * 900 : 0, dry = 1 - 0.8 * bars.life, steep = (x, z, y) => Math.hypot(height(x + 3, z) - y, height(x, z + 3) - y) / 3, id = (i, j) => (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) & 0x7ffffff;
   // Stones lie in fields: where something fell, or below a slope they rolled down. In between it is nearly bare. Within a field they lie in groups, `wide` metres across.
   const rocky = (x, z) => step(0.46, 0.68, cloudy(x / 150 + a, z / 150 - a, 21, 3)), stone = (salt, part, big, free, wide) => (x, z, i, j) => { if (reeds && free > 1) return null; const much = rocky(x, z), luck = hash(i, j, salt) / (0.3 + 1.5 * step(0.44, 0.60, cloudy(x / wide + a, z / wide - a, salt + 5, 2))); if (luck > part * (0.18 + 1.1 * much) * dry + 0.12) return null; const off = keepOff(x, z); if (off < free) return null; const y = height(x, z), slope = steep(x, z, y); if (slope > 1.1 || luck > part * (0.18 + 1.1 * much) * dry * (1 + 2 * slope)) return null; return { x, z, y, r: big(hash(i, j, salt + 1), much), id: id(i, j) }; };
@@ -40,7 +40,7 @@ export const createStrewn = ({ height, sea = -1e9, bars, seed = 0, keepOff = () 
   const middle = createField({ cell: 13, reach: 300, seed: 50, make: stone(51, 0.5, (l, much) => 0.22 + 0.34 * l + (1.1 + 1.6 * much) * l ** 6, 6, 38) });
   const big = createField({ cell: 120, reach: 2200, seed: 60, make: stone(61, 0.62, (l) => 2.2 + 3 * l + 7 * l ** 6, 40, 420) });
   const plants = bars.life > 0.05, grown = (spread, over, share, free, salt, more) => (x, z, i, j) => { const luck = hash(i, j, salt); if (luck > 0.96) return null; if (keepOff(x, z) < free) return null; const thick = share(x, z) * (luck < share(x, z) && green ? green(x, z) : 1); if (luck > thick) return null; const y = height(x, z); if (wet(x, z, y, over) || steep(x, z, y) > 0.75 || luck > thick * step(spread, spread * 0.4, y - low)) return null; return { x, z, y, id: id(i, j), luck, ...more(i, j) }; };
-  const treesAt = (x, z) => step(0.40, 0.66, wood(x, z) + 0.30 * (bars.life - 0.75)) * 0.92 * woods;
+  const treesAt = (x, z) => step(0.40, 0.66, wood(x, z) + 0.30 * (bars.life - 0.75)) * 0.92 * woods * (may ? may(x, z) : 1);
   const trees = plants && createField({ cell: 9.5, reach: 950, seed: 70, make: grown(210, 1.4, treesAt, 12, 71, (i, j) => ({ r: 3 + 2.6 * hash(i, j, 72) })) });
   const bushes = plants && createField({ cell: 7, reach: 150, seed: 80, make: grown(260, 0.7, (x, z) => step(0.30, 0.6, wood(x, z) + 0.2 * (bars.life - 0.75)) * 0.5 * shrubs, 3, 81, (i, j) => ({ r: 0.4 + 0.7 * hash(i, j, 82) })) });
   // (No boulders in a drowned land: they have sunk.)

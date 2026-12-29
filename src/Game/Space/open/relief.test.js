@@ -2,7 +2,7 @@
 // Run: node --test src/Game/Space/open/relief.test.js
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createReal } from "./real.js";
+import { createReal, woodsAt } from "./real.js";
 import { createRelief, sheetFor, watered } from "./relief.js";
 import { makePiece, pointsIn } from "./tiles.js";
 
@@ -27,4 +27,7 @@ test("without the internet it says so, and nothing breaks", async () => { const 
 test("a piece of it is made like one of any other world, its points where he walks", async () => {
   const its = createReal({ maps: { base: flat(8, 4, [60, 80, 40, 255]), water }, look: { sea: 0 }, radius: R, real, take }), name = "0/14/9000/12000"; await its.begin(); const { places, step } = pointsIn(name, R); await its.ready(places, step); const piece = makePiece(its, name); assert.ok(piece.least > 470 && piece.most < 540); assert.equal(piece.water, null); assert.ok(piece.hue[1] > piece.hue[0]);
   assert.ok(its.grows([0.05, 0.08, 0.03]) > 0.9); assert.equal(its.grows([0.44, 0.33, 0.23]), 0);
+});
+test("firs stand where it is cool and no tree where it is too cold for any", () => {
+  const at_ = woodsAt; assert.deepEqual(at_(0, 100), { trees: 1, firs: 0 }); assert.equal(at_(28.5, 3).firs, 0); assert.ok(at_(38, 1300).firs > 0.4); assert.ok(at_(62, 200).firs > 0.9 && at_(62, 200).trees > 0.9 && at_(52, 50).firs < 0.2); assert.ok(at_(46, 2700).trees < 0.2); assert.equal(at_(80, 0).trees, 0);
 });
