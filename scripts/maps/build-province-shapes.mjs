@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 import { closeGaps } from "./close-gaps.mjs";
 
 const root = fileURLToPath(new URL("../../", import.meta.url));
-const from = process.argv[2] || path.join(root, "server/seed/bundled/fate/assets/regions.geojson");
+const from = process.argv[2] || path.join(root, "server/seed/bundled/rise-to-power/assets/regions.geojson");
 const to = process.argv[3] || path.join(root, "public/maps/fate-provinces.json");
 const shaper = process.env.MAPSHAPER || path.join(root, "node_modules/.bin/mapshaper");
 // How much of the borders' detail is kept, and how fine the grid is they stand on. (All of it: at 55 % on a grid of 60000 the coast lay half as far out again as it need, B-483.)

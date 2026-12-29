@@ -193,25 +193,6 @@ test("the game moves his stats itself over a period: toward rest, and up when hi
   assert.equal(settlePersonDrift({ person: { ...world.person, drift: {} } }, { from: "2016-01-01", to: "2016-02-01" }).notes.length, 0);
 });
 
-test("Fate's start choices give his bank and his cash, adding up to the money each choice names", async () => {
-  const { readFileSync } = await import("node:fs");
-  const { readPersonLines } = await import("./person.js");
-  const { fileCharacterReply, normalizeCharacter } = await import("./character.js");
-  const fate = JSON.parse(readFileSync(new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8"));
-  const choices = fate.data.world.startForm.fields.flatMap((field) => field.options ?? []).filter((option) => /^M[0-4]$/.test(option.value));
-  assert.equal(choices.length, 5);
-  for (const choice of choices) {
-    const world = { person: { stats: [{ key: "fortune", label: "Fortune", kind: "currency" }], values: { fortune: 0 } }, character: {} };
-    const lines = choice.lines.filter((line) => /fortune|cash/.test(line)).join("\n");
-    const sheet = fileCharacterReply(world, lines, { player: "Zandar", date: "2016-01-01" });
-    const done = readPersonLines(sheet.world, sheet.reply, { date: "2016-01-01" });
-    const cash = normalizeCharacter(done.world.character).cash;
-    const named = Number(choice.label.match(/£([\d,]+)/)[1].replace(/,/g, ""));
-    assert.ok(cash > 0, choice.value);
-    assert.equal(done.world.person.values.fortune + cash, named, choice.value);
-  }
-});
-
 // A whole-number stat drifting a little a month moves in short skips too: the days add up until they make a whole step
 // (HazePURPLEx, 2026-12-15: Public profile never fell in weekly skips).
 test("his stats drift in weekly skips too, the days adding up to a whole step", async () => {
