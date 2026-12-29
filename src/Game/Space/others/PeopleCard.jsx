@@ -95,7 +95,7 @@ function LissCard({ world, player, when, said, go, onLife }) {
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     <Council {...{ world, player, when, said }} />
     <Treaty {...{ world, when, said, now }} />
-    <PowerLife {...{ world, when, go }} id={LISS} self="the Liss" />
+    <PowerLife {...{ world, player, when, said, go }} id={LISS} self="the Liss" />
     {heard.length > 0 && <article>
       <small>What they told you</small>
       {heard.map(({ on, says }) => <p className="oh-space-news" key={on}><em data-no-translate="">{daySaid(on)}</em>{`${says.slice(0, 1).toUpperCase()}${says.slice(1)}.`}</p>)}

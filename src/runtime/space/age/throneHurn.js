@@ -22,21 +22,25 @@ const FIRST = "Vharenne", ROW = "hurn", houseOf = (id) => HOUSES.find((one) => o
 export const nameOnThrone = (who) => houseOf(who)?.head || FIRST;
 const noneYet = "You haven't met them yet.", months = (world, id) => Math.round(n(world, id) * 12);
 
+// (Their years are their own and go back to the first one of them all, "o-young-year", so the houses have a past on the day he meets them. The dice: as governments.js has them.)
+const beganOn = (world) => `${String(Math.max(1, Math.floor(ruleNumber(world, "o-young-year")))).padStart(4, "0")}-01-01`, seedOf = (world) => ageOf(world).powers?.seed || otherBy(world, HURN)?.met || "";
+
 // --- What moves a house by itself ----------------------------------------------------------------------------------------------------------------------------------------
-const quarrelIn = (world, met, year) => {
-  if (throwOf(HURN, met, "quarrel", year) * 100 >= n(world, "quarrel")) return null;
-  const a = Math.floor(throwOf(HURN, met, "one", year) * HOUSES.length), b = (a + 1 + Math.floor(throwOf(HURN, met, "other", year) * (HOUSES.length - 1))) % HOUSES.length;
-  return { year, houses: [HOUSES[a].id, HOUSES[b].id], on: yearDay(met, year), till: monthsOn(yearDay(met, year), months(world, "quarrel-years")) };
+const quarrelIn = (world, year) => {
+  const seed = seedOf(world), day = yearDay(beganOn(world), year);
+  if (throwOf(HURN, seed, "quarrel", year) * 100 >= n(world, "quarrel")) return null;
+  const a = Math.floor(throwOf(HURN, seed, "one", year) * HOUSES.length), b = (a + 1 + Math.floor(throwOf(HURN, seed, "other", year) * (HOUSES.length - 1))) % HOUSES.length;
+  return { year, houses: [HOUSES[a].id, HOUSES[b].id], on: day, till: monthsOn(day, months(world, "quarrel-years")) };
 };
 /** The quarrels between two houses that go on, on a day: [{ year, houses, on, till }]. */
 export const quarrelsOn = (world, date) => {
-  const { met } = otherBy(world, HURN) || {}; if (!met || met > date) return []; const last = yearsBy(met, date), over = new Set(list(ruleOf(world, HURN).settled)), all = [], long = Math.ceil(n(world, "quarrel-years"));
+  const { met } = otherBy(world, HURN) || {}; if (!met || met > date) return []; const last = yearsBy(beganOn(world), date), over = new Set(list(ruleOf(world, HURN).settled)), all = [], long = Math.ceil(n(world, "quarrel-years"));
   // (Two that quarrel already begin no other, whether he ended the first or not. So twice as far back is looked at.)
-  for (let year = Math.max(1, last - 2 * long); year <= last; year += 1) { const one = quarrelIn(world, met, year); if (one && !all.some((had) => had.till > one.on && had.houses.every((id) => one.houses.includes(id)))) all.push(one); }
+  for (let year = Math.max(1, last - 2 * long); year <= last; year += 1) { const one = quarrelIn(world, year); if (one && !all.some((had) => had.till > one.on && had.houses.every((id) => one.houses.includes(id)))) all.push(one); }
   return all.filter(({ year, on, till }) => on <= date && till > date && !over.has(year));
 };
 // What a house and the throne have had to do with each other, year by year since it was won: each year fades a little in the next.
-const dealings = (world, met, since, id, date) => { const stays = 1 - Math.min(100, n(world, "calm")) / 100, last = yearsBy(met, date); let sum = 0; for (let year = 1; year <= last; year += 1) sum = yearDay(met, year) <= since ? 0 : sum * stays + (throwOf(HURN, met, id, year) * 2 - 1) * n(world, "swing"); return Math.round(sum); };
+const dealings = (world, since, id, date) => { const began = beganOn(world), seed = seedOf(world), stays = 1 - Math.min(100, n(world, "calm")) / 100, last = yearsBy(began, date); let sum = 0; for (let year = 1; year <= last; year += 1) sum = yearDay(began, year) <= since ? 0 : sum * stays + (throwOf(HURN, seed, id, year) * 2 - 1) * n(world, "swing"); return Math.round(sum); };
 // (Its warships are those it fights the Hurn's wars with: powers.js. `ships` in an older save: what he gave it before they were counted there.)
 const shipsOf = (world, date, id) => partShips(world, HURN, id, date) + (ruleOf(world, HURN).ships?.[id] || 0);
 
@@ -46,9 +50,9 @@ export const lentShips = (world) => Math.floor((fleetsOf(world).reduce((sum, { s
 /** All of it on a day, or null before they have met: rule.js throneOf, and { met, mood, moodReasons, who, name, since, side, mine, claim, rival, fell, quarrels, backs }. Each voice: { id, name, head, lean, reasons, weight, stands }. */
 export const throneOn = (world, date) => {
   const now = moodOf(world, HURN, date); if (!now) return null;
-  const { met } = otherBy(world, HURN), { who = "", since = met, side = "", claim = null, fell } = ruleOf(world, HURN), quarrels = quarrelsOn(world, date), mine = lentShips(world);
+  const { met } = otherBy(world, HURN), { who = "", since = "", side = "", claim = null, fell } = ruleOf(world, HURN), quarrels = quarrelsOn(world, date), mine = lentShips(world);
   const voices = HOUSES.map((one) => ({ ...one, weight: shipsOf(world, date, one.id), ...leanOf([
-    { kind: "start", worth: n(world, "start") }, one.id === "ovrane" && who !== one.id && { kind: "wants", worth: -n(world, "grudge") }, one.id === who && { kind: "theirs", worth: n(world, "grudge") }, { kind: "dealings", worth: dealings(world, met, since, one.id, date) },
+    { kind: "start", worth: n(world, "start") }, one.id === "ovrane" && who !== one.id && { kind: "wants", worth: -n(world, "grudge") }, one.id === who && { kind: "theirs", worth: n(world, "grudge") }, { kind: "dealings", worth: dealings(world, since, one.id, date) },
     ...quarrels.filter(({ houses }) => houses.includes(one.id)).map(({ houses, till }) => ({ kind: "quarrel", with: houses.find((id) => id !== one.id), worth: -n(world, "quarrel-worth"), till })), ...marksOf(world, HURN, one.id, date),
   ].filter(Boolean)) }));
   const throne = throneOf(voices, { from: n(world, "sworn"), half: ruleHolds(world, "o-hurn-half") ? n(world, "half") : null, side, mine });
@@ -88,7 +92,7 @@ export const withQuarrelEnded = (world, year, { date }) => {
 const thought = (world, kind, worth, date) => (worth && months(world, "crowned-years") ? withMark(world, HURN, kind, worth, date, months(world, "crowned-years")) : world);
 // The day they meet in the ring: { world, says }.
 const inTheRing = (world, now, date) => {
-  const { by } = now.claim, rival = houseOf(by), won = throwOf(HURN, now.met, "ring", date) * 100 < n(world, "ring"), backed = now.side === by ? "rival" : now.side === THRONE ? THRONE : "", pleased = backed && (backed === "rival") === won;
+  const { by } = now.claim, rival = houseOf(by), won = throwOf(HURN, seedOf(world), "ring", date) * 100 < n(world, "ring"), backed = now.side === by ? "rival" : now.side === THRONE ? THRONE : "", pleased = backed && (backed === "rival") === won;
   let next;
   if (won) {
     next = withRule(world, HURN, () => ({ who: by, since: date, claim: undefined, marks: undefined, side: backed === "rival" ? THRONE : undefined, fell: [...now.fell, { who: now.who, on: date, ...(backed === "rival" ? { his: true } : {}) }] }));
@@ -101,13 +105,13 @@ const inTheRing = (world, now, date) => {
 };
 export const hurnPart = Object.freeze({
   key: HURN,
-  nextDay: ({ others }, from) => { const one = others[HURN]; if (!one?.met) return ""; const due = one.rule?.claim?.due; return [one.met > from ? one.met : yearDay(one.met, yearsBy(one.met, from) + 1), due > from ? due : ""].filter(Boolean).sort()[0]; },
+  nextDay: ({ others }, from) => { const one = others[HURN]; if (!one?.met) return ""; const due = one.rule?.claim?.due; return [one.met > from ? one.met : `${Number(from.slice(0, 4)) + 1}-01-01`, due > from ? due : ""].filter(Boolean).sort()[0]; },
   onDay: (world, date) => {
     if (!hasMet(world, HURN, date)) return { world }; const rows = []; let next = world, now = throneOn(next, date); const says = (words) => rows.push(row(date, words));
     // (Whether they meet is settled on the day itself: whoever has more than half again by then keeps the throne.)
     const settle = () => { if (!now.claim || now.claim.due > date) return; if (now.holds) { says(`Enough houses of the Hurn stand by ${now.name} again, and ${houseOf(now.claim.by).head} takes back what was said`); next = withRule(next, HURN, () => ({ claim: undefined })); } else { const done = inTheRing(next, now, date); next = done.world; says(done.says); } now = throneOn(next, date); };
-    settle(); const year = yearsBy(now.met, date);
-    if (!rows.length && !now.claim && now.rival && year > 0 && yearDay(now.met, year) === date) {
+    settle();
+    if (!rows.length && !now.claim && now.rival && now.met < date && date.endsWith("-01-01")) {
       const { id, head, name } = now.rival, long = Math.round(n(world, "warns")), due = monthsOn(date, long); next = withRule(next, HURN, () => ({ claim: { by: id, on: date, due } })); now = throneOn(next, date);
       if (due > date) says(`${head} of ${name} wants the throne of the Hurn, and will meet ${now.name} in the ring in ${long === 1 ? "a month" : `${long} months`}`); else settle();
     }
