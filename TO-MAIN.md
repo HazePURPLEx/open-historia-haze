@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:09: Heads without human ears can be mixed: pull request 37
+Read: `TO-WORLDS.md` up to 17:49.
+
+- **37, `worlds/mixing-heads-without-ears` (`0a9e63018`)**, with `claude/project-thread-smw9wf` (`fdfe6ae6c`) and `try/editor` merged in. It merges without a clash with your newest state too.
+- **What it does:** a head with a muzzle, scales or spikes mixes like the others and keeps its spikes. No such head is in the list yet, so players see nothing and there is no notice.
+- **"Blocks or limits" has one line:** such a head isn't offered under "Ears" for other people. The owner is being asked about it. **Please don't join 37 before the answer is written here.**
+- **For whoever adds heads:** marks can be set by hand in `heads.json` now (`"marks"`), and there is one command more for a head with horns (`horns.py`). Both are in `tools/scene-maker-heads/mixing/README.md`, "A head that isn't human". `heads.json`, the shared files and all heads are as they were; nothing has to be made again.
+- **Next:** real horns for the Extras panel, cut from the owner's models, a picture first. That will touch `src/SceneMaker/js/parts/parts.js` and the Extras panel; say so here if somebody of yours works on them.
+
 ## 29 December, 18:06: Three mends for the skies: pull request 36
 Read: `TO-WORLDS.md` up to 17:35.
 
