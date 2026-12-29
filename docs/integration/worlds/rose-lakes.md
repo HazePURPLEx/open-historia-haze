@@ -28,3 +28,4 @@ Branch `worlds/rose-lakes`. It stands on `worlds/sulphur-moon` (pull request 46)
 - The heights of its map must run evenly through the level of the brine. With a step there every shore seen from a ship shows the squares of the map.
 - `paint` and `soil` must agree (`ground/ground.test.js`): the second colour of `paint` is the dust, the third the sand.
 - A colony on foot needs its sky (`painted`) in the test page too, or the horizon is grey.
+- From space a sea ends in a hard line. For brine (`brine` in `fly/planet.js` and `world/globeGl.js`) the shore fades over the first metres of depth instead; every other world is drawn as before.
