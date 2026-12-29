@@ -53,6 +53,30 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Every hair style of the people in the scene maker, made of thin layers of single hairs (tools/scene-maker-hair/fine.py, docs/integration/better-hair/).
+  {
+    id: "2026-12-new-hair",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "New hair for everybody",
+      items: [
+        "All 42 hairstyles in the Editor are made anew, for women and for men: fine single strands, a soft hairline, light and shade, and loose ends.",
+        "Short cuts, crops and fades lie like real hair now. Curls and afros are made of hundreds of small curls.",
+        "Long hair bends over the shoulders without tearing, and so do the two side braids.",
+        "The styles keep their names, so everybody you have made still has the hair you gave them, only better.",
+        "Every style still goes with every face, hair colour, hat and piece of clothing.",
+      ],
+    }, {
+      title: "Sixteen new hairstyles",
+      items: [
+        "Nine for this world: a wild high ponytail, flipped-out layers, very long and rolled back, a shaggy mullet, short and long locs, cornrows and a bun, one side shaved, and a knot with shaved sides.",
+        "Seven for other worlds, for women and for men: Crystal crown, Living vines, Tide, Ember mane, Tendrils, Feather crest and Star veil.",
+        "Tide, Ember mane and Star veil have light in them. Gems, ribbons, leaves and rings keep their own colours, whatever colour the hair has.",
+        "You will find them in the Editor, among the hair. Everybody else keeps the hair they have.",
+      ],
+    }],
+  },
   // His launch site on the Earth (Game/Space/port/launch.js).
   {
     id: "2027-01-earth-launch-site",
