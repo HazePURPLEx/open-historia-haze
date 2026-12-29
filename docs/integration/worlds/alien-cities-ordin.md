@@ -18,7 +18,7 @@ Black slabs, straight edges, thin cold light, like their station. The world of `
 ## Done
 - 11.9 million triangles a picture became 0.7 to 2.6 million (3.1 from high up behind the great tower); the agreed pictures look the same. 98 calls before, 80 to 130 now.
 - The machines march in step, the lines fly. A lighter setting, `set({ full: false })`: no mirror, plainer machines; 1.3 to 1.4 million triangles, 60 to 80 calls. `hourAt` changes only what comes through the clouds, the lamps always burn.
-- `plan.test.js` (7 tests): the avenue from end to end, the steps, the streets, the hall, what holds, the march, how many triangles.
+- `plan.test.js` (8 tests): the avenue from end to end, the steps, the streets, the hall, what holds, the march, how many triangles.
 - One frame costs the processor 3.6 ms, 2.1 with the lighter setting (Chromium, on the machine that made the pictures; the graphics card is not in that).
 - Tried out in the main team's `cities/inCity.js` (their branch at `bc03c8f18`, without people in it): one comes in, walks, and noon and night both look right.
 
@@ -39,3 +39,5 @@ A real graphics card, the finished game, and the city with people in it.
 - An obelisk's own foot is 160 m wide, far more than a block: `obelisk.js` draws it in, and the bastion hides that.
 - `many.js` and `marks.js` in `src/Game/Space/walk/` are shared with the Hurn's and the Ouranth's cities: don't change them here.
 - A pillar of the raised road stands before the middle of every flight of steps along the avenue: one goes up beside it.
+- `solid.js` `held`: whoever is up on a block or its steps leaves it only by the foot of the steps, at any height; the walls alone don't stop a jump. The random runner in `plan.test.js` checks it, on foot and jumping, with the Earth's pull and a third of it.
+- A building's foot has to stay on its block (`FOOT` in `plan.js`): some used to hang up to 13 m over the side streets. Whoever changes a shape in `built.js` changes its row there; the test says so if it was forgotten.
