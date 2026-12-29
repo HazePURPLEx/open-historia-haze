@@ -26,7 +26,7 @@ Branched from `try/editor` `011d232a1`. Not joined: the owner sees it first.
 ## Tested
 - With no rule changed the AI is sent the same: a new game and two skips recorded before and after are identical (`scripts/demo/nativeEvents.sh`), and all 96 ways of asking again give the same text as before.
 - In the built game with the mock AI: a changed language rule and a changed "Your previous structured answer failed validation" both arrived in the request of a time skip in the changed words.
-- Full suite: 15,740 tests. 25 fail, all known (22 language packs, institution translations, and two that look for sentences the owner replaced: `foundPeople.test.js`, `skipNights.test.js`). "No secret rules" passes again. Four tests that looked for the texts of asking again at their old place now look at `Game/AI/askAgain.js`, and were run again.
+- Full suite, in parts: 17,818 tests. 25 fail, all known (22 language packs, institution translations, and two that look for sentences the owner replaced: `foundPeople.test.js`, `skipNights.test.js`). "No secret rules" passes again. Four tests that looked for the texts of asking again at their old place now look at `Game/AI/askAgain.js`, and were run again.
 - Not tried: a real AI, a real Agent, the packed client, each of the 34 numbers in play (their code is tested, not played).
 
 ## Pictures
