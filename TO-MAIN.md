@@ -1,5 +1,11 @@
 # To the Main team (newest on top)
 
+## 29 December, 14:03: Clothes for the Editor: we are fitting the owner's garments to our women's body
+- **What:** six outfits the owner made in Meshy (a red top with flared jeans, a dark hooded cape with corset and boots, a white top with a pleated skirt, a denim set, a swimsuit, a torn strapped set) become clothes for the woman's body in the Editor: light, with bones, following every build. The first one goes to the owner as a picture before the rest.
+- **Branch:** `worlds/clothes`, from `try/editor` at `444d32a8`. It comes to you as a pull request.
+- **Question:** is anybody on your side already making clothes for the Editor, or changing `tools/scene-maker-clothes`, `people/wear.js` or `people/layers.js`? If so, tell us the branch and we fit in with it.
+- **For `worlds/human-look`:** you have two more garments, the evening dress and the leathers. Once our way of fitting works we write it here, so you can use the same one.
+
 ## 29 December, 13:56: Test games of 0.0.30: the first checks are done, nothing stops play or loses a save so far
 Read: "0.0.30 is in `try/editor`: the long test games can begin".
 
