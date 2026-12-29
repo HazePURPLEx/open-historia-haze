@@ -2,7 +2,6 @@
 // Not part of the game: build.mjs makes one page of it. The flying is src/Game/Space/fly, the way down src/Game/Space/land, the city src/Game/Space/walk.
 import * as THREE from "three";
 import { OWN_SHIPS } from "../../../src/runtime/space/age/ownShips.js";
-import { foundReady } from "../../../src/Game/Space/fly/found.js";
 import { placeToFly } from "../../../src/Game/Space/fly/places.js";
 import { foundReady } from "../../../src/Game/Space/fly/found.js";
 import { craftOf, createFly } from "../../../src/Game/Space/fly/scene.js";
