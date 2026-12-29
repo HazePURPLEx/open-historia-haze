@@ -42,3 +42,11 @@ export const topOf = (i, j, it) => {
   const n = sown(i, j, 61), a = ((n >>> 16) & 255) / 255, b = (n >>> 24) / 255, c = sown(i, j, 67), d = (c & 255) / 255, e = ((c >>> 8) & 255) / 255;
   const own = (a - 0.5) * 0.36 + (b > 0.9 ? (a - 0.25) * 1.3 : 0) + it.wall * (d * d * 5.5 - 0.6) - it.rim * (e > 0.45 ? e * e * 6.5 : 0); return Math.round((it.high + own * it.free) / 0.16) * 0.16 + 0.03 * d;
 };
+/** How high he stands who walks over them. `top(face, i, j)`: how high the column of a cell stands. Gives (face, x, y), in metres along the face. From one top to the next it goes up little by little, or he would be stopped by every step. */
+export const walkedOver = (top) => {
+  const tops = new Map(), cell = [0, 0], own = [0, 0], topHere = (face, i, j) => { const key = `${face}/${i}/${j}`; let one = tops.get(key); if (one === undefined) { if (tops.size > 40000) tops.clear(); one = top(face, i, j); tops.set(key, one); } return one; };
+  return (face, x, y) => {
+    cellUnder(x, y, cell); const [i0, j0] = cell; standsAt(i0, j0, own); const first = Math.hypot(own[0] - x, own[1] - y); let sum = 0, all = 0;
+    for (let j = j0 - 1; j <= j0 + 1; j += 1) for (let i = i0 - 1; i <= i0 + 1; i += 1) { standsAt(i, j, own); const w = 1 - smooth(0, 0.85, Math.hypot(own[0] - x, own[1] - y) - first); if (w > 0) { sum += topHere(face, i, j) * w; all += w; } } return sum / all;
+  };
+};

@@ -4,12 +4,12 @@ import { MeshStandardMaterial } from "three";
 import { FAR, GLINT, SKY } from "./air.js";
 import { OVER } from "./stuff.js";
 
-/** `globe`: { value: half across the world in metres }; `mirror`: createMirror().uniforms. Each point has `over`: how deep the sea is there, and `spot`: where it lies (open/tiles.js). `level`: it lies on level land whose metres go along x and z (basaltLand.js). */
-export const seaStuff = (all, globe, mirror, { level = false } = {}) => {
+/** `globe`: { value: half across the world in metres }; `mirror`: createMirror().uniforms. Each point has `over`: how deep the sea is there, and `spot`: where it lies (open/tiles.js). */
+export const seaStuff = (all, globe, mirror) => {
   const m = new MeshStandardMaterial({ roughness: 1, metalness: 0, transparent: true, ...OVER });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, mirror, { globe }); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float over;attribute vec2 spot;uniform float globe;varying vec3 vAt,vAlong,vAcross;varying vec2 vSpot;varying float vOver;")
-      .replace("#include <project_vertex>", `#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;vOver=over;vSpot=spot;${level ? "vAlong=vec3(1.,0.,0.);vAcross=vec3(0.,0.,1.);" : `{vec3 p=normalize(vAt+vec3(0.,globe,0.))*mat3(modelMatrix),b=abs(p),r,u;if(b.z>=b.x&&b.z>=b.y){r=vec3(sign(p.z),0.,0.);u=vec3(0.,1.,0.);}else if(b.x>=b.y){r=vec3(0.,0.,-sign(p.x));u=vec3(0.,1.,0.);}else{r=vec3(1.,0.,0.);u=vec3(0.,0.,-sign(p.y));}vAlong=mat3(modelMatrix)*normalize(r-p*dot(p,r));vAcross=mat3(modelMatrix)*normalize(u-p*dot(p,u));}`}`);
+      .replace("#include <project_vertex>", `#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;vOver=over;vSpot=spot;{vec3 p=normalize(vAt+vec3(0.,globe,0.))*mat3(modelMatrix),b=abs(p),r,u;if(b.z>=b.x&&b.z>=b.y){r=vec3(sign(p.z),0.,0.);u=vec3(0.,1.,0.);}else if(b.x>=b.y){r=vec3(0.,0.,-sign(p.x));u=vec3(0.,1.,0.);}else{r=vec3(1.,0.,0.);u=vec3(0.,0.,-sign(p.y));}vAlong=mat3(modelMatrix)*normalize(r-p*dot(p,r));vAcross=mat3(modelMatrix)*normalize(u-p*dot(p,u));}`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vAlong,vAcross;varying vec2 vSpot;varying float vOver;uniform sampler2D grain,brMirror;uniform mat4 brMirrorAt;uniform float brMuch;${SKY}${FAR}${GLINT}
 vec2 lean_(vec2 g,float k,vec2 way,float px){return (texture2D(grain,g*k+way*seconds).ba-.5)*smoothstep(.22,.06,px*k);}`)
       .replace("#include <color_fragment>", `vec2 g=vSpot;float off=length(vAt-cameraPosition),px=max(length(dFdx(g)),length(dFdy(g)));vec3 look_=normalize(vAt-cameraPosition);
@@ -27,5 +27,5 @@ vec2 lean_(vec2 g,float k,vec2 way,float px){return (texture2D(grain,g*k+way*sec
         {vec3 light_=directionalLights[0].color;float lies_=max(dot(geometryNormal,directionalLights[0].direction),.001),open_=clamp(reflectedLight.directDiffuse.g/max(1e-6,light_.g*lies_*RECIPROCAL_PI*material.diffuseColor.g),0.,1.);sun_=light_*glint(-v,g)*open_*.8;}
 #endif
         F=mix(F,0.,foam_);float a_=max(foam_,body_);float all_=a_*(1.-F)+F;float shore_=smoothstep(-.02,.05,vOver);outgoingLight=(outgoingLight*a_*(1.-F)+back*F+sun_)/max(all_,.02);diffuseColor.a=vOver<-.45?0.:all_*mix(.55,1.,shore_);outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);}\n#include <opaque_fragment>`);
-  }; m.customProgramCacheKey = () => `clear-sea${level ? "-level" : ""}`; return m;
+  }; m.customProgramCacheKey = () => "clear-sea"; return m;
 };

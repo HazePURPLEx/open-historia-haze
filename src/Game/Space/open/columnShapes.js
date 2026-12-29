@@ -3,14 +3,14 @@
 // next ones only the cliffs and what lies at their feet are drawn so, since of the rest nothing but its tops is seen from there; and from some way off whole bundles of columns stand for the single ones. Made beside the picture (worker.js). Pure.
 import { DEEP, sown, standsAt, WIDE } from "./columns.js";
 
-/** How many sizes of pieces have columns, the finest first; how far under the sea they still count, in metres; what `broad` is counted in, in metres; and how long a side can be, in metres. */
-export const SIZES = 6, UNDER = 9, FAR = 160, LONG = 1.6;
+/** How many sizes of pieces have columns, the finest first; how far under the sea they still count, in metres; what `broad` is counted in, in metres; and how long a side can be, in metres; and how far off, in sides of the next size, the finest pieces are cut (tiles.js REACH for all others): they are the heaviest by far. */
+export const SIZES = 6, UNDER = 9, FAR = 160, LONG = 1.6, CLOSE = 1.2;
 /** How steep a square of the ground must be for its columns to be drawn where not all are, and how much of a cliff may stand over it. */
 const STEEP = 0.8, FOOT = 0.22, REACH = 1.45;
 // (A bundle says how wide it is as well: columnLook.js sees single columns on it.)
 const TOP = 128, SIDE_ = 255;
 /** How many times as wide as a column the bundles are in pieces of a size, the finest 0. */
-export const bundled = (size) => (size < 2 ? 1 : 2 ** (size - 1));
+export const bundled = (size) => (size < 2 ? 1 : 2 ** size);
 /** Which squares of a net have columns. `of(i, j)`: { high: over the sea, wall, free } of a point; `size`: how long a square is in metres; `all`: whether level ones have them too. */
 export const pillared = (of, i, j, by, size, all) => {
   let least = Infinity, most = -Infinity, wall = 0; for (let n = 0; n < 4; n += 1) { const [high, foot, free] = of(i + (n & 1) * by, j + (n >> 1) * by); if (free < 0.02) return false; if (high < least) least = high; if (high > most) most = high; if (foot > wall) wall = foot; }
