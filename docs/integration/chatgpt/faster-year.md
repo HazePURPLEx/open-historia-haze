@@ -6,7 +6,9 @@ For the latest checkpoint use the branch tip on GitHub.
 ## For the owner
 
 The long test game now runs a whole year without an early election stop.
-Repeated passes now share identical country calculations for this press. No visual change.
+A press now shares identical country and province calculations between passes.
+The year was faster in Node and Chromium. Neither reached five seconds.
+Every capture matched, and Undo restored the game and world. No visual change.
 
 ## What changed
 
@@ -70,18 +72,43 @@ The harness disables stock tiles and uses scenario regions. Check actual end dat
   Post-commit checks matched both files and Undo (9,357 and 13,797 ms).
   Three warm 365-day repetitions after a cold one, same game after Undo,
   median 9,671 ms base and 6,261 ms here. Every capture matched base.
-- Country lookups (this checkpoint). On a direct hit politicalActors now
+- Country lookups 33927c3. On a direct hit politicalActors now
   returns the first candidate before building the alternatives. A warm CPU
   profile showed 162 ms in that search alone. For 4,060 exact lookups in
   the fixture, 182–304 ms fell to 1–3 ms. The original priority still holds.
   node --test src/runtime/politicalActors*.test.js src/runtime/leadersAbroad.test.js
   passed 38/38 including an overlapping alias and a missing direct key.
 
+  Both files and Undo matched after commit (10,345 and 10,076 ms).
+- Chromium verification. Headless Linux Chromium 158.0.8127.0 with esbuild,
+  the local server and the same mock. No UI, stock tiles or worker bundle.
+  The stock region URL returned 404 on both, so both used scenario regions.
+  Each fresh browser ran a month, Undo, then the same year three times,
+  undoing each. Compared each full capture with cmp. All four matched and
+  every Undo restored the pre-skip game and world byte for byte.
+
+| Chromium ms | Base | 33927c3 |
+| --- | ---: | ---: |
+| 30 days | 8992 | 7842 |
+| 365 days, first | 11690 | 9629 |
+| 365 days, second | 12797 | 11936 |
+| 365 days, third | 12932 | 12180 |
+
 ## Open
 
-Next compare the full captures, run npm test and collect paired timings. No
-partial code pending. Cold process times fluctuate, use repeated comparisons.
+No half-written changes. The full npm test run is under way. If resuming in
+this workspace, check ../suite.log and ../server-recheck.log first. Four
+server files hit startup deadlines under load. A serial rerun is queued
+with node --test --test-concurrency=1 server/{agentConnection,desktopLog,network,relay}.test.js.
+Check every other failure against the 27 on the board. Never change timeouts.
+The scratch browser harness ../browser/paired.mjs is queued after that rerun.
+It alternates the two builds, warming with 30 days and Undo, then checks four
+years per build against the same capture. See ../paired.log. Keep the original
+measurements alongside the paired ones. Single timings vary with load.
 
-Draft PR [5](https://github.com/HazePURPLEx/open-historia-haze/pull/5).
-
-Full suite, Chromium and Windows untested. Owner handles the player notice.
+Next record the full and isolated test results here and on [draft PR 5](https://github.com/HazePURPLEx/open-historia-haze/pull/5).
+Push only codex/faster-year. Git reads work on this runner. For writes use
+GitHub create_tree against the last published tree, verify the result equals
+the local Git tree, create_commit, then update_ref without force. Fetch and
+confirm the tree again. Leave the PR unmerged. The owner adds the notice
+from the PR. Windows, live AI and the rendered UI have not been tested.
