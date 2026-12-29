@@ -9,7 +9,7 @@
 //
 // His words take the place of the game's where every request goes out (AI/main.jsx callAI), so no way of building one can go round them. Pure.
 import { ADULTS_ONLY } from "../bedroom.js";
-import { alwaysBlock, cleanRules, globalRules, globalRulesIn, globalTurn, lockedRulesOf, toWriteLines } from "./locks.js";
+import { alwaysBlock, alwaysTold, cleanRules, globalRules, globalRulesIn, globalTurn, lockedRulesOf } from "./locks.js";
 
 export const RULE = Object.freeze({ id: 0, heading: 1, text: 2, fixed: 3 });
 
@@ -67,7 +67,7 @@ const applyOne = (text, rule, his, kept = []) => {
 
 // `rules`: catalog.js's. The longest first, so that a rule inside another is his own to change as well.
 export const ruleChanges = (world, rules) => {
-  const his = changesOf(world), always = [...(rules || []).filter((rule) => rule[RULE.fixed]).map((rule) => rule[RULE.text]), ...ADULTS_ONLY.split("\n"), ...toWriteLines()];
+  const his = changesOf(world), always = [...(rules || []).filter((rule) => rule[RULE.fixed]).map((rule) => rule[RULE.text]), ...ADULTS_ONLY.split("\n"), ...alwaysTold().slice(2)];
   const inside = (text) => always.filter((one) => patternOf(text).pattern.test(one));
   return (rules || []).filter((rule) => !rule[RULE.fixed] && Object.hasOwn(his, rule[RULE.id]) && his[rule[RULE.id]].trim() !== rule[RULE.text]).map((rule) => [rule[RULE.text], his[rule[RULE.id]], inside(rule[RULE.text])]).sort((a, b) => b[0].length - a[0].length);
 };
