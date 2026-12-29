@@ -25,6 +25,7 @@ The picture has the whole screen. One Menu button at the bottom left (or Tab) ho
 - Your own ship stands right under your fleets on the Fleets page, not at its end.
 - Pressing "Your ship" on the map opens the ship's own small card (Fly, Walk aboard where the ship has rooms, Crew, Another ship). Before, it began the flight at once. Where the ship is, "Fly" is one of the first two buttons on the world's card and the place's.
 - Near a world the ship's name stands above it on the map, so it never lies on a base's name.
+- While flying, the bar of keys along the bottom goes after twenty seconds and leaves the word "Keys", which brings it back. It is also there again after the map or the menus. On foot the keys stay as they were.
 
 ## What changed
 - `src/Game/GameUI/menu/`: `Menu.jsx` the button and its list, `clear.js` whether it applies (`useClear`, and the class `oh-clear` on the page), `offers.js` how the maps' switch, the phone, Search and the way out tell the menu what they have, `icons.jsx`, `menu.css` (also the windows and the Political map while it is clear).

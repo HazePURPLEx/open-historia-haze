@@ -8,8 +8,8 @@ const styled = (one, how) => { if (one) Object.assign(one.style, how); };
 const GAP = 44, EDGE = 14, ABOVE = 46;
 // Where the card goes: `at` { x, y, r } on the screen, how large the card is, and the part of the screen it has [left, top, right, bottom]. Gives { left, top, line: { x, y, long } }, `long` below 0 where it stands to the left.
 // `world`: the world a fleet lies beside, { x, y, r }. Its card stands on the fleet's far side from it, or under the fleet where there is no room, so that it doesn't cover the world.
-export const besideOf = ({ x, y, r, ships = null }, { wide, high }, [left, top, right, bottom], { gap = GAP, above = ABOVE, world = null } = {}) => {
-  if (world && x < world.x && x + r + gap + wide > world.x - world.r) {
+export const besideOf = ({ x, y, r, ships = null }, { wide, high }, [left, top, right, bottom], { gap = GAP, above = ABOVE, world: globe = null } = {}) => {
+  if (globe && x < globe.x && x + r + gap + wide > globe.x - globe.r) {
     const from = (ships ? ships[0] : x - r) - 4, its = from - gap - wide, lineY = y - Math.min(r * 0.34, 74);
     if (its >= left) return { left: its, top: Math.max(top, Math.min(bottom - high, lineY - above)), line: { x: from, y: lineY, long: -gap } };
     return { left: Math.max(left, Math.min(right - wide, (ships ? (ships[0] + ships[2]) / 2 : x) - wide / 2)), top: Math.max(top, Math.min(bottom - high, ships ? ships[3] + gap / 2 : y + r)), line: { x, y, long: 0 } };

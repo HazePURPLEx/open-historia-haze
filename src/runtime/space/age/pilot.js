@@ -25,6 +25,7 @@ import { everAboard } from "./named.js";
 import { knows } from "./knows.js";
 import { OWN_SHIPS } from "./ownShips.js";
 import { ageOf, withAgeOn } from "./record.js";
+import { letsIn } from "./stations.js";
 import { worldOf } from "./whereHe.js";
 
 export { OWN_DESIGN, OWN_SHIPS };
@@ -78,10 +79,11 @@ export const withOwnArrival = (world, when) => withHisArrival(world, when);
 // The world he is bound for, "" where he is on no way: "earth" or a key of places.js.
 export const boundFor = (world, date) => { const now = himOn(world, date); return now?.state === "coming" ? "earth" : now?.state === "going" ? worldOf(world, now.at, now.due) : ""; };
 // He comes down somewhere on the world he flies round: one of his places there, or its own ground (`key`, as him.js has it). Over the Earth, "" is the ground.
-export const withLanding = (world, key, when) => {
+export const withLanding = (world, key, when, player = "") => {
   const { date } = when, now = himOn(world, date);
   if (!key) return now ? withHimHome(world, when) : { world };
   if (now?.at === key && now.state === "there") return { world };
+  const open = letsIn(world, key, date, player); if (!open.in) return { world, problem: open.why };
   return withHim(world, { to: key, along: now ? now.with.map((one) => one.id) : [], stay: "open" }, when);
 };
 
@@ -96,6 +98,7 @@ export const pilotPart = {
   moved: (was, now) => {
     const had = was.pilot?.ships || NONE, has = now.pilot?.ships || NONE, name = (one) => OWN_SHIPS[one?.kind]?.name || "ship"; if (was.pilot === now.pilot) return [];
     const more = has.filter((one) => !had.some(({ id }) => id === one.id)).map((one) => `The ${name(one)}, a ship of your own`), flies = has.find((one) => one.id === now.pilot?.flies);
+    const loads = ({ pilot }) => (pilot?.hold || NONE).reduce((sum, one) => sum + (one.job ? 0 : one.many), 0); if (loads(now) < loads(was)) more.push("Fewer loads in your ship"); // (Sold, taken from him or thrown out.)
     if (now.pilot?.flies === OWN_DESIGN && was.pilot?.flies !== OWN_DESIGN) return [...more, "You fly your own design"];
     if ((was.pilot?.computer || "") !== (now.pilot?.computer || "")) return [...more, now.pilot?.computer ? `Your ship's computer is called ${now.pilot.computer}` : "Your ship's computer has its first name again"];
     return more.length ? more : flies && was.pilot?.flies !== flies.id ? [`You fly the ${name(flies)}`] : [];
