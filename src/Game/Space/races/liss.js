@@ -76,9 +76,9 @@ const earOf = (person) => { const { lobe: [x, y, z] } = person.whole.fit.lies, a
 // --- Who somebody is ---------------------------------------------------------------------------------------------------------------------------------------
 // They come in different colours, whatever their family. `skin`, `pale` (their lines), `lips`, `light` (what the lines give off), `bright`; the hair, the clothes and the cloth over the shoulder go with it.
 const COLOURS = Object.freeze([
-  { skin: "#5b8fbf", pale: "#d6ecf2", lips: "#4a5590", light: "#bfe9ff", bright: 0.7, hair: ["#9fd6cf", "#d3e6ea"], cloth: ["#e9e4d8", "#3f6f86"], over: ["#7fb0b5", "#5f8fae"] },
-  { skin: "#5c9670", pale: "#dcefc0", lips: "#35604f", light: "#e6ffb8", bright: 0.35, hair: ["#d5e2c4", "#3a2c26"], cloth: ["#c9b98f", "#e4dfcc"], over: ["#8a6a3a", "#4f7f74"] },
-  { skin: "#c0634a", pale: "#f8dcc0", lips: "#8f4038", light: "#ffcf96", bright: 0.22, hair: ["#d9c7a4", "#efe3cd"], cloth: ["#6e3a30", "#e6dac4"], over: ["#d9b98e", "#2f6f78"] },
+  { skin: "#5b8fbf", pale: "#d6ecf2", lips: "#4a5590", light: "#bfe9ff", bright: 0.7, hair: ["#9fd6cf", "#e4eaea"], cloth: ["#f1eee6", "#1f4e79"], over: ["#6fc0bb", "#c9a45c"] },
+  { skin: "#3d8289", pale: "#d9f3ea", lips: "#2b5f68", light: "#a8fff0", bright: 0.45, hair: ["#dfe9e2", "#1f4e63"], cloth: ["#1f4e79", "#f1eee6"], over: ["#e3d3a6", "#5fb4c4"] },
+  { skin: "#c9d3d8", pale: "#79d3cc", lips: "#8a7f94", light: "#7fe9df", bright: 0.4, hair: ["#eef0ec", "#7fb8bd"], cloth: ["#2a5d86", "#efe9da"], over: ["#c9a45c", "#5fb9b5"] },
 ]);
 // (Of the heads there are, by their keys: heads-list.js.)
 const HEADS = Object.freeze({
@@ -96,7 +96,7 @@ export const lissLook = (drawn, name, nth = -1) => {
     shape: { height: Math.round(her ? some(176, 188) : some(183, 195)), legs: 0.65, neck: her ? 0.12 : 0, weight: some(-0.3, -0.1), muscle: some(0.1, 0.25), shoulders: 0.12, waist: -0.17, ...(her ? { bust: some(-0.2, 0) } : {}), age: 34 },
     look: { head, heads: { [head]: { shape: { cheekbones: some(0.4, 0.6), eyeTilt: some(0.25, 0.35), jaw: her ? 0.05 : -0.1 }, ...(her ? { paint: { liner: 0.5, shadow: 0.2, lashes: 0.5, lips: 0.2, cheeks: 0 } } : {}), eyes: "#94652a" } }, hair, hairColour,
       wear: her ? { onepiece: piece, under: "bra", top: "none", bottom: "none", over: "none", shoes: "sandals", earrings: "none", necklace: "none" } : { top: "vest", bottom: "pyjamas", over: "none", shoes: "smart", earrings: "none", necklace: "none", under: "trunks" },
-      colours: her ? { onepiece: cloth } : { top: cloth, bottom: cloth, shoes: "#4a3220" } },
+      colours: her ? { onepiece: cloth } : { top: cloth, bottom: cloth, shoes: "#1c3a55" } },
   };
 };
 

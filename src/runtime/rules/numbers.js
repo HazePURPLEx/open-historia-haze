@@ -423,6 +423,8 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-liss-treaty-mood", 5, "A treaty makes them think {n} of 100 better of you for as long as it stands."),
   part("o-liss-ended", 25, "Ending it makes them think {n} of 100 worse of you."),
   part("o-liss-ended-years", 20, "They remember that for {n} years."),
+  part("o-hurn-comes", 5, "The Hurn come to you in a warship {n} years after your first region of the galaxy. Deleted, only you can come to them.", never),
+  part("o-hurn-home", 1, "If a ship of yours comes to the star of the Hurn first, you meet them there {n} days later, or on the same day if you come yourself. Deleted, only they can come to you.", never),
   part("o-hurn-start", 57, "Each house of the Hurn begins by standing {n} of 100 by whoever has their throne."),
   part("o-hurn-sworn", 40, "A house stands by the throne from {n} of 100."),
   part("o-hurn-half", 50, "The throne stands while houses with more than {n} of every 100 warships stand by it. Deleted, it never falls."),

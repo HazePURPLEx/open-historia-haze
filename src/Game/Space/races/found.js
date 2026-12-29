@@ -2,12 +2,12 @@
 // Bodies that aren't the scene maker's: one file near and a light one far off (public/space-age/races/, made by scripts/space-age/races/found-body.py), each with its bones and with the moves
 // walk, run, stand and blow; a walk says in its name how many metres a second it goes. `foundBody(key, base, how)` stands in for a person in arms/people.js: { group, show(one, dt, ground), P, person, dispose }.
 // Each file is fetched once and given up again when the last of them has gone.
-import { AnimationMixer, Color, Group, Vector3 } from "three";
+import { AnimationMixer, Color, Group, Quaternion, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { N } from "../../../SceneMaker/js/move/rig.js";
 
-const FAR = 16, held = new Map(), at = new Vector3();
+const FAR = 16, held = new Map(), at = new Vector3(), up = new Vector3(), UP = new Vector3(0, 1, 0), q = new Quaternion(), turn = new Quaternion();
 const fetched = (url) => {
   let it = held.get(url); if (!it) { it = { used: 0, ready: new GLTFLoader().loadAsync(url) }; held.set(url, it); it.ready.catch(() => held.delete(url)); } it.used += 1; return it;
 };
@@ -21,27 +21,29 @@ const soft = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 -
 
 // What makes one of them another: how worn the iron is, and how much of the fire shows, and in which colour.
 const worn = (m, { fire, colour, dull }) => {
-  const own = m.clone(); own.emissiveIntensity = fire; own.envMapIntensity = m.envMapIntensity; const by = { fireOf: { value: new Color(colour) }, dull: { value: dull } };
+  const own = m.clone(); own.emissiveIntensity = fire; own.envMapIntensity = m.envMapIntensity; const by = { heated: { value: m.name === "woman" ? 1 : 0.55 }, fireOf: { value: new Color(colour) }, dull: { value: dull } };
   own.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, by); s.fragmentShader = s.fragmentShader.replace("void main() {", "uniform vec3 fireOf; uniform float dull;\nvoid main() {")
+    Object.assign(s.uniforms, by); s.fragmentShader = s.fragmentShader.replace("void main() {", "uniform vec3 fireOf; uniform float dull, heated;\nvoid main() {")
       .replace("#include <color_fragment>", "#include <color_fragment>\n{ float warm = clamp((diffuseColor.r - diffuseColor.b) * 3.2, 0., 1.), l = dot(diffuseColor.rgb, vec3(.3, .59, .11)); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(l) * vec3(.98, .94, .9), warm * dull); }")
-      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ float l = max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b)); totalEmissiveRadiance = mix(totalEmissiveRadiance, l * fireOf, .55); }");
+      .replace("#include <emissivemap_fragment>", "#include <emissivemap_fragment>\n{ float l = max(totalEmissiveRadiance.r, max(totalEmissiveRadiance.g, totalEmissiveRadiance.b)); totalEmissiveRadiance = mix(totalEmissiveRadiance, l * fireOf + l * l * vec3(.35, .22, .06), heated); }");
   };
   own.customProgramCacheKey = () => "found-worn"; return own;
 };
 
-/** `how`: { tall: times as big as in its file, without: names of pieces it doesn't wear, fire, colour, dull, seconds: where in its moves it begins }. */
-export const foundBody = async (key, base, { tall = 1, without = [], fire = 3, colour = "#ff7a2a", dull = 0, seconds = 0 } = {}) => {
+/** `how`: { tall: times as big as in its file, without: names of pieces it doesn't wear, fire, colour, dull, seconds: where in its moves it begins, faces: how far round (radians) its head has to go to look at whoever it speaks to }. */
+export const foundBody = async (key, base, { tall = 1, without = [], fire = 3, colour = "#ff7a2a", dull = 0, seconds = 0, faces = 0 } = {}) => {
   const urls = [`${base}space-age/races/${key}.glb`, `${base}space-age/races/${key}-far.glb`], files = urls.map(fetched), group = new Group(), made = new Map(); let views;
   try { views = (await Promise.all(files.map(({ ready }) => ready))).map(({ scene, animations }) => {
     const root = clone(scene), mixer = new AnimationMixer(root), bones = {}, acts = {}; root.scale.multiplyScalar(tall); group.add(root);
-    root.traverse((one) => { if (one.isBone) bones[one.name] = one; if (!one.isMesh) return; one.castShadow = one.receiveShadow = true; one.frustumCulled = false; for (let up = one; up && up !== root; up = up.parent) if (without.some((name) => up.name.startsWith(name))) one.visible = false; if (!made.has(one.material)) made.set(one.material, worn(one.material, { fire, colour, dull })); one.material = made.get(one.material); });
+    root.traverse((one) => { if (one.isBone) bones[one.name] = one; if (!one.isMesh) return; one.castShadow = one.receiveShadow = true; one.frustumCulled = false; for (let on = one; on && on !== root; on = on.parent) if (without.some((name) => on.name.startsWith(name))) one.visible = false; if (!made.has(one.material)) made.set(one.material, worn(one.material, { fire, colour, dull })); one.material = made.get(one.material); });
     for (const clip of animations) { const [name, speed] = clip.name.split(" "), act = mixer.clipAction(clip); acts[name] = { act, speed: Number(speed) || 0 }; act.play(); act.weight = 0; } return { root, mixer, bones, acts };
   }); } catch (error) { files.forEach((it, n) => givenUp(urls[n], it)); throw error; }
-  const P = []; for (const [k] of BONES) P[k] = [0, 0, 0]; P[0] = [0, 1, 0]; const down = { from: 0 }; let late = seconds, blow = 0;
-  const pose = ({ mixer, acts }, one, dt) => {
+  const P = []; for (const [k] of BONES) P[k] = [0, 0, 0]; P[0] = [0, 1, 0]; const down = { from: 0 }; let late = seconds, blow = 0, looks = 0;
+  const pose = ({ mixer, acts, bones }, one, dt) => {
     const go = soft(one.speed / 0.5), run = acts.run ? soft((one.speed - 1.9) / 0.9) : 0, hit = blow > 0 ? soft(Math.min(blow, acts.blow.act.getClip().duration - blow) / 0.25) : 0;
     acts.stand.act.weight = (1 - go) * (1 - hit); acts.walk.act.weight = go * (1 - run) * (1 - hit); if (acts.run) { acts.run.act.weight = go * run * (1 - hit); acts.run.act.timeScale = Math.max(0.6, one.speed / tall / acts.run.speed); } acts.walk.act.timeScale = Math.max(0.5, one.speed / tall / acts.walk.speed); acts.blow.act.weight = hit; if (hit) acts.blow.act.time = blow; mixer.update(dt);
+    // (Whoever is spoken to is looked at: the neck does a third of it.)
+    looks += ((one.talks && one.speed < 0.3 ? 1 : 0) - looks) * (1 - Math.exp(-dt * 3)); if (faces && looks > 0.01) for (const [name, part] of [["neck", 0.35], ["head", 0.65]]) { const bone = bones[name]; if (!bone) continue; bone.parent.getWorldQuaternion(q); up.copy(UP).applyQuaternion(q.invert()); bone.quaternion.premultiply(turn.setFromAxisAngle(up, faces * part * looks)); }
   };
   return {
     group, P,

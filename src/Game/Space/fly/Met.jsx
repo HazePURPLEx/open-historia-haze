@@ -18,7 +18,7 @@ import { FaceToFace } from "../races/FaceToFace.jsx";
 const metBetween = (was, now) => { const had = new Set(othersOf(was).filter(({ met }) => met).map(({ id }) => id)); return othersOf(now).filter(({ id, met }) => met && !had.has(id)).map(({ id }) => id); };
 
 function Met({ world, date, id, onGo, onPage, onClose }) {
-  const young = peopleNamed(id), says = ageOf(world).told.findLast((row) => (young ? row.what === "young" && row.id === id : row.what === "visit"))?.says, home = homeOf(id), at = fliesRound(world, date), road = home !== at && starOf(home) === starOf(at) ? wayToFly(world, home, date) : null, way = road && !road.problem;
+  const young = peopleNamed(id), says = ageOf(world).told.findLast((row) => (young ? row.what === "young" && row.id === id : row.what === "visit" && (row.id === id || (id === "liss" && row.id === "visit"))))?.says, home = homeOf(id), at = fliesRound(world, date), road = home !== at && starOf(home) === starOf(at) ? wayToFly(world, home, date) : null, way = road && !road.problem;
   return <div className="oh-flight-ask oh-flight-met" role="dialog" aria-label="You have met somebody">
     {young ? <PeoplePicture id={`young-${young.body}`} /> : <FaceToFace id={id} />}
     <h2 data-no-translate="">{young ? `The ${young.name}` : POWERS[id].name}</h2>

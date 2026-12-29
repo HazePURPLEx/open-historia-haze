@@ -12,10 +12,15 @@ export const OWNERS = Object.freeze({
   "liss-folk": "liss",
   "celestial-ring": "liss",
   golden: "liss",
+  drovhan: "hurn",
+  "hurn-folk": "hurn",
+  shadow: "hurn",
+  demon: "hurn",
 });
 
-// Who speaks for a people to somebody they meet: `kind`, a body (Game/Space/races/looks.js), and `home`, what is behind them (faceToFace.js).
-const SPEAKERS = Object.freeze({ ilvane: Object.freeze({ kind: "ilvane", drawn: "her", name: "Ilvane", home: "liss" }) });
+// Who speaks for a people to somebody they meet: `kind`, a body (Game/Space/races/looks.js), `home`, what is behind them (faceToFace.js), and who stands beside them.
+const SPEAKERS = Object.freeze({ ilvane: Object.freeze({ kind: "ilvane", drawn: "her", name: "Ilvane", home: "liss" }),
+  drovhan: Object.freeze({ kind: "hurn", drawn: "him", name: "Drovhan", home: "hurn", beside: Object.freeze([Object.freeze({ drawn: "her", name: "Yskarra", x: 1.12, z: -1.1 })]) }) });
 // The people in their streets. `kind`: their body; their names, women's and men's; and what they say to whoever stops, each line true on any day.
 const FOLK = Object.freeze({
   "liss-folk": Object.freeze({
@@ -24,12 +29,18 @@ const FOLK = Object.freeze({
     him: Object.freeze(["Tharen", "Oriel", "Dorian", "Luen", "Kaeso", "Ilar", "Nerian", "Sorel", "Eskan", "Veyl", "Arden", "Taliesh", "Corin", "Hael", "Ruan", "Isander"]),
     says: Object.freeze(["We listened to your radio for a century. Is it true that you argue about the weather?", "The light on my arms? My mother's pattern, and a little of a friend's.", "At home we would be lying in the shallows at this hour.", "You walk so fast, all of you. Is somebody waiting?", "I am older than your country. It isn't polite to ask how much.", "In our houses the women decide. I hear you do it otherwise.", "Listen. The ring sings when a ship comes in.", "Stay until the evening. We tell our stories in light."]),
   }),
+  "hurn-folk": Object.freeze({
+    kind: "hurn",
+    her: Object.freeze(["Varka", "Ishrael", "Thessen", "Orvara", "Maghra", "Sevrin", "Aldrakh", "Keshra", "Ulvane", "Brannoch", "Dreya", "Harrowen"]),
+    him: Object.freeze(["Korvath", "Thargrim", "Brakhor", "Uldren", "Vorsk", "Gorhal", "Rhadek", "Morvash", "Skarn", "Haldrik", "Orgath", "Tyrvan"]),
+    says: Object.freeze(["You are small. So is a coal, before the bellows.", "Every oath I swore is on my skin. Read them, if you dare to stand so near.", "Five houses, one throne. Ask any of the five who should have it.", "Don't bow. We never know whether it is an insult.", "The forge doesn't sleep, and nor does whoever feeds it.", "I lost a ring match this morning. A good one.", "Break bread with me or fight me. Standing about is for statues.", "You came in that ship? And it held together?"]),
+  }),
 });
 // A station that stands at their home from the day he has met them. `size` and `look`: stations.js; `people`: how many live there.
 const STATIONS = Object.freeze({ "celestial-ring": Object.freeze({ name: "Celestial Ring", size: "twin", look: "arms", people: 18000 }) });
 
 // Their ships, by their names in Game/Space/ships/fleetShips.js, and which kind of a battle (battleKinds.js) each is.
-const SHIPS = Object.freeze({ golden: "cruiser" });
+const SHIPS = Object.freeze({ golden: "cruiser", shadow: "cruiser", demon: "escort" });
 
 const theirs = (id, rows) => Object.keys(rows).filter((key) => OWNERS[key] === id);
 /** Who speaks for a people, or null where nobody is made yet. */
