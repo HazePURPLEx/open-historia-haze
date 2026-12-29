@@ -36,6 +36,8 @@ Moonlit's skirt is made anew as one sheet with pleats, with a nearly level hem: 
 
 Still weak for Moonlit Ribbon Couture:
 - on a much fuller bust the ribbon is a little crumpled;
+- under the leather jacket a little white shows through the ribbon at its knot;
+- a hand can go into the side of the skirt for a moment in the walk;
 - not seen on a real graphics card, in the built game, or with other people's hands on it.
 
 Still weak or not looked at for Crimson Eclipse:
