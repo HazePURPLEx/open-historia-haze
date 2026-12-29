@@ -24,7 +24,7 @@ In the Editor, under Extras, there is a new kind: **Ridged horn**. It is cut off
 
 - `real.test.js`: the files; bending at both ends of every slider; on a woman's and a man's head each foot wholly in the skin and the rest out of it; the skin back as it was; eyes and mouth unmoved; every place; fetched late, not at all, or after the person has gone.
 - `describe.test.js`: what is sent to an AI when it describes somebody is the same, letter by letter, with and without the new kind.
-- Drawn and looked at: two women and a man, bald and in twelve hairstyles, two hats, every slider at its ends, seven places, a lizard's head, the plain face, a mouth open in talk.
+- Drawn and looked at: two women and a man, bald and in ten hairstyles, two hats, every slider at its ends, seven places, a lizard's head, the plain face, a mouth open in talk.
 - In the Editor from source: chosen, a slider drawn along (about a tenth of a second for each step on a machine without a graphics card), moved, undone, played in a dance, saved, the page closed, opened again.
 
 ## Not tried
