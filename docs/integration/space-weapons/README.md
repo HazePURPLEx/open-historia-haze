@@ -112,5 +112,8 @@ Not tried: a real graphics card, speed, Reduce motion on the screen, building on
 
 - The Sunderer: real shape, human colours, blue beam; it draws light in, goes dark, fires; the first rocks burst out at once (`burst` in `look/strike.js`); a wave of dust runs round the world. Who stands close when the world bursts isn't blinded (`close` in `fly/blast.js`): the nearer, the less light lies over everything.
 - The Core Thief: built plate by plate in `look/thiefBody.js`; stream, rocks, torn ground in `look/thief.js`. `round` tells it how large the world is, so that the ground is torn open and the stream is hidden behind the edge of the world.
-- Next, one weapon at a time, looks only: Black Seed (with the game's own black hole), Flare Hook, Comet Rain, Falling Legion, Listening Dark; then the gun towers of the Rookery and the Errant Moon, still a scan, with `look/forge.js`.
-- Not tried: a real graphics card's speed, arriving by hyperdrive at a world with a weapon.
+- Black Seed, Flare Hook, Comet Rain, Falling Legion, Long Stone, Listening Dark: built plate by plate (`look/*Body.js`, with `nozzle.js` for engines; the Black Seed holds the game's own hole, `look/heldHole.js`).
+- At the burst the view draws back until the whole world is in it (`drawBack` in `fly/scene.js`), and nothing is written over it meanwhile. It returns at once when he flies, shoots or looks round; with Reduce motion it stays.
+- The Flare Hook and the Listening Dark can stand by a world, so they are seen from a ship. Weapons at one world keep clear of one another (`taken` in `fly/arms.js`).
+- Next, looks only: the gun towers of the Rookery and the Errant Moon, still a scan; then the Mirror Shore and the Long Winter.
+- Not tried: a real graphics card's speed.

@@ -6,6 +6,7 @@ import { METRES, SHIP_METRES } from "../../../runtime/space/shipSizes.js";
 import { createComets } from "../weapons/look/comets.js";
 import { createDark } from "../weapons/look/dark.js";
 import { createFlare } from "../weapons/look/flare.js";
+import { bowAt } from "../weapons/look/flareBody.js";
 import { createLegion } from "../weapons/look/legion.js";
 import { createRookery } from "../weapons/look/rookery.js";
 import { createSatellite, LONG } from "../weapons/look/satellite.js";
@@ -28,8 +29,8 @@ const LOOKS = {
   legion: { make: createLegion, long: 3.1, low: 0.4, room: [BAR([-1.4, 0.16, 0], [1.4, 0.2, 0], 0.4, 0.3)] },
   comets: { make: createComets, long: 2.4, low: 0.8, room: [BAR([0.12, -0.08, 0.35], [-0.24, 0.17, 0.7], 0.5, 0.36), BAR([-0.72, 0.5, -0.5], [-0.9, 0.62, -0.32], 0.26, 0.18), BAR([0.86, 0.6, -0.9], [0.71, 0.7, -0.75], 0.22, 0.15)] },
   stone: { make: createStone, long: 2.6, low: 0.5, room: [BAR([-1.1, 0, 0], [0.1, 0, 0], 0.5, 0.36), BAR([0.1, 0, 0], [1.3, 0, 0], 0.4, 0.16)] },
-  flare: { make: createFlare, long: 2.7, low: 0.8, room: [] },
-  dark: { make: createDark, long: 2.06, low: 1.03, room: [] },
+  flare: { make: createFlare, long: 2.7, low: 0.8, room: Array.from({ length: 6 }, (_, n) => BAR(bowAt(n / 6), bowAt((n + 1) / 6), 0.17)) },
+  dark: { make: createDark, long: 2.06, low: 1.03, room: Array.from({ length: 10 }, (_, n) => BAR([0, 0, -0.24], [Math.cos((n * Math.PI) / 5), Math.sin((n * Math.PI) / 5), 0.06], 0.14, 0.24)) },
   thief: { make: createThief, long: 2.1, low: 0.34, room: [RING(0.86, 0.17), BAR([0, -0.2, 0], [0, 0.45, 0], 0.27, 0.2)] },
   seed: { make: createSeed, long: 2, low: 1, room: [] },
   winter: { make: createShade, room: [] },
@@ -39,14 +40,16 @@ const AT_WORK = new Set(["legion", "stone", "flare"]);
 /** `rows`: [{ id, kind, name, aimed, works }], those at the world; `r`: how large that is; `begin`: { at, ahead }, where he comes to it, and which way he looks then; `sun`: the way to its star. */
 export const createArms = (rows, { r, begin, sun = [1, 0, 0] }) => {
   const group = new THREE.Group(), here = V(...begin.at), high = here.length(), up = here.clone().normalize(), fore = V(...begin.ahead).addScaledVector(up, -V(...begin.ahead).dot(up)).normalize(), side = fore.clone().cross(up).normalize(), eye = V(), off = V(), own = V(), turned = new THREE.Quaternion();
-  const all = rows.filter(({ kind }) => kind in LOOKS).slice(0, MOST).map((row, n) => {
+  const taken = [], all = rows.filter(({ kind }) => kind in LOOKS).slice(0, MOST).map((row, n) => {
     const look = LOOKS[row.kind], work = look.make(row.kind === "winter" ? {} : { metres: SHIP_METRES[row.kind] / look.long, reach: 0 }); work.order(5 + n * 0.1); group.add(work.back);
     if (row.kind === "winter") { const out = V(...sun).normalize(), size = r * VEIL.size; return { ...row, ...look, work, size, out, at: out.clone().multiplyScalar(r * VEIL.high), middle: out.clone().multiplyScalar(r * VEIL.high), facing: new THREE.Quaternion(), shown: 1 }; }
     const size = SHIP_METRES[row.kind] / METRES / look.long, far = row.kind === "sunderer" ? r * bowOver(r) + (look.middle - 1.9) * size : r * bowOver(r) + look.low * size;
     // (So far round the world that he sees the middle of it straight ahead, over the edge of the world: HIGHER, the rise of that.)
     let least = 0, most = 1.5; if (begin.round) least = begin.round; else for (let k = 0; k < 30; k += 1) { const mid = (least + most) / 2; if (far * Math.cos(mid) - high > far * Math.sin(mid) * HIGHER) least = mid; else most = mid; }
     if (row.kind === "thief" && row.works) least = Math.min(least, 0.92 * Math.acos(Math.min(1, r / high))); // (So near that he sees the foot of its stream, this side of the edge.)
-    const round = [0.16, -0.62, 0.86, -1.3][n], out = up.clone().multiplyScalar(Math.cos(least)).addScaledVector(fore, Math.sin(least) * Math.cos(round)).addScaledVector(side, Math.sin(least) * Math.sin(round)).normalize();
+    const way = [0.16, -0.62, 0.86, -1.3][n], stands = (over, round) => up.clone().multiplyScalar(Math.cos(over)).addScaledVector(fore, Math.sin(over) * Math.cos(round)).addScaledVector(side, Math.sin(over) * Math.sin(round)).normalize();
+    // (Over a small moon they would stand into one another: each one after the first goes on round, and further off, until there is room between them.)
+    const half = SHIP_METRES[row.kind] / METRES / 2; let out = stands(least, way); for (let k = 1; k < 30 && n && taken.some((one) => one.middle.distanceTo(out.clone().multiplyScalar(far)) < (one.half + half) * 1.3); k += 1) out = stands(Math.min(2.6, least + 0.05 * k), way + Math.sign(way) * Math.min(0.09 * k, 1.5)); taken.push({ half, middle: out.clone().multiplyScalar(far) });
     // Its broad side to him as he comes; the Long Stone at work with its nose to the ground, and the Listening Dark open to the sky over him.
     const middle = out.clone().multiplyScalar(far), face = here.clone().sub(middle), broad = face.addScaledVector(out, -face.dot(out)).normalize(), facing = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(out.clone().cross(broad), out, broad));
     // (A Sunderer a little from the side, so that he sees its deck, and its bow open.)
