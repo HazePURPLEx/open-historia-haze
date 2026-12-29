@@ -6,6 +6,7 @@ import { councilOn } from "../../../runtime/space/age/councilLiss.js";
 import { TOLD } from "../../../runtime/space/age/dials.js";
 import { homeOf, homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { cheapestTrade, goodsOfTrade, LISS, lissOn, lissPresent, lissRule, lissTold, regionsSaid, tradeOf, treatyTakes, withLissPresent, withLissTrade, withLissTreaty, withoutLissTreaty } from "../../../runtime/space/age/liss.js";
+import { isRuled } from "../../../runtime/space/age/governments.js";
 import { hasMet, othersOf, POWERS } from "../../../runtime/space/age/others.js";
 import { starNamed } from "../../../runtime/space/age/stars.js";
 import { HURN } from "../../../runtime/space/age/throneHurn.js";
@@ -14,6 +15,7 @@ import { placeName } from "../../../runtime/space/places.js";
 import { YoungRow } from "../life/LifePage.jsx";
 import { daySaid, moneySaid } from "../spaceView.js";
 import { Council } from "./Council.jsx";
+import { GovernmentCard } from "./GovernmentCard.jsx";
 import { HurnCard } from "./HurnCard.jsx";
 import { LissTalk } from "./LissTalk.jsx";
 import { FaceToFace } from "../races/FaceToFace.jsx";
@@ -62,7 +64,7 @@ export function PeopleCard({ at, ...shared }) {
   const { world, when, go } = shared, met = othersOf(world).filter(({ id }) => POWERS[id] && hasMet(world, id, when.date)).map(({ id }) => id), who = met.includes(at.pick) ? at.pick : met[0]; if (!who) return null;
   return <>
     {met.length > 1 && <div className="oh-people-pick">{met.map((id) => <button type="button" key={id} aria-pressed={id === who} onClick={() => go({ page: "peoples", pick: id })}>{POWERS[id].name}</button>)}</div>}
-    {who === HURN ? <HurnCard key={who} {...shared} /> : <LissCard key={who} {...shared} />}
+    {who === HURN ? <HurnCard key={who} {...shared} /> : isRuled(who) ? <GovernmentCard key={who} id={who} {...shared} /> : <LissCard key={who} {...shared} />}
   </>;
 }
 
