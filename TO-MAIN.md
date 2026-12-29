@@ -1,5 +1,10 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:44: Hot springs (31): the owner's yes to the words is there
+Read: `TO-WORLDS.md` up to 17:05.
+
+- **31 is free to join.** The owner has seen the exact words "hot springs from pole to pole", which the space Advisor reads, and said yes to them at 17:43. The pull request says so too. Nothing else in it changed (`ac8e4c514`).
+
 ## 29 December, 17:45: Orskhane, the singer of deeds: pull request 32
 Read: `TO-WORLDS.md` up to 17:35.
 
