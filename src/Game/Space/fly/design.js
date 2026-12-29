@@ -71,7 +71,7 @@ const darker = (paint, by) => paint.map((v) => v * by);
 export const paintsOf = ({ main, second }) => { const one = PAINTS[main].paint, two = PAINTS[second].paint; return { grey: { paint: one }, night: { paint: one }, pale: { paint: two }, edge: { paint: two }, rust: { paint: two }, dark2: { paint: darker(one, 0.55) } }; };
 // What it is made from: for createShip, and for a battle, where a great many are drawn at once (battle/designed.js).
 export const designMade = (design) => ({ paints: paintsOf(design), open: openOf(design), make: (the) => {
-  const at = MAKE[design.hull](the, true); FIT[design.gun](the, at); DRIVE[design.engine](the, at, LIGHTS[design.light].tint); return at;
+  const { tint } = LIGHTS[design.light], at = MAKE[design.hull](the, { ...design, tint, paints: { main: PAINTS[design.main].paint, second: PAINTS[design.second].paint } }); if (!at.guns) FIT[design.gun](the, at); if (!at.drive) DRIVE[design.engine](the, at, tint); return at;
 } });
 export const designShip = (design, how = {}) => { const { paints, make } = designMade(design); return createShip(design.hull, { ...how, paints, make }); };
 
@@ -82,7 +82,8 @@ export const craftOfDesign = (design, world) => ({ key: `design-${designKey(desi
 
 // The ships that don't fight, in the same colours: the shapes they have on the map (`ships`: readShips of ships/pictures.js), in these plates.
 const PLATE = ["grey", "steel", "dark", "steel", "pale", "windows", "glass", "windows", "windows", "grey", "pale"];
-export const createWorkShips = ({ ships }) => (kind, design, long) => createShip(kind, { paints: paintsOf(design), make: (the) => {
+/** What one of them is made from, as `designMade` has it. */
+export const workMade = ({ ships }, kind, design, long) => ({ paints: paintsOf(design), make: (the) => {
   const { places, paints, corners, solid, long: whole, middle, flames } = ships[kind], k = long / whole, byPlate = new Map();
   // (There x is ahead and z up; here ahead is -z and up is y.)
   for (let n = 0; n < solid; n += 3) { const name = PLATE[paints[corners[n]]] || "load"; if (!byPlate.has(name)) byPlate.set(name, []); for (let j = 0; j < 3; j += 1) { const p = corners[n + j] * 3; byPlate.get(name).push(-places[p + 1] * k, places[p + 2] * k, -(places[p] - middle) * k); } }
@@ -90,3 +91,4 @@ export const createWorkShips = ({ ships }) => (kind, design, long) => createShip
   for (const [x, y, z, r] of flames) the.engine(-y * k, z * k, -(x - middle) * k - r * k * 1.4, r * k * 1.05, 0.8, LIGHTS[design.light].tint);
   the.muzzle(0, 0, -long / 2); return { long };
 } });
+export const createWorkShips = (told) => (kind, design, long) => createShip(kind, workMade(told, kind, design, long));

@@ -1,25 +1,27 @@
 /*! Open Historia — ships he found, as they come out of their files © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The Orionis and the Raptor aren't made of plates here (ships.js): their shape, their paint with its wear, their glass and whoever sits behind it come out of files in
+// The Orionis, the Raptor and the Kestrel aren't made of plates here (ships.js): their shape, their paint with its wear, their glass and whoever sits behind it come out of files in
 // public/space-age/found-ships, made by scripts/space-age/ship-looks/bake.py. Of each: `<key>.bin`, `<key>-colour.webp`, `<key>-make.webp` (red: what shines, green: how rough, blue: how much of a
 // metal) and `<key>-face.webp` (red and green: which way it faces there, blue: how shut in it is). `foundReady(keys)` fetches them, and whoever has waited for that has the whole ship at once;
 // one made before then fills up as soon as they are there. One that was built anew plate by plate (`built`, scripts/space-age/ship-looks/build.py) is a .bin alone, without a picture to it.
 import * as THREE from "three";
 
-export const FOUND = Object.freeze(["orionis", "raptor"]), BUILT = Object.freeze(["orionis"]);
+export const FOUND = Object.freeze(["orionis", "raptor", "kestrel"]), BUILT = Object.freeze(["orionis", "raptor", "kestrel"]);
+// The hulls a design of his own can wear.
+const DESIGNED = Object.freeze(["kestrel"]);
 const FOLDER = `${import.meta.env?.BASE_URL || "/"}space-age/found-ships/`, had = new Map(), going = new Map();
 
 // { long, engines: [{ at, r, long }], muzzles, glow, parts: { hull, glass, rest } } out of the .bin, each part a shape. `hull` and `glass` lie on the pictures (`uv`); `rest`, and all of one that was built, has its own colour (`tone`) and what it is like (`stuff`: rough, metal, light, and of one that was built how open it lies there; `lamp`: how much of its own lamps falls on it).
 export const readFound = (buffer) => {
   const view = new DataView(buffer), head = view.getUint32(0, true), told = JSON.parse(new TextDecoder().decode(new Uint8Array(buffer, 4, head))), start = 4 + head, parts = {};
   for (const [name, one] of Object.entries(told.parts)) {
-    const at = start + one.at, places = new Float32Array(one.points * 3), normals = new Float32Array(one.points * 3), shape = new THREE.BufferGeometry(), pictured = name !== "rest" && !told.built, much = told.built ? 4 : 3, uv = pictured && new Float32Array(one.points * 2), tone = !pictured && new Float32Array(one.points * 3), stuff = !pictured && new Float32Array(one.points * much), lamp = told.built && new Float32Array(one.points);
+    const at = start + one.at, places = new Float32Array(one.points * 3), normals = new Float32Array(one.points * 3), shape = new THREE.BufferGeometry(), pictured = name !== "rest" && !told.built, much = told.built ? 4 : 3, uv = pictured && new Float32Array(one.points * 2), tone = !pictured && new Float32Array(one.points * 3), stuff = !pictured && new Float32Array(one.points * much), lamp = told.built && new Float32Array(one.points), whose = told.built && new Uint8Array(one.points);
     for (let n = 0, from = at; n < one.points; n += 1, from += 18) {
       for (let k = 0; k < 3; k += 1) { places[n * 3 + k] = (view.getInt16(from + k * 2, true) / 32767) * told.big; normals[n * 3 + k] = view.getInt8(from + 6 + k) / 127; if (!pictured) { tone[n * 3 + k] = (view.getUint8(from + 10 + k) / 255) ** 2.2; stuff[n * much + k] = view.getUint8(from + 13 + k) / 255; } }
-      if (told.built) { stuff[n * 4 + 3] = view.getUint8(from + 16) / 255; lamp[n] = view.getUint8(from + 17) / 255; }
+      if (told.built) { stuff[n * 4 + 3] = view.getUint8(from + 16) / 255; lamp[n] = view.getUint8(from + 17) / 255; whose[n] = view.getUint8(from + 9); }
       if (pictured) { uv[n * 2] = view.getUint16(from + 10, true) / 65535; uv[n * 2 + 1] = 1 - view.getUint16(from + 12, true) / 65535; }
     }
     shape.setAttribute("position", new THREE.BufferAttribute(places, 3)); shape.setAttribute("normal", new THREE.BufferAttribute(normals, 3)); if (pictured) shape.setAttribute("uv", new THREE.BufferAttribute(uv, 2)); else { shape.setAttribute("tone", new THREE.BufferAttribute(tone, 3)); shape.setAttribute("stuff", new THREE.BufferAttribute(stuff, much)); } if (lamp) shape.setAttribute("lamp", new THREE.BufferAttribute(lamp, 1));
-    const corners = at + one.points * 18; shape.setIndex(new THREE.BufferAttribute(new Uint32Array(buffer.slice(corners, corners + one.corners * 4)), 1)); parts[name] = shape;
+    const corners = at + one.points * 18; shape.setIndex(new THREE.BufferAttribute(new Uint32Array(buffer.slice(corners, corners + one.corners * 4)), 1)); if (whose) shape.userData.whose = whose; parts[name] = shape;
   }
   return { ...told, parts };
 };
@@ -27,7 +29,8 @@ export const readFound = (buffer) => {
 const fetched = async (name) => { const answer = await fetch(`${FOLDER}${name}`); if (!answer.ok) throw new Error(`${name}: ${answer.status}`); return answer; };
 const picture = async (name) => createImageBitmap(await (await fetched(name)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
 const fetchOne = (key) => { if (!going.has(key)) going.set(key, Promise.all([fetched(`${key}.bin`).then((one) => one.arrayBuffer()), ...(BUILT.includes(key) ? [] : ["colour", "make", "face"].map((name) => picture(`${key}-${name}.webp`)))]).then(([buffer, colour, make, face]) => { const one = { ...readFound(buffer), pictures: { colour, make, face } }; had.set(key, one); return one; }).catch((error) => { going.delete(key); throw error; })); return going.get(key); };
-export const foundReady = async (keys) => { await Promise.all(keys.filter((key) => FOUND.includes(key)).map(fetchOne)); };
+/** `keys`: of ships, or of a design of his own ("design", or a key that begins so), which brings every hull it could have. */
+export const foundReady = async (keys) => { await Promise.all([...new Set(keys.flatMap((key) => (String(key).startsWith("design") ? DESIGNED : FOUND.includes(key) ? [key] : [])))].map(fetchOne)); };
 
 // Which way it faces, by its picture: that is a turn of the face it lies on, found from how the picture runs over the screen. (`w`: where a point is in the world, from the ship's middle: near enough to 0 to be sharp.)
 const FACING = `vec3 facing(vec2 at, vec3 way) { vec2 s = at * 2. - 1.; vec3 a = dFdx(w_), b = dFdy(w_); vec2 u = dFdx(uv_), v = dFdy(uv_); vec3 x = cross(b, way), y = cross(way, a), t = x * u.x + y * v.x, d = x * u.y + y * v.y; float big = max(dot(t, t), dot(d, d)); if (big < 1e-20) return way; big = inversesqrt(big); return normalize(t * big * s.x - d * big * s.y + way * sqrt(max(.04, 1. - dot(s, s)))); }`;
@@ -50,6 +53,21 @@ export const PLATED = `float open_ = stuff_.w, metal_ = stuff_.y, size_ = length
 const PANE = `c = tone_; shade_ = shade; float metal_ = .2, thin_ = pow(1. - max(0., dot(f, v)), 4.), line_ = 0.; rough = .1; own += around(reflect(-v, f), .08) * (.10 + .9 * thin_);`;
 const GLASS = `vec3 c_ = texture2D(colour, uv_).rgb; float line_ = smoothstep(.1, .3, min(c_.r, c_.g)) * .9, thin_ = pow(1. - max(0., dot(f, v)), 4.); c = c_ * line_; rough = mix(.1, .4, line_); float metal_ = .2; own += below * (.12 + .9 * thin_) * smoothstep(-.6, .7, dot(reflect(-v, f), earth)) * (.25 + .75 * day_());`;
 
+/** One that is here already, or nothing. */
+export const foundNow = (key) => had.get(key);
+// Of one that was built: whose each corner is (`whose`: 1 his first colour, 2 his second, and 4 more of its guns, 8 more of its engines). `paints`: { main, second } of a design of his own, which keeps the light and shade its plates have among each other; `guns`, `drive`: whether it has those it was built with.
+const bright = (list, n) => 0.21 * list[n * 3] + 0.72 * list[n * 3 + 1] + 0.07 * list[n * 3 + 2];
+export const foundShape = (one, name, { paints = null, guns = true, drive = true } = {}) => {
+  const shape = one.parts[name].clone(), { whose } = one.parts[name].userData; if (!whose) return shape;
+  if (!guns || !drive) { const from = shape.index.array, kept = []; for (let n = 0; n < from.length; n += 3) { const piece = whose[from[n]] >> 2; if ((piece !== 1 || guns) && (piece !== 2 || drive)) kept.push(from[n], from[n + 1], from[n + 2]); } shape.setIndex(new THREE.BufferAttribute(new Uint32Array(kept), 1)); }
+  if (paints) {
+    const tone = shape.attributes.tone.array, sums = [0, 0, 0], many = [0, 0, 0]; for (let n = 0; n < whose.length; n += 1) { sums[whose[n] & 3] += bright(tone, n); many[whose[n] & 3] += 1; }
+    // (The thin orange lines are a darker shade of his second colour.)
+    for (let n = 0; n < whose.length; n += 1) { const role = whose[n] & 3; if (!role) continue; const line = role === 2 && tone[n * 3] > tone[n * 3 + 2], much = role === 1 ? Math.min(1.3, Math.max(0.6, bright(tone, n) / (sums[1] / many[1]))) : line ? 0.45 : 1; (role === 1 ? paints.main : paints.second).forEach((v, k) => { tone[n * 3 + k] = v * much; }); }
+  }
+  return shape;
+};
+
 const texture = (image, own, look = THREE.NoColorSpace) => { const one = new THREE.Texture(image); one.flipY = false; one.colorSpace = look; one.generateMipmaps = true; one.minFilter = THREE.LinearMipmapLinearFilter; one.anisotropy = 8; one.wrapS = one.wrapT = THREE.RepeatWrapping; one.needsUpdate = true; own.push(one); return one; };
 // Standing on the ground it is in the light of the place (land/ship.js), in three's own material, which keeps what shines and how shut in it is elsewhere than we do.
 const standing = (name, maps, glow) => {
@@ -59,17 +77,18 @@ const standing = (name, maps, glow) => {
   return m;
 };
 
+// (Its dark works are of metal, which shows only what is round it, and down here nothing says what that is: so most of it takes the light of the sky and of the ground as paint does, or its belly would be black.)
 const standingBuilt = (name) => {
   if (name === "glass") return standing(name); const m = new THREE.MeshStandardMaterial({ roughness: 1, metalness: 1 });
   m.onBeforeCompile = (made) => {
     made.vertexShader = made.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tone; attribute vec4 stuff; varying vec3 tone_; varying vec4 stuff_;").replace("#include <begin_vertex>", "#include <begin_vertex>\ntone_ = tone; stuff_ = stuff;");
-    made.fragmentShader = made.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 tone_; varying vec4 stuff_;").replace("#include <color_fragment>", "diffuseColor.rgb = tone_ * mix(.4, 1., stuff_.w);").replace("#include <roughnessmap_fragment>", "float roughnessFactor = max(.2, stuff_.x);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = stuff_.y * .8;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += tone_ * tone_ * stuff_.z * 1.8;");
+    made.fragmentShader = made.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec3 tone_; varying vec4 stuff_;").replace("#include <color_fragment>", "diffuseColor.rgb = (tone_ * (1. + stuff_.y) + .07 * stuff_.y) * mix(.4, 1., stuff_.w);").replace("#include <roughnessmap_fragment>", "float roughnessFactor = max(.2, stuff_.x);").replace("#include <metalnessmap_fragment>", "float metalnessFactor = stuff_.y * .25;").replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += tone_ * tone_ * stuff_.z * 1.8;");
   };
   return m;
 };
 
 // Puts one into a ship that is being made. `plate`: ships.js's way to make a material (`base`: what a point is made of); `into(shape, material, { solid })`: puts a part in, one that throws a shadow or not. `halo(rows)`: the light that hangs about its lamps. Gives `dispose`.
-export const putFound = (key, { plate, into, halo }) => {
+export const putFound = (key, { plate, into, halo, ...how }) => {
   const own = []; let gone = false;
   const fill = (one) => {
     if (gone) return; const maps = one.built ? null : { colour: texture(one.pictures.colour, own, THREE.SRGBColorSpace), make: texture(one.pictures.make, own), face: texture(one.pictures.face, own) }, uniforms = maps && { colour: { value: maps.colour }, make: { value: maps.make }, face: { value: maps.face }, glow_: { value: one.glow * 0.45 } };
@@ -79,7 +98,7 @@ export const putFound = (key, { plate, into, halo }) => {
       m.fragmentShader = m.fragmentShader.replaceAll("how.y", "metal_").replace("void main() {", `varying vec3 w_; ${pictured ? `varying vec2 uv_; uniform sampler2D colour, make, face; uniform float glow_; ${FACING}` : `varying vec3 tone_; varying ${stuff} stuff_; ${one.built ? `varying float lamp_; float shade_ = 1.; uniform vec2 soot; ${AROUND}` : ""}`} void main() {`);
       // (One looks through its glass: more where it shines, and not at all through its frame.)
       if (name === "glass") { m.transparent = true; m.depthWrite = false; m.fragmentShader = m.fragmentShader.replace("gl_FragColor = vec4(seenAs(light) * much * whole, much * whole);", "vec3 seen_ = seenAs(light); gl_FragColor = vec4(seen_, max(max(line_, .34 + .5 * thin_), max(seen_.r, max(seen_.g, seen_.b))));"); }
-      const mesh = into(one.parts[name].clone(), m, { solid: name !== "glass" }); mesh.userData.stands = () => (one.built ? standingBuilt(name) : standing(name, maps, one.glow * 0.08)); if (name === "glass") mesh.renderOrder = 4;
+      const mesh = into(foundShape(one, name, how), m, { solid: name !== "glass" }); mesh.userData.stands = () => (one.built ? standingBuilt(name) : standing(name, maps, one.glow * 0.08)); if (name === "glass") mesh.renderOrder = 4;
     }
     if (one.lamps?.length) halo(one.lamps);
   };

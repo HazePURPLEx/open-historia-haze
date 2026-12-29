@@ -7,7 +7,7 @@ import { colonyBy, plotsOf, priceOfDistrict, roomOf } from "./colony.js";
 import { barsAfter, barsOf, BAR_TECHS, canGreen, daysUntil, giftsAt, greenOn, lacksOf, paceOf, stageOfWorld, START, withSeaName, WORLD_STAGES } from "./green.js";
 import { GREEN_DIALS } from "./dials.js";
 import { barsAt } from "./lines.js";
-import { fuelShare, withOrder } from "./fleets.js";
+import { burnersOf, fuelShare, withOrder } from "./fleets.js";
 import { ageOf } from "./record.js";
 
 const HIM = "Zed Smith", DAY = "2040-01-01", json = (value) => JSON.parse(JSON.stringify(value));
@@ -98,4 +98,15 @@ test("each bar takes its line, and waits without it: power on that world, the re
 
 test("a world put into a better orbit warms ten times quicker, for no metal", () => {
   const now = greenOn(world({ techs: [...BAR_TECHS, "Moved Worlds"] }), "mars", DAY), was = greenOn(world(), "mars", DAY); assert.ok(Math.abs(now.pace[1] / was.pace[1] - GREEN_DIALS.moved) < 0.01); assert.equal(now.takes[1], 0); assert.equal(now.shares[1], 1);
+});
+test("once all four bars are full the Builders have done their work: he is told once, they burn no more fuel and wait, and no other is sent", () => {
+  const start = world({ bars: [100, 100, 99.99, 100] }), end = addGameDays(DAY, 400), once = run(start, DAY, end, 5000), days = run(start, DAY, end, 1), rows = once.told.filter(({ what }) => what === "finished");
+  assert.deepEqual(rows.map(({ says }) => says), ["Mars is finished: First Fleet waits there for your next order"]); assert.deepEqual(days.world.hisSpace, once.world.hisSpace);
+  const [fleet] = ageOf(once.world).fleets; assert.equal(fleet.order, undefined); assert.equal(fleet.at, "mars"); assert.ok(burnersOf(start).length === 1 && !burnersOf(once.world).length);
+  // One that was finished before is told of the day after, and never again.
+  const late = run(world({ bars: [100, 100, 100, 100] }), DAY, end, 5000); assert.deepEqual(late.told.filter(({ what }) => what === "finished").map(({ on }) => on), [addGameDays(DAY, 1)]);
+  assert.match(withOrder(late.world, HIM, "fleet-1", { do: "green", to: "mars" }, { date: end }).problem, /Mars is finished/);
+  // One that is still on its way there goes on to it, and waits there.
+  const far = world({ bars: [100, 100, 100, 100] }); far.hisSpace.age.fleets.push({ id: "fleet-2", name: "Second Fleet", ships: { builder: 1 }, at: "earth", order: { do: "green", to: "mars" }, leg: { from: "earth", to: "mars", left: "2039-12-01", due: "2040-03-01", engine: "fusion" } });
+  const both = run(far, DAY, end, 5000); assert.ok(both.told.some(({ says }) => says === "Mars is finished: First Fleet and Second Fleet wait there for your next order")); assert.equal(ageOf(both.world).fleets[1].at, "mars");
 });

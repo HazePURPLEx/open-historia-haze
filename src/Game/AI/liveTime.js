@@ -21,7 +21,7 @@ import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js"
 import { globalRules, globalRulesIn } from "../../runtime/rules/locks.js";
 import { subscribeRuntime } from "../../runtime/runtimeStore.js";
 import { landSent } from "../../runtime/warLand.js";
-import { DAY_MS, heldNow, partOfDay, stillAgain, takeWay, tellLive, tellNews, tellPart } from "../Live/liveClock.js";
+import { DAY_MS, heldNow, partGone, runOver, stillAgain, takeWay, tellLive, tellNews, tellPart } from "../Live/liveClock.js";
 import { activeCampaignId, calendarBeats, warLandOf } from "./gameplay.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { isSimulationBusy } from "./simulationStatus.js";
@@ -85,12 +85,12 @@ const settle = async (me, day) => {
 };
 // The date going through a stretch, day by day; what happened is told on its day. False once he has paused.
 const through = async (me, stretch) => {
-  let last = performance.now(), part = partOfDay();
+  let last = performance.now(), part = partGone();
   tellPart(part);
   while (me.day < stretch.to && !me.off) {
     const says = waiting();
     if (says) { tellPart(part); await hold(me, says); last = performance.now(); tellPart(part); continue; }
-    if (heldNow()) { part = partOfDay(); while (heldNow() && !me.off) await sleep(LOOKS_MS); last = performance.now(); tellPart(part); continue; }
+    if (heldNow()) { part = partGone(); while (heldNow() && !me.off) await sleep(LOOKS_MS); last = performance.now(); tellPart(part); continue; }
     if (me.stale) { await settle(me, me.day); return "again"; }
     const ms = DAY_MS[me.speed];
     await sleep(me.speed === "way" ? 30 : Math.max(8, Math.min(LOOKS_MS, (1 - part) * ms)));
@@ -98,7 +98,7 @@ const through = async (me, stretch) => {
     const now = performance.now();
     part += (now - last) / ms + takeWay(); last = now;
     const passed = Math.min(diffGameDays(me.day, stretch.to), Math.floor(part));
-    part = passed ? Math.min(0.999, part - passed) % 1 : part;
+    part = runOver(part, passed, me.speed);
     tellPart(part);
     if (!passed) continue;
     const from = me.day;
@@ -139,7 +139,7 @@ export const runLive = async (speed, { until = "", sets = null } = {}) => {
   if (run?.off) await run.done;
   // (Days up to one that is named are run by themselves: whatever else goes, or was just about to, stops first, or they would go by without an end.)
   while (run && until) { run.off = true; await run.done; }
-  if (run) { tellPart(partOfDay()); run.speed = speed; tellLive({ speed }); return; }
+  if (run) { tellPart(partGone()); run.speed = speed; tellLive({ speed }); return; }
   const me = run = { speed, until, sets, keeps: null, off: false, campaignId: activeCampaignId(), chain: null, day: "", saved: "", point: "", wrote: false, wroteAt: Date.now(), any: false, stale: false, writing: "", why: "" };
   tellLive({ speed, day: "", why: "", waits: "", news: [] });
   let stopHearing = () => {};
@@ -176,3 +176,5 @@ export const runLive = async (speed, { until = "", sets = null } = {}) => {
 };
 // Answers once the days on the screen are written down.
 export const pauseLive = async () => { if (!run) return; run.off = true; await run.done; };
+// The day it goes up to, where it was told one.
+export const liveGoesTill = () => run?.until || "";

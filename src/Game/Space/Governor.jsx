@@ -4,8 +4,9 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { diffGameDays } from "../../runtime/gameDates.js";
 import { GOVERNOR_DIALS as DIALS } from "../../runtime/space/age/dials.js";
+import { fleetNamed } from "../../runtime/space/age/fleets.js";
 import { GOALS, governorAt, holderOfPost, MODES, overIt, postOf, quietSince, rankOf, ruleAt, skillsOf } from "../../runtime/space/age/governed.js";
-import { feelsForgotten, hasPost, postName, presentFor, whoCanGovern, withGovernor, withPresent, withRule } from "../../runtime/space/age/governors.js";
+import { feelsForgotten, hasPost, heldUp, postName, presentFor, whoCanGovern, withGovernor, withPresent, withRule } from "../../runtime/space/age/governors.js";
 import { didAt, didLines, lookOf } from "../../runtime/space/age/did.js";
 import { nameBy } from "../../runtime/space/age/named.js";
 import { lastLook, looked } from "./looks.js";
@@ -21,6 +22,8 @@ const up = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 // Where a switch, a goal or a limit comes from, where it isn't set here.
 const fromSaid = (world, key) => `As ${postName(world, key)}`;
 
+/** What somebody who could govern a place does for him now and would leave for it, or "". */
+export const doesNow = (world, { at, leads }) => (at ? `Governs ${postName(world, at)} now, and leaves it empty` : leads ? `Leads ${fleetNamed(world, leads)?.name} now, and leaves it` : "");
 const seenFrom = (world, post, date) => { const now = didAt(world, post) ? lookOf(world, post, date) : null; return { now, told: now && didLines(world, post, date, lastLook(post, now)) }; };
 /** What whoever governs a place did for him there, and what is better: since he last looked at it, or since they began. The same for a world, a star and a region. */
 export function Did({ world, post, date, waits = false }) {
@@ -36,7 +39,7 @@ export function Did({ world, post, date, waits = false }) {
 
 /** `go`: opens the page of somebody people talk about (people/People.jsx). `onUp(key)`: goes to the card of the post over this one. `write`: how a change is made, where it isn't `said.write` (ColonyCard.jsx). */
 export function Governor({ world, player, post, when, said, write = said.write, onUp = null, go = null }) {
-  const { date } = when, [open, setOpen] = useState(false), [all, setAll] = useState(false), can = useMemo(() => hasPost(world, post, date), [world, post, date]), people = useMemo(() => (open && can ? whoCanGovern(world, post, date) : []), [open, can, world, post, date]);
+  const { date } = when, [open, setOpen] = useState(false), [all, setAll] = useState(false), can = useMemo(() => hasPost(world, post, date), [world, post, date]), people = useMemo(() => (open && can ? whoCanGovern(world, post, date) : []), [open, can, world, post, date]), held = useMemo(() => (can ? heldUp(world, player, post, date) : ""), [can, world, player, post, date]);
   if (!can) return null;
   const rank = rankOf(post), own = holderOfPost(world, post), named = nameBy(world, own?.run), mine = postOf(world, post), over = overIt(post), above = [over, over && overIt(over)].filter(Boolean).map((key) => holderOfPost(world, key)).find(Boolean), act = (change, done) => void write(change, done), name = postName(world, post);
   const by = own || above, rule = rank === "world" ? ruleAt(world, post) : aboveRule(world, post, Boolean(by)), sets = (part, value) => act((was) => withRule(was, post, { [part]: value }, when)), present = presentFor(world, post, date), forgotten = feelsForgotten(world, post, date), served = own && !own.ai ? diffGameDays(own.since, date) : 0;
@@ -58,9 +61,10 @@ export function Governor({ world, player, post, when, said, write = said.write, 
       </>}
     </> : above ? <p>{above.ai ? "An AI" : <span data-no-translate="">{above.name}</span>}{`, who governs ${postName(world, above.key)}, looks after it as well.`}</p> : <p>{rank === "world" ? "Nobody yet, so nothing is done here unless you do it." : "Nobody yet. Each of its worlds goes by whoever governs it."}</p>}
     <Did world={world} post={post} date={date} waits={Boolean(by) && rule.mode !== "hand"} />
+    {held && <p>{held}</p>}
     <button type="button" className={own ? "oh-win-quiet" : "oh-space-go"} data-quiet={own ? undefined : ""} aria-expanded={open} onClick={() => setOpen(!open)}>{own ? "Choose somebody else" : "Choose a governor"}</button>
     {open && <div className="oh-colony-list">
-      {shown.filter(({ id }) => id !== own?.run).map((one) => <button type="button" className="oh-win-row" key={one.id} disabled={said.busy} onClick={() => pick(one.id)}><span>{one.from === "robots" ? "An AI" : <b data-no-translate="">{one.name}</b>}<i>{one.from === "robots" ? "Steady, but takes more power" : one.from === "post" ? `Governs ${postName(world, one.at)} now, and leaves it empty` : one.from === "local" ? "Lives there" : one.at ? `Governs ${postName(world, one.at)} now` : "Somebody you know"}</i></span><em>{one.good ? `Good at ${skillsOf().find(({ key }) => key === one.good)?.name.toLowerCase()}` : ""}{one.keen ? ", wants to rise" : ""}</em></button>)}
+      {shown.filter(({ id }) => id !== own?.run).map((one) => <button type="button" className="oh-win-row" key={one.id} disabled={said.busy} onClick={() => pick(one.id)}><span>{one.from === "robots" ? "An AI" : <b data-no-translate="">{one.name}</b>}<i>{one.from === "robots" ? "Steady, but takes more power" : one.from === "local" ? "Lives there" : doesNow(world, one) || "Somebody you know"}</i></span><em>{one.good ? `Good at ${skillsOf().find(({ key }) => key === one.good)?.name.toLowerCase()}` : ""}{one.keen ? ", wants to rise" : ""}</em></button>)}
       {!all && shown.length < people.length && <button type="button" className="oh-win-quiet" onClick={() => setAll(true)}>{`Show ${people.length - shown.length} more`}</button>}
       {own && <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => pick("")}>Nobody</button>}
       {rank !== "world" && !people.some(({ from }) => from === "post") && <p className="oh-space-under">Whoever has governed a world of it for a year can be promoted to it.</p>}

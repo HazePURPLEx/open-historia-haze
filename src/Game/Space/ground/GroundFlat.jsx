@@ -4,6 +4,7 @@
 import "./ground.css";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { cornersOf, middleOf, plotNear } from "../../../runtime/space/age/plots.js";
+import { GLASS } from "../../../runtime/space/age/glassWorld.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { districtOf } from "../../../runtime/space/age/districts.js";
 import { DOMED } from "./kinds.js";
@@ -15,7 +16,7 @@ import { landOf } from "./soils.js";
 
 const MANY = 256, kept = new Map();
 // (The land of a colony changes only where a city makes room for itself, so it is worked out once: about a tenth of a second, a little at a time.)
-const laidOut = (seed, place, shore, near, rings) => { const key = `${shore || (place === NOVA ? NOVA : "")}:${seed}:${near}:${rings}`; if (!kept.has(key)) { if (kept.size > 5) kept.delete(kept.keys().next().value); kept.set(key, (async () => { const work = landNet(MANY, seed, landOf(place, shore, near, rings)); let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return { net: now.value, spots: treeSpots(now.value, seed, 9.7).sort((a, b) => a.luck - b.luck) }; if (performance.now() - last > 12) { await new Promise((done) => setTimeout(done)); last = performance.now(); } } })()); } return kept.get(key); };
+const laidOut = (seed, place, shore, near, rings) => { const key = `${shore || (place === NOVA || place === GLASS ? place : "")}:${seed}:${near}:${rings}`; if (!kept.has(key)) { if (kept.size > 5) kept.delete(kept.keys().next().value); kept.set(key, (async () => { const work = landNet(MANY, seed, landOf(place, shore, near, rings)); let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return { net: now.value, spots: treeSpots(now.value, seed, 9.7).sort((a, b) => a.luck - b.luck) }; if (performance.now() - last > 12) { await new Promise((done) => setTimeout(done)); last = performance.now(); } } })()); } return kept.get(key); };
 const spot = (at) => { const mid = middleOf(at, SIZE); return { x: mid.x + MIDDLE.x, y: mid.y + MIDDLE.y }; };
 const HEX = (size) => cornersOf(SIZE * size).map((one) => `${one.x.toFixed(3)},${one.y.toFixed(3)}`).join(" "), WHOLE = HEX(0.97), LINE = HEX(0.94);
 

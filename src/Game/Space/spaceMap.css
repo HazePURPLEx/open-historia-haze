@@ -29,8 +29,9 @@
 /* (The flag of whoever has a base there.) */
 .oh-zoom-names u.others { background: #7f8d99; border: 1.5px solid #f4f1ea; border-radius: 3px; height: 14px; left: -12px; top: -9px; width: 21px; }
 /* (His own ship, and out here the way back into it.) */
-.oh-zoom-names u.ship { background: none; border: 0; height: 26px; left: -13px; top: -13px; width: 26px; }
-.oh-zoom-names u.ship::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 15 11 22 17 14.5 16.5 12 21 9.5 16.5 2 17 9 11Z' fill='%23f0cd8b' stroke='%2314181d' stroke-width='1.2'/%3E%3C/svg%3E") center / contain no-repeat; content: ""; inset: 0; position: absolute; }
+.oh-zoom-names u.ship { background: none; border: 0; height: 32px; left: -16px; top: -16px; width: 32px; }
+.oh-zoom-names u.ship.picked { box-shadow: 0 0 0 2px #d6a54b; }
+.oh-zoom-names u.ship::before { background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 2 15 11 22 17 14.5 16.5 12 21 9.5 16.5 2 17 9 11Z' fill='%23f0cd8b' stroke='%2314181d' stroke-width='1.2'/%3E%3C/svg%3E") center / contain no-repeat; content: ""; inset: 0; position: absolute; transform: rotate(var(--way, 0deg)); }
 .oh-zoom-names u[data-on] { box-shadow: 0 0 0 4px rgba(214, 165, 75, .55); }
 .oh-zoom-names em { align-items: flex-end; display: flex; gap: 2px; height: 15px; justify-content: center; margin-top: 1px; }
 .oh-zoom-names b { background: currentColor; border-radius: 1px; box-shadow: 0 0 0 1px rgba(0, 0, 0, .56); width: 5px; }
@@ -80,7 +81,8 @@
 .oh-space-map .oh-space-over > * { bottom: calc(5rem + env(safe-area-inset-bottom, 0px)); overflow: auto; padding-bottom: .5rem; padding-top: .6rem; right: calc(31.25rem + var(--oh-right-drawer-safe-offset, 0px) + env(safe-area-inset-right, 0px)); top: 4.3rem; }
 .oh-space-map > [hidden] { display: none; }
 /* (With the events open beside them there is too little room for all of it: then it is moved along, and stays big enough to read.) */
-.oh-space-over > .oh-tree { grid-template-columns: 4.6rem minmax(44rem, 1fr); }
+/* (So wide that the longest word of the tree, "Laboratories", is whole in its box.) */
+.oh-space-over > .oh-tree { grid-template-columns: 4.6rem minmax(62rem, 1fr); }
 .oh-space-over > .oh-lands { grid-template-columns: repeat(6, minmax(8.2rem, 1fr)); }
 @media (prefers-reduced-motion: reduce) { .oh-space-box { transition: none; } }
 /* (Between his ship in the harbour and the station inside: stations/StationWalk.jsx.) */

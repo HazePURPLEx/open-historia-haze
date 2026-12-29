@@ -18,13 +18,13 @@ import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { groundName, placeName, placeSaid } from "../places.js";
 import { pay } from "../program.js";
 import { flying } from "./aloft.js";
-import { chooses, colonyBy, leftOf, mostFor, priceOfDistrict, withColony, withCostSpent } from "./colony.js";
+import { chooses, colonyBy, leftOf, mostFor, priceOfDistrict, withColony, withCostSpent, withDistrict } from "./colony.js";
 import { FACTION_DIALS, GOVERNOR_DIALS as DIALS } from "./dials.js";
 import { withDid } from "./did.js";
 import { districtOf } from "./districts.js";
 import { coverAt, daysBetween, flowsAt, routesOf, starAt, storeAt, withRoute } from "./economy.js";
 import { farPiratesOn } from "./farPirates.js";
-import { fleetNamed, fleetsOf, priceOfShips, withOrder, withShips } from "./fleets.js";
+import { fleetNamed, fleetsOf, leavesFor, priceOfShips, withOrder, withShips } from "./fleets.js";
 import { regionName } from "./galaxy.js";
 import { giftsOfPerson, governorAt, holderOfPost, MODES, GOALS, overIt, postOf, postsOf, quietSince, rankOf, ruleAt, sectorPost, starPost, wantsNothing, withFreed, withPost, withPosts } from "./governed.js";
 import { BAR_TECHS, canGreen, worldTech } from "./green.js";
@@ -34,7 +34,7 @@ import { landSaid } from "./lands.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { LINES } from "./lines.js";
 import { localsAt } from "./locals.js";
-import { nameBy } from "./named.js";
+import { jobOf, nameBy } from "./named.js";
 import { canRun, personOf, whoCanRun } from "./people.js";
 import { couldTake } from "./bands.js";
 import { piratesOn } from "./pirates.js";
@@ -68,12 +68,12 @@ export const postName = (world, key) => { const rank = rankOf(key), star = key.s
 // --- Who can be asked -----------------------------------------------------------------------------------------------------------------------------------------------
 const PEOPLE_FOR_LOCALS = 100;
 const localsOf = (world, place, date) => (coloniesOf(world, date).reduce((sum, one) => sum + (one.place === place ? one.people : 0), 0) >= PEOPLE_FOR_LOCALS ? localsAt(place, date) : []);
-/** Everybody who could hold a post on a day, those who could be promoted to it first: [{ id, name, good, keen, from, at }], `from` "post" (they govern `at` now), "known" (his circle), "local" or "robots". */
+/** Everybody who could hold a post on a day, those who could be promoted to it first: [{ id, name, good, keen, from, at, leads }], `from` "post" (they govern `at` now), "known" (his circle), "local" or "robots". `leads`: the fleet they lead now and would leave (one of his admirals does one thing at a time). */
 export const whoCanGovern = (world, key, date) => {
   const rank = rankOf(key), posts = postsOf(world).filter((one) => one.run && one.run !== "robots"), at = new Map(posts.map((one) => [one.run, one.key])), ups = [];
   // (Promoted from a world to its star, and from either to their region, once they have governed for a year.)
   if (rank !== "world") for (const one of posts) if (one.key !== key && (overIt(one.key) === key || overIt(overIt(one.key)) === key) && diffGameDays(one.since, date) >= DIALS.served) { const { name, good, keen } = holderOfPost(world, one.key); ups.push({ id: one.run, name, good, keen, from: "post", at: one.key }); }
-  const known = whoCanRun(world, date).filter(({ id }) => !ups.some((one) => one.id === id)).map(({ id, name }) => ({ id, name, ...giftsOfPerson(world, id), from: "known", at: at.get(id) || "" }));
+  const known = whoCanRun(world, date).filter(({ id }) => !ups.some((one) => one.id === id)).map(({ id, name }) => ({ id, name, ...giftsOfPerson(world, id), from: "known", at: at.get(id) || "", ...(nameBy(world, id) && jobOf(world, id).fleet ? { leads: jobOf(world, id).fleet } : {}) }));
   const locals = rank === "world" ? localsOf(world, key, date).filter(({ id }) => !at.has(id) && !nameBy(world, id)).map(({ id, who }) => ({ id, name: who.name, good: who.good, keen: Boolean(who.keen), from: "local", at: "" })) : [];
   return [...ups, ...known, ...locals, { id: "robots", name: "", good: "", keen: false, from: "robots", at: "" }];
 };
@@ -169,20 +169,37 @@ const WISHES = Object.freeze({
       const holds = holdsOf(world, player), had = new Set();
       return coloniesOf(world, date).filter((one) => !leftWith(world, one.id)).flatMap((one) => {
         const rule = ruleAt(world, one.place), by = rule.mode === "help" && !had.has(one.place) && governorAt(world, one.place), next = by && chooses(world, one, date), cost = next ? priceOfDistrict(world, one, next.what, date) : 0;
-        if (!cost || cost <= mostFor(rule, holds) || cost > (holds * DIALS.big) / 100) return [];
-        had.add(one.place); return [{ about: one.place, cost, says: `${sayer(by)} wants to build ${districtOf(next.what).name} in ${one.name}, for ${money(cost)}`, more: `It is more than they spend without asking. Say yes, and anything up to ${money(cost * 1.5)} on ${placeSaid(one.place)} is theirs to decide.` }];
+        // (What he hasn't the money for, or what the limit he set never lets them pay, isn't asked: their card says so, `heldUp`.)
+        if (!cost || cost <= mostFor(rule, holds) || cost > holds || cost > (rule.spend ?? Infinity)) return [];
+        const large = cost > (holds * DIALS.big) / 100; had.add(one.place); return [{ about: one.place, cost, ...(large ? { large: 1, colony: one.id } : {}), says: `${sayer(by)} wants to build ${districtOf(next.what).name} in ${one.name}, for ${money(cost)}`, more: large ? "It is a large part of your money, so they ask you each time. Say yes, and they begin it now." : `It is more than they spend without asking. Say yes, and anything up to ${money(cost * 1.5)} on ${placeSaid(one.place)} is theirs to decide.` }];
       });
     },
-    yes: (world, player, { about, cost }, when) => ({ world: withPost(world, about, ({ may = 0 }) => ({ may: Math.max(may, Math.round(cost * 1.5)) }), when.date) }),
+    // (A large one is begun at once, and only that one: `may` never lets them spend so much of his money by themselves.)
+    yes: (world, player, { about, cost, large, colony }, when) => {
+      if (!large) return { world: withPost(world, about, ({ may = 0 }) => ({ may: Math.max(may, Math.round(cost * 1.5)) }), when.date) };
+      const one = colonyBy(world, colony), next = one && chooses(world, one, when.date); if (!next) return { world, problem: "That is no longer needed." };
+      const done = withDistrict(world, player, { colony, at: next.at, what: next.what }, when); return done.problem ? { world, problem: done.problem } : { world: withDid(withCostSpent(done.world, ruleAt(world, about).at.spend, done.cost, when.date), [{ place: about, what: next.what, spent: done.cost }], when.date, world) };
+    },
   },
 });
 // The worlds somebody governs, and not by hand: [{ place, by }].
 const governed = (world, date) => [...new Set(coloniesOf(world, date).filter((one) => !leftWith(world, one.id)).map(({ place }) => place))].filter((place) => ruleAt(world, place).mode !== "hand").map((place) => ({ place, by: governorAt(world, place) })).filter(({ by }) => by);
-/** What a governor would ask him on a day, most important first (choices.js asks it when there is room). Never the same within two years of his answer. */
+/** What a governor would ask him on a day, most important first (choices.js asks it when there is room). Never the same within two years of his answer; but once he said yes to something dear, they come with the next. */
 export const wishesOn = (world, player, date) => {
   const age = ageOf(world); if (!Object.keys(age.posts).length) return [];
-  const { open, done } = choicesIn(age), lately = (start) => open.some(({ id }) => id.startsWith(start)) || done.some((one) => one.id.startsWith(start) && diffGameDays(one.on, date) < DIALS.again);
+  const { open, done } = choicesIn(age), lately = (start) => open.some(({ id }) => id.startsWith(start)) || done.some((one) => one.id.startsWith(start) && !(one.yes && start.startsWith("wish:build:")) && diffGameDays(one.on, date) < DIALS.again);
   return Object.entries(WISHES).flatMap(([what, { all }]) => all(world, player, date).filter(({ about }) => !lately(`wish:${what}:${about}:`)).map((one) => ({ id: `wish:${what}:${one.about}:${date}`, kind: "wish", what, on: date, name: placeName(one.about), ...one })));
+};
+/** What whoever holds a post would build next and doesn't begin by themselves, in two sentences for their card; "" where nothing holds them up. */
+export const heldUp = (world, player, post, date) => {
+  const holds = holdsOf(world, player), { open, done } = choicesIn(ageOf(world));
+  for (const one of homesUnder(world, post, date)) {
+    const rule = ruleAt(world, one.place), next = rule.mode !== "hand" && !leftWith(world, one.id) && governorAt(world, one.place) && chooses(world, one, date), cost = next ? priceOfDistrict(world, one, next.what, date) : 0; if (!cost || (cost <= mostFor(rule, holds) && cost <= (rule.spend ?? Infinity))) continue;
+    const start = `wish:build:${one.place}:`, no = done.findLast(({ id, yes }) => id.startsWith(start) && !yes);
+    const why = cost > (rule.spend ?? Infinity) ? `You let them spend ${money(rule.spend)} a month at most.` : cost > holds ? "You haven't the money for it now." : rule.mode === "auto" ? `One thing may cost ${DIALS.big}% of your money at most on Automatic.` : open.some(({ id }) => id.startsWith(start)) ? "They wait for your answer." : no && diffGameDays(no.on, date) < DIALS.again ? "You said no when they asked." : "They ask you before they begin it.";
+    return `Next they want to build ${districtOf(next.what).name} in ${one.name}, for ${money(cost)}. ${why}`;
+  }
+  return "";
 };
 /** His answer to one: { world } or { world, problem }. */
 export const withWish = (world, player, one, yes, when) => {
@@ -318,7 +335,10 @@ export const GOVERNORS = Object.freeze({
     const name = (key) => postName({ hisSpace: { age: now } }, key), said = [];
     for (const key of new Set([...Object.keys(was.posts).filter((one) => !left.has(one)), ...Object.keys(now.posts)])) {
       const a = was.posts[before(key)] || {}, b = now.posts[key] || {}; if (a === b) continue;
-      if (a.run !== b.run) said.push(!b.run ? `Nobody governs ${name(key)}` : b.run === "robots" ? `An AI governs ${name(key)}` : `${b.who?.name || "Somebody new"} governs ${name(key)}`);
+      // (Who left a fleet for it, or it for a fleet, is told in one: fleets.js says nothing of those.)
+      const left_ = b.run !== a.run && was.fleets.find((one) => leavesFor(was, now, one.lead) && one.lead === b.run), leads = b.run !== a.run && leavesFor(now, was, a.run) && now.fleets.find((one) => one.lead === a.run);
+      if (leads) said.push(`${a.who?.name || "Whoever governed it"} leads ${leads.name}, and no longer governs ${name(key)}`);
+      if (a.run !== b.run && (b.run || !leads)) said.push(!b.run ? `Nobody governs ${name(key)}` : b.run === "robots" ? `An AI governs ${name(key)}` : `${b.who?.name || "Somebody new"} governs ${name(key)}${left_ ? `, and no longer leads ${left_.name}` : ""}`);
       if (a.mode !== b.mode) said.push(b.mode ? `${cap(name(key))}: ${MODES.find((one) => one.key === b.mode)?.name.toLowerCase()}` : `${cap(name(key))} is run as what is over it`);
       if (a.goal !== b.goal) said.push(`${cap(name(key))} works towards: ${(GOALS.find((one) => one.key === (b.goal || "")) || GOALS[0]).name.toLowerCase()}`);
       if (a.spend !== b.spend) said.push(b.spend === undefined ? `${cap(name(key))}: no limit on spending` : `${cap(name(key))}: up to ${money(b.spend)} a month`);
