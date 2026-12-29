@@ -33,8 +33,8 @@ function WarHere({ world, date, star, go }) {
   const war = warsSeen(world, date).find((one) => one.star === star), holder = holderOf(world, regionOfStar(star), date); if (!war && !holder) return null;
   const fleets = war ? fleetsSeen(world, date).filter((one) => one.war === war.id) : [], next = fleets.find(({ meets }) => meets > date)?.meets;
   return <article>
-    <small>{war ? "A war is fought here" : "Who holds the region"}</small>
-    {holder && <button type="button" className="oh-win-row" onClick={() => go({ page: "peoples", pick: holder.id })}><span data-no-translate="">{holder.name}</span><em>See them</em></button>}
+    <small>{war ? "A war is fought here" : "Whose region it is"}</small>
+    {holder && <button type="button" className="oh-win-row" onClick={() => go({ page: "peoples", pick: holder.id })}><span>{`${holder.name} hold the region`}</span><em>See them</em></button>}
     {fleets.map((one) => <div className="oh-space-line" key={one.id}><span>{`${one.name || "A people you haven't met"}, ${one.due <= date ? "here" : `here on ${daySaid(one.due)}`}`}</span><b>{one.ships === 1 ? "1 warship" : `${one.ships.toLocaleString("en-GB")} warships`}</b></div>)}
     {war && <p className="oh-space-under">{next ? `They fight on ${daySaid(next)}. Be here in a ship of your own once both are here, and you can fight beside either.` : "Nobody is on the way here just now."}</p>}
   </article>;

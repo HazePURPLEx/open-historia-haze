@@ -6,6 +6,7 @@ export const WHY = Object.freeze({
   seeds: "Living seeds you brought them", healed: "You helped to heal their wood", port: "You let them hide in a port of yours", relic: "Relics you brought back", meant: "Your answer to their question", worlds: "You destroyed a world",
   crowned: "The side you backed won their throne", against: "You backed whoever lost their throne",
   beside: "You fought beside them", fought: "You fought against them",
+  word: "You spoke between them and another people", help: "You sent them what they lacked",
 });
 // What moves one voice of theirs (councilLiss.js, throneHurn.js). The same words for each side of it.
 export const VOICE_WHY = Object.freeze({
