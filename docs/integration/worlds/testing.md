@@ -1,8 +1,8 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 17:23 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 17:31 London.
 
-- **Commit played:** `f547e7197` of `try/editor` (`74c325d17` and Linnea's head). Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
+- **Commit played:** since 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
 - **Game B:** the same game with an empire of 2041 put in by `long-game.mjs --who=steady` and `make-game.mjs` (14 colonies, 4 stars, 9 fleets), played on from there.
 - **How bad:** 1 stops play or loses a save, 2 wrong and a player will notice, 3 small or only looks.
@@ -17,12 +17,6 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ## Faults, worst first
 The numbers stay as they were given, so the order isn't 1, 2, 3.
-
-### 30. Science, "New on Earth": none of the 30 names can be read (2)
-- **Did (A, 7 June 2020, window 1600 by 900):** Menu, Science, "New on Earth".
-- **Happened:** the tree on the left is squeezed into six strips, each as wide as three or four letters. "Gene Reading" reads "Gene / eadi", and so with all thirty. Only the five that can be begun now stand as a list beside it.
-- **Expected:** names that can be read, as in the tree of Space.
-- **Why:** `.oh-earth` in `earth.css` gives the text beside the tree a fixed 18.5rem, and the panel of Science is about 500 pixels wide, so the tree gets what is left.
 
 ### 33. The bank says £116m income tax a year, and about £194m is taken (2)
 - **Did (A, 12 February 2021):** Phone, Bank, "Each year".
@@ -75,6 +69,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Did (B):** Mars has been "A second Earth" since April 2040, all four bars full. Looked at Third Fleet (4 Builders) in February 2042.
 - **Happened:** its order and the words under it on the map still say "Making Mars green". It costs £620,000 a month and burns fuel, and nothing tells that its work is done.
 - **Expected:** told once that Mars is finished, and the fleet waits for an order.
+- **Seen again** on `011d232a1` (1 January 2067): the same order and the same £620,000 a month.
 
 ### 2. A fleet's card says two opposite things (2)
 - **Did (B):** Fleets, First Fleet (trades between the Earth and the asteroids), Play for about twenty seconds, Pause. Seen on 19 January 2042.
@@ -107,6 +102,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 ### 9. The space tree doesn't fit beside the Events (3)
 - **Did (A):** opened Research, skipped a week, so the Events stand at the left.
 - **Happened:** the tree is squeezed: "Far Laboratories", "Great Telescope", "First Wormhole" and "A Thousand Doors" lose their first or last letters, and the column of Worldships and Worldmaker is cut off at the right.
+- **Seen again** on `011d232a1`: "boratorie", and "Worldship" cut off.
 
 ### 10. Small words (3)
 - Mars, "What you have found there": two full stops after each find ("clay that only water makes.. Ice under the dust, a spade's depth down.. A volcano").
@@ -166,16 +162,30 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** the refusal of the launch site stands under "Launch today, £1.08m", which can be paid. It looks as if the satellite can't.
 - **Seen again (A, 30 December 2020):** "New Zealand wants a power station", "Build it, £4.41bn" with £306m. The refusal stands twice: under "Fly" at the top, where it pushes "Satellites" and "Build" onto a line of their own, and at the end of the questions. Press "Decide" at India's, and it stands under that question too.
 - **Expected:** the refusal once, beside the button that was pressed, and gone when something else opens.
+- **On `011d232a1`:** the Earth's new page has it right: the button is off, and "You have £255m." stands under it.
 
 ### 31. Science lies half over the card of a fleet (3)
 - **Did (A):** a fleet's card open in Space, on the left because the fleet is at the Moon. Then Menu, Science.
 - **Happened:** Science covers the upper part of the card, and its lower part ("Fight, Guard, Home", "More") shows below the panel, without a name.
 - **Expected:** the card steps aside or closes.
+- **On `011d232a1`:** nearly mended. Science is a large window now, but the card of the fleets still peeks out behind its right edge ("eets", "r fleets").
 
 ### 32. An exported game carries the settings too, and the menu doesn't say so (3)
 - **Did (A):** main menu, the three dots at the game, Export. Then looked into the file.
 - **Happened:** beside Export it says that the file carries conversations, advisors and events, "worth a look before posting it publicly". It also holds `settings.txt`, with the player's settings and the address of the AI they play with (the key itself isn't in it: "API key: set").
 - **Expected:** the note names it, or the address stays out.
+
+### 34. "Up there now" leaves out most of the satellites (3)
+- **Did (B, 1 January 2067, `011d232a1`):** Space, the Earth, Satellites.
+- **Happened:** 828 are up, 788 for internet and 40 for weather. "Up there now" lists eight batches, 320 satellites together. The rest, all the weather ones among them, are left out without a word.
+- **Expected:** all of them, or "and 508 more", as the colonies have "Show all 63 colonies".
+
+### 30. Science, "New on Earth": none of the 30 names can be read (2, mended)
+- **Did (A, 7 June 2020, window 1600 by 900):** Menu, Science, "New on Earth".
+- **Happened:** the tree on the left is squeezed into six strips, each as wide as three or four letters. "Gene Reading" reads "Gene / eadi", and so with all thirty. Only the five that can be begun now stand as a list beside it.
+- **Expected:** names that can be read, as in the tree of Space.
+- **Why:** `.oh-earth` in `earth.css` gives the text beside the tree a fixed 18.5rem, and the panel of Science is about 500 pixels wide, so the tree gets what is left.
+- **Mended:** on `011d232a1` Science opens as a large window and every name can be read, also when it is opened over Space.
 
 ### 28. Close the Earth's card in Space, and it never comes back (2, mended)
 - **Did (A, 8 June 2017, all events read):** Menu, Space, closed the Earth's card with its ×, then clicked the Earth: once, slowly, twice, in several spots.
@@ -184,6 +194,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **The way out:** Menu, Political, and then Menu, Space.
 - **Where it may lie:** `src/Game/Space/SpaceMap.jsx`: `shut` keeps what the closed card was about, and only `go()` empties it. A pick on the map sets `at` without it, so the same place stays shut.
 - **Mended** in `ab7467394`, says the main team: with the Earth's new large panel, pressing the Earth always opens it again.
+- **Seen mended** on `011d232a1`.
 
 ## Not the game: the tools
 - `make-game.mjs` doesn't take over the money of the script's player (`person.values.fortune`), so the game of 2041 opens with £2,052. It also says the base has to be begun as "Alex Carter", but `play-money.mjs` plays under another name.
