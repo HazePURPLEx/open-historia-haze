@@ -53,6 +53,17 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Flying without the practice drones of its first test (Game/Space/fly/flight.js).
+  {
+    id: "2027-01-quiet-space",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Quiet space",
+      items: ["The practice drones that always flew about your ship are gone. When something comes at you now, it is real."],
+      button: "To the stars",
+    }],
+  },
   // What the player's own powers do up there (runtime/powerSpace.js, space/age/teleport.js).
   {
     id: "2027-01-fate-powers-in-space",
