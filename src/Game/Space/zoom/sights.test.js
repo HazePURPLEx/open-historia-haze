@@ -5,9 +5,10 @@ import { fieldNamed, fieldsOf } from "../../../runtime/space/age/fields.js";
 import { REGIONS } from "../../../runtime/space/age/galaxyShape.js";
 import { starsIn } from "../../../runtime/space/age/farStars.js";
 import { placeAt } from "../../../runtime/space/places.js";
-import { KINDS, STARS, starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
+import { homeOf, homeWorlds } from "../../../runtime/space/age/homes.js";
+import { KINDS, regionOfStar, STARS, starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { EXOTIC, exoticOf } from "../world/exotic.js";
-import { TYPES, typeOf } from "../world/worldTypes.js";
+import { TYPES, typeOf, VIOLET } from "../world/worldTypes.js";
 import { cometAt, cometsOf } from "./comets.js";
 import { darkUnder, HOLES, holeNamed, holesIn, holeSeen, holeSize, holeUnder, LIGHT_WIDE, NEAREST, offIt } from "./holes.js";
 
@@ -50,6 +51,11 @@ test("each world has a look of its own kind, the same one each time, and every l
 test("the eight exotic kinds can each be found near the Sun, on a world of a kind that suits it, and what a world is worth stays as it was", () => {
   const met = new Set(); for (const { key } of STARS) for (const world of worldsRound(key)) { const it = exoticOf(world); if (!it) continue; met.add(it.exotic); assert.equal(typeOf(world).exotic, it.exotic); assert.equal(exoticOf(world), it); }
   assert.deepEqual([...met].sort(), Object.keys(EXOTIC).sort()); assert.equal(exoticOf({ key: "mars", kind: "rock" }), null);
+});
+
+test("the violet giant is one named world, in the part of the galaxy the Liss live in, and is worth what any giant is", () => {
+  const it = placeAt(VIOLET); assert.equal(it.kind, "giant"); assert.equal(it.name, "Belebex V"); assert.equal(exoticOf(it), null); assert.equal(regionOfStar(starOf(VIOLET)), regionOfStar(starOf(homeOf("liss")))); assert.ok(!homeWorlds().includes(VIOLET));
+  assert.equal(typeOf(it).globe, "violet"); assert.equal(typeOf(it), typeOf({ ...it })); for (const { key } of some) for (const world of worldsRound(key)) assert.notEqual(typeOf(world).globe, "violet");
 });
 
 test("Halley's Comet is near the Sun in the summer of 2061 and far out in 2027", () => {

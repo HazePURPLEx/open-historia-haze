@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { fortuneOf } from "../../character.js";
+import { withDevMode } from "../../devMode.js";
 import { FIRST_DESIGN, withDesign } from "./design.js";
 import { daysByHand, straightDays } from "../orbits.js";
 import { himOn, wayFor } from "./him.js";
@@ -76,4 +77,10 @@ test("a way he steers himself: he is bound for whichever world he points at, and
 test("a way he steers takes every engine about as many days as a trip does", () => {
   for (const engine of ["torch", "antimatter", "warp1"]) assert.ok(Math.abs(daysByHand(engine, 2.25e8) - straightDays("earth", "mars", engine, "2030-01-01")) < 2.5, engine);
   assert.equal(Math.round(daysByHand("rocket", 384400)), 3); assert.equal(Math.round(daysByHand("rocket", 2.25e8)), 259); assert.equal(Math.round(daysByHand("nuclear", 2.25e8)), 166); assert.equal(Math.round(daysByHand("rocket", 2.25e8, { rocket: 30, nuclear: 0 })), 30); assert.equal(daysByHand("nuclear", 2.25e8, { rocket: 30, nuclear: 0 }), 0); assert.ok(daysByHand("rocket", 2.25e8, { rocket: 1, nuclear: 0 }) <= 1); const fusion = daysByHand("fusion", 2.25e8); assert.ok(fusion > 3 && fusion < 60, String(fusion)); assert.equal(daysByHand("rocket", 0), 0);
+});
+
+test("in Dev mode a ship of his own costs nothing and needs nothing first, as every other ship", () => {
+  const bare = withDevMode({ character: { owner: "Kim Reed", stats: [] }, hisSpace: {} }, true, "2016-01-01"), when = { date: "2016-01-01", round: 1 };
+  assert.ok(ownShipNeeds({ character: { owner: "Kim Reed", stats: [] }, hisSpace: {} }, when.date)); assert.equal(ownShipNeeds(bare, when.date), null);
+  const { world, problem } = withShipBought(bare, "Kim Reed", "orionis", when); assert.equal(problem, undefined); assert.equal(flownShip(world).kind, "orionis"); assert.equal(fliesRound(world, when.date), "earth");
 });

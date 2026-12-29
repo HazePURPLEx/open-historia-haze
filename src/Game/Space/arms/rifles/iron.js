@@ -4,7 +4,7 @@ import { KIND, oblong, soft } from "../kit.js";
 import { across, bolts, bore, both, brake, coils, drawnIn, GLOW, joint, ribs, rifle, round, slots } from "../pieces.js";
 import { boxSight } from "../sights.js";
 
-const IRON = { color: "#1b1a1a", rough: 0.52, metal: 0.7, kind: KIND.metal, wear: 0.35 }, BRONZE = { color: "#96612f", rough: 0.3, metal: 0.98, kind: KIND.metal, wear: 0.15 }, HOT = "#ff6a1a", EMBER = { color: HOT, rough: 0.7, metal: 0.1, kind: KIND.ember, wear: 0 }, FIRE = GLOW(HOT), HIDE = { color: "#3b2417", rough: 0.72, metal: 0, kind: KIND.polymer, wear: 0.1 }, RED = "#ff5a1c";
+const IRON = { color: "#1b1a1a", rough: 0.52, metal: 0.7, kind: KIND.metal, wear: 0.35 }, BRONZE = { color: "#7a5c32", rough: 0.3, metal: 0.98, kind: KIND.metal, wear: 0.15 }, HOT = "#ff6a1a", EMBER = { color: HOT, rough: 0.7, metal: 0.1, kind: KIND.ember, wear: 0 }, FIRE = GLOW(HOT), HIDE = { color: "#3b2417", rough: 0.72, metal: 0, kind: KIND.polymer, wear: 0.1 }, RED = "#ff5a1c";
 // A plate of embers in a bronze frame, on both flanks.
 const hearth = (b, ring, w) => { both(w - 0.6, 2.4, (x0, x1) => b.of(BRONZE).side(ring, x0, x1, { b: 1.1, holes: [drawnIn(ring, 4.6)] })); both(w - 0.6, 1.3, (x0, x1) => b.of(EMBER).side(drawnIn(ring, 4), x0, x1, { b: 0 })); };
 

@@ -49,6 +49,8 @@
 .oh-space-tick input { accent-color: var(--gold); height: 1.15rem; width: 1.15rem; }
 .oh-space-sites { border: 1px solid var(--line); border-radius: 12px; margin: .3rem 0 .5rem; max-height: 17rem; overflow-y: auto; padding: .1rem .8rem; }
 .oh-space-sites > p { color: var(--soft); font-size: .86rem; margin: .5rem 0 .3rem; }
+/* (On the small card a site's name and what it saves had no room side by side.) */
+.oh-win .oh-space-sites .oh-win-row > em { flex: 0 1 58%; }
 .oh-space-sites em i { color: #f0cd8b; display: block; font-size: .8rem; font-style: normal; font-weight: 600; }
 .oh-space.oh-win .oh-win-row { min-height: 2.8rem; padding: .45rem 0; text-align: left; width: 100%; }
 .oh-space .oh-win-row > span { flex: 1; }

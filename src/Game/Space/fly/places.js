@@ -8,8 +8,8 @@ import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { groundName, placeAt, placeSaid } from "../../../runtime/space/places.js";
 import { modelsReady } from "../stations/models.js";
 import { airOf, skinOf } from "../globes.js";
-import { loadMaps, loadSkin } from "../world/worldMaps.js";
-import { heavensOf } from "../walk/heavens.js";
+import { loadGiant, loadMaps, loadSkin } from "../world/worldMaps.js";
+import { heavensOf, ringsOver } from "../walk/heavens.js";
 import { barsNow, worldLook } from "../world/worldLook.js";
 import { homeBars, typeOf } from "../world/worldTypes.js";
 import { earthMaps } from "../zoom/earthMaps.js";
@@ -24,7 +24,6 @@ const SUNNY = { mercury: 1.12, venus: 1.06, mars: 0.94, ceres: 0.88, jupiter: 0.
 const GIANTS = { jupiter: { r: 2300, far: 6600, pole: [0.08, 1, 0.12] }, saturn: { r: 1900, far: 6200, pole: [0.34, 1, 0.5], rings: { colour: [0.86, 0.76, 0.58], from: 1.24, to: 2.27, much: 1 } }, uranus: { r: 1700, far: 6000, pole: [1, 0.2, 0.5], rings: { colour: [0.4, 0.46, 0.5], from: 1.64, to: 2, much: 0.16 } }, neptune: { r: 1700, far: 6000, pole: [-0.45, 1, 0.2] } };
 // (The two giants like no other: one with rings many times as wide as it is, and one whose star blows its air away.)
 const VAST = { r: 1500, far: 13500, pole: [0.42, 1, 0.24], rings: { colour: [0.92, 0.82, 0.64], from: 1.5, to: 6.1, much: 1.15 } }, BLOWN = { r: 1300, far: 7600, pole: [0.2, 1, 0.2], rings: null };
-const HOOPS = [{ colour: [0.86, 0.78, 0.62], from: 1.34, to: 2.3, much: 1 }, { colour: [0.62, 0.56, 0.5], from: 1.5, to: 2.15, much: 0.45 }, { colour: [0.72, 0.8, 0.86], from: 1.85, to: 2.3, much: 0.9 }];
 
 // (Thin air over ice is a blue haze, and over sand it is full of dust.)
 const soilIce = (it) => it.kind === "ice" || it.kind === "giant";
@@ -52,11 +51,12 @@ export const placeToFly = async ({ place, bars, marks = [], over = "", arms = []
   if (type?.locked && !giant) Object.assign(begin, beginOver({ lng: -58, lat: 8 }, r, 34 + r * 0.09, 0.36), { sun: onBall(0, 0) }); else if (type?.side) { const [x, y, z] = type.side; begin.sun = onBall((first?.lng ?? land?.lng ?? 0) - Math.min(30, Math.atan2(-x, z) / RAD), Math.asin(y) / RAD); }
   const { at, ahead } = begin, up = times(at, 1 / Math.hypot(...at)), flat = ahead.reduce((sum, v, n) => sum + v * up[n], 0), fore = unit(ahead.map((v, n) => v - up[n] * flat)), right = [fore[1] * up[2] - fore[2] * up[1], fore[2] * up[0] - fore[0] * up[2], fore[0] * up[1] - fore[1] * up[0]], from = (a, b, c) => unit(right.map((v, n) => v * a + up[n] * b + fore[n] * c));
   if (giant) {
-    const its = GIANTS[place] || (exotic === "vast" ? VAST : exotic === "tail" ? BLOWN : null) || { r: 1500 + 6 * Math.min(120, it.heavy || 60), far: 6200, pole: [0.5 - 0.35 * (it.n % 4), 1, 0.4], rings: it.n % 2 ? HOOPS[(it.n + it.name.length) % HOOPS.length] : null }, skin = await worked(skinned(far ? it.globe : place));
+    // (A giant of another star has the clouds and the rings it has on the map: zoom/zoomView.js ofStar.)
+    const hoops = far && !type.bare ? ringsOver(place) : null, its = GIANTS[place] || (exotic === "vast" ? VAST : exotic === "tail" ? BLOWN : null) || { r: 1500 + 6 * Math.min(120, it.heavy || 60), far: 6200, pole: [0.5 - 0.35 * (it.n % 4), 1, 0.4], rings: hoops && { colour: hoops[0], from: hoops[1], to: hoops[2], much: hoops[3] } }, skin = (await loadGiant(far ? type.globe : place)) || (await worked(skinned(far ? type.globe : place)));
     // (It stands ahead of him as he comes, over the edge of the moon, with the Sun behind him and to his left.)
     const middle = times(from(0.16, 0.02, 1), its.far);
     begin.sun = from(-0.75, 0.55, -0.55);
-    beside = { at: middle, skin, rim: airOf(far ? it.globe : place).map((v) => (v / 255) ** 2.2), rings: its.rings || null, pole: from(its.pole[0], its.pole[1], -its.pole[2]), seed: (it.n || 0) * 3.7 }; balls.push({ at: middle, r: its.r, low: its.r * 0.035, km: (far ? 60000 : { jupiter: 69911, saturn: 58232, uranus: 25362, neptune: 24622 }[place]) / its.r, name: far ? it.name : placeSaid(place) });
+    beside = { at: middle, skin, rim: airOf(far ? type.globe : place).map((v) => (v / 255) ** 2.2), rings: its.rings || null, pole: from(its.pole[0], its.pole[1], -its.pole[2]), seed: (it.n || 0) * 3.7 }; balls.push({ at: middle, r: its.r, low: its.r * 0.035, km: (far ? 60000 : { jupiter: 69911, saturn: 58232, uranus: 25362, neptune: 24622 }[place]) / its.r, name: far ? it.name : placeSaid(place) });
   }
   // The other of two worlds that go round each other: as far off, and as large beside this one, as on the map (zoom/zoomView.js twinOf).
   const other = !far || giant ? null : worldsRound(starOf(place)).find((row) => row.key === it.twinOf || row.twinOf === it.key);

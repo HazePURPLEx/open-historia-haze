@@ -12,6 +12,7 @@
 // Any of them takes him wherever a ship of his fleets could go, as soon, by the best engine he has found (roads.js): the way itself is him.js's. The Earth goes
 // on meanwhile, by the same clock (Game/Live/clock.js), unless he has stopped it himself (stopped.js). What a ship costs, and what he needs before
 // he can buy one, are his to change on the Rules & AI page (rules/numbers.js). Nothing here is told to the AI. Pure.
+import { devModeOn } from "../../devMode.js";
 import { wholeSaid } from "../coins.js";
 import { fortuneOf, withMoneyOut } from "../purse.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
@@ -37,8 +38,10 @@ export const shipNamed = (world, kind) => { if (kind !== OWN_DESIGN) return OWN_
 // The one he flies, or null while he has none.
 export const flownShip = (world) => { const all = ownShips(world), { flies } = ageOf(world).pilot || {}; return all.find((one) => one.id === flies) || all[0] || null; };
 export const ownShipPrice = (world) => ruleNumber(world, "n-own-ship-price") * 1e6;
+// What he pays for one: in Dev mode nothing, as for every other ship. (The jobs' pay and the price on his head go by the price itself.)
+export const ownShipCosts = (world) => (devModeOn(world) ? 0 : ownShipPrice(world));
 // What he still needs before he can buy one: { tech, site }, or null.
-export const ownShipNeeds = (world, date) => { if (!ruleHolds(world, "n-own-ship-needs")) return null; const tech = !knows(world, "Life Support", date), site = !siteOf(world)?.own; return tech || site ? { tech, site } : null; };
+export const ownShipNeeds = (world, date) => { if (devModeOn(world) || !ruleHolds(world, "n-own-ship-needs")) return null; const tech = !knows(world, "Life Support", date), site = !siteOf(world)?.own; return tech || site ? { tech, site } : null; };
 
 // --- What he presses ------------------------------------------------------------------------------------------------------------------------------------
 export const withShipBought = (world, player, kind, when) => {
@@ -46,7 +49,7 @@ export const withShipBought = (world, player, kind, when) => {
   if (!ship) return { world, problem: "There is no such ship." };
   if (all.some((one) => one.kind === kind)) return { world, problem: "You have that one already." };
   if (needs) return { world, problem: needs.tech ? "You need Life Support first." : "You need a launch site of your own first." };
-  const amount = ownShipPrice(world), has = fortuneOf(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `It costs ${wholeSaid(amount)}, and you have ${wholeSaid(has)}.` };
+  const amount = ownShipCosts(world), has = fortuneOf(world, player); if (Number.isFinite(has) && has !== null && has < amount) return { world, problem: `It costs ${wholeSaid(amount)}, and you have ${wholeSaid(has)}.` };
   const paid = amount ? withMoneyOut(world, player, { amount, text: `Your own ship, the ${ship.name}`, date }).world : world, id = `own-${Math.max(0, ...all.map((one) => Number(String(one.id).replace("own-", "")) || 0), ...everAboard(world).map(({ crew }) => Number(String(crew.ship).replace("own-", "")) || 0)) + 1}`; // (never one that was taken from him)
   return { world: withAgeOn(paid, date, () => ({ pilot: { ...ageOf(world).pilot, ships: [...all, { id, kind, on: date }], flies: id } })), id };
 };
