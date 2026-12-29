@@ -73,7 +73,7 @@ const NEW_UPDATES = [
       items: [
         "Press V while you fly for first person: you stand right behind the guns, in open space, in a battle and in the air over a planet.",
         "Every ship of your fleets has guns you fire yourself, also the scouts, freighters, arks and builders. They turn to where you aim.",
-        "You can now take control between two planets of another star too, and fly from one to the other yourself.",
+        "Take control of a fleet that rests at a planet as well, and fly it off wherever you point. It works between two planets of another star too.",
         "Take control of the Sunderer from its card: steer it from its bridge, point it at a world and hold the left mouse button to fire. It says first what is lost, and Undo takes it back.",
       ],
       button: "To the stars",
