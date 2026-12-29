@@ -17,5 +17,5 @@ test("he comes in, and they begin, on level ground", () => { for (const [id, gro
 test("nobody begins inside somebody else", () => { for (const id of Object.keys(STREETS)) { const all = [STREETS[id].from, ...placed(folkInCity(id, DAY), STREETS[id])]; for (const [n, a] of all.entries()) for (const b of all.slice(n + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 1.2, `${id}: ${a.x}, ${a.z}`); } });
 test("whoever has the throne of the Hurn is before the fire of their Great Hold, and nobody else", () => {
   const at = (world) => folkInCity("hurn", DAY, world).filter(({ stands }) => stands).map(({ name, x, z }) => [name, x, z]), now = at(met("hurn")), hers = at(withRule(met("hurn"), "hurn", () => ({ who: "ovrane" })));
-  assert.deepEqual(now.map(([name]) => name), ["Vharenne", "Tharsika"]); assert.deepEqual(hers[1].slice(1), now[0].slice(1)); assert.notDeepEqual(hers[0].slice(1), now[0].slice(1)); assert.notDeepEqual(now[1].slice(1), now[0].slice(1));
+  assert.deepEqual(now.map(([name]) => name), ["Vharenne", "Tharsika", "Orskhane"]); assert.deepEqual(hers[2], now[2]); assert.deepEqual(hers[1].slice(1), now[0].slice(1)); assert.notDeepEqual(hers[0].slice(1), now[0].slice(1)); assert.notDeepEqual(now[1].slice(1), now[0].slice(1));
 });

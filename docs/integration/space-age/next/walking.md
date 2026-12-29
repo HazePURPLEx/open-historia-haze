@@ -220,7 +220,7 @@ After jj's model Elysia, a round walled town that floats. `cities/` opens it. It
 - Nothing is bought, fought or written down there, and no AI is asked.
 - One more city: a row in `CITIES`, one in `STREETS`, and people in `FOLK`.
 - Where the middle of a city isn't free, its row has `spots` (places for two) instead of `rings`. `within` keeps its people off steps, landing places and the way of machines; `home` says where those of the road go about.
-- Whoever has a place of their own in a city is in `STANDS` (`greatCities.js`). In the Hurn's Great Hold stands whoever has the throne that day (`governments.js` `rulerOf`), and the other of the two at her own place. Up steps they stand at the height of the ground there (`y` on their row).
+- Whoever has a place of their own in a city is in `STANDS` (`greatCities.js`). In the Hurn's Great Hold stands whoever has the throne that day (`governments.js` `rulerOf`), and the other of the two at her own place. Orskhane, the singer of deeds, has one place on the street whoever reigns. Up steps they stand at the height of the ground there (`y` on their row).
 - `newCities.test.js` checks that everybody begins clear of walls. It needs the real shapes, so a city whose houses change tells at once.
 - A body without a walk (the queen's guard) may only have a place of its own.
 - The town of the green Liss (`walk/bough/`) has a floor with edges: `streets.js` `onFloor` keeps people on it.

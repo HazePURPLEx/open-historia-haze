@@ -1,0 +1,9 @@
+A singer of deeds of the Hurn
+
+hurn-singer.glb, hurn-singer-far.glb: made from the head "Horned Dark Queen", generated with Meshy by
+the owner of this project, who may use it in a game that is sold.
+
+Changes: far fewer triangles, her own colours kept. Eyes and lips cut open, with eyeballs, lashes,
+teeth and a tongue put in. The model was a head alone: neck, shoulders, hands and boots are shaped
+from the scene maker's own body, and the whole gown is made for her and worked with the ornaments of
+her own crown (scripts/space-age/characters/).
