@@ -4,7 +4,7 @@
 import React, { useCallback, useEffect, useImperativeHandle, useRef, useState } from "react";
 import { reduceMotionEnabled } from "../../../../runtime/mapSettings.js";
 import { battleRules, drawnSides, forceSaid, foughtOn, realResult } from "../../../../runtime/space/age/battles.js";
-import { KINDS } from "../../../../runtime/space/battleKinds.js";
+import { BESIDE, KINDS } from "../../../../runtime/space/battleKinds.js";
 import { YOU } from "../../../../runtime/space/age/parties.js";
 import { spaceSound } from "../../../../runtime/spaceSound.js";
 import { designOf } from "../../../../runtime/space/age/design.js";
@@ -71,7 +71,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
     };
     (async () => {
       const [there_, lair] = await Promise.all([given.current.place(), its.kind === "base" ? loadLair() : null, fleetShipsReady([...COLOURS.map(({ looks = {} }) => looks), ...sides.map(({ party }) => looksOf(party))].flatMap(Object.values)), foundReady([his.key]).catch(() => {})]), made = withBattle(there_); if (gone) return;
-      fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n], looks: { ...COLOURS[n].looks, ...looksOf(one.party) }, design: n === 0 ? designOf(now) : null })), craft: his, calm: reduceMotionEnabled(), seed: 1 + Math.floor(Math.random() * 1e6), rules: battleRules(now), lair, hear }); size(); await fly.current.ready(); if (gone) return;
+      fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n], looks: { ...COLOURS[n].looks, ...looksOf(one.party) }, design: n === 0 ? designOf(now) : null })), craft: his, calm: reduceMotionEnabled(), seed: 1 + Math.floor(Math.random() * 1e6), rules: { ...battleRules(now), ...(its.beside ? BESIDE : {}) }, lair, hear }); size(); await fly.current.ready(); if (gone) return;
       sound.mood("battle"); setStage("fly"); if (its.kind === "hunt") say("There it is, and it has seen you", 3); before = performance.now(); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[battle]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; box.current = null; away = true; }, back = () => { away = false; }, spot = (event) => ({ x: event.clientX, y: event.clientY });
@@ -101,13 +101,13 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
     window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); return () => { window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
   }, [say]);
 
-  const flies = stage === "fly" || stage === "above", [ours, theirs] = fight.sides, fleet = sum(ours.ships) > 0;
+  const flies = stage === "fly" || stage === "above", [ours, theirs] = fight.sides, fleet = sum(ours.ships) > 0, { each } = drawnSides(fight.sides);
   return <section className="oh-battle" data-stage={stage} data-steers={stage === "fly" && !asks ? "" : undefined} aria-label="A battle in space">
     <canvas ref={canvas} onPointerDown={(event) => { if (event.button !== 0 || asks) return; if (stage === "fly") held.current.fire = true; else if (stage === "above") { const from = { x: event.clientX, y: event.clientY }; box.current = { ...from, to: from }; } }} /><canvas ref={over} className="oh-battle-over" aria-hidden="true" />
     {stage === "wait" && <p className="oh-battle-word" role="status">Everybody to their guns</p>}
     {stage === "none" && <div className="oh-battle-ask" role="alertdialog" aria-label="The battle can't be drawn"><p>The battle can&apos;t be drawn on this computer just now. Nothing of it has happened.</p><button type="button" onClick={onAway}>Back to your ship</button></div>}
     {flies && hud && <>
-      <div className="oh-battle-panel oh-battle-sides"><b>At <span data-no-translate="">{fight.at}</span></b><span>{fleet ? `Yours: ${forceSaid(hud.ours) || "only you"}` : "You are alone"}</span><span data-foe="">{`${theirs.name}: ${forceSaid(hud.theirs) || "none left"}`}</span></div>
+      <div className="oh-battle-panel oh-battle-sides"><b>At <span data-no-translate="">{fight.at}</span></b><span>{fleet ? `${fight.beside ? ours.name : "Yours"}: ${forceSaid(hud.ours) || "only you"}` : "You are alone"}</span><span data-foe="">{`${theirs.name}: ${forceSaid(hud.theirs) || "none left"}`}</span>{each > 1.5 && <span>{`Each ship here stands for ${Math.round(each)}`}</span>}</div>
       <div className="oh-battle-panel oh-battle-ship"><b data-no-translate={own ? undefined : ""}>{name}</b>
         <div><span>Shield</span><i style={{ "--much": hud.shield / 100 }} data-of="shield" role="meter" aria-label="Shield" aria-valuenow={hud.shield} aria-valuemin={0} aria-valuemax={100} /></div><div><span>Hull</span><i style={{ "--much": hud.hull / 100 }} role="meter" aria-label="Hull" aria-valuenow={hud.hull} aria-valuemin={0} aria-valuemax={100} /></div>
         <p>{[["guns", "Q", "Guns"], ["shield", "E", "Shield"], ["engine", "R", "Engine"]].map(([key, letter, says]) => <span key={key} data-on={hud.power === key ? "" : undefined}><kbd>{letter}</kbd> {says}</span>)}</p>
@@ -122,7 +122,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
 }
 
 function End({ end: { result, came }, onOn }) {
-  const [ours, theirs] = result.sides, won = result.won === YOU, beaten = result.how === "beaten", row = (says, value) => <tr><th scope="row">{says}</th><td>{value}</td></tr>;
+  const [ours, theirs] = result.sides, won = result.won === ours.party, beaten = result.how === "beaten", row = (says, value) => <tr><th scope="row">{says}</th><td>{value}</td></tr>;
   return <div className="oh-battle-ask oh-battle-end" role="dialog" aria-label="What came of the battle">
     <h2>{won ? "You won" : "You were beaten"}</h2>
     {came?.problem ? <p role="alert">{came.problem}</p> : came ? <p>{came.says}.</p> : <p role="status">Counting what is left</p>}
@@ -130,7 +130,7 @@ function End({ end: { result, came }, onOn }) {
     {came?.wakes && <p>{won ? "Your own ship went down, but the others fought on without you. " : ""}You wake at <span data-no-translate="">{came.wakes}</span>. Your ship is mended, and you are back in it.{came.lost ? " What was in its hold is gone." : ""}</p>}
     <table><tbody>
       {row(`${theirs.name} brought down`, forceSaid(theirs.downed) || "None")}{theirs.fled > 0 && row("Ran", whole.format(theirs.fled))}{row("By your own hand", whole.format(result.his))}
-      {Object.keys(ours.ships).length > 0 && row("Yours that dropped out", forceSaid(ours.downed) || "None")}{came?.mended && row("Back in their fleet", came.mended)}{came?.money > 0 && row("What was left of their ships is worth", moneySaid(came.money))}{came?.pay > 0 && row("Your pay for the job", moneySaid(came.pay))}
+      {Object.keys(ours.ships).length > 0 && row(ours.party === YOU ? "Yours that dropped out" : `${ours.name} lost`, forceSaid(ours.downed) || "None")}{came?.mended && row("Back in their fleet", came.mended)}{came?.money > 0 && row("What was left of their ships is worth", moneySaid(came.money))}{came?.pay > 0 && row("Your pay for the job", moneySaid(came.pay))}
     </tbody></table>
     <button type="button" autoFocus disabled={!came} onClick={onOn}>{beaten ? "Go on" : "Fly on"}</button>
   </div>;
