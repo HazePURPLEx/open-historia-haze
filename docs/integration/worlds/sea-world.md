@@ -1,6 +1,6 @@
 # A sea of giant lilies (TRAPPIST-1 e)
 
-**2026-12-29 · Worlds team · branch `worlds/sea-world`.** Holds `try/editor` `396e93bdc` and the joined pieces of `claude/project-thread-smw9wf` `75abc0cf0`.
+**2026-12-29 · Worlds team · branch `worlds/sea-world`.** Holds `try/editor` `396e93bdc` and the joined pieces of `claude/project-thread-smw9wf` `4bd98d045`.
 
 ## For the owner
 One bland sea world has a look of its own: sea lilies up to 250 m high stand in clear, dark water off black tide rocks and hold their bowls into the wind, under one low sun. Glass lilies, their young, and a violet reef grow round and in the tide pools. The look was approved on 2026-12-29 from the pictures.
@@ -14,6 +14,9 @@ One bland sea world has a look of its own: sea lilies up to 250 m high stand in 
 - `walk/heavens.js`: a sister world in the sky can stand to one side: the seventh value of an `over` row, after the picture of its own.
 - `open/changed.js`: `changed` moved out of `open/scene.js`.
 - `land/scene.js`: `starlit()` is called again. Commit `6a7d0976e` had left the call out, so the stars gave no light by night on any world with air. The light over the ground by night is 1.3 again, not 0.5, and what mirrors the sky is half as bright again. The main team made the same mend at the same time (`812eeaee8`), so it is in the joined pieces too. It changes the nights of every world with air, not only this one.
+- **Seen from the air** (the main team sent it back for this at 17:05): the grain of the wet rock repeated every 6 and every 48 metres and looked like cloth from 200 m up. From far off wider grains that don't fall together take its place (`mid_`, `fine_` in `skerries.js`). From 1.2 to 5 km up the shallows go over into full teal (`hold` in `open/scene.js`).
+- **Where a ship comes down:** "The largest island" lies on the lily coast now, 13.9 east, 4.7 north (`LILY_COAST` in `lilyWorld.js`, used by `spots.js`). Its name, its id and what its ground is good for are as they were. A colony somebody already has there moves with it.
+- **Round a place where nothing is built yet** the shore keeps its own rock and pools (`empty` in `open/town.js`, asked in `open/height.js`), on a world with `skerries` alone. And no lamps outshine the stars there by night (`starsBy` in `land/scene.js`): that goes for every world.
 - `land-test/`: the test page waits for its ship and has the files of the built ships. Without that the new Kestrel stood nowhere, and every number after it was wrong.
 
 ## The animals (branch `worlds/sea-animals`, its own pull request)
