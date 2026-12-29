@@ -11,6 +11,8 @@ In your own ship you fly down to the Earth and land where you like. The mountain
 - You can't set down until the finest heights of that spot have come. It says "The ground is being made ready".
 - You can't set down on water, on steep ground or on roofs, as on every other world.
 - Snow begins higher the warmer the place is; firs stand where it is cool, and no trees where it is too cold. That is worked out from how far north and how high a place is, not from a real map of trees.
+- Which trees stand where: spruces and pines where it is cool, full leaf trees where it is mild, flat ones where it is hot and dry, tall close ones in rainforest. Rainforest has no plants of its own yet, only taller trees, more bushes and hardly any grass.
+- Red dry rock is drawn in level beds of red, orange and cream. How thick they are and in which order is made up.
 - The clock is London's, and the Sun stands where it really would on that day at that hour.
 - Landing anywhere on the Earth counts as being home.
 - The Earth has clearer, real colours when you look at it from your ship.
@@ -26,3 +28,8 @@ In your own ship you fly down to the Earth and land where you like. The mountain
 
 ## Players see
 Notice `2027-01-earth-landing`, above the one of the globe: the globe goes out first.
+
+## Open
+- The rainforest needs plants of its own. Savanna, steppe and tundra have none either.
+- Not known: the speed on a real graphics card. Not tried: the ground without the internet, in the running game.
+- No cities and streets.

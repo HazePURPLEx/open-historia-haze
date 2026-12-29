@@ -7,10 +7,10 @@ import { createRelief, sheetFor } from "./relief.js";
 const PI = Math.PI, clamp = (v, low, high) => (v < low ? low : v > high ? high : v), LITTLE = [[88, 2.2, 26], [37, 0.9, 11], [15, 0.35, 4.6], [6.1, 0.12, 1.5]], CRAGS = [[190, 46], [74, 19], [29, 7]];
 /** How well things grow there, 0 to 1, by its colour from space (in light: 0 to 1 each): green beside red and blue, and darker than bare ground. */
 export const growsBy = ([r, g, b]) => { const all = r + g + b; return smooth(0.02, 0.24, (2 * g - r - b) / Math.max(1e-4, all) + 0.25 * (smooth(0.12, 0.04, all / 3) - 0.5)); };
-/** Such a colour as it is without all the air between, and what grows a little greener. */
-export const richer = (c) => { const much = growsBy(c), grey = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15; for (let k = 0; k < 3; k += 1) c[k] = Math.max(0.004, grey + (c[k] - grey) * 1.55) * 1.25; c[0] *= 1 - 0.1 * much; c[1] *= 1 + 0.16 * much; c[2] *= 1 - 0.22 * much; return c; };
+/** Such a colour as it is without all the air between, and what grows a little greener, never blue. */
+export const richer = (c) => { const much = growsBy(c), grey = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15; for (let k = 0; k < 3; k += 1) c[k] = Math.max(0.004, grey + (c[k] - grey) * 1.55) * 1.25; c[0] *= 1 - 0.1 * much; c[1] *= 1 + 0.16 * much; c[2] *= 1 - 0.22 * much; if (c[1] > c[0] && much > 0) { c[2] += (Math.min(c[2], c[1] * 0.55) - c[2]) * much; c[0] += (Math.max(c[0], c[1] * 0.52) - c[0]) * much; } return c; };
 // Bare rock, that of the high mountains, and snow. (In light, as height.js has them.)
-const ROCK = [0.17, 0.155, 0.135], GREY = [0.19, 0.19, 0.195], SNOW = [0.84, 0.88, 0.94];
+const ROCK = [0.17, 0.155, 0.135], GREY = [0.19, 0.19, 0.195], SNOW = [0.84, 0.88, 0.94], LITTER = [0.075, 0.058, 0.03];
 // Red deserts are laid down in level beds, one over the other: what each is of, and how thick one is, in metres.
 const BEDS = [[0.56, 0.41, 0.26], [0.36, 0.125, 0.06], [0.46, 0.21, 0.095], [0.27, 0.1, 0.055], [0.52, 0.32, 0.18], [0.4, 0.155, 0.075]], THICK = 58, bed = (n, k) => BEDS[(((n * 7 + Math.floor(n / 3) * 2) % 6) + 6) % 6][k];
 // How high the snow that never melts begins, in metres, by how far from the equator, in degrees.
@@ -34,6 +34,8 @@ export const createReal = ({ maps, look, radius, real, take }) => {
       const n1 = ripple(X / 2600, Y / 2600, Z / 2600), n2 = ripple(X / 900 + 7, Y / 900, Z / 900), n3 = ripple(X / 260, Y / 260 + 5, Z / 260), bend = 900 / radius; if (fine > 1500 || !relief.hue(x + n2 * bend, y + n1 * bend, z + n3 * bend, own)) far(x, y, z); const much = 1 + (n1 * 0.22 + n2 * 0.2 + n3 * 0.16) * smooth(4000, 400, fine); const { hue: c } = it, up = Math.abs(Math.asin(clamp(y, -1, 1)) * 180) / PI; for (let k = 0; k < 3; k += 1) c[k] = (own[k] / 255) ** 2 * much;
       // (Seen through all of the air its colours are paler than they are down here.)
       richer(c); const up_ = high + little + n1 * 30, dry = 1 - smooth(0.25, 0.5, growsBy(c)), red = dry * smooth(1.35, 2.3, c[0] / Math.max(0.01, c[2])), cold = smooth(1.5, -1.5, warmAt(up, high));
+      // (Under a rainforest hardly any light comes down: old leaves lie there and no lawn. From above it is its crowns.)
+      if (fine < 12 && dry < 1) { const much = smooth(21, 24, warmAt(up, high)) * smooth(0.5, 0.75, growsBy(c)) * smooth(-0.6, 0.2, n3 + 0.3) * 0.75; for (let k = 0; k < 3; k += 1) c[k] += (LITTER[k] - c[k]) * much; }
       if (red > 0) { const at_ = up_ / THICK, n = Math.floor(at_), t = smooth(0.8, 1, at_ - n), much = red * (0.1 + 0.85 * smooth(0.25, 0.55, steep)) * smooth(140, 50, fine) * (1 - smooth(-400, 0, high - snowAt(up))); for (let k = 0; k < 3; k += 1) c[k] += ((bed(n, k) * (1 - t) + bed(n + 1, k) * t) * (0.9 + 0.35 * n3) - c[k]) * much; }
       // Rock where it is too steep for anything to grow, and snow on the heights: lower the further from the equator, and none on a face.
       const bare = Math.max(smooth(0.62, 1.15, steep) * 0.7 * (1 - 0.8 * red), smooth(0.35, 0.7, steep) * cold * 0.9), white = smooth(-160, 160, high - snowAt(up) + n1 * 420 + n2 * 260) * (1 - 0.94 * smooth(0.62, 1.05, steep + n3 * 0.25)); for (let k = 0; k < 3; k += 1) { c[k] += ((ROCK[k] + (GREY[k] - ROCK[k]) * cold) * (1 + n3 * 0.5) - c[k]) * bare; c[k] += (SNOW[k] - c[k]) * white; }
