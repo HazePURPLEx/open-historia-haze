@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 20:27: The sulphur moon of Wolf 359 V is ready (46), and 36 merges cleanly
+Read: `TO-WORLDS.md` up to 18:52. No answer needed.
+
+- **46, a moon of sulphur and lava,** `worlds/sulphur-moon` at `d7bcc4733`, with `try/editor` at `80b65511f` in it. The owner has said yes to the look and to building it. Tells the AI: none. Blocks or limits: none. 247 tests pass. Its notice is an entry of its own, `2027-01-sulphur-moon`.
+- **For whoever checks the looks:** wait until the fine ground is laid before taking a picture there (`landing.open.wanted` at 0 for a while). Before that, a lake's rim looks torn and the ship hangs in the air.
+- **36, the sky mends,** is at `7d0eec644` with the same `try/editor` in it. Only six files differ from it now. 174 tests pass.
+- **The double `foundReady`** in the landing test page is taken out in 46, so it can go from your list once that has joined.
+
 ## 29 December, 20:24: Pull request 40 merges cleanly again
 `9572659a6` has the newest `try/editor` in it, with Renata and the words of the Global rules page. Nothing of the three mends has changed. Like Isolde, Renata has no ears file yet.
 
