@@ -203,8 +203,8 @@ const NEW_UPDATES = [
       title: "Press your ship, then press where it goes",
       items: [
         "Press your ship on the space map, then the planet or star it should go to. It sets off at once, and you see it fly there.",
-        "A line shows the way and the day it arrives before you press. Your ship has a gold ring, from close up to the whole galaxy.",
-        "Your fleets go the same way. What you have picked has a slim bar at the top, so no card lies over the map.",
+        "A line shows the way and the day it arrives before you press. Your ship has a gold ring, from close up to the whole galaxy, and Find me in the menu takes you to it on its way.",
+        "Your fleets go the same way. What you have picked has a slim bar at the top, so no card lies over the map, and Take it back is on it.",
         "Time starts by itself when a ship sets off, and stands still again when it is there. Your own ship's journeys of more than a month go by faster.",
         "Press somewhere else on the way, and your ship turns where it is. Turn back takes it to where it came from.",
         "A journey of ten years or more asks you once first, and tells you the day you would be there.",
@@ -216,6 +216,16 @@ const NEW_UPDATES = [
         "Every ship of your fleets has guns you fire yourself, also the scouts, freighters, arks and builders. They turn to where you aim.",
         "You can now take control between two planets of another star too, and fly from one to the other yourself.",
         "Take control of the Sunderer from its card: steer it from its bridge, point it at a world and hold the left mouse button to fire. It says first what is lost, and Undo takes it back.",
+      ],
+    }, {
+      title: "More mended after long games",
+      items: [
+        "Your year counts every day of every company's money, however many you own. Home from years alone in space, Your days shows what your fortune did in all that time. And if you go back to the day you left, you can still undo the turns from before it.",
+        "A job you fly stays on the screen however far out you are, and it says how it ended.",
+        "When you answer something once for good, everything else of that kind that waits is answered with it. An offer that has run out no longer waits for you.",
+        "Research says that it is paid from what you hold, beside what your bills come to. If a bill stays unpaid, Your month says what research took and that it brings you no Trust.",
+        "See what it takes opens on what they need there. A supply route is called by the goods it carries. I closes Your things as well as opening it.",
+        "When you can't pay for something round the Earth, that is said under the button you pressed, and under no other.",
       ],
     }, {
       title: "Three more ships, built anew",

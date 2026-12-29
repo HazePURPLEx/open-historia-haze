@@ -13,6 +13,8 @@ import { createStuff } from "./stuff.js";
 // (Steel, white plates and walls cast from the ground of the place: `clays` is claysOf in human/tones.js.)
 const { panel, printed, metal, lamp, paint, trodden } = KIND, { orange: ORANGE, blue: BLUE, cool: COOL, dark: DARK } = SHIPPED, STEEL = "#a3a9ad", FINE = "#c3c8cb", PLATE = "#dcddda", CARPET = "#3a4147", SEATS = "#30363b", RED = "#5e1218", BRASS = "#8a6a35", MARBLE = "#16181b";
 export const OUT = 7.2;
+/** Whether somebody at x, z stands before the doors of one of these (`homes`: plan.js cityOf). They never open: one looks in through the glass. */
+export const beforeDoors = (homes, x, z) => homes.some((one) => { if (one.kind !== "seat") return false; const out = (z - one.z) * (one.look ? 1 : -1) - OUT; return Math.abs(x - one.x) < 4 && out > -1 && out < 5; });
 const FLOOR = 0.82, CEIL = 6.2, HALF = 5.2, BACK = -10, UP = 6.62, TOP = 14.3, WIDE = 5.5, REAR = -9.2, CASE = -3.2;
 /** The great window: how far it reaches to each side at its foot, its middle and its top. */
 export const WINDOW = Object.freeze([[6.9, 4.3], [9.75, 5.6], [13.9, 3.9]]);

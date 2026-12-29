@@ -18,7 +18,7 @@ const done = (result) => { assert.ok(!result.problem, result.problem); return re
 
 test("Build round the Earth opens its stations, which are on its card", () => {
   assert.equal(build(plain, at("orbit")), "station");
-  assert.match(code("../stations/StationsHere.jsx"), /<article data-form="station">/);
+  assert.match(code("../stations/StationsHere.jsx"), /<article data-form="station"[ >]/);
 });
 
 test("Build on a world opens a base there, also while something is still to be found first", () => {
