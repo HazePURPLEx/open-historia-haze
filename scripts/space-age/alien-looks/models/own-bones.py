@@ -71,6 +71,15 @@ if spec.get("skirt"):   # (a skirt or a long coat: cloth and leg under it go the
         L, K_, A_, T__ = (np.array(J[f"{n}{s_}"]) for n in ("leg", "shin", "foot", "toe")); z = P[:, 2]; line = np.stack([np.interp(z, [A_[2], K_[2], L[2]], [A_[c], K_[c], L[c]]) for c in (0, 1)], 1); far = np.linalg.norm(P[:, :2] - line, axis=1); on = (1 - (1 - k_.get("far", 0.35)) * soft(far, *k_.get("reach", (0.10, 0.30)))) * soft(-z, -k_["top"], -k_["full"]) * w; low = soft(-z, -K_[2] - 0.08, -K_[2] + 0.08); Y[:, names.index(f"leg{s_}")] += on * (1 - low); Y[:, names.index(f"shin{s_}")] += on * low
         t = np.clip(((P - A_) @ (T__ - A_)) / ((T__ - A_) @ (T__ - A_)), 0, 1.3); d = np.linalg.norm(P - A_ - t[:, None] * (T__ - A_), axis=1); near_foot = np.maximum(near_foot, (1 - soft(d, 0.055, 0.075)) * soft(-z, -k_["end"], -k_["end"] + 0.03) * (z < k_["end"]))
     Y[:, names.index("hips")] = 1 - Y.sum(1); much = np.clip(1 - rest_, 0, 1) * soft(-P[:, 2], -k_["top"] - 0.02, -k_["top"] + 0.03) * (1 - near_foot); X = X * (1 - much[:, None]) + Y * much[:, None]; limb[much > 0.4] = -1; print("skirt", int((much > 0.5).sum()), flush=True)
+if spec.get("skirt", {}).get("flare"):   # (the hem behind stands off a little further, so no heel comes through it)
+    z0, out_ = k_["flare"]; P = P.copy(); P[:, 1] += out_ * soft(-P[:, 2], -z0, -k_["end"]) * soft(P[:, 1], 0.0, 0.06) * np.clip(much, 0, 1); body.data.vertices.foreach_set("co", P.astype(np.float32).ravel()); body.data.update()
+if spec.get("skirt", {}).get("under"):   # (what lies close under the cloth steps back a little, so it doesn't come through when the cloth folds)
+    from mathutils.bvhtree import BVHTree
+    tree = BVHTree.FromPolygons(P.tolist(), faces(body.data).tolist()); N_ = np.empty(len(P) * 3, np.float32); body.data.vertices.foreach_get("normal", N_); N_ = N_.reshape(-1, 3); inner = np.zeros(len(P))
+    for v in np.flatnonzero(much > 0.3): h_ = tree.ray_cast(P[v] + N_[v] * 0.0015, N_[v], k_.get("reach_under", 0.12)); inner[v] = h_[0] is not None and float(np.dot(N_[v], h_[1])) > 0
+    F_ = faces(body.data)
+    for _ in range(6): a_ = inner[F_].mean(1); t_ = np.zeros(len(P)); c_ = np.zeros(len(P)); [(np.add.at(t_, F_[:, i], a_), np.add.at(c_, F_[:, i], 1)) for i in range(3)]; inner = np.where(inner > 0.99, 1, t_ / np.maximum(c_, 1))
+    P = P - N_ * (inner * k_["under"])[:, None]; body.data.vertices.foreach_set("co", P.astype(np.float32).ravel()); body.data.update(); print("under", int((inner > 0.5).sum()), flush=True)
 if "band" in body.data.attributes:   # (what lies round the neck goes with the neck in one piece)
     on = np.empty(len(P), np.float32); body.data.attributes["band"].data.foreach_get("value", on); on = on > 0.5; X[on] = 0; X[on, names.index("neck")] = 0.65; X[on, names.index("chest")] = 0.35; limb[on] = -1
 X[X < 0.02] = 0; top = np.argsort(-X, 1)[:, 4:]; np.put_along_axis(X, top, 0, 1); X[X.sum(1) == 0, names.index("hips")] = 1; X /= X.sum(1, keepdims=True); body.vertex_groups.clear()
