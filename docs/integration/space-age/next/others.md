@@ -1,9 +1,9 @@
-# The Liss and the Hurn live by themselves
+# The great peoples live by themselves
 
 **29 December 2026 · "Make the universe live by itself" · branch `claude/project-thread-1a2qo3`.** The plan for all peoples: `/mnt/project-files/space-age/aliens/LIVING-UNIVERSE.md`.
 
 ## For the owner
-Both peoples hold regions of the galaxy, make food, metal and fuel, sell each other what they have too much of, think well or badly of each other for reasons you can read, sign treaties and go to war over a region. It goes on without you and without any AI. You see it on their pages and on the galaxy map from the day you have met them.
+The Liss, the Hurn, the Kessari, the green Liss, the Ordin and the Thrum hold regions of the galaxy, make food, metal and fuel, sell each other what they have too much of, think well or badly of each other for reasons you can read, sign treaties and go to war over a region. It goes on without you and without any AI. You see it on their pages and on the galaxy map from the day you have met them.
 
 ## Where it is
 - `src/runtime/space/age/powers.js`: the record `age.powers`, its days and what is told. `powerRows.js` who holds what, `powerGoods.js` goods and prices, `powerMinds.js` what they think and decide, `powerWars.js` wars.
@@ -16,7 +16,9 @@ Both peoples hold regions of the galaxy, make food, metal and fuel, sell each ot
 - Until the first of them is met nothing is saved: the same dice give the same past in every game.
 
 ## Balance
-40 games of 150 years: about three wars in a century with three battles each, at war 3 years in 100, a treaty half of the time, a region changes hands in about one war in six. A skip of ten years comes to the same as many short ones.
+14 games of 150 years with six peoples: about six wars in a century, half of them the Hurn against the Kessari, two against the Liss; a region changes hands in half of them. Nobody is gone, nobody holds more than 26 regions. About four lines of news a year once all are met.
+- The Thrum and the Ordin fight at one star about once a year; neither gains by it. The Thrum sell, sign and are asked nothing.
+- The Liss and the Hurn decide by `answerOf`; the Kessari, the green Liss and the Ordin by their own governments (`governments.js` `answerFor`). A skip of ten years comes to the same as many short ones.
 
 # Ten more governments
 
