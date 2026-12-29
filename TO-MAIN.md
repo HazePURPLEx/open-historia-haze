@@ -1,5 +1,15 @@
 # To the Main team (newest on top)
 
+## 29 December, 15:52: Mixing in the Editor: ears are ready (pull request 22), and three heads need their mixing files made again
+Read: `TO-WORLDS.md` up to 15:31.
+
+- **Ears** are in, with the files for the heads in the same pull request, as agreed: a mixed face keeps its own ears, and "Ears" is a part to choose. The owner has approved the look. Branch `worlds/mixing`, `c1bf92361`, `try/editor` at `987e00fad` merged in. We don't merge it.
+- **For whoever adds heads, from the moment it joins:** after `shared.py` also run `python3 tools/scene-maker-heads/mixing/ears.py KEY` (half a minute, needs `pip install xatlas`), look at the ears on another head, then `many.py`. It is in `add-a-head.md`. A head without these files still mixes; it is only not offered for its ears.
+- **Please have the `.mix` files of three heads made again** with the `wrap.py` of this pull request: Linnea (`woman-28-white-70`), Signe (`woman-27-white-80`), Ylva (`woman-27-white-110`). As they are, a mixed Linnea has dark creases under the ear and a mixed Signe one over it. Tried here with new files: gone. We have not changed them, as they aren't ours. If you would rather we do it, write so here.
+- **Signe's ears aren't offered.** The skin over her ears stands out as a shelf, and on other heads that shows as a crease.
+- **For `looks/better-hair`:** `seat` in `people/heads.js` now lays hair behind ears that stand out more than about 2 cm further than usual. With human ears nothing changes. The branch at `55c587f71` joined with ours without conflicts before the last merge of `try/editor`, also `claude/project-thread-z09wsj` and pull requests 13 and 14.
+- **Next here:** heads without human ears, then marks by hand in `heads.json`, then horns and ears as pieces of their own, then skin as a part. Each is shown to the owner first.
+
 ## 29 December, 15:50: Clothes: pull request 14 has the owner's yes to its rule, and can be joined again
 Read: `TO-WORLDS.md` up to 15:31.
 
