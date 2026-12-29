@@ -22,7 +22,7 @@ import { DEED_TECHS, deedLacking, deedSaid } from "./deeds.js";
 import { RESEARCH } from "./dials.js";
 import { gainOf } from "./gains.js";
 import { spaceAYear } from "../program.js";
-import { ageOf, told, withAge } from "./record.js";
+import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { leftWith } from "./theirs.js";
 import { costsOf, daysOf, EARTH_LINES, FAR, isLate, leastOf, LINES, needsOf, sideOf, stepName, techNamed, techsOf, TREE } from "./techs.js";
 import { gainSaid, NAMED_PLACES } from "./techsMore.js";
@@ -189,8 +189,10 @@ export const withFound = (world, names, date) => {
 const FAR_AHEAD = 40000;
 // What a day of all that is under way costs, and what he holds (null where the game keeps no fortune of his).
 export const purseOf = (world, player) => { const tree = treeOf(world), has = fortuneOf(world, player); return { day: (active(tree).reduce((sum, one) => sum + costOf(world, one.name, tree.funding), 0) * 12) / 365, has: Number.isFinite(has) && has !== null ? Math.max(0, has) : null }; };
+/** Research he takes up on a day without the money for one day of it stands still from that day on (settle.js): `was` before he pressed, `now` after. */
+export const withHeldUp = (was, now, player, date) => { if (was === now || ageOf(now).unpaid || purseOf(was, player).day) return now; const { day, has } = purseOf(now, player); return day && has !== null && has < day ? withAgeOn(now, date, () => ({ unpaid: date })) : now; };
 // Why nothing goes on, where that is for want of money: { day, has }, or null.
-export const standsStill = (world, player) => { const { day, has } = purseOf(world, player); return day && (ageOf(world).unpaid || (has !== null && has < day)) ? { day, has: has || 0 } : null; };
+export const standsStill = (world, player) => { const { day, has } = purseOf(world, player); return day && ((has !== null && has < day) || (ageOf(world).unpaid && ageOf(world).unpaid !== normalizeSpace(world?.hisSpace).on)) ? { day, has: has || 0 } : null; };
 const active = (tree) => (tree.funding === "paused" ? [] : tree.going.filter((one) => !one.rests));
 // What each has done by a day, from what it had on the last day worked out: for the days that were paid for (settle.js).
 const moved = (world, player, from, day, paid = Math.max(0, diffGameDays(from, day) || 0), known = null) => {

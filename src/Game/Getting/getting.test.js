@@ -41,5 +41,6 @@ test("on another world: go there, on the way, and walk there once he stands in h
   // (His own ship, where he is: it can be flown from there, and from nowhere he is not.)
   const owns = { ...there, hisSpace: { ...there.hisSpace, age: { ...there.hisSpace.age, pilot: { ships: [{ id: "own-1", kind: "kestrel", on: DAY }], flies: "own-1" } } } }; assert.equal(now.mine, false); assert.equal(waysTo(owns, on, DAY).mine, true); assert.equal(waysTo(owns, { ...on, level: 1, colony: "" }, DAY).mine, true); assert.equal(waysTo(owns, { level: 1, place: "orbit", spot: "", colony: "" }, DAY).mine, false);
   const moving = { ...there, hisSpace: { ...there.hisSpace, age: { ...there.hisSpace.age, him: { at: colony.id, since: DAY, left: DAY, due: "2041-02-01" } } } }, way = waysTo(moving, on, DAY); assert.equal(way.on, "2041-02-01"); assert.equal(way.go + way.walk, "");
+  assert.equal(waysTo(moving, { level: 1, place: "venus", spot: "", colony: "" }, DAY).on, "", "only the world he is on his way to says so");
   assert.equal(waysTo({}, { level: 1, place: "p:tau-ceti:1", spot: "", colony: "" }, DAY).here, false);
 });

@@ -12,6 +12,7 @@
 // `first` is the day of the first rain, of the first green and of a second Earth; `named` what he called the sea. Nothing up there goes back. Pure.
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { placeAt, placeName, placeSaid } from "../places.js";
+import { flying } from "./aloft.js";
 import { coloniesOf, doesOf } from "./colony.js";
 import { GREEN_DIALS } from "./dials.js";
 import { greenBill, greenShare, suppliedAt } from "./economy.js";
@@ -141,6 +142,17 @@ export const withSeaName = (world, place, name, when) => {
 // --- Its days (parts.js) --------------------------------------------------------------------------------------------------------------------------------
 const SAYS = Object.freeze({ thin: "has air you can feel: building there costs a quarter less", rain: "has its first rain, and its first sea", green: "is green: there is twice the room for people", earth: "is a second Earth: nobody needs a dome there any more" });
 const FIRSTS = new Set(["rain", "green", "earth"]);
+/** Whether there is nothing left to do for a world: all four bars are full. */
+export const isFinished = (world, place) => barsOf(world, place).every((one) => one >= 100);
+// His fleets that still have the order to make a finished world green.
+const doneWith = (world) => ageOf(world).fleets.filter(({ order }) => order?.do === "green" && isFinished(world, placeOf(world, order.to)));
+// They have done what they were sent for: they stay where they are and wait for him, told once for each world.
+const withRested = (world, day) => {
+  const all = doneWith(world); if (!all.length) return { world, happened: [] };
+  const by = new Map(); for (const one of all) { const place = placeOf(world, one.order.to); by.set(place, [...(by.get(place) || []), one.name]); }
+  const rows = [...by].map(([place, names]) => ({ on: day, what: "finished", id: place, says: `${placeName(place)} is finished: ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)} wait` : `${names[0]} waits`} there for your next order` }));
+  return { world: withAge(world, (age) => ({ fleets: age.fleets.map((one) => { if (!all.includes(one)) return one; const { order: _order, round: _round, leg, ...rest } = one; return flying(one, day) ? { ...rest, leg } : rest; }), ...told(age, ...rows) })), happened: rows };
+};
 // (Round another star only where somebody of his is, or was at work: there are nearly two hundred of those.)
 const placesOf = (world) => { const { worlds, colonies, fleets } = ageOf(world); return new Set([...Object.keys(START), ...Object.keys(worlds), ...colonies.map(({ place }) => place), ...fleets.filter(({ order }) => order?.do === "green").map(({ order }) => placeOf(world, order.to))]); };
 const pacesOf = (world, date) => new Map([...placesOf(world)].filter((place) => canGreen(place, world)).map((place) => [place, paceOf(world, place, date)]).filter(([place, pace]) => pace.some((one, n) => one && barsOf(world, place)[n] < 100)));
@@ -154,11 +166,11 @@ export const GREEN = Object.freeze({
   key: "worlds",
   // (How fast each is going is what the days after go by, and is looked at again at the end of every day on which something happens: `after`.)
   begin: (world, _player, from) => ({ paces: pacesOf(world, from) }),
-  nextDay: (age, from, kept) => [...(kept?.paces || [])].map(([place, pace]) => { const bars = age.worlds[place]?.bars || asFound(place), next = stageAfter(bars), days = Math.min(next ? daysUntil(bars, pace, next.needs) : Infinity, ...turnsIn(bars, pace)); return Number.isFinite(days) ? addGameDays(from, Math.max(1, days)) : ""; }).filter(Boolean).sort()[0] || "",
+  nextDay: (age, from, kept) => (doneWith({ hisSpace: { age } }).length ? addGameDays(from, 1) : [...(kept?.paces || [])].map(([place, pace]) => { const bars = age.worlds[place]?.bars || asFound(place), next = stageAfter(bars), days = Math.min(next ? daysUntil(bars, pace, next.needs) : Infinity, ...turnsIn(bars, pace)); return Number.isFinite(days) ? addGameDays(from, Math.max(1, days)) : ""; }).filter(Boolean).sort()[0] || ""),
   onDay: (world, day, { from, kept }) => {
     const happened = [], days = diffGameDays(from, day); let next = world;
     for (const [place, pace] of kept?.paces || []) { const done = withDaysOn(next, place, pace, days, day); next = done.world; happened.push(...done.happened); }
-    return { world: next, happened };
+    const rest = withRested(next, day); return { world: rest.world, happened: [...happened, ...rest.happened] };
   },
   after: (world, day, kept) => { kept.paces = pacesOf(world, day); },
   // What the Earth sends for it (economy.js).

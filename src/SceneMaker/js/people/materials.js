@@ -290,28 +290,41 @@ const LAP = 'attribute vec4 lapv; uniform vec2 lap;', LAID = 'transformed += lap
 // `straps`: from this height up a sleeveless one is drawn a little nearer than it lies: in the hollows by the collarbone the skin came through its straps, and they looked broken. `thin`: how much nearer; thin ones more, as the skin folds up over them where an arm is held out.
 // `raised`: how far each arm is lifted (left, right), 0 as it hangs. The shade under an arm was made with the arm down, and goes as it is lifted, and the cloth there, which then faces the floor, is lit as from the side (no light comes up from a floor here, and it looked like a stain); `pit` is where that is
 // `falls`: a loose top (`falls` in its file). Where it bends sharply a sliver of it can end up turned round: it is still its outside, and is lit as that, or thin dark lines would show there.
-export const clothMaterial = (map, weave, lap, bars, loose) => {
+// `own`: a picture of its own colours, for a garment made from a finished model. It takes the place of the chosen colour, and what was the light and dark of the pattern (cM.a) says what is metal.
+export const clothMaterial = (map, weave, lap, bars, loose, own = null) => {
   // (a loose top goes down inside a skirt's waistband: from there on none of it is drawn nearer than it lies, or its button strip would show through the band)
-  const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, folds: { value: 9 }, print: { value: 0 }, ink: { value: new Color("#eee") }, side: { value: 1 }, ahead: { value: 0 }, front: { value: 0 }, straps: { value: 9 }, thin: { value: .006 }, falls: { value: 0 }, hangs: { value: 0 }, low: { value: new Vector2(0, 0) }, raised: { value: new Vector2() }, pit: { value: new Vector3(9, 9, 9) }, ...(lap && { lap }) };
+  const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, folds: { value: 9 }, print: { value: 0 }, ink: { value: new Color("#eee") }, side: { value: 1 }, ahead: { value: 0 }, front: { value: 0 }, straps: { value: 9 }, thin: { value: .006 }, falls: { value: 0 }, hangs: { value: 0 }, ...(own && { own: { value: own } }), low: { value: new Vector2(0, 0) }, raised: { value: new Vector2() }, pit: { value: new Vector3(9, 9, 9) }, ...(lap && { lap }) };
   return build({ roughness: .9, metalness: 0, side: DoubleSide }, {
     vhead: "attribute float part, inner; varying float vPart, vRest, vLift; uniform float ahead, front, hangs, cutY, falls, straps, thin; uniform vec2 low, raised; uniform vec3 pit;" + (lap ? LAP : ""), behind: BEHIND("(" + (lap ? "min(1., inner * (1. + .7 * hangs * max(lap.x, lap.y)))" : "inner") + " * .012 - (ahead * step(.5, vPart) + front) * (falls > 0. ? smoothstep(cutY + .055, cutY + .080, position.y) : 1.) - thin * smoothstep(straps - .03, straps, position.y) - low.x * (1. - smoothstep(low.y - .12, low.y, position.y))" + (lap ? " * (1. - max(lap.x, lap.y))" : "") + ")"), vertex: "vPart = part * 255.; vRest = position.y; vLift = (position.x > 0. ? raised.x : raised.y) * (1. - smoothstep(.07, .19, distance(vec3(abs(position.x), position.yz), pit))); transformed -= normal * inner * .006;" + (lap ? LAID : ""),
-    head: "varying float vPart, vRest, vLift; bool outer; uniform float cutY, falls, folds; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard, flatly; vec3 fuzzC;" + PRINT,
+    head: "varying float vPart, vRest, vLift; bool outer; uniform float cutY, falls, folds; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV;\n#ifdef OWN\nuniform sampler2D own;\n#endif\n float isTrim, isHard, flatly; vec3 fuzzC;" + PRINT,
     colour: /* glsl */`
       if (vRest < cutY + (falls > 0. ? .050 * step(1.5, vPart) : 0.)) discard;   // (a loose top goes on down inside a skirt's waistband, #waist in people.js; its buttons there would stand out through it)
       outer = gl_FrontFacing || dot(normalize(vNormal), normalize(vViewPosition)) > (vRest > folds ? -.25 : 0.);   // (folds: from this height up, in the legs of long trousers: at the edge of a fold a hair of it is past the eye already, and is the outside still, or a thin dark line ran along it. Not where one can look inside: a hem, a cuff, a skirt, shorts: seen nearly along it, that got dark patches)
       // flatly: 0 where the picture is drawn out along a narrow strip (the stand inside a collar, a turned edge): its grain is stripes there, and a lamp lit them up
       { vec3 p = dFdx(vViewPosition), q = dFdy(vViewPosition); vec2 a = dFdx(vP), b = dFdy(vP); float even = 2. * abs(a.x * b.y - a.y * b.x) * length(cross(p, q)) / max(dot(a, a) * dot(q, q) - 2. * dot(a, b) * dot(p, q) + dot(b, b) * dot(p, p), 1e-20); flatly = smoothstep(.10, .32, even); }
-      cM = texture2D(clothMap, vP); cM.a = mix(.5, cM.a, flatly); isTrim = smoothstep(.5, .9, vPart) * (1. - smoothstep(1.1, 1.5, vPart)); isHard = smoothstep(1.5, 1.9, vPart);
+      cM = texture2D(clothMap, vP); 
+      #ifndef OWN
+        cM.a = mix(.5, cM.a, flatly);
+      #endif
+      isTrim = smoothstep(.5, .9, vPart) * (1. - smoothstep(1.1, 1.5, vPart)); isHard = smoothstep(1.5, 1.9, vPart);
       { wV = textureGrad(weave, fract(vP * tile) * .24 + .005 + kind, dFdx(vP * tile) * .24, dFdy(vP * tile) * .24);
         vec3 c = mix(mix(print > 0 ? mix(tint, ink, printed(vP * side)) : tint, tint2, isTrim), tint3, isHard); float sh = cM.a * 2.;
         c = mix(c * min(sh, 1.), c + (vec3(1.) - c) * .55, max(sh - 1., 0.));
+        
+        #ifdef OWN
+          isHard = cM.a; c = texture2D(own, vP).rgb;
+        #endif
         c *= mix(1., .55 + .9 * wV.b, detail * (1. - isHard) * flatly); c *= outer ? 1. : .62; fuzzC = c;
         diffuseColor.rgb = c; }`,
     rough: "roughnessFactor = mix(rough, .4, isHard); if (!outer) roughnessFactor = max(roughnessFactor, .92); roughnessFactor = mix(max(roughnessFactor, .86), roughnessFactor, flatly);",   // (the inside is lining, neither shiny nor grained as the outside is)
-    normal: /* glsl */`if (outer && !gl_FrontFacing) smoothN = normal = -normal; { vec2 s = ((cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard)) * (outer ? flatly : 0.); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); vec3 up = viewMatrix[1].xyz; normal = normalize(normal - up * min(dot(normal, up), 0.) * vLift * .95 + 1e-5); }`,
+    normal: /* glsl */`
+      #ifdef OWN
+        metalnessFactor = isHard * .9;
+      #endif
+      if (outer && !gl_FrontFacing) smoothN = normal = -normal; { vec2 s = ((cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard)) * (outer ? flatly : 0.); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); vec3 up = viewMatrix[1].xyz; normal = normalize(normal - up * min(dot(normal, up), 0.) * vLift * .95 + 1e-5); }`,
     ao: AO("max(mix(.30, 1., pow(mix(cM.b, 1., vLift), .8)), outer ? 0. : .62)") + /* glsl */`{ float rim = pow(1. - saturate(dot(normal, geometryViewDir)), 3.); vec3 L = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse += L * rim * fuzz * 2.2; }`,
     soft: ".25",
-  }, u, lap ? "skirt" : "cloth", { push: pushed(loose || "cloth", bars) });
+  }, u, (lap ? "skirt" : "cloth") + (own ? "-own" : ""), { push: pushed(loose || "cloth", bars), ...(own && { defines: { OWN: "" } }) });
 };
 
 // Each lock is cut out softly by the card's own corners-within-a-dot (alpha to coverage), so locks need no sorting and are drawn once. What is written into the picture itself is

@@ -4,6 +4,7 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { diffGameDays } from "../../runtime/gameDates.js";
 import { GOVERNOR_DIALS as DIALS } from "../../runtime/space/age/dials.js";
+import { fleetNamed } from "../../runtime/space/age/fleets.js";
 import { GOALS, governorAt, holderOfPost, MODES, overIt, postOf, quietSince, rankOf, ruleAt, skillsOf } from "../../runtime/space/age/governed.js";
 import { feelsForgotten, hasPost, postName, presentFor, whoCanGovern, withGovernor, withPresent, withRule } from "../../runtime/space/age/governors.js";
 import { didAt, didLines, lookOf } from "../../runtime/space/age/did.js";
@@ -21,6 +22,8 @@ const up = (text) => text.charAt(0).toUpperCase() + text.slice(1);
 // Where a switch, a goal or a limit comes from, where it isn't set here.
 const fromSaid = (world, key) => `As ${postName(world, key)}`;
 
+/** What somebody who could govern a place does for him now and would leave for it, or "". */
+export const doesNow = (world, { at, leads }) => (at ? `Governs ${postName(world, at)} now, and leaves it empty` : leads ? `Leads ${fleetNamed(world, leads)?.name} now, and leaves it` : "");
 const seenFrom = (world, post, date) => { const now = didAt(world, post) ? lookOf(world, post, date) : null; return { now, told: now && didLines(world, post, date, lastLook(post, now)) }; };
 /** What whoever governs a place did for him there, and what is better: since he last looked at it, or since they began. The same for a world, a star and a region. */
 export function Did({ world, post, date, waits = false }) {
@@ -60,7 +63,7 @@ export function Governor({ world, player, post, when, said, write = said.write, 
     <Did world={world} post={post} date={date} waits={Boolean(by) && rule.mode !== "hand"} />
     <button type="button" className={own ? "oh-win-quiet" : "oh-space-go"} data-quiet={own ? undefined : ""} aria-expanded={open} onClick={() => setOpen(!open)}>{own ? "Choose somebody else" : "Choose a governor"}</button>
     {open && <div className="oh-colony-list">
-      {shown.filter(({ id }) => id !== own?.run).map((one) => <button type="button" className="oh-win-row" key={one.id} disabled={said.busy} onClick={() => pick(one.id)}><span>{one.from === "robots" ? "An AI" : <b data-no-translate="">{one.name}</b>}<i>{one.from === "robots" ? "Steady, but takes more power" : one.from === "post" ? `Governs ${postName(world, one.at)} now, and leaves it empty` : one.from === "local" ? "Lives there" : one.at ? `Governs ${postName(world, one.at)} now` : "Somebody you know"}</i></span><em>{one.good ? `Good at ${skillsOf().find(({ key }) => key === one.good)?.name.toLowerCase()}` : ""}{one.keen ? ", wants to rise" : ""}</em></button>)}
+      {shown.filter(({ id }) => id !== own?.run).map((one) => <button type="button" className="oh-win-row" key={one.id} disabled={said.busy} onClick={() => pick(one.id)}><span>{one.from === "robots" ? "An AI" : <b data-no-translate="">{one.name}</b>}<i>{one.from === "robots" ? "Steady, but takes more power" : one.from === "local" ? "Lives there" : doesNow(world, one) || "Somebody you know"}</i></span><em>{one.good ? `Good at ${skillsOf().find(({ key }) => key === one.good)?.name.toLowerCase()}` : ""}{one.keen ? ", wants to rise" : ""}</em></button>)}
       {!all && shown.length < people.length && <button type="button" className="oh-win-quiet" onClick={() => setAll(true)}>{`Show ${people.length - shown.length} more`}</button>}
       {own && <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => pick("")}>Nobody</button>}
       {rank !== "world" && !people.some(({ from }) => from === "post") && <p className="oh-space-under">Whoever has governed a world of it for a year can be promoted to it.</p>}
