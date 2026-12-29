@@ -10,6 +10,7 @@ import { placeName } from "../../../runtime/space/places.js";
 import { FaceToFace } from "../races/FaceToFace.jsx";
 import { daySaid, moneySaid } from "../spaceView.js";
 import { moodWord, pointsSaid, WHY } from "./peopleSaid.js";
+import { PowerLife } from "./PowerLife.jsx";
 import { Voice } from "./Voices.jsx";
 import "../factions.css";
 import "./others.css";
@@ -62,5 +63,6 @@ export function GovernmentCard({ id, world, player, when, said, go }) {
     </article>}
     {free.length > 0 && <article><small>What you can do</small>{free}</article>}
     <Treaty {...{ world, player, when, said, now }} />
+    <PowerLife {...{ world, player, when, said, go, id }} self={name.replace(/^The/, "the")} />
   </>;
 }

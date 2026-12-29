@@ -63,7 +63,7 @@ test("without the power, or with it switched off, there is no such way", () => {
   const now = world({ has: ["go"] }); assert.equal(teleportTo(now, "mars", DAY), "mars"); assert.equal(teleportTo(now, "orbit", DAY), ""); assert.equal(teleportTo(go(now, "mars").world, "orbit", DAY), "earth"); assert.equal(teleportTo(now, "mars", DAY, { to: "s4" }), "s4");
 });
 test("only where he has stood before, unless that rule is deleted", () => {
-  const now = world({ has: ["go"] }); assert.match(cantTeleport(now, "venus", DAY), /haven't stood on Venus/); assert.equal(teleportTo(now, "venus", DAY), ""); const free = world({ has: ["go"], rules: { "fp-been": "" } }), there = go(free, "venus"); assert.equal(there.problem, undefined); assert.equal(ageOf(there.world).been.venus, DAY);
+  const now = world({ has: ["go"] }); assert.match(cantTeleport(now, "venus", DAY), /haven't stood on Venus/); assert.equal(teleportTo(now, "venus", DAY), ""); const free = world({ has: ["go"], rules: { "h-been": "" } }), there = go(free, "venus"); assert.equal(there.problem, undefined); assert.equal(ageOf(there.world).been.venus, DAY);
   assert.match(cantTeleport(world({ has: ["go"], been: { mars: "2061-01-01" } }), "mars", DAY), /haven't stood/);
 });
 test("a station that wouldn't let him in doesn't by this way either", () => {
@@ -77,7 +77,7 @@ test("his own ship stays where it was, is his again as he comes back to it, and 
   // He flies off in it: it is with him from then on.
   const off = withOwnTrip(back, "moon", when); assert.equal(off.problem, undefined); assert.equal(shipStays(off.world), null); assert.equal(ageOf(off.world).pilot.ships.length, 1);
   const homeward = withHimHome(back, when).world; assert.equal(shipStays(homeward), null); assert.equal(boundFor(homeward, DAY), "earth");
-  const free = go(world({ has: ["go"], him: at("mars"), rules: { "fp-ship": "" } }), "moon").world; assert.equal(shipStays(free), null); assert.equal(fliesRound(free, DAY), "moon");
+  const free = go(world({ has: ["go"], him: at("mars"), rules: { "h-ship": "" } }), "moon").world; assert.equal(shipStays(free), null); assert.equal(fliesRound(free, DAY), "moon");
   // The same world: it was there all along. And a home he never has to leave by ship is always there.
   assert.equal(shipStays(go(world({ has: ["go"], him: at("mars") }), "s4").world), null); assert.equal(himOn(withHimHome(moon, when).world, addGameDays(DAY, 4000)), null);
 });
@@ -108,12 +108,12 @@ test("somebody hurt in his crew is well again, pressed or in words", () => {
 test("he counts as crew aboard the ship he flies, and on no other", () => {
   const two = { ships: [{ id: "own-1", kind: "kestrel", on: DAY }, { id: "own-2", kind: "bastion", on: DAY }], flies: "own-1" }, none = helpOf(world({ pilot: two }), "own-1"); assert.deepEqual(none, { turn: 1, aim: 1, mend: 1, heal: 1 });
   const now = world({ has: ["fly", "mend"], pilot: two }), adds = helpOf(now, "own-1"); assert.deepEqual([adds.turn, adds.aim, adds.mend, adds.heal], [1.2, 1.25, 2, 1]); assert.deepEqual(helpOf(now, "own-2"), none); assert.deepEqual(himAboard(now, "own-1").map(({ job }) => job), ["pilot", "gunner", "engineer"]);
-  assert.deepEqual(helpOf(world({ has: ["fly", "mend"], off: true, pilot: two }), "own-1"), none); assert.deepEqual(helpOf(world({ has: ["fly", "mend"], pilot: two, rules: { "fp-skill": "" } }), "own-1"), none); assert.equal(helpOf(world({ has: ["fly"], pilot: two, rules: { "fp-skill": "50" } }), "own-1").turn, 1.1);
+  assert.deepEqual(helpOf(world({ has: ["fly", "mend"], off: true, pilot: two }), "own-1"), none); assert.deepEqual(helpOf(world({ has: ["fly", "mend"], pilot: two, rules: { "h-skill": "" } }), "own-1"), none); assert.equal(helpOf(world({ has: ["fly"], pilot: two, rules: { "h-skill": "50" } }), "own-1").turn, 1.1);
   const crew = manned(world({ pilot: two })); assert.ok(helpOf({ ...crew, character: now.character }, "own-1").turn > helpOf(crew, "own-1").turn);
 });
 test("fleets do more harm beside him, and no more than under an admiral who is better", () => {
   const fleet = { id: "f1", name: "First", ships: { cruiser: 4 } }, guns = (now, beside) => forceOf(now, [fleet], DAY, { beside }).guns, now = world({ has: ["lead"] }); assert.equal(guns(now, false), 1); assert.equal(guns(now, true), 1.15); assert.equal(guns(world(), true), 1); assert.equal(guns(world({ has: ["lead"], off: true }), true), 1);
-  assert.equal(guns(world({ has: ["lead"], rules: { "fp-lead": "" } }), true), 1); assert.equal(guns(world({ has: ["lead"], rules: { "fp-lead": "40" } }), true), 1.4);
+  assert.equal(guns(world({ has: ["lead"], rules: { "h-lead": "" } }), true), 1); assert.equal(guns(world({ has: ["lead"], rules: { "h-lead": "40" } }), true), 1.4);
 });
 test("chance is never against him in a battle by sum, and is as it was for everybody else", () => {
   const side = (party, many) => ({ party, name: party, ships: { cruiser: many }, mends: true, lead: "cruiser" }), even = [side("you", 10), side("other:x", 10)], seeds = Array.from({ length: 200 }, (_, n) => `s${n}`), won = (now, sides) => seeds.filter((seed) => bySum(now, sides, seed).won === "you").length;
@@ -121,17 +121,17 @@ test("chance is never against him in a battle by sum, and is as it was for every
 });
 test("police look through his ship half as often with luck, and never if that is deleted", () => {
   const rules = { "j-search": "3" }, over = (now) => withLoaded({ ...now, hisSpace: withHim(now, { to: "s1" }, when).world.hisSpace }, { key: "weed", many: 3, from: "x" }).world; assert.equal(policeAt(over(world({ rules })), "s1", DAY).oneIn, 3); assert.equal(policeAt(over(world({ has: ["luck"], rules })), "s1", DAY).oneIn, 6);
-  assert.equal(policeAt(over(world({ has: ["luck"], rules: { ...rules, "fp-police": "" } })), "s1", DAY), null); assert.equal(policeAt(over(world({ has: ["luck"], rules: { ...rules, "fp-police": "0" } })), "s1", DAY).oneIn, 3);
+  assert.equal(policeAt(over(world({ has: ["luck"], rules: { ...rules, "h-police": "" } })), "s1", DAY), null); assert.equal(policeAt(over(world({ has: ["luck"], rules: { ...rules, "h-police": "0" } })), "s1", DAY).oneIn, 3);
 });
 test("with another face he is let in anywhere and has no price on his head, but they still take the loads", () => {
   const priced = (now) => withPriceSet(now, RING, "found", DAY).world, own = priced(world({ has: ["face"] })), other = priced(world({ has: ["face"], wearing: "id-1" })); assert.equal(letsIn(own, "s1", DAY).in, false); assert.equal(letsIn(other, "s1", DAY).in, true); assert.equal(letsIn(priced(world({ wearing: "id-1" })), "s1", DAY).in, false); assert.equal(letsIn(priced(world({ has: ["face"], off: true, wearing: "id-1" })), "s1", DAY).in, false);
   const bring = (more) => withLoaded(world({ him: at("s1"), wearing: "id-1", has: ["face"], ...more }), { key: "weed", many: 3, from: "x" }).world, caught = withSearched(bring(), "s1", DAY); assert.equal(caught.found.length, 1); assert.equal(holdOf(caught.world).length, 0); assert.equal(pricesOn(caught.world, DAY).length, 0);
-  assert.equal(pricesOn(withSearched(bring({ wearing: "" }), "s1", DAY).world, DAY).length, 1); const safe = bring({ rules: { "fp-loads": "" } }); assert.equal(withSearched(safe, "s1", DAY).found, null); assert.equal(policeAt(safe, "s1", DAY).has, "");
+  assert.equal(pricesOn(withSearched(bring({ wearing: "" }), "s1", DAY).world, DAY).length, 1); const safe = bring({ rules: { "h-loads": "" } }); assert.equal(withSearched(safe, "s1", DAY).found, null); assert.equal(policeAt(safe, "s1", DAY).has, "");
 });
 test("a people thinks better of him once he comes himself, once at a time, by how high the power is set", () => {
   const home = homeOf("liss"), met = { liss: { kind: "power", knows: "met", seen: "2055-01-01", met: "2055-01-01", marks: [] } }, base = { been: { [home]: "2055-01-01", mars: "2050-01-01" }, others: met }, mood = (now, day = DAY) => moodOf(now, "liss", day).reasons.find(({ kind }) => kind === "liked")?.worth || 0; assert.ok(starOf(home));
   const come = (more) => go(world({ has: ["go", "liked"], ...base, ...more }), home).world, full = come(); assert.equal(mood(full), 5); assert.equal(mood(go(go(full, "mars").world, home).world), 5); assert.equal(mood(full, "2064-12-31"), 5); assert.equal(mood(full, "2065-01-02"), 0);
-  assert.equal(mood(come({ setting: "Low" })), 2); assert.equal(mood(come({ has: ["go"] })), 0); assert.equal(mood(come({ rules: { "fp-liked-years": "" } }), "2160-01-01"), 5); assert.equal(mood(come({ rules: { "fp-liked": "" } })), 0); assert.equal(mood(go(world({ has: ["go", "liked"], ...base }), "mars").world), 0);
+  assert.equal(mood(come({ setting: "Low" })), 2); assert.equal(mood(come({ has: ["go"] })), 0); assert.equal(mood(come({ rules: { "h-liked-years": "" } }), "2160-01-01"), 5); assert.equal(mood(come({ rules: { "h-liked": "" } })), 0); assert.equal(mood(go(world({ has: ["go", "liked"], ...base }), "mars").world), 0);
 });
 test("one skip is as many short ones, and Undo gives everything back", () => {
   const now = JSON.parse(JSON.stringify(go(world({ has: Object.keys(POWERS), him: at("mars") }), "moon").world)); assert.deepEqual(run(now, DAY, 400).hisSpace, run(now, DAY, 400, 1).hisSpace);

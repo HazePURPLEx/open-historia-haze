@@ -33,7 +33,7 @@ export const cantTeleport = (world, to, date, player = "") => {
   const place = to === "flagship" ? "" : worldOf(world, to, date); if (!place || (place !== EARTH && !placeAt(place)) || isGone(world, place)) return "That is not there any more.";
   if (now?.state === "there" && now.at === to) return "You are there already.";
   if (place === NOVA && !vaultSince(world, date)) return "Choose where.";
-  if (place !== EARTH && ruleHolds(world, "fp-been") && !(ageOf(world).been[place] && compareGameDates(ageOf(world).been[place], date) <= 0)) return `You haven't stood on ${placeName(place).replace(/^The /, "the ")} yet. A power takes you only where you have been.`;
+  if (place !== EARTH && ruleHolds(world, "h-been") && !(ageOf(world).been[place] && compareGameDates(ageOf(world).been[place], date) <= 0)) return `You haven't stood on ${placeName(place).replace(/^The /, "the ")} yet. A power takes you only where you have been.`;
   const open = letsIn(world, to, date, player); return open.in ? "" : open.why;
 };
 // (Whoever wrote down today that he was somewhere on the Earth: he isn't.)
@@ -44,7 +44,7 @@ export const withTeleport = (world, { to = "", along = null } = {}, when, player
   const now = himOn(world, date), was = shipWas(world, now, date), goal = to === EARTH ? EARTH : worldOf(world, to, date), near = now ? now.with.map(({ id }) => id) : [], with_ = along ? [...new Set(along)] : near;
   if (!with_.every((id) => near.includes(id) || whoCanCome(world, date).some((one) => one.id === id))) return { world, problem: "Not everybody you chose can come." };
  
-  const less = !shipWithHim(world, date) ? world : ruleHolds(world, "fp-ship") && (was.place !== goal || was.due > date) ? withShipLeft(world, was.place, was.due) : withShipAlong(world, date), here = notAway(less, date);
+  const less = !shipWithHim(world, date) ? world : ruleHolds(world, "h-ship") && (was.place !== goal || was.due > date) ? withShipLeft(world, was.place, was.due) : withShipAlong(world, date), here = notAway(less, date);
   if (to === EARTH) return { world: withHisDays(withAgeOn(here, date, (age) => ({ him: null, ...told(age, { on: date, what: "you", id: "you", place: EARTH, says: "You are home on the Earth" }) })), date) };
   return { world: withHisDays(withArrived(withAgeOn(here, date, () => ({ him: { at: to, since: date, left: date, due: date, ...(with_.length ? { with: with_ } : {}) } })), date).world, date) };
 };

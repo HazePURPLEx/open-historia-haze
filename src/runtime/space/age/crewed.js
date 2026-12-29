@@ -42,7 +42,7 @@ export const crewBy = (world, id) => { const row = everAboard(world).find((one) 
 export const helpOf = (world, ship) => addsOf(world, [...crewOf(world, ship).map((one) => ({ ...one, end: "" })), ...himAboard(world, ship)]);
 /** What the player is aboard the ship they fly, by powers of theirs (powerSpace.js): rows as crew.js counts them, one for each job. */
 export const himAboard = (world, ship) => {
-  if (!ship || flownShip(world)?.id !== ship) return []; const skill = Math.min(100, ruleNumber(world, "fp-skill")); if (!skill) return [];
+  if (!ship || flownShip(world)?.id !== ship) return []; const skill = Math.min(100, ruleNumber(world, "h-skill")); if (!skill) return [];
   return [...(spacePower(world, "fly") ? ["pilot", "gunner"] : []), ...(spacePower(world, "mend") ? ["engineer"] : [])].map((job) => ({ id: "you", job, skill, end: "" }));
 };
 /** What the wages of all of them come to in a month. */

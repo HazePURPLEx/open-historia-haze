@@ -3,6 +3,7 @@
 //   half      half its width, height and length: what a shot meets         speed, turn   lengths a second, radians a second
 //   hull      what it holds, and `shield` over that                        big           moves as a ship of the line, not as a fighter
 //   worth     how strong it is beside a raider, as whole battles worked out shot by shot come out (about: it is what a battle that isn't flown goes by)
+//   post      it stands at a place and doesn't come to a battle or leave it: a turret (`still`), which turns and shoots, and a guard drone, which keeps near. Whoever has ships is beaten once those are gone, whatever still stands
 //   guns      [{ kind, at: [[x, y, z, which way it faces: 1 up, -1 down, 0 ahead]], every, harm, quick, reach, wild (how far it may miss, radians), small (it shoots at fighters) }]
 // Every ship is as long as shipSizes.js has it, here and in every other view. `metres`: how long, nose to tail; `drawn`: how long models.js makes it, in lengths. What is written below is in the
 // lengths of that drawing, and KINDS has all of it brought to its real size.
@@ -61,8 +62,13 @@ const FORMS = {
     [...both(2.4, 0.95, [3.5, 5.5, 7.5])],
   ] },
 };
+// What guards a place: guns/looks.js has how it looks. Its harm, reach and hull are only what is usual: every battle has them from the Rules & AI page.
+const POSTS = {
+  turret: { name: "Turret", many: "turrets", post: true, still: true, half: [1.7, 2.9, 2.6], speed: 0, turn: 2.4, hull: 300, shield: 0, worth: 1, guns: [{ kind: "bolt", at: [[0, 0.9, -4.4, 1]], every: 0.4, harm: 6, quick: 620, reach: 4000 / METRES, wild: 0.013 }] },
+  drone: { name: "Guard drone", many: "guard drones", post: true, half: [1, 0.9, 0.9], speed: 84, turn: 1.7, hull: 26, shield: 0, worth: 0.5, keeps: 2500 / METRES, guns: [{ kind: "bolt", at: [[0, 0, -1, 0]], every: 0.24, harm: 0.95, quick: 520, reach: 220, wild: 0.016 }] },
+};
 const sized = ({ metres, drawn, ...k }) => { const size = metres ? metres / METRES / drawn : 1; return Object.freeze({ ...k, size, half: k.half.map((v) => v * size), guns: k.guns.map((g) => ({ ...g, at: g.at.map(([x, y, z, face]) => [x * size, y * size, z * size, face]) })) }); };
-export const KINDS = Object.freeze(Object.fromEntries(Object.entries(DRAWN).map(([kind, one]) => [kind, sized(one)])));
+export const KINDS = Object.freeze(Object.fromEntries(Object.entries({ ...DRAWN, ...POSTS }).map(([kind, one]) => [kind, sized(one)])));
 
 // A kind as somebody's own ships of it look (`look`: a key of FORMS, one already made (Game/Space/fly/battle/designed.js), or nothing: as it is drawn otherwise).
 const kept = new Map();
