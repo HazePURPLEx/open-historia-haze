@@ -69,6 +69,22 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
+  // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.30 get their line here until this one has reached players.
+  {
+    id: "2026-12-more-new-faces",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "More new faces in the Editor",
+      items: [
+        "Adrian, 25, with grey-blue eyes, dark brows and a strong jaw, is a new face for men. His eyes, nose, mouth and jaw can be mixed with those of the other men, and new people you meet can have his face too.",
+        "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
+        "Tilda, 28, with grey-blue eyes, full lips and soft brown brows, is new too. Her features can be mixed as well, and new people you meet can have her face.",
+        "Signe, 27, with green-grey eyes, full lips and dark liner, is a new face for women. Her features mix as well, and new people can have her face.",
+        "Ylva, 27, with blue eyes, high cheekbones and a calm look, is new as well. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+      ],
+    }],
+  },
   // The pirates' hideout inside their asteroid, and what guards it (docs/integration/space-age/next/hideout.md, turrets.md).
   {
     id: "2027-01-pirates-hideout",
@@ -417,6 +433,20 @@ const NEW_UPDATES = [
         "The gas round a black hole glows in two colours that wind into each other as it streams round and falls in, and slowly take turns.",
         "Every black hole has its own two: fire and blue for the great one in the middle of the galaxy, sea green, gold or crimson for others.",
         "Now and then a flare lights up in the gas, is drawn out into a long curl and cools.",
+      ],
+    }],
+  },
+  // docs/integration/humanoids/PROGRESS.md: every new head of the humanoids' batch gets its line here until this one has reached players.
+  {
+    id: "2026-12-new-faces",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "New faces in the Editor",
+      items: [
+        "Maren, 28, with grey eyes, freckles and strong brows, is a new face for women. Choose her under Face when you make somebody.",
+        "Her eyes, nose, mouth and jaw can be mixed with those of the other women, and theirs with hers.",
+        "New people you meet can have her face too.",
       ],
     }],
   },
