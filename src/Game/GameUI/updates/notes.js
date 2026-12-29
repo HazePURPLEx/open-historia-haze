@@ -53,7 +53,6 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-<<<<<<< HEAD
   // Six more of the great peoples (Game/Space/races/, runtime/space/age/comes.js).
   {
     id: "2027-01-six-more-peoples",
@@ -90,7 +89,8 @@ const NEW_UPDATES = [
         "The Liss have a station of their own over their home, the Celestial Ring. Dock there and walk among them, between round pearl houses and still water.",
       ],
       button: "To the stars",
-=======
+    }],
+  },
   // The machines of a colony (Game/Space/walk/machines.js, walkers.js).
   {
     id: "2027-01-colony-machines",
@@ -121,7 +121,6 @@ const NEW_UPDATES = [
         "Your great cities have a power station: a small star held between two poles, under a heavy roof on four legs.",
         "From high up you see the same towers, streams and glasshouses, each where you find it on foot.",
       ],
->>>>>>> 6bf179b64d2a1d4389fbb03f793105b662f2d08a
     }],
   },
   // The navy's large ships, built plate by plate (Game/Space/ships/fleetShips.js).
