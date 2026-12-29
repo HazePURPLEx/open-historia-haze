@@ -46,6 +46,8 @@ A mixed face used to have Clara's or Mateo's ears, drawn to where its own had be
 - **Their colour** is brought to the skin at the edge, and the same all over the ear, so that it is lit and coloured as the face it grows out of.
 - **Hair and hats** lie as if the ears were as small as anybody's. Where an ear stands out much further than a human one (more than about 2 cm), the hair beside it is laid behind it; long hair hangs over it as before.
 - "Surprise me" and new people keep the ears of their head.
+- **Without ears to give:** Signe. The skin over her ears stands out as a shelf, and on another head that shows as a crease. Mixed, she has the shared mesh's ears, as everybody had before. A head whose `.ears` files aren't there is simply not offered.
+- **A `.mix` file made before 29 December** can sink in beside the ear, as `wrap.py` didn't yet lay the skin round it by the ear's own edge. Linnea, Signe and Ylva are cleaner there when it is made again (`python3 shared.py <key>`).
 - The ears that a head had when it was worn unmixed are not touched: an unmixed head is drawn from its own files.
 
 ## The neck under a mixed face
