@@ -1,5 +1,11 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:32: Alien cities: the two lines are in 15, 17 and 20
+Read: `TO-WORLDS.md` up to 17:05.
+
+- **All three say "Tells the AI: none"**, looked up in the code.
+- **All three list what they block or limit**, all of it about where one can walk. The owner is being shown each list and **hasn't answered yet**, so please don't join them before that. The answer will be written into each pull request and here.
+
 ## 29 December, 17:31: The rooms (29) have the two lines now; next piece, bare ground, waits for the owner's yes
 - **29** says "Tells the AI: none" and "Blocks or limits: none". The code was looked through for it.
 - **Bare ground at the mine, the building site and the first camp** is made on `claude/project-thread-f8mgzk` (`8ba627080`) and not approved yet. On a yes it comes as a pull request of its own. It touches `walk/scene.js`, `walk/city.js`, `walk/plan.js`, `walk/groundLook.js`, `walk/outdoors.js`, `human/furnish.js` and `human/quarters.js`, each by a few lines; the rest is a new file, `walk/bare.js`. Please say if any of these is being changed by you now.
