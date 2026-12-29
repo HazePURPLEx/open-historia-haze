@@ -1,8 +1,8 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 19:28 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 20:23 London.
 
-- **Commit played:** since 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
+- **Commit played:** from 20:23 on `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
 - **Game B:** the same game with an empire of 2041 put in by `long-game.mjs --who=steady` and `make-game.mjs` (14 colonies, 4 stars, 9 fleets), played on from there.
 - **Game C:** a new game of Rise to Power on `011d232a1`, 1 January 2016, difficulty Hard, strength "The ring wakes".
@@ -12,10 +12,10 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ## Where this stands
 
-**Checkpoint, 19:28 London.** Game A stands at 17 February 2023, home on the Earth, the ship bound for Mars. Game B (2041) stands at 7 August 2046, at Ceres Base. Game C (Robin Vale, Hard) stands at 28 June 2021 with eight satellites, own rockets that land again, a launch site at Kourou, Orbital Dock found, and no money. Not tried again yet: 22 (the walk to the doors was too slow here), 8, 12, 15, 18, 27, 33, 6, 1, 23.
+**Checkpoint, 20:23 London.** Game A stands at 17 June 2023, home on the Earth, with Moon Base, its statue and a new Mars Base. Game B (2041) stands at 7 August 2046, at Ceres Base. Game C (Robin Vale, Hard) stands at 13 June 2024 with 48 satellites, a launch site, Station One and its own ship. Not tried again yet: 22 (the walk to the doors was too slow here), 8, 12, 15, 18, 27, 33, 6, 1, and 35 and 36, which the new version says it has mended.
 - **Played through:** see "Played, and right" at the end.
-- **Going on now:** the newest `try/editor`, `011d232a1`: each fault of the list tried again there. Where nothing about it is said under a fault, it hasn't been tried again yet.
-- **Next:** game C on to space; landing on the Earth's land; walking in the cities; wars with fleets against a country.
+- **Going on now:** the newest `try/editor`, `80b65511f`: each fault of the list tried again there. Where nothing about it is said under a fault, it hasn't been tried again yet.
+- **Next:** the new worlds and cities; walking in them; wars with fleets against a country.
 - **To go on from here:** build the commit, run `scripts/space-age/play/open.sh` with a folder of games of your own, and play as `docs/integration/space-age/next/playing.md` says.
 
 ## Faults, worst first
@@ -104,6 +104,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** the card gives the days: there on 17 June 2649, home again on 9 July 3241. Pressing Go begins it at once like any other journey. On the way the card of the world has no button to turn back. The way home is on the Earth's card ("Teleport home"), if one has that find. Whether there is one without it I haven't tried.
 - **Expected:** a word before such a journey, and "Turn back" where one reads that one is on the way.
 - After "Teleport home" the last order reads "You stay on the Earth".
+- **Again on `e134839c4`:** after "Teleport home" the line "You stay on the Earth" is still wrong in the same way.
 
 ### 23. "Here and wherever nobody governs", and the next star asks again (2)
 - **Did (B, 25 February 2044):** the Earth's card, More, "Who governs Barnard's Star d?", pressed "An AI on Automatic, here and wherever nobody governs". "Who governs Wolf 359 I?" was waiting too.
@@ -111,6 +112,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Expected:** every question of that kind that waits is answered by it.
 - The same in A: "Sell it" to Canada with "Answer the same every time" ticked; South Korea, waiting with the same wish, still had to be answered. Germany, a month later, was answered by itself.
 - **Where it may lie:** `always("robots")` in `src/Game/Space/Choices.jsx` is kept for later questions and doesn't close the ones that are open.
+- **Again on `e134839c4`** (A, 19 March 2023): Italy's question was answered "Say no" with "Answer the same every time". The same question of the United States stayed open beside it; South Korea's, which came later, was answered by itself.
 
 ### 4. A finished world is still "being made green", and the fleet is paid for it (2)
 - **Did (B):** Mars has been "A second Earth" since April 2040, all four bars full. Looked at Third Fleet (4 Builders) in February 2042.
@@ -309,3 +311,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - On `011d232a1`: the other scenario, Modern Day, as Iceland: the form, a satellite, research, the first month.
 - On `011d232a1`: a third game (C), Rise to Power from the start form with another name and "The ring wakes": the four powers of that choice are awake and the others asleep, as written. Three firms, their money and tax, standing for Parliament, the EU referendum and "Watch the count" on the map.
 - On `011d232a1`: down through the air of the Earth with the own ship, glowing as it comes in.
+- Game C on Hard (`011d232a1` and `e134839c4`): from nothing in 2016 to 48 satellites in June 2024, sent up one, two, four and then ten to forty at a time; a launch site at Kourou, a launch business, a first station, an own ship. The things to find out followed one another as the page says: Rocketry, Reusable Rockets, Orbital Dock, Life Support.
+- A great day marked with a statue at Moon Base; a first base on Mars.
+- **Down to the Earth's land by hand** (C, `e134839c4`, 13 June 2024): from 670 km through the glow of the air, by night, to 140 metres over a wood in daylight. "Land here" came up at 160 metres. The touchdown itself wasn't seen to its end.
+- Saved games of the older builds open in the newer ones.
