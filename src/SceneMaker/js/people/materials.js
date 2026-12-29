@@ -319,7 +319,7 @@ export const clothMaterial = (map, weave, lap, bars, loose, own = null) => {
         #endif
         c *= mix(1., .55 + .9 * wV.b, detail * (1. - isHard) * flatly); c *= outer ? 1. : .62; if (shorts.w < 8. && vRest < 1.04) c = shorts.rgb; fuzzC = c;   // (what is worn beneath a skirt with shorts of its own: the lower part is those)
         diffuseColor.rgb = c; }`,
-    rough: "roughnessFactor = mix(rough, .4, isHard); if (!outer) roughnessFactor = max(roughnessFactor, .92); roughnessFactor = mix(max(roughnessFactor, .86), roughnessFactor, flatly);",   // (the inside is lining, neither shiny nor grained as the outside is)
+    rough: "\n#ifdef OWN\n roughnessFactor = mix(mix(rough, .92, isTrim), .4, isHard);\n#else\n roughnessFactor = mix(rough, .4, isHard);\n#endif\n if (!outer) roughnessFactor = max(roughnessFactor, .92); roughnessFactor = mix(max(roughnessFactor, .86), roughnessFactor, flatly);",   // (the inside is lining, neither shiny nor grained as the outside is. With colours of its own the second kind of cloth is a dull one: jeans under leathers)
     normal: /* glsl */`
       #ifdef OWN
         metalnessFactor = isHard * .9;
