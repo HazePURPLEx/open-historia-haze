@@ -4,6 +4,7 @@ export const WHY = Object.freeze({
   start: "As they came", wait: "You let their ship watch", guns: "You raised your guns at their ship",
   trade: "You traded with them", gift: "Presents you sent", treaty: "The treaty between you", ended: "You ended a treaty with them",
   crowned: "The side you backed won their throne", against: "You backed whoever lost their throne",
+  beside: "You fought beside them", fought: "You fought against them",
 });
 // What moves one voice of theirs (councilLiss.js, throneHurn.js). The same words for each side of it.
 export const VOICE_WHY = Object.freeze({

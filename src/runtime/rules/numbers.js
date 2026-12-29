@@ -527,6 +527,9 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-far-shame", 10, "After a lost war each house stands {n} points less by whoever has the throne of the Hurn."),
   part("o-far-glory", 8, "After one that was won, {n} points more."),
   part("o-far-counts", 10, "The houses remember it for {n} years."),
+  part("o-far-beside", 15, "Fight beside a great people in one of its battles, and it thinks {n} of 100 better of you."),
+  part("o-far-against", 20, "The other side thinks {n} of 100 worse of you."),
+  part("o-far-both", 10, "Both remember it for {n} years."),
 ]);
 // Space stations (runtime/space/age/stations.js).
 export const STATION_NUMBERS = Object.freeze([

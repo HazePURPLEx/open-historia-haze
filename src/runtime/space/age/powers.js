@@ -173,4 +173,10 @@ export const withoutTreaties = (world, id, date) => {
   const { powers } = ageOf(world); if (!powers) return { world, says: [] }; const gone = powers.deals.filter(({ between }) => between.split("|").includes(id)); if (!gone.length) return { world, says: [] };
   return { world: withAge(world, () => ({ powers: { ...powers, deals: powers.deals.filter((one) => !gone.includes(one)) } })), says: gone.map(({ between }) => { const other = between.split("|").find((one) => one !== id); return `The treaty of ${POWER_ROWS[id].in} with ${hasMet(world, other, date) ? POWER_ROWS[other].in : "a people you haven't met"} went with whoever had the throne`; }) };
 };
-export { withFight };
+/** A battle somebody of the Earth fought in, written into their war (powerJoin.js): `result` with its sides as `fight.sides` has them. { world }. */
+export const withPowerFight = (world, fight, result, date) => {
+  const state = structuredClone(ageOf(world).powers || {}), war = state.wars?.find(({ id }) => id === fight.id); if (!war) return { world }; const rows = [], came = `other:${war.held === war.by ? war.on : war.by}`, sides = [...result.sides].sort((a, b) => (b.party === came) - (a.party === came));
+  withFight(state, war, { ...result, sides }, date, powerDials(world), (kind, what) => { const says = said(world, date, kind, what); if (says) rows.push({ on: date, what: ROW, id: war.id, says }); });
+  return { world: withAge(world, (age) => ({ powers: state, ...(rows.length ? told(age, ...rows) : {}) })) };
+};
+export { POWER_ROWS };
