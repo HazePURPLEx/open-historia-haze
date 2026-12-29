@@ -6,6 +6,7 @@ import { hash } from "../ground/land.js";
 import { GROUND_FLOOR } from "../walk/plan.js";
 import { circle, KIND, rounded } from "../walk/shapes.js";
 import { bedsOf } from "./crops.js";
+import { gunTower } from "./guns.js";
 import { container, lying } from "./pad.js";
 import { rover } from "./rover.js";
 import { SHIPPED } from "./tones.js";
@@ -123,7 +124,7 @@ export const dressQuarter = (what, { b, f, x, z, at, door, onWall, clays }) => {
       const TX = x + 40, TZ = z + 26; for (const [p, q] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) b.bar([TX + p * 1.9, 0, TZ + q * 1.9], [TX + p * 1.4, 10, TZ + q * 1.4], 0.15, metal, GREY, { sides: 8 }); for (let y = 0; y < 10; y += 2.5) for (const [p, q, r, s] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) { const w = (h) => 1.9 - h * 0.05; f.bar([TX + p * w(y), y, TZ + q * w(y)], [TX + r * w(y + 2.5), y + 2.5, TZ + s * w(y + 2.5)], 0.06, metal, STEEL); }
       b.box(TX, TZ, 2.4, 2.4, 10, 11.1, panel, WHITE, { luck: 0.4 }).box(TX, TZ, 2.3, 2.3, 11.1, 12.5, tinted, "#50636d").box(TX, TZ, 2.8, 2.8, 12.5, 12.75, panel, GREY).box(TX, TZ, 2.42, 2.42, 10.5, 10.72, paint, ORANGE); ladder(40, 26 - 1.75, -Math.PI / 2, 0, 10); lit([TX, 12, TZ], { power: 60, reach: 20, pool: 8 });
       for (let n = 0; n < 8; n += 1) lane(-34 + n * 5, 27, -34 + n * 5, 40); lane(-36, 26, 6, 26, ORANGE); lane(-36, 41, 6, 41, ORANGE); parked(10, 2, 0, GREY); parked(10, -8, 0, GREY); parked(9.8, -18, 0.05, ORANGE);
-      b.box(x + 14, z + 46, 0.35, 0.35, 0, 1.15, panel, WHITE).bar([x + 14, 1.05, z + 46], [x + 22, 1.15, z + 46], 0.07, paint, WHITE, { sides: 8 }); for (let n = 0; n < 4; n += 1) b.bar([x + 15.2 + n * 1.8, 1.065 + n * 0.022, z + 46], [x + 16.1 + n * 1.8, 1.076 + n * 0.022, z + 46], 0.074, paint, ORANGE, { sides: 8 }); put("works", "cabin", 11, 45.4, 0); for (const px of [25.4, 4.6]) put("crates", "barrier", px, 45.6, 0, { scale: 0.85 }); put("crates", "radar", 30, 20, 0.7); put("works", "mast", 33.4, 33, 0, { scale: 1.8 }); load(33, 17.5, 0, 120); mast(8, 20, 2.4); mast(9.5, -34, 2); mast(-41, 20, -0.6);
+      b.box(x + 14, z + 46, 0.35, 0.35, 0, 1.15, panel, WHITE).bar([x + 14, 1.05, z + 46], [x + 22, 1.15, z + 46], 0.07, paint, WHITE, { sides: 8 }); for (let n = 0; n < 4; n += 1) b.bar([x + 15.2 + n * 1.8, 1.065 + n * 0.022, z + 46], [x + 16.1 + n * 1.8, 1.076 + n * 0.022, z + 46], 0.074, paint, ORANGE, { sides: 8 }); put("works", "cabin", 11, 45.4, 0); for (const [px, pz, aim] of [[-29, 45, 1.9], [26.5, 40, 1.2]]) { b.box(x + px, z + pz, 1.7, 1.7, 0, 0.3, panel, clays[2]).box(x + px, z + pz, 1.71, 1.71, 0.12, 0.2, paint, ORANGE); rows.push(...gunTower({ x: x + px, y: 0.3, z: z + pz, aim })); } for (const px of [25.4, 4.6]) put("crates", "barrier", px, 45.6, 0, { scale: 0.85 }); put("crates", "radar", 30, 20, 0.7); put("works", "mast", 33.4, 33, 0, { scale: 1.8 }); load(33, 17.5, 0, 120); mast(8, 20, 2.4); mast(9.5, -34, 2); mast(-41, 20, -0.6);
     },
     shipyard() {
       // A ship half built: plates on one end of her ribs, a floor to work from along both sides, cranes that ride on rails, and what goes into her beside.

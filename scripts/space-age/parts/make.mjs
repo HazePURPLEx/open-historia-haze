@@ -1,6 +1,6 @@
 /*! Open Historia — cuts a model of many loose things into single light pieces © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The owner's crates and machines, and his small metal parts (docs/integration/space-stations/README.md: where they come from, and their licences). This gives public/space-age/parts/<set>.bin and its three
-// pictures, read by src/Game/Space/parts/parts.js. Only run again for another model:   npm i --no-save meshoptimizer && node scripts/space-age/parts/make.mjs <crates | metal | wall | works | neon | power> <model.glb> [more of them, for "neon": one for each name]
+// pictures, read by src/Game/Space/parts/parts.js. Only run again for another model:   npm i --no-save meshoptimizer && node scripts/space-age/parts/make.mjs <crates | metal | wall | works | neon | power | guns | robots> <model.glb> [more of them, for "neon": one for each name]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +21,10 @@ const SETS = {
     clean: [[5, [0.27, 0.09, 0.8], [0.73, 0.43, 1]], [6, [0.45, 0.07, 0], [0.75, 0.16, 1]], [3, [0.36, 0.38, 0], [0.64, 0.53, 0.5], -1]] },
   // (A model for each: `single`. Their pictures lie side by side in one, two by two, and what shines in them is a fourth. `scales`: metres in a unit of each.)
   neon: { single: true, scales: [2.2, 1.35, 1.6, 1.05], many: 6000, least: 1, stands: true, names: ["light-gate", "neon-wall", "neon-low", "rack"] },
+  // (A gun tower in five pieces that hang apart in the file: human/guns.js sets them on each other. `shines`: its blue lights have a picture of their own, as in "neon".)
+  guns: { scale: 1.9, many: [7000, 3400, 1800, 4000, 1600], least: 0.02, stands: true, shines: true, names: "gun gun-base gun-ring gun-fork gun-neck".split(" ") },
+  // (The patrol robot: its blue becomes white as the rest, its red lights orange, and its lettering and badges go. `plain`: where they were, in thousandths of the picture.)
+  robots: { single: true, scales: [0.46], many: 12000, least: 1, stands: true, names: ["patrol"], plain: [[474, 646, 512, 730], [467, 852, 506, 934], [64, 362, 99, 442], [623, 920, 662, 1000], [2, 846, 22, 918], [111, 846, 133, 918], [138, 846, 160, 918], [243, 846, 264, 918], [553, 254, 582, 288], [555, 314, 594, 350], [228, 298, 261, 337], [186, 798, 217, 832], [48, 793, 84, 827]] },
   // (One thing in two pieces, so that its fire can flicker while the rest stands still. Both keep the middle of the whole, and the edge where they meet.)
   power: { single: true, scales: [3], many: [16000, 3000], least: 1, stands: true, together: true, apart: ([x, y, z]) => Math.abs(x) < 0.128 && y > -0.258 && y < 0.1 && z > 0.1 && z < 0.355, names: ["power-core", "power-fire"] },
 };
@@ -68,11 +72,19 @@ const wiped = async (sheet, name, wide) => {
   }
   return sharp(data, { raw: info });
 };
+// (Repainted: see `plain`.)
+const painted = async (sheet, name) => {
+  if (!it.plain || name === "rough") return sheet; const { data, info: { width: w, height: h } } = await sharp(sheet).removeAlpha().raw().toBuffer({ resolveWithObject: true }), WHITE_ = [222, 226, 229];
+  if (name === "skin") for (let n = 0; n < data.length; n += 3) { const [r, g, b] = [data[n], data[n + 1], data[n + 2]], blue = Math.min(1, Math.max(0, (b - r - 24) / 50)), red = Math.min(1, Math.max(0, (r - b - 50) / 50)), light = Math.min(1, b / 215); for (let k = 0; k < 3; k += 1) data[n + k] = Math.round(data[n + k] * (1 - blue - red) + WHITE_[k] * light * blue + [232, 119, 46][k] * red); }
+  for (const [x0, y0, x1, y1] of it.plain) for (let y = Math.floor((y0 * h) / 1000); y < (y1 * h) / 1000; y += 1) for (let x = Math.floor((x0 * w) / 1000); x < (x1 * w) / 1000; x += 1) for (let k = 0; k < 3; k += 1) data[(y * w + x) * 3 + k] = name === "skin" ? WHITE_[k] : [128, 128, 255][k];
+  return sharp(data, { raw: { width: w, height: h, channels: 3 } }).png().toBuffer();
+};
 const save = (picture, name) => picture.webp({ quality: name === "bumps" ? 88 : 82 }).toFile(path.join(out, `${set}-${name}.webp`));
+const glow = async (sheet) => { const { data, info } = await sharp(sheet).resize(1024).raw().toBuffer({ resolveWithObject: true }); for (let n = 0; n < data.length; n += 3) { const high = Math.max(data[n], data[n + 1], data[n + 2]), strong = high - Math.min(data[n], data[n + 1], data[n + 2]), k = Math.min(1, Math.max(0, it.together ? (high - 90) / 110 : (strong - 90) / 80)); for (let q = 0; q < 3; q += 1) data[n + q] = Math.round(data[n + q] * k); } await save(sharp(data, { raw: info }), "glow"); };
 for (const name of ["skin", "rough", "bumps"]) {
-  const wide = name === "rough" ? 1024 : 2048; if (!it.single) { await save(wipes_.length ? await wiped(sheets[0][name], name, wide) : sharp(sheets[0][name]).resize(wide), name); continue; }
-  const four = await Promise.all(sheets.map(async (one, n) => ({ input: await sharp(one[name]).resize(wide / across).removeAlpha().png().toBuffer(), left: ((n % 2) * wide) / across, top: ((n >> 1) * wide) / across }))), sheet = await sharp({ create: { width: wide, height: wide, channels: 3, background: "#000000" } }).composite(four).png().toBuffer(); await save(sharp(sheet), name);
+  const wide = name === "rough" ? 1024 : 2048; if (!it.single) { await save(wipes_.length ? await wiped(sheets[0][name], name, wide) : sharp(sheets[0][name]).resize(wide), name); if (it.shines && name === "skin") await glow(sheets[0][name]); continue; }
+  const four = await Promise.all(sheets.map(async (one, n) => ({ input: await sharp(await painted(one[name], name)).resize(wide / across).removeAlpha().png().toBuffer(), left: ((n % 2) * wide) / across, top: ((n >> 1) * wide) / across }))), sheet = await sharp({ create: { width: wide, height: wide, channels: 3, background: "#000000" } }).composite(four).png().toBuffer(); await save(sharp(sheet), name);
   // (What shines: the bright and strong colours of the paint; of the power plant all that is bright, for only its fire shines.)
-  if (name === "skin") { const { data, info } = await sharp(sheet).resize(1024).raw().toBuffer({ resolveWithObject: true }); for (let n = 0; n < data.length; n += 3) { const high = Math.max(data[n], data[n + 1], data[n + 2]), strong = high - Math.min(data[n], data[n + 1], data[n + 2]), k = Math.min(1, Math.max(0, it.together ? (high - 90) / 110 : (strong - 90) / 80)); for (let q = 0; q < 3; q += 1) data[n + q] = Math.round(data[n + q] * k); } await save(sharp(data, { raw: info }), "glow"); }
+  if (name === "skin") await glow(sheet);
 }
 console.log(parts.map(({ name, size, corners }, n) => `${n + 1} ${name}: ${size.map((v) => v.toFixed(2)).join(" x ")} m, ${corners / 3} triangles`).join("\n"));

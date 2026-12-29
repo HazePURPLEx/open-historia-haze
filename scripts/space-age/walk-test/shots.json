@@ -33,5 +33,7 @@
   {"name": "quarter-lab", "year": 2028, "from": [-214, 1.7, 170], "to": [-203, 7, 115], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
   {"name": "quarter-air", "year": 2028, "from": [-252, 1.7, -78], "to": [-215, 11, -122], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
   {"name": "quarter-garrison", "year": 2028, "from": [330, 1.7, -22], "to": [305, 4, -70], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
+  {"name": "guns", "year": 2028, "from": [294, 1.7, -8], "to": [286, 2.2, -17], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900},
+  {"name": "guns-night", "year": 2028, "from": [373, 1.7, -161], "to": [365, 2.2, -168.5], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900, "hour": 21.5},
   {"name": "quarter-shipyard", "year": 2028, "from": [160, 1.7, -212], "to": [205, 11, -245], "fov": 62, "reach": 90, "scene": {"sun": [40, 215]}, "w": 1600, "h": 900}
 ]
