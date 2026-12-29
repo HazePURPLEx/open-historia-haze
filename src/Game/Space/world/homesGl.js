@@ -94,24 +94,27 @@ export const HOMES = Object.freeze({
         sum+=left*its*cover;left*=1.-cover;}
       o=sum;whole=r<1.?1.-left*st(.999,.80,r)*.35:0.;if(r>=1.)o=cold*exp(-(r-1.)/.035)*.05;}` },
   // The home of the Hurn: rust, wind, and canyons as deep as mountains are high. Five houses, and each has cut its hold into the rock.
-  14: { reach: 1.16, head: SQUARES + `
+  14: { reach: 1.16, head: UNTURNED + `
     // (Lamps, a few points of the screen each however near he is.)
-    float lamps_(vec3 w){float e_=log2(R/2.4),f=floor(e_),a=st(.70,.90,n3(w*exp2(f)+3.)),b=st(.70,.90,n3(w*exp2(f+1.)+3.));return mix(a,b,fract(e_));}
+    float lamps_(vec3 w){float e_=log2(R/1.5),f=floor(e_),a=st(.80,.93,n3(w*exp2(f)+3.)),b=st(.80,.93,n3(w*exp2(f+1.)+3.));return mix(a,b,fract(e_));}
     float canyon(vec3 w,int o_){vec3 b=w+(vec3(fbm(w*2.1,5),fbm(w*2.1+9.,5),fbm(w*2.1+17.,5))-.5)*.62;return ridge(b*1.45+3.,o_)*.66+ridge(b*4.3+1.,o_)*.34;}
-    // (How high it stands: tableland, cut down in steps to the floor, and on the steps the holds: towers and walls, shoulder to shoulder.)
-    float land_(vec3 w,int o_,out float cut_,out float hold_,out vec4 sq,out vec3 its){float c0=canyon(w,o_);cut_=st(.655,.80,c0);float gully=ridge(w*17.+4.,o_),steps_=cut_*4.+(gully-.6)*.9*cut_*(1.-cut_)*4.,s=clamp((floor(steps_)+st(.30,1.,fract(steps_)))/4.,0.,1.);float h_=fbm(w*9.,o_)*.22+(gully-.6)*.16*(1.-cut_*.7)-s;
-      sq=square(w,34.,4,.5,its);float where_=st(.02,.10,cut_)*st(.86,.62,cut_)*st(.47,.53,fbm(w*4.2+13.,3));hold_=where_*step(.22,its.z);h_+=hold_*(.12+.62*its.y*its.y+.35*step(.93,its.x));return h_;}`, ground: `
-    float cut_,hold_;vec3 its,k0;vec4 sq,q0;float h0=land_(wp,6,cut_,hold_,sq,its),e_=max(.0016,1.1/R),px=1./R;vec3 sunw=unturned(SUN),t1=normalize(cross(wp,vec3(.1,1.,.2))),t2=cross(wp,t1);float ca,cb;float hx=land_(normalize(wp+t1*e_),6,ca,cb,q0,k0)-h0,hy=land_(normalize(wp+t2*e_),6,ca,cb,q0,k0)-h0;
-    vec3 nw=normalize(wp-(t1*hx+t2*hy)/e_*.021);vec3 toSun=normalize(sunw-wp*dot(sunw,wp));float slope=max(.06,dot(wp,sunw))/max(.10,length(sunw-wp*dot(sunw,wp))),shade=1.;for(int i=1;i<10;i++){float away=.0026*float(i)*(1.+float(i)*.24);float ht=land_(normalize(wp+toSun*away),4,ca,cb,q0,k0);shade=min(shade,1.-st(.02,.14,ht-h0-away*slope*28.));}
+    // (How high it stands: tableland, cut down in steps to the floor. hold_: how much of a town lies there: they keep to the rims and the upper steps, and break up into spots at their edges.)
+    float land_(vec3 w,int o_,out float cut_,out float hold_){float c0=canyon(w,o_);cut_=st(.655,.80,c0);float gully=ridge(w*17.+4.,o_),steps_=cut_*4.+(gully-.6)*.9*cut_*(1.-cut_)*4.,s=clamp((floor(steps_)+st(.30,1.,fract(steps_)))/4.,0.,1.);float h_=fbm(w*9.,o_)*.22+(gully-.6)*.16*(1.-cut_*.7)-s;
+      hold_=st(.03,.12,cut_)*st(.62,.30,cut_)*st(.51,.60,fbm(w*21.+13.,4));if(hold_>0.)hold_*=st(.44,.62,hold_*.30+.70*fbm(w*150.+3.,o_));return h_;}`, ground: `
+    float cut_,hold_;float h0=land_(wp,6,cut_,hold_),e_=max(.0016,1.1/R);vec3 sunw=unturned(SUN),t1=normalize(cross(wp,vec3(.1,1.,.2))),t2=cross(wp,t1);float ca,cb;float hx=land_(normalize(wp+t1*e_),6,ca,cb)-h0,hy=land_(normalize(wp+t2*e_),6,ca,cb)-h0;
+    vec3 nw=normalize(wp-(t1*hx+t2*hy)/e_*.021);vec3 toSun=normalize(sunw-wp*dot(sunw,wp));float slope=max(.06,dot(wp,sunw))/max(.10,length(sunw-wp*dot(sunw,wp))),shade=1.;for(int i=1;i<10;i++){float away=.0026*float(i)*(1.+float(i)*.24);float ht=land_(normalize(wp+toSun*away),4,ca,cb);shade=min(shade,1.-st(.02,.14,ht-h0-away*slope*28.));}
     float layer=.5+.5*sin(h0*34.+fbm(wp*6.,3)*4.);vec3 rust=mix(vec3(.24,.058,.022),vec3(.47,.165,.062),fbm(wp*4.+2.,6));rust=mix(rust,vec3(.085,.026,.018),st(.46,.66,fbm(wp*2.6+31.,6))*.9);rust=mix(rust,vec3(.58,.31,.16),st(.60,.80,fbm(vec3(wp.x*5.,wp.y*15.,wp.z*5.)+(n2-.5)*2.,5))*.40);
     vec3 wallrock=mix(vec3(.12,.036,.022),vec3(.42,.19,.105),layer*.6+.4*n1);col=mix(rust,wallrock,st(.04,.25,cut_));col=mix(col,mix(vec3(.060,.022,.015),vec3(.20,.075,.035),fbm(wp*30.,4)),st(.70,.98,cut_)*.95);col*=.70+.6*n1;
-    // (Black stone, and on the roofs the lacquer of the house whose hold it is: five of them, each in its own part of the world.)
-    float whose=hs(ivec3(floor(wp*1.5+20.)));vec3 house=whose<.3?vec3(.30,.014,.012):whose<.5?vec3(.27,.16,.02):whose<.7?vec3(.015,.085,.075):whose<.85?vec3(.26,.235,.20):vec3(.03,.055,.11);
-    vec3 stone=mix(vec3(.030,.022,.020),vec3(.125,.088,.070),its.y*.5+.5*n1);stone=mix(stone,house,step(.70,its.z)*.8);col=mix(col,stone*(1.-.5*st(px*1.4,0.,sq.y)),hold_*.94);ex=0.;shine=0.;`,
+    // (Nearer by: the lesser canyons between the great ones, hundreds of them, each with a dark side and a light one.)
+    float lesser=0.;for(int i=0;i<3;i++){float s=i==0?150.:i==1?560.:2300.,k=st(1.6,6.,R/s);if(k<=0.)break;vec3 w=wp*s+(n2-.5)*2.;float a=fbm(w+5.,4)-.5,b=fbm(w+5.+toSun*.10,4)-.5,in_=st(.062,.022,abs(a))*st(.42,.54,fbm(wp*s*.16+7.,3));lesser=max(lesser,in_*k);col*=1.+k*in_*clamp((abs(b)-abs(a))*14.,-.55,.55);}
+    col=mix(col,col*vec3(.50,.40,.38),lesser*.8);
+    // (Towns of black stone, from here no more than soot along the rims; low down one sees that it is roofs, with lanes between.)
+    float soot=.62+.5*fbm(wp*170.+9.,4),built=0.;vec3 stone=mix(vec3(.040,.026,.022),vec3(.105,.062,.046),fbm(wp*320.,3));if(hold_>.02){float s=5200.,k=st(3.,9.,R/s);if(k>0.){vec3 its;vec2 c1=cell(wp*s,its);built=k;stone*=mix(1.,(.55+1.1*its.x)*mix(.45,1.,st(.02,.16,c1.y-c1.x)),k);}}
+    col=mix(col,stone,clamp(hold_*soot*1.15,0.,.9));ex=0.;shine=0.;`,
     light: `
     {float m1=dot(nw,sunw);o=col*(li*max(0.,m1)*st(-.05,.1,mu)*mix(.05,1.,shade)+vec3(.05,.022,.012)*dl);float storm=st(.55,.76,fbm(vec3(wp.x*2.4,wp.y*6.5,wp.z*2.4)+vec3(drift*3.,0.,0.)+(n2-.5)*.7,6))*st(.75,.25,abs(wp.y+.1));o=mix(o,vec3(.60,.29,.145)*li*max(0.,mu),storm*.45);
-    float late=st(.14,-.10,mu),busy=.25+1.3*st(.42,.66,fbm(wp*20.,4));vec3 fire=vec3(1.,.42,.11);float lamps=hold_*(lamps_(wp)*2.4*busy+st(px*1.6,0.,sq.y)*.30*busy+.03+step(.965,its.x)*1.1);
-    o+=fire*lamps*(late*1.15+.07)*(1.-storm*.7);
+    float late=st(.14,-.10,mu),busy=.25+1.3*st(.42,.66,fbm(wp*20.,4));vec3 fire=vec3(1.,.42,.11);float lamps=hold_*(lamps_(wp)*2.6*st(.40,.66,fbm(wp*110.+4.,4))*busy+.035);
+    o+=fire*lamps*(late*1.15+.012)*(1.-storm*.7);
     // (On the floors of the deepest canyons the forges never go out.)
     float forge=st(.93,1.,cut_)*st(.55,.70,fbm(wp*8.+5.,4));o+=(vec3(1.,.22,.04)*forge*(.22+1.5*st(.80,.95,ridge(wp*40.+n1,3))))*(late*.8+.14);}`, end: "" },
   // The home of the Liss: one warm sea no deeper than a tree is high, with reefs, sand and gardens in it, towns on stilts, and a ring of docks as thin as a thread.
