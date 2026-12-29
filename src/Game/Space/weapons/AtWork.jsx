@@ -98,14 +98,15 @@ export function WorkIt({ place, world, player, when, said, busy = false }) {
   if (busy) return here.filter(({ work }) => work?.place === place).map((one) => <article key={one.id}><small>{one.name}</small><p>{one.kind === "comets" ? `Comets come down here until ${daySaid(one.work.ends)}. Then it is a sea world.` : one.kind === "thief" ? `It draws the heart out of this world, and has it on ${daySaid(one.work.ends)}.` : workSaid(world, one)}</p><Quiet said={said} change={(was) => withWorkOff(was, one.id, when)}>Call it off</Quiet></article>);
   const free = WORKS.map((does) => ({ ...does, one: here.find((one) => one.kind === does.kind && !one.work), id: `${does.kind}${does.how || ""}` })).filter(({ one, kind, how }) => one && !untouched(world, kind, place, date) && !(how && !landsOn(place).length) && !here.some((each) => each.kind === kind && each.work?.place === place)); if (!free.length) return null;
   const homes = coloniesOf(world, date).filter((one) => one.place === place), people = homes.reduce((sum, one) => sum + one.people, 0);
-  return free.map(({ one, id, kind, how = "", asks, says, there, empties, go }) => <article key={id}>
-    <small>{one.name}</small>
-    {open !== id ? <button type="button" className="oh-win-row" aria-expanded={false} onClick={() => { said.clear(); setOpen(id); }}><span>{asks(world, place)}</span></button> : <>
+  // (One part to a weapon: what the Grasp can do is in one place.)
+  return [...new Set(free.map(({ kind }) => kind))].map((each) => <article key={each}>
+    <small>{here.find((one) => one.kind === each).name}</small>
+    {free.filter(({ kind }) => kind === each).map(({ one, id, kind, how = "", asks, says, there, empties, go }) => (open !== id ? <button key={id} type="button" className="oh-win-row" aria-expanded={false} onClick={() => { said.clear(); setOpen(id); }}><span>{asks(world, place)}</span></button> : <React.Fragment key={id}>
       <p>{says(world, place)}</p>
       {people > 0 && there && <p>{there(world, peopleSaid(people))}</p>}
       {empties && homes.length > 0 && <p>{`You lose ${homes.length === 1 ? homes[0].name : `your ${homes.length} colonies here`}. The ${peopleSaid(people)} there ${allGetOut(world, kind) ? "move to your nearest world" : "die"}.`}</p>}
       <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withWork(was, one.id, place, when, "", { how, player }), () => setOpen(""))}>{go}</button><button type="button" className="oh-win-quiet" onClick={() => setOpen("")}>Leave it</button>
-    </>}
+    </React.Fragment>))}
     <No said={said} />
   </article>);
 }
