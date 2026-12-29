@@ -15,7 +15,7 @@ def crumbs(b):
     import bmesh; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     me = b.skin.data; n = len(me.vertices); P = np.empty(n * 3, np.float32); me.vertices.foreach_get("co", P); P = P.reshape(-1, 3); E = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get("vertices", E); E = E.reshape(-1, 2); lab = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), shape=(n, n)), False)[1]; c = np.bincount(lab); mid = np.stack([np.bincount(lab, P[:, k]) / c for k in range(3)], 1); names = {g.index: g.name for g in b.skin.vertex_groups}; hair = np.array([sum(w.weight for w in v.groups if names[w.group].startswith("hair")) for v in me.vertices]); part = np.bincount(lab, hair) / c; bad = (c < 400) & (part < 0.5) & (mid[:, 1] > 0.08) & (mid[:, 2] > -0.05); print("loose bits gone", int(bad.sum())); m = bmesh.new(); m.from_mesh(me); m.verts.ensure_lookup_table(); bmesh.ops.delete(m, geom=[m.verts[i] for i in np.flatnonzero(bad[lab])], context="VERTS"); m.to_mesh(me); m.free()
 def queen_(b): crumbs(b); return Gait(b, beat=1.28, stride=1.04, bend=0.6, sway=0.03, roll=4.5, twist=8, chest=5, arms=0.68, elbow=0.42, wide=0.022, out=6, lean=0, arm_out=9)
-def trader_(b): return Gait(b, beat=1.12, stride=0.92, bend=0.7, sway=0.03, roll=4, twist=7, chest=6, arms=0.9, elbow=0.9, wide=0.05, out=9, lean=2, arm_out=13, extra=lambda t, c: {"tail": trailing(len(b.tails), c, high=-14, swing=0.20, beat=1.0, late=0.5)})   # (busy and quick)
+def trader_(b): return Gait(b, beat=1.12, stride=0.92, bend=0.7, sway=0.03, roll=4, twist=7, chest=6, arms=0.9, elbow=0.9, wide=0.05, out=9, lean=2, arm_out=13, extra=lambda t, c: {"tail": trailing(len(b.tails), c + 0.30, high=-14, swing=0.30, beat=1.0, late=0.75)})   # (busy and quick)
 def lizard_queen_(b): return Gait(b, beat=1.5, stride=0.62, bend=0.5, sway=0.022, roll=2.4, twist=4, chest=3, arms=0.4, elbow=0.55, wide=0.03, out=6, lean=-0.5, arm_out=11, fold=0.6, flick=0.6)   # (slow, heavy, upright)
 def hunter_(b):   # (the hive's hunter: bent legs, on its toes; the upper arms held ready, the lower ones swing, the feelers never still)
     def more(t, c):
@@ -38,7 +38,7 @@ def man_(b):   # (the warlord: broad, heavy, in no hurry; the arm with the axe h
     def limbs(p, rise): q = base(p, rise); q["way"].update(axe(0.10 * math.cos(2 * math.pi * p))); q["handL"] = (0, 0, 0); q["head"] = (0, 0, -16); return q
     g.limbs = limbs; return g
 def axe(sw): return {"armL": (0.34, 0.06 + sw * 0.7, -1), "foreL": (0.16, 0.10 + sw, -1)}
-def woman_(b): return Gait(b, beat=1.26, stride=1.0, bend=0.75, sway=0.035, roll=4.5, twist=8, chest=6, arms=0.8, elbow=0.6, wide=0.045, out=8, lean=2, arm_out=15, extra=lambda t, c: {"tail": trailing(len(b.tails), c, high=4, swing=0.20, beat=1.0, late=0.5)})
+def woman_(b): return Gait(b, beat=1.26, stride=1.0, bend=0.75, sway=0.035, roll=4.5, twist=8, chest=6, arms=0.8, elbow=0.6, wide=0.045, out=8, lean=2, arm_out=15, extra=lambda t, c: {"tail": trailing(len(b.tails), c + 0.30, high=4, swing=0.28, beat=1.0, late=0.6)})
 WALKS = {"man": man_, "woman": woman_, "woman-armour": woman_, "nyvaren": nyvaren_, "pirate": pirate_, "dark-elf-woman": hung("dark-elf-woman", dark_elf_woman_, 4.0), "grey": hung("grey", grey_, 5.0), "hunter": hunter_, "queen": hung("queen", queen_, 4.0), "trader": trader_, "lizard-queen": hung("lizard-queen", lizard_queen_, 5.0)}
 def rest_(b):
     """Standing: the weight on one leg, breath, and the head that comes round slowly."""

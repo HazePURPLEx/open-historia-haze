@@ -9,7 +9,7 @@ def lean(a, b): return a.rotation_difference(b).to_matrix()   # (the shortest tu
 class Body:
     def __init__(s, path, who, tall):
         with bpy.data.libraries.load(path) as (a, b): b.objects = list(a.objects)
-        s.all = [o for o in b.objects if o]; [bpy.context.scene.collection.objects.link(o) for o in s.all]; s.arm = [o for o in s.all if o.type == "ARMATURE"][0]; s.skin = [o for o in s.all if o.type == "MESH" and o.name.split(".")[0] == who][0]; bpy.context.view_layer.update()
+        s.all = [o for o in b.objects if o]; [bpy.context.scene.collection.objects.link(o) for o in s.all]; s.arm = [o for o in s.all if o.type == "ARMATURE"][0]; s.skin = [o for o in s.all if o.type == "MESH" and o.name.split(".")[0] in (who, who.replace("-armour", ""))][0]; bpy.context.view_layer.update()
         z = np.empty(len(s.skin.data.vertices) * 3, np.float32); s.skin.data.vertices.foreach_get("co", z); z = z.reshape(-1, 3)[:, 2]; s.floor = float(np.percentile(z, 0.02)); s.scale = tall / (float(z.max()) - s.floor); s.arm.scale = (s.scale,) * 3
         s.rest = {b.name: b.matrix_local.copy() for b in s.arm.data.bones}; s.head = {b.name: b.head_local.copy() for b in s.arm.data.bones}; s.tail = {b.name: b.tail_local.copy() for b in s.arm.data.bones}; s.up = {b.name: b.parent.name if b.parent else None for b in s.arm.data.bones}; s.order = []
         def walk(b): s.order.append(b.name); [walk(c) for c in b.children]
@@ -31,6 +31,7 @@ class Body:
             elif n.startswith("tail") and pose.get("tail"): was = (s.tail[n] - s.head[n]).normalized(); R[n] = R[u] @ lean(was, R[u].transposed() @ Vector(pose["tail"][s.tails.index(n)]).normalized())
             elif n == "head": R[n] = R["hips"].lerp(Matrix.Identity(3), pose.get("look", 0.7)) @ turn(*g(n))   # (the head stays on what it looks at)
             else: R[n] = R[u] @ turn(*g(n))
+            if n in pose.get("twist", {}): R[n] = R[n] @ Matrix.Rotation(rad(pose["twist"][n]), 3, (s.tail[n] - s.head[n]).normalized())   # (turned about its own length, like a hand that opens)
         return R, H
     def put(s, pose, at=(0, 0), face=0.0):
         R, H = s.solve(pose)
