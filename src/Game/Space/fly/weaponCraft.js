@@ -19,7 +19,7 @@ export const reachOf = (kind) => (KINDS[kind].front * SHIP_METRES[kind]) / METRE
 export const craftOfWeapon = (kind) => {
   const own = KINDS[kind], size = SHIP_METRES[kind] / METRES / own.long, room = reachOf(kind);
   return { key: `weapon-${kind}`, row: { speed: own.speed, boost: own.boost, turn: own.turn, long: 0.55 * own.long * size, room, bare: true, shot: NO_GUN }, make: () => {
-    const work = own.make({ metres: SHIP_METRES[kind] / own.long }), group = new THREE.Group(), world = new THREE.Group(), nose = new THREE.Quaternion().setFromRotationMatrix(own.nose), facing = new THREE.Quaternion(), spot = V(), lamp = V(); work.order(5); world.matrixAutoUpdate = false; world.add(work.back); group.add(world);
+    const work = own.make({ metres: SHIP_METRES[kind] / own.long }), group = new THREE.Group(), still = new THREE.Group(), nose = new THREE.Quaternion().setFromRotationMatrix(own.nose), facing = new THREE.Quaternion(), spot = V(), lamp = V(); work.order(5); still.matrixAutoUpdate = false; still.add(work.back); group.add(still);
     return {
       group, long: own.long * size, muzzles: [V(0, 0, -room)], strikes: Boolean(own.strikes), shade: () => {},
       /** Where he looks out from, in the ship's own frame. */
@@ -27,7 +27,7 @@ export const craftOfWeapon = (kind) => {
       /** How far from its middle its beam ends is `ends`, along its nose. */
       set: ({ sun, eye, seconds = 0, fires = null, ends = 0 }) => {
         // (Its light is worked out where it stands in the world, so what holds it stays at 0.)
-        group.updateMatrix(); world.matrix.copy(group.matrix).invert(); facing.copy(group.quaternion).multiply(nose); spot.copy(own.middle).multiplyScalar(-size).applyQuaternion(facing).add(group.position); lamp.copy(fires?.sun || sun);
+        group.updateMatrix(); still.matrix.copy(group.matrix).invert(); facing.copy(group.quaternion).multiply(nose); spot.copy(own.middle).multiplyScalar(-size).applyQuaternion(facing).add(group.position); lamp.copy(fires?.sun || sun);
         work.set({ open: 0, charge: 0.12, rings: 0, gather: 0, ...fires, ends: own.middle.y - ends / size, x: spot.x, y: spot.y, z: spot.z, size, facing, sun: lamp.toArray(), eye, seconds });
       },
       dispose: () => { group.removeFromParent(); work.dispose(); },

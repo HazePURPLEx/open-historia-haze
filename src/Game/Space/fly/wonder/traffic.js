@@ -24,10 +24,11 @@ const liner = (the) => {
 };
 const LOOKS = { freighter: { make: freighter, size: SHIP_METRES.freighter / METRES / 28.6 }, liner: { make: liner, size: 260 / METRES / 38 }, cruiser: null, kestrel: null, gunboat: null, raider: null, warship: null, flagship: null };
 
+// `made`: what others are made with, by their look, as createHulls has it (convoy.js looksOfFleet).
 /** `ships()`: a list of { look, at, front, up, burn, hurt, cut, turn } for this picture (`at` a Vector3 in lengths of flight.js; `turn` in place of `front` for one that tumbles). */
-export const createTraffic = (ships, { looks = ["freighter", "liner", "cruiser", "kestrel", "gunboat"] } = {}) => {
+export const createTraffic = (ships, { looks = ["freighter", "liner", "cruiser", "kestrel", "gunboat"], made = {} } = {}) => {
   const all = { sun: { value: V(1) }, eye: { value: V() }, earth: { value: V(0, -1) }, below: { value: V(0.1, 0.13, 0.18) }, seconds: { value: 0 }, reach: { value: 1 }, flash: { value: Array.from({ length: FLASHES }, () => new THREE.Vector4()) }, flashTint: { value: Array.from({ length: FLASHES }, () => V(1, 0.7, 0.4)) }, near: { value: new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1) }, nearAt: { value: new THREE.Matrix4().makeTranslation(9, 9, 9) } }; all.near.value.needsUpdate = true;
-  const hulls = createHulls(Object.fromEntries(looks.map((key) => [key, LOOKS[key]])), () => 40, all), m = new THREE.Matrix4(), q = new THREE.Quaternion(), side = V(), up = V(), back = V(), one1 = V(1, 1, 1), spot = V(), way = V();
+  const hulls = createHulls(Object.fromEntries(looks.map((key) => [key, made[key] ?? LOOKS[key]])), () => 40, all), m = new THREE.Matrix4(), q = new THREE.Quaternion(), side = V(), up = V(), back = V(), one1 = V(1, 1, 1), spot = V(), way = V();
   return {
     group: hulls.group, flash: all.flash.value, flashTint: all.flashTint.value,
     set: ({ camera, sun, seconds, sparks, down, below }) => {
