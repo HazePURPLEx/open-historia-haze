@@ -255,6 +255,11 @@ test("STATS9-001 country navigation wraps long labels at drawer width rather tha
   const buttonRule=css.match(/\.oh-country-dossier-tabs button\s*\{([^}]+)\}/)?.[1];
   assert.ok(buttonRule);
   assert.match(buttonRule,/white-space:\s*normal/);
-  assert.match(buttonRule,/overflow-wrap:\s*anywhere/);
+  assert.match(buttonRule,/overflow-wrap:\s*break-word/); // "anywhere" lets a page be narrower than its word
   assert.match(buttonRule,/text-align:\s*center/);
+});
+
+test("the four pages of a country are each as wide as their word, so none is cut in two",()=>{
+  const row=css.match(/\.oh-country-dossier-tabs\s*\{([^}]+)\}/)?.[1];
+  assert.match(row,/grid-template-columns:\s*repeat\(4, auto\)/);
 });
