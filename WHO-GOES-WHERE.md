@@ -71,7 +71,7 @@ Colours are listed most first; the last is the accent. Each people has one kind 
 - **In the game:** Nyvaren, and his sister Maelis.
 - **Taken:** a hooded soldier with two daggers; an old seer.
 - **Home:** none on a planet, only their ships. A hidden port is taken, not built.
-- **Finished, going into the game:** Ysrene, a second captain, whom the ships could follow instead; so that place is taken.
+- **Joins the game in one of the next versions:** Ysrene, a second captain, whom the ships could follow instead; she stands in the Bazaar.
 - **Room for:** a pilot, a ship's engineer, a smuggler, a healer.
 
 ### Hurn

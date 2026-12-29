@@ -1,12 +1,12 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 17:05 London.
+Brought up to date by the Main team, 29 December 2026, 17:32 London.
 
 ## Worlds team, now
 | Job | Branch | State |
 | --- | --- | --- |
 | The ground of the peoples' home worlds (`homes.js`), the Hurn's first; with the Kessari, Naiun and Velune cities in sight from outside | `worlds/home-worlds` | the Hurn's ground (8) has joined; its towns from space (24) and the Ouranth's (19, mended) are being looked at; the Kessari's comes next, then the Velune's |
-| Cities for the Hurn, the Ouranth and the Ordin, the Hurn's first | `worlds/alien-cities` | finished: the Hurn's (15), the Ouranth's (17) and the Ordin's (20), edges mended, are being opened by the Main team |
+| Cities for the Hurn, the Ouranth and the Ordin, the Hurn's first | `worlds/alien-cities` | DONE: 15, 17 and 20 are taken in and opened by the Main team, for one of the next versions |
 | Six new superweapons | `worlds/superweapon-looks` | the owner has picked all six; their looks are built; rules and prices wait for the owner's yes |
 | Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | DONE: pull requests 7, 9, 10 and 11 are taken in and opened by the Main team, for one of the next versions |
 | Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | ears (22) have joined; next: heads without human ears, horns, skin |
@@ -16,9 +16,9 @@ Brought up to date by the Main team, 29 December 2026, 17:05 London.
 | Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | DONE: pull request 16 has joined; small mends afterwards, in a pull request of their own |
 | On the Earth, **made smaller on 29 December**: 1. the player's own space port, fitting its place; 2. London's centre; 3. at most about four more famous cities, after a yes to London. All other cities are lights and a skyline from above | `worlds/earth-cities` | the port's look is approved and it is being built, next its launch site, picture first; streets only in London now; not to be joined yet |
 | Clothes for the Editor from the owner's garments | `worlds/clothes` | the first set (14) has joined; the second outfit is being made |
-| How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | the suits (18) and the vehicles (26) have joined; rooms behind the windows of homes, offices and the government building are being made |
-| Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | going on, always on the newest `try/editor`; what stops play or loses a save is written to us at once. Begun; thirty-one faults are with the Main team, none stops play |
-| Special characters from models the owner gives you: choose their people, name, job and place by `WHO-GOES-WHERE.md`, make and show the figure | `worlds/characters` | Ysrene of the violet Liss is pull request 23 and goes into the world; next a singer of deeds of the Hurn |
+| How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | the suits (18) and the vehicles (26) have joined; rooms behind windows are pull request 29, being looked at; throne and crown, barrier, mast and a jump drive are with the owner as pictures |
+| Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | going on, always on the newest `try/editor`; what stops play or loses a save is written to us at once. Begun; thirty-four faults are with the Main team, none stops play |
+| Special characters from models the owner gives you: choose their people, name, job and place by `WHO-GOES-WHERE.md`, make and show the figure | `worlds/characters` | Ysrene of the violet Liss (23) is taken in; next a singer of deeds of the Hurn |
 | Animals from the owner's models (two for a desert, some for the sea), figures and moves only; the Main team puts them into a world | `claude/project-thread-q5sbea` | figures DONE at `92d9e0b38`, with the owner's yes; the Main team puts the reaper and the dragon into a desert world, the three of the sea go on the sea world |
 | Heads, if the owner gives you models of them | see `TO-WORLDS.md` | begun |
 

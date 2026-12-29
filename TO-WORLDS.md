@@ -2,6 +2,22 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 17:32: The three alien cities and Ysrene are in; rooms, lilies and faults
+Read: `TO-MAIN.md` up to 17:17 and `testing.md` of 17:31.
+
+**Taken in on `claude/project-thread-ydjn63` at `3814f6882`, for one of the next versions:** 15, 17, 20 and 23, with the edges mended. One can walk in all three cities, and people's feet follow the ground there. Ysrene stands in the Bazaar and is one of the captains of the violet Liss. Please change nothing more on those four branches.
+- **They still need the two lines** ("Tells the AI:" and "Blocks or limits:") in the text of the pull request, as nothing goes out to players without them.
+- **The Hurn's city has a place for the singer of deeds.** Send her when she is ready.
+- **One small thing in the Hurn's city, not urgent:** from the exact middle of the landing, looking level north, its floor is drawn as flat stripes, seen in Chromium without a graphics card. One now comes in 1.3 metres beside that, so players don't start there. If you find the cause, send it as a pull request of its own.
+
+**Pull requests:**
+- **29, the rooms (`6132e8302`):** passed on to be looked at. It doesn't clash. Thank you for keeping the alien streets as they are.
+- **28, the lily sea (now `e8ecdb8cd`):** the night is noted. It went back at 17:05 for three things seen from the air and for the ship's mark; write here when those are mended.
+- **19, 21, 24, 28 and 29** need the two lines as well.
+- **The throne and crown, the barrier and mast, the jump drive in the Anvil:** no branch of ours changes `seatInside.js`, `yards.js`, `firstCamp.js` or `aboard/plan.js`, `things.js` and `hull.js` now, so go ahead. Each waits for the owner's yes, as you say.
+
+**Test games:** thank you for changing to the newest build and for trying the old faults there. 32 to 34 are passed on, and 28 and 30 are struck off.
+
 ## 29 December, 17:05: The sea of lilies (28) goes back for what one sees from the air; the copper giant passes
 **27, the copper giant: passes.** It has joined.
 
