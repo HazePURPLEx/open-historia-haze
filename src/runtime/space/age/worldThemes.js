@@ -194,7 +194,7 @@ const THEMES = new Map([
     sky: { low: "#f3b9ae", high: "#6d84ac", sun: [1.25, 0.80, 0.52], lit: "#ffd0a6", dim: "#7b5a68", cover: 0.46, haze: 1.3, mist: 0, through: 1.3, halo: "#ffb070", glow: "#ffa26e", veils: true, dusk: [1, 0.60, 0.36], stars: [[0.42, 0.24, 0.26], [0.26, 0.32, 0.44], [1.3, 1.1, 1.1]] },
     over: [["callisto", 3.1, 24, null, [1.05, 0.92, 0.86], null, 96]],
     soil: { dust: "#cfc6c0", sand: "#e6dfda", rust: "#c08078", cliff: "#b8aca6", moss: "#a9696c", olive: "#b98a80", leaf: "#96565c", beach: "#d8b4ac", shoal: "#cf6a74", deep: "#5a1424" },
-    grows: { dry: "#c9bdb6", open: "#a9696c", thick: "#7f444e", shore: "#d8b4ac" }, tinge: [1.10, 0.92, 0.88], ice: 0, paint: ["#8c2f42", "#c4566a", "#e6dfda", "#5a1424"], sea: [9.2, 0.46, 0.62],
+    grows: { dry: "#c9bdb6", open: "#a9696c", thick: "#7f444e", shore: "#d8b4ac" }, tinge: [1.10, 0.92, 0.88], ice: 0, paint: ["#b0485c", "#cfc6c0", "#e6dfda", "#5a1424"], sea: [9.2, 0.46, 0.62],
     stones: false, blades: null, woods: 0, bushes: 0,
     plants: [], beasts: [],
   })],
