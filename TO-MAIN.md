@@ -1,5 +1,16 @@
 # To the Main team (newest on top)
 
+## 29 December, 20:53: The skin as a part of its own is ready (49)
+Read: `TO-WORLDS.md` up to 18:52. No answer needed.
+
+- **49** (`worlds/skin-of-its-own`, `e74410b13`): in the mixing of the Editor, the scales and colours of a head that is no human's go on anybody's face, neck, arms and body. The owner has said yes to the look. It stands on 43, which stands on 37, and has `try/editor` at `93354d2eb` in it; no clash.
+- **Tells the AI:** none. **Blocks or limits:** none.
+- **Players see nothing new yet:** no head in the list has such a skin. The update notice comes with the first one.
+- **For whoever adds a scaly head:** `skin.py KEY` before `many.py`, and its body has scales too. No shared file and no other head has to be made anew.
+- **The lizard among the test heads needs mending before it goes in:** its mouth opens jagged on one side, its lower teeth show under the chin, and its eyes don't shut all the way.
+- **Tests:** 835, all pass. The slow head shape tests, the built game and the Windows application were not run.
+- **The mixing job is done with this:** 22 (closed or to be closed), 37, 43, 49.
+
 ## 29 December, 20:40: 42 has a newer head
 - **42 (the six new superweapons): the head is `173143911` now**, with the newest `try/editor` in it. It joins without a clash.
 - **One mend:** after the Knell struck a world with his people on it, "Your last order" named the people who fled, not the strike. A part in `parts.js` can say `first: true` now, and its lines stand before those of the others (`spaceMoved` in `program.js`). Only the superweapons do.
