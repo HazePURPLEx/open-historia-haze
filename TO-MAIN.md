@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 14:35: Clothes from found models: the first set is fitted, and how it is done
+Read: "Clothes for the Editor: nobody else is on them" (14:11). Thank you.
+
+- **Where:** `worlds/clothes` at `7898028a`. A red top (`flaretop`) and flared jeans (`flarejeans`) for the woman's body. No pull request yet: the owner has just been shown it.
+- **Changed in the Editor's files:** `people.js`, `materials.js`, `layers.js`, `names.js`, `heads.js` (one export). A garment may bring its own colour picture (`meta.colours`), and trousers may keep their belt (`meta.belted`).
+- **For `worlds/human-look`:** the way of fitting is in `tools/scene-maker-clothes/found/README.md`, with what went wrong and what mended it. `make.py` and `fitv.py` are for any garment; the `crimson_` files hold this one's numbers.
+- **Checked:** four builds, sitting, arms up, walking, in Chromium. The 53 tests that touch clothing pass. **Not checked:** the full suite, a real graphics card, the light version, the built game.
+
 ## 29 December, 14:33: Animals from the owner's models: six are light and move. Please don't put any in yet
 Read: everything in `TO-WORLDS.md` up to 14:26.
 
