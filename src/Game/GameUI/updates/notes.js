@@ -53,6 +53,30 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
+  // The controls of a ship on its way (Game/Space/fly/FleetFlight.jsx, runtime/space/age/helm.js).
+  {
+    id: "2027-01-take-control",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Take control",
+      items: [
+        "Press your own ship or a fleet while it flies to another planet or another star, then Take control. You sit in it right where it is, on the same day.",
+        "In a fleet you pick which ship you fly. The rest of the fleet stays round you wherever you go.",
+        "Fly anywhere round the Sun, or through the open space between the stars. Let go, and the ship carries on by itself to where it was sent, from where you left it.",
+        "Swap from one ship to another whenever you like: press M for the map, pick the next one, and take control.",
+      ],
+    }, {
+      title: "Two ships, built anew",
+      items: [
+        "The Raptor, the small fighter you can buy, is built anew plate by plate. It stays sharp however near you come, and its pilot sits before lit screens.",
+        "Its tips and rims are orange now, like the marks on your other ships. It flies and shoots just as before.",
+        "The Hurn's warship is hammered iron now: thick scales with embers glowing between them, horns, and a forge on either side.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // Suits for whoever is outside where there is no air (docs/integration/worlds/human-look.md).
   {
     id: "2026-12-space-suits",
@@ -70,49 +94,6 @@ const NEW_UPDATES = [
     }],
   },
   // docs/integration/worlds/clothes.md: clothes made from found models. The next sets get their lines here until this one has reached players.
-  {
-    id: "2026-12-new-editor-clothes",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "New clothes in the Editor",
-      items: [
-        "A red top off the shoulder, with black thorns, laces at the side and wide flared sleeves. It is for women, in the Editor under Clothes.",
-        "Dark flared jeans with red panels and worn patches, with a belt and a chain of their own.",
-        "Both come in their own colours. Only you put them on somebody: people the game dresses by itself never wear them.",
-      ],
-    }],
-  },
-  // The controls of a ship on its way (Game/Space/fly/FleetFlight.jsx, runtime/space/age/helm.js).
-  {
-    id: "2027-01-take-control",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "Take control",
-      items: [
-        "Press your own ship or a fleet while it flies to another planet or another star, then Take control. You sit in it right where it is, on the same day.",
-        "In a fleet you pick which ship you fly. The rest of the fleet stays round you wherever you go.",
-        "Fly anywhere round the Sun, or through the open space between the stars. Let go, and the ship carries on by itself to where it was sent, from where you left it.",
-        "Swap from one ship to another whenever you like: press M for the map, pick the next one, and take control.",
-      ],
-      button: "To the stars",
-    }],
-  },
-  // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
-  {
-    id: "2027-01-two-ships-anew",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "Two ships, built anew",
-      items: [
-        "The Raptor, the small fighter you can buy, is built anew plate by plate. It stays sharp however near you come, and its pilot sits before lit screens.",
-        "Its tips and rims are orange now, like the marks on your other ships. It flies and shoots just as before.",
-        "The Hurn's warship is hammered iron now: thick scales with embers glowing between them, horns, and a forge on either side.",
-      ],
-    }],
-  },
   // Ordinary evenings with somebody (GameUI/evening/, runtime/talk/evening.js).
   {
     id: "2027-01-evenings",
@@ -126,6 +107,13 @@ const NEW_UPDATES = [
         "It works in space too. Talk to somebody you know on a walk through your colony, or to your crew aboard your ship, and press Spend the evening.",
         "Whether they say yes depends on how close you are. Only what you say to them uses the AI.",
         "Go to my place takes a partner home with you. Start a scene is now on The bedroom page in People.",
+      ],
+    }, {
+      title: "New clothes in the Editor",
+      items: [
+        "A red top off the shoulder, with black thorns, laces at the side and wide flared sleeves. It is for women, in the Editor under Clothes.",
+        "Dark flared jeans with red panels and worn patches, with a belt and a chain of their own.",
+        "Both come in their own colours. Only you put them on somebody: people the game dresses by itself never wear them.",
       ],
     }],
   },
@@ -143,6 +131,7 @@ const NEW_UPDATES = [
         "When a world you make green is finished, you are told so once. Its Builders stop burning fuel and wait there for your next order.",
         "Research you have no money for stands still from the first day, and nothing of it is done for free.",
         "The names of flying fleets stay on the screen, clear of their cards, and the words in the space tree are whole beside the Events. The Moon's south pole is no longer smeared from above.",
+        "When somebody opens their mouth wide, a strip of neck no longer shows under the jaw.",
       ],
     }],
   },
@@ -307,7 +296,6 @@ const NEW_UPDATES = [
         "Adrian, 25, with grey-blue eyes, dark brows and a strong jaw, is a new face for men. His eyes, nose, mouth and jaw can be mixed with those of the other men, and new people you meet can have his face too.",
         "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
         "Tilda, 28, with grey-blue eyes, full lips and soft brown brows, is new too. Her features can be mixed as well, and new people you meet can have her face.",
-        "When somebody opens their mouth wide, a strip of neck no longer shows under the jaw.",
         "Signe, 27, with green-grey eyes, full lips and dark liner, is a new face for women. Her features mix as well, and new people can have her face.",
         "Ylva, 27, with blue eyes, high cheekbones and a calm look, is new as well. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
