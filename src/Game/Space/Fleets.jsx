@@ -12,14 +12,15 @@ import { burnersOf, canBuild, fleetAt, FLEET_COLOURS, fleetsOf, fuelledOf, hasDo
 import { againstHim } from "../../runtime/space/age/aloft.js";
 import { monthOfAge } from "../../runtime/space/age/money.js";
 import { runnerSaid, whoCanRun } from "../../runtime/space/age/people.js";
-import { nameBy } from "../../runtime/space/age/named.js";
+import { jobOf, nameBy } from "../../runtime/space/age/named.js";
 import { ageOf } from "../../runtime/space/age/record.js";
-import { canGreen } from "../../runtime/space/age/green.js";
+import { canGreen, isFinished } from "../../runtime/space/age/green.js";
 import { hisWorlds } from "../../runtime/space/age/starMap.js";
 import { placeOf, whereSaid } from "../../runtime/space/age/roads.js";
 import { GoYourself, WhereYouAre } from "./Him.jsx";
 import { BeginsWar, landsFor, OverCountry, TurnedOnHim } from "./OverCountry.jsx";
 import { metalSaid } from "./colonySaid.js";
+import { doesNow } from "./Governor.jsx";
 import { daySaid, doingSaid, moneySaid, spanSaid } from "./spaceView.js";
 import { SeeWay } from "./SeeWay.jsx";
 import { flightOf, roadFrom, whereFleet } from "./theirWay.js";
@@ -131,7 +132,7 @@ export function Fleet({ fleet, world, player, when, said, fleets, map, onGone, o
 }
 function Order({ fleet, world, player, when, said, form, setForm, map }) {
   const { date } = when, [sure, setSure] = useState(false), kind = ORDERS[form.do], trading = tradePlaces(world, date), colonies = ageOf(world).colonies, far = hisWorlds(world, date);
-  const spots = form.do === "trade" ? trading : form.do === "carry" ? [...colonies.map(({ id }) => id), ...far.filter((key) => !colonies.some((one) => one.place === key))] : form.do === "green" ? [...PLANETS, ...far].filter((key) => canGreen(key, world)) : ["earth", ...colonies.map(({ id }) => id), ...PLANETS, ...far], ends = form.do === "trade" ? trading : ["earth", ...colonies.map(({ id }) => id)];
+  const spots = form.do === "trade" ? trading : form.do === "carry" ? [...colonies.map(({ id }) => id), ...far.filter((key) => !colonies.some((one) => one.place === key))] : form.do === "green" ? [...PLANETS, ...far].filter((key) => canGreen(key, world) && !isFinished(world, key)) : ["earth", ...colonies.map(({ id }) => id), ...PLANETS, ...far], ends = form.do === "trade" ? trading : ["earth", ...colonies.map(({ id }) => id)];
   const name = (key) => (key === "earth" ? "The Earth" : colonies.some((one) => one.id === key) ? `${whereSaid(world, key)}, ${placeName(placeOf(world, key)) || "far away"}` : capital(whereSaid(world, key)));
   // (One that would begin a war is tried as if he had said so, for what to show him; it is given only by the press that says it.)
   const asked = kind && (form.to || !kind.to) ? withOrder(world, player, fleet.id, form, when) : null, begins = Boolean(asked?.begins), tried = begins ? withOrder(world, player, fleet.id, { ...form, war: true }, when) : asked, next = tried && !tried.problem ? fleetAt(tried.world, fleet.id, date) : null, trade = tried && !tried.problem && form.do === "trade" ? monthOfAge(tried.world, date).find((row) => row.fleet === fleet.id && row.amount > 0) : null;
@@ -158,11 +159,13 @@ function Order({ fleet, world, player, when, said, form, setForm, map }) {
 }
 function About({ fleet, world, player, when, said, fleets }) {
   const [name, setName] = useState(fleet.name), [taken, setTaken] = useState({}), [into, setInto] = useState(""), people = whoCanRun(world, when.date), others = fleets.filter((one) => one.id !== fleet.id), picked = howMany(Object.fromEntries(Object.entries(taken).map(([key, value]) => [key, Math.max(0, Math.floor(Number(value)) || 0)])));
+  // (One of his admirals does one thing at a time: what they would leave for it.)
+  const elsewhere = (id) => { const job = nameBy(world, id) ? jobOf(world, id) : {}, now = job.post ? doesNow(world, { at: job.post }) : job.fleet && job.fleet !== fleet.id ? doesNow(world, { leads: job.fleet }) : ""; return now ? `. ${now}` : ""; };
   const set = (change, done) => void said.write((was) => withFleet(was, player, { id: fleet.id, ...change }, when), done);
   return <div className="oh-fleet-order">
     <label className="oh-space-line"><span>Called</span><input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} onBlur={() => { if (name.trim() && name.trim() !== fleet.name) set({ name }); }} /></label>
     <div className="oh-space-line"><span>Colour</span><div className="oh-fleet-colours">{FLEET_COLOURS.map((colour) => <button type="button" key={colour} aria-label={colour} aria-pressed={fleet.colour === colour} disabled={said.busy} onClick={() => set({ colour })}><Dot colour={colour} /></button>)}</div></div>
-    <label className="oh-space-line"><span>Led by</span><select value={fleet.lead || ""} disabled={said.busy} onChange={(event) => set({ lead: event.target.value })}><option value="">Nobody</option><option value="robots">Your robots</option>{people.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></label>
+    <label className="oh-space-line"><span>Led by</span><select value={fleet.lead || ""} disabled={said.busy} onChange={(event) => set({ lead: event.target.value })}><option value="">Nobody</option><option value="robots">Your robots</option>{people.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}{elsewhere(one.id)}</option>)}</select></label>
     {howMany(fleet.ships) > 1 && <>
       <p className="oh-space-under">Make a fleet of its own out of some of them:</p>
       {SHIP_KEYS.filter((key) => fleet.ships[key]).map((key) => <label className="oh-space-line" key={key}><span>{SHIPS[key].many}, of {number(fleet.ships[key])}</span><input type="number" min="0" max={fleet.ships[key]} value={taken[key] ?? "0"} onChange={(event) => setTaken({ ...taken, [key]: event.target.value })} /></label>)}

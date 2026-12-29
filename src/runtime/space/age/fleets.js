@@ -22,9 +22,9 @@ import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { techAtWork } from "../../techAtWork.js";
 import { withThe } from "../../withThe.js";
 import { baseOn, clean, fold, normalizeSpace } from "../atWork.js";
-import { placeAt } from "../places.js";
+import { placeAt, placeName } from "../places.js";
 import { added, fleetAt, fleetNamed, fleetOf, fleetsOf, flying, howMany, isAtWar, ORDERS, OVER, shareOf, SHIP_KEYS, SHIPS, whereIs, whole } from "./aloft.js";
-import { canGreen } from "./green.js";
+import { canGreen, isFinished } from "./green.js";
 import { backedPeople, backedPrice } from "./backing.js";
 import { EARTH_DIALS, ECONOMY_DIALS, PEOPLE_DIALS } from "./dials.js";
 import { billOf, metalFor, restAt, starAt, withMetal } from "./economy.js";
@@ -326,6 +326,7 @@ export const withOrder = (world, player, id, { do: what = "", from = "earth", to
   if (what === "carry" && !ground && !colonyAt(world, to) && !starOf(goal)) return { world, problem: "You have no colony there yet." };
   if (what === "trade" && ![start, goal].every((place) => tradePlaces(world, date).some((key) => placeOf(world, key) === place))) return { world, problem: "Nobody of yours is there to trade with yet." };
   if (what === "green" && (goal === "earth" || goal === "orbit")) return { world, problem: "The Earth is green already." };
+  if (what === "green" && isFinished(world, goal)) return { world, problem: `${placeName(goal)} is finished: there is nothing left to do for it.` };
   if (what === "green" && !canGreen(goal, world)) return { world, problem: "That world can't be made green: it takes one with soil, or a thick sky." };
   const peace = what === "fight" && !isAtWar(world, target, { fought: true });
   if (peace && !war) return { world, begins: true, problem: `You are at peace with ${target}. To fight it is to begin a war.` };
@@ -374,6 +375,9 @@ export const withJoined = (world, player, { id = "", into = "" } = {}, when) => 
 };
 
 // --- The part (parts.js) ------------------------------------------------------------------------------------------------------------------------------------
+/** Whether whoever led a fleet of his (`id`) governs something now instead: told once, with the post (governors.js). The other way round with the two records turned about. */
+const governsIn = ({ posts }, id) => Object.values(posts || {}).some((one) => one?.run === id);
+export const leavesFor = (was, now, id) => Boolean(id) && id !== "robots" && was.fleets.some((one) => one.lead === id) && !now.fleets.some((one) => one.lead === id) && !governsIn(was, id) && governsIn(now, id);
 const soonest = (days) => days.filter(Boolean).reduce((first, one) => (!first || one < first ? one : first), "");
 export const fleetPart = {
   key: "fleets",
@@ -406,7 +410,7 @@ export const fleetPart = {
     for (const fleet of now.fleets) {
       const old = had.get(fleet.id);
       if (!old) notes.push(`${fleet.name}: a new fleet`);
-      else { if (old.name !== fleet.name) notes.push(`${old.name} is called ${fleet.name} now`); if (JSON.stringify(old.order) !== JSON.stringify(fleet.order)) notes.push(`${fleet.name}: ${lower(orderSaid({ hisSpace: { age: now } }, fleet.order))}`); if (old.lead !== fleet.lead && !settledFor(was, now, old.lead)) notes.push(`${fleet.name}: ${fleet.lead ? "somebody else" : "nobody"} leads it`); }
+      else { if (old.name !== fleet.name) notes.push(`${old.name} is called ${fleet.name} now`); if (JSON.stringify(old.order) !== JSON.stringify(fleet.order)) notes.push(`${fleet.name}: ${lower(orderSaid({ hisSpace: { age: now } }, fleet.order))}`); if (old.lead !== fleet.lead && !settledFor(was, now, old.lead) && !leavesFor(was, now, old.lead) && !leavesFor(now, was, fleet.lead)) notes.push(`${fleet.name}: ${fleet.lead ? "somebody else" : "nobody"} leads it`); }
     }
     for (const [id, old] of had) if (!has.has(id)) notes.push(`${old.name}: no longer a fleet of its own`);
     return notes;
