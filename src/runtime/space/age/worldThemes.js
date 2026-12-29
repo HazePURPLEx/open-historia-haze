@@ -7,7 +7,7 @@
 //   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours; air: the colour of its thin air from a ship (red, green, blue, 0 to 1), dust where nothing is said; ice: how much there is of the snow and ice that its cold would bring, 1 where nothing is said
 //   water    shallow, deep, and what swims on it; `bog`: terraces of pools and hummocks: how high a step is, how much of it is dry (metres), how deep the pools are (null: none); `lava`: it is lava that lies in them, between plates of crust; `ember`: the colour of that lava, dull and at its hottest, and `wide`: how much of the width that its map gives its rivers they have, 0 to 1; `ice`: they are frozen over, and one can walk there
 //   veins    the ground is lit by night, in threads: the colours of the threads, of the web between them and of its points (Game/Space/open/veins.js)
-//   slabs    machines have cut it into exact blocks: how high each kind of step on it is, in metres (Game/Space/open/slabs.js)
+//   lost     robots run it, and nobody runs the robots (Game/Space/open/lost); unlit: nothing that grows there shines; roots: the colour its grass goes over into at the ground
 //   tables   table mountains and pillars of rock with steep sides: how far apart about, and how high, in metres
 //   blades   the colours of what stands on the ground like grass; woods, bushes: how many of the ordinary trees and bushes stand there, 0 to 1
 //   plants, beasts   who lives there, by lifeWild.js's keys, the commonest first
@@ -102,15 +102,15 @@ const THEMES = new Map([
     veins: ["#c8ff7a", "#5fe0a0", "#ffd27a"], blades: ["#5d7a52", "#93a680", "#c3cfb2"], roots: "#34482f", woods: 0, bushes: 0,
     plants: ["lglobe", "lcrook", "lmoss"], beasts: [],
   })],
-  // One idea: exact. Machines have cut the whole world into blocks of one grey, by one rule, and nothing on it moves, shines or makes a sound. Whoever built it isn't there.
+  // One idea: work without a reason. Robots run this world and nobody runs the robots: they build, take apart and build again, paint what is painted and carry parts in circles. (Its machines: Game/Space/open/lost.)
   [MACHINE, deep({
-    key: "machine",
-    colours: { main: "#83868a", second: "#5c5f63", light: "#c9cdd1", dark: "#2c2e31", pale: "#b4b8bc" },
-    sky: { low: "#c3c8cc", high: "#6f757b", sun: [1, 0.99, 0.97], lit: "#c9cdd1", dim: "#7f848a", cover: 0, haze: 1.6, mist: 0, through: 1, halo: "#e6eaee", dusk: [0.96, 0.97, 1], thin: true, stars: [[0.10, 0.11, 0.12], [0.10, 0.11, 0.12], [0.5, 0.52, 0.56]] },
+    key: "machine", unlit: true, lost: true,
+    colours: { main: "#8b8170", second: "#5e7f72", light: "#ffcf8a", dark: "#2a2622", pale: "#b9b19c" },
+    sky: { low: "#f0cd92", high: "#9c927c", sun: [1.75, 1.40, 0.96], lit: "#e4d0aa", dim: "#76777a", cover: 0.55, haze: 4.2, mist: 0, through: 1.2, halo: "#ffdca0", thin: true, dusk: [1, 0.68, 0.42], stars: [[0.30, 0.24, 0.16], [0.20, 0.24, 0.26], [0.9, 0.9, 0.9]] },
     over: [],
-    soil: { dust: "#7c7f83", sand: "#92969a", rust: "#6d7074", cliff: "#63666a", moss: "#7c7f83", olive: "#92969a", leaf: "#7c7f83", beach: "#7c7f83", shoal: "#7c7f83", deep: "#5c5f63" },
-    grows: null, tinge: null, air: [0.62, 0.65, 0.68], ice: 0, paint: ["#5c5f63", "#7c7f83", "#92969a", "#6d7074"], sea: [1, 1, 1],
-    slabs: [48, 6, 70, 9], blades: null, woods: 0, bushes: 0,
+    soil: { dust: "#7d7364", sand: "#968a76", rust: "#6b5442", cliff: "#5f5a52", moss: "#7d7364", olive: "#968a76", leaf: "#7d7364", beach: "#968a76", shoal: "#5f5a52", deep: "#2a2622" },
+    grows: null, tinge: null, air: [0.72, 0.64, 0.52], ice: 0, paint: ["#5f5a52", "#7d7364", "#968a76", "#6b5442"], sea: [1, 1, 1],
+    blades: null, woods: 0, bushes: 0,
     plants: [], beasts: [],
   })],
 ]);

@@ -5,7 +5,6 @@
 import { heightAt } from "../world/worldMaps.js";
 import { bogged, cracked, evens, HUMPS, lies, PATCHES, sinks, wander } from "./bog.js";
 import { broken } from "./plates.js";
-import { createSlabs, faceAt } from "./slabs.js";
 
 const f = Math.fround, PI = Math.PI, clamp = (v, low, high) => (v < low ? low : v > high ? high : v), mix = (a, b, t) => a + (b - a) * t;
 export const smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
@@ -59,13 +58,10 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
   const point = (map, u, v, out) => { const x = u * map.w - 0.5, y = clamp(v * map.h - 0.5, 0, map.h - 1.001), i = Math.floor(x), j = Math.floor(y), s = x - i, t = y - j, a = ((i % map.w) + map.w) % map.w, b = (a + 1) % map.w, r = j * map.w, q = Math.min(map.h - 1, j + 1) * map.w; for (let n = 0; n < 3; n += 1) out[n] = mix(mix(map.data[(r + a) * 4 + n], map.data[(r + b) * 4 + n], s), mix(map.data[(q + a) * 4 + n], map.data[(q + b) * 4 + n], s), t) / 255; return out; };
   // (How much of the map itself glows: madeMaps.js has it in the fourth of its colours.)
   const heatAt = (u, v) => { const x = u * base.w - 0.5, y = clamp(v * base.h - 0.5, 0, base.h - 1.001), i = Math.floor(x), j = Math.floor(y), a = ((i % base.w) + base.w) % base.w, b = (a + 1) % base.w, r = j * base.w, q = r + base.w, of = (n) => 1 - base.data[n * 4 + 3] / 255; return Math.min(1, mix(mix(of(r + a), of(r + b), x - i), mix(of(q + a), of(q + b), x - i), y - j) * 1.9); };
-  // (Cut into exact blocks by machines: nothing of the land is left but how high it lay.)
-  const slabs = look.slabs ? createSlabs({ radius, steps: look.slabs, levelAt: (face, a, b) => { const [x, y, z] = faceAt(face, a, b); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - Math.asin(clamp(y, -1, 1)) / PI) * 0.35; } }) : null, CASTS = slabs ? hex(parseInt(look.slabsHue.slice(1), 16)) : null;
   const it = { high: 0, water: -1e9, hue: [0, 0, 0], patch: [1, 0] }, own = [0, 0, 0], damp = [0, 0, 0];
   /** `x`, `y`, `z`: a place on the globe as fly/ has it, one long; `fine`: how far apart the points are that are asked for, in metres; `hue`: its colour from far off as well.
       Gives { high: metres over the world's own zero, water: how high the water stands there, far below it where there is none, hue, patch: how a drowned land looks from far off: how wet it is (bog.js PATCHES) and 0, or how much its map glows there and how much of a molten land it is (lines.js) }, the same object each time. */
   const at = (x, y, z, fine = 0, hue = false) => {
-    if (slabs) { it.high = slabs.at(x, y, z, fine); it.water = -1e9; it.patch[0] = 1; it.patch[1] = 0; if (hue) for (let n = 0; n < 3; n += 1) it.hue[n] = CASTS[n]; return it; }
     const la = Math.asin(clamp(y, -1, 1)), lo = Math.atan2(x, z), u = lo / (2 * PI) + 0.5, v = 0.5 - la / PI, a = f(x * 60), b = f(y * 60), c = f(z * 60), n1 = cloudy(a, b, c, 5), n2 = cloudy(f(x * 14) + 9, f(y * 14), f(z * 14) + 2, 4), bu = u + ((n1 - 0.5) * 3) / w, bv = v + ((cloudy(a + 9, b + 9, c + 9, 3) - 0.5) * 2) / h;
     const map = soft(high, bu, bv), lake = lakeFrom < 1e8 ? soft(deep, bu, bv) - lakeFrom : -1e9, over = map - sea, slope = Math.hypot(soft(high, bu + 1.2 / w, bv) - soft(high, bu - 1.2 / w, bv), soft(high, bu, bv + 1.2 / h) - soft(high, bu, bv - 1.2 / h));
     // How wild it is: where the map itself is steep, and here and there by itself. Beside water it is quiet, so that coasts lie where they lay from above.
@@ -101,7 +97,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
       else { const its = bogged(ground - less + (plates ? wander(ripple, X, Y, Z) : 0), hump, look.bog, fine); if (even < 1) water = Math.max(water, its.water - sinks(flat, look.bog.step) - even * look.bog.step); ground = mix(ground, its.high, flat * (1 - even)); } }
     it.high = ground; it.water = water; return it;
   };
-  return { at, sea, radius, plates, /** How long a step of its blocks is, in metres (slabs.js), or 0. */ unit: slabs?.step || 0, slabs, /** Whether what grows here has colours of its own, and grows wherever it isn't white. */ lush: Boolean(own_), /** How far over the water ground must lie for a ship to stand on it, in metres: in a drowned land its legs may stand in it. */ dry: look.bog?.ice ? 0.1 : look.bog && !look.bog.lava ? -0.3 : 0.4, /** How high the land lies there on the whole, its hills left out. */ level: (x, y, z) => { const la = Math.asin(clamp(y, -1, 1)); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - la / PI); } };
+  return { at, sea, radius, plates, /** Whether what grows here has colours of its own, and grows wherever it isn't white. */ lush: Boolean(own_), /** How far over the water ground must lie for a ship to stand on it, in metres: in a drowned land its legs may stand in it. */ dry: look.bog?.ice ? 0.1 : look.bog && !look.bog.lava ? -0.3 : 0.4, /** How high the land lies there on the whole, its hills left out. */ level: (x, y, z) => { const la = Math.asin(clamp(y, -1, 1)); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - la / PI); } };
 };
 /** How high a city's paving lies. `its`: how high the land lies there on the whole; `sea`: the world's; `own`: the city's sea, counted from its paving. Where the world's sea would be over it, the city stands so high that both are one water. */
 export const pavedAt = (its, sea, own) => Math.max(its, sea, own > DRY_TOWN ? sea - own : sea);
