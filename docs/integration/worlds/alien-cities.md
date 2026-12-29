@@ -7,7 +7,7 @@ Branch `worlds/alien-cities`, from `claude/project-thread-smw9wf` at `3d3bfc1f7`
 | --- | --- | --- |
 | Hurn: fortresses cut into a canyon | `src/Game/Space/walk/hold/` | first pictures made, waiting for the owner's yes |
 | Ouranth: a dim star half wrapped in an unfinished shell | `src/Game/Space/walk/shell/` | first pictures made, waiting for the owner's yes |
-| Ordin: one city from pole to pole, lights in perfect lines | – | next picture |
+| Ordin: one city from pole to pole, lights in perfect lines | `src/Game/Space/walk/kept/` | first pictures made, waiting for the owner's yes |
 
 ## The Hurn's city
 One canyon running north to south, about 240 m deep. Five houses hold its ledges, 95 buildings in all; 26 more stand along one street with a channel of molten iron in it. The street ends at the gate of the Great Hold. In front of the city lie a sunken ring and a landing.
@@ -21,6 +21,14 @@ It stands on the shell's open edge, as on the top of a wall: up is where the nex
 - `plan.js`, `parts.js`, `look.js` (materials 210 to 217), `scene.js` (`createShell`) as in `hold/`; `heaven.js` draws star, shell and ribs behind everything. `many.js` is taken from `hold/`.
 - The sleepers are `ouranth-far.glb`, held still and drawn many times; the test page hands them over with `asleep(net, skin)`.
 - About 3.3 million triangles in 41 calls, from far and in the street.
+
+## The Ordin's city
+The world of `p:r235-8:3`. One plan for all of it: squares 144 m apart, and heights that go by one rule (`standsAt`: one step higher for every time a square's number can be halved), so it looks the same from every crossing. Some squares hold cut trees or water. The machines stand at posts, 36 m apart. The only warm light comes from open doors: halls kept ready for builders who never came back.
+
+- `plan.js`, `parts.js`, `look.js` (materials 220 to 226), `scene.js` (`createKept`) as in `hold/`. The ground is one flat sheet; its look says what is water, stone or a line of light.
+- What the ground shows is a true picture: the city is drawn first from under the ground, at half the size (`mirror`). A setting for weak computers should leave that out.
+- About 5.4 million triangles in 55 calls, half of them for the reflection. The far towers can be made simpler.
+- The Ordin's two other worlds (black drums with fire; one great mind) have no city yet.
 
 ## To look at it
 `scripts/space-age/walk-test/hold.js` and `shell.js` are the test pages; they give `window.shoot({ w, h, ratio, hour, from, to, fov, folk })`.
