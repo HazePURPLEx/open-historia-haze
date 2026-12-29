@@ -121,6 +121,11 @@ export const windWheel = () => {
 // Both sides of a line `half` wide, or as wide as it says itself, and a little more (`k`).
 const edges = (rows, half, k = 0) => rows.map(([x, z, own = half], n) => { const [ax, az] = rows[Math.max(0, n - 1)], [bx, bz] = rows[Math.min(rows.length - 1, n + 1)], l = Math.hypot(bx - ax, bz - az) || 1, r = own + k; return [[x - ((bz - az) / l) * r, z + ((bx - ax) / l) * r], [x + ((bz - az) / l) * r, z - ((bx - ax) / l) * r]]; });
 const strip = (b, a, c, y, kind, hex) => { for (let n = 1; n < a.length; n += 1) b.quad([[a[n - 1][0], y, a[n - 1][1]], [a[n][0], y, a[n][1]], [c[n][0], y, c[n][1]], [c[n - 1][0], y, c[n - 1][1]]], kind, hex, { flat: true }); };
+/** Where the low lamps along its paths stand, from its middle: [[x, z], …]. */
+export const pathLamps = (at) => {
+  const { paths, bridges } = linesOn(at), { path, house } = roomOnGreen(at), dry = ([x, z]) => bridges.every((one) => Math.hypot(x - one.x, z - one.z) > one.half + 0.6);
+  return paths.flatMap((row, k) => { const side = edges(row, PATH, 0.4), out = []; for (let n = 3; n < row.length - 2; n += 7) { const [x, z] = side[n][(n + k) % 2]; if (dry(row[n]) && path(x, z) >= 0.2 && house(x, z) >= 0.5) out.push([x, z]); } return out; });
+};
 /** Lawn, stream, bridges, paths, trees and small lamps of a plot at `mid`. Gives free(x, z): whether grass can grow there. */
 export const greenYard = (b, mid, at, trees) => {
   const { stream, paths, bridges, square } = linesOn(at), X = (x) => mid.x + x, Z = (z) => mid.z + z, set = (rows) => rows.map(([x, z]) => [X(x), Z(z)]), stone = b.clays[2];
@@ -142,7 +147,7 @@ export const greenYard = (b, mid, at, trees) => {
   const { edge, house, path, clear } = roomOnGreen(at), stand = treesOnGreen(at); for (const { x, z, r } of stand) trees.push({ x: X(x), y: 0, z: Z(z), r, kind: Math.floor(5 * hash(Math.round(x / 17) + 9, Math.round(z / 17) + at, 157)) });
   for (let n = 0, many = 0; n < 420 && many < 80; n += 1) { const a = hash(n, at, 158) * 6.283, k = 56 * Math.sqrt(hash(n, at, 159)), x = Math.cos(a) * k, z = Math.sin(a) * k; if (!clear(x, z, 0.7) || (path(x, z) > 2.4 && house(x, z) > 1.7 && hash(n, at, 160) < 0.7)) continue; many += 1; for (let q = 0; q < 3; q += 1) trees.push({ x: X(x + (hash(n, q, 161) - 0.5) * 1.5), y: -0.05, z: Z(z + (hash(n, q, 162) - 0.5) * 1.5), r: 0.32 + 0.45 * hash(n, q, 163), bush: true }); }
   // Low lamps along the paths, and benches of white plate that look at the water.
-  for (const [k, row] of paths.entries()) { const side = edges(row, PATH, 0.4); for (let n = 3; n < row.length - 2; n += 7) { const [x, z] = side[n][(n + k) % 2]; if (on(row[n]) || path(x, z) < 0.2 || house(x, z) < 0.5) continue; b.box(X(x), Z(z), 0.055, 0.055, 0, 0.82, metal, DARK, { r: 0.02 }).box(X(x), Z(z), 0.058, 0.058, 0.68, 0.76, lamp, WARM); } }
+  for (const [x, z] of pathLamps(at)) b.box(X(x), Z(z), 0.055, 0.055, 0, 0.82, metal, DARK, { r: 0.02 }).box(X(x), Z(z), 0.058, 0.058, 0.68, 0.76, lamp, WARM);
   const banked = edges(stream, 0, 1.5); for (const n of [5, 11, 17, 24, 30]) for (const s of [0, 1]) { if (!banked[n]) continue; const [x, z] = banked[n][s], [wx, wz] = stream[n]; if (path(x, z) < 1.1 || house(x, z) < 1 || on(stream[n]) || hash(n, at + s, 164) < 0.45 || stand.some((one) => Math.hypot(one.x - x, one.z - z) < 1.1)) continue; const turn = Math.atan2(wz - z, wx - x) + Math.PI / 2, c = Math.cos(turn), q = Math.sin(turn); b.box(X(x), Z(z), 0.95, 0.24, 0.4, 0.47, panel, WHITE, { turn, r: 0.05 }); for (const e of [-0.65, 0.65]) b.box(X(x + c * e), Z(z + q * e), 0.05, 0.2, 0, 0.4, metal, DARK, { turn }); }
   return (x, z) => { const a = x - mid.x, c = z - mid.z; return edge(a, c) > 0.5 && house(a, c) > 0.65 && path(a, c) > 0.12 && besideLine(stream, a, c) > 0.5 && Math.hypot(a - square[0], c - square[1]) > square[2] + 0.2; };
 };
