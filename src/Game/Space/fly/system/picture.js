@@ -24,11 +24,11 @@ const plainOf = (size, [r, g, b]) => {
 };
 
 /** `date`, `part`, `engine`, `across`, `now`, `without`: as in drive.js; `looks(place)`: what places.js placeToFly takes of a world, { bars, marks, home, arms, gone }; `hour()`: the clock's, where the Sun stands by it over his
-    places (land/inGame.js); `towns()`: a promise of the Earth's; `at`: { place, lng, lat }, where he begins, its place alone, or { place: where he goes, way: comeTo }. Gives a place for scene.js createFly, with `first`: a promise of when the world he begins at is ready. */
-export const createSystem = ({ towns = async () => [], looks: lookOf = (place) => ({ bars: barsNow(asFound(place)), marks: [], home: "" }), hour = null, at: begins = { place: "earth" }, ...how }) => {
+    places (land/inGame.js); `towns()`: a promise of the Earth's; `at`: { place, lng, lat }, where he begins, its place alone, or { place: where he goes, way: comeTo }; `heavens(renderer)`: the sky, as earth.js createSky gives one, and `own`: { key of BODIES: (size) → its look } (both of wonder/index.js). Gives a place for scene.js createFly, with `first`: a promise of when the world he begins at is ready. */
+export const createSystem = ({ heavens = null, own: ownLooks = {}, towns = async () => [], looks: lookOf = (place) => ({ bars: barsNow(asFound(place)), marks: [], home: "" }), hour = null, at: begins = { place: "earth" }, ...how }) => {
   const drive = createDrive(how), { balls } = drive, all = new THREE.Group(), solids = new THREE.Group(), sunBall = createSun(balls[0].r), below = V(), eye = V(), to = V(), light = V(), way = V(), turned = Q(), undone = Q(), looks = new Map(), made = new Map(), making = new Map(); let sky = null, renderer = null, gone = false;
   const wear = (ball, look) => { const was = looks.get(ball); if (was) { all.remove(was.shell); solids.remove(was.solid); was.dispose(); } looks.set(ball, look); all.add(look.shell); solids.add(look.solid); };
-  for (const ball of balls) { wear(ball, ball === balls[0] ? sunBall : plainOf(ball.r, ball.one.dot)); ball.ready = ball === balls[0]; ball.below = [0.09, 0.088, 0.085]; if (ball.one.giant) { ball.low = 60; ball.slow = 700; } } all.add(sunBall.fire, sunBall.shine);
+  for (const ball of balls) { wear(ball, ball === balls[0] ? sunBall : ownLooks[ball.one.key]?.(ball.r) || plainOf(ball.r, ball.one.dot)); ball.ready = ball === balls[0]; ball.below = [0.09, 0.088, 0.085]; if (ball.one.giant) { ball.low = 60; ball.slow = 700; } } all.add(sunBall.fire, sunBall.shine);
   const g = new THREE.BufferGeometry(), spots = new Float32Array(balls.length * 3), hues = new Float32Array(balls.length * 3); g.setAttribute("position", new THREE.BufferAttribute(spots, 3)); g.setAttribute("hue", new THREE.BufferAttribute(hues, 3));
   const dots = new THREE.Points(g, new THREE.ShaderMaterial({ ...ADDED, depthTest: false, uniforms: { ratio: { value: 1 } }, vertexShader: "attribute vec3 hue; uniform float ratio; varying vec3 c; void main() { c = hue; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); gl_PointSize = 9. * ratio; }", fragmentShader: "varying vec3 c; void main() { float d = length(gl_PointCoord - .5) * 2.; if (d > 1.) discard; gl_FragColor = vec4(c * (smoothstep(.42, .16, d) * 1.1 + exp(-d * 4.5) * .55) * smoothstep(1., .6, d), 0.); }" })); dots.frustumCulled = false; dots.renderOrder = -8.5; all.add(dots);
   // The ball of a place he can stand on, and the giant that moon goes round.
@@ -43,7 +43,7 @@ export const createSystem = ({ towns = async () => [], looks: lookOf = (place) =
     if (its.turns && hour) ball.one.sunOn = (part) => { const marks = lookOf(place).marks.filter((one) => !one.dock), mark = marks.find(({ key }) => key !== place) || marks[0] || { lng: 0, lat: 0 }; return sunWay(part * 24).applyQuaternion(siteOn({ lng: mark.lng, lat: mark.lat, ...ball }).turn); };
   };
   // (A world that was destroyed is not drawn: scene.js has what is left of it. The other of a moon and its giant goes with it.)
-  const breaks = (ball, gone, left = 0.04) => { for (const one of ballsOf(ball.one.place)) if (one) { one.gone = gone; one.r = gone ? one.whole * left : one.whole; } };
+  const breaks = (ball, gone, left = 0.04) => { for (const one of ballsOf(ball.one.place)) if (one) { one.gone = gone; one.r = gone ? one.whole * left : one.whole; if (!gone) one.was = false; } };
   for (const place of new Set(balls.map(({ one }) => one.place).filter(Boolean))) if (lookOf(place).gone) { breaks(ballsOf(place)[0], true); ballsOf(place)[0].was = true; }
   const ready = (place) => { if (!making.has(place)) making.set(place, make(place).catch((error) => { making.delete(place); throw error; })); return making.get(place); };
   // One after the other, whatever he points at or is near first.
@@ -73,7 +73,7 @@ export const createSystem = ({ towns = async () => [], looks: lookOf = (place) =
     drive, below, ready, ballsOf, comeTo, get gone() { return gone; },
     // What scene.js hangs up: one thing for all the worlds, and the sky, which stands still while the frame turns.
     look: { shell: all, solid: solids, set: hang, dispose: () => { gone = true; for (const one of looks.values()) one.dispose(); g.dispose(); dots.material.dispose(); } },
-    sky: (with_) => { renderer = with_; sky = createSky(with_, V(1), { ours: false, bare: true, balls: [] }); return { group: sky.group, set: (seen) => { sky.set(seen); sky.group.quaternion.copy(drive.back); dots.material.uniforms.ratio.value = seen.ratio; }, dispose: sky.dispose }; },
+    sky: (with_) => { renderer = with_; sky = heavens ? heavens(with_) : createSky(with_, V(1), { ours: false, bare: true, balls: [] }); return { group: sky.group, set: (seen) => { sky.set(seen); sky.group.quaternion.copy(drive.back); dots.material.uniforms.ratio.value = seen.ratio; }, dispose: sky.dispose }; },
     /** For scene.js: how a world is drawn; what stands at it, { made: as places.js made it, arms, gone, was: it was gone before he came }; and that it breaks up. */
     lookOf: (ball) => looks.get(ball), at: (ball) => { const { arms = [], gone: went = "" } = lookOf(ball.one.place); return { made: made.get(ball.one.place)?.its || null, arms, gone: went, was: ballsOf(ball.one.place)[0].was }; }, breaks,
     /** What he can land at on a world, as marks.js has them. */

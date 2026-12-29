@@ -50,6 +50,7 @@ import { keepFor, keepPart } from "./units.js";
 import { centresWorth } from "./net/kept.js";
 import { ENGINE_FIELDS, engineOf, engineRunOf, isEngineRun } from "./engineRun.js";
 import { settledRows } from "./settledRows.js";
+import { POWER_SPACE } from "./powerSpace.js";
 
 export const CHARACTER_MOST = Object.freeze({ get businesses() { return keptOf("m-businesses"); }, get possessions() { return keptOf("m-possessions"); }, get powers() { return keptOf("m-powers"); }, injuries: 40, ledger: 300, body: 3000, get identities() { return keptOf("m-identities"); }, get studies() { return keptOf("m-studies"); }, get jobs() { return keptOf("m-jobs"); }, get rivals() { return keptOf("m-rivals"); }, get turf() { return keptOf("m-turf"); }, gifts: 80, movements: 20, places: 80, regular: 30 });
 // Each no longer than that, what is over (`done`) the first to go: a new job is never refused for the ones he has left.
@@ -388,6 +389,8 @@ const normalizePower = (raw) => {
     // (powersInPlay.js scenePowersMeant).
     ...(yes(raw.scene) ? { scene: true } : {}),
     ...(raw.act && Object.hasOwn(POWER_ACTS, raw.act) ? { act: raw.act } : {}),
+    // What it does up in space, where that was picked (powerSpace.js). Told to nobody.
+    ...(raw.space && Object.hasOwn(POWER_SPACE, raw.space) ? { space: raw.space } : {}),
     ...(Math.trunc(Number(raw.every)) > 0 ? { every: Math.min(365, Math.trunc(Number(raw.every))) } : {}),
   };
 };

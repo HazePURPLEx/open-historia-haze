@@ -16,6 +16,7 @@ import { boundFor, fliesRound, withOwnCourse } from "./pilot.js";
 import { withCome } from "./police.js";
 import { withAgeOn } from "./record.js";
 import { engineByHand, placeOf, roadOn, whereSaid } from "./roads.js";
+import { shipWithHim } from "./shipStays.js";
 import { worldOf } from "./whereHe.js";
 
 const part01 = (v) => Math.min(1, Math.max(0, v)), GONE = { problem: "That fleet is not there any more." };
@@ -23,7 +24,7 @@ const part01 = (v) => Math.min(1, Math.max(0, v)), GONE = { problem: "That fleet
 export const OWN_HELM = Object.freeze({
   key: "", round: fliesRound, bound: boundFor, faster: () => 1,
   road: (world, date, part = 0) => {
-    const now = himOn(world, date), home = now?.state === "coming", to = boundFor(world, date); if (!to) return null;
+    const now = himOn(world, date), home = now?.state === "coming", to = boundFor(world, date); if (!to || !shipWithHim(world, date)) return null;
     // (One that turned round for the world it came from is somewhere on the road to the other: from its middle on, for how far it had come by then isn't kept.)
     const came = worldOf(world, home && !now.turned ? now.at : now.from || "", date) || "earth", back = came === to, from = back ? worldOf(world, now.at, date) : came, left = home ? now.back.left : now.left, due = home ? now.back.due : now.due;
     const gone = part01((diffGameDays(left, date) + part) / Math.max(1, diffGameDays(left, due)));

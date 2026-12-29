@@ -1,11 +1,11 @@
 /*! Open Historia — the police of a station, at work on what they found in his ship © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Only looks: they stand in the harbour on the day police went through his ship there (runtime/space/age/police.js), one bent over a crate beside it and one watching whoever steps down.
-// Two of the owner's models, in public/space-age/police/ (docs/integration/space-age/next/jobs.md): in metres, their feet at 0, facing +z, each with its own moves. In metres, as hall.js has them.
+// Two of the owner's models, in public/space-age/races/, the same as on their beat (races/looks.js; docs/integration/space-age/next/jobs.md): in metres, their feet at 0, facing +z, each with its own moves. In metres, as hall.js has them.
 import { AnimationMixer, Group, Mesh } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { heap, partsOf } from "../parts/parts.js";
 
-const FROM = `${import.meta.env?.BASE_URL || "/"}space-age/police/`, TOP = 0.66, EDGE = 0.36, LIT = 2.2;
+const FROM = `${import.meta.env?.BASE_URL || "/"}space-age/races/`, TOP = 0.66, EDGE = 0.36, LIT = 2.2;
 const PICTURES = ["map", "normalMap", "roughnessMap", "metalnessMap", "emissiveMap"];
 /** Where they stand: { x, z } of the one who searches, his face to the ship, with the crate before him; `by`: of the other. Null where there is no room for them. */
 export const postsOf = (solid, { ship, long, wide }) => {

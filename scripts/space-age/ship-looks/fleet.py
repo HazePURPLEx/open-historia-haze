@@ -10,7 +10,7 @@ BLUE, WARM = (0.45, 0.72, 1.0), (1.0, 0.5, 0.18)
 # Of each: its length; how long the model was held to be when the numbers were read off it (`read`); `cut`: what lies behind this is no part of it; `turn`: how far it lies askew (degrees); its engines (x, y, z, radius: x right, y ahead,
 # z up, in metres of `read`); `band`: where it wears the colour of its side; `decks`: how much of its sides is lit; `near`, `far`: how many triangles; `bits`: how many small works; `masts`, `lamps`.
 SHIPS = {
-    # (Its Flagship and its Cruiser are built plate by plate: flagship.py, cruiser.py.)
+    # (Its Flagship and its Cruiser are built plate by plate, and so is the ship of the Kessari: flagship.py, cruiser.py, kessari.py.)
     # (The Raptor, as its fighters: jj's own can be bought, white.py.)
     "navy-fighter": dict(file="raptor", long=14, read=14, near=9000, far=1100, bits=0, decks=0, tower=99, band=[(-1.2, -0.7)], scale=1, light="blue", glow=1.2, engines=[(1.03, -3.42, -0.41, 0.36)], masts=[], lamps=[(4.6, -2, -0.5, "side")]),
     "navy-escort": dict(file="ne6", long=100, read=100, turn=-2.3, near=18000, far=2600, bits=260, bit=0.8, decks=0.35, tower=5, band=[(20, 22.4), (17.8, 19)], tone=0.2, scale=3, light="", engines=[(2.5, -49.6, -3.3, 1.9), (13.5, -35.2, -3.4, 1.25)], masts=[(1, -30, 5), (3, 10, 3)], lamps=[(18.5, -27, -3, "side"), (0, -22, 11, "red")]),
@@ -29,7 +29,6 @@ SHIPS = {
         "voidwing": dict(file="voidwing", long=90, turn=-90, glow=0.7, shines=(1, 0.05, 0.03), bright=0.03, tint=(0.8, 0.12, 0.06), engines=[(8.5, -2.5, -1.2, 1.1), (13.4, -2.5, -2.8, 1.3)]),
         "dreadwing": dict(file="dreadwing", long=130, turn=-90, tilt=-32, shines=(1, 0.05, 0.03), green=True, paint="thrum", smooth=True, tint=(0.8, 0.08, 0.06), engines=[]),
         "corvette": dict(file="corvette", long=60, paint="watch", rims=(0.045, 0.05, 0.055), lip=(1.5, 1.15), tint=(0.25, 1, 0.4), engines=[(0, -48.4, 2.6, 1.75), (0, -47.9, -1.9, 1.75), (8.9, None, 2.6, 1.7), (8.9, -47.9, -1.9, 1.75)]),
-        "sovereign": dict(file="sovereign", long=170, rims=(0.20, 0.10, 0.045), near=34000, tint=(1, 0.5, 0.14), paint="brass", engines=[(10.3, None, 1.3, 1.9), (4.7, None, -5.6, 1.9)]),
         "starfire": dict(file="starfire", paint="rust", long=110, near=34000, bright=0.05, tint=(1, 0.45, 0.15), engines=[(4.4, None, 5.2, 1.5), (17.5, None, 1.2, 1.9)]),
         "talon": dict(file="talon", long=60, smooth=True, tint=(1, 0.68, 0.25), paint="leaf", engines=[(6.2, None, -6.3, 1.3)]),
         "runeblade": dict(file="runeblade", long=90, shift=4, sign=True, tint=(0.33, 0.78, 1), paint="field", engines=[(3.5, None, 0, 1.6)]),
@@ -52,9 +51,6 @@ def painted_anew(how, c, lit, at):
     if how in PEOPLES:
         dark, mid, from_, pale, over, light = PEOPLES[how]; k = much / usual; hue = np.clip(full * 2.4 - 0.7, 0, 1); shine = np.maximum(lit * 1.4, hue * np.clip(most * 6 - 0.5, 0, 1))
         out = of(dark, np.clip(k, 0.35, 1.8)); out = mix(out, of(mid, np.clip(k / from_, 0.5, 1.6)), (k / from_ - 0.55) * 1.5); out = mix(out, of(pale, np.clip(k / over, 0.5, 1.5)), (k / over - 0.6) * 1.6); wide = wide_of(shine); out = mix(out, of(mid, np.clip(k / over, 0.45, 1.0)), wide); return mix(out, of(light, np.clip(most * 1.6, 0.15, 1.1)), np.clip(shine - (0.5 if S["lines"] else 0), 0, 1) * (1 - wide))
-    if how == "brass":  # (Its white plates are dark bronze, worn to sand where they are lightest; its gold is brass; of its blue only the deepest stays, as enamel.)
-        k = np.minimum(much / usual, 5); warm = np.clip((c[..., 0] - c[..., 2]) / (most + 1e-4) * 3 - 0.9, 0, 1); blue = np.clip((c[..., 2] - c[..., 0]) / (most + 1e-4) * 3 - 1.5, 0, 1); pale = np.clip(much * 9 - 0.2, 0, 1) * np.clip(1.25 - full * 2.4, 0, 1)
-        out = of((0.085, 0.045, 0.024), 0.35 + 0.65 * np.minimum(k, 2)); out = mix(out, of((0.17, 0.085, 0.040), np.clip(much / (np.percentile(much[pale > 0.5], 50) + 1e-4), 0.3, 1.5) ** 1.6), pale); out = mix(out, of((0.55, 0.38, 0.20), np.clip(much * 2, 0, 1)), pale * np.clip((much / (np.percentile(much[pale > 0.5], 90) + 1e-4) - 1) * 5, 0, 1)); out = mix(out, of((0.36, 0.195, 0.055), np.clip(much * 5, 0.25, 1)), warm); out = mix(out, of((0.018, 0.09, 0.21), np.clip(most * 3, 0.4, 1.3)), blue * np.clip((most / (np.percentile(most[blue > 0.5], 70) + 1e-4) - 0.8) * 4, 0, 1)); return mix(out, of((0.42, 0.115, 0.010), most), lit * 1.4)
     if how == "watch":  # (White stripes over its wings, and its plates on top in gunmetal.)
         x, y, z = abs(at[..., 0]), at[..., 1], at[..., 2]; t = y + 0.55 * x; bars = ((x > 5.2) & (((t > -9.4) & (t < -7.9)) | ((t > -7.4) & (t < -6.9)))).astype(float) * (1 - np.clip(lit * 3, 0, 1)); wear = np.clip(0.55 + much / usual * 0.35, 0.5, 1.05); return mix(c, of((0.62, 0.66, 0.68), wear), bars)
     if how == "leaf": violet = np.clip((np.minimum(c[..., 0], c[..., 2]) - c[..., 1]) / (most + 1e-4) * 5 - 0.3, 0, 1); k = much / usual; out = of((0.066, 0.036, 0.019), np.minimum(k, 2.4) ** 0.8); out = mix(out, of((0.052, 0.088, 0.024), np.minimum(k, 2) ** 0.7), violet); return mix(out, of((0.62, 0.40, 0.13), np.minimum(1, k * 0.045)), (k - 9) * 0.2 * (1 - violet))

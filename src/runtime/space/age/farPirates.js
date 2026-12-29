@@ -23,6 +23,7 @@ import { besideRegion, REGIONS } from "./galaxyShape.js";
 import { NOVA_STAR } from "./novaWorld.js";
 import { haulOf, longRoads, monthAfter, monthsIn, poundsSaid, starSaid } from "./pirates.js";
 import { hearsThem, isArmed, rookeriesOf } from "./raids.js";
+import { withLairs } from "./lairs.js";
 import { ageOf, told, withAge } from "./record.js";
 import { coloniesOf } from "./standing.js";
 import { regionOfStar, starOf } from "./stars.js";
@@ -54,7 +55,7 @@ const row = (on, id, says, more = {}) => ({ on, what: "pirates", id, ...more, sa
 export const takenFar = (world, player, day, { by, fleet = "", burnt = false }) => {
   const { farPirates: now } = ageOf(world), haul = haulOf(now.took), said = row(day, now.base, `${by} ${burnt ? "burned" : "took"} the pirates' base at ${starSaid(now.base)}, and ${poundsSaid(haul)} was in its stores. ${regionName(world, now.region)} is safe`, fleet ? { fleet } : {});
   const next = withMoneyIn(world, player, { amount: haul, text: `The pirates' stores, at ${starSaid(now.base)}`, date: day }).world;
-  return { world: withAge(next, (age) => ({ farPirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (now.beaten || 0) + 1 }, ...told(age, said) })), row: said };
+  return { world: withLairs(withAge(next, (age) => ({ farPirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (now.beaten || 0) + 1 }, ...told(age, said) })), day), row: said };
 };
 // Warships of his at their star fight for it, found or not.
 export const beatenFar = (world, player, day, burnt = "") => {

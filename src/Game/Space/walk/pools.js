@@ -2,6 +2,7 @@
 // Dark and shallow, without waves: it shows the sky and what stands in it, one sees the mud where it is thin, and a film of green lies on it in rafts that the wind has pushed together.
 import { Color, MeshStandardMaterial } from "three";
 import { FAR, SKY } from "./air.js";
+import { lavaStuff } from "./lava.js";
 import { OVER } from "./stuff.js";
 
 /** `all`: what everything there is drawn with (scene.js); `water`: worldThemes.js. Each point of its shape has `over`: how deep it is there, in metres. */
@@ -19,3 +20,5 @@ export const poolStuff = (all, water) => {
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness,.85,lies);").replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   }; m.customProgramCacheKey = () => "still-pools"; return m;
 };
+/** What fills the hollows of a world with a theme: still water, or lava. */
+export const stillStuff = (all, theme) => (theme.bog.lava ? lavaStuff(all) : poolStuff(all, theme.water));
