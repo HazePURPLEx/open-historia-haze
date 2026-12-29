@@ -30,6 +30,7 @@ import { LastBattles } from "./Battles.jsx";
 import { OnePerson } from "./OnePerson.jsx";
 import { YourShip } from "./YourShip.jsx";
 import "./fleets.css";
+import { canSteer, seatsOf, WhichShip } from "./near/TakeControl.jsx";
 
 const number = (value) => Math.round(value).toLocaleString("en-GB");
 const capital = (text) => text.slice(0, 1).toUpperCase() + text.slice(1);
@@ -103,8 +104,8 @@ function Yard({ world, player, when, said, fleets, onTree, wants }) {
 
 // --- One fleet ------------------------------------------------------------------------------------------------------------------------------------
 // `begin`: an order he pressed already ("fight"), its form open.
-export function Fleet({ fleet, world, player, when, said, fleets, map, onGone, onPeople, begin = "" }) {
-  const { date } = when, now = fleetAt(world, fleet.id, date), [form, setForm] = useState(begin ? { do: begin, from: "earth", to: "" } : null), [more, setMore] = useState(false);
+export function Fleet({ fleet, world, player, when, said, fleets, map, onGone, onPeople, begin = "", near = false }) {
+  const { date } = when, now = fleetAt(world, fleet.id, date), [form, setForm] = useState(begin ? { do: begin, from: "earth", to: "" } : null), [more, setMore] = useState(false), [picks, setPicks] = useState(false);
   // (Told to go, the map goes with it: to the road it is on, or where it is already.)
   const its = `${now.state}:${now.from}:${now.to}`, was = useRef([its, now.from]); useEffect(() => { const [had, from] = was.current; if (had !== its) { was.current = [its, now.from]; onGone(from); } }, [its, now.from, onGone]);
   // (Sent by a press on the map, with the form for an order open: that is answered.)
@@ -125,6 +126,7 @@ export function Fleet({ fleet, world, player, when, said, fleets, map, onGone, o
     {named ? <PersonRow one={named} world={world} date={date} onOpen={() => onPeople(named.id)} /> : lead && <div className="oh-space-line"><span>Led by</span><b data-no-translate="">{lead}</b></div>}
     {!fleet.lead && <button type="button" className="oh-win-row" onClick={() => onPeople()}><span>Nobody leads it</span><em>Choose somebody</em></button>}
     {form ? <Order fleet={fleet} world={world} player={player} when={when} said={said} form={form} setForm={setForm} map={map} /> : <button type="button" className="oh-space-go" data-quiet="" onClick={() => { said.clear(); setForm({ do: "", from: "earth", to: "" }); }}>{fleet.order ? "Give it another order" : "Give it an order"}</button>}
+    {!near && !form && canSteer(world, fleet.id, date) && (picks ? <WhichShip fleet={fleet} onPick={(kind) => { setPicks(false); map.steer(fleet.id, kind); }} /> : <button type="button" className="oh-space-go" onClick={() => { const seats = seatsOf(fleet); if (map.steers === fleet.id || seats.length < 2) map.steer(fleet.id, seats[0]); else setPicks(true); }}>{map.steers === fleet.id ? "Back to your ship" : "Take control"}</button>)}
     <button type="button" className="oh-win-quiet" aria-expanded={more} onClick={() => setMore(!more)}>Its name, colour, leader and ships</button>
     {more && <About fleet={fleet} world={world} player={player} when={when} said={said} fleets={fleets} />}
   </div>;

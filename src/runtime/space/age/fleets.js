@@ -92,8 +92,8 @@ export const tradePlaces = (world, date) => {
 
 // --- His fleets as they are kept ----------------------------------------------------------------------------------------------------------------
 // (How they are read is aloft.js's. Saved without what is empty.)
-const tidy = (fleet) => Object.fromEntries(Object.entries(fleet).filter(([key, value]) => key === "ships" || (value !== null && value !== undefined && value !== "" && value !== 0 && !(Array.isArray(value) && !value.length))));
-const saved = new WeakMap(), tidied = (fleets) => fleets.map((fleet) => { if (!saved.has(fleet)) saved.set(fleet, tidy(fleet)); return saved.get(fleet); });
+export const tidy = (fleet) => Object.fromEntries(Object.entries(fleet).filter(([key, value]) => key === "ships" || (value !== null && value !== undefined && value !== "" && value !== 0 && !(Array.isArray(value) && !value.length))));
+const saved = new WeakMap(); export const tidied = (fleets) => fleets.map((fleet) => { if (!saved.has(fleet)) saved.set(fleet, tidy(fleet)); return saved.get(fleet); });
 // Those that stand over a country, told to fight it: what he said would follow (standoff.js).
 export const withFleetsIn = (world, country, date, by = "") => withAge(world, () => ({ fleets: tidied(fleetsOf(world).map((one) => (one.order?.do === "stand" && fold(one.order.to) === fold(country) ? { ...one, order: { ...one.order, do: "fight", on: date, war: true, ...(by ? { by } : {}) } } : one))) }));
 // How many of a kind stand at a place on a day, those told to make it green only where `green`: for the ground (colony.js) and the works (green.js).
@@ -225,7 +225,7 @@ const movedOn = (world, fleet, day, out) => {
 const helpsNow = (fleet) => fleet.order?.do === "help" && fleet.at === "earth" && !fleet.leg && Boolean(fleet.ships.freighter);
 const sinceOf = (fleet) => ((fleet.came || "") > (fleet.order.on || "") ? fleet.came : fleet.order.on || "");
 // The world with some fleets gone over for a day, the people they brought put down (their colony takes them in: `coming`), and what they said kept.
-const withMoved = (world, day, ids = null, change = (fleet) => fleet) => {
+export const withMoved = (world, day, ids = null, change = (fleet) => fleet) => {
   const out = { rows: [], landed: [], left: [], founded: [], seen: [] }, fleets = fleetsOf(world).map((fleet) => { if (ids && !ids.includes(fleet.id)) return fleet; const next = moved(world, change(fleet), day, out); return next; });
   const landed = (colony) => { const here = out.landed.filter((one) => one.id === colony.id).reduce((sum, one) => sum + one.people, 0); return here ? { ...colony, coming: [...list(colony.coming).filter((one) => one.on !== day), { people: here + list(colony.coming).filter((one) => one.on === day).reduce((sum, one) => sum + one.people, 0), on: day }] } : colony; };
   const gone = (colony) => { const went = out.left.filter((one) => one.id === colony.id).reduce((sum, one) => sum + one.people, 0); return went ? { ...colony, people: Math.max(0, colony.people - went) } : colony; };

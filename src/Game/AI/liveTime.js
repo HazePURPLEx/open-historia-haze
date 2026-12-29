@@ -21,7 +21,7 @@ import { nativeEventsSwitchOn } from "../../runtime/nativeEvents/host/switch.js"
 import { globalRules, globalRulesIn } from "../../runtime/rules/locks.js";
 import { subscribeRuntime } from "../../runtime/runtimeStore.js";
 import { landSent } from "../../runtime/warLand.js";
-import { DAY_MS, heldNow, partOfDay, stillAgain, takeWay, tellLive, tellNews, tellPart } from "../Live/liveClock.js";
+import { DAY_MS, heldNow, partOfDay, stillAgain, takeWay, tellLive, tellNews, tellPart, tellWay } from "../Live/liveClock.js";
 import { activeCampaignId, calendarBeats, warLandOf } from "./gameplay.js";
 import { lifeFocusOn } from "./lifeFocus.js";
 import { isSimulationBusy } from "./simulationStatus.js";
@@ -98,6 +98,8 @@ const through = async (me, stretch) => {
     const now = performance.now();
     part += (now - last) / ms + takeWay(); last = now;
     const passed = Math.min(diffGameDays(me.day, stretch.to), Math.floor(part));
+    // (What he has covered beyond this stretch counts for the next.)
+    if (me.speed === "way" && part - passed >= 1) tellWay(Math.floor(part - passed));
     part = passed ? Math.min(0.999, part - passed) % 1 : part;
     tellPart(part);
     if (!passed) continue;
