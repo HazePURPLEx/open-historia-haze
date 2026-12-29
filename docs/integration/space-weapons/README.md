@@ -60,6 +60,8 @@ The owner looks for models to replace the ones made of plates. On 28 December th
 
 - **The Sunderer** has the outline of the Dreadnought Warship of the Void (Meshy community, CC0 by the owner's word, 28 December 2026). Its bow is in two halves that slide apart, with the core and the beam between them. On its back stands a tower of five storeys under wide brims, with a crown, a needle and masts, all our own drawing; white plates with two orange bands run along both edges of the bow, and its four engines burn blue deep inside burnt petals. Its colours are those of every human ship (`/mnt/project-files/graphics-check/COLOURS.md`): white, grey, small orange marks, blue light. Few spikes, no two alike, some broken off.
 - **The Rookery** is two armoured hulls with one hangar between them, 34 bays on each side with piers, lit galleries and craft standing and hanging in rows (`rookeryBody.js`). Its guns are the forge's own.
+- **The Long Winter** is sixteen black sails that lie one over another like a shutter round an armoured hub (`shade.js`); they turn out of the hub as it opens, and their rims and joints burn where the star is behind them.
+- **The Mirror Shore** is 2,000 six-sided mirrors in continents round the star with four roads between them, dark outside, bright inside, with decks and towers on some (`shore.js`).
 - **Gun towers** on the Errant Moon, two rows along its trench, are built after the four-barrelled turret jj picked (`gunTower.js`). They are only to be seen: they don't fire. The moon's lights are white and blue, as on every human ship.
 
 ![The Sunderer over Mars, from the Orionis](pictures/sunderer-dreadnought.jpg)

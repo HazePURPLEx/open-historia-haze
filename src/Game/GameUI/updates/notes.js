@@ -54,14 +54,16 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
-    id: "2026-12-rookery-anew",
+    id: "2026-12-superweapons-anew",
     kind: "minor",
     date: "2026-12-30",
     banners: [{
-      title: "The Rookery, built anew",
+      title: "Superweapons, built anew",
       items: [
         "The Rookery is a new ship: two armoured hulls five kilometres long, and between them one lit hangar with sixty-eight bays.",
         "Fly up to its side and look in: small craft stand on the floors and hang from the ceilings, and flocks of them come and go.",
+        "The Long Winter now opens like a shutter: sixteen black sails turn out of an armoured hub, and the star burns through the gaps between them.",
+        "The Mirror Shore is a dark armoured shell round a whole star, bright as fire inside, with towers and guns along its coasts.",
         "The Errant Moon has new gun towers with four barrels each, and white and blue lights like your other ships.",
       ],
     }],
