@@ -20,17 +20,19 @@ const soft = (v, k) => (v + Math.sqrt(v * v + k * k)) / 2; // (0 below 0 and v a
 const hollow = (e, s) => { const out = -e, side = Math.hypot(s, 40) - 0.22 * soft(out, 260); return FIELD - 0.27 * soft(out - 30, 30) * (1 - 0.35 * smooth(300, 900, out)) + 190 * smooth(130, 900, side) * smooth(1900, 700, out) + 150 * smooth(20, 1000, -out); };
 export const hill = (land, one, high) => land * 0.55 + smooth(0, 90, land) * (high * (one + 0.42) + 6);
 /** `land`: how high the land lies there over the sea with its hills left out; `near`: landings().at there. Gives { high: over the sea, s: how many steps up, path: how far off the next path is in metres }, the same object each time. */
+// (No field is a circle: how much further out than YARD its edge lies, in metres.)
+const round = ({ e, s }) => 5.5 + 3.2 * Math.sin(e / 11 + s / 23 + 1.1) + 2.3 * Math.sin(s / 8.5 - e / 31 + 4);
 const tallAt = (one, small, land, high, near, e, s, rise) => {
   if (!near) return hill(land, one, high); const off = Math.hypot(e, s); let h = hill(near.first ? land : mix(near.land, land, smooth(200, 1300, off)), one, high); const level = smooth(27, near.first ? 58 : 420, off), own = near.first ? 1 - smooth(1300, REACH - 100, off) : 0;
   if (own > 0) h = mix(h, hollow(e, s) + small * high * 0.75, own); return level < 1 ? mix((Math.floor(near.level / rise) + 0.55) * rise, h, level) : h;
 };
 export const stepped = (ripple, X, Y, Z, land, fine, { rise, high }, near) => {
   const one = swell(ripple, X, Y, Z, fine), h = tallAt(one, near?.first ? one - swell(ripple, X, Y, Z, 500) : 0, land, high, near, near?.e, near?.s, rise), level = near ? smooth(27, near.first ? 58 : 420, Math.hypot(near.e, near.s)) : 1;
-  const s = h / rise; let path = Math.abs(ripple(X / 310 + 3, Y / 310, Z / 310 + 21) + 0.13 * ripple(X / 47, Y / 47 + 9, Z / 47)) * 310 * 0.62; if (near) { const off = Math.hypot(near.e, near.s) - YARD; path = off < 0 ? off : Math.min(path, off, Math.abs(near.s + (15 * Math.sin(near.e / 47) + 6 * Math.sin(near.e / 17 + 1)) * smooth(0, 60, off)) + Math.max(0, off - 700)); }
+  const s = h / rise; let path = Math.abs(ripple(X / 310 + 3, Y / 310, Z / 310 + 21) + 0.13 * ripple(X / 47, Y / 47 + 9, Z / 47)) * 310 * 0.62; if (near) { const off = Math.hypot(near.e, near.s) - YARD, edge = off - round(near); path = edge < 0 ? edge : Math.min(path, edge < 3 ? edge : 3 + (edge - 3) * (1.45 + 0.5 * Math.sin(near.e / 21 + 0.7) + 0.4 * Math.sin(near.s / 17 + 2.6)), Math.abs(near.s + (15 * Math.sin(near.e / 47) + 6 * Math.sin(near.e / 17 + 1)) * smooth(0, 60, off)) + Math.max(0, off - 700)); }
   // (On the tops of the hills woods stand, and there the ground was left as it was.)
   it.wood = level * smooth(0.13, 0.2, one * 0.75 + 0.3 * ripple(X / 370, Y / 370 + 31, Z / 370));
   if (near?.first) it.wood = Math.max(it.wood * smooth(FIELD, FIELD + 60, h), smooth(FIELD + 66, FIELD + 84, h + 60 * ripple(X / 210 + 5, Y / 210, Z / 210) + 24 * ripple(X / 61, Y / 61, Z / 61))); it.s = s; it.path = path; if (s <= 0) { it.high = h; return it; }
-  const begun = near ? smooth(0, 8, Math.hypot(near.e, near.s) - YARD) : 1; // (A path leaves the grass he lands on level.)
+  const begun = near ? smooth(0, 8, Math.hypot(near.e, near.s) - YARD - round(near)) : 1; // (A path leaves the grass he lands on level.)
   // (How steep the hill is there says how much of a step is its wall. The colours below ask the same of the ground itself, so both must come to the same: all that `h` is made of counts.)
   const k = Math.floor(s), f = s - k, lean = fine < 9 ? steepness(ripple, X, Y, Z, land, high, near, rise) : 0.2, wall = clamp((Math.max(LEANS, fine * 0.9) * lean) / rise, 0.04, 0.6), stair = (k + smooth(0, wall, f)) * rise, bund = fine < 1.2 ? 0.16 * smooth(wall * 0.7, wall, f) * (1 - smooth(wall + (0.45 * lean) / rise, wall + (0.8 * lean) / rise, f)) : 0;
   // (A path lies as high as the fields do in the middle, so that it meets each of them somewhere, and he can step off it.)

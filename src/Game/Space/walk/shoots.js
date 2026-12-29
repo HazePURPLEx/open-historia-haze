@@ -1,6 +1,6 @@
 /*! Open Historia — what grows on hills cut into steps: young shoots in the water, ripe grain and grass © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // For a world whose theme has `steps` (runtime/space/age/worldThemes.js). open/steps.js says which field is which; here what stands on them is set down round him, in rows that follow the hill, and lower towards the end of what is drawn. Used as meadow.js is.
-import { BufferAttribute, BufferGeometry, CanvasTexture, Color, Group, SRGBColorSpace } from "three";
+import { BufferAttribute, BufferGeometry, Color, DataTexture, Group, LinearFilter, LinearMipmapLinearFilter, SRGBColorSpace } from "three";
 import { hash, step } from "../ground/land.js";
 import { fieldAt, PATH } from "../open/steps.js";
 import { leafStuff, many } from "./green.js";
@@ -9,19 +9,22 @@ import { createField } from "./strewn.js";
 export const REACH = Object.freeze({ young: 62, ripe: 62, grass: 34 });
 const ROOM = { young: 15000, ripe: 15000, grass: 12000 };
 // What a tuft of each is painted with: how many blades, how far they lean, the colour at the foot, those of the blades, and whether ears hang from them.
-const PAINT = { young: [34, 70, "#5c7a2c", ["#93b443", "#7fa238", "#a8c455"], null], ripe: [58, 130, "#6f5a26", ["#b8934a", "#a88038", "#c9a75c"], "#e2c47c"], grass: [66, 110, "#4a5226", ["#7d8440", "#6a7636", "#968f4c"], null] };
+const PAINT = { young: [22, 90, "#5c7a2c", ["#93b443", "#7fa238", "#a8c455"], null], ripe: [58, 130, "#917837", ["#b8934a", "#a88038", "#c9a75c"], "#e2c47c"], grass: [66, 110, "#4a5226", ["#7d8440", "#6a7636", "#968f4c"], null] };
 const paint = ([count, leans, root, tones, ear]) => {
-  const W = 512, H = 256, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d"), from = new Color(root), at = new Color();
+  const W = 512, H = 256, c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d", { willReadFrequently: true }), from = new Color(root), at = new Color();
   for (let n = 0; n < count; n += 1) {
-    const x = 60 + hash(n, 1, 21) * (W - 120), h = 90 + 150 * hash(n, 2, 21) ** 0.8, lean = (hash(n, 3, 21) - 0.5) * leans, tone = new Color(tones[n % tones.length]).multiplyScalar(0.7 + 0.5 * hash(n, 4, 21)), wide = 2 + 1.8 * hash(n, 5, 21), foot = W / 2 + (x - W / 2) * 0.72;
+    const x = 60 + hash(n, 1, 21) * (W - 120), h = 90 + 150 * hash(n, 2, 21) ** 0.8, lean = (hash(n, 3, 21) - 0.5) * leans, tone = new Color(tones[n % tones.length]).multiplyScalar(0.7 + 0.5 * hash(n, 4, 21)), wide = (ear ? 2 : 1.6) + 1.8 * hash(n, 5, 21), foot = W / 2 + (x - W / 2) * 0.72;
     for (let k = 0; k < 14; k += 1) { const a = k / 14, b = (k + 1.15) / 14, X = (t) => foot + (x - foot) * t + lean * t ** 2.2, Y = (t) => H - h * (t - 0.14 * Math.abs(lean / 90) * t * t); g.strokeStyle = at.copy(from).lerp(tone, Math.min(1, 0.1 + a * 1.4)).getStyle(); g.lineWidth = wide * 2 * (1 - 0.78 * a); g.beginPath(); g.moveTo(X(a), Y(a)); g.lineTo(X(b), Y(b)); g.stroke(); if (ear && n % 2 === 0 && a > 0.7) { g.fillStyle = ear; for (const s of [-1, 1]) { g.beginPath(); g.ellipse(X(a) + s * 3, Y(a), 2.4, 5, s * 0.5 + lean * 0.006, 0, 6.3); g.fill(); } } }
   }
-  const map = new CanvasTexture(c); map.colorSpace = SRGBColorSpace; map.anisotropy = 4; return map;
+  // (Between the blades it holds their colour as well, though nothing is seen there: from further off points run together, and with black between them a ripe field would turn dark.)
+  const { data } = g.getImageData(0, 0, W, H), own = new Uint8Array(W * H * 4), sum = [0, 0, 0, 0]; for (let n = 0; n < data.length; n += 4) if (data[n + 3] > 200) { for (let k = 0; k < 3; k += 1) sum[k] += data[n + k]; sum[3] += 1; }
+  for (let y = 0; y < H; y += 1) for (let x = 0; x < W; x += 1) { const from_ = (y * W + x) * 4, to = ((H - 1 - y) * W + x) * 4, there = data[from_ + 3]; for (let k = 0; k < 3; k += 1) own[to + k] = there > 60 ? data[from_ + k] : (sum[k] / Math.max(1, sum[3])) * (ear ? 1 : 0.62); own[to + 3] = there; }
+  const map = new DataTexture(own, W, H); map.colorSpace = SRGBColorSpace; map.generateMipmaps = true; map.minFilter = LinearMipmapLinearFilter; map.magFilter = LinearFilter; map.anisotropy = 4; map.needsUpdate = true; return map;
 };
 const tuft = (wide, high, sides) => { const at = [], normal = [], uv = [], index = []; for (let n = 0; n < sides; n += 1) { const a = (n / sides) * Math.PI, c = (Math.cos(a) * wide) / 2, s = (Math.sin(a) * wide) / 2, o = n * 4; at.push(-c, 0, -s, c, 0, s, c, high, s, -c, high, -s); for (let k = 0; k < 4; k += 1) normal.push(0, 1, 0); uv.push(0, 0, 1, 0, 1, 1, 0, 1); index.push(o, o + 1, o + 2, o, o + 2, o + 3); } const g = new BufferGeometry(); for (const [name, rows, size] of [["position", at, 3], ["normal", normal, 3], ["uv", uv, 2]]) g.setAttribute(name, new BufferAttribute(Float32Array.from(rows), size)); g.setIndex(index); return g; };
 const SHAPES = { young: [0.42, 0.46, 2], ripe: [0.62, 0.86, 2], grass: [0.8, 0.34, 3] }, CELLS = { young: 0.44, ripe: 0.42, grass: 0.5 };
 export const createShoots = (all, { steps: { rise } }) => {
-  const group = new Group(), names = Object.keys(PAINT), held = [], drawn = {}; for (const name of names) { const map = paint(PAINT[name]), stuff = leafStuff(all, map, { test: 0.3, key: `shoots-${name}` }), shape = tuft(...SHAPES[name]); drawn[name] = many(shape, stuff, ROOM[name], { shade: false, tone: 1.25 }); held.push(map, stuff, shape, drawn[name].mesh); group.add(drawn[name].mesh); }
+  const group = new Group(), names = Object.keys(PAINT), held = [], drawn = {}; for (const name of names) { const map = paint(PAINT[name]), stuff = leafStuff(all, map, { test: name === "young" ? 0.46 : 0.3, key: `shoots-${name}` }), shape = tuft(...SHAPES[name]); drawn[name] = many(shape, stuff, ROOM[name], { shade: false, tone: 1.25 }); held.push(map, stuff, shape, drawn[name].mesh); group.add(drawn[name].mesh); }
   let fields = null, last = null, busy = true, hole = null; const id = (i, j) => (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) & 0x7ffffff;
   const draw = (x, z) => { for (const name of names) { const far = REACH[name], rows = []; for (const one of fields[name].round(x, z, far)) { if (rows.length >= ROOM[name] || (hole && Math.hypot(one.x - hole.x, one.z - hole.z) < hole.r - 2)) continue; const low = 1 - step(far * 0.55, far, Math.hypot(one.x - x, one.z - z)); if (low > 0.1) rows.push({ ...one, tall: one.tall * (0.2 + 0.8 * low) }); } drawn[name].fill(rows); } };
   return {
