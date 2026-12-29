@@ -69,8 +69,8 @@ class Shared:
 def lidded(f,p,uv,I,C,k):
     """Its shut eyes and the colour of its neck, as every head has them (lids.py)."""
     from lids import lids_lie,shut_eyes,ring; m=k.meta
-    if m.get('lashes'): k.add('lie',lids_lie(p,uv,I,C))
-    k.add('shut',shut_eyes(p,uv,I,C)); k.add('ring',ring(p,uv,I,C,m['low'])); k.save(f)
+    if m.get('lashes'): k.add('lie',lids_lie(p,uv,I,C,m.get('slant')))
+    k.add('shut',shut_eyes(p,uv,I,C,m.get('slant'))); k.add('ring',ring(p,uv,I,C,m['low'])); k.save(f)
 def wanted():
     for k,h in HEADS.items():
         if h['who'] not in SHARED or k=='sophie': continue   # (Sophie's hair is one with her skull)
