@@ -42,6 +42,7 @@ import { ACTED } from "../weapons/acts.js";
 import { createActsOn } from "../weapons/drawActs.js";
 import { eased, hopsBegun, lastsFor, wayAt } from "../weapons/flights.js";
 import { actsBegun, filmAt, HANGS, LASTS, NEARER, SHIP, STILL, VEIL, veilTo } from "../weapons/onMap.js";
+import { findLand } from "../weapons/landOf.js";
 
 const AIRLESS = new Set(["mercury", "moon", "ceres", "pluto"]), GIANTS = { jupiter: 14.5, saturn: 12, uranus: 8, neptune: 7.8 };
 // (Not as large as they are, or none but the Sun could be seen: but the larger is always clearly larger, and the Sun by far the largest.)
@@ -163,13 +164,13 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (breaks.s > (still() ? STILL.lasts : LASTS)) endBreak();
   };
   // --- A superweapon seen at its work over a world, from beginning to end (weapons/acts.js) --------------------------------------------------------
-  // `acts`: { kind, place, land: what a Long Stone strikes, running, s: seconds since it began, held: how far off he is kept }. The others have a picture of their own (`onAct`).
+  // `acts`: { kind, place, land: what a Long Stone strikes or the country a Falling Legion comes down on, id: of one that has its rest elsewhere, finding: that country is still being looked up, running, s: seconds since it began, held: how far off he is kept }. The others have a picture of their own (`onAct`).
   let acts = null; const FROM = 8;
-  const play = ({ kind, place = "", land = null }) => { if (breaks || !ACTED[kind]) return; if (!place) { onAct(kind); return; } const its = starBy(starOf(place)); if (its.key !== star.key) arrive(its); acts = { kind, place, land, running: false, s: 0, held: 0 }; to({ level: 1, place }); };
+  const play = ({ kind, place = "", land = null, country = "", id = "" }) => { if (breaks || !ACTED[kind]) return; if (!place) { onAct(kind); return; } const its = starBy(starOf(place)); if (its.key !== star.key) arrive(its); const mine = { kind, place, land, id, finding: Boolean(country), running: false, s: 0, held: 0 }; acts = mine; if (country) findLand(has.ships?.world, country).then((found) => Object.assign(mine, { land: found, finding: false })); to({ level: 1, place }); };
   const actOn = (gap) => {
     if (!acts) return;
-    if (!acts.running) { if (ball?.place !== acts.place) { if (!fly.length) acts = null; return; } if (fly.length || Math.abs(aim - now.l) > 0.06) return; Object.assign(acts, { running: true, held: ln(ball.size * FROM * roomFor()) }); aim = acts.held; }
-    if (ball?.place !== acts.place) { acts = null; return; } if (acts.land && acts.s < 1) turnTo(acts.land, NEARER.stone[0], NEARER.stone[1], 1 - Math.exp(-gap / 90));
+    if (!acts.running) { if (ball?.place !== acts.place) { if (!fly.length) acts = null; return; } if (acts.finding || fly.length || Math.abs(aim - now.l) > 0.06) return; Object.assign(acts, { running: true, held: ln(ball.size * FROM * roomFor()) }); aim = acts.held; }
+    if (ball?.place !== acts.place) { acts = null; return; } if (acts.land && acts.s < 2) { const [x, y] = NEARER[acts.kind]; turnTo(acts.land, x, y, still() ? 1 : 1 - Math.exp(-gap / (acts.kind === "legion" ? 240 : 90))); }
     acts.s += gap / 1000; if (acts.s > (still() ? STILL.lasts : ACTED[acts.kind].lasts)) acts = null;
   };
 
@@ -216,7 +217,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
       // (The one that is over the world that comes apart isn't at rest as well; nobody else is given its room.)
       if (busy && one.kind === "sunderer" && one.by === breaks.place && !hop) { busy = false; stood[one.by] = (stood[one.by] ?? -1) + 1; continue; }
       const angle = RESTS.turn + 0.2 * (many % 2 ? 1 : -1) * Math.ceil(many++ / 2), out = REACH * (one.kind === "flare" ? RESTS.near : RESTS.out), beside = { x: star.x + out * Math.cos(angle), y: star.y + out * Math.sin(angle), least: LEAST[one.kind] || 17, way: null, much: whole * clear }, it = flightOf(one, hop, (by) => { const seat = seatBy(v, places, one.kind, by, by === one.by && !one.leg ? (stood[by] = (stood[by] ?? -1) + 1) : 0); return seat && { ...seat, much: whole * (seat.on === ball ? 1 : clear) }; }, beside, whole); if (!it) continue;
-      rides.set(one.id, { ...rides.get(one.id), star: star.key, x: it.x, y: it.y }); put(one, it, { over: false, size: 0.0003, least: it.least, way: it.way, road: it.road, charge: one.kind === "flare" && one.flared ? 1 : 0, sun: [-Math.cos(angle), 0.35, 0.6], much: it.much });
+      rides.set(one.id, { ...rides.get(one.id), star: star.key, x: it.x, y: it.y }); put(one, it, { over: false, size: 0.0003, least: it.least, way: it.way, road: it.road, charge: one.kind === "flare" && one.flared ? 1 : 0, sun: [-Math.cos(angle), 0.35, 0.6], much: acts?.running && acts.id === one.id ? 0 : it.much });
     }
     // (The Errant Moon is drawn and named among the worlds: here only the ring round it, and where its road begins.)
     worlds.forEach((one, n) => { if (one.ship && places[n].much > 0.1) { const p = seenAt(v, W, H, places[n].x, places[n].y); armed.push({ id: one.id, name: "", x: p.x, y: p.y, deep: p.deep, r: Math.max(15, (one.size / v.far) * p.k), much: places[n].much * near_, ground: { x: places[n].x, y: places[n].y } }); } });

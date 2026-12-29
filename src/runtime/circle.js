@@ -191,6 +191,8 @@ export const normalizePerson = (raw) => {
   const origin = oneLine(raw.origin, 60); if (origin) person.origin = origin;
   // How they are described, as choices of his (firstLook.js): for how they are drawn, and never told to the AI.
   const figure = normalizeFigure(raw.figure); if (figure) person.figure = figure;
+  // Whether they are drawn as a woman ("her") or a man ("him"), where the player was asked (lookAlone.js withDrawn): for how they are drawn too, and never told to the AI.
+  if (raw.drawn === "her" || raw.drawn === "him") person.drawn = raw.drawn;
   person.deeds = list(raw.deeds).map(normalizeDeed).filter(Boolean).slice(-CIRCLE_MOST.deeds);
   person.quiet = dateOf(raw.quiet) || (oneLine(raw.quiet, 20) === UNDATED || oneLine(raw.quiet, 20) === "0000-01-01" ? UNDATED : "");
   // Orders carried out or given up end them: "orders: done" is no orders (the skip's way to close a task).

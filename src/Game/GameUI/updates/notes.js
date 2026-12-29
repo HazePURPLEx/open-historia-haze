@@ -53,22 +53,16 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // The cities of three great peoples (Game/Space/cities/).
+  // The town of the green Liss (Game/Space/cities/) and the stations of seven more peoples (runtime/space/age/races.js STATIONS).
   {
-    id: "2027-01-cities-of-the-peoples",
+    id: "2027-01-stations-of-the-peoples",
     kind: "minor",
     date: "2026-12-29",
     banners: [{
-      title: "Walk in the cities of other peoples",
+      title: "More of the great peoples to visit",
       items: [
-        "Land on the home world of the Kessari, the Naiun, the Velune or the green Liss once you have met them, and walk into their city from your ship.",
-        "The Kessari live in a round city of bronze in the desert, with a bazaar all the way round it.",
-        "The city of the Naiun stands at the bottom of a dark sea, round a great tree that lights it.",
-        "The town of the Velune floats in a dusk that never ends, and the First Lamp burns in the middle of it.",
-        "The town of the green Liss lies high up on the boughs of trees as thick as houses.",
-        "Their people are about in the streets. Stop somebody and hear what they have to say.",
+        "The green Liss have a town high up on the boughs of trees as thick as houses. Meet them, land on their world and walk into it from your ship.",
         "Meetings have more company: a guard and a scout stand beside Thaleira, a soldier beside Nyvaren, a scholar beside the Ennu and an armoured breaker behind the Orrukai captain.",
-        "The Ouranth have a ship of their own now, white and gold, near their world.",
         "Seven more peoples have a station over their home world: the Naiun, the Velune, the green Liss, the Hurn, the Ouranth, the Ordin and the Thrum. Dock there and walk down their streets.",
         "Some have a place of their own on their station: a Tidemother, a scholar, a cup bearer and a guard of the Liss, a mask maker of the Kessari, and the keeper of the oldest tree of the green Liss.",
         "In the station of the Ouranth nearly everybody is asleep behind violet glass. A few keep watch, and they are glad of a guest.",
@@ -77,7 +71,37 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
-  // The Earth as a ball, and his ship landing on it (Game/Globe/, Game/Space/open/relief.js, docs/integration/earth-globe/).
+  // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
+  {
+    id: "2027-01-two-ships-anew",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Two ships, built anew",
+      items: [
+        "The Raptor, the small fighter you can buy, is built anew plate by plate. It stays sharp however near you come, and its pilot sits before lit screens.",
+        "Its tips and rims are orange now, like the marks on your other ships. It flies and shoots just as before.",
+        "The Hurn's warship is hammered iron now: thick scales with embers glowing between them, horns, and a forge on either side.",
+      ],
+    }],
+  },
+  // Ordinary evenings with somebody (GameUI/evening/, runtime/talk/evening.js).
+  {
+    id: "2027-01-evenings",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "An evening together",
+      items: [
+        "Spend an evening with your partner or a friend. You see the two of you in a bar or on the sofa: sit down, dance, hug, kiss, or say whatever you like.",
+        "Start one from a date in your week, from somebody's page in People, from the phone, or with Take her out on The Net.",
+        "It works in space too. Talk to somebody you know on a walk through your colony, or to your crew aboard your ship, and press Spend the evening.",
+        "Whether they say yes depends on how close you are. Only what you say to them uses the AI.",
+        "Go to my place takes a partner home with you. Start a scene is now on The bedroom page in People.",
+      ],
+    }],
+  },
+  // The Earth as a ball, and his ship landing on it (Game/Globe/, Game/Space/open/relief.js, docs/integration/earth-globe/); the Earth as one large page (Game/Space/earth/EarthPanel.jsx), the buttons and pages of the clear view (menu/Menu.jsx), and a race on everybody's name (GameUI/raceTag.jsx).
   {
     id: "2027-01-earth-globe",
     kind: "minor",
@@ -100,14 +124,7 @@ const NEW_UPDATES = [
         "Deserts have seas of sand with dunes, woods have edges and clearings, and the sea breaks white along its shores.",
         "Your ship stays where you left it. The shapes of the land come over the internet as you fly; without it you land on simpler ground.",
       ],
-    }],
-  },
-  // The Earth as one large page (Game/Space/earth/EarthPanel.jsx), and the buttons and pages of the clear view (menu/Menu.jsx Along, window/place.js).
-  {
-    id: "2027-01-earth-page",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
+    }, {
       title: "The Earth on one large page",
       items: [
         "Press the Earth in space and all you have there opens on one large page: your ship, satellites, stations, launch site and port, each with its picture.",
@@ -122,6 +139,7 @@ const NEW_UPDATES = [
         "The solar system's small card says what you need next. Press it and you are where it is done.",
         "Earth stands at the top left wherever you are in space: one press and you are home.",
         "A world you can't go to yet lists what it takes, with the time or the price of each step, and one button does the next.",
+        "When you are on another world, Find me in the menu shows you that world.",
       ],
     }, {
       title: "Closer to hand",
@@ -130,6 +148,15 @@ const NEW_UPDATES = [
         "You, People, Business, Power, Science and Actions open large again, with their pages down the side.",
         "Take a page by the bar with its name and put it where you like. It opens there next time.",
         "The small cards on the maps stay as they are.",
+        "Skipping a year is quicker in a game with companies.",
+      ],
+    }, {
+      title: "Everybody has a race",
+      items: [
+        "A tag with somebody's race stands beside Adult, Child or Ageless, on their page and on their contact card: Human, Liss, Hurn, Berrotur and every other people.",
+        "To change it, open somebody's page, press Edit, tick Not human and choose a race.",
+        "Make a race of your own there or in the Editor, with a name and a colour.",
+        "In the Editor, under Face, the faces can be sorted by race, and you choose which ones are in a race of your own. Any face still goes on anybody.",
       ],
     }],
   },
@@ -139,6 +166,16 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-29",
     banners: [{
+      title: "Walk in the cities of other peoples",
+      items: [
+        "Land on the home world of the Kessari, the Naiun or the Velune once you have met them, and walk into their city from your ship.",
+        "The Kessari live in a round city of bronze in the desert, with a bazaar all the way round it.",
+        "The city of the Naiun stands at the bottom of a dark sea, round a great tree that lights it.",
+        "The town of the Velune floats in a dusk that never ends, and the First Lamp burns in the middle of it.",
+        "Their people are about in the streets. Stop somebody and hear what they have to say.",
+      ],
+      button: "To the stars",
+    }, {
       title: "A frozen sea",
       items: [
         "Proxima Centauri III, the nearest frozen world round another star, is a sea under great plates of ice, with blue cracks between them that you see from space.",
@@ -155,9 +192,9 @@ const NEW_UPDATES = [
         "The mine has rock cut in layers, heaps of what was dug up, a frame with its wheels over the shaft, conveyor bands and loaded lorries.",
         "Where something is being built, a crane has a wall on its hook, and the house goes up behind scaffolds.",
         "The first camp has round huts with windows, a tunnel between them, solar panels, and the ship your people came in, standing on its four legs.",
-        "Streets are paved in the colour of their own world: grey on the Moon, sandy on Mars.",
+        "Crates, barrels and machines stand about as people leave them, some strapped to pallets, and the shipyard has a crane of steel that rides over the ship.",
         "Gun towers stand at landing fields and garrisons, and white patrol robots on tracks go round the streets.",
-        "Trees are fuller, and shadows have soft edges.",
+        "Streets are paved in the colour of their own world, trees are fuller, and shadows have soft edges.",
       ],
     }, {
       title: "The night quarter in your city's colours",
@@ -188,14 +225,16 @@ const NEW_UPDATES = [
         "The Mirror Shore is a dark armoured shell round a whole star, bright as fire inside, with towers and guns along its coasts.",
         "The Errant Moon has new gun towers with four barrels each, and white and blue lights like your other ships.",
       ],
-    }],
-  },
-  // Ships as small as they should look (fly/behind.js, zoom/shipsOn.js); three more peoples by themselves (age/powerRows.js).
-  {
-    id: "2027-01-true-sizes",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
+    }, {
+      title: "Strikes you can feel",
+      items: [
+        "The Comet Rain's strikes look like the Long Stone's now: each comet throws up dust and rock, a wave runs over the ground, and the crater glows white hot and slowly cools.",
+        "The Falling Legion lands hard: every pod throws up dust and stones and stands in a crater of its own.",
+        "On the map of space, the Falling Legion now comes down on the country you dropped it on.",
+        "The Black Seed is seen to pull. Before it drops into the star it tears up the rocks near it and draws a stream of fire out of the star's side.",
+        "No asteroids float in the dish of the Listening Dark any more.",
+      ],
+    }, {
       title: "Small ship, huge Sun",
       items: [
         "Your ship is small beside a world now, and a speck before the Sun. Beside a station and on your way down to the ground you see it from as near as before.",
@@ -208,6 +247,23 @@ const NEW_UPDATES = [
       items: [
         "The Velune and the Naiun farm, mine and trade with the others, sign treaties and go to war now, whether or not you do anything about it.",
         "The Ouranth have land and stores of their own at the rim. They stay out of everybody's wars.",
+      ],
+    }],
+  },
+  // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.30 get their line here until this one has reached players.
+  {
+    id: "2026-12-more-new-faces",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "More new faces in the Editor",
+      items: [
+        "Adrian, 25, with grey-blue eyes, dark brows and a strong jaw, is a new face for men. His eyes, nose, mouth and jaw can be mixed with those of the other men, and new people you meet can have his face too.",
+        "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
+        "Tilda, 28, with grey-blue eyes, full lips and soft brown brows, is new too. Her features can be mixed as well, and new people you meet can have her face.",
+        "When somebody opens their mouth wide, a strip of neck no longer shows under the jaw.",
+        "Signe, 27, with green-grey eyes, full lips and dark liner, is a new face for women. Her features mix as well, and new people can have her face.",
+        "Ylva, 27, with blue eyes, high cheekbones and a calm look, is new as well. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },
