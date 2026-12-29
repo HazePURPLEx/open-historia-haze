@@ -4,7 +4,6 @@ import { AmbientLight, Color, DirectionalLight, Matrix4, Mesh, PCFShadowMap, Per
 import { airOf, createSky } from "../air.js";
 import { createFinish } from "../finish.js";
 import { createMany, pieces } from "../many.js";
-import { createSolid } from "../solid.js";
 import { createGrain, createStuff } from "../stuff.js";
 import { HUES, HURN, layMore } from "./look.js";
 import { marksReady } from "./marks.js";
@@ -14,6 +13,7 @@ import { addGuests, guestsReady } from "./guests.js";
 import { boulders, CHAINS, cityParts, holdHouses, link, streetHouses, wayFire } from "./parts.js";
 import { axis, EDGE, FIRES, groundOf, LEDGE_HOUSES, STREET_HOUSES } from "./plan.js";
 import { fallen } from "./rock.js";
+import { wayOf } from "./way.js";
 
 // Dust blown over the rims in long streaks, brighter towards the sun.
 const BLOWN = `vec3 beyond(vec3 c,vec3 w){float up=max(w.y,0.),s=max(0.,dot(w,toSun));vec2 p=w.xz/(up+.16);float n=texture2D(grain,vec2(p.x*.05+p.y*.012,p.y*.021)+vec2(seconds*.0006,seconds*.0011)).r*.6+texture2D(grain,vec2(p.x*.16,p.y*.055)+seconds*.0015).r*.4;float a=smoothstep(.34,.62,n)*smoothstep(.0,.10,up);return c*mix(1.10,.70,a)+vec3(.30,.17,.09)*a*airy.y*(.10+.9*pow(s,6.));}`;
@@ -45,7 +45,7 @@ export const createHold = ({ canvas, sun = [31, 192], samples = 4 }) => {
       if (now || !near || Math.hypot(x - near.x, z - near.z) > 6) { near = { x, z }; many.follow(x, y, z); for (const { at, levels } of cliffs) { const fine = Math.hypot(at.center.x - x, at.center.z - z) - at.radius < 40; levels[0].visible = fine; levels[1].visible = !fine; } burn(x, y, z); if (now) wide.shadow.needsUpdate = true; }
       if (!now && last && Math.hypot(x - last.x, z - last.z) < 14) return false; last = { x, z }; cast(light, x, y, z, reach, 500); return true;
     },
-    solid() { const made = createSolid(); for (const shape of [...walls, ...rock.near.map(([shape]) => shape)]) made.add({ position: shape.attributes.position.array, stuff: shape.attributes.stuff.array, index: shape.index.array }); for (const [net, at] of guests.walls) { const own = net.clone().applyMatrix4(at); made.add({ position: own.attributes.position.array, stuff: new Float32Array(own.attributes.position.count * 4), index: own.index.array }); own.dispose(); } return made; },
+    solid() { const nets = walls.map((shape) => [shape.attributes.position.array, shape.index.array]); for (const [net, at] of guests.walls) { const own = net.clone().applyMatrix4(at); nets.push([Float32Array.from(own.attributes.position.array), own.index.array]); own.dispose(); } return wayOf(nets, rock.near.map(([shape]) => shape.attributes.position.array)); },
     set({ full }) { finish.set({ samples: full ? 4 : 0, shade: full }); for (const one of [light, wide]) { one.shadow.mapSize.setScalar(full ? 4096 : 2048); one.shadow.map?.dispose(); one.shadow.map = null; one.shadow.needsUpdate = true; } reach = full ? 90 : 60; last = null; },
     size(w, h, ratio = 1) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); },
     sunAt, ground: groundOf, sea: -Infinity, edge: EDGE, lamps, lights: [], renderer, scene, camera, light, dim, all, stuff, finish,
