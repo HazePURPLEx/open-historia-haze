@@ -136,6 +136,7 @@ const NEW_UPDATES = [
         "They used to turn into a plain round sun on the way to the ground.",
         "The clouds you fly through look like real ones, with flat feet, piled tops and dark sides. They were smooth lumps before.",
         "The lightning on the thunder world of Barnard's Star is thin and sharp everywhere, without white blots.",
+        "Set down by night on a world with air and the stars really light the land round you now. An earlier update promised that, and it didn't work.",
       ],
       button: "To the stars",
     }],
