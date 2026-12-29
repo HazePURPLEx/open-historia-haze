@@ -13,12 +13,9 @@ The near file is twice as many triangles as the others there (they have about 45
 
 Made for her, since a bust has none of it: everything below her waist and elbows, and all that moves in her face. Speech is made up, not fitted to words.
 
-## Where it stands (29 December 2026, 14:45)
-- **Ysrene:** the owner has approved everything but her **hands, which are not approved**. They were made anew by `hand.py` and are being shown. No pull request before a yes.
-  - Done: fingers no longer bend backwards. Still wrong: the back of the hand is a smooth mitt, each finger folds at one joint, the thumb hangs flat, the nails are square blocks.
-  - What was found: our body's own hand, untouched, looks more natural than the posed one, so the pose spoils a part of it. The hand itself has only about 1,200 triangles and no knuckles or tendons. The free WebXR hand is no better (no nails, no knuckles).
-  - Next: refine our hand (smoother, slimmer, with knuckles, tendons and nails drawn into its relief), a soft curl over all three joints with more towards the little finger, the thumb turned in; compare it with a real relaxed hand, then show it from six sides and from talking distance.
-- **The horned woman** (head only) waits for good hands. Her people: Hurn. Job by the list's gaps: a singer of deeds. No name chosen yet. She needs a neck, a body and an outfit that goes with her crown.
+## Where it stands (29 December 2026, 15:55)
+- **Ysrene:** finished and approved by the owner, hands included. The main team puts her into the world.
+- **The horned woman** (head only), Hurn, a singer of deeds: begun. Her head has a neck of its own now (`neck.py`); next come the light model, eyes and mouth, a body with an outfit that goes with her crown, bones and moves. No name chosen yet.
 - **After her:** the elf warrior, the pearl-crowned alien, the old blue woman.
 
 Traps: the finger bends turn about "along x palm", with the palm pointing towards the body on both sides; drawing five views of a six million triangle model at once runs out of memory, so one at a time. `rig.py` must run after `bake.py` has said it is done and with the same `under.npz`: mixed, the raised hand tears. A hand that looks like a claw may only be half inside the coat: `clear.py` measures it.
@@ -28,6 +25,7 @@ Python needs `bpy numpy scipy opencv-python-headless xatlas embreex fast_simplif
 
 | Step | What it does |
 |---|---|
+| `neck.py head.glb bare.json who.json whole.glb` | Only for a model that is a head alone, hollow underneath: a neck and shoulders grow out of its own jaw, shaped from our body, in its own skin colour. `bust.py` then takes `whole.glb` |
 | `bust.py big.glb ysrene.json work` | Stands her up in metres, takes the twist out of her shoulders (in the neck alone, along a line under the jaw: `place.neck` and `place.chin`; any higher and the jaw is turned against the face), makes the light model, and draws the face from in front to read the marks off |
 | `node body-out.mjs bare.json` and `boots.json`, with `"rest": true`, about 184 cm tall, bare and in `longboots` | Our own body, straight, with how much each bone pulls |
 | `hand.py` (called by `under.py`) | A relaxed hand from the body's own: slimmer, closed over three joints, knuckles, tendons, creases, nails. Alone: `hand.py bare.json out.npz` |
