@@ -4,10 +4,10 @@ import bpy, json, sys, numpy as np
 from mathutils import Matrix, Quaternion, Vector
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates as read_at
 from scipy.spatial import cKDTree
-sys.path.insert(0, __file__.rsplit("/", 1)[0]); from hand import hand; from shapes import *; import shapes
+sys.path.insert(0, __file__.rsplit("/", 1)[0]); from hand import hand; from shapes import *; import shapes, skirt as chains
 def map_coordinates(a, at_, **k): at_ = np.broadcast_arrays(*[np.asarray(v, float) for v in at_]); return read_at(a, [np.atleast_1d(v).ravel() for v in at_], **k).reshape(at_[0].shape)
 lace, bare, boots, face, out = sys.argv[1:6]; her, J, names = person(bare); shod, J2, _ = person(boots); P, F, W = weld(her["body"]["P"], her["body"]["F"], her["body"]["W"]); orn = np.load(lace); rng = np.random.default_rng(4)
-BONES = ["hips", "spine", "chest", "neck", "head"] + [b + s for s in "LR" for b in ("clav", "arm", "fore", "hand", "leg", "shin", "foot")]; at = {b: i for i, b in enumerate(BONES)}
+BONES = ["hips", "spine", "chest", "neck", "head"] + [b + s for s in "LR" for b in ("clav", "arm", "fore", "hand", "leg", "shin", "foot")] + chains.NAMES; at = {b: i for i, b in enumerate(BONES)}
 # The soles of her boots are three centimetres high: her legs are that much shorter, so that her head stays where it is.
 SOLE = J2["foot.L"][2] - J["foot.L"][2]; ANK, HIP = J["foot.L"][2], J["upperleg01.L"][2] - 0.02
 def raised(p, low=0.0): p = np.array(p, float); q = np.atleast_2d(p); k = 1 - np.clip((q[:, 2] - ANK) / (HIP - ANK), 0, 1); q[:, 2] += SOLE * k * (1 - low) - SOLE * (1 - k) * low; return q.reshape(p.shape)   # (low 1: what was made for the boots' height)
@@ -55,7 +55,7 @@ base = p + n * (0.0040 + 0.0025 * scaled)[:, None]; base = eased(base, f, 3, 0.5
 body_ = (a_[f] < 0.35).all(1); torso = tree(*used(base, f[body_])[:2])
 def scale(o, across, down_, off, wide, long_, stand):   # (one scale: a shield with a ridge, its lower end standing off a little)
     v, u = np.meshgrid(np.linspace(0, 1, 9), np.linspace(-1, 1, 9), indexing="ij"); half = wide / 2 * np.clip(1 - np.clip((v - 0.45) / 0.55, 0, 1) ** 2.2, 0.03, 1); x = u * half; h = stand * v + wide * 0.10 * (1 - u * u) + 0.0006 * np.exp(-(u / 0.13) ** 2) * (1 - v ** 3); rim = np.maximum(np.abs(u) ** 5, soft(v, 0.72, 1.0)); pts = o + (x[..., None] * across + (v * long_)[..., None] * down_ + h[..., None] * off); return pts.reshape(-1, 3), rim.ravel()
-SF = grid(np.zeros((9, 9, 3)), False)[1]
+SF = grid(np.zeros((9, 9, 3)), False)[1][:, ::-1]
 def scales(name, places, wide, long_, stand=0.0021):
     Ps, Cs, Fs = [], [], []
     for k, (o, across, down_, off) in enumerate(places): t = rng.normal(0, 0.03); a = unit(across + down_ * t); p_, c_ = scale(o, a, unit(down_ - a * (down_ @ a)), off, wide, long_, stand * rng.uniform(0.85, 1.2)); Ps.append(p_); Cs.append(c_ * rng.uniform(0.35, 1.0) + rng.uniform(0, 0.12)); Fs.append(SF + 81 * k)
@@ -76,17 +76,15 @@ for r_, z in enumerate(zs):
     t = (Z0 - z) / (Z0 - Z1); mids[r_] = (0, np.interp(z, [0, 0.5, 0.95, 1.2], [-0.02, -0.03, -0.035, -0.040]))
     for c_, a in enumerate(ang): d = np.array([np.sin(a), -np.cos(a), 0]); c = np.array([*mids[r_], z]); h = hips.ray_cast(Vector(c + d * 0.6), Vector(-d), 0.6)[0]; reach[r_, c_] = max(0.02, (np.array(h) - c) @ d) if h is not None else 0.02
 reach = np.median([np.roll(reach, k, 1) for k in range(-3, 4)], 0); reach = np.maximum(reach, np.roll(reach[:, ::-1], 1, 1)); t = ((Z0 - zs) / (Z0 - Z1))[:, None]; hang = np.maximum.accumulate(gaussian_filter(reach, (0.8, 5), mode=("nearest", "wrap")) + 0.012, 0); wide = 1 / np.sqrt((np.sin(ang) / 0.330) ** 2 + (np.cos(ang) / np.where(np.cos(ang) > 0, 0.300, 0.420)) ** 2); k = soft(t, 0.10, 1.25) / soft(1, 0.10, 1.25); r = hang[:1] * 0 + np.maximum(hang, hang + (wide - hang) * k); r = gaussian_filter(r, (1.5, 3), mode=("nearest", "wrap"))
-front = 1 - soft(np.abs((ang + np.pi) % (2 * np.pi) - np.pi), 0.22, 0.55); fold = np.sin(15 * ang + 0.9 * np.sin(2 * ang) + 0.5 * np.sin(5 * ang + 1)); fold = np.sign(fold) * np.abs(fold) ** 0.8; r = r + (0.030 * t ** 1.15 * fold + 0.0022 * soft(t, 0, 0.08) * np.sin(31 * ang)) * (1 - 0.85 * front); r = np.maximum(r, reach + 0.010); low_z = 0.012 * back * t   # (a little longer behind)
+plain_r = r; front = 1 - soft(np.abs((ang + np.pi) % (2 * np.pi) - np.pi), 0.22, 0.55); fold = np.sin(15 * ang + 0.9 * np.sin(2 * ang) + 0.5 * np.sin(5 * ang + 1)); fold = np.sign(fold) * np.abs(fold) ** 0.8; r = r + (0.030 * t ** 1.15 * fold + 0.0022 * soft(t, 0, 0.08) * np.sin(31 * ang)) * (1 - 0.85 * front); r = np.maximum(r, reach + 0.010); low_z = 0.012 * back * t   # (a little longer behind)
 rows = np.stack([mids[:, :1] + r * np.sin(ang), mids[:, 1:] - r * np.cos(ang) + 0.03 * t * back, np.repeat(zs[:, None], COLS, 1) - low_z], 2)
-LEG = {s: (J[f"upperleg01.{s}"], J[f"lowerleg01.{s}"], J[f"foot.{s}"]) for s in "LR"}
-def swung(p):   # (cloth goes along with the leg it lies nearest to, less the further it hangs from it)
-    X = trunk(p); z = p[:, 2]; much = soft(-z, -1.06, -0.80); Y = np.zeros_like(X); right = soft(-p[:, 0], -0.10, 0.10)
-    for s, w in (("R", right), ("L", 1 - right)): h_, k_, a_ = LEG[s]; ln = np.stack([np.interp(z, [a_[2], k_[2], h_[2]], [a_[c], k_[c], h_[c]]) for c in (0, 1)], 1); far = np.linalg.norm(p[:, :2] - ln, axis=1); on = (1 - 0.6 * soft(far, 0.12, 0.36)) * w; lw = 0.62 * soft(-z, -k_[2] - 0.12, -k_[2] + 0.16); Y[:, at[f"leg{s}"]] += on * (1 - lw); Y[:, at[f"shin{s}"]] += on * lw
-    Y[:, at["hips"]] = 1 - Y.sum(1); return X * (1 - much)[:, None] + Y * much[:, None]
-sp, sf = grid(rows); piece("skirt", sp, sf, swung(sp)); N1, N2 = 330, 1400
+DOWN = (1.02, 0.54, 0.035); centre = lambda z: np.interp(z, zs[::-1], mids[::-1, 1])
+def hung(z, k): i = np.interp(-z, -zs, np.arange(ROWS)); q = map_coordinates(np.pad(plain_r, ((0, 0), (4, 4)), mode="wrap"), [i, k * COLS / chains.MANY + 4], order=1, mode="nearest").item(); a = chains.ROUND[k]; return np.array([q * np.sin(a), centre(z) - q * np.cos(a), z])
+joints |= chains.joints(hung, DOWN); swung = lambda p: chains.pulled(p, centre, DOWN, at, len(BONES))   # (cloth goes with the bones of the skirt)
+sp, sf = grid(rows); sf = sf[:, ::-1]; piece("skirt", sp, sf, swung(sp)); N1, N2 = 330, 1400
 def on_skirt(i, k):   # (a point of the cloth: i rows down, k columns round)
     return np.stack([map_coordinates(np.pad(rows[..., c], ((0, 0), (4, 4)), mode="wrap"), [np.asarray(i, float), np.asarray(k, float) % COLS + 4], order=3, mode="nearest") for c in range(3)], -1)
-I, K = np.meshgrid(np.linspace(0, ROWS - 1, N1), np.linspace(0, COLS, N2, endpoint=False), indexing="ij"); cloth = on_skirt(I, K); fine("skirt", *grid(cloth), "wool")
+I, K = np.meshgrid(np.linspace(0, ROWS - 1, N1), np.linspace(0, COLS, N2, endpoint=False), indexing="ij"); cloth = on_skirt(I, K); cp, cf = grid(cloth); fine("skirt", cp, cf[:, ::-1], "wool")
 def frame(fn, i, k, e=0.05): o = fn(i, k); a = fn(i, k + e) - fn(i, k - e); d = fn(min(i + e, ROWS - 1), k) - fn(i - e, k); a = unit(a); n_ = unit(np.cross(a, -d)); return o, a, unit(np.cross(n_, a)), n_   # (across, up, off)
 hem = on_skirt(np.full(2000, ROWS - 1.0), np.linspace(0, COLS, 2000, endpoint=False)); s_ = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.r_[hem, hem[:1]], axis=0), axis=1))]; many = 2 * round(s_[-1] / 0.0285 / 2)
 for j_ in range(many):

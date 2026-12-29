@@ -64,6 +64,8 @@ finer = {"skin": [], "wear": []}
 for name in u["names"]: kinds = sorted(set(u[f"high/{name}/S"])); finer["skin" if name.startswith("hand") else "wear"].append(mesh("h-" + name, u[f"high/{name}/P"], u[f"high/{name}/F"], kinds=np.array([kinds.index(k) for k in u[f"high/{name}/S"]]), mats=[stuffs[k] for k in kinds], tint=(lambda c: np.repeat(np.clip(np.abs(c), 0, 1)[:, None], 3, 1) if c.ndim == 1 else c)(u[f"high/{name}/C"]) if f"high/{name}/C" in u else None))
 say("fine pieces")
 FAR = json.loads(str(u["far"])) if "far" in u else {}   # (how far worked metal stands out from its piece)
+def outward(i):   # (some of the lace was laid mirrored: relief that looks into the cloth is turned to look out of it)
+    q = np.empty(len(i.pixels), np.float32); i.pixels.foreach_get(q); q = q.reshape(-1, 4); k = (q[:, 2] < 0.5) & (q[:, 3] > 0.5); q[k, :3] = 1 - q[k, :3]; i.pixels.foreach_set(q.ravel()); i.update()
 def draw(g, way, image, px):
     show(way); P, F, N, UV, bust, of = light[g]
     for which, sources, reach in ((bust, [big], 0.0035), *((of == o.name[2:], [o], FAR.get(o.name[2:-1], FAR.get(o.name[2:], 0.0045))) for o in finer.get(g, []))):
@@ -73,7 +75,7 @@ def draw(g, way, image, px):
         bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type="NORMAL" if way == "normal" else "EMIT", use_selected_to_active=True, cage_extrusion=reach, max_ray_distance=reach * 2.6, use_clear=False, margin=6); bpy.data.objects.remove(o)
 for g in light:
     for way, px in (("colour", PX), ("rm", PX // 2), ("normal", PX)):
-        i = bpy.data.images.new(f"{g}-{way}", px, px, alpha=True, float_buffer=False, is_data=way != "colour"); i.generated_color = (0, 0, 0, 0); draw(g, way, i, px); i.filepath_raw = f"{out}/{g}-{way}.png"; i.file_format = "PNG"; i.save(); say(g, way)
+        i = bpy.data.images.new(f"{g}-{way}", px, px, alpha=True, float_buffer=False, is_data=way != "colour"); i.generated_color = (0, 0, 0, 0); draw(g, way, i, px); way == "normal" and "bones" in u and outward(i); i.filepath_raw = f"{out}/{g}-{way}.png"; i.file_format = "PNG"; i.save(); say(g, way)
 # How much of the sky each place sees.
 for q in S.objects: q.hide_render = True
 all_ = {}; ARMS = {n: u[f"low/{n}/W"][:, [k for k, b in enumerate(u["bones"]) if str(b)[:-1] in ("arm", "fore", "hand")]].sum(1) for n in u["names"] if n == "bodice"} if "bones" in u else {}

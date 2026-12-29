@@ -7,7 +7,7 @@ from scipy.sparse import coo_matrix, diags
 from scipy.sparse.csgraph import connected_components
 from scipy.sparse.linalg import splu
 from scipy.spatial import cKDTree
-sys.path.insert(0, __file__.rsplit("/", 1)[0]); from moving import Body; from gait import Gait; from hang import Hang; from paint import dressed, eye, lashes
+sys.path.insert(0, __file__.rsplit("/", 1)[0]); from moving import Body; from gait import Gait; from hang import Hang; import skirt; from paint import dressed, eye, lashes
 folder, face, under, bare, who, out = sys.argv[1:7]; simple = "plain" in sys.argv[7:]; it = json.load(open(who)); L = dict(np.load(f"{folder}/light.npz")); f = np.load(face); u = np.load(under); UJ = {k: np.array(v) for k, v in json.loads(str(u["joints"])).items()}
 soft = lambda v, a, b: (lambda k: k * k * (3 - 2 * k))(np.clip((np.asarray(v, float) - a) / (b - a), 0, 1))
 # --- bones ---
@@ -17,6 +17,7 @@ for s in "LR": J[f"leg{s}"], J[f"shin{s}"], J[f"foot{s}"], J[f"toe{s}"], J[f"for
 for s, b in zip("RL", f["balls"]): J[f"eye{s}"] = b
 LINE = [("hips", "spine", None), ("spine", "chest", "hips"), ("chest", "neck", "spine"), ("neck", "head", "chest"), ("head", "top", "neck")]
 for s in "LR": LINE += [(f"clav{s}", f"arm{s}", "chest"), (f"arm{s}", f"fore{s}", f"clav{s}"), (f"fore{s}", f"hand{s}", f"arm{s}"), (f"hand{s}", f"tip{s}", f"fore{s}"), (f"leg{s}", f"shin{s}", "hips"), (f"shin{s}", f"foot{s}", f"leg{s}"), (f"foot{s}", f"toe{s}", f"shin{s}")]
+if "skirt0a" in UJ: J |= {k: v for k, v in UJ.items() if k.startswith("skirt")}; LINE += [(f"skirt{k}{a}", f"skirt{k}{c}", h or f"skirt{k}a") for k in range(skirt.MANY) for a, c, h in (("a", "b", "hips"), ("b", "c", None))]
 hairs = [k for k in J if k.startswith("hair")]; LINE += [(f"hair{k}", f"hair{k + 1}", "head" if k == 1 else f"hair{k - 1}") for k in range(1, len(hairs))]
 names = [l[0] for l in LINE] + ["eyeL", "eyeR"]; up = {l[0]: l[2] for l in LINE} | {"eyeL": "head", "eyeR": "head"}; at = {n: i for i, n in enumerate(names)}
 # --- how much each bone pulls each point ---
@@ -59,6 +60,9 @@ for name in u["names"]:
 def four(W): W = np.where(W < 0.015, 0, W); o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w = w / w.sum(1, keepdims=True); q = np.round(w * 255).astype(int); q[:, 0] += 255 - q.sum(1); return np.where(q > 0, o, 0).astype(np.uint8), q.astype(np.uint8)
 # --- moves ---
 b = Body.__new__(Body); b.order = names; b.up = up; b.head = {n: Vector(J[n]) for n in names}; b.tail = {l[0]: Vector(J[l[1]]) for l in LINE} | {e: Vector(J[e] + [0, -0.012, 0]) for e in ("eyeL", "eyeR")}; b.floor, b.scale, b.tails = 0.0, 1.0, []; b.toe = {s: b.tail[f"foot{s}"].copy() for s in "RL"}; b.legs = {s: ((b.head[f"shin{s}"] - b.head[f"leg{s}"]).length, (b.head[f"foot{s}"] - b.head[f"shin{s}"]).length) for s in "RL"}; P = u["low/boots/P"]; b.sole = {s: P[(WB["boots"][:, at[f"foot{s}"]] > 0.5)] - J[f"toe{s}"] for s in "RL"}
+
+def shape(a, c, r0, r1): t, w = np.meshgrid(np.linspace(0, 1, 14), np.linspace(0, 2 * np.pi, 10, endpoint=False), indexing="ij"); t, w = t.ravel(), w.ravel(); rr = r0 + (r1 - r0) * t; return a + (c - a) * t[:, None] + np.stack([rr * np.sin(w), rr * np.cos(w), 0 * w], 1)
+under_ = {n: q for s in "LR" for n, q in ((f"leg{s}", shape(J[f"leg{s}"], J[f"shin{s}"], 0.080, 0.062)), (f"shin{s}", np.r_[shape(J[f"shin{s}"], J[f"foot{s}"], 0.062, 0.050), P[WB["boots"][:, at[f"shin{s}"]] > 0.5][::3]]), (f"foot{s}", P[WB["boots"][:, at[f"foot{s}"]] > 0.5][::3]))}   # (what a long skirt has to go round)
 g = Gait(b, **it["walk"]); rad = math.radians; sm = lambda v: (lambda k: k * k * k * (k * (6 * k - 15) + 10))(min(1, max(0, v))); how = it["idle"]
 def idle(talk, long_):
     """Standing: the weight on one leg, breath, a head that looks about; talking, hands that speak. Each round ends where it begins."""
@@ -77,8 +81,9 @@ def gone(act, beat):   # (a walk goes round: hair is given time to settle first)
 FPS = 30; clips = []
 def clip(name, act, long_, walk=False):
     m = round(long_ * FPS); chain = Hang(b, act if walk else (lambda t: act(t % long_)), {"hair": tuple(it["hang"])}, long_ * 2 + 0.2); rot, hips = {n: [] for n in names}, []
+    cloth = skirt.swept([b.solve(act(long_ * (i % m) / m)[0]) for i in range(m)], J, under_) if "skirt0a" in J else {}
     for i in range(m + 1):
-        t = long_ * (i % m) / m; p, _, _ = act(t); A, B = chain(t + long_), chain(t + long_ - (long_ if t > 0 else 0)); p.setdefault("way", {}).update(A); R, H = b.solve(p); hips.append(np.array(H["hips"]))
+        t = long_ * (i % m) / m; p, _, _ = act(t); A, B = chain(t + long_), chain(t + long_ - (long_ if t > 0 else 0)); p.setdefault("way", {}).update(A); p["way"].update({n: v[i % m] for n, v in cloth.items()}); R, H = b.solve(p); hips.append(np.array(H["hips"]))
         for n in names: r = np.array(R[n]) if up[n] is None else np.array(R[up[n]]).T @ np.array(R[n]); rot[n].append(r)
     for n in hairs[:-1]:   # (what hangs comes round to where it was)
         q = quats(rot[n]); d = quats([rot[n][-1]])[0]; rot[n] = q
