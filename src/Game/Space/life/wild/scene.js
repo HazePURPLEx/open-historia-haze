@@ -69,6 +69,8 @@ const BEASTS = Object.freeze({
   reaper: { cell: 250, pace: 1.1, roams: 55, shy: 5, wide: 0.36, herd: 4, apart: 6.5 },
   // (`sits`: between two dives it comes down on a rise near the herd and sits there, until its time is up or he comes as near as `shy`.)
   dragon: { cell: 250, pace: 11, roams: 0, wide: 0.2, shy: 13, hunts: "reaper", sits: true },
+  // (`wades`: how high over the water it still goes, in metres: under 0, into the pools. `aside`: it goes to its left, as crabs do.)
+  glowcrab: { cell: 62, pace: 0.7, roams: 18, shy: 4, wide: 0.3, wades: -0.35, aside: true }, hermit: { cell: 95, pace: 0.4, roams: 16, wide: 0.3, wades: -0.35 }, slug: { cell: 78, pace: 0.12, roams: 10, wide: 0.2, wades: -0.6 },
 });
 // The hunter goes round over the middle of a herd, `wide` metres off and `high` up, and every `every` seconds comes down on it in `down` seconds, right over its middle `low` above the ground, where it hangs for a moment on its wings, and up on the other side. The herd sees it `warned` seconds before.
 // One that sits comes down on its rise from `lands` to `sat`, seconds after its last dive, and is up in the air again from `leaves` to `gone`.
@@ -129,7 +131,7 @@ export const createWild = ({ all, place, bars }) => {
     } });
   };
   const fields = () => [...[...plants, ...beasts, ...(wood ? [wood] : [])].map((one) => one.field), ...plants.filter((one) => one.wide).map((one) => one.wide)];
-  const placed = () => { plants.forEach(fieldOf); forest(); beasts.forEach((one, n) => { const { cell } = one.how, seed = 400 + n * 10; one.field = createField({ cell, reach: SEEN, seed: seed + (salt % 97), make(x, z, i, j) { if (hash(i, j, salt + seed) > 0.8 || land.keepOff(x, z) < 25) return null; const y = land.height(x, z); if (y < water(x, z) + (wades || 0.3) || steep(x, z, y) > 0.4) return null; return { x, z, y, r: 2, id: id(i, j) }; } }); for (const actor of one.actors) letGo(actor); }); for (const one of beasts) if (one.how.hunts || one.how.stalks) { one.prey = beasts.find(({ name }) => name === (one.how.hunts || one.how.stalks)); one.field = one.prey.field; } last = null; busy = true; looks = 0; };
+  const placed = () => { plants.forEach(fieldOf); forest(); beasts.forEach((one, n) => { const { cell } = one.how, seed = 400 + n * 10; one.field = createField({ cell, reach: SEEN, seed: seed + (salt % 97), make(x, z, i, j) { if (hash(i, j, salt + seed) > 0.8 || land.keepOff(x, z) < 25) return null; const y = land.height(x, z); if (y < water(x, z) + (one.how.wades ?? (wades || 0.3)) || steep(x, z, y) > 0.4) return null; return { x, z, y, r: 2, id: id(i, j) }; } }); for (const actor of one.actors) letGo(actor); }); for (const one of beasts) if (one.how.hunts || one.how.stalks) { one.prey = beasts.find(({ name }) => name === (one.how.hunts || one.how.stalks)); one.field = one.prey.field; } last = null; busy = true; looks = 0; };
 
   // --- Drawing what stands
   // Those that are drawn as a whole. They get fewer the further off, first down to one in four and then to none, so that no edge shows where they end, and coming down from high up one sees them come little by little.
@@ -172,6 +174,8 @@ export const createWild = ({ all, place, bars }) => {
 
   // --- The animals
   const letGo = (actor) => { actor.row = null; actor.holds.visible = false; };
+  // Which way its body points: ahead, or, where it goes to its left, a quarter round from that.
+  const faces = ({ how }, { turn }) => (how.aside ? turn - Math.PI / 2 : turn);
   const lies = (actor) => { const { x, z } = actor, y = land.height(x, z), e = Math.max(0.6, actor.long * 0.35), sx = (land.height(x + e, z) - land.height(x - e, z)) / (2 * e), sz = (land.height(x, z + e) - land.height(x, z - e)) / (2 * e); actor.on = { x, z, y, sx, sz }; };
   const flat = ({ on }, x, z) => on.y + on.sx * (x - on.x) + on.sz * (z - on.z);
   const come = (one, actor, row) => { Object.assign(actor, { row, x: row.x, z: row.z, tried: null, turn: hash(row.id, 8, salt) * 6.283, goal: null, rests: 2 + 6 * hash(row.id, 9, salt), speed: 0, look: 0, late: 0 }); lies(actor); actor.holds.visible = true; actor.holds.quaternion.identity(); };
@@ -210,9 +214,9 @@ export const createWild = ({ all, place, bars }) => {
    
     actor.gait.pose(dt, { speed: down ? 0 : actor.speed / actor.k, turn: down ? spun : 0, aloft: actor.aloft, ground: down && d < 40 ? under(actor) : null, flown: actor.flown, flaps: actor.flaps, dives: actor.dives });
   };
-  // How much higher the ground is under a foot of its than under its middle, in its own measure.
-  const under = (actor) => { const sin = Math.sin(actor.turn), cos = Math.cos(actor.turn), { k } = actor; return (x, z) => { const wx = actor.x + (cos * x + sin * z) * k, wz = actor.z + (cos * z - sin * x) * k; return Math.max(-0.12, Math.min(0.12, (land.height(wx, wz) - flat(actor, wx, wz) - (actor.lifts || 0)) / k)); }; };
-  const free = (one, actor, x, z) => { const y = land.height(x, z); return land.keepOff(x, z) > 7 && (one.how.over || y > water(x, z) + (wades || 0.15)) && Math.hypot(land.height(x + 1, z) - y, land.height(x, z + 1) - y) < 0.75; };
+  // How much higher the ground is under a foot of its than under its middle, in its own measure. `way`: which way its body points.
+  const under = (actor, way = actor.turn) => { const sin = Math.sin(way), cos = Math.cos(way), { k } = actor; return (x, z) => { const wx = actor.x + (cos * x + sin * z) * k, wz = actor.z + (cos * z - sin * x) * k; return Math.max(-0.12, Math.min(0.12, (land.height(wx, wz) - flat(actor, wx, wz) - (actor.lifts || 0)) / k)); }; };
+  const free = (one, actor, x, z) => { const y = land.height(x, z); return land.keepOff(x, z) > 7 && (one.how.over || y > water(x, z) + (one.how.wades ?? (wades || 0.15))) && Math.hypot(land.height(x + 1, z) - y, land.height(x, z + 1) - y) < 0.75; };
   // Whether something `long` metres long stands level there, and not across an edge or half up a wall.
   const level = (x, z, long) => { const r = long * 0.5, y = land.height(x, z), a = land.height(x + r, z), b = land.height(x - r, z), c = land.height(x, z + r), e = land.height(x, z - r); return Math.max(Math.abs(a + b - 2 * y), Math.abs(c + e - 2 * y)) < 0.13 * long && Math.hypot(a - b, c - e) < 1.3 * r; };
   // (Asked again only once it has gone on a little, or turned.)
@@ -243,12 +247,12 @@ export const createWild = ({ all, place, bars }) => {
     }
     if (Math.hypot(actor.x - actor.on.x, actor.z - actor.on.z) > 0.5) lies(actor);
     // (It looks round at him.)
-    const looks_ = d < 13 ? Math.max(-1, Math.min(1, short(Math.atan2(dx, dz) - actor.turn))) : 0; actor.look += (looks_ - actor.look) * ease(2, dt);
+    const looks_ = d < 13 ? Math.max(-1, Math.min(1, short(Math.atan2(dx, dz) - faces(one, actor)))) : 0; actor.look += (looks_ - actor.look) * ease(2, dt);
     const { holds, on } = actor, over = how.over || 0, y = flat(actor, actor.x, actor.z) + (over ? over * (1 + 0.12 * Math.sin(seconds * 0.7 + row.id)) : 0); holds.position.set(actor.x, holds.position.y && Math.abs(holds.position.y - y) < 1 ? holds.position.y + (y - holds.position.y) * ease(8, dt) : y, actor.z);
-    if (!over) tilt.setFromUnitVectors(UP, where.set(-on.sx, 1, -on.sz).normalize()); else tilt.identity(); holds.quaternion.slerp(tilt.multiply(spin.setFromAxisAngle(UP, actor.turn)), d < 0 ? 1 : ease(9, dt));
+    if (!over) tilt.setFromUnitVectors(UP, where.set(-on.sx, 1, -on.sz).normalize()); else tilt.identity(); holds.quaternion.slerp(tilt.multiply(spin.setFromAxisAngle(UP, faces(one, actor))), d < 0 ? 1 : ease(9, dt));
     const fine = d < actor.long * 7 ? 0 : d < actor.long * 28 ? 1 : 2; if (actor.fine !== fine) { actor.fine = fine; actor.mesh.geometry = one.it.fine[fine]; }
     if (actor.breath) actor.breath.value += dt * (actor.speed ? 1.5 : 1); if (!actor.gait) { actor.moves.value += dt * (actor.speed ? 1 : 0.6); return; } actor.late += dt; if (d > 90 && actor.late < 0.07) return;
-    actor.gait.pose(actor.late, { speed: actor.speed / actor.k, turn: turns, looks: actor.look, ground: d < 24 && !over ? under(actor) : null }); actor.late = 0;
+    actor.gait.pose(actor.late, { speed: actor.speed / actor.k, turn: turns, looks: actor.look, ground: d < 24 && !over ? under(actor, faces(one, actor)) : null }); actor.late = 0;
   };
   // Its shadow goes over the land where the Sun throws it, in its own shape, paler the higher it flies.
   const casts = (actor) => {
@@ -257,7 +261,7 @@ export const createWild = ({ all, place, bars }) => {
     shade.visible = Math.hypot(x - him.x, z - him.z) < 140; actor.lie.value.set(ax, az, y - ax * x - az * z + oy - ax * ox - az * oz, step(0, 0.12, actor.aloft) * (0.42 - 0.24 * step(8, 30, body.y - y)));
   };
   const shades = () => {
-    let n = 0; if (!blobs) return; const room = blobs.instanceMatrix.count; for (const one of beasts) for (const actor of one.actors) if (actor.shade && (casts(actor), actor.aloft > 0.5)) continue; else if (actor.row && !(one.how.hunts && !one.how.sits) && Math.hypot(actor.x - him.x, actor.z - him.z) < 90) { const { on } = actor, w = actor.wide * (one.how.over ? 0.8 : 1.15), l = actor.deep * (one.how.over ? 0.8 : 1.15); tilt.setFromUnitVectors(UP, where.set(-on.sx, 1, -on.sz).normalize()).multiply(spin.setFromAxisAngle(UP, actor.turn)); blobs.setMatrixAt(n, put.compose(where.set(actor.x, flat(actor, actor.x, actor.z) + 0.04, actor.z), tilt, big.set(w, 1, l))); n += 1;
+    let n = 0; if (!blobs) return; const room = blobs.instanceMatrix.count; for (const one of beasts) for (const actor of one.actors) if (actor.shade && (casts(actor), actor.aloft > 0.5)) continue; else if (actor.row && !(one.how.hunts && !one.how.sits) && Math.hypot(actor.x - him.x, actor.z - him.z) < 90) { const { on } = actor, w = actor.wide * (one.how.over ? 0.8 : 1.15), l = actor.deep * (one.how.over ? 0.8 : 1.15); tilt.setFromUnitVectors(UP, where.set(-on.sx, 1, -on.sz).normalize()).multiply(spin.setFromAxisAngle(UP, faces(one, actor))); blobs.setMatrixAt(n, put.compose(where.set(actor.x, flat(actor, actor.x, actor.z) + 0.04, actor.z), tilt, big.set(w, 1, l))); n += 1;
       // (And a small dark one right under each foot, so that one sees it stand.)
       if (actor.gait && !one.how.over && Math.hypot(actor.x - him.x, actor.z - him.z) < 40) { const { x: ox, z: oz } = where2.setFromMatrixPosition(group.matrixWorld); actor.holds.updateMatrixWorld(true); for (const { bone, tip, leg } of actor.gait.soles) { if (n >= room) break; const { x: wx, z: wz } = where2.copy(tip).applyMatrix4(bone.matrixWorld), x = wx - ox, z = wz - oz, wide = actor.long * 0.055 * (leg ? 1 - 0.6 * leg.high : 0.8); blobs.setMatrixAt(n, put.compose(where.set(x, land.height(x, z) + 0.05, z), tilt, big.set(wide, 1, wide * 1.3))); n += 1; } }
     }

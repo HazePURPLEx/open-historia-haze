@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The animals of the sea world (Game/Space/life/wild/sea.js).
+  {
+    id: "2027-01-lily-sea-animals",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Animals on the shore of the giant lilies",
+      items: [
+        "Three animals live between the pools of TRAPPIST-1 e, and you can walk up to all of them.",
+        "The glow crab is as wide as a table and goes sideways. Its green eyes shine by night.",
+        "The house hermit drags a stone shell along and feels its way with red claws.",
+        "The pool slug creeps from pool to pool with a crest of orange spines.",
+        "All three stand in the book of life.",
+      ],
+    }],
+  },
   // The moon under the violet giant of Wolf 359 (Game/Space/open/sulphur.js, walk/fountains.js).
   {
     id: "2027-01-sulphur-moon",
