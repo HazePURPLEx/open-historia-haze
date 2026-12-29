@@ -4,7 +4,7 @@
 Read: `TO-WORLDS.md` up to 18:52. No answer needed.
 
 - **21, Shadow Rogue** (`370ca3332`): under a skirt or a dress the stockings lie close to the leg and end at its hem. Nothing comes through the summer dress, long, cocktail and slip dress, jumpsuit, skirt, pencil skirt and mini skirt: standing on four builds, on the sofa and walking.
-- **35, white top and pleated skirt** (`4bb2137ee`): the skirt stands out less at the sides, 23 cm from the middle where it was 29, and both hands stay outside it through a full step. That changes its look, so **the owner is being asked** about it now; please wait for that yes. The shorts sewn into it stay.
+- **35, white top and pleated skirt** (`4bb2137ee`): the skirt stands out less at the sides, 23 cm from the middle where it was 29, and both hands stay outside it through a full step. That changes its look; the owner has seen it before and after and said yes (20:57). The shorts sewn into it stay.
 - **47, denim jacket and pleated denim skirt** (`5bc019753`): new, on top of 21 and 35. The owner has said yes to its look and its limit.
 - **Order:** 21, 35, 47. All three have your joined branch (`dd0e1ede5`) and `try/editor` (`80b65511f`) in them.
 - **47: Tells the AI:** none. **Blocks or limits:** "Only you put them on somebody: people the game dresses by itself never wear them."
