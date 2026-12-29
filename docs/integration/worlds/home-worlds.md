@@ -26,7 +26,7 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 - The tests of `open/`, `world/`, `land/`, `walk/`, `homes`, `lifeWild` and `noGradients`: none failed.
 - Looked at with `land-test/build.mjs` and `stand.mjs` in Chromium without a graphics card: landed, got out, on the floor, at the rim, from the air, towards the sun.
 
-- In the built game (Chromium, no graphics card), in a game of the year 2066 made by `long-game.mjs` with the Hurn met: from the map into the ship, down through the air from 560 km up, and landed.
+- In the built game (Chromium, no graphics card), in a game of the year 2066 made by `long-game.mjs` with the Hurn met: from the map into the ship, down through the air from 560 km up, landed on a canyon's floor, and got out. (Where the ground rises behind the ship, the view from behind it stands higher and shows little of the ship. `land/scene.js` `chase` does that on every world.)
 - The update notice, on the desktop and at phone width.
 
 ## Not tested
