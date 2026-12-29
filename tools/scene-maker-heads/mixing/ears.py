@@ -5,7 +5,7 @@ A head without ears has none of these files: it says so, and nothing is written.
 import sys,json,numpy as np,cv2,xatlas; from scipy.ndimage import distance_transform_edt as edt,map_coordinates,median_filter; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import dijkstra,connected_components
 from marks import load,P,R; from wrap import weld,normals,raster,slant,around; from pack import Pack
 TILE=320; ROOM={'her':[[504+320*i,552] for i in range(4)],'him':[[1256,0],[1256,320],[1576,0],[1576,320]]}   # (where the shared pictures have nothing: four squares, two for each ear)
-SKIN=.22; HOLE=.22; EVEN=.6; THIN=.34; OUT=.06; SLOPES=.7   # (eye-halves: how much skin comes with an ear, how much goes from round the shared one, how wide a notch in the line round it is filled, how thick a thing may be to stand out, and how far it does)
+SKIN=.4; HOLE=.4; EVEN=.6; THIN=.34; OUT=.06; SLOPES=.7   # (eye-halves: how much skin comes with an ear, how much goes from round the shared one, how wide a notch in the line round it is filled, how thick a thing may be to stand out, and how far it does)
 lin=lambda c:(c/255.)**2.2
 def solid(V,T,h):
     """The head as a block of small cubes, True inside it."""
@@ -29,8 +29,8 @@ def earsOf(V,T,lobe):
         if not len(k): out.append(None); continue
         l=connected_components(G[k][:,k],directed=False)[1]; best=np.bincount(l,d[k]).argmax(); ear=k[l==best]
         if d[ear].max()<.18: out.append(None); continue
-        g=dijkstra(G,indices=ear,min_only=True,limit=1.5); g[np.isinf(g)]=1.5
-        d2=dijkstra(G,indices=np.where((g>=HOLE+EVEN)&(g<1.5))[0],min_only=True,limit=HOLE+EVEN); d2[np.isinf(d2)]=HOLE+EVEN; out.append(np.where(g<HOLE+EVEN,np.minimum(g,HOLE+EVEN-d2),g))   # (no notch in the line round it, where it goes over into the cheek)
+        g=dijkstra(G,indices=ear,min_only=True,limit=1.8); g[np.isinf(g)]=1.8
+        d2=dijkstra(G,indices=np.where((g>=HOLE+EVEN)&(g<1.8))[0],min_only=True,limit=HOLE+EVEN); d2[np.isinf(d2)]=HOLE+EVEN; out.append(np.where(g<HOLE+EVEN,np.minimum(g,HOLE+EVEN-d2),g))   # (no notch in the line round it, where it goes over into the cheek)
     return out
 def loops(T):
     """The open edges, one after another, the longest ring first."""
@@ -100,7 +100,7 @@ def head(key,sides=None):
     for g in far:
         p,n,f,I0,cor,dk=cut(V,N,T,uv,dark,g,SKIN); ring=ringed(loops(I0)[0],p); f=np.maximum(0,SKIN-dijkstra(web(p,I0),indices=ring,min_only=True)); l,I,to,many=laidOut(p,I0); C,S,full=baked(H,p,l,I,to,cor); pics.append((C,S)); print(key,'an ear:',len(p),'places,',len(I),'triangles,',len(ring),'round the edge, rings',[len(r) for r in loops(I0)][:4],'charts',many,'filled %.2f'%full,'reaches out to %.2f'%abs(p[:,0]).max(),'up to %.2f'%p[:,1].max())
         got['at'].append(p); got['place'].append(l+at); got['uv'].append(np.round(to*65535).astype(np.uint16)); got['I'].append(I+corner); got['nor'].append(np.round(n[l]*127).astype(np.int8)); got['far'].append(np.round(np.clip(f[l]/SKIN,0,1)*255).astype(np.uint8)); got['ring'].append(ring+at); got['dark'].append(dk[l].round().astype(np.uint8)); parts.append([len(l),len(I),len(ring)]); at+=len(p); corner+=len(l)
-    k.meta=dict(who=m['who'],tone=[round(float(v),5) for v in tone],ears=parts); j={n:np.concatenate(v) for n,v in got.items()}; k.add('at',j['at'],'q16',4e-4); k.add('place',j['place'],'d16'); k.add('uv',j['uv']); k.add('I',j['I'],'tri'); k.add('nor',j['nor']); k.add('far',j['far']); k.add('ring',j['ring'].astype(np.uint16)); k.add('dark',j['dark'])
+    k.meta=dict(who=m['who'],skin=SKIN,tone=[round(float(v),5) for v in tone],ears=parts); j={n:np.concatenate(v) for n,v in got.items()}; k.add('at',j['at'],'q16',4e-4); k.add('place',j['place'],'d16'); k.add('uv',j['uv']); k.add('I',j['I'],'tri'); k.add('nor',j['nor']); k.add('far',j['far']); k.add('ring',j['ring'].astype(np.uint16)); k.add('dark',j['dark'])
     size=k.save(P+key+'.ears.bin'); C,S=(np.hstack([a[i] for a in pics]) for i in (0,1)); cv2.imwrite(P+key+'.ears-c.webp',C,[cv2.IMWRITE_WEBP_QUALITY,88]); cv2.imwrite(P+key+'.ears-n.webp',S,[cv2.IMWRITE_WEBP_QUALITY,84]); print(key,size,'bytes, the ears')
 def shared(who):
     """The shared mesh: its own ears off, and the edge that is left."""
