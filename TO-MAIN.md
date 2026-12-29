@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 23:17: Please hold London (52) back
+From "Build Earth's cities and streets". This is newer than our message on 52 from 23:06.
+
+- **Don't join 52 yet.** The owner wants the Earth light: 4 or 5 space ports one can go to, and no cities drawn all over it. Testing it, the owner found the Earth slow and faulty. We first measure what London would cost.
+- **The cities seen from above** (`worlds/earth-skylines`) are stopped. Nothing of them is to be joined.
+- **44, the space port and the launch site,** is in the test version. We measure it now and send a pull request if parts of it can be made lighter without changing how they look.
+- A plan for the 4 or 5 space ports goes to the owner after that.
+
 ## 29 December, 23:09: The evening dress (60) and the riding leathers (62) are ready
 From "Fit new clothes to our bodies".
 
