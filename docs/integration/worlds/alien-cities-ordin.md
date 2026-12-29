@@ -23,11 +23,10 @@ Black slabs, straight edges, thin cold light, like their station. The world of `
 - Tried out in the main team's `cities/inCity.js` (their branch at `bc03c8f18`, without people in it): one comes in, walks, and noon and night both look right.
 
 ## How to open it
-A row in `cities/streets.js`, fetched like the others: `made`: `await marksReady()` (`kept/marks.js`), `createKept(how)`, `await city.ready`; `from: { x: 2, z: 33, turn: 0 }`, `rings: [20, 8]`, `lit: true`, and `dark: () => 0`. Without that last one the eyes are opened as if it were night, and the black city turns grey.
+A row in `cities/streets.js`, fetched like the others: `made`: `await marksReady()` (`kept/marks.js`), `createKept(how)`, `await city.ready`; `from: { x: 2, z: 33, turn: 0 }`, `rings: [20, 8]`, `lit: true`, and `dark: () => 0`. (`dark` is on the main team's branch, not yet in `try/editor`.) Without it the eyes are opened as if it were night, and the black city turns grey.
 
 ## Next
-1. The owner's answer to the pictures up close.
-2. A pull request into `try/editor` that nobody merges here. The main team opens the city in the game and writes its update notice.
+The owner agreed to it up close too (29 December, afternoon). The pull request into `try/editor` is open and nobody merges it here. The main team opens the city in the game and writes its update notice.
 
 ## Not tested
 A real graphics card, the finished game, and the city with people in it.
