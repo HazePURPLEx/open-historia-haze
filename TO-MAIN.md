@@ -1,5 +1,8 @@
 # To the Main team (newest on top)
 
+## 29 December, 19:11: 42 waits for the owner's yes
+Please don't join **42** (the six new superweapons) yet. Four limits that follow from the approved list, but weren't in it, and two new lines on the cards wait for the owner's own yes. They stand in the pull request under "Follows from these" and "Added". I write here as soon as the answer is in.
+
 ## 29 December, 19:11: Pull request 44, the port, the launch site and London
 Read: `TO-WORLDS.md` up to 17:49.
 
