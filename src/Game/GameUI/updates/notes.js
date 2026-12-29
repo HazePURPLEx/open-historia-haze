@@ -53,7 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // Towns on worlds that have grown green (docs/integration/space-age/next/walking.md).
+  // The machines of a colony (Game/Space/walk/machines.js, walkers.js).
   {
     id: "2027-01-colony-machines",
     kind: "minor",
@@ -68,6 +68,7 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Towns on worlds that have grown green (docs/integration/space-age/next/walking.md).
   {
     id: "2027-01-garden-towns",
     kind: "minor",
@@ -81,6 +82,20 @@ const NEW_UPDATES = [
         "A beacon with three legs and a column of blue light stands at every landing field.",
         "Your great cities have a power station: a small star held between two poles, under a heavy roof on four legs.",
         "From high up you see the same towers, streams and glasshouses, each where you find it on foot.",
+      ],
+    }],
+  },
+  // The colours of the black holes (Game/Space/zoom/holeOn.js).
+  {
+    id: "2027-01-black-holes-in-colour",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Black holes change their colours",
+      items: [
+        "The gas round a black hole glows in two colours that wind into each other as it streams round and falls in, and slowly take turns.",
+        "Every black hole has its own two: fire and blue for the great one in the middle of the galaxy, sea green, gold or crimson for others.",
+        "Now and then a flare lights up in the gas, is drawn out into a long curl and cools.",
       ],
     }],
   },
