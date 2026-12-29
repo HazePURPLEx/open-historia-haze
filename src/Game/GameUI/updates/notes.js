@@ -74,7 +74,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-wild-worlds",
     kind: "minor",
-    date: "2027-01-02",
+    date: "2026-12-29",
     banners: [{
       title: "A swamp to walk in",
       items: [
