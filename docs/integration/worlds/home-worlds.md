@@ -29,6 +29,15 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 - `src/Game/Space/walk/scrub.js`: sagebrush (cut-out pictures) and two rocks, from the owner's models, CC0, made light with `scripts/space-age/life/wild/`.
 - For the main team: the city's middle is at longitude -101.69766, latitude -12.597488, which is 330 m north and 300 m east of the first landing place ("The great plain", -101.7, -12.6). The giant fans stand 128 to 174 m from its middle. Nothing stands on the landing place.
 
+**The Velune's, `p:r356-9:4`: "It is always dusk there, and its people sleep by day in dark lofts and fly to the lamps at night."** Built as a first full look; the owner has not said yes yet.
+
+- One idea: an evening that never ends over a still lake, with their town hanging above it and once more in the water.
+- `src/runtime/space/age/veluneHome.js`: which world. Its row in `worldThemes.js` has the key `dusk`: `sky.evening` (`walk/evening.js`: the sky and its bands of cloud), `mere` (the lake), `float` (the town), `moss`, `weepers`, `rock` (one colour for all stones), `tips` (the seeds of the grass).
+- `src/Game/Space/open/mere.js`: the lake, its islands and the level meadow round it, asked by `open/height.js`. `walk/mirror.js`: everything is drawn a second time from under the water, at half the size, only while the lake is near.
+- `src/Game/Space/walk/floatTown.js`: the town, made from the houses of `walk/dusk` in simple shapes (`walk/coarse.js`); its First Lamp is kept in `wild/first-lamp.bin` (`scripts/space-age/velune/far-lamp.mjs`).
+- `src/Game/Space/open/mossy.js`: moss and the gravel of the shore. `walk/weepers.js`: the trees, from the owner's model, CC0 (`scripts/space-age/velune/wisteria.py` and `core.py`, then `life/wild/pack.py`).
+- The landing place, "The green shore" (92.4, -53), lies 27 m from the water; the town's middle hangs 620 m away.
+
 ## Tested
 - `open/canyons.test.js`: level ground within 1.5 km of 60 places all round the world, canyons near each of them, layers that never fall back. The ground there is worked out no slower than an ordinary one.
 - `open/shell.test.js`: a third of the places and more are level enough to stand on, plates and inner deck; the net meets itself; every rib stands on its hub from wherever one looks.
@@ -50,7 +59,7 @@ A real graphics card; how fast it runs there; the night there. The canyons are t
 5. `land-test`: `stand.mjs` takes `home`, and `build.mjs` copies the photographs of the ground too.
 
 ## Next
-1. The Velune's, with its town in sight of the landing place (its measures: `walk/dusk/plan.js`), and the Naiun's lights under the sea; then the thirty young peoples', in the order of `YOUNG_HOMES`. The Ordin's from 100 km is a bare plain: a picture for the owner first.
+1. The Velune's: tests for `mere.js`, the built game, its page in the notice, its pull request. Then the Naiun's lights under the sea; then the thirty young peoples', in the order of `YOUNG_HOMES`. The Ordin's from 100 km is a bare plain: a picture for the owner first.
 2. Each world, once it has its yes, adds its lines to the update notice `2027-01-home-worlds` (`notes.js`), as long as that has not reached players.
 
 ## Traps
