@@ -2,6 +2,7 @@
 // The sums that globeGl.js (the graphics card) and worldSkin.js (without one) share, where a place on the ball is on the screen, and the way from the
 // numbers he last saw to those of today. `bars` here are 0 to 1. Without air there is no sea: what water there is lies frozen in the ground. Pure.
 import { placeAt } from "../../../runtime/space/places.js";
+import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { seaLevel } from "./worldMaps.js";
 
 const RAD = Math.PI / 180;
@@ -13,7 +14,9 @@ export const sameBars = (a, b) => Object.keys(b).every((key) => Math.abs(a[key] 
 
 // Venus hides under its own cloud until it has cooled, and Titan under its haze until it is warm. A world too small to hold air has a roof.
 const VEILS = Object.freeze({ venus: [0.86, 0.68, 0.38], saturn: [0.72, 0.42, 0.14] }), OPEN = new Set(["mars", "venus", "saturn"]);
-export const worldLook = (place, bars) => ({ bars, sea: seaLevel(bars.water * smooth(0.04, 0.2, bars.air)), veil: VEILS[place] ? 0.96 * (1 - smooth(0.12, 0.62, bars.warmth)) * (1 - (bars.frost || 0)) : 0, veilColour: VEILS[place] || [0, 0, 0], roof: OPEN.has(place) || placeAt(place)?.roof === false ? 0 : smooth(0.05, 0.3, bars.air) });
+export const worldLook = (place, bars) => ({ bars, /** Wet all over, in steps of still water: the swamp planet (open/bog.js). */ mud: themeOf(place)?.bog ? 1 : 0, bog: themeOf(place)?.bog || null, /** What covers it, where that isn't our green. */ grows: themeOf(place)?.grows || null, tinge: themeOf(place)?.tinge || null, sea: seaLevel(bars.water * smooth(0.04, 0.2, bars.air)), veil: VEILS[place] ? 0.96 * (1 - smooth(0.12, 0.62, bars.warmth)) * (1 - (bars.frost || 0)) : 0, veilColour: VEILS[place] || [0, 0, 0], roof: OPEN.has(place) || placeAt(place)?.roof === false ? 0 : smooth(0.05, 0.3, bars.air) });
+/** What covers it as the graphics card wants it, in twelve numbers: dry, open, thick, shore. All 0 where it is our green. */
+export const growsOf = (grows) => (grows ? [grows.dry, grows.open, grows.thick, grows.shore].flatMap((text) => [1, 3, 5].map((at) => (parseInt(text.slice(at, at + 2), 16) / 255) ** 2.2)) : new Array(12).fill(0));
 // The colour of its rim, 0 to 255: dust while the air is thin, blue once it is thick; null for none.
 export const rimOf = (bars) => { const t = smooth(0.12, 0.62, bars.air), k = Math.min(1, bars.air * 2.4); return bars.air < 0.005 ? null : [226 - 90 * t, 164 + 26 * t, 124 + 126 * t].map((one) => one * (0.55 + 0.45 * k)); };
 

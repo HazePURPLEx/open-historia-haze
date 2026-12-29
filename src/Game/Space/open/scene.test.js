@@ -10,3 +10,8 @@ test("every line of the ground's look that open ground changes is there", () => 
   openStuff({}, {}, { value: 6371000 }).onBeforeCompile(made, null);
   assert.ok(made.vertexShader.includes("vSpot=spot;"));
 });
+test("a drowned land is drawn from the same ground, wet along its pools", () => {
+  const { vertexShader, fragmentShader } = ShaderLib.standard, made = { uniforms: {}, vertexShader, fragmentShader };
+  openStuff({}, {}, { value: 6371000 }, "#5ff2e0").onBeforeCompile(made, null);
+  assert.ok(made.fragmentShader.includes("wet_") && made.uniforms.shine);
+});

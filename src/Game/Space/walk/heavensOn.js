@@ -39,7 +39,7 @@ ${"${BODIES}"}
 for(int n=0;n<2;n++){vec4 b=skSuns[n];if(b.w<=0.)continue;float ang=acos(clamp(dot(w,b.xyz),-1.,1.)),r=b.w,x=ang/r;float disc=clamp((r-ang)/pix+.5,0.,1.)*(.55+.45*sqrt(max(0.,1.-x*x)));float glow=exp(-ang/(r*.55+.010))*1.6+exp(-ang/.05)*.22+.0016/(ang*ang+.004)*mix(1.,.35,skSpace);c+=ball*skSunC[n]*(disc*mix(30.,9.,smoothstep(.008,.05,r))+glow*(1.-disc));}
 return c;}`;
 
-const skinTexture = ({ w, h, data }) => { const four = new Uint8Array(w * h * 4); for (let n = 0; n < w * h; n += 1) { four[n * 4] = data[n * 3]; four[n * 4 + 1] = data[n * 3 + 1]; four[n * 4 + 2] = data[n * 3 + 2]; four[n * 4 + 3] = 255; } const t = new DataTexture(four, w, h, RGBAFormat); t.colorSpace = SRGBColorSpace; return t; };
+const skinTexture = ({ w, h, data }, tint = [1, 1, 1]) => { const four = new Uint8Array(w * h * 4); for (let n = 0; n < w * h; n += 1) { for (let k = 0; k < 3; k += 1) four[n * 4 + k] = Math.min(255, data[n * 3 + k] * tint[k]); four[n * 4 + 3] = 255; } const t = new DataTexture(four, w, h, RGBAFormat); t.colorSpace = SRGBColorSpace; return t; };
 const smooth = (t) => { t.wrapS = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.flipY = false; t.needsUpdate = true; return t; };
 /** The Earth as the map has it, with its seas and clouds: the skin it wears over the Moon. */
 const EARTH = Object.freeze({ air: 0.72, warmth: 0.94, water: 1, life: 0 }), BASE = import.meta.env?.BASE_URL || "/";
@@ -50,7 +50,7 @@ export const paintHeavens = (heavens, { pictures = {}, fine = 1024 } = {}) => {
   const { suns, bodies, band, gas } = heavens, textures = [], blank = smooth(new DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1)), flat = new Vector3(), up = new Vector3(0, 1, 0);
   const own = { skBand: { value: new Vector4(...band.pole, band.much) }, skMiddle: { value: new Vector4(...band.middle, band.heart) }, skGas: { value: new Vector4(...gas.dir, gas.wide) }, skGasA: { value: new Vector3(...gas.a) }, skGasB: { value: new Vector3(...gas.b) }, skGasMuch: { value: gas.much }, skBody: { value: many(MOST, four) }, skPole: { value: many(MOST, four) }, skHoop: { value: many(MOST, four) }, skHoopC: { value: many(MOST, three) }, skRim: { value: many(MOST, three) }, skSuns: { value: many(2, four) }, skSunC: { value: many(2, three) } };
   for (let n = 0; n < MOST; n += 1) {
-    const one = bodies[n]; if (!one) { own[`skSkin${n}`] = { value: blank }; continue; } const t = smooth(skinTexture(pictures[one.skin] || skinOf(one.skin, one.wide > 0.01 ? { w: fine, h: fine / 2 } : { w: 128, h: 64 }))); textures.push(t); own[`skSkin${n}`] = { value: t };
+    const one = bodies[n]; if (!one) { own[`skSkin${n}`] = { value: blank }; continue; } const t = smooth(skinTexture(pictures[one.skin] || skinOf(one.skin, one.wide > 0.01 ? { w: fine, h: fine / 2 } : { w: 128, h: 64 }), one.tint)); textures.push(t); own[`skSkin${n}`] = { value: t };
     own.skBody.value[n].set(...one.dir, Math.sin(one.wide)); own.skPole.value[n].set(...one.pole, one.spin); own.skHoop.value[n].set(...(one.rings ? one.rings.slice(1) : [0, 0, 0]), GAS.has(one.skin) || one.skin.includes(":") ? 1 : 0); if (one.rings) own.skHoopC.value[n].set(...one.rings[0]); const rim = rimOf(one.skin); if (rim) own.skRim.value[n].set(...rim.map((c) => (c / 255) ** 2.2));
   }
   return {
@@ -60,16 +60,18 @@ export const paintHeavens = (heavens, { pictures = {}, fine = 1024 } = {}) => {
     dispose() { for (const one of [...textures, blank]) one.dispose(); },
   };
 };
+/** How plainly what hangs there is seen: a little through air by day, all of it where the sky is dark. */
+export const throughOf = ({ skSpace, skShows }) => skShows.value + (1 - skShows.value) * skSpace.value;
 /**
  * The sky of somebody who stands there. `all`: air.js airOf()'s, which gets the numbers and the colours of the air; `painted`: paintHeavens().
  * Gives { beyond, sun: false } for createSky, `place()` to call whenever all.toSun has moved, and `second`: how the other sun lights the ground, or null.
  */
 export const createHeavens = (all, painted) => {
   const { suns, air, bare } = painted.heavens;
-  if (air) { const low = new Color(air.low), high = new Color(air.high); all.dustLow.value.lerpColors(low.multiplyScalar(1.12), all.dustLow.value, air.ours); all.dustHigh.value.lerpColors(high.multiplyScalar(1.05), all.dustHigh.value, air.ours); all.airy.value.x *= air.ours; if (!air.ours) all.airy.value.y = 1; if (air.thick) { all.airy.value.z *= 3 - 2 * air.ours; all.airy.value.w *= air.ours; } } // (Haze without a gap in it, over the two of the Sun's.)
+  if (air) { const low = new Color(air.low), high = new Color(air.high); all.dustLow.value.lerpColors(low.multiplyScalar(1.12), all.dustLow.value, air.ours); all.dustHigh.value.lerpColors(high.multiplyScalar(1.05), all.dustHigh.value, air.ours); all.airy.value.x *= air.ours; if (!air.ours) all.airy.value.y = 1; if (air.thick) { all.airy.value.z *= 3 - 2 * air.ours; all.airy.value.w *= air.ours; } if (air.haze) { all.airy.value.z *= air.haze; all.airy.value.w = air.cover; all.cloudLit.value.set(air.lit).multiplyScalar(1.5); all.cloudDim.value.set(air.dim).multiplyScalar(1.5); } } // (Haze without a gap in it, over the two of the Sun's.)
   if (bare) { all.airy.value.y = 1 - 0.985 * (1 - all.airy.value.x); all.airy.value.z *= all.airy.value.x; }
   const space = Math.min(1, Math.max(0, (1 - all.airy.value.y) / 0.985)); // (As much of it as the air leaves.)
-  all.sunTint.value.setRGB(...suns[0].tint).multiply(new Color(1, 0.96, 0.92)); if (air?.thick && air.ours < 1) { const haze = new Color(air.low), most = Math.max(haze.r, haze.g, haze.b); all.sunTint.value.multiply(haze.multiplyScalar(0.62 / most).lerp(new Color(1, 1, 1), 0.12 + 0.88 * air.ours)); } /* (What comes through such haze has its colour, and is dim.) */ Object.assign(all, painted.own, { skSpace: { value: space }, skThrough: { value: 0.30 + 0.70 * space }, /* (Through air the band of the galaxy is faint: as bright as in space it looks like a cloud with stars before it.) */ skVeil: { value: 0.22 + 0.78 * space }, skTurn: { value: new Matrix3() } }); const second = suns[1] ? { tint: suns[1].tint, power: suns[1].power, dir: new Vector3() } : null;
+  all.sunTint.value.setRGB(...suns[0].tint).multiply(new Color(1, 0.96, 0.92)); if (air?.thick && air.ours < 1 && !air.haze) { const haze = new Color(air.low), most = Math.max(haze.r, haze.g, haze.b); all.sunTint.value.multiply(haze.multiplyScalar(0.62 / most).lerp(new Color(1, 1, 1), 0.12 + 0.88 * air.ours)); } /* (What comes through such haze has its colour, and is dim.) */ Object.assign(all, painted.own, { skSpace: { value: space }, skShows: { value: air?.through || 0.3 }, skThrough: { value: 1 }, /* (Through air the band of the galaxy is faint: as bright as in space it looks like a cloud with stars before it.) */ skVeil: { value: 0.22 + 0.78 * space }, skTurn: { value: new Matrix3() } }); all.skThrough.value = throughOf(all); const second = suns[1] ? { tint: suns[1].tint, power: suns[1].power, dir: new Vector3() } : null;
   return { space, beyond: painted.code(), sun: false, second, place() { const other = painted.place(all.toSun.value); if (other) second.dir.copy(other); } };
 };
 /**
