@@ -43,7 +43,7 @@ def fit(hC,hR,dC,dR,S):
     r=base+move; r=r+outwards((lh-r)*own,own,(2,4,8,16,32),45); d=dist(~own); LR=np.where(own,lh,r)
     for reach,by in((6,2.5),(16,7)): k=np.exp(-(d/reach)**2)*~own; LR=LR*(1-k)+g(LR,by)*k
     turns=[(g((xx>t[0])&(xx<t[1])&(yy>t[2])&(yy<t[3]),S.get('soft',50)),int(round((t[4] if len(t)>4 else 0)*PX))) for t in S.get('turned',[])]
-    def turned(F,o,m,up_): M=np.roll(mirror(F),-up_,0); return M+outwards((o-M)*up(m,o),m,(4,8,16,32,64),110)
+    def turned(F,o,m,up_): M=np.roll(mirror(F),-up_,0); return M+outwards((o-M)*up(m,o),m,(4,8,16,32,64)+((128,) if S.get('reach',110)>200 else ()),S.get('reach',110))
     for t,u in turns: k=t*~own; LR=LR*(1-k)+turned(LR,lh,wide(t>.02,3)&own,u)*k
     d=np.where(own,dist(own),dist(~own)); k=np.exp(-(d/15)**2)*(1-g(wide((abs(abs(xx)-.53)<.31)&(yy>.24)&(yy<.63),3),6)); before=LR; LR=LR*(1-k)+g(LR,9)*k; ease=np.where(own,LR-before,0)   # (no edge to be seen along the cut; the eyes and brows stay as they are)
     # colour
