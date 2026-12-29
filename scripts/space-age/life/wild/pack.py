@@ -26,6 +26,7 @@ GLOW = {
     "tplum": lambda m: near(m["h"], 275, 35) * S(0.4, 0.75, m["v"]) * S(0.35, 0.42, m["y"]),
     "tcrown": lambda m: near(m["h"], 200, 28) * S(0.4, 0.8, m["v"]) * S(0.35, 0.42, m["y"]),
     "tbud": lambda m: near(m["h"], 12, 20) * S(0.4, 0.8, m["v"]) * S(0.38, 0.45, m["y"]),
+    "lava": lambda m: near(m["h"], 30, 40) * S(0.4, 0.8, m["v"]) * S(0.5, 0.75, m["s"]),
     "drifter": lambda m: near(m["h"], 130, 50) * S(0.35, 0.7, m["v"]),
 }
 def octs(n): n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9); return np.round(n * 127).astype(np.int8)

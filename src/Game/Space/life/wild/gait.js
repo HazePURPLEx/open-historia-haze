@@ -12,6 +12,9 @@ export const GAITS = Object.freeze({
   croc: { beat: { L2: 0, L1: 0.25, R2: 0.5, R1: 0.75 }, stands: 0.7, step: 0.12, lift: 0.035, bob: 0.004 },
   boar: { beat: { L2: 0, L1: 0.22, R2: 0.5, R1: 0.72 }, stands: 0.66, step: 0.12, lift: 0.035, bob: 0.006 },
   giant: { beat: { L1: 0, R1: 0.5 }, stands: 0.62, step: 0.09, lift: 0.03, bob: 0.01 },
+  // (Heavy ones: three feet always on the ground, or four of six.)
+  titan: { beat: { L2: 0, L1: 0.25, R2: 0.5, R1: 0.75 }, stands: 0.72, step: 0.36, lift: 0.09, bob: 0.012 },
+  lava: { beat: { L1: 0, R2: 0.03, L3: 0.06, R1: 0.5, L2: 0.53, R3: 0.56 }, stands: 0.62, step: 0.28, lift: 0.1, bob: 0.01 },
   fly: { beat: {}, stands: 0.6, step: 1, lift: 0, bob: 0 },
 });
 // Two bones that reach to a point: where the joint between them goes, on the side `to` which it stood.
@@ -30,6 +33,10 @@ export const createGait = (kind, rows) => {
     beetle(m, s, how) { turn("thorax", Y, 0.05 * Math.sin(s) * m + (how.looks || 0) * 0.15); turn("head", Y, 0.07 * wave(0.6) + (how.looks || 0) * 0.25, X, 0.05 * wave(0.9, 1)); const snaps = Math.max(0, wave(0.5, 2)) ** 6 * 0.28; turn("jawL", Y, snaps); turn("jawR", Y, -snaps); turn("feelL", Y, 0.22 * wave(1.7), X, 0.16 * wave(2.3, 1)); turn("feelR", Y, -0.22 * wave(1.5, 2), X, 0.16 * wave(2.1)); },
     croc(m, s, how) { const bend = 0.10 * Math.sin(s) * m; root.quaternion.multiply(q.setFromAxisAngle(Y, -bend * 0.5)); turn("head", Y, bend + (how.looks || 0) * 0.35 + 0.05 * wave(0.4), X, 0.04 * wave(0.7)); turn("jaw", X, -0.42 + 0.42 * Math.max(0, wave(0.33, 1)) ** 3); ["tail1", "tail2", "tail3"].forEach((name, n) => turn(name, Y, (0.13 * m + 0.05) * Math.sin(s * (m > 0.1 ? 1 : 0) + time * 0.6 * (1 - m) - n * 0.8) * (1 + n * 0.4))); },
     boar(m, s, how) { turn("head", X, 0.05 * Math.sin(s * 2) * m + 0.09 * wave(0.5) * (1 - m) + 0.10 * (1 - m), Y, (how.looks || 0) * 0.4 + 0.06 * wave(0.37, 2)); turn("tail1", Y, 0.4 * wave(2.6)); turn("tail2", Y, 0.5 * wave(2.6, -0.9)); },
+    // (A grazer: standing, it puts its head down into the grass and pulls, and now and then looks up.)
+    titan(m, s, how) { const eats = (1 - m) * Math.min(1, Math.max(0, 0.5 + 1.4 * wave(0.28))), sway = Math.sin(s) * m; root.quaternion.multiply(q.setFromAxisAngle(Z, 0.022 * sway)); turn("thorax", Y, 0.03 * sway + (how.looks || 0) * 0.12 * (1 - eats), X, 0.07 * eats); turn("head", X, 0.04 * Math.sin(s * 2 + 0.6) * m + 0.36 * eats + 0.03 * eats * wave(3.4) + 0.03 * wave(0.7), Y, (how.looks || 0) * 0.4 * (1 - eats) + 0.10 * wave(0.45) * (1 - m) + 0.05 * eats * wave(1.7)); turn("tail1", Y, 0.3 * wave(1.9), X, 0.1 * wave(1.3)); },
+    // (It scrapes the rock with its horn when it stands.)
+    lava(m, s, how) { const eats = (1 - m) * Math.min(1, Math.max(0, 0.4 + 1.5 * wave(0.25))); root.quaternion.multiply(q.setFromAxisAngle(Z, 0.02 * Math.sin(s) * m)); turn("thorax", Y, 0.04 * Math.sin(s) * m + (how.looks || 0) * 0.12, X, 0.05 * eats); turn("head", X, 0.24 * eats + 0.10 * eats * wave(1.5) + 0.03 * wave(0.8), Y, (how.looks || 0) * 0.35 * (1 - eats) + 0.08 * wave(0.5)); },
     spider(m, s) { root.quaternion.multiply(q.setFromAxisAngle(Z, 0.03 * Math.sin(s) * m)).multiply(q.setFromAxisAngle(X, 0.02 * wave(0.8))); },
     giant(m, s, how) {
       // (Standing, it bends down and feels through the grass with one hand, then rises and looks about.)

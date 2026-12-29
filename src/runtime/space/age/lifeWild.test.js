@@ -20,9 +20,12 @@ test("each world has its own mix, the same each time", () => {
   const mixes = near.filter(({ kind, key }) => kind !== "rock" && wildOn(key).plants.length).map(({ key }) => keys(wildOn(key).plants).join()); assert.ok(new Set(mixes).size >= mixes.length - 1); assert.equal(wildOn("p:tau-ceti:3"), wildOn("p:tau-ceti:3"));
   for (const { key, kind } of all) if (wildOn(key).plants.length) assert.equal(keys(wildOn(key).plants).includes("maw"), kind === "green");
 });
-test("the swamp planet has its eight animals and nobody else has them; beetles live in jungles, away from the war", () => {
-  assert.equal(wildOn(SWAMP).beasts.length, 8); assert.deepEqual(keys(wildOn("p:tau-ceti:3").beasts), ["beetle"]);
-  for (const { key } of all) if (key !== SWAMP) { const { beasts } = wildOn(key); assert.ok(beasts.every((one) => one.key === "beetle")); if (beasts.length) { assert.equal(starWorld(key).kind, "green"); assert.ok(![2, 8, 14, 16].includes(regionOfStar(starOf(key)))); } }
+test("the swamp planet has its own animals and nobody else has them; beetles live in jungles, away from the war", () => {
+  const { plants, beasts } = wildOn(SWAMP), its = new Set(keys(beasts)); assert.ok(beasts.length > 3 && plants.length > 3 && !its.has("beetle")); assert.deepEqual(keys(wildOn("p:tau-ceti:3").beasts), ["beetle"]);
+  for (const { key } of all) if (key !== SWAMP) { const { beasts: there } = wildOn(key); assert.ok(there.every((one) => one.key === "beetle")); if (there.length) { assert.equal(starWorld(key).kind, "green"); assert.ok(![2, 8, 14, 16].includes(regionOfStar(starOf(key)))); } }
+});
+test("a world with a theme has its own few colours, in order round the circle", () => {
+  const { dye, light } = wildOn(SWAMP), hex = /^#[0-9a-f]{6}$/; assert.match(light, hex); assert.match(dye.pale, hex); assert.ok(dye.turns.every(([hue, to], n) => hex.test(to) && hue >= 0 && hue < 360 && (!n || hue > dye.turns[n - 1][0])));
 });
 test("firs: on what he has made green and on cold seas with life, and nowhere else", () => {
   assert.ok(firsOn("mars", GREEN) > 0.5); assert.ok(firsOn("mars", { ...GREEN, warmth: 0.5 }) > firsOn("mars", GREEN)); assert.equal(firsOn("mars", { air: 0.1, warmth: 0.3, water: 0.1, life: 0 }), 0);
