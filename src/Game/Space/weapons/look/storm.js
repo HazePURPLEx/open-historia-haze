@@ -14,6 +14,6 @@ export const createStorm = ({ metres = 0 } = {}) => {
   const work = ended(all, own, [body, arcs, shines]), { set, dispose } = work; let strokes = null, deep = 0; shadow.watch(work.back, [body]);
   // (Made anew only where the clouds are further off or nearer than they were.)
   const strikesTo = (reach) => { if (Math.abs(reach - deep) < 0.02) return; deep = reach; if (strokes) { work.back.remove(strokes); strokes.geometry.dispose(); strokes.material.dispose(); strokes = null; } if (!reach) return; const its = sameDice(47), order = arcs.renderOrder; strokes = threads(all, [...TIPS, HEART].flatMap((tip, n) => { const a = its() * TURN, far = n < ARMS ? 0.25 + 0.7 * its() : 0.1; return bolt(its, tip, [Math.cos(a) * far, -reach, Math.sin(a) * far], { wide: n < ARMS ? 0.045 : 0.08, much: 1.1, when: n, rough: 0.14 }); }), { strikes: ARMS + 1, on: charge }); strokes.renderOrder = order; work.back.add(strokes); };
-  work.set = ({ charge: how = 1, reach = 0, ...more }) => { charge.value = (more.built ?? 1) < 1 ? 0 : how; strikesTo(reach); arcs.visible = shines.visible = charge.value > 0.003; if (strokes) strokes.visible = arcs.visible; set(more); };
+  work.set = ({ charge: how = 1, reach = 0, ...more }) => { charge.value = (more.built ?? 1) < 1 ? 0 : 0.12 + 0.88 * how; strikesTo(reach); arcs.visible = shines.visible = charge.value > 0.003; if (strokes) strokes.visible = arcs.visible; set(more); };
   work.dispose = () => { shadow.dispose(); dispose(); }; return work;
 };

@@ -16,4 +16,5 @@ export const SHIP_METRES = Object.freeze({
   // The superweapons: far longer than anything else that flies.
   // (A Long Winter is as wide as the world it darkens, a Mirror Shore goes round its star, and an Errant Moon is a moon.)
   sunderer: 7000, rookery: 5000, legion: 3400, comets: 3000, stone: 2800, flare: 3800, dark: 3200, thief: 3600, seed: 2400,
+  storm: 6000, knell: 7600, maw: 7000, scythe: 7400, grasp: 6800, hush: 5600,
 });

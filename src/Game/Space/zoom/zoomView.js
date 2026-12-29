@@ -177,7 +177,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   // The superweapons at this star that aren't worlds, and the world that comes apart, for sky.js. Their names are written by shipsOn.js (`armed`).
   // (`LEAST`: half how long one is drawn at rest, in points of the picture. The Flare Hook lies close to the fire.)
   // (Beside each other on the side of the star nearest to him, where neither his card nor the rail lies over them.)
-  const RESTS = { out: 0.8, near: 0.45, turn: 4.72 }, LEAST = { sunderer: 25, rookery: 30, legion: 27, comets: 24, stone: 23, flare: 26, dark: 20, thief: 21, seed: 19 };
+  const RESTS = { out: 0.8, near: 0.45, turn: 4.72 }, LEAST = { sunderer: 25, rookery: 30, legion: 27, comets: 24, stone: 23, flare: 26, dark: 20, thief: 21, seed: 19, storm: 26, knell: 28, maw: 29, scythe: 28, grasp: 27, hush: 25 };
   // Where one stands by a world: beside it from far off, and from near by as far off as it is when it is at work there.
   const seatBy = (v, places, kind, by, n) => {
     const at = worlds.findIndex((it) => it.place === by && it.of?.place !== by); if (at < 0) return null; const { x, y } = places[at], p = seenAt(v, W, H, x, y), r = (worlds[at].was || worlds[at]).size / v.far * p.k, [dx, dy] = wayAt(n), away = Math.max(46, 2.1 * r) * v.far / p.k;
