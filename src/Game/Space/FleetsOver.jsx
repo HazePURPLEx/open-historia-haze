@@ -9,10 +9,12 @@ import { designOf } from "../../runtime/space/age/design.js";
 import { drawFleet, inkOf } from "./ships/drawFleet.js";
 import { seatOn } from "./ships/formation.js";
 import { fleetsAbove } from "./ships/overLand.js";
+import { viewAt } from "../PoliticalMap/onBall.js";
 
 const STEP_MS = 90, UP = 50, WAY = 14, FAR = 30, NOBODY = [];
 // Where one is on the screen and how long a Cruiser is there: one small ship for all of them over a small country or the whole world, and never so big that they hide the land.
-export const placeAbove = (one, see) => {
+export const placeAbove = (one, whole) => {
+  const see = viewAt(whole, ...one.spot);
   const w = (one.box[2] - one.box[0]) * see.k, h = (one.box[3] - one.box[1]) * see.k, long = Math.max(FAR, Math.min(72, w * 0.11, h * 0.15));
   return { long, x: see.width / 2 + (one.spot[0] - see.x) * see.k + (one.nth % 2 ? -1 : 1) * Math.ceil(one.nth / 2) * long * 1.4, y: see.height / 2 + (one.spot[1] - see.y) * see.k - long * 0.75 - 14 - one.nth * long * 0.9 };
 };

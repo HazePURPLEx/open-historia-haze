@@ -27,14 +27,10 @@ A drowned wood under violet mist. Teal and violet; only what is alive shines, in
 
 | World | Theme |
 | --- | --- |
-| The ice moon | Blue-white ice with cracks one can go down into, breathing holes, black rock with frost moss, northern lights; `ICE-WORLD.md` of the finds |
-| A lava world | Black crust with a net of glowing cracks, a river of lava to the horizon, falling ash |
-| Venus | A golden furnace: burnt gold, pale gold cloud |
-| A sea world | Bare red-brown islands in bright shallows, great white storms |
-| A moon under the violet storm giant | Silver dust under midnight haze, the giant filling half the sky |
-| A glass world | Smooth clear ground with light moving deep below |
-| Tau Ceti III, Eta Cassiopeiae IV | Living worlds that still have an Earth meadow; each needs a theme of its own |
+| Tau Ceti III, Eta Cassiopeiae IV | Living worlds that still have an Earth meadow; each needs a theme of its own (below) |
 | One machine world | Grey, exact and silent on purpose |
+
+(Built by others since: Golden Venus, the red land with blue seas, the Silver Moon, the storm giants. The glass world is begun by the exotic planets' work.)
 
 To add one: a row in `worldThemes.js`, then look at it with `scripts/space-age/land-test/stand.mjs` (landed) and in "Walk here".
 
@@ -44,7 +40,7 @@ From the check of 29 December: the hard cut in the moon's rings where the shadow
 
 ## The second world: molten (Alpha Centauri I)
 
-The owner's own "Molten Core" and "Molten Heart", made one world. Their yes to the look: 29 December 2026.
+The owner's own "Molten Core" and "Molten Heart", made one world.
 
 - `src/runtime/space/age/moltenWorld.js`: which world. Its row is in `worldThemes.js`; `bog.lava` says that lava lies in its hollows.
 - `src/Game/Space/world/moltenMaps.js`: its rivers from space are those of `public/space/worlds/molten.webp` (Molten Core, laid flat with `scripts/space-age/giants/from-ball.py`). They go into its colours, its glow and its heights, so every picture of the world has them: the map, the small balls, the flight, the ground.
@@ -54,4 +50,40 @@ The owner's own "Molten Core" and "Molten Heart", made one world. Their yes to t
 
 Lava counts as water for whoever is on foot: one can step in half a metre deep, no further, and nothing happens to one. A ship can't land in it.
 
+## The third world: a frozen sea (Proxima Centauri III)
+
+The home of the owner's ice animals. The place is our pick: the nearest frozen world round another star.
+
+- `src/runtime/space/age/frozenWorld.js`: which world. Its row is in `worldThemes.js`; `bog.ice` says that the sea in its hollows is frozen, and can be walked on.
+- `open/plates.js`: how the ice breaks, into plates with corners in three sizes. `broken` is the ground's; `SEAMS` is the same sum for the picture, from 200 m off on, so the cracks are the same from the air as on foot. Two plates have drifted apart (an open crack, with clear ice at its bottom) or press together (a wall of broken blocks). Change one and change the other.
+- `walk/ice.js`: snow, clear ice, the light in it by night.
+- `public/space/worlds/frozen.webp`: its map from space, drawn by `scripts/space-age/ground/frozen-map.py`, put on by `world/moltenMaps.js`. Its cracks shine blue by night; its heights are a third of what they were.
+- `lifeWild.js`: the blades of ice are the Glassroot, dyed blue and sunk into the snow (`sunk`).
+- `sky.stars` of a theme gives its night sky its colours; the swamp has it too.
+- `open/tiles.js` `rough`: on worlds of plates the ground depends on how far apart its points lie, so each piece asks for the coarser one's height as well and they meet at their edges. The molten world has this from here on.
+
 Found on the way, and not touched: on other made worlds without much air a base takes its height from the world's map alone, without the great craters the ground has. In a deep crater it can stand on a tower of rock kilometres high (`levelAt` in `land/scene.js`).
+
+## Handed over: the next three worlds, and the woods
+
+Whoever goes on with these: everything here is at the newest commit of this branch, and nothing below has been begun.
+
+What a world is meant to be: one idea, one climate, few colours, one kind of light, and plants, animals, water, sky and stone that all belong to it. Exotic, never a mix of things that happen to be at hand. The measure is that landing there takes one's breath away.
+
+1. **Tau Ceti III.** Alive, and still an Earth lawn under an Earth sky. Its theme is open. It must be as far from the swamp (teal and violet, dark, wet) as from ours.
+2. **Eta Cassiopeiae IV.** The same, but the game already says what it is: "Living light" (`exotic.js`). So its idea is a world whose life shines: calm by day, lit by itself at night.
+3. **One machine world.** Grey, exact, silent; dull on purpose, for contrast. Which world is open. The greys have no home planet, so it needn't be theirs.
+4. **Woods in groups on green worlds.** Seen from above at full life, trees cover the land evenly. `ground/land.js` `treeNow` gives every spot a tree then, whatever its `wood` says. Woods with open ground between them would look real. Walking uses the same spots, so look at both.
+
+The order that worked: the theme's row in `worldThemes.js`; its map from space (`moltenMaps.js` `finished`); the ground; the sky by day, at sunset and by night; the plants dyed into its colours (`lifeWild.js`); then from space, 20, 8 and 2 km, landed, on foot, in a city there. The notice last.
+
+Traps:
+
+- `open/scene.js` changes lines of `walk/groundLook.js` by their exact words. A changed line breaks landing on every world; `open/scene.test.js` catches it.
+- `themeOf(place, bars)` can be null later in a game (a world that has cooled); `themeOf(place)` never changes.
+- What is drawn point by point from the air (`open/lines.js`) and what stands on the ground must be the same sum, or cracks and rivers jump as one comes down.
+- A landing needs level, dry ground.
+- A new uniform in `SKY` (`walk/air.js`) is read by everything that has air. Declare it once, there.
+- Night light: the ground, the stones and the clouds each have their own colour by night and at sunset (`sky.dusk`, `soot`, `stars`). What isn't set comes out brown or lilac.
+- The map's ground (`ground/scene.js`) holds back strong colours of worlds without a theme (`calm`), so that they look as they do on foot. A world with a theme is shown just as its row says, and its trees take `leaf`, `olive` and `moss` of its soil.
+- Look at a world landed with `scripts/space-age/land-test/stand.mjs`; `shoot.mjs` puts the ship at a made-up height.

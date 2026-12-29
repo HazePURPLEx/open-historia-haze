@@ -102,7 +102,7 @@ export const withHimAboard = (world, date) => (ageOf(world).him?.at === "flagshi
 
 // --- The way ------------------------------------------------------------------------------------------------------------------------------------------
 // (One he flies himself does as well: pilot.js.)
-const hasShip = (world, date) => (Boolean(ageOf(world).pilot) && shipWithHim(world, date)) || fleetsOf(world).some((one) => howMany(one.ships) > 0);
+export const hasShip = (world, date) => (Boolean(ageOf(world).pilot) && shipWithHim(world, date)) || fleetsOf(world).some((one) => howMany(one.ships) > 0);
 // How he would get to a place from where he is, on a ship of his own, for nothing: { leaves, arrives, engine } or { problem }.
 export const wayFor = (world, key, date) => {
   const now = himOn(world, date), to = worldOf(world, key, date);

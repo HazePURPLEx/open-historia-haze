@@ -53,12 +53,79 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // Mines, building sites, the first camp, gun towers, patrol robots, paving by world (docs/integration/space-age/next/human-look.md).
+  // The Earth as a ball, and his ship landing on it (Game/Globe/, Game/Space/open/relief.js, docs/integration/earth-globe/).
   {
-    id: "2027-01-where-people-work",
+    id: "2027-01-earth-globe",
     kind: "minor",
     date: "2026-12-29",
     banners: [{
+      title: "The Earth as a globe",
+      items: [
+        "Press Globe at the bottom right, beside Political and Atlas. There is the whole Earth, turning under your pointer, with real satellite pictures for its ground.",
+        "Zoom from far out in space down to a single country. The nearer you come, the finer the ground gets: mountains, rivers, deserts and forests.",
+        "Every country is on it with its borders and its name, and so are the wars: the zones being fought over, and the armies as they move.",
+        "Click a country or a province for the same card as on the Political map. The colours at the top, such as People or Economy, work here too.",
+        "Zoom out past the whole Earth and you are in space. Come back down and you land on the globe again.",
+        "Political, Atlas and The Net are still there, just as they were.",
+      ],
+    }, {
+      title: "Land on the real Earth",
+      items: [
+        "In your own ship you can now fly down to the Earth and land anywhere on solid ground. The mountains, valleys, coasts and canyons are the real ones, in their real places.",
+        "Get out and walk: snow on the high peaks, firs where it is cool, woods and grass where it is mild, bare rock where it is steep. It is day or night there as it really would be.",
+        "Deserts have seas of sand with dunes, woods have edges and clearings, and the sea breaks white along its shores.",
+        "Your ship stays where you left it. The shapes of the land come over the internet as you fly; without it you land on simpler ground.",
+      ],
+    }],
+  },
+  // The Earth as one large page (Game/Space/earth/EarthPanel.jsx), and the buttons and pages of the clear view (menu/Menu.jsx Along, window/place.js).
+  {
+    id: "2027-01-earth-page",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The Earth on one large page",
+      items: [
+        "Press the Earth in space and all you have there opens on one large page: your ship, satellites, stations, launch site and port, each with its picture.",
+        "Being built now shows every station and ship on its way, how far it is and the day it is ready.",
+        "Build something new has a picture and a price for all you can put up round the Earth. Each part has a page of its own down the side.",
+        "What your satellites do for you is counted for them alone. Before, Watching also took credit for what your research did for your soldiers.",
+        "Close the small card beside a planet and a press on that planet brings it back.",
+      ],
+    }, {
+      title: "Know what comes next in space",
+      items: [
+        "The solar system's small card says what you need next. Press it and you are where it is done.",
+        "Earth stands at the top left wherever you are in space: one press and you are home.",
+        "A world you can't go to yet lists what it takes, with the time or the price of each step, and one button does the next.",
+      ],
+    }, {
+      title: "Closer to hand",
+      items: [
+        "Phone, People and Actions stand beside Menu again. The maps and the Advisor stand at the bottom right.",
+        "You, People, Business, Power, Science and Actions open large again, with their pages down the side.",
+        "Take a page by the bar with its name and put it where you like. It opens there next time.",
+        "The small cards on the maps stay as they are.",
+      ],
+    }],
+  },
+  // One theme for each world: the third (docs/integration/space-age/next/world-themes.md); where people work (walk/, ground/buildings.js); the night quarter (walk/towers.js); starlight (land/scene.js).
+  {
+    id: "2027-01-frozen-sea",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A frozen sea",
+      items: [
+        "Proxima Centauri III, the nearest frozen world round another star, is a sea under great plates of ice, with blue cracks between them that you see from space.",
+        "Land there and walk through canyons of blue ice, between walls pushed up where two plates meet.",
+        "Blades of clear blue ice stand on the plates, some of them as tall as a house.",
+        "By night light shines up through the ice of the cracks.",
+        "Rimehorns graze there, great beasts with a ridge of ice on their backs. A pack of hoarwolves goes round each herd, and when it closes in the herd stands together, horns outward.",
+        "Now and then a rift spider sits beside a crack, waiting. None of them wants anything from you, and all three stand in the book of life.",
+        "On the map, bare ground now looks as it does when you stand on it: Mars is red brown and no longer glowing orange, and the woods of the swamp planet Delta Pavonis III are teal and violet.",
+      ],
+    }, {
       title: "Mines, building sites and your first camp",
       items: [
         "The mine has rock cut in layers, heaps of what was dug up, a frame with its wheels over the shaft, conveyor bands and loaded lorries.",
@@ -68,7 +135,56 @@ const NEW_UPDATES = [
         "Gun towers stand at landing fields and garrisons, and white patrol robots on tracks go round the streets.",
         "Trees are fuller, and shadows have soft edges.",
       ],
-      button: "Have a look round",
+    }, {
+      title: "The night quarter in your city's colours",
+      items: [
+        "The night quarter of your great cities is dark grey metal and dark glass now, with blue lines of light.",
+        "The great pictures on its towers glow in cool blue, and a few in orange.",
+        "From high up you see it in the same colours, on the same pale paving as the streets around it.",
+      ],
+    }, {
+      title: "Nights you can see in",
+      items: [
+        "Land by night on a world with air and the stars give a little light, so you see where you set down.",
+        "A land you press on the night side of a world no longer turns into a flat grey patch.",
+      ],
+    }],
+  },
+  // The Rookery, the Long Winter, the Mirror Shore and the Errant Moon with new bodies (docs/integration/space-weapons/README.md).
+  {
+    id: "2027-01-superweapons-anew",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Superweapons, built anew",
+      items: [
+        "The Rookery is a new ship: two armoured hulls five kilometres long, and between them one lit hangar with sixty-eight bays.",
+        "Fly up to its side and look in: small craft stand on the floors and hang from the ceilings, and flocks of them come and go.",
+        "The Long Winter now opens like a shutter: sixteen black sails turn out of an armoured hub, and the star burns through the gaps between them.",
+        "The Mirror Shore is a dark armoured shell round a whole star, bright as fire inside, with towers and guns along its coasts.",
+        "The Errant Moon has new gun towers with four barrels each, and white and blue lights like your other ships.",
+      ],
+    }],
+  },
+  // Ships as small as they should look (fly/behind.js, zoom/shipsOn.js); three more peoples by themselves (age/powerRows.js).
+  {
+    id: "2027-01-true-sizes",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Small ship, huge Sun",
+      items: [
+        "Your ship is small beside a world now, and a speck before the Sun. Beside a station and on your way down to the ground you see it from as near as before.",
+        "On the map of space your fleets are small darts in their own colour, each with its name, and no longer as large as a country. The Sun is clearly the largest there, and Jupiter clearly larger than the Earth.",
+        "A rock you aim at tells you how far it is in metres.",
+      ],
+      button: "To the stars",
+    }, {
+      title: "Three more peoples live their own lives",
+      items: [
+        "The Velune and the Naiun farm, mine and trade with the others, sign treaties and go to war now, whether or not you do anything about it.",
+        "The Ouranth have land and stores of their own at the rim. They stay out of everybody's wars.",
+      ],
     }],
   },
   // The pirates' hideout inside their asteroid, and what guards it (docs/integration/space-age/next/hideout.md, turrets.md).
@@ -419,6 +535,20 @@ const NEW_UPDATES = [
         "The gas round a black hole glows in two colours that wind into each other as it streams round and falls in, and slowly take turns.",
         "Every black hole has its own two: fire and blue for the great one in the middle of the galaxy, sea green, gold or crimson for others.",
         "Now and then a flare lights up in the gas, is drawn out into a long curl and cools.",
+      ],
+    }],
+  },
+  // docs/integration/humanoids/PROGRESS.md: every new head of the humanoids' batch gets its line here until this one has reached players.
+  {
+    id: "2026-12-new-faces",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "New faces in the Editor",
+      items: [
+        "Maren, 28, with grey eyes, freckles and strong brows, is a new face for women. Choose her under Face when you make somebody.",
+        "Her eyes, nose, mouth and jaw can be mixed with those of the other women, and theirs with hers.",
+        "New people you meet can have her face too.",
       ],
     }],
   },
