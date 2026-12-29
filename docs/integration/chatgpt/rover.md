@@ -49,3 +49,11 @@ Checkpoint 4 is df175e4. A wooded Nova Prime site showed that the landing camera
 Tests passed — 39 with `node --test src/Game/Space/rover/*.test.js src/Game/Space/land/*.test.js src/Game/Space/seat/seat.test.js src/runtime/space/age/onFoot.test.js`. This includes a new check that moving the local coordinate origin keeps the wheels and boarding point together. All 24 update notice, style and catalogue checks also passed.
 
 In progress — repeat Nova Prime at longitude −28.82, latitude −38.8 with the Kestrel, then attach the best pictures and a short recording. Compare the failed server groups with the unchanged base checkout. The full test run is still in progress.
+
+## 6. Show the drive on three worlds
+
+Checkpoint 5 is 9150f30. The screenshots in src/Game/Space/rover/proof are from that revision. Nova Prime and the Moon passed the full landing, boarding, turning, M, Tab, braking and exit check. Mars reached the turn again. The silent film shows the earlier Mars drive from 2eb9242, cropped to the scene, 44 frames at 10 fps. drive.webp previews mars.mp4. These files are for the review and have no game imports.
+
+How to repeat — in Chromium use a Kestrel, land on clear ground and follow section 2. For these captures a temporary test page mounted the real landing scene, walker, key handlers and overlays, starting low over a suitable site. The full campaign and Windows app still need a human run.
+
+Open — finish npm test and the build. The unchanged base also failed the server checks in this environment. All 43 Advisor route tests passed in isolation after a timed check failed in both checkouts. Record the totals and update PR #3. No gameplay work left pending the results.
