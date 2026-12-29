@@ -8,7 +8,7 @@ from raptor import sized
 from kestrel import DARK, lamp, shell, skin
 from build import at, twice, flat, block, loft, glow, works, slab, patch, part_of, pipe, hoop, turned
 M = b.METRES; ASIDE = 12.8
-b.MATS["night"] = ((.29, .30, .33), .34, .25, 0, .10); b.MATS["night2"] = ((.36, .375, .405), .38, .2, 0, .08); b.ROLES.update(night=1, night2=1); NIGHT = ("night",) * 5 + ("night2",)
+b.MATS["night"] = ((.35, .365, .40), .34, .25, 0, .10); b.MATS["night2"] = ((.43, .445, .48), .38, .2, 0, .08); b.ROLES.update(night=1, night2=1); NIGHT = ("night",) * 5 + ("night2",)
 half = lambda t: (.012 + .3 * ((t / .84) ** .9 if t < .84 else 1 - (t - .84) / .16 * .45)) * M
 thick = lambda t: (.012 + .1 * np.sin(min(1, t * 1.25) * 1.57) * (1 - (t - .86) / .14 * .6 if t > .86 else 1)) * M
 
@@ -44,6 +44,9 @@ def blade(long, ts, wide=1.0, tall=1.0, lift=lambda t: 0.0, big=True):
         # Along its inner side two lines of light, which one sees only when it stands open.
         for t0, t1 in ((.42, .56), (.60, .74), (.78, .90)):
             q = lambda t, d: (s * (half(t) * wide * .60 + d), Y(t), lift(t) - .3 * thick(t) - .075); P = [q(t0, -.045), q(t0, .045), q(t1, .045), q(t1, -.045)]; glow(flat(*(P if s > 0 else P[::-1])), .8, .02)
+        # And outside, beside the works on its back, a thin one from plate to plate, so that it stands out from a dark sky.
+        for t0, t1 in zip(ts[2:6], ts[3:7]):
+            q = lambda t, d: (s * (half(t) * wide * .46 * .56 + d), Y(t), lift(t) + thick(t) + .052); P = [q(t0 + .012, .035), q(t0 + .012, -.035), q(t1 - .012, -.035), q(t1 - .012, .035)]; glow(flat(*(P if s > 0 else P[::-1])), .8, .01)
         for t in (.30, .505, .76): block(s * half(t) * .72, Y(t), thick(t) * .55 + .05, .34, .62, .05, "dark", .015)
     y = Y(.935); block(0, y, thick(.93) + .03, 1.2, .52, .16, "pale", .04); lamp(flat((.40, y + .10, thick(.93) + .115), (-.40, y + .10, thick(.93) + .115), (-.40, y - .10, thick(.93) + .115), (.40, y - .10, thick(.93) + .115)), 1, .01)
     # Its foot: a hinge between two cheeks, and the two pistons that turn it.
