@@ -12,7 +12,7 @@ export const bedsOf = (at) => { const out = []; for (let n = 0; n < 11; n += 1) 
 /** `town`: the group they are hung in; `all`: the light they stand in (scene.js). */
 export const createCrops = (town, city, all) => {
   const farms = city.plots.filter(({ what }) => what === "farm").map(({ at }) => ({ at, ...plotMiddle(at) })); if (!farms.length) return { near() {}, dispose() {} };
-  const leaves = createTreeShapes(all), corn = createGrassShape(all, { blades: ["#a8863a", "#c2a04c", "#8d7a34", "#7f7a3a"], colours: { light: "#d8b765" } }), kinds = { green: [leaves.bush, leaves.leafy], ripe: [corn.shape, corn.material] }, made = new Map();
+  const leaves = createTreeShapes(all), corn = createGrassShape(all, { blades: ["#a8863a", "#c2a04c", "#8d7a34", "#7f7a3a"], colours: { light: "#d8b765" } }), kinds = { green: [leaves.sprig, leaves.leafy], ripe: [corn.shape, corn.material] }, made = new Map();
   const plant = ({ at, x, z }) => {
     const rows = { green: [], ripe: [] }; for (const bed of bedsOf(at)) for (let k = Math.ceil((x + bed.x - bed.half + 0.4) / ROW - 0.5); (k + 0.5) * ROW < x + bed.x + bed.half - 0.3; k += 1) for (let m = 0; m < 10; m += 1) { const own = (n) => hash(k * 31 + m, bed.n * 7 + bed.side + at, n), kind = bed.ripe ? "ripe" : "green"; if (own(1) < 0.04) continue; rows[kind].push([(k + 0.5) * ROW + (own(2) - 0.5) * 0.22, z + bed.z + (m - 4.5) * STEP + (own(3) - 0.5) * 0.2, own(4), own(5), hash(bed.n, bed.side + at, 6)]); }
     const put = new Matrix4(), turn = new Quaternion(), at_ = new Vector3(), big = new Vector3(), hue = new Color(); return Object.entries(rows).filter(([, list]) => list.length).map(([kind, list]) => {
