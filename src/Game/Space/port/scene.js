@@ -10,7 +10,8 @@ import { createBroad, createTreeShapes, many as manyOf } from "../walk/green.js"
 import { createVehicles } from "../walk/vehicles.js";
 import { freighterParts, makePort, TREES } from "./build.js";
 import { makeLaunch } from "./launch.js";
-import { PAD } from "./launchPlan.js";
+import { launchTrees } from "./launchGround.js";
+import { COURT, PAD } from "./launchPlan.js";
 import { createGlows, lampsOf, launchLamps } from "./lights.js";
 import { BUILT } from "./places.js";
 import { createPortPeople } from "./people.js";
@@ -22,8 +23,8 @@ import { createVapour } from "./vapour.js";
 const FILE = `${import.meta.env?.BASE_URL || "/"}space-age/ships.bin`, V = (v) => new Vector3(...v);
 const CARS = [["hatch", "#7d1418"], ["saloon", "#26364e"], ["tall", "#9da2a6"], ["hatch", "#dfe0dd"], ["saloon", "#121416"], ["tall", "#4a4d50"], ["van", "#c9ccce"], ["saloon", "#8b8f90"]], OF_ONE = 40, CLOSE = 12;
 /** The cars before the hall, and two white vans at the court: all of a kind and colour are one thing to draw. Gives { own, seen, spots }: `seen(x, z)`: he looks from there now; `spots` as stands.js takes them. */
-const parked = function* (fleet, group, shadows, many) {
-  const spots = new Map(CARS.map((one) => [one.join(), []])); for (const [row, way] of PARKED) for (let n = 0; n < 100; n += 1) if (hash(n, row + way, 91) < many) spots.get(CARS[Math.floor(hash(n, row * way, 92) * CARS.length)].join()).push([HALL.x - 148.5 + n * 3 + (hash(n, row, 93) - 0.5) * 0.3, HALL.z + row + way * 2.6, (way * Math.PI) / 2 + (hash(n, way, 94) > 0.8 ? Math.PI : 0) + (hash(n, row, 95) - 0.5) * 0.03]); spots.get("van,#c9ccce").unshift([HALL.x - 34, HALL.z + 95, 0], [HALL.x + 26, HALL.z + 95, 0]);
+const parked = function* (fleet, group, shadows, many, launch) {
+  const spots = new Map(CARS.map((one) => [one.join(), []])); const rows = launch ? COURT.rows : PARKED, [X, Z, bays, first] = launch ? [COURT.x, COURT.z, COURT.many, (COURT.many * 3) / 2 - 1.5] : [HALL.x, HALL.z, 100, 148.5]; for (const [row, way] of rows) for (let n = 0; n < bays; n += 1) if (hash(n, row + way, 91) < many) spots.get(CARS[Math.floor(hash(n, row * way, 92) * CARS.length)].join()).push([X - first + n * 3 + (hash(n, row, 93) - 0.5) * 0.3, Z + row + way * 2.6, (way * Math.PI) / 2 + (hash(n, way, 94) > 0.8 ? Math.PI : 0) + (hash(n, row, 95) - 0.5) * 0.03]); if (!launch) spots.get("van,#c9ccce").unshift([HALL.x - 34, HALL.z + 95, 0], [HALL.x + 26, HALL.z + 95, 0]);
   const own = [], sets = [], put = new Matrix4(), at = new Matrix4(), about = new Vector3(0, 1, 0); for (const [name, list] of spots) {
     yield; if (!list.length) continue; const [kind, colour] = name.split(","), made = fleet.make(kind, colour || undefined), its = list.slice(0, OF_ONE); made.updateMatrixWorld(true);
     for (const mesh of made.children) {
@@ -36,8 +37,8 @@ const parked = function* (fleet, group, shadows, many) {
   return { own, seen, spots: [...spots.values()].flatMap((list) => list.slice(0, OF_ONE).map(([x, z, turn]) => [x, z, turn, 2.35, 0.95])) };
 };
 /** The trees along its court (walk/green.js), whole ones. */
-const planted = (all, group, shadows) => {
-  const shapes = createTreeShapes(all), broad = createBroad(), rows = TREES.map(([x, z], id) => ({ x, z, y: 0.05, r: 2.5 + 1.1 * hash(id, 1, 96), tall: 0.95 + 0.2 * hash(id, 2, 96), id, hue: [0.86, 0.92, 0.8] })); Object.assign(shapes.leafy, { blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor });
+const planted = (all, group, shadows, trees) => {
+  const shapes = createTreeShapes(all), broad = createBroad(), rows = trees.map(([x, z], id) => ({ x, z, y: 0.05, r: 2.5 + 1.1 * hash(id, 1, 96), tall: 0.95 + 0.2 * hash(id, 2, 96), id, hue: [0.86, 0.92, 0.8] })); Object.assign(shapes.leafy, { blending: CustomBlending, blendSrc: OneFactor, blendDst: ZeroFactor, blendSrcAlpha: OneFactor, blendDstAlpha: OneFactor });
   broad.forEach(({ wood, leaves }, k) => { const its = rows.filter(({ id }) => id % broad.length === k), stem = manyOf(wood, shapes.bark, its.length, { shade: shadows, plain: true }), crown = manyOf(leaves, shapes.leafy, its.length, { shade: shadows, tone: 0.8 }); stem.fill(its.map((one) => ({ ...one, hue: undefined }))); crown.fill(its); group.add(stem.mesh, crown.mesh); }); return { dispose() { shapes.dispose(); for (const { wood, leaves } of broad) { wood.dispose(); leaves.dispose(); } } };
 };
 /** Where vapour comes from, round a ship that is being filled: out of the pit along its front, from the lines at its stern, from two valves on its back, and where water lies under its engines. */
@@ -52,10 +53,10 @@ export const makePortScene = function* ({ all, heights, shadows = true, folk = n
   const add = (shape, x = 0, z = 0) => { const mesh = new Mesh(shape, stuff); mesh.position.set(x, 0, z); mesh.castShadow = mesh.receiveShadow = shadows; group.add(mesh); return mesh; }; for (const [name, shape] of parts) { const mesh = add(shape); if (name === "field") mesh.castShadow = false; yield; }
   if (many) { let had = null; fetch(FILE).then((one) => one.arrayBuffer()).then((buffer) => { had = readShips(buffer); }).catch((error) => { console.warn("[port]", error); had = false; }); while (had === null) yield "wait"; if (had) { const shape = yield* freighterParts(had.ships.freighter, had.paint, SHIP_METRES.freighter); for (let n = 0; n < many; n += 1) { add(shape, ...BERTHS[n]); all_.push({ name: "ship", shape, x: BERTHS[n][0], z: BERTHS[n][1] }); } } }
   const steam = port.launch ? createVapour(all, OFF_IT) : many ? createVapour(all, BERTHS.slice(0, many).flatMap(([bx, bz]) => STEAM.map(([x, y, z, ...more]) => [bx + x, y, bz + z, ...more]))) : null; if (steam) group.add(steam.mesh); const glows = createGlows(all, port.launch ? launchLamps() : lampsOf(many)); group.add(glows.points);
-  const fleet = createVehicles({ sharp: 512 }); yield; const { own: own_, seen, spots: cars } = yield* parked(fleet, group, shadows, port.launch ? 0 : 0.15 + 0.4 * (port.busy ?? 1)); yield; const wood = its.trees && !port.launch ? planted(all, group, shadows) : null; yield; const stands = yield* createStands({ parts: all_, freighters: many, trees: its.trees && !port.launch ? TREES : [], cars }); let zero = 0, lit = 0;
+  const fleet = createVehicles({ sharp: 512 }); yield; const { own: own_, seen, spots: cars } = yield* parked(fleet, group, shadows, port.launch ? 0.7 : 0.15 + 0.4 * (port.busy ?? 1), !!port.launch); yield; const trees = port.launch ? launchTrees(kind) : its.trees ? TREES : [], wood = trees.length ? planted(all, group, shadows, trees) : null; yield; const stands = yield* createStands({ parts: all_, freighters: many, trees, cars, launch: !!port.launch }); let zero = 0, lit = 0;
   // (From here to the port's own metres, and how high here a height of its own is.)
   const into = (x, z) => p.set(x, zero, z).applyMatrix4(own), up_ = (x, y, z) => { const { elements: e } = group.matrixWorld; return e[1] * x + e[5] * y + e[9] * z + e[13]; };
-  const people = folk && !port.launch ? createPortPeople({ base: folk, stands, ships: many, kind, out: (x, z, y) => { p.set(x, y, z).applyMatrix4(group.matrixWorld); return [p.x, p.y, p.z]; } }) : null;
+  const people = folk ? createPortPeople({ base: folk, stands, ships: many, kind, launch: !!port.launch, out: (x, z, y) => { p.set(x, y, z).applyMatrix4(group.matrixWorld); return [p.x, p.y, p.z]; } }) : null;
   return {
     group, crowd: people?.group || null, people, said, kind, /** Everything is counted from `site` now, `base` its height. */
     from(site, base) { const back = site.turn.clone().invert(); group.quaternion.copy(back).multiply(turn); group.position.copy(up).applyQuaternion(back).multiplyScalar(radius + high); group.position.y -= radius + base; group.updateMatrixWorld(true); own.copy(group.matrixWorld).invert(); zero = group.position.y; stuff.own.toPort.value.setFromMatrix4(own); stuff.own.middle.value.copy(group.position); },

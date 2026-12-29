@@ -9,10 +9,10 @@ import { PORT } from "./stuff.js";
 const PART = 24000, KERB = 0.35, OUT = 6.4, WIDE = 5.5, CELL = 1;
 const moved = (position, x, z) => { if (!x && !z) return position; const to = new Float32Array(position); for (let n = 0; n < to.length; n += 3) { to[n] += x; to[n + 2] += z; } return to; };
 const wallsOf = (line, high) => { const position = [], index = []; line.forEach(([ax, az], n) => { const [bx, bz] = line[(n + 1) % line.length], at = position.length / 3; position.push(ax, 0, az, bx, 0, bz, bx, high, bz, ax, high, az); index.push(at, at + 1, at + 2, at, at + 2, at + 3); }); return { position, index, stuff: new Float32Array((position.length / 3) * 4) }; };
-/** `parts`: [{ name, shape, x, z }], its shapes and where each stands; `freighters`: how many lie there; `trees`: [[x, z]]; `cars`: [[x, z, turn, half its length, half its width]]. A generator, a part of it at a step; it gives
+/** `parts`: [{ name, shape, x, z }], its shapes and where each stands; `freighters`: how many lie there; `trees`: [[x, z]]; `cars`: [[x, z, turn, half its length, half its width]]; `launch`: it is his launch site, which has no pits and no kerb. A generator, a part of it at a step; it gives
     { floor(x, z, land), stands(x, z), clear, over, on }: how high he stands there, `land` how high the land is; how high the top of what stands there is; and the rest as solid.js has it. */
-export const createStands = function* ({ parts, freighters, trees = [], cars = [] }) {
-  const field = fieldOf(freighters), solid = createSolid(), lying = new Map(), at = BERTHS.slice(0, Math.max(1, freighters)), keyOf = (i, j) => (i + 2048) * 4096 + j + 2048;
+export const createStands = function* ({ parts, freighters, trees = [], cars = [], launch = false }) {
+  const field = fieldOf(freighters), solid = createSolid(), lying = new Map(), at = launch ? [] : BERTHS.slice(0, Math.max(1, freighters)), rim = launch ? 0 : KERB, keyOf = (i, j) => (i + 2048) * 4096 + j + 2048;
   // (Sand and snow lie on it in low banks: how high, for every metre.)
   const laid = (p, a, b, c) => { const u = [0, 1, 2].map((k) => p[b + k] - p[a + k]), v = [0, 1, 2].map((k) => p[c + k] - p[a + k]), many = Math.max(1, Math.ceil(Math.hypot(...u) / 0.5)), more = Math.max(1, Math.ceil(Math.hypot(...v) / 0.5)); for (let n = 0; n <= many; n += 1) for (let m = 0; m <= more * (1 - n / many); m += 1) { const s = n / many, t = m / more, key = keyOf(Math.round((p[a] + u[0] * s + v[0] * t) / CELL), Math.round((p[a + 2] + u[2] * s + v[2] * t) / CELL)), y = p[a + 1] + u[1] * s + v[1] * t; if (y > (lying.get(key) || 0)) lying.set(key, y); } };
   const roofs = yield* roofsOf(parts.map(({ shape, x = 0, z = 0 }) => (x || z ? { shape: { attributes: { position: { array: moved(shape.attributes.position.array, x, z) } }, index: shape.index } } : { shape })));
@@ -26,7 +26,7 @@ export const createStands = function* ({ parts, freighters, trees = [], cars = [
   return {
     solid, /** Whether it is there that he stands on what is the port's, and not on the land. */ on: (x, z) => offField(x, z, field) < OUT || (z > ROAD_FROM && Math.abs(x - roadMid(z)) < WIDE + 0.4),
     floor(x, z, land) {
-      const off = offField(x, z, field), here = land(x, z), kerb = KERB * smooth(-1.2, 0, off); let y = kerb + (here - kerb) * smooth(5, OUT, off); if (off < 5) y += bank(x, z);
+      const off = offField(x, z, field), here = land(x, z), kerb = rim * smooth(-1.2, 0, off); let y = kerb + (here - kerb) * smooth(5, OUT, off); if (off < 5) y += bank(x, z);
       if (z > ROAD_FROM) { const mid = roadMid(z), much = smooth(WIDE + 0.4, WIDE, Math.abs(x - mid)); if (much > 0) y += (Math.max(y, roadHigh(z, land)) - y) * much; } return y;
     },
     /** (No ship sets down in a pit or on the edge of one.) */ stands: (x, z) => Math.max(roofs.roof(x, z), inPit(x, z, 3) ? 3 : 0),

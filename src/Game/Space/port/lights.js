@@ -9,7 +9,7 @@ const f = (n) => `(${n.toFixed(2)})`, V = BERTHS[0][1];
 /** The most lamps on masts there can be: the field's own, and those round each ship. */
 export const MANY = MASTS().length + BERTHS.length * FLOODS.length;
 /** The same for his launch site: those round the pad shine up at the rocket. */
-export const launchLamps = () => { const at = [], to = []; for (const [x, z] of OVER_IT) { at.push(x, MAST - 1.5, z, 760); to.push(0, 0, 0, 0); } for (const [u, v, y] of BEAMS) { at.push(PAD.x + u, y, PAD.z + v, 5200); to.push(PAD.x, PAD.high + 42, PAD.z, 1); } const many = at.length / 4; while (at.length < MANY * 4) { at.push(0, 0, 0, 0); to.push(0, 0, 0, 0); } return { many, at, to }; };
+export const launchLamps = () => { const at = [], to = []; for (const [x, z] of OVER_IT) { at.push(x, MAST - 1.5, z, 760); to.push(0, 0, 0, 0); } for (const [u, v, y] of BEAMS) { at.push(PAD.x + u, y, PAD.z + v, 9000); to.push(PAD.x, PAD.high + 42, PAD.z, 1); } const many = at.length / 4; while (at.length < MANY * 4) { at.push(0, 0, 0, 0); to.push(0, 0, 0, 0); } return { many, at, to }; };
 /** For so many ships: { many, at: [x, y, z, how strong], to: [x, y, z it shines at, 1; or 0: all round] }, four numbers for each. */
 export const lampsOf = (ships) => {
   const at = [], to = []; for (const [x, z] of MASTS(ships)) { at.push(x, MAST - 1.5, z, 760); to.push(0, 0, 0, 0); }

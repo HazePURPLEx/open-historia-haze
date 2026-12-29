@@ -7,11 +7,11 @@ import { KIND, rounded } from "../walk/shapes.js";
 import { PORT } from "./stuff.js";
 
 const { metal, wood, grass, tinted } = KIND, WARM = "#ffcf90";
-/** What the port is of in each kind of place. `wall`, `roof`, `base`, `under`: [material, colour]; `field`: its concrete; `trim`: beams and frames; `steel`: what the gantry is painted; `lies`: what the wind leaves there; `wet`: how much water stands on its field; `haze`: how many times thicker the air is than over other land. */
+/** What the port is of in each kind of place. `wall`, `roof`, `base`, `under`: [material, colour]; `field`: its concrete; `soil`: the bare land between; `trim`: beams and frames; `steel`: what the gantry is painted; `lies`: what the wind leaves there; `wet`: how much water stands on its field; `haze`: how many times thicker the air is than over other land. */
 export const BUILT = Object.freeze({
-  dry: { wall: [PORT.earth, "#9c7552"], base: [MADE.stone, "#a98f6c"], roof: [PORT.earth, "#ab8d6a"], under: [wood, "#8d6238"], field: "#877a66", pit: "#77695a", steel: "#c9bda4", trim: "#5b4632", lies: { much: 0.5, tint: [0.42, 0.25, 0.125] }, drift: "#c08a58", wet: 0.35, haze: 4 },
-  mild: { wall: [MADE.plain, "#e4ddce"], base: [MADE.stone, "#b6ab97"], roof: [PORT.tiles, "#8a4f34"], under: [wood, "#a37a4c"], field: "#7a7872", pit: "#6e6d68", steel: "#d8d8d0", trim: "#3f4a4e", lies: { much: 0, tint: [1, 1, 1] }, drift: null, trees: true, wet: 1, haze: 3.4 },
-  cold: { wall: [PORT.boards, "#5a3a28"], base: [MADE.stone, "#5c6064"], roof: [PORT.roof, "#3b4146"], under: [wood, "#9a6b3c"], field: "#6e7173", pit: "#5d6165", steel: "#8c3a27", trim: "#2b2e31", lies: { much: 1, tint: [0.80, 0.85, 0.92] }, drift: "#e6ebf1", wet: 0.6, haze: 3.2 },
+  dry: { wall: [PORT.earth, "#9c7552"], base: [MADE.stone, "#a98f6c"], roof: [PORT.earth, "#ab8d6a"], under: [wood, "#8d6238"], field: "#877a66", soil: "#75624f", pit: "#77695a", steel: "#c9bda4", trim: "#5b4632", lies: { much: 0.5, tint: [0.42, 0.25, 0.125] }, drift: "#c08a58", wet: 0.35, haze: 4 },
+  mild: { wall: [MADE.plain, "#e4ddce"], base: [MADE.stone, "#b6ab97"], roof: [PORT.tiles, "#8a4f34"], under: [wood, "#a37a4c"], field: "#7a7872", soil: "#47552f", pit: "#6e6d68", steel: "#d8d8d0", trim: "#3f4a4e", lies: { much: 0, tint: [1, 1, 1] }, drift: null, trees: true, wet: 1, haze: 3.4 },
+  cold: { wall: [PORT.boards, "#5a3a28"], base: [MADE.stone, "#5c6064"], roof: [PORT.roof, "#3b4146"], under: [wood, "#9a6b3c"], field: "#6e7173", soil: "#4d4a46", pit: "#5d6165", steel: "#8c3a27", trim: "#2b2e31", lies: { much: 1, tint: [0.80, 0.85, 0.92] }, drift: "#e6ebf1", wet: 0.6, haze: 3.2 },
 });
 /** How high the roof of the hall is: u from -1 to 1 along it, v from 0 at its back to 1 at its front. */
 export const roofOf = Object.freeze({
