@@ -6,10 +6,11 @@ import { cloudOf, grower, skinned, thingOf } from "./grown.js";
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), mix = (a, b, t) => a + (b - a) * t, soft = (from, to, v) => { const t = Math.max(0, Math.min(1, (v - from) / (to - from))); return t * t * (3 - 2 * t); };
 const rgb = (hex) => [1, 3, 5].map((at) => parseInt(hex.slice(at, at + 2), 16) / 255), blend = (a, b, t) => a.map((one, n) => mix(one, b[n], t)), dim = (a, k) => a.map((one) => one * k);
-const STEM = rgb("#1f2b22"), MOSS = rgb("#3d5240"), SILVER = rgb("#b9c4ae"), LAMP = rgb("#d6f59a"), WARM = rgb("#ffd88a");
+const STEM = rgb("#1f2b22"), MOSS = rgb("#3d5240"), SILVER = rgb("#b9c4ae"), LAMP = rgb("#d6f59a"), WARM = rgb("#ffd88a"), AFAR = rgb("#93a868");
 // One picture for all of it: a stem up to half its height (v), a silver thread over that, and the lamp at its end.
 const thread = (u, v) => {
   const cloud = cloudOf(u, v, 8, 3), rib = 0.5 + 0.5 * Math.sin(u * 6.283 * 9 + cloud * 5); if (v < 0.5) { const c = blend(STEM, MOSS, soft(0.1, 0.5, v) * 0.7 + 0.5 * (cloud - 0.4)); return [...dim(c, 0.75 + 0.4 * rib), rib * 0.5 + cloud, 0.7]; }
+  if (v > 0.98) return [...AFAR, 0.3, 0.8, 0.26]; // (A whole globe, from far off.)
   if (v < 0.86) return [...dim(SILVER, 0.75 + 0.3 * cloud), 0.3, 0.75, 0.22 * soft(0.7, 0.86, v)]; const lamp = blend(LAMP, WARM, u < 0.5 ? 0.1 : 0.55); return [...dim(lamp, 0.9 + 0.2 * cloud), 0.3, 0.4, 1];
 };
 const bow = (from, to, sag, n, side = null) => Array.from({ length: n + 1 }, (_, k) => { const t = k / n, p = from.clone().lerp(to, t); p.y += sag * 4 * t * (1 - t); if (side) p.addScaledVector(side, 4 * t * (1 - t)); return p; });
@@ -27,6 +28,12 @@ const globes = (n) => {
   return g.done();
 };
 
+// (From far off its threads are finer than anything a picture can show: there a globe is a few broad rays, silver green by day and alight by night.)
+const globesAfar = () => {
+  const g = grower(); g.tube([V(0, -0.03, 0), V(0.03, 0.4, 0.01), V(0, 0.8, 0)], (t) => mix(0.022, 0.009, t), { sides: 3, v: [0, 0.48], tip: false });
+  for (const [x, y, z, r, seed] of GLOBES) { const many = Math.round(24 * (r / 0.195) ** 0.8), heart = V(x, y, z); for (let q = 0; q < many; q += 1) { const h = 1 - (2 * (q + 0.5)) / many, a = q * 2.39996 + seed, w = Math.sqrt(1 - h * h), out = V(Math.cos(a) * w, h, Math.sin(a) * w), side = V(-out.z, 0.6 * hash(q, seed, 5), out.x).normalize(); g.sheet(2, 2, (i, c) => ({ p: heart.clone().addScaledVector(out, i * r).addScaledVector(side, i * (c - 0.5) * r * 0.34), u: 0.25, v: 0.992 })); } } return g.done();
+};
+
 // --- Crooks: stems that bow over, with a row of lamps hanging from each.
 const crooks = (n) => {
   const g = grower(); for (let q = 0; q < [9, 7, 5][n]; q += 1) { const a = q * 2.4 + 0.3, tall = 0.62 + 0.38 * hash(q, 1, 9), out = 0.22 + 0.2 * hash(q, 2, 9), way = V(Math.cos(a), 0, Math.sin(a)), steps = [14, 8, 5][n], line = Array.from({ length: steps + 1 }, (_, k) => { const t = k / steps, b = t * 2.55; return way.clone().multiplyScalar(0.03 + out * (1 - Math.cos(b)) * 0.62).add(V(0, -0.03 + tall * Math.sin(Math.min(b, 2.55)) * (t < 0.62 ? 1 : 1) , 0)); });
@@ -41,6 +48,6 @@ const cushion = (n) => {
     const hairs = Math.round([190, 70, 24][n] * (r / 0.5) ** 1.6); for (let q = 0; q < hairs; q += 1) { const b = Math.acos(1 - (q + 0.5) / hairs) * 0.96, a = q * 2.39996, p = at(a, b), way = V(Math.cos(a) * Math.sin(b), Math.cos(b) + 0.5, Math.sin(a) * Math.sin(b)).normalize(), tip = p.clone().addScaledVector(way, 0.07 + 0.07 * hash(q, seed, 12)); g.tube([p, tip], () => 0.0022 * [1, 1.4, 2.4][n], { sides: 3, v: [0.52, 0.84], tip: false }); lamp(g, tip, 0.0085 * [1, 1.3, 2.1][n], 2, hash(q, seed, 13) > 0.8); }
   } return g.done();
 };
-const GROWS = { lglobe: () => thingOf("lglobe", globes, skinned(thread)), lcrook: () => thingOf("lcrook", crooks, skinned(thread)), lmoss: () => thingOf("lmoss", cushion, skinned(thread)) }, held = new Map();
+const GROWS = { lglobe: () => thingOf("lglobe", globes, skinned(thread), globesAfar), lcrook: () => thingOf("lcrook", crooks, skinned(thread)), lmoss: () => thingOf("lmoss", cushion, skinned(thread)) }, held = new Map();
 /** One of them, by its name, as bring.js bringThing gives the others; null for what isn't one. */
 export const gladeThing = (name) => { if (!Object.hasOwn(GROWS, name)) return null; if (!held.has(name)) held.set(name, GROWS[name]()); return held.get(name); };

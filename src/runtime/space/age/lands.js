@@ -14,7 +14,7 @@ import { placeAt } from "../places.js";
 import { seedOf } from "./madeGround.js";
 import * as MARS from "./landsMars.js";
 import * as MOON from "./landsMoon.js";
-import { spotsOn } from "./spots.js";
+import { slug, spotsOn } from "./spots.js";
 
 // Those of a map that was cut: each border goes to the two it is between.
 const cutFrom = ({ LANDS: rows, ARCS: arcs }) => {
@@ -42,8 +42,8 @@ export const landWhere = (place, lng, lat) => {
   const p = onBall(lng, lat), all = landsOn(place), near = all.reduce((best, one) => { const d = apart(p, onBall(one.lng, one.lat)); return !best || d < best.d ? { one, d } : best; }, null);
   return near ? all.find((one) => one.edge && round(p, one.edge)) || near.one : null;
 };
-/** One by its id or its name; with nothing said, where a ship comes down by itself. Null for any other. */
-export const landAt = (place, said = "") => { const all = landsOn(place); return (said ? all.find((one) => one.id === said || one.name === said) : all[0]) || null; };
+/** One by its id or its name, also the one it had before another was given to it; with nothing said, where a ship comes down by itself. Null for any other. */
+export const landAt = (place, said = "") => { const all = landsOn(place); return (said ? all.find((one) => one.id === said || one.name === said) || all.find((one) => one.id === slug(said)) : all[0]) || null; };
 const known = (at) => Boolean(at) && Number.isFinite(at.lng) && Number.isFinite(at.lat) && (at.lng !== 0 || at.lat !== 0);
 /** Where a base or a colony of his stands: { land, lng, lat }, `land` null where it is in none. One from before there were lands is found by where it is, or by the name of its site; `at`: where the story put it. */
 export const standsAt = (one, at = null) => {
