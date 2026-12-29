@@ -2,7 +2,7 @@
 // Two places, with a lift between them: the deck with the bridges and the long ledges to its right, and the market on the floor of the hollow. Worked out from what is drawn. Pure, metres, x and z as cave.js.
 import { createSolid } from "../walk/solid.js";
 import { DECK } from "./town.js";
-import { LIFT } from "./yard.js";
+import { COURT, LIFT } from "./yard.js";
 
 // Lanes of the market (yard.js lays them): from, to; and how far to each side of their middle one can go.
 const SIDE = 8.5, LOOK = 2.4;
@@ -19,10 +19,12 @@ export const within = (areas) => (x, z) => {
 /** `cave`, `town`, `yard`: as made for the picture; `works`: its shape; `things`: [{ shape, rows: [{ at, turn, scale }] }], pieces set about. Gives { deck, market }, each { solid, keep, ground, from }. */
 export const createWays = ({ cave, town, yard, built, things }) => {
   const { x0, x1, z0, z1 } = DECK, INSET = 0.6, rect = (ax, bx, az, bz) => [[ax, az], [bx, az], [bx, bz], [ax, bz]], ledge = (one) => [[-one.wide / 2 + 0.4, -one.deep + 1], [one.wide / 2 - 0.4, -one.deep + 1], [one.wide / 2 - 0.4, one.over - INSET], [-one.wide / 2 + 0.4, one.over - INSET]].map(([x, z]) => { const p = town.inHall(one, x, 0, z); return [p[0], p[2]]; });
-  const upper = [rect(x0 + INSET, x1 - 4, z0 + INSET, z1 - INSET), rect(LIFT.x - 1.1, x0 + 1, LIFT.z - 1, LIFT.z + 1), ...town.bridges.map(({ a, b }) => along(a, b, 2, 1.2)), ...town.terraces.map(ledge)], lower = [...yard.lanes.map(([ax, az, bx, bz]) => along([ax, az], [bx, bz], SIDE)), along([LIFT.x, LIFT.z], [yard.lanes[0][0], yard.lanes[0][1]], 4, 1)];
+  const upper = [rect(x0 + INSET, x1 - 4, z0 + INSET, z1 - INSET), rect(LIFT.x - 1.1, x0 + 1, LIFT.z - 1, LIFT.z + 1), ...town.bridges.map(({ a, b }) => along(a, b, 2, 1.2)), ...town.terraces.map(ledge)], lower = [...yard.lanes.map(([ax, az, bx, bz]) => along([ax, az], [bx, bz], SIDE)), along([LIFT.x, LIFT.z], [yard.lanes[0][0], yard.lanes[0][1]], 4, 1), [[-4.3, -2.2], [4.3, -2.2], [4.3, 14], [-4.3, 14]].map(([x, z]) => [COURT.x + Math.cos(COURT.turn) * x + Math.sin(COURT.turn) * z, COURT.z - Math.sin(COURT.turn) * x + Math.cos(COURT.turn) * z])];
   // How high the ground lies in the market, known beforehand for each metre.
   const xs = lower.flat().map((p) => p[0]), zs = lower.flat().map((p) => p[1]), ax = Math.floor(Math.min(...xs)) - 2, az = Math.floor(Math.min(...zs)) - 2, nx = Math.ceil(Math.max(...xs)) + 3 - ax, nz = Math.ceil(Math.max(...zs)) + 3 - az, high = new Float32Array(nx * nz); for (let j = 0; j < nz; j += 1) for (let i = 0; i < nx; i += 1) high[j * nx + i] = Math.max(-48, yard.ground(ax + i, az + j));
-  const floor = (x, z) => { const u = Math.max(0, Math.min(nx - 1.001, x - ax)), v = Math.max(0, Math.min(nz - 1.001, z - az)), i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, at = j * nx + i; return (high[at] * (1 - s) + high[at + 1] * s) * (1 - t) + (high[at + nx] * (1 - s) + high[at + nx + 1] * s) * t; };
+  const land = (x, z) => { const u = Math.max(0, Math.min(nx - 1.001, x - ax)), v = Math.max(0, Math.min(nz - 1.001, z - az)), i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j, at = j * nx + i; return (high[at] * (1 - s) + high[at + 1] * s) * (1 - t) + (high[at + nx] * (1 - s) + high[at + nx + 1] * s) * t; };
+  // (The stand at its end is higher, with a step up to it.)
+  const top = yard.ground(COURT.x, COURT.z) + COURT.high, floor = (x, z) => { const p = x - COURT.x, q = z - COURT.z, c = Math.cos(COURT.turn), s = Math.sin(COURT.turn), side = Math.abs(p * c - q * s), out = p * s + q * c, low = land(x, z); return side <= 5 && Math.abs(out) <= 3.2 ? top : side < 2.8 && out > 0 && out < 4 ? Math.max(low, top - (out - 3.2) * 0.75) : low; };
   const place = (areas, ground, lowest, highest) => {
     const keep = within(areas), solid = createSolid(), px = areas.flat().map((p) => p[0]), pz = areas.flat().map((p) => p[1]), west = Math.floor(Math.min(...px)) - 3, north = Math.floor(Math.min(...pz)) - 3, wide = Math.ceil(Math.max(...px)) + 4 - west, deep = Math.ceil(Math.max(...pz)) + 4 - north, close = new Uint8Array(wide * deep);
     // (Which metres of the ground are his to walk on, or next to it.)

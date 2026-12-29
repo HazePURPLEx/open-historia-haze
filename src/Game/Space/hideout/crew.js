@@ -36,11 +36,13 @@ export const createCrew = ({ scene, base, all, folk, hide, arms }) => {
   const arm = (row, one) => { const go = numbers(`${row.who.name} carries`), n = go(), { view } = one, hip = view.body.P[0][1]; const put = (kind, x, y, z, ...turn) => { const mesh = new Mesh(arms.shape(kind), arms.stuff); mesh.position.set(x, y, z); mesh.rotation.set(...turn, "ZYX"); view.group.add(mesh); }; if (n < 0.5) put("pistol", -0.205, hip + 0.03, 0.02, Math.PI / 2, 0, 0); if (n > 0.38 && n < 0.75) put(go() < 0.5 ? "rifle" : "shotgun", 0.03, hip + 0.24, -0.2, 0, Math.PI / 2, -0.95); };
   const add = async (row) => { const { at: [x, y, z], turn, who } = row, up = new Group(); up.position.y = y; holder = up; const its = { ...who, x, z, turn, stays: true }; here.set(row, { its, up }); await people.fill([its]); if (gone || !its.body) return; light(up); arm(row, its.body); hide(row, true); };
   return {
-    people, /** Everybody who is near enough gets a face, one after another; whoever is far again has none. */
-    async near([x, y, z], most = MOST, from = FROM) {
-      if (busy) return; busy = true; const far = (row) => Math.hypot(row.at[0] - x, (row.at[1] - y) * 2, row.at[2] - z);
-      for (const [row, { its, up }] of [...here]) if (far(row) > Math.max(UNTIL, from)) { hide(row, false); people.leave(its); up.removeFromParent(); here.delete(row); }
-      for (const row of folk.filter((one) => one.who && !here.has(one) && far(one) < from).sort((a, b) => far(a) - far(b)).slice(0, Math.max(0, most - here.size))) { if (gone) break; await add(row); } busy = false;
+    people, /** Everybody who is near enough gets a face, one after another; whoever is far again has none. `ahead`: [x, z], the way he looks: whoever is behind him counts as farther off. */
+    async near([x, y, z], { most = MOST, from = FROM, ahead = null } = {}) {
+      if (busy) return; busy = true; const off = (row) => Math.hypot(row.at[0] - x, (row.at[1] - y) * 2, row.at[2] - z), far = (row) => { const d = off(row); return ahead && d > 4 && (row.at[0] - x) * ahead[0] + (row.at[2] - z) * ahead[1] < d * 0.35 ? d * 1.7 : d; }, leaves = (row) => { const { its, up } = here.get(row); hide(row, false); people.leave(its); up.removeFromParent(); here.delete(row); };
+      for (const row of [...here.keys()]) if (off(row) > Math.max(UNTIL, from)) leaves(row);
+      // (Somebody clearly nearer takes the place of whoever is farthest.)
+      const next = folk.filter((one) => one.who && !here.has(one) && off(one) < from).sort((a, b) => far(a) - far(b)).slice(0, most);
+      for (const row of next) { if (gone) break; if (here.size >= most) { const last = [...here.keys()].reduce((a, b) => (far(b) > far(a) ? b : a)); if (far(last) < far(row) + 4) break; leaves(last); } await add(row); } busy = false;
     },
     step(dt, camera) { people.step(dt, { threat: null, camera, reach: UNTIL + 14 }); },
     dispose() { gone = true; people.dispose(); for (const { up } of here.values()) up.removeFromParent(); },

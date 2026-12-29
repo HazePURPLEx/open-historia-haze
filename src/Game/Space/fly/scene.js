@@ -172,7 +172,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     },
     // His ship brings itself into a station's harbour, seen from behind it: how far that has come, 0 to 1.
     dockAt: (key, dt) => {
-      const station = stations.find((one) => one.key === key); if (!station) return 1; seconds += dt; glide ||= createGlide(station, { at: state.at, turn: state.turn, way: state.way, long: ship.long }); const was = state.at.clone(), { long } = state.row, { at, turn, done, slow } = glide(dt);
+      const station = stations.find((one) => one.key === key); if (!station) return 1; seconds += dt; much = Math.max(0, much - dt / 1.1); glide ||= createGlide(station, { at: state.at, turn: state.turn, way: state.way, long: ship.long }); const was = state.at.clone(), { long } = state.row, { at, turn, done, slow } = glide(dt);
       state.at.copy(at); state.turn.copy(turn); state.way.copy(at).sub(was).divideScalar(Math.max(dt, 1e-3)); state.shots.length = 0; state.beam = null; state.aimed = null; state.open += (0 - state.open) * ease(4, dt); state.charge = 0; state.boost = false; state.bank += (0 - state.bank) * ease(3, dt); state.burn += ((slow > 0 ? 0.25 * (1 - slow) : 0.8) - state.burn) * ease(4, dt);
       look.slerp(state.turn, ease(4, dt)); camera.quaternion.copy(look); camera.position.copy(V(0, long * 0.5 + 0.1, long * 2.1 + 1.2).applyQuaternion(look).add(state.at)); camera.rotateX(-0.03); camera.fov += (LENS - camera.fov) * ease(3, dt); camera.updateProjectionMatrix(); draw(true, dt); return done;
     },
