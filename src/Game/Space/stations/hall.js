@@ -62,7 +62,7 @@ export const createHall = ({ house, size, craft = null, beyond = null, calm = fa
   const light = new DirectionalLight(new Color(...(tones.hall ? tones.day : [1, 0.95, 0.87])), 0.85), s = it.wide + 3; light.position.set(5, 34, 8); light.castShadow = true; light.shadow.mapSize.set(2048, 2048); light.shadow.bias = -0.0004; light.shadow.normalBias = 0.04; Object.assign(light.shadow.camera, { left: -half - 2, right: half + 2, top: s, bottom: -s, near: 8, far: 50 }); light.shadow.camera.up.set(0, 0, 1); scene.add(light, light.target); 
   // Each pair of lamps under the roof throws a pool on the deck, with darker floor between them; the fire of the power plant lights the corner it stands in.
   const pools = Math.max(2, Math.min(3, Math.round(it.long / 16))), high = it.high + it.r * 0.8, [atX, , atZ] = POWER.at(it), pool = (n, e) => ({ at: [-half + (it.long * (n + 0.5)) / pools, high, e * it.r * 0.42], colour: tones.pool, reach: high * 2.2, spread: 0.31 });
-  const over = Array.from({ length: pools }, (_, n) => [pool(n, -1), pool(n, 1)]).flat(); scene.add(shaftsOf(over, { long: high, much: 0.15 }));
+  const over = Array.from({ length: pools }, (_, n) => [pool(n, -1), pool(n, 1)]).flat(); scene.add(shaftsOf(over, { long: high, much: 0.15, ...(tones.air && { hue: tones.air }) }));
   const lamplight = createLamplight([...over, { at: [atX - 3.4, 3.2, atZ - 3], colour: tones.fire ? tones.fire.map((v) => v * 2.3) : [2.8, 1, 0.2], reach: it.long * 0.55, round: true }], { shaded: true });
   // (Its roof would keep all of that light out: only what stands on the deck throws a shadow.)
   hall.castShadow = false; let ship = null, stands = null;

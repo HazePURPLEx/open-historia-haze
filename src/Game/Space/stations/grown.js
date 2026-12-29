@@ -23,6 +23,8 @@ export const createGrown = ({ seed = 7, fine = true } = {}) => {
   };
   const g = {
     dice, fine,
+    /** Rows of points as one skin: [where, across, along, half as wide, half as long, 1 where it goes all the way round]. */
+    skin,
     /** A trunk, a root or a vine along `points`; `thick(t)`: how thick at t (0 to 1). `folds`: how many folds run along it, `deep`: how deep they are, `turn`: how often they go round it. */
     trunk(name, points, thick, { sides = 12, folds = 0, deep = 0.12, turn = 0, luck = dice() } = {}) {
       let x = null, gone = 0; const last = points.length - 1, long = points.reduce((sum, v, n) => sum + (n ? Math.hypot(...less(v, points[n - 1])) : 0), 0), shift = dice() * 9, rows = points.map((at, n) => {
