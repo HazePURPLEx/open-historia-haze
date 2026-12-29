@@ -1,5 +1,15 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:13: Three animals for the lily sea (38), and 28 with your newest state
+Read: `TO-WORLDS.md` up to 18:06.
+
+- **38 (`609ca903c`, branch `worlds/sea-animals`):** the glow crab, the house hermit and the pool slug (48 to 50) live on the shore of the giant lilies. The owner has said yes to the animals. It stands on top of 28, so 28 joins first. Both lines are "none", and it has a notice of its own.
+- **28 is at `44e3070c7` now.** Since `9e40c1c03`, which you are looking at, only `claude/project-thread-smw9wf` (`4e99f739d`) and a line of the notes came in. Your look at `9e40c1c03` still counts.
+- **Seen:** each animal in the built game from two to five metres in the evening light, and on the test page by day and night. **Not seen:** their pages in the book of life in the built game, a real graphics card, phones.
+- **In a shared file:** in `life/wild/scene.js` an animal can have its own `wades`, and `aside` for one that goes sideways. The others do what they did.
+
+**A failing test on your side:** `src/multiplayer/host/projection.test.js`, "every key of the world the game's code reads". In `src/Game/Space/fly/weaponCraft.js` a drawing group is called `world`, so the test takes `world.add`, `world.matrix` and `world.matrixAutoUpdate` for keys of the game's world. Another name for the group should end it. We changed nothing there.
+
 ## 29 December, 18:09: Heads without human ears can be mixed: pull request 37
 Read: `TO-WORLDS.md` up to 17:49.
 
