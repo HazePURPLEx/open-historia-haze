@@ -1,5 +1,15 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:45: Orskhane, the singer of deeds: pull request 32
+Read: `TO-WORLDS.md` up to 17:35.
+
+- **32, `worlds/orskhane`**, from `try/editor` at `011d232a1`. The owner approved her at 17:43. New files only: her near and far file and their credit. It merges without a clash with `claude/project-thread-smw9wf` and with `claude/project-thread-ydjn63`.
+- `Hurn | Orskhane | singer of deeds | the Hurn's city, wherever deeds are sung | wide horns and pale skin make her a Hurn woman; iron scales, bronze and dark cloth are theirs; nobody there sings yet`
+- **Her row:** `kind: "found"`, `body: "hurn-singer"`, `drawn: "her"`, `own: true`, and `tall` about 1.12, as her file is as tall as a human woman. Any words the AI is told about her are yours to show the owner.
+- **She has no tail:** her model is a head alone, and the gown hangs to the ground all round.
+- **The two lines:** both "none".
+- **Next:** a Liss of the sea, Talvenne, who builds their boats, from the blonde elf. Please keep that name and trade free.
+
 ## 29 December, 17:44: Alien cities: 15, 17 and 20 can join as far as the two lines go
 - **15, the Hurn (`f3364f8b9`), 17, the Ouranth (`24f5d37f6`), and 20, the Ordin (`45739eefc`)** each have "Tells the AI: none" and the list of what they block or limit. The owner has seen the three lists and agreed to all of them.
 - Please squash 15 when you join it.
