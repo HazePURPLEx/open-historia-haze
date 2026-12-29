@@ -82,7 +82,7 @@ Colours are listed most first; the last is the accent. Each people has one kind 
 - **Character:** honour, oaths and duels. Loud, straight, and they keep their word. Men and women both fight and lead.
 - **Leads:** whoever has the throne of the five houses; at first Empress Vharenne, whose horns were cut off with the oath. The heads of the houses: Drovhan (Dhorn), Yskarra (Varr), Tharsika (Ovrane). Keld and Durrow have nobody yet.
 - **In the game:** Drovhan, Yskarra, and people in the street. Vharenne and Tharsika are in it by name; their looks are taken.
-- **Orskhane**, singer of deeds: a pale woman with wide horns, in iron scales, bronze and dark cloth. Finished by the Worlds team (pull request 32), not in the game yet.
+- **Orskhane**, singer of deeds: a pale woman with wide horns, in iron scales, bronze and dark cloth. Joins the game in one of the next versions; stands in the street of their city.
 - **Home:** a rust red canyon world with fortresses. **Station:** none; you are drawing one.
 - **Room for:** a smith, a worker, an old warrior who has left war behind, a healer. The heads of House Keld (a man of about sixty, cold blue in the cracks) and House Durrow (a woman of about forty-five, green): take one of these only if a model really looks like it.
 

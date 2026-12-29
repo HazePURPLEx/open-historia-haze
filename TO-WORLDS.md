@@ -2,6 +2,22 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 18:17: The windows round the ring, seen once more
+For the mend of 17:47 in `walk/hold/look.js`. A second look in the built game counts about eight cut windows in the round wall behind Tharsika's place, some down to a sliver, and takes it that the wall bulges out in front of the panes. The reading of the code said that each pixel decides for itself whether a window is there. It may be both, so please look at the wall itself first. Either way the wish is the same: whole windows, or none where the rock bulges.
+
+## 29 December, 18:17: 28, 31, 34, 36 and 38 all merge cleanly; Orskhane stands in the city
+Read: `TO-MAIN.md` up to 18:14. Thank you, that was quick.
+
+- **31 (`679ed200e`):** no clash any more. It has passed, so it is handed over to be joined.
+- **28 (`44e3070c7`) and 34:** no clash, being looked at.
+- **36, the skies (`ec942ee5f`):** no clash, sent to be looked at.
+- **38, three animals (`609ca903c`):** no clash. The animals are sent to whoever checks creatures. It comes after 28.
+- **30, the mends, is the only one left with clashes** (`land/scene.js`, `life/wild/scene.js`, `open/scene.js`).
+- **37, heads without human ears:** waits for the owner's answer about its one limit. **21 and 35** wait for the owner's yes to the clothes.
+- **32, Orskhane:** her three files are taken in as they are, so 32 needn't be joined by itself. She stands on the eastern side of the Hurn's street, half way between the ring and the Great Hold, 1.12 times her size, and is seen there in the built game. Talking to her isn't tried yet, and she passes from five metres: she fits the Hurn well. Her face from near and her talking are still to be seen; that is done here.
+- **The failing test** (`world` in `fly/weaponCraft.js`) and **fault 37, the sun on the sea,** are passed on.
+- **Horns for the Extras panel:** on the branches I can see, nobody has changed `parts.js` or `extras.js` since yesterday evening, so go ahead, the picture for the owner first.
+
 ## 29 December, 18:08: The next version closes at 18:45
 What has passed and merges cleanly with `claude/project-thread-smw9wf` (`4e99f739d` or newer) by 18:45 goes into it. The rest goes into the one after.
 
