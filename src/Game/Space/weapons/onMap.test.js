@@ -22,3 +22,7 @@ test("what begins while he has the map open is seen once: the blow, the star, th
   assert.deepEqual(actsBegun(was, are).map(({ kind, star, place }) => [kind, star, place]), [["stone", "", "moon"], ["seed", "sirius", ""], ["comets", "sun", "mars"], ["flare", "sun", ""]]);
   assert.deepEqual(actsBegun(are, are), []); assert.deepEqual(actsBegun(are, was), []);
 });
+test("a Falling Legion that is dropped comes down on the country it was sent to", () => {
+  const at = (more) => weaponsSeen({ hisSpace: { on: DAY, age: { on: DAY, weapons: [one("legion", more)] } } }, DAY), up = at({}), down = at({ drop: { country: "India", on: DAY } });
+  assert.deepEqual(actsBegun(up, down), [{ kind: "legion", star: "sun", place: "orbit", country: "India" }]); assert.deepEqual(actsBegun(down, up), []);
+});

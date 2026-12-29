@@ -40,6 +40,7 @@ import { ACTED } from "../weapons/acts.js";
 import { createActsOn } from "../weapons/drawActs.js";
 import { eased, hopsBegun, lastsFor, wayAt } from "../weapons/flights.js";
 import { actsBegun, filmAt, HANGS, LASTS, NEARER, SHIP, STILL, VEIL, veilTo } from "../weapons/onMap.js";
+import { findLand } from "../weapons/landOf.js";
 
 const AIRLESS = new Set(["mercury", "moon", "ceres", "pluto"]), GIANTS = { jupiter: 17, saturn: 14, uranus: 11, neptune: 11 };
 const SIZES = { mercury: 5, venus: 8, earth: 8.8, mars: 6.8, ceres: 3.4, pluto: 3.8, ...GIANTS }, SPIN = { venus: -0.2, uranus: -1.2 };
@@ -158,13 +159,13 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (breaks.s > (still() ? STILL.lasts : LASTS)) endBreak();
   };
   // --- A superweapon seen at its work over a world, from beginning to end (weapons/acts.js) --------------------------------------------------------
-  // `acts`: { kind, place, land: what a Long Stone strikes, running, s: seconds since it began, held: how far off he is kept }. The others have a picture of their own (`onAct`).
+  // `acts`: { kind, place, land: what a Long Stone strikes or the country a Falling Legion comes down on, finding: that country is still being looked up, running, s: seconds since it began, held: how far off he is kept }. The others have a picture of their own (`onAct`).
   let acts = null; const FROM = 8;
-  const play = ({ kind, place = "", land = null }) => { if (breaks || !ACTED[kind]) return; if (!place) { onAct(kind); return; } const its = starBy(starOf(place)); if (its.key !== star.key) arrive(its); acts = { kind, place, land, running: false, s: 0, held: 0 }; to({ level: 1, place }); };
+  const play = ({ kind, place = "", land = null, country = "" }) => { if (breaks || !ACTED[kind]) return; if (!place) { onAct(kind); return; } const its = starBy(starOf(place)); if (its.key !== star.key) arrive(its); const mine = { kind, place, land, finding: Boolean(country), running: false, s: 0, held: 0 }; acts = mine; if (country) findLand(has.ships?.world, country).then((found) => Object.assign(mine, { land: found, finding: false })); to({ level: 1, place }); };
   const actOn = (gap) => {
     if (!acts) return;
-    if (!acts.running) { if (ball?.place !== acts.place) { if (!fly.length) acts = null; return; } if (fly.length || Math.abs(aim - now.l) > 0.06) return; Object.assign(acts, { running: true, held: ln(ball.size * FROM * roomFor()) }); aim = acts.held; }
-    if (ball?.place !== acts.place) { acts = null; return; } if (acts.land && acts.s < 1) turnTo(acts.land, NEARER.stone[0], NEARER.stone[1], 1 - Math.exp(-gap / 90));
+    if (!acts.running) { if (ball?.place !== acts.place) { if (!fly.length) acts = null; return; } if (acts.finding || fly.length || Math.abs(aim - now.l) > 0.06) return; Object.assign(acts, { running: true, held: ln(ball.size * FROM * roomFor()) }); aim = acts.held; }
+    if (ball?.place !== acts.place) { acts = null; return; } if (acts.land && acts.s < 2) { const [x, y] = NEARER[acts.kind]; turnTo(acts.land, x, y, still() ? 1 : 1 - Math.exp(-gap / (acts.kind === "legion" ? 240 : 90))); }
     acts.s += gap / 1000; if (acts.s > (still() ? STILL.lasts : ACTED[acts.kind].lasts)) acts = null;
   };
 

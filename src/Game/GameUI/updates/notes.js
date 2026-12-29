@@ -71,6 +71,7 @@ const NEW_UPDATES = [
       items: [
         "The Comet Rain's strikes look like the Long Stone's now: each comet throws up dust and rock, a wave runs over the ground, and the crater glows white hot and slowly cools.",
         "The Falling Legion lands hard: every pod throws up dust and stones and stands in a crater of its own.",
+        "On the map of space, the Falling Legion now comes down on the country you dropped it on.",
         "The Black Seed is seen to pull. Before it drops into the star it tears up the rocks near it and draws a stream of fire out of the star's side.",
         "No asteroids float in the dish of the Listening Dark any more.",
       ],
