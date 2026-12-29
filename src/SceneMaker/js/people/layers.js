@@ -29,7 +29,7 @@ export const pairUp = (inner, outer) => {
   for (let i = 0; i < n; i++) {
     const apart = (free && free[i >> 3] & (1 << (i & 7))) || (outer.sleeveless && inner.arm?.[i]); const o = i * 3, x = pos[o], y = pos[o + 1], z = pos[o + 2], X = c(x), Y = c(y), Z = c(z); let best = 9, at = -1;
     for (let a = X - reach; a <= X + reach; a++) for (let b = Y - reach; b <= Y + reach; b++) for (let e = Z - reach; e <= Z + reach; e++) for (const j of grid.get(key(a, b, e)) ?? []) {
-      const q = j * 3, dx = x - P[q], dy = y - P[q + 1], dz = z - P[q + 2], face = nor[o] * N[q] + nor[o + 1] * N[q + 1] + nor[o + 2] * N[q + 2]; if (face < .1) continue;
+      const q = j * 3, dx = x - P[q], dy = y - P[q + 1], dz = z - P[q + 2], face = nor[o] * N[q] + nor[o + 1] * N[q + 1] + nor[o + 2] * N[q + 2]; if (face < (outer.loose ? .6 : .1)) continue;   // (a jacket's front edge faces across: gone by, it would push the shirt sideways)
       const along = dx * N[q] + dy * N[q + 1] + dz * N[q + 2], side = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along)); if (Math.abs(along) > FAR || side > (outer.loose ? .06 : .035)) continue; const d = side * 1.6 + Math.abs(along) * .5 + (1 - face) * .01; if (d < best) { best = d; at = j; }
     }
     if (at < 0) continue; const q = at * 3, dx = x - P[q], dy = y - P[q + 1], dz = z - P[q + 2], along = dx * N[q] + dy * N[q + 1] + dz * N[q + 2], side = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - along * along));
