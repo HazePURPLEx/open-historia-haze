@@ -362,7 +362,7 @@ export const spaceMoved = (before, after) => {
   if (now.site && JSON.stringify(now.site) !== JSON.stringify(was.site)) notes.push(`Rockets leave from ${now.site.name}`);
   if (Boolean(now.business) !== Boolean(was.business)) notes.push(now.business ? "A launch business opened" : "The launch business closed");
   const old = ageOf({ hisSpace: before }), age = ageOf({ hisSpace: after });
-  if (old !== age) for (const part of partsOf()) notes.push(...(part.moved?.(old, age) || []));
+  if (old !== age) for (const part of partsOf()) notes[part.first ? "unshift" : "push"](...(part.moved?.(old, age) || []));
   return notes.length ? notes : ["What you have in space changed"];
 };
 

@@ -420,6 +420,7 @@ export const weaponsPart = Object.freeze({
     for (const { id, name, aim } of weaponsIn(next)) if (aim && aim.fires <= day) { const done = withGone(next, aim.place, day, name); next = withAge(done.world, ({ weapons }) => ({ weapons: weapons.map((each) => (each.id === id ? without("aim")(each) : each)) })); happened.push(...done.happened); }
     return { world: next, happened };
   },
+  first: true,
   moved: (was, now) => {
     const had = new Map((was.weapons || []).map((one) => [one.id, one]));
     // (With Dev mode a strike is done the moment it is ordered: then it is what it did that he is told, not that it moved.)

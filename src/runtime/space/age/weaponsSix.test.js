@@ -4,7 +4,7 @@ import test from "node:test";
 import { fortuneOf } from "../../character.js";
 import { addGameDays } from "../../gameDates.js";
 import { NUMBERS } from "../../rules/numbers.js";
-import { settleSpace } from "../program.js";
+import { settleSpace, spaceMoved } from "../program.js";
 import { fleetsOver, isHushed, metalFreighters } from "./aloft.js";
 import { colonyBy } from "./colony.js";
 import { metalNeed } from "./economy.js";
@@ -112,6 +112,8 @@ test("what they are told on the map goes with them, and a star's pirates and fie
 test("in Dev mode each does it the same day", () => {
   const dev = (kind, more = {}) => ({ ...armed(kind, more), devMode: { on: true, since: DAY } }), day = (kind, place, land = "", how = "") => { const done = withWork(dev(kind), "weapon-1", place, when, land, { how, player: HIM }); return ok(done); };
   assert.equal(weaponMonths(dev("maw"), "maw"), 0); assert.equal(weaponPrice(dev("maw"), "maw", DAY), 0); assert.equal(ageOf(day("maw", "mars")).fleets[0].ships.cruiser, 50); assert.equal(colonyBy(day("knell", "mars"), "colony-2"), null); assert.ok(isEaten(day("grasp", "mars"), "mars")); assert.ok(ageOf(day("scythe", "mars", landsOn("mars")[0].id)).swept.mars);
+  // ("Your last order" is the first of these lines: what it did, before what came of it, such as his people going to live elsewhere.)
+  for (const [kind, land, how, says] of [["maw", "", "", /^The Maw .*Mars/], ["knell", "", "", /flattened everything on Mars$/], ["grasp", "", "", /carried the moon of Mars off/], ["grasp", "", "drop", /dropped the moon of Mars on it$/], ["scythe", landsOn("mars")[0].id, "", /^The Scythe burned a trench through /]]) assert.match(spaceMoved(dev(kind).hisSpace, day(kind, "mars", land, how).hisSpace)[0], says);
 });
 
 test("the AI is told nothing of any of them, whatever they do", () => {
