@@ -30,7 +30,7 @@ const SOILS = Object.freeze({
   // (The silver moon of the violet giant: world/worldTypes.js VIOLET.)
   "p:r165-8:5": soil("#4d687c", "#93b2c6", "#1c3040", "#3a5264", { airless: true }),
   // (And those of the thunder world, the violet storm and the blue giant.)
-  "p:barnards-star:5": soil("#34506e", "#6c90b4", "#122236", "#284058", { airless: true }),
+  "p:barnards-star:5": soil("#3c4b5c", "#7a8ea2", "#18212c", "#303d4b", { airless: true }),
   "p:wolf-359:5": soil("#5b566a", "#a29cb6", "#252130", "#474252", { airless: true }),
   "p:epsilon-indi:3": soil("#a08474", "#e0c4b0", "#54403a", "#846a5e", { airless: true }),
   [RED_SEA]: Object.freeze({ ...LIVING, ...themeOf(RED_SEA).soil }),
