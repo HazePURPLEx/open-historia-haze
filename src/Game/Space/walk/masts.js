@@ -32,8 +32,8 @@ const rib = (end, r, level) => {
     // (Its back was to be plated. That was begun at the foot, and never got far.)
     if (s < 0.24 + 0.2 * (1 - end) || (s < 0.62 * end && shellDice(m >> (level === 2 ? 2 : 1), 5, 92) < 0.3)) { const [x, y] = curve((s + t) / 2, r), out = V(x - r, y, 0).normalize(), lift = out.clone().multiplyScalar(2.6); face(a[0].clone().add(lift), a[1].clone().add(lift), b[1].clone().add(lift), b[0].clone().add(lift), out, PLATE, wideAt(s), 35 * by); const back = out.clone().negate(), low = out.clone().multiplyScalar(2.2); face(a[0].clone().add(low), a[1].clone().add(low), b[1].clone().add(low), b[0].clone().add(low), back, DARK, wideAt(s), 35 * by); }
   }
-  // (Its foot, sunk into the hub.)
-  const ring = (w, y) => [V(-w, y, -w), V(-w, y, w), V(w, y, w), V(w, y, -w)], low = ring(24, -2), top = ring(20.5, 13), cap = ring(17, 13); for (let k = 0; k < 4; k += 1) { const l = (k + 1) % 4, out = low[k].clone().add(low[l]).setY(6).normalize(); face(low[k], low[l], top[l], top[k], out, PLATE, 46, 15); if (level < 2) face(top[k], top[l], cap[l], cap[k], V(0, 1, 0), IRON, 40, 4); } face(...cap, V(0, 1, 0), DARK, 34, 34);
+  // (Its foot, sunk into the hub, and deeper than the hub is high: from far off the ground is drawn without its girders, and the foot must still stand on it.)
+  const ring = (w, y) => [V(-w, y, -w), V(-w, y, w), V(w, y, w), V(w, y, -w)], low = ring(25, -13), top = ring(20.5, 13), cap = ring(17, 13); for (let k = 0; k < 4; k += 1) { const l = (k + 1) % 4, out = low[k].clone().add(low[l]).setY(6).normalize(); face(low[k], low[l], top[l], top[k], out, PLATE, 46, 15); if (level < 2) face(top[k], top[l], cap[l], cap[k], V(0, 1, 0), IRON, 40, 4); } face(...cap, V(0, 1, 0), DARK, 34, 34);
   const shape = new BufferGeometry(); for (const [name, rows, size] of [["position", at, 3], ["normal", normal, 3], ["color", hue, 3], ["seam", seam, 2]]) shape.setAttribute(name, new BufferAttribute(new Float32Array(rows), size)); shape.setIndex(index); return shape;
 };
 const ribStuff = (all) => {

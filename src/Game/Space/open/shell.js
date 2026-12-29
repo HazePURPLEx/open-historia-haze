@@ -77,4 +77,8 @@ export const SHELL = `{vec3 i1,i2,i3,i4,i5;vec3 b1=net_(g,1.,i1),b2=net_(g,.125,
     float gap_=smoothstep(3.6+px,max(0.,3.-px),e4)*(.35+.65*smoothstep(.34,.6,mid.r*.5+wide.b*.5)),spill_=exp(-max(0.,e4-3.)*.12);
     metal*=.7;glow_+=mix(ember,hot_,.45+.4*fine.r)*gap_*.80+ember*spill_*.16;
   }
+  // (From high up all that is within a plate is finer than a point of the picture, and would flicker. There it goes over into its mean, with soft edges; from higher still the plates themselves go over into fields, some brighter and some darker.)
+  float mean_=smoothstep(7.,24.,px),many_=smoothstep(60.,190.,px);if(mean_>0.){vec3 i6,b6=net_(g,8.,i6);float gone_=.05+.8*smoothstep(.12,-.1,vOwn.x),field_=.8+.4*dice_(i6.xy,61+int(i6.z)),in_=open_?smoothstep(${FRAME + SLOPE * 0.55}-px*.6,${FRAME + SLOPE * 0.55}+px*.6,e1):0.;
+    vec3 floor2_=(ember*.13+hot_*.105)*alive_*(.8+.4*mid.r),glow2_=mix(floor2_*in_+ember*(open_?.035:.008)*alive_,floor2_*gone_*.42*field_+ember*.02*alive_,many_),metal2_=mix(vec3(.034,.040,.050),vec3(.125,.137,.155),clamp(.2+.5*t1*(1.-many_)+.25*many_,0.,1.))*(.72+.5*wide.r)*(1.-.45*in_);
+    glow_=mix(glow_,glow2_,mean_);metal=mix(metal,metal2_,mean_);rough_=mix(rough_,.7,mean_);flat_*=1.-mean_;}
   c=metal;bare=0.;}`;
