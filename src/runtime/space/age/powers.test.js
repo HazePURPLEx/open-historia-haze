@@ -18,6 +18,8 @@ import { throneOn } from "./throneHurn.js";
 const DAY = "2044-03-05", HIM = "Zed Smith";
 const world = (rules = {}, age = {}) => ({ person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e12 } }, character: { settings: { fortuneStat: "fortune" } }, hisSpace: { on: DAY, bases: [], age: { on: DAY, colonies: [], ...age } }, builtInRules: JSON.stringify(rules) });
 const met = (rules, age) => withKnown(withKnown(world(rules, age), "liss", "met", DAY), "hurn", "met", DAY);
+// (Whoever looks for a war of the Hurn and the Liss lets more happen between them: then there is one in this game.)
+const NEAR = { "o-far-affair": "40" };
 // (All wars but the front of the Thrum and the Ordin, which has no end.)
 const quarrels = (state) => (state?.wars || []).filter(({ front }) => !front), hisWar = (state) => quarrels(state).filter(({ by, on }) => [by, on].sort().join() === "hurn,liss");
 const all = (state) => Object.values(state.who).flatMap(({ parts }) => Object.values(parts).flatMap(({ regions }) => regions));
@@ -75,7 +77,7 @@ test("a house's warships are the ones the throne counts, and a lost war costs it
 });
 
 test("a battle waits for its day where fleets have met, and he can see it", () => {
-  let next = met(), at = DAY, open = []; while (!open.length && at < "2190-01-01") { at = addGameDays(powersPart.nextDay(ageOf(next), at), 0); next = powersPart.onDay(next, at).world; const came = ageOf(next).powers.fleets.find(({ meets, war }) => meets && hisWar(ageOf(next).powers).some(({ id }) => id === war)); if (came) { open = fightsOpen(next, came.due); assert.deepEqual(fightsOpen(next, addGameDays(came.due, -1)), []); assert.ok(fleetsSeen(next, at).length); } }
+  let next = met(NEAR), at = DAY, open = []; while (!open.length && at < "2190-01-01") { at = addGameDays(powersPart.nextDay(ageOf(next), at), 0); next = powersPart.onDay(next, at).world; const came = ageOf(next).powers.fleets.find(({ meets, war }) => meets && hisWar(ageOf(next).powers).some(({ id }) => id === war)); if (came) { open = fightsOpen(next, came.due); assert.deepEqual(fightsOpen(next, addGameDays(came.due, -1)), []); assert.ok(fleetsSeen(next, at).length); } }
   assert.equal(open.length, 1); assert.equal(open[0].sides.length, 2); assert.ok(open[0].sides[0].ships.cruiser > 0);
   // In a ship of his own at that star he can fight beside either, once, and it goes on from what came of it.
   const [{ war, by }] = open, fleet = ageOf(next).powers.fleets.find(({ meets, war: its }) => meets && its === war.id), day = fleet.due, on = worldsRound(war.star)[0].key, there = withAge(next, () => ({ pilot: { ships: [{ id: "own-1", kind: "kestrel", on: DAY }], flies: "own-1" }, him: { at: on, since: day, left: day, due: day, there: true } }));
@@ -100,7 +102,7 @@ test("he speaks between them and sends what they lack, and both count", () => {
   const yes = withWord(liked, "liss", "hurn", { date: DAY }); assert.ok(yes.yes); assert.equal(ageOf(yes.world).powers.deals.length, 1); assert.ok(othersOf(yes.world).every(({ marks }) => marks.at(-1).kind === "word")); assert.equal(wordOf(yes.world, "liss", "hurn", DAY).no, "treaty"); assert.ok(withWord(yes.world, "liss", "hurn", { date: DAY }).problem);
   const no = withWord(hated, "hurn", "liss", { date: DAY }); assert.equal(no.yes, false); assert.equal(ageOf(no.world).powers.deals.length, 0); assert.match(withWord(no.world, "liss", "hurn", { date: DAY }).problem, /not long ago/);
   // Peace: the region stays with whoever holds the star, their fleets are gone, and they leave each other alone.
-  let war = met(), at = DAY; while (!hisWar(ageOf(war).powers).length && at < "2190-01-01") { at = powersPart.nextDay(ageOf(war), at); war = powersPart.onDay(war, at).world; } const kind = withMark(withMark(war, "liss", "gift", 100, at, 120), "hurn", "gift", 100, at, 120), peace = withWord(withAge(kind, ({ powers }) => ({ powers: { ...powers, marks: [] } })), "liss", "hurn", { date: at }), now = ageOf(peace.world).powers;
+  let war = met(NEAR), at = DAY; while (!hisWar(ageOf(war).powers).length && at < "2190-01-01") { at = powersPart.nextDay(ageOf(war), at); war = powersPart.onDay(war, at).world; } const kind = withMark(withMark(war, "liss", "gift", 100, at, 120), "hurn", "gift", 100, at, 120), peace = withWord(withAge(kind, ({ powers }) => ({ powers: { ...powers, marks: [] } })), "liss", "hurn", { date: at }), now = ageOf(peace.world).powers;
   assert.ok(peace.yes); assert.deepEqual(hisWar(now), []); assert.ok(now.fleets.every(({ war: its }) => now.wars.some(({ id }) => id === its))); assert.ok(now.truces["hurn|liss"] > at); assert.equal(now.past.at(-1).id, hisWar(ageOf(war).powers)[0].id); const after = settleSpace(peace.world, HIM, at, addGameDays(at, 800)).world; assert.deepEqual(hisWar(ageOf(after).powers), []);
   // What one lacks: it is there the same day, paid for, and no longer missing.
   const poor = withAge(liked, ({ powers }) => ({ powers: { ...powers, who: { ...powers.who, liss: { ...powers.who.liss, store: { ...powers.who.liss.store, ships: 0 }, short: { ships: 7 } } } } })), help = helpOf(poor, "liss", DAY); assert.equal(help.good, "ships"); assert.ok(help.price > 0 && help.loads > 0);

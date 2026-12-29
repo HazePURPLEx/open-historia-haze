@@ -560,6 +560,7 @@ export const SPACE_OTHERS = Object.freeze([
   part("o-far-ship-metal", 4, "Each warship they build takes {n} loads of metal.", { none: 0.01 }),
   part("o-far-builds", 15, "Each year they build {n} of every 100 warships they are short of."),
   part("o-far-spreads", 14, "About once in {n} years a great people goes on to a free region beside its own. Never one of yours, or one with the home of another. Deleted, none does.", { high: 1000 }),
+  part("o-far-middle", 44, "They go on to none of the {n} regions nearest the middle of the galaxy. Deleted, they may.", { high: 480 }),
   part("o-far-treaty", 12, "A treaty makes two of them think {n} of 100 better of each other."),
   part("o-far-trades", 6, "Trade makes whoever buys think {n} of 100 better of whoever sells."),
   part("o-far-hungry", 16, "After half a year short of something, a people thinks {n} of 100 worse of one that has enough of it."),
