@@ -67,6 +67,7 @@ import { THE_NET_CHROME } from "./theNetChrome.js";
 import { THE_STREETS_CHROME } from "./theStreetsChrome.js";
 import { WALL_CHART_CHROME } from "./wallChartChrome.js";
 import { THREE_SIDES_CHROME } from "./threeSidesChrome.js";
+import { worldsChrome } from "./threeWorldsChrome.js";
 import { WARS_AND_FRONTS_2_CHROME } from "./warsAndFronts2Chrome.js";
 
 const LIVING_ATLAS_CHROME = { ...DIPLOMATIC_ATLAS_CHROME, button: { ...DIPLOMATIC_ATLAS_CHROME.button, background: "#f2c14e", borderColor: "#f2c14e" } };
@@ -92,6 +93,7 @@ export const THEMES = Object.freeze({
   oneLook: { Page: lazy(() => import("./OneLook.jsx")), chrome: ONE_LOOK_CHROME },
   wallChart: { Page: lazy(() => import("./WallChart.jsx")), chrome: WALL_CHART_CHROME },
   theStreets: { Page: lazy(() => import("./TheStreets.jsx")), chrome: THE_STREETS_CHROME },
+  threeWorlds: { Page: lazy(() => import("./ThreeWorlds.jsx")), chrome: worldsChrome },
   threeSides: { Page: lazy(() => import("./ThreeSides.jsx")), chrome: THREE_SIDES_CHROME },
   engineRoom: { Page: lazy(() => import("./EngineRoom.jsx")), chrome: ENGINE_ROOM_CHROME },
   afterHours: { Page: lazy(() => import("./AfterHours.jsx")), chrome: AFTER_HOURS_CHROME },

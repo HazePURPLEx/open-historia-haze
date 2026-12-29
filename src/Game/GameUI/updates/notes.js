@@ -53,6 +53,74 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The town of the green Liss (Game/Space/cities/) and the stations of seven more peoples (runtime/space/age/races.js STATIONS).
+  {
+    id: "2027-01-stations-of-the-peoples",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "More of the great peoples to visit",
+      items: [
+        "The green Liss have a town high up on the boughs of trees as thick as houses. Meet them, land on their world and walk into it from your ship.",
+        "Meetings have more company: a guard and a scout stand beside Thaleira, a soldier beside Nyvaren, a scholar beside the Ennu and an armoured breaker behind the Orrukai captain.",
+        "Seven more peoples have a station over their home world: the Naiun, the Velune, the green Liss, the Hurn, the Ouranth, the Ordin and the Thrum. Dock there and walk down their streets.",
+        "Some have a place of their own on their station: a Tidemother, a scholar, a cup bearer and a guard of the Liss, a mask maker of the Kessari, and the keeper of the oldest tree of the green Liss.",
+        "In the station of the Ouranth nearly everybody is asleep behind violet glass. A few keep watch, and they are glad of a guest.",
+        "Nobody can talk to the Thrum. On the moon they have hollowed out you can only look round, and they look back.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Three worlds each with one theme (docs/integration/worlds/world-themes.md).
+  {
+    id: "2027-01-three-worlds",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "threeWorlds",
+      scene: "coral",
+      title: "A coral land",
+      lead: "On Tau Ceti III the reefs grow on dry land. Fly there, get out of your ship and walk among them.",
+      sections: [
+        { heading: "What grows there", icon: "leaf", items: ["Table corals as wide as a street, sea fans, horns and pipes, in bone white and coral red.", "Kindle bushes glow like embers after dusk. The Gaper is rare, and there is a fire in its throat."] },
+        { heading: "Woods with open ground", icon: "map", items: ["On green worlds trees and corals stand together in groups now, with open ground between them.", "The more life a world has, the larger its woods grow."] },
+      ],
+    }, {
+      theme: "threeWorlds",
+      scene: "light",
+      title: "Living light",
+      lead: "Eta Cassiopeiae IV is quiet and mossy by day. When the sun goes down everything that lives there begins to shine.",
+      sections: [
+        { heading: "Stay until dusk", icon: "moon", items: ["A light comes on at the end of every thread of the lantern clocks, and the ground lights up under them.", "A cratered moon hangs over it all, large enough to count its lakes."] },
+        { heading: "New in the book of life", icon: "book", items: ["All twelve plants of the coral land and of this one have a page with a picture.", "You can give each of them a name of your own."] },
+      ],
+    }, {
+      theme: "threeWorlds",
+      scene: "works",
+      title: "The lost works",
+      lead: "On Lalande 21185 III robots build, haul and mend all day. Whoever they did it for is long gone, and nobody has told them to stop.",
+      sections: [
+        { heading: "What still goes on", icon: "gear", items: ["Machines as high as towers carry their load to and fro and never set it down.", "Cranes stand over frames that nobody moves into, and carriers drive round and round."] },
+        { heading: "Who you meet", icon: "people", items: ["Nurses go from one empty bed to the next. A guard walks round a pen with nothing in it.", "A row of keepers waits in its docks while one of them looks each over.", "None of them wants anything from you."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // The fighter that flies with the fleets (scripts/space-age/ship-looks/fighter.py). The small things of the version after 0.0.32 get their banners here until it has reached players.
+  {
+    id: "2027-01-fleet-fighter",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Three more ships, built anew",
+      items: [
+        "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
+        "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
+        "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
+        "Size, speed and guns are as before.",
+      ],
+    }],
+  },
   // The Raptor and the Hurn warship (scripts/space-age/ship-looks/raptor.py, hurn.py).
   // The controls of a ship on its way (Game/Space/fly/FleetFlight.jsx, runtime/space/age/helm.js).
   {
@@ -68,13 +136,10 @@ const NEW_UPDATES = [
         "Swap from one ship to another whenever you like: press M for the map, pick the next one, and take control.",
       ],
     }, {
-      title: "Five ships, built anew",
+      title: "Two ships, built anew",
       items: [
         "The Raptor, the small fighter you can buy, is built anew plate by plate. It stays sharp however near you come, and its pilot sits before lit screens.",
         "Its tips and rims are orange now, like the marks on your other ships. It flies and shoots just as before.",
-        "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
-        "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
-        "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
         "The Hurn's warship is hammered iron now: thick scales with embers glowing between them, horns, and a forge on either side.",
       ],
       button: "To the stars",
@@ -135,6 +200,18 @@ const NEW_UPDATES = [
         "Research you have no money for stands still from the first day, and nothing of it is done for free.",
         "The names of flying fleets stay on the screen, clear of their cards, and the words in the space tree are whole beside the Events. The Moon's south pole is no longer smeared from above.",
         "When somebody opens their mouth wide, a strip of neck no longer shows under the jaw.",
+      ],
+    }],
+  },
+  // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.31 get their line here until this one has reached players.
+  {
+    id: "2026-12-newest-faces",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The newest faces in the Editor",
+      items: [
+        "Celeste, 28, with warm brown eyes, strong dark brows and red lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },
@@ -288,7 +365,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.30 get their line here until this one has reached players.
   {
     id: "2026-12-more-new-faces",
     kind: "minor",
