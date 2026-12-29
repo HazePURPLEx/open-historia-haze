@@ -24,3 +24,13 @@ In this folder: `node dump.mjs; python3 heads.py; python3 strips.py` (3 minutes)
 ## Still weak
 - His textured crop: a thin bare strip in front of the ear, close up.
 - Tied-up hair has about a third more points than it had, long hair about as many. For B-303 (what hair costs to paint), nothing is done here.
+
+## Hair of many thin layers (29 December 2026, branch `looks/better-hair`)
+
+- **`fine_strands.py`** paints `hair-fine.webp`: single hairs, not locks. **`fine.py`** lets hundreds of thin layers grow and fall, draws neighbours together and waves them. `python3 fine_strands.py`, then `python3 build.py her-loose` as before. A style in `FINE` takes the place of the old one of that name.
+- Its files say `fine`: the game then fetches the picture of single hairs, with the first such style that is put on (`garment` in `people.js`).
+- **At most about 49,000 points a style:** the game adds up to a quarter for round bends, and over 65,536 stray lines are drawn across the face.
+- `FAST=1` before `build.py` is enough for a first look.
+- **All 42 styles are made this way now** (`table()` in `fine.py`). Let down: `let_down_fine`. Combed back: `swept_fine`. Half up: `half_up` (the loose hair starts from under the tied hair). Short: `shorn`, which stands in for `shaped`. Clipped: `close_cut`. Curls: `ringlets`; afros: `springs`. Tied up and plaited: the old recipes with `layered` in place of thick locks (`in_layers_of`).
+- **Waves are calmed where the hair bends over the shoulder** (`waves`): folded there they stood off as a torn edge.
+- After a change draw the small pictures again: `node tools/scene-maker-cast/tiles.mjs hair-her hair-him`.

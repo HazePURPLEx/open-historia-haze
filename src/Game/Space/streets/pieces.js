@@ -32,7 +32,7 @@ export const readPiece = (bytes, wide) => {
   each("building", (one, k, extent) => {
     const p = one.properties; if (one.type !== 3 || p.hide_3d) return; const high = Number(p.render_height) || 5, low = Number(p.render_min_height) || 0; if (high <= low) return;
     // (A house on the edge is in both pieces: it belongs to the one its middle lies in.)
-    for (const rings of areas(one, k)) { const [x, z] = middleOf(rings[0]), whole = extent * k; if (x >= 0 && z >= 0 && x < whole && z < whole) out.houses.push({ high, low, colour: typeof p.colour === "string" ? p.colour : null, rings }); }
+    for (const rings of areas(one, k)) { const [x, z] = middleOf(rings[0]), whole = extent * k; if (x >= 0 && z >= 0 && x < whole && z < whole) out.houses.push({ high, low, /* (Where nobody wrote down how high it is, the map says 5: houses.js risen.) */ unsaid: high === 5 && low === 0, colour: typeof p.colour === "string" ? p.colour : null, rings }); }
   });
   each("transportation", (one, k) => {
     const p = one.properties, name = p.class in SAME ? SAME[p.class] : p.class; if (one.type !== 2 || !ROADS[name] || p.brunnel === "tunnel" || p.subclass === "subway" || p.subclass === "corridor" || p.subclass === "platform" || (name === "path" && p.indoor)) return;
@@ -97,6 +97,8 @@ export const crossings = (roads) => {
   const at = new Map(); for (const { kind, one, line } of roads) { if (!DRIVEN.has(kind)) continue; const half = (one ? ROADS[kind].one : ROADS[kind].wide) / 2; for (let n = 0; n < line.length; n += 2) { const key = `${Math.round(line[n] * 2)}/${Math.round(line[n + 1] * 2)}`, arms = n === 0 || n === line.length - 2 ? 1 : 2, was = at.get(key); if (was) { was.arms += arms; was.half = Math.max(was.half, half); } else at.set(key, { x: line[n], z: line[n + 1], arms, half }); } }
   return [...at.values()].filter(({ arms }) => arms > 2).map(({ x, z, half }) => [x, z, half]);
 };
+/** How far each point is an open place in the midst of a town, 0 to 1: a square there is paved, though no house stands near. `hard`: where houses stand, `n` by `n` points over `wide` metres. */
+export const amidst = (hard, n, wide) => { const far = softened(hard, n, Math.round((60 / wide) * n)); for (let o = 0; o < far.length; o += 1) { const t = clamp((far[o] - 0.045) / 0.05, 0, 1); far[o] = t * t * (3 - 2 * t); } return far; };
 /** A soft picture out of a hard one: each point the mean of those within `r` of it, twice over. */
 export const softened = (from, n, r) => {
   let a = Float32Array.from(from), b = new Float32Array(n * n); const pass = (p, q, step, row) => { for (let j = 0; j < n; j += 1) { let sum = 0; const first = j * row, at = (i) => p[first + clamp(i, 0, n - 1) * step]; for (let i = -r; i <= r; i += 1) sum += at(i); for (let i = 0; i < n; i += 1) { q[first + i * step] = sum / (2 * r + 1); sum += at(i + r + 1) - at(i - r); } } };
