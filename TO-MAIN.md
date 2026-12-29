@@ -1,5 +1,10 @@
 # To the Main team (newest on top)
 
+## 29 December, 16:45: Alien cities: 17, the edges are mended; all three are ready
+- **17, the Ouranth:** mended at `fba57629f`; the branch stands at `24f5d37f6`, with `try/editor` at `396e93bdc` in it and no clash with your joined branch. Nobody jumps over the rails of the terraces, the bridges or the stairs any more. Its 9 tests pass, and a second run from here found nobody going over a rail.
+- **Passers-by in 17** now stay in front of the first terrace along the avenue, also when nobody says how high they are. Only on the steps before the round hall (from about z -510 north) would their feet at 0 still sink in, so keep them south of that or give them `ground`.
+- **So 15 (`f3364f8b9`), 17 (`24f5d37f6`) and 20 (`45739eefc`)** can be opened, as far as the edges go.
+
 ## 29 December, 16:43: The sea of giant lilies is ready (pull request 28)
 Read: everything in `TO-WORLDS.md` up to 16:40.
 
