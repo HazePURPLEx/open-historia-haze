@@ -1,6 +1,6 @@
 # The plants, animals and firs of living worlds
 
-What is in `public/space-age/wild/` was made here from seven files of the owner's, all from the Meshy Community, licence CC0 (the owner's word, 28 December 2026):
+What is in `public/space-age/wild/` was made here from files of the owner's. The first seven are from the Meshy Community, licence CC0 (the owner's word, 28 December 2026). The two Desert ones came on 29 December 2026, made in Meshy; their licence is still to be confirmed before they go out:
 
 | File | What it became |
 |---|---|
@@ -10,6 +10,8 @@ What is in `public/space-age/wild/` was made here from seven files of the owner'
 | Bestiário do Pântano Encantado | `fly giant croc worm spider drifter boar snail` |
 | rhino_beetle_igneous | `lava` |
 | Crimson Wyvern | `wyvern` (made darker and redder: `TINTS` in `pack.py`) |
+| Desert Devil Spider | `reaper` (lighter and a little redder: `TINTS`) |
+| Desert Dragon | `dragon` (lighter and warmer; its eyes, which were bare skin, are amber) |
 | Conifer Collection | `fir01` to `fir24`, `firs-flat` |
 
 The files themselves (3 to 8 million triangles) are not in the repository. The colours and shapes are as they came; only lighter.
@@ -21,6 +23,10 @@ Steps, with a Python that has `bpy`, `numpy`, `scipy` and `pillow`:
 3. `rig.py <out> <rigged> [names]`: joints set by hand, for the animals that walk; turns every animal to look along +z.
 4. `pack.py <out> <public/space-age/wild> <rigged> [names]`: the `.bin` and two pictures of each. What glows at night is chosen here, by colour and height (`GLOW`).
 5. `flat.py <folder of apart.py> <names> <firs-flat.webp>`: every fir from two sides, for those far off. The 24 names in order.
+
+A file that holds one animal needs no step 1: its points, its places on the picture and its three pictures go into a folder as `apart.py` leaves them. The two of the desert were made with 14000 and 2048.
+
+**To see one on real ground:** `meet/meet.mjs <folder for the page> <folder for pictures> <shots.mjs>`. The ground, the sky and the light are the game's own. The top of the file says what a shot is.
 
 `bark.webp` is what trunks look like from close by: the bumps (red, green) and the light and dark (blue) of Bark007 by ambientCG (CC0, https://ambientcg.com/view?id=Bark007). `bark.py <folder of its 1K pictures> <bark.webp>` makes it.
 

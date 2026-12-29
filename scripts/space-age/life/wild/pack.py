@@ -27,10 +27,21 @@ GLOW = {
     "tcrown": lambda m: near(m["h"], 200, 28) * S(0.4, 0.8, m["v"]) * S(0.35, 0.42, m["y"]),
     "tbud": lambda m: near(m["h"], 12, 20) * S(0.4, 0.8, m["v"]) * S(0.38, 0.45, m["y"]),
     "lava": lambda m: near(m["h"], 30, 40) * S(0.4, 0.8, m["v"]) * S(0.5, 0.75, m["s"]),
+    "dragon": lambda m: S(0.2, 0.4, np.abs(m["x"])) * S(0.36, 0.6, m["v"]),   # (Not what glows: the skin of its wings, for the Sun to shine through, stuff.js SAIL.)
     "drifter": lambda m: near(m["h"], 130, 50) * S(0.35, 0.7, m["v"]),
 }
 # (One that came too pale for its world: skin nearly black, the wings a deep red that lets fire through.)
 TINTS = {"wyvern": lambda c, m: (lambda red: c ** 1.25 * (np.array([0.30, 0.25, 0.25]) * (1 - red) + np.array([0.86, 0.60, 0.42]) * red))(S(0.48, 0.72, m["s"])[..., None]) + (0.9 * near(m["h"], 56, 20) * S(0.5, 0.8, m["v"]))[..., None] * c}
+# (The two of the desert were painted for a brighter light than ours. The dragon's eyes were bare skin: amber now, with a pupil that stands upright. `at`: how far ahead and how high each is, and on which side of `mid`.)
+def paler(c, much, tint): v = np.maximum(c.max(2, keepdims=True), 1e-4); return np.clip(c / v * v ** much * np.array(tint), 0, 1)   # (Its colours stay what they are.)
+def eyes(c, m, mid, high, at, wide):
+    c = c.copy()
+    for side, ahead in at.items():
+        y, z = m["y"] - high, -m["z"] - ahead; here = (np.sign(m["x"] - mid) == side) & (np.abs(m["x"] - mid) < 0.075); d = np.hypot(y, z) / wide; ball = here * S(1.75, 1.45, d); ring = here * S(1.08, 0.92, d); slit = here * S(1.15, 0.75, np.hypot(z / (0.24 * wide), y / (0.86 * wide)))
+        for much, hue in ((ball, np.array([0.10, 0.07, 0.05])), (ring, np.array([0.96, 0.60, 0.10]) * (1 - 0.45 * S(0.55, 1.0, d))[..., None]), (slit, np.array([0.02, 0.015, 0.01]))): c = c * (1 - much[..., None]) + hue * much[..., None]
+    return c
+TINTS["dragon"] = lambda c, m: eyes(paler(c, 0.70, [1.06, 0.97, 0.88]), m, 0.024, 0.483, {1: 0.771, -1: 0.780}, 0.0115)
+TINTS["reaper"] = lambda c, m: (lambda b: np.clip(b.mean(2, keepdims=True) + (b - b.mean(2, keepdims=True)) * 1.25, 0, 1))(c ** 0.66)
 # (The wolves of the ice run wild: the chain on their chest and the signs on their legs become the fur beside them.)
 def worn(m):
     x, y, z = m["x"], m["y"], -m["z"]; chest = (x > -0.86) & (x < -0.32) & (y > 0.66) & (y < 1.16) & (z > 0.22); link = np.abs((y - 0.87) - (x + 0.55) * 1.2) < 0.05; grey = chest & (((m["s"] < 0.16) & (m["v"] < 0.72)) | (link & (x > -0.52) & (m["s"] < 0.22))); jewel = chest & (np.abs(m["h"] - 183) < 22) & (m["s"] > 0.25); signs = (y < 1.02) & (y > 0.08) & (x < -0.2) & (np.abs(m["h"] - 200) < 26) & (m["s"] > 0.52) & (m["v"] > 0.30)
