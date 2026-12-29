@@ -33,13 +33,15 @@ export const placed = (rows, { from, rings, spots = [], road: road_ = ROAD }) =>
   return { ...row, ...(stays && i + (n % 2 ? -1 : 1) < last ? { stays, other: i + (n % 2 ? -1 : 1) } : {}), x: Math.sin(a) * r, z: -Math.cos(a) * r, turn: Math.atan2(-one * Math.cos(a), -one * Math.sin(a)) };
 });
 const RIM = 8;
+/** How far its people go: as its row says, and whoever has a place of their own stays there (`rows`: placed's). */
+export const reachOf = (streets, rows) => { const own = rows.filter(({ stands }) => stands); return (x, z) => !streets.within || streets.within(x, z) || own.some((one) => Math.hypot(one.x - x, one.z - z) < 1); };
 /** Round which places its people go about, { domes, under(x, z): the nearest of them }: the road he comes in by, where twos stand, and, where it has rings, the middle and all round the wide one. */
 export const homesOf = (streets) => {
   const [wide] = streets.rings, domes = [...(wide ? [{ x: 0, z: 0, open: [] }] : []), { x: streets.from.x, z: streets.from.z - (streets.home ?? 10), open: [] }, ...Array.from({ length: wide ? RIM : 0 }, (_, n) => { const a = Math.PI + (n / RIM) * Math.PI * 2; return { x: Math.sin(a) * wide, z: -Math.cos(a) * wide, open: [] }; }), ...(streets.spots || []).map(({ x, z }) => ({ x, z, open: [] }))], under = (x, z) => domes.reduce((best, one, n) => (Math.hypot(one.x - x, one.z - z) < Math.hypot(domes[best].x - x, domes[best].z - z) ? n : best), 0);
   return { domes, under };
 };
-/** What stands in the way, and the edge of the floor too: whoever would step off it is brought back towards `home(x, z)`. */
-export const onFloor = (solid, ground, home) => ({ ...solid, clear(x, z, ...how) {
-  const to = solid.clear(x, z, ...how); if (ground(to.x, to.z) > -1) return to; const { x: hx, z: hz } = home(to.x, to.z), far = Math.hypot(hx - to.x, hz - to.z);
-  for (let on = 0.25; on < far; on += 0.25) { const px = to.x + ((hx - to.x) / far) * on, pz = to.z + ((hz - to.z) / far) * on; if (ground(px, pz) > -1) return solid.clear(px, pz, ...how); } return { x: hx, z: hz };
+/** What stands in the way, and the edge of the floor too: whoever would step off it is brought back towards `home(x, z)`. `within(x, z)`: how far they go, where that is less. Whoever asks doesn't say how high their feet are: they are on the ground there. */
+export const onFloor = (solid, ground, home, within = () => true) => ({ ...solid, clear(x, z, r, y = Math.max(-1, ground(x, z)), ...more) {
+  const how = [r, y, ...more], may = (px, pz) => ground(px, pz) > -1 && within(px, pz), to = solid.clear(x, z, ...how); if (may(to.x, to.z)) return to; const { x: hx, z: hz } = home(to.x, to.z), far = Math.hypot(hx - to.x, hz - to.z);
+  for (let on = 0.25; on < far; on += 0.25) { const px = to.x + ((hx - to.x) / far) * on, pz = to.z + ((hz - to.z) / far) * on; if (may(px, pz)) return solid.clear(px, pz, ...how); } return { x: hx, z: hz };
 } });
