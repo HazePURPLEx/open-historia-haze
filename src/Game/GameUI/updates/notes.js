@@ -129,13 +129,6 @@ const NEW_UPDATES = [
         "Give it air and life, and grass grows between the blades.",
       ],
     }, {
-      title: "A giant like old copper",
-      items: [
-        "The fourth world of Kapteyn's Star, one of the oldest stars near the Sun, is a giant in green, mint and brown, like copper that has stood in the rain for ages.",
-        "Its bands drift past each other and its storms turn. Look at it on the map or fly up to it in your ship.",
-        "Its moon has colours to match. Land there, and the giant stands over you.",
-      ],
-    }, {
       title: "Better skies on other worlds",
       items: [
         "Two stars that touch no longer have a white disc behind them when you fly near their worlds.",
@@ -143,8 +136,6 @@ const NEW_UPDATES = [
         "They used to turn into a plain round sun on the way to the ground.",
         "The clouds you fly through look like real ones, with flat feet, piled tops and dark sides. They were smooth lumps before.",
         "The lightning on the thunder world of Barnard's Star is thin and sharp everywhere, without white blots.",
-        "Only the thunder worlds wear lightning in the sky now. Seen from the ground, quiet worlds could have it too.",
-        "Set down by night on a world with air and the stars really light the land round you now. An earlier update promised that, and it didn't work.",
       ],
       button: "To the stars",
     }],
@@ -168,6 +159,13 @@ const NEW_UPDATES = [
         "New vehicles stand where people work on other worlds: an open runabout with two seats, a closed rover with six wheels, and a loader with a case on its forks.",
         "You find them in the streets, at the first camp, the mine, the works, the garrison, building sites and the landing field.",
         "Walk round them and look closely: real treads, seats, lamps and controls, with dust in the colour of the ground there.",
+      ],
+    }, {
+      title: "Rooms behind the windows",
+      items: [
+        "The windows of your cities on other worlds look into real rooms now: living rooms, kitchens, bedrooms and studies, with their furniture, plants and lamps.",
+        "Behind the glass of the towers and of the government building are offices and meeting rooms.",
+        "Walk past a window and the room turns with you. By day the light falls in from the street, and in the evening the lamps are on.",
       ],
     }, {
       title: "People walk like people",
