@@ -1,11 +1,12 @@
 # Plants, animals and firs on living worlds
 
-From the owner's own files (28 December 2026): sixteen plants, a stag beetle, eight swamp animals and 24 conifers. How they were made light: `scripts/space-age/life/wild/README.md`.
+From the owner's own files (28 December 2026): sixteen plants, a stag beetle, eight swamp animals, a beetle of stone and fire, a red wyvern and 24 conifers. How they were made light: `scripts/space-age/life/wild/README.md`.
 
 ## What a player meets
 One world, one theme (the owner, 29 December 2026: "we need seriously matching theemes for each world"). Only worlds with a row in `THEMES` (`src/runtime/space/age/lifeWild.js`) have any of these plants and animals; the chance mixes are gone. So far there are two.
 - **Delta Pavonis III, the swamp**: deep teal, violet and one light, cyan. Greencap, Lantern cap, Plum lantern, Lamp thistle and the Snapper; crocodile, mushroom giant, tusker, snail, branch spider and air jellyfish. All of them are dyed in the world's colours (`life/wild/dye.js`); teeth and tusks stay bone, bellies are paler. Sky, ground and mist: "Give every world its own theme".
-- **Alpha Centauri I, the molten world**: herds of five of the Cinderhorn, a six-legged beetle of black stone with fire in its cracks, five metres long. A herd wanders as one, each scrapes the rock with its horn, and its fire swells and sinks with its breath, quicker as it walks. None goes nearer to the lava than 0.6 metres above it. Nothing grows there. Ground, rivers and sky: "Give every world its own theme".
+- **Alpha Centauri I, the molten world**: herds of five of the Cinderhorn, a six-legged beetle of black stone with fire in its cracks, five metres long. A herd wanders as one, each scrapes the rock with its horn, and its fire swells and sinks with its breath, quicker as it walks. None goes nearer to the lava than 0.6 metres above it. Nothing grows there.
+  The **Emberlance**, a red flyer nine metres across, circles over each herd some 22 metres up, 34 metres out. About once a minute it comes down right over the middle, five metres above the ground, and up on the other side. Nine seconds before, the herd closes up into a ring, horns outward. It never catches anything and takes no notice of people. Ground, rivers and sky: "Give every world its own theme".
 - **The Snapper** turns to whoever comes within 8 metres and snaps within 3. It hurts nobody.
 - **Firs** on worlds made green, from a quarter of life on, thicker the colder it is. Seven of the 24 kinds to a world.
 - Out of a landed ship, from the ship, and round a colony in "Walk here".
@@ -15,12 +16,12 @@ One world, one theme (the owner, 29 December 2026: "we need seriously matching t
 1. Placing by the water, once the ground says where it is wet: big trees round the pools, the crocodile at their edge, open water between.
 2. A row in `THEMES` for each world after the swamp. The other eleven plants, the stag beetle, the marsh fly and the ring worm wait for a world they fit.
 3. A second herd animal is ready but has no world yet: the shell beetle on four legs. Its files, its row for `WILD` and how to put it in: `/mnt/project-files/space-age/aliens/life/wild/next/`. It needs a card picture.
-4. The red wyvern over the molten world: it circles high up and dives at a herd, which closes up.
 
 ## The cards of the young peoples
 Thirteen show them from the chest up, each in a cloak made from what lives or grows on its own world (`scripts/space-age/alien-looks/young-mantle.js`, `MANTLES` in `young-kinds.js`), with that world soft behind them. The four with other bodies stay whole. Their faces are as the owner liked them.
 
 ## Not asked for, for the owner's list
+- How the hunter circles and dives, and that it never catches anything, is ours. Its file is flesh coloured and was made darker and redder for its world.
 - The names and the line of each in the book are ours.
 - Something lives on Alpha Centauri I now, so the first ship to reach that star brings news of the first life, and one more kind to study.
 - Sizes are ours: trees 6 to 20 metres, low plants 1 to 3.

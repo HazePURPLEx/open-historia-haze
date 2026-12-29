@@ -80,7 +80,8 @@ const NEW_UPDATES = [
       items: [
         "On the molten world Alpha Centauri I herds of the Cinderhorn cross the black crust: beetles as long as an elephant, with a shell of stone and fire in its cracks.",
         "Their fire grows brighter with each breath, and one can tell from afar how a herd is breathing. They scrape the rock with their horns, step aside when you come too close, and never go into the lava.",
-        "They stand in the book of life like everything else that lives out there, and you can give them a name of your own.",
+        "A red hunter with wings nine metres wide circles over each herd. When it comes down, the beetles close up in a ring with their horns outward. It wants nothing from you.",
+        "Beetle and hunter stand in the book of life like everything else that lives out there, and you can give them names of your own.",
         "Thirteen of the young peoples have new pictures. Each wears a cloak made from what grows or lives on its own world: feathers, leaves, shells, copper, grass or fur.",
       ],
     }],

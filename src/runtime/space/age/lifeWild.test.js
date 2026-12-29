@@ -20,8 +20,8 @@ test("they live only on worlds with a theme, where something lives in the open, 
 test("the swamp planet has its own animals, the same each time", () => {
   const { plants, beasts } = wildOn(SWAMP); assert.ok(beasts.length > 3 && plants.length > 3 && !keys(beasts).includes("beetle")); assert.equal(wildOn(SWAMP), wildOn(SWAMP));
 });
-test("the molten world has one kind of animal and nothing that grows, and the book of life knows it", () => {
-  const { plants, beasts } = wildOn(MOLTEN), { level, wild: many, kinds } = livingOn(MOLTEN); assert.deepEqual([keys(plants), keys(beasts), level, many, keys(kinds)], [[], ["lava"], 2, 1, ["lava"]]);
+test("the molten world has a herd, its hunter and nothing that grows, and the book of life knows it", () => {
+  const { plants, beasts } = wildOn(MOLTEN), { level, wild: many, kinds } = livingOn(MOLTEN); assert.deepEqual([keys(plants), keys(beasts), level, many, keys(kinds)], [[], ["lava", "wyvern"], 2, 2, ["wyvern", "lava"]]);
 });
 test("a world with a theme has its own few colours, in order round the circle", () => {
   const { dye, light } = wildOn(SWAMP), hex = /^#[0-9a-f]{6}$/; assert.match(light, hex); assert.match(dye.pale, hex); assert.ok(dye.turns.every(([hue, to], n) => hex.test(to) && hue >= 0 && hue < 360 && (!n || hue > dye.turns[n - 1][0])));

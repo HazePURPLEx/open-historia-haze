@@ -1,6 +1,6 @@
 # The plants, animals and firs of living worlds
 
-What is in `public/space-age/wild/` was made here from five files of the owner's, all from the Meshy Community, licence CC0 (the owner's word, 28 December 2026):
+What is in `public/space-age/wild/` was made here from seven files of the owner's, all from the Meshy Community, licence CC0 (the owner's word, 28 December 2026):
 
 | File | What it became |
 |---|---|
@@ -8,6 +8,8 @@ What is in `public/space-age/wild/` was made here from five files of the owner's
 | Several Alien Plants And Trees | `tshelf tspike tshell tbulb tcap tplum tcrown tbud` |
 | Midnight Stag Beetle | `beetle` |
 | Bestiário do Pântano Encantado | `fly giant croc worm spider drifter boar snail` |
+| rhino_beetle_igneous | `lava` |
+| Crimson Wyvern | `wyvern` (made darker and redder: `TINTS` in `pack.py`) |
 | Conifer Collection | `fir01` to `fir24`, `firs-flat` |
 
 The files themselves (3 to 8 million triangles) are not in the repository. The colours and shapes are as they came; only lighter.
