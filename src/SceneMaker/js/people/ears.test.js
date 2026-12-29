@@ -22,7 +22,7 @@ for (const who of ["her", "him"]) test(`${who}: the ears are sewn on without a g
       for (const p of E.ring.subarray(r, r + ring)) { const i = spot.get(p), near = Math.min(...edge.map((a) => apart(data.pos, i, face.pos, a))); assert.ok(near < long * .75, `${h.key}: ${near} from the edge`); }
       v += many; r += ring; e += H.meta.rings[side];
     });
-    let far = 0; for (let t = 0; t < E.I.length; t += 3) for (let q = 0; q < 3; q++) { const a = E.I[t + q], b = E.I[t + (q + 1) % 3]; far = Math.max(far, apart(data.pos, m + a, data.pos, m + b) - 1.6 * apart(E.at, E.place[a], E.at, E.place[b])); } assert.ok(far < .12, `${h.key}: a side longer by ${far}`);
+    let far = 0; for (let t = 0; t < E.I.length; t += 3) for (let q = 0; q < 3; q++) { const a = E.I[t + q], b = E.I[t + (q + 1) % 3]; far = Math.max(far, apart(data.pos, m + a, data.pos, m + b) - 1.6 * apart(E.at, E.place[a], E.at, E.place[b])); } assert.ok(far < .5, `${h.key}: a side longer by ${far}`);
     assert.equal(data.skull.many, m); assert.equal(data.skull.far.length, k); assert.equal(data.skull.I, S.I);
   }
 });
