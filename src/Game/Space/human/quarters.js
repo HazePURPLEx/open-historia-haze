@@ -13,7 +13,7 @@ import { hose, hut, lander, scorched, solarTable, tunnel } from "./firstCamp.js"
 import { container, lying } from "./pad.js";
 import { VEHICLES } from "./things.js";
 import { SHIPPED } from "./tones.js";
-import { conveyor, cutRock, dumper, gantry, headFrame, heap, plates, scaffold, towerCrane, wheelTracks } from "./yards.js";
+import { conveyor, cutRock, dumper, gantry, headFrame, heap, plates, scaffold, towerCrane } from "./yards.js";
 
 const { panel, metal, paint, lamp, tinted, sign, printed } = KIND, { white: WHITE, grey: GREY, dark: DARK, steel: STEEL, orange: ORANGE, blue: BLUE, cool: COOL, warm: WARM } = SHIPPED, LINE = "#cfccc4", BAY = 3.1;
 export const FINE = 150;
@@ -28,10 +28,25 @@ const baysOf = ({ from, long }) => { const out = []; for (let k = Math.floor(fro
 
 /** `kit`: { b, f, x, z, at, door, onWall, clays, grown }, `grown` as in plan.js. */
 export const dressQuarter = (what, { b, f, x, z, at, door, onWall, clays, grown = false }) => {
-  const rows = [], lamps = [], own = (n) => hash(at, n, 157), put = (set, name, px, pz, turn = 0, more = {}) => rows.push({ set, name, at: [x + px, more.y || 0, z + pz], turn, ...more, ...(more.y ? { on: true } : {}) });
+  const rows = [], lamps = [], paths = [], own = (n) => hash(at, n, 157), put = (set, name, px, pz, turn = 0, more = {}) => rows.push({ set, name, at: [x + px, more.y || 0, z + pz], turn, ...more, ...(more.y ? { on: true } : {}) });
   const lit = ([px, py, pz], more = {}) => lamps.push({ x: px, y: py, z: pz, tint: WARM, power: 26, reach: 10, pool: 4, bright: 0.14, ...more });
 
+  // Where people walk and drive on bare ground (walk/bare.js): `wide` metres to either side, `feet`: how many prints lie side by side.
+  const path = (wide, feet, ...line) => paths.push({ wide, feet, line: line.map(([px, pz]) => [x + px, z + pz]) });
+  // (And where wheels go again and again, `apart` metres from the middle.)
+  const tracks = (line, apart = 1.62) => paths.push({ wide: apart * 0.8, feet: 0, wheels: apart, line });
+
   // --- What they are made of.
+  // A drum of cable standing on its two rims, its end run out over the ground.
+  const reel = (px, pz, a, r = 0.44) => {
+    const c = Math.cos(a), s = Math.sin(a), mid = r - 0.05, P = (u, y, v) => [x + px + c * u - s * v, y, z + pz + s * u + c * v], round = (u, out, n, of) => P(u, mid + Math.sin((n / of) * 6.283) * out, Math.cos((n / of) * 6.283) * out);
+    // (Each side: a plate with four holes in it between hub and rim, the rim's edge worn bright.)
+    for (const e of [-1, 1]) for (const o of [-1, 1]) f.quad([P(e * 0.31 - 0.07, 0.015, o * 0.30), P(e * 0.31 + 0.07, 0.015, o * 0.30), P(e * 0.31 + 0.07, 0.11, o * 0.21), P(e * 0.31 - 0.07, 0.11, o * 0.21)], metal, DARK, { both: true }).quad([P(e * 0.31 - 0.07, 0, o * 0.11), P(e * 0.31 + 0.07, 0, o * 0.11), P(e * 0.31 + 0.07, 0.11, o * 0.21), P(e * 0.31 - 0.07, 0.11, o * 0.21)], metal, DARK, { both: true }); // (Wedges, so that it stays where it is.)
+    for (const e of [-1, 1]) { for (let n = 0; n < 32; n += 1) { for (const [p, q] of [[0.05, 0.13], [0.13, n % 8 < 5 ? 0 : r * 0.72], [r * 0.72, r]]) if (q > p) for (const u of [0.30, 0.318]) f.quad([round(e * u, p, n, 32), round(e * u, q, n, 32), round(e * u, q, n + 1, 32), round(e * u, p, n + 1, 32)], paint, "#c9ccce", { both: true }); f.quad([round(e * 0.29, r, n, 32), round(e * 0.33, r, n, 32), round(e * 0.33, r, n + 1, 32), round(e * 0.29, r, n + 1, 32)], metal, STEEL, { both: true }); } f.bar(P(e * 0.30, mid, 0), P(e * 0.36, mid, 0), 0.055, metal, DARK, { sides: 12 }); }
+    for (let n = 0; n < 15; n += 1) f.bar(P(-0.285 + n * 0.038, mid, 0), P(-0.249 + n * 0.038, mid, 0), r * (n < 9 ? 0.74 : 0.68) + 0.008 * (n % 2), paint, n % 2 ? "#a8481a" : "#b85220", { sides: 28 }); const line = []; for (let n = 0; n <= 14; n += 1) { const u = n / 14, q = P(0.1 + 0.6 * Math.sin(u * 5) * u, 0, r * 0.5 + u * 3.4); line.push([q[0], q[2]]); } hose(f, line, 0.018, "#b85220");
+  };
+  // Small flags on thin poles beside the ways they walk: in a storm of dust one goes from flag to flag.
+  const flags = (...spots) => spots.forEach(([px, pz], n) => { const X = x + px, Z = z + pz, a = 0.5 + 0.5 * own(300 + n), t = 0.05 * (own(320 + n) - 0.5), top = [X + t, 1.35, Z + t], c = Math.cos(a), s = Math.sin(a), at_ = (u, y, w) => [top[0] + c * u - s * w, y, top[2] + s * u + c * w]; f.bar([X, 0, Z], top, 0.011, metal, STEEL, { sides: 6 }); for (let k = 0; k < 4; k += 1) { const [u, v] = [k / 4, (k + 1) / 4], w = (q) => 0.035 * Math.sin(q * 7) * q, h = (q) => 0.12 * (1 - 0.55 * q), d = (q) => 0.03 * q; f.quad([at_(u * 0.34, 1.20 - h(u) - d(u), w(u)), at_(v * 0.34, 1.20 - h(v) - d(v), w(v)), at_(v * 0.34, 1.20 + h(v) - d(v), w(v)), at_(u * 0.34, 1.20 + h(u) - d(u), w(u))], paint, ORANGE, { both: true }); } });
   // A gate one drives through: posts, a head with an orange band, slats, two lamps, and bollards before it. `wide` is half of it.
   const gate = (on, u, wide, high, luck, coat = ORANGE) => {
     for (const q of [-1, 1]) { on.box(u + q * (wide + 0.16), 0.14, 0.18, 0.16, 0, high + 0.55, panel, WHITE, { luck }); on.box(u + q * (wide + 0.16), 0.305, 0.18, 0.008, 0.02, 1.2, paint, coat); }
@@ -147,7 +162,8 @@ export const dressQuarter = (what, { b, f, x, z, at, door, onWall, clays, grown 
       headFrame(b, f, { x: sx, z: sz, high: 24, a: 0, away: 18 }); conveyor(b, f, [sx - 3.6, 1.6, sz + 1.2], [hx + 1.5, 11.6, hz - 1.5], [clays[3], clays[0]], at); conveyor(b, f, [x - 8, 1.5, z - 26], [hx - 2, 11.2, hz - 4], [clays[3], clays[0]], at + 1);
       // (The box the band is fed from, at the foot of the rock.)
       { const X = x - 8, Z = z - 28; const R = [[-1, -1], [1, -1], [1, 1], [-1, 1]]; R.forEach(([px, pz], n) => { const [qx, qz] = R[(n + 1) % 4]; b.quad([[X + qx * 1.2, 2, Z + qz * 1.2], [X + px * 1.2, 2, Z + pz * 1.2], [X + px * 2.7, 4.4, Z + pz * 2.7], [X + qx * 2.7, 4.4, Z + qz * 2.7]], panel, WHITE, { both: true }); }); for (const [px, pz] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) b.bar([X + px * 2.3, 0, Z + pz * 2.3], [X + px * 2.3, 3.8, Z + pz * 2.3], 0.13, metal, STEEL); for (const [w, d, ox, oz] of [[2.8, 0.1, 0, -2.7], [2.8, 0.1, 0, 2.7], [0.1, 2.8, -2.7, 0], [0.1, 2.8, 2.7, 0]]) b.box(X + ox, Z + oz, w, d, 4.2, 4.6, paint, ORANGE); }
-      dumper(b, f, { x: x + 3, z: z + 27, turn: -2.2, hexes: rock, n: at }); dumper(b, f, { x: x - 1, z: z - 19, turn: 1.9, hexes: rock, full: false, n: at + 1 }); wheelTracks(b, f, [[x + 34, z + 44], [x + 17, z + 24], [x + 6, z + 10], [x + 3, z - 4], [x + 6, z - 18], [x - 4, z - 24]], [clays[0], clays[3]]); wheelTracks(b, f, [[x + 26, z + 40], [x + 3, z + 27], [x - 3, z + 32]], [clays[0], clays[3]]);
+      dumper(b, f, { x: x + 3, z: z + 27, turn: -2.2, hexes: rock, n: at }); dumper(b, f, { x: x - 1, z: z - 19, turn: 1.9, hexes: rock, full: false, n: at + 1 }); path(1.1, 3, [38.6, 10], [36, 17], [24, 12], [21, -4]); path(1.1, 3, [-38, 12], [-33, 24], [-20, 33], [-4, 36], [4, 33]); path(1.0, 2, [46, -5], [44, 4], [39, 10]); reel(36.8, 12.6, 2.2); put("street", "barrel", 37.2, 5.4); put("street", "gas", 37.8, 4.8); flags([-34, 21], [-22, 31.4], [-8, 37], [28, 13], [43, 0]);
+      tracks([[x + 34, z + 44], [x + 17, z + 24], [x + 6, z + 10], [x + 3, z - 4], [x + 6, z - 18], [x - 4, z - 24]]); tracks([[x + 26, z + 40], [x + 3, z + 27], [x - 3, z + 32]]);
       house({ x: x - 45, z: z + 12, w: 5, d: 10 }, 3, "east", 23, { picture: 1 }); { const h = { x: x + 46, z: sz, w: 4, d: 6.5 }, west = side(sidesOf(h), "west"); house(h, 2, "south", 25, { picture: 0 }); gate(onWall(b, west), west.long / 2, 1.8, 3.4, own(24)); }
       for (const [px, pz, a] of [[38, 6, Math.PI], [-30, 34, -0.9], [20, -40, 1.9], [-32, -6, 0.2], [30, 34, -2.4]]) mast(px, pz, a, 9); put("works", "aggregate", 35, -30, 0.4); put("works", "cabin", 41, 9, -1.9, { y: -0.1 }); b.box(x + 41, z + 9, 0.86, 1.08, 0, 0.12, metal, DARK, { turn: -(-1.9) }); load(-41, 28, 0.9, 150); parked(38, 22, 2.4); runabout(34, 19.4, 2.1);
     },
@@ -167,7 +183,8 @@ export const dressQuarter = (what, { b, f, x, z, at, door, onWall, clays, grown 
       for (let n = 0; n < 5; n += 1) { const px = x - 38 + n * 0.62, q = 0.5; b.quad([[px, 0.15, z - 30], [px, 0.15, z - 23.6], [px + q, 3.5, z - 23.6], [px + q, 3.5, z - 30]], printed, cast, { both: true }).quad([[px + 0.24, 0.15, z - 23.6], [px + 0.24, 0.15, z - 30], [px + q + 0.24, 3.5, z - 30], [px + q + 0.24, 3.5, z - 23.6]], printed, cast, { both: true }).quad([[px, 0.15, z - 23.6], [px + 0.24, 0.15, z - 23.6], [px + q + 0.24, 3.5, z - 23.6], [px + q, 3.5, z - 23.6]], printed, cast, { both: true }).quad([[px + q, 3.5, z - 23.6], [px + q + 0.24, 3.5, z - 23.6], [px + q + 0.24, 3.5, z - 30], [px + q, 3.5, z - 30]], printed, cast, { both: true }); }
       for (const pz of [-29, -24.6]) { b.box(x - 36.4, z + pz, 2.4, 0.1, 0, 0.15, metal, DARK).bar([x - 34.2, 0.1, z + pz], [x - 34.2, 3.2, z + pz], 0.07, paint, ORANGE).bar([x - 34.2, 3.1, z + pz], [x - 33, 0.1, z + pz], 0.05, paint, ORANGE); }
       for (let k = 0; k < 3; k += 1) for (let n = 0; n < 14; n += 1) { const a = hash(n, k, 158) * 6.28, r = 0.2 * Math.sqrt(hash(n, k, 159)), pz = z + 33 + k * 0.7; f.bar([x - 26, 0.36 + Math.sin(a) * r, pz + Math.cos(a) * r], [x - 18, 0.36 + Math.sin(a) * r, pz + Math.cos(a) * r], 0.024, metal, "#6d5a4c", { sides: 5 }); } for (const px of [-24.5, -19.5]) b.box(x + px, z + 33.7, 0.12, 1.2, 0, 0.15, metal, DARK);
-      heap(b, f, { x: x + 33, z: z + 6, r: 4.6, high: 2.3, hexes: [clays[1], clays[1]], n: at + 5, stones: 6 }); lengths(26, -38, 0.3); stack(-12, 38, 0, 160, 3); put("works", "cabin", 30, 25, -2.4, { y: -0.1 }); b.box(x + 30, z + 25, 0.86, 1.08, 0, 0.12, metal, DARK, { turn: -(-2.4) }); put("works", "aggregate", 25, -8, 1.571); load(3, 33, 0.1, 164); parked(16, 36, 1.9); runabout(10.4, 36.4, 1.7); loader(7.2, 29.6, -0.9); wheelTracks(b, f, [[x + 40, z + 24], [x + 20, z + 27], [x + 4, z + 27], [x - 30, z + 27]], [clays[0], clays[3]]);
+      heap(b, f, { x: x + 33, z: z + 6, r: 4.6, high: 2.3, hexes: [clays[1], clays[1]], n: at + 5, stones: 6 }); lengths(26, -38, 0.3); stack(-12, 38, 0, 160, 3); put("works", "cabin", 30, 25, -2.4, { y: -0.1 }); b.box(x + 30, z + 25, 0.86, 1.08, 0, 0.12, metal, DARK, { turn: -(-2.4) }); put("works", "aggregate", 25, -8, 1.571); load(3, 33, 0.1, 164); parked(16, 36, 1.9); runabout(10.4, 36.4, 1.7); loader(7.2, 29.6, -0.9); path(1.4, 4, [28.6, 24], [12, 25], [0, 24], [-9, 22.5]); path(1.1, 3, [-9, 22.5], [-20, 25], [-24, 31]); path(1.0, 3, [12, 25], [11, 34]); path(1.0, 2, [28.6, 24], [22, 6], [24, -6]); reel(-3.4, 24.4, 1.1); put("street", "barrel", 26.8, 27.4); put("street", "gas", 26.2, 27.8); put("street", "container", 27.4, 28.2, 0.5);
+      tracks([[x + 40, z + 24], [x + 20, z + 27], [x + 4, z + 27], [x - 30, z + 27]]);
       mast(24, 40, -2.3); mast(-40, -6, 0.2); mast(8, -34, 1.4);
     },
     camp() {
@@ -181,8 +198,11 @@ export const dressQuarter = (what, { b, f, x, z, at, door, onWall, clays, grown 
       });
       const joined = (p, q) => { const a = way(p, q), c = Math.cos(a), s = Math.sin(a); tunnel(b, f, [p[0] + c * (p[2] - 0.5), p[1] + s * (p[2] - 0.5)], [q[0] - c * (q[2] - 0.5), q[1] - s * (q[2] - 0.5)]); }; joined(one, two); joined(two, three);
       for (let n = 0; n < 6; n += 1) solarTable(b, f, { x: x + 31 + (n % 2) * 6.2 - (n > 3) * 2, z: z + 9 + Math.floor(n / 2) * 7 }); hose(f, [[x + 31, z + 9.5], [x + 27, z + 14], [x + 26, z + 20], [x + 21, z + 24], [x + 16.6, z + 25]], 0.05, DARK); hose(f, [[x + 8.4, z + 4.8], [x + 6, z + 3], [x + 2, z + 1], [x - 3, z - 3], [x - 8, z - 9], [x - 9.8, z - 12]], 0.09, ORANGE);
-      put(VEHICLES, "aerial", -4, 9, 0.35); put("gear", "radar", -36, 6, 0.4); put("works", "aggregate", 22, 33.5, 1.571); put("works", "switches", 26.5, 33, 0); lying(b, x + 9, z + 5, 0.35, ORANGE); load(-3.6, 0.9, 0.62, 170, 0); load(6, -34, 0.1, 180); stack(-6, -36, 0.12, 182, 2); parked(-3, -19, 0.9); runabout(1.4, -21.4, 0.65); mast(4, 13, 2.4, 6); mast(-6, -30, 0.6, 6); wheelTracks(b, f, [[x - 3, z - 19], [x + 1, z - 8], [x + 17, z + 8], [x + 22, z + 40]], [clays[0], clays[3]]);
+      put(VEHICLES, "aerial", -4, 9, 0.35); put("gear", "radar", -36, 6, 0.4); put("works", "aggregate", 22, 33.5, 1.571); put("works", "switches", 26.5, 33, 0); lying(b, x + 9, z + 5, 0.35, ORANGE); load(-3.6, 0.9, 0.62, 170, 0); load(6, -34, 0.1, 180); stack(-6, -36, 0.12, 182, 2); parked(-3, -19, 0.9); runabout(1.4, -21.4, 0.65); mast(4, 13, 2.4, 6); mast(-6, -30, 0.6, 6);
+      reel(-7.0, 3.4, 0.5); put("street", "container", -4.2, 3.4, 0.3); put("street", "barrel", -3.4, 3.4, 0); put("street", "gas", -2.9, 3.7, 0); flags([-7.6, 9], [-10, 21], [-16, 34], [4, -8], [2, -27]);
+      path(1.5, 4, [-9.5, -6.4], [-5.6, -1.4], [2, 0.6], [10.6, -7]); path(1.1, 3, [-9.5, -6.4], [-6.4, -13], [-4.4, -17.6]); path(1.0, 2, [-5.6, -1.4], [-7, 10], [-15, 33], [-22, 31]); path(1.1, 3, [2, 0.6], [15, 9], [17, 30], [13, 35.4]); path(0.9, 2, [15, 9], [27.4, 7], [28, 20]); path(1.0, 2, [10.6, -7], [6, -24], [5, -32], [-4, -34]);
+      tracks([[x - 3, z - 19], [x + 2.4, z - 14.7], [x + 17, z + 8], [x + 22, z + 40]], 1.02); tracks([[x + 1.4, z - 21.4], [x + 6, z - 13], [x + 19, z + 7], [x + 25, z + 42]], 0.86);
     },
   };
-  DRESS[what]?.(); return { rows, lamps };
+  DRESS[what]?.(); return { rows, lamps, paths };
 };
