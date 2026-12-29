@@ -24,9 +24,7 @@ Branch `worlds/superweapon-looks`. The owner picked **all six** and then approve
 - The update notice `2026-12-six-superweapons`, with its own look (`updates/themes/SixWeapons.jsx`).
 
 ## Where it stands
-1. Tried in the built game (Chromium, no graphics card): all six on the map, the picked card, the Sun's card, Storm Crown over Germany, Hush over France, the Grasp carrying Mars's moon, the Scythe on Mars, the notice (also at phone width).
-2. Still to try there: Knell, Maw (moons, field, pirates), the Grasp dropping a moon, a movement's war, a skip without Dev mode, from a ship.
-3. `claude/project-thread-smw9wf` and `try/editor` are merged in. Then: the whole suite once, that the AI is sent nothing more, and the pull request into `try/editor`, with "Tells the AI:" and "Blocks or limits:" at the top of "Not asked for".
+Finished and sent: pull request 42 into `try/editor`, which the main team joins. All six were tried in the built game in Chromium without a graphics card, with Dev mode and without: on the map, on their cards, at work, a movement's war, the pirates, an asteroid field, a skip of three months. The six from a ship were only seen on the test page.
 
 ## How to see one
 ```bash
