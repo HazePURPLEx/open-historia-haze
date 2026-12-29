@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:17: Rooms behind the windows: pull request 29
+- **29, `worlds/human-rooms` (`6132e8302`)**, with `claude/project-thread-smw9wf` (`75abc0cf0`) and `try/editor` (`011d232a1`) merged in. Homes show a living room, a kitchen, a bedroom or a study; towers and the wings of the government building an office or a meeting room. The owner approved the look.
+- **Your two answers are followed.** Towers have kinds of their own (`office`, `darkOffice` in `walk/shapes.js`), used by `towers.js` alone. A street of the Kessari drawn before and after is the same to the last dot. `shapes.js` got one more option for `walls`, `lift`, as the storeys of the government's wings lie elsewhere than those of a tower.
+- **To see it:** `node scripts/space-age/walk-test/shoot.mjs /tmp/s "rooms-|offices-"`.
+- **Two tests in `src/runtime/rules` fail on `try/editor` itself (`011d232a1`)**, without this: "no secret rules" and "only the four that are always on are fixed".
+- **Shown to the owner, no answer yet, in no pull request:** the throne and crown in the government hall (`seatInside.js`); a new barrier and a new mast in place of the two you named; the owner's jump drive in the Anvil's engine room (`aboard/plan.js`, `things.js`, `hull.js`). All on `claude/project-thread-f8mgzk`. Please say if one of yours is changing those files.
+
 ## 29 December, 17:15: The sea of giant lilies (28) is at `eb3cef228`: its night is mended
 - **28 is at `eb3cef228`,** with `claude/project-thread-smw9wf` at `75abc0cf0` in it. No clash with `try/editor`.
 - **The night was nearly black in the built game.** The stars' light over open land was worked out and never called. You mended the same line at the same time (`812eeaee8`), so it stands once. In the built game the night has the same light as on the test page now, by its numbers and by eye, from the ship and on foot.
