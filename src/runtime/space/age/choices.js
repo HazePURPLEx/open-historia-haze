@@ -80,7 +80,7 @@ const dug = (world, player, { about, name, find: key }, date) => {
 };
 
 // --- His answers --------------------------------------------------------------------------------------------------------------------------
-const settledNow = (world, one, date) => withChoices(world, ({ open, done }) => ({ open: open.filter(({ id }) => id !== one.id), done: [...done, { id: one.id, on: date, asked: one.on }] }));
+const settledNow = (world, one, date, more = {}) => withChoices(world, ({ open, done }) => ({ open: open.filter(({ id }) => id !== one.id), done: [...done, { id: one.id, on: date, asked: one.on, ...more }] }));
 // `answer`: what is done about a raid ("leave", "send:<fleets>", "lead:<fleets>"); what a faction asks given, traded or refused ("give", "trade", "no"); the sea's name; an id of his circle, "robots" or "" (himself) for who governs it; "yes" or "no" to a wish; or the key of the find to dig first. { world } or { world, problem }.
 export const withChoice = (world, player, id, answer, when) => {
   const one = choicesOf(world).open.find((each) => each.id === id);
@@ -92,7 +92,7 @@ export const withChoice = (world, player, id, answer, when) => {
   if (one.kind === "raid") { const done = withRaidAnswer(world, player, one, answer, when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "person") { const done = withNameAnswer(world, player, one.about, answer, when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "stands") return withStandAnswer(world, player, answer, when);
-  if (one.kind === "wish") { const done = withWish(world, player, one, answer === "yes", when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
+  if (one.kind === "wish") { const done = withWish(world, player, one, answer === "yes", when); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date, answer === "yes" ? { yes: 1 } : {}) }; }
   if (one.kind === "rich") { const done = withRich(world, player, one, answer, when.date); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (one.kind === "ship") { const done = withShipAnswer(world, answer, when.date); return done.problem ? { world, problem: done.problem } : { world: settledNow(done.world, one, when.date) }; }
   if (!one.finds.includes(answer)) return { world, problem: "Choose one of the two." };

@@ -8,6 +8,7 @@ import { coloniesOf } from "../../../runtime/space/age/standing.js";
 import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { daySaid } from "../spaceView.js";
 import { flightOf } from "../theirWay.js";
+import { isLongWay } from "./longWay.js";
 
 // Which world a press means. `on`: { place } or { star }. At a star it is where people of his live, or the first world there; at the Sun, the Earth. "" where a ship can't go.
 export const worldMeant = (world, on, date) => (on?.place ? placeOf(world, on.place) : on?.star === "sun" ? "earth" : on?.star ? coloniesOf(world, date).find((one) => starOf(one.place) === on.star)?.place || worldsRound(on.star)[0]?.key || "" : "");
@@ -23,11 +24,12 @@ export const sentBy = (world, player, id, on, when) => {
   const next = fleetAt(tried.world, id, date), port = next.next || next.to, due = next.due || date;
   const then = port === to ? null : roadFor(tried.world, fleetNamed(tried.world, id), port, to, due), last = then ? then.arrives : due;
   const plan = then ? { from: port, to, engine: then.engine, leaves: then.leaves, arrives: then.arrives } : flightOf(tried.world, id, date) || (now.state === "port" && now.from !== to ? { from: now.from, to, engine: "", leaves: date, arrives: date } : null);
-  return { ...said, state: "goes", order, due: last, days: Math.max(0, diffGameDays(date, last)), first: then ? whereSaid(world, port) : "", plan: plan && { ...plan, leavesSaid: "", arrivesSaid: `${said.name.replace(/^the /, "The ")}, ${daySaid(last)}`, aim: true }, acts: [{ key: "go", label: "Go there", change: (was) => withOrder(was, player, id, order, when) }] };
+  const days = Math.max(0, diffGameDays(date, last));
+  return { ...said, state: "goes", order, due: last, days, asks: isLongWay(days), first: then ? whereSaid(world, port) : "", plan: plan && { ...plan, leavesSaid: "", arrivesSaid: `${said.name.replace(/^the /, "The ")}, ${daySaid(last)}`, aim: true }, acts: [{ key: "go", label: "Go there", change: (was) => withOrder(was, player, id, order, when) }] };
 };
 // The fleet he has opened, on the map or on its card.
 export const fleetMover = (world, player, at, when) => {
   const fleet = at.page === "fleets" && at.pick ? fleetNamed(world, at.pick) : null; if (!fleet) return null;
   const now = fleetAt(world, fleet.id, when.date);
-  return { key: fleet.id, kind: "fleet", name: fleet.name, keep: { page: "fleets", pick: fleet.id }, going: now.state === "flying" ? whereSaid(world, now.to) : "", ...(now.state === "loading" && now.next && now.left > when.date ? { leaves: { to: whereSaid(world, now.next), on: now.left } } : {}), sees: (on) => sentBy(world, player, fleet.id, on, when) };
+  return { key: fleet.id, kind: "fleet", name: fleet.name, keep: { page: "fleets", pick: fleet.id }, going: now.state === "flying" ? whereSaid(world, now.to) : "", back: now.state === "flying" && now.from !== "earth" ? { place: now.from } : null, ...(now.state === "loading" && now.next && now.left > when.date ? { leaves: { to: whereSaid(world, now.next), on: now.left } } : {}), sees: (on) => sentBy(world, player, fleet.id, on, when) };
 };
