@@ -53,6 +53,157 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The Build button on the small card beside a place in space (Game/Space/near/nearSaid.js).
+  {
+    id: "2027-01-build-buttons",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Build buttons in space work",
+      items: [
+        "Round the Earth, Build opens your space stations. Before, it opened a list with nothing in it chosen.",
+        "On the Errant Moon, and on land where you have a colony, Build takes you down to that colony and opens it on what to build. Before, nothing happened.",
+        "Where something is still missing before you can build, Build shows what to research first.",
+      ],
+    }],
+  },
+  // Three giants from the owner's own Thunder Orb, Violet Wraith and Blue Planet (globes.js SPARKS, world/windsGl.js sparks, world/worldTypes.js storm).
+  {
+    id: "2027-01-living-storms",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Living storms",
+      items: [
+        "Barnard's Star V is a thunder world: lightning wanders through its blue clouds by day and by night.",
+        "Wolf 359 V is a violet storm with pale lights drifting in it, and Epsilon Indi b is a blue giant with peach coloured cloud.",
+        "Each has a moon in colours that go with its own. Land there and watch the storm over the horizon.",
+      ],
+    }],
+  },
+  // The violet giant's moon, from the owner's own "Silver Moon" (world/worldMaps.js dyedMoon).
+  {
+    id: "2027-01-silver-moon",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The Silver Moon",
+      items: [
+        "The moon of Belebex V, the violet storm giant, is silver blue now, with real craters and dark plains.",
+        "Land on it and the violet giant stands huge in a black sky over the silver ground.",
+        "The borders between a planet's regions no longer cut straight across it where they go round the back.",
+      ],
+    }],
+  },
+  // The red world with the blue seas, from the owner's own planet (public/space/worlds/redsea/, runtime/space/age/redSea.js).
+  {
+    id: "2027-01-red-land-blue-seas",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Red land, blue seas",
+      items: [
+        "Alpha Centauri IV is a world of its own now: bare red land round deep blue seas with turquoise shores.",
+        "Fly down and its coasts are where you saw them. Table mountains with steep cliffs stand on the desert and out in the bays.",
+        "Two suns stand in its sky, and nothing grows there until you make it.",
+      ],
+    }],
+  },
+  // Our own Venus from the owner's golden planet (public/venus/, runtime/space/age/worldThemes.js).
+  {
+    id: "2027-01-golden-venus",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Golden Venus",
+      items: [
+        "Venus is a world of burnt gold now. Its thick cloud is torn into long golden streaks, and the channels between them glow, brightest on its night side.",
+        "Those channels are really there. Fly down and they are rivers of golden lava between dark plates, and you can land beside them, get out and look.",
+        "Once you cool Venus down, the fire goes out, and it can turn green as before.",
+      ],
+    }],
+  },
+  // What goes on round his ship: src/Game/Space/fly/wonder (docs/integration/space-age/next/wonders.md).
+  {
+    id: "2027-01-space-is-alive",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "wonders",
+      title: "Space is alive",
+      lead: "Fly your own ship and look around. There is something going on out there now, near the planets, between them and at other stars.",
+      sections: [
+        { heading: "What is yours", icon: "ship", items: ["Your fleets lie at the worlds they are at, and ships come and go wherever people of yours live.", "A station you have ordered stands half built, with small drones at work on it."] },
+        { heading: "On the way", icon: "star", items: ["Northern lights and lightning, volcanoes on Io, fountains of ice on Enceladus, fire on the Sun, and three real comets that grow their tails near the Sun.", "Fly down through the rings of Saturn, between the blocks of ice."] },
+        { heading: "What lives there", icon: "moon", items: ["Something rises out of the clouds of Jupiter where you fly low over them.", "Other stars have glowing swarms, or something large in the gas that follows you. None of it can hurt you."] },
+        { heading: "If it runs slowly", icon: "gear", items: ["Settings, Lighter picture of space, draws less of all this."] },
+      ],
+    }],
+  },
+  // The first animal of the molten world, and the young peoples' cloaks (docs/integration/space-age/next/wild.md).
+  {
+    id: "2027-01-stone-and-fire",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Beetles of stone and fire",
+      items: [
+        "On the molten world Alpha Centauri I herds of the Cinderhorn cross the black crust: beetles as long as an elephant, with a shell of stone and fire in its cracks.",
+        "Their fire grows brighter with each breath, and one can tell from afar how a herd is breathing. They scrape the rock with their horns, step aside when you come too close, and never go into the lava.",
+        "A red hunter with wings nine metres wide circles over each herd. When it comes down, the beetles close up in a ring with their horns outward. It wants nothing from you.",
+        "Beetle and hunter stand in the book of life like everything else that lives out there, and you can give them names of your own.",
+        "Thirteen of the young peoples have new pictures. Each wears a cloak made from what grows or lives on its own world: feathers, leaves, shells, copper, grass or fur.",
+      ],
+    }],
+  },
+  // One theme for each world: the second (docs/integration/space-age/next/world-themes.md).
+  {
+    id: "2027-01-molten-world",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A world of black rock and fire",
+      items: [
+        "Alpha Centauri I, the nearest world round another star that is hot enough to melt, is a crust of black rock with rivers of lava between its plates.",
+        "The glowing cracks you see from space are really there. Fly down and they become rivers of fire, and you can land on the rock beside them, get out and look.",
+        "Its sky is dark red with clouds of ash, and two of its suns hang in it.",
+        "From space the seas of the swamp world Delta Pavonis III are teal now, like the pools you wade through there.",
+      ],
+    }],
+  },
+  // The pirates' hideout inside their asteroid, and what guards it (docs/integration/space-age/next/hideout.md, turrets.md).
+  {
+    id: "2027-01-pirates-hideout",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "spaceAge",
+      scene: "hideout",
+      title: "The pirates' hideout",
+      lead: "There is a town inside the pirates' asteroid. Fly in, land, and walk about in it, for as long as you leave it standing.",
+      sections: [
+        { heading: "Fly in", icon: "ship", items: ["Once you have found where the pirates live, press their rock on the map and choose Dock, or fly up to its mouth and press E."] },
+        { heading: "Walk about", icon: "map", items: ["A lift goes from the landing deck down to the market. Bridges lead to the houses on the walls."] },
+        { heading: "Work and trade", icon: "coins", items: ["Their job board has work you find nowhere else. There is a workshop, a bar, and stalls that buy and sell loads for your ship."] },
+        { heading: "Guns round the rock", icon: "swords", items: ["Turrets and guard drones now defend their base. They leave guests alone and shoot at whoever attacks. Every number is under Rules & AI.", "Take the base, and the town is gone for good."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // The giants of other stars wear whirls in the colours of their own bands (Game/Space/world/windsGl.js).
+  {
+    id: "2027-01-storms-on-the-giants",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Storms on the giants",
+      items: [
+        "Every giant planet round another star now has real whirls and storms, each in its own mixed colours: teal, amber, salmon, slate, fire and more.",
+        "Its bands drift past each other and its storms turn while you watch.",
+        "A giant looks the same on the map, from your ship and from the ground of its moon.",
+      ],
+    }],
+  },
   // Six more of the great peoples (Game/Space/races/, runtime/space/age/comes.js).
   {
     id: "2027-01-six-more-peoples",
@@ -221,14 +372,14 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-29",
     banners: [{
-      title: "The Liss and the Hurn live their own lives",
+      title: "The peoples of the galaxy live their own lives",
       items: [
-        "They farm, mine and make fuel, trade with each other, sign treaties and go to war, whether or not you do anything about it.",
+        "The Liss, the Hurn, the Kessari, the green Liss and the Ordin farm, mine, trade with each other, sign treaties and go to war, whether or not you do anything about it.",
         "Their pages show what they have in store and what it costs there, how many warships they have, and what they think of each other, with every reason.",
         "Who holds which region of the galaxy is on the map in their colours, once you have met them.",
-        "A war is announced a year ahead. You see its fleets set off, the star they fight over and the day they fight, and hear who won and what each side lost.",
+        "A war is announced a year ahead. You see its fleets set off, the star they fight over and the day they fight, and hear who won and what each side lost. The Thrum and the Ordin fight at their front without an end.",
         "Be at that star in a ship of your own before the day, and fight beside whichever side you like. Both remember it.",
-        "What the Liss ask for a trade follows their own prices. Send either people what it lacks, or speak between them for a treaty or for peace.",
+        "What the Liss ask for a trade follows their own prices. Send any of them what it lacks, or speak between two of them for a treaty or for peace.",
       ],
     }],
   },

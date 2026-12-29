@@ -27,7 +27,7 @@ export const livingOn = (place) => {
   const world = place === NOVA ? null : starWorld(place); if (!world) return NONE;
   const life = lifeOf(world);
   // (Those that are met on foot there, lifeWild.js, come first: they stand in the open, and a ship sees them all.)
-  const { plants, beasts } = wildOn(place), of = life.level ? Object.freeze({ level: life.level, dark: life.about.dark, wild: plants.length + beasts.length, kinds: Object.freeze([...[...beasts, ...plants].sort((a, b) => b.long - a.long || a.id - b.id), ...[...life.kinds].sort((a, b) => b.long - a.long || a.id - b.id)]) }) : NONE;
+  const { plants, beasts } = wildOn(place), level = Math.max(life.level, beasts.length ? 2 : plants.length ? 1 : 0), of = level ? Object.freeze({ level, dark: life.about.dark, wild: plants.length + beasts.length, kinds: Object.freeze([...[...beasts, ...plants].sort((a, b) => b.long - a.long || a.id - b.id), ...[...life.kinds].sort((a, b) => b.long - a.long || a.id - b.id)]) }) : NONE;
   if (made.size > 4000) made.clear(); made.set(place, of); return of;
 };
 // How many of them a ship sees from above.

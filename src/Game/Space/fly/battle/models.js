@@ -10,7 +10,7 @@ import { AROUND, PLATED } from "../found.js";
 import { fleetPaint, fleetShip, PICTURED, PLATES as LAID_OUT } from "../../ships/fleetShips.js";
 import { KINDS } from "../../../../runtime/space/battleKinds.js";
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), BLUE = [0.45, 0.72, 1], WARM = [1, 0.5, 0.18], RED = [1, 0.16, 0.08], GREEN = [0.3, 1, 0.45], WHITE = [0.9, 0.95, 1];
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), BLUE = [0.45, 0.72, 1], WARM = [1, 0.7, 0.16], RED = [1, 0.16, 0.08], GREEN = [0.3, 1, 0.45], WHITE = [0.9, 0.95, 1];
 // Each plate: its colour, how rough, how much of a metal, how many plates to a length of one, how deep its seams are, and what light it has of its own (1 lit windows, 2 a strip of glass, 3 a gun that warms, 4 the mouth of an engine; 5: painted in the colour of its side).
 const PLATES = {
   grey: [[0.44, 0.46, 0.49], 0.42, 0.5, 4, 0.42], pale: [[0.66, 0.68, 0.7], 0.4, 0.4, 4, 0.36], dark: [[0.1, 0.108, 0.12], 0.45, 0.6, 9, 0.8], dark2: [[0.17, 0.18, 0.2], 0.45, 0.6, 4, 0.8], steel: [[0.27, 0.285, 0.31], 0.3, 0.75, 14, 0.6], night: [[0.075, 0.1, 0.145], 0.34, 0.55, 5, 0.8], edge: [[0.62, 0.7, 0.8], 0.32, 0.45, 6, 0.3], rust: [[0.2, 0.055, 0.035], 0.65, 0.5, 5, 0.42], glass: [[0.012, 0.03, 0.045], 0.12, 0.2, 6, 0.15], trench: [[0.05, 0.055, 0.065], 0.45, 0.6, 9, 0.8, 1], missile: [[0.66, 0.68, 0.7], 0.4, 0.4, 9, 0.36], load: [[0.3, 0.17, 0.09], 0.6, 0.5, 5, 0.42], windows: [[0.1, 0.108, 0.12], 0.45, 0.6, 6, 0.8, 2], charge: [[0.1, 0.108, 0.12], 0.45, 0.6, 6, 0.8, 3], mouth: [[0.05, 0.05, 0.05], 0.9, 0, 1, 0, 4],

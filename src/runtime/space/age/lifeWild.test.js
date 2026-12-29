@@ -7,17 +7,21 @@ import { homeWorlds } from "./homes.js";
 import { livingOn } from "./lifeFound.js";
 import { firsOn, SWAMP, WILD, wildOn } from "./lifeWild.js";
 import { starsIn } from "./farStars.js";
+import { MOLTEN } from "./moltenWorld.js";
 import { STARS, worldsRound } from "./stars.js";
 
 const near = STARS.flatMap(({ key }) => worldsRound(key)), far = [1, 2, 8, 14, 16, 30, 60, 90, 150, 200].flatMap((region) => starsIn(region).slice(0, 60)).flatMap(({ key }) => worldsRound(key)), all = [...near, ...far], keys = (rows) => rows.map(({ key }) => key);
 const GREEN = { air: 0.96, warmth: 0.88, water: 0.78, life: 0.64 }, wild = new URL("../../../../public/space-age/wild/", import.meta.url);
 
 test("they live only on worlds with a theme, where something lives in the open, and on nobody's home world", () => {
-  let some = 0; for (const ball of all) { const { plants, beasts } = wildOn(ball.key), life = livingOn(ball.key); if (!plants.length) { assert.equal(beasts.length, 0); continue; } some += 1; assert.ok(life.level && !life.dark && !exoticKey(ball), ball.key); assert.ok(plants.every(({ on }) => on.includes(ball.kind))); assert.equal(new Set(keys(plants)).size, plants.length); }
-  assert.equal(some, 1); for (const place of [...homeWorlds(), "p:tau-ceti:3", "mars", "moon", "earth", ""]) assert.deepEqual(wildOn(place), { plants: [], beasts: [] });
+  let some = 0; for (const ball of all) { const { plants, beasts } = wildOn(ball.key), life = livingOn(ball.key); if (!plants.length && !beasts.length) continue; some += 1; assert.ok(life.level && !life.dark && !exoticKey(ball), ball.key); assert.ok(plants.every(({ on }) => on.includes(ball.kind))); assert.equal(new Set(keys(plants)).size, plants.length); }
+  assert.equal(some, 2); for (const place of [...homeWorlds(), "p:tau-ceti:3", "mars", "moon", "earth", ""]) assert.deepEqual(wildOn(place), { plants: [], beasts: [] });
 });
 test("the swamp planet has its own animals, the same each time", () => {
   const { plants, beasts } = wildOn(SWAMP); assert.ok(beasts.length > 3 && plants.length > 3 && !keys(beasts).includes("beetle")); assert.equal(wildOn(SWAMP), wildOn(SWAMP));
+});
+test("the molten world has a herd, its hunter and nothing that grows, and the book of life knows it", () => {
+  const { plants, beasts } = wildOn(MOLTEN), { level, wild: many, kinds } = livingOn(MOLTEN); assert.deepEqual([keys(plants), keys(beasts), level, many, keys(kinds)], [[], ["lava", "wyvern"], 2, 2, ["wyvern", "lava"]]);
 });
 test("a world with a theme has its own few colours, in order round the circle", () => {
   const { dye, light } = wildOn(SWAMP), hex = /^#[0-9a-f]{6}$/; assert.match(light, hex); assert.match(dye.pale, hex); assert.ok(dye.turns.every(([hue, to], n) => hex.test(to) && hue >= 0 && hue < 360 && (!n || hue > dye.turns[n - 1][0])));

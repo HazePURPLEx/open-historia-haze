@@ -19,16 +19,18 @@ const MOST = 8, SAYS = Object.freeze({
   // (The largest stands still.)
   turning: ["The floor pulls because the whole wheel turns. You forget it in a day."],
   street: ["Look up. That's the other side of the street up there.", "I came for a month. That was years ago.", "I still wake up when a ship docks.", "My room is up the stairs, and space is under my bed.", "Mind the ducks. There aren't any, but the children look for them."],
+  // (In the asteroid pirates live in.)
+  lair: ["Nobody asks for your name here. Don't give it.", "Hands where people can see them, and you'll be fine.", "My grandmother flew that wreck in here. We never took it out again.", "The rock is older than anything. It doesn't mind us.", "Mind the lift. It has opinions."],
   yours: ["You're the one who built this. It's good to see you walk about in it.", "Is it true this was all nothing before you?"],
   new: ["The paint is still wet in places.", "Half the rooms are empty yet. It echoes."],
 });
 /** [{ name, born, age, drawn, keeps: a key of KEEPERS or "", who }] of a station: those at the counters first. `street`: which of its streets, with what `does` there. */
-export const folkAboard = (station, date, does, street = 0) => { const all = streetFolk({ id: `${station.id}${street ? `/${street}` : ""}` }, date, MOST), keeps = Object.keys(KEEPERS).filter((one) => does.includes(one)); const folk = folkOf(station.owner); return [...(folk ? asFolk(folk, all) : all).map((one, n) => ({ ...one, keeps: keeps[n] || "", who: keeps[n] ? KEEPERS[keeps[n]] : "lives here" })), ...(street ? [] : (folk?.stands || []).map((one) => ({ ...one, race: folk.kind, stands: true, keeps: "" })))]; };
+export const folkAboard = (station, date, does, street = 0, many = MOST) => { const all = streetFolk({ id: `${station.id}${street ? `/${street}` : ""}` }, date, many), keeps = Object.keys(KEEPERS).filter((one) => does.includes(one)); const folk = folkOf(station.owner); return [...(folk ? asFolk(folk, all) : all).map((one, n) => ({ ...one, keeps: keeps[n] || "", who: keeps[n] ? KEEPERS[keeps[n]] : "lives here" })), ...(street ? [] : (folk?.stands || []).map((one) => ({ ...one, race: folk.kind, stands: true, keeps: "" })))]; };
 /** What one of them says, another thing each time he asks. */
 export const saysAboard = (world, station, one, date, times = 0) => {
   if (one.duty || one.stands) return one.says[times % one.says.length];
   const folk = folkOf(station.owner), rows = [...(folk ? [] : SAYS[one.keeps] || [])], full = (station.people || 0) / sizeOf(station).people, work = jobsAt(world, station.id, date).length;
-  if (folk) rows.push(...folk.says); else if (!one.keeps) { rows.push(...SAYS.street, ...(station.size === "twin" ? [] : SAYS.turning), ...(isYou(station.owner) ? SAYS.yours : []), ...(full < 0.5 ? SAYS.new : [])); }
+  if (folk) rows.push(...folk.says); else if (!one.keeps) { rows.push(...(station.size === "lair" ? SAYS.lair : [...SAYS.street, ...(station.size === "twin" ? [] : SAYS.turning)]), ...(isYou(station.owner) ? SAYS.yours : []), ...(full < 0.5 ? SAYS.new : [])); }
   if (one.keeps === "bar" || !one.keeps) rows.push(work ? "There's work on the board by the lift, if you're looking." : "The board by the lift is empty. Quiet month.");
   if (one.keeps === "market" && doesAt(world, station.id, date).includes("market")) for (const good of marketAt(world, station.id, date)) if (good.cheap || good.dear) rows.push(good.cheap ? `${good.name} is cheap here. Take it somewhere that hasn't got any.` : `We never have enough of it here: ${good.name.toLowerCase()}. I'll pay well.`);
   const from = [...one.name].reduce((sum, letter) => sum + letter.charCodeAt(0), 0); return rows[(from + times) % rows.length];

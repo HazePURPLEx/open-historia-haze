@@ -10,12 +10,12 @@ import { isGone } from "../../../runtime/space/age/gone.js";
 import { fieldNamed } from "../../../runtime/space/age/fields.js";
 import { homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { landAt } from "../../../runtime/space/age/lands.js";
-import { holderOf, homeAt, homesOn, othersOn } from "../../../runtime/space/age/settled.js";
+import { freeLands, holderOf, homeAt, homesOn, othersOn } from "../../../runtime/space/age/settled.js";
 import { flownShip } from "../../../runtime/space/age/pilot.js";
 import { asksOf } from "../../../runtime/space/age/programmes.js";
 import { coloniesOf, colonyBy } from "../../../runtime/space/age/standing.js";
 import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
-import { PLACES } from "../../../runtime/space/places.js";
+import { placeAt, PLACES } from "../../../runtime/space/places.js";
 import { monthOn } from "../../../runtime/space/program.js";
 import { peopleSaid } from "../colonySaid.js";
 import { stationNear } from "../stations/door.js";
@@ -26,7 +26,9 @@ const inAll = (world, colonies, date) => sum(colonies, (one) => { const now = co
 const brings = (amount) => (Math.round(amount) > 0 ? { text: `Brings you ${moneySaid(amount)} a month`, good: true } : Math.round(amount) < 0 ? { text: `Costs you ${moneySaid(amount)} a month`, good: false } : null);
 // The bases there that are no colony, by the month's rows.
 const bases = (world, homes, date) => { const ids = new Set(homes.filter((one) => !one.colony).map((one) => one.id)); return sum(monthOn(world, date).filter((row) => ids.has(row.base)), (row) => row.amount); };
-const SEND = { key: "send", icon: "fight", label: "Send a fleet" }, BUILD = { key: "base", icon: "dome", label: "Build" }, GOVERNOR = { key: "governor", icon: "you", label: "Governor" };
+const SEND = { key: "send", icon: "fight", label: "Send a fleet" }, BUILD = { key: "base", icon: "dome", label: "Build" }, GOVERNOR = { key: "governor", icon: "you", label: "Governor" }, down = (id) => ({ ...BUILD, key: `down:${id}` });
+// A base where there is a free land for one. Where every land is taken, and on the Errant Moon, which has none, what he builds is in the colony he has there.
+const buildOn = (world, place, his) => { const moon = placeAt(place)?.moonship; return !moon && starOf(place) ? [] : !moon && freeLands(world, place).length ? [BUILD] : his.length ? [down(his[0].id)] : []; };
 
 // What he is asked, on the full card of the Earth and of the solar system (Choices.jsx).
 const waiting = (world) => choicesOf(world).open.length + asksOf(world).length;
@@ -39,15 +41,15 @@ export function nearSaid(world, player, { level, star, place, spot, colony, regi
     const one = colonyBy(world, colony); if (!one) { const home = homesOn(world, place).find(({ id }) => id === colony); return { says: home ? peopleSaid(home.people) : "", brings: home ? brings(bases(world, [home], date)) : null, acts: [BUILD_THERE, ...THERE] }; }
     const now = colonyOn(world, one, date); return { says: `${now.stage.name}, ${peopleSaid(one.people)}`, brings: brings(now.made - now.costs), acts: [BUILD_THERE, ...THERE] };
   }
-  if (place === "orbit") return { says: "Home", waits: waiting(world), brings: null, acts: [...(!flownShip(world) ? [{ key: "ship", icon: "ship", label: "Get a ship" }] : []), { key: "satellites", icon: "net", label: "Satellites" }, BUILD] };
+  if (place === "orbit") return { says: "Home", waits: waiting(world), brings: null, acts: [...(!flownShip(world) ? [{ key: "ship", icon: "ship", label: "Get a ship" }] : []), { key: "satellites", icon: "net", label: "Satellites" }, { ...BUILD, key: "station" }] };
   if (place && (isGone(world, place) || fieldNamed(place))) return { says: "", brings: null, acts: [] };
   if (place && spot && landAt(place, spot)) {
     const home = homeAt(world, place, spot), holder = holderOf(world, place, spot, date), his = holder.kind === "his", own = home?.colony ? coloniesOf(world, date).filter((one) => one.id === home.id) : [];
-    return { says: his ? `Yours${home?.people ? `, ${peopleSaid(home.people)}` : ""}` : holder.kind ? "Somebody is there" : home ? "Yours soon" : "Nobody's yet", brings: his ? brings(own.length ? inAll(world, own, date) : bases(world, [home].filter(Boolean), date)) : null, acts: [...(own.length ? [{ key: `down:${home.id}`, icon: "dome", label: "Build" }] : home || starOf(place) ? [] : [BUILD]), ...(fleets || starOf(place) ? [SEND] : [])] };
+    return { says: his ? `Yours${home?.people ? `, ${peopleSaid(home.people)}` : ""}` : holder.kind ? "Somebody is there" : home ? "Yours soon" : "Nobody's yet", brings: his ? brings(own.length ? inAll(world, own, date) : bases(world, [home].filter(Boolean), date)) : null, acts: [...(own.length ? [down(home.id)] : home || starOf(place) ? [] : [BUILD]), ...(fleets || starOf(place) ? [SEND] : [])] };
   }
   if (place) {
     const homes = homesOn(world, place, date).filter((one) => !one.left), his = coloniesOf(world, date).filter((one) => one.place === place && homes.some(({ id }) => id === one.id)), people = sum(homes, (one) => one.people || 0), lived = homeWorldOf(world, place, date), others = othersOn(world, place, date).length;
-    return { says: homes.length ? `Yours${people ? `, ${peopleSaid(people)}` : ""}` : lived ? `Home of the ${lived.name}` : others ? (others === 1 ? "One base, not yours" : `${others} bases, none yours`) : "Nobody lives here", brings: brings(inAll(world, his, date) + bases(world, homes, date)), acts: [...(fleets || starOf(place) ? [SEND] : []), ...(starOf(place) ? [] : [BUILD]), ...(hasPost(world, place, date) ? [GOVERNOR] : [])] };
+    return { says: homes.length ? `Yours${people ? `, ${peopleSaid(people)}` : ""}` : lived ? `Home of the ${lived.name}` : others ? (others === 1 ? "One base, not yours" : `${others} bases, none yours`) : "Nobody lives here", brings: brings(inAll(world, his, date) + bases(world, homes, date)), acts: [...(fleets || starOf(place) ? [SEND] : []), ...buildOn(world, place, his), ...(hasPost(world, place, date) ? [GOVERNOR] : [])] };
   }
   if (level === 4 || (level === 3 && region)) { const rows = regionsOf(world); return { says: region ? (rows.some((one) => one.n === region) ? "One of your regions" : "") : rows.length ? (rows.length === 1 ? "1 region is yours" : `${rows.length} regions are yours`) : "", brings: null, acts: [] }; }
   if (level === 3) { const n = new Set(coloniesOf(world, date).map((one) => starOf(one.place) || "sun")).size; return { says: n > 1 ? `People of yours live at ${n} of them` : "", brings: null, acts: [] }; }
