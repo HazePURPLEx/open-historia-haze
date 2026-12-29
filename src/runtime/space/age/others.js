@@ -16,7 +16,7 @@ import { ruleNumber } from "../../rules/numbers.js";
 import { OTHER_DIALS as DIALS } from "./dials.js";
 import { ageOf, withAge } from "./record.js";
 
-/** The great powers there are in the game: { name, word (what they are, in two words), colour, light (the same, for words on the map) }. */
+/** The great powers there are in the game: { name, word (what they are, in two words), colour, light (the same, for words on the map), edge (round their regions, where it is another) }. */
 export const POWERS = Object.freeze({
   liss: Object.freeze({ name: "The Liss", word: "The peaceful union", colour: "#4f9fb5", light: "#bfe6f1" }),
   hurn: Object.freeze({ name: "The Hurn", word: "Five houses, one throne", colour: "#b5502f", light: "#ffc4a8" }),
