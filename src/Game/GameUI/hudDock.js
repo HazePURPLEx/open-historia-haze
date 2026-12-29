@@ -76,7 +76,10 @@ const drawerTells = new Set();
 export const noteRightDrawer = (px) => { const now = Math.max(0, Number(px) || 0); if (now === drawer) return; drawer = now; for (const tell of [...drawerTells]) tell(); };
 export const barRoomRem = (named = false) => tidy(DOCK_LEFT_REM + (named ? BAR_WIDTH_REM : BAR_SMALL_REM) + BAR_SEARCH_REM);
 export const namesFit = () => typeof window === "undefined" || !window.innerWidth || (window.innerWidth >= sized(BAR_NAMES_FROM) && (!drawer || window.innerWidth - drawer >= sized(barRoomRem(true) * 16)));
-const onWidth = (tell) => {
+// Whether so many rem fit beside the drawer (the buttons along the bottom: menu/Menu.jsx).
+export const useRoomFor = (rem) => useSyncExternalStore(onWidth, () => window.innerWidth - drawer >= sized(rem * 16), () => true);
+export const drawerWidth = () => drawer;
+export const onWidth = (tell) => {
     window.addEventListener("resize", tell);
     drawerTells.add(tell);
     return () => { window.removeEventListener("resize", tell); drawerTells.delete(tell); };
