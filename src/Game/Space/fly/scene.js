@@ -1,12 +1,12 @@
 /*! Open Historia — the picture round a ship you fly yourself © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Draws what flight.js works out: the world he is at (places.js) and the sky, his ship with a camera behind it, the rocks and drones, and every shot. It knows no keys: whoever
+// Draws what flight.js works out: the world he is at (places.js) and the sky, his ship with a camera behind it, the rocks, and every shot. It knows no keys: whoever
 // shows it gives `frame` what is held down and where the pointer is, and gets back what to write and mark over the picture.
 import * as THREE from "three";
 import { NOISE } from "../works/real/kit.js";
 import { lumpOf, STONE } from "../zoom/rocks.js";
 import { createBeside } from "./beside.js";
 import { createEarth, createSky } from "./earth.js";
-import { changeShip, createFlight, DRONES, EARTH, groundAt, MOST_ROCKS, nearest, ROCKS, SHIPS, step } from "./flight.js";
+import { changeShip, createFlight, EARTH, groundAt, MOST_ROCKS, nearest, ROCKS, SHIPS, step } from "./flight.js";
 import { overWorld } from "../seat/seat.js";
 import { createGuard } from "../races/guard.js";
 import { createStation } from "../stations/look.js";
@@ -87,19 +87,19 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   // The hyperdrive of a whole system carries him on; what he shoots at is not there on the way, and comes back as it stops.
   // (Whoever plays something by this flight, as a job, is told by it being another one from there on.)
   const carried = (dt) => {
-    const { drive, below } = place.system, quick = drive.quick; if (drive.on && !quick) state = { ...state }; drive.step(dt, state, shift); SUN.copy(drive.sun); BELOW.copy(below); his(); follow(); if (drive.quick > 0) { state.targets.length = 0; state.shots.length = 0; state.waits.length = 0; state.beam = null; } else if (quick > 0) for (let n = 0; n < ROCKS + DRONES; n += 1) state.waits.push({ kind: n % 5 === 1 ? "drone" : "rock", at: state.seconds + 0.05 * n });
+    const { drive, below } = place.system, quick = drive.quick; if (drive.on && !quick) state = { ...state }; drive.step(dt, state, shift); SUN.copy(drive.sun); BELOW.copy(below); his(); follow(); if (drive.quick > 0) { state.targets.length = 0; state.shots.length = 0; state.waits.length = 0; state.beam = null; } else if (quick > 0) for (let n = 0; n < ROCKS; n += 1) state.waits.push({ kind: "rock", at: state.seconds + 0.05 * n });
     return drive.quick;
   };
   take(madeOf(first_)); far.add(rush.mesh, stream.mesh); scene.add(rocks.group, sparks.mesh, beam.mesh);
   let much = under ? 0.99 : 0, there = false, state = createFlight({ ship: first.key, row: first.row, ...begin }), ship = first.make(), width = 1, height = 1, ratio = 1, seconds = 0, round = 0.6; scene.add(ship.group);
-  const drones = Array.from({ length: DRONES + 2 }, () => { const one = createShip("drone", { shades: false }); scene.add(one.group); return one; }), leant = new THREE.Quaternion(), look = state.turn.clone(), gazing = createGazing(), ray = new THREE.Raycaster(), spot = V(), down = V(), dice = Math.random;
+  const leant = new THREE.Quaternion(), look = state.turn.clone(), gazing = createGazing(), ray = new THREE.Raycaster(), spot = V(), down = V(), dice = Math.random;
   const spray = (at, many, quick, tint, { way = null, size = 0.07, lives = 0.6 } = {}) => { for (let n = 0; n < many; n += 1) { const v = V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(quick * (0.25 + dice())); if (way) v.add(way); sparks.add({ kind: 1, at: at.clone(), way: v, lives: lives * (0.4 + dice()), size, tint, streak: 0.06 }); } };
   const heard = {
     shot: ({ what, at, way }) => { if (what === "missile") return; sparks.add({ at: at.clone(), way: state.way.clone(), lives: what === "slug" ? 0.22 : 0.06, size: what === "slug" ? 1.5 : 0.32, tint: TINT[what] }); if (what === "slug") spray(at, 16, 26, TINT.slug, { way: way.clone().multiplyScalar(30).add(state.way), size: 0.03, lives: 0.3 }); },
-    hit: ({ at, what, much }) => { const far = Math.max(1, at.distanceTo(camera.position) / 90); sparks.add({ at: at.clone(), lives: 0.12, size: 0.9 * far, tint: [1, 0.7, 0.35] }); if (much > 1 || dice() < 0.5) spray(at, what === "drone" ? 7 : 4, 22, [1, 0.62, 0.25], { size: 0.05 * far, lives: 0.45 }); if (what === "rock" && dice() < 0.5) chip(at, 0.25, 9, dice(), V()); },
+    hit: ({ at, what, much }) => { const far = Math.max(1, at.distanceTo(camera.position) / 90); sparks.add({ at: at.clone(), lives: 0.12, size: 0.9 * far, tint: [1, 0.7, 0.35] }); if (much > 1 || dice() < 0.5) spray(at, 4, 22, [1, 0.62, 0.25], { size: 0.05 * far, lives: 0.45 }); if (what === "rock" && dice() < 0.5) chip(at, 0.25, 9, dice(), V()); },
     blast: ({ at, wide }) => { sparks.add({ kind: 2, at: at.clone(), lives: 0.7, size: wide * 0.18, to: wide * 0.75, tint: [1, 1, 1] }); sparks.add({ at: at.clone(), lives: 0.25, size: wide * 1.8, tint: [1, 0.75, 0.45] }); spray(at, 34, 60, [1, 0.6, 0.25], { size: 0.12 }); },
     bump: ({ at }) => { sparks.add({ at: at.clone(), lives: 0.15, size: 1.2, tint: [1, 0.75, 0.45] }); spray(at, 22, 14, [1, 0.7, 0.35], { size: 0.03, way: state.way }); },
-    burst: ({ what, at, way, r, tone }) => { const big = what === "drone" ? 8 : r; sparks.add({ at: at.clone(), lives: 0.35, size: big * 3.4, tint: [1, 0.78, 0.5] }); for (let n = 0; n < 4; n += 1) sparks.add({ kind: 2, at: at.clone().add(V(dice() - 0.5, dice() - 0.5, dice() - 0.5).multiplyScalar(big * 0.7)), way: way.clone(), lives: 0.7 + dice() * 0.8, size: big * 0.25, to: big * (0.7 + dice() * 0.5), tint: [1, 1, 1] }); spray(at, 46, big * 7, [1, 0.6, 0.25], { way, size: 0.03 * big, lives: 1 }); if (what === "rock") for (let n = 0; n < 9; n += 1) chip(at, r * (0.05 + 0.13 * dice()), 6 + r * 1.6, tone, way); },
+    burst: ({ at, way, r, tone }) => { sparks.add({ at: at.clone(), lives: 0.35, size: r * 3.4, tint: [1, 0.78, 0.5] }); for (let n = 0; n < 4; n += 1) sparks.add({ kind: 2, at: at.clone().add(V(dice() - 0.5, dice() - 0.5, dice() - 0.5).multiplyScalar(r * 0.7)), way: way.clone(), lives: 0.7 + dice() * 0.8, size: r * 0.25, to: r * (0.7 + dice() * 0.5), tint: [1, 1, 1] }); spray(at, 46, r * 7, [1, 0.6, 0.25], { way, size: 0.03 * r, lives: 1 }); for (let n = 0; n < 9; n += 1) chip(at, r * (0.05 + 0.13 * dice()), 6 + r * 1.6, tone, way); },
   };
   // Small pieces that only fly off and are gone: nothing hits them.
   const chip = (at, r, quick, tone, way) => { if (chips.length > 60) chips.shift(); chips.push({ at: at.clone(), way: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().multiplyScalar(quick * (0.4 + dice())).add(way), r, tone, shape: Math.floor(dice() * SHAPES), turn: new THREE.Quaternion(), axis: V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), age: 9, left: 1.5 + 2 * dice() }); };
@@ -120,9 +120,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     const seen = { tall: height * ratio, aspect: camera.aspect, lens: (camera.fov * Math.PI) / 180, seconds }; for (const one of worlds) one.set({ ...seen, eye: camera.position, sun: SUN }); sky.set({ eye: camera.position, ratio, drawn: stream.much, ...seen }); beside?.set({ camera, sun: SUN, seconds, much: much < 0.995 ? 1 : 0 }); rush.set({ much, turn: state.turn, eye: camera.position, seconds, calm }); for (const one of worlds) one.shell.visible = much < 0.995;
     for (const one of stations) { one.look.set({ seconds, sun: SUN, eye: camera.position, earth: down, below: BELOW }); one.guard?.set({ station: one, seconds, sun: SUN, eye: camera.position, earth: down, below: BELOW }); }
     watch?.guard.set({ station: watch, seconds, sun: SUN, eye: camera.position, earth: down, below: BELOW });
-    rocks.set([...state.targets.filter((one) => one.kind === "rock"), ...chips]); let n = 0;
-    for (const one of state.targets) if (one.kind === "drone" && n < drones.length) { const it = drones[n]; n += 1; it.group.visible = true; it.group.position.copy(one.at); it.group.quaternion.copy(one.turn); it.group.scale.setScalar(Math.min(1, one.age)); it.set({ burn: 0.6, sun: SUN, eye: camera.position, earth: down, below: BELOW, seconds }); }
-    for (; n < drones.length; n += 1) drones[n].group.visible = false;
+    rocks.set([...state.targets, ...chips]);
     sparks.begin(dt);
     for (const one of state.shots) { const far = Math.max(1, one.at.distanceTo(camera.position) / 60), quick = one.way.length(); if (one.kind === "missile") { sparks.show(one.at, 0.55 * far, TINT.missile); sparks.show(one.at.clone().addScaledVector(one.way, -1.6 / quick), 0.07 * far, [0.8, 0.8, 0.85], 1, one.way.clone().multiplyScalar(1.6 / quick)); if (dt > 0) sparks.add({ kind: 1, at: one.at.clone().addScaledVector(one.way, -2.2 * dt), along: one.way.clone().multiplyScalar(2.2 * dt), lives: 0.8, size: 0.07 * far, to: 0.32 * far, tint: [0.42, 0.33, 0.27] }); } else { const long = one.kind === "slug" ? 14 : 11; sparks.show(one.at.clone().addScaledVector(one.way, -long / quick), (one.kind === "slug" ? 0.34 : 0.13) * far, TINT[one.kind], 1, one.way.clone().multiplyScalar(long / quick)); sparks.show(one.at, (one.kind === "slug" ? 1.6 : 0.42) * far, TINT[one.kind]); } }
     beam.set(flying ? state.beam : null, seconds); if (state.beam?.hit) { const far = Math.max(1, state.beam.to.distanceTo(camera.position) / 60); sparks.show(state.beam.to, 2.2 * far, [1, 0.6, 0.25]); }
@@ -140,7 +138,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     beyond: ({ at, turn, fov, left = 0, dt = 0, open = 1, cast = null }) => {
       seconds += dt; place.system?.drive.stay(at); camera.position.copy(at); camera.quaternion.copy(turn); camera.fov = fov; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); lit.eye.value.copy(at);
       const seen = { tall: height * ratio, aspect: camera.aspect, lens: (fov * Math.PI) / 180, seconds }; for (const one of worlds) { one.set({ ...seen, eye: at, sun: SUN, open, cast }); one.shell.visible = true; } sky.set({ eye: at, ratio, ...seen }); beside?.set({ camera, sun: SUN, seconds, much: 1 }); rush.mesh.visible = false; stream.mesh.visible = false; renderer.clear(); renderer.render(far, camera); if (left <= 0) return;
-      state.shots.length = 0; for (const one of state.targets) one.at.addScaledVector(one.way, dt); rocks.set(state.targets.filter((one) => one.kind === "rock").map((one) => ({ ...one, r: one.r * left }))); let n = 0; for (const one of state.targets) if (one.kind === "drone" && n < drones.length) { drones[n].group.position.copy(one.at); drones[n].group.scale.setScalar(left); n += 1; } for (; n < drones.length; n += 1) drones[n].group.visible = false; sparks.begin(dt); sparks.end(); beam.mesh.visible = false; renderer.clearDepth(); renderer.render(scene, camera);
+      state.shots.length = 0; for (const one of state.targets) one.at.addScaledVector(one.way, dt); rocks.set(state.targets.map((one) => ({ ...one, r: one.r * left }))); sparks.begin(dt); sparks.end(); beam.mesh.visible = false; renderer.clearDepth(); renderer.render(scene, camera);
     },
     // He comes up out of the air again there, with everything round him new.
     rise: ({ at, turn, way, eyes = turn, burn = 1, boost = false }) => { state = createFlight({ ship: state.ship, row: state.row, seed: state.seed + 1, ...begin, at: at.toArray(), hits: state.hits }); state.turn.copy(turn); state.way.copy(way); state.burn = burn; state.boost = boost; look.copy(eyes); sparks.clear(); chips.length = 0; for (const one of dust) one.setScalar(9e9); ship.group.visible = true; ship.group.scale.setScalar(1); scene.add(ship.group); },
@@ -178,7 +176,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
       if (place.system) { quick = carried(dt); if (quick > 0) for (const one of dust) one.add(place.system.drive.by); }
       look.slerp(state.turn, ease(7, dt)); gazing.step(held.eyes, dt); camera.quaternion.copy(gazing.turned(look)); camera.position.copy(V(0, long * 0.5 + 0.1, long * 2.1 + 1.2).applyQuaternion(camera.quaternion).add(state.at)); { const { ball, high } = nearest(state, camera.position), least = Math.min(12, ball.low * 0.6); if (high < least) camera.position.sub(ball.at).setLength(ball.r + least).add(ball.at); } camera.rotateX(-0.03);
       const want = calm ? LENS : LENS + (quick > 0 ? 9 + 9 * Math.min(1, quick / 1e5) : state.boost ? 13 : 0); camera.fov += (want - camera.fov) * ease(3, dt); camera.updateProjectionMatrix(); draw(true, dt);
-      const marks = state.targets.filter((one) => one.kind === "drone" || one === state.aimed).map((one) => ({ ...markOf(one), kind: one.kind, aimed: one === state.aimed, hidden: hides(one.at) })), main = his(), home = markOf({ at: V(), r: main?.r || 1 }), edge = main ? camera.getWorldDirection(V()).angleTo(V().sub(camera.position)) - Math.asin(Math.min(1, main.r / camera.position.length())) : -9, { ball, high } = nearest(state, state.at);
+      const marks = state.targets.filter((one) => one === state.aimed).map((one) => ({ ...markOf(one), kind: one.kind, aimed: true, hidden: hides(one.at) })), main = his(), home = markOf({ at: V(), r: main?.r || 1 }), edge = main ? camera.getWorldDirection(V()).angleTo(V().sub(camera.position)) - Math.asin(Math.min(1, main.r / camera.position.length())) : -9, { ball, high } = nearest(state, state.at);
       const places = lands.map((one) => ({ ...markOf(one), key: one.key, name: one.name, land: one.land, lng: one.lng, lat: one.lat, dock: Boolean(one.dock), hidden: hides(one.at, 8), size: one.size, ...(one.station ? { metres: one.at.distanceTo(state.at) * METRES } : {}), near: one.at.distanceTo(state.at) - (one.station ? one.r + REACH - NEAR : main?.low || 0) })).sort((a, b) => a.near - b.near);
       const system = place.system && { ...place.system.drive, worlds: balls.map((one) => ({ ...markOf(one), key: one.one.key, place: one.one.place, name: one.name, moon: Boolean(one.one.of), days: place.system.drive.daysTo(one, state.at), high: Math.max(0, one.at.distanceTo(state.at) - one.r) * one.km, hidden: hides(one.at, one.r * 1.01) })) };
       // (Beside a station his speed is told as its size is, in metres.)
@@ -192,6 +190,6 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
       look.slerp(state.turn, ease(4, dt)); camera.quaternion.copy(look); camera.position.copy(V(0, long * 0.5 + 0.1, long * 2.1 + 1.2).applyQuaternion(look).add(state.at)); camera.rotateX(-0.03); camera.fov += (LENS - camera.fov) * ease(3, dt); camera.updateProjectionMatrix(); draw(true, dt); return done;
     },
     letGo: () => { glide = null; },
-    dispose: () => { ship.dispose(); for (const one of drones) one.dispose(); putAside(); rush.dispose(); stream.dispose(); rocks.dispose(); sparks.dispose(); beam.dispose(); if (on) return; renderer.dispose(); renderer.forceContextLoss(); },
+    dispose: () => { ship.dispose(); putAside(); rush.dispose(); stream.dispose(); rocks.dispose(); sparks.dispose(); beam.dispose(); if (on) return; renderer.dispose(); renderer.forceContextLoss(); },
   };
 };
