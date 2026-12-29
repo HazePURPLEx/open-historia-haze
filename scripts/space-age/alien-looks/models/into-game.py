@@ -1,7 +1,6 @@
 """A boned body with its moves as one file for the game: metres, feet on 0, facing +z, `walk <metres a second>`, `stand` and `talk` inside, each a round that closes; and a copy for far away.
 python into-game.py <folder of boned bodies> <out folder> <who> [far]"""
-import sys, os; sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/film"); from idles import *
-from bpy_extras import anim_utils
+import sys, os; sys.path.insert(0, __file__.rsplit("/", 2)[0] + "/film"); from idles import *; sys.path.insert(0, __file__.rsplit("/", 1)[0]); from moves_in import *
 bodies, out, who = sys.argv[1:4]; far = "far" in sys.argv[4:]; bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.fps = 30; os.makedirs(out, exist_ok=True)
 b = Body(f"{bodies}/{who}-b.blend", who, TALLS[who]); walk = WALKS[who](b); beat = walk.beat; moves = [(f"walk {abs(walk.long_) * b.scale / beat:.2f}", lambda t: (walk(2 * beat + t)[0], None, None), beat)]
 for kind in ("stand", "talk") if who != "hunter" else ("stand",):   # (the hive doesn't talk)
@@ -24,16 +23,5 @@ if far:
 for i in bpy.data.images:
     most = 512 if far else 2048
     if i.size[0] > most: i.scale(most, most)
-b.arm.animation_data_create()
-for name, (n, long_, rows) in poses.items():
-    a = bpy.data.actions.new(name); a.use_fake_user = True; b.arm.animation_data.action = a
-    for q in b.arm.pose.bones:
-        L, R = [], []; last = None
-        for r in rows: loc, rot, _ = r[q.name].decompose(); rot = rot if last is None or rot.dot(last) >= 0 else -rot; last = rot; L.append(loc * k); R.append(rot)
-        T = [i * long_ * S.render.fps / n for i in range(n + 1)]
-        for path, V, m in ((f'pose.bones["{q.name}"].rotation_quaternion', R, 4), (f'pose.bones["{q.name}"].location', L, 3)):
-            if m == 3 and max((v - V[0]).length for v in V) < 1e-5 and V[0].length < 1e-5: continue
-            for c in range(m): f = a.fcurve_ensure_for_datablock(b.arm, path, index=c); f.keyframe_points.add(n + 1); f.keyframe_points.foreach_set("co", np.array([(t, v[c]) for t, v in zip(T, V)], np.float32).ravel()); [setattr(kp, "interpolation", "LINEAR") for kp in f.keyframe_points]; f.update()
-b.arm.animation_data.action = bpy.data.actions["stand"]; path = f"{out}/{who}{'-far' if far else ''}.glb"
-bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_animations=True, export_animation_mode="ACTIONS", export_force_sampling=True, export_frame_step=2 if far else 1, export_optimize_animation_size=True, export_image_format="WEBP", export_image_quality=88, export_def_bones=False, export_extras=False, export_attributes=False, export_vertex_color="NONE", export_tangents=False)
+path = f"{out}/{who}{'-far' if far else ''}.glb"; write(b.arm, poses, k, S.render.fps); save(path, 2 if far else 1)
 print(path, round(os.path.getsize(path) / 1e6, 2), "MB", len(b.skin.data.polygons), "triangles", [(q, v[0], round(v[1], 2)) for q, v in poses.items()], flush=True)
