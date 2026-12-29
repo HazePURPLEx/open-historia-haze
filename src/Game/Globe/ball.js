@@ -12,7 +12,7 @@ const VERTEX = "#version 300 es\nvoid main(){vec2 p=vec2(gl_VertexID==1?3.:-1.,g
 const FRAGMENT = `#version 300 es
 precision highp float;precision highp sampler2D;precision highp sampler2DArray;
 uniform sampler2D world,sky,index,worn;uniform sampler2DArray pieces;uniform float fade[${PIECES}];
-uniform vec2 screen;uniform vec2 middle;uniform float lens,far,lng,cover,near;uniform vec3 sun,air;uniform vec4 box;uniform float has;out vec4 seen;
+uniform vec2 screen;uniform vec2 middle;uniform float lens,far,lng,cover,near;uniform vec3 sun,air;uniform vec4 box;uniform float has,round_;out vec4 seen;
 const float PI=3.14159265,H=.00125,AIR=1.0125;
 float dice(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 vec3 through(float mu,float deep){return exp(-air*vec3(1.35,1.05,1.)*deep*.16/(max(mu,0.)+.06))*smoothstep(-.09,.06,mu);}
@@ -39,7 +39,7 @@ void main(){
     float lump=cover>0.?third(uv+vec2(-.0007,-.0009),0.,max(0.,level-1.))*cover:0.;vec3 white=(light*(.36+.64*smoothstep(-.05,.6,mu))*clamp(.74+(cloud-lump)*1.5,.3,1.15)*smoothstep(-.06,.2,mu)+up*.9)*.5;o=mix(o,white,clamp(cloud,0.,.95));
     float dark=smoothstep(.10,-.10,mu);if(dark>0.){float l=third(uv,2.,max(0.,level-1.)),e=l*l;e=e*1.3+pow(l,6.)*3.;o+=mix(vec3(1.,.50,.17),vec3(1.,.80,.52),smoothstep(.45,.95,l))*e*dark*(1.-cloud*.8);}
     day=smoothstep(-.15,.2,mu);
-    if(has>0.){float y=-log(tan(PI*.25+clamp(lat,-1.4835,1.4835)*.5));vec2 q=vec2(turn*box.y+box.x,y*box.w+box.z);if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.&&abs(lat)<1.4835){vec2 S=vec2(textureSize(worn,0));land=textureLod(worn,q,max(0.,log2(foot/max(.05,cos(lat))*box.y*S.x)-.35));}}
+    if(has>0.){float y=-log(tan(PI*.25+clamp(lat,-1.4835,1.4835)*.5));vec2 q=vec2(turn*box.y+box.x,y*box.w+box.z);if(round_>0.)q.x=fract(q.x);if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.&&abs(lat)<1.4835){vec2 S=vec2(textureSize(worn,0));land=textureLod(worn,q,max(0.,log2(foot/max(.05,cos(lat))*box.y*S.x)-.35));}}
   }
   float deep=0.,path=to-from;vec3 sent=vec3(0.);
   for(float i=0.;i<9.;i+=1.){float e=(i+.5)/9.,a=meets?1.-pow(1.-e,2.2):e,da=(meets?2.2*pow(1.-e,1.2):1.)/9.;vec3 p=eye+d*(from+path*a);float r=length(p),thin=exp(-(r-1.)/H),thick=thin*path*da/H*.42;deep+=thick;sent+=through(dot(p,sun)/r,thin)*thick*exp(-air*deep*.05);}
@@ -121,7 +121,7 @@ export const createBall = (canvas, look, { redraw = () => {}, still = () => fals
     wear: (picture, flat) => {
       gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D, worn); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture); gl.generateMipmap(gl.TEXTURE_2D);
-      box = { x: flat.x, y: flat.y, wide: flat.width / flat.k, high: flat.height / flat.k };
+      box = { x: flat.x, y: flat.y, wide: flat.width / flat.k, high: flat.height / flat.k, round: flat.width / flat.k >= 2 * Math.PI * EARTH_KM - 1 };
     },
     draw: (view) => {
       const wide = Math.round(view.width * view.ratio), high = Math.round(view.height * view.ratio), size = sizeOf(view), { sin, cos, far } = aim(view);
@@ -137,7 +137,7 @@ export const createBall = (canvas, look, { redraw = () => {}, still = () => fals
       ["world", "sky", "index", "worn", "pieces"].forEach((name, unit) => gl.uniform1i(uniform(name), unit));
       gl.uniform2f(uniform("screen"), wide, high); gl.uniform2f(uniform("middle"), sin, cos); gl.uniform1f(uniform("lens"), aim(view).lens * view.ratio); gl.uniform1f(uniform("far"), far); gl.uniform1f(uniform("lng"), view.x / EARTH_KM);
       gl.uniform1f(uniform("near"), close ? Math.min(1, (size - PIECES_FROM) / 300) : 0); gl.uniform1f(uniform("cover"), 0.6 * Math.max(0, Math.min(1, 1.6 - size / 900)));
-      gl.uniform3fv(uniform("sun"), sunOver(size)); gl.uniform3fv(uniform("air"), look.air); gl.uniform1fv(uniform("fade"), fades); gl.uniform1f(uniform("has"), box ? 1 : 0);
+      gl.uniform3fv(uniform("sun"), sunOver(size)); gl.uniform3fv(uniform("air"), look.air); gl.uniform1fv(uniform("fade"), fades); gl.uniform1f(uniform("has"), box ? 1 : 0); gl.uniform1f(uniform("round_"), box?.round ? 1 : 0);
       if (box) { const middle = box.x + Math.round((view.x - box.x) / (2 * Math.PI * EARTH_KM)) * 2 * Math.PI * EARTH_KM; gl.uniform4f(uniform("box"), (view.x - middle) / box.wide + 0.5, EARTH_KM / box.wide, 0.5 - box.y / box.high, EARTH_KM / box.high); }
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       drawn += 1;

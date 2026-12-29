@@ -1,8 +1,8 @@
-# earth_out.py world | <n> <many> : the globe's own files. World 8192x4096 (rgb square root of light, a = water), pieces of 1024 (1.2 km a point).
+# earth.py world | <n> <many> : the globe's own files. World 8192x4096 (rgb square root of light, a = water), pieces of 1024 (1.2 km a point).
 import sys,os,glob,numpy as np,cv2
 from PIL import Image
 sys.argv_=sys.argv[1:]; a=sys.argv_
-OUT='/home/user/open-historia-haze/public/earth/globe'; os.makedirs(OUT+'/ground',exist_ok=True)
+HERE=os.path.dirname(os.path.abspath(__file__)); OUT=os.path.join(HERE,'../../public/earth/globe'); os.makedirs(OUT+'/ground',exist_ok=True)
 W,H=8192,4096
 base=np.fromfile('tex/world.rgba',np.uint8).reshape(H,W,4)
 def whole(b):  # land no picture had: snow in the far north and south, and on small islands the green and brown of others like them
@@ -26,13 +26,13 @@ if a[0]=='world':
     n=(n-n.mean())/n.std(); lat=(90-(np.arange(H)+.5)/H*180)[:,None]; ice=np.clip((lat+n*1.6-79)/2.5,0,1); ice=(ice*ice*(3-2*ice))[...,None]*wet
     c=c*(1-ice)+np.array([.86,.89,.92],np.float32)*ice*(.94+.03*np.clip(n,-2,2)[...,None]); wet=wet*(1-ice)
     out=np.dstack([np.clip(c*255,0,255),wet*255]).astype(np.uint8)
-    Image.fromarray(out[...,:3]).save(OUT+'/world.webp',quality=90,method=6); Image.fromarray(cv2.resize(out[...,3],(4096,2048),interpolation=cv2.INTER_AREA)).save('/tmp/water.png')
+    Image.fromarray(out[...,:3]).save(OUT+'/world.webp',quality=90,method=6)
     cl=np.fromfile('tex/clouds.rg',np.uint8).reshape(H,W,2)[...,0]; tw=np.fromfile('tex/towns.r',np.uint8).reshape(2048,4096)
     m=np.dstack([cv2.resize(cl,(4096,2048),interpolation=cv2.INTER_AREA)]*3); 
     # one picture above the other two: clouds, water, the towns' lights
     Image.fromarray(np.vstack([m[...,0],cv2.resize(out[...,3],(4096,2048),interpolation=cv2.INTER_AREA),tw])).save(OUT+'/sky-water-lights.webp',quality=70,method=6)
 else:
-    sys.argv=['x']; src=open('textures.py').read().split('for n in sys.argv')[0]; exec(src)
+    sys.argv=['x']; src=open(os.path.join(HERE,'textures.py')).read().split('for n in sys.argv')[0]; exec(src)
     me,many=int(a[0]),int(a[1])
     for f in sorted(glob.glob('big/*.npy'))[me::many]:
         x,y=map(int,os.path.basename(f)[:-4].split('-'))

@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The Earth as a ball (Game/Globe/, docs/integration/earth-globe/).
+  {
+    id: "2027-01-earth-globe",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The Earth as a globe",
+      items: [
+        "Open the Menu and press Globe, beside Political and Atlas. There is the whole Earth, turning under your pointer, with real satellite pictures for its ground.",
+        "Zoom from far out in space down to a single country. The nearer you come, the finer the ground gets: mountains, rivers, deserts and forests.",
+        "Every country is on it with its borders and its name, and so are the wars: the zones being fought over, and the armies as they move.",
+        "Click a country or a province for the same card as on the Political map. The colours at the top, such as People or Economy, work here too.",
+        "Zoom out past the whole Earth and you are in space. Come back down and you land on the globe again.",
+        "Political, Atlas and The Net are still there, just as they were.",
+      ],
+    }],
+  },
   // The great peoples as they look (Game/Space/races/): the Liss first.
   {
     id: "2027-01-meet-the-liss",

@@ -118,6 +118,7 @@ import { DEFAULT_BASEMAP_ID, ESRI_BASEMAPS, decodeAllowedBasemaps, decodeOwnBase
 import { DEFAULT_BASEMAP_KEY, DEFAULT_BASEMAP_ON_KEY, basemapShownFor, scenarioMapsOfWorld } from "../../runtime/basemapPick.js";
 import { useGameBasemapPick } from "../Map/useBasemapPick.js";
 import AtlasCredits from "../Map/atlas/host/AtlasCredits.jsx";
+import GlobeCredits from "../Globe/GlobeCredits.jsx";
 import UiThemeSettings from "./UiThemeSettings.jsx";
 import { isWebsiteBuild } from "../../runtime/websiteBuild.js";
 import { formatBytes, subscribeTiledBasemaps } from "../../runtime/tiledBasemaps.js";
@@ -3295,8 +3296,8 @@ const SettingsWorkspace = ({
                     <Toggle label="Disable camera movement during events" enabled={systemReducedMotion || mapSettings.disableEventCamera} disabled={systemReducedMotion} onToggle={() => updateMapSetting("disableEventCamera", MAP_SETTING_KEYS.disableEventCamera, !mapSettings.disableEventCamera)} />
                     {systemReducedMotion && <div style={{ ...helperStyle, marginTop: "-0.6rem", marginBottom: "0.6rem" }}>On, following your system setting for reduced motion.</div>}
                 </SettingsSection>
-                <SettingsSection title="Map credits" description="Whose maps the Living Atlas is drawn from.">
-                    <div style={{ color: "rgba(255,255,255,0.7)", fontSize: "0.78rem", lineHeight: 1.6 }}><AtlasCredits /></div>
+                <SettingsSection title="Map credits" description="Whose maps and pictures the Living Atlas and the Globe are drawn from.">
+                    <div style={{ color: "rgba(255,255,255,0.7)", fontSize: "0.78rem", lineHeight: 1.6 }}><AtlasCredits /><GlobeCredits /></div>
                 </SettingsSection>
                 </>
             )}

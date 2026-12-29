@@ -1,4 +1,4 @@
-# big.py i n : the world at 32768 x 16384 in 128 pieces of 2048, land only; three dates, the clearest of them -> big/<x>-<y>.npy (sqrt reflectance r,g,b)
+# pieces.py i n : the world at 32768 x 16384 in 128 pieces of 2048, land only; three dates, the clearest of them -> big/<x>-<y>.npy (sqrt reflectance r,g,b)
 import sys,os,numpy as np,rasterio,warnings,time,cv2
 from rasterio.vrt import WarpedVRT
 from rasterio.transform import from_origin

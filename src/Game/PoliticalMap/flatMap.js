@@ -26,7 +26,7 @@ const WORLD = [-19000, -11800, 19900, 7200], WORLD_PHONE = [-2600, -11000, 6200,
 // The Globe as he first sees it, and at its smallest: how far its edge is from its middle, in heights of the window; and how far north and south its middle goes.
 const BALL = 0.42, BALL_LEAST = 0.36, BALL_Y = 15500, BALL_LAT = 24;
 // What it wears is painted a little past the screen, and again once he has turned past that or is so much nearer or further; no wider than so many pixels.
-const WORN_PAST = 0.14, WORN_BY = 1.35, WORN_MOST = 4096, SETTLED_MS = 160;
+const MAP_END = 19971, WORN_PAST = 0.14, WORN_BY = 1.35, WORN_MOST = 4096, SETTLED_MS = 160;
 const between = (low, value, high) => Math.max(low, Math.min(high, value));
 
 // `room()`: [top, right, bottom, left], how much of each side something else covers. `off()`: the buttons names keep out from under. `onClick(province or null, view)`. `onLife(mark, [x, y], pressed)`: he pressed
@@ -54,16 +54,19 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
   // The countries as they are now, painted flat for the ball, where what it wears no longer does.
   const dress = (state) => {
     const [west, north, east, south] = boxSeen(view), near = clothes && { ...clothes, x: nearTo(clothes.x, view.x) }, halfW = near && near.width / 2 / near.k, halfH = near && near.height / 2 / near.k;
-    const holds = near && !stale && near.x - halfW <= west + 1 && near.x + halfW >= east - 1 && near.y - halfH <= north + 1 && near.y + halfH >= south - 1, by = near ? view.k / near.k : 0;
+    const round = near && halfW * 2 >= WORLD_KM - 1, holds = near && !stale && (round || (near.x - halfW <= west + 1 && near.x + halfW >= east - 1)) && near.y - halfH <= north + 1 && near.y + halfH >= south - 1, by = near ? sizeOf(view) / near.seen : 0;
     clearTimeout(settling);
+    // (Painted once right round the world, it holds however far he turns it.)
     if (holds && Math.abs(by - 1) < 0.02) return;
     // (On his way nearer or further the last one will do for a moment, and it is made sharp again as he stops.)
     if (holds && by < WORN_BY && by > 1 / WORN_BY) { settling = setTimeout(() => { stale = true; draw(true); }, SETTLED_MS); return; }
-    const padW = (east - west) * WORN_PAST, padH = (south - north) * WORN_PAST, wide = Math.min(WORLD_KM, east - west + padW * 2), top = Math.max(-19971, north - padH), low = Math.min(19971, south + padH);
-    // (Kilometres are longer on the screen towards the Equator: it is painted that much finer.)
-    const flattest = Math.min(Math.abs(north), Math.abs(south), north < 0 && south > 0 ? 0 : Infinity), finer = Math.min(2, Math.max(1, (sizeOf(view) / (EARTH_KM * Math.cosh(flattest / EARTH_KM))) / view.k));
-    const flat = { x: (west + east) / 2, y: (top + low) / 2, k: view.k, width: wide * view.k, height: (low - top) * view.k };
-    flat.ratio = Math.min(view.ratio * finer, WORN_MOST / flat.width, WORN_MOST / flat.height);
+    // (A kilometre of the map is longer on the ball towards the Equator: it is painted finer for that, and its lines thinner, or from over a pole the borders far south of it are ropes.)
+    const size = sizeOf(view), padW = (east - west) * WORN_PAST, padH = (south - north) * WORN_PAST, all = east - west + padW * 2 >= WORLD_KM || WORLD_KM * scaleOf(size, 0) * view.ratio <= WORN_MOST * 1.1;
+    const flattest = all ? 0 : Math.min(Math.abs(north), Math.abs(south), north < 0 && south > 0 ? 0 : Infinity), finer = Math.max(1, scaleOf(size, flattest) / view.k), k = view.k * (all ? finer : finer ** 0.7);
+    // (From far off, or with a pole in sight, the whole world at once: then it is painted once, however he turns it.)
+    const wide = all ? WORLD_KM : east - west + padW * 2, top = all ? -MAP_END : Math.max(-MAP_END, north - padH), low = all ? MAP_END : Math.min(MAP_END, south + padH);
+    const flat = { x: (west + east) / 2, y: (top + low) / 2, k, seen: size, width: wide * k, height: (low - top) * k };
+    flat.ratio = Math.min(view.ratio * (all ? 1 : finer ** 0.3), WORN_MOST / flat.width, WORN_MOST / flat.height);
     cloth ??= canvas.ownerDocument.createElement("canvas");
     cloth.width = Math.max(1, Math.round(flat.width * flat.ratio)); cloth.height = Math.max(1, Math.round(flat.height * flat.ratio));
     const g = cloth.getContext("2d");
@@ -341,7 +344,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
     goHome: () => go(home()),
     // Come down on it out of space: over a place at once, so near, and a little nearer still.
     // (`k` as a globe has it whose edge is so far from its middle: of the Globe the middle is nearer than that.)
-    land: ([x, y], k) => { if (view.ball) k = scaleOf(sizeOfEdge(sizeOf({ y, k }), view.height), y); landed = carried = performance.now(); halt(); Object.assign(view, { x, y, k }); settle(); onView(view); draw(true); go({ x, y, k: k * 1.3 }); },
+    land: ([x, y], k) => { landed = carried = performance.now(); halt(); Object.assign(view, { x, y, k }); settle(); onView(view); draw(true); go({ x, y, k: k * 1.3 }); },
     // Where it is, or is on its way to.
     place: () => { const { x, y, k } = goal || view; return { x: wrapped(x), y, k }; },
     // `width` and `height` in the page's pixels. The first time it is where he left it, or the whole world; after that it stays where it is.
