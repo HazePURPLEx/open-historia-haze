@@ -12,12 +12,12 @@ import { createMoonship } from "./look/moonship.js";
 import { createRaider, createSwarm } from "./look/raiders.js";
 import { createRookery } from "./look/rookery.js";
 import { createSatellite } from "./look/satellite.js";
-import { createSeed, holeOf } from "./look/seed.js";
+import { createHeldHole } from "./look/heldHole.js";
+import { createSeed, HELD } from "./look/seed.js";
 import { createShade } from "./look/shade.js";
 import { createShore } from "./look/shore.js";
 import { createStone } from "./look/stone.js";
 import { createThief } from "./look/thief.js";
-import { shared } from "../works/real/kit.js";
 import { HANGS, VEIL, veilTo } from "./onMap.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), X = V(1), Y = V(0, 1), Z = V(0, 0, 1), turnTo = (from, to) => new THREE.Quaternion().setFromUnitVectors(from, to), clamp = (v) => Math.max(0, Math.min(1, v));
@@ -88,10 +88,10 @@ const ACTS = {
   } },
   // Its rings turn faster and faster, let the hole go, and the star falls in on itself.
   seed: { lasts: 16, about: "star", make: () => {
-    const work = createSeed(), all = shared(), hole = holeOf(all), falls = createFalling(), flash = createFlashes(4), beams = createBeams(2), at = V(-2.5, 1.0, 0.7), GOES = 4.4, IN = 6, size = 0.62;
-    return { works: [work], parts: [falls.mesh, flash.mesh, beams.mesh, hole], step: (s, on) => {
-      hole.scale.setScalar(3.4); hole.visible = s > 11.6; all.eye.value.copy(on.eye); all.seconds.value = s; all.much.value = on.much * ease(11.8, 1, s); const fall = ease(IN, 6, s), t = clamp((s - GOES) / (IN - GOES)) ** 1.8, spot = at.clone().multiplyScalar(1 - t); work.set({ ...on, x: at.x, y: at.y, z: at.z, size, facing: leant(0.1, 0.4, 0), seconds: s, spin: 7 * clamp((s - 0.4) / GOES) ** 2.4 + (s > GOES ? (s - GOES) * 1.5 * Math.exp(-(s - GOES) * 0.25) : 0), held: s < GOES }); falls.set({ fall, tint: on.tint, seconds: s, much: on.much * (1 - ease(12.6, 1, s)) });
-      flash.set([{ at, size: 1.3, much: 1.2 * blink(GOES, s, 0.35), tint: [0.8, 0.85, 1] }, { at: spot, size: 0.3, much: s > GOES && s < IN ? 1 : 0, tint: [1, 0.8, 0.5] }, { at: V(0, 0, 0), size: 4, much: 1.5 * blink(12.2, s, 0.5) + 0.5 * ease(11, 1.2, s) * (s < 12.2 ? 1 : 0), tint: [1, 0.85, 0.65] }], on.much); beams.set([{ from: at, to: spot, wide: 0.03, much: s > GOES ? blink(GOES + 0.6, Math.max(s, GOES + 0.6), 0.6) : 0, tint: [1, 0.75, 0.45] }], { ...on, seconds: s });
+    const work = createSeed(), LEFT = V(0, 0, 0), DISC = V(0.2, 1, 0.24).normalize(), hole = createHeldHole(), falls = createFalling(), flash = createFlashes(4), beams = createBeams(2), at = V(-2.05, 0.8, 2.2), GOES = 4.4, IN = 6, size = 0.8;
+    return { works: [work], parts: [falls.mesh, flash.mesh, beams.mesh, hole.mesh], step: (s, on) => {
+       const fall = ease(IN, 6, s), t = clamp((s - GOES) / (IN - GOES)) ** 1.8, spot = at.clone().multiplyScalar(1 - t); work.set({ ...on, x: at.x, y: at.y, z: at.z, size, facing: leant(0.1, 0.4, 0), seconds: s, spin: 7 * clamp((s - 0.4) / GOES) ** 2.4 + (s > GOES ? (s - GOES) * 1.5 * Math.exp(-(s - GOES) * 0.25) : 0), held: s < GOES }); (s < IN ? hole.set({ at: spot, unit: HELD * size, up: DISC, eye: on.eye, seconds: s, much: s >= GOES ? on.much : 0 }) : hole.set({ at: LEFT, unit: 0.17 * ease(11.4, 1.6, s), up: DISC, eye: on.eye, seconds: s, much: on.much * ease(11.4, 0.9, s) })); falls.set({ fall, tint: on.tint, seconds: s, much: on.much * (1 - ease(12.6, 1, s)) });
+      flash.set([{ at, size: 1.3, much: 1.2 * blink(GOES, s, 0.35), tint: [0.8, 0.85, 1] }, { at: spot, size: 0.5, much: s > GOES && s < IN ? 0.35 : 0, tint: [1, 0.8, 0.5] }, { at: V(0, 0, 0), size: 4, much: 1.5 * blink(12.2, s, 0.5) + 0.5 * ease(11, 1.2, s) * (s < 12.2 ? 1 : 0), tint: [1, 0.85, 0.65] }], on.much); beams.set([{ from: at, to: spot, wide: 0.03, much: s > GOES ? blink(GOES + 0.6, Math.max(s, GOES + 0.6), 0.6) : 0, tint: [1, 0.75, 0.45] }], { ...on, seconds: s });
     } };
   } },
   // Its craft pour out, and make an end of those who came too near.
