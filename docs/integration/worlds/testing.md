@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 21:18 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 21:24 London.
 
 - **Commit played:** from 20:23 on `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -57,6 +57,13 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** nothing: no money, no word, and the same question stays there. The offer had run out three weeks before the skip ended, but it stands under "Waiting for you" and in Deals, "Open until 3 Dec 2016", with all its buttons. After the next skip it is gone. An offer that was still open (Meridian Software, 26 January 2017) was taken as it should be.
 - **Expected:** offers that ran out within the skip aren't shown as waiting, or time to answer counts from the day one can answer.
 - **Where it lies:** `investors.js`, line 159: old offers that have run out are marked "gone" at the end of a skip, the ones that came within the skip (`...fresh`) are not looked at.
+
+### 47. In a saved game, the new stations of the seven peoples never appear (2)
+- **Did (the big empire of 2067, a save from before the update, `80b65511f`):** all eleven peoples are known there since 2034 to 2053. Flew to Norudira III, the home of the Hurn, to dock at their station, as the update notice says one can. Then skipped a day.
+- **Happened:** no station, neither in space nor on the card: under "Space stations" there is only "Build a station". The save holds two stations of other peoples, the Celestial Ring and The Bazaar of Ozhara, both from the day those two were met.
+- **Expected:** "Seven more peoples have a station over their home world", for whoever has met them already as well.
+- **Why:** `withRace` (`races.js`, line 162) puts a people's stations up. It is called only on the day of the meeting (`comes.js`, line 52, and `meetings.js`, line 68), so whoever met them before the update gets none. A player with a new game does.
+- **Not tried:** the town of the green Liss in an old save.
 
 ### 39. In a year's skip the bank forgets the first seven months of the companies' money (2)
 - **Did (A, `011d232a1`):** ten companies, one skip of a year, 15 February 2022 to 15 February 2023.
@@ -127,6 +134,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** its order and the words under it on the map still say "Making Mars green". It costs £620,000 a month and burns fuel, and nothing tells that its work is done.
 - **Expected:** told once that Mars is finished, and the fleet waits for an order.
 - **Seen again** on `011d232a1` (1 January 2067): the same order and the same £620,000 a month.
+- **Mended on `80b65511f`** (the big empire of 2067): "Mars is finished: Third Fleet waits there for your next order", once, in the first skip.
 
 ### 2. A fleet's card says two opposite things (2)
 - **Did (B):** Fleets, First Fleet (trades between the Earth and the asteroids), Play for about twenty seconds, Pause. Seen on 19 January 2042.
@@ -341,3 +349,4 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **My own ship sent by a press** (B, `80b65511f`): from Proxima Centauri d to the third world of Lalande 21185; the day of arrival is told for the first world at a press on the star, and for each world once one looks at the star from near. Five weeks went by in seconds, and it was there on the promised day.
 - Teleporting to my ship. First person with V, and back.
 - **Down to the lost works by hand** (B, `80b65511f`, Lalande 21185 III): from 890 km through the fire of the air to 230 metres, "Land here", touched down among cranes that walk, smoke and lights; dusk, night with stars and sunrise from the ground; out in a suit and back to the map. The robots weren't met on foot: walking is too slow without a graphics card.
+- **Flying to the Hurn** (2067, `80b65511f`): a Kestrel bought in its new look, by gate and hyperdrive to Norudira III on the same day; their ships over the red world, its canyons and the lights of its towns by night.
