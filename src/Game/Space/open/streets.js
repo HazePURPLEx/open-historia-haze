@@ -22,7 +22,7 @@ export const STREETS = `{vec2 pq=max(fwidth(g),vec2(.004));float px=max(length(p
   bool square_=max(a_.x,a_.y)<${FREE}.5,tower_=a_.x<${FREE}.5&&abs(uv.y-${TOWER}.)<${FREE}.5,wayX=a_.x<.5&&!square_,wayY=a_.y<.5&&!square_;float own=luck_(cell);
   // (Slabs of black stone, each a little lighter or darker, worn and wet in places.)
   vec2 S=g/5.,s1=floor(S),fs=abs(fract(S)-.5);float gone=smoothstep(.2,2.5,px),joint=smoothstep(.485-px*.12,.497,max(fs.x,fs.y))*(1.-gone),one=mix(luck_(s1),.5,gone),worn=fine.r*.4+mid.r*.35+wide.r*.25,pool_=smoothstep(.50,.62,wide.g*.55+mid.b*.45);
-  vec3 stone=vec3(.058,.065,.075)*(.70+.6*one)*(.45+1.1*worn);stone*=1.-.6*joint;stone*=1.-.45*pool_;rough_=mix(.62+.25*fine.g,.16,pool_*(1.-joint));flat_=.25*(1.-pool_);
+  vec3 stone=vec3(.058,.065,.075)*(.70+.6*one)*(.45+1.1*worn);stone*=1.-.6*joint;stone*=1.-.45*pool_;rough_=mix(.62+.25*fine.g,.16,pool_*(1.-joint));flat_=.05*(1.-pool_);
   // (Thin lines of light let into it, all of them straight, and none that leads nowhere.)
   float line_=0.,halo_=0.;vec2 P=uv*${PITCH}.+f;
   if(square_){float r=max(abs(P.x),abs(P.y)),ring=length(f)-24.,pc=max(dot(abs(normalize(f+.001)),pq),.004);bool pad_=mod(a_.x,2.)<.5&&mod(a_.y,2.)<.5;float pr=abs(P.x)>abs(P.y)?pq.x:pq.y;line_=max(thin_(r-292.,.10,pr),thin_(r-298.,.10,pr));halo_=min(abs(r-295.),60.);
