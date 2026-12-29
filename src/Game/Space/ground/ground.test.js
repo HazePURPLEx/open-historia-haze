@@ -38,6 +38,12 @@ test("life brings trees one at a time, none before there is any and none in the 
   let last = 0; for (let life = 0; life <= 1; life += 0.05) { const now = many({ ...EARTH, life }).length; assert.ok(now >= last); last = now; }
 });
 
+test("trees stand in woods with open ground between them", () => {
+  const sea = seaOf(EARTH), dry = TREES.filter((one) => one.ground > sea + 0.05 && one.ground < 1.2), cells = new Map(); for (const one of dry) { const key = `${Math.floor(one.x / 0.6)}/${Math.floor(one.y / 0.6)}`, cell = cells.get(key) || [0, 0]; cell[0] += treeNow(one, 1, sea) > 0 ? 1 : 0; cell[1] += 1; cells.set(key, cell); }
+  const shares = [...cells.values()].filter(([, all]) => all >= 10).map(([with_, all]) => with_ / all), part = (is) => shares.filter(is).length / shares.length; assert.ok(shares.length > 200);
+  assert.ok(part((share) => share > 0.8) > 0.12, `closed woods: ${part((share) => share > 0.8)}`); assert.ok(part((share) => share < 0.12) > 0.25, `open ground: ${part((share) => share < 0.12)}`);
+});
+
 test("the domes come down when the air can be breathed, and then the city goes up", () => { assert.equal(domeOf(GREEN), 1); assert.equal(domeOf(EARTH), 0); assert.ok(tallOf(EARTH) > 2 * tallOf(GREEN)); });
 
 test("there is a model for each of the twelve districts, standing on its own plot, and the same one each time", () => {
