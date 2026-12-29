@@ -68,6 +68,8 @@ export const starSpot = (key) => { const one = BY_KEY.get(key); if (!one) return
 const isSun = (key) => !key || key === "sun";
 // Where any of them stands in the galaxy (galaxyShape.js), and the region that is in: the forty are all in the Sun's own.
 const inGalaxy = (key) => { const one = starNamed(key); return !one ? { x: SUN.x, y: SUN.y, z: 0 } : one.spot || spotOf(one.ra, one.dec, one.ly); };
+// In light years, all of them alike: the near ones from the Sun, or with `far`, for a way out of its region, any of them in the galaxy.
+export const spotAmong = (key, far = false) => (far ? inGalaxy(key) : starSpot(key));
 const HOME = regionAt(SUN.x, SUN.y).n;
 export const regionOfStar = (key) => (isSun(key) ? HOME : starNamed(key) ? starNamed(key).region || HOME : 0);
 // How far apart two of them are; null where there is no such star.

@@ -25,6 +25,7 @@ import { boundFor, fliesRound, flownShip, OWN_DESIGN, shipAt, shipNamed, withLan
 import { policeAt, withDocked } from "../../../runtime/space/age/police.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { starOf } from "../../../runtime/space/age/stars.js";
+import { placeSaid } from "../../../runtime/space/places.js";
 import { stoppedOf } from "../../../runtime/space/age/stopped.js";
 import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import { letTimeGo, passTime, slowTime, useDay, useTime } from "../../Live/clock.js";
@@ -58,7 +59,7 @@ import { partOfDay } from "../../Live/liveClock.js";
 import { OWN_HELM } from "../../../runtime/space/age/helm.js";
 import { createWonders } from "./wonder/index.js";
 import { seenOf } from "./wonder/seen.js";
-import { createRoaming, roundTheSun } from "./system/inGame.js";
+import { createRoaming, roundTheSun, steered } from "./system/inGame.js";
 import { drawWorlds, farSaid as overFar, wayWords } from "./system/over.js";
 import FlightKeys from "./FlightKeys.jsx";
 import "./flight.css";
@@ -91,8 +92,8 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, wish }) 
   const asIs = useCallback((place, { world, when: { date } }) => ({ place, bars: latest.current.bars(place), marks: isGone(world, place, date) ? [] : landingsOn(world, place, date), gone: isGone(world, place, date) ? "was" : "", arms: armsAt(world, place, date) }), []);
   const standsAt = useCallback((place, is) => { stood.current = { place, gone: is.gone, arms: JSON.stringify(is.arms), as: JSON.stringify(is) }; }, []);
   const placed = useCallback(async (place, now, spot = null) => { await foundReady([flownShip(now.world)?.kind]); const is = asIs(place, now), had = stood.current, own = roundTheSun(place) && roam.current, lies = spot || shipAt(now.world, now.when.date), docked = !lies || lies.landed ? is.marks.find((one) => one.dock && one.key === himOn(now.world, now.when.date)?.at)?.key || "" : "", made = own ? await own.open(place, lies, docked) : await placeToFly({ ...is, gone: is.gone && had?.place === place && !had.gone ? "now" : is.gone, over: himOn(now.world, now.when.date)?.at || "", spot: spot || shipAt(now.world, now.when.date), towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, place, now.when.date)?.look || "" }); if (!own && starOf(place) && wonder.current) made.wonders = wonder.current.elsewhere(starOf(place)); standsAt(place, is); return made; }, [asIs, standsAt]);
-  // On a way between two worlds round the Sun he is out there where his ship has come to, and steers it from there: the place for that, or null where there is none.
-  const onWay = useCallback(async (now) => { const road = roam.current && OWN_HELM.road(now.world, now.when.date, partOfDay()); if (!road || !roundTheSun(road.from) || !roundTheSun(road.to)) return null; await foundReady([flownShip(now.world)?.kind]); const made = await roam.current.openOn(road); stood.current = { place: "", gone: "", arms: "[]", as: "" }; return made; }, []);
+  // On a way between two worlds round the Sun, or from one star to another, he is out there where his ship has come to, and steers it from there: the place for that, or null where there is none.
+  const onWay = useCallback(async (now) => { const road = roam.current && OWN_HELM.road(now.world, now.when.date, partOfDay()); if (!steered(road)) return null; await foundReady([flownShip(now.world)?.kind]); const made = await roam.current.openOn(road); stood.current = { place: "", gone: "", arms: "[]", as: "" }; return made; }, []);
   const nothingUnder = useCallback(() => { setAway(true); setLand(null); ground.current.arrive(fly.current, craftFor(today().world), { place: { marks: [] }, skies: null, first: null }); }, []);
   // What the ground under him is made from: the world he is at, in the whole system as anywhere else.
   const dressed = useCallback((made) => ground.current.dress((made.system ? roam.current.ground() : made) || { marks: [] }), []);
@@ -105,7 +106,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, wish }) 
     else if (place === "earth" && stoppedOf(before.world)) { problem = await pressSpaceTime({ what: "home" }); if (!problem) { latest.current.onEnd(); return; } }
     else {
       // (With no place, the way he is on already.)
-      const on = roam.current?.between && roundTheSun(place) ? roam.current.daysTo(place, fly.current.state.at) : 0, order = (was, then) => { if (place) return on ? withOwnCourse(was, place, on, then) : withOwnTrip(was, place, then, to); const him = himOn(was, then.date); return { world: was, due: him?.state === "coming" ? him.back.due : him?.due || then.date }; };
+      const on = roam.current?.between && roam.current.reaches(place) ? roam.current.daysTo(place, fly.current.state.at) : 0, order = (was, then) => { if (place) return on ? withOwnCourse(was, place, on, then) : withOwnTrip(was, place, then, to); const him = himOn(was, then.date); return { world: was, due: him?.state === "coming" ? him.back.due : him?.due || then.date }; };
       const { why, set } = await passTime(order); problem = why;
       if (set && place) await latest.current.said.write((was) => order(was, today().when), () => {}, { stay: true });
     }
@@ -233,8 +234,10 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, wish }) 
         onAway: () => { setTalk(""); nothingUnder(); },
         onHere: (place) => { standsAt(place, asIs(place, today())); const { place: whole } = roam.current; ground.current.arrive(fly.current, craftFor(today().world), dressed(whole)); fly.current.renew(whole); setAway(false); },
         onHome: () => void latest.current.leave("earth", "the Earth"), onStop: (why) => { setTalk(why); setStage("stopped"); }, onSearched: (found) => setTalk(`${found.join(". ")}.`),
+        // (Out from among the stars he comes in under the light of the way, as on a trip.)
+        onStar: (to, found) => void latest.current.leave(to, placeSaid(to)).then(() => { if (found) setTalk(`${found.join(". ")}.`); }),
       });
-      // (Between two worlds round the Sun he is where his ship has come to.)
+      // (Between two worlds round the Sun, or two stars, he is where his ship has come to.)
       const out = way ? null : await onWay(now), made = out || await placed(way || "earth", now); if (gone) return;
       const craft = craftFor(now.world), calm = reduceMotionEnabled(), its = createDown({ canvas: canvas.current, calm, hear, feet, hour: hourNow, city: (mark) => { const { world, when: { date } } = today(), place = fliesRound(world, date); return hisCity(world, place, mark.key, date); } }), under = out ? { place: { marks: [] }, skies: null, first: null } : its.dress((made.system ? roam.current.ground() : made) || { marks: [] });
       fly.current = createFly(canvas.current, { place: made, calm, craft, under: !way, hear, hum: (near) => spaceSound().hole(near) }); its.arrive(fly.current, craft, under); ground.current = its; void roam.current.fill(); size(); latest.current.jobs.made(fly.current, canvas.current); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn);

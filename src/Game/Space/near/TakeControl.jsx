@@ -1,16 +1,17 @@
 /*! Open Historia — "Take control" of a fleet on its way, on its cards © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// While it flies between two worlds round the Sun he can sit down in one of its ships (fly/FleetFlight.jsx). Has it several kinds, he says in which.
+// While it flies between two worlds round the Sun, or from one star to another, he can sit down in one of its ships (fly/FleetFlight.jsx). Has it several kinds, he says in which.
 import React from "react";
 import { SHIPS } from "../../../runtime/space/age/aloft.js";
 import { fleetHelm, OWN_HELM } from "../../../runtime/space/age/helm.js";
 import { starOf } from "../../../runtime/space/age/stars.js";
+import { amongStars } from "../fly/system/amongStars.js";
 import { inFormation } from "../ships/formation.js";
 
-const roundSun = (place) => Boolean(place) && !starOf(place);
+const roundSun = (place) => Boolean(place) && !starOf(place), can = (road) => amongStars(road) || (roundSun(road.from) && roundSun(road.to));
 /** Whether it is on a way he can steer it on. `to`: the world the map still shows it flying to, where its trip took no time. */
-export const canSteer = (world, id, date, to = "") => { const road = fleetHelm(id).road(world, date); return road ? roundSun(road.from) && roundSun(road.to) : roundSun(to); };
-/** The same of his own ship. (On its way to a star he still goes on under the light of the way: fly/Flight.jsx.) */
-export const canSteerOwn = (world, date) => { const road = OWN_HELM.road(world, date); return Boolean(road) && roundSun(road.from) && roundSun(road.to); };
+export const canSteer = (world, id, date, to = "") => { const road = fleetHelm(id).road(world, date); return road ? can(road) : roundSun(to); };
+/** The same of his own ship. (From world to world round another star he still goes on under the light of the way: fly/Flight.jsx.) */
+export const canSteerOwn = (world, date) => { const road = OWN_HELM.road(world, date); return Boolean(road) && can(road); };
 /** The kinds of ship in it, the one that leads it first. */
 export const seatsOf = (fleet) => [...new Set(inFormation(fleet.ships).map(({ kind }) => kind))];
 export const WhichShip = ({ fleet, onPick }) => <div role="group" aria-label="Which ship do you fly?"><p className="oh-near-says">Which ship do you fly?</p>{seatsOf(fleet).map((kind) => <button type="button" className="oh-win-row" key={kind} onClick={() => onPick(kind)}><span>{SHIPS[kind].label}</span></button>)}</div>;

@@ -662,6 +662,7 @@ export const SPACE_WAY = Object.freeze([
   part("w-rate", 110, "Your hyperdrive takes you {n}% of the way to the nearest world in a second, so it is slow near a world and fast far from any.", { none: 1000, high: 1000 }),
   part("w-away", 2.6, "Straight away from a world it goes {n} times as fast as that.", { none: 1, high: 10 }),
   part("w-most", 450, "It never goes faster than {n} million km a second.", { ...never, high: 99999 }),
+  part("w-stars", 8, "Between two stars it never goes faster than {n}% of the whole way in a second.", { ...never, high: 100 }),
   part("w-stop", 85, "It turns itself off when you come to a world, as high above it as {n}% of that world's radius.", { high: 1000 }),
   part("w-least", 1300, "It never turns itself off lower than {n} km above a world.", { high: 99999 }),
   part("w-point", 0.7, "Point your ship at another world for {n} seconds on the way, and you are bound for it.", { high: 60 }),

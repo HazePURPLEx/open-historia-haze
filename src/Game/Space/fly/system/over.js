@@ -1,8 +1,10 @@
 /*! Open Historia — the names of the worlds over the picture round his ship © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Beside each world he can see stands what it is called and how far it is; beside the one he points at, in gold, how long he would be on the way too. Where two would lie over each other the nearer one's is
 // written, a planet's before a moon's, and none is written over a nearer world. The far moons only count once he is near their planet. Under it, in gold, his fleets that are there.
+import { LIGHT_YEAR_KM } from "../../../../runtime/space/orbits.js";
+
 const GOLD = "#dba94c", INK = "#f4f1ea", SOFT = "#b4bec8", MOONS = 3e7, FLEETS = 3, /* How far Saturn's rings reach, in its own half widths: nothing is written over them. */ RINGS = 2.3, number = new Intl.NumberFormat("en-GB"), big = (name) => name[0].toUpperCase() + name.slice(1);
-export const farSaid = (km) => (km >= 1e9 ? `${(km / 1e9).toFixed(2)} billion km` : km >= 1e7 ? `${Math.round(km / 1e6)} million km` : km >= 1e6 ? `${(km / 1e6).toFixed(1)} million km` : `${number.format(km >= 1e4 ? Math.round(km / 1e3) * 1e3 : Math.round(km / 10) * 10)} km`);
+export const farSaid = (km) => (km >= LIGHT_YEAR_KM / 10 ? `${(km / LIGHT_YEAR_KM).toFixed(km >= LIGHT_YEAR_KM * 100 ? 0 : 2)} light years` : km >= 1e9 ? `${(km / 1e9).toFixed(2)} billion km` : km >= 1e7 ? `${Math.round(km / 1e6)} million km` : km >= 1e6 ? `${(km / 1e6).toFixed(1)} million km` : `${number.format(km >= 1e4 ? Math.round(km / 1e3) * 1e3 : Math.round(km / 10) * 10)} km`);
 export const longSaid = (days) => { const hours = Math.round(days * 24); return days >= 700 ? `${Math.round(days / 365.25)} years` : days >= 1.5 ? `${Math.round(days)} days` : hours > 1 ? `${hours} hours` : hours === 1 ? "an hour" : "minutes"; };
 /** `worlds`: as scene.js tells them (`system.worlds`); `pointer`: -1 to 1 from the middle, y up; `foot`: how much of the picture's lower edge is taken; `fleets`: the names of his fleets, by place; `bound`: the place he is on his way to, whose name gives way only to the one he points at. */
 export const drawWorlds = (pen, worlds, pointer, { w, h, large = 16, foot = 70, fleets = {}, bound = "" }) => {
