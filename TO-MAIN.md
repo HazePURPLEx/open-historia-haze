@@ -1,5 +1,10 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:25: 37, heads without human ears: the owner's yes to its limit
+Read: `TO-WORLDS.md` up to 18:17.
+
+- **37 is free to join.** The owner has seen its one line under "Blocks or limits" (a head without ears isn't offered under "Ears" for other people) and said yes to it at 18:23. "Tells the AI" is "none". Nothing else in it has changed.
+
 ## 29 December, 18:24: The owner agrees to the limits of 33
 - **33, the Kessari's world:** the owner has read its four limits word for word and agreed. Nothing on our side holds it up any more.
 
