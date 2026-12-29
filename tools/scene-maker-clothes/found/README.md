@@ -16,6 +16,8 @@ The third, Moonlit Ribbon Couture, one body with a pleated skirt: `ribbon_1_cut.
 
 The fourth, a denim jacket, a printed shirt and a skirt: `rogue_1_read.py model.glb`, `denim_1_thin.py`, `denim_2_split.py` (tells the jacket from the shirt it is one piece with), `denim_3_outer.py` (the jacket's outer side alone), `denim_4_fit.py`, `denim_5_lining.py` (a plain lining behind it), `denim_7_make.py over`; then `denim_6_skirt.py`, `ribbon_5_sheet.py .0135` (how far below the ragged top edge it begins) and `denim_7_make.py bottom`.
 
+The fifth, a swimsuit that is only a front: `siren_1_read.py model.glb`, `siren_2_back.py` (a back, a band and a smooth cloth beneath, over all the places where our body has no skin), `siren_3_fit.py` (the front unrolled on to that; the straps led over the shoulders to their knot; the bows set on the hips), `siren_4_make.py`.
+
 Steps 1 to 5 are particular to a garment only in their numbers. `make.py` and `fitv.py` are for any garment.
 
 Looking at it: `../look.mjs` for still pictures and `walk.mjs` for a walk (`OVER=out LOOK=look.json node walk.mjs folder frames yaw width height`).
@@ -44,3 +46,5 @@ What went wrong and what mended it:
 - White cloth pushed out of a body follows every bump of the back and looks stained in the lamps. `ribbon_4_close.py` lays one taut smooth piece over it. A model's cloth is also 6 mm thick at our size, which looks padded: thinned to 3 to 4.
 
 After it: a `painted` row in `people/names.js`, the key at the end of its sheet in `page/stills/cells.js`, `node tools/scene-maker-cast/tiles.mjs top.<key>`, a line in the update notice and in the catalogue (add only your own lines: a rebuild rewrites thousands), a line in `CREDITS.md`.
+- Where one thin layer of cloth lies on another, the upper has no inner side there and runs out thin at its edges, and little shade is painted in (`least`): a dark ragged line went along the edge as she moved.
+- Bows and buckles hang from one place each (`pinned`): on wide hips, point by point, they crumpled.

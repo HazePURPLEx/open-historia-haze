@@ -55,6 +55,20 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   // docs/integration/worlds/clothes.md: clothes made from found models, one entry for each set.
   {
+    id: "2026-12-blue-halter-swimsuit",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A blue swimsuit with a gold plate",
+      items: [
+        "A deep blue swimsuit in gathered cloth, with a gold plate at the waist. It ties behind the neck, and with a bow on each hip.",
+        "You find it under Clothes, with the underwear and swimwear. It can be worn alone, or under a sarong, a skirt or a dressing gown.",
+        "It comes in its own colours and is for women. Only you put it on somebody: people the game dresses by itself never wear it.",
+        "A swimsuit worn with a high pleated skirt no longer turns black above the waistband.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-denim-jacket-and-skirt",
     kind: "minor",
     date: "2026-12-29",
