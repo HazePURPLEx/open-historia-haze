@@ -1,0 +1,20 @@
+/*! Open Historia — ground that is like no other: what each of them puts into the ground's sums © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// For a world whose theme says so (runtime/space/age/worldThemes.js): canyons.js, shell.js. The ground is walk/groundLook.js as everywhere, and what is asked for here comes last of all in it. It may change `c`, the colour; `glow_`, light of its own; `rough_`, how rough it is; and `flat_`, how much of the grain's
+// leaning is left. `broad`: whether each point has its two numbers of height.js `patch` (as `vOwn`); `zero`: how high the place everything is counted from lies.
+import { STRATA } from "./canyons.js";
+import { SHELL, SHELL_HEAD } from "./shell.js";
+
+/** { key, head, last, broad, uniforms }, or null for a world whose ground is like any other's. */
+export const ownGround = (theme) => {
+  if (theme?.canyons) return { key: "layers", head: "", last: STRATA, broad: false, uniforms: { zero: { value: 0 } } };
+  if (theme?.shell) return { key: "shell", head: SHELL_HEAD, last: SHELL, broad: true, uniforms: { zero: { value: 0 }, deepest: { value: theme.shell.deep } } };
+  return null;
+};
+/** The lines of the ground that are changed for it: [what stands there, what comes in its place]. */
+export const ownLines = (own) => [
+  ["varying vec3 vAt,vOut,", `${own.broad ? "varying vec2 vOwn;" : ""}${Object.keys(own.uniforms).map((name) => `uniform float ${name};`).join("")}vec3 glow_=vec3(0.);float rough_=1.,flat_=1.;varying vec3 vAt,vOut,`],
+  ["void main() {", `${own.head}\nvoid main() {`], ["diffuseColor.rgb=c;", `${own.last}diffuseColor.rgb=c;`], ["vec3 leans=(viewMatrix", "lean*=flat_;vec3 leans=(viewMatrix"],
+  ["#include <roughnessmap_fragment>", "float roughnessFactor=rough_;"], ["outgoingLight=seenFar(", "outgoingLight+=glow_;outgoingLight=seenFar("],
+  // (Dust doesn't shine, not even against the Sun.)
+  ["#include <lights_fragment_end>", "#include <lights_fragment_end>\nreflectedLight.directSpecular*=smoothstep(1.02,.8,rough_)+.12;"],
+];
