@@ -2,6 +2,7 @@
 // walk/city.js builds the large shapes (BUILD); `dressQuarter(what, kit)` hangs on them and sets round them what the work needs, for furnish.js. `b` takes what is seen from far off, `f` what only shows near by (scene.js draws it
 // within FINE metres). Gives { rows, lamps }: what comes out of files, and the lamps. Everything goes by `hash`, so a yard is the same each time. The line is the same as in the streets: walls of the ground, white and grey plates,
 // orange marks, thin blue light. Nothing here is in a save, and nothing can be used. Metres; x and z are the middle of the plot.
+import { cargo } from "./cargo.js";
 import { hash } from "../ground/land.js";
 import { GROUND_FLOOR } from "../walk/plan.js";
 import { besideStation } from "../walk/plant.js";
@@ -58,9 +59,7 @@ export const dressQuarter = (what, { b, f, x, z, at, door, onWall, clays, grown 
       const seam = one.long - 0.75; w.bar([seam, 0.2, 0.12], [seam, top + 0.7, 0.12], 0.06, metal, GREY, { sides: 10 }); for (let y = 1.4; y < top; y += 2.6) w.box(seam, 0.09, 0.1, 0.05, y, y + 0.08, metal, DARK); if (one.long > 12) { const p = w.P(1.1, 0, 0.36); put("street", "utility-box", p[0] - x, p[2] - z, w.face); const q = w.P(1.1, 0, 0.12); put("street", "power-box", q[0] - x, q[2] - z, w.face, { y: 1.75 }); } }
     f.advert(...on.advertAt(u - 3.1, 0.14, -0.75, 1.15, 2.75), picture, BLUE); on.box(u - 3.1, 0.07, 0.82, 0.06, 1.08, 2.82, metal, DARK); roof(h, top + 1.12, n + 40); return { on, u };
   };
-// Cases as they came by ship, white and grey with an orange band, some on others.
-  const chest = (px, pz, r, y0, y1, turn, hex) => { const X = x + px, Z = z + pz, mid = (y0 + y1) / 2; b.box(X, Z, r, r * 0.8, y0 + 0.03, y1 - 0.1, panel, hex, { turn, r: 0.04, luck: own(px + pz) }).box(X, Z, r + 0.02, r * 0.8 + 0.02, y1 - 0.1, y1, panel, hex, { turn, r: 0.04 }); f.box(X, Z, r + 0.004, r * 0.8 + 0.004, mid, mid + 0.09, paint, ORANGE, { turn, r: 0.04 }); for (const e of [-0.6, 0.6]) f.box(X + Math.cos(turn) * e * r, Z + Math.sin(turn) * e * r, 0.05, r * 0.8 + 0.035, y1 - 0.24, y1 - 0.03, metal, DARK, { turn }); };
-  const load = (px, pz, turn, k) => { const c = Math.cos(turn), s = Math.sin(turn); for (let n = 0; n < 4; n += 1) { const u = (n - 1.5) * 2.1, v = (own(k + n) - 0.5) * 0.7, qx = px + c * u - s * v, qz = pz + s * u + c * v, a = turn + (own(k + n + 9) - 0.5) * 0.4, r = 0.62 + 0.24 * own(k + n + 5), high = r * 1.35, hex = own(k + n + 13) < 0.55 ? WHITE : GREY; chest(qx, qz, r, 0, high, a, hex); if (own(k + n + 17) > 0.45) chest(qx, qz, r * 0.78, high, high + r, a + 0.25, hex === WHITE ? GREY : WHITE); } };
+  const { load, pallet, piece } = cargo({ b, f, x, z, put, own });
   // Lengths of pipe on two sleepers, three below and two on them.
   const lengths = (px, pz, turn, hex = WHITE) => { const c = Math.cos(turn), s = Math.sin(turn), P = (u, y, v) => [x + px + c * u - s * v, y, z + pz + s * u + c * v]; for (const e of [-1.7, 1.7]) { const p = P(e, 0, 0); b.box(p[0], p[2], 0.14, 1.3, 0, 0.16, panel, clays[2], { turn }); } for (const [v, y] of [[-0.8, 0.52], [0, 0.52], [0.8, 0.52], [-0.4, 1.16], [0.4, 1.16]]) { b.bar(P(-2.8, y, v), P(2.8, y, v), 0.36, panel, hex, { sides: 20 }); for (const e of [-1, 1]) { b.bar(P(e * 2.8, y, v), P(e * 2.94, y, v), 0.42, metal, GREY, { sides: 20 }); f.sheet((m, t) => P(e * 2.6, y + Math.sin(t * 6.2832) * m * 0.36, v + Math.cos(t * 6.2832) * m * 0.36), 1, 18, paint, DARK, { both: true }); } } };
   // Boxes for cargo, side by side and on each other, in plates of three shades.
@@ -178,7 +177,7 @@ export const dressQuarter = (what, { b, f, x, z, at, door, onWall, clays, grown 
       });
       const joined = (p, q) => { const a = way(p, q), c = Math.cos(a), s = Math.sin(a); tunnel(b, f, [p[0] + c * (p[2] - 0.5), p[1] + s * (p[2] - 0.5)], [q[0] - c * (q[2] - 0.5), q[1] - s * (q[2] - 0.5)]); }; joined(one, two); joined(two, three);
       for (let n = 0; n < 6; n += 1) solarTable(b, f, { x: x + 31 + (n % 2) * 6.2 - (n > 3) * 2, z: z + 9 + Math.floor(n / 2) * 7 }); hose(f, [[x + 31, z + 9.5], [x + 27, z + 14], [x + 26, z + 20], [x + 21, z + 24], [x + 16.6, z + 25]], 0.05, DARK); hose(f, [[x + 8.4, z + 4.8], [x + 6, z + 3], [x + 2, z + 1], [x - 3, z - 3], [x - 8, z - 9], [x - 9.8, z - 12]], 0.09, ORANGE);
-      put("works", "mast", -4, 9, 0, { scale: 1.4 }); put("crates", "radar", -36, 6, 0.4); put("works", "aggregate", 22, 33.5, 1.571); put("works", "switches", 26.5, 33, 0); lying(b, x + 9, z + 5, 0.35, clays[2]); load(-2, -3, 0.5, 170); load(6, -34, 0.1, 180); stack(-6, -36, 0.12, 182, 2); parked(-3, -19, 0.9, ORANGE); mast(4, 13, 2.4, 6); mast(-6, -30, 0.6, 6); wheelTracks(b, f, [[x - 3, z - 19], [x + 1, z - 8], [x + 17, z + 8], [x + 22, z + 40]], [clays[0], clays[3]]);
+      put("works", "mast", -4, 9, 0, { scale: 1.4 }); put("crates", "radar", -36, 6, 0.4); put("works", "aggregate", 22, 33.5, 1.571); put("works", "switches", 26.5, 33, 0); lying(b, x + 9, z + 5, 0.35, ORANGE); load(-3.6, 0.9, 0.62, 170, 0); load(6, -34, 0.1, 180); stack(-6, -36, 0.12, 182, 2); parked(-3, -19, 0.9, ORANGE); mast(4, 13, 2.4, 6); mast(-6, -30, 0.6, 6); wheelTracks(b, f, [[x - 3, z - 19], [x + 1, z - 8], [x + 17, z + 8], [x + 22, z + 40]], [clays[0], clays[3]]);
     },
   };
   DRESS[what]?.(); return { rows, lamps };
