@@ -1,6 +1,6 @@
 """Who walks how: each body's own way of the same real walk (gait.py), and what hangs from it (hang.py)."""
 from gait import *; from hang import Hang
-TALLS = {"queen": 1.95, "suit": 1.98, "gator": 2.35, "man": 2.55, "woman-armour": 2.45, "woman": 2.45, "trader": 1.82, "lizard-queen": 2.15, "hunter": 2.3, "nyvaren": 1.98, "dark-elf-woman": 1.9, "pirate": 1.82, "grey": 2.5}
+TALLS = {"queen": 1.95, "suit": 1.98, "gator": 2.35, "man": 2.55, "woman-armour": 2.45, "woman": 2.45, "trader": 1.82, "lizard-queen": 2.15, "hunter": 2.3, "nyvaren": 1.98, "dark-elf-woman": 1.9, "pirate": 1.82, "grey": 2.5, "moth": 2.1, "seraphel": 2.2}
 HANGS = {"queen": {"hair": (14, 1.4, 0.10), "hairR": (22, 1.6, 0.13), "hairL": (22, 1.6, 0.13), "cape": (30, 2.2, 0.13), "capeR": (42, 2.2, 0.15), "capeL": (42, 2.2, 0.15)},
     "lizard-queen": {"sleeveR": (26, 5.0, 0.17, 0.7), "sleeveL": (26, 5.0, 0.17, 0.7)}, "grey": {"sleeveR": (26, 5.0, 0.13, 0.7), "sleeveL": (26, 5.0, 0.13, 0.7)}, "dark-elf-woman": {"cape": (24, 3.5, 0.12, 0.45)}}
 def hung(who, act, long_, wind=lambda t: (0, 0, 0)):
@@ -43,7 +43,19 @@ def man_(b):   # (the warlord: broad, heavy, in no hurry; the arm with the axe h
     g.limbs = limbs; return g
 def axe(sw): return {"armL": (0.34, 0.06 + sw * 0.7, -1), "foreL": (0.16, 0.10 + sw, -1)}
 def woman_(b): return Gait(b, beat=1.26, stride=1.0, bend=0.75, sway=0.035, roll=4.5, twist=8, chest=6, arms=0.8, elbow=0.6, wide=0.045, out=8, lean=2, arm_out=15, extra=lambda t, c: {"tail": trailing(len(b.tails), c + 0.30, high=4, swing=0.28, beat=1.0, late=0.6)})
-WALKS = {"man": man_, "gator": gator_, "suit": suit_, "woman": woman_, "woman-armour": woman_, "nyvaren": nyvaren_, "pirate": pirate_, "dark-elf-woman": hung("dark-elf-woman", dark_elf_woman_, 4.0), "grey": hung("grey", grey_, 5.0), "hunter": hunter_, "queen": hung("queen", queen_, 4.0), "trader": trader_, "lizard-queen": hung("lizard-queen", lizard_queen_, 5.0)}
+def moth_more(c, feel=True):   # (the four-armed people of the Velune: the lower hands folded before the belt, the wings half closed behind, always breathing a little; c goes round once in a step or a round)
+    w = 2 * math.pi * c; way = {}; p = {"way": way}; open_ = 0.07 * math.sin(w) + 0.03 * math.sin(2 * w + 1)
+    for q, sg in (("L", 1), ("R", -1)):
+        way[f"wing{q}1"] = (sg * (0.42 + open_), 0.86, 0.28); way[f"wing{q}2"] = (sg * (0.30 + open_ * 1.5), 0.62, 0.66); way[f"fan{q}1"] = (sg * (0.24 + open_ * 0.8), 0.46, -0.72); way[f"fan{q}2"] = (sg * (0.20 + open_), 0.32, -0.80)
+        way[f"limb{q}1"] = (sg * 0.42, 0.04 + 0.03 * math.sin(w + sg), -1); way[f"limb{q}2"] = (-sg * 0.46, -0.62, -0.10 + 0.02 * math.sin(2 * w)); way[f"limb{q}3"] = (-sg * 0.75, -0.45, -0.12)
+        for k in range(1, 4 if feel else 1): late = 0.6 * k; p[f"feel{q}{k}"] = (3.0 * math.sin(2 * w - late + sg), sg * 3.0 * math.sin(w - late + 0.5 * sg), 2.5 * math.sin(3 * w - late))
+    return p
+def moth_(b, **own):
+    g = Gait(b, **{**dict(beat=1.3, stride=0.86, bend=0.55, sway=0.022, roll=3, twist=5, chest=4, arms=0.45, elbow=0.6, wide=0.03, out=5, lean=1, arm_out=12, fold=0.6), **own}); base = g.limbs   # (light on its feet)
+    def limbs(p, rise): q = base(p, rise); m = moth_more(p, "feelR1" in b.head); q["way"].update(m.pop("way")); q.update(m); return q
+    g.limbs = limbs; return g
+def seraphel_(b): return moth_(b, beat=1.5, stride=0.8, arms=0.35, sway=0.018, roll=2, twist=4)   # (slower than her people, very upright)
+WALKS = {"moth": moth_, "seraphel": seraphel_, "man": man_, "gator": gator_, "suit": suit_, "woman": woman_, "woman-armour": woman_, "nyvaren": nyvaren_, "pirate": pirate_, "dark-elf-woman": hung("dark-elf-woman", dark_elf_woman_, 4.0), "grey": hung("grey", grey_, 5.0), "hunter": hunter_, "queen": hung("queen", queen_, 4.0), "trader": trader_, "lizard-queen": hung("lizard-queen", lizard_queen_, 5.0)}
 def rest_(b):
     """Standing: the weight on one leg, breath, and the head that comes round slowly."""
     g = queen_(b); base = g.limbs(0.27, 0)

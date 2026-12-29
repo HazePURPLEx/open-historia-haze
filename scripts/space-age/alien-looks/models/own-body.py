@@ -30,6 +30,7 @@ def lighter(ob, name, left, size):
     for kind in ("colour", "rough", "glow", "slopes"):
         frm = {"colour": "Base Color", "rough": "Roughness", "glow": "Emission Color"}.get(kind); frm = bs.inputs[frm].links[0].from_node if frm and bs.inputs[frm].links else None
         if kind == "glow" and frm is None: continue
+        if kind in ("colour", "rough") and frm is None: frm = M.nodes.new("ShaderNodeRGB"); v = bs.inputs[{"colour": "Base Color", "rough": "Roughness"}[kind]].default_value; frm.outputs[0].default_value = v if kind == "colour" else (0, min(0.6, v), 0, 1)   # (the find has no picture for it)
         if kind == "slopes": M.links.new(bs.outputs[0], mo.inputs[0])
         else: link(frm.inputs[0].links[0].from_socket if frm.type == "SEPARATE_COLOR" else frm.outputs[0])
         i = bpy.data.images.new(f"{name}-{kind}", size, size); i.colorspace_settings.name = "sRGB" if kind in ("colour", "glow") else "Non-Color"; q = N.nodes.new("ShaderNodeTexImage"); q.image = i; N.nodes.active = q; bpy.ops.object.bake(type="NORMAL" if kind == "slopes" else "EMIT"); i.filepath_raw = f"{out}/{name}-{kind}.png"; i.file_format = "PNG"; i.save(); i.pack(); maps[kind] = q
