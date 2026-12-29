@@ -26,7 +26,7 @@ def trunk(P):
     W = np.zeros((len(P), len(names))); z = P[:, 2]; a, c, k = soft(z, 1.05, 1.20), soft(z, 1.20, 1.38), soft(z, 1.525, 1.585) * (np.hypot(P[:, 0], P[:, 1]) < 0.105); h = soft(z, 1.575, 1.635) * (k > 0)
     W[:, at["hips"]] = 1 - a; W[:, at["spine"]] = a * (1 - c); W[:, at["chest"]] = a * c; W = W * (1 - k)[:, None]; W[:, at["neck"]] += k * (1 - h); W[:, at["head"]] += k * h; return W
 V, T, lab, n0 = f["V"], f["T"], f["lab"], int(f["n0"]); n = len(V); W = trunk(V)
-F = T[lab == 1]; c = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r_[F[:, 0], F[:, 1]], np.r_[F[:, 1], F[:, 2]])), shape=(n, n)), False)[1]; many = np.bincount(c[F[:, 0]], minlength=c.max() + 1); hair = np.zeros(n, bool); hair[F[many[c[F[:, 0]]] > 400]] = True; hair &= ~((np.abs(V[:, 0]) < 0.055) & (V[:, 1] < -0.05) & (V[:, 2] < 1.53))   # (small grey patches are silver on the clothes)
+F = T[lab == 1]; c = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r_[F[:, 0], F[:, 1]], np.r_[F[:, 1], F[:, 2]])), shape=(n, n)), False)[1]; many = np.bincount(c[F[:, 0]], minlength=c.max() + 1); hair = np.zeros(n, bool); hair[F[many[c[F[:, 0]]] > 400]] = True; hair = np.isin(np.arange(n), F) if "pale" in it["place"] else hair & ~((np.abs(V[:, 0]) < 0.055) & (V[:, 1] < -0.05) & (V[:, 2] < 1.53))   # (small grey patches are silver on the clothes)
 wear = np.zeros(n, bool); wear[T[lab == 2]] = True; wear[T[lab == 1]] = True; wear[T[(lab == 0) & (np.abs(V[T][..., 0]) > 0.12).all(1) & (V[T][..., 2] < 1.56).all(1)]] |= "lace" in it; wear &= ~hair & (V[:, 2] < 1.56)
 # The arms: known at the elbow, known at the ribs, and evened out between them over the cloth.
 arm = np.zeros(n)

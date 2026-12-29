@@ -2,7 +2,7 @@
 python healer.py <face.npz> <bare.json> <boots.json> <who.json: "slim"> <out.npz>      Each piece light and fine, with how much each bone pulls it, as robe.py writes them."""
 import bpy, json, sys, numpy as np
 from mathutils import Vector
-from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates as read_at
+from scipy.ndimage import gaussian_filter, gaussian_filter1d, maximum_filter, map_coordinates as read_at
 from scipy.spatial import cKDTree
 sys.path.insert(0, __file__.rsplit("/", 1)[0]); from hand import hand; from shapes import *; from stance import stand; import skirt as chains
 face, bare, boots, who, out = sys.argv[1:6]; globals().update(stand(bare, boots)); it = json.load(open(who)); f_ = np.load(face); rng = np.random.default_rng(23); SLIM = it["slim"]
@@ -46,7 +46,7 @@ TOP, WAIST, LOW, NZ, NA = 1.4535, 1.165, 0.035, 280, 720; zs = np.linspace(TOP, 
 hips = tree(np.r_[B, VB], np.r_[F[(arms[F] < 0.2).all(1)], VF + len(B)]); reach = np.zeros((NZ, NA))
 for i, z in enumerate(zs):
     for j, a in enumerate(an): d = np.array([np.sin(a), -np.cos(a), 0]); c = np.array([0, mid(z), z]); h = hips.ray_cast(Vector(c + d * 0.6), Vector(-d), 0.6)[0]; reach[i, j] = max(0.02, (np.array(h) - c) @ d) if h is not None else 0.02
-even = lambda r: (r + np.roll(r[..., ::-1], 1, -1)) / 2; blur = lambda a, s: gaussian_filter(a, s, mode=("nearest", "wrap")); reach = even(blur(np.max([np.roll(reach, k, 1) for k in range(-6, 7, 3)], 0), (3, 10))) + 0.010
+even = lambda r: (r + np.roll(r[..., ::-1], 1, -1)) / 2; blur = lambda a, s: gaussian_filter(a, s, mode=("nearest", "wrap")); reach = even(blur(np.max([np.roll(reach, k, 1) for k in range(-6, 7, 3)], 0), (3, 10))) + 0.010; reach *= 1 - 0.11 * np.exp(-((zs[:, None] - 1.170) / 0.075) ** 2)   # (nothing of the body under it is drawn: a slight waist)
 ring0 = np.full(NA, np.nan)
 for j, a in enumerate(an): d = np.array([np.sin(a), -np.cos(a), 0]); got = [(np.array(h) - c) @ d for z in (1.4465, 1.4485, 1.4505, 1.4525) for c in [np.array([0, mid(z), z])] for h in [hers.ray_cast(Vector(c), Vector(d), 0.25)[0]] if h is not None]; ring0[j] = max(got) if got else np.nan
 ok = ~np.isnan(ring0); ring0 = np.interp(an, an[ok], ring0[ok], period=2 * np.pi); ring0 = np.minimum(ring0, 0.133 / np.maximum(np.abs(np.sin(an)), 0.3)); ring0 = gaussian_filter1d(ring0, 5, mode="wrap") + 0.0045
@@ -147,7 +147,7 @@ for h_ in (0.012, 0.016, 0.020, 0.024): cord("herbs", o + d * h_ + (x_ * np.cos(
 # --- sleeves, linen round the forearms, hands ---
 sp, sf = one_skin([(P, F[(P[F][..., 2] > 0.95).all(1)]), (VP, VF)], ([-0.75, -0.30, 0.95], [0.75, 0.25, 1.62])); sX = (lambda d, i: (np.r_[own, vown][i] * (1 / (d + 0.002))[..., None]).sum(1) / (1 / (d + 0.002)).sum(1)[:, None])(*cKDTree(np.r_[P, VP]).query(sp, k=6)); sp = slim(stood(sp, sX), sX); aw = sX[:, ARMS].sum(1); BUST = tree(FV, FT[(FL == 0) | (FL == 2)]); half_x = float(it.get("caps_from", 0.135))
 for s, side in ((1, "L"), (-1, "R")):
-    o = SHAPE[side]; LEN = o["long"]; past = lambda p: (p - o["e"]) @ o["down"] / LEN; mine = (np.sign(sp[sf][..., 0].mean(1)) == s) & (aw[sf] > 0.50).all(1) & (past(sp)[sf] < 1.02).all(1) & (sp[sf][..., 2] < 1.475).all(1); p, f, X = used(sp, sf[mine], sX); p = eased(p, f, 14, 0.5, inner(p, f)); base = p + normals(p, f) * 0.0045; f = f[(past(base)[f] < 0.950).all(1)]; base, f, X = used(base, f, X); X = np.where(np.isin(np.arange(X.shape[1]), ARMS)[None], X, 0); X /= X.sum(1, keepdims=True)
+    o = SHAPE[side]; LEN = o["long"]; past = lambda p: (p - o["e"]) @ o["down"] / LEN; mine = (np.sign(sp[sf][..., 0].mean(1)) == s) & (aw[sf] > 0.45).all(1) & (past(sp)[sf] < 1.02).all(1) & (sp[sf][..., 2] < 1.440).all(1); p, f, X = used(sp, sf[mine], sX); p = eased(p, f, 14, 0.5, inner(p, f)); base = p + normals(p, f) * 0.0045; f = f[(past(base)[f] < 0.950).all(1)]; base, f, X = used(base, f, X); X = np.where(np.isin(np.arange(X.shape[1]), ARMS)[None], X, 0); X /= X.sum(1, keepdims=True)
     q, g = lighter(base, f, 2400); d, i = cKDTree(base).query(q, k=4); w = 1 / (d + 1e-4); piece(f"sleeve{side}", q, g, (X[i] * w[..., None]).sum(1) / w.sum(1)[:, None]); arm_t = tree(base, f); t_ = np.exp(-(past(base) / 0.24) ** 2); wr = 0.0016 * np.sin(past(base) * 52 + 2.6 * np.sin(np.arctan2(base[:, 0] - o["e"][0], base[:, 1] - o["e"][1]) + 0.7)) * t_; fine(f"sleeve{side}", base + normals(base, f) * wr[:, None], f, "slate")
     NT, NP = 60, 72; ts = np.linspace(0.02, 0.940, NT); fwd = norm(np.array([0, -1.0, 0]) - o["down"] * (o["down"] @ [0, -1.0, 0])); out_ = np.cross(o["down"], fwd); out_ = out_ if out_[0] * s > 0 else -out_; ph = np.linspace(-np.pi, np.pi, NP, endpoint=False); Rr = np.zeros((NT, NP)); axis_ = np.array([ring(arm_t, o["e"] + o["down"] * LEN * t_, o["down"], fwd, 24, 0.12, outside=True).mean(0) for t_ in ts]); axis_ = gaussian_filter1d(axis_, 3, axis=0, mode="nearest")
     for i, t_ in enumerate(ts):
@@ -155,7 +155,7 @@ for s, side in ((1, "L"), (-1, "R")):
     Rr = np.where(np.isnan(Rr), np.nanmedian(Rr), Rr); Rr = gaussian_filter(Rr, (1.2, 1.2), mode=("nearest", "wrap"))
     def on_arm(t_, x, w=0.0, o=o, axis_=axis_, Rr=Rr, fwd=fwd, out_=out_, LEN=LEN): t_, x, w = np.broadcast_arrays(*[np.asarray(v, float) for v in (t_, x, w)]); i = np.interp(t_, ts, np.arange(NT)); r_ = smooth_at(np.pad(Rr, ((0, 0), (3, 3)), mode="wrap"), [i, (x + np.pi) % (2 * np.pi) / (2 * np.pi) * NP + 3]) + w; c = np.stack([np.interp(t_, ts, axis_[:, k]) for k in range(3)], -1) + o["down"] * (np.maximum(t_ - ts[-1], 0) * LEN)[..., None]; return c + (fwd * np.cos(x)[..., None] + out_ * np.sin(x)[..., None]) * r_[..., None]
     name = f"sleeve{side}"; turns = 9.0; T0, T1 = 0.20, 0.965
-    def wound(t_, x): u = (t_ - T0) / (T1 - T0) * turns + s * x / (2 * np.pi) + 0.10 * np.sin(2 * x + t_ * 9) + 0.06 * np.sin(5 * x + t_ * 23); k = u - np.floor(u); return 0.0022 + 0.0016 * (1 - k) ** 0.8 * soft(k, 0.0, 0.05) + 0.0004 * np.sin(u * 40 + 3 * x)   # (each turn lies over the edge of the one before)
+    def wound(t_, x): u = (t_ - T0) / (T1 - T0) * turns + s * x / (2 * np.pi) + 0.10 * np.sin(2 * x + t_ * 9) + 0.06 * np.sin(5 * x + t_ * 23); k = u - np.floor(u); return 0.0022 + 0.0016 * (1 - k) ** 0.8 * soft(k, 0.0, 0.05) + 0.00012 * np.sin(u * 40 + 3 * x)   # (each turn lies over the edge of the one before)
     for r_, c_, to in ((13, 20, "light"), (520, 260, "fine")):
         t_, x = np.meshgrid(np.linspace(T0, T1, r_), np.linspace(-np.pi, np.pi, c_, endpoint=False), indexing="ij"); q = on_arm(t_, x, wound(t_, x) if to == "fine" else 0.0034); q = np.concatenate([on_arm(np.full(c_, T0 + 0.004), x[0], -0.003)[None], q, on_arm(np.full(c_, T1 - 0.004), x[0], -0.003)[None]]); p, g = grid(q); n_ = np.cross(p[g[:, 1]] - p[g[:, 0]], p[g[:, 2]] - p[g[:, 0]]); c = on_arm(np.repeat(np.r_[T0, np.linspace(T0, T1, r_), T1], c_), np.zeros(len(p))) * 0; mid_ = np.stack([q.mean(1)] * c_, 1).reshape(-1, 3); g = facing(p, g, mid_)
         if to == "fine": fine(f"linen{side}", p, g, "linen")
@@ -174,7 +174,7 @@ for s, side in ((1, "L"), (-1, "R")):
     C0 = np.array([s * (half_x - 0.012), -0.024, 1.428]); el, ph_ = np.radians(np.linspace(-52, 84, 70)), np.radians(np.linspace(-125, 125, 110)); far = np.zeros((70, 110))
     for i, e in enumerate(el):
         for j, x in enumerate(ph_): d = np.array([s * np.cos(e) * np.cos(x), np.cos(e) * np.sin(x), np.sin(e)]); hits = [(np.array(h) - C0) @ d for t in (arm_t, BUST) for h in [t.ray_cast(Vector(C0 + d * 0.16), Vector(-d), 0.16)[0]] if h is not None]; far[i, j] = max(hits) if hits else np.nan
-    far = np.where(np.isnan(far), np.nanmedian(far), far); far = np.minimum(far, 0.115); far = gaussian_filter(np.maximum(far, gaussian_filter(far, 5)), 4, mode="nearest")
+    far = np.where(np.isnan(far), np.nanmedian(far), far); far = np.minimum(far, 0.125); far = gaussian_filter(maximum_filter(np.maximum(far, gaussian_filter(far, 5)), 9), 3.5, mode="nearest")
     def cap(e, x, w): e, x, w = np.broadcast_arrays(*[np.asarray(v, float) for v in (e, x, w)]); r = smooth_at(far, [np.interp(e, el, np.arange(70)), np.interp(x, ph_, np.arange(110))]) + w; return C0 + r[..., None] * np.stack([s * np.cos(e) * np.cos(x), np.cos(e) * np.sin(x), np.sin(e)], -1)
     for k, (e0, e1, x0, x1, w0, w1, pull_) in enumerate(((78, 26, 80, 88, 0.0050, 0.0120, 0.22), (36, -4, 86, 80, 0.0055, 0.0100, 0.50), (6, -34, 78, 60, 0.0045, 0.0080, 0.80))):
         def plate(v, u, w=0.0): v, u = np.broadcast_arrays(np.asarray(v, float), np.asarray(u, float)); bow = 7 * np.cos(u * np.pi / 2) ** 0.8 * v; return cap(np.radians(e0 + (e1 - e0) * v - bow), np.radians(u * (x0 + (x1 - x0) * v)), w0 + (w1 - w0) * v ** 1.5 + w)
