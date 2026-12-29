@@ -27,7 +27,7 @@ export const MAKE = {
     // (Whole, it comes out of a file, found.js. Here are its hull for a design of his own, which wears his paint and other guns, and all of it for whoever draws a great many at once.)
     if (!bare && filed(the, "kestrel")) { the.found("kestrel"); for (const side of [1, -1]) { the.engine(side * 0.3203, 0, 1.0078, 0.08, 0.85, BLUE, false); the.muzzle(side * 1.2156, -0.0906, -1.0391); } return { long: 2.5 }; }
     // (A design of his own wears that same body, in his colours, once it is here: with the guns and the engines it was built with, or without.)
-    if (bare && filed(the, "kestrel", bare)) { const guns = bare.gun === "bolt", drive = bare.engine === "drive"; the.found("kestrel", { guns, drive, paints: bare.paints }); if (guns) for (const side of [1, -1]) the.muzzle(side * 1.2156, -0.0906, -1.0391); if (drive) for (const side of [1, -1]) the.engine(side * 0.3203, 0, 1.0078, 0.08, 0.85, bare.tint, false); return { long: 2.5, guns, drive, middle: [0, -0.15, -0.3], back: [0.32, 0.12, 0.3], size: 0.62, engines: [[0.32, 0, 0.96, 0.088, 0.85], [-0.32, 0, 0.96, 0.088, 0.85]] }; }
+    if (bare && filed(the, "kestrel", bare)) { const guns = bare.gun === "bolt", drive = bare.engine === "drive"; the.found("kestrel", { guns, drive, paints: bare.paints, tint: bare.tint }); if (guns) for (const side of [1, -1]) the.muzzle(side * 1.2156, -0.0906, -1.0391); if (drive) for (const side of [1, -1]) the.engine(side * 0.3203, 0, 1.0078, 0.08, 0.85, bare.tint, false); return { long: 2.5, guns, drive, middle: [0, -0.15, -0.3], back: [0.32, 0.12, 0.3], size: 0.62, engines: [[0.32, 0, 0.96, 0.088, 0.85], [-0.32, 0, 0.96, 0.088, 0.85]] }; }
     const body = the.add(hullOf([{ z: -1.5, w: 0.018, top: 0.014, low: -0.02, y: -0.03 }, { z: -1.15, w: 0.085, top: 0.045, low: -0.055, y: -0.02, side: 0.012 }, { z: -0.6, w: 0.16, top: 0.1, low: -0.1, side: 0.025 }, { z: 0, w: 0.21, top: 0.15, low: -0.12, side: 0.035 }, { z: 0.62, w: 0.2, top: 0.15, low: -0.11, side: 0.035 }, { z: 0.95, w: 0.12, top: 0.09, low: -0.07 }]), "grey");
     the.add(hullOf([{ z: -0.86, w: 0.03, top: 0.02, low: -0.05, flat: 0.4, y: 0.075 }, { z: -0.6, w: 0.082, top: 0.085, low: -0.05, flat: 0.45, y: 0.09 }, { z: -0.3, w: 0.088, top: 0.095, low: -0.05, flat: 0.45, y: 0.11 }, { z: 0.02, w: 0.05, top: 0.045, low: -0.05, flat: 0.5, y: 0.135 }]), "glass");
     the.add(hullOf([{ z: -0.01, w: 0.065, top: 0.06, low: -0.05, y: 0.135 }, { z: 0.25, w: 0.07, top: 0.055, low: -0.05, y: 0.14 }, { z: 0.8, w: 0.035, top: 0.03, low: -0.05, y: 0.13 }]), "pale");
@@ -48,7 +48,7 @@ export const MAKE = {
     // (Out of its file as the Kestrel is.)
     const its = { long: 3.6, sides: [0.54, -0.03, -1.15], middle: [0, -0.05, -0.4], back: [0.61, 0.235, 0.35], size: 1, engines: [1, -1].flatMap((side) => [[side * 0.62, 0.02, 1.3, 0.165, 0.95], [side * 0.17, 0.02, 1.22, 0.115, 0.7]]) };
     if (filed(the, "anvil", bare)) {
-      const guns = !bare || bare.gun === "slug", drive = !bare || bare.engine === "drive"; the.found("anvil", bare ? { guns, drive, paints: bare.paints } : undefined); if (guns) the.muzzle(0, -0.05, -2.1719);
+      const guns = !bare || bare.gun === "slug", drive = !bare || bare.engine === "drive"; the.found("anvil", bare ? { guns, drive, paints: bare.paints, tint: bare.tint } : undefined); if (guns) the.muzzle(0, -0.05, -2.1719);
       if (drive) for (const side of [1, -1]) { the.engine(side * 0.6203, 0.0203, 1.4922, 0.134, 0.95, bare ? bare.tint : BLUE, false); the.engine(side * 0.1703, 0.0203, 1.4031, 0.096, 0.7, bare ? bare.tint : BLUE, false); }
       return { ...its, guns, drive };
     }
@@ -77,7 +77,7 @@ export const MAKE = {
     const its = { long: 3.8, opens, sides: [0.42, 0, -0.05], middle: [0, 0, -0.1], back: [0.43, -0.05, 0.05], size: 0.9, engines: [[0.25, 0, 0.42, 0.062, 0.8], [0, 0.25, 0.42, 0.062, 0.8], [-0.25, 0, 0.42, 0.062, 0.8], [0, -0.25, 0.42, 0.062, 0.8], [0, 0, 0.78, 0.115, 1.1]] };
     // (Out of its file as the Kestrel is: one blade is in there, two lengths above it.)
     if (filed(the, "splinter", bare)) {
-      const guns = !bare || bare.gun === "beam", drive = !bare || bare.engine === "drive", paints = bare ? bare.paints : null; the.found("splinter", { guns, drive, paints });
+      const guns = !bare || bare.gun === "beam", drive = !bare || bare.engine === "drive", paints = bare ? bare.paints : null; the.found("splinter", { guns, drive, paints, tint: bare ? bare.tint : null });
       if (guns) { the.core(0, 0, -0.98, 0.085); the.muzzle(0, 0, -0.98); }
       if (drive) { for (let n = 0; n < 4; n += 1) { const a = (n * Math.PI) / 2; the.engine(Math.cos(a) * 0.25, Math.sin(a) * 0.25, 0.4094, 0.064, 0.8, bare ? bare.tint : BLUE, false); } the.engine(0, 0, 0.7734, 0.115, 1.1, bare ? bare.tint : BLUE, false); }
       for (let n = 0; n < 4; n += 1) { const blade = the.part(); blade.found("splinter", { only: 3, move: [0, -2, 0], paints }); blade.group.userData.turn = Math.PI / 4 + (n * Math.PI) / 2; }
@@ -107,7 +107,7 @@ export const MAKE = {
     const its = { long: 4.8, sides: [0.5, 0.045, -0.15], middle: [0, 0.2, -0.75], back: [0.17, 0.215, -0.25], size: 1.05, engines: [[0.24, 0, 2.02, 0.12, 0.8], [-0.24, 0, 2.02, 0.12, 0.8], [0, 0, 2.05, 0.15, 1]] };
     // (Out of its file as the Kestrel is.)
     if (filed(the, "bastion", bare)) {
-      const guns = !bare || bare.gun === "missile", drive = !bare || bare.engine === "drive"; the.found("bastion", bare ? { guns, drive, paints: bare.paints } : undefined); if (guns) for (const side of [1, -1]) the.muzzle(side * 0.1703, 0.2656, -0.7031);
+      const guns = !bare || bare.gun === "missile", drive = !bare || bare.engine === "drive"; the.found("bastion", bare ? { guns, drive, paints: bare.paints, tint: bare.tint } : undefined); if (guns) for (const side of [1, -1]) the.muzzle(side * 0.1703, 0.2656, -0.7031);
       if (drive) { for (const side of [1, -1]) the.engine(side * 0.2406, 0, 2.1984, 0.111, 0.8, bare ? bare.tint : BLUE, false); the.engine(0, 0, 2.2391, 0.142, 1, bare ? bare.tint : BLUE, false); }
       return { ...its, guns, drive };
     }

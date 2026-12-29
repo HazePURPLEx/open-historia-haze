@@ -20,7 +20,7 @@ const FIT = {
   bolt: (the, at, paints) => {
     const k = at.size, [x, y, z] = at.sides;
     // (Those from the ends of the Kestrel's wings, once its file is here, and so with the three others.)
-    if (the.has?.("kestrel")) { const big = 1.35 * k; the.found("kestrel", { only: 1, size: big, move: [x - 1.2156 * big, y + 0.0906 * big, z - 1.35 * k + 1.0391 * big], paints }); for (const side of [1, -1]) the.muzzle(side * x, y, z - 1.35 * k); return; }
+    if (the.has?.("kestrel")) { const big = 1.35 * k; the.found("kestrel", { only: 1, size: big, apart: x - 1.2156 * big, move: [0, y + 0.0906 * big, z - 1.35 * k + 1.0391 * big], paints }); for (const side of [1, -1]) the.muzzle(side * x, y, z - 1.35 * k); return; }
     for (const side of [1, -1]) {
       const spot = [side * x, y, z], put = (shape, plate) => the.add(setAt(shape, spot, k), plate);
       put(hullOf([{ z: -0.62, w: 0.05, top: 0.05, flat: 0.6, side: 0.02 }, { z: -0.45, w: 0.085, top: 0.085, flat: 0.6, side: 0.035 }, { z: 0.35, w: 0.095, top: 0.09, flat: 0.6, side: 0.04 }, { z: 0.6, w: 0.05, top: 0.055, flat: 0.6, side: 0.02 }]), "pale");
@@ -46,7 +46,7 @@ const FIT = {
   // A box of six on each shoulder, their noses showing. (`back`)
   missile: (the, at, paints) => {
     const k = at.size, [x, y, z] = at.back;
-    if (the.has?.("bastion")) { the.found("bastion", { only: 1, size: k, move: [x - 0.1703 * k, y - 0.215 * k, z + 0.25 * k], paints }); for (const side of [1, -1]) the.muzzle(side * x, y + 0.05 * k, z - 0.4531 * k); return; }
+    if (the.has?.("bastion")) { the.found("bastion", { only: 1, size: k, apart: x - 0.1703 * k, move: [0, y - 0.215 * k, z + 0.25 * k], paints }); for (const side of [1, -1]) the.muzzle(side * x, y + 0.05 * k, z - 0.4531 * k); return; }
     for (const side of [1, -1]) {
       const spot = [side * x, y, z], put = (shape, plate) => the.add(setAt(shape, spot, k), plate);
       put(hullOf([{ z: -0.42, w: 0.135, top: 0.14, low: -0.04, flat: 0.8, side: 0.03 }, { z: 0.15, w: 0.14, top: 0.145, low: -0.04, flat: 0.8, side: 0.03 }, { z: 0.6, w: 0.07, top: 0.03, low: -0.04, flat: 0.8, side: 0.01 }]), "pale"); put(box(0, 0.147, -0.12, 0.2, 0.012, 0.42), "dark");
@@ -58,9 +58,14 @@ const FIT = {
 const DRIVE = {
   drive: (the, at, tint) => { for (const [x, y, z, r, long] of at.engines) the.engine(x, y, z, r, long, tint); },
   // Five small ones round where one was.
-  cluster: (the, at, tint) => { for (const [x, y, z, r, long] of at.engines) { the.add(tube(x, y, z - r * 0.9, z + r * 0.5, r * 1.32, r * 1.38, 10), "dark"); for (let n = 0; n < 5; n += 1) { const a = Math.PI / 2 + (n * Math.PI * 2) / 5; the.engine(x + Math.cos(a) * r * 0.82, y + Math.sin(a) * r * 0.82, z + r * 0.35, r * 0.43, long * 1.15, tint); } } },
+  cluster: (the, at, tint, paints) => {
+    // (Out of the file of engines, once it is here, made in metres of 6.4 to a length.)
+    if (the.has?.("drives")) { for (const [x, y, z, r, long] of at.engines) { the.found("drives", { only: 1, size: r * 6.4, move: [x, y, z], paints, tint }); for (let n = 0; n < 5; n += 1) { const a = Math.PI / 2 + (n * Math.PI * 2) / 5; the.engine(x + Math.cos(a) * r * 0.82, y + Math.sin(a) * r * 0.82, z + r * 0.97, r * 0.33, long * 1.15, tint, false); } } return; }
+    for (const [x, y, z, r, long] of at.engines) { the.add(tube(x, y, z - r * 0.9, z + r * 0.5, r * 1.32, r * 1.38, 10), "dark"); for (let n = 0; n < 5; n += 1) { const a = Math.PI / 2 + (n * Math.PI * 2) / 5; the.engine(x + Math.cos(a) * r * 0.82, y + Math.sin(a) * r * 0.82, z + r * 0.35, r * 0.43, long * 1.15, tint); } }
+  },
   // A long straight chamber behind the hull, ringed, with pipes along it.
-  burner: (the, at, tint) => {
+  burner: (the, at, tint, paints) => {
+    if (the.has?.("drives")) { for (const [x, y, z, r, long] of at.engines) { the.found("drives", { only: 2, size: r * 6.4, move: [x, y - 8 * r, z], paints, tint }); the.engine(x, y, z + r * 2.7, r * 0.8, long * 1.7, tint, false); } return; }
     for (const [x, y, z, r, long] of at.engines) {
       const far = r * 3.4; the.add(tube(x, y, z - r * 0.5, z + far, r * 0.86, r * 0.8, 20), "steel");
       for (let n = 0; n < 4; n += 1) { const ring = new THREE.TorusGeometry(r * 0.93, r * 0.11, 8, 28); ring.translate(x, y, z + r * (0.35 + n * 0.85)); the.add(ring, n % 2 ? "dark" : "pale"); }
@@ -76,7 +81,7 @@ const darker = (paint, by) => paint.map((v) => v * by);
 export const paintsOf = ({ main, second }) => { const one = PAINTS[main].paint, two = PAINTS[second].paint; return { grey: { paint: one }, night: { paint: one }, pale: { paint: two }, edge: { paint: two }, rust: { paint: two }, dark2: { paint: darker(one, 0.55) } }; };
 // What it is made from: for createShip, and for a battle, where a great many are drawn at once (battle/designed.js).
 export const designMade = (design) => ({ paints: paintsOf(design), open: openOf(design), make: (the) => {
-  const { tint } = LIGHTS[design.light], paints = { main: PAINTS[design.main].paint, second: PAINTS[design.second].paint }, at = MAKE[design.hull](the, { ...design, tint, paints }); if (!at.guns) FIT[design.gun](the, at, paints); if (!at.drive) DRIVE[design.engine](the, at, tint); return at;
+  const { tint } = LIGHTS[design.light], paints = { main: PAINTS[design.main].paint, second: PAINTS[design.second].paint }, at = MAKE[design.hull](the, { ...design, tint, paints }); if (!at.guns) FIT[design.gun](the, at, paints); if (!at.drive) DRIVE[design.engine](the, at, tint, paints); return at;
 } });
 export const designShip = (design, how = {}) => { const { paints, make } = designMade(design); return createShip(design.hull, { ...how, paints, make }); };
 

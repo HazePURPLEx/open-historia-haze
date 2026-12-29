@@ -6,8 +6,8 @@
 import * as THREE from "three";
 
 export const FOUND = Object.freeze(["orionis", "raptor", "kestrel", "anvil", "splinter", "bastion"]), BUILT = Object.freeze(["orionis", "raptor", "kestrel", "anvil", "splinter", "bastion"]);
-// The hulls a design of his own can wear.
-const DESIGNED = Object.freeze(["kestrel", "anvil", "splinter", "bastion"]);
+// What a design of his own can be made of: four hulls with their guns and engines, and the two other kinds of engines (scripts/space-age/ship-looks/drives.py).
+const DESIGNED = Object.freeze(["kestrel", "anvil", "splinter", "bastion", "drives"]);
 const FOLDER = `${import.meta.env?.BASE_URL || "/"}space-age/found-ships/`, had = new Map(), going = new Map();
 
 // { long, engines: [{ at, r, long }], muzzles, glow, parts: { hull, glass, rest } } out of the .bin, each part a shape. `hull` and `glass` lie on the pictures (`uv`); `rest`, and all of one that was built, has its own colour (`tone`) and what it is like (`stuff`: rough, metal, light, and of one that was built how open it lies there; `lamp`: how much of its own lamps falls on it).
@@ -28,7 +28,7 @@ export const readFound = (buffer) => {
 
 const fetched = async (name) => { const answer = await fetch(`${FOLDER}${name}`); if (!answer.ok) throw new Error(`${name}: ${answer.status}`); return answer; };
 const picture = async (name) => createImageBitmap(await (await fetched(name)).blob(), { colorSpaceConversion: "none", premultiplyAlpha: "none" });
-const fetchOne = (key) => { if (!going.has(key)) going.set(key, Promise.all([fetched(`${key}.bin`).then((one) => one.arrayBuffer()), ...(BUILT.includes(key) ? [] : ["colour", "make", "face"].map((name) => picture(`${key}-${name}.webp`)))]).then(([buffer, colour, make, face]) => { const one = { ...readFound(buffer), pictures: { colour, make, face } }; had.set(key, one); return one; }).catch((error) => { going.delete(key); throw error; })); return going.get(key); };
+const fetchOne = (key) => { if (!going.has(key)) going.set(key, Promise.all([fetched(`${key}.bin`).then((one) => one.arrayBuffer()), ...(BUILT.includes(key) || DESIGNED.includes(key) ? [] : ["colour", "make", "face"].map((name) => picture(`${key}-${name}.webp`)))]).then(([buffer, colour, make, face]) => { const one = { ...readFound(buffer), pictures: { colour, make, face } }; had.set(key, one); return one; }).catch((error) => { going.delete(key); throw error; })); return going.get(key); };
 /** `keys`: of ships, or of a design of his own ("design", or a key that begins so), which brings every hull it could have. */
 export const foundReady = async (keys) => { await Promise.all([...new Set(keys.flatMap((key) => (String(key).startsWith("design") ? DESIGNED : FOUND.includes(key) ? [key] : [])))].map(fetchOne)); };
 
@@ -55,13 +55,15 @@ const GLASS = `vec3 c_ = texture2D(colour, uv_).rgb; float line_ = smoothstep(.1
 
 /** One that is here already, or nothing. */
 export const foundNow = (key) => had.get(key);
-// Of one that was built: whose each corner is (`whose`: 1 his first colour, 2 his second, and 4 more of its guns, 8 more of its engines, 12 more of a piece that turns by itself, as a blade of the Splinter, 16 more of what only the whole ship has, as the turrets on the Bastion). `paints`: { main, second } of a design of his own, which keeps the light and shade its plates have among each other; `guns`, `drive`: whether it has those it was built with. `only`: that piece of it alone (1 its guns, 2 its engines, 3 one that turns), for another hull, `size` as large and moved by `move`, its first number outwards on either side. `dead`: it drifts without power.
-const kept = (piece, { paints = null, guns = true, drive = true, only = 0 }) => (only ? piece === only : piece !== 3 && (piece !== 4 || !paints) && (piece !== 1 || guns) && (piece !== 2 || drive)), set = (at, { size = 1, move }) => (move ? [at[0] * size + Math.sign(Math.round(at[0] * 50)) * move[0], at[1] * size + move[1], at[2] * size + move[2]] : at);
+// Of one that was built: whose each corner is (`whose`: 1 his first colour, 2 his second, and 4 more of its guns, 8 more of its engines, 12 more of a piece that turns by itself, as a blade of the Splinter, 16 more of what only the whole ship has, as the turrets on the Bastion). `paints`: { main, second } of a design of his own, which keeps the light and shade its plates have among each other; `guns`, `drive`: whether it has those it was built with. `only`: that piece of it alone (1 its guns, 2 its engines, 3 one that turns), for another hull, `size` as large and moved by `move`, and what lies on either side `apart` further out. `tint`: the colour of the light in its engines. `dead`: it drifts without power.
+const kept = (piece, { paints = null, guns = true, drive = true, only = 0 }) => (only ? piece === only : piece !== 3 && (piece !== 4 || !paints) && (piece !== 1 || guns) && (piece !== 2 || drive)), set = (at, { size = 1, move, apart = 0 }) => (move ? [at[0] * size + Math.sign(Math.round(at[0] * 50)) * apart + move[0], at[1] * size + move[1], at[2] * size + move[2]] : at);
 const bright = (list, n) => 0.21 * list[n * 3] + 0.72 * list[n * 3 + 1] + 0.07 * list[n * 3 + 2];
-export const foundShape = (one, name, { paints = null, guns = true, drive = true, only = 0, size = 1, move = null, dead = false } = {}) => {
+export const foundShape = (one, name, { paints = null, guns = true, drive = true, only = 0, size = 1, move = null, apart = 0, tint = null, dead = false } = {}) => {
   const shape = one.parts[name].clone(), { whose } = one.parts[name].userData; if (!whose) return shape;
   if (!guns || !drive || only || whose.some((v) => v > 11)) { const from = shape.index.array, left = []; for (let n = 0; n < from.length; n += 3) if (kept(whose[from[n]] >> 2, { paints, guns, drive, only })) left.push(from[n], from[n + 1], from[n + 2]); shape.setIndex(new THREE.BufferAttribute(new Uint32Array(left), 1)); }
-  if (move) { const { array } = shape.attributes.position; for (let n = 0; n < array.length; n += 3) array.set(set([array[n], array[n + 1], array[n + 2]], { size, move }), n); }
+  if (move) { const { array } = shape.attributes.position; for (let n = 0; n < array.length; n += 3) array.set(set([array[n], array[n + 1], array[n + 2]], { size, move, apart }), n); }
+  // (White in the middle and of that colour at the rim, as it was built in blue.)
+  if (tint) { const { tone, stuff } = shape.attributes; for (let n = 0; n < stuff.count; n += 1) if (stuff.getZ(n) > 0.2 && whose[n] >> 2 && (whose[n] >> 2 === 2 || only)) { const much = Math.max(tone.getX(n), tone.getY(n), tone.getZ(n)), white = Math.min(1, tone.getX(n) / much / 0.62); tone.setXYZ(n, ...tint.map((v) => much * (white + (1 - white) * v ** 1.6))); } }
   // (One that has lost its power: no light of its own, and its paint is burnt.)
   if (dead) { const { tone, stuff, lamp } = shape.attributes; for (let n = 0; n < stuff.count; n += 1) { stuff.setZ(n, 0); lamp.setX(n, 0); tone.setXYZ(n, tone.getX(n) * 0.5, tone.getY(n) * 0.47, tone.getZ(n) * 0.45); } }
   if (paints) {
