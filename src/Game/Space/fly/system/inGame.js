@@ -29,12 +29,12 @@ const BEGINS = 1;
 export const roundTheSun = (place) => PLACES.has(place);
 
 /** `today()`: { world, when: { date, round } } as the save has it; `looks(place)`, `towns()`, `hour()`: as picture.js; `write(change)`: into the save, a promise; `onAway()`: he has left the world he was at; `onHere(place)`: he is
-    at one, and it is written down; `onHome()`: he is by an Earth he had stopped; `onStop(why)`: time has stopped on the way; `onSearched(found)`: police went through his ship as he came there. */
-export const createRoaming = ({ today, looks, towns, hour, write, onAway, onHere, onHome, onStop, onSearched = () => {} }) => {
+    at one, and it is written down; `onHome()`: he is by an Earth he had stopped; `onStop(why)`: time has stopped on the way; `onSearched(found)`: police went through his ship as he came there; `wonders`: of wonder/index.js, what goes on out there. */
+export const createRoaming = ({ wonders = null, today, looks, towns, hour, write, onAway, onHere, onHome, onStop, onSearched = () => {} }) => {
   let place = null, begun = "", way = null, since = 0, wants = "", sure = 0, bound = "", due = "", here = "", busy = false, seen = {}, stands = null;
   // (Every number of it is on the Rules & AI page: SPACE_WAY.)
   const say = (id) => ruleNumber(today().world, id);
-  const now = () => diffGameDays(begun, timeNow().date) + partOfDay(), drive = () => place?.system.drive, without = () => goneWorlds(today().world).filter(roundTheSun).sort();
+  const now = () => diffGameDays(begun, timeNow().date) + partOfDay(), drive = () => place?.system.drive, without = (to) => goneWorlds(today().world).filter((one) => roundTheSun(one) && one !== to).sort();
   const ballAt = (key) => place.system.ballsOf(key)[0], daysTo = (key, at) => Math.max(2, Math.ceil(drive().daysTo(ballAt(key), at)));
   const slow = () => { way?.leave(); way = null; }, lag = ({ date }) => Math.max(0, diffGameDays(date, timeNow().date));
   // (The save may be some days behind the clock on the screen while time goes quickly.)
@@ -55,9 +55,9 @@ export const createRoaming = ({ today, looks, towns, hour, write, onAway, onHere
     get bound() { return this.between ? bound : ""; }, daysTo: (key, at) => daysTo(key, at),
     /** The place for createFly or its arrive(), with him at a world of it: over a spot of it, { lng, lat }, or the first of his places there; or before the harbour of the station `docked`, where his ship lay in it. */
     async open(to, spot = null, docked = "") {
-      const at = { place: to, lng: spot?.lng, lat: spot?.lat }, gone = without(); stands = spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null; slow(); bound = ""; here = to; wants = "";
+      const at = { place: to, lng: spot?.lng, lat: spot?.lat }, gone = without(to); stands = spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null; slow(); bound = ""; here = to; wants = "";
       if (this.on && gone.join() === place.without) { await place.system.ready(to); Object.assign(place.begin, place.system.comeTo(at)); place.from = docked; return place; }
-      begun = timeNow().date; const its = createSystem({ date: begun, now, across: (km) => { const { world } = today(), { date } = timeNow(); return takesNoTime(world, date) ? 0 : daysByHand(engineByHand(world, date), km, { rocket: say("w-rocket"), nuclear: say("w-nuclear") }); }, dials: () => dialsOf(say), looks, towns, hour, without: gone, at }); its.without = gone.join(); its.from = docked; await its.first; place = its; return its;
+      begun = timeNow().date; const its = createSystem({ heavens: wonders?.heavens, own: wonders?.own, date: begun, now, across: (km) => { const { world } = today(), { date } = timeNow(); return takesNoTime(world, date) ? 0 : daysByHand(engineByHand(world, date), km, { rocket: say("w-rocket"), nuclear: say("w-nuclear") }); }, dials: () => dialsOf(say), looks, towns, hour, without: gone, at }); its.without = gone.join(); its.from = docked; its.wonders = wonders?.round(its.system.drive) || null; await its.first; place = its; return its;
     },
     /** The names of his fleets that are at a world today, by its place. */
     fleets() { const { world } = today(), { date } = timeNow(); if (seen.world !== world || seen.date !== date) { const by = {}; for (const one of fleetsOf(world)) { const now = whereIs(one, date), at = now.state === "flying" ? "" : worldOf(world, now.from, date); if (at) (by[at] ||= []).push(one.name); } seen = { world, date, by }; } return seen.by; },

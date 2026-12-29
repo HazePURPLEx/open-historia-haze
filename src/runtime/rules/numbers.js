@@ -318,13 +318,21 @@ export const SPACE_BATTLES = Object.freeze([
   part("b-luck", 10, "Where you aren't there yourself the stronger side wins. Luck makes yours up to {n}% stronger or weaker."),
   part("b-mended", 30, "A warship of yours that is beaten is back in its fleet after {n} days.", { high: 9999 }),
   part("b-lets", 50, "With your own ship down you wake at the nearest place that lets you in: your own, or one of somebody who thinks {n} of 100 of you. Nothing is lost but what was in its hold.", { none: 0 }),
-  part("b-left", 2, "What is left of the ships you bring down is worth £{n} million for each point of their strength. A raider is 1, a gunboat 5, a warship 11, a flagship 40, and a Cruiser of yours 24.", { high: 99999 }),
+  part("b-left", 2, "What is left of the ships you bring down is worth £{n} million for each point of their strength. A raider is 1, a gunboat 5, a warship 11, a flagship 40, a Cruiser of yours 24, a turret 1 and a guard drone 0.5.", { high: 99999 }),
   much("b-alarm", 1, "You are warned a month before pirates come for a road that nobody guards, and time stops for it. Deleted, you never are.", { only: true }),
   part("b-raid", 8, "Pirates begin with a strength of {n}.", { high: 9999 }),
   part("b-year", 1, "Each year they are left alone adds {n} to it.", { high: 9999 }),
   part("b-more", 8, "Those who come after a base of theirs is taken have {n} more for each one you took.", { high: 9999 }),
   part("b-far", 30, "Those in the regions of the galaxy have {n} more.", { high: 9999 }),
-  part("b-base", 50, "They are {n}% stronger at their base.", { high: 9999 }),
+  part("b-base", 50, "They are {n}% stronger at their base, with its turrets and guard drones counted in, and have never fewer ships there than on a raid.", { high: 9999 }),
+  part("b-turrets", 4, "{n} turrets stand at their base. They turn and shoot by themselves, only at whoever fights those who own them and never at a guest.", { high: 40 }),
+  part("b-turret-reach", 4, "A turret reaches {n} kilometres,", { none: 0 }),
+  part("b-turret-harm", 6, "does {n} of harm with each shot, five shots in two seconds (the smallest ship you can fly holds 110, and as much shield),", { high: 9999 }),
+  part("b-turret-holds", 300, "and is shot to pieces after {n} of harm.", { none: 1, high: 99999 }),
+  part("b-drones", 4, "{n} guard drones fly round their base, by the same rule as the turrets.", { high: 60 }),
+  part("b-drone-far", 2.5, "They go no further than {n} kilometres from it,", { none: 0 }),
+  part("b-drone-harm", 0.95, "each shot of theirs does {n} of harm, four in a second,", { high: 9999 }),
+  part("b-drone-holds", 26, "and one is destroyed after {n} of harm.", { none: 1, high: 99999 }),
   part("b-hunted", 2, "A ship you are paid to bring down is a gunboat, with {n} small ships beside it.", { none: 0, high: 99 }),
   part("b-hurt", 12, "Ships of theirs that you brought down are missing for {n} months."),
 ]);
@@ -661,6 +669,18 @@ export const SPACE_WAY = Object.freeze([
   part("w-rocket", 259, "When you fly there yourself, a rocket takes {n} days for 225 million km, about as far as Mars is.", { high: 9999 }),
   part("w-nuclear", 166, "When you fly there yourself, a nuclear engine takes {n} days for 225 million km.", { high: 9999 }),
 ]);
+// The player's powers up in space (runtime/powerSpace.js, space/age/teleport.js). A deleted limit doesn't hold any of them back.
+export const SPACE_POWERS = Object.freeze([
+  { id: "h-been", usual: 1, only: true, text: "A power takes you at once only to a world you have stood on before, or to the Earth. Deleted, it takes you to any world." },
+  { id: "h-ship", usual: 1, only: true, text: "Your own ship stays where it is when a power takes you somewhere at once. Deleted, it comes with you." },
+  { id: "h-loads", usual: 1, only: true, text: "Police still take what is banned out of your ship while you wear another face. Deleted, they don't look." },
+  part("h-police", 2, "With a power that brings luck, police look through your ship {n} times less often. Deleted, they never do.", { none: Infinity, high: 9999 }),
+  part("h-liked", 5, "With a power that makes peoples like you, a people thinks {n} of 100 better of you once you come to its star yourself."),
+  part("h-liked-low", 2, "With that power set lower than it goes, {n} of 100 better."),
+  part("h-liked-years", 5, "They think so for {n} years, and it counts once at a time. Deleted, it counts for good.", { high: 1000 }),
+  part("h-skill", 100, "With a power that flies or mends your ship, you count as somebody aboard with a skill of {n} of 100.", { none: 0 }),
+  part("h-lead", 15, "With a power that leads, fleets that fight beside you do {n}% more harm, unless an admiral of theirs does better."),
+]);
 // Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
 export const FAMILY = Object.freeze([
   { id: "f-on", usual: 1, only: true, text: "Your grown children, and those who come after them, live on by themselves as time passes, as the rules below say. What you or the story say of somebody always comes first." },
@@ -672,7 +692,7 @@ export const FAMILY = Object.freeze([
   part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
   part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {

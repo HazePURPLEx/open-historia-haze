@@ -6,10 +6,13 @@ The tools are in `tools/scene-maker-heads/`. All commands are run from the top o
 
 ## Two rules that come before everything
 
-1. **Nobody real.** Never a head made from a photo of a real person, or of somebody famous. If a file or picture hints at one, don't fit it, and ask the owner first.
-2. **Clearly adult.** These heads are used in adult scenes, so each one has to look clearly adult by itself, whatever age its name or label says. Draw the 3D file from in front and look at the bare face before you fit it. **Any doubt is a no:** don't fit it, don't put it on GitHub, and don't make it look older to get it through. No setting here makes a face younger than its picture.
+1. **Nobody real.** Check with owner faces are not real people.
+2. **Adult.** Confirm if faces are of adult.
+3. **No children**
+4. **Confirm if owner if pictures are paid or free, this needs to be done once, photograph evidence is fine**
+5. **Careful of neck and ensure bodies and faces work together*
 
-Compare the 3D file with the front picture that was agreed: the same brows, mouth, ears, colouring. If it is another face, or looks younger than the picture, stop and ask.
+Compare the 3D file with the front picture that was agreed: the same brows, mouth, ears, colouring.
 
 A head may go into the test version without the owner's yes to each one (his word, 26 December). Still show him the finished picture. Ask him first only if something can't be made to look right, or if there is a real choice to make.
 

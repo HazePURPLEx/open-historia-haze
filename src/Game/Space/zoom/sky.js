@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { sameDice, starsOf } from "../../../runtime/space/age/galaxyShape.js";
 import { AROUND, MADE } from "../works/real/index.js";
 import { NOISE } from "../works/real/kit.js";
+import { cloudTexture, windNumbers } from "../world/cloudSkin.js";
 import { WINDS } from "../world/windsGl.js";
 import { createRing } from "../works/real/ring.js";
 import { createNear } from "../weapons/drawNear.js";
@@ -101,21 +102,20 @@ export const createStars = (canvas) => {
       vec3 c = mix(plain, windy > .5 ? winds(skin, la, lo, dx, dy, own, seconds) : textureGrad(skin, uv, dx, dy).rgb, worn) * tone * (1. + streak * .62);
       float face = max(0., n.z), lit = dot(n, sun), day = smoothstep(-.12, .3, lit) * max(.02, lit * .85 + .15); vec3 light = c * (day * 1.18 + .012) * (.62 + .38 * pow(face, .5)); float air = pow(1. - face, 2.6) * smoothstep(-.25, .5, lit);
       if (ringed > .5 && own.z * from.z < 0.) { float t = -own.z / from.z; light *= 1. - .82 * band(length(own.xy + from.xy * t)); }
-      light += rim * air * .75; gl_FragColor = vec4(light * much, much); }`;
+      light += rim * air * .75; if (windy > .5) light += sparks(own, seconds, 1.4 / wide) * (.55 + .45 * face) * worn; gl_FragColor = vec4(light * much, much); }`;
   const blank = keep(new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1)); blank.needsUpdate = true;
   let round = [];
   const clear = () => { for (const { group, line, gone } of round) { scene.remove(group); if (line) { scene.remove(line); line.material.dispose(); } gone(); } round = []; };
-  const skinTexture = ({ w, h, data, whole = false }) => { const four = whole ? new Uint8Array(data.buffer, data.byteOffset, data.length) : new Uint8Array(w * h * 4); if (!whole) for (let n = 0; n < w * h; n += 1) { four[n * 4] = data[n * 3]; four[n * 4 + 1] = data[n * 3 + 1]; four[n * 4 + 2] = data[n * 3 + 2]; four[n * 4 + 3] = 255; } const t = new THREE.DataTexture(four, w, h); t.wrapS = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t; };
   // `worlds`: [{ size, out (how far from the star), plain, rim, tone, rings, moon }]
   const build = (worlds) => {
     clear();
     round = worlds.map((one) => {
-      const m = new THREE.ShaderMaterial({ transparent: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { skin: { value: blank }, sun: { value: new THREE.Vector3(0, 0, 1) }, rim: { value: new THREE.Color(...(one.rim || [0, 0, 0])) }, plain: { value: new THREE.Color(...one.plain) }, tone: { value: new THREE.Color(...(one.tone || [1, 1, 1])) }, windy: { value: 0 }, seconds: { value: 0 }, worn: { value: 0 }, much: { value: 1 }, gas: { value: 0 }, wide: { value: 1 }, ringed: { value: one.rings ? 1 : 0 }, seed: { value: one.ringSeed || 0 }, hoop: { value: new THREE.Vector3(...(one.hoop || [1.34, 2.3, 1])) } }, vertexShader: BALL_V, fragmentShader: BALL_F });
+      const blows = windNumbers(), m = new THREE.ShaderMaterial({ transparent: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { skin: { value: blank }, sun: { value: new THREE.Vector3(0, 0, 1) }, rim: { value: new THREE.Color(...(one.rim || [0, 0, 0])) }, plain: { value: new THREE.Color(...one.plain) }, tone: { value: new THREE.Color(...(one.tone || [1, 1, 1])) }, ...blows.uniforms, seconds: { value: 0 }, worn: { value: 0 }, much: { value: 1 }, gas: { value: 0 }, wide: { value: 1 }, ringed: { value: one.rings ? 1 : 0 }, seed: { value: one.ringSeed || 0 }, hoop: { value: new THREE.Vector3(...(one.hoop || [1.34, 2.3, 1])) } }, vertexShader: BALL_V, fragmentShader: BALL_F });
       const group = new THREE.Group(), mesh = new THREE.Mesh(ball, m); mesh.renderOrder = 5; mesh.frustumCulled = false; group.add(mesh); let hoop = null;
       if (one.rings) { hoop = new THREE.Mesh(one.vast ? vastBands : bands, new THREE.ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { tint: { value: new THREE.Color(...one.rings) }, much: { value: 1 }, sun: m.uniforms.sun, seed: m.uniforms.seed, hoop: m.uniforms.hoop }, vertexShader: "uniform vec3 sun; attribute float far; varying float r; varying vec2 q; varying vec3 from; void main() { r = far; q = position.xy; from = normalize(transpose(mat3(modelViewMatrix)) * sun); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: `uniform vec3 tint; uniform float much; varying float r; varying vec2 q; varying vec3 from; ${BANDS} void main() { float a = band(r) * much; if (a < .003) discard; float along = dot(vec3(q, 0.), from), off = length(vec3(q, 0.) - from * along), lit = along < 0. ? smoothstep(.94, 1.04, off) : 1.; vec3 own = hoop.y > 3. ? mix(tint * (.72 + .5 * w1(r * 7.)), mix(vec3(.66, .70, .72), vec3(.66, .42, .28), smoothstep(.55, .8, w1(r * 2.3 + 11.))), smoothstep(2.2, 4.6, r)) : tint; gl_FragColor = vec4(own * a * (.75 + .25 * w1(r * 60.)) * mix(.05, 1., lit), a); }` })); hoop.renderOrder = 6; hoop.frustumCulled = false; group.add(hoop); }
       const lean = one.lean || 0; group.rotation.set(lean, lean * 0.4, 0); scene.add(group); let line = null;
       if (one.out && !one.field && !one.ship) { line = new THREE.LineLoop(ring, new THREE.ShaderMaterial({ ...GLOW, depthTest: false, uniforms: { much: { value: 0.2 }, tint: { value: new THREE.Color(0.62, 0.68, 0.76) } }, vertexShader: "void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }", fragmentShader: "uniform float much; uniform vec3 tint; void main() { gl_FragColor = vec4(tint * much, 1.); }" })); line.renderOrder = 3; line.frustumCulled = false; scene.add(line); }
-      let texture = null; return { one, group, mesh, hoop, m, line, wear: (skin) => { texture?.dispose(); texture = skinTexture(skin); m.uniforms.skin.value = texture; m.uniforms.worn.value = 1; m.uniforms.windy.value = skin.windy ? 1 : 0; }, gone: () => { texture?.dispose(); m.dispose(); hoop?.material.dispose(); } };
+      let texture = null; return { one, group, mesh, hoop, m, line, wear: (skin) => { texture?.gone(); texture = cloudTexture(skin, 8); m.uniforms.skin.value = texture.map; m.uniforms.worn.value = 1; blows.wear(skin); }, gone: () => { texture?.gone(); blows.gone(); m.dispose(); hoop?.material.dispose(); } };
     });
     return round;
   };
@@ -160,7 +160,7 @@ export const createStars = (canvas) => {
     if (weapons?.rows.length || weapons?.breaking || nearBy) { const small = (one) => ({ ...one, ...spot(one), size: one.size / far }); weaponsHere().draw(camera, { breaking: weapons?.breaking ? small(weapons.breaking) : null, rows: (weapons?.rows || []).map((one) => ({ ...small(one), least: (one.least / height) * 2 * HALF_LENS })), tint: star.tint }); }
   };
   return {
-    build, draw, clear, point, comets, weapons: weaponsHere,
+    build, draw, clear, point, comets, eye: camera, weapons: weaponsHere,
     // What else is round the star he is at: { key, x, y }, its worlds and the day.
     around: (star, worlds, date) => { comets.build(star, date); rocks.build(worlds); },
     resize: (w, h, r) => { width = w; height = h; ratio = r; renderer.setPixelRatio(r); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); for (const m of [back, dots.m, ...grains.map((one) => one.m)]) m.uniforms.ratio.value = r; },

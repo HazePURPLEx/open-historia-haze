@@ -54,6 +54,12 @@ const LOOK = `precision highp float; varying vec2 at; uniform sampler2D near; un
     gl_FragColor = vec4(max(c, 0.) * much, a * much);
   }`;
 
+// The same hole for a picture of its own that has things before and behind it (weapons/look/heldHole.js): what it is drawn with, but not where.
+const kept = (data, w, h) => { const it = new THREE.DataTexture(Uint16Array.from(data, (n) => THREE.DataUtils.toHalfFloat(n)), w, h, THREE.RedFormat, THREE.HalfFloatType); it.minFilter = it.magFilter = THREE.LinearFilter; it.needsUpdate = true; return it; };
+const LOOKS = (near) => ({ near: { value: near }, along: { value: new THREE.Vector3() }, across: { value: new THREE.Vector3() }, up: { value: new THREE.Vector3() }, much: { value: 1 }, seconds: { value: 0 }, warm: { value: 0.5 }, seed: { value: 0 }, one_: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) }, two_: { value: [0, 1, 2, 3].map(() => new THREE.Vector3()) } });
+let table_ = null;
+export const holeLook = (hues) => { const uniforms = LOOKS((table_ ||= kept(bendTable().near, ROUND, ACROSS))); hues.forEach((name, k) => HUES[name].forEach((c, n) => (k ? uniforms.two_ : uniforms.one_).value[n].fromArray(c))); return { uniforms, fragmentShader: LOOK, hues: hues.map((name) => HUES[name][1]) }; };
+
 // The sky behind it. Light that passes so far beside the hole set out from farther in, or, nearer than SKY, from the other side of it: whatever stands right
 // behind is drawn out into a ring there. WIDE is as far as that goes, and it fades out before it. (Beyond the table: 2 / b and the next part of the same sum.)
 const SKY = 12.5, WIDE = 42;
@@ -67,15 +73,15 @@ const LENS = `precision highp float; varying vec2 at; uniform sampler2D whole, b
 // How large the dark of one is in the picture when the sky behind it begins to bend, and when all of it does: from the first point of it that is seen.
 const BENDS = [0.3, 1];
 export const createHoles = (renderer, most = 24) => {
-  const flat = new THREE.PlaneGeometry(2, 2), table = bendTable(), kept = (data, w, h) => { const it = new THREE.DataTexture(Uint16Array.from(data, (n) => THREE.DataUtils.toHalfFloat(n)), w, h, THREE.RedFormat, THREE.HalfFloatType); it.minFilter = it.magFilter = THREE.LinearFilter; it.needsUpdate = true; return it; };
+  const flat = new THREE.PlaneGeometry(2, 2), table = bendTable();
   const near = kept(table.near, ROUND, ACROSS), whole = kept(Array.from({ length: ACROSS }, (_, row) => Math.min(4, turnedBy(table, row))), ACROSS, 1), size = new THREE.Vector2(); let behind = null, looked = false;
   // (The picture as it is just before the first hole is drawn: all that lies behind them. Once for every picture.)
   const look = () => { if (looked) return behind; looked = true; renderer.getDrawingBufferSize(size); if (!behind || behind.image.width !== size.x || behind.image.height !== size.y) { behind?.dispose(); behind = new THREE.FramebufferTexture(size.x, size.y); behind.minFilter = behind.magFilter = THREE.LinearFilter; behind.wrapS = behind.wrapT = THREE.MirroredRepeatWrapping; } renderer.copyFramebufferToTexture(behind); return behind; };
-  const v = () => ({ value: new THREE.Vector3() }), over = { transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: "uniform vec2 wide; varying vec2 at; void main() { at = position.xy; vec4 p = projectionMatrix * modelViewMatrix * vec4(0., 0., 0., 1.); gl_Position = p + vec4(position.xy * wide * p.w, 0., 0.); }" };
+  const over = { transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, vertexShader: "uniform vec2 wide; varying vec2 at; void main() { at = position.xy; vec4 p = projectionMatrix * modelViewMatrix * vec4(0., 0., 0., 1.); gl_Position = p + vec4(position.xy * wide * p.w, 0., 0.); }" };
   const group = new THREE.Group(), add = (m) => { const mesh = new THREE.Mesh(flat, m); mesh.frustumCulled = false; mesh.visible = false; group.add(mesh); return mesh; }, all = Array.from({ length: most }, () => {
     // (The sky's part changes only colours: how much of the galaxy's own picture, under this one, is seen through it stays as it was.)
     const lens = new THREE.ShaderMaterial({ ...over, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { whole: { value: whole }, behind: { value: null }, mid: { value: new THREE.Vector2() }, unit: { value: 1 }, bent: { value: 0 }, wide: { value: new THREE.Vector2() } }, fragmentShader: LENS }), bends = add(lens); bends.onBeforeRender = () => { lens.uniforms.behind.value = look(); };
-    const m = new THREE.ShaderMaterial({ ...over, uniforms: { near: { value: near }, along: v(), across: v(), up: v(), much: { value: 1 }, seconds: { value: 0 }, warm: { value: 0.5 }, seed: { value: 0 }, one_: { value: [v().value, v().value, v().value, v().value] }, two_: { value: [v().value, v().value, v().value, v().value] }, wide: { value: new THREE.Vector2() } }, fragmentShader: LOOK }); return { m, mesh: add(m), lens, bends };
+    const m = new THREE.ShaderMaterial({ ...over, uniforms: { ...LOOKS(near), wide: { value: new THREE.Vector2() } }, fragmentShader: LOOK }); return { m, mesh: add(m), lens, bends };
   });
   return {
     group, order: (n) => { for (const { mesh, bends } of all) { bends.renderOrder = n; mesh.renderOrder = n + 0.01; } },

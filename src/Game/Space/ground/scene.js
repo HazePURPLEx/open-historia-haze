@@ -7,6 +7,7 @@ import {
   AmbientLight, BufferAttribute, BufferGeometry, Color, CustomToneMapping, DataTexture, DirectionalLight, DoubleSide, DynamicDrawUsage, Group, HalfFloatType, HemisphereLight, IcosahedronGeometry, InstancedBufferAttribute, InstancedMesh, LinearFilter, LinearMipmapLinearFilter,
   Matrix4, Mesh, MeshLambertMaterial, PCFShadowMap, PerspectiveCamera, PlaneGeometry, Points, Quaternion, Raycaster, RedFormat, RepeatWrapping, RGFormat, Scene, ShaderChunk, ShaderMaterial, SphereGeometry, Vector2, Vector3, WebGLRenderer, DataUtils,
 } from "three";
+import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { cellOf, middleOf, plotNear, PLOTS_MOST } from "../../../runtime/space/age/plots.js";
 import { districtGeometry, parkTrees } from "./buildings.js";
 import { flagOn } from "./flag.js";
@@ -201,6 +202,8 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const paint = () => {
     const airy = step(0.12, 0.62, bars.air); stars.material.uniforms.how.value = soil.airless ? 1 - airy : 0; stars.visible = Boolean(soil.airless) && airy < 1; u.sky.value.setRGB(mix(DUSK[0] * 1.28, 0.34, airy), mix(DUSK[1] * 1.6, 0.56, airy), mix(DUSK[2] * 1.76, 1, airy)); if (soil.airless) u.sky.value.lerp(new Color(0.5, 0.52, 0.56), 1 - airy);
     u.haze.value.setRGB(mix(DUSK[0] * 0.92, 0.44, airy), mix(DUSK[1] * 1.07, 0.62, airy), mix(DUSK[2] * 1.15, 0.86, airy)); if (soil.airless) u.haze.value.lerp(new Color(0.0022, 0.0025, 0.0035), 1 - airy); u.sun.value.setRGB(mix(1.45, 1.75, airy), mix(1.12, 1.56, airy), mix(0.86, 1.26, airy)); if (soil.airless) u.sun.value.lerp(new Color(1.7, 1.66, 1.58), 1 - airy);
+    // (A world with a theme of its own has that sky here too: its light, its shadows and its haze are in its colours, as bright as any.)
+    const air = themeOf(place, bars)?.sky; if (air) for (const [to, from] of [[u.sky.value, air.high], [u.haze.value, air.low]]) { const own = new Color(...[1, 3, 5].map((at) => parseInt(from.slice(at, at + 2), 16) / 255)), light = (c) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11; to.lerp(own.multiplyScalar(light(to) / Math.max(0.05, light(own))), 0.8 * bars.air); }
     u.thick.value.x = mix(0.3, 0.42, bars.air); u.sea.value = seaOf(bars); u.cold.value = coldOf(bars); u.wet.value = bars.water; u.life.value = bars.life; u.thin.value = bars.air; u.overcast.value = step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water);
     sun.color.copy(u.sun.value); dome.color.copy(u.sky.value).multiplyScalar(0.34); dome.groundColor.copy(u.sky.value).multiplyScalar(0.034); fill.color.setRGB(0.06, 0.045, 0.035); scene.background = u.haze.value; water.visible = u.sea.value > -4; water.position.y = u.sea.value;
   };

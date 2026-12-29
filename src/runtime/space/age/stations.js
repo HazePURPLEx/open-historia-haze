@@ -12,6 +12,7 @@
 // so that nobody has to ask twice. What it costs and brings is program.js's. The prices, times and earnings of the others are his to change (rules/numbers.js STATION_NUMBERS).
 // Nothing here knows any station by name: a scenario brings them, or somebody builds them. Nothing is told to the AI. Pure.
 import { fortuneOf } from "../purse.js";
+import { spacePower } from "../../powerSpace.js";
 import { devModeOn } from "../../devMode.js";
 import { addGameDays } from "../../gameDates.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
@@ -36,7 +37,9 @@ export const SIZES = Object.freeze({
   wheel: Object.freeze({ key: "wheel", name: "Wheel", people: 2000, across: 270, tech: "Orbital Dock", walk: true, does: Object.freeze([...SMALL, "bar", "bed"]) }),
   twin: Object.freeze({ key: "twin", name: "Twin wheel", people: 20000, across: 540, tech: "Turning Cities", walk: true, does: Object.freeze([...SMALL, "bar", "yard", "bed"]) }),
 });
-export const sizeOf = (row) => SIZES[row?.size] || SIZES.outpost;
+/** What pirates live in (lairs.js). Nobody builds one, so it isn't among SIZES. */
+export const LAIR = Object.freeze({ key: "lair", name: "Hollow asteroid", people: 600, across: 3000, walk: true, does: Object.freeze(["dock", "mend", "jobs", "market", "bar"]) });
+export const sizeOf = (row) => (row?.size === LAIR.key ? LAIR : SIZES[row?.size] || SIZES.outpost);
 const FIRST = 6;
 
 // --- What there is -----------------------------------------------------------------------------------------------------------------------------------
@@ -61,9 +64,11 @@ export const doesAt = (world, id, date) => {
   const base = normalizeSpace(world?.hisSpace).bases.find((one) => one.id === id); return base && baseOn(base, date) ? ["dock", "bed"] : [];
 };
 
-/** Whether the player is let in there: { in, why }, `why` one sentence for him to read. His own and free ones always do. Others don't while they have a price on his head (wanted.js); and whoever has no opinion of him yet does. */
+/** Whether nobody would know him: he wears the face of an identity of his, by a power for it. */
+export const otherFace = (world) => Boolean(world?.character?.wearing && spacePower(world, "face"));
+/** Whether the player is let in there: { in, why }, `why` one sentence for him to read. His own and free ones always do. Others don't while they have a price on his head (wanted.js); and whoever has no opinion of him yet does. So does anybody while he goes by one of his identities with a power for it (powerSpace.js). */
 export const letsIn = (world, id, date, player = "") => {
-  const one = stationBy(world, id, date); if (!one || isYou(one.owner) || one.free) return { in: true, why: "" };
+  const one = stationBy(world, id, date); if (!one || isYou(one.owner) || one.free || otherFace(world)) return { in: true, why: "" };
   if (priceBy(world, one.owner, date)) return { in: false, why: `${partyOf(world, one.owner)?.name || "Its owner"} won't let you in while there is a price on your head.` };
   const thinks = partyThinks(world, one.owner, date, player), least = ruleNumber(world, "s-refuse"); if (!thinks || thinks.mood >= least) return { in: true, why: "" };
   return { in: false, why: `${partyOf(world, one.owner)?.name || "Its owner"} won't let you in. They think ${Math.round(thinks.mood)} of 100 of you, and it takes ${least}.` };
