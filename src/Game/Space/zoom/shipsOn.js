@@ -5,7 +5,6 @@
 // from far off is one ship with how many there are. Read off his records by spaceView.js; nothing here is told to the AI.
 import { diffGameDays } from "../../../runtime/gameDates.js";
 import { shipAt } from "../../../runtime/space/orbits.js";
-import { designOf } from "../../../runtime/space/age/design.js";
 import { hisStars } from "../../../runtime/space/age/starMap.js";
 import { shipWatches } from "../../../runtime/space/age/meetings.js";
 import { farPiratesOn } from "../../../runtime/space/age/farPirates.js";
@@ -16,7 +15,7 @@ import { REGIONS } from "../../../runtime/space/age/galaxyShape.js";
 import { moonPlace, starOf } from "../../../runtime/space/age/stars.js";
 import { fleetsOf } from "../../../runtime/space/age/aloft.js";
 import { whereSaid } from "../../../runtime/space/age/roads.js";
-import { drawFleet, inkOf } from "../ships/drawFleet.js";
+import { drawMarks, inkOf } from "../ships/drawFleet.js";
 import { alongWay, endsAt, flightOn, glidesOf, goneBy, seenAt as seenOn, sentAtOnce } from "../ships/glide.js";
 import { fewOf, inFormation, seatOn, shareOn, wayOf } from "../ships/formation.js";
 import { daySaid, skyOf } from "../spaceView.js";
@@ -26,8 +25,8 @@ import { drawWorks, plannedWork, withLinks, worksDrawn, worksNear } from "./work
 
 const TAU = Math.PI * 2, INK = "191,197,203", GOLD = "214,165,75", LIT = "#f0cd8b", GATE = "127,223,227", RED = "224,96,79", FONT = "Figtree, system-ui, sans-serif";
 // (The ships are seen from as high as the ground is: levels.js SLANT.)
-// How large they are drawn: of the room they were first given, round a world and out on their roads. (Where he can press stays as wide as it was.)
-const ROUND_WORLD = 2 / 3, ON_ROAD = 0.5;
+// Beside a world no ship could be seen at all: a small dart stands for each, `MARK` pixels long, `APART` from the next. (Where he can press is wider than they are.)
+const MARK = 11, APART = 12;
 const UP = 46, ARRIVES = 1.9, LEAVES = 2.4, PLAN = 1.5, GLIDE = 3;
 const hash = (n) => { const x = Math.sin(n * 127.1 + 11.7) * 43758.5453; return x - Math.floor(x); };
 const ease = (t) => (t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2);
@@ -56,6 +55,8 @@ export const cut = (p, q, [left, top, right, bottom]) => {
   return [{ x: p.x + dx * from, y: p.y + dy * from }, { x: p.x + dx * to, y: p.y + dy * to }];
 };
 
+/** Where a fleet is among what can be pressed, as { x, y, r, ships }. (Its name can be pressed too, but that is a box beside it with no middle of its own.) */
+export const whereIn = (hits, id) => { const hit = hits.find(({ what, box }) => !box && (what?.fleet === id || what?.fleets?.includes(id))); return hit ? { x: hit.x, y: hit.y, r: hit.r, ships: hit.ships || null } : null; };
 const roadsOf = (world, date) => { const pirates = piratesOn(world, date), unsafe = new Set((pirates?.unsafe || []).map(({ id }) => id)); return { routes: longRoads(world, date).filter(({ fleet }) => !fleet).map((one) => ({ ...one, unsafe: unsafe.has(one.id) })), bases: [pirates?.base, farPiratesOn(world, date)?.base].filter(Boolean) }; };
 // The fleets of the great peoples on their way to a star they fight over, and those stars: who waits there, and on which day they fight (powers.js).
 const warsOf = (world, date) => {
@@ -65,7 +66,7 @@ const warsOf = (world, date) => {
 // onPick({ fleet } | { fleets } | { craft } | { base }): what he pressed. onAloft({ id: place }): the fleets that are still seen on their way to where the record has them already.
 export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } = {}) => {
   const g = canvas.getContext("2d");
-  let what = null, works = [], far = [], standing = [], parked = new Map(), armedOne = "", sky = null, stars = {}, roads = { routes: [], bases: [] }, wars = { going: [], stars: [] }, plan = null, pick = "", ships = null, design = null, wanted = false, gone = false, blank = true, watches = false, ratio = 1, hits = [], boxes = [], words = [], pose = null, glide = null, flights = new Map(), clock = 0, dayAt = -Infinity, aloft = "{}", kept = new Map(), W = 1, H = 1;
+  let what = null, works = [], far = [], standing = [], parked = new Map(), armedOne = "", sky = null, stars = {}, roads = { routes: [], bases: [] }, wars = { going: [], stars: [] }, plan = null, pick = "", blank = true, watches = false, ratio = 1, hits = [], boxes = [], words = [], pose = null, glide = null, flights = new Map(), clock = 0, dayAt = -Infinity, aloft = "{}", kept = new Map(), W = 1, H = 1;
 
   // --- The pen -----------------------------------------------------------------------------------------------------------------------------------------
   const say = (text, x, y, { size = 12.5, bold = 600, colour = `rgba(${INK},.95)`, align = "center", alpha = 1, must = false } = {}) => {
@@ -219,9 +220,9 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
     // (Those that set off from one place on one day are one ship and a name each, in rows, until their roads part.)
     for (const first of flying) { if (had.has(first)) continue; const row = flying.filter((each) => !had.has(each) && Math.hypot(each.at.x - first.at.x, each.at.y - first.at.y) < 24); if (row.length < 2) continue; const { x, y } = first.at; row.forEach((each, n) => { had.add(each); each.row = n + 1; each.at = { ...each.at, x: x + 20, y: y + 20 + n * (small ? 17 : 23) }; }); }
     for (const { one, says, road, share, at, much, row } of flying) {
-      if (!inside(at, 60)) continue; const picked = one.id === pick, a = road.way(Math.max(0, share - 0.01)), b = road.way(Math.min(1, share + 0.01)), way = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, long = (small ? 26 : clamp(W / 36, 34, 54)) * (row ? 0.7 : picked ? 1.25 : crowd), few = (one.few ??= fewOf(one.ships)).slice(0, row ? 1 : crowd < 0.8 && !picked ? 2 : 3);
-      const box = drawFleet(g, ships, few, { x: at.x, y: at.y, way, up: UP, long: long * ON_ROAD, ratio, seconds, alpha: much, design }); if (!box) light(at.x, at.y, 2.4, { alpha: much, picked }); else boxes.push(box);
-      names.push({ one, says, x: at.x, y: at.y, box, long: long * ON_ROAD, much, row, picked }); hits.push({ x: at.x, y: at.y, r: row ? 13 : Math.max(16, long * 0.7), what: { fleet: one.id } });
+      if (!inside(at, 60)) continue; const picked = one.id === pick, a = road.way(Math.max(0, share - 0.01)), b = road.way(Math.min(1, share + 0.01)), way = (Math.atan2(b.y - a.y, b.x - a.x) * 180) / Math.PI, size = MARK * (picked ? 1.2 : crowd), few = (one.few ??= fewOf(one.ships)).slice(0, row ? 1 : crowd < 0.8 && !picked ? 2 : 3);
+      const box = drawMarks(g, few, { x: at.x, y: at.y, way, up: UP, size, apart: APART, ink: inkOf(one.colour), burn: 1, alpha: much }); if (!box) light(at.x, at.y, 2.4, { alpha: much, picked }); else { boxes.push(box); if (picked) circle(at.x, at.y, 17, `rgba(${GOLD},${much})`); }
+      names.push({ one, says, x: at.x, y: at.y, box, much, row, picked }); hits.push({ x: at.x, y: at.y, r: row ? 13 : 20, what: { fleet: one.id } });
     }
     // (The one that sets off is seen to go from the world it stood over, though its road has begun.)
     if (pose?.leaves) { pose.at ??= seconds; const p = still || seconds - pose.at >= LEAVES ? null : spotOf(near(pose.fleet.at)), at = p && seen(p); if (at && inside(at, 200)) waiting.push({ one: pose.fleet, x: at.x, y: at.y, r: ((p.size || 0) / view.far) * at.k }); else pose = null; }
@@ -229,16 +230,16 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
     const byWorld = new Map(); for (const row of waiting) { const near_ = smooth(34, 74, row.r) * (1 - smooth(0.42, 0.62, row.r / H)); if (row.r > 34) { const id = `${Math.round(row.x)}:${Math.round(row.y)}`; if (!byWorld.has(id)) byWorld.set(id, { ...row, near: near_, all: [] }); byWorld.get(id).all.push(row.one); } }
     const over = (1 - smooth(34, 74, Math.max(0, ...waiting.map((row) => row.r))));
     for (const { all, x, y } of together(waiting.filter((row) => row.r <= 34))) {
-      const one = all.find((row) => row.one.id === pick)?.one || all.at(-1).one, picked = one.id === pick, r = Math.max(8, ...all.map((row) => row.r)), long = small ? 20 : 28, px = x + r * 0.75 + long * ON_ROAD * 0.65, py = y - r * 0.75 - 9, alpha = rest * (byWorld.size ? Math.max(0.35, over) : 1);
-      const box = drawFleet(g, ships, (one.few ??= fewOf(one.ships)).slice(0, 1), { x: px, y: py, way: 12, up: UP, long: long * ON_ROAD, burn: 0, ratio, alpha, design }); if (!box) light(px, py, 2, { alpha, picked }); else if (picked) circle(px, py, long * ON_ROAD * 0.62, `rgba(${GOLD},${alpha})`);
-      nameIt(all.length > 1 ? { fleets: all.map((row) => row.one.id) } : { fleet: one.id }, picked || all.length < 2 ? one.name : `${all.length} fleets`, px + long * ON_ROAD * 0.7, py - 3, { align: "left", size: 12.5, bold: 700, colour: `rgb(${inkOf(all.length > 1 && !picked ? "gold" : one.colour)})`, alpha, must: picked }); if (box) boxes.push(box); hits.push({ x: px, y: py, r: Math.max(15, long * 0.7), what: all.length > 1 ? { fleets: all.map((row) => row.one.id) } : { fleet: one.id } });
+      const one = all.find((row) => row.one.id === pick)?.one || all.at(-1).one, picked = one.id === pick, r = Math.max(8, ...all.map((row) => row.r)), px = x + r * 0.75 + 9, py = y - r * 0.75 - 9, alpha = rest * (byWorld.size ? Math.max(0.35, over) : 1);
+      const box = drawMarks(g, (one.few ??= fewOf(one.ships)).slice(0, 1), { x: px, y: py, way: 12, up: UP, size: MARK, ink: inkOf(one.colour), alpha }); if (!box) light(px, py, 2, { alpha, picked }); else if (picked) circle(px, py, 11, `rgba(${GOLD},${alpha})`);
+      nameIt(all.length > 1 ? { fleets: all.map((row) => row.one.id) } : { fleet: one.id }, picked || all.length < 2 ? one.name : `${all.length} fleets`, px + MARK, py - 3, { align: "left", size: 12.5, bold: 700, colour: `rgb(${inkOf(all.length > 1 && !picked ? "gold" : one.colour)})`, alpha, must: picked }); if (box) boxes.push(box); hits.push({ x: px, y: py, r: 19, what: all.length > 1 ? { fleets: all.map((row) => row.one.id) } : { fleet: one.id } });
     }
     // (The Earth and its Moon are often seen at once, and the fleet he has picked is at one of them.)
     if (pose && !pose.leaves && ![...byWorld.values()].some(({ all }) => all.some(({ id }) => id === pose.id))) pose = null;
     for (const one of byWorld.values()) roundIt(one, seconds, rest);
-    names.reverse().forEach(({ one, says, x, y, box, long, much, row, picked }) => {
+    names.reverse().forEach(({ one, says, x, y, box, much, row, picked }) => {
       const look = { size: small ? 11.5 : 13, bold: 700, colour: `rgb(${inkOf(one.colour)})`, alpha: much, must: picked };
-      if (row) { nameIt({ fleet: one.id }, picked && !small && says ? `${one.name}: ${says}` : one.name, x + long * 0.85, y, { ...look, align: "left" }); return; }
+      if (row) { nameIt({ fleet: one.id }, picked && !small && says ? `${one.name}: ${says}` : one.name, x + MARK * 1.4, y, { ...look, align: "left" }); return; }
       const under = (box ? box[3] : y) + 14, above = (box ? box[1] : y - 8) - (small ? 6 : 23), at = nameIt({ fleet: one.id }, one.name, x, under, look) ? under : nameIt({ fleet: one.id }, one.name, x, above, look) ? above : null; if (at !== null && !small && says) say(says, x, at + 19, { alpha: much * 0.9, must: picked });
     });
 
@@ -257,13 +258,12 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
     const alpha = much * rest; if (alpha < 0.02) return; const still = seconds === null, led = pose?.leaves ? pose.fleet : all.find((one) => one.id === pick);
     if (led) {
       if (pose?.id !== led.id) pose = { id: led.id, fleet: led, at: seconds };
-      // (As large as lets all of it be seen, but for the last few of a big one.)
-      const seats = (led.whole ??= inFormation(led.ships)), across = seats.map((seat) => seatOn(seat, 7, 17).x), low = Math.min(...across) - 0.7, high = Math.max(...across) + 0.7, room = Math.min(W * 0.56, r * 3.6), whole = clamp(room / (high - low), r * 0.24, Math.min(240, r * 0.85)), long = whole * ROUND_WORLD, t = still ? 1 : clamp((seconds - pose.at) / (pose.leaves ? LEAVES : ARRIVES), 0, 1), off = pose.leaves ? ease(t) * t : (1 - t) ** 3, px = x - (long * (low + high)) / 2 + (pose.leaves ? off * W * 0.7 : -off * W * 0.7), py = y + r * 0.34 - (pose.leaves ? off * H * 0.45 : off * H * 0.16);
-      const box = drawFleet(g, ships, seats, { x: px, y: py, way: 7, up: 17, nose: pose.leaves ? 9 : 3, long: long * (pose.leaves ? 1 - 0.75 * off : 1 - 0.45 * off), burn: pose.leaves || t < 1 ? 1 : 0.34, seconds, ratio, alpha: alpha * (pose.leaves ? 1 - Math.max(0, (t - 0.8) * 5) : 1), design });
+      const seats = (led.whole ??= inFormation(led.ships)), across = seats.map((seat) => seatOn(seat, 7, 17).x), low = Math.min(...across), high = Math.max(...across), apart = Math.min(APART * 1.5, (r * 1.2) / Math.max(1, high - low)), t = still ? 1 : clamp((seconds - pose.at) / (pose.leaves ? LEAVES : ARRIVES), 0, 1), off = pose.leaves ? ease(t) * t : (1 - t) ** 3, px = x - (apart * (low + high)) / 2 + (pose.leaves ? off * W * 0.7 : -off * W * 0.7), py = y + r * 0.34 - (pose.leaves ? off * H * 0.45 : off * H * 0.16);
+      const box = drawMarks(g, seats, { x: px, y: py, way: 7, up: 17, size: MARK, apart, ink: inkOf(led.colour), burn: pose.leaves || t < 1 ? 1 : 0, alpha: alpha * (pose.leaves ? 1 - Math.max(0, (t - 0.8) * 5) : 1) });
       if (!box) light(px, py, 4, { alpha, picked: true }); else if (t >= 1) { boxes.push(box); nameIt({ fleet: led.id }, led.name, (box[0] + box[2]) / 2, Math.min(H - 40, box[3] + 16), { bold: 700, size: 14, colour: `rgb(${inkOf(led.colour)})`, alpha, must: true }); say(led.says, (box[0] + box[2]) / 2, Math.min(H - 22, box[3] + 34), { alpha, must: true }); }
-      hits.push({ x: px, y: py, r: whole * 0.6, what: { fleet: led.id }, ships: box }); return;
+      hits.push({ x: px, y: py, r: Math.max(20, apart * (high - low) * 0.6), what: { fleet: led.id }, ships: box }); return;
     }
-    const long = clamp(r * 0.3, 26, 62); all.slice(0, ROUND.length).forEach((one, n) => { const px = x + ROUND[n][0] * r, py = y + ROUND[n][1] * r, box = drawFleet(g, ships, (one.few ??= fewOf(one.ships)), { x: px, y: py, way: 10, up: 24, long: long * ROUND_WORLD, burn: 0.34, seconds, ratio, alpha, design }); if (!box) light(px, py, 2.6, { alpha }); else boxes.push(box); const under = (box ? box[3] : py) + 14; nameIt({ fleet: one.id }, one.name, px, under, { bold: 700, size: 13, colour: `rgb(${inkOf(one.colour)})`, alpha, must: true }); say(one.says, px, under + 19, { alpha: alpha * 0.9 }); hits.push({ x: px, y: py, r: Math.max(20, long * 0.9), what: { fleet: one.id } }); });
+    all.slice(0, ROUND.length).forEach((one, n) => { const px = x + ROUND[n][0] * r, py = y + ROUND[n][1] * r, box = drawMarks(g, (one.few ??= fewOf(one.ships)), { x: px, y: py, way: 10, up: 24, size: MARK, apart: APART, ink: inkOf(one.colour), alpha }); if (!box) light(px, py, 2.6, { alpha }); else boxes.push(box); const under = (box ? box[3] : py) + 14; nameIt({ fleet: one.id }, one.name, px, under, { bold: 700, size: 13, colour: `rgb(${inkOf(one.colour)})`, alpha, must: true }); say(one.says, px, under + 19, { alpha: alpha * 0.9 }); hits.push({ x: px, y: py, r: 24, what: { fleet: one.id } }); });
     if (all.length > ROUND.length) { say(`and ${all.length - ROUND.length} more fleets`, x, y + r * 1.32, { alpha, bold: 700, must: true }); hits.push({ x, y: y + r * 1.32, r: 26, what: { fleets: all.map((one) => one.id) } }); }
   };
   // What goes round one world. (What is behind it isn't seen.)
@@ -300,12 +300,10 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
         const since = clock - dayAt; if (by && date !== had.date) dayAt = clock;
         for (const [id, way] of [...(by?.fleets || []), ...atOnce]) flights.set(id, { ...flightOn(flights.get(id), way, clock, atOnce.has(id) ? Infinity : since), waits: atOnce.has(id) });
         const fleets = new Map(fleetsOf(world).map((each) => [each.id, each])); for (const [id, flight] of flights) if (!fleets.has(id) || !endsAt(flight, fleets.get(id), date)) flights.delete(id);
-        what = { world, player, date }; sky = going; design = designOf(world); ({ roads: far, ships: standing } = weaponsSeen(world, date)); parked = new Map(); for (const each of standing) parked.set(each.star, [...(parked.get(each.star) || []), each]); stars = hisStars(world, date); roads = roadsOf(world, date); wars = warsOf(world, date); watches = shipWatches(world, date); if (watches) fetchWhite(); works = worksDrawn(world, date); kept = new Map();
+        what = { world, player, date }; sky = going; ({ roads: far, ships: standing } = weaponsSeen(world, date)); parked = new Map(); for (const each of standing) parked.set(each.star, [...(parked.get(each.star) || []), each]); stars = hisStars(world, date); roads = roadsOf(world, date); wars = warsOf(world, date); watches = shipWatches(world, date); if (watches) fetchWhite(); works = worksDrawn(world, date); kept = new Map();
       }
       if (!next || next.near) plan = null; else if (!plan || ["from", "to", "engine", "leaves"].some((key) => plan[key] !== next[key])) plan = { ...next }; else plan = { ...next, begun: plan.begun };
       if (pose && one !== pose.id) pose = null; pick = one;
-      // (The ships are 3D, and are only fetched for somebody who has some.)
-      if (sky.fleets.length && !wanted) { wanted = true; void import("../ships/pictures.js").then((all) => all.shipPictures()).then((maker) => { if (!gone) ships = maker; }); }
     },
     draw,
     // The great works at a star, for sky.js to draw: worksNear's rows.
@@ -316,9 +314,9 @@ export const createShipsOn = (canvas, { onPick = () => {}, onAloft = () => {} } 
     // Where names were written in the last picture, [[left, top, right, bottom]], for the zoom's own to keep clear of. (Those may lie over a ship.)
     covers: () => words,
     // Where a fleet of his is in the last picture, or null where it isn't in it. `ships`: [left, top, right, bottom] of all its ships, where they are seen one by one.
-    where: (id) => { const hit = hits.find(({ what: one }) => one?.fleet === id || one?.fleets?.includes(id)); return hit ? { x: hit.x, y: hit.y, r: hit.r, ships: hit.ships || null } : null; },
+    where: (id) => whereIn(hits, id),
     // How far a fleet of his is seen to have come: { from, to, share }, also on a road that took no time (glide.js), or null where it is in port.
     onWay: (id) => { const one = sky?.fleets.find((each) => each.id === id), flight = flights.get(id), on = flight ? seenOn(flight, clock) : null, share = on ? on.share : shareOn(one?.leg, what?.date), leg = on ? on.leg : one?.leg; return one && share !== null ? { from: leg.from, to: leg.to, share } : null; },
-    destroy: () => { gone = true; sky = null; hits = []; boxes = []; kept.clear(); },
+    destroy: () => { sky = null; hits = []; boxes = []; kept.clear(); },
   };
 };

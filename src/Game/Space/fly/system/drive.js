@@ -27,7 +27,7 @@ const SLOWS = 5;
 /** `date`, `part`: the day it begins and how much of it has gone; `engine`: of orbits.js, or `across(km)`: how many days so far takes him; `now()`: how many days since `date` it is by the game's clock, which holds but in
     the hyperdrive; `without`: places that are gone; `dials()`: dialsOf the numbers of his game, asked for whenever he turns it on. */
 export const createDrive = ({ date, part = 0.5, engine = "torch", across = null, now = null, without = [], low = () => 9, dials = () => dialsOf() }) => {
-  const worlds = createWorlds(date, without), balls = worlds.all.map((one) => ({ at: V(), r: one.r, whole: one.r, low: one.key === "sun" ? one.r * 0.4 : low(one), km: KM, name: one.name, one })), sun = V(), O = V(), turn = Q(), back = Q(), front = V(), spot = V(), move = V(), level = V(), roll = Q(), UP = new THREE.Vector3(0, 1, 0);
+  const worlds = createWorlds(date, without), balls = worlds.all.map((one) => ({ at: V(), r: one.r, whole: one.r, low: one.key === "sun" ? one.r * 0.4 : low(one), km: KM, name: one.name, one })), sun = V(), O = V(), turn = Q(), back = Q(), front = V(), spot = V(), move = V(), level = V(), at0 = V(), roll = Q(), UP = new THREE.Vector3(0, 1, 0);
   const own = { worlds, balls, sun, turn, back, engine, on: false, quick: 0, by: V(), high: 0, days: now ? now() : part, went: 0, near: null, anchor: null, held: false, ahead: null, came: "" }; let gone = 0, high = 0, deep = null, dial = dials();
   const takes = (km) => (across ? across(km) : daysByHand(own.engine, km));
   worlds.at(own.days); worlds.at(own.days);
@@ -48,6 +48,17 @@ export const createDrive = ({ date, part = 0.5, engine = "torch", across = null,
     // He is by another world from one picture to the next; and time goes on while he is down on the ground of this one.
     put: (ball) => { own.stop(); own.quick = 0; own.near = ball; if (now) own.days = now(); worlds.at(own.days); worlds.at(own.days); holdTo(ball); settle(V().set(0, 0, ball.r)); },
     stay: (at) => { if (!now) return; own.days = now(); worlds.at(own.days); worlds.at(own.days); settle(at); },
+    // How far he is from a world, in a frame that doesn't turn: for the save.
+    offFrom: (ball, at) => spot.copy(at).sub(ball.at).applyQuaternion(turn).toArray().map(Math.round),
+    // He begins out between the worlds on his way to `ball`, `off` from it as `offFrom` had it; where that isn't known, on the straight way from `from`, as far off as `rest` days more take him. He is at 0 then.
+    between: (ball, { off = null, rest = 1, from = balls[0] }) => {
+      own.stop(); own.quick = 0; if (now) own.days = now(); worlds.at(own.days); worlds.at(own.days); const way = off ? V().set(...off) : V().copy((from === ball ? balls[0] : from).one.at).sub(ball.one.at);
+      if (!off) { let least = ball.r + GONE(ball, dial) * 1.1, most = Math.max(least, way.length()); for (let n = 0; n < 40; n += 1) { const half = (least + most) / 2; if (takes((half - ball.r) * KM) < rest) least = half; else most = half; } way.setLength(least); }
+      own.anchor = null; own.held = false; turn.identity(); O.copy(ball.one.at).add(way); settle(at0);
+      // (The worlds have gone on meanwhile: he is not inside of one.)
+      const { ball: by, high: off_ } = nearest({ balls }, at0); if (off_ < outAt(by, dial)) { way.copy(by.at).negate(); if (way.length() < 1) way.set(0, 0, 1); O.add(by.at).add(way.setLength(by.r + outAt(by, dial))); settle(at0); }
+      own.near = by; own.high = high = nearest({ balls }, at0).high;
+    },
     // `state`: flight.js's; `shift(turn, by)`: all that flies about there is turned by `turn` and then moved by `by`.
     step: (dt, state, shift) => {
       front.set(0, 0, -1).applyQuaternion(state.turn); let { ball } = nearest(state, state.at); high = nearest(state, state.at).high; if (deep && (deep !== ball || high > outAt(ball, dial) * 1.5)) deep = null; spot.copy(state.at).sub(ball.at).normalize(); const climbs = front.dot(spot);
