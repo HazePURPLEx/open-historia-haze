@@ -12,7 +12,6 @@ BLUE, WARM = (0.45, 0.72, 1.0), (1.0, 0.5, 0.18)
 SHIPS = {
     # (Its Flagship and its Cruiser are built plate by plate, and so is the ship of the Kessari: flagship.py, cruiser.py, kessari.py.)
     # (The Raptor, as its fighters: jj's own can be bought, white.py.)
-    "navy-fighter": dict(file="raptor", long=14, read=14, near=9000, far=1100, bits=0, decks=0, tower=99, band=[(-1.2, -0.7)], scale=1, light="blue", glow=1.2, engines=[(1.03, -3.42, -0.41, 0.36)], masts=[], lamps=[(4.6, -2, -0.5, "side")]),
     "navy-escort": dict(file="ne6", long=100, read=100, turn=-2.3, near=18000, far=2600, bits=260, bit=0.8, decks=0.35, tower=5, band=[(20, 22.4), (17.8, 19)], tone=0.2, scale=3, light="", engines=[(2.5, -49.6, -3.3, 1.9), (13.5, -35.2, -3.4, 1.25)], masts=[(1, -30, 5), (3, 10, 3)], lamps=[(18.5, -27, -3, "side"), (0, -22, 11, "red")]),
     # Those of others. Whose they are is not settled: that will stand in fleetShips.js, so nothing here says it. (An engine without a `y`: its edge is looked for. `other`: its left half is the good one. `bright`: how light its plates are at least. `shines`: the colour of its lights instead of their own, with `green` only of the green ones. `bare`: its engines have mouths of their own.)
     **{name: dict(dict(read=100, near=26000, far=2600, bits=0, decks=0, tower=999, band=[], scale=3, light="own", glow=1.6, bare=True, masts=[], lamps=[], wear=0.2, grime=0.35, lines=False), **q) for name, q in {

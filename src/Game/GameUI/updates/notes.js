@@ -211,10 +211,11 @@ const NEW_UPDATES = [
       ],
       button: "To the stars",
     }, {
-      title: "Two ships, built anew",
+      title: "Three ships, built anew",
       items: [
         "The Raptor, the small fighter you can buy, is built anew plate by plate. It stays sharp however near you come, and its pilot sits before lit screens.",
         "Its tips and rims are orange now, like the marks on your other ships. It flies and shoots just as before.",
+        "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the band in your fleet's colour, like your Cruisers.",
         "The Hurn's warship is hammered iron now: thick scales with embers glowing between them, horns, and a forge on either side.",
       ],
     }, {
