@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Six more of the great peoples (Game/Space/races/, runtime/space/age/comes.js).
+  {
+    id: "2027-01-six-more-peoples",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Six more peoples of the galaxy",
+      items: [
+        "The Kessari lend and sell: Ozhara in her bronze scales, Ruzhan her right hand, and Gorzhun, who owns the black market. They live in a round city on a desert world.",
+        "The green Liss live in the deep woods under Queen Thaleira. The violet Liss walked out on their own people, and Nyvaren leads their dark ships.",
+        "The Ennu, tall and grey, have watched the Earth for ages. They have no world and need none.",
+        "The Ordin are machines whose builders are gone. The Thrum have one mind and one hunger.",
+        "They come to you one after another in the years after your first region of the galaxy, or you find their worlds first. When, is on the Rules & AI page.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // Who keeps the peace out there, and who doesn't (runtime/space/age/onDuty.js).
   {
     id: "2027-01-space-police",
