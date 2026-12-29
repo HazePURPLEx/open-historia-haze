@@ -53,39 +53,16 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // Three worlds each with one theme (docs/integration/worlds/world-themes.md).
+  // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.31 get their line here until this one has reached players.
   {
-    id: "2027-01-three-worlds",
-    kind: "major",
+    id: "2026-12-newest-faces",
+    kind: "minor",
     date: "2026-12-29",
     banners: [{
-      theme: "threeWorlds",
-      scene: "coral",
-      title: "A coral land",
-      lead: "On Tau Ceti III the reefs grow on dry land. Fly there, get out of your ship and walk among them.",
-      sections: [
-        { heading: "What grows there", icon: "leaf", items: ["Table corals as wide as a street, sea fans, horns and pipes, in bone white and coral red.", "Kindle bushes glow like embers after dusk. The Gaper is rare, and there is a fire in its throat."] },
-        { heading: "Woods with open ground", icon: "map", items: ["On green worlds trees and corals stand together in groups now, with open ground between them.", "The more life a world has, the larger its woods grow."] },
+      title: "The newest faces in the Editor",
+      items: [
+        "Celeste, 28, with warm brown eyes, strong dark brows and red lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
-    }, {
-      theme: "threeWorlds",
-      scene: "light",
-      title: "Living light",
-      lead: "Eta Cassiopeiae IV is quiet and mossy by day. When the sun goes down everything that lives there begins to shine.",
-      sections: [
-        { heading: "Stay until dusk", icon: "moon", items: ["A light comes on at the end of every thread of the lantern clocks, and the ground lights up under them.", "A cratered moon hangs over it all, large enough to count its lakes."] },
-        { heading: "New in the book of life", icon: "book", items: ["All twelve plants of the coral land and of this one have a page with a picture.", "You can give each of them a name of your own."] },
-      ],
-    }, {
-      theme: "threeWorlds",
-      scene: "works",
-      title: "The lost works",
-      lead: "On Lalande 21185 III robots build, haul and mend all day. Whoever they did it for is long gone, and nobody has told them to stop.",
-      sections: [
-        { heading: "What still goes on", icon: "gear", items: ["Machines as high as towers carry their load to and fro and never set it down.", "Cranes stand over frames that nobody moves into, and carriers drive round and round."] },
-        { heading: "Who you meet", icon: "people", items: ["Nurses go from one empty bed to the next. A guard walks round a pen with nothing in it.", "A row of keepers waits in its docks while one of them looks each over.", "None of them wants anything from you."] },
-      ],
-      button: "To the stars",
     }],
   },
   // The Earth as a ball, and his ship landing on it (Game/Globe/, Game/Space/open/relief.js, docs/integration/earth-globe/); the Earth as one large page (Game/Space/earth/EarthPanel.jsx), the buttons and pages of the clear view (menu/Menu.jsx), and a race on everybody's name (GameUI/raceTag.jsx).
@@ -145,6 +122,41 @@ const NEW_UPDATES = [
         "Make a race of your own there or in the Editor, with a name and a colour.",
         "In the Editor, under Face, the faces can be sorted by race, and you choose which ones are in a race of your own. Any face still goes on anybody.",
       ],
+    }],
+  },
+  // Three worlds each with one theme (docs/integration/worlds/world-themes.md).
+  {
+    id: "2027-01-three-worlds",
+    kind: "major",
+    date: "2026-12-29",
+    banners: [{
+      theme: "threeWorlds",
+      scene: "coral",
+      title: "A coral land",
+      lead: "On Tau Ceti III the reefs grow on dry land. Fly there, get out of your ship and walk among them.",
+      sections: [
+        { heading: "What grows there", icon: "leaf", items: ["Table corals as wide as a street, sea fans, horns and pipes, in bone white and coral red.", "Kindle bushes glow like embers after dusk. The Gaper is rare, and there is a fire in its throat."] },
+        { heading: "Woods with open ground", icon: "map", items: ["On green worlds trees and corals stand together in groups now, with open ground between them.", "The more life a world has, the larger its woods grow."] },
+      ],
+    }, {
+      theme: "threeWorlds",
+      scene: "light",
+      title: "Living light",
+      lead: "Eta Cassiopeiae IV is quiet and mossy by day. When the sun goes down everything that lives there begins to shine.",
+      sections: [
+        { heading: "Stay until dusk", icon: "moon", items: ["A light comes on at the end of every thread of the lantern clocks, and the ground lights up under them.", "A cratered moon hangs over it all, large enough to count its lakes."] },
+        { heading: "New in the book of life", icon: "book", items: ["All twelve plants of the coral land and of this one have a page with a picture.", "You can give each of them a name of your own."] },
+      ],
+    }, {
+      theme: "threeWorlds",
+      scene: "works",
+      title: "The lost works",
+      lead: "On Lalande 21185 III robots build, haul and mend all day. Whoever they did it for is long gone, and nobody has told them to stop.",
+      sections: [
+        { heading: "What still goes on", icon: "gear", items: ["Machines as high as towers carry their load to and fro and never set it down.", "Cranes stand over frames that nobody moves into, and carriers drive round and round."] },
+        { heading: "Who you meet", icon: "people", items: ["Nurses go from one empty bed to the next. A guard walks round a pen with nothing in it.", "A row of keepers waits in its docks while one of them looks each over.", "None of them wants anything from you."] },
+      ],
+      button: "To the stars",
     }],
   },
   // One theme for each world: the third (docs/integration/space-age/next/world-themes.md); where people work (walk/, ground/buildings.js); the night quarter (walk/towers.js); starlight (land/scene.js).
@@ -238,7 +250,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.30 get their line here until this one has reached players.
   {
     id: "2026-12-more-new-faces",
     kind: "minor",
