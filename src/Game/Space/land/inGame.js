@@ -21,7 +21,9 @@ export const createDown = ({ canvas, calm = false, city, hear = () => {}, start 
   // (Where he has places of his those count, and the open ground only where he has none.)
   const those = (place) => { const all = place.marks.filter((one) => !one.dock), his = all.filter((one) => one.key !== place.place); return his.length ? his : all.slice(0, 1); };
   const bars = () => made.world.look.bars, plain = (mark) => ({ seed: 0, near: "", ...city(mark) });
-  const begun = (mark) => { const { city: its, seed, near } = plain(mark), landing = createLanding({ fly, on: fly.renderer, canvas, place: made, mark, city: its || cityOf({ plots: [], bars: bars() }), craft, calm, seed, near, painted: skies.painted, over: under, others: marks.filter((one) => one !== mark), hear, feet, folk, ...(start ? { start } : {}) }); landing.size(...size); return { landing, mark, homes: Boolean(its) }; };
+  // (His space port on the Earth: the ground is made with it wherever he comes down.)
+  const portHere = () => { const its = marks.find((one) => one.port); return its ? { lng: its.lng, lat: its.lat, freighters: its.port.freighters } : null; };
+  const begun = (mark) => { const { city: its, seed, near } = plain(mark), landing = createLanding({ fly, on: fly.renderer, canvas, place: made, mark, city: its || cityOf({ plots: [], bars: bars() }), craft, calm, seed, near, painted: skies.painted, over: under, others: marks.filter((one) => one !== mark), port: portHere(), hear, feet, folk, ...(start ? { start } : {}) }); landing.size(...size); return { landing, mark, homes: Boolean(its) }; };
   const end = (one) => { one?.landing.dispose(); };
   const work = (one) => { if (!one || one.landing.ready) return; try { one.landing.prepare(SPENT); } catch (error) { console.warn("[landing]", error); broken = true; } };
   const nearest = (at) => { const up = at.clone().normalize(); let best = null, off = Infinity; for (const one of marks) { const by = siteOn({ lng: one.lng, lat: one.lat, ...made.balls[0] }).up.angleTo(up); if (by < off) { off = by; best = one; } } return { mark: best, off: off * made.balls[0].r * made.balls[0].km * 1000 }; };

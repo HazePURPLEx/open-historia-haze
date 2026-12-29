@@ -1,6 +1,7 @@
 /*! Open Historia — how his space port on the Earth is laid out © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The same port wherever he builds it: what it is built of comes from the place. Metres, counted from the middle of its field: x to the right and z towards whoever comes up its road, y up from the field.
 import { smooth } from "../open/height.js";
+import { offNet, wideOf } from "../streets/pieces.js";
 
 /** Half its field, across and along, how round its corners are, and over how many metres the land around runs into it. It is wider where more than one Freighter has a berth. */
 export const FIELD = Object.freeze({ w: 400, d: 250, r: 50, out: 240 });
@@ -12,6 +13,10 @@ export const PIT = Object.freeze({ x0: -106, x1: 122, z: 27, deep: 9, ship: 12 }
 export const HALL = Object.freeze({ x: -40, z: 90, half: 135 }), TOWER = Object.freeze({ x: 152, z: 56 }), BOXES = Object.freeze({ x: 276, z: 24 }), FUEL = Object.freeze({ x: -300, z: 88 }), ROAD = -20;
 /** The rows of bays before the hall, in metres from its middle: where their line is, and which way a car stands from it. */
 export const PARKED = Object.freeze([[119, -1], [119, 1], [139, -1], [139, 1]]);
+/** The road he comes by, over the kerb and out over the land: from where on (z), where its middle is there (x), and how high it lies, `land(x, z)` being how high the land is. */
+export const ROAD_FROM = HALL.z + 150, ROAD_LONG = 1500;
+export const roadMid = (z) => { const t = (z - ROAD_FROM) / ROAD_LONG; return HALL.x + 190 * Math.sin(t * 2.2) * t; };
+export const roadHigh = (z, land) => { const x = roadMid(z), on = 0.03 + 0.36 * smooth(ROAD_FROM, ROAD_FROM + 8, z), out = smooth(ROAD_FROM + 17, ROAD_FROM + 36, z); return on + (out > 0 ? (Math.max(land(x - 5, z), land(x, z), land(x + 5, z)) + 0.28 - on) * out : 0); };
 /** How far a spot is from the edge of the field, below 0 on it. */
 export const offField = (x, z, { w, d, r } = FIELD) => { const a = Math.abs(x) - w + r, b = Math.abs(z) - d + r; return Math.hypot(Math.max(0, a), Math.max(0, b)) + Math.min(0, Math.max(a, b)) - r; };
 /** Which way across the globe the port lies: { up, east (its x), south (its z) } for a port at `lng`, `lat` that is turned by `turn` (its road goes south at 0). */
@@ -26,3 +31,7 @@ export const levelFor = (port, radius) => {
 };
 /** What a place gives to build with, by how warm it is there over the year, in degrees, and how well things grow (0 to 1): the walls, the roof and what lies on it all. */
 export const builtOf = (warm, grows) => (warm < 3 ? "cold" : grows < 0.25 ? "dry" : "mild");
+/** Twenty-five spots over all of its field, as places on the globe, one after the other: those on the side of its road come last. */
+export const spotsOf = (port, radius) => { const { up, east, south } = portAxes(port), { w, d } = fieldOf(port.freighters), places = []; for (let j = -2; j <= 2; j += 1) for (let i = -2; i <= 2; i += 1) { const p = up.map((v, k) => v + (east[k] * i * w * 0.5 + south[k] * j * d * 0.5) / radius), l = Math.hypot(...p); places.push(...p.map((v) => v / l)); } return places; };
+/** Whether a piece of the map of towns (streets/pieces.js) lies where the port stands: no houses are built there. */
+export const underPort = (port, radius, i, j) => { const at = offNet(i + 0.5, j + 0.5), { up } = portAxes(port), { w, out } = fieldOf(port.freighters); return Math.hypot(...at.map((v, k) => v - up[k])) * radius < wideOf(j, radius) * 0.71 + w + out; };

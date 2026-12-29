@@ -51,13 +51,15 @@ const SHADE = 2.2, CLEAR = 0.6;
 const BARE_SUN = 4, STARS = new THREE.Color().setRGB(0.24, 0.28, 0.36);
 // What a low Sun does to the colours of the land.
 const LOW_SUN = V(1.12, 0.71, 0.48);
+// From how far off his space port is built, in metres; and nearer than that he can't set down before it stands.
+const PORT_FROM = 150000, AT_PORT = 3000;
 
 // The six ways to look: ahead, left, behind, right, up and down.
 const SIDES = [[0, 0], [0, 1], [0, 2], [0, -1], [1, 0], [-1, 0]];
 /** `fly`: createFly's; `place`: what placeToFly gave it; `mark`: the one of its marks he comes down at; `city`: walk/plan.js cityOf; `craft`: fly/scene.js craftOf; `on`: the renderer all of them draw with; `painted`: skies.js, its sky, and `over`: the place { lng, lat } it was made for, where that isn't this one;
     `others`: more places of his there, marked as this one is; `hear`: guns.js;
     `start`: gives a worker for the ground (open/crew.js);
-    `port`: his space port on the Earth, { lng, lat, turn, freighters }, or null;
+    `port`: his space port on the Earth, { lng, lat, freighters }, or null;
     `folk`: where the scene maker's people are, for those in the streets of real towns, or null for none.
     `feet`: who has him on foot while he is out, or null for only walking about: { begin({ walk, city, at, outdoors, home }) gives an afoot.js one, moves(), turn(dt, tall) one picture of it, end() }. */
 export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, craft, calm = false, seed = 0, near = "", full = true, painted = null, over: under = mark, others = [], hear = () => {}, start = undefined, feet = null, folk = null, port = null }) => {
@@ -81,7 +83,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     walk = yield* makeWalk({ canvas, city, place: place.place, seed, near, sun: [(Math.asin(sun.y) * 180) / Math.PI, (Math.atan2(sun.x, -sun.z) * 180) / Math.PI], eye, lamps: dusk, late: dusk, on: renderer, rim, fine: full ? 1 : 0.6, open: town, painted }); walk.set({ full }); yield;
     roofs = yield* roofsOf(walk.parts, city.domes); yield; solid = walk.solid(); yield; clouds = createClouds(walk.all, yield* makeHeaps()); lamps = createLamps({ lamps: walk.lamps, lights: walk.lights, homes: city.homes }); walk.scene.add(clouds.mesh, standing.group); walk.town.add(lamps.points); walk.all.thins.value.x = 1 / HAZE; walk.all.airy.value.z *= CLEARER * (real ? 0.4 : 1); walk.all.broad.value = real ? 1 : 0;
     // The ground of the whole world, and what lies and grows on it.
-    land = lookOf(soilOf(place.place), overgrown(place.place, bars), 0, () => 9999); const { real: measured } = world; if (measured?.streets) streets = createTown({ crew: createCrew({ world: { ...world, towns: [] }, start, many: 1 }), heights, all: walk.all, base: folk }); open = createOpen({ crew: createCrew({ world: { ...world, towns: real ? [] : [its] }, start }), radius: around, all: walk.all, look: land, seaTint, theme: themeOf(place.place, bars), real: Boolean(real), town: streets?.floor }); walk.scene.add(open.group); if (streets) walk.scene.add(streets.group); yield; if (measured && heights.port) { haven = yield* makePortScene({ all: walk.all, heights }); walk.scene.add(haven.group); yield; }
+    land = lookOf(soilOf(place.place), overgrown(place.place, bars), 0, () => 9999); const { real: measured } = world; if (measured?.streets) streets = createTown({ crew: createCrew({ world: { ...world, towns: [] }, start, many: 1 }), heights, all: walk.all, base: folk }); open = createOpen({ crew: createCrew({ world: { ...world, towns: real ? [] : [its] }, start }), radius: around, all: walk.all, look: land, seaTint, theme: themeOf(place.place, bars), real: Boolean(real), town: streets?.floor }); walk.scene.add(open.group); if (streets) walk.scene.add(streets.group); yield; if (offPort(fly.state.at) < PORT_FROM) haven = yield* bring();
     outdoors = createOutdoors({ all: walk.all, stuff: walk.outside, look: land, height: () => 0, bars: overgrown(place.place, bars), theme: themeOf(place.place, bars), broad: Boolean(real) }); walk.scene.add(...outdoors.meshes); yield; wild = createWild({ all: walk.all, place: place.place, bars }); while (!wild.ready) yield "wait"; walk.scene.add(wild.group); if (themeOf(place.place, bars)?.sky.mist) { mist = createMist(walk.all, themeOf(place.place, bars)); walk.scene.add(mist.group); } counted(base); while (!open.size) { open.round(V(0, 60000, 0), 60000); yield "wait"; }
     // (Leaves are cut out by how much of each point they cover: in a picture that is laid over another they must still hide all of what is behind.)
     walk.scene.traverse((mesh) => { const m = mesh.material; if (m?.alphaToCoverage) Object.assign(m, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor }); });
@@ -91,6 +93,15 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     walk.follow(eye.x, eye.z, true); for (const [mesh] of all) mesh.visible = false; for (const [mesh] of all) { mesh.visible = true; const was = renderer.getRenderTarget(); renderer.setRenderTarget(small); renderer.shadowMap.needsUpdate = true; renderer.render(walk.scene, walk.camera); renderer.setRenderTarget(was); mesh.visible = false; yield; }
     for (const [mesh, seen] of all) mesh.visible = seen; small.dispose(); standing.group.visible = false; walk.follow(eye.x, eye.z, true); ready = true; if (state) follow(true);
   };
+  // His space port on the Earth: a great deal of it, so it is only built once he comes near. `at`: a place of fly/. Gives how far off it is, in metres.
+  const offPort = (at) => { const { port: its } = heights || {}; return its ? V(...ballAt(its)).angleTo(at) * around : Infinity; };
+  const bring = function* () {
+    const its = yield* makePortScene({ all: walk.all, heights }), { group } = its; walk.scene.add(group); if (!ready) return its;
+    // (He is flying over that land already: the graphics card gets it a thing at a time, and it is seen from then on.)
+    group.visible = false; let compiled = false; const small = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), was = renderer.getRenderTarget(); renderer.setRenderTarget(small); group.visible = true; renderer.compileAsync(group, walk.camera, walk.scene).catch(() => {}).then(() => { compiled = true; }); group.visible = false; renderer.setRenderTarget(was); while (!compiled) yield "wait"; small.dispose();
+    for (const one of group.children) one.visible = false; group.visible = true; its.from(site, site.high); for (const one of group.children) { one.visible = true; yield "wait"; } return its;
+  };
+  let bringing = null; const nearPort = (at, ms) => { if (haven || !(offPort(at) < PORT_FROM)) return; bringing ||= bring(); const until = performance.now() + ms; while (performance.now() < until) { let now; try { now = bringing.next(); } catch (error) { console.warn("[port]", error); heights.port = null; return; } if (now.done) { haven = now.value; counted(site); renderer.shadowMap.needsUpdate = true; } if (now.done || now.value === "wait") break; } };
   const lowSun = () => { sun.copy(fly.lit.sun).normalize().applyQuaternion(site.turn.clone().invert()); dusk = 1 - smooth(4, 16, (Math.asin(sun.y) * 180) / Math.PI); };
   // (By night the rooms are dark but for their lamps.)
   // Where there is no air no sky lights the ground: a Sun just over the edge does that in full, and by night there is starlight enough to see the land by.
@@ -102,15 +113,15 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   const lights = () => { day = walk.sunAt(sun, dusk); standing?.night(1 - day); walk.scene.environmentIntensity *= (1 - (1 - day) * (real ? CLEAR : DARK)) * (real ? SHADE : 1); bare(); if (real) { walk.dim.color.lerp(STARS, 1 - day); walk.dim.intensity = Math.max(walk.dim.intensity, 1.9 * (1 - day)); townLit = streets?.much || 0; const less = 1 - 0.8 * townLit * (1 - day); walk.dim.intensity *= less; walk.scene.environmentIntensity *= less; } walk.all.lamps.value = dusk * (0.75 + 0.25 * day); walk.all.indoors.value = 0.55 - 0.39 * dusk - 0.148 * (1 - day); afoot?.town.night.dark(Math.min(1, 0.7 * smooth(0.3, 1, dusk) + 0.3 * (1 - day))); };
   /** Everything is counted from `next` now: the Sun, the city, the ground and what lies on it take their places round it. */
   const counted = (next) => {
-    site = next; lowSun(); if (heights) lie = lieOn({ site, heights, town, roofs, pads, houses: streets }); if (!walk) return;
+    site = next; lowSun(); if (heights) lie = lieOn({ site, heights, town, roofs, pads, houses: streets }); if (haven) { haven.from(site, site.high); lie = haven.ground(lie); } if (!walk) return;
     lights(); walk.home = site.home; const to = between(base, site); walk.town.position.copy(to.at(V())); walk.town.quaternion.copy(to.turn); walk.all.skTurn?.value.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(between(skyFrom, site).turn.invert()));
-    if (!open) return; open.from(site, site.high); streets?.from(site, site.high); haven?.from(site, site.high); land.sea.value = grows.sea > -8000 ? grows.sea - site.high : -1e6; const { x, z } = walker ? walker.me : state ? state.at : V();
+    if (!open) return; open.from(site, site.high); streets?.from(site, site.high); land.sea.value = grows.sea > -8000 ? grows.sea - site.high : -1e6; const { x, z } = walker ? walker.me : state ? state.at : V();
     // (Near him it is asked of a net that is kept, further off straight.)
     strewn = 0; him.x = x; him.z = z; const its = { height: (a, b) => (Math.hypot(a - him.x, b - him.z) < 50 ? lie.ground(a, b) : lie.far(a, b)), sea: (a, b) => (Math.hypot(a - him.x, b - him.z) < 50 ? lie.sea(a, b) : lie.tide(a, b)), seed: site.home ? 0 : 1 + (Math.round(site.lng * 1000 + site.lat * 77777) & 0xffff), keepOff: haven ? (a, b) => Math.min(lie.keepOff(a, b), haven.off(a, b)) : lie.keepOff, green: lie.green, kinds: lie.kinds, wooded: lie.wooded, sandy: lie.sandy, hue: lie.hue }; outdoors.from({ ...its, woods: wild.its.plants.length ? 0.25 : 1 }); wild.from(its); mist?.from(its);
   };
   /** He has gone so far that another place is nearer to count from: his ship, his eyes and he himself go over to it, and nothing he sees moves. */
   // (Whether the finest heights round him have come, on a world that was measured; until then he can't set down. As they come, what lies on the ground is set down anew.)
-  let finest = !real; const looked = () => { if (!heights?.known) { finest = true; return; } const at = upAt(site, mode === "foot" ? V(walker.me.x, walker.me.y, walker.me.z) : state.at).applyQuaternion(site.turn), is = state.over < 60000 && heights.known(at.x, at.y, at.z), was = finest; finest = is; if (is && !was) counted(site); };
+  let finest = !real; const looked = () => { if (!heights?.known) { finest = true; return; } const at = upAt(site, mode === "foot" ? V(walker.me.x, walker.me.y, walker.me.z) : state.at).applyQuaternion(site.turn), is = state.over < 60000 && heights.known(at.x, at.y, at.z) && Boolean(haven || offPort(at) > AT_PORT), was = finest; finest = is; if (is && !was) counted(site); };
   const follow = (always = false) => {
     if (glide) return; const at = mode === "foot" ? V(walker.me.x, walker.me.y, walker.me.z) : state.at, next = placeFor(upAt(site, at).applyQuaternion(site.turn), state.over, site); if (next === site && !always) return; if (next === site) { counted(site); return; }
     const to = moveTo(state, next); look.premultiply(to.turn); camera.position.copy(to.at(camera.position)); if (walker) { const { me } = walker, p = to.at(V(me.x, me.y, me.z)), way = to.way(V(Math.sin(me.turn), 0, -Math.cos(me.turn))), going = to.way(V(me.vx, 0, me.vz)); Object.assign(me, { x: p.x, y: p.y, z: p.z, turn: me.turn + Math.atan2(Math.sin(Math.atan2(way.x, -way.z) - me.turn), Math.cos(Math.atan2(way.x, -way.z) - me.turn)), vx: going.x, vz: going.z }); }
@@ -163,7 +174,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   const besides = (first) => { const more = createSolid(), its = { ...more, add(...what) { more.add(...what); return its; }, post(...what) { more.post(...what); return its; }, taken: (x, z) => first.taken(x, z) || more.taken(x, z), clear: (x, z, ...how) => { const a = first.clear(x, z, ...how), b = more.clear(a.x, a.z, ...how); return Math.hypot(b.x - a.x, b.z - a.z) < 1e-9 ? a : first.clear(b.x, b.z, ...how); }, floor: (...at) => Math.max(first.floor(...at), more.floor(...at)), over: (...at) => first.over(...at) || more.over(...at), wet: (x, z) => first.wet(x, z) || more.wet(x, z) }; return its; };
 
   // --- Getting out and in. What stands in his way is the city, and his ship as it stands there.
-  const apart = (x, z, r, y, loose) => { const a = site.home ? (built || solid).clear(x, z, r, y, loose) : streets ? streets.clear(x, z, r, y) : { x, z }; const b = outdoors.clear(a.x, a.z, r), c = wild.clear(b.x, b.z, r); return c.x === b.x && c.z === b.z ? b : outdoors.clear(c.x, c.z, r); };
+  const apart = (x, z, r, y, loose) => { const a = site.home ? (built || solid).clear(x, z, r, y, loose) : streets ? streets.clear(x, z, r, y) : { x, z }, h = haven ? haven.clear(a.x, a.z, r, y, loose) : a; const b = outdoors.clear(h.x, h.z, r), c = wild.clear(b.x, b.z, r); return c.x === b.x && c.z === b.z ? b : outdoors.clear(c.x, c.z, r); };
   const besideShip = () => {
     // (Its shapes are kept as they stand round its middle: that goes along when everything is counted from elsewhere. It turns by a hair then, too little to be felt.)
     const mine = createSolid(), put = new THREE.Matrix4(), back = new THREE.Matrix4().makeTranslation(-state.at.x, 0, -state.at.z); standing.group.updateMatrixWorld(true); const p = V();
@@ -171,7 +182,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     for (const [x, z] of standing.feet) { p.set(x, 0, z).applyMatrix4(standing.group.matrixWorld).applyMatrix4(back); mine.post(p.x, p.z, 0.3); }
     const clear = (x, z, r, y = 0, loose = false) => { let to = { x, z }; for (let n = 0; n < 4; n += 1) { const a = apart(to.x, to.z, r, y, loose), ship = state.at, c = mine.clear(a.x - ship.x, a.z - ship.z, r, y - state.spot.y, loose), b = { x: c.x + ship.x, z: c.z + ship.z }; to = b; if (Math.hypot(b.x - a.x, b.z - a.z) < 1e-6) break; } return to; };
     // (For his jumps: what he can come down on, what is over his head, and the city's water.)
-    const floor = (x, z, y) => Math.max(site.home ? built.floor(x, z, y) : -Infinity, state.spot.y + mine.floor(x - state.at.x, z - state.at.z, y - state.spot.y)), above = (x, z, y) => (site.home && built.over(x, z, y)) || mine.over(x - state.at.x, z - state.at.z, y - state.spot.y), wet = (x, z) => site.home && built.wet(x, z);
+    const floor = (x, z, y) => Math.max(site.home ? built.floor(x, z, y) : haven ? haven.floor(x, z, y) : -Infinity, state.spot.y + mine.floor(x - state.at.x, z - state.at.z, y - state.spot.y)), above = (x, z, y) => (site.home ? built.over(x, z, y) : haven?.over(x, z, y)) || mine.over(x - state.at.x, z - state.at.z, y - state.spot.y), wet = (x, z) => site.home && built.wet(x, z);
     // Where he stands: so that his ship is at the edge of what he sees, and the city, or where its nose points, before him.
     const off = site.home && Math.hypot(state.at.x, state.at.z) < 1500 ? Math.hypot(state.at.x, state.at.z) : 0, nose = V(0, 0, -1).applyQuaternion(state.turn), view = off > 60 ? Math.atan2(-state.at.x, state.at.z) : Math.atan2(nose.x, -nose.z); let best = null, some = null;
     // (Best of all where no leaves are in the way of his eyes on their way there.)
@@ -210,7 +221,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     /** Whether he is on his way down now, out of fly/'s flight. */
     goesDown: () => goesDown(fly.state, place.balls[0]),
     /** He is not in this one yet, but may come over to it out of another: the ground is made round `at` (a place of fly/), `over` metres above it. Gives whether it stands. */
-    near(at, over) { if (!ready) return false; const up = at.clone().normalize(), next = placeFor(up, over, site); if (next !== site) counted(next); return open.round(site.here(at), over, 6) < 12 && (!heights.known || heights.known(up.x, up.y, up.z)); },
+    near(at, over) { if (!ready) return false; const up = at.clone().normalize(), next = placeFor(up, over, site); if (next !== site) counted(next); nearPort(up, 20); return open.round(site.here(at), over, 6) < 12 && Boolean(haven || offPort(up) > AT_PORT) && (!heights.known || heights.known(up.x, up.y, up.z)); },
     /** From here on he is in this one. `over`: he comes over from another, so that all of it stands already. */
     begin({ over = false } = {}) {
       gone = 0; guns.clear(); gazing.set(fly.gazing);
@@ -229,7 +240,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     /** One picture. `held`: { ahead, back, left, right, boost, fire, jump, eyes (fly/gaze.js) }; `pointer`: { x, y }, -1 to 1 from the middle, y up. */
     frame(dt, held, pointer) {
       const mid = 0.07, soft = (v) => { const a = Math.max(0, Math.abs(v) - mid) / (1 - mid); return Math.sign(v) * a ** 1.35; }, none = { stands: () => 0, ground: () => 0, wet: () => false, pads: [] };
-      if (ready) { follow(); if (state.stage !== "landed" || !finest) looked(); }
+      if (ready) { follow(); if (heights.port && !haven) nearPort(upAt(site, mode === "foot" && walker ? V(walker.me.x, walker.me.y, walker.me.z) : state.at).applyQuaternion(site.turn), 5); if (state.stage !== "landed" || !finest) looked(); }
       if (mode === "ship") {
         gazing.step(held.eyes, dt); const was = state.stage; if (ready) { const aims = state.stage === "air"; ray.setFromCamera(pointer, camera); shoots = guns.step(dt, { state, fire: Boolean(held.fire) && aims, aim: { from: ray.ray.origin.clone(), way: ray.ray.direction.clone() }, muzzles: fly.ship.muzzles, lie, upAt: (at) => upAt(site, at), eye: camera }) || shoots && gone > 0; }
         step(state, { ...held, x: soft(pointer.x * Math.min(1, width / height / 1.4)), y: soft(pointer.y) }, lie || none, dt, ready ? undefined : 0.5 * site.top); if (standing) state.stand = standing.stand * FOOT;

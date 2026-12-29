@@ -5,7 +5,7 @@ import { MADE } from "../streets/houses.js";
 import { builder, circle, KIND, rounded } from "../walk/shapes.js";
 import { carrier, cradle, dressed, floods, gantry, lattice, pit, towers, wheel } from "./cradle.js";
 import { behind, BUILT, roofOf } from "./places.js";
-import { BERTHS, BOXES, fieldOf, FUEL, HALL, PARKED, PIT, ROAD, TOWER } from "./plan.js";
+import { BERTHS, BOXES, fieldOf, FUEL, HALL, PARKED, PIT, ROAD, ROAD_FROM, ROAD_LONG, roadHigh, roadMid, TOWER } from "./plan.js";
 import { PORT } from "./stuff.js";
 
 const { panel, metal, glass, paint, wood, tinted } = KIND, DARK = "#23272b", STEEL = "#8b9096", GREY = "#5d646b", WHITE = "#e6e6e1", YELLOW = "#c9962f", TURN = Math.PI * 2;
@@ -102,7 +102,8 @@ const drifts = (b, its, freighters) => {
 };
 const fence = (b, freighters) => { const F = fieldOf(freighters), line = rounded(0, 0, F.w + 9, F.d + 9, F.r + 9, 0, 14); line.forEach(([ax, az], n) => { const [cx, cz] = line[(n + 1) % line.length], l = Math.hypot(cx - ax, cz - az), parts = Math.max(1, Math.round(l / 6)); for (let k = 0; k < parts; k += 1) { const [p, q] = [k / parts, (k + 1) / parts].map((t) => [ax + (cx - ax) * t, az + (cz - az) * t]); if (p[1] > 0 && p[0] > HALL.x - 130 && p[0] < HALL.x + 130) continue; b.bar([p[0], -0.8, p[1]], [p[0], 2.6, p[1]], 0.05, metal, GREY, { sides: 4 }); for (const y of [0.7, 1.6, 2.5]) b.bar([p[0], y, p[1]], [q[0], y, q[1]], 0.018, metal, STEEL, { sides: 3 }); } }); };
 /** The road he comes by, laid on the land: `ground(x, z)`: how high that is, from the field up. */
-const road = (b, ground, its) => { const x = HALL.x, z0 = HALL.z + 150, N = 90, L = 1500, way = (t) => [x + 190 * Math.sin(t * 2.2) * t, z0 + t * L]; b.sheet((u, v) => { const [cx, cz] = way(v), y = Math.max(ground(cx - 5, cz), ground(cx, cz), ground(cx + 5, cz)); return [cx + (0.5 - u) * -11, (v * L < 30 ? 0.03 : y + 0.28), cz]; }, 2, N, MADE.road, "#4b4b4c", { skin: (u, v) => [v * L, (u - 0.5) * 11] }); };
+const road = (b, ground) => { b.sheet((u, v) => { const z = ROAD_FROM + v * ROAD_LONG; return [roadMid(z) + (0.5 - u) * 11, roadHigh(z, ground), z]; }, 2, 300, MADE.road, "#4b4b4c", { skin: (u, v) => [v * ROAD_LONG, (u - 0.5) * 11] });
+  for (let z = ROAD_FROM + 10, n = 0; z < ROAD_FROM + ROAD_LONG - 5; z += 5, n += 1) for (const [side, w] of n % 3 ? [[-5, 0.14], [5, 0.14]] : [[-5, 0.14], [0, 0.12], [5, 0.14]]) { const at = (q) => [roadMid(q) + side, roadHigh(q, ground) + 0.02, q], [a, c] = [at(z), at(z + 5)]; b.quad([[a[0] - w, a[1], a[2]], [c[0] - w, c[1], c[2]], [c[0] + w, c[1], c[2]], [a[0] + w, a[1], a[2]]], PORT.line, WHITE); } };
 
 // The colours of its hold, as fresh paint has them.
 const HELD = { "#6e4230": "#703c30", "#3a5058": "#2f5a66", "#7d6840": "#a8802e", "#565d64": "#757e84", "#5a4238": "#6a4335" };
@@ -115,5 +116,5 @@ export const freighterParts = function* (model, paints, long) {
 
 /** All of it, a part at a step. `kind`: plan.js builtOf; `ships`: how many Freighters stand there; `ground`: as `road` has it. Gives [[name, shape]]. */
 export const makePort = function* ({ kind, ground, freighters = 1 }) {
-  const its = BUILT[kind], out = [], many = Math.max(0, Math.min(BERTHS.length, freighters)), at = BERTHS.slice(0, Math.max(1, many)); for (const [name, work] of [["field", (b) => { field(b, its, many); road(b, ground, its); }], ["hall", (b) => hall(b, its, kind)], ["tower", (b) => { tower(b, its, kind); masts(b, its, many); }], ["yard", (b) => yard(b, its)], ["fuel", (b) => fuel(b, its)], ...at.flatMap((one, n) => [["pit", (b) => { pit(b, one, its, n); floods(b, one); }], ["gantry", (b) => { gantry(b, one, its, { hex: ["#a8802e", "#703c30", "#2f5a66"][n] }); towers(b, one, its); }], ...(n < many ? [["cradle", (b) => cradle(b, one)]] : [])]), ["behind", (b) => { const xs = at.map(([x]) => x), a = Math.min(...xs) - 158, c = Math.max(...xs) + 168; behind[kind](b, (a + c) / 2, BERTHS[0][1] - 62, c - a, its); }], ["goods", (b) => { goods(b, its, many); fence(b, many); }], ["drifts", (b) => drifts(b, its, many)]]) { const b = builder(); work(b); if (b.many) out.push([name, b.done()]); yield; } return out;
+  const its = BUILT[kind], out = [], many = Math.max(0, Math.min(BERTHS.length, freighters)), at = BERTHS.slice(0, Math.max(1, many)); for (const [name, work] of [["field", (b) => { field(b, its, many); road(b, ground); }], ["hall", (b) => hall(b, its, kind)], ["tower", (b) => { tower(b, its, kind); masts(b, its, many); }], ["yard", (b) => yard(b, its)], ["fuel", (b) => fuel(b, its)], ...at.flatMap((one, n) => [["pit", (b) => { pit(b, one, its, n); floods(b, one); }], ["gantry", (b) => { gantry(b, one, its, { hex: ["#a8802e", "#703c30", "#2f5a66"][n] }); towers(b, one, its); }], ...(n < many ? [["cradle", (b) => cradle(b, one)]] : [])]), ["behind", (b) => { const xs = at.map(([x]) => x), a = Math.min(...xs) - 158, c = Math.max(...xs) + 168; behind[kind](b, (a + c) / 2, BERTHS[0][1] - 62, c - a, its); }], ["goods", (b) => { goods(b, its, many); fence(b, many); }], ["drifts", (b) => drifts(b, its, many)]]) { const b = builder(); work(b); if (b.many) out.push([name, b.done()]); yield; } return out;
 };

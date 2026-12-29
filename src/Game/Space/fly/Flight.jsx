@@ -50,7 +50,7 @@ import { joinsHere, withJoined } from "../../../runtime/space/age/powerJoin.js";
 import BattleScreen from "./battle/BattleScreen.jsx";
 import { craftFor } from "./craft.js";
 import { useJobFlight } from "./jobs/useJobFlight.jsx";
-import { landingsOn } from "./marks.js";
+import { landingsOn, PORT } from "./marks.js";
 import { Meetings } from "./Met.jsx";
 import { foundReady } from "./found.js";
 import { placeToFly } from "./places.js";
@@ -128,12 +128,12 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
   // --- Down, to where he can land by itself: at his stations
   const down = useCallback(async (to) => {
     if (!to || latest.current.stage !== "fly") return; const { world, when } = today(); held.current = {};
-    if (!to.key && stoppedOf(world)) { void leave("earth", "the Earth"); return; }
+    const key = to.key === PORT ? "" : to.key; if (!key && stoppedOf(world)) { void leave("earth", "the Earth"); return; }
     // (A station's owner may not want him: he is told before his ship goes in, and that itself, all the way.)
     const refused = to.dock && withDocked(world, to.key, when, today().player).problem; if (refused) { setTalk(refused); return; } setTalk("");
     if (to.dock && !reduceMotionEnabled()) { docks.current = to.key; setStage("dock"); await new Promise((there) => { docked.current = there; }); }
     setStage("down"); await wait(reduceMotionEnabled() ? 0 : DOWN); let landed = false, took = null;
-    await latest.current.said.write((was) => { const its = withDocked(was, to.key, when, today().player); took = its.found || null; return its.problem ? its : { ...its, world: withShipAt(its.world, { place: stood.current.place, lng: to.lng, lat: to.lat, landed: true }, when) }; }, () => { landed = true; }, { stay: true });
+    await latest.current.said.write((was) => { const its = withDocked(was, key, when, today().player); took = its.found || null; return its.problem ? its : { ...its, world: withShipAt(its.world, { place: stood.current.place, lng: to.lng, lat: to.lat, landed: true }, when) }; }, () => { landed = true; }, { stay: true });
     if (!landed) { fly.current?.letGo(); setStage("fly"); setTalk("You can't land there now."); return; }
     // (Police went through his ship: he reads what they took before he goes aboard.)
     if (took) { setFound(took); setStage("searched"); await new Promise((on) => { read.current = on; }); }
