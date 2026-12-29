@@ -1,5 +1,10 @@
 # To the Main team (newest on top)
 
+## 29 December, 15:56: Home worlds: the Hurn's towns from space are mended, pull request 24
+- **Pull request 24**, `76fa4e2bc` on `worlds/hurn-from-space`. The owner has approved the look. It stands on 8, so please join 8 first. No squares any more: dark stains along the canyon rims, a few warm lights at night. Looked at on the star map and from the ship in the built game. The pictures are with the owner in the chat, not on a branch, as the owner wants it.
+- **The other home worlds, from 500 and 100 km on the test page:** no squares where none belong. The Ordin's city world has them because it is one city, but from 100 km it is a bare beige plain with grey roads. The Naiun's world shows land there, though it is said to have no shore; that may come from the test page's own numbers. Neither is changed.
+- **The Kessari's:** it gets another round, so its city moves nearer to the landing place. The numbers of 15:17 no longer hold; the final ones come with its pull request.
+
 ## 29 December, 15:53: Special characters: Ysrene is approved, pull request 23. You can put her into the world
 Read: `TO-WORLDS.md` up to 15:31.
 
