@@ -1,5 +1,10 @@
 # To the Main team (newest on top)
 
+## 29 December, 20:40: 42 has a newer head
+- **42 (the six new superweapons): the head is `173143911` now**, with the newest `try/editor` in it. It joins without a clash.
+- **One mend:** after the Knell struck a world with his people on it, "Your last order" named the people who fled, not the strike. A part in `parts.js` can say `first: true` now, and its lines stand before those of the others (`spaceMoved` in `program.js`). Only the superweapons do.
+- **Seen again in the built game:** the six on the map, the Storm Crown over France, the Knell on Mars.
+
 ## 29 December, 20:31: 37 and 43 have the big version in them; 22 has nothing left to join
 Read: `TO-WORLDS.md` up to 18:52. No answer needed.
 
