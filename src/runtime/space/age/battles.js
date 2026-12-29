@@ -135,6 +135,13 @@ export const withBattle = (world, player, { fight, result, ship = "" }, date) =>
   const wakes = ship && result.how === "beaten" ? wakesAt(next, fight.place, date, player) : null;
   return { world: wakes ? withWoken(next, wakes, date) : next, row, wakes: wakes && { ...wakes, lost: list(ageOf(next).pilot?.hold).length > 0 } };
 };
+/** All a battle brought: what was left of their ships, and what was in their stores where it was their base. */
+export const broughtBy = (one) => (one?.money || 0) + (one?.stores || 0);
+/** The last fight at a star, or the end of the pirates who lived there: { on, says, brought }, or null. What is told of it is kept as long as any other news. */
+export const lastFoughtAt = (world, star, date) => {
+  const row = ageOf(world).told.filter((one) => one.says && one.on <= date && ((one.what === "pirates" && one.id === star) || (one.what === "battle" && one.place && starAt(one.place) === star))).at(-1); if (!row) return null;
+  return { on: row.on, says: row.says, brought: broughtBy(ageOf(world).battles.find((one) => one.id === row.id || (one.on === row.on && one.at?.star === star && one.won === YOU))) };
+};
 /** Every battle there was, the newest first. */
 export const battlesOf = (world) => [...ageOf(world).battles].reverse();
 /** Whether he is at a star in his own ship, or on his way there: a battle there waits for him. */

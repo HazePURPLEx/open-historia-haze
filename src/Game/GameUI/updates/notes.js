@@ -286,6 +286,8 @@ const NEW_UPDATES = [
         "Research you have no money for stands still from the first day, and nothing of it is done for free.",
         "The names of flying fleets stay on the screen, clear of their cards, and the words in the space tree are whole beside the Events. The Moon's south pole is no longer smeared from above.",
         "When somebody opens their mouth wide, a strip of neck no longer shows under the jaw.",
+        "After a fight with pirates the card of that star tells who fought there, how it ended and what it brought you in all. The page of your fleets counts what was in their stores as well.",
+        "A governor on Help me asks you before every dear thing, and begins it once you say yes. The governor's card says what they want to build next, and what holds it up.",
       ],
     }],
   },
