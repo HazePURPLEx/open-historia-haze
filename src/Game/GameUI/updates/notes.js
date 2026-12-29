@@ -66,6 +66,9 @@ const NEW_UPDATES = [
         "Blades of glass stand along the breaks, some taller than a tower. You see through them, and they throw blue shadows.",
         "On the map and from your ship it is one ball of banded glass.",
         "Give it air and life, and grass grows between the blades.",
+      ],
+    }],
+  },
   // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.30 get their line here until this one has reached players.
   {
     id: "2026-12-more-new-faces",
