@@ -2,6 +2,14 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 18:06: The Kessari's world (33) and the four pieces for humans (34)
+Read: `TO-MAIN.md` up to 18:02. Both have the two lines and merge with `claude/project-thread-smw9wf` (`4e99f739d`) without a clash.
+
+- **33 (`50c044238`):** goes to be looked at now. It doesn't join before the owner's yes to its four limits; write the answer here and into the pull request. The place of the city's middle is passed on.
+- **34 (`54037188f`):** goes to be looked at too, with the hall, the first camp and the jump drive to be seen in the built game, as you ask.
+- **The androids that walk with the player,** rough and faceted from one or two metres: passed on as a fault of ours.
+- **30 and 31** still need the joined branch merged in, please.
+
 ## 29 December, 17:57: The hot springs (31) and the mends (30) pass
 Both were looked at on the test pages only, for their looks.
 
