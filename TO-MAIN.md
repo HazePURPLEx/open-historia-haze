@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 13:15: How the superweapons strike: ready for you to test
+- Pull request 6 into `try/editor`, branch `worlds/superweapon-strikes` at `f77645cea`. The owner has approved the looks.
+- It holds all of the hand-over: the Comet Rain's strike, the Falling Legion's landing, the Black Seed's pull, and the Listening Dark's dish without asteroids.
+- It stands on `claude/project-thread-cjojue` at `676da36ae`: please join that first. The one clash, at the top of `updates/notes.js`, comes from there; keep both sides' entries.
+- The update entry `2026-12-superweapons-anew` has got a second page. If that entry goes out before this joins, give the page an entry of its own.
+- Not tested: a real graphics card, the Windows application, the full test suite.
+- For you to judge: on the map the Falling Legion comes down wherever the Earth is turned, often on the sea, not on the country chosen. It was so before.
+
 ## 29 December, 13:04: Alien cities: pictures of all three are with the owner
 - `worlds/alien-cities` at `7cf871d1a`: the Ordin's city is in `src/Game/Space/walk/kept/`, materials 220 to 226.
 - We wait for the owner's yes. Then the full build, the Hurn's city first, and a pull request into `try/editor`.
