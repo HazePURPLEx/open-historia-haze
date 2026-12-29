@@ -14,11 +14,11 @@ const HEAD = `float side_(vec3 n,vec3 to){return abs(dot(n,to));}
 vec4 hung(vec3 p,vec2 g,vec3 w,float k,float drawn){vec4 a=texture2D(grain,vec2(g.y*k,p.y*k*drawn+.3)),b=texture2D(grain,vec2(g.x*k+.37,p.y*k*drawn));return mix(b,a,w.x/(w.x+w.z+1e-4));}`;
 /** `c`: its colour, `lean`: how it leans, as groundLook.js has them; `vDry`: how high it lies over the water beside it; `vRill`: how many springs there are and how much of their land it is. */
 const CHALK = `{vec3 grown=c;float px=length(fwidth(g)),wall=smoothstep(.15,.40,steep),many_=vRill.x,theirs=vRill.y;vec3 side=pow(abs(vec3(dot(N,along),0.,dot(N,across))),vec3(3.));
-  vec3 basin=vec3(99.,.5,.5);if(px<5.&&theirs>.02)basin=pool_(bent_());float rim=basin.x,painted=smoothstep(170.,420.,off)*theirs;
+  vec3 basin=vec3(99.,.5,.5);if(px<5.&&theirs>.02)basin=pool_(bent_());float rim=basin.x,painted=smoothstep(paint_.x,paint_.y,off)*theirs;
   float grainy=fine.r*.45+mid.r*.35+tiny.r*.2*some+.1*(1.-some),big=wide.r*.6+vast.r*.4;
   vec3 stone_=mix(vec3(.62,.545,.43),vec3(.82,.775,.69),smoothstep(.34,.66,grainy));stone_=mix(stone_,vec3(.50,.47,.41),.42*smoothstep(.52,.68,big));
   // Folds and threads of colour down the falls.
-  vec4 folds=hung(vAt,g,side,.23,.10),threads=hung(vAt+5.,g+3.,side,.9,.07);stone_=mix(stone_,mix(vec3(.46,.40,.31),vec3(.88,.84,.76),smoothstep(.33,.62,folds.r*.6+threads.r*.4)),wall);
+  float high_=smoothstep(50.,320.,off);vec3 swayed=vAt+vec3(0.,14.*(wide.g-.5)+5.*(mid.r-.5),0.);vec4 folds=hung(swayed,g,side,.23,.10),threads=hung(swayed+5.,g+3.,side,.9,.07);if(high_>0.){folds=mix(folds,hung(swayed,g+11.*(mid.gb-.5),side,.027,.33),high_);threads=mix(threads,hung(swayed+9.,g+4.*(fine.rg-.5),side,.083,.21),high_);}stone_=mix(stone_,mix(vec3(.46,.40,.31),vec3(.88,.84,.76),smoothstep(.33,.62,folds.r*.6+threads.r*.4)),wall);
   // Films of living things: thick where water runs warm over the stone, along a rim and down a wall.
   float runs=smoothstep(.40,.60,wide.g*.55+mid.b*.45),lip=exp(-max(rim-.25,0.)/.8)*theirs*smoothstep(3.,.6,px)*step(-.02,vDry),film=runs*(lip*(.45+.75*fine.g)+wall*smoothstep(.46,.62,folds.g*.5+threads.b*.5)*1.1);
   vec3 alive=mix(vec3(.60,.33,.085),vec3(.33,.115,.035),smoothstep(.40,.62,fine.b*.5+mix(tiny.r,threads.r,wall)*.5));stone_=mix(stone_,alive,clamp(film,0.,.9));
@@ -27,7 +27,7 @@ const CHALK = `{vec3 grown=c;float px=length(fwidth(g)),wall=smoothstep(.15,.40,
   float light_=mix(1.,grit.z,.35*(1.-wall));c=stone_*light_*(.80+.34*grainy);
   // Far off a wall is a streak of shade between two steps, and a pool a blue eye.
   float share=clamp(.12+.86*many_,0.,1.),has=step(basin.y,share),fw=max(fwidth(rim),.05),eye=has*smoothstep(${(RIM * 0.8).toFixed(2)}-fw,${(RIM * 1.3).toFixed(2)}+fw,rim),melt=smoothstep(1.6,4.6,px);
-  vec3 blue_=mix(vec3(.085,.36,.38),vec3(.16,.50,.50),basin.z);blue_=mix(blue_,vec3(.30,.62,.58),exp(-max(rim-.5,0.)/1.1));eye=mix(eye,share*.62,melt);c=mix(c,mix(blue_,vec3(.12,.42,.43),melt),painted*eye*(1.-wall));
+  vec3 blue_=mix(vec3(.085,.36,.38),vec3(.16,.50,.50),basin.z);blue_=mix(blue_,vec3(.30,.62,.58),exp(-max(rim-.5,0.)/1.1));eye=mix(eye,share*.62,melt);float lies_=1.-smoothstep(.045,.16,steep+.10*(mid.g-.5));blue_=mix(blue_,vec3(.035,.20,.24),(.25+.6*basin.z)*smoothstep(1.2,5.,rim))*(.86+.4*(fine.r-.5));c=mix(c,mix(blue_,vec3(.12,.42,.43),melt),painted*eye*lies_*(1.-wall));
   c=mix(c,mix(vHue*1.5*(.72+.34*mid.r+.30*wide.r),vec3(.12,.42,.43),share*theirs*mix(.10,.62,smoothstep(.42,.60,wide.g*.5+mid.g*.3+vast.g*.2))),smoothstep(900.,4200.,off));
   // Under water: less red the deeper it lies, and light that the ripples gather.
   float deep_=max(0.,-vDry);if(deep_>0.){c=mix(c,vec3(.74,.69,.60)*(.90+.2*(mid.r-.5)),.72*smoothstep(.0,.35,deep_));vec3 eat=exp(-vec3(1.9,.36,.27)*deep_*2.1);vec2 q=g*.17;float t1=texture2D(grain,q+vec2(seconds*.013,seconds*.009)).r,t2=texture2D(grain,q*1.31-vec2(seconds*.011,-seconds*.015)).g,net=pow(1.-min(1.,abs(t1+t2-1.)*4.2),3.)*exp(-deep_*.6)*smoothstep(70.,12.,off)*smoothstep(.04,.3,deep_);
@@ -35,14 +35,15 @@ const CHALK = `{vec3 grown=c;float px=length(fwidth(g)),wall=smoothstep(.15,.40,
   c*=1.-.22*smoothstep(.10,.0,vDry)*smoothstep(-.10,-.02,vDry);
   vec2 rip_=(fine.ba-.5)*.55*smoothstep(260.,20.,off)+(tiny.ba-.5)*.55*some*(1.-wall)+(mid.ba-.5)*.35;lean=mix(rip_*(1.-.8*smoothstep(0.,.3,deep_)),lean,smoothstep(.05,.5,grow));hangs_=(1.-grow)*wall;fold_=(folds.ba-.5)*1.5+(threads.ba-.5)*.8*smoothstep(60.,15.,off);
   damp_=max(lip*runs,smoothstep(.12,.0,vDry))*smoothstep(-.05,.0,vDry)*(1.-smoothstep(.05,.5,grow));c=mix(c,grown,smoothstep(.05,.5,grow));}`;
-/** The same ground as `material` (open/scene.js openStuff), of the stone of hot springs. */
-export const chalked = (material, all) => {
+const HUE = "vec3(.60,.565,.475)", LEANS = "vec3 leans=(viewMatrix*vec4(-(along*lean.x+across*lean.y+juts*bare),0.)).xyz;", OWN = "attribute float dry;attribute vec2 broad;attribute vec3 near;attribute vec3 from;varying float vDry;varying vec3 vNear;varying vec2 vRill;flat varying vec3 vFrom;", PUT = "vDry=dry;vRill=broad;vNear=near;vFrom=from;";
+/** The same ground as `material` (open/scene.js openStuff), of the stone of hot springs. `town`: it is groundLook.js groundStuff itself, round a city (springLand.js), which has no picture from space; and how far its pools go, in metres: further off they are drawn. */
+export const chalked = (material, all, { town = 0 } = {}) => {
   const own = material.onBeforeCompile, key = material.customProgramCacheKey; material.onBeforeCompile = (s, renderer) => {
-    own(s, renderer); s.vertexShader = swapped(s.vertexShader, [["attribute vec3 hue;", "attribute float dry;attribute vec2 broad;attribute vec3 near;attribute vec3 from;varying float vDry;varying vec3 vNear;varying vec2 vRill;flat varying vec3 vFrom;attribute vec3 hue;"], ["vHue=hue;", "vHue=hue;vDry=dry;vRill=broad;vNear=near;vFrom=from;"]]);
-    s.fragmentShader = swapped(s.fragmentShader, [["void main() {", `varying float vDry;float hangs_=0.,damp_=0.;vec2 fold_=vec2(0.);${RILLS}${POOLS_SEEN}${HEAD}void main() {`]]);
+    own(s, renderer); s.vertexShader = swapped(s.vertexShader, town ? [["varying vec3 vAt,vOut;", `varying vec3 vAt,vOut;${OWN}`], ["vOut=normal;", `vOut=normal;${PUT}`]] : [["attribute vec3 hue;", `${OWN}attribute vec3 hue;`], ["vHue=hue;", `vHue=hue;${PUT}`]]);
+    s.fragmentShader = swapped(s.fragmentShader, [["void main() {", `${town ? `const vec3 vHue=${HUE};` : ""}const vec2 paint_=vec2(${town ? `${town.toFixed(1)},${(town + 26).toFixed(1)}` : "170.,420."});varying float vDry;float hangs_=0.,damp_=0.;vec2 fold_=vec2(0.);${RILLS}${POOLS_SEEN}${HEAD}void main() {`]]);
     // (Its colour goes in last, and how it leans after the ground's own.)
-    s.fragmentShader = swapped(s.fragmentShader, [["vec3 leans=(viewMatrix*vec4(-(along*lean.x+across*lean.y+juts*bare),0.)).xyz;", `c=diffuseColor.rgb;${CHALK}diffuseColor.rgb=c;vec3 turned_=along*lean.x+across*lean.y;turned_=mix(turned_,(along*side_(N,across)+across*side_(N,along))*fold_.x+vec3(0.,fold_.y*.25,0.),hangs_);vec3 leans=(viewMatrix*vec4(-turned_,0.)).xyz;`], ["#include <roughnessmap_fragment>", "float roughnessFactor=mix(1.,.34,damp_);"]]);
-  }; material.customProgramCacheKey = () => `${key()}-chalk`; return material;
+    s.fragmentShader = swapped(s.fragmentShader, [[LEANS, `c=diffuseColor.rgb;${CHALK}diffuseColor.rgb=c;vec3 turned_=along*lean.x+across*lean.y;turned_=mix(turned_,(along*side_(N,across)+across*side_(N,along))*fold_.x+vec3(0.,fold_.y*.25,0.),hangs_);vec3 leans=(viewMatrix*vec4(-turned_,0.)).xyz;`], ["#include <roughnessmap_fragment>", "float roughnessFactor=mix(1.,.34,damp_);"]]);
+  }; material.customProgramCacheKey = () => `${key()}-chalk${town ? "-town" : ""}`; return material;
 };
 /** The water of the springs and of the seas there: a clear skin that mirrors the sky, over a bed whose colour the ground has already (above); far from land it is deep and blue. */
 export const springWater = (all) => {
