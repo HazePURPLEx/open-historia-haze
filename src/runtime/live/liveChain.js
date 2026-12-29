@@ -15,6 +15,7 @@ import { himOn } from "../space/age/him.js";
 import { stoppedOf } from "../space/age/stopped.js";
 import { advancePoliticalBackgroundSimulation } from "../politicalBackground.js";
 import { advancePoliticalBackgroundKernel } from "../politicalBackgroundKernel.js";
+import { takeLimits } from "../rules/numbers.js";
 import { landRead } from "../warLand.js";
 import { cantRun, liveDays, nextStretch } from "./liveDays.js";
 
@@ -35,6 +36,8 @@ export const makeChain = () => {
   };
   const asks = {
     async begin({ world, game, given, fresh = false, was = null }) {
+      // (The most of a thing this game allows, as normalizeWorldState has it on the page: without it a record longer than the usual most would be cut.)
+      takeLimits(world);
       if (given) options = { ...given, land: landRead(given.land), rolls: {} };
       at = { world, game, ...(fresh ? {} : { births: at?.births, ofAge: at?.ofAge }) }; written = was ? { world: was, game } : at; ahead = []; unwritten = [];
       options.round = (Number(game.round) || 1) + (fresh ? 1 : 0);

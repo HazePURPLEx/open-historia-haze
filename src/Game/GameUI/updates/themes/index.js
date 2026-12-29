@@ -35,6 +35,7 @@ import { OAK_CHROME } from "./familyOakChrome.js";
 import { HOMES_CHROME } from "./homesChrome.js";
 import { MOSAIC_CHROME } from "./mosaicChrome.js";
 import { YOUR_SHIP_CHROME } from "./yourShipChrome.js";
+import { THE_CREW_CHROME } from "./theCrewChrome.js";
 import { HER_TURN_CHROME } from "./herTurnChrome.js";
 import { THE_NIGHT_CHROME } from "./theNightChrome.js";
 import { ROUTINES_CHROME } from "./routinesChrome.js";
@@ -58,6 +59,7 @@ import { PATH_CHROME } from "./pathOrdersChrome.js";
 import { ONE_LOOK_CHROME } from "./oneLookChrome.js";
 import { ONE_MAP_CHROME } from "./oneMapChrome.js";
 import { ARCHITECTS_WEB_CHROME } from "./architectsWebChrome.js";
+import { CLEAR_VIEW_CHROME } from "./clearViewChrome.js";
 import { SPACE_AGE_CHROME } from "./spaceAgeChrome.js";
 import { SPACE_BATTLE_CHROME } from "./spaceBattleChrome.js";
 import { THE_NET_CHROME } from "./theNetChrome.js";
@@ -72,6 +74,7 @@ const THE_MAP_CHROME = { button: { background: "#ffc04a", border: "1px solid #ff
 const PLANETS_CHROME = { button: { background: "#d6a54b", border: "1px solid #d6a54b", borderRadius: "999px", color: "#14100a" }, arrow: { background: "#171b20", border: "1px solid #59606a", borderRadius: "999px", color: "#f4f1ea" }, dot: { on: "#d6a54b", off: "#59606a", radius: "999px" }, skip: { color: "#bfc5cb" } };
 
 export const THEMES = Object.freeze({
+  clearView: { Page: lazy(() => import("./ClearView.jsx")), chrome: CLEAR_VIEW_CHROME },
   spaceBattle: { Page: lazy(() => import("./SpaceBattle.jsx")), chrome: SPACE_BATTLE_CHROME },
   spaceAge: { Page: lazy(() => import("./SpaceAge.jsx")), chrome: SPACE_AGE_CHROME },
   theNet: { Page: lazy(() => import("./TheNet.jsx")), chrome: THE_NET_CHROME },
@@ -92,6 +95,7 @@ export const THEMES = Object.freeze({
   engineRoom: { Page: lazy(() => import("./EngineRoom.jsx")), chrome: ENGINE_ROOM_CHROME },
   afterHours: { Page: lazy(() => import("./AfterHours.jsx")), chrome: AFTER_HOURS_CHROME },
   yourShip: { Page: lazy(() => import("./YourShip.jsx")), chrome: YOUR_SHIP_CHROME },
+  theCrew: { Page: lazy(() => import("./TheCrew.jsx")), chrome: THE_CREW_CHROME },
   mosaic: { Page: lazy(() => import("./Mosaic.jsx")), chrome: MOSAIC_CHROME },
   familyOak: { Page: lazy(() => import("./FamilyOak.jsx")), chrome: OAK_CHROME },
   homes: { Page: lazy(() => import("./Homes.jsx")), chrome: HOMES_CHROME },

@@ -53,17 +53,157 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // What human places are built of and what stands in them (docs/integration/space-age/next/human-look.md).
+  {
+    id: "2027-01-lived-in-cities",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your cities look lived in",
+      items: [
+        "Walk in one of your young colonies: the houses have front doors with a lamp over them, sills, pipes, sunshades and lit signs, and their walls, plates and paving show wear.",
+        "Look through a window: there are furnished rooms behind the glass, with curtains, books and plants. After dark about half of them are lit.",
+        "Planters, crates, barrels and bins stand along the streets, and a white and orange rover is parked in each quarter where people live.",
+        "You can tell it is another world: racks with spacesuits by the doors, walls where food grows under lamps, air pipes with valves, red dust along the houses, and a big screen with the ships that come in.",
+        "People stand by their doors, at the screen and beside the rover, and the windows mirror the street and the dome.",
+        "The landing field has a real control tower with a lit gallery, doors and signs on its houses, containers, fuel tanks and rovers waiting at its edge.",
+      ],
+      button: "Go for a walk",
+    }],
+  },
+  // The clear view: one Menu button, small cards, smaller letters (src/Game/GameUI/menu/, src/Game/Space/near/).
+  {
+    id: "2027-01-clear-view",
+    kind: "major",
+    date: "2027-01-02",
+    banners: [{
+      theme: "clearView",
+      title: "A clear view",
+      lead: "The boxes round the screen are gone, the letters are smaller, and what you press says only what you need. Everything is still there, one press away.",
+      sections: [
+        { heading: "One Menu button", icon: "gear", items: ["Every page, every map, Settings and the way out are in one list. Press Menu at the bottom left, or Tab.", "A gold number says how many things wait for you."] },
+        { heading: "Small cards", icon: "star", items: ["Press a planet, a colony or a fleet and a small card opens beside it. More shows the rest, a row at a time.", "Business opens small too, with a row for each company."] },
+        { heading: "The Earth's pages", icon: "map", items: ["You, People, Business, Power, Science and Actions stand at the left, with the map beside them."] },
+        { heading: "Smaller letters", icon: "eye", items: ["Everything is an eighth smaller. Settings has Interface size, if you want it larger or smaller still."] },
+      ],
+      button: "Look around",
+    }],
+  },
+  // Stations to dock at and walk about in (docs/integration/space-stations/README.md).
+  {
+    id: "2026-12-space-stations",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "spaceAge",
+      scene: "stations",
+      title: "Space stations",
+      lead: "Build a station round any world you have reached. Fly to it, dock, and walk down its street.",
+      sections: [
+        { heading: "Build one", icon: "map", items: ["Open Space, press a world and choose Build a station. There are three sizes, for 50, 2,000 or 20,000 people."] },
+        { heading: "Dock and walk", icon: "ship", items: ["Fly near it and press E, or press it on the map and choose Dock. In the harbour, press E at the lift to go down to the street."] },
+        { heading: "What is there", icon: "coins", items: ["Buy and sell loads for your ship, change ships, take jobs and stay in a room. The largest has a yard that builds ships."] },
+        { heading: "Other owners", icon: "flag", items: ["Others can own stations too. An owner who thinks badly of you turns you away and says why. Every number is under Rules & AI."] },
+        { heading: "Police", icon: "swords", items: ["Police can look through your ship when you dock where something is banned. You can throw loads out on the card in Space before you get there.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations."] },
+      ],
+      button: "To the stars",
+    }],
+  },
+  // The rifles the owner found and the launcher (Game/Space/arms/), and a ship's windows and crew (Game/Space/aboard/).
+  {
+    id: "2027-01-new-weapons-and-windows",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "New weapons, and windows that show where you are",
+      items: [
+        "The armoury of a garrison in one of your colonies has new rifles and pistols. Most weapons come in more than one look: press one among your Things and choose how it looks in your hand.",
+        "It also sells a rocket launcher. It fires one rocket at a time, hits everyone near where it bursts, and one is enough for a pane of a dome.",
+        "The windows of your ship show the ground, the city and the sky where it has landed, and the world below you in space.",
+        "When you buy another ship, one press on the Crew page moves each of your crew over to it.",
+      ],
+      button: "To the armoury",
+    }],
+  },
+  // Two ships whose shape and paint come out of files (Game/Space/fly/found.js).
+  {
+    id: "2027-01-orionis-and-raptor",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "New ships for you and your fleets",
+      items: [
+        "The Orionis: long and white, with great ring engines at its sides and its crew behind the glass. It is 32 metres long.",
+        "The Raptor: a small, fast fighter in white and gold, with a gun at the end of each wing.",
+        "Both have two fast guns. Open Space, look at the Earth's card, and pick one under your own ship.",
+        "Your fleets have new ships: a flagship as long as three football pitches, Cruisers and Scouts with lit decks, masts and gun towers. You see them on the maps and in battles, where Raptors fly beside them.",
+        "Cruisers you design yourself keep your design in battles too, and the rest of the fleet wears its colours.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Space, and time that runs by itself, for whoever plays as a country (docs/integration/live-time/space-as-a-country.md).
+  {
+    id: "2027-01-space-as-a-country",
+    kind: "minor",
+    date: "2027-01-01",
+    banners: [{
+      title: "Take your country to space",
+      items: [
+        "Play as a country and open Space: put satellites up, research rockets, build stations and colonies, and send fleets.",
+        "It is paid from what your Projects leave over each month. What you don't spend is kept, and what space earns is added.",
+        "The Earth's card in Space shows what there is to spend now. Take it back undoes your last order.",
+        "Time can run by itself as a country too: press play beside the date.",
+        "Prices in space are in the currency you picked in Settings.",
+      ],
+    }],
+  },
+  // Who works on his ships (src/runtime/space/age/crewed.js).
+  {
+    id: "2026-12-crew-of-your-ship",
+    kind: "major",
+    date: "2026-12-31",
+    banners: [{
+      theme: "theCrew",
+      title: "A crew for your ship",
+      lead: "Hire people to work on your ship, walk among them, and keep them alive and on your side.",
+      sections: [
+        { heading: "Hire", icon: "flag", items: ["Once you have a ship, open Space and press Crew. Hire pilots, gunners, engineers and doctors wherever you are, as many as you like.", "A pilot turns your ship quicker and a gunner's shots do more harm. An engineer mends the ship quicker, and a doctor gets the hurt back on their feet."] },
+        { heading: "Walk aboard", icon: "map", items: ["Walk about inside the Bastion, the Anvil and the Orionis while the crew works, eats and rests. Press E to talk to any of them.", "The other ships are only a cockpit inside. Talk to their crew from the Crew page."] },
+        { heading: "Meet Vesper", icon: "star", items: ["Your ship's computer stands on the bridge as blue light. She tells you how things are when you come aboard, and you can talk to her or give her another name.", "The screens of the bridge show your real crew, fleets, colonies and pay day."] },
+        { heading: "Keep them", icon: "eye", items: ["Everybody has things they like and one they can't stand, and gets better at their job.", "They want their pay on the 1st of each month. Treat them badly and they leave, rob you, tell pirates where you are, or take the ship."] },
+        { heading: "Wounds", icon: "gear", items: ["When your ship is hit somebody can be hurt. Hit hard again before they are well, they can die for good."] },
+      ],
+      button: "Go aboard",
+    }],
+  },
+  {
+    id: "2026-12-one-solar-system",
+    kind: "minor",
+    date: "2026-12-31",
+    banners: [{
+      title: "One solar system to explore",
+      items: [
+        "The Sun, the planets and their moons are all round your ship at once, as large and as far apart as they really are.",
+        "Point your ship at any of them and press the space bar for the hyperdrive. It slows down by itself as you come near, and you can stop anywhere on the way.",
+        "Beside each world you see its name, how far it is and which of your fleets are there. Point at one to see how long your engine takes.",
+        "Those days go by as you fly, on the Earth as well.",
+        "Leave your ship on the way and it flies on. You see it between the planets on the map of space.",
+        "Fly there on the map still works, and it is how you get to the stars. How fast the hyperdrive is stands under Rules & AI.",
+      ],
+    }],
+  },
   // Fleets and pirates that shoot back (docs/integration/space-age/next/battles.md).
   {
     id: "2027-01-space-battles",
     kind: "major",
-    date: "2027-01-01",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceBattle",
       title: "Battles in space",
       lead: "Fly your own ship into the fight, with your fleet beside you. Shields flare, hulls break, and the pirates shoot back.",
       sections: [
-        { heading: "Take the controls", icon: "ship", items: ["Fly to where the pirates live, or to a road they are about to raid, and press F to fight.", "Put your power into guns, shield or engine, and tell your fleet whom to attack."] },
+        { heading: "Take the controls", icon: "ship", items: ["Fly to where the pirates live, or to a road they are about to raid, and press F to fight.", "Put your power into guns, shield or engine, and tell your fleet whom to attack.", "The pirates live in a hollow asteroid three kilometres wide. Fight them at their base and you see it behind them."] },
         { heading: "Or send a fleet", icon: "chess", items: ["When pirates are on their way, you are asked who goes, and you see how strong each side is."] },
         { heading: "What it wins and costs", icon: "coins", items: ["Take their base and all it holds, and sell what is left of their ships. Beaten warships are mended in a month, and you never die."] },
         { heading: "Where to find it", icon: "map", items: ["Open Space and press Fleets, for your own ship and your last battles. Every number is under Rules & AI."] },
@@ -75,7 +215,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-brexit-you-can-change",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       theme: "division",
       title: "Brexit you can change",
@@ -91,7 +231,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-send-fleets-on-the-map",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "Send your fleets on the map",
       items: [
@@ -102,11 +242,12 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // The whole solar system round his ship, and the hyperdrive (docs/integration/space-age/next/one-system.md).
   // From space to the ground in one flight, and the keys that swap ship, map and menus (docs/integration/space-age/next/space-to-ground.md, flying.md).
   {
     id: "2026-12-down-to-the-ground",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "Fly down and land",
       items: [
@@ -122,7 +263,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-one-way-anywhere",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       title: "One way to get anywhere",
       items: [
@@ -138,7 +279,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-jobs-in-space",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-28",
     banners: [{
       theme: "spaceAge",
       scene: "jobs",

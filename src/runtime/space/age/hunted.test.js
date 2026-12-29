@@ -6,6 +6,7 @@ import { settleSpace } from "../program.js";
 import { huntOf, withHunted } from "./hunted.js";
 import { jobBy, jobsOf, vesselBy, withJobTaken } from "./jobs.js";
 import { ageOf } from "./record.js";
+import { pricesOn } from "./wanted.js";
 
 const ME = "Zed Smith", NOW = "2060-02-01", holds = (id, name, place, people) => ({ id, name, place, since: "2050-01-01", people });
 const world = (rules = {}) => ({
@@ -35,4 +36,12 @@ test("beaten, he wakes somewhere else and the job is still his; with it down bef
   const { now, job } = taken("other:crows"), fight = huntOf(now, job, NOW), lost = fought(now, job, fight, ended(fight, { won: false, downed: { raider: 1 } }));
   assert.equal(jobBy(lost.world, job.id).state, "taken"); assert.equal(lost.pay, 0); assert.ok(lost.wakes.name); assert.ok(!lost.won); assert.ok(huntOf(lost.world, job, NOW)); assert.match(lost.row.says, /still yours/);
   const both = fought(now, job, fight, ended(fight, { won: false, downed: { gunboat: 1 } })); assert.equal(both.pay, job.pays.money); assert.ok(both.wakes);
+});
+test("beaten with the loads of another job aboard, that job is lost with them", () => {
+  const { now, job } = taken("other:crows"), other = jobsOf(now).find(({ kind }) => kind === "deliver"), both = withJobTaken(now, other.id, { date: NOW, at: other.at }).world, fight = huntOf(both, job, NOW); assert.ok(ageOf(both).pilot.hold.length);
+  const lost = fought(both, job, fight, ended(fight, { won: false, downed: {} })); assert.equal(ageOf(lost.world).pilot.hold, undefined); assert.equal(jobBy(lost.world, other.id).state, "failed"); assert.equal(jobBy(lost.world, job.id).state, "taken"); assert.ok(lost.wakes.lost);
+  assert.equal(jobBy(fought(both, job, fight, ended(fight)).world, other.id).state, "taken");
+});
+test("a price is on his head once he brings down a ship against its owner's law", () => {
+  const { now, job } = taken("other:carriers"), fight = huntOf(now, job, NOW), { world: done } = fought(now, job, fight, ended(fight)); assert.equal(job.law, "other:carriers"); assert.deepEqual(pricesOn(done, NOW).map(({ from }) => from), ["other:carriers"]); assert.deepEqual(pricesOn(fought(now, job, fight, ended(fight, { won: false, downed: {} })).world, NOW), []);
 });

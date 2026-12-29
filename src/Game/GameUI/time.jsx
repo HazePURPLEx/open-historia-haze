@@ -2407,6 +2407,8 @@ const TimelineHistoryPanel = ({
 
 const DateWidget = ({
     activePanel = null,
+    // The picture has the screen (menu/clear.js): the date alone and its buttons, no box.
+    clear = false,
     mapRef,
     onSetPanel = null,
     onTogglePanel = null,
@@ -4114,12 +4116,13 @@ const DateWidget = ({
 
         <div
         data-oh-top="right"
-        style={{
+        data-oh-clear={clear ? "" : undefined}
+        style={clear ? { ...dockStyle, top: topOffset } : {
             ...widgetSurface,
             ...dockStyle,
             top: topOffset,
             height: isMobile ? "3.2rem" : "3.5rem",
-            ...(livePlays ? { width: "min(23rem, calc(100vw - 0.9rem))" } : null),
+            ...(livePlays ? { width: `min(${playerCountry && !overDate ? "29rem" : "23rem"}, calc(100vw - 0.9rem))` } : null),
             // The player's country sits beside the date. On phones the standalone
             // pill would cover the date, so stretch the widget; on desktop cap the
             // width so a long fantasy country name ellipsizes instead of sprawling.
@@ -4130,7 +4133,7 @@ const DateWidget = ({
                 : null),
         }}
         >
-        <button
+        {clear ? <button type="button" className="oh-clear-date" aria-label="Events" aria-pressed={openPanel === "history"} onClick={() => togglePanel("history")}><LiveDate still={hasValidGameDate ? formatGameDateReadable(rawGameDate, "D MMMM YYYY") : displayDate} pattern="D MMMM YYYY" /></button> : <><button
         type="button"
         className="oh-tap"
         aria-label="Events"
@@ -4193,13 +4196,14 @@ const DateWidget = ({
             <LiveDate still={displayDate} pattern="MMMM Do, YYYY" />
             </div>
         )}
-        </div>
+        </div></>}
         {livePlays && <LiveButtons press={pressLive} />}
 
         <button
         type="button"
         className="oh-tap"
         aria-label="Timeline"
+        title={clear ? "Skip ahead" : undefined}
         style={{
             ...buttonStyle,
             color: openPanel === "skip" ? "#e4e4e7" : buttonStyle.color,
@@ -4223,9 +4227,9 @@ const DateWidget = ({
             }
         }}
         >
-        {isLoading ? <SpinnerRing size={15} tone="rgba(255,255,255,0.28)" /> : "\u00BB"}
+        {isLoading ? <SpinnerRing size={15} tone="rgba(255,255,255,0.28)" /> : clear ? <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l11 7-11 7zM17 5h3v14h-3z" /></svg> : "\u00BB"}
         </button>
-        {livePlays && !openPanel && <LiveNews onOpen={() => setPanel("history")} />}
+        {livePlays && !openPanel && <LiveNews date={currentDate} onOpen={() => setPanel("history")} />}
         </div>
         </>
     );

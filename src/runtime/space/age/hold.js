@@ -29,3 +29,5 @@ export const withUnloaded = (world, fits, most = Infinity) => {
 };
 /** All of it is lost: beaten in a fight. */
 export const withHoldLost = (world) => withUnloaded(world, () => true).world;
+/** The player throws a row of loads out: { world } or { world, problem }. What is carried for a job goes by giving the job back (jobs.js withJobLeft). */
+export const withThrownOut = (world, row) => { const { world: next, many } = withUnloaded(world, (one) => !one.job && !row.job && alike(one, row)); return many ? { world: next } : { world, problem: "You have none of it with you." }; };

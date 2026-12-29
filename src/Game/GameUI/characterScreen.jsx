@@ -90,6 +90,14 @@ export const moneyWith = (cur = {}) => (value, { signed = false, pence = false }
   return `${sign}${cur.prefix || ""}${plain}${cur.suffix || ""}`;
 };
 
+// The same said short from a million up: £73bn, £2.96bn, £147m.
+export const shortMoneyWith = (cur = {}) => { const whole = moneyWith(cur); return (value, { signed = false, ...rest } = {}) => {
+  const number = Number(value), size = Math.abs(number), [by, word] = size >= 1e12 ? [1e12, "tn"] : size >= 1e9 ? [1e9, "bn"] : size >= 1e6 ? [1e6, "m"] : [1, ""];
+  if (by === 1 || !Number.isFinite(number)) return whole(value, { signed, ...rest });
+  const at = size / by, said = (at >= 100 ? Math.round(at) : at >= 10 ? Math.round(at * 10) / 10 : Math.round(at * 100) / 100).toLocaleString("en-GB");
+  return `${number < 0 ? "−" : signed ? "+" : ""}${cur.prefix || ""}${said}${word}${cur.suffix || ""}`;
+}; };
+
 // --- Who he is ----------------------------------------------------------------------------------
 // The top of his Overview, as the page of anybody he knows begins (people/PersonPage.jsx): till 2026-12-24 the head of the whole screen.
 export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt, onMoney = null, children = null }) => {

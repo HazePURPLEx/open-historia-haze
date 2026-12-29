@@ -10,13 +10,14 @@
 //
 // His beaten warships drop out, and are back in their fleet once they are mended. He never dies: with his own ship down he wakes at the nearest place that lets him in, and only what was in his hold is
 // gone. What a battle is about (a raid, their base) is whoever's it is: pirates.js, farPirates.js, bands.js. Nothing is told to the AI. Pure.
-import { withMoneyIn } from "../../character.js";
+import { withMoneyIn } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { KINDS } from "../battleKinds.js";
 import { added, fleetsOf } from "./aloft.js";
 import { sameDice } from "./galaxyShape.js";
 import { himOn, withHisDays } from "./him.js";
+import { withJobLost } from "./jobs.js";
 import { knows } from "./knows.js";
 import { leadsBy } from "./named.js";
 import { partyRead, partyThinks, placesOf, YOU } from "./parties.js";
@@ -105,8 +106,9 @@ export const wakesAt = (world, from, date, player = "") => {
   const all = [{ key: "", name: "the Earth", far: far("earth") }, ...placesOf(world, date).filter((one) => one.at.world && lets(one)).map((one) => ({ key: one.id, name: one.name, far: one.at.world === "orbit" ? far("earth") : far(one.at.world) }))];
   return all.sort((a, b) => a.far - b.far)[0];
 };
-const withWoken = (world, wakes, date) => {
-  const { him } = ageOf(world), had = himOn(world, date), with_ = list(him?.with);
+const withWoken = (was, wakes, date) => {
+  // (The jobs whose loads he carried are lost with them.)
+  const world = [...new Set(list(ageOf(was).pilot?.hold).map(({ job }) => job).filter(Boolean))].reduce((next, id) => withJobLost(next, id, date).world, was), { him } = ageOf(world), had = himOn(world, date), with_ = list(him?.with);
   // (What he had in his hold on that trip is gone, and nothing else of his.)
   const { hold: _hold, at: _at, ...pilot } = ageOf(world).pilot || {}, next = withAgeOn(world, date, () => ({ pilot, him: wakes.key ? { at: wakes.key, since: date, left: date, due: date, there: true, ...(with_.length ? { with: with_ } : {}) } : null }));
   return had || wakes.key ? withHisDays(next, date) : next;

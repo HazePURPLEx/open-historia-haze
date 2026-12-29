@@ -13,6 +13,7 @@ import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import { LEAK } from "../arms/leak.js";
 import { slowTime } from "../../Live/clock.js";
 import { useSeat } from "../seat/useSeat.js";
+import { createSharpness } from "../sharpness.js";
 import { sunAt } from "../talk/night.js";
 import { createAfoot } from "./afoot.js";
 import { goesOn, hourNow, looksIn, peopleAt, today } from "./company.js";
@@ -34,12 +35,12 @@ export default function Walk({ colony: id, onEnd }) {
 
   // --- The city, as it is today
   useEffect(() => {
-    let gone = false, frame = 0, before = 0, ratio = Math.min(window.devicePixelRatio || 1, 1.5), slow = 0, frames = 0, painted = null, walk = null, pass = null; const calm = reduceMotionEnabled(), box = canvas.current;
-    const size = () => walk?.size(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), ratio);
+    let gone = false, frame = 0, before = 0, sharp = createSharpness(window.devicePixelRatio), painted = null, walk = null, pass = null; const calm = reduceMotionEnabled(), box = canvas.current;
+    const size = () => walk?.size(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), sharp.ratio);
     const turn = (now) => {
       if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000; before = now; if (!own.moves()) return; pass(); own.turn(Math.min(0.05, Math.max(0, real)), box.height);
-      // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly.)
-      if (real < 0.5) { slow += real; frames += 1; } if (slow > 2) { if (slow / frames > 0.024 && ratio > 0.5) { ratio = Math.max(0.5, ratio * 0.8); size(); } slow = 0; frames = 0; }
+      // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly: sharpness.js.)
+      if (sharp.frame(real)) size();
     };
     (async () => {
       const now = today(), its = asColony(now.world, id, now.date), colony = its.id ? colonyBy(its.world, its.id) : null; if (!colony) { left.current(); return; }

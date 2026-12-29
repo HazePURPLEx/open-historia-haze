@@ -1,6 +1,6 @@
 /*! Open Historia — flying your own ship: how it moves, shoots and hits © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Sums only: no picture and no key is known here, so a test can fly. scene.js draws what stands in the state, and tells of each `events` once.
-// What he flies round is `balls`: [{ at, r, low, km }], the first with its middle at 0, `low` how near its ground he can come and `km` how long a length of one is there. The Earth is `EARTH`
+// What he flies round is `balls`: [{ at, r, low, km }], the first with its middle at 0, `low` how near its ground he can come, `km` how long a length of one is there, and `slow`, if it is given, how far over it he begins to get slower. The Earth is `EARTH`
 // across half of it, so there it is 6.4 km. Ships point along -z of their own turn (shapes.js).
 import * as THREE from "three";
 import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
@@ -11,8 +11,12 @@ const V = () => new THREE.Vector3(), clamp = (v, low, high) => Math.max(low, Mat
 
 // What each can do. `speed`, `boost`: lengths a second; `turn`: radians a second. Of a gun: `every` so many seconds, `quick` its shot, `harm` what it does,
 // `wide` how far round the hit it does half of that; a beam's `harm` is for a second of it. `starts`: how many times as quickly it is at its speed.
+const BOLT = Object.freeze({ kind: "bolt", every: 0.075, quick: 820, harm: 1.3, wide: 0, lives: 1 });
 export const SHIPS = Object.freeze({
-  kestrel: { ...OWN_SHIPS.kestrel, speed: 95, boost: 270, turn: 1.7, long: 2.5, shot: { kind: "bolt", every: 0.075, quick: 820, harm: 1.3, wide: 0, lives: 1 } },
+  // (The two he found fly by numbers there were already: the Orionis moves as the Splinter does, the Raptor as the Kestrel, and both have the Kestrel's guns.)
+  orionis: { ...OWN_SHIPS.orionis, speed: 78, boost: 230, turn: 1.35, long: 5, shot: BOLT },
+  raptor: { ...OWN_SHIPS.raptor, speed: 95, boost: 270, turn: 1.7, long: 2.1875, shot: BOLT },
+  kestrel: { ...OWN_SHIPS.kestrel, speed: 95, boost: 270, turn: 1.7, long: 2.5, shot: BOLT },
   anvil: { ...OWN_SHIPS.anvil, speed: 62, boost: 180, turn: 1, long: 3.6, shot: { kind: "slug", every: 0.95, quick: 640, harm: 34, wide: 16, lives: 1.4 } },
   splinter: { ...OWN_SHIPS.splinter, speed: 78, boost: 230, turn: 1.35, long: 3.8, shot: { kind: "beam", harm: 24, reach: 620 } },
   bastion: { ...OWN_SHIPS.bastion, speed: 50, boost: 160, turn: 0.8, long: 4.8, shot: { kind: "missile", every: 0.3, quick: 260, harm: 13, wide: 9, lives: 5 } },
@@ -26,7 +30,7 @@ export const nearest = (state, at) => { let ball = null, high = Infinity; for (c
 // How much of its speed a ship has left near a world: all of it a good way off and on the way out, `LEAST` of it at the top of the air. `climbs`: 1 straight up, -1 straight down.
 // (Along the ground it is slow as well, though not so far up; only who points away from the world gets his speed back at once.)
 const LEAST = 0.07;
-export const slowBy = (ball, high, climbs) => { const room = Math.max(0, high - ball.low), left = LEAST + (1 - LEAST) * Math.min(1, room / (ball.r * 0.3)), much = Math.max(clamp(0.15 - climbs * 1.6, 0, 1), 1 - Math.min(1, room / 40)); const along = LEAST + (1 - LEAST) * Math.min(1, room / (ball.r * 0.2)); return Math.min(1 - (1 - left) * much, 1 - (1 - along) * clamp(1 - climbs / 0.6, 0, 1)); };
+export const slowBy = (ball, high, climbs) => { const room = Math.max(0, high - ball.low), wide = ball.slow || ball.r * 0.3, left = LEAST + (1 - LEAST) * Math.min(1, room / wide), much = Math.max(clamp(0.15 - climbs * 1.6, 0, 1), 1 - Math.min(1, room / 40)); const along = LEAST + (1 - LEAST) * Math.min(1, room / (wide / 1.5)); return Math.min(1 - (1 - left) * much, 1 - (1 - along) * clamp(1 - climbs / 0.6, 0, 1)); };
 const upFrom = (ball, at) => at.clone().sub(ball.at).normalize();
 // Where along a line the first of them is met, or null.
 export const groundAt = (state, from, way) => { let best = null; for (const one of state.balls) { const t = metAt(from, way, one.at, one.r); if (t !== null && (best === null || t < best)) best = t; } return best; };

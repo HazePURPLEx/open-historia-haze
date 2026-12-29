@@ -14,7 +14,7 @@ import { daySaid, moneySaid } from "./spaceView.js";
 import "./battles.css";
 
 const without = (all, one) => all.filter((each) => each !== one);
-const dueSaid = ({ due, here }, date) => (here || due <= date ? "There already" : `There on ${daySaid(due)}`);
+const dueSaid = ({ due, here }, date) => (here ? "There already" : due <= date ? "There today" : `There on ${daySaid(due)}`);
 // `band`, `kind`: whose ships and where (bands.js foeOf); `by`: the day they have to be there before, "" where there is none; `onGo(fleets, lead)`: he has chosen.
 export function WhoGoes({ world, player, when, said, star, by = "", band, kind, onGo, onYard }) {
   const { date } = when, { fleets, him } = useMemo(() => whoCouldGo(world, player, star, by, date), [world, player, star, by, date]), foe = foeOf(world, band, kind, date), [off, setOff] = useState([]), [leads, setLeads] = useState(false), lead = leads && Boolean(him);

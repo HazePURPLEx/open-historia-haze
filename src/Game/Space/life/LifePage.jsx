@@ -5,7 +5,7 @@ import React from "react";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { bookOf, knownOn, withLifeName } from "../../../runtime/space/age/lifeFound.js";
 import { placeName } from "../../../runtime/space/places.js";
-import { youngMet, youngOnWorld, warns } from "../../../runtime/space/age/young.js";
+import { youngMet, youngOnWorld } from "../../../runtime/space/age/young.js";
 import { LifePicture } from "./LifePicture.jsx";
 import { YoungCard } from "./YoungCard.jsx";
 import "./life.css";
@@ -67,5 +67,3 @@ export function LifeHere({ place, world, when, onLife }) {
     {now.all > 0 && <button type="button" className="oh-life-row" onClick={() => onLife(place)}>{now.known[0] && <LifePicture kind={shown(now.known)} place={place} size={64} />}<span><b>Something lives here</b><em>{knownSaid(now)}</em></span></button>}
   </article>;
 }
-/** How many of the peoples may soon fight each other over his help, for the number on the page's tab. */
-export const youngWarnings = (world, date) => youngMet(world, date).filter((one) => one.deal === "help" && warns(world, one)).length;

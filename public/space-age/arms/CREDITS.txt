@@ -1,0 +1,19 @@
+The ready-made weapons of Open Historia
+
+calibrator: "ARMA SCI-FI 3D" by joaopessini.adv, Meshy Community, CC0 1.0 (public domain).
+hazard: "Sci-Fi HandGun Biohazard Stylized" by DemonDevaGame, Meshy Community,
+CC0 1.0 (public domain).
+CC0: https://creativecommons.org/publicdomain/zero/1.0/
+
+Changes (scripts/space-age/arm-models/bake.py): far fewer triangles, laid out
+anew, cut into what moves, lettering taken off, and what shines kept as a
+picture of its own. The screens of the first one are drawn by the game.
+
+Shown in the hand on foot (src/Game/Space/arms/made.js).
+
+Built by us after shapes of others, with no file of theirs in the game
+(src/Game/Space/arms/rifles/): eighteen rifles after the "Sci-Fi Rifles Catalog"
+by neetu1985.com, and five after "Azure Railgun", "Azure Pulse Cannon", "Quantum
+Entanglement Rifle", "Azure Stormcaster" and "Try It Out". The rocket launcher
+(launcher.js) after "AT-2X Battlefield Dominator". All of these from Meshy, CC0 1.0
+(public domain).

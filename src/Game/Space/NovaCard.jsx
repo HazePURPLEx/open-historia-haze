@@ -10,15 +10,17 @@ import { placeAt } from "../../runtime/space/places.js";
 import { askForScene } from "../GameUI/sceneOpen.js";
 import { peopleSaid } from "./colonySaid.js";
 import { YouThere } from "./Him.jsx";
+import { OnePerson } from "./OnePerson.jsx";
 import { daySaid, spanSaid } from "./spaceView.js";
 import { WorkIt } from "./weapons/AtWork.jsx";
 import { DestroyIt, FreezeIt } from "./weapons/Weapons.jsx";
 import "./colony.css";
+import { NewStation, StationsHere } from "./stations/StationsHere.jsx";
 
 const NOTHING = [], WORLD = placeAt(NOVA);
 const LIFE = { warlord: "the Warlord", architect: "the Architect", paragon: "the Paragon" };
 
-export function NovaCard({ at, world, player, when, said, go, map, close }) {
+export function NovaCard({ at, world, player, when, said, go, map, close, onTree }) {
   const { date } = when, now = useMemo(() => novaOn(world, date), [world, date]), one = now?.places.find(({ key }) => key === at.spot), first = (name) => name.split(" ")[0], { ground } = map, shore = one?.key || "";
   // (Nothing stands on the three shores but what he left there, and nothing is built on them.)
   useEffect(() => { if (!shore) return undefined; ground({ shore, plots: NOTHING, free: NOTHING, pick: -1, towers: false }); return () => ground(null); }, [ground, shore]);
@@ -40,7 +42,10 @@ export function NovaCard({ at, world, player, when, said, go, map, close }) {
       <small>Where you stood</small>
       {now.places.map(({ key, name, form }) => <button type="button" className="oh-win-row" key={key} aria-pressed={key === shore} onClick={() => go({ spot: key === shore ? "" : key })}><span>{name}</span><em>As {LIFE[form]}</em></button>)}
     </article>
-    {!one && <YouThere place={NOVA} world={world} when={when} said={said} />}
+    {!one && now.reached && <StationsHere first place={NOVA} {...{ world, player, when, said, go, map, onTree }} pick={at.pick} />}
+    {!one && now.reached && <StationsHere place={NOVA} {...{ world, player, when, said, go, map, onTree }} pick={at.pick} />}
+    {!one && now.reached && <NewStation place={NOVA} form={at.form} {...{ world, player, when, said, go, map, onTree }} />}
+    {!one && <OnePerson {...{ world, player }}><YouThere place={NOVA} world={world} when={when} said={said} /></OnePerson>}
     {!one && <article>
       <small>Your ships</small>
       {now.fleets.map(({ fleet, there, on }) => <p key={fleet.id}><span data-no-translate="">{fleet.name}</span> {there ? "is there." : <>gets there on <span data-no-translate="">{daySaid(on)}</span>.</>}</p>)}

@@ -6,6 +6,7 @@
 //   go   { screen, tab } a page of one of the windows (GameUI/window/openSpot.js) | { space } what openSpace takes (Game/Space/openSpace.js)
 //   gainsSaid(world, keys, date)   what all he has found of some kinds comes to, a line each, for the page those kinds move
 // Nothing of it is told to the AI. Pure.
+import { coined } from "../coins.js";
 import { yearlyLettings } from "../../character.js";
 import { enterpriseOf } from "../../enterprise.js";
 import { forcesOf } from "../../hisPart.js";
@@ -23,7 +24,7 @@ import { techNamed } from "./techs.js";
 import { gainSaid } from "./techsMore.js";
 
 const many = (number, one, more) => (number === 1 ? `1 ${one}` : `${number.toLocaleString("en-GB")} ${more}`);
-const pounds = (value) => `£${(value >= 1e6 ? Math.round(value / 1e4) * 1e4 : Math.round(value)).toLocaleString("en-GB")}`;
+const pounds = coined((value) => `${(value >= 1e6 ? Math.round(value / 1e4) * 1e4 : Math.round(value)).toLocaleString("en-GB")}`);
 const at = (number, one, more, none, press, first, go) => (number ? { says: `It is at work in your ${number === 1 ? one : many(number, one, more)}.`, press, go } : { says: none, press: first, go, none: true });
 
 // --- Those that are a sum of the game's own -------------------------------------------------------------------------------------------------------------------------
