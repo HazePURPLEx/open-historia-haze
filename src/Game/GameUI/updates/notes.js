@@ -67,6 +67,14 @@ const NEW_UPDATES = [
         "The styles keep their names, so everybody you have made still has the hair you gave them, only better.",
         "Every style still goes with every face, hair colour, hat and piece of clothing.",
       ],
+    }, {
+      title: "Sixteen new hairstyles",
+      items: [
+        "Nine for this world: a wild high ponytail, flipped-out layers, very long and rolled back, a shaggy mullet, short and long locs, cornrows and a bun, one side shaved, and a knot with shaved sides.",
+        "Seven for other worlds, for women and for men: Crystal crown, Living vines, Tide, Ember mane, Tendrils, Feather crest and Star veil.",
+        "Tide, Ember mane and Star veil have light in them. Gems, ribbons, leaves and rings keep their own colours, whatever colour the hair has.",
+        "You will find them in the Editor, among the hair. Everybody else keeps the hair they have.",
+      ],
     }],
   },
   // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.31 get their line here until this one has reached players.

@@ -259,14 +259,164 @@ def him_curly(H):
 # ---------------------------------------------------------------- his, let down
 def him_shoulder(H): return let_down_fine(H,(.010,.006),.135,seed=31,volume=1.02,uneven=.050,k=28,pull=(.08,.40),span=(-.04,.10),shoulders=False,cutlow=False,sweep=.50,wave=W_(.0070,.145,(-.10,.02)))
 def him_waves(H): return let_down_fine(H,(.016,.008),.150,seed=35,volume=1.25,uneven=.045,k=30,pull=(.10,.44),span=(-.04,.10),shoulders=False,cutlow=False,sweep=.50,wave=W_(.0110,.108,(-.13,-.02)))
+# ---------------------------------------------------------------- new styles (29 December 2026): some of them carry pieces that are no hair (`jewels`: src/SceneMaker/js/people/jewels.js), each at its place on the head
+def side_curl(H,sg,start,L,ahead,wide,r,pitch,w,seed,many=9,spread=1.25,lift=.030):
+    """one long corkscrew of hair that falls in front of the shoulder: a broad band of thin layers winding round one line"""
+    fld=lambda X,s,d:np.stack([1.1*np.clip((sg*wide-X[:,0])/.04,-1,1),-1.+0*X[:,0],1.5*st(.02,-.05,X[:,1])*np.clip((ahead-X[:,2])/.05,-1,1)],1); C=grow(H,np.array([start]),nrm(np.array([[sg*.5,-1.,.15]])),np.array([L]),lambda s,X:lift*st(.0,.05,s)+.002,fld,M=150,turn=.030,cling=.0,hug=.0,smooth=5.); lags=np.linspace(-spread,spread,many); ms=[]
+    for li,(k,cr) in enumerate(((1.,1.),(.72,.74))):
+        for q,lag in enumerate(lags if li==0 else lags[::2]): ms+=ringlets(H,C,r*k,pitch,w*(1-.25*abs(lag)/spread),seed=seed,per=11.,most=60,stray=0,start=.05,shrink=.55,mix=.30,v=(0.,.80),copies=((1.,float(lag),1.,(1,1,2) if abs(lag)<spread*.7 else (2,3),cr),))
+    return ms
+def her_crystal(H):
+    """two high buns, a fringe parted over the brow, the rest short at the neck, and a great corkscrew and a small one at each side"""
+    import cuts; pl=part_line(H,0,0,z1=-.075); Gs=[H.on(np.array([[sg*.60,.78,-.20]]))[0] for sg in(1,-1)]; box=[]
+    def up(H,hi):
+        o=[]
+        for sg,G in zip((1,-1),Gs):
+            g,nG=cuts.gathered(H,G,where=lambda X,sg=sg:hi(X)&(X[:,0]*sg>.0008),part=pl,layers=((.0170,.0050,.031,(7,0),1.),(.0160,.0090,.027,(0,3),.060)),bump=.005,ring=.016,out=.010,seg=9,seed=70+sg); ax=nrm(nG*.8+np.array([sg*.25,.15,-.12])); c=G+ax*.030; o+=g+cuts.coil_of(H,c,ax,.040,34,3+sg,.021,.0045); box.append((c,ax))
+        return o
+    a,o=half_up(H,.085,H.on(np.array([[0,.95,-.2]]))[0],.052,up,61,volume=.95,uneven=.05,k=26,pull=(.06,.30),shoulders=False,cutlow=False,sweep=.55,layers=(('low',.0195,.0035,.0200,(0,0,1),9,.62),('mid',.0145,.0090,.0150,(0,1,1),14,.86),('top',.0135,.0130,.0135,(1,1,2),15,1.),('last',.0160,.0150,.0110,(2,2,3),15,1.)),wave=W_(.0040,.12,(-.06,.05))); a+=old('fringe_at',H,(0,0),1.16,13)+edge_hairs(H)
+    for sg in(1,-1):
+        a+=side_curl(H,sg,H.on(np.array([[sg*.92,.10,-.42]]))[0],.42,.064,.100,.0235,.088,.0185,80+sg)+side_curl(H,sg,H.on(np.array([[sg*.98,.12,.05]]))[0],.27,.072,.062,.0095,.052,.0090,90+sg,many=5,lift=.022)
+    j=[]; P=lambda d,h=.012:[round(float(v),4) for v in H.on(np.array([d],float))[0]+H.skull_n(np.array([d],float))[0]*h+H.d['h']]; D=lambda d:[round(float(v),3) for v in nrm(np.array(d,float))]
+    j.append(dict(kind='crest',at=P([0,1.,.30],.012),out=D([0,.30,1.]),up=[0,1,0],size=1.45)); j.append(dict(kind='star',at=P([.80,.52,.42],.020),out=D([.85,.25,.55]),size=1.15,drop=.050))
+    for (c,ax),sg in zip(box,(1,-1)):
+        c=c+H.d['h']; q=lambda v:[round(float(t),4) for t in v]; side=np.array([sg*.043,-.004,.006]); j.append(dict(kind='swag',at=q(c+[sg*.012,.020,.034]),to=q(c+[sg*.041,-.012,-.014]),out=D([sg*.7,0,.7]),sag=.016,drop=.026)); j.append(dict(kind='bow',at=P([sg*.95,.22,-.36],.016),out=D([sg*1.,.1,.15]),size=1.55,drop=.020))
+    j.append(dict(kind='star',at=P([0,.42,-1.],.007),out=D([0,.42,-1.]),size=.72,drop=.040))
+    return a,{**o,'jewels':j}
+def at_head(H,d,h=.012): v=np.array([d],float); return [round(float(x),4) for x in H.on(v)[0]+H.skull_n(v)[0]*h+H.d['h']]
+def way(d): return [round(float(x),3) for x in nrm(np.array(d,float))]
+def messy(H,n,seed,long=(.05,.13),over=(-1,1),h=.010,w=.0085):
+    """loose ends that stand off all over"""
+    rng=np.random.default_rng(seed); R=H.roots(.012,seed,lo=.002); R=R[ear_r(H,R,.004)[0]>1]; R=R[rng.permutation(len(R))[:n]]; n=len(R); N=H.skull_n(R-C0); t=nrm(flat(rng.normal(0,1,(n,3))+np.stack([np.sign(R[:,0])*.8,-.6+0*R[:,0],-.2+0*R[:,0]],1),N)); hh=h*rng.uniform(.8,1.7,n); P=grow(H,R,nrm(t+N*.75),rng.uniform(*long,n),lambda s,X:hh*st(0,.05,s)+.003,lambda X,s,d:t*.5+np.array([0,-.55,0]),M=50,turn=.04,cling=.2,hug=.0); P=wavy(H,P,rng.uniform(.002,.006,n),rng.uniform(.06,.11,n),rng.uniform(0,6.28,n),start=.01,full=.06,lift=.8); return ribbon(H,P,w*rng.uniform(.6,1.2,n),rng.choice((2,3,3,4),n),14,seed+3,tip=.35,twist=.35,even=2.)
+def her_wildtail(H):
+    """a high ponytail, tied in a hurry: long ragged locks, and as much hair beside it as in it"""
+    import cuts; G=H.on(np.array([[-.10,.84,-.52]]))[0]
+    def mk(H): g,nG=cuts.gathered(H,G,bump=.010,layers=((.0175,.0046,.031,(0,7),1.),(.0165,.0100,.027,(0,1,3),.070))); ax=nG+np.array([-.18,.45,-.20]); return [cuts.crown(H,flow=cuts.back_edge(G))]+g+[cuts.tail(H,G,nG,.50,30,axis=ax,r0=.011,r1=.042,wave=(.012,.17),turn=.045,ends=.55,w=.027,seg=24),cuts.tail(H,G,nG,.36,14,seed=8,axis=ax,r0=.012,r1=.060,wave=(.020,.13),turn=.040,ends=.50,w=.018,seg=20,strips=(1,3)),cuts.tie(H,G+nrm(ax)*.013,nrm(ax),.0135)],{}
+    a,o=in_layers_of(mk)(H); return a+old('fringe_at',H,(.004,0),.86,17)+edge_hairs(H)+[messy(H,110,61),strands_at(H,[(44,.24,0),(-46,.22,0),(62,.17,0),(-64,.19,0)],6,h=.010,wave=.009,each=7)],{**o,'fine':1}
+def her_flipped(H):
+    """layers down to the jaw and the shoulder, every one of them flicked outwards at its end"""
+    a,o=let_down_fine(H,(-.006,0),.100,vend=.92,seed=71,volume=1.30,rise=.042,uneven=.060,k=36,pull=(.10,.46),span=(-.08,.05),shoulders=False,tuck=(-.020,-.062,-2.3),cutlow=False,sweep=.36,fly=50,wave=W_(.0055,.12,(-.10,.0),own=.7),extra=old('fringe_at',H,(-.006,0),.92,15)); return flicked(a,.050),{**o,'trim':lambda V:~((np.abs(V[:,0])<.022)&(V[:,2]<-.035)&(V[:,1]<-.062))}
+def flicked(ms,by,y0=-.012):
+    """turns the ends of hair outwards and up"""
+    for m in ms:
+        V=m['V']; t=np.clip((y0-V[:,1])/.070,0,1.3)**2; q=nrm(V*[1,0,1]+[0,0,.03]); m['V']=V+q*(by*.62*t)[:,None]+np.array([0,1.,0])*(by*.30*t)[:,None]
+    return ms
+def her_rolled(H):
+    """very long and loosely waved, the hair over the brow and the temples rolled back smooth and held behind the crown"""
+    import cuts; G=H.on(np.array([[0,.44,-.90]]))[0]
+    def up(H,hi): g,nG=cuts.gathered(H,G,where=hi,layers=((.0165,.0060,.031,(7,0),1.),(.0150,.0140,.028,(0,0,3),.075)),bump=.017,out=.012,seg=10); return g+[cuts.tail(H,G+nG*.004,nG,.44,24,axis=nrm(nG*.4+np.array([0,-1.,0])),r0=.010,r1=.036,wave=(.010,.20),turn=.010,ends=.45,h=.026,seg=26,w=.025,field=lambda X,s,d:np.array([0,-1.,.45])+0*X),cuts.tie(H,G+nG*.012,nG,.0125,w=.010)]
+    a,o=half_up(H,.480,G,.056,up,73,volume=1.05,uneven=.12,k=30,pull=(.08,.40),wave=W_(.0085,.21,(-.02,.12),grow_=1.6)); return a+edge_hairs(H)+[strands_at(H,[(52,.15,0),(-54,.16,0)],7)],o
+def her_vines(H):
+    """loose waves half held up in a soft knot, a thin plait at each temple, and leaves, blossoms and drops of gold in it"""
+    import cuts; G=H.on(np.array([[0,.66,-.74]]))[0]; pl=part_line(H,0,0)
+    def up(H,hi): g,nG=cuts.gathered(H,G,where=hi,layers=((.0165,.0050,.031,(7,0),1.),(.0155,.0100,.027,(0,3),.060)),bump=.009,out=.010,seg=9); ax=nrm(nG); return g+cuts.coil_of(H,G+ax*.022,ax,.036,30,5,.020,.0080)
+    a,o=half_up(H,.340,G,.062,up,75,volume=1.20,layers=THIN_,uneven=.13,k=34,pull=(.08,.42),wave=W_(.0125,.135,(-.10,.04))); a+=old('fringe_at',H,(0,0),.95,14)+edge_hairs(H)+[messy(H,60,77,long=(.04,.09))]
+    j=[]
+    for sg in(1,-1):
+        R=H.on(np.array([[sg*.90,.30,.30]]))[0]; fld=lambda X,s,d,sg=sg:np.stack([1.0*np.clip((sg*.088-X[:,0])/.04,-1,1),-1.+0*X[:,0],1.3*st(.02,-.05,X[:,1])*np.clip((.070-X[:,2])/.05,-1,1)],1); C=grow(H,R[None],nrm(np.array([[sg*.6,-.7,.2]])),np.array([.36]),lambda s,X:.016+.022*st(-.03,-.11,X[:,1]),fld,M=120,turn=.030,cling=.0,hug=.0,smooth=5.)[0]; b,X,T,big=cuts.plaited(H,C,.0095,.030,seed=sg,seg_per=6); a+=b+in_layers_of(lambda H:(cuts.end_of(H,X,T,9,.050,.0055),{}))(H)[0]
+        for d,k,f in(([sg*.80,.62,.30],1.15,1),([sg*.95,.34,.05],1.,0),([sg*.86,.60,-.28],1.,0),([sg*.99,.10,-.22],.9,0)): j.append(dict(kind='leaves',at=at_head(H,d,.017),out=way([d[0],.30,d[2]]),up=way([sg*.3,1,0]),size=k)); j+= [dict(kind='blossom',at=at_head(H,d,.022),out=way([d[0],.35,d[2]+.35]),size=1.)] if f else []
+        j.append(dict(kind='ring',at=at_head(H,[sg*.97,.36,-.10],.022),out=way([sg,.05,.1]),size=1.,drop=.030))
+    for x in(-.42,0,.42): j.append(dict(kind='leaves',at=at_head(H,[x,.42,-.92],.016),out=way([x,.2,-1]),size=.95)); j.append(dict(kind='pendant',at=at_head(H,[x,.30,-.96],.017),out=way([x,0,-1]),drop=.034-.010*abs(x)))
+    return a,{**o,'jewels':j}
+THIN_=(('low',.0215,.0035,.0205,(0,0,1),14,.62),('mid',.0160,.0090,.0155,(0,1,1),25,.86),('top',.0136,.0150,.0130,(1,1,2),29,1.),('last',.0165,.0175,.0110,(2,2,3),29,1.))   # (fewer layers, for styles that carry plaits or ornaments besides)
+def mullet(H):
+    """short and shaggy over the brow and the sides, long at the back"""
+    import cuts; w=H.who; p=.0
+    def f(X): t,fr,sd=cuts.zones(X); r=np.tanh((X[:,0]-p)/.02); b=st(-.02,-.10,X[:,2]); T=np.stack([r*.75,-.30-.6*b,.70*fr-.75*(1-fr)],1); lo=st(.105,.045,X[:,1]); S=np.stack([np.sign(X[:,0])*.06,-1.+0*t,-.30-.30*b],1); return T*(1-lo)[:,None]+S*lo[:,None]
+    Ln=lambda X:.050+.030*st(.05,.11,X[:,1])-.014*st(.02,-.02,X[:,1]); ht=lambda X:.0070+.0110*cuts.zones(X)[0]*(.55+.65*cuts.zones(X)[1]); by=cuts.brow_line(H,.026,.006,.042); hem=lambda P,r:np.where((P[...,2]<.02)|(np.abs(P[...,0])>.045),P[...,1]>np.where(P[...,2]<-.018,-.022,.004)-.007*r,by(P,r))
+    DENSE[0]=1.12; ms=shorn(H,f,Ln,ht,seed=101,lift=.60,noise=.26,size=.030,pull=.55,gravity=.2,hem=hem,ear=.0,over=True)
+    back=lambda R,name:(H.az(R)>112)&(R[:,1]<.092); every=dict(low=1.,mid=1.,top=1.,last=1.); b,pl,at=let_fall(H,(0,0),.150 if w=='her' else .125,seed=103,volume=.85,uneven=.07,k=20,pull=(.10,.46),frame=0,fly=0,reach=every,layers=tuple((n,g,h,w_,c,16,cr) for n,g,h,w_,c,_,cr in LET),keep=back,shoulders=False,cutlow=False,sweep=.4,wave=W_(.0065,.115,(-.08,.02),own=.8)); return [cuts.scalp(H,f)]+b+ms+[messy(H,50,105,long=(.03,.06))],dict(fine=1)
+def rope(H,P,r,seed=0,tip=.55,ring=6,step=.012,knob=.34):
+    """locs: round ropes of hair, a little knobbly, no two alike, with the hairs running round them at a slant"""
+    rng=np.random.default_rng(seed); s=arc(P); L=s[:,-1]; r=np.asarray(r)*np.ones(len(P)); out={k:[] for k in('V','N','T','uv','F','loose','al','rand','crest')}; b=0; th=np.linspace(0,2*np.pi,ring)
+    for i in range(len(P)):
+        m=max(4,int(L[i]/step)+1); g=np.linspace(0,L[i],m); g[-2]=L[i]-r[i]*.55; g[1]=min(g[1],r[i]*.9); X=np.stack([np.interp(g,s[i],P[i,:,c]) for c in range(3)],1); t=nrm(np.gradient(X,axis=0)); n=nrm(flat(level(H,X[None])[0],t)); n=nrm(flat(gaussian_filter1d(n,1.5,axis=0,mode='nearest'),t)); B=np.cross(t,n); R=r[i]*(.82+.18*st(0,.02,g))*(1-(1-tip)*st(.70,1.,g/L[i]))*(1+gaussian_filter1d(rng.normal(0,knob,m),.8)); R[0]*=.30; R[-1]*=.30; R[-2]*=.86; O=np.cos(th)[None,:,None]*B[:,None]+np.sin(th)[None,:,None]*n[:,None]
+        out['V'].append((X[:,None]+O*R[:,None,None]).reshape(-1,3)); out['N'].append(O.reshape(-1,3)); side=np.cross(np.repeat(t[:,None],ring,1),O); out['T'].append(nrm(np.repeat(t[:,None],ring,1)+side*.75).reshape(-1,3)); u=np.abs(((th/np.pi)%2)-1); v=np.abs(((g/.30+rng.random())%2)-1)*.55+.05; out['uv'].append(np.stack([np.broadcast_to((5.06+.88*u)/8,(m,ring)),np.broadcast_to(v[:,None],(m,ring))],2).reshape(-1,2)); I=np.arange(m*ring).reshape(m,ring)+b; A,B_,C,D=I[:-1,:-1].ravel(),I[1:,:-1].ravel(),I[:-1,1:].ravel(),I[1:,1:].ravel(); out['F'].append(np.r_[np.stack([A,C,B_],1),np.stack([B_,C,D],1)]); b+=m*ring; out['loose'].append(np.repeat(st(0,1,g/L[i]),ring)); out['al'].append(np.repeat(g+.05,ring)); out['rand'].append(np.full(m*ring,rng.random())); out['crest'].append(np.broadcast_to((.42+.58*np.clip(np.sin(th)*.8+.45,0,1))[None],(m,ring)).ravel())
+    return {k:np.concatenate(v) for k,v in out.items()}
+def locs(H,L):
+    """locs, each from a square of its own (cuts.py: _BOX); L: how far below the ear they hang"""
+    import cuts; keep_=(cuts.plaits,cuts.cut,cuts.tresses); n_=[0]
+    def cut_(P,ok): n_[0]+=1; s=arc(P); y=P[...,1]; k0=np.where((y<0).any(1),(y<0).argmax(1),y.shape[1]-1); s0=s[np.arange(len(P)),k0]; r=np.random.default_rng(6); return keep_[1](P,s<=(s0+L-(.05*L/.3+.012)*r.random(len(P)))[:,None])
+    cuts.plaits=lambda H,P,r,seed=0,**k:rope(H,P,np.random.default_rng(4).uniform(*((.0052,.0078) if L>.15 else (.0074,.0100)),len(P)),seed,step=.013 if L>.15 else .010); cuts.cut=cut_; cuts.tresses=lambda *a,**k:None
+    try: ms=[m for m in cuts._BOX(H) if m is not None]
+    finally: cuts.plaits,cuts.cut,cuts.tresses=keep_
+    ms[0]['crest']=ms[0]['crest']*.8; b=cuts.crown(H,flow=lambda X:np.broadcast_to(np.array([0,-1.,-.1]),X.shape)); b['crest']=np.full(len(b['V']),.42); return [b]+ms,dict(fine=1)
+def cornbun(H):
+    """plaits close along the head from the brow and the temples to the back, and there wound into a knot"""
+    import cuts; G=H.on(np.array([[0,.30,-.96]]))[0]; nG=H.skull_n((G-C0)[None])[0]; her=H.who=='her'; e=np.r_[np.linspace(-172,172,34 if her else 32)]; e=e[np.abs(np.abs(e)-86)>9]; E=H.edge(e); E[:,1]+=.003; E=H.on(E-C0); Ps=[]
+    for i,a in enumerate(E):   # (over the head from the edge to the knot, the shortest way, bent a little upwards at the sides)
+        d0,d1=nrm(a-C0),nrm(G-C0); t=np.linspace(0,1,80)[:,None]; mid=nrm(d0+d1+np.array([d0[0]*.35,.55*st(.0,.6,abs(d0[0]))+.25,0])); q=nrm((1-t)**2*d0+2*t*(1-t)*mid+t*t*d1); X=H.on(q); X=X+H.skull_n(X-C0)*(.0036+.010*st(.86,1.,t[:,0]))[:,None]; g=np.linalg.norm(X-G,axis=1); k=max(8,int((g>.018).sum())); X=X[:k]; Ps.append(np.stack([np.interp(np.linspace(0,k-1,80),np.arange(k),X[:,c]) for c in range(3)],1))
+    P=np.stack(Ps); w=lambda Q:H.skull_n(Q.reshape(-1,3)-C0).reshape(Q.shape); base=cuts.crown(H,flow=cuts.back_edge(G)); base['crest']=np.full(len(base['V']),.30); ms=[base,plaits(H,P,np.full(len(P),.0066 if her else .0070),seed=5,step=.010)]
+    ax=nG; c=G+ax*.022; rng=np.random.default_rng(6); u=nrm(np.cross(ax,[1.,0,0.1])); v=np.cross(ax,u); Q=[]
+    for q in range(5): a=np.linspace(0,2*np.pi*(1.02-.12*q),90)+q*1.9; r=(.036-.0072*q)*(1.+.02*np.sin(a*3)); h=.000+.0060*q; Q.append(c+np.outer(np.cos(a)*r,u)+np.outer(np.sin(a)*r,v)+np.outer(h+0*a,ax)-ax*.010)
+    ms.append(plaits(H,np.stack(Q),np.full(5,.0085),seed=8,step=.009)); core=cuts.coil_of(H,c-ax*.004,ax,.030,8,2,.020,.0)[0]; core['crest']=np.full(len(core['V']),.35); ms.append(core); return ms+edge_hairs(H,gap=.0062),dict(fine=1)
+def her_halfshaved(H):
+    """clipped short on her right from the parting down, all the rest let fall to her left and behind"""
+    p=(-.036,-.030); ms,pl,at=let_fall(H,p,.330,seed=111,volume=1.30,rise=.044,uneven=.10,k=30,pull=(.08,.40),frame=0,only=1,z1=-.082,wave=W_(.0095,.165,(-.06,.07))); f=flow_of(at); base=cap(H,(pl[0],pl[-1]),K=54,rows=14,thick=.0012,flow=lambda X:f(X).reshape(X.shape)); mid=lambda X:X[:,0]-np.interp(X[:,2],pl[::-1,2],pl[::-1,0]); ok=mid(base['V'])>-.002; base['F']=base['F'][ok[base['F']].all(1)]; base['crest']=np.full(len(base['V']),.55)
+    for m in ms:   # (a layer that has fallen over to the clipped side after all is left out, whole)
+        _,q=np.unique(m['rand'],return_inverse=True); far=(mid(m['V'])<-.010)&(m['V'][:,2]>-.030); out=np.bincount(q,far)>0; m['F']=m['F'][~out[q][m['F'][:,0]]]
+    return [base,close_cut(H,lambda X:mid(X)<.006)]+ms,dict(fine=1,trim=lambda V:V[:,1]>-9.)
+def him_manbun(H):
+    """the top drawn back into a knot high behind, the sides clipped"""
+    import cuts; G=H.on(np.array([[0,.62,-.78]]))[0]; top=lambda X:(X[:,1]>.074+.018*st(-.02,-.09,X[:,2]))
+    def mk(H): g,nG=cuts.gathered(H,G,where=top,bump=.0,ring=.012,out=.006,layers=((.0165,.0026,.030,(0,7),1.),(.0155,.0046,.026,(0,3),.070))); ax=nrm(nG+np.array([0,.1,0])); return g+cuts.coil_of(H,G+ax*.017,ax,.027,30,4,.018,.0040),{}
+    a,o=in_layers_of(mk)(H); return [close_cut(H,lambda X:~top(X))]+a+edge_hairs(H,cuts.back_edge(G),gap=.0056,wide=55.),{**o,'fine':1,'close':1}
+# ---- for other worlds than ours; every one of them for anybody
+def tide(H):
+    """long hair that hangs in the air as if there were water round it, with light in some of its hairs"""
+    L=.44 if H.who=='her' else .36; a,o=let_down_fine(H,(.004,0),L,seed=121,volume=1.55,rise=.050,uneven=.16,k=34,pull=(.10,.52),shoulders=False,sweep=.40,frame=3,layers=THIN_,wave=W_(.0150,.200,(-.08,.08),own=.8,grow_=1.8))
+    for m in a:
+        V=m['V']; t=st(.030,-.340,V[:,1]); q=nrm(V*[1,0,1]+[0,0,.02]); az=np.arctan2(V[:,0],V[:,2]+.02); w=np.sin(az*3.+V[:,1]*17.)+.5*np.sin(az*7.-V[:,1]*29.); f=st(-.03,.03,V[:,2]); q=nrm(q*np.stack([1.+0*t,0*t,1.-.75*f],1)+1e-6); m['V']=V+q*(.105*t*(1+.30*w))[:,None]+np.stack([0*t,.075*t**1.5*(1+.3*np.sin(az*4.+1.)),-.055*t*(1-f)],1)+np.cross(q,[0,1.,0])*(.022*t*w)[:,None]
+    return a,{**o,'glow':['#7deaff',2,2.2]}
+def ember(H):
+    """a rough mane thrown back from the brow, in thick points, dark at the root and burning at the ends"""
+    a,o=swept_fine(H,.115,seed=131,volume=1.95,rise=.030,k=54,uneven=.115,pull=(.35,.92),span=(-.10,.045),wide=.118,cutlow=False,layers=tuple((n,g*.92,h,w,c,max(12,int(sg*.62)),cr) for n,g,h,w,c,sg,cr in LET),wave=W_(.0060,.085,(-.14,-.02),own=1.2)); a.append(messy(H,150,133,long=(.05,.12),h=.020,w=.011)); return flicked(a,.040,-.004),{**o,'glow':['#ff5a14',1,1.6]}
+def tendrils(H):
+    """thick smooth tendrils in place of hair, laid back over the head, with bands of bronze round some of them"""
+    import cuts; rng=np.random.default_rng(141); her=H.who=='her'; R=H.roots(.0215,141,lo=.004); a=np.r_[np.arange(4,176,15.),-np.arange(4,176,15.)]; E=H.edge(a); E[:,1]+=.004; E=H.on(E-C0); E=E[np.abs(H.az(E)-86)>7]; R=np.r_[R[cKDTree(E).query(R)[0]>.019],E]; R=R[ear_r(H,R,.006)[0]>1]; n=len(R); _,_,_,at=fall_back(H,wide=.082); f,_,_=at(R); N=H.skull_n(R-C0); hh=.0075+.010*st(.02,.12,edge_dist(H,R))+rng.uniform(0,.005,n); L=(.27 if her else .23)+st(.02,.13,R[:,1])*.10+rng.uniform(-.03,.03,n)
+    P=grow(H,R,nrm(flat(f(R,0,None),N))+N*.55,L,lambda s,X:hh*(1-np.exp(-s/.014))+.0035+.012*st(-.03,-.12,X[:,1]),f,M=110,turn=.028,cling=.7,hug=.6); r=rng.uniform(.0072,.0102,n)*(1. if her else 1.08); m=rope(H,P,r,143,tip=.22,ring=8,step=.0125,knob=.07); m['T']=nrm(np.cross(m['N'],m['T'])*.15+m['T']); base=cuts.crown(H,flow=cuts.back_edge(H.on(np.array([[0,.2,-1.]]))[0])); base['crest']=np.full(len(base['V']),.34)
+    j=[]; s=arc(P); pick=np.argsort(-R[:,1])[:26:2]
+    for q in pick:
+        for g in (.050+rng.uniform(0,.03),)+((.112+rng.uniform(0,.02),) if rng.random()<.45 else ()): k=int(np.searchsorted(s[q],g)); t=nrm(P[q,k+1]-P[q,k-1]); j.append(dict(kind='band',at=[round(float(v),4) for v in P[q,k]+H.d['h']],out=way(t),size=round(float(r[q]*1.10/.01),3)))
+    return [base,m],dict(fine=1,jewels=j)
+def feather(H,A,D,N_,L,w,strip,seed,crest=1.,arch=.25,lift=0.):
+    """feathers: a quill that bends, and on both sides of it barbs that run outwards and towards the tip. A: where they grow, D: which way, N_: which way their face looks"""
+    rng=np.random.default_rng(seed); n=len(A); K=9; t=np.linspace(0,1,K); D=nrm(D); N_=nrm(flat(N_,D)); S=np.cross(D,N_); wid=np.interp(t,[0,.10,.30,.62,.86,1.],[.10,.45,.92,1.,.66,.06]); L=np.asarray(L)*np.ones(n); w=np.asarray(w)*np.ones(n); arch=np.asarray(arch)*np.ones(n)
+    Q=A[:,None]+D[:,None]*(L[:,None]*t[None])[...,None]-N_[:,None]*((arch*L)[:,None]*t[None]**2)[...,None]; T=nrm(np.gradient(Q,axis=1)); Nn=nrm(np.cross(np.broadcast_to(S[:,None],T.shape),T)*1.); Nn=Nn*np.sign((Nn*N_[:,None]).sum(-1,keepdims=True)); V=[];Nv=[];Tv=[];uv=[];F=[];b=0; st0=rng.choice(strip,n)
+    for sg in(1,-1):
+        for c,(x,vv) in enumerate(((0.,.10),(.55,.42),(1.,.80))):
+            X=Q+S[:,None]*(sg*x*w[:,None]*wid[None])[...,None]+T*(x*w[:,None]*.75*wid[None])[...,None]-Nn*(.10*x*x*w[:,None]*wid[None])[...,None]; V.append(X); Nv.append(nrm(Nn+S[:,None]*sg*.25*x)); Tv.append(nrm(S[:,None]*sg+T*.95)); u=(st0[:,None]+.04+.92*np.abs(((t[None]*1.7+rng.random(n)[:,None])%2)-1))/8; uv.append(np.stack([u,np.full((n,K),vv)],2))
+        I=np.arange(n*K).reshape(n,K)
+        for c in range(2):
+            o=b+c*n*K; p=o+n*K; a0,a1,b0,b1=I[:,:-1]+o,I[:,1:]+o,I[:,:-1]+p,I[:,1:]+p; F+=[np.stack([a0,b0,a1],2).reshape(-1,3),np.stack([a1,b0,b1],2).reshape(-1,3)]
+        b+=3*n*K
+    f=lambda l:np.concatenate([x.reshape(-1,x.shape[-1]) for x in l]); m=dict(V=f(V),N=f(Nv),T=f(Tv),uv=f(uv),F=np.concatenate(F)); k=len(m['V'])//n; r=np.repeat(rng.random(n),K); cr=np.repeat(np.asarray(crest)*np.ones(n),K); m.update(loose=np.zeros(len(m['V'])),rand=np.tile(r,6),al=np.full(len(m['V']),9.),crest=np.concatenate([cr*(.62 if c==0 else 1.) for _ in range(2) for c in range(3)])); return m
+def feathers(H):
+    """plumage laid back over the whole head, and a tall crest of long feathers from the brow down to the neck"""
+    import cuts; f=lambda X:np.stack([X[:,0]*2.2,-.05-.9*st(-.02,-.10,X[:,2])-.35*st(.09,.03,X[:,1]),-1.+.45*st(-.05,-.11,X[:,2])],1); base=cuts.scalp(H,f); base['crest']=np.full(len(base['V']),.45); ms=[base]; rng=np.random.default_rng(151)
+    for li,(gap,L,w,up) in enumerate(((.0125,.040,.0105,.16),(.0140,.046,.0120,.26))):
+        R=H.roots(gap,151+li,lo=.0012); a=np.arange(-176,177,6.)+li*3; E=H.edge(a); E[:,1]+=.0015; E=H.on(E-C0); R=np.r_[R[cKDTree(E).query(R)[0]>gap*.6],E]; R=R[ear_r(H,R,.004)[0]>1.05]; n=len(R); N=H.skull_n(R-C0); D=nrm(flat(f(R)+rng.normal(0,.14,(n,3)),N)); ed=edge_dist(H,R); k=.55+.45*st(.0,.03,ed); ms.append(feather(H,R+N*(.0012+.0016*li),D+N*(up*k)[:,None],N,L*k*rng.uniform(.8,1.15,n),w*(.6+.4*k)*rng.uniform(.85,1.15,n),(0,1),153+li,crest=.72+.28*li,arch=-.06))
+    top=H.edge(np.array([0.]))[0]; th=np.linspace(.02,1.,34); fr=np.arctan2(top[1]-C0[1],top[2]-C0[2]); bk=np.pi+.52
+    for li,(x,len_,lean) in enumerate(((0.,1.,.0),(.0085,.90,.16),(-.0085,.90,-.16),(.017,.72,.34),(-.017,.72,-.34))):
+        t=(th+rng.uniform(-.010,.010,34)).clip(0,1); an=fr+(bk-fr)*t; d=np.stack([np.full(34,x/.10),np.sin(an),np.cos(an)],1); R=H.on(d); N=H.skull_n(R-C0); back=nrm(flat(np.stack([0*an,-np.cos(an)*0-.15-1.*st(.4,1.,t),-1.+.6*t],1),N)); L=(.052+.105*np.sin(np.pi*np.clip(t*.92+.12,0,1))**1.3)*len_*rng.uniform(.88,1.10,34); D=N*(1.05-.55*t)[:,None]+back*(.75+.35*t)[:,None]+np.array([1.,0,0])*(lean+rng.normal(0,.05,34))[:,None]; ms.append(feather(H,R,D,np.stack([np.ones(34)*(1 if x>=0 else -1),0*t,0*t],1)+N*.25,L,(.011+.10*L)*.95,(0,1,1),160+li,arch=.12))
+    return ms+[babies(H,f,gap=.0058,length=(.010,.018),w=.0090,lo=-.0020,hi=.0040,seg=2,h=.0014,lift=.12,where=lambda X:H.az(X)<100,seed=159)],dict(fine=1,trim=lambda V:(V[:,2]>-.03)|(V[:,1]>-.045))
+def veil(H):
+    """hair to the waist, straight and so thin that one sees through it, with small stars in it"""
+    L=.66 if H.who=='her' else .54; a,o=let_down_fine(H,(0,0),L,seed=171,volume=.62,cutlow=False,uneven=.20,k=34,pull=(.03,.16),span=(.0,.5),fly=36,frame=3,vend=.92,layers=(('low',.0195,.0035,.0200,(0,0,1),12,.66),('mid',.0150,.0085,.0150,(1,2,2),26,.90),('top',.0130,.0130,.0130,(2,2,3),30,1.),('last',.0145,.0155,.0115,(3,3,4),30,1.)),wave=W_(.0035,.34,(.0,.3))); return a,{**o,'glow':['#eaf2ff',3,2.6]}
 def box(H):
     """box braids as they were (cuts.py), with thin hairs for the ends of them and no skin to be seen low on the back of the head"""
     import cuts; ms,o=in_layers_of(cuts.her_braids)(H); b=cuts.crown(H,flow=lambda X:np.broadcast_to(np.array([0,-1.,-.1]),X.shape)); ok=(b['V'][:,1]<.030)&(b['V'][:,2]<-.030); b['F']=b['F'][ok[b['F']].all(1)]; b['crest']=np.full(len(b['V']),.45); return [b]+ms,o
 def table():
     import cuts
     T={'her-'+k:globals()['her_'+k] for k in 'loose wavy straight flowing fringe curtain seraphina softwaves glossy medium lob bob blunt valeria sophie combedwaves halfup curls afro'.split()}; T.update({'him-'+k:globals()['him_'+k] for k in('shoulder','waves','longback','fade','curly','afro')})
+    for k in 'crystal vines wildtail flipped rolled'.split(): T['her-'+k]=globals()['her_'+k]
     for k in 'ponytail bun topknot braid sleek crownbraid sidebraids'.split():
         T['her-'+k]=(lambda k:lambda H:(lambda r:(r[0]+edge_hairs(H),r[1]))(in_layers_of(cuts.HERS[k])(H)))(k)
     T['her-pixie']=in_layers_of(cuts.her_pixie,trim=lambda V:(V[:,2]>-.03)|(V[:,1]>-.043))
     for k in 'short swept crop slicked tousled undercut buzz'.split(): T['him-'+k]=in_layers_of(cuts.HIS[k],4)
+    T['her-halfshaved']=her_halfshaved; T['him-manbun']=him_manbun
+    for w in('her','him'):
+        for k in 'tide ember tendrils feathers veil'.split(): T[w+'-'+k]=globals()[k]
+    T['him-crystal']=her_crystal; T['him-vines']=her_vines
+    for w in('her','him'): T[w+'-mullet']=mullet; T[w+'-locs']=lambda H:locs(H,.045); T[w+'-longlocs']=lambda H:locs(H,.300); T[w+'-cornbun']=cornbun
     T['her-braids']=box; T['him-tied']=in_layers_of(cuts.him_tied); return T
