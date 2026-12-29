@@ -93,6 +93,7 @@ const NEW_UPDATES = [
         "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
         "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
         "Fly round a world and the fleets you have there look just as they do on the map and in a battle.",
+        "Design a ship on the Kestrel's hull and it wears this new body, in your colours and with the guns and engines you pick.",
         "Size, speed and guns are as before.",
       ],
       button: "To the stars",
@@ -199,6 +200,16 @@ const NEW_UPDATES = [
         "Found a colony there, and you can walk out of its town to the pools.",
       ],
     }, {
+      title: "A sea of giant lilies",
+      items: [
+        "TRAPPIST-1 e, a real world forty light years away, is no longer a plain blue sea. Sea lilies as high as towers stand in its water and hold their bowls into the wind.",
+        "Land on its shore and walk over flat black rock, coloured by what the tide leaves on it, with clear pools between.",
+        "Glass lilies grow round the pools, and the low sun shines through their petals. They are the young of the giants. A violet reef grows down in the water.",
+        "Three of its sister worlds hang in the sky.",
+        "From space it has dark land, teal shallows and a golden rim of air.",
+        "The glass lily and the violet reef stand in the book of life.",
+      ],
+    }, {
       title: "A dragon over the red desert",
       items: [
         "Redscythes live on Alpha Centauri IV, the red desert by the blue sea: six legs, a red shell and two scythes as long as you are. They go in herds of four.",
@@ -235,6 +246,20 @@ const NEW_UPDATES = [
         "The windows of your cities on other worlds look into real rooms now: living rooms, kitchens, bedrooms and studies, with their furniture, plants and lamps.",
         "Behind the glass of the towers and of the government building are offices and meeting rooms.",
         "Walk past a window and the room turns with you. By day the light falls in from the street, and in the evening the lamps are on.",
+      ],
+    }, {
+      title: "A throne, a crown and a jump drive",
+      items: [
+        "The hall of your government has a throne now: carved lions, dark wood and gold, on black marble at the head of the stairs.",
+        "Before it, under glass on a red cushion, lies a crown with golden eagles. You see both through the doors.",
+        "In the engine room of the Anvil stands a jump drive: a great core in its rings, taller than you. Climb aboard and walk round it.",
+      ],
+    }, {
+      title: "Ground that people have walked on",
+      items: [
+        "The first camp, the mine and building sites stand on real ground: sand, gravel and small stones, trodden hard where people walk.",
+        "Look down and you find the prints of boots and the tracks of tyres, and gear that people have put down, such as a drum of cable.",
+        "There are new barriers and a new radio mast, sharp however close you come.",
       ],
     }, {
       title: "People walk like people",

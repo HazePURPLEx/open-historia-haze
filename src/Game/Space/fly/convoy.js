@@ -10,6 +10,7 @@ import { fleetShip, fleetShipsReady, NAVY } from "../ships/fleetShips.js";
 import { readShips, shipsFile } from "../ships/pictures.js";
 import { createFlames } from "./battle/fire.js";
 import { cruiserOf } from "./battle/designed.js";
+import { foundReady } from "./found.js";
 import { createHulls, FLASHES } from "./battle/models.js";
 import { workMade } from "./design.js";
 
@@ -25,7 +26,7 @@ export const rowOfKind = (kind) => { const [speed, boost, turn] = MOVES[kind]; r
 
 let work = null;
 /** Fetches what a fleet looks like; it never fails for a ship of the navy that couldn't be had, which is drawn as it was before there were any. */
-export const convoyReady = async () => { const [file] = await Promise.all([shipsFile(), fleetShipsReady(Object.values(NAVY))]); work ||= readShips(file); };
+export const convoyReady = async (design = null) => { const [file] = await Promise.all([shipsFile(), fleetShipsReady(Object.values(NAVY)), design ? foundReady(["design"]).catch(() => {}) : null]); work ||= readShips(file); };
 
 // The band round a ship of his, where he has designed none.
 export const BAND = Object.freeze([0.09, 0.2, 0.46]);
