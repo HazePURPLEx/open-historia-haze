@@ -3,6 +3,8 @@
 // and two great horns; the Great Hold of their one throne stands in the middle, on red rock. From five mouths in the rock molten iron runs down into the crucible under it. In metres: the axis of the ring along z, up; its middle at 0.
 // Its street, lifts, spokes and harbours are where the wheel's are (look.js HARBOURS, wheel.js SPOKES). The front of the station is +x.
 import { createGrown, eased, plus, unit } from "./grown.js";
+import { ironCart, ironHall, ironMouth, ironSeen } from "./ironHall.js";
+import { ironStreet, IRONWORK } from "./ironStreet.js";
 import { armAt, at, band, body, RIGHT, stood, TAU } from "./rings.js";
 import { createSlabs, slabsLit } from "./slabs.js";
 import { SPOKES } from "./wheel.js";
@@ -35,13 +37,17 @@ const CLOTH = "float a_ = cloudy(vec3(spot_.x * 1.2, spot_.y * .1, luck_ * 20.),
 const RAW = { rough: 0.8, metal: 0, plates: 0, seams: 0 }, own = (paint, more, how = {}) => ({ ...RAW, paint, ...how, more: `{ ${LIES} ${more} ${LIGHT} lamps_ = 0.; }` }), BLACK = [0.13, 0.118, 0.113], IRONED = [0.1, 0.092, 0.087];
 const PAINTS = {
   ...slabsLit({ light: LIGHT, skin: IRONED, shade: [0.066, 0.06, 0.057], edge: [0.2, 0.18, 0.165], glow: [2.8, 1.0, 0.22], cyan: 0, lit: 70, hue: [1.15, 0.56, 0.2], gold: [0.16, 0.145, 0.13], steel: [0.17, 0.155, 0.145], dark: [0.04, 0.036, 0.034] }),
-  stone: own(BLACK, STONE), rooms: own(BLACK, `${STONE} ${SLITS}`), iron: own(IRONED, IRON, { metal: 0.55 }), plate: own([0.05, 0.042, 0.038], PLATE, { metal: 0.45 }), horn: own([0.058, 0.044, 0.035], HORN), rock: own([0.3, 0.1, 0.05], ROCK), molten: own([0.1, 0.05, 0.02], MOLTEN), cloth: { ...own([0.2, 0.018, 0.013], CLOTH), both: true }, flame: { ...RAW, paint: [0.9, 0.4, 0.1], glows: [3.0, 0.95, 0.15], more: "" },
+  stone: own(BLACK, STONE), rooms: own(BLACK, `${STONE} ${SLITS}`), panes: own(BLACK, `${STONE} ${SLITS}`), iron: own(IRONED, IRON, { metal: 0.55 }), plate: own([0.05, 0.042, 0.038], PLATE, { metal: 0.45 }), horn: own([0.058, 0.044, 0.035], HORN), rock: own([0.3, 0.1, 0.05], ROCK), molten: own([0.1, 0.05, 0.02], MOLTEN), cloth: { ...own([0.2, 0.018, 0.013], CLOTH), both: true }, flame: { ...RAW, paint: [0.9, 0.4, 0.1], glows: [2.7, 0.70, 0.09], more: "" },
 };
+// (In its harbour everything has some of the fire on it.)
+const GLOWS = "own += c * vec3(.75, .27, .08);";
 /** Its harbour (tones.js): black stone and iron, and firelight. */
 export const IRONS = {
   ink: { sign: "#ffd9b0", board: "#1b1412", rule: "#4a342a", words: "#f0dcc4", bright: "#ef7a2e", quiet: "#b5977f" }, day: [0.42, 0.26, 0.17], post: [2.8, 1.1, 0.28], table: [2.7, 1.0, 0.25],
   wall: "#4a413d", foot: "#2f2927", dark: "#1d1816", frame: "#5d534d", rib: "#2f2927", line: "#8c3a22", deck: "#4f4541", grate: "#38302c", end: "#4a413d", shaft: "#5d534d", pipes: ["#5d534d", "#7a3a24", "#38302c", "#5d534d"], pool: [2.3, 1.15, 0.45], fill: [0.36, 0.24, 0.18], fire: [1, 0.42, 0.1], tint: [1, 0.84, 0.72], lamps: [FIRE, EMBER],
-  paints: { mark: { paint: [0.3, 0.06, 0.03] }, rib: { paint: [0.06, 0.053, 0.05] }, deck: { paint: [0.17, 0.145, 0.135] }, inside: { paint: [0.14, 0.12, 0.11] }, shaft: { paint: [0.2, 0.17, 0.155] }, shade: { paint: [0.05, 0.045, 0.042] }, pipe: { paint: [0.17, 0.15, 0.14] }, strip: { paint: [0.9, 0.45, 0.18], glows: [2.5, 1.05, 0.26] } },
+  street: ironStreet, stuff: IRONWORK, pane: [0.30, 0.20, 0.15], soft: 0.8, hall: ironHall, cart: ironCart, seen: ironSeen, mouth: ironMouth,
+paints: { mark: { paint: [0.3, 0.06, 0.03] }, rib: { paint: [0.085, 0.072, 0.066], over: GLOWS }, deck: { paint: [0.19, 0.155, 0.14], over: GLOWS }, inside: { paint: [0.14, 0.12, 0.11] }, shaft: { paint: [0.2, 0.17, 0.155] }, shade: { paint: [0.05, 0.045, 0.042] }, pipe: { paint: [0.19, 0.155, 0.14], over: GLOWS }, strip: { paint: [0.9, 0.45, 0.18], glows: [2.2, 0.52, 0.06] },
+    bars: { ...RAW, paint: [0.12, 0.10, 0.092], more: `${GLOWS} { vec2 q_ = vec2(o.z / 2.5, o.y / 3.6), g_ = floor(q_), d_ = (q_ - g_ - .5) * vec2(2.5, 3.6); own += vec3(1.5, .46, .07) * step(abs(d_.x) + .5 * max(0., d_.y - .5), .24) * step(abs(d_.y), 1.) * step(.4, dice(vec3(g_, 3.))) * step(abs(n.z), .5); }` }, horned: { ...RAW, rough: 0.5, paint: [0.15, 0.115, 0.09], more: GLOWS } },
 };
 let made = null;
 /** For LOOKS of look.js: worked out once. */
@@ -127,9 +133,11 @@ const bed = (z, a) => { const h = z + 1.6 * sway(a, z, 1), n = Math.floor(h / 7.
 const reach = (a, z) => { let k = 0; while (k < BEDS.length - 2 && z < BEDS[k + 1][0]) k += 1; const [z0, r0] = BEDS[k], [z1, r1] = BEDS[k + 1], r = mixed(r0, r1, soft(0, 1, (z0 - z) / (z0 - z1)) * 0.35 + ((z0 - z) / (z0 - z1)) * 0.65), loose = Math.min(1, r / 24), split = Math.max(0, Math.sin(a * 5 + 1.4 + 0.6 * Math.sin(z * 0.06))) ** 9; return Math.max(0.05, r + loose * (3.6 * bed(z, a) - 1.8 + 2.6 * sway(a, z, 3) - 4.2 * split + 0.5 * Math.sin(a * 31 + z * 0.7) * Math.sin(z * 1.1 + a * 9))); };
 const mouthAt = (k) => ((k + 0.25) / HOUSES) * TAU;
 const rock = (b, g, lamps) => {
+  // (Hollowed out where the harbours lie: their shells close the holes.)
+  const inHarbour = ([[x, y, z]]) => Math.abs(x) > 27 && Math.hypot(y, z + 50) < 20.6, hollow = (q) => (g.fine ? q.some(inHarbour) : q.every(inHarbour));
   const [round_, tall] = g.fine ? [210, 150] : [48, 30], top = BEDS[0][0], low = BEDS.at(-1)[0], p = (a, z) => at(reach(a, z), a, z), facing = (a, z) => { const e = 0.012, h = 0.35, u = p(a + e, z).map((v, k) => v - p(a - e, z)[k]), v = p(a, Math.min(top, z + h)).map((q, k) => q - p(a, Math.max(low, z - h))[k]); return unit([u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]); };
   const rows = Array.from({ length: tall + 1 }, (_, n) => { const z = mixed(low, top, n / tall); return Array.from({ length: round_ }, (_u, k) => { const a = (k / round_) * TAU; return [p(a, z), facing(a, z)]; }); });
-  for (let n = 0; n < tall; n += 1) for (let k = 0; k < round_; k += 1) { const m = (k + 1) % round_, q = [rows[n][k], rows[n][m], rows[n + 1][m], rows[n + 1][k]]; b.quad("rock", q.map((v) => v[0]), { smooth: q.map((v) => v[1]), luck: 0.5 }); }
+  for (let n = 0; n < tall; n += 1) for (let k = 0; k < round_; k += 1) { const m = (k + 1) % round_, q = [rows[n][k], rows[n][m], rows[n + 1][m], rows[n + 1][k]]; if (hollow(q)) continue; b.quad("rock", q.map((v) => v[0]), { smooth: q.map((v) => v[1]), luck: 0.5 }); }
   band(b, "stone", [[1, top + 0.6], [47.5, top + 0.6]], { many: 48 });
   // Hoops of iron that hold it, with thorns; and from the lower one five mouths the iron runs out of.
   for (const [z, off] of [[-29, 0.4], [-79, 0.4]]) { const many = g.fine ? 60 : 24, most = Math.max(...Array.from({ length: 60 }, (_, k) => reach((k / 60) * TAU, z))) - 0.6 + off; for (const h of [-2, 2]) for (let k = 0; k < many; k += 1) { const a = (k / many) * TAU, c = ((k + 1) / many) * TAU, e = (a + c) / 2; b.slab("skin", [at(most, a, z + h - 1.4), at(most, c, z + h - 1.4), at(most, c, z + h + 1.4), at(most, a, z + h + 1.4)], [Math.cos(e), Math.sin(e), 0], { deep: 1.6, bevel: 0.2 }); } for (let k = 0; k < 20; k += 1) { const a = ((k + 0.5) / 20) * TAU, w = stood(a), it = site(at(most, a, z), [w.along, w.out, w.up]); thorn(g, it, 0, 0, 0, 4.2, 0.55, [0, 0.9]); if (g.fine) b.box("steel", at(most, a, z), [w.along, w.out, w.up], [1, 0.8, 3.7], { bevel: 0.25 }); } }
