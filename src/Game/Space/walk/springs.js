@@ -28,7 +28,7 @@ const CHALK = `{vec3 grown=c;float px=length(fwidth(g)),wall=smoothstep(.15,.40,
   // Far off a wall is a streak of shade between two steps, and a pool a blue eye.
   float share=clamp(.12+.86*many_,0.,1.),has=step(basin.y,share),fw=max(fwidth(rim),.05),eye=has*smoothstep(${(RIM * 0.8).toFixed(2)}-fw,${(RIM * 1.3).toFixed(2)}+fw,rim),melt=smoothstep(1.6,4.6,px);
   vec3 blue_=mix(vec3(.085,.36,.38),vec3(.16,.50,.50),basin.z);blue_=mix(blue_,vec3(.30,.62,.58),exp(-max(rim-.5,0.)/1.1));eye=mix(eye,share*.62,melt);c=mix(c,mix(blue_,vec3(.12,.42,.43),melt),painted*eye*(1.-wall));
-  c=mix(c,mix(vHue*(.72+.34*mid.r+.30*wide.r),vec3(.12,.42,.43),share*theirs*mix(.10,.62,smoothstep(.42,.60,wide.g*.5+mid.g*.3+vast.g*.2))),smoothstep(900.,4200.,off));
+  c=mix(c,mix(vHue*1.5*(.72+.34*mid.r+.30*wide.r),vec3(.12,.42,.43),share*theirs*mix(.10,.62,smoothstep(.42,.60,wide.g*.5+mid.g*.3+vast.g*.2))),smoothstep(900.,4200.,off));
   // Under water: less red the deeper it lies, and light that the ripples gather.
   float deep_=max(0.,-vDry);if(deep_>0.){c=mix(c,vec3(.74,.69,.60)*(.90+.2*(mid.r-.5)),.72*smoothstep(.0,.35,deep_));vec3 eat=exp(-vec3(1.9,.36,.27)*deep_*2.1);vec2 q=g*.17;float t1=texture2D(grain,q+vec2(seconds*.013,seconds*.009)).r,t2=texture2D(grain,q*1.31-vec2(seconds*.011,-seconds*.015)).g,net=pow(1.-min(1.,abs(t1+t2-1.)*4.2),3.)*exp(-deep_*.6)*smoothstep(70.,12.,off)*smoothstep(.04,.3,deep_);
     c=c*eat*(1.+.55*net)+vec3(.018,.20,.215)*(1.-exp(-deep_*1.1))*(1.-.6*smoothstep(3.,40.,deep_));}

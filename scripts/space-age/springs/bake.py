@@ -32,11 +32,11 @@ def part(rows):
     h, torn, fine = hill(p), f3(p * 24, 5) - .5, f3(p * 70, 4) - .5
     # Where the land lies low the springs have run together into seas; elsewhere they lie one by one, large and small.
     lake = 1 + (h - .425) / .055 + torn * .42; bent = p + .085 * push(p, (7, 3, 6), 5); low = ss(.62, .50, h)
-    at = np.minimum(lake, np.minimum(eyes(bent * 4.2, .42) + torn * .8 + (1 - low) * .1, np.minimum(eyes(bent * 10.5 + 3, .34) + torn * .95 + (1 - low) * .55, eyes(bent * 27 + 9, .30) + torn * .9 + .25 + (1 - low) * 1.4))); at = np.maximum(at, 0)
+    at = np.minimum(lake, np.minimum(eyes(bent * 4.2, .42) + torn * .8 + (1 - low) * .1, np.minimum(eyes(bent * 10.5 + 3, .34) + torn * .95 + (1 - low) * .55, np.minimum(eyes(bent * 27 + 9, .42) + torn * .9 + .2 + (1 - low) * .9, eyes(bent * 61 + 5, .5) + torn * .7 + .25 + (1 - ss(.50, .66, f3(p * 5 + 40, 4))) * 1.6)))); at = np.maximum(at, 0)
     # Chalk in steps, and films of amber and rust round each spring.
-    up = h * 34 + torn * 1.2; k = up - np.floor(up); edge = ss(0, .25, k) * ss(1, .65, k); land = lay(np.broadcast_to(np.float32([.60, .52, .41]), p.shape), [.86, .82, .74], ss(.36, .66, h + torn * .12 + fine * .10)); land = land * ((.80 + .24 * edge) * (.90 + .4 * (f3(p * 15, 4) - .3)))[..., None]
+    up = h * 34 + torn * 1.2; k = up - np.floor(up); edge = ss(0, .25, k) * ss(1, .65, k); land = lay(np.broadcast_to(np.float32([.60, .52, .41]), p.shape), [.86, .82, .74], ss(.36, .66, h + torn * .12 + fine * .10)); land = land * np.float32([1.05, 1, .90]) * (.66 * (.74 + .30 * edge) * (.86 + .55 * (f3(p * 15, 4) - .3)))[..., None]
     land = lay(land, [.60, .36, .15], ss(.50, .72, f3(p * 6 + 20, 5) + torn * .25) * .42)
-    e = at + torn + fine; ring = lay(np.broadcast_to(np.float32([.62, .60, .52]), p.shape), [.80, .66, .38], ss(.98, 1.06, at)); ring = lay(ring, [.62, .32, .085], ss(1.06, 1.24, at + (torn + fine) * .12)); ring = lay(ring, [.36, .135, .045], ss(1.22, 1.50, at + (torn + fine) * .25)); col = ring + (land - ring) * ss(0, 1, (at + fine * .7 + torn * .5 - 1.2) / (.55 + 1.1 * n3(p * 7)))[..., None]
+    e = at + torn + fine; ring = lay(np.broadcast_to(np.float32([.62, .60, .52]), p.shape), [.80, .66, .38], ss(.98, 1.06, at)); ring = lay(ring, [.62, .32, .085], ss(1.06, 1.24, at + (torn + fine) * .12)); ring = lay(ring, [.36, .135, .045], ss(1.22, 1.50, at + (torn + fine) * .25)); ring = ring * .8; col = ring + (land - ring) * ss(0, 1, (at + fine * .7 + torn * .5 - 1.2) / (.55 + 1.1 * n3(p * 7)))[..., None]
     # Heights: wide treads with steep falls between them, higher the further from the water.
     tread = np.floor(up) + .22 * k + .78 * ss(.55, .95, k); dry = SEA + 30 + 330 * (1 - np.exp(-np.maximum(0, at - 1) / .5)) + np.maximum(0, tread - 14) * 235 * ss(1, 1.7, at) + fine * 260 * ss(1, 1.5, at)
     wet = SEA - 25 - 2700 * (1 - np.minimum(1, at)) ** 1.5 * np.where(lake < 1, 1, .4); return col, np.where(at < 1, wet, np.maximum(dry, SEA + 25)), at
