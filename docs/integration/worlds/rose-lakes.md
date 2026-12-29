@@ -21,7 +21,7 @@ Branch `worlds/rose-lakes`. It stands on `worlds/sulphur-moon` (pull request 46)
 - **Notice:** `2027-01-rose-lakes`, an entry of its own.
 
 ## Next
-- What its card says and what the AI hears is still "One sea from pole to pole, with a few islands in it." New words are with the owner. After the yes: a `ROSE_SAID` beside `ROSE_LANDS`, and its row in `stars.js` (as `SPRINGS_SAID`).
+- Nothing is planned. What its card says and what the AI hears are `ROSE_SAID`, with the owner's yes.
 - The hills of old salt far from the brine are plain; no landing place lies there.
 
 ## Traps, more of them
