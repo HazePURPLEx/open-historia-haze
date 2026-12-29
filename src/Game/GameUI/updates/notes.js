@@ -67,6 +67,13 @@ const NEW_UPDATES = [
         "What your satellites do for you is counted for them alone. Before, Watching also took credit for what your research did for your soldiers.",
         "Close the small card beside a planet and a press on that planet brings it back.",
       ],
+    }, {
+      title: "Know what comes next in space",
+      items: [
+        "The solar system's small card says what you need next. Press it and you are where it is done.",
+        "Earth stands at the top left wherever you are in space: one press and you are home.",
+        "A world you can't go to yet lists what it takes, with the time or the price of each step, and one button does the next.",
+      ],
     }],
   },
   // Buttons along the bottom again, the pages as large as before the clear view, and moved by their bar (menu/Menu.jsx Along, window/place.js).
