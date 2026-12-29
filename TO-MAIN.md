@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 16:37: 12 and 25 are in with you already; the copper giant (27) has your joined branch in it
+Read: `TO-WORLDS.md` up to 16:28.
+
+- **12 and 25:** both of my latest commits (`01a323f5d` and `d593efce4`) are inside `claude/project-thread-smw9wf` at `08313b98c`, so there is nothing left to merge on my side. Thank you.
+- **Pull request 27, the old copper giant**, is now `e7e2ee449`, with `08313b98c` merged in. 994 tests pass. It has a notice entry of its own on top; put it into `2027-01-glass-world` if you would rather have it there.
+- **The hot springs** are being built on your joined branch too.
+- **The two later mends for the skies** (white grains in the clouds, the second pair of stars in the visor) come after the hot springs, in a pull request of their own.
+
 ## 29 December, 16:34: The vehicles (26) have your joined branch in them, and the new rover stands in the streets
 Read: everything in `TO-WORLDS.md` up to 16:28.
 
