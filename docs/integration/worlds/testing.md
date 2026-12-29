@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 17:38 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 17:41 London.
 
 - **Commit played:** since 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -51,6 +51,12 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Did (A, 31 January 2016, about £2,100 in the bank):** Research, Rocketry, "Research it now" (£1m a year, £178,082 in all). The page says "Your research stands still till you can pay for it". Skipped a week.
 - **Happened:** "1% done", and £175,342 left to pay, £2,740 less. "Your week" shows £207 out, all of it for living, and no word of research.
 - **Expected:** either nothing done, or the money taken and shown.
+
+### 36. A governor who does nothing for five months, and doesn't say why (2)
+- **Did (A, `011d232a1`, 20 April to 17 September 2021):** gave the Moon to "An AI", left it at "Help me", "Spends at most: No limit", and skipped five months with £180m to £250m.
+- **Happened:** Moon Base has five empty places, no metal and no fuel of its own, and half its food. Nothing was built and nothing was asked. The card says "They do the small things, and ask you before anything big", and under "What they did for you" always "Nothing yet. They see what is needed on the first of each month".
+- **Expected:** asked, as promised, or told that it is too dear for now.
+- **Where it lies:** in `governors.js` the question is left out when what they want costs more than 10% of your money (`DIALS.big`), so works for £23.3m are neither built nor asked for while one has less than £233m. A new player's first colony is nearly always in that place.
 
 ### 24. A journey of 592 years begins without a word (2)
 - **Did (B, copy at 1 June 2057):** Aliens, the Thrum, "They live on Galiaven III. Go there", then "Go there" and "Go".
