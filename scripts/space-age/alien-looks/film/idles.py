@@ -36,8 +36,17 @@ HOW = {   # look: how far the head turns; bent: how bent the knees stay; fore: h
     "mix-gloomfin": dict(look=16, fore=0.55, bent=0.93, apart=0.05, knees=0.4, lean=0.7, nod=1.0, says=[(1.0, 2.0, "L", 0.45, 0.30, 30), (5.4, 1.4, "L", 0.60, 0.15, 20)]),
     "emissary": dict(look=14, fore=0.28, lean=0.4, bow=3, nod=0.9, says=[(0.9, 2.8, "R", 0.60, 0.40, 60), (5.2, 2.0, "L", 0.50, 0.30, 50)]),   # (speaks with open hands, webbed fingers spread)
     "grey": dict(look=8, fore=0.34, lean=0.3, bow=4, nod=0.4, says=[(2.0, 4.0, "R", 0.70, 0.10, 20)])}   # (a hand that rises slowly and stays)
+def settled(b, who, act, long_):   # (hair and cloth on top of a move that goes round)
+    if who not in HANGS: return act, long_
+    chain = Hang(b, act, HANGS[who], long_ * 2 + 0.6)
+    def hung_(t):   # (hair and cloth settle for a whole round first; over the last half second they go back to where they began)
+        t = t % long_; p, at, face = act(t); A = chain(t + long_); k = min(1, max(0, (t - long_ + 0.7) / 0.7)); k = k * k * (3 - 2 * k)
+        if k > 0: B = chain(t); A = {q: tuple(np.array(v) * (1 - k) + np.array(B[q]) * k) for q, v in A.items()}
+        p["way"].update(A); return p, at, face
+    return hung_, long_
 def idle(b, who, kind):
     if who == "ouranth": return ouranth_rest(b, kind)
+    if who == "kes-serpent": act, long_ = serpent_rest(b, kind); return settled(b, who, act, long_)
     how = {"look": 14, "nod": 1.0, "says": [], "fore": 0.25, "lean": 1.0, "bow": 0, "bent": 0.985, "long_": 6.0, **HOW.get(who, {})}; make = WALKS[who]; g = {}
     inner = getattr(make, "of", make)(b); talk = kind == "talk"; long_ = 9.0 if talk else how["long_"]; base = inner.limbs(0.27, 0); mid, h = inner.mid, how["lean"]; feet, low = {}, []
     for q, sg in (("L", 1), ("R", -1)):   # (where each foot stands: beside each other, one a little in front)
@@ -72,10 +81,4 @@ def idle(b, who, kind):
                 e = 0.10 * math.sin(2 * w + late); way[f"arm{q}"] = (sg * 0.55, 0.05 - e * 0.5, -0.80); way[f"fore{q}"] = (sg * 0.10, -0.80 - e, -0.42 + e); way[f"limb{q}1"] = (sg * 0.36, 0.06 - e, -1); way[f"limb{q}2"] = (sg * 0.16, -0.30 - e, -1); p[f"hand{q}"] = (10 + 8 * math.sin(3 * w + late), 0, 0)
                 for k in range(1, 7): a = 0.6 * k; p[f"feel{q}{k}"] = (4.5 * math.sin(3 * w - a + sg), sg * 5.0 * math.sin(2 * w - a + 0.6 * sg), 4.0 * math.sin(5 * w - a))
         return p, (0, 0), 0
-    if who not in HANGS: return act, long_
-    chain = Hang(b, act, HANGS[who], long_ * 2 + 0.6)
-    def hung_(t):   # (hair and cloth settle for a whole round first; over the last half second they go back to where they began)
-        t = t % long_; p, at, face = act(t); A = chain(t + long_); k = min(1, max(0, (t - long_ + 0.7) / 0.7)); k = k * k * (3 - 2 * k)
-        if k > 0: B = chain(t); A = {q: tuple(np.array(v) * (1 - k) + np.array(B[q]) * k) for q, v in A.items()}
-        p["way"].update(A); return p, at, face
-    return hung_, long_
+    return settled(b, who, act, long_)
