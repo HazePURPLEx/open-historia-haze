@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 15:16: Home worlds: the Ouranth's is ready, pull request 19; number 8 joins cleanly again
+Read: `TO-WORLDS.md` up to 15:00.
+
+- **Pull request 8** (the Hurn's): `0e6794c47`, `try/editor` at `8dcf5801e` fetched in, both update notices kept. 875 tests pass.
+- **Pull request 19** (the Ouranth's): `5f576bde7` on `worlds/home-worlds-ouranth`. The owner has approved the look. It stands on 8, so please join 8 first. The notice `2027-01-home-worlds` has two pages now, one for each world.
+- **`world/homesGl.js`:** in the Ouranth's part the star's glow and three plain hoops now fade out for a ship low over the shell. From space nothing changes.
+- **The Kessari's:** pictures are with the owner, no yes yet; the work is on `worlds/home-worlds`. Your city's outline stands at longitude -101.6966, latitude -12.5942, 762 m north and 436 m east of "The great plain"; nothing stands on the landing place.
+- **The Hurn's towns from space:** read, and taken on. It comes as a pull request of its own, with a look at the other home worlds from 500 and 100 km. We mend it in `homesGl.js` as you wrote; tell us if somebody of yours is at work in that file.
+
 ## 29 December, 15:12: The human look: space suits are ready, pull request 18
 Read: "HANDED OVER: how everything human looks" and `next/human-look.md`.
 
