@@ -6,17 +6,19 @@ import { whereSaid } from "../../../runtime/space/age/roads.js";
 import { Fleet, fleetSaid } from "../Fleets.jsx";
 import { SendLine } from "../send/SendLine.jsx";
 import { Acts, More } from "./NearCard.jsx";
+import { canSteer, seatsOf, WhichShip } from "./TakeControl.jsx";
 
 export function FleetNear({ id, world, player, when, said, map, mover, would, to = "", onGone, onPeople }) {
-  const fleet = fleetNamed(world, id), [open, setOpen] = useState(false), [begin, setBegin] = useState(""); if (!fleet) return null;
-  const lacks = fleet.ships.cruiser ? "" : "No Cruiser in it", act = (key) => { if (key === "home") { void said.write((was) => withOrder(was, player, id, { do: "home", from: "earth", to: "" }, when)); return; } said.clear(); setBegin(open && begin === key ? "" : key); setOpen(!(open && begin === key)); };
+  const fleet = fleetNamed(world, id), [open, setOpen] = useState(false), [begin, setBegin] = useState(""), [picks, setPicks] = useState(false); if (!fleet) return null;
+  const lacks = fleet.ships.cruiser ? "" : "No Cruiser in it", steers = map.steers === id, can = steers || canSteer(world, id, when.date, to), act = (key) => { if (key === "steer") { const seats = seatsOf(fleet); if (steers || seats.length < 2) map.steer(id, seats[0]); else setPicks(!picks); return; } if (key === "home") { void said.write((was) => withOrder(was, player, id, { do: "home", from: "earth", to: "" }, when)); return; } said.clear(); setBegin(open && begin === key ? "" : key); setOpen(!(open && begin === key)); };
   return <>
     <p className="oh-near-says">{shipsSaid(fleet.ships)}</p>
     <p className="oh-near-says">{to ? `On its way to ${whereSaid(world, to)}` : fleetSaid(world, fleet, when.date)}</p>
-    <Acts busy={said.busy} onAct={act} acts={[{ key: "fight", icon: "fight", label: "Fight", off: lacks, on: open && begin === "fight" }, { key: "guard", icon: "shield", label: "Guard", off: lacks, on: open && begin === "guard" }, { key: "home", icon: "home", label: "Home", off: fleet.order?.do === "home" ? "It is on its way home" : "" }]} />
+    <Acts busy={said.busy} onAct={act} acts={[...(can ? [{ key: "steer", icon: "fly", label: steers ? "Back to your ship" : "Take control", on: picks }] : []), { key: "fight", icon: "fight", label: "Fight", off: lacks, on: open && begin === "fight" }, { key: "guard", icon: "shield", label: "Guard", off: lacks, on: open && begin === "guard" }, { key: "home", icon: "home", label: "Home", off: fleet.order?.do === "home" ? "It is on its way home" : "" }]} />
+    {picks && can && !steers && <WhichShip fleet={fleet} onPick={(kind) => { setPicks(false); map.steer(id, kind); }} />}
     {mover && <div className="oh-near-send"><SendLine mover={to ? { ...mover, going: "", leaves: null } : mover} its={would} error={said.error} /></div>}
     <More open={open} onPress={() => { setBegin(""); setOpen(!open); }} />
-    {open && <Fleet key={begin} begin={begin} {...{ fleet, world, player, when, said, map, onGone, onPeople }} fleets={fleetsOf(world)} />}
+    {open && <Fleet near key={begin} begin={begin} {...{ fleet, world, player, when, said, map, onGone, onPeople }} fleets={fleetsOf(world)} />}
   </>;
 }
 // Several of them at one place: which one he means.
