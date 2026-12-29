@@ -88,7 +88,7 @@ export const withVotesTold = (world, before, { from = "", to = "" } = {}) => {
 };
 // The recap of the period from `from` (the day the skip started on) to `to`, from the world before it and after it;
 // null where no day passed or nothing of his own life is there to tell.
-export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0, from = "", to = "" } = {}) => {
+export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0, research = 0, from = "", to = "" } = {}) => {
   if (!isGameDate(from) || !isGameDate(to)) return null;
   const days = diffGameDays(from, to);
   if (!(days > 0)) return null;
@@ -139,7 +139,7 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
   const ofOne = (identity, key) => Math.round(gained.filter((line) => line.of === identity.id).reduce((sum, line) => sum + (Number(line[key]) || 0), 0) * 100) / 100;
   const theirs = sheet.identities.map((identity) => ({ name: identity.name, amount: ofOne(identity, "theirs"), out: ofOne(identity, "gave") })).filter((row) => row.amount > 0 || row.out > 0);
   const lines = away ? moneyAway(away, Number(now.values[purse]), sheet.ledger, others) : moneyIn(gained, others), earlier = betweenSkips(before, away ? had.filter((line) => isGameDate(line.date) && compareGameDates(line.date, away.since) <= 0) : had, others);
-  // (`unpaid`: the bills he had nothing left to pay with.)
+  // (`unpaid`: the bills he had nothing left to pay with; `research`: what his space research took meanwhile, told beside them.)
   const short = Math.max(0, Math.round((Number(unpaid) || 0) * 100) / 100);
   const money = lines.length || short || earlier.length
     ? {
@@ -148,7 +148,7 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
       ...largestOf(lines),
       // (In none of the two sums: it is no part of these days.)
       ...(earlier.length ? { earlier: largestOf(earlier) } : {}),
-      ...(short ? { unpaid: short } : {}),
+      ...(short ? { unpaid: short, ...(Number(research) > 0 ? { research: Math.round(Number(research) * 100) / 100 } : {}) } : {}),
     }
     : null;
   const seen = sheet.ledger.filter((line) => line.date === to).length;

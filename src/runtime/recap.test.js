@@ -105,6 +105,9 @@ test("bills he had nothing left to pay with are told, even where nothing was pai
   const broke = buildRecap({ before: { person: person({}) }, after: { person: person({}) }, unpaid: 207.13, from: "2016-01-08", to: "2016-01-15" });
   assert.deepEqual([broke.money.in, broke.money.out, broke.money.unpaid, broke.money.lines.length], [0, 0, 207.13, 0]);
   assert.equal(normalizeSchedule({ recaps: [broke] }).recaps[0].money.unpaid, 207.13);
+  // (And what his space research took meanwhile: only beside a bill that stayed.)
+  const both = (unpaid) => buildRecap({ before: { person: person({}) }, after: { person: person({}) }, unpaid, research: 13699, from: "2016-01-08", to: "2016-01-15" })?.money;
+  assert.equal(normalizeSchedule({ recaps: [{ from: "2016-01-08", to: "2016-01-15", days: 7, money: both(729) }] }).recaps[0].money.research, 13699); assert.equal("research" in (both(0) || {}), false);
   assert.equal("unpaid" in buildRecap({ before, after: afterSkip(), from: "2016-01-01", to: "2016-01-08" }).money, false);
 });
 
