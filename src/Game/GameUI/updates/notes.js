@@ -62,8 +62,8 @@ const NEW_UPDATES = [
       title: "Press your ship, then press where it goes",
       items: [
         "Press your ship on the space map, then the planet or star it should go to. It sets off at once, and you see it fly there.",
-        "A line shows the way and the day it arrives before you press. Your ship has a gold ring, from close up to the whole galaxy.",
-        "Your fleets go the same way. What you have picked has a slim bar at the top, so no card lies over the map.",
+        "A line shows the way and the day it arrives before you press. Your ship has a gold ring, from close up to the whole galaxy, and Find me in the menu takes you to it on its way.",
+        "Your fleets go the same way. What you have picked has a slim bar at the top, so no card lies over the map, and Take it back is on it.",
         "Time starts by itself when a ship sets off, and stands still again when it is there. Your own ship's journeys of more than a month go by faster.",
         "Press somewhere else on the way, and your ship turns where it is. Turn back takes it to where it came from.",
         "A journey of ten years or more asks you once first, and tells you the day you would be there.",
