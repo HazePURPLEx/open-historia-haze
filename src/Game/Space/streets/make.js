@@ -1,7 +1,7 @@
 /*! Open Historia — makes one piece of a town: its houses, and the picture its streets are drawn by © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Beside the picture (open/worker.js). A piece is asked for by name: "town/i/j/far" for its plain houses and its colours from above, "town/i/j/near" for all of it.
 import { crossings, edges, filled, KINDS, offNet, roadsIn, softened, wideOf } from "./pieces.js";
-import { housesOf, lentBy, madeOf } from "./houses.js";
+import { housesOf, kinIn, lentBy, madeOf } from "./houses.js";
 import { quaysOf } from "./quays.js";
 import { bridgesOf } from "./bridges.js";
 import { treesOf } from "./plants.js";
@@ -38,7 +38,7 @@ export const aboveOf = (piece, wide) => {
 /** `lying`: lying.js createLying; `heights`: open/real.js createReal. Gives what scene.js takes in, and what it lends. */
 export const makeTown = async (name, { lying, heights }) => {
   const [, a, b, how] = name.split("/"), i = Number(a), j = Number(b), { radius } = heights, wide = wideOf(j, radius), p = [0, 0, 0], places = []; for (let y = -1; y <= 1; y += 1) for (let x = -1; x <= 1; x += 1) { offNet(i + 0.5 + x * 0.56, j + 0.5 + y * 0.56, p); places.push(...p); }
-  await heights.ready(places, 30); const piece = await lying.read(i, j), at = (x, z) => { offNet(i + x / wide, j + z / wide, p); return heights.at(p[0], p[1], p[2], 1.3); }, ground = (x, z) => at(x, z).high, full = how === "near", marks = marksIn(piece, i, j, wide);
+  await heights.ready(places, 30); const piece = await lying.read(i, j), at = (x, z) => { offNet(i + x / wide, j + z / wide, p); return heights.at(p[0], p[1], p[2], 1.3); }, ground = (x, z) => at(x, z).high, full = how === "near", marks = marksIn(piece, i, j, wide); kinIn(piece.houses);
   const by = 768, { edge } = roadsIn(piece.roads.filter(({ bridge }) => !bridge), by, wide, 3), kerb = (x, z) => edge[Math.min(by - 1, Math.max(0, Math.floor((z / wide) * by))) * by + Math.min(by - 1, Math.max(0, Math.floor((x / wide) * by)))], trees = treesOf(piece, wide, ground, kerb), { shape, plans, fronts } = housesOf(piece, { i, j, wide, radius, full, ground, marks, trees: full ? null : trees }), lent = lentBy(shape), out = { name, i, j, near: full, wide, radius, shape, lying: lying.kept(i, j) || null, empty: !piece.houses.length && !piece.roads.length };
   if (full) { out.floor = floorOf(piece, wide); out.plans = plans; out.trees = trees; out.fronts = fronts; out.standing = standingOf(piece, { i, j, wide, ground, kerb }); out.ways = waysOf(piece, wide, ground); lent.push(fronts.buffer, out.standing.buffer, out.ways.points.buffer, out.ways.starts.buffer, out.ways.kinds.buffer, out.floor.lines.buffer, out.floor.soft.buffer, plans.rings.buffer, plans.starts.buffer, plans.tops.buffer, plans.feet.buffer, trees.buffer); } else { out.above = aboveOf(piece, wide); lent.push(out.above.buffer); }
   const works = { i, j, wide, radius, at }; for (const [key, made] of [["quays", quaysOf(piece, works)], ["bridges", bridgesOf(piece, works)]]) if (made) { out[key] = made; lent.push(...lentBy(made)); } if (out.lying) out.lying = { town: out.lying.town.slice(), shore: out.lying.shore?.slice() || null, level: out.lying.level?.slice() || null };

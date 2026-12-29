@@ -21,26 +21,31 @@ const from = (list, r) => list[Math.floor(r * 0.9999 * list.length)], mixed = (a
 const ownColour = (said) => { const hex = NAMED[said.toLowerCase()] || (/^#[0-9a-f]{6}$/i.test(said) ? said : /^#[0-9a-f]{3}$/i.test(said) ? `#${[...said.slice(1)].map((v) => v + v).join("")}` : null); if (!hex) return null; const c = lin(hex); if (Math.min(...c) > 253) return null; const grey = c[0] * 0.35 + c[1] * 0.5 + c[2] * 0.15; return mixed(mixed(c, [grey, grey, grey], c[0] - c[2] > 110 ? 0.7 : 0.45), STONE[0], 0.3); };
 
 /** What a house is made of, by its size and by chance: { kind, colour, lead, slate, slim, luck, r: three numbers }. */
-export const madeOf = ({ high, low, colour, rings, as = null }) => {
+export const madeOf = ({ high, low, colour, rings, as = null, kin = null, stands = false }) => {
   const [mx, mz] = middleOf(rings[0]), area = Math.abs(areaOf(rings[0])), id = Math.round(mx * 3 + mz * 7), r1 = hash(id, 1, 5), r2 = hash(id, 2, 5), r3 = hash(id, 3, 5), tall = high - low, slim = tall < 2.6 || area < 14; let kind = MADE.wall, c;
   if (high > 48 && low < 5 && r1 > 0.22 && !colour) { kind = MADE.glass; c = from(GLASS, r2); } else if (area > 900 && r1 < 0.45 && high > 16) { c = r2 < 0.25 ? from(GREY, r1 * 2) : from(STONE, r1 / 0.45); if (r2 > 0.72) { kind = MADE.glass; c = from(GLASS, r3); } } else c = r1 < 0.5 ? from(BRICK, r2) : r1 < 0.86 ? from(STONE, r2) : from(PALE, r2);
-  if (colour) { const own = ownColour(colour); if (own) { c = own; if (kind === MADE.glass && high < 48) kind = MADE.wall; } } if (slim) kind = tall > 8 ? MADE.plain : MADE.paint; const modern = kind === MADE.wall && area > 420 && high > 14 && hash(id, 6, 5) < 0.42; if (as) { kind = low < 1 && tall < 7 ? MADE.stone : MADE.gothic; c = as; }
+  if (colour) { const own = ownColour(colour); if (own) { c = own; if (kind === MADE.glass && high < 48) kind = MADE.wall; } } if (stands) { c = STONE[0]; } if (slim || stands) kind = stands ? MADE.stone : tall > 8 ? MADE.plain : MADE.paint; if (kin) { const its = madeOf(kin); return { ...its, kind: slim ? (tall > 8 ? MADE.plain : MADE.paint) : its.slim ? MADE.wall : its.kind, slim, id, area, middle: [mx, mz], r: [r1, r2, r3] }; } const modern = kind === MADE.wall && area > 420 && high > 14 && hash(id, 6, 5) < 0.42; if (as) { kind = low < 1 && tall < 7 ? MADE.stone : MADE.gothic; c = as; }
   // (Pale stone in full sun would be white in the picture: the paler, the more it is held back.)
   const pale = (c[0] * 0.35 + c[1] * 0.5 + c[2] * 0.15) / 255; if (kind !== MADE.glass) c = shade(c, 0.98 - 0.42 * pale).map((v, n) => v * [1.03, 0.985, 0.88][n]);
   return { kind, colour: shade(c, 0.86 + 0.24 * r3), lead: shade(from(LEAD, hash(id, 4, 5)), 0.42 + 0.55 * r1), slate: shade(from(SLATE, r3), 0.8 + 0.4 * r1), slim, luck: (Math.floor(r3 * 2000) + (modern ? 2048 : 0)) / 4096, modern, r: [r1, r2, r3], id, area, middle: [mx, mz] };
 };
 
+const patched = (net, m, pos, position, wide, parts) => {
+  const all = parts * parts, sizes = new Uint32Array(all + 1), of = new Uint16Array(m / 3), cell = (v) => Math.min(parts - 1, Math.max(0, Math.floor((v / wide) * parts))); for (let t = 0; t < of.length; t += 1) { const [a, b, c] = [net[t * 3] * 3, net[t * 3 + 1] * 3, net[t * 3 + 2] * 3]; of[t] = cell((pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3) * parts + cell((pos[a] + pos[b] + pos[c]) / 3); sizes[of[t] + 1] += 3; }
+  for (let k = 0; k < all; k += 1) sizes[k + 1] += sizes[k]; const at = sizes.slice(), index = new Uint32Array(m), patches = []; for (let t = 0; t < of.length; t += 1) { const o = at[of[t]]; at[of[t]] += 3; for (let q = 0; q < 3; q += 1) index[o + q] = net[t * 3 + q]; }
+  for (let k = 0; k < all; k += 1) { const first = sizes[k], many = sizes[k + 1] - first; if (!many) continue; const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity]; for (let o = first; o < first + many; o += 1) for (let q = 0; q < 3; q += 1) { const v = position[index[o] * 3 + q]; if (v < low[q]) low[q] = v; if (v > high[q]) high[q] = v; } patches.push([first, many, low.map((v, q) => (v + high[q]) / 2), Math.hypot(...low.map((v, q) => high[q] - v)) / 2]); } return { index, patches };
+};
 /** Points and what joins them, as many as there come to be. */
 export const lot = () => {
   let room = 1 << 14, n = 0, m = 0, pos = new Float32Array(room * 3), nor = new Int8Array(room * 4), tint = new Uint8Array(room * 4), stuff = new Float32Array(room * 4), net = new Uint32Array(room * 2); const twice = (a) => { const b = new a.constructor(a.length * 2); b.set(a); return b; };
   return {
     point(x, y, z, nx, ny, nz, c, kind, luck, u, v) { if (n === room) { room *= 2; pos = twice(pos); nor = twice(nor); tint = twice(tint); stuff = twice(stuff); } const a = n * 3, b = n * 4; pos[a] = x; pos[a + 1] = y; pos[a + 2] = z; nor[b] = nx * 127; nor[b + 1] = ny * 127; nor[b + 2] = nz * 127; tint[b] = c[0]; tint[b + 1] = c[1]; tint[b + 2] = c[2]; stuff[b] = kind; stuff[b + 1] = luck; stuff[b + 2] = u; stuff[b + 3] = v; return n++; },
     three(a, b, c) { if (m + 3 > net.length) net = twice(net); net[m] = a; net[m + 1] = b; net[m + 2] = c; m += 3; }, get points() { return n; },
-    /** Set onto the globe: `i`, `j`: the piece, `wide`: its metres, `radius` of the globe. Its places are counted from `middle`. */
-    done(i, j, wide, radius) {
+    /** Set onto the globe: `i`, `j`: the piece, `wide`: its metres, `radius` of the globe. Its places are counted from `middle`. `parts`: into so many by so many patches, each [first, how many, its middle and reach], so that only those in the picture have to be drawn. */
+    done(i, j, wide, radius, parts = 0) {
       const p = [0, 0, 0], up = offNet(i + 0.5, j + 0.5), a = Math.atan2(up[0], up[2]), east = [Math.cos(a), 0, -Math.sin(a)], south = [up[1] * Math.sin(a), -Math.hypot(up[0], up[2]), up[1] * Math.cos(a)], middle = up.map((v) => v * radius), position = new Float32Array(n * 3), normal = new Int8Array(n * 4);
       for (let k = 0; k < n; k += 1) { offNet(i + pos[k * 3] / wide, j + pos[k * 3 + 2] / wide, p); const r = radius + pos[k * 3 + 1], x = nor[k * 4], y = nor[k * 4 + 1], z = nor[k * 4 + 2]; for (let q = 0; q < 3; q += 1) { position[k * 3 + q] = p[q] * r - middle[q]; normal[k * 4 + q] = east[q] * x + up[q] * y + south[q] * z; } }
-      return { middle, position, normal, tint: tint.slice(0, n * 4), stuff: stuff.slice(0, n * 4), index: net.slice(0, m) };
+      return { middle, position, normal, tint: tint.slice(0, n * 4), stuff: stuff.slice(0, n * 4), index: net.slice(0, m), ...(parts ? patched(net, m, pos, position, wide, parts) : null) };
     },
   };
 };
@@ -64,6 +69,12 @@ const walls = (b, ring, foot, y0, y1, its, { hole = false, full = false, down = 
     const { across, start, floors } = windowsOf(whole, tall), end = floors ? FIRST + floors * FLOOR : tall > 3.9 ? FIRST : 0, top = Math.min(tall, end), low = Math.max(y0, 0); if (across < 1 || top <= low) { put(0, long, y0 - down, y1, MADE.plain, u); u += long; return; }
     const s0 = Math.max(0, Math.min(long, start - begin)), s1 = Math.max(s0, Math.min(long, whole - start - begin)), base = Math.floor(hash(its.id, front, 31) * 40) * BAY + begin + s0 - start; put(0, s0, y0 - down, y1, MADE.plain, u); put(s1, long, y0 - down, y1, MADE.plain, u + s1); put(s0, s1, y0 - down, low, MADE.plain, u + s0); put(s0, s1, low, top, kind, base); put(s0, s1, top, y1, MADE.plain, u + s0); u += long;
   }, hole);
+};
+/** A map often draws one house as many parts. Those the map gives no colour are made of what the largest part round them is made of (`kin`); and what rises from a low step in the open is a monument: all of stone, without windows (`stands`). */
+export const kinIn = (houses) => {
+  const cells = new Map(), size = 40, wide = houses.map(({ rings }) => Math.abs(areaOf(rings[0]))); houses.forEach(({ rings: [ring], low }, n) => { if (low > 1 || wide[n] < 60) return; let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity]; for (let k = 0; k < ring.length; k += 2) { x0 = Math.min(x0, ring[k]); x1 = Math.max(x1, ring[k]); z0 = Math.min(z0, ring[k + 1]); z1 = Math.max(z1, ring[k + 1]); } for (let a = Math.floor(x0 / size); a <= x1 / size; a += 1) for (let b = Math.floor(z0 / size); b <= z1 / size; b += 1) { const key = `${a}/${b}`; cells.set(key, [...(cells.get(key) || []), n]); } });
+  houses.forEach((one, n) => { const [x, z] = middleOf(one.rings[0]); let best = -1; for (const m of cells.get(`${Math.floor(x / size)}/${Math.floor(z / size)}`) || []) if (m !== n && wide[m] > wide[n] * 1.3 && (best < 0 || wide[m] > wide[best]) && within(houses[m].rings[0], x, z)) best = m; if (best < 0) return; const base = houses[best]; if (base.high < 3 && one.high > base.high && wide[n] < wide[best] / 4) one.stands = base.stands = true; else if (!one.colour && !one.as && !base.as) one.kin = base; });
+  for (const one of houses) if (one.kin) { let { kin } = one, n = 0; while (kin.kin && n < 9) { kin = kin.kin; n += 1; } one.kin = kin.kin || kin.stands ? null : kin; } return houses;
 };
 /** Plain walls round a ring, from y0 to y1; `hole`: seen from within. */
 export const sidesUp = (b, ring, y0, y1, kind, colour, hole = false) => walls(b, ring, 0, y0, y1, { kind, colour, luck: 0.3 }, { hole });
@@ -115,5 +126,5 @@ export const housesOf = (piece, { i, j, wide, radius, full, ground, trees = null
   for (const mark of marks) { const foot = ground(mark.x, mark.z), round = mark.build(b, mark.x, foot, mark.z, full); if (full) holds(round, foot + mark.high, foot); }
   // (From far off a tree is a green shape with eight sides, and one stands for two.)
   if (trees) for (let n = 0; n < trees.length; n += 10) { const [x, z, y, r, id] = trees.subarray(n, n + 5), w = r * 1.2, c = shade(LEAF, 0.7 + 0.6 * hash(id, 3, 48)), at = [[x + w, z], [x, z + w], [x - w, z], [x, z - w]], high = y + r * 3.1, mid = y + r * 1.7, low = y + r * 0.5; for (let k = 0; k < 4; k += 1) { const [px, pz] = at[k], [qx, qz] = at[(k + 1) % 4]; for (const [tip, up] of [[high, 0.75], [low, -0.4]]) { const nx = (px + qx) / 2 - x, nz = (pz + qz) / 2 - z, l = Math.hypot(nx, nz) || 1, id_ = [[px, mid, pz], [qx, mid, qz], [x, tip, z]].map((o) => b.point(...o, (nx / l) * 0.6, up, (nz / l) * 0.6, c, MADE.leaf, 0, 0, 0)); if (up > 0) b.three(id_[0], id_[2], id_[1]); else b.three(id_[0], id_[1], id_[2]); } } }
-  return { shape: b.done(i, j, wide, radius), plans: full ? { rings: Float32Array.from(rings), starts: Uint32Array.from(starts), tops: Float32Array.from(tops), feet: Float32Array.from(feet) } : null, fronts: fronts?.done() || null };
+  return { shape: b.done(i, j, wide, radius, full ? 7 : 0), plans: full ? { rings: Float32Array.from(rings), starts: Uint32Array.from(starts), tops: Float32Array.from(tops), feet: Float32Array.from(feet) } : null, fronts: fronts?.done() || null };
 };
