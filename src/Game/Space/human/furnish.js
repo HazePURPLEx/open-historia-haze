@@ -8,9 +8,9 @@ import { airPipes, arrivals, growing, suits, tray } from "./abroad.js";
 import { dressPad } from "./pad.js";
 import { rover, ROVER } from "./rover.js";
 
-const { panel, metal, paint, lamp, tinted, sign } = KIND, DARK = "#2b2f33", STEEL = "#8b9096", WHITE = "#d4d1ca", ORANGE = "#c65a1c", BLUE = "#59b4ec", WARM = "#ffdca8", BAY = 3.1;
+const { panel, metal, paint, lamp, tinted, sign } = KIND, DARK = "#1c2229", STEEL = "#8b9096", WHITE = "#e8eaec", ORANGE = "#e8772e", BLUE = "#5cb3f2", WARM = "#ffdca8", BAY = 3.1;
 // How humans build off Earth: walls cast from the ground of the place, and on them what came by ship, white and grey plates with orange marks and thin blue lines of light. Only what grows is green. No wood.
-const COATS = [ORANGE, "#d4d1ca", ORANGE, "#5b6166"];
+const COATS = [ORANGE, WHITE, ORANGE, "#5b6166"];
 
 /** The straight walls of a low house as walk/city.js draws them: [{ a, way: [x, z] along it, out: [x, z], long, from }]; `from`: how far round the house it begins, which its windows go by. */
 export const wallsOf = (h) => {
@@ -44,7 +44,7 @@ const shopDoor = (on, u, coat) => {
 const hanging = (on, u, y, picture, hex) => { on.bar([u, y + 1.02, 0.05], [u, y + 1.02, 0.95], 0.022, metal, DARK, { sides: 8 }); for (const o of [0.32, 0.82]) on.bar([u, y + 1.02, o], [u, y + 0.92, o], 0.008, metal, DARK); on.box(u, 0.57, 0.045, 0.40, y, y + 0.92, paint, DARK); const { P } = on; return [[P(u - 0.05, y + 0.05, 0.94), P(u - 0.05, y + 0.05, 0.20), P(u - 0.05, y + 0.87, 0.20), P(u - 0.05, y + 0.87, 0.94)], [P(u + 0.05, y + 0.05, 0.20), P(u + 0.05, y + 0.05, 0.94), P(u + 0.05, y + 0.87, 0.94), P(u + 0.05, y + 0.87, 0.20)]].map((four) => [four, picture, hex]); };
 
 const dress = (b, h, front, rows, room, trees, lamps, meets) => {
-  const clay = h.look < 2, own = (n) => hash(Math.round(h.x), Math.round(h.z), n), coat = COATS[Math.floor(own(1) * COATS.length)], glass = (h.luck * 7.7) % 1 > 0.5, half = glass ? 1.2 : 0.83, base = glass ? 0.32 : 0.85, trim = clay ? "#8e8a82" : "#6c7276", walls = wallsOf(h);
+  const clay = h.look < 2, own = (n) => hash(Math.round(h.x), Math.round(h.z), n), coat = COATS[Math.floor(own(1) * COATS.length)], glass = (h.luck * 7.7) % 1 > 0.5, half = glass ? 1.2 : 0.83, base = glass ? 0.32 : 0.85, trim = clay ? "#8e9296" : "#6e757d", walls = wallsOf(h);
   const best = walls.reduce((far, one, n) => (one.long > walls[far].long ? n : far), 0);
   walls.forEach((wall, w) => {
     const on = onWall(b, wall), { box, bar, P, face } = on, bays = baysOn(wall), pick = (n) => hash(n, Math.round(h.x + w * 7), Math.round(h.z)), seams = [...bays.map((u) => u - BAY / 2), ...(bays.length ? [bays.at(-1) + BAY / 2] : [])].filter((u) => u > 0.25 && u < wall.long - 0.25), set = (name, u, o, more = {}) => { const [x, y, z] = P(u, more.y || 0, o); if (more.y || room(x, z, h, more.r ?? 0.5)) { rows.push({ set: "street", name, at: [x, y, z], turn: face, ...more }); } };

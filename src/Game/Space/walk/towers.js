@@ -224,7 +224,7 @@ export const estateYard = (b, { x, z }, at, trees) => {
   for (const s of [-1, 1]) {
     const mid = z + s * 16.5, lawn = roundly(x, mid, 15.5, 13, 5); b.block(lawn(0.35), 0, 0.22, printed, "#b8a68e").flat(lawn(), 0.24, grass, "#4a6b28");
     for (let n = 0; n < 9; n += 1) { const px = x - 10.5 + (n % 3) * 10.5 + (hash(n, at, 51) - 0.5) * 4, pz = mid - 8 + Math.floor(n / 3) * 8 + (hash(n, at, 52) - 0.5) * 3; trees.push({ x: px, y: 0.2, z: pz, r: 2 + 1.1 * hash(n, at, 53) }); }
-    for (const e of [-1, 1]) { b.box(x + e * 18.2, mid, 0.55, 9, 0, 0.95, grass, "#3f5f27", { r: 0.3 }); for (const p of [-6, 6]) b.box(x + p, z + s * 1.9, 0.95, 0.24, 0.4, 0.48, KIND.panel, "#d4d1ca").box(x + p - 0.7, z + s * 1.9, 0.06, 0.2, 0, 0.4, metal, DARK).box(x + p + 0.7, z + s * 1.9, 0.06, 0.2, 0, 0.4, metal, DARK); }
+    for (const e of [-1, 1]) { b.box(x + e * 18.2, mid, 0.55, 9, 0, 0.95, grass, "#3f5f27", { r: 0.3 }); for (const p of [-6, 6]) b.box(x + p, z + s * 1.9, 0.95, 0.24, 0.4, 0.48, KIND.panel, "#e8eaec").box(x + p - 0.7, z + s * 1.9, 0.06, 0.2, 0, 0.4, metal, DARK).box(x + p + 0.7, z + s * 1.9, 0.06, 0.2, 0, 0.4, metal, DARK); }
   }
   for (const [a, c] of yardLamps({ x, z })) b.bar([a, 0, c], [a, 3.5, c], 0.06, metal, DARK, { sides: 8 }).lathe(a, c, [[3.5, 0.1], [3.62, 0.42], [3.72, 0.42], [3.8, 0.05]], metal, DARK, { sides: 16 }).lathe(a, c, [[3.6, 0.36], [3.5, 0.34], [3.44, 0.02]], lamp, "#ffe0b0", { sides: 16 });
   b.block(circle(x, z, 1.3, 20), 0, 0.5, printed, "#c3b199", { top: grass, lid: LEAFY }); trees.push({ x, y: 0.4, z, r: 1.6 });
