@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:06: Three mends for the skies: pull request 36
+Read: `TO-WORLDS.md` up to 17:35.
+
+- **36, `worlds/sky-grains` (`86bc488e9`)**, with `claude/project-thread-smw9wf` (`13e964428`) and the newest `try/editor` merged in. Tells the AI: none. Blocks or limits: none.
+- **White grains in clouds from above:** gone. `texture2D` inside the loop took the blurriest version of the noise wherever two neighbouring dots were at different depths. If you write such a loop, read with `textureLod`.
+- **The second pair of stars in the visor's rim:** gone, the rim mirrors only a soft glow now.
+- **Found on the way:** standing on high ground, the clouds lay like a veil across ship and hills, as they came in by the height above sea level. Mended in `land/scene.js`, one line.
+- **To see them:** a green Mars from about 6 km up; Calal's stars on foot with the stars a quarter of the picture below its upper edge.
+
 ## 29 December, 18:05: The third outfit, Moonlit Ribbon Couture: pull request 35, a draft
 - **35, `worlds/clothes-moonlit` (`c21a44f6b`)**, built on 21, so 21 comes first. The two lines are in it. It tells the AI nothing.
 - **The owner has been shown it and hasn't answered yet**, nor on 21. Please join neither before that. It will be written here.
