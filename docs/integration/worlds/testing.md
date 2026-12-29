@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 21:24 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 21:47 London.
 
 - **Commit played:** from 20:23 on `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -12,7 +12,7 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ## Where this stands
 
-**Checkpoint, 20:23 London.** Game A stands at 17 June 2023, home on the Earth, with Moon Base, its statue and a new Mars Base. Game B (2041) stands at 7 August 2046, at Ceres Base. Game C (Robin Vale, Hard) stands at 13 June 2024 with 48 satellites, a launch site, Station One and its own ship. Not tried again yet: 22 (the walk to the doors was too slow here), 8, 12, 15, 18, 27, 33, 6, 1, and 35 and 36, which the new version says it has mended.
+**Checkpoint, 21:47 London.** On `80b65511f`: game A stands at 17 July 2023, home on the Earth, with Moon Base and Mars Base. Game B (2041) stands at 1 October 2046, on the ground of Lalande 21185 III with its ship. The big empire stands at 12 March 2067 at the home of the Hurn. Game C (Robin Vale, Hard) stands at 13 June 2024 with 48 satellites, a launch site, Station One and its own ship. Not tried again yet: 22 (walking is too slow here), 8, 12, 15, 18, 27, 6, 1, 36.
 - **Played through:** see "Played, and right" at the end.
 - **Going on now:** the newest `try/editor`, `80b65511f`: each fault of the list tried again there. Where nothing about it is said under a fault, it hasn't been tried again yet.
 - **Next:** the new worlds and cities; walking in them; wars with fleets against a country.
@@ -195,6 +195,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 
 - **Your month:** "Where you were: London, 19 days" and in the same list "Copperfield Software, 21 days"; in other months 24 days for 20, and 22 for 30. The firms are counted by weeks, and a player reads it as a mistake.
 - Moon Base: "Homes are what it needs" goes on while enough homes for all are being built.
+- **"Your base" for a space station** (C, `80b65511f`, 13 June 2024): with nothing but Station One, North Korea "wants a few of its people to live at your base", and has "Room at your base" from then on. `settled` in `programmes.js` counts a station with people in it as one.
 
 ### 11. Labels under or over other things in Space (3)
 - A moving fleet's card lies over the fleet's own name on the map (First Fleet, the Sun's system).
@@ -350,3 +351,5 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - Teleporting to my ship. First person with V, and back.
 - **Down to the lost works by hand** (B, `80b65511f`, Lalande 21185 III): from 890 km through the fire of the air to 230 metres, "Land here", touched down among cranes that walk, smoke and lights; dusk, night with stars and sunrise from the ground; out in a suit and back to the map. The robots weren't met on foot: walking is too slow without a graphics card.
 - **Flying to the Hurn** (2067, `80b65511f`): a Kestrel bought in its new look, by gate and hyperdrive to Norudira III on the same day; their ships over the red world, its canyons and the lights of its towns by night.
+- **Old saves in the new version** (`80b65511f`): all five open and go on from the same day: 2016 (Modern Day as Iceland), 2023, 2024, 2046 and 2067.
+- **Into the canyons of the Hurn by hand** (2067): over banded walls down to 260 metres, "Land here", and the ship came down slowly beside a cliff. The touchdown itself wasn't seen to its end.
