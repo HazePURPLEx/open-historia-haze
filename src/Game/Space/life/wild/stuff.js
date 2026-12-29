@@ -3,6 +3,7 @@
 //   "maw"      the mouth shuts by `bite` (0 to 1) and its head is turned by `aim`: two numbers of each one of them (`state`)
 //   "lava"     the fire in the cracks of its shell swells and sinks as it breathes
 //   "wyvern"   its wings let light through
+//   "dragon"   the same, for a bright world
 //   "cold"     the ice below throws light up at it
 //   "drifter"  opens and shuts like a bell, its arms trail     "snail"  one wave after another goes through its foot     "worm"  the same through all of it, and its head swings
 import { BufferAttribute, BufferGeometry, DoubleSide, MeshStandardMaterial } from "three";
@@ -33,6 +34,8 @@ const BREATH = `{float t=fract(moves*.2-.25*length(vMine.xz)/5.),b=smoothstep(0.
 const THROUGH = `{float thin=smoothstep(.015,.10,own.r-own.g*1.4);outgoingLight+=own.rgb*(thin*(.95-.75*night)+max(0.,-inverseTransformDirection(normal,viewMatrix).y)*vec3(1.6,.55,.22));float rim=pow(1.-abs(dot(normal,normalize(vViewPosition))),2.5),sunny=.35+.65*max(0.,dot(normalize(vAt-cameraPosition),toSun));outgoingLight+=vec3(1.,.42,.16)*rim*sunny*.55*(1.-.7*night);}`;
 // Thin as glass (`sheer`): the Sun comes through its leaves from behind, most at their pale tips; its foot is thick and lets none through.
 const SHEER = (tall, much) => `{vec3 to=normalize(vAt-cameraPosition),n_=inverseTransformDirection(normal,viewMatrix);float up_=smoothstep(.30,1.,high_/${tall.toFixed(4)}),back=max(0.,-dot(n_,toSun)),near_=pow(max(0.,dot(to,toSun)),4.);outgoingLight+=mix(own.rgb*1.7,vec3(.74,.66,.44),.62*up_*up_)*sunTint*up_*${much.toFixed(2)}*(.10+.75*back+.95*near_)*(1.-night);}`;
+// The dragon of the desert: the Sun shines through the skin of its wings (its picture says in the alpha where that is), and the bright sand lights it from below.
+const SAIL = `{vec3 n_=inverseTransformDirection(normal,viewMatrix);float thin=1.-own.a;outgoingLight+=own.rgb*(vec3(1.05,.80,.56)*own.rgb*1.9*thin*max(0.,-dot(n_,toSun))*(1.-night)+vec3(.34,.25,.18)*max(0.,-n_.y)*(1.-.9*night));}`;
 // On the frozen sea the ice throws the daylight back up at them (and by night the light in it), and they have a thin bright edge, so that they don't turn black with the Sun behind them.
 const COLD = `{float down=.5-.5*inverseTransformDirection(normal,viewMatrix).y,day=(1.-night)*smoothstep(-.05,.35,toSun.y),edge=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);outgoingLight+=(own.rgb*(.15+.85*down)*vec3(.20,.30,.38)+vec3(.30,.46,.56)*edge*.30)*(.10+.90*day)+own.rgb*down*down*vec3(.05,.21,.25)*night;}`;
 // The file's own colour stays in `mine_`. What shines there shines in the one light of its world, and an animal's belly is paler than its back.
@@ -50,7 +53,7 @@ export const wildStuff = (all, it, { night, wind = 0, kind = "", many = true, gl
       // (Close by its skin or bark has a grain of its own, finer than the picture is.)
       .replace("#include <map_fragment>", `vec4 own=texture2D(map,vMapUv);${dye ? DYED(many, glows) : ""}vec3 flat_=abs(cross(dFdx(vMine),dFdy(vMine)));vec2 on_=flat_.x>max(flat_.y,flat_.z)?vMine.zy:flat_.y>flat_.z?vMine.xz:vMine.xy;float rough_=(texture2D(grain,on_*.9).r+texture2D(grain,on_*3.7).r-1.)*(1.-smoothstep(1.5,8.,distance(vAt,cameraPosition)));diffuseColor.rgb*=own.rgb*(1.+.75*rough_);` + (bark ? BARKED(bark, Boolean(dye)) : "") + (kind === "maw" ? (dye ? MOUTH.replaceAll("own.", "mine_.") : MOUTH) : ""))
       .replace("#include <roughnessmap_fragment>", `vec4 bumps=texture2D(normalMap,vNormalMapUv);float roughnessFactor=${dull ? "1." : `clamp(bumps.b*.95+.05+.35*rough_${bark ? "+dry_" : ""},${bark ? ".12+dry_" : ".12"},1.)`};${kind === "maw" ? "roughnessFactor=mix(roughnessFactor,.22,wet_);" : ""}${kind === "lava" || kind === "wyvern" ? "roughnessFactor=.5+.5*roughnessFactor;" : ""}`).replace("#include <normal_fragment_maps>", "{vec3 b=vec3(bumps.xy*2.-1.,0.);b.z=sqrt(max(0.,1.-dot(b.xy,b.xy)));normal=normalize(tbn*b);}".replace("*2.-1.,0.", kind === "cold" ? "*1.3-.65,0." : "*2.-1.,0.") + (bark ? "normal=normalize(normal+leans_);" : ""))
-      .replace("#include <opaque_fragment>", `${kind === "lava" ? BREATH : kind === "wyvern" ? THROUGH : `${kind === "cold" ? COLD : ""}outgoingLight+=own.rgb*own.rgb*(1.-own.a)*2.*${glows.toFixed(2)}*(.10+1.9*night);`}${sheer ? SHEER(tall, sheer) : ""}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
+      .replace("#include <opaque_fragment>", `${kind === "lava" ? BREATH : kind === "wyvern" ? THROUGH : kind === "dragon" ? SAIL : `${kind === "cold" ? COLD : ""}outgoingLight+=own.rgb*own.rgb*(1.-own.a)*2.*${glows.toFixed(2)}*(.10+1.9*night);`}${sheer ? SHEER(tall, sheer) : ""}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
   };
   if (!many) m.userData.moves = { value: 0 }; m.customProgramCacheKey = () => `wild-${kind}-${many}-${wind}-${tall.toFixed(3)}-${glows}-${dull}-${bark}-${Boolean(dye)}-${sheer}`; return m;
 };
