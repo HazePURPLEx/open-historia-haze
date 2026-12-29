@@ -9,6 +9,6 @@ export const ownAsFleet = (world, date) => {
   if (!flownShip(world)) return null;
   const at = shipIsAt(world, date), road = at ? null : OWN_HELM.road(world, date); if (!at && !road) return null;
   const its = { id: OWN_SHIP, name: "Your ship", colour: "gold", ships: { scout: 1 }, own: true, at, leg: null }; if (!road) return its;
-  const { from, to, left, due, engine, by, had } = road;
-  return { ...its, leg: { from, to, left, due, engine, ...(by ? { by } : {}), ...(had !== undefined ? { had, on: left } : {}) } };
+  const { from, to, left, due, engine, by, had, on } = road;
+  return { ...its, leg: { from, to, left, due, engine, ...(by ? { by } : {}), ...(had !== undefined ? { had, on } : {}) } };
 };

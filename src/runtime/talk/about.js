@@ -16,7 +16,7 @@ const yearsOn = (born, date) => ageOn(born, date) ?? undefined;
 
 /** [{ name, who: what they are, in words, kind: "partner" | "friend" | "known" | "dealer" | "stranger", spot: { at, what }, born, age, lives, says }] */
 export const everybodyNow = (world, colony, { date, hour, times = 0 }) => {
-  const known = aboutNow(world, colony, { date, hour }).map(({ name, card, kind, lives, hers, spot }) => ({ name, who: card.role || "", kind, hers, spot, lives, born: card.born || "", age: yearsOn(card.born, date), says: "" }));
+  const known = aboutNow(world, colony, { date, hour }).map(({ name, card, kind, lives, hers, spot }) => ({ name, who: card.role || "", kind, hers, spot, lives, born: card.born || "", age: yearsOn(card.born, date), says: "", ...(card.drawn ? { drawn: card.drawn } : {}) }));
   // (Known by a card, and not one who can stand there: dead, missing, or by the age on it.)
   const gone = (name) => normalizeCircle(world?.circle).people.some((one) => fold(one.name) === fold(name) && !mayStand(world, one, date));
   const part = partOfDay(hour), dealer = dealerIn(world, colony, date), cards = new Set((world?.circle?.people || []).map((one) => fold(one.name))), all = [...known], add = (one) => { if (!all.some((other) => fold(other.name) === fold(one.name))) all.push(one); };

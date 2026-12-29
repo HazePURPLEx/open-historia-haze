@@ -48,7 +48,7 @@ const SHELL = { electron: "44.0.0", protocol: boot.PROTOCOL };
 // Release 100, as installed, and release 200 beside it: one bundle rebuilt
 // with a small change, one source file edited, one file gone, one new.
 const installed = () => [
-  { path: "dist/assets/index-AAAAAAAA.js", data: noise(3 * 1024 * 1024, 1) },
+  { path: "dist/assets/index-AAAAAAAA.js", data: noise(24 * 1024 * 1024, 1) },
   { path: "dist/assets/map-BBBBBBBB.js", data: noise(2 * 1024 * 1024, 2) },
   { path: "electron/main.cjs", data: Buffer.from("// main 100\n") },
   { path: "electron/build-id.json", data: Buffer.from('{"build":"100"}') },
@@ -58,7 +58,7 @@ const installed = () => [
 ];
 const newer = () => installed().flatMap((entry) => {
   if (entry.path === "dist/assets/index-AAAAAAAA.js") {
-    return [{ path: "dist/assets/index-CCCCCCCC.js", data: Buffer.concat([entry.data.subarray(0, 1_500_000), noise(200, 9), entry.data.subarray(1_500_200)]) }];
+    return [{ path: "dist/assets/index-CCCCCCCC.js", data: Buffer.concat([entry.data.subarray(0, 9_000_000), noise(200, 9), entry.data.subarray(9_000_200)]) }];
   }
   if (entry.path === "electron/main.cjs") return [{ path: entry.path, data: Buffer.from("// main 200\n") }];
   if (entry.path === "electron/build-id.json") return [{ path: entry.path, data: Buffer.from('{"build":"200"}') }];
