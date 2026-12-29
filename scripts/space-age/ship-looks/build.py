@@ -111,6 +111,8 @@ def sheet(shape, top, low, mat, ch=0.02, bottom=True, **more):
                 continue
             q = [np.array(r) if level == 0 else pushed(r, ch_) for r in rings]; a = np.concatenate(q); T = mapbox_earcut.triangulate_float64(a, ends).reshape(-1, 3); e, g = a[T[:, 1]] - a[T[:, 0]], a[T[:, 2]] - a[T[:, 0]]; s = e[:, 0] * g[:, 1] - e[:, 1] * g[:, 0]; T[(s < 0) != turned] = T[(s < 0) != turned][:, ::-1]; h = top(*a.T) if level else low(*a.T); s = len(V); V += [(*p, z) for p, z in zip(a, h)]; F += [tuple(s + t) for t in T]
         emit(V, F, mat, **more)
+        if hasattr(over, "faces") and len(stack) == 1:  # (its top is lit as the smooth thing it is, not by the pieces it is made of)
+            v, n, *_ = made[-1]; up = over.faces(v[:, 0], v[:, 1]); on = (abs(v[:, 2] - top(v[:, 0], v[:, 1])) < 2e-3) & ((n * up).sum(1) > .75); n[on] = up[on]
 def surface(points, soft=None, step=0.55):
     """How high it lies at x, y, through points (y, x, z). `soft`: run smoothly from one to the next, not in facets."""
     p = np.array(points, float); q = p[:, [1, 0]]
@@ -119,7 +121,8 @@ def surface(points, soft=None, step=0.55):
     mesh = np.array([t for i in range(n[0] - 1) for j in range(k - 1) for a in [i * k + j] for t in ((a, a + k, a + k + 1), (a, a + k + 1, a + 1))])
     def high(x, y):
         x, y = np.asarray(x, float), np.asarray(y, float); u, v = np.clip((x - lo[0]) / step, 0, n[0] - 1.001), np.clip((y - lo[1]) / step, 0, k - 1.001); i, j = u.astype(int), v.astype(int); f, g = u - i, v - j; a = i * k + j; A, B, C, D = z[a], z[a + k], z[a + k + 1], z[a + 1]; return np.where(f >= g, A + (B - A) * f + (C - B) * g, A + (C - D) * f + (D - A) * g)
-    high.mesh, high.spots = mesh, spots; return high
+    def faces(x, y): e = .02; f = lambda a, c: bent(np.stack([a, c], 1)); n = np.stack([f(x - e, y) - f(x + e, y), f(x, y - e) - f(x, y + e), np.full(len(x), 2 * e)], 1); return n / np.linalg.norm(n, axis=1)[:, None]
+    high.mesh, high.spots, high.faces = mesh, spots, faces; return high
 def finer(q):
     """A long plate comes in two or three: cut across by hair-thin seams, all swept back the same way."""
     box_ = np.array(q.minimum_rotated_rectangle.exterior.coords)[:4]; a, b = box_[1] - box_[0], box_[2] - box_[1]; o = box_[0]; a, b, o = (a, b, o) if a @ a > b @ b else (b, -a, box_[1]); long = np.linalg.norm(a); out = [q]
