@@ -18,3 +18,10 @@ test("a fleet's card stands away from the world the fleet lies beside, or under 
   assert.ok(far.left + 250 < 460); assert.ok(far.line.long < 0); assert.ok(under.left + 250 < 710); assert.ok(under.top > 660);
   const all = besideOf({ x: 460, y: 540, r: 90, ships: [290, 460, 650, 680] }, SIZE, SCREEN, { world }); assert.ok(all.top > 680); assert.ok(all.left + 250 < 710);
 });
+test("a flying fleet's card stands clear of the fleet's own name, on either side of it and under it", () => {
+  const name = [850, 560, 1070, 600], right = besideOf({ x: 960, y: 540, r: 20, name }, SIZE, SCREEN), left = besideOf({ x: 1750, y: 540, r: 20, name: [1640, 560, 1860, 600] }, SIZE, SCREEN);
+  assert.ok(right.left > 1070 && right.line.long > 0); assert.ok(left.left + 250 < 1640 && left.line.long < 0);
+  const world = { x: 960, y: 540, r: 250 }, beside = besideOf({ x: 640, y: 540, r: 60, name: [540, 600, 740, 640] }, SIZE, SCREEN, { world }), under = besideOf({ x: 460, y: 540, r: 180, ships: [290, 460, 650, 680], name: [380, 690, 540, 724] }, { wide: 400, high: 200 }, SCREEN, { world }); assert.ok(beside.left + 250 < 540); assert.ok(under.top > 724);
+  // With the Events and the Advisor open there is no room beside it: under it, and low down over it.
+  const tight = [555, 56, 1236, 836], here = besideOf({ x: 842, y: 356, r: 20, name: [857, 347, 1113, 365] }, SIZE, tight), low = besideOf({ x: 842, y: 740, r: 20, name: [857, 731, 1113, 749] }, SIZE, tight); assert.ok(here.top > 365 && here.top + 200 <= 836); assert.ok(low.top + 200 < 720 && low.top >= 56);
+});

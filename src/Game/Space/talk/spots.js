@@ -19,6 +19,8 @@ export const fromSpot = ({ x, z, turn }, px, pz) => { const c = Math.cos(turn), 
 const roomy = (solid, spot, wide, deep, step = 0.24) => { for (let a = -wide; a <= wide; a += step) for (let b = -deep; b <= deep; b += step) { const at = fromSpot(spot, a, b); if (solid.taken(at.x, at.z)) return false; } return true; };
 // (While there are domes it has to be under one, with a little to spare.)
 const under = (city, x, z, r) => !city.domes.length || city.domes.some((one) => Math.hypot(one.x - x, one.z - z) + r < DOME - 1);
+/** Whether a place lies under a dome. */
+export const indoors = (city, x, z) => city.domes.some((one) => Math.hypot(one.x - x, one.z - z) < DOME + 1);
 const homesFrom = (city, near) => city.plots.filter((one) => one.what === "homes").map((one) => ({ at: one.at, ...plotMiddle(one.at) })).sort((a, b) => Math.hypot(a.x - near.x, a.z - near.z) - Math.hypot(b.x - near.x, b.z - near.z));
 
 /** Room for a bar, in the night quarter if there is one, else as near to `near` as there is: { x, z, turn }, or null. */
@@ -56,9 +58,10 @@ export const doorSpot = (city, solid, near = { x: 0, z: 0 }, away = []) => {
   for (const h of [...city.homes].sort((a, b) => Math.hypot(a.x - near.x, a.z - near.z) - Math.hypot(b.x - near.x, b.z - near.z))) for (const [x, z, turn] of [[0, 1, 0], [1, 0, Math.PI / 2], [0, -1, Math.PI], [-1, 0, -Math.PI / 2]]) { const spot = { x: h.x + x * (h.w + 1.3), z: h.z + z * (h.d + 1.3), turn }; if (free(spot.x, spot.z)) return spot; }
   return null;
 };
-export const plotSpot = (city, solid, what, near = { x: 0, z: 0 }, away = []) => {
+/** `outside`: where there is no dome over it, for whoever has a suit on. */
+export const plotSpot = (city, solid, what, near = { x: 0, z: 0 }, away = [], outside = false) => {
   const plots = city.plots.filter((one) => one.what === what).map((one) => plotMiddle(one.at)).sort((a, b) => Math.hypot(a.x - near.x, a.z - near.z) - Math.hypot(b.x - near.x, b.z - near.z));
-  for (const mid of plots) for (let r = 44; r > 4; r -= 2) for (let k = 0; k < 24; k += 1) { const a = (k / 24) * Math.PI * 2, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if (under(city, x, z, 1) && away.every((one) => Math.hypot(one.x - x, one.z - z) > 6) && roomy(solid, { x, z, turn: 0 }, 1, 1)) return { x, z, turn: Math.atan2(Math.cos(a), Math.sin(a)) }; }
+  for (const mid of plots) for (let r = 44; r > 4; r -= 2) for (let k = 0; k < 24; k += 1) { const a = (k / 24) * Math.PI * 2, x = mid.x + Math.cos(a) * r, z = mid.z + Math.sin(a) * r; if ((outside ? !indoors(city, x, z) : under(city, x, z, 1)) && away.every((one) => Math.hypot(one.x - x, one.z - z) > 6) && roomy(solid, { x, z, turn: 0 }, 1, 1)) return { x, z, turn: Math.atan2(Math.cos(a), Math.sin(a)) }; }
   return null;
 };
 /** Out in the streets round `near`: as many places as are asked for, some way from each other and from him. `meets`: where people stand of themselves (human/furnish.js), the nearest first; the rest stand anywhere. */
