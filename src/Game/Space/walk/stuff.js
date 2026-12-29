@@ -4,7 +4,7 @@
 // back wall, a floor, a lit ceiling, a blind. Nothing stands there.
 import { CustomBlending, DataTexture, DoubleSide, FrontSide, LinearFilter, LinearMipmapLinearFilter, MeshStandardMaterial, OneFactor, OneMinusSrcAlphaFactor, RepeatWrapping, RGBAFormat } from "three";
 import { NOISE, noiseNumbers } from "../ground/numbers.js";
-import { HOME } from "../human/homeRooms.js";
+import { HOME, homeRooms, homeRoomsReady } from "../human/homeRooms.js";
 import { SURFACES, surfaces, surfacesReady } from "../human/surfaces.js";
 import { FAR, SKY } from "./air.js";
 import { FLOOR, GROUND_FLOOR } from "./plan.js";
@@ -104,9 +104,9 @@ export const RIM = "uniform vec2 rim;float within(vec3 at){return 1.-smoothstep(
 export const OVER = { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, premultipliedAlpha: true };
 /** `extra`: another world's own kinds: { key, head (GLSL before main), kinds (GLSL that goes on after the last kind), seen (what stands in for seenFar), chips (how much of its paint has come off: 1 as out in the street) }. */
 export const createStuff = (all, { both = false, open = false, extra = null, rim = null } = {}) => {
-  surfacesReady(); const m = new MeshStandardMaterial({ side: both ? DoubleSide : FrontSide, ...(rim ? OVER : {}) });
+  surfacesReady(); homeRoomsReady(); const m = new MeshStandardMaterial({ side: both ? DoubleSide : FrontSide, ...(rim ? OVER : {}) });
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, all, surfaces);
+    Object.assign(s.uniforms, all, surfaces, homeRooms);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tint;attribute vec4 stuff;varying vec3 vAt;varying vec3 vOut;varying vec4 vStuff;varying vec3 vTint;")
       .replace("#include <project_vertex>", "#include <project_vertex>\n{vec4 q=vec4(transformed,1.);vec3 n=objectNormal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;n=mat3(instanceMatrix)*n;\n#endif\nvAt=(modelMatrix*q).xyz;vOut=normalize(mat3(modelMatrix)*n);vStuff=stuff;vTint=tint;\n#ifdef USE_INSTANCING_COLOR\nvTint*=instanceColor;\n#endif\n}");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${HEAD}${extra?.head || ""}`).replace("#include <color_fragment>", BODY(extra?.kinds || "", extra?.chips))

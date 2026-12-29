@@ -101,3 +101,18 @@ def bush(at, r, seed=0, many=120, size=0.05, hexes=("#3c7a2c", "#4d8f37", "#2c5f
 
 def lamp(at, size, colour, watts, turn=(0, 0, 0), night=True, day=False):
     l = bpy.data.lights.new("lamp", "AREA"); l.shape = "RECTANGLE"; l.size, l.size_y = size; l.color = rgb(colour)[:3]; l.energy = watts; o = bpy.data.objects.new("lamp", l); bpy.context.collection.objects.link(o); o.location = at; o.rotation_euler = turn; o.visible_camera = False; o["night"], o["day"] = night, day; return o
+
+def earth(size=512, lon=8, lat=28):
+    """The Earth from space on black, out of the game's own maps, as a picture to hang on a wall."""
+    import numpy as np; from PIL import Image; import os
+    root = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../../../public/earth/"); land, high = (np.asarray(Image.open(root + n).convert("RGB")).astype(np.float32) / 255 for n in ("base.webp", "heights.webp")); wide, tall = 1.5, 1.0
+    X, Y = np.meshgrid(np.linspace(-1.75, 1.35, int(size * wide)), np.linspace(1.03, -1.03, size)); r2 = X * X + Y * Y; Z = np.sqrt(np.clip(1 - r2, 0, 1)); a, b = np.radians(lat), np.radians(lon); y = Y * np.cos(a) + Z * np.sin(a); z = Z * np.cos(a) - Y * np.sin(a); la, lo = np.arcsin(np.clip(y, -1, 1)), np.arctan2(X, z) + b
+    at = lambda m: m[np.clip(((0.5 - la / np.pi) * m.shape[0]).astype(int), 0, m.shape[0] - 1), (((lo / (2 * np.pi) + 0.5) % 1) * m.shape[1]).astype(int) % m.shape[1]]
+    up = at(high); sea = (up[..., :1] * 65280 + up[..., 1:2] * 255) < 12400; c = np.where(sea, np.array([0.02, 0.09, 0.24]), at(land) ** 1.3 * 0.9); rnd = np.random.default_rng(4); cloud = sum(np.asarray(Image.fromarray(rnd.random((5 * 2 ** k, 10 * 2 ** k)).astype(np.float32)).resize((2048, 1024), 3)) / 1.7 ** k for k in range(7)); cloud = (cloud - cloud.mean()) / cloud.std(); c = c + (0.95 - c) * np.clip(at(cloud)[..., None] * 0.55 - 0.15, 0, 0.92)
+    sun = np.clip(X * -0.45 + Y * 0.35 + Z * 0.82, 0, 1)[..., None]; c = c * (sun * 1.1) + np.array([0.25, 0.5, 1.0]) * (1 - Z[..., None]) ** 3 * sun * 0.7; c = np.where(r2[..., None] < 1, c, np.array([0.10, 0.22, 0.45]) * np.exp(-np.clip(np.sqrt(r2) - 1, 0, 9) * 26)[..., None]); stars = (rnd.random(c.shape[:2]) > 0.9988) * rnd.random(c.shape[:2]); c = c + (r2 > 1.02)[..., None] * stars[..., None]
+    im = bpy.data.images.new("earth", c.shape[1], c.shape[0], float_buffer=True); full = np.ones((*c.shape[:2], 4), np.float32); full[..., :3] = c[::-1]; im.pixels.foreach_set(full.ravel()); im.pack(); return im
+
+def picture(image, x, z, w, h, y, much=1.0):
+    """A picture that glows, upright on the far wall."""
+    me = bpy.data.meshes.new("picture"); me.from_pydata([(x - w / 2, y, z - h / 2), (x + w / 2, y, z - h / 2), (x + w / 2, y, z + h / 2), (x - w / 2, y, z + h / 2)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(); [setattr(uv.data[k], "uv", p) for k, p in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]
+    m = bpy.data.materials.new("picture"); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]; t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = image; m.node_tree.links.new(t.outputs[0], b.inputs["Emission Color"]); m.node_tree.links.new(t.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.15; m["glow"] = much; return put("picture", me, m)
