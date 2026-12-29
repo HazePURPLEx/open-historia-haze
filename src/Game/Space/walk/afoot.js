@@ -36,11 +36,11 @@ export const createAfoot = ({ walk, city, place, people = [], made = [], looks =
     const rows = [...folk.filter(({ spot }) => spot?.at === "street"), ...folk.filter(({ spot }) => spot?.at === "park")], one = rows.find((row) => sees(row, by(row))) || rows[0] || folk[0]; if (one) { const to = by(one); return { ...to, turn: Math.atan2(one.x - to.x, to.z - one.z) }; }
     const from = air.domes.find((dome) => dome.air > 0.9) || beforeIt(plotMiddle(city.plots[0]?.at ?? 0)); return { ...roomBy((x, z) => !taken(x, z) && under(x, z), from.x, from.z), turn: 0 };
   })();
-  const bodies = createPeople({ scene: walk.town, base, city, air, solid, looks, toSun: walk.all.toSun }), locks = createLocks(city, begins), barred = { ...(outdoors?.solid || solid), clear: (x, z, ...how) => { const to = (outdoors?.solid || solid).clear(x, z, ...how); if (!walker) return to;
+  const bodies = createPeople({ scene: walk.town, base, city, air, solid, looks, toSun: walk.all.toSun, airy: walk.all.airy }), locks = createLocks(city, begins), barred = { ...(outdoors?.solid || solid), clear: (x, z, ...how) => { const to = (outdoors?.solid || solid).clear(x, z, ...how); if (!walker) return to;
     // (Nobody is walked through. Whoever lies there is stepped over.)
     for (const one of bodies.all) { const dx = to.x - one.x, dz = to.z - one.z, far = Math.hypot(dx, dz); if (one.health > 0 && !one.awaits && far < ROOM && far > 1e-4 && Math.hypot(walker.me.x - one.x, walker.me.z - one.z) > far) { to.x = one.x + (dx / far) * ROOM; to.z = one.z + (dz / far) * ROOM; } }
     return air.stopped(walker.me, to.x, to.z); } }; let walker = null; walker = createWalker({ ...begins, solid: barred, air: locks ? locks.air : null, ground, sea, edge, gravity: pullAt(place) });
-  const keepers = walk.shops?.length ? createKeepers({ shops: walk.shops, scene: walk.town, base, city, toSun: walk.all.toSun }) : null;
+  const keepers = walk.shops?.length ? createKeepers({ shops: walk.shops, scene: walk.town, base, city, toSun: walk.all.toSun, airy: walk.all.airy }) : null;
   // What stops a shot: the houses and what stands between them, not the glass (arms/glass.js) and not the ground.
   const solids = []; walk.town.traverse((mesh) => { if (mesh.isMesh && mesh.castShadow && !mesh.isInstancedMesh && mesh.geometry.attributes.stuff) solids.push(mesh); }); walk.camera.near = 0.1;
   const fight = createFight({ walk, walker, clear: barred.clear, solids, sounds, city, air, people: () => bodies, tell, rocket: rules.rocket, blade: rules.blade }); let talks = null, sees = SEES, shots = 0; const head = new Vector3();
