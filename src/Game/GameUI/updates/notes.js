@@ -68,6 +68,7 @@ const NEW_UPDATES = [
         "Their people are about in the streets. Stop somebody and hear what they have to say.",
         "Meetings have more company: a guard stands beside Thaleira, a soldier beside Nyvaren, a scholar beside the Ennu and an armoured breaker behind the Orrukai captain.",
         "The Ouranth have a ship of their own now, white and gold, near their world.",
+        "The Naiun, the Velune and the green Liss have stations over their home worlds. Dock there and walk down their streets.",
       ],
       button: "To the stars",
     }],
