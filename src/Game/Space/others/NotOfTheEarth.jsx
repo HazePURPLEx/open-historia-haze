@@ -1,5 +1,5 @@
 /*! Open Historia — all he knows of that isn't from the Earth © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// On the card of the solar system, from the first sign on: what was found, heard and seen, each with its day, and whoever he has met, with what they think of him
+// On the card of the solar system, from the first sign or the first people met on: what was found, heard and seen, each with its day, and whoever he has met, with what they think of him
 // and every reason for it (runtime/space/age/meetings.js, others.js). Nothing stands here before there is something.
 import React from "react";
 import { isRuled, thinksOf } from "../../../runtime/space/age/governments.js";
@@ -17,7 +17,7 @@ const SIGN = {
 const SHIP = { "": "It watches, and doesn't answer. Whoever sent it lives at another star", wait: "You let it watch. Whoever sent it lives at another star", guns: "You raised your guns, and it was gone" };
 
 export function NotOfTheEarth({ world, date, onPeople }) {
-  const signs = signsOf(world).filter(({ key, on }) => SIGN[key] && on <= date), met = othersOf(world).filter(({ id }) => POWERS[id] && hasMet(world, id, date)); if (!signs.length) return null;
+  const signs = signsOf(world).filter(({ key, on }) => SIGN[key] && on <= date), met = othersOf(world).filter(({ id }) => POWERS[id] && hasMet(world, id, date)); if (!signs.length && !met.length) return null;
   return <article className="oh-others">
     <small>Not of the Earth</small>
     {met.map(({ id, met: since }) => { const { mood, reasons } = isRuled(id) ? thinksOf(world, id, date) : moodOf(world, id, date); return <details key={id} className="oh-others-people">
