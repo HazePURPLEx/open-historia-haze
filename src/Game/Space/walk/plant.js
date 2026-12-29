@@ -6,8 +6,8 @@ import { circle, KIND } from "./shapes.js";
 const { printed, panel, metal, lamp, sign, paint, tinted } = KIND, { white: WHITE, dark: DARK, steel: STEEL, orange: ORANGE, blue: BLUE, cool: COOL } = SHIPPED, GREY = "#8f938f", TAU = Math.PI * 2;
 /** Where on their plots they stand, from its middle, and how far nothing else may be. */
 export const BEACON = Object.freeze({ x: -52, z: 0, r: 7, high: 46 }), STATION = Object.freeze({ r: 15.5, high: 29 });
-/** Whether a table of a plot of power would stand in the station's way, measured from the middle of the plot. */
-export const besideStation = (px, pz) => Math.hypot(px, pz) < STATION.r + 7 || (pz > 0 && Math.abs(px) < 8);
+/** Whether anything else may stand there on a plot of power, measured from its middle: a great city's has the station in the middle, and a way to it. */
+export const besideStation = (px, pz, grown) => !grown || (Math.hypot(px, pz) >= STATION.r + 7 && (pz <= 0 || Math.abs(px) >= 8));
 
 // What is built round a middle: `o` outwards, `y` up, `s` to its side, for one way (`turn`).
 const kit = (b, x, z, turn) => {

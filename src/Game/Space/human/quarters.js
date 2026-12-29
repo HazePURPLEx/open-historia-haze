@@ -4,7 +4,7 @@
 // orange marks, thin blue light. Nothing here is in a save, and nothing can be used. Metres; x and z are the middle of the plot.
 import { hash } from "../ground/land.js";
 import { GROUND_FLOOR } from "../walk/plan.js";
-import { besideStation, STATION } from "../walk/plant.js";
+import { besideStation } from "../walk/plant.js";
 import { circle, KIND, rounded } from "../walk/shapes.js";
 import { bedsOf } from "./crops.js";
 import { container, lying } from "./pad.js";
@@ -22,8 +22,8 @@ const SIDES = { south: [0, 1], west: [-1, 0], north: [0, -1], east: [1, 0] };
 const side = (sides, name) => sides.find(({ out }) => out[0] * SIDES[name][0] + out[1] * SIDES[name][1] > 0.9);
 const baysOf = ({ from, long }) => { const out = []; for (let k = Math.floor(from / BAY); k * BAY < from + long; k += 1) { const u = (k + 0.5) * BAY - from; if (u > 1.5 && u < long - 1.5) out.push(u); } return out; };
 
-/** `kit`: { b, f, x, z, at, door, onWall, clays, grown }. */
-export const dressQuarter = (what, { b, f, x, z, at, door, onWall, clays, grown }) => {
+/** `kit`: { b, f, x, z, at, door, onWall, clays, grown }, `grown` as in plan.js. */
+export const dressQuarter = (what, { b, f, x, z, at, door, onWall, clays, grown = false }) => {
   const rows = [], lamps = [], own = (n) => hash(at, n, 157), put = (set, name, px, pz, turn = 0, more = {}) => rows.push({ set, name, at: [x + px, more.y || 0, z + pz], turn, ...more, ...(more.y ? { on: true } : {}) });
   const lit = ([px, py, pz], more = {}) => lamps.push({ x: px, y: py, z: pz, tint: WARM, power: 26, reach: 10, pool: 4, bright: 0.14, ...more });
 
@@ -96,10 +96,10 @@ export const dressQuarter = (what, { b, f, x, z, at, door, onWall, clays, grown 
       ladder(47, -16 + 4.5, Math.PI / 2, 0, 13); b.lathe(x + 47, z - 16, [[10.4, 4.46], [11.2, 4.46]], paint, ORANGE, { sides: 36 }); put("works", "switches", 41.4, -18.5, 1.2); for (let n = 0; n < 3; n += 1) { put("street", "barrel", 42 + n * 0.6, -11.6, n); } put("street", "hand-truck", 40.4, -13, 0.6); for (let n = 0; n < 4; n += 1) put("street", "crate", 43.5 + (n % 2) * 0.6, -9.6 + (n > 1 ? 0.5 : 0), 0.1 * n);
     },
     power() {
-      // (In a great city the power station stands in the middle, with a way up to it: no tables there, walk/plant.js.)
       // The tables get legs that brace each other, a frame, and a tray of cables along each row to the houses that take the current.
-      for (let r = 0; r < 8; r += 1) { let from = null, to = null; for (let c = 0; c < 7; c += 1) { const px = -44 + c * 14.6, pz = -44 + r * 12; if (Math.abs(px) + Math.abs(pz) * 0.58 > 60 || (grown && besideStation(px, pz))) continue; const X = x + px, Z = z + pz; from ??= px; to = px; for (const e of [-4, 4]) { f.bar([X + e, 0.3, Z], [X + e, 1.62, Z + 2.9], 0.06, metal, STEEL).bar([X + e, 1.2, Z], [X + e, 4.9, Z - 2.2], 0.06, metal, STEEL).bar([X + e, 1.38, Z + 3.35], [X + e, 5.08, Z - 2.5], 0.07, metal, GREY).box(X + e, Z, 0.4, 0.4, 0, 0.16, printed, clays[2]); } for (const [y, o] of [[1.36, 3.42], [5.16, -2.62]]) f.bar([X - 6.05, y, Z + o], [X + 6.05, y, Z + o], 0.06, metal, WHITE); f.box(X, Z - 0.35, 0.28, 0.12, 2.3, 2.85, metal, GREY).box(X, Z - 0.23, 0.2, 0.006, 2.5, 2.66, paint, ORANGE); } if (from !== null && to > from && !(grown && Math.abs(-44 + r * 12) < STATION.r + 7)) { f.box(x + (from + to) / 2, z - 44 + r * 12 + 0.5, (to - from) / 2 + 4, 0.16, 0.22, 0.32, metal, GREY); } }
-      for (const [px, pz] of [[-36.7, 22], [36.7, -2], [22.1, -38]]) { put("works", "aggregate", px, pz, 0); put("works", "switches", px, pz + 3.2, 0); put("works", "switches", px + 1.3, pz + 3.2, 0); } if (!grown) put("works", "mast", 7.3, 10, 0, { scale: 1.6 }); mast(-22.1, -26, 1); mast(22.1, 22, -2); if (!grown) parked(-7.3, 34, 1.571, GREY); put("crates", "cells", 7.3, -26, 0.2); load(-22.1, 10, 1.571, 90);
+      const tray = (from, to, r) => { if (to > from) f.box(x + (from + to) / 2, z - 44 + r * 12 + 0.5, (to - from) / 2 + 4, 0.16, 0.22, 0.32, metal, GREY); };
+      for (let r = 0; r < 8; r += 1) { let from = null, to = null; for (let c = 0; c < 7; c += 1) { const px = -44 + c * 14.6, pz = -44 + r * 12; if (Math.abs(px) + Math.abs(pz) * 0.58 > 60) continue; if (!besideStation(px, pz, grown)) { if (from !== null) tray(from, to, r); from = null; continue; } const X = x + px, Z = z + pz; from ??= px; to = px; for (const e of [-4, 4]) { f.bar([X + e, 0.3, Z], [X + e, 1.62, Z + 2.9], 0.06, metal, STEEL).bar([X + e, 1.2, Z], [X + e, 4.9, Z - 2.2], 0.06, metal, STEEL).bar([X + e, 1.38, Z + 3.35], [X + e, 5.08, Z - 2.5], 0.07, metal, GREY).box(X + e, Z, 0.4, 0.4, 0, 0.16, printed, clays[2]); } for (const [y, o] of [[1.36, 3.42], [5.16, -2.62]]) f.bar([X - 6.05, y, Z + o], [X + 6.05, y, Z + o], 0.06, metal, WHITE); f.box(X, Z - 0.35, 0.28, 0.12, 2.3, 2.85, metal, GREY).box(X, Z - 0.23, 0.2, 0.006, 2.5, 2.66, paint, ORANGE); } if (from !== null) tray(from, to, r); }
+      for (const [px, pz] of [[-36.7, 22], [36.7, -2], [22.1, -38]]) { put("works", "aggregate", px, pz, 0); put("works", "switches", px, pz + 3.2, 0); put("works", "switches", px + 1.3, pz + 3.2, 0); } if (!grown) put("works", "mast", 7.3, 10, 0, { scale: 1.6 }); mast(-22.1, -26, 1); mast(22.1, 22, -2); parked(grown ? -22.1 : -7.3, 34, 1.571, GREY); put("crates", "cells", 7.3, -26, 0.2); load(-22.1, 10, 1.571, 90);
     },
     lab() {
       house({ x: x - 20, z: z + 6, w: 21, d: 15, r: 5 }, 5, "south", 7, { picture: 1 }); house({ x: x + 24, z: z + 37, w: 11, d: 6 }, 2, "north", 9, { picture: 3, coat: GREY });
