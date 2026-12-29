@@ -19,7 +19,7 @@ import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { planSuggestions } from "../../../runtime/weekPlanner.js";
 import { assertNoTurnRunning } from "../../AI/simulationStatus.js";
 import { CatchUpStrip } from "../catchUp.jsx";
-import { askForScene } from "../sceneOpen.js";
+import { askForEvening } from "../evening/eveningOpen.js";
 import { useVoteDays } from "../useVoteDays.js";
 import { Link } from "../window/Link.jsx";
 import { Names, PlanName } from "./PlanName.jsx";
@@ -137,8 +137,8 @@ export function WeekPage({ game, locked, offset, asked, onAsked }) {
               {plan.status !== "planned" && <em data-no-translate>{plan.status === "done" ? "Done" : "Missed"}{plan.outcome ? `: ${plan.outcome}` : ""}</em>}</p>
             {!locked && plan.status === "planned" && plan.with && <HeIsAway date={today} on={plan.date} who={plan.with} round={game.round} player={game.country} button={{ className: "oh-win-quiet" }} />}
             {!locked && <span className="oh-plan-press">
-              {/* Today's date with someone: the night itself on the scene screen (advisor.jsx listens). */}
-              {plan.status === "planned" && plan.kind === "date" && plan.with && day.date === today && <button type="button" className="oh-win-quiet" onClick={() => askForScene({ with: peopleOfPlan(plan), place: plan.where || "", start: true, plan: plan.id })}>Start the night</button>}
+              {/* Today's date with someone: an evening with them (evening/Evening.jsx). */}
+              {plan.status === "planned" && plan.kind === "date" && plan.with && day.date === today && <button type="button" className="oh-win-quiet" onClick={() => askForEvening({ with: peopleOfPlan(plan)[0], along: peopleOfPlan(plan).slice(1), at: "bar", place: plan.where || "", plan: plan.id })}>Start the night</button>}
               {turning === plan.id ? <>
               {plan.status === "planned" && outfits.length > 0 && <select value={plan.outfit || ""} disabled={busy} aria-label={`What to wear to ${plan.what}`} onChange={(event) => { const outfit = event.target.value; void write((s) => withPlan(s, { ...plan, outfit })); }}>
                 <option value="">What to wear</option>{outfits.map((outfit) => <option key={outfit.id} value={outfit.name}>{outfit.name}</option>)}
