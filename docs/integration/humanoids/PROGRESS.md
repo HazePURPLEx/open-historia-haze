@@ -23,4 +23,4 @@ One line for each model. The marks and colours of each head are in `tools/scene-
 
 **Looked at on Adrian:** front, both sides, behind, eyes shut, mouth open, seven hairstyles, two hats, glasses, a talk, a kiss, a hug, his features on Mateo and three others' on him, and the Editor's Face page. Heads 521 of 521, the rest of the scene maker with notices and texts 267 of 267, and the soak, all on 29 December 2026. Not opened in the Windows client.
 
-**Looked at on Signe:** front, both sides, behind, eyes shut, mouth open at every width, three hairstyles, round glasses, a talk, a hug and a kiss, and her features on Maren and Maren's on her.
+**Looked at on Signe:** front, both sides, behind, eyes shut, mouth open at every width, three hairstyles, round glasses, a talk, a hug and a kiss, her features on Maren and Maren's on her, and the Editor's Face and Hair pages. Tests: the heads' tests, 528 of 530 at first (her pupils had a light spot painted in, her jaw went out from the neck too fast); both mended, then every test on her and every general one passed. The rest of the scene maker, notices and texts 267 of 267, and a build. Not opened in the Windows client.
