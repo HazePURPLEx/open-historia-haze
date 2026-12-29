@@ -64,6 +64,7 @@ const NEW_UPDATES = [
         "Redscythes live on Alpha Centauri IV, the red desert by the blue sea: six legs, a red shell and two scythes as long as you are. They go in herds of four.",
         "A Mesa dragon belongs to each herd. It sits on a rise near by, goes up, circles, and comes down on them. The herd stands back to back with its scythes out until it has gone.",
         "Walk up to the dragon while it sits and it takes off right before you. Neither of them hurts anybody.",
+        "The animals of every world stand and walk better: each foot comes down where its shadow is, whichever way they turn.",
       ],
     }],
   },

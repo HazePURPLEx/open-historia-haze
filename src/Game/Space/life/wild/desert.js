@@ -4,10 +4,10 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), ease = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
-/** As GAITS of gait.js. `under`: how much farther ahead a foot is set down than where it stands in the file, where one leg stands forward and one back. */
+/** As GAITS of gait.js. `near`: what else comes down to the ground, and `sole`: where a foot rests on it, if not on its toes (gait.js soles). `under`: how much farther ahead a foot is set down than where it stands in the file, where one leg stands forward and one back. */
 export const DESERT_GAITS = Object.freeze({
-  reaper: { beat: { L1: 0, R2: 0.05, L3: 0.1, R1: 0.5, L2: 0.55, R3: 0.6 }, stands: 0.6, step: 0.24, lift: 0.09, bob: 0.008 },
-  dragon: { beat: { L2: 0, L1: 0.24, R2: 0.5, R1: 0.74 }, stands: 0.68, step: 0.26, lift: 0.09, bob: 0.012, under: { L2: -0.11, R2: 0.11 } },
+  reaper: { beat: { L1: 0, R2: 0.05, L3: 0.1, R1: 0.5, L2: 0.55, R3: 0.6 }, stands: 0.6, step: 0.24, lift: 0.09, bob: 0.008, near: ["tipL", "tipR"] },
+  dragon: { beat: { L2: 0, L1: 0.24, R2: 0.5, R1: 0.74 }, stands: 0.68, step: 0.26, lift: 0.09, bob: 0.012, under: { L2: -0.11, R2: 0.11 }, sole: { L1: V(1, 1, 0.5), R1: V(1, 1, 0.5) } },
 });
 
 // Which way each bone of an open wing points (of the left one), and how far behind the arm's its beat comes, how wide it swings, and how much it is held up.
@@ -32,7 +32,9 @@ export const desertMoves = ({ by, rest, root, turn, wave }) => {
           const bites = Math.max(0, wave(1.3, 1)) ** 3; turn(`fang${side}`, X, -0.22 * bites * still - 0.05 * wave(2.1, k), Z, k * 0.08 * bites); turn(`palp${side}`, X, 0.16 * wave(1.7, k * 1.3), Y, k * 0.12 * wave(1.2, k)); turn(`pinch${side}`, X, 0.22 * wave(2.0, k * 1.3 - 0.8));
         }
       },
-      dragon(m, s, { looks = 0, aloft = 0, flown = 0, flaps = 0, dives = 0 }) {
+      dragon(m, s, { looks = 0, aloft = 0, flown = 0, flaps = 0, dives = 0, ground: under = null }) {
+        // (Its hind legs are nearly straight: where the ground lies lower under them, all of it comes down with them.)
+        if (under && aloft < 1) root.position.y += (1 - aloft) * Math.min(0, ...["L2", "R2"].map((leg) => under(rest[`${leg}c`].to.x, rest[`${leg}c`].to.z + DESERT_GAITS.dragon.under[leg])));
         const ground = 1 - aloft, sway = Math.sin(s) * m * ground, still = (1 - m) * ground, yawns = still * ease(3 * wave(0.23, 1) - 2);
         root.position.y += aloft * -0.07 * flaps * Math.sin(flown - 0.6); root.quaternion.multiply(q.setFromAxisAngle(Y, 0.05 * sway)).multiply(q.setFromAxisAngle(X, aloft * (-0.05 + 0.04 * flaps * Math.sin(flown) + 0.45 * dives) - 0.02 * yawns));
         const about = still * (0.24 * wave(0.31) + 0.12 * wave(0.83, 2)), up = ground * (0.05 + 0.1 * still * (0.5 + 0.5 * wave(0.27, 1)));
