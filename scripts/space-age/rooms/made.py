@@ -118,3 +118,46 @@ def picture(image, x, z, w, h, y, much=1.0):
     """A picture that glows, upright on the far wall."""
     me = bpy.data.meshes.new("picture"); me.from_pydata([(x - w / 2, y, z - h / 2), (x + w / 2, y, z - h / 2), (x + w / 2, y, z + h / 2), (x - w / 2, y, z + h / 2)], [], [(0, 1, 2, 3)]); uv = me.uv_layers.new(); [setattr(uv.data[k], "uv", p) for k, p in enumerate(((0, 0), (1, 0), (1, 1), (0, 1)))]
     m = bpy.data.materials.new("picture"); m.use_nodes = True; b = m.node_tree.nodes["Principled BSDF"]; t = m.node_tree.nodes.new("ShaderNodeTexImage"); t.image = image; m.node_tree.links.new(t.outputs[0], b.inputs["Emission Color"]); m.node_tree.links.new(t.outputs[0], b.inputs["Base Color"]); b.inputs["Roughness"].default_value = 0.15; m["glow"] = much; return put("picture", me, m)
+
+def books(x, y, z, long, seed, tall=(0.20, 0.30), deep=0.17, gap=0.12):
+    """A row of books that stand along a wall from y on, some of them leaning, with a gap now and then."""
+    rnd = random.Random(seed); to = y + long
+    while y < to - 0.03:
+        if rnd.random() < gap: y += 0.05 + 0.08 * rnd.random(); continue
+        w, h = 0.016 + 0.026 * rnd.random(), tall[0] + (tall[1] - tall[0]) * rnd.random(); hue = rnd.choice(["#7a2f1b", "#2e3f4e", "#b8ac94", "#4b4f45", "#c7793a", "#22262b", "#8d9499", "#5d6b58", "#d9d2c2", "#3a2c3a"])
+        lean = 0.10 * (rnd.random() < 0.12); box((x + 0.012 * rnd.random(), y + w / 2 + lean * h / 2, z + h / 2), (deep * (0.86 + 0.14 * rnd.random()), w - 0.0015, h), stuff("cloth", hue), 0.003, tilt=-lean)
+        if rnd.random() < 0.4: box((x + deep / 2 - 0.004, y + w / 2 + lean * h / 2, z + h * 0.78), (0.012, w - 0.001, 0.012), stuff("metal", "#b08a4a"), 0)
+        y += w + lean * h
+
+def drape(name, m, across, along, at, folds=0.02, seed=0, thick=0.02):
+    """Cloth that lies over something: `at(u, v)` gives where it lies, u and v from 0 to 1; it gets creases of its own."""
+    V, F = [], []
+    for i in range(across + 1):
+        for j in range(along + 1):
+            p = Vector(at(i / across, j / along)); n = noise.fractal(Vector((p.x * 3.1 + seed, p.y * 3.1, p.z * 3.1)), 0.9, 2.0, 5) + 0.6 * abs(noise.noise(Vector((p.x * 5 + seed, p.y * 2.2 + p.x * 3, p.z)))); V.append((p.x + folds * 0.35 * n, p.y + folds * 0.3 * n, p.z + folds * n))
+    for i in range(across):
+        for j in range(along): p = i * (along + 1) + j; F.append((p, p + along + 1, p + along + 2, p + 1))
+    me = bpy.data.meshes.new(name); me.from_pydata(V, [], F); me.update(); o = put(name, me, m, True); s = o.modifiers.new("s", "SOLIDIFY"); s.thickness = thick; o.modifiers.new("u", "SUBSURF").render_levels = 1; return o
+
+def screen(seed=0, wide=640, high=360, hue=(0.35, 0.75, 1.0)):
+    """What a screen shows: lines that rise and fall, bars and rows of small marks, as a picture that glows. No letters."""
+    import numpy as np
+    rnd = np.random.default_rng(seed); c = np.zeros((high, wide, 3), np.float32) + np.array([0.010, 0.022, 0.034]); hue, warm = np.array(hue), np.array([1.0, 0.42, 0.10]); X = np.arange(wide)
+    def slab(x0, x1, y0, y1, col, much=1.0): c[int(y0 * high):int(y1 * high), int(x0 * wide):int(x1 * wide)] = np.array(col) * much
+    for x0, x1, y0, y1 in ((0.03, 0.62, 0.12, 0.62), (0.65, 0.97, 0.12, 0.40), (0.65, 0.97, 0.44, 0.94), (0.03, 0.62, 0.67, 0.94)): slab(x0, x1, y0, y1, hue, 0.05)
+    slab(0.03, 0.22, 0.045, 0.075, hue, 0.8); slab(0.90, 0.97, 0.045, 0.075, warm, 0.9)
+    for k in range(1, 5): y = 0.12 + 0.1 * k; slab(0.03, 0.62, y, y + 0.003, hue, 0.12)
+    for n, (col, much) in enumerate(((hue, 1.0), (hue, 0.45), (warm, 1.0))):
+        walk = np.cumsum(rnd.normal(0, 1, wide)); walk = np.convolve(walk, np.ones(25) / 25, "same"); walk = (walk - walk.min()) / max(1e-6, np.ptp(walk)); x = X[int(0.04 * wide):int(0.61 * wide)]; y = (0.58 - 0.40 * walk[x]) * high
+        for d in range(-1, 2): c[np.clip((y + d).astype(int), 0, high - 1), x] = col * much
+        if n == 0:
+            for a, b in zip(x, y): c[int(b) + 2:int(0.62 * high), a] += hue * 0.07
+    for k in range(18): h = 0.03 + 0.20 * rnd.random(); slab(0.045 + k * 0.032, 0.063 + k * 0.032, 0.93 - h, 0.93, warm if k == 11 else hue, 0.7)
+    a, r = np.meshgrid(np.linspace(-1, 1, int(0.28 * high)), np.linspace(-1, 1, int(0.28 * high))); q = np.hypot(a, r); t = np.arctan2(a, -r); ring = (q < 0.95) & (q > 0.72); part = c[int(0.12 * high):int(0.12 * high) + a.shape[0], int(0.73 * wide):int(0.73 * wide) + a.shape[1]]; part[ring & (t < 1.9)] = hue * 0.9; part[ring & (t >= 1.9)] = hue * 0.18
+    for k in range(9): y = 0.475 + k * 0.05; slab(0.67, 0.685, y, y + 0.022, warm if k in (2, 6) else hue, 0.8); slab(0.70, 0.70 + 0.05 + 0.17 * rnd.random(), y + 0.004, y + 0.016, hue, 0.4)
+    im = bpy.data.images.new("screen", wide, high, float_buffer=True); full = np.ones((high, wide, 4), np.float32); full[..., :3] = c[::-1]; im.pixels.foreach_set(full.ravel()); im.pack(); return im
+
+def stool(x, y, m, turn=0.0, high=0.46):
+    rod((x, y, high), 0.17, 0.05, m, edge=0.02); rod((x, y, high - 0.035), 0.16, 0.02, stuff("plate", DARK), edge=0.004)
+    for k in range(4): a = turn + k * 1.5708 + 0.785; tube([(x + 0.10 * math.cos(a), y + 0.10 * math.sin(a), high - 0.04), (x + 0.19 * math.cos(a), y + 0.19 * math.sin(a), 0.01)], 0.011, stuff("metal", STEEL))
+    tube([(x + 0.155 * math.cos(a), y + 0.155 * math.sin(a), 0.17) for a in [turn + k * 0.5236 for k in range(13)]], 0.007, stuff("metal", STEEL))
