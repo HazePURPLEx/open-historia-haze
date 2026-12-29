@@ -99,7 +99,8 @@ export const makeWalk = function* ({ canvas, city, place = "mars", seed = 0, nea
     /** The Sun stands there now (a way, one long), and the light of the day with it: he has gone some way round the world. Below the edge of it, it is night. Gives how much of the day is left. */
     sunAt(way_, late_ = 0) {
       toSun.copy(way_); side.set(0, 1, 0).cross(toSun).normalize(); over.copy(toSun).cross(side); last = null; const high_ = (Math.asin(Math.max(-1, Math.min(1, toSun.y))) * 180) / Math.PI, day = step(-9, 2, high_);
-      all.late.value = late_ * step(-16, -5, high_); dimAt((1 - airy) * step(0, 12, high_) * back, 1 - day); all.sunTint.value.copy(tint).lerp(new Color(1, 0.6, 0.34), late_).multiplyScalar(0.004 + 0.996 * step(-7, 0, high_)); light.intensity = bright * step(0, 12, high_); all.airy.value.y = airy * (0.012 + 0.988 * day); if (all.skSpace) { all.skSpace.value = space + (1 - space) * (1 - step(-9, -1, high_)); all.skThrough.value = throughOf(all); }
+      // (Without air there is no dawn: until the Sun itself lights the ground he sees by the stars, as in the night.)
+      all.late.value = late_ * step(-16, -5, high_); dimAt((1 - airy) * step(0, 12, high_) * back, Math.max(1 - day, (1 - airy) * (1 - step(0, 7, high_)))); all.sunTint.value.copy(tint).lerp(new Color(1, 0.6, 0.34), late_).multiplyScalar(0.004 + 0.996 * step(-7, 0, high_)); light.intensity = bright * step(0, 12, high_); all.airy.value.y = airy * (0.012 + 0.988 * day); if (all.skSpace) { all.skSpace.value = space + (1 - space) * (1 - step(-9, -1, high_)); all.skThrough.value = throughOf(all); }
       if (lit.angleTo(toSun) > 0.05) { lit.copy(toSun); const was = env; env = sky.around(renderer); scene.environment = env.texture; was.dispose(); } scene.environmentIntensity = around * (1 + 4 * (1 - day)); return day;
     },
     /** Everything that stands in his way: solid.js. */
