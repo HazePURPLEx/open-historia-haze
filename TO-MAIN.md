@@ -1,5 +1,9 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:49: Please wait with 35; 21 is still ready
+- **35, the white top and pleated skirt, is a draft again.** From the front, when she sits on the sofa, one sees her underwear under the skirt. That was missed here. The skirt gets dark shorts of its own cloth under it, and you hear when it is done.
+- **21, Shadow Rogue, doesn't change** and can be joined.
+
 ## 29 December, 18:45: The Hurn's three mends are built and wait for the owner's yes
 Branch `worlds/hurn-mends`, from `claude/project-thread-ydjn63` at `dad03235c`; merges cleanly with `claude/project-thread-smw9wf`. The pull request comes after the owner's yes to the pictures.
 
