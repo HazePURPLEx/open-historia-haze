@@ -52,7 +52,7 @@
   {"name": "car-front", "from": [-0.6, 1.6, 17.2], "to": [0.05, 0.95, 11.6], "fov": 38, "year": 2020, "reach": 70, "scene": {"sun": [34, 150]}, "w": 2400, "h": 1350, "stand": [{"kind": "runabout", "at": [0.4, -0.03, 11.6], "turn": 35}], "people": [{"who": "him", "name": "Alex Reed", "age": 34, "at": [-1.35, 0.02, 12.0], "turn": 28, "pose": "stand+armsdown", "face": "smile", "suit": {"role": "worker"}}]},
   {"name": "car-back", "from": [-3.4, 1.7, 7.4], "to": [0.3, 0.85, 11.6], "fov": 40, "year": 2020, "reach": 70, "scene": {"sun": [36, 25]}, "w": 2400, "h": 1350, "stand": [{"kind": "runabout", "at": [0.4, -0.03, 11.6], "turn": 35}], "people": [{"who": "him", "name": "Alex Reed", "age": 34, "at": [-1.35, 0.02, 12.0], "turn": 28, "pose": "stand+armsdown", "face": "smile", "suit": {"role": "worker"}}]},
   {"name": "car-close", "from": [2.9, 1.35, 13.3], "to": [0.75, 0.62, 12.0], "fov": 40, "year": 2020, "reach": 70, "scene": {"sun": [34, 150]}, "w": 2400, "h": 1350, "stand": [{"kind": "runabout", "at": [0.4, -0.03, 11.6], "turn": 35}], "people": []},
-  {"name": "rooms-day", "from": [34.4, 1.7, 9.2], "to": [34.4, 1.95, 6.2], "fov": 60, "year": 2022, "reach": 40, "scene": {"sun": [44, 215]}, "w": 1200, "h": 800},
-  {"name": "rooms-night", "from": [32.8, 1.7, 8.6], "to": [34.4, 1.95, 6.2], "fov": 60, "year": 2022, "reach": 40, "scene": {"sun": [44, 215]}, "w": 1200, "h": 800, "hour": 20.5},
-  {"name": "rooms-row", "from": [41.9, 1.7, 15.2], "to": [37.0, 3.6, 6.2], "fov": 60, "year": 2022, "reach": 40, "scene": {"sun": [44, 215]}, "w": 1200, "h": 800, "hour": 20.5}
+  {"name": "rooms-day", "from": [33.9, 1.75, 8.1], "to": [34.449999999999996, 1.95, 4.2], "fov": 58, "year": 2022, "reach": 40, "scene": {"sun": [44, 215]}, "w": 2000, "h": 1200},
+  {"name": "rooms-night", "from": [35.15, 1.75, 8.2], "to": [34.3, 1.95, 4.2], "fov": 58, "year": 2022, "reach": 40, "scene": {"sun": [44, 215]}, "w": 2000, "h": 1200, "hour": 20.5},
+  {"name": "rooms-row", "from": [40.6, 1.7, 15.7], "to": [35.6, 4.2, 6.2], "fov": 60, "year": 2022, "reach": 40, "scene": {"sun": [44, 215]}, "w": 2000, "h": 1200, "hour": 20.5}
 ]
