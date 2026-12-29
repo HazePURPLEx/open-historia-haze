@@ -19,7 +19,7 @@ const dueSaid = ({ due, here }, date) => (here ? "There already" : due <= date ?
 // `band`, `kind`: whose ships and where (bands.js foeOf); `by`: the day they have to be there before, "" where there is none; `onGo(fleets, lead)`: he has chosen.
 export function WhoGoes({ world, player, when, said, star, by = "", band, kind, onGo, onYard }) {
   const { date } = when, { fleets, him } = useMemo(() => whoCouldGo(world, player, star, by, date), [world, player, star, by, date]), foe = foeOf(world, band, kind, date), [off, setOff] = useState([]), [leads, setLeads] = useState(false), lead = leads && Boolean(him);
-  const goes = fleets.filter(({ id }) => !off.includes(id)), ours = forceOf(world, fleetsOf(world).filter(({ id }) => goes.some((one) => one.id === id)), date), ship = shipNamed(world, flownShip(world)?.kind), moves = lead ? !him.here || goes.some(({ here }) => !here) : goes.some(({ here }) => !here);
+  const goes = fleets.filter(({ id }) => !off.includes(id)), ours = forceOf(world, fleetsOf(world).filter(({ id }) => goes.some((one) => one.id === id)), date, { beside: lead }), ship = shipNamed(world, flownShip(world)?.kind), moves = lead ? !him.here || goes.some(({ here }) => !here) : goes.some(({ here }) => !here);
   const last = [...goes, ...(lead ? [him] : [])].reduce((day, one) => (one.due > day ? one.due : day), date);
   return <div className="oh-who-goes">
     {fleets.map((one) => <label className="oh-space-tick" key={one.id}><input type="checkbox" checked={!off.includes(one.id)} disabled={said.busy} onChange={(event) => setOff(event.target.checked ? without(off, one.id) : [...off, one.id])} /><span><span data-no-translate="">{one.name}</span><i>{forceSaid(forceOf(world, [one], date).ships)}. {dueSaid(one, date)}</i></span></label>)}

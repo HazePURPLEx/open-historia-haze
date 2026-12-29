@@ -53,6 +53,46 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // What the player's own powers do up there (runtime/powerSpace.js, space/age/teleport.js).
+  {
+    id: "2027-01-fate-powers-in-space",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [
+      {
+        title: "Your powers work in space",
+        items: [
+          "With Teleportation, press Teleport there on the card of any world you have stood on, or Teleport home. Your ship stays where it is.",
+          "Mend heals anybody hurt in your crew, and with New Face any station lets you in while you go by another identity.",
+          "Kinetic Engine makes you a pilot and gunner aboard your own ship, and Master Roboticist an engineer.",
+          "Past Lives makes fleets fight better beside you, Fortune Thread brings luck in battles and with police, and Magnetism makes a people think better of you once you visit.",
+          "Any power can do one of these: pick What it does in space on its page. In a game you have begun already, Kinetic Engine, Past Lives, Fortune Thread and Magnetism need that pick.",
+          "What holds them back is on the Rules & AI page, under Fate powers in space. You can change or delete any of these limits.",
+        ],
+      },
+    ],
+  },
+  // Every superweapon seen at its work (docs/integration/space-weapons/README.md, "Seen at work").
+  {
+    id: "2026-12-weapons-at-work",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Superweapons that fly, and tower over you",
+      items: [
+        "Press a superweapon or its name on the map of space, then press where it should go. It flies there while you watch, and does its work. The Flare Hook and the Listening Dark can stand by a world too.",
+        "Fly your own ship to where one stands: they are kilometres long, with streets of lit windows, and your ship is a speck beside them.",
+        "The Sunderer is a new ship, a dark dreadnought with white blades and blue light, like your own. Its bow slides apart and the beam comes out between the halves.",
+        "Gun towers stand along the Rookery and the Errant Moon.",
+        "Be there when a Sunderer fires. It draws light in from all round, goes dark for a moment, and fires. A wave of dust runs round the planet, the ground cracks open, and the planet bursts in front of you. The view draws back so you see all of it come apart, and returns to your ship at once if you fly on.",
+        "The Core Thief is built anew: an armoured ring over three kilometres across, with six great arms. Fly to a world it works on and see molten rock pulled up through its middle while the ground round it splits.",
+        "Six more are built anew, plate by plate: the Black Seed holds a real black hole in the middle of three hoops, a rope of the star's own fire runs through the Flare Hook, and the Comet Rain's comets have huge engines and long bright tails.",
+        "The Falling Legion lets go hundreds of pods that burn as they fall, the Long Stone is a mountain in a cage of armour that leaves a crater of glowing cracks, and what the Listening Dark hears runs over its dish in rings of light.",
+        "Every superweapon's card has a button, See it at work. See it happen shows a strike again on the card of the region or star it hit.",
+        "The Falling Legion can now end the wars against the Taliban, Boko Haram and others like them, the day it lands.",
+      ],
+    }],
+  },
   // The machines of a colony (Game/Space/walk/machines.js, walkers.js).
   {
     id: "2027-01-colony-machines",

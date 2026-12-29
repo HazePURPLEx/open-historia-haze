@@ -28,14 +28,18 @@ import { isSimulationBusy } from "../../AI/simulationStatus.js";
 import { createPace, lookNow, onLook } from "../lighter.js";
 import { ringsOf } from "../ground/land.js";
 import { LOOKS } from "../ground/near.js";
+import { shareOn } from "../ships/formation.js";
 import { cutLands } from "./cutLands.js";
 import { createLandsOn } from "./landsOn.js";
-import { createShipsOn } from "./shipsOn.js";
+import { createShipsOn, roadOver } from "./shipsOn.js";
 import { RING } from "../works/real/ring.js";
 import { darkUnder, GREAT_FROM, HOLES, holeNamed, holeSize, holeUnder, LIGHT_WIDE, NEAREST, offIt } from "./holes.js";
 import { ODD_SUNS } from "./oddSuns.js";
 import { LIGHT, createStars } from "./sky.js";
-import { filmAt, HANGS, LASTS, SHIP, STILL, VEIL, veilTo } from "../weapons/onMap.js";
+import { ACTED } from "../weapons/acts.js";
+import { createActsOn } from "../weapons/drawActs.js";
+import { eased, hopsBegun, lastsFor, wayAt } from "../weapons/flights.js";
+import { actsBegun, filmAt, HANGS, LASTS, NEARER, SHIP, STILL, VEIL, veilTo } from "../weapons/onMap.js";
 
 const AIRLESS = new Set(["mercury", "moon", "ceres", "pluto"]), GIANTS = { jupiter: 17, saturn: 14, uranus: 11, neptune: 11 };
 const SIZES = { mercury: 5, venus: 8, earth: 8.8, mars: 6.8, ceres: 3.4, pluto: 3.8, ...GIANTS }, SPIN = { venus: -0.2, uranus: -1.2 };
@@ -89,19 +93,19 @@ const ARRIVED = 0.36;
 // What is left of a world that was destroyed (runtime/space/age/gone.js): a field of asteroids where it went round, to go into like the others. `was`: the world.
 const leftOf = (one) => ({ key: `gone:${one.key}`, place: one.place, name: `What is left of ${one.name}`, says: "", kind: "field", field: true, was: one, size: one.size * 1.9, out: one.out, turn: one.turn, ...(one.of ? { of: one.of, off: one.off } : {}), spin: 0, solid: false, dressed: true, plain: PLAIN.rock, rim: [0, 0, 0], bars: barsNow([0, 0, 0, 0]) });
 // The Errant Moon (runtime/space/age/weapons.js), outside all that goes round the star it stands at. It is drawn as what it is (weapons/look/moonship.js), and its ground is a moon's.
-const moonHere = ({ place, name }) => ({ key: place, place, name, says: "", kind: "moon", ship: true, size: 0.00055, out: REACH, turn: 0.55, spin: 0, solid: true, bars: barsNow([0, 0, 0, 0]), soil: "moon", plain: PLAIN.moon, rim: [0, 0, 0], airless: true });
+const moonHere = ({ id, place, name }) => ({ id, key: place, place, name, says: "", kind: "moon", ship: true, size: 0.00055, out: REACH, turn: 0.55, spin: 0, solid: true, bars: barsNow([0, 0, 0, 0]), soil: "moon", plain: PLAIN.moon, rim: [0, 0, 0], airless: true });
 /** `box`: what it fills · `earthMaps(clouds)`: the Earth's own pictures · `onTell`: where he is, with every picture · `onPick`: what he pressed that isn't
     a star or a world: { region }, { place, spot }, or a ship, a craft or a base of his (shipsOn.js) · `onEarth`: he has come down on the Earth, and its own maps take over ·
     `onAim`, `onSend`: while `sends` (he has something to send), the world or star under the pointer, { place, star, spot } or null, and a press on it with where in the box that was, true where that sent it ·
     `covered()`: parts of the box with something over them, [left, top, right, bottom] · `onReady`:
     once there is something to see. How fine the picture is, is lighter.js's to say. */
-export const createZoom = (box, { still = () => false, onTell = () => {}, onPick = () => {}, onAim = () => {}, onSend = () => false, onEarth = () => {}, earthMaps, covered = () => [], onReady = () => {} } = {}) => {
+export const createZoom = (box, { still = () => false, onTell = () => {}, onPick = () => {}, onAim = () => {}, onSend = () => false, onEarth = () => {}, earthMaps, covered = () => [], onReady = () => {}, onAct = () => {} } = {}) => {
   let look = lookNow(), ready = false, rising = 0; const tellPace = createPace(), dropLook = onLook((next) => { look = next; fit(); });
-  let has = { date: "2016-06-11", bars: () => null, lines: () => null, his: new Set(), spots: () => [], ground: () => null, marks: [], regions: [], region: null, nova: false, weapons: { gone: {}, moons: [], ships: [], holes: {}, craters: {} }, homes: {} };
+  let has = { date: "2016-06-11", bars: () => null, lines: () => null, his: new Set(), spots: () => [], ground: () => null, marks: [], regions: [], region: null, nova: false, weapons: { gone: {}, moons: [], ships: [], roads: [], holes: {}, craters: {} }, homes: {} };
   const layer = (name) => { const one = document.createElement("canvas"); one.className = name; Object.assign(one.style, { position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }); box.append(one); return one; };
   const under = layer("galaxy"), over = layer("stars"), ballOn = layer("globe"), landsOn = layer("lands"), shipsOn = layer("ships"), low = document.createElement("div"), haze = document.createElement("div"), names = document.createElement("div");
   for (const one of [low, haze, names]) { Object.assign(one.style, { position: "absolute", inset: 0, pointerEvents: "none", overflow: "hidden" }); box.append(one); } low.style.opacity = 0; haze.style.opacity = 0; names.className = "oh-zoom-names";
-  const galaxy = createGalaxyView(under), sky = createStars(over), globe = createGlobe(ballOn), ships = createShipsOn(shipsOn, { onPick }), lands = createLandsOn(landsOn);
+  const galaxy = createGalaxyView(under), sky = createStars(over), globe = createGlobe(ballOn), ships = createShipsOn(shipsOn, { onPick }), lands = createLandsOn(landsOn), actsOn = createActsOn(landsOn);
   let W = 1, H = 1, R = 1, frame = 0, gone = false, last = 0, day = 0, lon = 0, tilt = 0.34, spun = 0, worn = "", pointer = null, target = null, fly = [], drift = null, rows = [], pace = [], hand = null, aimed = "";
   const now = { x: SUN.x, y: SUN.y, l: 0 }, off = { x: 0, y: 0 }, pan = { x: 0, y: 0 }; let aim = 0;
   let star = THE_SUN, worlds = ofSun(has.date), ball = worlds.find((one) => one.earth), round = sky.build(worlds); sky.around(star, worlds, has.date);
@@ -153,19 +157,64 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     breaks.s += gap / 1000; if (aim === breaks.held && ball?.was) breaks.held = aim = ln(ball.was.size * roomFor() * mix(HELD, 11, still() ? 0.6 : filmAt(breaks.s).back));
     if (breaks.s > (still() ? STILL.lasts : LASTS)) endBreak();
   };
+  // --- A superweapon seen at its work over a world, from beginning to end (weapons/acts.js) --------------------------------------------------------
+  // `acts`: { kind, place, land: what a Long Stone strikes, running, s: seconds since it began, held: how far off he is kept }. The others have a picture of their own (`onAct`).
+  let acts = null; const FROM = 8;
+  const play = ({ kind, place = "", land = null }) => { if (breaks || !ACTED[kind]) return; if (!place) { onAct(kind); return; } const its = starBy(starOf(place)); if (its.key !== star.key) arrive(its); acts = { kind, place, land, running: false, s: 0, held: 0 }; to({ level: 1, place }); };
+  const actOn = (gap) => {
+    if (!acts) return;
+    if (!acts.running) { if (ball?.place !== acts.place) { if (!fly.length) acts = null; return; } if (fly.length || Math.abs(aim - now.l) > 0.06) return; Object.assign(acts, { running: true, held: ln(ball.size * FROM * roomFor()) }); aim = acts.held; }
+    if (ball?.place !== acts.place) { acts = null; return; } if (acts.land && acts.s < 1) turnTo(acts.land, NEARER.stone[0], NEARER.stone[1], 1 - Math.exp(-gap / 90));
+    acts.s += gap / 1000; if (acts.s > (still() ? STILL.lasts : ACTED[acts.kind].lasts)) acts = null;
+  };
+
   // The superweapons at this star that aren't worlds, and the world that comes apart, for sky.js. Their names are written by shipsOn.js (`armed`).
   // (`LEAST`: half how long one is drawn at rest, in points of the picture. The Flare Hook lies close to the fire.)
-  const RESTS = { out: 1, near: 0.45, turn: 5.35 }, LEAST = { rookery: 30, legion: 27, comets: 24, stone: 23, flare: 26, dark: 20, thief: 21, seed: 19 };
-  const weaponsDrawn = (v, places, film, clear, close) => {
-    const run = film && worlds.find((one) => one.was && one.place === breaks.place), at = run && places[worlds.indexOf(run)], rows = [], seconds = still() ? 0 : day, near_ = 1 - close, whole = smooth(ln(0.6), ln(0.25), now.l) * near_; armed = []; let many = 0, busy = Boolean(run);
-    const put = (one, spot, row) => { const p = seenAt(v, W, H, spot.x, spot.y), veil = one?.kind === "winter", hangs = HANGS[one?.kind], to = row.over && veil ? veilTo(row.sun) : hangs?.way || SHIP.from, out = row.over ? (row.size / v.far) * (veil ? VEIL.high : hangs?.high || SHIP.bow + 0.08) : 0, from = (out * p.k) / Math.max(0.3, 1 - (out * to[2]) / p.deep), r = row.over && (veil || hangs) ? ((row.size * (hangs || VEIL).size) / v.far) * p.k : row.least; rows.push({ off: 0, open: 0, charge: 0, rings: 0, heat: 0, seconds, kind: one?.kind || "sunderer", ...row, x: spot.x, y: spot.y }); if (one && row.much > 0.1) armed.push({ id: one.id, name: one.name, x: p.x + from * to[0], y: p.y - from * to[1], deep: p.deep, r: Math.max(16, r), much: row.much }); };
-    for (const one of has.weapons.ships) {
-      if (one.star !== star.key) continue; if (one.kind === "shore") { const p = seenAt(v, W, H, star.x, star.y), much = whole * clear; if (much > 0.1) armed.push({ id: one.id, name: one.name, x: p.x, y: p.y, deep: p.deep, r: ((largeOf(star.look) * 1.95) / v.far) * p.k, much }); continue; }
-      const over = one.place ? worlds.findIndex((it) => it.place === one.place && !it.field && it.of?.place !== one.place) : -1;
-      if (over >= 0) { put(one, places[over], { over: true, size: worlds[over].size, least: 13, sun: worlds[over].lit, much: whole * places[over].much }); continue; }
-      // (The one that is over the world that comes apart isn't at rest as well.)
-      if (busy && one.kind === "sunderer") { busy = false; continue; } const angle = RESTS.turn + 0.22 * many++, out = REACH * (one.kind === "flare" ? RESTS.near : RESTS.out), spot_ = { x: star.x + out * Math.cos(angle), y: star.y + out * Math.sin(angle) }; put(one, spot_, { over: false, size: 0.0003, least: LEAST[one.kind] || 17, charge: one.kind === "flare" && one.flared ? 1 : 0, sun: [-Math.cos(angle), 0.35, 0.6], much: whole * clear });
+  // (Beside each other on the side of the star nearest to him, where neither his card nor the rail lies over them.)
+  const RESTS = { out: 0.8, near: 0.45, turn: 4.72 }, LEAST = { sunderer: 25, rookery: 30, legion: 27, comets: 24, stone: 23, flare: 26, dark: 20, thief: 21, seed: 19 };
+  // Where one stands by a world: beside it from far off, and from near by as far off as it is when it is at work there.
+  const seatBy = (v, places, kind, by, n) => {
+    const at = worlds.findIndex((it) => it.place === by && it.of?.place !== by); if (at < 0) return null; const { x, y } = places[at], p = seenAt(v, W, H, x, y), r = (worlds[at].was || worlds[at]).size / v.far * p.k, [dx, dy] = wayAt(n), away = Math.max(46, 2.1 * r) * v.far / p.k;
+    return { on: worlds[at], x: x + dx * away, y: y + (dy * away) / C, least: Math.max(LEAST[kind] || 17, 0.154 * r), way: [dx, dy, 0.32] };
+  };
+  // Where one is, and the way it goes: at rest, on a road that takes its days (`leg`), or seen to fly to where it has come (`hops`). `road`: that road in the picture, for shipsOn.js.
+  const flightOf = (one, hop, seat, beside, whole) => {
+    const rest = (one.by && !one.leg && seat(one.by)) || beside; if (!hop && !one.leg) return rest;
+    const edge = (key) => { const its = starBy(key), dx = (its?.x ?? star.x + 1) - star.x, dy = (its?.y ?? star.y) - star.y, d = Math.hypot(dx, dy) || 1; return { x: star.x + (dx / d) * REACH * 2.4, y: star.y + (dy / d) * REACH * 2.4 }; };
+    let from, to = rest, share, by = null;
+    if (hop) {
+      const t = hop.t / hop.lasts; from = hop.start || rest;
+      if (hop.from.star !== hop.to.star) { const comes = hop.to.star === star.key; if (comes ? t < 0.5 : t > 0.5) return null; from = comes ? edge(hop.from.star) : from; to = comes ? rest : { ...beside, ...edge(hop.to.star) }; share = comes ? 1 - (1 - (t - 0.5) * 2) ** 2.4 : (t * 2) ** 2.4; } else share = eased(t);
+    } else {
+      const { leg } = one, ride = rides.get(one.id) || {}, goal = shareOn(leg, has.date) ?? 0; share = ride.leg === leg.left ? ride.share + (goal - ride.share) * (still() ? 1 : 1 - Math.exp(-lately / 600)) : goal; rides.set(one.id, { ...ride, leg: leg.left, share });
+      from = (leg.by && seat(leg.by)) || beside; to = seat(leg.place) || beside; by = leg.by ? roadOver({ from: leg.by, to: leg.place, engine: leg.engine, leaves: leg.left, arrives: leg.due }, { spot: whereIs, sun: THE_SUN }) : null;
     }
+    // (Along the road the fleets take where there is one, from the one place it stands to the other; or over in a wide curve.)
+    const a = by?.(0), b = by?.(1), dx = to.x - from.x, dy = to.y - from.y, at = (t) => { const p = a && b && by(t); if (p) return { x: p.x + mix(from.x - a.x, to.x - b.x, t), y: p.y + mix(from.y - a.y, to.y - b.y, t) }; const bow = Math.sin(t * Math.PI) * 0.14; return { x: from.x + dx * t - dy * bow, y: from.y + dy * t + dx * bow }; };
+    const p = at(share), next = at(Math.min(1, share + 0.01)), was = at(Math.max(0, share - 0.01)), ahead = Math.hypot(next.x - was.x, (next.y - was.y) * C) || 1, turn = smooth(0.8, 0.98, share), aims = to.way || [0, 0, 0], nose = [(was.x - next.x) / ahead, ((was.y - next.y) * C) / ahead, 0.25];
+    return { x: p.x, y: p.y, least: mix(from.least || LEAST[one.kind] || 17, to.least, share), way: to.way ? nose.map((n, i) => mix(n, aims[i], turn)) : nose, much: whole, road: { share, points: Array.from({ length: 33 }, (_, n) => at(n / 32)) } };
+  };
+  // Which of them are being seen to fly to where they have come, { one, from, to, used, t, lasts, start, then: what is seen once it is there }; and where each was last drawn.
+  const hops = new Map(), rides = new Map(); let trips = [], lately = 16;
+  const setOff = (all) => { for (const { late, ...hop } of all) { const id = hop.one.id, old = hops.get(id), had = rides.get(id), start = had?.star === star.key && hop.from.star === star.key ? { x: had.x, y: had.y, least: LEAST[hop.one.kind] || 17 } : null, world = worlds.find((one) => one.place === hop.to.by), to = world ? spotOf(world) : star, lasts = lastsFor(start ? Math.hypot(to.x - start.x, to.y - start.y) / REACH : 0.5, hop.from.star !== hop.to.star); hops.set(id, { ...hop, start, lasts, t: late ? lasts / 2 : 0, then: null }); old?.then?.(); } };
+  const flyOn = (gap) => { lately = gap; for (const [id, hop] of [...hops]) { hop.t += gap / 1000; if (hop.t < hop.lasts) continue; hops.delete(id); hop.then?.(); } };
+  // Does it now, or once the one that is on its way there has come.
+  const onceThere = (place, at, what) => { const hop = [...hops.values()].find(({ to }) => (place ? to.by === place : to.star === at)); if (hop) hop.then = what; else what(); return Boolean(hop); };
+  const weaponsDrawn = (v, places, film, clear, close) => {
+    trips = []; for (const [id, { one, from, to, t, lasts }] of hops) if (from.star !== to.star) trips.push({ id, name: one.name, kind: one.kind, from: from.star, to: to.star, share: eased(t / lasts) });
+    const run = film && worlds.find((one) => one.was && one.place === breaks.place), at = run && places[worlds.indexOf(run)], rows = [], seconds = still() ? 0 : day, near_ = 1 - close, whole = smooth(ln(0.6), ln(0.25), now.l) * near_, stood = {}; armed = []; let many = 0, busy = Boolean(run);
+    const put = (one, spot, row) => { const p = seenAt(v, W, H, spot.x, spot.y), veil = one?.kind === "winter", hangs = HANGS[one?.kind], to = row.over && veil ? veilTo(row.sun) : hangs?.way || SHIP.from, out = row.over ? (row.size / v.far) * (veil ? VEIL.high : hangs?.high || SHIP.bow + 0.08) : 0, from = (out * p.k) / Math.max(0.3, 1 - (out * to[2]) / p.deep), r = row.over && (veil || hangs) ? ((row.size * (hangs || VEIL).size) / v.far) * p.k : row.least; rows.push({ off: 0, open: 0, charge: 0, rings: 0, heat: 0, seconds, kind: one?.kind || "sunderer", ...row, x: spot.x, y: spot.y }); if (one && row.much > 0.1) armed.push({ id: one.id, name: one.name, x: p.x + from * to[0], y: p.y - from * to[1], deep: p.deep, r: Math.max(16, r), below: one.kind === "sunderer" && r > 30, much: row.much, road: row.road, ground: spot }); };
+    for (const one of [...has.weapons.ships.filter(({ id }) => !hops.get(id)?.used), ...[...hops.values()].filter(({ used }) => used).map((hop) => hop.one)]) {
+      const hop = hops.get(one.id); if (one.star !== star.key && hop?.from.star !== star.key) continue; if (one.kind === "shore") { const p = seenAt(v, W, H, star.x, star.y), much = whole * clear; if (much > 0.1) armed.push({ id: one.id, name: one.name, x: p.x, y: p.y, deep: p.deep, r: ((largeOf(star.look) * 1.95) / v.far) * p.k, much }); continue; }
+      const over = one.place && !hop ? worlds.findIndex((it) => it.place === one.place && !it.field && it.of?.place !== one.place) : -1;
+      if (over >= 0) { if (acts?.running && one.kind === acts.kind && one.place === acts.place) continue; put(one, places[over], { over: true, size: worlds[over].size, least: 13, sun: worlds[over].lit, much: whole * places[over].much }); continue; }
+      // (The one that is over the world that comes apart isn't at rest as well.)
+      if (busy && one.kind === "sunderer" && one.by === breaks.place && !hop) { busy = false; continue; }
+      const angle = RESTS.turn + 0.2 * (many % 2 ? 1 : -1) * Math.ceil(many++ / 2), out = REACH * (one.kind === "flare" ? RESTS.near : RESTS.out), beside = { x: star.x + out * Math.cos(angle), y: star.y + out * Math.sin(angle), least: LEAST[one.kind] || 17, way: null, much: whole * clear }, it = flightOf(one, hop, (by) => { const seat = seatBy(v, places, one.kind, by, by === one.by && !one.leg ? (stood[by] = (stood[by] ?? -1) + 1) : 0); return seat && { ...seat, much: whole * (seat.on === ball ? 1 : clear) }; }, beside, whole); if (!it) continue;
+      rides.set(one.id, { ...rides.get(one.id), star: star.key, x: it.x, y: it.y }); put(one, it, { over: false, size: 0.0003, least: it.least, way: it.way, road: it.road, charge: one.kind === "flare" && one.flared ? 1 : 0, sun: [-Math.cos(angle), 0.35, 0.6], much: it.much });
+    }
+    // (The Errant Moon is drawn and named among the worlds: here only the ring round it, and where its road begins.)
+    worlds.forEach((one, n) => { if (one.ship && places[n].much > 0.1) { const p = seenAt(v, W, H, places[n].x, places[n].y); armed.push({ id: one.id, name: "", x: p.x, y: p.y, deep: p.deep, r: Math.max(15, (one.size / v.far) * p.k), much: places[n].much * near_, ground: { x: places[n].x, y: places[n].y } }); } });
     if (!run) return { rows, breaking: null }; put(null, at, { over: true, size: run.was.size, least: 0, off: film.off, open: film.open, charge: film.charge, rings: film.rings, heat: film.heat, sun: run.lit, much: film.much * near_, seconds: breaks.s });
     return { rows, breaking: { x: at.x, y: at.y, size: run.was.size, sun: run.lit, lon: breaks.lon, tilt: breaks.tilt, part: film.part, hit: film.hit, much: film.much, seconds: breaks.s } };
   };
@@ -345,7 +394,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     paint(gap); if (!ready) { ready = true; if (rising) rose = carried = performance.now(); onReady(); }
   };
   const paint = (gap) => {
-    day += gap / 1000; step(); breakOn(gap);
+    day += gap / 1000; step(); flyOn(gap); breakOn(gap); actOn(gap);
     // The distance follows his hand; the middle goes with it.
     const before = Math.exp(now.l), flying = Boolean(drift), wait = flying && fly[0]?.l !== undefined && !fly[0].up && aim < now.l && Math.hypot(drift.x, drift.y) > before * 0.9, want = wait ? 0 : (aim - now.l) * (1 - Math.exp(-gap / (flying ? 260 : 105))), most = gap * (flying ? 0.0052 : 0.02); now.l += clamp(want, -most, most); if (Math.abs(aim - now.l) < 1e-4) now.l = aim;
     const far = Math.exp(now.l);
@@ -365,15 +414,18 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
       weapons: weaponsDrawn(v, places, film, clear, close), star: { x: star.x, y: star.y, tint: LIGHT[star.look] || LIGHT.yellow, much: star.hole || holed(star) ? 0 : Math.max(fire, l < ln(1.6) ? 1 : 0) * clear, size: large, look: star.look, pair: star.pair ? { look: star.pair, tint: LIGHT[star.pair], size: largeOf(star.pair), turn: hashed(star.key) * 6.28 } : null }, places, lines, sky: smooth(ln(1500), ln(60), l),
       seconds: still() ? 0 : day, gap: still() ? 1e4 : gap, home: star, homeMuch: smooth(ln(12), ln(1), l), loose: smooth(ln(1.1), ln(0.25), l), few: look.stars, about: { ...about, much: star.hole ? 1 - smooth(ln(0.5), ln(8), l) : 0 }, ball: ball && l < ln(SYSTEM * 0.5) ? { x: to.x, y: to.y, size: ball.size, sun: ball.lit, much: ball.field || ball.ship ? 0 : smooth(30, 90, size) * (1 - close) } : null });
 
+    const seen_ = acts?.running && ball ? places[worlds.indexOf(ball)] : null, lasts = seen_ ? ACTED[acts.kind].lasts : 0;
+    actsOn.draw(sky.eye, seen_ ? { kind: acts.kind, x: (seen_.x - v.x) / v.far, y: (seen_.y - v.y) / v.far, size: ball.size / v.far, sun: ball.lit, tint: LIGHT[star.look] || LIGHT.yellow, seconds: still() ? lasts * 0.6 : acts.s, much: (1 - close) * (still() ? 1 : Math.min(1, acts.s * 2.5, (lasts - acts.s) * 1.2)) } : null, W, H, R);
+
     // The ball he is at, in all its detail.
     ballOn.style.opacity = detailed * (1 - close); if (detailed > 0 && close < 1) {
       if (worn !== ball.key) { globe.wear(maps.get(ball.key)); worn = ball.key; }
       // (It turns by itself only while he is far enough off to see all of it, and never against his hand.)
-      if (!hand && !still() && look.turns && !bound && !ball.type?.locked) lon -= gap * 0.00002 * smooth(ln(wholeWorld(ball.size)), ln(wholeWorld(ball.size) * 1.7), l);
+      if (!hand && !still() && look.turns && !bound && !acts?.running && !ball.type?.locked) lon -= gap * 0.00002 * smooth(ln(wholeWorld(ball.size)), ln(wholeWorld(ball.size) * 1.7), l);
       const was = { lon, tilt }, most = gap * 0.004; hold(); if (bound && spot) turnTo(spot, 0, 0, (1 - Math.exp(-gap / 240)) * smooth(ln(SYSTEM * 0.6), ln(wholeWorld(ball.size) * 1.2), l)); else if (held && !hand && Math.abs(aim - l) > 0.0005) turnTo(held, (held.px - here.x) / size, (here.y - held.py) / size, 1);
       // (Never quicker than the eye follows, however far round it has to go.)
       lon = was.lon + clamp(lon - was.lon, -most, most); tilt = was.tilt + clamp(tilt - was.tilt, -most, most);
-      const what = worldLook(ball.place === "orbit" ? "" : ball.of && !ball.twin && !["moon", "saturn"].includes(ball.place) ? "" : ball.place, ball.worn?.near || ball.bars); globe.draw({ ...what, roof: 0, seaTint: ball.type?.sea, odd: ball.of && !ball.twin ? 0 : ball.type?.odd, grain: ball.type && (!ball.of || ball.twin) ? 1 : 0, R: size * R, x: here.x * R, y: (H - here.y) * R, lon, tilt, drift: day * 0.0006, before: other && inFront(other, here, size), sun: ball.lit, towns: spotsHere().filter((one) => one.people > 0).map((one) => townOf(one, one.people)), pits: ball.of?.place === ball.place ? [] : (has.weapons.craters[ball.place] || []).map((one) => [...townOf(one, 1).slice(0, 3), 0.1]) });
+      const what = worldLook(ball.place === "orbit" ? "" : ball.of && !ball.twin && !["moon", "saturn"].includes(ball.place) ? "" : ball.place, ball.worn?.near || ball.bars); globe.draw({ ...what, roof: 0, seaTint: ball.type?.sea, odd: ball.of && !ball.twin ? 0 : ball.type?.odd, grain: ball.type && (!ball.of || ball.twin) ? 1 : 0, R: size * R, x: here.x * R, y: (H - here.y) * R, lon, tilt, drift: day * 0.0006, before: other && inFront(other, here, size), sun: ball.lit, towns: spotsHere().filter((one) => one.people > 0).map((one) => townOf(one, one.people)), pits: ball.of?.place === ball.place ? [] : (has.weapons.craters[ball.place] || []).filter((one) => !(acts?.kind === "stone" && acts.s < 4.8 && one.lng === acts.land?.lng && one.lat === acts.land?.lat)).map((one) => [...townOf(one, 1).slice(0, 3), 0.1]) });
     }
     // Its ground: through the haze, and down.
     const floor = ball ? ln(landing(ball.size)) : 0, stands = ball?.solid && !ball.earth; if (stands && !hand && maps.has(ball.key) && l < ln(wholeWorld(ball.size) * 0.62) && aim < ln(wholeWorld(ball.size) * 0.62)) void wantGround(ball);
@@ -405,7 +457,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (still() || (seenOften += 1) % 20 === 0) overIt = covered(); covers = [...overIt, ...ships.covers()]; label(list); mark(v);
     if (ball && l < ln(SYSTEM)) home.place = ball.place;
     const tell = { l, level: ball && l < ln(landing(ball.size) * 1.05) ? 0 : ball && l < ln(wholeWorld(ball.size) * 2.2 * (ball.type?.wide || 1)) ? 1 : l < ln(0.5) ? 2 : l < ln(400) ? 3 : 4, star, world: ball, spot: spot?.id || "", worlds, waiting: Boolean(waits && aim < floor + 0.4), flying: fly.length > 0, region: v.far < 14000 ? regionAt(v.x, v.y) : null, near: Math.hypot(v.x - THE_SUN.x, v.y - THE_SUN.y) < 300, pace: pace.length > 20 ? 1000 / [...pace].sort((a, b) => a - b)[pace.length >> 1] : 0, scale: scaleOf(l) };
-    ships.draw({ view: v, W, H, seenAt, spotOf: whereIs, seconds: still() ? null : day, covered: overIt, sizes: { ring: hoop?.size, star: large }, weapons: armed }); onTell(tell);
+    ships.draw({ view: v, W, H, seenAt, spotOf: whereIs, seconds: still() ? null : day, covered: overIt, sizes: { ring: hoop?.size, star: large }, weapons: armed, trips }); onTell(tell);
   };
   // Where a place, a star or a region is in this picture, in light years on the galaxy's map; null where it isn't in it.
   const whereIs = (key) => { if (key === "sun") return THE_SUN; if (/^r\d+$/.test(key)) { const one = REGIONS[key.slice(1) - 1]; return one ? { x: one.x, y: one.y } : null; } const place = key === "earth" ? "orbit" : key, one = worlds.find((it) => it.place === place && !(it.of && !it.twin && it.place !== "moon")); if (one) return { ...spotOf(one), size: one.size }; const away = starOf(place); if (placeAt(place) || place === "orbit") { const its = starBy(away); return its && its.key !== star.key ? its : its ? { x: its.x, y: its.y } : null; } return starBy(key); };
@@ -418,8 +470,10 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const mark = (v) => {
     const l = now.l; target = null; let at = null, r = 0; if (pointer && !(hand?.moved > 4) && !fly.length) {
       const ship = ships.at(...pointer), near = pinned.reduce((best, it) => { const d = Math.hypot(it.x - pointer[0], it.y - pointer[1]); return !it.one.edge && d < 26 && d < (best?.d ?? 99) ? { it, d } : best; }, null);
-      const land = lands.at(...pointer), own = shipIs && (Math.hypot(shipIs.x - pointer[0], shipIs.y - pointer[1]) < 17 || (shipIs.box && pointer[0] > shipIs.box[0] && pointer[0] < shipIs.box[2] && pointer[1] > shipIs.box[1] && pointer[1] < shipIs.box[3])); if (own) { target = { own: true }; at = shipIs; r = 17; } else if (ship) target = { ship }; else if (land) target = { spot: land }; else if (near) { target = { spot: near.it.one }; at = near.it; r = 14; } else
-      if (l < dl.pick && (!ball || l > ln(wholeWorld(ball.size) * 1.5))) { const { one, d } = nearestWorld(...pointer); if (one && d < (has.sends ? 48 : 90)) { target = { world: one }; const p = seenAt(v, W, H, spotOf(one).x, spotOf(one).y); at = p; r = Math.max(9, (one.size / v.far) * p.k + 7); } }
+      // (A world he points right at is what he means, whatever stands over it; with something to send, just beside it too.)
+      const among = l < dl.pick && (!ball || l > ln(wholeWorld(ball.size) * 1.5)), onto = among && nearestWorld(...pointer).d < (has.sends ? 8 : 1);
+      const land = lands.at(...pointer), own = !onto && shipIs && (Math.hypot(shipIs.x - pointer[0], shipIs.y - pointer[1]) < 17 || (shipIs.box && pointer[0] > shipIs.box[0] && pointer[0] < shipIs.box[2] && pointer[1] > shipIs.box[1] && pointer[1] < shipIs.box[3])); if (own) { target = { own: true }; at = shipIs; r = 17; } else if (ship && !onto) target = { ship }; else if (land) target = { spot: land }; else if (near) { target = { spot: near.it.one }; at = near.it; r = 14; } else
+      if (among) { const { one, d } = nearestWorld(...pointer); if (one && d < (has.sends ? 48 : 90)) { target = { world: one }; const p = seenAt(v, W, H, spotOf(one).x, spotOf(one).y); at = p; r = Math.max(9, (one.size / v.far) * p.k + 7); } }
       // (Close to a world, another one in the picture is pressed by itself or its name: the Moon beside the Earth.)
       else if (l < dl.pick && ball && l > ln(landing(ball.size) * 1.05) && nearestWorld(...pointer).one !== ball && nearestWorld(...pointer).d < 26) { const { one } = nearestWorld(...pointer); target = { world: one }; const p = seenAt(v, W, H, spotOf(one).x, spotOf(one).y); at = p; r = Math.max(9, (one.size / v.far) * p.k + 7); }
       else if (l > dl.pick && l < ln(7000)) { const { one, d } = nearestStar(...pointer); if (one && d < 46) { target = { star: one }; at = seenAt(v, W, H, one.x, one.y); r = one.hole ? Math.max(13, holeSize(one, v.far, at.k, H) * LIGHT_WIDE) : 13; } }
@@ -458,7 +512,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   };
   const up = () => {
     const was = hand; hand = null; if (was?.spin && ball && now.l > ln(landing(ball.size) * 1.3)) { spot = null; dropGround(); } if (!was || was.moved >= 4 || !pointer) return; mark(view());
-    if (target?.own) { onPick({ own: true }); return; } const to = has.sends ? sendsTo() : null; if (to && onSend(to, pointer)) return; if (ships.press(...pointer)) return; if (target?.plot >= 0) ground.own.press(target.plot); else if (target?.spot) { onPick({ place: ball.place, spot: target.spot.id }); } else if (target?.world) go({ world: target.world, l: "world" }); else if (target?.star) go({ star: target.star, world: null, l: ln(target.star.great ? GREAT_FROM : SYSTEM) });
+    if (target?.own) { onPick({ own: true }); return; } const to = has.sends ? sendsTo() : null; if (to && onSend(to, pointer)) return; if (!target?.world && ships.press(...pointer)) return; if (target?.plot >= 0) ground.own.press(target.plot); else if (target?.spot) { onPick({ place: ball.place, spot: target.spot.id }); } else if (target?.world?.ship && target.world !== ball && !to) onPick({ weapon: target.world.id }); else if (target?.world) go({ world: target.world, l: "world" }); else if (target?.star) go({ star: target.star, world: null, l: ln(target.star.great ? GREAT_FROM : SYSTEM) });
     else if (now.l >= ln(7000)) { const [px, py] = pointer, at = plate && px >= plate[0] && px <= plate[2] && py >= plate[1] && py <= plate[3] ? HOLES[0] : spotUnder(view(), W, H, px, py), region = regionAt(at.x, at.y); if (region) onPick({ region: region.n }); }
   };
   const away = () => { pointer = null; }, heard = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", () => { hand = null; }], ["pointerleave", away], ["wheel", wheel, { passive: false }]];
@@ -485,7 +539,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     show: (next) => {
       const was = has; has = { ...has, ...next };
       // (A world that has gone, or is there again; the Errant Moon come or left. A world that went while he had this map open is seen to go, if he is at its star.)
-      if (next.weapons && next.weapons !== was.weapons) { const were = was.weapons, are = has.weapons, went = Object.keys(are.gone).filter((place) => !were.gone[place]), back = Object.keys(were.gone).some((place) => !are.gone[place]); if (breaks && !are.gone[breaks.place]) endBreak(); if (went.length || back || were.moons.map(({ place }) => place).join() !== are.moons.map(({ place }) => place).join()) { const here = opened && went.find((place) => worlds.some((one) => one.place === place)); if (here) breakUp(here); else again(); } opened = true; }
+      if (next.weapons && next.weapons !== was.weapons) { const were = was.weapons, are = has.weapons, went = Object.keys(are.gone).filter((place) => !were.gone[place]), back = Object.keys(were.gone).some((place) => !are.gone[place]); if (breaks && !are.gone[breaks.place]) endBreak(); if (opened && !still()) setOff(hopsBegun(were, are)); if (went.length || back || were.moons.map(({ place }) => place).join() !== are.moons.map(({ place }) => place).join()) { const here = opened && went.find((place) => worlds.some((one) => one.place === place)); if (here) { const mine = { place: here, whole: here, made: false, running: false, s: 0, held: 0 }; if (onceThere(here, "", () => { if (breaks === mine) breakUp(here); })) { endBreak(); breaks = mine; again(); } } else again(); } const begun = opened && !breaks && actsBegun(were, are).find((one) => (one.place ? worlds.some(({ place }) => place === one.place) : one.star === star.key)); if (begun) onceThere(begun.place, begun.star, () => play(begun)); opened = true; }
       if (next.date && next.date !== was.date && star.sun) for (const one of ofSun(has.date)) { const mine = worlds.find((it) => it.key === one.key); if (mine) { mine.turn = one.turn; mine.out = one.out; } }
       if (next.date && next.date !== was.date) sky.comets.on(has.date);
       if (next.bars) for (const one of worlds) { const bars = barsHere(one); if (!bars || sameBars(one.bars, bars)) continue; one.bars = bars; if (painted.has(one.key)) { skins.delete(one.key); one.dressed = false; } }
@@ -496,6 +550,8 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     },
     /** Shows how a world was destroyed (weapons/onMap.js, filmAt), once he has come to where it was. */
     breakUp,
+    /** Shows a superweapon at its work: { kind, place: over which world, or none, land }. */
+    play,
     // How green a world is drawn for a while, or `null` for as it is: a change gone through again.
     green: (place, bars) => { for (const one of worlds) if (one.place === place) one.bars = bars || has.bars(place) || one.bars; if (ground && ball?.place === place) ground.own.show({ bars: ball.bars }); },
     // Where what he is at is in the last picture, for the card beside it: { x, y, r, moving }, of the land he has picked, of the world, or (`fleet`) of a fleet of his or of his own ship (OWN_SHIP, near/ShipNear.jsx). Null where that isn't in it.
@@ -507,7 +563,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     },
     // For a picture: no clock of its own, one picture after another.
     tick: (ms) => paint(ms), at: () => ({ ...now, aim, star, world: ball, worlds, lon, tilt, spot, fly: fly.length, ground: Boolean(ground), dressed: worlds.filter((one) => skins.has(one.key)).length }), set: (l) => { letGo(); now.l = aim = l; Object.assign(now, middle(l)); },
-    destroy: () => { gone = true; dropLook(); cancelAnimationFrame(frame); watch.disconnect(); for (const [name, take, how] of heard) box.removeEventListener(name, take, how); dropGround(); letGoOf(kept); ships.destroy(); galaxy.dispose(); sky.destroy(); globe.destroy(); box.replaceChildren(); },
+    destroy: () => { gone = true; dropLook(); cancelAnimationFrame(frame); watch.disconnect(); for (const [name, take, how] of heard) box.removeEventListener(name, take, how); dropGround(); letGoOf(kept); ships.destroy(); galaxy.dispose(); sky.destroy(); globe.destroy(); actsOn.destroy(); box.replaceChildren(); },
   };
   return own;
 };
