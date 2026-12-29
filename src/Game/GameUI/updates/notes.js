@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Woods in groups (Game/Space/ground/land.js treeNow).
+  {
+    id: "2027-01-open-woods",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Woods with open ground",
+      items: [
+        "Woods round a colony stand together now, with open grass between them and a tree alone here and there. Before, a green world had a tree in every spot.",
+        "The more life a world has, the larger its woods grow. You see the same woods from above, on the plan and on foot.",
+      ],
+    }],
+  },
   // One theme for each world: the third (docs/integration/space-age/next/world-themes.md).
   {
     id: "2027-01-frozen-sea",
