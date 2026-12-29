@@ -3,9 +3,11 @@
 // full of its world's dust and is blue only round the sun, as on Mars; thick air is ours. No air at all is black.
 import { BackSide, Color, Mesh, PMREMGenerator, Scene, ShaderMaterial, SphereGeometry } from "three";
 import { step } from "../ground/land.js";
+import { BANDS, EVENING } from "./evening.js";
 
 export const SKY = `uniform vec3 dustLow,dustHigh,toSun,sunTint,halo;uniform vec4 airy;uniform float seconds;uniform vec3 thins;uniform float late,town,veils;
-vec3 skyBare(vec3 d){float up=clamp(d.y,0.,1.),s=clamp(dot(d,toSun),0.,1.),low=pow(1.-up,5.);
+${EVENING}
+vec3 skyBare(vec3 d){if(evening.x>0.)return eveningTo(d)*airy.y;float up=clamp(d.y,0.,1.),s=clamp(dot(d,toSun),0.,1.),low=pow(1.-up,5.);
 vec3 dusty=mix(dustHigh,dustLow,low)*(.72+.35*s)+halo*(pow(s,18.)*.32+pow(s,120.)*.7);
 vec3 blue=mix(vec3(.10,.235,.56),vec3(.50,.66,.86),pow(1.-up,3.2))+vec3(.85,.88,.9)*pow(1.-up,14.)*.30;blue+=vec3(1.,.86,.66)*(pow(s,8.)*.14+pow(s,90.)*.5);
 // (Half way it is neither brown nor blue but pale.)
@@ -35,6 +37,8 @@ export const airOf = (bars, soil) => {
     thins: { value: { x: 0, y: 0, z: 0, isVector3: true } }, late: { value: 0 },
     // How much light a town throws at the sky, 0 to 1.
     town: { value: 0 },
+    // x: 0, or 1 and how late it is where it is always dusk; y: how bright that is (evening.js).
+    evening: { value: { x: 0, y: 0, isVector2: true } },
     // 1 where its clouds are long thin veils, 0 where they stand in heaps.
     veils: { value: 0 },
   };
@@ -42,8 +46,8 @@ export const airOf = (bars, soil) => {
 /** `beyond`: GLSL of `vec3 beyond(vec3 c,vec3 w)`, for what hangs in the sky behind the clouds; `sun`: false where that draws the sun itself. */
 export const createSky = (all, { beyond = "", sun = true } = {}) => {
   const far = new ShaderMaterial({ side: BackSide, depthWrite: false, depthTest: false, uniforms: { ...all, ball: { value: 1 } }, vertexShader: "varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}",
-    fragmentShader: `precision highp float;varying vec3 d;uniform float ball;${SKY}${FAR}${CLOUDS}${beyond}
-    void main(){vec3 w=normalize(d);vec3 bare=skyBare(normalize(vec3(w.x,max(w.y,.02),w.z))),c=bare;float s=dot(w,toSun);${beyond && "c=beyond(c,w);"}vec3 behind_=c;
+    fragmentShader: `precision highp float;varying vec3 d;uniform float ball;${SKY}${FAR}${CLOUDS}${beyond ? BANDS : ""}${beyond}
+    void main(){vec3 w=normalize(d);vec3 bare=skyBare(normalize(vec3(w.x,max(w.y,.02),w.z))),c=bare;float s=dot(w,toSun);${beyond && "c=beyond(c,w);if(evening.x>0.)c=banded(c,w);"}vec3 behind_=c;
     // (The lamps of a town by night: a warm veil low over it, and its clouds are lit from below.)
     if(town>0.){vec3 veil=vec3(1.,.66,.40)*town*(1.-.8*min(1.,airy.y*3.));c+=veil*.035*pow(1.-clamp(w.y,0.,1.),4.);}
     if(w.y>.015&&airy.w>0.){vec2 p=w.xz/(w.y+.09);float n=bank(p),cover=mix(.62,.50,airy.w),a=smoothstep(cover,cover+.16,n)*smoothstep(.015,.14,w.y)*airy.w;float lit=clamp((n-bank(p+toSun.xz*.10))*4.+.62,.0,1.);vec3 cl=mix(cloudDim,cloudLit,lit)*airy.y*mix(vec3(1.),mix(vec3(.36,.38,.46),mix(vec3(.62,.44,.30),vec3(.60,.50,.55),veils),lit),late);cl+=vec3(1.,.66,.40)*town*(1.-.8*min(1.,airy.y*3.))*(.030+.050*(1.-lit))*(.35+.65*pow(1.-w.y,2.));/* (Stars are the first to go behind a thin cloud.) */c=mix(bare+(c-bare)*pow(1.-a,3.),cl,a*.94);}

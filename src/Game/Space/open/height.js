@@ -6,6 +6,7 @@ import { heightAt } from "../world/worldMaps.js";
 import { skerried } from "./skerries.js";
 import { canyoned, layered } from "./canyons.js";
 import { duned, landRound } from "./dunes.js";
+import { mereRound } from "./mere.js";
 import { builtAt, shelled } from "./shell.js";
 import { bogged, cracked, evens, HUMPS, lies, PATCHES, sinks, wander } from "./bog.js";
 import { broken } from "./plates.js";
@@ -66,6 +67,8 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
   const heatAt = (u, v) => { const x = u * base.w - 0.5, y = clamp(v * base.h - 0.5, 0, base.h - 1.001), i = Math.floor(x), j = Math.floor(y), a = ((i % base.w) + base.w) % base.w, b = (a + 1) % base.w, r = j * base.w, q = r + base.w, of = (n) => 1 - base.data[n * 4 + 3] / 255; return Math.min(1, mix(mix(of(r + a), of(r + b), x - i), mix(of(q + a), of(q + b), x - i), y - j) * 1.9); };
   // (Round a town the hard floor lies bare and level: how far off it is.)
   const town_ = look.dunes?.town ? landRound(look.dunes.town, radius) : null; let paved = null;
+  // (A lake of its own, where its theme says so: how high it stands is how high the land lay in its middle.)
+  const mere_ = look.mere ? mereRound(ripple, look.mere, radius) : null; let stood = null;
   const it = { high: 0, water: -1e9, hue: [0, 0, 0], patch: [1, 0] }, own = [0, 0, 0], damp = [0, 0, 0];
   /** `x`, `y`, `z`: a place on the globe as fly/ has it, one long; `fine`: how far apart the points are that are asked for, in metres; `hue`: its colour from far off as well.
       Gives { high: metres over the world's own zero, water: how high the water stands there, far below it where there is none, hue, patch: how a drowned land looks from far off: how wet it is (bog.js PATCHES) and 0, or how much its map glows there and how much of a molten land it is (lines.js), or how many hot springs there are and how much of their land it is (springs.js) }, the same object each time. */
@@ -82,6 +85,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     let pit = 0, dented = 0; if (pits > 0.01) for (const [cells, much, shows] of DENTS) { if ((radius / cells) * 0.5 < fine) break; const dent = dents(x * cells, y * cells, z * cells); pit += dent * (radius / cells) * much * pits; dented += dent * shows; }
     let ground = more * quiet + little * (0.25 + 0.75 * quiet) + pit * (airless ? 1 : quiet), water = -1e9; if (over > 0) { ground = Math.max(ground, -over * 0.75); ground += map; } else ground = map + Math.min(ground, -over * 0.6);
     if (over < 420) water = sea; if (lake > -260) { const level = map - 1.5 - Math.max(0, -lake) * 8; if (level > water) water = level; if (lake > 0) ground = map - 1.5 - Math.min(45, lake * 0.12) + little * 0.2; }
+    const lake_ = mere_ && stood !== undefined ? mere_.at(x, y, z, fine) : null; let shore_ = 0; if (lake_) { const { q, high, far } = lake_; if (stood === null) { stood = undefined; const middle = at(...mere_.up, 1).high; stood = middle; } ground = mix(stood + high, ground, far); shore_ = 1 - smooth(5, 34, q); if (q < 120) water = Math.max(water, stood); }
     let lain = 0, rocky = 0; if (look.dunes) ground = map + (ground - map) * 0.3; const by_ = town_?.at(x, y, z), off_ = by_ ? by_.off : 1e9, keep_ = by_ ? by_.keep : 1, bank_ = by_ ? by_.bank : 0; if (off_ < EVEN[1]) { if (off_ < 0.5 && fine === 1) paved = ground; else if (paved === null) { paved = 0; at(...town_.up, 1); } ground = mix(paved, ground, smooth(EVEN[0], EVEN[1], off_)); }
     const under = ground; if (look.tables) ground += tables(ripple, X, Y, Z, fine, look.tables) * smooth(-70, -15, over) * smooth(520, 1100, off_) * (by_ ? by_.pass : 1);
     // (Sand: it lies against the foot of a table mountain and never on it. The rock is cut in layers like that of a canyon.)
@@ -104,15 +108,15 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     }
     if (hue && shell_) it.hue.fill(0.08);
     if (hue && cut > 0) for (let n = 0; n < 3; n += 1) it.hue[n] *= 1 - 0.34 * cut; // (The floor of a canyon is darker than the land over it.)
-    // (On a shore the sea has cut flat, a place where he has built nothing yet keeps the shore's own rock and pools; and a home world with canyons, a shell or dunes of its own keeps those.)
-    for (const town of towns) { if (town.empty && (look.skerries || look.canyons || look.shell || look.dunes)) continue; const p = town.here(x, y, z); if (!p) continue; const off = Math.hypot(p.x, p.z); if (off > OUT) continue; const level = town.high + town.sea; const its = town.high + town.at(p.x, p.z), far = smooth(IN, OUT, off), rise = look.bog ? Math.ceil((level + 4.5) / look.bog.step) * look.bog.step - level + 0.5 : 5; // (In a drowned land just as high as one of its steps, where pools can lie.)
+    // (On a shore the sea has cut flat, a place where he has built nothing yet keeps the shore's own rock and pools; and a home world with canyons, a shell, dunes or a lake of its own keeps those.)
+    for (const town of towns) { if (town.empty && (look.skerries || look.canyons || look.shell || look.dunes || look.mere)) continue; const p = town.here(x, y, z); if (!p) continue; const off = Math.hypot(p.x, p.z); if (off > OUT) continue; const level = town.high + town.sea; const its = town.high + town.at(p.x, p.z), far = smooth(IN, OUT, off), rise = look.bog ? Math.ceil((level + 4.5) / look.bog.step) * look.bog.step - level + 0.5 : 5; // (In a drowned land just as high as one of its steps, where pools can lie.)
       // (His city's own land is drowned as well, from a little way off its paving on, and so is what lies between the two.)
       ground = mix(its, ground, far); const shore = level + rise * smooth(SHORE, SHORE + 500, off) - 0.5, raised = off > SHORE && Math.abs(level - water) > 1, filled = raised ? smooth(0, 3, shore - ground) : 0; if (raised) ground = Math.max(ground, shore); water = level;
       if (look.springs) { flat = mix(smooth(20, 60, town.beside(p.x, p.z)) * smooth(2, 6, ground - level), flat, smooth(OUT - 600, OUT, off)); less *= far; }
       if (look.bog) { const steep = mix(lies(town.at, p.x, p.z, its - town.high), 1 - smooth(0.25, 0.55, wild), Math.max(far, filled)); flat = mix(smooth(25, 90, town.beside(p.x, p.z)) * smooth(0.6, 4, ground - level) * steep, flat, smooth(OUT - 600, OUT, off)); less *= far; } }
     if (plain) { it.high = ground - less; return it; }
     if (look.springs) { const its = sprung(X, Y, Z, fine, ground - less, less, flat, levelOf); it.high = its.high; it.water = Math.max(water, its.water); it.patch[0] = its.many; it.patch[1] = its.much; return it; }
-    it.patch[0] = plates ? 0 : 1; it.patch[1] = 0; if (shell_) it.patch[0] = built; if (look.dunes) { it.patch[0] = lain; it.patch[1] = rocky; } if (flat > 0) { let hump = 0, patch = 0.42; const even = evens(fine); if (plates) { it.patch[0] = heatAt(bu, bv) * (look.bog.wide ?? 1); it.patch[1] = flat; if (!look.bog.ice) hump = cracked(ripple, X, Y, Z, fine, it.patch[0]); } else for (const [far, much] of HUMPS) if (far > fine * 1.5) hump += ripple(X / far + 31, Y / far, Z / far + 7) * much; if (!plates) for (const [far, much] of PATCHES) patch += ripple(X / far + 5, Y / far + 13, Z / far) * much * smooth(fine, fine * 3, far); if (!plates) it.patch[0] = mix(1, patch, flat);
+    it.patch[0] = plates ? 0 : 1; it.patch[1] = 0; if (shell_) it.patch[0] = built; if (look.dunes) { it.patch[0] = lain; it.patch[1] = rocky; } if (look.moss) { it.patch[0] = shore_; it.patch[1] = lake_ ? 1 - lake_.far : 0; } if (flat > 0) { let hump = 0, patch = 0.42; const even = evens(fine); if (plates) { it.patch[0] = heatAt(bu, bv) * (look.bog.wide ?? 1); it.patch[1] = flat; if (!look.bog.ice) hump = cracked(ripple, X, Y, Z, fine, it.patch[0]); } else for (const [far, much] of HUMPS) if (far > fine * 1.5) hump += ripple(X / far + 31, Y / far, Z / far + 7) * much; if (!plates) for (const [far, much] of PATCHES) patch += ripple(X / far + 5, Y / far + 13, Z / far) * much * smooth(fine, fine * 3, far); if (!plates) it.patch[0] = mix(1, patch, flat);
       if (look.bog.ice) { const base_ = ground - less; water = Math.max(water, base_ - 0.3 - (1 - flat) * 6); ground = mix(ground, base_ + broken(X, Y, Z, fine, it.patch[0]).up, flat * (1 - even)); }
       else { const its = bogged(ground - less + (plates ? wander(ripple, X, Y, Z) : 0), hump, look.bog, fine); if (even < 1) water = Math.max(water, its.water - sinks(flat, look.bog.step) - even * look.bog.step); ground = mix(ground, its.high, flat * (1 - even)); } }
     it.high = ground; it.water = water; return it;

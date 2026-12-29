@@ -233,6 +233,13 @@ const NEW_UPDATES = [
         "Sagebrush and rocks worn by the wind stand on the cracked floor of a lake that dried up long ago.",
       ],
     }, {
+      title: "Dusk on the world of the Velune",
+      items: [
+        "Once you have met the Velune, you can stand by a still lake on their world, where it is always dusk.",
+        "Their town hangs over the water with all its lamps lit, and the lake shows it once more, with the sky and both suns.",
+        "Trees with long pale flowers grow along the shore. Silver grass and flowers cover the meadows behind it.",
+      ],
+    }, {
       title: "The glass world",
       items: [
         "The outermost planet of Barnard's Star is solid glass now, blue and violet all the way down.",
