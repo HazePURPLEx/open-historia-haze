@@ -4,21 +4,22 @@
 // does not have, so every project of his with a benefit was refused as "unassessed". His ventures are paid from his
 // own money instead: the Fortune stat of his character sheet (runtime/character.js, the stat its settings name).
 //
-//   - his monthly project budget is PERSON_PROJECT_BUDGET_SHARE of his Fortune as it stands; with nothing left, he
+//   - his monthly project budget is a share (rules/numbers.js q-own) of his Fortune as it stands; with nothing left, he
 //     has no budget, and his projects stall as a country's do when its money runs out;
 //   - what his projects were paid over a time skip comes out of his Fortune at its end (personProjectSpending, which
 //     gameplay.js books against it with a ledger line, runtime/character.js chargeProjectSpending).
 //
 // Countries, groups and a person whose scenario keeps no Fortune stat are left exactly as they were. Pure, and runs
-// in bare node: it imports no engine, so the engine can import it.
+// in bare node: it imports no engine (only the numbers, rules/numbers.js), so the engine can import it.
 
+import { numberNow } from "./rules/numbers.js";
 import { isPersonGroup, normalizeGroups, playerGroupKey } from "./groups.js";
 import { sameName } from "../../server/nameKey.js";
 import { personStatRow, personStatValue } from "./person.js";
 
 // The most of his Fortune his projects may take in a month, all together. One project may take at most half of
 // that (projectEngine.js COST_SHARE_OF_BUDGET_MOST), as for a country.
-export const PERSON_PROJECT_BUDGET_SHARE = 0.1;
+export const personProjectShare = () => numberNow("q-own") / 100;
 
 const isRecord = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
 const finite = (value) => (typeof value === "number" && Number.isFinite(value) ? value : NaN);
@@ -52,7 +53,7 @@ export const personFundsOf = (world, owner) => {
 // His monthly project budget from his funds: null (no money, no budget) at or below zero.
 export const personMonthlyProjectBudget = (funds) => {
   const value = finite(funds);
-  return value > 0 ? value * PERSON_PROJECT_BUDGET_SHARE : null;
+  return value > 0 ? value * personProjectShare() : null;
 };
 
 // What his projects were paid between two boards, the board before a time skip and after it: for each of his

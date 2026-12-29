@@ -10,11 +10,12 @@
 // (a time skip's, from a chat or an event) is marked as the story's. Nothing is
 // written while a turn is being worked out, nor in a shared game (the host's world).
 
+import { mostOf } from "../../runtime/rules/numbers.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import React, { useMemo, useState } from "react";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
-import { LAW_AREAS, LAW_SUMMARY_MOST, LAW_TEXT_MOST, LAW_TITLE_MOST, lawsOf, withAmendedLaw, withProclaimedLaw, withRepealedLaw, withoutLaw } from "../../runtime/laws.js";
+import { LAW_AREAS, LAW_SUMMARY_MOST, lawsOf, withAmendedLaw, withProclaimedLaw, withRepealedLaw, withoutLaw } from "../../runtime/laws.js";
 import { directLawCountries, domesticHome } from "../../runtime/domesticPoliticsContext.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
@@ -88,7 +89,7 @@ const LawForm = ({ initial = null, busy, error, onSave, onCancel }) => {
       style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.08)", borderRadius: "10px", marginBottom: "0.75rem", padding: "0.75rem" }}
     >
       <label htmlFor="oh-law-title" style={{ ...soft, display: "block", fontWeight: 600, marginBottom: "0.3rem" }}>Title</label>
-      <input id="oh-law-title" autoFocus type="text" maxLength={LAW_TITLE_MOST} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="The Citizens' Voice Act" style={field} />
+      <input id="oh-law-title" autoFocus type="text" maxLength={mostOf("m-law-title") === Infinity ? undefined : mostOf("m-law-title")} value={title} onChange={(event) => setTitle(event.target.value)} placeholder="The Citizens' Voice Act" style={field} />
       <label htmlFor="oh-law-area" style={{ ...soft, display: "block", fontWeight: 600, margin: "0.65rem 0 0.3rem" }}>Area</label>
       <select id="oh-law-area" value={area} onChange={(event) => setArea(event.target.value)} style={field}>
         {LAW_AREAS.map((choice) => <option key={choice} value={choice}>{choice}</option>)}
@@ -97,8 +98,8 @@ const LawForm = ({ initial = null, busy, error, onSave, onCancel }) => {
       <input id="oh-law-summary" type="text" maxLength={LAW_SUMMARY_MOST} value={summary} onChange={(event) => setSummary(event.target.value)} placeholder="Monthly citizen votes the government must answer." style={field} />
       <div style={{ ...soft, marginTop: "0.2rem" }}>What the world is told of it once it is no longer new. Left empty, the start of its text is used.</div>
       <label htmlFor="oh-law-text" style={{ ...soft, display: "block", fontWeight: 600, margin: "0.65rem 0 0.3rem" }}>What it says</label>
-      <textarea id="oh-law-text" rows={6} maxLength={LAW_TEXT_MOST} value={text} onChange={(event) => setText(event.target.value)} placeholder="Citizens vote each month on the issues that matter most to them, and the government answers the top three." style={{ ...field, resize: "vertical" }} />
-      <div data-no-translate style={{ ...soft, textAlign: "right" }}>{text.length}/{LAW_TEXT_MOST}</div>
+      <textarea id="oh-law-text" rows={6} maxLength={mostOf("m-law-text") === Infinity ? undefined : mostOf("m-law-text")} value={text} onChange={(event) => setText(event.target.value)} placeholder="Citizens vote each month on the issues that matter most to them, and the government answers the top three." style={{ ...field, resize: "vertical" }} />
+      <div data-no-translate style={{ ...soft, textAlign: "right" }}>{text.length}{mostOf("m-law-text") === Infinity ? "" : `/${mostOf("m-law-text")}`}</div>
       {error && <div role="alert" style={{ color: "#fca5a5", fontSize: "0.8rem", marginTop: "0.35rem" }}>{error}</div>}
       <div style={{ display: "flex", gap: "0.5rem", justifyContent: "flex-end", marginTop: "0.6rem" }}>
         <button type="button" onClick={onCancel} style={pill(false)}>Cancel</button>

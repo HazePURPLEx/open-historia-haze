@@ -30,10 +30,7 @@
 // Pure, and runs in bare node.
 
 import { keptOf, mostOf } from "./rules/numbers.js";
-export const LAW_TITLE_MOST = 120;
-export const LAW_TEXT_MOST = 1500;
-// The most laws the world keeps, and the most in force a country may have.
-export const LAWS_MOST = 80;
+// (How long a title and a text can be, and how many laws are kept: rules/numbers.js m-law-title, m-law-text, m-laws-kept.)
 export const LAW_SUMMARY_MOST = 200;
 export const LAW_STATUSES = Object.freeze(["in force", "repealed"]);
 // What a law is about, for the panel's sections and the readings' lines.
@@ -56,8 +53,8 @@ export const normalizeLaw = (raw) => {
   if (!raw || typeof raw !== "object") return null;
   const id = line(raw.id, 60);
   const country = line(raw.country, 120);
-  const title = line(raw.title, LAW_TITLE_MOST);
-  const text = clean(raw.text, LAW_TEXT_MOST);
+  const title = line(raw.title, keptOf("m-law-title"));
+  const text = clean(raw.text, keptOf("m-law-text"));
   if (!id || !country || !title) return null;
   const repealed = raw.status === "repealed";
   return {
@@ -80,7 +77,7 @@ export const normalizeLaw = (raw) => {
 // none is repealed: the oldest went whatever it was, a law in force among them (review, 2026-12-10).
 const trimmed = (laws) => {
   const kept = laws.slice();
-  while (kept.length > Math.max(LAWS_MOST, 2 * keptOf("m-laws"))) {
+  while (kept.length > Math.max(mostOf("m-laws-kept"), 2 * keptOf("m-laws"))) {
     const gone = kept.findIndex((law) => law.status === "repealed");
     kept.splice(gone >= 0 ? gone : 0, 1);
   }
@@ -249,7 +246,7 @@ const opOf = (value) => {
 
 // A law from before the game, which is on no list here, changed by his own word: a law that changes it ("Actions happen exactly
 // as written": it was passed over, for want of a law of that name).
-export const ofOldLaw = (op, title, { text = "", summary = "" } = {}) => ({ title: `${op === "repeal" ? "Repeal" : "Amendment"} of ${title}`.slice(0, LAW_TITLE_MOST), text: line(text, 10) ? text : line(summary, 10) ? summary : op === "repeal" ? `${title} is repealed.` : `${title} is amended.` });
+export const ofOldLaw = (op, title, { text = "", summary = "" } = {}) => ({ title: `${op === "repeal" ? "Repeal" : "Amendment"} of ${title}`.slice(0, mostOf("m-law-title")), text: line(text, 10) ? text : line(summary, 10) ? summary : op === "repeal" ? `${title} is repealed.` : `${title} is amended.` });
 
 // The answer's lawUpdates (text, or a list of lines or records), as the world's laws: { laws, changed } where
 // changed counts the laws it passed, amended or repealed. `his`: from an Action of his own.
@@ -266,7 +263,7 @@ export const readLawUpdates = (raw, { laws = [], countries = [], date = "", roun
   for (const row of rows) {
     const op = opOf(row?.op);
     const country = countries.find((name) => fold(name) === fold(row?.country)) || "";
-    const title = line(row?.title, LAW_TITLE_MOST);
+    const title = line(row?.title, mostOf("m-law-title"));
     if (!LAW_OPS.has(op) || !title || !allowed.includes(fold(country))) continue;
     const same = list.find((law) => law.status === "in force" && fold(law.country) === fold(country) && titleKey(law.title) === titleKey(title));
     if (op === "pass" && !same) {

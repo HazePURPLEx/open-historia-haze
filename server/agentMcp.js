@@ -9,12 +9,16 @@
 // tool returns the prompt file's path, never the prompt: a skip prompt is far
 // larger than an Agent's limit on one tool result.
 import crypto from "crypto";
-import { AGENT_MCP_SERVER_NAME, AGENT_ROLES, roleForTask } from "./agentFolder.js";
+import { AGENT_MCP_SERVER_NAME, AGENT_ROLES, agentSays, roleForTask } from "./agentFolder.js";
 import { NOT_WAITING } from "./agentQueue.js";
 
 const PROTOCOL_VERSIONS = ["2025-06-18", "2025-03-26", "2024-11-05"];
 
 export const DELIVERED_NOTE = "Delivered to the game, which checks it now. If the game refuses it, the same request comes back once, as a new request, with the reason in its prompt; a second refusal is final. Tell the player it was delivered, not accepted.";
+
+const ANSWER_FORM = "Exactly what the prompt file asks for (usually one JSON object), written to answerFile, then answer_request with this id.";
+const LOOKUP_HOW = "Where the prompt says to call one of these functions, call the lookup tool with this request's id, the function's name and its arguments.";
+const INSTRUCTIONS = "Open Historia's Agent queue. Use it only when the player types /skip; see AGENTS.md in this folder.";
 
 const TOOLS = [
   {
@@ -52,6 +56,9 @@ const TOOLS = [
   },
 ];
 
+// For the Rules & AI page, as agentFolder.js agentRules.
+export const agentToolRules = () => [...TOOLS.map((tool) => tool.description), ANSWER_FORM, LOOKUP_HOW, INSTRUCTIONS, DELIVERED_NOTE, NOT_WAITING];
+
 // Constant-time, so the token cannot be guessed a character at a time.
 export const tokenMatches = (header, token) => {
   const given = Buffer.from(String(header || ""));
@@ -62,7 +69,7 @@ export const tokenMatches = (header, token) => {
 const result = (id, value) => ({ jsonrpc: "2.0", id, result: value });
 const failure = (id, code, message) => ({ jsonrpc: "2.0", id, error: { code, message } });
 const toolText = (value) => ({ content: [{ type: "text", text: JSON.stringify(value) }] });
-const toolRefusal = (message) => ({ content: [{ type: "text", text: message }], isError: true });
+const toolRefusal = (message) => ({ content: [{ type: "text", text: agentSays(message) }], isError: true });
 
 const callTool = async (queue, name, args = {}) => {
   if (name === "list_requests") {
@@ -83,9 +90,9 @@ const callTool = async (queue, name, args = {}) => {
       task: request.task,
       promptFile: request.promptFile,
       answerFile: request.answerFile,
-      answer: "Exactly what the prompt file asks for (usually one JSON object), written to answerFile, then answer_request with this id.",
+      answer: agentSays(ANSWER_FORM),
       lookups: request.lookupTools,
-      ...(request.lookupTools.length ? { lookupHow: "Where the prompt says to call one of these functions, call the lookup tool with this request's id, the function's name and its arguments." } : {}),
+      ...(request.lookupTools.length ? { lookupHow: agentSays(LOOKUP_HOW) } : {}),
     });
   }
   if (name === "lookup") {
@@ -95,7 +102,7 @@ const callTool = async (queue, name, args = {}) => {
   if (name === "answer_request") {
     const outcome = queue.answer(args.id, args.text);
     // Delivered, not accepted: the game checks the answer itself.
-    return outcome.ok ? toolText({ ok: true, delivered: DELIVERED_NOTE }) : toolRefusal(outcome.reason);
+    return outcome.ok ? toolText({ ok: true, delivered: agentSays(DELIVERED_NOTE) }) : toolRefusal(outcome.reason);
   }
   return null;
 };
@@ -110,12 +117,12 @@ export const handleMcpMessage = async (queue, message) => {
       protocolVersion: PROTOCOL_VERSIONS.includes(asked) ? asked : PROTOCOL_VERSIONS[0],
       capabilities: { tools: {} },
       serverInfo: { name: AGENT_MCP_SERVER_NAME, version: "1" },
-      instructions: "Open Historia's Agent queue. Use it only when the player types /skip; see AGENTS.md in this folder.",
+      instructions: agentSays(INSTRUCTIONS),
     });
   }
   if (isNotification) return null;
   if (method === "ping") return result(id, {});
-  if (method === "tools/list") return result(id, { tools: TOOLS });
+  if (method === "tools/list") return result(id, { tools: TOOLS.map((tool) => ({ ...tool, description: agentSays(tool.description) })) });
   if (method === "tools/call") {
     const reply = await callTool(queue, params?.name, params?.arguments || {});
     return reply ? result(id, reply) : failure(id, -32602, `Unknown tool: ${params?.name}`);

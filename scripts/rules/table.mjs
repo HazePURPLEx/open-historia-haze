@@ -310,6 +310,12 @@ Game/AI/gameplaySchemas.js|interactiveCreation|The form it fills in|interactiveS
 Game/AI/gameplaySchemas.js|interactiveExecutor|The form it fills in|SCENE_MAP_CHANGED_WHEN,SCENE_MAP_CHANGED_DESCRIPTION,INTERACTIVE_EXECUTOR_SCHEMA,INTERACTIVE_EXECUTOR_TOOL
 Game/AI/gameplaySchemas.js|interactiveSummary|The form it fills in|INTERACTIVE_SUMMARY_SCHEMA,INTERACTIVE_SUMMARY_TOOL
 Game/AI/gameplaySchemas.js|jumpForward|The form it fills in
+Game/AI/askAgain.js|simulationRules|When its answer can't be used
+Game/AI/politicalWorldV3/factCompiler.js|pregameHistory|Making a new scenario: politics|publicFields,compactIssueRows,sections,directions,comprehensiveInstruction,entitySchema,buildRequest
+Game/AI/politicalWorldV3/evidencePolicy.js|pregameHistory|Making a new scenario: politics|politicalEvidenceInstruction
+runtime/scenarioLanguagePacks.js|pregameHistory|Making a new scenario: other languages|STRING_KINDS,buildTranslationSystemPrompt,buildTranslationRequest
+runtime/aiTranslation.js|pregameHistory|Making a new scenario: other languages|aiTranslationPrompt
+runtime/space/age/crew.js|chatRules|The crew of his ship|crewTold,FOR_AI,TASTES
 `.trim().split("\n").map((row) => { const [file, section, heading, only] = row.split("|"); return { file, section, heading, only: only ? only.split(",") : null }; });
 
 // The game's own prompts (Game/AI/defaultPrompts.json): the passages of each that could be edited before stay where they are on their page. The rest of it is listed here.
@@ -348,6 +354,9 @@ intelligenceAssessment|jumpForward|Spies
 politicalLandscape|jumpForward|Politics
 goalProgress|jumpForward|His goal
 gameMaster|descriptionToAction|The GM Console
+sceneBeat|intimacyRules|Each beat of a scene
+sceneEnd|intimacyRules|After a scene
+newPerson|chatRules|Somebody new
 `.trim().split("\n").map((row) => { const [task, section, heading] = row.split("|"); return { task, section, heading }; });
 
 // (Sent after his changes are put in, so not on the list: how a provider wants its answer laid out: callAnthropicCompatible, callOpenAIStyleChatCompletions.)
@@ -382,3 +391,77 @@ runtime/ventures.js launchText NEW_NOTE LINE_NOTES
 runtime/warsTold.js howItGoes
 runtime/webTold.js lineOf
 `.trim().split("\n").flatMap((row) => { const [file, ...names] = row.split(" "); return names.map((name) => `${file} ${name}`); }));
+
+// Files whose fields called "error", "note" or "hint" are told to the AI as well: the answers of its look-ups, and the forms it fills in.
+export const WHOLE = new Set(["Game/AI/lookupTools.js", "Game/AI/gameplaySchemas.js", "Game/AI/scenarioPromptWriting.js"]);
+
+// The checks whose message goes back to the AI when its answer can't be used (Game/AI/askAgain.js): file | functions.
+export const REFUSED = `
+Game/AI/gameplaySchemas.js|validate\\w*|\\w+Issue
+Game/AI/gameplay.js|validateGeneratedWorldChanges|validateGameMaster\\w+|validateExactApproved\\w+|validatePregameCanonicalBootstrap
+Game/AI/gameMasterPreviewEdit.js|validateGameMasterEditResponse
+Game/AI/gameMasterAutoMode.js|validateGameMasterModeSelection
+Game/AI/gameMasterRequestCompleteness.js|validateGameMasterRequestedPuppetCompleteness
+Game/AI/institutionChatActions.js|institutionChatActionValidationError
+Game/AI/nativeWorldDirector.js|validateWorld\\w+|findWorldStorylineAntiStasisIssues
+Game/AI/nativeWorldIntegrity.js|validateWorldExplorationAudit
+Game/AI/nativeDiplomaticDirector.js|validate\\w+
+Game/AI/worldDirection.js|validateScriptedEventBindings
+Game/AI/scriptedNativeOutcomes.js|validateAuthoredPoliticalRows
+Game/AI/politicalImpactCompleteness.js|\\w+Issue
+Game/AI/politicalClaimRepair.js|generatedTransferConflict|officeOverlapError|validateRepairEnvelope
+Game/AI/politicalWorldGeneratorCore.js|validate\\w+
+Game/AI/politicalWorldV2/stagedActorContract.js|validateStagedActorWire
+Game/AI/pregameBootstrapCompiler.js|validatePregameBootstrapCandidateShape|baselineDateError
+Game/AI/pregameBootstrapCoverage.js|validatePregameBootstrapCoverage
+Game/AI/scenarioPromptWriting.js|validatePromptWriting
+Game/AI/campaignChronicle.js|validateCampaignChronicle
+runtime/electionSchedule.js|validate\\w+
+runtime/politicalActorOps.js|validate\\w+
+runtime/politicalWorldGeneration.js|validate\\w+
+runtime/projectEngine.js|projectStatTargetIssue
+runtime/countryCapabilities.js|validateCountryCapabilityPatch
+runtime/countryStatsCalibration.js|validateNativeEconomicCalibration
+runtime/statsBackendCalibration.js|initialStatsBackendCalibrationError
+runtime/eventAgency.js|eventAgencyStructureReason
+runtime/militaryStats.js|\\w+Issue
+runtime/foundPeople.js|answerProblem
+`.trim().split("\n").map((row) => { const at = row.indexOf("|"); return { file: row.slice(0, at), only: new RegExp(`^(${row.slice(at + 1)})$`), section: "simulationRules", heading: "When its answer can't be used" }; });
+
+// Lines that say one of the four that always hold in other words, beside those of fixed.mjs.
+export const ALWAYS = [
+  "Their age: 18 or over.",
+  "age must be a whole number, 18 or over.",
+  "One particular person of that time and place, 18 or over, and not there because of who he is. Where what he asks for is best met by somebody who truly lived then, give them as they were, only what was public, and say real.",
+];
+
+// Short sentences of those files that the player sees, or that mark a place in an answer: never told to the AI as a rule.
+export const SHOWN = new Set(`[DONE]
+[PUSH]
+[RECORDS]
+[LEDGER]
+[APART]
+Check the amount or quantity.
+Account creation failed.
+Unknown manufacturing prerequisite.
+Funded. Prototype under development.
+Check the registered company name.
+Waiting for materials funding.
+Insufficient shares.
+Fees exceed proceeds.
+Issuer unavailable.
+Invalid side.
+Private block unavailable.
+Request a fresh agreement.
+Financing review failed.
+Project budget recommendation was incomplete.
+Political World completeness validation failed.
+Chronicle validation failed.
+Timeline jump cancelled.
+Background task cancelled.
+AI task "jumpForward" failed.
+The model returned no suggestions.
+Invalid GM transport payload.
+That war isn't there.
+That vote is over.
+Unknown gameplay task key: {taskKey}.`.split("\n"));

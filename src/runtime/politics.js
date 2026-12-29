@@ -14,6 +14,8 @@
 // subideology is only meaningful under its ideology: several names (Kleptocracy,
 // Agrarianism, Tridemism...) sit under more than one.
 
+import { mostOf } from "./rules/numbers.js";
+
 export const IDEOLOGIES = [
   { id: "totalism", name: "Totalism", colour: "#8b0000", subideologies: [
     "Afrofuturism", "Agrarian Socialism", "Anarcho-Bolshevism", "Anarcho-Communism", "Arab Ihya",
@@ -274,7 +276,6 @@ export const PARTY_ROLE_LABELS = {
   banned: "Banned",
 };
 
-export const MAX_PARTIES = 16;
 
 const text = (value, max = 160) => String(value ?? "").trim().slice(0, max);
 const wholeNumber = (value, max) => {
@@ -336,7 +337,7 @@ export const normalizePoliticalLandscape = (value) => {
   const parties = (Array.isArray(value.parties) ? value.parties : [])
     .map(normalizeParty)
     .filter(Boolean)
-    .slice(0, MAX_PARTIES)
+    .slice(0, mostOf("m-parties"))
     .sort(partyOrder);
   const government = text(value.government);
   if (!parties.length && !government) return null;

@@ -20,6 +20,7 @@
 // that lets a government touch its own programmes only.
 import React, { memo, useCallback, useEffect, useId, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flyFlat } from "../PoliticalMap/store.js";
+import { numberNow } from "../../runtime/rules/numbers.js";
 import { APP_HEIGHT, useCanHover, useTouchPrimary } from "../../runtime/mobileUi.js";
 
 import { getNationFlags } from "../../runtime/assets.js";
@@ -1868,7 +1869,7 @@ const ProjectsBoard = ({ isOpen, onOpenAdvisor, mapRef, financeRequest }) => {
                   <strong data-no-translate>{inHis(means.budget ?? 0, his.money)}</strong>
                 </div>
                 <Bar value={means.budget > 0 ? means.committed / means.budget * 100 : means.committed > 0 ? 100 : 0} color={means.covered < 1 ? "#fbbf24" : CHROME_ACCENT} />
-                <span style={{fontSize:"0.78rem",color:means.covered < 1 ? "#fbbf24" : "var(--oh-ui-muted, rgba(255,255,255,0.6))"}}>{means.covered < 1 ? "They cost more than that, so they go slower." : "They're paid from your Fortune, a tenth of it a month at most."}</span>
+                <span style={{fontSize:"0.78rem",color:means.covered < 1 ? "#fbbf24" : "var(--oh-ui-muted, rgba(255,255,255,0.6))"}}>{means.covered < 1 ? "They cost more than that, so they go slower." : numberNow("q-own") === 10 ? "They're paid from your Fortune, a tenth of it a month at most." : `They're paid from your Fortune, at most ${numberNow("q-own")}% of it a month.`}</span>
               </div>
             </>
           ) : (

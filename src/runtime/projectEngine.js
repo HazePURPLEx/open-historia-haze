@@ -43,7 +43,7 @@ import { openTreasuryPaymentClock } from "./nationalTreasurySettlement.js";
 import { nameKey, sameName } from "../../server/nameKey.js";
 import { NATIONAL_NATIVE_METRICS, normalizeStatSheetDefinition } from "./statIndexDefinitions.js";
 import { buildOwnerAliasMap, createOwnerResolver } from "./ownerNames.js";
-import { ruleNumber, usualOf } from "./rules/numbers.js";
+import { numberNow, ruleNumber, usualOf, whenNumbers } from "./rules/numbers.js";
 import { personFundsOf, personMonthlyProjectBudget } from "./personFunds.js";
 
 // ---- the vocabulary ---------------------------------------------------------
@@ -73,7 +73,7 @@ export const STALL_REASONS = Object.freeze(["funds", "site", "blocked"]);
 export const PROJECT_BUDGET_GDP_SHARE = 0.02;
 // One project may cost at most this share of its owner's monthly project budget
 // at normal funding, so no plan can swallow a country's whole budget.
-export const COST_SHARE_OF_BUDGET_MOST = 0.5;
+export let COST_SHARE_OF_BUDGET_MOST;
 // A project paid less than this share of what it was due on a day is starved;
 // STALL_AFTER_DAYS of that in a row stall it, and a stalled one resumes on a
 // day the budget has RESUME_SHARE of its due left over after the others.
@@ -82,12 +82,12 @@ export const STALL_AFTER_DAYS = 30;
 export const RESUME_SHARE = 0.5;
 export const CAPACITY_LEAST = 0.5;
 export const CAPACITY_MOST = 1.5;
-export const DURATION_LEAST = 14;
-export const DURATION_MOST = 3650;
+export let DURATION_LEAST, DURATION_MOST;
 export const LEGACY_DURATION_DAYS = 365;
 export const DAYS_PER_MONTH = 30;
-export const MILESTONES_MOST = 6;
-export const EFFECTS_MOST = 8;
+export let MILESTONES_MOST, EFFECTS_MOST;
+// As the world at hand has them (rules/numbers.js). What a plan has already is never cut down by a smaller one: `held`, for a record that is read.
+let held = {};
 export const YIELDS_MOST = 4;
 export const STRUCTURES_MOST = 2;
 export const TERRITORY_MOST = 6;
@@ -253,7 +253,13 @@ export const RELATION_BOUNDS = Object.freeze({ once: 15, month: 1 });
 // a large one-off benefit may request up to five such units. Recurring and
 // non-stat benefits retain their existing ceilings.
 export const PROJECT_BENEFIT_VERSION = 2;
-export const PROJECT_COMPLETION_UNITS_MOST = 5;
+export let PROJECT_COMPLETION_UNITS_MOST;
+whenNumbers(() => {
+  COST_SHARE_OF_BUDGET_MOST = Math.max(0.0001, numberNow("q-cost") / 100);
+  DURATION_LEAST = Math.max(1, numberNow("q-days-least")); DURATION_MOST = Math.max(DURATION_LEAST, numberNow("q-days-most"));
+  MILESTONES_MOST = numberNow("q-steps"); EFFECTS_MOST = numberNow("q-effects"); PROJECT_COMPLETION_UNITS_MOST = Math.max(1, numberNow("q-does"));
+  held = { least: Math.min(DURATION_LEAST, usualOf("q-days-least")), most: Math.max(DURATION_MOST, usualOf("q-days-most")), steps: Math.max(MILESTONES_MOST, usualOf("q-steps")), effects: Math.max(EFFECTS_MOST, usualOf("q-effects")), does: Math.max(PROJECT_COMPLETION_UNITS_MOST, usualOf("q-does")) };
+});
 const completionMultiplier = (version, scale) =>
   version === PROJECT_BENEFIT_VERSION && scale === "once" ? PROJECT_COMPLETION_UNITS_MOST : 1;
 
@@ -446,7 +452,7 @@ export const normalizeProjectEffect = (value, { scale = "once", benefitVersion, 
 // A list of effects as a plan keeps it: each bounded, a stat or a relation said
 // twice summed and bounded again, at most `most` of them, at most
 // STRUCTURES_MOST structures, one unit type and TERRITORY_MOST regions.
-export const normalizeProjectEffects = (list, { scale = "once", most = scale === "once" ? EFFECTS_MOST : YIELDS_MOST, benefitVersion, customPrecision = false, onCapacityExceeded = null } = {}) => {
+export const normalizeProjectEffects = (list, { scale = "once", most = scale === "once" ? held.effects : YIELDS_MOST, benefitVersion, customPrecision = false, onCapacityExceeded = null } = {}) => {
   const out = [];
   let structures = 0;
   let unitTypes = 0;
@@ -539,7 +545,7 @@ export const normalizePlanMilestones = (list) => {
   const sorted = kept
     .sort((a, b) => a.atProgress - b.atProgress)
     .filter((entry, index, list) => list.findIndex((other) => other.title.toLowerCase() === entry.title.toLowerCase()) === index)
-    .slice(0, MILESTONES_MOST);
+    .slice(0, held.steps);
   return sorted.map((entry, index) => ({ ...entry, id: entry.id || milestoneId(index) }));
 };
 
@@ -576,7 +582,7 @@ export const normalizeProjectPlan = (value, { proposal = false } = {}) => {
     : null;
   return {
     ...(benefitVersion ? { benefitVersion } : {}),
-    durationDays: Math.round(within(days, DURATION_LEAST, DURATION_MOST)),
+    durationDays: Math.round(within(days, held.least, held.most)),
     monthlyCost: Number.isFinite(cost) && cost > 0 ? Math.min(cost, 1e15) : 0,
     ...(Object.hasOwn(value, "monthlyCeilingMinor") ? { monthlyCeilingMinor: normalizeProjectMonthlyCeiling(value.monthlyCeilingMinor) } : {}),
     ...(Object.hasOwn(value, "budgetRevision") ? { budgetRevision: normalizeProjectMonthlyCeiling(value.budgetRevision) } : {}),
@@ -820,6 +826,8 @@ export const boundPlanForOwner = (plan, sheet, { sheetFor = () => sheet, statDef
     ...rawPlan, effects: canonicalEffects(rawPlan.effects), yields: canonicalEffects(rawPlan.yields),
   } : rawPlan, { proposal: Boolean(definition?.custom) });
   if (!normalized) return null;
+  normalized.durationDays = Math.round(within(normalized.durationDays, DURATION_LEAST, DURATION_MOST));
+  normalized.milestones = normalized.milestones.slice(0, MILESTONES_MOST); normalized.effects = normalized.effects.slice(0, EFFECTS_MOST);
   const targetSheet = effect => effect.country ? sheetFor(effect.country) : sheet;
   if (expanded || projectPlanHasReadiness(normalized)) {
     for (const effect of [...normalized.effects, ...asArray(normalized.yields)]) {
@@ -1040,7 +1048,7 @@ export const dailyCostOf = project => {
   return cap === null ? due : Math.min(due, cap / 100);
 };
 // The share of the whole work one day at full pay moves it, at its funding.
-const dailyWork = (project, capacity) => (100 / Math.max(DURATION_LEAST, Number(project?.plan?.durationDays) || LEGACY_DURATION_DAYS)) * fundingRate(project?.funding) * capacity;
+const dailyWork = (project, capacity) => (100 / Math.max(held.least, Number(project?.plan?.durationDays) || LEGACY_DURATION_DAYS)) * fundingRate(project?.funding) * capacity;
 
 // ---- adjustments: the setbacks and breakthroughs the story causes ----------------
 //
@@ -1137,7 +1145,7 @@ export const tickProjects = ({ projects = [], world = {}, fromDate = "", toDate 
     if (!pending.length) continue;
     let progress = Number(project.progress) || 0;
     let overrun = Number(project.costOverrun) || 0;
-    const perDay = 100 / Math.max(DURATION_LEAST, Number(project.plan.durationDays) || LEGACY_DURATION_DAYS);
+    const perDay = 100 / Math.max(held.least, Number(project.plan.durationDays) || LEGACY_DURATION_DAYS);
     for (const entry of pending) {
       if (entry.kind === "setback") {
         progress -= perDay * (Number(entry.days) || 0);

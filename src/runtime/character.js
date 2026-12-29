@@ -10,7 +10,7 @@
 // skip is shown what the world could know (secret items left out) and writes the same lines as characterUpdates. An
 // injury heals when a skip passes its date. Pure, and runs in bare node.
 
-import { keptOf, mostOf, noneTooMany } from "./rules/numbers.js";
+import { keptOf, mostOf, noMore, noneTooMany } from "./rules/numbers.js";
 import { ageNow, hasStopped } from "./ages.js";
 import { appearanceText, applyLookLine, normalizeAppearance } from "./appearance.js";
 import { keepLive } from "./keepLive.js";
@@ -52,16 +52,17 @@ import { ENGINE_FIELDS, engineOf, engineRunOf, isEngineRun } from "./engineRun.j
 import { settledRows } from "./settledRows.js";
 import { POWER_SPACE } from "./powerSpace.js";
 
-export const CHARACTER_MOST = Object.freeze({ get businesses() { return keptOf("m-businesses"); }, get possessions() { return keptOf("m-possessions"); }, get powers() { return keptOf("m-powers"); }, injuries: 40, ledger: 300, body: 3000, get identities() { return keptOf("m-identities"); }, get studies() { return keptOf("m-studies"); }, get jobs() { return keptOf("m-jobs"); }, get rivals() { return keptOf("m-rivals"); }, get turf() { return keptOf("m-turf"); }, gifts: 80, movements: 20, places: 80, regular: 30 });
+export const CHARACTER_MOST = Object.freeze({ get businesses() { return keptOf("m-businesses"); }, get possessions() { return keptOf("m-possessions"); }, get powers() { return keptOf("m-powers"); }, get injuries() { return keptOf("m-injuries"); }, get ledger() { return mostOf("m-ledger"); }, get body() { return keptOf("m-body"); }, get identities() { return keptOf("m-identities"); }, get studies() { return keptOf("m-studies"); }, get jobs() { return keptOf("m-jobs"); }, get rivals() { return keptOf("m-rivals"); }, get turf() { return keptOf("m-turf"); }, get gifts() { return keptOf("m-gifts"); }, get movements() { return keptOf("m-movements"); }, get places() { return mostOf("m-places"); }, get regular() { return keptOf("m-regular"); } });
 // Each no longer than that, what is over (`done`) the first to go: a new job is never refused for the ones he has left.
 const upTo = (key, rows, done) => keepLive(rows, CHARACTER_MOST[key], (row) => (done(row) ? 1 : 0)).slice(0, CHARACTER_MOST[key]);
 export const DEFAULT_CATEGORIES = Object.freeze(["Wardrobe", "Vehicles", "Properties", "Weapons", "Gear", "Artifacts", "Documents", "Other"]);
 // "setting up": bought or founded and not open yet, so earning nothing ("the business seem to have a income before
 // started", HazePURPLEx, 2026-12-14); it pays from the skip that opens it (status running).
 // The lines a company's account keeps.
-export const COMPANY_BOOKS_MOST = 40;
+export const companyBooksMost = () => mostOf("m-books");
 // The most directors a company keeps, and what else there can only be so many of, as the scenario has it (rules/numbers.js).
-const COUNTED = Object.freeze(Object.fromEntries(["businesses", "possessions", "powers", "identities", "studies", "jobs", "rivals", "turf"].map((key) => [key, `m-${key}`])));
+const COUNTED = Object.freeze(Object.fromEntries(["businesses", "possessions", "powers", "identities", "studies", "jobs", "rivals", "turf", "gifts", "movements", "regular"].map((key) => [key, `m-${key}`])));
+const noneOver = (before, after) => { const now = noneTooMany(COUNTED, before, after), injuries = noMore("m-injuries", list(before.health?.injuries), list(now.health?.injuries)); return injuries.length === list(now.health?.injuries).length ? now : { ...now, health: { ...now.health, injuries } }; };
 // A director's name, "him" for the player however a line or the panel names him: by his own name too (`player`), as the
 // Advisor wrote it ("director: Zandar Zandarian", whose salary left the company for nobody: HazePURPLEx, 2026-12-15).
 const directorName = (value, player = "") => {
@@ -176,7 +177,7 @@ const normalizeBusiness = (raw) => {
     // else, each with a role and a salary a year, paid from its own account every time skip (salariesFor).
     ...(list(raw.directors).length ? { directors: list(raw.directors).map((d) => ({ name: directorName(d?.name), role: oneLine(d?.role, 60) || "Director", salary: amount(d?.salary), ...(oneLine(d?.executiveDeal, 60) ? { executiveDeal: oneLine(d.executiveDeal, 60) } : {}), ...(d?.rating !== undefined && d?.rating !== null && d?.rating !== "" ? { rating: ratingOf(d.rating) } : {}), ...(helpsOf(d?.helps) ? { helps: helpsOf(d.helps) } : {}), ...(isGameDate(d?.since) ? {since:d.since} : {}), ...(oneLine(d?.recruited,80) ? {recruited:oneLine(d.recruited,80)} : {}), ...managerFields(d) })).filter((d) => d.name).slice(0, keptOf("m-directors")) } : {}),
     // One whose account he turned off keeps what was in it (never lost), to pay out only.
-    ...(yes(raw.account) || Number(raw.bank) > 0 ? { ...(yes(raw.account) ? { account: true } : {}), bank: cents(Math.max(0, Number(raw.bank) || 0)), books: list(raw.books).map((line) => ({ date: oneLine(line?.date, 20), text: oneLine(line?.text, 160), amount: cents(Number(line?.amount) || 0) })).filter((line) => line.text).slice(-COMPANY_BOOKS_MOST) } : {}),
+    ...(yes(raw.account) || Number(raw.bank) > 0 ? { ...(yes(raw.account) ? { account: true } : {}), bank: cents(Math.max(0, Number(raw.bank) || 0)), books: list(raw.books).map((line) => ({ date: oneLine(line?.date, 20), text: oneLine(line?.text, 160), amount: cents(Number(line?.amount) || 0) })).filter((line) => line.text).slice(-companyBooksMost()) } : {}),
     // The worth the game last gave it from its ventures' profits (withCompanyWorths): one that still reads so is the
     // game's to move.
     ...(Number(raw.worthAuto) > 0 ? { worthAuto: amount(raw.worthAuto) } : {}),
@@ -749,7 +750,7 @@ const withCompanyMoney = (c, name, delta, line) => {
   const after = cents(Math.max(0, company.bank + delta));
   const moved = cents(after - company.bank);
   if (!moved) return { character: c, moved: 0 };
-  const books = [...(company.books || []), { date: line.date || "", text: oneLine(line.text, 160), amount: moved }].slice(-COMPANY_BOOKS_MOST);
+  const books = [...(company.books || []), { date: line.date || "", text: oneLine(line.text, 160), amount: moved }].slice(-companyBooksMost());
   // Its trading (line.taxable: takings, costs, salaries, upkeep, rent) counts to its taxed profit (settleTaxes); money
   // between it and him, buying, selling and mortgages do not.
   const taxable = line.taxable ? { taxable: cents((company.taxable || 0) + moved) } : {};
@@ -1465,7 +1466,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
       continue;
     }
     if (kind === "body") {
-      const said = text(fields.text, CHARACTER_MOST.body);
+      const said = text(fields.text, mostOf("m-body"));
       if (said && said !== c.body) { c = { ...c, body: said }; notes.push("body"); }
       continue;
     }
@@ -1904,7 +1905,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     }
     notes.push(found ? `${name} updated` : `${name} ${price ? "bought" : "added"}`);
   }
-  return { character: noneTooMany(COUNTED, normalizeCharacter(character), normalizeCharacter(c)), delta: cents(delta), notes, gifts, warnings, took };
+  return { character: noneOver(normalizeCharacter(character), normalizeCharacter(c)), delta: cents(delta), notes, gifts, warnings, took };
 };
 
 // The world with a reply's (or a time skip's) [CHARACTER] changes applied, Fortune moved by what was paid:
@@ -2772,7 +2773,7 @@ export const withCharacterRecord = (character, collection, record) => {
   const current = collection === "injuries" ? c.health.injuries : c[collection];
   const at = record.id ? current.findIndex((entry) => entry.id === record.id) : -1;
   const next = at < 0 ? [...current, { ...record, id: record.id || "" }] : current.map((entry, index) => (index === at ? { ...entry, ...record, ...(collection === "possessions" && record.slot !== undefined && slotOf(record.slot) !== (entry.slot || "") ? { place: "" } : {}) } : entry));   // (said to go somewhere else, it is there)
-  return noneTooMany(COUNTED, c, normalizeCharacter(collection === "injuries" ? { ...c, health: { ...c.health, injuries: next } } : { ...c, [collection]: next }));
+  return noneOver(c, normalizeCharacter(collection === "injuries" ? { ...c, health: { ...c.health, injuries: next } } : { ...c, [collection]: next }));
 };
 export const withoutCharacterRecord = (character, collection, id) => {
   const c = normalizeCharacter(character);

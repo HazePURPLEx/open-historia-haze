@@ -1,3 +1,4 @@
+import { numberNow } from "../../runtime/rules/numbers.js";
 import { ORDER_FIELDS, ORDER_IMPACTS } from "./lifeOrderLevers.js";
 import { BECAUSE } from "../../runtime/lifeBecause.js";
 import { DEMAND_CHECK_OUTCOMES } from "../../runtime/demandCheck.js";
@@ -6490,7 +6491,7 @@ export const validateGameplayPayload = (taskKey, value, { customTurnRows = null 
   for (const { impacts, path } of readinessContainers) {
     for (const [index, change] of (Array.isArray(impacts?.polityChanges) ? impacts.polityChanges : []).entries()) {
       if (Object.hasOwn(change?.military ?? {}, "readiness") && !validReadinessShift(change.military.readiness)) {
-        return { valid: false, error: path + ".polityChanges[" + index + "].military.readiness must be an integer between -40 and 40." };
+        return { valid: false, error: path + ".polityChanges[" + index + "].military.readiness must be an integer between -" + numberNow("q-ready") + " and " + numberNow("q-ready") + "." };
       }
     }
   }

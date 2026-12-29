@@ -13,7 +13,7 @@
 // How big goes by her level, and where by how far her own door reaches; the police door aside, whose word is good in all of her country. No chance in
 // it, and it asks the AI nothing. Pure.
 import { mostOf } from "./rules/numbers.js";
-import { CHARACTER_MOST, normalizeCharacter, withMoneyIn } from "./character.js";
+import { normalizeCharacter, withMoneyIn } from "./character.js";
 import { withDeal } from "./deals.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 import { withThe } from "./hisOffice.js";
@@ -81,7 +81,7 @@ const DOES = {
   },
   money: (world, her, _pick, { date, player }) => {
     const sum = LOAN.sums[her.level], month = loanMonth(her.level), character = normalizeCharacter(world?.character);
-    if (character.regular.length >= CHARACTER_MOST.regular) return { world, problem: "You have as much regular money coming and going as the game can keep. End one first." };
+    if (character.regular.length >= mostOf("m-regular")) return { world, problem: "You have as much regular money coming and going as the game can keep. End one first." };
     const paid = withMoneyIn(world, player, { amount: sum, text: `A loan through ${her.name}`, date });
     if (!(paid.paid > 0)) return { world, problem: "There is nowhere to pay it into." };
     const c = normalizeCharacter(paid.world.character), until = addGameDays(date, Math.round((LOAN.months * 365) / 12));

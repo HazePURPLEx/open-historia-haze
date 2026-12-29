@@ -1,5 +1,5 @@
 /*! Open Historia — portions (troop deployments + era troop types) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-import { takeLimits } from "./rules/numbers.js";
+import { keptOf, mostOf, takeLimits, whenNumbers } from "./rules/numbers.js";
 import { generationText } from "./generationLimits.js";
 import { normalizeBuiltInRules } from "./rules/builtIn.js";
 import { lockedId, lockedText } from "./rules/locks.js";
@@ -2105,7 +2105,6 @@ export { FUNDING_LEVELS as PROJECT_FUNDING_LEVELS } from "./projectEngine.js";
 // unitsController), so everything riding inside it is on a bandwidth budget.
 // A forty-round game came back with 44 live projects at ~1 KB each; 120 leaves
 // that campaign roughly 2.5x of headroom.
-const MAX_PROJECTS = 120;
 const MAX_PROJECT_EVENT_IDS = 12;
 
 // What COMPLETING a project from before the engine does to the world: the same
@@ -2344,12 +2343,15 @@ export const normalizeProjectEntry = (entry, index = 0, { ownerScope = "", propo
 // runtime/seatBoards.js) is theirs, goes home with the turn and is never
 // stored here: it counts toward no cap. Counted, it took the room of the
 // board's own history, or was itself left out of the skip.
+// (How many projects the board holds: rules/numbers.js m-board.)
+export let PROJECT_BOARD_LIMIT;
+whenNumbers(() => { PROJECT_BOARD_LIMIT = mostOf("m-board"); });
 export class ProjectBoardOverflowError extends RangeError {
   constructor(count, active) {
-    super(`Project board limit ${MAX_PROJECTS} exceeded: ${count} records (${active} active). No projects were discarded. The original save must be migrated before continuing.`);
+    super(`Project board limit ${keptOf("m-board")} exceeded: ${count} records (${active} active). No projects were discarded. The original save must be migrated before continuing.`);
     this.name = "ProjectBoardOverflowError";
     this.code = "PROJECT_BOARD_OVER_CAPACITY";
-    this.limit = MAX_PROJECTS;
+    this.limit = keptOf("m-board");
     this.count = count;
     this.active = active;
   }
@@ -2357,7 +2359,7 @@ export class ProjectBoardOverflowError extends RangeError {
 
 const capProjectList = (list) => {
   const kept = list.filter((project) => !project.lentFrom);
-  if (kept.length > MAX_PROJECTS) {
+  if (kept.length > keptOf("m-board")) {
     throw new ProjectBoardOverflowError(
       kept.length,
       kept.filter((project) => PROJECT_OPEN_STATUSES.has(project.status)).length,
@@ -2449,7 +2451,6 @@ export const normalizeProjectRecoveryArchive = (entries, { activeIds = [] } = {}
 
 // The board's size limit, exported so the panel can warn the player as they
 // approach it instead of work quietly vanishing.
-export const PROJECT_BOARD_LIMIT = MAX_PROJECTS;
 
 // Which raw keys map onto each field a create may carry, so a create naming an
 // entry that already exists (a restatement) changes only what it said.
@@ -2754,7 +2755,7 @@ export const applyProjectOps = (projects, ops, ctx = {}) => {
       // Reject a new entry while the canonical board is full. Never report a
       // successful create that a later normalization will silently evict.
       // (What other players lent the skip counts toward no cap: capProjectList.)
-      if (next.filter((project) => !project.lentFrom).length >= MAX_PROJECTS) {
+      if (next.filter((project) => !project.lentFrom).length >= mostOf("m-board")) {
         onRefusal(op.project.id, "project board is full");
         continue;
       }

@@ -68,7 +68,7 @@ export const putWith = (s, id, w, whom) => {
   ghost.as = [...whom]; for (const p of posesOf(s)) { const q = poseOf(s, p, id), t = poseOf(s, p, whom[0]); q[w] = reframe(q[w], q.both, t.both); q.both = copy(t.both); } standIns(s); return true;
 };
 // What comes from a file or an older scene, made sound: a pair that is missing something is left out.
-export const soundMore = (o, person, pose) => { const out = {}; for (const [id, v] of Object.entries(o || {}).slice(0, keptOf("m-cast"))) if (/^[1-9]$/.test(id) && v?.people) out[id] = { people: { him: person(v.people.him), her: person(v.people.her) } }; void pose; return out; };
+export const soundMore = (o, person, pose) => { const out = {}; for (const [id, v] of Object.entries(o || {}).slice(0, keptOf("m-cast"))) if (/^[1-9]\d{0,3}$/.test(id) && v?.people) out[id] = { people: { him: person(v.people.him), her: person(v.people.her) } }; void pose; return out; };
 
 // A scene his game plays with more women in it than the move was made for: those it has take the places in turn, and whoever is left stands near by.
 // `others`: [{ shape, look }], the women besides the one in front. Changes the scene and gives it back.

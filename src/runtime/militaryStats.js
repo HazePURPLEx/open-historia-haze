@@ -22,6 +22,7 @@
 //   menPerCounter                         the men one of its counters stands for
 //   muster                                its own mustering curve (warSettings.js normalizeMusterPoints)
 
+import { numberNow } from "./rules/numbers.js";
 import { normalizeMusterPoints, warSettingsOf } from "./warSettings.js";
 import { buildOwnerAliasMap, canonicalOwnerName } from "./ownerNames.js";
 import { resolvePolityIdentity } from "./polityIdentity.js";
@@ -94,14 +95,13 @@ export const militaryReadinessOf = (world, name, lookup = null) =>
 // the figures it changes (militaryStanding.js): "i spent a decade as ukraine
 // to prepare against russia ... AND IT DIDNT MOVE" (a player, 2026-10-17).
 export const MILITARY_SHIFT_FIELDS = Object.freeze(["quality", "technology", "land", "sea", "air", "spending", "manpowerShare", "readiness"]);
-export const READINESS_SHIFT_MOST = 40;
-export const validReadinessShift = value => Number.isInteger(value) && Math.abs(value) <= READINESS_SHIFT_MOST;
+export const validReadinessShift = value => Number.isInteger(value) && Math.abs(value) <= numberNow("q-ready");
 
 // Readiness is an assessed fact, not a neutral combat default.
 export const readinessEventShiftIssue = (world, change) => {
   if (!Object.hasOwn(change?.military ?? {}, "readiness")) return "";
   const delta = change.military.readiness;
-  if (!validReadinessShift(delta)) return "Military readiness change must be an integer between -40 and 40 points.";
+  if (!validReadinessShift(delta)) return `Military readiness change must be an integer between -${numberNow("q-ready")} and ${numberNow("q-ready")} points.`;
   if (delta === 0) return "";
   if (!["update", "rename"].includes(change.operation)) return "Military readiness changes require an existing polity, not a founding or dissolution operation.";
   return readinessTargetIssue(world, change.code);

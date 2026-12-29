@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/open-rules/nothing-hidden.md
+  {
+    id: "2026-12-nothing-hidden",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "More rules and limits you can change",
+      items: [
+        "34 fixed limits are now numbers on the Rules & AI page: how many spies, contacts and laws there can be, how long projects take, how many people a scene holds, and more. Change one, or delete it.",
+        "About 1,100 more texts the AI is told are on the page, to read, change or delete: making a new scenario's politics, translations, what it is told when an answer can't be used, and your own Agent's instructions.",
+        "Some rules on the page did nothing when you changed them, such as those that name the language. They work now.",
+      ],
+    }],
+  },
   // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.31 get their line here until this one has reached players.
   {
     id: "2026-12-newest-faces",

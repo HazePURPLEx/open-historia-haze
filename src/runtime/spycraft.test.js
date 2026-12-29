@@ -1,9 +1,10 @@
 /*! Open Historia — spycraft tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { usualOf } from "./rules/numbers.js";
 import assert from "node:assert/strict";
 import test from "node:test";
 
 import {
-  DEFAULT_INTELLIGENCE, MAX_ACTIVE_SPIES, MAX_FOREIGN_SPIES,
+  DEFAULT_INTELLIGENCE,
   activeSpies, applySpyOps, deploySpy, detectionChance, espionageBrief, expelSpy, foreignAgentBrief, foreignDeployChance,
   foreignSpies, intelligenceOf, normalizeIntercepts, normalizeSpies, recallSpy, redactExchange, redactText,
   resolveEspionage, setCoverStory, signalClarity, suspicionChance, turnChance, turnSpy,
@@ -33,7 +34,7 @@ test("deploying a spy: limits, duplicates, self, and ownership", () => {
 
   world = { spies: deploySpy(world, "Italy", { playerPolity: P }) };
   world = { spies: deploySpy(world, "Poland", { playerPolity: P }) };
-  assert.equal(activeSpies(world, P).length, MAX_ACTIVE_SPIES);
+  assert.equal(activeSpies(world, P).length, usualOf("m-spies"));
   assert.throws(() => deploySpy(world, "Spain", { playerPolity: P }), /at most 3/);
   // Another owner's spies do not count against the player's cap.
   const withForeign = { spies: [...world.spies, { id: "g1", owner: "Germany", target: P, status: "active" }] };
@@ -165,7 +166,7 @@ test("the foreign-spy cap and the one-agent-per-polity rule hold", () => {
     world = { ...world, spies: out.spies };
   }
   const inFrance = foreignSpies(world, P);
-  assert.ok(inFrance.length <= MAX_FOREIGN_SPIES);
+  assert.ok(inFrance.length <= usualOf("m-spies-in"));
   assert.equal(new Set(inFrance.map((s) => s.owner)).size, inFrance.length, "one agent per polity");
 });
 

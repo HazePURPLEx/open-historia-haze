@@ -114,11 +114,29 @@ export const MOSTS = Object.freeze([
   { id: "m-research", usual: 30, text: "At most {n} things are researched at once." },
   { id: "m-plans", usual: 300, text: "Your diary holds at most {n} plans." },
   { id: "m-post", usual: 280, text: "A post of yours on Rostra has at most {n} letters." },
-  { id: "m-cast", usual: 6, high: 10, text: "A scene in the scene maker has at most {n} people, and never more than 10." },
+  { id: "m-cast", usual: 6, text: "A scene in the scene maker has at most {n} people." },
   { id: "m-parts", usual: 12, text: "Somebody in the scene maker has at most {n} ready parts, such as horns or wings." },
   { id: "m-drawn", usual: 60, text: "Somebody in the scene maker has at most {n} drawn parts." },
   { id: "m-moved", usual: 12, text: "Somebody in the scene maker has at most {n} copied body parts." },
   { id: "m-described", usual: 600, text: "A description you write of somebody in the scene maker has at most {n} letters." },
+  { id: "m-spies", usual: 3, text: "A country can have at most {n} spies abroad at once." },
+  { id: "m-spies-in", usual: 3, text: "At most {n} foreign spies are in your country at once." },
+  { id: "m-contacts", usual: 24, text: "Your Advisor inbox holds at most {n} people besides the Advisor." },
+  { id: "m-advisor-groups", usual: 8, text: "Your Advisor inbox holds at most {n} groups." },
+  { id: "m-advisor-members", usual: 10, text: "A group in your Advisor inbox has at most {n} people." },
+  { id: "m-board", usual: 120, text: "The Projects board holds at most {n} projects. Once it is full, new ones are refused." },
+  { id: "m-books", usual: 40, text: "A company's own account shows its last {n} payments." },
+  { id: "m-ledger", usual: 300, text: "Your sheet shows the last {n} payments of your money." },
+  { id: "m-injuries", usual: 40, text: "Your sheet holds at most {n} injuries." },
+  { id: "m-gifts", usual: 80, text: "Your sheet holds at most {n} gifts." },
+  { id: "m-movements", usual: 20, text: "Your sheet holds at most {n} movements." },
+  { id: "m-places", usual: 80, text: "Your sheet holds at most {n} places." },
+  { id: "m-regular", usual: 30, text: "You can have at most {n} regular payments, in and out together." },
+  { id: "m-body", usual: 3000, text: "The text about your body has at most {n} letters." },
+  { id: "m-laws-kept", usual: 80, text: "The game keeps {n} laws of all countries together, or twice as many as one country can have in force if that is more. After that the oldest repealed one goes." },
+  { id: "m-law-title", usual: 120, text: "The title of a law has at most {n} letters." },
+  { id: "m-law-text", usual: 1500, text: "The text of a law has at most {n} letters." },
+  { id: "m-parties", usual: 16, text: "A country has at most {n} parties." },
   { id: "m-maker", usual: 16000, text: "Your own rules for the scene maker have at most {n} letters." },
 ]);
 // Plots on the Atlas (runtime/plots.js). Deleted, a price or a time is nothing, and what makes something smaller or slower no longer does.
@@ -692,7 +710,27 @@ export const FAMILY = Object.freeze([
   part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
   part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+// How far the figures of projects, peace and war can go (runtime/projectEngine.js, peaceTerms.js, strikes.js, militaryStats.js, personFunds.js, homeRise.js).
+// A deleted one is that there is no such limit.
+export const FIGURES = Object.freeze([
+  part("q-cost", 50, "One project costs at most {n}% a month of what a country has for its projects in that month.", { ...never, high: 1000 }),
+  part("q-own", 10, "Your own projects take at most {n}% of your Fortune a month, all together.", { none: 100 }),
+  { id: "q-days-least", usual: 14, none: 1, high: 99999999, text: "A project takes {n} days at least." },
+  { id: "q-days-most", usual: 3650, none: Infinity, high: 99999999, text: "A project takes {n} days at most." },
+  { id: "q-steps", usual: 6, none: Infinity, high: 9999, text: "A project has at most {n} milestones." },
+  { id: "q-effects", usual: 8, none: Infinity, high: 9999, text: "A finished project does at most {n} different things." },
+  part("q-does", 5, "One finished project moves a figure of a country at most {n} times as far as an ordinary one does.", { ...never, high: 1000 }),
+  { id: "q-giant", usual: 1, only: true, text: "A giant robot can only be built where you own a warehouse to live in, or something bigger." },
+  { id: "q-colossus", usual: 1, only: true, text: "A colossus can only be built where you own an island to live on." },
+  part("q-ready", 40, "One event moves the readiness of a country's forces by at most {n} points out of 100.", { none: 100 }),
+  part("q-pay", 10, "In a peace, a country pays at most {n}% of its economy a year.", { none: 100 }),
+  { id: "q-pay-years", usual: 20, none: Infinity, high: 99999999, text: "It pays for {n} years at most." },
+  { id: "q-regions", usual: 40, none: Infinity, high: 99999999, text: "One peace gives away at most {n} regions by name." },
+  { id: "q-terms", usual: 6, none: Infinity, high: 9999, text: "One peace has at most {n} other conditions." },
+  { id: "q-weapons", usual: 500, none: Infinity, high: 99999999, text: "One strike is of at most {n} weapons." },
+  { id: "q-strikes", usual: 16, none: Infinity, high: 9999, text: "One turn has at most {n} strikes." },
+]);
+const MOST = 1000, by = new Map([...NUMBERS, ...FIGURES, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
@@ -705,7 +743,12 @@ export const ruleHolds = (world, id) => changesOf(world)[id]?.trim() !== "";
 export const HIGHEST = 99999999;
 // The most of a thing is asked for where only a record is at hand, so what the world at hand says is kept here (gameState.js normalizeWorldState takes it up).
 const seen = new Map();
-let hand = {}, lastWorld = {}, turn = 0;
+let hand = {}, lastWorld = {}, turn = 0, told = null;
+// Those who keep a number of their own (projectEngine.js) set it again whenever the world at hand says something else.
+const keepers = new Set(), tellKeepers = () => { const his = changesOf(lastWorld); if (his === told) return; told = his; for (const keeper of keepers) keeper(); };
+export const numberNow = (id) => { fresh(); return ruleNumber(lastWorld, id); };
+export const holdsNow = (id) => { fresh(); return ruleHolds(lastWorld, id); };
+export const whenNumbers = (keeper) => { keepers.add(keeper); keeper(); };
 // Whether he may write a part of a whole one ("0.5").
 export const mayPart = (id) => by.get(id).part === true;
 export const highestOf = (id) => by.get(id).high ?? (id.startsWith("m-") ? HIGHEST : MOST - 1);
@@ -716,10 +759,11 @@ export const takeLimits = (world) => {
     const said = his[id].trim(), number = Math.floor(Number(said)), most = !said ? high ?? Infinity : Number.isFinite(number) && number >= 0 ? Math.min(high ?? HIGHEST, number) : usual;
     hand[id] = most; if (most > (seen.get(id) ?? usual)) seen.set(id, most);
   }
+  tellKeepers();
 };
 // How many there can be before one more is refused; and how many a record keeps, never fewer than any world here has asked for, so that nothing of a game is lost.
 // (The global rules can come in after the world at hand did.)
-const fresh = () => { if (turn !== globalTurn()) takeLimits(lastWorld); };
+function fresh() { if (turn !== globalTurn()) takeLimits(lastWorld); }
 export const mostOf = (id) => { fresh(); return hand[id] ?? usualOf(id); };
 export const keptOf = (id) => { fresh(); return Math.max(usualOf(id), seen.get(id) ?? 0); };
 // `after` without what is one too many. What was there `before` always stays.

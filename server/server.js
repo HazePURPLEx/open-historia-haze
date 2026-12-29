@@ -142,7 +142,7 @@ const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 import { DATA_DIR } from "./dataDir.js";
 import { gameRules } from "./gameRulesHere.js";
 import { seedBundledScenarios } from "./bundledScenarios.js";
-import { AGENT_REQUESTS_DIR, writeAgentFolder, writeAgentSubagents } from "./agentFolder.js";
+import { AGENT_REQUESTS_DIR, takeAgentRules, writeAgentFolder, writeAgentSubagents } from "./agentFolder.js";
 import { handleMcpMessage, tokenMatches } from "./agentMcp.js";
 import { AGENT_WAIT_MS, createAgentQueue } from "./agentQueue.js";
 import { appKindOf } from "./appKind.js";
@@ -1726,6 +1726,7 @@ app.post("/api/ai/relay", largeJsonParser, async (req, res) => {
 // and the Agent the player opened in the folder.
 const AGENT_FOLDER = path.join(DATA_DIR, "agent");
 const AGENT_TOKEN = crypto.randomBytes(32).toString("base64url");
+const AGENT_ADDRESS = { url: `http://127.0.0.1:${PORT}/api/agent/mcp`, token: AGENT_TOKEN };
 const agentQueue = createAgentQueue({
   folder: path.join(AGENT_FOLDER, AGENT_REQUESTS_DIR),
   waitMs: Number(process.env.OH_AGENT_WAIT_MS) || AGENT_WAIT_MS,
@@ -1733,7 +1734,7 @@ const agentQueue = createAgentQueue({
   log: (event, data) => appendLog({ level: "info", source: "server", event, message: event, data }),
 });
 try {
-  writeAgentFolder(AGENT_FOLDER, { url: `http://127.0.0.1:${PORT}/api/agent/mcp`, token: AGENT_TOKEN });
+  writeAgentFolder(AGENT_FOLDER, AGENT_ADDRESS);
 } catch (error) {
   console.warn(`[agent] could not write the Agent folder: ${error.message}`);
 }
@@ -1775,9 +1776,10 @@ app.delete("/api/agent/skips/:skipId", agentLocalOnly, (req, res) => {
 });
 
 app.post("/api/agent/requests", agentLocalOnly, largeJsonParser, (req, res) => {
-  const { skipId, task, system, prompt, lookupTools } = req.body || {};
+  const { skipId, task, system, prompt, lookupTools, rules } = req.body || {};
   if (typeof prompt !== "string" || !prompt) return sendError(res, 400, new Error("A request needs its prompt."));
   try {
+    takeAgentRules(AGENT_FOLDER, rules, AGENT_ADDRESS);
     const request = agentQueue.ask({ skipId, task, system: typeof system === "string" ? system : "", prompt, lookupTools });
     res.json({ id: request.id });
   } catch (error) {

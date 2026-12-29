@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { askAgain, unusableAnswer } from "./askAgain.js";
 import fs from "node:fs";
 import test from "node:test";
 
@@ -39,8 +40,10 @@ test("an answer cut at the output limit is asked for again, shorter, without bei
   const at = task.indexOf("const cutShort = attemptSink.stoppedAtOutputLimit === true");
   assert.notEqual(at, -1);
   const retry = task.slice(at, at + 9000);
-  assert.match(retry, /cutShort \? "\(The answer reached the model's output limit and was cut off before it was finished\.\)"/);
-  assert.match(retry, /Your previous answer was too long: it reached the output limit and was cut off before it was finished/);
-  assert.match(retry, /about two thirds as long/);
+  assert.match(retry, /unusableAnswer\(\{[^\n]* cutShort, /);
+  assert.equal(unusableAnswer({ cutShort: true, rawText: "{" }), "(The answer reached the model's output limit and was cut off before it was finished.)");
+  const { text } = askAgain({ why: "E.", cutShort: true });
+  assert.match(text, /Your previous answer was too long: it reached the output limit and was cut off before it was finished/);
+  assert.match(text, /about two thirds as long/);
   assert.match(retry, /It was cut off at the model's output limit, so a shorter one is asked for\./);
 });

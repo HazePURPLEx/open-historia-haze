@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { unusableAnswer } from "./askAgain.js";
 import fs from "node:fs";
 import test from "node:test";
 
@@ -75,5 +76,6 @@ test("with no answer, the player is told the model wrote only its reasoning", ()
   // The report shows the reasoning labelled, and the retry does not send it back.
   assert.match(REASONING_ONLY_NOTE, /no answer/);
   assert.match(task, /reasoningOnly \? `\$\{REASONING_ONLY_NOTE\}\\n\$\{reasoningText\}` : ""/);
-  assert.match(task, /reasoningOnly \? "\(No answer was written\.\)"/);
+  assert.match(task, /unusableAnswer\(\{[^\n]* reasoningOnly, /);
+  assert.equal(unusableAnswer({ reasoningOnly: true }), "(No answer was written.)");
 });

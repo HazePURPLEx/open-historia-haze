@@ -36,6 +36,7 @@
 //
 // Pure. Loads in plain Node.
 
+import { numberNow, whenNumbers } from "./rules/numbers.js";
 import { isStrategicMarker, markerFamilyOf } from "./markerFamily.js";
 
 export const STRIKE_WEAPONS = Object.freeze(["silo missile", "submarine missile", "missile strike", "nuclear bomber", "bombing run", "orbital beam", "emp burst", "chemical missile", "smoke missile", "incendiary missile", "white phosphorus", "drone strike", "drone swarm", "gravity bomb", "prank bomb", "firework display", "paratroopers", "laser strike", "titan strike", "reality tear", "rocket launch", "anti-satellite strike", "shield dome"]);
@@ -72,8 +73,8 @@ export const CLOUD_WEAPONS = Object.freeze({ "chemical missile": "chemical", "sm
 // What a strike can be shot down by besides ordinary interceptors (a strike's `by`).
 export const STRIKE_DEFENCES = Object.freeze(["tesla coil"]);
 // The most a strike is said to be of, the most strikes a turn adds, and the most the world keeps.
-export const STRIKE_COUNT_MOST = 500;
-export const STRIKES_PER_TURN_MOST = 16;
+export let STRIKE_COUNT_MOST, STRIKES_PER_TURN_MOST;
+whenNumbers(() => { STRIKE_COUNT_MOST = numberNow("q-weapons"); STRIKES_PER_TURN_MOST = numberNow("q-strikes"); });
 export const STRIKES_KEPT_MOST = 48;
 // A strike is kept for the turn it happened in and the one after: long enough
 // to be played when its event is read, and to be played again.

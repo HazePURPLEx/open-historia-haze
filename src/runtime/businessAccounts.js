@@ -1,14 +1,14 @@
 /*! Open Historia — a company's cash over a window, from what was posted © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The business plan (docs/integration/business/README.md, Agent 4). A company's books (character.js withCompanyMoney)
 // hold each amount that actually moved its account: what it could not pay went unpaid and is not there. They keep the
-// last COMPANY_BOOKS_MOST lines only, so a window's total can be told only where nothing in it may have been cut.
+// last companyBooksMost() lines only, so a window's total can be told only where nothing in it may have been cut.
 //
 //   companyCashDelta(world, company, from, to) → pennies-rounded change, or null where the books cannot show it all
 //   reconcileCompanyCash(before, after, company) → { opening, credits, debits, closing, matches } between two worlds
 //
 // The window is (from, to]: the opening date out, the closing date in. A valuation is never cash, and nothing here
 // posts money or guesses it. Pure.
-import { COMPANY_BOOKS_MOST, companyAccountOf, normalizeCharacter } from "./character.js";
+import { companyBooksMost, companyAccountOf, normalizeCharacter } from "./character.js";
 import { compareGameDates, isGameDate } from "./gameDates.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -27,7 +27,7 @@ export const companyCashDelta = (world, company, from, to) => {
   if (books.some((line) => !isGameDate(line.date))) return null;
   // Full books may have lost their oldest lines. Those are no later than the oldest kept: the window is whole only
   // where that is on or before its opening date.
-  if (books.length >= COMPANY_BOOKS_MOST && compareGameDates(books[0].date, from) > 0) return null;
+  if (books.length >= companyBooksMost() && compareGameDates(books[0].date, from) > 0) return null;
   return cents(books.filter((line) => compareGameDates(line.date, from) > 0 && compareGameDates(line.date, to) <= 0)
     .reduce((sum, line) => sum + cents(line.amount), 0));
 };

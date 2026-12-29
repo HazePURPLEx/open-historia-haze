@@ -35,6 +35,21 @@ export const AGENT_ROLES = Object.freeze({
   chat: Object.freeze({ subagent: "chat-writer", tasks: Object.freeze(["advisor", "diplomacy", "gameMaster", "interactive"]) }),
 });
 
+// What the scenario open in the game makes of the texts below (the Rules & AI page, "When your own Agent answers"): [the game's words, the
+// player's] for each one changed or deleted. The page sends them with each request; they are kept in the folder for the next start.
+const AGENT_RULES_FILE = "rules.json";
+let changed = [];
+const pairsIn = (value) => (Array.isArray(value) ? value : []).filter((one) => Array.isArray(one) && one.length === 2 && one.every((text) => typeof text === "string") && one[0]);
+export const agentSays = (text) => changed.reduce((now, [usual, his]) => {
+  if (his.trim()) return now.split(usual).join(his.trim());
+  return now.split(`${usual}\n\n`).join("").split(`${usual}\n`).join("").split(usual).join("");
+}, text);
+// (A description stands on one line, in a file's header.)
+const inOneLine = (text) => agentSays(text).replace(/\s+/g, " ").trim();
+const ANSWER_DESCRIPTION = "Answer what the Open Historia game is waiting on (time skips, chats, Game Master, events).";
+const FIRST_NAME_NOTE = "The same command as /answer, under its first name.";
+const OWNS_NAME = (name, playerOnly) => `Only when the player ${playerOnly ? "types" : "asks for"} /${name}.`;
+
 export const roleForTask = (task) => {
   const base = String(task || "").replace(/(?:Retry|Lookup)$/, "");
   if (AGENT_ROLES.chat.tasks.includes(base)) return "chat";
@@ -135,21 +150,12 @@ Never answer anything the player did not start, and never keep watching once not
 // `playerOnly`: Claude Code's skills are started by the player alone.
 const skillFile = ({ name, playerOnly, firstName = false }) => `---
 name: ${name}
-description: Answer what the Open Historia game is waiting on (time skips, chats, Game Master, events). Only when the player ${playerOnly ? "types" : "asks for"} /${name}.${firstName ? " The same command as /answer, under its first name." : ""}
+description: ${inOneLine(`${ANSWER_DESCRIPTION} ${OWNS_NAME(name, playerOnly)}${firstName ? ` ${FIRST_NAME_NOTE}` : ""}`)}
 ${playerOnly ? "disable-model-invocation: true\n" : ""}---
 
-${ANSWER_STEPS}`;
+${agentSays(ANSWER_STEPS)}`;
 
-// One sub-agent per role. Its model is the one the player picked for that role
-// in models.json, for Open Historia only; with none picked it names no model
-// and no effort, and inherits both from the player's own session (ADR 0008).
-const subagentDefinition = ({ name, description, model }) => `---
-name: ${name}
-description: ${description}
-tools: ${TOOL("read_request")}, ${TOOL("lookup")}, ${TOOL("answer_request")}, Read, Write
-${model ? `model: ${model}\n` : ""}---
-
-You answer one request from the Open Historia game. You are given its id.
+const SUBAGENT_STEPS = `You answer one request from the Open Historia game. You are given its id.
 
 1. Call \`read_request\` with the id. It returns \`promptFile\`, \`answerFile\` and
    what the answer must look like.
@@ -166,6 +172,17 @@ You answer one request from the Open Historia game. You are given its id.
 
 Never edit any other file.
 `;
+
+// One sub-agent per role. Its model is the one the player picked for that role
+// in models.json, for Open Historia only; with none picked it names no model
+// and no effort, and inherits both from the player's own session (ADR 0008).
+const subagentDefinition = ({ name, description, model }) => `---
+name: ${name}
+description: ${inOneLine(description)}
+tools: ${TOOL("read_request")}, ${TOOL("lookup")}, ${TOOL("answer_request")}, Read, Write
+${model ? `model: ${model}\n` : ""}---
+
+${agentSays(SUBAGENT_STEPS)}`;
 
 const SUBAGENT_DESCRIPTIONS = {
   writer: "Writes one Open Historia time-skip request (the jump, or the history), given its id. Used by /answer.",
@@ -210,11 +227,17 @@ export const writeAgentSubagents = (folder) => {
   }
 };
 
+// The texts themselves, for the Rules & AI page (scripts/rules/build.mjs): each paragraph, and each point of a list, as it stands in its file.
+export const agentRules = () => [
+  ...[AGENTS_MD, ANSWER_STEPS, SUBAGENT_STEPS].flatMap((text) => text.trim().split(/\n\n|\n(?=- |\d+\. )/).map((one) => one.trim()).filter(Boolean)),
+  ...Object.values(SUBAGENT_DESCRIPTIONS), ANSWER_DESCRIPTION, FIRST_NAME_NOTE,
+];
+
 const openCodeCommand = ({ name, firstName = false }) => `---
-description: Answer what the Open Historia game is waiting on (time skips, chats, Game Master, events).${firstName ? " The same command as /answer, under its first name." : ""}
+description: ${inOneLine(`${ANSWER_DESCRIPTION}${firstName ? ` ${FIRST_NAME_NOTE}` : ""}`)}
 ---
 
-${ANSWER_STEPS}
+${agentSays(ANSWER_STEPS)}
 The player typed /${name} $ARGUMENTS
 `;
 
@@ -239,8 +262,27 @@ const tomlString = (value) => JSON.stringify(String(value));
 // `url`: where this run's MCP server answers. `token`: this run's token; a
 // call without it is refused.
 export const writeAgentFolder = (folder, { url, token }) => {
+  try { changed = pairsIn(JSON.parse(fs.readFileSync(path.join(folder, AGENT_RULES_FILE), "utf8"))); } catch { changed = []; }
+  writeAgentTexts(folder, { url, token });
+
+  // Prompt files of an earlier run: its queue is gone, and so are they.
+  const requests = path.join(folder, AGENT_REQUESTS_DIR);
+  fs.rmSync(requests, { recursive: true, force: true });
+  fs.mkdirSync(requests, { recursive: true });
+};
+
+// The scenario's changes as a request brings them: the files are written again where they are others than before.
+export const takeAgentRules = (folder, value, connection) => {
+  const next = pairsIn(value);
+  if (JSON.stringify(next) === JSON.stringify(changed)) return;
+  changed = next;
+  writeIfChanged(path.join(folder, AGENT_RULES_FILE), JSON.stringify(next));
+  writeAgentTexts(folder, connection);
+};
+
+const writeAgentTexts = (folder, { url, token }) => {
   const authorization = `Bearer ${token}`;
-  writeIfChanged(path.join(folder, "AGENTS.md"), AGENTS_MD);
+  writeIfChanged(path.join(folder, "AGENTS.md"), agentSays(AGENTS_MD));
   writeIfChanged(path.join(folder, "CLAUDE.md"), "@AGENTS.md\n");
 
   // Claude Code
@@ -272,9 +314,4 @@ export const writeAgentFolder = (folder, { url, token }) => {
   for (const [role, { subagent }] of Object.entries(AGENT_ROLES)) {
     writeIfChanged(path.join(folder, ".opencode", "agent", `${subagent}.md`), openCodeSubagent({ description: SUBAGENT_DESCRIPTIONS[role] }));
   }
-
-  // Prompt files of an earlier run: its queue is gone, and so are they.
-  const requests = path.join(folder, AGENT_REQUESTS_DIR);
-  fs.rmSync(requests, { recursive: true, force: true });
-  fs.mkdirSync(requests, { recursive: true });
 };

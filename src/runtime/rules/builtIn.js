@@ -39,8 +39,11 @@ const patternOf = (text) => {
   parts.forEach((part, i) => { if (i % 2) { names.push(part); source += parts[i + 1] || i === parts.length - 2 ? "([^\\n]*?)" : "()"; } else source += literal(part); });
   // (A rule that begins with what is put into it: from the start of its line, and looked for there alone. Tried from every letter of a long request, it
   // never came to an end; and of two put in side by side, the second takes all of it. One that ends in it: to the end of its line.)
-  return { names, pattern: new RegExp(`${/^\{[^{}\n]*\}/.test(text) ? "(?<![^\\n])" : ""}${source}${/\{[^{}\n]*\}$/.test(text) ? "(?=\\n|$)" : ""}`, "g") };
+  // (And a heading or a few words by themselves: as a line or a sentence of their own; the same words inside another sentence are not theirs.)
+  const own = HEADING.test(text) || FEW.test(text);
+  return { names, pattern: new RegExp(`${/^\{[^{}\n]*\}/.test(text) ? "(?<![^\\n])" : own ? "(?<=^|\\n|[-•*:.!?)] )" : ""}${source}${own && !HEADING.test(text) ? "(?=\\s|$)" : ""}${/\{[^{}\n]*\}$/.test(text) ? "(?=\\n|$)" : ""}`, "g") };
 };
+const HEADING = /^\[[^\]\n]*\]:?$/, FEW = /^(?:\S+ ){0,4}\S+$/;
 const BULLET = /^[ \t]*(?:[-•*]|\d+[.)])?[ \t]*$/;
 // Where the words of those that are always on stand, when a rule of his would be found inside one.
 const keptIn = (text, kept) => kept.flatMap((rule) => [...text.matchAll(patternOf(rule).pattern)].map((found) => [found.index, found.index + found[0].length]));
@@ -88,11 +91,20 @@ export const applyRules = ({ systemPrompt = "", staticPrefixEnd = null, sharedPr
 };
 
 // What goes with a request beside its prompt: what the game says in the conversation (never an answer of the AI's own), and the look-ups it may ask for.
-export const applyToTalk = (history, changes) => (!changes.length || !Array.isArray(history) ? history : history.map((turn) => (turn?.role !== "user" || !Array.isArray(turn.parts) ? turn : { ...turn, parts: turn.parts.map((part) => (typeof part?.text === "string" ? { ...part, text: withRuleChanges(part.text, changes) } : part)) })));
-export const applyToLookups = (lookups, changes) => (!changes.length || !Array.isArray(lookups?.tools) ? lookups : { ...lookups, tools: lookups.tools.map((tool) => wordsOf(tool, changes)) });
+// (A part made of pieces has each of them changed by itself, so that a rule that begins or ends with what is put into it is found in the middle of a line.)
+const pieces = new WeakMap();
+export const inPieces = (texts) => { const part = { text: texts.join("") }; pieces.set(part, texts); return part; };
+const saidIn = (part, changes) => (pieces.has(part) ? pieces.get(part).map((text) => withRuleChanges(text, changes)).join("") : withRuleChanges(part.text, changes));
+export const applyToTalk = (history, changes) => (!changes.length || !Array.isArray(history) ? history : history.map((turn) => (turn?.role !== "user" || !Array.isArray(turn.parts) ? turn : { ...turn, parts: turn.parts.map((part) => (typeof part?.text === "string" ? { ...part, text: saidIn(part, changes) } : part)) })));
+// What a look-up says itself, beside what it found: that there is no such region, or where to look.
+const answerOf = (answer, changes) => (Array.isArray(answer) ? answer.map((one) => answerOf(one, changes)) : !answer || typeof answer !== "object" || Object.getPrototypeOf(answer) !== Object.prototype ? answer : Object.fromEntries(Object.entries(answer).map(([key, one]) => [key, typeof one !== "string" ? answerOf(one, changes) : /^(error|note|hint)$/.test(key) ? withRuleChanges(one, changes) : one])));
+export const applyToLookups = (lookups, changes) => (!changes.length || !Array.isArray(lookups?.tools) ? lookups : { ...lookups, tools: lookups.tools.map((tool) => wordsOf(tool, changes)), ...(typeof lookups.execute === "function" ? { execute: async (...asked) => answerOf(await lookups.execute(...asked), changes) } : {}) });
 
 // What is added as a request leaves for a provider (how the answer has to be laid out) is his to change too: the changes of the last call are kept for it.
-let atHand = [];
+let atHand = [], forAgent = [];
+// What the player's own Agent is told (server/agentFolder.js), under this heading: it goes to the game's server with each request for it.
+export const AGENT_RULES = "When your own Agent answers";
+export const agentChanges = () => forAgent;
 export const asHeSays = (text) => withRuleChanges(text, atHand);
 // The scenario open in the Scenario Designer, while it is: what the AI is asked for there goes by its rules, not by the last game's.
 let designed = null;
@@ -106,7 +118,8 @@ export const alwaysChanges = () => { const always = alwaysBlock(); return [[alwa
 export const rulesOfWorld = async (last) => {
   await globalRulesIn();
   const world = designed || last;
-  const changes = Object.keys(changesOf(world)).length ? ruleChanges(world, (await loadCatalog()).rules) : [];
+  const list = Object.keys(changesOf(world)).length ? await loadCatalog() : null, changes = list ? ruleChanges(world, list.rules) : [], agents = list ? list.headings.findIndex((one) => one[1] === AGENT_RULES) : -1;
+  forAgent = agents < 0 ? [] : ruleChanges(world, list.rules.filter((rule) => rule[RULE.heading] === agents)).map(([usual, his]) => [usual, his]);
   // (Last, so that nothing else is changed in them.)
   return (atHand = [...changes, ...alwaysChanges()]);
 };

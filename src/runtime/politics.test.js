@@ -1,13 +1,13 @@
 /*! Open Historia — political parties tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Run: node --test src/runtime/politics.test.js
 
+import { usualOf } from "./rules/numbers.js";
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import test from "node:test";
 
 import {
   IDEOLOGIES,
-  MAX_PARTIES,
   assertPoliticalLandscapeConsistency,
   describeElectionsDue,
   electionDue,
@@ -108,7 +108,7 @@ test("AI political compilation rejects impossible seat and support allocations b
 test("empty readings are dropped, and the party count is capped", () => {
   assert.equal(normalizePoliticalLandscape({ parties: [] }), null);
   const many = normalizePoliticalLandscape({ government: "Republic", parties: Array.from({ length: 30 }, (_, i) => party({ nameEn: `P${i}` })) });
-  assert.equal(many.parties.length, MAX_PARTIES);
+  assert.equal(many.parties.length, usualOf("m-parties"));
   assert.deepEqual(normalizePolitics({ "": { government: "x" }, Illyria: { parties: [] }, Ruritania: { government: "Duchy" } }), {
     Ruritania: normalizePoliticalLandscape({ government: "Duchy" }),
   });

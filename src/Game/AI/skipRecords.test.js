@@ -4,6 +4,7 @@
 // gameplay.js is read as text (it does not load under bare node); jumpSegments.js is run.
 // What the review of 2026-12-10 found in how a skip files the player's records, and what stands now.
 
+import { askAgain } from "./askAgain.js";
 import { readFileSync } from "node:fs";
 import test from "node:test";
 import assert from "node:assert/strict";
@@ -72,5 +73,6 @@ test("a segment is told its own start and the skip's end; the player's records b
 test("the household's letter goes only to a keeper the world has; the history names what wrote it; a shortened answer keeps its record lines", () => {
   assert.match(gameplay, /const keeper = keeperNamed \? Object\.keys\(worldWithImpacts\?\.polityOverrides \?\? \{\}\)\.find\(/);
   assert.match(gameplay, /const recordSource = result\.mode === "interactive" \? "Scene" : reveal === "shown" \? "Intervene" : "Time skip";/);
-  assert.match(gameplay, /every required field still given\$\{JUMP_TASK_KEYS\.has\(taskKey\) \? ", and every record line \(characterUpdates, scienceUpdates, lawUpdates\) the period needs" : ""\}/);
+  assert.match(gameplay, /cutShort, skip: JUMP_TASK_KEYS\.has\(taskKey\)/);
+  assert.match(askAgain({ why: "E.", cutShort: true, skip: true }).text, /every required field still given, and every record line \(characterUpdates, scienceUpdates, lawUpdates\) the period needs, and the answer finished\./);
 });

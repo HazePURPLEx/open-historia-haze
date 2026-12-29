@@ -7,17 +7,17 @@
 // intelligence service and the target's — so the stat is the whole game here.
 //
 // Pure, so all of it is unit-tested without a browser: no store reads, no
-// React, no crypto (spySeal.js does that), and its one import
-// (server/nameId.js) imports nothing. Randomness is a seeded draw, so the same
+// React, no crypto (spySeal.js does that), and its imports
+// need neither. Randomness is a seeded draw, so the same
 // world on the same round always resolves the same way and a test can pin
 // every branch.
 
 import { nameId } from "../../server/nameId.js";
+import { mostOf } from "./rules/numbers.js";
 import { humanCountriesOf, orderOwner } from "./humanPolities.js";
 
 export const DEFAULT_INTELLIGENCE = 40;
-export const MAX_ACTIVE_SPIES = 3;   // per owner
-export const MAX_FOREIGN_SPIES = 3;  // in the player at once
+// (How many each owner has at once, and how many are in the player: rules/numbers.js m-spies, m-spies-in.)
 
 const clampPct = (value, fallback = DEFAULT_INTELLIGENCE) => {
   const n = Number(value);
@@ -195,8 +195,8 @@ export const deploySpy = (world, target, { date = "", playerPolity = "", owner =
   const spies = normalizeSpies(world?.spies);
   const mine = spies.filter((spy) => spy.owner === who && isLive(spy));
   if (mine.some((spy) => same(spy.target, name))) throw new Error(`A spy is already deployed in ${name}.`);
-  if (mine.length >= MAX_ACTIVE_SPIES) {
-    throw new Error(`Your service can run at most ${MAX_ACTIVE_SPIES} spies at once. Recall one first.`);
+  if (mine.length >= mostOf("m-spies")) {
+    throw new Error(`Your service can run at most ${mostOf("m-spies")} spies at once. Recall one first.`);
   }
   return [...spies, {
     id: mintId(spies, who, name), owner: who, target: name, deployedAt: String(date ?? ""),
@@ -380,7 +380,7 @@ export const suspicionChance = (ownerIntelligence, targetIntelligence) => {
 // relation at -70 or worse 0.6, at -40 or worse 0.4, a pariah reputation 0.35.
 // The older boolean `hostile` is still accepted and maps to 0.75, which gives
 // the old flat +0.15. Keep the 0.4 cap: three agents in one polity at once is
-// already the limit (MAX_FOREIGN_SPIES), and higher per-roll odds just reach it
+// already the limit (m-spies-in), and higher per-roll odds just reach it
 // sooner.
 export const foreignDeployChance = (polityIntelligence, { hostile = false, hostility = null } = {}) => {
   // typeof, not Number(): Number(null) is 0, which would silently drop the boolean path.
@@ -600,7 +600,7 @@ export const resolveEspionage = (world, { round = 0, date = "", playerPolity = "
     for (const candidate of Array.isArray(theirs) ? theirs : []) {
       const polity = String(candidate?.polity ?? "").trim();
       if (!polity || polity === person || (shared && isPerson(polity))) continue;
-      if (inside().length >= MAX_FOREIGN_SPIES) break;
+      if (inside().length >= mostOf("m-spies-in")) break;
       if (inside().some((spy) => spy.owner === polity)) continue;
       const key = person === player ? `${polity}:deploy` : `${polity}:deploy:${person}`;
       if (roll(key) < foreignDeployChance(intel(polity), { hostile: candidate?.hostile === true, hostility: candidate?.hostility })) {

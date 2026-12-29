@@ -1,4 +1,5 @@
 /*! Open Historia — portions (briefing dossiers + timeout/fallback hardening) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import { askAgain, unusableAnswer } from "./askAgain.js";
 import { isPolityLandless, withBuiltPlaces } from "../../runtime/gameState.js";
 import { acceptedFiscalActionReview,acceptedOrdinaryFiscalReview } from "../../runtime/fiscalActionTurn.js";
 import { ordinaryFiscalDirective } from "../../runtime/ordinaryFiscalEffect.js";
@@ -5794,31 +5795,15 @@ const runJsonTask = async (taskKey, {
           // the model can repair exactly what it actually sent. Reasoning is
           // not sent back: it was never an answer, and it is long.
           // An answer that ran away is not sent back: it is mostly the loop, and the model would read it again.
-          parts: [{ text: ranAwayUnusable || keptBeforeLoop
-            ? "(The answer fell into repeating the same few characters over and over, and was stopped there.)"
-            : cutShort ? "(The answer reached the model's output limit and was cut off before it was finished.)"
-            : rawText || (reasoningOnly ? "(No answer was written.)" : JSON.stringify(response?.toolInput ?? parsed ?? null)) }],
+          parts: [{ text: unusableAnswer({ loop: Boolean(ranAwayUnusable || keptBeforeLoop), cutShort, rawText, reasoningOnly, sent: response?.toolInput ?? parsed ?? null }) }],
         });
-        // A model that answered with a tool call is told to call it again; one
-        // that answered in prose (local models without tool support) is told to
-        // answer in raw JSON — telling it to call a tool it cannot see wastes
-        // the one retry this task gets. A Gemini skip asked for as JSON text
-        // (main.jsx callGemini) was shown no tool either.
-        const retryInstruction = response?.toolInput && !response?.answeredAsText
-          ? `Call ${tool?.name || "the required tool"} again with corrected input.`
-          : "Respond again with ONLY the corrected JSON object - no prose, no explanations, no markdown fences, just the JSON.";
-        const transportRepairInstruction = taskKey === "pregameHistory" && transportDecodeError
-          ? " This is a transport-syntax correction only: preserve every previous field and historical/canonical fact exactly except the JSON-text field(s) named in the error; repair their JSON syntax without dropping, merging, rewriting, or replacing array items."
-          : taskKey === "pregameHistory" && pregamePreservedTransportSections?.events
-            ? " The engine has frozen the validated historical events from your previous answer. Correct only the invalid Round-Zero section; do not reinterpret or replace those historical events."
-            : "";
         history.push({
           role: "user",
-          parts: [{ text: ranAwayUnusable || keptBeforeLoop
-            ? `Your previous answer fell into a loop, repeating the same few characters, and was stopped before it was finished.${keptBeforeLoop ? ` What came before the loop could not be used either: ${validation.error}` : ""} Write the whole answer again from the beginning, as you normally would, and never repeat a piece of it. ${retryInstruction}`
-            : cutShort
-              ? `Your previous answer was too long: it reached the output limit and was cut off before it was finished, so it could not be used (${validation.error}). Write the whole answer again from the beginning, about two thirds as long, so that it ends well within the limit: ${JUMP_TASK_KEYS.has(taskKey) ? "fewer events, each description shorter, and only the impacts each event really needs, " : ""}every required field still given${JUMP_TASK_KEYS.has(taskKey) ? ", and every record line (characterUpdates, scienceUpdates, lawUpdates) the period needs" : ""}, and the answer finished. ${retryInstruction}`
-            : `Your previous structured answer failed validation: ${validation.error} ${retryInstruction}${transportRepairInstruction}` }],
+          parts: [askAgain({
+            why: validation.error, loop: Boolean(ranAwayUnusable || keptBeforeLoop), keptBeforeLoop: Boolean(keptBeforeLoop), cutShort, skip: JUMP_TASK_KEYS.has(taskKey),
+            toolName: response?.toolInput && !response?.answeredAsText ? tool?.name || "the required tool" : "",
+            repair: taskKey === "pregameHistory" ? (transportDecodeError ? "syntax" : pregamePreservedTransportSections?.events ? "frozen" : "") : "",
+          })],
         });
         continue;
       }

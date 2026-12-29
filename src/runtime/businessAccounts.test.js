@@ -4,7 +4,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { companyCashDelta, personalCashDelta, reconcileCompanyCash } from "./businessAccounts.js";
 import { resolveBusinessOffer, ownershipOf } from "./businessOffers.js";
-import { COMPANY_BOOKS_MOST, fileCharacterReply, fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "./character.js";
+import { companyBooksMost, fileCharacterReply, fortuneOf, normalizeCharacter, withMoneyIn, withMoneyOut } from "./character.js";
 import { normalizeDeals, walkAway } from "./deals.js";
 import { normalizeInvestors } from "./investors.js";
 
@@ -62,7 +62,7 @@ test("the window leaves out its opening date and takes in its closing one", () =
 });
 
 test("full books that may have lost the window's start cannot tell it: null, never a part sum", () => {
-  const books = Array.from({ length: COMPANY_BOOKS_MOST }, (_, index) => ({ date: `2016-02-${String(index % 28 + 1).padStart(2, "0")}`, text: `line ${index}`, amount: 10 }));
+  const books = Array.from({ length: companyBooksMost() }, (_, index) => ({ date: `2016-02-${String(index % 28 + 1).padStart(2, "0")}`, text: `line ${index}`, amount: 10 }));
   books.sort((a, b) => a.date.localeCompare(b.date));
   const world = { character: { businesses: [{ name: "Testco Ltd", account: true, bank: 400, books }] } };
   assert.equal(companyCashDelta(world, "Testco Ltd", "2016-01-15", "2016-02-28"), null);

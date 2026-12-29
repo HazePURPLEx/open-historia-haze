@@ -11,7 +11,7 @@
 // One time skip is one skip in the queue, opened by its first request and
 // finished when the game has stopped simulating (simulationStatus), so the
 // Agent's `/skip` knows to stop.
-import { asHeSays } from "../../runtime/rules/builtIn.js";
+import { agentChanges, asHeSays } from "../../runtime/rules/builtIn.js";
 import { buildAnswerFormatBlock } from "./schemaOutline.js";
 import { logDebugEvent } from "../../runtime/debugLog.js";
 
@@ -173,7 +173,7 @@ export const createAgentClient = ({ fetch: send = (...args) => globalThis.fetch(
             const queued = await call("POST", "/api/agent/requests", {
                 // The Agent sees the task (a skip's, its follow-up's) or what the player started.
                 ...(skipId ? { skipId } : {}), task: String(kind === "skip" ? (spender || taskKey || "") : agentKind), system, prompt,
-                ...(lookupTools.length ? { lookupTools } : {}),
+                ...(lookupTools.length ? { lookupTools } : {}), ...(agentChanges().length ? { rules: agentChanges() } : {}),
             }, signal);
             if (!queued.ok || !queued.json?.id) throw new Error(queued.json?.error || "The Agent queue did not take the request.");
             const id = queued.json.id;

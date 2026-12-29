@@ -4,7 +4,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { PERSON_PROJECT_BUDGET_SHARE, fortuneStatKey, isPersonOwner, personFundsOf, personMonthlyProjectBudget, personProjectSpending } from "./personFunds.js";
+import { fortuneStatKey, isPersonOwner, personFundsOf, personMonthlyProjectBudget, personProjectShare, personProjectSpending } from "./personFunds.js";
 import { monthlyProjectBudget, ownerMeans, sheetOf } from "./projectEngine.js";
 import { chargeProjectSpending } from "./character.js";
 
@@ -36,7 +36,7 @@ test("a person's funds are his Fortune stat, as the character sheet's settings n
 });
 
 test("a person's project budget is a share of his Fortune; none when he has nothing left", () => {
-  assert.equal(personMonthlyProjectBudget(2_000_000), 2_000_000 * PERSON_PROJECT_BUDGET_SHARE);
+  assert.equal(personMonthlyProjectBudget(2_000_000), 2_000_000 * personProjectShare());
   assert.equal(personMonthlyProjectBudget(0), null);
   assert.equal(personMonthlyProjectBudget(-50), null);
   assert.equal(personMonthlyProjectBudget(NaN), null);

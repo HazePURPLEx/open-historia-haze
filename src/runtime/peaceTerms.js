@@ -55,6 +55,7 @@
 //
 // Pure, and loads in plain Node.
 
+import { numberNow, whenNumbers } from "./rules/numbers.js";
 import { PUPPET_KINDS, puppetKindLabel } from "./puppets.js";
 import { MAX_WAR_SIDE_MEMBERS, keepOpenRows, cleanWarId } from "./warRecord.js";
 import { sha256 } from "@noble/hashes/sha2.js";
@@ -78,15 +79,13 @@ export const REPARATIONS_SHARE_LEAST = 0.005;
 export const REPARATIONS_YEARS_LEAST = 3;
 export const REPARATIONS_YEARS_MOST = 12;
 // The most reparations terms an AI may write: a share of the payer's GDP a year, and years.
-export const REPARATIONS_SHARE_CAP = 0.1;
-export const REPARATIONS_YEARS_CAP = 20;
+export let REPARATIONS_SHARE_CAP, REPARATIONS_YEARS_CAP;
+whenNumbers(() => { REPARATIONS_SHARE_CAP = numberNow("q-pay") / 100; REPARATIONS_YEARS_CAP = numberNow("q-pay-years"); });
 export const OFFERS_KEPT_MOST = 24;
 // Who made an offer: a time skip's letter, a leader's chat reply, a person's own terms, a leader's counter to them.
 export const OFFER_SOURCES = Object.freeze(["skip", "chat", "player", "counter"]);
 export const REPARATIONS_KEPT_MOST = 24;
-// The most regions one peace cedes by name, the most other conditions it carries, and how long one may be.
-export const PEACE_CESSIONS_MOST = 40;
-export const PEACE_CONDITIONS_MOST = 6;
+// How long one condition of a peace may be (how many, and how many regions it cedes: rules/numbers.js q-terms, q-regions).
 export const PEACE_CONDITION_CHARS = 220;
 // The puppet a peace makes when its terms do not say which kind.
 export const PEACE_PUPPET_KIND = "satellite";
@@ -130,7 +129,7 @@ const normalizeExtras = (raw) => {
   for (const entry of list(raw?.cessions)) {
     const region = clean(entry?.region);
     const to = clean(entry?.to);
-    if (!region || !to || seen.has(fold(region)) || cessions.length >= PEACE_CESSIONS_MOST) continue;
+    if (!region || !to || seen.has(fold(region)) || cessions.length >= numberNow("q-regions")) continue;
     seen.add(fold(region));
     cessions.push({ region, to });
   }
@@ -139,7 +138,7 @@ const normalizeExtras = (raw) => {
   const puppet = subject && fold(subject) !== fold(annexedCountry) && fold(subject) !== fold(raw?.puppet?.overlord)
     ? { subject, overlord: clean(raw.puppet.overlord), kind: PUPPET_KINDS.includes(kind) ? kind : PEACE_PUPPET_KIND }
     : null;
-  const conditions = [...new Set(list(raw?.conditions).map((text) => clean(text, PEACE_CONDITION_CHARS)).filter(Boolean))].slice(0, PEACE_CONDITIONS_MOST);
+  const conditions = [...new Set(list(raw?.conditions).map((text) => clean(text, PEACE_CONDITION_CHARS)).filter(Boolean))].slice(0, numberNow("q-terms"));
   return {
     ...(annexed ? { annexed } : {}),
     ...(cessions.length > 0 ? { cessions } : {}),

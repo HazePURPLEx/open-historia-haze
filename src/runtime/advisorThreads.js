@@ -1,3 +1,4 @@
+import { mostOf } from "./rules/numbers.js";
 import { getPoliticalProfile } from "./politicalActors.js";
 
 // A backwards-compatible extension of the existing advisor.json transcript.
@@ -11,7 +12,6 @@ export const LISS_THREAD = "liss";
 export const ADVISOR_PERSONALITY_MAX_CHARS = 1200;
 export const ADVISOR_CONTACT_ROLE = "advisor-contact";
 export const ADVISOR_GROUP_ROLE = "advisor-group";
-export const ADVISOR_GROUP_MAX_MEMBERS = 10;
 // This classifies the conversation, not a canonical person, office or authority.
 // Older advisor-contact records have no recipientType and remain ministers.
 export const ADVISOR_RECIPIENT_TYPES = Object.freeze({
@@ -154,8 +154,8 @@ export const advisorGroups = (entries) => array(entries)
 
 const validatedGroupMembers = (entries, members) => {
   const ids = array(members);
-  if (ids.length < 2 || ids.length > ADVISOR_GROUP_MAX_MEMBERS || new Set(ids).size !== ids.length) {
-    throw new Error("Advisor groups require 2 to 10 distinct members.");
+  if (ids.length < 2 || ids.length > mostOf("m-advisor-members") || new Set(ids).size !== ids.length) {
+    throw new Error(mostOf("m-advisor-members") === Infinity ? "Advisor groups require at least 2 distinct members." : `Advisor groups require 2 to ${mostOf("m-advisor-members")} distinct members.`);
   }
   const contacts = advisorContacts(entries);
   for (const id of ids) {
@@ -175,7 +175,7 @@ export const createAdvisorGroup = (entries, proposed) => {
   if (advisorGroups(entries).some((group) => group.id === id) || advisorContacts(entries).some((contact) => contact.id === id)) {
     throw new Error("This Advisor group already exists.");
   }
-  if (advisorGroups(entries).length >= 8) throw new Error("An Advisor inbox supports at most eight groups.");
+  if (advisorGroups(entries).length >= mostOf("m-advisor-groups")) throw new Error(`An Advisor inbox supports at most ${mostOf("m-advisor-groups")} groups.`);
   return [...array(entries), { role: ADVISOR_GROUP_ROLE, id, name,
     memberIds: validatedGroupMembers(entries, proposed?.memberIds), archived: false }];
 };
@@ -237,7 +237,7 @@ export const createAdvisorContact = (entries, proposed) => {
   if (!recipientType) throw new Error("Unsupported Advisor recipient type.");
   if (!validId(id) || !name || !title) throw new Error("Advisor contacts require a unique ID, name and position.");
   if (advisorContacts(entries).some((contact) => contact.id === id)) throw new Error("This advisor contact already exists.");
-  if (advisorContacts(entries).length >= 24) throw new Error("An Advisor inbox supports at most 24 additional contacts.");
+  if (advisorContacts(entries).length >= mostOf("m-contacts")) throw new Error(`An Advisor inbox supports at most ${mostOf("m-contacts")} additional contacts.`);
   const binding = proposed?.binding;
   if (binding != null && recipientType !== ADVISOR_RECIPIENT_TYPES.MINISTER) {
     throw new Error("Political World office bindings are currently supported only for Advisor / Minister contacts.");

@@ -1,4 +1,5 @@
 import test from "node:test";
+import { unusableAnswer } from "./askAgain.js";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { RUNAWAY_CHECK_EVERY, RUNAWAY_RUN_LEAST, runawayTail, runawayWatcher } from "./runawayAnswer.js";
@@ -93,7 +94,8 @@ test("an answer that ran away is asked for once more, and the loop is never sent
   assert.match(gameplay, /const ranAwayUnusable = cutAtLimitUnusable && \(attemptSink\.ranAway === true \|\| Boolean\(runawayTail\(rawText\)\)\);/);
   assert.match(gameplay, /if \(cutAtLimitUnusable && !ranAwayUnusable\) break;/);
   // (Or the part before its loop, kept and then refused: jsonSalvage.js parseEventsBeforeLoop.)
-  assert.match(gameplay, /parts: \[\{ text: ranAwayUnusable \|\| keptBeforeLoop\n {12}\? "\(The answer fell into repeating the same few characters over and over, and was stopped there\.\)"/);
+  assert.match(gameplay, /parts: \[\{ text: unusableAnswer\(\{ loop: Boolean\(ranAwayUnusable \|\| keptBeforeLoop\), /);
+  assert.equal(unusableAnswer({ loop: true, rawText: "aaaa" }), "(The answer fell into repeating the same few characters over and over, and was stopped there.)");
   const main = readFileSync(new URL("./main.jsx", import.meta.url), "utf8");
   assert.match(main, /answerRanAway = data\?\.runaway === true;/);
   assert.match(main, /if \(answerRanAway\) \{\n {12}if \(debugSink && typeof debugSink === "object"\) debugSink\.ranAway = true;/);

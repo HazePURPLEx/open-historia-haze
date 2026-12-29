@@ -15,6 +15,7 @@ import os from "node:os";
 import path from "node:path";
 import url from "node:url";
 import { after, afterEach, describe, test } from "node:test";
+import { agentRules, takeAgentRules, writeAgentFolder } from "./agentFolder.js";
 
 const SERVER = path.join(path.dirname(url.fileURLToPath(import.meta.url)), "server.js");
 
@@ -129,6 +130,17 @@ const agent = (server) => {
 };
 
 describe("Agent folder", () => {
+  test("what a scenario changes of its texts is in its files with the next request, and gone again with one that brings none", async () => {
+    const folder = mkdtempSync(path.join(os.tmpdir(), "agent-rules-")), at = { url: "http://127.0.0.1:1/api/agent/mcp", token: "t" }, read = (...name) => readFileSync(path.join(folder, ...name), "utf8");
+    writeAgentFolder(folder, at);
+    const usual = read("AGENTS.md"), rules = agentRules(), rule = rules.find((one) => one.startsWith("- Never edit the game's saves")), first = rules.find((one) => one.startsWith("Answer what the Open Historia game"));
+    for (const one of rules) assert.ok([usual, read(".claude", "skills", "skip", "SKILL.md"), ...["skip-writer", "skip-quick", "chat-writer"].map((name) => read(".claude", "agents", `${name}.md`))].some((text) => text.includes(one)), one);
+    takeAgentRules(folder, [[rule, "- Mine."], [first, "Two\nlines."]], at);
+    assert.equal(read("AGENTS.md"), usual.replace(rule, "- Mine.")); assert.match(read(".claude", "skills", "answer", "SKILL.md"), /\ndescription: Two lines\. Only when the player types \/answer\.\n/);
+    writeAgentFolder(folder, at); assert.match(read("AGENTS.md"), /- Mine\./, "kept for the next start");
+    takeAgentRules(folder, undefined, at); assert.equal(read("AGENTS.md"), usual);
+  });
+
   test("is written at start with the current address and a token, and gets a new token on the next start", async () => {
     const dataDir = newDataDir();
     const first = await startServer(dataDir);

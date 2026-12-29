@@ -4,6 +4,8 @@
 // is his to say (a possession's `homeKind`), on the home he lives in. Each has all that the one before it has. Pure.
 
 // `staff`: how much more each of his businesses' people get done; `party`: what one there costs and brings (press.js).
+import { holdsNow } from "./rules/numbers.js";
+
 export const HOME_KINDS = Object.freeze({
   room: { label: "A room or a flat", cost: 0, upkeep: 0, staff: 1, party: { cost: 150, guests: 20, users: 15, fame: 1, buzz: 0.05, to: 20, connections: 1 } },
   warehouse: { label: "A warehouse", cost: 450000, upkeep: 18000, staff: 1.2, builds: "giant", party: { cost: 6000, guests: 200, users: 150, fame: 2, buzz: 0.3, to: 45, connections: 2 } },
@@ -25,4 +27,4 @@ export const homeOf = (character) => HOME_KINDS[homeKindOf(character)];
 export const nextHome = (kind) => HOME_ORDER[HOME_ORDER.indexOf(kind) + 1] || "";
 // The smallest home a thing of this size can be built in, where it needs one; and whether his will do.
 export const NEEDS_HOME = Object.freeze({ giant: "warehouse", colossus: "island" });
-export const homeFits = (character, size) => !NEEDS_HOME[size] || HOME_ORDER.indexOf(homeKindOf(character)) >= HOME_ORDER.indexOf(NEEDS_HOME[size]);
+export const homeFits = (character, size) => !NEEDS_HOME[size] || !holdsNow(`q-${size}`) || HOME_ORDER.indexOf(homeKindOf(character)) >= HOME_ORDER.indexOf(NEEDS_HOME[size]);

@@ -51,8 +51,6 @@ export const alwaysBlock = (now = globalRules()) => {
   const lines = ADULTS_ONLY.split("\n").map((line, i) => { const one = ALWAYS_ON[i - 1], his = one && reworded(one, now); return his ? `${i}. ${his}` : line; });
   return [...lines, ...toWriteLines(now).map((line, i) => `${lines.length + i}. ${line}`)].join("\n");
 };
-// One of the four as the list of built-in rules has it ("3. …"), in the words the AI is told now.
-export const alwaysAsTold = (text, now = globalRules()) => alwaysBlock(now).split("\n")[/^([1-4])\. /.exec(text)?.[1]] ?? text;
 // For a time skip, whose line for a night together (skipNights.js) is sent without the block above.
 export const withToWrite = (text, now = globalRules()) => (text ? `${text} ${toWriteLines(now).join(" ")}` : text);
 
