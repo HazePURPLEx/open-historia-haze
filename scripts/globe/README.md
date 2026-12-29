@@ -1,6 +1,6 @@
 # The Globe's pictures
 
-`public/earth/globe/` (21 MB) is made by these, in this order, from an empty folder of about 10 GB with `data/` and `tex/` in it. Python with numpy, opencv, rasterio, shapely and Pillow. The game never runs them.
+`public/earth/globe/` (21 MB) is made by these, in this order, from an empty folder of about 10 GB with `data/` and `tex/` in it. Python with numpy, scipy, opencv, rasterio, shapely and Pillow. The game never runs them.
 
 | Step | Makes |
 | --- | --- |

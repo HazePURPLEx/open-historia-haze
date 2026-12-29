@@ -27,8 +27,8 @@ if a[0]=='world':
     c=c*(1-ice)+np.array([.86,.89,.92],np.float32)*ice*(.94+.03*np.clip(n,-2,2)[...,None]); wet=wet*(1-ice)
     out=np.dstack([np.clip(c*255,0,255),wet*255]).astype(np.uint8)
     Image.fromarray(out[...,:3]).save(OUT+'/whole.webp',quality=90,method=6)
-    cl=np.fromfile('tex/clouds.rg',np.uint8).reshape(H,W,2)[...,0]; tw=np.fromfile('tex/towns.r',np.uint8).reshape(2048,4096)
-    m=np.dstack([cv2.resize(cl,(4096,2048),interpolation=cv2.INTER_AREA)]*3); 
+    cl=np.fromfile('tex/clouds.rg',np.uint8).reshape(2048,4096,2)[...,0]; tw=np.fromfile('tex/towns.r',np.uint8).reshape(2048,4096)
+    m=np.dstack([cl]*3)
     # one picture above the other two: clouds, water, the towns' lights
     Image.fromarray(np.vstack([m[...,0],cv2.resize(out[...,3],(4096,2048),interpolation=cv2.INTER_AREA),tw])).save(OUT+'/sky-water-lights.webp',quality=70,method=6)
 else:

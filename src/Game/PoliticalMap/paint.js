@@ -9,7 +9,7 @@ import { areaShape } from "./model.js";
 import { netMarksAt, paintNetMarks } from "./netMarks.js";
 import { boxNear, namedRound, turnsOf } from "./round.js";
 import { inside, thinned } from "./geometry.js";
-import { putOn, spotOn, viewAt } from "./onBall.js";
+import { insideRim, putOn, spotOn, viewAt } from "./onBall.js";
 
 export const PALETTE = Object.freeze(["#4d7ea3", "#3f8a80", "#8a8f4a", "#b98a4e", "#ad6448", "#5f9159", "#7d8b96", "#a4555c"]);
 export const SEA = "#10161b", PICKED = "#ffc04a", NOBODY = "#3a444c", UNKNOWN = "#2a333b", DIM = 0.72;
@@ -74,7 +74,7 @@ const between = (low, value, high) => Math.max(low, Math.min(high, value));
 export const washOf = (k, { land = null, stat = false } = {}) => (stat ? 0.92 - 0.57 * between(0, Math.log2(k / 1.5) / 4, 1) : land ? 0 : 0.4 * between(0, 1 - Math.log2(k / 0.07) / 4, 1));
 // The Globe's own: how thick the countries' colours lie over the satellites' ground, from far off and from near, how much of that the others keep beside the one he has open, and the
 // borders, light with a dark edge, so that they show on sand, snow and forest alike.
-const GLOBE_WASH = 0.4, GLOBE_NEAR = 0.22, GLOBE_STAT = 0.8, GLOBE_QUIET = 0.3, GLOBE_BORDER = [["rgba(8,14,20,.5)", 2.8], ["rgba(240,242,238,.85)", 1]], GLOBE_INNER = "rgba(240,242,238,.45)";
+const GLOBE_WASH = 0.4, GLOBE_NEAR = 0.22, GLOBE_STAT = 0.8, GLOBE_QUIET = 0.3, GLOBE_HELD = 0.46, GLOBE_BORDER = [["rgba(8,14,20,.5)", 2.8], ["rgba(240,242,238,.85)", 1]], GLOBE_INNER = "rgba(240,242,238,.45)";
 // How strong he is in a place, on the map: a gold edge inside its border, in three steps (runtime/regions/his/hisPlaces.js, hisMark). Pixels wide, a country
 // of the whole world and a region; thinner on one that is small on the screen, so that its own colour still shows inside.
 export const STRONG_EDGE = Object.freeze({ country: [0, 1, 2, 3.2], region: [0, 1.3, 2.8, 5] });
@@ -151,6 +151,7 @@ const drawName = (g, whole, text, [x, y, half], { most, least, weight, shade = 1
   const fits = nameSize(text, half * view.k, most, least);
   if (!fits) return false;
   const px = (x - view.x) * view.k + view.width / 2, py = (y - view.y) * view.k + view.height / 2 - lift;
+  if (whole.ball) { const wide = Math.max(...fits.lines.map((line) => line.length)) * fits.size * 0.27; shade *= insideRim(whole, px, py, wide); if (shade < 0.25) return true; }
   if (px < -90 || px > view.width + 90 || py < -24 || py > view.height + 24) return true;
   if (taken) {
     const wide = Math.max(...fits.lines.map((line) => line.length)) * fits.size * 0.27, high = fits.lines.length * fits.size * 0.56, box = [px - wide, py - high, px + wide, py + high];
@@ -247,7 +248,8 @@ export const paint = (g, model, view, state) => {
     g.strokeStyle = border;
     g.lineWidth = (view.k > 0.12 ? 1.6 : 0.9) * px;
     // (Over the ground they are seen through, and one path has no darker spot where two of them meet.)
-    if (globe) { const edge = far ? lines.edgeFar ??= linePath(model.shapes.far, model.between) : lines.edge ??= linePath(model.shapes.near, model.between); for (const [colour, wide] of GLOBE_BORDER) { g.strokeStyle = colour; g.lineWidth = wide * px; g.stroke(edge); } g.strokeStyle = GLOBE_BORDER[1][0]; }
+    const borders = () => { const edge = far ? lines.edgeFar ??= linePath(model.shapes.far, model.between) : lines.edge ??= linePath(model.shapes.near, model.between); for (const [colour, wide] of GLOBE_BORDER) { g.strokeStyle = colour; g.lineWidth = wide * px; g.stroke(edge); } };
+    if (globe) borders();
     else if (ground) { g.globalAlpha = 0.8; g.stroke(far ? lines.edgeFar ??= linePath(model.shapes.far, model.between) : lines.edge ??= linePath(model.shapes.near, model.between)); }
     else for (const { box, path } of whole ? lines.squaresWhole ??= inSquares(model.between.map((arc) => thinned(model.shapes.far[arc], WHOLE_KM))) : far ? lines.squaresFar ??= inSquares(model.between.map((arc) => model.shapes.far[arc])) : lines.squares ??= inSquares(model.between.map((arc) => model.shapes.near[arc]))) if (seen(box, view, 2)) g.stroke(path);
 
@@ -256,14 +258,20 @@ export const paint = (g, model, view, state) => {
     g.globalAlpha = 1;
     if (!shade) {
       if (ground) g.globalAlpha = 0.5;
+      // (On the Globe the holder's own colour goes first, and the borders are drawn again: the land shows through here as everywhere.)
+      if (globe && taken.size) {
+        const all = new Path2D();
+        for (const area of taken.keys()) { const shape = areaShape(model.shapes, area); if (shape && seen(shape.box, view)) all.addPath(landPath(shape)); }
+        g.globalAlpha = 1; g.globalCompositeOperation = "destination-out"; g.fillStyle = "#000"; g.fill(all); g.globalCompositeOperation = "source-over"; g.save(); g.clip(all); borders(); g.restore(); g.globalAlpha = GLOBE_HELD;
+      }
       for (const [area, who] of taken) {
         const shape = areaShape(model.shapes, area);
         if (!shape || !seen(shape.box, view)) continue;
         g.fillStyle = tint(who, !open || who === open.name || beside.has(who)); g.fill(landPath(shape));
-        if (view.k > PROVINCE_LINES) { g.strokeStyle = border; g.globalAlpha = 0.35; g.lineWidth = px; g.stroke(landPath(shape)); g.globalAlpha = ground ? 0.5 : 1; }
+        if (view.k > PROVINCE_LINES) { g.strokeStyle = border; g.globalAlpha = 0.35; g.lineWidth = px; g.stroke(landPath(shape)); g.globalAlpha = globe ? GLOBE_HELD : ground ? 0.5 : 1; }
       }
       g.globalAlpha = 1;
-      scene?.ground(g, px);
+      scene?.ground(g, px, globe ? { held: GLOBE_HELD, borders } : undefined);
     }
 
     if (hover && hover !== picked) {
@@ -298,7 +306,7 @@ export const paint = (g, model, view, state) => {
     }
 
     // A war, and what it has left: over the colours, quieter where he is looking at something else.
-    const wounds = (province, path, quiet) => { const { war, damage } = hurt.get(province.id); scar(g, province, path, damage, px, { burning: Boolean(war), quiet }); if (war && !(shade && province.holder === land) && !staged.has(province.id)) fight(g, path, px, quiet); };
+    const wounds = (province, path, quiet) => { const { war, damage } = hurt.get(province.id); scar(g, province, path, damage, px, { burning: Boolean(war), quiet, real: globe }); if (war && !(shade && province.holder === land) && !staged.has(province.id)) fight(g, path, px, quiet); };
     for (const province of hurtOnes) if (province !== picked) wounds(province, landPath(province.shape), Boolean(ground && open && province.holder !== land) || Boolean(shade));
 
     // What a time skip has just changed lights up once.
@@ -340,10 +348,11 @@ export const paint = (g, model, view, state) => {
     view.homeAt = null; view.homeName = his?.name || "";
     if (his) {
       const box = his.main, by = viewAt(view, (box[0] + box[2]) / 2, (box[1] + box[3]) / 2), [x, y] = putOn(by, (box[0] + box[2]) / 2, box[1]), [left, , right, low] = [...putOn(by, box[0], box[1]), ...putOn(by, box[2], box[3])], text = names(his.name);
-      if (unnamed.has(his) && far) {
-        g.font = `700 11px ${FONT}`;
-        const wide = g.measureText(text).width;
-        g.lineWidth = 3; g.strokeStyle = "rgba(16,22,27,.85)"; g.strokeText(text, x - wide / 2 - 6, y + 2); g.fillStyle = "#fff"; g.fillText(text, x - wide / 2 - 6, y + 2);
+      g.font = `700 11px ${FONT}`;
+      const wide = g.measureText(text).width, much = view.ball ? insideRim(view, x - wide / 2 - 6, y, wide / 2) : 1;
+      if (unnamed.has(his) && far && much > 0.25) {
+        g.globalAlpha = much;
+        g.lineWidth = 3; g.strokeStyle = "rgba(16,22,27,.85)"; g.strokeText(text, x - wide / 2 - 6, y + 2); g.fillStyle = "#fff"; g.fillText(text, x - wide / 2 - 6, y + 2); g.globalAlpha = 1;
         unnamed.delete(his);
         spaces.push([x - wide - 9, y - 7, x - 3, y + 9]);
         view.homeAt = [Math.min(x - wide - 12, left - 8), y - 10, Math.max(x, right) + 8, low + 8];

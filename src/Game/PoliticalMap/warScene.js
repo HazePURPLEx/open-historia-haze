@@ -120,7 +120,8 @@ export const createWarScene = ({ still = () => false } = {}) => {
   const alive = (whole, land) => !still() && (fire.any() || wars.some((war) => { const view = from(war, whole); return near(war, view, land) && war.lines?.some((line) => line.some(({ x, y }) => Math.abs((x - view.x) * view.k) < view.width / 2 + 40 && Math.abs((y - view.y) * view.k) < view.height / 2 + 40)); }));
 
   // The ground being crossed, in the attackers' colour up to a burning line. On the map's own scale, under its names.
-  const ground = (g, px) => {
+  // `held`: how thick that colour lies (on the Globe the land shows through it; `borders()` then draws the lines it lay over once more).
+  const ground = (g, px, { held = 1, borders = null } = {}) => {
     for (const war of wars) for (const front of war.fronts.values()) {
       if (!(front.shown > 0)) continue;
       const wide = front.shown * front.far * 2;
@@ -130,6 +131,7 @@ export const createWarScene = ({ still = () => false } = {}) => {
       g.globalAlpha = 0.16; g.strokeStyle = "#ff9a3c"; g.lineWidth = wide + 22 * px; g.stroke(front.line);
       g.globalAlpha = 0.3; g.lineWidth = wide + 11 * px; g.stroke(front.line);
       g.globalAlpha = 1; g.strokeStyle = "#ffe2b0"; g.lineWidth = wide + 3.4 * px; g.stroke(front.line);
+      if (held < 1) { g.lineWidth = wide; g.globalCompositeOperation = "destination-out"; g.stroke(front.line); g.globalCompositeOperation = "source-over"; borders?.(); g.globalAlpha = held; }
       g.strokeStyle = war.colours[front.side]; g.lineWidth = wide; g.stroke(front.line);
       g.restore();
     }

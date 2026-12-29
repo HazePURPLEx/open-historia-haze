@@ -18,11 +18,16 @@ float dice(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p
 vec3 through(float mu,float deep){return exp(-air*vec3(1.35,1.05,1.)*deep*.16/(max(mu,0.)+.06))*smoothstep(-.09,.06,mu);}
 // (Clouds, water and lights lie one above the other in one picture: a third of it each, kept off each other's edges.)
 float third(vec2 uv,float n,float level){float edge=.5*exp2(level)/2048.;return textureLod(sky,vec2(uv.x,(n+clamp(uv.y,edge,1.-edge))/3.),level).r;}
-vec3 stars(vec3 d){vec3 c=floor(d*190.),o=fract(d*190.)-.5;float a=dice(c),b=dice(c+7.);return a>.9965?vec3(.8,.87,1.)*(.25+.75*b)*smoothstep(.32,.05,length(o)):vec3(0.);}
+vec3 dice3(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+// (The stars of the skies on foot: Space/walk/heavensOn.js.)
+vec3 starry(vec3 w,float many,float part,float bright,float pix){vec3 a=abs(w);float f;vec2 u;if(a.x>a.y&&a.x>a.z){f=w.x>0.?0.:1.;u=w.yz/a.x;}else if(a.y>a.z){f=w.y>0.?2.:3.;u=w.xz/a.y;}else{f=w.z>0.?4.:5.;u=w.xy/a.z;}
+vec2 g=(u*.5+.5)*many,i=floor(g);vec3 d=dice3(vec3(i,f*17.+many));if(d.x>part)return vec3(0.);vec3 e=dice3(vec3(i.yx+3.,f*31.+many));vec2 q=((i+.12+.76*e.xy)/many)*2.-1.;vec3 s;float o=mod(f,2.)<.5?1.:-1.;if(f<1.5)s=vec3(o,q);else if(f<3.5)s=vec3(q.x,o,q.y);else s=vec3(q,o);
+float l=length(normalize(s)-w),big=max(pix*.80,.00042),power=bright*(.10+pow(d.y,9.)*2.6)*min(1.,.00000060/(pix*pix)+.35);vec3 tint=e.z<.12?vec3(1.,.70,.48):e.z<.35?vec3(1.,.90,.76):e.z<.75?vec3(1.):vec3(.76,.86,1.);return tint*power*(exp(-l*l/(big*big))+.05*pow(d.y,12.)*exp(-l/(big*3.2)));}
+vec3 stars(vec3 d){float pix=1./lens;return .42*(starry(d,20.,.34,1.5,pix)+starry(d,62.,.30,.50,pix)+starry(d,150.,.26,.20,pix));}
 void main(){
   vec2 at=vec2(gl_FragCoord.x-screen.x*.5,gl_FragCoord.y-screen.y*.5)/lens;vec3 d=normalize(vec3(at,-1.)),eye=vec3(0.,0.,far),o=vec3(0.);
   float b=dot(eye,d),in_=b*b-(far*far-AIR*AIR),hit=b*b-(far*far-1.);vec3 out_=vec3(d.x,d.y*middle.y+d.z*middle.x,d.z*middle.y-d.y*middle.x);
-  float ca=cos(lng),sa=sin(lng);vec3 sky_=stars(vec3(out_.x*ca+out_.z*sa,out_.y,out_.z*ca-out_.x*sa))+vec3(.0006,.0010,.0020);
+  float ca=cos(lng),sa=sin(lng);vec3 dark_=vec3(.0006,.0010,.0020),sky_=stars(vec3(out_.x*ca+out_.z*sa,out_.y,out_.z*ca-out_.x*sa))+dark_;
   if(in_<0.||b>0.){seen=vec4(pow(sky_,vec3(.4545)),1.);return;}
   float from=max(0.,-b-sqrt(in_)),to=-b+sqrt(in_);bool meets=hit>0.;vec4 land=vec4(0.);float day=1.;
   if(meets){
@@ -46,8 +51,9 @@ void main(){
   float deep=0.,path=to-from;vec3 sent=vec3(0.);
   for(float i=0.;i<9.;i+=1.){float e=(i+.5)/9.,a=meets?1.-pow(1.-e,2.2):e,da=(meets?2.2*pow(1.-e,1.2):1.)/9.;vec3 p=eye+d*(from+path*a);float r=length(p),thin=exp(-(r-1.)/H),thick=thin*path*da/H*.42;deep+=thick;sent+=through(dot(p,sun)/r,thin)*thick*exp(-air*deep*.05);}
   float mu_=dot(d,sun);vec3 veil=exp(-air*deep*.05);o=o*veil+sent*air*.020*(.75+.75*mu_*mu_)+sent*vec3(1.,.85,.7)*.008*pow(max(0.,mu_),24.)*3.;
-  if(!meets)o+=sky_*exp(-deep*.12);
-  vec3 x=max(o*1.085,0.);x=mix(vec3(dot(x,vec3(.3,.55,.15))),x,1.16);x=max(x,0.);x=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);x=pow(x,vec3(1./2.2));
+  // (Never darker than the dark behind it: its shaded side goes over into space without a ring.)
+  if(!meets)o+=(sky_-dark_)*exp(-deep*.12);
+  vec3 x=max(o*1.085,0.);x=mix(vec3(dot(x,vec3(.3,.55,.15))),x,1.16);x=max(x,0.);x=clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);x=max(pow(x,vec3(1./2.2)),pow(dark_,vec3(.4545)));
   land*=mix(.45,1.,day);x=x*(1.-land.a)+land.rgb;seen=vec4(x+(dice(vec3(gl_FragCoord.xy,3.))-.5)/255.,1.);
 }`;
 

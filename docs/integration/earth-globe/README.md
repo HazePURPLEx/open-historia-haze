@@ -25,6 +25,7 @@ Menu, Globe shows the whole Earth as a ball. Turn it, zoom from orbit down to a 
 - `src/Game/PoliticalMap/onBall.test.js` is new: the ball's sums there and back, over the poles and round the Pacific.
 - Played in the built game with a war between Egypt and Libya under way, in Chromium without a graphics card.
 - One step of a turn takes the page 8 ms from far off and 2 ms from near; it was 138 ms before the countries were kept from being painted anew.
+- Missile strikes start and land where they should, seen on the running page with two made-up ones.
 - AI requests: unchanged. Nothing here touches what is sent; read in the diff, not captured.
 
 ## Players see
@@ -32,5 +33,5 @@ Notice `2027-01-earth-globe`.
 
 ## Open
 - Not known: speed on a real graphics card. Here everything was drawn without one.
-- Not checked: a strike, fleets and orbits over the globe, squads, life marks, turf, a phone.
+- Not checked: fleets and orbits over the globe, squads, life marks, turf, a phone.
 - Next: landing a ship on the Earth, then cities and streets.

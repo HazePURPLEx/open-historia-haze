@@ -50,6 +50,9 @@ export const viewAt = (view, x, y) => {
   return { ...view, ball: false, k, x: x - (px - view.width / 2) / k, y: y - (py - view.height / 2) / k };
 };
 
+// How much of a name so wide (half of it), its middle at a place of the screen, there is to see: 1 inside the ball, 0 where it would reach past the ball's edge.
+export const insideRim = (view, px, py, half) => { const edge = edgeOf(sizeOf(view), view.height), far = Math.hypot(Math.abs(px - view.width / 2) + half, py - view.height / 2) / edge, t = Math.max(0, Math.min(1, (0.96 - far) / 0.06)); return t * t * (3 - 2 * t); };
+
 // What of the world is on the screen, [west, north, east, south] in kilometres; all the way round where a pole is.
 export const boxSeen = (view) => {
   const { sin, cos, far } = aimOf(view), box = [Infinity, Infinity, -Infinity, -Infinity], on = ([px, py]) => px >= 0 && py >= 0 && px <= view.width && py <= view.height;
