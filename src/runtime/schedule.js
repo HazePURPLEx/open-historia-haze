@@ -175,7 +175,7 @@ export const normalizeRecap = (raw) => {
   const more = (value) => (num(value?.count) > 0 ? { more: { count: Math.trunc(num(value.count)), amount: num(value.amount) } } : {});
   // (`earlier`: what moved after the skip before had landed and before this one began, in none of the sums.)
   const money = raw.money && typeof raw.money === "object"
-    ? { in: num(raw.money.in), out: num(raw.money.out), lines: lines(raw.money.lines), ...(num(raw.money.unpaid) > 0 ? { unpaid: num(raw.money.unpaid) } : {}), ...more(raw.money.more), ...(lines(raw.money.earlier?.lines).length ? { earlier: { lines: lines(raw.money.earlier.lines), ...more(raw.money.earlier.more) } } : {}) }
+    ? { in: num(raw.money.in), out: num(raw.money.out), lines: lines(raw.money.lines), ...(num(raw.money.unpaid) > 0 ? { unpaid: num(raw.money.unpaid), ...(num(raw.money.research) > 0 ? { research: num(raw.money.research) } : {}) } : {}), ...more(raw.money.more), ...(lines(raw.money.earlier?.lines).length ? { earlier: { lines: lines(raw.money.earlier.lines), ...more(raw.money.earlier.more) } } : {}) }
     : null;
   const votes = rows(raw.votes, 12, (vote) => (oneLine(vote?.name, 160) && oneLine(vote.won, 80) ? { name: oneLine(vote.name, 160), won: oneLine(vote.won, 80), by: oneLine(vote.by, 80), ...(["won", "lost"].includes(vote.his) ? { his: vote.his } : {}), ...(vote.stood === true ? { stood: true } : {}) } : null));
   return {

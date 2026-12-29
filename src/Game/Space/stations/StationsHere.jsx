@@ -11,6 +11,7 @@ import { siteOf } from "../../../runtime/space/program.js";
 import { devModeOn } from "../../../runtime/devMode.js";
 import { NewBase } from "../Bases.jsx";
 import { daySaid, moneySaid } from "../spaceView.js";
+import { useIntoView } from "../intoView.js";
 import { Counter } from "./counters.jsx";
 import { dockAt, doorOf } from "./door.js";
 import "./station.css";
@@ -47,10 +48,10 @@ export function StationsHere({ place, first = false, ...shared }) {
 
 /** Building one round a world he has reached. */
 export function NewStation({ place, form = "", ...shared }) {
-  const { world, player, when, said, onTree, go } = shared, { date } = when, key = keyOf(place), [open, setOpen] = useState(form === "station"), [size, setSize] = useState("wheel"), [name, setName] = useState("");
+  const { world, player, when, said, onTree, go } = shared, { date } = when, key = keyOf(place), [open, setOpen] = useState(form === "station"), [size, setSize] = useState("wheel"), [name, setName] = useState(""), box = useIntoView(open);
   if (!reachedWorld(world, key, date)) return null;
   const plan = stationPlan(world, size, key, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < plan.price, old = key === "earth" && size === "outpost", site = size !== "outpost" || devModeOn(world) || siteOf(world);
-  return <><article data-form="station">
+  return <><article data-form="station" ref={box}>
     <small>Space stations</small>
     {!open ? <><p>People live there, ships dock at it, and you can walk about inside.</p><button type="button" className="oh-space-go" data-quiet="" onClick={() => setOpen(true)}>Build a station</button></> : <>
       <div className="oh-space-jobs oh-station-sizes" role="group" aria-label="How large">{Object.values(SIZES).map((one) => <button type="button" key={one.key} aria-pressed={size === one.key} onClick={() => { said.clear(); setSize(one.key); }}><img src={`${import.meta.env.BASE_URL}space-age/stations/${one.key}.webp`} alt="" /><b>{one.name}</b><span>{one.across} metres, {number.format(one.people)} people</span><span>{SAYS[one.key]}</span></button>)}</div>

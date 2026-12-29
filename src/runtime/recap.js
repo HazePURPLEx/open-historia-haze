@@ -11,10 +11,11 @@ import { streetsRecap } from "./turf/trade.js";
 import { normalizeCharacter } from "./character.js";
 import { businessRecap } from "./recapBusiness.js";
 import { neverMet, normalizeCircle } from "./circle.js";
-import { addGameDays, compareGameDates, diffGameDays, isGameDate } from "./gameDates.js";
+import { addGameDays, compareGameDates, diffGameDays, formatGameDateReadable, isGameDate } from "./gameDates.js";
 import { normalizeHousehold } from "./household.js";
 import { normalizePerson } from "./person.js";
 import { RECAPS_KEPT, normalizeRecap, normalizeSchedule } from "./schedule.js";
+import { stoppedOf } from "./space/age/stopped.js";
 import { whereOn } from "./tidyLife.js";
 import { votesRecap } from "./votes.js";
 import { barsMoved, hasYourStats, isYourBar } from "./yourStats.js";
@@ -64,6 +65,14 @@ const betweenSkips = (before, ledger, others) => {
   return moneyIn(ledger.filter((line) => { const day = isGameDate(line.date) ? compareGameDates(line.date, last.to) : -1; return day > 0 || (day === 0 && (seen -= 1) < 0); }), others);
 };
 
+// Home from an Earth that stood still: what he held as he stopped it, or null. (`home`: the skip that brings him home. The Earth is set going once that is written, so by the record it still stands still here.) All of those days are this period's, though only the last of them were counted now.
+const heldThen = (before, after, home) => { const then = stoppedOf(before); return then && (home || !stoppedOf(after)) && Number.isFinite(then.had) ? then : null; };
+// The money of those days. (His account keeps only its newest lines, so what the older ones came to is one line of its own: together they are what his fortune moved by.)
+const moneyAway = (then, holds, ledger, others) => {
+  const since = ledger.filter((line) => isGameDate(line.date) && compareGameDates(line.date, then.since) > 0), rest = Math.round((holds - then.had - since.reduce((sum, line) => sum + (Number(line.amount) || 0), 0)) * 100) / 100, first = since[0]?.date;
+  return [...moneyIn(since, others), ...(Math.abs(rest) >= 1 ? [{ text: first ? `Everything before ${formatGameDateReadable(first)}` : "Everything in those days", amount: rest, date: then.since }] : [])];
+};
+
 const barsSaid = (before, after) => barsMoved(before, after).map(({ key, label, from, to, by, why, level }) => ({ stat: label, from, to, change: by, bar: key, why, ...(level ? { level } : {}) }));
 // A recap whose bars moved again as the period's days were gone through (a war won, a seat): the same one, with what they came to in all.
 export const withBarsAgain = (schedule, before, after, { from = "", to = "" } = {}) => {
@@ -79,7 +88,7 @@ export const withVotesTold = (world, before, { from = "", to = "" } = {}) => {
 };
 // The recap of the period from `from` (the day the skip started on) to `to`, from the world before it and after it;
 // null where no day passed or nothing of his own life is there to tell.
-export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0, from = "", to = "" } = {}) => {
+export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0, research = 0, home = false, from = "", to = "" } = {}) => {
   if (!isGameDate(from) || !isGameDate(to)) return null;
   const days = diffGameDays(from, to);
   if (!(days > 0)) return null;
@@ -109,11 +118,12 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
   // His own stats, as they stood before and after.
   const was = normalizePerson(before?.person);
   const now = normalizePerson(after?.person);
+  const purse = normalizeCharacter(after?.character).settings.fortuneStat, held = heldThen(before, after, home), away = held && Number.isFinite(Number(now.values[purse])) ? held : null;
   // (The new bars with the reasons and any new level: yourStats.js barsMoved.)
   const stats = now.stats
     .filter((stat) => !hasYourStats(after) || !isYourBar(stat.key))
     .map((stat) => {
-      const a = Number(was.values[stat.key]);
+      const a = away && stat.key === purse ? away.had : Number(was.values[stat.key]);
       const b = Number(now.values[stat.key]);
       if (!Number.isFinite(b)) return null;
       const change = Math.round(((Number.isFinite(a) ? b - a : 0)) * 100) / 100;
@@ -128,8 +138,8 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
   // (What each of them took in is a line of its own, in none of his sums: "Your month" said nothing of £11,825 The Emperor had from his streets, B-402.)
   const ofOne = (identity, key) => Math.round(gained.filter((line) => line.of === identity.id).reduce((sum, line) => sum + (Number(line[key]) || 0), 0) * 100) / 100;
   const theirs = sheet.identities.map((identity) => ({ name: identity.name, amount: ofOne(identity, "theirs"), out: ofOne(identity, "gave") })).filter((row) => row.amount > 0 || row.out > 0);
-  const lines = moneyIn(gained, others), earlier = betweenSkips(before, had, others);
-  // (`unpaid`: the bills he had nothing left to pay with.)
+  const lines = away ? moneyAway(away, Number(now.values[purse]), sheet.ledger, others) : moneyIn(gained, others), earlier = betweenSkips(before, away ? had.filter((line) => isGameDate(line.date) && compareGameDates(line.date, away.since) <= 0) : had, others);
+  // (`unpaid`: the bills he had nothing left to pay with; `research`: what his space research took meanwhile, told beside them.)
   const short = Math.max(0, Math.round((Number(unpaid) || 0) * 100) / 100);
   const money = lines.length || short || earlier.length
     ? {
@@ -138,7 +148,7 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
       ...largestOf(lines),
       // (In none of the two sums: it is no part of these days.)
       ...(earlier.length ? { earlier: largestOf(earlier) } : {}),
-      ...(short ? { unpaid: short } : {}),
+      ...(short ? { unpaid: short, ...(Number(research) > 0 ? { research: Math.round(Number(research) * 100) / 100 } : {}) } : {}),
     }
     : null;
   const seen = sheet.ledger.filter((line) => line.date === to).length;

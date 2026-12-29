@@ -112,7 +112,7 @@ const violet = {
   year: (state, dice, n, y) => { const failed = state.tip || dice("raid") * 100 < n("fails") ? state.failed + 1 : 0; return failed >= n("lost") ? { failed: 0, chose: y, tip: false } : { ...state, failed, tip: false }; },
   deed: (state, { what }) => (what === "tip" ? { ...state, tip: true } : state),
   who: () => ({ id: "nyvaren", name: "Nyvaren" }),
-  voices: () => [{ id: "nyvaren", name: "Nyvaren", under: "6 ships", weight: 6 }, { id: "captain-1", name: "The captain of the grey ships", under: "4 ships", weight: 4 }, { id: "captain-2", name: "The captain of the far watch", under: "4 ships", weight: 4 }, { id: "captain-3", name: "The captain without a flag", under: "4 ships", weight: 4 }],
+  voices: () => [{ id: "nyvaren", name: "Nyvaren", under: "6 ships", weight: 6 }, { id: "captain-1", name: "Ysrene, of the grey ships", under: "4 ships", weight: 4 }, { id: "captain-2", name: "The captain of the far watch", under: "4 ships", weight: 4 }, { id: "captain-3", name: "The captain without a flag", under: "4 ships", weight: 4 }],
   says: ({ failed, chose }, n) => ["They have no land and no law, only ships. Nyvaren leads because the other captains fly behind him.", failed ? `${many(failed)} ${failed === 1 ? "raid" : "raids"} of his failed, one after the other. After ${n("lost")} the captains choose again.` : "His last raid went well.", ...(chose ? [`In ${chose} the captains chose again, and chose him.`] : [])],
   does: ({ tip }, n) => [
     { id: "port", yearly: true, label: "Let them hide in a port of yours", says: `Every captain thinks ${n("liked")} points better of you for ${n("years")} years.`, mood: n("liked"), years: n("years"), kind: "port" },
