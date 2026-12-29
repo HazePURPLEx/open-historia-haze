@@ -44,6 +44,8 @@ const KINDS = [
   // dark red leaves
   { how: [2, 7, 0.29], hue: [1.55, 0.36, 0.62], tall: 1.05, wide: 0.95, far: [1, 1.85, 1] },
 ];
+// A plant that stands on the ground, from its middle outwards: leaves all through it, the lowest at the earth. 1 high.
+const mound = (seed, many, size) => cards(Array.from({ length: many }, (_, n) => { const y = hash(n, seed, 1) ** 1.2, a = hash(n, seed, 2) * 6.283, k = Math.sqrt(1 - y * y * 0.85) * 0.78 * Math.sqrt(hash(n, seed, 3)); return { at: new Vector3(Math.cos(a) * k, size * 0.5 + y * (1 - size), Math.sin(a) * k), size, turn: turned(n, seed + 40) }; }), new Vector3(0, 0.1, 0));
 const ball = (seed, many, size) => cards(Array.from({ length: many }, (_, n) => { const y = hash(n, seed, 1) * 2 - 1, a = hash(n, seed, 2) * 6.283, r = 0.55 + 0.4 * hash(n, seed, 3), k = Math.sqrt(1 - y * y) * r; return { at: new Vector3(Math.cos(a) * k, y * r * 0.85, Math.sin(a) * k), size, turn: turned(n, seed + 40) }; }), new Vector3(0, -0.2, 0));
 
 // Bark: ridges that run up the tree with dark clefts between them; on a pale one dark lines that lie across.
@@ -65,7 +67,7 @@ export const many = (shape, material, room, { shade = true, tone = 1, plain = fa
 /** How high a tree out on the land is for how wide it is: some are slim, some broad, by their number. */
 export const slim = (id) => 0.72 + 0.75 * hash(id, 6, 77) ** 1.4;
 /** Trees for open ground: three whole ones, a ball of leaves for those far off, a bush, and what leaves are drawn with. */
-export const createTreeShapes = (all) => { const map = spray(), leafy = leafStuff(all, map, { key: "leaves", toned: true }), bark = barkStuff(all), whole = [grow(1, 7, 0.27), grow(2, 7, 0.29), grow(5, 8, 0.25)], far = ball(6, 15, 0.52), bush = ball(4, 34, 0.32); return { leafy, bark, whole, far, bush, dispose() { for (const one of [leafy, bark, map, far, bush, ...whole.flatMap((kind) => [kind.wood, kind.leaves])]) one.dispose(); } }; };
+export const createTreeShapes = (all) => { const map = spray(), leafy = leafStuff(all, map, { key: "leaves", toned: true }), bark = barkStuff(all), whole = [grow(1, 7, 0.27), grow(2, 7, 0.29), grow(5, 8, 0.25)], far = ball(6, 15, 0.52), bush = ball(4, 34, 0.32), sprig = mound(9, 84, 0.2); return { leafy, bark, whole, far, bush, sprig, dispose() { for (const one of [leafy, bark, map, far, bush, sprig, ...whole.flatMap((kind) => [kind.wood, kind.leaves])]) one.dispose(); } }; };
 /** `trees`: [{ x, y, z, r, bush, kind }], `kind` one of KINDS by its number; `forest`: those out on the land, `y` the ground they stand on. `near(x, z, reach)`: where he is now. The trees round him are whole ones, the rest are balls of leaves. */
 export const createGreen = (all, { trees, forest = [], theme = null }) => {
   const map = spray(theme?.blades), leafy = leafStuff(all, map, { key: "leaves", toned: true }), bark = barkStuff(all), kinds = KINDS.map(({ how }) => grow(...how)), ROOM = 900;

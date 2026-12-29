@@ -84,7 +84,7 @@ else if(k==10.){vec2 w=vec2(seconds*.012,seconds*.008);lean=(texture2D(grain,g*.
 else if(k==12.){c*=.70+.45*mid.r+.30*(fine.g-.5);rough_=1.;bump_=1.;}
 else if(k==13.){vec2 f=fract(q/vec2(.9,1.5)),e=min(f,1.-f);c=mix(vec3(.012,.022,.06),vec3(.35,.37,.4),max(line(min(e.x,e.y),.03),0.));vec2 h=abs(fract(q/.15)-.5);c+=.02*step(.47,max(h.x,h.y))*close;rough_=.12;}
 else if(k==14.){c*=.94+.12*mid.r;rough_=.5;if(worn>.5){worked(g*1.3,2.,2.5);c*=mix(1.,dot(skin,vec3(.333)),.8);vec2 own=g*2.6+vec2(luck*7.3,luck*3.1)+floor(q/vec2(1.9,2.3))*.37;c=mix(c,c*.5+.03,smoothstep(.665,.72,texture2D(grain,own).r)*smoothstep(.50,.66,texture2D(grain,own*.19+.4).g)*close*${chips.toFixed(2)});rough_=.35+.4*dull;}}
-else if(k==15.){float r=abs(fract(g.x/1.4)-.5)*2.;c=mix(vec3(.10,.065,.04),c*(.6+.7*fine.g),smoothstep(.75,.35,r+.4*(fine.r-.5)));rough_=1.;bump_=.8;}
+else if(k==15.){float r=abs(fract(g.x/1.4)-.5)*2.;c=mix(vec3(.10,.065,.04)*(.7+.6*fine.g),c*(.6+.7*fine.g),smoothstep(.75,.35,r+.4*(fine.r-.5))*smoothstep(50.,90.,off));rough_=1.;bump_=.8;}
 else if(k==17.){float tall=fract(luck)*16.;vec3 p3=advert(q,tall,floor(luck),vTint);vec2 dot_=abs(fract(q*vec2(96.,96.))-.5);float grid=smoothstep(.5,.3,max(dot_.x,dot_.y));p3*=mix(1.,.55+.6*grid,smoothstep(26.,6.,off));vec2 e=min(q,vec2(1.,tall)-q);p3*=smoothstep(0.,.02,min(e.x,e.y));glow=p3*(.75+lamps*1.9);c=vec3(.02);rough_=.2;}
 else if(k==18.){c=vTint*.75+.02;rough_=.05+.12*smoothstep(.5,.75,mid.r);metal_=.85;c+=vec3(.05,.045,.04)*smoothstep(.55,.8,wide.r*.5+fine.r*.5);}
 else if(k==40.){/* cloth, thick and creased */c*=.90+.16*mid.r;lean=sin(g*326.)*.10*smoothstep(7.,1.5,off)+(texture2D(grain,g*1.7).ba-.5)*1.5*close;c*=1.-.16*smoothstep(.5,.8,texture2D(grain,g*1.1+.4).r);rough_=.95;}
