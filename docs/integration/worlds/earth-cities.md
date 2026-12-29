@@ -48,6 +48,7 @@ It was made smaller (`TO-WORLDS.md` of the Main team). In this order: 1. his own
 - A test page has to wait for `foundReady([ship])` (`fly/found.js`): without the ship's file it has no hull, stands nowhere, and all is black.
 - Test files read `world.something` as a key of the save: name a measured world's parts another way (`src/multiplayer/host/projection.test.js`).
 - The ground is levelled in `open/real.js`, which runs in the worker and beside the picture: both must be given the same `ports`. Under the field the land lies 12 metres lower; `stands.js` has the floor.
+- Before he sets down in a town (or begins there, from a save), the town's own pieces have to be asked for: `near` in `land/scene.js` does it. Without that the ground was never ready there.
 
 ## Looking at it
 `node scripts/space-age/land-test/build.mjs <folder>`, then `node scripts/space-age/streets-test/shoot.mjs` (its head says how).

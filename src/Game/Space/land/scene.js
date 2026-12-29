@@ -229,7 +229,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     /** Whether he is on his way down now, out of fly/'s flight. */
     goesDown: () => goesDown(fly.state, place.balls[0]),
     /** He is not in this one yet, but may come over to it out of another: the ground is made round `at` (a place of fly/), `over` metres above it. Gives whether it stands. */
-    near(at, over) { if (!ready) return false; const up = at.clone().normalize(), next = placeFor(up, over, site); if (next !== site) counted(next); nearPort(up, 20); return open.round(site.here(at), over, 6) < 12 && (!havens || havens.stand(up)) && (!heights.known || heights.known(up.x, up.y, up.z)); },
+    near(at, over) { if (!ready) return false; const up = at.clone().normalize(), next = placeFor(up, over, site); if (next !== site) counted(next); nearPort(up, 20); streets?.round(site.here(at), over); return open.round(site.here(at), over, 6) < 12 && (!havens || havens.stand(up)) && (!heights.known || heights.known(up.x, up.y, up.z)); },
     /** From here on he is in this one. `over`: he comes over from another, so that all of it stands already. */
     begin({ over = false } = {}) {
       gone = 0; guns.clear(); gazing.set(fly.gazing);
