@@ -12,7 +12,7 @@ import { SPACE_TECHS } from "../places.js";
 import { normalizeTree } from "./knows.js";
 import { COSTS, daysOf, EARTH_LINES, FIRST, FIRST_LINES, leastOf, sideOf, techNamed, techsOf } from "./techs.js";
 import { ageOf } from "./record.js";
-import { ageTechs, costOf, daysLeft, foundBy, knows, LINES, paceOfLine, TREE, treeOf, nextOf, soonest, standsStill, treePart, withAllLines, withFound, withFunding, withGoal, withResearch, withRest } from "./tree.js";
+import { ageTechs, costOf, daysLeft, foundBy, knows, LINES, paceOfLine, TREE, treeOf, nextOf, soonest, standsStill, treePart, withAllLines, withFound, withFunding, withGoal, withHeldUp, withResearch, withRest } from "./tree.js";
 
 const HIM = "Zed Smith", DAY = "2017-07-15", when = { date: DAY, round: 19 };
 // (Nothing has to be done out there first: each of those deleted on the Rules & AI page, deeds.js.)
@@ -185,4 +185,14 @@ test("with too little money research goes on for the days that are paid, and com
   assert.ok(ageOf(all[0]).unpaid > DAY && fortuneOf(all[0], HIM) < standsStill(all[0], HIM).day); assert.ok(part(all[0]) > 0 && part(all[0]) < part(all[1]) && part(all[1]) < part(all[2])); assert.equal(ageOf(all[2]).unpaid, ""); assert.equal(standsStill(all[2], HIM), null);
   // It goes on from where it was the day he has money again.
   const paid = settleSpace({ ...all[0], person: { ...all[0].person, values: { fortune: 1e9 } } }, HIM, end, addGameDays(end, 60)).world; assert.ok(part(paid) > part(all[0])); assert.equal(ageOf(paid).unpaid, "");
+});
+test("research he takes up without the money for a day of it stands still from that day on, and goes on once he has it", async () => {
+  const { settleSpace } = await import("../program.js"), { fortuneOf } = await import("../../character.js");
+  const him = (fortune) => ({ ...game({ hisSpace: { on: DAY, craft: [] } }), person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune } }, character: { settings: { fortuneStat: "fortune" } } });
+  const take = (world) => withHeldUp(world, ok(withResearch(world, "Rocketry", when)), HIM, DAY), done = (world) => treeOf(world).going[0].done, week = addGameDays(DAY, 7), after = (world) => settleSpace(world, HIM, DAY, week).world, rich = (world) => ({ ...world, person: { ...world.person, values: { fortune: 1e8 } } });
+  const poor = take(him(2100)), late = after(poor); assert.equal(ageOf(poor).unpaid, DAY); assert.ok(standsStill(poor, HIM)); assert.equal(done(late), 0); assert.equal(fortuneOf(late, HIM), 2100);
+  // Money the same day: it goes on as if he had had it when he pressed, and every day of it is paid.
+  const had = after(take(him(1e8))), got = after(rich(poor)); assert.equal(standsStill(rich(poor), HIM), null); assert.equal(done(got), done(had)); assert.ok(done(had) > 0); assert.ok(fortuneOf(got, HIM) < fortuneOf(had, HIM));
+  // Nothing else he does touches it, and one who has the money isn't held up.
+  assert.equal(ageOf(take(him(1e8))).unpaid, ""); assert.equal(withHeldUp(poor, poor, HIM, DAY), poor);
 });

@@ -17,7 +17,7 @@ import { devModeOn } from "../../devMode.js";
 import { wholeSaid } from "../coins.js";
 import { fortuneOf, withMoneyOut } from "../purse.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
-import { PLACES, placeAt, placeName } from "../places.js";
+import { PLACES, placeAt, placeName, placeSaid } from "../places.js";
 import { siteOf } from "../program.js";
 import { designOf, GUNS, HULLS, OWN_DESIGN } from "./design.js";
 import { goingHome } from "./stopped.js";
@@ -104,6 +104,8 @@ export const shipIsAt = (world, date) => { const stays = shipStays(world); retur
 export const withShipAt = (world, { place, lng, lat, landed = false, turn = 0 }, when) => (flownShip(world) && place && Number.isFinite(lng) && Number.isFinite(lat) ? withAgeOn(world, when.date, ({ pilot }) => ({ pilot: { ...pilot, at: landed ? { place, lng: Math.round(lng * 1e5) / 1e5, lat: Math.round(lat * 1e5) / 1e5, landed, turn: Math.round(turn) || 0 } : { place, lng: Math.round(lng * 100) / 100, lat: Math.round(lat * 100) / 100, landed } } })) : world);
 
 // --- The part (parts.js) ------------------------------------------------------------------------------------------------------------------------------------
+// (Where he has left his ship, by himself: over a world, or down on it.)
+const stood = (had, at) => (at && JSON.stringify(had) !== JSON.stringify(at) ? [`Your ship ${at.landed ? "stands on" : "is over"} ${at.place === "earth" ? "the Earth" : placeSaid(at.place)}`] : []);
 export const pilotPart = {
   key: "pilot",
   moved: (was, now) => {
@@ -112,6 +114,6 @@ export const pilotPart = {
     const loads = ({ pilot }) => (pilot?.hold || NONE).reduce((sum, one) => sum + (one.job ? 0 : one.many), 0); if (loads(now) < loads(was)) more.push("Fewer loads in your ship"); // (Sold, taken from him or thrown out.)
     if (now.pilot?.flies === OWN_DESIGN && was.pilot?.flies !== OWN_DESIGN) return [...more, "You fly your own design"];
     if ((was.pilot?.computer || "") !== (now.pilot?.computer || "")) return [...more, now.pilot?.computer ? `Your ship's computer is called ${now.pilot.computer}` : "Your ship's computer has its first name again"];
-    return more.length ? more : flies && was.pilot?.flies !== flies.id ? [`You fly the ${name(flies)}`] : [];
+    return more.length ? more : flies && was.pilot?.flies !== flies.id ? [`You fly the ${name(flies)}`] : stood(was.pilot?.at, now.pilot?.at);
   },
 };

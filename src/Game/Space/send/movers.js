@@ -2,9 +2,10 @@
 // One way for everything that flies: press it, press where it goes. The map (SpaceMap.jsx), the way there (zoom/shipsOn.js), the line at the top (SendLine.jsx) and the choice at
 // the place he pressed (SendActs.jsx) are the same for all of them. What it is and what it can do there is the mover's own to say. A new kind is one line in KINDS.
 //
-//   mover    { key, kind, name, keep, going, sees(on) }
+//   mover    { key, kind, name, keep, going, leaves, sees(on) }
 //     keep   the part of `at` (SpaceMap.jsx) that has it picked, kept while he looks for where to send it: { page: "fleets", pick: "fleet-1" }
 //     going  where it is on its way to, in words, or ""
+//     leaves { to, on } while it still stands where it is and leaves on a day, or nothing
 //   on       what is under the pointer: { place, star, spot }; a world ("orbit" the Earth) and maybe a land of it, or else a star
 //   sees     → null, or what a press there does. Everything is tried on a copy, so the road and the day are those it will have:
 //     { state: "there" }            it is there: the press is an ordinary one, and goes there on the map

@@ -15,6 +15,7 @@ import { Raid } from "./Battles.jsx";
 import { SEA_NAMES } from "./greenSaid.js";
 import { asksSaid, factionAt, factionBy, factionName } from "../../runtime/space/age/factions.js";
 import { FactionAsk } from "./Factions.jsx";
+import { doesNow } from "./Governor.jsx";
 import { nameBy } from "../../runtime/space/age/named.js";
 import { answersTo } from "../../runtime/space/age/names.js";
 import { LeaderChoice, PersonAsk } from "./people/People.jsx";
@@ -42,7 +43,7 @@ function Runner({ one, world, when, said, answer, always, onWorld }) {
   return <>
     <h3>Who governs <span data-no-translate="">{placeSaid(one.about)}</span>?</h3>
     <p>Enough people live there now. Whoever you choose builds the small things by themselves, and asks you before anything big. You can let them do more.</p>
-    {shown.map((each) => <button type="button" className="oh-win-row" key={each.id} disabled={said.busy} onClick={() => answer(each.id)}><span>{each.from === "robots" ? "An AI" : <span data-no-translate="">{each.name}</span>}</span><em>{each.from === "robots" ? "Steady, but takes more power" : `${each.from === "local" ? "Lives there" : "You know them"}. Good at ${skills.find(({ key }) => key === each.good)?.name.toLowerCase()}`}</em></button>)}
+    {shown.map((each) => <button type="button" className="oh-win-row" key={each.id} disabled={said.busy} onClick={() => answer(each.id)}><span>{each.from === "robots" ? "An AI" : <span data-no-translate="">{each.name}</span>}</span><em>{each.from === "robots" ? "Steady, but takes more power" : `${each.from === "local" ? "Lives there" : doesNow(world, each) || "You know them"}. Good at ${skills.find(({ key }) => key === each.good)?.name.toLowerCase()}`}</em></button>)}
     {shown.length < people.length && <button type="button" className="oh-win-quiet" onClick={() => setAll(true)}>{`Show ${people.length - shown.length} more`}</button>}
     <button type="button" className="oh-win-row" disabled={said.busy} onClick={() => answer("")}><span>Nobody but you</span><em>You build it yourself</em></button>
     <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => always("robots")}>An AI on Automatic, here and wherever nobody governs</button>

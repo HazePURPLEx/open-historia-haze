@@ -81,7 +81,8 @@ const CALLED = { growth: "growth", jobs: "jobs", prices: "prices", money: "publi
 const passedOn = (was, now, head, by) => {
   const same = Object.entries(HEADS[head]).flatMap(([part, weight]) => PARTS[part].feeds.filter(([from]) => PARTS[from].of !== head).map(([from, share]) => ({ from, by: weight * share * (now.now[from] - was.now[from]) })))
     .filter((one) => Math.sign(one.by) === Math.sign(by) && Math.abs(one.by) > 0.3).sort((a, b) => Math.abs(b.by) - Math.abs(a.by))[0];
-  return same ? `, as ${CALLED[same.from]} ${by > 0 ? "rose" : "fell"}` : "";
+  // (Prices are counted by how steady they are: more of it is not dearer.)
+  return !same ? "" : same.from === "prices" ? `, as prices grew ${by > 0 ? "steadier" : "less steady"}` : `, as ${CALLED[same.from]} ${by > 0 ? "rose" : "fell"}`;
 };
 // (A country at war has numbers of its own, runtime/wars.js: only the one he lives in is told of here.)
 export const isHome = (world, country) => !world?.person?.home || String(world.person.home).trim().toLowerCase() === String(country).trim().toLowerCase();

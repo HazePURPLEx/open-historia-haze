@@ -19,7 +19,7 @@ export const openHead = async (at, key, onBytes) => {
   const picture = async (name, colour) => { const res = await fetch(`${at}${key}.${name}.webp`); if (!res.ok) throw new Error(`${key}.${name}: ${res.status}`); const blob = await res.blob(); onBytes?.(blob.size); return pictured(blob, colour); };
   const [data, map, slopes, edges] = await Promise.all([openPack(`${at}${key}.head.bin`, onBytes), picture("head-c", true), picture("head-n"), openRims(at, key, onBytes)]); return { data: { ...data, ...edges }, map, slopes };
 };
-const pictured = async (from, colour) => { const t = new Texture(await bitmapOf(from)); t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; if (colour) t.colorSpace = SRGBColorSpace; t.needsUpdate = true; return t; };
+export const pictured = async (from, colour) => { const t = new Texture(await bitmapOf(from)); t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; if (colour) t.colorSpace = SRGBColorSpace; t.needsUpdate = true; return t; };
 /** The same of a face put together (mixed.js). */
 export const headFrom = async ({ data, colour, slopes }) => ({ mixed: true, data, map: await pictured(colour, true), slopes: await pictured(slopes) });
 

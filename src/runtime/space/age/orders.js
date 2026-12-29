@@ -37,7 +37,7 @@ import { withSale } from "./sales.js";
 import { freeLands } from "./settled.js";
 import { withGate } from "./starMap.js";
 import { STARS, worldsRound } from "./stars.js";
-import { dayOf, techNamed, withFunding, withResearch, withRest } from "./tree.js";
+import { dayOf, techNamed, withFunding, withHeldUp, withResearch, withRest } from "./tree.js";
 import { vaultSince } from "./vault.js";
 import { flagshipOf } from "./whereHe.js";
 
@@ -195,8 +195,9 @@ const research = (world, said, { player, when }) => {
   let next = world, done = null;
   if (said.spend) { done = withFunding(next, SPEND[fold(said.spend)]); if (done.problem) return done; next = done.world; }
   if (said.stop) { const one = techNamed(said.stop); if (!one) return no(`There is no technology called ${said.stop}.`); next = withRest(next, one.name).world; }
-  if (!said.tech) return next === world ? no("Say which technology.") : { world: next };
+  if (!said.tech) return next === world ? no("Say which technology.") : { world: withHeldUp(world, next, player, when.date) };
   done = withResearch(next, said.tech, when); if (done.problem) return done;
+  done = { ...done, world: withHeldUp(world, done.world, player, when.date) };
   const day = dayOf(done.world, player, said.tech, when); return { ...done, more: day ? `${techNamed(said.tech).name} about ${dayIn(day)}, as things stand` : "Nothing is being spent on it" };
 };
 const answered = (world, said, { player, when, countries }) => {

@@ -20,12 +20,12 @@ export const kindOf = (card) => (PARTNER.has(card?.stage) ? "partner" : card?.st
 
 /** Whether somebody he knows can be set down in the city: about still, and grown up by the game's own check (sceneGate.js). Nobody else is: every body and head it draws is an adult's. */
 export const mayStand = (world, card, date, household) => (card.status === "active" || card.status === "wounded") && ageSaid(world, card.name, { date, ...(household ? { household } : {}) }) === "adult";
-/** Those he knows who are in a city: whoever came with him, whoever's card says they live there, and his dealer there once met. [{ name, card, kind, lives }] */
+/** Those he knows who are in a city: whoever came with him, whoever's card says they live there, and his dealer there once met. [{ name, card, kind, lives, hers }], `hers`: a woman who is his by his records, whatever her card calls her. */
 export const knownIn = (world, colony, date) => {
-  const place = spotSaid(world, colony.id, date), there = upThere(world, date), along = there && fold(there.where) === fold(place) ? there.with.map(fold) : [], dealer = fold(dealerIn(world, colony, date)?.name), household = normalizeHousehold(world?.household);
+  const place = spotSaid(world, colony.id, date), there = upThere(world, date), along = there && fold(there.where) === fold(place) ? there.with.map(fold) : [], dealer = fold(dealerIn(world, colony, date)?.name), household = normalizeHousehold(world?.household), his = new Set([...household.brides, ...household.girlfriends, ...household.lovers].map((one) => fold(one.name)));
   return normalizeCircle(world?.circle).people.flatMap((card) => {
     const with_ = along.includes(fold(card.name)), lives = fold(card.where) === fold(place);
-    return (with_ || (lives && card.stage)) && mayStand(world, card, date, household) ? [{ name: card.name, card, kind: fold(card.name) === dealer ? "dealer" : kindOf(card), lives }] : [];
+    return (with_ || (lives && card.stage)) && mayStand(world, card, date, household) ? [{ name: card.name, card, kind: fold(card.name) === dealer ? "dealer" : kindOf(card), lives, hers: his.has(fold(card.name)) }] : [];
   });
 };
 // Which kind of district somebody who lives there works in, by what they are good at (governed.js skillsOf).
