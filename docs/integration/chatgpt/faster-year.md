@@ -94,21 +94,42 @@ The harness disables stock tiles and uses scenario regions. Check actual end dat
 | 365 days, second | 12797 | 11936 |
 | 365 days, third | 12932 | 12180 |
 
+## Verification checkpoint fc894ea
+
+Both stock harness runs after the browser report matched the original captures
+and restored the original save. These two checks ran under suite load, so use
+the timings above for speed. All code was pushed at 33927c3. Only this report
+changed after that.
+
+- `npm test` on 33927c3 ran 17,563 tests. 17,480 passed, 74 failed,
+  6 were cancelled, 1 is Windows-only and 2 are marked TODO. No tests changed
+  except for the three added regression tests.
+- On f8165293a, `node --test src/runtime/{foundPeople,institutionLocalizationCoverage,languagePacks,rules/rules,skipNights}.test.js`
+  gave 70 passes and the same 27 failures by file and line.
+- On the branch, `node --test --test-concurrency=1 server/{agentConnection,desktopLog,network,relay}.test.js`
+  gave 6 passes, 47 failures and 6 cancellations. All failing and cancelled
+  locations matched the full suite. The server listens, but its readiness
+  endpoint /api/server/network returns HTTP 500. Even standalone
+  `node -e 'require("node:os").networkInterfaces()'` throws
+  uv_interface_addresses, errno 1 on this runner. The earlier suspicion
+  about load was incorrect. The server tree is identical to the base.
+
 ## Open
 
-No half-written changes. The full npm test run is under way. If resuming in
-this workspace, check ../suite.log and ../server-recheck.log first. Four
-server files hit startup deadlines under load. A serial rerun is queued
-with node --test --test-concurrency=1 server/{agentConnection,desktopLog,network,relay}.test.js.
-Check every other failure against the 27 on the board. Never change timeouts.
-The scratch browser harness ../browser/paired.mjs is queued after that rerun.
-It alternates the two builds, warming with 30 days and Undo, then checks four
-years per build against the same capture. See ../paired.log. Keep the original
-measurements alongside the paired ones. Single timings vary with load.
+No half-written changes. The runner disconnected during the serial base
+comparison. The same server failures were appearing there, but the final
+count and a further alternating browser trial are unconfirmed. This report
+was updated on GitHub after disconnection. Repeat the two stock checks
+above after this docs-only update when a runner is available.
 
-Next record the full and isolated test results here and on [draft PR 5](https://github.com/HazePURPLEx/open-historia-haze/pull/5).
-Push only codex/faster-year. Git reads work on this runner. For writes use
-GitHub create_tree against the last published tree, verify the result equals
-the local Git tree, create_commit, then update_ref without force. Fetch and
-confirm the tree again. Leave the PR unmerged. The owner adds the notice
-from the PR. Windows, live AI and the rendered UI have not been tested.
+Next check ../base-server.log, ../server-recheck.log and ../paired.log if
+the workspace returns. Otherwise run the four server files serially on
+both revisions in an environment where networkInterfaces works. Check the
+packaged Windows client with the same save. The measured Chromium gain
+was 861 ms at the median. Five seconds remains open. A profile showed
+time outside the daily loops in loading and saving data and normalizing
+the world. Don't remove a pass or defer rounding to hit a target.
+
+[Draft PR 5](https://github.com/HazePURPLEx/open-historia-haze/pull/5)
+has timings, side-by-side hashes and the suggested player notice. Leave
+it unmerged. Windows, live AI and the rendered UI have not been tested.
