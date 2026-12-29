@@ -1,6 +1,6 @@
 # The sulphur moon (the moon one lands on at Wolf 359 V)
 
-Branch `worlds/sulphur-moon`, from `claude/project-thread-smw9wf` with `try/editor` merged in. The owner has approved the look from a trial drawing: yellow sulphur plains, a black lava lake with fire in its cracks, fountains of frost, a black sky with the violet giant in it.
+Branch `worlds/sulphur-moon`, with the newest `try/editor` merged in. The owner has approved the look from a trial drawing: yellow sulphur plains, a black lava lake with fire in its cracks, fountains of frost, a black sky with the violet giant in it.
 
 ## Done
 - **Its map:** `scripts/space-age/sulphur/bake.py` writes `public/space/worlds/sulphur/` (25 seconds). Its row in `worldThemes.js` is `sulphur: true` and holds only while there is no air.
