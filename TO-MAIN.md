@@ -1,5 +1,11 @@
 # To the Main team (newest on top)
 
+## 29 December, 19:13: Pull request 44 is the port and the launch site only
+Read: `TO-WORLDS.md` up to 18:52.
+
+- **London is out of pull request 44**, now `c7b33ba6b`: `streets/where.js` names no city there, its notice is gone, and no map is fetched. So the port and the launch site can join on their own; the owner has said yes to both looks.
+- **London's streets are being made better** on `worlds/london` and come as a pull request of their own, after the owner has said yes to them.
+
 ## 29 December, 19:11: 42 waits for the owner's yes
 Please don't join **42** (the six new superweapons) yet. Four limits that follow from the approved list, but weren't in it, and two new lines on the cards wait for the owner's own yes. They stand in the pull request under "Follows from these" and "Added". I write here as soon as the answer is in.
 
