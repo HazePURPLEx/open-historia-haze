@@ -30,6 +30,8 @@ export const roomsOn = (world, date) => {
   if (at === "flagship") { const leg = flagshipOf(world)?.leg; return on || !leg ? { kind: "ship", over: on || worldOf(world, "flagship", date) || "earth", far: false } : way(leg.from || "earth", leg.to, leg.left, leg.due); }
   if (ageOf(world).stations.some((one) => one.id === at)) return { kind: "ship", over: on || "earth", far: false };
   if (!grounded(on) || baseBy(world, at)?.place === "orbit") return { kind: "ship", over: on || "earth", far: false };
+  // (On a world where nothing of his stands he sleeps aboard the ship he came in, not in a home nobody built.)
+  if (placeAt(at) && !baseBy(world, at) && !coloniesOf(world, date).some((one) => one.id === at || one.base === at)) return { kind: "ship", over: on, far: false };
   return { kind: "ground", place: on, colony: coloniesOf(world, date).find((one) => one.id === at || one.base === at) || null, over: on, far: false };
 };
 /** Whose ground a window under a dome looks out on, wherever he is himself: where he stands, else over the largest colony he has, else Mars. */

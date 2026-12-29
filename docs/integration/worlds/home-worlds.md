@@ -1,0 +1,51 @@
+# The peoples' home worlds, on the ground
+
+Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Each home world gets a ground, sky, plants and light of its own, true to its sentence in `homes.js` and to its look from space.
+
+## Done
+**The Hurn's, `p:r212-3:3`: "Rust red and windy, with fortresses cut into its canyons."** Built, and the owner has said yes to the look: it is the standard for the others.
+
+- One idea: a tableland of flat rust red layers, cut open by canyons; amber dust in the air; nothing out there shines, so the fires of the Hurn's city are the only ones.
+- `src/runtime/space/age/hurnHome.js`: which world. Its row in `worldThemes.js` has the key `canyons`.
+- `src/Game/Space/open/canyons.js`: the shape (`canyoned`, asked by `open/height.js`) and the colours (`STRATA`, put into the ground's sums by `open/scene.js`). Both read the one list `LAYERS`, so a pale band always lies on its own ledge. Great canyons about 260 m deep, 300 m wide at the floor and a kilometre at the rim, smaller ones running into them, here and there a tower left standing.
+- `src/Game/Space/walk/dust.js`: dust driven along the ground, and off the edges of cliffs (`sky.blown`).
+- `src/Game/Space/walk/thorn.js`: ironthorn, a low black shrub with dark red leaves, bent by the wind (`thorns`).
+
+**The Ouranth's, `p:r416-7:3`: "A dim star, half wrapped in a shell that nobody finished."** Built, and the owner has said yes to the look.
+
+- One idea: he stands on the shell itself. Dark metal plates as large as villages, the light of the star up through the gaps, and the ribs of what was to come next, broken off.
+- `src/runtime/space/age/ouranthHome.js`: which world. Its row in `worldThemes.js` has the key `shell`.
+- `src/Game/Space/open/shell.js`: the net of three-cornered plates, 24 by 28 to the ten kilometres the ground's grain takes to begin anew. The heights (`shelled`) and the colours (`SHELL`) work it out with the same whole numbers (`dice` here, `once_` there): change one, change the other. How much was finished follows the look from space (`builtAt`).
+- `src/Game/Space/walk/masts.js`: the ribs, on every second row of hubs, in three degrees of detail. They stand by where they are on the globe, not by the net of 8 km that all else strewn goes by.
+- `src/Game/Space/open/ownGround.js`: the one place where a ground like no other puts its lines into the ground's sums. The canyons go through it as well.
+- `land/lie.js` takes `tall`: how high something stands there that is neither ground nor city, so that no ship sets down in it.
+
+## Tested
+- `open/canyons.test.js`: level ground within 1.5 km of 60 places all round the world, canyons near each of them, layers that never fall back. The ground there is worked out no slower than an ordinary one.
+- `open/shell.test.js`: a third of the places and more are level enough to stand on, plates and inner deck; the net meets itself; every rib stands on its hub from wherever one looks.
+- The tests of `open/`, `world/`, `land/`, `walk/`, `homes`, `lifeWild` and `noGradients`: none failed.
+- Looked at with `land-test/build.mjs` and `stand.mjs` in Chromium without a graphics card: landed, got out, on the floor, at the rim, from the air, towards the sun.
+
+- In the built game (Chromium, no graphics card), in a game of the year 2066 made by `long-game.mjs` with the Hurn met: from the map into the ship, down through the air from 560 km up, landed on a canyon's floor, and got out. (Where the ground rises behind the ship, the view from behind it stands higher and shows little of the ship. `land/scene.js` `chase` does that on every world.)
+- In the built game, in a game of 2066 with the Ouranth met and the ship standing on the shell: got out, walked about, climbed in, lifted off to 90 metres; the sky stays black.
+- The update notice, both banners, on the desktop and at phone width.
+
+## Not tested
+A real graphics card; how fast it runs there; the night there. The canyons are too small to be seen in the look from space: they come into sight some five kilometres up.
+
+## Not asked for in so many words
+1. The ironthorn shrubs.
+2. The lone towers of rock.
+3. The ribs of the shell, and the joints that glow.
+4. `land-test`: `stand.mjs` takes `home`, and `build.mjs` copies the photographs of the ground too.
+
+## Next
+1. The Kessari's and the Velune's, each with its finished city in sight of the landing place (outlines from `walk/brass/` and `walk/dusk/` on `claude/project-thread-ydjn63`), and the Naiun's lights under the sea; then the thirty young peoples', in the order of `YOUNG_HOMES`.
+2. Each world, once it has its yes, adds its lines to the update notice `2027-01-home-worlds` (`notes.js`), as long as that has not reached players.
+
+## Traps
+- A ship can fly through a rib: only its foot is solid.
+- `shell.js` has its own `most` in the row, as the shell has no air: before the Ouranth are met the world has a little.
+- A theme goes by the world, but a home is only drawn as one once its people are met. `least` in a row keeps it away until then: the air of the home's look (`HOME_LOOKS`) is thicker than the air the world was made with. The colours of its bare soil (`ground/soils.js`) don't ask, and are there before.
+- `stand.mjs`: the `base` must lie near `off`, or it is night there.
+- `look.canyons` also leaves out craters and most of the hills (`calmer` in `height.js`).

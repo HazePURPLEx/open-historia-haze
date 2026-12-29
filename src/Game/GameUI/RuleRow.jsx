@@ -11,7 +11,7 @@ export const MARKS_MEAN = <section className="oh-world-tools"><strong>What the m
 
 const WHO = [["open", "Open"], ["scenario", "Locked"], ["global", "Global"]];
 // `words`: what it is now, "" where it is left out; undefined: the game's own. `can`: { change, remove, putBack }. `who` and `onWho`: the admin's switch.
-export default function RuleRow({ text, usual, number, words, marks = ["words"], can = {}, lead = null, name = "", notes = null, busy, who, onWho, onChange, changeLabel = "Change" }) {
+export default function RuleRow({ text, usual, number, words, marks = ["words"], can = {}, lead = null, name = "", notes = null, busy, who, onWho, onChange }) {
   const [draft, setDraft] = useState(null), changed = words !== undefined && words.trim() !== usual, deleted = changed && !words.trim();
   const keep = () => { const said = draft.trim(); setDraft(null); if (number && !((mayPart(number.id) ? /^\d{1,8}(\.\d{1,4})?$/ : /^\d{1,8}$/).test(said) && Number(said) <= highestOf(number.id))) return; if (said || can.remove) onChange(said); };
   return <li className="oh-built-rule" data-changed={changed || undefined} data-deleted={deleted || undefined}>
@@ -24,7 +24,7 @@ export default function RuleRow({ text, usual, number, words, marks = ["words"],
         {marks.map((mark) => <Mark key={mark} check={mark === "check"} />)}
         {draft !== null ? <><button type="button" disabled={busy} onClick={keep}>Keep</button><button type="button" onClick={() => setDraft(null)}>Cancel</button></>
           : <>
-            {can.change && !deleted && !number?.only && <button type="button" disabled={busy} onClick={() => setDraft(changed ? words : usual)}>{changeLabel}</button>}
+            {can.change && !deleted && !number?.only && <button type="button" disabled={busy} onClick={() => setDraft(changed ? words : usual)}>Change</button>}
             {can.unlock && <button type="button" disabled={busy} onClick={can.unlock}>Unlock</button>}
             {can.remove && !deleted && <button type="button" disabled={busy} onClick={() => onChange("")}>Delete</button>}
             {can.putBack && changed && <button type="button" disabled={busy} onClick={() => onChange(null)}>Put back</button>}

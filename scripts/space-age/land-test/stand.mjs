@@ -12,10 +12,10 @@ const server = http.createServer((ask, answer) => { const file = path.join(from,
 const { world, shots } = JSON.parse(fs.readFileSync(list, "utf8")), wide = Number(process.env.WIDE) || 1280, high = Math.round((wide * 9) / 16); fs.mkdirSync(out, { recursive: true });
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] }), page = await browser.newPage({ viewport: { width: wide, height: high } }); page.on("pageerror", (e) => console.log("ERROR", e.message)); page.on("console", (m) => { if (["error", "warning"].includes(m.type()) && !/Failed to load|GPU stall|ReadPixels|parallel_shader/.test(m.text())) console.log(m.type(), m.text().slice(0, 1500)); });
 await page.goto(`http://127.0.0.1:${server.address().port}/#still`); await page.waitForFunction(() => window.land);
-console.log(await page.evaluate(async ({ place, bars, base, sun, off }) => {
-  const { land } = window, age = { ...land.AGES[2066], bars }, t0 = performance.now(); await land.build({ place, bars, city: land.cityOf(age), base, sun }); while (!land.landing.ready) { land.landing.prepare(20); await new Promise((go) => { setTimeout(go, 0); }); }
+console.log(await page.evaluate(async ({ place, bars, base, sun, off, home = "" }) => {
+  const { land } = window, age = { ...land.AGES[2066], bars }, t0 = performance.now(); await land.build({ place, bars, city: land.cityOf(age), base, sun, home }); while (!land.landing.ready) { land.landing.prepare(20); await new Promise((go) => { setTimeout(go, 0); }); }
   const { landing } = land; land.now.stage = "down"; landing.stand({ lng: off[0], lat: off[1], turn: off[2] || 0 }); land.picture(0.001); if (!landing.goOut()) return `nowhere to land: ${landing.state.stage}`; const wait = () => new Promise((go) => { setTimeout(go, 5); });
-  window.settle = async () => { for (let n = 0; n < 6000 && landing.open.wanted; n += 1) { const { me } = landing.walker; landing.open.round({ x: me.x, y: me.y + 1.7, z: me.z }, 2, 40); await wait(); } }; for (let n = 0; n < 30 && landing.mode !== "foot"; n += 1) land.picture(0.4); window.door = { ...landing.walker.me }; return `made in ${Math.round(performance.now() - t0)} ms`;
+  window.settle = async () => { for (let n = 0; n < 400 && landing.open.wanted; n += 1) { const { me } = landing.walker; landing.open.round({ x: me.x, y: me.y + 1.7, z: me.z }, 2, 40); await wait(); } }; for (let n = 0; n < 30 && landing.mode !== "foot"; n += 1) land.picture(0.4); window.door = { ...landing.walker.me }; return `made in ${Math.round(performance.now() - t0)} ms`;
 }, world));
 if (process.env.ASK) console.log(await page.evaluate(process.env.ASK));
 for (const [name, shot] of Object.entries(shots)) {

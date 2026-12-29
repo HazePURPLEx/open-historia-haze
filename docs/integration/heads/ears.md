@@ -3,7 +3,7 @@
 **29 December 2026 · the Worlds team's Claude · `worlds/mixing`.** `try/editor` `987e00fad` is merged in.
 
 ## For the owner
-In the Editor, under Face, a mixed face now keeps the real ears of the head it began with, and "Ears" is a new choice beside Eyes, Nose, Mouth and Jaw. 40 of the 41 heads that mix have ears to give. Signe's are not offered: the skin over her ears stands out, and on another head that shows as a crease. Pointed ears aren't in the list yet; they come with a head that has them.
+In the Editor, under Face, a mixed face now keeps the real ears of the head it began with, and "Ears" is a new choice beside Eyes, Nose, Mouth and Jaw. 41 of the 42 heads that mix have ears to give. Signe's are not offered: the skin over her ears stands out, and on another head that shows as a crease. Pointed ears aren't in the list yet; they come with a head that has them.
 
 ## What changed
 - `people/ears.js` (new): takes the shared mesh's own ears off and sews a head's real ones on, turned and sized to the place, in the colour of the skin there.
@@ -28,5 +28,5 @@ In the Editor, under Face, a mixed face now keeps the real ears of the head it b
 The first line of the update notice `2026-12-more-new-faces`, and the new choice in the panel. The pictures are with the owner, not in this public repository.
 
 ## Open
-- The mixing files (`.mix`) of Linnea, Signe and Ylva were made before `wrap.py` was mended. Made again, they lose the dark creases under the ear. They belong to other hands, so they were left as they are.
+- The mixing files (`.mix`) of Linnea, Signe and Ylva are made again with the mended `wrap.py`, and each was looked at beside its original, unmixed and mixed: the dark creases under and over the ears are gone. Celeste's own mixing files were good as they were; she only got her ears.
 - Not checked: a real graphics card and the speed there, the Windows application, hats on pointed ears.

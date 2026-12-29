@@ -39,11 +39,11 @@ export const createLamplight = (list = [], { shaded = false } = {}) => {
   return { uniforms, on, set: (rows) => { setLamps(uniforms, rows); }, over: (scene) => scene.traverse((mesh) => { for (const one of [mesh.material].flat()) if (one) on(one); }) };
 };
 
-// Dust in the air under the pools: a faint shaft from each lamp to the floor, all of them one mesh. `long`: how far they fall; `much`: how thick the air is.
-export const shaftsOf = (list, { long, much = 0.05 } = {}) => {
+// Dust in the air under the pools: a faint shaft from each lamp to the floor, all of them one mesh. `long`: how far they fall; `much`: how thick the air is; `hue`: the colour of their light.
+export const shaftsOf = (list, { long, much = 0.05, hue = [1, 0.86, 0.66] } = {}) => {
   const place = [], out = [], down = [];
   for (const { at: [x, y, z], spread = 0.55 } of list) { const one = new CylinderGeometry(0.55, Math.max(0.6, long * spread * 0.8), long, 40, 1, true).toNonIndexed(), p = one.attributes.position, n = one.attributes.normal; for (let k = 0; k < p.count; k += 1) { place.push(x + p.getX(k), y - long / 2 + p.getY(k), z + p.getZ(k)); out.push(n.getX(k), n.getY(k), n.getZ(k)); down.push(0.5 - p.getY(k) / long); } one.dispose(); }
   const shape = new CylinderGeometry(); shape.deleteAttribute("uv"); shape.setIndex(null); shape.clearGroups(); shape.setAttribute("position", new BufferAttribute(Float32Array.from(place), 3)); shape.setAttribute("normal", new BufferAttribute(Float32Array.from(out), 3)); shape.setAttribute("fall", new BufferAttribute(Float32Array.from(down), 1));
-  const stuff = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { much: { value: much } }, vertexShader: "attribute float fall;varying vec3 p,n;varying float f;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;n=normalize(mat3(modelMatrix)*normal);f=fall;gl_Position=projectionMatrix*viewMatrix*w;}", fragmentShader: "uniform float much;varying vec3 p,n;varying float f;void main(){float side=abs(dot(normalize(n),normalize(cameraPosition-p)));gl_FragColor=vec4(vec3(1.,.86,.66)*much*side*side*side*(1.-f)*(1.-f)*smoothstep(0.,.04,f),1.);}" });
+  const stuff = new ShaderMaterial({ transparent: true, depthWrite: false, side: DoubleSide, blending: AdditiveBlending, uniforms: { much: { value: much }, hue: { value: hue } }, vertexShader: "attribute float fall;varying vec3 p,n;varying float f;void main(){vec4 w=modelMatrix*vec4(position,1.);p=w.xyz;n=normalize(mat3(modelMatrix)*normal);f=fall;gl_Position=projectionMatrix*viewMatrix*w;}", fragmentShader: "uniform float much;uniform vec3 hue;varying vec3 p,n;varying float f;void main(){float side=abs(dot(normalize(n),normalize(cameraPosition-p)));gl_FragColor=vec4(hue*much*side*side*side*(1.-f)*(1.-f)*smoothstep(0.,.04,f),1.);}" });
   const mesh = new Mesh(shape, stuff); mesh.frustumCulled = false; mesh.renderOrder = 4; return mesh;
 };

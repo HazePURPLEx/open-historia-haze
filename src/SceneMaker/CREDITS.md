@@ -24,8 +24,9 @@ Line to show beside the X-ray: *Anatomy: BodyParts3D, © 2008 Life Science Integ
 | The faces of Seraphina, Valeria and Sophie (the three heads in `assets/people/her.faces-best.bin`): shapes measured from face scans, mixed into new faces, laid on our own head and changed | [ICT-FaceKit](https://github.com/USC-ICT/ICT-FaceKit), Copyright (c) 2020 USC Institute for Creative Technologies | MIT, in full in `assets/people/ICT-FaceKit-LICENSE.txt` |
 | The bones and how the skin follows them | [MakeHuman](https://github.com/makehumancommunity/makehuman) | CC0 |
 | Lines on hands and lips that the skin pictures begin from | [MakeHuman / MPFB](https://github.com/makehumancommunity/mpfb2) data | CC0 |
+| The red top with flared sleeves and the flared jeans (`her.flaretop`, `her.flarejeans`) | Made for this game with [Meshy](https://www.meshy.ai) by its owner, then fitted to our body and made light (`tools/scene-maker-clothes/found`) | The game's own |
 
-Their clothes, skin pictures and make-up are our own. Nobody is made to look like a real person, and nothing is copied from a photo of one. All are adults.
+Their other clothes, skin pictures and make-up are our own. Nobody is made to look like a real person, and nothing is copied from a photo of one. All are adults.
 
 ## The hairstyles
 

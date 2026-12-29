@@ -1,5 +1,6 @@
 /*! Open Historia — portions (mobile HUD wiring + advisor/forces launchers) © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import { SCENE_ASKED } from "./sceneOpen.js";
+import { EVENING_ASKED } from "./evening/eveningOpen.js";
 import { ADVISOR_PROMPT_EVENT } from "../../runtime/quickCommands.js";
 import React, { Suspense, lazy, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { GenerationRatingToast } from "./generationRatingToast.jsx";
@@ -140,6 +141,8 @@ const baseStyle = {
 };
 
 const selectMidScene = (world) => Boolean(world?.scene);
+// An evening with somebody (evening/), loaded with the first one asked for.
+const LazyEveningHost = lazy(() => import("./evening/EveningHost.jsx"));
 const LazyAdvisorPanel = lazy(() =>
   import("./advisor").then((module) => ({ default: module.AdvisorPanel })),
 );
@@ -420,6 +423,12 @@ const Main = ({
   // object each time, so asking twice for the same tab still switches to it.
   const [actionsTab, setActionsTab] = useState(null);
   const [shouldLoadAdvisor, setShouldLoadAdvisor] = useState(false);
+  const [shouldLoadEvening, setShouldLoadEvening] = useState(false);
+  useEffect(() => {
+    const load = () => setShouldLoadEvening(true);
+    window.addEventListener(EVENING_ASKED, load);
+    return () => window.removeEventListener(EVENING_ASKED, load);
+  }, []);
   const [shouldLoadCountry, setShouldLoadCountry] = useState(false);
   const [isFullscreenEnabled, setIsFullscreenEnabled] = useState(false);
   const [showWebGLWarning, setShowWebGLWarning] = useState(false);
@@ -1075,6 +1084,7 @@ const Main = ({
           />
         )}
       </Suspense>
+      <Suspense fallback={null}>{shouldLoadEvening && gameEntered && !mainMenuOpen && <LazyEveningHost key={playerActorEpoch} />}</Suspense>
       <Suspense fallback={null}>
         {shouldLoadAdvisor && (
           <LazyAdvisorPanel
