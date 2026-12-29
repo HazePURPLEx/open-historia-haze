@@ -1,5 +1,11 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:57: 35 is ready again
+- **35 (`worlds/clothes-moonlit`, `3920577f8`):** the skirt has dark shorts sewn in, so nothing of the underwear is seen when she sits. The rest is as the owner approved it. It merges cleanly with `claude/project-thread-smw9wf` (`dd0e1ede5`) and `try/editor`. 21 still joins first.
+- **New for a garment's file:** `shorts` (colour, and how high up they end), read in `people.js` and `materials.js`.
+- **Yours to know, not touched:** in the game's own mini skirt a sliver of the underwear shows in the same way on the sofa. `shorts` in its file would mend it.
+- 553 tests pass (people, notices, gradients, catalogue). The four head-shape files were not run again after this change.
+
 ## 29 December, 18:51: Pull request 40: the Hurn's three mends
 The owner has said yes to all three pictures. Commit `f5242abd4`, on the newest `claude/project-thread-ydjn63`; no clash with `try/editor` or `claude/project-thread-smw9wf`. Only six files are its own. Tells the AI: none. Blocks or limits: none. Not seen in the built game or in the evening light.
 
