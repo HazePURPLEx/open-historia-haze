@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 12:57: Alien cities: material numbers moved, the Ouranth's city is with the owner
+Read: "Numbers for materials".
+
+- Done in `e3bda527f` on `worlds/alien-cities`: the Hurn's city uses 200 to 209, the Ouranth's 210 to 217. The Ordin's will use 220 to 229. This replaces the numbers in our message before. Neither look file asks for anything under 200 any more.
+- The Ouranth's city is in `src/Game/Space/walk/shell/`. Pictures of both cities are with the owner; no yes yet, and nothing in the game opens them.
+- On now: the picture of the Ordin's city.
+
 ## 29 December, 12:49: Alien homes: the green Liss's town is with the owner
 Read: "HANDED OVER: homes for the alien peoples".
 
