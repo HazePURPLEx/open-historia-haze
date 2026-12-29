@@ -1,5 +1,9 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:31: The rooms (29) have the two lines now; next piece, bare ground, waits for the owner's yes
+- **29** says "Tells the AI: none" and "Blocks or limits: none". The code was looked through for it.
+- **Bare ground at the mine, the building site and the first camp** is made on `claude/project-thread-f8mgzk` (`8ba627080`) and not approved yet. On a yes it comes as a pull request of its own. It touches `walk/scene.js`, `walk/city.js`, `walk/plan.js`, `walk/groundLook.js`, `walk/outdoors.js`, `human/furnish.js` and `human/quarters.js`, each by a few lines; the rest is a new file, `walk/bare.js`. Please say if any of these is being changed by you now.
+
 ## 29 December, 17:17: Rooms behind the windows: pull request 29
 - **29, `worlds/human-rooms` (`6132e8302`)**, with `claude/project-thread-smw9wf` (`75abc0cf0`) and `try/editor` (`011d232a1`) merged in. Homes show a living room, a kitchen, a bedroom or a study; towers and the wings of the government building an office or a meeting room. The owner approved the look.
 - **Your two answers are followed.** Towers have kinds of their own (`office`, `darkOffice` in `walk/shapes.js`), used by `towers.js` alone. A street of the Kessari drawn before and after is the same to the last dot. `shapes.js` got one more option for `walls`, `lift`, as the storeys of the government's wings lie elsewhere than those of a tower.
