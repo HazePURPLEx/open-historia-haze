@@ -65,8 +65,8 @@ const betweenSkips = (before, ledger, others) => {
   return moneyIn(ledger.filter((line) => { const day = isGameDate(line.date) ? compareGameDates(line.date, last.to) : -1; return day > 0 || (day === 0 && (seen -= 1) < 0); }), others);
 };
 
-// Home from an Earth that stood still: what he held as he stopped it, or null. All of those days are this period's, though only the last of them were counted now.
-const heldThen = (before, after) => { const then = stoppedOf(before); return then && !stoppedOf(after) && Number.isFinite(then.had) ? then : null; };
+// Home from an Earth that stood still: what he held as he stopped it, or null. (`home`: the skip that brings him home. The Earth is set going once that is written, so by the record it still stands still here.) All of those days are this period's, though only the last of them were counted now.
+const heldThen = (before, after, home) => { const then = stoppedOf(before); return then && (home || !stoppedOf(after)) && Number.isFinite(then.had) ? then : null; };
 // The money of those days. (His account keeps only its newest lines, so what the older ones came to is one line of its own: together they are what his fortune moved by.)
 const moneyAway = (then, holds, ledger, others) => {
   const since = ledger.filter((line) => isGameDate(line.date) && compareGameDates(line.date, then.since) > 0), rest = Math.round((holds - then.had - since.reduce((sum, line) => sum + (Number(line.amount) || 0), 0)) * 100) / 100, first = since[0]?.date;
@@ -88,7 +88,7 @@ export const withVotesTold = (world, before, { from = "", to = "" } = {}) => {
 };
 // The recap of the period from `from` (the day the skip started on) to `to`, from the world before it and after it;
 // null where no day passed or nothing of his own life is there to tell.
-export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0, research = 0, from = "", to = "" } = {}) => {
+export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0, research = 0, home = false, from = "", to = "" } = {}) => {
   if (!isGameDate(from) || !isGameDate(to)) return null;
   const days = diffGameDays(from, to);
   if (!(days > 0)) return null;
@@ -118,7 +118,7 @@ export const buildRecap = ({ before = {}, after = {}, ventureTotals, unpaid = 0,
   // His own stats, as they stood before and after.
   const was = normalizePerson(before?.person);
   const now = normalizePerson(after?.person);
-  const purse = normalizeCharacter(after?.character).settings.fortuneStat, held = heldThen(before, after), away = held && Number.isFinite(Number(now.values[purse])) ? held : null;
+  const purse = normalizeCharacter(after?.character).settings.fortuneStat, held = heldThen(before, after, home), away = held && Number.isFinite(Number(now.values[purse])) ? held : null;
   // (The new bars with the reasons and any new level: yourStats.js barsMoved.)
   const stats = now.stats
     .filter((stat) => !hasYourStats(after) || !isYourBar(stat.key))
