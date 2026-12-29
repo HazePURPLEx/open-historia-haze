@@ -79,8 +79,8 @@ export const createRoaming = ({ helm = OWN_HELM, room = 0, wonders = null, today
     /** Whether he can be bound for a place from where he is by a course of his own: a world round the Sun, or among the stars one of any star there. */
     reaches: (to) => (stars() || star() ? Boolean(to && ballAt(to)) : roundTheSun(to)), daysTo: (key, at) => daysTo(key, at),
     /** The place for createFly or its arrive(), with him at a world of it: over a spot of it, { lng, lat }, or the first of his places there; or before the harbour of the station `docked`, where his ship lay in it. */
-    async open(to, spot = null, docked = "") {
-      const at = { place: to, lng: spot?.lng, lat: spot?.lat }, gone = without(to); stands = spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null; slow(); bound = ""; sent = ""; pace = null; from = to; here = to; wants = ""; kept = false;
+    async open(to, spot = null, docked = "", day = false) {
+      const at = { place: to, lng: spot?.lng, lat: spot?.lat, day }, gone = without(to); stands = spot?.landed && !docked ? { lng: spot.lng, lat: spot.lat, turn: spot.turn || 0 } : null; slow(); bound = ""; sent = ""; pace = null; from = to; here = to; wants = ""; kept = false;
       return this.made(at, gone, docked);
     },
     /** The same, with him out on the way his ship is on, as `helm.road` tells it; or on none (`rests`, as `helm.rests` tells it), looking at `to`. */
@@ -103,7 +103,7 @@ export const createRoaming = ({ helm = OWN_HELM, room = 0, wonders = null, today
       const its = createAmongStars({ ...at, meant: (star) => worldMeant(today().world, { star }, timeNow().date), heavens: wonders?.heavens, date: begun, now, across, dials: (apart) => ({ ...dialsOf(say), most: (apart * say("w-stars")) / 100 }), at: { way: at } }); its.without = ""; its.from = ""; its.wonders = null; place = its; return its;
     },
     /** The names of his fleets that are at a world today, by its place. */
-    fleets() { const { world } = today(), { date } = timeNow(); if (seen.world !== world || seen.date !== date || seen.place !== place) { const by = {}; for (const one of fleetsOf(world)) { const now = whereIs(one, date), lies = now.state === "flying" ? "" : worldOf(world, now.from, date), at = lies && stars() ? ballAt(lies)?.one.place : lies; if (at) (by[at] ||= []).push(one.name); } seen = { world, date, place, by }; } return seen.by; },
+    fleets() { const { world } = today(), { date } = timeNow(); if (seen.world !== world || seen.date !== date || seen.place !== place) { const by = {}; for (const one of fleetsOf(world)) { if (one.id === helm.key) continue; const now = whereIs(one, date), lies = now.state === "flying" ? "" : worldOf(world, now.from, date), at = lies && stars() ? ballAt(lies)?.one.place : lies; if (at) (by[at] ||= []).push(one.name); } seen = { world, date, place, by }; } return seen.by; },
     /** The other worlds are made while he flies; those he has changed are made again, and he waits for no more than those. */
     fill: () => (place ? place.system.fill().catch((error) => console.warn("[system]", error)) : null), refresh() { return (place ? place.system.refresh().then(() => { void this.fill(); }).catch((error) => console.warn("[system]", error)) : null); },
     /** What land/inGame.js takes of the world he is at, or null; `stands`: where his ship was left on its ground, as places.js has it. */
