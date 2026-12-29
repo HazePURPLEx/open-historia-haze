@@ -88,7 +88,7 @@ export const createWild = ({ all, place, bars }) => {
   };
   const forest = () => {
     if (!wood) return; const { kinds, wide } = wood; wood.field = createField({ cell: 8.6, reach: 950, seed: 300 + (salt % 97), make(x, z, i, j) {
-      const luck = hash(i, j, salt + 303), there = firs * 0.95; if (luck > there || luck > there * grove(x, z, 170, 9) || land.keepOff(x, z) < 11) return null; if (land.green && luck > there * land.green(x, z) * (land.kinds ? land.kinds(x, z).firs : 1)) return null;
+      const luck = hash(i, j, salt + 303), there = firs * 0.95; if (luck > there || luck > there * (land.wooded ? land.wooded(x, z) : grove(x, z, 170, 9)) || land.keepOff(x, z) < 11) return null; if (land.green && luck > there * land.green(x, z) * (land.kinds ? land.kinds(x, z).firs : 1)) return null;
       const y = land.height(x, z); if (y < water(x, z) + 1 || steep(x, z, y) > (land.kinds ? 0.8 + 0.45 * hash(i, j, salt + 307) : 0.8)) return null; const one_ = hash(i, j, salt + 304), which = kinds === OURS ? (one_ < DEAD ? OURS.length - 1 : Math.floor(((one_ - DEAD) / (1 - DEAD)) * (OURS.length - 1))) : Math.floor(one_ * kinds.length), tall = 9 + 14 * hash(i, j, salt + 305) ** 1.3; return { x, z, y, tall, k: tall, w: tall, r: (tall * wide[which]) / 2, which, turn: hash(i, j, salt + 306) * 6.283, sinks: 0.25, id: id(i, j) };
     } });
   };
