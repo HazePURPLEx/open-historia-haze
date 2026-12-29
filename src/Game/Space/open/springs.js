@@ -55,6 +55,8 @@ vec3 pool_(vec3 more_){int apart=${APART},b=10000000/apart+1;ivec3 s=ivec3(vFrom
   float d1=99.;vec3 u1=vec3(0.),p[27];float d[27];ivec3 me=i;for(int n=0;n<27;n++){ivec3 o=ivec3(n%3,(n/3)%3,n/9)-1;uint h=mixed_(i+o);vec3 r=f-vec3(o)-.1-.8*vec3(float(h&1023u),float((h>>10)&1023u),float((h>>20)&1023u))/1023.;float l=length(r)+1e-6;p[n]=r/l;d[n]=l*float(apart)-${n(MORE)}*float(mixed_(i+o+ivec3(77,0,0))&1023u)/1023.;if(d[n]<d1||n==0){d1=d[n];u1=p[n];me=i+o;}}
   float rim=99.;for(int n=0;n<27;n++){float gap=d[n]-d1;if(gap>1e-5&&gap<14.)rim=min(rim,gap/max(.35,length(p[n]-u1)));}return vec3(rim,float(mixed_(me+ivec3(0,77,0))&1023u)/1023.,float(mixed_(me)&1023u)/1023.);}
 vec3 bent_(){vec3 m=vec3(0.);${BENDS.map(([far, much]) => `m+=vec3(some_(${Math.round(far * 10)},ivec3(3,0,0)),some_(${Math.round(far * 10)},ivec3(0,7,0)),some_(${Math.round(far * 10)},ivec3(0,0,11)))*${n(much)};`).join("")}return m;}`;
+/** What the water has heaped up in all its time: long hills, for the pools to climb. */
+export const heaped = (X, Y, Z) => ripple(X / 1450 + 2, Y / 1450, Z / 1450 + 9) * 190 + ripple(X / 430, Y / 430 + 6, Z / 430) * 62;
 /** Between the pools lie bare shelves of stone, wide enough for a ship to stand on. */
 const shelf = (X, Y, Z) => smooth(0.10, 0.15, ripple(X / 135 + 21, Y / 135, Z / 135 + 5));
 const got = { high: 0, water: -1e9, many: 0, much: 0 };

@@ -13,7 +13,7 @@ const HEAD = `float side_(vec3 n,vec3 to){return abs(dot(n,to));}
 // Folds that hang down a wall: seen from both sides, drawn out along the way the water runs.
 vec4 hung(vec3 p,vec2 g,vec3 w,float k,float drawn){vec4 a=texture2D(grain,vec2(g.y*k,p.y*k*drawn+.3)),b=texture2D(grain,vec2(g.x*k+.37,p.y*k*drawn));return mix(b,a,w.x/(w.x+w.z+1e-4));}`;
 /** `c`: its colour, `lean`: how it leans, as groundLook.js has them; `vDry`: how high it lies over the water beside it; `vRill`: how many springs there are and how much of their land it is. */
-const CHALK = `{vec3 grown=c;float px=length(fwidth(g)),wall=smoothstep(.10,.34,steep),many_=vRill.x,theirs=vRill.y;vec3 side=pow(abs(vec3(dot(N,along),0.,dot(N,across))),vec3(3.));
+const CHALK = `{vec3 grown=c;float px=length(fwidth(g)),wall=smoothstep(.15,.40,steep),many_=vRill.x,theirs=vRill.y;vec3 side=pow(abs(vec3(dot(N,along),0.,dot(N,across))),vec3(3.));
   vec3 basin=vec3(99.,.5,.5);if(px<5.&&theirs>.02)basin=pool_(bent_());float rim=basin.x,painted=smoothstep(170.,420.,off)*theirs;
   float grainy=fine.r*.45+mid.r*.35+tiny.r*.2*some+.1*(1.-some),big=wide.r*.6+vast.r*.4;
   vec3 stone_=mix(vec3(.62,.545,.43),vec3(.82,.775,.69),smoothstep(.34,.66,grainy));stone_=mix(stone_,vec3(.50,.47,.41),.42*smoothstep(.52,.68,big));
@@ -30,8 +30,8 @@ const CHALK = `{vec3 grown=c;float px=length(fwidth(g)),wall=smoothstep(.10,.34,
   vec3 blue_=mix(vec3(.085,.36,.38),vec3(.16,.50,.50),basin.z);blue_=mix(blue_,vec3(.30,.62,.58),exp(-max(rim-.5,0.)/1.1));eye=mix(eye,share*.62,melt);c=mix(c,mix(blue_,vec3(.12,.42,.43),melt),painted*eye*(1.-wall));
   c=mix(c,mix(vHue*(.72+.34*mid.r+.30*wide.r),vec3(.12,.42,.43),share*.5*theirs),smoothstep(900.,4200.,off));
   // Under water: less red the deeper it lies, and light that the ripples gather.
-  float deep_=max(0.,-vDry);if(deep_>0.){vec3 eat=exp(-vec3(1.9,.36,.27)*deep_*1.55);vec2 q=g*.30;float t1=texture2D(grain,q+vec2(seconds*.013,seconds*.009)).r,t2=texture2D(grain,q*1.31-vec2(seconds*.011,-seconds*.015)).g,net=pow(1.-min(1.,abs(t1+t2-1.)*5.5),3.)*exp(-deep_*.6)*smoothstep(70.,12.,off)*smoothstep(.04,.3,deep_);
-    c=c*eat*(1.+1.0*net)+vec3(.018,.20,.215)*(1.-exp(-deep_*1.1))*(1.-.6*smoothstep(3.,40.,deep_));}
+  float deep_=max(0.,-vDry);if(deep_>0.){vec3 eat=exp(-vec3(1.9,.36,.27)*deep_*2.1);vec2 q=g*.17;float t1=texture2D(grain,q+vec2(seconds*.013,seconds*.009)).r,t2=texture2D(grain,q*1.31-vec2(seconds*.011,-seconds*.015)).g,net=pow(1.-min(1.,abs(t1+t2-1.)*4.2),3.)*exp(-deep_*.6)*smoothstep(70.,12.,off)*smoothstep(.04,.3,deep_);
+    c=c*eat*(1.+.55*net)+vec3(.018,.20,.215)*(1.-exp(-deep_*1.1))*(1.-.6*smoothstep(3.,40.,deep_));}
   vec2 rip_=(fine.ba-.5)*.55*smoothstep(260.,20.,off)+(tiny.ba-.5)*.55*some*(1.-wall)+(mid.ba-.5)*.35;lean=mix(rip_*(1.-.5*smoothstep(0.,.5,deep_)),lean,smoothstep(.05,.5,grow));hangs_=(1.-grow)*wall;fold_=(folds.ba-.5)*1.5+(threads.ba-.5)*.8*smoothstep(60.,15.,off);
   damp_=max(lip*runs,smoothstep(.12,.0,vDry))*(1.-smoothstep(.05,.5,grow));c=mix(c,grown,smoothstep(.05,.5,grow));}`;
 /** The same ground as `material` (open/scene.js openStuff), of the stone of hot springs. */

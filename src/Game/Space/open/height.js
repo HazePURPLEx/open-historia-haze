@@ -6,7 +6,7 @@ import { heightAt } from "../world/worldMaps.js";
 import { canyoned } from "./canyons.js";
 import { bogged, cracked, evens, HUMPS, lies, PATCHES, sinks, wander } from "./bog.js";
 import { broken } from "./plates.js";
-import { sprung } from "./springs.js";
+import { heaped, sprung } from "./springs.js";
 
 const f = Math.fround, PI = Math.PI, clamp = (v, low, high) => (v < low ? low : v > high ? high : v), mix = (a, b, t) => a + (b - a) * t;
 export const smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
@@ -71,7 +71,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     let more = (n3 - 0.5) * (70 + 760 * wild) * Math.min(1, k / 6000);
     // Ridges, by their own noise: [how far apart, how high]; each finer one lies on the flanks of the last.
     const X = x * radius, Y = y * radius, Z = z * radius; let ridge = 0, size = 1, stands = 1, apart = 2600; for (let n = 0; n < 7 && apart > fine * 1.5; n += 1) { const s = 1 - Math.abs(2 * ripple(X / apart + n * 7.3, Y / apart, Z / apart - n * 3.1)) * 1.9, q = Math.max(0, s) ** 2; ridge += q * size * stands; stands = clamp(q * 1.6, 0, 1); size *= 0.47; apart *= 0.49; }
-    more += (ridge - 0.55) * (24 + 420 * wild); if (look.glass) more *= 0.45; // (Glass was poured, and lies in long even swells.)
+    more += (ridge - 0.55) * (24 + 420 * wild); if (look.glass) more *= 0.45; /* (Glass was poured, and lies in long even swells.) */ if (look.springs) more += heaped(X, Y, Z);
     let little = 0; for (const [far, much] of [[170, 7 + 16 * wild], [61, 2.2 + 4 * wild], [19, 0.7], [6.3, 0.2]]) if (far > fine * 1.5) little += ripple(X / far, Y / far, Z / far) * much; if (look.glass) little *= 0.22;
     let pit = 0, dented = 0; if (pits > 0.01) for (const [cells, much, shows] of DENTS) { if ((radius / cells) * 0.5 < fine) break; const dent = dents(x * cells, y * cells, z * cells); pit += dent * (radius / cells) * much * pits; dented += dent * shows; }
     let ground = more * quiet + little * (0.25 + 0.75 * quiet) + pit * (airless ? 1 : quiet), water = -1e9; if (over > 0) { ground = Math.max(ground, -over * 0.75); ground += map; } else ground = map + Math.min(ground, -over * 0.6);
