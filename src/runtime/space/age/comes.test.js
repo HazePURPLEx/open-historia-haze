@@ -39,8 +39,8 @@ test("a year in one skip and in 365 is the same, and the AI is told nothing", ()
 });
 
 test("the others come one after another; who has no world can't be met at one, and what is overdue comes one a day", () => {
-  const met = (now, id) => otherBy(now, id)?.met || "", ids = ["kessari", "velune", "green", "hurn", "ennu", "violet", "ordin", "thrum"];
-  const now = run(world({ regions: { 5: { begun: "2059-06-10", at: 0, by: "ark" } } }), 365 * 12, 365); assert.deepEqual(ids.map((id) => met(now, id)), [2, 3, 4, 5, 6, 7, 9, 11].map((years) => `${2059 + years}-06-01`));
-  const late = run(world({ regions: { 5: { begun: "2040-06-10", at: 0, by: "ark" } } }), 30); assert.equal(new Set(ids.map((id) => met(late, id))).size, 8);
-  assert.equal(homeOf("ennu"), ""); assert.equal(homeOf("violet"), ""); assert.equal(met(run(world({ stars: { [starOf(homeOf("kessari"))]: { seen: DAY } } }), 60), "kessari"), "2060-01-02");
+  const met = (now, id) => otherBy(now, id)?.met || "", ids = ["kessari", "velune", "green", "hurn", "ennu", "violet", "naiun", "ordin", "thrum"];
+  const now = run(world({ regions: { 5: { begun: "2059-06-10", at: 0, by: "ark" } } }), 365 * 12, 365); assert.deepEqual(ids.map((id) => met(now, id)), [2, 3, 4, 5, 6, 7, 8, 9, 11].map((years) => `${2059 + years}-06-01`));
+  const late = run(world({ regions: { 5: { begun: "2040-06-10", at: 0, by: "ark" } } }), 30); assert.equal(new Set(ids.map((id) => met(late, id))).size, 9);
+  assert.equal(met(late, "ouranth"), ""); assert.equal(met(run(world({ stars: { [starOf(homeOf("ouranth"))]: { seen: DAY } } }), 60), "ouranth"), "2060-01-02"); assert.equal(homeOf("ennu"), ""); assert.equal(homeOf("violet"), ""); assert.equal(met(run(world({ stars: { [starOf(homeOf("kessari"))]: { seen: DAY } } }), 60), "kessari"), "2060-01-02");
 });
