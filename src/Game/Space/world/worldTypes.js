@@ -3,6 +3,7 @@
 // one of a kind looks and what that is called: which of these a world is comes from its name, so it is the same one each time and nothing of it is kept. Pure.
 import { madeGround, seedOf } from "../../../runtime/space/age/madeGround.js";
 import { exoticOf, HOME_LOOKS } from "./exotic.js";
+import { FROZEN_SEA } from "../../../runtime/space/age/frozenWorld.js";
 import { MOLTEN } from "../../../runtime/space/age/moltenWorld.js";
 import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
@@ -55,7 +56,7 @@ const HOT = Object.freeze([["glowing hot", "ember"], ["scorched", "scorched"]].m
 // The one giant with a picture of its own, and winds of its own (windsGl.js): it is like no other either. `bare`: no rings; `lean`: how it leans on the map, and `side` where its light comes from near by (exotic.js), so that its eyes are seen; `finds`: what its card says is to be seen there, which speaks of no rings.
 export const VIOLET = "p:r165-8:5";
 const violet = Object.freeze({ name: "", globe: "violet", bare: true, lean: -1, side: [-0.62, 0.1, 0.78], finds: Object.freeze(["Moons of its own, dozens of them.", "A storm that would swallow the Earth."]) });
-const kept = new Map([[NOVA, Object.freeze({ ...TYPES.green[0], name: "" })], [SWAMP, one("one great swamp", themeOf(SWAMP).paint, "", themeOf(SWAMP).sea)], [MOLTEN, one("a molten crust", themeOf(MOLTEN).paint, "crust")]]);
+const kept = new Map([[NOVA, Object.freeze({ ...TYPES.green[0], name: "" })], [SWAMP, one("one great swamp", themeOf(SWAMP).paint, "", themeOf(SWAMP).sea)], [MOLTEN, one("a molten crust", themeOf(MOLTEN).paint, "crust")], [FROZEN_SEA, one("a frozen sea", themeOf(FROZEN_SEA).paint, "cracks")]]);
 /** How a world that is the home of some people looks: the numbers its ball is drawn with, near by and as a small one, or null for any other world. As worldLook.js barsNow has them. */
 const part = ([air, warmth, water, life]) => Object.freeze({ air: air / 100, warmth: warmth / 100, water: water / 100, life: life / 100 }), worn = new Map(Object.entries(HOME_LOOKS).map(([name, { air, water, haze }]) => [name, Object.freeze({ near: part(air), far: part([Math.max(haze, water ? 24 : 0), 78, water, 0]) })]));
 export const homeBars = (home) => worn.get(home) || null;

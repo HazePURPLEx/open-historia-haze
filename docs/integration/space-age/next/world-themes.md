@@ -54,4 +54,16 @@ The owner's own "Molten Core" and "Molten Heart", made one world. Their yes to t
 
 Lava counts as water for whoever is on foot: one can step in half a metre deep, no further, and nothing happens to one. A ship can't land in it.
 
+## The third world: a frozen sea (Proxima Centauri III)
+
+The home of the owner's ice animals. The place is our pick: the nearest frozen world round another star.
+
+- `src/runtime/space/age/frozenWorld.js`: which world. Its row is in `worldThemes.js`; `bog.ice` says that the sea in its hollows is frozen, and can be walked on.
+- `open/plates.js`: how the ice breaks, into plates with corners in three sizes. `broken` is the ground's; `SEAMS` is the same sum for the picture, from 200 m off on, so the cracks are the same from the air as on foot. Two plates have drifted apart (an open crack, with clear ice at its bottom) or press together (a wall of broken blocks). Change one and change the other.
+- `walk/ice.js`: snow, clear ice, the light in it by night.
+- `public/space/worlds/frozen.webp`: its map from space, drawn by `scripts/space-age/ground/frozen-map.py`, put on by `world/moltenMaps.js`. Its cracks shine blue by night; its heights are a third of what they were.
+- `lifeWild.js`: the blades of ice are the Glassroot, dyed blue and sunk into the snow (`sunk`).
+- `sky.stars` of a theme gives its night sky its colours; the swamp has it too.
+- `open/tiles.js` `rough`: on worlds of plates the ground depends on how far apart its points lie, so each piece asks for the coarser one's height as well and they meet at their edges. The molten world has this from here on.
+
 Found on the way, and not touched: on other made worlds without much air a base takes its height from the world's map alone, without the great craters the ground has. In a deep crater it can stand on a tower of rock kilometres high (`levelAt` in `land/scene.js`).

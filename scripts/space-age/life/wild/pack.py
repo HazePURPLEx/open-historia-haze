@@ -39,9 +39,11 @@ def worn(m):
 def wild(c, m):
     from scipy.spatial import cKDTree
     x, y, z = m["x"], m["y"], -m["z"]; off = worn(m)[1]; P = np.stack([x, y, z], -1); near_ = (y < 1.3) & (x < 0.0) & (m["v"] > 0.02); good = near_ & ~(gaussian_filter(off.astype(np.float32), 4) > 0.04); G = np.flatnonzero(good)[::7]; tree = cKDTree(P.reshape(-1, 3)[G]); bad = np.flatnonzero(off); at = P.reshape(-1, 3)[bad]; _, i = tree.query(at + np.random.default_rng(3).normal(0, 0.012, at.shape), k=3); C = c.reshape(-1, 3).copy(); C[bad] = C[G[i]].mean(1); return C.reshape(c.shape)
-TINTS["wolf"] = wild
+cold = lambda c: (lambda warm: c * (1 - warm) + c.mean(2, keepdims=True) * [0.92, 1.0, 1.08] * warm)(S(-0.03, 0.04, c[..., 0] - c[..., 2])[..., None])   # (No brown on the ice.)
+TINTS["wolf"] = lambda c, m: np.clip(cold(wild(c, m)) ** 0.55 * [0.97, 1.02, 1.06], 0, 1)   # (paler: it lives on snow)
 # (The spider of the ice: its red eyes take the one light of its world.)
-TINTS["icespider"] = lambda c, m: (lambda red: c * (1 - red) + np.array([0.55, 0.93, 1.0]) * np.clip(m["v"] * 1.15, 0, 1)[..., None] * red)((near(m["h"], 8, 40) * S(0.3, 0.55, m["s"]))[..., None])
+TINTS["rhino"] = lambda c, m: np.clip(c * [0.93, 1.04, 1.0], 0, 1)   # (its blue a little less violet, as the ice there is)
+TINTS["icespider"] = lambda c, m: (lambda red: np.clip(cold(c) ** 0.62 * [0.96, 1.02, 1.06], 0, 1) * (1 - red) + np.array([0.55, 0.93, 1.0]) * np.clip(m["v"] * 1.15, 0, 1)[..., None] * red)((near(m["h"], 8, 40) * S(0.3, 0.55, m["s"]))[..., None])
 def octs(n): n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9); return np.round(n * 127).astype(np.int8)
 for f in sorted(os.listdir(src)):
     if not f.endswith(".npz") or (only and f[:-4] not in only): continue
