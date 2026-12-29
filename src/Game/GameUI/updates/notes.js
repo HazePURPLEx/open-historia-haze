@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The night quarter in the colours of everything human (Game/Space/walk/towers.js).
+  {
+    id: "2027-01-night-quarter",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The night quarter in your city's colours",
+      items: [
+        "The night quarter of your great cities is dark grey metal and dark glass now, with blue lines of light.",
+        "The great pictures on its towers glow in cool blue, and a few in orange.",
+        "From high up you see it in the same colours, on the same pale paving as the streets around it.",
+      ],
+    }],
+  },
   // Flying without the practice drones of its first test (Game/Space/fly/flight.js).
   {
     id: "2027-01-quiet-space",
