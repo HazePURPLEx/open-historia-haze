@@ -331,7 +331,7 @@ const ate = (world, { id, name, at, work: { place = "" } }, day, player) => {
   }
   const made = withCruisers(next, field || !place ? berthAt(next, at, field) : place, many, day), keeps = place && !stones ? (moonOf(place) || (placeAt(place).kind === "giant" ? "the one where ships land" : "")) : "";
   const what = !place ? "the pirates" : field ? field.name.replace(/^The /, "the ") : place === "ceres" ? "the asteroid belt" : stones ? `the field that ${placeSaid(place)} left` : `the moons of ${placeSaid(place)}${keeps ? `, all but ${keeps},` : ""}`;
-  return { world: made.world, id, rows, says: `${name} ate ${what}${made.fleet ? `${keeps ? "" : ","} and made ${many.toLocaleString("en-GB")} Cruisers of it: the ${made.fleet.name}` : ""}` };
+  return { world: made.world, id, rows, says: `${name} ate ${what}${made.fleet ? `${keeps ? "" : ","} and made ${many.toLocaleString("en-GB")} Cruisers of ${stones ? "it" : "them"}: the ${made.fleet.name}` : ""}` };
 };
 // A month of what one of them does: { world, happened }.
 const worked = (world, one, day, player = "") => {
