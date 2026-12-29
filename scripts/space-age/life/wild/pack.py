@@ -28,6 +28,8 @@ GLOW = {
     "tbud": lambda m: near(m["h"], 12, 20) * S(0.4, 0.8, m["v"]) * S(0.38, 0.45, m["y"]),
     "lava": lambda m: near(m["h"], 30, 40) * S(0.4, 0.8, m["v"]) * S(0.5, 0.75, m["s"]),
     "dragon": lambda m: S(0.2, 0.4, np.abs(m["x"])) * S(0.36, 0.6, m["v"]),   # (Not what glows: the skin of its wings, for the Sun to shine through, stuff.js SAIL.)
+    "icespider": lambda m: 0.8 * near(m["h"], 188, 24) * S(0.45, 0.75, m["v"]) * S(0.45, 0.7, m["s"]) + near(m["h"], 8, 34) * S(0.35, 0.6, m["s"]) * S(0.35, 0.65, m["v"]),
+    "glowcrab": lambda m: near(m["h"], 165, 28) * S(0.35, 0.6, m["v"]) * S(0.3, 0.5, m["s"]) * (np.hypot(np.abs(m["x"]) - 0.155, m["y"] - 0.58) < 0.06) + 0.8 * near(m["h"], 292, 26) * S(0.45, 0.75, m["v"]) * S(0.3, 0.55, m["s"]),
     "drifter": lambda m: near(m["h"], 130, 50) * S(0.35, 0.7, m["v"]),
 }
 # (One that came too pale for its world: skin nearly black, the wings a deep red that lets fire through.)
@@ -49,7 +51,21 @@ def worn(m):
 def wild(c, m):
     from scipy.spatial import cKDTree
     x, y, z = m["x"], m["y"], -m["z"]; off = worn(m)[1]; P = np.stack([x, y, z], -1); near_ = (y < 1.3) & (x < 0.0) & (m["v"] > 0.02); good = near_ & ~(gaussian_filter(off.astype(np.float32), 4) > 0.04); G = np.flatnonzero(good)[::7]; tree = cKDTree(P.reshape(-1, 3)[G]); bad = np.flatnonzero(off); at = P.reshape(-1, 3)[bad]; _, i = tree.query(at + np.random.default_rng(3).normal(0, 0.012, at.shape), k=3); C = c.reshape(-1, 3).copy(); C[bad] = C[G[i]].mean(1); return C.reshape(c.shape)
-TINTS["wolf"] = wild
+cold = lambda c: (lambda warm: c * (1 - warm) + c.mean(2, keepdims=True) * [0.92, 1.0, 1.08] * warm)(S(-0.03, 0.04, c[..., 0] - c[..., 2])[..., None])   # (No brown on the ice.)
+TINTS["wolf"] = lambda c, m: np.clip(cold(wild(c, m)) ** 0.55 * [0.97, 1.02, 1.06], 0, 1)   # (paler: it lives on snow)
+# (The spider of the ice: its red eyes take the one light of its world.)
+TINTS["rhino"] = lambda c, m: np.clip(c * [0.93, 1.04, 1.0], 0, 1)   # (its blue a little less violet, as the ice there is)
+TINTS["icespider"] = lambda c, m: (lambda red: np.clip(cold(c) ** 0.62 * [0.96, 1.02, 1.06], 0, 1) * (1 - red) + np.array([0.55, 0.93, 1.0]) * np.clip(m["v"] * 1.15, 0, 1)[..., None] * red)((near(m["h"], 8, 40) * S(0.3, 0.55, m["s"]))[..., None])
+# (The ray's big yellow eyes were a toy's: dark now, like a real one's. The hermit's house had two torn brown patches on top: the shell beside them goes on over them.)
+def ray(c, m):
+    eye = (np.sqrt((np.abs(m["x"]) - 0.142) ** 2 + (m["y"] - 0.577) ** 2 + (-m["z"] - 0.635) ** 2) < 0.052) & (((np.abs(m["h"] - 48) < 26) & (m["s"] > 0.2)) | (m["v"] < 0.3) | (m["s"] < 0.25)); w = gaussian_filter(eye.astype(np.float32), 1.5)[..., None]; g = c.mean(2, keepdims=True); c = np.clip(g + (c - g) * 0.86, 0, 1); return c * (1 - w) + c * np.array([0.10, 0.09, 0.08]) * w
+def torn(m):
+    x, y, z = m["x"], m["y"], -m["z"]; here = (x > -0.18) & (x < 0.40) & (z > -0.16) & (z < 0.29) & (y > 0.93); return gaussian_filter((here & (np.abs(m["h"] - 32) < 20) & ((m["v"] < 0.42) | ((m["s"] > 0.42) & (m["v"] < 0.68)))).astype(np.float32), 4) > 0.10
+def mended(c, m, off):
+    from scipy.spatial import cKDTree
+    P = np.stack([m["x"], m["y"], -m["z"]], -1).reshape(-1, 3); x, y, z = P.T; near_ = (x > -0.4) & (x < 0.55) & (z > -0.4) & (z < 0.5) & (y > 0.85); good = np.flatnonzero(near_ & ~(gaussian_filter(off.astype(np.float32), 5) > 0.02).ravel() & (m["v"].ravel() > 0.35))[::5]; tree = cKDTree(P[good]); bad = np.flatnonzero(off); _, i = tree.query(P[bad] + np.random.default_rng(5).normal(0, 0.02, (len(bad), 3)), k=4); C = c.reshape(-1, 3).copy(); C[bad] = C[good[i]].mean(1); return C.reshape(c.shape)
+TINTS["ray"] = ray
+TINTS["hermit"] = lambda c, m: mended(c, m, torn(m))
 def octs(n): n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9); return np.round(n * 127).astype(np.int8)
 for f in sorted(os.listdir(src)):
     if not f.endswith(".npz") or (only and f[:-4] not in only): continue
@@ -69,5 +85,5 @@ for f in sorted(os.listdir(src)):
     t = json.dumps(head, separators=(",", ":")).encode(); t += b" " * (-len(t) % 4); open(f"{out}/{name}.bin", "wb").write(struct.pack("<I", len(t)) + t + b"".join(parts))
     c, m = look(name); c = TINTS[name](c, m) if name in TINTS else c; g = np.clip(GLOW[name](m), 0, 1) if name in GLOW else np.zeros(c.shape[:2]); g = gaussian_filter(g, 1.2)
     Image.fromarray(np.concatenate([np.round(c * 255), (255 - 8 * np.round(127 * g / 8))[..., None]], 2).astype(np.uint8), "RGBA").save(f"{out}/{name}.webp", quality=82, method=6, exact=True, alpha_quality=80)
-    n = np.load(f"{src}/{name}-slopes.npy").copy(); n[worn(look(name)[1])[0] if name == "wolf" else np.zeros(n.shape[:2], bool)] = [128, 128, 255]; r = np.load(f"{src}/{name}-rough.npy"); Image.fromarray(np.stack([n[..., 0], n[..., 1], r[..., 1]], 2), "RGB").save(f"{out}/{name}-slopes.webp", quality=80, method=6)
+    n = np.load(f"{src}/{name}-slopes.npy").copy(); n[worn(look(name)[1])[0] if name == "wolf" else torn(look(name)[1]) if name == "hermit" else np.zeros(n.shape[:2], bool)] = [128, 128, 255]; r = np.load(f"{src}/{name}-rough.npy"); Image.fromarray(np.stack([n[..., 0], n[..., 1], r[..., 1]], 2), "RGB").save(f"{out}/{name}-slopes.webp", quality=80, method=6)
     print(name, *(round(os.path.getsize(f"{out}/{name}{e}") / 1024) for e in (".bin", ".webp", "-slopes.webp")), "kB", (high - low).round(2).tolist(), flush=True)

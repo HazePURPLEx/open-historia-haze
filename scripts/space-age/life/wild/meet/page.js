@@ -11,7 +11,7 @@ const beasts = new Map(); let ground = null;
 export const goThere = async ({ place, bars, base, sun, off }) => {
   const { land } = window, age = { ...land.AGES[2066], bars }; await land.build({ place, bars, city: land.cityOf(age), base, sun }); while (!land.landing.ready) { land.landing.prepare(20); await new Promise((go) => { setTimeout(go, 0); }); }
   const { landing } = land, { from } = landing.wild; landing.wild.from = (its) => { ground = its; from(its); }; land.now.stage = "down"; landing.stand({ lng: off[0], lat: off[1], turn: off[2] || 0 }); land.picture(0.001); if (!landing.goOut()) return `nowhere to land: ${landing.state.stage}`; for (let n = 0; n < 30 && landing.mode !== "foot"; n += 1) land.picture(0.4);
-  (landing.walk.last || landing.walk.finish?.last).uniforms.suit = { get value() { return 0; }, set value(v) {} }; window.door = { ...landing.walker.me }; return "there";   // (No visor before the picture.)
+  (landing.walk.last || landing.walk.finish.last).uniforms.suit = { get value() { return 0; }, set value(v) {} }; window.door = { ...landing.walker.me }; return "there";   // (No visor before the picture.)
 };
 export const settle = async () => { const { landing } = window.land; for (let n = 0; n < 400 && landing.open.wanted; n += 1) { const { me } = landing.walker; landing.open.round({ x: me.x, y: me.y + 1.7, z: me.z }, 2, 40); await new Promise((go) => { setTimeout(go, 5); }); } };
 export const height = (x, z) => ground.height(x, z);

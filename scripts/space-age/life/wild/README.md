@@ -1,6 +1,6 @@
 # The plants, animals and firs of living worlds
 
-What is in `public/space-age/wild/` was made here from files of the owner's. The first seven are from the Meshy Community, licence CC0 (the owner's word, 28 December 2026). The two Desert ones came on 29 December 2026, made in Meshy; their licence is still to be confirmed before they go out:
+What is in `public/space-age/wild/` was made here from files of the owner's, all made in Meshy. Those that came on 28 December 2026 are from the Meshy Community, licence CC0 (the owner's word). The last six of the table's animals (`reaper` to `slug`) came on 29 December 2026; their licence is still to be confirmed before they go out.
 
 | File | What it became |
 |---|---|
@@ -10,8 +10,15 @@ What is in `public/space-age/wild/` was made here from files of the owner's. The
 | Bestiário do Pântano Encantado | `fly giant croc worm spider drifter boar snail` |
 | rhino_beetle_igneous | `lava` |
 | Crimson Wyvern | `wyvern` (made darker and redder: `TINTS` in `pack.py`) |
+| Glacial Rhinoceros | `rhino` |
+| Frostbound Wolf | `wolf` (without its chain and the signs on its forelegs: `pack.py`) |
+| Frostfang Arachnid | `icespider` (`light.py` with `skin` 0.0045, for its fur is full of small holes; red eyes made ice blue: `TINTS`) |
 | Desert Devil Spider | `reaper` (lighter and a little redder: `TINTS`) |
 | Desert Dragon | `dragon` (lighter and warmer; its eyes, which were bare skin, are amber) |
+| Coralfin Voyager | `ray` |
+| Abyssal Glow Crab | `glowcrab` |
+| "Low Poly Crab" | `hermit` |
+| Flame Dancer | `slug` |
 | Conifer Collection | `fir01` to `fir24`, `firs-flat` |
 
 The files themselves (3 to 8 million triangles) are not in the repository. The colours and shapes are as they came; only lighter.
