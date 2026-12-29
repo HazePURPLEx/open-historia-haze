@@ -11,6 +11,7 @@ import { placeName } from "../../../runtime/space/places.js";
 import { daySaid } from "../spaceView.js";
 import { FaceToFace } from "../races/FaceToFace.jsx";
 import { moodWord, pointsSaid, WHY } from "./peopleSaid.js";
+import { PowerLife } from "./PowerLife.jsx";
 import { Voice } from "./Voices.jsx";
 import "../factions.css";
 import "./others.css";
@@ -65,5 +66,6 @@ export function HurnCard({ world, when, said, go }) {
         <p className="oh-space-under">{`Both come ${rule("settle")} points nearer to ${sideName(now, now.side || THRONE)} for ${rule("remembers")} years.`}</p>
       </React.Fragment>)}
     </article>}
+    <PowerLife {...{ world, when, go }} id={HURN} self="the Hurn" />
   </>;
 }
