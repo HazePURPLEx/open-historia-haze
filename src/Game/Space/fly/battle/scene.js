@@ -31,10 +31,10 @@ export const createBattleScene = (canvas, { place, sides: sides_, side = 0, craf
   if (beside) far.add(beside.group); far.add(sky.group, ...worlds.map((one) => one.shell)); scene.add(...worlds.map((one) => one.solid));
   const none = new THREE.DataTexture(new Float32Array([1]), 1, 1, THREE.RedFormat, THREE.FloatType); none.needsUpdate = true;
   const all = { sun: { value: SUN }, eye: { value: V() }, earth: { value: V(0, -1, 0) }, below: { value: BELOW }, seconds: { value: 0 }, reach: { value: REACH }, flash: { value: Array.from({ length: FLASHES }, () => new THREE.Vector4(0, 0, 0, 0)) }, flashTint: { value: Array.from({ length: FLASHES }, () => V(...HOT)) }, near: { value: none }, nearAt: { value: new THREE.Matrix4().makeTranslation(9, 9, 9) } };
-  // (`looks` of a side: which ship each kind of its is, by fleetShips.js. One that couldn't be had is drawn as the kind is otherwise.)
+  // (`looks` of a side: which ship each kind of its is, by fleetShips.js. One that couldn't be had is drawn as the kind is otherwise, and one of a people that is no kind of a battle stays out.)
   // With a `design` of his (runtime/space/age/design.js) his Cruisers are that, and the others are in its colours, as on the maps.
   const hows = {}, sides = sides_.map((one) => {
-    const looks = Object.fromEntries(Object.entries(one.looks || {}).filter(([, look]) => fleetShip(look)).map(([kind, look]) => [kind, formed(kind, look) ? look : foundKind(kind, look)])), { design } = one; if (!design) return { ...one, looks }; const main = PAINTS[design.main].paint, second = PAINTS[design.second].paint;
+    const looks = Object.fromEntries(Object.entries(one.looks || {}).filter(([kind, look]) => KINDS[kind] && fleetShip(look)).map(([kind, look]) => [kind, formed(kind, look) ? look : foundKind(kind, look)])), { design } = one; if (!design) return { ...one, looks }; const main = PAINTS[design.main].paint, second = PAINTS[design.second].paint;
     for (const look of Object.values(looks)) if (fleetShip(look) && !fleetShip(look).glow) hows[look] = { dye: { main, tint: LIGHTS[design.light].tint } };
     if (one.ships.cruiser) { const { k, how } = cruiserOf(design); looks.cruiser = k; hows[k.look] = how; } return { ...one, looks, mark: second };
   });

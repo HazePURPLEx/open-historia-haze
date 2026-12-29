@@ -1,3 +1,22 @@
+# The Liss and the Hurn live by themselves
+
+**29 December 2026 · "Make the universe live by itself" · branch `claude/project-thread-1a2qo3`.** The plan for all peoples: `/mnt/project-files/space-age/aliens/LIVING-UNIVERSE.md`.
+
+## For the owner
+Both peoples hold regions of the galaxy, make food, metal and fuel, sell each other what they have too much of, think well or badly of each other for reasons you can read, sign treaties and go to war over a region. It goes on without you and without any AI. You see it on their pages and on the galaxy map from the day you have met them.
+
+## Where it is
+- `src/runtime/space/age/powers.js`: the record `age.powers`, its days and what is told. `powerRows.js` who holds what, `powerGoods.js` goods and prices, `powerMinds.js` what they think and decide, `powerWars.js` wars.
+- The Hurn's houses have their warships from here now (`throneHurn.js`), and what the Liss ask in a trade follows their prices (`liss.js`).
+- `src/Game/Space/others/PowerLife.jsx` on both pages; `galaxy/RegionCard.jsx`, `galaxyMarks.js`, `galaxy/view.js` (regions in their colours), `zoom/shipsOn.js` (fleets and stars they fight over).
+- `powerJoin.js`: flying in one of their battles beside either side, over `fly/Flight.jsx` and `fly/battle/`.
+- Numbers: `SPACE_OTHERS`, `o-far-…`, all on the Rules & AI page.
+- Nothing is told to any AI: rows of `powers` are in `OF_OTHERS` (`whatHappened.js`).
+- Until the first of them is met nothing is saved: the same dice give the same past in every game.
+
+## Balance
+40 games of 150 years: about three wars in a century with three battles each, at war 3 years in 100, a treaty half of the time, a region changes hands in about one war in six. A skip of ten years comes to the same as many short ones.
+
 # Ten more governments
 
 **29 December 2026 · "Design governments for the alien races" · branch `claude/project-thread-vl7qnt`.**

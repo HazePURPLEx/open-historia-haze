@@ -10,6 +10,9 @@ import { hisStars } from "../../../runtime/space/age/starMap.js";
 import { shipWatches } from "../../../runtime/space/age/meetings.js";
 import { farPiratesOn } from "../../../runtime/space/age/farPirates.js";
 import { longRoads, piratesOn } from "../../../runtime/space/age/pirates.js";
+import { fleetsSeen, warsSeen } from "../../../runtime/space/age/powers.js";
+import { POWERS } from "../../../runtime/space/age/others.js";
+import { REGIONS } from "../../../runtime/space/age/galaxyShape.js";
 import { moonPlace, starOf } from "../../../runtime/space/age/stars.js";
 import { drawFleet, inkOf } from "../ships/drawFleet.js";
 import { alongWay, glidesOf, goneBy } from "../ships/glide.js";
@@ -52,10 +55,15 @@ export const cut = (p, q, [left, top, right, bottom]) => {
 };
 
 const roadsOf = (world, date) => { const pirates = piratesOn(world, date), unsafe = new Set((pirates?.unsafe || []).map(({ id }) => id)); return { routes: longRoads(world, date).filter(({ fleet }) => !fleet).map((one) => ({ ...one, unsafe: unsafe.has(one.id) })), bases: [pirates?.base, farPiratesOn(world, date)?.base].filter(Boolean) }; };
+// The fleets of the great peoples on their way to a star they fight over, and those stars: who waits there, and on which day they fight (powers.js).
+const warsOf = (world, date) => {
+  const fleets = fleetsSeen(world, date), colour = (id, name) => (name ? POWERS[id].light : "#bfc5cb");
+  return { going: fleets.filter(({ due }) => due > date).map((one) => ({ from: one.from, star: one.star, share: diffGameDays(one.left, date) / Math.max(1, diffGameDays(one.left, one.due)), ships: one.ships, name: one.name, colour: colour(one.of, one.name) })), stars: warsSeen(world, date).map(({ star }) => ({ star, fights: fleets.find((one) => one.star === star && one.meets > date)?.meets || "", there: fleets.filter((one) => one.star === star && one.due <= date).map((one) => ({ name: one.name, ships: one.ships, colour: colour(one.of, one.name) })) })) };
+};
 // onPick({ fleet } | { fleets } | { craft } | { base }): what he pressed.
 export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
   const g = canvas.getContext("2d");
-  let what = null, works = [], far = [], sky = null, stars = {}, roads = { routes: [], bases: [] }, plan = null, pick = "", ships = null, design = null, wanted = false, gone = false, blank = true, watches = false, ratio = 1, hits = [], boxes = [], words = [], pose = null, glide = null, kept = new Map(), W = 1, H = 1;
+  let what = null, works = [], far = [], sky = null, stars = {}, roads = { routes: [], bases: [] }, wars = { going: [], stars: [] }, plan = null, pick = "", ships = null, design = null, wanted = false, gone = false, blank = true, watches = false, ratio = 1, hits = [], boxes = [], words = [], pose = null, glide = null, kept = new Map(), W = 1, H = 1;
 
   // --- The pen -----------------------------------------------------------------------------------------------------------------------------------------
   const say = (text, x, y, { size = 12.5, bold = 600, colour = `rgba(${INK},.95)`, align = "center", alpha = 1, must = false } = {}) => {
@@ -137,6 +145,20 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
       const close = smooth(ln(0.7), ln(0.25), l), much = apart * rest * (1 - 0.6 * close);
       for (const one of roads.routes) { const a = spotOf(one.from), b = spotOf(one.to); if (a && b) { const ink = one.unsafe ? RED : GOLD; line([a, b], `rgba(${ink},${0.12 * much})`, 5); line([a, b], `rgba(${ink},${0.8 * much})`, 1.4, [2, 5]); } }
       for (const base of roads.bases) { const p = spotOf(base), at = p && seen(p); if (!at || !inside(at) || close >= 0.98) continue; const alpha = (1 - close) * rest; circle(at.x, at.y, 10.5, `rgba(${RED},${alpha})`, 2); say("Pirates", at.x, at.y - 21, { colour: "#f0a497", bold: 700, size: 13, alpha }); hits.push({ x: at.x, y: at.y, r: 15, what: { star: base, level: 2 } }); }
+      // (What the great peoples fight over: a ring, those who are there, and the day they fight. From far off there is no room for how many.)
+      const counts = view.far < 26000;
+      for (const one of wars.stars) { const p = spotOf(one.star), at = p && seen(p); if (!at || !inside(at) || close >= 0.98) continue; const alpha = (1 - close) * rest; circle(at.x, at.y, 11, `rgba(${RED},${alpha})`, 2); one.there.forEach(({ colour, name, ships: here }, n) => { const x = at.x + (n ? 1 : -1) * 20; g.globalAlpha = alpha; g.fillStyle = colour; for (let k = 0; k < Math.min(5, Math.ceil(here / 40)); k += 1) { g.beginPath(); g.moveTo(x - (n ? -1 : 1) * k * 7, at.y - 4); g.lineTo(x - (n ? -1 : 1) * k * 7 + 3.5, at.y + 4); g.lineTo(x - (n ? -1 : 1) * k * 7 - 3.5, at.y + 4); g.fill(); } g.globalAlpha = 1; if (name && counts) say(`${here.toLocaleString("en-GB")} of ${name.replace("The", "the")}`, x, at.y + 18, { size: 11.5, colour, alpha, align: n ? "left" : "right" }); }); say(one.fights ? `They fight on ${daySaid(one.fights)}` : "They fight over this star", at.x, at.y - 21, { colour: "#f0a497", bold: 700, size: 12.5, alpha }); hits.push({ x: at.x, y: at.y, r: 15, what: { star: one.star, level: 2 } }); }
+      for (const one of wars.going) { const b = spotOf(one.star), a = REGIONS[one.from - 1]; if (!a || !b) continue; const now = { x: a.x + (b.x - a.x) * one.share, y: a.y + (b.y - a.y) * one.share }, at = seen(now), next = seen(b); g.globalAlpha = 0.6 * much; line([now, b], one.colour, 1.4, [3, 5]); g.globalAlpha = 1; if (!inside(at) || close >= 0.98) continue; const turn = Math.atan2(next.y - at.y, next.x - at.x), alpha = (1 - close) * rest; g.save(); g.translate(at.x, at.y); g.rotate(turn); g.globalAlpha = alpha; g.fillStyle = one.colour; for (const [x, y] of [[6, 0], [-3, -6], [-3, 6]]) { g.beginPath(); g.moveTo(x + 6, y); g.lineTo(x - 5, y - 3.6); g.lineTo(x - 5, y + 3.6); g.fill(); } g.restore(); g.globalAlpha = 1; if (counts) say(`${one.ships.toLocaleString("en-GB")} warships${one.name ? ` of ${one.name.replace("The", "the")}` : ""}`, at.x, at.y + 19, { size: 12, colour: one.colour, alpha }); hits.push({ x: at.x, y: at.y, r: 14, what: { star: one.star, level: 2 } }); }
+    }
+
+    // --- The fleets of the great peoples that have come to a star, among its worlds: one flock to each, on either side.
+    if (among > 0.02) for (const one of wars.stars) {
+      const p = spotOf(one.star), much = among * rest; if (!p || !inside(seen(p), 400)) continue;
+      one.there.forEach(({ colour, name, ships: here }, n) => {
+        const turn = n ? 0.35 : Math.PI - 0.35, at = seen({ x: p.x + REACH * 0.92 * Math.cos(turn), y: p.y + REACH * 0.92 * Math.sin(turn) }), way = n ? -1 : 1, rows = Math.min(5, 1 + Math.ceil(here / 25)); if (!inside(at)) return;
+        g.globalAlpha = much; g.fillStyle = colour; for (let row = 0; row < rows; row += 1) for (let k = 0; k <= row; k += 1) { const x = at.x - way * row * 13, y = at.y + (k - row / 2) * 13; g.beginPath(); g.moveTo(x + way * 6, y); g.lineTo(x - way * 4, y - 4); g.lineTo(x - way * 4, y + 4); g.fill(); } g.globalAlpha = 1;
+        say(`${here.toLocaleString("en-GB")} warships${name ? ` of ${name.replace("The", "the")}` : ""}`, at.x - way * rows * 5, at.y + rows * 7 + 14, { size: small ? 11.5 : 13, bold: 700, colour, alpha: much });
+      });
     }
 
     // --- The white ship that watches, past the last planet, and on the far side of the Sun: there it is seen as soon as the solar system is, also between the news and the card.
@@ -266,7 +288,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
         // (Days have gone by while he looks: each ship goes along its road to where it is now. One he has told something else, and all of them where he went back, are there at once.)
         const had = what && { ...what, sky }, next_ = { world, player, date, sky: going }, by = had && goneBy(had, next_) ? glidesOf(had, next_) : null;
         if (by?.fleets.size || by?.craft.size) glide = by; else if (glide && had && !by) { if (date !== had.date) glide = null; else for (const each of going.fleets) if (JSON.stringify(each.leg) !== JSON.stringify(sky.fleets.find(({ id }) => id === each.id)?.leg)) glide.fleets.delete(each.id); }
-        what = { world, player, date }; sky = going; design = designOf(world); far = weaponsSeen(world, date).roads; stars = hisStars(world, date); roads = roadsOf(world, date); watches = shipWatches(world, date); if (watches) fetchWhite(); works = worksDrawn(world, date); kept = new Map();
+        what = { world, player, date }; sky = going; design = designOf(world); far = weaponsSeen(world, date).roads; stars = hisStars(world, date); roads = roadsOf(world, date); wars = warsOf(world, date); watches = shipWatches(world, date); if (watches) fetchWhite(); works = worksDrawn(world, date); kept = new Map();
       }
       if (!next || next.near) plan = null; else if (!plan || ["from", "to", "engine", "leaves"].some((key) => plan[key] !== next[key])) plan = { ...next }; else plan = { ...next, begun: plan.begun };
       if (pose && one !== pose.id) pose = null; pick = one;

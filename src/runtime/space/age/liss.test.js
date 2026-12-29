@@ -13,6 +13,7 @@ import { COUNT_MOST, lissCount, lissPrompt, lissSaid, PROMPT_MOST } from "./liss
 import { councilOn, TIDEMOTHERS } from "./councilLiss.js";
 import { monthsOn, withKnown, withMark } from "./others.js";
 import { withOrders } from "./orders.js";
+import { powerPrice } from "./powers.js";
 import { ageOf } from "./record.js";
 import { spaceLine } from "./spaceLine.js";
 import { STARS, worldsRound } from "./stars.js";
@@ -34,12 +35,19 @@ test("before they have met there is nothing to do with them", () => {
 });
 
 test("a trade: what he picks comes to his star that is shortest of it, for less of what he gives, and once a year", () => {
-  const now = met(), trade = tradeOf(now, "building", "people", DAY); assert.equal(trade.to, STAR); assert.ok(trade.gets >= DIALS.least); assert.equal(trade.gives, Math.ceil(trade.gets / DIALS.more)); assert.equal(trade.price, 0);
+  // (With what things cost among themselves left out of it: the next test.)
+  const now = { ...met(), builtInRules: { "o-far-dear": "" } }, trade = tradeOf(now, "building", "people", DAY); assert.equal(trade.to, STAR); assert.ok(trade.gets >= DIALS.least); assert.equal(trade.gives, Math.ceil(trade.gets / DIALS.more)); assert.equal(trade.price, 0);
   const done = withLissTrade(now, HIM, { want: "building", give: "people" }, when(DAY)); assert.ok(!done.problem, done.problem);
   assert.equal(storeAt(done.world, STAR, DAY).building, 1e5 + trade.gets); assert.equal(storeAt(done.world, "sun", DAY).people, 1e4 - trade.gives); assert.equal(fortuneOf(done.world, HIM), 1e12);
   assert.equal(mood(done.world, DAY), START + DIALS.trade[0]); assert.ok(withLissTrade(done.world, HIM, { want: "building", give: "people" }, when("2060-12-31")).problem);
   assert.ok(!withLissTrade(done.world, HIM, { want: "ships", give: "people" }, when(monthsOn(DAY, DIALS.every))).problem); assert.equal(mood(done.world, monthsOn(DAY, DIALS.trade[1])), START);
   for (const odd of [{ want: "building", give: "building" }, { want: "energy", give: "people" }, {}]) assert.ok(withLissTrade(now, HIM, odd, when(DAY)).problem);
+});
+
+test("they ask more for what is dear among them that day, and never more than the rules page says", () => {
+  const now = met(), pairs = [["building", "people"], ["people", "building"], ["ships", "people"], ["people", "ships"]].map(([want, give]) => ({ got: tradeOf(now, want, give, DAY), dear: powerPrice(now, "liss", want, DAY) / powerPrice(now, "liss", give, DAY) }));
+  const most = ruleNumber(now, "o-far-dear"); for (const { got, dear } of pairs) assert.equal(got.gives, Math.ceil((got.gets * Math.max(1 / most, Math.min(most, dear))) / DIALS.more));
+  assert.ok(pairs.some(({ dear }) => dear > 1)); assert.ok(pairs.some(({ dear }) => dear < 1));
 });
 
 test("the page begins with the trade that costs him nothing, for what he is shortest of", () => {
