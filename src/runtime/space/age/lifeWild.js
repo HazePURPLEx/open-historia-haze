@@ -63,7 +63,7 @@ export const WILD = Object.freeze([
   beast(29, "rhino", "Rimehorn", 4.6, "Ice grows on its back all its life, and the oldest carry a whole ridge of it. They graze in herds on the frost that settles on bare stone, and scrape it off with the horn.", { legs: 4 }),
   beast(30, "wolf", "Hoarwolf", 2.2, "The fur along its back is frozen into feathers of ice, which ring softly when it runs. A pack goes round a herd for days and waits for one to fall behind.", { legs: 4 }),
   beast(31, "icespider", "Rift spider", 3.2, "It sits beside a crack in the ice for weeks, under its own frost, and waits for something to fall in. The lines on its back light up when it is cold enough to hunt.", { legs: 8 }),
-  beast(48, "glowcrab", "Glow crab", 1.8, "It goes sideways, as crabs do anywhere, and picks at the rock with one claw after the other. The spots on its shell shine by night.", { legs: 4 }),
+  beast(48, "glowcrab", "Glow crab", 1.8, "It goes sideways, as crabs do anywhere, and picks at the rock with one claw after the other. Its green eyes shine by night.", { legs: 4 }),
   beast(49, "hermit", "House hermit", 3, "It pulls a stone shell along as its house, and swaps it when it finds a bigger one. It stops every few steps and feels about.", { legs: 4 }),
   beast(50, "slug", "Pool slug", 2.4, "It creeps from pool to pool while the tide is out, and tastes the way with the horns on its head."),
 ]);

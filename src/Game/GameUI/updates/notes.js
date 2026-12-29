@@ -62,7 +62,7 @@ const NEW_UPDATES = [
       title: "Animals on the shore of the giant lilies",
       items: [
         "Three animals live between the pools of TRAPPIST-1 e, and you can walk up to all of them.",
-        "The glow crab is as wide as a table and goes sideways. The spots on its shell shine by night.",
+        "The glow crab is as wide as a table and goes sideways. Its green eyes shine by night.",
         "The house hermit drags a stone shell along and feels its way with red claws.",
         "The pool slug creeps from pool to pool with a crest of orange spines.",
         "All three stand in the book of life.",
