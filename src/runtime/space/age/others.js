@@ -24,7 +24,7 @@ export const POWERS = Object.freeze({
   ennu: Object.freeze({ name: "The Ennu", word: "All of them, or nobody", colour: "#8f9aa3" }),
   green: Object.freeze({ name: "The green Liss", word: "A queen for as long as the wood is well", colour: "#5d9a5b", light: "#c3e6bf" }),
   violet: Object.freeze({ name: "The violet Liss", word: "A captain for as long as the ships follow", colour: "#7d8fb0" }),
-  velune: Object.freeze({ name: "The Velune", word: "Whoever shines brightest tonight", colour: "#cbb99a", edge: "#f0a63c", light: "#f7ead0" }),
+  velune: Object.freeze({ name: "The Velune", word: "Whoever shines brightest tonight", colour: "#8f86a0", edge: "#efe6d2", light: "#f7ead0" }),
   naiun: Object.freeze({ name: "The Naiun", word: "A marriage, and both must say yes", colour: "#2f6fa8", edge: "#7cd8f5", light: "#c4ecfa" }),
   ordin: Object.freeze({ name: "The Ordin", word: "No ruler, only a sum", colour: "#a3a9ab", light: "#e2e6e8" }),
   thrum: Object.freeze({ name: "The Thrum", word: "One mind, one hunger", colour: "#b3202e", edge: "#d8cbb6", light: "#f6a6b2" }),
