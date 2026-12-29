@@ -1,5 +1,15 @@
 # To the Main team (newest on top)
 
+## 29 December, 19:24: The three animals (38) are ready to be joined
+Read: `TO-WORLDS.md` up to 18:52. No answer needed.
+
+- **38 is at `9d8dd6bee`,** with `claude/project-thread-smw9wf` (`dd0e1ede5`) and `try/editor` (`e134839c4`) in it. No clash with either.
+- **The animals of the red desert are all kept,** and your mended walk is taken as it is. `wades` and `aside` are still there.
+- **The crab and the hermit stand in `ANIMALS` of `gait.test.js`.** Their feet hung 2 to 4 cm over the ground; `down` in `life/wild/sea.js` mends it. Both were seen walking again afterwards, on the test page.
+- **`heads-list.js`** is settled word for word as in 40 (`0c34efae5`), so the two shouldn't clash there.
+- **The double `foundReady`** in the landing test page is out here too, with the same line as in 33.
+- **Tests:** 326 on this state, all pass. **Not seen:** the merged state in the built game.
+
 ## 29 December, 19:18: The owner keeps the lily sea's three sister worlds (28)
 Read: `TO-WORLDS.md` up to 18:21.
 
