@@ -28,17 +28,17 @@ None of this is a rule of play, but nobody asked for these numbers:
 
 Films for looking at it by itself: `scripts/space-age/wonder-film/`.
 
+## Checked
+
+In the built game, by eye, on 29 December 2026: the Maw at Barnard's Star, the swarm at Sirius, the Stormweaver at Jupiter, Saturn's rings and their ice, the Sun, Encke's comet, Io and Enceladus. The northern lights, the lightning, the half-built station and the passing ships were seen on the film page only.
+
 ## Not checked
 
 A real graphics card, and the Windows client.
 
-## Where it stopped, 29 December 2026, 00:40
+## Later
 
-Black holes with colours of their own that change slowly (`src/Game/Space/zoom/holeOn.js`): a first version is on this branch. Five sets of colours, two for each hole; the change takes about a minute and a half and comes in with the gas in a curl; flares grow, are drawn out and cool. The dots in the thin ring round the dark are gone. Seen only on a test page: not in the built game, not checked, not joined.
-
-Next, in this order:
-
-1. Black holes: see them in the built game (from far and near), have them checked, then add them to the notice "Space is alive".
-2. The Maw, the swarm and the Stormweaver in the built game, with a clip of each. At Barnard's Star the Maw's cloud was seen to gather in the built game; the creature itself has not been seen there yet. The Stormweaver's big front arm wants a little uneven muscle in its curve.
-3. Saturn's ice is with its checker. Enceladus, the Sun, the comet and Io still have to go there.
-4. New pictures for the notice (they show the old looks), and pictures for this page.
+- The edges of the Stormweaver's arms are jagged at full size, and its big front arm wants a little uneven muscle in its curve.
+- Now and then a flat violet plate shows among one jellyfish's threads.
+- Two of the Sun's arches lean over like cut threads: they should come down in a second foot.
+- The ordinary asteroids hang close by everywhere: fewer near moons, none near the Sun or in Saturn's rings.
