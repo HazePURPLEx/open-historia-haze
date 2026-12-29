@@ -140,11 +140,11 @@ const quarters = (b) => {
   for (const z of [3.26, 3.4]) b.bar([1.2, 0, z], [1.2, 1.7, z], 0.014, metal, STEEL, { sides: 8 }); for (const y of [0.3, 0.6, 0.9, 1.2, 1.5]) b.bar([1.2, y, 3.26], [1.2, y, 3.4], 0.011, metal, STEEL, { sides: 8 });
 };
 
-const engines = (b) => {
-  // (The core itself is a model of its own: things.js.)
+const engines = (b, slim = false) => {
+  // (The core itself is a model of its own: things.js. `slim`: the jump drive, which is narrower at its foot.)
   const Z = 8.45;
   // What feeds it: pipes out to both sides and aft.
-  for (const s of [1, -1]) { for (const [y, r, hex, from] of [[0.3, 0.1, STEEL, 0.8], [2.0, 0.085, "#7a5a24", 0.4]]) b.bar([s * from, y, Z + 0.1], [s * 1.75, y, Z + 0.1], r, metal, hex, { sides: 16 }).bar([s * 1.75, y, Z + 0.1], [s * 1.95, y, STERN], r, metal, hex, { sides: 16 }); for (const z of [7.5, 8.25, 9.0]) b.box(s * 2.02, z, 0.16, 0.32, 0.1, 1.75, paint, "#5b6063", { r: 0.04 }).box(s * 1.855, z, 0.008, 0.26, 0.9, 1.6, paint, INK).box(s * 1.85, z, 0.01, 0.2, 0.24, 0.6, metal, "#6f7578"); for (const z of [7.5, 8.25, 9.0]) for (let n = 0; n < 5; n += 1) b.box(s * 1.843, z, 0.006, 0.2, 1.0 + n * 0.11, 1.03 + n * 0.11, lamp, n < 3 + (z > 8 ? 1 : 0) ? "#2b6f9e" : "#d86a14"); }
+  for (const s of [1, -1]) { for (const [y, r, hex, from] of [[0.3, 0.1, STEEL, slim ? 0.5 : 0.8], [2.0, 0.085, "#7a5a24", 0.4]]) b.bar([s * from, y, Z + 0.1], [s * 1.75, y, Z + 0.1], r, metal, hex, { sides: 16 }).bar([s * 1.75, y, Z + 0.1], [s * 1.95, y, STERN], r, metal, hex, { sides: 16 }); for (const z of [7.5, 8.25, 9.0]) b.box(s * 2.02, z, 0.16, 0.32, 0.1, 1.75, paint, "#5b6063", { r: 0.04 }).box(s * 1.855, z, 0.008, 0.26, 0.9, 1.6, paint, INK).box(s * 1.85, z, 0.01, 0.2, 0.24, 0.6, metal, "#6f7578"); for (const z of [7.5, 8.25, 9.0]) for (let n = 0; n < 5; n += 1) b.box(s * 1.843, z, 0.006, 0.2, 1.0 + n * 0.11, 1.03 + n * 0.11, lamp, n < 3 + (z > 8 ? 1 : 0) ? "#2b6f9e" : "#d86a14"); }
   // The bench: a vice, a lamp on an arm, tools on the wall, whatever is being mended today.
   b.box(1.86, 6.75, 0.32, 0.85, 0.84, 0.89, wood, OAK).box(1.9, 6.75, 0.26, 0.8, 0.1, 0.84, paint, "#6b4a33", { r: 0.02 }); for (let n = 0; n < 3; n += 1) for (const z of [6.4, 7.1]) b.box(1.635, z, 0.008, 0.3, 0.16 + n * 0.23, 0.36 + n * 0.23, paint, "#7d573c").box(1.62, z, 0.012, 0.08, 0.28 + n * 0.23, 0.295 + n * 0.23, metal, STEEL);
   b.box(2.17, 6.75, 0.012, 0.8, 1.05, 1.75, paint, "#3f4548"); for (let n = 0; n < 9; n += 1) { const z = 6.05 + n * 0.17, l = 0.16 + 0.05 * (n % 4); b.bar([2.14, 1.66, z], [2.14, 1.66 - l, z], 0.011, metal, STEEL, { sides: 8 }).bar([2.14, 1.66 - l, z], [2.14, 1.56 - l, z], 0.018, paint, n % 3 ? RUST : INK, { sides: 10 }); }
@@ -170,6 +170,6 @@ const rims = (b, all) => {
 export const buildAboard = (inside = INSIDES.bastion) => {
   const lights = [], panes = [], shapes = [], by = Object.fromEntries(inside.rooms.map(({ key, from }) => [key, from - INSIDES.bastion.rooms.find((one) => one.key === key).from])), make = (work, z = 0) => { const b = builder(); work(b); const made = b.done(); if (z) made.translate(0, 0, z); shapes.push(made); };
   make((b) => shell(b, panes, inside)); make((b) => ceiling(b, lights, inside, by)); make(bridge); make(bed, inside.bed); const walls = (inside.things || []).filter(({ what }) => what === "wall"); if (walls.length) make((b) => rims(b, walls));
-  if ("mess" in by) { make(chart); make(mess); } if ("quarters" in by) make(quarters); make(engines, by.engines);
+  if ("mess" in by) { make(chart); make(mess); } if ("quarters" in by) make(quarters); make((b) => engines(b, (inside.things || []).some(({ what }) => what === "jump")), by.engines);
   return { shapes, panes, lights, edges: EDGES.filter(([, , , z]) => z < 0 || "quarters" in by), posts: [{ x: 0, z: inside.core, r: 1 }, { x: -1.28, z: -6.75, r: 0.22 }] };
 };
