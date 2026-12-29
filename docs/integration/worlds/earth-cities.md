@@ -30,11 +30,11 @@ It was made smaller (`TO-WORLDS.md` of the Main team). In this order: 1. his own
 - Tried in the built game on 29 December, 18:05: the ship stands on it by day and at dusk. Getting out: on the test page only. Walking about on it in the built game: not tried yet (about a third of a picture a second without a graphics card; open land without a launch site is just as slow there).
 
 ## Next
-- London's centre in the whole game with the live map. On the test page the live map works (29 December, 18:00): streets, bridge, river, landmarks.
-- Then the pull request into `try/editor`, with pictures and the lines "Tells the AI:" and "Blocks or limits:".
+- The pull request into `try/editor` (report: `earth-port-and-launch-site.md`). London was tried in the built game with the live map on 29 December, 18:50.
+- London's look: the owner's yes before any other city.
 - Lights and a skyline from above for every other city, and one function that says whether a spot is built up.
 - A fault: some people far off have a thin line shooting from the head. It is the head's lighter shape (`roughly` in `coarse.js`): the full one is fine.
-- `npm test`: 27 failures were there before this branch, none of them is from it. Not run in full since the merge.
+- `npm test`: 27 failures were there before this branch, none of them is from it. Run in full on 29 December, 19:02: 27 failures, all of them without this branch too.
 - Later: a second round on London's look; an obelisk, a saguaro and a Joshua tree from the owner's files, made much lighter.
 
 ## Traps
