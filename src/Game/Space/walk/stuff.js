@@ -46,7 +46,7 @@ c+=tint*.45*smoothstep(d,0.,abs(p.y-low));}
 else{for(int n=0;n<5;n++){float k=float(n),y=tall*(.22+.14*k)+.05*tall*sin(p.x*(5.+k)+seconds*(.25+.07*k)+k*1.7);c+=mix(tint,other*1.6,k*.25)*smoothstep(.020,.0,abs(p.y-y))+mix(tint,other,k*.25)*.16*step(p.y,y);}}
 return c;}
 `;
-const BODY = (more) => `
+const BODY = (more, chips = 1) => `
 float k=floor(vStuff.x+.5),coat=step(abs(k-16.),.5);if(coat>.5)k=3.;float luck=floor(vStuff.y*4096.+.5)/4096.;vec2 q=vStuff.zw;vec3 N=normalize(vOut);if(!gl_FrontFacing)N=-N;vec3 look=vAt-cameraPosition;float off=length(look);look/=off;
 vec3 an=abs(N);vec2 g=an.y>max(an.x,an.z)?vAt.xz:an.x>an.z?vec2(vAt.z,vAt.y):vec2(vAt.x,vAt.y);vec3 gu=an.y>max(an.x,an.z)?vec3(1.,0.,0.):an.x>an.z?vec3(0.,0.,1.):vec3(1.,0.,0.),gv=an.y>max(an.x,an.z)?vec3(0.,0.,1.):vec3(0.,1.,0.);
 vec4 fine=texture2D(grain,g*.55),mid=texture2D(grain,g*.085+.37),wide=texture2D(grain,g*.013+.11);
@@ -79,7 +79,7 @@ else if(k==9.){float b=fract(q.x/.14),id=floor(q.x/.14);c*=.75+.3*dice(vec2(id,3
 else if(k==10.){vec2 w=vec2(seconds*.012,seconds*.008);lean=(texture2D(grain,g*.16+w).ba+texture2D(grain,g*.37-w*1.3).ba-1.)*mix(.02,.16,smoothstep(160.,12.,off));c=vec3(.012,.045,.045);rough_=.03;glass_=.5;}
 else if(k==12.){c*=.70+.45*mid.r+.30*(fine.g-.5);rough_=1.;bump_=1.;}
 else if(k==13.){vec2 f=fract(q/vec2(.9,1.5)),e=min(f,1.-f);c=mix(vec3(.012,.022,.06),vec3(.35,.37,.4),max(line(min(e.x,e.y),.03),0.));vec2 h=abs(fract(q/.15)-.5);c+=.02*step(.47,max(h.x,h.y))*close;rough_=.12;}
-else if(k==14.){c*=.94+.12*mid.r;rough_=.5;if(worn>.5){worked(g*1.3,2.,2.5);c*=mix(1.,dot(skin,vec3(.333)),.8);c=mix(c,c*.35+.05,smoothstep(.60,.70,texture2D(grain,g*.8).r)*smoothstep(.45,.6,mid.g)*close);rough_=.35+.4*dull;}}
+else if(k==14.){c*=.94+.12*mid.r;rough_=.5;if(worn>.5){worked(g*1.3,2.,2.5);c*=mix(1.,dot(skin,vec3(.333)),.8);c=mix(c,c*.35+.05,smoothstep(.60,.70,texture2D(grain,g*.8).r)*smoothstep(.45,.6,mid.g)*close*${chips.toFixed(2)});rough_=.35+.4*dull;}}
 else if(k==15.){float r=abs(fract(g.x/1.4)-.5)*2.;c=mix(vec3(.10,.065,.04),c*(.6+.7*fine.g),smoothstep(.75,.35,r+.4*(fine.r-.5)));rough_=1.;bump_=.8;}
 else if(k==17.){float tall=fract(luck)*16.;vec3 p3=advert(q,tall,floor(luck),vTint);vec2 dot_=abs(fract(q*vec2(96.,96.))-.5);float grid=smoothstep(.5,.3,max(dot_.x,dot_.y));p3*=mix(1.,.55+.6*grid,smoothstep(26.,6.,off));vec2 e=min(q,vec2(1.,tall)-q);p3*=smoothstep(0.,.02,min(e.x,e.y));glow=p3*(.75+lamps*1.9);c=vec3(.02);rough_=.2;}
 else if(k==18.){c=vTint*.75+.02;rough_=.05+.12*smoothstep(.5,.75,mid.r);metal_=.85;c+=vec3(.05,.045,.04)*smoothstep(.55,.8,wide.r*.5+fine.r*.5);}
@@ -96,14 +96,14 @@ export const OPEN = `varying vec3 vFrom;varying float vWays;void opened(){float 
 // Land and water that end softly, so that what lies behind shows there: `rim` is where they begin to go and where they are gone, in metres from the middle.
 export const RIM = "uniform vec2 rim;float within(vec3 at){return 1.-smoothstep(rim.x,rim.y,length(at.xz));}";
 export const OVER = { blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, premultipliedAlpha: true };
-/** `extra`: another world's own kinds: { key, head (GLSL before main), kinds (GLSL that goes on after the last kind), seen (what stands in for seenFar) }. */
+/** `extra`: another world's own kinds: { key, head (GLSL before main), kinds (GLSL that goes on after the last kind), seen (what stands in for seenFar), chips (how much of its paint has come off: 1 as out in the street) }. */
 export const createStuff = (all, { both = false, open = false, extra = null, rim = null } = {}) => {
   surfacesReady(); const m = new MeshStandardMaterial({ side: both ? DoubleSide : FrontSide, ...(rim ? OVER : {}) });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, surfaces);
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 tint;attribute vec4 stuff;varying vec3 vAt;varying vec3 vOut;varying vec4 vStuff;varying vec3 vTint;")
       .replace("#include <project_vertex>", "#include <project_vertex>\n{vec4 q=vec4(transformed,1.);vec3 n=objectNormal;\n#ifdef USE_INSTANCING\nq=instanceMatrix*q;n=mat3(instanceMatrix)*n;\n#endif\nvAt=(modelMatrix*q).xyz;vOut=normalize(mat3(modelMatrix)*n);vStuff=stuff;vTint=tint;\n#ifdef USE_INSTANCING_COLOR\nvTint*=instanceColor;\n#endif\n}");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${HEAD}${extra?.head || ""}`).replace("#include <color_fragment>", BODY(extra?.kinds || ""))
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\n${HEAD}${extra?.head || ""}`).replace("#include <color_fragment>", BODY(extra?.kinds || "", extra?.chips))
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=rough_;").replace("#include <metalnessmap_fragment>", "float metalnessFactor=metal_;")
       .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);")
       .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance+=glow;")

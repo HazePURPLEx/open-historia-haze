@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-meet-the-liss",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-29",
     banners: [{
       title: "Meet the Liss and the Hurn",
       items: [
@@ -74,7 +74,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-wild-worlds",
     kind: "minor",
-    date: "2027-01-02",
+    date: "2026-12-29",
     banners: [{
       title: "A swamp to walk in",
       items: [
@@ -92,7 +92,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-lived-in-cities",
     kind: "minor",
-    date: "2027-01-02",
+    date: "2026-12-29",
     banners: [{
       title: "Your cities look lived in",
       items: [
@@ -110,7 +110,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-clear-view",
     kind: "major",
-    date: "2027-01-02",
+    date: "2026-12-29",
     banners: [{
       theme: "clearView",
       title: "A clear view",
@@ -128,7 +128,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-space-stations",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-29",
     banners: [{
       theme: "spaceAge",
       scene: "stations",
@@ -148,7 +148,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-new-weapons-and-windows",
     kind: "minor",
-    date: "2027-01-02",
+    date: "2026-12-29",
     banners: [{
       title: "New weapons, and windows that show where you are",
       items: [
@@ -156,7 +156,7 @@ const NEW_UPDATES = [
         "It also sells a rocket launcher. It fires one rocket at a time, hits everyone near where it bursts, and one is enough for a pane of a dome.",
         "It sells a sword too, long or short and broad. One sweep hits everyone in front of you, and hardly anybody hears it.",
         "The windows of your ship show the ground, the city and the sky where it has landed, and the world below you in space.",
-        "The ground where you land is real sand, gravel and broken stone, and forests can be seen from high up.",
+        "The ground where you land is real sand, gravel and broken stone. The Moon's craters have soft, worn rims, and forests can be seen from high up.",
         "When you buy another ship, one press on the Crew page moves each of your crew over to it.",
         "On a slow computer the screen no longer goes black for a moment while you fly or walk.",
       ],

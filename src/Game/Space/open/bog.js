@@ -10,6 +10,10 @@ const APART = 14;
 export const lies = (at, x, z, h) => 1 - smooth(0.14, 0.3, Math.hypot(at(x + APART, z) - h, at(x, z + APART) - h) / APART);
 /** Where there is only so much of it (`flat`, under 1), the water sinks into the ground instead of ending in the air. */
 export const sinks = (flat, step) => Math.max(0, 0.95 - flat) * step * 1.5;
+/** Seen from far off its pools are smaller than the ground's points lie apart, so there the drowned land goes over into the land it is cut out of: how much, by how far the points lie apart, in metres. */
+export const evens = (fine) => smooth(40, 110, fine);
+/** What it looks like from up there: how high it lies over its water in patches of some kilometres, wet ones under 0. [how far apart, how much] */
+export const PATCHES = Object.freeze([[7300, 1.5], [2900, 1.1], [1150, 0.8], [470, 0.4]]);
 /** `h`: how high the land would lie; `hump`: the sum of HUMPS there, about 0; `bog`: worldThemes.js. Gives { high, water }, the same object each time. */
 export const bogged = (h, hump, { step, dry, deep }) => {
   const level = Math.round(h / step) * step, t = (h - level) / step, up = dry + hump, floor = up > 0 ? TOP * (1 - Math.exp(-up * 0.8 / TOP)) : -deep * (1 - Math.exp(up * 1.6 / deep)); let high = floor;

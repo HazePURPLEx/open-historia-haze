@@ -37,11 +37,13 @@ import { between, createWay, FOOT, goesDown, highOf, liftOff, moveTo, placesOn, 
 const ballAt = ({ lng, lat }) => { const a = (lng * Math.PI) / 180, b = (lat * Math.PI) / 180; return [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]; };
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), ease = (rate, dt) => 1 - Math.exp(-rate * dt), LENS = 52, ON_FOOT = 65, GLIDE = 2.4, STREWN = 900, LOST = 4;
 // How high haze and dust hang over the ground, in metres.
-const HAZE = 1400;
+const HAZE = 1400; // (A mist as thick as a drowned world's lies four times as low, seen from above: or nothing of the ground would show.)
 // How much of the haze that hangs over a city is left where he can see for fifty kilometres.
 const CLEARER = 0.4;
 // By night: how much wider his eyes are open, and how much less comes from the sky.
 const NIGHT = 0.6, DARK = 0.7;
+// How bright a low Sun is where there is no air, and the light of the stars there.
+const BARE_SUN = 4, STARS = new THREE.Color().setRGB(0.24, 0.28, 0.36);
 // What a low Sun does to the colours of the land.
 const LOW_SUN = V(1.12, 0.71, 0.48);
 
@@ -55,7 +57,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   const [ball] = place.balls, { airless, seaTint } = place.world, { maps, look: grows } = groundOf(place.world, renderer), around = ball.r * ball.km * 1000, pads = padsOf(city), { bars } = city, air = bars.air, plain = createHeights({ maps, look: grows, radius: around, airless }), levelAt = (up) => Math.max(plain.level(up.x, up.y, up.z), grows.sea);
   // (His city stands on the land the world has there, and never lower than where its own sea meets the world's.)
   const placeFor = placesOn({ home: { lng: mark.lng, lat: mark.lat, high: pavedAt(levelAt(V(...ballAt(mark))), grows.sea, heightHere(seaOf(bars))) }, ball, levelAt }), base = placeFor(V(...ballAt(mark)), 0);
-  const sun = V(), rim = { value: new THREE.Vector2(2500, 3700) }, ships = new THREE.Scene(), glow = createGlow(), guns = createGuns({ row: craft.row, hear }), gazing = createGazing(), ray = new THREE.Raycaster(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 9000), own = new THREE.PerspectiveCamera(LENS, 1, 0.12, 900);
+  const misty = Boolean(themeOf(place.place)?.sky.haze), sun = V(), rim = { value: new THREE.Vector2(2500, 3700) }, ships = new THREE.Scene(), glow = createGlow(), guns = createGuns({ row: craft.row, hear }), gazing = createGazing(), ray = new THREE.Raycaster(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 9000), own = new THREE.PerspectiveCamera(LENS, 1, 0.12, 900);
   const skyFrom = siteOn({ lng: under.lng, lat: under.lat, ...ball }), more = others.map((one) => ({ ...one, site: placeFor(V(...ballAt(one)), 0) }));
   const him = { x: 0, z: 0 }; let site = base, dusk = 0, day = 1, gone = 0, shoots = false;
   const holds = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), lay = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { from: { value: holds.texture }, much: { value: 1 } }, vertexShader: "varying vec2 q; void main() { q = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "varying vec2 q; uniform sampler2D from; uniform float much; void main() { gl_FragColor = texture2D(from, q) * much; }" }), sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lay), flat = new THREE.Scene(); sheet.frustumCulled = false; flat.add(sheet); ships.add(glow.group);
@@ -80,7 +82,9 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   };
   const lowSun = () => { sun.copy(fly.lit.sun).normalize().applyQuaternion(site.turn.clone().invert()); dusk = 1 - smooth(4, 16, (Math.asin(sun.y) * 180) / Math.PI); };
   // (By night the rooms are dark but for their lamps.)
-  const lights = () => { day = walk.sunAt(sun, dusk); standing?.night(1 - day); walk.scene.environmentIntensity *= 1 - (1 - day) * DARK; walk.all.lamps.value = dusk * (0.75 + 0.25 * day); walk.all.indoors.value = 0.55 - 0.39 * dusk - 0.148 * (1 - day); afoot?.town.night.dark(Math.min(1, 0.7 * smooth(0.3, 1, dusk) + 0.3 * (1 - day))); };
+  // Where there is no air no sky lights the ground: a Sun just over the edge does that in full, and by night there is starlight enough to see the land by.
+  const bare = () => { const high = (Math.asin(sun.y) * 180) / Math.PI, none = 1 - Math.min(1, air * 4), up = smooth(0, 3, high), low = none * (1 - smooth(0, 12, high)); if (low <= 0) return; walk.light.intensity = Math.max(walk.light.intensity, none * up * BARE_SUN); walk.dim.color.lerp(STARS, low); walk.dim.intensity = 0.5 + low * (1.5 - 0.7 * up); };
+  const lights = () => { day = walk.sunAt(sun, dusk); standing?.night(1 - day); walk.scene.environmentIntensity *= 1 - (1 - day) * DARK; bare(); walk.all.lamps.value = dusk * (0.75 + 0.25 * day); walk.all.indoors.value = 0.55 - 0.39 * dusk - 0.148 * (1 - day); afoot?.town.night.dark(Math.min(1, 0.7 * smooth(0.3, 1, dusk) + 0.3 * (1 - day))); };
   /** Everything is counted from `next` now: the Sun, the city, the ground and what lies on it take their places round it. */
   const counted = (next) => {
     site = next; lowSun(); if (heights) lie = lieOn({ site, heights, town, roofs, pads }); if (!walk) return;
@@ -105,7 +109,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     if (ready) { const still = open.round(eye, Math.max(0, over), dt > 0 ? 4 : 400); if (still < 60 || up < 0.25 * site.top) laid = Math.min(1, laid + dt / 0.6); } // (Low down a coarse ground is still better than the picture from space, whose hills are only painted.)
     const much = ready ? laid * (1 - smooth(0.2 * site.top, 0.48 * site.top, up)) : 0;
     camera.position.copy(eye); camera.quaternion.copy(turn); camera.fov = fov; camera.aspect = width / height; camera.near = Math.max(mode === "foot" ? 0.1 : 0.12, Math.min(400, over * 0.03)); camera.far = Math.max(60000, up * 9 + 60000); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
-    if (own_) { own_.thins.value.y = smooth(2500, 26000, up); own_.thins.value.z = smooth(25, 450, over); if (!calm && !(mode === "foot" && afoot)) own_.seconds.value += dt; }
+    if (own_) { own_.thins.value.y = smooth(2500, 26000, up); own_.thins.value.z = smooth(25, 450, over); own_.thins.value.x = (1 + (misty ? 3 * smooth(150, 2500, over) : 0)) / HAZE; if (!calm && !(mode === "foot" && afoot)) own_.seconds.value += dt; }
     // (Close to the ground of a world with air nothing of the picture behind is seen.)
     if (much < 1 || own_.thins.value.z > 0 || own_.airy.value.y < 0.99) fly.beyond({ at: site.there(eye), turn: site.turnThere(turn), fov, left, dt, open: 1 + air * (1.2 + 1.1 * dusk) * smooth(0.9 * site.top, 0.12 * site.top, up), cast: cast.set(1, 1, 1).lerp(LOW_SUN, air * dusk * smooth(0.9 * site.top, 0.12 * site.top, up)) }); else renderer.clear();
     if (much > 0) {
@@ -208,7 +212,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
       if (ready) follow();
       if (mode === "ship") {
         gazing.step(held.eyes, dt); const was = state.stage; if (ready) { const aims = state.stage === "air"; ray.setFromCamera(pointer, camera); shoots = guns.step(dt, { state, fire: Boolean(held.fire) && aims, aim: { from: ray.ray.origin.clone(), way: ray.ray.direction.clone() }, muzzles: fly.ship.muzzles, lie, upAt: (at) => upAt(site, at), eye: camera }) || shoots && gone > 0; }
-        step(state, { ...held, x: soft(pointer.x * Math.min(1, width / height / 1.4)), y: soft(pointer.y) }, lie || none, dt, ready ? 0 : 0.5 * site.top); if (standing) state.stand = standing.stand * FOOT;
+        step(state, { ...held, x: soft(pointer.x * Math.min(1, width / height / 1.4)), y: soft(pointer.y) }, lie || none, dt, ready ? undefined : 0.5 * site.top); if (standing) state.stand = standing.stand * FOOT;
         // (He has flown it into the ground: a new one waits for him up there, over the same place.)
         if (state.stage === "crashed") { if (was !== "crashed") { gone = LOST; guns.lost(state.at, upAt(site, state.at)); } gone -= dt; if (gone <= 0) { const up = upAt(site, state.at).applyQuaternion(site.turn), east = V(up.z, 0, -up.x).normalize(), turn = new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().lookAt(V(), east, up)); guns.clear(); mode = "none"; fly.rise({ at: up.clone().multiplyScalar(ball.r + ball.low + 60), turn, way: V(), eyes: turn, burn: 0.3 }); return { mode, out: true, lost: true }; } }
         if (state.stage === "out") { this.leave(); return { mode, out: true }; }
