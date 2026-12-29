@@ -5,13 +5,13 @@ import { marks } from "./marks.js";
 import { AVENUE, BLOCK, HALL, PITCH, SPIRE } from "./plan.js";
 
 /** Of all but the ground, `stuff` holds u along the face from its middle and v up, in metres. `plate`; `slits`: plates with columns of slits, one to a storey; `ribs`; `edge`: cut corners, worn bright; `roof`; `light`; `gate`: a lit hall behind an open gate; `core` (u round it, v up it: which field); `lit`: ribs in the light of a line close by (u: how far that is); `ground`: streets and avenue in one. */
-export const KEPT_KIND = Object.freeze({ plate: 220, slits: 221, light: 222, ground: 223, ribs: 224, gate: 225, core: 226, roof: 227, edge: 228, lit: 229 });
+export const KEPT_KIND = Object.freeze({ plate: 220, slits: 221, light: 222, ground: 223, ribs: 224, gate: 260, core: 261, roof: 262, edge: 263, lit: 264 });
 export const HUES = Object.freeze({ plate: "#4a525c", stone: "#3b4047", light: "#dcecff", behind: "#ff5a3c" });
 
 const f1 = (v) => v.toFixed(1);
-/** GLSL: the colour of the air toward `w`, and how far things lie in it: thicker between the towers, where it is lit from the streets. */
+/** GLSL: the colour of the air toward `w`, and how far things lie in it: thicker between the towers, where it is lit from the streets. Very far off there is nothing left but the sky just over the edge of the world (heaven.js). */
 export const AIR = `vec3 airTo(vec3 w){float h=max(w.y,0.),n=.5-.5*w.z/max(length(w.xz),.001);vec3 c=mix(vec3(.115,.150,.185),vec3(.014,.021,.030),1.-exp(-h*4.6));c+=vec3(.30,.40,.48)*pow(n,5.)*exp(-h*6.5)*.80+vec3(.36,.42,.45)*pow(n,60.)*exp(-h*7.)*.55;return c;}
-vec3 seenKept(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l;float y0=max(0.,eye.y),y1=max(0.,at.y),dy=y1-y0,low_=abs(dy)<1.?exp(-y0/58.):58.*(exp(-y0/58.)-exp(-y1/58.))/dy;float far_=1.-exp(-l*l/(l+500.)*airy.z),mist=1.-exp(-l*l/(l+160.)*low_*.00150);d.y=max(d.y,0.)*.6+.02;c=mix(c,airTo(normalize(d)),far_);return mix(c,mix(vec3(.150,.215,.270),airTo(normalize(d))*.9,.35),mist*.85);}`;
+vec3 seenKept(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l;float y0=max(0.,eye.y),y1=max(0.,at.y),dy=y1-y0,low_=abs(dy)<1.?exp(-y0/58.):58.*(exp(-y0/58.)-exp(-y1/58.))/dy;float far_=1.-exp(-l*l/(l+500.)*airy.z),mist=1.-exp(-l*l/(l+160.)*low_*.00150);d.y=max(d.y,0.)*.6+.02;c=mix(c,airTo(normalize(d)),far_);c=mix(c,mix(vec3(.150,.215,.270),airTo(normalize(d))*.9,.35),mist*.85);return mix(c,airTo(normalize(vec3(v.x,0.,v.z)))*1.25,smoothstep(3600.,7600.,l));}`;
 const INSIDE = `
 #define TOWER_Z ${f1(SPIRE.z)}
 #define TOWER_IN ${f1(HALL.wall)}
@@ -30,7 +30,7 @@ float skinOf(vec2 p){vec3 v=texture2D(deckSkin,p).rgb;return dot(v*v,vec3(.30,.5
 vec3 thrown(vec3 p,vec3 n){return vec3(.46,.62,.78)*(.85*exp(-max(0.,p.y)/16.)+.22*exp(-max(0.,p.y)/70.))*(.55-.45*n.y);}
 `;
 const KINDS = `
-if(k>219.&&k<229.5){float px=max(fwidth(q.x),fwidth(q.y));vec4 t1=texture2D(grain,g*.031+luck),t2=texture2D(grain,g*.23+.3);
+if((k>219.&&k<224.5)||(k>259.&&k<264.5)){float px=max(fwidth(q.x),fwidth(q.y));vec4 t1=texture2D(grain,g*.031+luck),t2=texture2D(grain,g*.23+.3);
 if(k==223.){
  float gx=max(fwidth(vAt.x),fwidth(vAt.z)),ax=abs(vAt.x),P=${f1(PITCH)},mz=mod(vAt.z+P*.5,P)-P*.5,sx=mod(ax-${f1(AVENUE - (PITCH - BLOCK) / 2)}+P*.5,P)-P*.5;bool avenue_=ax<${f1(AVENUE)};
  vec2 S=vec2(4.5,4.5),p=vAt.xz/S,id=floor(p),f=fract(p);float e=min(min(f.x,1.-f.x),min(f.y,1.-f.y))*S.x,gone=smoothstep(.05,1.,gx),one=dice(id),l1=mix(skinOf(vAt.xz/4.1+one),1.,gone),worn_=texture2D(grain,vAt.xz*.017).r,fleck=texture2D(grain,vAt.xz*1.3).r;
@@ -42,7 +42,7 @@ if(k==223.){
  vec3 sharp=textureLod(mirrorIn,uv+rip*.3,.6).rgb,soft_=vec3(0.);for(int n=0;n<9;n++){float a=(float(n)-4.)/4.;soft_+=textureLod(mirrorIn,uv+vec2(0.,a*.050)+rip,2.6).rgb*(1.-.7*abs(a));}soft_/=5.5;float fr=.04+.96*pow(1.-clamp(-look.y,0.,1.),4.);
  rough_=.9;metal_=0.;c*=1.-.45*wet;glow=vec3(.80,.92,1.)*3.4*lit+mix(soft_*.80,sharp,pud*.85)*fr*wet*(.75+.35*l1*.5);bump_=0.;}
 else if(k==222.){glow=vTint*(luck>.8?7.5:4.6);c=vTint*.3;rough_=.3;}
-else if(k==225.){
+else if(k==260.){
  // Behind a gate a long black hall: lines of light down its walls, one along its ceiling, a wet floor that shows them again.
  vec3 T=normalize(cross(N,vec3(0.,1.,0.))),d=vec3(dot(look,T),look.y,max(.04,-dot(look,N)));bool big=luck>.8;vec3 B=big?vec3(18.4,34.,150.):vec3(6.4,13.,46.);float sx_=(d.x>0.?B.x-q.x:-B.x-q.x)/(abs(d.x)<1e-4?1e-4:d.x),sy=(d.y>0.?B.y-q.y:-q.y)/(abs(d.y)<1e-4?1e-4:d.y),sz=B.z/d.z,t=min(max(sx_,0.),min(max(sy,0.),sz));vec3 h=vec3(q,0.)+d*t;float bay=big?9.:4.6,fog=exp(-h.z/(B.z*.42)),lx=max(px*(1.+t*.02),.02),lz=max(lx/max(abs(d.x),.05)*d.z,lx);
  vec3 wall=vec3(.020,.026,.034)*(.6+.8*dice(floor(vec2(h.z/bay,h.y/bay*.6))));float up_=smoothstep(0.,1.2,h.y)*smoothstep(B.y,B.y-1.5,h.y);
@@ -51,20 +51,20 @@ else if(k==225.){
  else if(d.y>0.)glow=wall*.7+vec3(.80,.92,1.)*3.*lineOf(abs(h.x)-B.x*.5,B.x*.018,lx)*fog;
  else{float m=(fract(h.z/bay)-.5)*bay;glow=vec3(.012,.016,.021)+vec3(.16,.22,.28)*exp(-abs(m)*.9)*smoothstep(B.x*.2,B.x,abs(h.x))*fog+vec3(.30,.40,.50)*exp(-abs(abs(h.x)-B.x*.5)*1.2)*.35*fog;}
  glow=mix(vec3(.20,.29,.37),glow,.25+.75*fog);c=vec3(.01);rough_=.5;bump_=0.;}
-else if(k==226.){
+else if(k==261.){
  // The core: fields of black glass; round it run lines of light in broken rows, each as long as what it is thinking of.
  vec2 F=vec2(q.x*2.,q.y*2.),id=floor(F),f=fract(F);float row=id.y,run=floor((q.x+37.*dice(vec2(row,3.)))/ (6.+18.*dice(vec2(row,5.)))),on_=step(.52,dice(vec2(run,row)))*step(.30,dice(vec2(row,9.))),lx=fwidth(F.y);float wide_=.075;float lit=lineOf(f.y-.5,wide_,lx)*on_*mix(step(.24,f.x),.76,smoothstep(.3,1.,fwidth(F.x)));float waist=lineOf(q.y-32.,.10,fwidth(q.y));vec2 S=abs(fract(q*.5)-.5);c=vec3(.016,.019,.023)*(.7+.6*dice(floor(q*.5)));c*=1.-.6*smoothstep(.47,.495,max(S.x,S.y));rough_=.34+.2*t2.r;metal_=.7;glow=vec3(.80,.92,1.)*(2.6*lit+4.5*waist);}
 else{
  float off_=an.y>.7?1.:0.,l1=mix(skinOf(g/7.3+luck*3.),1.,smoothstep(.1,1.2,px)),l2=mix(skinOf(g.yx/31.+luck),1.,.3),run=smoothstep(.50,.80,texture2D(grain,vec2(g.x*.17,g.y*.008+luck)).r)*(1.-off_);
  c=vTint*mix(.80,1.15,luck)*(.42+.58*l1)*(.55+.45*l2);metal_=.62;rough_=clamp(.36+.22*(l1-1.)+.16*t2.r,.20,.8);bump_=.03;
- if(k==220.||k==221.||k==227.){vec2 S=k==221.?vec2(6.,8.):vec2(7.5,12.),p=(k==227.?g:q)/S+vec2(.5,0.);vec2 id=floor(p),f=fract(p);float e=min(min(f.x,1.-f.x)*S.x,min(f.y,1.-f.y)*S.y),gone=smoothstep(.10,1.4,px),one=dice(id+luck*9.);c*=mix(.72+.52*one,1.,gone);{vec2 S2=S/vec2(3.,k==221.?2.:4.),p2=(k==227.?g:q)/S2+vec2(k==221.?1.5:1.5,0.),i2=floor(p2),f2=fract(p2);float one2=dice(i2+luck*5.),e2=min(min(f2.x,1.-f2.x)*S2.x,min(f2.y,1.-f2.y)*S2.y),in2_=step(.42,dice(id+luck*3.+4.));c*=mix(1.,mix(.80+.40*one2,1.,smoothstep(.2,1.6,px))*(1.-.55*smoothstep(.035+px,.01,e2)*min(1.,.07/max(px,.001)+.05)),in2_);
+ if(k==220.||k==221.||k==262.){vec2 S=k==221.?vec2(6.,8.):vec2(7.5,12.),p=(k==262.?g:q)/S+vec2(.5,0.);vec2 id=floor(p),f=fract(p);float e=min(min(f.x,1.-f.x)*S.x,min(f.y,1.-f.y)*S.y),gone=smoothstep(.10,1.4,px),one=dice(id+luck*9.);c*=mix(.72+.52*one,1.,gone);{vec2 S2=S/vec2(3.,k==221.?2.:4.),p2=(k==262.?g:q)/S2+vec2(k==221.?1.5:1.5,0.),i2=floor(p2),f2=fract(p2);float one2=dice(i2+luck*5.),e2=min(min(f2.x,1.-f2.x)*S2.x,min(f2.y,1.-f2.y)*S2.y),in2_=step(.42,dice(id+luck*3.+4.));c*=mix(1.,mix(.80+.40*one2,1.,smoothstep(.2,1.6,px))*(1.-.55*smoothstep(.035+px,.01,e2)*min(1.,.07/max(px,.001)+.05)),in2_);
   // (Vents, set into some of the plates.)
   float vent=step(.90,one2)*in2_*step(.35,e2)*step(off_,.5);c*=1.-vent*(.35+.45*step(.5,fract(q.y*2.4))*(1.-smoothstep(.1,.4,px)));if(k==220.){float dot_=step(.965,dice(i2+luck*11.))*smoothstep(.10+px,.06,length((f2-.5)*S2))*min(1.,.03/max(px*px,.001));glow+=vec3(.70,.86,1.)*4.*dot_;}}
   float seam=smoothstep(.05+px,.015,e)*min(1.,.10/max(px,.001)+.12);c*=1.-.72*seam;c+=vec3(.020,.024,.028)*smoothstep(.05,.0,abs(e-.12))*(1.-gone)*l1;lean+=(vec2(one,dice(id+5.))-.5)*.022;rough_=clamp(rough_+.12*(one-.5),.18,.9);}
  if(k==224.){float W=1.5,m=(fract(q.x/W)-.5)*W,gone=smoothstep(.10,.75,px),rib=smoothstep(.42,.36,abs(m));c*=mix(mix(.22,1.1,rib),.72,gone);lean.x+=mix(0.,sign(m)*smoothstep(.30,.40,abs(m))*smoothstep(.48,.42,abs(m))*1.2,1.-gone);float H=24.,band=abs(fract(q.y/H+luck)-.5)*H;c*=1.-.55*smoothstep(.35+px,.12,band)*min(1.,.8/max(px,.1));}
- if(k==228.){c=mix(c*1.35,vec3(.17,.185,.20)*(.4+.6*l1),.40+.25*smoothstep(.9,1.4,l1));rough_=.30+.2*t2.r;metal_=.75;}
- if(k==227.){rough_=.75;metal_=.2;}
- if(k==229.){float H=9.,band=abs(fract(q.y/H)-.5)*H,far_=length(vec2(q.x,1.6));if(luck<.45){c*=1.-.6*smoothstep(.3+px,.1,band)*min(1.,.4/max(px,.1));glow+=c*vec3(.72,.90,1.)*34./(1.+far_*far_*.16);}else{float v=max(0.,luck>.55?3.9-q.y:q.y);glow+=c*vec3(.72,.90,1.)*(.10+4.2/(1.+v*v*1.5));}}
+ if(k==263.){c=mix(c*1.35,vec3(.17,.185,.20)*(.4+.6*l1),.40+.25*smoothstep(.9,1.4,l1));rough_=.30+.2*t2.r;metal_=.75;}
+ if(k==262.){rough_=.75;metal_=.2;}
+ if(k==264.){float H=9.,band=abs(fract(q.y/H)-.5)*H,far_=length(vec2(q.x,1.6));if(luck<.45){c*=1.-.6*smoothstep(.3+px,.1,band)*min(1.,.4/max(px,.1));glow+=c*vec3(.72,.90,1.)*34./(1.+far_*far_*.16);}else{float v=max(0.,luck>.55?3.9-q.y:q.y);glow+=c*vec3(.72,.90,1.)*(.10+4.2/(1.+v*v*1.5));}}
  c=mix(c,c*vec3(.62,.60,.58),run*.45);c=mix(c,vec3(.060,.042,.032)*l1,.35*smoothstep(1.15,1.7,l1*l2)*(1.-off_));
  if(k==221.&&off_<.5){
   // One slit to a storey, in columns; every tenth storey a line right round. From afar a column is one thin line.

@@ -9,7 +9,7 @@ Black slabs, straight edges, thin cold light, like their station. The world of `
 - `spire.js`: the great tower, 1,400 m. The shape is the owner's own model, measured row by row and drawn anew from the numbers (460,000 triangles became about 4,500), so that its edges are straight at that size.
 - `terrace.js`: steps, terraces with niches, the bastion an obelisk rises from, the hall inside the great tower.
 - `obelisk.js`: the owner's obelisk in two finenesses (`scripts/space-age/kept/obelisk.mjs`). `march.js`: the machines that march and those that wait (`scripts/space-age/kept/march.mjs` makes the plain bodies). `solid.js`: what stands in the way, worked out block by block as one comes near.
-- `look.js` (kinds 220 to 229): plates, ribs, slits, wet ground, gates, the light inside the tower; `inHaze` puts a model's own material into this city's haze. `heaven.js`: clouds.
+- `look.js` (kinds 220 to 224 and 260 to 264; 225 to 229 are the station's): plates, ribs, slits, wet ground, gates, the light inside the tower; `inHaze` puts a model's own material into this city's haze. `heaven.js`: clouds.
 - What the ground shows is a true picture: the city is drawn first from under the ground, at half the size (`mirror`).
 
 ## Done
