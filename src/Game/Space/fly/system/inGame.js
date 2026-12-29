@@ -40,7 +40,7 @@ export const createRoaming = ({ helm = OWN_HELM, wonders = null, today, looks, t
   // (Every number of it is on the Rules & AI page: SPACE_WAY.)
   const say = (id) => ruleNumber(today().world, id);
   const now = () => diffGameDays(begun, timeNow().date) + partOfDay(), drive = () => place?.system.drive, without = (to) => goneWorlds(today().world).filter((one) => roundTheSun(one) && one !== to).sort();
-  const ballAt = (key) => place.system.ballsOf(key)[0], daysTo = (key, at, least = 2) => Math.max(least, Math.ceil(drive().daysTo(ballAt(key), at) + partOfDay() - 0.05));
+  const ballAt = (key) => place.system.ballsOf(key)[0], daysTo = (key, at, least = 2) => Math.max(least, Math[pace ? "round" : "ceil"](drive().daysTo(ballAt(key), at) + partOfDay() - (pace ? 0 : 0.05)));
   // How much of the way is behind him, by how far it still is.
   const behind = (to, at) => { const [a, b] = [from, to].map(ballAt); return a && b && a !== b ? Math.max(0, 1 - b.at.distanceTo(at) / Math.max(1, a.at.distanceTo(b.at))) : 0; };
   const slow = () => { way?.leave(); way = null; }, lag = ({ date }) => Math.max(0, diffGameDays(date, timeNow().date));

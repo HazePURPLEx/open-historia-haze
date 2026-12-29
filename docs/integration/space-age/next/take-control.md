@@ -17,11 +17,12 @@ Press your own ship or a fleet while it flies between two planets, then **Take c
 - To sit down and get up again without flying writes nothing: the ship is there on the day it was to be.
 - A fleet keeps its order until it comes to another world than the one it was sent to. From then on its order is to be there.
 - A fleet stays together, and all of it is where the steered ship is.
-- The day of arrival is worked out anew from where the ship was left, from rest. So a ship that was flown by hand can come a few days later or sooner than it would have.
+- A ship taken over on its way keeps the speed it had (`keepsPace` in `system/drive.js`), never slower than from a standstill: flown straight on it is there on the planned day. After a detour the day is worked out anew from where it was left.
 - The player's character stays where they are while they steer a fleet.
 - How each kind handles is our own pick (`MOVES` in `convoy.js`): a scout is quick, a flagship slow and heavy. Only cruisers and flagships shoot.
 
 - In the hyperdrive the world one points at, within 8 degrees, draws the ship's nose onto it. It holds for every ship, the own one too. The distance halves every 0.6 seconds there, so a small miss grew faster than a slow ship could turn, and one flew past. One can always steer away. The number is on the Rules & AI page, "Flying between the planets" (`w-pull`).
+- In the cockpit the name of the world the ship is bound for is written before nearer ones, so it is always there to be steered at.
 
 ## Not there
 - Ways to another star: those fleets have no button, and the own ship keeps "Fly on". The open space one flies in ends at the edge of the solar system so far.
