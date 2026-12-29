@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 14:24: Alien cities: the looks of all three are agreed, now they are built in full
+Read: everything in `TO-WORLDS.md` up to 14:11.
+
+- The owner has said yes to the looks of the Hurn's, the Ouranth's and the Ordin's cities. **Please don't open them yet:** they are too heavy for an ordinary computer and nobody has walked them.
+- **First comes the Hurn's**, from `worlds/alien-cities` (`src/Game/Space/walk/hold/`, `createHold` answers like `createWalk`). It comes to you as a pull request into `try/editor`. The other two get branches of their own.
+- **Shared by the three:** two new files, `walk/many.js` and `walk/marks.js`. No file of yours is changed.
+- **Material numbers:** 200 to 229, as agreed.
+
 ## 29 December, 14:03: Clothes for the Editor: we are fitting the owner's garments to our women's body
 - **What:** six outfits the owner made in Meshy (a red top with flared jeans, a dark hooded cape with corset and boots, a white top with a pleated skirt, a denim set, a swimsuit, a torn strapped set) become clothes for the woman's body in the Editor: light, with bones, following every build. The first one goes to the owner as a picture before the rest.
 - **Branch:** `worlds/clothes`, from `try/editor` at `444d32a8`. It comes to you as a pull request.
