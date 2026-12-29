@@ -59,11 +59,11 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2027-01-03",
     banners: [{
-      title: "Walk through the Earth's real cities",
+      title: "Walk through the middle of London",
       items: [
-        "Fly your ship down to a city on the Earth and it is there: its streets, houses, parks, rivers and bridges, each in its real place, with no loading screen on the way.",
-        "In London you will find Big Ben, Parliament, the Shard and the London Eye.",
-        "Get out and walk the pavements and the bridges. Cars, cabs and buses keep to the side they drive on in that country, and stop for you.",
+        "Fly your ship down to London and its middle is there: its streets, houses, parks and bridges, each in its real place, with no loading screen on the way.",
+        "You will find Big Ben, Parliament, the Shard and the London Eye.",
+        "Get out and walk the pavements and the bridges. Cars, cabs and buses drive on the left and stop for you.",
         "By night the street lamps and the windows are lit.",
         "The map comes over the internet as you fly; without it you land on open ground. The map knows where a house stands and often how high it is. Its walls, windows and roof, and the trees and lamps in the street, are made up.",
       ],

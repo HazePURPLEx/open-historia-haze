@@ -10,6 +10,7 @@ import { customsAt } from "./customs.js";
 import { frontsIn, housesOf, MADE, madeOf, windowsOf } from "./houses.js";
 import { LANDMARKS, marksIn, POINTED } from "./landmarks.js";
 import { laid } from "./lying.js";
+import { CITIES, hasStreets } from "./where.js";
 import { crossings, KINDS, MANY, offNet, onNet, readPiece, roadsIn, wideOf } from "./pieces.js";
 import { createPlans } from "./plans.js";
 import { createPavements } from "./strollers.js";
@@ -85,4 +86,10 @@ test("every landmark can be built, near and far, and he can walk under the tower
 });
 test("a stiff thing far off has no cracks: all points of one cube lie in one place, and it looks out as before", () => {
   const fine = new SphereGeometry(1, 96, 64), less = coarseShape(fine, 0.12, true), { position, normal } = less.attributes, at = new Map(); assert.ok(less.index.count < fine.index.count / 3); for (const n of new Set(less.index.array)) { const key = [0, 1, 2].map((q) => Math.floor(fine.attributes.position.array[n * 3 + q] / 0.12)).join(), own = [position.getX(n), position.getY(n), position.getZ(n)]; if (at.has(key)) assert.deepEqual(at.get(key), own); at.set(key, own); assert.ok(own[0] * normal.getX(n) + own[1] * normal.getY(n) + own[2] * normal.getZ(n) > 0.8); }
+});
+
+test("only the cities that are named have streets, round their middle and no further", () => {
+  const at = (lng, lat) => onNet(Math.sin((lng * Math.PI) / 180) * Math.cos((lat * Math.PI) / 180), Math.sin((lat * Math.PI) / 180), Math.cos((lng * Math.PI) / 180) * Math.cos((lat * Math.PI) / 180)).map(Math.floor);
+  for (const { lng, lat, km } of CITIES) { assert.ok(hasStreets(...at(lng, lat))); assert.ok(hasStreets(...at(lng, lat + (km - 2) / 111.2))); assert.ok(!hasStreets(...at(lng, lat + (km + 3) / 111.2))); }
+  assert.ok(hasStreets(...at(-0.1246, 51.5007)), "Big Ben"); assert.ok(!hasStreets(...at(2.2945, 48.8584)), "Paris"); assert.ok(!hasStreets(...at(-73.98, 40.76)), "New York");
 });
