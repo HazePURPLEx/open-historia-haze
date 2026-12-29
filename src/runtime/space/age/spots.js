@@ -8,6 +8,7 @@ import { SPACE_SITES } from "../../spaceSites.js";
 import { placeAt } from "../places.js";
 import { LAND_DIALS } from "./dials.js";
 import { sameDice } from "./galaxyShape.js";
+import { LILY_COAST, LILY_SEA } from "./lilyWorld.js";
 import { madeGround, seaLevel, seedOf } from "./madeGround.js";
 import { NOVA } from "./novaWorld.js";
 
@@ -85,6 +86,7 @@ const lookedOver = (place) => {
   const names = Object.fromEntries(NEAR.map((key) => [key, key === "ice" ? [...CALLED.ice] : CALLED[key].map((name) => [dice(), name]).sort((a, b) => a[0] - b[0]).map(([, name]) => name)])), met = Object.fromEntries(NEAR.map((key) => [key, 0]));
   return taken.map(({ near, lng, lat }, at) => {
     const left = names[near], name = !at ? place.lands : near === "ice" ? left.splice(Math.max(0, left.indexOf(lat > 0 ? "The north ice" : "The south ice")), 1)[0] : left.shift(), goods = GOOD_FOR[near].filter((key) => place.kind !== "lava" || (key !== "flat" && key !== "ice")), good = !at ? place.good : goods[met[near] % goods.length]; if (at || good === goods[0]) met[near] += 1;
+    if (!at && place.key === LILY_SEA) return spot(name, ...LILY_COAST, good, near, false);
     return spot(name, Math.round(lng * 10) / 10, Math.round(lat * 10) / 10, good, near, false);
   });
 };

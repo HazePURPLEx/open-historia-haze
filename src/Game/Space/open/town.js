@@ -11,7 +11,7 @@ const RAD = Math.PI / 180;
 export const townOn = function* ({ city, place, seed = 0, near = "", lng, lat, radius, high, many = 360 }) {
   const net = yield* landNet(many, seed, landOf(place, "", near, ringsOf(city.plots))), beside = besideCity(city), a = lng * RAD, b = lat * RAD, up = [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)], east = [Math.cos(a), 0, -Math.sin(a)], south = [Math.sin(a) * Math.sin(b), -Math.cos(b), Math.cos(a) * Math.sin(b)], p = { x: 0, z: 0 };
   return {
-    net, beside, high, lng, lat, sea: heightHere(seaOf(city.bars)),
+    net, beside, high, lng, lat, sea: heightHere(seaOf(city.bars)), /** Whether nothing of his stands there. */ empty: !city.plots.length,
     // (It rises to meet the paving where the city stands.)
     at: (x, z) => { const m = toMap(x, z), h = heightHere(heightOn(net, m.x, m.y)), d = beside(x, z); return d > 170 ? h : mix(d < 1 ? -0.8 : -0.3, h, step(6, 170, d)); },
     /** Where a place on the globe lies from here, or null if it is far off. */
