@@ -57,3 +57,32 @@ All from Poly Haven (polyhaven.com), CC0: free for any use, no naming needed. Na
 
 The street, the landing field, the working quarters, the mine, the building site and the first camp are finished. Paving takes the colour of the world it lies on (`tones.js pavingOf`). Ground light (`thrown` in `walk/scene.js`) keeps faces in the shade readable by day. Still to do: suits, vehicles and rooms, and the owner's finds for them. Launch sites on Earth belong to the globe.
 Not measured: the speed on a real graphics card.
+
+## Handed over, 29 December 2026: what is left and what it is meant to be
+
+Everything human has to look as good as the best alien people do: detailed close up, lived in, and all of one kind. Nothing random beside it. The places people live and work in are finished; these are not begun:
+
+1. **Suits.** What people wear outside without air: one family of suits for workers, pilots and guards, white and grey plates over dark cloth, small orange marks, thin blue light. They hang beside some doors already (`abroad.js`), as a shape only.
+2. **Vehicles.** The rover (`rover.js`, parked) and the lorry (`yards.js dumper`) set the look. Wanted: a few more that stand about, and light, real wheels up close. Driving isn't part of this.
+3. **Rooms.** What the inside of homes, the government building and shops needs to match the streets: `walk/shopRoom.js`, `human/homeRooms.js`.
+4. **The owner's own models for humans**: a throne with lions and a crown with an eagle for the hall of whoever rules, evening clothes for a singer, leather for pilots, a police car for Earth's streets. All badges, mottos, number plates and lettering come off the car, and its front must be its own. They are heavy (hundreds of thousands of triangles): `scripts/space-age/parts/light.py`, then `make.mjs`.
+
+**The order that worked:** picture of what is there, build one piece fully, look, mend, then the next. From the test page in half a minute, then once from the built game, close up and from above. The same place must look the same from above (`ground/buildings.js`) as on foot.
+
+**How to look at it**
+
+- `node scripts/space-age/walk-test/shoot.mjs <folder> '<pattern>'` draws the pictures of `shots.json` whose names fit. `quarter-camp`, `quarter-lander`, `quarter-mine`, `quarter-pit`, `quarter-site`, `quarter-crane` stand in a small colony made for this (year 2020 in `cast.js`).
+- In the built game: `playing.md`. The camp only stands while a colony has no homes; a building site while something is being built.
+
+**Traps**
+
+- `sheet` and `lathe` show one side only. A thing that looks smooth, dark or hollow is most likely seen from behind: turn the order round.
+- `bar` has no ends. A cut end that can be seen needs a small disc.
+- Colours come from `claysOf` and `pavingOf`, never typed for one world, or it is wrong on all others.
+- What is seen from far off goes to `b`, small things to `f` (within 150 metres). The nearest check on speed is `triangles` in what `shoot.mjs` prints; nobody has measured a real graphics card.
+- Nothing may lie outside its plot (`furnish.test.js` looks), and a landing field keeps 43 metres free.
+- `open/scene.js` changes lines of `walk/groundLook.js` by their exact words; `open/scene.test.js` catches it.
+- Don't build and take pictures at once: the browser dies for want of memory.
+- Towers, shops, parks, the government building and the walking robots are made elsewhere; ask before changing `walk/towers.js`, `walk/shop*.js`, `walk/plant.js`, `walk/walkers.js`.
+
+**Not seen by anybody yet:** the patrol robot on the Moon in shade, and the gun towers of a garrison in the built game.
