@@ -20,7 +20,7 @@ export const COUNTERS = Object.freeze({ bar: "Bar", market: "Market", mend: "Wor
 export const streetsOf = (size, does) => { const has = Object.keys(COUNTERS).filter((one) => does.includes(one)); return RINGS[size].streets < 2 ? [has] : [has.filter((one) => one !== "yard"), has.filter((one) => ["yard", "market", "bar"].includes(one)).sort((a) => (a === "yard" ? -1 : 0))]; };
 
 /** `does`: what can be done there (runtime/space/age/stations.js); `craft`: his ship if it lies here, or null; `beyond`: beyond.js's, or null; `folk(street)`: who is about in a street, stationFolk.js's; `board`: [[what, what it pays]]; `looks(one)`: how somebody looks; `base`: where the scene maker keeps its people. */
-export const createAboard = ({ canvas, size, does, craft = null, beyond = null, folk = () => [], board = [], looks = () => null, base, calm = false, keep = false }) => {
+export const createAboard = ({ canvas, size, look = "", does, craft = null, beyond = null, folk = () => [], board = [], looks = () => null, base, calm = false, keep = false }) => {
   const house = createHouse({ canvas, keep }), { camera } = house, ring = RINGS[size], lift = -ring.r * (Math.PI / 6), rooms = new Map(), streets = streetsOf(size, does); let room = null, walker = null, held_ = {}, talks = null, sees = SEES, seconds = 0, gone = false, shadows = 0; const flat = { matrixWorld: { elements: new Float64Array(16) } }, head = new Vector3();
   // --- The rooms, each made when he first comes to it
   const harbour = () => {
@@ -30,7 +30,7 @@ export const createAboard = ({ canvas, size, does, craft = null, beyond = null, 
   // The job board stands by the lift, half-way between two lamp posts (street.js: one every 15 m).
   const postAt = Math.round((lift + 3.5) / 15) * 15 + 12.5;
   const street = (n) => {
-    const names = streets[n], uses = usesBy(lift, names.map((one) => COUNTERS[one])), inside = createInside({ house, size, r: ring.r, reach: ring.reach, second: n === 1, lifts: [lift, -lift], uses, boards: does.includes("jobs") ? [{ x: postAt, y: 1.75, z: 4.9, rows: board }] : [], beyond: beyond?.mesh, sun: beyond?.sun }), solid = createSolid(), { shape, trees, houses } = inside.at;
+    const names = streets[n], uses = usesBy(lift, names.map((one) => COUNTERS[one])), inside = createInside({ house, size, r: ring.r, reach: ring.reach, second: n === 1, look, lifts: [lift, -lift], uses, boards: does.includes("jobs") ? [{ x: postAt, y: 1.75, z: 4.9, rows: board }] : [], beyond: beyond?.mesh, sun: beyond?.sun }), solid = createSolid(), { shape, trees, houses } = inside.at;
     solid.add({ position: inside.flat, stuff: shape.attributes.stuff.array, index: shape.index.array }); for (const one of trees) if (one.y < 0.6) solid.post(one.x, one.z, one.bush ? Math.min(0.5, one.r * 0.6) : 0.28);
     const at = Object.fromEntries(names.map((key) => { const one = houses.find(({ use }) => use === COUNTERS[key]); return [key, { x: one.x + (key === "bar" ? 9.4 : 5.2), z: one.side * (FRONT - 1.2), side: one.side }]; }));
     const rows = folk(n).map((one, k) => { const own = at[one.keeps]; if (own) return { ...one, stays: true, x: own.x, z: own.z, turn: own.side > 0 ? Math.PI : 0 }; const table = inside.at.tables[(k * 2 + 1) % Math.max(1, inside.at.tables.length)], seated = k % 3 === 0 && table; return seated ? { ...one, stays: true, x: table.x + 0.2, z: table.z - Math.sign(table.z) * 1.15, turn: table.z > 0 ? 0.2 : Math.PI - 0.2 } : { ...one, x: lift + 14 + k * 9, z: k % 2 ? 7.5 : -7.5, turn: k }; });

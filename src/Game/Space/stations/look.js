@@ -76,17 +76,20 @@ const RIGHT = Math.PI / 180, MADE = Object.freeze({
   twin: { spin: 135, docks: [[0, 26.4], [-90, -26.4], [180, 26.4], [90, -26.4]], streets: [0, 180], cut: 204, long: 760, wide: 536 },
 });
 export const SPUN = Object.freeze({ wheel: MADE.wheel.spin, twin: MADE.twin.spin });
+// How the stations of other peoples look: { <look>: { size, parts, paints } }, as BUILT has them. `size`: the one whose street, spokes, docks and way in it has, so that all that is done in one is the same; none reaches farther out than that size does (near.js). Which is whose is said by the row of the station (`look`, runtime/space/age/stations.js).
+export const LOOKS = {};
 // Those that are built here in plates, worked out once: their parts, and their paints.
 const once = (made) => { let it = null; return () => (it ??= made()); }, slabPaints = (how) => Object.fromEntries(Object.entries(slabsLit(how)).map(([name, one]) => [`slab-${name}`, one]));
-const BUILT = { wheel: { parts: once(wheelParts), paints: slabPaints(WHEEL) }, twin: { parts: once(twinParts), paints: slabPaints(TWIN) } }, about = (x, y, z, turn) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x, y, z), turn * RIGHT), stoodUp = (key) => about(1, 0, 0, -90).multiply(about(0, 0, 1, MADE[key].spin));
+const BUILT = { wheel: { parts: once(wheelParts), paints: slabPaints(WHEEL) }, twin: { parts: once(twinParts), paints: slabPaints(TWIN) } }, built = (key, look) => (LOOKS[look]?.size === key ? LOOKS[look] : BUILT[key]), about = (x, y, z, turn) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x, y, z), turn * RIGHT), stoodUp = (key) => about(1, 0, 0, -90).multiply(about(0, 0, 1, MADE[key].spin));
 /** How the station lies round somebody in one of its streets: x along the rim, y up to the axis, z along it. */
 export const roundStreet = (key, second = false) => about(0, 0, 1, MADE[key].streets[second ? 1 : 0] - 90).multiply(stoodUp(key).invert());
-const modelled = (key) => (the, { open = 0, second = false, filled = null }) => {
-  const { docks, streets, cut, wide } = MADE[key], left = open ? [open, cut, -streets[second ? 1 : 0] * RIGHT] : null, base = the.part(), body = base.part(), rim = body.part(), levels = [[], []], harbours = []; body.group.quaternion.copy(stoodUp(key)); if (open) base.group.quaternion.copy(roundStreet(key, second));
-  for (const [index, [round_, x]] of docks.entries()) { const it = base.part(), { y, z, r, deep } = HARBOURS[key]; it.group.rotation.y = round_ * RIGHT; const at = it.part(); at.group.position.set(x, y, 0); harbour(at, z, r, deep, index + 1, BUILT[key] ? { left } : null); harbours.push(at.group); }
+const modelled = (key) => (the, { open = 0, second = false, filled = null, look = "" }) => {
+  const own = built(key, look);
+   const { docks, streets, cut, wide } = MADE[key], left = open ? [open, cut, -streets[second ? 1 : 0] * RIGHT] : null, base = the.part(), body = base.part(), rim = body.part(), levels = [[], []], harbours = []; body.group.quaternion.copy(stoodUp(key)); if (open) base.group.quaternion.copy(roundStreet(key, second));
+  for (const [index, [round_, x]] of docks.entries()) { const it = base.part(), { y, z, r, deep } = HARBOURS[key]; it.group.rotation.y = round_ * RIGHT; const at = it.part(); at.group.position.set(x, y, 0); harbour(at, z, r, deep, index + 1, own ? { left } : null); harbours.push(at.group); }
   // (The two rings are built in plates, wheel.js and twin.js; the smallest is the model itself.)
-  if (BUILT[key]) for (const { level, turns, shapes, lamps } of BUILT[key].parts()) { const to = (turns ? rim : body).part(); for (const [plate, shape] of shapes) slabOf(to, plate, shape, left); for (const lamp of level ? [] : lamps) to.lamp(...lamp); to.group.visible = !level; levels[level].push(to.group); }
-  let gone = false; const { now, ready } = BUILT[key] ? { now: { parts: [] } } : modelOf(key), fill = (model) => { if (gone) return; for (const { level, turns, shape } of model.parts) { const to = turns ? rim : body; to.add(shape, "model"); const mesh = to.group.children.at(-1); mesh.visible = level === 0; levels[level].push(mesh); } if (model.skin) dressed(levels[0][0].material, model, left || undefined); filled?.(body.group); };
+  if (own) for (const { level, turns, shapes, lamps } of own.parts()) { const to = (turns ? rim : body).part(); for (const [plate, shape] of shapes) slabOf(to, plate, shape, left); for (const lamp of level ? [] : lamps) to.lamp(...lamp); to.group.visible = !level; levels[level].push(to.group); }
+  let gone = false; const { now, ready } = own ? { now: { parts: [] } } : modelOf(key), fill = (model) => { if (gone) return; for (const { level, turns, shape } of model.parts) { const to = turns ? rim : body; to.add(shape, "model"); const mesh = to.group.children.at(-1); mesh.visible = level === 0; levels[level].push(mesh); } if (model.skin) dressed(levels[0][0].material, model, left || undefined); filled?.(body.group); };
   if (now) fill(now); else ready.then(fill, (e) => console.warn("Station:", e));
   if (key === "outpost") port(base);
   // What stands in its harbours is fetched when somebody first comes near.
@@ -96,9 +99,9 @@ const modelled = (key) => (the, { open = 0, second = false, filled = null }) => 
 
 // `turns`: how many seconds once round takes, for their full weight at the street; 0 where it stands still.
 export const STATIONS = Object.freeze({ outpost: { make: modelled("outpost"), long: MADE.outpost.long, turns: 0 }, wheel: { make: modelled("wheel"), long: MADE.wheel.long, turns: 23 }, twin: { make: modelled("twin"), long: MADE.twin.long, turns: 0 } });
-/** `key`: runtime/space/age/stations.js SIZES. One to look at: { group, set, shade, dispose, wide }, as createShip gives them. `set({ seconds, … })` turns its ring. `open`: somebody is in a street of it, and so far each way of him its ring is left out; `filled(group)` is called once its model is there. */
-export const createStation = (key, { shades = true, open = 0, second = false, filled = null } = {}) => {
+/** `key`: runtime/space/age/stations.js SIZES. One to look at: { group, set, shade, dispose, wide }, as createShip gives them. `set({ seconds, … })` turns its ring. `open`: somebody is in a street of it, and so far each way of him its ring is left out; `filled(group)` is called once its model is there. `look`: one of LOOKS. */
+export const createStation = (key, { shades = true, open = 0, second = false, filled = null, look = "" } = {}) => {
   const { make, long, turns } = STATIONS[key]; let made = null; const middle = new THREE.Vector3();
-  const ship = createShip("station", { shades, shadow: 2048, paints: { ...paintsFor(key), ...(BUILT[key] ? BUILT[key].paints : { model: paintOf(key) }) }, make: (the) => { the.muzzle(0, 0, 0); made = make(the, { open, second, filled }); return { long: long * METRE }; } }); ship.group.scale.setScalar(METRE);
+  const ship = createShip("station", { shades, shadow: 2048, paints: { ...paintsFor(key), ...(built(key, look)?.paints || { model: paintOf(key) }) }, make: (the) => { the.muzzle(0, 0, 0); made = make(the, { open, second, filled, look }); return { long: long * METRE }; } }); ship.group.scale.setScalar(METRE);
   return { ...ship, wide: made.wide * METRE, dispose: () => { made.leave?.(); ship.dispose(); }, set: (how) => { for (const one of made.turning || []) one.rotation.z = turns ? ((how.seconds || 0) / turns) * TAU : 0; if (!open && how.eye) { ship.group.updateWorldMatrix(true, false); made.seenFrom?.(middle.setFromMatrixPosition(ship.group.matrixWorld).distanceTo(how.eye) > made.wide * METRE * 4); } ship.set({ burn: 0, ...how }); } };
 };
