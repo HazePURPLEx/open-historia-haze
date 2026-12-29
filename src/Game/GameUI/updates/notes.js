@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // A giant in colours of its own (docs/integration/worlds/old-copper.md).
+  {
+    id: "2026-12-old-copper",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A giant like old copper",
+      items: [
+        "The fourth world of Kapteyn's Star, one of the oldest stars near the Sun, is a giant in green, mint and brown, like copper that has stood in the rain for ages.",
+        "Its bands drift past each other and its storms turn. Look at it on the map or fly up to it in your ship.",
+        "Its moon has colours to match. Land there, and the giant stands over you.",
+      ],
+    }],
+  },
   // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.31 get their line here until this one has reached players.
   {
     id: "2026-12-newest-faces",
