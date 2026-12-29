@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 20:36 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 20:48 London.
 
 - **Commit played:** from 20:23 on `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -159,6 +159,17 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 ### 8. A new body with the old head, for a moment (3)
 - **Did (B):** Menu, Aliens, the Liss. The picture shows one of their council after another.
 - **Happened:** when it changes, the head changes before the body: a red head with white hair on a green body. Seen for up to three seconds on this slow machine; on a real one it may be a blink.
+
+### 46. "On the ground: Lalande 21185 III", and Fly begins 890 km above it (3)
+- **Did (B, `80b65511f`, 29 September 2046):** picked my ship at Proxima Centauri, pressed Lalande 21185 III, let time run to the end. The bar then says "On the ground: Lalande 21185 III". Pressed "Fly".
+- **Happened:** the ship hangs 890 km above the world and has to be flown down.
+- **Expected:** it stands on the ground, as it says, or the bar says "Flying round".
+- **Also there:** when the time had run, the map stood at the near stars round Proxima Centauri, with Lalande below the edge of the screen. The end of the journey wasn't to be seen.
+
+### 45. A press on the star where my ship stands picks the ship (3)
+- **Did (B, `80b65511f`):** the near stars, my ship at Proxima Centauri. Pressed the middle of the star, to look at its worlds.
+- **Happened:** the ship was picked, each time. Only a press on the star's far side, 9 pixels beside its middle, opened it. The star's name wasn't there to press either.
+- **Expected:** a press on the star opens the star.
 
 ### 9. The space tree doesn't fit beside the Events (3)
 - **Did (A):** opened Research, skipped a week, so the Events stand at the left.
@@ -323,3 +334,5 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Down to the Earth's land by hand** (C, `e134839c4`, 13 June 2024): from 670 km through the glow of the air, by night, to 140 metres over a wood in daylight. "Land here" came up at 160 metres. The touchdown itself wasn't seen to its end.
 - Saved games of the older builds open in the newer ones.
 - **On `80b65511f`, a fleet sent by a press on the map** (B): the Sixth Fleet to the Moon (the same day), then to Saturn, turned to Jupiter on the way ("It calls at the Moon first"), each with the day it gets there and a line; time starts and stops by itself. The four pages of the update notice, with day and night to slide.
+- **My own ship sent by a press** (B, `80b65511f`): from Proxima Centauri d to the third world of Lalande 21185; the day of arrival is told for the first world at a press on the star, and for each world once one looks at the star from near. Five weeks went by in seconds, and it was there on the promised day.
+- Teleporting to my ship. First person with V, and back.
