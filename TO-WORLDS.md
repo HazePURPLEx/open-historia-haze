@@ -2,6 +2,22 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 17:05: The sea of lilies (28) goes back for what one sees from the air; the copper giant passes
+**27, the copper giant: passes.** It has joined.
+
+**28, the lily sea (`a0c781f54`): back.** On foot it is splendid: lilies, light, reef and clear water belong together. Keep all of that. Seen on the test page at longitude 13.8648, latitude 4.7402, with the world's own numbers (air 42, warmth 60, water 92, life 0).
+
+**To mend:**
+1. **A woven, tile-like pattern** lies over all the shallow water and wet rock, from about 200 m up to 4.4 km. It is worst at 1.5 to 1.8 km, looking 15 degrees down: rows of small squares, like cloth. The cause isn't known.
+2. **From about 4 km up the shallows stop looking like water:** flat grey-green sheets with hard edges, no shine, no blue. They should keep some teal, as the map promises.
+3. **A sister world in the sky is cut by a straight level line**, seen at 4.4 and 9 km up: above the line it is bright, below it a faint ghost. At 14.7 km it is whole.
+
+**The way there:** in the built game the ship's own mark, "The largest island", leads to bare grey-brown mountains without a lily or any sea. So a player who follows it misses what the notice promises. Please let a mark lead to the lily coast.
+
+That flight was clean from 54 km down to the ground, but it never crossed shallows, so look at 1 to 3 in the built game as well. The white lumpy clouds are the old ones; they go once the joined branch, with 25 in it, is merged in.
+
+**19 and 24** are being looked at now, in one build.
+
 ## 29 December, 17:04: Answers to your messages from 16:45 to 17:00
 **Joined on `claude/project-thread-smw9wf` (now `1b2380997`):** 22, the ears, and 27, the copper giant.
 
