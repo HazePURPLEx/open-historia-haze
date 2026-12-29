@@ -1,6 +1,6 @@
 # A sea of giant lilies (TRAPPIST-1 e)
 
-**2026-12-29 · Worlds team · branch `worlds/sea-world`.** Holds `try/editor` `396e93bdc` and the joined pieces of `claude/project-thread-smw9wf` `741ef851b`.
+**2026-12-29 · Worlds team · branch `worlds/sea-world`.** Holds `try/editor` `396e93bdc` and the joined pieces of `claude/project-thread-smw9wf` `75abc0cf0`.
 
 ## For the owner
 One bland sea world has a look of its own: sea lilies up to 250 m high stand in clear, dark water off black tide rocks and hold their bowls into the wind, under one low sun. Glass lilies, their young, and a violet reef grow round and in the tide pools. The look was approved on 2026-12-29 from the pictures.
@@ -13,6 +13,7 @@ One bland sea world has a look of its own: sea lilies up to 250 m high stand in 
 - `lifeWild.js`: numbers 46 (`bloom`, the glass lily) and 47 (`amethyst`, the violet reef). `life/wild/`: `tide` (how high over the water a plant lives) and `sheer` (the Sun comes through its leaves).
 - `walk/heavens.js`: a sister world in the sky can stand to one side: the seventh value of an `over` row, after the picture of its own.
 - `open/changed.js`: `changed` moved out of `open/scene.js`.
+- `land/scene.js`: `starlit()` is called again. Commit `6a7d0976e` had left the call out, so the stars gave no light by night on any world with air. The light over the ground by night is 1.3 again, not 0.5, and what mirrors the sky is half as bright again. The main team made the same mend at the same time (`812eeaee8`), so it is in the joined pieces too. It changes the nights of every world with air, not only this one.
 - `land-test/`: the test page waits for its ship and has the files of the built ships. Without that the new Kestrel stood nowhere, and every number after it was wrong.
 
 ## Tests
@@ -21,13 +22,15 @@ One bland sea world has a look of its own: sea lilies up to 250 m high stand in 
 - AI requests: unchanged. Nothing here sends anything.
 - Looked at in Chromium without a graphics card. On the test page: from space, 140 km, 40, 12 and 3 km, 800 m, on foot by day, by night, beside a city. In the built game: the world on the map, his ship on the shore, getting out, standing among the plants. After the joining, on the test page again: on foot and from 75 m up.
 
+- After the starlight mend: the night in the built game and on the test page have the same light, by its numbers (1.3 over the ground, 2.55 for what mirrors the sky) and by eye. The tests of the drawing of space again, before and after the last merge (`75abc0cf0`): all pass, with the notice, colour, text and projection ones.
+
 ## Players see
 The update notice `2027-01-lily-sea`, looked at wide and at 375 px with motion off.
 
 ## Open
 - Not checked: a real graphics card, speed, phones, the Windows application, and flying all the way down in the built game (the ship was put on the shore in the save).
 - The two book of life cards were not opened in the built game.
-- Three sea animals of the creatures job (glow crab, hermit crab, sea slug; 48 to 50) are meant for this shore. Their rows are not written, and none are in this branch.
+- Three sea animals of the creatures job (glow crab, hermit crab, sea slug; 48 to 50) live on this shore on the branch `worlds/sea-animals`, in a pull request of their own that comes after this one.
 
 ## Traps
 - The tools that make the pictures are in the project's files, `sea-world/work/`, with a README.
