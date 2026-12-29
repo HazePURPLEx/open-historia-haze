@@ -31,10 +31,11 @@ python3 borrow.py make woman-28-white-121 his-file.glb     # /tmp/borrow/<key>/<
 | | |
 | --- | --- |
 | `cut` | The line, as places on the grid, once round |
-| `flip` | `true`: the model is turned round left and right while it is worked on, and back at the end. For `turned`, when the clean side is the one on the left of the picture |
-| `turned` | `[[x0, x1, y0, y1]]`: here, on the left of the picture, the skin outside the cut is the other side turned round |
+| `turned` | `[[x0, x1, y0, y1], …]`: here the skin outside the cut is the other side turned round. A fifth number moves it up, where one brow sits higher |
 | `brows` | `left` and `right` (of the picture: `right` is the left half, counted from the middle outwards): the end of a brow that hair covered, drawn on. Places along it: how far out, how high, half how broad |
-| `hidden` | Lines round what lies across the face inside the cut, a lock for example: it is laid down and coloured like the skin round it |
+| `over` | `true`: a lock lies over an eye, so the head is set straight by the marks that can be seen |
+| `hidden` | Lines round what does not belong to the face inside the cut (a mark, the pads of glasses): it is taken out, and the skin round it closes over the place |
+| `under` | `true`: glasses or loose locks stand clear of the face, and the skin behind them is used |
 | `other` | Whose skull, ears and neck, if not Hanna's |
 | `triangles` | How many the face may keep, 110,000 if not set |
 
