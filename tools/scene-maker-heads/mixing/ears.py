@@ -99,9 +99,9 @@ def laidOut(V,T):
 def steep(q,was):
     """Slopes drawn for one strength, for the one that all faces put together have (as in shared.py)."""
     t=q*was/SLOPES/np.sqrt(np.maximum(.04,1-(q**2).sum(-1,keepdims=True))); return t/np.sqrt(1+(t**2).sum(-1,keepdims=True))
-def baked(H,V,m,I,uv,cor):
-    """Its colours and slopes in that layout."""
-    W=TILE*2; sq=uv*[.5,1]; tri,bar=raster(sq,I,W); tri,bar=tri[:,:TILE],bar[:,:TILE]; on=tri>=0; t=tri[on]; b=bar[on].clip(0,1); b/=b.sum(1,keepdims=True); q=(cor[t]*b[...,None]).sum(1)*H['C'].shape[0]-.5; m1,m2=(np.zeros(on.shape,np.float32) for _ in range(2)); m1[on],m2[on]=q[:,0],q[:,1]
+def baked(H,V,m,I,sq,cor,W=TILE*2,high=TILE*2,wide=TILE):
+    """Its colours and slopes in that layout (`sq`: where each corner is, of a square of `W` points, of which the picture is the first `high` rows and `wide` columns)."""
+    tri,bar=raster(sq,I,W); tri,bar=tri[:high,:wide],bar[:high,:wide]; on=tri>=0; t=tri[on]; b=bar[on].clip(0,1); b/=b.sum(1,keepdims=True); q=(cor[t]*b[...,None]).sum(1)*H['C'].shape[0]-.5; m1,m2=(np.zeros(on.shape,np.float32) for _ in range(2)); m1[on],m2[on]=q[:,0],q[:,1]
     C=cv2.remap(H['C'],m1,m2,cv2.INTER_CUBIC); S=cv2.remap(H['S'],m1,m2,cv2.INTER_LINEAR).astype(float); flat=cor.reshape(-1,2); gu,gv=slant(V,m[I],flat,np.arange(len(flat)).reshape(-1,3)); hu,hv=slant(V,m[I],sq,I); s=S[on]; qx,qy=steep(np.c_[s[:,2]/127.5-1,s[:,1]/127.5-1],H['meta'].get('slopes',1)).T
     D=gu[t]*qx[:,None]-gv[t]*qy[:,None]; dot=lambda x,y:(x*y).sum(1); U,Q=hu[t],hv[t]; uu,vv,w=dot(U,U),dot(Q,Q),dot(U,Q); det=np.maximum(uu*vv-w*w,.05); x=(vv*dot(D,U)-w*dot(D,Q))/det; y=(uu*dot(D,Q)-w*dot(D,U))/det; S[on]=np.c_[s[:,0],(1-y)*127.5,(x+1)*127.5]; S=S.round().clip(0,255).astype(np.uint8)
     j=edt(~on,return_distances=False,return_indices=True); return C[j[0],j[1]],S[j[0],j[1]],on.mean()
@@ -112,7 +112,7 @@ def head(key,sides=None):
     a=abs(V[:,0]); x,y,z=a,V[:,1],V[:,2]; cheek=(x<1.9)&(z>2)&(y<-.75)&(y>-1.3)&(x>.95); q=(uv[cheek[T].all(1)].mean(1)*H['C'].shape[0]).astype(int); tone=np.median(lin(H['C'][q[:,1],q[:,0]].astype(float)),0)[::-1]
     k=Pack(); parts=[]; pics=[]; at=0; corner=0; got={n:[] for n in('at','place','uv','I','nor','far','ring','dark')}
     for g in far:
-        p,n,f,I0,cor,dk=cut(V,N,T,uv,dark,g,SKIN); ring=ringed(loops(I0)[0],p); f=np.maximum(0,SKIN-dijkstra(web(p,I0),indices=ring,min_only=True)); l,I,to,many=laidOut(p,I0); C,S,full=baked(H,p,l,I,to,cor); pics.append((C,S)); print(key,'an ear:',len(p),'places,',len(I),'triangles,',len(ring),'round the edge, rings',[len(r) for r in loops(I0)][:4],'charts',many,'filled %.2f'%full,'reaches out to %.2f'%abs(p[:,0]).max(),'up to %.2f'%p[:,1].max())
+        p,n,f,I0,cor,dk=cut(V,N,T,uv,dark,g,SKIN); ring=ringed(loops(I0)[0],p); f=np.maximum(0,SKIN-dijkstra(web(p,I0),indices=ring,min_only=True)); l,I,to,many=laidOut(p,I0); C,S,full=baked(H,p,l,I,to*[.5,1],cor); pics.append((C,S)); print(key,'an ear:',len(p),'places,',len(I),'triangles,',len(ring),'round the edge, rings',[len(r) for r in loops(I0)][:4],'charts',many,'filled %.2f'%full,'reaches out to %.2f'%abs(p[:,0]).max(),'up to %.2f'%p[:,1].max())
         got['at'].append(p); got['place'].append(l+at); got['uv'].append(np.round(to*65535).astype(np.uint16)); got['I'].append(I+corner); got['nor'].append(np.round(n[l]*127).astype(np.int8)); got['far'].append(np.round(np.clip(f[l]/SKIN,0,1)*255).astype(np.uint8)); got['ring'].append(ring+at); got['dark'].append(dk[l].round().astype(np.uint8)); parts.append([len(l),len(I),len(ring)]); at+=len(p); corner+=len(l)
     k.meta=dict(who=m['who'],skin=SKIN,tone=[round(float(v),5) for v in tone],ears=parts,**({'bare':True} if bare else {})); j={n:np.concatenate(v) for n,v in got.items()}; k.add('at',j['at'],'q16',4e-4); k.add('place',j['place'],'d16'); k.add('uv',j['uv']); k.add('I',j['I'],'tri'); k.add('nor',j['nor']); k.add('far',j['far']); k.add('ring',j['ring'].astype(np.uint16)); k.add('dark',j['dark'])
     size=k.save(P+key+'.ears.bin'); C,S=(np.hstack([a[i] for a in pics]) for i in (0,1)); cv2.imwrite(P+key+'.ears-c.webp',C,[cv2.IMWRITE_WEBP_QUALITY,88]); cv2.imwrite(P+key+'.ears-n.webp',S,[cv2.IMWRITE_WEBP_QUALITY,84]); print(key,size,'bytes, the ears')
