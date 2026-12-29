@@ -9,4 +9,4 @@ export const withHorns = (S, data, B, K) => {
   return { ...data, pos, nor, uv, dark, I, skull: data.skull ?? { I: S.I, many: S.place.length, far: new Uint8Array(0) } };   // (hair and hats lie on the head as if it had none)
 };
 /** Their pictures (`colour`, `slopes`: ImageData of <head>.horns-c and -n) put into those of the face, `base`, below everything the shared mesh has there. */
-export const hornsOn = ({ meta: { row } }, base, { colour, slopes }) => { for (const [to, of] of [[base.colour, colour], [base.slopes, slopes]]) to.data.set(of.data, row * to.width * 4); };
+export const hornsOn = ({ meta: { row } }, base, { colour, slopes }) => { for (const [to, of] of [[base.colour, colour], [base.slopes, slopes]]) to.data.set(of.data, row * to.width * 4); if (base.scaly) for (let o = row * base.slopes.width * 4 + 3; o < base.slopes.data.length; o += 4) base.slopes.data[o] = 115; };
