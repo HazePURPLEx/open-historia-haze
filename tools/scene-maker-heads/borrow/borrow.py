@@ -18,7 +18,12 @@ def grid(im):
 def main(what,key,path):
     S={'other':'woman-26-white-1','cut':CUT,**json.load(open(SET)).get(key,{})}; d=f'{WORK}/{key}'; other,like=standing(S['other'],S.get('originals',WORK)+f"/{S['other']}.glb",quiet=True); her,q=standing(key,path,like,over=S.get('over',False)); ok=q[:468,2]>-9; print('marks from those of',S['other'],round(float(np.linalg.norm((q-like)[:468][ok],axis=1).mean()),3))
     if S.get('under'): her=(*her[:3],her[3][under(her[0],her[3])],*her[4:])
+    if S.get('lashes'): her=(pressed(her[0],her[3]),*her[1:])
+    if S.get('shut'): p,line=shut(her[0],S); her=(p,*her[1:])
     hC,hR=unrolled(her[0],her[2],her[3],her[4])
+    if S.get('marks') or S.get('lips'): her=(*her[:4],repaint(her,hC,S),*her[5:]); hC,hR=unrolled(her[0],her[2],her[3],her[4])
+    if S.get('balls'): hR,hC,S['_balls']=balls(hR,hC,her,q); S['_gloss']=unrolled(her[0],her[2],her[3],her[6])[0] if her[6] is not None else None
+    if S.get('shut'): hR,hC,c=sealed(hR,hC,line); S['_balls']=S.get('_balls',[])+[c]
     if what=='look':
         cutin=inside(curve(S['cut'])); s=skin(hC,cutin)|cutin; v=hC.copy(); v[~s]//=2; im=[grid(hC),v]
         for i in im: cv2.polylines(i,[at(curve(S['cut'])).astype(int)],True,(255,255,0),2); [cv2.polylines(i,[at(np.array(h)).astype(int)],True,(0,0,255),2) for h in S.get('hidden',[])]

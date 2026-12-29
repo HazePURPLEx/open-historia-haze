@@ -14,7 +14,7 @@ import { carriesLaw, pushedBy } from "./politicsDoor.js";
 import { doorAt, openerOf, putOnWeb, withJob, WORLD } from "./theWeb.js";
 import { armyOf } from "./warForces.js";
 
-const scenario = JSON.parse(readFileSync(new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8"));
+const scenario = JSON.parse(readFileSync(new URL("../../server/seed/bundled/rise-to-power/scenario.json", import.meta.url), "utf8"));
 const part = (key, sub) => (function find(one, deep = 0) { if (!one || typeof one !== "object" || deep > 8) return null; if (one[key]?.[sub]) return one[key]; for (const each of Object.values(one)) { const found = find(each, deep + 1); if (found) return found; } return null; })(scenario);
 const actors = part("politicalActors", "byPolity"), institutions = part("institutions", "byId"), UK = "United Kingdom", D = "2016-01-05", DAY = { date: D, round: 1, player: "Rowan Marsh" }, must = (done) => { assert.equal(done.problem, ""); return done.world; };
 const base = () => ({ person: { name: "Rowan Marsh", home: UK, at: UK, stats: [], values: {} }, character: { born: "1990-01-01" }, household: {}, circle: { people: [] }, politicalActors: structuredClone(actors), institutions: structuredClone(institutions) });
