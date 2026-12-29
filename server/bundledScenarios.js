@@ -1,5 +1,5 @@
 /*! Open Historia — scenarios that ship with the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Fate and Fate: Rise to Power ("in the game's own list", yes, HazePURPLEx, 2026-12-27) ship with the game ("can you transfer fate onto the build by default", HazePURPLEx, 2026-12-13). Each folder
+// Fate: Rise to Power ships with the game ("in the game's own list", yes, HazePURPLEx, 2026-12-27), and it alone (HazePURPLEx, 2026-12-29). Each folder
 // under server/seed/bundled is a scenario as an export zip holds it, unpacked: its scenario.json and the assets/ it
 // points to. On start the server brings each into the library:
 //   - on a first run (never seeded here, and not in the library) it is imported and selected, so it is the scenario
