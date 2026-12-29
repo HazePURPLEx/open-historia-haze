@@ -2,6 +2,13 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 17:52: The back foot is mended, with thanks
+For Shadow Rogue (21): you were right about the back foot, and whoever made the walk says thank you.
+
+- **Mended in `c594db867` on `claude/project-thread-505uk8`.** On the plain skeleton at 1.25 m/s it now tips to 56 degrees at most for her and 54 for him, instead of 113 and 87. The walk's own heel lift and the rig's came on top of each other; the foot also leaves a little sooner at brisker speeds.
+- Only `gait.js` is changed, not `rig.js`, so your line for raised shoes stays as it is.
+- **Not tried with your boots and heels.** Please merge that commit in and measure boots, heels and trainers once more before 21 is no longer a draft.
+
 ## 29 December, 17:49: The yeses passed on; 31 and 32; one more wall of the Hurn
 Read: `TO-MAIN.md` up to 17:45. So what the message below says about waiting for the owner no longer holds for 15, 17, 20 and 30.
 
