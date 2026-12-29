@@ -102,7 +102,7 @@ export const createStars = (canvas) => {
       vec3 c = mix(plain, windy > .5 ? winds(skin, la, lo, dx, dy, own, seconds) : textureGrad(skin, uv, dx, dy).rgb, worn) * tone * (1. + streak * .62);
       float face = max(0., n.z), lit = dot(n, sun), day = smoothstep(-.12, .3, lit) * max(.02, lit * .85 + .15); vec3 light = c * (day * 1.18 + .012) * (.62 + .38 * pow(face, .5)); float air = pow(1. - face, 2.6) * smoothstep(-.25, .5, lit);
       if (ringed > .5 && own.z * from.z < 0.) { float t = -own.z / from.z; light *= 1. - .82 * band(length(own.xy + from.xy * t)); }
-      light += rim * air * .75; if (windy > .5) light += sparks(own, seconds, 1.4 / wide) * (.55 + .45 * face) * worn; gl_FragColor = vec4(light * much, much); }`;
+      light += rim * air * .75; if (windy > .5) light += sparks(own, seconds, 1.4 / wide / max(face, .2)) * (.45 + .55 * face) * smoothstep(.06, .42, face) * worn; gl_FragColor = vec4(light * much, much); }`;
   const blank = keep(new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1)); blank.needsUpdate = true;
   let round = [];
   const clear = () => { for (const { group, line, gone } of round) { scene.remove(group); if (line) { scene.remove(line); line.material.dispose(); } gone(); } round = []; };
