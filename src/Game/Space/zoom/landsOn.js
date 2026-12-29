@@ -7,11 +7,11 @@ const THEIRS = "#8d9aa6";
 // The part of the ball he sees where the Sun stands higher than `least` (its sine), as a shape on the window. (Row by row across the way to the Sun: from the first point that is lit so to the last.)
 export const litPart = ({ x, y, size, sun }, least) => {
   const long = Math.hypot(...sun) || 1, [a, b, c] = sun.map((v) => v / long), flat = Math.hypot(a, b), [ux, uy] = flat > 1e-6 ? [a / flat, b / flat] : [1, 0], from = [], to = [];
-  for (let row = -48; row <= 48; row += 1) { const v = Math.sin((row / 96) * Math.PI), half = Math.sqrt(Math.max(0, 1 - v * v)); let first = null, last = 0; for (let n = -40; n <= 40; n += 1) { const u = half * Math.sin((n / 80) * Math.PI); if (u * flat + Math.sqrt(Math.max(0, half * half - u * u)) * c > least) { first ??= u; last = u; } } if (first === null) continue; const at = (u) => [x + (u * ux - v * uy) * size, y - (u * uy + v * ux) * size]; from.push(at(first)); to.push(at(last)); }
+  for (let row = -32; row <= 32; row += 1) { const v = Math.sin((row / 64) * Math.PI), half = Math.sqrt(Math.max(0, 1 - v * v)); let first = null, last = 0; for (let n = -30; n <= 30; n += 1) { const u = half * Math.sin((n / 60) * Math.PI); if (u * flat + Math.sqrt(Math.max(0, half * half - u * u)) * c > least) { first ??= u; last = u; } } if (first === null) continue; const at = (u) => [x + (u * ux - v * uy) * size, y - (u * uy + v * ux) * size]; from.push(at(first)); to.push(at(last)); }
   return [...from, ...to.reverse()];
 };
 // (The light over the land he has picked goes with the day, in as many thin steps: at night only its border is seen.)
-const STEPS = [-0.06, 0.02, 0.1, 0.18, 0.26, 0.34], WASH = 0.16;
+const STEPS = Array.from({ length: 14 }, (_, n) => -0.08 + n * 0.034), WASH = 0.16;
 export const createLandsOn = (canvas) => {
   const g = canvas.getContext("2d"); let W = 1, H = 1, ratio = 1, shown = [], blank = true;
   // (What is round the back is brought to the rim, so that a region half out of sight is cut off there; from one such place to the next it goes along the rim, and never straight across the ball. `line` is its border as far as he sees it: the rim itself is nobody's border.)
