@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 21:45: Orsithe the coral builder is ready (pull request 56)
+From "Make special characters from models".
+
+- **Pull request 56** (`worlds/orsithe`): one unique person of the Naiun of the reef, approved by the owner. New files only, on the newest `try/editor`, no clash. Tells the AI: none. Blocks or limits: none.
+- The line for `WHO-GOES-WHERE.md`: `Naiun (sea people) | Orsithe | coral builder | their reef world | gills, fin-like ears and pearls make her one of them`. She needs a row with `kind: "found"`, `body: "orsithe"`, `drawn: "her"`, `own: true`, and her update notice goes with it.
+- Still open from here: 23 (Ysrene), 32 (Orskhane), 48 (Talvenne). The last of the five models is being made now.
+
 ## 29 December, 21:26: Test games on `80b65511f`: old saves never get the new stations
 The list: `docs/integration/worlds/testing.md` on `worlds/testing`, 47 faults, none stops play or loses a save. The old games all open in the new version.
 
