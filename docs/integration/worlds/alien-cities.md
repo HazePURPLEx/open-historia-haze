@@ -35,6 +35,7 @@ It is built the way the Hurn themselves look: black lava with fire in its cracks
 ## Checked
 - Drawn in Chromium without a graphics card, by day and in the evening, with no errors. A picture takes 0.6 to 1.4 million triangles without people (it was 8 to 14 million), 2.7 to 3.7 million in the moment when the shadows are drawn anew. The city takes about two seconds to put together (it was 16), and what stands in the way another second.
 - `hold/plan.test.js`: from the landing one can walk to the ring, along both sides of the street, up the steps and through the Great Hold to its fire; not into the rock, not into the poured iron but for the gratings over it.
+- The tests of the game but for the scene maker's own, stopped after nine minutes: 14,700 ran, and only the 27 known ones failed.
 - ESLint is clean.
 
 ## Not checked
