@@ -91,6 +91,7 @@ const NEW_UPDATES = [
         "The solar system's small card says what you need next. Press it and you are where it is done.",
         "Earth stands at the top left wherever you are in space: one press and you are home.",
         "A world you can't go to yet lists what it takes, with the time or the price of each step, and one button does the next.",
+        "When you are on another world, Find me in the menu shows you that world.",
       ],
     }, {
       title: "Closer to hand",
