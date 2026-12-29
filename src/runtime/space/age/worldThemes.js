@@ -4,8 +4,9 @@
 //   colours  main, second, light (the only one that glows), dark, pale: what plants and animals are recoloured to (Game/Space/life/wild/)
 //   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); through: how plainly one sees through it what hangs there; halo: the light round the sun, where the air is thin; soot: what its clouds are of, seen from near by, where that isn't water
 //   over     what hangs there: [skin, half its width in degrees, how far up, its rings or null, its tint]
-//   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours; ice: how much there is of the snow and ice that its cold would bring, 1 where nothing is said
+//   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours; air: the colour of its thin air from a ship (red, green, blue, 0 to 1), dust where nothing is said; ice: how much there is of the snow and ice that its cold would bring, 1 where nothing is said
 //   water    shallow, deep, and what swims on it; `bog`: terraces of pools and hummocks: how high a step is, how much of it is dry (metres), how deep the pools are (null: none); `lava`: it is lava that lies in them, between plates of crust; `ember`: the colour of that lava, dull and at its hottest, and `wide`: how much of the width that its map gives its rivers they have, 0 to 1
+//   tables   table mountains and pillars of rock with steep sides: how far apart about, and how high, in metres
 //   blades   the colours of what stands on the ground like grass; woods, bushes: how many of the ordinary trees and bushes stand there, 0 to 1
 //   plants, beasts   who lives there, by lifeWild.js's keys, the commonest first
 import { MOLTEN } from "./moltenWorld.js";
@@ -42,7 +43,7 @@ const THEMES = new Map([
   ["venus", deep({
     key: "golden", until: 0.35,
     colours: { main: "#8a5210", second: "#4a2a0e", light: "#ffc04a", dark: "#2a1608", pale: "#e0b468" },
-    sky: { low: "#c98a34", high: "#7a4a1a", sun: [1, 0.84, 0.56], lit: "#f0c878", dim: "#6e441a", cover: 0.78, haze: 1, mist: 0.45, through: 1.4, halo: "#ffd890", soot: "#c08a3c" },
+    sky: { low: "#a5671e", high: "#6e4216", sun: [1, 0.84, 0.56], lit: "#f0c878", dim: "#6e441a", cover: 0.78, haze: 0.55, mist: 0.45, through: 1.4, halo: "#ffd890", soot: "#c08a3c" },
     over: [],
     soil: { dust: "#5c4014", sand: "#8e6824", rust: "#4a3010", cliff: "#2e1f0c", moss: "#5c4014", olive: "#8e6824", leaf: "#5c4014", beach: "#2a1608", shoal: "#ffb030", deep: "#8a4a08" },
     grows: null, tinge: null, paint: ["#2a1608", "#5c4014", "#8e6824", "#ffb030"], sea: [1, 1, 1],
@@ -54,11 +55,11 @@ const THEMES = new Map([
   [RED_SEA, deep({
     key: "redsea",
     colours: { main: "#9c6a4c", second: "#0b5f86", light: "#2fb3c4", dark: "#3a241c", pale: "#c9a284" },
-    sky: { low: "#e2c2a6", high: "#2f78a6", sun: [1, 0.95, 0.86], lit: "#f8ece0", dim: "#8f7f80", cover: 0.45, haze: 0, mist: 0, through: 0.9, halo: "#fff0dc" },
+    sky: { low: "#d8c2b0", high: "#3c7c9e", sun: [1, 0.95, 0.86], lit: "#f8ece0", dim: "#8f7f80", cover: 0.45, haze: 0.45, mist: 0, through: 0.9, halo: "#fff0dc" },
     over: [],
-    soil: { dust: "#8c5a3e", sand: "#c09070", rust: "#6e3a28", cliff: "#54362a", beach: "#d8b496", shoal: "#2fb3c4", deep: "#0b5f86" },
-    grows: null, tinge: [0.84, 1.08, 1.02], ice: 0.12, paint: ["#54362a", "#9c6a4c", "#c9a284", "#6e3a28"], sea: [0.7, 1.55, 1.4],
-    blades: null, woods: 1, bushes: 1,
+    soil: { dust: "#96512f", sand: "#c98a60", rust: "#76331f", cliff: "#5a3020", beach: "#e0ae8c", shoal: "#2fb3c4", deep: "#0b5f86" },
+    grows: null, tinge: [0.84, 1.08, 1.02], air: [0.34, 0.6, 0.72], ice: 0.12, paint: ["#5a3020", "#96512f", "#c98a60", "#76331f"], sea: [0.7, 1.55, 1.4],
+    tables: { apart: 1150, high: 210 }, blades: null, woods: 1, bushes: 1,
     plants: [], beasts: [],
   })],
 ]);

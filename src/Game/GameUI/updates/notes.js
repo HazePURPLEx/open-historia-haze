@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The red world with the blue seas, from the owner's own planet (public/space/worlds/redsea/, runtime/space/age/redSea.js).
+  {
+    id: "2027-01-red-land-blue-seas",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Red land, blue seas",
+      items: [
+        "Alpha Centauri IV is a world of its own now: bare red land round deep blue seas with turquoise shores.",
+        "Fly down and its coasts are where you saw them. Table mountains with steep cliffs stand on the desert and out in the bays.",
+        "Two suns stand in its sky, and nothing grows there until you make it.",
+      ],
+    }],
+  },
   // Our own Venus from the owner's golden planet (public/venus/, runtime/space/age/worldThemes.js).
   {
     id: "2027-01-golden-venus",

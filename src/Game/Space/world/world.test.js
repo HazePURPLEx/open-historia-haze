@@ -2,6 +2,9 @@
 import assert from "node:assert/strict";
 import { existsSync } from "node:fs";
 import test from "node:test";
+import { landsOn } from "../../../runtime/space/age/lands.js";
+import { RED_SEA } from "../../../runtime/space/age/redSea.js";
+import { ripple, tables } from "../open/height.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { barsBetween, barsNow, onBall, playMs, rimOf, townOf, worldLook } from "./worldLook.js";
 import { FILES, heightAt, loadMaps, loadSkin, roughMaps, seaLevel } from "./worldMaps.js";
@@ -43,4 +46,9 @@ test("Venus is burnt gold under a torn cloud, with rivers of lava, until it has 
   const hot = barsNow([100, 0, 2, 0]), cool = barsNow([100, 60, 60, 40]); assert.equal(themeOf("venus", hot).key, "golden"); assert.equal(themeOf("venus", cool), null); assert.ok(worldLook("venus", hot).bog.lava); assert.equal(worldLook("venus", cool).bog, null);
   assert.equal(worldLook("venus", hot).torn, 1); assert.equal(worldLook("saturn", barsNow([90, 5, 25, 0])).torn, 0);
   const ground = { w: 2, h: 1, data: new Uint8ClampedArray([110, 66, 16, 255, 110, 66, 16, 255]) }, { data } = worldSkin({ ...maps, base: { ...ground, merc: false } }, "venus", hot, 192, 96); for (let at = 0; at < data.length; at += 3) assert.ok(data[at] >= data[at + 1] && data[at + 1] >= data[at + 2], `no frost, nothing blue: ${data.slice(at, at + 3)}`);
+});
+test("the red world has land where one lands, and table mountains, and hardly any ice", async () => {
+  const [near] = landsOn(RED_SEA); assert.equal(near.name, "The red shore"); assert.equal(near.near, "shore"); const look = worldLook(RED_SEA, barsNow([42, 60, 92, 0])); assert.ok(look.tables.high > 100 && look.iced < 0.3); assert.equal(worldLook("mars", barsNow([42, 60, 92, 0])).iced, 1); assert.equal(worldLook("mars", barsNow([1, 30, 5, 0])).tables, null);
+  let most = 0, none = 0; for (let n = 0; n < 4000; n += 1) { const up = tables(ripple, n * 37, n * 11, 6e6 - n * 23, 5, look.tables); assert.ok(up >= 0 && up < look.tables.high * 1.5); most = Math.max(most, up); if (!up) none += 1; } assert.ok(most > look.tables.high * 0.6); assert.ok(none > 1200, "room between them");
+  for (const name of ["base", "heights", "rivers"]) assert.ok(existsSync(new URL(`../../../../public/space/worlds/redsea/${name}.webp`, import.meta.url)));
 });

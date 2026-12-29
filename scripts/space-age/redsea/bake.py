@@ -27,6 +27,11 @@ def soft(x, r):
     return o
 r, g, b = a[..., 0], a[..., 1], a[..., 2]; most, least = a.max(-1), a.min(-1)
 land, sea = r > b + 20, b > r + 34; wet = soft(sea.astype(float), 5) / (soft((land | sea).astype(float), 5) + 1e-6); wet = np.where(land, 0, np.where(sea, 1, wet)); wet = soft(wet, 1.1)
+# (Bays, from the nearest coast to where one lands by the shore: two or three degrees are a hundred miles.)
+ragged = soft(np.random.default_rng(7).standard_normal((H, W)), 1.6) * 5
+for lng, up in ((83.6, -19.1), (-23.3, -34.4), (-80.9, 25.1)):
+    i, j = (lng + 180) / 360 * W, (90 - up) / 180 * H; ys, xs = np.nonzero(wet > .5); d = np.hypot((xs - i) * np.cos(np.radians(up)), ys - j); k = d.argmin(); far_ = d[k]; to = np.array([xs[k] - i, ys[k] - j]); X, Y_ = np.meshgrid(np.arange(W) - i, np.arange(H) - j)
+    t = np.clip((X * to[0] + Y_ * to[1]) / (to @ to), 2.6 / far_, 1.5); off_ = np.hypot(X - to[0] * t, Y_ - to[1] * t); wet = np.maximum(wet, np.clip(1 - (off_ - ragged) / (3.2 + 7 * t), 0, 1) * 1.0 * (off_ < 30))
 under = wet > .5
 def far(mask):  # How far each point is from the nearest one that isn't in `mask`, in degrees.
     wide = np.concatenate([mask] * 3, 1); d = nd.distance_transform_edt(wide)[:, W:2 * W]; return np.minimum(d, 400) * 180 / H
@@ -51,6 +56,8 @@ mean = base.mean(-1, keepdims=True); base = np.where(under[..., None], base, (me
 dark = soft(255 - filled.mean(-1), 2.5); dark = (dark - np.percentile(dark[~under], 5)) / np.ptp(np.percentile(dark[~under], [5, 97])); dark = np.clip(dark, 0, 1.2)
 rough = np.clip(np.abs(soft(np.abs(np.where(good > 0, grain, 0)), 5)) / 9, 0, 1)
 up = SEA + 40 + 1500 * (1 - np.exp(-off / 9)) + (3600 * dark ** 1.7 + 900 * rough) * np.clip(off / 5, 0, 1) - np.clip(grain, -25, 25) * -14 * np.clip(off / 3, 0, 1)
+# (Table mountains and the canyons between them, a few points of the map across: the ground on foot is as wild as the map is steep, and these are why its shores have cliffs.)
+rock = np.random.default_rng(11).standard_normal((4, H, W)); ridges = sum(m * soft(x, k) / soft(x, k).std() for x, k, m in zip(rock, (1.6, 3.2, 7, 22), (.55, .7, .6, .5))); tables = 1 / (1 + np.exp(-(ridges - .35) * 6)); up += (1250 * tables + 260 * np.clip(ridges, -1, 1)) * np.clip(off / .9, 0, 1) ** .7; up = np.maximum(up, SEA + 18)
 down = SEA - 30 - 4300 * (1 - np.exp(-inn / 7)); metres = np.clip(np.where(under, down, np.maximum(up, SEA + 25)), -7900, 12000); metres = np.where(np.minimum(inn, off) < 1, soft(metres, .8), metres)
 n = np.clip(np.round((metres + 8000) / 8), 0, 4095).astype(int)
 damp = np.clip(1 - off / 7, 0, 1) * .55 + soft((1 - good) * ~under, 8) * .25; flat = np.zeros((H, W)); full = np.full((H, W), 255.)
