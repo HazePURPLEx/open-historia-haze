@@ -1,5 +1,5 @@
 import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url";
-import { WHOLE_HEADS } from "./heads-list.js"; import { openPack } from "./data.js"; import { mixOf, mixShape } from "./mixed.js"; import { withEars } from "./ears.js"; import { mixOn, mixesWith, setMix } from "../page/heads.js"; import { anyhead } from "./anyhead.js";
+import { WHOLE_HEADS } from "./heads-list.js"; import { openPack } from "./data.js"; import { canMix, mixOf, mixShape, toned } from "./mixed.js"; import { earsOn, withEars } from "./ears.js"; import { mixOn, mixesWith, setMix } from "../page/heads.js"; import { anyhead } from "./anyhead.js";
 const at = fileURLToPath(new URL("../../../../public/scene-maker/assets/people/", import.meta.url)), of = (who) => WHOLE_HEADS.filter((h) => h.mixes && h.ears && h.who === who);
 globalThis.fetch = async (u) => new Response(fs.readFileSync(at + u));
 const apart = (P, i, Q, j) => Math.hypot(...[0, 1, 2].map((c) => P[i * 3 + c] - Q[j * 3 + c]));
@@ -25,4 +25,19 @@ for (const who of ["her", "him"]) test(`${who}: the ears are sewn on without a g
     let far = 0; for (let t = 0; t < E.I.length; t += 3) for (let q = 0; q < 3; q++) { const a = E.I[t + q], b = E.I[t + (q + 1) % 3]; far = Math.max(far, apart(data.pos, m + a, data.pos, m + b) - 1.6 * apart(E.at, E.place[a], E.at, E.place[b])); } assert.ok(far < .5, `${h.key}: a side longer by ${far}`);
     assert.equal(data.skull.many, m); assert.equal(data.skull.far.length, k); assert.equal(data.skull.I, S.I);
   }
+});
+
+// A head without human ears (`ears: "bare"`): one of the others stands in for it, as there is none in the list yet.
+test("a head without ears can wear another's, and is never asked for its own", () => {
+  const [a, b] = of("her"), scaly = { key: "woman-40-scaly", name: "Scaly", who: "her", mixes: true, ears: "bare" }; WHOLE_HEADS.push(scaly);
+  try { assert.ok(canMix("her", scaly.key) && !canMix("her", scaly.key, "ears")); assert.ok(mixesWith(WHOLE_HEADS, scaly, "ears").includes(a)); assert.ok(!mixesWith(WHOLE_HEADS, a, "ears").includes(scaly)); assert.ok(mixesWith(WHOLE_HEADS, a, "nose").includes(scaly)); assert.deepEqual(mixOf(scaly.key, { ears: a.key }), { ears: a.key }); assert.deepEqual(mixOf(a.key, { ears: scaly.key, nose: scaly.key, jaw: b.key }), { nose: scaly.key, jaw: b.key }); } finally { WHOLE_HEADS.pop(); }
+});
+test("ears on a head that has none take the colours of its skin, all of them at the edge and fewer towards the tip; its own side stays as it is", async () => {
+  const [a, b] = of("her"), S = await openPack("shared.her.bin"), H = await openPack("shared.her.ears.bin"), A = await openPack(`${a.key}.mix.bin`), Own = await openPack(`${a.key}.ears.bin`), E = await openPack(`${b.key}.ears.bin`), face = mixShape(S, A, {}), { tile: W, size, room } = H.meta, LIN = Float32Array.from({ length: 256 }, (_, i) => (i / 255) ** 2.2);
+  const flat = (w, h, ...c) => { const data = new Uint8ClampedArray(w * h * 4); for (let i = 0; i < data.length; i += 4) data.set([...c, 255], i); return { width: w, height: h, data }; }, green = [70, 110, 60], step = (l) => Math.round(255 * l ** (1 / 2.2)), its = E.meta.tone.map(step), even = [128, 128, 255];
+  const go = (e, own, colour, opts) => { const { ears } = withEars(S, H, face, e, own), base = { colour: flat(size, size, ...green), slopes: flat(size, size, ...even) }; earsOn(ears, base, { colour: flat(W * 2, W * 2, ...colour), slopes: flat(W * 2, W * 2, ...even) }, own ? [LIN, LIN, LIN] : toned(A, E), opts); return { ears, at: (i) => { const x = Math.floor(ears.E.spot[i * 2]), y = Math.floor(ears.E.spot[i * 2 + 1]), side = x >= W ? 1 : 0, low = y >= W ? 1 : 0, [X, Y] = room[side * 2 + low], o = ((y - low * W + Y) * size + x - side * W + X) * 4; return [...base.colour.data.subarray(o, o + 3)]; } }; };
+  const bare = { E: Own, colour: flat(W * 2, W * 2, ...green), slopes: flat(W * 2, W * 2, ...even) }; withEars(S, H, face, Own, true); const { ears, at: got } = go(E, false, its, { bare }), like = (c, d) => Math.max(...c.map((v, i) => Math.abs(v - d[i])));
+  let edge = 0, ear = 0, tip = 0, tips = 0; for (let i = 0; i < E.place.length; i++) { const p = E.place[i], c = got(i); assert.ok(c.every(Number.isFinite)); if (E.far[i] > 250) edge = Math.max(edge, like(c, green)); if (E.far[i]) continue; ear = Math.max(ear, c[0] - c[1]); const s = ears.sewn.find((e) => e.mine.has(p)), up = Math.hypot(...s.mid.map((v, k) => ears.at[p * 3 + k] - v)) / s.tall; if (up > .9) { tip += c[0] - c[1]; tips++; } }
+  assert.ok(edge < 12, `the edge is ${edge} off`); assert.ok(ear < its[0] - its[1], "no part of the ear is as pink as it was"); assert.ok(tips && tip / tips > green[0] - green[1] - 1);
+  const side = go(Own, true, green, { asIs: true }); for (let i = 0; i < Own.place.length; i += 7) assert.ok(like(side.at(i), green) < 3, String(side.at(i)));
 });
