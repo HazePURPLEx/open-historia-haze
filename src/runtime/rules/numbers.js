@@ -643,6 +643,18 @@ export const SPACE_WAY = Object.freeze([
   part("w-rocket", 259, "When you fly there yourself, a rocket takes {n} days for 225 million km, about as far as Mars is.", { high: 9999 }),
   part("w-nuclear", 166, "When you fly there yourself, a nuclear engine takes {n} days for 225 million km.", { high: 9999 }),
 ]);
+// The player's powers up in space (runtime/powerSpace.js, space/age/teleport.js). A deleted limit doesn't hold any of them back.
+export const SPACE_POWERS = Object.freeze([
+  { id: "fp-been", usual: 1, only: true, text: "A power takes you at once only to a world you have stood on before, or to the Earth. Deleted, it takes you to any world." },
+  { id: "fp-ship", usual: 1, only: true, text: "Your own ship stays where it is when a power takes you somewhere at once. Deleted, it comes with you." },
+  { id: "fp-loads", usual: 1, only: true, text: "Police still take what is banned out of your ship while you wear another face. Deleted, they don't look." },
+  part("fp-police", 2, "With a power that brings luck, police look through your ship {n} times less often. Deleted, they never do.", { none: Infinity, high: 9999 }),
+  part("fp-liked", 5, "With a power that makes peoples like you, a people thinks {n} of 100 better of you once you come to its star yourself."),
+  part("fp-liked-low", 2, "With that power set lower than it goes, {n} of 100 better."),
+  part("fp-liked-years", 5, "They think so for {n} years, and it counts once at a time. Deleted, it counts for good.", { high: 1000 }),
+  part("fp-skill", 100, "With a power that flies or mends your ship, you count as somebody aboard with a skill of {n} of 100.", { none: 0 }),
+  part("fp-lead", 15, "With a power that leads, fleets that fight beside you do {n}% more harm, unless an admiral of theirs does better."),
+]);
 // Those who come after him (runtime/family/livingOn.js). A deleted one is that nothing of it happens, or that nothing stops it.
 export const FAMILY = Object.freeze([
   { id: "f-on", usual: 1, only: true, text: "Your grown children, and those who come after them, live on by themselves as time passes, as the rules below say. What you or the story say of somebody always comes first." },
@@ -654,7 +666,7 @@ export const FAMILY = Object.freeze([
   part("f-work", 21, "They take a job when they are {n}. Deleted, nobody does.", never),
   part("f-old", 85, "They and their partners die of old age at about {n}, up to 15 years sooner or later. Whoever has stopped ageing doesn't. Deleted, nobody dies of old age.", { ...never, high: 100000 }),
 ]);
-const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
+const MOST = 1000, by = new Map([...NUMBERS, ...PLOT_NUMBERS, ...RELIGION, ...FAMILY, ...PEOPLE_ALOFT, ...LEGEND_NUMBERS, ...STAND_NUMBERS, ...SHIP_CREW, ...SPACE_GOODS, ...LINKS, ...STEP_IN, ...COLONY_PEOPLE, ...SPACE_CLIMB, ...SPACE_EXOTIC, ...SPACE_OTHERS, ...SPACE_JOBS, ...SPACE_POWERS, ...SPACE_WAY, ...SPACE_BATTLES, ...STATION_NUMBERS, ...MOSTS].map((one) => [one.id, one]));
 export const usualOf = (id) => by.get(id).usual;
 // What it is in this scenario: his number, no limit where he deleted it, and the usual one where he said nothing.
 export const ruleNumber = (world, id) => {
