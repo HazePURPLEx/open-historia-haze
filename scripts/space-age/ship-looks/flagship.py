@@ -50,16 +50,48 @@ def spine():
     for y, w, l, h in ((44.6, .8, 1.6, .4), (32.6, .7, 1.4, .5), (24, .9, 2.2, .6), (21, .8, 1.6, .5), (9.2, 1.0, 2.2, .7), (5.6, 1.2, 2.2, .9)): z = float(sec(y)[1]); block(0, y, z - .1, w * 2, l, h, "dark", .06); block(0, y, z + h / 2 - .06, w * 1.3, l * .7, .12, "steel", .04)
 def mantle():
     plates([(1.4, 1.3), (.8, 3.8), (-.4, 6.2), (-1, 7.6), (-4.0, 7.4), (-5, 6.0), (-14, 5.8), (-26, 5.7), (-31, 5.2), (-35.6, 4.6), (-35, 3.6), (-29, 4.1), (-9, 4.3), (-3.6, 3.4), (-1.4, 1.2)], [[(-2.4, 0), (-1.4, 9)], [(-7.4, 3), (-6.8, 8)], [(-12.6, 3), (-12, 8)], [(-17.8, 3), (-17.2, 8)], [(-23, 3), (-22.4, 8)], [(-28.6, 3), (-28, 8)]], [[(-15.4, 4.6), (-15.4, 5.3), (-14, 5.3), (-14, 4.6)], [(-25.6, 4.6), (-25.6, 5.3), (-24.2, 5.3), (-24.2, 4.6)]], thick=.6, hatches=((-9.8, 5.0, .9, .4, 90), (-20.2, 5.0, .9, .4, 90)), step=1.6)
+# A ring of eight points round a hull at its side: its outer wall first, from below up, then over its back.
+eight = lambda x0, x1, z0, z1, k, y, lean=0.0: [np.array([x, y + lean * (z - (z0 + z1) / 2), z]) for x, z in ((x1, z0 + k), (x1, z1 - k), (x1 - k, z1), (x0 + k, z1), (x0, z1 - k), (x0, z0 + k), (x0 + k, z0), (x1 - k, z0))]
+def around(A, B, how):
+    """`how(j, P)` for each of the eight fields between two such rings, A behind B."""
+    for j in range(8): how(j, flat(A[j], B[j], B[(j + 1) % 8], A[(j + 1) % 8]))
+def bay():
+    """The mouth of its landing deck: a bow of plates that leans ahead over it, and behind that a room one sees into, lit from its ceiling."""
+    A, B, C = eight(12.5, 17.95, -8.35, -2.2, .5, -1.6), eight(12.4, 18.1, -8.5, -2.0, 1.1, 1.6, .10), eight(12.9, 17.6, -8.0, -2.5, 1.2, 4.0, .30)
+    skin = lambda j, P: clad(P, DARK if j in (5, 6) else "white", 1 if j % 2 else 2, 2, .16, .04, .05, .03); around(A, B, skin); around(B, C, skin)
+    I, J = eight(13.5, 17.0, -7.4, -3.1, .9, 3.85, .30), eight(13.5, 17.0, -7.4, -3.1, .9, -.92)
+    for j in range(8):
+        n = (j + 1) % 8; patch(flat(C[j], I[j], I[n], C[n]), "orange" if j in (1, 2, 3) else "slate", .10, .03, 0); wall = flat(I[j], J[j], J[n], I[n])
+        if j in (0, 4): works(part_of(wall, .04, .96, .04, .96), 1.0)
+        else: clad(wall, DARK, 1, 4, .05, .02, .03, .02)
+    end = flat((17.0, -.85, -7.4), (13.5, -.85, -7.4), (13.5, -.85, -3.1), (17.0, -.85, -3.1)); patch(end, "deep", .05, .02, 0)
+    for u0, u1, v0, v1, much in ((.10, .34, .12, .52, .55), (.38, .62, .12, .52, .9), (.66, .90, .12, .52, .4), (.20, .80, .66, .74, .7)): q = part_of(end, u0, u1, v0, v1); patch(q, "steel", .12, .02, 0); glow(part_of(q, .08, .92, .10, .90), much, .13, False)
+    for x in (14.4, 16.1): glow(flat((x + .10, -.8, -3.17), (x + .10, 3.4, -3.17), (x - .10, 3.4, -3.17), (x - .10, -.8, -3.17)), 1, .02, x > 16)
+    for j in (0, 4):  # (and a line of light along each of its walls)
+        wall = flat(I[j], J[j], J[(j + 1) % 8], I[(j + 1) % 8]); [glow(part_of(wall, u, u + .2, .62, .68), .9, .10, False) for u in (.08, .40, .72)]
+    for x in (14.2, 15.25, 16.3): patch(flat((x + .05, -.8, -7.33), (x - .05, -.8, -7.33), (x - .05, 3.2, -7.33), (x + .05, 3.2, -7.33)), "orange", .02, .005, 0)
+def doors(x0, x1, y, z0, z1, much=(.35, .9, .55)):
+    """The mouth of a smaller deck: three doors in a frame, each open as far as it happens to be, with the light of what lies behind."""
+    f = flat((x1 - .2, y, z0), (x0 + .2, y, z0), (x0 + .2, y, z1), (x1 - .2, y, z1)); patch(f, "deep", .09, .02, 0)
+    for n, (q, up) in enumerate(zip(much, (.42, .88, .60))):
+        u0, u1 = .04 + n * .32, .04 + n * .32 + .28; patch(part_of(f, u0, u1, .06, .94), "slate", .14, .03, 0); g = part_of(f, u0 + .03, u1 - .03, .10, .10 + .80 * up); patch(g, "black", .16, .02, 0); glow(part_of(g, .04, .96, .04, .30), q, .17, n == 1); glow(part_of(g, .10, .90, .86, .94), q * .8, .17, False)
+    patch(part_of(f, 0, 1, .955, 1), "orange", .2, .02, 0)
+def cheeks():
+    """What takes the box out of that hull: its lower edge leaning in, ribs over its wall, and a waist behind that runs into its engine."""
+    clad(flat((16.4, -37.4, -10.3), (16.4, -10.5, -10.3), (17.9, -7.6, -8.35), (17.9, -38.6, -8.35)), "white", 1, 9, .18, .04, .06, .03)
+    for y in (-34.2, -25.6, -17.0, -8.4):
+        loft([[(17.7, y - w, z), (17.7 + d, y - w * .6, z), (17.7 + d, y + w * .6, z), (17.7, y + w, z)] for z, w, d in ((-8.6, .55, .40), (-6.4, .62, .62), (-3.4, .62, .62), (-2.35, .55, .30))], "white", soft=20); lamp(flat((18.34, y - .16, -5.9), (18.34, y + .16, -5.9), (18.34, y + .16, -5.1), (18.34, y - .16, -5.1)))
+    A, B = eight(13.0, 17.4, -7.4, -3.0, 1.2, -42.2), eight(12.55, 17.9, -8.2, -2.3, .5, -38.8); around(A, B, lambda j, P: clad(P, DARK if j in (5, 6, 7) else "white", 1, 1, .14, .04, .05, .03))
 def beside():
     """A hull of its own on either side of it, held by arms: a landing deck open ahead, guns on its back, an engine behind."""
-    pod(-39, -1, 12.6, 17.8, -8.2, -2.2, True, 1)
+    pod(-39, -1, 12.6, 17.8, -8.2, -2.2, False, 1); bay(); cheeks()
     pod(-34, -9, 13.4, 17.0, -10.2, -8.3, True, 0)
     wall = lambda z0, z1: flat((17.86, -37.6, z0), (17.86, -2.4, z0), (17.86, -2.4, z1), (17.86, -37.6, z1)); clad(wall(-8.3, -6.5), "white", 12, 1, .22, .04, .05, .03); patch(wall(-6.42, -6.2), "orange", .12, .02, 0)
     for y0, y1 in ((-33, -27), (-21, -15), (-9, -4)):
         armoured(8.4, 12.9, y0, y1, -5.9, -3.5, GREY, 1.8, "tbfa", .06); slab([(y0 - .3, 8.6, -3.05), (y1 + .3, 8.6, -3.05), (y1 - .2, 12.9, -2.75), (y0 + .2, 12.9, -2.75)], (), [[(y0 - 1, 10.8), (y1 + 1, 10.8)]], .4, "white", .05, .06, step=.012, soft=.02, sharp=14)
         for z in (-6.3, -6.7): pipe([(8.0, y0 + 1, z), (13.2, y0 + 1, z)], .14, "steel", 8); pipe([(8.0, y1 - 1, z), (13.2, y1 - 1, z)], .1, "burnt", 8)
     for y in np.arange(-26, -21.5, 1.7): works(flat((8.9, y - .8, -4.2), (12.6, y - .8, -4.2), (12.6, y + .8, -4.2), (8.9, y + .8, -4.2)), 1.2)
-    pod(3.4, 14.8, 8.6, 11.8, -7.4, -3.6, True, 0); pod(17.4, 24.2, 7.6, 9.9, -6.6, -4.2, True, 1)
+    pod(3.4, 14.8, 8.6, 11.8, -7.4, -3.6, False, 0); doors(8.6, 11.8, 14.8, -7.2, -4.2); pod(17.4, 24.2, 7.6, 9.9, -6.6, -4.2, False, 1); doors(7.6, 9.9, 24.2, -6.4, -4.8, (.8, .3, .5))
 def tower():
     A, B, C = plan(-33, -4.6, 4.3, 5.2, 1.6, 1), plan(-32.2, -6, 3.9, 4.8, 1.6, 1), plan(-31, -8.4, 3.4, 4.0, 1.4, .9)
     tier(A, 1.6, B, 3.6, "white", 2); roof(B, 3.6); tier(plan(-31.4, -7.4, 3.5, 4.4, 1.4, .9), 3.65, C, 5.6, "white", 3); roof(plan(-31.2, -7.8, 3.6, 4.2, 1.4, .9), 5.6)
