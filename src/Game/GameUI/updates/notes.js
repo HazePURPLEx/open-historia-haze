@@ -67,6 +67,21 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // One theme for each world: the second (docs/integration/space-age/next/world-themes.md).
+  {
+    id: "2027-01-molten-world",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A world of black rock and fire",
+      items: [
+        "Alpha Centauri I, the nearest world round another star that is hot enough to melt, is a crust of black rock with rivers of lava between its plates.",
+        "The glowing cracks you see from space are really there. Fly down and they become rivers of fire, and you can land on the rock beside them, get out and look.",
+        "Its sky is dark red with clouds of ash, and two of its suns hang in it.",
+        "From space the seas of the swamp world Delta Pavonis III are teal now, like the pools you wade through there.",
+      ],
+    }],
+  },
   // The great peoples as they look (Game/Space/races/): the Liss first.
   {
     id: "2027-01-meet-the-liss",
