@@ -41,7 +41,7 @@ export const ownSent = (world, on, when) => {
   if (to === "earth" && stoppedOf(world)) return { ...said, state: "goes", due: date, days: 0, first: "", plan: null, asks: true, note: "The Earth catches up with everything it missed, in one skip", acts: [{ key: "home", label: "Fly home", home: true }] };
   const goal = on.place && on.spot ? pickedOn(world, { place: on.place, spot: on.spot }, date).to : "", at = road && ![road.from, to, road.to].some(starOf) ? spotOn(road, date) : null, days = at ? daysFrom(world, at, to, date) : null;
   if (!round && !days && !(to === "earth" && now?.state === "going")) return { ...said, state: "no", problem: `You are on your way to ${whereSaid(world, road?.to || boundFor(world, date))}. Your ship can go on from there` };
-  const change = (was) => (days ? withOwnCourse(was, to, days, when, [at.x, at.y]) : withOwnTrip(was, to, when, goal)), tried = change(world); if (tried.problem) return { ...said, state: "no", problem: tried.problem };
+  const change = (was) => (days ? withOwnCourse(was, to, days, when, null, [at.x, at.y]) : withOwnTrip(was, to, when, goal)), tried = change(world); if (tried.problem) return { ...said, state: "no", problem: tried.problem };
   const due = tried.due || date, way = OWN_HELM.road(tried.world, due > date ? date : due), left = himOn(tried.world, date)?.left;
   const plan = days ? { from: road.from, to, engine: engineByHand(world, date), leaves: date, arrives: due, by: [at.x, at.y] } : { from: way?.from || round || road?.to || "earth", to, engine: way?.engine || "", leaves: left && left > date ? left : date, arrives: due };
   const lasts = Math.max(0, diffGameDays(date, due));

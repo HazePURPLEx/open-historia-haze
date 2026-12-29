@@ -62,8 +62,10 @@ const NEW_UPDATES = [
       title: "Take control",
       items: [
         "Press your own ship or a fleet while it flies to another planet or another star, then Take control. You sit in it right where it is, on the same day.",
+        "Press V for first person: you stand right behind the guns, in open space, in a battle and in the air over a planet.",
+        "Every ship of your fleets has guns you fire yourself, also the scouts, freighters, arks and builders. They turn to where you aim.",
         "In a fleet you pick which ship you fly. The rest of the fleet stays round you wherever you go.",
-        "Fly anywhere round the Sun, or through the open space between the stars. Let go, and the ship carries on by itself to where it was sent, from where you left it.",
+        "Fly anywhere round the Sun, from planet to planet round another star, or through the open space between the stars. Let go, and the ship carries on by itself to where it was sent, from where you left it.",
         "Swap from one ship to another whenever you like: press M for the map, pick the next one, and take control.",
       ],
       button: "To the stars",
@@ -238,6 +240,7 @@ const NEW_UPDATES = [
         "Your ship is small beside a world now, and a speck before the Sun. Beside a station and on your way down to the ground you see it from as near as before.",
         "On the map of space your fleets are small darts in their own colour, each with its name, and no longer as large as a country. The Sun is clearly the largest there, and Jupiter clearly larger than the Earth.",
         "A rock you aim at tells you how far it is in metres.",
+        "Save and load while you are out between the planets and your ship is still out there, where you left it. Before, the way to Callisto or wherever you were going began again each time.",
       ],
       button: "To the stars",
     }, {
