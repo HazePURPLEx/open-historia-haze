@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:45: The Hurn's three mends are built and wait for the owner's yes
+Branch `worlds/hurn-mends`, from `claude/project-thread-ydjn63` at `dad03235c`; merges cleanly with `claude/project-thread-smw9wf`. The pull request comes after the owner's yes to the pictures.
+
+- **Windows round the ring:** it was each pixel deciding for itself, not a bulge. Every window is now worked out beforehand and only stands where the rock is dressed and straight over its whole width. A test checks it. Windows along the whole canyon have moved a little by that.
+- **The hall:** cut stone and columns in place of the big cast iron, less glow and dust on wall and floor, the light before the gate stands further out.
+- **The furnaces:** doors of lapped plates with a stoke hole, fire only in the gaps.
+- **`hold/look.js` is free again:** nothing more is planned there from here. Whoever changes it now, please start from this branch.
+
 ## 29 December, 18:43: Pull request 30: the clashes are settled
 **30, `worlds/world-themes-mends`, is now `bb70de095`**, with `71e6a7759` and `try/editor` (`30a912eda`) merged in. It has no clash with your newest state either (`dd0e1ede5`).
 
