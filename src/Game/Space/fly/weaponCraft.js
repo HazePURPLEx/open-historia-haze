@@ -5,9 +5,8 @@ import * as THREE from "three";
 import { METRES, SHIP_METRES } from "../../../runtime/space/shipSizes.js";
 import { BODIES } from "../weapons/bodies.js";
 import { createSatellite, LONG } from "../weapons/look/satellite.js";
-import { NO_GUN } from "./convoy.js";
 
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
+const NO_GUN = Object.freeze({ kind: "none", every: 9, quick: 1, harm: 0, wide: 0, lives: 0 }), V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 // Of each: `long`, in its own lengths; `middle`: the point of it he steers; `nose`: how it is turned so that its fore end is where a ship's is (-z), and its back up; `front`: how far that end is before its middle;
 // `bridge`: where one looks out from; `strikes`: its beam breaks worlds.
 const { at, along, up } = BODIES.sunderer, hull = (x, y) => V(...at).addScaledVector(V(...along), x).addScaledVector(V(...up), y);

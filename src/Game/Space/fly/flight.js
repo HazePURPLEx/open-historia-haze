@@ -106,7 +106,7 @@ export const step = (state, input, dt) => {
   while (state.waits.length && state.waits[0].at <= state.seconds) { state.waits.shift(); state.targets.push(newRock(state, 420, 850, true)); }
 
   // Shooting. What leaves the ship goes to what the pointer is on, and to where that will be.
-  const { on, off } = lookFor(state, input.aim), spot = input.aim.from.clone().addScaledVector(input.aim.way, off); state.aimed = shot.kind === "missile" ? nearestTo(state, input.aim) : on; state.cool = Math.max(0, state.cool - dt); state.beam = null;
+  const { on, off } = lookFor(state, input.aim), spot = input.aim.from.clone().addScaledVector(input.aim.way, off); state.goal = on ? on.at.clone() : spot; state.aimed = shot.kind === "missile" ? nearestTo(state, input.aim) : on; state.cool = Math.max(0, state.cool - dt); state.beam = null;
   const muzzle = (n) => input.muzzles[n % input.muzzles.length].clone().applyQuaternion(turn).add(at);
   if (shot.kind === "beam") {
     state.open = clamp(state.open + (input.fire ? 3.4 : -2) * dt, 0, 1); state.charge += ((input.fire ? 0.35 + 0.65 * state.open : 0) - state.charge) * ease(7, dt);
