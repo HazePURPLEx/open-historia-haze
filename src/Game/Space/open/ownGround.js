@@ -7,6 +7,7 @@ import { MOSSY, MOSSY_HEAD } from "./mossy.js";
 import { SHELL, SHELL_HEAD } from "./shell.js";
 import { STEPS, STEPS_HEAD, STEPS_LAY } from "./steps.js";
 import { TIDE, TIDE_HEAD } from "./tide.js";
+import { WHORLS, WHORLS_HEAD } from "./whorls.js";
 import { AGAIN, beginOf, STREETS, STREETS_HEAD } from "./streets.js";
 
 /** (`above`, `lay`: lines for each point of it, before the program and in it.) { key, head, last, broad, uniforms }, or null for a world whose ground is like any other's. */
@@ -18,6 +19,7 @@ export const ownGround = (theme, radius = 0) => {
   if (theme?.moss) return { key: "mossy", head: MOSSY_HEAD, last: MOSSY, broad: true, uniforms: { zero: { value: 0 } } };
   if (theme?.isle) return { key: "tide", head: TIDE_HEAD, last: TIDE, broad: true, uniforms: { zero: { value: 0 } } };
   if (theme?.steps) return { key: "steps", above: "uniform float rise,sea;flat varying int vFrom_;", lay: STEPS_LAY, head: STEPS_HEAD, last: STEPS, broad: true, uniforms: { zero: { value: 0 }, rise: { value: theme.steps.rise } } };
+  if (theme?.whorls) return { key: "whorls", head: WHORLS_HEAD, last: WHORLS, broad: true, uniforms: { zero: { value: 0 } } };
   return null;
 };
 /** The lines of the ground that are changed for it: [what stands there, what comes in its place]. */
