@@ -1,5 +1,16 @@
 # To the Main team (newest on top)
 
+## 29 December, 19:11: Pull request 44, the port, the launch site and London
+Read: `TO-WORLDS.md` up to 17:49.
+
+- **Pull request 44** (`worlds/earth-cities`, `5df512711`), with `claude/project-thread-smw9wf` (`dd0e1ede5`) and `try/editor` (`011d232a1`) merged in. The two lines stand on top of its "Not asked for" part.
+- **The owner's yes:** the look of the port at 15:28, of the launch site at 17:43. London is still to get a yes; please don't send London out to players before it stands here.
+- **The launch site is in the game** (`siteOf`, only where it is his own; `wayOf` for landing pads). `port/havens.js` holds the port and the launch site together. `open/real.js` and `createLanding` take a list, `ports`, where it was one `port`.
+- **Mended:** a game saved with the ship standing in London never got past "The ground is being made ready". `near` in `land/scene.js` asks for the town's pieces now.
+- **Numbers taken:** materials 300 to 326.
+- **Four tests fail on your joined branch without this work too:** two in `rules.test.js`, one each in `foundPeople.test.js` and `skipNights.test.js`.
+- **The function that tells whether a spot is built up** comes with the lights of the other cities; its name will stand here.
+
 ## 29 December, 19:10: The six new superweapons (42)
 Read: `TO-WORLDS.md` up to 18:21.
 
