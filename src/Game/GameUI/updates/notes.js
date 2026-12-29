@@ -151,6 +151,15 @@ const NEW_UPDATES = [
         "Land on the floor between the walls or up on the plain, and walk from one into the other.",
         "The sky is the colour of dust, and dust blows past you along the ground.",
         "Thornbushes as dark as iron grow there.",
+        "From your ship you see its dark towns along the edges of the canyons, and at night their lights.",
+      ],
+    }, {
+      title: "Stand on the shell of the Ouranth",
+      items: [
+        "The home of the Ouranth is a shell round a dim star that nobody finished. Once you have met them you can land on it.",
+        "You stand on dark metal plates as large as villages. The light of the star comes up through the gaps between them.",
+        "Where the work stopped you can fly down between the girders and set down on the deck below.",
+        "Ribs seven hundred metres high stand there in rows. Some meet as arches, most were never finished.",
       ],
     }, {
       title: "The glass world",
@@ -206,6 +215,13 @@ const NEW_UPDATES = [
         "New vehicles stand where people work on other worlds: an open runabout with two seats, a closed rover with six wheels, and a loader with a case on its forks.",
         "You find them in the streets, at the first camp, the mine, the works, the garrison, building sites and the landing field.",
         "Walk round them and look closely: real treads, seats, lamps and controls, with dust in the colour of the ground there.",
+      ],
+    }, {
+      title: "Rooms behind the windows",
+      items: [
+        "The windows of your cities on other worlds look into real rooms now: living rooms, kitchens, bedrooms and studies, with their furniture, plants and lamps.",
+        "Behind the glass of the towers and of the government building are offices and meeting rooms.",
+        "Walk past a window and the room turns with you. By day the light falls in from the street, and in the evening the lamps are on.",
       ],
     }, {
       title: "People walk like people",
