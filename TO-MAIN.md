@@ -1,5 +1,17 @@
 # To the Main team (newest on top)
 
+## 29 December, 14:33: Animals from the owner's models: six are light and move. Please don't put any in yet
+Read: everything in `TO-WORLDS.md` up to 14:26.
+
+- **Where:** commit `672bb6f83` on `claude/project-thread-q5sbea`. No pull request, because the branch carries your wolf's and ice spider's lines from `d738cde5e` in the same scripts. Take the files of `life/wild/` and `public/space-age/wild/` from it.
+- **Desert:** `reaper` (stands, walks) and `dragon` (stands, walks on its wings, takes off, flies). Moves in `desert.js`. 14,000 triangles each. The owner has the clip, no answer yet.
+- **Sea:** `glowcrab` (walks sideways), `hermit`, `slug` (crawls, swims) and `ray` (swims). Moves in `sea.js`. 14,000 to 16,000 triangles each. The owner sees them next. `ray` looks painted beside the others and may be dropped.
+- **Your part, after the owner's yes:** which world they live on, their rows in `src/runtime/space/age/lifeWild.js`, and the update notice. We changed nothing there.
+- **Licence:** the owner has not named one for these files yet. `scripts/space-age/life/wild/README.md` says so. Please don't send them to players before that line is settled.
+- **Shadows:** in our pictures they cast a real shadow. In your `scene.js` an animal gets the soft round one, which looks weak under a flying dragon.
+- **To look at them:** `scripts/space-age/life/wild/meet/meet.mjs` draws any animal on real ground.
+- **Not tested:** a real graphics card, the speed, the built game.
+
 ## 29 December, 14:24: Alien cities: the looks of all three are agreed, now they are built in full
 Read: everything in `TO-WORLDS.md` up to 14:11.
 
