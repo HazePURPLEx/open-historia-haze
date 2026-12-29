@@ -45,12 +45,12 @@ test("how fast it goes, and where it turns itself off, go by the numbers of his 
   assert.ok(flyTo(begun(by(Object.fromEntries(["w-rate", "w-away", "w-most", "w-stop", "w-least"].map((id) => [id, ""])))), "neptune"));
 });
 test("a world he points at nearly enough draws him onto it, any ship can still turn away from it, and without that he flies past", () => {
-  const flown = (rules, off, input = STILL, ship = "bastion") => {
-    const one = begun({ dials: () => dialsOf((id) => ruleNumber({ builtInRules: rules }, id)) }), { drive } = one, mars = drive.ballOf("mars"); drive.between({ from: drive.ballOf("earth"), to: mars, share: 0.2 }); const state = createFlight({ ship, at: [0, 0, 0], ahead: mars.at.toArray(), balls: drive.balls });
+  const flown = (rules, off, input = STILL, to = "mars", ship = "bastion") => {
+    const one = begun({ dials: () => dialsOf((id) => ruleNumber({ builtInRules: rules }, id)) }), { drive } = one, goal = drive.ballOf(to); drive.between({ from: drive.ballOf("earth"), to: goal, share: 0.2 }); const state = createFlight({ ship, at: [0, 0, 0], ahead: goal.at.toArray(), balls: drive.balls });
     const shift = (turn, by) => { state.at.applyQuaternion(turn).add(by); state.turn.premultiply(turn); state.way.applyQuaternion(turn); }; state.turn.multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 1, 0), (off * Math.PI) / 180)); drive.start();
     for (let n = 0; n < 60 * 40 && drive.on; n += 1) { drive.step(1 / 60, state, shift); step(state, input, 1 / 60); } return drive.came;
   };
-  assert.equal(flown({}, 5), "Mars"); assert.notEqual(flown({ "w-pull": "" }, 5), "Mars"); assert.notEqual(flown({ "w-pull": "0" }, 5), "Mars"); assert.notEqual(flown({}, 5, { ...STILL, x: 1 }), "Mars"); assert.notEqual(flown({}, 20), "Mars");
+  assert.equal(flown({}, 5), "Mars"); for (const off of [-3, -1, 0.05, 1, 3]) assert.equal(flown({}, off, STILL, "jupiter"), "Jupiter"); assert.notEqual(flown({ "w-pull": "" }, 5), "Mars"); assert.notEqual(flown({ "w-pull": "0" }, 5), "Mars"); assert.notEqual(flown({}, 5, { ...STILL, x: 1 }), "Mars"); assert.notEqual(flown({}, 20), "Mars");
 });
 test("one he sits down in on its way begins where it has come to, and goes on from there", () => {
   const one = begun(), { drive, state } = one, ball = (key) => drive.ballOf(key), way = drive.between({ from: ball("earth"), to: ball("mars"), share: 0.5 }); state.at.set(0, 0, 0); const far = ball("mars").at.length(), whole = ball("mars").one.at.distanceTo(ball("earth").one.at); assert.ok(Math.abs(far / whole - 0.5) < 1e-6); assert.ok(way.distanceTo(ball("mars").at.clone().normalize()) < 1e-9);

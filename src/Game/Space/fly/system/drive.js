@@ -60,7 +60,8 @@ export const createDrive = ({ date, part = 0.5, engine = "torch", across = null,
     // `state`: flight.js's; `shift(turn, by)`: all that flies about there is turned by `turn` and then moved by `by`.
     step: (dt, state, shift) => {
       front.set(0, 0, -1).applyQuaternion(state.turn);
-      if (own.on && own.ahead) { move.copy(own.ahead.at).sub(state.at).normalize(); const off = front.angleTo(move); if (off > 1e-5 && off < dial.pull) { roll.setFromAxisAngle(level.copy(front).cross(move).normalize(), off * ease(DRAWS, dt)); state.turn.premultiply(roll).normalize(); front.applyQuaternion(roll); } }
+      // (A moon that is still seen close beside its planet doesn't draw him away from it: that one is meant.)
+      if (own.on && own.ahead) { const offTo = (one) => front.angleTo(move.copy(one.at).sub(state.at).normalize()), of = own.ahead.one.of && ballOf(own.ahead.one.of), off = of && offTo(of) < dial.pull ? offTo(of) : offTo(own.ahead); if (off > 1e-5 && off < dial.pull) { roll.setFromAxisAngle(level.copy(front).cross(move).normalize(), off * ease(DRAWS, dt)); state.turn.premultiply(roll).normalize(); front.applyQuaternion(roll); } }
       let { ball } = nearest(state, state.at); high = nearest(state, state.at).high; if (deep && (deep !== ball || high > outAt(ball, dial) * 1.5)) deep = null; spot.copy(state.at).sub(ball.at).normalize(); const climbs = front.dot(spot);
       // (Where his way goes by beside a world it goes on, only slower.)
       const beside = (high + ball.r) * Math.sqrt(Math.max(0, 1 - climbs * climbs)); if (own.on && climbs < -0.05 && high - own.quick / SLOWS < (deep ? deepAt : outAt)(ball, dial) && beside < ball.r + Math.min(120, high * 0.5)) own.stop(ball.name);
