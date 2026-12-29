@@ -23,6 +23,7 @@ import { YOU } from "./parties.js";
 import { fliesRound, flownShip, withOwnTrip } from "./pilot.js";
 import { taken } from "./pirates.js";
 import { isArmed, warshipsAt } from "./raids.js";
+import { withLairs } from "./lairs.js";
 import { ageOf, told, withAge } from "./record.js";
 import { coloniesOf } from "./standing.js";
 import { starNamed, worldsRound } from "./stars.js";
@@ -80,7 +81,7 @@ export const withFought = (world, player, { fight, result, ship = "" }, date) =>
   const now = ageOf(world)[key], fresh = now.hurt && diffGameDays(now.hurt.on, date) < ruleNumber(world, "b-hurt") * 30.4 ? now.hurt.worth : 0, finds = won && !now.found, out = kind === "raid";
   const says = won ? `${by} beat the pirates at ${fight.at}, and the load is safe${finds ? `. It is known now where they live: at ${starSaid(now.base)}` : ""}` : out ? `${by} lost to the pirates at ${fight.at}. The load got away while they fought` : `${by} lost to the pirates at their base, at ${fight.at}${fight.fleets.length ? ". They try again once their ships are mended" : ""}`;
   const next = setBand(done.world, key, { ...(worth ? { hurt: { on: date, worth: fresh + worth } } : {}), ...(out ? { meet: null, ...(key === "pirates" ? { next: null, got: null } : {}) } : {}), ...(finds ? { found: date } : {}), ...(won ? { turned: null } : {}) });
-  const row = { on: date, what: "battle", id: done.row.id, place: fight.place, says }; return { world: withAge(next, (age) => told(age, row)), row, battle: done.row, wakes: done.wakes, won };
+  const row = { on: date, what: "battle", id: done.row.id, place: fight.place, says }; return { world: withLairs(withAge(next, (age) => told(age, row)), date), row, battle: done.row, wakes: done.wakes, won };
 };
 /** His warships at their star, or where he sent them against a raid, on a day nobody waits for: the same with no hand of his in it, or null where there is no battle. */
 export const foughtBySum = (world, player, key, kind, day) => {
@@ -132,4 +133,4 @@ export const withRaidAnswer = (world, player, one, answer, when) => {
 };
 export const raidWaits = (world) => choicesOf(world).open.find(({ kind }) => kind === "raid") || null;
 /** Pirates at a star from today, and everybody knows of it: a press of Dev mode's (devTools.js). */
-export const withPiratesAt = (world, star, date) => (star && star !== SUN && worldsRound(star).length ? { world: withAge(world, () => ({ pirates: { since: addGameDays(date, -365), base: star, warned: date, found: date } })) } : { world, problem: "Choose a star other than the Sun." });
+export const withPiratesAt = (world, star, date) => (star && star !== SUN && worldsRound(star).length ? { world: withLairs(withAge(world, () => ({ pirates: { since: addGameDays(date, -365), base: star, warned: date, found: date } })), date) } : { world, problem: "Choose a star other than the Sun." });

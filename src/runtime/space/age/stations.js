@@ -35,7 +35,9 @@ export const SIZES = Object.freeze({
   wheel: Object.freeze({ key: "wheel", name: "Wheel", people: 2000, across: 270, tech: "Orbital Dock", walk: true, does: Object.freeze([...SMALL, "bar", "bed"]) }),
   twin: Object.freeze({ key: "twin", name: "Twin wheel", people: 20000, across: 540, tech: "Turning Cities", walk: true, does: Object.freeze([...SMALL, "bar", "yard", "bed"]) }),
 });
-export const sizeOf = (row) => SIZES[row?.size] || SIZES.outpost;
+/** What pirates live in (lairs.js). Nobody builds one, so it isn't among SIZES. */
+export const LAIR = Object.freeze({ key: "lair", name: "Hollow asteroid", people: 600, across: 3000, walk: true, does: Object.freeze(["dock", "mend", "jobs", "market", "bar"]) });
+export const sizeOf = (row) => (row?.size === LAIR.key ? LAIR : SIZES[row?.size] || SIZES.outpost);
 const FIRST = 6;
 
 // --- What there is -----------------------------------------------------------------------------------------------------------------------------------

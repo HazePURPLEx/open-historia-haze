@@ -21,6 +21,7 @@ import { ruleNumber } from "../../rules/numbers.js";
 import { goodAt, LINES } from "./lines.js";
 import { NOVA_STAR } from "./novaWorld.js";
 import { guardOf, hearsThem, isArmed, rookeriesOf, waitsOn } from "./raids.js";
+import { withLairs } from "./lairs.js";
 import { ageOf, told, withAge } from "./record.js";
 import { placeOf, roadOn } from "./roads.js";
 import { coloniesOf } from "./standing.js";
@@ -70,7 +71,7 @@ const row = (on, id, says, more = {}) => ({ on, what: "pirates", id, ...more, sa
 export const taken = (world, player, day, { by, fleet = "", burnt = false }) => {
   const { pirates } = ageOf(world), haul = haulOf(pirates.took), said = row(day, pirates.base, `${by} ${burnt ? "burned" : "took"} the pirates' base at ${starSaid(pirates.base)}, and ${poundsSaid(haul)} was in its stores. The roads are safe`, fleet ? { fleet } : {});
   const next = withMoneyIn(world, player, { amount: haul, text: `The pirates' stores, at ${starSaid(pirates.base)}`, date: day }).world;
-  return { world: withAge(next, (age) => ({ pirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (pirates.beaten || 0) + 1 }, ...told(age, said) })), row: said };
+  return { world: withLairs(withAge(next, (age) => ({ pirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (pirates.beaten || 0) + 1 }, ...told(age, said) })), day), row: said };
 };
 // Warships of his at their star fight for it, found or not. (A Rookery needs no battle, nor does the Flare Hook.)
 export const beaten = (world, player, day, burnt = "") => {

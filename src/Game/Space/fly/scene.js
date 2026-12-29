@@ -9,7 +9,7 @@ import { createEarth, createSky } from "./earth.js";
 import { changeShip, createFlight, DRONES, EARTH, groundAt, MOST_ROCKS, nearest, ROCKS, SHIPS, step } from "./flight.js";
 import { overWorld } from "../seat/seat.js";
 import { createStation } from "../stations/look.js";
-import { berthOf, clearOf, createGlide, halfOf, hangs, keepOff, OVER, REACH } from "../stations/near.js";
+import { berthOf, clearOf, createGlide, halfOf, hangs, keepOff, overOf, REACH } from "../stations/near.js";
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { createGazing } from "./gaze.js";
 import { createGiant, createWorld } from "./planet.js";
@@ -61,7 +61,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   const leftOut = () => { const left = stations.find(({ key }) => key === place.from); if (left) begin = { ...begin, at: berthOf(left.size, 0).out.divideScalar(METRES).applyQuaternion(left.turn).add(left.at).toArray(), ahead: V(0, 0, -1).applyQuaternion(left.turn).toArray() }; };
   // The stations of a world hang over it, as large beside his ship as they are, and go with it wherever it stands: `near` is the one he is by. One that hangs there already stays as it is.
   let near, by; const turned = new THREE.Quaternion();
-  const follow = () => { for (const one of stations) { const { at, turn } = hangs(placeOf(one.lng, one.lat, 1), near.r + near.low + OVER); if (place.system) { place.system.drive.turned(near, turned); at.applyQuaternion(turned).add(near.at); turn.premultiply(turned); } one.at.copy(at); one.turn.copy(turn); one.look.group.position.copy(at); one.look.group.quaternion.copy(turn); } };
+  const follow = () => { for (const one of stations) { const { at, turn } = hangs(placeOf(one.lng, one.lat, 1), near.r + near.low + overOf(one.size)); if (place.system) { place.system.drive.turned(near, turned); at.applyQuaternion(turned).add(near.at); turn.premultiply(turned); } one.at.copy(at); one.turn.copy(turn); one.look.group.position.copy(at); one.look.group.quaternion.copy(turn); } };
   const hangUp = (marks) => {
     const had = stations; glide = null; stations = marks.filter((one) => one.dock).map(({ key, size = "outpost", lng, lat }) => { const look = had.find((one) => one.key === key && one.size === size)?.look || createStation(size); if (!look.group.parent) scene.add(look.group); return { key, size, lng, lat, look, at: V(), turn: new THREE.Quaternion() }; });
     for (const one of had) if (!stations.some(({ look: its }) => its === one.look)) { scene.remove(one.look.group); one.look.dispose(); } follow();

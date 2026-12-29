@@ -3,6 +3,7 @@
 // on flat ground in both (walk/walker.js, walk/solid.js), and the street is only drawn bent. It reads and writes no save.
 import { Group, Vector3 } from "three";
 import { createPeople } from "../arms/people.js";
+import { createLair } from "../hideout/rooms.js";
 import { createSolid } from "../walk/solid.js";
 import { createWalker, EYE } from "../walk/walker.js";
 import { createHall } from "./hall.js";
@@ -12,7 +13,7 @@ import { STATIONS } from "./look.js";
 
 export const SEES = 65; const TALKS = 42, NEAR = 3.4, ROOM = 0.55, HOP = 9.81, half = (v) => Math.max(-1, Math.min(1, v));
 // How far its street is from the axis, how far along it one can go, and where the lifts of its spokes come down (as look.js draws them).
-const RINGS = Object.freeze({ wheel: { r: 131, reach: 128, streets: 1 }, twin: { r: 250, reach: 154, streets: 2 } });
+const RINGS = Object.freeze({ wheel: { r: 131, reach: 128, streets: 1 }, twin: { r: 250, reach: 154, streets: 2 }, lair: { r: 0, reach: 0, streets: 1 } });
 /** What each counter is called over its door, and which of them stand in which street. */
 export const COUNTERS = Object.freeze({ bar: "Bar", market: "Market", mend: "Workshop", bed: "Rooms", yard: "Yard" });
 export const streetsOf = (size, does) => { const has = Object.keys(COUNTERS).filter((one) => does.includes(one)); return RINGS[size].streets < 2 ? [has] : [has.filter((one) => one !== "yard"), has.filter((one) => ["yard", "market", "bar"].includes(one)).sort((a) => (a === "yard" ? -1 : 0))]; };
@@ -41,14 +42,16 @@ export const createAboard = ({ canvas, size, does, craft = null, beyond = null, 
     const domes = it.mids.map((x) => ({ x, z: 0, open: [] })), nearest = (x) => domes.reduce((best, one, n) => (Math.abs(one.x - x) < Math.abs(domes[best].x - x) ? n : best), 0), air = { domes, ways: [], under: (x) => nearest(x), airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) };
     const scene = { add: (group) => { const box = new Group(); box.add(group); it.draw.scene.add(box); } }; it.people = createPeople({ scene, base, city: { domes: [], ways: [], plots: [] }, air, solid: it.solid, looks }); it.filled = Promise.all([it.people.fill(it.rows), it.draw.ready]);
   };
+  // (The pirates' hideout is one picture with both of its rooms, and there is more of it to fetch: hideout/rooms.js.)
+  let lair = null; const ready = size !== "lair" ? Promise.resolve() : createLair({ house, craft, beyond, folk: (many) => folk(0, many), board, base, calm }).then((made) => { if (gone) { made.dispose(); return; } lair = made; rooms.set("harbour", made.harbour); rooms.set("street 0", made.street); });
   const into = (name, back = false) => {
-    if (!rooms.has(name)) { const made = name === "harbour" ? harbour() : street(Number(name.split(" ")[1])); rooms.set(name, made); peopled(made); } room = rooms.get(name);
+    if (!rooms.has(name)) { const made = name === "harbour" ? harbour() : street(Number(name.split(" ")[1])); rooms.set(name, made); peopled(made); } room = rooms.get(name); if (room.fill) room.filled = room.fill();
     const barred = { ...room.solid, clear: (x, z, ...how) => { const to = room.solid.clear(x, z, ...how); if (walker) for (const one of room.people.all) { const dx = to.x - one.x, dz = to.z - one.z, far = Math.hypot(dx, dz); if (far < ROOM && far > 1e-4 && Math.hypot(walker.me.x - one.x, walker.me.z - one.z) > far) { to.x = one.x + (dx / far) * ROOM; to.z = one.z + (dz / far) * ROOM; } } return to; } };
-    walker = null; walker = createWalker({ ...(back ? room.back : room.from), solid: barred, gravity: HOP }); held_ = {}; shadows = 0; return room;
+    walker = null; walker = createWalker({ ...(back ? room.back : room.from), solid: barred, gravity: HOP, ...(room.ground ? { ground: room.ground } : {}) }); held_ = {}; shadows = 0; return room;
   };
   const eyeOf = () => { const { me } = walker, bob = calm || me.air ? 0 : Math.sin(me.steps * 4.4) * 0.018 * Math.min(1, Math.hypot(me.vx, me.vz)); return [me.x, me.y + EYE + bob, me.z]; };
   return {
-    house, streets, get room() { return room?.name || ""; }, get walker() { return walker; }, get people() { return room?.people.all || []; }, get ship() { return room?.draw.ship || null; }, get talks() { return talks; }, get filled() { return room?.filled; },
+    /** Before he comes to the first room. */ ready, house, streets, get room() { return room?.name || ""; }, get walker() { return walker; }, get people() { return room?.people.all || []; }, get ship() { return room?.draw.ship || null; }, get talks() { return talks; }, get filled() { return room?.filled; }, get spots() { return room?.spots || []; },
     /** He comes to a room: "harbour", or "street 0". `back`: by the lift. */ into,
     /** What he can press E at: { what, one }, the nearest of a counter (whoever keeps it stands there), the lift, his ship ("ship") or somebody ("person"); null. */
     see() {
@@ -71,8 +74,8 @@ export const createAboard = ({ canvas, size, does, craft = null, beyond = null, 
       // (The people are moved as if all were flat, so they are told where he is in the same way.)
       const e = flat.matrixWorld.elements; e[12] = eye[0]; e[13] = eye[1]; e[14] = eye[2]; e[8] = -Math.sin(me.turn); e[9] = 0; e[10] = Math.cos(me.turn); for (const one of room.people.all) room.draw.stand(one.view.group.parent, one.x); room.people.step(dt, { threat: null, camera: flat, reach: 70 });
     },
-    draw() { shadows += 1; return room.draw.render(calm || !STATIONS[size].turns ? 0 : seconds * (Math.PI * 2 / STATIONS[size].turns), shadows % 3 === 1); },
+    draw() { shadows += 1; return room.draw.render(calm || !STATIONS[size]?.turns ? 0 : seconds * (Math.PI * 2 / STATIONS[size].turns), shadows % 3 === 1); },
     size: (w, h, dots) => house.size(w, h, dots), get gone() { return gone; },
-    dispose() { gone = true; for (const one of rooms.values()) { one.people.dispose(); one.draw.dispose(); } rooms.clear(); beyond?.dispose(); house.dispose(); },
+    dispose() { gone = true; for (const one of rooms.values()) { one.people.dispose(); one.draw.dispose(); } rooms.clear(); lair?.dispose(); beyond?.dispose(); house.dispose(); },
   };
 };

@@ -2,6 +2,7 @@
 // Sums only. A station's own places are in metres as look.js draws it: up is y, its harbour at the front (-z). The flight counts in lengths of METRES each.
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
+import { offRock } from "../hideout/outside.js";
 import { HARBOURS, PORT, SPUN, STATIONS } from "./look.js";
 
 const HARBOUR = (size) => -HARBOURS[size].z;
@@ -20,6 +21,7 @@ const BUILT = Object.freeze({
 const slab = (x, y, z, a, b, c) => { const p = Math.abs(x) - a, q = Math.abs(y) - b, s = Math.abs(z) - c; return Math.hypot(Math.max(p, 0), Math.max(q, 0), Math.max(s, 0)) + Math.min(Math.max(p, q, s), 0); };
 /** How far a place is from the nearest of it, in metres; under 0 inside. `seconds`: how long its wheels have turned. */
 export const offOf = (size, { x, y, z }, seconds = 0) => {
+  if (size === "lair") return offRock({ x, y, z });
   const { rounds = [], beams = [], turning = [], rods = [], slabs = [] } = BUILT[size], out = Math.hypot(x, z); let best = Infinity;
   for (const [hole, to, low, high] of rounds) { const from = hole || -to; best = Math.min(best, slab(out - (from + to) / 2, y - (low + high) / 2, 0, (to - from) / 2, (high - low) / 2, 1e6)); }
   // (The model's own ways round: SPUN of look.js turns them to where they are.)
@@ -32,7 +34,9 @@ export const offOf = (size, { x, y, z }, seconds = 0) => {
 /** Where a station hangs over a world: { at, turn }, in the flight's lengths. `up`: straight up there (one long); `r`: how far from the middle of the world. Its harbour looks west, so that whoever comes from there with the Sun behind them flies straight at it. */
 export const hangs = (up, r) => { const east = V(up.z, 0, -up.x); if (east.lengthSq() < 1e-6) east.set(1, 0, 0); east.normalize(); return { at: up.clone().multiplyScalar(r), turn: new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(up.clone().cross(east), up.clone(), east)) }; };
 /** Half of its width, in the flight's lengths. */
-export const halfOf = (size) => ({ outpost: 52, wheel: 135, twin: 270 }[size]) / METRES;
+export const halfOf = (size) => ({ outpost: 52, wheel: 135, twin: 270, lair: 1500 }[size]) / METRES;
+/** How high its middle hangs over the lowest a ship can fly: a rock kilometres wide hangs as much higher. */
+export const overOf = (size) => OVER + (size === "lair" ? halfOf(size) : 0);
 
 const local = V(), way = V(), at_ = V(), STEP = 0.5;
 /** Something `r` metres round is kept out of it: moved out of whatever it touches, and it goes on along it. `one`: { at, way }, in the flight's lengths. True where it touched. */
@@ -56,7 +60,7 @@ const soft = (t) => t * t * (3 - 2 * t);
 export const createGlide = (station, { at, turn, way: going, long }) => {
   const { front, berth } = berthOf(station.size, long * METRES), out = (v) => v.clone().divideScalar(METRES).applyQuaternion(station.turn).add(station.at), to = out(front), end = out(berth), from = at.clone(), was = turn.clone(), nose = station.turn.clone().multiply(new Quaternion().setFromAxisAngle(V(0, 1, 0), Math.PI));
   // (A curve that begins the way he goes and ends straight before the mouth. Wherever that leads through the station it goes round it, by keepOff.)
-  const far = from.distanceTo(to), first = clamp(far / 26, 1.6, 6), last = 5.5, lean = far * 0.45, a = from.clone().add(going.lengthSq() > 1 ? going.clone().setLength(lean) : V(0, 0, -lean).applyQuaternion(turn)), b = to.clone().add(V(0, 0, -Math.min(lean, 60)).applyQuaternion(station.turn)); let t = 0; const now = { at: from.clone(), way: V() };
+  const far = from.distanceTo(to), first = clamp(far / 26, 1.6, station.size === "lair" ? 14 : 6), last = 5.5, lean = far * 0.45, a = from.clone().add(going.lengthSq() > 1 ? going.clone().setLength(lean) : V(0, 0, -lean).applyQuaternion(turn)), b = to.clone().add(V(0, 0, -Math.min(lean, 60)).applyQuaternion(station.turn)); let t = 0; const now = { at: from.clone(), way: V() };
   return (dt) => {
     t += dt; const k = clamp(t / first, 0, 1), m = clamp((t - first) / last, 0, 1);
     if (k < 1) { const u = soft(k), v = 1 - u; now.at.set(0, 0, 0).addScaledVector(from, v * v * v).addScaledVector(a, 3 * v * v * u).addScaledVector(b, 3 * v * u * u).addScaledVector(to, u * u * u); keepOff(station, now, long * METRES * 0.6, 0); } else now.at.copy(to).lerp(end, 1 - (1 - m) ** 2.2);
