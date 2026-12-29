@@ -1,10 +1,11 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 17:41 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 18:14 London.
 
 - **Commit played:** since 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
 - **Game B:** the same game with an empire of 2041 put in by `long-game.mjs --who=steady` and `make-game.mjs` (14 colonies, 4 stars, 9 fleets), played on from there.
+- **Game C:** a new game of Rise to Power on `011d232a1`, 1 January 2016, difficulty Hard, strength "The ring wakes".
 - **How bad:** 1 stops play or loses a save, 2 wrong and a player will notice, 3 small or only looks.
 
 **Nothing of kind 1 so far.**
@@ -12,7 +13,7 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 ## Where this stands
 - **Played through:** see "Played, and right" at the end.
 - **Going on now:** the newest `try/editor`, `011d232a1`: each fault of the list tried again there. Where nothing about it is said under a fault, it hasn't been tried again yet.
-- **Next:** a new game from the start form on the newest build; walking aboard and in the cities; wars with fleets.
+- **Next:** game C on to space; landing on the Earth's land; walking in the cities; wars with fleets against a country.
 - **To go on from here:** build the commit, run `scripts/space-age/play/open.sh` with a folder of games of your own, and play as `docs/integration/space-age/next/playing.md` says.
 
 ## Faults, worst first
@@ -56,7 +57,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Did (A, `011d232a1`, 20 April to 17 September 2021):** gave the Moon to "An AI", left it at "Help me", "Spends at most: No limit", and skipped five months with £180m to £250m.
 - **Happened:** Moon Base has five empty places, no metal and no fuel of its own, and half its food. Nothing was built and nothing was asked. The card says "They do the small things, and ask you before anything big", and under "What they did for you" always "Nothing yet. They see what is needed on the first of each month".
 - **Expected:** asked, as promised, or told that it is too dear for now.
-- **Where it lies:** in `governors.js` the question is left out when what they want costs more than 10% of your money (`DIALS.big`), so works for £23.3m are neither built nor asked for while one has less than £233m. A new player's first colony is nearly always in that place.
+- **Where it lies:** in `governors.js` the question is left out when what they want costs more than 10% of your money (`DIALS.big`), so works for £23.3m are neither built nor asked for while one has less than £233m. A new player's first colony is nearly always in that place. In December 2021, with £254m, the question came: "Your AI wants to build Works in Moon Base, for £23m".
 
 ### 24. A journey of 592 years begins without a word (2)
 - **Did (B, copy at 1 June 2057):** Aliens, the Thrum, "They live on Galiaven III. Go there", then "Go there" and "Go".
@@ -133,6 +134,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Did (B):** Moon, More, Your own ship, Walk aboard. Twice, both times the same.
 - **Happened:** `The things in the street didn't come ReferenceError: Cannot access 'Ct' before initialization`. The things do stand there, but the shadows aren't drawn again after they came.
 - **Where it lies:** `src/Game/Space/walk/scene.js` line 79 hands `createThings` a `then` that sets `last = null`, and `last` is only made in line 95. Where the parts are loaded already, `then` runs before that.
+- **On `011d232a1`:** gone aboard once, over the Earth: no such error. Not tried on the Moon yet.
 
 ### 15. The Moon's day lasts four weeks on its card and a day on its ground (3)
 - **Did (B):** walked on the Moon from 17:43 to 22:36 on 2 January 2041.
@@ -145,6 +147,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 
 ### 17. "Your things" opens with I and doesn't close with it (3)
 - **Did (B):** on foot on the Moon, pressed I, and I again. It stays open; only Back closes it, and nothing says so.
+- **Seen again** on `011d232a1`, aboard the own ship.
 
 ### 20. A route for food reads as if people were sent (3)
 - **Did (B):** Barnard's Star, "To and from other stars", Replicated food, From the Sun, "Open it".
@@ -198,6 +201,13 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** 828 are up, 788 for internet and 40 for weather. "Up there now" lists eight batches, 320 satellites together. The rest, all the weather ones among them, are left out without a word.
 - **Expected:** all of them, or "and 508 more", as the colonies have "Show all 63 colonies".
 
+### 37. The sun on the sea looks like torn paper (3)
+- **Did (A, `011d232a1`, 17 December 2021):** flew down to the Atlantic by hand, from 670 km to 200 m.
+- **Happened:** from about 3 km down, the light of the sun on the water is thousands of hard white specks with ragged edges, densest in one round patch. The rest of the sea, the haze and the ship's shadow on the water look real, so it stands out.
+- At 2.7 km a thin dotted line runs straight over the sea; at 2 km it is gone.
+- **Expected:** a soft, bright path of light.
+- Seen without a graphics card. Worth a look with one before mending.
+
 ### 30. Science, "New on Earth": none of the 30 names can be read (2, mended)
 - **Did (A, 7 June 2020, window 1600 by 900):** Menu, Science, "New on Earth".
 - **Happened:** the tree on the left is squeezed into six strips, each as wide as three or four letters. "Gene Reading" reads "Gene / eadi", and so with all thirty. Only the five that can be begun now stand as a list beside it.
@@ -248,3 +258,9 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - Every tab of Science and of You; the monument and the holiday for the first people on the Moon.
 - Exporting the small game (5.7 MB) and importing it: the second game is the same as the first, with its steps of Undo. Only its own id differs.
 - The phone: opened every app of it.
+- On `011d232a1`: the new Globe, turned and gone into as far as a province; the Earth's new page with all its tabs; a first space station for £43.8m; a port in Iran.
+- On `011d232a1`: a fight of three fleets for the pirates' star; the stores (£500m) are paid.
+- On `011d232a1`: Moon Base with homes, a farm and 100 settlers sent, from a camp to an outpost.
+- On `011d232a1`: the other scenario, Modern Day, as Iceland: the form, a satellite, research, the first month.
+- On `011d232a1`: a third game (C), Rise to Power from the start form with another name and "The ring wakes": the four powers of that choice are awake and the others asleep, as written. Three firms, their money and tax, standing for Parliament, the EU referendum and "Watch the count" on the map.
+- On `011d232a1`: down through the air of the Earth with the own ship, glowing as it comes in.
