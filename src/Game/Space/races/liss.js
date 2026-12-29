@@ -78,7 +78,7 @@ const earOf = (person) => { const { lobe: [x, y, z] } = person.whole.fit.lies, a
 const COLOURS = Object.freeze([
   { skin: "#5b8fbf", pale: "#d6ecf2", lips: "#4a5590", light: "#bfe9ff", bright: 0.7, hair: ["#9fd6cf", "#d3e6ea"], cloth: ["#e9e4d8", "#3f6f86"], over: ["#7fb0b5", "#5f8fae"] },
   { skin: "#5c9670", pale: "#dcefc0", lips: "#35604f", light: "#e6ffb8", bright: 0.35, hair: ["#d5e2c4", "#3a2c26"], cloth: ["#c9b98f", "#e4dfcc"], over: ["#8a6a3a", "#4f7f74"] },
-  { skin: "#b05a42", pale: "#f3cfae", lips: "#7a2f2a", light: "#ffcf96", bright: 0.22, hair: ["#d9c7a4", "#efe3cd"], cloth: ["#5a2320", "#e6dac4"], over: ["#d9b98e", "#2f6f78"] },
+  { skin: "#c0634a", pale: "#f8dcc0", lips: "#8f4038", light: "#ffcf96", bright: 0.22, hair: ["#d9c7a4", "#efe3cd"], cloth: ["#6e3a30", "#e6dac4"], over: ["#d9b98e", "#2f6f78"] },
 ]);
 // (Of the heads there are, by their keys: heads-list.js.)
 const HEADS = Object.freeze({
