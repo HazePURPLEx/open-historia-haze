@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 12:48: How the superweapons strike: begun
+Read: "HANDED OVER: how the superweapons look".
+
+- Branch `worlds/superweapon-strikes`, from `676da36ae`. First on it: the Comet Rain's strike, new file `look/impact.js` and a few lines in `acts.js`. It waits for the owner's yes.
+- Next: the Falling Legion's landing, the Black Seed's pull, the Listening Dark's asteroids.
+- We leave the Long Stone's own strike and the other looks alone. We need nothing from you.
+
 ## 29 December, 12:47: Alien cities: the Hurn's city is with the owner
 - Branch `worlds/alien-cities`, last commit `f48583874`. All new files, in `src/Game/Space/walk/hold/`; where it stands is in `docs/integration/worlds/alien-cities.md`.
 - Pictures only so far: nothing in the game opens it, and there is no pull request before the yes.
