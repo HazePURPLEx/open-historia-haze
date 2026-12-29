@@ -48,17 +48,17 @@ export function GovernmentCard({ id, world, player, when, said, go }) {
       <p className="oh-space-says">{word}. You have known them since <span className="oh-people-day" data-no-translate="">{daySaid(now.met)}</span>.</p>
       <span className="oh-faction-mood" data-mood={now.mood >= 70 ? "high" : now.mood < 25 ? "low" : undefined}><b>{moodWord(now.mood)}</b><i><u style={{ width: `${now.mood}%` }} /></i><em data-no-translate="">{now.mood}</em></span>
       {now.reasons.map((row) => <div className="oh-space-line" key={row.kind}><span>{WHY[row.kind]}{row.till && <em className="oh-people-till">{`until ${daySaid(row.till)}`}</em>}</span><b data-no-translate="">{pointsSaid(row)}</b></div>)}
+      <div className="oh-space-line"><span>Who rules</span><b>{now.who.name}</b></div>
       {home && homeWorldOf(world, home, date) && <button type="button" className="oh-win-row" onClick={() => go({ place: home, level: 1 })}><span>They live on <span data-no-translate="">{placeName(home)}</span></span><em>Go there</em></button>}
     </article>
     <article>
-      <small>Who rules</small>
-      <p><b>{now.who.name}</b></p>
+      <small>How they are ruled</small>
       {now.says.map((line) => <p key={line}>{line}</p>)}
     </article>
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
     {now.voices.length > 0 && <article>
       <small>Who decides</small>
-      {now.voices.map((one) => { const rules = one.id === now.who.id; return <Voice key={one.id} name={one.name} under={one.under} lean={now.bars ? one.weight : one.lean} yes={now.bars ? rules : one.yes} from={now.bars || ["sign", "seen", "gifts"].includes(now.way) ? null : now.from} says={now.bars ? (rules ? (id === "kessari" ? "Has the chair" : "The brightest") : "") : now.way === "sign" ? "Signs" : ["seen", "gifts"].includes(now.way) ? "" : one.yes ? `Yes, ${one.lean}` : `No, ${one.lean}`} reasons={id === "kessari" ? [] : one.reasons}>{does(one.id)}</Voice>; })}
+      {now.voices.map((one) => { const rules = one.id === now.who.id; return <Voice key={one.id} share={now.bars} name={one.name} under={one.under} lean={now.bars ? one.weight : one.lean} yes={now.bars ? rules : one.yes} from={now.bars || ["sign", "seen", "gifts"].includes(now.way) ? null : now.from} says={now.bars ? (rules ? (id === "kessari" ? "Has the chair" : "The brightest") : "") : now.way === "sign" ? "Signs" : ["seen", "gifts"].includes(now.way) ? "" : one.yes ? `Yes, ${one.lean}` : `No, ${one.lean}`} reasons={id === "kessari" ? [] : one.reasons}>{does(one.id)}</Voice>; })}
     </article>}
     {free.length > 0 && <article><small>What you can do</small>{free}</article>}
     <Treaty {...{ world, player, when, said, now }} />
