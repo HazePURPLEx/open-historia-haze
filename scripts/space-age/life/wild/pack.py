@@ -27,11 +27,26 @@ GLOW = {
     "tcrown": lambda m: near(m["h"], 200, 28) * S(0.4, 0.8, m["v"]) * S(0.35, 0.42, m["y"]),
     "tbud": lambda m: near(m["h"], 12, 20) * S(0.4, 0.8, m["v"]) * S(0.38, 0.45, m["y"]),
     "lava": lambda m: near(m["h"], 30, 40) * S(0.4, 0.8, m["v"]) * S(0.5, 0.75, m["s"]),
+    "dragon": lambda m: S(0.2, 0.4, np.abs(m["x"])) * S(0.36, 0.6, m["v"]),   # (Not what glows: the skin of its wings, for the Sun to shine through, stuff.js SAIL.)
+    "glowcrab": lambda m: near(m["h"], 190, 40) * S(0.45, 0.8, m["v"]) * S(0.4, 0.7, m["s"]),
     "icespider": lambda m: 0.8 * near(m["h"], 188, 24) * S(0.45, 0.75, m["v"]) * S(0.45, 0.7, m["s"]) + near(m["h"], 8, 34) * S(0.35, 0.6, m["s"]) * S(0.35, 0.65, m["v"]),
+    "glowcrab": lambda m: near(m["h"], 165, 28) * S(0.35, 0.6, m["v"]) * S(0.3, 0.5, m["s"]) * (np.hypot(np.abs(m["x"]) - 0.155, m["y"] - 0.58) < 0.06) + 0.8 * near(m["h"], 292, 26) * S(0.45, 0.75, m["v"]) * S(0.3, 0.55, m["s"]),
     "drifter": lambda m: near(m["h"], 130, 50) * S(0.35, 0.7, m["v"]),
 }
 # (One that came too pale for its world: skin nearly black, the wings a deep red that lets fire through.)
 TINTS = {"wyvern": lambda c, m: (lambda red: c ** 1.25 * (np.array([0.30, 0.25, 0.25]) * (1 - red) + np.array([0.86, 0.60, 0.42]) * red))(S(0.48, 0.72, m["s"])[..., None]) + (0.9 * near(m["h"], 56, 20) * S(0.5, 0.8, m["v"]))[..., None] * c}
+# (The two of the desert were painted for a brighter light than ours. The dragon's eyes were bare skin: amber now, with a pupil that stands upright. `at`: how far ahead and how high each is, and on which side of `mid`.)
+def paler(c, much, tint): v = np.maximum(c.max(2, keepdims=True), 1e-4); return np.clip(c / v * v ** much * np.array(tint), 0, 1)   # (Its colours stay what they are.)
+def eyes(c, m, mid, high, at, wide):
+    c = c.copy()
+    for side, ahead in at.items():
+        y, z = m["y"] - high, -m["z"] - ahead; here = (np.sign(m["x"] - mid) == side) & (np.abs(m["x"] - mid) < 0.075); d = np.hypot(y, z) / wide; ball = here * S(1.75, 1.45, d); ring = here * S(1.08, 0.92, d); slit = here * S(1.15, 0.75, np.hypot(z / (0.24 * wide), y / (0.86 * wide)))
+        for much, hue in ((ball, np.array([0.10, 0.07, 0.05])), (ring, np.array([0.96, 0.60, 0.10]) * (1 - 0.45 * S(0.55, 1.0, d))[..., None]), (slit, np.array([0.02, 0.015, 0.01]))): c = c * (1 - much[..., None]) + hue * much[..., None]
+    return c
+TINTS["dragon"] = lambda c, m: eyes(paler(c, 0.70, [1.06, 0.97, 0.88]), m, 0.024, 0.483, {1: 0.771, -1: 0.780}, 0.0115)
+TINTS["reaper"] = lambda c, m: (lambda b: np.clip(b.mean(2, keepdims=True) + (b - b.mean(2, keepdims=True)) * 1.25, 0, 1))(c ** 0.66)
+# (Quieter, so that they lie in the light of their sea and don't look dyed.)
+for k_, much_, dim_ in (("bloom", 0.72, 1.0), ("amethyst", 0.72, 1.15)): TINTS[k_] = lambda c, m, much=much_, dim=dim_: (c.mean(2, keepdims=True) * (1 - much) + c * much) * dim
 # (The wolves of the ice run wild: the chain on their chest and the signs on their legs become the fur beside them.)
 def worn(m):
     x, y, z = m["x"], m["y"], -m["z"]; chest = (x > -0.86) & (x < -0.32) & (y > 0.66) & (y < 1.16) & (z > 0.22); link = np.abs((y - 0.87) - (x + 0.55) * 1.2) < 0.05; grey = chest & (((m["s"] < 0.16) & (m["v"] < 0.72)) | (link & (x > -0.52) & (m["s"] < 0.22))); jewel = chest & (np.abs(m["h"] - 183) < 22) & (m["s"] > 0.25); signs = (y < 1.02) & (y > 0.08) & (x < -0.2) & (np.abs(m["h"] - 200) < 26) & (m["s"] > 0.52) & (m["v"] > 0.30)
@@ -44,6 +59,13 @@ TINTS["wolf"] = lambda c, m: np.clip(cold(wild(c, m)) ** 0.55 * [0.97, 1.02, 1.0
 # (The spider of the ice: its red eyes take the one light of its world.)
 TINTS["rhino"] = lambda c, m: np.clip(c * [0.93, 1.04, 1.0], 0, 1)   # (its blue a little less violet, as the ice there is)
 TINTS["icespider"] = lambda c, m: (lambda red: np.clip(cold(c) ** 0.62 * [0.96, 1.02, 1.06], 0, 1) * (1 - red) + np.array([0.55, 0.93, 1.0]) * np.clip(m["v"] * 1.15, 0, 1)[..., None] * red)((near(m["h"], 8, 40) * S(0.3, 0.55, m["s"]))[..., None])
+# (The hermit's house had two torn brown patches on top: the shell beside them goes on over them.)
+def torn(m):
+    x, y, z = m["x"], m["y"], -m["z"]; here = (x > -0.18) & (x < 0.40) & (z > -0.16) & (z < 0.29) & (y > 0.93); return gaussian_filter((here & (np.abs(m["h"] - 32) < 20) & ((m["v"] < 0.42) | ((m["s"] > 0.42) & (m["v"] < 0.68)))).astype(np.float32), 4) > 0.10
+def mended(c, m, off):
+    from scipy.spatial import cKDTree
+    P = np.stack([m["x"], m["y"], -m["z"]], -1).reshape(-1, 3); x, y, z = P.T; near_ = (x > -0.4) & (x < 0.55) & (z > -0.4) & (z < 0.5) & (y > 0.85); good = np.flatnonzero(near_ & ~(gaussian_filter(off.astype(np.float32), 5) > 0.02).ravel() & (m["v"].ravel() > 0.35))[::5]; tree = cKDTree(P[good]); bad = np.flatnonzero(off); _, i = tree.query(P[bad] + np.random.default_rng(5).normal(0, 0.02, (len(bad), 3)), k=4); C = c.reshape(-1, 3).copy(); C[bad] = C[good[i]].mean(1); return C.reshape(c.shape)
+TINTS["hermit"] = lambda c, m: mended(c, m, torn(m))
 # (Four that came in many colours are given those of the one world they stand on. `turned`: each hue of the file, 0 to 360, becomes a colour there, as light or dark as it was.)
 def turned(c, m, rows, pale, power=1.0):
     h = np.array([r[0] for r in rows], float); to = np.array([[int(r[1][k:k + 2], 16) / 255 for k in (1, 3, 5)] for r in rows]); H = np.r_[h[-1] - 360, h, h[0] + 360]; T = np.vstack([to[-1:], to, to[:1]]); t = np.stack([np.interp(m["h"], H, T[:, k]) for k in range(3)], -1); p = np.array([int(pale[k:k + 2], 16) / 255 for k in (1, 3, 5)]); much = S(0.10, 0.30, m["s"])[..., None]
@@ -90,5 +112,5 @@ for f in sorted(os.listdir(src)):
     t = json.dumps(head, separators=(",", ":")).encode(); t += b" " * (-len(t) % 4); open(f"{out}/{name}.bin", "wb").write(struct.pack("<I", len(t)) + t + b"".join(parts))
     c, m = look(name); c = TINTS[name](c, m) if name in TINTS else c; g = np.clip(GLOW[name](m), 0, 1) if name in GLOW else np.zeros(c.shape[:2]); g = gaussian_filter(g, 1.2)
     Image.fromarray(np.concatenate([np.round(c * 255), (255 - 8 * np.round(127 * g / 8))[..., None]], 2).astype(np.uint8), "RGBA").save(f"{out}/{name}.webp", quality=82, method=6, exact=True, alpha_quality=80)
-    n = np.load(f"{src}/{name}-slopes.npy").copy(); n[worn(look(name)[1])[0] if name == "wolf" else np.zeros(n.shape[:2], bool)] = [128, 128, 255]; r = np.load(f"{src}/{name}-rough.npy"); Image.fromarray(np.stack([n[..., 0], n[..., 1], r[..., 1]], 2), "RGB").save(f"{out}/{name}-slopes.webp", quality=80, method=6)
+    n = np.load(f"{src}/{name}-slopes.npy").copy(); n[worn(look(name)[1])[0] if name == "wolf" else torn(look(name)[1]) if name == "hermit" else np.zeros(n.shape[:2], bool)] = [128, 128, 255]; r = np.load(f"{src}/{name}-rough.npy"); Image.fromarray(np.stack([n[..., 0], n[..., 1], r[..., 1]], 2), "RGB").save(f"{out}/{name}-slopes.webp", quality=80, method=6)
     print(name, *(round(os.path.getsize(f"{out}/{name}{e}") / 1024) for e in (".bin", ".webp", "-slopes.webp")), "kB", (high - low).round(2).tolist(), flush=True)
