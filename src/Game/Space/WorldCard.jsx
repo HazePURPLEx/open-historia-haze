@@ -89,7 +89,7 @@ function SunWorld({ pick, form, ...shared }) {
     <DestroyIt {...shared} />
     <FreezeIt {...shared} />
     <WorkIt {...shared} />
-    {found.length > 0 && <article><small>What you have found there</small>{found.map((row) => <p key={row.id} className="oh-space-news"><em data-no-translate="">{row.name}, {daySaid(row.date)}</em>{[row.find, ...(row.rest || [])].join(". ")}</p>)}</article>}
+    {found.length > 0 && <article><small>What you have found there</small>{found.map((row) => <p key={row.id} className="oh-space-news"><em data-no-translate="">{row.name}, {daySaid(row.date)}</em>{[row.find, ...(row.rest || [])].map((one) => String(one).replace(/\.$/, "")).join(". ")}.</p>)}</article>}
   </>;
 }
 
