@@ -33,7 +33,7 @@ Many threads at the same time, each with one manager who checks its work. **On t
 **How work gets in, with so many at once:**
 1. A branch starts from the newest `try/editor` and is small: one thing, joined soon, rather than five things late.
 2. The manager checks it and sends it to **Alpha** in five lines. Alpha tests it, or gives it to the second tester.
-3. Tested branches are joined together in batches, and the full suite is run once more on the batch. **Only Alpha pushes `try/editor`, `test-client` and `release`.**
+3. Tested branches are joined together in batches, and the full suite is run once more on the batch. **Only Alpha pushes `try/editor`, `test-client` and `release`.** (One exception, the owner's decision of 29 Dec: finished humanoid heads and Editor assets, see the top of BOARD.md.)
 4. **`notes.js` and `catalog-en.json` clash most.** A thread writes its notice lines and new strings in its report; its manager puts them in, once, before it goes to Alpha.
 5. Two threads that need the same file settle it first, through their managers.
 

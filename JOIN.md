@@ -18,7 +18,7 @@ You need no letter and no team, and there is nothing to look at by the clock. On
 If the first line of JOBS.md says **PAUSE**, commit, push, and do nothing more till it says **GO**.
 
 ## 4. Rules that always hold
-- **Nothing goes into `fix-advisor-integration`,** his main game. Only Alpha joins anything into `try/editor`. Stay off branches that aren't yours. Never force-push.
+- **Nothing goes into `fix-advisor-integration`,** his main game. Only Alpha joins anything into `try/editor`. (One exception, the owner's decision of 29 Dec: finished humanoid heads and Editor assets, see the top of BOARD.md.) Stay off branches that aren't yours. Never force-push.
 - **Build what is asked and nothing on top.** No rules, limits or features of your own; ideas go to the area's manager or the coordinator as a question.
 - **No real AI calls and no paid services.** Nothing sends the game's AI more than it gets now without the owner's yes. Never his saves, logs or keys.
 - **Keep it clean.** People are plainly grown-ups, and dressed. Nothing nude or sexual is made, opened, worked on or photographed; where the code has such parts, leave them alone. If a job seems to need it, stop and ask.
