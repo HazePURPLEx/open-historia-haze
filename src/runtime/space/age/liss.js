@@ -19,6 +19,7 @@ import { goodAt, LINES } from "./lines.js";
 import { addGameDays } from "../../gameDates.js";
 import { councilOn, TIDEMOTHERS } from "./councilLiss.js";
 import { hasMet, monthsOn, moodOf, otherBy, withMark, withOther } from "./others.js";
+import { powerPrice } from "./powers.js";
 import { ageOf, told, withAge } from "./record.js";
 import { marksOf, ruleOf, withRule, withVoiceMark } from "./rule.js";
 import { coloniesOf } from "./standing.js";
@@ -50,10 +51,12 @@ const homes = (world, date) => coloniesOf(world, date).filter(({ id }) => !leftW
 const bringsOf = (world, line, date) => Number(Math.max(lissRule(world, "trade-least"), homes(world, date).reduce((sum, one) => sum + flowOf(world, one, date)[line].need, 0) * lissRule(world, "trade-months")).toPrecision(2));
 // Where to: whoever of his gets least of what they need of it, the Sun's own first.
 const goesTo = (world, line, date) => [...new Set(["sun", ...homes(world, date).map(({ place }) => starAt(place))])].reduce((least, star) => (coverAt(world, star, line, date) < coverAt(world, least, line, date) ? star : least));
+// How many times as much as usual they ask, by what each of the two costs among themselves that day (powers.js).
+const dearer = (world, want, give, date) => { const most = Math.max(1, ruleNumber(world, "o-far-dear")); return Math.max(1 / most, Math.min(most, powerPrice(world, LISS, want, date) / powerPrice(world, LISS, give, date))); };
 /** One trade: { gets, gives, to, has, price }. `gets` loads of `want` for `gives` loads of `give`, `has` of them out of store round the Sun and the rest from the Earth for `price`. Null where there is no such trade. */
 export const tradeOf = (world, want, give, date) => {
   if (!lineOf(want) || !lineOf(give) || want === give) return null;
-  const gets = bringsOf(world, want, date), each = lissRule(world, "trade-for"), gives = each ? Math.ceil(gets / each) : 0, { has, price } = goodsFor(world, "sun", give, gives, date);
+  const gets = bringsOf(world, want, date), each = lissRule(world, "trade-for"), dear = dearer(world, want, give, date), gives = each ? Math.ceil((gets * dear) / each) : 0, { has, price } = goodsFor(world, "sun", give, gives, date);
   return { gets, gives, to: goesTo(world, want, date), has, price };
 };
 /** What the page begins with: { want, give }, the two that cost him the least from the Earth, for the one his star is shortest of where several cost the same. */
