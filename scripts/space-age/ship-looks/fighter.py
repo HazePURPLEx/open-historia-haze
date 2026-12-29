@@ -60,7 +60,7 @@ def house():
             with at(0, 1.30, 0): turned([(.30, 0), (.001, .02)], "blaze", sides=20, tone=1)
         glow(flat((.655, -4.0, -.02), (.69, -2.5, -.02), (.69, -2.5, .06), (.655, -4.0, .06)), .9)
         if b.FAR: turned([(.36, -4.85), (.46, -4.75), (.46, -4.2)], "slate", sides=10); turned([(.001, -4.72), (.36, -4.72)], "blaze", sides=10, tone=1); return
-        with at(0, -4.85, 0), sized(.34): c.engine(1.25, 3.2, 8, 2)
+        with at(0, -4.85, 0), sized(.34): c.engine(1.25, 3.2, 8, 2); c.ring_of_light(0, 1.02, -.12, True, 32)  # (light to the edge of its mouth, or a black sickle shows from aslant)
 
 # ---- the wing, the band across it, and the gun it carries
 HIGH = lambda x: .02 - .115 * (x - 2.1)
@@ -105,5 +105,5 @@ if __name__ == "__main__":
     all_of_it(); b.FAR = True; b.dice = np.random.default_rng(7); all_of_it(); b.FAR = False
     allv = np.concatenate([m[0] for m in b.made]); print("from", allv.min(0).round(2), "to", allv.max(0).round(2)); print("near", sum(len(m[2]) for m in b.made if m[4] == "rest"), "far", sum(len(m[2]) for m in b.made if m[4] == "far"))
     there = lambda x, y, z: [round(v / b.METRES, 4) for v in (x, z, -y)]
-    TABLE = {"long": round(14 / b.METRES, 4), "soot": [0, 0], "glow": 0, "engines": [{"at": there(s * 1.62, -4.95, -.10), "r": .0562, "long": 1.2, "tint": [.45, .72, 1]} for s in (-1, 1)]}
+    TABLE = {"long": round(14 / b.METRES, 4), "soot": [0, 0], "glow": 0, "bare": True, "engines": [{"at": there(s * 1.62, -4.95, -.10), "r": .0562, "long": 1.2, "tint": [.45, .72, 1]} for s in (-1, 1)]}
     b.save("navy-fighter", sys.argv[1], TABLE, "quick" in sys.argv, 1.2)
