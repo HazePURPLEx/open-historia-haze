@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 14:58 London.
+Brought up to date by the Main team, 29 December 2026, 14:59 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -17,7 +17,7 @@ Brought up to date by the Main team, 29 December 2026, 14:58 London.
 | On the Earth, **made smaller on 29 December**: 1. the player's own space port, fitting its place; 2. London's centre; 3. at most about four more famous cities, after a yes to London. All other cities are lights and a skyline from above | `worlds/earth-cities` | the port first: one picture in three places for the owner's yes; streets for the whole world stopped at `3d98869ab`; the Main team joins the globe first |
 | Clothes for the Editor from the owner's garments | `worlds/clothes` | begun; the first goes to the owner as a picture |
 | How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | HANDED OVER 13:06 |
-| Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | BEGIN NOW, on `try/editor` at `74c325d17` or newer; what stops play or loses a save is written to us at once. Begun; seventeen faults are with the Main team, none stops play |
+| Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | BEGIN NOW, on `try/editor` at `74c325d17` or newer; what stops play or loses a save is written to us at once. Begun; twenty-two faults are with the Main team, none stops play |
 | Special characters from models the owner gives you: choose their people, name, job and place by `WHO-GOES-WHERE.md`, make and show the figure | `worlds/characters` | begun; the first, Ysrene of the violet Liss, waits for the owner's yes |
 | Animals from the owner's models (two for a desert, some for the sea), figures and moves only; the Main team puts them into a world | `claude/project-thread-q5sbea` | with the owner; the licence isn't settled yet |
 | Heads, if the owner gives you models of them | see `TO-WORLDS.md` | begun |
