@@ -29,10 +29,10 @@ export const portAxes = ({ lng, lat, turn = 0 }) => {
   const a = (lng * Math.PI) / 180, b = (lat * Math.PI) / 180, up = [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)], e = [Math.cos(a), 0, -Math.sin(a)], s = [Math.sin(a) * Math.sin(b), -Math.cos(b), Math.cos(a) * Math.sin(b)], c = Math.cos(turn), n = Math.sin(turn);
   return { up, east: e.map((v, k) => v * c + s[k] * n), south: s.map((v, k) => v * c - e[k] * n) };
 };
-/** The ground levelled for it. `port`: { lng, lat, turn, freighters }; `radius` of the world. Gives `(x, y, z) => it` for a place on the globe, one long: { even: how much of the field's own height counts there, 0 to 1; low: how many metres lower the land lies there, out of the way of its pits }. */
+/** The ground levelled for it. `port`: { lng, lat, turn, freighters }; `radius` of the world. Gives `(x, y, z) => it` for a place on the globe, one long: { even: how much of the field's own height counts there, 0 to 1; low: how many metres lower the land lies there, out of the way of its pits }. At his launch site the land itself is what one walks on: it lies just under what is built, lower only where it is drawn coarsely, a point every `fine` metres. */
 export const levelFor = (port, radius) => {
   const { up, east, south } = portAxes(port), field = fieldOf(port.freighters), far = Math.cos((field.w + field.d + field.out) / radius), it = { even: 0, low: 0 };
-  return (x, y, z) => { it.even = it.low = 0; if (x * up[0] + y * up[1] + z * up[2] < far) return it; const off = offField((x * east[0] + y * east[1] + z * east[2]) * radius, (x * south[0] + y * south[1] + z * south[2]) * radius, field); it.even = 1 - smooth(4, field.out, off); it.low = (PIT.deep + 3) * smooth(-14, -44, off); return it; };
+  return (x, y, z, fine = 0) => { it.even = it.low = 0; if (x * up[0] + y * up[1] + z * up[2] < far) return it; const off = offField((x * east[0] + y * east[1] + z * east[2]) * radius, (x * south[0] + y * south[1] + z * south[2]) * radius, field); it.even = 1 - smooth(4, field.out, off); it.low = port.launch ? Math.min(PIT.deep + 3, fine * fine * 0.002) - 0.35 : (PIT.deep + 3) * smooth(-14, -44, off); return it; };
 };
 /** What a place gives to build with, by how warm it is there over the year, in degrees, and how well things grow (0 to 1): the walls, the roof and what lies on it all. */
 export const builtOf = (warm, grows) => (warm < 3 ? "cold" : grows < 0.25 ? "dry" : "mild");

@@ -32,7 +32,7 @@ export const dressedFor = (who, { shape, look }, works, cold) => {
 };
 /** `base`: where the scene maker's files are; `stands`: stands.js; `ships`: how many lie there, `launch`: it is his launch site, `kind`: plan.js builtOf; `out(x, z, y)`: where a spot of the port is in the picture. */
 export const createPortPeople = ({ base, stands, ships, kind, out, launch = false }) => {
-  const group = new Group(), cold = kind === "cold", walks = launch ? LAUNCH_WALKS : walksOf(ships), floor = (x, z) => stands.floor(x, z, () => 0) - 0.09, off = (x, z) => { const to = stands.solid.clear(x, z, 0.5, 0.1); return to.x === x && to.z === z ? 9 : 0; }, here = (x, z, y) => out(x, z, y); let from = null, late = 0;
+  const group = new Group(), cold = kind === "cold", walks = launch ? LAUNCH_WALKS : walksOf(ships), floor = (x, z) => (launch ? 0.03 : stands.floor(x, z, () => 0) - 0.09), off = (x, z) => { const to = stands.solid.clear(x, z, 0.5, 0.1); return to.x === x && to.z === z ? 9 : 0; }, here = (x, z, y) => out(x, z, y); let from = null, late = 0;
   const load = () => (from ??= loadPeople({ base, light: false }));
   const crews = (launch ? [["hall", 5, false], ["shops", 4, true], ["pad", 3, true]] : [["hall", ships ? 8 : 4, false], ["field", ships ? 5 : 2, true]]).map(([key, many, works]) => { const all = createStrollers({ scene: group, base, many, load, named: `Port ${key}`, dress: (who, its) => dressedFor(who, its, works, cold) }); all.over(netAt(walks[key], floor), off); const lines = walks[key].flatMap(([, ...line]) => line), at = [0, 1].map((k) => [Math.min(...lines.map((p) => p[k])), Math.max(...lines.map((p) => p[k]))]); return { all, at }; });
   return {
