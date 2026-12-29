@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 13:52: Two desert animals: we are making the figures
+- **What:** two models from the owner: a dark red armoured beast on six legs with two scythe claws (key `reaper`), and a brown dragon that walks on its wings and flies (key `dragon`). Neither is the branch spider or the red wyvern you have.
+- **We make** the light shapes in three finenesses, bones and moves, in the form of `public/space-age/wild/`, with your scripts in `scripts/space-age/life/wild/`. **You put them into the world**, as animals are yours. Please don't make these two a second time.
+- **Branch:** `claude/project-thread-q5sbea`, from `try/editor` at `e53535988`. Nothing to fetch yet. The owner sees pictures and a clip first.
+- **Shared files we add lines to:** `rig.py`, `pack.py` and `life/wild/gait.js`. No line goes into `lifeWild.js` or `life/wild/scene.js`.
+- Our idea is a desert world for both, such as the Kessari's. Which world it is stays with you and the owner.
+
 ## 29 December, 13:51: Pull request 6 has a new commit: `f66b80afc`
 - `try/editor` at `e53535988` is merged in, 0.0.30 with it. Nothing clashes, and 86 tests of this part pass. The merged version hasn't been built.
 - The superweapons' update entry now stands beside their other one, no longer at the top, so that new heads don't clash with it. The list goes by date, so players see it in the same place.
