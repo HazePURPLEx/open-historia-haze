@@ -25,4 +25,7 @@ test("what begins while he has the map open is seen once: the blow, the star, th
 test("a Falling Legion that is dropped comes down on the country it was sent to", () => {
   const at = (more) => weaponsSeen({ hisSpace: { on: DAY, age: { on: DAY, weapons: [one("legion", more)] } } }, DAY), up = at({}), down = at({ drop: { country: "India", on: DAY } });
   assert.deepEqual(actsBegun(up, down), [{ kind: "legion", star: "sun", place: "orbit", country: "India" }]); assert.deepEqual(actsBegun(down, up), []);
+  // (On one that only fights a movement it is up again the same day: it is seen to land all the same, each time.)
+  const told = (...landed) => weaponsSeen({ hisSpace: { on: DAY, age: { on: DAY, weapons: [one("legion")], told: landed.map((country) => ({ on: DAY, what: "weaponat", id: "legion", place: "sun", landed: country })) } } }, DAY), its = { kind: "legion", star: "sun", place: "orbit", id: "legion" };
+  assert.deepEqual(actsBegun(up, told("Yemen")), [{ ...its, country: "Yemen" }]); assert.deepEqual(actsBegun(told("Yemen"), told("Yemen", "Libya")), [{ ...its, country: "Libya" }]); assert.deepEqual(actsBegun(told("Yemen"), told("Yemen")), []); assert.deepEqual(actsBegun(told("Yemen"), up), []);
 });
