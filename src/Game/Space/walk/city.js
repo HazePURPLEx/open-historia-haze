@@ -59,7 +59,7 @@ const BUILD = {
   park(b, { x, z }) { b.flat(circle(x + 14, z - 7, 24, 48), 0.09, water, "#fff").band(circle(x + 14, z - 7, 25.2, 48), circle(x + 14, z - 7, 24, 48), 0.12, printed, b.clays[2]); for (let n = 0; n < 5; n += 1) { const a = 2 + n * 0.55; b.box(x + 14 + Math.cos(a) * 29, z - 7 + Math.sin(a) * 29, 1.1, 0.28, 0.42, 0.5, panel, "#e8eaec", { turn: a + Math.PI / 2 }); } },
   air(b, { x, z }) { for (const s of [-1, 1]) b.lathe(x + s * 23, z + 1, [[0, 21], [14, 17.6], [29, 15.4], [40, 16.4], [43.5, 17.6]], printed, "#d3c8b8", { sides: 56 }).lathe(x + s * 23, z + 1, [[43.5, 17.6], [43.5, 16.8], [36, 14]], printed, "#8b8478", { sides: 56 }); block(b, x, z + 40, 35, 6, 2, {}); block(b, x, z - 36, 20, 5, 3, { look: wall, hex: b.clays[2] }); },
   // (What they dig with and what they dug: human/yards.js.)
-  mine(b, { x, z }) { block(b, x - 48, z + 12, 5, 10, 3, { look: wall, hex: b.clays[1] }); block(b, x + 49, z - 14, 4, 6.5, 2, { look: wall, hex: b.clays[2] }); },
+  mine(b, { x, z }) { block(b, x - 45, z + 12, 5, 10, 3, { look: wall, hex: b.clays[1] }); block(b, x + 46, z - 14, 4, 6.5, 2, { look: wall, hex: b.clays[2] }); },
   site(b, { x, z }) { b.box(x - 7, z + 3, 25, 18, 0, 0.06, printed, b.clays[2]); for (let f = 0; f < 3; f += 1) b.box(x - 7, z + 3, 23.8, 16.8, f * 4 + 4, f * 4 + 4.35, printed, b.clays[2]); },
 };
 const FLOORS = { park: [grass, LAWN], garrison: [road, "#8a8782"], port: [road, "#77746f"] };

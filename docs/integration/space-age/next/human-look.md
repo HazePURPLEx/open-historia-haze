@@ -22,6 +22,8 @@ Agreed with "Give every world its own theme" on 29 December. Walls are cast from
 - `guns.js`: the gun tower on a landing field and in a garrison, five pieces of the owner's own turret set on each other. It only stands there: it doesn't aim or shoot, and one can't walk through it.
 - The robots that go round the streets (`walk/machines.js`) have the body of the owner's own patrol robot, `public/space-age/parts/robots*`. `scripts/space-age/parts/light.py` made it light and white and took its lettering off; until it has loaded, the plain body of `machineShapes.js` is seen.
 - `walk/calmShadows.js`: soft edges of shadows without the fine weave three.js puts in them.
+- `yards.js`: for the mine and the building site: cut rock, heaps, the frame over a shaft, conveyor bands, a lorry, a crane, scaffolding, wheel tracks. The machines only stand there.
+- `firstCamp.js`: the first camp: round huts, the tunnel between them, the ship the first people came in, solar panels. `ground/buildings.js` has the mine, the building site and the camp the same way from above.
 - `rover.js`: the parked rover, 5.4 metres long. It can't be driven yet.
 
 `scripts/space-age/walk-test/shots.json` has the pictures to look at: `human-door`, `human-rover`, `human-close`, `night-door`, `night-rover`, and `pad-tower`, `pad-house`, `pad-cargo`, `pad-foot`, `pad-tanks` for the landing field, and `quarter-works` to `quarter-shipyard` for the quarters where people work.
@@ -53,4 +55,5 @@ All from Poly Haven (polyhaven.com), CC0: free for any use, no naming needed. Na
 
 ## Where it stands, 29 December 2026
 
-The street, the landing field and the working quarters are finished. Ground light (`thrown` in `walk/scene.js`) keeps faces in the shade readable by day. Still to do: launch sites, colonies seen from space, vehicles, suits and rooms, and the owner's finds for humans (`space-age/aliens/NEW-FINDS.md` in the project files). Not measured: the speed on a real graphics card.
+The street, the landing field, the working quarters, the mine, the building site and the first camp are finished. Paving takes the colour of the world it lies on (`tones.js pavingOf`). Ground light (`thrown` in `walk/scene.js`) keeps faces in the shade readable by day. Still to do: suits, vehicles and rooms, and the owner's finds for them. Launch sites on Earth belong to the globe.
+Not measured: the speed on a real graphics card.
