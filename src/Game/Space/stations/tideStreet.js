@@ -40,6 +40,11 @@ const house = (b, h, out) => {
   else if (kind === 1) { const tall = luck > 0.5 ? [3, 2] : [2, 3]; bay(b, ...at(-5.6, 4.35), side, 4.35, tall[0], dice); bay(b, ...at(5.6, 4.35), side, 4.35, tall[1], dice); }
   else { flower(b, ...at(0, 5.5), side, 5.3, 16.6, dice); for (const s of [-1, 1]) bay(b, ...at(s * 8.4, 2.2), side, 2.2, 1, dice); }
   const front = side > 0 ? 0 : Math.PI, mid = kind === 1 ? 0 : 3.55; for (const s of kind === 1 ? [0] : [-1, 1]) { const px = x + s * mid; if (kind === 1) door(b, spot(px, face + side * 4.2, front), 0.95, 1.9); bowl(b, px, face + side * (kind === 1 ? 0.6 : 1.1), 0.62, 0.6, dice); }
+  // (At both its ends a small round room, where the wall would be bare towards the windows between the houses.)
+  for (const s of [-1, 1]) {
+    const px = x + s * (w - 0.35), z = face + side * 8.7, r = 1.75, luck_ = dice(); b.walls(circle(px, z, r, 18), 0, high(1), rooms, WHITE, { luck: luck_ }).lathe(px, z, [[0, r + 0.2], [0.24, r + 0.18], [0.3, r]], stone, SEA, { sides: 18 });
+    b.lathe(px, z, [[high(1) - 0.1, r], [high(1) + 0.12, r + 0.34], [high(1) + 0.3, r + 0.36], [high(1) + 0.42, r + 0.2], [high(1) + 0.42, 0.01]], pearl, WHITE, { sides: 18 }).lathe(px, z, [[high(1) + 0.28, r + 0.36], [high(1) + 0.33, r + 0.40], [high(1) + 0.38, r + 0.34]], gold, GOLD, { sides: 18 }); weed(b, px + s * 0.5, high(1) + 0.4, z - side * 0.4, { long: 1.5, many: 5, steps: 2, dice });
+  }
   if (use) { const e = x - HOUSE / 2 + 1.6, z = face - side * 1.35; rope(b, Array.from({ length: 9 }, (_, n) => [e, 5.0 + 1.25 * Math.sin((n / 8) * Math.PI * 0.62), face + side * (2.6 - (n / 8) * 5.4)]), 0.05, gold, GOLD, 6); b.box(e, z, 0.06, 1.75, 5.12, 5.72, stone, DEEP).box(e, z, 0.075, 1.8, 5.06, 5.12, gold, GOLD).box(e, z, 0.075, 1.8, 5.72, 5.78, gold, GOLD); out.signs.push({ x: e, y: 5.42, z, side, text: use }); }
   if (use === "Market") for (let n = 0; n < 4; n += 1) stall(b, x - 7.8 + n * 5.2, face - side * 2.9, side, n);
 };
