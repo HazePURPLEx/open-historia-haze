@@ -4,7 +4,6 @@
 // limit. Left alone, each is what it always was. Pure.
 import { GALAXY_DIALS, RESEARCH, TREE_DIALS, WORK_DIALS } from "../space/age/dials.js";
 import { changesOf } from "./builtIn.js";
-import { globalTurn } from "./locks.js";
 
 export const NUMBERS = Object.freeze([
   { id: "n-asks", usual: 2, text: "At most {n} things a month wait for your answer: requests, offers, crises. The rest is told as news." },
@@ -733,28 +732,25 @@ export const ruleNumber = (world, id) => {
   if (said === undefined) return usual;
   const number = parted ? Number(said) : Math.floor(Number(said)); return !said.trim() ? none : Number.isFinite(number) && number >= 0 ? Math.min(high, number) : usual;
 };
-export const ruleHolds = (world, id) => changesOf(world)[id]?.trim() !== "";
+export const ruleHolds = (world, id) => !(world?.builtInRules && changesOf(world)[id]?.trim() === "");
 
 export const HIGHEST = 99999999;
 // The most of a thing is asked for where only a record is at hand, so what the world at hand says is kept here (gameState.js normalizeWorldState takes it up).
 const seen = new Map();
-let hand = {}, lastWorld = {}, turn = 0;
+let hand = {};
 // Whether he may write a part of a whole one ("0.5").
 export const mayPart = (id) => by.get(id).part === true;
 export const highestOf = (id) => by.get(id).high ?? (id.startsWith("m-") ? HIGHEST : MOST - 1);
 export const takeLimits = (world) => {
-  const his = changesOf(world); hand = {}; turn = globalTurn();
-  lastWorld = { builtInRules: world?.builtInRules, lockedRules: world?.lockedRules };
+  const his = world?.builtInRules ? changesOf(world) : {}; hand = {};
   for (const { id, usual, high } of MOSTS) if (typeof his[id] === "string") {
     const said = his[id].trim(), number = Math.floor(Number(said)), most = !said ? high ?? Infinity : Number.isFinite(number) && number >= 0 ? Math.min(high ?? HIGHEST, number) : usual;
     hand[id] = most; if (most > (seen.get(id) ?? usual)) seen.set(id, most);
   }
 };
 // How many there can be before one more is refused; and how many a record keeps, never fewer than any world here has asked for, so that nothing of a game is lost.
-// (The global rules can come in after the world at hand did.)
-const fresh = () => { if (turn !== globalTurn()) takeLimits(lastWorld); };
-export const mostOf = (id) => { fresh(); return hand[id] ?? usualOf(id); };
-export const keptOf = (id) => { fresh(); return Math.max(usualOf(id), seen.get(id) ?? 0); };
+export const mostOf = (id) => hand[id] ?? usualOf(id);
+export const keptOf = (id) => Math.max(usualOf(id), seen.get(id) ?? 0);
 // `after` without what is one too many. What was there `before` always stays.
 export const noMore = (id, before, after) => {
   const most = mostOf(id); if (after.length <= most || after.length <= before.length) return after;
@@ -762,5 +758,3 @@ export const noMore = (id, before, after) => {
   return after.filter((one) => had.has(one.id) || (room -= 1) >= 0);
 };
 export const noneTooMany = (ids, before, after) => { let out = after; for (const [key, id] of Object.entries(ids)) { const rows = noMore(id, before[key] || [], after[key] || []); if (rows !== after[key] && after[key]) out = { ...out, [key]: rows }; } return out; };
-// All of them, whatever their kind: what can be locked or made global (GameUI/GlobalRules.jsx, server/gameRules.js).
-export const EVERY_NUMBER = Object.freeze([...by.values()]);
