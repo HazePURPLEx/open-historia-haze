@@ -79,12 +79,13 @@ export const createWonders = ({ seen, calm = false, light = false }) => {
   // A swarm that drifts across his way. Where he has left it behind, another is ahead of him.
   const swarm = () => {
     const its = createSwarm({ many: light ? 20 : 56, fine: light ? 0.6 : 1 }), at = V(), up = V(0, 1); let there = false, grown = 0, since = 0;
-    return { group: its.group, set: (how) => { if (!there || at.distanceTo(how.at) > 2400) { there = true; grown = 0; since = 16; up.copy(how.camera.up); at.copy(how.at).addScaledVector(how.ahead, 1500).addScaledVector(up, 60); } since += how.dt * (calm ? 0.4 : 1); grown = Math.min(1, grown + how.dt / 9); its.put({ at, up, much: soft(grown), since }); its.set(how); }, dispose: its.dispose };
+    return { group: its.group, get sheds() { return its.sheds; }, set: (how) => { if (!there || at.distanceTo(how.at) > 2400) { there = true; grown = 0; since = 16; up.copy(how.camera.up); at.copy(how.at).addScaledVector(how.ahead, 1500).addScaledVector(up, 60); } since += how.dt * (calm ? 0.4 : 1); grown = Math.min(1, grown + how.dt / 9); its.put({ at, up, much: soft(grown), since }); its.set(how); }, dispose: its.dispose };
   };
   // What scene.js hangs up: `rows`: [{ near(how): whether he is near enough, make(how): the part or a promise of it }].
   const holder = (rows) => {
     const far = new THREE.Group(), group = new THREE.Group(), parts = new Map(); let gone = false, busy = false; const put = (one) => { const part = parts.get(one); parts.delete(one); if (!part) return; if (part.far) far.remove(part.far); if (part.group) group.remove(part.group); part.dispose(); };
-    return { far, group, set: (how) => {
+    // (`sheds`: the light one of them throws on his ship, { way, tint }, where it is more than what a world throws on it.)
+    return { far, group, get sheds() { for (const part of parts.values()) if (part.sheds) return part.sheds; return null; }, set: (how) => {
       if (how.still) return; for (const one of rows) { const near = one.near(how); if (!near) { if (parts.has(one)) put(one); one.failed = false; continue; } if (parts.has(one) || busy || one.failed) continue;
         busy = true; Promise.resolve().then(() => one.make(how)).then((part) => { if (gone || !part) { part?.dispose(); if (!part) one.failed = true; return; } parts.set(one, part); if (part.far) far.add(part.far); if (part.group) group.add(part.group); }).catch((error) => { one.failed = true; console.warn("[wonders]", error); }).finally(() => { busy = false; }); }
       for (const part of parts.values()) part.set(how);
@@ -96,7 +97,7 @@ export const createWonders = ({ seen, calm = false, light = false }) => {
     // (Lightning flickers: not under Reduce motion.)
     if (!calm) { add("earth", 14, (ball) => on(ball, drive, createStorms({ many: light ? 90 : 260, band: 1, wide: 0.012 }), ball.r)); add("jupiter", 5, (ball) => on(ball, drive, createStorms({ many: light ? 120 : 420, band: 0.9, wide: 0.012, up: 1.0008 }), ball.r)); add("saturn", 5, (ball) => on(ball, drive, createStorms({ many: 90, band: 0.7, wide: 0.012, up: 1.0008 }), ball.r)); }
     add("io", 40, (ball) => on(ball, drive, createPlumes("io", ball.r))); add("enceladus", 60, (ball) => on(ball, drive, createPlumes("ice", ball.r)));
-    add("saturn", 4, (ball) => { const ice = createRingIce({ from: ball.r * 1.24, to: ball.r * 2.27, ...(light ? { many: 1200, mist: 14000 } : {}) }), up = V(), q = Q(); return { ...ice, set: (how) => ice.set({ ...how, eye: how.camera.position, middle: ball.at, up: up.copy(NORTH).applyQuaternion(drive.turned(ball, q)), r: ball.r }) }; });
+    add("saturn", 4, (ball) => { const ice = createRingIce({ from: ball.r * 1.24, to: ball.r * 2.27, ...(light ? { many: 700, grit: 1600, mist: 14000 } : {}) }), up = V(), q = Q(); return { ...ice, set: (how) => ice.set({ ...how, eye: how.camera.position, middle: ball.at, up: up.copy(NORTH).applyQuaternion(drive.turned(ball, q)), r: ball.r }) }; });
     add("jupiter", 1.6, async (ball) => weaver(ball, drive, await modelOf("stormweaver")));
     { const ball = by("sun"); if (ball) rows.push({ near: within(ball, 30), make: () => { const flare = createFlare(); return { ...flare, set: (how) => flare.set({ ...how, star: ball }) }; } }); }
     // The comets: each a lump with its tails, brought near enough for the camera and made as much smaller. From far off a tail is seen long before its head.
