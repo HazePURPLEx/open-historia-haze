@@ -427,6 +427,8 @@ const NEW_UPDATES = [
       title: "More fresh faces in the Editor",
       items: [
         "Renata, 28, with green eyes, strong brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+        "Coralie, 25, with grey eyes, straight dark brows and coral lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+        "Juno, 29, with brown eyes, sharp cheekbones and soft red lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
       ],
     }],
   },
@@ -1517,21 +1519,6 @@ const NEW_UPDATES = [
         "What you do in a vote counts more for every borough you hold in that country, and more still in a race for a seat in one of them.",
         "Your companies, your streets, your religions and your Fame each list what they do elsewhere. Press a line to go there.",
         "All the numbers are on your scenario's Rules & AI page, for you to change.",
-      ],
-    }],
-  },
-  // Rules only the admin can change (docs/integration/admin-rules/README.md).
-  {
-    id: "2026-12-global-rules",
-    kind: "minor",
-    date: "2026-12-28",
-    banners: [{
-      title: "Global rules",
-      items: [
-        "Rules & AI has a new first page, Global rules: the rules that hold in every game. Everybody can read them, and only the owner of the game can change them.",
-        "A scenario can come with locked rules. They have a padlock on Rules & AI and hold in every game you start from it. All the others are yours to change, as before.",
-        "Each rule now has a mark. Words: the AI is told this. Check: the game holds to it itself.",
-        "The game asks for the newest global rules once, when it starts. The file holds rule texts and numbers only, and nothing in it is run.",
       ],
     }],
   },
