@@ -60,11 +60,12 @@ const NEW_UPDATES = [
     date: "2026-12-29",
     banners: [
       {
-        title: "Strange suns, from the ground too",
+        title: "Better skies on other worlds",
         items: [
           "Two stars that touch no longer have a white disc behind them when you fly near their worlds.",
           "Stars that touch, brown dwarfs, pulsars and the other strange ones now hang in the sky as they are when you come down and when you walk there.",
           "They used to turn into a plain round sun on the way to the ground.",
+          "The clouds you fly through look like real ones, with flat feet, piled tops and dark sides. They were smooth lumps before.",
         ],
       },
     ],
