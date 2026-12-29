@@ -15,7 +15,7 @@ import { starOf } from "./stars.js";
 const COMERS = Object.freeze([
   { id: "hurn", years: "o-hurn-comes", there: "o-hurn-home",
     comes: "A black warship came in with fire in the seams of its plates, and somebody spoke: they are the Hurn, five houses under one throne, and they wanted to see who has taken so many stars",
-    met: "Two warships came up beside your ship, black, with fire in the seams of their plates, and somebody spoke: they are the Hurn, five houses under one throne. Nobody comes here unasked, they said, and they liked it" },
+    met: "Their warships were round you before you had seen them, black, with fire in the seams of their plates, and somebody spoke: they are the Hurn, five houses under one throne. Nobody comes here unasked, they said, and they liked it" },
 ]);
 const firstRegion = (world) => Object.values(ageOf(world).regions).map(({ begun }) => begun).filter(Boolean).sort()[0] || "";
 const daysThere = (world, { there }) => (ruleHolds(world, there) ? Math.max(1, Math.round(ruleNumber(world, there))) : 0);
