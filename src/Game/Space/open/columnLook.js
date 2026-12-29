@@ -41,6 +41,8 @@ export const STONE = `{float side_=step(.75,vPillar.z),top_=step(.2,vPillar.z)*(
     // Hair cracks over the tops.
     float crack_=abs(texture2D(grain,g*.31+luck_*5.).g*.6+a2.b*.4-.5);its*=1.-.55*smoothstep(.014,.003,crack_)*smoothstep(.03,.006,w_);
     its*=1.-.60*clamp(shut_/1.1,0.,1.)-.35*plain_*vOwn.x;
+    // (Where the columns aren't drawn one by one, one would still see their sides, looking along them, and against the light those are dark; and here and there some stand higher than the rest. The last ones that are drawn have sunk into the level ground: columnShapes.js CLOSE.)
+    float alone_=plain_>.5?1.:by_>1.5?0.:smoothstep(55.,104.,off);if(alone_>0.){vec3 v_=normalize(vAt-cameraPosition);float low_=1.-smoothstep(.03,.42,-v_.y),to_=.5+.5*dot(normalize(v_.xz+1e-5),normalize(toSun.xz+1e-5)),k_=smoothstep(14000.,3000.,off)*alone_;vec4 l1_=texture2D(grain,mat2(.8,-.6,.6,.8)*g*.0335),l2_=texture2D(grain,mat2(.6,.8,-.8,.6)*g*.1205);its*=mix(1.,mix(.60,.30,to_)*(.62+.80*smoothstep(.30,.70,l1_.g*.55+l2_.r*.45)),low_*k_)*mix(1.,.88,k_);}
   }else{
     // Seams run across a column every step or so; what fell away left it a little narrower there.
     float line_=hy/(.62+.55*own2_)+own2_*7.,j_=.5-abs(fract(line_)-.5);uint h_=sown_(ivec2(int(mod(floor(line_),997.)),int(luck_*255.)),73);joint_=smoothstep(.05,.0,j_)*step(.35,float(h_&255u)/255.)*smoothstep(.20,.03,w_)*one_;its*=1.-.55*joint_;
