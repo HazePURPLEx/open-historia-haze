@@ -173,6 +173,11 @@ const NEW_UPDATES = [
         "Size, speed and guns are as before.",
       ],
     }, {
+      title: "Ears to mix in the Editor",
+      items: [
+        "Ears can be mixed too: a head can now have another's ears, as it can their eyes, nose, mouth and jaw. A face you mix also keeps the real ears of the head you began with.",
+      ],
+    }, {
       title: "Vehicles on other worlds",
       items: [
         "New vehicles stand where people work on other worlds: an open runabout with two seats, a closed rover with six wheels, and a loader with a case on its forks.",
@@ -186,6 +191,13 @@ const NEW_UPDATES = [
         "They run like runners: a straight push from the back leg, the heels coming up behind, the arms bent and close to the body.",
         "Heavy people hold their hands clear of their hips, and when somebody stands about, their arms hang loose.",
         "Nobody loses their feet any more: wide trousers follow each leg, there is a leg under a long dress when somebody runs, and people stand on the raised paving by the towers, not in it.",
+      ],
+    }, {
+      title: "Cards and pages out of each other's way",
+      items: [
+        "Science, New on Earth has more room for its thirty names.",
+        "A card in space steps aside when a page like Science lies over it, and is back when you shut the page or move it away.",
+        "Closed the card beside the Earth or a planet? Press Space and it is back.",
       ],
     }],
   },

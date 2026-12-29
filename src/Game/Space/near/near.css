@@ -67,5 +67,8 @@
 .oh-space-map[data-clear] > aside > .oh-rows[hidden] { display: none; }
 .oh-space-map[data-clear] > aside > .oh-space-back { background: #0d1117; border-top: 1px solid #ffffff1f; bottom: -1rem; font-size: .93rem; margin: .7rem -1rem -1rem; padding: .3rem .5rem .3rem 1rem; }
 
+/* Out of the way of a page of the game's that lies over it (useStepsAside.js). */
+.oh-space-map > aside[data-under], .oh-near-line:has(+ aside[data-under]) { visibility: hidden !important; }
+
 /* Research and the countries, beside their card. */
 .oh-space-map[data-clear] .oh-space-over > * { bottom: 4.6rem; right: calc(26rem + var(--oh-right-drawer-safe-offset, 0px)); top: 1.2rem; }
