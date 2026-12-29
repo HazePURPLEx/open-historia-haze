@@ -157,7 +157,7 @@ const NEW_UPDATES = [
       title: "Vehicles on other worlds",
       items: [
         "New vehicles stand where people work on other worlds: an open runabout with two seats, a closed rover with six wheels, and a loader with a case on its forks.",
-        "You find them at the first camp, the mine, the works, the garrison, building sites and the landing field.",
+        "You find them in the streets, at the first camp, the mine, the works, the garrison, building sites and the landing field.",
         "Walk round them and look closely: real treads, seats, lamps and controls, with dust in the colour of the ground there.",
       ],
     }, {
