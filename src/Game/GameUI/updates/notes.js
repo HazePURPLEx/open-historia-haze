@@ -53,24 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // One set of colours for the great cities, a shop, the government's hall (docs/integration/space-age/next/walking.md).
-  {
-    id: "2027-01-great-cities",
-    kind: "minor",
-    date: "2027-01-02",
-    banners: [{
-      title: "Your great cities match their world",
-      items: [
-        "Walls take the colour of the world they stand on, with white plates, orange marks and thin blue lines of light, on every tower.",
-        "A grocer you can look into from right before the glass: fruit in trays, full shelves, and somebody at the counter.",
-        "The seat of government has real doors, an emblem, and a lit hall and council chamber behind its windows.",
-        "Trees have bark, small leaves in many greens, and trunks you can see at night. Rock, grass and snow lie in layers on the mountains.",
-        "People step round you and round each other instead of walking into you.",
-      ],
-      button: "Go and look",
-    }],
-  },
-  // What human places are built of and what stands in them (docs/integration/space-age/next/human-look.md).
+  // What human places are built of and what stands in them (docs/integration/space-age/next/human-look.md, walking.md).
   {
     id: "2027-01-lived-in-cities",
     kind: "minor",
@@ -78,12 +61,12 @@ const NEW_UPDATES = [
     banners: [{
       title: "Your cities look lived in",
       items: [
-        "Walk in one of your young colonies: the houses have front doors with a lamp over them, sills, pipes, sunshades and lit signs, and their walls, plates and paving show wear.",
-        "Look through a window: there are furnished rooms behind the glass, with curtains, books and plants. After dark about half of them are lit.",
-        "Planters, crates, barrels and bins stand along the streets, and a white and orange rover is parked in each quarter where people live.",
-        "You can tell it is another world: racks with spacesuits by the doors, walls where food grows under lamps, air pipes with valves, red dust along the houses, and a big screen with the ships that come in.",
-        "People stand by their doors, at the screen and beside the rover, and the windows mirror the street and the dome.",
-        "The landing field has a real control tower with a lit gallery, doors and signs on its houses, containers, fuel tanks and rovers waiting at its edge.",
+        "Walk in one of your young colonies: the houses have front doors with a lamp over them, pipes, sunshades and lit signs. Look through a window and there are furnished rooms behind the glass.",
+        "Planters, crates and barrels stand along the streets, a rover is parked in each quarter where people live, and people stand by their doors, at the screen and beside the rover.",
+        "You can tell it is another world: racks with spacesuits by the doors, walls where food grows under lamps, red dust along the houses, and a big screen with the ships that come in.",
+        "Your great cities take the colour of the world they stand on. They have a grocer you can look into, and a seat of government with a lit hall behind its windows.",
+        "Trees have bark, small leaves in many greens, and trunks you can see at night. People step round you instead of walking into you.",
+        "The landing field has a control tower with a lit gallery, doors and signs on its houses, containers, fuel tanks and rovers waiting at its edge.",
       ],
       button: "Go for a walk",
     }],
