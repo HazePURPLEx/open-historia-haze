@@ -16,6 +16,13 @@ One bland sea world has a look of its own: sea lilies up to 250 m high stand in 
 - `land/scene.js`: `starlit()` is called again. Commit `6a7d0976e` had left the call out, so the stars gave no light by night on any world with air. The light over the ground by night is 1.3 again, not 0.5, and what mirrors the sky is half as bright again. The main team made the same mend at the same time (`812eeaee8`), so it is in the joined pieces too. It changes the nights of every world with air, not only this one.
 - `land-test/`: the test page waits for its ship and has the files of the built ships. Without that the new Kestrel stood nowhere, and every number after it was wrong.
 
+## The animals (branch `worlds/sea-animals`, its own pull request)
+- Numbers 48 to 50 in `lifeWild.js`: the glow crab (`glowcrab`, 1.8 m), the house hermit (`hermit`, 3 m) and the pool slug (`slug`, 2.4 m), from the models and gaits of the creatures job (`92d9e0b38`, merged in). They live on this world alone. The dragon and the reaper came with that merge and live nowhere yet.
+- `life/wild/scene.js`: `wades` is a beast's own now (how deep under the water it still goes), so these three go into the pools and no other animal does more than before. `aside`: the crab's body stands a quarter round to its way, for it goes sideways.
+- Only the crab's eyes shine by night. Its shell doesn't, whatever its name says.
+- Looked at on the test page by day and by night: they stand on the rock, walk, and turn to whoever comes.
+- Update notice: `2027-01-lily-sea-animals`.
+
 ## Tests
 - The full suite on the branch before the joined pieces came in: 17,000 and more pass. Two failures were this branch's and are mended (`ground.test.js`, `projection.test.js`). The rest are the known ones: the language packs, and the four in `foundPeople`, `rules` (two) and `skipNights`.
 - After the joined pieces came in: every test of the drawing of space (436), and the notice, colour, text and projection tests again after the newest merge (214 with the ground, walking and human ones). All pass.
@@ -30,7 +37,7 @@ The update notice `2027-01-lily-sea`, looked at wide and at 375 px with motion o
 ## Open
 - Not checked: a real graphics card, speed, phones, the Windows application, and flying all the way down in the built game (the ship was put on the shore in the save).
 - The two book of life cards were not opened in the built game.
-- Three sea animals of the creatures job (glow crab, hermit crab, sea slug; 48 to 50) live on this shore on the branch `worlds/sea-animals`, in a pull request of their own that comes after this one.
+- The three animals: their cards were not opened in the built game either, and nobody has watched them there for longer.
 
 ## Traps
 - The tools that make the pictures are in the project's files, `sea-world/work/`, with a README.
