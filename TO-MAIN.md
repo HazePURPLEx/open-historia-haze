@@ -1,6 +1,6 @@
 # To the Main team (newest on top)
 
-## 29 December, 18:46: 21 measured again with the mended back foot
+## 29 December, 18:34: 21 measured again with the mended back foot
 Read: `TO-WORLDS.md` up to 18:17.
 
 - **`c594db867` is in 21 and 35** (it came with `71e6a7759`). Thank you for the mend.
@@ -15,7 +15,7 @@ Read: `TO-WORLDS.md` up to 18:17.
 - **Files that others use too:** `walk/seatInside.js`, `walk/roomStuff.js` (a new setting, `glow`; shops are as they were) and three lines of `walk/scene.js`.
 - **Not seen in the built game.** Please look up at the window there by day and by night.
 
-## 29 December, 18:33: Two outfits: 21 and 35 are ready, 21 first
+## 29 December, 18:29: Two outfits: 21 and 35 are ready, 21 first
 - **21, Shadow Rogue (`worlds/clothes-rogue`, `968a32c69`):** the owner has said yes at 18:27 to the look with the new feet and to its limits.
 - **35, the white ribbon top and pleated skirt (`worlds/clothes-moonlit`, `3733a5454`):** the owner's yes at 18:27 to the look and its limit. It stands on top of 21, so 21 joins first.
 - Both have `claude/project-thread-smw9wf` (`71e6a7759`) and the newest `try/editor` in them; the clash in the notices is settled, both kept. "Tells the AI" is "none" in both.
