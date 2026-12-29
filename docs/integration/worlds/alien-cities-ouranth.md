@@ -15,10 +15,20 @@ A long valley with eleven terraces, each a street with houses on one side and a 
 ## Where it stands
 Branch `claude/project-thread-yd1kif`, begun from `try/editor` with this city's files and the shared ones of `worlds/alien-cities`.
 
-- Shown to the owner, no answer yet: what one sees at walking height. `kit.js` (porches before the niches, rails, lamps, seats, tables, stalls, sleepers in glass), stairs between all terraces, the round hall with its gate and its inside (`landmarks.js` `hall`), light on the ground (`lights.js` `createPools`).
-- Done: four finenesses for each house (`built.js`), only what is seen (`many.js`), two shadows. A picture takes 0.8 to 1.6 million triangles now (8.6 before), the first after a few steps about twice that, for the shadows.
-- Done: `way.js`, what one can't walk through, worked out from the nets that are drawn, for each kind when one first comes near it. `way.test.js` walks up the avenue into the hall, up and down every stair, over every bridge, along every terrace. No house stands under a bridge any more; one great tower (tier 2, west) moved from z 330 to 280, for the bridge ran into it.
-- Next: sleepers with real bodies in the glass, deeper windows, more people in the avenue; the lighter setting; the pull request into `try/editor`.
+- What one sees at walking height, shown to the owner on 29 December, answer awaited: `kit.js` (porches before the niches, rails, lamps, seats, tables, stalls, sleepers in glass), stairs between all terraces, the round hall with its gate and its inside (`landmarks.js` `hall`), light on the ground (`lights.js` `createPools`).
+- The sleepers: `scripts/space-age/shell/sleepers.js` lays the people's own body into four ways of sleeping and draws each from eight sides (`sleepers.webp`); `look.js` (`sleeper`) hangs that picture in the middle of the glass, always the side turned to whoever looks. Which one hangs where is told by a trace less red in the glass (`hex` in `plan.js` `ABOUT`).
+- The windows: the glass lies 42 cm deep, behind it a room with floor, walls, a lamp, and a table, shelves or a sleeper (`look.js` `window`); no triangles.
+- Four finenesses for each house (`built.js`), only what is seen (`many.js`), two shadows. A picture takes 0.7 to 1.6 million triangles without people (8.6 before), about twice that in the moment when the shadows are drawn anew. The lighter setting has smaller shadows that reach 80 m.
+- `way.js`: what one can't walk through, worked out from the nets that are drawn, for each kind when one first comes near it. `way.test.js` walks up the avenue into the hall, up and down every stair, over every bridge, along every terrace. No house stands under a bridge any more; one great tower (tier 2, west) moved from z 330 to 280, for the bridge ran into it.
+
+What isn't tested: speed on a real graphics card; the city in the built game. There are no people in it: in the pictures `public/space-age/races/ouranth.glb` and `ouranth-far.glb` are put there by the test page.
+
+## For whoever opens it in the game
+1. `createShell({ canvas })` gives what `createWalk` (`../scene.js`) gives: `follow(x, z, now, y)` (with the height, for the city lies in storeys), `ground(x, z, y)`, `solid()`, `edge`, `set({ full })`, `size`, `render`. Wait for `marksReady()` before the first picture.
+2. Begin on the avenue, at about 0, 1100, looking north (turn 0). The city ends behind the last houses and at the mouth of the valley (z 1144), where only the plain lies.
+3. Its people come from `races/`; without them the avenue is wide and empty.
+4. Its notice in the updates is written when it can be opened.
+
 - Pictures: `scripts/space-age/walk-test/shell.js` is the page; what draws with it and the camera places lie in the project's files, `alien-cities/tools/`.
 
 ## The part all three cities share
@@ -29,6 +39,8 @@ Finished in one go so that nobody changes it twice; whoever needs something else
 - `public/space-age/hold/cracks.webp` and `public/space-age/shell/grown.webp` are used by more than one city.
 
 ## Traps
+- `solid.clear` needs the height of his feet: without it whoever walks on a terrace is held up by what stands on the avenue.
+- In the windows a look that goes neither up nor down has no floor to meet: divide by it and a dark line runs through every window at the height of the eyes.
 - The far side of the shell lies before the star in the picture, for the star is drawn with the sky: `heaven.js` leaves out what lies behind the star.
 - In `grow.js` a point where all of a row meet has no direction of its own and turns grey: never begin a net with a row of no size.
 - `body` in `built.js` adds `off` in metres along the outward direction; as a factor it made huge slabs on oval forms.
