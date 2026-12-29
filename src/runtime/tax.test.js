@@ -133,3 +133,24 @@ test("the yearly summary (the Bank app, the Character screen) counts his income 
   assert.equal(year.out, 22500);
   assert.equal(yearlyMoney({ ...sheet, settings: { ...sheet.settings, taxPersonal: 0 } }, P).tax, 0);
 });
+
+test("a year in the Bank and the skips reckon the same tax, with space and what it costs in it", async () => {
+  const { yearlyMoney } = await import("./character.js"), { settleSpace, spaceAYear, withSatellites } = await import("./space/program.js");
+  const start = "2017-07-15", up = withSatellites({
+    person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 4e9 } },
+    character: { ...emptyCharacter(), settings: { fortuneStat: "fortune" } }, science: { settings: { fields: [{ name: "Craft" }] }, tree: [], discoveries: [] },
+  }, P, { job: "internet", many: 40, name: "Kite" }, { date: start, round: 1 });
+  assert.equal(up.problem, undefined);
+  for (const people of [0, 1, 40]) {
+    const base = { id: "b1", name: "First Post", place: "moon", people, left: start, since: start, adds: [] };
+    const w = { ...up.world, hisSpace: { ...up.world.hisSpace, bases: people ? [base] : [] } }, from = "2018-01-01", to = "2018-01-31";
+    const year = spaceAYear(w, from), said = yearlyMoney(w.character, P, { space: year }).tax * 30 / 365.25;
+    const after = settleTaxes(settleSpace(w, P, from, to).world, P, { date: to });
+    assert.ok(Math.abs(after.paid.him - said) <= Math.max(1, said * 0.02), `${people} people: ${after.paid.him} taken, ${said} promised (${JSON.stringify(year)})`);
+    if (people === 1) assert.ok(year.out > 0 && year.out < year.in && said > 0, JSON.stringify(year));
+  }
+  // A loss of a business of his own comes off his other earnings in both; a loss in space in neither.
+  const sheet = { ...emptyCharacter(), businesses: [{ name: "Z Corpo Ltd", account: true, directors: [{ name: "him", role: "Director", salary: 100000 }] }] };
+  assert.equal(yearlyMoney(sheet, P, { own: { in: 0, out: 40000 } }).tax, 18000);
+  assert.equal(yearlyMoney(sheet, P, { space: { in: 10000, out: 40000 } }).tax, 30000);
+});

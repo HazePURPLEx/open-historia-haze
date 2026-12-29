@@ -114,6 +114,23 @@ export const underHat = (s, pos, ha, own, tail = false) => {
   } return gone;
 };
 
+/** Hair under a hood that is up: none of it stands out through the cloth, and what is long goes down inside the cape and is not drawn under that.
+    cloth: the hood's points as they are now; mid: the middle of the head; low: how high up the hood stands on the shoulders. pos and ha are changed in place; gives a mark for every point that isn't seen. */
+export const underHood = (cloth, mid, low, pos, ha, own) => {
+  const A = 48, n = pos.length / 3, gone = new Uint8Array(n), rows = Math.ceil((mid[1] - low + .12) / .012) + 1, step = .012, cape = new Map(), cell = (x, z) => round(x / step) * 1000 + round(z / step), all = rows + 14, near = new Float32Array(A * all).fill(9);
+  const place = (x, y, z) => { const u = x - mid[0], v = z - mid[2], h = y - mid[1], flat = hypot(u, v), a = (atan2(u, v) / TAU + 1) % 1 * A; return h <= 0 ? [a, rows - 1 + h / .012, flat] : [a, rows - 1 + atan2(h, flat) / (Math.PI / 2) * 14, hypot(flat, h)]; };   // (round an upright line up to the middle of the head, and over that round the middle itself)
+  for (let i = 0; i < cloth.length; i += 3) { const [a, r, d] = place(cloth[i], cloth[i + 1], cloth[i + 2]); if (r < 0) continue; const c = Math.floor(a) % A, q = Math.min(all - 1, Math.floor(r)); near[q * A + c] = Math.min(near[q * A + c], d); }
+  for (let i = 0; i < cloth.length; i += 3) if (cloth[i + 1] < low + .03) for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const c = cell(cloth[i] + a * step, cloth[i + 2] + b * step); if (!(cape.get(c) > cloth[i + 1])) cape.set(c, cloth[i + 1]); }   // (how high the cape lies at each place)
+  const wide = near.map((v, i) => { const q = Math.floor(i / A), c = i % A; let m = v; for (let dq = -1; dq < 2; dq++) for (let dc = -1; dc < 2; dc++) if (q + dq >= 0 && q + dq < all) m = Math.min(m, near[(q + dq) * A + (c + dc + A) % A]); return m; });
+  for (let turn = 0; turn < 3; turn++) for (let q = 0; q < rows; q++) for (let c = 0; c < A; c++) { const i = q * A + c; wide[i] = min(wide[i], wide[q * A + (c + 1) % A] + .014, wide[q * A + (c + A - 1) % A] + .014, q ? wide[i - A] + .013 : 9); }   // (towards the neck it is drawn in little by little, from well above the collar)
+  for (let i = 0; i < n; i++) {
+    const x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2]; if (y < low - .07) gone[i] = 1; const [a, r, d] = place(x, y, z), R = wide[Math.max(0, Math.min(all - 1, Math.floor(r))) * A + Math.floor(a) % A] - .007;
+    if (R < 5 && d > R - .03) { const k = min(1, max(.2, (R - .03 * exp(-(d - R + .03) / .03)) / d)), h = max(0, y - mid[1]); pos[i * 3] = mid[0] + (x - mid[0]) * k; pos[i * 3 + 2] = mid[2] + (z - mid[2]) * k; if (h > 0) pos[i * 3 + 1] = mid[1] + h * k; }
+    if (pos[i * 3 + 1] < (cape.get(cell(pos[i * 3], pos[i * 3 + 2])) ?? -9) - .035) gone[i] = 1;
+    ha[i * 4] = round(own[i * 4] * .25);
+  } return gone;
+};
+
 // --- Belts ---------------------------------------------------------------------------------------------------------------------------------------------------------
 /** The top edge of trousers or a skirt, all the way round (its height at an angle), never below the cloth. */
 export const edgeOf = (P, z0, n = 72) => {

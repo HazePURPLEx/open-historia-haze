@@ -5,15 +5,15 @@ import { FAR, SKY } from "./air.js";
 import { createStuff } from "./stuff.js";
 
 // The room has its light from `lit`, not from the sky and the Sun over the city; the lamps shine back from whatever is smooth.
-/** `lamps`: [[x, y, z, how strong], …] in the room's own metres. `extra`: kinds of its own, as createStuff takes them. */
-export const roomStuff = (all, { key, lamps, head = "", kinds = "" }) => {
+/** `lamps`: [[x, y, z, how strong], …] in the room's own metres. `extra`: kinds of its own, as createStuff takes them. `glow`: light of its own besides (GLSL). */
+export const roomStuff = (all, { key, lamps, head = "", kinds = "", glow = "" }) => {
   const m = createStuff(all, { extra: { key: `${key}-room`, head, kinds } }), was = m.onBeforeCompile;
   m.onBeforeCompile = (s) => {
     was(s); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 lit;varying vec2 vLit;varying vec3 vIn,vSide,vEye;").replace("#include <project_vertex>", "#include <project_vertex>\nvLit=lit;vIn=position;vSide=normal;{mat4 to=modelMatrix*instanceMatrix;vEye=transpose(mat3(to))*(cameraPosition-to[3].xyz);}");
     s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying vec2 vLit;varying vec3 vIn,vSide,vEye;").replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
       {vec3 warm=vec3(1.,.80,.56)*(.95+lamps*.55),day=vec3(.95,1.,1.05)*indoors*3.6,n=normalize(vSide+leansIn),v=normalize(vEye-vIn);if(dot(n,v)<0.)n=-n;reflectedLight.directDiffuse=vec3(0.);reflectedLight.directSpecular=vec3(0.);reflectedLight.indirectDiffuse=diffuseColor.rgb*(warm*vLit.x+day*vLit.y);
       float gloss=exp2(10.*(1.-rough_)+1.),shines=0.,fr=.04+.96*pow(1.-max(0.,dot(n,v)),5.);vec3 spec=mix(vec3(.05),diffuseColor.rgb,metal_);${lamps.map(([x, y, z, much = 1]) => `{vec3 l=vec3(${x.toFixed(2)},${y.toFixed(2)},${z.toFixed(2)})-vIn;float d=length(l);vec3 h=normalize(l/d+v);shines+=pow(max(0.,dot(n,h)),gloss)*(gloss+2.)*${(0.11 * much).toFixed(3)}/(.4+d*d);}`).join("")}
-      float win=smoothstep(.0,.5,reflect(-v,n).z)*(1.-rough_);reflectedLight.indirectSpecular=min(vec3(4.),(spec+fr*.25*(1.-rough_))*(warm*shines*smoothstep(.05,.5,vLit.x)+day*win*.5*(vLit.y*.8+.2)+warm*.10*metal_));}`).replace("vec3 leans=", "vec3 leansIn=-gu*lean.x-gv*lean.y;vec3 leans=");
+      float win=smoothstep(.0,.5,reflect(-v,n).z)*(1.-rough_);reflectedLight.indirectSpecular=min(vec3(4.),(spec+fr*.25*(1.-rough_))*(warm*shines*smoothstep(.05,.5,vLit.x)+day*win*.5*(vLit.y*.8+.2)+warm*.10*metal_));${glow}}`).replace("vec3 leans=", "vec3 leansIn=-gu*lean.x-gv*lean.y;vec3 leans=");
   };
   m.customProgramCacheKey = () => `walk-${key}-room`; return m;
 };

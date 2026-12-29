@@ -308,7 +308,7 @@ const worthOf = (row) => (row.find ? PLACES[row.place].hard * 1.5e6 * (1 + (row.
 // --- A skip's days ---------------------------------------------------------------------------------------------------------------------------------------------------
 const daysSaid = (days) => (days === 1 ? "1 day" : `${count(days)} days`);
 const pennies = (value) => Math.round(value * 100) / 100;
-// { world, to, happened, ofAge, money: { in, out }, unpaid }: `to` the day it ended, `ofAge` what happened of the space age. The same whether the days are gone through at once or a few at a time,
+// { world, to, happened, ofAge, money: { in, out }, research, unpaid }: `to` the day it ended, `ofAge` what happened of the space age, `research` how much of `out` went on that. The same whether the days are gone through at once or a few at a time,
 // for whoever has too little as well: it takes what he holds, down to nothing and never further, and `unpaid` is what there was nothing left for. Nothing of his stops for
 // it but research, which goes on for the days that are paid (age/settle.js).
 export const settleSpace = (world, player, from, to, options) => withSameMap(() => { const days = spaceDays(world, player, from, to, options); let at = days.next(); while (!at.done) at = days.next(); return at.value; });
@@ -318,7 +318,7 @@ export const spaceDays = function* (world, player, from, to, { round = 0, until 
   const { stopped } = ageOf(world), { on: done } = normalizeSpace(world?.hisSpace);
   if (stopped && done > from) from = done;
   const going = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 0;
-  if (!hasSpace(world) || !(going > 0)) return { world: stopped ? world : withDaysSaved(world, player, going), to, happened: [], ofAge: [], money: { in: 0, out: 0 }, unpaid: 0 };
+  if (!hasSpace(world) || !(going > 0)) return { world: stopped ? world : withDaysSaved(world, player, going), to, happened: [], ofAge: [], money: { in: 0, out: 0 }, research: 0, unpaid: 0 };
   const rows = happened(world, from, to), finds = rows.reduce((sum, row) => sum + worthOf(row), 0), start = famous(world, from, to), wallet = walletOf(start, player), held = wallet.has, given = stopped ? 0 : dayOf(start, player);
   const found = rows.reduce((all, row) => { const worth = worthOf(row); return worth ? { ...all, [row.date]: (all[row.date] || 0) + worth * 100 } : all; }, {});
   let last = "", age = null;
@@ -335,11 +335,12 @@ export const spaceDays = function* (world, player, from, to, { round = 0, until 
   if (wallet.given) next = holdingNow(next, player, holdingOf(next, player) + wallet.given);
   if (wallet.spent) next = holdingNow(next, player, holdingOf(next, player) - wallet.spent);
   const research = pennies(wallet.waited / 100), keeping = pennies((wallet.out - wallet.waited) / 100);
-  if (keeping) next = withMoneyOut(next, player, { amount: keeping, text: `Keeping ${age.money.out > research ? "what you have" : "your people"} in space, ${daysSaid(days)}`, date: to }).world;
-  if (research) next = withMoneyOut(next, player, { amount: research, text: `Space research, ${daysSaid(days)}`, date: to }).world;
+  // (What it all costs comes off what he is taxed on, as the costs of a business of his do: the year's sum in his Bank says so too, character.js yearlyMoney.)
+  if (keeping) next = withMoneyOut(next, player, { amount: keeping, text: `Keeping ${age.money.out > research ? "what you have" : "your people"} in space, ${daysSaid(days)}`, date: to, taxable: true }).world;
+  if (research) next = withMoneyOut(next, player, { amount: research, text: `Space research, ${daysSaid(days)}`, date: to, taxable: true }).world;
   // What he had booked, and went up on its day: the last three, for the map to show.
   for (const row of rows.filter((one) => one.what === "launched").slice(-3)) { const space = normalizeSpace(next.hisSpace), one = [...space.craft, ...space.bases].find((each) => each.id === row.id); if (one?.from) next = goingUp(next, { id: one.id, from: one.from, date: one.left, round, player, name: one.name }); }
-  return { world: put(next, () => ({}), to), to, happened: rows, ofAge: age.happened, money: { in: pennies(wallet.in / 100), out }, unpaid: pennies(wallet.short / 100) };
+  return { world: put(next, () => ({}), to), to, happened: rows, ofAge: age.happened, money: { in: pennies(wallet.in / 100), out }, research, unpaid: pennies(wallet.short / 100) };
 };
 
 // --- In words -----------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -353,8 +354,8 @@ const SAYS = {
 };
 export const saidOf = (row) => SAYS[row.what](row).replace(/\.$/, "");
 
-// What a press or an undo did, for the history of changes (recordChanges.js).
-export const spaceMoved = (before, after) => {
+// What a press or an undo did, for the history of changes (recordChanges.js). `world`: the world after it, where there is one: some of what he has found is kept outside of space.
+export const spaceMoved = (before, after, world = { hisSpace: after }) => {
   const was = normalizeSpace(before), now = normalizeSpace(after), had = new Set([...was.craft, ...was.bases].map((one) => one.id)), has = new Set([...now.craft, ...now.bases].map((one) => one.id));
   const notes = [...now.craft, ...now.bases].filter((one) => !had.has(one.id)).map((one) => `${one.name}: ${one.kind === "satellites" ? `${one.count === 1 ? "a satellite" : `${one.count} satellites`} for ${JOBS[one.job].label.toLowerCase()}` : one.place ? `a base, ${placeSaid(one.place)}` : `to ${placeSaid(one.to)}`}`);
   for (const base of now.bases) { const old = was.bases.find((one) => one.id === base.id); if (old && base.adds.length > old.adds.length) notes.push(`${base.name}: ${base.adds.slice(old.adds.length).map((one) => (one.what === "people" ? `${one.count} more people` : PARTS[one.what].label.toLowerCase())).join(", ")}`); }
@@ -362,7 +363,7 @@ export const spaceMoved = (before, after) => {
   if (now.site && JSON.stringify(now.site) !== JSON.stringify(was.site)) notes.push(`Rockets leave from ${now.site.name}`);
   if (Boolean(now.business) !== Boolean(was.business)) notes.push(now.business ? "A launch business opened" : "The launch business closed");
   const old = ageOf({ hisSpace: before }), age = ageOf({ hisSpace: after });
-  if (old !== age) for (const part of partsOf()) notes.push(...(part.moved?.(old, age) || []));
+  if (old !== age) for (const part of partsOf()) notes[part.first ? "unshift" : "push"](...(part.moved?.(old, age, world) || []));
   return notes.length ? notes : ["What you have in space changed"];
 };
 

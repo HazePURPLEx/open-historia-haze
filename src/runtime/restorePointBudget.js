@@ -29,3 +29,12 @@ export const restorePointsWithin = (snapshots, { budget = ROLLBACK_ARCHIVE_BYTES
   }
   return kept;
 };
+
+// All of them, with the day he stopped the Earth (`dayLeft`: turnCommit.js theDayHeLeft) after them: however many turns he lives on up there, those from before that
+// day are kept too, so that back on it he can undo what he could undo then. None of those from up there gives way to them: they take what is left of the size.
+export const restorePointsWith = (snapshots, dayLeft = null, { budget = ROLLBACK_ARCHIVE_BYTES, most = MAX_RESTORE_POINTS } = {}) => {
+  const kept = restorePointsWithin(snapshots, { budget, most }); if (!dayLeft) return kept;
+  const rest = budget - [...kept, dayLeft].reduce((sum, one) => sum + restorePointBytes(one), 0), older = snapshots.filter((one) => !kept.includes(one) && Number(one?.round) < Number(dayLeft.round)).slice(0, most), fits = [];
+  let total = 0; for (const one of older) { total += restorePointBytes(one); if (total > rest) break; fits.push(one); }
+  return [...kept, ...fits, dayLeft];
+};

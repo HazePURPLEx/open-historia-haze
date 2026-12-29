@@ -9,6 +9,7 @@ import { NewStation, StationsHere } from "./stations/StationsHere.jsx";
 import { GoYourself } from "./Him.jsx";
 import { OnePerson } from "./OnePerson.jsx";
 import { YourShip } from "./YourShip.jsx";
+import { Own } from "./ownSaid.jsx";
 import { Choices } from "./Choices.jsx";
 import { NextUp } from "./NextUp.jsx";
 import { Port, PutUp, UpThere, WayUp } from "./earth/EarthParts.jsx";
@@ -18,9 +19,9 @@ export function EarthCard({ world, player, when, said, at, go, map, onTree, onFa
   // Rockets of his own with nowhere to leave from: that is what he came here to mend, so it stands first.
   const first = !siteOf(world) && wayOf(world, date) !== "ride", wayUp = <WayUp {...shared} at={at} onTree={onTree} />;
   // (Once he has one, it stands at the top of the card of wherever he is: SpaceMap.jsx.)
-  const early = !ownShipNeeds(world, date), yours = !flownShip(world) && <OnePerson {...{ world, player }}><YourShip {...{ ...shared, go, map, onTree }} onBought={() => go({ place: "orbit", form: "fly" })} /></OnePerson>;
+  const early = !ownShipNeeds(world, date), yours = !flownShip(world) && <OnePerson {...{ world, player }}><Own of={YourShip} {...{ ...shared, go, map, onTree }} onBought={() => go({ place: "orbit", form: "fly" })} /></OnePerson>;
   return <>
-    <StationsHere first place="orbit" {...{ ...shared, go, map, onTree }} pick={at.pick} />
+    <Own of={StationsHere} first place="orbit" {...{ ...shared, go, map, onTree }} pick={at.pick} />
     <Choices {...{ ...shared, onFactions, onPeople }} onWorld={(place) => go({ place })} onColony={(colony) => go({ colony })} />
     <GreatDay {...{ world, when, said, onPeople }} />
     <NextUp {...{ world, player, when, go, onTree }} here="orbit" most={2} />
@@ -28,11 +29,11 @@ export function EarthCard({ world, player, when, said, at, go, map, onTree, onFa
     {early && yours}
     <PutUp {...shared} />
     <UpThere {...shared} />
-    <StationsHere place="orbit" {...{ ...shared, go, map, onTree }} pick={at.pick} />
-    <BasesHere place="orbit" {...{ ...shared, go }} />
+    <Own of={StationsHere} place="orbit" {...{ ...shared, go, map, onTree }} pick={at.pick} />
+    <Own of={BasesHere} place="orbit" {...{ ...shared, go }} />
     {!early && yours}
-    <OnePerson {...{ world, player }}><GoYourself place="orbit" {...{ world, when, said, go }} /></OnePerson>
-    <NewStation key={at.form} place="orbit" form={at.form} {...{ ...shared, go, map, onTree }} />
+    <OnePerson {...{ world, player }}><Own of={GoYourself} place="orbit" {...{ world, when, said, go }} /></OnePerson>
+    <Own of={NewStation} key={at.form} place="orbit" form={at.form} {...{ ...shared, go, map, onTree }} />
     {!first && wayUp}
     <Port {...shared} />
   </>;

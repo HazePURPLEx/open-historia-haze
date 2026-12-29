@@ -200,7 +200,8 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   const found = settleResearch(world, player, from, to, { round: round - 1, bounds: normalizeScience(world.science).research.length || keepsScience(world) ? bounds : {} });
   world = holdRivals(found.own ? noteResearchPaid(found.world, found.spent, to, found.days) : found.world, player).world;
   // Space, the Net, and the builders last, when all that came in is in.
-  world = settleSpace(world, player, from, to, { round }).world;
+  const { world: flown, research } = settleSpace(world, player, from, to, { round });
+  world = flown;
   if (social) world = withSpacePosts(world, { from, to, round });
   const net = settleNet(world, player, from, to, { unseen: true });
   world = settleUses(net.world, player, from, to, { before: world }).world;
@@ -217,7 +218,7 @@ const daysOf = ({ world: before, game }, { to, beats = [], land = null, bounds =
   world = grown(before, world, { ...growing, from, bills, wars: false, away: false }).world;
   const grownThrough = world;
   world = withRecordChange(before, world, { source: "Time", undoable: false, date: to, round: round - 1, player });
-  const recap = buildRecap({ before, after: world, ventureTotals: totals, unpaid: billsUnpaid, from, to });
+  const recap = buildRecap({ before, after: world, ventureTotals: totals, unpaid: billsUnpaid, research, from, to });
   if (recap) world = { ...world, schedule: withRecap(world.schedule, recap) };
   if (life) world = tidyLife(world, to);
   if (native) {
