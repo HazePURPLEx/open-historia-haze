@@ -39,7 +39,7 @@ export const createShade = () => {
       vec4 w = modelMatrix * vec4(v, 1.); p = w.xyz; n = normalize(mat3(modelMatrix) * m); q = vec2(t, u); k = vec3(face.z, which, how.z); r_ = full; out_ = t; gl_Position = projectionMatrix * viewMatrix * w; }`,
     fragmentShader: `precision highp float; varying vec3 p, n, k; varying vec2 q; varying float r_, out_; uniform vec3 sun, tint, eye; uniform float much, seconds; ${NOISE} ${SEEN}
     float line(float x, float wide) { float d = fwidth(x); return smoothstep(wide + d, wide, abs(fract(x + .5) - .5)) * min(1., wide * 2. / max(d, 1e-5)); }
-    void main() { vec3 f = normalize(n), v = normalize(eye - p); if (dot(f, v) < 0.) f = -f; float nl = dot(f, sun), back = max(0., -nl), toStar = max(0., dot(-v, sun)), is = floor(k.x + .5), id = floor(k.y + .5);
+    void main() { vec3 f = normalize(n), v = normalize(eye - p); if (dot(f, v) < 0.) f = -f; float nl = dot(f, sun), back = smoothstep(.04, -.12, nl) * max(.6, -nl), toStar = max(0., dot(-v, sun)), is = floor(k.x + .5), id = floor(k.y + .5);
       // (Every sail is sewn of strips of film, each strip of sheets, none quite as black or as smooth as the next.)
       vec2 cell = vec2(q.x * 26., q.y * 6. + .001), w = floor(cell); float tone = dice(vec3(w, id)), broad = dice(vec3(floor(cell / vec2(4., 2.)), id + 20.)), fold = wave(vec3(q.x * 60., q.y * 9., id * 7.)) * .6 + wave(vec3(q.x * 23., q.y * 31., id * 3.)) * .4;
       f = normalize(f + .10 * (vec3(tone, broad, .5) - .5) + .05 * (vec3(fold, .5, .5) - .5)); vec3 h = normalize(sun + v); float front = max(dot(f, sun), 0.), nh = max(dot(f, h), 0.), thin = pow(1. - max(dot(f, v), 0.), 4.);

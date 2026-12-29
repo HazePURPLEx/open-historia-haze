@@ -62,7 +62,7 @@ The owner looks for models to replace the ones made of plates. On 28 December th
 - **The Rookery** is two armoured hulls with one hangar between them, 34 bays on each side with piers, lit galleries and craft standing and hanging in rows (`rookeryBody.js`). Its guns are the forge's own.
 - **The Long Winter** is sixteen black sails that lie one over another like a shutter round an armoured hub (`shade.js`); they turn out of the hub as it opens, and their rims and joints burn where the star is behind them.
 - **The Mirror Shore** is 2,000 six-sided mirrors in continents round the star with four roads between them, dark outside, bright inside, with decks and towers on some (`shore.js`).
-- **Gun towers** on the Errant Moon, two rows along its trench, are built after the four-barrelled turret jj picked (`gunTower.js`). They are only to be seen: they don't fire. The moon's lights are white and blue, as on every human ship.
+- **Gun towers** on the Errant Moon, two rows along its trench, are built after the four-barrelled turret the owner picked (`gunTower.js`). They are only to be seen: they don't fire. The moon's lights are white and blue, as on every human ship.
 
 ![The Sunderer over Mars, from the Orionis](pictures/sunderer-dreadnought.jpg)
 
