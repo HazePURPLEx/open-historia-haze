@@ -10,6 +10,7 @@ import { homeWorlds } from "./homes.js";
 import { lifeOf } from "./life.js";
 import { LILY_SEA } from "./lilyWorld.js";
 import { MOLTEN } from "./moltenWorld.js";
+import { RED_SEA } from "./redSea.js";
 import { REEF } from "./reefWorld.js";
 import { starWorld } from "./stars.js";
 import { SWAMP } from "./swampWorld.js";
@@ -63,6 +64,8 @@ export const WILD = Object.freeze([
   beast(29, "rhino", "Rimehorn", 4.6, "Ice grows on its back all its life, and the oldest carry a whole ridge of it. They graze in herds on the frost that settles on bare stone, and scrape it off with the horn.", { legs: 4 }),
   beast(30, "wolf", "Hoarwolf", 2.2, "The fur along its back is frozen into feathers of ice, which ring softly when it runs. A pack goes round a herd for days and waits for one to fall behind.", { legs: 4 }),
   beast(31, "icespider", "Rift spider", 3.2, "It sits beside a crack in the ice for weeks, under its own frost, and waits for something to fall in. The lines on its back light up when it is cold enough to hunt.", { legs: 8 }),
+  beast(44, "reaper", "Redscythe", 4, "Six legs, and two scythes it carries before it. It cuts open the red ground for the wet roots of the rock and wipes the blades clean on its jaws, first the one, then the other.", { legs: 6 }),
+  beast(45, "dragon", "Mesa dragon", 9, "It sits on the highest rock it can find and watches a herd for half an hour. Then it comes down on it out of the Sun. The herd stands back to back with its scythes out, and it goes back to its rock.", { legs: 4 }),
   beast(48, "glowcrab", "Glow crab", 1.8, "It goes sideways, as crabs do anywhere, and picks at the rock with one claw after the other. Its green eyes shine by night.", { legs: 4 }),
   beast(49, "hermit", "House hermit", 3, "It pulls a stone shell along as its house, and swaps it when it finds a bigger one. It stops every few steps and feels about.", { legs: 4 }),
   beast(50, "slug", "Pool slug", 2.4, "It creeps from pool to pool while the tide is out, and tastes the way with the horns on its head."),
@@ -81,9 +84,11 @@ const THEMES = Object.freeze({
   [REEF]: { plants: ["rtable", "rfan", "rhorn", "rpipes", "rdome", "ember", "inferno"], beasts: [] },
   // Living light: dark moss and silver by day, one soft yellow green by night. (`exotic`: it is one of exotic.js's, and has this life besides.)
   [GLADE]: { exotic: true, plants: ["lglobe", "lcrook", "lmoss", "lily", "quantum"], beasts: [], light: "#d6f59a" },
-  // The frozen sea: white and blue, and one light, ice blue. `dark`: nearly all that lives there lives in the dark under the ice, and these on top of it. `owns`: the animals keep the colours of their files, which are this world's already.
-  [FROZEN_SEA]: { dark: true, plants: ["crystals"], beasts: ["rhino", "wolf", "icespider"], owns: true, light: "#7fe6ff", dye: { turns: [[0, "#2f6f94"], [60, "#4f97bf"], [180, "#8fe2f6"], [220, "#5fb4dc"], [285, "#3f8fc0"], [320, "#3a86b8"]], pale: "#a9d4ea" },
+  // The frozen sea: white and blue, and one light, ice blue. `dark`: nearly all that lives there lives in the dark under the ice, and these on top of it. `owns`: the animals keep the colours of their files, which are this world's already; `skin`: how they take the light there (life/wild/stuff.js).
+  [FROZEN_SEA]: { dark: true, plants: ["crystals"], beasts: ["rhino", "wolf", "icespider"], owns: true, skin: "cold", light: "#7fe6ff", dye: { turns: [[0, "#2f6f94"], [60, "#4f97bf"], [180, "#8fe2f6"], [220, "#5fb4dc"], [285, "#3f8fc0"], [320, "#3a86b8"]], pale: "#a9d4ea" },
     grows: { crystals: { tall: [1.6, 24], cell: 15, reach: 900, grove: 150, part: 0.62, crooked: 0.3, glows: 0.55, sunk: 0.27, varied: 1 } } },
+  // The red desert by the blue sea: what lives there is red as the ground or brown as the rock. Nothing that has a body here grows on it.
+  [RED_SEA]: { plants: [], beasts: ["reaper", "dragon"], owns: true, skin: "sand" },
 });
 const NONE = Object.freeze({ plants: Object.freeze([]), beasts: Object.freeze([]) }), made = new Map(); let homes = null;
 // (Asked for only once somebody asks: homes.js and this one wait for each other as they load.)

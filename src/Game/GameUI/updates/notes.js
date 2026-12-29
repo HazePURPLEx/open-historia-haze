@@ -69,23 +69,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // One theme for each world: the sea of giant lilies (docs/integration/worlds/).
-  {
-    id: "2027-01-lily-sea",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "A sea of giant lilies",
-      items: [
-        "TRAPPIST-1 e, a real world forty light years away, is no longer a plain blue sea. Sea lilies as high as towers stand in its water and hold their bowls into the wind.",
-        "Land on its shore and walk over flat black rock, coloured by what the tide leaves on it, with clear pools between.",
-        "Glass lilies grow round the pools, and the low sun shines through their petals. They are the young of the giants. A violet reef grows down in the water.",
-        "Three of its sister worlds hang in the sky.",
-        "From space it has dark land, teal shallows and a golden rim of air.",
-        "The glass lily and the violet reef stand in the book of life.",
-      ],
-    }],
-  },
   // Sending a ship by a press on the map (Game/Space/send/), first person and the guns of a fleet (Game/Space/fly/firstPerson.js, convoy.js), and three ships drawn anew.
   {
     id: "2027-01-press-where-it-goes",
@@ -116,6 +99,7 @@ const NEW_UPDATES = [
         "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
         "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
         "Fly round a world and the fleets you have there look just as they do on the map and in a battle.",
+        "Design a ship on the Kestrel's hull and it wears this new body, in your colours and with the guns and engines you pick.",
         "Size, speed and guns are as before.",
       ],
       button: "To the stars",
@@ -213,6 +197,33 @@ const NEW_UPDATES = [
         "Its moon has colours to match. Land there, and the giant stands over you.",
       ],
     }, {
+      title: "A world of hot springs",
+      items: [
+        "The fourth planet of Procyon is pale stone and hot water now, from pole to pole. From space its springs are blue eyes with amber rims.",
+        "Land on the long stairs and walk along the rims between the pools. They lie one above the other, up whole hills.",
+        "The water is clear, and the deeper a pool is, the bluer it is. Steam stands over the land far and near.",
+        "There are eight places to come down on, by lakes, bays and white steps.",
+        "Found a colony there, and you can walk out of its town to the pools.",
+      ],
+    }, {
+      title: "A sea of giant lilies",
+      items: [
+        "TRAPPIST-1 e, a real world forty light years away, is no longer a plain blue sea. Sea lilies as high as towers stand in its water and hold their bowls into the wind.",
+        "Land on its shore and walk over flat black rock, coloured by what the tide leaves on it, with clear pools between.",
+        "Glass lilies grow round the pools, and the low sun shines through their petals. They are the young of the giants. A violet reef grows down in the water.",
+        "Three of its sister worlds hang in the sky.",
+        "From space it has dark land, teal shallows and a golden rim of air.",
+        "The glass lily and the violet reef stand in the book of life.",
+      ],
+    }, {
+      title: "A dragon over the red desert",
+      items: [
+        "Redscythes live on Alpha Centauri IV, the red desert by the blue sea: six legs, a red shell and two scythes as long as you are. They go in herds of four.",
+        "A Mesa dragon belongs to each herd. It sits on a rise near by, goes up, circles, and comes down on them. The herd stands back to back with its scythes out until it has gone.",
+        "Walk up to the dragon while it sits and it takes off right before you. Neither of them hurts anybody.",
+        "The animals of every world stand and walk better: every foot touches the ground, on a slope too.",
+      ],
+    }, {
       title: "Better skies on other worlds",
       items: [
         "Two stars that touch no longer have a white disc behind them when you fly near their worlds.",
@@ -243,6 +254,20 @@ const NEW_UPDATES = [
         "Walk past a window and the room turns with you. By day the light falls in from the street, and in the evening the lamps are on.",
       ],
     }, {
+      title: "A throne, a crown and a jump drive",
+      items: [
+        "The hall of your government has a throne now: carved lions, dark wood and gold, on black marble at the head of the stairs.",
+        "Before it, under glass on a red cushion, lies a crown with golden eagles. You see both through the doors.",
+        "In the engine room of the Anvil stands a jump drive: a great core in its rings, taller than you. Climb aboard and walk round it.",
+      ],
+    }, {
+      title: "Ground that people have walked on",
+      items: [
+        "The first camp, the mine and building sites stand on real ground: sand, gravel and small stones, trodden hard where people walk.",
+        "Look down and you find the prints of boots and the tracks of tyres, and gear that people have put down, such as a drum of cable.",
+        "There are new barriers and a new radio mast, sharp however close you come.",
+      ],
+    }, {
       title: "People walk like people",
       items: [
         "People in the cities, harbours and ships of space walk naturally now: the leg they stand on straightens, the heel comes down first, and the arms swing by their sides.",
@@ -262,6 +287,8 @@ const NEW_UPDATES = [
       items: [
         "On the swamp, the lava world and the frozen world a wall of earth and a hole went along with you outside a town, wherever the ground sloped. They are gone.",
         "The thin high clouds over Mars no longer end in straight edges when you look down from your ship.",
+        "After a fight with pirates the card of that star tells who fought there, how it ended and what it brought you in all. The page of your fleets counts what was in their stores as well.",
+        "A governor on Help me asks you before every dear thing, and begins it once you say yes. The governor's card says what they want to build next, and what holds it up.",
       ],
       button: "To the stars",
     }],
