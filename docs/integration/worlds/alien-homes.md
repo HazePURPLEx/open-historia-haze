@@ -17,7 +17,7 @@ Branch `worlds/alien-homes`, from `claude/project-thread-5carwt` at `94a85194b`.
 - The Hurn's station: about 640,000 triangles from near, 78,000 from far (the Velune's: 775,000 and 121,000). Its street has about 336,000 (the test allows 470,000).
 
 ## Tested
-`npm test` at the commit before the street: 24 fail, the 23 known ones and `foundPeople.test.js` ("Only adults, 18 or over"), which fails on `try/editor` in the same way. After the street: the tests of the stations, of the town and `noGradients.test.js`, all pass.
+The full `npm test` at `3c37c3257`, the commit before the street: 17,548 pass, 27 fail. 23 of them are the known ones (language packs, institution translations). The other 4 fail on `try/editor` at `0bb280f19` in the same way: `foundPeople.test.js` (1), `rules.test.js` (2) and `skipNights.test.js` (1). After the street and the harbour: the tests of the stations, of the town and `noGradients.test.js`, 20 of 20 pass. The full suite was not run again after them.
 
 ## Not tested
 Speed on a real graphics card, and both places in the built game, since nothing opens them there.
