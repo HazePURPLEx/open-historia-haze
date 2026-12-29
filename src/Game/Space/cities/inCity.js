@@ -23,7 +23,7 @@ export const createInCity = async ({ canvas, streets, folk, looks, hour, pull, b
   let walker = null; walker = createWalker({ ...streets.from, solid: barred, ground: city.ground, sea: city.sea, edge: city.edge, gravity: pull });
   return {
     city, walker, people, get talks() { return talks; },
-    /** Fetched one after the other; it goes on while he walks. */ filled: people.fill(rows, arrived),
+    /** Fetched one after the other, those with a place of their own first; it goes on while he walks. */ filled: people.fill([...rows].sort((a, b) => Number(Boolean(b.stands)) - Number(Boolean(a.stands))), arrived),
     /** Whom he can press E at: one of `folk`, or null. */
     see() {
       if (talks) return null; const { me } = walker, fx = Math.sin(me.turn), fz = -Math.cos(me.turn); let best = null, most = -Infinity;
