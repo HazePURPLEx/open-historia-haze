@@ -29,7 +29,7 @@ test("what is chosen is on the first look, and the rest of it stays", () => {
   assert.deepEqual([shape.height, shape.muscle, shape.weight, look.eyes, look.hair, look.hairColour], [175, .3, -.05, "green", "bob", "ginger"]);
   assert.deepEqual([look.head, look.skin, look.wear], [plain.look.head, plain.look.skin, plain.look.wear]);
   assert.equal(look.heads[look.head].eyes, "green", "on the head she has on, where they are seen");
-  const here = hereNow({ lives: () => null, names: ["Ada Quill"], ageOf: agesIn(world({ figure: FIGURE }), DAY) }).her[0];
+  const here = hereNow({ names: ["Ada Quill"], ageOf: agesIn(world({ figure: FIGURE }), DAY) }).her[0];
   assert.equal(JSON.stringify([here.shape, here.look]), JSON.stringify([shape, look]));
 });
 

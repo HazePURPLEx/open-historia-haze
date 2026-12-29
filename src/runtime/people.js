@@ -26,7 +26,6 @@
 // A card he removed is not made again from her contact (circle.synced marks it gone) until a card of that name is
 // made again. People are matched by exact name, folded as the household folds them (accents, case and punctuation).
 import { settleFound } from "./foundPeople.js";
-import { settleLeaders } from "./inPower/leaders.js";
 import { withRobotTexts } from "./robotPeople.js";
 import { foldName, normalizeHousehold, withPartings, withPersonRenamed, withStageRecord, withoutAdultRecords } from "./household.js";
 import { CIRCLE_MOST, ROMANTIC_STAGES, normalizeCircle, normalizePerson, parentsOf, saysStage, stageAllowed, stageNamed, stageSince, withStage } from "./circle.js";
@@ -174,8 +173,8 @@ const withRobotsBack = (threads, all) => {
 };
 export const syncPeople = (given, { date = "" } = {}) => {
   if (!given || typeof given !== "object") return given;
-  // (Somebody he found and has met now: foundPeople.js. And a card with a real leader's name says whether it is them: inPower/leaders.js.)
-  const world = settleLeaders(settleFound(withRobotTexts(given)));
+  // (Somebody he found and has met now: foundPeople.js.)
+  const world = settleFound(withRobotTexts(given));
   const circle = world.circle && typeof world.circle === "object" ? world.circle : { people: [] };
   const household = world.household && typeof world.household === "object" ? world.household : null;
   const phone = world.phone && typeof world.phone === "object" ? world.phone : null;

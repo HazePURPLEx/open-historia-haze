@@ -17,6 +17,7 @@ import { CAST } from "../SceneMaker/js/page/cast.js";
 import { headed, newcomers, nobodyYet } from "../SceneMaker/js/people/newcomer.js";
 import { ageNow, ageOn, childByCard } from "./ages.js";
 import { firstLook } from "./firstLook.js";
+import { realPolitician } from "./inPower/index.js";
 import { moveKindOf } from "./sceneDrive.js";
 
 const clean = (value, most = 200) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, most);
@@ -28,7 +29,7 @@ const SAID_MOST = 240;
 // A move of an ordinary scene is anybody's to play, but whoever truly lived stays in the scene it was made in: here it is only the movement (`lives`: by name).
 const withoutThem = (move, lives) => { const pairs = [move.people, ...Object.values(move.more || {}).map((pair) => pair?.people)]; for (const pair of pairs) for (const who of ["him", "her"]) if (pair?.[who] && (lives(pair[who].npc) || lives(pair[who].name))) pair[who] = { shape: {}, look: {} }; return move; };
 // Every move in the scenes he has kept, the newest scene first: { id, name, words, what, place, play() }, `play` with all it needs to be shown.
-export const movesFrom = (kept, lives) => (Array.isArray(kept) ? kept : []).flatMap((one) => {
+export const movesFrom = (kept, lives = realPolitician) => (Array.isArray(kept) ? kept : []).flatMap((one) => {
   let scene = null; try { scene = soundScene(typeof one?.what === "string" ? JSON.parse(one.what) : one?.what); } catch { return []; }
   // (One of the small pictures made his own stands in for the ready one, below: it is a move of its own only once he gives it words.)
   return !scene ? [] : scene.moves.map((move, at) => scene.small && !move.words.length ? null : ({ id: `${clean(one.id, 60)}:${at}`, name: clean(move.name, 60), words: move.words, what: clean(move.what), place: scene.place, play: () => withoutThem(moveAlone(scene, at), lives) })).filter(Boolean);
@@ -69,11 +70,11 @@ export const ownLook = (people, you, ageOf = null, { said = true } = {}) => {
 const hisLook = (people, you, shown = null, ageOf = null) => { const there = shown?.people?.him; return ownLook(people, you, ageOf, { said: false }) || inMove(shown, you, "him") || (there && !there.npc && !there.name && !nobodyYet(there) ? headed("him", { shape: there.shape || {}, look: there.look || {} }) : null) || readyFor(you, "him") || (you && ownLook([], you, ageOf)) || null; };
 // A move as it is played in a scene: only the movement is the move's; who is seen is whoever is there. `names`: her he is with first, then the others.
 export const playedBy = (move, { made = [], you = "", names = [], ageOf = null } = {}) => { const shown = move.play(), [her, ...others] = looksOf(made, names, shown, ageOf); return { ...shown, people: { him: hisLook(made, you, shown, ageOf) || { shape: {}, look: {} }, her: her || shown.people?.her }, others }; };
-// Whom the pictures of the scene screen may show, and the scene maker opened from it: everybody but a real leader (`lives`: inPower/leaders.js livesHere), who is in ordinary scenes only (SceneMaker/js/page/ordinary.js).
-export const drawable = (names, lives) => (Array.isArray(names) ? names : []).filter((name) => !lives(name));
+// Whom the pictures of the scene screen may show, and the scene maker opened from it: everybody but the real politicians of Power, who are in ordinary scenes only (SceneMaker/js/page/ordinary.js).
+export const drawable = (names) => (Array.isArray(names) ? names : []).filter((name) => !realPolitician(name));
 // Whoever is in the scene, for the scene maker to begin with: { him, her: [...] }, each with their name, who they are in his game, and how they look.
-export const hereNow = ({ made = [], you = "", names: all = [], ageOf = null, lives } = {}) => {
-  const names = drawable(all, lives);
+export const hereNow = ({ made = [], you: called = "", names: all = [], ageOf = null } = {}) => {
+  const names = drawable(all), you = realPolitician(called) ? "" : called;
   const card = (name, who) => { for (const one of Array.isArray(made) ? made : []) { let what = null; try { what = typeof one?.what === "string" ? JSON.parse(one.what) : one?.what; } catch { continue; } if (what?.who === who && fold(what.npc) && fold(what.npc) === fold(name)) return { id: one.id, name: clean(one.name, 60) }; } return null; };
   const one = (name, who, look) => { const saved = card(name, who); return JSON.parse(JSON.stringify({ name: saved?.name || clean(name, 60), npc: clean(name, 80), ...(saved?.id ? { id: saved.id } : {}), shape: look?.shape || {}, look: look?.look || {} })); };
   const looks = looksOf(made, names, null, ageOf); return { him: clean(you) ? one(you, "him", hisLook(made, you, null, ageOf)) : null, her: all.length && !names.length ? [{ away: true }] : looks.map((look, at) => one(names[at], "her", look)) };
@@ -83,11 +84,11 @@ export const shownWith = (move, { him = null, her = null, others = [] } = {}) =>
 // The small picture (smallScenes.js pictureFor) as he has made it himself, { id, name, shown }, or null while the ready one stands: "make sure these get added to
 // the custom scenes so player can edit the animation as required" (HazePURPLEx, 2026-12-24). In bed they wear what the scene has them in, whoever they look like.
 const READ = new WeakMap(); // (read once for each list of them)
-export const ownPicture = (kept, picture, { him = null, her = null, made = [], you = "", name = "", ageOf = null, lives } = {}) => {
+export const ownPicture = (kept, picture, { him = null, her = null, made = [], you = "", name = "", ageOf = null } = {}) => {
   if (!Array.isArray(kept)) return null;
   if (!READ.has(kept)) READ.set(kept, kept.map((one) => { try { return typeof one?.what === "string" ? { ...one, what: JSON.parse(one.what) } : one; } catch { return null; } }).filter(Boolean));
   const own = ownSmall(READ.get(kept), picture), scene = own ? soundScene(own.what) : null; if (!scene) return null;
-  const move = withoutThem(moveAlone(scene, 0), lives), asThere = (made, there) => (!made ? null : scene.covers ? { ...made, look: { ...made.look, wear: { ...made.look?.wear, over: "none", ...there?.look?.wear } } } : made);
+  const move = withoutThem(moveAlone(scene, 0), realPolitician), asThere = (made, there) => (!made ? null : scene.covers ? { ...made, look: { ...made.look, wear: { ...made.look?.wear, over: "none", ...there?.look?.wear } } } : made);
   him ||= you ? hisLook(made, you, move, ageOf) : null; her ||= name ? looksOf(made, [name], move, ageOf)[0] : null;
   return { id: `own-${clean(own.id, 60)}-${Number(own.at) || 0}`, name: clean(scene.name || own.name, 60), shown: shownWith({ play: () => move }, { him: asThere(him, move.people?.him), her: asThere(her, move.people?.her) }) };
 };

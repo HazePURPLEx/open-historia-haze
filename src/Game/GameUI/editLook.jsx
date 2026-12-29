@@ -4,7 +4,7 @@
 // It opens the scene maker with that one person in it (runtime/lookAlone.js says for whom). The game doesn't keep whether somebody is a man or a
 // woman, so where neither his records nor the maker know, he says it once: what he saves is remembered there.
 import React from "react";
-import { trulyLives } from "../../runtime/inPower/leaders.js";
+import { realPolitician } from "../../runtime/inPower/index.js";
 import { drawnAs } from "../../runtime/lookAlone.js";
 import { useMade } from "../../runtime/makerKeep.js";
 import { portraitIn } from "../../runtime/personPhotos.js";
@@ -14,7 +14,7 @@ const LookWindow = React.lazy(() => import("./LookWindow.jsx"));
 export function EditLook({ name, you = "", own = false, hers = false, ready = true, why = "", world = null, date = "", born = "", origin = "", sheet = null, portrait = null }) {
   const made = useMade("people"), portraits = useMade("portraits"), [asking, setAsking] = React.useState(false), [who, setWho] = React.useState("");
   React.useEffect(() => { setAsking(false); setWho(""); }, [name]);
-  const real = portrait || (own ? null : trulyLives(world, name)), known = real ? real.who || portraitIn(portraits, real.name)?.who || "" : own ? "him" : drawnAs(made, name, { hers });
+  const real = portrait || realPolitician(name), known = real ? real.who || portraitIn(portraits, real.name)?.who || "" : own ? "him" : drawnAs(made, name, { hers });
   const open = (as) => { setAsking(false); setWho(as); };
   return <>
     {asking
