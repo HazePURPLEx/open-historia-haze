@@ -22,7 +22,7 @@ import { answerOf, atWar, mindOf, pairOf, treatyOf, warOf } from "./powerMinds.j
 import { beginsWith, closedRegions, GOOD_NAMES, POWER_IDS, POWER_ROWS } from "./powerRows.js";
 import { keepsOf, monthsOf, needsOf, nextRegion, priceOf, regionsOfPower, shipsOfPower, withBuilt, withMonth } from "./powerGoods.js";
 import { ruleOf, throwOf, withVoiceMark } from "./rule.js";
-import { sidesOf, starName, whySaid, withFight, withFights, withWarMonth, withWarnings, wouldFight } from "./powerWars.js";
+import { ends, sidesOf, starName, whySaid, withFight, withFights, withWarMonth, withWarnings, wouldFight } from "./powerWars.js";
 
 // --- Its numbers -------------------------------------------------------------------------------------------------------------------------------------------------------
 const DIALS = { year: "year", road: "road", treatyRoad: "treaty-road", holds: "holds", turns: "turns", bad: "bad", badLess: "bad-less", burns: "burns", shipTakes: "ship-metal", builds: "builds", spreads: "spreads", treaty: "treaty", trades: "trades", hungry: "hungry", border: "border", wants: "wants", from: "from", votes: "votes", warVotes: "war-votes", minds: "minds", sworn: "sworn", lasts: "lasts", affair: "affair", affairWorth: "affair-worth", affairYears: "affair-years", ended: "ended", notice: "notice", calms: "calms", dares: "dares", reach: "reach", attacked: "attacked", taken: "taken", remembers: "remembers", sends: "sends", way: "way", waits: "waits", rests: "rests", atHome: "at-home", gives: "gives", longest: "longest", truce: "truce", shame: "shame", glory: "glory", counts: "counts" };
@@ -178,5 +178,14 @@ export const withPowerFight = (world, fight, result, date) => {
   const state = structuredClone(ageOf(world).powers || {}), war = state.wars?.find(({ id }) => id === fight.id); if (!war) return { world }; const rows = [], came = `other:${war.held === war.by ? war.on : war.by}`, sides = [...result.sides].sort((a, b) => (b.party === came) - (a.party === came));
   withFight(state, war, { ...result, sides }, date, powerDials(world), (kind, what) => { const says = said(world, date, kind, what); if (says) rows.push({ on: date, what: ROW, id: war.id, says }); });
   return { world: withAge(world, (age) => ({ powers: state, ...(rows.length ? told(age, ...rows) : {}) })) };
+};
+/** They sign a treaty, or make peace, on a day between their own: he asked them to (powerWord.js). Peace leaves the region with whoever holds the star. Both: { world, says }. */
+export const withPowerTreaty = (world, a, b, date) => {
+  const state = structuredClone(ageOf(world).powers), till = monthsOn(date, Math.round(powerDials(world).lasts * 12)); state.deals.push({ between: pairOf(a, b), kind: "treaty", since: date, till }); state.warned = state.warned.filter((one) => pairOf(one.by, one.on) !== pairOf(a, b));
+  return { world: withAge(world, () => ({ powers: state })), says: said(world, date, "treaty", { a, b, till }) };
+};
+export const withPowerPeace = (world, a, b, date) => {
+  const state = structuredClone(ageOf(world).powers); let over = null; ends(state, warOf(state, a, b), warOf(state, a, b).held, date, powerDials(world), (_kind, what) => { over = what; });
+  return { world: afterWar(withAge(world, () => ({ powers: state })), over, date), says: said(world, date, "peace", over) };
 };
 export { POWER_ROWS };

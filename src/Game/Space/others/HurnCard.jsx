@@ -27,7 +27,7 @@ function House({ world, when, said, now, one, spare }) {
   </Voice>;
 }
 
-export function HurnCard({ world, when, said, go }) {
+export function HurnCard({ world, player, when, said, go }) {
   const { date } = when, now = throneOn(world, date); if (!now) return null;
   const { name, word } = POWERS[HURN], home = homeOf(HURN), spare = spareCruisers(world, date), rule = (id) => ruleNumber(world, `o-hurn-${id}`), rival = now.claim ? HOUSES.find(({ id }) => id === now.claim.by) : null;
   return <>
@@ -66,6 +66,6 @@ export function HurnCard({ world, when, said, go }) {
         <p className="oh-space-under">{`Both come ${rule("settle")} points nearer to ${sideName(now, now.side || THRONE)} for ${rule("remembers")} years.`}</p>
       </React.Fragment>)}
     </article>}
-    <PowerLife {...{ world, when, go }} id={HURN} self="the Hurn" />
+    <PowerLife {...{ world, player, when, said, go }} id={HURN} self="the Hurn" />
   </>;
 }
