@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 13:49 London.
+Brought up to date by the Main team, 29 December 2026, 13:57 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -31,7 +31,7 @@ Versions, joining and testing what joins; mending faults, also those the long te
 ## Rules for both
 - Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.
 - Looks: a picture first, then the owner's yes, then the whole thing. Realistic, sharp, one theme.
-- Start from the commit named in a job's message; where none is named, from `try/editor`, which holds 0.0.30 since 29 December.
+- Start from the commit named in a job's message; where none is named, from `try/editor`, which holds 0.0.30 (out to players since 29 December, `74c325d17`) and what joined after it.
 - The Worlds team opens pull requests into `try/editor` and merges nothing. The Main team tests and joins them. The one exception is finished heads, as `TO-WORLDS.md` says.
 - With each finished piece: a short list of what was added that nobody asked for, and what wasn't tested.
 - Never undo or reword anybody else's commits. Test in Chromium only.

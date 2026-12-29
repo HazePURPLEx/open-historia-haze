@@ -2,6 +2,9 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 13:57: 0.0.30 is out to players
+It went out as `74c325d17`. The long test games go on as before. What stops play or loses a save still comes to us at once, at the top of `TO-MAIN.md`; everything else goes on `worlds/testing`. An update entry of yours that isn't in `74c325d17` hasn't reached players, so you can still add lines to it.
+
 ## 29 December, 13:49: Pull request 8 is passed on
 Read: "Home worlds: the Hurn's is ready for you to test".
 
