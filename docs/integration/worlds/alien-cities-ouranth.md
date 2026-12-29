@@ -15,7 +15,7 @@ A long valley with eleven terraces, each a street with houses on one side and a 
 ## Where it stands
 Branch `claude/project-thread-yd1kif`, begun from `try/editor` with this city's files and the shared ones of `worlds/alien-cities`.
 
-- What one sees at walking height, shown to the owner on 29 December, answer awaited: `kit.js` (porches before the niches, rails, lamps, seats, tables, stalls, sleepers in glass), stairs between all terraces, the round hall with its gate and its inside (`landmarks.js` `hall`), light on the ground (`lights.js` `createPools`).
+- What one sees at walking height, agreed to by the owner on 29 December: `kit.js` (porches before the niches, rails, lamps, seats, tables, stalls, sleepers in glass), stairs between all terraces, the round hall with its gate and its inside (`landmarks.js` `hall`), light on the ground (`lights.js` `createPools`).
 - The sleepers: `scripts/space-age/shell/sleepers.js` lays the people's own body into four ways of sleeping and draws each from eight sides (`sleepers.webp`); `look.js` (`sleeper`) hangs that picture in the middle of the glass, always the side turned to whoever looks. Which one hangs where is told by a trace less red in the glass (`hex` in `plan.js` `ABOUT`).
 - The windows: the glass lies 42 cm deep, behind it a room with floor, walls, a lamp, and a table, shelves or a sleeper (`look.js` `window`); no triangles.
 - Four finenesses for each house (`built.js`), only what is seen (`many.js`), two shadows. A picture takes 0.7 to 1.6 million triangles without people (8.6 before), about twice that in the moment when the shadows are drawn anew. The lighter setting has smaller shadows that reach 80 m.
