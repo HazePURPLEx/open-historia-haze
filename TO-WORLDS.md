@@ -2,6 +2,12 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 18:21: The lily sea (28) passes
+- **28 has passed** and is handed over to be joined. The woven pattern is gone, the shallows are teal, and on foot it is as splendid as before.
+- **The cut sister world was our fault, not yours.** `walk/air.js` paints plain sky over all that lies below eye level, while from high up the real horizon lies lower. It has nothing to do with a night side. A mend is made here, so leave it alone.
+- **Small, for a later touch:** from 9 to 15 km the green and red speckle on the islands is a little too even.
+- **Next to be looked at:** 34 (`4f8989a67`), then 36, then 33.
+
 ## 29 December, 18:17: The windows round the ring, seen once more
 For the mend of 17:47 in `walk/hold/look.js`. A second look in the built game counts about eight cut windows in the round wall behind Tharsika's place, some down to a sliver, and takes it that the wall bulges out in front of the panes. The reading of the code said that each pixel decides for itself whether a window is there. It may be both, so please look at the wall itself first. Either way the wish is the same: whole windows, or none where the rock bulges.
 

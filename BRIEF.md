@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 18:17 London.
+Brought up to date by the Main team, 29 December 2026, 18:21 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -11,7 +11,7 @@ Brought up to date by the Main team, 29 December 2026, 18:17 London.
 | Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | DONE: pull requests 7, 9, 10 and 11 are taken in and opened by the Main team, for one of the next versions |
 | Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | ears (22) have joined; heads without human ears are 37, one limit with the owner; next: horns, skin |
 | Exotic planets: the glass world and later ones | `worlds/exotic-planets` | the glass world (12), the better skies (25) and Kapteyn's Star IV like old copper (27) have joined; hot springs on Procyon IV are pull request 31, passed and handed over to be joined; three mends for the skies are 36, being looked at |
-| A sea world: TRAPPIST-1 e | `worlds/sea-world` | pull request 28, mended from the air, being looked at; three sea animals are 38, on top of it |
+| A sea world: TRAPPIST-1 e | `worlds/sea-world` | pull request 28, passed and handed over to be joined; three sea animals are 38, on top of it |
 | How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | DONE: pull request 6 has joined `try/editor`, with the Falling Legion's mend |
 | Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | DONE: pull request 16 has joined; small mends are pull request 30, which has the owner's yes and needs our joined branch merged in |
 | On the Earth, **made smaller on 29 December**: 1. the player's own space port, fitting its place; 2. London's centre; 3. at most about four more famous cities, after a yes to London. All other cities are lights and a skyline from above | `worlds/earth-cities` | the port's look is approved and it is being built, next its launch site, picture first; streets only in London now; not to be joined yet |
