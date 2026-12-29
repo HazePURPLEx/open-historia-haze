@@ -59,8 +59,11 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-29",
     banners: [{
-      title: "Quiet space",
-      items: ["The practice drones that always flew about your ship are gone. When something comes at you now, it is real."],
+      title: "The Earth by night, and quiet space",
+      items: [
+        "The Earth's night side is lit by its towns as they really are: from your ship you see the coasts and countries by their lights, with faint land, sea and clouds under them and a thin line of air round the edge. On the map of space its dark side is lit the same way.",
+        "The practice drones that always flew about your ship are gone. When something comes at you now, it is real.",
+      ],
       button: "To the stars",
     }],
   },
