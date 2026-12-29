@@ -5,10 +5,12 @@ import { isGone } from "../../runtime/space/age/gone.js";
 import { himOn, spotsOn, wayFor } from "../../runtime/space/age/him.js";
 import { fliesRound, flownShip, shipAt, wayToFly } from "../../runtime/space/age/pilot.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
+import { stationBy } from "../../runtime/space/age/stations.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 
 // Where that is: { place, name, to: a place of his there, spot: { lng, lat } }.
-export const pickedOn = (world, { place, spot, colony }, date) => {
+export const pickedOn = (world, { place, spot, colony, pick }, date) => {
+  const station = place && !spot && !colony && pick ? stationBy(world, pick, date) : null; if (station) return { place: station.place, name: station.name, to: station.id, spot: null };
   const key = place === "orbit" ? "earth" : place, homes = key === "earth" ? [] : homesOn(world, place, date).filter((one) => !one.left), home = homes.find((one) => one.id === colony) || (spot && homes.find((one) => one.land === spot)), land = home || (spot && landAt(place, spot));
   return { place: key, name: home?.name || land?.name || "", to: home?.id || "", spot: land ? { lng: land.lng, lat: land.lat } : null };
 };

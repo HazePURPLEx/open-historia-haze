@@ -69,7 +69,12 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
   // One of his: a small gold light, and a ring round the one he has picked.
   const light = (x, y, r, { alpha = 1, picked = false } = {}) => { for (const [wide, much] of [[4.2, 0.1], [2.8, 0.17], [1.8, 0.3]]) { g.globalAlpha = alpha * much; g.fillStyle = "#ecba62"; g.beginPath(); g.arc(x, y, r * wide, 0, TAU); g.fill(); } g.globalAlpha = alpha; g.fillStyle = "#fff3da"; g.beginPath(); g.arc(x, y, r, 0, TAU); g.fill(); g.globalAlpha = 1; if (picked) circle(x, y, r + 7, `rgba(${GOLD},${alpha})`); };
   const satellite = (x, y, angle, size, alpha) => { light(x, y, 1.6 * size, { alpha: alpha * 0.7 }); g.save(); g.translate(x, y); g.rotate(angle + Math.PI / 2); g.globalAlpha = alpha; g.fillStyle = "#6f94c4"; g.fillRect(-6 * size, -1.1 * size, 4.2 * size, 2.2 * size); g.fillRect(1.8 * size, -1.1 * size, 4.2 * size, 2.2 * size); g.fillStyle = "#fff3da"; g.fillRect(-1.4 * size, -1.6 * size, 2.8 * size, 3.2 * size); g.restore(); g.globalAlpha = 1; };
-  const station = (x, y, size, alpha, own) => { g.save(); g.translate(x, y); g.rotate(-0.35); g.globalAlpha = alpha; g.fillStyle = own ? "#6f94c4" : "#aeb8c0"; for (const side of [-1, 1]) for (const row of [-1, 1]) g.fillRect(side * 9 * size - 2.4 * size, row * 5.4 * size - 3.4 * size, 4.8 * size, 6.8 * size); g.fillStyle = "#dfe3e6"; g.fillRect(-11 * size, -0.8 * size, 22 * size, 1.6 * size); g.fillStyle = own ? "#fff3da" : "#eef1f3"; g.fillRect(-2.4 * size, -5 * size, 4.8 * size, 10 * size); g.restore(); g.globalAlpha = 1; };
+  // The smallest: a round body between four wings of solar cells, as it is up there.
+  const station = (x, y, size, alpha, own) => { g.save(); g.translate(x, y); g.rotate(-0.12); g.globalAlpha = alpha; g.fillStyle = own ? "#6f94c4" : "#aeb8c0"; for (const turn of [0.7, Math.PI - 0.7, Math.PI + 0.7, -0.7]) { g.save(); g.rotate(turn); for (const row of [-1, 1]) g.fillRect(4.2 * size, row * 1.75 * size - 1.35 * size, 7.6 * size, 2.7 * size); g.restore(); } g.fillStyle = own ? "#fff3da" : "#eef1f3"; g.beginPath(); g.arc(0, 0, 3.1 * size, 0, TAU); g.fill(); g.restore(); g.globalAlpha = 1; };
+
+  // A station that turns: its ring, or both of them, with the spokes and the axis.
+  // Both stand upright as they do up there (stations/look.js): a ring round a tower, the larger with a block at each of its four docks.
+  const wheel = (x, y, size, alpha, twin) => { const wide = 9.5 * size, flat = 3.3 * size; g.save(); g.translate(x, y); g.globalAlpha = alpha; g.strokeStyle = "#c9cfd3"; g.fillStyle = "#dfe3e6"; g.lineWidth = 1.1 * size; for (const turn of [0.5, 0.5 + TAU / 6, 0.5 + TAU / 3]) { g.beginPath(); g.moveTo(-Math.cos(turn) * wide, -Math.sin(turn) * flat); g.lineTo(Math.cos(turn) * wide, Math.sin(turn) * flat); g.stroke(); } g.fillRect(-1.5 * size, -6.5 * size, 3 * size, 13 * size); g.fillRect(-0.5 * size, -10 * size, size, 21 * size); g.strokeStyle = "#dfe3e6"; g.lineWidth = 2.6 * size; g.beginPath(); g.ellipse(0, 0, wide, flat, 0, 0, TAU); g.stroke(); if (twin) for (const [i, j] of [[-1, 0.25], [1, -0.25], [-0.3, -1.15], [0.3, 1.15]]) g.fillRect(i * wide * 1.12 - 2 * size, j * flat * 1.1 - 1.8 * size, 4 * size, 3.6 * size); g.fillStyle = twin ? "#ffd48a" : "#7fd8f2"; g.fillRect(-wide * 0.45, flat - 0.5 * size, wide * 0.9, size); g.restore(); g.globalAlpha = 1; };
 
   // The ship that watches: the smallest of the Liss, its sails folded and no engine alight. Its picture is only fetched once it is there.
   let white = null;
@@ -210,8 +215,8 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
     });
 
     // --- What goes round each world: satellites and stations over the Earth, and his craft where they have come to.
-    const orbits = new Map(); const put = (key, add) => { const p = spotOf(key); if (!p?.size) return; const at = seen(p), r = (p.size / view.far) * at.k; if (!inside(at, r * 2)) return; if (!orbits.has(key)) orbits.set(key, { key, at, r, craft: [] }); add?.(orbits.get(key)); };
-    if (sky.satellites.length || sky.others.length || sky.stations.length) put("earth"); for (const one of sky.craft) if (one.at && !gliding(one.id, "craft")) put(near(one.at), (each) => each.craft.push(one));
+    const orbits = new Map(); const put = (key, add) => { const p = spotOf(key); if (!p?.size) return; const at = seen(p), r = (p.size / view.far) * at.k; if (!inside(at, r * 2)) return; if (!orbits.has(key)) orbits.set(key, { key, at, r, craft: [], wheels: [] }); add?.(orbits.get(key)); };
+    if (sky.satellites.length || sky.others.length || sky.stations.length) put("earth"); for (const one of sky.craft) if (one.at && !gliding(one.id, "craft")) put(near(one.at), (each) => each.craft.push(one)); for (const one of sky.wheels || []) put(near(one.place), (each) => each.wheels.push(one));
     for (const each of orbits.values()) orbiting(each, seconds, still, rest, among);
     // (A light by every planet where something of his is, craft or base, from further off.)
     if (among > 0.05) for (const key of new Set([...sky.craft.map((one) => near(one.at)), ...sky.bases.map((one) => near(one.place))].filter(Boolean))) { const p = spotOf(key); if (!p) continue; const at = seen(p), r = ((p.size || 0) / view.far) * at.k; if (r < 34 && inside(at)) light(at.x - r * 0.8 - 4, at.y - r * 0.8 - 3, 1.7, { alpha: among * rest }); }
@@ -235,7 +240,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
   };
   // What goes round one world. (What is behind it isn't seen.)
   const turning = (at, out, r, turn, tilt, node) => { const x = Math.cos(turn) * out * r, y = Math.sin(turn) * out * r * tilt, c = Math.cos(node), s = Math.sin(node), px = x * c - y * s, py = x * s + y * c; return { x: at.x + px, y: at.y + py, hid: Math.sin(turn) < 0 && Math.hypot(px, py) < r }; };
-  const orbiting = ({ key, at, r, craft }, seconds, still, rest) => {
+  const orbiting = ({ key, at, r, craft, wheels }, seconds, still, rest) => {
     const alpha = smooth(26, 70, r) * (1 - smooth(0.42, 0.62, r / H)) * rest, run = still ? 0 : seconds; if (alpha < 0.02) return;
     if (key === "earth") {
       sky.satellites.forEach((_, n) => {
@@ -246,6 +251,7 @@ export const createShipsOn = (canvas, { onPick = () => {} } = {}) => {
       sky.others.forEach((one, n) => { const p = turning(at, 1.22 + n * 0.05, r, n * 1.3 + 0.3 + (run * TAU) / 58, 0.42, 0.55); if (p.hid) return; station(p.x, p.y, clamp(r / 260, 0.6, 1.2), alpha, false); say(one.name, p.x + 14, p.y - 9, { align: "left", colour: "#dfe4e8", alpha }); });
       sky.stations.forEach((one, n) => { const p = turning(at, 1.34, r, n * 2 + 0.6 + (run * TAU) / 46, 0.34, -0.35); if (p.hid) return; light(p.x, p.y, 3, { alpha: alpha * 0.6 }); station(p.x, p.y, clamp(r / 150, 0.8, 1.8), alpha, true); say(one.name, p.x + 18, p.y - 12, { align: "left", colour: LIT, alpha }); hits.push({ x: p.x, y: p.y, r: 18, what: { base: one.id } }); });
     }
+    wheels.forEach((one, n) => { const p = turning(at, 1.44 + (n % 3) * 0.12, r, n * 2.4 + 5.4 + (run * TAU) / 90, 0.3, 0.25 - (n % 3) * 0.3); if (p.hid) return; if (one.his) light(p.x, p.y, 3, { alpha: alpha * 0.6 }); const size = clamp(r / 150, 0.8, 1.8); if (one.size === "outpost") station(p.x, p.y, size, alpha, one.his); else wheel(p.x, p.y, size * (one.size === "twin" ? 1.3 : 1), alpha, one.size === "twin"); say(one.name, p.x + 20 * size, p.y - 12, { align: "left", colour: one.his ? LIT : "#dfe4e8", alpha }); if (one.docked) say("Your ship is here", p.x + 20 * size, p.y + 7, { align: "left", colour: LIT, alpha }); hits.push({ x: p.x, y: p.y, r: 20, what: { station: one.id, place: one.place } }); });
     craft.forEach((one, n) => { const p = turning(at, 1.22 + n * 0.09, r, n * 1.7 + 0.5 + (run * TAU) / 34, 0.36, 0.3 - n * 0.2); if (p.hid) return; satellite(p.x, p.y, 0.4, clamp(r / 150, 0.8, 1.8), alpha); say(one.name, p.x + 12, p.y - 11, { align: "left", colour: LIT, alpha }); hits.push({ x: p.x, y: p.y, r: 16, what: { craft: one.id } }); });
   };
 

@@ -1,0 +1,38 @@
+/*! Open Historia — on foot in a station, and its counters. AGPL-3.0-or-later. */
+.oh-station-dark { background: #04060a; inset: 0; opacity: 0; pointer-events: none; position: absolute; transition: opacity .25s; }
+.oh-station-dark[data-on] { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .oh-station-dark { transition: none; } }
+.oh-station .oh-talk-passing > b { color: #dba94c; display: block; font-size: .9rem; font-weight: 700; }
+
+.oh-station-panel { inset: 0; pointer-events: none; position: absolute; }
+.oh-station-panel > aside { background: rgba(15, 19, 24, .95); border: 1px solid var(--line); border-radius: 14px; bottom: auto; max-height: calc(100% - 2rem); outline: none; pointer-events: auto; right: 1rem; top: 1rem; user-select: text; -webkit-user-select: text; width: 27rem; }
+.oh-station-panel > aside > header { align-items: center; display: flex; gap: 1rem; justify-content: space-between; }
+.oh-station-panel h2 { font-size: 1.5rem; margin: 0; }
+/* (The panel says what it is, so the board in it needn't.) */
+.oh-station-panel .oh-jobs > small { display: none; }
+.oh-station-panel p { line-height: 1.4; margin: .3rem 0; }
+.oh-station-panel .oh-station-keeper { border-left: 3px solid var(--gold); margin: .2rem 0 .8rem; padding-left: .8rem; }
+.oh-station-keeper b { color: var(--gold); display: block; }
+.oh-station-lift { display: grid; padding-bottom: .4rem; }
+@media (max-width: 760px) { .oh-station-panel > aside { left: 0; max-height: 78%; right: 0; top: auto; bottom: 0; width: auto; } }
+
+.oh-station-good::first-letter { text-transform: uppercase; }
+.oh-station-good { display: inline-block; }
+.oh-space-line i { color: var(--soft); display: block; font-size: .84rem; font-style: normal; }
+.oh-station-goods, .oh-station-folk { list-style: none; margin: 0; padding: 0; }
+.oh-station-goods li { align-items: center; border-top: 1px solid var(--line); display: grid; gap: .1rem .5rem; grid-template-columns: minmax(0, 1fr) auto auto; padding: .6rem 0; }
+.oh-station-goods li > b { font-size: 1rem; grid-column: 1; }
+.oh-station-goods li > span { color: var(--soft); font-size: .88rem; grid-column: 1; grid-row: 2; }
+.oh-station-goods em { color: #9fd3a4; display: block; font-style: normal; font-weight: 600; }
+.oh-station-goods em[data-dear] { color: #f0cd8b; }
+.oh-station-goods button { background: rgba(244, 241, 234, .06); border: 1px solid rgba(244, 241, 234, .22); border-radius: 10px; color: var(--ink); cursor: pointer; font: inherit; font-size: .9rem; font-weight: 700; grid-row: 1 / span 2; min-height: 2.5rem; min-width: 4.6rem; padding: 0 .7rem; }
+.oh-station-goods button:hover:not(:disabled) { border-color: var(--gold); }
+.oh-station-goods button:disabled { color: rgba(244, 241, 234, .55); cursor: default; opacity: .7; }
+.oh-station-folk li { border-top: 1px solid var(--line); padding: .6rem 0; }
+.oh-station-folk li:first-child { border-top: 0; }
+.oh-station-folk span { color: var(--soft); font-size: .88rem; margin-left: .5rem; }
+.oh-station-folk p { margin: .2rem 0 0; }
+.oh-space .oh-station-sizes { grid-template-columns: minmax(0, 1fr); }
+.oh-station-sizes button { column-gap: .9rem; grid-template-columns: 8.5rem 1fr; }
+.oh-station-sizes img { border-radius: 8px; grid-column: 1; grid-row: 1 / span 4; height: 5.4rem; object-fit: cover; width: 8.5rem; }
+.oh-station-sizes button > :not(img) { grid-column: 2; }
