@@ -16,6 +16,8 @@ z = np.concatenate([points(o.data)[:, 2] for o in got]); k = 1.9 / (z.max() - z.
 def put(me, P): me.vertices.foreach_set("co", np.asarray(P, np.float32).ravel()); me.update()
 def lone(o, take):   # (only these of its points)
     only(o); o.data.vertices.foreach_set("select", ~take); o.data.polygons.foreach_set("select", np.zeros(len(o.data.polygons), bool)); o.data.edges.foreach_set("select", np.zeros(len(o.data.edges), bool)); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_mode(type="VERT"); bpy.ops.object.mode_set(mode="OBJECT"); o.data.vertices.foreach_set("select", ~take); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.delete(type="VERT"); bpy.ops.object.mode_set(mode="OBJECT")
+for at, r, like in spec.get("ball", []):   # ([[x, y, z], [how wide, deep, high], whose skin]: the back of a head that is only a mask in the find)
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=64, ring_count=40); o = bpy.context.object; o.name = "ball"; o.data.transform(Matrix.Translation(at) @ Matrix.Diagonal((*r, 1))); o.data.shade_smooth(); o.data.materials.append([q for q in got if like in q.name][0].data.materials[0]); g = o.data.attributes.new("vein", "FLOAT", "POINT"); g.data.foreach_set("value", np.ones(len(o.data.vertices), np.float32)); got.append(o)
 if "arm" in spec:   # ({"part": whose, "from": [[z, x], ...] where the good arm begins at each height, "gone": the box of the stump, "mid": the middle of the body, "move": [x, y, z]}: an arm that is missing in the find is the other one, turned round)
     m = spec["arm"]; o = [q for q in got if m["part"] in q.name][0]; P = points(o.data); zs, xs = zip(*sorted(m["from"])); arm = (P[:, 0] > np.interp(P[:, 2], zs, xs)) & (P[:, 2] > zs[0]) & (P[:, 2] < zs[-1]); c = o.copy(); c.data = o.data.copy(); c.name = "arm"; S.collection.objects.link(c); lone(c, arm); Q = points(c.data); Q[:, 0] = 2 * m["mid"] - Q[:, 0]; put(c.data, Q + np.array(m["move"])); only(c); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.flip_normals(); bpy.ops.object.mode_set(mode="OBJECT"); x0, x1, y0, y1, z0, z1 = m["gone"]; lone(o, ~((P[:, 0] > x0) & (P[:, 0] < x1) & (P[:, 1] > y0) & (P[:, 1] < y1) & (P[:, 2] > z0) & (P[:, 2] < z1))); got.append(c); print("arm", len(Q), flush=True)
 for part, (x0, x1, y0, y1, z0, z1) in spec.get("gone", []):   # ([part, box]: scraps left hanging in the air)
@@ -45,6 +47,14 @@ for o in got:
             if any(v.dot(q.normal) > 0.15 and tree.ray_cast(a, v)[0] is None for v in ways): seen[list(q.vertices)] = True
         lone(c, seen); print("seen from outside", len(c.data.polygons), "wanted", left, flush=True)
     lows.append(c)
+from mathutils.bvhtree import BVHTree
+def unfold(c, o):   # (slivers that making it lighter has folded over look inward and would be drawn black: turned round)
+    me, hi = c.data, o.data; F = np.empty(len(me.loops), np.int32); me.loops.foreach_get("vertex_index", F); F = F.reshape(-1, 3); P = points(me); n = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); a = np.linalg.norm(n, axis=1); n /= np.maximum(a, 1e-12)[:, None]; v = np.zeros_like(P); [np.add.at(v, F[:, k], n * np.sqrt(a)[:, None]) for k in range(3)]; odd = np.flatnonzero((n * (v[F].sum(1) - 3 * n * np.sqrt(a)[:, None])).sum(1) < 0)
+    if not len(odd): return
+    H = points(hi); tree = BVHTree.FromPolygons(H.tolist(), [tuple(q.vertices) for q in hi.polygons]); wrong = [int(k) for k in odd if (lambda h: h[0] is not None and h[1].dot(n[k].tolist()) < 0)(tree.find_nearest(P[F[k]].mean(0).tolist()))]
+    [me.polygons[k].flip() for k in wrong]; me.update(); print("turned round", o.name, len(wrong), flush=True)
+from mathutils import Vector
+[unfold(c, o) for c, o in zip(lows, got) if len(c.data.polygons) > 2000]
 only(*lows); bpy.ops.object.join(); lo = lows[0]; lo.name = lo.data.name = who; me = lo.data; me.polygons.foreach_set("use_smooth", [True] * len(me.polygons)); [me.uv_layers.remove(u) for u in list(me.uv_layers)]; me.uv_layers.new(name="UVMap"); lo.vertex_groups.clear(); print(who, len(me.polygons), "triangles", flush=True)
 bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.uv.smart_project(angle_limit=1.1, island_margin=0.0); bpy.ops.object.mode_set(mode="OBJECT")
 n_ = len(me.loops); F = np.empty(n_, np.int32); me.loops.foreach_get("vertex_index", F); F = F.reshape(-1, 3); U = np.empty(n_ * 2, np.float32); me.uv_layers[0].data.foreach_get("uv", U); U = U.reshape(-1, 2); key = np.unique(np.c_[F.ravel(), np.round(U * 8192).astype(np.int64)], axis=0, return_inverse=True)[1].reshape(-1, 3); lab = connected_components(coo_matrix((np.ones(len(key) * 2), (np.r_[key[:, 0], key[:, 1]], np.r_[key[:, 1], key[:, 2]])), shape=(key.max() + 1,) * 2), False)[1][key[:, 0]]; P = points(me); mid = np.stack([np.bincount(lab, P[F][..., q].mean(1)) / np.maximum(np.bincount(lab), 1) for q in range(3)], 1)[lab]
@@ -65,6 +75,13 @@ def show(m, kind):
     elif kind == "rough": q = T.nodes.new("ShaderNodeCombineColor"); q.inputs[0].default_value = 1; T.links.new(give("Roughness"), q.inputs[1]); T.links.new(give("Metallic"), q.inputs[2]); T.links.new(q.outputs[0], em.inputs[0])
     else: q = T.nodes.new("ShaderNodeVectorMath"); q.operation = "SCALE"; T.links.new(give("Emission Color"), q.inputs[0]); T.links.new(give("Emission Strength"), q.inputs["Scale"]); T.links.new(q.outputs[0], em.inputs[0])
     T.links.new(em.outputs[0], end.inputs[0])
+for o in got:   # (all of it as one thing: Blender would draw every picture once for each part)
+    for u in [u.name for u in o.data.uv_layers if not u.active_render]: o.data.uv_layers.remove(o.data.uv_layers[u])
+    if o.data.uv_layers: o.data.uv_layers[0].name = "UVMap"
+    P = points(o.data); g = o.data.attributes.new("gen", "FLOAT_VECTOR", "POINT"); g.data.foreach_set("vector", ((P - P.min(0)) / np.maximum(np.ptp(P, 0), 1e-6)).astype(np.float32).ravel())
+for T, *_ in nodes.values():   # (colours that go by a part's own size, as in the eyes, keep that size)
+    for l in [l for l in T.links if l.from_socket.name == "Generated" and l.from_node.type == "TEX_COORD"]: q = T.nodes.new("ShaderNodeAttribute"); q.attribute_name = "gen"; to = l.to_socket; T.links.remove(l); T.links.new(q.outputs["Vector"], to)
+only(*got); bpy.ops.object.join(); got = got[:1]
 B = S.render.bake; B.use_selected_to_active = True; B.cage_extrusion = 0.008; B.max_ray_distance = 0.024; B.margin = 5; only(lo, *got); maps = {}
 for kind in ("colour", "rough", "glow", "slopes"):
     [show(m, kind) for m in used]; i = bpy.data.images.new(f"{who}-{kind}", side, side, float_buffer=False); i.colorspace_settings.name = "sRGB" if kind in ("colour", "glow") else "Non-Color"; q = N.nodes.new("ShaderNodeTexImage"); q.image = i; N.nodes.active = q; bpy.ops.object.bake(type="NORMAL" if kind == "slopes" else "EMIT"); i.filepath_raw = f"{out}/{who}-{kind}.png"; i.file_format = "PNG"; i.save(); i.pack(); maps[kind] = q; print("drawn", kind, flush=True)

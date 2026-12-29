@@ -21,6 +21,9 @@ HOW = {   # look: how far the head turns; bent: how bent the knees stay; fore: h
     "orrukai-scout": dict(look=26, fore=0.36, lean=0.8, apart=0.05, nod=1.2, says=[(0.6, 1.2, "R", 0.85, 0.30, 40), (3.8, 1.4, "L", 0.70, 0.40, 40), (6.6, 0.9, "R", 0.80, 0.05, 10)]),   # (never still, looks everywhere)
     "orrukai-woman": dict(look=17, fore=0.28, nod=1.0, says=[(1.0, 2.2, "R", 0.60, 0.40, 50), (5.6, 1.4, "L", 0.45, 0.25, 30)]),
     "orrukai-breaker": dict(look=12, fore=0.30, lean=0.4, apart=0.06, knees=0.2, nod=0.6, says=[(1.4, 2.0, "L", 0.55, 0.25, 30)]),   # (his bare hand speaks, the machine's hangs)
+    "mix-kessari": dict(look=20, tail=True, high=-6, apart=0.10, knees=0.3, lean=0.5, nod=1.4, says=[]),   # (both hands full: the head speaks)
+    "mix-scholar": dict(look=9, fore=0.30, lean=0.3, bow=4, nod=0.4, says=[(1.6, 3.6, "L", 0.65, 0.15, 25)]), "mix-keeper": dict(look=6, fore=0.30, lean=0.2, bow=3, nod=0.2, says=[]),   # (the scholar lifts one hand, the keeper none)
+    "mix-gloomfin": dict(look=16, fore=0.55, bent=0.93, apart=0.05, knees=0.4, lean=0.7, nod=1.0, says=[(1.0, 2.0, "L", 0.45, 0.30, 30), (5.4, 1.4, "L", 0.60, 0.15, 20)]),
     "emissary": dict(look=14, fore=0.28, lean=0.4, bow=3, nod=0.9, says=[(0.9, 2.8, "R", 0.60, 0.40, 60), (5.2, 2.0, "L", 0.50, 0.30, 50)]),   # (speaks with open hands, webbed fingers spread)
     "grey": dict(look=8, fore=0.34, lean=0.3, bow=4, nod=0.4, says=[(2.0, 4.0, "R", 0.70, 0.10, 20)])}   # (a hand that rises slowly and stays)
 def idle(b, who, kind):
