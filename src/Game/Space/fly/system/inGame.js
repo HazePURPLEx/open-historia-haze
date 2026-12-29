@@ -15,7 +15,7 @@ import { OWN_HELM } from "../../../../runtime/space/age/helm.js";
 import { fleetsOf } from "../../../../runtime/space/age/fleets.js";
 import { whereIs } from "../../../../runtime/space/age/aloft.js";
 import { worldOf } from "../../../../runtime/space/age/whereHe.js";
-import { goneWorlds } from "../../../../runtime/space/age/gone.js";
+import { goneWorlds, isEaten, isGone } from "../../../../runtime/space/age/gone.js";
 import { ruleNumber } from "../../../../runtime/rules/numbers.js";
 import { bestEngine, engineByHand, takesNoTime } from "../../../../runtime/space/age/roads.js";
 import { stoppedOf } from "../../../../runtime/space/age/stopped.js";
@@ -48,7 +48,7 @@ export const createRoaming = ({ helm = OWN_HELM, wonders = null, today, looks, t
   let place = null, begun = "", way = null, since = 0, wants = "", sure = 0, bound = "", due = "", sent = "", from = "", here = "", busy = false, flew = false, pace = null, seen = {}, stands = null, flown = 0;
   // (Every number of it is on the Rules & AI page: SPACE_WAY.)
   const say = (id) => ruleNumber(today().world, id);
-  const now = () => diffGameDays(begun, timeNow().date) + partOfDay(), drive = () => place?.system.drive, without = (to) => goneWorlds(today().world).filter((one) => roundTheSun(one) && one !== to).sort();
+  const now = () => diffGameDays(begun, timeNow().date) + partOfDay(), drive = () => place?.system.drive, without = (to) => { const { world } = today(); return [...goneWorlds(world).filter((one) => roundTheSun(one) && one !== to), ...["jupiter", "saturn"].filter((one) => !isGone(world, one) && isEaten(world, one)).map((one) => `moons:${one}`)].sort(); };
   const stars = () => Boolean(place?.system.stars), ballAt = (key) => place.system.ballsOf(key)[0], daysTo = (key, at, least = 2) => Math.max(least, Math[pace ? "round" : "ceil"](drive().daysTo(ballAt(key), at) + partOfDay() - (pace ? 0 : 0.05)));
   // How many days he has flown between the stars that the calendar hasn't gone through yet. (`flown`: since `begun`.)
   const owes = () => (stars() ? Math.max(0, flown - now()) : 0);

@@ -79,7 +79,9 @@ const WAR = Object.freeze({ moon: "n-moon-war", rookery: "n-rookery-war", legion
 export const weaponNamed = (key) => WEAPONS.find((one) => one.key === key) || null;
 const midway = (name) => name.replace(/^The /, "the "), first = (date) => `${date.slice(0, -2)}01`, monthsOn = (date, many) => { let day = first(date); for (let n = 0; n < many; n += 1) day = first(addGameDays(day, 32)); return day; };
 const round = (value) => { const by = 10 ** Math.max(0, Math.floor(Math.log10(value || 1)) - 1); return Math.round(value / by) * by; };
-const starOn = (place) => starOf(place) || "sun", atSaid = (place) => fieldNamed(place)?.name.replace(/^The /, "the ") || placeSaid(place);
+const starOn = (place) => starOf(place) || "sun";
+/** A world or a field of asteroids, in the middle of a sentence. */
+export const atSaid = (place) => fieldNamed(place)?.name.replace(/^The /, "the ") || placeSaid(place);
 // (Those that belong to a star lie beside it; the Errant Moon is a world itself.)
 const BESIDE = new Set(["moon", "shore"]), near = (place) => (place === "earth" ? "orbit" : place || ""), port = (place) => (place === "orbit" ? "earth" : place);
 // Whether `to` is a world (true) or a star.
@@ -147,7 +149,7 @@ export const withWeaponSent = (world, id, to, when, { then = null, player = "" }
   const star = isWorld(to) ? starOn(to) : to, place = isWorld(to) && !BESIDE.has(one.kind) ? near(to) : "";
   if (star !== "sun" && !devModeOn(world) && star !== one.at && !seenOn(world, star, date)) return { world, problem: "Nobody of yours has been to that star yet." };
   if (one.kind === "moon" && moonIn(world, star, id)) return { world, problem: "There is an Errant Moon at that star already." };
-  const road = roadFor(world, one, to, date); if (!road) return one.at === star && (!place || one.by === place) ? (then ? withDone(world, player, id, { star, place: to, ...then }, when) : { world, problem: "It is there already." }) : { world, problem: "Nothing you have can reach it." };
+  const road = roadFor(world, one, to, date); if (!road) return one.at === star && (!place || one.by === place) ? (then ? withDone(world, player, id, { star, place: isWorld(to) ? to : "", ...then }, when) : { world, problem: "It is there already." }) : { world, problem: "Nothing you have can reach it." };
   const next = change(withVeilOff(world, id, when).world, id, ({ by, ...row }) => ({ ...idle(row), leg: { from: one.at, to: star, ...(by ? { by } : {}), ...(place ? { place } : {}), ...(then ? { then: { ...then, ...(isWorld(to) ? { place: near(to) } : {}) } } : {}), ...road } }), date);
   return road.due <= date ? arrived(next, date, player) : { world: next, due: road.due };
 };
@@ -258,8 +260,9 @@ export const withDrop = (world, id, country, when) => {
     const wars = world.wars.map((war) => (war.id === to.told.id ? { ...war, status: "ended", endedDate: date, lastUpdatedDate: date, note: kind === "storm" ? `${polityDisplayName(country)} won it` : `${one.name} came down and ended it`, outcome: { lost: [...(war.sideB || [])], dissolved: [], date } } : war)), over = { on: date, what: "weaponat", id, place: "sun", landed: country, says: `${one.name} ${kind === "storm" ? "hung over" : "came down on"} ${polityDisplayName(country)} and ended ${to.told.title.replace(/^The /, "the ")}` };
     return { world: withAge({ ...world, wars }, (age) => told(age, over)) };
   }
+  // (Those that hang over a country stand by the Earth from then on.)
   const said = { on: date, what: "weaponat", id, place: "sun", says: `${one.name} ${kind === "legion" ? "came down on" : "hangs over"} ${polityDisplayName(country)}${kind === "hush" ? ", and its army can't fight" : ""}` };
-  return { world: withAge(change(world, id, (row) => ({ ...row, drop: { country, on: date } }), date), (age) => told(age, said)) };
+  return { world: withAge(change(world, id, (row) => ({ ...row, ...(kind === "legion" ? {} : { by: "orbit" }), drop: { country, on: date } }), date), (age) => told(age, said)) };
 };
 export const withDropOff = (world, id, when) => ({ world: change(world, id, without("drop"), when.date) });
 export const withFlare = (world, player, id, when) => {
@@ -333,13 +336,13 @@ const ate = (world, { id, name, at, work: { place = "" } }, day, player) => {
 // A month of what one of them does: { world, happened }.
 const worked = (world, one, day, player = "") => {
   const { id, kind, name, work, at } = one;
-  const { place, land, ends } = work, left = Math.max(0, monthsIn(day, ends)), done = !left, over = (now) => withAge(now, ({ weapons }) => ({ weapons: weapons.map((each) => (each.id === id ? without("work")(each) : each)) })), tell = (now, says) => { const said = { on: day, what: "weaponat", id, place, did: kind, says }; return { world: withAge(now, (age) => told(age, said)), happened: [said] }; };
+  const { place, land, ends } = work, left = Math.max(0, monthsIn(day, ends)), done = !left, over = (now) => withAge(now, ({ weapons }) => ({ weapons: weapons.map((each) => (each.id === id ? without("work")(each) : each)) })), tell = (now, says, more = {}) => { const said = { on: day, what: "weaponat", id, place: place || at, did: kind, ...more, says }; return { world: withAge(now, (age) => told(age, said)), happened: [said] }; };
   if (kind === "comets") { const next = withComets(world, place, 1 / (left + 1), done, day); return done ? tell(over(next), `The last comets came down on ${placeSaid(place)}. It is a sea world now`) : { world: next, happened: [] }; }
   if (!done) return { world, happened: [] };
   if (kind === "stone") return withStruck(withAge(world, ({ weapons }) => ({ weapons: weapons.filter((one) => one.id !== id) })), { place, land }, day, name);
-  if (kind === "scythe") { const cut = trenchFrom(world, place, land), lands = new Set(cut.map((each) => each.id)), done = emptied(over(world), place, lands, allGetOut(world, kind), day); return tell(withAge(done.world, (age) => withSwept(age, place, lands, day)), `${name} burned a trench through ${listed(cut.map(landSaid))}, on ${groundName(place)}. ${done.says}You can settle there again`); }
+  if (kind === "scythe") { const cut = trenchFrom(world, place, land), lands = new Set(cut.map((each) => each.id)), done = emptied(over(world), place, lands, allGetOut(world, kind), day); return tell(withAge(done.world, (age) => withSwept(age, place, lands, day)), `${name} burned a trench through ${listed(cut.map(landSaid))}, on ${groundName(place)}. ${done.says}You can settle there again`, { land }); }
   if (kind === "knell") { const done = emptied(over(world), place, null, allGetOut(world, kind), day); return tell(withAge(done.world, (age) => withSwept(age, place, new Set(["all"]), day)), `${name} flattened everything on ${groundName(place)}. ${done.says}You can settle there again`); }
-  if (LATER.has(kind)) { const done = (kind === "maw" ? ate : grasped)(over(world), one, day, player), end = tell(done.world, done.says); return { ...end, happened: [...(done.rows || []), ...end.happened] }; }
+  if (LATER.has(kind)) { const done = (kind === "maw" ? ate : grasped)(over(world), one, day, player), end = tell(done.world, done.says, one.work.how ? { how: one.work.how } : {}); return { ...end, happened: [...(done.rows || []), ...end.happened] }; }
   const loads = Math.round(12 * ruleNumber(world, "n-thief-years") * metalNeed(world, day)), next = withHollow(over(world), place, day);
   return tell(loads ? withMore(next, at, "building", loads, day) : next, `${name} has the heart of ${placeSaid(place)}: ${loads.toLocaleString("en-GB")} loads of metal, in store at ${starSaid(at)}. Nothing will ever grow there`);
 };

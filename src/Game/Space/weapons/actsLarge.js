@@ -82,6 +82,14 @@ export const ACTS_LARGE = {
       flash.set([{ at: held, size: 0.9, much: 1.3 * blink(CRACKS, s, 0.45) + 0.3 * closes * (broken ? 0 : 1), tint: [1, 0.55, 0.22] }, ...hits.map((one) => ({ at: one.way.clone().multiplyScalar(1.03), size: one.big * 6, much: 1.1 * blink(one.at, s, 0.35) }))], given.much);
     } };
   } },
+  // The same, where it keeps the moon: the hand closes round it, and goes off with it.
+  carry: { lasts: 13, about: "world", make: () => {
+    const way = wayOf("grasp"), { size, high } = HANGS.grasp, work = createGrasp(), facing = spun(turnTo(Y, way), 0.6);
+    return { works: [work], parts: [], step: (s, given) => {
+      const comes = 1 - ease(-1.6, 5, s), closes = ease(3.4, 1.6, s), away = ease(5.6, 7, s), at = way.clone().multiplyScalar(high + 0.9 * comes + 3.2 * away * away).addScaledVector(V(-1, 0.2, -0.2), 1.1 * comes * comes);
+      work.set({ ...given, x: at.x, y: at.y, z: at.z, size, facing, seconds: s, held: 1, open: -0.05 * closes, charge: 0.35 + 0.65 * Math.max(comes, closes) });
+    } };
+  } },
   // Its point sinks. The daylight goes from under it, further and further off, and then every light of the world. What flew there drifts.
   hush: { lasts: 15, about: "world", make: () => {
     const way = wayOf("hush"), { size, high } = HANGS.hush, work = createHush(), ground = createDarkness(), flash = createFlashes(12), facing = spun(turnTo(Y, way), 0.35), [A, B] = square(way), raiders = Array.from({ length: 4 }, createRaider), FAILS = 7;

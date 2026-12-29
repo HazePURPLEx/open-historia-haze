@@ -5,22 +5,24 @@ import { devModeOn } from "../../../runtime/devMode.js";
 import { diffGameDays } from "../../../runtime/gameDates.js";
 import { coloniesOf } from "../../../runtime/space/age/colony.js";
 import { moonPlace, starOf } from "../../../runtime/space/age/stars.js";
-import { firePrice, legSaid, starSaid, weaponNamed, weaponOrders, weaponsIn, withWeaponSent } from "../../../runtime/space/age/weapons.js";
-import { placeSaid } from "../../../runtime/space/places.js";
+import { fieldNamed } from "../../../runtime/space/age/fields.js";
+import { atSaid, firePrice, legSaid, starSaid, weaponNamed, weaponOrders, weaponsIn, withWeaponSent } from "../../../runtime/space/age/weapons.js";
 import { daySaid, moneySaid } from "../spaceView.js";
 
+// (Those that empty all of a world's ground: he is told of his colonies there.)
+const LOSES = new Set(["sunderer", "knell", "grasp"]);
 const upper = (text) => text.replace(/^the /, "The ");
 // What a press there would do for it (send/movers.js, `sees`). `on`: { place, spot } or { star }.
 export const weaponSent = (world, player, id, on, when) => {
   const { date } = when, one = weaponsIn(world).find((each) => each.id === id); if (!one || !(on?.place || on?.star)) return null;
-  const place = on.place || "", land = on.spot || "", star = place ? (place === "orbit" ? "sun" : starOf(place) || "sun") : on.star, name = place ? placeSaid(place) : starSaid(star), { no, orders } = weaponOrders(world, id, { star, place, land }, date);
+  const place = on.place || "", land = on.spot || "", field = fieldNamed(place), star = field ? field.star : place ? (place === "orbit" ? "sun" : starOf(place) || "sun") : on.star, name = place ? atSaid(place) : starSaid(star), { no, orders } = weaponOrders(world, id, { star, place, land }, date);
   // (The Errant Moon is a world itself: a second press on it goes there on the map.)
   if (one.kind === "moon" && !one.leg && place === moonPlace(one.at)) return null;
   if (!orders.length) return { state: "no", name, problem: no };
-  const due = orders[0].due, homes = place ? coloniesOf(world, date).filter((each) => each.place === place).length : 0, price = one.kind === "sunderer" && !devModeOn(world) ? firePrice(world, date) : 0, to = place || (star === "sun" ? "orbit" : moonPlace(star)), from = one.by || (one.at === "sun" ? "orbit" : moonPlace(one.at)), goes = orders.some(({ key }) => key === "go");
-  return { state: "goes", name: upper(name), due, days: Math.max(0, diffGameDays(date, due)), first: "", note: no, asks: orders.some(({ key }) => key === "do"),
+  const due = orders[0].due, homes = place && LOSES.has(one.kind) ? coloniesOf(world, date).filter((each) => each.place === place).length : 0, price = one.kind === "sunderer" && !devModeOn(world) ? firePrice(world, date) : 0, to = (!field && place) || (star === "sun" ? "orbit" : moonPlace(star)), from = one.by || (one.at === "sun" ? "orbit" : moonPlace(one.at)), goes = orders.some(({ key }) => key === "go");
+  return { state: "goes", name: upper(name), due, days: Math.max(0, diffGameDays(date, due)), first: "", note: no, asks: orders.some(({ key }) => key !== "go"),
     plan: goes && from !== to ? { weapon: id, from, to, engine: "", leaves: date, arrives: due, leavesSaid: "", arrivesSaid: `${upper(name)}, ${daySaid(due)}`, aim: true } : null,
-    acts: orders.map(({ key, says }) => ({ key, label: key === "do" ? [says, one.kind === "sunderer" && homes > 0 && (homes === 1 ? "with your colony there" : `with your ${homes} colonies there`), price > 0 && moneySaid(price)].filter(Boolean).join(", ") : says, change: (was) => withWeaponSent(was, id, place || star, when, key === "do" ? { then: { place: place === "orbit" ? "orbit" : place, ...(land ? { land } : {}) }, player } : { player }) })) };
+    acts: orders.map(({ key, says }) => ({ key, label: key !== "go" ? [says, (key === "drop" || one.kind !== "grasp") && homes > 0 && (homes === 1 ? "with your colony there" : `with your ${homes} colonies there`), price > 0 && moneySaid(price)].filter(Boolean).join(", ") : says, change: (was) => withWeaponSent(was, id, (!field && place) || star, when, key !== "go" ? { then: { place, ...(land ? { land } : {}), ...(key === "drop" ? { how: key } : {}) }, player } : { player }) })) };
 };
 // The one he has pressed on the map, or picked on its card. (What is round a star for good can't be sent.)
 export const weaponMover = (world, player, at, when) => {

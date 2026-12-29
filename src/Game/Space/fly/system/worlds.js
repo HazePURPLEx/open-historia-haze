@@ -49,9 +49,9 @@ export const sunOverEarth = (date, part) => {
   const { x, y } = planetAt("earth", date, part), up = V(-x, 0, y).normalize().applyQuaternion(leant(BODIES.find(({ key }) => key === "earth").pole).invert()).y, lng = (0.5 - part) * TURN, flat = Math.sqrt(1 - up * up);
   return V(Math.sin(lng) * flat, up, Math.cos(lng) * flat);
 };
-// `date`: the day of the game it begins with; `without`: places that are not there any more. Each: { ...of BODIES, sunOn: (part of the day) → where the Sun stands on its maps, or null, r, at: its middle from the Sun's, lean, turn: from its own maps to space }.
+// `date`: the day of the game it begins with; `without`: places that are not there any more, and "moons:<planet>" where the moons nobody lands on are gone. Each: { ...of BODIES, sunOn: (part of the day) → where the Sun stands on its maps, or null, r, at: its middle from the Sun's, lean, turn: from its own maps to space }.
 export const createWorlds = (date, without = []) => {
-  const all = BODIES.filter(({ place }) => !place || place === "earth" || !without.includes(place)).filter((one, n, left) => !one.of || left.some(({ key }) => key === one.of)).map((one) => ({ ...one, sunOn: null, r: one.km / KM, at: V(), was: V(), lean: one.of ? null : leant(one.pole), turn: new THREE.Quaternion() })), by = Object.fromEntries(all.map((one) => [one.key, one]));
+  const all = BODIES.filter(({ place, of }) => (place ? place === "earth" || !without.includes(place) : !of || !without.includes(`moons:${of}`))).filter((one, n, left) => !one.of || left.some(({ key }) => key === one.of)).map((one) => ({ ...one, sunOn: null, r: one.km / KM, at: V(), was: V(), lean: one.of ? null : leant(one.pole), turn: new THREE.Quaternion() })), by = Object.fromEntries(all.map((one) => [one.key, one]));
   for (const one of all) if (one.of) one.lean = one.pole ? leant(one.pole) : by[one.of].lean;
   const began = Date.parse(`${date}T00:00:00Z`) / 864e5;
   // `days`: since that day began, with the part of one it is by now.
