@@ -104,6 +104,7 @@ const NEW_UPDATES = [
         "It sells a sword too, long or short and broad. One sweep hits everyone in front of you, and hardly anybody hears it.",
         "The windows of your ship show the ground, the city and the sky where it has landed, and the world below you in space.",
         "When you buy another ship, one press on the Crew page moves each of your crew over to it.",
+        "On a slow computer the screen no longer goes black for a moment while you fly or walk.",
       ],
       button: "To the armoury",
     }],

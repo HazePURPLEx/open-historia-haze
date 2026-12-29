@@ -38,9 +38,10 @@ export default function Walk({ colony: id, onEnd }) {
     let gone = false, frame = 0, before = 0, sharp = createSharpness(window.devicePixelRatio), painted = null, walk = null, pass = null; const calm = reduceMotionEnabled(), box = canvas.current;
     const size = () => walk?.size(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), sharp.ratio);
     const turn = (now) => {
-      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000; before = now; if (!own.moves()) return; pass(); own.turn(Math.min(0.05, Math.max(0, real)), box.height);
-      // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly: sharpness.js.)
+      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000; before = now; if (!own.moves()) return;
+      // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly: sharpness.js. Before it is drawn: a new size empties the canvas, and the screen would go black for a moment.)
       if (sharp.frame(real)) size();
+      pass(); own.turn(Math.min(0.05, Math.max(0, real)), box.height);
     };
     (async () => {
       const now = today(), its = asColony(now.world, id, now.date), colony = its.id ? colonyBy(its.world, its.id) : null; if (!colony) { left.current(); return; }
