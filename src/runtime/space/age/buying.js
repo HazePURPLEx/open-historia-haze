@@ -9,6 +9,8 @@ import { holdOf, holdRoom, withLoaded, withUnloaded } from "./hold.js";
 import { lineStage } from "./economy.js";
 import { goodAt, LINES, richOf } from "./lines.js";
 import { placesNow } from "./law.js";
+import { ageOf } from "./record.js";
+import { shipWithHim } from "./shipStays.js";
 import { doesAt } from "./stations.js";
 
 export const TRADED = Object.freeze(LINES.filter((line) => !line.stays));
@@ -22,7 +24,7 @@ export const priceAt = (world, at, key, date) => {
 };
 /** The market of a place: [{ key, name, price, has: loads of his own in the ship, cheap, dear }]. */
 export const marketAt = (world, at, date) => TRADED.map((line) => ({ key: line.key, name: goodAt(line, lineStage(world, line, date)), price: priceAt(world, at, line.key, date), rich: richOf(worldAt(world, at, date))?.[line.key] ?? 1, has: holdOf(world).filter((one) => one.key === line.key && !one.job).reduce((sum, { many }) => sum + many, 0) })).filter(({ price }) => price !== null).map(({ rich, ...one }) => ({ ...one, cheap: rich > 1.5, dear: rich < 0.67 }));
-const open = (world, at, date) => (doesAt(world, at, date).includes("market") ? "" : "Nobody trades here.");
+const open = (world, at, date) => (!doesAt(world, at, date).includes("market") ? "Nobody trades here." : ageOf(world).pilot && !shipWithHim(world, date) ? "Your ship isn't here." : "");
 /** So many loads into his ship. { world } or { world, problem }. */
 export const withBought = (world, player, { at, key, many }, when) => {
   const price = priceAt(world, at, key, when.date), loads = Math.floor(Number(many) || 0), shut = open(world, at, when.date); if (shut || price === null) return { world, problem: shut || "Nobody sells that here." }; if (loads < 1) return { world, problem: "Choose how much." };
