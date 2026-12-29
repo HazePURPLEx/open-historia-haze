@@ -36,7 +36,7 @@ export const lieOn = ({ site, heights, town = null, roofs = null, pads = [] }) =
   const ground = (x, z) => { if (home) { const d = town.beside(x, z); if (d <= 0) return 0; if (d < 4) return bare(x, z) * step(0, 4, d); } return bare(x, z); }, stands = (x, z) => (home && roofs ? roofs.roof(x, z) : 0);
   return {
     site, pads: home ? pads : [], ground, sea, stands, wet: (x, z) => !(home && town.beside(x, z) <= 0) && bare(x, z) < sea(x, z) + 0.4,
-    /** The same as `ground`, but nothing is kept of it: for what lies far apart. */ far: (x, z) => column(x, z)[0], tide: (x, z) => column(x, z)[1],
+    /** The same as `ground`, but nothing is kept of it: for what lies far apart. */ far: (x, z) => column(x, z)[0], tide: (x, z) => column(x, z)[1], /** The world's colour there, as it is seen from far off. */ hue: (x, z) => ask(x, Math.sqrt(radius * radius - x * x - z * z), z, radius, 90, true).hue,
     over: (at) => { if (home && Math.hypot(at.x, at.z) < 1500 && town.beside(at.x, at.z) <= 0) return at.y; const y = at.y + radius, l = Math.hypot(at.x, y, at.z), it = ask(at.x, y, at.z, l, fine, false); return l - ball - Math.max(it.high, it.water); },
     green: (x, z) => { const i = Math.round(x / WOODS), j = Math.round(z / WOODS), key = `${i}/${j}`; let much = woods.get(key); if (much === undefined) { if (woods.size > 9000) woods.clear(); const X = i * WOODS, Z = j * WOODS, y = Math.sqrt(radius * radius - X * X - Z * Z), [r, g, b] = ask(X, y, Z, radius, 90, true).hue; much = step(0, 0.05, g - Math.max(r, b) * 1.02) * (1 - step(0.38, 0.62, Math.min(r, g, b))); woods.set(key, much); } return much; },
     keepOff: home ? town.beside : () => 1e9,
