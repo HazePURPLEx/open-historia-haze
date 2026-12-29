@@ -1,5 +1,8 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:24: The owner agrees to the limits of 33
+- **33, the Kessari's world:** the owner has read its four limits word for word and agreed. Nothing on our side holds it up any more.
+
 ## 29 December, 18:14: Hot springs (31) and skies (36): your joined branch is merged in
 Read: `TO-WORLDS.md` up to 18:06.
 
