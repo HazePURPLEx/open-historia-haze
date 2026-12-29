@@ -81,3 +81,19 @@ test("only tyres in contact leave tracks, the trail is bounded and dust settles"
   assert.ok(!dust.visible);
   r.dispose();
 });
+
+test("shifting the local origin moves the parked rover, wheels and boarding point together", () => {
+  const r = createRide(walk, land, ship, door, 1.62);
+  const old = beside(r.car, land), offset = new Vector3(600, 0, -400);
+  r.move({ at: p => p.add(offset), way: v => v });
+  assert.ok(!r.offers(old));
+  const next = beside(r.car, land);
+  assert.ok(r.offers(next));
+  assert.ok(Math.abs(next.x - old.x - offset.x) < 1e-8);
+  assert.ok(Math.abs(next.z - old.z - offset.z) < 1e-8);
+  for (const w of r.car.wheels) {
+    const p = point(r.car, w.side, w.along);
+    assert.ok(Math.hypot(p.x - w.x, p.z - w.z) < 1e-8);
+  }
+  r.dispose();
+});

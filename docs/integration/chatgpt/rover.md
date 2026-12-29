@@ -41,3 +41,11 @@ Checkpoint 3 is 2eb9242. The Moon run now also reached E, drove, turned, toggled
 Done — gravity now changes the load uphill and downhill. Clearance includes the upper layers of the walking collision map. A blocked parking search cannot repeat every frame. Tests passed (19) with `node --test src/Game/Space/rover/*.test.js src/Game/Space/seat/seat.test.js src/runtime/space/age/onFoot.test.js`. Includes 11 rover tests, plus map and menu keys and the existing on-foot Undo test. The label extractor found no unknown labels in rover/keys.jsx.
 
 Open — complete Nova Prime, screenshots, film and suite. This sandbox denies Node's os.networkInterfaces() with uv_interface_addresses error 1 outside the game too. In npm test the unmodified server returns 500 at /api/server/network, so the agent server startup tests fail. Do not alter them. No Windows, real GPU or whole campaign Undo check.
+
+## 5. Use the same ship exit for parking and the first step out
+
+Checkpoint 4 is df175e4. A wooded Nova Prime site showed that the landing camera's changing sight line could select two different exits. The rover stood about 18 m away on the far side. The first walk now reuses the door and hull that were sampled at touchdown. Later walks still choose a fresh exit.
+
+Tests passed — 39 with `node --test src/Game/Space/rover/*.test.js src/Game/Space/land/*.test.js src/Game/Space/seat/seat.test.js src/runtime/space/age/onFoot.test.js`. This includes a new check that moving the local coordinate origin keeps the wheels and boarding point together. All 24 update notice, style and catalogue checks also passed.
+
+In progress — repeat Nova Prime at longitude −28.82, latitude −38.8 with the Kestrel, then attach the best pictures and a short recording. Compare the failed server groups with the unchanged base checkout. The full test run is still in progress.

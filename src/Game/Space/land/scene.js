@@ -165,13 +165,15 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     return { solid: { clear, floor, over: above, wet }, door: best || { ...clear(state.at.x - 9, state.at.z, 0.4), turn: view } };
   };
   // What somebody else has him on foot with: the city, or the bare ground where he is far from it, drawn as all this is.
-  let rover = null, parked = false;
+  // The view through the trees can change the preferred exit between frames.
+  // Use one door and hull for parking and the first walk out.
+  let rover = null, berth = null;
   const park = () => {
-    if (state.stage !== "landed") { rover?.dispose(); rover = null; parked = false; return; }
-    if (!feet || parked) return;
-    parked = true;
+    if (state.stage !== "landed") { rover?.dispose(); rover = null; berth = null; return; }
+    if (!feet || rover || berth) return;
     built = besides(solid);
-    const { door: at, solid: round } = besideShip();
+    berth = besideShip();
+    const { door: at, solid: round } = berth;
     rover = createRide(walk, { solid: round, ground: (x, z) => lie.ground(x, z), sea: (x, z) => lie.sea(x, z) }, state.at, at, pullAt(place.place));
   };
   const steps_ = (at, round) => {
@@ -182,7 +184,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   // The way his eyes go from behind his ship to beside it, and back: round the ship, not through it. `near_`: the end that is beside it; `k`: how far along.
   const arc = (from, to, near_, k) => { const away = near_.clone().sub(state.at).setY(0).normalize(), by = near_.clone().addScaledVector(away, 7).add(V(0, 6, 0)), j = 1 - k; return from.clone().multiplyScalar(j * j).addScaledVector(by, 2 * j * k).addScaledVector(to, k * k); };
   const goOut = () => {
-    if (mode !== "ship" || state.stage !== "landed") return false; built = besides(solid); const { solid: round, door: at } = besideShip(); door = at; if (feet) { steps_(at, round); glide = { from: { eye: camera.position.clone(), turn: camera.quaternion.clone(), fov }, t: 0 }; mode = "out"; return true; }
+    if (mode !== "ship" || state.stage !== "landed") return false; built = besides(solid); const { solid: round, door: at } = berth || besideShip(); berth = null; door = at; if (feet) { steps_(at, round); glide = { from: { eye: camera.position.clone(), turn: camera.quaternion.clone(), fov }, t: 0 }; mode = "out"; return true; }
     locks = site.home ? createLocks(city, at) : null; walker = createWalker({ x: at.x, z: at.z, turn: at.turn, solid: round, gravity: pullAt(place.place), air: locks ? (x, z) => (site.home ? locks.air(x, z) : { x, z }) : null, ground: (x, z) => lie.ground(x, z), sea: (x, z) => lie.sea(x, z) }); glide = { from: { eye: camera.position.clone(), turn: camera.quaternion.clone(), fov }, t: 0 }; mode = "out"; return true;
   };
   /** Whether the air there would do without a suit, and how far he has his on. */
