@@ -61,8 +61,8 @@ export const createRoaming = ({ wonders = null, today, looks, towns, hour, write
     },
     /** The names of his fleets that are at a world today, by its place. */
     fleets() { const { world } = today(), { date } = timeNow(); if (seen.world !== world || seen.date !== date) { const by = {}; for (const one of fleetsOf(world)) { const now = whereIs(one, date), at = now.state === "flying" ? "" : worldOf(world, now.from, date); if (at) (by[at] ||= []).push(one.name); } seen = { world, date, by }; } return seen.by; },
-    /** The other worlds are made while he flies; those he has changed are made again. */
-    fill: () => (place ? place.system.fill().catch((error) => console.warn("[system]", error)) : null), refresh: () => (place ? place.system.refresh().then(() => place.system.fill()).catch((error) => console.warn("[system]", error)) : null),
+    /** The other worlds are made while he flies; those he has changed are made again, and he waits for no more than those. */
+    fill: () => (place ? place.system.fill().catch((error) => console.warn("[system]", error)) : null), refresh() { return (place ? place.system.refresh().then(() => { void this.fill(); }).catch((error) => console.warn("[system]", error)) : null); },
     /** What land/inGame.js takes of the world he is at, or null; `stands`: where his ship was left on its ground, as places.js has it. */
     ground: () => { const its = place && drive().held ? place.system.ground(drive().anchor) : null; return its && { ...its, stands }; },
     /** The hyperdrive, on or off. */

@@ -12,6 +12,7 @@
 //     { state: "no", problem }      a plain sentence why not
 //     { state: "goes", name, due, days, first, plan, acts, note }
 //       plan   its road for shipsOn.js, with `aim: true`; null where it needs none        first   a world it comes to before that one, in words        note   what it can't do there, in a plain sentence, or nothing
+//       asks   he is asked at the place he pressed even where there is only one act: a world isn't destroyed by a press alone
 //       acts   [{ key, label, change } | { key, label, open }]: one is done with the press, of several he chooses. `change`: (world) => { world, problem }, written down with its
 //              Undo; `open`: a part of `at` instead, for one that asks him something first on its card
 import { weaponMover } from "../weapons/mover.js";

@@ -26,7 +26,7 @@ import { ruleOf, throwOf, withVoiceMark } from "./rule.js";
 import { ends, frontOf, sidesOf, starName, whySaid, withFight, withFights, withWarMonth, withWarnings, wouldFight } from "./powerWars.js";
 
 // --- Its numbers -------------------------------------------------------------------------------------------------------------------------------------------------------
-const DIALS = { year: "year", front: "front", road: "road", treatyRoad: "treaty-road", holds: "holds", turns: "turns", bad: "bad", badLess: "bad-less", burns: "burns", shipTakes: "ship-metal", builds: "builds", spreads: "spreads", treaty: "treaty", trades: "trades", hungry: "hungry", border: "border", wants: "wants", from: "from", votes: "votes", warVotes: "war-votes", minds: "minds", sworn: "sworn", lasts: "lasts", affair: "affair", affairWorth: "affair-worth", affairYears: "affair-years", ended: "ended", notice: "notice", calms: "calms", dares: "dares", reach: "reach", attacked: "attacked", taken: "taken", remembers: "remembers", sends: "sends", way: "way", waits: "waits", rests: "rests", atHome: "at-home", gives: "gives", longest: "longest", truce: "truce", shame: "shame", glory: "glory", counts: "counts" };
+const DIALS = { year: "year", front: "front", road: "road", treatyRoad: "treaty-road", holds: "holds", turns: "turns", bad: "bad", badLess: "bad-less", burns: "burns", shipTakes: "ship-metal", builds: "builds", spreads: "spreads", middle: "middle", treaty: "treaty", trades: "trades", hungry: "hungry", border: "border", wants: "wants", from: "from", votes: "votes", warVotes: "war-votes", minds: "minds", sworn: "sworn", lasts: "lasts", affair: "affair", affairWorth: "affair-worth", affairYears: "affair-years", ended: "ended", notice: "notice", calms: "calms", dares: "dares", reach: "reach", attacked: "attacked", taken: "taken", remembers: "remembers", sends: "sends", way: "way", waits: "waits", rests: "rests", atHome: "at-home", gives: "gives", longest: "longest", truce: "truce", shame: "shame", glory: "glory", counts: "counts" };
 const kept = new Map();
 /** The same object for the same numbers. */
 export const powerDials = (world) => {
@@ -62,7 +62,7 @@ const once = (state, date, dials, his, tell) => {
     }
   }
   for (const id of Object.keys(state.who)) for (const on of Object.keys(state.who)) if (id !== on) wouldFight(state, id, on, date, dials, tell);
-  const held = new Set(Object.values(state.who).flatMap(regionsOfPower)), free = (n) => !held.has(n) && !closedRegions().has(n) && !his.has(n);
+  const held = new Set(Object.values(state.who).flatMap(regionsOfPower)), free = (n) => n > dials.middle && !held.has(n) && !closedRegions().has(n) && !his.has(n);
   for (const [id, now] of Object.entries(state.who)) {
     withBuilt(id, now, dials);
     // (A bad year for one of the three goods, till the next 1 January.)
