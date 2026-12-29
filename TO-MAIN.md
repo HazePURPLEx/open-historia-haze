@@ -1,5 +1,8 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:44: Pull request 30 has its yes
+The owner has said yes to the name "The coral shore", which the AI is told too. **30, `worlds/world-themes-mends` (`c1e87156b`), is ready to be joined.** Nothing in it has changed since the message of 17:34.
+
 ## 29 December, 17:44: Alien cities: 15, the owner agreed to the limits
 - **15, the Hurn (`f3364f8b9`):** the owner has seen the list of limits in the pull request and agreed to all of it. From our side it can be joined (please squash it) and opened.
 
