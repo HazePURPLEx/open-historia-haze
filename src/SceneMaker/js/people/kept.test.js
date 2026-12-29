@@ -1,0 +1,19 @@
+// A head that brings long hair and something round its neck with it (`kept`, heads.js): neither is squeezed into our neck, cut off or shaded as the neck is.
+import test from "node:test"; import assert from "node:assert/strict"; import fs from "node:fs"; import { fileURLToPath } from "node:url"; import { openPack } from "./data.js"; import { Figure } from "./figure.js"; import { WHOLE_HEADS, fitHead, headGeometry, keptHair } from "./heads.js"; import { laying } from "./laying.js";
+const real = globalThis.fetch; globalThis.fetch = async (url) => (String(url).startsWith("file:") ? new Response(fs.readFileSync(fileURLToPath(url))) : real(url));
+const at = (name) => new URL(`../../../../public/scene-maker/assets/people/${name}`, import.meta.url).href, her = await openPack(at("her.bin")), H = await openPack(at(`${WHOLE_HEADS.find((h) => h.who === "her").key}.head.bin`)), n = H.pos.length / 3, f = new Figure(her); f.set({});
+const plain = fitHead(f, { data: H }), y = (i) => plain.pos[i * 3 + 1], ring = [...Array(n).keys()].filter((i) => y(i) > plain.cut - .01 && y(i) < plain.cut + .02 && plain.low[i] > 100), back = [...Array(n).keys()].filter((i) => y(i) < plain.cut + .06 && H.pos[i * 3 + 2] < -1 && !ring.includes(i));
+const mark = (k, list) => { const kept = new Uint8Array(n); for (const i of list) kept[i] = k; return { ...H, kept }; };
+test("a head that brings nothing with it says nothing of it", () => { assert.equal(headGeometry({ data: H }).attributes.own, undefined); });
+test("what is worn round the neck stands out from it as far as it says, and is not shaded as skin", () => {
+  assert.ok(ring.length > 50); const flat = fitHead(f, { data: mark(2, ring) }), out = fitHead(f, { data: mark(42, ring) }), r = (t, i) => Math.hypot(t.pos[i * 3], t.pos[i * 3 + 2] - t.z0);
+  for (const i of ring) { assert.ok(Math.abs(r(out, i) - r(flat, i) - .1 * out.unit) < 1e-5, `${r(out, i) - r(flat, i)}`); assert.equal(out.low[i], 0); } for (let i = 0; i < n; i++) if (!ring.includes(i)) for (let c = i * 3; c < i * 3 + 3; c++) assert.equal(out.pos[c], plain.pos[c]);
+});
+test("hair stays as it was made and goes with the head, till it is laid", () => {
+  assert.ok(back.length > 50); const t = fitHead(f, { data: mark(1, back) }), head = f.meta.bones.indexOf("head"); for (const i of back) { assert.equal(t.low[i], 0); assert.ok(Math.abs(t.pos[i * 3] - H.pos[i * 3] * t.unit) < 1e-6); let w = 0; for (let c = 0; c < 4; c++) if (t.si[i * 4 + c] === head) w += t.sw[i * 4 + c]; assert.equal(w, 255); }
+});
+test("its hair is found with its own triangles, and what is laid is out of her skin", () => {
+  const data = mark(1, back), h = keptHair(data); assert.deepEqual([...h.at].sort((a, b) => a - b), back); assert.ok(h.data.I.length && h.data.I.every((i) => i < h.at.length));
+  const top = f.joints[f.meta.bones.indexOf("neck01") * 6 + 1] + .04, hair = Float32Array.from([0, top - .10, f.joints[2] - .02, .01, top - .10, f.joints[2] - .02, 0, top - .02, f.joints[2] - .02]), I = Uint8Array.from({ length: 12 }, (_, i) => (i % 4 ? 0 : f.meta.bones.indexOf("head"))), W = Uint8Array.from({ length: 12 }, (_, i) => (i % 4 ? 0 : 255));
+  const all = laying({ hair, rests: new Float32Array(3), on: [{ pos: f.pos, nor: f.nor }], top, skins: [{ pos: f.pos, I: her.si, W: her.sw }], I, W, as: f.meta.bones.map((_, i) => i), tris: Uint32Array.from([0, 1, 2]), head: f.meta.bones.indexOf("head"), plaited: false, whole: true }); let r = all.next(); while (!r.done) r = all.next(); for (let i = 0; i < 3; i++) { let best = 9, out = 0; for (let v = 0; v < f.n; v++) { const d = [0, 1, 2].map((c) => hair[i * 3 + c] - f.pos[v * 3 + c]), far = Math.hypot(...d); if (far < best) { best = far; out = d.reduce((a, e, c) => a + e * f.nor[v * 3 + c], 0); } } assert.ok(out > 0, `in her skin: ${out}`); } assert.equal(r.value.W.length, 12); for (let i = 0; i < 3; i++) assert.equal(r.value.W.slice(i * 4, i * 4 + 4).reduce((a, b) => a + b, 0), 255);
+});

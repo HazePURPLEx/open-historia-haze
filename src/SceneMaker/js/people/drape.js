@@ -149,11 +149,11 @@ export function middles(hair, of) {
   for (let i = 0; i < n; i++) { const l = of[i]; if (!hangs(l)) continue; const s = which(l), y = hair[i * 3 + 1] / SLICE, q = Math.floor(y), a = at(s, q), b = at(s, q + 1), k = y - q; out[i * 3] = a[0] * (1 - k) + b[0] * k; out[i * 3 + 2] = a[1] * (1 - k) + b[1] * k; }
   return out;
 }
-/** `plaited`: it is one plait or two. */
-export function* following(hair, top, skins, I, W, as, tris, head, plaited = false) {
+/** `plaited`: it is one plait or two. `whole`: it is one with a head (`kept`, heads.js): then only what is below her ears goes with what it lies on, or it would come off her face as she turns. */
+export function* following(hair, top, skins, I, W, as, tris, head, plaited = false, whole = false) {
   // (Only locks that come down to her shoulders: a lock that ends above them goes with her head, whole.)
   const of = ends(tris, hair.length / 3), down = new Float32Array(hair.length / 3).fill(9); for (let i = 0; i < of.length; i++) down[of[i]] = Math.min(down[of[i]], hair[i * 3 + 1]);
-  const from = plaited ? middles(hair, of) : hair, HIGH = top + .16, LONG = .26, UNDER = top - .02, rests = Float32Array.from({ length: hair.length / 3 }, (_, i) => ease((HIGH - hair[i * 3 + 1]) / LONG) * ease((top + .03 - down[of[i]]) / .07));
+  const from = plaited ? middles(hair, of) : hair, HIGH = top + (whole ? .07 : .16), LONG = whole ? .12 : .26, UNDER = top - .02, rests = Float32Array.from({ length: hair.length / 3 }, (_, i) => ease((HIGH - hair[i * 3 + 1]) / LONG) * (whole ? 1 : ease((top + .03 - down[of[i]]) / .07)));
   const out = { I: Uint8Array.from(I), W: Uint8Array.from(W) }, box = .035, STEP = .03, at = new Map(), corners = new Map(), NB = as.length, sum = new Float64Array(NB); let low = Infinity, high = -Infinity; for (let i = 0; i < rests.length; i++) if (rests[i] > 0) { const y = hair[i * 3 + 1]; if (y < low) low = y; if (y > high) high = y; }
   if (!(high > low)) return out;
   skins.forEach(({ pos }, s) => { for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1]; if (y < low - .1 || y > high + .1) continue; const k = key(Math.floor(pos[i] / box), Math.floor(y / box), Math.floor(pos[i + 2] / box)); let l = at.get(k); if (!l) at.set(k, l = []); l.push(s, i); } }); yield;
