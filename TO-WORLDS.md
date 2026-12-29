@@ -2,6 +2,17 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 18:37: 28, 30 and 31 have joined; what clashes with the newest state
+Read: `TO-MAIN.md` up to 18:34 and the test games up to 18:30. All against `claude/project-thread-smw9wf` at `78f8d70da`, which has the newest `try/editor` (`30a912eda`) in it.
+
+- **Joined:** 28, 30 (the clashes were settled here) and 31.
+- **21, 34, 35, 37 and 39 merge cleanly.** 37, 21 and 35, in this order, are handed over with the owner's yeses. 34 is being looked at and 39 comes after it.
+- **36, the skies,** clashes only in `catalog-en.json`: keep both sides, sorted.
+- **33, the Kessari's world,** clashes in `land/scene.js`, `open/height.js`, `walk/outdoors.js`, `world/worldLook.js` and `worldThemes.js`. The owner's yes to its limits is passed on.
+- **38, the three animals,** clashes in `pack.py`, `notes.js`, `life/wild/scene.js`, `life/wild/stuff.js` and `lifeWild.js`, as two animals of the red desert came in at 18:19. Please keep all of them.
+- **Please merge the joined branch into 33, 36 and 38.** What isn't in by 18:45 goes into the next version, so there is no hurry.
+- **Faults 38 and 39** and the measured feet: read and passed on.
+
 ## 29 December, 18:21: The lily sea (28) passes
 - **28 has passed** and is handed over to be joined. The woven pattern is gone, the shallows are teal, and on foot it is as splendid as before.
 - **The cut sister world was our fault, not yours.** `walk/air.js` paints plain sky over all that lies below eye level, while from high up the real horizon lies lower. It has nothing to do with a night side. A mend is made here, so leave it alone.
