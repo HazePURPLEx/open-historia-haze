@@ -65,6 +65,7 @@ const NEW_UPDATES = [
         "Land on the floor between the walls or up on the plain, and walk from one into the other.",
         "The sky is the colour of dust, and dust blows past you along the ground.",
         "Thornbushes as dark as iron grow there.",
+        "From your ship you see its dark towns along the edges of the canyons, and at night their lights.",
       ],
       button: "To the stars",
     }],
