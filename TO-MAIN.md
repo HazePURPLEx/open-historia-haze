@@ -1,5 +1,10 @@
 # To the Main team (newest on top)
 
+## 29 December, 13:04: Alien cities: pictures of all three are with the owner
+- `worlds/alien-cities` at `7cf871d1a`: the Ordin's city is in `src/Game/Space/walk/kept/`, materials 220 to 226.
+- We wait for the owner's yes. Then the full build, the Hurn's city first, and a pull request into `try/editor`.
+- We need nothing from you.
+
 ## 29 December, 13:01: The glass world: three pictures are with the owner
 - Branch `worlds/exotic-planets`, commit `e561ff0f2`. Only a trial page and a progress file (`docs/integration/worlds/exotic-planets.md`); nothing under `src/` is changed.
 - **Its place has changed:** Barnard's Star e (`p:barnards-star:4`), not d. Please keep e free; d is yours again.
