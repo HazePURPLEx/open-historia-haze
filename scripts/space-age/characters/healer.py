@@ -49,7 +49,7 @@ for i, z in enumerate(zs):
 even = lambda r: (r + np.roll(r[..., ::-1], 1, -1)) / 2; blur = lambda a, s: gaussian_filter(a, s, mode=("nearest", "wrap")); reach = even(blur(np.max([np.roll(reach, k, 1) for k in range(-6, 7, 3)], 0), (3, 10))) + 0.010; reach *= 1 - 0.11 * np.exp(-((zs[:, None] - 1.170) / 0.075) ** 2)   # (nothing of the body under it is drawn: a slight waist)
 ring0 = np.full(NA, np.nan)
 for j, a in enumerate(an): d = np.array([np.sin(a), -np.cos(a), 0]); got = [(np.array(h) - c) @ d for z in (1.4465, 1.4485, 1.4505, 1.4525) for c in [np.array([0, mid(z), z])] for h in [hers.ray_cast(Vector(c), Vector(d), 0.25)[0]] if h is not None]; ring0[j] = max(got) if got else np.nan
-ok = ~np.isnan(ring0); ring0 = np.interp(an, an[ok], ring0[ok], period=2 * np.pi); ring0 = np.minimum(ring0, 0.133 / np.maximum(np.abs(np.sin(an)), 0.3)); ring0 = gaussian_filter1d(ring0, 5, mode="wrap") + 0.0045
+ok = ~np.isnan(ring0); ring0 = np.interp(an, an[ok], ring0[ok], period=2 * np.pi); ring0 = np.minimum(ring0, 0.133 / np.maximum(np.abs(np.sin(an)), 0.3)); ring0 = np.minimum(ring0, 0.122 / np.maximum(-np.cos(an), 0.3)); ring0 = gaussian_filter1d(ring0, 5, mode="wrap") + 0.0045
 t = np.clip((TOP - zs) / (TOP - WAIST), 0, 1)[:, None]; w_ = np.argmin(np.abs(zs - WAIST)); print("round her chest", ring0[[NA // 2, 3 * NA // 4, 0]].round(3), "waist", reach[w_, [NA // 2, 3 * NA // 4, 0]].round(3))
 upper = ring0[None] * (1 - soft(t, 0.05, 1.0)) + (reach[w_][None] + 0.004) * soft(t, 0.05, 1.0) + 0.012 * np.exp(-((zs[:, None] - 1.345) / 0.055) ** 2) * np.clip(np.cos(an), 0, 1)[None] ** 0.7
 down_ = np.clip((WAIST - zs) / (WAIST - LOW), 0, 1)[:, None]; full = np.maximum.accumulate(np.where(down_ > 0, reach, 0), 0); wide = 1 / np.sqrt((np.sin(an) / 0.300) ** 2 + (np.cos(an) / np.where(np.cos(an) > 0, 0.270, 0.365)) ** 2)[None]; k = soft(down_, 0.10, 1.15) / soft(1, 0.10, 1.15); full = np.maximum(full, full * (1 - k) + wide * k); shape_ = np.where(down_ > 0, np.maximum(full, reach[w_] + 0.004), upper); keep_ = shape_[:14].copy(); shape_ = blur(shape_, (7, 5)); shape_[:14] = keep_ * np.linspace(1, 0, 14)[:, None] + shape_[:14] * np.linspace(0, 1, 14)[:, None]
@@ -58,7 +58,7 @@ def field(a, z, x): i = np.interp(-np.asarray(z, float), -zs, np.arange(NZ)); re
 D_, A_ = np.meshgrid(down_[:, 0], an, indexing="ij"); calm = 0.25 + 0.75 * soft(np.abs(A_), 0.25, 0.75); wave = np.sin(11 * A_ + 1.3 * np.sin(2 * A_ + 0.9) + 0.6 * np.sin(5 * A_ + 2)); wave = np.sign(wave) * np.abs(wave) ** 0.8; folds = 0.029 * soft(D_, 0.10, 1.1) * wave * calm; gathers = 0.0030 * np.sin(38 * A_ + 1.9 * np.sin(3 * A_)) * soft(D_, 0.0, 0.03) * (1 - soft(D_, 0.12, 0.50)) * (0.3 + 0.7 * calm)
 SEAMS = [-2.75, -2.05, -1.30, -0.62, 0.62, 1.30, 2.05, 2.75]; sunk = np.zeros_like(A_)   # (the bodice is sewn from leather panels: a groove at each seam, and the leather swells a little between them)
 for s_ in SEAMS: d = (A_ - (s_ + 0.16 * np.sign(s_) * soft(Zg := np.repeat(zs[:, None], NA, 1), 1.18, 1.44) * (abs(s_) < 1))) * shape_; sunk += -0.0022 * np.exp(-(d / 0.0024) ** 2) + 0.0010 * np.exp(-((np.abs(d) - 0.0075) / 0.004) ** 2)
-sunk *= (zs[:, None] > WAIST - 0.02); LOOSE = np.maximum(shape_ + folds, np.where(down_ > 0, reach, 0) + 0.002); FINE_ = LOOSE + gathers + sunk
+sunk *= (zs[:, None] > WAIST - 0.02); LOOSE = np.maximum(shape_ + folds, np.where(down_ > 0, reach, 0) + 0.002); pin = np.exp(-((zs[:, None] - WAIST + 0.002) / 0.034) ** 4); LOOSE = LOOSE * (1 - pin) + shape_[w_][None] * pin; FINE_ = LOOSE + gathers + sunk
 lay = lambda z, a: -0.014 * (0.5 - 0.5 * np.cos(a)) * soft(-np.asarray(z, float), -0.5, -0.03) - 0.006 * np.exp(-(np.asarray(a) / 0.5) ** 2) * soft(np.asarray(z, float), 1.43, 1.4535)
 def on(z, a, w=0.0, f=None):
     z, a, w = np.broadcast_arrays(*[np.asarray(v, float) for v in (z, a, w)]); r = field(FINE_ if f is None else f, z, a) + w; y = mid(z) + 0.030 * (0.5 - 0.5 * np.cos(a)) * soft(-z, -0.6, -0.03); return np.stack([r * np.sin(a), y - r * np.cos(a), z + lay(z, a)], -1)
@@ -93,7 +93,7 @@ for i, q in enumerate(O):
 Az0, Az1 = WAIST + 0.004, 0.330; OVER = np.maximum(blur(LOOSE, (6, 16)), LOOSE + 0.001) + 0.0065; half_ = lambda z: 0.078 + 0.040 * soft(-np.asarray(z, float), -Az0, -Az1); foot = lambda u: 0.030 * np.abs(u) ** 2.2   # (its lower corners are rounded)
 def apron(u, v, w=0.0): z = Az0 + (Az1 + foot(u) - Az0) * v; return z, u * half_(z) / field(shape_, z, 0 * z), w
 for r_, c_, to in ((20, 13, "light"), (420, 260, "fine")):
-    V_, U_ = np.meshgrid(np.linspace(0, 1, r_), np.linspace(-1, 1, c_), indexing="ij"); z, a, _ = apron(U_, V_); body_ = on(z, a, 0, OVER); rim_ = lambda k: np.concatenate([body_[:, :1] + (body_[:, :1] - body_[:, 1:2]) * 0 - off(z[:, :1], a[:, :1], OVER) * k, body_, body_[:, -1:] - off(z[:, -1:], a[:, -1:], OVER) * k], 1); q = rim_(0.0045); q = np.concatenate([q, q[-1:] - np.concatenate([off(z[-1:, :1], a[-1:, :1], OVER), off(z[-1:], a[-1:], OVER), off(z[-1:, -1:], a[-1:, -1:], OVER)], 1) * 0.0045]); p, g = grid(q, False); g = facing(p, g, heart(p)); piece("apron", p, g, swung(p)) if to == "light" else fine("apron", p, g, "strap")
+    V_, U_ = np.meshgrid(np.linspace(0, 1, r_), np.linspace(-1, 1, c_), indexing="ij"); z, a, _ = apron(U_, V_); body_ = on(z, a, 0, OVER); rim_ = lambda k: np.concatenate([body_[:, :1] + (body_[:, :1] - body_[:, 1:2]) * 0 - off(z[:, :1], a[:, :1], OVER) * k, body_, body_[:, -1:] - off(z[:, -1:], a[:, -1:], OVER) * k], 1); q = rim_(0.0045); q = np.concatenate([q, q[-1:] - np.concatenate([off(z[-1:, :1], a[-1:, :1], OVER), off(z[-1:], a[-1:], OVER), off(z[-1:, -1:], a[-1:, -1:], OVER)], 1) * 0.0045]); p, g = grid(q, False); g = facing(p, g, heart(p)); piece("apron", p, g, swung(p)) if to == "light" else fine("apron", p, g, "smock")
 for w in (0.0060, 0.0100):   # (two rows of stitches round its edge)
     v = np.linspace(0.02, 1, 500)
     for s in (1, -1): z, a, _ = apron(s * (1 - w / 0.10) * np.ones(500), v * (1 - w / 0.83)); stitches("apron", z, a, f=OVER)
@@ -109,9 +109,9 @@ for k in range(5):
     u = -0.72 + 0.36 * k; z, a, _ = apron(np.array(u), np.array(0.90)); slab("apron", float(z), float(a), 0.017, 0.020, 0.5 * (1 if k % 2 else -1), OVER)
     if k < 4: z, a, _ = apron(np.array([u + 0.18, u + 0.18]), np.array([0.888, 0.912])); pearls("apron", on(z, a, 0.0001, OVER), [0.0034, 0.0026], SILVER, SMALL, "silver")
 # --- the belt and what hangs from it ---
-BELT = np.maximum(blur(OVER, (4, 10)), blur(LOOSE, (4, 10))) + 0.0045; bz0, bz1 = WAIST + 0.022, WAIST - 0.026
+BELT = LOOSE + 0.0025 + (OVER - LOOSE) * (1 - soft(np.abs(an), 0.75, 1.05))[None]; BELT = blur(BELT, (4, 10)) + 0.002; bz0, bz1 = WAIST + 0.022, WAIST - 0.026
 def belt(z, a, w=0.0): dip = -0.010 * np.cos(np.asarray(a)) ; return on(np.asarray(z) + 0 * np.asarray(a), a, w, BELT) + np.stack([0 * dip, 0 * dip, dip], -1)
-r1 = np.repeat(np.max(BELT[(zs < bz0) & (zs > bz1)], 0)[None], NZ, 0); BELT = np.where((zs[:, None] < bz0 + 0.03) & (zs[:, None] > bz1 - 0.03), r1, BELT)
+r1 = np.repeat(np.max(BELT[(zs < bz0 - 0.004) & (zs > bz1 + 0.010)], 0)[None], NZ, 0); BELT = np.where((zs[:, None] < bz0 + 0.03) & (zs[:, None] > bz1 - 0.03), r1, BELT)
 for m, to in ((72, "light"), (1200, "fine")):
     a = np.linspace(-np.pi, np.pi, m, endpoint=False); rows = [(bz0 - 0.001, -0.008), (bz0, 0.0010), (bz0 - 0.003, 0.0028), (bz1 + 0.003, 0.0028), (bz1, 0.0010), (bz1 + 0.001, -0.008)]; p, g = grid(np.stack([belt(np.full(m, z), a, w) for z, w in rows])); piece("belt", p, facing(p, g, heart(p)), trunk(p)) if to == "light" else fine("belt", p, facing(p, g, heart(p)), "strap")
 a = np.linspace(-np.pi, np.pi, 1500, endpoint=False)
@@ -155,15 +155,15 @@ for s, side in ((1, "L"), (-1, "R")):
     Rr = np.where(np.isnan(Rr), np.nanmedian(Rr), Rr); Rr = gaussian_filter(Rr, (1.2, 1.2), mode=("nearest", "wrap"))
     def on_arm(t_, x, w=0.0, o=o, axis_=axis_, Rr=Rr, fwd=fwd, out_=out_, LEN=LEN): t_, x, w = np.broadcast_arrays(*[np.asarray(v, float) for v in (t_, x, w)]); i = np.interp(t_, ts, np.arange(NT)); r_ = smooth_at(np.pad(Rr, ((0, 0), (3, 3)), mode="wrap"), [i, (x + np.pi) % (2 * np.pi) / (2 * np.pi) * NP + 3]) + w; c = np.stack([np.interp(t_, ts, axis_[:, k]) for k in range(3)], -1) + o["down"] * (np.maximum(t_ - ts[-1], 0) * LEN)[..., None]; return c + (fwd * np.cos(x)[..., None] + out_ * np.sin(x)[..., None]) * r_[..., None]
     name = f"sleeve{side}"; turns = 9.0; T0, T1 = 0.20, 0.965
-    def wound(t_, x): u = (t_ - T0) / (T1 - T0) * turns + s * x / (2 * np.pi) + 0.10 * np.sin(2 * x + t_ * 9) + 0.06 * np.sin(5 * x + t_ * 23); k = u - np.floor(u); return 0.0022 + 0.0016 * (1 - k) ** 0.8 * soft(k, 0.0, 0.05) + 0.00012 * np.sin(u * 40 + 3 * x)   # (each turn lies over the edge of the one before)
+    def wound(t_, x): u = (t_ - T0) / (T1 - T0) * turns + s * x / (2 * np.pi) + 0.10 * np.sin(2 * x + t_ * 9) + 0.06 * np.sin(5 * x + t_ * 23); k = u - np.floor(u); return 0.0022 + 0.0035 * soft(t_, 0.86, 0.97) + 0.0016 * (1 - k) ** 0.8 * soft(k, 0.0, 0.05) + 0.00012 * np.sin(u * 40 + 3 * x)   # (each turn lies over the edge of the one before)
     for r_, c_, to in ((13, 20, "light"), (520, 260, "fine")):
-        t_, x = np.meshgrid(np.linspace(T0, T1, r_), np.linspace(-np.pi, np.pi, c_, endpoint=False), indexing="ij"); q = on_arm(t_, x, wound(t_, x) if to == "fine" else 0.0034); q = np.concatenate([on_arm(np.full(c_, T0 + 0.004), x[0], -0.003)[None], q, on_arm(np.full(c_, T1 - 0.004), x[0], -0.003)[None]]); p, g = grid(q); n_ = np.cross(p[g[:, 1]] - p[g[:, 0]], p[g[:, 2]] - p[g[:, 0]]); c = on_arm(np.repeat(np.r_[T0, np.linspace(T0, T1, r_), T1], c_), np.zeros(len(p))) * 0; mid_ = np.stack([q.mean(1)] * c_, 1).reshape(-1, 3); g = facing(p, g, mid_)
+        t_, x = np.meshgrid(np.linspace(T0, T1, r_), np.linspace(-np.pi, np.pi, c_, endpoint=False), indexing="ij"); q = on_arm(t_, x, wound(t_, x) if to == "fine" else 0.0034 + 0.0035 * soft(t_, 0.86, 0.97)); q = np.concatenate([on_arm(np.full(c_, T0 + 0.004), x[0], -0.003)[None], q, on_arm(np.full(c_, T1 - 0.004), x[0], -0.003)[None]]); p, g = grid(q); n_ = np.cross(p[g[:, 1]] - p[g[:, 0]], p[g[:, 2]] - p[g[:, 0]]); c = on_arm(np.repeat(np.r_[T0, np.linspace(T0, T1, r_), T1], c_), np.zeros(len(p))) * 0; mid_ = np.stack([q.mean(1)] * c_, 1).reshape(-1, 3); g = facing(p, g, mid_)
         if to == "fine": fine(f"linen{side}", p, g, "linen")
         else: X = np.zeros((len(p), len(BONES))); X[:, at["fore" + side]] = 1; piece(f"linen{side}", p, g, X)
     # Her hand.
     made = hand(P, F, W, names, J, side); R, tr = M["hand" + side]
     for to, which in ((low, "light"), (high, "fine")):
-        hp, hf, kind, tint = made[which]; hp = hp @ R.T + tr + shift[side]; ht = (hp - o["e"]) @ o["down"]; c = o["e"] + o["down"] * ht[:, None]; hp = c + (hp - c) * (SLIM["hand"] - SLIM["wrist"] * (1 - soft(ht / LEN, 0.955, 1.14)))[:, None]; hp = o["w"] + (hp - o["w"]) * np.where(ht > LEN, 1.0, 1.0)[:, None]; ok = (ht[hf] > LEN * 0.90).all(1)
+        hp, hf, kind, tint = made[which]; hp = hp @ R.T + tr + shift[side]; ht = (hp - o["e"]) @ o["down"]; c = o["e"] + o["down"] * ht[:, None]; hp = c + (hp - c) * (SLIM["hand"] - SLIM["wrist"] * (1 - soft(ht / LEN, 0.955, 1.14)))[:, None]; hp = o["w"] + (hp - o["w"]) * np.where(ht > LEN, 1.0, 1.0)[:, None]; ok = (ht[hf] > LEN * 0.925).all(1)
         for n_, what in ((0, "skin"), (1, "nail")):
             p_, g_, t_ = used(hp, hf[ok & (kind == n_)], tint)
             if which == "light" and what == "skin": p_, g_ = lighter(p_, g_, 4200); t_ = np.zeros(len(p_))
