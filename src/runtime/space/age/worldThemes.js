@@ -8,6 +8,7 @@
 //   water    shallow, deep, and what swims on it; `bog`: terraces of pools and hummocks: how high a step is, how much of it is dry (metres), how deep the pools are (null: none); `lava`: it is lava that lies in them, between plates of crust; `ember`: the colour of that lava, dull and at its hottest, and `wide`: how much of the width that its map gives its rivers they have, 0 to 1; `ice`: they are frozen over, and one can walk there
 //   veins    the ground is lit by night, in threads: the colours of the threads, of the web between them and of its points (Game/Space/open/veins.js)
 //   lost     robots run it, and nobody runs the robots (Game/Space/open/lost); unlit: nothing that grows there shines; roots: the colour its grass goes over into at the ground
+//   springs  hot springs all over it: pools in steps of pale stone, and steam over them (Game/Space/open/springs.js, walk/springs.js)
 //   tables   table mountains and pillars of rock with steep sides: how far apart about, and how high, in metres
 //   glass    its ground is glass that one sees down into, and what stands on it are blades of it (Game/Space/walk/glass.js, world/glassGl.js); no stones lie there
 //   canyons  a tableland of flat layers of rock with canyons cut into it (Game/Space/open/canyons.js): how far apart the great ones lie about, and how deep they are, in metres
@@ -24,6 +25,7 @@ import { RED_SEA } from "./redSea.js";
 import { REEF } from "./reefWorld.js";
 import { OURANTH_HOME } from "./ouranthHome.js";
 import { HURN_HOME } from "./hurnHome.js";
+import { SPRINGS } from "./springsWorld.js";
 import { SWAMP } from "./swampWorld.js";
 
 const deep = (row) => { for (const one of Object.values(row)) if (one && typeof one === "object") deep(one); return Object.freeze(row); };
@@ -141,6 +143,17 @@ const THEMES = new Map([
     grows: null, tinge: null, ice: 0, paint: ["#5c2312", "#a04a24", "#c27a48", "#6e2c18"], sea: [1, 1, 1], air: [0.62, 0.32, 0.16],
     water: { shallow: "#7c4d35", deep: "#452921", film: "#1c0f0c" }, canyons: { apart: 5200, deep: 260 },
     thorns: 0.7, blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: hot water that has built the land. Everything is ivory stone or turquoise water, and only where living films lie along the water is it amber and rust.
+  [SPRINGS, deep({
+    key: "springs", springs: true,
+    colours: { main: "#d8cbb2", second: "#2fa6a4", light: "#7fe0d8", dark: "#5a3014", pale: "#f0e8d8" },
+    sky: { low: "#dce6e4", high: "#4b8fbd", sun: [1, 0.96, 0.88], lit: "#fbf4ea", dim: "#93a0a8", cover: 0.42, haze: 0.8, mist: 0, through: 0.9, halo: "#fff2dc", veils: true },
+    over: [],
+    soil: { dust: "#d2c3a6", sand: "#e8dfca", rust: "#a8602a", cliff: "#b9a688", beach: "#d9b878", shoal: "#39b5b0", deep: "#0a4a66" },
+    grows: null, tinge: [1.02, 1, 0.97], air: [0.5, 0.64, 0.7], ice: 0.1, paint: ["#b08a52", "#d2c3a6", "#ece4d2", "#a8602a"], sea: [0.8, 1.55, 1.1],
+    blades: null, woods: 0, bushes: 0,
     plants: [], beasts: [],
   })],
   // One idea: a shell of dark metal round a dim star, left unfinished. Everything is slate and black, there is no air, and the one light besides the Sun's comes from below, amber, through every seam and gap.

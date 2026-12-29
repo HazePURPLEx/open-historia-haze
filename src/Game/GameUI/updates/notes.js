@@ -190,6 +190,23 @@ const NEW_UPDATES = [
         "Its moon has colours to match. Land there, and the giant stands over you.",
       ],
     }, {
+      title: "A world of hot springs",
+      items: [
+        "The fourth planet of Procyon is pale stone and hot water now, from pole to pole. From space its springs are blue eyes with amber rims.",
+        "Land on the long stairs and walk along the rims between the pools. They lie one above the other, up whole hills.",
+        "The water is clear, and the deeper a pool is, the bluer it is. Steam stands over the land far and near.",
+        "There are eight places to come down on, by lakes, bays and white steps.",
+        "Found a colony there, and you can walk out of its town to the pools.",
+      ],
+    }, {
+      title: "A dragon over the red desert",
+      items: [
+        "Redscythes live on Alpha Centauri IV, the red desert by the blue sea: six legs, a red shell and two scythes as long as you are. They go in herds of four.",
+        "A Mesa dragon belongs to each herd. It sits on a rise near by, goes up, circles, and comes down on them. The herd stands back to back with its scythes out until it has gone.",
+        "Walk up to the dragon while it sits and it takes off right before you. Neither of them hurts anybody.",
+        "The animals of every world stand and walk better: every foot touches the ground, on a slope too.",
+      ],
+    }, {
       title: "Better skies on other worlds",
       items: [
         "Two stars that touch no longer have a white disc behind them when you fly near their worlds.",

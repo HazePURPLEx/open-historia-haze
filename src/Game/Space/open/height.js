@@ -7,6 +7,7 @@ import { canyoned } from "./canyons.js";
 import { builtAt, shelled } from "./shell.js";
 import { bogged, cracked, evens, HUMPS, lies, PATCHES, sinks, wander } from "./bog.js";
 import { broken } from "./plates.js";
+import { heaped, sprung } from "./springs.js";
 
 const f = Math.fround, PI = Math.PI, clamp = (v, low, high) => (v < low ? low : v > high ? high : v), mix = (a, b, t) => a + (b - a) * t;
 export const smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
@@ -62,8 +63,8 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
   const heatAt = (u, v) => { const x = u * base.w - 0.5, y = clamp(v * base.h - 0.5, 0, base.h - 1.001), i = Math.floor(x), j = Math.floor(y), a = ((i % base.w) + base.w) % base.w, b = (a + 1) % base.w, r = j * base.w, q = r + base.w, of = (n) => 1 - base.data[n * 4 + 3] / 255; return Math.min(1, mix(mix(of(r + a), of(r + b), x - i), mix(of(q + a), of(q + b), x - i), y - j) * 1.9); };
   const it = { high: 0, water: -1e9, hue: [0, 0, 0], patch: [1, 0] }, own = [0, 0, 0], damp = [0, 0, 0];
   /** `x`, `y`, `z`: a place on the globe as fly/ has it, one long; `fine`: how far apart the points are that are asked for, in metres; `hue`: its colour from far off as well.
-      Gives { high: metres over the world's own zero, water: how high the water stands there, far below it where there is none, hue, patch: how a drowned land looks from far off: how wet it is (bog.js PATCHES) and 0, or how much its map glows there and how much of a molten land it is (lines.js) }, the same object each time. */
-  const at = (x, y, z, fine = 0, hue = false) => {
+      Gives { high: metres over the world's own zero, water: how high the water stands there, far below it where there is none, hue, patch: how a drowned land looks from far off: how wet it is (bog.js PATCHES) and 0, or how much its map glows there and how much of a molten land it is (lines.js), or how many hot springs there are and how much of their land it is (springs.js) }, the same object each time. */
+  const at = (x, y, z, fine = 0, hue = false, plain = false) => {
     const la = Math.asin(clamp(y, -1, 1)), lo = Math.atan2(x, z), u = lo / (2 * PI) + 0.5, v = 0.5 - la / PI, a = f(x * 60), b = f(y * 60), c = f(z * 60), n1 = cloudy(a, b, c, 5), n2 = cloudy(f(x * 14) + 9, f(y * 14), f(z * 14) + 2, 4), bu = u + ((n1 - 0.5) * 3) / w, bv = v + ((cloudy(a + 9, b + 9, c + 9, 3) - 0.5) * 2) / h;
     const map = soft(high, bu, bv), lake = lakeFrom < 1e8 ? soft(deep, bu, bv) - lakeFrom : -1e9, over = map - sea, slope = Math.hypot(soft(high, bu + 1.2 / w, bv) - soft(high, bu - 1.2 / w, bv), soft(high, bu, bv + 1.2 / h) - soft(high, bu, bv - 1.2 / h));
     // How wild it is: where the map itself is steep, and here and there by itself. Beside water it is quiet, so that coasts lie where they lay from above.
@@ -71,7 +72,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     let more = (n3 - 0.5) * (70 + 760 * wild) * Math.min(1, k / 6000);
     // Ridges, by their own noise: [how far apart, how high]; each finer one lies on the flanks of the last.
     const X = x * radius, Y = y * radius, Z = z * radius; let ridge = 0, size = 1, stands = 1, apart = 2600; for (let n = 0; n < 7 && apart > fine * 1.5; n += 1) { const s = 1 - Math.abs(2 * ripple(X / apart + n * 7.3, Y / apart, Z / apart - n * 3.1)) * 1.9, q = Math.max(0, s) ** 2; ridge += q * size * stands; stands = clamp(q * 1.6, 0, 1); size *= 0.47; apart *= 0.49; }
-    more += (ridge - 0.55) * (24 + 420 * wild); if (look.glass) more *= 0.45; // (Glass was poured, and lies in long even swells.)
+    more += (ridge - 0.55) * (24 + 420 * wild); if (look.glass) more *= 0.45; /* (Glass was poured, and lies in long even swells.) */ if (look.springs) more += heaped(X, Y, Z);
     let little = 0; for (const [far, much] of [[170, 7 + 16 * wild], [61, 2.2 + 4 * wild], [19, 0.7], [6.3, 0.2]]) if (far > fine * 1.5) little += ripple(X / far, Y / far, Z / far) * much; if (look.glass) little *= 0.22;
     let pit = 0, dented = 0; if (pits > 0.01) for (const [cells, much, shows] of DENTS) { if ((radius / cells) * 0.5 < fine) break; const dent = dents(x * cells, y * cells, z * cells); pit += dent * (radius / cells) * much * pits; dented += dent * shows; }
     let ground = more * quiet + little * (0.25 + 0.75 * quiet) + pit * (airless ? 1 : quiet), water = -1e9; if (over > 0) { ground = Math.max(ground, -over * 0.75); ground += map; } else ground = map + Math.min(ground, -over * 0.6);
@@ -80,7 +81,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     let cut = 0; if (look.canyons) { const its = canyoned(ripple, X, Y, Z, ground, map, fine, look.canyons); ground = its.high; cut = its.floor; }
     let shell_ = null, built = 0; if (look.shell) { built = builtAt(cloudy, x, y, z); shell_ = shelled(x, y, z, radius, built, fine, look.shell); ground = shell_.high; water = -1e9; }
     // (A drowned land, where it isn't too steep for water to lie. Beside its sea and its lakes it goes over into their shores.)
-    let flat = look.bog ? (1 - smooth(0.25, 0.55, wild)) * smooth(6, 26, over) * smooth(-40, -140, lake) : 0, less = little * 0.8;
+    let flat = look.bog ? (1 - smooth(0.25, 0.55, wild)) * smooth(6, 26, over) * smooth(-40, -140, lake) : look.springs ? (1 - smooth(0.6, 0.9, wild)) * smooth(18, 40, over) : 0, less = little * 0.8;
     if (hue) {
       point(base, bu, base.merc ? clamp(0.5 - Math.log(Math.tan(PI / 4 + clamp(la, -1.4748, 1.4748) / 2)) / (2 * PI), 0.0003, 0.9997) : bv, own); point(rivers, bu, bv, damp); const col = it.hue, grey = 0.35 * own[0] ** 2.2 + 0.5 * own[1] ** 2.2 + 0.15 * own[2] ** 2.2, bright = mix(1.01, 0.62 + 0.5 * n1 + 0.28 * n3, airless ? 0.4 : 1) * (airless ? clamp(1 + dented * pits * 4, 0.6, 1.4) : 1); for (let n = 0; n < 3; n += 1) col[n] = mix(grey, own[n] ** 2.2, 0.84) * bright * mix(1.08, 0.5, airless && bars.air < 0.004 ? pits : 0);
       // (Where its rivers are narrower than its map paints them, what lies between them is dark rock.)
@@ -97,13 +98,18 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     for (const town of towns) { const p = town.here(x, y, z); if (!p) continue; const off = Math.hypot(p.x, p.z); if (off > OUT) continue; const level = town.high + town.sea; const its = town.high + town.at(p.x, p.z), far = smooth(IN, OUT, off), rise = look.bog ? Math.ceil((level + 4.5) / look.bog.step) * look.bog.step - level + 0.5 : 5; // (In a drowned land just as high as one of its steps, where pools can lie.)
       // (His city's own land is drowned as well, from a little way off its paving on, and so is what lies between the two.)
       ground = mix(its, ground, far); const shore = level + rise * smooth(SHORE, SHORE + 500, off) - 0.5, raised = off > SHORE && Math.abs(level - water) > 1, filled = raised ? smooth(0, 3, shore - ground) : 0; if (raised) ground = Math.max(ground, shore); water = level;
+      if (look.springs) { flat = mix(smooth(20, 60, town.beside(p.x, p.z)) * smooth(2, 6, ground - level), flat, smooth(OUT - 600, OUT, off)); less *= far; }
       if (look.bog) { const steep = mix(lies(town.at, p.x, p.z, its - town.high), 1 - smooth(0.25, 0.55, wild), Math.max(far, filled)); flat = mix(smooth(25, 90, town.beside(p.x, p.z)) * smooth(0.6, 4, ground - level) * steep, flat, smooth(OUT - 600, OUT, off)); less *= far; } }
+    if (plain) { it.high = ground - less; return it; }
+    if (look.springs) { const its = sprung(X, Y, Z, fine, ground - less, less, flat, levelOf); it.high = its.high; it.water = Math.max(water, its.water); it.patch[0] = its.many; it.patch[1] = its.much; return it; }
     it.patch[0] = plates ? 0 : 1; it.patch[1] = 0; if (shell_) it.patch[0] = built; if (flat > 0) { let hump = 0, patch = 0.42; const even = evens(fine); if (plates) { it.patch[0] = heatAt(bu, bv) * (look.bog.wide ?? 1); it.patch[1] = flat; if (!look.bog.ice) hump = cracked(ripple, X, Y, Z, fine, it.patch[0]); } else for (const [far, much] of HUMPS) if (far > fine * 1.5) hump += ripple(X / far + 31, Y / far, Z / far + 7) * much; if (!plates) for (const [far, much] of PATCHES) patch += ripple(X / far + 5, Y / far + 13, Z / far) * much * smooth(fine, fine * 3, far); if (!plates) it.patch[0] = mix(1, patch, flat);
       if (look.bog.ice) { const base_ = ground - less; water = Math.max(water, base_ - 0.3 - (1 - flat) * 6); ground = mix(ground, base_ + broken(X, Y, Z, fine, it.patch[0]).up, flat * (1 - even)); }
       else { const its = bogged(ground - less + (plates ? wander(ripple, X, Y, Z) : 0), hump, look.bog, fine); if (even < 1) water = Math.max(water, its.water - sinks(flat, look.bog.step) - even * look.bog.step); ground = mix(ground, its.high, flat * (1 - even)); } }
     it.high = ground; it.water = water; return it;
   };
-  return { at, sea, radius, /** How much of its shell was finished there (shell.js), or null. */ built: look.shell ? (x, y, z) => builtAt(cloudy, x, y, z) : null, plates, /** Whether what grows here has colours of its own, and grows wherever it isn't white. */ lush: Boolean(own_), /** How far over the water ground must lie for a ship to stand on it, in metres: in a drowned land its legs may stand in it. */ dry: look.bog?.ice ? 0.1 : look.bog && !look.bog.lava ? -0.3 : 0.4, /** How high the land lies there on the whole, its hills left out. */ level: (x, y, z) => { if (look.shell) return 0; const la = Math.asin(clamp(y, -1, 1)); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - la / PI); } };
+  // (The land without its smallest hills, for a basin of a spring to lie as high as.)
+  const levelOf = (X, Y, Z) => { const l = Math.hypot(X, Y, Z); return at(X / l, Y / l, Z / l, 12, false, true).high; };
+  return { at, sea, radius, /** How much of its shell was finished there (shell.js), or null. */ built: look.shell ? (x, y, z) => builtAt(cloudy, x, y, z) : null, plates: plates || Boolean(look.springs), /** Whether what grows here has colours of its own, and grows wherever it isn't white. */ lush: Boolean(own_), /** How far over the water ground must lie for a ship to stand on it, in metres: in a drowned land its legs may stand in it. */ dry: look.springs ? -0.6 : look.bog?.ice ? 0.1 : look.bog && !look.bog.lava ? -0.3 : 0.4, /** How high the land lies there on the whole, its hills left out. */ level: (x, y, z) => { if (look.shell) return 0; const la = Math.asin(clamp(y, -1, 1)); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - la / PI); } };
 };
 /** How high a city's paving lies. `its`: how high the land lies there on the whole; `sea`: the world's; `own`: the city's sea, counted from its paving. Where the world's sea would be over it, the city stands so high that both are one water. */
 export const pavedAt = (its, sea, own) => Math.max(its, sea, own > DRY_TOWN ? sea - own : sea);
