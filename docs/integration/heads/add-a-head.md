@@ -23,6 +23,8 @@ A head may go into the test version without the owner's yes to each one (his wor
 - **Name both by a key:** `woman-28-east-asian-1.glb` and `.png`: man or woman, age, looks, a number that is still free in `heads.json`. `man` or `woman` decides whose body it goes on.
 - `python3 tools/scene-maker-heads/cut.py his-file.glb` counts how many triangles the head got. Usual is 60,000 to 150,000. Far fewer: ask for Meshy's whole model and make a file from it, `cut.py whole.glb out.glb`. If there is none, `fine` below makes do.
 
+**Hair modelled on?** Then only the face can be used: [tools/scene-maker-heads/borrow](../../../tools/scene-maker-heads/borrow/README.md) puts it on the skull, ears and neck of a finished head and writes the file for `many.py`.
+
 ## On a bare machine
 
 ```
