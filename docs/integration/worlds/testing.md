@@ -172,6 +172,11 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **Happened:** Science covers the upper part of the card, and its lower part ("Fight, Guard, Home", "More") shows below the panel, without a name.
 - **Expected:** the card steps aside or closes.
 
+### 32. An exported game carries the settings too, and the menu doesn't say so (3)
+- **Did (A):** main menu, the three dots at the game, Export. Then looked into the file.
+- **Happened:** beside Export it says that the file carries conversations, advisors and events, "worth a look before posting it publicly". It also holds `settings.txt`, with the player's settings and the address of the AI they play with (the key itself isn't in it: "API key: set").
+- **Expected:** the note names it, or the address stays out.
+
 ## Not the game: the tools
 - `make-game.mjs` doesn't take over the money of the script's player (`person.values.fortune`), so the game of 2041 opens with £2,052. It also says the base has to be begun as "Alex Carter", but `play-money.mjs` plays under another name.
 
@@ -204,3 +209,4 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - The empire of 2066 (63 colonies): opening it, a year (a minute), the money of the year adds up. The Falling Legion from its price (£30bn, 12 months) to the Sun and the Earth, "See it at work", and as far as "Drop it" over Syria.
 - The Earth's map: countries and their cards, Look back, the Atlas, The Net (two break-ins in China, using them, a week and a month after).
 - Every tab of Science and of You; the monument and the holiday for the first people on the Moon.
+- Exporting the small game (5.7 MB) and importing it: the second game is the same as the first, with its steps of Undo. Only its own id differs.
