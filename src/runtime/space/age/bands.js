@@ -48,16 +48,16 @@ const hisShipsAt = (world, star, date) => warshipsAt(world, star, date).filter((
 
 // --- The battles there are to fight ------------------------------------------------------------------------------------------------------------------------------
 const placeAtStar = (world, star, date) => coloniesOf(world, date).find((one) => starAt(one.place) === star)?.place || worldsRound(star)[0]?.key || "";
-// One of them, as withBattle takes it. `fleets`: his warships there.
-const fightAt = (world, key, what, { star, place, fleets, date }) => {
-  const now = ageOf(world)[key], ours = forceOf(world, fleets, date);
+// One of them, as withBattle takes it. `fleets`: his warships there; `beside`: he is there himself.
+const fightAt = (world, key, what, { star, place, fleets, date, beside = false }) => {
+  const now = ageOf(world)[key], ours = forceOf(world, fleets, date, { beside });
   return { what: what === "raid" ? "raid" : "war", id: `${key}:${what}`, key, kind: what, star, place, at: starSaid(star), by: what === "raid" ? now.meet.by : "", fleets: fleets.map(({ id }) => id), sides: [{ party: YOU, name: fleets.map(({ name }) => name).join(", "), mends: true, ...ours }, foeOf(world, key, what, date)] };
 };
 /** What he could fight on a day in the ship he flies, where he is: [fight]. */
 export const fightsHere = (world, date) => {
   const place = flownShip(world) ? fliesRound(world, date) : ""; if (!place || place === "earth") return [];
   const star = starAt(place), all = []; if (star === SUN) return all;
-  for (const key of BANDS) { const now = ageOf(world)[key]; if (!now) continue; const has = (what) => all.push(fightAt(world, key, what, { star, place, date, fleets: hisShipsAt(world, star, date) })); if (now.meet?.star === star && now.meet.by > date) has("raid"); if (now.base === star && now.warned && now.found) has("base"); }
+  for (const key of BANDS) { const now = ageOf(world)[key]; if (!now) continue; const has = (what) => all.push(fightAt(world, key, what, { star, place, date, beside: true, fleets: hisShipsAt(world, star, date) })); if (now.meet?.star === star && now.meet.by > date) has("raid"); if (now.base === star && now.warned && now.found) has("base"); }
   return all;
 };
 

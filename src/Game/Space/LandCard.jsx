@@ -65,6 +65,6 @@ export function LandCard({ place, land: id, form, world, player, when, said, go,
     <TheirsHere place={place} land={id} world={world} player={player} when={when} />
     {!home && !star && <NewBase key={form} {...shared} sent={form === "base"} />}
     {(star || fleetsOf(world).length > 0) && <SendHere {...shared} />}
-    <StrikeIt {...{ place, land: id, world, when, said }} />
+    <StrikeIt {...{ place, land: id, world, when, said, map }} />
   </>;
 }

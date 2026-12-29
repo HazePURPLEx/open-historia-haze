@@ -5,7 +5,7 @@
 import * as THREE from "three";
 
 // What all the parts of one work share: which way its star lies, that star's colour, where he looks from, how much of it stands and how clearly it is seen.
-export const shared = () => ({ sun: { value: new THREE.Vector3(-0.8, 0.3, 0.5) }, tint: { value: new THREE.Color(1, 0.95, 0.85) }, eye: { value: new THREE.Vector3(0, 0, 9) }, much: { value: 1 }, built: { value: 1 }, seconds: { value: 0 } });
+export const shared = (metres = 0) => ({ sun: { value: new THREE.Vector3(-0.8, 0.3, 0.5) }, tint: { value: new THREE.Color(1, 0.95, 0.85) }, eye: { value: new THREE.Vector3(0, 0, 9) }, much: { value: 1 }, built: { value: 1 }, seconds: { value: 0 }, ...(metres ? { decks: { value: metres } } : {}) });
 export const OVER = { transparent: true, premultipliedAlpha: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
 export const ADDED = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
 
@@ -24,6 +24,12 @@ export const VERTEX = `varying vec3 o, p, n, m, heart; void main() { heart = mod
 
 // Plated metal or stone. `plates`: how many to a length of one; `lamps`: how many of a hundred small windows are lit; `glows`: light of its own, for what is hot;
 // `round`: it goes round its star, which is at the middle of its frame. `grow`: how far along the building of it a point is, 0 to 1, in terms of `o`; `bare`: nothing at all of it till it is built, not even its frame; `more`: GLSL that may change c (its colour), rough, own (its own light) f (its face) or shade (how much of its star's light comes to it).
+// What is seen of a plate from close by, for what is as large as a town: decks and hatches in metres, and rows of lit windows. `metres`: how long one of its own lengths is.
+const decksOf = (metres) => `{ vec2 k = q / how.z * ${metres.toFixed(1)}; float wide_ = max(fwidth(k.x), fwidth(k.y)); vec2 big = k / vec2(74., 46.), mid = k / vec2(19., 12.); float A = 1. - smoothstep(8., 40., wide_), B = 1. - smoothstep(2., 11., wide_), C = 1. - smoothstep(.7, 3.2, wide_);
+  float t1 = dice(vec3(floor(big), 5.)), t2 = dice(vec3(floor(mid), 9.)), t3 = dice(vec3(floor(k / vec2(5.1, 3.7)), 2.)); c *= 1. + (t1 - .5) * .55 * A + (t2 - .5) * .5 * B + (t3 - .5) * .28 * C; rough = clamp(rough + (t2 - .5) * .3 * B, .16, 1.);
+  float cut_ = max(seam(big, .035) * A, max(seam(mid, .06) * .8 * B, seam(k / vec2(5.1, 3.7), .09) * .45 * C)); c *= 1. - .72 * cut_; f = normalize(f + (vec3(t1, t2, t3) - .5) * .13 * A);
+  vec2 cell_ = k / vec2(6.4, 8.2), at_ = fract(cell_) - .5, id_ = floor(cell_); float deck = step(.52, dice(vec3(floor(id_.y / 3.), floor(id_.x / 34.), 21.))) * step(.36, dice(vec3(floor(id_.x / 9.), id_.y, 4.))), lit_ = step(.38, dice(vec3(id_, 8.))) * deck, seen_ = 1. - smoothstep(2.5, 9., wide_); float pane = smoothstep(.36, .27, abs(at_.x)) * smoothstep(.2, .13, abs(at_.y));
+  vec3 warm_ = mix(vec3(1., .72, .4), vec3(.72, .86, 1.), step(.8, dice(vec3(floor(id_ / vec2(9., 3.)), 1.)))); own += warm_ * lit_ * mix(.035, pane, seen_) * (.45 + .9 * dice(vec3(id_, 3.))) * 1.15; } lamps_ = 0.;`;
 export const hull = (all, { paint = [0.42, 0.44, 0.47], rough = 0.5, metal = 0.6, plates = 9, seams = 0.5, lamps = 0, lamp = [1, 0.76, 0.46], glows = [0, 0, 0], grow = "o.y * .5 + .5", more = "", both = false, round = false, bare = false, uniforms = {} } = {}) => new THREE.ShaderMaterial({
   ...OVER, side: both ? THREE.DoubleSide : THREE.FrontSide, vertexShader: VERTEX,
   uniforms: { ...all, paint: { value: new THREE.Vector3(...paint) }, how: { value: new THREE.Vector4(rough, metal, plates, seams) }, lit: { value: new THREE.Vector4(...lamp, lamps / 100) }, glows: { value: new THREE.Vector3(...glows) }, ...uniforms },
@@ -33,7 +39,7 @@ export const hull = (all, { paint = [0.42, 0.44, 0.47], rough = 0.5, metal = 0.6
     float whole = 1.; if ((${grow}) > built) { whole = ${bare ? "0." : "seam(q * .5, .16)"}; if (whole < .05) discard; }
     vec2 cell = floor(q * vec2(1., 1.7)), part = floor(q * vec2(3., 4.1)); float tone = dice(vec3(cell, 3.)), small = dice(vec3(part, 7.)), dust = cloudy(o * how.z * .7, 4), far = max(fwidth(q.x), fwidth(q.y)), fine = 1. - smoothstep(.25, 1.2, far);
     vec3 c = paint * (1. + ((tone - .5) * .5 + (small - .5) * .3 * fine + (dust - .5) * .7)); float rough = clamp(how.x + (tone - .5) * .22 + (dust - .5) * .3, .12, 1.), shut = max(seam(q * vec2(1., 1.7), .05), .6 * seam(q * vec2(3., 4.1), .06) * fine) * how.w; c *= 1. - .6 * shut;
-    vec3 own = glows; float shade = 1., lamps_ = 1.; ${more}
+    vec3 own = glows; float shade = 1., lamps_ = 1.; ${more}${all.decks ? decksOf(all.decks.value) : ""}
     vec2 w = q * vec2(9., 7.); vec2 id = floor(w), in_ = fract(w) - .5; float on = step(1. - lit.w, dice(vec3(id, 11.))) * step(.32, dice(vec3(floor(id / 5.), 5.))), dot_ = mix(smoothstep(.42, .2, max(abs(in_.x), abs(in_.y) * 1.5)), .3, smoothstep(.5, 1.6, far * 8.)); own += lamps_ * lit.rgb * on * dot_ * (.5 + dice(vec3(id, 2.))) * 1.5;
     float nl = dot(f, toSun), day = max(nl, 0.) * shade, nv = max(dot(f, v), .001); vec3 h = normalize(toSun + v); float g = rough * rough, nh = max(dot(f, h), 0.), t = nh * nh * (g * g - 1.) + 1., shine = min(g * g / (3.14159 * t * t) * .25 / max(.12, mix(nv, 1., g) * mix(day, 1., g)), 14.);
     vec3 back = mix(vec3(.04), c, how.y), lift = back + (1. - back) * pow(1. - nv, 5.); vec3 light = tint * day * (c * (1. - .6 * how.y) * 2.1 + lift * shine * 2.2);
