@@ -51,7 +51,7 @@ A real graphics card; how fast it runs there; the night there. The canyons are t
 
 ## Next
 1. The Velune's, with its town in sight of the landing place (its measures: `walk/dusk/plan.js`), and the Naiun's lights under the sea; then the thirty young peoples', in the order of `YOUNG_HOMES`. The Ordin's from 100 km is a bare plain: a picture for the owner first.
-2. Each world, once it has its yes, adds its lines to the update notice `2027-01-home-worlds` (`notes.js`), as long as that has not reached players.
+2. Each world, once it has its yes, adds its lines to the update notice `2027-01-glass-world` (`notes.js`), where the main team keeps the new worlds, as long as that has not reached players.
 
 ## Traps
 - Keep a build, the pictures and the lightening of a model apart: together they run out of memory, and the browser or the build is killed.

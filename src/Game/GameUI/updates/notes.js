@@ -53,30 +53,6 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // The ground of the peoples' home worlds, one after another; the Hurn's stands further down (docs/integration/worlds/home-worlds.md).
-  {
-    id: "2027-01-home-worlds",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "Stand on the shell of the Ouranth",
-      items: [
-        "The home of the Ouranth is a shell round a dim star that nobody finished. Once you have met them you can land on it.",
-        "You stand on dark metal plates as large as villages. The light of the star comes up through the gaps between them.",
-        "Where the work stopped you can fly down between the girders and set down on the deck below.",
-        "Ribs seven hundred metres high stand there in rows. Some meet as arches, most were never finished.",
-      ],
-    }, {
-      title: "The desert of the Kessari",
-      items: [
-        "Once you have met the Kessari, their world is one long summer of sand: high dunes, striped table mountains and a huge sun that never sets.",
-        "Fans up to two hundred metres high stand round their city and keep the sun off it. You see them from where you land.",
-        "Outside the wall people live in round houses covered in scales, and the road of the caravans comes in through a gorge.",
-        "Sagebrush and rocks worn by the wind stand on the cracked floor of a lake that dried up long ago.",
-      ],
-      button: "To the stars",
-    }],
-  },
   // The town of the green Liss (Game/Space/cities/) and the stations of seven more peoples (runtime/space/age/races.js STATIONS).
   {
     id: "2027-01-stations-of-the-peoples",
@@ -143,6 +119,22 @@ const NEW_UPDATES = [
         "The sky is the colour of dust, and dust blows past you along the ground.",
         "Thornbushes as dark as iron grow there.",
         "From your ship you see its dark towns along the edges of the canyons, and at night their lights.",
+      ],
+    }, {
+      title: "Stand on the shell of the Ouranth",
+      items: [
+        "The home of the Ouranth is a shell round a dim star that nobody finished. Once you have met them you can land on it.",
+        "You stand on dark metal plates as large as villages. The light of the star comes up through the gaps between them.",
+        "Where the work stopped you can fly down between the girders and set down on the deck below.",
+        "Ribs seven hundred metres high stand there in rows. Some meet as arches, most were never finished.",
+      ],
+    }, {
+      title: "The desert of the Kessari",
+      items: [
+        "Once you have met the Kessari, their world is one long summer of sand: high dunes, striped table mountains and a huge sun that never sets.",
+        "Fans up to two hundred metres high stand round their city and keep the sun off it. You see them from where you land.",
+        "Outside the wall people live in round houses covered in scales, and the road of the caravans comes in through a gorge.",
+        "Sagebrush and rocks worn by the wind stand on the cracked floor of a lake that dried up long ago.",
       ],
     }, {
       title: "The glass world",
