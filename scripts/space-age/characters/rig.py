@@ -142,12 +142,20 @@ material = lambda name, **k: (G.j["materials"].append(dict(name=name, doubleSide
 def normals(P, F): q = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); N = np.zeros_like(P); [np.add.at(N, F[:, k], q) for k in range(3)]; return N / np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-12)
 rest = normals(V, T); M = {k: f[f"move/{k}"] for k in KEYS}; M |= {"n/" + k: (normals(V + M[k], T) - rest) * (np.linalg.norm(M[k], axis=1) > 1e-5)[:, None] for k in KEYS}; faces = []
 pics = dressed(folder, L, f, it)
+for q in ("skin", "hair", "wear"):   # (the thinnest triangles got no place in the picture: they take the colour of the point next to them)
+    F_, U_, P_ = L[f"{q}/F"], L[f"{q}/UV"].copy(), L[f"{q}/P"]; lost = U_[F_].max((1, 2)) < 1e-3; good = np.unique(F_[~lost]); L[f"{q}/UV"] = U_
+    if lost.any(): b_ = F_[lost]; n_ = len(U_); c_ = connected_components(coo_matrix((np.ones(2 * len(b_)), (np.r_[b_[:, 0], b_[:, 1]], np.r_[b_[:, 1], b_[:, 2]])), shape=(n_, n_)), False)[1]; i_ = np.unique(b_); first = {}; [first.setdefault(c_[k], k) for k in i_]; to = np.array([first[c_[k]] for k in i_]); U_[i_] = U_[good[cKDTree(P_[good]).query(P_[to])[1]]]
 for q in ("skin", "hair", "wear"):
     part, idx, P = L[f"{q}/part"], L[f"{q}/index"], L[f"{q}/P"]; X = np.zeros((len(P), len(names)))
     for name in np.unique(part): X[part == name] = WB[name][idx[part == name]]
     c, o, nm = pics[q]; mat = material(q, pbrMetallicRoughness=dict(baseColorTexture=G.picture(c, {"skin": 90, "hair": 78, "wear": 82}[q]), metallicRoughnessTexture=G.picture(o, 76), metallicFactor=1.0, roughnessFactor=1.0), normalTexture=G.picture(nm, {"skin": 82, "hair": 78, "wear": 80}[q])); G.j["materials"][mat]["occlusionTexture"] = dict(index=G.j["materials"][mat]["pbrMetallicRoughness"]["metallicRoughnessTexture"]["index"]); moved = None
     if q == "skin" and not simple: moved = {k: np.where((part == "bust")[:, None], m[np.where(part == "bust", idx, 0)], 0) for k, m in M.items()}
     F = L[f"{q}/F"]
+    if q == "hair" and it.get("moved"):   # (crumbs of the ornament that had been taken for hair)
+        same = np.unique(np.round(P / 2e-5).astype(int), axis=0, return_inverse=True)[1].ravel()[F]; m_ = same.max() + 1; c_ = connected_components(coo_matrix((np.ones(2 * len(F)), (np.r_[same[:, 0], same[:, 1]], np.r_[same[:, 1], same[:, 2]])), shape=(m_, m_)), False)[1][same[:, 0]]
+        for lo, hi, *_ in it["moved"]: F_ = ((P[F] > np.array(lo) - 0.004) & (P[F] < np.array(hi) + 0.004)).all((1, 2)) & (np.bincount(c_)[c_] < 60); print("crumbs", F_.sum()); F, c_ = F[~F_], c_[~F_]
+    if q == "wear":
+        for lo, hi, by, lean in it.get("moved", []): k_ = np.flatnonzero(part == "bust"); k_ = k_[((P[k_] > lo) & (P[k_] < hi)).all(1)]; top_ = P[k_][P[k_][:, 2].argmax()].copy(); c_, s_ = math.cos(math.radians(lean)), math.sin(math.radians(lean)); M_ = np.array([[1, 0, 0], [0, c_, -s_], [0, s_, c_]]); P[k_] = (P[k_] - top_) @ M_.T + top_ + by; L["wear/N"][k_] = L["wear/N"][k_] @ M_.T   # (an ornament hung somewhere better)
     if q == "skin" and it.get("under"): F = F[~((part[F] == "bust").all(1) & (idx[F] < n0).all(1) & ((P[F][..., 2] < it["under"]).all(1) | ((P[F][..., 2] < it["under"] + 0.016).all(1) & (np.hypot(P[F][..., 0], P[F][..., 1] + 0.018) > 0.057).any(1))))]   # (skin that her collar hides, or it comes through the cloth beside it)
     if q == "wear":   # (where a sleeve lay against her side, or a lock of hair on her shoulder, the model had grown together: what would be stretched between the two goes, and so do the crumbs left over)
         v = np.where(part == "bust", arm[np.where(part == "bust", idx, 0)], 0); h = X[:, [k for k, name in enumerate(names) if name.startswith("hair")]].sum(1); F = F[((np.ptp(v[F], axis=1) < 0.4) | (P[F][..., 2].min(1) > 1.335)) & (np.ptp(h[F], axis=1) < 0.4)]
