@@ -15,7 +15,8 @@ Branches: `worlds/human-rooms` (the rooms, pull request 29), `worlds/human-finer
 ## Next
 1. The command room of the government, with the owner's data centre as a guide only. A picture first.
 2. Hills behind cities that don't all show the same stripes: settle it with `worlds/world-themes` first.
-3. Not tried for any of these: a real graphics card; the phone; the Windows program.
+3. In the built game only the ground of the mine and the mast were seen (a colony on the Moon). The hall, the barrier close by, the first camp and the jump drive were seen on the test pages.
+4. Not tried for any of these: a real graphics card; the phone; the Windows program.
 
 ## To make the suit again
 `node scripts/space-age/suits/body.mjs /tmp/w`, then `python3 suit.py /tmp/w/him.json /tmp/w/p`, then `python3 bake.py /tmp/w/him.json /tmp/w/p <whole path>/public/space-age/suits/suit.glb 2048`. About three minutes in all. For a vehicle: `runabout.py` in place of `suit.py`, and `python3 ../suits/bake.py - <folder of shapes> <out.glb> 2048 runabout.py`.
