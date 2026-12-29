@@ -8,8 +8,8 @@ import { moonPlace, starOf } from "./stars.js";
 import { weaponsIn, withWeaponBrought, withWeaponSteered } from "./weapons.js";
 
 const named = (world, id) => weaponsIn(world).find((one) => one.id === id && one.on) || null, port = (place) => (place === "orbit" ? "earth" : place);
-// Which can be steered. (The Errant Moon is a world, and a Mirror Shore stays round its star.)
-export const FLOWN = Object.freeze(["sunderer"]);
+// Which can be steered. (The Errant Moon is a world, and a Mirror Shore stays round its star. A Falling Legion that is down in a war, and a Long Winter that hangs before a world, are called off on their cards first.)
+export const FLOWN = Object.freeze(["sunderer", "rookery", "winter", "legion", "comets", "stone", "flare", "dark", "thief", "seed"]);
 // The world a way goes to: where it was sent to a star alone, the first of his there; at the Sun, the Earth.
 const goalOf = (world, { to, place }, date) => (place ? port(place) : to === "sun" ? "earth" : coloniesOf(world, date).find((one) => starOf(one.place) === to)?.place || "");
 export const weaponHelm = (id, player = "") => ({
@@ -24,4 +24,4 @@ export const weaponHelm = (id, player = "") => ({
   comes: (world, to, when) => withWeaponBrought(world, id, to, when, player),
 });
 /** Whether he can take it over where it is now: on a way he can steer, at a world, or beside the Sun. */
-export const canTake = (world, id, date, steered) => { const one = named(world, id), helm = weaponHelm(id), road = one?.leg && helm.road(world, date); return Boolean(one) && FLOWN.includes(one.kind) && !one.drop && (one.leg ? Boolean(road) && steered(road) : Boolean(one.by || helm.rests(world))); };
+export const canTake = (world, id, date, steered) => { const one = named(world, id), helm = weaponHelm(id), road = one?.leg && helm.road(world, date); return Boolean(one) && FLOWN.includes(one.kind) && !one.drop && !one.over && (one.leg ? Boolean(road) && steered(road) : Boolean(one.by || helm.rests(world))); };

@@ -7,28 +7,21 @@ import { polityDisplayName } from "../../../runtime/polityNames.js";
 import { ruleNumber } from "../../../runtime/rules/numbers.js";
 import { groundName, placeSaid } from "../../../runtime/space/places.js";
 import { coloniesOf } from "../../../runtime/space/age/colony.js";
-import { regionName } from "../../../runtime/space/age/galaxy.js";
-import { farPiratesOn } from "../../../runtime/space/age/farPirates.js";
 import { landAt, landSaid, standsAt } from "../../../runtime/space/age/lands.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
-import { goodSaid, longRoads, piratesOn } from "../../../runtime/space/age/pirates.js";
 import { cratersOn } from "../../../runtime/space/age/gone.js";
-import { hearsThem } from "../../../runtime/space/age/raids.js";
 import { othersOn } from "../../../runtime/space/age/settled.js";
 import { starOf } from "../../../runtime/space/age/stars.js";
 import { allGetOut, monthsFor, outSaid, starSaid, unfolded, untouched, warsOn, weaponsAt, withDrop, withDropOff, withFlare, withFold, withWork, withWorkOff } from "../../../runtime/space/age/weapons.js";
 import { peopleSaid } from "../colonySaid.js";
 import { daySaid, spanSaid } from "../spaceView.js";
+import { raidsSaid } from "./raidsSaid.js";
 
 const MONTH = 30.4, No = ({ said }) => (said.error ? <p role="alert" className="oh-space-no">{said.error}</p> : null);
 const Quiet = ({ said, change, children }) => <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write(change)}>{children}</button>;
 
 // What a Listening Dark has heard: each raid that is coming, near and far.
-export function NextRaids({ world, date }) {
-  if (!hearsThem(world, date)) return null; const near = piratesOn(world, date)?.next, far = farPiratesOn(world, date), road = near && longRoads(world, date).find(({ id }) => id === near.road);
-  const heard = [road && { on: near.on, says: `Pirates are after ${road.fleet ? road.fleet.name : `the ${goodSaid(world, road.line, date).toLowerCase()} from ${starSaid(road.from)} to ${starSaid(road.to)}`} next, on ${daySaid(near.on)}.` }, far?.next && { on: far.next, says: `Pirates come to ${regionName(world, far.region)} next, on ${daySaid(far.next)}.` }].filter(Boolean).sort((a, b) => a.on.localeCompare(b.on));
-  return heard.length ? heard.map(({ says }) => <p key={says}>{says}</p>) : <p>No raid is coming that it can hear yet.</p>;
-}
+export const NextRaids = ({ world, date }) => raidsSaid(world, date).map((says) => <p key={says}>{says}</p>);
 
 function Legion({ one, world, when, said }) {
   const wars = warsOn(world), [to, setTo] = useState("");

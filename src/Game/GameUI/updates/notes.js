@@ -53,6 +53,24 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Superweapons steered by hand (Game/Space/fly/weaponCraft.js, deed.js, weapons/bridgeSaid.js).
+  {
+    id: "2027-01-steer-superweapons",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "On the bridge of your superweapons",
+      items: [
+        "Press a superweapon in space, then Take control. You sit on its bridge and fly it yourself, to any world and with the hyperdrive. Press V to see it from behind.",
+        "Point its bow at a world, a region or a star and hold the left button until it is full of power. The Sunderer burns a world apart, the Core Thief tears its heart out, and the Comet Rain floods it.",
+        "Ride the Long Stone down to the ground, drop the Falling Legion on a country at war, open the Long Winter before a world, or pull a flare out of a star with the Flare Hook.",
+        "It costs what it costs on the map, takes as long and has the same limits, and you can take it back.",
+        "The Rookery and the Listening Dark can be flown too. The Errant Moon and the Mirror Shore stay as they are.",
+        "After a planet bursts you stay where you are, and the view waits until the fire is out.",
+      ],
+      button: "To the bridge",
+    }],
+  },
   // The controls of a ship on its way (Game/Space/fly/FleetFlight.jsx, runtime/space/age/helm.js).
   {
     id: "2027-01-take-control",
