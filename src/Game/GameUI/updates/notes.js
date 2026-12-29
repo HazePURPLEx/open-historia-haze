@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // One set of colours for the great cities, a shop, the government's hall (docs/integration/space-age/next/walking.md).
+  {
+    id: "2027-01-great-cities",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your great cities match their world",
+      items: [
+        "Walls take the colour of the world they stand on, with white plates, orange marks and thin blue lines of light, on every tower.",
+        "A grocer you can look into from right before the glass: fruit in trays, full shelves, and somebody at the counter.",
+        "The seat of government has real doors, an emblem, and a lit hall and council chamber behind its windows.",
+        "Trees have bark, small leaves in many greens, and trunks you can see at night. Rock, grass and snow lie in layers on the mountains.",
+        "People step round you and round each other instead of walking into you.",
+      ],
+      button: "Go and look",
+    }],
+  },
   // What human places are built of and what stands in them (docs/integration/space-age/next/human-look.md).
   {
     id: "2027-01-lived-in-cities",

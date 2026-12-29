@@ -138,3 +138,15 @@ Parts for a world without an edge. The ground itself is `src/Game/Space/open/`, 
 - Locks lead only to a plot of the city without a dome of its own, as before. Someone who lands outside begins in the suit.
 - Nobody else goes outside yet.
 
+
+## A shop, the government's hall and one set of colours (29 December, 00:45)
+
+- **Colours.** `human/tones.js` `claysOf(soil)` gives four wall colours out of the ground of the place, `SHIPPED` what came by ship. `towers.js`, `glassTower.js`, `shopRoom.js` and `seatInside.js` take all theirs from there (`b.clays`): cast walls, white and grey plates, small orange marks, thin blue light, one blue-grey glass. No wood, no brass. Green only grows. The night quarter keeps its coloured lights.
+- **A shop to look into.** `shopSpots.js` says which houses have one, `shopRoom.js` builds front and room, `shops.js` sets them down (the three nearest as real rooms, the rest as a rendered picture of it), `keepers.js` who stands at the counter. Light in a room: `roomLight.js`, once per point; drawn by `roomStuff.js`.
+- **The government.** `seatInside.js`: doors, emblem, hall, council chamber. `towers.js` `seat` leaves its front open for them.
+- **Trees and land.** `green.js` bark and leaves, `groundLook.js` `groundStuff` for the land round the city.
+- **People** go round him and round each other (`arms/people.js`, `others`).
+
+Nobody asked for these; they are our picks: the adverts have no words and only five pictures; the bar moves to the night quarter; a walk in a big city begins on the square; one plot is the night quarter and one the gardens; about one painted shop in seven is shut; shops are looked into and not entered; whoever is at the counter can't be talked to; the sign says GROCER; the emblem is a world with a ring and three stars; ridges of far mountains are smoothed.
+
+**Begun, not in the game:** towns on green worlds after the eco city model. `/mnt/project-files/space-age/city-walk/green-town-begun/green-town.patch` goes onto `aad1f91f3`: plan, houses, stream, bridges, paths, trees. Never run or looked at. Missing: the glasshouse's frame and panes in `scene.js` (`glasshouseNet`), the same town on the map (`ground/buildings.js`), wind turbines on the power plots, leaf colours from `themeOf(place).blades`, that a bar and an alley still find room, tests.
