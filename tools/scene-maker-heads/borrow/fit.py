@@ -19,12 +19,14 @@ def under(p,I,over=.012,clear=.08):
     w=np.unique(np.round(p*2e4).astype(np.int64),axis=0,return_inverse=True)[1].ravel(); J=w[I[on]]; l=connected_components(coo_matrix((np.ones(len(J)*2,np.int8),(np.r_[J[:,0],J[:,1]],np.r_[J[:,1],J[:,2]])),shape=(w.max()+1,)*2),directed=False)[1][J[:,0]]
     top=np.zeros(l.max()+1); np.maximum.at(top,l,up[on]); own=np.zeros(l.max()+1,bool); own[l[(abs(k[on,0])<.35)&(k[on,1]<-.04)&(k[on,1]>-.65)]]=True; away=np.ones(l.max()+1,bool); away[l[(abs(k[on,0])>.9)|(k[on,1]>.75)|(k[on,1]<.25)]]=False; own|=away; r=np.ones(len(I),bool); r[on[(top>clear)[l]&~own[l]]]=False; return r
 def repaint(her,hC,S):
-    """Her own picture, changed in two places. `marks`: lines round what is painted on the skin and does not belong there; it takes the colour of the skin round it, not of lashes. `lips`: the colour (red, green, blue) that a loud lipstick gets, its light and dark kept."""
+    """Her own picture, changed in two places. `marks`: lines round what is painted on the skin and does not belong there; it takes the colour of the skin round it, not of lashes; within the pupil, of the pupil. `lips`: the colour (red, green, blue) that a loud lipstick gets, its light and dark kept."""
     p,_,U,I,C=her[:5]; W,H=C.shape[1],C.shape[0]; q=az(p); c=q[I]; I=I[(abs(c[:,:,0])<1.2).all(1)&(abs(c[:,:,1])<1.2).all(1)&(c[:,:,2].min(1)>1.)]; _,t,B=ras(np.c_[(U%1.0000001)*[W,H],np.zeros(len(U))],I,H,W); m=t>=0; l=np.c_[B[m],1-B[m].sum(1)]; v=(q[I[t[m]]]*l[:,:,None]).sum(1); f=C.astype(np.float32); new=f[m]; done=np.zeros(len(new),bool)
     if S.get('marks'):
-        z=np.zeros((n,n),np.uint8)
-        for o in S['marks']: z|=inside(curve(o,400)).astype(np.uint8)
-        z=cv2.dilate(z,np.ones((3,3),np.uint8)); light=g(hC.mean(2),1.); y=cv2.inpaint(hC,z|((light<.5*np.median(light[(abs(xx)<1)&(abs(yy)<.8)]))&wide(z,31)).astype(np.uint8),9,cv2.INPAINT_TELEA).astype(np.float32); on=samp(z.astype(np.float32),v)>.5; new[on]=np.c_[[samp(y[...,i],v[on]) for i in range(3)]].T; done|=on
+        z=np.zeros((n,n),np.uint8); y=hC; light=g(hC.mean(2),1.); dark=light<.5*np.median(light[(abs(xx)<1)&(abs(yy)<.8)])
+        for o in S['marks']:
+            i=cv2.dilate(inside(curve(o,400)).astype(np.uint8),np.ones((3,3),np.uint8)); z|=i; ring=wide(i,9)&(i==0); pupil=i.sum()<.0035*PX*PX and dark[ring].mean()>.25   # (a white dot in a pupil becomes as dark as the pupil)
+            y=np.where(i[...,None]>0,np.median(hC[ring&dark],0) if pupil else cv2.inpaint(hC,i|(dark&wide(i,31)).astype(np.uint8),9,cv2.INPAINT_TELEA),y)
+        y=y.astype(np.float32); on=samp(z.astype(np.float32),v)>.5; new[on]=np.c_[[samp(y[...,i],v[on]) for i in range(3)]].T; done|=on
     if S.get('lips'):
         near=(abs(v[:,0])<.42)&(v[:,1]<.02)&(v[:,1]>-.66); r=new[:,2]; k=new[:,1]/np.maximum(r,1); red=near&(k<.2)&(r>90); was=np.median(new[red],0); own=was[1]/was[2]; skin_=np.median(k[near&(k>.6)]); a=np.where(near,np.clip((skin_-.10-k)/(skin_-.10-own),0,1),0)[:,None]; new=new+a*(np.array(S['lips'][::-1],np.float32)-was)*(r/was[2])[:,None]; done|=a[:,0]>0; print('lips were',was[::-1])
     f[m]=new; w=np.zeros((H,W),np.float32); w[m]=1; e=(w==0)&(wide(w>0,9)); b=g(f*w[...,None],1.5)/np.maximum(g(w,1.5),1e-4)[...,None]; ch=np.zeros((H,W),bool); ch[m]=done; e&=wide(ch,9); f[e]=b[e]; return f.clip(0,255).astype(np.uint8)
