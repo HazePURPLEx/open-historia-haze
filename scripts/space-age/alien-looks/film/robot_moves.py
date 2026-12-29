@@ -1,6 +1,6 @@
 """How the guard robot, the battle suit, the silver soldier and Jiro Ash move: a walk, a stand and one blow each. MOVES: name -> (body, time -> pose, place, facing; how long it lasts)."""
 from moving import *
-TALL = {"aurora": 2.1, "suit": 2.0, "soldier": 2.5, "jiro": 1.95, "enforcer": 1.85}
+TALL = {"aurora": 2.1, "suit": 2.0, "soldier": 2.5, "jiro": 1.95, "enforcer": 1.85, "officer": 1.9}
 TURNED = {"jiro": {"hips": 38, "head": 34, "legR": 56, "shinR": 66, "footR": 70, "legL": 22, "shinL": 12, "footL": 8}, "enforcer": {"hips": 16, "head": 6, "footR": 32, "shinR": 28, "legR": 22, "footL": 0, "shinL": 6, "legL": 10}}
 MOVES = {}
 def soft(k): k = min(max(k, 0), 1); return k * k * (3 - 2 * k)
@@ -91,12 +91,22 @@ MOVES["jiro-blow"] = (blow([(0, ready), (0.3, ready), (0.95, high), (1.12, high)
 MOVES["enforcer-walk"] = (walk(0.48, 1.08, 0.10, lift=0.075, bend=0.014, roll=2.5, twist=5, swing=16, hunch=2, elbow=-14), 1.08)
 easy = {"L": (-0.10, 0.0, 0, 0), "R": (0.02, 0.0, 0, 0), "sink": 0.012, "hips": (0, 0, 0), "look": 1.0, "armL": (4, 0, 0), "armR": (4, 0, 0), "foreL": (-10, 0, 0), "foreR": (-14, 0, 0)}
 MOVES["enforcer-stand"] = (still(easy, 1.4, 6.0, 28, over=0.024, tilt=3.0, late=0.72), 6.0)
-def aims(b, t, _, p):
-    p.pop("up"); k = soft((t - 0.3) / 0.45) * (1 - soft((t - 2.2) / 0.6)); a, c = np.array((-0.02, -0.21, 0.13)), np.array((-0.01, -0.50, 0.55)); return held(b, p, tuple(a + (c - a) * k), -58 * (1 - k), 0, fore=0.0)
+def aims(b, t, _, p, to=(-0.01, -0.50, 0.55)):
+    p.pop("up"); k = soft((t - 0.3) / 0.45) * (1 - soft((t - 2.2) / 0.6)); a, c = np.array((-0.02, -0.21, 0.13)), np.array(to); return held(b, p, tuple(a + (c - a) * k), -58 * (1 - k), 0, fore=0.0)
 MOVES["enforcer-blow"] = (blow([(0, {**braced, "R": (0.03, 0.02, 0, 0), "L": (-0.12, -0.12, 0, 0), "hips": (4, 0, -6)}), (0.8, {**braced, "R": (0.03, 0.04, 0, 0), "L": (-0.12, -0.16, 0, 0), "hips": (6, 0, -6)}), (3, {**braced, "R": (0.03, 0.02, 0, 0), "L": (-0.12, -0.12, 0, 0), "hips": (4, 0, -6)})], aims), 2.8)
-def rummages(b, t, _, p):
+def rummages(b, t, _, p, deep=0.235):
     w = 2 * math.pi * t / 2.4; h = b.head["hips"]; p.pop("up")
-    for q, x, late in (("L", 0.13, 0.0), ("R", -0.13, math.pi)): s = math.sin(w + late); p[f"reach{q}"] = (h.x + x + 0.05 * math.cos(w + late), h.y - 0.50 + 0.05 * s, h.z - 0.235 + 0.05 * s); p[f"lay{q}"] = (-38 + 14 * s, 0, 0)
+    for q, x, late in (("L", 0.13, 0.0), ("R", -0.13, math.pi)): s = math.sin(w + late); p[f"reach{q}"] = (h.x + x + 0.05 * math.cos(w + late), h.y - 0.50 + 0.05 * s, h.z - deep + 0.05 * s); p[f"lay{q}"] = (-38 + 14 * s, 0, 0)
     p["head"] = (22, 0, 9 * math.sin(w)); return p
 over = {**braced, "R": (0.0, 0.05, 0, 14), "L": (-0.10, -0.12, 0, 0), "sink": 0.16, "shift": (0, 0.06), "hips": (34, 0, 0), "spine": (12, 0, 0), "chest": (10, 0, 0), "neck": (0, 0, 0), "look": 0.45}
 MOVES["enforcer-search"] = (blow([(0, over), (3, over)], rummages), 2.4)
+# Their officer: the same schooling, a heavier armour; the sculpt holds its arms away from the body, here they hang.
+def closed(p, one, two, thumb=0):
+    """Both hands closing: how far (degrees) the fingers bend at the knuckle and in the middle, and the thumb to them."""
+    for q, g in (("R", -1), ("L", 1)): p[f"fing{q}"] = (0, g * one, 0); p[f"nail{q}"] = (0, g * two, 0); p[f"thumb{q}"] = (0, -g * thumb, 0)
+    return p
+def hang(b, t, p, o): return {**closed({}, 14, 22), "armL": (o["armL"][0], 15, 0), "armR": (o["armR"][0], -15, 0)}
+MOVES["officer-walk"] = (walk(0.49, 1.14, 0.125, lift=0.08, bend=0.016, roll=2.5, twist=5, swing=15, hunch=3, elbow=-14, more=hang), 1.14)
+MOVES["officer-stand"] = (still({"L": (-0.03, -0.03, 0, 0), "R": (0.03, 0.02, 0, 0), "sink": 0.012, "look": 1.0, "foreL": (-12, 0, 0), "foreR": (-12, 0, 0)}, 1.2, 6.0, 26, more=hang, over=0.026, tilt=2.4, late=0.42, first=-1), 6.0)
+MOVES["officer-blow"] = (blow([(0, {**braced, "hips": (4, 0, -6)}), (0.8, {**braced, "L": (-0.05, -0.18, 0, 0)}), (3, {**braced, "hips": (4, 0, -6)})], lambda *a: closed(aims(*a, to=(-0.02, -0.46, 0.49)), 62, 70, 10)), 2.8)
+MOVES["officer-search"] = (blow([(0, {**over, "sink": 0.20}), (3, {**over, "sink": 0.20})], lambda b, t, _, p: closed(rummages(b, t, _, p, deep=0.30), 24 + 14 * math.sin(2 * math.pi * t / 1.2), 30 + 14 * math.sin(2 * math.pi * t / 1.2))), 2.4)

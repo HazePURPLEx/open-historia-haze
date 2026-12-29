@@ -86,6 +86,13 @@ if direct: h_ = X[:, at[0] + at[1]].sum(1)[F]; bad |= (h_.max(1) > 0.25) & (h_.m
 print("cut", int(bad.sum()), flush=True)
 near = np.zeros(len(P), bool); near[F[bad]] = True; keep = F[~bad]; lab = connected_components(coo_matrix((np.ones(len(keep) * 2), (np.r_[keep[:, 0], keep[:, 1]], np.r_[keep[:, 1], keep[:, 2]])), shape=(len(P),) * 2), False)[1]; c = np.bincount(lab); touched = np.zeros(len(c), bool); touched[lab[near]] = True; bad |= (touched & (c < 120))[lab[F[:, 0]]]   # (and the crumbs it leaves)
 b = bmesh.new(); b.from_mesh(body.data); b.faces.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.faces[i] for i in np.flatnonzero(bad)], context="FACES_ONLY"); b.to_mesh(body.data); b.free()
+if spec.get("fingers"):   # (hands sculpted open: four fingers in two rows and a thumb, so that they can close. `thumb`: how far from the middle of the body the fingers begin; knuckle, mid, thumb root: where they bend; for the left hand, the right is its mirror)
+    f_ = spec["fingers"]; soft = lambda z, at, w: (lambda k: k * k * (3 - 2 * k))(np.clip((at + w - P[:, 2]) / (2 * w), 0, 1)); only(arm); bpy.ops.object.mode_set(mode="EDIT"); E = arm.data.edit_bones
+    for s_, g_ in (("R", -1), ("L", 1)):
+        A_, B_, C_, D_, T_ = (Vector((g_ * v[0], v[1], v[2])) for v in (f_["knuckle"], f_["mid"], f_["tip"], f_["thumb root"], f_["thumb tip"]))
+        for n_, a, b, up in ((f"fing{s_}", A_, B_, f"hand{s_}"), (f"nail{s_}", B_, C_, f"fing{s_}"), (f"thumb{s_}", D_, T_, f"hand{s_}")): e = E.new(n_); e.head, e.tail, e.roll, e.parent = a, b, 0, E[up]
+        h_ = X[:, names.index(f"hand{s_}")]; out_ = np.clip((g_ * P[:, 0] - f_["thumb"]) / 0.004 + 0.5, 0, 1); one, two, th = soft(P[:, 2], A_.z, 0.010) * out_, soft(P[:, 2], B_.z, 0.007) * out_, soft(P[:, 2], D_.z, 0.012) * (1 - out_); X = np.c_[X, h_ * one * (1 - two), h_ * one * two, h_ * th]; X[:, names.index(f"hand{s_}")] = h_ * (1 - one) * (1 - th); names += [f"fing{s_}", f"nail{s_}", f"thumb{s_}"]
+    bpy.ops.object.mode_set(mode="OBJECT"); top = np.argsort(-X, 1)[:, 4:]; np.put_along_axis(X, top, 0, 1); X /= X.sum(1, keepdims=True)
 for k, name in enumerate(names):
     g = body.vertex_groups.new(name=name); q = np.round(X[:, k] * 100).astype(int)
     for v in np.unique(q[q > 0]): g.add(np.flatnonzero(q == v).tolist(), v / 100, "REPLACE")

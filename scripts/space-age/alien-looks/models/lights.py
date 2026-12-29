@@ -1,10 +1,13 @@
 # blender-python lights.py <folder> <who>   After own-bones.py: what shines in the sculpt's colours (eyes, seams, a blade) gets a picture of its own, so that it can light up; the guard's painted 07 is taken off, so that each guard can carry its own number (`number` below).
 import sys, bpy, numpy as np
 from PIL import Image, ImageDraw, ImageFont
-SHINES = {"aurora": lambda r, g, b: np.clip((b - 1.22 * r - 0.03) * 7, 0, 1) * (b > 0.30), "soldier": lambda r, g, b: np.clip((r - 1.45 * g - 0.05) * 5, 0, 1) * (r > 0.45), "jiro": lambda r, g, b: np.clip((r - 1.9 * g - 0.12) * 5, 0, 1), "enforcer": lambda r, g, b: np.clip((g - 1.5 * r - 0.10) * 6, 0, 1), "suit": None}
+SHINES = {"aurora": lambda r, g, b: np.clip((b - 1.22 * r - 0.03) * 7, 0, 1) * (b > 0.30), "soldier": lambda r, g, b: np.clip((r - 1.45 * g - 0.05) * 5, 0, 1) * (r > 0.45), "jiro": lambda r, g, b: np.clip((r - 1.9 * g - 0.12) * 5, 0, 1), "enforcer": lambda r, g, b: np.clip((g - 1.5 * r - 0.10) * 6, 0, 1), "suit": None}; SHINES["officer"] = SHINES["enforcer"]
 PLATE = (0.052, 0.128, 0.532, 0.604)   # where the number is on the guard's chest: x from, x to, z from, z to, in the sculpt's measure
 def pixels(i): w, h = i.size; a = np.empty(w * h * 4, np.float32); i.pixels.foreach_get(a); return a.reshape(h, w, 4)
 def write(i, a): i.pixels.foreach_set(a.astype(np.float32).ravel()); i.update(); i.pack()
+def green(colour):
+    """The officer's blue light in the green of the space police, as bright as it was."""
+    a = pixels(colour); r, b = a[..., 0].copy(), a[..., 2].copy(); k = np.clip((b - 1.22 * r - 0.04) * 10, 0, 1)[..., None]; a[..., :3] = a[..., :3] * (1 - k) + k * np.clip(b * 1.1, 0, 1)[..., None] * np.array([0.32, 1.0, 0.16]); write(colour, a); print("blue made green on", round(float((k > 0.5).mean()) * 100, 2), "% of the picture", flush=True)
 def front(body):
     """How far forward the body's skin lies at x, z, looked at from the front."""
     from mathutils.bvhtree import BVHTree; tree = BVHTree.FromPolygons([v.co[:] for v in body.data.vertices], [p.vertices[:] for p in body.data.polygons]); return lambda x, z: (tree.ray_cast((x, -2, z), (0, 1, 0))[0] or (0, 9, 0))[1]
@@ -37,6 +40,7 @@ if __name__ == "__main__":
             if not p.inputs["Base Color"].links: continue
             colour = p.inputs["Base Color"].links[0].from_node.image
             if who == "aurora": blank(body, colour)
+            if who == "officer": green(colour)
             if SHINES[who] and not p.inputs["Emission Color"].links:
                 a = pixels(colour); k = SHINES[who](a[..., 0], a[..., 1], a[..., 2]); g = a.copy(); g[..., :3] *= k[..., None]; i = bpy.data.images.new(colour.name.replace("colour", "glow"), a.shape[1], a.shape[0]); write(i, g); q = N.nodes.new("ShaderNodeTexImage"); q.image = i; N.links.new(q.outputs[0], p.inputs["Emission Color"]); p.inputs["Emission Strength"].default_value = 1.0; print(o.name, "shines on", round(float((k > 0.2).mean()) * 100, 2), "% of its picture", flush=True)
     if who == "aurora": sign(body, [o for o in bpy.data.objects if o.type == "ARMATURE"][0], "12")

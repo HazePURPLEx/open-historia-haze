@@ -1,7 +1,7 @@
 """The guard robot, the battle suit, the silver soldier, Jiro Ash and the space police: stills and clips. python robots.py <folder of the boned bodies> <out folder> <who> <walk|stand|blow|search|carry|still> <w> <h> <samples> [frame ...]   24 pictures a second; without frames, all of them that are not there yet (of a stand, which moves slowly, every eighth)."""
 import sys, os; HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE, HERE + "/../models"]; from film import *; from robot_moves import *; from weapons import *; from mathutils import Euler
 bodies, out, who, view, w, h, much = *sys.argv[1:5], *map(int, sys.argv[5:8]); s_ = begin(w, h, much); s_.cycles.max_bounces = 4; s_.cycles.adaptive_threshold = 0.05
-MOOD = {"aurora": ((0.030, 0.045, 0.065), (0.55, 0.78, 1.0), 6.0), "suit": ((0.060, 0.056, 0.052), (1.0, 0.90, 0.76), 1.0), "soldier": ((0.060, 0.022, 0.022), (1.0, 0.36, 0.30), 5.0), "jiro": ((0.055, 0.030, 0.034), (1.0, 0.42, 0.34), 4.0), "enforcer": ((0.026, 0.050, 0.042), (0.55, 1.0, 0.78), 4.0)}   # the colour of the air, of the light behind, and how strongly its own lights shine
+MOOD = {"aurora": ((0.030, 0.045, 0.065), (0.55, 0.78, 1.0), 6.0), "suit": ((0.060, 0.056, 0.052), (1.0, 0.90, 0.76), 1.0), "soldier": ((0.060, 0.022, 0.022), (1.0, 0.36, 0.30), 5.0), "jiro": ((0.055, 0.030, 0.034), (1.0, 0.42, 0.34), 4.0), "enforcer": ((0.026, 0.050, 0.042), (0.55, 1.0, 0.78), 4.0), "officer": ((0.026, 0.050, 0.042), (0.55, 1.0, 0.78), 4.0)}   # the colour of the air, of the light behind, and how strongly its own lights shine
 air, behind, shine = MOOD[who]; T = TALL[who]; f, long_ = MOVES[f"{who}-{'stand' if view == 'still' else view}"]; walks = view in ("walk", "carry")
 sky([(-1, tuple(v * 0.5 for v in air)), (0.0, air), (0.12, tuple(v * 1.25 for v in air)), (0.5, tuple(v * 0.5 for v in air)), (1, tuple(v * 0.3 for v in air))])
 b = Body(f"{bodies}/{who}-b.blend", who, T, TURNED.get(who, {}))
@@ -13,7 +13,7 @@ step = abs(f(b, long_)[1][1]) / 2 if walks else 0.8
 floor = bpy.data.materials.new("floor"); N = Nodes(floor); at = N.add("ShaderNodeNewGeometry").outputs["Position"]; xyz = N.add("ShaderNodeSeparateXYZ", Vector=at)
 def seam(v, size): k = N.m("FRACT", N.m("DIVIDE", v, size)); return N.m("LESS_THAN", N.m("MULTIPLY", N.m("SUBTRACT", 0.5, N.m("ABSOLUTE", N.m("SUBTRACT", k, 0.5))), size), 0.006)
 cut_ = N.m("MAXIMUM", seam(N.m("ADD", xyz.outputs[0], 0.6), 1.2), seam(xyz.outputs[1], step)); fogged(N, N.add("ShaderNodeBsdfPrincipled", Base_Color=N.mix(cut_, (0.045, 0.047, 0.050, 1), (0.004, 0.004, 0.004, 1)), Roughness=0.34, Metallic=0.3).outputs[0], air, (7, 0.10)); bpy.ops.mesh.primitive_plane_add(size=300); bpy.context.object.data.materials.append(floor)
-guns = {"suit": "rifle", "enforcer": "pistol"}; gun = weapon(f"{bodies}/arm-{guns[who]}.json") if view in ("blow", "carry") and who in guns else None; flash = lamp("POINT", (0, 0, 0), (0, 0, 1), 0, (1, 0.72, 0.4), 0.1)
+guns = {"suit": "rifle", "enforcer": "pistol", "officer": "pistol"}; gun = weapon(f"{bodies}/arm-{guns[who]}.json") if view in ("blow", "carry") and who in guns else None; flash = lamp("POINT", (0, 0, 0), (0, 0, 1), 0, (1, 0.72, 0.4), 0.1)
 if view == "search":   # (somebody's crates, the upper one open; from the shared things)
     PROPS = "/mnt/project-files/space-age/shared-props/polyhaven/"
     def prop(name, only, at, face):
