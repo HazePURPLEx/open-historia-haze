@@ -13,6 +13,7 @@ import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { spaceSound } from "../../../runtime/spaceSound.js";
 import { isGone } from "../../../runtime/space/age/gone.js";
 import { withCrewUpToDate } from "../../../runtime/space/age/crewed.js";
+import { designOf } from "../../../runtime/space/age/design.js";
 import { asColony } from "../../../runtime/space/age/colony.js";
 import { fightsHere, withFought } from "../../../runtime/space/age/bands.js";
 import { huntOf, withHunted } from "../../../runtime/space/age/hunted.js";
@@ -230,7 +231,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
       const now = today(), way = fliesRound(now.world, now.when.date), him = himOn(now.world, now.when.date);
       // (On his way somewhere already: he comes in under the light of it, and goes on.)
       const looksOf = (place) => { const { world, when } = today(); return { ...asIs(place, { world, when }), home: homeWorldOf(world, place, when.date)?.look || "" }; };
-      const wonders = wonder.current = createWonders({ seen: () => { const { world, when } = today(); return seenOf(world, when.date); }, calm: reduceMotionEnabled(), light: lookNow() !== LOOKS[0] });
+      const wonders = wonder.current = createWonders({ seen: () => { const { world, when } = today(); return seenOf(world, when.date); }, design: () => designOf(today().world), calm: reduceMotionEnabled(), light: lookNow() !== LOOKS[0] });
       roam.current = createRoaming({
         wonders,        today, looks: looksOf, towns: townsOf, hour: hourNow, write: (change) => mutateWorldState((world) => { const next = change(world); return next.problem ? world : next.world; }),
         // (He leaves the world he was at: nothing of it is under him any more.)

@@ -17,6 +17,7 @@ import { clearMarks, markAbove, markFlying } from "./marks.js";
 import { createBattleScene } from "./scene.js";
 import { gunsReady } from "../../guns/guns.js";
 import { gunsOf, lightOf } from "../../guns/looks.js";
+import { BAND } from "../convoy.js";
 import { foundReady } from "../found.js";
 import { fleetShipsReady, NAVY } from "../../ships/fleetShips.js";
 import { createSharpness } from "../../sharpness.js";
@@ -25,7 +26,7 @@ import "./battle.css";
 
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "boost", ShiftRight: "boost" }, POWER = { KeyQ: "guns", KeyE: "shield", KeyR: "engine" }, ORDERS = { Digit1: "attack", Digit2: "guard", Digit3: "hold", Digit4: "back" };
 // The colours of the two sides: of their shots, and of the bands on their ships.
-const COLOURS = [{ fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46], looks: { flagship: NAVY.flagship, cruiser: NAVY.cruiser, fighter: NAVY.fighter } }, { fire: [1, 0.36, 0.1], mark: [0.42, 0.07, 0.03] }];
+const COLOURS = [{ fire: [0.42, 0.7, 1], mark: BAND, looks: { flagship: NAVY.flagship, cruiser: NAVY.cruiser, fighter: NAVY.fighter } }, { fire: [1, 0.36, 0.1], mark: [0.42, 0.07, 0.03] }];
 // How often a second what is written in the panels is looked at again.
 const EVERY = 0.12, whole = new Intl.NumberFormat("en-GB");
 const left = (state, n) => { const ships = {}; for (const one of state.ships) if (one.side === n && !one.you && there(one)) ships[one.kind] = (ships[one.kind] || 0) + 1; return ships; };
