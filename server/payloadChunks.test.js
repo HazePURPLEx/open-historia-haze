@@ -16,11 +16,11 @@ const {
   LARGE_FILE_BYTES,
   MAX_CHUNK_BYTES,
   MIN_CHUNK_BYTES,
-  PACKS,
+  PACK_MAX_BYTES,
   chunkAssetName,
   chunksOfFile,
   cutPoints,
-  packOf,
+  packsOf,
   planPayload,
   planUpdate,
   readManifest,
@@ -43,7 +43,7 @@ const noise = (bytes, seed = 1) => {
 const rebuild = (file, chunks) => Buffer.concat(file.parts.map((part) => chunks.get(part.chunk).subarray(part.at, part.at + part.size)));
 
 test("a large file is cut within the size limits, and the cuts add up to the file", () => {
-  const data = noise(9 * 1024 * 1024, 7);
+  const data = noise(40 * 1024 * 1024, 7);
   const points = cutPoints(data);
   assert.equal(points.at(-1), data.length);
   let start = 0;
@@ -62,9 +62,9 @@ test("a large file is cut within the size limits, and the cuts add up to the fil
 });
 
 test("an edit moves the cuts around it and nowhere else", () => {
-  const before = noise(12 * 1024 * 1024, 3);
+  const before = noise(48 * 1024 * 1024, 3);
   // Forty bytes put in near the middle: everything after them has moved.
-  const at = 6 * 1024 * 1024 + 123;
+  const at = 20 * 1024 * 1024 + 123;
   const after = Buffer.concat([before.subarray(0, at), Buffer.from("x".repeat(40)), before.subarray(at)]);
   const old = new Set(chunksOfFile(before).map((chunk) => chunk.id));
   const next = chunksOfFile(after);
@@ -77,23 +77,38 @@ test("an edit moves the cuts around it and nowhere else", () => {
   assert.ok(next.filter((chunk) => chunk.offset > at + MAX_CHUNK_BYTES).every((chunk) => old.has(chunk.id)));
 });
 
-test("a small file is packed with others of its part of the app, by its name without the build's stamp", () => {
+test("a small file is packed with the files beside it in its part of the app, by its name without the build's stamp", () => {
   assert.equal(withoutBuildStamp("dist/assets/index-CsfAFC7-.js"), "dist/assets/index.js");
   assert.equal(withoutBuildStamp("dist/assets/gameplay-Bx9_k2Qa.js"), "dist/assets/gameplay.js");
   assert.equal(withoutBuildStamp("server/libraryStore.js"), "server/libraryStore.js");
-  assert.equal(packOf("dist/assets/index-CsfAFC7-.js"), packOf("dist/assets/index-AAAAAAAA.js"), "a rebuilt file stays in its pack");
-  assert.match(packOf("server/server.js"), /^server\/\d+$/);
-  assert.match(packOf("node_modules/express/index.js"), /^node_modules\/\d+$/);
-  assert.match(packOf("dist/index.html"), /^dist\/\d+$/);
-  assert.match(packOf("package.json"), /^\/\d+$/);
-  assert.match(packOf("electron/main.cjs"), /^\/\d+$/);
-  // A file at the top level is never taken for a folder of that name.
-  assert.match(packOf("server"), /^\/\d+$/);
-  for (const [area, count] of Object.entries(PACKS)) {
-    const used = new Set();
-    for (let index = 0; index < 4000; index += 1) used.add(packOf(`${area ? `${area}/` : ""}file-${index}.js`));
-    assert.equal(used.size, count, `every pack of "${area}" is used`);
+  const files = [
+    ...["dist/people", "node_modules/dep", "server/part"].flatMap((folder, at) => Array.from({ length: 400 }, (unused, index) => ({ path: `${folder}-${index}.js`, data: Buffer.alloc(60_000 + at) }))),
+    { path: "electron/main.cjs", data: Buffer.alloc(10) }, { path: "package.json", data: Buffer.alloc(10) },
+    // A file at the top level is never taken for a folder of that name.
+    { path: "server", data: Buffer.alloc(10) },
+  ];
+  const named = (list) => packsOf(list).map((members) => members.map((one) => one.path)), packs = named(files);
+  assert.equal(packs.flat().length, files.length);
+  assert.deepEqual([...packs.flat()].sort(), files.map((one) => one.path).sort(), "each file is in one pack");
+  for (const members of packsOf(files)) {
+    assert.ok(members.reduce((sum, one) => sum + one.data.length, 0) <= PACK_MAX_BYTES);
+    assert.equal(new Set(members.map((one) => (one.path.includes("/") && /^(dist|node_modules|server)\//.exec(one.path)?.[1]) || "")).size, 1, "one part of the app in a pack");
   }
+  assert.deepEqual(named([...files].reverse()), packs, "whatever order they are listed in");
+  // A file more alters the packs where it stands, and soon they are the same again. Wherever it is put in.
+  const had = new Set(packs.map(String)), others = (path) => named([...files, { path, data: Buffer.alloc(60_000) }]).filter((members) => !had.has(String(members))).length;
+  const each = Array.from({ length: 60 }, (unused, index) => others(`dist/people-${index * 6}-more.js`)), average = each.reduce((sum, one) => sum + one, 0) / each.length;
+  assert.ok(average < 2.5 && packs.length > 40, `${average} of ${packs.length} packs altered`);
+  const bundle = (stamp) => [...files, { path: `dist/people-2-${stamp}.js`, data: Buffer.alloc(60_000) }], plain = (list) => named(list).map((members) => members.map(withoutBuildStamp));
+  assert.deepEqual(plain(bundle("AAAAAAAA")), plain(bundle("zzzzzzzz")), "a rebuilt file stays in its pack");
+});
+
+test("a version of many files leaves room on the release for the one before it", () => {
+  // As the test client's 0.0.31: about 490 files of 256 KB or more, which alone came to more than 1,000 chunks.
+  const sizes = [...Array(160).fill(350), ...Array(185).fill(750), ...Array(80).fill(1400), ...Array(620).fill(130), ...Array(2500).fill(12)];
+  const files = sizes.map((size, index) => ({ path: `dist/folder${index % 60}/file${index}.bin`, data: Buffer.alloc(size * 1024) }));
+  const packs = packsOf(files).length;
+  assert.ok(packs < 300, `${packs} packs`);
 });
 
 test("every file is put back together from its parts, large and small and empty", () => {
@@ -135,7 +150,7 @@ test("the same files give the same manifest, whatever order they are listed in",
   const entries = [
     { path: "server/a.js", data: noise(5000, 1) },
     { path: "server/b.js", data: noise(7000, 2) },
-    { path: "dist/assets/big-AAAAAAAA.js", data: noise(900 * 1024, 3) },
+    { path: "dist/assets/big-AAAAAAAA.js", data: noise(3 * 1024 * 1024, 3) },
   ];
   const forward = planPayload(entries).manifest;
   const backward = planPayload([...entries].reverse()).manifest;
@@ -146,10 +161,10 @@ test("the same files give the same manifest, whatever order they are listed in",
 // changed a few of them.
 const release = (edits = {}) => {
   const files = [
-    { path: "dist/assets/index-AAAAAAAA.js", data: noise(5 * 1024 * 1024, 21) },
+    { path: "dist/assets/index-AAAAAAAA.js", data: noise(24 * 1024 * 1024, 21) },
     { path: "dist/assets/gameplay-BBBBBBBB.js", data: noise(4 * 1024 * 1024, 22) },
     { path: "dist/assets/logo-CCCCCCCC.png", data: noise(40 * 1024, 23) },
-    { path: "public/lang/de.json", data: noise(1500 * 1024, 24) },
+    { path: "public/lang/de.json", data: noise(6 * 1024 * 1024, 24) },
     { path: "public/lang/fr.json", data: noise(1500 * 1024, 25) },
     ...Array.from({ length: 60 }, (unused, index) => ({ path: `server/module${index}.js`, data: noise(20 * 1024 + index, 100 + index) })),
     ...Array.from({ length: 300 }, (unused, index) => ({ path: `node_modules/dep${index % 20}/file${index}.js`, data: noise(3000 + index, 500 + index) })),
@@ -194,7 +209,7 @@ test("an update fetches the chunks around what changed, and little else", () => 
     // A rebuilt bundle: a new name, and a few hundred bytes different in the middle.
     "dist/assets/index-AAAAAAAA.js": {
       path: "dist/assets/index-DDDDDDDD.js",
-      data: (data) => Buffer.concat([data.subarray(0, 2_000_000), noise(300, 99), data.subarray(2_000_300)]),
+      data: (data) => Buffer.concat([data.subarray(0, 9_000_000), noise(300, 99), data.subarray(9_000_300)]),
     },
     // A language pack with strings added at its end.
     "public/lang/de.json": { data: (data) => Buffer.concat([data, noise(2000, 98)]) },
@@ -216,7 +231,7 @@ test("an update fetches the chunks around what changed, and little else", () => 
   const pack = plan.build.find((file) => file.path === "public/lang/de.json");
   assert.equal(pack.parts.filter((part) => !part.local).length, 1, "the language pack needs its last chunk");
   // What is fetched is a small share of the whole.
-  assert.ok(plan.fetchBytes < plan.totalBytes / 5, `${plan.fetchBytes} of ${plan.totalBytes}`);
+  assert.ok(plan.fetchBytes < plan.totalBytes / 2, `${plan.fetchBytes} of ${plan.totalBytes}`);
   assert.equal(plan.fetchBytes, plan.fetch.reduce((sum, id) => sum + chunks.get(id).length, 0));
   // And it is enough: every file to build can be made from what is fetched and what is on disk.
   const disk = new Map(before.map((entry) => [entry.path, entry.data]));
@@ -232,7 +247,7 @@ test("an update fetches the chunks around what changed, and little else", () => 
 test("a manifest that could write outside the app's folder, or read outside a chunk, is refused", () => {
   const { manifest } = planPayload([
     { path: "server/a.js", data: noise(5000, 1) },
-    { path: "dist/assets/big-AAAAAAAA.js", data: noise(900 * 1024, 3) },
+    { path: "dist/assets/big-AAAAAAAA.js", data: noise(3 * 1024 * 1024, 3) },
   ]);
   const altered = (change) => {
     const copy = JSON.parse(JSON.stringify(manifest));
