@@ -156,7 +156,7 @@ const NEW_UPDATES = [
         "It also sells a rocket launcher. It fires one rocket at a time, hits everyone near where it bursts, and one is enough for a pane of a dome.",
         "It sells a sword too, long or short and broad. One sweep hits everyone in front of you, and hardly anybody hears it.",
         "The windows of your ship show the ground, the city and the sky where it has landed, and the world below you in space.",
-        "The ground where you land is real sand, gravel and broken stone, and forests can be seen from high up.",
+        "The ground where you land is real sand, gravel and broken stone. The Moon's craters have soft, worn rims, and forests can be seen from high up.",
         "When you buy another ship, one press on the Crew page moves each of your crew over to it.",
         "On a slow computer the screen no longer goes black for a moment while you fly or walk.",
       ],
