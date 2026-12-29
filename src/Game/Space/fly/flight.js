@@ -32,6 +32,8 @@ export const nearest = (state, at) => { let ball = null, high = Infinity; for (c
 // (Along the ground it is slow as well, though not so far up; only who points away from the world gets his speed back at once.)
 const LEAST = 0.07;
 export const slowBy = (ball, high, climbs) => { const room = Math.max(0, high - ball.low), wide = ball.slow || ball.r * 0.3, left = LEAST + (1 - LEAST) * Math.min(1, room / wide), much = Math.max(clamp(0.15 - climbs * 1.6, 0, 1), 1 - Math.min(1, room / 40)); const along = LEAST + (1 - LEAST) * Math.min(1, room / (wide / 1.5)); return Math.min(1 - (1 - left) * much, 1 - (1 - along) * clamp(1 - climbs / 0.6, 0, 1)); };
+// A world that has just burst lets go of him slowly (`freed`, 0 to 1: scene.js): he was held back by all of it, and would shoot into the fire at once.
+const slowAt = (ball, at, room, climbs) => { const now = slowBy(ball, at.distanceTo(ball.at) - ball.r - room, climbs), { whole = ball.r, freed = 1 } = ball; return freed >= 1 || whole <= ball.r ? now : now * freed + slowBy({ ...ball, r: whole }, at.distanceTo(ball.at) - whole - room, climbs) * (1 - freed); };
 const upFrom = (ball, at) => at.clone().sub(ball.at).normalize();
 // Where along a line the first of them is met, or null.
 export const groundAt = (state, from, way) => { let best = null; for (const one of state.balls) { const t = metAt(from, way, one.at, one.r); if (t !== null && (best === null || t < best)) best = t; } return best; };
@@ -86,7 +88,7 @@ export const step = (state, input, dt) => {
   if (sure > 0.12 && ((state.balls.length === 1 && !state.free) || above < under.r * 1.6)) { level.divideScalar(sure); const off = Math.atan2(right.clone().cross(level).dot(front), right.dot(level)); turn.premultiply(new THREE.Quaternion().setFromAxisAngle(front, off * ease(1.1 * sure, dt))); }
   turn.normalize(); state.bank += (clamp(state.yaw / ship.turn, -1, 1) * 0.6 - state.bank) * ease(4, dt);
   // Going: it takes a moment to be at its speed, and to stop when nothing is held. Towards a world it gets slower the nearer that is, so that he comes into its air at the speed he goes on with there.
-  const { room = 0 } = ship, slow = slowBy(under, above - room, front.dot(up));
+  const { room = 0 } = ship, slow = slowAt(under, at, room, front.dot(up));
   state.boost = Boolean(input.boost && input.ahead); const want = front.clone().multiplyScalar((input.ahead ? (state.boost ? ship.boost : ship.speed) * slow : 0) - (input.back ? ship.speed * 0.45 * slow : 0)).addScaledVector(right, ((input.right ? 1 : 0) - (input.left ? 1 : 0)) * ship.speed * 0.5 * slow);
   way.lerp(want, ease(1.7 * (ship.starts || 1), dt)); if (slow < 1) { const most = (state.boost ? ship.boost : ship.speed) * slow * 1.05, going = way.length(); if (going > most) way.multiplyScalar(1 - (1 - most / going) * ease(4, dt)); } state.burn += ((state.boost ? 1.2 : input.ahead ? 0.62 : 0.07) - state.burn) * ease(5, dt); const was = upFrom(under, at); at.addScaledVector(way, dt);
   // (Near a world he goes on round it, as he does in its air: straight on would carry him off from it.)
