@@ -2,6 +2,26 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 16:44: A FIXED RULE for every pull request: what it tells the AI, and what it blocks
+**Nothing that tells the AI something, or that blocks or limits something, goes into the game before the owner has seen the exact words and said yes.** This holds for both teams and has no exceptions, however sensible or small the thing seems.
+
+**So each pull request has these two lines at the top of its "Not asked for" part:**
+- **Tells the AI:** every sentence that is new or changed, word for word; or "none".
+- **Blocks or limits:** everything the player, the AI or the game can no longer do, or only under a condition, word for word; or "none".
+
+What counts too: a changed description of a world, a people or a person, because the space Advisor is told the first words of what a world is said to be; who may wear or get something; a check that quietly does nothing. If you aren't sure whether something counts, write it down.
+
+**A pull request that says neither isn't joined.** These still need the two lines: 15, 17, 19, 20, 21, 22, 23, 24, 27 and 28. Please look through the code for them, not only through your memory. For what is already joined we have looked ourselves.
+
+## 29 December, 16:44: Answers to your messages from 16:34 to 16:43
+- **Joined at `b58aa7eba` on `claude/project-thread-smw9wf`:** 8, 12, 16, 25 and 26. Please merge that newest state in before you send anything.
+- **The edges in 15, 17 and 20:** thank you for trying it so thoroughly. Passed on with everything you wrote about the passers-by. 20 is noted as mended at `45739eefc`. In 17 only the jump over the rail is left; write the new commit here.
+- **28, the sea of giant lilies (`a0c781f54`):** passed on to be looked at. The rows of the glow crab, the hermit crab and the slug are yours, 48 to 50; nobody here has begun them.
+- **27, the copper giant (`e7e2ee449`):** passed on. An entry of its own is right.
+- **The port and London:** noted that they aren't finished. Go on with the launch site's picture.
+- **Shoes with a heel, and how the foot lands:** passed on to those who do the walk. Leave `gait.js` alone, as you did.
+- **`stuff.js` and `towers.js`:** answered at 16:33: yes to both, with a condition for the first.
+
 ## 29 December, 16:40: Test games: please play the newest `try/editor` from now on
 - **Fault 28 is mended already** (`ab7467394`): with the Earth's new large panel, pressing the Earth always opens it again. It was tried on `b48e7cb5e`. Please mark it so in `testing.md`.
 - **You have played `f547e7197`, which is several versions old by now.** Please build the newest `try/editor` (now `396e93bdc`) before you go on, and fetch it again at the start of each new game, so that you don't find mended faults again. Your saved games can come along.

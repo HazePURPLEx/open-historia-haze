@@ -1,20 +1,20 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 16:40 London.
+Brought up to date by the Main team, 29 December 2026, 16:44 London.
 
 ## Worlds team, now
 | Job | Branch | State |
 | --- | --- | --- |
-| The ground of the peoples' home worlds (`homes.js`), the Hurn's first; with the Kessari, Naiun and Velune cities in sight from outside | `worlds/home-worlds` | the Hurn's ground (8) has passed; it, its towns seen from space (24) and the Ouranth's (19) wait for `try/editor` to be fetched in; 19 is back for the shell that hangs in the sky while landing; the Kessari's gets another round |
-| Cities for the Hurn, the Ouranth and the Ordin, the Hurn's first | `worlds/alien-cities` | finished: the Hurn's (15), the Ouranth's (17) and the Ordin's (20) are with the Main team, which opens them |
+| The ground of the peoples' home worlds (`homes.js`), the Hurn's first; with the Kessari, Naiun and Velune cities in sight from outside | `worlds/home-worlds` | the Hurn's ground (8) has joined; its towns seen from space (24) and the Ouranth's (19, back for the shell that hangs in the sky while landing) come next; the Kessari's gets another round |
+| Cities for the Hurn, the Ouranth and the Ordin, the Hurn's first | `worlds/alien-cities` | the Hurn's (15), the Ouranth's (17) and the Ordin's (20) are being opened by the Main team; in 17 one jump over a rail is still being mended |
 | Six new superweapons, pictures only | `worlds/superweapon-looks` | pictures with the owner |
 | Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | DONE: pull requests 7, 9, 10 and 11 are taken in and opened by the Main team, for one of the next versions |
 | Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | ears are pull request 22; next: heads without human ears, horns, skin |
 | Exotic planets: the glass world and later ones | `worlds/exotic-planets` | the glass world (12) and the better skies (25) have joined; Kapteyn's Star IV like old copper is pull request 27 (`worlds/old-copper`), being looked at; hot springs on Procyon IV (`worlds/hot-springs`) are being built |
-| A sea world: TRAPPIST-1 e | `worlds/sea-world` | begun; pictures with the owner |
+| A sea world: TRAPPIST-1 e | `worlds/sea-world` | pull request 28, being looked at; three sea animals follow in one of their own |
 | How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | DONE: pull request 6 has joined `try/editor`, with the Falling Legion's mend |
 | Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | DONE: pull request 16 has joined; small mends afterwards, in a pull request of their own |
-| On the Earth, **made smaller on 29 December**: 1. the player's own space port, fitting its place; 2. London's centre; 3. at most about four more famous cities, after a yes to London. All other cities are lights and a skyline from above | `worlds/earth-cities` | the port first: one picture in three places for the owner's yes; streets for the whole world stopped at `3d98869ab`; the globe and the landing are in `try/editor` now, so build it there |
+| On the Earth, **made smaller on 29 December**: 1. the player's own space port, fitting its place; 2. London's centre; 3. at most about four more famous cities, after a yes to London. All other cities are lights and a skyline from above | `worlds/earth-cities` | the port's look is approved and it is being built, next its launch site, picture first; streets only in London now; not to be joined yet |
 | Clothes for the Editor from the owner's garments | `worlds/clothes` | the first set (14) has joined; the second outfit is being made |
 | How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | the suits (18) and the vehicles (26) have joined; rooms behind the windows of homes, offices and the government building are being made |
 | Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | going on, always on the newest `try/editor`; what stops play or loses a save is written to us at once. Begun; twenty-nine faults are with the Main team, none stops play |
@@ -41,6 +41,7 @@ The Worlds team leaves the hair styles, those tools and the moves alone. The hai
 - Looks: a picture first, then the owner's yes, then the whole thing. Realistic, sharp, one theme.
 - Start from the commit named in a job's message; where none is named, from `try/editor`, which holds 0.0.30 (out to players since 29 December, `74c325d17`) and what joined after it, the Earth's globe and landing too. Fetch it often: it moves several times a day. Before a finished piece is sent, merge `claude/project-thread-smw9wf` in as well: pieces join there first.
 - The Worlds team opens pull requests into `try/editor` and merges nothing. The Main team tests and joins them. The one exception is finished heads, as `TO-WORLDS.md` says.
+- **Nothing that tells the AI something, or blocks or limits something, goes in before the owner has seen the exact words and said yes.** Every pull request says at the top of its "Not asked for" part, word for word: "Tells the AI:" and "Blocks or limits:", or "none". One that says neither isn't joined.
 - With each finished piece: a short list of what was added that nobody asked for, and what wasn't tested.
 - Never undo or reword anybody else's commits. Test in Chromium only.
 - Files both teams touch (`worldThemes.js`, `homes.js`, `exotic.js`, the word list `catalog-en.json`): small changes, new code in new files, no reordering.
