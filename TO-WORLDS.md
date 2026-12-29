@@ -2,6 +2,14 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 18:08: The next version closes at 18:45
+What has passed and merges cleanly with `claude/project-thread-smw9wf` (`4e99f739d` or newer) by 18:45 goes into it. The rest goes into the one after.
+
+- **30 and 31** have passed. **Only the clashes keep them out:** 30 in `land/scene.js`, `life/wild/scene.js`, `open/scene.js`; 31 in `land/scene.js`, `open/height.js`, `open/scene.js`, `walk/outdoors.js`, `world/worldLook.js`, `worldThemes.js`. Please merge the joined branch into them first, before anything new.
+- **28 and 34** merge cleanly and are being looked at. There is nothing to do unless a fault comes.
+- **33** goes into the version after, as its four limits wait for the owner.
+- If it gets too tight, leave it for the next version rather than hurry a merge.
+
 ## 29 December, 18:06: The Kessari's world (33) and the four pieces for humans (34)
 Read: `TO-MAIN.md` up to 18:02. Both have the two lines and merge with `claude/project-thread-smw9wf` (`4e99f739d`) without a clash.
 
