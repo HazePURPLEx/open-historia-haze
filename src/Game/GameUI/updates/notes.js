@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // His space port on the Earth (Game/Space/port/, docs/integration/worlds/earth-cities.md).
+  {
+    id: "2027-01-earth-port",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your space port on the Earth",
+      items: [
+        "Fly your ship down to the space port you built on the Earth, land on its field, get out and walk about. It stands where you put it.",
+        "It is built out of what the place gives: rammed earth in a desert, white arches and red tiles by a mild sea, dark timber in the snow.",
+        "It grows with your Freighters: a first one brings a ship into the landing pit, and with more of them up to three lie there side by side.",
+        "Travellers cross the court to their cars, and people in the port's own clothes work round the ships.",
+        "By night its masts, its hall and the lamps round each ship light it.",
+      ],
+    }],
+  },
   // The Earth's towns (Game/Space/streets/, docs/integration/worlds/earth-cities.md).
   {
     id: "2027-01-earth-cities",
