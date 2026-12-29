@@ -2,6 +2,7 @@
 // The doors, the emblem over them, the entrance hall one sees through the doors and the council's chamber behind the great window (towers.js `seat` leaves both open).
 // Metres: x along the front, y up from the paving, z out to the square; the doors stand at 0, which is OUT metres before the middle of the house.
 import { InstancedMesh, BufferGeometry, Matrix4 } from "three";
+import { commandLights, GLOW, layCommand } from "../human/command.js";
 import { regalia } from "../human/regalia.js";
 import { SHIPPED } from "../human/tones.js";
 import { lightRoom, workOut } from "./roomLight.js";
@@ -60,7 +61,7 @@ export const glass = () => {
   return b.done();
 };
 
-const LAMPS = Object.freeze([[0, 4.75, -4.6, 7, 1.5], [-3.9, 4.4, -2.4, 3, 0.3], [3.9, 4.4, -2.4, 3, 0.3], [0, 5.6, -8.6, 4, 0.4], [-2.9, 11.6, -3.1, 8, 1.2], [2.9, 11.6, -3.1, 8, 1.2], [0, 11.6, -6.4, 9, 1.2]]);
+const LAMPS = Object.freeze([[0, 4.75, -4.6, 7, 1.5], [-3.9, 4.4, -2.4, 3, 0.3], [3.9, 4.4, -2.4, 3, 0.3], [0, 5.6, -8.6, 4, 0.4], [-2.9, 12.6, -2.2, 2.6, 1.2], [2.9, 12.6, -2.2, 2.6, 1.2]]);
 /** The hall and the chamber over it. */
 export const rooms = (clays) => {
   const STONE = clays[2], RUST = clays[0];
@@ -91,21 +92,19 @@ export const rooms = (clays) => {
   hoop(b, 0, -4.6, 1.25, 0.05, 4.86, 5, metal, STEEL, 48); hoop(b, 0, -4.6, 1.25, 0.04, 4.82, 4.86, lamp, COOL, 48); hoop(b, 0, -4.6, 0.7, 0.04, 5.2, 5.32, metal, STEEL, 40); hoop(b, 0, -4.6, 0.7, 0.032, 5.16, 5.2, lamp, COOL, 40); for (let n = 0; n < 6; n += 1) { const a = (n / 6) * 6.2832, c = Math.cos(a), s = Math.sin(a); b.bar([c * 1.25, 5, -4.6 + s * 1.25], [c * 0.7, 5.2, -4.6 + s * 0.7], 0.008, metal, STEEL, { sides: 4 }).bar([c * 0.7, 5.32, -4.6 + s * 0.7], [0, CEIL, -4.6], 0.008, metal, STEEL, { sides: 4 }); }
   for (let n = 0; n < 5; n += 1) b.box(0, -1.2 - n * 1.95, HALF, 0.11, CEIL - 0.16, CEIL, panel, PLATE); emblem(b, 0, 5.32, BACK + 0.04, 0.7, clays[1]);
   for (const e of [-1, 1]) b.quad([[e * 2.3 - 0.55, up + 0.2, BACK + 0.05], [e * 2.3 + 0.55, up + 0.2, BACK + 0.05], [e * 2.3 + 0.55, CEIL - 0.3, BACK + 0.05], [e * 2.3 - 0.55, CEIL - 0.3, BACK + 0.05]], printed, RUST);
-  // --- The chamber: ribs of clay behind the chair, a ceiling in squares, three rings of light, a gallery on both sides.
-  shell(WIDE, REAR, UP, TOP, STONE, printed, PLATE); b.quad([[-WIDE, UP, 0], [WIDE, UP, 0], [WIDE, UP, REAR], [-WIDE, UP, REAR]], trodden, CARPET); for (const e of [-1, 1]) for (const [y0, y1, s0, s1] of [[UP, WINDOW[0][0], 0, 0], [WINDOW[0][0], WINDOW[1][0], WINDOW[0][1], WINDOW[1][1]], [WINDOW[1][0], WINDOW[2][0], WINDOW[1][1], WINDOW[2][1]], [WINDOW[2][0], TOP, 0, 0]]) { const row = [[e * s0, y0, -0.36], [e * s1, y1, -0.36], [e * WIDE, y1, -0.36], [e * WIDE, y0, -0.36]]; b.quad(e > 0 ? row : row.reverse(), panel, STONE); }
-  for (let n = 0; n < 30; n += 1) b.box(-4.35 + n * 0.3, REAR + 0.07, 0.1, 0.07, UP, TOP - 1.3, printed, n % 2 ? RUST : clays[3]); b.box(0, REAR + 0.1, 4.6, 0.12, TOP - 1.3, TOP - 1.12, metal, STEEL); emblem(b, 0, 11.1, REAR + 0.16, 1.35, clays[1]);
-  for (let n = 0; n < 5; n += 1) b.box(0, -0.9 - n * 1.95, WIDE, 0.13, TOP - 0.34, TOP, panel, PLATE); for (let n = 0; n < 6; n += 1) b.box(-4.9 + n * 1.96, REAR / 2, 0.13, -REAR / 2, TOP - 0.3, TOP, panel, PLATE);
+  // --- The command room (human/command.js): walls of the place's own clay, a ceiling in squares, a gallery on both sides, two rings of soft light.
+  shell(WIDE, REAR, UP, TOP, STONE, printed, "#4b5257"); for (const e of [-1, 1]) for (const [y0, y1, s0, s1] of [[UP, WINDOW[0][0], 0, 0], [WINDOW[0][0], WINDOW[1][0], WINDOW[0][1], WINDOW[1][1]], [WINDOW[1][0], WINDOW[2][0], WINDOW[1][1], WINDOW[2][1]], [WINDOW[2][0], TOP, 0, 0]]) { const row = [[e * s0, y0, -0.36], [e * s1, y1, -0.36], [e * WIDE, y1, -0.36], [e * WIDE, y0, -0.36]]; b.quad(e > 0 ? row : row.reverse(), panel, STONE); }
+  for (let n = 0; n < 5; n += 1) b.box(0, -0.9 - n * 1.95, WIDE, 0.13, TOP - 0.34, TOP, panel, "#5b6267"); for (let n = 0; n < 6; n += 1) b.box(-4.9 + n * 1.96, REAR / 2, 0.13, -REAR / 2, TOP - 0.3, TOP, panel, "#5b6267");
   for (const e of [-1, 1]) { b.box(e * 4.95, REAR / 2 - 0.3, 0.55, -REAR / 2 - 0.4, 9.6, 9.85, panel, PLATE); for (let n = 0; n < 9; n += 1) b.bar([e * 4.55, 9.85, -1 - n * 0.95], [e * 4.55, 10.7, -1 - n * 0.95], 0.018, metal, STEEL, { sides: 6 }); b.box(e * 4.55, REAR / 2 - 0.3, 0.05, -REAR / 2 - 0.4, 10.7, 10.77, metal, FINE); for (const z of [-2.2, -5, -7.8]) b.lathe(e * 4.7, z, [[UP, 0.2], [9.6, 0.17]], panel, PLATE, { sides: 20 }).lathe(e * 4.7, z, [[9.85, 0.17], [TOP - 0.3, 0.15]], panel, PLATE, { sides: 20 }); }
   for (const [x, y, z] of LAMPS.slice(4)) { hoop(b, x, z, 0.95, 0.055, y + 0.08, y + 0.24, metal, STEEL, 40); hoop(b, x, z, 0.95, 0.045, y + 0.03, y + 0.08, lamp, COOL, 40); for (let n = 0; n < 4; n += 1) { const a = n * 1.5708 + 0.4; b.bar([x + Math.cos(a) * 0.95, y + 0.24, z + Math.sin(a) * 0.95], [x, y + 1.5, z], 0.008, metal, STEEL, { sides: 4 }); } b.bar([x, y + 1.5, z], [x, TOP, z], 0.014, metal, STEEL); }
-  // (Seats in a half round before the chair, and its desk.)
-  for (const r of [2.6, 3.7]) for (let n = 0; n < 11; n += 1) { const a = 0.35 + (n / 10) * (Math.PI - 0.7), x = Math.cos(a) * r, z = -6.6 + Math.sin(a) * r, y = UP + (r > 3 ? 0.3 : 0); b.block(rounded(x, z, 0.24, 0.05, 0.04, Math.PI / 2 - a), y + 0.4, y + 1.15, paint, SEATS, { under: true }); } b.box(0, -7.6, 1.2, 0.35, UP, UP + 1.05, printed, clays[1], { r: 0.1 }).box(0, -7.24, 1.1, 0.012, UP + 0.86, UP + 0.89, lamp, BLUE).block(circle(0, -7.6, 0.12, 16), UP + 1.05, UP + 1.07, metal, STEEL);
+  layCommand(b, { wide: WIDE, rear: REAR });
   return b.done();
 };
 
 /** Sets it into the house: { meshes, dispose }. `seat`: { x, z, turn } where its doors stand. */
-export const createInside = (all, { x, z, turn }, clays) => {
+export const createInside = (all, { x, z, turn }, clays, town) => {
   const place = new Matrix4().makeRotationY(turn).setPosition(x, 0, z), one = (shape, stuff) => { const mesh = new InstancedMesh(shape, stuff, 1); mesh.setMatrixAt(0, place); return mesh; };
-  const front = one(doors(clays), createStuff(all)), pane = one(glass(), paneStuff(all)), room = one(new BufferGeometry(), roomStuff(all, { key: "seat", lamps: LAMPS })), finery = regalia([{ name: "throne", at: [0, FLOOR + 7 * 0.165 + 0.14, -9.24], reach: 130, own: [[0, 4.6, -7.4, 1.2]] }, { name: "crown", at: [0, FLOOR + 0.974, CASE], reach: 45, own: [[0.12, FLOOR + 1.75, CASE + 0.4, 1.6], [-0.5, FLOOR + 1.5, CASE + 0.5, 1]] }], { place, lamps: LAMPS.slice(0, 4), all }), meshes = [front, room, pane]; front.castShadow = front.receiveShadow = true; pane.renderOrder = 3; room.visible = false; let gone = false;
+  const front = one(doors(clays), createStuff(all)), pane = one(glass(), paneStuff(all)), room = one(new BufferGeometry(), roomStuff(all, { key: "seat", lamps: LAMPS, glow: GLOW })), finery = regalia([{ name: "throne", at: [0, FLOOR + 7 * 0.165 + 0.14, -9.24], reach: 130, own: [[0, 4.6, -7.4, 1.2]] }, { name: "crown", at: [0, FLOOR + 0.974, CASE], reach: 45, own: [[0.12, FLOOR + 1.75, CASE + 0.4, 1.6], [-0.5, FLOOR + 1.5, CASE + 0.5, 1]] }], { place, lamps: LAMPS.slice(0, 4), all }), command = commandLights({ place, town }), meshes = [front, room, pane]; front.castShadow = front.receiveShadow = true; pane.renderOrder = 3; room.visible = false; let gone = false;
   workOut(lightRoom(rooms(clays), { lamps: LAMPS, from: [-6.1, 0.7, -10.2], to: [6.1, 14.5, 0.4], cell: 0.1, longest: 0.34, opening: (px, y) => (y > FLOOR && y < DOORWAY.high && Math.abs(px) < DOORWAY.half) || Math.abs(px) < sideAt(y) }), () => gone, (shape) => { room.geometry.dispose(); room.geometry = shape; room.visible = true; room.computeBoundingSphere(); });
-  return { meshes: [...meshes, ...finery.meshes], dispose() { gone = true; finery.dispose(); for (const mesh of meshes) { mesh.geometry.dispose(); mesh.material.dispose(); mesh.dispose(); } } };
+  return { meshes: [...meshes, ...finery.meshes, ...command.meshes], dispose() { gone = true; finery.dispose(); command.dispose(); for (const mesh of meshes) { mesh.geometry.dispose(); mesh.material.dispose(); mesh.dispose(); } } };
 };
