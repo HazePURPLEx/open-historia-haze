@@ -10,8 +10,7 @@ BLUE, WARM = (0.45, 0.72, 1.0), (1.0, 0.5, 0.18)
 # Of each: its length; how long the model was held to be when the numbers were read off it (`read`); `cut`: what lies behind this is no part of it; `turn`: how far it lies askew (degrees); its engines (x, y, z, radius: x right, y ahead,
 # z up, in metres of `read`); `band`: where it wears the colour of its side; `decks`: how much of its sides is lit; `near`, `far`: how many triangles; `bits`: how many small works; `masts`, `lamps`.
 SHIPS = {
-    "navy-flagship": dict(file="nflag", long=315, read=315, near=62000, far=7000, bits=1100, bit=2.2, decks=0.5, tower=9, band=[(78, 84), (72, 75)], tone=0.2, scale=9, light="", engines=[(0, -131, -14.5, 5.2), (16, -112, -16, 5.0), (46, -112, -13, 3.9), (46, -107, -5, 2.4), (19, -136, -5.6, 2.0)], masts=[(6, -95, 9), (3, -78, 12), (12, 20, 6)], lamps=[(60, -88, -10, "side"), (0, -92, 35, "red"), (0, 60, -28, "white"), (35, 34, -9, "side")]),
-    "navy-cruiser": dict(file="ncruis", long=180, read=180, cut=-56, near=42000, far=5000, bits=650, bit=1.4, decks=0.5, tower=2.5, band=[(47, 51), (43, 45)], tone=0.2, scale=6, light="", engines=[(9.6, -55, -16, 3.9), (17, -55, -11.6, 1.5), (0, -56, -9.4, 2.6)], masts=[(3, -20, 7), (6, 34, 4)], lamps=[(28, 0, -10, "side"), (0, -2, 25.5, "red"), (0, 20, -24, "white")]),
+    # (Its Flagship and its Cruiser are built plate by plate: flagship.py, cruiser.py.)
     # (The Raptor, as its fighters: jj's own can be bought, white.py.)
     "navy-fighter": dict(file="raptor", long=14, read=14, near=9000, far=1100, bits=0, decks=0, tower=99, band=[(-1.2, -0.7)], scale=1, light="blue", glow=1.2, engines=[(1.03, -3.42, -0.41, 0.36)], masts=[], lamps=[(4.6, -2, -0.5, "side")]),
     "navy-escort": dict(file="ne6", long=100, read=100, turn=-2.3, near=18000, far=2600, bits=260, bit=0.8, decks=0.35, tower=5, band=[(20, 22.4), (17.8, 19)], tone=0.2, scale=3, light="", engines=[(2.5, -49.6, -3.3, 1.9), (13.5, -35.2, -3.4, 1.25)], masts=[(1, -30, 5), (3, 10, 3)], lamps=[(18.5, -27, -3, "side"), (0, -22, 11, "red")]),
@@ -46,13 +45,13 @@ PEOPLES = {
 }
 def wide_of(shine):
     """Where a whole field shines, not a line (`lines`: only its lines are to shine)."""
-    return np.clip(gaussian_filter(np.clip(shine, 0, 1).astype(np.float32), size / 220) * 2.6 - 1.25, 0, 1) if S["lines"] else np.zeros_like(shine)
+    return np.clip(gaussian_filter(np.clip(shine, 0, 1).astype(np.float32), size / 200) * 4 - 1.3, 0, 1) if S["lines"] else np.zeros_like(shine)
 def painted_anew(how, c, lit, at):
     """In the colours of whoever flies it: `c` as it is in the light, `lit` how much of it shines by itself, `at` where on the ship it lies."""
     much = c.mean(-1); usual = np.median(much[much > 0.002]); most, least = c.max(-1), c.min(-1); full = (most - least) / (most + 1e-4); of = lambda tone, k: np.array(tone) * k[..., None]; mix = lambda a, b, w: a * (1 - np.clip(w, 0, 1)[..., None]) + b * np.clip(w, 0, 1)[..., None]
     if how in PEOPLES:
         dark, mid, from_, pale, over, light = PEOPLES[how]; k = much / usual; hue = np.clip(full * 2.4 - 0.7, 0, 1); shine = np.maximum(lit * 1.4, hue * np.clip(most * 6 - 0.5, 0, 1))
-        out = of(dark, np.clip(k, 0.35, 1.8)); out = mix(out, of(mid, np.clip(k / from_, 0.5, 1.6)), (k / from_ - 0.55) * 1.5); out = mix(out, of(pale, np.clip(k / over, 0.5, 1.5)), (k / over - 0.6) * 1.6); wide = wide_of(shine); out = mix(out, of(mid, np.clip(k / over, 0.45, 1.0)), wide); return mix(out, of(light, np.clip(most * 1.6, 0.15, 1.1)), shine * (1 - wide))
+        out = of(dark, np.clip(k, 0.35, 1.8)); out = mix(out, of(mid, np.clip(k / from_, 0.5, 1.6)), (k / from_ - 0.55) * 1.5); out = mix(out, of(pale, np.clip(k / over, 0.5, 1.5)), (k / over - 0.6) * 1.6); wide = wide_of(shine); out = mix(out, of(mid, np.clip(k / over, 0.45, 1.0)), wide); return mix(out, of(light, np.clip(most * 1.6, 0.15, 1.1)), np.clip(shine - (0.5 if S["lines"] else 0), 0, 1) * (1 - wide))
     if how == "brass":  # (Its white plates are dark bronze, worn to sand where they are lightest; its gold is brass; of its blue only the deepest stays, as enamel.)
         k = np.minimum(much / usual, 5); warm = np.clip((c[..., 0] - c[..., 2]) / (most + 1e-4) * 3 - 0.9, 0, 1); blue = np.clip((c[..., 2] - c[..., 0]) / (most + 1e-4) * 3 - 1.5, 0, 1); pale = np.clip(much * 9 - 0.2, 0, 1) * np.clip(1.25 - full * 2.4, 0, 1)
         out = of((0.085, 0.045, 0.024), 0.35 + 0.65 * np.minimum(k, 2)); out = mix(out, of((0.17, 0.085, 0.040), np.clip(much / (np.percentile(much[pale > 0.5], 50) + 1e-4), 0.3, 1.5) ** 1.6), pale); out = mix(out, of((0.55, 0.38, 0.20), np.clip(much * 2, 0, 1)), pale * np.clip((much / (np.percentile(much[pale > 0.5], 90) + 1e-4) - 1) * 5, 0, 1)); out = mix(out, of((0.36, 0.195, 0.055), np.clip(much * 5, 0.25, 1)), warm); out = mix(out, of((0.018, 0.09, 0.21), np.clip(most * 3, 0.4, 1.3)), blue * np.clip((most / (np.percentile(most[blue > 0.5], 70) + 1e-4) - 0.8) * 4, 0, 1)); return mix(out, of((0.42, 0.115, 0.010), most), lit * 1.4)
@@ -116,7 +115,7 @@ if size:
     if S.get("paint"): c = painted_anew(S["paint"], c, lit[..., 0], baked(t.nodes.new("ShaderNodeNewGeometry").outputs["Position"]))
     print("TONE", usual, np.round(np.percentile(c[grey > 0.002], [5, 50, 95]), 3)); colour = np.where(c <= 0.0031308, c * 12.92, 1.055 * np.maximum(c, 1e-6) ** (1 / 2.4) - 0.055); much = p.inputs["Emission Strength"].links[0].from_node.inputs[0].links[0].from_socket if S["light"] else 0.0
     made_ = baked(joined(much, source("Roughness"), source("Metallic"))); made_[..., 2] = np.maximum(made_[..., 2], S.get("metal", 0.45)); ao = t.nodes.new("ShaderNodeAmbientOcclusion"); ao.samples = 8; ao.inputs["Distance"].default_value = S["long"] * 0.03; shut = baked(ao.outputs["AO"])[..., 0]
-    if S.get("lines"): made_[..., 0] *= 1 - wide_of(np.maximum(lit[..., 0] * 1.4, made_[..., 0]))
+    if S.get("lines"): made_[..., 0] = np.clip(made_[..., 0] - 0.3, 0, 1) * (1 - wide_of(np.maximum(lit[..., 0] * 1.4, made_[..., 0])))
     face = next(n for n in t.nodes if n.type == "NORMAL_MAP").inputs["Color"].links[0].from_node.outputs[0]; face = baked(face); three = (colour, made_, np.stack([face[..., 0], face[..., 1], shut], -1)); three = three if S["light"] else painted(*three); [save(name, a) for name, a in zip(("colour", "make", "face"), three)]; bpy.data.objects.remove(other)
 # --- Its shape, both halves, and what is put on it.
 def corners(o):

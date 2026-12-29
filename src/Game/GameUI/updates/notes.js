@@ -160,10 +160,11 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2026-12-29",
     banners: [{
-      title: "Your Cruisers, built anew",
+      title: "Your great ships, built anew",
       items: [
         "Your Cruisers look like the Orionis now: white armour with orange marks over dark metal, a tower with lit decks, docks at the sides and five great engines. Everything on them is really there, so they stay sharp from close by.",
-        "They carry white gun turrets that turn towards whatever they shoot at.",
+        "Your Flagships are their big sister, 315 metres long: a great gun in white rings out of the bow, a hull of its own on either side with a landing deck in it, and a tower lit from top to bottom.",
+        "Both carry white gun turrets that turn towards whatever they shoot at.",
         "You see them on the maps, in the ship designer and in battles.",
       ],
       button: "To the stars",

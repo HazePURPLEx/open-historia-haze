@@ -107,7 +107,8 @@ const LARGE = {
     the.add(hullOf([{ z: -0.7, w: 0.1, top: 0.24, low: 0, flat: 0.8 }, { z: 0.85, w: 0.1, top: 0.36, low: 0, flat: 0.8 }]), "dark"); for (const s of [-1, 1]) the.add(hullOf([{ z: 0.32, x: 0.38 * s, w: 0.2, top: 0.475, low: 0.3, flat: 0.95 }, { z: 0.46, x: 0.38 * s, w: 0.2, top: 0.482, low: 0.3, flat: 0.95 }]), "orange");
     for (const x of [-0.34, 0.34]) { the.add(tube(x, 0.15, -1.5, -0.6, 0.12, 0.14, 12), "deck"); the.add(tube(x, 0.15, -2.7, -1.45, 0.07, 0.085, 10), "steel"); the.add(tube(x, 0.15, -2.95, -2.6, 0.1, 0.1, 10), "dark"); }
   },
-  flak: (the) => { the.add(hullOf([{ z: -0.22, w: 0.2, top: 0.14, low: -0.2, flat: 0.7 }, { z: 0.25, w: 0.24, top: 0.2, low: -0.2, flat: 0.7 }]), "ribs"); for (const x of [-0.1, 0.1]) for (const y of [-0.02, 0.1]) the.add(tube(x, y, -0.85, -0.15, 0.025, 0.035, 6), "steel"); },
+  flak: (the, plate = "ribs") => { the.add(hullOf([{ z: -0.22, w: 0.2, top: 0.14, low: -0.2, flat: 0.7 }, { z: 0.25, w: 0.24, top: 0.2, low: -0.2, flat: 0.7 }]), plate); for (const x of [-0.1, 0.1]) for (const y of [-0.02, 0.1]) the.add(tube(x, y, -0.85, -0.15, 0.025, 0.035, 6), "steel"); },
+  guard: (the) => LARGE.flak(the, "deck"),
 };
 const MADE = { ...MAKE, ...LARGE };
 

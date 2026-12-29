@@ -27,23 +27,23 @@ def lamp(P, much=1.0): patch(P, "deep", .08, .02, .03); glow(part_of(P, .1, .9, 
 HULL = np.array([(30, .5, -4.0, 1.0, .5, -5.3), (29, 1.0, -3.6, 1.9, 1.0, -5.7), (24, 2.0, -2.95, 3.4, 1.9, -6.4), (18, 2.9, -2.35, 4.7, 2.8, -7.0), (12, 3.6, -1.9, 5.7, 3.4, -7.4), (5.4, 4.0, -1.5, 6.4, 3.8, -7.8), (0, 4.2, -.5, 6.6, 3.9, -8.0), (-6, 4.2, .5, 6.6, 4, -8.2), (-14, 4.0, .5, 6.4, 4, -8.2), (-20, 3.6, -.9, 6.2, 3.9, -8.2), (-26, 3.2, -1.5, 5.8, 3.6, -8.1)])[::-1]
 sec = lambda y: [np.interp(y, HULL[:, 0], HULL[:, k]) for k in range(1, 6)]
 UP, DOWN = -4.05, -4.95  # the trench along its waterline, all round the ship
-def hull():
-    ys = [-26, -23, -20, -17, -14, -10, -6, -3, 0, 2.7, 5.4, 8.7, 12, 15, 18, 21, 24, 26.5, 29]
+def hull(ys=(-26, -23, -20, -17, -14, -10, -6, -3, 0, 2.7, 5.4, 8.7, 12, 15, 18, 21, 24, 26.5, 29), fore=5.4, plate=1.6, rows=0):
+    """From one of `ys` to the next. Before `fore` white armour lies over it (so only what stands open there is made); behind it is plated grey, with `rows` of windows in its slope."""
     for y0, y1 in zip(ys, ys[1:]):
-        (a0, z0, w0, c0, d0), (a1, z1, w1, c1, d1) = sec(y0), sec(y1); q = lambda p0, p1, r0, r1: flat((p0[0], y0, p0[1]), (r0[0], y0, r0[1]), (r1[0], y1, r1[1]), (p1[0], y1, p1[1])); k = max(1, round((y1 - y0) / 1.6))
+        (a0, z0, w0, c0, d0), (a1, z1, w1, c1, d1) = sec(y0), sec(y1); q = lambda p0, p1, r0, r1: flat((p0[0], y0, p0[1]), (r0[0], y0, r0[1]), (r1[0], y1, r1[1]), (p1[0], y1, p1[1])); k = max(1, round((y1 - y0) / plate))
         top = q((0, z0 - .28), (0, z1 - .28), (a0, z0 - .06), (a1, z1 - .06)); slope = q((a0, z0 - .06), (a1, z1 - .06), (w0, UP), (w1, UP))
-        if y0 >= 5.4: works(part_of(top, 0, .5, 0, 1), 1.1); patch(part_of(top, .5, 1, 0, 1), "black", 0, 0, 0); patch(slope, "black", 0, 0, 0)
-        else: clad(top, GREY, 3, k, .05, .03, .03, .06); works(part_of(slope, 0, .22, 0, 1), 1.0); clad(part_of(slope, .22, 1, 0, 1), GREY, 2, k, .06, .03, .03, .08)
+        if y0 >= fore: works(part_of(top, 0, .5, 0, 1), 1.1); patch(part_of(top, .5, 1, 0, 1), "black", 0, 0, 0); patch(slope, "black", 0, 0, 0)
+        else: clad(top, GREY, 3, k, .05, .03, .03, .06); works(part_of(slope, 0, .22, 0, 1), 1.0); clad(part_of(slope, .22, .62 if rows else 1, 0, 1), GREY, 1 if rows else 2, k, .06, .03, .03, .08); rows and (deck(lambda u, v, P=slope: P(.94 - .3 * v, u), rows, .7), clad(part_of(slope, .95, 1, 0, 1), GREY, 1, k, .06, .03, .03, .08))
         # The trench: two floors of windows and machines, set in under the armour.
         t = flat((w0 - .42, y0, DOWN), (w1 - .42, y1, DOWN), (w1 - .42, y1, UP), (w0 - .42, y0, UP)); patch(t, "black", 0, 0, 0)
         for x0, x1, z in ((w0, w1, UP), (w0, w1, DOWN)): s = 1 if z == DOWN else -1; f = flat((x0 - .42, y0, z), (x0 + .02, y0, z), (x1 + .02, y1, z), (x1 - .42, y1, z)); patch(f if s > 0 else (lambda u, v, f=f: f(1 - u, v)), "deep", .0, 0, 0)
-        kind = int(b.dice.integers(3)) if -24 < y0 < 26 else 1
+        kind = int(b.dice.integers(3)) if ys[0] + 2 < y0 < ys[-1] - 3 else 1
         if kind == 1: works(part_of(t, 0, .4, 0, 1), .8); deck(part_of(t, .42, 1, .05, .95), 2, .75)
         elif kind == 2: deck(part_of(t, 0, .7, .05, .95), 2, .7); works(part_of(t, .72, 1, 0, 1), .7)
         else: lamp(part_of(t, .06, .94, .32, .68)); deck(part_of(t, .02, .98, .72, 1), 1, .6, h=.2)
         low = q((w0, DOWN), (w1, DOWN), (c0, d0), (c1, d1)); belly = q((c0, d0), (c1, d1), (0, d0 - .25), (0, d1 - .25))
-        [patch(low, 'black', 0, 0, 0), patch(belly, 'black', 0, 0, 0)] if y0 >= 5.4 else [clad(low, GREY, 2, k, .06, .03, .03, .04), clad(belly, GREY, 2, k, .05, .03, .03, .08)]
-        if y0 < 5: deck(part_of(low, .30, .36, .04, .96) if False else (lambda u, v, low=low: low(.42 - .1 * v, u)), 1, .5)
+        [patch(low, 'black', 0, 0, 0), clad(belly, GREY, 2, max(1, k // 2), .05, .03, .03, .08) if rows else patch(belly, 'black', 0, 0, 0)] if y0 >= fore else [clad(low, GREY, 2, k, .06, .03, .03, .04), clad(belly, GREY, 2, k, .05, .03, .03, .08)]
+        if y0 < fore: deck(part_of(low, .30, .36, .04, .96) if False else (lambda u, v, low=low: low(.42 - .1 * v, u)), 1, .5)
 def across(line, z, step=.0): return [(y, x, z(y, x)) for y, x in line]
 # How the armour lies over it: from the waterline up, swelling a little between.
 def shell(y, x):
@@ -187,10 +187,11 @@ def all_of_it():
         for f in fs: n = len(b.made); f(); print(f.__name__, sum(len(m[2]) for m in b.made[n:]), end="  ")
     with twice(): run(hull, prow, cheeks, mantle, shoulders, keel)
     run(nose, spine, tower, stern); print()
-all_of_it()
-b.FAR = True; b.dice = np.random.default_rng(7); all_of_it(); b.FAR = False
-there = lambda x, y, z: [round(v * U / b.METRES, 4) for v in (x, z, -y)]; size = lambda q: round(q * U / b.METRES, 4); BLUE = [.45, .72, 1.0]
-TABLE = {"long": 28.125, "soot": [2.6, 5.0], "glow": 0, "bare": True, "engines": [{"at": there(x, y, z), "r": size(r), "tint": BLUE} for x, y, z, r in ((3.95, -30, -6.1, 1.4), (-3.95, -30, -6.1, 1.4), (6.95, -29.2, -4.55, .62), (-6.95, -29.2, -4.55, .62), (0, -30, -3.7, 1.0))],
-    "lamps": [{"at": there(11.5, -7.6, -4.6), "tint": [.3, 1, .45]}, {"at": there(-11.5, -7.6, -4.6), "tint": [1, .16, .08]}, {"at": there(0, -9, 10.6), "tint": [1, .16, .08]}, {"at": there(0, -8, -10.3), "tint": [.9, .95, 1]}]}
-print("near", sum(len(m[2]) for m in b.made if m[4] == "rest"), "far", sum(len(m[2]) for m in b.made if m[4] == "far"))
-b.save("navy-cruiser", sys.argv[1], TABLE, "quick" in sys.argv, 9)
+if __name__ == "__main__":
+    all_of_it()
+    b.FAR = True; b.dice = np.random.default_rng(7); all_of_it(); b.FAR = False
+    there = lambda x, y, z: [round(v * U / b.METRES, 4) for v in (x, z, -y)]; size = lambda q: round(q * U / b.METRES, 4); BLUE = [.45, .72, 1.0]
+    TABLE = {"long": 28.125, "soot": [2.6, 5.0], "glow": 0, "bare": True, "engines": [{"at": there(x, y, z), "r": size(r), "tint": BLUE} for x, y, z, r in ((3.95, -30, -6.1, 1.4), (-3.95, -30, -6.1, 1.4), (6.95, -29.2, -4.55, .62), (-6.95, -29.2, -4.55, .62), (0, -30, -3.7, 1.0))],
+        "lamps": [{"at": there(11.5, -7.6, -4.6), "tint": [.3, 1, .45]}, {"at": there(-11.5, -7.6, -4.6), "tint": [1, .16, .08]}, {"at": there(0, -9, 10.6), "tint": [1, .16, .08]}, {"at": there(0, -8, -10.3), "tint": [.9, .95, 1]}]}
+    print("near", sum(len(m[2]) for m in b.made if m[4] == "rest"), "far", sum(len(m[2]) for m in b.made if m[4] == "far"))
+    b.save("navy-cruiser", sys.argv[1], TABLE, "quick" in sys.argv, 9)
