@@ -8,7 +8,7 @@ from field import *
 B = Body(sys.argv[1]); out = sys.argv[2]; os.makedirs(out, exist_ok=True); J = B.J; PARTS = {}
 S, E, W, H, K, A = (J[k] for k in ("upperarm01.L", "lowerarm01.L", "wrist.L", "upperleg01.L", "lowerleg01.L", "foot.L")); X, Y, Z = 0, 1, 2
 UP_ARM, FORE, THIGH, SHIN = Limb(S, E, (0.6, 0.5, 0.6)), Limb(E, W, (0.6, 0.9, -0.2)), Limb(H, K, (0.25, 0, 1)), Limb(K, A, (0.15, 0, 1))
-NECK, NECK_WAY, HEAD = v(0, 1.606, 0.012), unit(v(0, 0.97, 0.26)), v(0, 1.772, 0.030); WAIST = v(0, 1.135, 0.030)
+NECK, NECK_WAY, HEAD = v(0, 1.606, 0.012), unit(v(0, 0.97, 0.26)), v(0, 1.764, 0.030); WAIST = v(0, 1.135, 0.030)
 def part(name, lo, hi, h, pair=False):
     def keep(f): PARTS[name] = (f, lo, hi, h, pair); return f
     return keep
@@ -64,25 +64,25 @@ def waist_ribs(p): w, d, zc = waist_line(p); return smax(oval(p, w - 0.012, d - 
 def trunk(p):
     w, d, zc, n = curve(p[:, Y], (1.10, .170, .128, .032, 2.6), (1.17, .172, .130, .032, 2.6), (1.26, .184, .143, .034, 2.7), (1.36, .206, .156, .026, 2.8), (1.45, .218, .152, .014, 2.8), (1.52, .208, .138, .008, 2.7), (1.565, .172, .126, .010, 2.4), (1.64, .120, .112, .012, 2.0))
     return oval(p, w, d, zc, n)
-AW = UP_ARM.w; HOLE = S + AW * 0.012 + v(0.004, 0.0, 0.004)
+AW = unit(UP_ARM.w * 0.5 + v(0.5, 0, 0.06)); HOLE = S + AW * 0.004 + v(0.0, -0.002, 0.004) # (the opening for the arm looks out more than the arm does, so that no edge stands up when it hangs)
 def chest_line(p):
     y, z, x = p[:, Y], p[:, Z], np.abs(p[:, X]); front = z > 0.03; neck = (p - NECK) @ NECK_WAY
     f = trunk(p); f = np.maximum(f, neck - 0.004); lift = 0.012 * step(0.02, 0.10, z) * step(1.20, 1.27, y) * step(1.50, 1.42, y) * step(0.165, 0.13, x); f = f - lift # (a raised breastplate)
-    arm = rod(np.stack([x, p[:, Y], z], 1), HOLE - AW * 0.10, HOLE + AW * 0.3, 0.101); f = smax(f, -arm, 0.010); return smax(f, 1.158 - y, 0.012)
-@part("chest", (-.24, 1.14, -.17), (.24, 1.63, .23), 0.0022)
+    q = np.stack([x, p[:, Y], z], 1); h = (q - HOLE) @ AW; far = np.linalg.norm(q - HOLE - h[:, None] * AW, axis=1); f = smin(f, smax(far - 0.101, np.maximum(h + 0.002, -0.040 - h), 0.010), 0.050); f = smax(f, -np.maximum(far - 0.087, -0.02 - h), 0.006); return smax(f, 1.158 - y, 0.012)
+@part("chest", (-.32, 1.14, -.17), (.32, 1.65, .23), 0.0024)
 def chest(p):
     x, y, z = np.abs(p[:, X]), p[:, Y], p[:, Z]; f = chest_line(p); g = f
     side = np.abs(z - 0.012 - 0.18 * (y - 1.30)) # (where the front meets the back, at the ribs)
     f = groove(f, np.where(x > 0.08, side, 1), 0.0020, 0.005); f = groove(f, np.where(z > 0.03, x - (0.118 + 0.25 * np.maximum(0, y - 1.40)), 1), 0.0014, 0.0022); f = groove(f, np.where(z > 0.05, y - 1.262 + 0.10 * x, 1), 0.0014, 0.0022)
     f = np.where((z > 0.03) & (y > 1.44), np.maximum(f, -np.maximum(patch(x - 0.085, y - 1.482 - 0.25 * (x - 0.085), 0.024, 0.0045, 0.002), -(g + 0.005))), f) # (two slots under the collar)
-    return np.maximum(f, -(chest_line(p) + 0.012))
+    return f
 @part("neck-ring", (-.19, 1.53, -.17), (.19, 1.68, .19), 0.0016)
 def neck_ring(p):
     q = p - NECK; h = q @ NECK_WAY; far = np.linalg.norm((q - h[:, None] * NECK_WAY) * v(1, 1, 0.97), axis=1); f = smax(np.abs(far - 0.132) - 0.012, np.abs(h - 0.002) - 0.0095, 0.004); f = smin(f, smax(np.abs(far - 0.136) - 0.013, np.abs(h - 0.021) - 0.0062, 0.003), 0.002)
     a = np.arctan2(q[:, X], q[:, Z]); w = (a / (np.pi / 8) + 0.5) % 1 - 0.5; f = np.minimum(f, np.maximum(np.abs(w) * (np.pi / 8) * far - 0.009, np.maximum(np.abs(far - 0.147) - 0.008, np.abs(h - 0.006) - 0.007))); return f
 @part("arm-ring", S - v(.13, .16, .13), S + v(.15, .12, .13), 0.0016, True)
 def arm_ring(p):
-    q = p - HOLE; h = q @ AW; far = np.linalg.norm(q - h[:, None] * AW, axis=1); f = smax(np.abs(far - 0.101) - 0.0095, np.abs(h - 0.006) - 0.012, 0.004); return groove(f, h - 0.006, 0.0015, 0.004)
+    q = p - HOLE; h = q @ AW; far = np.linalg.norm(q - h[:, None] * AW, axis=1); f = smax(np.abs(far - 0.1005) - 0.0105, np.abs(h - 0.004) - 0.011, 0.004); return groove(f, h - 0.006, 0.0015, 0.004)
 @part("waist-ring", (-.21, 1.13, -.14), (.21, 1.19, .20), 0.0016)
 def waist_ring(p): w, d, zc = waist_line(p); f = smax(np.abs(oval(p, w + 0.004, d + 0.004, zc)) - 0.009, np.abs(p[:, Y] - 1.160) - 0.013, 0.004); return groove(f, p[:, Y] - 1.160, 0.0016, 0.004)
 
@@ -129,7 +129,7 @@ def mast(p): f = rod(p, (-0.136, 1.60, -0.246), (-0.136, 2.0, -0.252), 0.0030, 0
 # --- The helmet: a white shell with a wide window, a rim, lamps on both sides, and a shade that is pushed up.
 def bowl(p, r, k=0.0): q = (p - HEAD) / (v(0.158, 0.186, 0.182) + F(r)); return (np.linalg.norm(q, axis=1) - 1) * (0.172 + r)
 def window(p, more=0.0):
-    q = p - HEAD; a = np.arctan2(np.abs(q[:, X]), q[:, Z]); e = np.arctan2(q[:, Y], np.hypot(q[:, X], q[:, Z])); return patch(a * 0.17, (e - 0.035) * 0.18, 0.235 + more, 0.108 + more, 0.075 + more)
+    q = p - HEAD; a = np.arctan2(np.abs(q[:, X]), q[:, Z]); e = np.arctan2(q[:, Y], np.hypot(q[:, X], q[:, Z])); return patch(a * 0.17, (e + 0.055) * 0.18, 0.235 + more, 0.122 + more, 0.080 + more)
 CUT = lambda p: (NECK - p) @ NECK_WAY + 0.024
 @part("helmet", (-.20, 1.58, -.20), (.20, 2.0, .26), 0.0022)
 def helmet(p):
@@ -141,7 +141,7 @@ def helmet_rim(p): return smax(smax(np.abs(bowl(p, 0.010)) - 0.0095, np.abs(wind
 def visor(p): return np.maximum(np.maximum(np.abs(bowl(p, 0.0035)) - 0.004, window(p, 0.003)), CUT(p))
 @part("shade", (-.21, 1.75, -.14), (.21, 2.01, .27), 0.0024)
 def shade(p):
-    q = p - HEAD; e = np.arctan2(q[:, Y] + 0.02, q[:, Z] + 0.02); f = np.abs(bowl(p, 0.0275)) - 0.0024; return smax(smax(f, np.abs(e - 1.12) * 0.20 - 0.062 + 0.10 * np.maximum(0, np.abs(q[:, X]) - 0.09), 0.003), np.abs(q[:, X]) - 0.165, 0.004)
+    q = p - HEAD; e = np.arctan2(q[:, Y] + 0.02, q[:, Z] + 0.02); f = np.abs(bowl(p, 0.0275)) - 0.0024; return smax(smax(f, np.abs(e - 1.06) * 0.20 - 0.066 + 0.10 * np.maximum(0, np.abs(q[:, X]) - 0.09), 0.003), np.abs(q[:, X]) - 0.165, 0.004)
 @part("helmet-sides", (.13, 1.64, -.10), (.24, 1.88, .19), 0.0014, True)
 def helmet_sides(p):
     at = HEAD + v(0.176, 0.0, -0.022); f = disc(p, at, (1, 0, 0), 0.041, 0.016, 0.006); f = groove(f, np.linalg.norm((p - at)[:, 1:], axis=1) - 0.026, 0.0012, 0.003); f = np.minimum(f, disc(p, at + v(0.017, 0, 0), (1, 0, 0), 0.013, 0.005))
@@ -150,7 +150,7 @@ def helmet_sides(p):
 # --- Arms
 @part("shoulder", S - v(.08, .20, .14), S + v(.19, .12, .14), 0.0020, True)
 def shoulder(p):
-    t, a, r = UP_ARM(p); b = B(p); top = np.stack([p[:, X] - S[0], p[:, Z] - S[2]], 1); f = plate(b, 0.036, 0.0455, patch(a * 0.085, t - 0.072, 0.120, 0.068, 0.035), 0.005); f = groove(f, t - 0.116, 0.0015, 0.003); return np.maximum(f, 0.125 - p[:, X])
+    t, a, r = UP_ARM(p); b = B(p); top = np.stack([p[:, X] - S[0], p[:, Z] - S[2]], 1); f = plate(b, 0.038 + 0.012 * step(0.06, 0.01, t), 0.0475 + 0.012 * step(0.06, 0.01, t), patch(a * 0.085, t - 0.058, 0.135, 0.085, 0.040), 0.005); f = groove(f, t - 0.116, 0.0015, 0.003); return np.maximum(f, 0.140 - p[:, X])
 @part("arm-band", S + v(.02, -.24, -.12), S + v(.24, 0, .12), 0.0020, True)
 def arm_band(p): t, a, r = UP_ARM(p); return plate(B(p), 0.020, 0.0275, np.abs(t - 0.182) - 0.019, 0.004)
 @part("forearm", E + v(-.09, -.24, -.10), E + v(.25, .12, .28), 0.0018, True)
@@ -177,11 +177,11 @@ def belt_things(p):
 def ring_at(p): return p
 @part("thigh", H + v(-.10, -.40, -.14), H + v(.20, .0, .21), 0.0022, True)
 def thigh(p):
-    t, a, r = THIGH(p); a = a - 0.0; u = (-a - 0.42) * 0.112; f = plate(even_(p), 0.0345, 0.0435, patch(u, t - 0.228 + 0.16 * u, 0.082, 0.112, 0.030), 0.005); f = groove(f, np.abs(u + 0.004) - 0.046, 0.0014, 0.0025); return groove(f, t - 0.265 + 0.16 * u, 0.0014, 0.0025)
+    t, a, r = THIGH(p); a = a - 0.0; u = (-a - 0.14) * 0.112; f = plate(even_(p), 0.0345, 0.0435, patch(u, t - 0.228 + 0.16 * u, 0.082, 0.112, 0.030), 0.005); f = groove(f, np.abs(u + 0.004) - 0.046, 0.0014, 0.0025); return groove(f, t - 0.265 + 0.16 * u, 0.0014, 0.0025)
 @part("thigh-straps", H + v(-.13, -.40, -.16), H + v(.18, .0, .17), 0.0020, True)
 def thigh_straps(p):
     t, a, r = THIGH(p); b = even_(p); f = smax(np.abs(b - 0.0240) - 0.0026, np.minimum(np.abs(t - 0.165), np.abs(t - 0.292)) - 0.0165, 0.0015); q = THIGH.a; g = 9.0
-    for h in (0.165, 0.292): g = np.minimum(g, plate(b, 0.024, 0.0335, patch((-a - 1.62) * 0.11, t - h, 0.021, 0.0205, 0.004), 0.002))
+    for h in (0.165, 0.292): g = np.minimum(g, plate(b, 0.024, 0.0335, patch((-a - 1.45) * 0.11, t - h, 0.021, 0.0205, 0.004), 0.002))
     return np.minimum(f, g)
 @part("knee", K + v(-.10, -.12, .0), K + v(.12, .13, .18), 0.0018, True)
 def knee(p):

@@ -1,8 +1,8 @@
 """Makes the fine shapes of suit.py light and paints them: python3 bake.py <him.json> <folder of suit.py> <out.glb> [size of the pictures, 2048]
-Out comes one shape with everything on it, which bones it hangs on, and three pictures beside it: -skin (colour, and in its fourth part where dust lies), -bumps (which way it faces in red and green, what glows in blue), -rough (shade, how dull, how much metal).
-Needs numpy, scipy, scikit-image, opencv-python-headless, fast-simplification, xatlas, trimesh and embreex."""
-import json, struct, sys, time
-import cv2, fast_simplification, trimesh, xatlas
+Out comes one shape with everything on it, which bones it hangs on, and three pictures beside it: -skin (colour), -bumps (which way it faces in red and green; in blue where dust lies, up to 0.45, and what glows, from 0.55), -rough (shade, how dull, how much metal).
+Needs node with meshoptimizer, numpy, scipy, scikit-image, opencv-python-headless, xatlas, trimesh and embreex."""
+import json, os, struct, subprocess, sys, tempfile, time
+import cv2, trimesh, xatlas
 from trimesh.ray.ray_pyembree import RayMeshIntersector
 from suit import *
 import paint
@@ -24,20 +24,21 @@ def spread(V, T, x, times):
         for a, b in ((0, 1), (1, 0)): np.add.at(o, e[:, a], x[e[:, b]])
         x = 0.4 * x + 0.6 * (o.T / np.maximum(many, 1)).T
     return x
-def lighter(V, T, most):
-    """As few triangles as asked: some shapes only get there in several goes, with what lies in one place made one again between them."""
-    P, I = V, T
-    for hard in (4, 6, 8, 9, 10, 10):
-        if len(I) <= most * 1.08: break
-        _, one, back = np.unique(np.round(P * 2e5).astype(np.int64), axis=0, return_index=True, return_inverse=True); I = back.reshape(-1)[I]; I = I[(I[:, 0] != I[:, 1]) & (I[:, 1] != I[:, 2]) & (I[:, 0] != I[:, 2])]; P, I = fast_simplification.simplify(P[one].astype(F), I.astype(np.int32), target_count=most, agg=hard)
-    return P, I
+def lighter(shapes, most):
+    """As few triangles as asked (lighter.mjs), and no holes: { name: (V, T) }."""
+    with tempfile.TemporaryDirectory() as d:
+        json.dump([[n, most[n]] for n in shapes], open(f"{d}/list.json", "w"))
+        for n, (V, T) in shapes.items(): V.astype("<f4").tofile(f"{d}/{n}.pos"); T.astype("<u4").tofile(f"{d}/{n}.idx")
+        subprocess.run(["node", os.path.join(os.path.dirname(os.path.abspath(__file__)), "lighter.mjs"), d], check=True); out = {}
+        for n, (V, _) in shapes.items(): I = np.fromfile(f"{d}/{n}.low", "<u4").reshape(-1, 3).astype(np.int64); of, I = np.unique(I, return_inverse=True); out[n] = (V[of].astype(F), I.reshape(-1, 3))
+    return out
 fine, low = {}, {}
 for name in MANY:
     z = np.load(f"{folder}/{name}.npz"); V, T = z["V"], z["T"]; N = around(V, T); e = np.r_[T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]; many = np.bincount(e.ravel(), minlength=len(V)).astype(F); L = np.zeros_like(V)
     for a, b in ((0, 1), (1, 0)): np.add.at(L, e[:, a], V[e[:, b]] - V[e[:, a]])
     edge = -(L / np.maximum(many, 1)[:, None] * N).sum(1) / PARTS[name][3] ** 2 * 0.004 # (over 0 on an edge, under 0 in a groove)
-    fine[name] = dict(V=V, T=T, N=N, edge=spread(V, T, edge, 3), pair=bool(z["pair"])); most, _ = MANY[name]; P, I = lighter(V, T, most); low[name] = (P.astype(F), I.astype(np.int64))
-say("light", sum(len(i) for _, i in low.values()), "triangles of", sum(len(f["T"]) for f in fine.values()))
+    fine[name] = dict(V=V, T=T, N=N, edge=spread(V, T, edge, 3), pair=bool(z["pair"]))
+low = lighter({n: (f["V"], f["T"]) for n, f in fine.items()}, {n: m for n, (m, _) in MANY.items()}); say("light", sum(len(i) for _, i in low.values()), "triangles of", sum(len(f["T"]) for f in fine.values()))
 
 # What lies inside something else is never seen: left out.
 def inside(name, q):
@@ -65,15 +66,17 @@ assert atlas.atlas_count == 1
 
 near = {n: RayMeshIntersector(trimesh.Trimesh(f["V"], f["T"], process=False)) for n, f in fine.items()}
 # Shade: how much of the sky a place sees, with all parts and both sides standing there.
-all_ = [(f["V"] * (v(s, 1, 1)), f["T"] if s > 0 else f["T"][:, ::-1]) for f in fine.values() for s in ((1, -1) if f["pair"] else (1,))]; rough_ = [fast_simplification.simplify(a.astype(F), b, target_count=max(400, len(b) // 14), agg=5) for a, b in all_]; off = np.cumsum([0] + [len(a) for a, _ in rough_]); world = RayMeshIntersector(trimesh.Trimesh(np.concatenate([a for a, _ in rough_]), np.concatenate([b + o for (_, b), o in zip(rough_, off)]), process=False))
+sky = lambda without: (lambda all_: (lambda off: RayMeshIntersector(trimesh.Trimesh(np.concatenate([a for a, _ in all_]), np.concatenate([b + o for (_, b), o in zip(all_, off)]), process=False)))(np.cumsum([0] + [len(a) for a, _ in all_])))([(f["V"] * (v(s, 1, 1)), f["T"] if s > 0 else f["T"][:, ::-1]) for n, f in fine.items() if n not in without for s in ((1, -1) if f["pair"] else (1,))])
+CAP = ("shoulder", "arm-band"); world, open_ = sky(()), sky(CAP) # (a cap slides off what it covers as soon as the arm hangs: no shade from it)
+SOFT = ("cloth", "shoulder-ribs", "elbow", "knee-ribs", "waist-ribs", "ankle-ribs") # (what moves out of the shade when he bends)
 rng = np.random.default_rng(4); golden = np.arange(40) + 0.5; phi, cz = golden * 2.39996, np.sqrt(1 - golden / 40); DIRS = np.stack([np.cos(phi) * np.sqrt(1 - cz ** 2), np.sin(phi) * np.sqrt(1 - cz ** 2), cz], 1)
-def shaded(p, n):
+def shaded(p, n, world):
     a = norm(np.cross(n, np.where(np.abs(n[:, :1]) > 0.8, v(0, 1, 0), v(1, 0, 0)))); b = np.cross(n, a); turn = rng.uniform(0, 6.283, len(p)); seen = np.zeros(len(p), F)
     for d in DIRS:
-        x, y = d[0] * np.cos(turn) - d[1] * np.sin(turn), d[0] * np.sin(turn) + d[1] * np.cos(turn); way = a * x[:, None] + b * y[:, None] + n * d[2]; hit = world.intersects_any(p + n * 0.0035, way); seen += ~hit
+        x, y = d[0] * np.cos(turn) - d[1] * np.sin(turn), d[0] * np.sin(turn) + d[1] * np.cos(turn); way = a * x[:, None] + b * y[:, None] + n * d[2]; hit = world.intersects_any(p + n * 0.0015, way); seen += ~hit
     return seen / len(DIRS)
 
-who = np.full((SIZE, SIZE), -1, np.int32); pic = {k: np.zeros((SIZE, SIZE, c), F) for k, c in (("skin", 4), ("bumps", 3), ("rough", 3))}; pic["bumps"][:] = (0.5, 0.5, 0); mesh = []
+who = np.full((SIZE, SIZE), -1, np.int32); pic = {k: np.zeros((SIZE, SIZE, c), F) for k, c in (("skin", 3), ("bumps", 3), ("rough", 3))}; pic["bumps"][:] = (0.5, 0.5, 0); mesh = []
 def frame(p, uv, n):
     a, b = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]; c, d = uv[:, 1] - uv[:, 0], uv[:, 2] - uv[:, 0]; det = c[:, 0] * d[:, 1] - d[:, 0] * c[:, 1]; s = np.where(det < 0, -1.0, 1.0)[:, None]; along = (a * d[:, 1:2] - b * c[:, 1:2]) * s; up = (b * c[:, 0:1] - a * d[:, 0:1]) * s
     return norm(along - n * (along * n).sum(1, keepdims=True)), norm(up - n * (up * n).sum(1, keepdims=True))
@@ -95,16 +98,16 @@ for k, (name, Q, M) in enumerate(order):
     if miss.any(): _, near_v = cKDTree(f["V"]).query(pos[miss]); first = np.zeros(len(f["V"]), np.int64); first[f["T"].ravel()] = np.repeat(np.arange(len(f["T"])), 3); found[miss] = first[near_v]
     T = f["T"][found]; p0, p1, p2 = (f["V"][T[:, q]] for q in range(3)); e1, e2, q = p1 - p0, p2 - p0, where - p0; d00, d01, d11, d20, d21 = (e1 * e1).sum(1), (e1 * e2).sum(1), (e2 * e2).sum(1), (q * e1).sum(1), (q * e2).sum(1); den = d00 * d11 - d01 * d01; den = np.where(np.abs(den) < 1e-30, 1e-30, den); vv, uu = np.clip((d11 * d20 - d01 * d21) / den, 0, 1), np.clip((d00 * d21 - d01 * d20) / den, 0, 1); bary = np.stack([np.clip(1 - vv - uu, 0, 1), vv, uu], 1)
     n = norm((f["N"][T] * bary[:, :, None]).sum(1)); edge = (f["edge"][T] * bary).sum(1); where = where.astype(F)
-    # shade, worked out on some of the dots and evened out over the rest
-    some = rng.permutation(len(pos))[: max(1500, len(pos) // 14)]; ao = shaded(where[some], n[some]); far, i = cKDTree(where[some]).query(where, k=6, workers=-1); far = 1 / (far + 1e-4); ao = (ao[i] * far).sum(1) / far.sum(1)
-    look = paint.look(name, where, n.astype(F), edge, ao); EPS = F(0.0007); along, up = frame(P[tri], uv[tri], nor)
+    # shade, worked out on some of the dots and evened out over the rest (never from the back of a thin part to its front)
+    some = rng.permutation(len(pos))[: max(1500, len(pos) // 14)]; ao = shaded(where[some], n[some], world if name in CAP else open_); at6 = np.c_[where, n * 0.03]; far, i = cKDTree(at6[some]).query(at6, k=8, workers=-1); far = 1 / (far + 1e-4); ao = (ao[i] * far).sum(1) / far.sum(1)
+    ao = np.maximum(ao, 0.38) if name in SOFT else ao; look = paint.look(name, where, n.astype(F), edge, ao); EPS = F(0.0007); along, up = frame(P[tri], uv[tri], nor)
     if look.get("high") is not None: h0 = look["high"](where); du = (look["high"](where + (along * EPS).astype(F)) - h0) / EPS; dv = (look["high"](where + (up * EPS).astype(F)) - h0) / EPS; n = norm(n - along * np.clip(du, -1.2, 1.2)[:, None] - up * np.clip(dv, -1.2, 1.2)[:, None])
-    who[jy, ix] = k; pic["skin"][jy, ix] = np.c_[look["colour"], look["dust"]]; pic["rough"][jy, ix] = np.stack([ao, look["rough"], look["metal"]], 1); b = np.stack([(n * along).sum(1), (n * up).sum(1), np.maximum(0.05, (n * nor).sum(1))], 1); b = norm(b); pic["bumps"][jy, ix] = np.stack([b[:, 0] * 0.5 + 0.5, b[:, 1] * 0.5 + 0.5, look["glow"]], 1)
+    who[jy, ix] = k; pic["skin"][jy, ix] = look["colour"]; pic["rough"][jy, ix] = np.stack([ao, look["rough"], look["metal"]], 1); b = np.stack([(n * along).sum(1), (n * up).sum(1), np.maximum(0.05, (n * nor).sum(1))], 1); b = norm(b); pic["bumps"][jy, ix] = np.stack([b[:, 0] * 0.5 + 0.5, b[:, 1] * 0.5 + 0.5, np.where(look["glow"] > 0, 0.55 + 0.45 * look["glow"], 0.45 * look["dust"])], 1)
 say("painted")
 # Out over the edge of each scrap, so that no seam shows.
 bare = who < 0; _, lab = cv2.distanceTransformWithLabels(bare.astype(np.uint8), cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL); at = np.zeros(lab.max() + 1, np.int64); at[lab[~bare]] = np.flatnonzero(~bare); src = at[lab]
 stem = target[:-4]
-for name, im in pic.items(): im = im.reshape(-1, im.shape[2])[src.ravel()].reshape(im.shape); im = np.clip(np.round(im * 255), 0, 255).astype(np.uint8)[::-1]; cv2.imwrite(f"{stem}-{name}.webp", cv2.cvtColor(im, cv2.COLOR_RGBA2BGRA if im.shape[2] == 4 else cv2.COLOR_RGB2BGR), [cv2.IMWRITE_WEBP_QUALITY, 90 if name != "bumps" else 93])
+for name, im in pic.items(): im = im.reshape(-1, im.shape[2])[src.ravel()].reshape(im.shape); im = np.clip(np.round(im * 255), 0, 255).astype(np.uint8)[::-1]; cv2.imwrite(f"{stem}-{name}.webp", cv2.cvtColor(im, cv2.COLOR_RGB2BGR), [cv2.IMWRITE_WEBP_QUALITY, 90 if name != "bumps" else 93])
 
 # Which bones each part hangs on.
 BONE = {b: k for k, b in enumerate(B.bones)}
@@ -121,7 +124,7 @@ def hangs(name, p):
     if name in ("belt", "belt-things"): return rigid(p, root=1)
     if name == "waist-ribs": return between(p, step(1.03, 1.155, p[:, Y]), "root", CORE)
     if name == "shoulder-ribs": return between(p, step(0.045, 0.125, UP_ARM(p)[0]), CORE, "upperarm02.L")
-    if name == "shoulder": return rigid(p, **{CORE: 0.45, "upperarm02_L": 0.55})
+    if name == "shoulder": return rigid(p, **{CORE: 0.5, "upperarm02_L": 0.5})
     if name == "arm-band": return rigid(p, upperarm02_L=1)
     if name == "elbow": t = step(-0.055, 0.055, (p - E) @ unit(FORE.w + UP_ARM.w)); return between(p, t, "upperarm02.L", "lowerarm01.L")
     if name in ("forearm", "arm-screen"): return rigid(p, lowerarm01_L=0.6, lowerarm02_L=0.4)

@@ -15,7 +15,7 @@ export const ROLES = Object.freeze({
   pilot: { without: ["thigh", "thigh-straps", "shin", "shin-straps", "belt-things", "mast", "tank"], plate: "#aab0b5", mark: "#ffffff", glass: 0.16 },
   guard: { without: ["mast"], plate: "#5b6167", mark: "#ffffff", glass: 0.55 },
 });
-const HEAD = new Vector3(0, 1.772, 0.03), BOWL = new Vector3(0.158, 0.186, 0.182), CORE = "spine02";
+const HEAD = new Vector3(0, 1.764, 0.03), BOWL = new Vector3(0.158, 0.186, 0.182), CORE = "spine02";
 
 let held = null, used = 0;
 const fetched = (base) => {
@@ -52,10 +52,10 @@ const cloth = ({ skin, bumps, rough }, { plate, mark }, { dust, worn }) => {
     skinned(s); Object.assign(s.uniforms, { plate: { value: new Color(plate) }, mark: { value: new Color(mark) }, dust: { value: new Color(dust) }, worn: { value: worn } });
     s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec4 _coat; varying vec2 vCoat;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvCoat = _coat.xy;");
     s.fragmentShader = s.fragmentShader.replace("void main() {", "uniform vec3 plate, mark, dust; uniform float worn; varying vec2 vCoat; float dusty = 0.;\nvoid main() {")
-      .replace("#include <map_fragment>", "{ vec4 it = texture2D(map, vMapUv); diffuseColor.rgb = it.rgb * mix(vec3(1.), plate, vCoat.x) * mix(vec3(1.), mark, vCoat.y); dusty = clamp(it.a * 1.5 * worn, 0., 1.); diffuseColor.rgb = mix(diffuseColor.rgb, dust * (.75 + .5 * dot(it.rgb, vec3(.333))), dusty * .82); }")
+      .replace("#include <map_fragment>", "{ vec4 it = texture2D(map, vMapUv); diffuseColor.rgb = it.rgb * mix(vec3(1.), plate, vCoat.x) * mix(vec3(1.), mark, vCoat.y); float low = texture2D(normalMap, vMapUv).z; dusty = low < .5 ? clamp(low * 2.7 * worn, 0., 1.) : 0.; diffuseColor.rgb = mix(diffuseColor.rgb, dust * (.75 + .5 * dot(it.rgb, vec3(.333))), dusty * .72); }")
       .replace("#include <roughnessmap_fragment>", "#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, .95, dusty);").replace("#include <metalnessmap_fragment>", "#include <metalnessmap_fragment>\nmetalnessFactor *= 1. - dusty;")
-      .replace("#include <normal_fragment_maps>", "vec3 bump = texture2D(normalMap, vNormalMapUv).xyz; float lit_ = bump.z; bump.xy = bump.xy * 2. - 1.; bump.z = sqrt(max(.02, 1. - dot(bump.xy, bump.xy))); normal = normalize(tbn * bump);")
-      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += texture2D(map, vMapUv).rgb * lit_ * 1.6;");
+      .replace("#include <normal_fragment_maps>", "vec3 bump = texture2D(normalMap, vNormalMapUv).xyz; float lit_ = smoothstep(.5, .56, bump.z); bump.xy = bump.xy * 2. - 1.; bump.z = sqrt(max(.02, 1. - dot(bump.xy, bump.xy))); normal = normalize(tbn * bump);")
+      .replace("#include <emissivemap_fragment>", "totalEmissiveRadiance += texture2D(map, vMapUv).rgb * lit_ * 1.5;");
   };
   m.customProgramCacheKey = () => "suit"; return m;
 };
@@ -65,7 +65,7 @@ const bent = (m, key) => { const was = m.onBeforeCompile; m.onBeforeCompile = (s
 
 // The glass: clear, with the light of the sky on it, and darker towards its edge.
 const glass = (person, off, bone, much) => {
-  const g = new SphereGeometry(1, 48, 32, Math.PI / 2 - 1.45, 2.9, Math.PI / 2 - 0.75, 1.42); g.rotateY(-Math.PI / 2); g.scale(BOWL.x + 0.005, BOWL.y + 0.005, BOWL.z + 0.005); g.translate(HEAD.x, HEAD.y + off.y, HEAD.z + off.z); g.computeVertexNormals();
+  const g = new SphereGeometry(1, 48, 32, Math.PI / 2 - 1.45, 2.9, Math.PI / 2 - 0.70, 1.5); g.rotateY(-Math.PI / 2); g.scale(BOWL.x + 0.005, BOWL.y + 0.005, BOWL.z + 0.005); g.translate(HEAD.x, HEAD.y + off.y, HEAD.z + off.z); g.computeVertexNormals();
   const m = bent(new MeshPhysicalMaterial({ color: "#20262b", roughness: 0.04, metalness: 0, transparent: true, opacity: much, depthWrite: false, clearcoat: 1, clearcoatRoughness: 0.03, envMapIntensity: 1.7 }), "glass"), was = m.onBeforeCompile;
   m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace("#include <opaque_fragment>", "{ float f = pow(1. - clamp(dot(normal, normalize(vViewPosition)), 0., 1.), 3.); float shine = max(outgoingLight.r, max(outgoingLight.g, outgoingLight.b)); diffuseColor.a = clamp(opacity + f * .55 + shine * .5, 0., 1.); }\n#include <opaque_fragment>"); };
   const one = laid(person, onBone(g, bone), m, false); one.renderOrder = 20; one.receiveShadow = false; return one;
@@ -79,7 +79,7 @@ const cap = (person) => {
   m.onBeforeCompile = (s, r) => {
     was(s, r); s.uniforms.eye = { value: eye }; s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vRest3;").replace("#include <begin_vertex>", "#include <begin_vertex>\nvRest3 = position; transformed += normal * .0065;");
     s.fragmentShader = s.fragmentShader.replace("void main() {", "varying vec3 vRest3; uniform vec3 eye;\nvoid main() { vec3 q = vRest3 - eye; float high = q.y - .050, back = -q.z - .062 - .12 * max(0., q.y), in_ = max(high, back); { vec2 k = max(vec2(.018) - vec2(-high, -back), 0.); in_ = max(max(high, back), length(max(vec2(high, back) + .018, 0.)) - .018); } if (in_ < 0. || q.y < -.135) discard;")
-      .replace("#include <color_fragment>", "{ float seam = smoothstep(.0012, .0, abs(abs(q.x) - .030)), hem = smoothstep(.0075, .0055, in_); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.42, .42, .41), smoothstep(.0305, .0295, abs(q.x)) * .9); diffuseColor.rgb *= 1. - .6 * seam; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05), hem); }");
+      .replace("#include <color_fragment>", "{ float seam = smoothstep(.0012, .0, abs(abs(q.x) - .030)), hem = smoothstep(.0075, .0055, in_); diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.20, .20, .195), smoothstep(.0305, .0295, abs(q.x)) * .9); diffuseColor.rgb *= 1. - .6 * seam; diffuseColor.rgb = mix(diffuseColor.rgb, vec3(.05), hem); }");
   };
   return { mesh: laid(person, g, m, false), eye };
 };
