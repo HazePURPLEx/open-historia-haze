@@ -59,18 +59,34 @@ for k, r in spec.get("within", {}).items():   # (how far from a bone its limb re
     for s_ in "RL": n = names.index(f"{k}{s_}"); a, b = np.array(J[f"{k}{s_}"]), np.array(J[{l[0]: l[2] for l in LINE}[f"{k}{s_}"]]); v = b - a; t = np.clip(((P - a) @ v) / (v @ v), 0, 1); d = np.linalg.norm(P - a - t[:, None] * v, axis=1); X[:, n] *= np.clip((r + 0.012 - d) / 0.012, 0, 1)
 none = X.sum(1) < 0.02; near_ = cKDTree(P[~none]).query(P[none])[1]; X[none] = X[~none][near_]
 LIMBS = [[f"{k}{s}" for k in ("fore", "hand")] for s in "RL"] + [[f"{k}{s}" for k in ("leg", "shin", "foot")] for s in "RL"] + [[f"{c}{k}" for c in CHAINS if c.startswith(w) for k in range(2 if w == "tail" else 1, 20)] for w in ("tail", "hair", "cape")]; at = [[names.index(k) for k in l if k in names] for l in LIMBS]; pull = np.stack([X[:, l].sum(1) if l else np.zeros(len(X)) for l in at], 1); limb = pull.argmax(1); hip = [names.index("hips"), names.index("spine")]; limb[(pull.max(1) < 0.3)] = -1
-cloth = (P[:, 2] > J["shinR"].z + 0.08) | bool(direct)   # (above the knee a skirt or cape goes over into the legs without a seam)
+cloth = (P[:, 2] > J["shinR"].z + 0.08) | (bool(direct) and not spec.get("apart"))   # (above the knee a skirt or cape goes over into the legs without a seam)
 for q, l in enumerate(at):   # (nothing hangs on two limbs, but for the seat, where the thighs meet)
     if l: other = (limb >= 0) & (limb != q) & ~((q in (2, 3)) & np.isin(limb, (2, 3)) & (P[:, 2] > J["legR"].z - 0.10)) & ~((np.isin(limb, (2, 3)) & (q == 6) | (limb == 6) & (q in (2, 3))) & cloth); X[np.ix_(np.flatnonzero(other), l)] = 0
 for q in (0, 1):   # (and nothing of the hips is drawn along a little by a hand that hangs beside them)
     s_ = "RL"[q]; up_ = X[:, [names.index(f"arm{s_}"), names.index(f"clav{s_}")]].sum(1); X[np.ix_(np.flatnonzero((limb != q) & (up_ < 0.2)), at[q])] = 0
 arms = np.isin(limb, (0, 1)); X[np.ix_(np.flatnonzero(arms), hip)] = 0; seat = np.isin(limb, (2, 3)) & (P[:, 2] > J["legR"].z - 0.10); limb[seat] = -1
+if spec.get("skirt"):   # (a skirt or a long coat: cloth and leg under it go the same way, right half with the right leg, left with the left, the middle and what trails far behind with the hips, so no leg comes through)
+    k_ = spec["skirt"]; soft = lambda v, a, b: (lambda u: u * u * (3 - 2 * u))(np.clip((v - a) / (b - a), 0, 1)); keep_ = [n for q, n in enumerate(names) if n[:-1] in ("clav", "arm", "fore", "hand") or n.startswith(("tail", "sleeve"))]; rest_ = X[:, [names.index(n) for n in keep_]].sum(1); Y = np.zeros_like(X); r = soft(-P[:, 0], -k_["mid"], k_["mid"]); way_ = np.zeros(len(P)); near_foot = np.zeros(len(P))
+    for s_, w in (("R", r), ("L", 1 - r)):
+        L, K_, A_, T__ = (np.array(J[f"{n}{s_}"]) for n in ("leg", "shin", "foot", "toe")); z = P[:, 2]; line = np.stack([np.interp(z, [A_[2], K_[2], L[2]], [A_[c], K_[c], L[c]]) for c in (0, 1)], 1); far = np.linalg.norm(P[:, :2] - line, axis=1); on = (1 - (1 - k_.get("far", 0.35)) * soft(far, *k_.get("reach", (0.10, 0.30)))) * soft(-z, -k_["top"], -k_["full"]) * w; low = soft(-z, -K_[2] - 0.08, -K_[2] + 0.08); Y[:, names.index(f"leg{s_}")] += on * (1 - low); Y[:, names.index(f"shin{s_}")] += on * low
+        t = np.clip(((P - A_) @ (T__ - A_)) / ((T__ - A_) @ (T__ - A_)), 0, 1.3); d = np.linalg.norm(P - A_ - t[:, None] * (T__ - A_), axis=1); near_foot = np.maximum(near_foot, (1 - soft(d, 0.055, 0.075)) * soft(-z, -k_["end"], -k_["end"] + 0.03) * (z < k_["end"]))
+    Y[:, names.index("hips")] = 1 - Y.sum(1); much = np.clip(1 - rest_, 0, 1) * soft(-P[:, 2], -k_["top"] - 0.02, -k_["top"] + 0.03) * (1 - near_foot); X = X * (1 - much[:, None]) + Y * much[:, None]; limb[much > 0.4] = -1; print("skirt", int((much > 0.5).sum()), flush=True)
+if "band" in body.data.attributes:   # (what lies round the neck goes with the neck in one piece)
+    on = np.empty(len(P), np.float32); body.data.attributes["band"].data.foreach_get("value", on); on = on > 0.5; X[on] = 0; X[on, names.index("neck")] = 0.65; X[on, names.index("chest")] = 0.35; limb[on] = -1
 X[X < 0.02] = 0; top = np.argsort(-X, 1)[:, 4:]; np.put_along_axis(X, top, 0, 1); X[X.sum(1) == 0, names.index("hips")] = 1; X /= X.sum(1, keepdims=True); body.vertex_groups.clear()
 # Skin that joins two limbs lying against each other in the sculpt (fingers and thigh, thigh and thigh) is cut, or it would stretch like a string: where two limbs are cut from each other, each point has gone wholly to one of them (`limb`).
 F = faces(body.data); a = limb[F]; bad = (a.max(1) != a.min(1)) & (np.where(a < 0, 9, a).min(1) != np.where(a < 0, -9, a).max(1)) & ((a >= 0).sum(1) >= 2); core = (a < 0).any(1) & (a >= 0).any(1) & np.isin(a, [0, 1]).any(1); bad &= ~(((a == 6).any(1)) & (np.isin(a, (2, 3)).any(1)) & cloth[F].all(1)); bad |= core & (X[F][..., [names.index("foreR"), names.index("foreL"), names.index("handR"), names.index("handL")]].sum(2).max(1) > 0.5) & (X[F][..., [names.index(k) for k in ("armR", "armL", "clavR", "clavL")]].sum(2).max(1) < 0.2)
-if direct: low = P[F][..., 2].max(1) < J["legR"].z - 0.22; bad &= np.isin(a, (0, 1)).any(1) | (np.isin(a, (2, 3)).all(1) & low)   # (limbs that lie apart in the sculpt need no cutting: only what touches a hand, and the legs below)
+if direct: low = P[F][..., 2].max(1) < J["legR"].z - 0.22; bad &= np.isin(a, (0, 1)).any(1) | (np.isin(a, (2, 3)).all(1) & low) | (bool(spec.get("apart")) & (a == 6).any(1) & np.isin(a, (2, 3)).any(1))   # (limbs that lie apart in the sculpt need no cutting: only what touches a hand, and the legs below)
 if direct: h_ = X[:, at[0] + at[1]].sum(1)[F]; bad |= (h_.max(1) > 0.25) & (h_.min(1) < 0.05) & (X[:, [names.index(k) for k in ("armR", "armL")]].sum(1)[F].max(1) < 0.1)
 print("cut", int(bad.sum()), flush=True)
+if spec.get("apart"):   # (the legs swung to and fro for a try: skin that would be drawn out like a string between a leg and a cape is cut)
+    for turn_ in (28, -28):
+        T_ = P[:, None, :].repeat(len(names), 1)
+        for s_, v in (("R", 1), ("L", -1)):
+            c_, d_ = np.cos(np.radians(turn_ * v)), np.sin(np.radians(turn_ * v)); o_ = np.array(J[f"leg{s_}"]); q_ = P - o_; r_ = o_ + np.stack([q_[:, 0], c_ * q_[:, 1] - d_ * q_[:, 2], d_ * q_[:, 1] + c_ * q_[:, 2]], 1)
+            for k_ in ("leg", "shin", "foot"): T_[:, names.index(f"{k_}{s_}")] = r_
+        M_ = (T_ * X[..., None]).sum(1); long_ = lambda Z: np.stack([np.linalg.norm(Z[F[:, i]] - Z[F[:, (i + 1) % 3]], axis=1) for i in range(3)], 1).max(1); bad |= (long_(M_) > 2.6 * long_(P) + 0.004) & (P[F][..., 2].max(1) < J["legR"].z - 0.15)
+    print("with strings", int(bad.sum()), flush=True)
 near = np.zeros(len(P), bool); near[F[bad]] = True; keep = F[~bad]; lab = connected_components(coo_matrix((np.ones(len(keep) * 2), (np.r_[keep[:, 0], keep[:, 1]], np.r_[keep[:, 1], keep[:, 2]])), shape=(len(P),) * 2), False)[1]; c = np.bincount(lab); touched = np.zeros(len(c), bool); touched[lab[near]] = True; bad |= (touched & (c < 120))[lab[F[:, 0]]]   # (and the crumbs it leaves)
 b = bmesh.new(); b.from_mesh(body.data); b.faces.ensure_lookup_table(); bmesh.ops.delete(b, geom=[b.faces[i] for i in np.flatnonzero(bad)], context="FACES_ONLY"); b.to_mesh(body.data); b.free()
 for k, name in enumerate(names):

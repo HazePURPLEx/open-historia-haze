@@ -10,12 +10,13 @@ class Hang:
             P = [np.array(b.head[q]) for q in names] + [np.array(b.tail[names[-1]])]; rows[c] = (names, np.array(P), np.linalg.norm(np.diff(P, axis=0), axis=1), how)
         X = {}; V = {}; out = {c: np.zeros((n, len(r[0]), 3)) for c, r in rows.items()}; g = np.array([0, 0, -9.8 / b.scale])
         for i in range(n):
-            t = s.t0 + i * step; pose, at, _ = act(t); R, H = b.solve(pose); go = np.array([at[0] / b.scale, at[1] / b.scale, 0]); a, c_ = np.array(H["hips"]) + go, np.array(H["neck"]) + go; w = np.array(wind(t)) / b.scale
-            for c, (names, P, L, (stiff, air, near)) in rows.items():
+            t = s.t0 + i * step; pose, at, _ = act(t); R, H = b.solve(pose); go = np.array([at[0] / b.scale, at[1] / b.scale, 0]); flow = (go - was) / step if i else go * 0; was = go; a, c_ = np.array(H["hips"]) + go, np.array(H["neck"]) + go; w = np.array(wind(t)) / b.scale
+            for c, (names, P, L, how) in rows.items():
+                stiff, air, near, carry = (*how, 0.0)[:4]   # (carry: how much of the walk's own speed the air goes along, for heavy cloth that hangs)
                 u = b.up[names[0]]; Ru, Hu = np.array(R[u]), np.array(H[u]) + go; rest = Hu + (P - np.array(b.head[u])) @ Ru.T
                 if c not in X: X[c] = rest.copy(); V[c] = np.zeros_like(rest)
                 x, v = X[c], V[c]; old = x.copy(); wob = 0.5 * np.array([math.sin(2.1 * t + len(c)), math.sin(1.7 * t + 2), 0]) * (0.25 + np.linalg.norm(w))
-                v = v + step * (g + air * (w + wob - v) + stiff * (rest - x)); x = x + step * v; x[0] = rest[0]
+                v = v + step * (g + air * (w + wob + carry * flow - v) + stiff * (rest - x)); x = x + step * v; x[0] = rest[0]
                 for _ in range(6):
                     for k in range(len(L)): d = x[k + 1] - x[k]; m = np.linalg.norm(d) + 1e-9; x[k + 1] = x[k] + d * L[k] / m
                     for k in range(1, len(x)):   # (not into the trunk or the legs)

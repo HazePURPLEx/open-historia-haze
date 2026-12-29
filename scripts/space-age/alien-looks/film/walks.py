@@ -1,7 +1,8 @@
 """Who walks how: each body's own way of the same real walk (gait.py), and what hangs from it (hang.py)."""
 from gait import *; from hang import Hang
-TALLS = {"queen": 1.95, "suit": 1.98, "man": 2.55, "woman-armour": 2.45, "woman": 2.45}
-HANGS = {"queen": {"hair": (14, 1.4, 0.10), "hairR": (22, 1.6, 0.13), "hairL": (22, 1.6, 0.13), "cape": (30, 2.2, 0.13), "capeR": (42, 2.2, 0.15), "capeL": (42, 2.2, 0.15)}}
+TALLS = {"queen": 1.95, "suit": 1.98, "man": 2.55, "woman-armour": 2.45, "woman": 2.45, "trader": 1.82, "lizard-queen": 2.15, "hunter": 2.3, "nyvaren": 1.98, "dark-elf-woman": 1.9, "pirate": 1.82, "grey": 2.5}
+HANGS = {"queen": {"hair": (14, 1.4, 0.10), "hairR": (22, 1.6, 0.13), "hairL": (22, 1.6, 0.13), "cape": (30, 2.2, 0.13), "capeR": (42, 2.2, 0.15), "capeL": (42, 2.2, 0.15)},
+    "lizard-queen": {"sleeveR": (26, 5.0, 0.17, 0.7), "sleeveL": (26, 5.0, 0.17, 0.7)}, "grey": {"sleeveR": (26, 5.0, 0.13, 0.7), "sleeveL": (26, 5.0, 0.13, 0.7)}, "dark-elf-woman": {"cape": (24, 3.5, 0.12, 0.45)}}
 def hung(who, act, long_, wind=lambda t: (0, 0, 0)):
     """The same moves, with hair and cape that follow."""
     def make(b):
@@ -14,7 +15,25 @@ def crumbs(b):
     import bmesh; from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
     me = b.skin.data; n = len(me.vertices); P = np.empty(n * 3, np.float32); me.vertices.foreach_get("co", P); P = P.reshape(-1, 3); E = np.empty(len(me.edges) * 2, np.int32); me.edges.foreach_get("vertices", E); E = E.reshape(-1, 2); lab = connected_components(coo_matrix((np.ones(len(E)), (E[:, 0], E[:, 1])), shape=(n, n)), False)[1]; c = np.bincount(lab); mid = np.stack([np.bincount(lab, P[:, k]) / c for k in range(3)], 1); names = {g.index: g.name for g in b.skin.vertex_groups}; hair = np.array([sum(w.weight for w in v.groups if names[w.group].startswith("hair")) for v in me.vertices]); part = np.bincount(lab, hair) / c; bad = (c < 400) & (part < 0.5) & (mid[:, 1] > 0.08) & (mid[:, 2] > -0.05); print("loose bits gone", int(bad.sum())); m = bmesh.new(); m.from_mesh(me); m.verts.ensure_lookup_table(); bmesh.ops.delete(m, geom=[m.verts[i] for i in np.flatnonzero(bad[lab])], context="VERTS"); m.to_mesh(me); m.free()
 def queen_(b): crumbs(b); return Gait(b, beat=1.28, stride=1.04, bend=0.6, sway=0.03, roll=4.5, twist=8, chest=5, arms=0.68, elbow=0.42, wide=0.022, out=6, lean=0, arm_out=9)
-WALKS = {"queen": hung("queen", queen_, 4.0)}
+def trader_(b): return Gait(b, beat=1.12, stride=0.92, bend=0.7, sway=0.03, roll=4, twist=7, chest=6, arms=0.9, elbow=0.9, wide=0.05, out=9, lean=2, arm_out=13, extra=lambda t, c: {"tail": trailing(len(b.tails), c, high=-14, swing=0.20, beat=1.0, late=0.5)})   # (busy and quick)
+def lizard_queen_(b): return Gait(b, beat=1.5, stride=0.62, bend=0.5, sway=0.022, roll=2.4, twist=4, chest=3, arms=0.4, elbow=0.55, wide=0.03, out=6, lean=-0.5, arm_out=11, fold=0.6)   # (slow, heavy, upright)
+def hunter_(b):   # (the hive's hunter: bent legs, on its toes; the upper arms held ready, the lower ones swing, the feelers never still)
+    def more(t, c):
+        w = 2 * math.pi * c; way = {}
+        for q, sg in (("L", 1), ("R", -1)):
+            sw = sg * math.cos(w); way[f"arm{q}"] = (sg * 0.55, 0.05 - 0.10 * sw, -0.80); way[f"fore{q}"] = (sg * 0.10, -0.80 - 0.08 * sw, -0.42 + 0.05 * sw); a, d = 0.06 - 0.30 * sw, -0.30 - 0.34 * sw; way[f"limb{q}1"] = (sg * 0.36, a, -1); way[f"limb{q}2"] = (sg * 0.16, d, -1)
+        p = {"way": way, "hand" + "L": (10, 0, 0), "handR": (10, 0, 0), "head": (4 + 2 * math.sin(2 * w), 0, 9 * math.sin(w / 2))}
+        for q, sg in (("L", 1), ("R", -1)):
+            for k in range(1, 7): late = 0.7 * k; p[f"feel{q}{k}"] = (3.5 * math.sin(2 * w - late + sg), sg * 4.0 * math.sin(w - late + 0.6 * sg), 3.0 * math.sin(3 * w - late))
+        return p
+    g = Gait(b, beat=1.24, stride=0.95, bend=0.75, sway=0.03, roll=3, twist=7, chest=6, wide=0.09, out=10, lean=9, crouch=(12, 34), heel=0.1, fold=0.55, still=("armL", "armR"), extra=None); base = g.limbs
+    def limbs(p, rise): q = base(p, rise); m = more(0, p); q["way"].update(m.pop("way")); q.update(m); return q
+    g.limbs = limbs; return g
+def nyvaren_(b): return Gait(b, beat=1.18, stride=1.02, bend=0.7, sway=0.028, roll=2.5, twist=7, chest=7, arms=0.85, elbow=0.6, wide=0.045, out=8, lean=0.5, arm_out=13)
+def dark_elf_woman_(b): return Gait(b, beat=1.12, stride=1.05, bend=0.65, sway=0.03, roll=4.5, twist=8, chest=6, arms=0.8, elbow=0.6, wide=0.02, out=5, lean=1, arm_out=12)
+def pirate_(b): return Gait(b, beat=1.12, stride=1.06, bend=0.8, sway=0.04, roll=4, twist=8, chest=8, arms=1.05, elbow=0.8, wide=0.055, out=11, lean=2, arm_out=14)   # (broad and at ease)
+def grey_(b): return Gait(b, beat=1.75, stride=0.6, bend=0.5, sway=0.016, roll=1.4, twist=3, chest=2, arms=0.25, elbow=0.7, wide=0.03, out=5, lean=0, arm_out=9, fold=0.6)   # (slow, nearly gliding)
+WALKS = {"nyvaren": nyvaren_, "pirate": pirate_, "dark-elf-woman": hung("dark-elf-woman", dark_elf_woman_, 4.0), "grey": hung("grey", grey_, 5.0), "hunter": hunter_, "queen": hung("queen", queen_, 4.0), "trader": trader_, "lizard-queen": hung("lizard-queen", lizard_queen_, 5.0)}
 def rest_(b):
     """Standing: the weight on one leg, breath, and the head that comes round slowly."""
     g = queen_(b); base = g.limbs(0.27, 0)
