@@ -14,6 +14,8 @@ export const GAITS = Object.freeze({
   giant: { beat: { L1: 0, R1: 0.5 }, stands: 0.62, step: 0.09, lift: 0.03, bob: 0.01 },
   // (Heavy ones: three feet always on the ground, or four of six.)
   titan: { beat: { L2: 0, L1: 0.25, R2: 0.5, R1: 0.75 }, stands: 0.72, step: 0.36, lift: 0.09, bob: 0.012 },
+  rhino: { beat: { L2: 0, L1: 0.25, R2: 0.5, R1: 0.75 }, stands: 0.72, step: 0.30, lift: 0.07, bob: 0.01 },
+  wolf: { beat: { L2: 0, L1: 0.22, R2: 0.5, R1: 0.72 }, stands: 0.6, step: 0.42, lift: 0.12, bob: 0.015 },
   lava: { beat: { L1: 0, R2: 0.03, L3: 0.06, R1: 0.5, L2: 0.53, R3: 0.56 }, stands: 0.62, step: 0.28, lift: 0.1, bob: 0.01 },
   fly: { beat: {}, stands: 0.6, step: 1, lift: 0, bob: 0 }, wyvern: { beat: {}, stands: 0.6, step: 1, lift: 0, bob: 0 },
 });
@@ -35,6 +37,9 @@ export const createGait = (kind, rows) => {
     boar(m, s, how) { turn("head", X, 0.05 * Math.sin(s * 2) * m + 0.09 * wave(0.5) * (1 - m) + 0.10 * (1 - m), Y, (how.looks || 0) * 0.4 + 0.06 * wave(0.37, 2)); turn("tail1", Y, 0.4 * wave(2.6)); turn("tail2", Y, 0.5 * wave(2.6, -0.9)); },
     // (A grazer: standing, it puts its head down into the grass and pulls, and now and then looks up.)
     titan(m, s, how) { const eats = (1 - m) * Math.min(1, Math.max(0, 0.5 + 1.4 * wave(0.28))), sway = Math.sin(s) * m; root.quaternion.multiply(q.setFromAxisAngle(Z, 0.022 * sway)); turn("thorax", Y, 0.03 * sway + (how.looks || 0) * 0.12 * (1 - eats), X, 0.07 * eats); turn("head", X, 0.04 * Math.sin(s * 2 + 0.6) * m + 0.36 * eats + 0.03 * eats * wave(3.4) + 0.03 * wave(0.7), Y, (how.looks || 0) * 0.4 * (1 - eats) + 0.10 * wave(0.45) * (1 - m) + 0.05 * eats * wave(1.7)); turn("tail1", Y, 0.3 * wave(1.9), X, 0.1 * wave(1.3)); },
+    rhino(m, s, how) { does.titan(m, s, how); turn("tail2", Y, 0.4 * wave(1.9, -0.8)); },
+    // (In its file it looks over its shoulder. Standing, it lifts its nose and listens; going, its head hangs low.)
+    wolf(m, s, how) { const sniffs = (1 - m) * Math.max(0, wave(0.5)); turn("neck", X, 0.16 * m - 0.10 * sniffs + 0.03 * Math.sin(s * 2) * m, Y, -0.34 + (how.looks || 0) * 0.35 + 0.08 * wave(0.4) * (1 - m)); turn("head", X, 0.04 * m - 0.12 * sniffs + 0.03 * wave(1.1), Y, -0.36 + (how.looks || 0) * 0.4 + 0.12 * wave(0.4, 0.7) * (1 - m)); turn("tail1", X, -0.25 * m, Y, 0.10 * Math.sin(s) * m + 0.08 * wave(0.9)); turn("tail2", Y, 0.14 * wave(1.1, -0.6), X, -0.2 * m); turn("tail3", Y, 0.2 * wave(1.1, -1.3)); },
     // (It scrapes the rock with its horn when it stands.)
     lava(m, s, how) { const eats = (1 - m) * Math.min(1, Math.max(0, 0.4 + 1.5 * wave(0.25))); root.quaternion.multiply(q.setFromAxisAngle(Z, 0.02 * Math.sin(s) * m)); turn("thorax", Y, 0.04 * Math.sin(s) * m + (how.looks || 0) * 0.12, X, 0.05 * eats); turn("head", X, 0.24 * eats + 0.10 * eats * wave(1.5) + 0.03 * wave(0.8), Y, (how.looks || 0) * 0.35 * (1 - eats) + 0.08 * wave(0.5)); },
     // (In its file its wings stand up. Here they lie on the air, beat by `flown` as hard as `flaps` says, and fold back as it dives, when its claws come forward.)
