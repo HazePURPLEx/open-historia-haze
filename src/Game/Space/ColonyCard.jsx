@@ -14,6 +14,7 @@ import { landSaid, standsAt } from "../../runtime/space/age/lands.js";
 import { shipWait, soonerAt } from "../../runtime/space/age/shipWait.js";
 import { ARMOURY, buyFrom } from "../../runtime/shop.js";
 import { coloniesOf } from "../../runtime/space/age/standing.js";
+import { himOn } from "../../runtime/space/age/him.js";
 import { ranked } from "../../runtime/religions/religions.js";
 import { settlersShares } from "../../runtime/religions/settlers.js";
 import { ruleAt } from "../../runtime/space/age/governed.js";
@@ -24,6 +25,7 @@ import { daysOf, firstSaid, gainSaid, groundOf, lowerName, manySaid, metalSaid, 
 import { GovernedLine, Governor, whoGoes } from "./Governor.jsx";
 import { GreenCard } from "./GreenCard.jsx";
 import { Lines } from "./Lines.jsx";
+import { GoYourself } from "./Him.jsx";
 import { LuxuriesHere } from "./Wares.jsx";
 import { FactionRow } from "./Factions.jsx";
 import { factionAt } from "../../runtime/space/age/theirs.js";
@@ -70,11 +72,19 @@ function Colony({ id, world, colony, player, when, said, wanted, opens, go, map,
       </article>
       {theirs ? <article><p>They build here for themselves now, and pay their own way. You get some trade out of it. Win them back and it is yours to build again.</p><button type="button" className="oh-space-go" onClick={() => onFactions(holder.id)}>See what that takes</button></article> : tab === "build" ? <Build {...{ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab, go }} /> : <People {...{ world, colony, player, when, now, said, act, go }} />}
       {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+      <OnFoot {...{ id, colony, world, when, said, map, go }} />
       {!theirs && <Lines world={world} date={date} at={id} place={colony.place} />}
       {!theirs && <LuxuriesHere colony={colony} world={world} date={date} />}
       <LegendHere world={world} id={colony.id} onPeople={onPeople} />
     </>}
   </div>;
+}
+
+// Going about in it on foot (walk/Walk.jsx): once he is there himself. Until then, the way there.
+function OnFoot({ id, colony, world, when, said, map, go }) {
+  const him = himOn(world, when.date), at = him?.state === "there" ? him.at : him?.state === "waiting" ? him.from : "", key = colony.base || id;
+  if (![id, colony.id, colony.base].filter(Boolean).includes(at)) return <GoYourself key={key} place={colony.place} first={key} {...{ world, when, said, go }} />;
+  return <article><small>You are here</small><p>Go through its streets on foot, and meet who lives there.</p><button type="button" className="oh-space-go" onClick={() => map.walk(id)}>Walk here</button></article>;
 }
 
 function Build({ world, colony, player, date, now, first, at, what, stands, said, act, setMine, setTab, go }) {

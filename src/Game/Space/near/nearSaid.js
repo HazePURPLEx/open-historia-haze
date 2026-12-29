@@ -17,6 +17,7 @@ import { starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { PLACES } from "../../../runtime/space/places.js";
 import { monthOn } from "../../../runtime/space/program.js";
 import { peopleSaid } from "../colonySaid.js";
+import { stationNear } from "../stations/door.js";
 import { moneySaid } from "../spaceView.js";
 
 const sum = (rows, of) => rows.reduce((all, one) => all + of(one), 0);
@@ -29,8 +30,9 @@ const SEND = { key: "send", icon: "fight", label: "Send a fleet" }, BUILD = { ke
 // What he is asked, on the full card of the Earth and of the solar system (Choices.jsx).
 const waiting = (world) => choicesOf(world).open.length + asksOf(world).length;
 
-/** `at`: where the map is and what is picked on it. Gives { says, brings: { text, good } | null, acts: [{ key, icon, label }], waits? }: how many things under More want his answer. */
-export function nearSaid(world, player, { level, star, place, spot, colony, region }, date) {
+/** `at`: where the map is and what is picked on it; `seat`: what he is in, with the map open over it. Gives { says, brings: { text, good } | null, acts: [{ key, icon, label }], waits? }: how many things under More want his answer. */
+export function nearSaid(world, player, { level, star, place, spot, colony, region, pick }, date, { seat = "" } = {}) {
+  const station = place && !spot && !colony ? stationNear(world, player, pick, date, { seat }) : null; if (station) return station;
   const fleets = fleetsOf(world).length > 0;
   if (colony) {
     const one = colonyBy(world, colony); if (!one) { const home = homesOn(world, place).find(({ id }) => id === colony); return { says: home ? peopleSaid(home.people) : "", brings: home ? brings(bases(world, [home], date)) : null, acts: [BUILD_THERE, ...THERE] }; }

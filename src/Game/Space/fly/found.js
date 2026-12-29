@@ -41,7 +41,7 @@ const texture = (image, own, look = THREE.NoColorSpace) => { const one = new THR
 const standing = (name, maps, glow) => {
   if (name === "glass") return new THREE.MeshStandardMaterial({ color: "#0b1a24", roughness: 0.12, metalness: 0.3, transparent: true, opacity: 0.55 });
   const m = name === "hull" ? new THREE.MeshStandardMaterial({ map: maps.colour, roughnessMap: maps.make, metalnessMap: maps.make, normalMap: maps.face, roughness: 1, metalness: 0.8, normalScale: new THREE.Vector2(1, -1) }) : new THREE.MeshStandardMaterial({ color: "#1c1e21", roughness: 0.5, metalness: 0.5 });
-  if (name === "hull") m.onBeforeCompile = (made) => { made.fragmentShader = made.fragmentShader.replace("#include <normal_fragment_maps>", THREE.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vNormalMapUv \)\.xyz \* 2\.0 - 1\.0/g, "vec3( texture2D( normalMap, vNormalMapUv ).xy * 2. - 1., 1. )")).replace("#include <emissivemap_fragment>", `totalEmissiveRadiance += vec3( .1, .42, 1. ) * texture2D( roughnessMap, vRoughnessMapUv ).r * ${glow.toFixed(1)};`); };
+  if (name === "hull") m.onBeforeCompile = (made) => { made.fragmentShader = made.fragmentShader.replace("#include <normal_fragment_maps>", THREE.ShaderChunk.normal_fragment_maps.replace(/texture2D\( normalMap, vNormalMapUv \)\.xyz \* 2\.0 - 1\.0/g, "vec3( texture2D( normalMap, vNormalMapUv ).xy * 2. - 1., 1. )")).replace("#include <emissivemap_fragment>", `totalEmissiveRadiance += vec3( .1, .42, 1. ) * texture2D( roughnessMap, vRoughnessMapUv ).r * ${glow.toFixed(3)};`); };
   return m;
 };
 
@@ -56,7 +56,7 @@ export const putFound = (key, { plate, into }) => {
       m.fragmentShader = m.fragmentShader.replaceAll("how.y", "metal_").replace("void main() {", `varying vec3 w_; ${pictured ? `varying vec2 uv_; uniform sampler2D colour, make, face; uniform float glow_; ${FACING}` : "varying vec3 tone_, stuff_;"} void main() {`);
       // (One looks through its glass: more where it shines, and not at all through its frame.)
       if (name === "glass") { m.transparent = true; m.depthWrite = false; m.fragmentShader = m.fragmentShader.replace("gl_FragColor = vec4(seenAs(light) * much * whole, much * whole);", "vec3 seen_ = seenAs(light); gl_FragColor = vec4(seen_, max(max(line_, .34 + .5 * thin_), max(seen_.r, max(seen_.g, seen_.b))));"); }
-      const mesh = into(one.parts[name].clone(), m, { solid: name !== "glass" }); mesh.userData.stands = () => standing(name, maps, one.glow * 0.35); if (name === "glass") mesh.renderOrder = 4;
+      const mesh = into(one.parts[name].clone(), m, { solid: name !== "glass" }); mesh.userData.stands = () => standing(name, maps, one.glow * 0.08); if (name === "glass") mesh.renderOrder = 4;
     }
   };
   const now = had.get(key); if (now) fill(now); else if (typeof createImageBitmap === "function") fetchOne(key).then(fill).catch((error) => console.warn("[ship]", key, error));

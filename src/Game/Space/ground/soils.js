@@ -11,6 +11,8 @@ import { shoreAt } from "./novaLand.js";
 const LIVING = { moss: "#77713a", olive: "#858b48", leaf: "#55753a", beach: "#d8c08e", rime: "#e6ecf4", shoal: "#3fa3a0", deep: "#0b3f63" };
 const soil = (dust, sand, rust, cliff, more = {}) => Object.freeze({ ...LIVING, dust, sand, rust, cliff, ...more });
 const SOILS = Object.freeze({
+  // (Only where his ship stands on it and he looks out of its windows: aboard/ground.js.)
+  earth: soil("#5f5a38", "#857c52", "#564a34", "#6f6a5e", { moss: "#5c7034", olive: "#6f823f", leaf: "#44632c", beach: "#6f7842" }),
   mars: soil("#9c4a28", "#c67a48", "#5a3226", "#6e4433"),
   moon: soil("#77757a", "#a3a09c", "#55555a", "#67666a", { airless: true }),
   mercury: soil("#75695f", "#a4978a", "#544a43", "#695e55", { airless: true }),

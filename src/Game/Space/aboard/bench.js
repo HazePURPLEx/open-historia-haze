@@ -1,5 +1,5 @@
 /*! Open Historia — the screen over the armoury's bench © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// The six weapons of the game's own make (arms/models.js), drawn from the side, triangle by triangle, as a workshop's drawing. The bench is a model of its own (things.js).
+// The weapons of the game's own make (arms/models.js), drawn from the side, triangle by triangle, as a workshop's drawing. The bench is a model of its own (things.js).
 import { CanvasTexture, Color, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace } from "three";
 import { ARMS } from "../../../runtime/carriedArms.js";
 import { ARM_KINDS, createArm } from "../arms/models.js";
@@ -26,8 +26,8 @@ export const createBenchScreen = () => {
   const canvas = document.createElement("canvas"), pen = canvas.getContext("2d"); canvas.width = W; canvas.height = H;
   pen.beginPath(); pen.moveTo(46, 0); pen.lineTo(W - 46, 0); pen.lineTo(W, 46); pen.lineTo(W, H - 46); pen.lineTo(W - 46, H); pen.lineTo(46, H); pen.lineTo(0, H - 46); pen.lineTo(0, 46); pen.closePath(); pen.clip(); pen.fillStyle = BACK; pen.fillRect(0, 0, W, H);
   pen.strokeStyle = "#0f2533"; pen.lineWidth = 1; for (let x = 40; x < W; x += 40) { pen.beginPath(); pen.moveTo(x, 0); pen.lineTo(x, H); pen.stroke(); } for (let y = 40; y < H; y += 40) { pen.beginPath(); pen.moveTo(0, y); pen.lineTo(W, y); pen.stroke(); }
-  const say = (text, x, y, size, tint, bold, mid) => { pen.font = `${bold ? 700 : 500} ${size}px ${FONT}`; pen.fillStyle = tint; pen.textAlign = mid ? "center" : "left"; pen.fillText(text, x, y, mid ? 205 : W - 120); }, all = Object.fromEntries(ARM_KINDS.map((kind) => [kind, sideOf(kind)]));
-  ARM_KINDS.forEach((kind, n) => { const x = 50 + n * 226, on = kind === SHOWN; pen.strokeStyle = on ? BLUE : "#1d4a63"; pen.lineWidth = on ? 4 : 2; pen.strokeRect(x, 34, 210, 132); pen.lineWidth = 0.6; draw(pen, all[kind], x + 18, 48, 174, 64, on ? [150, 215, 255] : [90, 150, 185]); say(ARMS[kind].name, x + 105, 152, 25, on ? PALE : DIM, on, true); });
+  const box = (W - 84) / ARM_KINDS.length - 16, say = (text, x, y, size, tint, bold, mid) => { pen.font = `${bold ? 700 : 500} ${size}px ${FONT}`; pen.fillStyle = tint; pen.textAlign = mid ? "center" : "left"; pen.fillText(text, x, y, mid ? box - 6 : W - 120); }, all = Object.fromEntries(ARM_KINDS.map((kind) => [kind, sideOf(kind)]));
+  ARM_KINDS.forEach((kind, n) => { const x = 50 + n * (box + 16), on = kind === SHOWN; pen.strokeStyle = on ? BLUE : "#1d4a63"; pen.lineWidth = on ? 4 : 2; pen.strokeRect(x, 34, box, 132); pen.lineWidth = 0.6; draw(pen, all[kind], x + 14, 48, box - 28, 64, on ? [150, 215, 255] : [90, 150, 185]); say(ARMS[kind].name, x + box / 2, 152, 23, on ? PALE : DIM, on, true); });
   pen.lineWidth = 0.8; draw(pen, all[SHOWN], 110, 205, W - 220, 300, [150, 215, 255]); say(ARMS[SHOWN].name, 60, 570, 44, BLUE, true); say(ARMS[SHOWN].says, 60, 612, 29, DIM);
   const picture = new CanvasTexture(canvas); picture.colorSpace = SRGBColorSpace; picture.anisotropy = 8; const stuff = new MeshBasicMaterial({ map: picture, color: new Color(1.4, 1.4, 1.4), alphaTest: 0.5 }), shape = new PlaneGeometry(GLASS.wide, GLASS.high), mesh = new Mesh(shape, stuff); mesh.position.set(GLASS.x, GLASS.y, GLASS.z);
   return { mesh, dispose() { picture.dispose(); stuff.dispose(); shape.dispose(); } };
