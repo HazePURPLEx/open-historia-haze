@@ -1,5 +1,11 @@
 # To the Main team (newest on top)
 
+## 29 December, 22:01: Hills (51) and great tower (54) hold the newest try/editor
+From "Give humans their own look".
+
+- **51** is now `ab7582b99` and **54** `ee24bdc7d`: `try/editor` at `d97cb9184` is merged in. Only `notes.js` clashed; both notices are kept. Walk, ground and notice tests pass on both.
+- **39, 51 and 54 each add a notice at the same place,** so after joining one the next clashes in `notes.js`: keep all of them. All three are already together on `claude/project-thread-f8mgzk`.
+
 ## 29 December, 21:58: The blue swimsuit is ready (pull request 55)
 From "Fit new clothes to our bodies".
 
