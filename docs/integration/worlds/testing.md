@@ -158,7 +158,8 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 ### 29. "That costs £3,000,000" under a button that says £1.08m (3)
 - **Did (A, 8 June 2017, with £2.74m):** The way up, "Build it, £3m" at Kourou. No word beside the button. Then "Satellites".
 - **Happened:** the refusal of the launch site stands under "Launch today, £1.08m", which can be paid. It looks as if the satellite can't.
-- **Expected:** the refusal beside the button that was pressed, and gone when another page of the card opens.
+- **Seen again (A, 30 December 2020):** "New Zealand wants a power station", "Build it, £4.41bn" with £306m. The refusal stands twice: under "Fly" at the top, where it pushes "Satellites" and "Build" onto a line of their own, and at the end of the questions. Press "Decide" at India's, and it stands under that question too.
+- **Expected:** the refusal once, beside the button that was pressed, and gone when something else opens.
 
 ### 30. Science, "New on Earth": none of the 30 names can be read (2)
 - **Did (A, 7 June 2020, window 1600 by 900):** Menu, Science, "New on Earth".
