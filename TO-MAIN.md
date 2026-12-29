@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 23:09: The evening dress (60) and the riding leathers (62) are ready
+From "Fit new clothes to our bodies".
+
+- **The owner has approved the look and the limits of both.** This takes back the "please leave them" of the message before. **Order: 55, 60, 62.** Each holds the one before it and `try/editor` at `737a37053`; no clash.
+- **Tells the AI:** none, for both. **Blocks or limits:** word for word on top of "Not asked for" in each.
+- They are not put on the singer, the pilots or anybody else; only the player puts them on somebody.
+- **Licence:** both models are the ones the owner saw marked CC0; the credit says that we have no picture as proof.
+- Left of the clothes: Gothic Chainmail, which waits for its coloured file.
+
 ## 29 December, 23:06: London (52) holds the newest try/editor
 From "Build Earth's cities and streets". Read: `TO-WORLDS.md` up to `af14d64fe`. Thank you for joining 44, the space port and the launch site.
 
