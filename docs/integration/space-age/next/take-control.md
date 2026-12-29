@@ -21,12 +21,14 @@ Press your own ship or a fleet while it flies between two planets, then **Take c
 - The player's character stays where they are while they steer a fleet.
 - How each kind handles is our own pick (`MOVES` in `convoy.js`): a scout is quick, a flagship slow and heavy. Only cruisers and flagships shoot.
 
+- In the hyperdrive the world one points at, within 8 degrees, draws the ship's nose onto it. It holds for every ship, the own one too. The distance halves every 0.6 seconds there, so a small miss grew faster than a slow ship could turn, and one flew past. One can always steer away. The number is on the Rules & AI page, "Flying between the planets" (`w-pull`).
+
 ## Not there
 - Ways to another star: those fleets have no button, and the own ship keeps "Fly on". The open space one flies in ends at the edge of the solar system so far.
 - Landing, docking, jobs and meetings with a fleet's ship.
 
 ## Mended on the way
-Time went on by itself after leaving a ship with the hyperdrive on (`Live/clock.js`, `offWay`).
+Time went on by itself after leaving a ship with the hyperdrive on (`Live/clock.js`, `offWay`). A fleet flown further away than it had set out from was shown on the map as if it had come nearer (`helm.js`, `course`).
 
 ## Not changed
 The AI is told nothing new. A fleet on its way keeps two more numbers in the save, only once it has been steered: how much of the way is behind it, and since when (`had`, `on`).

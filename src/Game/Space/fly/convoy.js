@@ -15,7 +15,7 @@ import { workMade } from "./design.js";
 
 // How each moves, as flight.js has it for his own ships: the larger the slower. A Cruiser and the flagship shoot with their great guns; the others have none.
 const NO_GUN = Object.freeze({ kind: "none", every: 9, quick: 1, harm: 0, wide: 0, lives: 0 }), GREAT = Object.freeze({ kind: "slug", every: 0.42, quick: 640, harm: 34, wide: 16, lives: 1.4 });
-const MOVES = Object.freeze({ scout: [82, 240, 1], cruiser: [58, 175, 0.62], builder: [52, 150, 0.6], freighter: [50, 145, 0.55], ark: [44, 130, 0.5], flagship: [42, 125, 0.45] });
+const MOVES = Object.freeze({ scout: [82, 240, 1.3], cruiser: [58, 175, 1], builder: [52, 150, 0.9], freighter: [50, 145, 0.85], ark: [44, 130, 0.8], flagship: [42, 125, 0.8] });
 const CRUISER = SHIP_METRES.cruiser / METRES, CLOSE = 420;
 export const armedKind = (kind) => kind === "cruiser" || kind === "flagship";
 export const rowOfKind = (kind) => { const [speed, boost, turn] = MOVES[kind]; return { speed, boost, turn, long: SHIP_METRES[kind] / METRES, shot: armedKind(kind) ? GREAT : NO_GUN }; };

@@ -16,13 +16,15 @@ const V = () => new THREE.Vector3(), Q = () => new THREE.Quaternion(), ease = (r
 // Each is on the Rules & AI page (rules/numbers.js SPACE_WAY; inGame.js reads them there, a test and the page of the flight alone take the usual ones). How much of the way to the nearest world he covers in a second,
 // how many times that straight away from it, and the most, lengths a second; how high over a world he comes out of it, in its own half widths, and never lower than, lengths.
 const usual = (id) => ruleNumber({}, id);
-export const dialsOf = (say = usual) => ({ rate: say("w-rate") / 100, away: say("w-away"), most: (say("w-most") * 1e6) / KM, out: say("w-stop") / 100, least: say("w-least") / KM });
+export const dialsOf = (say = usual) => ({ rate: say("w-rate") / 100, away: say("w-away"), most: (say("w-most") * 1e6) / KM, out: say("w-stop") / 100, least: say("w-least") / KM, pull: (say("w-pull") * Math.PI) / 180 });
 // Where all of a world can be seen he comes out; and, where he turns it on again from there, close over the ground or the clouds.
 const deepAt = (ball, { least }) => Math.max(least, ball.whole * 0.04, ball.low * 1.5), outAt = (ball, dials) => Math.max(deepAt(ball, dials), ball.whole * dials.out);
 // How near he counts as by a world, and how far as gone from it: always farther than where he comes out.
 const NEAR = (ball, dials) => Math.max(ball.whole * 1.5 + 500, outAt(ball, dials) * 1.2), GONE = (ball, dials) => Math.max(ball.whole * 2.4 + 900, NEAR(ball, dials) * 1.6), FAR = 2500, HOUR = 1 / 24 / 60;
 // How quickly he comes to a stop out of it: a second at speed v takes him v / SLOWS farther.
 const SLOWS = 5;
+// How quickly the world he points at draws the nose onto it, in the hyperdrive: quicker than a small miss grows as the way gets shorter, and slower than any ship turns by itself.
+const DRAWS = 3;
 
 /** `date`, `part`: the day it begins and how much of it has gone; `engine`: of orbits.js, or `across(km)`: how many days so far takes him; `now()`: how many days since `date` it is by the game's clock, which holds but in
     the hyperdrive; `without`: places that are gone; `dials()`: dialsOf the numbers of his game, asked for whenever he turns it on. */
@@ -57,7 +59,9 @@ export const createDrive = ({ date, part = 0.5, engine = "torch", across = null,
     stay: (at) => { if (!now) return; own.days = now(); worlds.at(own.days); worlds.at(own.days); settle(at); },
     // `state`: flight.js's; `shift(turn, by)`: all that flies about there is turned by `turn` and then moved by `by`.
     step: (dt, state, shift) => {
-      front.set(0, 0, -1).applyQuaternion(state.turn); let { ball } = nearest(state, state.at); high = nearest(state, state.at).high; if (deep && (deep !== ball || high > outAt(ball, dial) * 1.5)) deep = null; spot.copy(state.at).sub(ball.at).normalize(); const climbs = front.dot(spot);
+      front.set(0, 0, -1).applyQuaternion(state.turn);
+      if (own.on && own.ahead) { move.copy(own.ahead.at).sub(state.at).normalize(); const off = front.angleTo(move); if (off > 1e-5 && off < dial.pull) { roll.setFromAxisAngle(level.copy(front).cross(move).normalize(), off * ease(DRAWS, dt)); state.turn.premultiply(roll).normalize(); front.applyQuaternion(roll); } }
+      let { ball } = nearest(state, state.at); high = nearest(state, state.at).high; if (deep && (deep !== ball || high > outAt(ball, dial) * 1.5)) deep = null; spot.copy(state.at).sub(ball.at).normalize(); const climbs = front.dot(spot);
       // (Where his way goes by beside a world it goes on, only slower.)
       const beside = (high + ball.r) * Math.sqrt(Math.max(0, 1 - climbs * climbs)); if (own.on && climbs < -0.05 && high - own.quick / SLOWS < (deep ? deepAt : outAt)(ball, dial) && beside < ball.r + Math.min(120, high * 0.5)) own.stop(ball.name);
       const want = own.on ? Math.min(dial.most, Math.max(300, dial.rate * high * (1 + (dial.away - 1) * Math.max(0, climbs)))) : 0; own.quick = own.quick < want ? own.quick + (want - own.quick) * ease(1.8, dt) : own.on ? want : own.quick * Math.exp(-SLOWS * dt); if (own.quick < 1) own.quick = 0;
