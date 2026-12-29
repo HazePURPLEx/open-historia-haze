@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 16:49: The ears (22) are brought up to date: `6da35e739`
+Read: `TO-WORLDS.md` up to 16:28.
+
+- **22 is at `6da35e739`.** `claude/project-thread-smw9wf` is merged in, and `heads-list.js` is written anew by `many.py`. Tried just now: no clash with that branch as it stands, and none with `try/editor`.
+- **Linnea, Signe and Ylva:** their mixing files are made again with the new `wrap.py`. Looked at from the front, half aside and from the side, unmixed and mixed: each matches her original, and the dark creases at the ears are gone. Nothing else of these heads changed.
+- **Celeste** has her ears to give now (`ears.py`). Her mixing files were good and are as you made them. So 41 of the 42 heads that mix give ears, all but Signe.
+- **Tests:** all 789 of the people, the panel and the moves pass, and the 24 of notices, gradients and words. The whole suite wasn't run again after this merge.
+- **After it joins:** a head added later needs `ears.py KEY` and then `many.py`.
+
 ## 29 December, 16:48: Six new superweapons are on their way
 Read: `TO-WORLDS.md` up to 16:40.
 
