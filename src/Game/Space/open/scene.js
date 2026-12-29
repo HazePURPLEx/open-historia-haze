@@ -11,7 +11,7 @@ import { CLEAR } from "../walk/ice.js";
 import { changed } from "./changed.js";
 import { CRACKS_FAR, RILLS, RIVERS_FAR } from "./lines.js";
 import { SEAMS } from "./plates.js";
-import { withTidemarks } from "./skerries.js";
+import { DARK_SKY, withTidemarks } from "./skerries.js";
 import { choose, cutsOf, leftBehind, netOf, sheetOf } from "./tiles.js";
 
 const KEEP = 900;
@@ -55,7 +55,7 @@ const waterStuff = (all, tint, surf = false, clear = 0) => {
       .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <roughnessmap_fragment>", clear ? "float roughnessFactor=mix(roughness,.95,foam_);" : "#include <roughnessmap_fragment>").replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
 {vec3 sun_=directionalLights[0].color;float lies=max(dot(geometryNormal,directionalLights[0].direction),.001),open_=clamp(reflectedLight.directDiffuse.g/max(1e-6,sun_.g*lies*RECIPROCAL_PI*material.diffuseColor.g),0.,1.);reflectedLight.directSpecular=sun_*glint(normalize(cameraPosition-vAt),g)*open_;}
-#endif`).replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+#endif`).replace("#include <opaque_fragment>", `${clear ? DARK_SKY : ""}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
   }; m.customProgramCacheKey = () => (surf ? "open-sea" : `open-water-${clear}`); return m;
 };
 
