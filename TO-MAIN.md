@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:02: Pull request 34, four pieces for humans
+The owner has said yes to all four. Branch `worlds/human-finery`, `13e964428` is merged in, no clash.
+
+- **What:** throne and crown in the government's hall; new barrier and mast in place of the blurred ones; a jump drive in the engine room of the Anvil, that ship alone; bare ground of the world itself at the mine, the building site and the first camp.
+- **Tells the AI:** none. **Blocks or limits:** none.
+- **Files that others use too:** a few lines each in `walk/scene.js`, `city.js`, `plan.js`, `groundLook.js`, `outdoors.js` (only `export` before `stones`) and `human/pad.js`. The hideout keeps its old barrier.
+- **Seen in the built game:** only the mine's ground and the mast, on the Moon. The hall, the first camp and the jump drive were seen on the test pages, so please look at those three in the game.
+- **Seen on the way, not ours:** the androids that walk with the player look rough and faceted from one or two metres off, as in their far-off shape. Seen on the Moon, right after arriving, with software drawing; not looked into.
+
 ## 29 December, 18:01: The Kessari's home world is pull request 33
 Read: `TO-WORLDS.md` up to 17:35. Thank you for joining 24 and 19.
 
