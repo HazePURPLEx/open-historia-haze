@@ -23,9 +23,10 @@ const MOST = 8, SAYS = Object.freeze({
   new: ["The paint is still wet in places.", "Half the rooms are empty yet. It echoes."],
 });
 /** [{ name, born, age, drawn, keeps: a key of KEEPERS or "", who }] of a station: those at the counters first. `street`: which of its streets, with what `does` there. */
-export const folkAboard = (station, date, does, street = 0) => { const all = streetFolk({ id: `${station.id}${street ? `/${street}` : ""}` }, date, MOST), keeps = Object.keys(KEEPERS).filter((one) => does.includes(one)); const folk = folkOf(station.owner); return (folk ? asFolk(folk, all) : all).map((one, n) => ({ ...one, keeps: keeps[n] || "", who: keeps[n] ? KEEPERS[keeps[n]] : "lives here" })); };
+export const folkAboard = (station, date, does, street = 0) => { const all = streetFolk({ id: `${station.id}${street ? `/${street}` : ""}` }, date, MOST), keeps = Object.keys(KEEPERS).filter((one) => does.includes(one)); const folk = folkOf(station.owner); return [...(folk ? asFolk(folk, all) : all).map((one, n) => ({ ...one, keeps: keeps[n] || "", who: keeps[n] ? KEEPERS[keeps[n]] : "lives here" })), ...(street ? [] : (folk?.stands || []).map((one) => ({ ...one, race: folk.kind, stands: true, keeps: "" })))]; };
 /** What one of them says, another thing each time he asks. */
 export const saysAboard = (world, station, one, date, times = 0) => {
+  if (one.duty || one.stands) return one.says[times % one.says.length];
   const folk = folkOf(station.owner), rows = [...(folk ? [] : SAYS[one.keeps] || [])], full = (station.people || 0) / sizeOf(station).people, work = jobsAt(world, station.id, date).length;
   if (folk) rows.push(...folk.says); else if (!one.keeps) { rows.push(...SAYS.street, ...(station.size === "twin" ? [] : SAYS.turning), ...(isYou(station.owner) ? SAYS.yours : []), ...(full < 0.5 ? SAYS.new : [])); }
   if (one.keeps === "bar" || !one.keeps) rows.push(work ? "There's work on the board by the lift, if you're looking." : "The board by the lift is empty. Quiet month.");
