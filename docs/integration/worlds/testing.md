@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 15:14 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 15:29 London.
 
 - **Commit played:** `f547e7197` of `try/editor` (`74c325d17` and Linnea's head). Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -126,13 +126,19 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ### 24. A journey of 592 years begins without a word (2)
 - **Did (B, copy at 1 June 2057):** Aliens, the Thrum, "They live on Galiaven III. Go there", then "Go there" and "Go".
-- **Happened:** the card gives the days: there on 17 June 2649, home again on 9 July 3241. Pressing Go begins it at once like any other journey. On the way the card of the world has no button to turn back. The way home is on the Earth's card ("Teleport home"), if one has that find; without it I found none, except "Take it back" on the same day.
+- **Happened:** the card gives the days: there on 17 June 2649, home again on 9 July 3241. Pressing Go begins it at once like any other journey. On the way the card of the world has no button to turn back. The way home is on the Earth's card ("Teleport home"), if one has that find. Whether there is one without it I haven't tried.
 - **Expected:** a word before such a journey, and "Turn back" where one reads that one is on the way.
 - After "Teleport home" the last order reads "You stay on the Earth".
 
 ### 25. "Back to the day you left" also takes away the Undo from before (3)
 - **Did (B):** "1 turn can be undone" stood there on 2 January 2041. Stopped the Earth, lived on to 2058, "Back to the day you left", "Yes, take it all back".
 - **Happened:** all came back exactly (see below), but nothing can be undone any more.
+
+### 26. The rule for adults no longer says "18 or over" (2)
+- **Seen on `8dcf5801e`**, while looking into the four failing tests in `foundPeople`, `rules` and `skipNights`. They fail because two commits of 28 December (`2f24b9dbd`, `356236c4a`) reworded what the AI is told, and the tests and the list of rules hold the old words. Nothing in the game is broken by it.
+- **But:** the new rule says "a over 18 rule ... for romance linked to the player". It doesn't say 18 or over, says nothing about two other people of the story, and no longer names an uncertain age or somebody who looks or acts like a child. The game's own check (`sceneGate`) still turns away anyone under 18.
+- **The page of rules** shows sentences the game no longer sends, until `node scripts/rules/build.mjs` is run, with the new words put in `scripts/rules/fixed.mjs` as well.
+- Told to the main team in full in `TO-MAIN.md`.
 
 ## Not the game: the tools
 - `make-game.mjs` doesn't take over the money of the script's player (`person.values.fortune`), so the game of 2041 opens with £2,052. It also says the base has to be begun as "Alex Carter", but `play-money.mjs` plays under another name.
@@ -144,6 +150,8 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - From the Earth's map to the whole galaxy by the wheel and home by the menu.
 - Buying a ship, flying it, hyperdrive to the Moon, coming down and landing by hand.
 - Getting out on the Moon, walking, climbing back in and walking aboard; the map then shows "Your ship" where it stands.
+- Starting four businesses in the small new game, opening them, and five months of their money. The Undo list grows with each skip.
+- Flying by hyperdrive to Alpha Centauri IV. The green Liss met me on the way.
 - Taking a job and flying to it.
 - Walking in Ceres Base.
 - Building a station; the ship docks at it by itself; its dock, the lift, the street with its shops.
