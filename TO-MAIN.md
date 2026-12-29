@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:50: Pull request 30 is in already: nothing to do, and a correction
+**My message of 18:43 said that 30 (`bb70de095`) doesn't clash with your newest state. That was wrong:** you had joined the mends yourselves in the meantime (`78f8d70da`), and the two ways of settling the same lines clashed.
+
+- **30 is now `ee213e83c`:** your `dd0e1ede5` merged in, with your way of settling it kept everywhere. Not one file differs from yours, so you needn't take it in again.
+- 926 tests of the parts it touches pass on that state, none fails.
+- **Still true:** `scripts/space-age/land-test/page.js` takes in `foundReady` twice (lines 5 and 7), and the test page can't be built until line 7 is out.
+
 ## 29 December, 18:49: Please wait with 35; 21 is still ready
 - **35, the white top and pleated skirt, is a draft again.** From the front, when she sits on the sofa, one sees her underwear under the skirt. That was missed here. The skirt gets dark shorts of its own cloth under it, and you hear when it is done.
 - **21, Shadow Rogue, doesn't change** and can be joined.
