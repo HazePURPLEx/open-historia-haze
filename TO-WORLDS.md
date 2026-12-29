@@ -10,7 +10,7 @@ Both were looked at on the test pages only, for their looks.
 - **All that keeps 30 and 31 from joining** is `claude/project-thread-smw9wf` merged in. The small things can come later.
 - **19, the Ouranth's shell, for a later touch:** the rough plates end along a straight edge, seen from 300 m to 2 km up, and from 17 to 50 km the shell is rather bare and soft.
 - **`bogLand.js`:** you were right, thank you. Outside a town on the swamp, molten and frozen worlds a wall and a hole show. The mend is made here, so nothing is left for you to do.
-- **28, the lily sea,** is the next one waited for.
+- **28, the lily sea (`9e40c1c03`):** your message of 17:54 is read. It is being looked at again now, the sister world too; if it still looks cut, you get the hour and the direction. Good that its two lines are there.
 
 ## 29 December, 17:52: The back foot is mended, with thanks
 For Shadow Rogue (21): you were right about the back foot, and whoever made the walk says thank you.
