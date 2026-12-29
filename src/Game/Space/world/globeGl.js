@@ -81,7 +81,7 @@ void main(){
     // The air over it.
     float pv=1./(z+.11)-.55;vec3 ti=mix(tau,vec3(tau.y*.9,tau.y,tau.z*.62),bl),ab=1.-exp(-ti*pv*.40),sl=mix(vec3(1.25,.42,.16),vec3(1.1),st(-.06,.34,mu));
     o=o*(1.-ab)+aired(ab*mix(sky,vec3(.62,.78,1.),.55*bl*(1.-veil)))*sl*st(-.18,.50,mu)*.85;
-    whole=1.;o*=clamp((1.-r)*R+.2,0.,1.);
+    whole=1.;/* (Its last points go over into the air that begins there, and not into black: that was a dotted line all round it.) */float side=dot(p,SUN.xy)/r;o=mix(aired((1.-exp(-tau*8.))*sky)*mix(vec3(1.25,.42,.16),vec3(1.1),st(-.30,.10,side))*st(-.45,.45,side)*.95,o,clamp((1.-r)*R+.2,0.,1.));
   }else{float hgt=r-1.;if(hgt<.13){float mu=dot(p,SUN.xy)/r,d=exp(-hgt/.0085)*.9+exp(-hgt/.022)*.10;vec3 ab=1.-exp(-tau*8.*d),sl=mix(vec3(1.25,.42,.16),vec3(1.1),st(-.30,.10,mu));o=aired(ab*sky)*sl*st(-.45,.45,mu)*.95*(1.-st(.08,.13,hgt));}}
   ${odd.end}
   vec3 c=tone(o);done=vec4(c,max(whole*clamp((1.-r)*R+.5,0.,1.),max(c.r,max(c.g,c.b))));
