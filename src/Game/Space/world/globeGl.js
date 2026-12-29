@@ -54,7 +54,7 @@ void main(){
     float ex=5.5,shine=0.;
     if(isSea||isLake){float d=isSea?sea-hh:lk;vec3 wc=mix(mix(hex(0x3c9a9e),hex(0x0f5478),st(20.,520.,d)),hex(0x062a4e),st(420.,2600.,d))*seaTint*(.86+.28*n2);float ice=down(-5.,-13.,temp+(n1-.5)*13.);col=mix(wc,mix(vec3(.62,.76,.84),vec3(.88,.92,.95),n1),ice);shine=1.-ice;ex=.12+ice*.8;}
     else if(hh<sea+110.&&wat>.15)col=mix(col,grows_(3,0xc9b083),.55*(1.-(hh-sea)/110.));
-    float cap=mix(80.5,84.5,warm)+(n2-.5)*7.,k=st(cap,cap+1.6,abs(lad));col=mix(col,vec3(.88,.91,.94),k*(1.-.9*st(.55,.95,warm)));
+    float cap=mix(80.5,84.5,warm)+(n2-.5)*7.,k=st(cap,cap+1.6,abs(lad));col=mix(col,vec3(.88,.91,.94),k*(1.-.9*st(.55,.95,warm)-.1*step(.995,warm)));
     ${odd.ground}
     vec3 east=vec3(cos(turn),0.,-sin(turn)),n0=vec3(-sin(la)*sin(turn),cos(la),-sin(la)*cos(turn)),north=vec3(n0.x,n0.y*ct-n0.z*sn,n0.y*sn+n0.z*ct),e2=vec3(east.x,-east.z*sn,east.z*ct);
     // Where a mountain of metal struck (weapons/onMap.js, craters): a dark floor, a bright rim, and rays of dust far over the ground round it.
@@ -66,7 +66,7 @@ void main(){
     float dl=st(-.06,.28,mu);vec3 li=exp(-tau/(max(mu,0.)+.10))*1.25;
     o=col*(li*max(0.,ml)*st(-.05,.1,mu)*(1.-shd)+sky*(.012+.055*air)*dl);
     if(shine>0.){vec3 hv=normalize(SUN+vec3(0.,0.,1.)),wn=normalize(n+vec3((n1-.5)*.05,(n2-.5)*.05,0.));float q=max(0.,dot(wn,hv)),s=pow(q,260.)*.85+pow(q,26.)*.05;o+=li*s*shine*(1.-shd)*(1.-k1)*st(0.,.15,mu)+sky*pow(1.-z,4.)*.12*dl*shine*air;}
-    vec3 cw=li*.80*st(-.10,.75,mu+(cd-.62)*.8)*mix(.72,1.,st(th,th+.3,cd))+sky*.06*dl;cw*=tinge;o=mix(o,cw,k1);o=mix(o,cw,k2*(1.-k1));
+    vec3 cw=li*.80*st(-.10,.75,mu+(cd-.62)*.8)*mix(.72,1.,st(th,th+.3,cd))+sky*.06*dl;cw*=grows[0].g>0.&&wat<.01?pow(tinge,vec3(3.))*.3:tinge;o=mix(o,cw,k1);o=mix(o,cw,k2*(1.-k1));
     ${odd.light}
     // Ground that is hot enough to shine by itself, brightest where it is thinnest.
     if(glow>.004)o+=mix(vec3(1.,.12,.01),vec3(1.,.62,.2),glow*(.55+.9*n1))*pow(glow,1.4)*(.55+1.1*n1)*2.4*(1.-k1*.7);

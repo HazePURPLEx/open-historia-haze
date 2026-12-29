@@ -48,7 +48,7 @@ The owner's own "Molten Core" and "Molten Heart", made one world. Their yes to t
 
 - `src/runtime/space/age/moltenWorld.js`: which world. Its row is in `worldThemes.js`; `bog.lava` says that lava lies in its hollows.
 - `src/Game/Space/world/moltenMaps.js`: its rivers from space are those of `public/space/worlds/molten.webp` (Molten Core, laid flat with `scripts/space-age/giants/from-ball.py`). They go into its colours, its glow and its heights, so every picture of the world has them: the map, the small balls, the flight, the ground.
-- `open/bog.js` `cracked`: the rivers on the ground, four sizes, the widest over eighty metres. Where the map glows they are wide and the plates are islands. Seen from high up the two largest are drawn as lines (`RIVERS_FAR` in `open/scene.js`), so they are the same ones he lands beside.
+- `open/bog.js` `cracked`: the rivers on the ground, four sizes, the widest over eighty metres. Where the map glows they are wide and the plates are islands. From 200 m off they are drawn on the ground itself, point by point of the picture, by the same sums (`open/lines.js`), so they have no corners from the air and are the same ones he lands beside. A river gets a bed of its own only where the ground's points lie close enough together for it.
 - `walk/lava.js`: the lava, and the burnt ground beside it.
 - No craters there (`open/height.js` and `fly/planet.js`): lava has filled them.
 

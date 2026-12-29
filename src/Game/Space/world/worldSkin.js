@@ -23,7 +23,7 @@ export const worldSkin = (maps, place, bars, w = 768, h = 384, home = "") => {
         into(rgb, olive, smooth(0, 0.42, grow)); into(rgb, grass, smooth(0.12, 0.45, grow)); into(rgb, forest, smooth(0.42, 0.8, grow * (0.7 + 0.45 * moist))); for (let n = 0; n < 3; n += 1) rgb[n] *= shade;
         into(rgb, DEEP, smooth(0.1, 0.6, river) * lakes * 0.85 * smooth(-10, -2, temp)); into(rgb, SNOW, (1 - smooth(-20, -9, temp)) * smooth(0.1, 0.32, air) * smooth(0.08, 0.3, water) * 0.94); into(rgb, SNOW, smooth(frost, frost + 11, Math.abs(lat) + grain * 20) * 0.78 * (1 - smooth(-14, 2, temp)) * smooth(0.008, 0.02, air));
       }
-      const cap = 80.5 + 4 * warmth + grain * 7; into(rgb, SNOW, smooth(cap, cap + 1.6, Math.abs(lat)) * (1 - 0.9 * smooth(0.55, 0.95, warmth)));
+      const cap = 80.5 + 4 * warmth + grain * 7; into(rgb, SNOW, smooth(cap, cap + 1.6, Math.abs(lat)) * (1 - 0.9 * smooth(0.55, 0.95, warmth) - (warmth > 0.995 ? 0.1 : 0)));
       if (rime) into(rgb, ICE, rime * (0.8 - 0.35 * smooth(-0.1, 0.25, grain)));
       into(rgb, WHITE, smooth(thin, thin + 0.13, cloud) * (0.55 + 0.42 * cover) * (cover > 0 ? 1 : 0)); if (veil) into(rgb, hazy, veil * (0.86 + 0.14 * cloud));
       const to = (row * w + col) * 3; out[to] = rgb[0]; out[to + 1] = rgb[1]; out[to + 2] = rgb[2];
