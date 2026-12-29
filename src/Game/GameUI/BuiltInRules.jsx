@@ -5,7 +5,7 @@
 import React, { useDeferredValue, useEffect, useState, useSyncExternalStore } from "react";
 import { RULE, changesOf, loadCatalog, ownChangesOf, withRule } from "../../runtime/rules/builtIn.js";
 import { COLONY_PEOPLE, FAMILY, LEGEND_NUMBERS, LINKS, MOSTS, NUMBERS, PEOPLE_ALOFT, PLOT_NUMBERS, RELIGION, SPACE_BATTLES, SPACE_CLIMB, SPACE_EXOTIC, SPACE_GOODS, SPACE_JOBS, SPACE_OTHERS, SPACE_POWERS, SPACE_WAY, SHIP_CREW, STAND_NUMBERS, STATION_NUMBERS, STEP_IN } from "../../runtime/rules/numbers.js";
-import { globalTurn, lockOf, lockedRulesOf, onGlobalRules, withLock } from "../../runtime/rules/locks.js";
+import { alwaysAsTold, globalRules, globalTurn, lockOf, lockedRulesOf, onGlobalRules, withLock } from "../../runtime/rules/locks.js";
 import { adminOpen, draftRule } from "../../runtime/rules/adminSide.js";
 import { uiString } from "../../runtime/translator.js";
 import RuleRow, { Padlock } from "./RuleRow.jsx";
@@ -35,7 +35,9 @@ export default function BuiltInRules({ groups, form, busy, onChange, admin = nul
   // (The admin sees what the global rules will be once they are sent, a player what they are.)
   const his = asAdmin ? { ...ownChangesOf(form), ...lockedRulesOf(form), ...draft.rules } : changesOf(form);
   const [open, setOpen] = useState(() => new Set(groups.length === 1 ? [groups[0].heading] : []));
-  const shown = groups.map((group) => ({ ...group, rules: sought ? group.rules.filter((rule) => rule[RULE.text].toLowerCase().includes(sought) || his[rule[RULE.id]]?.toLowerCase().includes(sought)) : group.rules })).filter((group) => group.rules.length);
+  // (The four that always hold: in the words the AI is told now, the admin's once they are sent.)
+  const sent = useSyncExternalStore(onGlobalRules, globalRules, globalRules), told = groups.map((group) => ({ ...group, rules: group.rules.map((rule) => (rule[RULE.fixed] ? rule.map((part, i) => (i === RULE.text ? alwaysAsTold(part, sent) : part)) : rule)) }));
+  const shown = told.map((group) => ({ ...group, rules: sought ? group.rules.filter((rule) => rule[RULE.text].toLowerCase().includes(sought) || his[rule[RULE.id]]?.toLowerCase().includes(sought)) : group.rules })).filter((group) => group.rules.length);
   const lockAt = (id) => (asAdmin ? (Object.hasOwn(draft.rules, id) ? "global" : Object.hasOwn(lockedRulesOf(form), id) ? "scenario" : "") : lockOf(form, id));
   const change = (rule, words) => {
     const id = rule[RULE.id], usual = usualWords(rule);
