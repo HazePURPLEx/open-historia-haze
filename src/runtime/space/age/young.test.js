@@ -47,7 +47,7 @@ test("helping without a rest ends in a war, and nobody is helped who has reached
 });
 
 test("the first is met with the second region, another once he comes to its region, and nobody before", () => {
-  assert.deepEqual(othersOf(run(world({ regions: { [SUN_REGION]: begun } }), DAY, 60)), []);
+  assert.deepEqual(othersOf(run(world({ regions: { [SUN_REGION]: begun } }), DAY, 60)).filter(({ kind }) => kind === "young"), []);
   const now = run(world(), DAY, 60); assert.deepEqual(youngMet(now, ageOf(now).on).map(({ id }) => id), [ID]); assert.equal(ageOf(now).told.filter(({ what }) => what === "young").length, 1);
   const other = peoples()[4], there = run(world({ regions: { [SUN_REGION]: begun, [other.region]: begun } }), DAY, 60); assert.deepEqual(youngMet(there, ageOf(there).on).map(({ people }) => people.n).sort(), [1, 5]);
 });
@@ -75,7 +75,7 @@ test("a year in one skip and in 365 is the same, whatever he does with them", ()
 
 test("his own numbers: how fast they climb, when they fight, and a world he has destroyed", () => {
   const rules = (his) => ({ ...world(), builtInRules: JSON.stringify(his) }), at = (now) => { const date = ageOf(now).on; return stateOn(FIRST, ageOf(now).others[ID].did, date, climbOf(now)); }, later = (his) => { const now = run(rules(his), DAY, 30); return run(does(now, ID, "help", ageOf(now).on), ageOf(now).on, 365 * 10); };
-  assert.ok(at(later({ "o-young-help": "6" })).points > at(later({})).points); assert.equal(at(later({ "o-young-war": "12" })).deal, "alone"); assert.equal(at(later({ "o-young-war": "" })).deal, "help"); assert.deepEqual(othersOf(run(rules({ "o-young-first": "" }), DAY, 60)), []);
+  assert.ok(at(later({ "o-young-help": "6" })).points > at(later({})).points); assert.equal(at(later({ "o-young-war": "12" })).deal, "alone"); assert.equal(at(later({ "o-young-war": "" })).deal, "help"); assert.deepEqual(othersOf(run(rules({ "o-young-first": "" }), DAY, 60)).filter(({ kind }) => kind === "young"), []);
   const met = run(world(), DAY, 30), date = ageOf(met).on, gone = { ...met, hisSpace: { ...met.hisSpace, age: { ...met.hisSpace.age, gone: { [FIRST.world]: date } } } }; assert.deepEqual(youngMet(gone, date), []); assert.ok(withDeal(gone, ID, "trade", { date, round: 1 }).problem); assert.deepEqual(youngMet(run(gone, date, 800), "2062-04-01"), []);
 });
 

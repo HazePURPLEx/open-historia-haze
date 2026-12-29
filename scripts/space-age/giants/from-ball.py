@@ -23,7 +23,7 @@ def view(n):
 
 
 def numbers(n):
-    one = its["accessors"][n]; wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[one["type"]]; kind = {5125: "<u4", 5126: "<f4"}[one["componentType"]]
+    one = its["accessors"][n]; wide = {"SCALAR": 1, "VEC2": 2, "VEC3": 3}[one["type"]]; kind = {5123: "<u2", 5125: "<u4", 5126: "<f4"}[one["componentType"]]
     return np.frombuffer(view(one["bufferView"]), kind, one["count"] * wide, one.get("byteOffset", 0)).reshape(-1, wide)
 
 

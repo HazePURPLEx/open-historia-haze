@@ -4,7 +4,7 @@
 
 ## What a player has
 
-- **The Sunderer**: a small satellite of four dark blades. They open round a glowing core, which fires one orange beam. It opens with Star Lances and 7 regions, is built at a star where people of the player's live, and moves from star to star. On the card of a world at its star: "Destroy this world", with the price and what is lost. On the first of a month, six months later, the world comes apart on the map, and a field of asteroids stays where it was, which Freighters can mine. "See it happen" on its card, or the picture in the news after a skip, plays it again.
+- **The Sunderer**: a dark dreadnought seven kilometres long. Its bow slides apart round a glowing core, which fires one blue beam. It opens with Star Lances and 7 regions, is built at a star where people of the player's live, and moves from star to star. On the card of a world at its star: "Destroy this world", with the price and what is lost. On the first of a month, six months later, the world comes apart on the map, and a field of asteroids stays where it was, which Freighters can mine. "See it happen" on its card, or the picture in the news after a skip, plays it again.
 - **The Errant Moon**: a moon built of steel, with a trench round its middle and one big dish. A colony that moves. It opens with Worldships and 10 regions; there is only one, unless that rule is deleted. It has room for a billion, never runs short, can be governed, built on, lived on and sent to any star he has seen.
 - **The Rookery**: a carrier with one long hangar and swarms of robot craft. It opens with Fleet Mind, costs a quarter of a year of what space brings, and takes two years. It counts as 200 Cruisers: with the first of the player's armed fleets over a country while it is at the Sun (`aloft.js`), and against pirates at whatever star it stands (`raids.js`): they turn back, and a base of theirs at that star is taken the next day.
 - **The Long Winter**: a shade of black leaves. It opens with Cool Skies, costs £25bn and takes a year. "Freeze this world" on the card of a world at its star hangs it there the same day; "Take it away" undoes it the same day. While it hangs, that world has no warmth (`shade` in its row, `green.js`): it stops turning green, and its colonies have the room, food and prices of a world that far back. Nobody dies of it by itself. What the world had come to is kept and comes back whole. It goes along when the shade is sent elsewhere or the world is destroyed.
@@ -35,9 +35,40 @@
 
 What to know before changing it: a destroyed world stays out of every list by `isGone`; the moon's place is `m:<star>`, so whatever is kept by place has to go along when it arrives (`arrived` in `weapons.js` moves its colony, governor, his report and the fleets there); the film holds the view far enough off for the ship to be seen beside the news (`roomFor`).
 
+## Seen at work
+
+jj, 28 December: "the superweapons, they also needanimations in the 3d version of the game". Each of the twelve has an act, from beginning to end (12 to 16 seconds). Only pictures: no dates, saves, rules or words to the AI are touched.
+
+- `weapons/acts.js`: the acts, each in a frame of its own (the world or star it works on is one in size, at 0). `look/effects.js` has what is done to ground, stars and the dark; `look/raiders.js` the ships that are shot at.
+- **Over a world on the map**: `weapons/drawActs.js`, a picture over the world's own, made when an act begins and given back after it. `zoom/zoomView.js` (`play`, `actOn`) flies there and plays it: by itself when something begins with Space open (`actsBegun` in `weapons/onMap.js`), or from a card.
+- **On the whole window**: `weapons/ActFilm.jsx` and `actStage.js`, for those that work on a star or by themselves, and for one with nothing to do yet.
+- The Errant Moon has no weapon: it is seen waking up and setting off. A world that breaks apart under the Sunderer is the older scene (`filmAt`).
+- Reduce motion: one still picture instead.
+
 ## The looks
 
 The owner turned the first ones down on 28 December (a warship with a blue laser; a rocky moon with engines) and said yes to these the same day. Down on the Errant Moon the ground is still that of a moon: earth laid on its decks.
+
+## Bodies
+
+The owner looks for models to replace the ones made of plates. On 28 December they saw the first one in the game and found it "very blurry": a scan's own surface can't fill a screen. **So a found model gives a weapon its outline, and the weapon is built anew as shape:**
+
+1. Look at the model from the front, back, sides and above, and read off its outline: how wide, how low and how high it is, every so far along.
+2. Build it with `src/Game/Space/weapons/look/forge.js`: faces clad with plates that are cut up by chance (`clad`, `loft`), decks and rows of windows, louvres, machines, guns, spires, blades, pipes, turned pieces. Sizes are in metres. `dreadnought.js` is the example: three shapes (two halves of the bow, the stern) and the machine that holds the beam. About 780,000 triangles from near by, 330,000 on a map, made in under a second and once only.
+3. Its metal (`armour` there) is worked out in the shader: lines, tones, rivets and window panes, each of which fades out before it gets finer than a dot. No picture is fetched.
+4. `src/Game/Space/weapons/bodies.js` says where it lies, which parts open, where the fire and the engines are and what a ship can't fly through. How long it is stays in `src/runtime/space/shipSizes.js`. New card picture in `public/space-age/works/<key>.webp` (736 by 336).
+
+- **The Sunderer** has the outline of the Dreadnought Warship of the Void (Meshy community, CC0 by the owner's word, 28 December 2026). Its bow is in two halves that slide apart, with the core and the beam between them. On its back stands a tower of five storeys under wide brims, with a crown, a needle and masts, all our own drawing; white plates with two orange bands run along both edges of the bow, and its four engines burn blue deep inside burnt petals. Its colours are those of every human ship (`/mnt/project-files/graphics-check/COLOURS.md`): white, grey, small orange marks, blue light. Few spikes, no two alike, some broken off.
+- **The Rookery** is two armoured hulls with one hangar between them, 34 bays on each side with piers, lit galleries and craft standing and hanging in rows (`rookeryBody.js`). Its guns are the forge's own.
+- **The Long Winter** is sixteen black sails that lie one over another like a shutter round an armoured hub (`shade.js`); they turn out of the hub as it opens, and their rims and joints burn where the star is behind them.
+- **The Mirror Shore** is 2,000 six-sided mirrors in continents round the star with four roads between them, dark outside, bright inside, with decks and towers on some (`shore.js`).
+- **Gun towers** on the Errant Moon, two rows along its trench, are built after the four-barrelled turret the owner picked (`gunTower.js`). They are only to be seen: they don't fire. The moon's lights are white and blue, as on every human ship.
+
+![The Sunderer over Mars, from the Orionis](pictures/sunderer-dreadnought.jpg)
+
+## From the cockpit and on the map
+
+A weapon is sent by a press on it and a press on a world. Whoever flies to a world where one stands sees it at its real length (`src/Game/Space/fly/arms.js`, 2.4 to 7 km) and can't fly through it. One who flies round a world that is destroyed stays and sees it burst (`blast.md`); one who stands on it goes home. The Falling Legion ends a war against a movement that holds no country on the day it lands.
 
 ## Tried
 
@@ -79,3 +110,13 @@ Not tried: a real graphics card, speed, Reduce motion on the screen, building on
 ![In a new game](pictures/new-game.webp)
 ![Star Lances on the space tree](pictures/research.webp)
 ![Its numbers on the Rules & AI page](pictures/rules-page.webp)
+
+## Where it is (29 December 2026, 10:00)
+
+- The Sunderer: real shape, human colours, blue beam; it draws light in, goes dark, fires; the first rocks burst out at once (`burst` in `look/strike.js`); a wave of dust runs round the world. Who stands close when the world bursts isn't blinded (`close` in `fly/blast.js`): the nearer, the less light lies over everything.
+- The Core Thief: built plate by plate in `look/thiefBody.js`; stream, rocks, torn ground in `look/thief.js`. `round` tells it how large the world is, so that the ground is torn open and the stream is hidden behind the edge of the world.
+- Black Seed, Flare Hook, Comet Rain, Falling Legion, Long Stone, Listening Dark: built plate by plate (`look/*Body.js`, with `nozzle.js` for engines; the Black Seed holds the game's own hole, `look/heldHole.js`).
+- At the burst the view draws back until the whole world is in it (`drawBack` in `fly/scene.js`), and nothing is written over it meanwhile. It returns at once when he flies, shoots or looks round; with Reduce motion it stays.
+- The Flare Hook and the Listening Dark can stand by a world, so they are seen from a ship. Weapons at one world keep clear of one another (`taken` in `fly/arms.js`).
+- Next, looks only: the gun towers of the Rookery and the Errant Moon, still a scan; then the Mirror Shore and the Long Winter.
+- Not tried: a real graphics card's speed.

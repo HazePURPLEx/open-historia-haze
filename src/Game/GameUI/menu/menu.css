@@ -6,6 +6,15 @@
 .oh-menu-button:hover > i, .oh-menu-button[aria-expanded=true] > i { background: #2a323c; }
 .oh-menu-button u { background: #f0b63d; border-radius: 50%; height: .57rem; position: absolute; right: .1rem; text-decoration: none; top: .1rem; width: .57rem; }
 .oh-menu-button kbd { background: none; color: #c5cad0; font: inherit; font-weight: 400; }
+/* Along the bottom: his pages beside Menu, and the maps and the Advisor at the other corner, beside whatever drawer is open there. */
+.oh-along { background: #10141ad9; border-radius: 1.4rem; display: flex; gap: .1rem; padding: .2rem .3rem; }
+.oh-along[data-side=right] { bottom: 1.15rem; position: fixed; right: calc(1.4rem + var(--oh-right-drawer-safe-offset, 0px)); }
+.oh-along button { align-items: center; background: none; border: 0; border-radius: 1.2rem; color: #e3e6e9; cursor: pointer; display: flex; font: inherit; font-size: 1rem; gap: .45rem; min-height: 2.17rem; padding: 0 .75rem; white-space: nowrap; }
+.oh-along button:hover { background: #ffffff17; }
+.oh-along button[aria-current] { background: #ffffff26; color: #fff; font-weight: 600; }
+.oh-along button > i { color: #f0b63d; font-style: normal; font-variant-numeric: tabular-nums; font-weight: 700; }
+.oh-along[data-small] button { padding: 0 .55rem; }
+.oh-along[data-small] button > span { display: none; }
 .oh-menu-list { background: #0d1117; border-radius: 10px; bottom: 3.4rem; box-sizing: border-box; display: flex; gap: 1.4rem; left: 0; max-height: calc(100vh - 6rem); max-width: calc(100vw - 2.8rem); overflow: auto; padding: .9rem 1rem; position: absolute; }
 .oh-menu-list > div { display: flex; flex-direction: column; gap: .1rem; width: 10.4rem; }
 .oh-menu-list b { color: #a9b0b7; font-size: .93rem; font-weight: 500; padding: 0 .5rem .3rem; }
@@ -23,32 +32,22 @@
 [data-oh-clear] > .oh-tap { height: 32px !important; width: 32px !important; }
 [data-oh-clear] > .oh-tap > svg { fill: currentColor; height: 18px; width: 18px; }
 
-/* The game's windows, small and at the left, with the picture beside them: the pages along the top of a window, one column under them. */
-@media (min-width: 701px) {
-  .oh-clear .ohc-screen.oh-win:not(.oh-space, .oh-unit) { background: #0d1117; border: 0; border-radius: 10px; bottom: auto; max-height: calc(100vh - 8rem); box-shadow: none; left: calc(1.4rem + env(safe-area-inset-left, 0px)); margin: 0; max-width: calc(100vw - 2.8rem - var(--oh-right-drawer-safe-offset, 0px)); right: auto; top: 3.4rem; width: 36rem; }
-  /* (What is a picture or a table of its own keeps its width.) */
-  .oh-clear .ohc-screen.oh-win:not(.oh-space, .oh-unit):has(.oh-web-her) { width: 84rem; }
-  .oh-clear .oh-win:not(.oh-space, .oh-unit) > .ohc-header { border-bottom: 0; padding: .8rem 3rem .3rem 1rem; }
-  .oh-clear .oh-win:not(.oh-space, .oh-unit) h2 { font-size: 1.43rem; }
-  .oh-clear .oh-win .oh-win-close { background: none; border-radius: 6px; font-size: 1rem; height: 1.8rem; right: .6rem; top: .65rem; width: 1.8rem; }
-  .oh-clear .oh-win .oh-win-close:hover { background: #ffffff1a; }
-  .oh-clear .oh-win .oh-win-back { background: none; color: #c5cad0; min-height: 1.8rem; padding: 0; }
-  .oh-clear .oh-win .oh-win-back:hover { color: #fff; }
-  .oh-clear .oh-win-body { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
-  .oh-clear .oh-win-nav { border-right: 0; border-bottom: 1px solid var(--line); flex-direction: row; flex-wrap: wrap; gap: 0; overflow: visible; padding: 0 .4rem; }
-  .oh-clear .oh-win-nav button { border-radius: 0; font-size: 1rem; min-height: 2.3rem; padding: .3rem .6rem; }
-  .oh-clear .oh-win-nav button[aria-pressed=true] { background: none; box-shadow: inset 0 -2px 0 var(--gold); }
-  .oh-clear .oh-win:not(.oh-space, .oh-unit) .ohc-main { padding: .8rem 1rem 1.2rem; }
-  .oh-clear .oh-win:not(.oh-space, .oh-unit) .oh-people { grid-template-columns: repeat(auto-fill, minmax(min(100%, 15rem), 1fr)); }
-  .oh-clear .oh-win:not(.oh-space, .oh-unit) .oh-person-two { grid-template-columns: minmax(0, 1fr); }
+/* (The game's windows are as large as they are everywhere. Where the date would lie over their ✕, they begin under it.) */
+@media (min-width: 901px) and (max-width: 1720px) { .oh-clear .ohc-screen.oh-win:not(.oh-space) { --window-top: 3.6rem; } }
+/* (So they do under the way back to his ship or his walk, with the menus open over it: space/seat/.) */
+@media (min-width: 901px) {
+  .oh-clear:has(.oh-seat-back) .ohc-screen.oh-win:not(.oh-space) { --window-top: 4.2rem; }
+  .oh-clear .oh-seat-back.oh-seat-back { top: calc(.75rem + env(safe-area-inset-top, 0px)); }
 }
 
 /* The Political map: where he is, as over the map of space, and its own few buttons at the other corner. */
 @media (min-width: 761px) {
   .oh-clear .oh-flat.oh-flat .oh-flat-top.oh-flat-top { gap: .5rem; left: calc(1.4rem + var(--beside, 0px) + env(safe-area-inset-left, 0px)); top: calc(.75rem + env(safe-area-inset-top, 0px)); }
   /* (Where the colours have no room beside it, they stand under it, and what it says of space under them.) */
-  .oh-clear .oh-flat .oh-flat-layers[data-place=below] { top: 2.7rem; }
-  .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) .oh-flat-where { margin-bottom: 2.5rem; }
+  .oh-clear .oh-flat .oh-flat-layers[data-place=below] { top: 3.3rem; }
+  .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) .oh-flat-where { margin-bottom: 3rem; }
+  .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) .oh-flat-where:has(p) { margin-bottom: 0; }
+  .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) .oh-flat-where:has(p) nav { margin-bottom: 3rem; }
   .oh-clear .oh-flat .oh-flat-where { background: none; border-radius: 0; padding: 0; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
   .oh-clear .oh-flat .oh-flat-where button, .oh-clear .oh-flat .oh-flat-where nav button:last-child { font-size: 1rem; min-height: 0; padding: .15rem 0; }
   .oh-clear .oh-flat .oh-flat-where nav button + button::before { margin: 0 .5rem; }
@@ -57,7 +56,10 @@
   .oh-clear .oh-flat .oh-flat-top .oh-flat-watch:hover { color: #fff; }
   /* (What the map does for space is one line, and all of it under the mouse.) */
   .oh-clear .oh-flat .oh-flat-top .oh-flat-space:not(:hover, :focus-visible) { white-space: nowrap; }
-  .oh-clear .oh-flat.oh-flat .oh-flat-zoom { bottom: 1.15rem; gap: .2rem; left: auto; right: calc(1.4rem + var(--oh-right-drawer-safe-offset, 0px)); }
+  .oh-clear .oh-flat.oh-flat .oh-flat-zoom { bottom: 4.3rem; gap: .2rem; left: auto; right: calc(1.4rem + var(--oh-right-drawer-safe-offset, 0px)); }
+  /* (A country's card ends over them, and over whose maps they are.) */
+  .oh-clear .oh-flat.oh-flat .oh-flat-card { max-height: calc(100vh - 4.6rem - 7.2rem); }
+  .oh-clear:has([data-atlas-credit]) .oh-flat.oh-flat .oh-flat-card { max-height: calc(100vh - 4.6rem - 8.8rem); }
   .oh-clear .oh-flat .oh-flat-zoom button { background: none; border: 0; border-radius: 7px; color: #f4f5f6; font-weight: 500; min-height: 2.15rem; min-width: 2.15rem; padding: 0 .55rem; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
   .oh-clear .oh-flat .oh-flat-zoom button:hover { background: #10141acc; }
 }
@@ -66,8 +68,10 @@
 .oh-clear:has(.oh-flat):not(.oh-space-on) :is([data-oh-clear], .oh-menu-button, .oh-flat .oh-flat-zoom, .oh-flat .oh-flat-where nav, .oh-flat .oh-flat-top .oh-flat-watch) { background: #10141ad9; border-radius: 1.4rem; }
 .oh-clear:has(.oh-flat):not(.oh-space-on) .oh-menu-button { padding-right: 1rem; }
 .oh-clear:has(.oh-flat):not(.oh-space-on) [data-oh-clear] { padding: 0 .4rem; }
+/* Up in space a bright world can lie behind the date: it keeps its dark ground there too. */
+.oh-clear.oh-space-on [data-oh-clear] { background: #10141ad9; border-radius: 10px; padding: 0 .4rem; }
 .oh-clear:has(.oh-flat):not(.oh-space-on) .oh-flat .oh-flat-zoom { padding: 0 .5rem; }
 .oh-clear:has(.oh-flat):not(.oh-space-on) .oh-flat .oh-flat-where nav { padding: .2rem .8rem; width: fit-content; }
 .oh-clear:has(.oh-flat):not(.oh-space-on) .oh-flat .oh-flat-top .oh-flat-watch { padding: .2rem .8rem; }
 /* (Whose maps they are stands over the zoom buttons, not on them.) */
-.oh-clear [data-atlas-credit] { margin-bottom: 3.2rem; }
+.oh-clear [data-atlas-credit] { margin-bottom: 6.3rem; }

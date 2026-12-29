@@ -149,4 +149,73 @@ Parts for a world without an edge. The ground itself is `src/Game/Space/open/`, 
 
 Nobody asked for these; they are our picks: the adverts have no words and only five pictures; the bar moves to the night quarter; a walk in a big city begins on the square; one plot is the night quarter and one the gardens; about one painted shop in seven is shut; shops are looked into and not entered; whoever is at the counter can't be talked to; the sign says GROCER; the emblem is a world with a ring and three stars; ridges of far mountains are smoothed.
 
-**Begun, not in the game:** towns on green worlds after the eco city model. `/mnt/project-files/space-age/city-walk/green-town-begun/green-town.patch` goes onto `aad1f91f3`: plan, houses, stream, bridges, paths, trees. Never run or looked at. Missing: the glasshouse's frame and panes in `scene.js` (`glasshouseNet`), the same town on the map (`ground/buildings.js`), wind turbines on the power plots, leaf colours from `themeOf(place).blades`, that a bar and an alley still find room, tests.
+## A round city of the Kessari
+
+`brass/` is a city of its own in the desert, on a round drum of stone. `cities/` opens it. It gives what `createWalk` gives, so the walker, the people and the evening (`talk/night.js`) are the same.
+
+| File | What it does |
+| --- | --- |
+| `brass/plan.js` | From the middle outwards: the House of Shares, the square with its warm stones, two rings of houses with the bazaar between them, the terrace with its arches, the road down, the dunes, the table mountains. Pure. |
+| `brass/look.js` | What only this city is made of: pressed sand, bronze, brass, scales, cloth, windows with lattice, shops that show what they sell. Only orange light, blue enamel in small pieces. |
+| `brass/parts.js` | The houses, the frills (awnings, crests, the collars of the tower), stalls, sails, lamps, arches, and the camp where the road meets the sand. The Kessari's station builds its street and harbour from the same parts (`stations/bazaarStreet.js`, `bazaarHall.js`). |
+| `brass/scene.js` | `createBrass({ canvas })`. |
+| `brass/plan.test.js` | One can walk everywhere in it. |
+
+`scripts/space-age/walk-test/brass.js` draws a picture of it. The basis is jj's find "Dark Cyberpunk Atlantis": a round city on a drum, in rings, with one stepped tower. The model isn't in the game.
+
+## Towns among green (29 December)
+
+Once the air is open and the world green (`ground/houses.js` `isGreen`: air 0.97, life 0.6), a town's plots of homes lie in a park, after the eco city model; so do the plots round the middle of a grown city.
+
+- `ground/greenTown.js` (pure, tested in `walk/greenTown.test.js`): stream, paths, bridges, houses, trees and the wind wheels of a plot, in metres. The map (`ground/buildings.js`, `ground/scene.js`) and the walk (`walk/greenTown.js`) both lay it out from there. A plot is one of four that mirror each other.
+- Houses: `rings` and `arch` (towers), `villa`, `glasshouse` or a market hall. The frame and the panes of the glasshouses are one net for all of them (`glasshouses`).
+- The bar goes on the small square of a plot (`talk/spots.js`), so that it stands on no path.
+- Lawn and leaves take a world's own colours where it has a theme (`greensOf`).
+- Wind wheels turn by `seconds`, which stands still with less motion asked for.
+
+Our picks, nobody asked for them: from when on a town turns green; one plot in two has a glasshouse, the others the market hall; three wind wheels on each plot of power; the bar on the small square.
+
+`walk/plant.js` holds the beacon that stands at every landing field, across from its control tower, and the power station in the middle of a great city's plots of power (after two more models). Both are on the map too. Our picks: blue light instead of the models' amber, no numbers or words on them, and the panels in the station's way left out.
+
+## Machines (29 December)
+
+- `walk/machineShapes.js` draws the robot on tracks and the drone, `walk/walkerShapes.js` the loader and the drill machine, all after the owner's models and in the builder's own materials: plates over a dark frame, no download, no lettering. `machine()` adds armour plates, blocks with their edges taken off and round things about any axis.
+- (A drone flies 9.6 m up, above lamps and wires, and goes aside where the crown of a tree hangs into its way: `pastTrees`.)
+- `walk/machines.js` sends one robot round a plot of homes for every four of them, and, where the air is open, a drone for every six (six of each at most). `walk/walkers.js` gives every landing field a loader (three at most), and a mine or building site a drill machine (two at most; a works, where there is neither). Each finds its own way clear of what stands there (`solid.taken`), the same in every visit.
+- They walk by turning joints: `stand` sets the feet on the ground and works out hip, knee and foot from them, so they don't slide.
+- They wait for whoever stands before them, one can't walk through them, and they stand still with less motion asked for.
+
+Our picks, nobody asked for them: how many there are and where; that they wait; that the machines' work is only to look at (no goods are counted, nothing is dug); that nobody can ride in or shoot them yet.
+## The city of the Naiun under the sea (`src/Game/Space/walk/deep/`)
+
+After jj's model Iridescent Nexus Habitat. `cities/` opens it. It gives what `walk/scene.js` gives, so the same walker can use it.
+
+- `plan.js`: what stands where. In the middle the great tree with the hall of both thrones between its roots, round it the court, eight smaller trees, a ring, twelve homes on the ground, four ways; in the south a lookout over the black trench, with more of the city down there.
+- `grown.js`: limbs that melt into each other (a skin found on a grid of cells). Everything built is made with it.
+- `look.js`: materials 72 to 83, and the water: red goes first, blue last. Light comes from inside and is light blue only.
+- `parts.js`: trees, homes, hall, lamps, ways. `reef.js`: coral, weed, grass, rays, fish, flakes. `bed.js`: the sea floor. `crowd.js`: draws finely only what is near.
+- It is always dark: `hourAt(hour)` changes only how much blue comes from above. The lamps always burn, so `createNight` is made with `own: false` and told `dark(1)`.
+- Test page: `scripts/space-age/walk-test/deep.js`. Test: `plan.test.js` (every way, the ring, the court and every door can be walked to; the rail holds).
+- Drawn: 0.75 to 1.15 million triangles, up to 100 calls. Speed on a real graphics card is not known.
+- Not there yet: their people, swimming (one walks on the floor), going into the homes.
+
+## The floating town of the Velune (`src/Game/Space/walk/dusk/`)
+
+After jj's model Elysia, a round walled town that floats. `cities/` opens it. It gives what `walk/scene.js` gives, so the same walker can use it.
+
+- `plan.js`: what stands where. In the middle the First Lamp over the floor they dance on, round it two rings of lantern houses with a street between them, a walk along the edge, four ways; in the south a bridge to a landing. Twenty-eight houses of seven kinds (lantern houses, two halls, workshops with silk hung to dry, cocoons, low ones with spread wings) and four watch towers; thirteen far islands.
+- `look.js`: materials 84 to 94, and the sky. Cream, lavender and dusk violet; the only light is amber.
+- `parts.js`: houses (paper on ribs, roofs of folded wings, a dark loft on top where they sleep), towers, lamps, the First Lamp, ways, rail, the rock underneath. It uses `deep/grown.js` for the stems. `grove.js`: willows, flowers, moths, drifting down, clouds.
+- It is always dusk: `hourAt(hour)` only makes it a little earlier or later. The lamps always burn, so `createNight` is made with `own: false` and told `dark(1)`.
+- Test page: `scripts/space-age/walk-test/dusk.js`. Test: `plan.test.js` (floor, street, edge, four ways, landing and every door can be walked to; the rails hold).
+- Drawn: 0.68 to 1.16 million triangles, up to 70 calls. Speed on a real graphics card is not known.
+- Not there yet: their people, flying, going into the houses.
+
+## Into the cities of the great peoples (29 December)
+
+`src/Game/Space/cities/`: `CityWalk.jsx` (the screen), `inCity.js` (picture, people and whoever walks), `streets.js` (which picture, where he comes in). Which world has a city, who is about and what they say: `runtime/space/age/greatCities.js` and `FOLK` in `races.js`.
+
+- He gets in from his ship once it has landed on that world (F), or from the small card of the world on the map while he is there. The people have to be met first.
+- `F` or the button brings him back to his ship where it stands, Esc to the map.
+- Nothing is bought, fought or written down there, and no AI is asked.
+- One more city: a row in `CITIES`, one in `STREETS`, and people in `FOLK`.

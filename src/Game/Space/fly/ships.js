@@ -107,12 +107,6 @@ export const MAKE = {
     the.found("raptor"); for (const side of [1, -1]) { the.engine(side * 0.1609, -0.0641, 0.5344, 0.0562, 1.5, BLUE, false); the.muzzle(side * 0.7219, -0.1031, -0.45); }
     return { long: 2.1875, over: 0.06 };
   },
-  // What there is to shoot at besides rocks: a machine with nobody in it, three arms round an engine and one red eye.
-  drone: (the) => {
-    the.add(hullOf([{ z: -0.9, w: 0.13, top: 0.13, flat: 0.45, side: 0.05 }, { z: -0.6, w: 0.34, top: 0.3, flat: 0.45, side: 0.13 }, { z: 0.3, w: 0.38, top: 0.34, flat: 0.45, side: 0.15 }, { z: 0.8, w: 0.2, top: 0.18, flat: 0.45, side: 0.08 }]), "dark2");
-    for (let n = 0; n < 3; n += 1) { const arm = the.part(); arm.add(wingOf([{ at: [0.25, 0], front: -0.35, back: 0.5, thick: 0.16 }, { at: [0.95, 0], front: -0.05, back: 0.55, thick: 0.1 }]), "grey"); arm.add(hullOf([{ z: -0.75, x: 1.05, w: 0.05, top: 0.06 }, { z: -0.2, x: 1.05, w: 0.12, top: 0.15 }, { z: 0.65, x: 1.05, w: 0.1, top: 0.12 }]), "rust"); arm.lamp(1.05, 0, 0.72, 0.5, [1, 0.45, 0.2]); arm.group.rotation.z = Math.PI / 2 + (n * Math.PI * 2) / 3; }
-    the.lamp(0, 0, -0.95, 1.1, [1, 0.18, 0.1]); the.engine(0, 0, 0.8, 0.16, 0.7, WARM); the.muzzle(0, 0, -1); return { long: 2 };
-  },
 };
 
 // Its fire, seen from the side: hottest at the mouth and at its middle, with the bright knots a strong engine has.
@@ -177,9 +171,10 @@ export const createShip = (key, { shades = true, shadow = SHADOW, make = MAKE[ke
   return {
     key, group, muzzles, long: made.long, legs: made.legs, over: made.over,
     // `burn`: how hard its engines go, 0 to 1 (more with a boost). `open`: how far its blades are, 0 to 1. `charge`: how hot its gun is. `earth`: the way down to the world he is over, and `below` the colour of the light it sends up.
-    set: ({ burn, open = 0, charge = 0, sun, eye, earth, below = null, seconds }) => {
-      all.burn.value = Math.min(1.25, burn); all.charge.value = charge; all.sun.value.copy(sun); all.eye.value.copy(eye); all.earth.value.copy(earth); if (below) all.below.value.copy(below); all.seconds.value = seconds; made.opens?.(open);
-      for (const { flame, r, long } of engines) { flame.scale.set(r * 0.9, r * 0.9, r * 9 * long * (0.05 + burn)); flame.visible = burn > 0.01; }
+    // `far`: how many times as far off as usual he looks at it from (behind.js): its flames are larger then, and never quite out, or the ship would be lost before a sun.
+    set: ({ burn, far = 1, open = 0, charge = 0, sun, eye, earth, below = null, seconds }) => {
+      const goes = Math.max(burn, Math.min(0.5, (far - 1) * 0.08)); all.burn.value = Math.min(1.25, goes); all.charge.value = charge; all.sun.value.copy(sun); all.eye.value.copy(eye); all.earth.value.copy(earth); if (below) all.below.value.copy(below); all.seconds.value = seconds; made.opens?.(open);
+      for (const { flame, r, long } of engines) { const wide = r * (0.9 + 0.28 * (far - 1)); flame.scale.set(wide, wide, r * 9 * long * (0.05 + goes) * (1 + 0.3 * (far - 1))); flame.visible = goes > 0.01; }
       group.updateMatrixWorld(true); all.glow.value.copy(muzzles[0]).applyMatrix4(group.matrixWorld);
     },
     shade: (renderer) => {

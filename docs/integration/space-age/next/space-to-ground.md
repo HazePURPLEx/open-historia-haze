@@ -1,13 +1,13 @@
 # From space to the ground and back
 
-28 December 2026. The owner said yes at 18:00 to one unbroken way from space to standing on the ground and back, and at 19:13 to linking everything together. It is in the flight of the game (`src/Game/Space/fly/Flight.jsx`) on every world but the Earth. The test page stays beside it. It has not joined `try/editor`.
+28 December 2026. The owner said yes at 18:00 to one unbroken way from space to standing on the ground and back, and at 19:13 to linking everything together. It is in the flight of the game (`src/Game/Space/fly/Flight.jsx`) on every world; the Earth has its real ground since 29 December ([landing.md](../../earth-globe/landing.md)). The test page stays beside it. It has not joined `try/editor`.
 
 ## In the game
 
 - `land/inGame.js` stands between `Flight.jsx` and `scene.js`: it makes the ground of the place nearest to him ready while he is still in space, changes over where the air begins, and makes the next place ready when he flies on to it.
 - He comes down anywhere (`src/Game/Space/open/`). At a place of his it is the very city he walks through (`walk/hisCity.js`).
 - **Out of his ship he has all he has under "Walk here".** `Flight.jsx` gives `scene.js` its `feet`: `walk/afoot.js` with `useFoot.js` and `FootScreen.jsx`, the ground and his ship as `outdoors`. Who is about, and how they look, is `walk/company.js`, the same for both. On open ground nobody is about; his weapons and things are with him all the same. There is one seat (`useSeat`, kind "ship").
-- **One clock.** The Sun stands over his place by the hour (`talk/night.js` `sunWay`), from space as on the ground, and goes on with it. Worlds that always show their star the same side, and moons with their giant beside them, keep it where it is (`turns` of `fly/places.js`).
+- **One clock.** The Sun stands over his place by the hour (`talk/night.js` `sunWay`), from space as on the ground, and goes on with it. Worlds that always show their star the same side, and moons with their giant beside them, keep it where it is (`turns` of `fly/places.js`). Over the Earth the clock is London's and the Sun stands where it truly does (`sunOverEarth`).
 - His hands are shaped while the ground is made (`arms/hands.js` `readyHands`): done as he got out it held the picture up for a second.
 
 ## How it works

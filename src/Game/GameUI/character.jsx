@@ -12,6 +12,7 @@ import { EditLook } from "./editLook.jsx";
 import { canEditOwnLook } from "../../runtime/lookAlone.js";
 import { ageNow, hasStopped } from "../../runtime/ages.js";
 import { CharacterHeader, OverviewTab, PossessionsTab, PropertiesTab, moneyWith, shortMoneyWith } from "./characterScreen.jsx";
+import { useClear } from "./menu/clear.js";
 import { FromResearch } from "../Space/WorthNow.jsx";
 import { WarlordsLedgerTab } from "./warlordsLedgerTab.jsx";
 import { bookOwner } from "../../runtime/dicksBook.js";
@@ -35,9 +36,7 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import { residentsOf } from "../../runtime/property.js";
 import { placeProperty } from "../Map/placingProperty.js";
 import { RecordChangesList } from "./recordChanges.jsx";
-import { BusinessNear } from "./business/BusinessNear.jsx";
 import { CompaniesPage, CompanyPage, MarketPage, VentureDetail } from "./business/BusinessPages.jsx";
-import { useClear } from "./menu/clear.js";
 import { companyKey } from "./business/keys.js";
 import { holdingOf, holdingsOf } from "./business/model.js";
 import { useDesk } from "./companyDesk.jsx";
@@ -71,6 +70,7 @@ import {
 import { BodyAndLooks } from "./you/BodyAndLooks.jsx";
 import { POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
 import { canUse, seenText } from "../../runtime/powersInPlay.js";
+import { POWER_SPACE, powerInSpace } from "../../runtime/powerSpace.js";
 import { getLibraryState } from "../../runtime/library.js";
 import { hostingSharedGame } from "../../runtime/humanPolities.js";
 import { playerIsPerson } from "../../runtime/groups.js";
@@ -100,7 +100,7 @@ const money = (value) => (Number.isFinite(Number(value)) ? Number(value).toLocal
 const FIELDS = {
   businesses: [["name", "Name"], ["kind", "What it does"], ["stake", "Your stake (%)", "number"], ["value", "Value", "number"], ["income", "Income a year", "number"], ["status", "Status", "status"], ["heldBy", "In whose name", "holder"], ["cash", "Paid in cash", "check"], ["account", "Own business account", "check"], ["icon", "Its icon on the map", "icon"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   possessions: [["name", "Name"], ["category", "Category", "category"], ["location", "Where it is"], ["quantity", "Quantity", "number"], ["value", "Value (each)", "number"], ["upkeep", "Costs a year (rent, bills, upkeep)", "number"], ["slot", "Worn as", "slot"], ["from", "Who gave it to you"], ["got", "Got it on", "date"], ["heldBy", "In whose name", "holder"], ["icon", "Its icon on the map", "icon"], ["secret", "Secret (nobody sees it)", "check"], ["notes", "Notes"]],
-  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["when", "When it comes into things"], ["always", "Always at work", "check"], ["every", "Days it can go unused before the story is reminded (empty for never)", "number"], ["scene", "Only in scenes", "check"], ["act", "What the game does when you use it", "act"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["settings", "Settings you can switch between (such as: Off, Low, Full)"], ["setting", "Set to now"], ["effects", "What the game applies (such as: stress rises ×0.5; learning ×2)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
+  powers: [["name", "Name"], ["level", "Level"], ["does", "What it does"], ["when", "When it comes into things"], ["always", "Always at work", "check"], ["every", "Days it can go unused before the story is reminded (empty for never)", "number"], ["scene", "Only in scenes", "check"], ["act", "What the game does when you use it", "act"], ["space", "What it does in space", "space"], ["limits", "Limits and cost (such as: once a day; leaves you drained)"], ["settings", "Settings you can switch between (such as: Off, Low, Full)"], ["setting", "Set to now"], ["effects", "What the game applies (such as: stress rises ×0.5; learning ×2)"], ["secret", "Secret", "check"], ["notes", "Notes"]],
   injuries: [["what", "Injury"], ["since", "Since", "date"], ["heals", "Heals by", "date"], ["notes", "Notes"]],
   studies: [["name", "Where (school, college, university)"], ["kind", "Kind", "studyKind"], ["subject", "Subject or course"], ["year", "Year"], ["started", "Started", "date"], ["ends", "Ends", "date"], ["status", "Status", "studyStatus"], ["notes", "Notes"]],
   // His regular money (runtime/character.js regularFor): paid and charged by the game every time skip.
@@ -162,7 +162,7 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
           })}
         </div>
       ) : (
-        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "does", "when", "limits", "cover", "look", "people"].includes(key) ? "1 / -1" : "auto" }}>
+        <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem", gridColumn: ["notes", "does", "when", "limits", "space", "cover", "look", "people"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           {type === "status" ? (
             <select value={values[key] || "running"} onChange={(event) => set(key, event.target.value)} style={field}>
@@ -176,6 +176,14 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
               {Object.entries(POWER_ACTS).map(([act, word]) => <option key={act} value={act}>{word}</option>)}
             </select>
+          ) : type === "space" ? (
+            // (What it comes to, in words: also where it goes by what it does on the Earth.)
+            <>
+              <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
+                {Object.entries(POWER_SPACE).map(([kind, { name }]) => <option key={kind} value={kind}>{name}</option>)}
+              </select>
+              {POWER_SPACE[powerInSpace(values)].says && <span>{POWER_SPACE[powerInSpace(values)].says}</span>}
+            </>
           ) : type === "holder" ? (
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
               <option value="">Yours</option>
@@ -400,9 +408,8 @@ export const SheetScreen = ({ which, onClose }) => {
   const returning = resume && campaign && resume.campaign === campaign && resume.player === game.country;
   // (A page asked for that is on the other window waits for that one: it is opening.)
   // `one`: the company whose page is open, by its key (business/model.js).
-  // (`near`: Business on its small card, business/BusinessNear.jsx; a page asked for by a link opens the window.)
   const clear = useClear();
-  const [at, setAt] = useState(() => takeWantedTab(which) || (returning && placeOfTab(resume.tab).screen === which ? { tab: resume.tab, one: "" } : clear && which === "business" ? { tab: "corporation", one: "", near: true } : kept[which]));
+  const [at, setAt] = useState(() => takeWantedTab(which) || (returning && placeOfTab(resume.tab).screen === which ? { tab: resume.tab, one: "" } : kept[which]));
   const { tab, one } = at, setTab = (key) => setAt({ tab: key, one: "" }), openOne = (key) => setAt({ tab: "corporation", one: key });
   useEffect(() => { asked = null; }, []);
   useEffect(() => onWantedTab(() => { const wanted = takeWantedTab(which); if (wanted) setAt(wanted); }), [which]);
@@ -533,13 +540,9 @@ export const SheetScreen = ({ which, onClose }) => {
   const recordOf = { form: businessForm, remove: (record) => write((c) => withoutCharacterRecord(c, "businesses", record.id)) };
 
   // (The same press on Overview and on Body and looks.)
-  // (Its list of companies, or one of them by its books, as the small card asked for it.)
-  useEffect(() => { if (at.part) document.querySelector(`.oh-sheet [data-oh-${at.part}]`)?.scrollIntoView({ block: "start" }); }, [at]);
-  if (at.near && clear && businessWorld) return <BusinessNear game={game} world={businessWorld} rows={holdings} fmt={brief} locked={locked} onClose={onClose} onOpen={({ at: part = "", ...to }) => setAt({ ...to, part })} />;
-  const less = clear && which === "business" ? { said: "Less", go: () => setAt({ tab: "corporation", one: "", near: true }) } : null;
   const ownLook = canEditOwnLook(sheet.born, game?.gameDate), editOwn = !locked && ownLook.shown && game?.country ? <EditLook own name={game.country} sheet={sheet} date={game.gameDate || ""} {...ownLook} /> : null;
   return (
-    <OneWindow name={holding ? holding.name : windowName} className="oh-people-screen oh-sheet" tabs={pages.map(([key, name]) => [key, name])} tab={page} onTab={(key) => setTab(lastOn[key] || pages.find(([each]) => each === key)[2][0])} page={`${tab}:${one}`} spot={{ screen: which, tab, one }} said={holding ? holding.name : windowName} up={one ? listed : less} onClose={onClose}>
+    <OneWindow name={holding ? holding.name : windowName} className="oh-people-screen oh-sheet" tabs={pages.map(([key, name]) => [key, name])} tab={page} onTab={(key) => setTab(lastOn[key] || pages.find(([each]) => each === key)[2][0])} page={`${tab}:${one}`} spot={{ screen: which, tab, one }} said={holding ? holding.name : windowName} up={one ? listed : null} onClose={onClose}>
         {along.length > 1 && !one && page !== "companies" && <div className="oh-win-top oh-sheet-along" role="group" aria-label={windowName}>{along.map((key) => <button key={key} type="button" aria-pressed={tab === key} data-no-translate={form(key) || key === "book" ? "" : undefined} onClick={() => setTab(key)}>{nameOf(key)}</button>)}</div>}
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the character sheet.</div> : null}
         {wrong && <p role="alert" className="oh-people-error oh-sheet-said">{wrong}</p>}
@@ -596,7 +599,7 @@ export const SheetScreen = ({ which, onClose }) => {
           })}
         </>)}
         {/* His companies and what they sell, each on a page of its own, and the market (business/BusinessPages.jsx). */}
-        {page === "companies" && !one && <CompaniesPage key={at.starting || ""} begin={at.starting} game={game} world={businessWorld} rows={holdings} desk={desk} acts={acts} fmt={fmt} brief={clear ? brief : fmt} locked={locked} show={show} onShow={setShow} onOpen={openOne} onMarket={() => setTab("market")}
+        {page === "companies" && !one && <CompaniesPage game={game} world={businessWorld} rows={holdings} desk={desk} acts={acts} fmt={fmt} brief={clear ? brief : fmt} locked={locked} show={show} onShow={setShow} onOpen={openOne} onMarket={() => setTab("market")}
           addRecord={(done) => businessForm({ account: true }, done)} />}
         {one && !holding && <p>That business is no longer kept.</p>}
         {holding?.kind === "company" && <CompanyPage key={holding.key} game={game} world={businessWorld} one={holding} rows={holdings} desk={desk} acts={acts} fmt={fmt} locked={locked} busy={busy} write={write} edit={recordOf} onNamed={(name) => openOne(companyKey(name))} onGone={() => setTab("corporation")}

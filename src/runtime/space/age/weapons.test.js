@@ -179,6 +179,13 @@ test("the Falling Legion fights for him in a war that is on, and comes back up w
   assert.equal(fromAbove(down, WAR, DAY)[0].side, 0); assert.equal(fleetsOver({ ...down, builtInRules: { "n-legion-soldiers": "2500000" } }, "Germany", DAY)[0].soldiers, 2.5e6);
   const over = { ...down, wars: [{ ...WAR, status: "ended", endedDate: DAY }] }; assert.equal(fleetsOver(over, "Germany", DAY).length, 0); assert.equal(weaponsIn(run(over, 40))[0].drop, undefined); assert.equal(weaponsIn(withDropOff(down, "weapon-1", when).world)[0].drop, undefined); assert.ok(weaponsIn(run(down, 40))[0].drop);
   assert.ok(withDrop({ ...at, hisSpace: world({ more: { weapons: [one("legion", { at: "tau-ceti" })] } }).hisSpace }, "weapon-1", "Germany", when).problem);
+  // (Against a movement with no country of its own: that war is over the day it lands, and every other goes on.)
+  const told = { id: "t", title: "The war with the Rising", status: "active", sideA: ["Spain"], sideB: ["The Rising"], zones: ["1"], startedDate: DAY }, ends = ok(withDrop({ ...at, wars: [WAR, told] }, "weapon-1", "Spain", when)); assert.deepEqual(ends.wars.map(({ status }) => status), [WAR.status, "ended"]); assert.deepEqual(ends.wars[1].outcome.lost, ["The Rising"]); assert.equal(weaponsIn(ends)[0].drop, undefined); assert.equal(ageOf(ends).told.at(-1).landed, "Spain"); assert.ok(withDrop({ ...at, wars: [told] }, "weapon-1", "The Rising", when).problem);
+});
+
+test("one who flies round a world in his own ship stays and sees it go; one who stands on it is home", () => {
+  const him = { at: "colony-2", left: "2069-01-01", due: "2069-02-01", with: [], back: null }, pilot = { ships: [{ id: "own-1", kind: "kestrel", on: "2060-01-01" }], flies: "own-1" }, at = (more) => withGone(world({ more: { him, ...more } }), "mars", DAY).world;
+  assert.equal(himOn(at({ pilot }), DAY).at, "mars"); assert.equal(himOn(at({ pilot: { ...pilot, at: { place: "mars", lng: 0, lat: 0, landed: true } } }), DAY)?.state !== "there", true); assert.equal(himOn(at({}), DAY)?.state !== "there", true);
 });
 
 test("the Comet Rain fills a world in a year, the same in one skip as day by day", () => {

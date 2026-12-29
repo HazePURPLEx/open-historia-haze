@@ -9965,7 +9965,7 @@ const applySimulationResult = async ({
   replay = null,
   baseWorld,
   result,
-}) => {
+}, dayCache) => {
   replay?.rewind();
   // Coming home from space (runtime/space/age/homecoming.js): the days on Earth have been worked out, so what goes by them has been too, and
   // nothing goes against him for having been away.
@@ -11689,7 +11689,7 @@ const applySimulationResult = async ({
       // On the days they do their books (runtime/businessDays.js), so however the time is skipped they come to the same: each in
       // its place among the country's own days, whose good times bring them customers (runtime/goodTimes.js).
       // (A war the story began is in the world by now, and its days are the country's too.)
-      const days = !result.loop || away ? null : daysBeside(baseWorld, { ...result.loop, beats: calendarBeats(), fired: nextGame.scriptedEventState, land: await warLandOf(baseWorld, baseGame, { may: wars.length > 0 }),
+      const days = !result.loop || away ? null : daysBeside(baseWorld, { ...result.loop, dayCache, beats: calendarBeats(), fired: nextGame.scriptedEventState, land: await warLandOf(baseWorld, baseGame, { may: wars.length > 0 }),
         given: { ...result.loop.given, wars, leaders: leadersInEvents(baseWorld, recordEvents) } }, worldWithImpacts);
       const done = settleBusiness(worldWithImpacts, player, { from: normalizeString(baseGame.gameDate), to: stop, lines: skipLines, orders: hisOrders, days });
       recordEffectsApplied ||= done.managed.length > 0 || done.changed;
@@ -12253,7 +12253,7 @@ const applySimulationResult = async ({
     // What its events built, took away and bombed, by the province it stands in (runtime/regions/days.js).
     const locate = placedAnew(baseWorld, nextWorld) ? await regionFinder() : null;
     const regions = [...regionOpsOf(baseWorld, nextWorld, { events: freshEvents, to: result.loop.to, locate, start }), ...normalizeArray(result.loop.given.regions)];
-    const ran = runDays(start, { ...result.loop, given: { ...result.loop.given, leaders, staff: staffDays, stats: [...normalizeArray(result.loop.given.stats), ...stoppedBetween(baseWorld.deals, nextWorld.deals, result.loop.to)], wars: [...ops, ...normalizeArray(result.loop.given.wars)], regions }, beats, fired: nextGame.scriptedEventState, at: baseWorld, land });
+    const ran = runDays(start, { ...result.loop, dayCache, given: { ...result.loop.given, leaders, staff: staffDays, stats: [...normalizeArray(result.loop.given.stats), ...stoppedBetween(baseWorld.deals, nextWorld.deals, result.loop.to)], wars: [...ops, ...normalizeArray(result.loop.given.wars)], regions }, beats, fired: nextGame.scriptedEventState, at: baseWorld, land });
     nextWorld = ran.world;
     // What a country did to him after he demanded it, as it came to with all his Actions changed: told so (runtime/standoff.js).
     const real = ran.events.filter(isStandoff), first = normalizeArray(result.loop.given.standoffs), added = [];
@@ -21049,7 +21049,7 @@ const frontOrderCall = (context) => {
   };
 };
 
-const runJumpSegments = async ({ context, onEvents, onProgress, signal, state }) => {
+const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, dayCache }) => {
   const {
     bundle,
     dateStep,
@@ -21168,7 +21168,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
       const warLand = state.life && votesHere(bundle) ? await warLandOf(ledgerWorld, bundle.game) : null;
       const daysTo = stopsFor ? addGameDays(stopsFor.date, -1) : segmentTarget;
       const votesWorld = !state.life || !votesHere(bundle) ? null
-        : runDays(ledgerWorld, { from: skipFrom, to: daysTo, beats: calendarBeats(), land: warLand }).world;
+        : runDays(ledgerWorld, { from: skipFrom, to: daysTo, dayCache, beats: calendarBeats(), land: warLand }).world;
       const asItBegins = votesWorld && !context.amend ? runDays(ledgerWorld, { from: skipFrom, to: beginsOn, beats: calendarBeats(), land: warLand }).world : null;
       // (What the wars were said to come to, which the turn tells apart from what they come to after his Actions.)
       if (votesWorld) state.warsTold = votesWorld.wars;
@@ -21637,7 +21637,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state })
           // His plans for the day it lands on and after, which wait for him (schedule.js waitingPlansBlock).
           !context.amend ? waitingPlansBlock(bundle.world, segmentTarget, { leader: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
-          keepsVentures(bundle.world) && !context.amend ? ventureForecast(bundle.world, normalizeString(bundle.game?.country), originDate, segmentTarget, votesWorld ? daysBeside(ledgerWorld, { from: skipFrom, to: segmentTarget, beats: calendarBeats(), land: warLand }) : null) : "",
+          keepsVentures(bundle.world) && !context.amend ? ventureForecast(bundle.world, normalizeString(bundle.game?.country), originDate, segmentTarget, votesWorld ? daysBeside(ledgerWorld, { from: skipFrom, to: segmentTarget, dayCache, beats: calendarBeats(), land: warLand }) : null) : "",
           buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage, life: Boolean(state.life) }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER,
           // What he has settled, which no event goes against (runtime/deals.js).
           keepsDeals(bundle.world) && !context.amend ? decisionsBlock(bundle.world.deals, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), grammar: false }) : "",
@@ -22897,7 +22897,7 @@ const votesHere = (bundle) => playerIsPerson(bundle?.world, bundle?.game?.countr
 // Merge the segments into the one round the player asked for and write it.
 // Shared by the first attempt and by a retry that finished the held segments, so
 // there is only ever one way a jump lands.
-const finishTimelineJump = async ({ context, signal, state }) => {
+const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
   const { baseColors, bundle, mode, targetDate } = context;
   // Every segment is in hand, so there is no longer a jump to resume.
   holdTurn(HELD_TURN.segment, null, context.campaignId);
@@ -23000,7 +23000,7 @@ const finishTimelineJump = async ({ context, signal, state }) => {
       if (refused.length) logDebugEvent("turn", "Lines about a war, a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));
       for (const { line, why } of refused.filter((row) => row.his)) noteReceipt(state.receipt, "dropped", `characterUpdates "${line}": ${why}`, { text: `One of your Actions: ${why}` });
       merged.loop = { from, to, given: { wars: war.ops, ...(faiths.rows.length ? { religions: faiths.rows } : {}), ...(netted.orders.length ? { net: netted.orders } : {}), ...(supplied.orders.length ? { suppliers: supplied.orders } : {}), ...(war.units.length ? { units: war.units } : {}), ...(stands.length ? { stands } : {}), ...(kept.length ? { kept } : {}), pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
-      const passed = runDays(world, { ...merged.loop, beats, fired: state.scriptedEventState, land });
+      const passed = runDays(world, { ...merged.loop, dayCache, beats, fired: state.scriptedEventState, land });
       // (Their results are told by now: the turn settles them the same, whatever else it finds.)
       merged.loop.given.settled = votesTold(passed.world, world);
       // (And what a country he has demanded did to him, to be put right by the days as the turn leaves them.)
@@ -23183,7 +23183,7 @@ const finishTimelineJump = async ({ context, signal, state }) => {
   throwIfAborted(signal, "Timeline jump cancelled.");
   state.phases?.enter("applying");
   try {
-    const applied = await applySimulationResult(applyArgs);
+    const applied = await applySimulationResult(applyArgs, dayCache);
     return await afterJumpWritten(applied, { applyArgs, signal, phases: state.phases, date: targetDate });
   } catch (error) {
     // Finished, but its campaign is no longer the one open, so nothing was
@@ -23458,8 +23458,11 @@ export const simulateTimelineJump = async ({ days, mode = "jump", onEvents, onPr
   };
   budgetForPhases = jumpState.requests;
 
-  await runJumpSegments({ context: jumpContext, onEvents, onProgress, signal, state: jumpState });
-  return await finishTimelineJump({ context: jumpContext, signal, state: jumpState });
+  // Only this jump's passes share the daily calculations. Keep them out of the
+  // saved turn, the retry arguments and the prompts. A resumed turn runs cold.
+  const dayCache = { sums: new Map(), regions: new Map() };
+  await runJumpSegments({ context: jumpContext, onEvents, onProgress, signal, state: jumpState, dayCache });
+  return await finishTimelineJump({ context: jumpContext, signal, state: jumpState, dayCache });
   } finally {
     endSimulation();
   }

@@ -11,7 +11,7 @@ import { HOUSES, hurnPart, quarrelsOn, spareCruisers, throneOn, withCruisersFor,
 const DAY = "2060-01-01", HIM = "Zed Smith", when = (date) => ({ date, round: 1 });
 const world = (cruisers = 0, rules = {}) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 1e15 } }, character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies: [], fleets: cruisers ? [{ id: "fleet-1", name: "First", colour: "gold", lead: "", ships: { cruiser: cruisers }, at: "earth", order: null, leg: null }] : [] } }, builtInRules: JSON.stringify(Object.fromEntries(Object.entries(rules).map(([id, said]) => [`o-hurn-${id}`, said]))),
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies: [], fleets: cruisers ? [{ id: "fleet-1", name: "First", colour: "gold", lead: "", ships: { cruiser: cruisers }, at: "earth", order: null, leg: null }] : [] } }, builtInRules: JSON.stringify({ "o-young-year": "2060", ...Object.fromEntries(Object.entries(rules).map(([id, said]) => [`o-hurn-${id}`, said])) }),
 });
 const met = (cruisers, rules, on = DAY) => withKnown(world(cruisers, rules), "hurn", "met", on), voice = (now, id, date = DAY) => throneOn(now, date).voices.find((one) => one.id === id);
 const run = (from, start, days, step = days) => { let next = from, at = start; for (let done = 0; done < days; done += step) { const to = addGameDays(at, Math.min(step, days - done)); next = JSON.parse(JSON.stringify(settleSpace(next, HIM, at, to).world)); at = to; } return next; };
@@ -35,13 +35,14 @@ test("his Cruisers win houses for Tharsika; she says so a year ahead, and then t
   const before = voice(now, "keld"); for (const id of ["keld", "durrow", "varr"]) { const done = withCruisersFor(now, id, 6, when(DAY)); assert.ok(!done.problem, done.problem); now = done.world; } const after = voice(now, "keld"); assert.equal(after.lean, before.lean - 24); assert.equal(after.weight, before.weight + 6); assert.equal(spareCruisers(now, DAY), 31); assert.equal(throneOn(now, DAY).holds, false);
   const warned = run(now, DAY, 366); assert.deepEqual(rule(warned).claim, { by: "ovrane", on: "2061-01-01", due: "2062-01-01" }); assert.match(ageOf(warned).told.at(-1).says, /Tharsika of House Ovrane wants the throne/); assert.equal(throneOn(warned, "2061-01-01").name, "Vharenne");
   const fought = run(warned, "2061-01-01", 365), then = throneOn(fought, "2062-01-01"); assert.equal(then.name, "Tharsika"); assert.equal(then.claim, null); assert.equal(then.side, THRONE); assert.deepEqual(then.fell, [{ who: "", on: "2062-01-01", his: true }]); assert.equal(moodOf(fought, "hurn", "2062-01-01").mood, 70); assert.equal(voice(fought, "ovrane", "2062-01-01").stands, true); assert.ok(!then.backs.includes("ovrane"));
-  const kept = run(run({ ...now, builtInRules: JSON.stringify({ "o-hurn-swing": "", "o-hurn-quarrel": "", "o-hurn-ring": "0" }) }, DAY, 366), "2061-01-01", 365); assert.equal(throneOn(kept, "2062-01-01").name, "Vharenne"); assert.equal(moodOf(kept, "hurn", "2062-01-01").mood, 40);
+  const kept = run(run({ ...now, builtInRules: JSON.stringify({ "o-young-year": "2060", "o-hurn-swing": "", "o-hurn-quarrel": "", "o-hurn-ring": "0" }) }, DAY, 366), "2061-01-01", 365); assert.equal(throneOn(kept, "2062-01-01").name, "Vharenne"); assert.equal(moodOf(kept, "hurn", "2062-01-01").mood, 40);
   const back = withCruisersFor(withSide(warned, THRONE, when("2061-06-01")).world, "varr", 10, when("2061-06-01")).world, calmed = run(back, "2061-06-01", 214); assert.equal(rule(calmed).claim, undefined); assert.match(ageOf(calmed).told.at(-1).says, /stand by Vharenne again/);
 });
 
 test("Dhorn and Varr are the two largest, and a house whose head lost the throne stands against the next", () => {
-  for (let game = 0; game < 40; game += 1) { const on = addGameDays(DAY, game * 31), many = (id) => throneOn(withKnown(world(), "hurn", "met", on), on).voices.find((one) => one.id === id).weight; assert.ok(Math.min(many("dhorn"), many("varr")) > Math.max(many("ovrane"), many("keld"), many("durrow"))); }
-  const on = met(0, still), lost = withRule(on, "hurn", () => ({ who: "varr", since: DAY, claim: { by: "ovrane", on: DAY, due: "2061-01-01" }, marks: ["dhorn", "keld", "durrow"].map((voice) => ({ voice, kind: "ships-against", worth: -30, on: DAY, till: "2070-01-01" })) })), end = hurnPart.onDay({ ...lost, builtInRules: JSON.stringify({ "o-hurn-swing": "", "o-hurn-quarrel": "", "o-hurn-ring": "100" }) }, "2061-01-01").world;
+  // (As they begin, and for as long as no war has cost them their ships: what comes of the houses later is their own affair, powers.js.)
+  for (let game = 0; game < 40; game += 1) { const on = addGameDays("2040-01-01", game * 31), many = (id) => throneOn(withKnown(world(), "hurn", "met", on), on).voices.find((one) => one.id === id).weight; assert.ok(Math.min(many("dhorn"), many("varr")) > Math.max(many("ovrane"), many("keld"), many("durrow"))); }
+  const on = met(0, still), lost = withRule(on, "hurn", () => ({ who: "varr", since: DAY, claim: { by: "ovrane", on: DAY, due: "2061-01-01" }, marks: ["dhorn", "keld", "durrow"].map((voice) => ({ voice, kind: "ships-against", worth: -30, on: DAY, till: "2070-01-01" })) })), end = hurnPart.onDay({ ...lost, builtInRules: JSON.stringify({ "o-young-year": "2060", "o-hurn-swing": "", "o-hurn-quarrel": "", "o-hurn-ring": "100" }) }, "2061-01-01").world;
   assert.equal(throneOn(end, "2061-01-01").name, "Tharsika"); assert.deepEqual(voice(end, "varr", "2061-01-01").reasons.map(({ kind, worth }) => [kind, worth]), [["start", 57], ["lost", -30]]);
 });
 
@@ -67,4 +68,9 @@ test("deleted on the Rules & AI page: the throne never falls; no warning, and th
 test("by itself the throne changes hands about once in a long life, in any game, and always goes to somebody else who can be shown", () => {
   const first = []; for (let game = 0; game < 60; game += 1) { const on = addGameDays(DAY, game * 31), end = alone(withKnown(world(), "hurn", "met", on), 150), { fell = [], who } = rule(end); first.push(fell[0] ? Number(fell[0].on.slice(0, 4)) - 2060 : Infinity); if (who) assert.ok(HOUSES.find(({ id }) => id === who).head); fell.forEach((one, i) => assert.notEqual(one.who, fell[i + 1]?.who ?? who)); }
   first.sort((a, b) => a - b); const middle = first[30]; if (process.env.SHOW) console.log(first.join(" ")); assert.ok(middle > 25 && middle < 150, `${middle}`);
+});
+
+test("the houses have a past on the day he meets them, and it isn't another one the day after", () => {
+  const old = (seen) => withKnown(world(0, { quarrel: "" }), "hurn", "met", seen), long = { "o-hurn-quarrel": "", "o-young-year": "2016" }, now = { ...old(DAY), builtInRules: JSON.stringify(long) }, leans = (it, day) => throneOn(it, day).voices.map(({ lean }) => lean);
+  assert.ok(throneOn(now, DAY).voices.filter(({ reasons }) => reasons.some(({ kind }) => kind === "dealings")).length >= 3); assert.equal(throneOn(now, DAY).name, "Vharenne"); assert.deepEqual(leans(run(now, DAY, 5), "2060-01-06"), leans(now, DAY));
 });

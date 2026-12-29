@@ -15,14 +15,21 @@
 //                   chunking), so an edit moves the cut points around the edit
 //                   and nowhere else: the chunks before and after it are the
 //                   same chunks as last release. Each part is a whole chunk.
-//   a small file    shares a chunk (a pack) with other small files of its own
-//                   part of the app. Each is one part somewhere inside it.
+//   a small file    shares a chunk (a pack) with the files beside it, by name,
+//                   in its own part of the app. Each is one part somewhere
+//                   inside it. What is new in a version mostly lies side by
+//                   side (a head's files, a folder of ships), so few packs hold
+//                   anything new, and an app fetches only those.
 //
-// Every number here is fixed. The same file must be cut the same way by the
-// release that publishes it and by the app that looks for its chunks a year
-// later, so nothing is derived from the size of the payload, and none of these
-// may change without a new FORMAT (an app reads only the format it knows, and
-// otherwise updates with the installer as it always did).
+// A GitHub release holds 1,000 files, and the version before stays on it while
+// the next one goes up. The sizes are set for that: the test client's 706 MB
+// come to about 300 chunks (docs/delivery-and-deploy.md has the measurements).
+//
+// Nothing is derived from the size of the payload: the same file is cut the
+// same way by every release. The sizes may be changed without a new FORMAT. An
+// app finds the files it already has by their hash, whatever they were packed
+// in, and checks every file it puts together. All it loses, once, is the reuse
+// of the unchanged chunks inside a large file that did change.
 //
 // DELIBERATELY DEPENDENCY-FREE: node's crypto only. Required by the main
 // process, by the release script and by the tests.
@@ -32,26 +39,27 @@ const crypto = require("node:crypto");
 const FORMAT = 1;
 
 // A file this size or larger is cut by its content; a smaller one is packed.
-const LARGE_FILE_BYTES = 256 * 1024;
+const LARGE_FILE_BYTES = 2 * 1024 * 1024;
 // Content-defined cuts: never before MIN, always by MAX, and in between
 // wherever the rolling hash's low bits are all zero, which happens once in
 // CUT_EVERY bytes on average. So a chunk averages MIN + CUT_EVERY.
-const MIN_CHUNK_BYTES = 256 * 1024;
-const CUT_EVERY_BYTES = 512 * 1024;
-const MAX_CHUNK_BYTES = 4 * 1024 * 1024;
+const MIN_CHUNK_BYTES = 2 * 1024 * 1024;
+const CUT_EVERY_BYTES = 2 * 1024 * 1024;
+const MAX_CHUNK_BYTES = 8 * 1024 * 1024;
 const CUT_MASK = CUT_EVERY_BYTES - 1;
 
-// How many packs each part of the app is spread over. Files that change with
-// every release (the server's own code) and files that almost never do (the
-// node modules) are kept in different packs, so one edited source file costs a
-// pack of its own area and not a slice of everything. A path's first folder
-// picks the row; the rest go under "".
-const PACKS = Object.freeze({
-  node_modules: 24,
-  server: 16,
-  dist: 24,
-  "": 4,
-});
+// A pack ends after a file whose name says so, one in PACK_END_EVERY, once it
+// holds PACK_MIN_BYTES, and before it would pass PACK_MAX_BYTES. The names
+// decide, so a changed file alters its own pack, an added one at times the next
+// few as well, and the packs further on stay as they were.
+const PACK_MIN_BYTES = 512 * 1024;
+const PACK_END_EVERY = 10;
+const PACK_MAX_BYTES = 4 * 1024 * 1024;
+
+// Files of different parts of the app never share a pack: the server's own code
+// changes with every release, the node modules almost never. A path's first
+// folder says which part it is of; the rest are under "".
+const AREAS = Object.freeze(["dist", "node_modules", "server"]);
 
 const sha256 = (buffer) => crypto.createHash("sha256").update(buffer).digest("hex");
 
@@ -102,24 +110,47 @@ const cutPoints = (buffer) => {
 };
 
 // A build's own stamp in a file name ("index-CsfAFC7-.js", "gameplay-Bx9_k2Qa.js")
-// is not part of what the file is: next release's index has another. Packs are
-// chosen by the name without it, so a rebuilt file stays in the pack it was in.
+// is not part of what the file is: next release's index has another. Packs go
+// by the name without it, so a rebuilt file stays in the pack it was in.
 const withoutBuildStamp = (file) => file.replace(/-[A-Za-z0-9_-]{8}(?=\.[A-Za-z0-9]+$)/, "");
 
-const fnv1a = (text) => {
+// A number out of a name. (The last two lines spread it, or names that differ
+// only at their end would nearly all give the same remainder.)
+const numberOf = (text) => {
   let hash = 0x811c9dc5;
   for (let index = 0; index < text.length; index += 1) {
     hash ^= text.charCodeAt(index);
     hash = Math.imul(hash, 0x01000193);
   }
-  return hash >>> 0;
+  hash = Math.imul(hash ^ (hash >>> 15), 0x85ebca6b);
+  return (hash ^ (hash >>> 13)) >>> 0;
 };
 
-// The pack a small file belongs to: "<area>/<number>".
-const packOf = (file) => {
+const areaOf = (file) => {
   const first = file.split("/")[0];
-  const area = Object.hasOwn(PACKS, first) && file.includes("/") ? first : "";
-  return `${area}/${fnv1a(withoutBuildStamp(file)) % PACKS[area]}`;
+  return file.includes("/") && AREAS.includes(first) ? first : "";
+};
+
+const order = (left, right) => (left < right ? -1 : left > right ? 1 : 0);
+
+// The packs small files are put in, each a list of them.
+//   files: [{ path, data }], any order
+const packsOf = (files) => {
+  const named = files.map((file) => ({ file, area: areaOf(file.path), name: withoutBuildStamp(file.path) }));
+  named.sort((left, right) => order(left.area, right.area) || order(left.name, right.name) || order(left.file.path, right.file.path));
+  const packs = [];
+  let open = null;
+  for (const { file, area, name } of named) {
+    if (open && (open.area !== area || open.bytes + file.data.length > PACK_MAX_BYTES)) open = null;
+    if (!open) {
+      open = { area, bytes: 0, members: [] };
+      packs.push(open.members);
+    }
+    open.members.push(file);
+    open.bytes += file.data.length;
+    if (open.bytes >= PACK_MIN_BYTES && numberOf(name) % PACK_END_EVERY === 0) open = null;
+  }
+  return packs;
 };
 
 const normalPath = (file) => String(file).replace(/\\/g, "/").replace(/^\.?\//, "");
@@ -132,7 +163,7 @@ const normalPath = (file) => String(file).replace(/\\/g, "/").replace(/^\.?\//, 
 // length before it is hashed.
 const planPayload = (entries, details = {}) => {
   const files = entries.map((entry) => ({ path: normalPath(entry.path), data: entry.data }));
-  files.sort((left, right) => (left.path < right.path ? -1 : left.path > right.path ? 1 : 0));
+  files.sort((left, right) => order(left.path, right.path));
   for (let index = 1; index < files.length; index += 1) {
     if (files[index].path === files[index - 1].path) throw new Error(`the payload lists ${files[index].path} twice`);
   }
@@ -143,7 +174,7 @@ const planPayload = (entries, details = {}) => {
     return id;
   };
   const byPath = new Map();
-  const packs = new Map();
+  const small = [];
   for (const file of files) {
     const record = { path: file.path, size: file.data.length, sha256: sha256(file.data), parts: [] };
     byPath.set(file.path, record);
@@ -153,13 +184,9 @@ const planPayload = (entries, details = {}) => {
         record.parts.push({ chunk: keep(file.data.subarray(start, end)), at: 0, size: end - start });
         start = end;
       }
-    } else if (file.data.length > 0) {
-      const pack = packOf(file.path);
-      if (!packs.has(pack)) packs.set(pack, []);
-      packs.get(pack).push(file);
-    }
+    } else if (file.data.length > 0) small.push(file);
   }
-  for (const members of packs.values()) {
+  for (const members of packsOf(small)) {
     const id = keep(Buffer.concat(members.map((member) => member.data)));
     let at = 0;
     for (const member of members) {
@@ -327,14 +354,14 @@ module.exports = {
   MIN_CHUNK_BYTES,
   CUT_EVERY_BYTES,
   MAX_CHUNK_BYTES,
-  PACKS,
+  PACK_MAX_BYTES,
   chunkAssetName,
   chunksOfFile,
   headOf,
   manifestAssetName,
   readHead,
   cutPoints,
-  packOf,
+  packsOf,
   planPayload,
   planUpdate,
   readManifest,
