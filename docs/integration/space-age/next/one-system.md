@@ -18,11 +18,25 @@ There is a page of the flight alone as well: `node scripts/space-age/system-test
 - Beside every world he can see stand its name, how far it is, and which of his fleets are there; beside the one he points at also how long the way takes.
 - M and "Fly there" on the map stay as a second way. Other stars are only reached that way.
 
+## How large his ship looks
+
+The owner: "my ship should be tiny compared to the sun". Ship and worlds had their real sizes already, but he always looked on from as near behind the ship, so before the Sun it was drawn as wide as the Sun.
+
+- `fly/behind.js` says how far behind his ship the picture is: as near as it always was beside a station (within 120 lengths, all the way back at 420) and on the way down to the ground, 1.5 times as far between the worlds, 3 times before the Earth, 5 before Jupiter, 9 before the Sun. It gets there slowly. `land/scene.js` takes it over from there and comes nearer; `fly/battle/` has its own picture, as near as ever.
+- He aims from near his ship, not from where the picture is. A rock between his eyes and his ship shrinks away. The engines' flames grow a little with the distance, so that the ship is found before the Sun.
+- A rock he aims at tells how far it is in metres. (It said thousands of kilometres.)
+- On the space map (`zoom/shipsOn.js`, `drawMarks` in `ships/drawFleet.js`) a small dart stands for each ship, in the colour of its fleet. The Sun is larger and the planets smaller (`STAR` in `zoom/levels.js`, `SIZES` in `zoom/zoomView.js`): not their real sizes, or none but the Sun could be seen, but the larger is always clearly the larger.
+
+## The Earth by night
+
+`public/earth/lights.webp` is a map of the real lights (made by `scripts/space-age/earth-lights.py`, credit in `public/earth/CREDITS.txt`). `fly/earth.js` puts single lamps along streets into it from close by, over faint land, sea and clouds, with a thin line of air round the edge; `world/globeGl.js` shows the same lights on the space map. The game's own towns get a small light where the map is dark.
+
 ## What it does to his game
 
 - He leaves a world and points at another for 0.7 seconds: he is bound for it, as on any trip. He points at another: he is bound for that one instead.
 - He comes to a world: he is there that day. What waits there (jobs, a battle, a meeting) begins as it does after "Fly there", and the ground under him is made ready.
 - He leaves his ship on the way: the trip goes on to the world he was bound for.
+- He comes back to it before he is there, or loads the game: he is out there still, as far on as the days have brought him, with no film (`inGame.js` `wayOut`). The save keeps how far he was from the world he is bound for (`age.him.off`); a save from before has him on the straight way there, as far off as the days that are left. Only on the way to another star, where there is nothing to be seen, the light goes by for the rest of it.
 - Time can stop by itself on the way, as anywhere, for what needs him: the hyperdrive goes off and he is asked, "Fly on" or "See to it first".
 - Rockets and nuclear engines need days by the distance here, without waiting for the planets to line up as his fleets do: 259 days to Mars at its mean distance by rocket, 166 by nuclear engine.
 - An Earth he has stopped goes on as he comes home, as with "Fly home".
@@ -61,6 +75,8 @@ His fleets' ships themselves (only their names stand by the worlds); stations; c
 - Mended on the way: straight down into the air at few pictures a second he stood still at the top of it (`land/way.js` `goesDown`).
 - With changed numbers in the save (three times as near a second, five radii high): from Callisto to Mars, there at 4.99 radii and counted as arrived. Mended on the way: coming to Saturn or Jupiter itself he still counted as under way, so jobs there stayed hidden (`picture.js` `ground`); and with a great stopping height he never counted as arrived.
 - Mended: with the hyperdrive turned on while he points at the ground it goes off again at once, and time stood still from there on (`Live/clock.js` `wayTime`). Tried again in the built game over Callisto: time goes on.
+- In the version of 29 December (`c97d7b413`), with the rebuilt Orionis: Mars to Saturn (nine days) and home (ten days), stopped by itself each time, the day and the place right in the save. Kourou took the ship. On Mars it landed on open ground on a slope, stood there after leaving and coming back, and the place was kept. For the last few hundred metres the script set the ship lower by hand. Not tried: landing on the pad of a base with the Orionis.
+- Still to make: a clip of Jupiter with its red spot in view, then Saturn, with the rebuilt Orionis. (Jupiter turns once in ten hours; at the hour of a flight that is ten minutes of waiting. Coming straight from Mars he always arrives on the lit side.)
 - `rules.test.js` has two failures (the list of rules is older than the words in the code; three fixed rules where six are expected). Both are there without this work too.
 - Tests: `fly/`, `land/`, `Live/`, `pilot.test.js`, the notice, the catalog. Not the whole suite.
 - Nothing here asks the AI for anything or tells it anything.

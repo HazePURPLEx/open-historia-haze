@@ -37,10 +37,10 @@ const Tile = ({ row, fmt, onOpen }) => <button type="button" className="ohc-card
 const Tiles = ({ name, rows, fmt, onOpen }) => (rows.length ? <section aria-label={name}><p className="oh-people-line oh-people-note"><b>{name}</b></p><div className="oh-people">{rows.map((row) => <Tile key={row.key} row={row} fmt={fmt} onOpen={onOpen} />)}</div></section> : null);
 
 // `desk`: his ventures (ventures.jsx useVentures); `acts`: what else is done here (companyDesk.jsx useDesk). What either says, the screen shows.
-// `brief`: money said short, for the list; `begin`: the form it opens with.
+// `brief`: money said short, for the list.
 // `starting`: "", "business", "venture" or "record". `show`: which of them are listed.
-export function CompaniesPage({ game, world, rows, desk, acts, fmt, brief = fmt, begin = "", locked, show, onShow, onOpen, onMarket, addRecord }) {
-  const player = game.country, date = game.gameDate, [starting, setStarting] = useState(begin);
+export function CompaniesPage({ game, world, rows, desk, acts, fmt, brief = fmt, locked, show, onShow, onOpen, onMarket, addRecord }) {
+  const player = game.country, date = game.gameDate, [starting, setStarting] = useState("");
   const empire = useMemo(() => empireOf(world, player, { date }), [world, player, date]);
   const live = rows.filter((row) => !row.gone), companies = live.filter((row) => row.kind === "company"), sells = live.filter((row) => row.kind === "venture"), gone = rows.filter((row) => row.gone);
   const asking = companies.filter((row) => row.needs.length);
