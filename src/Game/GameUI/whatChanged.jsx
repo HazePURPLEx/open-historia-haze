@@ -45,7 +45,7 @@ const WhatChanged = ({ parts }) => {
       {parts.map(({ system, title, lines, reports }) => <div key={system}>
         {personal && PAGES[system] ? <button type="button" className="oh-win-quiet oh-tap-row" onClick={() => lead(system, home)}><span>{title}</span><span aria-hidden="true"> ›</span></button> : <small>{title}</small>}
         {system === "space" && to && !reports && <Suspense fallback={null}><HappenedPicture {...{ from, to }} /></Suspense>}
-        {reports ? <Reports reports={reports} /> : personal && system === "found" && to ? <Suspense fallback={null}><FoundNow {...{ from, to }} /></Suspense> : lines.map((line) => <p key={line} data-no-translate>{line}</p>)}
+        {reports ? <Reports reports={reports} /> : personal && system === "found" && to ? <Suspense fallback={null}><FoundNow {...{ from, to, lines }} /></Suspense> : lines.map((line) => <p key={line} data-no-translate>{line}</p>)}
       </div>)}
     </div>
   </section>;
