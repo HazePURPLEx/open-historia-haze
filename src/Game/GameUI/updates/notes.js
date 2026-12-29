@@ -65,7 +65,7 @@ const NEW_UPDATES = [
         "Fly your own ship to where one stands: they are kilometres long, with streets of lit windows, and your ship is a speck beside them.",
         "The Sunderer is a new ship, a dark dreadnought with white blades and blue light, like your own. Its bow slides apart and the beam comes out between the halves.",
         "Gun towers stand along the Rookery and the Errant Moon.",
-        "Be there when a Sunderer fires. It draws light in from all round, goes dark for a moment, and fires. A wave of dust runs round the planet, the ground cracks open, and the planet bursts in front of you.",
+        "Be there when a Sunderer fires. It draws light in from all round, goes dark for a moment, and fires. A wave of dust runs round the planet, the ground cracks open, and the planet bursts in front of you. The view draws back so you see all of it come apart, and returns to your ship at once if you fly on.",
         "The Core Thief is built anew: an armoured ring over three kilometres across, with six great arms. Fly to a world it works on and see molten rock pulled up through its middle while the ground round it splits.",
         "Six more are built anew, plate by plate: the Black Seed holds a real black hole in the middle of three hoops, a rope of the star's own fire runs through the Flare Hook, and the Comet Rain's comets have huge engines and long bright tails.",
         "The Falling Legion lets go hundreds of pods that burn as they fall, the Long Stone is a mountain in a cage of armour, and what the Listening Dark hears runs over its dish in rings of light.",
