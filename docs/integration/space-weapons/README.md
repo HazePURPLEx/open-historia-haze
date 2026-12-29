@@ -120,3 +120,17 @@ Not tried: a real graphics card, speed, Reduce motion on the screen, building on
 - The Flare Hook and the Listening Dark can stand by a world, so they are seen from a ship. Weapons at one world keep clear of one another (`taken` in `fly/arms.js`).
 - Next, looks only: the gun towers of the Rookery and the Errant Moon, still a scan; then the Mirror Shore and the Long Winter.
 - Not tried: a real graphics card's speed.
+
+## On the bridge of a superweapon (29 December 2026)
+
+"Take control" on a superweapon's card seats the player on its bridge. Ten of the twelve can be flown (`weaponHelm.js` `FLOWN`); the Errant Moon and the Mirror Shore can't.
+
+- `src/runtime/space/age/weaponHelm.js`: the helm, with the same interface as the one of a fleet (`helm.js`). `canTake` says who can be taken over. A Falling Legion down in a war and a Long Winter before a world are called off first.
+- `src/Game/Space/fly/weaponCraft.js`: each body as a ship: which end is its nose, where the bridge is, what it has to point at (`aims`), and how it looks while it fills and works (`wears`).
+- `src/Game/Space/fly/scene.js`: `targeted` (what the bow points to), `trigger` (the Sunderer, through `blast.js`), `doing` (the others, through `deed.js`).
+- `src/Game/Space/fly/deed.js`: fills with power, asks `give` for the order, and plays what happens. Over a world that is the act of the map (`weapons/acts.js`) without its weapon (`bare`).
+- `src/Game/Space/weapons/bridgeSaid.js`: the words before it, and the order. It calls the same functions of `weapons.js` as the cards, so price, months, limits and Undo are the same. Tests: `bridgeSaid.test.js`.
+
+What takes months only begins when the player fires. In Dev mode it is done, and seen, at once.
+
+Everything chosen without being asked is in the list "superweapons-unasked", points 21 to 36.

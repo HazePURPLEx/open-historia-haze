@@ -38,7 +38,7 @@ const KINDS = {
   // (It flies with its shaft before it, and he looks down along that.)
   thief: { make: createThief, long: 2.1, middle: V(), front: 0.34, bridge: V(0, 0.452, 0.365), nose: nosed([0, -1, 0], [0, 0, -1]), aims: "world", wears: ({ s, works, ground, r }) => { const much = s === null ? (works ? 1 : 0) : pulse(0.6, 0.5, s) * (1 - pulse(12, 1.6, s)); return { charge: much, reach: s === null ? ground : 0.1 + (ground - 0.1) * pulse(1, 1.4, s), round: much ? r : 0 }; } },
   // (The hole hangs before his eyes, and the hoops go round him.)
-  seed: { make: createSeed, long: 2, middle: V(), front: 1, bridge: V(0, 0.33, 0.8), nose: nosed([0, 0, -1], [0, 1, 0]), aims: "star", wears: ({ power, s }) => ({ spin: 7 * (s === null ? power : 1) ** 2.4 }) },
+  seed: { make: createSeed, long: 2, middle: V(), front: 1, /* (Within the innermost of its rings: they turn, and none of them ever comes between him and the star for long.) */ bridge: V(0, 0.26, 0.3), nose: nosed([0, 0, -1], [0, 1, 0]), aims: "star", wears: ({ power, s }) => ({ spin: 7 * (s === null ? power : 1) ** 2.4 }) },
   // (Folded round its hub, as it flies.)
   winter: { make: createShade, long: 0.3, metres: 7800, middle: V(), front: 0.31, bridge: V(0, 0.25, 0.12), nose: nosed([0, 0, 1], [0, 1, 0]), aims: "world", wears: ({ power }) => ({ spread: 0.03 + 0.05 * power }) },
 };

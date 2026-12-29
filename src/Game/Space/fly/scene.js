@@ -123,10 +123,10 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   // Which way he is from the middle of a world, on that world as it is turned.
   const outTo = (ball) => { const out = state.at.clone().sub(ball.at); return (place.system ? out.applyQuaternion(stand.turn.clone().invert()) : out).normalize().toArray(); };
   // The superweapon he steers, a Sunderer: the world he is at and his bow points to, or null. (On one of another star he is at its first ball.)
-  // The others (`does`, weaponCraft.js) point to a world or to a place on it, whether that can be broken up or not, and two of them to the star. `way`: from the middle of the world, as it is turned, to where the bow points on it.
+  // The others (`does`, weaponCraft.js) point to a world or to a place on it, whether that can be broken up or not, and two of them to the star (`to`: which way on the picture that is). `way`: from the middle of the world, as it is turned, to where the bow points on it.
   const targeted = () => {
     const { does } = ship; if (!(ship.strikes || does) || much > 0.05 || quick > 0) return null; const { drive } = place.system || {}, bow = V(0, 0, -1).applyQuaternion(state.turn);
-    if (does?.aims === "star") return { key: "star", star: true, on: bow.angleTo(SUN) < STAR };
+    if (does?.aims === "star") { const side = SUN.clone().transformDirection(camera.matrixWorldInverse); return { key: "star", star: true, on: bow.angleTo(SUN) < STAR, to: [side.x, -side.y] }; }
     const ball = drive ? (drive.held && drive.anchor === armed ? armed : null) : balls[0], itself = ball && (place.system ? ball.one.place : place.place), world = ball && !ball.gone && (place.system ? (itself ? system_(ball)?.world : null) : place.world); if (!(does ? itself && !ball.gone : world) || blast?.told.gone) return null;
     const from = bowAt(), to = spot.copy(ball.at).sub(from), far = to.length(), size = ball.whole || ball.r, turned = bow.angleTo(to), on = turned < Math.asin(Math.min(1, size / far)); if (!does) return { ball, world, place: itself, on };
     const hit = on ? bow.multiplyScalar(far * Math.cos(turned) - Math.sqrt(Math.max(0, size ** 2 - (far * Math.sin(turned)) ** 2))).add(from).sub(ball.at) : null; if (hit && place.system) hit.applyQuaternion(stand.turn.clone().invert()); hit?.normalize();
@@ -191,7 +191,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   let drawn = 0, takes = false, /* (It was drawn back for one of deed.js.) */ drawnFor = false, asked = ""; const afar = V(), turned_ = new THREE.Quaternion(), looks = new THREE.Matrix4();
   const drawBack = (held, dt) => {
     const { acts } = deed, s = acts ? WHEN.bursts : blast?.told.seconds ?? -1, ball = acts ? acts.ball : ballOf(), busy = ["ahead", "back", "left", "right", "fire", "eyes"].some((key) => held[key]), wants = !calm && !busy && !sits && !takes && (acts ? Boolean(ball) && acts.s < acts.look.lasts - 1.5 : blast?.running && s > WHEN.bursts - 1.6 && s < WHEN.bursts + STAYS); if (acts) drawnFor = true; else if (drawn <= 0 || blast) drawnFor = false; if (s < WHEN.bursts - 1.6 && !drawnFor) takes = false; else if (busy && drawn > 0) takes = true; drawn = wants ? Math.min(1, drawn + dt / 1.7) : Math.max(0, drawn - dt / (takes ? 2 : 6)); if (drawn <= 0 || !ball) return;
-    const whole = ball.whole || ball.r, k = drawn * drawn * (3 - 2 * drawn), high = afar.copy(camera.position).sub(ball.at).length(), to = whole * (acts || drawnFor ? 3.4 : 4 + 2 * Math.min(1, Math.max(0, s - WHEN.bursts) / DRAWN)); if (high >= to) return;
+    const whole = ball.whole || ball.r, k = drawn * drawn * (3 - 2 * drawn), high = afar.copy(camera.position).sub(ball.at).length(), to = whole * (acts || drawnFor ? 3.4 : 4 + 2 * Math.min(1, Math.max(0, s - WHEN.bursts) / DRAWN)); if (high >= to && !drawnFor) return; /* (A Long Winter is so long that he looks at it from further off than that: then the view comes nearer.) */
     afar.multiplyScalar((high * (to / high) ** k) / high).add(ball.at); looks.lookAt(afar, ball.at, spot.set(0, 1, 0).applyQuaternion(camera.quaternion)); camera.position.copy(afar); camera.quaternion.slerp(turned_.setFromRotationMatrix(looks), k);
   };
   const blow = (dt) => {

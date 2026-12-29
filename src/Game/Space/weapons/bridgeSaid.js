@@ -57,7 +57,7 @@ const over = (it, no, says) => { if (!it?.place) return null; if (no) return it.
 const busy = (one, it) => (!one.work ? "" : one.work.place !== it?.place ? "It is at work on another world." : one.kind === "comets" ? `Comets come down here until ${daySaid(one.work.ends)}.` : one.kind === "thief" ? `It has the heart of ${placeSaid(one.work.place)} on ${daySaid(one.work.ends)}.` : `It strikes ${landSaid(landAt(one.work.place, one.work.land))} on ${daySaid(one.work.ends)}.`);
 const span = (world, kind, now, later) => (devModeOn(world) ? now : later(spanSaid(monthsFor(world, kind) * MONTH)));
 const people = (world, place, date, says) => { const all = coloniesOf(world, date).filter((one) => one.place === place).reduce((sum, one) => sum + one.people, 0); return all > 0 && says(peopleSaid(all)); };
-const atStar = (one, it, no, says) => { if (!it?.star || one.leg) return null; const star = starSaid(one.at); return !it.on ? { place: "", may: false, says: [no || `Point its bow at ${star}.`] } : { place: "", may: !no, says: no ? [no] : says(star) }; };
+const atStar = (one, it, no, says) => { if (!it?.star || one.leg) return null; const star = starSaid(one.at); return !it.on ? { place: "", may: false, says: [no || `Point its bow at ${star}.`], ...(no ? {} : { star }) } : { place: "", may: !no, says: no ? [no] : says(star) }; };
 
 /** { place, may: whether holding the button does it, says: line by line }, or null where there is nothing to say. */
 export const bridgeSaid = (world, player, id, it, { date }, lands = []) => { const one = named(world, id); return one ? does[one.kind]?.(world, player, one, it, date, lands) || null : null; };
