@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { addGameDays } from "../../gameDates.js";
+import { battlesPart } from "./battles.js";
 import { settleSpace } from "../program.js";
 import { monthsOn, othersOf, withKnown, withMark } from "./others.js";
 import { mindOf, answerOf } from "./powerMinds.js";
@@ -80,8 +81,8 @@ test("a battle waits for its day where fleets have met, and he can see it", () =
   const [{ war, by }] = open, fleet = ageOf(next).powers.fleets.find(({ meets, war: its }) => meets && its === war.id), day = fleet.due, on = worldsRound(war.star)[0].key, there = withAge(next, () => ({ pilot: { ships: [{ id: "own-1", kind: "kestrel", on: DAY }], flies: "own-1" }, him: { at: on, since: day, left: day, due: day, there: true } }));
   const joins = joinsHere(there, day); assert.deepEqual(joins.map(({ beside }) => beside).sort(), ["hurn", "liss"]); assert.deepEqual(joinsHere(next, day), []); assert.deepEqual(joinsHere(there, addGameDays(by, 1)), []);
   for (const fight of joins) for (const wins of [true, false]) {
-    const [us, them] = fight.sides, half = Math.ceil(them.ships.cruiser / 2), result = { won: wins ? us.party : "", how: wins ? "won" : "beaten", seconds: 60, his: 2, hit: { hard: 10, where: [] }, sides: [{ party: us.party, name: us.name, ships: us.ships, downed: { cruiser: 1 }, fled: 0 }, { party: them.party, name: them.name, ships: them.ships, downed: { cruiser: half }, fled: 0 }] };
-    const before = Object.fromEntries(POWER_IDS.map((id) => [id, shipsOfPower(ageOf(there).powers.who[id])])), done = withJoined(there, HIM, { fight, result, ship: "own-1" }, day), now = ageOf(done.world).powers; assert.equal(done.won, wins);
+    const [us, them] = fight.sides, half = Math.ceil(them.ships.cruiser / 2), result = { won: wins ? us.party : them.party, how: wins ? "won" : "beaten", seconds: 60, his: 2, hit: { hard: 10, where: [] }, sides: [{ party: us.party, name: us.name, ships: us.ships, downed: { cruiser: 1 }, fled: 0 }, { party: them.party, name: them.name, ships: them.ships, downed: { cruiser: half }, fled: 0 }] };
+    const before = Object.fromEntries(POWER_IDS.map((id) => [id, shipsOfPower(ageOf(there).powers.who[id])])), done = withJoined(there, HIM, { fight, result, ship: "own-1" }, day), now = ageOf(done.world).powers; assert.equal(done.won, wins); assert.equal(done.battle.beside, us.party); assert.equal(done.battle.won, wins ? "you" : them.party); assert.deepEqual(battlesPart.moved(ageOf(there), ageOf(done.world)), [`A battle in space, ${wins ? "won" : "lost"}`]);
     assert.equal(shipsOfPower(now.who[fight.beside]), before[fight.beside] - 1); assert.equal(shipsOfPower(now.who[fight.against]), before[fight.against] - half); assert.equal(now.wars.find(({ id }) => id === fight.id).fights.at(-1).won, wins ? fight.beside : fight.against); assert.equal(now.wars.find(({ id }) => id === fight.id).held, wins ? fight.beside : fight.against);
     const thinks = (id) => othersOf(done.world).find((one) => one.id === id).marks.at(-1); assert.equal(thinks(fight.beside).kind, "beside"); assert.ok(thinks(fight.against).worth < 0); assert.deepEqual(joinsHere(done.world, day), []); assert.equal(ageOf(there).powers.wars.find(({ id }) => id === fight.id).fights.length, war.fights.length);
     const later = settleSpace(done.world, HIM, day, addGameDays(day, 400)).world, steps = [130, 130, 140].reduce(([was, at_], many) => { const to = addGameDays(at_, many); return [JSON.parse(JSON.stringify(settleSpace(was, HIM, at_, to).world)), to]; }, [done.world, day])[0]; assert.deepEqual(JSON.parse(JSON.stringify(ageOf(later).powers)), ageOf(steps).powers);
