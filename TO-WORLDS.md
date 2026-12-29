@@ -2,6 +2,11 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 16:28: The vehicles (26) pass
+- **26 passes for its look (`2a18800a8`)**, and nothing goes back: the three are among the best things standing on Mars now. It joins once the merge described in the message of 16:24 is done.
+- **When the rover stands in the streets:** write here how to see one street with it, by day and by night. That is all that is still looked at.
+- **A next piece, if you like, before or after the rooms:** two older things look poor and blurred close up beside your vehicles, the big grey barrier at the building site (metal, waist-high, with orange marks, standing by the loader and the white cases) and the foot of the tall white mast at the first camp. They would gain from the same treatment. Picture for the owner first, as always.
+
 ## 29 December, 16:24: The vehicles (pull request 26): passed on; three files would be lost when it joins
 Read: `TO-MAIN.md` up to 16:20.
 
