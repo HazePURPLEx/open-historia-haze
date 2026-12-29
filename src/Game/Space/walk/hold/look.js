@@ -1,11 +1,12 @@
-/*! Open Historia — what the Hurn build with: black stone, forged iron, lacquered plates and fire, in a canyon of red rock © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — what the Hurn build with: cooled lava, cast iron, horn and fire, in a canyon of red rock © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // More kinds for ../stuff.js (its `extra`). The only light but the sun is fire. Deep in the canyon little of the sky is seen, and what the forge pours down the street lights the walls.
 import { ShaderChunk } from "three";
+import { marks } from "./marks.js";
 import { STOREY, TOP } from "./plan.js";
 
-/** `rock`: the canyon's own, cut smooth and hollowed out under the holds; `ground`: its floor; `stone`: walls of black blocks; `rooms`: the same with deep slits, lit from inside; `iron`: forged plates; `plate`: roofs of lacquered plates; `horn`: ringed, like their own; `fire`: what glows; `cloth`; `paving`. */
+/** `rock`: the canyon's own, cut smooth and hollowed out under the holds; `ground`: its floor; `stone`: columns of cooled lava; `rooms`: the same with cracks left open to see out of; `iron`: cast or hammered; `plate`: the same under lacquer; `horn`: ringed, like their own; `fire`: what glows; `cloth`; `paving`. */
 export const HOLD_KIND = Object.freeze({ rock: 200, ground: 201, stone: 202, rooms: 203, iron: 204, plate: 205, horn: 206, fire: 207, cloth: 208, paving: 209 });
-export const HUES = Object.freeze({ rock: "#a4583a", sand: "#a5653f", stone: "#433a37", dark: "#2f2927", iron: "#4b4542", lacquer: "#ffffff", horn: "#4a413b", fire: "#ff6a1f", cloth: "#6d1511", bone: "#b7a68d" });
+export const HUES = Object.freeze({ rock: "#a4583a", sand: "#a5653f", stone: "#3a3432", dark: "#2d2826", iron: "#3d3733", bronze: "#8a6a3d", lacquer: "#ffffff", horn: "#4a413b", fire: "#ff6a1f", cloth: "#6d1511", bone: "#b7a68d" });
 
 /** The layers of the Hurn world's rock, from the canyon's floor up, as its own ground has them (open/canyons.js in the wild), so that a band in these walls goes on in those: [how thick, how much of it is the soft rock at its foot, the colour of the soft, of the hard]. */
 const LAYERS = [
@@ -14,12 +15,18 @@ const LAYERS = [
   [38, 0.42, [0.16, 0.046, 0.026], [0.36, 0.11, 0.046]], [60, 0.36, [0.25, 0.075, 0.034], [0.45, 0.18, 0.09]], [26, 0.5, [0.12, 0.036, 0.022], [0.27, 0.078, 0.036]],
 ];
 const FIRE = "vec3(1.,.42,.11)";
-const HEAD = `uniform float forge;
+const HEAD = `uniform float forge,marked;uniform sampler2D rockSkin,rockBumps,deckSkin,relief,cracks;varying vec3 vHouse;
+float grey(vec3 v){return dot(v,vec3(.30,.55,.15));}
+vec3 photo(sampler2D m,vec2 p){vec3 v=texture2D(m,p).rgb;return v*v;}
+vec2 rockLean(vec2 p){return -(texture2D(rockBumps,p).rg*2.-1.)*marked;}
+// The same from three sides, for what is round: a picture's colours, and the way its relief leans, in the world.
+vec3 roundSkin(sampler2D m,vec3 p,vec3 w){return photo(m,p.zy)*w.x+photo(m,p.xz)*w.y+photo(m,p.xy)*w.z;}
+vec4 roundCast(vec3 p,vec3 w){vec3 a=texture2D(relief,p.zy).rgb,b=texture2D(relief,p.xz).rgb,c=texture2D(relief,p.xy).rgb;a.rg=a.rg*2.-1.;b.rg=b.rg*2.-1.;c.rg=c.rg*2.-1.;return vec4(vec3(0.,a.g,a.r)*w.x+vec3(b.r,0.,b.g)*w.y+vec3(c.r,c.g,0.)*w.z,a.b*w.x+b.b*w.y+c.b*w.z);}
 float axisAt(float z){float a=20.*sin((z+165.)/230.);return mix(0.,a,smoothstep(-420.,-165.,z));}
 // How much of the sky a place sees, and what the poured iron in the street and the fire in the gate throw at it.
 float openTo(vec3 p,vec3 n){float up=clamp(p.y/${TOP}.,0.,1.);return mix(.70,1.,pow(up,.85))*(.72+.28*n.y);}
-vec3 thrown(vec3 p,vec3 n){vec3 l=vec3(axisAt(p.z)-p.x,.1-p.y,0.);float d=length(l)+.6,on=smoothstep(-142.,-120.,p.z)*smoothstep(126.,112.,p.z);vec3 a=${FIRE}*on*(.25+.75*max(0.,dot(n,l/d)))*1.0/(d+.08*d*d);
-vec3 g=vec3(1.3,15.,-154.)-p;float e=length(g);a+=${FIRE}*max(0.,.2+.8*dot(n,g/e))*smoothstep(4.,-10.,g.z)*260./(120.+e*e);return a*forge;}
+vec3 thrown(vec3 p,vec3 n){vec3 l=vec3(axisAt(p.z)-p.x,.1-p.y,0.);float d=length(l)+.6,on=smoothstep(-142.,-132.,p.z)*smoothstep(126.,112.,p.z);vec3 a=${FIRE}*on*(.25+.75*max(0.,dot(n,l/d)))*1.5/(d+.06*d*d);
+vec3 g=vec3(1.3,15.,-140.)-p;float e=length(g);a+=${FIRE}*max(0.,.2+.8*dot(n,g/e))*smoothstep(4.,-10.,g.z)*260./(120.+e*e);return a*forge;}
 `;
 const KINDS = `
 #define TRI(s,o) (texture2D(grain,vAt.zy*(s)+(o))*tw.x+texture2D(grain,vAt.xz*(s)+(o))*tw.y+texture2D(grain,vAt.xy*(s)+(o))*tw.z)
@@ -36,55 +43,76 @@ if(k==200.){
  // (Thin beds: a dark undercut line at each, and between two of them blocks that have parted.)
  float bh=h*.78+.35*sin(h*.9),bi=floor(bh),bf=fract(bh),bed_=dice(vec2(bi,5.)),near_b=smoothstep(.55,.08,px);float under_=smoothstep(.0,.10,bf)*smoothstep(1.,.80,bf);float bx=e.x*(.16+.30*bed_)+bed_*19.+.5*t1.r,bw=abs(fract(bx)-.5),gap_=smoothstep(.482,.497,bw)*step(.45,dice(vec2(floor(bx+.5),bi)));c*=1.-(.40*(1.-under_)+.45*gap_)*side_*near_b*(1.-luck)*(.35+.65*thin_);c*=1.+.16*(dice(vec2(floor(bx),bi+9.))-.5)*side_*near_b*(1.-luck);lean.y+=(smoothstep(.22,.0,bf)-smoothstep(.78,1.,bf))*.55*side_*near_b*(1.-luck);
  // (Sand lies wherever it can.)
- float sand_=smoothstep(.42,.80,N.y+.30*(t2.r-.5));c=mix(c,vec3(.36,.155,.075)*(.80+.4*t2.r),sand_*(1.-.35*luck));lean*=1.-.6*sand_;rough_=.96;bump_=.8;
+ float sand_=smoothstep(.42,.80,N.y+.30*(t2.r-.5));c=mix(c,vec3(.36,.155,.075)*(.80+.4*t2.r),sand_*(1.-.35*luck));lean*=1.-.6*sand_;{vec2 rp=e.xy;if(an.y>.6)rp=vAt.xz;vec3 p1=photo(rockSkin,rp/6.3),p2=photo(rockSkin,rp.yx/23.);float r1=grey(p1)/.16,r2=grey(p2)/.16;c*=mix(1.,(.25+.75*r1)*(.45+.55*r2),.85*marked)*1.08;c=mix(c,p1*vec3(1.15,.62,.42)*1.1,.22*marked);lean=lean*.75+(rockLean(rp/6.3)*1.1+rockLean(rp.yx/23.).yx*.7)*(1.-.5*luck);}rough_=.96;bump_=.35;
  if(luck>.02&&side_>.6){
   // Dressed by hand: long strokes of the chisel, and galleries hollowed out, storey over storey, pillars left standing between them.
   float cut_=smoothstep(.35,.8,luck);float st_=sin((e.x*.9+e.y*.5)*13.+t1.r*8.)*close;c=mix(c,c*(1.+.10*st_)+vec3(.02,.008,.005),cut_);lean+=vec2(.12,.07)*st_*cut_;
   float W=5.4,H_=6.4;vec2 g_=vec2(e.x/W,(vAt.y+.8)/H_),id=floor(g_),f=(fract(g_)-vec2(.5,0.))*vec2(W,H_);float zone=smoothstep(.40,.52,texture2D(grain,vec2(id.x*.031+an.x,id.y*.17)).r)*step(.7,luck)*step(1.,id.y),r=dice(id+3.7),hw=1.75,sp=3.0;
   float arch=f.y>sp?length(vec2(abs(f.x)+2.2,f.y-sp))-(2.2+hw):max(abs(f.x)-hw,.9-f.y),lx=1.-smoothstep(.4,2.5,px);
   if(zone>.5&&arch<.42){float fr=smoothstep(.0,-.05-px,arch);vec3 d=vec3(an.x>an.z?look.z:look.x,look.y,max(.05,-dot(look,N)));
-   vec2 at_=f+d.xy/d.z*2.6;float back=max(abs(at_.x)-W*.72,at_.y-5.);vec3 in_=mix(vec3(.075,.026,.015),vec3(.030,.013,.010),smoothstep(0.,1.5,back))*(.6+.8*t2.r);float fire_=step(.55,r)*exp(-pow(length((at_-vec2((r-.75)*3.,1.5))*vec2(.8,.6)),2.)*.55);vec3 gl=${FIRE}*(fire_*1.5+step(.55,r)*.10);gl*=.8+.25*sin(seconds*(3.+4.*r)+id.x*7.);
+   vec2 at_=f+d.xy/d.z*2.6;float back=max(abs(at_.x)-W*.72,at_.y-5.);vec3 in_=mix(vec3(.075,.026,.015),vec3(.030,.013,.010),smoothstep(0.,1.5,back))*(.6+.8*t2.r);float fire_=step(.55,r)*exp(-pow(length((at_-vec2((r-.75)*3.,1.5))*vec2(.8,.6)),2.)*.55);vec3 gl=${FIRE}*vec3(1.,.8,.7)*(fire_*.95+step(.55,r)*.05);gl*=.8+.25*sin(seconds*(3.+4.*r)+id.x*7.);
    c=mix(c*(.62+.3*smoothstep(.42,.2,arch)),in_,fr*lx);glow+=gl*fr*mix(.35,1.,lx);c=mix(c,vec3(.06,.03,.022),(1.-lx)*.45*fr);lean*=1.-fr;}}}
-else if(k==201.){vec4 t1=TRI(.021,.2),t2=TRI(.11,.6);c=vec3(.255,.118,.066);c=mix(c,vec3(.175,.076,.045),smoothstep(.30,.70,t1.r));c*=.70+.45*t2.r+.25*(fine.g-.4);float peb=smoothstep(.62,.70,texture2D(grain,g*1.3).r)*close;c=mix(c,vec3(.10,.045,.032)*(.7+fine.g),peb*.8);lean+=(t2.ba-.5)*.7;rough_=1.;bump_=1.1;}
+else if(k==201.){vec4 t1=TRI(.021,.2),t2=TRI(.11,.6);c=vec3(.255,.118,.066);c=mix(c,vec3(.175,.076,.045),smoothstep(.30,.70,t1.r));c*=.70+.45*t2.r+.25*(fine.g-.4);float peb=smoothstep(.62,.70,texture2D(grain,g*1.3).r)*close;c=mix(c,vec3(.10,.045,.032)*(.7+fine.g),peb*.8);{vec3 p1=photo(rockSkin,g/4.1),p2=photo(rockSkin,g.yx/13.);float r1=grey(p1)/.16,r2=grey(p2)/.16;c*=mix(1.,(.45+.55*r1)*(.55+.45*r2),marked);lean+=rockLean(g/4.1)*.45;c=mix(c,vec3(.050,.030,.024)*(.5+r1),smoothstep(.52,.72,texture2D(grain,g*.083+.21).r*.6+texture2D(grain,g*.31).r*.4)*.55);}lean+=(t2.ba-.5)*.7;rough_=1.;bump_=1.1;}
 else if(k==202.||k==203.){
- // Black blocks in courses of their own height, their edges worn round, red dust in the joints and on whatever is level.
- float y=q.y/1.84,row=floor(y),off_=dice(vec2(row,luck*13.)),bw=2.5+2.1*dice(vec2(row,3.)),x=q.x/bw+off_,ix=floor(x);vec2 f=vec2(fract(x),fract(y));float e=min(min(f.x,1.-f.x)*bw,min(f.y,1.-f.y)*1.84),one=dice(vec2(ix,row)+luck*7.),gone=smoothstep(.10,.8,px);
- vec4 t1=TRI(.09,.3),t2=TRI(.42,.8);c*=.80*mix(.84+.28*one,1.,gone)*(.66+.50*t1.r+.40*(t2.g-.3));float joint=smoothstep(.050+px,.012,e)*(1.-gone);c=mix(c,c*.45,joint);vec2 r_=smoothstep(vec2(.16),vec2(0.),min(f,1.-f)*vec2(bw,1.84))*sign(f-.5);lean+=r_*.30*(1.-gone)+(dice(vec2(ix,row)+4.)-.5)*.10;
- vec2 e2=an.x>an.z?vAt.zy:vAt.xy;float run=smoothstep(.54,.80,texture2D(grain,vec2(e2.x*.27,e2.y*.021+luck)).r)*side_;c=mix(c,vec3(.10,.046,.030),run*.26);float dust=smoothstep(.35,.8,N.y)*.85+smoothstep(5.,0.,vAt.y)*.22*t1.r*side_;c=mix(c,vec3(.27,.115,.058)*(.7+.6*t2.r),clamp(dust,0.,.9));rough_=.80+.15*t2.g-.16*t1.r;bump_=.50;
- if(k==203.&&side_>.5){float W=3.5,hi=${STOREY.toFixed(1)};vec2 g_=vec2(q.x/W+.5,q.y/hi),id=floor(g_),p=vec2((fract(g_.x)-.5)*W,fract(g_.y)*hi);float r=dice(id+luck*61.),r2=dice(id*1.7+luck*23.+5.),hw=.40+.12*step(.8,r2),lo=1.0,sp=2.9;
-  // (A slit: straight, and at the top drawn together to a point.)
-  #define SLIT(v) ((v).y>sp?abs((v).x)*1.9+((v).y-sp)-hw*1.9:max(abs((v).x)-hw,lo-(v).y))
-  float s=SLIT(p),is_=step(.24,r2)*step(1.,id.y),lit_=step(.46,r)*(.30+1.0*lamps),fl=.80+.14*sin(seconds*(2.3+3.*r)+r*40.)+.06*sin(seconds*11.*(1.+r));
-  if(is_>.5&&s<.50){float t_=smoothstep(.0,-.02-px,s),lx=1.-smoothstep(.25,1.3,px);vec3 T=normalize(cross(vec3(0.,1.,0.),N)),d=normalize(vec3(dot(look,T),look.y,max(.06,-dot(look,N))));vec2 at_=p+d.xy/d.z*.85;float s2=SLIT(at_),in_=smoothstep(.0,-.05,s2);
-   vec3 room=mix(vec3(.16,.050,.016),${FIRE},exp(-pow((at_.y-1.7)*1.15,2.)-at_.x*at_.x*2.))*(.15+.95*texture2D(grain,at_*.35+id*.17).r)*2.4*fl,rev=${FIRE}*.20*exp(-max(0.,s2)*2.2);
-   vec3 gl=mix(rev,room,in_)*lit_*(.55+.45*forge);gl=mix(vec3(.62,.21,.045)*lit_*.62*fl,gl,lx);glow+=gl*t_*mix(.55,1.,lx);c=mix(c,vec3(.012,.009,.008),t_*mix(.7,1.,lx));lean*=1.-t_;float bars=max(smoothstep(.035+px*.5,.02,abs(p.x)),smoothstep(.03+px*.5,.018,abs(fract(p.y*1.55)-.5)/1.55))*t_*lx;c=mix(c,vec3(.03,.026,.024),bars);glow*=1.-bars*.92;
-   // (An iron frame with a brow.)
-   float fr=smoothstep(.17+px,.14,s)*(1.-t_)*lx;c=mix(c,vec3(.040,.034,.031),fr);metal_=.7*fr;rough_=mix(rough_,.45,fr);glow+=${FIRE}*.05*lit_*exp(-max(0.,s)*7.)*(1.-t_)*lx;}}}
+ // Columns of cooled lava (organ.js): u from one edge of a side to the other, v metres up. Worn at the edges, cracked across, scorched; and where the fire under the city finds a way, it shows in the joints and in cracks that branch over many columns.
+ vec3 own=vHouse.g>.99&&vHouse.b>.99?${FIRE}:vHouse;float up_=step(.5,an.y);if(up_<.5){gu=normalize(cross(vec3(0.,1.,0.),N));gv=vec3(0.,1.,0.);g=vec2(dot(vAt,gu),vAt.y);}
+ vec2 pq=fwidth(q),p=g+vec2(luck*17.,luck*31.);px=max(pq.x,pq.y*.5);float hw=max(fwidth(g.x),1e-5)/max(pq.x,1e-5);vec3 s1=photo(rockSkin,p/2.6),s2=photo(rockSkin,p.yx/9.3+.3);float l1=grey(s1)/.16,l2=grey(s2)/.16;
+ c*=(.72+.56*luck)*(.22+.55*l1+.30*l1*l1)*(.55+.45*l2);c=mix(c,s1*.26*vec3(1.,.84,.78),.12+.26*smoothstep(.55,.7,mid.g));lean+=rockLean(p/2.6)*1.15+rockLean(p.yx/9.3+.3).yx*.5;rough_=clamp(1.02-.30*l1,.52,.98);
+ float e=1.-abs(q.x)+.05*(l1-1.),cut_=0.;
+ if(up_<.5){float H=hw*(1.3+2.2*luck),y=q.y/H+luck*9.+.05*(l1-1.),r=dice(vec2(floor(y),luck*97.)),f=min(fract(y),1.-fract(y))*H;cut_=smoothstep(.035+pq.y,.010,f)*step(.35,r);lean+=(vec2(r,dice(vec2(floor(y),luck*41.)))-.5)*vec2(.16,.10);c*=.88+.24*r;
+  // (Edges: rounded, and pale where pieces have come off.)
+  lean.x-=sign(q.x)*smoothstep(.30,.02,e+step(vTint.r,.034))*.95*(1.-smoothstep(.2,1.,px));float chip=smoothstep(.22,.06,e+step(vTint.r,.034))*smoothstep(.95,1.5,l1+.5*mid.r);c*=1.+1.1*chip;}
+ else e=1.;
+ float whole=step(vTint.r,.034);e=mix(e,1.,whole); // (Darker stone is one hewn block, no column.)
+ float joint=smoothstep(.055+px,.0,1.-abs(q.x))*(1.-up_)*(1.-whole);c*=1.-.80*max(joint,cut_*.8);
+ // (Soot runs down from every top, and red dust lies on whatever is level.)
+ float run=smoothstep(.45,.72,texture2D(grain,vec2(g.x*.31,g.y*.017+luck)).r)*(1.-up_);c*=1.-.55*run;float dust=smoothstep(.55,.95,N.y+.25*(l1-1.));c=mix(c,vec3(.27,.115,.058)*(.55+.45*l1),dust*.46);c=mix(c,vec3(.20,.085,.045)*(.5+.5*l1),(1.-up_)*smoothstep(2.6,.0,vAt.y+1.2*(l1-1.))*.45);rough_=mix(rough_,.98,dust);bump_=.10;
+ // (The fire: one web of cracks over all of a house, not one for each column.)
+ vec4 cr=texture2D(cracks,g/11.+vec2(.13*N.x,.0)),cs=texture2D(cracks,g/3.7+.41);float zone=smoothstep(.535,.70,texture2D(grain,g*vec2(.0061,.0047)+vec2(floor(vAt.x*.02)*.0,.37)).r+.10*(cr.b-.5))*(1.-up_)*marked;
+ float web=max(cr.r,cs.g*.72*smoothstep(.10,.55,cr.r)),hot=smoothstep(.70,1.,web)*zone,halo=pow(web,2.2)*zone,seam=smoothstep(.10+px,.0,1.-abs(q.x))*zone*smoothstep(.45,.85,cr.b)*(1.-up_)*(1.-whole);
+ float beat=.82+.18*sin(seconds*.7+cr.b*9.+g.y*.2);glow+=(own*mix(1.,4.2,hot*hot)*max(hot,seam*.38)+own*own*.30*max(halo,seam*.5))*beat*forge*(.9+.35*lamps);c*=1.-.75*max(hot,halo*.4);lean*=1.-.6*hot;
+ if(k==203.&&up_<.5){
+  // A crack left open to see out of: as high as somebody, drawn together above and below, with a rim of iron let into the stone.
+  float hi=${STOREY.toFixed(1)},row=floor(q.y/hi),r=dice(vec2(row,luck*61.)),r2=dice(vec2(row*1.7+3.,luck*23.));vec2 w=vec2(q.x*hw,q.y-row*hi-2.35);float tall=1.05+.55*r2,wide_=min(.30*hw,.34)+.05*r2;
+  #define CRACK(v) (abs((v).x+.030*sin((v).y*2.9+r*9.)+.022*sin((v).y*8.+r*30.))-wide_*sqrt(max(0.,1.-(v).y*(v).y/(tall*tall))))
+  float s=CRACK(w),on=step(.30,r)*step(1.,row)*step(abs(w.y),tall+.3);if(on>.5&&s<.30){float t_=smoothstep(.0,-.02-pq.x*hw,s)*step(abs(w.y),tall),lx=1.-smoothstep(.10,.6,pq.x*hw);vec3 d=normalize(vec3(dot(look,gu),look.y,max(.10,-dot(look,N))));vec2 at_=w+d.xy/d.z*.75;float s2=CRACK(at_),in_=smoothstep(.02,-.04,s2)*step(abs(at_.y),tall);
+   float lit_=step(.42,r)*(.35+1.1*lamps),fl=.82+.13*sin(seconds*(2.3+3.*r)+r*40.)+.05*sin(seconds*11.*(1.+r));vec3 room=own*(.25+1.6*exp(-pow((at_.y+.7)*1.2,2.)))*(.25+1.2*texture2D(grain,at_*.31+r).r)*2.0,rev=own*.34*exp(-max(0.,s2)*3.)*(.4+.6*l1);
+   vec3 gl=mix(own*.9,mix(rev,room,in_),lx)*lit_*fl*(.6+.4*forge);glow=mix(glow,gl,t_);c=mix(c,vec3(.010,.008,.007),t_);lean*=1.-t_;float rim_=smoothstep(.13,.10,s)*(1.-t_)*lx;c=mix(c,vec3(.050,.040,.034)*(.4+l1),rim_);metal_=.75*rim_;rough_=mix(rough_,.48,rim_);lean.x+=sign(w.x)*smoothstep(.13,.0,s)*rim_*-.6;glow+=own*.10*lit_*exp(-max(0.,s)*9.)*(1.-t_)*lx;}}}
 else if(k==204.||k==205.){
- vec4 t1=TRI(.16,.2),t2=TRI(.72,.6);
- if(k==204.){
-  // Forged iron: hammered, with ridges that flow over it like grain in wood, rust where water stood, bright where hands and boots rub.
-  vec2 p=q/vec2(2.3,1.9);vec2 id=floor(p+vec2(.5*mod(floor(p.y),2.),0.)),f=fract(p+vec2(.5*mod(floor(p.y),2.),0.));float e=min(min(f.x,1.-f.x)*2.3,min(f.y,1.-f.y)*1.9),gone=smoothstep(.06,.5,px);float w_=q.y*5.+4.*texture2D(grain,q*.09+luck).r+1.6*texture2D(grain,q*.27+luck*3.).r,rid=sin(w_*2.6+sin(q.x*1.3+luck*20.)*1.6);
-  float much=step(.5,luck)*(1.-gone);lean.y+=rid*.34*much;c*=(.60+.55*t1.r+.35*(t2.g-.3))*(1.+.22*rid*much);c*=1.-.62*smoothstep(.035+px,.010,e)*(1.-gone);vec2 v_=abs(f-.5)*vec2(2.3,1.9)-vec2(1.02,.82);float nail=smoothstep(.075,.05,length(v_))*(1.-gone);c=mix(c,c*1.7,nail);lean+=(t2.ba-.5)*.55;
-  float rust=smoothstep(.50,.72,t1.g*.55+t2.r*.30+.20*smoothstep(.2,.0,e));c=mix(c,vec3(.155,.050,.020)*(.6+.8*t2.r),rust*.55);float dust=smoothstep(.45,.9,N.y);c=mix(c,vec3(.27,.115,.058)*(.7+.5*t2.r),dust*.62);metal_=.82*(1.-rust*.7)*(1.-dust*.8);rough_=.40+.28*t2.r+.22*rust+.2*dust;bump_=.16;}
- else{
-  // Broad plates of iron under old lacquer, each with a ridge down its middle and its lower edge drawn to a point; the lacquer is worn off at the edges and dull with dust.
-  float W=2.3,x=q.x/W+luck*3.,ix=floor(x),fx=x-ix-.5,seam=(.5-abs(fx))*W,gone=smoothstep(.10,.8,px),one=dice(vec2(ix,luck*31.));vec3 lac=mix(c,vec3(dot(c,vec3(.3,.5,.2))),.30)*.52*(.60+.45*one)*(.60+.75*t1.r);float bare=smoothstep(.52,.70,t2.r*.55+t1.g*.35+.22*smoothstep(.30,.0,seam)+.10*smoothstep(.12,.0,abs(fx)*W));c=mix(lac,vec3(.070,.055,.048)*(.6+.8*t2.r),bare);
-  c*=1.-.65*smoothstep(.07+px,.02,seam)*(1.-gone);lean.x+=sign(fx)*(.34*smoothstep(.45,.05,abs(fx)*2.)+.10)*(1.-gone);float run=smoothstep(.5,.75,texture2D(grain,vec2(q.x*.7,q.y*.05+luck)).r);c=mix(c,vec3(.115,.042,.020),run*.38);
-  float dust=smoothstep(.62,1.,N.y+.45*(t1.r-.5));c=mix(c,vec3(.27,.115,.058)*(.7+.5*t2.r),dust*.55);metal_=mix(.45,.8,bare)*(1.-dust);rough_=.40+.30*t2.r+.25*dust-.08*bare;bump_=.14;lean+=(t2.ba-.5)*.35;}}
-else if(k==206.){float w=q.y+.35*texture2D(grain,q*vec2(.2,.1)).r,ring_=sin(w*6.2832),gone=smoothstep(.08,.45,px),fib=texture2D(grain,vec2(q.x*1.1,q.y*.06)).r;c*=(.55+.75*fib)*(1.+.30*ring_*(1.-gone));c=mix(c,c*vec3(1.5,1.32,1.12)+.012,smoothstep(.3,1.,luck));lean.y+=cos(w*6.2832)*.75*(1.-gone);lean.x+=(fib-.5)*.6;float dust=smoothstep(.5,.95,N.y);c=mix(c,vec3(.24,.105,.055),dust*.5);rough_=.46+.25*fib;metal_=.10;bump_=.20;}
+ // Iron, cast in relief as on their armour (luck from .5 up: finer; from .75: on something huge) or only hammered; black scale in its hollows, rust where water stood, bare where it is rubbed. The plates of a roof have old lacquer over it, in the colour of the house.
+ vec3 own=vHouse.g>.99&&vHouse.b>.99?vec3(1.,.16,.05):vHouse;gu=an.y>.95?vec3(1.,0.,0.):normalize(cross(vec3(0.,1.,0.),N));gv=cross(N,gu);float big=k==205.?step(.75,luck):step(.75,luck),cast_=k==205.?1.:step(.5,luck);vec3 at=vAt/mix(3.4,17.,big);vec4 m=roundCast(at,tw),m2=roundCast(at*mix(3.1,4.3,big)+.37,tw);
+ float fade=1.-smoothstep(.0015,.02,px/mix(3.4,17.,big)),h=mix(.5,m.a,cast_);vec3 t_=(m.rgb*1.25*cast_+m2.rgb*mix(.75,.42,cast_))*marked*fade;lean+=vec2(dot(t_,gu),dot(t_,gv));h=mix(h,h*.72+.28*m2.a,.8);
+ vec3 dk=roundSkin(deckSkin,vAt/mix(2.7,11.,big)+.19,tw);float dl=grey(dk)/.075,brass=smoothstep(1.6,2.2,vTint.r/max(vTint.b,.001));vec3 base=k==205.?mix(vec3(.026,.022,.020),pow(own,vec3(1.5))*vec3(.075,.060,.070),.62):vTint;
+ float wear=smoothstep(.60,.92,h+.16*(dl-1.)),deep=smoothstep(.52,.18,h),rust=smoothstep(.95,1.55,dl)*(1.-wear)*(1.-.75*brass);
+ c=base*(.40+.62*dl);c*=1.-.72*deep;c=mix(c,vec3(.150,.052,.020)*(.35+.75*dl),rust*(k==205.?.45:.62));c=mix(c,mix(vec3(.030,.055,.043),c,.35),brass*deep*.9);
+ vec3 bare=mix(vec3(.23,.205,.185),vec3(.50,.30,.12),brass)*(.55+.45*dl);c=mix(c,bare,wear*(k==205.?.55:.80));metal_=clamp(mix(k==205.?.25:.70,1.,wear)-.75*rust-.4*deep,0.,1.);rough_=clamp(mix(.80,.47,wear)+.24*(dl-1.)+.20*rust+.12*deep,.36,.98);
+ if(k==204.&&luck>.25&&luck<.45){
+  // (Oaths: rows of strokes, some crossed, some drawn on; each was cut on another day. In a few of them the fire still shows.)
+  vec2 w=q/vec2(.17,.34),id=floor(w),f=(fract(w)-.5)*vec2(.17,.34);float r=dice(id+luck*77.),r2=dice(id*1.3+9.),old=dice(vec2(id.y,floor(id.x/(7.+6.*luck)))),st=max(abs(f.x+f.y*(r-.5)*.35)-.012,abs(f.y)-.12*(.6+.5*r2));st=min(st,r>.55?max(abs(f.y-.05+.08*(r2-.5)-f.x*.6)-.011,abs(f.x)-.055):1.);st=min(st,r2>.7?length(f-vec2(.045,-.06))-.018:1.);float on=step(.13,fract(id.x/(7.+6.*luck)))*step(.12,r),mark=smoothstep(.006+px*.5,-.002,st)*on*(1.-smoothstep(.02,.12,px));c*=1.-.7*mark;metal_*=1.-.6*mark;glow+=(vHouse.g>.99&&vHouse.b>.99?vec3(1.,.42,.11):vHouse)*mark*smoothstep(.62,1.,old)*.75;}
+ float run=smoothstep(.52,.75,texture2D(grain,vec2(dot(vAt,gu)*.6,vAt.y*.04+luck)).r)*side_;c=mix(c,vec3(.085,.032,.016),run*.35);float dust=smoothstep(.60,1.02,N.y+.30*(.5-h)+.15*(dl-1.));c=mix(c,vec3(.27,.115,.058)*(.6+.4*dl),dust*.60);metal_*=1.-dust*.9;rough_=mix(rough_,.95,dust);bump_=.06;}
+else if(k==206.){
+ // Horn: grown in rings of uneven depth, split lengthwise into fibres, dark at the root and polished at the tip; teeth and tusks (their colour is pale) are stained where they come out.
+ float pale=smoothstep(.12,.30,vTint.g);float n1=texture2D(grain,vec2(q.x*.21,q.y*.13)).r,w=q.y+.55*n1,ring_=sin(w*6.2832),own_=dice(vec2(floor(w+.25),7.)),gone=smoothstep(.08,.45,px),fib=texture2D(grain,vec2(q.x*2.3,q.y*.05)).r,fb2=texture2D(grain,vec2(q.x*7.1,q.y*.11+.4)).r;vec3 s1=roundSkin(rockSkin,vAt/3.1,tw);float l1=grey(s1)/.16;
+ float deep=(1.-pale)*(1.-gone);c*=(.35+.55*fib+.35*fb2)*(.45+.55*l1)*(1.+.30*ring_*deep*(.4+own_));c*=mix(1.,.62+.38*own_,1.-gone);c=mix(c,c*vec3(1.35,1.2,1.04)+.006,smoothstep(.3,1.,luck)*(1.-pale));lean.y+=cos(w*6.2832)*.70*deep*(.35+.9*own_);lean.x+=(fib-.5)*.7+(fb2-.5)*.8*close;
+ float split=smoothstep(.030,.004,abs(texture2D(grain,vec2(q.x*.9+luck*3.,q.y*.045)).r-.5))*(1.-gone);c*=1.-.6*split;float stain=pale*smoothstep(.35,.75,texture2D(grain,vec2(q.x*.35,q.y*.22+luck)).r+.25*(.5-fib));c=mix(c,vec3(.075,.038,.018)*(.5+l1),stain*.75);
+ float dust=smoothstep(.55,.98,N.y+.15*(l1-1.));c=mix(c,vec3(.24,.105,.055)*(.5+.5*l1),dust*.55);rough_=clamp(.72-.22*fib+.12*(l1-1.)+.2*dust-.10*pale,.34,.95);metal_=0.;bump_=.14;}
 else if(k==207.){
- // What glows: iron as it is poured (luck under .5), or coals with flames over them.
- if(luck<.5){float t=seconds*.10;vec2 p=vec2(q.x*.8,q.y*.22-t);float a=texture2D(grain,p*.5).r,b=texture2D(grain,p*1.7+a*.3).r,skin=smoothstep(.46,.64,a*.55+b*.45);glow=mix(vec3(6.,2.05,.36),vec3(1.05,.13,.012),skin);c=vec3(.02);rough_=.5;}
- else{float a=texture2D(grain,q*.8+vec2(0.,-seconds*.35)).r,b=texture2D(grain,q*2.1+vec2(.3,-seconds*.7)).r,h=a*.6+b*.4-.03*q.y;glow=mix(vec3(.55,.055,.004),vec3(5.,1.75,.30),smoothstep(.30,.66,h));c=vec3(.02);}
+ // What glows: iron as it is poured, a skin of slag on it that tears and drifts (luck under .5), or coals with flames over them.
+ if(luck<.5){float t=seconds*.35;vec2 p=vec2(q.x*.5,q.y*.32-t*.32);vec4 cr=texture2D(cracks,p*.37),cs=texture2D(cracks,p*1.15+.3);float a=texture2D(grain,p*.21).r,skin_=smoothstep(.38,.56,a*.7+cr.b*.35)*smoothstep(1.02,.70,abs(q.x)*.05+.7),open_=max(smoothstep(.25,.85,cr.r),.75*smoothstep(.35,.9,cs.g));open_=max(open_,1.-skin_);
+  glow=mix(vec3(.34,.030,.003)*(.4+cs.b),mix(vec3(2.3,.42,.035),vec3(6.8,2.7,.60),open_),smoothstep(.05,.7,open_));c=mix(vec3(.035,.022,.018),vec3(.02),open_);lean+=vec2(dFdx(cr.r),dFdy(cr.r))*0.;rough_=.85;}
+ else{float a=texture2D(grain,q*.8+vec2(0.,-seconds*.35)).r,b=texture2D(grain,q*2.1+vec2(.3,-seconds*.7)).r;vec2 cell_=q*3.1;vec4 cr=texture2D(cracks,q*.45);float h=a*.5+b*.3+.35*cr.g-.03*q.y;glow=mix(vec3(.45,.040,.003),vec3(5.,1.75,.30),smoothstep(.32,.72,h));c=vec3(.02);}
+ if(luck>.92)glow=(vHouse.g>.99&&vHouse.b>.99?vec3(1.,.25,.035):vHouse)*mix(.22,2.3,smoothstep(.30,.75,texture2D(grain,q*.35+vec2(0.,-seconds*.12)).r*.7+texture2D(cracks,q*.22).g*.6));
  glow*=forge;}
 else if(k==208.){float fold=sin(q.x*5.2+1.6*sin(q.y*.35+luck*9.)),w=length(vec2(q.x,(q.y-3.2)*1.));c*=(.72+.24*fold)*(.80+.35*mid.r);
  // (Five strokes under one bar: five houses, one throne.)
- vec2 m=vec2(q.x,q.y-3.2);float five=max(abs(fract(m.x/.34+.5)-.5)*.34-.055,max(abs(m.x)-.80,abs(m.y-.62)-.62-.32*(1.-abs(m.x)))),bar_=max(abs(m.x)-1.0,abs(m.y+.30)-.075),hem=max(abs(abs(q.x)-1.13)-.035,-9.);float on_=smoothstep(.02+px,.0,min(min(five,bar_),hem));c=mix(c,vec3(.27,.19,.125)*(.75+.35*fold)*(.6+.7*mid.r),on_*.75);float torn=smoothstep(.55,.7,texture2D(grain,q*.35+luck).r)*smoothstep(4.,12.,q.y);c*=1.-.4*torn;c=mix(c,vec3(.25,.105,.055),.22*mid.r);float through=max(0.,dot(-N,toSun));glow+=c*through*sunTint*.9*airy.y;lean.x+=cos(q.x*5.2+1.6*sin(q.y*.35+luck*9.))*.35;rough_=.95;}
+ vec2 m=vec2(q.x,q.y-3.2);float five=max(abs(fract(m.x/.34+.5)-.5)*.34-.055,max(abs(m.x)-.80,abs(m.y-.62)-.62-.32*(1.-abs(m.x)))),bar_=max(abs(m.x)-1.0,abs(m.y+.30)-.075),hem=max(abs(abs(q.x)-1.13)-.035,-9.);float on_=smoothstep(.02+px,.0,min(min(five,bar_),hem));c*=.55+.75*texture2D(grain,q*.23+luck).r;c=mix(c,vec3(.17,.105,.060)*(.75+.35*fold)*(.35+1.1*mid.r),on_*.70);c=mix(c,vec3(.030,.018,.014),smoothstep(.50,.78,texture2D(grain,q*vec2(.5,.12)+luck*5.).r)*.6);float torn=smoothstep(.55,.7,texture2D(grain,q*.35+luck).r)*smoothstep(4.,12.,q.y);c*=1.-.4*torn;c=mix(c,vec3(.25,.105,.055),.22*mid.r);float through=max(0.,dot(-N,toSun));glow+=c*through*sunTint*.9*airy.y;lean.x+=cos(q.x*5.2+1.6*sin(q.y*.35+luck*9.))*.35;rough_=.95;}
 else if(k==209.){
- // Slabs of black stone as large as a bed, polished by boots where most go, sand blown into the joints and lying in drifts.
- vec2 p=q/vec2(2.5,1.7);p.x+=.5*mod(floor(p.y),2.)+.2*dice(vec2(floor(p.y),1.));vec2 id=floor(p),f=fract(p);float e=min(min(f.x,1.-f.x)*2.5,min(f.y,1.-f.y)*1.7),one=dice(id+luck*9.),gone=smoothstep(.08,.6,px);vec4 t1=TRI(.07,.2),t2=TRI(.4,.6);c*=mix(.70+.55*one,1.,gone)*(.74+.35*t1.r+.3*(t2.g-.3));c*=1.-.6*smoothstep(.045+px,.012,e)*(1.-gone);lean+=(vec2(dice(id+1.),dice(id+2.))-.5)*.05;float cr=smoothstep(.012,.002,abs(texture2D(grain,g*.05+one).r-.5))*step(.7,one)*close;c*=1.-.5*cr;
- float way_=abs(q.x),worn_=smoothstep(8.,2.,way_)*(.5+.5*t1.r),drift=smoothstep(.40,.82,t1.r*.50+wide.g*.30+.22*t2.r+.14*smoothstep(4.,8.,way_)+.10*smoothstep(.12,.0,e)*(1.-gone));c=mix(c,vec3(.225,.115,.070)*(.75+.5*t2.r),drift*.85);lean.y+=sin((g.y+t1.r*2.)*22.)*.05*drift*close;rough_=mix(.62-.22*worn_+.2*(t2.r-.5),1.,drift);bump_=.22;}
+ // The heads of the columns the street stands on, six-sided, cut level and walked on for a very long time; sand in the joints, soot, and near the poured iron a glow deep in between.
+ const vec2 S=vec2(1.7320508,1.);vec2 w=q/1.05;vec4 hc=floor(vec4(w,w-vec2(1.,.5)*vec2(.8660254,1.))/S.xyxy)+.5;vec4 hh=vec4(w-hc.xy*S,w-(hc.zw+.5)*S);vec4 hx=dot(hh.xy,hh.xy)<dot(hh.zw,hh.zw)?vec4(hh.xy,hc.xy):vec4(hh.zw,hc.zw+.5);vec2 a=abs(hx.xy);float e=.5-max(dot(a,vec2(.8660254,.5)),a.y),one=dice(hx.zw*2.+luck*9.+3.),two=dice(hx.zw*2.+17.),gone=smoothstep(.08,.6,px);
+ vec2 p=g+vec2(one,two)*7.;vec3 s1=photo(rockSkin,p/2.4);float l1=grey(s1)/.16,l2=grey(photo(rockSkin,g/8.7))/.16;e+=.022*(l1-1.);c*=mix(.62+.75*one*one,.85,gone)*(.30+.62*l1)*(.62+.38*l2);c=mix(c,s1*.30,.14);lean+=rockLean(p/2.4)*.85+(vec2(one,two)-.5)*.10*(1.-gone);
+ vec2 out_=normalize(hx.xy+1e-4);float round_=smoothstep(.13,.01,e)*(1.-gone);lean-=out_*round_*.42;c*=1.-.25*round_;float joint=smoothstep(.040+px*.6,.005,e)*(1.-gone);c*=1.-.62*joint;
+ float way_=abs(q.x),worn_=smoothstep(8.5,3.,way_)*smoothstep(.35,.65,mid.r);rough_=clamp(.92-.26*l1-.30*worn_,.34,.98);float low_=.55*joint+.30*round_+.30*(1.-one),drift=smoothstep(.52,.95,texture2D(grain,g*.045).r*.62+low_*.55+.16*smoothstep(4.,8.,way_)+.22*(1.-l1)*.5);c=mix(c,vec3(.185,.085,.050)*(.45+.55*l1),drift*.80);rough_=mix(rough_,1.,drift);lean*=1.-.45*drift;
+ float soot=smoothstep(.55,.8,texture2D(grain,g*.019+.6).r);c*=1.-.35*soot;float near_=smoothstep(3.1,1.5,way_)*step(abs(vAt.z),122.);glow+=${FIRE}*joint*near_*.7*forge*smoothstep(.50,.62,texture2D(grain,g*.11).r);bump_=.10;}
 }
 `;
 // One sun with two shadows: a fine one round whoever walks there, and beyond it one for the whole canyon. The second light has no brightness of its own, so nothing else sees it (scene.js).
@@ -93,8 +121,8 @@ const DIRECT = "#if ( NUM_DIR_LIGHTS > 0 ) && defined( RE_Direct )", SUNS = Shad
 /** Goes on over createStuff's own: the lacquer only of plates, cloth in the wind, the two shadows, and what little of the sky is seen down there. */
 export const layMore = (material) => {
   const lay = material.onBeforeCompile; material.onBeforeCompile = (s, renderer) => {
-    lay(s, renderer); s.vertexShader = s.vertexShader.replace("vTint*=instanceColor;", "if(abs(stuff.x-205.)<.5)vTint*=instanceColor;").replace("#include <common>", "#include <common>\nuniform float seconds;").replace("#include <begin_vertex>", "#include <begin_vertex>\nif(abs(stuff.x-208.)<.5){float w=stuff.w*.035;transformed+=normal*(sin(seconds*1.3+stuff.w*.4+position.x*.7+position.z*.7)*w+sin(seconds*2.9+stuff.w*.9)*w*.3);}");
-    s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", SUNS).replace("#include <aomap_fragment>", "{float seen_=openTo(vAt,N);reflectedLight.indirectDiffuse*=seen_;reflectedLight.indirectSpecular*=seen_*seen_;reflectedLight.indirectDiffuse+=material.diffuseContribution*(thrown(vAt,N)+BOUNCE*(1.-seen_));}").replace("BOUNCE", "vec3(.60,.34,.21)*airy.y*sunTint.r");
+    lay(s, renderer); Object.assign(s.uniforms, marks); s.vertexShader = s.vertexShader.replace("vTint*=instanceColor;", "vHouse=instanceColor;").replace("vTint=tint;", "vTint=tint;vHouse=vec3(1.);").replace("#include <common>", "#include <common>\nuniform float seconds;varying vec3 vHouse;").replace("#include <begin_vertex>", "#include <begin_vertex>\nif(abs(stuff.x-208.)<.5){float w=stuff.w*.035;transformed+=normal*(sin(seconds*1.3+stuff.w*.4+position.x*.7+position.z*.7)*w+sin(seconds*2.9+stuff.w*.9)*w*.3);}");
+    s.fragmentShader = s.fragmentShader.replace("#include <lights_fragment_begin>", SUNS).replace("#include <aomap_fragment>", "{float seen_=openTo(vAt,N);reflectedLight.indirectDiffuse*=seen_;reflectedLight.indirectSpecular*=seen_*seen_;reflectedLight.indirectDiffuse+=material.diffuseContribution*(thrown(vAt,N)+BOUNCE*(1.25-seen_));}").replace("BOUNCE", "vec3(.60,.34,.21)*airy.y*sunTint.r");
   }; const key = material.customProgramCacheKey; material.customProgramCacheKey = () => `${key()}-hold`; return material;
 };
 export const HURN = Object.freeze({ key: "hold", head: HEAD, kinds: KINDS, seen: "seenFar", chips: 0 });

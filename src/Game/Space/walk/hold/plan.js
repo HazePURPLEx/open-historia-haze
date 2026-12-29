@@ -14,10 +14,10 @@ export const along = (z) => Math.atan2(axis(z - 1) - axis(z + 1), 2);
 export const half = (z) => 35 + 23 * bump(z, RING.z, 42) + 40 * step(200, 300, z) + 16 * step(-110, -165, z);
 /** The three ledges: how high each lies, and how far back it goes where houses stand on it. */
 export const LEDGES = Object.freeze([[31, 17], [75, 18], [121, 15]].map((one) => Object.freeze(one)));
-/** The five houses' holds, by who it is, on which side (-1 west, 1 east), from where to where, on which ledges, and the lacquer of their roofs. */
+/** The five houses' holds, by who it is, on which side (-1 west, 1 east), from where to where, on which ledges, and the colour of the fire in their cracks (which their roofs have too). */
 export const HOLDS = Object.freeze([
-  { id: "dhorn", side: -1, z: [-128, 14], on: [0, 1, 2], lacquer: "#7d1712" }, { id: "ovrane", side: -1, z: [46, 196], on: [0, 1], lacquer: "#8d8474" },
-  { id: "varr", side: 1, z: [-128, -22], on: [0, 1], lacquer: "#80610f" }, { id: "keld", side: 1, z: [8, 118], on: [0, 1, 2], lacquer: "#1d5049" }, { id: "durrow", side: 1, z: [142, 214], on: [0, 1], lacquer: "#28384f" },
+  { id: "dhorn", side: -1, z: [-128, 14], on: [0, 1, 2], glow: "#ff9147" }, { id: "ovrane", side: -1, z: [46, 196], on: [0, 1], glow: "#ffd096" },
+  { id: "varr", side: 1, z: [-128, -22], on: [0, 1], glow: "#ffbc4e" }, { id: "keld", side: 1, z: [8, 118], on: [0, 1, 2], glow: "#7db9f5" }, { id: "durrow", side: 1, z: [142, 214], on: [0, 1], glow: "#7fd97c" },
 ].map((one) => Object.freeze(one)));
 /** How far a ledge is built on at z, 0 to 1. */
 export const built = (z, side, level) => HOLDS.reduce((most, one) => (one.side === side && one.on.includes(level) ? Math.max(most, step(one.z[0] - 9, one.z[0] + 3, z) * step(one.z[1] + 9, one.z[1] - 3, z)) : most), 0);
@@ -51,12 +51,12 @@ export const ledgeAt = (z, side, level) => { const row = profile(z, side), [fron
 export const WIDTHS = Object.freeze([11, 17, 9, 13, 21, 7.5]);
 export const LEDGE_HOUSES = Object.freeze(HOLDS.flatMap((hold, h) => hold.on.flatMap((level) => {
   const out = []; let z = hold.z[0] + 2, n = 0, was = -1; while (z < hold.z[1] - 6) { const seed = h * 40 + level * 13, r = hash(n, seed, 341); let kind = [0, 1, 2, 3, 4, 0, 5, 3, 2, 1][Math.floor(r * 10)]; if (kind === was) kind = (kind + 1 + (n % 3)) % 6; was = kind; const s = 0.9 + 0.22 * hash(n, seed, 342), wide = WIDTHS[kind] * s, mid = z + wide / 2; if (mid + wide / 2 > hold.z[1]) break;
-    const { y, front, back, deep } = ledgeAt(mid, hold.side, level), k = deep > 11 ? 0.56 : 0.5; if (deep > 9) out.push(Object.freeze({ kind, x: mix(front, back, k), y, z: mid, turn: (hold.side < 0 ? Math.PI / 2 : -Math.PI / 2) + along(mid) + 0.10 * (hash(n, seed, 343) - 0.5), s, hex: hold.lacquer, luck: hash(n, seed, 344), hold: hold.id, level })); z += wide + (hash(n, seed, 345) < 0.18 ? 3.5 : 0.2); n += 1; }
+    const { y, front, back, deep } = ledgeAt(mid, hold.side, level), k = deep > 11 ? 0.56 : 0.5; if (deep > 9) out.push(Object.freeze({ kind, x: mix(front, back, k), y, z: mid, turn: (hold.side < 0 ? Math.PI / 2 : -Math.PI / 2) + along(mid) + 0.10 * (hash(n, seed, 343) - 0.5), s, hex: hold.glow, luck: hash(n, seed, 344), hold: hold.id, level })); z += wide + (hash(n, seed, 345) < 0.18 ? 3.5 : 0.2); n += 1; }
   return out;
 })));
 /** The houses along the street: as above, their fronts on the street. Kinds: parts.js `streetHouses`; `wide` and `deep`: half of what each takes up. */
 export const STREET_SIZES = Object.freeze([[7.2, 7.4], [8.6, 7.6], [6.2, 7], [9.4, 7.8]].map((one) => Object.freeze(one)));
-export const STREET_HOUSES = Object.freeze([-1, 1].flatMap((side) => { const out = [], order = side < 0 ? [1, 0, 3, 2, 1, 0, 2, 3, 0, 1, 2, 0] : [0, 2, 1, 3, 0, 2, 0, 1, 3, 2, 0, 1]; let z = -112, n = 0; while (z < 104) { const kind = order[n % order.length], [w, d] = STREET_SIZES[kind], mid = z + w; const a = along(mid), dx = side * (STREET + 1.2 + d); out.push(Object.freeze({ kind, x: axis(mid) + dx * Math.cos(a), y: 0, z: mid + dx * Math.sin(a), turn: a + (side < 0 ? Math.PI / 2 : -Math.PI / 2), s: 1, hex: HOLDS.find((one) => one.side === side && mid < one.z[1] + 16)?.lacquer || HOLDS[0].lacquer, luck: hash(n, side + 5, 351), side })); z += 2 * w + (n % 3 === 2 ? 4.6 : 1.1); n += 1; } return out; }));
+export const STREET_HOUSES = Object.freeze([-1, 1].flatMap((side) => { const out = [], order = side < 0 ? [1, 0, 3, 2, 1, 0, 2, 3, 0, 1, 2, 0] : [0, 2, 1, 3, 0, 2, 0, 1, 3, 2, 0, 1]; let z = -112, n = 0; while (z < 104) { const kind = order[n % order.length], [w, d] = STREET_SIZES[kind], mid = z + w; const a = along(mid), dx = side * (STREET + 1.2 + d); out.push(Object.freeze({ kind, x: axis(mid) + dx * Math.cos(a), y: 0, z: mid + dx * Math.sin(a), turn: a + (side < 0 ? Math.PI / 2 : -Math.PI / 2), s: 1, hex: HOLDS.find((one) => one.side === side && mid < one.z[1] + 16)?.glow || HOLDS[0].glow, luck: hash(n, side + 5, 351), side })); z += 2 * w + (n % 3 === 2 ? 4.6 : 1.1); n += 1; } return out; }));
 /** Bridges from wall to wall: { z, level }. */
 export const BRIDGES = Object.freeze([[-66, 0], [-20, 1], [62, 0], [104, 1]].map(([z, level]) => Object.freeze({ z, level })));
 /** Baskets of fire along both sides of the street, and round the ring and the landing: { x, z, turn }. */
