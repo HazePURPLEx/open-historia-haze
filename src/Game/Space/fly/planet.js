@@ -21,6 +21,7 @@ const COMMON = `const float PI = 3.14159265; ${NOISE}
   vec4 finish(vec3 o, float hold) { vec3 seen = pow(1. - exp(-max(o, 0.) * 1.75), vec3(1. / 1.9)); return vec4(max(seen + (dice(vec3(gl_FragCoord.xy, 3.)) - .5) / 255., 0.), hold); }`;
 
 const GROUND = `precision highp float; precision highp int; varying vec3 to; uniform sampler2D heights, rivers, clouds, base; uniform vec3 eye, sun, veilColour, seaTint, thin, grows[4], tinge; uniform vec4 bars; uniform float point, drift, sea, merc, veil, roof, mud, pits, slope, sunny; uniform vec3 hue; ${COMMON}
+  vec3 aired(vec3 c) { return grows[0].g > 0. ? vec3(dot(c, vec3(.3, .45, .35))) * pow(tinge, vec3(4.)) : c; }
   vec3 grows_(int n, int h) { return grows[n].g > 0. ? grows[n] : hex(h); }
   // (Between four points of a map it goes softly, so that close by the map's squares don't show.)
   vec4 soft(sampler2D map, vec2 uv, float level) { vec2 size = vec2(textureSize(map, 0)), p = uv * size + .5, i = floor(p), f = fract(p); f = f * f * f * (f * (f * 6. - 15.) + 10.); return textureLod(map, (i + mix(f, fract(p), .35) - .5) / size, level); }
@@ -64,7 +65,7 @@ const GROUND = `precision highp float; precision highp int; varying vec3 to; uni
     }
     // The air over it: thin and full of dust, or thick and blue, by how much there is.
     float much = max(tau.x, max(tau.y, tau.z)); if (much > .0005) { float H = mix(.0036, .006, bl), deep = 0., path = far - near; vec3 sent = vec3(0.); for (float n = 0.; n < 12.; n += 1.) { float a = (n + .5) / 12., da = 1. / 12.; if (meets) { da = 2.2 * pow(1. - a, 1.2) / 12.; a = 1. - pow(1. - a, 2.2); } vec3 p = eye + d * (near + path * a); float r = length(p), thick = exp(-(r - 1.) / H) * path * da / H, up = dot(p, sun) / r; deep += thick; sent += mix(vec3(1.25, .7, .42), vec3(1.), st(-.04, .3, up)) * st(-.14, .22, up) * thick * exp(-tau * deep * .7); }
-      vec3 hide = exp(-tau * deep * mix(.75, .3, bl)); o = o * hide + sent * tinge * tinge * mix(mix(sky, vec3(.86, .76, .68), .75 * (1. - veil)), vec3(.55, .74, 1.) * .8, .6 * bl) * tau * mix(1.5, .32, bl) * sunny; whole = max(whole, 1. - exp(-deep * much * mix(1.4, .8, bl))); }
+      vec3 hide = exp(-tau * deep * mix(.75, .3, bl)); o = o * hide + aired(sent * mix(mix(sky, vec3(.86, .76, .68), .75 * (1. - veil)), vec3(.55, .74, 1.) * .8, .6 * bl) * tau * mix(1.5, .32, bl) * sunny); whole = max(whole, 1. - exp(-deep * much * mix(1.4, .8, bl))); }
     gl_FragColor = finish(o, whole);
   }`;
 

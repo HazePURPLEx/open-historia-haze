@@ -79,7 +79,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
       ground = off < OUT ? mix(its, ground, smooth(IN, OUT, off)) : ground; if (off > SHORE) ground = Math.max(ground, level + 5 * smooth(SHORE, SHORE + 500, off) - 0.5); water = pool; }
     it.high = ground; it.water = water; return it;
   };
-  return { at, sea, radius, /** Whether what grows here has colours of its own, and grows wherever it isn't white. */ lush: Boolean(own_), /** How high the land lies there on the whole, its hills left out. */ level: (x, y, z) => { const la = Math.asin(clamp(y, -1, 1)); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - la / PI); } };
+  return { at, sea, radius, /** Whether what grows here has colours of its own, and grows wherever it isn't white. */ lush: Boolean(own_), /** How far over the water ground must lie for a ship to stand on it, in metres: in a drowned land its legs may stand in it. */ dry: look.bog ? -0.3 : 0.4, /** How high the land lies there on the whole, its hills left out. */ level: (x, y, z) => { const la = Math.asin(clamp(y, -1, 1)); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - la / PI); } };
 };
 // How far from its middle a city's own land goes on by itself, where the world's has taken over from it, and from where on no water of its own is left.
 export const IN = 1900, OUT = 4000, SHORE = 2900;

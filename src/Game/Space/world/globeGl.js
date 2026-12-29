@@ -19,7 +19,7 @@ const float PI=3.14159265,EYE=1e9;uniform vec3 SUN;
 ${NOISE}
 float down(float a,float b,float v){return 1.-smoothstep(b,a,v);}
 vec3 lin(vec3 c){return mix(c/12.92,pow((c+.055)/1.055,vec3(2.4)),step(.04045,c));}
-vec3 hex(int h){return lin(vec3(float((h>>16)&255),float((h>>8)&255),float(h&255))/255.);}vec3 grows_(int n,int h){return grows[n].g>0.?grows[n]:hex(h);}
+vec3 hex(int h){return lin(vec3(float((h>>16)&255),float((h>>8)&255),float(h&255))/255.);}vec3 aired(vec3 c){return grows[0].g>0.?vec3(dot(c,vec3(.3,.45,.35)))*pow(tinge,vec3(4.)):c;}vec3 grows_(int n,int h){return grows[n].g>0.?grows[n]:hex(h);}
 vec3 tone(vec3 c){c=max(c,0.)*.8;c=c*(2.51*c+.03)/(c*(2.43*c+.59)+.14);c=clamp(c,0.,1.);return mix(c*12.92,1.055*pow(c,vec3(1./2.4))-.055,step(.0031308,c));}
 ${odd.head}
 float high(vec2 p){vec3 t=textureLod(heights,p,0.).rgb*255.;return -8000.+8.*(t.r*16.+t.g/17.);}
@@ -78,9 +78,9 @@ void main(){
     float dark=down(.10,-.10,mu);if(dark>0.){float lights=0.;for(int i=0;i<townCount;i++){float d=distance(wp,towns[i].xyz)/towns[i].w;if(d<1.)lights+=pow(1.-d,1.4)*(hs(ivec3(floor(wp*560.)))>.5?1.:.16)*st(.30,.62,fbm(wp*70.,3)+.35*(1.-d));}if(!isSea||isLake)o+=vec3(1.,.62,.26)*min(1.,lights)*dark*1.1*(1.-k1*.8);}
     // The air over it.
     float pv=1./(z+.11)-.55;vec3 ti=mix(tau,vec3(tau.y*.9,tau.y,tau.z*.62),bl),ab=1.-exp(-ti*pv*.40),sl=mix(vec3(1.25,.42,.16),vec3(1.1),st(-.06,.34,mu));
-    o=o*(1.-ab)+ab*mix(sky,vec3(.62,.78,1.),.55*bl*(1.-veil))*tinge*tinge*sl*st(-.18,.50,mu)*.85;
+    o=o*(1.-ab)+aired(ab*mix(sky,vec3(.62,.78,1.),.55*bl*(1.-veil)))*sl*st(-.18,.50,mu)*.85;
     whole=1.;o*=clamp((1.-r)*R+.2,0.,1.);
-  }else{float hgt=r-1.;if(hgt<.13){float mu=dot(p,SUN.xy)/r,d=exp(-hgt/.0085)*.9+exp(-hgt/.022)*.10;vec3 ab=1.-exp(-tau*8.*d),sl=mix(vec3(1.25,.42,.16),vec3(1.1),st(-.30,.10,mu));o=ab*sky*tinge*tinge*sl*st(-.45,.45,mu)*.95*(1.-st(.08,.13,hgt));}}
+  }else{float hgt=r-1.;if(hgt<.13){float mu=dot(p,SUN.xy)/r,d=exp(-hgt/.0085)*.9+exp(-hgt/.022)*.10;vec3 ab=1.-exp(-tau*8.*d),sl=mix(vec3(1.25,.42,.16),vec3(1.1),st(-.30,.10,mu));o=aired(ab*sky)*sl*st(-.45,.45,mu)*.95*(1.-st(.08,.13,hgt));}}
   ${odd.end}
   vec3 c=tone(o);done=vec4(c,max(whole*clamp((1.-r)*R+.5,0.,1.),max(c.r,max(c.g,c.b))));
 }`;

@@ -2,9 +2,9 @@
 // Water lies level, and land doesn't. So the slopes of a swamp are cut into wide steps, each with its own pools, and a bank of roots and mud holds the water of the one above. Pure.
 const smooth = (from, to, v) => { const t = Math.max(0, Math.min(1, (v - from) / (to - from))); return t * t * (3 - 2 * t); };
 // (An island's top is nearly flat, so a ship finds room on it.)
-const TOP = 1.9, BANK = 0.16, LIP = 0.5, it = { high: 0, water: 0 };
+const TOP = 1.1, BANK = 0.09, LIP = 0.4, it = { high: 0, water: 0 };
 /** How far apart the humps are that make it up, and how high, in metres. */
-export const HUMPS = Object.freeze([[96, 4.6], [33, 3.2], [11.5, 1.2], [4.1, 0.42]]);
+export const HUMPS = Object.freeze([[96, 3.2], [33, 3.2], [11.5, 1.5], [4.1, 0.5]]);
 /** `h`: how high the land would lie; `hump`: the sum of HUMPS there, about 0; `bog`: worldThemes.js. Gives { high, water }, the same object each time. */
 export const bogged = (h, hump, { step, dry, deep }) => {
   const level = Math.round(h / step) * step, t = (h - level) / step, up = dry + hump, floor = up > 0 ? TOP * (1 - Math.exp(-up * 0.8 / TOP)) : -deep * (1 - Math.exp(up * 1.6 / deep)); let high = floor;
