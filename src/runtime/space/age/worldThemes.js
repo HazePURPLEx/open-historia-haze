@@ -2,10 +2,10 @@
 // Whatever is drawn of a world with a theme takes its colours from here, so that sky, light, haze, ground, water, plants, animals and the ball from space belong together.
 // themeOf(place): its row, or null for a world that has none yet (that one looks as it always did). Data only: no AI, no clock, nothing kept in a save.
 //   colours  main, second, light (the only one that glows), dark, pale: what plants and animals are recoloured to (Game/Space/life/wild/)
-//   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); through: how plainly one sees through it what hangs there
+//   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); through: how plainly one sees through it what hangs there; halo: the light round the sun, where the air is thin; soot: what its clouds are of, seen from near by, where that isn't water
 //   over     what hangs there: [skin, half its width in degrees, how far up, its rings or null, its tint]
 //   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours
-//   water    shallow, deep, and what swims on it; `bog`: terraces of pools and hummocks: how high a step is, how much of it is dry (metres), how deep the pools are (null: none)
+//   water    shallow, deep, and what swims on it; `bog`: terraces of pools and hummocks: how high a step is, how much of it is dry (metres), how deep the pools are (null: none); `lava`: it is lava that lies in them, between plates of crust
 //   blades   the colours of what stands on the ground like grass; woods, bushes: how many of the ordinary trees and bushes stand there, 0 to 1
 //   plants, beasts   who lives there, by lifeWild.js's keys, the commonest first
 import { MOLTEN } from "./moltenWorld.js";
@@ -29,7 +29,7 @@ const THEMES = new Map([
   [MOLTEN, deep({
     key: "molten",
     colours: { main: "#2a1d1a", second: "#7a2410", light: "#ff8a2a", dark: "#0d0908", pale: "#8a6a58" },
-    sky: { low: "#b8481c", high: "#3a1814", sun: [1, 0.74, 0.5], lit: "#a8604a", dim: "#2a1614", cover: 0.6, haze: 5, mist: 0.7, through: 1.4 },
+    sky: { low: "#b8481c", high: "#3a1814", sun: [1, 0.74, 0.5], lit: "#a8604a", dim: "#2a1614", cover: 0.6, haze: 1, mist: 0.7, through: 1.4, halo: "#ffb070", soot: "#5a352a" },
     over: [],
     soil: { dust: "#2a201e", sand: "#40302a", rust: "#4a2218", cliff: "#1e1716", moss: "#2a201e", olive: "#40302a", leaf: "#2a201e", beach: "#120c0b", shoal: "#ff6a1a", deep: "#7a1a04" },
     grows: { dry: "#2a201e", open: "#2a201e", thick: "#1e1716", shore: "#120c0b" }, tinge: [0.98, 0.64, 0.5], paint: ["#181110", "#2a201e", "#40302a", "#ff7a22"], sea: [1, 1, 1],
