@@ -17,7 +17,7 @@ P, N, UV = (accessor(prim["attributes"][k]).astype(np.float64) for k in ("POSITI
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-12)
 
 # --- Repainted, where the owner's find has to fit the people it goes to. `plain`: where lettering and badges were, in thousandths of the picture; then where raised letters stand on its two sides (x and y, from and to), which are pressed flat.
-WHITE, ORANGE = np.array([222, 226, 229.0]), np.array([232, 119, 46.0])
+WHITE, ORANGE = np.array([222, 226, 229.0]), np.array([228, 84, 20.0])
 def robot(im):
     c = im.astype(np.float64); blue = np.clip((c[..., 2] - c[..., 0] - 24) / 50, 0, 1)[..., None]; red = np.clip((c[..., 0] - c[..., 2] - 50) / 50, 0, 1)[..., None]; light = np.minimum(1, c[..., 2:3] / 215)
     return (c * (1 - blue - red) + WHITE * light * blue + ORANGE * red).astype(np.uint8)
