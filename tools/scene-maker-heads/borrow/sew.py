@@ -30,35 +30,40 @@ def clip(P,A,I,d):
             if d[a]*d[b]<0: q.append(mid(a,b))
         add+=[(q[0],q[i],q[i+1]) for i in range(1,len(q)-1)]
     return np.r_[P,np.array(newP).reshape(-1,3)],np.r_[A,np.array(newA).reshape(-1,A.shape[1])],np.r_[I[whole],np.array(add,int).reshape(-1,3)],np.r_[d,np.zeros(len(newP))]
-def rim(P,I,d):
-    """The places along the cut, in order."""
-    f,w=weld(P); J=w[I]; J=J[(J[:,0]!=J[:,1])&(J[:,1]!=J[:,2])&(J[:,0]!=J[:,2])]; S=set(map(tuple,np.r_[J[:,[0,1]],J[:,[1,2]],J[:,[2,0]]])); on=d[f]==0; nx={}; seen=set(); best=[]; whole=False
+def rims(P,I,d):
+    """The places along the cut, in order: the longest line first, then those round what was taken out inside it."""
+    f,w=weld(P); J=w[I]; J=J[(J[:,0]!=J[:,1])&(J[:,1]!=J[:,2])&(J[:,0]!=J[:,2])]; S=set(map(tuple,np.r_[J[:,[0,1]],J[:,[1,2]],J[:,[2,0]]])); on=d[f]==0; nx={}; seen=set(); out=[]
     for a,b in S:
         if (b,a) not in S and on[a] and on[b]: nx.setdefault(a,[]).append(b)
     for a in list(nx):
         if a in seen: continue
         c=[a]; seen.add(a)
         while (z:=[b for b in nx.get(c[-1],[]) if b not in seen]): c.append(z[0]); seen.add(z[0])
-        if len(c)>len(best): best=c; whole=a in nx.get(c[-1],[])
-    print('edge of',len(best),'places',"closed" if whole else 'NOT CLOSED: move the cut'); return f[np.array(best)]
+        if len(c)>9 and a in nx.get(c[-1],[]): out.append(f[np.array(c)])
+    out.sort(key=len,reverse=True); print('edges of',[len(c) for c in out],'places' if out else 'NOT CLOSED: move the cut'); return out
+def scraps(A,I,few=40):
+    """Which triangles lie in tiny pieces of Meshy's picture: the dark round such a piece runs into it when the picture is made smaller."""
+    f,w=np.unique(np.round(A,7),axis=0,return_index=True,return_inverse=True)[1:]; J=w.ravel()[I]; l=connected_components(coo_matrix((np.ones(len(J)*2),(np.r_[J[:,0],J[:,1]],np.r_[J[:,1],J[:,2]])),shape=(len(f),)*2),directed=False)[1][J[:,0]]; return np.bincount(l)[l]<few
 def normals(P,I):
     f,w=weld(P); J=w[I]; c=P[f][J]; m=np.cross(c[:,1]-c[:,0],c[:,2]-c[:,0]); o=np.zeros((len(f),3)); [np.add.at(o,J[:,i],m) for i in range(3)]; return (o/(np.linalg.norm(o,axis=1,keepdims=True)+1e-12))[w]
 def sew(her,other,LR,LC,move,G,S,want):
     """her: p, N, U, I, C, slopes, roughness; other: the same. Gives places, normals, uv, triangles, the three pictures, and which part each triangle is of."""
-    c1,c2=curve(S['cut']),curve(OUTER); hR=S.get('_hidden')
-    p,N,U,I,hC,hS,hQ=her; q=az(p); d=to(q[:,:2],c1); I=I[(d[I]<.01).any(1)&(d[I]<.2).all(1)&(q[I][:,:,2].min(1)>1.)]; I=piece(p,I); u,r=np.unique(I,return_inverse=True); p,N,U,d,I=p[u],N[u],U[u],d[u],r.reshape(-1,3); print('her face',len(I),'triangles')
+    c1,c2=curve(S['cut']),curve(OUTER)
+    p,N,U,I,hC,hS,hQ=her; q=az(p); d=to(q[:,:2],c1)
+    for h in S.get('hidden',[]): d=np.maximum(d,-to(q[:,:2],curve(h,400)))
+    I=I[(d[I]<.01).any(1)&(d[I]<.2).all(1)&(q[I][:,:,2].min(1)>1.)]; I=piece(p,I); u,r=np.unique(I,return_inverse=True); p,N,U,d,I=p[u],N[u],U[u],d[u],r.reshape(-1,3); print('her face',len(I),'triangles')
     if len(I)>want*1.05: T=cut.simp(p,np.c_[N,U],[.25,.25,.25,.5,.5],I,want); u,r=np.unique(T,return_inverse=True); p,N,U,d,I=p[u],N[u],U[u],d[u],r.reshape(-1,3)
-    if hR is not None:   # (a lock across the face is laid down to the skin that was worked out for under it)
-        q=az(p); k=samp(hR.astype(np.float32),q); near=k>.02; o=np.minimum(q[near,2],np.exp(samp(LR,q[near]))) if S.get('lay','down')=='down' else np.exp(samp(LR,q[near])); q[near,2]=q[near,2]*(1-k[near])+o*k[near]; p=p.copy(); p[near]=back(q[near])
     q=az(p); near=abs(d)<.06; q[near,2]*=np.exp(samp(S['_ease'],q[near])); p=p.copy(); p[near]=back(q[near])
     hp,hA,hI,hd=clip(p,np.c_[N,U],I,d); hI=piece(hp,hI)
-    o,oN,oU,oI,oC,oS,oQ=other; q=az(o); by=samp(move,q)*np.clip((2.4-np.hypot(q[:,0],q[:,1]))/.7,0,1)*np.clip((o[:,1]+5.)/1.1,0,1); k=np.exp(by); d2=to(q[:,:2],c2); r=np.exp(samp(LR,q)); w=np.clip(1-d2/.075,0,1); w=w*w*(3-2*w)*(abs(q[:,2]*k/r-1)<.15)*(abs(q[:,0])<1.62); k=k*(1-w)+r/q[:,2]*w; gp,gA,gI,gd=clip(CEN+(o-CEN)*k[:,None],np.c_[oN,oU],oI,-np.where(o[:,1]<-5.2,9.,d2)); gI=piece(gp,gI); e=np.where(gd==0)[0]; q=az(gp[e]); gp[e]=CEN+(gp[e]-CEN)*(np.exp(samp(LR,q))/q[:,2])[:,None]
-    lh,lg=rim(hp,hI,hd),rim(gp,gI,gd); ah,ag=az(hp[lh]),az(gp[lg]); st=.011; u=np.arange(-1.6,1.6,st); a,b=np.meshgrid(u,u); a=a+(np.arange(len(a))%2)[:,None]*st/2; pts=np.c_[a.ravel(),b.ravel()]; pts=pts[(to(pts,ah[:,:2])>.005)&(to(pts,ag[:,:2])<-.007)]; i,j=len(ah),len(ag); V=np.r_[ah[:,:2],ag[:,:2],pts]; ring=lambda k: np.c_[np.arange(k),np.roll(np.arange(k),-1)]
-    t=triangle.triangulate(dict(vertices=V,segments=np.r_[ring(i),ring(j)+i],holes=np.array([[0,-.2]])),'pYQ'); print('crossings',len(t['vertices'])-len(V)); V,rI=t['vertices'],t['triangles']; rp=back(np.c_[V,np.r_[ah[:,2],ag[:,2],np.exp(samp(LR,V[i+j:]))]]); e=V[rI]; x,y=e[:,1]-e[:,0],e[:,2]-e[:,0]; f=x[:,0]*y[:,1]-x[:,1]*y[:,0]<0; rI=np.where(f[:,None],rI[:,::-1],rI); rp[:i]=hp[lh]; rp[i:i+j]=gp[lg]
+    o,oN,oU,oI,oC,oS,oQ=other; q=az(o); by=samp(move,q)*np.clip((2.4-np.hypot(q[:,0],q[:,1]))/.7,0,1)*np.clip((o[:,1]+5.)/1.1,0,1); k=np.exp(by); d2=to(q[:,:2],c2); r=np.exp(samp(LR,q)); w=np.clip(1-d2/.2,0,1)*np.maximum(np.clip((1.44-abs(q[:,0]))/.07,0,1),np.clip((q[:,1]-1.05)/.1,0,1)); w=w*w*(3-2*w)*(abs(q[:,2]*k/r-1)<.15); k=k*(1-w)+r/q[:,2]*w; gp,gA,gI,gd=clip(CEN+(o-CEN)*k[:,None],np.c_[oN,oU],oI,-np.where(o[:,1]<-5.2,9.,d2)); gI=piece(gp,gI); e=np.where(gd==0)[0]; q=az(gp[e]); gp[e]=CEN+(gp[e]-CEN)*(np.exp(samp(LR,q))/q[:,2])[:,None]
+    own,lg=rims(hp,hI,hd),rims(gp,gI,gd)[0]; ah,ag=az(hp[own[0]]),az(gp[lg]); inner=[az(hp[c]) for c in own[1:]]; st=.008; u=np.arange(-1.6,1.6,st); a,b=np.meshgrid(u,u); a=a+(np.arange(len(a))%2)[:,None]*st/2; pts=np.c_[a.ravel(),b.ravel()]; keep=(to(pts,ah[:,:2])>.005)&(to(pts,ag[:,:2])<-.007)
+    for c in inner: keep|=to(pts,c[:,:2])<-.005
+    edge=[ah,ag]+inner; pts=pts[keep]; at_=np.cumsum([0]+[len(c) for c in edge]); lh=np.concatenate(own[:1]+[lg]+own[1:]); V=np.r_[np.concatenate(edge)[:,:2],pts]; seg=np.concatenate([np.c_[np.arange(len(c)),np.roll(np.arange(len(c)),-1)]+k for c,k in zip(edge,at_)])
+    t=triangle.triangulate(dict(vertices=V,segments=seg,holes=np.array([S.get('inside',[0,-.2])])),'pYQ'); print('crossings',len(t['vertices'])-len(V)); V,rI=t['vertices'],t['triangles']; k=at_[-1]; rp=back(np.c_[V,np.r_[np.concatenate(edge)[:,2],np.exp(samp(LR,V[k:]))]]); e=V[rI]; x,y=e[:,1]-e[:,0],e[:,2]-e[:,0]; f=x[:,0]*y[:,1]-x[:,1]*y[:,0]<0; rI=np.where(f[:,None],rI[:,::-1],rI); 
+    for z,(a,b) in enumerate(zip(at_[:-1],at_[1:])): rp[a:b]=gp[lh[a:b]] if z==1 else hp[lh[a:b]]
     nn=normals(np.r_[hp,gp,rp],np.r_[hI,gI+len(hp),rI+len(hp)+len(gp)]); w=np.clip(-hd/.03,0,1)
-    if hR is not None: w=w*(1-np.clip(samp(hR.astype(np.float32),az(hp))*3,0,1))
     hN=hA[:,:3]*w[:,None]+nn[:len(hp)]*(1-w)[:,None]; gN,rN=nn[len(hp):len(hp)+len(gp)],nn[len(hp)+len(gp):]; chart=lambda q: np.c_[(q[:,0]+LIM)/(2*LIM),(LIM-q[:,1])/(2*LIM)]; quarter=lambda uv,i: (np.clip(uv,0,1)+[i%2,i//2])/2
-    qh=az(hp); own=(hd[hI]<-.035).any(1)&((samp(hR.astype(np.float32),qh)[hI]<.01).all(1) if hR is not None else True); keep=(-gd[gI]>.05).any(1); parts=[(hp,hN,quarter(hA[:,3:]%1,0),hI[own]),(hp,hN,quarter(chart(qh),2),hI[~own]),(gp,gN,quarter(gA[:,3:]%1,1),gI[keep]),(gp,gN,quarter(chart(az(gp)),2),gI[~keep]),(rp,rN,quarter(chart(V),2),rI)]; out=[[],[],[],[]]; tag=[]; k=0
+    qh=az(hp); own=(hd[hI]<-.035).any(1)&~scraps(np.c_[hp,hA[:,3:]],hI); keep=(-gd[gI]>.05).any(1); parts=[(hp,hN,quarter(hA[:,3:]%1,0),hI[own]),(hp,hN,quarter(chart(qh),2),hI[~own]),(gp,gN,quarter(gA[:,3:]%1,1),gI[keep]),(gp,gN,quarter(chart(az(gp)),2),gI[~keep]),(rp,rN,quarter(chart(V),2),rI)]; out=[[],[],[],[]]; tag=[]; k=0
     for z,(a,b,c,i) in enumerate(parts): u,r=np.unique(i,return_inverse=True); [l.append(m) for l,m in zip(out,(a[u],b[u],c[u],r.reshape(-1,3)+k))]; k+=len(u); tag+=[z]*len(i)
     P,Nn,UV,T=[np.concatenate(x) for x in out]; Nn/=np.linalg.norm(Nn,axis=1,keepdims=True)+1e-9
     # its picture: hers, the other's in her colours, and the unrolled front

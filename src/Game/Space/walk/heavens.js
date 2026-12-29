@@ -28,7 +28,7 @@ const NEARER = 2.4;
 const AU = Object.freeze({ moon: 1, mercury: 0.387, venus: 0.723, mars: 1.524, ceres: 2.77, jupiter: 5.2, saturn: 9.54, uranus: 19.2, neptune: 30.1, pluto: 39.5 });
 // Air of their own colour: [near the ground, overhead]. The Sun's two that have thick air lose it as they are made liveable; a world of another star keeps its own.
 // Where the light is paler than its suns' own colour, so that its ground looks as it does from space: the moons of the violet giant and of the three other giants made from the owner's models, and the world of glass.
-const PALE = Object.freeze({ "p:r165-8:5": [0.97, 0.95, 0.96], "p:barnards-star:5": [0.9, 0.95, 1], "p:wolf-359:5": [0.95, 0.92, 1], "p:epsilon-indi:3": [1, 0.96, 0.92], [GLASS]: [0.93, 0.94, 1] });
+const PALE = Object.freeze({ "p:r165-8:5": [0.97, 0.95, 0.96], "p:barnards-star:5": [0.9, 0.95, 1], "p:wolf-359:5": [0.95, 0.92, 1], "p:epsilon-indi:3": [1, 0.96, 0.92], "p:kapteyns-star:4": [1, 0.98, 0.93], [GLASS]: [0.93, 0.94, 1] });
 const OWN = Object.freeze({ venus: ["#efd9a6", "#cfa45c"], saturn: ["#d08a42", "#8f5420"] });
 const AIRS = Object.freeze([["#c4e2dc", "#3d8b98"], ["#f0dcb4", "#b98f56"], ["#f0ccb8", "#a8675a"], ["#b4cdec", "#2456a4"], ["#dde8c6", "#7c9c78"], ["#e6e0d2", "#8a94a0"], ["#cfe6ee", "#2f7fb4"]]), FIRE = ["#c9714a", "#4c2c24"];
 
@@ -48,7 +48,7 @@ export const heavensOf = (place, bars, { over = null } = {}) => {
   // Bodies: [{ skin, dir, wide (half, in radians), pole, spin, rings: null or [colour, from, to, how thick] }].
   const round = dice() * 6.283, own = (OVER[place] || []).map(([skin, half, up, rings = null], n) => ({ skin, wide: half * NEARER * DEG, dir: dirOf(up * DEG, round + n * (0.22 + 0.16 * n)), rings, seed: n + 3 }));
   if (world?.star && world.kind === "giant") { const { globe, bare } = typeOf(world), rings = bare ? null : ringsOver(place), half = (rings ? 5 : 6.5) + 5.5 * dice() ** 1.5; own.push({ skin: globe, wide: half * DEG, dir: dirOf((16 + half + 14 * dice()) * DEG, round), rings, seed: seedOf(place) % 97 }); }
-  const theme = themeOf(place, bars); for (const [skin, half, up, rings, tint, picture = null] of theme?.over || []) own.push({ skin, wide: half * DEG, dir: dirOf(up * DEG, round), rings, tint, picture, seed: 5 });
+  const theme = themeOf(place, bars); for (const [skin, half, up, rings, tint, picture = null, side = 0] of theme?.over || []) own.push({ skin, wide: half * DEG, dir: dirOf(up * DEG, round + side * DEG), rings, tint, picture, seed: 5 });
   const bodies = own.map((one) => { const a = dice() * 6.283, tilt = 0.14 + (one.rings ? 0.10 : 0.35) * dice(); const pole = norm([Math.sin(a) * tilt, 1, Math.cos(a) * tilt]), spin = dice(); return { ...one, pole, spin: one.picture ? fronts(one.dir, pole) : spin }; }); if (over && bodies[0]) Object.assign(bodies[0], over);
   // The galaxy: how it lies across the sky, which way its middle is, and how much of it there is: more from further in.
   const spot = star ? star.spot || spotOf(star.ra, star.dec, star.ly) : { x: SUN.x, y: SUN.y, z: 0 }, out = Math.hypot(spot.x, spot.y) / Math.hypot(SUN.x, SUN.y), a = dice() * 6.283, lie = (0.45 + 0.75 * dice()) * (dice() < 0.5 ? -1 : 1), pole = norm([Math.cos(a) * Math.sin(lie), Math.cos(lie), Math.sin(a) * Math.sin(lie)]), any = norm([Math.cos(round + 1.1), 0.35, Math.sin(round + 1.1)]), middle = norm(less(any, times(pole, dot(any, pole))));

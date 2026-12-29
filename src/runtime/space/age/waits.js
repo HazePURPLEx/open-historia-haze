@@ -8,7 +8,7 @@
 //                                                      "leader" (a fleet nobody leads), "person" (an admiral or a governor, with `want` and `says`: names.js)
 //                                                      "stands" (somebody wants his job, with `says`; `stops` as well: stands.js)
 //                                                      "raid" (a star that pirates are making for, with `band`, `by` and `where`; `stops` as well: bands.js)
-//   done    [{ id, on }]                               what he has decided, so that it isn't asked again (`self`: decided for him, by what he always answers or by a governor on Automatic)
+//   done    [{ id, on }]                               what he has decided, so that it isn't asked again (`self`: decided for him, by what he always answers or by a governor on Automatic; `yes`: a wish he said yes to)
 //   later   [{ on, about, name, find }]                the find he left for later, and the day it is dug
 //   dug     the day two finds were last made
 //

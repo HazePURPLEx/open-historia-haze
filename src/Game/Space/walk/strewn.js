@@ -8,32 +8,32 @@ import { WIDE } from "./solid.js";
 const SIDE = 8; // (Squares are worked out in blocks of so many to a side.)
 /** One kind of thing. `cell`: how wide a square is; `reach`: how far off it is still there; `make(x, z, i, j)`: what stands in the square, whose place in it is x, z, or null. */
 export const createField = ({ cell, reach, make, seed = 0 }) => {
-  const blocks = new Map(), wide = cell * SIDE, keyOf = (a, b) => `${a}/${b}`, close = (a, b, x, z) => Math.hypot(Math.max(a * wide - x, 0, x - (a + 1) * wide), Math.max(b * wide - z, 0, z - (b + 1) * wide));
+  let whole = 0; const blocks = new Map(), wide = cell * SIDE, keyOf = (a, b) => `${a}/${b}`, close = (a, b, x, z) => Math.hypot(Math.max(a * wide - x, 0, x - (a + 1) * wide), Math.max(b * wide - z, 0, z - (b + 1) * wide));
   const fill = (a, b) => { const rows = []; for (let j = b * SIDE; j < (b + 1) * SIDE; j += 1) for (let i = a * SIDE; i < (a + 1) * SIDE; i += 1) { const one = make((i + 0.1 + 0.8 * hash(i, j, seed + 1)) * cell, (j + 0.1 + 0.8 * hash(i, j, seed + 2)) * cell, i, j); if (one) rows.push(one); } return rows; };
   return {
     /** Works out what is missing round x, z, the nearest first, until `until` (by `clock`). Says whether nothing is missing any more. */
     work(x, z, until = Infinity, clock = () => 0) {
       const a0 = Math.floor((x - reach) / wide), a1 = Math.floor((x + reach) / wide), b0 = Math.floor((z - reach) / wide), b1 = Math.floor((z + reach) / wide), missing = [];
       for (let b = b0; b <= b1; b += 1) for (let a = a0; a <= a1; a += 1) { const far = close(a, b, x, z); if (far < reach && !blocks.has(keyOf(a, b))) missing.push([far, a, b]); }
-      if (missing.length) missing.sort((p, q) => p[0] - q[0]); for (const [, a, b] of missing) { if (clock() >= until) return false; blocks.set(keyOf(a, b), { a, b, rows: fill(a, b) }); }
-      for (const [key, { a, b }] of blocks) if (close(a, b, x, z) > reach * 1.5 + wide) blocks.delete(key); return true;
+      if (missing.length) missing.sort((p, q) => p[0] - q[0]); for (const [far, a, b] of missing) { if (clock() >= until) { whole = far; return false; } blocks.set(keyOf(a, b), { a, b, rows: fill(a, b) }); }
+      for (const [key, { a, b }] of blocks) if (close(a, b, x, z) > reach * 1.5 + wide) blocks.delete(key); whole = reach; return true;
     },
     /** What stands within `far` of x, z. */
     round(x, z, far = reach) { const out = []; for (const { a, b, rows } of blocks.values()) if (close(a, b, x, z) < far) for (const one of rows) if (Math.hypot(one.x - x, one.z - z) < far) out.push(one); return out; },
-    get size() { return blocks.size; },
+    get size() { return blocks.size; }, /** How far off everything is worked out by now, as of the last time. */ get whole() { return whole; },
   };
 };
 
 export const BLOCKS = 0.45; // (How big a stone is that he can't step over.)
 /**
  * What strews one world. `height(x, z)`: its ground; `sea`: how high its water stands, or sea(x, z); `green(x, z)`: how well anything grows there, 0 to 1; `kinds(x, z)`: which trees stand there, where that goes by how warm and wet it is ({ trees, firs, hot, wet } of open/real.js; without it they thin out some way above the water, and on slopes); `bars`: the four of the world, 0 to 1; `keepOff(x, z)`: how far it is
- * to the nearest place that is built on (under 0: on it); `woods`, `shrubs`: how many of its trees and bushes stand, 0 to 1, where others grow there as well (life/wild/); `reeds`: what grows there like grass stands in tufts along still water, and in it; `molten`: what stands in its hollows is lava, and no stone lies in it; `bare`: no stone lies there at all.
+ * to the nearest place that is built on (under 0: on it); `woods`, `shrubs`: how many of its trees and bushes stand, 0 to 1, where others grow there as well (life/wild/); `reeds`: what grows there like grass stands in tufts along still water, and in it; `molten`: what stands in its hollows is lava, and no stone lies in it; `bare`, or `stones` false: no stone lies there at all.
  */
-export const createStrewn = ({ height, sea = -1e9, bars, seed = 0, keepOff = () => 1e9, green = null, kinds = null, wooded = null, sandy = null, woods = 1, shrubs = 1, reeds = false, molten = false, bare = false }) => {
+export const createStrewn = ({ height, sea = -1e9, bars, seed = 0, keepOff = () => 1e9, green = null, kinds = null, wooded = null, sandy = null, woods = 1, shrubs = 1, reeds = false, molten = false, bare = false, stones = true }) => {
   const water = typeof sea === "function" ? sea : () => sea, low = kinds ? 1e9 : typeof sea === "function" ? -40 : Math.max(sea, -40);
   const a = seed ? hash(seed, 7, 1) * 900 : 0, dry = 1 - 0.8 * bars.life, steep = (x, z, y) => Math.hypot(height(x + 3, z) - y, height(x, z + 3) - y) / 3, id = (i, j) => (Math.imul(i, 73856093) ^ Math.imul(j, 19349663)) & 0x7ffffff;
   // Stones lie in fields: where something fell, or below a slope they rolled down. In between it is nearly bare. Within a field they lie in groups, `wide` metres across.
-  const rocky = (x, z) => step(0.46, 0.68, cloudy(x / 150 + a, z / 150 - a, 21, 3)), stone = (salt, part, big, free, wide) => (x, z, i, j) => { if (bare || (reeds && free > 1) || (sandy && sandy(x, z) > 0.4)) return null; const much = rocky(x, z), luck = hash(i, j, salt) / (0.3 + 1.5 * step(0.44, 0.60, cloudy(x / wide + a, z / wide - a, salt + 5, 2))); if (luck > part * (0.18 + 1.1 * much) * dry + (kinds ? 0.3 : 0.12)) return null; const off = keepOff(x, z); if (off < free) return null; const y = height(x, z), slope = steep(x, z, y); if (molten && y < water(x, z) + 0.6) return null; if (slope > 1.1 || luck > part * (0.18 + 1.1 * much) * dry * (1 + (kinds ? 8 * step(0.4, 0.9, slope) : 2 * slope))) return null; return { x, z, y, r: big(hash(i, j, salt + 1), much), id: id(i, j) }; };
+  const rocky = (x, z) => step(0.46, 0.68, cloudy(x / 150 + a, z / 150 - a, 21, 3)), stone = (salt, part, big, free, wide) => (x, z, i, j) => { if (bare || !stones || (reeds && free > 1) || (sandy && sandy(x, z) > 0.4)) return null; const much = rocky(x, z), luck = hash(i, j, salt) / (0.3 + 1.5 * step(0.44, 0.60, cloudy(x / wide + a, z / wide - a, salt + 5, 2))); if (luck > part * (0.18 + 1.1 * much) * dry + (kinds ? 0.3 : 0.12)) return null; const off = keepOff(x, z); if (off < free) return null; const y = height(x, z), slope = steep(x, z, y); if (molten && y < water(x, z) + 0.6) return null; if (slope > 1.1 || luck > part * (0.18 + 1.1 * much) * dry * (1 + (kinds ? 8 * step(0.4, 0.9, slope) : 2 * slope))) return null; return { x, z, y, r: big(hash(i, j, salt + 1), much), id: id(i, j) }; };
   const wet = (x, z, y, over) => y < water(x, z) + over, wood = (x, z) => cloudy(x / 130 + 4 + a, z / 130 + 9, 5, 4);
   const small = createField({ cell: 1.9, reach: 46, seed: 40, make: stone(41, 0.62, (l, much) => 0.03 + 0.06 * l + (0.22 + 0.2 * much) * l ** 6, 1, 7) });
   const pebbles = createField({ cell: 0.8, reach: 18, seed: 45, make: stone(46, 0.55, (l) => 0.018 + 0.03 * l + 0.05 * l ** 5, 0.6, 3.1) });

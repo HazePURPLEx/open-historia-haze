@@ -7,6 +7,7 @@ import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
 import { designKey, designOf, engineOf, ENGINES, FIRST_DESIGN, GUNS, HULLS, LIGHTS, PAINTS, withDesign } from "../../runtime/space/age/design.js";
 import { harmOf, rowOf } from "./fly/design.js";
 import { createDesignScene } from "./fly/designScene.js";
+import { foundReady } from "./fly/found.js";
 import { KM } from "./fly/flight.js";
 import { readShips, shipsFile, withNavy } from "./ships/pictures.js";
 import { loadMaps } from "./world/worldMaps.js";
@@ -24,7 +25,7 @@ export default function Designer({ world, when, said, onClose }) {
     let gone = false, frame = 0, before = 0, own = null, watch = null;
     const size = () => { if (gone || !canvas.current || !card.current) return; const all = canvas.current.getBoundingClientRect(), beside = card.current.getBoundingClientRect(); own.size(all.width, all.height, Math.min(window.devicePixelRatio || 1, 2), Math.max(0, all.right - beside.left)); if (reduceMotionEnabled()) own.draw(0); };
     const draw = (now) => { frame = requestAnimationFrame(draw); const dt = before ? Math.min(0.05, (now - before) / 1000) : 0; before = now; if (!reduceMotionEnabled()) own.draw(dt); };
-    void Promise.all([loadMaps("mars").then(({ clouds }) => earthMaps(clouds)), shipsFile().then((one) => withNavy(readShips(one)))]).then(([maps, { ships }]) => {
+    void Promise.all([loadMaps("mars").then(({ clouds }) => earthMaps(clouds)), shipsFile().then((one) => withNavy(readShips(one))), foundReady(["design"]).catch((error) => console.warn("[design]", error))]).then(([maps, { ships }]) => {
       if (gone) return;
       own = scene.current = createDesignScene(canvas.current, { maps, ships, calm: reduceMotionEnabled() }); own.show(shows.current.design, shows.current.fleet);
       setSmall(Object.fromEntries(Object.keys(HULLS).map((hull) => [hull, own.small(plainOf(hull), WIDE, HIGH)])));

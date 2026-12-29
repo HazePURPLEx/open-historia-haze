@@ -16,17 +16,20 @@ def marks(P,N,U,I,C,box,px):
     im,Z=view(P,N,U,I,C,0,box,px); d=v.FaceLandmarker.create_from_options(v.FaceLandmarkerOptions(base_options=t.BaseOptions(model_asset_path=MARKS),num_faces=1)); r=d.detect(mp.Image(image_format=mp.ImageFormat.SRGB,data=cv2.cvtColor(im,cv2.COLOR_BGR2RGB).copy()))
     if not r.face_landmarks: raise SystemExit('no face found')
     h,w=im.shape[:2]; q=np.array([[l.x*w,l.y*h] for l in r.face_landmarks[0]]); i=q.round().astype(int).clip(0,[w-1,h-1]); z=Z[i[:,1],i[:,0]]; return np.c_[q[:,0]/px+box[0],box[3]-q[:,1]/px,z],z>-1e8,im
-def straight(P,N,U,I,C,like=None):
-    """Turned until its marks lie as those of `like` do, and measured by the irises. Returns P, N and the marks."""
+def straight(P,N,U,I,C,like=None,over=False):
+    """Turned until its marks lie as those of `like` do, and measured by the irises. over: something lies over the face, so marks far off are left out and the middle goes by all the others. Returns P, N and the marks."""
     mid=(P.max(0)+P.min(0))/2; P=(P-mid)/np.ptp(P[:,1]); w=.5; box=(-w,w,-.52,.52); px=900
     for k in range(4):
         q,ok,im=marks(P,N,U,I,C,box,px); a,b=q[468],q[473]; ex=np.linalg.norm(a[:2]-b[:2])/2; m=(a+b)/2; P=(P-m)/ex; q=(q-m)/ex; box=(-3,3,-4.6,2.6); px=150
         if like is None:
             if k: break
             continue
-        ok&=abs(q[:,2]-np.median(q[:,2]))<3; ok[468:]=False; A,Bk=q[ok]-q[ok].mean(0),like[ok]-like[ok].mean(0); u,_,v=np.linalg.svd(A.T@Bk); R=(u@np.diag([1,1,np.sign(np.linalg.det(u@v))])@v).T; turn=np.degrees(np.arccos(np.clip((np.trace(R)-1)/2,-1,1)))
+        ok&=abs(q[:,2]-np.median(q[:,2]))<3; ok[468:]=False
+        if over: e=np.linalg.norm(q-like-np.median((q-like)[ok],0),axis=1); ok&=e<2*np.median(e[ok])
+        A,Bk=q[ok]-q[ok].mean(0),like[ok]-like[ok].mean(0); u,_,v=np.linalg.svd(A.T@Bk); R=(u@np.diag([1,1,np.sign(np.linalg.det(u@v))])@v).T; turn=np.degrees(np.arccos(np.clip((np.trace(R)-1)/2,-1,1)))
         if turn<.15: break
         P=P@R.T; N=N@R.T; print('turned',round(float(turn),2),'degrees')
+    if over: m=np.array([np.median((q-like)[ok][:,0]),0,0]); P=P-m; q=q-m
     near=(abs(P[:,0])<.12)&(abs(P[:,1])<.15); z=P[near][:,2].max(); P=P-[0,0,z]; q=q-[0,0,z]; return P,N,q
 def calm(P,N,I):
     """cut.calm, with the depth drawn by raster.py: lashes and stray hairs of the brows laid down on the skin."""
