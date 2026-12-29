@@ -22,7 +22,7 @@ export const createDown = ({ canvas, calm = false, city, hear = () => {}, start 
   const those = (place) => { const all = place.marks.filter((one) => !one.dock), his = all.filter((one) => one.key !== place.place); return his.length ? his : all.slice(0, 1); };
   const bars = () => made.world.look.bars, plain = (mark) => ({ seed: 0, near: "", ...city(mark) });
   // (His space port on the Earth: the ground is made with it wherever he comes down.)
-  const portHere = () => { const its = marks.find((one) => one.port); return its ? { lng: its.lng, lat: its.lat, freighters: its.port.freighters } : null; };
+  const portHere = () => { const its = marks.find((one) => one.port); return its ? { lng: its.lng, lat: its.lat, ...its.port } : null; };
   const begun = (mark) => { const { city: its, seed, near } = plain(mark), landing = createLanding({ fly, on: fly.renderer, canvas, place: made, mark, city: its || cityOf({ plots: [], bars: bars() }), craft, calm, seed, near, painted: skies.painted, over: under, others: marks.filter((one) => one !== mark), port: portHere(), hear, feet, folk, ...(start ? { start } : {}) }); landing.size(...size); return { landing, mark, homes: Boolean(its) }; };
   const end = (one) => { one?.landing.dispose(); };
   const work = (one) => { if (!one || one.landing.ready) return; try { one.landing.prepare(SPENT); } catch (error) { console.warn("[landing]", error); broken = true; } };

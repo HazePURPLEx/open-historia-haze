@@ -6,8 +6,8 @@ import { offNet, wideOf } from "../streets/pieces.js";
 /** Half its field, across and along, how round its corners are, and over how many metres the land around runs into it. It is wider where more than one Freighter has a berth. */
 export const FIELD = Object.freeze({ w: 400, d: 250, r: 50, out: 240 });
 export const fieldOf = (freighters = 1) => (freighters > 1 ? { ...FIELD, w: 730 } : FIELD);
-/** How busy it is there, by how many Freighters land: 0 with none, 1 with one, and 1.7 at the most. */
-export const busy = (freighters) => (freighters > 0 ? Math.min(1.7, 0.8 + 0.2 * freighters) : 0);
+/** What there is to be seen for so many Freighters that land there: { freighters: how many lie in it at a time, 0 to 3; busy: how much waits there, 0 with none, 1 with one, 1.7 from a hundred on }. */
+export const seenOf = (lands) => (lands > 0 ? { freighters: lands < 10 ? 1 : lands < 60 ? 2 : 3, busy: Math.round(10 * Math.min(1.7, 1 + 0.35 * Math.log10(lands))) / 10 } : { freighters: 0, busy: 0 });
 /** Where the Freighters lie: a pit each, their noses to the left, the first in the middle. */
 export const BERTHS = Object.freeze([[-20, -125], [-350, -125], [310, -125]]);
 /** A pit, from the middle of the ship in it: x0 to x1 along, z either way, and how deep. `ship`: how high the middle of the ship is over the field. */
