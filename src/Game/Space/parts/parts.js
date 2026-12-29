@@ -1,10 +1,12 @@
 /*! Open Historia — crates, machines and small metal parts to set about in harbours, on walls and on hulls © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Made by scripts/space-age/parts/make.mjs out of the owner's models (docs/integration/space-stations/README.md), in public/space-age/parts/. In metres, y up. Four sets, each with one picture for all of its pieces, so that whatever is set down of it is one stuff:
+// Made by scripts/space-age/parts/make.mjs out of the owner's models (docs/integration/space-stations/README.md), in public/space-age/parts/. In metres, y up. Six sets, each with one picture for all of its pieces, so that whatever is set down of it is one stuff:
 //
 //   "crates"   stand on the ground: the middle of a piece's foot is at 0
 //   "neon"     stand on the ground too, and shine by themselves: a gate with a sheet of light in it, a wall as high as a chest, a low one to stand in a row, and a rack for weapons (its back at -z)
 //   "power"    one thing in two pieces, the power plant and its fire: power.js puts them together
 //   "metal"    sit on a wall: the middle of its back is at 0, and it stands out along z
+//   "wall"     more of the same: fans, pipes, hatches, engines, a dish, a computer
+//   "works"    machines that stand on the ground, white, grey and orange: a crane, a cabin, stands on legs, a generator, switches, a grating, a ladder, a mast
 //
 // `await partsOf(set)` once, then `shape(name)` as often as one likes (the same shape each time: don't change or empty it), or `heap` for many in one.
 import * as THREE from "three";

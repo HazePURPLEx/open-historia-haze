@@ -3,6 +3,7 @@
 import { Matrix4, Quaternion, Vector3 } from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { HARBOURS, PORT, SPUN, STATIONS } from "./look.js";
+import { FINS, SPOKES } from "./wheel.js";
 
 const HARBOUR = (size) => -HARBOURS[size].z;
 const TAU = Math.PI * 2, RIGHT = Math.PI / 180, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), clamp = (v, low, high) => Math.max(low, Math.min(high, v));
@@ -14,7 +15,7 @@ export const OVER = 60, REACH = 75;
 const each = (ways, ...rest) => ways.map((way) => [way, ...rest]);
 const BUILT = Object.freeze({
   outpost: { rods: [[7, -50, 40], [11.5, -39, -34], [12, -8, 38]], slabs: [-1, 1].flatMap((side) => [-1, 1].map((up) => [side * 25, up * 19, 0, 17, 13, 1])) },
-  wheel: { rounds: [[107, 136, -28, 28], [0, 66, -14, 11], [0, 32, -80, 42], [0, 20, -136, 84], [0, 6, -222, 120]], beams: each([0, 180], 20, HARBOUR("wheel"), 23, -73, -27), turning: each([42.5, 93, 125, 155.5, 234, 267.5, 333.5], 60, 112, 9, -9, 9).concat(each([44, 122.5, 237, 324], 130, 177, 13, -20, 20)) },
+  wheel: { rounds: [[107, 136, -28, 28], [0, 66, -14, 11], [0, 32, -80, 42], [0, 20, -136, 84], [0, 6, -222, 120]], beams: each([0, 180], 20, HARBOUR("wheel"), 23, -73, -27), turning: each(SPOKES, 60, 112, 9, -20, 11).concat(each(FINS, 130, 178, 11, -22, 6)) },
   twin: { rounds: [[204, 271, -44, 42], [0, 82, -56, 58], [0, 60, -150, 92], [0, 42, -196, 138], [0, 27, -239, 199]], beams: [...each([0, 90, 180, 270], 60, 212, 24, -48, 26), ...[[45, 26.4], [135, -26.4], [225, 26.4], [315, -26.4]].map(([way, off]) => [way, 260, HARBOUR("twin"), 38, -45, 48, off])] },
 });
 const slab = (x, y, z, a, b, c) => { const p = Math.abs(x) - a, q = Math.abs(y) - b, s = Math.abs(z) - c; return Math.hypot(Math.max(p, 0), Math.max(q, 0), Math.max(s, 0)) + Math.min(Math.max(p, q, s), 0); };
