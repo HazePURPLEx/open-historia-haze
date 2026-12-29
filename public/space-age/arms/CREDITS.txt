@@ -9,11 +9,18 @@ Changes (scripts/space-age/arm-models/bake.py): far fewer triangles, laid out
 anew, cut into what moves, lettering taken off, and what shines kept as a
 picture of its own. The screens of the first one are drawn by the game.
 
+abyss: "Abyssal Pistol", Meshy, CC0 1.0 (public domain): its shape alone, in
+abyss.bin (scripts/space-age/arm-models/hew.py); what it is made of, its bright
+edges and its light are drawn by the game (src/Game/Space/arms/hewn.js).
+
 Shown in the hand on foot (src/Game/Space/arms/made.js).
 
 Built by us after shapes of others, with no file of theirs in the game
 (src/Game/Space/arms/rifles/): eighteen rifles after the "Sci-Fi Rifles Catalog"
 by neetu1985.com, and five after "Azure Railgun", "Azure Pulse Cannon", "Quantum
 Entanglement Rifle", "Azure Stormcaster" and "Try It Out". The rocket launcher
-(launcher.js) after "AT-2X Battlefield Dominator". All of these from Meshy, CC0 1.0
-(public domain).
+(launcher.js) after "AT-2X Battlefield Dominator", two rifles (rifles/rose.js,
+moon.js) after "Blue Rose Sniper" and "Blood Moon Mythic", and two swords (blades.js) after
+"Amethyst Riftblade" and "Starlit Runeblade", the signs on that one drawn anew. Eight
+more blades (edges.js) after single pieces of "Elemental Blades Collection" and
+"Arcane Armory". All of these from Meshy, CC0 1.0 (public domain).

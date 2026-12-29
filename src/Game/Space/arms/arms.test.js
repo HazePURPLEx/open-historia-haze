@@ -1,18 +1,21 @@
 import assert from "node:assert/strict";
 import fs from "node:fs";
 import { test } from "node:test";
+import { Quaternion, Vector3 } from "three";
 import { normalizeCharacter } from "../../../runtime/character.js";
 import { withItemInside, withItemState } from "../../../runtime/belongings.js";
 import { ARMS, armLookOf, ARM_LOOKS, armsOfThe, armsWithHim, CARRIED_BY, looksFor } from "../../../runtime/carriedArms.js";
 import { createHunter, hitHunter, HUNTER, hurtHunter, stepHunter } from "./foes.js";
 import { createOne, createWays, FOLK, hears, hurtOne, stepOne } from "./folk.js";
-import { readMade, isMade } from "./made.js";
+import { readHewn } from "./hewn.js";
+import { hewnParts, isHewn, isMade, readMade } from "./made.js";
 import { createArm, isBuilt } from "./models.js";
 import { cityOf } from "../walk/plan.js";
 import { createTally } from "./tally.js";
 import { createAir, LEAK } from "./leak.js";
 import { flownIn, harmAt } from "./rockets.js";
-import { createShooter, waysOf } from "./shooter.js";
+import { createShooter, swept, waysOf } from "./shooter.js";
+import { swungAt } from "./swing.js";
 
 const KIT = () => normalizeCharacter({ possessions: [
   { id: "holster", name: "Shoulder holster", category: "Gear", slot: "holster", wearing: true, holds: true }, { id: "p", name: "Grandad's old thing", category: "Weapons", arm: "pistol" }, { id: "r", name: "Rifle", category: "Weapons", arm: "rifle" },
@@ -41,6 +44,12 @@ test("the launcher fires one rocket at a time, which takes its time, and hits le
   g.step(1 / 60, { load: true }); assert.equal(g.loading, false, "nothing to load");
   assert.equal(flownIn(0, launcher.flies), 0); assert.ok(flownIn(0.25, launcher.flies) < 0.25 * launcher.flies); assert.ok(Math.abs(flownIn(1.5, launcher.flies) - flownIn(0.5, launcher.flies) - launcher.flies) < 1e-9);
   assert.deepEqual([0, 3, 6, 9].map((far) => harmAt(300, far, 6)), [300, 150, 0, 0]); assert.equal(harmAt(300, 0, 0), 0, "a struck rule hits nobody near");
+});
+test("a sword swings for as long as he holds the button, from one side and then the other, and reaches who is in front of him", () => {
+  const g = createShooter({ kind: "blade" }), { blade } = ARMS; run(g, 0.5, {}); const sides = [], seen = []; for (let t = 0; t < 5.5; t += 1 / 60) for (const one of g.step(1 / 60, { fire: true })) { seen.push(one.type); if (one.type === "swing") sides.push(g.side); } assert.ok(sides.length >= 9 && sides.length <= 11, `${sides.length}`); assert.ok(sides.every((side, n) => !n || side === -sides[n - 1])); assert.ok(seen.every((what, n) => what === (n % 2 ? "cut" : "swing")), "each stroke cuts once");
+  run(g, 1, {}); assert.equal(count(run(g, 0.1, { fire: true }), "swing"), 1); g.step(1 / 60, {}); g.step(1 / 60, { fire: true }); assert.equal(count(run(g, 2, {}), "swing"), 1, "a press during a stroke is remembered"); g.step(1 / 60, { load: true }); assert.equal(g.loading, false);
+  const way = [0, 0, -1], at = (degrees, far) => [Math.sin((degrees * Math.PI) / 180) * far, -Math.cos((degrees * Math.PI) / 180) * far]; assert.ok(swept(blade, [0, 0], way, at(0, 2)) > 0); assert.ok(swept(blade, [0, 0], way, at(-50, 2.2)) > 0); assert.equal(swept(blade, [0, 0], way, at(0, 3.2)), -1); assert.equal(swept(blade, [0, 0], way, at(120, 1.5)), -1);
+  const fist = new Vector3(), turn = new Quaternion(), rest = new Vector3(); swungAt(1, 1, rest, turn); for (const side of [1, -1]) { swungAt(0, side, fist, turn); assert.ok(fist.distanceTo(rest) < 1e-6, "it begins and ends at rest"); let was = null; for (let s = 0; s <= 1; s += 0.01) { swungAt(s, side, fist, turn); assert.ok([...fist.toArray(), ...turn.toArray()].every(Number.isFinite)); if (was) assert.ok(fist.distanceTo(was) < 0.09, "no jump"); was = fist.clone(); } }
 });
 test("aimed shots go where he looks, and none goes further off than the weapon says", () => { const way = [0.6, 0.0, -0.8]; for (const one of Object.values(ARMS)) for (const aim of [0, 1]) for (const to of waysOf(one, aim, way)) assert.ok((Math.acos(Math.min(1, to[0] * way[0] + to[1] * way[1] + to[2] * way[2])) * 180) / Math.PI <= one.wide[aim] + 0.01); });
 test("a hunter finds him, bites, can be hit in the head and dies once", () => {
@@ -72,10 +81,12 @@ test("a look is only a look: kept in the save, only for its own kind, and every 
   // Every look but our own make belongs to somebody, and what he can choose is what people make, or lay hands on.
   const owned = Object.values(CARRIED_BY).flat(); assert.deepEqual(Object.values(ARM_LOOKS).flat().map(({ id }) => id).filter((id) => id !== "plain" && !owned.includes(id)), []); for (const who of Object.keys(CARRIED_BY)) assert.ok(armsOfThe(who).every(({ kind, look }) => ARM_LOOKS[kind].some((one) => one.id === look)), who); assert.deepEqual(armsOfThe("ouranth"), []); assert.deepEqual(armsOfThe("ash"), [{ kind: "coil", look: "ash" }]);
   assert.deepEqual(Object.keys(ARM_LOOKS), Object.keys(ARMS)); const files = new URL("../../../../public/space-age/arms/", import.meta.url), all = Object.values(ARM_LOOKS).flat().map(({ id }) => id).filter((id) => id !== "plain"); assert.equal(new Set(all).size, all.length); assert.equal(isMade("plain"), false);
-  for (const id of all.filter(isMade)) { const file = fs.readFileSync(new URL(`${id}.bin`, files)), made = readMade(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)); assert.ok(made.parts.body && made.parts.slide && made.parts.trigger && made.parts.mag, id); for (const name of ["colour", "faces", "surface", "glow"]) assert.ok(fs.existsSync(new URL(`${id}-${name}.webp`, files)), `${id} ${name}`); }
+  // Those cut of small faces: only a shape, and what moves on it is cut out.
+  for (const id of all.filter(isHewn)) { const file = fs.readFileSync(new URL(`${id}.bin`, files)), buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), read = readHewn(buffer), parts = hewnParts(id, buffer); assert.ok(parts.body && parts.trigger && parts.chain, id); for (const shape of Object.values(parts)) { assert.ok(shape.attributes.position.count > 100, id); for (const name of ["position", "normal"]) assert.ok(shape.attributes[name].array.every(Number.isFinite), `${id} ${name}`); shape.dispose(); } assert.ok(read.faces.length > 0 && parts.body.userData.lamps.length === 1, id); }
+  for (const id of all.filter((one) => isMade(one) && !isHewn(one))) { const file = fs.readFileSync(new URL(`${id}.bin`, files)), made = readMade(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)); assert.ok(made.parts.body && made.parts.slide && made.parts.trigger && made.parts.mag, id); for (const name of ["colour", "faces", "surface", "glow"]) assert.ok(fs.existsSync(new URL(`${id}-${name}.webp`, files)), `${id} ${name}`); }
   // The others are built: whole numbers everywhere, the muzzle in front, the eye over it, a hand under it.
   for (const [kind, looks] of Object.entries(ARM_LOOKS)) for (const { id } of looks.filter((one) => one.id !== "plain" && !isMade(one.id))) {
-    assert.ok(isBuilt(id), id); const made = createArm(kind, { stuff: null, look: id }); assert.equal(made.look, id); assert.ok(made.muzzle.z < -0.25 && made.sight.y > made.muzzle.y && made.fore.z < -0.1 && made.fore.z > made.muzzle.z, id);
-    made.group.traverse((one) => { if (one.isMesh) for (const name of ["position", "normal"]) assert.ok(one.geometry.attributes[name].array.every(Number.isFinite), `${id} ${name}`); }); assert.ok(made.lamps.every((one) => one.r > 0 && one.a.concat(one.b, one.colour).every(Number.isFinite)), id); made.dispose();
+    assert.ok(isBuilt(id), id); const made = createArm(kind, { stuff: null, look: id }); assert.equal(made.look, id); if (kind === "blade") assert.ok(made.muzzle.y > 0.3 && made.hold === "none", id); else assert.ok(made.muzzle.z < -0.25 && made.sight.y > made.muzzle.y && made.fore.z < -0.1 && made.fore.z > made.muzzle.z, id);
+    made.group.traverse((one) => { if (one.isMesh) for (const name of ["position", "normal"]) assert.ok(one.geometry.attributes[name].array.every(Number.isFinite), `${id} ${name}`); if (one.isMesh) { const { array } = one.geometry.attributes.normal; let none = 0; for (let n = 0; n < array.length; n += 3) none += Math.hypot(array[n], array[n + 1], array[n + 2]) < 0.2; assert.equal(none, 0, `${id}: every point faces some way, or it is drawn as a speck`); } }); assert.ok(made.lamps.every((one) => one.r > 0 && one.a.concat(one.b, one.colour).every(Number.isFinite)), id); made.dispose();
   }
 });

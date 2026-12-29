@@ -39,7 +39,7 @@ export const stepOne = (one, dt, { ways, air, exits, dome, threat, clear }) => {
 };
 const away = (ways, threat, one) => { let best = ways.spots[0], far = -1; for (let n = 0; n < 24; n += 1) { const s = ways.spots[Math.floor(Math.random() * ways.spots.length)], d = threat ? Math.hypot(s[0] - threat.x, s[1] - threat.z) - 0.3 * Math.hypot(s[0] - one.x, s[1] - one.z) : Math.random(); if (d > far) { far = d; best = s; } } return ways.field(...best); };
 /** They hear a shot. */
-export const hears = (one, from) => { if (one.health > 0 && !one.safe && Math.hypot(one.x - from.x, one.z - from.z) < FOLK.hears) one.afraid = FOLK.calms; };
+export const hears = (one, from, within = FOLK.hears) => { if (one.health > 0 && !one.safe && Math.hypot(one.x - from.x, one.z - from.z) < within) one.afraid = FOLK.calms; };
 const fall = (one, way) => { one.health = 0; one.dead = 1e-4; one.way = way; };
 /** Hurt by so much, by a shot that flies along `push` ([x, z]). Gives whether that was the end of them. */
 export const hurtOne = (one, by, push = [0, 0]) => { if (one.health <= 0) return false; one.health -= by; one.afraid = FOLK.calms; if (one.health > 0) return false; const along = push[0] * Math.sin(one.turn) - push[1] * Math.cos(one.turn); fall(one, along >= 0 ? 1 : -1); return true; };

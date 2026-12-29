@@ -117,8 +117,10 @@ const NEW_UPDATES = [
       items: [
         "The armoury of a garrison in one of your colonies has new rifles and pistols. Most weapons come in more than one look: press one among your Things and choose how it looks in your hand.",
         "It also sells a rocket launcher. It fires one rocket at a time, hits everyone near where it bursts, and one is enough for a pane of a dome.",
+        "It sells a sword too, long or short and broad. One sweep hits everyone in front of you, and hardly anybody hears it.",
         "The windows of your ship show the ground, the city and the sky where it has landed, and the world below you in space.",
         "When you buy another ship, one press on the Crew page moves each of your crew over to it.",
+        "On a slow computer the screen no longer goes black for a moment while you fly or walk.",
       ],
       button: "To the armoury",
     }],
