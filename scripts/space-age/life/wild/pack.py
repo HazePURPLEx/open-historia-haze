@@ -47,6 +47,33 @@ TINTS["wolf"] = lambda c, m: np.clip(cold(wild(c, m)) ** 0.55 * [0.97, 1.02, 1.0
 # (The spider of the ice: its red eyes take the one light of its world.)
 TINTS["rhino"] = lambda c, m: np.clip(c * [0.93, 1.04, 1.0], 0, 1)   # (its blue a little less violet, as the ice there is)
 TINTS["icespider"] = lambda c, m: (lambda red: np.clip(cold(c) ** 0.62 * [0.96, 1.02, 1.06], 0, 1) * (1 - red) + np.array([0.55, 0.93, 1.0]) * np.clip(m["v"] * 1.15, 0, 1)[..., None] * red)((near(m["h"], 8, 40) * S(0.3, 0.55, m["s"]))[..., None])
+# (Four that came in many colours are given those of the one world they stand on. `turned`: each hue of the file, 0 to 360, becomes a colour there, as light or dark as it was.)
+def turned(c, m, rows, pale, power=1.0):
+    h = np.array([r[0] for r in rows], float); to = np.array([[int(r[1][k:k + 2], 16) / 255 for k in (1, 3, 5)] for r in rows]); H = np.r_[h[-1] - 360, h, h[0] + 360]; T = np.vstack([to[-1:], to, to[:1]]); t = np.stack([np.interp(m["h"], H, T[:, k]) for k in range(3)], -1); p = np.array([int(pale[k:k + 2], 16) / 255 for k in (1, 3, 5)]); much = S(0.10, 0.30, m["s"])[..., None]
+    return np.clip((t * much + p * (1 - much)) * (m["v"] ** power / 0.6)[..., None], 0, 1)
+LIGHT = np.array([0.84, 0.96, 0.60])   # (the one light of the living light world)
+def lights(c, g): k = np.clip(g * 3, 0, 1)[..., None]; return c * (1 - k) + LIGHT * (0.45 + 0.55 * g[..., None]) * k
+GLOW["lily"] = lambda m: np.clip(S(1.64, 1.72, m["y"]) * S(0.6, 0.85, m["v"]) + 0.95 * (1 - S(0.06, 0.34, np.hypot(m["x"], m["z"] + 0.02))) * S(1.36, 1.5, m["y"]) * S(0.45, 0.8, m["v"]) + 0.55 * S(0.86, 0.97, m["v"]) * near(m["h"], 180, 40) + 0.8 * S(0.8, 0.95, m["v"]) * S(0.75, 0.85, m["y"]) * (1 - S(1.2, 1.3, m["y"])), 0, 1)   # (its threads, its throat, the veins of its leaves, its small lamps)
+GLOW["quantum"] = lambda m: np.clip(near(m["h"], 25, 32) * S(0.55, 0.85, m["v"]) + near(m["h"], 205, 26) * S(0.45, 0.8, m["v"]), 0, 1)
+GLOW["ember"] = lambda m: near(m["h"], 22, 30) * S(0.62, 0.92, m["v"]) * S(0.5, 0.75, m["s"])
+GLOW["inferno"] = lambda m: near(m["h"], 26, 22) * S(0.6, 0.9, m["v"]) * S(0.5, 0.75, m["s"])
+TINTS["lily"] = lambda c, m: lights(turned(c, m, [[0, "#8f907a"], [170, "#2b4636"], [205, "#33503f"], [235, "#5f7062"], [270, "#7f8b74"], [320, "#93997f"]], "#5d6a58", 1.5), np.clip(GLOW["lily"](m), 0, 1))
+TINTS["quantum"] = lambda c, m: lights(turned(c, m, [[0, "#666a58"], [25, "#787c62"], [205, "#56705c"], [280, "#3c4a3e"], [310, "#59645a"], [335, "#7b8274"]], "#3a4036", 1.1), np.clip(GLOW["quantum"](m), 0, 1))
+TINTS["ember"] = lambda c, m: turned(c, m, [[0, "#b8392c"], [18, "#cf5a3c"], [40, "#e0a274"], [75, "#8f7a5c"], [110, "#75685a"], [160, "#6d6258"], [340, "#93282c"]], "#8a7867", 0.95)
+# (The guard and the keepers of the lost world have stood out in the dust for ages like everything there: their steel has rusted in patches, their feet are full of dust, their orange lines have gone out, and only the eye still burns.)
+def patches(m, wide, seed):
+    from scipy.ndimage import map_coordinates
+    v = np.random.default_rng(seed).random((32, 32, 32)); at = np.stack([m["x"], m["y"], m["z"]]) / wide; return map_coordinates(v, at.reshape(3, -1) % 32, order=1, mode="grid-wrap").reshape(m["x"].shape)
+eye = lambda m, y=1.555, r=0.055, z=0.2: S(r + 0.02, r, np.hypot(m["x"], m["y"] - y)) * S(z, z + 0.04, -m["z"])
+lens = lambda m: eye(m, 1.725, 0.03, 0.08)
+GLOW["guard"] = lambda m: eye(m) * near(m["h"], 0, 40) * S(0.35, 0.6, m["s"]) * S(0.3, 0.7, m["v"])
+GLOW["keeper"] = lambda m: 0.55 * lens(m) * S(0.35, 0.6, m["v"])
+def rusted(c, m, look=eye):
+    e = look(m)[..., None]; plain = c.mean(2, keepdims=True); went = (near(m["h"], 35, 26) * S(0.35, 0.6, m["s"]))[..., None]; c = c * (1 - went * (1 - e)) + plain * [0.42, 0.36, 0.30] * went * (1 - e); n = 0.5 * patches(m, 0.11, 1) + 0.3 * patches(m, 0.035, 2) + 0.2 * patches(m, 0.012, 3); much = S(0.50, 0.60, n + 0.10 * (1 - S(0.3, 1.2, m["y"])))[..., None]; fine = patches(m, 0.008, 4)[..., None]
+    rust = np.array([0.40, 0.215, 0.12]) * (0.55 + 0.8 * fine) * (0.55 + 1.1 * plain); dust = (S(0.42, 0.62, 0.6 * patches(m, 0.07, 5) + 0.4 * patches(m, 0.02, 6)) * (0.25 + 0.65 * (1 - S(0.05, 0.6, m["y"]))))[..., None]; w = c * [1.12, 1.06, 0.96] * (1 - much * 0.85) + rust * much * 0.85; w = w * (1 - dust) + np.array([0.50, 0.44, 0.34]) * (0.5 + plain) * dust
+    return np.clip(w * (1 - e) + c * e, 0, 1)
+TINTS["guard"] = rusted
+TINTS["keeper"] = lambda c, m: rusted(c * (1 - lens(m)[..., None]) + c * [1.25, 0.85, 0.45] * lens(m)[..., None], m, lens)
 def octs(n): n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9); return np.round(n * 127).astype(np.int8)
 for f in sorted(os.listdir(src)):
     if not f.endswith(".npz") or (only and f[:-4] not in only): continue

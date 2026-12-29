@@ -10,6 +10,8 @@ METRES = 6.4  # of src/runtime/space/shipSizes.js
 MATS, made, lamps, stack = {}, [], [], [np.eye(4)]  # MATS: name -> (colour as on a screen, rough, how much of a metal, light of its own, how much one plate differs from the next)
 dice = np.random.default_rng(7)
 RIM, HEART, HAZE = [.10, .45, 1.0], [.80, .96, 1.0], [.05, .22, .55]  # its light: at the edge of it, in the middle, and as a haze in the air before it
+PALE = 0.0  # how open a pale plate lies at the least, where another one covers a corner of it: else its shade is drawn over the whole of it like a smudge
+SHINES = .6  # how bright a light of a warm colour must be to fall on the plates round it
 FAR = False  # while it is on, what is made is the ship as it is seen from far off: its large forms, without edges, gaps and small things
 STEP, SWEEP, ROUND, SEAM, SMALL = 0.55, 0.22, 8, 0.004, 0.7  # how finely armour bends, how finely its outline runs, how many sides a cable has, half a hair-thin seam, and how long one of its works is
 EDGE, GAP = 0.35, 0.45  # how much of an edge is taken off and how wide a gap stands, of what is written: a hair of light, a centimetre or two of dark
@@ -255,9 +257,9 @@ def save(key, out, table, quick=False, reach=1.6):
     if quick: open_ = {p: np.tile([1.0, 0.0], (len(q[0]), 1)) for p, q in joined.items()}
     else:
         half = v[:, 0] >= -1e-6; idx = np.flatnonzero(half); cut = [idx[i::4] for i in range(4)]
-        with Pool(4) as pool: got = pool.map(_shut, [(v, t, look[t[:, 0], 5] * ((look[t[:, 0], 2] > look[t[:, 0], 0]) | (look[t[:, 0], 5] > .6)), v[c], n[c], reach) for c in cut]); o = np.empty((len(idx), 2)); [o.__setitem__(slice(i, None, 4), g) for i, g in enumerate(got)]
+        with Pool(4) as pool: got = pool.map(_shut, [(v, t, look[t[:, 0], 5] * ((look[t[:, 0], 2] > look[t[:, 0], 0]) | (look[t[:, 0], 5] > SHINES)), v[c], n[c], reach) for c in cut]); o = np.empty((len(idx), 2)); [o.__setitem__(slice(i, None, 4), g) for i, g in enumerate(got)]
         a = np.tile([1.0, 0.0], (len(v), 1)); a[idx] = o; look_up = {k: q for k, q in zip(map(tuple, np.round(np.c_[v[idx], n[idx]], 3).tolist()), o.tolist())}; rest = np.flatnonzero(~half); a[rest] = [look_up.get(k, [0.7, 0]) for k in map(tuple, np.round(np.c_[v[rest] * (-1, 1, 1), n[rest] * (-1, 1, 1)] + 0.0, 3).tolist())]; open_ = {"rest": a, **{p: np.tile([1.0, 0.0], (len(joined[p][0]), 1)) for p in ("glass", "far") if p in joined}}
     for p, (v, n, look, t) in joined.items():
-        a = np.empty(len(v), [("at", "<i2", 3), ("n", "i1", 3), ("x", "i1"), ("rest", "u1", 8)]); a["at"] = np.round(game(v) / METRES / big * 32767); a["n"] = np.round(game(n) * 127); a["x"] = np.where(look[:, :3].sum(1) == 0, 5, 0); a["rest"][:, :6] = np.round(np.clip(look, 0, 1) * 255); a["rest"][:, 6:] = np.round(open_[p] * 255)
+        a = np.empty(len(v), [("at", "<i2", 3), ("n", "i1", 3), ("x", "i1"), ("rest", "u1", 8)]); a["at"] = np.round(game(v) / METRES / big * 32767); a["n"] = np.round(game(n) * 127); a["x"] = np.where(look[:, :3].sum(1) == 0, 5, 0); a["rest"][:, :6] = np.round(np.clip(look, 0, 1) * 255); open_[p][:, 0] = np.where(look[:, :3].mean(1) > .55, np.maximum(open_[p][:, 0], PALE), open_[p][:, 0]); a["rest"][:, 6:] = np.round(open_[p] * 255)
         table["parts"]["near" if p == "rest" and "far" in joined else p] = {"at": len(data), "points": len(a), "corners": int(t.size)}; data += a.tobytes(); data += t.astype("<u4").tobytes(); count += len(t)
     head = json.dumps(table).encode(); head += b" " * (-len(head) % 4); open(f"{out}/{key}.bin", "wb").write(len(head).to_bytes(4, "little") + head + data); print("DONE", key, count, "faces", {p: q["points"] for p, q in table["parts"].items()}, round((len(head) + len(data)) / 1e6, 2), "MB")
