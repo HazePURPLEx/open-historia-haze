@@ -110,30 +110,20 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-State: 29 December 2026, 21:40 London.
+State: 29 December 2026, 22:10 London.
 
-**Out:** Windows 0.0.35, `eec58fa4e`.
-
-**`try/editor`: `0a12204f1`, NOT out.** Joined at 21:35 because the owner asked for it. In it:
-- the big version `dd2195f8f` (below) and the new faces since: Renata, Coralie, Juno;
+**Out:** Windows 0.0.37, `10bf40d0b` on `test-client`. The owner sent it themselves: pull request 58, `try/editor` `997cc051c` merged into `test-client`. The one before it is 0.0.35, `eec58fa4e`; build 36 was cancelled and never came out. In it:
+- the big version `dd2195f8f` and the new faces since: Renata, Coralie, Juno, Lenora;
 - the owner's own commit `93354d2eb`: the fixed line about real people is taken out;
 - the Global rules page, the admin side, its keys and the locks in scenarios are taken out ([report](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/integration/rule-locks-removed/README.md)). Points 3 and 5 of section 1 were written before that;
 - the game comes with Rise to Power 1.2 as its only scenario ([report](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/integration/only-rise-to-power/README.md)).
 
-**Line 5 of `src/runtime/rules/alwaysTold.js` is empty.** It is the place of the rule that keeps real people out of romantic and sexual content. The owner chose to have it empty, to write it themselves. While it is empty the AI isn't told that rule by the game itself, only by a scenario that has one (Rise to Power 1.2 does). For that reason the Claudes in the owner's project don't send this version.
+**Line 5 of `src/runtime/rules/alwaysTold.js` is empty,** in 0.0.37 too. It is the place of the rule that keeps real people out of romantic and sexual content. The owner chose to have it empty, to write it themselves. While it is empty the AI isn't told that rule by the game itself, only by a scenario that has one (Rise to Power 1.2 does). For that reason the Claudes in the owner's project don't send a version themselves.
 
-- Tested: on `16292a617` 17,361 tests, all but the Editor's head shapes (26 known failures, and one that has since been taken out). On `0a12204f1` the server's tests and those near the change (only two known failures, in the rules tests), and a fresh start by hand: only Rise to Power in the list, a new game is made, Create Scenario works.
-- Not tested: the whole suite on `0a12204f1` itself, the packed Windows app, the update from 0.0.35, a real AI.
-- How a version goes out: section 6. `test-client` is untouched, at `dd2195f8f`.
-
-**The big version, NOT out:** `dd2195f8f`. It is `dd0e1ede5` with 0.0.35 and a new face, Isolde.
-- `test-client` stands at it already. Its build ([run 52599897969](https://github.com/HazePURPLEx/open-historia-haze/actions/runs/52599897969)) was cancelled at 20:01 while it was publishing. The published version is still 0.0.35.
-- **Don't press "Re-run" on that build, and don't push anything to `test-client`,** not even a small mend on top: either one sends the big version out.
-- Tested: the full suite on `dd0e1ede5` (17,947 tests, only the known failures); with 0.0.35 and Isolde in it the scene maker's 819 tests, the rules, notices and language tests, and a build. A year's skip in a huge game sent the AI the same text, and Undo was exact. Sending a ship to the Moon, flying it, and V for first person were tried by hand. The build's own check on Windows passed too.
-- Not tried by hand: evenings in this very build, steering the Sunderer, the new stations and worlds.
-- Seen: a ship sent to the Moon is said to be "On the ground", but Fly begins 370 km above it.
-- To send it once the owner says so: re-run that build, or push a newer commit to `test-client`. Then section 7.
-- To send something small WITHOUT it: section 8, with the content of `eec58fa4e` plus the small change.
+- Tested: the full suite but the Editor's heads on `0a12204f1` (17,360 tests, 26 known failures: 22 language packs, institution translations, two in the rules tests, one on what a skip is told). On `997cc051c` the notice, language and bundled-scenario tests. By hand, before the last new faces: a fresh start shows only Rise to Power, a new game is made, Create Scenario works. The build's own check on Windows passed.
+- Not tested: the update from 0.0.35 on a real PC, a real AI. Not tried by hand: evenings, steering the Sunderer, the new stations and worlds.
+- Seen in the big version: a ship sent to the Moon is said to be "On the ground", but Fly begins 370 km above it.
+- `try/editor` has gone on since, with the new face Roxy (`682c45eb0`). That isn't out.
 
 `980f03a33` on `claude/project-thread-licfe3` was a trial with unfinished hair: don't use it.
 
