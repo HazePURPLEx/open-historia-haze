@@ -14,7 +14,7 @@ import { flagOn } from "./flag.js";
 import { DOMED, DUG } from "./kinds.js";
 import { treesOnGreen } from "./greenTown.js";
 import { isGreen, quartersOf } from "./houses.js";
-import { domeOf, EDGE, hash, heightOn, landNet, MIDDLE, mix, PAD, seaOf, SIZE, step, tallOf, treeNow, treeSpots } from "./land.js";
+import { coldOf, domeOf, EDGE, hash, heightOn, landNet, MIDDLE, mix, PAD, seaOf, SIZE, step, tallOf, treeNow, treeSpots } from "./land.js";
 import { laidOut } from "./laidOut.js";
 import { markShape } from "./marks.js";
 import { SHORES } from "./novaLand.js";
@@ -62,11 +62,11 @@ const material = (shared, { own = {}, vertex = "", place = "", head = "", colour
   };
   m.customProgramCacheKey = () => `ground-${key}`; return m;
 };
-const SOIL = `uniform float sea,cold,wet,life,thin;uniform vec3 dust,sand,rust,cliff,moss,olive,leaf,beach,rime;varying float vHollow,vFrost;`;
+const SOIL = `uniform float sea,cold,thaw,wet,life,thin;uniform vec3 dust,sand,rust,cliff,moss,olive,leaf,beach,rime;varying float vHollow,vFrost;`;
 const LAND = `{float n1=texture2D(grain,vAt.xz*.1875).r,n2=texture2D(grain,vAt.zx*1.0625+.3).g,n3=texture2D(grain,vAt.xz*.05+.6).r;n1=mix(n1,texture2D(grain,vAt.zx*.071+.1).g,.35);
 float h=vAt.y,ny=normalize(vUp).y,near=smoothstep(1.5,-.1,h-sea-(n3-.5)*1.6),temp=cold-(h>.6?(h-.6)*7.:0.),slope=smoothstep(.93,.72,ny);
 vec3 c=mix(dust,sand,smoothstep(.25,.75,n1));c=mix(c,rust,smoothstep(.52,.72,n3)*.6);c*=.72+.56*n2;float n4=texture2D(grain,vAt.xz*4.3+.7).r,close=smoothstep(30.,8.,vFar);c*=1.+(n4-.5)*(.30+.45*close);c=mix(c,cliff*(.7+.6*n2),slope*.75);c*=mix(1.,.62,near*smoothstep(.10,.4,wet));
-float g=smoothstep(.0,.46,life*1.35+(n1-.5)*.55+(n3-.5)*.5-(1.-near)*.52)*smoothstep(-6.,4.,temp)*(1.-slope*.75);vec3 k=mix(moss,mix(olive,leaf,clamp(n1*1.2-.1,0.,1.)),smoothstep(.1,.55,g));c=mix(c,k*(.72+.55*n2)*(1.+(n4-.5)*(.2+.5*close)),g);
+float g=smoothstep(.0,.46,life*1.35+(n1-.5)*.55+(n3-.5)*.5-(1.-near)*.52)*smoothstep(-6.,4.,temp-thaw)*(1.-slope*.75);vec3 k=mix(moss,mix(olive,leaf,clamp(n1*1.2-.1,0.,1.)),smoothstep(.1,.55,g));c=mix(c,k*(.72+.55*n2)*(1.+(n4-.5)*(.2+.5*close)),g);
 if(wet>.12)c=mix(c,beach*(.8+.4*n2),smoothstep(.075,.03,h-sea+(n1-.5)*.05));
 float snow=smoothstep(-9.,-19.,temp+(n1-.5)*12.+(n3-.5)*8.+6.*smoothstep(.86,.74,ny))*smoothstep(.10,.28,thin)*smoothstep(.06,.22,wet);snow=max(snow,vFrost*smoothstep(9.,-3.,cold)*(.86+.28*n2)*(1.-slope*.35));c=mix(c,rime,min(1.,snow));diffuseColor.rgb=c;dim=1.-.55*vHollow;}`;
 // Windows on the walls that have them, a few of them lit.
@@ -126,7 +126,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
   const deepness = new DataTexture(Uint16Array.from(net.deep, DataUtils.toHalfFloat), WIDE, WIDE, RedFormat, HalfFloatType); deepness.magFilter = deepness.minFilter = LinearFilter; deepness.needsUpdate = true;
   const u = {
     haze: { value: new Color() }, thick: { value: new Vector2(0.3, 0) }, shift: { value: 0 }, grain: { value: noisePicture() }, time: { value: 0 }, overcast: { value: 0 }, sky: { value: new Color() }, sun: { value: new Color() }, toSun: { value: toSun },
-    sea: { value: -9 }, cold: { value: -40 }, wet: { value: 0 }, life: { value: 0 }, thin: { value: 0 }, ground: { value: deepness }, reach: { value: REACH },
+    sea: { value: -9 }, cold: { value: -40 }, /** How much warmer that is than it really is: moss goes by the real cold. */ thaw: { value: 0 }, wet: { value: 0 }, life: { value: 0 }, thin: { value: 0 }, ground: { value: deepness }, reach: { value: REACH },
     ...Object.fromEntries(Object.entries(soil).filter(([, hex]) => typeof hex === "string").map(([key, hex]) => [key, { value: rgb(hex) }])), soil: { value: rgb(soil.sand) },
   };
 
@@ -210,7 +210,7 @@ export const createGround = async (canvas, { place = "mars", seed = 0, near = ""
     if (HAZY[place]) { const [, g, b] = HAZY[place]; for (const it of [u.sky, u.haze, u.sun]) it.value.multiply(new Color(1, mix(1, g, airy), mix(1, b, airy))); }
     // (A world with a theme of its own has that sky here too: its light, its shadows and its haze are in its colours, as bright as any.)
     const air = themeOf(place, bars)?.sky; if (air) for (const [to, from] of [[u.sky.value, air.high], [u.haze.value, air.low]]) { const own = new Color(...[1, 3, 5].map((at) => parseInt(from.slice(at, at + 2), 16) / 255)), light = (c) => c.r * 0.3 + c.g * 0.59 + c.b * 0.11; to.lerp(own.multiplyScalar(light(to) / Math.max(0.05, light(own))), 0.8 * bars.air); }
-    u.thick.value.x = mix(0.3, 0.42, bars.air); u.sea.value = seaOf(bars); u.cold.value = coldAt(place, bars); u.wet.value = bars.water; u.life.value = bars.life; u.thin.value = bars.air; u.overcast.value = step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water);
+    u.thick.value.x = mix(0.3, 0.42, bars.air); u.sea.value = seaOf(bars); u.cold.value = coldAt(place, bars); u.thaw.value = u.cold.value - coldOf(bars); u.wet.value = bars.water; u.life.value = bars.life; u.thin.value = bars.air; u.overcast.value = step(0.25, 0.7, bars.air) * step(0.1, 0.5, bars.water);
     sun.color.copy(u.sun.value); dome.color.copy(u.sky.value).multiplyScalar(0.34); dome.groundColor.copy(u.sky.value).multiplyScalar(0.034); fill.color.setRGB(0.06, 0.045, 0.035); scene.background = u.haze.value; water.visible = u.sea.value > -4; water.position.y = u.sea.value;
   };
   const draw = (fresh = false) => { paint(); build(fresh); dig(); plant(); strew(); glaze(); mark(); fly(); renderer.shadowMap.needsUpdate = true; changed = true; };

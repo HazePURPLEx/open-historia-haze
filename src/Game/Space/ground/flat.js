@@ -1,7 +1,7 @@
 /*! Open Historia — the ground of a colony from straight above © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The same land, sea and woods as the 3D one, worked out in plain sums and laid on a picture in a few flat tones, for a machine without 3D and for
 // anybody who would rather build on a plan. GroundFlat.jsx puts the plots on it. Pure: gives the points, and draws nothing itself.
-import { heightOn, MIDDLE, mix, seaOf, SIZE, step, treeNow } from "./land.js";
+import { coldOf, heightOn, MIDDLE, mix, seaOf, SIZE, step, treeNow } from "./land.js";
 import { coldAt, iceLeft } from "./near.js";
 import { soilOf } from "./soils.js";
 
@@ -19,7 +19,7 @@ export const flatPicture = (net, bars, place, w = 768, h = 584, ice = null, home
       const high = row[i], x = FLAT.x + (i + 0.5) * dx, y = FLAT.y + (j + 0.5) * dy, uneven = Math.sin(x * 1.7 + Math.sin(y * 1.3) * 1.4) * Math.sin(y * 1.9 + Math.sin(x * 1.1) * 1.6) * 0.5; let c;
       if (high < sea) { const frozen = cold + uneven * 9 < -8; c = frozen ? soil.rime : blend(soil.shoal, soil.deep, in3(step(0.02, 0.9, sea - high), 4)); }
       else {
-        c = blend(soil.sand, soil.rust, in3(0.45 - uneven * 0.55 + step(0.3, 2.4, high) * 0.3, 5)); const near = step(1.5, -0.1, high - sea), green = step(0.05, 0.5, bars.life * 1.3 + uneven * 0.35 - (1 - near) * 0.5) * step(-6, 4, cold - Math.max(0, high - 0.6) * 7);
+        c = blend(soil.sand, soil.rust, in3(0.45 - uneven * 0.55 + step(0.3, 2.4, high) * 0.3, 5)); const near = step(1.5, -0.1, high - sea), green = step(0.05, 0.5, bars.life * 1.3 + uneven * 0.35 - (1 - near) * 0.5) * step(-6, 4, coldOf(bars) - Math.max(0, high - 0.6) * 7);
         c = blend(c, blend(soil.olive, soil.leaf, in3(green, 3)), in3(green, 3)); if (sea > -4 && high - sea < 0.055) c = soil.beach;
         if (step(-9, -19, cold - Math.max(0, high - 0.6) * 7 + uneven * 12) * step(0.1, 0.28, bars.air) * step(0.06, 0.22, bars.water) > 0.5 || (left > 0 && ice(x, y) * left > 0.5)) c = soil.rime;
         // (Lit from the north-west, in a few tones. Over some way, or each cell of the net would show.)
