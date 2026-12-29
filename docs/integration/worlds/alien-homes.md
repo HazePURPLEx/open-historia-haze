@@ -18,7 +18,7 @@ Branch `worlds/alien-homes`, from `claude/project-thread-5carwt` at `94a85194b`.
 Walking in it, solid walls, speed on a real graphics card, the built game.
 
 ## Traps
-- Material numbers 95, 96, 97 and 199 are used here, beside the station's 41 to 47 and 98.
+- Material numbers 195, 196, 197 and 199 are used here, beside the station's 41 to 47 and 98.
 - Leaves need the size of their card in `luck` (whole quarters of a metre) and cast their own shadow (`customDepthMaterial` in `scene.js`). Without it every card throws a square.
 - Smooth leaves showed white far off. Rough 1, and a normal that leans to whoever looks, mends it.
 - `finish.js` has one new setting, `fades`: from where to where the shade in corners goes away. Left out, it is as it was.

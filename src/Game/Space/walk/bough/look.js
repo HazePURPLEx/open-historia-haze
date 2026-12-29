@@ -4,7 +4,7 @@ import { DataTexture, LinearFilter, LinearMipmapLinearFilter, RepeatWrapping, Te
 import { GROWN, HOLLOWS, LEAFY } from "../../stations/hollowStreet.js";
 
 /** `leaves`: a card of many small leaves (its luck: a whole number of quarter metres for half its size, and luck behind the point; u and v in metres from its middle); `great`: bark as deep as a hand is long (u round it, v along it); `trodden`: the top of a bough that people walk on (u: metres from its middle, luck: 0 to 0.9; v along it); `rooms`: bark with tall windows in it, pointed like a leaf, and lit rooms behind them (metres). */
-export const BOUGH = Object.freeze({ ...GROWN, leaves: 95, great: 96, trodden: 97, rooms: 199 });
+export const BOUGH = Object.freeze({ ...GROWN, leaves: 195, great: 196, trodden: 197, rooms: 199 });
 export const HUES = Object.freeze({ ...LEAFY, leaf: "#5c8534", young: "#93a83c", deep: "#345a2b", old: "#6d5139", pale: "#b49a72" });
 
 // The light under the crowns: gold where the sun is, green above, dark and blue below. `late`: 0 in the afternoon, 1 at night.
@@ -13,17 +13,17 @@ vec3 woodTo(vec3 d){float s=max(dot(d,toSun),0.),u=d.y;vec3 c=mix(vec3(.135,.195
 vec3 seenWood(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l;float low=exp(clamp((-34.-min(at.y,eye.y))*.060,-6.,1.5)),k=1.-exp(-max(0.,l-8.)*(.0024+.0050*low));return mix(c,woodTo(normalize(vec3(d.x,d.y*.65,d.z))),k);}
 `;
 const MINE = `
-else if(k==95.){float half_=floor(luck)*.25,own=fract(luck),w_=max(fwidth(q.x),fwidth(q.y));float one_=half_<.8?.075:.30,step_=max(0.,log2(w_*7./one_)),cell=one_*exp2(floor(step_)),out_=length(q)/half_,cut_=0.,tone_=.8,rib_=0.,edge_=.55*texture2D(grain,q*(half_<.8?.3:.075)+own*7.).r+.45*texture2D(grain,q*.21+own*3.).g;
+else if(k==195.){float half_=floor(luck)*.25,own=fract(luck),w_=max(fwidth(q.x),fwidth(q.y));float one_=half_<.8?.075:.30,step_=max(0.,log2(w_*7./one_)),cell=one_*exp2(floor(step_)),out_=length(q)/half_,cut_=0.,tone_=.8,rib_=0.,edge_=.55*texture2D(grain,q*(half_<.8?.3:.075)+own*7.).r+.45*texture2D(grain,q*.21+own*3.).g;
  if(out_>.52+.95*edge_)discard;
  for(int i=0;i<3;i++){float a_=float(i)*1.1+own*6.;mat2 m_=mat2(cos(a_),sin(a_),-sin(a_),cos(a_));vec2 p_=m_*q/cell+float(i)*.37,id_=floor(p_),l_=fract(p_)-.5;float r_=dice(id_+floor(own*91.)+float(i)*7.);if(r_<.10+.30*out_)continue;float b_=r_*40.;l_=mat2(cos(b_),sin(b_),-sin(b_),cos(b_))*l_;float y_=l_.y/.52,wide_=.25*(1.-y_*y_)*(1.-.35*y_);if(abs(l_.x)<wide_+w_/cell*.35){cut_=1.;tone_=.55+.80*fract(r_*17.);rib_=smoothstep(.03+w_/cell,0.,abs(l_.x))*smoothstep(3.,0.,step_);if(fract(r_*31.)>.90)tone_*=1.35;}}
  if(cut_<.5)discard;c=vTint*tone_*(1.+.30*rib_)*(.58+.5*edge_);c=mix(c,c*vec3(1.35,1.12,.55),smoothstep(.55,.95,own)*.55);float s_=max(dot(look,toSun),0.);glow=c*vec3(1.10,1.05,.22)*(.05+.95*pow(s_,5.))*(1.-dusk)*.50;gu=toSun;gv=look;lean=vec2(-.50,.75);rough_=1.;bump_=0.;}
-else if(k==96.){vec2 p=vec2(q.x*.030+(ROUND(.021,.3).g-.5)*.10,q.y*.0062)+luck*3.;float near_=smoothstep(140.,20.,off),tiny_=smoothstep(28.,5.,off);
+else if(k==196.){vec2 p=vec2(q.x*.030+(ROUND(.021,.3).g-.5)*.10,q.y*.0062)+luck*3.;float near_=smoothstep(140.,20.,off),tiny_=smoothstep(28.,5.,off);
 #define RID(v) min(1.,FUR(v))
  float a=RID(p),a2=RID(p+vec2(.0035,0.)),b=RID(p*vec2(3.1,2.2)+.31),b2=RID(p*vec2(3.1,2.2)+.31+vec2(.004,0.)),d_=RID(p*vec2(9.7,8.)+.7),d2=RID(p*vec2(9.7,8.)+.7+vec2(.006,0.));
  vec3 s1=texture2D(barks,q/7.5+luck).rgb,s2=texture2D(barks,q/2.3+luck*5.).rgb;laid(q,N,gu,gv);lean+=vec2((a2-a)*2.6+(b2-b)*1.2*near_,0.)-(s1.rg*2.-1.)*1.0*near_-(s2.rg*2.-1.)*.9*tiny_;
  float deep_=smoothstep(.0,.38,a)*mix(.8,smoothstep(.0,.45,b),.75*near_);c=mix(vec3(.030,.020,.013),vTint*1.25,deep_)*(.30+1.35*s1.b)*mix(1.,.40+1.15*s2.b,tiny_)*(.75+.55*wide.r);
  float grow_=smoothstep(.50,.70,ROUND(.017,.6).r*.65+ROUND(.11,.1).g*.35+.16*N.y+.10*(1.-deep_));worked(g,6.,1.1);float fur_=dot(skin,vec3(.33));c=mix(c,mix(vec3(.050,.078,.022),vec3(.125,.150,.040),fine.r)*(.35+.75*mix(1.,fur_,tiny_)),grow_*.85*smoothstep(.15,.55,s1.b+.35*grow_));rough_=1.;bump_=.25;}
-else if(k==97.){float side_=luck,m1=texture2D(grain,vec2(q.x*.23,q.y*.017)+.2).r,m2=min(1.,FUR(vec2(q.x*.19+(mid.g-.5)*.05,q.y*.011))),m3=min(1.,FUR(vec2(q.x*.71,q.y*.05)+.4));float dirty=ROUND(.045,.2).r*.55+ROUND(.19,.7).g*.45;
+else if(k==197.){float side_=luck,m1=texture2D(grain,vec2(q.x*.23,q.y*.017)+.2).r,m2=min(1.,FUR(vec2(q.x*.19+(mid.g-.5)*.05,q.y*.011))),m3=min(1.,FUR(vec2(q.x*.71,q.y*.05)+.4));float dirty=ROUND(.045,.2).r*.55+ROUND(.19,.7).g*.45;
  vec3 worn_=mix(vec3(.112,.074,.043),vec3(.255,.182,.108),m1*.6+.4*fine.r)*(.62+.42*smoothstep(0.,.30,m2))*mix(1.,.72+.32*smoothstep(0.,.35,m3),close);lean.x+=(min(1.,FUR(vec2(q.x*.19+.004+(mid.g-.5)*.05,q.y*.011)))-m2)*1.2*close;
  vec3 low_=mix(vec3(.038,.056,.018),vec3(.112,.142,.042),fine.r*.6+mid.g*.5)*(.65+.7*fine.g);worked(g,6.,1.25);low_*=mix(vec3(1.),skin,.8*close);vec2 lay_=lies;float grow_=smoothstep(.50,.62,dirty+.46*smoothstep(.42,.92,side_)-.05+.16*(1.-smoothstep(0.,.22,m2)));c=mix(worn_,low_,grow_);lean+=lay_*.8*grow_*close;
  vec2 g_=vAt.xz*2.6,id_=floor(g_),f_=fract(g_)-.5;float h_=dice(id_),t_=h_*40.;f_=mat2(cos(t_),sin(t_),-sin(t_),cos(t_))*(f_-vec2(h_-.5,fract(h_*7.)-.5)*.5);float lf=step(length(f_*vec2(1.,2.3)),.17)*step(.62,h_+.2*side_)*smoothstep(34.,12.,off);c=mix(c,mix(vec3(.25,.145,.035),vec3(.16,.17,.045),fract(h_*13.)),lf*.85);rough_=mix(.86,1.,grow_);bump_=.2+.3*grow_;}
