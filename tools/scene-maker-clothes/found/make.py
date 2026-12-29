@@ -78,6 +78,9 @@ def make(who,key,P,T,UVc,imgs,slot,target,light,out,size=2048,sleeve=None,meta={
         for sg,no in((1,'.R'),(-1,'.L')):
             m=V[:,0]*sg>0; g=np.exp(-((ys[:,None]-V[m][:,1])/.02)**2)+1e-12; R_=(g@W[m])/g.sum(1,keepdims=True); R_[:,[i for i,b in enumerate(B.BONES) if b.endswith(no)]]=0; R_/=R_.sum(1,keepdims=True)
             f=np.clip(V[m][:,1]/.01,0,len(ys)-1.001); i=f.astype(int); u=(f-i)[:,None]; W[m]=W[m]*(1-k[m])+(R_[i]*(1-u)+R_[i+1]*u)*k[m]
+            # behind the calf it hangs: as the knee bends, the back of the flare stays nearer to straight down than the shin does
+            v=V[m]; low=np.clip((kn-.04-v[:,1])/(kn-.10),0,1); az=(g@v[:,2])/g.sum(1); ar=np.sqrt((g@v[:,2]**2)/g.sum(1)-az**2)*1.5; back=np.clip(.35-(v[:,2]-(az[i]*(1-u[:,0])+az[i+1]*u[:,0]))/(ar[i]*(1-u[:,0])+ar[i+1]*u[:,0]),0,1.35)/1.35
+            q='.L' if sg>0 else '.R'; hang=(.24*low*back*back*(3-2*back))[:,None]; Wm=W[m]*(1-hang); Wm[:,B.BONES.index('upperleg02'+q)]+=hang[:,0]; W[m]=Wm
     tn=np.zeros_like(V); on_=normals(OV,OF); tn[ou]=on_; tn[rest]=(on_[tr]*wt[...,None]).sum(1); tn/=np.maximum(np.linalg.norm(tn,axis=1,keepdims=True),1e-9)
     Bq=G.skin_faces(who)[1]; BN=normals(Bv,Bf); vv=np.unique(Bq); see=sees(Bv[vv],BN[vv],(V,I),(Bv,Bf)); vis=vv[see>.02]; tq=cKDTree(Bv[vis]); dq=np.full(len(Bv),9.); dq[vv]=tq.query(Bv[vv],workers=-1)[0]; dq[vis]=0
     far_=margin(Bv) if callable(margin) else np.full(len(Bv),margin); cov=(dq[Bq]>far_[Bq]).all(1); tuck=(dq[Bq]>.004).all(1); say('covers',cov.sum(),tuck.sum(),'of',len(cov))
