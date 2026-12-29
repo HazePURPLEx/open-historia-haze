@@ -11,6 +11,8 @@ Branch `worlds/exotic-planets`, from `claude/project-thread-smw9wf` (`5f685fa24`
 - **Also of glass:** the colony's plan (`ground/scene.js`), and the low hills round a city (`soils.js` `LEVEL`).
 - **Trial pages:** `scripts/space-age/glass-look/shoot.mjs <folder> [foot,space,down]` drew the first three pictures. The game doesn't use it.
 
+- **Mended on 29 December, after the Main team's look:** the bands broke off along straight lines every 10 km; the ship flew through fire though there is hardly any air (`land/scene.js`: no fire wherever the sky is black without air); rows of pale triangles underfoot.
+
 ## How the trial draws it
 It uses three.js with shapes and shaders, as the game does, so that it can be carried over.
 - **One glass for all of it** (`glass.glsl.js`): `bands.png` is one line across the stripes of the owner's orb (`bands.py` makes it), and `layer` says where on that line a place lies. Blue, dark blue, violet and pale edges, nothing else.
@@ -36,3 +38,5 @@ The list "After it" in [glass-world.md](../space-age/next/glass-world.md): Calal
 - The names of its places are fixed in `GLASS_LANDS`: the usual list would put ice on it.
 - `open/scene.js` and `walk/glass.js` change the text of `walk/groundLook.js` by exact words. Whoever changes that file should run a landing on this world.
 - To look at a landing with `land-test`, copy `public/space/worlds` into the built folder's `space/`, or it stops with "cannot be decoded".
+- The open ground counts its metres anew after `PERIOD` (10 km, `open/tiles.js`). Whatever lies in the floor must come again after just as many: use `fit` and `leant` in `walk/glass.js`, never a plain number (`glass.test.js` looks for that). The widest folds go by `vWhole` instead, which never counts anew. It does at the twelve edges of the globe's six squares; no place to land lies within 5 degrees of one.
+- A piece's number is kept as one whole number on both sides of a line. Kept as a fraction, single points took their neighbour's, and that was the rows of triangles.

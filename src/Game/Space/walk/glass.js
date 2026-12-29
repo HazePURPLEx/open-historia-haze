@@ -29,12 +29,9 @@ ${swapped(STRUCK, [["ivec2 i=c+ivec2(x,y);", `ivec2 i_=c+ivec2(x,y),i=((i_%${BLO
   // (A crack between a long piece and a short one is known on both its sides.)
   ["lo=-9.,hi=99.;", "lo=-9.,hi=99.,lo2=-9.;"], ["for(int s=-1;s<=2;s++){float w=floor(a)", "for(int s=-2;s<=2;s++){float w=floor(a)"], ["if(e<=a)lo=max(lo,e);", "if(e<=a){lo2=lo;lo=e;}"], ["side=d<out_?d*sin(min((a-lo),(hi-a))*turn_):9.,", "side=min(d<max(out_,ends(i,lo2,n,R_))?d*sin((a-lo)*turn_):9.,d<max(out_,ends(i,hi,n,R_))?d*sin((hi-a)*turn_):9.),"], ["d<out_?across:9.),d<out_?hs", "d<out_?across:9.),d<out_?hs"]])}
 vec3 broke(vec2 g){return struck(g);}`;
-// One point of such a picture: which way the nearest line lies and how far off, whose piece it is and whose lies beyond, and how far out of a blow.
-const LINES = ({ wide, dots }) => `void main(){vec2 g=gl_FragCoord.xy*${(wide / dots).toFixed(8)};vec3 b=broke(g);float e=clamp(b.x*.4,.0004,${((wide / dots) * 0.25).toFixed(8)});vec2 n=vec2(broke(g+vec2(e,0.)).x-broke(g-vec2(e,0.)).x,broke(g+vec2(0.,e)).x-broke(g-vec2(0.,e)).x);float l=max(1e-6,length(n)),far=min(b.x*clamp(2.*e/l,.6,1.7),8.);n=-n/l;
-// (Right on a line both sides are as far from it, and that tells nothing: there it is felt out all round. Else single points turn the wrong way, and rows of small triangles run along the line.)
-if(b.x<.004){vec2 two=vec2(0.);for(int i=0;i<8;i++){float a=float(i)*.392699,s=broke(g+vec2(cos(a),sin(a))*.014).x;two+=s*s*vec2(cos(2.*a),sin(2.*a));}float a=.5*atan(two.y,two.x);n=vec2(cos(a),sin(a));if(broke(g-n*.014).x<broke(g+n*.014).x)n=-n;if(broke(g+n*(b.x+.008)).y==b.y)n=-n;far=b.x;}
-float on=far>7.?b.y:broke(g+n*(far*1.12+.015)).y;
-gl_FragColor=vec4(atan(n.y,n.x),far,min(b.y,.999)+floor(min(on,.999)*1000.),b.z);}`;
+// One point of such a picture: which way the nearest line lies and how far off, whose piece it is and whose lies beyond (both as whole numbers, so that a piece has the same from either side), and how far out of a blow.
+const LINES = ({ wide, dots }) => `void main(){vec2 g=gl_FragCoord.xy*${(wide / dots).toFixed(8)};vec3 b=broke(g);float e=clamp(b.x*.4,.0004,${((wide / dots) * 0.25).toFixed(8)});vec2 n=vec2(broke(g+vec2(e,0.)).x-broke(g-vec2(e,0.)).x,broke(g+vec2(0.,e)).x-broke(g-vec2(0.,e)).x);float l=max(1e-6,length(n)),far=min(b.x*clamp(2.*e/l,.6,1.7),8.);n=-n/l;float on=far>7.?b.y:broke(g+n*(far*1.12+.015)).y;
+gl_FragColor=vec4(atan(n.y,n.x),far,floor(min(b.y,.999)*1000.)+1000.*floor(min(on,.999)*1000.),b.z);}`;
 const OUT = `void main(){gl_FragColor=vec4(broke(gl_FragCoord.xy*${(BLOWS.wide / 256).toFixed(8)}).z);}`;
 const FOLD = `void main(){vec2 p=gl_FragCoord.xy/${FOLDS}.;gl_FragColor=vec4(waved(p,${FOLDS},31),waved(p,${FOLDS},32),waved(p,${FOLDS},33),waved(p,${FOLDS},34));}`;
 
@@ -76,7 +73,7 @@ vec3 lively(vec3 c,float k){float m=max(c.r,max(c.g,c.b))+1e-6;return m*pow(c/m,
 vec3 skyward(vec3 d,float soft){vec3 c=textureLod(glSky,d,soft*6.).rgb;float a=acos(clamp(dot(d,toSun),-1.,1.)),w=glStar.w;return c+glStar.rgb*smoothstep(-.02,.0,toSun.y)*(smoothstep(w*(1.+soft*3.)+.002,w*max(.1,1.-soft*3.),a)/(1.+soft*soft*18.)*14.+exp(-a/(w*.7+.012))*.35);}`;
 const WET = `uniform sampler2D glPlates,glBlows,glOut,glMirror;uniform mat4 glMirrorAt;
 // The nearest line of such a picture: how far off (under 0: he is beyond it), whose piece, whose is the other, how far out of a blow.
-vec2 across_;vec4 line_(sampler2D m,vec2 g,float wide,float dots){vec2 q=g/wide,at=(floor(q*dots)+.5)/dots;vec4 t=textureLod(m,at,0.);across_=vec2(cos(t.x),sin(t.x));float s=t.y-dot(across_,(q-at)*wide),a=fract(t.z),b=floor(t.z)/1000.;return vec4(s,s<0.?b:a,s<0.?a:b,t.w);}
+vec2 across_;vec4 line_(sampler2D m,vec2 g,float wide,float dots){vec2 q=g/wide,at=(floor(q*dots)+.5)/dots;vec4 t=textureLod(m,at,0.);across_=vec2(cos(t.x),sin(t.x));float s=t.y-dot(across_,(q-at)*wide),a=mod(t.z,1000.),b=floor(t.z/1000.);a=a<.5?0.:(a+.5)*.001;b=b<.5?0.:(b+.5)*.001;return vec4(s,s<0.?b:a,s<0.?a:b,t.w);}
 vec4 plate_(vec2 g){return line_(glPlates,g,${PLATES.wide}.,${PLATES.dots}.);}
 vec4 blow_(vec2 g){return line_(glBlows,g,${BLOWS.wide}.,${BLOWS.dots}.);}
 // How far along a way he comes through the line, from a first guess.
