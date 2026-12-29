@@ -19,6 +19,9 @@ Agreed with "Give every world its own theme" on 29 December. Walls are cast from
 - `quarters.js`: the same for the quarters where people work (works, farm, water, power, lab, air, garrison, shipyard, mine, building site, camp). `walk/city.js` keeps the large shapes; this gives gates, pipes, ladders, railings, roofs, lamps, cargo and rovers. A plot has two nets: one seen from far off, and a fine one drawn within `FINE` metres (`scene.js`). It uses the sets `works` and `wall` of `public/space-age/parts/`, which no place used before.
 - `crops.js`: where a farm's beds lie (`bedsOf`, for `city.js` and `quarters.js` alike) and what grows in them, planted when he comes within 95 metres.
 - `things.js`: draws what stands about out of `public/space-age/parts/` (`parts/parts.js` reads it), only near him, and gives `walk/solid.js` its outlines, so one can't walk through a crate.
+- `guns.js`: the gun tower on a landing field and in a garrison, five pieces of the owner's own turret set on each other. It only stands there: it doesn't aim or shoot, and one can't walk through it.
+- The robots that go round the streets (`walk/machines.js`) have the body of the owner's own patrol robot, `public/space-age/parts/robots*`. `scripts/space-age/parts/light.py` made it light and white and took its lettering off; until it has loaded, the plain body of `machineShapes.js` is seen.
+- `walk/calmShadows.js`: soft edges of shadows without the fine weave three.js puts in them.
 - `rover.js`: the parked rover, 5.4 metres long. It can't be driven yet.
 
 `scripts/space-age/walk-test/shots.json` has the pictures to look at: `human-door`, `human-rover`, `human-close`, `night-door`, `night-rover`, and `pad-tower`, `pad-house`, `pad-cargo`, `pad-foot`, `pad-tanks` for the landing field, and `quarter-works` to `quarter-shipyard` for the quarters where people work.

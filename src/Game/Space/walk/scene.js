@@ -8,6 +8,7 @@ import { createCrops } from "../human/crops.js";
 import { coldOf, hash, heightOn, landNet, MIDDLE, mix, ringsOf, seaOf, step, treeNow, treeSpots } from "../ground/land.js";
 import { landOf, soilOf } from "../ground/soils.js";
 import { makeFurnished } from "../human/furnish.js";
+import "./calmShadows.js";
 import { boxes, createThings } from "../human/things.js";
 import { claysOf } from "../human/tones.js";
 import { airOf, createSky, FAR, SKY } from "./air.js";
@@ -96,7 +97,7 @@ export const makeWalk = function* ({ canvas, city, place = "mars", seed = 0, nea
     follow(x, z, now = false, wide = 0, y = 0) {
       bog?.near(x, z);
       if (wide && (wide > reach * 1.3 || wide < reach * 0.77)) { reach = wide; last = null; } if (!now && last && Math.hypot(x - last.x, z - last.z) < 14) return false; last = { x, z }; if (home) beside(x, z); const square = (2 * reach) / light.shadow.mapSize.x, set = (way) => Math.round((x * way.x + y * way.y + z * way.z) / square) * square, s = light.shadow.camera;
-      middle.copy(side).multiplyScalar(set(side)).addScaledVector(over, set(over)).addScaledVector(toSun, x * toSun.x + y * toSun.y + z * toSun.z); light.target.position.copy(middle); light.position.copy(middle).addScaledVector(toSun, 700); light.target.updateMatrixWorld(); Object.assign(s, { left: -reach, right: reach, top: reach, bottom: -reach, near: 100, far: 1300 }); s.updateProjectionMatrix(); light.shadow.normalBias = reach * 0.0005; renderer.shadowMap.needsUpdate = true; return true;
+      middle.copy(side).multiplyScalar(set(side)).addScaledVector(over, set(over)).addScaledVector(toSun, x * toSun.x + y * toSun.y + z * toSun.z); light.target.position.copy(middle); light.position.copy(middle).addScaledVector(toSun, 700); light.target.updateMatrixWorld(); Object.assign(s, { left: -reach, right: reach, top: reach, bottom: -reach, near: 100, far: 1300 }); s.updateProjectionMatrix(); light.shadow.normalBias = square; renderer.shadowMap.needsUpdate = true; return true;
     },
     /** `locks`: locks.js createLocks()'s, or null: its doors as far open as they are, and his visor before him while he has his suit on. `moved`: a door has moved. */
     dressed(locks, moved = true) { finish.last.uniforms.suit.value = locks?.suit || 0; if (locks && moved) { doorsAt(locks.locks); doors.instanceMatrix.needsUpdate = true; } },
