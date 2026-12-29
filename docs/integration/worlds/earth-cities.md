@@ -31,7 +31,16 @@ It was made smaller (`TO-WORLDS.md` of the Main team). In this order: 1. his own
 
 ## Next
 - The pull request into `try/editor` (report: `earth-port-and-launch-site.md`). London was tried in the built game with the live map on 29 December, 18:50.
-- London was taken out of that pull request (`where.js` names no city here). It goes on in `worlds/london`: on foot it is too plain. Whitehall's blank wall and bare concrete, Trafalgar Square's column, lions, fountains and people, Parliament's jagged towers, windows that are all alike, the bridge's double walls. Then one picture of Whitehall and one of Trafalgar Square for the owner's yes, before any other city.
+- London's look: the owner's yes before any other city.
+- **London on foot, second round (this branch, `worlds/london`; no city is named on `worlds/earth-cities`, so take `where.js`, its test and the notice from here when the two are joined):**
+  - Built on 29 December, 20:30 (the owner's yes to its look and its limits: 29 December, 20:28 and 20:32; report: `london.md`): `risen` in `houses.js` gives houses without a known height that of their neighbours; `amidst` in `pieces.js` paves open places in the midst of a town; `statues.js` has the lions, the statues and the fountains, `landmarks.js` the column and `statuesIn`; `orders.js` makes columns, gables and domes out of the map's blocks; `fronts.js` has half pillars, dressed corners and balustrades; `bridges.js` `beside` takes a footpath along a bridge for its pavement; people also go by the footpaths of a square; far trees have trunks.
+  - Known: the great houses' own fronts are made up, not copied (the gallery's windows, Horse Guards); the statues are nobody's likeness. Not tried: a real graphics card, a phone. The list below is what was asked for.
+  - The map gives every house whose height nobody has written down a height of 5 metres. That is Whitehall's long low wall. Such a house has to take its height from those round it.
+  - Trafalgar Square: the column by hand (round, statue, four lions, bronze at its foot), two fountains, plinths with statues where the map has a small block on a small step, no brick colours for small boxes.
+  - The ground between a pavement and a house is bare concrete: slabs.
+  - Parliament: small parts are drawn with pointed windows up to their edge and look like broken teeth: plain stone with a pinnacle.
+  - Bridges: a footpath the map draws beside the road gets walls of its own.
+  - Then one picture of Whitehall and one of Trafalgar Square for the owner.
 - Lights and a skyline from above for every other city, and one function that says whether a spot is built up.
 - A fault: some people far off have a thin line shooting from the head. It is the head's lighter shape (`roughly` in `coarse.js`): the full one is fine.
 - `npm test`: 27 failures were there before this branch, none of them is from it. Run in full on 29 December, 19:02: 27 failures, all of them without this branch too.

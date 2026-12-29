@@ -14,7 +14,12 @@ export const decksOf = (piece, at) => {
     // (The land at both ends says how high it begins; between them it rises, so that boats go under it. A piece of a bridge that ends over the water goes on in the next one at the same height.)
     const dry = rows.filter(({ wet }) => !wet), level = Math.max(...rows.filter(({ wet }) => wet).map(({ water }) => water)), rise = level + OVER; for (const row of rows) { let off = 1e9, land = rise; for (const o of dry) { const d = Math.abs(o.u - row.u); if (d < off) { off = d; land = o.high; } } const t = Math.min(1, off / 55), k = t * t * (3 - 2 * t); row.y = (row.wet ? Math.max(land, land + (Math.max(rise, land + 0.8) - land) * k) : row.high) + 0.06; }
     rows.forEach((row, n) => { row.is = n > 0 && [n - 2, n - 1, n, n + 1].some((k) => rows[k]?.wet); }); all.set(its, { rows, half, road });
-  } return all;
+  } return beside(all);
+};
+/** A footpath drawn along a road's bridge is that bridge's own pavement, not a second bridge: it goes, and the pavement is as wide as it lay off. */
+const beside = (all) => {
+  const off = (rows, x, z) => { let best = Infinity; for (let n = 1; n < rows.length; n += 1) { const p = rows[n - 1], dx = rows[n].x - p.x, dz = rows[n].z - p.z, t = Math.max(0, Math.min(1, ((x - p.x) * dx + (z - p.z) * dz) / (dx * dx + dz * dz || 1))); best = Math.min(best, Math.hypot(x - p.x - dx * t, z - p.z - dz * t)); } return best; };
+  for (const [path, { rows }] of [...all]) { if (path.kind !== "path") continue; const wet = rows.filter((row) => row.wet); for (const [road, deck] of all) { if (!isDriven(road.kind)) continue; const far = wet.map(({ x, z }) => off(deck.rows, x, z)).sort((p, q) => p - q), most = far[Math.floor(far.length * 0.8)]; if (most > deck.road + 6) continue; deck.half = Math.max(deck.half, Math.min(deck.road + 5, most + 1.4)); all.delete(path); break; } } return all;
 };
 const KERB = 0.13, HIGH = 1.1;
 /** How high the road is at a spot of its own line, by its `rows`: -Infinity where no deck was built. */

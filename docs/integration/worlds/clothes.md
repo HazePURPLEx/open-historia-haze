@@ -8,7 +8,7 @@ Branches `worlds/clothes` (the first set), `worlds/clothes-rogue` (from it, the 
 | Shadow Rogue (corset with gloves `roguetop`, belt and briefs `roguebelt`, hooded cape `roguehood`, stockings with boots `rogueboots`) | finished, in a pull request of its own |
 | Moonlit Ribbon Couture (white top with ribbon `ribbontop`, pleated skirt `ribbonskirt`) | finished, in a pull request of its own |
 | Denim set (jacket `denimjacket`, pleated skirt `denimskirt`) | finished, in a pull request of its own |
-| Cobalt Siren | agreed to be done the same way; not begun; the lettering comes off |
+| Cobalt Siren (blue swimsuit `sirensuit`) | finished, in a pull request of its own |
 | Gothic Chainmail | needs the model with its colours |
 
 New in the Editor's files, each switched on by a word in the garment's own file (`meta`), so that nothing else changes:
@@ -54,6 +54,15 @@ The denim set (`denimjacket`, slot over; `denimskirt`), `denim_1` to `denim_7` i
 Still weak for the denim set:
 - on a very short or tall woman the front edge of the jacket is a little wavy;
 - on a weak computer a small dark fleck shows at a breast pocket;
+- not seen on a real graphics card, in the built game, or with other people's hands on it.
+
+The blue swimsuit (`sirensuit`, slot under), `siren_1` to `siren_4` in `found/`:
+- The model is only a front, with a knot behind the neck and bows at the sides; no lettering was found on its plate. The back, the band behind, and the smooth cloth between the cups and beside the front are ours, in its own blue: our bodies have no skin there. So it covers more than the model does.
+- `pieces`: the bows and the plate each hang from one place and are shown or left out whole under other clothes (`wholePieces`, `layers.js`). They came through dresses and jeans.
+- Sewn-in shorts of a skirt (`shorts`) darken what is worn beneath only up to 1.04 m, not 1.10 m: a swimsuit was black above the waistband.
+
+Still weak for the swimsuit:
+- sitting, the bows stand off the hips a little;
 - not seen on a real graphics card, in the built game, or with other people's hands on it.
 
 Still weak or not looked at for Crimson Eclipse:

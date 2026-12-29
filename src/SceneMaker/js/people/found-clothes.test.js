@@ -1,10 +1,10 @@
 // Clothes from found models: who may be put in them by chance (nobody), and how they lie over and under others (layers.js overBelt, intoCuff).
 import assert from "node:assert/strict"; import test from "node:test";
-import { Tie } from "./figure.js"; import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { belowCuff, calmed, closer, hanging, intoCuff, overBelt, pairUp, weighed } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
+import { Tie } from "./figure.js"; import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { belowCuff, calmed, closer, hanging, intoCuff, overBelt, pairUp, weighed, wholePieces } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
 
 const painted = ["him", "her"].flatMap((who) => Object.entries(WARDROBE[who]).flatMap(([kind, rows]) => rows.filter((r) => r.painted).map((r) => [who, kind, r.key])));
 test("only the player puts them on somebody: not a name, not a portrait, not an AI", () => {
-  assert.ok(painted.length >= 2); for (const [who, kind, key] of painted) { assert.ok(WARDROBE[who][kind].find((r) => r.key === key).late); assert.ok(!PORTRAIT_WARDROBE[who][kind].some((r) => r.key === key)); }
+  assert.ok(painted.length >= 2); for (const [who, kind, key] of painted) { assert.ok(WARDROBE[who][kind].find((r) => r.key === key).late); assert.ok(!PORTRAIT_WARDROBE[who][kind]?.some((r) => r.key === key)); }
   const keys = painted.map(([, , key]) => key); for (let i = 0; i < 400; i += 1) for (const v of Object.values(anybody("her", `Somebody ${i}`).look.wear)) assert.ok(!keys.includes(v));
 });
 const tube = (rows, turns, at) => { const pos = []; for (let k = 0; k < rows; k += 1) for (let a = 0; a < turns; a += 1) pos.push(...at(k, a / turns * 2 * Math.PI)); return Float32Array.from(pos); };
@@ -62,4 +62,10 @@ test("stockings lie close to the leg from a skirt's hem up, and below it stay as
   const leg = (r) => tube(40, 24, (k, a) => [Math.sin(a) * r(k), .4 + k * .01, Math.cos(a) * r(k)]), skin = leg(() => .08), nor = tube(40, 24, (_, a) => [Math.sin(a), 0, Math.cos(a)]), made = leg((k) => (k > 35 ? .1 : .088)), now = made.slice(), n = made.length / 3;
   closer(now, made, { start: Uint32Array.from({ length: n + 1 }, (_, i) => i), ix: Uint32Array.from({ length: n }, (_, i) => i), we: new Float32Array(n).fill(1) }, { pos: skin, nor }, .6);
   for (let i = 0; i < n; i += 1) { const y = made[i * 3 + 1], off = Math.hypot(now[i * 3], now[i * 3 + 2]) - .08; if (y < .565) assert.ok(Math.abs(off - .008) < 1e-6); if (y > .635) assert.ok(off > .0019 && off < .0041, `${off} at ${y}`); }
+});
+test("a bow under other clothes is there whole or not at all, and a lining is left alone", () => {
+  // Points 0 to 2 are the cloth, 3 to 10 a bow that hangs from it, 11 to 13 a lining with places of its own.
+  const behind = [], W = []; for (let i = 3; i < 11; i += 1) { behind.push(i, 0, 1, 2); W.push(85, 85, 85); } for (let i = 11; i < 14; i += 1) { behind.push(i, 0, 1, 2); W.push(200 - i, 20 + i, 35); }
+  const V = Uint16Array.from({ length: 14 }, (_, i) => i), I = [0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 12, 13], deep = new Float32Array(14), run = (well, gone) => { deep.fill(well, 0, 3); return [...wholePieces(Uint8Array.from(gone), deep, behind, W, V, I)]; };
+  assert.deepEqual(run(.02, [0, 0, 1, 0]), [0, 1, 1, 0]); assert.deepEqual(run(0, [0, 0, 1, 1]), [0, 0, 0, 1]);
 });
