@@ -310,7 +310,11 @@ export const clothMaterial = (map, weave, lap, bars, loose, own = null) => {
         cM.a = mix(.5, cM.a, flatly);
       #endif
       isTrim = smoothstep(.5, .9, vPart) * (1. - smoothstep(1.1, 1.5, vPart)); isHard = smoothstep(1.5, 1.9, vPart);
-      { wV = textureGrad(weave, fract(vP * tile) * .24 + .005 + kind, dFdx(vP * tile) * .24, dFdy(vP * tile) * .24);
+      { vec2 kd = kind;
+        #ifdef OWN
+          kd = mix(kind, vec2(.75, 0.), step(.5, isTrim));   // (the second, dull cloth is denim)
+        #endif
+        wV = textureGrad(weave, fract(vP * tile) * .24 + .005 + kd, dFdx(vP * tile) * .24, dFdy(vP * tile) * .24);
         vec3 c = mix(mix(print > 0 ? mix(tint, ink, printed(vP * side)) : tint, tint2, isTrim), tint3, isHard); float sh = cM.a * 2.;
         c = mix(c * min(sh, 1.), c + (vec3(1.) - c) * .55, max(sh - 1., 0.));
         

@@ -20,6 +20,8 @@ The fifth, a swimsuit that is only a front: `siren_1_read.py model.glb`, `siren_
 
 The sixth, a top and a skirt worn as one dress: `evening_1_read.py model.glb`, `denim_6_skirt.py 1.05 .46 .25` and `ribbon_5_sheet.py .012` (the skirt; the plain sheet only says where its outer side is), `evening_2_top.py` (the top, its back made higher, its chains laid over the skirt's band, a ribbon round the neck; the inner side of the cloth put back behind the outer), `evening_3_make.py`.
 
+The seventh, riding leathers that are open at the front and back: `rogue_1_read.py model.glb`, `leathers_1_fit.py` (the leathers on our legs), `leathers_2_make.py` (jeans of our own in the openings, then all of it as one).
+
 Steps 1 to 5 are particular to a garment only in their numbers. `make.py` and `fitv.py` are for any garment.
 
 Looking at it: `../look.mjs` for still pictures and `walk.mjs` for a walk (`OVER=out LOOK=look.json node walk.mjs folder frames yaw width height`).
