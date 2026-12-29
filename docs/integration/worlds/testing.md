@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 18:36 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 18:40 London.
 
 - **Commit played:** since 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -111,6 +111,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Did (B):** left "Who leads First Fleet?" unanswered for a year.
 - **Happened:** the same three people, a year older, have another home. On 1 January 2041: Sami Farah from Mogadishu, Yara Hansen from Tau Ceti I, Jamal Tanaka from Ahuna. On 1 January 2042: from Moon Base, Alpha Centauri IV and Copernicus.
 - **Expected:** where somebody comes from stays.
+- **Still there on `011d232a1`** (B): "Who leads Second Fleet?" on 7 August 2045 and a year later: Rosa Nakamura from Proxima Centauri d, then from Barnard's Star d; Sami Park from Incheon, then from Barnard's Star d; Sofia Patel from Aonia, then from Alba.
 
 ### 19. "See what it takes" shows nothing of the kind (2)
 - **Did (B, the Earth stopped, 1 May 2041):** Timeline says "Barnard's Star has food for 6 months. See what it takes." Pressed it.
@@ -176,6 +177,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 ### 20. A route for food reads as if people were sent (3)
 - **Did (B):** Barnard's Star, "To and from other stars", Replicated food, From the Sun, "Open it".
 - **Happened:** "Your last order: A route opened: People from the Sun to Barnard's Star". For starsteel: "Building from the Sun". People and Building are the names of the bars, not of what goes.
+- **Still there on `011d232a1`** (B, 7 August 2046): "A route closed: People from the Sun to Proxima Centauri", for replicated food.
 
 ### 21. A press opens something below the edge of the card (3)
 - **Did (B):** the asteroids, More, "Space stations", "Build a station".
@@ -190,6 +192,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 ### 25. "Back to the day you left" also takes away the Undo from before (3)
 - **Did (B):** "1 turn can be undone" stood there on 2 January 2041. Stopped the Earth, lived on to 2058, "Back to the day you left", "Yes, take it all back".
 - **Happened:** all came back exactly (see below), but nothing can be undone any more.
+- **Smaller than it looked, on `011d232a1`** (B, 7 August 2045): of 12 turns that could be undone, 10 were left after two months in space and back. The list keeps twelve, each stretch in space takes a place in it and pushes the oldest out, and "Back to the day you left" doesn't bring those back.
 
 ### 26. The list of rules is behind the rules themselves (3)
 - **Seen on `8dcf5801e`**, while looking into the four failing tests in `foundPeople`, `rules` and `skipNights`. They fail because two commits of 28 December (`2f24b9dbd`, `356236c4a`) reworded what the AI is told, and the tests and the list still hold the old words. The new words are the owner's own; they aren't to be changed in code.
