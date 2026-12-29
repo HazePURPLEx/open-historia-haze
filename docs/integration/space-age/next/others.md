@@ -14,7 +14,9 @@ The Kessari, the Ennu, the green and the violet Liss, the Velune, the Naiun, the
 ## Checked
 - `governments.test.js` (10): asking everybody, each people's own ways, one skip the same as many short ones. By themselves rulers first change after (middle of 41 games): Velune 9 years, Kessari 40, violet Liss 54, green Liss 105, Naiun never.
 - Seen in the running game with all ten written into a save: buying shares and taking it back, a treaty with the Kessari, asking the Naiun.
-- Not seen: a blight, a split sea, the Ordin's question and a lie found out, in the running game (tests only). A phone's width. The built game.
+- Claude G passed `a283d6499` in the built game, with a blight, a split sea, the Ordin's question and a lie found out.
+- Mended after that check: a relic given to the Ordin is no longer told as sold; after a skip of space, "Reports from space" has a line for each people with news, the Hurn too, and pressing it opens their page; the list "Not of the Earth" shows whoever was met even without a first sign. Tests, and the report's line pressed in the running game (its news written in by hand).
+- Not seen: a phone's width. The looks haven't been to Claude E: the ten pages have no picture until each people comes.
 
 ## Not done
 - Hiring Orrukai, Kessari loans, bringing the violet Liss home, what the chair of the Kessari can order. The young peoples' governments. The years of the Hurn's throne still count from the day they are met.
