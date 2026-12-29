@@ -11,6 +11,9 @@ def green(colour):
 def ice(picture):
     """The silver soldier's red light in the ice white that all of the Ordin share (graphics-check/COLOURS.md), as bright as it was; what the red had tinted round it turns grey."""
     a = pixels(picture); r, o = a[..., 0].copy(), a[..., 1:3].max(-1); k = np.clip((r - 1.12 * o - 0.015) * 14, 0, 1)[..., None]; a[..., :3] = a[..., :3] * (1 - k) + k * (r * np.clip((r - 0.12) * 4, 0.55, 1))[..., None] * np.array([0.81, 0.91, 1.0]); write(picture, a); print(picture.name, "red made ice white on", round(float((k > 0.5).mean()) * 100, 2), "%", flush=True)
+def cold(picture, steel=(0.549, 0.576, 0.604)):
+    """The bare metal in the Ordin's cold steel: as light and dark as it was, without the warm tone."""
+    a = pixels(picture); q = a[..., :3]; metal = (q.min(-1) > 0.25) & (np.ptp(q, axis=-1) < 0.12); mid = np.median(q[metal], 0); gain = np.array(steel) / np.mean(steel) / (mid / mid.mean()); a[..., :3] = np.clip(q * gain, 0, 1); write(picture, a); print("steel was", mid.round(3), "gain", gain.round(3), flush=True)
 def front(body):
     """How far forward the body's skin lies at x, z, looked at from the front."""
     from mathutils.bvhtree import BVHTree; tree = BVHTree.FromPolygons([v.co[:] for v in body.data.vertices], [p.vertices[:] for p in body.data.polygons]); return lambda x, z: (tree.ray_cast((x, -2, z), (0, 1, 0))[0] or (0, 9, 0))[1]
@@ -46,6 +49,6 @@ if __name__ == "__main__":
             if who == "officer": green(colour)
             if SHINES[who] and not p.inputs["Emission Color"].links:
                 a = pixels(colour); k = SHINES[who](a[..., 0], a[..., 1], a[..., 2]); g = a.copy(); g[..., :3] *= k[..., None]; i = bpy.data.images.new(colour.name.replace("colour", "glow"), a.shape[1], a.shape[0]); write(i, g); q = N.nodes.new("ShaderNodeTexImage"); q.image = i; N.links.new(q.outputs[0], p.inputs["Emission Color"]); p.inputs["Emission Strength"].default_value = 1.0; print(o.name, "shines on", round(float((k > 0.2).mean()) * 100, 2), "% of its picture", flush=True)
-            if who == "soldier": ice(colour); ice(p.inputs["Emission Color"].links[0].from_node.image)
+            if who == "soldier": ice(colour); cold(colour); ice(p.inputs["Emission Color"].links[0].from_node.image)
     if who == "aurora": sign(body, [o for o in bpy.data.objects if o.type == "ARMATURE"][0], "12")
     bpy.ops.wm.save_as_mainfile(filepath=path)
