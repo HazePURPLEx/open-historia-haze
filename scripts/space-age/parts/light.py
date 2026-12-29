@@ -1,6 +1,6 @@
 """Makes one of the owner's finds (a Meshy .glb of hundreds of thousands of triangles, its picture in thousands of scraps) light: python3 light.py <file.glb> <out.glb> <triangles> [size of the pictures, 2048] [a name in PAINTS]
 It gets fewer triangles and a picture laid out anew; the shape that is lost with the triangles is kept in the map of bumps. What comes out goes through make.mjs like any other model.
-Needs numpy, opencv-python-headless, xatlas, embreex, trimesh, and node with meshoptimizer (in node_modules)."""
+Needs numpy, scipy (cargo), opencv-python-headless, xatlas, embreex, trimesh, and node with meshoptimizer (in node_modules)."""
 import json, os, struct, subprocess, sys, tempfile
 import cv2, numpy as np, trimesh, xatlas
 from trimesh.ray.ray_pyembree import RayMeshIntersector
@@ -22,6 +22,19 @@ def robot(im):
     c = im.astype(np.float64); blue = np.clip((c[..., 2] - c[..., 0] - 24) / 50, 0, 1)[..., None]; red = np.clip((c[..., 0] - c[..., 2] - 50) / 50, 0, 1)[..., None]; light = np.minimum(1, c[..., 2:3] / 215)
     return (c * (1 - blue - red) + WHITE * light * blue + ORANGE * red).astype(np.uint8)
 PAINTS = {"robot": (robot, WHITE, [[474, 646, 512, 730], [467, 852, 506, 934], [64, 362, 99, 442], [623, 920, 662, 1000], [2, 846, 22, 918], [111, 846, 133, 918], [138, 846, 160, 918], [243, 846, 264, 918], [553, 254, 582, 288], [555, 314, 594, 350], [228, 298, 261, 337], [186, 798, 217, 832], [48, 793, 84, 827]], [[-0.265, 0.03, 0.42, 0.235], [-0.2, 0.295, 0.36, 0.392]])}
+# The cargo set, from army green to the white, grey and orange of what people bring along. What lies in the cracks and where hands wore it stays dark. `X`: where each dot is, for each piece has a coat of its own.
+GREY, SLATE = np.array([178, 184, 189.0]), np.array([126, 135, 143.0])
+def cargo(im, X, three):
+    from scipy.sparse import coo_matrix; from scipy.sparse.csgraph import connected_components
+    one = np.unique(np.round(V2 * 2e4).astype(np.int64), axis=0, return_inverse=True)[1].reshape(-1); J = one[F2]; bits = connected_components(coo_matrix((np.ones(len(J) * 2), (np.r_[J[:, 0], J[:, 0]], np.r_[J[:, 1], J[:, 2]])), (one.max() + 1,) * 2), directed=False)[1][one]
+    mids = np.array([[(V2[bits == k, d].min() + V2[bits == k, d].max()) / 2 for d in (0, 2)] for k in range(bits.max() + 1)]); of = bits[three[:, 0]]; is_ = lambda x, z, far=0.03: np.isin(of, np.flatnonzero(np.linalg.norm(mids - np.array([x, z]), axis=1) < far))
+    c = im.astype(np.float64); step = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))[:, None]; low, high = c.min(1), c.max(1); lum = c @ np.array([0.3, 0.6, 0.1]); warm = step(0.38, 0.6, (high - low) / np.maximum(high, 1)) * (c[:, 0] >= high - 1)[:, None] * step(50, 90, high)
+    coat = np.tile(WHITE, (len(c), 1)); coat[is_(-0.667, -0.568, 0.1)] = GREY; coat[is_(-0.1, -0.7, 0.2) & (X[:, 1] > 0.146) & (X[:, 1] < 0.158)] = [255, 138, 58]
+    for (px, pz), share in (((-0.648, -0.769), 0.3), ((0.754, -0.777), 0.24), ((-0.11, -0.123), 0.36), ((0.283, -0.588), 0.2)):
+        its = is_(px, pz, 0.02)
+        if its.any(): y = X[:, 1]; foot = y[its].min(); coat[its & (y < foot + (y[its].max() - foot) * share)] = SLATE
+    coat[is_(-0.593, 0.743, 0.02)] = GREY; painted = coat * (0.74 + 0.26 * step(30, 105, lum)) * (0.92 + 0.08 * step(135, 220, lum)); mix = step(12, 46, lum); return ((c * 0.9 * (1 - mix) + painted * mix) * (1 - warm) + ORANGE * (0.45 + 0.55 * step(30, 120, high)) * warm).clip(0, 255).astype(np.uint8)
+PAINTS["cargo"] = (lambda im: im, None, [], [])
 paint, coat, plain, letters = PAINTS[sys.argv[5]] if len(sys.argv) > 5 else (lambda im: im, None, [], [])
 def wiped(im, hue):
     im = im.copy(); h, w_ = im.shape[:2]
@@ -85,6 +98,7 @@ along, up = frame(V2[tri[ok]], uv[tri[ok]], Y[ok]); bump = np.stack([(nn * along
 
 for x0, y0, x1, y1, lie in sides: q = X[ok]; on = (q[:, 0] > x0) & (q[:, 0] < x1) & (q[:, 1] > y0) & (q[:, 1] < y1) & (np.abs(q[:, 2] - np.c_[q[:, :2], np.ones(len(q))] @ lie) < 0.02); skin[on] = coat; bump[on] = (128, 128, 255); rough[on] = np.median(rough[on], 0)
 
+if sys.argv[5:] == ["cargo"]: skin = cargo(skin, X[ok], tri[ok])
 if paint is robot: dark = skin.max(1) < 110; rough[dark, 1] = np.maximum(rough[dark, 1], 200); rough[dark, 2] = np.minimum(rough[dark, 2], 40) # (Its tracks are rubber.)
 
 def lay(values, empty):

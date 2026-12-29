@@ -141,9 +141,9 @@ const NEW_UPDATES = [
         "The mine has rock cut in layers, heaps of what was dug up, a frame with its wheels over the shaft, conveyor bands and loaded lorries.",
         "Where something is being built, a crane has a wall on its hook, and the house goes up behind scaffolds.",
         "The first camp has round huts with windows, a tunnel between them, solar panels, and the ship your people came in, standing on its four legs.",
-        "Streets are paved in the colour of their own world: grey on the Moon, sandy on Mars.",
+        "Crates, barrels and machines stand about as people leave them, some strapped to pallets, and the shipyard has a crane of steel that rides over the ship.",
         "Gun towers stand at landing fields and garrisons, and white patrol robots on tracks go round the streets.",
-        "Trees are fuller, and shadows have soft edges.",
+        "Streets are paved in the colour of their own world, trees are fuller, and shadows have soft edges.",
       ],
     }, {
       title: "The night quarter in your city's colours",
