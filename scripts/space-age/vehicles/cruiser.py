@@ -160,6 +160,7 @@ def wipers(p):
     return f
 
 # --- What bake.py asks.
+STANDS = True # (it darkens the ground it stands on)
 AXLES = (0, -2.52, -3.70)
 COPIES = {n: [(s, 0, 0, z) for z in AXLES for s in (1, -1)] for n in ("tyre", "rim", "hub", "arms", "damper", "guards")}
 MANY = {"tyre": (3400, 0.9), "rim": (1500, 1.0), "hub": (260, 0.9), "arms": (700, 0.6), "damper": (700, 0.5), "hull": (6500, 0.95), "glass": (900, 0.6), "seals": (1600, 0.5), "hatches": (2600, 0.9), "rails": (420, 0.6), "steps": (900, 0.6), "frame": (700, 0.4), "guards": (420, 0.7), "skirts": (600, 0.7), "nose": (1500, 0.7), "lamps": (420, 0.9), "lamp-bar": (900, 0.8), "rack": (1500, 0.6), "cases": (1700, 0.7), "straps": (700, 0.6), "roll": (1300, 0.8), "dish": (1300, 0.8), "masts": (240, 0.4), "ports": (2200, 0.8), "ledge": (1700, 0.6), "tail-lamps": (300, 0.8), "air": (600, 0.7), "wipers": (260, 0.5)}
