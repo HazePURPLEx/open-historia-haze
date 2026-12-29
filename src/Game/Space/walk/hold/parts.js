@@ -1,6 +1,7 @@
 /*! Open Historia — the houses, the Great Hold and the street of the Hurn © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Their houses are like they are: black lava with fire in its cracks (organ.js), iron cast like the plates on their shoulders over it, a beast's head for a door and horns on top (casts.js). A house is set down round
 // the north, its front looking there (x to its right hand is west). `low`: for whoever sees it from far.
+import { BufferAttribute, Color } from "three";
 import { hash, mix } from "../../ground/land.js";
 import { builder, circle } from "../shapes.js";
 import { CASTS, castOf } from "./casts.js";
@@ -75,6 +76,14 @@ export const link = () => { const b = builder(), n = 12, line = Array.from({ len
 export const CHAINS = [];
 const chain = (from, to, sag, size) => CHAINS.push({ from, to, sag, size });
 
+const SLATE = "#37322f";
+/** The rolls the gate goes in by: the two in front are the helm's own iron; behind them they are of cut stone, for there he walks close by. */
+const jambs = (net) => {
+  const { position, stuff } = net.attributes, old = net.index.array, index = new Uint32Array(old.length), more = new Map(), dark = new Color(DARK); let many = position.count;
+  for (let n = 0; n < old.length; n += 3) { const [x, y, z] = [0, 1, 2].map((k) => (position.getComponent(old[n], k) + position.getComponent(old[n + 1], k) + position.getComponent(old[n + 2], k)) / 3), inside = z < 20 && z > -27 && Math.abs(x) < 13.4 && y > -4 && y < GATE.foot + GATE.h; for (let k = 0; k < 3; k += 1) { const from = old[n + k]; if (!inside) { index[n + k] = from; continue; } if (!more.has(from)) more.set(from, many++); index[n + k] = more.get(from); } }
+  for (const [key, one] of Object.entries(net.attributes)) { const row = new Float32Array(many * one.itemSize); row.set(one.array); for (const [from, to] of more) for (let k = 0; k < one.itemSize; k += 1) row[to * one.itemSize + k] = one.array[from * one.itemSize + k]; net.setAttribute(key, new BufferAttribute(row, one.itemSize)); }
+  for (const [from, to] of more) { net.attributes.stuff.setXYZW(to, stone, 1.2, 0.8, stuff.getW(from)); net.attributes.tint.setXYZ(to, dark.r, dark.g, dark.b); } net.setIndex(new BufferAttribute(index, 1)); return net;
+};
 /** The Great Hold: it closes the canyon from wall to wall, and its middle is the helm of the first who sat there. Its mouth is the gate, and the iron of the whole city runs out of it. { shapes, smokes, lights, flames } */
 const greatHold = () => {
   const own = builder(), smokes = [], lights = [], X = axis(HOLD), Z = HOLD - 13; takeFlames();
@@ -93,7 +102,9 @@ const greatHold = () => {
     basket(own, s * 14.6, 9.6, 33.5, 1.7, false); loft(own, [[-1, eight(s * 14.6, 33.5, 1.6, 1.6, 0.4)], [8, eight(s * 14.6, 33.5, 1.0, 1.0, 0.4)]], iron, IRON, { luck: 0.7 }); lights.push({ x: X + s * 14.6, y: 12, z: Z + 35, tint: "#ff8436", power: 480, reach: 40, pool: 16, bright: 0.1 });
   }
   // Inside: a hall of pillars back to the fire they never let go out; along its floor the iron comes, and down the steps in falls.
-  const foot = GATE.foot, zi = 6, L = 74, w = 10.5, h = 47; own.sheet((u, v) => { const a = (u - 0.5) * 2, t = 1 - Math.abs(a); return [Math.sign(a) * w * Math.min(1, (1 - t) * 2.4) * 1.0, foot + h * Math.min(1, t * 1.7) ** 0.72 * 0.92, mix(zi, zi - L, v)]; }, 40, 24, iron, DARK, { luck: 0.8, both: true, skin: (u, v) => [v * 70, u * 80] }); for (const s of [-1, 1]) { own.quad([[s * 2.4, foot, 30], [s * 12.4, foot, 30], [s * 12.4, foot, zi - L], [s * 2.4, foot, zi - L]], paving, STONE, { luck: 0.3, both: true, on: [[s * 6, 30], [s * 16, 30], [s * 16, zi - L], [s * 6, zi - L]] }); for (let n = 0; n < 7; n += 1) { const z = zi - 6 - n * 9.6; organ(own, { r: 0.52, x: s * 6.8, z, y0: foot - 0.1, reach: [2.2, 2.2], height: (px, pz) => { const e = Math.hypot(px, pz) / 1.75; return e < 1 ? (e < 0.72 ? 34 : 2.4 + 2.2 * hash(Math.round(px * 7), n * 3 + s, 443)) : 0; }, seed: 230 + n * 2 + s, slits: 0.25, rough: 0.6 }); for (const y of [13, 25]) band(own, s * 6.8, z, 1.12, 1.12, y, 1.1, false, 0.8, 0.4); } }
+  const foot = GATE.foot, zi = 6, L = 74, w = 10.5, h = 47; own.quad([[-w - 1, foot + 40, zi], [w + 1, foot + 40, zi], [w + 1, foot + 40, zi - L], [-w - 1, foot + 40, zi - L]], stone, DARK, { luck: 1.3, both: true, on: [[0, 0], [2 * w, 0], [2 * w, L], [0, L]] });
+  // Its walls: columns again, half sunk in, dark and sharp to the touch; nothing burns in them but here and there.
+  for (const s of [-1, 1]) for (let n = 0, z = zi; z > zi - L; n += 1) { const luck = hash(n, s + 2, 445), r = 0.86 + 0.22 * hash(n, s + 2, 446), out = 0.5 * hash(n, s + 2, 447), line = [[w + 1.2, 0], [w + r * 0.866 - out, 0], [w - out, 0.5 * r], [w - out, 1.5 * r], [w + r * 0.866 - out, 2 * r], [w + 1.2, 2 * r]]; for (let k = 1; k < line.length; k += 1) { const [[x0, d0], [x1, d1]] = [line[k - 1], line[k]]; own.quad([[s * x0, foot - 0.2, z - d0], [s * x1, foot - 0.2, z - d1], [s * x1, foot + 40.2, z - d1], [s * x0, foot + 40.2, z - d0]], stone, SLATE, { luck, both: true, on: [[-1, 0], [1, 0], [1, 40.4], [-1, 40.4]] }); } z -= 2 * r; } for (const s of [-1, 1]) { own.quad([[s * 2.4, foot, 30], [s * 12.4, foot, 30], [s * 12.4, foot, zi - L], [s * 2.4, foot, zi - L]], paving, STONE, { luck: 0.3, both: true, on: [[s * 6, 30], [s * 16, 30], [s * 16, zi - L], [s * 6, zi - L]] }); for (let n = 0; n < 7; n += 1) { const z = zi - 6 - n * 9.6; organ(own, { r: 0.52, x: s * 6.8, z, y0: foot - 0.1, reach: [2.2, 2.2], height: (px, pz) => { const e = Math.hypot(px, pz) / 1.75; return e < 1 ? (e < 0.72 ? 34 : 2.4 + 2.2 * hash(Math.round(px * 7), n * 3 + s, 443)) : 0; }, seed: 230 + n * 2 + s, slits: 0.25, rough: 0.6 }); for (const y of [13, 25]) band(own, s * 6.8, z, 1.12, 1.12, y, 1.1, false, 0.8, 0.4); } }
   // At its end the iron breaks out of the rock over columns that were broken off for it, falls in ragged streams into a basin of columns, and leaves it through the jaws of the beast.
   const E0 = zi - L, sill = foot + 25; own.quad([[-14, 0, E0], [14, 0, E0], [14, 56, E0], [-14, 56, E0]], stone, DARK, { luck: 0.2, both: true });
   organ(own, { r: 1.0, x: 0, z: E0 + 1.2, y0: foot - 0.1, reach: [11.5, 1.6], height: (x, z) => (Math.abs(x) < 3.4 ? 25 - 0.5 * Math.abs(x) - 1.1 * z : 50), seed: 251, slits: 0.3, pieces: 9, rough: 1.1 }); organ(own, { r: 1.0, x: 0, z: E0 + 1.2, y0: sill + 5.5, reach: [3.6, 1.6], height: () => 19, seed: 252, slits: 0.3, pieces: 9, rough: 1.1 });
@@ -106,8 +117,8 @@ const greatHold = () => {
   smokes.push(...[[-2.6, 6, 8], [2.4, 6, 9], [0, 7, 6.5], [-1.2, 22, 5], [1.4, 23, 5]].map(([x, y, z]) => [x, foot + y, E0 + z, -2.1])); lights.push({ x: X, y: foot + 9, z: Z + E0 + 12, tint: "#ff7a2c", power: 1500, reach: 46, pool: 12, bright: 0.10 });
   const S = 34, E = 52, falls = (z) => (z < S ? foot - 0.35 : foot - 0.35 - (foot + 0.2) * Math.min(1, (z - S) / (E - S)) ** 1.0), wide = (z) => mix(2.3, 1.0, Math.min(1, Math.max(0, (z - S) / (E - S)))); own.sheet((u, v) => { const z = mix(zi - L + 1, E + 1, v), t = (z - S) / (E - S), drop = z > S && z < E ? 0.35 * Math.sin(t * TURN * 5) : 0; return [(0.5 - u) * 2 * wide(z), falls(z) + drop * 0.5, z]; }, 6, 90, fire, FIRE, { luck: 0.2, both: true, skin: (u, v) => [(u - 0.5) * 4, -v * 130] });
   for (const s of [-1, 1]) { for (let n = 0; n < 20; n += 1) { const z = S + n * 0.9 - 3; own.box(s * 7.9, z + 0.45, 5.0 - 0.0 * n, 0.47, -0.5, foot - n * 0.25, paving, STONE, { luck: 0.35 }); } for (let n = 0; n < 24; n += 1) { const z = 28 + n; own.box(s * (wide(z) + 0.45), z + 0.5, 0.45, 0.5, -0.5, falls(z + 0.5) + 0.75, stone, DARK, { luck: hash(n, s, 442) }); } }
-  const nets = [own.done(), ...castOf("helm", 0)]; for (const net of nets) net.translate(X, 0, Z); for (const net of extra.splice(0)) nets.push(net.translate(X, 0, Z)); const flames = takeFlames(); for (const one of [...smokes, ...flames]) { one[0] += X; one[2] += Z; }
-  lights.push({ x: X, y: 16, z: Z + 26, tint: "#ff7a2c", power: 5200, reach: 110, pool: 40, bright: 0.10 }); return { shapes: [joined(nets)], smokes, lights, flames };
+  const nets = [own.done(), ...castOf("helm", 0).map((net) => jambs(net))]; for (const net of nets) net.translate(X, 0, Z); for (const net of extra.splice(0)) nets.push(net.translate(X, 0, Z)); const flames = takeFlames(); for (const one of [...smokes, ...flames]) { one[0] += X; one[2] += Z; }
+  lights.push({ x: X, y: 16, z: Z + 42, tint: "#ff7a2c", power: 5200, reach: 110, pool: 40, bright: 0.10 }); return { shapes: [joined(nets)], smokes, lights, flames };
 };
 const extra = [];
 /** A bridge from ledge to ledge, hung from two chains. */
