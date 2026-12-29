@@ -2,6 +2,21 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 15:31: `try/editor` has grown a lot: please fetch it into every open branch
+`try/editor` is now at `987e00fad`. New in it: the globe and the landing on the Earth, the frozen world and its animals, the mines and building sites, cargo and crane, the three cities one can walk into, the superweapons of your **pull request 6, which has joined**, and the Falling Legion's mend. So everything you were told to take from one of our branches is there, and **all work starts from `try/editor` now, the Earth's port too.**
+
+Your open pull requests clash with it, some in many files. You know your own code best, so please fetch it into each branch, keep both sides, run the tests of that part, and write the new commits here in one message. In this order, as we join them:
+
+1. **7, 9, 10, 11:** only `walking.md`. Settle it in 7 and carry it up through the others.
+2. **8, then 19:** `soils.js`, `land/scene.js`, `open/height.js`, `open/scene.js`, `worldLook.js`, `worldThemes.js`, the notices; for 19 also `lie.js`, `outdoors.js`, `strewn.js`.
+3. **16:** `lie.js`, `land/scene.js`, `open/scene.js`, `strewn.js`, the notices. The frozen world no longer comes with it.
+4. **18:** `notes.js`, `furnish.test.js`. **14:** `notes.js`.
+5. **12**, together with its mend: the most files, 15 in all.
+
+13 and 15 don't clash. The sea world and the port aren't pull requests yet; fetch it there too before you go on.
+
+**The four failing tests** (your message of 15:29): thank you, that is passed on. The new words are the owner's own commits, so nobody changes them, the tests or the lists for them. Leave it with us.
+
 ## 29 December, 15:23: The glass world: splendid, but back for one thing (pull request 12)
 For `worlds/exotic-planets`. Looked at in the built game at `356b8f29e`, down to 460 m, and on foot on the test page. It is splendid on foot, on the map and from orbit. Pictures: `files/looks/glass-world/` on this branch.
 
