@@ -20,6 +20,7 @@ HOW = {   # look: how far the head turns; bent: how bent the knees stay; fore: h
     "orrukai-captain": dict(look=13, fore=0.30, lean=0.6, apart=0.09, knees=0.25, nod=0.7, says=[(1.2, 2.6, "L", 0.60, 0.35, 45), (6.0, 1.2, "R", 0.40, 0.10, 10)]),
     "orrukai-scout": dict(look=26, fore=0.36, lean=0.8, apart=0.05, nod=1.2, says=[(0.6, 1.2, "R", 0.85, 0.30, 40), (3.8, 1.4, "L", 0.70, 0.40, 40), (6.6, 0.9, "R", 0.80, 0.05, 10)]),   # (never still, looks everywhere)
     "liss-mage": dict(look=17, fore=0.28, nod=1.0, says=[(1.0, 2.2, "R", 0.60, 0.40, 50), (5.6, 1.4, "L", 0.45, 0.25, 30)]),
+    "liss-archer": dict(look=17, fore=0.28, nod=1.0, says=[(1.0, 2.2, "R", 0.35, 0.25, 30), (5.6, 1.4, "L", 0.25, 0.15, 20)]),
     "liss-assassin": dict(look=17, fore=0.28, nod=1.0, says=[(1.0, 2.2, "R", 0.35, 0.25, 30), (5.6, 1.4, "L", 0.25, 0.15, 20)]),
     "liss-captain": dict(look=17, fore=0.28, nod=1.0, says=[(1.0, 2.2, "R", 0.60, 0.40, 50), (5.6, 1.4, "L", 0.45, 0.25, 30)]),
     "liss-guard": dict(look=17, fore=0.28, nod=1.0, says=[(1.0, 2.2, "R", 0.60, 0.40, 50), (5.6, 1.4, "L", 0.45, 0.25, 30)]),
