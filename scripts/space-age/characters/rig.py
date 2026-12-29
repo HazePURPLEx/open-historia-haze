@@ -27,7 +27,7 @@ def trunk(P):
     W[:, at["hips"]] = 1 - a; W[:, at["spine"]] = a * (1 - c); W[:, at["chest"]] = a * c; W = W * (1 - k)[:, None]; W[:, at["neck"]] += k * (1 - h); W[:, at["head"]] += k * h; return W
 V, T, lab, n0 = f["V"], f["T"], f["lab"], int(f["n0"]); n = len(V); W = trunk(V)
 F = T[lab == 1]; c = connected_components(coo_matrix((np.ones(len(F) * 2), (np.r_[F[:, 0], F[:, 1]], np.r_[F[:, 1], F[:, 2]])), shape=(n, n)), False)[1]; many = np.bincount(c[F[:, 0]], minlength=c.max() + 1); hair = np.zeros(n, bool); hair[F[many[c[F[:, 0]]] > 400]] = True; hair &= ~((np.abs(V[:, 0]) < 0.055) & (V[:, 1] < -0.05) & (V[:, 2] < 1.53))   # (small grey patches are silver on the clothes)
-wear = np.zeros(n, bool); wear[T[lab == 2]] = True; wear[T[lab == 1]] = True; wear &= ~hair & (V[:, 2] < 1.56)
+wear = np.zeros(n, bool); wear[T[lab == 2]] = True; wear[T[lab == 1]] = True; wear[T[(lab == 0) & (np.abs(V[T][..., 0]) > 0.12).all(1) & (V[T][..., 2] < 1.56).all(1)]] |= "lace" in it; wear &= ~hair & (V[:, 2] < 1.56)
 # The arms: known at the elbow, known at the ribs, and evened out between them over the cloth.
 arm = np.zeros(n)
 def lie(v):
@@ -53,7 +53,7 @@ W = W * (1 - k)[:, None] + h1 * k[:, None]
 back = soft(P[:, 1], 0.005, 0.055); H = np.zeros((n, len(names))); zs = np.array([J[f"hair{i}"][2] for i in range(1, len(hairs) + 1)]); mid = (zs[:-1] + zs[1:]) / 2; line = np.r_[1.70, mid]; pos = np.interp(-P[:, 2], -line, np.arange(len(line))); lo = np.floor(pos).astype(int); fr = pos - lo; chain = ["head"] + [f"hair{i}" for i in range(1, len(hairs))]
 for i, b in enumerate(chain): H[:, at[b]] += (lo == i) * (1 - fr) + (lo + 1 == i) * fr
 top = soft(P[:, 2], 1.485, 1.625)[:, None]; R = trunk(P); R[:, [at["neck"], at["head"]]] = 0; R /= np.maximum(R.sum(1, keepdims=True), 1e-9); R[R.sum(1) < 0.5, at["chest"]] = 1; frontal = h1 * top + R * (1 - top); W[hair] = (H * back[:, None] + frontal * (1 - back)[:, None])[hair]
-if it.get("stiff"): W[np.unique(T[lab == 1])] = h1[0]   # (a crown is no hair: it goes with the head)
+if it.get("stiff"): q = np.unique(T[lab == 1]); W[q[V[q, 2] > 1.56]] = h1[0]   # (a crown is no hair: it goes with the head)
 WB = {"bust": W}; body = json.load(open(bare)); bp = np.array(body["pieces"]["body"]["pos"]).reshape(-1, 3); bp = np.stack([bp[:, 0], -bp[:, 2], bp[:, 1]], 1); lift = np.array(UJ["foot.L"]) - np.array([body["bones"]["foot.L"][0], -body["bones"]["foot.L"][2], body["bones"]["foot.L"][1]]); near = cKDTree(bp + lift); bw = np.zeros((len(bp), len(names)))
 for k in range(4):
     for i, b in enumerate(np.array(body["pieces"]["body"]["bone"]).reshape(-1, 4)[:, k]):
@@ -73,6 +73,9 @@ for name in u["names"]:
 if "bones" in u and "bodice" in WB:   # (what lies close under or along her own clothes goes as they go, or it comes through under the arms)
     q = np.unique(T[(lab == 2)]); q = q[wear[q]]; near_ = cKDTree(V[q])
     for name in ("bodice", "rim"): d, i = near_.query(u[f"low/{name}/P"], k=5); w_ = 1 / (d + 0.002); k = (1 - soft(d[:, 0], 0.018, 0.060))[:, None]; WB[name] = WB[name] * (1 - k) + (WB["bust"][q[i]] * w_[..., None]).sum(1) / w_.sum(1)[:, None] * k
+if it.get("lace"):   # (the hidden end of a close sleeve goes as the short sleeve over it goes)
+    q = np.flatnonzero(wear & (arm > 0.25)); near_ = cKDTree(V[q])
+    for name in ("sleeveL", "sleeveR"): P = u[f"low/{name}/P"]; d, i = near_.query(P, k=8); w_ = 1 / (d + 0.004); k = soft(P[:, 2], 1.345, 1.385)[:, None]; WB[name] = WB[name] * (1 - k) + (W[q[i]] * w_[..., None]).sum(1) / w_.sum(1)[:, None] * k
 def four(W): W = np.where(W < 0.015, 0, W); o = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, o, 1); w = w / w.sum(1, keepdims=True); q = np.round(w * 255).astype(int); q[:, 0] += 255 - q.sum(1); return np.where(q > 0, o, 0).astype(np.uint8), q.astype(np.uint8)
 # --- moves ---
 b = Body.__new__(Body); b.order = names; b.up = up; b.head = {n: Vector(J[n]) for n in names}; b.tail = {l[0]: Vector(J[l[1]]) for l in LINE} | {e: Vector(J[e] + [0, -0.012, 0]) for e in ("eyeL", "eyeR")}; b.floor, b.scale, b.tails = 0.0, 1.0, []; b.toe = {s: b.tail[f"foot{s}"].copy() for s in "RL"}; b.legs = {s: ((b.head[f"shin{s}"] - b.head[f"leg{s}"]).length, (b.head[f"foot{s}"] - b.head[f"shin{s}"]).length) for s in "RL"}; P = u["low/boots/P"]; b.sole = {s: P[(WB["boots"][:, at[f"foot{s}"]] > 0.5)] - J[f"toe{s}"] for s in "RL"}
