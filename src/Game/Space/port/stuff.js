@@ -5,7 +5,8 @@ import { createStuff } from "../walk/stuff.js";
 import { KINDS } from "../streets/look.js";
 import { MADE } from "../streets/houses.js";
 import { PAVING } from "../streets/paving.js";
-import { LIT, lampsOf } from "./lights.js";
+import { litBy, lampsOf, launchLamps } from "./lights.js";
+import { FLAME, PAD } from "./launchPlan.js";
 import { BERTHS, PIT, ROAD } from "./plan.js";
 
 /** The numbers of its materials. `field`: slabs of concrete ships come down on, `box`: the ribbed steel of a container, `roof`: sheets of metal with a seam every 0.6 m, `earth`: walls rammed out of the ground they stand on, `boards`: weathered wood, upright, `lying`: snow or sand as the wind left it, `hull`: a ship's plates, `tiles`: red tiles, laid in rows, `pane`: the glass of the hall, with the whole hall behind it, `line`: paint on the field that wheels have worn, `steel`: the painted plates of cranes and cradles, `throat`: the inside of an engine, on which nothing lies. */
@@ -13,12 +14,15 @@ export const PORT = Object.freeze({ field: 314, box: 315, roof: 316, earth: 317,
 
 // `strewn`: how much snow or sand lies on what faces up, and `strewnTint` its colour (1 brighter than sand is snow). `pooled`: how much water stands on the field, `toPort`: from the picture's own directions to the port's, `lying`: how many
 // ships lie there, `behind_`: the colour of what stands behind them. Water shows the sky, and what stands before it: the ships and that wall are asked for by where they are, as nothing is drawn a second time for it.
-const f = (n) => `(${n.toFixed(1)})`, V = BERTHS[0][1], AT = `vec3(${BERTHS.map(([x]) => f(x)).join()})`;
-const HEAD = `${PAVING}uniform float strewn,pooled;uniform vec3 strewnTint,behind_;uniform mat3 toPort;uniform vec3 middle;uniform int lying;${LIT}
+const f = (n) => `(${n.toFixed(1)})`;
+/** Where the fire of engines goes, on his port and at his launch site: `at` the middle of each pit, `V` how far back, `road` where wheels go, `wall` how high what stands behind it is. */
+const PLANS = { port: { at: BERTHS.map(([x]) => x), V: BERTHS[0][1], pit: PIT, road: ROAD, wall: [12.5, 15], hall: true }, launch: { at: [PAD.x, PAD.x, PAD.x], V: PAD.z, pit: { x0: -FLAME.wide, x1: FLAME.wide, z: PAD.top[1] + PAD.out + 14, deep: 0, ship: PIT.ship }, road: ROAD + 40, wall: [-9, -8], hall: false } };
+const drawn = ({ at, V, pit: PIT, road: ROAD, wall, hall }) => { const AT = `vec3(${at.map(f).join()})`;
+const HEAD = `${PAVING}uniform float strewn,pooled;uniform vec3 strewnTint,behind_;uniform mat3 toPort;uniform vec3 middle;uniform int lying;${litBy(hall)}
 float grainy(vec2 p){return texture2D(grain,p).r;}
 float offPit(vec2 p){float best=1e4;for(int n=0;n<3;n++){if(n>0&&n>=lying)break;vec2 e=vec2(p.x-${AT}[n]-${f((PIT.x0 + PIT.x1) / 2)},p.y-${f(V)});e=abs(e)-vec2(${f((PIT.x1 - PIT.x0) / 2)},${f(PIT.z)});best=min(best,length(max(e,0.))+min(max(e.x,e.y),0.));}return best;}
 vec3 mirroredHere(vec3 p,vec3 r){vec3 sun=toPort*toSun,sky=skyBare(normalize(vec3(0.,1.,.0)))*.55;vec3 c=skyBare(normalize(transpose(toPort)*vec3(r.x,max(r.y,.02),r.z)));c+=sunTint*smoothstep(.9975,.9996,dot(r,sun))*9.;
-if(r.z<-1e-4){float t=(${f(V - 62)}-p.z)/r.z;float y=p.y+r.y*t;c=mix(behind_*(sunTint*1.5*max(sun.z,0.)+sky)*(.7+.3*smoothstep(0.,6.,y)),c,smoothstep(12.5,15.,y));}
+if(r.z<-1e-4){float t=(${f(V - 62)}-p.z)/r.z;float y=p.y+r.y*t;c=mix(behind_*(sunTint*1.5*max(sun.z,0.)+sky)*(.7+.3*smoothstep(0.,6.,y)),c,smoothstep(${f(wall[0])},${f(wall[1])},y));}
 float near_=1e5;for(int n=0;n<3;n++){if(n>=lying)break;for(int part=0;part<4;part++){vec3 mid=part==0?vec3(2.,${f(PIT.ship)},0.):part==1?vec3(-52.,${f(PIT.ship)},0.):part==2?vec3(76.,${f(PIT.ship)},0.):vec3(111.,4.,0.),half_=part==0?vec3(54.,14.9,16.2):part==1?vec3(42.,14.6,16.):part==2?vec3(24.,14.,14.5):vec3(9.,7.,${f(PIT.z)}),o=p-vec3(${AT}[n],0.,${f(V)})-mid,m;float t0;
  // (Its bow and its engines are round, its hold and the end of the pit have corners.)
  if(part==1||part==2){vec3 a=o/half_,d=r/half_;float A=dot(d,d),B=dot(a,d),D=B*B-A*(dot(a,a)-1.);if(D<0.)continue;t0=(-B-sqrt(D))/A;if(t0<0.||t0>near_)continue;m=normalize((a+d*t0)/half_);}
@@ -32,7 +36,7 @@ if(k==${PORT.field}.){float on_=step(.5,N.y),deep=step(.3,luck)*step(luck,.4),pd
  vec2 dc=floor(q/8.),df=fract(q/8.)*8.,dm=vec2(2.+4.*dice(dc+11.),2.+4.*dice(dc+19.));float drop=step(.52,dice(dc+3.))*smoothstep(1.,.25,length((df-dm)*vec2(1.,.7+.6*own))/(.5+1.5*dice(dc+29.))+.9*(grainy(q*.33)-.5));c*=1.-.50*drop*on_;
  float crack=smoothstep(.008,.0,abs(grainy(q*.031+own)-.5))*step(.62,own)*smoothstep(.50,.64,grainy(q*.11))*close;c*=1.-.40*crack;float seam=smoothstep(.045+px*.5,.015,min(e.x,e.y))*min(1.,.09/max(px,.001));c*=1.-.68*seam;
  // (Round the pits the fire of engines has blackened it, most at their stern; the walls and the floor of the pit too.)
- float burnt=on_*(1.-deep)*exp(-max(pd,0.)/11.)*(.35+.9*smoothstep(.35,.7,grainy(q*.012+.3)*.6+grainy(q*.05)*.4))+deep*(.35+.5*smoothstep(20.,100.,q.x-${f(BERTHS[0][0])}))+(1.-on_)*.35*smoothstep(.40,.8,grainy(vec2(g.x*.06,g.y*.02)));c=mix(c,vec3(.030,.027,.025)*(.7+.6*mid.r),min(.88,burnt*.8));
+ float burnt=on_*(1.-deep)*exp(-max(pd,0.)/11.)*(.35+.9*smoothstep(.35,.7,grainy(q*.012+.3)*.6+grainy(q*.05)*.4))+deep*(.35+.5*smoothstep(20.,100.,q.x-${f(at[0])}))+(1.-on_)*.35*smoothstep(.40,.8,grainy(vec2(g.x*.06,g.y*.02)));c=mix(c,vec3(.030,.027,.025)*(.7+.6*mid.r),min(.88,burnt*.8));
  float run=(1.-on_)*smoothstep(.52,.78,grainy(vec2(g.x*.35,g.y*.018)));c*=1.-.45*run;rough_=.90-.16*stain;bump_=.35;
  // (Wet: dark all over, and pools where it has sunk a little.)
  if(on_>.5&&pooled>0.){float w=clamp(pooled*(.55+.5*smoothstep(60.,0.,pd))+deep*.5,0.,1.),film=w*smoothstep(.30,.62,grainy(q*.0075+.2)*.6+grainy(q*.037)*.4+.10*w),h=grainy(q*.0061+.13)*.62+grainy(q*.027+.4)*.30+(fine.r-.5)*.03*close+.10*(own-.5),pool=smoothstep(0.,.075,h-(.74-.27*w))*(1.-crack);c*=1.-.42*film;rough_=mix(rough_,.30,film*.85);
@@ -61,5 +65,6 @@ if(strewn>.001&&k!=${PORT.throat}.&&k!=${PORT.lying}.&&glass_<.5){float up_=N.y,
 // By night: what its lamps throw on it.
 if(lamps>.01&&glass_<.5&&k!=${MADE.lit}.)glow+=c*lampsOn(toPort*(vAt-middle),toPort*N)*lamps;
 `;
-/** `all`: what the picture of a place shares (walk/scene.js); `lies`: { much, tint } what the wind leaves on it; `wet`: how much water stands on its field; `wall`: the colour of what stands behind the pits; `ships`: how many lie there. Its `own.toPort` and `own.middle` are set as the picture turns (scene.js). */
-export const portStuff = (all, { lies: { much = 0, tint = [1, 1, 1] } = {}, wet = 0, wall = "#888888", ships = 0 } = {}) => { const { many, at, to } = lampsOf(ships), four = (from) => ({ value: Array.from({ length: from.length / 4 }, (_, n) => new Vector4(...from.slice(n * 4, n * 4 + 4))) }), own = { lampAt: four(at), lampTo: four(to), lampMany: { value: many }, middle: { value: new Vector3() }, strewn: { value: much }, strewnTint: { value: tint }, pooled: { value: wet }, behind_: { value: new Color(wall) }, lying: { value: ships }, toPort: { value: new Matrix3() } }; return Object.assign(createStuff({ ...all, dusted: { value: 0 }, sandy: { value: 0 }, ...own }, { extra: { key: "port", head: HEAD, kinds: KINDS + OWN } }), { own }); };
+return { head: HEAD, kinds: KINDS + OWN }; };
+/** `all`: what the picture of a place shares (walk/scene.js); `lies`: { much, tint } what the wind leaves on it; `wet`: how much water stands on its field; `wall`: the colour of what stands behind the pits; `ships`: how many lie there; `plan`: "port", or "launch" for his launch site. Its `own.toPort` and `own.middle` are set as the picture turns (scene.js). */
+export const portStuff = (all, { lies: { much = 0, tint = [1, 1, 1] } = {}, wet = 0, wall = "#888888", ships = 0, plan = "port" } = {}) => { const { many, at, to } = plan === "port" ? lampsOf(ships) : launchLamps(), four = (from) => ({ value: Array.from({ length: from.length / 4 }, (_, n) => new Vector4(...from.slice(n * 4, n * 4 + 4))) }), own = { lampAt: four(at), lampTo: four(to), lampMany: { value: many }, middle: { value: new Vector3() }, strewn: { value: much }, strewnTint: { value: tint }, pooled: { value: wet }, behind_: { value: new Color(wall) }, lying: { value: ships }, toPort: { value: new Matrix3() } }; return Object.assign(createStuff({ ...all, dusted: { value: 0 }, sandy: { value: 0 }, ...own }, { extra: { key: plan, ...drawn(PLANS[plan]) } }), { own }); };

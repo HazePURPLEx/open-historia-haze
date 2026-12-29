@@ -14,7 +14,7 @@ export const TREES = Object.freeze([...Array.from({ length: 10 }, (_, n) => [HAL
 // The boxes a Freighter brings, in the colours its own hold has them (public/space-age/ships.bin).
 const HUES = ["#6e4230", "#3a5058", "#7d6840", "#565d64", "#5a4238", "#3f5a4a", "#8b8d8a", "#2f4660"];
 
-const strip = (b, x0, z0, x1, z1, w, y, hex, kind = PORT.line) => { const l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = (-(z1 - z0) / l) * w * 0.5, nz = ((x1 - x0) / l) * w * 0.5; b.quad([[x0 + nx, y, z0 + nz], [x1 + nx, y, z1 + nz], [x1 - nx, y, z1 - nz], [x0 - nx, y, z0 - nz]], kind, hex); };
+export const strip = (b, x0, z0, x1, z1, w, y, hex, kind = PORT.line) => { const l = Math.hypot(x1 - x0, z1 - z0) || 1, nx = (-(z1 - z0) / l) * w * 0.5, nz = ((x1 - x0) / l) * w * 0.5; b.quad([[x0 + nx, y, z0 + nz], [x1 + nx, y, z1 + nz], [x1 - nx, y, z1 - nz], [x0 - nx, y, z0 - nz]], kind, hex); };
 const box = (b, x, z, turn, y, n) => b.box(x, z, 6.06, 1.22, y, y + 2.59, PORT.box, HUES[Math.floor(hash(n, 7, 71) * HUES.length)], { turn, luck: hash(n, 3, 72), top: PORT.box });
 
 // What of a line that bulges everywhere lies on one side: where nx x + nz z is not over d.
@@ -79,7 +79,7 @@ const fuel = (b, its) => {
 };
 const masts = (b, its, freighters) => { for (const [x, z] of MASTS(freighters)) { b.bar([x, 0, z], [x, MAST, z], 0.42, metal, STEEL, { sides: 10, r2: 0.2 }).lathe(x, z, [[0, 1.1], [1.1, 1.0], [1.1, 0.4]], ...its.base, { sides: 12 }).lathe(x, z, [[35, 1.5], [35.4, 1.7], [35.8, 1.5]], metal, DARK, { sides: 16 }); for (let n = 0; n < 8; n += 1) { const a = (n / 8) * TURN, c = Math.cos(a), s = Math.sin(a); b.box(x + c * 2.1, z + s * 2.1, 0.5, 0.42, 34.6, 35.5, metal, DARK, { turn: a }).box(x + c * 2.4, z + s * 2.4, 0.26, 0.36, 34.5, 34.6, MADE.lit, "#fff0d8", { turn: a }); } } };
 /** What drives and stands about: lorries with a box on them, tugs, a bus before the hall. */
-const lorry = (b, x, z, turn, n, loaded = true) => {
+export const lorry = (b, x, z, turn, n, loaded = true) => {
   const c = Math.cos(turn), s = Math.sin(turn), P = (u, y, v) => [x + c * u - s * v, y, z + s * u + c * v], put = (u, v, w, d, y0, y1, kind, hex, more = {}) => { const [px, , pz] = P(u, 0, v); b.box(px, pz, w, d, y0, y1, kind, hex, { turn, ...more }); }, hex = ["#cfcabd", "#a47b2c", "#46545f", "#7d3527"][Math.floor(hash(n, 1, 82) * 4)];
   put(-1.6, 0, 6.6, 0.5, 0.85, 1.2, metal, DARK); put(-1.6, 0, 6.5, 1.2, 1.2, 1.32, metal, "#3c4146"); for (const v of [-1, 1]) put(-0.4, v * 1.1, 2.2, 0.08, 0.5, 1.0, metal, STEEL); if (loaded) { const [px, , pz] = P(-1.6, 0, 0); box(b, px, pz, turn, 1.33, n + 60); }
   // (The cabin: a body, the dark band of its panes set into it, a roof with a wind shield, steps, mirrors, a pipe.)
@@ -102,7 +102,7 @@ const drifts = (b, its, freighters) => {
 };
 const fence = (b, freighters) => { const F = fieldOf(freighters), line = rounded(0, 0, F.w + 9, F.d + 9, F.r + 9, 0, 14); line.forEach(([ax, az], n) => { const [cx, cz] = line[(n + 1) % line.length], l = Math.hypot(cx - ax, cz - az), parts = Math.max(1, Math.round(l / 6)); for (let k = 0; k < parts; k += 1) { const [p, q] = [k / parts, (k + 1) / parts].map((t) => [ax + (cx - ax) * t, az + (cz - az) * t]); if (p[1] > 0 && p[0] > HALL.x - 130 && p[0] < HALL.x + 130) continue; b.bar([p[0], -0.8, p[1]], [p[0], 2.6, p[1]], 0.05, metal, GREY, { sides: 4 }); for (const y of [0.7, 1.6, 2.5]) b.bar([p[0], y, p[1]], [q[0], y, q[1]], 0.018, metal, STEEL, { sides: 3 }); } }); };
 /** The road he comes by, laid on the land: `ground(x, z)`: how high that is, from the field up. */
-const road = (b, ground) => { b.sheet((u, v) => { const z = ROAD_FROM + v * ROAD_LONG; return [roadMid(z) + (0.5 - u) * 11, roadHigh(z, ground), z]; }, 2, 300, MADE.road, "#4b4b4c", { skin: (u, v) => [v * ROAD_LONG, (u - 0.5) * 11] });
+export const road = (b, ground) => { b.sheet((u, v) => { const z = ROAD_FROM + v * ROAD_LONG; return [roadMid(z) + (0.5 - u) * 11, roadHigh(z, ground), z]; }, 2, 300, MADE.road, "#4b4b4c", { skin: (u, v) => [v * ROAD_LONG, (u - 0.5) * 11] });
   for (let z = ROAD_FROM + 10, n = 0; z < ROAD_FROM + ROAD_LONG - 5; z += 5, n += 1) for (const [side, w] of n % 3 ? [[-5, 0.14], [5, 0.14]] : [[-5, 0.14], [0, 0.12], [5, 0.14]]) { const at = (q) => [roadMid(q) + side, roadHigh(q, ground) + 0.02, q], [a, c] = [at(z), at(z + 5)]; b.quad([[a[0] - w, a[1], a[2]], [c[0] - w, c[1], c[2]], [c[0] + w, c[1], c[2]], [a[0] + w, a[1], a[2]]], PORT.line, WHITE); } };
 
 // The colours of its hold, as fresh paint has them.
