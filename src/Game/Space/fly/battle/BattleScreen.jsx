@@ -17,6 +17,8 @@ import { clearMarks, markAbove, markFlying } from "./marks.js";
 import { createBattleScene } from "./scene.js";
 import { gunsReady } from "../../guns/guns.js";
 import { gunsOf, lightOf } from "../../guns/looks.js";
+import { BAND } from "../convoy.js";
+import { firstPerson } from "../firstPerson.js";
 import { foundReady } from "../found.js";
 import { fleetShipsReady, NAVY } from "../../ships/fleetShips.js";
 import { createSharpness } from "../../sharpness.js";
@@ -25,7 +27,7 @@ import "./battle.css";
 
 const KEYS = { KeyW: "ahead", KeyS: "back", KeyA: "left", KeyD: "right", ShiftLeft: "boost", ShiftRight: "boost" }, POWER = { KeyQ: "guns", KeyE: "shield", KeyR: "engine" }, ORDERS = { Digit1: "attack", Digit2: "guard", Digit3: "hold", Digit4: "back" };
 // The colours of the two sides: of their shots, and of the bands on their ships.
-const COLOURS = [{ fire: [0.42, 0.7, 1], mark: [0.09, 0.2, 0.46], looks: { flagship: NAVY.flagship, cruiser: NAVY.cruiser, fighter: NAVY.fighter } }, { fire: [1, 0.36, 0.1], mark: [0.42, 0.07, 0.03] }];
+const COLOURS = [{ fire: [0.42, 0.7, 1], mark: BAND, looks: { flagship: NAVY.flagship, cruiser: NAVY.cruiser, fighter: NAVY.fighter } }, { fire: [1, 0.36, 0.1], mark: [0.42, 0.07, 0.03] }];
 // How often a second what is written in the panels is looked at again.
 const EVERY = 0.12, whole = new Intl.NumberFormat("en-GB");
 const left = (state, n) => { const ships = {}; for (const one of state.ships) if (one.side === n && !one.you && there(one)) ships[one.kind] = (ships[one.kind] || 0) + 1; return ships; };
@@ -97,6 +99,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
     const onKey = (event) => {
       const { stage: is, asks: waits } = latest.current, { code } = event; if (waits || !["fly", "above"].includes(is) || event.ctrlKey || event.metaKey || event.altKey || !fly.current) return; const does = KEYS[code];
       if (does) { held.current[does] = event.type === "keydown"; event.preventDefault(); event.stopPropagation(); return; }
+      if (code === "KeyV" && is === "fly") { event.preventDefault(); event.stopPropagation(); if (event.type === "keydown" && !event.repeat) firstPerson.on = !firstPerson.on; return; }
       if (code !== "Space" && !POWER[code] && !ORDERS[code]) return; event.preventDefault(); event.stopPropagation(); if (event.type === "keyup" || event.repeat) return; const { state } = fly.current;
       if (code === "Space") { if (told.current?.you?.down) return; held.current = {}; box.current = null; picked.current = []; setStage(is === "above" ? "fly" : "above"); } else if (POWER[code]) pushPower(state, POWER[code]);
       else { const what = ORDERS[code], aims = state.aimed; giveOrder(state, what === "attack" ? (aims ? { do: "attack", on: aims.id } : { do: "free", on: 0 }) : { do: what, on: 0 }, is === "above" && picked.current.length ? picked.current : null); if (what === "attack" && is === "fly" && sum(left(state, 0))) say(aims ? `The fleet goes for that ${KINDS[aims.kind].name.toLowerCase()}` : "The fleet attacks as it likes", 2); }
@@ -116,7 +119,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
         <p>{[["guns", "Q", "Guns"], ["shield", "E", "Shield"], ["engine", "R", "Engine"]].map(([key, letter, says]) => <span key={key} data-on={hud.power === key ? "" : undefined}><kbd>{letter}</kbd> {says}</span>)}</p>
       </div>
       {fleet && <div className="oh-battle-panel oh-battle-fleet"><b data-no-translate="">{ours.name}</b>{[["attack", "Attack what I aim at"], ["guard", "Protect me"], ["hold", "Hold here"], ["back", "Fall back"]].map(([key, says], n) => <span key={key} data-on={hud.order === key ? "" : undefined}><kbd>{n + 1}</kbd> {says}</span>)}</div>}
-      <p className="oh-battle-panel oh-battle-keys">{stage === "above" ? <>Everything stands still. {fleet ? "Drag a box round ships of yours, then click an enemy to attack it, or a place to go there. With none picked, the order is for all. " : ""}<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move the view, the wheel zooms, <kbd>Space</kbd> goes on</> : <>The mouse steers and shoots, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> fly, <kbd>Shift</kbd> faster, <kbd>Space</kbd> stop and see it from above, <kbd>Esc</kbd> leave</>}</p>
+      <p className="oh-battle-panel oh-battle-keys">{stage === "above" ? <>Everything stands still. {fleet ? "Drag a box round ships of yours, then click an enemy to attack it, or a place to go there. With none picked, the order is for all. " : ""}<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move the view, the wheel zooms, <kbd>Space</kbd> goes on</> : <>The mouse steers and shoots, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> fly, <kbd>Shift</kbd> faster, <kbd>V</kbd> first person, <kbd>Space</kbd> stop and see it from above, <kbd>Esc</kbd> leave</>}</p>
       {call && <p className="oh-battle-panel oh-battle-call" role="status">{call}</p>}
     </>}
     {asks && <div className="oh-battle-ask" role="alertdialog" aria-label="Leave the battle?"><p>Leave the battle? Nothing of it will have happened, and you can come back to it.</p><button type="button" autoFocus onClick={() => setAsks(false)}>Fight on</button><button type="button" data-quiet="" onClick={onAway}>Leave</button></div>}
