@@ -135,6 +135,54 @@ const NEW_UPDATES = [
         "The glowing cracks you see from space are really there. Fly down and they become rivers of fire, and you can land on the rock beside them, get out and look.",
         "Its sky is dark red with clouds of ash, and two of its suns hang in it.",
         "From space the seas of the swamp world Delta Pavonis III are teal now, like the pools you wade through there.",
+  // The navy's large ships, built plate by plate (Game/Space/ships/fleetShips.js).
+  {
+    id: "2027-01-new-cruiser",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Your great ships, built anew",
+      items: [
+        "Your Cruisers look like the Orionis now: white armour with orange marks over dark metal, a tower with lit decks, docks at the sides and five great engines. Everything on them is really there, so they stay sharp from close by.",
+        "Your Flagships are their big sister, 315 metres long: a great gun in white rings out of the bow, a hull of its own on either side with a landing deck in it, and a tower lit from top to bottom.",
+        "Both carry white gun turrets that turn towards whatever they shoot at.",
+        "You see them on the maps, in the ship designer and in battles.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // The look of human places (docs/integration/space-age/next/human-look.md).
+  {
+    id: "2027-01-cities-closer-up",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Your cities, closer up",
+      items: [
+        "By day the ground throws sunlight back up, so you can see the faces of people who stand in the shade, on every world you walk on.",
+        "The landing field is lit from mast to mast at night.",
+        "Walls are cast from the ground they stand on, in the same few colours everywhere: white and grey plates, small orange marks, thin blue light.",
+        "Hedges have leaves, no two plants by a door are alike, and windows mirror the houses across the street.",
+        "Factories, water works, power plants, laboratories and garrisons have gates, pipes, cranes, lamps and yards with rovers and cargo.",
+        "Farms grow real wheat and vegetables you can walk between, and the shipyard has a hull on its slip inside scaffolds.",
+      ],
+      button: "Take a walk",
+    }],
+  },
+  // The great peoples live by themselves (runtime/space/age/powers.js).
+  {
+    id: "2027-01-a-living-galaxy",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The Liss and the Hurn live their own lives",
+      items: [
+        "They farm, mine and make fuel, trade with each other, sign treaties and go to war, whether or not you do anything about it.",
+        "Their pages show what they have in store and what it costs there, how many warships they have, and what they think of each other, with every reason.",
+        "Who holds which region of the galaxy is on the map in their colours, once you have met them.",
+        "A war is announced a year ahead. You see its fleets set off, the star they fight over and the day they fight, and hear who won and what each side lost.",
+        "Be at that star in a ship of your own before the day, and fight beside whichever side you like. Both remember it.",
+        "What the Liss ask for a trade follows their own prices. After a bad harvest food from them costs you more.",
       ],
     }],
   },
