@@ -18,7 +18,7 @@ export const weaponSent = (world, player, id, on, when) => {
   if (one.kind === "moon" && !one.leg && place === moonPlace(one.at)) return null;
   if (!orders.length) return { state: "no", name, problem: no };
   const due = orders[0].due, homes = place ? coloniesOf(world, date).filter((each) => each.place === place).length : 0, price = one.kind === "sunderer" && !devModeOn(world) ? firePrice(world, date) : 0, to = place || (star === "sun" ? "orbit" : moonPlace(star)), from = one.by || (one.at === "sun" ? "orbit" : moonPlace(one.at)), goes = orders.some(({ key }) => key === "go");
-  return { state: "goes", name: upper(name), due, days: Math.max(0, diffGameDays(date, due)), first: "", note: no,
+  return { state: "goes", name: upper(name), due, days: Math.max(0, diffGameDays(date, due)), first: "", note: no, asks: orders.some(({ key }) => key === "do"),
     plan: goes && from !== to ? { weapon: id, from, to, engine: "", leaves: date, arrives: due, leavesSaid: "", arrivesSaid: `${upper(name)}, ${daySaid(due)}`, aim: true } : null,
     acts: orders.map(({ key, says }) => ({ key, label: key === "do" ? [says, one.kind === "sunderer" && homes > 0 && (homes === 1 ? "with your colony there" : `with your ${homes} colonies there`), price > 0 && moneySaid(price)].filter(Boolean).join(", ") : says, change: (was) => withWeaponSent(was, id, place || star, when, key === "do" ? { then: { place: place === "orbit" ? "orbit" : place, ...(land ? { land } : {}) }, player } : { player }) })) };
 };
