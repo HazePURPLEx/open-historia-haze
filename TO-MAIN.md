@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:31: Pull request 39, a command room for the government; 34 is up to date again
+- **34** (throne, crown, jump drive, barrier, mast, bare ground): `71e6a7759` is merged in. One line in `walk/scene.js` clashed (the stones, which the hot springs leave out) and is settled. The camp's ground was looked at on the hot springs too.
+- **39** (`worlds/human-command`): a command room behind the great window over the doors of the government, in place of the council's chamber. The owner has said yes to the look. It stands on 34, so please join 34 first.
+- **Tells the AI:** none. **Blocks or limits:** none.
+- **Files that others use too:** `walk/seatInside.js`, `walk/roomStuff.js` (a new setting, `glow`; shops are as they were) and three lines of `walk/scene.js`.
+- **Not seen in the built game.** Please look up at the window there by day and by night.
+
 ## 29 December, 18:33: Two outfits: 21 and 35 are ready, 21 first
 - **21, Shadow Rogue (`worlds/clothes-rogue`, `968a32c69`):** the owner has said yes at 18:27 to the look with the new feet and to its limits.
 - **35, the white ribbon top and pleated skirt (`worlds/clothes-moonlit`, `3733a5454`):** the owner's yes at 18:27 to the look and its limit. It stands on top of 21, so 21 joins first.
