@@ -123,7 +123,8 @@ const stall = (b, x, z, side, n) => {
 /** As streetOf (street.js). */
 export const hollowStreet = ({ from, to, lifts = [], uses = {}, boards = [], ends = false }) => {
   const b = builder(), out = { trees: [], grass: [], lamps: [], signs: [], glows: [], gaps: [], tables: [], boards }, houses = housesOf(from, to, uses), inLift = (x, by = 0) => lifts.some((one) => Math.abs(x - one) < 13 + by), made = [], kinds = PLANS.map(grown), vine = (p, q, sag, many, dice) => { const put = (t) => p.map((v, k) => v + (q[k] - v) * t - (k === 1 ? sag * 4 * t * (1 - t) : 0)); tube(b, Array.from({ length: 7 }, (_, n) => [...put(n / 6), 0.022]), wood, "#6f7d3c", { sides: 3, many: 1 }); for (let n = 1; n < many; n += 1) { const [x, y, z] = put(n / many); if (n % 2) glim(b, x, y - 0.22, z, 0.105, 5); else ivy(b, x, y, z, 0.7 + 0.5 * dice(), dice); } };
-  for (let x = from; x < to; x += 1.5) b.quad([[x, 0, ACROSS], [Math.min(to, x + 1.5), 0, ACROSS], [Math.min(to, x + 1.5), 0, -ACROSS], [x, 0, -ACROSS]], floor, WOOD, { luck: 0.3 });
+  // (One floor all along, so that no round of wood is cut off where two pieces meet.)
+  b.sheet((u, v) => [from + (to - from) * u, 0, ACROSS * (1 - 2 * v)], Math.ceil((to - from) / 1.5), 1, floor, WOOD, { luck: 0.3, skin: (u, v) => [from + (to - from) * u, ACROSS * 2 * v] });
   for (const h of houses) {
     const { x, side, use, luck } = h, kind = { Bar: 0, Workshop: 4, Rooms: 3 }[use] ?? (use ? 2 : (Math.floor(luck * 5) + (side > 0 ? 2 : 0)) % 5), { shape, doors } = kinds[kind], turn = side > 0 ? 0 : Math.PI, face = side * FRONT, at = spot(x, face, turn), dice = diceOf(x * 3, side + 34); made.push(shape.clone().rotateY(-turn).translate(x, 0, face));
     for (const [dx, dz, high] of doors) { const [px, , pz] = at(dx, 0, dz); gate(b, spot(px, pz, turn), 0.98, high); }

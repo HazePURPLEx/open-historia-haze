@@ -1,5 +1,5 @@
 /*! Open Historia — the city the Ordin keep, drawn to walk through © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Nothing in the game opens this yet. It gives what ../scene.js createWalk gives. What the water and the polished ground show is drawn first, from under the ground, at half the size.
+// One walks here from the world's card or one's ship: ../../cities/. It gives what ../scene.js createWalk gives. What the water and the polished ground show is drawn first, from under the ground, at half the size.
 import { AmbientLight, Color, DirectionalLight, HalfFloatType, InstancedMesh, LinearMipmapLinearFilter, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, Scene, Vector3, WebGLRenderer, WebGLRenderTarget } from "three";
 import { airOf } from "../air.js";
 import { lookOf } from "../../talk/night.js";

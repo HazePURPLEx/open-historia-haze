@@ -11,11 +11,13 @@ import { fleetsOf } from "../../../runtime/space/age/fleets.js";
 import { knows, launchesOn, newName, priceOf, satellitesUp, siteOf, sitesFor, WAYS_UP, wayOf, withJob, withSatellites, withSite, withSpaceBusiness, withStoryJob } from "../../../runtime/space/program.js";
 import { placePort } from "../../Map/placingPort.js";
 import { goOnEarth } from "../earthMaps.js";
+import { Refused, useOwn } from "../ownSaid.jsx";
 import { moneySaid } from "../spaceView.js";
 import { doing, jobsFor } from "./earthSaid.js";
 
 /** Sending satellites up: what for, how many, on what and from where. */
-export function PutUp({ world, player, when, said }) {
+export function PutUp({ world, player, when, said: every }) {
+  const said = useOwn(every);
   const { date } = when, sats = satellitesOn(world, date), { most } = satellitesUp(world), does = doing(world, date);
   const [job, setJob] = useState("internet"), [many, setMany] = useState(1), [name, setName] = useState(""), [sites, setSites] = useState(false);
   const number = Math.min(many, most), { way, from, price } = satellitesUp(world, number, date), holds = fortuneOf(world, player), poor = Number.isFinite(holds) && holds !== null && holds < price;
@@ -33,30 +35,32 @@ export function PutUp({ world, player, when, said }) {
     {sites && <Sites world={world} player={player} said={said} when={when} onDone={() => setSites(false)} />}
     <button type="button" className="oh-space-go" disabled={said.busy || poor} onClick={() => void said.write((was) => withSatellites(was, player, { job, many: number, name }, when), () => setName(""))}>Launch today, {moneySaid(price)}</button>
     {poor && <p className="oh-space-under">You have {moneySaid(holds)}.</p>}
-    {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+    <Refused said={said} />
   </article>;
 }
 
 /** Those he has, each with the work it does. */
-export function UpThere({ world, player, when, said }) {
-  const space = normalizeSpace(world?.hisSpace), idOf = (marker) => clean(marker.id) || clean(marker.name), has = Object.values(satellitesOn(world, when.date)).some(Boolean), story = storySpace(world, player).filter((one) => one.place === "orbit" && !one.station);
+export function UpThere({ world, player, when, said: every }) {
+  const said = useOwn(every), space = normalizeSpace(world?.hisSpace), idOf = (marker) => clean(marker.id) || clean(marker.name), has = Object.values(satellitesOn(world, when.date)).some(Boolean), story = storySpace(world, player).filter((one) => one.place === "orbit" && !one.station);
   if (!story.length && !(has && space.craft.length > 0)) return null;
   return <article>
     <small>Up there now</small>
     {space.craft.filter((one) => one.kind === "satellites").reverse().slice(0, 8).map((one) => <label className="oh-space-line" key={one.id}><span data-no-translate="">{one.name}{one.count > 1 ? ` (${one.count})` : ""}</span><select value={one.job} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withJob(was, one.id, next, when)); }}>{jobsFor(world, player).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
     {story.map(({ marker }) => <label className="oh-space-line" key={idOf(marker)}><span data-no-translate="">{marker.name}</span><select value={space.jobs[idOf(marker)]?.job || ""} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withStoryJob(was, player, idOf(marker), next, when)); }}><option value="" disabled>Give it work</option>{jobsFor(world, player).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
+    <Refused said={said} />
   </article>;
 }
 
 /** What his rockets are, the launch site they leave from, and carrying what others pay him to. `at.form` "site": building one is open already. */
-export function WayUp({ world, player, when, said, at, onTree }) {
-  const { date } = when, site = siteOf(world), space = normalizeSpace(world?.hisSpace), [pressed, setBuilding] = useState(null), building = pressed ?? at.form === "site";
+export function WayUp({ world, player, when, said: every, at, onTree }) {
+  const said = useOwn(every), { date } = when, site = siteOf(world), space = normalizeSpace(world?.hisSpace), [pressed, setBuilding] = useState(null), building = pressed ?? at.form === "site";
   return <article data-form={site ? "business" : "site"}>
     <small>Rockets and launch site</small>
     <p>{wayOf(world, date) === "ride" ? "You hire a place on other people's rockets. Research Rocketry to fly your own, from your own launch site." : wayOf(world, date) === "own" ? "Your own rockets carry ten satellites at a time. Research Reusable Rockets and a launch costs a quarter." : "Your rockets land and fly again, forty satellites at a time."}</p>
     {site?.own && <div className="oh-space-line"><span>Your launch site</span><b data-no-translate="">{site.name}</b></div>}
     {!site && <><p>You need a launch site of your own for them, and for people and bases.</p><button type="button" className="oh-space-go" data-quiet="" aria-expanded={building} onClick={() => setBuilding(!building)}>Build a launch site, {moneySaid(priceOf.pad())}</button>{building && <Sites world={world} player={player} said={said} when={when} onDone={() => setBuilding(false)} />}</>}
     {knows(world, "Reusable Rockets") && (space.business ? <><p>Others pay to ride on them: <b>{launchesOn(space, date) === 1 ? "1 launch" : `${launchesOn(space, date)} launches`}</b> a month now, and more as the years go by.</p><button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, false, when))}>Stop carrying other people&apos;s things</button></> : <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withSpaceBusiness(was, player, true, when))}>Open a launch business, {moneySaid(priceOf.business())}</button>)}
+    <Refused said={said} />
     <button type="button" className="oh-win-quiet" onClick={() => onTree()}>See what would take you further</button>
   </article>;
 }
@@ -76,7 +80,7 @@ export function Port({ world, player }) {
 }
 
 // Where his rockets leave from: what is his already first, then real places to build at.
-function Sites({ world, player, said, when, onDone }) {
-  const rides = wayOf(world) === "ride", home = isCountrys(world, player) ? player : String(world?.person?.home || ""), all = sitesFor(world, player, home).filter((one) => rides || one.own || one.price).sort((a, b) => Number(Boolean(b.own)) - Number(Boolean(a.own)) || launchSaves(b) - launchSaves(a));
-  return <div className="oh-space-sites"><p>The nearer the equator, the less each launch costs: the Earth's turning helps. Land of yours works as well.</p>{all.map((one) => <button type="button" className="oh-win-row" key={`${one.name}:${one.lng}`} disabled={said.busy} onClick={() => void said.write((was) => withSite(was, player, one, when), onDone)}><span data-no-translate="">{one.name}{one.country ? `, ${one.country}` : ""}</span><em>{one.own ? "Yours" : rides ? "For hire" : `Build it, ${moneySaid(one.price)}`}{launchSaves(one) > 0 ? <i>Each launch costs {Math.round(launchSaves(one) * 100)}% less there</i> : null}</em></button>)}</div>;
+function Sites({ world, player, said: every, when, onDone }) {
+  const said = useOwn(every), [at, setAt] = useState(""), rides = wayOf(world) === "ride", home = isCountrys(world, player) ? player : String(world?.person?.home || ""), all = sitesFor(world, player, home).filter((one) => rides || one.own || one.price).sort((a, b) => Number(Boolean(b.own)) - Number(Boolean(a.own)) || launchSaves(b) - launchSaves(a));
+  return <div className="oh-space-sites"><p>The nearer the equator, the less each launch costs: the Earth's turning helps. Land of yours works as well.</p>{all.map((one) => { const key = `${one.name}:${one.lng}`; return <React.Fragment key={key}><button type="button" className="oh-win-row" disabled={said.busy} onClick={() => { setAt(key); void said.write((was) => withSite(was, player, one, when), onDone); }}><span data-no-translate="">{one.name}{one.country ? `, ${one.country}` : ""}</span><em>{one.own ? "Yours" : rides ? "For hire" : `Build it, ${moneySaid(one.price)}`}{launchSaves(one) > 0 ? <i>Each launch costs {Math.round(launchSaves(one) * 100)}% less there</i> : null}</em></button>{at === key && <Refused said={said} />}</React.Fragment>; })}</div>;
 }

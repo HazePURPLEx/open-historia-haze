@@ -8,7 +8,6 @@
 // Diagnostics (Attach game).
 //
 import { exportGameBundle, exportScenarioBundle, readGameSnapshotsText } from "./library.js";
-import { buildSettingsReport } from "./debugLog.js";
 import { zipBundle, unzipBundle } from "./bundleZip.js";
 import { restoreBundleFiles, splitBundleFiles } from "./bundleFiles.js";
 import { saveBlobToDisk } from "./saveFile.js";
@@ -20,7 +19,6 @@ import {
 
 export const GAME_ZIP_BUNDLE = "game.json";
 const GAME_ZIP_SNAPSHOTS = "snapshots.json";
-const GAME_ZIP_SETTINGS = "settings.txt";
 const GAME_ZIP_SCENARIO = "scenario.json";
 
 // Every file the game saves goes through runtime/saveFile.js: the anchor with the
@@ -74,7 +72,6 @@ export const buildGameZipBlob = async (gameId, { confirmCarryingScenario } = {})
   // is ~21 MB and JSON.parse on it costs ~80 MB of heap; nothing on this side
   // ever looks inside it, and the browser is where that would hurt.
   const snapshotsText = await readGameSnapshotsText(gameId).catch(() => "");
-  const settingsText = await buildSettingsReport().catch(() => "");
 
   let carriesScenario = false;
   let oversizeScenario = null;
@@ -116,7 +113,6 @@ export const buildGameZipBlob = async (gameId, { confirmCarryingScenario } = {})
   if (snapshotsText && snapshotsText.trim() && snapshotsText.trim() !== "[]") {
     files[GAME_ZIP_SNAPSHOTS] = snapshotsText;
   }
-  if (settingsText) files[GAME_ZIP_SETTINGS] = settingsText;
 
   return { blob: await zipBundle(files), carriesScenario, oversizeScenario };
 };

@@ -50,6 +50,19 @@ A mixed face used to have Clara's or Mateo's ears, drawn to where its own had be
 - **A `.mix` file made before 29 December** can sink in beside the ear, as `wrap.py` didn't yet lay the skin round it by the ear's own edge. Linnea, Signe and Ylva are cleaner there when it is made again (`python3 shared.py <key>`).
 - The ears that a head had when it was worn unmixed are not touched: an unmixed head is drawn from its own files.
 
+## Heads without human ears (29 December)
+
+A head with a muzzle, scales or spikes mixes like the others ([what was built](heads-without-ears.md)).
+
+- **Its ears:** it has none to give and isn't offered for them, and it can wear anybody's. They take its colours and its scales, all of them at the edge and fewer towards the tip.
+- **Its scales** end one by one where they meet smooth skin, not in a line. On a human's skin its nose, mouth and jaw are only a little lighter than the skin round them, or they would be chalk white.
+- **Its horns and spikes** stay on it when anything on its face is another's: they are pieces of the finished head, set back where they grew (`people/horns.js`). They are not a feature to choose.
+- A human's nose or mouth on it takes its colours and scales too.
+
+## The skin (29 December)
+
+**Skin** is a sixth part ([what was built](skin.md)): `mix.skin` is a head whose list row has `scaly`, a woman's or a man's. Its colours and scales go over face, neck, arms and body; the features stay as they are. The choice is there only if some head has a skin to give.
+
 ## The neck under a mixed face
 
 - **Its width** goes by the jaw as well as by her weight. Before, a heavier woman's neck was as wide as a narrow jaw (`slimmer` in `nape.js`, `jawOf` in `heads.js`). The slider for the neck still counts on top of it.

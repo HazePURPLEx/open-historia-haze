@@ -37,6 +37,7 @@ import { firstWaits, regionName } from "./galaxy.js";
 import { goodSaid, piratesOn, starSaid } from "./pirates.js";
 import { ageOf } from "./record.js";
 import { isArmed } from "./raids.js";
+import { runsShort } from "./runsShort.js";
 import { daysTill, LONG, shipWait } from "./shipWait.js";
 import { coloniesOf, STAGES, stageOf } from "./standing.js";
 import { factionName } from "./factions.js";
@@ -71,11 +72,12 @@ const seenTo = ({ world, date }, one, what) => {
   const cost = what && rule.spend !== null ? priceOfDistrict(world, one, what, date) : 0; return cost > (rule.spend ?? Infinity) ? `Whoever governs it may spend ${money(rule.spend)} a month, and ${districtOf(what).name} costs ${money(cost)} there.` : "";
 };
 // A line his people go short of, or will within some months, round each star.
-const shorts = ({ world, date, homes }) => [...new Set(homes.map((one) => starAt(one.place)))].flatMap((star) => {
+// (`warned`: the lines he has been warned of there, by name. Those are said even where whoever governs sees to them.)
+const shorts = ({ world, date, homes, warned = [] }) => [...new Set(homes.map((one) => starAt(one.place)))].flatMap((star) => {
   const here = homes.filter((one) => starAt(one.place) === star), flows = flowsAt(world, star, date), store = storeAt(world, star, date), buys = fromEarth(world, date);
   return LINES.filter((line) => line.from && !line.stays).flatMap((line) => {
     const cover = coverAt(world, star, line.key, date), lacks = flows[line.key].need - flows[line.key].made, months = lacks > 0 && !(star === "sun" && buys[line.key]) ? store[line.key] / lacks : Infinity, where = star === "sun" ? "Your colonies" : `Your people round ${starNamed(star)?.name || "that star"}`;
-    const home = bestFor(world, line, here, date), own = seenTo({ world, date }, home, main(line)); if (cover > 0.95 && (own === "" || !(months < DIALS.soon && store[line.key] > 0))) return [];
+    const home = bestFor(world, line, here, date), own = seenTo({ world, date }, home, main(line)); if (!warned.includes(line.key) && cover > 0.95 && (own === "" || !(months < DIALS.soon && store[line.key] > 0))) return [];
     const name = here.length === 1 ? home.name : where;
     return [{ line: line.key, place: home.place, key: `short:${star}:${line.key}`, bad: cover > 0.95 ? 0.2 : 1 - cover + (line.key === "people" ? 1 : 0), words: `${name} ${cover > 0.95 ? `${here.length === 1 ? "has" : "have"} ${wordFor(line)} in store for ${span(Math.max(1, months * 30.4))}${star === "sun" ? ", and after that the Earth sends it for money" : ""}` : `${here.length === 1 ? "gets" : "get"} ${Math.round(cover * 100)}% of the ${wordFor(line)} ${here.length === 1 ? "it needs" : "they need"}`}. ${mend(here, main(line), date, own === "" ? "Whoever governs there sees to it." : own || `Build ${some(main(line), here)} in ${home.name}.${late(world, home, date)}`)}`, go: { colony: home.id, pick: main(line) } }];
   });
@@ -192,8 +194,8 @@ const stepRow = (all, step) => {
   return step.words ? { line: step.line, place: step.place, key: step.key, words: step.words(all), ...(step.brief ? { brief: step.brief(all) } : {}), go: typeof step.go === "function" ? step.go(all) : step.go } : null;
 };
 
-// What his people round one star go short of, for that star's own card.
-export const shortRound = (world, star, date) => shorts({ world, date, homes: bySize(world, date).filter(({ place }) => starAt(place) === star) });
+// What his people round one star go short of, for that star's own card, and all the date bar warns of there (runsShort.js): "See what it takes" leads to it.
+export const shortRound = (world, star, date) => shorts({ world, date, homes: bySize(world, date).filter(({ place }) => starAt(place) === star), warned: runsShort(world, date).filter(({ stars }) => stars.includes(star)).map(({ line }) => line) });
 
 // The rows to show, the first the most pressing: no more than `most`, and always one step further out among them.
 // (For one person alone: a ship to fly, a country's grip, the Net. A country that is played isn't sent to them.)

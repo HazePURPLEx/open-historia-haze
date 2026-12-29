@@ -7,8 +7,8 @@ const X = new Vector3(1, 0, 0), Y = new Vector3(0, 1, 0), Z = new Vector3(0, 0, 
 /** As GAITS of gait.js. `aside`: it goes to its left (or, slower than 0, to its right), not ahead. */
 export const SEA_GAITS = Object.freeze({
   slug: { beat: {}, stands: 0.6, step: 1, lift: 0, bob: 0 },
-  glowcrab: { beat: { L1: 0, R2: 0.05, R1: 0.5, L2: 0.55 }, stands: 0.62, step: 0.2, lift: 0.08, bob: 0.008, aside: true },
-  hermit: { beat: { L1: 0, R2: 0.12, R1: 0.5, L2: 0.62 }, stands: 0.66, step: 0.16, lift: 0.07, bob: 0.01 },
+  glowcrab: { beat: { L1: 0, R2: 0.05, R1: 0.5, L2: 0.55 }, stands: 0.62, step: 0.2, lift: 0.08, bob: 0.008, aside: true, down: { L1: 0.017, R2: 0.018, R1: 0.017, L2: 0.015 } },
+  hermit: { beat: { L1: 0, R2: 0.12, R1: 0.5, L2: 0.62 }, stands: 0.66, step: 0.16, lift: 0.07, bob: 0.01, down: { R2: 0.024, L2: 0.019 } },
 });
 
 /** What they do besides their feet: { does: { kind(m, s, how) } }. `it`: as desert.js desertMoves. `how.flown`: where in its stroke the slug is as it swims, `how.flaps`: how hard it swims, 0 (it creeps) to 1. */

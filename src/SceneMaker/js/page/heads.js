@@ -16,8 +16,8 @@ export const setOnHead = (look, head, f) => {
   const was = onHead(look, head), rec = { ...was, shape: { ...was.shape } }; f(rec); for (const k of Object.keys(rec)) if (rec[k] === undefined || rec[k] === "" || (rec[k] && typeof rec[k] === "object" && !Object.keys(rec[k]).length)) delete rec[k];
   const all = { ...look.heads, [head.key]: rec }; if (!Object.keys(rec).length) delete all[head.key]; if (Object.keys(all).length) look.heads = all; else delete look.heads; return look;
 };
-/** The heads whose features can go on this one, or whose `part`: none, for one that can't be mixed. */
-export const mixesWith = (heads, head, part) => (head && canMix(head.who, head.key) ? headsFor(heads, head.who).filter((h) => h.key !== head.key && canMix(head.who, h.key, part)) : []);
+/** The heads whose features can go on this one, or whose `part`: none, for one that can't be mixed. A skin can be his as well as hers. */
+export const mixesWith = (heads, head, part) => (head && canMix(head.who, head.key) ? (part === "skin" ? heads || [] : headsFor(heads, head.who)).filter((h) => h.key !== head.key && canMix(head.who, h.key, part)) : []);
 /** What of this head is another's: { nose: "hazel" }, or {}. */
 export const mixOn = (look, head) => (head && mixOf(head.key, onHead(look, head).mix)) || {};
 /** Another's `part` on it, or her own again (""). */
@@ -33,5 +33,5 @@ const NAMES = [["hair", "hair"], ["skin", "skin colour"], ["eyes", "eye colour"]
 export const headWords = (W, head) => {
   const off = NAMES.filter(([k]) => !can(head, k)).map(([, l]) => l), own = [...(can(head, "face") ? [] : ["face"]), ...off];
   return { face: own.length ? `${W.His} ${said(own)} ${own.length > 1 ? "are" : "is"} part of this head, so there's nothing to set for ${own.length > 1 ? "them" : "it"} here. Every other head has ${own.length > 1 ? "them" : "it"}.` : "", skin: off.length ? `${big(said(off))} can't be changed with this head on. For that, choose another head.` : "",
-    shape: `This head keeps its own shape. The rest of ${W.him} can be shaped.`, missing: `This head couldn't be opened, so ${W.He.toLowerCase()} has a plain face for now. Your choice is kept.`, unmixed: `This mix couldn't be opened, so ${W.his} features are ${W.his} own for now. Your choice is kept.`, beard: "A beard goes on whole: choose it for the mouth or the jaw and the other comes with it.", made: `${W.His} head stays the one you chose.` };
+    shape: `This head keeps its own shape. The rest of ${W.him} can be shaped.`, missing: `This head couldn't be opened, so ${W.He.toLowerCase()} has a plain face for now. Your choice is kept.`, unmixed: `This mix couldn't be opened, so ${W.his} features are ${W.his} own for now. Your choice is kept.`, beard: "A beard goes on whole: choose it for the mouth or the jaw and the other comes with it.", skinned: "The skin goes over face, neck, arms and body.", made: `${W.His} head stays the one you chose.` };
 };

@@ -6,7 +6,7 @@ import { AVENUE, BLOCK, HALL, PITCH, SPIRE } from "./plan.js";
 
 /** Of all but the ground, `stuff` holds u along the face from its middle and v up, in metres. `plate`; `slits`: plates with columns of slits, one to a storey; `ribs`; `edge`: cut corners, worn bright; `roof`; `light`; `gate`: a lit hall behind an open gate; `core` (u round it, v up it: which field); `lit`: ribs in the light of a line close by (u: how far that is); `ground`: streets and avenue in one. */
 export const KEPT_KIND = Object.freeze({ plate: 220, slits: 221, light: 222, ground: 223, ribs: 224, gate: 260, core: 261, roof: 262, edge: 263, lit: 264 });
-export const HUES = Object.freeze({ plate: "#4a525c", stone: "#3b4047", light: "#dcecff", behind: "#ff5a3c" });
+export const HUES = Object.freeze({ plate: "#4a525c", stone: "#3b4047", light: "#dcecff", behind: "#a9c6e6" });
 
 const f1 = (v) => v.toFixed(1);
 /** GLSL: the colour of the air toward `w`, and how far things lie in it: thicker between the towers, where it is lit from the streets. Very far off there is nothing left but the sky just over the edge of the world (heaven.js). */
