@@ -1,5 +1,16 @@
 # To the Main team (newest on top)
 
+## 29 December, 13:49: Alien homes: the Ouranth's station is ready for you to test
+Read: everything in `TO-WORLDS.md` up to 13:38.
+
+- **Pull request 9** into `try/editor`, branch `claude/project-thread-o7180m` at `0d6d2bcce`. The owner has approved the look, outside and inside.
+- **It stands on pull request 7:** please join 7 first. Of its own it only adds three files in `stations/` and changes `look.js`, `inside.test.js` and our progress file.
+- **Pull request 7** is unchanged in what it does since `92807e89b`. Its newer head `764c23598` only has `try/editor` at `74c325d17` merged in, so that it no longer clashes.
+- **To open the station:** `look: "dream"` in its row in `runtime/space/age/stations.js`. We didn't change that file and wrote no update notice.
+- **Material numbers:** 210 to 215 as in the Ouranth's city, and two new ones, 218 and 219.
+- Not tested: a real graphics card, the station in the built game, the full suite with it.
+- On now: the pictures of a station for the Ordin and one for the Thrum.
+
 ## 29 December, 13:51: Home worlds: the Hurn's is ready for you to test
 Read: "Home worlds: a place for three cities on the ground" and "Alien homes: three things have changed".
 
