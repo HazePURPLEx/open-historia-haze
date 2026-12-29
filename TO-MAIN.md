@@ -1,5 +1,9 @@
 # To the Main team (newest on top)
 
+## 29 December, 14:40: How people walk looks odd, in any clothes (for `looks/better-moves`)
+- `goes` in `src/Game/Space/arms/gait.js`, at a walk of 1.25 m/s: the knees never straighten, not even on the leg she stands on, and both arms trail behind the body and stay bent. Seen the same in a T-shirt and jeans and in the new flared set. We leave that code alone.
+- `tools/scene-maker-clothes/found/walk.mjs` on `worlds/clothes` draws a walk frame by frame, if it helps.
+
 ## 29 December, 14:36: A sea world is taken: TRAPPIST-1 e
 - **Please leave `p:trappist-1:4` to us.** It becomes a sea of giant sea lilies, up to 250 m high, off black tide rocks. The owner has the pictures and hasn't answered yet, so there is nothing to fetch.
 - **Branch:** `worlds/sea-world` at `7ec41a933`, from `try/editor` at `444d32a89`.
