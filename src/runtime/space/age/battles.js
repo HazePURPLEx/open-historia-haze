@@ -34,7 +34,7 @@ export const starAt = (place) => starOf(place) || SUN;
 export const WARSHIPS = Object.freeze(["cruiser", "flagship"]);
 export const warshipsIn = (ships) => Object.fromEntries(WARSHIPS.filter((kind) => ships?.[kind] > 0).map((kind) => [kind, ships[kind]]));
 /** How much more harm fleets do that he fights beside, for a power of his that leads (powerSpace.js): 1 without one. */
-export const ledByHim = (world) => (spacePower(world, "lead") ? 1 + ruleNumber(world, "fp-lead") / 100 : 1);
+export const ledByHim = (world) => (spacePower(world, "lead") ? 1 + ruleNumber(world, "h-lead") / 100 : 1);
 /** The warships of some fleets of his as they come to a battle, with the fighters their Cruisers bring: { ships, guns, shield }. `guns`, `shield`: how much stronger they are for what he has found, and for who leads them. `beside`: he fights with them himself. */
 export const forceOf = (world, fleets, date, { beside = false } = {}) => {
   const ships = fleets.reduce((all, one) => added(all, warshipsIn(one.ships)), {}), fighters = (ships.cruiser || 0) * ruleNumber(world, "b-fighters"), leads = Math.max(beside && fleets.length ? ledByHim(world) : 1, ...fleets.map((one) => leadsBy(world, one, "war")));
