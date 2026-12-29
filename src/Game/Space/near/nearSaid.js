@@ -43,7 +43,7 @@ export function nearSaid(world, player, { level, star, place, spot, colony, regi
   if (place && (isGone(world, place) || fieldNamed(place))) return { says: "", brings: null, acts: [] };
   if (place && spot && landAt(place, spot)) {
     const home = homeAt(world, place, spot), holder = holderOf(world, place, spot, date), his = holder.kind === "his", own = home?.colony ? coloniesOf(world, date).filter((one) => one.id === home.id) : [];
-    return { says: his ? `Yours${home?.people ? `, ${peopleSaid(home.people)}` : ""}` : holder.kind ? "Somebody is there" : home ? "Yours soon" : "Nobody's yet", brings: his ? brings(own.length ? inAll(world, own, date) : bases(world, [home].filter(Boolean), date)) : null, acts: [...(home || starOf(place) ? [] : [BUILD]), ...(fleets || starOf(place) ? [SEND] : [])] };
+    return { says: his ? `Yours${home?.people ? `, ${peopleSaid(home.people)}` : ""}` : holder.kind ? "Somebody is there" : home ? "Yours soon" : "Nobody's yet", brings: his ? brings(own.length ? inAll(world, own, date) : bases(world, [home].filter(Boolean), date)) : null, acts: [...(own.length ? [{ key: `down:${home.id}`, icon: "dome", label: "Build" }] : home || starOf(place) ? [] : [BUILD]), ...(fleets || starOf(place) ? [SEND] : [])] };
   }
   if (place) {
     const homes = homesOn(world, place, date).filter((one) => !one.left), his = coloniesOf(world, date).filter((one) => one.place === place && homes.some(({ id }) => id === one.id)), people = sum(homes, (one) => one.people || 0), lived = homeWorldOf(world, place, date), others = othersOn(world, place, date).length;
