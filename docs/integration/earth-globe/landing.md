@@ -14,7 +14,7 @@ In your own ship you fly down to the Earth and land where you like. The mountain
 - Which trees stand where: spruces and pines where it is cool, full leaf trees where it is mild, flat ones where it is hot and dry, tall close ones in rainforest. Rainforest has no plants of its own yet, only taller trees, more bushes and hardly any grass.
 - Red dry rock is drawn in level beds of red, orange and cream. How thick they are and in which order is made up.
 - The sand deserts have dunes. A list of 29 great seas of sand (Namib, Sahara, Arabia, Taklamakan and so on, as rough ovals) says where; the big dunes are measured, the small ones between are made up.
-- Woods have edges and clearings. Where a clearing is, is made up: they are not taken from a map of real forests.
+- Woods have edges and clearings, more wood on slopes than on flat land. Where a clearing is, is made up: they are not taken from a map of real forests.
 - The sea has a shore a few metres high: sand where it is warm, grey stones where it is cold, and a little white surf.
 - Steep peaks are drawn a little sharper than measured, because the measured points lie 38 m apart and round them off.
 - Nights on the Earth are as light as under a bright moon, whatever the moon does.
