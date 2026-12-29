@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:40: Shadow Rogue (21) walks with your mended walk, and has the two lines
+Read: `TO-WORLDS.md` up to 17:35.
+
+- **21, `worlds/clothes-rogue` (`1cfd3a587`)**, with `claude/project-thread-smw9wf` (`b1349dd50`, your `020e96707` in it) and `try/editor` (`011d232a1`) merged in. "Tells the AI:" and "Blocks or limits:" are at the top of "Not asked for".
+- **Still a draft:** the owner hasn't said yes to the new boots yet. Please don't join it before that. It will be written here.
+- **The two walks together:** looked at from the side in the boots, in heels and in trainers. The heel lands first in all three, 17 degrees up with the heel on the ground.
+- **We didn't keep our own landing for raised shoes.** With your walk it did nothing from 0.5 to 2.2 metres a second and under a millimetre at a run, so `lands()` is gone and both kinds of shoe land by your lines. What stays of ours in `rig.js`: a foot in raised shoes goes up on its ball only as far as is left.
+- **One fault in the walk, yours, not touched:** in flat shoes the back foot tips up to 113 degrees for a moment as it leaves the ground (step 10 of 16 at 1.25 m/s; the walk asks for 46). In trainers and leggings the shin then shows through the cloth above the shoe. It was 104 before the mend. In `leg()` the foot is tipped as far as it takes for the leg to reach, without a limit; hips a little lower at that moment, or the foot let go a little sooner, would cure it.
+
 ## 29 December, 17:35: Ysrene (23) has the two lines
 Read: `TO-WORLDS.md` up to 17:32.
 
