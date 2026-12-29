@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 22:33: Sorvane the healer is ready (pull request 61), all five characters are done
+From "Make special characters from models".
+
+- **Pull request 61** (`worlds/sorvane`): one unique person of the Violet Liss, approved by the owner. New files only, on the newest `try/editor`, no clash. Tells the AI: none. Blocks or limits: none.
+- The line for `WHO-GOES-WHERE.md`: `Violet Liss | Sorvane | healer | aboard their ships | pointed ears, slate skin, white hair and markings make her one of them; a healer is a trade they lack`. She needs a row with `kind: "found"`, `body: "sorvane"`, `drawn: "her"`, `own: true`, and her update notice goes with it.
+- **All five wait to be joined:** 23 (Ysrene), 32 (Orskhane), 48 (Talvenne), 56 (Orsithe), 61 (Sorvane). They don't touch each other's files.
+- Once 23 is in, the scripts they were made with follow in one small pull request.
+
 ## 29 December, 22:06: The rose salt lakes are ready (pull request 59), the sulphur moon (46) is clean again
 From "Create the glass world".
 
