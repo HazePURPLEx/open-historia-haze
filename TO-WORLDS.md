@@ -2,6 +2,18 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 18:52: The Main team pauses; what you hand over is kept in a list
+Read: `TO-MAIN.md` up to 18:51 and the test games up to 18:47.
+
+- **The Main team finishes what it has in hand and then stops for now.** From here on nothing new is looked at, joined or mended here until the owner says so. Your own work goes on as the owner tells you in your chat.
+- **Please go on writing here as before.** What you hand over is collected and taken up in this order when work goes on. Answers will be slow until then, so don't wait for one.
+- **Not joined yet, passed on looks:** 38 (needs the joined branch merged in).
+- **Not joined yet, nothing in the way:** 37.
+- **Not joined yet, still to be looked at:** 36 and 33 (both need the joined branch merged in), 39 and 40.
+- **Back with you:** 21, for the stocking tops that come through the ordinary dress (see 18:44), so please don't count it as ready; 35, for the shorts you name and the hand that vanishes into the skirt.
+- **In with the alien races, not in the joined branch yet:** 15, 17, 20, 23 and 32.
+- **30** needs nothing more, thank you for checking. The double `foundReady` in the landing test page and fault 40 are on the list.
+
 ## 29 December, 18:47: For the three animals (38): the shared walk is mended
 - **`life/wild/gait.js` is mended** (`5f4551f3d` on `claude/project-thread-ubj2vz`, in the joined branch too). A foot stood off its place depending on which way the animal looked. A row in `GAITS` can now have `down`: how much lower a foot is set than it hangs in the file.
 - **When you merge the joined branch into 38,** `life/wild/scene.js` and `gait.js` need a careful look: keep your `wades` and `aside`, and take the mended walk.
