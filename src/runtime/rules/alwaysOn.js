@@ -4,9 +4,10 @@
 import { ADULTS_ONLY } from "../bedroom.js";
 import { ALWAYS_TOLD } from "./alwaysTold.js";
 
-const LINES = [ADULTS_ONLY.split("\n")[0], ...ALWAYS_TOLD.map((rule, i) => `${i + 1}. ${rule}`)];
-export const ALWAYS_ON = LINES.join("\n");
-// One of the four as the list of built-in rules has it ("3. …"), in the words the AI is told.
+let number = 0;
+const LINES = [ADULTS_ONLY.split("\n")[0], ...ALWAYS_TOLD.map((rule) => (rule.trim() ? `${number += 1}. ${rule.trim()}` : ""))];
+export const ALWAYS_ON = LINES.filter(Boolean).join("\n");
+// One of the four as the list of built-in rules has it ("3. …"), in the words the AI is told; "" for one that is empty.
 export const alwaysAsTold = (text) => LINES[/^([1-4])\. /.exec(text)?.[1]] ?? text;
 // A time skip's line for a night together (skipNights.js) has the first two in it already, so the other two are put under it.
-export const withLastTwo = (text) => (text ? [text, ...ALWAYS_TOLD.slice(2)].join("\n") : text);
+export const withLastTwo = (text) => (text ? [text, ...ALWAYS_TOLD.slice(2).map((rule) => rule.trim()).filter(Boolean)].join("\n") : text);

@@ -3,6 +3,7 @@
 // down and where the pointer is, and gives back what to mark and write. createBattleScene(canvas, { place, sides, craft, calm }).
 import * as THREE from "three";
 import { createBeside } from "../beside.js";
+import { createEyes } from "../firstPerson.js";
 import { createEarth, createSky } from "../earth.js";
 import { METRES } from "../../../../runtime/space/shipSizes.js";
 import { EARTH, nearest } from "../flight.js";
@@ -52,7 +53,7 @@ export const createBattleScene = (canvas, { place, sides: sides_, side = 0, craf
   // What the Sun sees of the hulls near him: from that every hull knows what stands in its light.
   const target = new THREE.WebGLRenderTarget(SHADOW, SHADOW, { depthTexture: new THREE.DepthTexture(SHADOW, SHADOW, THREE.FloatType) }), sunCamera = new THREE.OrthographicCamera(-REACH, REACH, REACH, -REACH, 0, REACH * 5), flat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false }), alone = new THREE.Scene(); alone.overrideMaterial = flat; alone.matrixWorldAutoUpdate = false;
 
-  let state = null, ship = null, width = 1, height = 1, ratio = 1, seconds = 0, shake = 0, above = 0, lost = null, shards = [], wrecks = [], struck = [], lit = []; const look = new THREE.Quaternion(), ray = new THREE.Raycaster(), over = { at: V(), far: 1250 }, dust = Array.from({ length: 170 }, () => V(9e9)), spot = V(), spot2 = V(), down = V(), m = new THREE.Matrix4(), turn = new THREE.Quaternion(), one1 = V(1, 1, 1), size = V(), dice = Math.random, any = () => V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), leant = new THREE.Quaternion(), seen = new THREE.Frustum(), aboveCamera = new THREE.PerspectiveCamera(); let fov = LENS;
+  let state = null, ship = null, width = 1, height = 1, ratio = 1, seconds = 0, shake = 0, above = 0, lost = null, shards = [], wrecks = [], struck = [], lit = []; const look = new THREE.Quaternion(), eyes = createEyes({ calm }), ray = new THREE.Raycaster(), over = { at: V(), far: 1250 }, dust = Array.from({ length: 170 }, () => V(9e9)), spot = V(), spot2 = V(), down = V(), m = new THREE.Matrix4(), turn = new THREE.Quaternion(), one1 = V(1, 1, 1), size = V(), dice = Math.random, any = () => V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize(), leant = new THREE.Quaternion(), seen = new THREE.Frustum(), aboveCamera = new THREE.PerspectiveCamera(); let fov = LENS;
   const begin = (its = craft) => { ship?.dispose(); ship = its ? its.make() : null; if (ship) scene.add(ship.group); craft = its; state = createBattle({ seed, rules, frame: place.battle, balls: stops, sides, you: its ? { side, craft: its } : null }); seed += 1; if (state.you) look.copy(state.you.turn); over.at.copy(state.frame.at); sparks.clear(); bursts.rows.length = 0; rings.rows.length = 0; shards = []; wrecks = []; struck = []; lit = []; lost = null; above = 0; shake = 0; for (const one of dust) one.setScalar(9e9); };
 
   // --- What is seen when something happens
@@ -155,7 +156,7 @@ export const createBattleScene = (canvas, { place, sides: sides_, side = 0, craf
       seconds += dt; above = clamp(above + (still ? 1 : -1) * dt * (calm ? 9 : 2.6), 0, 1); const { you, flight, frame } = state, on_ = you && !you.out, wide = camera.aspect, soft = (v) => { const a = Math.max(0, Math.abs(v) - 0.07) / 0.93; return Math.sign(v) * a ** 1.35; };
       if (!still) { ray.setFromCamera(pointer, camera); const moves = above > 0.15 ? {} : held; stepBattle(state, you ? { ...moves, x: above > 0.15 ? 0 : soft(pointer.x * Math.min(1, wide / 1.4)), y: above > 0.15 ? 0 : soft(pointer.y), aim: { from: ray.ray.origin.clone(), way: ray.ray.direction.clone() }, muzzles: ship.muzzles } : null, dt); }
       // The camera: behind his ship; where it was when it is gone; or over all of it.
-      if (on_) { const { long } = flight.row; look.slerp(you.turn, ease(7, dt)); camera.quaternion.copy(look); camera.position.copy(V(0, long * 0.5 + 0.1, long * 2.1 + 1.2).applyQuaternion(look).add(you.at)); camera.rotateX(-0.03); }
+      if (on_) { const { long } = flight.row; look.slerp(you.turn, ease(7, dt)); camera.quaternion.copy(look); camera.position.copy(V(0, long * 0.5 + 0.1, long * 2.1 + 1.2).applyQuaternion(look).add(you.at)); camera.rotateX(-0.03); eyes.step(dt, { eye: camera.position, turn: camera.quaternion, ship, at: you.at, way: you.turn, bank: flight.bank }); }
       else if (lost) { lost.seconds += still ? 0 : dt; camera.quaternion.copy(lost.look); camera.position.copy(V(0, 1.4 + lost.seconds * 0.8, 7 + lost.seconds * 6).applyQuaternion(lost.look).add(lost.at)); }
       else { const t = seconds * 0.05; camera.up.copy(frame.up); camera.position.copy(frame.at).addScaledVector(frame.ahead, Math.cos(t) * 420).addScaledVector(spot.copy(frame.ahead).cross(frame.up), Math.sin(t) * 420).addScaledVector(frame.up, 130); camera.lookAt(frame.at); }
       if (shake > 0.001) { const by = shake * 0.02; camera.rotateX(Math.sin(seconds * 61) * by); camera.rotateY(Math.cos(seconds * 53) * by); shake *= Math.exp(-dt * 4.2); }

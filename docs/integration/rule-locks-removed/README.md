@@ -1,6 +1,6 @@
 # The rule locks are taken out
 
-29 December 2026, on the owner's word. Built on `eec58fa4e` (0.0.35), branch `claude/project-thread-n8tp6m`.
+29 December 2026, on the owner's word. First built on `eec58fa4e` (0.0.35), as `d919bc091`; now on top of `try/editor` (last part). Branch `claude/project-thread-n8tp6m`.
 
 ## Out
 - The Global rules page with its boxes, and "Admin..." with its keys and passwords.
@@ -13,17 +13,19 @@
 The files the game made on a computer (`rules/` in its data folder: the key, the kept text) are left alone and no longer read.
 
 ## What stays
-- The lines the AI is always told for anything romantic or sexual, in the words 0.0.35 sends with empty boxes: `src/runtime/rules/alwaysTold.js`, one line each, real people on line 5. The first two stand in `src/runtime/bedroom.js` too; what counts is `alwaysTold.js`.
+- The lines the AI is always told for anything romantic or sexual, in the words 0.0.35 sends with empty boxes: `src/runtime/rules/alwaysTold.js`, one line each. The first two stand in `src/runtime/bedroom.js` too; what counts is `alwaysTold.js`.
 - The checks of ages and family, and the list of names.
 - Rules & AI as it was: every rule under "Built into the game" can be changed or deleted in a scenario.
 
 ## Checked
-- The tests nearest to it pass, but for the three that failed before (`rules.test.js` twice, `skipNights.test.js` once: both look for older words). The whole suite is still running; what it says is added here.
+- The whole suite on `d919bc091` (on 0.0.35), but for the last head-shape tests of the Editor: 26 failures, all known from before (22 language packs, institution translations, `rules.test.js` twice, `skipNights.test.js` once).
 - Built, and opened in Chromium: a scenario with locks opens, a rule in it can be changed, and it saves. A game with locks opens. No request goes to `fate-rules`.
 - A game with locks and a pretend AI: the four lines go out once, the same to the letter as before, and the words of the lock don't.
 
 ## Not checked
 The packed Windows client, a real AI, a shared game.
 
-## On `try/editor`
-It fits but for `public/lang/catalog-en.json`: keep both sides' new lines and leave this branch's deleted ones out. The owner's own commit `93354d2e` there changes `src/runtime/rules/locks.js`, a file this takes out: the owner's words then go into `alwaysTold.js` as they are.
+## On top of `try/editor`
+`try/editor` as of `93354d2eb` is joined in here, with the owner's commit as it was made. That commit takes the line on real people out of `src/runtime/rules/locks.js`. The file goes with the locks, so the same is done where the lines stand now: line 5 of `src/runtime/rules/alwaysTold.js` is empty, for the owner's own line. Until it is filled:
+- the AI is told nothing about real people there, and the list on Rules & AI has no such line;
+- `src/runtime/foundPeople.test.js` fails and says so. **No version goes out before the owner's line is in and somebody has read it.**

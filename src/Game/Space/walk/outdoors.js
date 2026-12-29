@@ -16,7 +16,7 @@ const rock = (seed, detail) => {
   made.computeVertexNormals(); return made;
 };
 const put = new Matrix4(), turn = new Quaternion(), lean = new Quaternion(), where = new Vector3(), big = new Vector3(), UP = new Vector3(0, 1, 0), slant = new Vector3(), hue = new Color();
-const stones = (shape, material, room, shade) => {
+export const stones = (shape, material, room, shade) => {
   const mesh = new InstancedMesh(shape, material, room); mesh.castShadow = shade; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.setColorAt(0, hue.setRGB(1, 1, 1)); mesh.count = 0;
   return { mesh, shape(made) { mesh.geometry = made; }, fill(rows) { const n_ = Math.min(room, rows.length); mesh.count = n_; for (let n = 0; n < n_; n += 1) { const { x, y, z, r, id, green = 0 } = rows[n], v = 0.3 + 0.7 * hash(id, 4, 88); lean.setFromAxisAngle(slant.set(hash(id, 5, 88) - 0.5, 0, hash(id, 6, 88) - 0.5).normalize(), 0.5 * hash(id, 7, 88)); mesh.setMatrixAt(n, put.compose(where.set(x, y - r * 0.06, z), turn.setFromAxisAngle(UP, hash(id, 1, 88) * 6.283).multiply(lean), big.set(r, r * (0.72 + 0.5 * hash(id, 2, 88)), r * (0.8 + 0.25 * hash(id, 3, 88))))); mesh.setColorAt(n, hue.setRGB(v, green, v)); } mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; mesh.visible = n_ > 0; } };
 };
@@ -30,7 +30,7 @@ export const MOST_GRASS = 14000;
 /** Grass gets thinner and lower towards the edge of what is drawn round x, z, so that it has no edge. */
 export const thinned = (x, z) => (one) => { const k = 1 - step(12, 34, Math.hypot(one.x - x, one.z - z)); return hash(one.id, 9, 88) > k * 1.15 ? null : k > 0.95 ? one : { ...one, tall: one.tall * (0.35 + 0.65 * k), r: one.r * (0.6 + 0.4 * k) }; };
 /** What strewn.js is told of a world with a theme of its own (runtime/space/age/worldThemes.js). */
-export const themed = (theme) => (theme ? { woods: theme.woods, shrubs: theme.bushes, reeds: Boolean(theme.bog && !theme.bog.lava && !theme.bog.ice), molten: Boolean(theme.bog?.lava) } : {});
+export const themed = (theme) => (theme ? { woods: theme.woods, shrubs: theme.bushes, reeds: Boolean(theme.bog && !theme.bog.lava && !theme.bog.ice), molten: Boolean(theme.bog?.lava), bare: Boolean(theme.lost || theme.glass || theme.springs), stones: theme.stones !== false } : {});
 const split = (rows, n) => { const out = Array.from({ length: n }, () => []); for (const one of rows) out[one.id % n].push(one); return out; };
 
 /**

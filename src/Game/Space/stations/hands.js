@@ -55,7 +55,7 @@ export const createHands = async ({ house, hall, solid, folk, calm = false }) =>
     let spot = null; for (let along = 0.2; along > -0.42 && !spot; along -= 0.06) for (let z = ship.half; z > 0.6 && !spot; z -= 0.3) { const x = ship.x + along * ship.long, over = hall.over(x, z - 0.3), to = solid.clear(x, z, 0.36); if (over > 1.86 && over < 2.2 && Math.hypot(to.x - x, to.z - z) < 1e-3 && !blocks.some((one) => Math.abs(z - one.z) < 1.3)) spot = { x, z, over }; }
     if (spot) { const group = new Group(), glow = new Sprite(new SpriteMaterial({ map: spark(), blending: AdditiveBlending, transparent: true, depthWrite: false })), light = new PointLight(0xa8c8ff, 0, 6, 1.6); group.add(glow, light); scene.add(group); rows.push({ ...mender, stays: true, x: spot.x, z: spot.z, turn: Math.PI, acts: mends({ over: spot.over, group: glow, glow, light, calm }) }); } else others.push(mender);
   } else if (mender) others.push(mender);
-  // One stands and looks at the ship, and the rest walk about.
-  const side = lane && lane[2] < 0 && lane[2] > -(ship?.half || 2) - 2.2 ? 1 : -1; if (watcher) rows.push({ ...watcher, stays: Boolean(ship), x: ship ? ship.x - ship.long * 0.08 : 3, z: side * Math.min(wide - 1.8, (ship ? ship.half : 2) + 0.5), turn: side > 0 ? Math.PI : 0 }); others.forEach((one, n) => rows.push({ ...one, x: 3 + n * 4, z: n % 2 ? -wide * 0.6 : wide * 0.6, turn: n }));
+  // One stands and looks at the ship, clear of the ends of its wings, and the rest walk about.
+  const side = lane && lane[2] < 0 && lane[2] > -(ship?.half || 2) - 2.2 ? 1 : -1; if (watcher) rows.push({ ...watcher, stays: Boolean(ship), x: ship ? ship.x - ship.long * 0.08 : 3, z: side * Math.min(wide - 1.8, (ship ? ship.half : 2) + 2.8), turn: side > 0 ? Math.PI : 0 }); others.forEach((one, n) => rows.push({ ...one, x: 3 + n * 4, z: n % 2 ? -wide * 0.6 : wide * 0.6, turn: n }));
   rows.forEach((one, n) => { one.works = n; }); return { rows, blocks };
 };

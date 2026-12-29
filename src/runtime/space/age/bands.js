@@ -21,7 +21,7 @@ import { withHisDays } from "./him.js";
 import { takenFar } from "./farPirates.js";
 import { YOU } from "./parties.js";
 import { fliesRound, flownShip, withOwnTrip } from "./pilot.js";
-import { taken } from "./pirates.js";
+import { haulOf, taken } from "./pirates.js";
 import { isArmed, warshipsAt } from "./raids.js";
 import { withLairs } from "./lairs.js";
 import { ageOf, told, withAge } from "./record.js";
@@ -77,7 +77,11 @@ const who = (names, flew) => { const all = [...(flew ? ["You"] : []), ...names];
  */
 export const withFought = (world, player, { fight, result, ship = "" }, date) => {
   const { key, kind } = fight, done = withBattle(world, player, { fight, result, ship }, date), won = result.won === YOU, names = fleetsOf(world).filter(({ id }) => fight.fleets.includes(id)).map(({ name }) => name), by = who(names, Boolean(ship)), worth = Object.entries(result.sides[1].downed).reduce((sum, [one, many]) => sum + (KINDS[one].post ? 0 : many * KINDS[one].worth), 0);
-  if (won && kind === "base") { const end = (key === "pirates" ? taken : takenFar)(done.world, player, date, { by, fleet: fight.fleets[0] || "" }); return { ...end, battle: done.row, wakes: done.wakes, won }; }
+  if (won && kind === "base") {
+    // (What was in their stores is paid by whoever ends them; the battle's own row keeps it beside what was left of the ships, so that both can be told as one sum.)
+    const stores = haulOf(ageOf(world)[key].took), battle = stores ? { ...done.row, stores } : done.row, noted = stores ? withAge(done.world, ({ battles }) => ({ battles: battles.map((one) => (one.id === battle.id ? battle : one)) })) : done.world;
+    const end = (key === "pirates" ? taken : takenFar)(noted, player, date, { by, fleet: fight.fleets[0] || "" }); return { ...end, battle, wakes: done.wakes, won };
+  }
   const now = ageOf(world)[key], fresh = now.hurt && diffGameDays(now.hurt.on, date) < ruleNumber(world, "b-hurt") * 30.4 ? now.hurt.worth : 0, finds = won && !now.found, out = kind === "raid";
   const says = won ? `${by} beat the pirates at ${fight.at}, and the load is safe${finds ? `. It is known now where they live: at ${starSaid(now.base)}` : ""}` : out ? `${by} lost to the pirates at ${fight.at}. The load got away while they fought` : `${by} lost to the pirates at their base, at ${fight.at}${fight.fleets.length ? ". They try again once their ships are mended" : ""}`;
   const next = setBand(done.world, key, { ...(worth ? { hurt: { on: date, worth: fresh + worth } } : {}), ...(out ? { meet: null, ...(key === "pirates" ? { next: null, got: null } : {}) } : {}), ...(finds ? { found: date } : {}), ...(won ? { turned: null } : {}) });
