@@ -25,7 +25,7 @@ export const createAboard = ({ canvas, size, look = "", does, craft = null, beyo
   // --- The rooms, each made when he first comes to it
   const harbour = () => {
     const hall = createHall({ house, size, craft, beyond: beyond?.mesh, calm }), solid = hall.into(createSolid()), { long, wide, ship } = hall, beside = ship ? Math.min(wide - 2, ship.half + 1.6) : 3, kept = { ...solid, clear: (...how) => { const { x, z } = solid.clear(...how); return { x: Math.max(1 - long / 2, Math.min(long / 2 - 3, x)), z: Math.max(0.6 - wide, Math.min(wide - 0.6, z)) }; } };
-    return { name: "harbour", draw: hall, solid, kept, hands: () => createHands({ house, hall, solid, folk: folk(-1).slice(0, 5), calm }), mids: [-long / 4, long / 4], from: ship ? { x: Math.max(1.5 - long / 2, ship.x - ship.long * 0.5 - 4.5), z: beside, turn: Math.PI * 0.4 } : { x: 0, z: 3, turn: Math.PI / 2 }, back: { x: hall.lift.x - 1.6, z: 0, turn: -Math.PI / 2 }, spots: [{ what: "lift", x: hall.lift.x, z: 0, r: 5 }, ...(ship ? [{ what: "ship", x: ship.x, z: 0, r: ship.half + 1.9, along: ship.long / 2 }] : [])] };
+    return { name: "harbour", draw: hall, solid, kept, hands: () => createHands({ house, hall, solid, folk: folk(-1).slice(0, 5), calm }), mids: [-long / 4, long / 4], from: ship ? { x: Math.max(1.5 - long / 2, ship.x - ship.long * 0.5 - 4.5), z: beside, turn: Math.PI * 0.4 } : { x: 0, z: 3, turn: Math.PI / 2 }, back: { x: hall.lift.x - 1.6, z: 0, turn: -Math.PI / 2 }, spots: [{ what: "lift", x: hall.lift.x, z: 0, r: 6 }, ...(ship ? [{ what: "ship", x: ship.x, z: 0, r: ship.half + 1.9, along: ship.long / 2 }] : [])] };
   };
   // The job board stands by the lift, half-way between two lamp posts (street.js: one every 15 m).
   const postAt = Math.round((lift + 3.5) / 15) * 15 + 12.5;
@@ -55,7 +55,7 @@ export const createAboard = ({ canvas, size, look = "", does, craft = null, beyo
     /** What he can press E at: { what, one }, the nearest of a counter (whoever keeps it stands there), the lift, his ship ("ship") or somebody ("person"); null. */
     see() {
       if (!room || talks) return null; const { me } = walker, fx = Math.sin(me.turn), fz = -Math.cos(me.turn); let best = null, most = -Infinity;
-      const offer = (what, x, z, r, one = null, edge = 0) => { const dx = x - me.x, dz = z - me.z, far = Math.hypot(dx, dz); if (far > r) return; const front = far < 0.4 ? 1 : (dx * fx + dz * fz) / far; if (front < 0.25 && far > 1.2) return; const worth = front * 2 - (far - edge) / 3; if (worth > most) { most = worth; best = { what, one }; } };
+      const offer = (what, x, z, r, one = null, edge = 0) => { const dx = x - me.x, dz = z - me.z, far = Math.hypot(dx, dz); if (far > r) return; const front = far < 0.4 ? 1 : (dx * fx + dz * fz) / far; if (front < 0.25 && far > 1.2) return; const worth = front * 2 - Math.max(0, far - edge) / 3; if (worth > most) { most = worth; best = { what, one }; } };
       for (const one of room.people.all) if (!one.row.keeps) offer("person", one.x, one.z, 2.4, one.row); for (const one of room.spots) { const x = one.along ? one.x + Math.max(-one.along, Math.min(one.along, me.x - one.x)) : one.x; offer(one.what, x, one.z, one.r, null, one.what === "ship" ? one.r : one.what === "lift" ? 4 : 0); } return best;
     },
     /** The job board has other work on it: [[what, what it pays]]. */
