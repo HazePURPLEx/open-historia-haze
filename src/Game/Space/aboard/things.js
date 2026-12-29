@@ -16,8 +16,15 @@ export const loadThing = async (name) => { const answer = await fetch(`${BASE}${
 export const loadPicture = async (name, coloured = false) => { const one = await new TextureLoader().loadAsync(`${BASE}${name}.webp`); one.flipY = false; one.anisotropy = 8; if (coloured) one.colorSpace = SRGBColorSpace; return one; };
 
 // Whatever on it is bright and has a colour gives light of its own, `much` of it.
-const shines = (stuff, much) => { stuff.onBeforeCompile = (made) => { made.uniforms.shines = much; made.fragmentShader = `uniform float shines;\n${made.fragmentShader}`.replace("#include <emissivemap_fragment>", "vec3 its = diffuseColor.rgb; totalEmissiveRadiance += its * smoothstep(.10, .32, max(its.r, max(its.g, its.b)) - min(its.r, min(its.g, its.b))) * shines;"); }; return stuff; };
-const stuffOf = async (name, more, much) => { const [map, normalMap, rough] = await Promise.all([loadPicture(`${name}-base`, true), ...(BARE.has(name) ? [] : [loadPicture(`${name}-nor`), loadPicture(`${name}-mr`)])]); return shines(new MeshStandardMaterial({ map, normalMap: normalMap || null, roughnessMap: rough || null, metalnessMap: rough || null, roughness: 1, metalness: 0.6, envMapIntensity: 1.2, ...more }), much); };
+// (`from`: a glow that is turned into the one light people's ships have, with its shades kept: "violet" or "yellow". The models came with lights of all colours.)
+const LIGHT = "vec3(.12,.51,1.)", OTHER = { violet: "max(min(own.r,own.b)-.6*own.g,.5*own.b-own.g)", yellow: "min(own.r,own.g)-own.b" };
+const shines = (stuff, much, from = "") => {
+  const turned = from ? `{vec3 own=diffuseColor.rgb;float hi=max(own.r,max(own.g,own.b)),lo=min(own.r,min(own.g,own.b));diffuseColor.rgb=mix(own,hi*mix(vec3(1.),${LIGHT},(hi-lo)/max(hi,.001)),smoothstep(.02,.22,(${OTHER[from]})/max(hi,.001)));}` : "";
+  stuff.onBeforeCompile = (made) => { made.uniforms.shines = much; made.fragmentShader = `uniform float shines;\n${made.fragmentShader}`.replace("#include <map_fragment>", `#include <map_fragment>\n${turned}`).replace("#include <emissivemap_fragment>", "vec3 its = diffuseColor.rgb; totalEmissiveRadiance += its * smoothstep(.10, .32, max(its.r, max(its.g, its.b)) - min(its.r, min(its.g, its.b))) * shines;"); };
+  stuff.customProgramCacheKey = () => `aboard-${from}`; return stuff;
+};
+const FROM = { console: "yellow", core: "violet", arms: "violet" };
+const stuffOf = async (name, more, much) => { const [map, normalMap, rough] = await Promise.all([loadPicture(`${name}-base`, true), ...(BARE.has(name) ? [] : [loadPicture(`${name}-nor`), loadPicture(`${name}-mr`)])]); return shines(new MeshStandardMaterial({ map, normalMap: normalMap || null, roughnessMap: rough || null, metalnessMap: rough || null, roughness: 1, metalness: 0.6, envMapIntensity: 1.2, ...more }), much, FROM[name]); };
 const LOOKS = { console: [{}, 2.6], core: [{ metalness: 0.75, envMapIntensity: 1.6 }, 1.5], lab: [{ metalness: 0.3 }, 0.15], cell: [{ metalness: 0.2 }, 0.5], wall: [{ metalness: 0.3 }, 1.6], jelly: [{ metalness: 0 }, 0.35], arms: [{ metalness: 0.15, roughness: 0.72, envMapIntensity: 0.9 }, 1.5], aura: [{ metalness: 0.4 }, 0.9] };
 // (These came with their colours only.)
 const BARE = new Set(["arms"]);
@@ -30,7 +37,7 @@ export const createThing = async (one, { calm = false } = {}) => {
   group.position.set(one.x, one.y, one.z); group.scale.setScalar(one.size); group.rotation.y = one.turn;
   for (const [n, many] of parts.entries()) {
     const part = new BufferGeometry(); for (const key of ["position", "normal", "uv"]) part.setAttribute(key, geometry.attributes[key]); part.setIndex(new BufferAttribute(geometry.index.array.subarray(from, from + many), 1)); from += many; held.push(part);
-    if (n && !bright) { bright = shines(new MeshStandardMaterial({ map: stuff.map, normalMap: stuff.normalMap, roughness: 0.12, metalness: 0.1, envMapIntensity: 2.4, emissive: new Color("#1a1040") }), much); held.push(bright); }
+    if (n && !bright) { bright = shines(new MeshStandardMaterial({ map: stuff.map, normalMap: stuff.normalMap, roughness: 0.12, metalness: 0.1, envMapIntensity: 2.4, emissive: new Color("#0b2238") }), much, FROM[one.what]); held.push(bright); }
     const mesh = new Mesh(part, n ? bright : stuff); mesh.castShadow = n < 2; mesh.receiveShadow = !n; group.add(mesh); if (n) turning.push({ mesh, round: TURNS[n], at: 0 });
   }
   from = 0;
