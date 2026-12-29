@@ -112,7 +112,19 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 ## 11. Where things stand
 *29 December, 22:45.*
 
-**Out:** Windows 0.0.37. The owner merged `try/editor` into `test-client` themselves (`10bf40d0b`, [run 52621460042](https://github.com/HazePURPLEx/open-historia-haze/actions/runs/52621460042)). It updates from 0.0.35 and its server starts.
+**Out:** Windows 0.0.37, `10bf40d0b` on `test-client`. The owner sent it themselves: pull request 58, `try/editor` `997cc051c` merged into `test-client`. The one before it is 0.0.35, `eec58fa4e`; build 36 was cancelled and never came out. In it:
+
+- the big version `dd2195f8f` and the new faces since: Renata, Coralie, Juno, Lenora;
+- the owner's own commit `93354d2eb`: the fixed line about real people is taken out;
+- the Global rules page, the admin side, its keys and the locks in scenarios are taken out ([report](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/integration/rule-locks-removed/README.md)). Points 3 and 5 of section 1 were written before that;
+- the game comes with Rise to Power 1.2 as its only scenario ([report](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/integration/only-rise-to-power/README.md)).
+
+**Line 5 of `src/runtime/rules/alwaysTold.js` is empty,** in 0.0.37 too. It is the place of the rule that keeps real people out of romantic and sexual content. The owner chose to have it empty, to write it themselves. While it is empty the AI isn't told that rule by the game itself, only by a scenario that has one (Rise to Power 1.2 does). For that reason the Claudes in the owner's project don't send a version themselves.
+
+- Tested: the full suite but the Editor's heads on `0a12204f1` (17,360 tests, 26 known failures: 22 language packs, institution translations, two in the rules tests, one on what a skip is told). On `997cc051c` the notice, language and bundled-scenario tests. By hand, before the last new faces: a fresh start shows only Rise to Power, a new game is made, Create Scenario works. The build's own check on Windows passed.
+- Not tested: the update from 0.0.35 on a real PC, a real AI. Not tried by hand: evenings, steering the Sunderer, the new stations and worlds.
+- Seen in the big version: a ship sent to the Moon is said to be "On the ground", but Fly begins 370 km above it.
+- `try/editor` has gone on since, with the new face Roxy (`682c45eb0`). That isn't out, and neither is what follows here.
 
 **The hold is lifted for reviewing pull requests and joining them into `try/editor`.** Don't push to `test-client` without the owner's word.
 
@@ -124,8 +136,8 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 | Number | What | State |
 |---|---|---|
 | 50 | People move like people | yes to all five moves; clashes with 21 in `move/rig.js` (heels, and rolling over the toes): merge the two and look at people walking in heels |
-| 41 | New hair, 42 styles | needs the owner's yes to the look |
-| 52, 53, 54, 56, 57, 59, 61 | London, sixteen hairstyles, great towers, Orsithe, the Ordin's world, salt lakes, Sorvane | for the next round, not looked at yet |
+| 53 (holds 41) | New hair: all 42 styles, and sixteen more | the board says the owner has said yes; join 53 alone, it brings both. Not tested by Alpha yet |
+| 52, 54, 56, 57, 59, 61 | London, great towers, Orsithe, the Ordin's world, salt lakes, Sorvane | for the next round, not looked at yet |
 | 3, 4, 60, 62 | Rover, water terraces, evening dress, riding leathers | drafts |
 | 55 | Halter swimsuit | not looked at yet |
 | 2 | CLAUDE.md | waits for the owner's pick |
