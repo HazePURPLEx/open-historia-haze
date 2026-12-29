@@ -59,12 +59,27 @@ const eye = (b, x, foot, z, full) => {
   k.bar([0, MID, -7], [0, MID, 9], 1.7, METAL, STEEL); for (const s of [-1, 1]) k.bar([s * 11, 0, 26], [s * 0.8, MID, 8.5], 1.25, METAL, STEEL); return k.round(6);
 };
 
+/** The iron tower of Paris: four legs of lattice that lean in on each other, three floors, an arch between every two legs. Its corners point north, east, south and west. */
+const eiffelTower = (b, x, foot, z, full) => {
+  const k = kit(b, x, foot, z, Math.PI / 4), I = MADE.iron, C = lin("#7a624a"), D = lin("#5f4b39"), S = MADE.stone, mix = (rows, y) => { let n = 1; while (n < rows.length - 1 && rows[n][0] < y) n += 1; const [y0, a, c] = rows[n - 1], [y1, d, e] = rows[n], t = (y - y0) / (y1 - y0); return [a + (d - a) * t, c + (e - c) * t]; };
+  // (From the middle to the outside of a leg, and to its inside, at every height.)
+  const LEG = [[0, 62.5, 37.5], [15, 54.4, 31.6], [30, 47.2, 26.4], [45, 40.6, 21.8], [57.6, 35.4, 18.4], [75, 29.6, 14.8], [95, 24.2, 11.4], [115.7, 19.6, 8.6]], UP = [[115.7, 18.4, 8], [135, 15.4, 5.4], [155, 12.9, 3], [175, 11, 1], [195, 9.4, 0.2], [235, 7, 0.1], [276, 5.1, 0]], step = full ? 7.2 : 14.4, thick = full ? 0.62 : 0.85, thin = full ? 0.26 : 0.5;
+  for (const s of [-1, 1]) for (const t of [-1, 1]) { const at = (y, n) => { const [o, i] = mix(LEG, y), [u, v] = [[o, o], [i, o], [i, i], [o, i]][n]; return [u * s, y, v * t]; }; for (const [u, v] of [[60.5, 60.5], [39.5, 60.5], [39.5, 39.5], [60.5, 39.5]]) k.box(u * s, v * t, 3.6, 3.6, -2, 3.4, S, PALE); for (let y = 1; y < 115; y += step) { const top = Math.min(115.7, y + step); for (let n = 0; n < 4; n += 1) { const m = (n + 1) % 4; k.bar(at(y, n), at(top, n), thick, I, C).bar(at(y, n), at(top, m), thin, I, C).bar(at(y, m), at(top, n), thin, I, C).bar(at(top, n), at(top, m), thin, I, D); } } }
+  for (let y = 115.7; y < 275; y += step * 1.12) { const top = Math.min(276, y + step * 1.12), [o0, i0] = mix(UP, y), [o1, i1] = mix(UP, top); for (const s of [-1, 1]) for (const t of [-1, 1]) { k.bar([o0 * s, y, o0 * t], [o1 * s, top, o1 * t], thick * 0.9, I, C); if (i0 > 0.5) k.bar([i0 * s, y, o0 * t], [i1 * s, top, o1 * t], thin * 1.3, I, C).bar([o0 * s, y, i0 * t], [o1 * s, top, i1 * t], thin * 1.3, I, C); } for (const s of [-1, 1]) for (const [p, q] of [[(u, v, w) => [u, v, w], 1], [(u, v, w) => [w, v, u], 1]]) k.bar(p(-o0 * q, y, o0 * s), p(o1, top, o1 * s), thin, I, C).bar(p(o0, y, o0 * s), p(-o1, top, o1 * s), thin, I, C).bar(p(-o1, top, o1 * s), p(o1, top, o1 * s), thin, I, D); }
+  // (The two lower floors go round a hole; each has a gallery with small arches under it.)
+  const floor = (y, h, w, high) => { for (const f of [-1, 1]) k.box(0, f * (h - w / 2), h, w / 2, y, y + high, I, C).box(f * (h - w / 2), 0, w / 2, h - w, y, y + high, I, C); for (const f of [-1, 1]) k.box(0, f * h, h + 0.7, 0.35, y + high, y + high + 1.2, I, D).box(f * h, 0, 0.35, h + 0.7, y + high, y + high + 1.2, I, D); if (full) for (let u = -h + 1.5; u < h; u += 2.4) for (const f of [-1, 1]) k.box(u, f * (h + 0.12), 0.2, 0.2, y - 1.6, y + high, I, D).box(f * (h + 0.12), u, 0.2, 0.2, y - 1.6, y + high, I, D); };
+  floor(55.6, 36.2, 14, 4.2); floor(113.6, 20.6, 9, 3.6); k.box(0, 0, 14, 0.1, 58, 58.2, I, D).box(0, 0, 8.4, 8.4, 274.5, 279.5, I, C).box(0, 0, 9, 9, 279.5, 280.3, I, D).box(0, 0, 5.2, 5.2, 280.3, 287, I, C).lathe(0, 0, [[287, 4.6], [290, 3.8], [293, 2], [296, 1.4], [301, 1.2]], I, C, 12).bar([0, 300, 0], [0, 330, 0], 0.55, I, D);
+  const N = full ? 28 : 14; for (const f of [-1, 1]) for (const turned of [false, true]) { const p = (a, r) => { const u = Math.cos(a) * r, y = 13 + Math.sin(a) * r * 0.99, d = f * (mix(LEG, Math.max(0, y))[0] - 0.8); return turned ? [d, y, u] : [u, y, d]; }; for (let n = 0; n < N; n += 1) { const a = 0.05 + (n / N) * (Math.PI - 0.1), c = 0.05 + ((n + 1) / N) * (Math.PI - 0.1); k.bar(p(a, 37), p(c, 37), 0.5, I, C).bar(p(a, 41), p(c, 41), 0.42, I, C).bar(p(a, 37), p(c, 41), 0.2, I, D).bar(p(a, 41), p(a, 37), 0.2, I, D); } }
+  return [[1, 1], [-1, 1], [-1, -1], [1, -1]].map(([s, t]) => [[64, 64], [36, 64], [36, 36], [64, 36]].flatMap(([u, v]) => k.at(u * s, v * t)));
+};
+
 /** Where they stand: [lng, lat]. `high`: how high something may still stand on them. */
 export const LANDMARKS = Object.freeze([
   { name: "Elizabeth Tower", at: [-0.12458, 51.500695], clears: 8.6, high: 96, build: elizabethTower },
   { name: "The Shard", at: [-0.0865, 51.5045], clears: 31, high: 300, build: shard },
   { name: "30 St Mary Axe", at: [-0.0803, 51.5145], clears: 27, high: 180, build: gherkin },
   { name: "London Eye", at: [-0.11968, 51.50334], clears: 0, along: { half: 72, wide: 36, turn: -1.446, over: 5 }, high: 135, build: eye },
+  { name: "Eiffel Tower", at: [2.2945, 48.85826], clears: 78, high: 300, build: eiffelTower },
 ]);
 /** Houses that have pointed windows between ribs, and the stone they are of: between [west, south, east, north]. */
 export const POINTED = Object.freeze([{ name: "Palace of Westminster", in: [-0.12625, 51.4975, -0.1222, 51.50085], as: SAND }, { name: "Westminster Abbey", in: [-0.129, 51.49875, -0.12625, 51.50015], as: PALE }]);

@@ -7,7 +7,7 @@ import { areaOf, middleOf, offNet } from "./pieces.js";
 import { frontsOf } from "./written.js";
 
 // What stuff.js calls a wall with windows, a front of glass, and paint; and what look.js adds: a lead roof, slates, a wall without windows, blocks of stone, paving, a road on a bridge and a railway on one, the leaves of trees far off, and walls with pointed windows between ribs, shining paint and dark glass. (200 to 229 are the cities' of other worlds.)
-export const MADE = Object.freeze({ glass: 3, wall: 4, paint: 14, lead: 230, slate: 231, plain: 232, stone: 233, paved: 234, road: 235, rails: 236, leaf: 237, gothic: 238, gloss: 239, dark: 240, lit: 241, dial: 242 });
+export const MADE = Object.freeze({ glass: 3, wall: 4, paint: 14, lead: 230, slate: 231, plain: 232, stone: 233, paved: 234, road: 235, rails: 236, leaf: 237, gothic: 238, gloss: 239, dark: 240, lit: 241, dial: 242, iron: 243 });
 /** How wide a window's part of a wall is and how high a floor, over the ground floor: walk/stuff.js and walk/plan.js have the same. */
 export const BAY = 3.1, FLOOR = 3.4, FIRST = 4.6;
 const DEEP = 2.5; // (So far into the ground every wall goes, so that none hangs over a slope.)
@@ -123,7 +123,7 @@ export const housesOf = (piece, { i, j, wide, radius, full, ground, trees = null
     const [ring] = one.rings, step = Math.max(2, Math.floor(ring.length / 16) * 2); let foot = Infinity; for (let n = 0; n < ring.length; n += step) foot = Math.min(foot, ground(ring[n], ring[n + 1])); if (!Number.isFinite(foot)) continue;
     if (full) { fronts.take(one, house(b, one, foot, true), foot); holds(ring, foot + one.high, foot + one.low); } else { const area = Math.abs(areaOf(ring)); if (area < 25 || (area < 60 && one.low > 3)) continue; house(b, { ...one, rings: [plainer(ring, 2.5)] }, foot, false); }
   }
-  for (const mark of marks) { const foot = ground(mark.x, mark.z), round = mark.build(b, mark.x, foot, mark.z, full); if (full) holds(round, foot + mark.high, foot); }
+  for (const mark of marks) { const foot = ground(mark.x, mark.z), round = mark.build(b, mark.x, foot, mark.z, full); if (full) for (const ring of Array.isArray(round[0]) ? round : [round]) holds(ring, foot + mark.high, foot); }
   // (From far off a tree is a green shape with eight sides, and one stands for two.)
   if (trees) for (let n = 0; n < trees.length; n += 10) { const [x, z, y, r, id] = trees.subarray(n, n + 5), w = r * 1.2, c = shade(LEAF, 0.7 + 0.6 * hash(id, 3, 48)), at = [[x + w, z], [x, z + w], [x - w, z], [x, z - w]], high = y + r * 3.1, mid = y + r * 1.7, low = y + r * 0.5; for (let k = 0; k < 4; k += 1) { const [px, pz] = at[k], [qx, qz] = at[(k + 1) % 4]; for (const [tip, up] of [[high, 0.75], [low, -0.4]]) { const nx = (px + qx) / 2 - x, nz = (pz + qz) / 2 - z, l = Math.hypot(nx, nz) || 1, id_ = [[px, mid, pz], [qx, mid, qz], [x, tip, z]].map((o) => b.point(...o, (nx / l) * 0.6, up, (nz / l) * 0.6, c, MADE.leaf, 0, 0, 0)); if (up > 0) b.three(id_[0], id_[2], id_[1]); else b.three(id_[0], id_[1], id_[2]); } } }
   return { shape: b.done(i, j, wide, radius, full ? 7 : 0), plans: full ? { rings: Float32Array.from(rings), starts: Uint32Array.from(starts), tops: Float32Array.from(tops), feet: Float32Array.from(feet) } : null, fronts: fronts?.done() || null };

@@ -18,7 +18,7 @@ export const wideOf = (j, radius) => { const y = Math.tanh((0.5 - (j + 0.5) / MA
 export const ROADS = Object.freeze({ motorway: { wide: 14, one: 11 }, trunk: { wide: 14, one: 9 }, primary: { wide: 13, one: 9 }, secondary: { wide: 11.5, one: 8 }, tertiary: { wide: 10, one: 7 }, minor: { wide: 7.5, one: 6 }, service: { wide: 4.5, one: 4 }, path: { wide: 2.6, one: 2.6 }, rail: { wide: 4.2, one: 4.2 } });
 export const KINDS = Object.freeze(Object.keys(ROADS));
 // Water smaller than this many square metres is a fountain or a pond: it lies in a basin and doesn't shape the ground.
-const BASIN = 700;
+const BASIN = 700, POND = 10000;
 const DRIVEN = new Set(["motorway", "trunk", "primary", "secondary", "tertiary", "minor"]), SAME = { track: "path", raceway: "service", busway: "service", motorway_construction: null };
 const HARD = new Set(["pitch", "playground", "railway", "residential", "commercial", "retail", "industrial", "school", "hospital"]);
 
@@ -38,7 +38,7 @@ export const readPiece = (bytes, wide) => {
     const p = one.properties, name = p.class in SAME ? SAME[p.class] : p.class; if (one.type !== 2 || !ROADS[name] || p.brunnel === "tunnel" || p.subclass === "subway" || p.subclass === "corridor" || p.subclass === "platform" || (name === "path" && p.indoor)) return;
     for (const points of one.loadGeometry()) { const line = flat(points, k, false); if (line.length >= 4) out.roads.push({ kind: name, one: Boolean(p.oneway) && DRIVEN.has(name), bridge: p.brunnel === "bridge", steps: p.subclass === "steps", line }); }
   });
-  each("water", (one, k) => { if (one.type === 3 && one.properties.brunnel !== "tunnel" && one.properties.class !== "swimming_pool") for (const rings of areas(one, k)) (Math.abs(areaOf(rings[0])) < BASIN ? out.basins : out.waters).push({ rings, sea: one.properties.class === "ocean" }); });
+  each("water", (one, k) => { if (one.type === 3 && one.properties.brunnel !== "tunnel" && one.properties.class !== "swimming_pool") for (const rings of areas(one, k)) (Math.abs(areaOf(rings[0])) < (one.properties.class === "river" || one.properties.class === "ocean" ? BASIN : POND) ? out.basins : out.waters).push({ rings, sea: one.properties.class === "ocean" }); });
   each("landcover", (one, k) => { const what = one.properties.class; if (one.type !== 3) return; if (what === "grass" || what === "wood" || what === "farmland" || what === "wetland") for (const rings of areas(one, k)) out.greens.push({ wood: what === "wood", field: what === "farmland", rings }); else if (what === "sand") for (const rings of areas(one, k)) out.sands.push({ rings }); });
   each("landuse", (one, k) => { const what = one.properties.class; if (one.type === 3 && !HARD.has(what) && what === "cemetery") for (const rings of areas(one, k)) out.greens.push({ wood: false, field: false, rings }); });
   return out;

@@ -22,6 +22,7 @@ else if(k==${MADE.gloss}.){rough_=.24;c*=.94+.10*mid.r;}
 else if(k==${MADE.dark}.){c=vec3(.012,.014,.016);rough_=.06;}
 // The walls of the houses seen close: bricks where they have the colour of bricks, blocks of stone where they don't, and white sashes with bars in the windows of the older ones.
 if(k==${MADE.lit}.){c=vTint*.8;glow=vTint*vec3(1.,.80,.55)*lamps*9.;rough_=.35;}
+else if(k==${MADE.iron}.){c*=.86+.22*mid.r;rough_=.62;metal_=.15;}
 else if(k==${MADE.dial}.){c=vTint*.95;glow=vTint*vec3(1.,.90,.70)*lamps*1.5;rough_=.5;}
 if((k==4.||k==${MADE.plain}.)&&an.y<.5&&off<140.){
  float pane_=0.;if(k==4.&&luck<.5){float low=q.y<${FIRST.toFixed(1)}?1.:0.,hi=low>.5?${FIRST.toFixed(1)}:${FLOOR.toFixed(1)};vec2 p=vec2(mod(q.x,3.1),low>.5?q.y:mod(q.y-${FIRST.toFixed(1)},hi)),lo=vec2(.72,low>.5?1.05:.85),up=vec2(2.38,low>.5?3.5:2.85);if(all(greaterThan(p,lo))&&all(lessThan(p,up))){pane_=1.;vec3 T=normalize(cross(vec3(0.,1.,0.),N));vec2 at=p+vec2(dot(look,T),look.y)/max(.02,-dot(look,N))*.17;vec2 e=min(at-lo,up-at),px=fwidth(p);if(min(e.x,e.y)>0.){float mid_=(lo.y+up.y)*.5,bars=min(abs(mod(at.x-lo.x,.5533)-.0),.5533-mod(at.x-lo.x,.5533)),rows_=(up.y-lo.y)*.25,barh=min(mod(at.y-lo.y,rows_),rows_-mod(at.y-lo.y,rows_));float on=max(max(1.-smoothstep(.075-px.x,.075+px.x,min(e.x,e.y)),1.-smoothstep(.03,.03+px.y*2.,abs(at.y-mid_))),max(stripe(bars,.026,px.x*1.5),stripe(barh,.026,px.y*1.5)));on*=smoothstep(140.,70.,off);if(on>.5){glass_=0.;glow=vec3(0.);rough_=.42;bump_=0.;lean=vec2(0.);}c=mix(c,vec3(.50,.485,.44)*(.85+.2*mid.r),on);glow*=1.-on;}}}
@@ -33,7 +34,7 @@ if((k==4.||k==${MADE.plain}.)&&an.y<.5&&off<140.){
   vec3 block_=body*(.90+.18*own)*(.86+.26*fine.r);block_*=1.-.42*seam;
   c=mix(c,mix(block_,brick*mix(1.08,1.,in_),clay),mix(.70,.94,clay));rough_=.90;lean=lean*mix(.35,.12,clay)+(f-.5)*seam*.5;float foot=smoothstep(1.3,.05,q.y+.7*(mid.r-.5))*step(q.y,4.);c*=1.-.40*foot;}}
 // By night: the light of the street on the foot of the walls, and Parliament and its like lit from below.
-if(lamps>.01&&an.y<.6&&glass_<.5&&k!=${MADE.lit}.&&k!=${MADE.dial}.)glow+=c*${WARM}*lamps*(k==${MADE.gothic}.||k==${MADE.stone}.?.75*exp(-max(0.,q.y)*.016)*(.75+.5*wide.r):.62*exp(-max(0.,q.y)*.13)*(.45+1.1*wide.g)+.03);
+if(lamps>.01&&(an.y<.6||k==${MADE.iron}.)&&glass_<.5&&k!=${MADE.lit}.&&k!=${MADE.dial}.)glow+=c*${WARM}*lamps*(k==${MADE.iron}.?1.6:k==${MADE.gothic}.||k==${MADE.stone}.?.75*exp(-max(0.,q.y)*.016)*(.75+.5*wide.r):.62*exp(-max(0.,q.y)*.13)*(.45+1.1*wide.g)+.03);
 `;
 /** `all`: what the picture of a place shares (walk/scene.js). (No red dust and no sand lies on it: that is another world's.) */
 export const townStuff = (all) => createStuff({ ...all, dusted: { value: 0 }, sandy: { value: 0 } }, { extra: { key: "town", head: PAVING, kinds: KINDS } });
