@@ -30,7 +30,7 @@ import { EARTH_DIALS, ECONOMY_DIALS, PEOPLE_DIALS } from "./dials.js";
 import { billOf, metalFor, restAt, starAt, withMetal } from "./economy.js";
 import { docksAt, fillsUp } from "./exoticGifts.js";
 import { lessBy, moreBy } from "./gains.js";
-import { goneWorlds, isGone } from "./gone.js";
+import { fieldsLeft, isGone } from "./gone.js";
 import { foundOn, knows } from "./knows.js";
 import { withFreed, withPost } from "./governed.js";
 import { shareSold } from "./market.js";
@@ -86,7 +86,7 @@ export const burnersOf = (world) => (devModeOn(world) ? [] : fleetsOf(world)).fi
 export const takesFuel = (world, date) => burnersOf(world).map((one) => `${one.id}:${one.calls.map(starAt)}:${one.takes.ships}`).concat(fleetsOf(world).filter((one) => one.ships.builder && one.order?.do === "green").map((one) => { const now = whereIs(one, date); return `${one.id}:${one.ships.builder}:${one.order.to}:${now.state === "flying" ? "" : now.from}`; })).join("|");
 // Where there is something to trade: the Earth, wherever people of his live, the asteroids once he mines them, and the field each world he destroyed left.
 export const tradePlaces = (world, date) => {
-  const { bases } = normalizeSpace(world?.hisSpace), had = new Set(), all = ["earth", ...ageOf(world).colonies.map(({ id }) => id), ...bases.filter((base) => base.place !== "orbit" && baseOn(base, date)).map(({ place }) => place), ...(knows(world, "Asteroid Mines", date) ? ["ceres"] : []), ...goneWorlds(world)];
+  const { bases } = normalizeSpace(world?.hisSpace), had = new Set(), all = ["earth", ...ageOf(world).colonies.map(({ id }) => id), ...bases.filter((base) => base.place !== "orbit" && baseOn(base, date)).map(({ place }) => place), ...(knows(world, "Asteroid Mines", date) ? ["ceres"] : []), ...fieldsLeft(world)];
   return all.filter((key) => { const place = placeOf(world, key); return place && !had.has(place) && had.add(place); });
 };
 
@@ -289,6 +289,8 @@ export const withShips = (world, player, { what = "", many = 1, at = "earth", fl
   return { world: withAgeOn(withMetal(done.world, metal.star, metal.loads, when.date), when.date, (age) => ({ yards: [...age.yards, row] })), yard: row, cost };
 };
 export const hasFlagship = (world) => fleetsOf(world).some((one) => one.ships.flagship || list(one.joining).some((each) => each.ships?.flagship)) || ageOf(world).yards.some((one) => one.what === "flagship");
+/** So many Cruisers more, a new fleet of his at a place (weapons.js: what the Maw makes of what it eats). { world, fleet } */
+export const withCruisers = (world, place, many, day) => { if (!many) return { world, fleet: null }; const fleet = newFleet(world, { at: place, ships: { cruiser: many } }, day); return { world: withAge(world, (age) => ({ fleets: [...age.fleets, fleet] })), fleet }; };
 // (Dev mode has every order of his finished on a day: allBuilt.js.)
 export const withFinished = (world, day) => {
   let next = world;
