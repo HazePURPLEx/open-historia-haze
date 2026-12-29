@@ -180,7 +180,7 @@ const paintOf = (all, pictures = null, built = false) => new THREE.ShaderMateria
     float nl = dot(f, sun), day = max(nl, 0.); day *= shade; float nv = max(dot(f, v), .001); vec3 h = normalize(sun + v); float g = rough * rough, nh = max(dot(f, h), 0.), t = nh * nh * (g * g - 1.) + 1., shine = min(g * g / (3.14159 * t * t) * .25 / max(.12, mix(nv, 1., g) * mix(day, 1., g)), 14.);
     vec3 back = mix(vec3(.04), c, metal), lift = back + (1. - back) * pow(1. - nv, 5.), light = vec3(1., .96, .88) * day * (c * (1. - .6 * metal) * 2.1 + lift * shine * 2.2);
     ${pictures && !built ? "if (how_.z < 3. || glowing > 0.) light += c * vec3(.075, .09, .12) * (.75 + .25 * dot(f, v));" : ""}
-    light += c * (vec3(.05, .06, .08) * (1. + .6 * f.y) + vec3(.035) * max(0., .4 + nl)) + lift * vec3(.05, .06, .08) * pow(1. - nv, 3.) + c * below * max(0., dot(f, earth) * .8 + .2) * .8;
+    light += c * (${built ? "vec3(.057, .06, .068)" : "vec3(.05, .06, .08)"} * (1. + .6 * f.y) + vec3(.035) * max(0., .4 + nl)) + lift * vec3(.05, .06, .08) * pow(1. - nv, 3.) + c * below * max(0., dot(f, earth) * .8 + .2) * .8;
     for (int k = 0; k < ${FLASHES}; k++) { if (flash[k].w <= 0.) continue; vec3 to = flash[k].xyz - p; float d = length(to), by = flash[k].w; light += flashTint[k] * (c + lift * .25) * max(0., dot(f, to / d) * .8 + .2) * by * by * 2.6 / (d * d + by * by * .08); }
     gl_FragColor = vec4(seenAs(light + own), 1.); }` });
 

@@ -106,6 +106,8 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     if (!armed) return; stand.by.copy(armed.at); drive.turned(armed, stand.turn); if (!due || !armed.one.place) return; const its = system.at(armed); if (!its.made) return; due = false;
     if (!came) { const back = stand.turn.clone().invert(), begins = drive.held && drive.anchor === armed && state.at.distanceTo(spot.set(...place.begin.at)) < 1; came = begins ? { at: place.begin.at, ahead: place.begin.ahead } : { at: state.at.clone().sub(armed.at).applyQuaternion(back).setLength(armed.r + drive.out(armed)).toArray(), ahead: V(0, 1, -0.4).applyQuaternion(state.turn).applyQuaternion(back).toArray(), round: 0.85 }; }
     const rows = JSON.stringify(its.arms); if (rows !== (knew || "[]")) { if (arms) { far.remove(arms.group); arms.dispose(); } arms = its.arms.length ? createArms(its.arms, { r: armed.whole, begin: came, sun: drive.sun.toArray() }) : null; if (arms) far.add(arms.group); } knew = rows;
+    // (Taken back on the map, it is whole again before him too.)
+    if (!its.gone && (blast || armed.gone)) { letGoOfBlast(); system.breaks(armed, false); }
     if (its.gone && its.made.world && !blast) { const by = arms?.all.find(({ kind }) => kind === "sunderer"), now = !armed.gone && !its.was; breakUp(createBlast({ world: its.made.world, r: armed.whole, from: by ? by.out.toArray() : came.at, aside: came.ahead, stands: by?.home.facing, high: by ? bowOver(armed.whole) : 1.8, calm })); blast.begin(now ? 0 : WHEN.bursts + 60); if (by && now) blast.by = by; }
   };
   const guns = (seen) => { if (place.system) tend(); arms?.set({ ...seen, sun: SUN, ...(place.system ? stand : {}) }); };

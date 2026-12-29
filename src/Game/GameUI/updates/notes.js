@@ -150,7 +150,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Superweapons that fly, and tower over you",
       items: [
-        "Press a superweapon on the map of space, then press where it should go. It flies there while you watch, and does its work. The Flare Hook and the Listening Dark can stand by a world too.",
+        "Press a superweapon or its name on the map of space, then press where it should go. It flies there while you watch, and does its work. The Flare Hook and the Listening Dark can stand by a world too.",
         "Fly your own ship to where one stands: they are kilometres long, with streets of lit windows, and your ship is a speck beside them.",
         "The Sunderer is a new ship, a dark dreadnought with white blades and blue light, like your own. Its bow slides apart and the beam comes out between the halves.",
         "Gun towers stand along the Rookery and the Errant Moon.",
@@ -309,7 +309,10 @@ const NEW_UPDATES = [
         "Your Cruisers look like the Orionis now: white armour with orange marks over dark metal, a tower with lit decks, docks at the sides and five great engines. Everything on them is really there, so they stay sharp from close by.",
         "Your Flagships are their big sister, 315 metres long: a great gun in white rings out of the bow, a hull of its own on either side with a landing deck in it, and a tower lit from top to bottom.",
         "Both carry white gun turrets that turn towards whatever they shoot at.",
-        "You see them on the maps, in the ship designer and in battles.",
+        "Your Freighters carry real containers now, five bays of them between white frames.",
+        "Your Arks have a garden along their back, with homes, trees and a stream under white ribs, and boats at their sides.",
+        "Your Builders have two long crane arms, round tanks and a great dish.",
+        "You see them all on the maps and in the ship designer, and the warships in battles.",
       ],
       button: "To the stars",
     }],

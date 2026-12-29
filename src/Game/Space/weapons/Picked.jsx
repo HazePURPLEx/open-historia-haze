@@ -2,6 +2,7 @@
 // What it does, where it is, and what to press next (mover.js). Its own star's card has the rest (Weapons.jsx).
 import React from "react";
 import { legSaid, starSaid, weaponBrings, weaponsIn } from "../../../runtime/space/age/weapons.js";
+import { moonPlace } from "../../../runtime/space/age/stars.js";
 import { placeSaid } from "../../../runtime/space/places.js";
 import { daySaid } from "../spaceView.js";
 import { DestroyIt, FreezeIt } from "./Weapons.jsx";
@@ -12,7 +13,8 @@ export function Picked({ id, ...shared }) {
   return <><article className="oh-works">
     <h2>{one.name}</h2>
     <p>{weaponBrings(world, one.kind)}</p>
-    {one.leg ? <div className="oh-space-line"><span>{`On its way to ${legSaid(one.leg)}`}</span><b data-no-translate="">{daySaid(one.leg.due)}</b></div> : <><div className="oh-space-line"><span>Where it is</span><b>{at ? placeSaid(at) : starSaid(one.at)}</b></div><p className="oh-space-says">{one.kind === "stone" ? "Press a region of a world, and it flies there and strikes it." : "Press where it should go, on the map."}</p></>}
+    {one.leg ? <div className="oh-space-line"><span>{`On its way to ${legSaid(one.leg)}`}</span><b data-no-translate="">{daySaid(one.leg.due)}</b></div> : <><div className="oh-space-line"><span>Where it is</span><b>{at ? placeSaid(at) : starSaid(one.at)}</b></div><p className="oh-space-says">{one.kind === "stone" ? "Press a region of a world, and it flies there and strikes it." : one.kind === "moon" ? "Press the star it should go to, on the map." : "Press where it should go, on the map."}</p></>}
+    {one.kind === "moon" && !one.leg && <button type="button" className="oh-space-go" data-quiet="" onClick={() => go({ page: "", pick: "", place: moonPlace(one.at) })}>Go to it</button>}
     <button type="button" className="oh-win-quiet" onClick={() => go({ page: "", pick: "" })}>Leave it</button>
   </article>
     {/* What it can do to the world it stands by, without looking for it on that world's own card. */}
