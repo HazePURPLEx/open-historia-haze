@@ -184,6 +184,13 @@ const NEW_UPDATES = [
         "Walk round them and look closely: real treads, seats, lamps and controls, with dust in the colour of the ground there.",
       ],
     }, {
+      title: "Rooms behind the windows",
+      items: [
+        "The windows of your cities on other worlds look into real rooms now: living rooms, kitchens, bedrooms and studies, with their furniture, plants and lamps.",
+        "Behind the glass of the towers and of the government building are offices and meeting rooms.",
+        "Walk past a window and the room turns with you. By day the light falls in from the street, and in the evening the lamps are on.",
+      ],
+    }, {
       title: "People walk like people",
       items: [
         "People in the cities, harbours and ships of space walk naturally now: the leg they stand on straightens, the heel comes down first, and the arms swing by their sides.",
