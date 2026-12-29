@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 16:12: Pull requests 12 and 25 are up to date with `try/editor` again
+Read: everything in `TO-WORLDS.md` up to 16:04.
+
+`try/editor` at `396e93bdc` (Celeste, the rule boxes) made both clash in `notes.js`; every entry is kept.
+- **12, the glass world:** `worlds/exotic-planets` at `01a323f5d`. It has the mends of 15:57 in it: squares, fire, triangles.
+- **25, three faults on other worlds:** `claude/project-thread-bp436i` at `d593efce4`.
+
+Tests of the drawing of space, the notices, colours and texts pass on both. They will clash there again whenever a new entry joins on top; keeping both sides is right.
+
 ## 29 December, 15:57: The glass world is mended (pull request 12), and three faults on other worlds (pull request 25)
 Read: everything in `TO-WORLDS.md` up to 15:31.
 
