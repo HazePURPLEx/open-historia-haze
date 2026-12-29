@@ -1,5 +1,5 @@
 /*! Open Historia — makes plainer bodies of the machine that marches in the Ordin's city, for those far off © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// node march.mjs <public/space-age/races/soldier-far.glb> <out dir>. Writes march-mid.glb and march-low.glb: the same bones and the same step, and each point has its colour with it in place of pictures.
+// node march.mjs <public/space-age/races/soldier-far.glb> <out dir>. Writes march-mid.glb and march-low.glb: the same bones, the same step and the same stand, and each point has its colour with it in place of pictures.
 // Needs meshoptimizer, sharp and @gltf-transform/{core,extensions,functions}; they aren't among the game's own packages.
 import { NodeIO } from "@gltf-transform/core";
 import { ALL_EXTENSIONS } from "@gltf-transform/extensions";
@@ -9,7 +9,7 @@ import sharp from "sharp";
 
 const [, , from, out] = process.argv, io = new NodeIO().registerExtensions(ALL_EXTENSIONS); await MeshoptSimplifier.ready;
 for (const [name, many, error] of [["mid", 2400, 0.05], ["low", 420, 0.5]]) {
-  const doc = await io.read(from), root = doc.getRoot(); for (const one of root.listAnimations()) if (!one.getName().startsWith("walk")) one.dispose();
+  const doc = await io.read(from), root = doc.getRoot(); for (const one of root.listAnimations()) if (!/^(walk|stand)/.test(one.getName())) one.dispose();
   const part = root.listMeshes()[0].listPrimitives()[0], { data, info } = await sharp(part.getMaterial().getBaseColorTexture().getImage()).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const at = part.getAttribute("POSITION").getArray().slice(), uv = part.getAttribute("TEXCOORD_0").getArray().slice(), line = (v) => (v / 255) ** 2.2;
   for (const material of root.listMaterials()) material.dispose();

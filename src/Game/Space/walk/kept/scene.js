@@ -5,16 +5,17 @@ import { airOf } from "../air.js";
 import { createFinish } from "../finish.js";
 import { createMany } from "../many.js";
 import { builder } from "../shapes.js";
-import { createSolid } from "../solid.js";
 import { createGrain, createStuff } from "../stuff.js";
-import { carrier, core, KINDS, plinth, road } from "./built.js";
+import { carrier, core, KINDS, road } from "./built.js";
 import { createHeaven } from "./heaven.js";
 import { HUES, KEPT_KIND, layMore, ORDIN } from "./look.js";
 import { marksReady } from "./marks.js";
 import { loadMarch } from "./march.js";
 import { loadObelisks } from "./obelisk.js";
-import { BLOCK, BLOCKS, CORE, EDGE, FAST, groundOf, LINES, PITCH, ROADS, SPIRE, STANDING } from "./plan.js";
+import { BLOCKS, CORE, EDGE, FAST, groundOf, LINES, PITCH, ROADS, SPIRE, STANDING, WAITING } from "./plan.js";
+import { createWays } from "./solid.js";
 import { spire } from "./spire.js";
+import { bastion, hall, inHall, plinth, terrace } from "./terrace.js";
 
 const put = ({ x, y = 0, z, turn = 0, tall = 1 }) => new Matrix4().makeRotationY(-turn).scale(new Vector3(1, tall, 1)).setPosition(x, y, z), rad = Math.PI / 180, REACH = 9000, SHADE = 1100;
 /** `sun`: how high it stands and which way round from the north, in degrees. */
@@ -29,24 +30,24 @@ export const createKept = ({ canvas, sun = [27, -62], samples = 4 }) => {
   const sunAt = (way, late = 0) => { toSun.copy(way).normalize(); all.late.value = late; side.set(0, 1, 0).cross(toSun).normalize(); over.copy(toSun).cross(side); env?.dispose(); env = sky.around(renderer); scene.environment = env.texture; last = null; };
   const flat = builder().quad([[-REACH, 0, REACH], [REACH, 0, REACH], [REACH, 0, -REACH], [-REACH, 0, -REACH]], KEPT_KIND.ground, HUES.stone, {}).done(), ground = new Mesh(flat, stuff); ground.receiveShadow = true; ground.frustumCulled = false; scene.add(ground); held.push(flat);
   // (The sun stands low and the towers are high: whatever is within `SHADE` metres may throw a shadow into what one sees.)
-  const casts = [{ shadow: light.shadow, reach: SHADE, level: 1 }], many = createMany(scene, stuff, { casts }), sets = [many], walls = [], set = (levels, rows, off) => { many.add(levels.map((made) => made.shapes), rows, off); for (const one of rows) if (Math.abs(one.x) < 400 && Math.abs(one.z) < 700) for (const shape of levels.at(-1).shapes) walls.push([shape, one]); };
-  for (const [name, make] of Object.entries(KINDS)) set([make(false), make(true)], STANDING.filter(({ kind }) => kind === name), 400); const foot = plinth(BLOCK / 2); set([foot], BLOCKS, 1e9);
+  const casts = [{ shadow: light.shadow, reach: SHADE, level: 1 }], many = createMany(scene, stuff, { casts }), sets = [many], set = (make, rows, off) => many.add([make(false).shapes, make(true).shapes], rows, off), obelisks = STANDING.filter(({ kind }) => kind === "obelisk");
+  for (const [name, make] of Object.entries(KINDS)) set(make, STANDING.filter(({ kind }) => kind === name), 400); set(plinth, BLOCKS.filter(({ i }) => i > 1), 120); set(terrace, BLOCKS.filter(({ i }) => i === 1), 160); set(bastion, obelisks.map((one) => ({ ...one, x: BLOCKS.reduce((near_, lot) => (Math.hypot(lot.x - one.x, lot.z - one.z) < Math.hypot(near_.x - one.x, near_.z - one.z) ? lot : near_)).x })), 400);
   // (The core at one end of the avenue and the great tower at the other, the raised roads along it and across it.)
-  const stand = (made, one) => { for (const shape of made.shapes) { const mesh = new Mesh(shape, stuff); mesh.applyMatrix4(put(one)); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); held.push(shape); } }; stand(core(CORE.r, CORE.y), { x: 0, z: CORE.z }); stand(spire(), { x: 0, z: SPIRE.z }); const long = ROADS.from - ROADS.to, way = road(long, ROADS.wide, ROADS.y), over_ = road(12 * PITCH, ROADS.wide, ROADS.high); for (const side_ of [-1, 1]) stand(way, { x: side_ * ROADS.x, y: ROADS.y, z: ROADS.from - long / 2 }); for (const z of ROADS.across) stand(over_, { x: 0, y: ROADS.high, z, turn: Math.PI / 2 });
+  const stand = (made, one) => { for (const shape of made.shapes) { const mesh = new Mesh(shape, stuff); mesh.applyMatrix4(put(one)); mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh); held.push(shape); } }; stand(core(CORE.r, CORE.y), { x: 0, z: CORE.z }); for (const made of [spire(), hall()]) stand(made, { x: 0, z: SPIRE.z }); const long = ROADS.from - ROADS.to, way = road(long, ROADS.wide, ROADS.y), over_ = road(12 * PITCH, ROADS.wide, ROADS.high); for (const side_ of [-1, 1]) stand(way, { x: side_ * ROADS.x, y: ROADS.y, z: ROADS.from - long / 2 }); for (const z of ROADS.across) stand(over_, { x: 0, y: ROADS.high, z, turn: Math.PI / 2 });
   // What flies: each line is one mesh that goes on by as much as two of them are apart, and begins again.
   const box = carrier().shapes[0], lines = LINES.map((line) => { const n = Math.floor(line.long / line.by), mesh = new InstancedMesh(box, stuff, n), along = line.z === undefined; for (let k = 0; k < n; k += 1) mesh.setMatrixAt(k, put(along ? { x: line.x, y: line.y, z: line.from - (k + 1) * line.by, turn: line.way > 0 ? 0 : Math.PI } : { x: line.from - (k + 1) * line.by, y: line.y, z: line.z, turn: (line.way * Math.PI) / 2 })); mesh.frustumCulled = false; scene.add(mesh); held.push(mesh); return { ...line, mesh, along }; }); held.push(box);
   const fly = (seconds) => { for (const { mesh, along, way: to, by } of lines) { const gone = (seconds * FAST) % by; if (along) mesh.position.z = to > 0 ? by - gone : gone; else mesh.position.x = to > 0 ? gone : by - gone; mesh.updateMatrixWorld(); } };
-  let march = null, gone = false; const come = (made) => { if (gone) { made.dispose(); return null; } held.push(made); return made; }, ready = Promise.all([loadObelisks(scene, all, STANDING.filter(({ kind }) => kind === "obelisk"), casts).then((made) => { if (come(made)) { sets.push(made); near = last = null; } }), loadMarch(scene, all).then((made) => { march = come(made); })]);
-  const look = (from) => { for (const one of sets) one.look(from); march?.look(from, all.seconds.value); };
+  let march = null, gone = false; const come = (made) => { if (gone) { made.dispose(); return null; } held.push(made); return made; }, ready = Promise.all([loadObelisks(scene, all, obelisks, casts).then((made) => { if (come(made)) { sets.push(made); near = last = null; } }), loadMarch(scene, all, [...WAITING, ...inHall()]).then((made) => { march = come(made); near = null; })]);
+  const look = (from, finest) => { for (const one of sets) one.look(from); march?.look(from, all.seconds.value, finest); };
   const high = sun[0] * rad, turn = sun[1] * rad; sunAt(new Vector3(Math.cos(high) * Math.sin(turn), Math.sin(high), -Math.cos(high) * Math.cos(turn)));
   const mirror = () => {
     ground.visible = false; const at = new Vector3(), way = new Vector3(); camera.getWorldPosition(at); camera.getWorldDirection(way); below.position.set(at.x, -at.y, at.z); below.up.set(0, 1, 0); below.lookAt(at.x + way.x, -(at.y + way.y), at.z + way.z); below.updateMatrixWorld(); below.projectionMatrix.copy(camera.projectionMatrix); below.projectionMatrixInverse.copy(camera.projectionMatrixInverse);
-    all.mirrorAt.value.copy(half).multiply(below.projectionMatrix).multiply(below.matrixWorldInverse); all.mirrorIn.value = null; sky.mesh.position.copy(below.position); look(below); const was = renderer.getRenderTarget(); renderer.setRenderTarget(seen); renderer.clear(); renderer.render(scene, below); renderer.setRenderTarget(was); all.mirrorIn.value = seen.texture; ground.visible = true;
+    all.mirrorAt.value.copy(half).multiply(below.projectionMatrix).multiply(below.matrixWorldInverse); all.mirrorIn.value = null; sky.mesh.position.copy(below.position); look(below, 1); const was = renderer.getRenderTarget(); renderer.setRenderTarget(seen); renderer.clear(); renderer.render(scene, below); renderer.setRenderTarget(was); all.mirrorIn.value = seen.texture; ground.visible = true;
   };
   return {
     /** Done when the obelisks and the machines have come. */ ready,
-    follow(x, z, now = false, y = 0) { if (now || !near || Math.hypot(x - near.x, z - near.z) > 6) { near = { x, z }; for (const one of sets) one.follow(x, y, z); } if (!now && last && Math.hypot(x - last.x, z - last.z) < 14) return false; last = { x, z }; cast(x, y, z); return true; },
-    solid() { const made = createSolid(); for (const [shape, one] of walls) { const own = shape.clone().applyMatrix4(put(one)); made.add({ position: own.attributes.position.array, stuff: own.attributes.stuff.array, index: own.index.array }); own.dispose(); } return made; },
+    follow(x, z, now = false, y = 0) { if (now || !near || Math.hypot(x - near.x, z - near.z) > 6) { near = { x, z }; for (const one of sets) one.follow(x, y, z); march?.follow(x, y, z); } if (!now && last && Math.hypot(x - last.x, z - last.z) < 14) return false; last = { x, z }; cast(x, y, z); return true; },
+    /** What stands in somebody's way (solid.js); the machines on the avenue as they are at that moment. */ solid: () => createWays(() => all.seconds.value),
     set({ full, wide }) { finish.set({ samples: full ? 4 : 0, shade: full }); light.shadow.mapSize.setScalar(full ? 4096 : 2048); light.shadow.map?.dispose(); light.shadow.map = null; reach = wide || (full ? 150 : 90); last = null; },
     size(w, h, ratio = 1) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); seen.setSize(Math.round((w * ratio) / 2), Math.round((h * ratio) / 2)); camera.aspect = w / h; camera.updateProjectionMatrix(); },
     sunAt, ground: groundOf, sea: -Infinity, edge: EDGE, lamps: [], lights: [], renderer, scene, camera, light, dim, all, stuff, finish,

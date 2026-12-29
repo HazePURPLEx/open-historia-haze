@@ -1,34 +1,31 @@
 # The city of the Ordin
 
-The owner agreed to the second look on 29 December. Nothing in the game opens it yet. Folder `src/Game/Space/walk/kept/`, test page `scripts/space-age/walk-test/kept.js`.
+The owner agreed to its look on 29 December. Nothing in the game opens it yet. Folder `src/Game/Space/walk/kept/`, test page `scripts/space-age/walk-test/kept.js`, branch `claude/project-thread-q7d5p7` (from `try/editor`; the city came over from `worlds/alien-cities` at `c2cb3c4ac`).
 
-## The Ordin's city
-Built anew in the look of their station: black slabs, straight edges, thin cold light. The world of `p:r235-8:3`. One plan for all of it: blocks 126 m apart, and what stands on them goes by one rule (`rankOf`: one more for every time a block's number can be halved), so it looks the same from every crossing. An avenue leads north to the core, a black ball 660 m wide with broken rows of light round it.
+## What it is
+Black slabs, straight edges, thin cold light, like their station. The world of `p:r235-8:3`. Blocks 126 m apart; what stands on them goes by one rule (`rankOf`), so it looks the same from every crossing. An avenue leads from the great tower (south, z 1008) to the core (north, z -1900).
 
-- `plan.js`: `STANDING` the towers, `ROADS` the raised roads, `LINES` what flies in lines, `FILES` the machines on the avenue. `built.js`: eight kinds of building (`KINDS`), all prisms with cut corners; plinth, road, carrier, core. `obelisk.js`: the owner's own model, made light by `scripts/space-age/kept/obelisk.mjs` (1.18 million triangles to 15,000).
-- `look.js` (kinds 220 to 228): plates, ribs, columns of slits (one thin line each from afar), wet ground; `seenKept` is this city's own haze, thicker between the towers. `heaven.js`: clouds in long bands.
-- What the ground shows is a true picture: the city is drawn first from under the ground, at half the size (`mirror`). A setting for weak computers should leave that out.
-- About 11.9 million triangles in 98 calls, half a second to put together here. Most are the machines on the avenue (`soldier-far.glb`, drawn again for reflection and shadow).
-- The Ordin's two other worlds (black drums with fire; one great mind) have no city yet.
+- `plan.js`: where everything stands, how high the ground is (`groundOf`), what flies and marches. `built.js`: eight kinds of building, raised road, carrier, core.
+- `spire.js`: the great tower, 1,400 m. The shape is the owner's own model, measured row by row and drawn anew from the numbers (460,000 triangles became about 4,500), so that its edges are straight at that size.
+- `terrace.js`: steps, terraces with niches, the bastion an obelisk rises from, the hall inside the great tower.
+- `obelisk.js`: the owner's obelisk in two finenesses (`scripts/space-age/kept/obelisk.mjs`). `march.js`: the machines that march and those that wait (`scripts/space-age/kept/march.mjs` makes the plain bodies). `solid.js`: what stands in the way, worked out block by block as one comes near.
+- `look.js` (kinds 220 to 229): plates, ribs, slits, wet ground, gates, the light inside the tower; `inHaze` puts a model's own material into this city's haze. `heaven.js`: clouds.
+- What the ground shows is a true picture: the city is drawn first from under the ground, at half the size (`mirror`).
 
-## To begin from here
-Branch from `try/editor` and take only this city's files and the shared ones out of `worlds/alien-cities`: `src/Game/Space/walk/kept/`, `public/space-age/kept/`, `scripts/space-age/kept/`, `scripts/space-age/walk-test/kept.js`, `src/Game/Space/walk/many.js`, `src/Game/Space/walk/marks.js`, `public/space-age/hold/cracks.webp`, `public/space-age/shell/`, this file. The same file added unchanged by several branches doesn't clash. Material numbers: 220 to 229.
+## Done
+- 11.9 million triangles a picture became 0.7 to 2.3 million; the agreed pictures look the same.
+- The machines march in step, the lines fly.
 
-## To do
-1. Up close: the avenue, a street between the towers, the place under the core, at the height of whoever walks there, as pictures for the owner before all is built.
-2. Far fewer triangles: at most about 2 million a picture (`many.js`), a lighter setting (`set({ full: false })`) for weak computers, under two seconds to put together.
-3. `plan.test.js`: what one can walk, and that nothing stands in the way.
-4. Pictures anew, ESLint, the tests of this folder, a pull request into `try/editor` that nobody merges here. The main team opens the city in the game.
-
-## The part all three cities share
-Finished in one go so that nobody changes it twice; whoever needs something else in it says so first.
-
-- `src/Game/Space/walk/many.js`: `createMany(scene, stuff, { casts })` draws many of one thing in several finenesses, leaves out what the camera doesn't see (`look(camera)` before every picture) and lets a plainer shape throw the shadow. `pieces(net, side)` cuts one great net into pieces, so that those out of sight are left out. `hold/scene.js` shows how both are used; with them the Hurn's street went from 10.4 to 3.2 million triangles a picture, and looks the same.
-- `src/Game/Space/walk/marks.js`: fetches a city's surface pictures.
-- `public/space-age/hold/cracks.webp` and `public/space-age/shell/grown.webp` are used by more than one city.
+## Next
+1. Look at everything up close at the height of whoever walks there; pictures for the owner.
+2. A lighter setting for weak computers (`set({ full: false })`: no mirror).
+3. `plan.test.js`: what one can walk, and that nothing stands in the way. ESLint, the tests of this folder.
+4. A pull request into `try/editor` that nobody merges here. The main team opens the city in the game.
 
 ## Traps
-- The machines on the avenue are most of the triangles; each is drawn again for the reflection and the shadow. `look(camera)` has to be called for the mirror's camera too.
+- `look(camera)` has to be called for the mirror's camera too, and again for the real one after it.
 - Large blank plates look empty: they carry smaller plates, vents and small lights.
-- The core needs smooth normals, or the sun shows on it as a square.
+- The core needs smooth normals, or the sun shows on it as a square; the plain obelisk needs flat ones, or it shines like wax.
 - In three.js r188 the surface colour in the light's sums is `material.diffuseContribution`.
+- An obelisk's own foot is 160 m wide, far more than a block: `obelisk.js` draws it in, and the bastion hides that.
+- `many.js` and `marks.js` in `src/Game/Space/walk/` are shared with the Hurn's and the Ouranth's cities: don't change them here.

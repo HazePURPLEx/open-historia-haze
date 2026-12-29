@@ -10,6 +10,12 @@ export const MANY = Object.freeze({ side: 15, north: 30, south: 22 });
 export const CORE = Object.freeze({ z: -1900, y: 640, r: 330, free: 560 });
 /** The great tower at the other end of the avenue (spire.js), and how much ground is kept free round it. */
 export const SPIRE = Object.freeze({ z: 8 * PITCH, free: 262 });
+/** How high the blocks lie over the streets, and the steps up to each in the middle of its front: half as wide, how long, how many. */
+export const TERRACE = 5, STAIR = Object.freeze({ wide: 7, long: 7, many: 14 });
+/** The niches in the front of the blocks along the avenue, on each side of the steps: the first from the middle, how far to the next, how many; how deep, half as wide, and from `sill` to `high`. */
+export const NICHES = Object.freeze({ from: 12, by: 4.1, many: 8, deep: 2.6, wide: 1.35, sill: 0.35, high: 3.9 });
+/** The hall in the great tower, from the tower's middle: half as wide, how high, where its four arms begin (`wall`) and where the shaft does (`well`), how high that goes (`up`); and the niches in its walls. */
+export const HALL = Object.freeze({ half: 18.4, high: 34, wall: 82.3, well: 30, up: 300, by: 3.4, tall: 4.3, many: 14, levels: 7, deep: 2.4, wide: 1.2 });
 const twos = (n) => { let k = 0; while (n && n % 2 === 0) { n /= 2; k += 1; } return k; };
 /** How important the block `i` from the avenue (1, 2, …) and `n` from the crossing (1, 2, …) is: one more for every time a number can be halved. */
 export const rankOf = (i, n) => Math.min(5, twos(i) + twos(n) + (i === 1 && n % 4 === 2 ? 1 : 0));
@@ -24,11 +30,19 @@ export const STANDING = Object.freeze(blocks.flatMap(({ x, z, i, n, side, rank }
   if (rank === 1) return [put(["steps", "cross", "twin", "steps"][pick % 4], -20, pick % 2 ? 20 : -20), put("shaft", 24, pick % 2 ? -24 : 24), put("low", -24, pick % 2 ? -28 : 28), put("low", 25, pick % 2 ? 26 : -26)];
   return [put("steps", -25, -24), put("low", -25, 25), put(pick % 3 ? "shaft" : "drums", 25, 25), put("low", 24, -25)];
 }));
-export const BLOCKS = Object.freeze(blocks.map(({ x, z }) => Object.freeze({ x, z, turn: 0 })));
+export const BLOCKS = Object.freeze(blocks.map(({ x, z, i, side }) => Object.freeze({ x, z, i, turn: side > 0 ? -Math.PI / 2 : Math.PI / 2 })));
 /** The raised roads: along the avenue on both sides, from one z to the other, and over every fourth street across it. */
-export const ROADS = Object.freeze({ x: 23.5, y: 21, wide: 4.6, from: 6 * PITCH, to: -11 * PITCH, across: Object.freeze([-6, -2, 2, 6, 10, 14].map((k) => -k * PITCH)), high: 34 });
+export const ROADS = Object.freeze({ x: 23.5, y: 21, wide: 4.6, by: 42, from: 6 * PITCH, to: -11 * PITCH, across: Object.freeze([-6, -2, 2, 6, 10, 14].map((k) => -k * PITCH)), high: 34 });
 /** What flies, in lines: { x, or z for those across the avenue, y: how high, by: how far apart, way: 1 north or east, -1 back }. All go on at one speed, `FAST` metres a second. */
 export const LINES = Object.freeze([[-9, 46, 34, 1], [9, 46, 34, -1], [-9, 92, 34, 1], [9, 92, 34, -1], [0, 150, 68, 1]].map(([x, y, by, way]) => Object.freeze({ x, y, by, way, from: 910, long: 2550 })).concat([4, 0, -4, -8, -12].flatMap((k) => [1, -1].map((way) => Object.freeze({ z: k * PITCH - 6 * way, y: 66, by: 42, way, from: 1200, long: 2400 }))))), FAST = 24;
+/** The machines that wait in the niches along the avenue: { x, y, z, turn }, looking out over it. */
+export const WAITING = Object.freeze(blocks.filter(({ i }) => i === 1).flatMap(({ x, z, side }) => Array.from({ length: NICHES.many }, (_, k) => NICHES.from + k * NICHES.by).flatMap((u) => [-u, u]).map((u) => Object.freeze({ x: x - side * (BLOCK / 2 - NICHES.deep * 0.5), y: NICHES.sill, z: z + u, turn: -side * Math.PI / 2 }))));
 /** The machines on the avenue: companies of sixteen on each side, `by` metres from one to the next, in two files, one step apart; they go north on the west side and south on the east side, out of the great tower and into the core. */
-export const MARCH = Object.freeze({ files: Object.freeze([13.5, 16.5]), deep: 8, step: 2.6, by: 63, from: 918, to: -1728 });
-export const groundOf = () => 0, EDGE = 640;
+export const MARCH = Object.freeze({ files: Object.freeze([13.5, 16.5]), deep: 8, step: 2.6, by: 63, from: SPIRE.z + HALL.wall - 1, to: -1731 });
+const lots = new Set(blocks.map(({ i, side, z }) => `${side * i},${Math.round(z / PITCH - 0.5)}`));
+/** The block round a place, or null in the street: { x, z: its middle, side, u: along its front from the middle, d: how far before its middle }. */
+export const lotAt = (x, z) => { const side = x < 0 ? -1 : 1, i = Math.round((Math.abs(x) - AVENUE - BLOCK / 2) / PITCH) + 1, n = Math.round(z / PITCH - 0.5); return i > 0 && lots.has(`${side * i},${n}`) ? { x: side * middle(i), z: (n + 0.5) * PITCH, i, side, u: z - (n + 0.5) * PITCH, d: middle(i) - Math.abs(x) } : null; };
+/** How high it is there: the streets are level, the blocks lie higher, and steps lead up to each. */
+export const groundOf = (x, z) => { const lot = lotAt(x, z); if (!lot) return 0; const u = Math.abs(lot.u), h = BLOCK / 2, { wide, long } = STAIR; if (u < h && Math.abs(lot.d) < h && u + Math.abs(lot.d) < h * 2 - 6) return lot.i === 1 && lot.d > h - NICHES.deep && u > wide ? 0 : TERRACE; return u < wide && lot.d >= h && lot.d < h + long ? TERRACE * (1 - (lot.d - h) / long) : 0; };
+/** How far one can walk from the crossing: to the core and all round the great tower. */
+export const EDGE = 1722;
