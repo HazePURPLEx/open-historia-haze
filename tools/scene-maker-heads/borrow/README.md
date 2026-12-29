@@ -32,6 +32,7 @@ python3 borrow.py make woman-28-white-121 his-file.glb     # /tmp/borrow/<key>/<
 | --- | --- |
 | `cut` | The line, as places on the grid, once round |
 | `turned` | `[[x0, x1, y0, y1], …]`: here the skin outside the cut is the other side turned round. A fifth number moves it up, where one brow sits higher |
+| `reach` | How far the turned skin takes to go over from her own to the other side's, 110 if not set. More, such as 280, where her two cheeks differ and a ridge shows |
 | `brows` | `left` and `right` (of the picture: `right` is the left half, counted from the middle outwards): the end of a brow that hair covered, drawn on. Places along it: how far out, how high, half how broad |
 | `over` | `true`: a lock lies over an eye, so the head is set straight by the marks that can be seen |
 | `hidden` | Lines round what does not belong to the face inside the cut (a mark, the pads of glasses): it is taken out, and the skin round it closes over the place |
