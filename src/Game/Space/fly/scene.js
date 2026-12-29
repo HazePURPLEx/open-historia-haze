@@ -64,7 +64,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
   let near, by; const turned = new THREE.Quaternion();
   const follow = () => { for (const one of stations) { const { at, turn } = hangs(placeOf(one.lng, one.lat, 1), near.r + near.low + OVER); if (place.system) { place.system.drive.turned(near, turned); at.applyQuaternion(turned).add(near.at); turn.premultiply(turned); } one.at.copy(at); one.turn.copy(turn); one.look.group.position.copy(at); one.look.group.quaternion.copy(turn); } };
   const hangUp = (marks) => {
-    const had = stations; glide = null; stations = marks.filter((one) => one.dock).map(({ key, size = "outpost", lng, lat }) => { const look = had.find((one) => one.key === key && one.size === size)?.look || createStation(size); if (!look.group.parent) scene.add(look.group); return { key, size, lng, lat, look, at: V(), turn: new THREE.Quaternion() }; });
+    const had = stations; glide = null; stations = marks.filter((one) => one.dock).map(({ key, size = "outpost", look: wears = "", lng, lat }) => { const look = had.find((one) => one.key === key && one.size === size && one.wears === wears)?.look || createStation(size, { look: wears }); if (!look.group.parent) scene.add(look.group); return { key, size, wears, lng, lat, look, at: V(), turn: new THREE.Quaternion() }; });
     for (const one of had) if (!stations.some(({ look: its }) => its === one.look)) { scene.remove(one.look.group); one.look.dispose(); } follow();
   };
   // (A place he can land at stands on the ground of its world, and a station over it.)

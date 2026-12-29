@@ -101,7 +101,7 @@ export const MAKE = {
   // Those he found (found.js): their shape is in a file. What is here is where their fire comes out and where they shoot from, as bake.py wrote it down in lengths of ours.
   orionis: (the) => {
     the.found("orionis"); for (const side of [1, -1]) { the.engine(side * 1.0828, -0.1453, 2.1875, 0.15, 1.35, BLUE, false); the.engine(side * 0.1453, -0.1031, 2.3906, 0.085, 1.2, BLUE, false); the.muzzle(side * 0.7656, -0.35, -1.02); }
-    return { long: 5, legs: [[0, -0.12], [-0.085, 0.15], [0.085, 0.15]], over: 0.17, stout: 2 };
+    return { long: 5, legs: [[0, -0.12], [-0.085, 0.15], [0.085, 0.15]], over: 0.17 };
   },
   raptor: (the) => {
     the.found("raptor"); for (const side of [1, -1]) { the.engine(side * 0.1609, -0.0641, 0.5344, 0.0562, 1.5, BLUE, false); the.muzzle(side * 0.7219, -0.1031, -0.45); }
@@ -175,7 +175,7 @@ export const createShip = (key, { shades = true, shadow = SHADOW, make = MAKE[ke
   const target = new THREE.WebGLRenderTarget(shadow, shadow, { depthTexture: new THREE.DepthTexture(shadow, shadow, THREE.FloatType) }), half = made.long * 0.62, camera = new THREE.OrthographicCamera(-half, half, half, -half, 0, half * 4), flat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide, colorWrite: false }), alone = new THREE.Scene(), way = V(); all.near.value = target.depthTexture; all.reach.value = made.long; camera.layers.set(1); alone.overrideMaterial = flat; alone.matrixWorldAutoUpdate = false;
   if (!shades) all.nearAt.value.makeTranslation(9, 9, 9);
   return {
-    key, group, muzzles, long: made.long, legs: made.legs, over: made.over, stout: made.stout,
+    key, group, muzzles, long: made.long, legs: made.legs, over: made.over,
     // `burn`: how hard its engines go, 0 to 1 (more with a boost). `open`: how far its blades are, 0 to 1. `charge`: how hot its gun is. `earth`: the way down to the world he is over, and `below` the colour of the light it sends up.
     set: ({ burn, open = 0, charge = 0, sun, eye, earth, below = null, seconds }) => {
       all.burn.value = Math.min(1.25, burn); all.charge.value = charge; all.sun.value.copy(sun); all.eye.value.copy(eye); all.earth.value.copy(earth); if (below) all.below.value.copy(below); all.seconds.value = seconds; made.opens?.(open);
