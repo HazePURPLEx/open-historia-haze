@@ -7,7 +7,7 @@ import { ownAsFleet } from "../../../../runtime/space/age/ownWay.js";
 import { withOwnArrival, withOwnCourse, withOwnTrip, withShipBought } from "../../../../runtime/space/age/pilot.js";
 import { ageOf } from "../../../../runtime/space/age/record.js";
 import { withDevMode } from "../../../../runtime/devMode.js";
-import { KM } from "../flight.js";
+import { createFlight, KM } from "../flight.js";
 import { shareOn } from "../../ships/formation.js";
 import { createDrive } from "./drive.js";
 import { steered } from "./inGame.js";
@@ -64,4 +64,10 @@ test("sent elsewhere on the map after he has flown it, it goes on from there; fl
 test("the part of the day at which he let go counts on the map as well", () => {
   const world = loaded(OWN_HELM.course(his(), "jupiter", 4, on(DAY), 0.4, { on: DAY, part: 0.5 }).world), { leg } = ownAsFleet(world, DAY); assert.ok(Math.abs(OWN_HELM.road(world, DAY, 0.5).share - 0.4) < 1e-9);
   for (const [date, part] of [[DAY, 0.75], ["2016-05-12", 0.25], ["2016-05-13", 0.9]]) assert.ok(Math.abs(shareOn(leg, date, part) - OWN_HELM.road(world, date, part).share) < 1e-9, date);
+});
+test("where two worlds stand close together as he looks, the one his ship was sent to is the one he points at", () => {
+  // (Jupiter and Saturn as they were on that day; a little aside of where he goes, as he sits down.)
+  const drive = createDrive({ date: "2041-07-10" }), [from, to] = ["neptune", "saturn"].map((key) => ballOf(drive, key)), ahead = drive.between({ from, to, share: 0.35 }), side = V(0, 1, 0).cross(ahead).normalize(), at = (meant, off) => {
+    const state = createFlight({ ship: "orionis", at: [0, 0, 0], ahead: ahead.clone().addScaledVector(side, off).toArray(), balls: drive.balls }); drive.meant = meant; drive.step(1 / 60, state, () => {}); return drive.ahead?.one.place; };
+  const others = [-0.13, -0.1, 0.1, 0.13].map((off) => at(null, off)); assert.ok(others.some((one) => one !== "saturn"), String(others)); for (const off of [-0.13, -0.1, 0, 0.1, 0.13]) assert.equal(at(to, off), "saturn"); assert.notEqual(at(to, 1.5), "saturn");
 });
