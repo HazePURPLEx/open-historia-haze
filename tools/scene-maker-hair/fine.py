@@ -65,7 +65,7 @@ def let_fall(H,p,L,seed=0,volume=1.,rise=.045,layers=LET,k=30,pull=(.10,.45),spa
         kk=0 if swept else int(20 if name!='low' else 9); t=(np.linspace(.0,1.,kk)+rng.uniform(-.4,.4,kk)/max(kk,1)).clip(0,1)*(len(pl)-1 if kk else 0); q=np.stack([np.interp(t,np.arange(len(pl)),pl[:,c]) for c in range(3)],1) if kk else None   # (thick along the parting)
         for sg in((1,-1) if kk else ()): R=np.r_[R,H.on(q+np.stack([sg*rng.uniform(.0008,.0030,kk),0*t,0*t],1)-C0)]
         if name in('mid','top') and not swept: a=rng.uniform(8,70,16); hl=H.edge(np.r_[a,-a]); hl[:,1]+=rng.uniform(.0006,.0040,32); R=np.r_[R,H.on(hl-C0)]
-        if band is not None and name!='low': R=H.roots(gap*.50,seed*31+li+7,lo=.0008,where=band)
+        if band is not None and name!='low': R=H.roots(gap*.40,seed*31+li+7,lo=.0008,where=band)
         if name!='low' and not swept: w_=rng.uniform(-2.4,2.4,16); b_=nrm(B-C0); u_=nrm(np.cross([1.,0,0],b_)); v_=np.cross(b_,u_); R=np.r_[R,H.on(b_+(np.sin(w_)[:,None]*np.array([1.,0,0])-np.cos(w_)[:,None]*np.array([0,.3,1.]))*rng.uniform(.01,.10,16)[:,None])]
         R=R[ear_r(H,R,.002)[0]>1]; R=R if keep is None else R[keep(R,name)]; R=R if not only else R[at(R)[1]==only]; dp=np.linalg.norm(seg_away(R,A,B)[0],axis=1) if not swept else edge_dist(H,R)+.05*st(100,140,H.az(R)); m=dp<reach[name]*rng.uniform(.75,1.1,len(R)); R,dp=R[m],dp[m]; n=len(R); f,sg,back=at(R)
         N=H.skull_n(R-C0); D=nrm(flat(f(R+N*.001,0,None),N))+N*((.34 if name in('low','mid') else .24)*rng.uniform(.6,1.2,n))[:,None]; hh=volume*(h*rng.uniform(.80,1.2,n)*(1-.70*st(.02,.13,dp))*(.50+.50*st(0,.045,np.linalg.norm(R-A,axis=1)))*(.62+.38*st(0,.05,np.linalg.norm(R-B,axis=1))))+.0010
@@ -75,7 +75,7 @@ def let_fall(H,p,L,seed=0,volume=1.,rise=.045,layers=LET,k=30,pull=(.10,.45),spa
     rng=np.random.default_rng(seed+77); own=rng.uniform(0,1,k); less=uneven*(.55*own[l]+.9*rng.random(len(P))**1.4); lw=np.concatenate([np.full(i[-1],float(i[0]=='low')) for i in it]); az_=np.concatenate(azs); less=less if not cutlow else np.where(((lw>0)&((az_<118)|(not wave)|((wave or {}).get('amp',0)<.007)))|((bk>.01)&(bk<.99))|((az_>93)&(az_<112)),np.maximum(less,L-.080+.03*rng.random(len(P))),less); P=cut(P,U<=(L-less)[:,None]); P=P if limit is None else cut(P,limit(P,rng.random((len(P),1)))); ms=[]; b=0
     for li,(name,_,_,w,cs,seg,cr,n) in enumerate(it):
         Q=P[b:b+n]; b+=n; r=np.random.default_rng(seed*31+li+500); ms.append(ribbon(H,Q,w*r.uniform(.75,1.25,n),r.choice(cs,n),seg,seed*7+li,crest=cr,cols=1,twist=.0 if name=='low' else .09,even=3.2,v=(0.,vend)))
-        if under is not None: ms[-1]['crest']=ms[-1]['crest']*(.62+.38*st(.10,.6,under(ms[-1]['V'])))
+        if under is not None: ms[-1]['crest']=ms[-1]['crest']*(.80+.20*st(.10,.6,under(ms[-1]['V'])))
     if fly:   # single hairs that have come loose
         r=np.random.default_rng(seed+900); ok=np.where((np.arange(len(P))>=len(P)-it[-1][-1]-it[-2][-1])&((bk<.05)|(bk>.95))&(np.concatenate(azs)>45))[0]; i=r.choice(ok,fly,replace=False); Q=P[i].copy(); s=arc(Q); T=nrm(np.gradient(Q,axis=1)); N=H.hull(Q); S=np.cross(T,N); q=st(.02,.20,s); Q=Q+N*((r.uniform(.001,.0045,fly))[:,None]*q)[...,None]+S*((r.normal(0,.007,fly))[:,None]*q*np.sin(s*r.uniform(8,20,fly)[:,None]+r.uniform(0,6,fly)[:,None]))[...,None]; ms.append(ribbon(H,Q,.0095*r.uniform(.7,1.3,fly),np.full(fly,4),26,seed+901,cols=1,twist=.4))
     if frame:   # and a few thin ones that fall nearer to the face, so that the hair beside it has no one edge
@@ -213,7 +213,7 @@ def her_sophie(H): return side_of(H,(.026,.012),.350,-1,half('sophie',1),seed=25
 def her_combedwaves(H): return swept_fine(H,.300,seed=33,volume=1.10,rise=.040,k=28,uneven=.07,pull=(.06,.26),wide=.074,cutlow=False,wave=W_(.0080,.165,(-.05,.08)))
 def him_fade(H):
     import cuts; low=lambda X:X[...,1]-.012*st(.0,-.09,X[...,2]); a=in_layers_of(lambda H:((lambda q:q[1:])(cuts.his_part(H,lambda X:.22+.78*st(.044,.092,low(X)),lambda P,r:nape(H)(P,r)&(low(P)>.028+.005*r),lambda X:low(X)>.040)),{}))(H)[0]; cp=cuts.scalp(H,cuts.side_flow); cp['F']=cp['F'][(low(cp['V'])>.036)[cp['F']].all(1)]; a=[cp]+a
-    return [close_cut(H,lambda X:(low(X)>np.where(X[:,2]>-.012,.036,.012))&(low(X)<.056))]+a,dict(part=[.034,.034],paint=lambda X:np.where(H.line(X)>0,18.-32.*st(-.040,.062,low(X)),19.),trim=lambda V:low(V)>.010,close=1,fine=1)
+    return [close_cut(H,lambda X:(low(X)>np.where(X[:,2]>-.012,.042,.016+.016*st(-.055,-.025,X[:,2])))&(low(X)<.056))]+a,dict(part=[.034,.034],paint=lambda X:np.where(H.line(X)>0,18.-32.*st(-.040,.062,low(X)),19.),trim=lambda V:low(V)>.010,close=1,fine=1)
 # ---------------------------------------------------------------- curls
 def ringlets(H,C,r,pitch,w,seed=0,per=7.,most=52,shrink=.42,stray=.0075,start=.014,mix=.40,copies=((1.,0.,1.,(1,2),1.),(.90,.55,.85,(2,2,3),.86),(1.12,-.50,.70,(3,3,4),1.)),v=(0.,.74)):
     """curls: each is a handful of thin bands of hair winding round the same line, one a little before and one a little after the next, so that a curl is seen to be made of hairs. C: the lines, r: how far they wind, pitch: how long one turn is"""
@@ -224,7 +224,7 @@ def ringlets(H,C,r,pitch,w,seed=0,per=7.,most=52,shrink=.42,stray=.0075,start=.0
     for ci,(k,lag,wk,sp,cr) in enumerate(copies):
         a=a0+lag*(1+.5*rng.normal(0,1,n))[:,None]; O=N*np.cos(a)[...,None]+B*(sg[:,None]*np.sin(a))[...,None]; P=C+O*(e0*k*f(.9,1.1))[...,None]; P=P if not ci else cut(P,s<=(L*(1-rng.uniform(0,.22,n)))[:,None])
         for g in np.unique(q):
-            i=np.where(q==g)[0]; oo=off_middle(C[i]); c=cards(H,P[i],(w*wk*rng.uniform(.8,1.2,n))[i],rng.choice(sp,len(i)),seg=int(g),cols=1,root=.75,tip=.45,bow=.12,rnd=.35,out=lambda Q,oo=oo:oo(Q),seed=seed*9+ci*50+int(g),even=.3,twist=.15,loose=np.clip(L[i]/.12,.2,1)*.8,v=v); hn=H.hull(c['V']); c['N']=nrm(c['N']*(1-mix)+hn*mix); c['crest']=np.full(len(c['V']),cr); ms.append(c)
+            i=np.where(q==g)[0]; oo=off_middle(C[i]); c=cards(H,P[i],(w*wk*rng.uniform(.8,1.2,n))[i],rng.choice(sp,len(i)),seg=int(g),cols=1,root=.75,tip=.24,bow=.12,rnd=.35,out=lambda Q,oo=oo:oo(Q),seed=seed*9+ci*50+int(g),even=.3,twist=.15,loose=np.clip(L[i]/.12,.2,1)*.8,v=v); hn=H.hull(c['V']); c['N']=nrm(c['N']*(1-mix)+hn*mix); c['crest']=np.full(len(c['V']),cr); ms.append(c)
     return ms
 def her_curls(H):
     import cuts; p=(.018,.010); pl=part_line(H,*p); f=fall_field(H,pl[0]*1.6-pl[-1]*.6,pl[-1],sweep=.25,split=-9,fwd=0.); ms=[]
@@ -235,14 +235,38 @@ def her_curls(H):
     u=in_layers_of(lambda H:(cuts.drop(H,p,.070,k=0,uneven=.03,volume=1.2,layers=dict(under=(.0260,.0080,.036,(5,),1,.0)),part_at=1e9,shoulders=False,seg=18,seed=7)[0],{}),2)(H)[0]
     for m in u: m['crest']=m['crest']*.6
     base=cuts.crown(H,pl,cuts.capflow(f)); base['crest']=np.full(len(base['V']),.5); return [base]+u+ms+[babies(H,lambda X:f(X,0,None),gap=.0060,length=(.012,.022),w=.0090,lo=-.0010,hi=.0045,seg=3,h=.0016,lift=.12,where=lambda X:(H.az(X)<95)&(np.abs(X[:,0]-.018)>.006),seed=44)],dict(fine=1)
+def springs(H,out,r=.0036,pitch=.0105,w=.0050,L=.026,gap=.0082,seed=0,heart=.80,layers=((.62,.62,1.),(.80,1.,1.),(.86,1.,1.9)),K=60):
+    """very curly hair: a dark body, and all over it small springs of thin bands of hair (ringlets) that grow out and lean every way, so that they are seen from the side as well as from above and the outline is soft. layers: how far out they begin, how light, how far apart"""
+    from curl import ball,grain
+    ms=[grain(H,ball(H,out,heart,K=K),K=K,seed=seed)]
+    for li,(k,cr,gk) in enumerate(layers):
+        rng=np.random.default_rng(seed*7+li+3); R=H.roots(lambda X,g=gap*gk:g*(.74+.26*st(.004,.030,edge_dist(H,X))),seed*7+li,lo=.0004)
+        if li<2: a=np.arange(-178,180,4.4)+rng.uniform(-1.5,1.5,82); e=H.edge(a); e[:,1]+=rng.uniform(.0002,.0040,len(a)); R=np.r_[R,H.on(e-C0)]
+        R=R[np.where(R[:,2]<EAR[H.who][1],ear_r(H,R,.0010)[0],ear_r(H,R,.0065)[0])>1]; n=len(R); d=np.maximum(edge_dist(H,R),0); N=H.skull_n(R-C0); o=out(R,d)*st(.95,1.25,ear_r(H,R)[0]); q=st(.0,.020,d); big=(.52+.48*q)*rng.uniform(.8,1.2,n); s=np.linspace(0,1,40)[None]; le=L*big*(1.25 if li==2 else 1.); t=nrm(flat(rng.normal(0,1,(n,3)),N)); up=(o*(1-k)+.004*q)[:,None]*s; C=R[:,None]+N[:,None]*((o*k)[:,None]*st(0,.10,s)+up+.0012)[...,None]+t[:,None]*((le*.62)[:,None]*s)[...,None]-np.array([0,1.,0])*((.004*q)[:,None]*s*s)[...,None]
+        C=cut(C,(H.line(C)>-.011)|(C[...,2]>.0))
+        ms+=ringlets(H,C,r*big,pitch*rng.uniform(.85,1.25,n)*(.7+.3*big),w*big*rng.uniform(.8,1.2,n),seed=seed+61+li,per=7.,most=16,stray=0,start=.002,shrink=.15,mix=.50,v=(0.,.72),copies=((1.,0.,1.,(1,2,2) if li<2 else (3,3,4),cr),))
+    return ms
+def her_afro(H): import cuts; g=cuts.globe((0,.052,-.030),(.132,.124,.132)); return springs(H,lambda X,d:g(H,X,d,.034),r=.0044,pitch=.0125,w=.0060,L=.030,gap=.0092,seed=2),dict(fine=1)
+def him_afro(H): import cuts; g=cuts.globe((0,.058,-.034),(.106,.106,.116)); return springs(H,lambda X,d:g(H,X,d,.020),L=.022,gap=.0080,seed=3),dict(fine=1)
+def him_curly(H):
+    import cuts; from curl import ball; o=lambda X,d:(.0040+.0150*st(.045,.105,X[...,1])+.003*st(.02,.05,X[...,2]))*np.sqrt(np.clip(d/.016,0,1)); b=ball(H,o,.62); ms=[b]
+    def f(X): t,fr,sd=cuts.zones(X); T=np.stack([X[:,0]*6.,-.25+0*t,.9*fr-.6*(1-fr)],1); return T*t[:,None]+cuts.side_flow(X)*sd[:,None]
+    for li,(gap,L0,hk,cr) in enumerate(((.0125,.030,.55,.72),(.0112,.037,1.,1.),(.0165,.042,1.12,1.))):
+        R=H.roots(gap,50+li,lo=.001); rng=np.random.default_rng(50+li); a=np.arange(-88,88,5.5)+li*2.7; e=H.edge(a); e[:,1]+=rng.uniform(.0006,.004,len(a)); R=np.r_[R,H.on(e-C0)] if li<2 else R; R=R[ear_r(H,R,.004)[0]>1]; n=len(R); k=.58+.42*st(.040,.095,R[:,1]); N=H.skull_n(R-C0); wob=rng.normal(0,.55,(n,3)); L=L0*k*rng.uniform(.75,1.25,n); hh=(o(R,np.maximum(edge_dist(H,R),0))*1.05+.0055*k)*hk*rng.uniform(.80,1.2,n)+.0020; D=nrm(flat(f(R)+wob,N))+N*1.0*st(-.002,.012,edge_dist(H,R))[:,None]
+        P=grow(H,R,D,L,lambda s,X:hh*st(0,.45,s/L)+.001,lambda X,s,d:f(X)+wob,M=60,turn=.010,cling=.6,smooth=1.,free=(-.05,-.03),hug=.2); P=off_ear(H,P,.003); P=cut(P,(H.line(P)>-.008)&(H.skin(P.reshape(-1,3))[0].reshape(P.shape[:2])>-.005)); L=arc(P)[:,-1]; m=L>.008; P,k,n=P[m],k[m],m.sum()
+        ms+=ringlets(H,P,.0062*(.62+.38*k)*rng.uniform(.75,1.25,n),.0240*(.75+.25*k)*rng.uniform(.85,1.3,n),.0088*(.70+.30*k)*rng.uniform(.8,1.2,n),seed=50+li,per=8.5,most=20,stray=.002,start=.004,shrink=.25,v=(0.,.80),copies=((1.,0.,1.,(1,2),cr),(.88,.7,.8,(2,3),cr*.9)) if li==1 else ((1.,0.,1.,(1,2,3),cr),))
+    return ms+[babies(H,f,gap=.0052,length=(.008,.016),w=.0090,lo=-.0020,hi=.0045,seg=3,h=.0022,lift=.35,where=lambda X:(H.az(X)<95)|(X[:,1]<.0),seed=47)],dict(fine=1)
 # ---------------------------------------------------------------- his, let down
 def him_shoulder(H): return let_down_fine(H,(.010,.006),.135,seed=31,volume=1.02,uneven=.050,k=28,pull=(.08,.40),span=(-.04,.10),shoulders=False,cutlow=False,sweep=.50,wave=W_(.0070,.145,(-.10,.02)))
 def him_waves(H): return let_down_fine(H,(.016,.008),.150,seed=35,volume=1.25,uneven=.045,k=30,pull=(.10,.44),span=(-.04,.10),shoulders=False,cutlow=False,sweep=.50,wave=W_(.0110,.108,(-.13,-.02)))
+def box(H):
+    """box braids as they were (cuts.py), with thin hairs for the ends of them and no skin to be seen low on the back of the head"""
+    import cuts; ms,o=in_layers_of(cuts.her_braids)(H); b=cuts.crown(H,flow=lambda X:np.broadcast_to(np.array([0,-1.,-.1]),X.shape)); ok=(b['V'][:,1]<.030)&(b['V'][:,2]<-.030); b['F']=b['F'][ok[b['F']].all(1)]; b['crest']=np.full(len(b['V']),.45); return [b]+ms,o
 def table():
     import cuts
-    T={'her-'+k:globals()['her_'+k] for k in 'loose wavy straight flowing fringe curtain seraphina softwaves glossy medium lob bob blunt valeria sophie combedwaves halfup curls'.split()}; T.update({'him-'+k:globals()['him_'+k] for k in('shoulder','waves','longback','fade')})
+    T={'her-'+k:globals()['her_'+k] for k in 'loose wavy straight flowing fringe curtain seraphina softwaves glossy medium lob bob blunt valeria sophie combedwaves halfup curls afro'.split()}; T.update({'him-'+k:globals()['him_'+k] for k in('shoulder','waves','longback','fade','curly','afro')})
     for k in 'ponytail bun topknot braid sleek crownbraid sidebraids'.split():
         T['her-'+k]=(lambda k:lambda H:(lambda r:(r[0]+edge_hairs(H),r[1]))(in_layers_of(cuts.HERS[k])(H)))(k)
     T['her-pixie']=in_layers_of(cuts.her_pixie,trim=lambda V:(V[:,2]>-.03)|(V[:,1]>-.043))
     for k in 'short swept crop slicked tousled undercut buzz'.split(): T['him-'+k]=in_layers_of(cuts.HIS[k],4)
-    T['her-braids']=in_layers_of(cuts.her_braids); T['him-tied']=in_layers_of(cuts.him_tied); return T
+    T['her-braids']=box; T['him-tied']=in_layers_of(cuts.him_tied); return T
