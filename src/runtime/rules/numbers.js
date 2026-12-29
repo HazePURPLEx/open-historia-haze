@@ -519,7 +519,7 @@ export const SPACE_OTHERS = Object.freeze([
   // The young peoples (runtime/space/age/young.js, peoples.js).
   part("o-young-first", 2, "You meet the first of the thirty young peoples once you have {n} regions of the galaxy, wherever they are. Any other you meet when your people come to its region, or a ship of yours or you yourself to its star.", never),
   part("o-young-many", 30, "{n} young peoples live in the galaxy, of the thirty there are. Deleted, there are none.", { high: 30 }),
-  part("o-young-year", 2016, "They stand where they begin, from tools to the stars, on 1 January of the year {n}, and climb from there.", { none: 2016, high: 9999 }),
+  part("o-young-year", 2016, "They stand where they begin, from tools to the stars, on 1 January of the year {n}, and climb from there. The rulers of the other peoples, and what goes on among them, are counted from that day too.", { none: 2016, high: 9999 }),
   part("o-young-pace", 100, "The young peoples climb by themselves at {n} of 100 of their own pace, from tools to cities, machines, first flight and the stars.", { high: 10000 }),
   part("o-young-trade", 1.5, "One you trade with climbs {n} times as fast.", { none: 1 }),
   part("o-young-help", 3, "One you help climbs {n} times as fast.", { none: 1 }),
