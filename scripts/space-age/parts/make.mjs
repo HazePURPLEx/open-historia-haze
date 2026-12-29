@@ -1,6 +1,6 @@
 /*! Open Historia — cuts a model of many loose things into single light pieces © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The owner's crates and machines, and his small metal parts (docs/integration/space-stations/README.md: where they come from, and their licences). This gives public/space-age/parts/<set>.bin and its three
-// pictures, read by src/Game/Space/parts/parts.js. Only run again for another model:   npm i --no-save meshoptimizer && node scripts/space-age/parts/make.mjs <crates | metal | wall | works | neon | power | guns | robots | cargo> <model.glb> [more of them, for "neon": one for each name]
+// pictures, read by src/Game/Space/parts/parts.js. Only run again for another model:   npm i --no-save meshoptimizer && node scripts/space-age/parts/make.mjs <crates | metal | wall | works | neon | power | guns | robots | cargo | gear> <model.glb> [more of them, for "neon": one for each name]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -27,6 +27,8 @@ const SETS = {
   robots: { single: true, scales: [0.64], many: 20000, least: 1, stands: true, names: ["patrol"] },
   // (Cargo: seven of the first set, taken out by pick.py and given a picture to themselves in the colours of people's things by light.py.)
   cargo: { scale: 7, many: 9000, least: 0.004, stands: true, names: "tank lockers cells barrels crate-large crates crate-small".split(" ") },
+  // (Five machines of the same set, the same way.)
+  gear: { scale: 7, many: 9000, least: 0.004, stands: true, names: "generator engine pipe barrier radar".split(" ") },
   // (One thing in two pieces, so that its fire can flicker while the rest stands still. Both keep the middle of the whole, and the edge where they meet.)
   power: { single: true, scales: [3], many: [16000, 3000], least: 1, stands: true, together: true, apart: ([x, y, z]) => Math.abs(x) < 0.128 && y > -0.258 && y < 0.1 && z > 0.1 && z < 0.355, names: ["power-core", "power-fire"] },
 };

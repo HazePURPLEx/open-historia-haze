@@ -30,7 +30,10 @@ def cargo(im, X, three):
     mids = np.array([[(V2[bits == k, d].min() + V2[bits == k, d].max()) / 2 for d in (0, 2)] for k in range(bits.max() + 1)]); of = bits[three[:, 0]]; is_ = lambda x, z, far=0.03: np.isin(of, np.flatnonzero(np.linalg.norm(mids - np.array([x, z]), axis=1) < far))
     c = im.astype(np.float64); step = lambda a, b, v: (lambda t: t * t * (3 - 2 * t))(np.clip((v - a) / (b - a), 0, 1))[:, None]; low, high = c.min(1), c.max(1); lum = c @ np.array([0.3, 0.6, 0.1]); warm = step(0.38, 0.6, (high - low) / np.maximum(high, 1)) * (c[:, 0] >= high - 1)[:, None] * step(50, 90, high)
     coat = np.tile(WHITE, (len(c), 1)); coat[is_(0.13, 0.758) | is_(-0.667, -0.568, 0.1)] = GREY; coat[is_(0.236, 0.682) & (X[:, 1] < -0.168)] = SLATE; coat[is_(-0.1, -0.7, 0.2) & (X[:, 1] > 0.146) & (X[:, 1] < 0.158)] = [255, 138, 58]
-    painted = coat * (0.74 + 0.26 * step(30, 105, lum)) * (0.92 + 0.08 * step(135, 220, lum)); mix = step(12, 46, lum); return ((c * 0.9 * (1 - mix) + painted * mix) * (1 - warm) + ORANGE * (0.45 + 0.55 * step(30, 120, high)) * warm).clip(0, 255).astype(np.uint8)
+    for (px, pz), share in (((-0.648, -0.769), 0.3), ((0.754, -0.777), 0.24), ((-0.11, -0.123), 0.36), ((0.283, -0.588), 0.2)):
+        its = is_(px, pz, 0.02)
+        if its.any(): y = X[:, 1]; foot = y[its].min(); coat[its & (y < foot + (y[its].max() - foot) * share)] = SLATE
+    coat[is_(-0.593, 0.743, 0.02)] = GREY; painted = coat * (0.74 + 0.26 * step(30, 105, lum)) * (0.92 + 0.08 * step(135, 220, lum)); mix = step(12, 46, lum); return ((c * 0.9 * (1 - mix) + painted * mix) * (1 - warm) + ORANGE * (0.45 + 0.55 * step(30, 120, high)) * warm).clip(0, 255).astype(np.uint8)
 PAINTS["cargo"] = (lambda im: im, None, [], [])
 paint, coat, plain, letters = PAINTS[sys.argv[5]] if len(sys.argv) > 5 else (lambda im: im, None, [], [])
 def wiped(im, hue):
