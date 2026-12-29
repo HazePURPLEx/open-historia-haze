@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 17:03 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 17:14 London.
 
 - **Commit played:** `f547e7197` of `try/editor` (`74c325d17` and Linnea's head). Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -178,6 +178,7 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 ## Played, and right
 - Starting a game from the form. Skips of a week, a month and a year in both games.
 - **Undo:** compared the whole save before a skip and after its Undo: the same, for a week and a month in A (once from Space) and a month in B.
+- **Undo of three turns, one after another** (A, 26 to 5 February 2021): the whole save the same again. Only the three oldest steps of the twelve that can be undone are gone, as they must be.
 - **Leaving and coming back:** left the game, ended the server, started it again, resumed: the save was the same.
 - From the Earth's map to the whole galaxy by the wheel and home by the menu.
 - Buying a ship, flying it, hyperdrive to the Moon, coming down and landing by hand.
@@ -200,3 +201,6 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - Supply routes between stars: the first loads came on the day they said.
 - Giving a Cruiser at another star the order to guard a country.
 - The Liss: a trade, a present and asking for a treaty, which they signed a month later. What they think of you adds up.
+- The empire of 2066 (63 colonies): opening it, a year (a minute), the money of the year adds up. The Falling Legion from its price (£30bn, 12 months) to the Sun and the Earth, "See it at work", and as far as "Drop it" over Syria.
+- The Earth's map: countries and their cards, Look back, the Atlas, The Net (two break-ins in China, using them, a week and a month after).
+- Every tab of Science and of You; the monument and the holiday for the first people on the Moon.
