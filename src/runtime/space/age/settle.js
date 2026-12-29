@@ -29,6 +29,8 @@ export const ageDays = function* (world, player, from, to, each = null, wallet =
   if (!has || !(to > start)) return none;
   const parts = partsOf(), kept = parts.map((part) => part.begin?.(world, player, start)), happened = [];
   let next = world, at = start, still = unpaid, brings = null;
+  // (Money that came to him on the very day he had none pays for that day yet.)
+  if (still === start && payDay(wallet, all, { rows: [], waits: byTheDay(monthOfAge(world, start)).waits })) still = "";
   const spend = (day, rows) => { const paid = payDay(wallet, all, rows, near?.(next, day)); still = paid ? "" : still || day; return paid ? 1 : 0; };
   while (at < to) {
     const age = ageOf(next), tomorrow = addGameDays(at, 1);

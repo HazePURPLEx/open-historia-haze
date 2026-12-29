@@ -1,15 +1,15 @@
 # A look of their own for humans
 
-Branches: `worlds/human-look` (the suits, pull request 18), `worlds/human-vehicles` (the vehicles, on top of it), `claude/project-thread-f8mgzk` (what is being made now: rooms). The guide is `docs/integration/space-age/next/human-look.md`.
+Branches: `worlds/human-vehicles` (the vehicles, pull request 26), `claude/project-thread-f8mgzk` (what is being made now: rooms, the owner's throne and crown). The suits have joined. The guide is `docs/integration/space-age/next/human-look.md`.
 
 ## Done
 - **Suits: approved by the owner on 29 December and built into the game.** One shape for everybody, worn by worker, pilot and guard (`src/Game/Space/human/suits.js`; what it is made of, `shaped.js`). Who wears one: `talk/town.js` (`suit` on a row): whoever works where there is neither dome nor air, and three of the strangers when there are domes (landing field, garrison, mine first). `walk/afoot.js` dresses them, `arms/people.js` lets them stand outside a dome and changes to the light shape from 13 metres. The same suits hang in the racks by the doors (`human/abroad.js` says where, `furnish.js` and `things.js` pass it on, `hanging` in `suits.js` draws them).
 - Seen in the built game (a game of 2041 on the Moon): pilot and guard outside, talking to one, the racks in the test page.
-- **Vehicles that stand about: approved on 29 December and built in.** An open runabout, a closed rover with six wheels (`cruiser`) and a loader with a case on its forks. Shape and paint in `scripts/space-age/vehicles/`, files in `public/space-age/vehicles/`, drawn by `src/Game/Space/human/vehicles.js` (`things.js` asks for them: the set is `VEHICLES`, the name is the kind). Where they stand: `quarters.js` (first camp, mine, works, garrison, building site, lab) and `pad.js`. There the closed rover takes the place of the plain one of `rover.js`, which still stands in the streets (`furnish.js`). Pictures: `both-*`, `load-*`, `ride-*`, `cruiser-*`, `loader-*`.
+- **Vehicles that stand about: approved on 29 December and built in.** An open runabout, a closed rover with six wheels (`cruiser`) and a loader with a case on its forks. Shape and paint in `scripts/space-age/vehicles/`, files in `public/space-age/vehicles/`, drawn by `src/Game/Space/human/vehicles.js` (`things.js` asks for them: the set is `VEHICLES`, the name is the kind). Where they stand: `quarters.js` (first camp, mine, works, garrison, building site, lab) and `pad.js`. `furnish.js` puts the closed rover in the widest place of every street plot. The plain one of `rover.js` is gone. Pictures: `both-*`, `load-*`, `ride-*`, `cruiser-*`, `loader-*`.
 
 ## Next
 1. Suits: the pull request into `try/editor` is open. Not tried: a real graphics card; the phone.
-2. Vehicles: their pull request comes after 18. The rover in the streets: ask the Main team. Not tried: a real graphics card; the phone.
+2. Vehicles: pull request 26. Not tried: a real graphics card; the phone. Next to them the grey barrier of the building site and the foot of the white mast at the first camp look poor: the same treatment, a picture first.
 3. Rooms, the owner's models. Each a picture first.
 
 ## To make the suit again
