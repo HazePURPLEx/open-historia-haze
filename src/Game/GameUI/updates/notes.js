@@ -66,6 +66,14 @@ const NEW_UPDATES = [
         "The Mirror Shore is a dark armoured shell round a whole star, bright as fire inside, with towers and guns along its coasts.",
         "The Errant Moon has new gun towers with four barrels each, and white and blue lights like your other ships.",
       ],
+    }, {
+      title: "Strikes you can feel",
+      items: [
+        "The Comet Rain's strikes look like the Long Stone's now: each comet throws up dust and rock, a wave runs over the ground, and the crater glows white hot and slowly cools.",
+        "The Falling Legion lands hard: every pod throws up dust and stones and stands in a crater of its own.",
+        "The Black Seed is seen to pull. Before it drops into the star it tears up the rocks near it and draws a stream of fire out of the star's side.",
+        "No asteroids float in the dish of the Listening Dark any more.",
+      ],
     }],
   },
   // Every superweapon seen at its work (docs/integration/space-weapons/README.md, "Seen at work").
