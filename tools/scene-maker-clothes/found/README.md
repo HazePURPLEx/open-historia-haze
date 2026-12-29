@@ -20,3 +20,7 @@ What went wrong and what mended it:
 - Bones are smoothed for a hand's breadth where a sleeve begins, or the neckline has a kink.
 - Skin is hidden only where no direction out of it is free, with a wider margin at an open neckline.
 - In the page: `belted` in the file's meta keeps a belt from being pressed flat under a top, and the top goes out over it.
+- The light version is thinned from the points with their picture places, or wrong patches of colour showed on it.
+- The back of a flare keeps a little of the thigh's bone, so that it hangs when the knee bends.
+
+After it: a `painted` row in `people/names.js`, the key at the end of its sheet in `page/stills/cells.js`, `node tools/scene-maker-cast/tiles.mjs top.<key>`, a line in the update notice and in the catalogue (add only your own lines: a rebuild rewrites thousands), a line in `CREDITS.md`.

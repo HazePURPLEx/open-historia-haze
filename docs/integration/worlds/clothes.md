@@ -4,19 +4,20 @@ Branch `worlds/clothes`, from `try/editor`. How it is done: `tools/scene-maker-c
 
 | Set | State |
 | --- | --- |
-| Crimson Eclipse (red top `flaretop`, jeans `flarejeans`) | agreed; its weak spots are being mended, then a pull request |
+| Crimson Eclipse (red top `flaretop`, jeans `flarejeans`) | finished, in a pull request into `try/editor` |
 | Shadow Rogue, Moonlit Ribbon Couture, denim jacket and skirt, Cobalt Siren | agreed to be done the same way, in this order; not begun; any lettering comes off |
 | Gothic Chainmail | needs the model with its colours |
 
-New in the scene maker's page: a garment may bring its own colour picture (`meta.colours`), and trousers may keep their belt (`meta.belted`), with the top going out over it.
+New in the Editor's files, each switched on by a word in the garment's own file (`meta`), so that nothing else changes:
+- `colours`: it brings its own colour picture.
+- `belted`: trousers that keep their belt. `uneven`: a top whose hem lets the waist of the trousers be seen. In both cases the top goes out over the trousers (`overBelt`).
+- `wide`: wide sleeves close in evenly before they go into a coat's (`intoCuff`).
+- `lined`: the lining is pressed in and left out with the cloth before it.
+- In `names.js`, `painted`: chosen by hand only. No name, no AI and no portrait of somebody else puts it on anybody, so it never lands on somebody whose age isn't certain. Every one of these garments must have it. The colour and pattern choosers don't show for it.
 
-Still weak or not done for Crimson Eclipse:
-- the game's own jeans have a ragged waist under the red top, at her right side;
-- small spikes where the flared cuffs come out of a long coat's sleeves;
-- the light version hasn't been looked at;
-- the colour chooser does nothing to these two;
-- no little pictures for the Clothes panel, no catalogue words, no update notice, no credits line yet;
-- not seen on a real graphics card or in the built game.
+Still weak or not looked at for Crimson Eclipse:
+- not seen on a real graphics card or in the built game;
+- with other people's hands on it, in dances and close poses.
 
 How somebody walks (`src/Game/Space/arms/gait.js`) looks odd in every outfit: the knees never straighten and the arms trail behind. That isn't the clothes and isn't changed here. What the clothes did to it is mended: the back of the flares hangs instead of swinging out stiffly with the shin.
 
