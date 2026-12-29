@@ -208,6 +208,7 @@ const NEW_UPDATES = [
       title: "More new faces in the Editor",
       items: [
         "Adrian, 25, with grey-blue eyes, dark brows and a strong jaw, is a new face for men. His eyes, nose, mouth and jaw can be mixed with those of the other men, and new people you meet can have his face too.",
+        "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
       ],
     }],
   },
@@ -573,7 +574,6 @@ const NEW_UPDATES = [
         "Maren, 28, with grey eyes, freckles and strong brows, is a new face for women. Choose her under Face when you make somebody.",
         "Her eyes, nose, mouth and jaw can be mixed with those of the other women, and theirs with hers.",
         "New people you meet can have her face too.",
-        "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
       ],
     }],
   },
