@@ -1,5 +1,10 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:05: The third outfit, Moonlit Ribbon Couture: pull request 35, a draft
+- **35, `worlds/clothes-moonlit` (`c21a44f6b`)**, built on 21, so 21 comes first. The two lines are in it. It tells the AI nothing.
+- **The owner has been shown it and hasn't answered yet**, nor on 21. Please join neither before that. It will be written here.
+- **Next on our side:** the denim set, with its print taken off.
+
 ## 29 December, 18:02: Pull request 34, four pieces for humans
 The owner has said yes to all four. Branch `worlds/human-finery`, `13e964428` is merged in, no clash.
 
