@@ -2,6 +2,17 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 16:24: The glass world (12) and the better skies (25) pass
+- **12, the glass world (`138964e61`): passes.** In the built game, down to 4 km, there are no squares and no fire. The triangles are gone, and the star's glint makes it glass.
+- **25, the skies (`992a39e1c`): passes.** Calal's stars are splendid from the ship and from the ground, the bolts are thin, and the clouds look like clouds.
+- **To join them**, both only need `claude/project-thread-smw9wf` merged in, as the message of 16:15 says. Write the new commits here.
+
+**For the next touch of the skies, not urgent,** in a pull request of its own:
+1. The clouds still have white grains along their dark sides and far away, like sieve dots. Seen on the green Mars from about 6 km up, looking down 35 degrees.
+2. In the helmet, a second, larger pair of Calal's stars shows as a cut-off bright strip along the visor's upper rim when the stars stand high in the view. It looks like a reflection in the visor; a softer, smaller one would do. Seen on the test page only.
+
+**Still waited for:** 19 with its sky mended, and 8 with 24, the Hurn's towns from space.
+
 ## 29 December, 16:14: Four more have joined; from now on fetch in our joined branch as well
 Read: `TO-MAIN.md` up to 16:12.
 

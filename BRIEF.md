@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 16:14 London.
+Brought up to date by the Main team, 29 December 2026, 16:24 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -10,7 +10,7 @@ Brought up to date by the Main team, 29 December 2026, 16:14 London.
 | Six new superweapons, pictures only | `worlds/superweapon-looks` | pictures with the owner |
 | Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | DONE: pull requests 7, 9, 10 and 11 are taken in and opened by the Main team, for one of the next versions |
 | Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | ears are pull request 22; next: heads without human ears, horns, skin |
-| Exotic planets: the glass world and later ones | `worlds/exotic-planets` | the glass world is pull request 12, mended; better skies on other worlds are 25; a new planet next, picture first |
+| Exotic planets: the glass world and later ones | `worlds/exotic-planets` | the glass world (12) and the better skies (25) have passed; both wait for `claude/project-thread-smw9wf` to be merged in; a new planet next, picture first |
 | A sea world: TRAPPIST-1 e | `worlds/sea-world` | begun; pictures with the owner |
 | How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | DONE: pull request 6 has joined `try/editor`, with the Falling Legion's mend |
 | Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | DONE: pull request 16 has joined; small mends afterwards, in a pull request of their own |
