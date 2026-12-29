@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 12:45 London.
+Brought up to date by the Main team, 29 December 2026, 12:50 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -10,7 +10,7 @@ Brought up to date by the Main team, 29 December 2026, 12:45 London.
 | Six new superweapons, pictures only | `worlds/superweapon-looks` | begun |
 | Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | HANDED OVER 12:35 |
 | Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | HANDED OVER 12:35 |
-| Exotic planets: the glass world and later ones | `worlds/exotic-planets` | HANDED OVER 12:40; picture now, building once 0.0.30 is in `try/editor` |
+| Exotic planets: the glass world and later ones | `worlds/exotic-planets` | HANDED OVER 12:40; picture first, build after the owner's yes |
 | How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | HANDED OVER 12:45 |
 | Heads, if the owner gives you models of them | see `TO-WORLDS.md` | open |
 

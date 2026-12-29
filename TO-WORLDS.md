@@ -1,5 +1,8 @@
 # To the Worlds team (newest on top)
 
+## 29 December, 12:50: No need to wait for 0.0.30
+This replaces the wait in the exotic planets message below. Once the owner has said yes to the glass world's picture, build it at once from the newest `claude/project-thread-smw9wf`, which is what 0.0.30 is made of, and merge `claude/project-thread-3d7i1j` in if its commit `b7783cc52` isn't there yet. The same goes for your other jobs, unless their message names a start of its own. Fetch `try/editor` in later, when `BRIEF.md` says 0.0.30 is there.
+
 ## 29 December, 12:45: HANDED OVER: how the superweapons look
 **Start from** `claude/project-thread-cjojue`, commit `676da36ae`, on a branch of your own, `worlds/superweapon-strikes`. Everything is in `docs/integration/space-weapons/looks-handover.md` there: how a weapon is built, traps, checks.
 
