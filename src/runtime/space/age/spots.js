@@ -13,6 +13,7 @@ import { madeGround, seaLevel, seedOf } from "./madeGround.js";
 import { NOVA } from "./novaWorld.js";
 import { SPRINGS, SPRINGS_LANDS } from "./springsWorld.js";
 import { SULPHUR, SULPHUR_LANDS } from "./sulphurMoon.js";
+import { REEF, REEF_SHORE } from "./reefWorld.js";
 
 // `what`: the district that does a quarter more there.
 export const GOODS = Object.freeze({
@@ -51,7 +52,8 @@ const PLACED = Object.freeze({
     ["The scattered islands", -118, 50, "view", "shore"], ["The twin islands", -116, 28, "sun", "shore"], ["The high lakes", 58, 31, "ice", "mountain"], ["The long coast", 82, -12, "sun", "shore"], ["The great forest", 50, -57, "flat", "plain"], ["The roof of the world", 57, -40, "ice", "mountain"], ["The long ridge", 58, -12, "metal", "mountain"], ["The sunset cape", 36, 15, "sun", "shore"], ["The wide plain", 85, 50, "flat", "plain"], ["The copper hills", 98, 33, "metal", "mountain"],
     ["The cold coast", 122, 55, "view", "shore"], ["The long arm", 127, 36, "sun", "shore"], ["The thousand bays", 62, 12, "flat", "shore"], ["The southern arm", 95, -36, "view", "shore"], ["The low hills", 22, -42, "metal", "plain"], ["The sleeping giant", -168, -52, "ice", "mountain"], ["The far coast", 177, -35, "flat", "shore"], ["The sunrise hills", -172, -12, "sun", "mountain"], ["The quiet land", -143, -40, "view", "shore"], ["The lone isle", 160, 10, "metal", "shore"]],
 });
-const slug = (name) => name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+/** The id of a place by its name. */
+export const slug = (name) => name.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 const spot = (name, lng, lat, good, near, named) => Object.freeze({ id: slug(name), name, good, near, named, lng, lat });
 
 // --- Those of a made world ----------------------------------------------------------------------------------------------------------------------------
@@ -88,11 +90,11 @@ const lookedOver = (place) => {
     if (!kind) { room *= 0.7; continue; } had[kind] += 1; taken.push(best(free.filter((one) => one.near === kind)));
   }
   const names = Object.fromEntries(NEAR.map((key) => [key, key === "ice" ? [...CALLED.ice] : CALLED[key].map((name) => [dice(), name]).sort((a, b) => a[0] - b[0]).map(([, name]) => name)])), met = Object.fromEntries(NEAR.map((key) => [key, 0]));
-  return taken.map(({ near, lng, lat }, at) => {
+  const all_ = taken.map(({ near, lng, lat }, at) => {
     const left = names[near], name = !at ? place.lands : near === "ice" ? left.splice(Math.max(0, left.indexOf(lat > 0 ? "The north ice" : "The south ice")), 1)[0] : left.shift(), goods = GOOD_FOR[near].filter((key) => place.kind !== "lava" || (key !== "flat" && key !== "ice")), good = !at ? place.good : goods[met[near] % goods.length]; if (at || good === goods[0]) met[near] += 1;
     if (!at && place.key === LILY_SEA) return spot(name, ...LILY_COAST, good, near, false);
     return spot(name, Math.round(lng * 10) / 10, Math.round(lat * 10) / 10, good, near, false);
-  });
+  }); return place.key === REEF ? all_.map((one, at) => (at ? one : Object.freeze({ ...one, id: REEF_SHORE }))) : all_;
 };
 
 // --- What the others ask --------------------------------------------------------------------------------------------------------------------------------

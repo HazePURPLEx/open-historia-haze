@@ -139,3 +139,8 @@ test("round another star a colony that has gone on to other lands is seen as his
   assert.equal(homeAt(now, FAR, next).name, "Green"); assert.equal(holderOf(now, FAR, next, DAY).kind, "his"); assert.equal(holderOf(now, FAR, third, DAY).kind, "");
   for (const free of [freeLands(now, FAR), freeBest(now, FAR, DAY)]) { assert.equal(free.length, landsOn(FAR).length - 3); assert.ok(free.every(({ id }) => ![first, next, third].includes(id))); }
 });
+
+test("nothing is called green on the coral land, and who settled on its shore before that had its own name still stands there", () => {
+  const all = landsOn("p:tau-ceti:3"), [first] = all; assert.equal(first.name, "The coral shore"); assert.ok(all.every(({ name }) => !/green/i.test(name)));
+  assert.equal(landAt("p:tau-ceti:3", "the-green-shore"), first); assert.equal(landAt("p:tau-ceti:3", "The green shore"), first); assert.equal(landAt("p:tau-ceti:3", "The coral shore"), first); assert.equal(standsAt({ place: "p:tau-ceti:3", site: "The green shore" }).land, first);
+});
