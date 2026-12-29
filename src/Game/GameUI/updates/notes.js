@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The two animals of Alpha Centauri IV (Game/Space/life/wild/desert.js, runtime/space/age/lifeWild.js).
+  {
+    id: "2027-01-desert-dragon",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A dragon over the red desert",
+      items: [
+        "Redscythes live on Alpha Centauri IV, the red desert by the blue sea: six legs, a red shell and two scythes as long as you are. They go in herds of four.",
+        "A Mesa dragon belongs to each herd. It sits on a rise near by, goes up, circles, and comes down on them. The herd stands back to back with its scythes out until it has gone.",
+        "Walk up to the dragon while it sits and it takes off right before you. Neither of them hurts anybody.",
+      ],
+    }],
+  },
   // The town of the green Liss (Game/Space/cities/) and the stations of seven more peoples (runtime/space/age/races.js STATIONS).
   {
     id: "2027-01-stations-of-the-peoples",

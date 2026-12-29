@@ -4,7 +4,7 @@
 //   "lava"     the fire in the cracks of its shell swells and sinks as it breathes
 //   "wyvern"   its wings let light through
 //   "dragon"   the same, for a bright world
-//   "cold"     the ice below throws light up at it
+//   "cold"     the ice below throws light up at it     "sand"     the same of bright sand
 //   "drifter"  opens and shuts like a bell, its arms trail     "snail"  one wave after another goes through its foot     "worm"  the same through all of it, and its head swings
 import { BufferAttribute, BufferGeometry, DoubleSide, MeshStandardMaterial } from "three";
 import { FAR, SKY } from "../../walk/air.js";
@@ -36,6 +36,8 @@ const THROUGH = `{float thin=smoothstep(.015,.10,own.r-own.g*1.4);outgoingLight+
 const SAIL = `{vec3 n_=inverseTransformDirection(normal,viewMatrix);float thin=1.-own.a;outgoingLight+=own.rgb*(vec3(1.05,.80,.56)*own.rgb*1.9*thin*max(0.,-dot(n_,toSun))*(1.-night)+vec3(.34,.25,.18)*max(0.,-n_.y)*(1.-.9*night));}`;
 // On the frozen sea the ice throws the daylight back up at them (and by night the light in it), and they have a thin bright edge, so that they don't turn black with the Sun behind them.
 const COLD = `{float down=.5-.5*inverseTransformDirection(normal,viewMatrix).y,day=(1.-night)*smoothstep(-.05,.35,toSun.y),edge=pow(1.-abs(dot(normal,normalize(vViewPosition))),3.);outgoingLight+=(own.rgb*(.15+.85*down)*vec3(.20,.30,.38)+vec3(.30,.46,.56)*edge*.30)*(.10+.90*day)+own.rgb*down*down*vec3(.05,.21,.25)*night;}`;
+// On bright sand the ground throws the daylight back up at them.
+const SAND = `{float up_=.5-.5*inverseTransformDirection(normal,viewMatrix).y;outgoingLight+=own.rgb*vec3(.50,.36,.26)*(.18+.82*up_)*(1.-.95*night)*smoothstep(-.05,.35,toSun.y);}`;
 // The file's own colour stays in `mine_`. What shines there shines in the one light of its world, and an animal's belly is paler than its back.
 const DYED = (many, glows) => `vec3 mine_=own.rgb;float hi_=max(own.r,max(own.g,own.b));own.rgb=mix(dyed(own.rgb),light_*hi_,(1.-own.a)*${Math.min(1, glows * 0.8).toFixed(2)});${many ? "" : "own.rgb=mix(own.rgb,(own.rgb+pale.rgb*(.25+hi_))*.8,.6*smoothstep(.05,-.65,normalize(vSide).y));"}`;
 /** `all`: what everything there is drawn with (walk/scene.js); `it`: bringThing's; `night`: { value }, 0 by day to 1; `wind`: how far it leans at its top, in its own height; `kind`: one of MOVES; `many`: many of them in one go; `glows`: how brightly; `dull`: it never shines, like needles; `bark`: how deep its bark is where one stands before it, 0 to 1 (bring.js bringBark); `dye`: the colours of its world (dye.js dyeOf), or nothing for its own. */
@@ -51,7 +53,7 @@ export const wildStuff = (all, it, { night, wind = 0, kind = "", many = true, gl
       // (Close by its skin or bark has a grain of its own, finer than the picture is.)
       .replace("#include <map_fragment>", `vec4 own=texture2D(map,vMapUv);${dye ? DYED(many, glows) : ""}vec3 flat_=abs(cross(dFdx(vMine),dFdy(vMine)));vec2 on_=flat_.x>max(flat_.y,flat_.z)?vMine.zy:flat_.y>flat_.z?vMine.xz:vMine.xy;float rough_=(texture2D(grain,on_*.9).r+texture2D(grain,on_*3.7).r-1.)*(1.-smoothstep(1.5,8.,distance(vAt,cameraPosition)));diffuseColor.rgb*=own.rgb*(1.+.75*rough_);` + (bark ? BARKED(bark, Boolean(dye)) : "") + (kind === "maw" ? (dye ? MOUTH.replaceAll("own.", "mine_.") : MOUTH) : ""))
       .replace("#include <roughnessmap_fragment>", `vec4 bumps=texture2D(normalMap,vNormalMapUv);float roughnessFactor=${dull ? "1." : `clamp(bumps.b*.95+.05+.35*rough_${bark ? "+dry_" : ""},${bark ? ".12+dry_" : ".12"},1.)`};${kind === "maw" ? "roughnessFactor=mix(roughnessFactor,.22,wet_);" : ""}${kind === "lava" || kind === "wyvern" ? "roughnessFactor=.5+.5*roughnessFactor;" : ""}`).replace("#include <normal_fragment_maps>", "{vec3 b=vec3(bumps.xy*2.-1.,0.);b.z=sqrt(max(0.,1.-dot(b.xy,b.xy)));normal=normalize(tbn*b);}".replace("*2.-1.,0.", kind === "cold" ? "*1.3-.65,0." : "*2.-1.,0.") + (bark ? "normal=normalize(normal+leans_);" : ""))
-      .replace("#include <opaque_fragment>", `${kind === "lava" ? BREATH : kind === "wyvern" ? THROUGH : kind === "dragon" ? SAIL : `${kind === "cold" ? COLD : ""}outgoingLight+=own.rgb*own.rgb*(1.-own.a)*2.*${glows.toFixed(2)}*(.10+1.9*night);`}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
+      .replace("#include <opaque_fragment>", `${kind === "lava" ? BREATH : kind === "wyvern" ? THROUGH : kind === "dragon" ? SAIL : `${kind === "cold" ? COLD : kind === "sand" ? SAND : ""}outgoingLight+=own.rgb*own.rgb*(1.-own.a)*2.*${glows.toFixed(2)}*(.10+1.9*night);`}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
   };
   if (!many) m.userData.moves = { value: 0 }; m.customProgramCacheKey = () => `wild-${kind}-${many}-${wind}-${tall.toFixed(3)}-${glows}-${dull}-${bark}-${Boolean(dye)}`; return m;
 };
