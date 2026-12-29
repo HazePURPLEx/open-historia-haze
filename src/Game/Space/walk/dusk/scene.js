@@ -1,5 +1,5 @@
 /*! Open Historia — the floating town of the Velune, drawn to walk through © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// Nothing in the game opens this yet. It gives what ../scene.js createWalk gives. Their world stands still before its sun, so it is always dusk: the hour only makes it a little earlier or
+// Opened by Game/Space/cities/. It gives what ../scene.js createWalk gives. Their world stands still before its sun, so it is always dusk: the hour only makes it a little earlier or
 // later (`hourAt`). The lamps always burn, so Game/Space/talk/night.js is made with `own: false` and told dark(1).
 import { AmbientLight, Color, DirectionalLight, Matrix4, Mesh, PCFShadowMap, PerspectiveCamera, PMREMGenerator, PointLight, Scene, Vector3, WebGLRenderer } from "three";
 import { lookOf } from "../../talk/night.js";

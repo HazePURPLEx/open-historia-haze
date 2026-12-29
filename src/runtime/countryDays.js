@@ -81,7 +81,7 @@ export const runDaysSlowly = async (world, options, { rest = async () => {}, mos
 };
 // (`next`: what day is looked at after one, in a period too long for every one of them: (day, world) => day; and `begin`: the world as such a day finds
 // it, (world, day) => world. Every day, and as the one before left it, for a skip.)
-const daysOf = function* (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world, land = null, books = null, wars = true, next = null, begin = null } = {}) {
+const daysOf = function* (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world, land = null, books = null, dayCache, wars = true, next = null, begin = null } = {}) {
   let state = { world, events: [], settled: [], notes: [] };
   const steps = stepsOf().filter((step) => wars || step !== warsDay);
   const days = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : null;
@@ -107,7 +107,7 @@ const daysOf = function* (world, { from = "", to = "", beats = [], fired = null,
     if (begin) state = { ...state, world: begin(state.world, date) };
     // (`world` may hold who leads it at the skip's end: on a day before they took over, it is whoever they took over from.)
     const leads = (country) => list(given.leaders).find((one) => one?.country === country && one.from && isGameDate(one.date) && compareGameDates(one.date, date) > 0)?.from || leaderOf(state.world, country).name;
-    const today = { date, from, to, beats, fired, land, ahead: list(given.leaders).filter((one) => one?.country && one.from && isGameDate(one.date) && compareGameDates(one.date, date) > 0), given: { ...NONE, ...due.get(date), told: list(given.told), settled: list(given.settled), named: list(given.pushes), web: given.web ?? null, house: list(given.house) } };
+    const today = { date, from, to, beats, fired, land, dayCache, ahead: list(given.leaders).filter((one) => one?.country && one.from && isGameDate(one.date) && compareGameDates(one.date, date) > 0), given: { ...NONE, ...due.get(date), told: list(given.told), settled: list(given.settled), named: list(given.pushes), web: given.web ?? null, house: list(given.house) } };
     // (What the calendar did on the first day was counted by the skip that ended on it.)
     const news = n ? calendarNewsOn(state.world, date, { beats, fired, leads }) : [];
     if (news.length) today.given = { ...today.given, stats: [...news, ...today.given.stats] };

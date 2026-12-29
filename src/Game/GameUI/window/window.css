@@ -90,6 +90,9 @@
 
 .oh-win :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 
+/* (Its bar is what one takes it by: place.js.) */
+@media (min-width: 761px) { .oh-win[role=dialog] > .ohc-header { cursor: move; touch-action: none; user-select: none; } .oh-win[data-moving] { opacity: .94; } }
+
 /* On a phone it is the whole of the screen over the bar (bar.css). */
 @media (max-width: 700px) {
   .ohc-screen.oh-win { border-radius: 0; border-width: 0; bottom: calc(4rem + env(safe-area-inset-bottom, 0px)); left: 0; max-width: none; padding-top: env(safe-area-inset-top, 0px); right: 0; top: 0; z-index: 10000; }
