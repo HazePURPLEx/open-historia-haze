@@ -2,7 +2,7 @@
 // Sand lies in the hollows and blows into ripples, stones and crusts show where it is thin, layers of rock show where it is steep. Everything is worked out
 // from the place and the slope, so one look serves any net of points, near or far, of any world: its colours come from ground/soils.js. Near him lie
 // photographed sand, crust and gravel (scans.js), each where it belongs, and photographed rock where it is steep and on every stone.
-import { Color, MeshStandardMaterial } from "three";
+import { Color, MeshStandardMaterial, Vector4 } from "three";
 import { coldOf, mix, step } from "../ground/land.js";
 import { FAR, SKY } from "./air.js";
 import { CLEAR, COLD_NIGHT, FROZEN } from "./ice.js";
@@ -13,6 +13,11 @@ import { OVER, RIM } from "./stuff.js";
 
 const HEAD = `varying vec3 vAt,vOut;uniform sampler2D grain;uniform sampler2DArray scans;uniform vec3 dust,sand,rust,cliff,moss,olive,leaf,beach;uniform float sea,life,snow;uniform sampler2D woods;uniform vec4 woodsAt;${SKY}${FAR}
 float layers(vec3 p,float w){float y=p.y+16.*(texture2D(grain,p.xz*.0019).r-.5)+5.*(texture2D(grain,p.xz*.0083).g-.5)+w*.9;return .68*smoothstep(.3,.7,texture2D(grain,vec2(y*.031,.37)).r)+.32*smoothstep(.35,.65,texture2D(grain,vec2(y*.137,.71)).r);}
+// The rock of a hillside, for worlds whose soil says how it is built (ground/soils.js hills). 'beds': how much of it lies in beds, how thin they are, and which way they lean (x, z); 'worn': how deep it is cut by gullies, how much fallen stuff lies on it, how much of it dust has buried, and where in the pile of beds this world begins.
+uniform vec4 beds,worn;
+// (Asked along the slope, for the two nearest of sixteen ways a slope can face, one of even number and one of odd: each changes only where the other alone is seen, so no line shows there.)
+float runs(vec3 p,float way_,float k,float q){float e=2.*floor(way_*.5+.5),f=smoothstep(.25,.75,abs(way_-e)),bent=14.*(texture2D(grain,p.xz*.0031+.2).g-.5)+4.*(texture2D(grain,p.zx*.019+p.y*.011).r-.5);vec2 i=vec2(e,2.*floor(way_*.5)+1.),a=i*.392699,o=mod(i,16.)*.37;return mix(texture2D(grain,vec2((p.z*cos(a.x)-p.x*sin(a.x)+bent)*k+o.x,p.y*k*q)).r,texture2D(grain,vec2((p.z*cos(a.y)-p.x*sin(a.y)+bent)*k+o.y,p.y*k*q)).r,f);}
+vec2 bedded(float y,float px){float a=texture2D(grain,vec2(y*.0037*beds.y+worn.w,.21)).r,b=texture2D(grain,vec2(y*.016*beds.y+worn.w,.53)).g,c=texture2D(grain,vec2(y*.083*beds.y,.83)).r;c=mix(.5,c,smoothstep(3.,.7,px*beds.y));return vec2(smoothstep(.40,.60,a*.55+b*.45),c);}
 // One of the photographs, k times to a metre: how it leans, how light it is (1: like the rest of it), how high. gx and gy: how far on the next point is.
 vec4 told(vec4 s){return vec4((s.xy-.5)*4.,s.z*2.5,s.w);}
 vec4 scan(vec2 g,vec2 gx,vec2 gy,float k,float n){return told(textureGrad(scans,vec3(g*k,n),gx*k,gy*k));}
@@ -24,7 +29,7 @@ vec2 rocky(vec3 q,vec3 qx,vec3 qy,vec3 side,vec3 along,vec3 across,float k,float
 const BOG = `{vec3 rock_=c;float up_=vDry+.30*(fine.r-.5)+.10*(tiny.r-.5),cushion=smoothstep(.32,.68,fine.g*.6+tiny.g*.4);float peat=smoothstep(.52,.38,mid.r*.5+fine.r*.5),flower=smoothstep(.50,.60,mid.b*.55+fine.b*.45)*smoothstep(.3,.8,up_);c=mix(c,beach*1.5*(.6+.7*tiny.g),peat*.6*(1.-cushion*.6));c=mix(c,olive*(.45+.8*tiny.g)*(.6+.8*cushion),flower*.85);c*=.50+.85*cushion*smoothstep(.2,.7,up_);c=mix(c,moss*(.35+.9*tiny.g)*(.55+.9*fine.r),.62*(1.-flower)*(1.-peat*.7));float mud=1.-smoothstep(.10,.48,up_);c=mix(c,beach*(.55+.8*tiny.r),mud*.92);float slime=smoothstep(-.12,.02,up_)*smoothstep(.30,.10,up_)*smoothstep(.42,.62,mid.g*.5+fine.b*.5);c=mix(c,leaf*(.45+.7*tiny.g),slime*.8);wet_=max(1.-smoothstep(.02,.42,up_),.62*smoothstep(.50,.62,fine.b*.6+tiny.r*.4)*(1.-cushion));wet_*=1.-.5*slime;lit_=smoothstep(-.05,.03,up_)*smoothstep(.15,.05,up_)*(.25+.75*smoothstep(.45,.62,mid.r*.5+fine.g*.5))*(.35+.65*smoothstep(.42,.6,tiny.b));c=mix(c,rock_,bare);wet_*=1.-bare;}`;
 const rgb = (hex) => ({ value: new Color(hex) });
 /** `soil`: soilOf(place); `sea`: how high the water stands, in metres. */
-export const lookOf = (soil, bars, sea, heightOfSnow) => ({ dust: rgb(soil.dust), sand: rgb(soil.sand), rust: rgb(soil.rust), cliff: rgb(soil.cliff), moss: rgb(soil.moss), olive: rgb(soil.olive), leaf: rgb(soil.leaf), beach: rgb(soil.beach), ...noWoods(), sea: { value: sea }, life: { value: bars.life }, snow: { value: bars.water > 0.1 ? heightOfSnow(mix(0.9, 2.9, step(-30, 14, coldOf(bars)))) : 9999 } });
+export const lookOf = (soil, bars, sea, heightOfSnow) => ({ dust: rgb(soil.dust), sand: rgb(soil.sand), rust: rgb(soil.rust), cliff: rgb(soil.cliff), moss: rgb(soil.moss), olive: rgb(soil.olive), leaf: rgb(soil.leaf), beach: rgb(soil.beach), ...noWoods(), sea: { value: sea }, life: { value: bars.life }, beds: { value: new Vector4(...(soil.hills?.beds || [-1, 1, 0, 0])) }, worn: { value: new Vector4(...(soil.hills?.worn || [0, 0, 0, 0])) }, snow: { value: bars.water > 0.1 ? heightOfSnow(mix(0.9, 2.9, step(-30, 14, coldOf(bars)))) : 9999 } });
 
 /** The ground. `bog`: a drowned land (open/bog.js), by the colour of what glows along its water; each point with `dry`: how high it lies over the water beside it. `more`: GLSL put in before anything else, and what it asks for (the pieces of open ground slide into each other there). `rim`: as in stuff.js. `trodden`: a picture of how hard the ground is trodden, with `troddenAt`: its middle and how much of it a metre is (bare.js). */
 export const groundStuff = (all, look, { vertex = "", head = "", uniforms = {}, key = "", rim = null, bog = false, lava = false, ice = false, trodden = null, troddenAt = null } = {}) => {
@@ -51,8 +56,20 @@ export const groundStuff = (all, look, { vertex = "", head = "", uniforms = {}, 
       // Sand, crust, and rock in layers.
       vec3 crust=mix(dust,rust,smoothstep(.45,.75,mid.g*.5+wide.g*.5)*.6)*(.78+.20*fine.r+.12*(tiny.r-.5)*afield);vec3 fill=mix(dust,sand,.72)*(.86+.16*fine.g+.10*(mid.r-.5));vec3 pebble=mix(mix(cliff,dust,.35),sand,smoothstep(.5,1.7,stony.z+.6*(fine.g-.5)))*.92*mix(.72,1.,smoothstep(.2,.55,stony.w));
       vec3 c=(fill*much.x+mix(crust,mix(cliff,sand,.6)*.8,smoothstep(1.5,2.3,crusty.z)*.6)*much.y+pebble*much.z)*grit.z;
-      float bands=layers(vAt,mid.r);vec3 stone=mix(cliff*.62,mix(cliff,sand,.38)*1.05,bands)*(.72+.45*fine.r+.25*(tiny.g-.5)*some);float bare=smoothstep(.09,.24,steep+${ice ? ".02" : ".10"}*(fine.r-.5)+.05*(mid.r-.5));vec3 juts=vec3(0.);
-      if(bare>0.){vec3 q=vec3(g.x,vAt.y,g.y),side=pow(abs(vec3(dot(N,along),N.y,dot(N,across))),vec3(4.)),more;side/=side.x+side.y+side.z;vec2 r1=rocky(q,dFdx(q),dFdy(q),side,along,across,.11,3.,juts),r2=rocky(q,dFdx(q),dFdy(q),side,along,across,.6,3.,more);stone*=r1.x*mix(1.,r2.x,.7);juts=juts*1.2+more*.7;bare=smoothstep(.3,.7,bare+(r1.y-${ice ? ".5" : "grit.w"})*.5);}
+      vec3 stone,ribs=vec3(0.);float buried=0.,far_=0.;
+      if(beds.x<0.){float bands=layers(vAt,mid.r);stone=mix(cliff*.62,mix(cliff,sand,.38)*1.05,bands)*(.72+.45*fine.r+.25*(tiny.g-.5)*some);}
+      else{
+        // (Gullies run down it, wide ones and narrow ones in them; between them stand ribs. Beds of all thicknesses lie across, where they aren't under what fell from above.)
+        float s=atan(N.z,N.x+1e-5)/.392699;vec3 t=vec3(-N.z,0.,N.x)/(length(N.xz)+1e-3);float px=length(fwidth(vAt)),near_=smoothstep(3.,.8,px);
+        float w1=runs(vAt,s,.0047,.20),w2=runs(vAt,s,.021,.16),w3=mix(.5,runs(vAt,s,.093,.13),near_),much_=smoothstep(.36,.62,wide.r*.5+vast.g*.5),cut=smoothstep(.34,.66,mix(.5,w1*.5+w2*.32+w3*.18,.45+.55*much_));
+        float y=dot(vAt,vec3(beds.z,1.,beds.w))+26.*(vast.r-.5)+13.*(wide.r-.5)+4.*(mid.r-.5)+1.2*(fine.r-.5);float laid=beds.x*smoothstep(.14,.50,steep+.12*(wide.b-.5));vec2 bed=bedded(y,px),over=bedded(y+max(2.2,px*1.5),px);
+        float slope=smoothstep(.10,.52,steep+.22*(cut-.5)+.10*(mid.g-.5)),fell=worn.y*(1.-slope)*(1.-.75*bed.x*laid);
+        vec3 pale=mix(cliff,sand,.40)*1.06,dark=cliff*.66;stone=mix(mix(dark,pale,.42+.5*(wide.g-.5)),mix(dark,pale,bed.x*.72+bed.y*.5-.1),laid);stone=mix(stone,mix(stone,rust,.55),smoothstep(.55,.72,wide.b*.6+w2*.4)*.6);
+        stone*=mix(1.,.72+.42*cut,worn.x)*(.72+.30*fine.r+.22*mid.g+.25*(tiny.g-.5)*some);stone=mix(stone,mix(dust,mix(cliff,sand,.5),.35)*(.80+.28*w2+.16*(fine.g-.5)),fell);
+        ribs=t*((runs(vAt+t*7.,s,.0047,.20)-w1)*4.+(runs(vAt+t*2.5,s,.021,.16)-w2)*2.4)*worn.x*(.4+.6*much_)+vec3(0.,(bed.x-over.x)*2.2+(bed.y-over.y)*1.1,0.)*laid*(1.-fell);far_=smoothstep(.2,.8,px);buried=worn.z*smoothstep(.78,.46,steep+.34*(cut-.5)+.2*(mid.g-.5));
+      }float bare=smoothstep(.09,.24,steep+${ice ? ".02" : ".10"}*(fine.r-.5)+.05*(mid.r-.5));vec3 juts=vec3(0.);
+      if(bare>0.){vec3 q=vec3(g.x,vAt.y,g.y),side=pow(abs(vec3(dot(N,along),N.y,dot(N,across))),vec3(4.)),more;side/=side.x+side.y+side.z;vec2 r1=rocky(q,dFdx(q),dFdy(q),side,along,across,.11,3.,juts),r2=rocky(q,dFdx(q),dFdy(q),side,along,across,.6,3.,more);stone*=mix(r1.x,1.,.8*far_)*mix(1.,r2.x,.7);juts=juts*1.2+more*.7;bare=smoothstep(.3,.7,bare+(r1.y-${ice ? ".5" : "grit.w"})*.5);juts=juts*(1.-.6*buried)*(1.-.75*far_)+ribs;}
+      if(buried>0.){vec3 lies_=mix(dust,sand,.45+.5*(wide.g-.5))*(.80+.22*fine.r+.24*(mid.g-.5));stone=mix(stone,lies_*(.86+.22*smoothstep(.3,.7,mid.r*.5+wide.r*.5)),buried*.94);}
       c=mix(c,stone,bare);
       ${ice ? "" : "c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(1.10,1.,.88),.24);"}
       // (How far the map of his woods goes: woods.js. Beyond it they are guessed.)

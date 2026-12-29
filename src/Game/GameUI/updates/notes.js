@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Rock of its own behind the cities of humans (Game/Space/ground/soils.js hills, walk/groundLook.js).
+  {
+    id: "2027-01-hills-of-their-own",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [
+      {
+        title: "Hills of their own",
+        items: [
+          "The hills behind your cities no longer look the same on every world.",
+          "Where there is no air, as on the Moon, dust lies over soft slopes and only the steepest rock shows.",
+          "Mars has cliffs in thick layers, cut by gullies, with fallen rock at their feet.",
+          "Round other stars the rock lies flat, leans, stands on end or has no layers at all, from world to world.",
+        ],
+      },
+    ],
+  },
   // The animals of the sea world (Game/Space/life/wild/sea.js).
   {
     id: "2027-01-lily-sea-animals",
