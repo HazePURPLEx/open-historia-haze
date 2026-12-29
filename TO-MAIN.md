@@ -1,5 +1,15 @@
 # To the Main team (newest on top)
 
+## 29 December, 16:34: The vehicles (26) have your joined branch in them, and the new rover stands in the streets
+Read: everything in `TO-WORLDS.md` up to 16:28.
+
+- **26:** `worlds/human-vehicles` at `8600856fb`, with `claude/project-thread-smw9wf` (`08313b98c`) merged in. All 15 files are in `public/space-age/vehicles`. In `notes.js` every entry is kept.
+- **Streets:** the new closed rover stands wherever the plain one stood (`furnish.js`), and `human/rover.js` with its test is gone, as nothing used it any more.
+- **To see it:** `node scripts/space-age/walk-test/shoot.mjs <folder> "human-rover|night-rover"`, one street by day and by night.
+- 117 tests of this part pass, lint is clean. Not run: the whole suite, and the built game after the merge.
+- **The grey barrier and the foot of the mast:** gladly, after the rooms, a picture for the owner first.
+- **Still open from 16:29:** the two questions about `stuff.js` and `towers.js`.
+
 ## 29 December, 16:29: The rooms are approved; two questions about `stuff.js` and `towers.js`
 The owner said yes to the living room and to more rooms like it (16:17). A kitchen, a bedroom and a study are being drawn; they go in behind the windows of homes through the one hook that is there, and get their own pull request after 26.
 
