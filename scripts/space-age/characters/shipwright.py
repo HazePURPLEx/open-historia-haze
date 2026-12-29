@@ -28,7 +28,7 @@ FV, FT, FL = f_["V"], f_["T"], f_["lab"]; worn = FT[FL == 2]; m_ = FV[worn].mean
 rim_e = np.sort(np.r_[worn[:, [0, 1]], worn[:, [1, 2]], worn[:, [2, 0]]], 1); re_, rc = np.unique(rim_e, axis=0, return_counts=True); border = np.unique(re_[rc == 1]); near_border = cKDTree(FV[border])
 mid = lambda z: np.interp(z, [0.99, 1.12, 1.25, 1.40, 1.5], [-0.045, -0.040, -0.035, -0.040, -0.03])
 known = np.zeros(len(base), bool); D = np.zeros_like(base)
-for i in np.flatnonzero((base[:, 2] > 1.33) & (base[:, 2] < 1.505) & (a_ < 0.9)):   # (along the ray from the middle of her body: where her plates lie there)
+for i in np.flatnonzero((base[:, 2] > 1.33) & (base[:, 2] < 1.505) & ((a_ < 0.5) | ((a_ < 0.9) & (base[:, 2] > 1.43)))):   # (along the ray from the middle of her body: where her plates lie there)
     c = np.array([0, mid(base[i, 2]), base[i, 2]]); r = base[i] - c; far = np.linalg.norm(r); d = r / far; h = hers.ray_cast(Vector(c + d * (far - 0.05)), Vector(d), 0.11)
     if h[0] is None: continue
     q = np.array(h[0]); known[i] = True; D[i] = q - d * 0.0032 - base[i]
