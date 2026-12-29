@@ -71,7 +71,7 @@ const NEW_UPDATES = [
       button: "To the stars",
     }],
   },
-  // What human places are built of and what stands in them (docs/integration/space-age/next/human-look.md).
+  // What human places are built of and what stands in them (docs/integration/space-age/next/human-look.md, walking.md).
   {
     id: "2027-01-lived-in-cities",
     kind: "minor",
@@ -79,10 +79,12 @@ const NEW_UPDATES = [
     banners: [{
       title: "Your cities look lived in",
       items: [
-        "Walk in one of your young colonies: the houses have front doors with a lamp over them, sills, pipes, sunshades and lit signs, and their walls, plates and paving show wear.",
-        "Look through a window: there are furnished rooms behind the glass, with curtains, books and plants. After dark about half of them are lit.",
-        "Planters, crates, barrels and bins stand along the streets, and a white and orange rover is parked in each quarter where people live.",
-        "The landing field has a real control tower with a lit gallery, doors and signs on its houses, containers, fuel tanks and rovers waiting at its edge.",
+        "Walk in one of your young colonies: the houses have front doors with a lamp over them, pipes, sunshades and lit signs. Look through a window and there are furnished rooms behind the glass.",
+        "Planters, crates and barrels stand along the streets, a rover is parked in each quarter where people live, and people stand by their doors, at the screen and beside the rover.",
+        "You can tell it is another world: racks with spacesuits by the doors, walls where food grows under lamps, red dust along the houses, and a big screen with the ships that come in.",
+        "Your great cities take the colour of the world they stand on. They have a grocer you can look into, and a seat of government with a lit hall behind its windows.",
+        "Trees have bark, small leaves in many greens, and trunks you can see at night. People step round you instead of walking into you.",
+        "The landing field has a control tower with a lit gallery, doors and signs on its houses, containers, fuel tanks and rovers waiting at its edge.",
       ],
       button: "Go for a walk",
     }],
@@ -97,7 +99,7 @@ const NEW_UPDATES = [
       title: "A clear view",
       lead: "The boxes round the screen are gone, the letters are smaller, and what you press says only what you need. Everything is still there, one press away.",
       sections: [
-        { heading: "One Menu button", icon: "gear", items: ["Every page, every map, Settings and the way out are in one list. Press Menu at the bottom left, or Tab.", "A gold number says how many things wait for you."] },
+        { heading: "One Menu button", icon: "gear", items: ["Every page, every map, Settings and the way out are in one list. Press Menu at the bottom left, or Tab.", "A gold number says how many things wait for you.", "A game played as a country keeps its bars, with smaller letters."] },
         { heading: "Small cards", icon: "star", items: ["Press a planet, a colony, a fleet or your own ship and a small card opens beside it. More shows the rest, a row at a time.", "Business opens small too, with a row for each company.", "While you fly, the list of keys goes after a while. Press Keys to see it again."] },
         { heading: "The Earth's pages", icon: "map", items: ["You, People, Business, Power, Science and Actions stand at the left, with the map beside them."] },
         { heading: "Smaller letters", icon: "eye", items: ["Everything is an eighth smaller. Settings has Interface size, if you want it larger or smaller still."] },
@@ -120,7 +122,7 @@ const NEW_UPDATES = [
         { heading: "Dock and walk", icon: "ship", items: ["Fly near it and press E, or press it on the map and choose Dock. In the harbour, press E at the lift to go down to the street.", "People work in the harbour: one pushes a cart, and one works at your ship."] },
         { heading: "What is there", icon: "coins", items: ["Buy and sell loads for your ship, change ships, take jobs and stay in a room. The largest has a yard that builds ships."] },
         { heading: "Other owners", icon: "flag", items: ["Others can own stations too. An owner who thinks badly of you turns you away and says why. Every number is under Rules & AI."] },
-        { heading: "Police", icon: "swords", items: ["Police can look through your ship when you dock where something is banned. You can throw loads out on your ship's card in Space before you get there.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations."] },
+        { heading: "Police", icon: "swords", items: ["Police can look through your ship when you dock where something is banned. You can throw loads out on your ship's card in Space before you get there. If they take something, you see them at work beside your ship.", "Get caught, or bring down a ship for pirates, and there is a price on your head. Pay it, or its owner keeps you out of their stations."] },
       ],
       button: "To the stars",
     }],
@@ -135,8 +137,10 @@ const NEW_UPDATES = [
       items: [
         "The armoury of a garrison in one of your colonies has new rifles and pistols. Most weapons come in more than one look: press one among your Things and choose how it looks in your hand.",
         "It also sells a rocket launcher. It fires one rocket at a time, hits everyone near where it bursts, and one is enough for a pane of a dome.",
+        "It sells a sword too, long or short and broad. One sweep hits everyone in front of you, and hardly anybody hears it.",
         "The windows of your ship show the ground, the city and the sky where it has landed, and the world below you in space.",
         "When you buy another ship, one press on the Crew page moves each of your crew over to it.",
+        "On a slow computer the screen no longer goes black for a moment while you fly or walk.",
       ],
       button: "To the armoury",
     }],
@@ -145,7 +149,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-orionis-and-raptor",
     kind: "minor",
-    date: "2027-01-01",
+    date: "2026-12-29",
     banners: [{
       title: "New ships for you and your fleets",
       items: [
@@ -163,7 +167,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-space-as-a-country",
     kind: "minor",
-    date: "2027-01-01",
+    date: "2026-12-29",
     banners: [{
       title: "Take your country to space",
       items: [
@@ -179,7 +183,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-crew-of-your-ship",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-29",
     banners: [{
       theme: "theCrew",
       title: "A crew for your ship",
@@ -197,7 +201,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-one-solar-system",
     kind: "minor",
-    date: "2026-12-31",
+    date: "2026-12-29",
     banners: [{
       title: "One solar system to explore",
       items: [
