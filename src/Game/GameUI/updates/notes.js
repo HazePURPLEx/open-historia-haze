@@ -166,7 +166,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "The peoples of the galaxy live their own lives",
       items: [
-        "The Liss, the Hurn, the Kessari, the green Liss and the Ordin farm, mine, trade with each other, sign treaties and go to war, whether or not you do anything about it.",
+        "The Liss, the Hurn, the Kessari, the green Liss, the Ordin, the Velune and the Naiun farm, mine, trade with each other, sign treaties and go to war, whether or not you do anything about it.",
         "Their pages show what they have in store and what it costs there, how many warships they have, and what they think of each other, with every reason.",
         "Who holds which region of the galaxy is on the map in their colours, once you have met them.",
         "A war is announced a year ahead. You see its fleets set off, the star they fight over and the day they fight, and hear who won and what each side lost. The Thrum and the Ordin fight at their front without an end.",
