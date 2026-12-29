@@ -24,7 +24,7 @@ import { withDid } from "./did.js";
 import { districtOf } from "./districts.js";
 import { coverAt, daysBetween, flowsAt, routesOf, starAt, storeAt, withRoute } from "./economy.js";
 import { farPiratesOn } from "./farPirates.js";
-import { fleetNamed, fleetsOf, priceOfShips, withOrder, withShips } from "./fleets.js";
+import { fleetNamed, fleetsOf, leavesFor, priceOfShips, withOrder, withShips } from "./fleets.js";
 import { regionName } from "./galaxy.js";
 import { giftsOfPerson, governorAt, holderOfPost, MODES, GOALS, overIt, postOf, postsOf, quietSince, rankOf, ruleAt, sectorPost, starPost, wantsNothing, withFreed, withPost, withPosts } from "./governed.js";
 import { BAR_TECHS, canGreen, worldTech } from "./green.js";
@@ -34,7 +34,7 @@ import { landSaid } from "./lands.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { LINES } from "./lines.js";
 import { localsAt } from "./locals.js";
-import { nameBy } from "./named.js";
+import { jobOf, nameBy } from "./named.js";
 import { canRun, personOf, whoCanRun } from "./people.js";
 import { couldTake } from "./bands.js";
 import { piratesOn } from "./pirates.js";
@@ -68,12 +68,12 @@ export const postName = (world, key) => { const rank = rankOf(key), star = key.s
 // --- Who can be asked -----------------------------------------------------------------------------------------------------------------------------------------------
 const PEOPLE_FOR_LOCALS = 100;
 const localsOf = (world, place, date) => (coloniesOf(world, date).reduce((sum, one) => sum + (one.place === place ? one.people : 0), 0) >= PEOPLE_FOR_LOCALS ? localsAt(place, date) : []);
-/** Everybody who could hold a post on a day, those who could be promoted to it first: [{ id, name, good, keen, from, at }], `from` "post" (they govern `at` now), "known" (his circle), "local" or "robots". */
+/** Everybody who could hold a post on a day, those who could be promoted to it first: [{ id, name, good, keen, from, at, leads }], `from` "post" (they govern `at` now), "known" (his circle), "local" or "robots". `leads`: the fleet they lead now and would leave (one of his admirals does one thing at a time). */
 export const whoCanGovern = (world, key, date) => {
   const rank = rankOf(key), posts = postsOf(world).filter((one) => one.run && one.run !== "robots"), at = new Map(posts.map((one) => [one.run, one.key])), ups = [];
   // (Promoted from a world to its star, and from either to their region, once they have governed for a year.)
   if (rank !== "world") for (const one of posts) if (one.key !== key && (overIt(one.key) === key || overIt(overIt(one.key)) === key) && diffGameDays(one.since, date) >= DIALS.served) { const { name, good, keen } = holderOfPost(world, one.key); ups.push({ id: one.run, name, good, keen, from: "post", at: one.key }); }
-  const known = whoCanRun(world, date).filter(({ id }) => !ups.some((one) => one.id === id)).map(({ id, name }) => ({ id, name, ...giftsOfPerson(world, id), from: "known", at: at.get(id) || "" }));
+  const known = whoCanRun(world, date).filter(({ id }) => !ups.some((one) => one.id === id)).map(({ id, name }) => ({ id, name, ...giftsOfPerson(world, id), from: "known", at: at.get(id) || "", ...(nameBy(world, id) && jobOf(world, id).fleet ? { leads: jobOf(world, id).fleet } : {}) }));
   const locals = rank === "world" ? localsOf(world, key, date).filter(({ id }) => !at.has(id) && !nameBy(world, id)).map(({ id, who }) => ({ id, name: who.name, good: who.good, keen: Boolean(who.keen), from: "local", at: "" })) : [];
   return [...ups, ...known, ...locals, { id: "robots", name: "", good: "", keen: false, from: "robots", at: "" }];
 };
@@ -318,7 +318,10 @@ export const GOVERNORS = Object.freeze({
     const name = (key) => postName({ hisSpace: { age: now } }, key), said = [];
     for (const key of new Set([...Object.keys(was.posts).filter((one) => !left.has(one)), ...Object.keys(now.posts)])) {
       const a = was.posts[before(key)] || {}, b = now.posts[key] || {}; if (a === b) continue;
-      if (a.run !== b.run) said.push(!b.run ? `Nobody governs ${name(key)}` : b.run === "robots" ? `An AI governs ${name(key)}` : `${b.who?.name || "Somebody new"} governs ${name(key)}`);
+      // (Who left a fleet for it, or it for a fleet, is told in one: fleets.js says nothing of those.)
+      const left_ = b.run !== a.run && was.fleets.find((one) => leavesFor(was, now, one.lead) && one.lead === b.run), leads = b.run !== a.run && leavesFor(now, was, a.run) && now.fleets.find((one) => one.lead === a.run);
+      if (leads) said.push(`${a.who?.name || "Whoever governed it"} leads ${leads.name}, and no longer governs ${name(key)}`);
+      if (a.run !== b.run && (b.run || !leads)) said.push(!b.run ? `Nobody governs ${name(key)}` : b.run === "robots" ? `An AI governs ${name(key)}` : `${b.who?.name || "Somebody new"} governs ${name(key)}${left_ ? `, and no longer leads ${left_.name}` : ""}`);
       if (a.mode !== b.mode) said.push(b.mode ? `${cap(name(key))}: ${MODES.find((one) => one.key === b.mode)?.name.toLowerCase()}` : `${cap(name(key))} is run as what is over it`);
       if (a.goal !== b.goal) said.push(`${cap(name(key))} works towards: ${(GOALS.find((one) => one.key === (b.goal || "")) || GOALS[0]).name.toLowerCase()}`);
       if (a.spend !== b.spend) said.push(b.spend === undefined ? `${cap(name(key))}: no limit on spending` : `${cap(name(key))}: up to ${money(b.spend)} a month`);

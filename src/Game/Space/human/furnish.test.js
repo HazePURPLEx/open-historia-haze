@@ -13,7 +13,7 @@ import { baysOn, door, furnish, onWall, wallsOf } from "./furnish.js";
 import { CLEAR_OF, dressPad } from "./pad.js";
 import { rover, ROVER } from "./rover.js";
 import { LAYERS } from "./surfaces.js";
-import { boxes } from "./things.js";
+import { boxes, SUITS } from "./things.js";
 import { bedsOf } from "./crops.js";
 import { dressQuarter, FINE, WORKING } from "./quarters.js";
 import { claysOf } from "./tones.js";
@@ -25,7 +25,7 @@ const pieces = (set) => { const file = fs.readFileSync(new URL(`../../../../publ
 test("a street is the same each time", () => { const again = made(); assert.deepEqual(again.things, IT.things); assert.deepEqual(again.parts.map(({ shape }) => shape.attributes.position.array), IT.parts.map(({ shape }) => shape.attributes.position.array)); });
 test("homes and the quarters where people work are dressed, and every number is one", () => { assert.deepEqual([...new Set(IT.parts.map(({ at }) => at))].sort(), [0, 1, 2, 3, 4, 5, 6]); for (const { shape } of IT.parts) for (const key of ["position", "normal", "stuff", "tint"]) assert.ok(shape.attributes[key].array.every(Number.isFinite), key); });
 test("everything that stands about is in its file, and the pictures of the surfaces are there", () => {
-  const sets = new Map(["street", "crates", "cargo", "gear", "works", "wall", "guns"].map((set) => [set, pieces(set)])); for (const { rows } of IT.things) for (const { set, name } of rows) assert.ok(sets.get(set).has(name), `${set}/${name}`); assert.ok(IT.grown > 50);
+  const sets = new Map(["street", "crates", "cargo", "gear", "works", "wall", "guns"].map((set) => [set, pieces(set)])); for (const { rows } of IT.things) for (const { set, name } of rows) assert.ok(set === SUITS || sets.get(set).has(name), `${set}/${name}`); assert.ok(IT.grown > 50);
   for (const name of Object.keys(LAYERS)) for (const what of ["colour", "lie"]) assert.ok(fs.existsSync(new URL(`../../../../public/space-age/human/${name}-${what}.webp`, import.meta.url)), `${name}-${what}`);
 });
 test("nothing on the ground stands in a house or in a tree", () => {

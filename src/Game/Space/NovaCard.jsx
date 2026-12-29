@@ -30,7 +30,7 @@ export function NovaCard({ at, world, player, when, said, go, map, close, onTree
     {one ? <article>
       <small>Where you stood as {LIFE[one.form]}</small>
       <p>{one.says}</p>
-      {one.her ? now.here ? <button type="button" className="oh-space-go" onClick={() => { askForEvening({ with: one.her.name, at: "home", place: `Nova Prime, ${one.name.toLowerCase()}`, form: one.form, there: true }); close(); }}>Be here with <span data-no-translate="">{first(one.her.name)}</span></button>
+      {one.her ? now.here ? <button type="button" className="oh-space-go" onClick={() => { askForEvening({ with: one.her.name, at: "home", place: `Nova Prime, ${one.name.toLowerCase()}`, form: one.form, there: true, drawn: "her" }); close(); }}>Be here with <span data-no-translate="">{first(one.her.name)}</span></button>
         : <p className="oh-space-under">You can bring <span data-no-translate="">{first(one.her.name)}</span> here once a ship of yours has come.</p> : null}
     </article> : <article>
       <p>{now.colony ? "Seas, forests, and air to breathe. Nobody lived here before you." : WORLD.says}</p>

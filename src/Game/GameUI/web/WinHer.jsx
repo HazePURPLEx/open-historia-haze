@@ -18,9 +18,9 @@ export function WinHer({ her, date }) {
     <div className="oh-web-chips">
       {texting && <button type="button" className="oh-web-chip" onClick={() => openTextsWith(who)}>Text her</button>}
       {texting && <button type="button" className="oh-web-chip" onClick={() => openTextsWith({ ...who, call: true })}>Call her</button>}
-      <button type="button" className="oh-web-chip" onClick={() => askForEvening({ with: name })}>Take her out</button>
+      <button type="button" className="oh-web-chip" onClick={() => askForEvening({ with: name, drawn: "her" })}>Take her out</button>
       {texting && <button type="button" className="oh-web-chip" onClick={() => goTo({ screen: "phone", app: "gifts", who: name })}>Give her something</button>}
-      <button type="button" className="oh-web-chip" onClick={() => askForEvening({ with: name, place: card.where || placeSaid(her.place) })}>Be where she is</button>
+      <button type="button" className="oh-web-chip" onClick={() => askForEvening({ with: name, place: card.where || placeSaid(her.place), drawn: "her" })}>Be where she is</button>
     </div>
     <div className="oh-web-warm" role="img" aria-label={`${Math.round(her.warmth)} of 100`}><i style={{ width: `${her.warmth}%` }} /><span style={{ left: `${CLOSE_AT}%` }} /><span style={{ left: `${TEMPTED_AT}%` }} /></div>
     <p>{today > 0 ? "She warmed to you today." : her.warmth >= TEMPTED_AT ? "She thinks about you when you aren't there. The rest is a scene, and her choice." : next === CLOSE_AT ? "She hardly knows you yet." : "She likes your company."}</p>

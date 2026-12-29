@@ -8,7 +8,7 @@ const BODY = ["height", "weight"], KINDS = ["top", "bottom", "onepiece", "over",
 // (For an evening or for bed, rather than for being seen in public. What is for the night or the beach says so itself: `home`, `swim`.)
 const NOT = ["camisole", "slip", "offshoulder", "miniskirt"], LOOK = ["head", "heads", "hair", "hairColour", "skin", "eyes", "makeup", "paint"];
 export const PORTRAIT_SHAPES = SHAPES.filter((s) => s.group === "Face" || BODY.includes(s.key));
-const everyday = (who, kind) => (WARDROBE[who][kind] || []).filter((r) => !r.home && !r.swim && !NOT.includes(r.key) && !(r.key === "none" && DRESSED.includes(kind)));
+const everyday = (who, kind) => (WARDROBE[who][kind] || []).filter((r) => !r.home && !r.swim && !r.painted && !NOT.includes(r.key) && !(r.key === "none" && DRESSED.includes(kind)));
 export const PORTRAIT_WARDROBE = Object.fromEntries(["him", "her"].map((who) => [who, { hair: WARDROBE[who].hair, ...Object.fromEntries(KINDS.map((kind) => [kind, everyday(who, kind)])) }]));
 // What they have on before he has chosen anything: what a politician is seen in.
 const USUAL = { him: { top: "shirttie", bottom: "trousers", over: "jacket", shoes: "smart" }, her: { top: "blouse", bottom: "trousers", onepiece: "none", over: "blazer", shoes: "flats" } }, INK = { him: { top: "white", top2: "navy", bottom: "navy", over: "navy", shoes: "black" }, her: { top: "cream", bottom: "navy", over: "navy", shoes: "black" } };
