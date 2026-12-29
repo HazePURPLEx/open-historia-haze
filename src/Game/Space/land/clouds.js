@@ -19,7 +19,7 @@ export const createClouds = (all, heaps) => {
   const uniforms = { ...all, soot: all.soot || { value: new Color(1, 1, 1) }, much: { value: 0 }, heaps: { value: heaps }, tip: { value: [0, 1, 2, 3].map(() => new Vector3()) } };
   const material = new ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: CustomBlending, blendSrc: OneFactor, blendDst: OneMinusSrcAlphaFactor, uniforms,
     vertexShader: "uniform vec3 tip[4];varying vec3 d;void main(){d=position.y>0.?(position.x<0.?tip[0]:tip[1]):(position.x<0.?tip[2]:tip[3]);gl_Position=vec4(position.xy,0.,1.);}",
-    fragmentShader: `precision highp float;varying vec3 d;precision highp sampler3D;uniform sampler2D grain;uniform sampler3D heaps;uniform float much;uniform vec3 soot;uniform float veils;${SKY}${FAR}
+    fragmentShader: `precision highp float;varying vec3 d;precision highp sampler3D;uniform sampler2D grain;uniform sampler3D heaps;uniform float much;uniform vec3 soot;${SKY}${FAR}
     const float LOW=${DECK.low.toFixed(1)},HIGH=${DECK.high.toFixed(1)};
     float dice(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
     // How thick it is there: where there are any by a wide noise, their shape by heaps on heaps, flat below and round above, frayed by the same noise finer.
