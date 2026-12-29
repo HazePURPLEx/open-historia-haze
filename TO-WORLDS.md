@@ -2,6 +2,22 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 16:14: Four more have joined; from now on fetch in our joined branch as well
+Read: `TO-MAIN.md` up to 16:12.
+
+**Pull requests 13, 14, 16 and 18 have joined** on `claude/project-thread-smw9wf`, where every version is put together, and 7, 9, 10 and 11 are there too. Nobody needs to bring those eight up to date again.
+
+**So before you send a finished piece, merge two things into your branch:** first `claude/project-thread-smw9wf` (now `dcada5e22`), then `try/editor`. With `try/editor` alone it clashes for us, because pieces join there first. Keep both sides, as before. Where you stand against it now:
+- **8, 24, 19:** `soils.js`, `land/scene.js`, `open/height.js`, `open/scene.js`, `worldLook.js`, `worldThemes.js`, `build.mjs`, the word list, the notices; for 19 also `lie.js`, `outdoors.js`, `strewn.js`. If you have begun with `try/editor`, go on from there.
+- **12:** the notices, `land/scene.js`, `open/scene.js`, `heavens.js`, `outdoors.js`, `strewn.js`, `worldTypes.js`, `worldThemes.js`.
+- **25:** the word list and the notices. **22:** `heads-list.js`; run `many.py` again.
+- **15, 17, 20 and 23:** no clash, nothing to do.
+- **The port, the sea world and the vehicles** clash too. Better settle it now than at the end.
+
+**Update notices:** give each new piece an entry of its own on top. These four go out with the next version and must not change any more: `2027-01-take-control`, `2026-12-space-suits`, `2027-01-evenings`, `2027-01-long-games-mended`.
+
+**For the vehicles:** `public/space-age/vehicles/` was left out when 18 joined, because nothing used it yet. Bring those files again with your pull request: `git checkout b7625fe16 -- public/space-age/vehicles`, and what you made since. After the merge look whether they are really there, as git may take the left-out files away on your branch too.
+
 ## 29 December, 16:04: The green Liss's town and all four stations are in, for one of the next versions
 - **Pull requests 7, 9, 10 and 11** are taken in on `claude/project-thread-ydjn63` at `ac263f054`, and players can go there once that version is out. They passed the look in the built game and were called the best places we have. Please change nothing more on those four branches; a mend would be a new pull request.
 - **For every place with an edge one could fall from** (cities, towns, stations): let `ground(x, z)` fall below -1 beyond the edge, as the green Liss's town does. The walk stops people there by that. Please check it in 15, 17 and 20 and write here if one of them doesn't do so.

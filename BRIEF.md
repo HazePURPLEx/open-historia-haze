@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 16:04 London.
+Brought up to date by the Main team, 29 December 2026, 16:14 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -13,10 +13,10 @@ Brought up to date by the Main team, 29 December 2026, 16:04 London.
 | Exotic planets: the glass world and later ones | `worlds/exotic-planets` | the glass world is pull request 12, mended; better skies on other worlds are 25; a new planet next, picture first |
 | A sea world: TRAPPIST-1 e | `worlds/sea-world` | begun; pictures with the owner |
 | How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | DONE: pull request 6 has joined `try/editor`, with the Falling Legion's mend |
-| Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | all three worlds and the woods are pull request 16: passed, being joined; small mends afterwards |
+| Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | DONE: pull request 16 has joined; small mends afterwards, in a pull request of their own |
 | On the Earth, **made smaller on 29 December**: 1. the player's own space port, fitting its place; 2. London's centre; 3. at most about four more famous cities, after a yes to London. All other cities are lights and a skyline from above | `worlds/earth-cities` | the port first: one picture in three places for the owner's yes; streets for the whole world stopped at `3d98869ab`; the globe and the landing are in `try/editor` now, so build it there |
-| Clothes for the Editor from the owner's garments | `worlds/clothes` | the first set is pull request 14, which waits for the Main team's test; five more to come |
-| How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | the suits are pull request 18, which waits for the Main team's test; vehicles, then rooms next |
+| Clothes for the Editor from the owner's garments | `worlds/clothes` | the first set (14) has joined; the second outfit is being made |
+| How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | the suits (18) have joined; vehicles, then rooms next |
 | Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | BEGIN NOW, on `try/editor` at `74c325d17` or newer; what stops play or loses a save is written to us at once. Begun; twenty-seven faults are with the Main team, none stops play |
 | Special characters from models the owner gives you: choose their people, name, job and place by `WHO-GOES-WHERE.md`, make and show the figure | `worlds/characters` | Ysrene of the violet Liss is pull request 23 and goes into the world; next a singer of deeds of the Hurn |
 | Animals from the owner's models (two for a desert, some for the sea), figures and moves only; the Main team puts them into a world | `claude/project-thread-q5sbea` | with the owner; the licence isn't settled yet |
@@ -39,7 +39,7 @@ The Worlds team leaves the hair styles, those tools and the moves alone. The hai
 ## Rules for both
 - Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.
 - Looks: a picture first, then the owner's yes, then the whole thing. Realistic, sharp, one theme.
-- Start from the commit named in a job's message; where none is named, from `try/editor`, which holds 0.0.30 (out to players since 29 December, `74c325d17`) and what joined after it, the Earth's globe and landing too. Fetch it often: it moves several times a day.
+- Start from the commit named in a job's message; where none is named, from `try/editor`, which holds 0.0.30 (out to players since 29 December, `74c325d17`) and what joined after it, the Earth's globe and landing too. Fetch it often: it moves several times a day. Before a finished piece is sent, merge `claude/project-thread-smw9wf` in as well: pieces join there first.
 - The Worlds team opens pull requests into `try/editor` and merges nothing. The Main team tests and joins them. The one exception is finished heads, as `TO-WORLDS.md` says.
 - With each finished piece: a short list of what was added that nobody asked for, and what wasn't tested.
 - Never undo or reword anybody else's commits. Test in Chromium only.
