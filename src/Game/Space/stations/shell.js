@@ -4,6 +4,7 @@
 import { createGrown, cross, eased, less, mix, plus, unit } from "./grown.js";
 import { armAt, at, RIGHT, stood, TAU } from "./rings.js";
 import { createSlabs, little, slabsLit } from "./slabs.js";
+import { DREAMWORK, shellStreet } from "./shellStreet.js";
 import { SPOKES } from "./wheel.js";
 
 const VIOLET = [0.66, 0.54, 1], WHITE = [0.95, 0.92, 1], STAR = [0, 0, 76], BIG = 32, SHELL = 46, OPEN = unit([0.62, 0.42, 0.66]);
@@ -26,8 +27,8 @@ const PAINTS = {
 };
 /** Its harbour (tones.js): pearl and thin gold, and a pale light without a source. */
 export const SLEEPING = {
-  ink: { sign: "#f4eeff", board: "#1d1b2c", rule: "#4a4468", words: "#f1ecf6", bright: "#d8b26a", quiet: "#b5adc8" }, day: [0.93, 0.88, 1], post: [1.0, 0.86, 1.5], table: [1.0, 0.84, 1.4],
-  wall: "#ded6d2", foot: "#8c84a0", dark: "#2a2738", frame: "#c49a50", rib: "#6d6683", line: "#c49a50", deck: "#7f7b8c", grate: "#6d6a7c", end: "#d8cfd0", shaft: "#e6ded8", pipes: ["#c49a50", "#a79cd0", "#d8cfd0", "#8c84a0"], pool: [1.7, 1.5, 2.1], fill: [0.8, 0.75, 0.92], fire: [0.62, 0.46, 1], tint: [1, 0.96, 1.08], lamps: [WHITE, VIOLET],
+  ink: { sign: "#f4eeff", board: "#1d1b2c", rule: "#4a4468", words: "#f1ecf6", bright: "#d8b26a", quiet: "#b5adc8" }, day: [0.62, 0.55, 0.55], post: [1.0, 0.86, 1.5], table: [1.0, 0.84, 1.4], street: shellStreet, stuff: DREAMWORK, soft: 0.7,
+  wall: "#ded6d2", foot: "#8c84a0", dark: "#2a2738", frame: "#c49a50", rib: "#6d6683", line: "#c49a50", deck: "#7f7b8c", grate: "#6d6a7c", end: "#d8cfd0", shaft: "#e6ded8", pipes: ["#c49a50", "#a79cd0", "#d8cfd0", "#8c84a0"], pool: [1.95, 1.62, 1.36], fill: [0.36, 0.32, 0.33], fire: [0.62, 0.46, 1], tint: [1, 0.96, 1.08], lamps: [WHITE, VIOLET],
   paints: { mark: { paint: [0.58, 0.37, 0.13], metal: 0.6 }, rib: { paint: [0.17, 0.155, 0.22] }, deck: { paint: [0.30, 0.285, 0.33] }, inside: { paint: [0.52, 0.48, 0.50] }, shaft: { paint: [0.62, 0.57, 0.56] }, shade: { paint: [0.10, 0.095, 0.14] }, pipe: { paint: [0.5, 0.34, 0.14] }, strip: { paint: [0.8, 0.75, 1], glows: [1.25, 1.1, 1.75] } },
 };
 let made = null;
