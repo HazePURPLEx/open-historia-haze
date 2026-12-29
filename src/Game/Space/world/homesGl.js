@@ -177,7 +177,8 @@ export const HOMES = Object.freeze({
           else its=slate*ember*(k_==0?4.2:5.)*(.35+.65*rough)*(1.-.55*seam)*(.55+.45*abs(v.z));
           sum+=left*its*cover;left*=1.-cover;}
         else{float f=float(k_);vec3 ax=normalize(k_==2?vec3(.30,.80,.52):vec3(-.55,.62,.45)),nv=seen(ax);float t=-(nv.x*p.x+nv.y*p.y)/nv.z;if((t>0.)!=front)continue;vec3 q=vec3(p,t);float d=length(q),rr=k_==2?.70:.56;float pw=px/max(.12,abs(nv.z));float cover=st(.020+pw,.020,abs(d-rr));if(cover<.002)continue;float edge_=st(.0,.02,.02-abs(d-rr));vec3 its=vec3(.055,.060,.068)*(ember*1.5+vec3(1.)*max(0.,.3+.5*dot(normalize(q),SUN))*.6)*(.6+.8*n3(own(q)*60.))+ember*.06*(1.-edge_);sum+=left*its*cover;left*=1.-cover;}}
-      sum+=ember*left*(exp(-max(0.,r-core)*9.)*.42+exp(-max(0.,r-core)*3.)*.09);
+      // (The star's own light in the dust round it; none of it when he stands on the shell and looks away from the star.)
+      sum+=ember*left*(exp(-max(0.,r-core)*9.)*.42+exp(-max(0.,r-core)*3.)*.09)*smoothstep(0.,.35,EYE);
       // (A few hoops outside, broken off where the work stopped, and what drifts there still.)
       for(int i=0;i<3;i++){float f=float(i);vec3 ax=normalize(i==0?vec3(.20,.95,-.18):i==1?vec3(-.72,.60,.32):vec3(.60,.70,.38)),nv=seen(ax);float t=-(nv.x*p.x+nv.y*p.y)/nv.z;vec3 q=vec3(p,t),w=own(q);float d=length(q),rr=1.12+.13*f;bool hid=r<1.&&t<0.;float pw=px/max(.10,abs(nv.z));vec3 e1=normalize(cross(ax,vec3(1.,0.,.3))),e2_=cross(ax,e1);float a=atan(dot(w,e2_),dot(w,e1));float there=st(.01,.0,a-(1.4+f*.6))+st(-.01,.0,a-(2.6+f*.1));there=min(1.,there);
         float cover=st(.0055+pw,.0055,abs(d-rr))*there*(hid?left:1.);if(cover<.002)continue;float m0=.30+.70*max(0.,dot(normalize(q),SUN));vec3 its=vec3(.11,.12,.135)*m0*(.6+.8*hs(ivec3(int(a*60.),i,3)));sum=mix(sum,its,cover);if(!hid)left*=1.-cover;else left*=1.-cover;}
