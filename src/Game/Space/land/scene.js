@@ -17,6 +17,7 @@ import { createHeights, pavedAt } from "../open/height.js";
 import { groundOfWorld } from "../open/real.js";
 import { createOpen } from "../open/scene.js";
 import { townOn } from "../open/town.js";
+import { createTown } from "../streets/scene.js";
 import { lookOf } from "../walk/groundLook.js";
 import { createLocks } from "../walk/locks.js";
 import { createMist } from "../walk/mist.js";
@@ -65,7 +66,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   const skyFrom = siteOn({ lng: under.lng, lat: under.lat, ...ball }), more = others.map((one) => ({ ...one, site: placeFor(V(...ballAt(one)), 0) }));
   const him = { x: 0, z: 0 }; let site = base, dusk = 0, day = 1, gone = 0, shoots = false;
   const holds = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), lay = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { from: { value: holds.texture }, much: { value: 1 } }, vertexShader: "varying vec2 q; void main() { q = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "varying vec2 q; uniform sampler2D from; uniform float much; void main() { gl_FragColor = texture2D(from, q) * much; }" }), sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lay), flat = new THREE.Scene(); sheet.frustumCulled = false; flat.add(sheet); ships.add(glow.group);
-  let walk = null, ready = false, lie = null, solid = null, town = null, roofs = null, heights = null, open = null, outdoors = null, wild = null, mist = null, land = null, locks = null, laid = 0, strewn = 0, spot = null, seek = 0, clouds = null, lamps = null, standing = null, state = null, mode = "none", look = new THREE.Quaternion(), left = 0, walker = null, glide = null, door = null, afoot = null, built = null, told = null, close = 1, width = 1, height = 1, ratio = 1, hulls = [], steps = 0, paced = 0;
+  let walk = null, ready = false, lie = null, solid = null, town = null, roofs = null, heights = null, open = null, outdoors = null, wild = null, mist = null, streets = null, land = null, locks = null, laid = 0, strewn = 0, spot = null, seek = 0, clouds = null, lamps = null, standing = null, state = null, mode = "none", look = new THREE.Quaternion(), left = 0, walker = null, glide = null, door = null, afoot = null, built = null, told = null, close = 1, width = 1, height = 1, ratio = 1, hulls = [], steps = 0, paced = 0;
 
   // --- The ground, made a step at a time
   const make = function* () {
@@ -77,7 +78,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     walk = yield* makeWalk({ canvas, city, place: place.place, seed, near, sun: [(Math.asin(sun.y) * 180) / Math.PI, (Math.atan2(sun.x, -sun.z) * 180) / Math.PI], eye, lamps: dusk, late: dusk, on: renderer, rim, fine: full ? 1 : 0.6, open: town, painted }); walk.set({ full }); yield;
     roofs = yield* roofsOf(walk.parts, city.domes); yield; solid = walk.solid(); yield; clouds = createClouds(walk.all, yield* makeHeaps()); lamps = createLamps({ lamps: walk.lamps, lights: walk.lights, homes: city.homes }); walk.scene.add(clouds.mesh, standing.group); walk.town.add(lamps.points); walk.all.thins.value.x = 1 / HAZE; walk.all.airy.value.z *= CLEARER * (real ? 0.4 : 1);
     // The ground of the whole world, and what lies and grows on it.
-    land = lookOf(soilOf(place.place), overgrown(place.place, bars), 0, () => 9999); open = createOpen({ crew: createCrew({ world: { ...world, towns: real ? [] : [its] }, start }), radius: around, all: walk.all, look: land, seaTint, theme: themeOf(place.place), real: Boolean(real) }); walk.scene.add(open.group); yield;
+    land = lookOf(soilOf(place.place), overgrown(place.place, bars), 0, () => 9999); if (world.real?.streets) streets = createTown({ crew: createCrew({ world: { ...world, towns: [] }, start, many: 1 }), heights, all: walk.all }); open = createOpen({ crew: createCrew({ world: { ...world, towns: real ? [] : [its] }, start }), radius: around, all: walk.all, look: land, seaTint, theme: themeOf(place.place), real: Boolean(real), town: streets?.floor }); walk.scene.add(open.group); if (streets) walk.scene.add(streets.group); yield;
     outdoors = createOutdoors({ all: walk.all, stuff: walk.outside, look: land, height: () => 0, bars: overgrown(place.place, bars), theme: themeOf(place.place), broad: Boolean(real) }); walk.scene.add(...outdoors.meshes); yield; wild = createWild({ all: walk.all, place: place.place, bars }); while (!wild.ready) yield "wait"; walk.scene.add(wild.group); if (themeOf(place.place)?.sky.mist) { mist = createMist(walk.all, themeOf(place.place)); walk.scene.add(mist.group); } counted(base); while (!open.size) { open.round(V(0, 60000, 0), 60000); yield "wait"; }
     // (Leaves are cut out by how much of each point they cover: in a picture that is laid over another they must still hide all of what is behind.)
     walk.scene.traverse((mesh) => { const m = mesh.material; if (m?.alphaToCoverage) Object.assign(m, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor }); });
@@ -94,9 +95,9 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   const lights = () => { day = walk.sunAt(sun, dusk); standing?.night(1 - day); walk.scene.environmentIntensity *= (1 - (1 - day) * (real ? CLEAR : DARK)) * (real ? SHADE : 1); bare(); if (real) { walk.dim.color.lerp(STARS, 1 - day); walk.dim.intensity = Math.max(walk.dim.intensity, 0.42 * (1 - day)); } walk.all.lamps.value = dusk * (0.75 + 0.25 * day); walk.all.indoors.value = 0.55 - 0.39 * dusk - 0.148 * (1 - day); afoot?.town.night.dark(Math.min(1, 0.7 * smooth(0.3, 1, dusk) + 0.3 * (1 - day))); };
   /** Everything is counted from `next` now: the Sun, the city, the ground and what lies on it take their places round it. */
   const counted = (next) => {
-    site = next; lowSun(); if (heights) lie = lieOn({ site, heights, town, roofs, pads }); if (!walk) return;
+    site = next; lowSun(); if (heights) lie = lieOn({ site, heights, town, roofs, pads, houses: streets }); if (!walk) return;
     lights(); walk.home = site.home; const to = between(base, site); walk.town.position.copy(to.at(V())); walk.town.quaternion.copy(to.turn); walk.all.skTurn?.value.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(between(skyFrom, site).turn.invert()));
-    if (!open) return; open.from(site, site.high); land.sea.value = grows.sea > -8000 ? grows.sea - site.high : -1e6; const { x, z } = walker ? walker.me : state ? state.at : V();
+    if (!open) return; open.from(site, site.high); streets?.from(site, site.high); land.sea.value = grows.sea > -8000 ? grows.sea - site.high : -1e6; const { x, z } = walker ? walker.me : state ? state.at : V();
     // (Near him it is asked of a net that is kept, further off straight.)
     strewn = 0; him.x = x; him.z = z; const its = { height: (a, b) => (Math.hypot(a - him.x, b - him.z) < 50 ? lie.ground(a, b) : lie.far(a, b)), sea: (a, b) => (Math.hypot(a - him.x, b - him.z) < 50 ? lie.sea(a, b) : lie.tide(a, b)), seed: site.home ? 0 : 1 + (Math.round(site.lng * 1000 + site.lat * 77777) & 0xffff), keepOff: lie.keepOff, green: lie.green, kinds: lie.kinds, wooded: lie.wooded, sandy: lie.sandy, hue: lie.hue }; outdoors.from({ ...its, woods: wild.its.plants.length ? 0.25 : 1 }); wild.from(its); mist?.from(its);
   };
@@ -115,7 +116,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   // --- Seeing it. `eye`: where he looks on from, in metres here, and `turn` the way he looks.
   const draw = (dt, eye, turn, fov) => {
     const up = shownHigh(site, eye), over = ready ? lie.over(eye) : up, own_ = ready ? walk.all : null; left = Math.max(0, left - dt / 1.1);
-    if (ready) { const still = open.round(eye, Math.max(0, over), dt > 0 ? 4 : 400); if (still < 60 || up < 0.25 * site.top) laid = Math.min(1, laid + dt / 0.6); } // (Low down a coarse ground is still better than the picture from space, whose hills are only painted.)
+    if (ready) { const still = open.round(eye, Math.max(0, over), dt > 0 ? 4 : 400); if (still < 60 || up < 0.25 * site.top) laid = Math.min(1, laid + dt / 0.6); if (streets) { const had = streets.size; streets.round(eye, Math.max(0, over), dt > 0 ? 1 : 400); if (streets.size !== had) renderer.shadowMap.needsUpdate = true; } } // (Low down a coarse ground is still better than the picture from space, whose hills are only painted.)
     const much = ready ? laid * (1 - smooth(0.2 * site.top, 0.48 * site.top, up)) : 0;
     camera.position.copy(eye); camera.quaternion.copy(turn); camera.fov = fov; camera.aspect = width / height; camera.near = Math.max(mode === "foot" ? 0.1 : 0.12, Math.min(400, over * 0.03)); camera.far = Math.max(60000, up * 9 + 60000); camera.updateProjectionMatrix(); camera.updateMatrixWorld(true);
     if (own_) { own_.thins.value.y = smooth(2500, 26000, up); own_.thins.value.z = smooth(25, 450, over); own_.thins.value.x = (1 + (misty ? 3 * smooth(150, 2500, over) : 0)) / HAZE; if (!calm && !(mode === "foot" && afoot)) own_.seconds.value += dt; }
@@ -154,7 +155,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   const besides = (first) => { const more = createSolid(), its = { ...more, add(...what) { more.add(...what); return its; }, post(...what) { more.post(...what); return its; }, taken: (x, z) => first.taken(x, z) || more.taken(x, z), clear: (x, z, ...how) => { const a = first.clear(x, z, ...how), b = more.clear(a.x, a.z, ...how); return Math.hypot(b.x - a.x, b.z - a.z) < 1e-9 ? a : first.clear(b.x, b.z, ...how); }, floor: (...at) => Math.max(first.floor(...at), more.floor(...at)), over: (...at) => first.over(...at) || more.over(...at), wet: (x, z) => first.wet(x, z) || more.wet(x, z) }; return its; };
 
   // --- Getting out and in. What stands in his way is the city, and his ship as it stands there.
-  const apart = (x, z, r, y, loose) => { const a = site.home ? (built || solid).clear(x, z, r, y, loose) : { x, z }; const b = outdoors.clear(a.x, a.z, r), c = wild.clear(b.x, b.z, r); return c.x === b.x && c.z === b.z ? b : outdoors.clear(c.x, c.z, r); };
+  const apart = (x, z, r, y, loose) => { const a = site.home ? (built || solid).clear(x, z, r, y, loose) : streets ? streets.clear(x, z, r, y) : { x, z }; const b = outdoors.clear(a.x, a.z, r), c = wild.clear(b.x, b.z, r); return c.x === b.x && c.z === b.z ? b : outdoors.clear(c.x, c.z, r); };
   const besideShip = () => {
     // (Its shapes are kept as they stand round its middle: that goes along when everything is counted from elsewhere. It turns by a hair then, too little to be felt.)
     const mine = createSolid(), put = new THREE.Matrix4(), back = new THREE.Matrix4().makeTranslation(-state.at.x, 0, -state.at.z); standing.group.updateMatrixWorld(true); const p = V();
@@ -193,7 +194,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   const beyond = (from, at) => between(from, site).at(at);
   const marked = (at) => { place_.copy(at).project(camera); const side = V().copy(at).applyMatrix4(camera.matrixWorldInverse); return { x: ((place_.x + 1) / 2) * width, y: ((1 - place_.y) / 2) * height, front: side.z < 0, to: [side.x, -side.y], far: at.distanceTo(mode === "foot" ? V(walker.me.x, walker.me.y, walker.me.z) : state.at) }; };
   return {
-    get site() { return site; }, get open() { return open; }, prepare, get ready() { return ready; }, get steps() { return steps; }, get state() { return state; }, get mode() { return mode; }, get walk() { return walk; }, get wild() { return wild; }, get walker() { return walker; }, get camera() { return camera; },
+    get site() { return site; }, get open() { return open; }, get streets() { return streets; }, prepare, get ready() { return ready; }, get steps() { return steps; }, get state() { return state; }, get mode() { return mode; }, get walk() { return walk; }, get wild() { return wild; }, get walker() { return walker; }, get camera() { return camera; },
     set onDraw(what) { onDraw = what; }, /** The sun of fly/ stands elsewhere now. */ sunMoved() { lowSun(); if (walk) lights(); },
     size(w, h, dots) { width = w; height = h; ratio = dots; },
     /** Whether he is on his way down now, out of fly/'s flight. */
@@ -237,6 +238,6 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     },
     /** All that is seen from the middle of his ship where it stands, without the ship: `take(turn)` after each of six square pictures, `turn` which way that one looks as the ship lies. (For its windows: aboard/ground.js.) */
     round(take) { standing.group.visible = false; return SIDES.map(([x, y]) => { const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(x * Math.PI / 2, y * Math.PI / 2, 0, "YXZ")); draw(0, state.at.clone(), state.turn.clone().multiply(turn), 90); return take(turn); }); },
-    dispose() { offFoot(); glow.dispose(); guns.dispose(); holds.dispose(); lay.dispose(); sheet.geometry.dispose(); open?.dispose(); outdoors?.dispose(); wild?.dispose(); mist?.dispose(); clouds?.dispose(); lamps?.dispose(); standing?.dispose(); walk?.dispose(); },
+    dispose() { offFoot(); glow.dispose(); guns.dispose(); holds.dispose(); lay.dispose(); sheet.geometry.dispose(); open?.dispose(); streets?.dispose(); outdoors?.dispose(); wild?.dispose(); mist?.dispose(); clouds?.dispose(); lamps?.dispose(); standing?.dispose(); walk?.dispose(); },
   };
 };

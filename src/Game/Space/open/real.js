@@ -4,6 +4,7 @@
 import { createHeights, ripple, smooth } from "./height.js";
 import { createRelief, sheetFor } from "./relief.js";
 import { dunesAt, sandAt } from "./sands.js";
+import { BANK, createLying, laid } from "../streets/lying.js";
 
 const PI = Math.PI, clamp = (v, low, high) => (v < low ? low : v > high ? high : v), LITTLE = [[88, 2.2, 26], [37, 0.9, 11], [15, 0.35, 4.6], [6.1, 0.12, 1.5]], CRAGS = [[190, 46], [74, 19], [29, 7]];
 /** How well things grow there, 0 to 1, by its colour from space (in light: 0 to 1 each): green beside red and blue, and darker than bare ground. */
@@ -26,16 +27,18 @@ export const woodedAt = (X, Y, Z) => smooth(-0.01, 0.05, ripple(X / 1500, Y / 15
 /** The ground of a world, whichever way it is known. `its`: as createHeights takes it, with `real` (relief.js) and `maps.water` where it was measured. */
 export const groundOfWorld = (its) => (its.real ? createReal(its) : createHeights(its));
 export const createReal = ({ maps, look, radius, real, take }) => {
-  const relief = createRelief({ real, water: maps.water, ...(take ? { take } : {}) }), { base } = maps, it = { high: 0, water: -1e9, hue: [0, 0, 0], patch: 1 }, own = [0, 0, 0];
+  const relief = createRelief({ real, water: maps.water, ...(take ? { take } : {}) }), { base } = maps, it = { high: 0, water: -1e9, hue: [0, 0, 0], patch: 1 }, own = [0, 0, 0], lying = createLying({ source: real.streets || null, radius, measured: { ready: (places) => relief.ready(places, 20, false), high: (x, y, z) => relief.at(x, y, z, 20).high } }), turned = [0, 0, 0];
+  // (Which way the water lies from a spot near it, and how high the land was measured so far away from it.)
+  const inland = (x, y, z, fine) => (far_) => { const d = 9 / radius, l = Math.hypot(x, z) || 1, e = [z / l, 0, -x / l], n = [-y * (x / l), l, -y * (z / l)], shoreAt = (k, m) => lying.at(x + e[0] * k * d + n[0] * m * d, y + n[1] * m * d, z + e[2] * k * d + n[2] * m * d)?.shore ?? BANK; const a = shoreAt(1, 0) - shoreAt(-1, 0), b = shoreAt(0, 1) - shoreAt(0, -1), s = far_ / (radius * (Math.hypot(a, b) || 1)); for (let k = 0; k < 3; k += 1) turned[k] = (k === 0 ? x : k === 1 ? y : z) + (e[k] * a + n[k] * b) * s; const long = Math.hypot(...turned); return relief.at(turned[0] / long, turned[1] / long, turned[2] / long, fine).high; };
   const far = (x, y, z) => { const u = Math.atan2(x, z) / (2 * PI) + 0.5, v = 0.5 - Math.asin(clamp(y, -1, 1)) / PI, X = u * base.w - 0.5, Y = clamp(v * base.h - 0.5, 0, base.h - 1.001), i = Math.floor(X), j = Math.floor(Y), s = X - i, t = Y - j, a = ((i % base.w) + base.w) % base.w, b = (a + 1) % base.w, q = (m, n, k) => base.data[(n * base.w + m) * 4 + k]; for (let k = 0; k < 3; k += 1) own[k] = (q(a, j, k) * (1 - s) + q(b, j, k) * s) * (1 - t) + (q(a, j + 1, k) * (1 - s) + q(b, j + 1, k) * s) * t; };
   /** As height.js has it. */
   const at = (x, y, z, fine = 0, hue = false) => {
-    const { high: high_, water, steep } = relief.at(x, y, z, fine), X = x * radius, Y = y * radius, Z = z * radius, shore = water > -1e8 ? smooth(0.5, 6, high_ - water) : 1; let little = 0;
+    let { high: high_, water, steep } = relief.at(x, y, z, fine), calm = 0; const lies = fine < 40 ? lying.at(x, y, z) : null; if (lies) { const { town, shore, level } = lies; ({ high: high_, water, calm } = laid({ town, shore, level }, high_, water, inland(x, y, z, fine))); } const X = x * radius, Y = y * radius, Z = z * radius, shore = water > -1e8 ? smooth(0.5, 6, high_ - water) : 1; let little = 0;
     // (In a sea of sand the wind made the small shapes: dunes, and nothing rough.)
     const lng = Math.atan2(x, z), sea = sandAt((lng * 180) / PI, (Math.asin(clamp(y, -1, 1)) * 180) / PI), middle = sea.lat; let sand = 0; if (sea.much > 0) { if (!relief.hue(x, y, z, own)) far(x, y, z); for (let k = 0; k < 3; k += 1) own[k] = (own[k] / 255) ** 2; sand = sea.much * (1 - smooth(0.25, 0.5, growsBy(own))) * smooth(0.09, 0.17, (own[0] + own[1] + own[2]) / 3) * (1 - smooth(0.8, 1.1, steep)); }
     for (const [wide, much, more] of LITTLE) if (wide > fine * 1.5) little += ripple(X / wide, Y / wide, Z / wide) * (much + more * Math.min(1, steep * 1.4)) * (1 - 0.9 * sand); const high = high_ + (sand > 0 ? sand * dunesAt(lng, middle, radius, X, Y, Z, fine) : 0);
     const crag = smooth(0.6, 1.25, steep); if (crag > 0) for (const [wide, much] of CRAGS) if (wide > fine * 1.5) little += (0.35 - Math.abs(ripple(X / wide + 3, Y / wide, Z / wide))) * much * crag;
-    it.high = high + little * shore; it.water = water; it.patch = sand;
+    it.high = high + little * shore * (1 - 0.96 * calm); it.water = water; it.patch = sand;
     if (hue) {
       // (Its points lie a kilometre apart: nearer than that each place is a little lighter or darker than the next, and no edge goes straight.)
       const n1 = ripple(X / 2600, Y / 2600, Z / 2600), n2 = ripple(X / 900 + 7, Y / 900, Z / 900), n3 = ripple(X / 260, Y / 260 + 5, Z / 260), bend = 900 / radius; if (fine > 1500 || !relief.hue(x + n2 * bend, y + n1 * bend, z + n3 * bend, own)) far(x, y, z); const much = 1 + (n1 * 0.22 + n2 * 0.2 + n3 * 0.16) * smooth(4000, 400, fine) * (1 - 0.8 * sand); const { hue: c } = it, up = Math.abs(Math.asin(clamp(y, -1, 1)) * 180) / PI; for (let k = 0; k < 3; k += 1) c[k] = (own[k] / 255) ** 2 * much;
@@ -54,7 +57,7 @@ export const createReal = ({ maps, look, radius, real, take }) => {
   };
   return {
     at, wooded: woodedAt, sea: look.sea, radius, lush: false, grows: growsBy, /** What of its woods stands at a place, 0 to 1 each: { trees (with leaves), firs, hot (how far they are those of hot dry land), wet (how far it is rainforest) }. */ woods: (x, y, z) => { const { high } = relief.at(x, y, z, 700); if (!relief.hue(x, y, z, own)) far(x, y, z); return woodsAt((Math.asin(clamp(y, -1, 1)) * 180) / PI, high, growsBy(richer(own.map((v) => (v / 255) ** 2)))); }, /** How far over the water ground must lie for a ship to stand on it, in metres. */ dry: 0.4, level: (x, y, z) => { const now = relief.at(x, y, z, 1500); return Math.max(now.high, now.water); },
-    /** Whether it can be had at all. */ begin: relief.begin, get version() { return relief.version; }, known: relief.known,
-    /** What a piece needs before it can be made: `places` as relief.js ready takes them. */ ready: (places, fine) => relief.ready(places, fine, fine <= 1500), sheet: sheetFor,
+    /** Whether it can be had at all. */ begin: relief.begin, get version() { return relief.version + lying.version; }, known: (x, y, z) => { const is = relief.known(x, y, z); return is && lying.settled(x, y, z); }, /** Its towns: streets/lying.js. */ lying,
+    /** What a piece needs before it can be made: `places` as relief.js ready takes them. */ ready: async (places, fine) => { await relief.ready(places, fine, fine <= 1500); if (fine < 40) { await lying.ready(places); } }, sheet: sheetFor,
   };
 };

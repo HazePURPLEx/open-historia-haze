@@ -1,0 +1,25 @@
+/*! Open Historia — the walls a town has along its rivers © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The edge of the water is a line on the map. Where it runs through a town it is a wall of stone from under the water up to the land, with a low wall on top that people lean on. In open land there is none.
+import { areaOf } from "./pieces.js";
+import { lot, MADE } from "./houses.js";
+
+const STONE = [128, 116, 92], TOP = [150, 138, 112], HIGH = 1.05, THICK = 0.55, STEP = 9;
+/** The quays of a piece, or null: `at(x, z)`: open/real.js `at` there. */
+export const quaysOf = (piece, { i, j, wide, radius, at }) => {
+  const b = lot(); for (const { rings } of piece.waters) for (const [n, ring] of rings.entries()) {
+    if (Math.abs(areaOf(ring)) < 2500) continue; const many = ring.length / 2, on = areaOf(ring) > 0 === (n === 0); let gone = 0;
+    for (let k = 0; k < many; k += 1) {
+      const a = on ? k : many - 1 - k, c = on ? (k + 1) % many : (2 * many - 2 - k) % many, x0 = ring[a * 2], z0 = ring[a * 2 + 1], dx = ring[c * 2] - x0, dz = ring[c * 2 + 1] - z0, long = Math.hypot(dx, dz); if (long < 0.05) continue;
+      // (Where a piece of the map ends the water goes on: no wall there.)
+      const past = (v) => v <= 0.5 || v >= wide - 0.5; if ((past(x0) && past(x0 + dx) && Math.abs(dx) < 0.5) || (past(z0) && past(z0 + dz) && Math.abs(dz) < 0.5)) continue; const nx = -dz / long, nz = dx / long, parts = Math.ceil(long / STEP); let was = null;
+      for (let m = 0; m <= parts; m += 1) {
+        const t = m / parts, x = x0 + dx * t, z = z0 + dz * t; if (x < -1 || z < -1 || x > wide + 1 || z > wide + 1) { was = null; continue; }
+        // The land lies on the other side of the wall from the water.
+        const { high, water } = at(x - nx * 3.2, z - nz * 3.2), now = high - water > 1.2 && water > -1e8 ? { x, z, top: high, low: water - 2.5, u: gone + long * t } : null;
+        if (was && now) { const put = (p, q, kind, colour, facing) => { const id = [p, q].flatMap((o, s) => { const one = s ? now : was; return [b.point(...o[0], ...facing, colour, kind, 0.3, one.u, o[0][1]), b.point(...o[1], ...facing, colour, kind, 0.3, one.u, o[1][1])]; }); b.three(id[0], id[2], id[1]); b.three(id[1], id[2], id[3]); b.three(id[0], id[1], id[2]); b.three(id[1], id[3], id[2]); }, up = (o, s, y) => [o.x - nx * s, y, o.z - nz * s];
+          put([up(was, 0, was.low), up(was, 0, was.top + 0.02)], [up(now, 0, now.low), up(now, 0, now.top + 0.02)], MADE.stone, STONE, [nx, 0, nz]); put([up(was, 0, was.top), up(was, 0, was.top + HIGH)], [up(now, 0, now.top), up(now, 0, now.top + HIGH)], MADE.stone, TOP, [nx, 0, nz]); put([up(was, THICK, was.top - 1.5), up(was, THICK, was.top + HIGH)], [up(now, THICK, now.top - 1.5), up(now, THICK, now.top + HIGH)], MADE.stone, TOP, [-nx, 0, -nz]); put([up(was, -0.06, was.top + HIGH), up(was, THICK + 0.06, was.top + HIGH)], [up(now, -0.06, now.top + HIGH), up(now, THICK + 0.06, now.top + HIGH)], MADE.stone, TOP, [0, 1, 0]); put([up(was, THICK, was.top + 0.03), up(was, 3.4, was.top + 0.03)], [up(now, THICK, now.top + 0.03), up(now, 3.4, now.top + 0.03)], MADE.paved, TOP, [0, 1, 0]); }
+        was = now;
+      } gone += long;
+    }
+  } return b.points ? b.done(i, j, wide, radius) : null;
+};
