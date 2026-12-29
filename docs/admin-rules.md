@@ -10,9 +10,13 @@ The owner of the game can lock a rule in one scenario, or make it global, in the
 
 A new version of a scenario that has locks here is taken only with its locks. When the admin unlocks the last rule, the scenario is signed as having none, so players can take that version too.
 
-## Two rules that wait for the owner's own words
+## The four rules that always hold
 
-On Global rules there are two places that only the owner fills in, in the game: "No real people." and "A no is kept to." While one is empty, what the Windows client 0.0.23 told the AI for that rule goes on being told, and the page shows it word for word. Empty, or deleted again, never means allowed. Once a rule is written and sent, its name and the owner's words stand there instead, for every player at the same moment. Nobody else writes a word in them. (`TO_WRITE` in `src/runtime/rules/locks.js`.)
+"Adults only.", "No family.", "No real people." and "A no is kept to." are the owner's to write, in the game, on Global rules. All four are one list in `src/runtime/rules/locks.js` (`ALWAYS`). While a place is empty, the page says "Not written yet" and nothing else, and the AI is told the usual words for that rule: empty, or deleted again, never means allowed. Once the owner has written one, its title and the owner's words are told instead. What is told now stands in the list of built-in rules, under Fate scenes, marked "Always on". The game's own checks of ages and family hold whatever the words say.
+
+## What is kept and not sent yet
+
+What the owner keeps on Global rules holds at once in the games on the owner's own computer, and stays "not sent" until "Send to all players". It is kept signed (`<data>/rules/draft.json`), and it holds only with the admin's key as the game knows it: the public lines have to be in the client. A file written by hand, or a key somebody else has made, changes nothing. Newer rules from outside win over it until the owner keeps something again.
 
 ## What is in the signed file
 

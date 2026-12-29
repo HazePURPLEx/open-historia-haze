@@ -35,26 +35,24 @@ export const withLock = (world, id, words) => {
   const ids = Object.keys(next).sort(); return ids.length || world?.lockedScenario ? JSON.stringify({ body: JSON.stringify({ scenario: lockedId(world?.lockedScenario), rules: Object.fromEntries(ids.map((key) => [key, next[key]])) }) }) : "";
 };
 
-// The two that are always on. They can be put in other words, for every game at once, and never left out: the name in front stays, and so do the game's
-// own checks of ages and of his family.
-export const ALWAYS_ON = Object.freeze([{ id: "adults", name: "Adults only." }, { id: "family", name: "No family." }]);
-// Two more that are the admin's to write, on the Global rules page and nowhere else. Until one is written, `until` holds in its place: empty
-// never means allowed. Once it is written, the name and the admin's words stand there instead, as with the two above. The words told now stand in the
-// list of built-in rules, under Fate scenes.
-export const TO_WRITE = Object.freeze([
-  { id: "people", name: "No real people.", until: "Never a real person, under their own name or another." },
-  { id: "no", name: "A no is kept to.", until: "A no is kept to. Either of them can say no or stop at any time, and no power, drink, drug or order overrides it." },
+// The four rules that always hold for anything romantic or sexual.
+//   name    stands in front of the admin's words
+//   usual   what the AI is told while the admin has written nothing: an empty rule never means allowed
+//   check   the game checks this one itself too, whatever the words say
+const [HEADING, ADULTS, FAMILY] = ADULTS_ONLY.split("\n").map((line) => line.replace(/^\d\. /, ""));
+export const ALWAYS = Object.freeze([
+  { id: "adults", name: "Adults only.", usual: ADULTS, check: true },
+  { id: "family", name: "No family.", usual: FAMILY, check: true },
+  { id: "people", name: "No real people.", usual: "Never a real person, under their own name or another." },
+  { id: "no", name: "A no is kept to.", usual: "A no is kept to. Either of them can say no or stop at any time, and no power, drink, drug or order overrides it." },
 ]);
-const reworded = ({ id, name }, now) => (now.always[id]?.trim() ? `${name} ${now.always[id].trim()}` : "");
-export const toWriteLines = (now = globalRules()) => TO_WRITE.map((one) => reworded(one, now) || one.until);
-export const alwaysBlock = (now = globalRules()) => {
-  const lines = ADULTS_ONLY.split("\n").map((line, i) => { const one = ALWAYS_ON[i - 1], his = one && reworded(one, now); return his ? `${i}. ${his}` : line; });
-  return [...lines, ...toWriteLines(now).map((line, i) => `${lines.length + i}. ${line}`)].join("\n");
-};
+// What the AI is told for each: the admin's words if there are any, else the usual ones.
+export const alwaysTold = (now = globalRules()) => ALWAYS.map(({ id, name, usual }) => (now.always[id] ? `${name} ${now.always[id]}` : usual));
+export const alwaysBlock = (now = globalRules()) => [HEADING, ...alwaysTold(now).map((words, i) => `${i + 1}. ${words}`)].join("\n");
 // One of the four as the list of built-in rules has it ("3. …"), in the words the AI is told now.
 export const alwaysAsTold = (text, now = globalRules()) => alwaysBlock(now).split("\n")[/^([1-4])\. /.exec(text)?.[1]] ?? text;
-// For a time skip, whose line for a night together (skipNights.js) is sent without the block above.
-export const withToWrite = (text, now = globalRules()) => (text ? `${text} ${toWriteLines(now).join(" ")}` : text);
+// A time skip's line for a night together (skipNights.js) has the first two in it already, so the other two are put behind it.
+export const withLastTwo = (text, now = globalRules()) => (text ? [text, ...alwaysTold(now).slice(2)].join(" ") : text);
 
 // The global rules as this computer has them: { number, date, rules, added: [{ id, words }], always: { adults, family, people, no } }.
 export const readGlobalRules = (body) => {
@@ -62,7 +60,7 @@ export const readGlobalRules = (body) => {
   return Object.freeze({
     number: Math.max(0, Math.floor(Number(read?.number)) || 0), date: String(read?.date ?? "").slice(0, 10), rules: Object.freeze(cleanRules(read?.rules)),
     added: Object.freeze((Array.isArray(read?.added) ? read.added : []).flatMap((one) => (ID.test(String(one?.id ?? "")) && String(one?.words ?? "").trim() ? [{ id: String(one.id), words: String(one.words).replace(/\r\n?/g, "\n").trim() }] : []))),
-    always: Object.freeze(Object.fromEntries([...ALWAYS_ON, ...TO_WRITE].flatMap(({ id }) => (always[id]?.trim() ? [[id, always[id].trim()]] : [])))),
+    always: Object.freeze(Object.fromEntries(ALWAYS.flatMap(({ id }) => (always[id]?.trim() ? [[id, always[id].trim()]] : [])))),
   });
 };
 const EMPTY = readGlobalRules({});
