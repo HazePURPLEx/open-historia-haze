@@ -147,12 +147,13 @@ const BODIED = /* glsl */`
   }
 #endif`;
 export const skinMaterial = (maps, share, bars) => {
-  const u = share ? { ...share, skinC: { value: maps.c }, skinM: { value: maps.m }, muscle: { value: new Vector2(.2, .2) }, raised: { value: new Vector2() }, pit: { value: new Vector3(9, 9, 9) }, throat: { value: new Vector2(9, 9) } } : { skinA: { value: maps.a }, skinB: { value: maps.b }, skinD: { value: maps.d }, brows: { value: maps.e }, grain: { value: maps.f }, browAt: { value: new Vector4(...(maps.eye ?? [.028, 1.583, .089]), maps.him ? 1 : 0) }, own: { value: new Vector2() }, tone: { value: new Color("#dcae90") }, hairTone: { value: new Color("#2b1c14") }, brow: { value: 1 }, scalp: { value: 0 }, edged: { value: 0 }, parting: { value: new Vector4() }, beard: { value: 0 },
+  const u = share ? { ...share, skinC: { value: maps.c }, skinM: { value: maps.m }, muscle: { value: new Vector2(.2, .2) }, raised: { value: new Vector2() }, pit: { value: new Vector3(9, 9, 9) }, throat: { value: new Vector2(9, 9) }, skirted: { value: new Vector2(9, 0) } } : { skinA: { value: maps.a }, skinB: { value: maps.b }, skinD: { value: maps.d }, brows: { value: maps.e }, grain: { value: maps.f }, browAt: { value: new Vector4(...(maps.eye ?? [.028, 1.583, .089]), maps.him ? 1 : 0) }, own: { value: new Vector2() }, tone: { value: new Color("#dcae90") }, hairTone: { value: new Color("#2b1c14") }, brow: { value: 1 }, scalp: { value: 0 }, edged: { value: 0 }, parting: { value: new Vector4() }, beard: { value: 0 },
     paint: { value: new Vector4() }, lipTone: { value: new Color("#9c3f45") }, lidTone: { value: new Color("#6b4a3c") }, hideKind: { value: 0 }, hideB: { value: new Color("#1f3d5c") }, hideGlow: { value: new Color("#7fe3ff") }, hideSet: { value: new Vector4(.6, 1, .5, 0) } };
   if (!share) Object.assign(u, marksOf());
   return build({ roughness: .5, metalness: 0 }, {
+    // skirted: from this height up a leg lies under a wide skirt, and is drawn so many metres further off, so that a calf that swings back stays behind the cloth (people.js, `strides`)
     // vRest3: where this bit of skin is on the body as it was made (metres, before sliders and bones), for patterns that must stay put
-    behind: `#ifdef BODY\n${BEHIND("(max(tucked, min(beardy * 4., .63) * step(beardy, .2)) * .010 + .030 * up)")}\n#endif`, vhead: "varying vec3 vRest; uniform float scalp, edged; attribute float part, scalpy, beardy, edge; attribute vec3 rest; varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3;\n#ifdef BODY\nuniform vec2 raised, throat; uniform vec3 pit; attribute vec3 nail; varying vec3 vNail;\n" + THROAT_AT + "#else\nuniform vec4 browAt; varying vec4 vOut;\n#endif\n", turn: `#ifndef BODY
+    behind: `#ifdef BODY\n${BEHIND("(max(tucked, min(beardy * 4., .63) * step(beardy, .2)) * .010 + .030 * up + skirted.y * smoothstep(skirted.x, skirted.x + .06, rest.y))")}\n#endif`, vhead: "varying vec3 vRest; uniform float scalp, edged; attribute float part, scalpy, beardy, edge; attribute vec3 rest; varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3;\n#ifdef BODY\nuniform vec2 raised, throat, skirted; uniform vec3 pit; attribute vec3 nail; varying vec3 vNail;\n" + THROAT_AT + "#else\nuniform vec4 browAt; varying vec4 vOut;\n#endif\n", turn: `#ifndef BODY
  { vec3 o = rest - vec3(0., browAt.y + .02, browAt.z - .07); o.y = max(o.y, -.05); vOut = vec4(normalMatrix * qturn(dqR, normalize(o)), smoothstep(-.115, -.075, rest.y - browAt.y)); }
 #endif`, vertex: "vRest = position; vEdge = edge; vPart = part * 255.; vScalp = scalpy; vBeard = beardy; vRest3 = rest;\n#ifdef BODY\n vNail = nail; vThroat = atThroat(vec3(rest.x, rest.yz - throat)); vAhead = normalMatrix * qturn(dqR, vec3(0., 0., 1.)); float lifted = (position.x > 0. ? raised.x : raised.y) * smoothstep(.095, .135, abs(position.x)), tucked = beardy < .2 ? beardy * mix(1., 6.4, lifted) : beardy, up = beardy > 0. ? min(1., tucked * 2.2) * max(.3, lifted) * (1. - smoothstep(.20, .30, distance(vec3(abs(position.x), position.yz), pit))) : 0.;   // (a lifted arm takes the skin of the shoulder along further than the cloth: it stays behind the edge of an armhole. Beside the neck it no longer does (besideNeck, nape.js), and behind a neckline one would look into the dark)\n transformed -= normal * (tucked * .0065 + .004 * up);\n#else\n transformed -= normal * smoothstep(.25, .95, scalpy) * step(.5, scalp) * mix(1., smoothstep(.58, .95, edge), min(edged, 1.)) * step(edged, 1.5) * .006;   // (the scalp draws in under hair, and not at its edge, where that would be seen, nor under hair cut close)\n#endif\n",
     head: "varying float vPart, vScalp, vBeard, vEdge; varying vec3 vRest3; uniform float edged; uniform sampler2D skinA, skinB, skinC, skinD, skinM, brows, grain; uniform vec4 browAt; uniform vec2 own; uniform vec2 muscle; uniform vec4 paint; vec4 cMu, sD; float kMu, tight; uniform vec3 tone, hairTone, lipTone, lidTone; uniform vec4 parting; uniform float brow, scalp, beard; vec4 sA, sB; float inMouth, teeth, onScalp, mottle, thinSkin, rested;\n#ifdef BODY\n varying vec3 vNail;\n" + THROAT_BY + "float reach(vec3 l) { return pastNeck(l); }\n#else\n varying vec4 vOut; float reach(vec3 l) { return mix(1., smoothstep(-.42, .10, dot(normalize(vOut.xyz), l)), vOut.w); }\n#endif\n" + HIDE + PORES + BODIED,
@@ -290,28 +291,41 @@ const LAP = 'attribute vec4 lapv; uniform vec2 lap;', LAID = 'transformed += lap
 // `straps`: from this height up a sleeveless one is drawn a little nearer than it lies: in the hollows by the collarbone the skin came through its straps, and they looked broken. `thin`: how much nearer; thin ones more, as the skin folds up over them where an arm is held out.
 // `raised`: how far each arm is lifted (left, right), 0 as it hangs. The shade under an arm was made with the arm down, and goes as it is lifted, and the cloth there, which then faces the floor, is lit as from the side (no light comes up from a floor here, and it looked like a stain); `pit` is where that is
 // `falls`: a loose top (`falls` in its file). Where it bends sharply a sliver of it can end up turned round: it is still its outside, and is lit as that, or thin dark lines would show there.
-export const clothMaterial = (map, weave, lap, bars, loose) => {
+// `own`: a picture of its own colours, for a garment made from a finished model. It takes the place of the chosen colour, and what was the light and dark of the pattern (cM.a) says what is metal.
+export const clothMaterial = (map, weave, lap, bars, loose, own = null) => {
   // (a loose top goes down inside a skirt's waistband: from there on none of it is drawn nearer than it lies, or its button strip would show through the band)
-  const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, folds: { value: 9 }, print: { value: 0 }, ink: { value: new Color("#eee") }, side: { value: 1 }, ahead: { value: 0 }, front: { value: 0 }, straps: { value: 9 }, thin: { value: .006 }, falls: { value: 0 }, hangs: { value: 0 }, low: { value: new Vector2(0, 0) }, raised: { value: new Vector2() }, pit: { value: new Vector3(9, 9, 9) }, ...(lap && { lap }) };
+  const u = { clothMap: { value: map }, weave: { value: weave }, tint: { value: new Color("#888") }, tint2: { value: new Color("#eee") }, tint3: { value: new Color("#ddd") }, kind: { value: new Vector2(0, 0) }, fuzz: { value: .1 }, rough: { value: .9 }, tile: { value: 12 }, fade: { value: 0 }, detail: { value: .6 }, cutY: { value: -9 }, folds: { value: 9 }, print: { value: 0 }, ink: { value: new Color("#eee") }, side: { value: 1 }, ahead: { value: 0 }, front: { value: 0 }, straps: { value: 9 }, thin: { value: .006 }, falls: { value: 0 }, hangs: { value: 0 }, ...(own && { own: { value: own } }), low: { value: new Vector2(0, 0) }, raised: { value: new Vector2() }, pit: { value: new Vector3(9, 9, 9) }, ...(lap && { lap }) };
   return build({ roughness: .9, metalness: 0, side: DoubleSide }, {
     vhead: "attribute float part, inner; varying float vPart, vRest, vLift; uniform float ahead, front, hangs, cutY, falls, straps, thin; uniform vec2 low, raised; uniform vec3 pit;" + (lap ? LAP : ""), behind: BEHIND("(" + (lap ? "min(1., inner * (1. + .7 * hangs * max(lap.x, lap.y)))" : "inner") + " * .012 - (ahead * step(.5, vPart) + front) * (falls > 0. ? smoothstep(cutY + .055, cutY + .080, position.y) : 1.) - thin * smoothstep(straps - .03, straps, position.y) - low.x * (1. - smoothstep(low.y - .12, low.y, position.y))" + (lap ? " * (1. - max(lap.x, lap.y))" : "") + ")"), vertex: "vPart = part * 255.; vRest = position.y; vLift = (position.x > 0. ? raised.x : raised.y) * (1. - smoothstep(.07, .19, distance(vec3(abs(position.x), position.yz), pit))); transformed -= normal * inner * .006;" + (lap ? LAID : ""),
-    head: "varying float vPart, vRest, vLift; bool outer; uniform float cutY, falls, folds; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV; float isTrim, isHard, flatly; vec3 fuzzC;" + PRINT,
+    head: "varying float vPart, vRest, vLift; bool outer; uniform float cutY, falls, folds; uniform sampler2D clothMap, weave; uniform vec3 tint, tint2, tint3; uniform vec2 kind; uniform float fuzz, rough, tile, fade, detail; vec4 cM, wV;\n#ifdef OWN\nuniform sampler2D own;\n#endif\n float isTrim, isHard, flatly; vec3 fuzzC;" + PRINT,
     colour: /* glsl */`
       if (vRest < cutY + (falls > 0. ? .050 * step(1.5, vPart) : 0.)) discard;   // (a loose top goes on down inside a skirt's waistband, #waist in people.js; its buttons there would stand out through it)
       outer = gl_FrontFacing || dot(normalize(vNormal), normalize(vViewPosition)) > (vRest > folds ? -.25 : 0.);   // (folds: from this height up, in the legs of long trousers: at the edge of a fold a hair of it is past the eye already, and is the outside still, or a thin dark line ran along it. Not where one can look inside: a hem, a cuff, a skirt, shorts: seen nearly along it, that got dark patches)
       // flatly: 0 where the picture is drawn out along a narrow strip (the stand inside a collar, a turned edge): its grain is stripes there, and a lamp lit them up
       { vec3 p = dFdx(vViewPosition), q = dFdy(vViewPosition); vec2 a = dFdx(vP), b = dFdy(vP); float even = 2. * abs(a.x * b.y - a.y * b.x) * length(cross(p, q)) / max(dot(a, a) * dot(q, q) - 2. * dot(a, b) * dot(p, q) + dot(b, b) * dot(p, p), 1e-20); flatly = smoothstep(.10, .32, even); }
-      cM = texture2D(clothMap, vP); cM.a = mix(.5, cM.a, flatly); isTrim = smoothstep(.5, .9, vPart) * (1. - smoothstep(1.1, 1.5, vPart)); isHard = smoothstep(1.5, 1.9, vPart);
+      cM = texture2D(clothMap, vP); 
+      #ifndef OWN
+        cM.a = mix(.5, cM.a, flatly);
+      #endif
+      isTrim = smoothstep(.5, .9, vPart) * (1. - smoothstep(1.1, 1.5, vPart)); isHard = smoothstep(1.5, 1.9, vPart);
       { wV = textureGrad(weave, fract(vP * tile) * .24 + .005 + kind, dFdx(vP * tile) * .24, dFdy(vP * tile) * .24);
         vec3 c = mix(mix(print > 0 ? mix(tint, ink, printed(vP * side)) : tint, tint2, isTrim), tint3, isHard); float sh = cM.a * 2.;
         c = mix(c * min(sh, 1.), c + (vec3(1.) - c) * .55, max(sh - 1., 0.));
+        
+        #ifdef OWN
+          isHard = cM.a; c = texture2D(own, vP).rgb;
+        #endif
         c *= mix(1., .55 + .9 * wV.b, detail * (1. - isHard) * flatly); c *= outer ? 1. : .62; fuzzC = c;
         diffuseColor.rgb = c; }`,
     rough: "roughnessFactor = mix(rough, .4, isHard); if (!outer) roughnessFactor = max(roughnessFactor, .92); roughnessFactor = mix(max(roughnessFactor, .86), roughnessFactor, flatly);",   // (the inside is lining, neither shiny nor grained as the outside is)
-    normal: /* glsl */`if (outer && !gl_FrontFacing) smoothN = normal = -normal; { vec2 s = ((cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard)) * (outer ? flatly : 0.); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); vec3 up = viewMatrix[1].xyz; normal = normalize(normal - up * min(dot(normal, up), 0.) * vLift * .95 + 1e-5); }`,
+    normal: /* glsl */`
+      #ifdef OWN
+        metalnessFactor = isHard * .9;
+      #endif
+      if (outer && !gl_FrontFacing) smoothN = normal = -normal; { vec2 s = ((cM.rg - .5) * 3. + (wV.rg - .5) * 1.4 * detail * (1. - isHard)) * (outer ? flatly : 0.); mat3 f = frameOf(-vViewPosition, normal, vP); normal = normalize(f * normalize(vec3(s, 1.))); vec3 up = viewMatrix[1].xyz; normal = normalize(normal - up * min(dot(normal, up), 0.) * vLift * .95 + 1e-5); }`,
     ao: AO("max(mix(.30, 1., pow(mix(cM.b, 1., vLift), .8)), outer ? 0. : .62)") + /* glsl */`{ float rim = pow(1. - saturate(dot(normal, geometryViewDir)), 3.); vec3 L = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse; reflectedLight.indirectDiffuse += L * rim * fuzz * 2.2; }`,
     soft: ".25",
-  }, u, lap ? "skirt" : "cloth", { push: pushed(loose || "cloth", bars) });
+  }, u, (lap ? "skirt" : "cloth") + (own ? "-own" : ""), { push: pushed(loose || "cloth", bars), ...(own && { defines: { OWN: "" } }) });
 };
 
 // Each lock is cut out softly by the card's own corners-within-a-dot (alpha to coverage), so locks need no sorting and are drawn once. What is written into the picture itself is
@@ -419,6 +433,11 @@ export const clothShadow = (lap, bars, loose) => {
   const m = new MeshDepthMaterial({ depthPacking: RGBADepthPacking, side: DoubleSide });
   m.onBeforeCompile = (sh) => { skinned(sh); pushedShadow(sh, loose || "cloth", bars); if (lap) { sh.uniforms.lap = lap; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\n" + LAP).replace("#include <begin_vertex>", "#include <begin_vertex>\n" + LAID); } };
   m.customProgramCacheKey = () => `people-cloth-shadow-${!!lap}-${loose || ""}`; return m;
+};
+/** A leg under a wide skirt (`skirted`, skinMaterial) throws no shadow on the cloth from outside either. For lamps far off. */
+export const underSkirt = (mat, skirted) => {
+  const was = mat.onBeforeCompile, key = mat.customProgramCacheKey(); mat.onBeforeCompile = (sh, r) => { was.call(mat, sh, r); sh.uniforms.skirted = skirted; sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 rest; uniform vec2 skirted;").replace("#include <project_vertex>", `#include <project_vertex>\n${BEHIND("(skirted.y * smoothstep(skirted.x, skirted.x + .06, rest.y))")}`); };
+  mat.customProgramCacheKey = () => `${key}-skirted`; return mat;
 };
 export const shadowMaterials = () => {
   const depth = new MeshDepthMaterial({ depthPacking: RGBADepthPacking }), dist = new MeshDistanceMaterial();

@@ -86,7 +86,7 @@ export const smaller = ({ w: wide, h: tall, data }, w, h) => { const out = new U
 // The made ones, shared by every world that wears that skin.
 // The moons of the giants made from the owner's models have craters as real as our Moon's: they are the Moon's own, turned round and upside down, and dyed, from the darkest to the lightest.
 // (silver: the owner's own "Silver Moon", under the violet giant. slate, lilac and cream: under the thunder world, the violet storm and the blue giant, in colours that go with theirs.)
-export const DYES = Object.freeze({ silver: [[10, 17, 23], [27, 41, 51], [74, 92, 105], [150, 168, 180], [214, 226, 234]], slate: [[6, 11, 20], [18, 31, 50], [44, 66, 92], [96, 126, 156], [176, 204, 226]], lilac: [[16, 13, 24], [38, 32, 54], [86, 78, 108], [152, 142, 178], [220, 212, 236]], cream: [[34, 26, 24], [74, 58, 52], [138, 114, 102], [204, 178, 160], [240, 224, 210]] });
+export const DYES = Object.freeze({ silver: [[10, 17, 23], [27, 41, 51], [74, 92, 105], [150, 168, 180], [214, 226, 234]], slate: [[6, 11, 20], [18, 31, 50], [44, 66, 92], [96, 126, 156], [176, 204, 226]], lilac: [[16, 13, 24], [38, 32, 54], [86, 78, 108], [152, 142, 178], [220, 212, 236]], cream: [[34, 26, 24], [74, 58, 52], [138, 114, 102], [204, 178, 160], [240, 224, 210]], patina: [[22, 13, 8], [82, 50, 32], [118, 106, 84], [142, 166, 146], [214, 226, 210]] });
 export const silvered = ({ w, h, data }, dye = null) => {
   const out = new Uint8ClampedArray(w * h * 4); for (let y = 0; y < h; y += 1) for (let x = 0; x < w; x += 1) {
     const at = (y * w + x) * 4, from = ((h - 1 - y) * w + ((x + (w >> 1)) % w)) * 4; for (let n = 0; n < 4; n += 1) out[at + n] = data[from + n]; if (!dye) continue;

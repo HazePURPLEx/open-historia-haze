@@ -13,6 +13,7 @@ import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { spaceSound } from "../../../runtime/spaceSound.js";
 import { isGone } from "../../../runtime/space/age/gone.js";
 import { withCrewUpToDate } from "../../../runtime/space/age/crewed.js";
+import { designOf } from "../../../runtime/space/age/design.js";
 import { asColony } from "../../../runtime/space/age/colony.js";
 import { fightsHere, withFought } from "../../../runtime/space/age/bands.js";
 import { huntOf, withHunted } from "../../../runtime/space/age/hunted.js";
@@ -26,6 +27,7 @@ import { boundFor, fliesRound, flownShip, OWN_DESIGN, shipAt, shipNamed, withLan
 import { policeAt, withDocked } from "../../../runtime/space/age/police.js";
 import { ageOf } from "../../../runtime/space/age/record.js";
 import { starOf } from "../../../runtime/space/age/stars.js";
+import { placeSaid } from "../../../runtime/space/places.js";
 import { stoppedOf } from "../../../runtime/space/age/stopped.js";
 import { MAKER_BASE } from "../../GameUI/makerReady.js";
 import { letTimeGo, passTime, slowTime, useDay, useTime } from "../../Live/clock.js";
@@ -55,9 +57,11 @@ import { foundReady } from "./found.js";
 import { placeToFly } from "./places.js";
 import { createFly } from "./scene.js";
 import { townsOf } from "./towns.js";
+import { partOfDay } from "../../Live/liveClock.js";
+import { OWN_HELM } from "../../../runtime/space/age/helm.js";
 import { createWonders } from "./wonder/index.js";
 import { seenOf } from "./wonder/seen.js";
-import { createRoaming, roundTheSun, wayOut } from "./system/inGame.js";
+import { createRoaming, roundTheSun, steered } from "./system/inGame.js";
 import { drawWorlds, farSaid as overFar, wayWords } from "./system/over.js";
 import FlightKeys from "./FlightKeys.jsx";
 import "./flight.css";
@@ -78,7 +82,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
   const [away, setAway] = useState(false), roam = useRef(null), wonder = useRef(null), jobs = useJobFlight({ said, flying: stage === "fly" && !below && !away, lands: Boolean(land), onFight: (job) => latest.current.hunt(job) });
 
   // Where his ship is, kept in the save: the map of space shows it there, and he begins there again.
-  const keepWhere = useCallback(() => { if (latest.current.stage !== "fly" || !fly.current) return; const { when } = today(), { place } = stood.current; if (roam.current?.between) { roam.current.keep(fly.current.state.at); return; } const its = ground.current?.where() || fly.current.where(); if (its) void mutateWorldState((world) => withShipAt(world, { place, lng: its.lng, lat: its.lat, turn: its.turn, landed: Boolean(its.landed) }, when)); }, []);
+  const keepWhere = useCallback(() => { if (latest.current.stage !== "fly" || !fly.current) return; if (roam.current?.between) { void roam.current.letGo(fly.current.state.at); return; } const { when } = today(), { place } = stood.current, its = ground.current?.where() || fly.current.where(); if (its) void mutateWorldState((world) => withShipAt(world, { place, lng: its.lng, lat: its.lat, turn: its.turn, landed: Boolean(its.landed) }, when)); }, []);
   // Out of the ship, and back to the map: over the world he has flown to.
   const out = useCallback(() => { keepWhere(); const { world, when } = today(), place = fliesRound(world, when.date), stands = ground.current?.where()?.key; latest.current.onEnd(); if (place) latest.current.go(stands && colonyBy(world, stands) ? { colony: stands } : { place: place === "earth" ? "orbit" : place }); }, [keepWhere]);
   // Into the city of a great people, from where he has landed: his ship stands there meanwhile.
@@ -91,7 +95,10 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
   // --- Where he comes to, made ready
   const asIs = useCallback((place, { world, when: { date } }) => ({ place, bars: latest.current.bars(place), marks: isGone(world, place, date) ? [] : landingsOn(world, place, date), gone: isGone(world, place, date) ? "was" : "", arms: armsAt(world, place, date) }), []);
   const standsAt = useCallback((place, is) => { stood.current = { place, gone: is.gone, arms: JSON.stringify(is.arms), as: JSON.stringify(is) }; }, []);
-  const placed = useCallback(async (place, now, spot = null, way = null) => { await foundReady([flownShip(now.world)?.kind]); const is = asIs(place, now), had = stood.current, own = roundTheSun(place) && roam.current, lies = way ? null : spot || shipAt(now.world, now.when.date), docked = !way && (!lies || lies.landed) ? is.marks.find((one) => one.dock && one.key === himOn(now.world, now.when.date)?.at)?.key || "" : "", made = own ? await own.open(place, lies, docked, way) : await placeToFly({ ...is, gone: is.gone && had?.place === place && !had.gone ? "now" : is.gone, over: himOn(now.world, now.when.date)?.at || "", spot: spot || shipAt(now.world, now.when.date), towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, place, now.when.date)?.look || "" }); if (!own && starOf(place) && wonder.current) made.wonders = wonder.current.elsewhere(starOf(place)); standsAt(place, is); return made; }, [asIs, standsAt]);
+  const placed = useCallback(async (place, now, spot = null) => { await foundReady([flownShip(now.world)?.kind]); const is = asIs(place, now), had = stood.current, own = roundTheSun(place) && roam.current, lies = spot || shipAt(now.world, now.when.date), docked = !lies || lies.landed ? is.marks.find((one) => one.dock && one.key === himOn(now.world, now.when.date)?.at)?.key || "" : "", made = own ? await own.open(place, lies, docked) : await placeToFly({ ...is, gone: is.gone && had?.place === place && !had.gone ? "now" : is.gone, over: himOn(now.world, now.when.date)?.at || "", spot: spot || shipAt(now.world, now.when.date), towns: place === "earth" ? await townsOf() : [], home: homeWorldOf(now.world, place, now.when.date)?.look || "" }); if (!own && starOf(place) && wonder.current) made.wonders = wonder.current.elsewhere(starOf(place)); standsAt(place, is); return made; }, [asIs, standsAt]);
+  // On a way between two worlds round the Sun, or from one star to another, he is out there where his ship has come to, and steers it from there: the place for that, or null where there is none.
+  const onWay = useCallback(async (now) => { const road = roam.current && OWN_HELM.road(now.world, now.when.date, partOfDay()); if (!steered(road)) return null; await foundReady([flownShip(now.world)?.kind]); const made = await roam.current.openOn(road); stood.current = { place: "", gone: "", arms: "[]", as: "" }; return made; }, []);
+  const nothingUnder = useCallback(() => { setAway(true); setLand(null); ground.current.arrive(fly.current, craftFor(today().world), { place: { marks: [] }, skies: null, first: null }); }, []);
   // What the ground under him is made from: the world he is at, in the whole system as anywhere else.
   const dressed = useCallback((made) => ground.current.dress((made.system ? roam.current.ground() : made) || { marks: [] }), []);
   // --- To another world. `place`: where to, or "" to go on with the way he is on already; `to`: a place of his there; `spot`: what of it he comes to, on this same world too. `dock`: `to` is a station, and his ship goes on into it by itself.
@@ -103,7 +110,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
     else if (place === "earth" && stoppedOf(before.world)) { problem = await pressSpaceTime({ what: "home" }); if (!problem) { latest.current.onEnd(); return; } }
     else {
       // (With no place, the way he is on already.)
-      const on = roam.current?.between && roundTheSun(place) ? roam.current.daysTo(place, fly.current.state.at) : 0, order = (was, then) => { if (place) return on ? withOwnCourse(was, place, on, then) : withOwnTrip(was, place, then, to); const him = himOn(was, then.date); return { world: was, due: him?.state === "coming" ? him.back.due : him?.due || then.date }; };
+      const on = roam.current?.between && roam.current.reaches(place) ? roam.current.daysTo(place, fly.current.state.at) : 0, order = (was, then) => { if (place) return on ? withOwnCourse(was, place, on, then) : withOwnTrip(was, place, then, to); const him = himOn(was, then.date); return { world: was, due: him?.state === "coming" ? him.back.due : him?.due || then.date }; };
       const { why, set } = await passTime(order); problem = why;
       if (set && place) await latest.current.said.write((was) => order(was, today().when), () => {}, { stay: true });
     }
@@ -151,11 +158,11 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
     const craft = craftFor(now.world), other = craft.key !== fly.current.state.ship || JSON.stringify(craft.row) !== JSON.stringify(fly.current.state.row); fly.current.choose(craft);
     // (Still out between the worlds, bound for the same one: he flies on from where he was.)
     if (its.between && (next ? next === stood.current.place && !its.bound : boundFor(now.world, now.when.date) === its.bound)) { void its.refresh(); return; }
-    if (!next) { const him = himOn(now.world, now.when.date); void leave("", him?.state === "coming" ? "the Earth" : him?.to || ""); return; }
+    if (!next) { renewing.current = true; const made = await onWay(now).finally(() => { renewing.current = false; }); if (!fly.current) return; if (made) { await fly.current.arrive(made); nothingUnder(); void its.fill(); return; } const him = himOn(now.world, now.when.date); void leave("", him?.state === "coming" ? "the Earth" : him?.to || ""); return; }
     if (next === stood.current.place && JSON.stringify(asIs(next, now)) === stood.current.as && !its.between) { if (other) ground.current.ship(craft); return; }
     if (its.on && next === stood.current.place && !its.between) { standsAt(next, asIs(next, now)); await its.refresh(); if (!fly.current) return; fly.current.renew(its.place); ground.current.arrive(fly.current, craft, dressed(its.place)); return; }
     renewing.current = true; const same = next === stood.current.place, made = await placed(next, now).finally(() => { renewing.current = false; }); if (!fly.current) return; const under = dressed(made); if (same && !made.system) fly.current.renew(made); else await fly.current.arrive(made); ground.current.arrive(fly.current, craft, under); setAway(false); if (made.system) void its.fill(); else its.drop();
-  }, [asIs, dressed, leave, placed, standsAt]);
+  }, [asIs, dressed, leave, nothingUnder, onWay, placed, standsAt]);
   useEffect(() => { latest.current.again = again; latest.current.leave = leave; latest.current.down = down; });
   // --- Into a battle with whoever is here (battle/BattleScreen.jsx), over all of this, and out of it again
   const fightThem = useCallback((one) => { if (!one || latest.current.stage !== "fly" || ground.current?.on) return; keepWhere(); held.current = {}; setTalk(""); setLand(null); setFight({ one, world: today().world }); setStage("fight"); }, [keepWhere]);
@@ -195,7 +202,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
       if (key !== stoodAs) { const had = stoodAs.split("|"); stoodAs = key; setBelow({ mode: told.mode, stage: told.stage, hint, does }); setLand(null); if (told.mode === "ship" && told.stage === "landed" && had[1] !== "landed") landedAt(its.where()); }
       if (low.current) low.current.hidden = true; if (speed.current) speed.current.textContent = told.mode === "ship" && told.stage === "air" ? `${quickSaid(told.speed)} a second · ${farSaid(told.high)} up` : "";
     };
-    const names = (worlds) => { const large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; drawWorlds(pen, worlds, pointer.current, { w: window.innerWidth, h: window.innerHeight, large, foot: large * 7, fleets: roam.current.fleets() }); };
+    const names = (worlds) => { const large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; drawWorlds(pen, worlds, pointer.current, { w: window.innerWidth, h: window.innerHeight, large, foot: large * 7, fleets: roam.current.fleets(), bound: roam.current.bound }); };
     const turn = (now) => {
       if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), { stage: is, mode: seat } = latest.current; before = now;
       if (seat !== "in" || is === "fight") { sounds.stop(); return; }
@@ -206,7 +213,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
       else if (is === "dock") { pen.clearRect(0, 0, window.innerWidth, window.innerHeight); if (fly.current.dockAt(docks.current, dt) >= 1 && docked.current) { const there = docked.current; docked.current = null; there(); } }
       else { roam.current.step(dt, fly.current.state.at); const steers = is === "fly" && !latest.current.meets, { jobs: its } = latest.current; if (steers) its.step(dt);
         // (While he flies a job he stays up in space: the ground doesn't take him.)
-        const keys = steers ? held.current : is === "down" ? { ahead: true } : {}, points = steers ? pointer.current : { x: 0, y: is === "down" ? -0.5 : 0 }, told = its.on() ? { ...fly.current.frame(dt, keys, points), down: false, lost: false } : ground.current.frame(dt, keys, points); seen = told; if (told.down) { onGround(told, steers); } else { if (stoodAs !== "") { stoodAs = ""; setBelow(null); if (stale.current) latest.current.again().catch((error) => { console.warn("[flight]", error); latest.current.onEnd(); }); } if (told.lost !== undefined && low.current) low.current.textContent = told.lost ? "You have a new ship" : told.open ? "Point your ship at the ground to go down" : "Too low to go further down"; if (steers && told.clear) { draw(pen, its.on() ? { ...told, places: [], home: { ...told.home, seen: true } } : boundTo(told, roam.current.bound), pointer.current, fly.current.state); if (told.system && !its.on()) names(told.system.worlds); its.draw(pen); } else pen.clearRect(0, 0, window.innerWidth, window.innerHeight); if (speed.current) speed.current.textContent = told.system?.on ? wayWords({ quick: told.speed, high: told.high, over: told.over }) : `Speed ${(told.metres ?? null) === null ? `${number.format(Math.round(told.speed))} km` : quickSaid(told.metres)} a second${told.over ? ` · ${told.high >= 1e6 ? overFar(told.high) : `${number.format(Math.round(told.high / 10) * 10)} km`} above ${told.over}` : ""}`; if (low.current) low.current.hidden = !(told.low || told.lost) || (Boolean(told.land) && !told.open); if (is === "fly") setLand((had) => (its.on() ? null : had?.key === (told.open && !told.land?.dock ? undefined : told.land?.key) ? had : told.land && (!told.open || told.land.dock) ? { key: told.land.key, name: told.land.name, land: told.land.land, lng: told.land.lng, lat: told.land.lat, dock: told.land.dock } : null)); } }
+        const keys = steers ? held.current : is === "down" ? { ahead: true } : {}, points = steers ? pointer.current : { x: 0, y: is === "down" ? -0.5 : 0 }, told = its.on() ? { ...fly.current.frame(dt, keys, points), down: false, lost: false } : ground.current.frame(dt, keys, points); seen = told; if (told.down) { onGround(told, steers); } else { if (stoodAs !== "") { stoodAs = ""; setBelow(null); if (stale.current) latest.current.again().catch((error) => { console.warn("[flight]", error); latest.current.onEnd(); }); } if (told.lost !== undefined && low.current) low.current.textContent = told.lost ? "You have a new ship" : told.open ? "Point your ship at the ground to go down" : "Too low to go further down"; if (steers && told.clear) { draw(pen, its.on() ? { ...told, places: [], home: { ...told.home, seen: true } } : boundTo(told, roam.current.bound), pointer.current, fly.current.state); if (told.system && !its.on()) names(told.system.worlds); its.draw(pen); } else pen.clearRect(0, 0, window.innerWidth, window.innerHeight); if (speed.current) speed.current.textContent = told.system?.on ? wayWords({ quick: told.speed, high: told.high, over: told.over }) : `Speed ${(told.metres ?? null) === null ? `${number.format(Math.round(told.speed))} km` : quickSaid(told.metres)} a second${!told.over ? "" : told.high >= 1e6 ? ` · ${overFar(told.high)} from ${told.over}` : ` · ${number.format(Math.round(told.high / 10) * 10)} km above ${told.over}`}`; if (low.current) low.current.hidden = !(told.low || told.lost) || (Boolean(told.land) && !told.open); if (is === "fly") setLand((had) => (its.on() ? null : had?.key === (told.open && !told.land?.dock ? undefined : told.land?.key) ? had : told.land && (!told.open || told.land.dock) ? { key: told.land.key, name: told.land.name, land: told.land.land, lng: told.land.lng, lat: told.land.lat, dock: told.land.dock } : null)); } }
       // (Still as he goes down, where something needs him, and while he is in another window.)
       if (away || is === "held" || is === "down") sounds.stop(); else { const { ship: flown, burn, beam } = fly.current.state, { landing } = ground.current, ship = flown.startsWith("design-") ? flown.split("-")[1] : flown; /* (A design of his has the engine of its hull.) */ if (!seen?.down || is === "trip") sounds.set({ ship, burn, beam: Boolean(beam), way: is === "trip" || Boolean(roam.current.drive?.on) }); else if (landing?.mode === "ship" && landing.state.stage !== "landed" && !seen.lost) sounds.set({ ship, burn: landing.state.burn, beam: seen.beam, way: false }); else sounds.stop(); }
     };
@@ -221,21 +228,24 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
       moves: () => his.moves(), turn: (dt, tall) => { pass?.(); his.turn(dt, tall); }, end: () => his.end(),
     };
     (async () => {
-      const now = today(), way = fliesRound(now.world, now.when.date), him = himOn(now.world, now.when.date), out = way ? null : wayOut(now.world, now.when.date);
-      // (On his way somewhere already: between the worlds round the Sun he is out there still, and flies on from there. On the way to another star he comes in under the light of it, and goes on.)
+      const now = today(), way = fliesRound(now.world, now.when.date), him = himOn(now.world, now.when.date);
+      // (On his way somewhere already: he comes in under the light of it, and goes on.)
       const looksOf = (place) => { const { world, when } = today(); return { ...asIs(place, { world, when }), home: homeWorldOf(world, place, when.date)?.look || "" }; };
-      const wonders = wonder.current = createWonders({ seen: () => { const { world, when } = today(); return seenOf(world, when.date); }, calm: reduceMotionEnabled(), light: lookNow() !== LOOKS[0] });
+      const wonders = wonder.current = createWonders({ seen: () => { const { world, when } = today(); return seenOf(world, when.date); }, design: () => designOf(today().world), calm: reduceMotionEnabled(), light: lookNow() !== LOOKS[0] });
       roam.current = createRoaming({
         wonders,        today, looks: looksOf, towns: townsOf, hour: hourNow, write: (change) => mutateWorldState((world) => { const next = change(world); return next.problem ? world : next.world; }),
         // (He leaves the world he was at: nothing of it is under him any more.)
-        onAway: () => { setAway(true); setLand(null); setTalk(""); ground.current.arrive(fly.current, craftFor(today().world), { place: { marks: [] }, skies: null, first: null }); },
+        onAway: () => { setTalk(""); nothingUnder(); },
         onHere: (place) => { standsAt(place, asIs(place, today())); const { place: whole } = roam.current; ground.current.arrive(fly.current, craftFor(today().world), dressed(whole)); fly.current.renew(whole); setAway(false); },
         onHome: () => void latest.current.leave("earth", "the Earth"), onStop: (why) => { setTalk(why); setStage("stopped"); }, onSearched: (found) => setTalk(`${found.join(". ")}.`),
+        // (Out from among the stars he comes in under the light of the way, as on a trip.)
+        onStar: (to, found) => void latest.current.leave(to, placeSaid(to)).then(() => { if (found) setTalk(`${found.join(". ")}.`); }),
       });
-      const made = await placed(way || out?.to || "earth", now, null, out); if (gone) return;
-      const craft = craftFor(now.world), calm = reduceMotionEnabled(), its = createDown({ canvas: canvas.current, calm, hear, feet, hour: hourNow, city: (mark) => { const { world, when: { date } } = today(), place = fliesRound(world, date); return hisCity(world, place, mark.key, date); } }), under = its.dress((made.system ? roam.current.ground() : made) || { marks: [] });
-      fly.current = createFly(canvas.current, { place: made, calm, craft, under: !way && !out, hear, hum: (near) => spaceSound().hole(near) }); its.arrive(fly.current, craft, under); ground.current = its; void roam.current.fill(); size(); latest.current.jobs.made(fly.current, canvas.current); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn);
-      if (out) setAway(true); if (way || out) setStage("fly"); else void leave("", him?.state === "coming" ? "the Earth" : him?.to || "");
+      // (Between two worlds round the Sun, or two stars, he is where his ship has come to.)
+      const out = way ? null : await onWay(now), made = out || await placed(way || "earth", now); if (gone) return;
+      const craft = craftFor(now.world), calm = reduceMotionEnabled(), its = createDown({ canvas: canvas.current, calm, hear, feet, hour: hourNow, city: (mark) => { const { world, when: { date } } = today(), place = fliesRound(world, date); return hisCity(world, place, mark.key, date); } }), under = out ? { place: { marks: [] }, skies: null, first: null } : its.dress((made.system ? roam.current.ground() : made) || { marks: [] });
+      fly.current = createFly(canvas.current, { place: made, calm, craft, under: !way, hear, hum: (near) => spaceSound().hole(near) }); its.arrive(fly.current, craft, under); ground.current = its; void roam.current.fill(); size(); latest.current.jobs.made(fly.current, canvas.current); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn);
+      if (out) nothingUnder(); if (way || out) setStage("fly"); else void leave("", him?.state === "coming" ? "the Earth" : him?.to || "");
     })().catch((error) => { console.warn("[flight]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; away = true; }, back = () => { away = false; }, onMove = (event) => {
       const { movementX: right, movementY: up } = event, small = Math.abs(right) < 400 && Math.abs(up) < 400, { eyes } = held.current; if (latest.current.mode !== "in") return;
@@ -246,7 +256,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
     window.addEventListener("resize", size); window.addEventListener("blur", letGo); window.addEventListener("focus", back); window.addEventListener("pointermove", onMove); document.documentElement.addEventListener("pointerleave", onOut);
     const onUp = (event) => { if (event.button === 0) held.current.fire = false; if (event.button === 2 && held.current.eyes) { held.current.eyes = null; onMove(event); } }; window.addEventListener("mouseup", onUp);
     return () => { gone = true; cancelAnimationFrame(frame); sounds.stop(); if (document.pointerLockElement) document.exitPointerLock(); ground.current?.dispose(); ground.current = null; latest.current.jobs.gone(); roam.current?.stop(); roam.current = null; fly.current?.dispose(); fly.current = null; window.removeEventListener("resize", size); window.removeEventListener("blur", letGo); window.removeEventListener("focus", back); window.removeEventListener("pointermove", onMove); window.removeEventListener("mouseup", onUp); document.documentElement.removeEventListener("pointerleave", onOut); };
-  }, [asIs, dressed, his, landedAt, leave, placed, standsAt]);
+  }, [asIs, dressed, his, landedAt, leave, nothingUnder, onWay, placed, standsAt]);
 
   // (Before anything else of the game hears them: its maps have keys of their own.)
   useEffect(() => {
@@ -255,6 +265,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
       if (event.type === "keyup") { if (does) held.current[does] = false; return; } if (latest.current.afoot && (does || latest.current.near)) return; // (On foot those are useFoot.js's, and E is for whoever stands before him.)
       if (event.code === "Space" && is === "fly" && !latest.current.meets && !ground.current?.on && roam.current?.on) { event.preventDefault(); event.stopPropagation(); if (!event.repeat) roam.current.press(); return; }
       if (does) { if (is === "fly" && !latest.current.meets) held.current[does] = true; event.preventDefault(); event.stopPropagation(); }
+      else if (event.code === "KeyV" && is === "fly" && !latest.current.meets && !latest.current.afoot && fly.current) { event.preventDefault(); event.stopPropagation(); if (!event.repeat) fly.current.within = !fly.current.within; }
       else if (event.code === "KeyE" && is === "fly" && !latest.current.meets && !event.repeat && (ground.current?.on || to || latest.current.jobs.press())) { event.stopPropagation(); if (ground.current?.on) press(); else if (to) void down(to); }
       else if (event.code === "KeyF" && is === "fly" && latest.current.foes?.[0] && !latest.current.away && !ground.current?.on && !latest.current.meets && !latest.current.jobs.on() && !event.repeat) { event.preventDefault(); event.stopPropagation(); fightThem(latest.current.foes[0]); }
       else if (event.code === "KeyF" && is === "fly" && latest.current.into && !event.repeat) { event.preventDefault(); event.stopPropagation(); intoCity(); }
@@ -298,13 +309,13 @@ const TripDay = () => <p data-no-translate="">{daySaid(useTime().date)}</p>;
 const write = (pen, said, x, y) => { pen.save(); pen.shadowBlur = 0; pen.lineJoin = "round"; pen.strokeStyle = "rgb(0 0 0 / 78%)"; pen.lineWidth = 4; pen.strokeText(said, x, y); pen.fillText(said, x, y); pen.restore(); };
 const arrow = (pen, [x, y], said, tint) => { const w = window.innerWidth, h = window.innerHeight, far = Math.hypot(x, y) || 1, dx = x / far, dy = y / far, k = Math.min((w / 2 - 60) / Math.abs(dx || 1e-6), (h / 2 - 130) / Math.abs(dy || 1e-6)), px = w / 2 + dx * k, py = h / 2 + dy * k; pen.fillStyle = tint; pen.beginPath(); pen.moveTo(px + dx * 12, py + dy * 12); pen.lineTo(px - dy * 8 - dx * 4, py + dx * 8 - dy * 4); pen.lineTo(px + dy * 8 - dx * 4, py - dx * 8 - dy * 4); pen.fill(); write(pen, said, px - dx * (16 + pen.measureText(said).width / 2), py - dy * 22 + 5); };
 // Between the worlds the arrow at the edge is for the one he is bound for, where that isn't on the picture; before he points at any there is none.
-const boundTo = (told, bound) => {
+export const boundTo = (told, bound) => {
   if (!told.system || (!bound && !told.system.on)) return told; const to = told.system.worlds.filter((one) => one.place === bound).sort((a, b) => a.moon - b.moon)[0];
   // (Nor while he comes to another: that one lies large before him.)
   const comes = told.system.worlds.some((one) => one.place !== bound && one.front && !one.hidden && one.wide > window.innerHeight * 0.08);
   return { ...told, places: [], over: to?.name || told.over, home: to && !comes ? { ...to, seen: to.front && to.x > 0 && to.y > 0 && to.x < window.innerWidth && to.y < window.innerHeight } : { ...told.home, seen: true } };
 };
-const draw = (pen, { marks, places, home, over: above, ready }, pointer, state) => {
+export const draw = (pen, { marks, places, home, over: above, ready }, pointer, state) => {
   const w = window.innerWidth, h = window.innerHeight, large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; pen.clearRect(0, 0, w, h); pen.font = `600 ${Math.round(large * 0.9)}px Figtree, system-ui, sans-serif`; pen.textAlign = "center"; pen.shadowColor = "rgb(0 0 0 / 80%)"; pen.shadowBlur = 4;
   for (const one of marks) {
     if (!one.front || one.hidden) continue; const r = Math.max(9, one.wide * 1.15);

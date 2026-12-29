@@ -23,6 +23,8 @@ A head may go into the test version without the owner's yes to each one (his wor
 - **Name both by a key:** `woman-28-east-asian-1.glb` and `.png`: man or woman, age, looks, a number that is still free in `heads.json`. `man` or `woman` decides whose body it goes on.
 - `python3 tools/scene-maker-heads/cut.py his-file.glb` counts how many triangles the head got. Usual is 60,000 to 150,000. Far fewer: ask for Meshy's whole model and make a file from it, `cut.py whole.glb out.glb`. If there is none, `fine` below makes do.
 
+**Hair modelled on?** Then only the face can be used: [tools/scene-maker-heads/borrow](../../../tools/scene-maker-heads/borrow/README.md) puts it on the skull, ears and neck of a finished head and writes the file for `many.py`.
+
 ## On a bare machine
 
 ```
@@ -116,7 +118,7 @@ Change one thing, run `many.py`, draw it, and lay it beside the picture. The roo
 
 ## Let its features be mixed
 
-Only for a head that everybody may get, women and men: `python3 shared.py <key>` in `tools/scene-maker-heads/mixing/`, then `many.py` with no folder, and look at it beside the original ([how](../../../tools/scene-maker-heads/mixing/README.md)). After that the editor offers its eyes, nose, mouth and jaw for others. An error about `SHUTTING_DOWN` at the very end is harmless. A head changed later needs it again.
+Only for a head that everybody may get, women and men: `python3 shared.py <key>` and `python3 ears.py <key>` in `tools/scene-maker-heads/mixing/` (it needs `pip install xatlas`), then `many.py` with no folder, and look at it beside the original ([how](../../../tools/scene-maker-heads/mixing/README.md)). After that the editor offers its eyes, nose, mouth, jaw and ears for others. An error about `SHUTTING_DOWN` at the very end is harmless. A head changed later needs it again.
 
 ## A head for one person alone
 

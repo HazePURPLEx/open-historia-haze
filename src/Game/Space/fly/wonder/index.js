@@ -5,6 +5,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { seedOf } from "../../../../runtime/space/age/madeGround.js";
+import { convoyReady, looksOfFleet } from "../convoy.js";
 import { createSwarm } from "./beasts.js";
 import { createDrones } from "./drones.js";
 import { createMoon, createPlumes } from "./fountains.js";
@@ -21,29 +22,29 @@ const models = new Map(), modelOf = (name) => { if (!models.has(name)) models.se
 const across = (a, b) => a.clone().cross(b).normalize(), facing = (ahead, up) => { const back = ahead.clone().negate().normalize(), side = across(up, back); return Q().setFromRotationMatrix(new THREE.Matrix4().makeBasis(side, back.clone().cross(side), back)); };
 // Any way out from the middle that is level where `up` is up.
 const level = (up, near = NORTH) => { const one = near.clone().addScaledVector(up, -near.dot(up)); return one.lengthSq() > 1e-4 ? one.normalize() : across(up, V(1)); };
-// How the ships of his fleets are drawn, those that count most first.
-const DRAWN = { flagship: "flagship", cruiser: "cruiser", ark: "liner", freighter: "freighter", builder: "freighter", scout: "kestrel" }, MOST = 12;
+// The ships of his fleets that are drawn, those that count most first. And those of a navy that go round a world where people live, as his do.
+const DRAWN = ["flagship", "cruiser", "ark", "freighter", "builder", "scout"], MOST = 12, ROUND = ["freighter", "cruiser", "scout"];
 
 // What lives at a star that is not the Sun: the same there always. A cloud of gas has the maw, others a swarm, most of them nothing.
 export const livesAt = (star) => { if (!star || star === "sun") return ""; const n = sameDice(seedOf(star) + 415)(); return n < 0.22 ? "maw" : n < 0.55 ? "swarm" : ""; };
 
-/** `seen()`: seen.js seenOf for today; `calm`: Reduce motion; `light`: a lighter picture for a slower computer. */
-export const createWonders = ({ seen, calm = false, light = false }) => {
+/** `seen()`: seen.js seenOf for today; `design()`: the one his ships are built to, or null; `calm`: Reduce motion; `light`: a lighter picture for a slower computer. */
+export const createWonders = ({ seen, design = () => null, calm = false, light = false }) => {
   // One that is turned with its world and as large: what it is told of the Sun and of him is then as that world's maps have it.
   const on = (ball, drive, made, size = 1) => { const q = Q(), back = Q(), eye = V(), sun = V(); return { ...made, set: (how) => { drive.turned(ball, q); back.copy(q).invert(); made.group.position.copy(ball.at); made.group.quaternion.copy(q); made.group.scale.setScalar(size); made.set({ ...how, eye: eye.copy(how.camera.position).sub(ball.at).applyQuaternion(back), sun: sun.copy(how.sun).applyQuaternion(back) }); } }; };
   // The same for a list of ships: each row of `rows(seconds)` in the world's own frame, brought to where the world is now.
-  const shipsBy = (ball, drive, rows, looks) => { const q = Q(); return createTraffic((seconds) => { drive.turned(ball, q); return rows(seconds).map((one) => ({ ...one, at: one.at.applyQuaternion(q).add(ball.at), front: one.front.applyQuaternion(q), up: one.up.applyQuaternion(q) })); }, { looks }); };
+  const shipsBy = (ball, drive, rows, looks, made) => { const q = Q(); return createTraffic((seconds) => { drive.turned(ball, q); return rows(seconds).map((one) => ({ ...one, at: one.at.applyQuaternion(q).add(ball.at), front: one.front.applyQuaternion(q), up: one.up.applyQuaternion(q) })); }, { looks, made }); };
   const nearHim = (ball, drive, how) => how.at.clone().sub(ball.at).applyQuaternion(drive.turned(ball, Q()).invert());
   // Ships on their way round a world, each on a great circle of its own, high enough to be over the air. Most of the way the world hides them, so none of them comes from nowhere.
-  const traffic = (ball, drive, homes) => {
-    const dice = sameDice(seedOf(ball.one.key) + 7), many = Math.min(light ? 8 : 16, 4 + 2 * homes), LOOK = ["freighter", "liner", "freighter", "cruiser", "freighter", "kestrel"], rows = Array.from({ length: many }, (_, n) => { const z = dice() * 1.4 - 0.7, a = dice() * 6.283, r = Math.sqrt(1 - z * z), axis = V(r * Math.cos(a), z, r * Math.sin(a)), from = level(axis); return { look: LOOK[n % LOOK.length], from, to: across(axis, from), high: ball.r + ball.low + 75 + 150 * dice(), quick: 14 + 10 * dice(), off: dice() * 6.283 }; });
-    return shipsBy(ball, drive, (seconds) => rows.map((one) => { const a = one.off + (seconds * one.quick) / one.high, up = one.from.clone().multiplyScalar(Math.cos(a)).addScaledVector(one.to, Math.sin(a)), front = one.from.clone().multiplyScalar(-Math.sin(a)).addScaledVector(one.to, Math.cos(a)); return { look: one.look, at: up.clone().multiplyScalar(one.high), front, up, burn: 0.7 }; }), ["freighter", "liner", "cruiser", "kestrel"]);
+  const traffic = async (ball, drive, homes) => {
+    await convoyReady(design()); const its = looksOfFleet(ROUND, design()), dice = sameDice(seedOf(ball.one.key) + 7), many = Math.min(light ? 8 : 16, 4 + 2 * homes), LOOK = [its.look.freighter, "liner", its.look.freighter, its.look.cruiser, its.look.freighter, its.look.scout], rows = Array.from({ length: many }, (_, n) => { const z = dice() * 1.4 - 0.7, a = dice() * 6.283, r = Math.sqrt(1 - z * z), axis = V(r * Math.cos(a), z, r * Math.sin(a)), from = level(axis); return { look: LOOK[n % LOOK.length], from, to: across(axis, from), high: ball.r + ball.low + 75 + 150 * dice(), quick: 14 + 10 * dice(), off: dice() * 6.283 }; });
+    return shipsBy(ball, drive, (seconds) => rows.map((one) => { const a = one.off + (seconds * one.quick) / one.high, up = one.from.clone().multiplyScalar(Math.cos(a)).addScaledVector(one.to, Math.sin(a)), front = one.from.clone().multiplyScalar(-Math.sin(a)).addScaledVector(one.to, Math.cos(a)); return { look: one.look, at: up.clone().multiplyScalar(one.high), front, up, burn: 0.7, mark: its.mark }; }), ["liner", ...Object.keys(its.how)], its.how);
   };
   // His own fleets that lie there: drawn up ahead of where he comes, a few of each.
-  const fleet = (ball, drive, all, how) => {
-    const mine = nearHim(ball, drive, how), high = Math.max(ball.r + ball.low + 60, Math.min(mine.length() + 14, ball.r * 1.5 + 200)), front = level(mine.normalize(), V(0, 0, -1).applyQuaternion(how.turn).applyQuaternion(drive.turned(ball, Q()).invert())), rows = [], side = across(front, mine);
-    all.slice(0, 4).forEach(({ ships }, f) => { const list = Object.keys(DRAWN).flatMap((key) => Array.from({ length: Math.min(MOST, ships?.[key] || 0) }, () => key)).slice(0, MOST); list.forEach((key, n) => { const row = Math.ceil(n / 2), part = n % 2 ? 1 : -1, at = mine.clone().multiplyScalar(high + 12 * (row % 3)).addScaledVector(front, 420 + f * 260 - row * 46).addScaledVector(side, 150 + f * 60 + part * row * 40); at.setLength(high + 12 * (row % 3)); rows.push({ look: DRAWN[key], at, up: at.clone().normalize() }); }); });
-    return shipsBy(ball, drive, () => rows.map((one) => ({ look: one.look, at: one.at.clone(), front: level(one.up, front), up: one.up.clone(), burn: 0.25 })), [...new Set(rows.map(({ look }) => look))]);
+  const fleet = async (ball, drive, all, how) => {
+    await convoyReady(design()); const its = looksOfFleet(DRAWN.filter((key) => all.some(({ ships }) => ships?.[key])), design()), mine = nearHim(ball, drive, how), high = Math.max(ball.r + ball.low + 60, Math.min(mine.length() + 14, ball.r * 1.5 + 200)), front = level(mine.normalize(), V(0, 0, -1).applyQuaternion(how.turn).applyQuaternion(drive.turned(ball, Q()).invert())), rows = [], side = across(front, mine);
+    all.slice(0, 4).forEach(({ ships }, f) => { const list = DRAWN.flatMap((key) => Array.from({ length: Math.min(MOST, ships?.[key] || 0) }, () => key)).slice(0, MOST); list.forEach((key, n) => { const row = Math.ceil(n / 2), part = n % 2 ? 1 : -1, at = mine.clone().multiplyScalar(high + 12 * (row % 3)).addScaledVector(front, 420 + f * 260 - row * 46).addScaledVector(side, 150 + f * 60 + part * row * 40); at.setLength(high + 12 * (row % 3)); rows.push({ look: its.look[key], at, up: at.clone().normalize() }); }); });
+    return shipsBy(ball, drive, () => rows.map((one) => ({ look: one.look, at: one.at.clone(), front: level(one.up, front), up: one.up.clone(), burn: 0.25, mark: its.mark })), Object.keys(its.how), its.how);
   };
   // A station that was ordered and isn't open yet: as much of it as there is by now, with the drones that build it.
   const yard = (ball, drive, { size, done }, how, drone) => {
@@ -106,7 +107,7 @@ export const createWonders = ({ seen, calm = false, light = false }) => {
       const its = createComet({ size: ball.r }), to = V(), away = V(), bend = V(), HUNG = 6000; return { ...its, set: (how) => { to.copy(ball.at).sub(how.camera.position); const far = to.length(), much = Math.min(1, HUNG / far); away.copy(ball.at).sub(by("sun").at).normalize(); bend.copy(NORTH).applyQuaternion(drive.back).cross(away).normalize().multiplyScalar(-1); its.place({ at: to.multiplyScalar(much).add(how.camera.position), size: ball.r * much, long: Math.min(3000 + far * 0.9, 5e6 * ball.one.tail) * much, away, bend }); its.set(how); } }; } });
     // What is somebody's, as the save has it when he comes near.
     for (const ball of drive.balls.filter(({ one }) => one.place && !one.comet)) { const { place, giant } = ball.one; if (giant) continue; const near = within(ball, 9);
-      rows.push({ near, make: () => { const many = seen().homes[place]; return many ? traffic(ball, drive, many) : null; } }, { near, make: (how) => { const all = seen().fleets[place]; return all?.some(({ ships }) => Object.keys(DRAWN).some((key) => ships?.[key])) ? fleet(ball, drive, all, { ...how, turn: how.camera.quaternion.clone() }) : null; } }, { near, make: async (how) => { const [one] = seen().building[place] || []; return one ? yard(ball, drive, one, { ...how, at: how.at.clone(), turn: how.camera.quaternion.clone() }, await modelOf("drone")) : null; } }); }
+      rows.push({ near, make: () => { const many = seen().homes[place]; return many ? traffic(ball, drive, many) : null; } }, { near, make: (how) => { const all = seen().fleets[place]; return all?.some(({ ships }) => DRAWN.some((key) => ships?.[key])) ? fleet(ball, drive, all, { ...how, at: how.at.clone(), turn: how.camera.quaternion.clone() }) : null; } }, { near, make: async (how) => { const [one] = seen().building[place] || []; return one ? yard(ball, drive, one, { ...how, at: how.at.clone(), turn: how.camera.quaternion.clone() }, await modelOf("drone")) : null; } }); }
     return holder(rows);
   };
   /** At another star. `star`: its key. Gives { sky(renderer, had): the sky there instead of the one it had, or null } with what scene.js hangs up. */

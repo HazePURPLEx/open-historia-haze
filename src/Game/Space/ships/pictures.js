@@ -101,7 +101,7 @@ export const createShips = (file, { canvas = document.createElement("canvas"), m
   let his = null;
   const designed = (design) => {
     const key = designKey(design); if (his?.key === key) return his; his?.ship.dispose();
-    const ship = designShip(design, { shades: false }), group = new THREE.Group(), body = new THREE.Group(), box = new THREE.Box3(); ship.group.updateMatrixWorld(true); ship.set({ burn: 0, open: openOf(design), sun: lit, eye, earth: DOWN, seconds: 0 });
+    const ship = designShip(design, { shades: false, simple: true }), group = new THREE.Group(), body = new THREE.Group(), box = new THREE.Box3(); ship.group.updateMatrixWorld(true); ship.set({ burn: 0, open: openOf(design), sun: lit, eye, earth: DOWN, seconds: 0 });
     // (Its fire and its lights are no part of its length.)
     ship.group.traverse((one) => { if (one.isMesh && one.layers.isEnabled(1)) box.expandByObject(one); });
     ship.group.position.z = -(box.min.z + box.max.z) / 2; body.add(ship.group); body.rotation.y = -Math.PI / 2; group.add(body); his = { key, ship, group, long: box.max.z - box.min.z }; return his;
