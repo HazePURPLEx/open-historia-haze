@@ -53,17 +53,51 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // The night quarter in the colours of everything human (Game/Space/walk/towers.js).
+  // The Earth as a ball, and his ship landing on it (Game/Globe/, Game/Space/open/relief.js, docs/integration/earth-globe/).
   {
-    id: "2027-01-night-quarter",
+    id: "2027-01-earth-globe",
     kind: "minor",
     date: "2026-12-29",
     banners: [{
-      title: "The night quarter in your city's colours",
+      title: "The Earth as a globe",
       items: [
-        "The night quarter of your great cities is dark grey metal and dark glass now, with blue lines of light.",
-        "The great pictures on its towers glow in cool blue, and a few in orange.",
-        "From high up you see it in the same colours, on the same pale paving as the streets around it.",
+        "Open the Menu and press Globe, beside Political and Atlas. There is the whole Earth, turning under your pointer, with real satellite pictures for its ground.",
+        "Zoom from far out in space down to a single country. The nearer you come, the finer the ground gets: mountains, rivers, deserts and forests.",
+        "Every country is on it with its borders and its name, and so are the wars: the zones being fought over, and the armies as they move.",
+        "Click a country or a province for the same card as on the Political map. The colours at the top, such as People or Economy, work here too.",
+        "Zoom out past the whole Earth and you are in space. Come back down and you land on the globe again.",
+        "Political, Atlas and The Net are still there, just as they were.",
+      ],
+    }, {
+      title: "Land on the real Earth",
+      items: [
+        "In your own ship you can now fly down to the Earth and land anywhere on solid ground. The mountains, valleys, coasts and canyons are the real ones, in their real places.",
+        "Get out and walk: snow on the high peaks, firs where it is cool, woods and grass where it is mild, bare rock where it is steep. It is day or night there as it really would be.",
+        "Your ship stays where you left it. The shapes of the land come over the internet as you fly; without it you land on simpler ground.",
+      ],
+    }],
+  },
+  // The Earth as one large page (Game/Space/earth/EarthPanel.jsx), and the buttons and pages of the clear view (menu/Menu.jsx Along, window/place.js).
+  {
+    id: "2027-01-earth-page",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The Earth on one large page",
+      items: [
+        "Press the Earth in space and all you have there opens on one large page: your ship, satellites, stations, launch site and port, each with its picture.",
+        "Being built now shows every station and ship on its way, how far it is and the day it is ready.",
+        "Build something new has a picture and a price for all you can put up round the Earth. Each part has a page of its own down the side.",
+        "What your satellites do for you is counted for them alone. Before, Watching also took credit for what your research did for your soldiers.",
+        "Close the small card beside a planet and a press on that planet brings it back.",
+      ],
+    }, {
+      title: "Closer to hand",
+      items: [
+        "Phone, People and Actions stand beside Menu again. The maps and the Advisor stand at the bottom right.",
+        "You, People, Business, Power, Science and Actions open large again, with their pages down the side.",
+        "Take a page by the bar with its name and put it where you like. It opens there next time.",
+        "The small cards on the maps stay as they are.",
       ],
     }],
   },
@@ -85,38 +119,7 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // His ship lands on the Earth (Game/Space/open/relief.js, docs/integration/earth-globe/landing.md).
-  {
-    id: "2027-01-earth-landing",
-    kind: "minor",
-    date: "2027-01-02",
-    banners: [{
-      title: "Land on the real Earth",
-      items: [
-        "In your own ship you can now fly down to the Earth and land anywhere on solid ground. The mountains, valleys, coasts and canyons are the real ones, in their real places.",
-        "Get out and walk: snow on the high peaks, firs where it is cool, woods and grass where it is mild, bare rock where it is steep. It is day or night there as it really would be.",
-        "Your ship stays where you left it. The shapes of the land come over the internet as you fly; without it you land on simpler ground.",
-      ],
-    }],
-  },
-  // The Earth as a ball (Game/Globe/, docs/integration/earth-globe/).
-  {
-    id: "2027-01-earth-globe",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "The Earth as a globe",
-      items: [
-        "Open the Menu and press Globe, beside Political and Atlas. There is the whole Earth, turning under your pointer, with real satellite pictures for its ground.",
-        "Zoom from far out in space down to a single country. The nearer you come, the finer the ground gets: mountains, rivers, deserts and forests.",
-        "Every country is on it with its borders and its name, and so are the wars: the zones being fought over, and the armies as they move.",
-        "Click a country or a province for the same card as on the Political map. The colours at the top, such as People or Economy, work here too.",
-        "Zoom out past the whole Earth and you are in space. Come back down and you land on the globe again.",
-        "Political, Atlas and The Net are still there, just as they were.",
-      ],
-    }],
-  },
-  // Ships as small beside the worlds as they should look (Game/Space/fly/behind.js, zoom/shipsOn.js).
+  // Ships as small as they should look (fly/behind.js, zoom/shipsOn.js); three more peoples by themselves (age/powerRows.js); the night quarter (walk/towers.js); starlight (land/scene.js).
   {
     id: "2027-01-true-sizes",
     kind: "minor",
@@ -129,36 +132,24 @@ const NEW_UPDATES = [
         "A rock you aim at tells you how far it is in metres.",
       ],
       button: "To the stars",
-    }],
-  },
-  // The Earth as one large page (Game/Space/earth/EarthPanel.jsx).
-  {
-    id: "2027-01-earth-page",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "The Earth on one large page",
+    }, {
+      title: "Three more peoples live their own lives",
       items: [
-        "Press the Earth in space and all you have there opens on one large page: your ship, satellites, stations, launch site and port, each with its picture.",
-        "Being built now shows every station and ship on its way, how far it is and the day it is ready.",
-        "Build something new has a picture and a price for all you can put up round the Earth. Each part has a page of its own down the side.",
-        "What your satellites do for you is counted for them alone. Before, Watching also took credit for what your research did for your soldiers.",
-        "Close the small card beside a planet and a press on that planet brings it back.",
+        "The Velune and the Naiun farm, mine and trade with the others, sign treaties and go to war now, whether or not you do anything about it.",
+        "The Ouranth have land and stores of their own at the rim. They stay out of everybody's wars.",
       ],
-    }],
-  },
-  // Buttons along the bottom again, the pages as large as before the clear view, and moved by their bar (menu/Menu.jsx Along, window/place.js).
-  {
-    id: "2026-12-buttons-and-large-pages",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
-      title: "Closer to hand",
+    }, {
+      title: "The night quarter in your city's colours",
       items: [
-        "Phone, People and Actions stand beside Menu again. The maps and the Advisor stand at the bottom right.",
-        "You, People, Business, Power, Science and Actions open large again, with their pages down the side.",
-        "Take a page by the bar with its name and put it where you like. It opens there next time.",
-        "The small cards on the maps stay as they are.",
+        "The night quarter of your great cities is dark grey metal and dark glass now, with blue lines of light.",
+        "The great pictures on its towers glow in cool blue, and a few in orange.",
+        "From high up you see it in the same colours, on the same pale paving as the streets around it.",
+      ],
+    }, {
+      title: "Nights you can see in",
+      items: [
+        "Land by night on a world with air and the stars give a little light, so you see where you set down.",
+        "A land you press on the night side of a world no longer turns into a flat grey patch.",
       ],
     }],
   },
