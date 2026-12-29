@@ -41,14 +41,19 @@ def lining(who,keep,P,T,UVc,imgs):
     for _ in range(2): e=np.sort(F[:,[[0,1],[1,2],[2,0]]].reshape(-1,2),1); u,i=np.unique(e,axis=0,return_inverse=True); m=len(V)+i.reshape(-1,3); a,b,c=F.T; x,y,z=m.T; V=np.r_[V,V[u].mean(1)]; F=np.concatenate([np.c_[a,x,z],np.c_[x,b,y],np.c_[z,y,c],np.c_[x,y,z]])   # (as fine as the cloth round it, or its edge is nibbled when both are thinned)
     c=UVc.mean(1); col=look_at(imgs[0],c); nm=look_at(imgs[2],c)/127.5-1; m=np.median(col[(col.max(1)-col.min(1))<14],0); b=np.argmin(abs(col-m).sum(1)+60*np.linalg.norm(nm[:,:2],axis=1)); return V,F,np.broadcast_to(c[b],(len(F),3,2)).copy()
 def compact(P,T): u,i=np.unique(T,return_inverse=True); return P[u],i.reshape(-1,3),u
-def make(who,key,P,T,UVc,imgs,slot,target,light,out,size=2048,sleeve=None,meta={},keep_in=.02,margin=.03,bare=False,flared=False,bones=None,heel=0.,hide=None,sink=0.):
-    """P,T: the fitted cloth, welded, both sides of it; UVc: the original picture's places, three corners a triangle. bare: from where up (or, a function of heights, where) no underwear is seen by it; bones: its own way of saying what moves with what, (cloth, triangles) -> weights; heel: how far the foot is turned up in it; hide: skin that is never drawn in it, by where it is; sink: how much further in the lining is put, where it came through thin cloth"""
+def make(who,key,P,T,UVc,imgs,slot,target,light,out,size=2048,sleeve=None,meta={},keep_in=.02,margin=.03,bare=False,flared=False,bones=None,heel=0.,hide=None,sink=0.,facing=False,seam=.07,under=.004):
+    """P,T: the fitted cloth, welded, both sides of it; UVc: the original picture's places, three corners a triangle. bare: from where up (or, a function of heights, where) no underwear is seen by it; bones: its own way of saying what moves with what, (cloth, triangles) -> weights; heel: how far the foot is turned up in it; hide: skin that is never drawn in it, by where it is; sink: how much further in the lining is put, where it came through thin cloth; under: how far from what can be seen skin begins to be drawn in (more in a wide sleeve, whose arm turns in it); seam: over how much of the cloth a sleeve goes over from the trunk to the arm; facing: which side is out goes by how far the body is straight ahead of each, not by the nearest skin, sleeves by the arm and the rest by the trunk (at the armpit the ribs' cloth is nearer to the arm than to the ribs)"""
     t0=time.time(); say=lambda *a:print('  ',*a,f'{time.time()-t0:.0f}s',flush=True); B=body(who); Bv,Bf=body_low(who); Bv=shoes.heeled(who,Bv,heel) if heel else Bv; no=(lambda y:y>1.12) if bare is True else bare
     def thin(P,T,t): r,=simplify(P,np.zeros((len(P),2)),T,normals(P,T),np.zeros(len(P),bool),[t],wn=.006); return compact(P,r)
     M,F,_=thin(P,T,90000); say('middle',len(F))
     # which side is out: of two faces back to back the one further from the skin
     skin=cKDTree(Solid((Bv,Bf),step=.006).Q); c=M[F].mean(1); nf=fnorm(M,F); t,d,_,_=Rays((M,F)).run(c-nf*2e-5,-nf); ok=(t>=0)&(d<.014); ok[ok]&=(nf[t[ok]]*nf[ok]).sum(1)<-.35; far=skin.query(c,workers=-1)[0]; o=open_to(M,F,[(Bv,Bf)],16)
-    x=np.where(o>.35,1.,.5); q=np.where(ok)[0]; x[q]=np.where(far[q]>far[t[q]],1.,0.); x[(o>.75)&~ok]=1; x=even_mask(len(M),F,x,4); out_=x>.5
+    x=np.where(o>.35,1.,.5); q=np.where(ok)[0]; x[q]=np.where(far[q]>far[t[q]],1.,0.); 
+    if facing:
+        arm=B.W[:,[i for i,b in enumerate(B.BONES) if b.startswith(('upperarm','lowerarm','wrist','finger'))]].sum(1)[B.T].mean(1)>.5; on=sleeve(c); ahead=np.ones(len(c))
+        for own,skin_ in((on,arm),(~on,~arm)): hit,d_,_,_=Rays((B.V,B.T[skin_])).run(c[own]+nf[own]*2e-5,nf[own]); ahead[own]=np.where(hit>=0,d_,1.)
+        m=abs(ahead[q]-ahead[t[q]])>.004; x[q[m]]=np.where(ahead[q[m]]>ahead[t[q[m]]],1.,0.)
+    x[(o>.75)&~ok]=1; x=even_mask(len(M),F,x,4); out_=x>.5
     from scipy.sparse.csgraph import connected_components as cc
     def tidy(V,I,m,least):
         f=I[m]; e=np.r_[f[:,:2],f[:,1:]]; l=cc(sp.coo_matrix((np.ones(len(e)),(e[:,0],e[:,1])),(len(V),)*2),False)[1]; a=np.linalg.norm(np.cross(V[I[:,1]]-V[I[:,0]],V[I[:,2]]-V[I[:,0]]),axis=1)/2; s=np.bincount(l[f[:,0]],a[m],len(V)); w=np.where(m)[0]; m=m.copy(); m[w[s[l[f[:,0]]]<least]]=False; return m
@@ -86,11 +91,15 @@ def make(who,key,P,T,UVc,imgs,slot,target,light,out,size=2048,sleeve=None,meta={
     # --- bones, and what lies behind the outer side
     OV,OF,ou=compact(V,I[outer]); sl=None if sleeve is None else sleeve(OV); W=np.zeros((len(V),len(B.BONES))); w=bones(OV,OF) if bones else follow(who,OV,OF,slot,sl)
     if sl is not None:   # where a sleeve begins the bones go over from the trunk to the arm along a hand's breadth, or the neckline had a step in it there
-        e=np.r_[OF[:,:2],OF[:,1:],OF[:,[2,0]]]; m=sl[e[:,0]]!=sl[e[:,1]]; near=cKDTree(OV[np.unique(e[m])]).query(OV)[0]; k=np.clip(1.25-near/.07,0,1)[:,None]; ln=1/np.maximum(np.linalg.norm(OV[e[:,0]]-OV[e[:,1]],axis=1),.002); A=sp.coo_matrix((ln,(e[:,0],e[:,1])),(len(OV),)*2).tocsr(); A=A+A.T; dg=np.maximum(np.asarray(A.sum(1)).ravel(),1e-9)[:,None]
+        e=np.r_[OF[:,:2],OF[:,1:],OF[:,[2,0]]]; m=sl[e[:,0]]!=sl[e[:,1]]; near=cKDTree(OV[np.unique(e[m])]).query(OV)[0]; k=np.clip(1.25-near/seam,0,1)[:,None]; ln=1/np.maximum(np.linalg.norm(OV[e[:,0]]-OV[e[:,1]],axis=1),.002); A=sp.coo_matrix((ln,(e[:,0],e[:,1])),(len(OV),)*2).tocsr(); A=A+A.T; dg=np.maximum(np.asarray(A.sum(1)).ravel(),1e-9)[:,None]
         for _ in range(90): w=w*(1-.8*k)+(A@w)/dg*.8*k
         w/=w.sum(1,keepdims=True)
     W[ou]=w; rest=np.setdiff1d(np.arange(len(V)),ou); V=V.copy(); V[rest]+=normals(V,I)[rest]*sink; say('bones')
-    tr,wt=on_faces(OV,OF,V[rest]); W[rest]=(w[tr]*wt[...,None]).sum(1); wq=np.round(wt*254).astype(int); wq[:,0]=255-wq[:,1]-wq[:,2]
+    tr,wt=on_faces(OV,OF,V[rest])
+    if sleeve is not None:   # the lining under the arm goes with its own sleeve, not with the ribs' cloth right below it
+        f_,r_=sleeve(OV[OF].mean(1)),sleeve(V[rest])
+        for q in(True,False): a,b=np.where(f_==q)[0],np.where(r_==q)[0]; tr[b],wt[b]=on_faces(OV,OF[a],V[rest[b]])
+    W[rest]=(w[tr]*wt[...,None]).sum(1); wq=np.round(wt*254).astype(int); wq[:,0]=255-wq[:,1]-wq[:,2]
     if flared:   # a flared leg hangs in one: below the knee all of it at one height moves alike, or its panels slid out through one another as the knee bent
         kn=B.heads[B.BONES.index('lowerleg01.L')][1]; ys=np.arange(0,kn+.2,.01); k=np.clip((kn+.05-V[:,1])/.12,0,1); k=(k*k*(3-2*k))[:,None]
         for sg,no in((1,'.R'),(-1,'.L')):
@@ -101,7 +110,7 @@ def make(who,key,P,T,UVc,imgs,slot,target,light,out,size=2048,sleeve=None,meta={
             q='.L' if sg>0 else '.R'; hang=(.24*low*back*back*(3-2*back))[:,None]; Wm=W[m]*(1-hang); Wm[:,B.BONES.index('upperleg02'+q)]+=hang[:,0]; W[m]=Wm
     tn=np.zeros_like(V); on_=normals(OV,OF); tn[ou]=on_; tn[rest]=(on_[tr]*wt[...,None]).sum(1); tn/=np.maximum(np.linalg.norm(tn,axis=1,keepdims=True),1e-9)
     Bq=G.skin_faces(who)[1]; BN=normals(Bv,Bf); vv=np.unique(Bq); see=sees(Bv[vv],BN[vv],(V,I),(Bv,Bf)); vis=vv[see>.02]; tq=cKDTree(Bv[vis]); dq=np.full(len(Bv),9.); dq[vv]=tq.query(Bv[vv],workers=-1)[0]; dq[vis]=0
-    far_=margin(Bv) if callable(margin) else np.full(len(Bv),margin); cov=(dq[Bq]>far_[Bq]).all(1); tuck=(dq[Bq]>.004).all(1); q=hide(B.V)[Bq].all(1) if hide else False; cov|=q; tuck|=q; say('covers',cov.sum(),tuck.sum(),'of',len(cov))
+    far_=margin(Bv) if callable(margin) else np.full(len(Bv),margin); cov=(dq[Bq]>far_[Bq]).all(1); in_=under(Bv) if callable(under) else np.full(len(Bv),under); tuck=(dq[Bq]>in_[Bq]).all(1); q=hide(B.V)[Bq].all(1) if hide else False; cov|=q; tuck|=q; say('covers',cov.sum(),tuck.sum(),'of',len(cov))
     # light: thinned from the drawn points, picture places and all, so that no triangle of it lies across two pieces of the picture
     L2,=simplify(V[src],uv,tri,NV[src],np.zeros(len(src),bool),[light],wn=.006,wuv=.02); say('light',len(L2))
     K=Pack(); fu=np.full(len(src),-1); fl=tri.ravel(); _,fi=np.unique(fl,return_index=True); od=fl[np.sort(fi)]; fu[od]=np.arange(len(od)); I_=fu[tri]; L2=fu[L2]; vs=src[od]; U_=uv[od]; g2=np.full(len(V),-1); _,fi=np.unique(vs,return_index=True); go=vs[np.sort(fi)]; g2[go]=np.arange(len(go))
