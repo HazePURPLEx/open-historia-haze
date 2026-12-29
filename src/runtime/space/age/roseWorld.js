@@ -1,3 +1,5 @@
 /*! Open Historia — the world of rose salt lakes © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Ross 154 III: its sea is drying up. What is left of it is brine, shallow and still and rose with what lives in it, and salt as far as one sees. How it looks is worldThemes.js.
 export const ROSE = "p:ross-154:3";
+/** Its places: as many as it always had, called the same and good for the same, so that an older game goes on as it was. Only where they lie is new: each by shallow brine or on the salt beside it, with towers of salt in sight (Game/Space/open/brine.js), the first where a ship comes down by itself: as in spots.js. */
+export const ROSE_LANDS = Object.freeze([["The largest island", 18.5565, 20.4322, "flat", "shore"], ["The south ice", 78.6322, -64.3781, "ice", "ice"], ["The sleeping hills", 81.3807, 43.8876, "sun", "mountain"], ["The high cliffs", -93.8579, -58.2775, "view", "canyon"], ["The north ice", -96.3492, 74.286, "view", "ice"], ["The high peaks", -37.7225, 48.885, "metal", "mountain"], ["The sunken road", 94.1427, -41.6706, "metal", "canyon"], ["The windy cape", -160.4352, 8.0503, "view", "shore"]]);
