@@ -113,7 +113,7 @@ export const HOMES = Object.freeze({
     col=mix(col,stone,clamp(hold_*soot*1.15,0.,.9));ex=0.;shine=0.;`,
     light: `
     {float m1=dot(nw,sunw);o=col*(li*max(0.,m1)*st(-.05,.1,mu)*mix(.05,1.,shade)+vec3(.05,.022,.012)*dl);float storm=st(.55,.76,fbm(vec3(wp.x*2.4,wp.y*6.5,wp.z*2.4)+vec3(drift*3.,0.,0.)+(n2-.5)*.7,6))*st(.75,.25,abs(wp.y+.1));o=mix(o,vec3(.60,.29,.145)*li*max(0.,mu),storm*.45);
-    float late=st(.14,-.10,mu),busy=.25+1.3*st(.42,.66,fbm(wp*20.,4));vec3 fire=vec3(1.,.42,.11);float lamps=hold_*(lamps_(wp)*2.6*st(.40,.66,fbm(wp*110.+4.,4))*busy+.035);
+    float late=st(.14,-.10,mu),busy=.25+1.3*st(.42,.66,fbm(wp*20.,4));vec3 fire=vec3(1.,.42,.11);float many=st(.40,.66,fbm(wp*110.+4.,4))*busy,lamps=hold_*(lamps_(wp)*2.6*many+.016*many*many*hold_);
     o+=fire*lamps*(late*1.15+.012)*(1.-storm*.7);
     // (On the floors of the deepest canyons the forges never go out.)
     float forge=st(.93,1.,cut_)*st(.55,.70,fbm(wp*8.+5.,4));o+=(vec3(1.,.22,.04)*forge*(.22+1.5*st(.80,.95,ridge(wp*40.+n1,3))))*(late*.8+.14);}`, end: "" },
