@@ -12,6 +12,9 @@ Black slabs, straight edges, thin cold light, like their station. The world of `
 - `look.js` (kinds 220 to 224 and 260 to 264; 225 to 229 are the station's): plates, ribs, slits, wet ground, gates, the light inside the tower; `inHaze` puts a model's own material into this city's haze. `heaven.js`: clouds.
 - What the ground shows is a true picture: the city is drawn first from under the ground, at half the size (`mirror`).
 
+## Where its files come from
+`kept/obelisk.glb`, `obelisk-far.glb` and the shape of the great tower: the owner's own models, made with Meshy on a paid plan. `kept/march-mid.glb`, `march-low.glb`: the game's own `soldier.glb`, made plainer. `hold/cracks.webp`, `shell/grown.webp`: our own pictures, made by scripts on the branches of the Hurn's and the Ouranth's cities. The photographed surfaces are those the game already has (CC0).
+
 ## Done
 - 11.9 million triangles a picture became 0.7 to 2.6 million (3.1 from high up behind the great tower); the agreed pictures look the same. 98 calls before, 80 to 130 now.
 - The machines march in step, the lines fly. A lighter setting, `set({ full: false })`: no mirror, plainer machines; 1.3 to 1.4 million triangles, 60 to 80 calls. `hourAt` changes only what comes through the clouds, the lamps always burn.
