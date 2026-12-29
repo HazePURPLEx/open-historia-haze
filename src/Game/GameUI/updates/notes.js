@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The south end of the Ouranth's city and its sky (Game/Space/walk/shell/end.js, heaven.js).
+  {
+    id: "2027-01-gate-of-the-ouranth",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The gate of the Ouranth",
+      items: [
+        "Turn round as you come into the city of the Ouranth: a great gate now closes the valley behind you, two folded wings of pearl between two horns that hold a small star.",
+        "The gate stays shut. On both sides of it a wall full of lit windows climbs with the terraces, with round towers under feathers.",
+        "The clouds over the city are gone. You see the same black sky, stars and white sun as on the shell outside, and the great ribs of the shell rise behind the wall.",
+      ],
+      button: "Close",
+    }],
+  },
   // His launch site on the Earth (Game/Space/port/launch.js).
   {
     id: "2027-01-earth-launch-site",
