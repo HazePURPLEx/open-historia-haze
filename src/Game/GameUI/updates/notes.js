@@ -53,7 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // The Earth as a ball, and his ship landing on it (Game/Globe/, Game/Space/open/relief.js, docs/integration/earth-globe/).
+  // The Earth as a ball, and his ship landing on it (Game/Globe/, Game/Space/open/relief.js, docs/integration/earth-globe/); the Earth as one large page (Game/Space/earth/EarthPanel.jsx), the buttons and pages of the clear view (menu/Menu.jsx), and a race on everybody's name (GameUI/raceTag.jsx).
   {
     id: "2027-01-earth-globe",
     kind: "minor",
@@ -76,14 +76,7 @@ const NEW_UPDATES = [
         "Deserts have seas of sand with dunes, woods have edges and clearings, and the sea breaks white along its shores.",
         "Your ship stays where you left it. The shapes of the land come over the internet as you fly; without it you land on simpler ground.",
       ],
-    }],
-  },
-  // The Earth as one large page (Game/Space/earth/EarthPanel.jsx), and the buttons and pages of the clear view (menu/Menu.jsx Along, window/place.js).
-  {
-    id: "2027-01-earth-page",
-    kind: "minor",
-    date: "2026-12-29",
-    banners: [{
+    }, {
       title: "The Earth on one large page",
       items: [
         "Press the Earth in space and all you have there opens on one large page: your ship, satellites, stations, launch site and port, each with its picture.",
@@ -107,6 +100,14 @@ const NEW_UPDATES = [
         "Take a page by the bar with its name and put it where you like. It opens there next time.",
         "The small cards on the maps stay as they are.",
         "Skipping a year is quicker in a game with companies.",
+      ],
+    }, {
+      title: "Everybody has a race",
+      items: [
+        "A tag with somebody's race stands beside Adult, Child or Ageless, on their page and on their contact card: Human, Liss, Hurn, Berrotur and every other people.",
+        "To change it, open somebody's page, press Edit, tick Not human and choose a race.",
+        "Make a race of your own there or in the Editor, with a name and a colour.",
+        "In the Editor, under Face, the faces can be sorted by race, and you choose which ones are in a race of your own. Any face still goes on anybody.",
       ],
     }],
   },
