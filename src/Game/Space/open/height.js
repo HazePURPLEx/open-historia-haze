@@ -12,7 +12,7 @@ import { builtAt, shelled } from "./shell.js";
 import { bogged, cracked, evens, HUMPS, lies, PATCHES, sinks, wander } from "./bog.js";
 import { broken } from "./plates.js";
 import { heaped, sprung } from "./springs.js";
-import { hill, landings, stepped, swell } from "./steps.js";
+import { hill, landings, stepped, stepWood, swell } from "./steps.js";
 
 const f = Math.fround, PI = Math.PI, clamp = (v, low, high) => (v < low ? low : v > high ? high : v), mix = (a, b, t) => a + (b - a) * t;
 export const smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
@@ -114,6 +114,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
       const cap = mix(80.5, 84.5, bars.warmth) + (n2 - 0.5) * 7; blend(col, SNOWS[2], smooth(cap, cap + 1.6, lad) * smooth(0.004, 0.012, bars.air) * (1 - 0.9 * smooth(0.55, 0.95, bars.warmth) - (bars.warmth > 0.995 ? 0.1 : 0)) * iced); if (wet && over > 0 && over < 110) blend(col, beach_, 0.55 * (1 - over / 110));
     }
     if (hue && (shell_ || look.streets)) it.hue.fill(look.streets ? 0.05 : 0.08);
+    if (hue && stairs_) for (let n = 0; n < 3; n += 1) it.hue[n] = mix([0.165, 0.158, 0.066][n], [0.026, 0.056, 0.02][n], stairs_.wood) * (0.72 + 0.56 * n1); // (Fields, and the woods over them.)
     if (hue && cut > 0) for (let n = 0; n < 3; n += 1) it.hue[n] *= 1 - 0.34 * cut; // (The floor of a canyon is darker than the land over it.)
     // (On a shore the sea has cut flat, a place where he has built nothing yet keeps the shore's own rock and pools; and a home world with canyons, a shell, dunes or a lake of its own keeps those.)
     for (const town of towns) { if (town.empty && (look.skerries || look.canyons || look.shell || look.dunes || look.mere || look.streets || look.isle || look.steps)) continue; const p = town.here(x, y, z); if (!p) continue; const off = Math.hypot(p.x, p.z); if (off > OUT) continue; const level = town.high + town.sea; const its = town.high + town.at(p.x, p.z), far = smooth(IN, OUT, off), rise = look.bog ? Math.ceil((level + 4.5) / look.bog.step) * look.bog.step - level + 0.5 : 5; // (In a drowned land just as high as one of its steps, where pools can lie.)
@@ -130,7 +131,8 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
   };
   // (The land without its smallest hills, for a basin of a spring to lie as high as.)
   const levelOf = (X, Y, Z) => { const l = Math.hypot(X, Y, Z); return at(X / l, Y / l, Z / l, 12, false, true).high; };
-  return { at, sea, radius, /** Its islands, where it has any of its own (isle.js). */ isles: isle_, /** How much of its shell was finished there (shell.js), or null. */ built: look.shell ? (x, y, z) => builtAt(cloudy, x, y, z) : null, plates: plates || Boolean(look.springs), /** Whether its sea is so clear that the ground shows through (skerries.js). */ clear: Boolean(look.skerries || look.isle), /** Whether what grows here has colours of its own, and grows wherever it isn't white. */ lush: Boolean(own_), /** How far over the water ground must lie for a ship to stand on it, in metres: in a drowned land its legs may stand in it. */ dry: look.springs ? -0.6 : look.bog?.ice ? 0.1 : look.bog && !look.bog.lava ? -0.3 : 0.4, /** How high the land lies there on the whole, its hills left out. */ level: (x, y, z) => { if (look.shell || look.streets) return 0; if (look.isle) return sea + 2; const la = Math.asin(clamp(y, -1, 1)); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - la / PI); } };
+  const kinds_ = steps_ ? { trees: 1, firs: 0, hot: 1, wet: 0 } : null;
+  return { at, sea, radius, ...(steps_ ? { /** Woods only on the tops of its hills. */ woods: () => kinds_, wooded: (x, y, z) => { at(x, y, z, 12, false, false); return stepWood(); }, grows: () => 1 } : {}), /** Its islands, where it has any of its own (isle.js). */ isles: isle_, /** How much of its shell was finished there (shell.js), or null. */ built: look.shell ? (x, y, z) => builtAt(cloudy, x, y, z) : null, plates: plates || Boolean(look.springs), /** Whether its sea is so clear that the ground shows through (skerries.js). */ clear: Boolean(look.skerries || look.isle), /** Whether what grows here has colours of its own, and grows wherever it isn't white. */ lush: Boolean(own_), /** How far over the water ground must lie for a ship to stand on it, in metres: in a drowned land its legs may stand in it. */ dry: look.springs ? -0.6 : look.bog?.ice ? 0.1 : look.bog && !look.bog.lava ? -0.3 : 0.4, /** How high the land lies there on the whole, its hills left out. */ level: (x, y, z) => { if (look.shell || look.streets) return 0; if (look.isle) return sea + 2; const la = Math.asin(clamp(y, -1, 1)); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - la / PI); } };
 };
 /** How high a city's paving lies. `its`: how high the land lies there on the whole; `sea`: the world's; `own`: the city's sea, counted from its paving. Where the world's sea would be over it, the city stands so high that both are one water. */
 export const pavedAt = (its, sea, own) => Math.max(its, sea, own > DRY_TOWN ? sea - own : sea);

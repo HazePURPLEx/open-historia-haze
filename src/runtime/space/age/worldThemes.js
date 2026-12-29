@@ -197,12 +197,12 @@ const THEMES = new Map([
   [STEPPED_HILLS, deep({
     key: "steps", least: 0.6,
     colours: { main: "#6f7f3a", second: "#8a7350", light: "#ffd58a", dark: "#26361f", pale: "#d8cda6" },
-    sky: { low: "#e6d6b2", high: "#5c8c9c", sun: [1, 0.86, 0.64], lit: "#fff0d2", dim: "#8a97a0", cover: 0.35, haze: 1.5, mist: 0, through: 1, halo: "#ffe2a8", dusk: [1, 0.62, 0.34], veils: true },
+    sky: { low: "#e6d6b2", high: "#5c8c9c", sun: [1, 0.86, 0.64], lit: "#fff0d2", dim: "#8a97a0", cover: 0.35, haze: 1.15, mist: 0, through: 1, halo: "#ffe2a8", dusk: [1, 0.62, 0.34], veils: true },
     over: [],
     soil: { dust: "#8a7350", sand: "#b39a6c", rust: "#6e5236", cliff: "#5c4e3a", moss: "#5d7034", olive: "#7f8440", leaf: "#8aa045", beach: "#a89468", shoal: "#3f7a6c", deep: "#0f3a44" },
     grows: { dry: "#8f8a4c", open: "#6f7f3a", thick: "#3d5228", shore: "#a89468" }, tinge: null, ice: 0, paint: ["#5a6636", "#75824a", "#a39c80", "#2f4a30"], sea: [0.8, 1.05, 0.95],
     steps: { rise: 2.2, high: 340 }, stones: false,
-    blades: null, woods: 0, bushes: 0,
+    blades: null, woods: 1, bushes: 0,
     plants: [], beasts: [],
   })],
   // One idea: a night at sea. A low island of dark rock under a great pale moon, and the only lights far and wide are those of the towns at the bottom of the water.
