@@ -29,12 +29,12 @@ const crownStuff = (all, map, leans) => {
       .replace("#include <map_fragment>", "#include <map_fragment>\n{vec2 a=dFdx(vMapUv)*vec2(768.,2048.),b=dFdy(vMapUv)*vec2(768.,2048.);float l=.5*log2(max(max(dot(a,a),dot(b,b)),1.)),edge=abs(dot(normalize(vOut),normalize(cameraPosition-vAt)));diffuseColor.a=min(1.,diffuseColor.a*(1.+l*.20))*smoothstep(.14,.46,edge);diffuseColor.rgb*=mix(vec3(1.06,1.,.96),vec3(.90,.92,1.05),vLuck)*mix(1.35,1.,smoothstep(.72,1.,vUp));}")
       .replace("#include <normal_fragment_begin>", "vec3 way_=texture2D(leans,vMapUv).rgb*2.-1.,face_=normalize(vOut);if(dot(face_,cameraPosition-vAt)<0.)face_=-face_;vec3 normal=normalize((viewMatrix*vec4(normalize(vRight)*way_.x+vec3(0.,way_.y+.3,0.)+face_*max(.2,way_.z),0.)).xyz);vec3 nonPerturbedNormal=normal;float faceDirection=1.;")
       // (Petals let the low sun through.)
-      .replace("#include <opaque_fragment>", "{float t=pow(max(0.,dot(normalize(vAt-cameraPosition),toSun)),4.);outgoingLight+=diffuseColor.rgb*(skyBare(normalize(vec3(vOut.x,.35,vOut.z)))*.38+vec3(1.,.56,.34)*1.1*t);outgoingLight-=reflectedLight.directSpecular*.9;}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+      .replace("#include <opaque_fragment>", "{float t=pow(max(0.,dot(normalize(vAt-cameraPosition),toSun)),4.);outgoingLight+=diffuseColor.rgb*(skyBare(normalize(vec3(vOut.x,.35,vOut.z)))*.62+vec3(1.,.56,.34)*1.1*t);outgoingLight-=reflectedLight.directSpecular*.9;}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   }; m.customProgramCacheKey = () => "weeper"; return m;
 };
 /** `all`: what the rest of the picture is drawn with (scene.js); `theme`. Put `group` in the scene, say whose ground it is with `from({ height, sea, seed, site })` and call `near(x, z)` before each picture. */
 export const createWeepers = (all, theme) => {
-  const group = new Group(), night = { value: 0 }, shape = crownShape(), stuff = crownStuff(all, picture("wisteria", true), picture("wisteria-slopes", false)), post = new CylinderGeometry(0.03, 0.06, 1.35, 5, 1, true).translate(0.02, 0.675, 0), plain = new MeshStandardMaterial({ color: "#6f6878", roughness: 1 }), held = [shape, stuff, post, plain];
+  const group = new Group(), night = { value: 0 }, shape = crownShape(), stuff = crownStuff(all, picture("wisteria", true), picture("wisteria-slopes", false)), post = new CylinderGeometry(0.05, 0.085, 1.35, 5, 1, true).translate(0.02, 0.675, 0), plain = new MeshStandardMaterial({ color: "#b8a89c", roughness: 1 }), held = [shape, stuff, post, plain];
   plain.onBeforeCompile = (s) => { Object.assign(s.uniforms, all); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt;").replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt;${SKY}${FAR}`).replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>"); }; plain.customProgramCacheKey = () => "weeper-post";
   const mesh = (its, of, room, shade) => { const one = new InstancedMesh(its, of, room); one.frustumCulled = false; one.count = 0; one.castShadow = shade; one.receiveShadow = true; group.add(one); held.push(one); return one; }, crowns = mesh(shape, stuff, TREES, true), posts = mesh(post, plain, TREES, false); let trunks = [], waits = 1, gone = false;
   bringThing("wtrunk").then((it) => { waits = 0; if (gone) return; const its = wildStuff(all, it, { night, glows: 0, bark: 0.8 }); held.push(its); trunks = ROOM.map((room, n) => mesh(it.fine[n], its, room, n < 1)); last = null; }).catch((error) => { waits = 0; console.warn("[weepers]", error); });
@@ -57,6 +57,8 @@ export const createWeepers = (all, theme) => {
         return { x, z, y, tall, broad: 0.95 + 0.4 * hash(i, j, 864), turn: hash(i, j, 865) * 6.283 };
       } });
     },
+    /** How far x, z is from the trees along the shore where he first comes down: no boulder lies between them. */
+    off: (x, z) => first.reduce((least, one) => Math.min(least, Math.hypot(x - one.x, z - one.z) - one.tall * SOLID), 1e9),
     /** Where nothing may stand: { x, z, r } under his ship, or null. */
     hole(one) { if (Boolean(one) !== Boolean(hole) || (one && Math.hypot(one.x - hole.x, one.z - hole.z) > 1)) last = null; hole = one; },
     /** He is at x, z. `now`: everything at once. Says whether something new was set down. */

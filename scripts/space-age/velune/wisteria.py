@@ -5,7 +5,7 @@ from scipy.ndimage import label, gaussian_filter
 src, out = sys.argv[1:3]; TOP, LOW = 40, 1640
 def slice_(n):
     c = np.asarray(Image.open(f"{src}/slab-{n}-colour.png").convert("RGBA")).astype(np.float32) / 255; l = np.asarray(Image.open(f"{src}/slab-{n}-lean.png").convert("RGBA")).astype(np.float32) / 255
-    a = c[..., 3]; lab, k = label(a > 0.3); size = np.bincount(lab.ravel()); a = a * (size[lab] > 260) * (lab > 0); return c[TOP:LOW, :, :3], a[TOP:LOW], l[TOP:LOW, :, :3]
+    a = c[..., 3]; lab, k = label(a > 0.3); size = np.bincount(lab.ravel()); a = a * (size[lab] > 3200) * (lab > 0); return c[TOP:LOW, :, :3], a[TOP:LOW], l[TOP:LOW, :, :3]
 def over(front, back):
     a, b = front[1][..., None], back[1][..., None]; w = a + b * (1 - a); return tuple(np.where(w > 0, (f * a + g * b * (1 - a)) / np.maximum(w, 1e-4), 0) for f, g in ((front[0], back[0] * 0.8), (front[2], back[2]))) + (w[..., 0],)
 rows = []

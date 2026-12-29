@@ -181,7 +181,7 @@ const THEMES = new Map([
     grows: { dry: "#8f82a0", open: "#7d6e8c", thick: "#6d5f86", shore: "#cdbfa8" }, tinge: null, ice: 0, paint: ["#4a3d5c", "#7d6e8c", "#cdbfa8", "#3a4a5c"], sea: [0.7, 0.62, 0.85],
     water: { shallow: "#3a4a5c", deep: "#141a26", film: "#cdbfa8" }, moss: true, float: { lng: 92.39259, lat: -53.00227, over: 92 },
     mere: { lng: 92.39259, lat: -53.00227, lobes: [[0, 0, 592], [-900, 520, 760], [-420, -560, 430], [180, 900, 420]], isles: [[250, -300, 26, 3.2], [140, -420, 15, 1.7], [-700, 60, 60, 7], [420, 300, 20, 2.2]], shore: [552, -281] },
-    blades: ["#d2c9da", "#a9a0b8", "#cfc6b8"], roots: "#5a6468", tips: "#f0e6da", unlit: true, weepers: 0.5, woods: 0, bushes: 0,
+    blades: ["#d2c9da", "#a9a0b8", "#cfc6b8"], roots: "#5a6468", tips: "#f0e6da", unlit: true, weepers: 0.5, rock: [1.0, 0.96, 1.16], woods: 0, bushes: 0,
     plants: [], beasts: [],
   })],
 ]);

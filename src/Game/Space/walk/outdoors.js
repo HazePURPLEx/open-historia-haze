@@ -40,7 +40,7 @@ const split = (rows, n) => { const out = Array.from({ length: n }, () => []); fo
  */
 export const createOutdoors = ({ all, stuff, look, height, sea, bars, seed = 0, keepOff, green: grows, hue: tone = null, theme = null, broad = false, ms = 2.5 }) => {
   const how = themed(theme), ice = Boolean(theme?.bog?.ice);
-  let strewn = createStrewn({ height, sea, bars, seed, keepOff, green: grows, ...how }), { fields } = strewn; const rocky = rockStuff(all, look, ice), held = [rocky], meshes = [], keep = (one) => { held.push(one.mesh); meshes.push(one.mesh); return one; };
+  let strewn = createStrewn({ height, sea, bars, seed, keepOff, green: grows, ...how }), { fields } = strewn; const rocky = rockStuff(all, look, ice, theme?.rock || null), held = [rocky], meshes = [], keep = (one) => { held.push(one.mesh); meshes.push(one.mesh); return one; };
   const whole = [1, 2, 3, 4].map((n) => rock(n, 4)), plain = [1, 2, 3, 4].map((n) => rock(n, 1)); held.push(...whole, ...plain);
   const close = whole.map((shape) => keep(stones(shape, rocky, 160, true))), away = plain.map((shape) => keep(stones(shape, rocky, 1400, false))), tiny = plain.map((shape) => keep(stones(shape, rocky, 1200, true))), chips = whole.map((shape) => keep(stones(shape, rocky, 260, true))), pebbles = plain.map((shape) => keep(stones(shape, rocky, 500, false)));
   const bank = drift(), blown = new InstancedMesh(bank, driftStuff(all, look, ice), 90), way = new Vector3(); blown.receiveShadow = true; blown.frustumCulled = false; blown.count = 0; blown.renderOrder = -4; held.push(bank, blown.material, blown); meshes.push(blown); blown.setColorAt(0, hue.setRGB(1, 1, 1)); let gone = false, high = height, toned = tone;

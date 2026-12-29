@@ -75,7 +75,7 @@ def honey(c, m):   # (Red desert rock in the colours of a honey one.)
     g = (c @ np.array([0.3, 0.55, 0.15]))[..., None]; t = np.clip((c - g) * 0.62 + g, 0, 1); return np.clip(t * np.array([1.12, 1.10, 0.92]) + (0.05 * g + 0.02) * np.array([1, 0.8, 0.35]), 0, 1)
 TINTS["sandstone"] = TINTS["mesa"] = honey
 def birch(c, m):   # (The trunk of the trees at the Velune's lake: its red wood is bark like the rest of it, pale and a little violet, darker towards the roots.)
-    g = (c @ np.array([0.3, 0.55, 0.15]))[..., None]; red = S(0.03, 0.12, c[..., 0] - c[..., 2])[..., None]; g = g * (1 - red) + (g * 0.7 + 0.2 * patches(m, 0.03, 7)[..., None]) * red; return np.clip(g * np.array([0.93, 0.88, 0.98]) * (0.95 + 0.25 * S(0.05, 0.7, m["y"]))[..., None], 0, 1)
+    g = (c @ np.array([0.3, 0.55, 0.15]))[..., None]; red = S(0.03, 0.12, c[..., 0] - c[..., 2])[..., None]; g = g * (1 - red) + (g * 0.8 + 0.22 * patches(m, 0.03, 7)[..., None]) * red; low = (1 - S(0.22, 0.6, m["y"]))[..., None]; g = g * (1 - 0.8 * low) + (0.24 + 0.22 * patches(m, 0.02, 8)[..., None]) * 0.8 * low; return np.clip(g * np.array([1.06, 0.95, 0.84]) * (0.95 + 0.25 * S(0.05, 0.7, m["y"]))[..., None], 0, 1)
 TINTS["wtrunk"] = birch
 def octs(n): n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9); return np.round(n * 127).astype(np.int8)
 for f in sorted(os.listdir(src)):
