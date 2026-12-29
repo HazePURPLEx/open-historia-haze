@@ -1,17 +1,16 @@
 /*! Open Historia — the station of the Naiun: a tree of the deep that floats among the stars © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Built as their city is (walk/deep): grown limbs, a shining veil between them, round homes under clear shells, ice at the top. In metres: the axis of the ring along z, up; its middle at 0. Its street, lifts,
 // spokes and harbours are where the wheel's are (look.js HARBOURS, wheel.js SPOKES). It is made with y up, as the walk is, and turned at the end.
-import { BufferAttribute } from "three";
 import { hash } from "../ground/land.js";
 import { grow, through } from "../walk/deep/grown.js";
 import { builder } from "../walk/shapes.js";
+import { aroundSpokes, gather } from "./gathered.js";
 import { slabsLit } from "./slabs.js";
 import { trenchCart, trenchHall, trenchMouth, trenchSeen } from "./trenchHall.js";
 import { REEFS, trenchStreet } from "./trenchStreet.js";
-import { SPOKES } from "./wheel.js";
 
-const TAU = Math.PI * 2, RIGHT = Math.PI / 180, PALE = [0.42, 0.86, 1], SOFT = [0.2, 0.55, 0.95], LIT = "vec3(.20, .69, .92)", W = "#ffffff";
-const KIND = Object.freeze({ limb: 1, veil: 2, dome: 3, ribs: 4, ice: 5 }), NAMES = Object.keys(KIND);
+const TAU = Math.PI * 2, PALE = [0.42, 0.86, 1], SOFT = [0.2, 0.55, 0.95], LIT = "vec3(.20, .69, .92)", W = "#ffffff";
+const KIND = Object.freeze({ limb: 1, veil: 2, dome: 3, ribs: 4, ice: 5 });
 /** A place `r` from the axis, `a` round it, `y` along it. */
 const S = (r, a, y, thick) => (thick === undefined ? [Math.cos(a) * r, y, -Math.sin(a) * r] : [Math.cos(a) * r, y, -Math.sin(a) * r, thick]);
 
@@ -64,12 +63,9 @@ const sixth = (low) => {
 };
 /** Its parts, as wheel.js gives them: for each kind one net, with where each point lies (`spot`) for its paint. */
 export const trenchParts = () => [0, 1].map((level) => {
-  const low = Boolean(level), lamps = [], rows = NAMES.map(() => ({ position: [], normal: [], spot: [], index: [] }));
-  const take = (shape) => { const g = shape.rotateX(Math.PI / 2), { position, normal, stuff } = g.attributes, seen = new Map(); for (const at of g.index.array) { const to = rows[Math.round(stuff.getX(at)) - 1]; let id = seen.get(at); if (id === undefined) { id = to.position.length / 3; seen.set(at, id); to.position.push(position.getX(at), position.getY(at), position.getZ(at)); to.normal.push(normal.getX(at), normal.getY(at), normal.getZ(at)); to.spot.push(stuff.getZ(at) * 100, stuff.getW(at) * 100, stuff.getY(at) * 100, 0); } to.index.push(id); } g.dispose(); };
-  tree(low, lamps).forEach(take); const arm = sleeve(low); take(arm.clone().rotateY(Math.PI)); take(arm); const part = sixth(low); for (const way of SPOKES) { const a = way * RIGHT, c = Math.cos(a), s = Math.sin(a); for (const shape of part.shapes) take(shape.clone().rotateY(a)); for (const [x, y, z, ...rest] of part.lamps) lamps.push([x * c - y * s, x * s + y * c, z, ...rest]); }
-  return { level, turns: false, lamps, shapes: rows.map(({ position, normal, spot, index }, k) => { const g = builderless(position, normal, spot, index); return [NAMES[k], g]; }) };
+  const low = Boolean(level), lamps = [], { take, shapes } = gather(KIND);
+  tree(low, lamps).forEach(take); const arm = sleeve(low); take(arm.clone().rotateY(Math.PI)); take(arm); aroundSpokes(sixth(low), take, lamps); return { level, turns: false, lamps, shapes: shapes() };
 });
-const builderless = (position, normal, spot, index) => { const g = builder().box(0, 0, 1, 1, 0, 1, 1, W).done(); for (const name of Object.keys(g.attributes)) g.deleteAttribute(name); const put = (name, row, size) => g.setAttribute(name, new BufferAttribute(Float32Array.from(row), size)); put("position", position, 3); put("normal", normal, 3); put("spot", spot, 4); put("along", Array.from({ length: position.length }, (_, n) => (n % 3 ? 0 : 1)), 3); g.setIndex(new BufferAttribute(Uint32Array.from(index), 1)); g.computeBoundingSphere(); return g; };
 
 const PLAIN = { metal: 0, plates: 0, seams: 0 };
 // What its own light throws on its limbs: from the veil in the tree, from the crown, and from the rooms of the ring.
