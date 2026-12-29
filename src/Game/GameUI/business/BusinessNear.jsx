@@ -38,7 +38,7 @@ export function BusinessNear({ game, world, rows, fmt, locked, onOpen, onClose }
       <h2>Business</h2>
       {live.length ? <p>{`Worth ${fmt(empire.yours)}.`} {empire.year !== 0 && <span data-money={empire.year < 0 ? "down" : "up"}>{`${empire.year < 0 ? "Loses" : "Makes"} ${fmt(Math.abs(empire.year))} a year`}</span>}</p> : <p>Nothing started yet. Start one here, or tell the Advisor what you want to make.</p>}
       {shown.length > 0 && <div className="oh-near-list">{shown.map((row) => <button type="button" key={row.key} data-oh-business={row.name} aria-pressed={row.key === pick} onClick={() => setPick(row.key === pick ? "" : row.key)}><i aria-hidden="true" data-no-translate="">{initials(row.name)}</i><span data-no-translate="">{row.name}</span><b data-no-translate="" data-money={made(row) < 0 ? "down" : "up"}>{made(row) !== 0 && fmt(made(row))}</b></button>)}</div>}
-      <Acts acts={[...(locked ? [] : [{ key: "start", icon: "business", label: "Start one" }]), { key: "market", icon: "goods", label: "Market" }, { key: "investors", icon: "coin", label: "Money" }, { key: "deals", icon: "pen", label: "Deals" }]}
+      <Acts acts={[...(locked ? [] : [{ key: "start", icon: "business", label: "Start one" }]), { key: "market", icon: "goods", label: "Market" }, { key: "wealth", icon: "coin", label: "Money" }, { key: "deals", icon: "pen", label: "Deals" }]}
         onAct={(key) => onOpen(key === "start" ? { tab: "corporation", one: "", starting: "business" } : { tab: key, one: "" })} />
       <More open={false} waits={waits} onPress={() => onOpen({ tab: "corporation", one: "" })} />
     </section>
