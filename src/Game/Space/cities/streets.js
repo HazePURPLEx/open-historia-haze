@@ -22,6 +22,10 @@ export const placed = (rows, { from, rings, spots = [], road: road_ = ROAD }) =>
   // (Each looks at the other: along the ring.)
   return { ...row, ...(stays && i + (n % 2 ? -1 : 1) < rows.length ? { stays, other: i + (n % 2 ? -1 : 1) } : {}), x: Math.sin(a) * r, z: -Math.cos(a) * r, turn: Math.atan2(-one * Math.cos(a), -one * Math.sin(a)) };
 });
+/** Who has been fetched stands there with a body of its own; before that `body` is only the name of what is to be fetched. */
+const stands = (row) => (row?.body && typeof row.body === "object" ? row.body : null);
+/** Somebody turns to whom they talk to, once both are there. */
+export const looksAt = (rows, row) => { const body = stands(row), to = stands(rows[row.other]); if (body) body.talks = to ? { x: to.x, z: to.z } : null; };
 const RIM = 8;
 /** Round which places its people go about, { domes, under(x, z): the nearest of them }: the middle, the road he comes in by, all round the wide ring, and where twos stand. */
 export const homesOf = (streets) => {
