@@ -9,8 +9,8 @@ Branches `worlds/clothes` (the first set), `worlds/clothes-rogue` (from it, the 
 | Moonlit Ribbon Couture (white top with ribbon `ribbontop`, pleated skirt `ribbonskirt`) | finished, in a pull request of its own |
 | Denim set (jacket `denimjacket`, pleated skirt `denimskirt`) | finished, in a pull request of its own |
 | Cobalt Siren (blue swimsuit `sirensuit`) | finished, in a pull request of its own |
-| Evening dress (black, with silver chains, `chaindress`) | finished, in a pull request of its own; the owner is asked before it is joined |
-| Riding leathers over jeans (`ridingleathers`) | finished, in a pull request of its own; the owner is asked before it is joined |
+| Evening dress (black, with silver chains, `chaindress`) | finished, in a pull request of its own |
+| Riding leathers over jeans (`ridingleathers`) | finished, in a pull request of its own |
 | Gothic Chainmail | needs the model with its colours |
 
 New in the Editor's files, each switched on by a word in the garment's own file (`meta`), so that nothing else changes:
