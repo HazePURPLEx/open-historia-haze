@@ -164,3 +164,16 @@ Nobody asked for these; they are our picks: the adverts have no words and only f
 | `brass/plan.test.js` | One can walk everywhere in it. |
 
 `scripts/space-age/walk-test/brass.js` draws a picture of it. The basis is jj's find "Dark Cyberpunk Atlantis": a round city on a drum, in rings, with one stepped tower. The model isn't in the game.
+
+## The city of the Naiun under the sea (`src/Game/Space/walk/deep/`)
+
+After jj's model Iridescent Nexus Habitat. **Nothing in the game opens it yet.** It gives what `walk/scene.js` gives, so the same walker can use it.
+
+- `plan.js`: what stands where. In the middle the great tree with the hall of both thrones between its roots, round it the court, eight smaller trees, a ring, twelve homes on the ground, four ways; in the south a lookout over the black trench, with more of the city down there.
+- `grown.js`: limbs that melt into each other (a skin found on a grid of cells). Everything built is made with it.
+- `look.js`: materials 72 to 83, and the water: red goes first, blue last. Light comes from inside and is light blue only.
+- `parts.js`: trees, homes, hall, lamps, ways. `reef.js`: coral, weed, grass, rays, fish, flakes. `bed.js`: the sea floor. `crowd.js`: draws finely only what is near.
+- It is always dark: `hourAt(hour)` changes only how much blue comes from above. The lamps always burn, so `createNight` is made with `own: false` and told `dark(1)`.
+- Test page: `scripts/space-age/walk-test/deep.js`. Test: `plan.test.js` (every way, the ring, the court and every door can be walked to; the rail holds).
+- Drawn: 0.6 to 1.05 million triangles, about 80 calls. Speed on a real graphics card is not known.
+- Not there yet: their people, swimming (one walks on the floor), going into the homes.
