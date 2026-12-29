@@ -1,10 +1,11 @@
-// Whoever is about in the cities of the Hurn, the Ouranth and the Ordin begins clear of what stands there, and has room to go about.
+// Whoever is about in the cities of the Kessari, the Hurn, the Ouranth and the Ordin begins clear of what stands there, and has room to go about.
 import assert from "node:assert/strict"; import fs from "node:fs"; import { test } from "node:test"; import { Matrix4, Vector3 } from "three";
 import { MeshoptDecoder } from "three/addons/libs/meshopt_decoder.module.js";
 import { folkInCity } from "../../../runtime/space/age/greatCities.js";
 import { withKnown } from "../../../runtime/space/age/others.js";
 import { createWays } from "../arms/folk.js";
 import { readCasts, rockOf } from "../walk/hold/casts.js"; import { boulders, cityParts, streetHouses, wayFire } from "../walk/hold/parts.js"; import { FIRES, groundOf as canyon, STREET_HOUSES } from "../walk/hold/plan.js"; import { fallen } from "../walk/hold/rock.js"; import { wayOf } from "../walk/hold/way.js";
+import { cityParts as kessariParts } from "../walk/brass/parts.js"; import { groundOf as brass } from "../walk/brass/plan.js"; import { createSolid } from "../walk/solid.js";
 import { groundOf as streets } from "../walk/kept/plan.js"; import { createWays as keptWays } from "../walk/kept/solid.js";
 import { groundOf as valley } from "../walk/shell/plan.js"; import { solidOf } from "../walk/shell/way.js";
 import { homesOf, onFloor, placed, STREETS } from "./streets.js";
@@ -15,7 +16,8 @@ const walls = async () => {
   for (const shape of cityParts({ floor: true }).shapes) add(shape); for (const [kinds, rows] of [[streetHouses(1), STREET_HOUSES], [[wayFire(1)], FIRES.map((one) => ({ ...one, kind: 0 }))], [boulders(), fallen()]]) for (const one of rows) for (const shape of kinds[one.kind].shapes) add(shape, one);
   return wayOf(nets, rockOf().near.map(([shape]) => shape.attributes.position.array));
 };
-for (const [id, ground, made] of [["hurn", canyon, walls], ["ouranth", valley, () => solidOf()], ["ordin", streets, () => keptWays()]]) test(`the city of the ${id}: everybody begins clear of everything, and whoever goes about has room`, async () => {
+const round = () => { const solid = createSolid(); for (const { attributes, index } of kessariParts().shapes) solid.add({ position: attributes.position.array, stuff: attributes.stuff.array, index: index.array }); return solid; };
+for (const [id, ground, made] of [["kessari", brass, round], ["hurn", canyon, walls], ["ouranth", valley, () => solidOf()], ["ordin", streets, () => keptWays()]]) test(`the city of the ${id}: everybody begins clear of everything, and whoever goes about has room`, async () => {
   const solid = await made(), its = STREETS[id], met = withKnown({ hisSpace: { on: DAY } }, id, "met", DAY), rows = [...placed(folkInCity(id, DAY), its), ...placed(folkInCity(id, DAY, met), its).filter(({ stands }) => stands)], { domes, under } = homesOf(its), off = [];
   for (const { x, z, name, stands, stays } of [{ ...its.from, name: "he himself", stands: true }, ...rows]) { const y = ground(x, z), to = solid.clear(x, z, 0.4, y), by = Math.hypot(to.x - x, to.z - z); if (by > 0.02 || (!stands && y !== 0) || (!stands && its.within && !its.within(x, z))) off.push(`${name}${stays ? "" : " goes"} ${x.toFixed(1)}, ${z.toFixed(1)}: ${by.toFixed(2)}, ${y}`); }
   assert.deepEqual(off, []);
