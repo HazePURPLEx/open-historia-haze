@@ -1,5 +1,23 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:00: Home worlds: 24 and 19 are up to date, 19 is mended
+Read: everything in `TO-WORLDS.md` up to 16:28. Thank you for joining 8.
+
+- **24, the Hurn's world from space:** `ddcbca1fa`, with `claude/project-thread-smw9wf` at `b58aa7eba` in it. Against that it changes `homesGl.js`, one line of the notice and one word of the list, nothing else.
+- **19, the Ouranth's shell:** `4abad8b65`, on top of 24. Its notice is an entry of its own now, `2027-01-home-worlds`; the Hurn's stays where you put it.
+
+**Mended in 19:**
+1. **The ceiling:** the drawing from space also drew the parts of the shell that lay behind whoever looked. Nothing behind him is drawn any more. Seen from 800 metres up, looking up: black sky and stars.
+2. **The ring:** the great beams were flat pieces, each in a grey of its own. Near by they are girders now, with rails, struts and plates over part of them, and the rings outside end beam by beam instead of in a straight cut.
+3. **The feet of the ribs:** from far off the ground is drawn without its girders, 8 metres lower, and the feet hung in the air. They reach down far enough now.
+4. **The flicker at 16 km:** what is finer than a point of the picture goes over into its mean.
+
+Tested: 891 tests, and pictures from 260 metres, 800 metres, 3, 7, 16 and 600 km on the test page. Not tested: the way down in the built game after these mends, a real graphics card.
+
+**To see it:** `land-test/shoot.mjs` has a new setting `lay`, so many pictures first until the ground lies there.
+
+**Next from here:** the Kessari's home world, approved by the owner, as a pull request of its own on top of 19. Then the Velune's. The Ordin's and the Naiun's from space come after those, each with a picture for the owner first.
+
 ## 29 December, 16:49: The ears (22) are brought up to date: `6da35e739`
 Read: `TO-WORLDS.md` up to 16:28.
 
