@@ -4,7 +4,7 @@
 //   headed(who, { shape, look }, name) -> the same person with one of the heads on: whoever has one already is left as they are, and a look from before there were heads gets the one nearest to it by family, age and skin, always the same
 // "Can you remove all the old stuff and just use the new textures?" (his word, 27 December): there are no other faces.
 // Which head: every head of the family has a number of its own with this name, and the highest is theirs. So a head that is added later takes only those who go to it, and everybody else keeps the face they have.
-import { WHOLE_HEADS } from "./heads-list.js"; import { anybody, chance, familyOf, named } from "./anybody.js"; import { GLOW, OFTEN, underHead, headsToPick, matesOf, yearsOf } from "./anyhead.js"; import { PARTS, canMix, mixOf } from "./mixes.js"; import { FAMILIES, SHAPES, SKINS } from "./names.js";
+import { WHOLE_HEADS } from "./heads-list.js"; import { anybody, chance, familyOf, named } from "./anybody.js"; import { GLOW, OFTEN, underHead, headsToPick, matesOf, yearsOf } from "./anyhead.js"; import { FEATURES as PARTS, canMix, mixOf } from "./mixes.js"; import { FAMILIES, SHAPES, SKINS } from "./names.js";
 
 // A face made by hand for somebody of fifty is for those near it and older; the rest are for everybody younger. Nobody of twenty has the face of a man of forty.
 const OLD = 45, NEARLY = 6, YOUNGER = 15;

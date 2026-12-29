@@ -16,12 +16,6 @@ def samples(V,N,T,step=.02):
 def onto(p,t,V,T):
     """Where p falls on triangle t (kept inside it)."""
     A,B,C=(V[T[t][:,k]] for k in range(3)); u,v,w=B-A,C-A,p-A; d=lambda x,y:(x*y).sum(1); uu,vv,uv,wu,wv=d(u,u),d(v,v),d(u,v),d(w,u),d(w,v); D=uu*vv-uv*uv+1e-20; b=np.c_[(vv*wu-uv*wv)/D,(uu*wv-uv*wu)/D]; b=np.c_[1-b.sum(1),b].clip(0,None); return b/b.sum(1,keepdims=True)
-def ears(V):
-    """Three marks on each ear: its top, its outermost and its lowest place."""
-    out=[]
-    for s in (1,-1):
-        x=V[:,0]*s; e=V[(x>2.05)&(abs(V[:,1]+.3)<1.6)&(V[:,2]>-.9)&(V[:,2]<1.9)]; w=x[(V[:,1]>.9)&(V[:,1]<1.1)&(abs(V[:,2]-.6)<.8)].max(); e=e[e[:,0]*s>w+.10 if w<2.6 else slice(None)]; out+=[e[e[:,1].argmax()],e[(e[:,0]*s).argmax()],e[e[:,1].argmin()]]
-    return np.array(out)
 def crease(V,N):
     """Where the underside of the chin goes over into the neck, in the middle and to the sides."""
     out=[]
@@ -46,27 +40,24 @@ def lift(q,V,N):
 def wrap(a,A,b,B,log=print):
     VA,wa=weld(A['p']); VB,wb=weld(B['p']); TA,TB=wa[A['I']],wb[B['I']]; TA0=TA; TA=TA[(TA[:,0]!=TA[:,1])&(TA[:,1]!=TA[:,2])&(TA[:,0]!=TA[:,2])]; NA,NB=normals(VA,TA),normals(VB,TB)
     if (NA*A['n'][np.unique(wa,return_index=True)[1]]).sum(1).mean()<0: raise SystemExit('inside out')
-    qa,qb=marksOf(a,A),marksOf(b,B); keep=np.ones(478,bool); keep[[10,109,338,67,297,103,332]]=True; La,Lb=lift(qa,VA,NA),lift(qb,VB,NB); ok=(NA[cKDTree(VA).query(La)[1],2]>.35)&(NB[cKDTree(VB).query(Lb)[1],2]>.35); La,Lb=La[ok],Lb[ok]; Ea,Eb=ears(VA),ears(VB); log('ears',Ea.round(2).tolist(),Eb.round(2).tolist())
+    qa,qb=marksOf(a,A),marksOf(b,B); keep=np.ones(478,bool); keep[[10,109,338,67,297,103,332]]=True; La,Lb=lift(qa,VA,NA),lift(qb,VB,NB); ok=(NA[cKDTree(VA).query(La)[1],2]>.35)&(NB[cKDTree(VB).query(Lb)[1],2]>.35); La,Lb=La[ok],Lb[ok]
+    # the ears themselves are sewn on later (ears.py): only the skin round them is led to where it lies round hers
+    from ears import skinRound; Ea,ownA,_,held=skinRound(VA,TA,A['meta']['at']['lobe']); Eb,_,offB,_=skinRound(VB,TB[(TB[:,0]!=TB[:,1])&(TB[:,1]!=TB[:,2])&(TB[:,0]!=TB[:,2])],B['meta']['at']['lobe']); log('round the ears',np.ptp(Ea,0).round(2),np.ptp(Eb,0).round(2))
     foot=lambda V:(lambda y:y[0] if y[20]-y[0]<.6 else y[20])(np.sort(V[:,1]))+.3; low=lambda V:(lambda d:V[d<max(.1,np.sort(d)[20])][:,2])(abs(V[:,1]-foot(V))); ex=lambda V:np.array([V[V[:,1].argmax()],V[np.where(abs(V[:,0])<.4,V[:,2],9).argmin()],[0,foot(V),low(V).min()],[0,foot(V),low(V).max()]])   # (where a few points hang far below the neck's cut edge, that edge counts)
-    Ka,Kb=crease(VA,NA),crease(VB,NB); log('under the chin\n',np.c_[Ka,Kb].round(2)); nos,ear=mine(A,VA,TA,wa); own=np.maximum(nos,ear); Pa,Pb=np.r_[La,Ea,Ka,ex(VA)],np.r_[Lb,Eb,Kb,ex(VB)]; _,i=np.unique(np.round(Pa/.06),axis=0,return_index=True); X=VA+RBFInterpolator(Pa[i],(Pb-Pa)[i],kernel='linear',smoothing=.02,degree=1)(VA)
+    Ka,Kb=crease(VA,NA),crease(VB,NB); log('under the chin\n',np.c_[Ka,Kb].round(2)); nos,_=mine(A,VA,TA,wa); ear=ownA; own=np.maximum(nos,held); Pa,Pb=np.r_[La,Ea,Ka,ex(VA)],np.r_[Lb,Eb,Kb,ex(VB)]; _,i=np.unique(np.round(Pa/.06),axis=0,return_index=True); X=VA+RBFInterpolator(Pa[i],(Pb-Pa)[i],kernel='linear',smoothing=.02,degree=1)(VA)
     n=len(VA); E=np.unique(np.sort(np.r_[TA[:,[0,1]],TA[:,[1,2]],TA[:,[2,0]]],1),axis=0); ln=np.linalg.norm(VA[E[:,0]]-VA[E[:,1]],axis=1)+.004; w=.02/ln; W=coo_matrix((np.r_[w,w],(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(n,n)).tocsr(); deg=np.asarray(W.sum(1)).ravel(); L=diags(1/deg)@(diags(deg)-W); LL=(L.T@L).tocsc()
     sp,sn,st,sb=samples(VB,NB,TB,.025); tree=cKDTree(np.c_[sp,sn*.25]); be=np.sort(np.r_[TB[:,[0,1]],TB[:,[1,2]],TB[:,[2,0]]],1); u,c=np.unique(be,axis=0,return_counts=True); rim=np.zeros(len(VB),bool); rim[u[c==1].ravel()]=True; rim&=VB[:,1]<-3.8; log('samples',len(sp)); ma=cKDTree(VA).query(np.r_[La,Ka])[1]; Lb=np.r_[Lb,Kb]
     line=np.concatenate([np.linspace(p,q,20) for p,q in zip(Ka[:-1],Ka[1:])]); fold=cKDTree(line).query(VA)[0]; trust=(1-own)*np.clip((fold-.12)/.4,0,1)**1.5   # (and in the hollow where the jaw meets the neck, which is folded on every head in its own way, the skin follows what lies round it)
     tie=diags(1/deg)@W; eyes=np.clip(1.5-np.hypot((abs(VA[:,0])-1.05)/.55,(VA[:,1]-.05)/.33),0,1)*(VA[:,2]>2); eyes=np.maximum(eyes,1.2*np.clip((-2.4-VA[:,1])/.3,0,1)*np.clip((-.05-NA[:,1])/.3,0,1)*(VA[:,2]>.6))   # (and the hollow under the jaw)
-    # each ear is laid as a whole where hers is: turned, moved and made larger, not kneaded
-    laid=VA.copy()
-    laid=VA.copy(); la,lb=(np.array(h['meta']['at']['lobe']) for h in(A,B))   # (by the lobe, which is marked on every head, the top, and how far it stands out)
-    for o,s in ((0,1),(3,-1)):
-        ta,tb=Ea[o][1:],Eb[o][1:]; va,vb=ta-la[1:],tb-lb[1:]; sc=np.linalg.norm(vb)/np.linalg.norm(va); an=np.arctan2(vb[1],vb[0])-np.arctan2(va[1],va[0]); Ro=np.array([[np.cos(an),-np.sin(an)],[np.sin(an),np.cos(an)]]); side=VA[:,0]*s>0; laid[side]=np.c_[(VA[side][:,0]-(Ea[o][0]+s*la[0])/2)*sc+(Eb[o][0]+s*lb[0])/2,(VA[side][:,1:]-(ta+la[1:])/2)@Ro.T*sc+(tb+lb[1:])/2]; print('ear larger by',round(sc,3),'turned',round(np.degrees(an),1))
+    laid=X.copy()
     # and each nostril: as a whole, as wide and as deep as hers, a hair further in, so that it never comes through the skin round it
-    fast=np.clip((ear-.9)/.1,0,1); inA=np.zeros(n,bool); inA[wa[A['dark']>110]]=True; dB=np.zeros(len(VB)); np.maximum.at(dB,wb,B['dark'] if B['dark'] is not None else 0); inB=dB>(110 if (dB>110).sum()>200 else min(np.quantile(dB[dB>0],.7),dB.max()-1))
+    fast=np.clip((held-.9)/.1,0,1); inA=np.zeros(n,bool); inA[wa[A['dark']>110]]=True; dB=np.zeros(len(VB)); np.maximum.at(dB,wb,B['dark'] if B['dark'] is not None else 0); inB=dB>(110 if (dB>110).sum()>200 else min(np.quantile(dB[dB>0],.7),dB.max()-1))
     both=[]
     for s in (1,-1): p,q=VA[inA&(VA[:,0]*s>0)],VB[inB&(VB[:,0]*s>0)]; k_=np.clip(q.std(0)/p.std(0),.8,1.45); k_=1+(k_-1)*.8; both.append((VA-p.mean(0))*k_+q.mean(0)+[0,.01,0]); print('nostril wider, higher, deeper by',k_.round(2))
     m_=np.clip(VA[:,0]/.30+.5,0,1)[:,None]; m_=m_*m_*(3-2*m_); to=both[0]*m_+both[1]*(1-m_); ins=inA*1.; full=np.zeros(n)
     for i in range(14): ins=np.where(tie@ins<.999,0,ins)*ins; ins=(ins>.5)*1.; full+=ins/14   # (how deep inside: at its rim the nostril goes with the skin of the nose)
     k=inA; laid[k]=to[k]; fast=np.maximum(fast,.12*full*(ear<.5)); print('deep',round(float(full.max()),2))
-    hers=np.zeros(len(VB),bool)   # (nothing is drawn to her own ears)
-    for s in (1,-1): o=(ear>.999)&(abs(VA[:,0])>2.05)&(VA[:,0]*s>0); h=laid[o][:,1:]; h=h[ConvexHull(h).vertices]; m_=h.mean(0); hers|=(VB[:,0]*s>1.3)&Path((h-m_)*1.10+m_).contains_points(VB[:,1:])
+    hers=offB   # (nothing is drawn to her own ears)
     deep=hers.copy(); deep[wb[(B['dark'] if B['dark'] is not None else np.zeros(len(B['p'])))>70]]=True
     for r,(stiff,times,mark) in enumerate(((3000,4,.3),(300,4,.1),(40,5,.02),(6,4,0),(2,4,0))):
         for _ in range(times):
@@ -79,7 +70,7 @@ def wrap(a,A,b,B,log=print):
             # (the bend that has been taken stays counted: the whole way from where the first plate laid it)
             rh+=(fast*3)[:,None]*(laid-X); S=S+diags(fast*3); rh=rh-stiff*(LL@(X-X0)) if r or _ else rh; X0=X if not(r or _) else X0; X=X+splu(S.tocsc()).solve(rh)
         N=normals(X,TA); d,j=tree.query(np.c_[X,N*.25],workers=-1); b=onto(X,st[j],VB,TB); t=(VB[TB[st[j]]]*b[...,None]).sum(1); far=np.linalg.norm(t-X,axis=1); face=(X[:,2]>1.5)&(X[:,1]>-3.8); log('round',r,'off by (eye-halves): face median %.4f 99%% %.4f; all median %.4f 99%% %.4f'%(np.median(far[face]),np.quantile(far[face],.99),np.median(far),np.quantile(far,.99)),round(time.time()-T0,1),'s')
-    return VA,wa,TA0,X,VB,wb,TB,(sp,sn,st),nos,ear
+    return VA,wa,TA0,X,VB,wb,TB,(sp,sn,st),nos,ear,held
 T0=time.time()
 def raster(uv,T,W):
     """For every point of a picture: which triangle covers it, and where in it."""
@@ -104,7 +95,7 @@ def unfolded(V,X,T,ear):
         m=np.zeros(n); m[T[bad].ravel()]=1
         for _ in range(3+r): m=np.maximum(m,(G@m>.12)*1.)
         for _ in range(5): m=np.maximum(m*.999,G@m)
-        m=m[:,None]
+        m=(m*(1-ear))[:,None]
         for _ in range(40): D=D+(G@D-D)*m*.8
     print('folded triangles:',*said); return V+D
 def hollow(A,VA,T):
@@ -120,7 +111,7 @@ def around(n,T):
     E=np.unique(np.sort(np.r_[T[:,[0,1]],T[:,[1,2]],T[:,[2,0]]],1),axis=0); G=coo_matrix((np.ones(2*len(E)),(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(n,n)).tocsr(); return diags(1/np.maximum(np.asarray(G.sum(1)).ravel(),1))@G
 def rebuilt(a,A,b,B,cover):
     """The head `b` on the mesh of `a`: { X (its places), nor (how each corner is turned), C, S (its pictures) }. `cover`: which triangle lies on each point of the picture (raster)."""
-    global T0; T0=time.time(); VA,wa,TA,X,VB,wb,TB,(sp,sn,st),nos,ear=wrap(a,A,b,B); tri,bar=cover; ok=TA[(TA[:,0]!=TA[:,1])&(TA[:,1]!=TA[:,2])&(TA[:,0]!=TA[:,2])]; X=unfolded(VA,X,ok,ear); G=around(len(VA),ok); dip=hollow(A,VA,ok)*(1-ear); X=VA+spread(X-VA,dip,G)
+    global T0; T0=time.time(); VA,wa,TA,X,VB,wb,TB,(sp,sn,st),nos,ear,held=wrap(a,A,b,B); tri,bar=cover; ok=TA[(TA[:,0]!=TA[:,1])&(TA[:,1]!=TA[:,2])&(TA[:,0]!=TA[:,2])]; X=unfolded(VA,X,ok,held); G=around(len(VA),ok); dip=hollow(A,VA,ok)*(1-held); X=VA+spread(X-VA,dip,G)
     on=tri>=0; ti=tri[on]; ba=bar[on].clip(0,1); ba/=ba.sum(1,keepdims=True); N=normals(X,TA[(TA[:,0]!=TA[:,1])&(TA[:,1]!=TA[:,2])&(TA[:,0]!=TA[:,2])]); p=(X[TA[ti]]*ba[...,None]).sum(1); n=(N[TA[ti]]*ba[...,None]).sum(1); n/=np.linalg.norm(n,axis=1,keepdims=True)+1e-9
     d,j=cKDTree(np.c_[sp,sn*.12]).query(np.c_[p,n*.12],workers=-1); t=st[j]; bb=onto(p,t,VB,TB); uv=(B['uv'][B['I'][t]]*bb[...,None]).sum(1)*2048-.5; m1,m2=(np.zeros((2048,2048),np.float32) for _ in range(2)); m1[on],m2[on]=uv[:,0],uv[:,1]
     C=cv2.remap(B['C'],m1,m2,cv2.INTER_CUBIC); S=cv2.remap(B['S'],m1,m2,cv2.INTER_LINEAR).astype(np.float32)

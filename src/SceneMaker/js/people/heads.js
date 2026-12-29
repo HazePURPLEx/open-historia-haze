@@ -79,7 +79,7 @@ export const fitHead = (figure, head, hung = null, shape = null) => {
   if (H.nor && lift) { turn ??= Int8Array.from(H.nor); for (let i = 0; i < n; i++) { const o = i * 3, w = plain[i] / 255; if (!w) continue; const x = pos[o], z = pos[o + 2] - z0, r = Math.hypot(x, z) || 1, v = [x / r, -.12, z / r].map((a, c) => a * w + turn[o + c] / 127 * (1 - w)), l = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) turn[o + c] = Math.round(v[c] / l * 127); } }
   // near the cut it is turned as the skin of the body there is, or the light would stop at the edge
   if (H.nor) { turn ??= Int8Array.from(H.nor); for (const [i, w, on] of ties) { const o = i * 3, v = [0, 0, 0]; for (const [b, e] of on) for (let c = 0; c < 3; c++) v[c] += f.nor[b * 3 + c] * e; const l = Math.hypot(...v); if (l < .1) continue; for (let c = 0; c < 3; c++) v[c] = v[c] / l * w + turn[o + c] / 127 * (1 - w); const m = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) turn[o + c] = Math.round(v[c] / m * 127); } }
-  return { pos, si, sw, ties, low, lies, cut, fade, band, unit, z0, half, turn, round: neckOf(pos, H.I, cut, cut + fade * 3, 0, z0, most) };   // (`round`: how far out this neck is, where the two go over into each other, and just above)
+  return { pos, si, sw, ties, low, lies, cut, fade, band, unit, z0, half, turn, round: neckOf(pos, H.I, cut, cut + fade * 3, 0, z0, most), ...(H.skull && { skull: H.skull }) };   // (`round`: how far out this neck is, where the two go over into each other, and just above)
 };
 
 /** How wide her jaw is, for the neck to go by (`slimmer`, nape.js): { wide (metres, on somebody of the usual height), most (how much of that the neck may be) }; null for a man's. A face put together takes the neck most of them have. One worn as
@@ -229,8 +229,8 @@ ${PATTERNED(lips ? "1.-step(.5,vKind)*step(vKind,5.5)" : "1.")}${STUBBLE(lips ? 
 };
 
 /** This head as a hat meets it (skullOf in wear.js), with the head's joint at `hd`: { pos, ids (its points above the neck), mouth }. A hat comes as far down as on our own faces: to a little over the brows, and to the tops of the ears; on hair of the head's own it sits level, above what is tied up behind. */
-export const hatOn = ({ pos, lies, unit }, [, hy, hz], bald = true) => {
-  const ids = [], over = lies.eye[1] + 1.6 * unit, top = lies.lobe[1] + (bald ? 1.95 : 2.75) * unit; let front = -9; for (let i = 0; i < pos.length; i += 3) { const y = pos[i + 1] - hy; if (y > .03) ids.push(i / 3); if (Math.abs(y - over) < .15 * unit && Math.abs(pos[i]) < .3 * unit) front = Math.max(front, pos[i + 2] - hz); }
+export const hatOn = ({ pos, lies, unit, skull }, [, hy, hz], bald = true) => {
+  const ids = [], over = lies.eye[1] + 1.6 * unit, top = lies.lobe[1] + (bald ? 1.95 : 2.75) * unit; let front = -9; const many = skull ? skull.many * 3 : pos.length; for (let i = 0; i < many; i += 3) { const y = pos[i + 1] - hy; if (y > .03) ids.push(i / 3); if (Math.abs(y - over) < .15 * unit && Math.abs(pos[i]) < .3 * unit) front = Math.max(front, pos[i + 2] - hz); }
   return { pos, ids, mouth: { forehead: [0, over, front], earL: [lies.lobe[0], top, lies.lobe[2]], earR: [-lies.lobe[0], top, lies.lobe[2]] } };
 };
 
@@ -240,7 +240,7 @@ const arc = (y, x) => { const a = Math.abs(y), b = Math.abs(x), t = a < b ? a / 
 /** A bald head wears our hair, which was made round our own skull: `seat(figure, fit, head, was)` (`was`: an earlier one, whose `skull` is kept) gives (positions of hair) => moved in place so that every lock stands as far from this skull as it stood from ours,
     and hangs as it hung; and `tint(edge)`: how much of the hair's colour is on the skin of each corner of the head, as the style has it on ours. */
 export const seat = (f, fit, { data: H }, was = null) => {
-  const ROWS = 60, ROUND = 120, D = f.data, h = D.meta.bones.indexOf("head") * 6, hy = f.joints[h + 1], hz = f.joints[h + 2], ours = [], theirs = [], n = fit.pos.length / 3; for (const v of D.headV) if (f.pos[v * 3 + 1] > hy - .03) ours.push(v); for (let i = 0; i < n; i++) if (fit.pos[i * 3 + 1] > hy - .03) theirs.push(i);
+  const ROWS = 60, ROUND = 120, D = f.data, h = D.meta.bones.indexOf("head") * 6, hy = f.joints[h + 1], hz = f.joints[h + 2], ours = [], theirs = [], n = fit.pos.length / 3, own = H.skull?.I ?? H.I; for (const v of D.headV) if (f.pos[v * 3 + 1] > hy - .03) ours.push(v); for (let i = 0; i < (H.skull?.many ?? n); i++) if (fit.pos[i * 3 + 1] > hy - .03) theirs.push(i);
   // the middle of each skull: a little above the eyes, halfway from the forehead to the back of the head
   const mid = (P, ids, eye) => { let a = -9, b = 9; for (const i of ids) if (Math.abs(P[i * 3 + 1] - eye - .045) < .012 && Math.abs(P[i * 3]) < .03) { a = Math.max(a, P[i * 3 + 2]); b = Math.min(b, P[i * 3 + 2]); } return [eye + .03, (a + b) / 2]; }, [y0, z0] = mid(f.pos, ours, hy + f.eyes.left[1]), [y1, z1] = mid(fit.pos, theirs, hy + fit.lies.eye[1]);
   const at = (x, y, z) => { const r = Math.hypot(x, y, z) || 1e-9; return [(Math.asin(y / r) / Math.PI + .5) * (ROWS - 1), (Math.atan2(x, z) / (2 * Math.PI) + 1) % 1 * ROUND, r]; };
@@ -265,7 +265,7 @@ export const seat = (f, fit, { data: H }, was = null) => {
     for (let go = 0; go < 60; go++) { let holes = 0; const was = out.slice(); for (let r = 0; r < ROWS; r++) for (let g = 0; g < ROUND; g++) if (!was[r * ROUND + g]) { let s = 0, m = 0; for (const [a, b] of [[r - 1, g], [r + 1, g], [r, g - 1], [r, g + 1]]) if (a >= 0 && a < ROWS) { const v = was[a * ROUND + (b + ROUND) % ROUND]; if (v) { s += v; m++; } } if (m) out[r * ROUND + g] = s / m; else holes++; } if (!holes) break; } return out; };
   const blur = (A, times) => { let a = A; for (let go = 0; go < times; go++) { const b = new Float32Array(a.length); for (let r = 0; r < ROWS; r++) for (let g = 0; g < ROUND; g++) { let s = 0, w = 0; for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) { const q = r + i; if (q < 0 || q >= ROWS) continue; const k = (2 - Math.abs(i)) * (2 - Math.abs(j)); s += k * a[q * ROUND + (g + j + ROUND) % ROUND]; w += k; } b[r * ROUND + g] = s / w; } a = b; } return a; };
   const read = (A, r, g) => { const a = Math.min(ROWS - 2, Math.floor(r)), b = Math.floor(g) % ROUND, u = r - a, v = g - Math.floor(g), c = (b + 1) % ROUND; return (A[a * ROUND + b] * (1 - v) + A[a * ROUND + c] * v) * (1 - u) + (A[(a + 1) * ROUND + b] * (1 - v) + A[(a + 1) * ROUND + c] * v) * u; };
-  const O = blur(round(f.pos, D.headI, D.headV, y0, z0), 1), M = was?.skull ?? blur(round(fit.pos, H.I, null, y1, z1), 1), far = blur(M.map((v, i) => v - O[i]), 14), near = M.map((v, i) => v - O[i]);
+  const O = blur(round(f.pos, D.headI, D.headV, y0, z0), 1), M = was?.skull ?? blur(round(fit.pos, own, null, y1, z1), 1), far = blur(M.map((v, i) => v - O[i]), 14), near = M.map((v, i) => v - O[i]);
   const back = BACK * Math.PI / 180, C = Math.cos(back), S_ = Math.sin(back);
   // what runs inside our neck, unseen, stays in it: the neck is ours, whoever's head is on it, and only the hair round the skull goes along with the skull
   // (not what is near the nape: the hair over that goes along with the skull, and what stayed behind came out through it, as black patches at her shoulders)
@@ -280,7 +280,7 @@ export const seat = (f, fit, { data: H }, was = null) => {
   // On the skull that is outward from its middle, and on the neck straight outward at the height it was at. What stands out less than a hand's width across, an ear, is no skin to lie on.
   let skins = null; const flat = (A) => { const go = (a, best) => a.map((_, i) => { const r = Math.floor(i / ROUND) * ROUND, g = i - r; let v = a[i]; for (let q = -5; q < 6; q++) v = best(v, a[r + (g + q + ROUND) % ROUND]); return v; }); return go(go(A, Math.min), Math.max); };
   const lie = (P, i, T) => {
-    skins ??= [flat(round(f.pos, D.headI, D.headV, y0, z0, hy - .13)), flat(round(fit.pos, H.I, null, y1, z1, hy - .13)), neckOf(f.pos, [...Array.from(D.headI, (v) => D.headV[v]), ...(D.neckTri ?? [])], hy - .13, hy + .05, 0, z0, .2), neckOf(fit.pos, H.I, hy - .13, hy + .05, 0, z1, .2)];
+    skins ??= [flat(round(f.pos, D.headI, D.headV, y0, z0, hy - .13)), flat(round(fit.pos, own, null, y1, z1, hy - .13)), neckOf(f.pos, [...Array.from(D.headI, (v) => D.headV[v]), ...(D.neckTri ?? [])], hy - .13, hy + .05, 0, z0, .2), neckOf(fit.pos, own, hy - .13, hy + .05, 0, z1, .2)];
     const x = P[i], y = P[i + 1] - y0, z = P[i + 2] - z0, [r, g, d] = at(x, y, z), b = soft(-.62, -.30, y / d), a = Math.atan2(x, z), wide = Math.hypot(x, z) || 1e-9, out = d - read(skins[0], r, g), side = wide - skins[2](a, P[i + 1]), off = side + (out - side) * b, k = soft(-.014, -.010, off) * (1 - soft(.006, .012, off)); if (k <= 0) return null; const rise = Math.max(off, .0006) - .004 * (1 - soft(.08, .40, read(T, r, g)));   // (a tuft on skin that has none of the hair's colour is out by itself, past the edge of the hair: it goes under)
     const Y = y * C + z * S_, Z = z * C - y * S_, [r1, g1, d1] = at(x, Y, Z), up = (read(skins[1], r1, g1) + rise) / d1, over = (skins[3](a, P[i + 1]) + rise) / wide;
     return [x * (over + (up - over) * b), P[i + 1] + (Y * up + y1 - P[i + 1]) * b, z * over + z1 + (Z * up - z * over) * b, k]; };
