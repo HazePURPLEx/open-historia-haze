@@ -335,8 +335,9 @@ export const spaceDays = function* (world, player, from, to, { round = 0, until 
   if (wallet.given) next = holdingNow(next, player, holdingOf(next, player) + wallet.given);
   if (wallet.spent) next = holdingNow(next, player, holdingOf(next, player) - wallet.spent);
   const research = pennies(wallet.waited / 100), keeping = pennies((wallet.out - wallet.waited) / 100);
-  if (keeping) next = withMoneyOut(next, player, { amount: keeping, text: `Keeping ${age.money.out > research ? "what you have" : "your people"} in space, ${daysSaid(days)}`, date: to }).world;
-  if (research) next = withMoneyOut(next, player, { amount: research, text: `Space research, ${daysSaid(days)}`, date: to }).world;
+  // (What it all costs comes off what he is taxed on, as the costs of a business of his do: the year's sum in his Bank says so too, character.js yearlyMoney.)
+  if (keeping) next = withMoneyOut(next, player, { amount: keeping, text: `Keeping ${age.money.out > research ? "what you have" : "your people"} in space, ${daysSaid(days)}`, date: to, taxable: true }).world;
+  if (research) next = withMoneyOut(next, player, { amount: research, text: `Space research, ${daysSaid(days)}`, date: to, taxable: true }).world;
   // What he had booked, and went up on its day: the last three, for the map to show.
   for (const row of rows.filter((one) => one.what === "launched").slice(-3)) { const space = normalizeSpace(next.hisSpace), one = [...space.craft, ...space.bases].find((each) => each.id === row.id); if (one?.from) next = goingUp(next, { id: one.id, from: one.from, date: one.left, round, player, name: one.name }); }
   return { world: put(next, () => ({}), to), to, happened: rows, ofAge: age.happened, money: { in: pennies(wallet.in / 100), out }, research, unpaid: pennies(wallet.short / 100) };

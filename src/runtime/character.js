@@ -846,15 +846,14 @@ export const delegateLine = (character, name, player = "") => {
 // give, untaxed (religions/religions.js). { in, out }
 export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null, space = null, seats = 0, given = 0 } = {}) => {
   const c = normalizeCharacter(character), regular = regularIn(c), made = (own?.in || 0) + (space?.in || 0), lost = (own?.out || 0) + (space?.out || 0);
-  const income = incomeIn(c), pay = payIn(c), salary = salaryIn(c, player) + seats, lettings = lettingsIn(c), tax = taxOn(c, income + pay + salary + lettings, made - lost);
+  const income = incomeIn(c), pay = payIn(c), salary = salaryIn(c, player) + seats, lettings = lettingsIn(c), tax = taxOn(c, income + pay + salary + lettings, (own?.in || 0) - (own?.out || 0), (space?.in || 0) - (space?.out || 0));
   return { in: income + pay + regular.in + salary + lettings + given + made, out: upkeepIn(c) + regular.out + mortgagesIn(c) + tax + press + units + lost, tax };
 };
-// His income tax a year on what he earns (settleTaxes): his businesses, jobs, salaries and rent, and what the businesses he owns
-// himself make together after their costs (`own`: a loss of theirs takes nothing off the rest).
-export const yearlyTax = (character, player = "", own = 0) => { const c = normalizeCharacter(character); return taxOn(c, incomeIn(c) + payIn(c) + salaryIn(c, player) + lettingsIn(c), own); };
-const taxOn = (c, earned, own) => {
+// His income tax a year, as the skips take it (settleTaxes): on his businesses, jobs, salaries and rent with what the businesses he owns himself
+// make or lose (`own`), and on what space leaves him after its costs, which is taxed by itself (`space`: a loss there takes nothing off the rest).
+const taxOn = (c, earned, own = 0, space = 0) => {
   const rate = ratesIn(c.settings).personal;
-  return rate > 0 ? cents(((earned + Math.max(0, own)) * rate) / 100) : 0;
+  return rate > 0 ? cents(((Math.max(0, earned + own) + Math.max(0, space)) * rate) / 100) : 0;
 };
 export const yearlySalary = (character, player = "") => salaryIn(normalizeCharacter(character), player);
 const salaryIn = (c, player) => cents(c.businesses
