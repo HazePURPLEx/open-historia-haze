@@ -44,3 +44,8 @@ test("the fleet he has opened is what a press sends, with one thing to do there,
   const { acts } = its.sees({ place: "mars" }); assert.equal(acts.length, 1); const done = acts[0].change(start); assert.equal(done.problem, undefined); assert.equal(moverOf(done.world, HIM, its.keep, when).going, "Mars");
   for (const at of [{ page: "fleets", pick: "" }, { page: "fleets", pick: "design" }, { page: "", pick: "fleet-1" }]) assert.equal(moverOf(start, HIM, at, when), null);
 });
+test("a fleet that still loads leaves on a day, and isn't said to be on its way", () => {
+  const start = world({ order: { do: "go", to: "mars" }, leg: { from: "earth", to: "mars", left: "2030-02-01", due: "2030-06-01", engine: "fusion" } }), at = { page: "fleets", pick: "fleet-1" };
+  const its = moverOf(start, HIM, at, when); assert.equal(its.going, ""); assert.deepEqual(its.leaves, { to: "Mars", on: "2030-02-01" });
+  const out = moverOf(start, HIM, at, { date: "2030-02-02", round: 4 }); assert.equal(out.going, "Mars"); assert.equal(out.leaves, undefined);
+});

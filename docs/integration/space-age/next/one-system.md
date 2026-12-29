@@ -36,6 +36,7 @@ The owner: "my ship should be tiny compared to the sun". Ship and worlds had the
 - He leaves a world and points at another for 0.7 seconds: he is bound for it, as on any trip. He points at another: he is bound for that one instead.
 - He comes to a world: he is there that day. What waits there (jobs, a battle, a meeting) begins as it does after "Fly there", and the ground under him is made ready.
 - He leaves his ship on the way: the trip goes on to the world he was bound for.
+- He comes back to it before he is there, or loads the game: he is out there still, as far on as the days have brought him, with no film (`helm.js` `road`, `inGame.js` `openOn`). The save keeps how far he was from the world he is bound for (`age.him.off`); a save from before has him on the road there, as far on as the days that have gone. Only on the way to another star, where there is nothing to be seen, the light goes by for the rest of it.
 - Time can stop by itself on the way, as anywhere, for what needs him: the hyperdrive goes off and he is asked, "Fly on" or "See to it first".
 - Rockets and nuclear engines need days by the distance here, without waiting for the planets to line up as his fleets do: 259 days to Mars at its mean distance by rocket, 166 by nuclear engine.
 - An Earth he has stopped goes on as he comes home, as with "Fly home".
