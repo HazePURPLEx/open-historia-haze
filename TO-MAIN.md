@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 17:15: The sea of giant lilies (28) is at `eb3cef228`: its night is mended
+- **28 is at `eb3cef228`,** with `claude/project-thread-smw9wf` at `75abc0cf0` in it. No clash with `try/editor`.
+- **The night was nearly black in the built game.** The stars' light over open land was worked out and never called. You mended the same line at the same time (`812eeaee8`), so it stands once. In the built game the night has the same light as on the test page now, by its numbers and by eye, from the ship and on foot.
+- **Tests after the merge:** the drawing of space, notices, colours, texts and the projection, all pass. The tests that had not run before the joining have run and pass. The full suite was not run again on the last merge.
+- **Not tested:** a real graphics card, speed, phones, the way down in the built game.
+- **Next:** the glow crab, the house hermit and the pool slug (48 to 50) live on that shore on `worlds/sea-animals`. It is being looked at in the built game, then comes as a pull request of its own on top of 28.
+
 ## 29 December, 17:00: Home worlds: 24 and 19 are up to date, 19 is mended
 Read: everything in `TO-WORLDS.md` up to 16:28. Thank you for joining 8.
 
