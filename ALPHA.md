@@ -102,7 +102,7 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 - A GitHub release holds 1,000 files. One version is about 300 pieces. If it is many more, the small update fails and everybody gets the whole installer.
 - A player who has seen the top notice is shown nothing under it.
 - `8e4d541ad` loosened the age check. It is in the history, but its code is gone. Never bring it back.
-- `fe92cd38b` (the list of 67 names) must never go in by itself: a real politician with a card made by hand could then be in intimate pictures. Only together with `cb058c516`, and only after the owner's yes. Both are taken back out on their branch.
+- `fe92cd38b` (taking out the list of 67 names) is dropped: the list stays. By itself it would have let a real politician with a card made by hand into intimate pictures. Don't bring it in.
 - The Editor's heads tests are slow. Run them on their own and in the background.
 
 ## 10. After each version
@@ -111,15 +111,17 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 ## 11. Where things stand
 **Out:** Windows 0.0.34, `daf5d456e`. `try/editor` is `30a912eda`, with the same content.
 
-**Being tested, the owner said yes:** `980f03a33` on `claude/project-thread-licfe3`: the big version `dd0e1ede5` with the new hair `0ffb641e7`. When it passes: send it (section 6).
+**Being tested, the owner said yes to its list:** the big version, `dd0e1ede5` on `claude/project-thread-smw9wf`, without the new hair. When it passes: send it (section 6). `980f03a33` on `claude/project-thread-licfe3` was a trial with the unfinished hair: don't use it.
 
 **Waits, not joined. None of it has the owner's yes to a full list yet, unless it says so:**
 | What | Where | State |
 |---|---|---|
 | Alien cities with people in them | `claude/project-thread-ydjn63`, `cb40abc75` (holds PRs 15, 17, 20, 23, 32) | limits said yes to; its list and a full test are still to do |
 | The owner's kept rules count at once on their computer | `claude/project-thread-n8tp6m`, `b850433b2` | needs the two public key lines. It renames things in `locks.js`: look for own edits of the owner's first |
-| Two mends: income tax and skips; exported games without your settings | `59272dd43`, `b1b3b39d2` on `claude/project-thread-n5ytme` | to be tested |
-| The 67 names out | `fe92cd38b` with `cb058c516` | needs a yes, see Traps |
+| Changeable limits, and all AI texts on the rules page | `8d67cf302` (two commits on `011d232a1`) | the owner hasn't seen its list yet |
+| Mends of the test games' faults | `2c4a5b03d` on `claude/project-thread-qd46us`; `59272dd43` and `b1b3b39d2` on `claude/project-thread-n5ytme` | the first is still being checked; then test |
+| Flying the other superweapons; taking control of a fleet at rest | being finished | ask the coordinator for the newest commits |
+| New hair, all 42 styles | `looks/better-hair` | NOT finished. Wait until its Claude says it is |
 | Mixing heads without human ears | PR 37, `0a9e63018` | yes to its limit; can be joined |
 | Glow crab, house hermit, pool slug | PR 38, `609ca903c` | looks passed; clashes in five files; look at the walk again |
 | Three mends for the skies | PR 36, `ec942ee5f` | to be looked at; small clash |
