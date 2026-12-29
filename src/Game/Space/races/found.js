@@ -2,7 +2,7 @@
 // Bodies that aren't the scene maker's: one file near and a light one far off (public/space-age/races/, made by scripts/space-age/races/found-body.py), each with its bones and with the moves
 // walk, run, stand, talk and blow; a walk says in its name how many metres a second it goes. `foundBody(key, base, how)` stands in for a person in arms/people.js: { group, show(one, dt, ground), P, person, dispose }.
 // Each file is fetched once and given up again when the last of them has gone.
-import { AnimationMixer, Color, Group, Quaternion, Vector3 } from "three";
+import { AnimationMixer, Box3, Color, Group, Quaternion, Vector3 } from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { clone } from "three/addons/utils/SkeletonUtils.js";
 import { N } from "../../../SceneMaker/js/move/rig.js";
@@ -48,8 +48,11 @@ export const foundBody = async (key, base, { tall = 1, without = [], fire = 3, c
     // (Whoever is spoken to is looked at: the neck does a third of it.)
     looks += ((one.talks && one.speed < 0.3 ? 1 : 0) - looks) * (1 - Math.exp(-dt * 3)); if (faces && looks > 0.01) for (const [name, part] of [["neck", 0.35], ["head", 0.65]]) { const bone = bones[name]; if (!bone) continue; bone.parent.getWorldQuaternion(q); up.copy(UP).applyQuaternion(q.invert()); bone.quaternion.premultiply(turn.setFromAxisAngle(up, faces * part * looks)); }
   };
+  let top = 0;
   return {
     group, P,
+    /** How high the top of them is over the ground, as they stand. */
+    get top() { if (!top) { const root = views[1].root, box = new Box3(); group.updateMatrixWorld(true); box.setFromObject(root); top = box.max.y - group.getWorldPosition(new Vector3()).y; } return top; },
     person: { root: group, setFace() {}, update() {}, dispose() { group.removeFromParent(); for (const { mixer, root } of views) { mixer.stopAllAction(); mixer.uncacheRoot(root); root.traverse((one) => { if (one.isSkinnedMesh) one.skeleton.dispose(); }); } for (const m of made.values()) m.dispose(); files.forEach((it, n) => givenUp(urls[n], it)); } },
     /** They strike once. */
     strike() { if (!(blow > 0) && views[0].acts.blow) blow = 1e-3; },

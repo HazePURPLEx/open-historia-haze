@@ -4,6 +4,7 @@ import { Vector3 } from "three";
 import { createPeople } from "../arms/people.js";
 import { surfacesReady } from "../human/surfaces.js";
 import { lightUp } from "../races/lightUp.js";
+import { wordsAt } from "../races/wordsAt.js";
 import { createNight } from "../talk/night.js";
 import { createWalker, EYE } from "../walk/walker.js";
 import { homesOf, looksAt, onFloor, placed, reachOf } from "./streets.js";
@@ -31,15 +32,15 @@ export const createInCity = async ({ canvas, streets, folk, looks, hour, pull, b
     /** He talks to one of them, or to nobody any more. */
     talk(one) { if (talks?.body) back(talks); talks = one; if (one?.body) one.body.talks = walker.me; },
     /** Where on the picture something over somebody's head goes: [across, down], 0 to 1. */
-    over(one) { head.set(one.body.x, 2.05 + city.ground(one.body.x, one.body.z), one.body.z).project(camera); return [(head.x + 1) / 2, (1 - head.y) / 2]; },
+    over(one) { head.set(one.body.x, wordsAt(one.body) + city.ground(one.body.x, one.body.z), one.body.z).project(camera); return [(head.x + 1) / 2, (1 - head.y) / 2]; },
     look(right, up) { walker.look(right, up); },
     /** One moment. `held`: walker.js's keys. */
     step(dt, held = {}) {
       const { me } = walker, now = hour(); if (now !== lit) { lit = now; light(); } if (!calm) all.seconds.value += dt; walker.step(dt, talks ? {} : held);
       if (talks?.body) {
-        const to = Math.atan2(talks.body.x - me.x, me.z - talks.body.z) - me.turn; me.turn += Math.atan2(Math.sin(to), Math.cos(to)) * (1 - Math.exp(-dt * 5)); me.up += (0 - me.up) * (1 - Math.exp(-dt * 4));
-        // (Whoever came too near to be looked in the face: he takes a step back.)
-        const dx = me.x - talks.body.x, dz = me.z - talks.body.z, far = Math.hypot(dx, dz); if (far > 1e-3 && far < FACES) { const by = Math.min(FACES - far, dt * 1.4) / far, back = solid.clear(me.x + dx * by, me.z + dz * by, 0.36, me.y); me.x = back.x; me.z = back.z; }
+        const to = Math.atan2(talks.body.x - me.x, me.z - talks.body.z) - me.turn; me.turn += Math.atan2(Math.sin(to), Math.cos(to)) * (1 - Math.exp(-dt * 5)); const tall = wordsAt(talks.body), apart = FACES * (tall / 2.05); me.up += (Math.atan2(tall - 2.05, apart) - me.up) * (1 - Math.exp(-dt * 4));
+        // (Whoever came too near to be looked in the face: he takes a step back, a longer one from somebody tall, and looks up at them.)
+        const dx = me.x - talks.body.x, dz = me.z - talks.body.z, far = Math.hypot(dx, dz); if (far > 1e-3 && far < apart) { const by = Math.min(apart - far, dt * 1.4) / far, back = solid.clear(me.x + dx * by, me.z + dz * by, 0.36, me.y); me.x = back.x; me.z = back.z; }
       }
       sees += ((talks ? TALKS : SEES) - sees) * (1 - Math.exp(-dt * 5)); const bob = calm || me.air ? 0 : Math.sin(me.steps * 4.4) * 0.018 * Math.min(1, Math.hypot(me.vx, me.vz)), y = me.y + EYE + bob, level = Math.cos(me.up);
       camera.fov = sees; camera.updateProjectionMatrix(); camera.position.set(me.x, y, me.z); camera.lookAt(me.x + Math.sin(me.turn) * level, y + Math.sin(me.up), me.z - Math.cos(me.turn) * level); camera.updateMatrixWorld();
