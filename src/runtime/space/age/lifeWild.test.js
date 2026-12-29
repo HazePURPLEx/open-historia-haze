@@ -10,6 +10,7 @@ import { firsOn, SWAMP, WILD, wildOn } from "./lifeWild.js";
 import { starsIn } from "./farStars.js";
 import { MACHINE } from "./machineWorld.js";
 import { MOLTEN } from "./moltenWorld.js";
+import { RED_SEA } from "./redSea.js";
 import { REEF } from "./reefWorld.js";
 import { STARS, worldsRound } from "./stars.js";
 
@@ -20,13 +21,16 @@ const GREEN = { air: 0.96, warmth: 0.88, water: 0.78, life: 0.64 }, wild = new U
 
 test("they live only on worlds with a theme, where something lives in the open, and on nobody's home world", () => {
   let some = 0; for (const ball of all) { const { plants, beasts } = wildOn(ball.key), life = livingOn(ball.key); if (!plants.length && !beasts.length) continue; some += 1; assert.ok(life.level && (!life.dark || wildOn(ball.key).dark) && (!exoticKey(ball) || ball.key === GLADE), ball.key); assert.ok(plants.every(({ on }) => on.includes(ball.kind))); assert.equal(new Set(keys(plants)).size, plants.length); }
-  assert.equal(some, 5); for (const place of [...homeWorlds(), MACHINE, "mars", "moon", "earth", ""]) assert.deepEqual(wildOn(place), { plants: [], beasts: [] });
+  assert.equal(some, 7); for (const place of [...homeWorlds(), MACHINE, "mars", "moon", "earth", ""]) assert.deepEqual(wildOn(place), { plants: [], beasts: [] });
 });
 test("the swamp planet has its own animals, the same each time", () => {
   const { plants, beasts } = wildOn(SWAMP); assert.ok(beasts.length > 3 && plants.length > 3 && !keys(beasts).includes("beetle")); assert.equal(wildOn(SWAMP), wildOn(SWAMP));
 });
 test("the molten world has a herd, its hunter and nothing that grows, and the book of life knows it", () => {
   const { plants, beasts } = wildOn(MOLTEN), { level, wild: many, kinds } = livingOn(MOLTEN); assert.deepEqual([keys(plants), keys(beasts), level, many, keys(kinds)], [[], ["lava", "wyvern"], 2, 2, ["wyvern", "lava"]]);
+});
+test("the red desert has a herd and the dragon that hunts it, in the colours of their own files", () => {
+  const { plants, beasts, dye, owns } = wildOn(RED_SEA), { wild: many } = livingOn(RED_SEA); assert.deepEqual([keys(plants), keys(beasts), dye, owns, many], [[], ["reaper", "dragon"], undefined, true, 2]);
 });
 test("the coral land and the land of living light each have plants of their own, and no other world has them", () => {
   assert.deepEqual(keys(wildOn(REEF).plants).sort(), ["ember", "inferno", "rdome", "rfan", "rhorn", "rpipes", "rtable"]); assert.deepEqual(keys(wildOn(GLADE).plants).sort(), ["lcrook", "lglobe", "lily", "lmoss", "quantum"]);

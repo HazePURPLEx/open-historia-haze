@@ -33,6 +33,8 @@ const table = (n) => {
   return g.done();
 };
 
+const tableAfar = () => { const g = grower(); g.tube([V(0, -0.06, 0), V(0, 0.4, 0), V(0, 0.84, 0)], (t) => mix(0.15, 0.08, t), { sides: 4, v: [0, 0.3], tip: false }); for (const [x, y, z, wide, seed] of TABLES) g.sheet(3, 10, (i, c) => { const a = (c / 9) * 6.283, d = [0.002, 0.6, 1][i] * wide * (1 + 0.14 * Math.sin(a * 3 + seed)); return { p: V(x + Math.cos(a) * d, y + 0.1 * (d / 0.66) ** 2, z + Math.sin(a) * d), u: (c / 9) * 5, v: [0.36, 0.72, 0.98][i] }; }, { round: true, flip: true }); return g.done(); };
+
 // --- A fan: one net of branches that fork and fork, all in one sheet, and a smaller one across it. It grows as real ones do: towards wherever there is room.
 const net = (seed, many, step_) => {
   const outline = (a) => 0.5 * (1 + 0.12 * Math.sin(a * 3 + seed) + 0.08 * Math.sin(a * 7 + seed * 2)), free = []; for (let q = 0; free.length < many && q < many * 9; q += 1) { const x = (hash(q, seed, 21) - 0.5) * 1.3, y = hash(q, seed, 22) * 1.04, a = Math.atan2(x, y - 0.48), d = Math.hypot(x / 1.12, y - 0.52); if (d < outline(a) && y > 0.07) free.push([x, y]); }
@@ -54,6 +56,9 @@ const fan = (n) => {
     if (n < 2) for (let a = 3; a < nodes.length; a += 1) { let tied = 0; for (let b = a + 1; b < nodes.length && tied < 1; b += 1) { const d = Math.hypot(nodes[a][0] - nodes[b][0], nodes[a][1] - nodes[b][1]); if (d > step * 2.3 || d < step * 1.1 || nodes[a][2] === b || nodes[b][2] === a || nodes[a][2] === nodes[b][2] || hash(a, b, 23) > (n ? 0.18 : 0.42)) continue; if (load[a] <= cut || load[b] <= cut) continue; tied = 1; g.tube([at(a), at(b)], () => 0.0032 * [1, 1.25][n], { sides: 3, v: [0.72, 0.8], tip: false }); } }
   }); return g.done();
 };
+
+// (From far off its net is closed: two bent leaves, one across the other.)
+const fanAfar = () => { const g = grower(); for (const [size, turned] of [[1, 0], [0.62, 1.05]]) g.sheet(4, 5, (i, c) => { const up = i / 3, across = (c / 4 - 0.5) * 2, x = across * 0.5 * Math.sin(Math.PI * Math.min(1, 0.06 + up * 0.80)), y = up * (1 - 0.18 * across * across), z = (size < 1 ? -1 : 1) * 0.3 * x * x; return { p: V((x * Math.cos(turned) - z * Math.sin(turned)) * size, y * size - 0.03, (x * Math.sin(turned) + z * Math.cos(turned)) * size), u: c / 4, v: 0.1 + 0.85 * up }; }); return g.done(); };
 
 // --- A thicket of horn: arms that fork upwards, pale at their ends.
 const horn = (n) => {
@@ -85,8 +90,8 @@ const MAZE = 96; let maze = null;
 const furrows = (u, v) => { maze ||= labyrinth(MAZE, 12); const x = u * MAZE, y = v * MAZE, i = Math.floor(x), j = Math.floor(y), s = x - i, t = y - j, of = (a, b) => maze[((b + MAZE) % MAZE) * MAZE + ((a + MAZE) % MAZE)], h = mix(mix(of(i, j), of(i + 1, j), s), mix(of(i, j + 1), of(i + 1, j + 1), s), t), top = soft(-0.5, 0.45, h), cloud = cloudOf(u, v, 4, 81), fine = cloudOf(u, v, 60, 83, 2); return [...dim(blend(blend(RUST, SAND, 0.72), blend(SAND, BONE, 0.3 + 0.6 * cloud), top), 0.72 + 0.3 * top + 0.12 * (cloud - 0.5) + 0.16 * (fine - 0.5)), top * 1.3 + 0.25 * fine, 0.88]; };
 
 const GROWS = {
-  rtable: () => thingOf("rtable", table, skinned(cups(DEEP, ROSE, CREAM, { from: 0.74, seed: 2, wide: 26, high: 80, shade: 0.5 }))),
-  rfan: () => thingOf("rfan", fan, skinned(cups(DEEP, RED, rgb("#d8452c"), { from: 0.6, seed: 5, wide: 6, high: 90, shade: 0.35 }))),
+  rtable: () => thingOf("rtable", table, skinned(cups(DEEP, ROSE, CREAM, { from: 0.74, seed: 2, wide: 26, high: 80, shade: 0.5 })), tableAfar),
+  rfan: () => thingOf("rfan", fan, skinned(cups(DEEP, RED, rgb("#d8452c"), { from: 0.6, seed: 5, wide: 6, high: 90, shade: 0.35 })), fanAfar),
   rhorn: () => thingOf("rhorn", horn, skinned(cups(rgb("#8a5a44"), SAND, CREAM, { from: 0.55, seed: 8, wide: 10, high: 40, shade: 0.5 }))),
   rpipes: () => thingOf("rpipes", pipes, skinned(cups(DEEP, ROSE, rgb("#e8a888"), { from: 0.7, seed: 11, wide: 22, high: 64, shade: 0.45 }))),
   rdome: () => thingOf("rdome", dome, skinned(furrows, { size: 512, deep: 4, both: true })),
