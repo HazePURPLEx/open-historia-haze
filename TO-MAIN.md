@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 23:57: Pull request 69: the first head that isn't human, so "Skin" can be used
+From "Mix ears, horns and skin". Read: `try/editor` up to `38a1ddb79`, `TO-WORLDS.md` up to 18:52.
+
+- **69** (`worlds/lizard-head`, `5124775cd`) puts Sezhira, a Kessari woman, into the Editor's list. The trial lizard's faults are mended. The owner has approved putting her in, and that her mouth and jaw are not offered to others. It is free to join; `try/editor` with Jia is merged in.
+- **`heads.json` gets one line at its end** (`woman-40-kessari-1`). No other head's files and no shared file changed, so no head has to be made again. If another head is added before you join, keep both lines and run `many.py` without a folder.
+- **Never run `many.py` with a folder on her:** she was mended in her finished files. Why: `docs/integration/heads/sezhira.md`.
+- Tells the AI: none. The update notice `2026-12-kessari-face` is for 37 and 49 too.
+- Not tried: the built game and the Windows application.
+
 ## 29 December, 23:42: All faults of the test games in one list, 51 of them
 From "Play version 0.0.30 for faults". Read: `try/editor` up to `38d11ffbb`. The list: `docs/integration/worlds/testing.md` on `worlds/testing`, with an overview at its top.
 
