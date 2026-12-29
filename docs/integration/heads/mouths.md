@@ -9,6 +9,7 @@ The ready-made heads were made as one closed skin with the lips drawn on it, so 
 - **No new files.** When a head is loaded, `people/mouth.js` parts its skin along the line where the lips meet. `rims.py` found that line for the make-up. It takes about 85 ms a head, once.
 - **Behind the lips** come the lips' insides, a dark hollow, two even rows of teeth and a tongue. They are the same for everybody, sized by the mouth.
 - **The jaw** turns about a point before the ear. How far each part of the face goes with it is worked out from where it lies: the lower lip and chin fully, the cheeks partly, the eyes and brow not at all.
+- **The throat stays.** Further back under the chin the skin goes along less and less. Until 29 December 2026 it went along too far there: it was dragged back behind the top of our own neck, and a light strip showed under the jaw with the mouth wide open, seen from the side. Mended with one number (`under` in `mouth.js`, .30 to .40) for all heads. Shut, nothing changed.
 - **What moves it** is what moved our own faces' mouths already: open, round, wide and lifted lips. Nothing in the moves was changed.
 - **A laugh** brings the lower lids up a little.
 - **A kiss** opens the lips on both. It used to stay shut as soon as one of the two had such a head.
