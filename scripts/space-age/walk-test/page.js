@@ -8,7 +8,7 @@ import { createNight } from "../../../src/Game/Space/talk/night.js";
 import { lampsOf, shopLights, towerLights } from "../../../src/Game/Space/talk/spots.js";
 import { createMover } from "../../../src/SceneMaker/js/move/move.js";
 import { Group } from "three";
-import { vehicle } from "../../../src/Game/Space/human/vehicles.js";
+import { vehicles } from "../../../src/Game/Space/human/vehicles.js";
 import { suited } from "../../../src/Game/Space/human/suits.js";
 
 const canvas = document.getElementById("c"), rest = (ms) => new Promise((go) => { setTimeout(go, ms); }), BOTH = ["him", "her"]; let walk = null, shot = null, eyes = 1;
@@ -33,7 +33,7 @@ const peopleIn = async (scene, rows) => {
 window.shoot = async (one) => {
   shot = one; Object.assign(canvas, { width: one.w, height: one.h }); await Promise.all([surfacesReady(), homeRoomsReady()]); const from = performance.now(); walk = createWalk({ canvas, city: cityOf(AGES[one.year]), eye: { x: one.from[0], z: one.from[2] }, ...one.scene }); await walk.things.ready; if (one.hour) { const city = cityOf(AGES[one.year]), night = createNight(walk, { hour: one.hour, lamps: [...lampsOf(city), ...shopLights(city), ...towerLights(city), ...walk.doorLamps] }); night.follow(one.from[0], one.from[2], Math.atan2(one.to[0] - one.from[0], one.from[2] - one.to[2])); eyes = night.eye; } if (one.ship) shipIn(walk.scene, one.ship);
   const made = performance.now(); if (one.people) await peopleIn(walk.scene, one.people); walk.look(one.from, one.to, one);
-  for (const { kind, at, turn = 0, ...how } of one.stand || []) { const its = await vehicle("/", kind, how); its.group.position.set(...at); its.group.rotation.y = (turn * Math.PI) / 180; its.seenFrom(Math.hypot(one.from[0] - at[0], one.from[2] - at[2])); walk.scene.add(its.group); walk.renderer.shadowMap.needsUpdate = true; }
+  for (const { kind, at, turn = 0, ...how } of one.stand || []) { const its = await vehicles("/", kind, [{ at, turn: (turn * Math.PI) / 180 }], how); its.near(one.from[0], one.from[2], 1000); walk.scene.add(...its.meshes); walk.renderer.shadowMap.needsUpdate = true; }
   // (Twice where there are people: their pictures reach the card with the first.)
   if (one.people || one.stand) { walk.render(); await rest(300); walk.renderer.shadowMap.needsUpdate = true; }
   const said = walk.render(eyes), url = canvas.toDataURL("image/jpeg", 0.93), gl = walk.renderer.getContext(), spot = new Uint8Array(4), begun = performance.now(); if (one.time) for (let n = 0; n < one.time; n += 1) { walk.render(eyes); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, spot); }
