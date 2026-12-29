@@ -7,7 +7,8 @@ Branches `worlds/clothes` (the first set), `worlds/clothes-rogue` (from it, the 
 | Crimson Eclipse (red top `flaretop`, jeans `flarejeans`) | finished, in a pull request into `try/editor` |
 | Shadow Rogue (corset with gloves `roguetop`, belt and briefs `roguebelt`, hooded cape `roguehood`, stockings with boots `rogueboots`) | finished, in a pull request of its own |
 | Moonlit Ribbon Couture (white top with ribbon `ribbontop`, pleated skirt `ribbonskirt`) | finished, in a pull request of its own |
-| Denim jacket and skirt, Cobalt Siren | agreed to be done the same way, in this order; not begun; any lettering comes off |
+| Denim set (jacket `denimjacket`, pleated skirt `denimskirt`) | finished, in a pull request of its own |
+| Cobalt Siren | agreed to be done the same way; not begun; the lettering comes off |
 | Gothic Chainmail | needs the model with its colours |
 
 New in the Editor's files, each switched on by a word in the garment's own file (`meta`), so that nothing else changes:
@@ -39,6 +40,20 @@ Still weak for Moonlit Ribbon Couture:
 - on a much fuller bust the ribbon is a little crumpled;
 - under the leather jacket a little white shows through the ribbon at its knot;
 - a hand can go into the side of the skirt for a moment in the walk;
+- not seen on a real graphics card, in the built game, or with other people's hands on it.
+
+The denim set (`denimjacket`, slot over; `denimskirt`), `denim_1` to `denim_7` in `found/`:
+- The model's shirt with its print is left out: the jacket goes over the Editor's own tops. Its skirt is made like Moonlit's, as one sheet with shorts sewn in, longer than the model's, so that she can sit down in it, and its hem goes .85 of the way with the thighs (`part`): it hangs closer to them.
+- The jacket is a sheet too: the model's outer side, and a plain lining 3 mm behind it.
+- A found jacket that stands open (`lined`, slot over) is gone by as one calm surface (`calmed`, `layers.js`): with every seam and button pressed through, the shirt under it tore. What faces across the shirt, as the front edge does, pushes nothing.
+- Its sleeves end below the elbow: a long sleeve under it is left out from a little way inside the cuff, and the arm below is her own (`belowCuff`, `layers.js`).
+- There is room for one collar: a shirt's own is pressed flat on the neck and shoulders under it, and stays as it is in the open front (`#underCollar`, `people.js`).
+- `folded` in `make.py`: a collar turned over on itself goes with the skin straight below both its sides. Before, its edge sank into the back on a body of another shape.
+- Under any jacket, the neckline of a top that goes into a skirt was ragged; it is held as it is without the jacket.
+
+Still weak for the denim set:
+- on a very short or tall woman the front edge of the jacket is a little wavy;
+- on a weak computer a small dark fleck shows at a breast pocket;
 - not seen on a real graphics card, in the built game, or with other people's hands on it.
 
 Still weak or not looked at for Crimson Eclipse:

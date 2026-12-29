@@ -14,6 +14,8 @@ The second set, Shadow Rogue, whose model was one body in six closed pieces: `ro
 
 The third, Moonlit Ribbon Couture, one body with a pleated skirt: `ribbon_1_cut.py model.glb` (tells top and skirt apart), `ribbon_2_hem.py` (cuts them along smooth lines), `ribbon_3_fit.py`, `ribbon_4_close.py` (thin cloth that lies on her, a clean back, the waistband closed), `ribbon_5_sheet.py narrow` (the skirt as one sheet of cloth, no wider at the sides than her arms leave room for), then `ribbon_6_make.py` with `top` and `bottom`.
 
+The fourth, a denim jacket, a printed shirt and a skirt: `rogue_1_read.py model.glb`, `denim_1_thin.py`, `denim_2_split.py` (tells the jacket from the shirt it is one piece with), `denim_3_outer.py` (the jacket's outer side alone), `denim_4_fit.py`, `denim_5_lining.py` (a plain lining behind it), `denim_7_make.py over`; then `denim_6_skirt.py`, `ribbon_5_sheet.py .0135` (how far below the ragged top edge it begins) and `denim_7_make.py bottom`.
+
 Steps 1 to 5 are particular to a garment only in their numbers. `make.py` and `fitv.py` are for any garment.
 
 Looking at it: `../look.mjs` for still pictures and `walk.mjs` for a walk (`OVER=out LOOK=look.json node walk.mjs folder frames yaw width height`).

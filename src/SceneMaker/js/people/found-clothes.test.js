@@ -1,6 +1,6 @@
 // Clothes from found models: who may be put in them by chance (nobody), and how they lie over and under others (layers.js overBelt, intoCuff).
 import assert from "node:assert/strict"; import test from "node:test";
-import { Tie } from "./figure.js"; import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { closer, hanging, intoCuff, overBelt, pairUp, weighed } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
+import { Tie } from "./figure.js"; import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { belowCuff, calmed, closer, hanging, intoCuff, overBelt, pairUp, weighed } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
 
 const painted = ["him", "her"].flatMap((who) => Object.entries(WARDROBE[who]).flatMap(([kind, rows]) => rows.filter((r) => r.painted).map((r) => [who, kind, r.key])));
 test("only the player puts them on somebody: not a name, not a portrait, not an AI", () => {
@@ -45,6 +45,18 @@ test("a wide skirt hangs from the waist while they walk, and goes all the way wi
 test("a short skirt made from a found model has shorts sewn in: sitting, one looks in under it from in front", async () => {
   const { gunzipSync } = await import("node:zlib"), fs = await import("node:fs"), says = (key) => { const raw = gunzipSync(fs.readFileSync(new URL(`../../../../public/scene-maker/assets/people/her.${key}.bin`, import.meta.url))); return JSON.parse(raw.subarray(4, 4 + raw.readUInt32LE(0)).toString()).meta; }, skirts = painted.filter(([who, kind, key]) => who === "her" && kind === "bottom" && /skirt/.test(key)); assert.ok(skirts.length);
   for (const [, , key] of skirts) { const m = says(key); assert.equal(m.shorts?.length, 4, key); assert.ok(m.shorts[3] > m.low + .02 && m.shorts[3] < .80, "they end above its hem and well down the thigh"); assert.ok(Math.max(...m.shorts.slice(0, 3)) < .05, "dark"); }
+});
+test("a shirt goes by an open jacket as one calm surface: no button pressed through, nothing pushed sideways at the front edge", () => {
+  // a sheet with a button's bump and a deep buttonhole; its open edges stay where they are
+  const n = 41, at = (i, j) => i * n + j, pos = new Float32Array(n * n * 3), tri = []; for (let i = 0; i < n; i += 1) for (let j = 0; j < n; j += 1) { const r = Math.hypot(i - 20, j - 12), q = Math.hypot(i - 20, j - 28); pos.set([i * .005, j * .005, r < 2 ? .006 : q < 2 ? -.004 : 0], at(i, j) * 3); if (i < n - 1 && j < n - 1) tri.push(at(i, j), at(i + 1, j), at(i, j + 1), at(i + 1, j), at(i + 1, j + 1), at(i, j + 1)); }
+  const nor = new Float32Array(n * n * 3); for (let i = 2; i < nor.length; i += 3) nor[i] = 1; const outer = { pos, nor, tri: Uint32Array.from(tri), rims: Float32Array.from({ length: n * n }, (_, v) => { const i = Math.floor(v / n), j = v % n; return Math.min(.08, Math.min(i, j, n - 1 - i, n - 1 - j) * .005); }) }, calm = calmed(pos, nor, outer);
+  for (let v = 0; v < n * n; v += 1) { assert.ok(calm.pos[v * 3 + 2] <= pos[v * 3 + 2] + 1e-6, "never out"); if (outer.rims[v] === 0) assert.equal(calm.pos[v * 3 + 2], pos[v * 3 + 2]); } assert.ok(calm.pos[at(20, 12) * 3 + 2] < .003, "the button is pressed through");
+  // the front edge faces across: a shirt point beside it is not paired with it, but one under the cloth is
+  const across = { pos: Float32Array.from([.03, 0, 0]), nor: Float32Array.from([-.95, 0, .31]), rims: Float32Array.from([.05]) }, shirt = { pos: Float32Array.from([0, 0, 0]), nor: Float32Array.from([0, 0, 1]) }; assert.equal(pairUp(shirt, { ...across, loose: true }).to[0], -1); assert.equal(pairUp(shirt, across).to[0], 0);
+});
+test("a long sleeve ends inside a jacket's turned-up cuff, and nowhere where the jacket's sleeve reaches the wrist", () => {
+  const elbow = [.4, 1.2, 0], wrist = [.6, 1.0, 0], sleeve = (far) => Float32Array.from([.4, 1.2, .03, .4 + far * .2, 1.2 - far * .2, .03]), on = Uint8Array.from([1, 1]), below = belowCuff(sleeve(.5), on, elbow, wrist);
+  assert.ok(below(.58, 1.02, .02) && below(-.58, 1.02, .02), "both forearms"); assert.ok(!below(.42, 1.18, .02), "well up in the sleeve"); assert.ok(!below(.2, .7, 0), "never her hip"); assert.equal(belowCuff(sleeve(1), on, elbow, wrist), null);
 });
 test("stockings lie close to the leg from a skirt's hem up, and below it stay as they are", () => {
   const leg = (r) => tube(40, 24, (k, a) => [Math.sin(a) * r(k), .4 + k * .01, Math.cos(a) * r(k)]), skin = leg(() => .08), nor = tube(40, 24, (_, a) => [Math.sin(a), 0, Math.cos(a)]), made = leg((k) => (k > 35 ? .1 : .088)), now = made.slice(), n = made.length / 3;
