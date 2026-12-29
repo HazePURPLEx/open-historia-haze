@@ -129,6 +129,13 @@ const NEW_UPDATES = [
         "Give it air and life, and grass grows between the blades.",
       ],
     }, {
+      title: "A giant like old copper",
+      items: [
+        "The fourth world of Kapteyn's Star, one of the oldest stars near the Sun, is a giant in green, mint and brown, like copper that has stood in the rain for ages.",
+        "Its bands drift past each other and its storms turn. Look at it on the map or fly up to it in your ship.",
+        "Its moon has colours to match. Land there, and the giant stands over you.",
+      ],
+    }, {
       title: "Better skies on other worlds",
       items: [
         "Two stars that touch no longer have a white disc behind them when you fly near their worlds.",
