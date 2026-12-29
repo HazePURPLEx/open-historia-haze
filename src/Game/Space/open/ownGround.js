@@ -5,6 +5,7 @@ import { STRATA, strataOf } from "./canyons.js";
 import { DUNES, DUNES_HEAD, SANDSTONE } from "./dunes.js";
 import { MOSSY, MOSSY_HEAD } from "./mossy.js";
 import { SHELL, SHELL_HEAD } from "./shell.js";
+import { STEPS, STEPS_HEAD } from "./steps.js";
 import { TIDE, TIDE_HEAD } from "./tide.js";
 import { AGAIN, beginOf, STREETS, STREETS_HEAD } from "./streets.js";
 
@@ -16,6 +17,7 @@ export const ownGround = (theme, radius = 0) => {
   if (theme?.streets) { const [i, j] = beginOf(theme.streets, radius).map((n) => ((n % AGAIN) + AGAIN) % AGAIN); return { key: "streets", head: STREETS_HEAD, last: STREETS, broad: false, uniforms: { zero: { value: 0 }, fromI: { value: i }, fromJ: { value: j } } }; }
   if (theme?.moss) return { key: "mossy", head: MOSSY_HEAD, last: MOSSY, broad: true, uniforms: { zero: { value: 0 } } };
   if (theme?.isle) return { key: "tide", head: TIDE_HEAD, last: TIDE, broad: true, uniforms: { zero: { value: 0 } } };
+  if (theme?.steps) return { key: "steps", head: STEPS_HEAD, last: STEPS, broad: true, uniforms: { zero: { value: 0 }, rise: { value: theme.steps.rise } } };
   return null;
 };
 /** The lines of the ground that are changed for it: [what stands there, what comes in its place]. */

@@ -6,7 +6,7 @@ const row = (sea, deep, shoal, low, mid, high, wood, more = {}) => Object.freeze
 
 export const YOUNG = Object.freeze([
   // 1. Hills cut into steps from pole to pole, with water standing on them.
-  row(0.42, [0.01, 0.07, 0.10], [0.08, 0.26, 0.26], [0.20, 0.24, 0.10], [0.17, 0.22, 0.10], [0.32, 0.31, 0.26], [0.05, 0.11, 0.05], { lamps: 0.25,
+  row(0.42, [0.01, 0.07, 0.10], [0.08, 0.26, 0.26], [0.20, 0.24, 0.10], [0.17, 0.22, 0.10], [0.32, 0.31, 0.26], [0.05, 0.11, 0.05], { lamps: 0.25, far: { air: [82, 66, 42, 0] },
     lay: "{float k=st(.50,.56,h),s=h*26.;h=mix(h,(floor(s)+st(.66,1.,fract(s)))/26.,k);}",
     mark: "{float s=h0*26.,f=fract(s+.02),rim=st(.52,.70,f),pool=st(.44,.50,n3(ragged_(wp,15.,.6)+floor(s)*3.7)),hi=land_*st(.015,.05,up_);vec3 grass_=mix(vec3(.085,.13,.035),vec3(.23,.22,.075),n3(wp*22.+floor(s)*5.1));col=mix(col,grass_*(.75+.5*n1),hi*.9);col=mix(col,vec3(.085,.17,.19),pool*(1.-rim)*hi*.95);col=mix(col,vec3(.19,.155,.115)*(.7+.6*n1),rim*hi);col=mix(col,vec3(.50,.45,.36),st(.09,.0,abs(f-.52))*hi*.55);shiny_=max(shiny_,pool*(1.-rim)*hi);}" }),
   // 2. White ice, ridged in one great shell from pole to pole.
