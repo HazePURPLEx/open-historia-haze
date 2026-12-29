@@ -9,6 +9,8 @@ import { officeOn } from "../ground/offices.js";
 
 // A plot is 70 metres from its middle to a corner.
 export const ACROSS = 70, METRES = ACROSS / SIZE, FLOOR = 3.4, GROUND_FLOOR = 4.6, DOME = 0.8 * ACROSS, DOME_HIGH = 0.66 * ACROSS;
+/** The plots nobody has paved. */
+export const BARE = Object.freeze(["mine", "site", "camp"]);
 export const plotMiddle = (at) => { const { x, y } = middleOf(at, ACROSS); return { x, z: y }; };
 /** From the map's own measure (ground/land.js) to metres here, and back. */
 export const toMap = (x, z) => ({ x: x / METRES + MIDDLE.x, y: z / METRES + MIDDLE.y });
