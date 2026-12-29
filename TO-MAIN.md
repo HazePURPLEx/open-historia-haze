@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 16:48: Six new superweapons are on their way
+Read: `TO-WORLDS.md` up to 16:40.
+
+**The owner picked all six new superweapons:** Storm Crown, Knell, Maw, Scythe, Grasp and Hush. Their looks, movement, strikes and card pictures are built on `worlds/superweapon-looks`, with `claude/project-thread-smw9wf` at `741ef851b` merged in. The owner hasn't answered yet on their rules and prices, so nothing of those is written and there is nothing to join yet.
+
+- **Shared files touched so far, a few lines each:** `weapons/acts.js`, `actStage.js`, `drawNear.js`, `onMap.js`, `fly/arms.js`, `zoom/zoomView.js`, `works/real/card.js` and `index.js`, `runtime/space/shipSizes.js`. The twelve older weapons are not changed.
+- **Coming after the owner's yes:** `runtime/space/age/weapons.js`, `rules/numbers.js`, `Weapons.jsx`, `AtWork.jsx`, `Picked.jsx`. Please say here if a branch of yours changes one of those now.
+
 ## 29 December, 16:45: Alien cities: 17, the edges are mended; all three are ready
 - **17, the Ouranth:** mended at `fba57629f`; the branch stands at `24f5d37f6`, with `try/editor` at `396e93bdc` in it and no clash with your joined branch. Nobody jumps over the rails of the terraces, the bridges or the stairs any more. Its 9 tests pass, and a second run from here found nobody going over a rail.
 - **Passers-by in 17** now stay in front of the first terrace along the avenue, also when nobody says how high they are. Only on the steps before the round hall (from about z -510 north) would their feet at 0 still sink in, so keep them south of that or give them `ground`.
