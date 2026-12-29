@@ -13,14 +13,21 @@ import { falls, goes, lies } from "./gait.js";
 const to = v3(), HEAD = 2.5;
 // (Hung at 0, as docs/integration/space-age/next/walking.md says: whole heads are drawn wrong far from there otherwise.)
 const hangFree = (person) => person.root.traverse((mesh) => { if (mesh.isSkinnedMesh) { mesh.bindMode = "detached"; mesh.matrixWorldAutoUpdate = false; mesh.matrixWorld.identity(); mesh.bindMatrixInverse.copy(mesh.bindMatrix).invert(); } if (mesh.isMesh) { mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; } });
+// What comes from the sky comes from above and from where the Sun stands, so a face in the shade has a light side and a dark one, and under the chin it is darker. (The sky's own light, as the city is drawn with it, is the same from all sides.)
+const sided = (material, toSun) => {
+  if (!material?.isMeshStandardMaterial || material.userData.sided) return; material.userData.sided = true; const was = material.onBeforeCompile, key = material.customProgramCacheKey();
+  material.onBeforeCompile = (s, r) => { was.call(material, s, r); s.uniforms.skySide = toSun; s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nuniform vec3 skySide;").replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\n{vec3 side=normalize((viewMatrix*vec4(normalize(skySide*vec3(1.,.35,1.)+vec3(0.,.75,0.)),0.)).xyz);float k=dot(normal,side)*.5+.5;k=mix(.62,1.95,k*k*(3.-2.*k));reflectedLight.indirectDiffuse*=k;reflectedLight.indirectSpecular*=mix(.6,1.15,k/1.95);}"); };
+  material.customProgramCacheKey = () => `${key}-sided`; material.needsUpdate = true;
+};
+const lightOn = (person, toSun) => { if (toSun) person.root.traverse((mesh) => { for (const material of [mesh.material].flat()) sided(material, toSun); }); };
 const pose = (body, x) => { body.x.set(x); body.trunk(); for (let k = 0; k < 2; k += 1) { body.handGoal(to, k); body.arm(k, to); body.leg(k); } body.write(); };
 
 // Where the air is good everywhere nobody is short of it, and nothing drags at them.
 const OPEN = Object.freeze({ domes: [{ open: [] }], ways: [], airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) });
 
 /** `rows`: [{ name, age, drawn: "him" | "her", x, z, turn, stays }], all of them grown up: talk/town.js `folk`, whose `turn` 0 looks south. Whoever `stays` has a place there (behind the bar, in the alley) and leaves it only when there is shooting.
-    Each row gets `body`, the one who moves, and a body that has `talks` ({ x, z }) stands still and looks there. `city`: walk/plan.js; `air`: leak.js; `solid`: walk/solid.js; `looks(row)`: { shape, look } of somebody he has made, or null; with `dress(person)` where something is laid over them once they stand there; or { found() } where they are a body of their own (races/found.js). */
-export const createPeople = ({ scene, base, city, air, solid, looks = () => null, ground = 0.02 }) => {
+    Each row gets `body`, the one who moves, and a body that has `talks` ({ x, z }) stands still and looks there. `city`: walk/plan.js; `air`: leak.js; `solid`: walk/solid.js; `looks(row)`: { shape, look } of somebody he has made, or null; with `dress(person)` where something is laid over them once they stand there; or { found() } where they are a body of their own (races/found.js).; `toSun`: { value } the way to the Sun. */
+export const createPeople = ({ scene, base, city, air, solid, looks = () => null, ground = 0.02, toSun = null }) => {
   const all = [], parts = new Map(), inside = airIn(city); let gone = false, from = null;
   const clear = (x, z) => { const to = solid.clear(x, z); if (!inside) return to; const in_ = inside(to.x, to.z); return Math.hypot(in_.x - to.x, in_.z - to.z) > 1e-6 ? solid.clear(in_.x, in_.z) : to; }, free = (x, z) => { const got = solid.clear(x, z, 0.4); return Math.hypot(got.x - x, got.z - z) < 1e-6; };
   // The piece of the city somebody goes about in: the dome they are under, or as much of the open town round the plot they stand on.
@@ -41,7 +48,7 @@ export const createPeople = ({ scene, base, city, air, solid, looks = () => null
       for (const row of rows) {
         const own = (await looks(row)) || newcomer(row.drawn, row.name, { age: row.age, family: row.family || "" }), found = own.found ? await own.found() : null, person = found?.person || from.create(row.drawn); if (!found) { await person.settled; person.setShape(own.shape); await person.setLook(own.look); await person.settled; if (!gone) await own.dress?.(person); } if (gone) { person.dispose(); return; }
         const group = new Group(), body = found || new Body(row.drawn).attach(person), part = partOf(row.x, row.z), at = row.stays || !part.ways.spots.length ? [row.x, row.z] : part.ways.spots.reduce((a, b) => (Math.hypot(b[0] - row.x, b[1] - row.z) < Math.hypot(a[0] - row.x, a[1] - row.z) ? b : a)); group.add(person.root); scene.add(group);
-        const one = createOne({ id: row.name, x: at[0], z: at[1], turn: Math.PI - (row.turn || 0), luck: (all.length * 0.37 + 0.13) % 1, stays: Boolean(row.stays) }); one.awaits = awaits; one.part = part; one.row = row; one.name = row.name; row.body = one; one.start = { x: one.x, z: one.z, turn: one.turn, stays: one.stays }; one.view = found ? { person, group, body, found, far: 0 } : { person, group, body, x: new Float64Array(SIZE), stand: body.stand, wide: Math.abs(body.l[0].wide) }; show(one, 0); if (!found) hangFree(person); all.push(one); each(row, all.length); await new Promise((go) => { setTimeout(go, 0); });
+        const one = createOne({ id: row.name, x: at[0], z: at[1], turn: Math.PI - (row.turn || 0), luck: (all.length * 0.37 + 0.13) % 1, stays: Boolean(row.stays) }); one.awaits = awaits; one.part = part; one.row = row; one.name = row.name; row.body = one; one.start = { x: one.x, z: one.z, turn: one.turn, stays: one.stays }; one.view = found ? { person, group, body, found, far: 0 } : { person, group, body, x: new Float64Array(SIZE), stand: body.stand, wide: Math.abs(body.l[0].wide) }; show(one, 0); if (!found) { hangFree(person); lightOn(person, toSun); } all.push(one); each(row, all.length); await new Promise((go) => { setTimeout(go, 0); });
       }
     },
     /** Somebody has gone out of the picture and doesn't come back. */
