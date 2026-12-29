@@ -42,7 +42,6 @@ New to the codebase? Read **[Architecture Overview](architecture.md)** first —
 - [Server & API](server.md) — The Node/Express game server: routes, data-dir layout, asset serving, owner migration, and portability.
 - [Map Data & Assets](assets-and-data.md) — Map-data & asset handling from GitHub-Release download through server override resolution to the browser caching/warming model.
 - [Runtime Services](runtime-services.md) — Library/scenario/game stores, the country-name resolver, i18n/translator, and tags/labels/community-flags/map-settings services.
-- [Rules only the admin can change](admin-rules.md) — Global rules, locked rules in a scenario, the admin's keys, and what the signed file may hold.
 - [Languages & Translation](i18n.md) — Shipped language packs for the interface and the prompts' guidance, translation models on the device, Translate with my AI, a scenario's own language packs, the pattern and run lookup, writing UI code that translates (and what the extractor reads), regenerating the packs with Gemini.
 
 ### Web & Mobile
