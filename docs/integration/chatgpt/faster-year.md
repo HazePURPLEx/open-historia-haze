@@ -6,7 +6,7 @@ For the latest checkpoint use the branch tip on GitHub.
 ## For the owner
 
 The long test game now runs a whole year without an early election stop.
-The first measurement is complete. No gameplay changes yet. No visual change.
+Repeated passes now share identical country calculations for this press. No visual change.
 
 ## What changed
 
@@ -44,8 +44,22 @@ The harness disables stock tiles and uses scenario regions. Check actual end dat
 | 30 | 11002 | 0748143c7e19aced | 03d8af23921006f4 | same |
 | 365 | 18448 | bb3a7062763888ed | 4568b026b93d4786 | same |
 
+## Checkpoints
+
+- Plan e8d17ab. Both complete captures matched base and both Undo checks passed.
+  CPU profile measured 8.31 s in daily work, including 3.12 s on provinces
+  and 2.51 s on countries. The passes differ in staff, votes, events and world.
+- Country figures (this checkpoint). Gameplay passes a temporary map through
+  countryDays to countrySums. Reuse requires the same date, full healed entry
+  and no pushes. Retry paths work without the map. The original staff,
+  contracts, events and ordering still apply. No cache goes into the save.
+  node --test src/runtime/{countrySums,businessDays,votes}.test.js passed 55/55.
+  Both OUT files matched and Undo was exact in the trial. Repeat after commit.
+
 ## Open
 
-Profile in progress. Next inspect daily costs with node --cpu-prof and compare
-the five passes. Keep the smallest safe change per commit and repeat both checks.
+Next isolate province movement and rounding. Keep the first day, monthly lines,
+vote outcomes, war damage, staff and orders exact. No partial code pending.
+Draft PR [5](https://github.com/HazePURPLEx/open-historia-haze/pull/5).
+
 Full suite, Chromium and Windows untested. Owner handles the player notice.
