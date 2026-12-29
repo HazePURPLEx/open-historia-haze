@@ -1,6 +1,6 @@
 /*! Open Historia — cuts a model of many loose things into single light pieces © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The owner's crates and machines, and his small metal parts (docs/integration/space-stations/README.md: where they come from, and their licences). This gives public/space-age/parts/<set>.bin and its three
-// pictures, read by src/Game/Space/parts/parts.js. Only run again for another model:   npm i --no-save meshoptimizer && node scripts/space-age/parts/make.mjs <crates | metal | wall | works | neon | power> <model.glb> [more of them, for "neon": one for each name]
+// pictures, read by src/Game/Space/parts/parts.js. Only run again for another model:   npm i --no-save meshoptimizer && node scripts/space-age/parts/make.mjs <crates | metal | wall | works | neon | power | guns | robots | cargo | gear> <model.glb> [more of them, for "neon": one for each name]
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -21,6 +21,14 @@ const SETS = {
     clean: [[5, [0.27, 0.09, 0.8], [0.73, 0.43, 1]], [6, [0.45, 0.07, 0], [0.75, 0.16, 1]], [3, [0.36, 0.38, 0], [0.64, 0.53, 0.5], -1]] },
   // (A model for each: `single`. Their pictures lie side by side in one, two by two, and what shines in them is a fourth. `scales`: metres in a unit of each.)
   neon: { single: true, scales: [2.2, 1.35, 1.6, 1.05], many: 6000, least: 1, stands: true, names: ["light-gate", "neon-wall", "neon-low", "rack"] },
+  // (A gun tower in five pieces that hang apart in the file: human/guns.js sets them on each other. `shines`: its blue lights have a picture of their own, as in "neon".)
+  guns: { scale: 1.9, many: [7000, 3400, 1800, 4000, 1600], least: 0.02, stands: true, shines: true, names: "gun gun-base gun-ring gun-fork gun-neck".split(" ") },
+  // (The patrol robot, first made light and repainted by light.py.)
+  robots: { single: true, scales: [0.64], many: 20000, least: 1, stands: true, names: ["patrol"] },
+  // (Cargo: four of the first set, taken out by pick.py and given a picture to themselves in the colours of people's things by light.py.)
+  cargo: { scale: 7, many: 9000, least: 0.004, stands: true, names: "lockers tank cells barrels".split(" ") },
+  // (Five machines of the same set, the same way.)
+  gear: { scale: 7, many: 9000, least: 0.004, stands: true, names: "generator engine pipe barrier radar".split(" ") },
   // (One thing in two pieces, so that its fire can flicker while the rest stands still. Both keep the middle of the whole, and the edge where they meet.)
   power: { single: true, scales: [3], many: [16000, 3000], least: 1, stands: true, together: true, apart: ([x, y, z]) => Math.abs(x) < 0.128 && y > -0.258 && y < 0.1 && z > 0.1 && z < 0.355, names: ["power-core", "power-fire"] },
 };
@@ -53,7 +61,7 @@ const names = it.single && !it.together ? [it.names[turn]] : it.names, corner = 
 const meet = it.together ? new Uint8Array(at.length / 3) : null; if (meet) { for (const v of whole[1].list) meet[v] = 1; for (const v of whole[0].list) if (meet[v]) meet[v] = 2; for (let n = 0; n < meet.length; n += 1) meet[n] = Number(meet[n] === 2); }
 whole.slice(0, names.length).forEach(({ lo, hi, list }, n) => {
   const scale = it.sizes?.[n] || it.scales?.[turn] || it.scale, many = [it.many].flat()[n] || [it.many].flat()[0], mid = all_ || { lo, hi };
-  const [thin] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(list), at, 3, side, 5, [0.5, 0.5, 0.25, 0.25, 0.25], meet, many * 3, it.single ? 0.2 : 0.05, []), zero = [(mid.lo[0] + mid.hi[0]) / 2, it.stands ? mid.lo[1] : (lo[1] + hi[1]) / 2, it.stands ? (mid.lo[2] + mid.hi[2]) / 2 : lo[2]], wide = hi.map((v, k) => (v - lo[k]) * scale), reach = Math.max(...wide, ...lo.map((v, k) => 2 * Math.max(Math.abs(v - zero[k]), Math.abs(hi[k] - zero[k])) * scale * (it.together ? 0.5 : 0))) * 1.01, had = new Map(), places = [], ways = [], spots_ = [];
+  const [thin] = MeshoptSimplifier.simplifyWithAttributes(Uint32Array.from(list), at, 3, side, 5, [0.5, 0.5, 0.25, 0.25, 0.25], meet, Math.min(many * 3, list.length), it.single ? 0.2 : 0.05, []), zero = [(mid.lo[0] + mid.hi[0]) / 2, it.stands ? mid.lo[1] : (lo[1] + hi[1]) / 2, it.stands ? (mid.lo[2] + mid.hi[2]) / 2 : lo[2]], wide = hi.map((v, k) => (v - lo[k]) * scale), reach = Math.max(...wide, ...lo.map((v, k) => 2 * Math.max(Math.abs(v - zero[k]), Math.abs(hi[k] - zero[k])) * scale * (it.together ? 0.5 : 0))) * 1.01, had = new Map(), places = [], ways = [], spots_ = [];
   const order = Array.from(thin, (v) => { if (!had.has(v)) { had.set(v, had.size); const l = Math.hypot(...side.subarray(v * 5 + 2, v * 5 + 5)) || 1; for (let k = 0; k < 3; k += 1) { places.push(Math.round((((at[v * 3 + k] - zero[k]) * scale) / reach) * 32767)); ways.push(Math.round((side[v * 5 + 2 + k] / l) * 127)); } ways.push(0); for (let k = 0; k < 2; k += 1) spots_.push(Math.round((Math.min(1, Math.max(0, uv[v * 2 + k])) / across + corner[k] / across) * 65535)); } return had.get(v); });
   parts.push({ name: names[n], size: wide.map((v) => Number(v.toFixed(3))), reach, points: had.size, corners: order.length, at: put(Int16Array.from(places)), way: put(Int8Array.from(ways)), spot: put(Uint16Array.from(spots_)), order: put(Uint16Array.from(order)) });
 });
@@ -69,10 +77,11 @@ const wiped = async (sheet, name, wide) => {
   return sharp(data, { raw: info });
 };
 const save = (picture, name) => picture.webp({ quality: name === "bumps" ? 88 : 82 }).toFile(path.join(out, `${set}-${name}.webp`));
+const glow = async (sheet) => { const { data, info } = await sharp(sheet).removeAlpha().resize(1024).raw().toBuffer({ resolveWithObject: true }); for (let n = 0; n < data.length; n += 3) { const high = Math.max(data[n], data[n + 1], data[n + 2]), strong = high - Math.min(data[n], data[n + 1], data[n + 2]), k = Math.min(1, Math.max(0, it.together ? (high - 90) / 110 : (strong - 90) / 80)); for (let q = 0; q < 3; q += 1) data[n + q] = Math.round(data[n + q] * k); } await save(sharp(data, { raw: info }), "glow"); };
 for (const name of ["skin", "rough", "bumps"]) {
-  const wide = name === "rough" ? 1024 : 2048; if (!it.single) { await save(wipes_.length ? await wiped(sheets[0][name], name, wide) : sharp(sheets[0][name]).resize(wide), name); continue; }
+  const wide = name === "rough" ? 1024 : 2048; if (!it.single) { await save(wipes_.length ? await wiped(sheets[0][name], name, wide) : sharp(sheets[0][name]).resize(wide), name); if (it.shines && name === "skin") await glow(sheets[0][name]); continue; }
   const four = await Promise.all(sheets.map(async (one, n) => ({ input: await sharp(one[name]).resize(wide / across).removeAlpha().png().toBuffer(), left: ((n % 2) * wide) / across, top: ((n >> 1) * wide) / across }))), sheet = await sharp({ create: { width: wide, height: wide, channels: 3, background: "#000000" } }).composite(four).png().toBuffer(); await save(sharp(sheet), name);
   // (What shines: the bright and strong colours of the paint; of the power plant all that is bright, for only its fire shines.)
-  if (name === "skin") { const { data, info } = await sharp(sheet).resize(1024).raw().toBuffer({ resolveWithObject: true }); for (let n = 0; n < data.length; n += 3) { const high = Math.max(data[n], data[n + 1], data[n + 2]), strong = high - Math.min(data[n], data[n + 1], data[n + 2]), k = Math.min(1, Math.max(0, it.together ? (high - 90) / 110 : (strong - 90) / 80)); for (let q = 0; q < 3; q += 1) data[n + q] = Math.round(data[n + q] * k); } await save(sharp(data, { raw: info }), "glow"); }
+  if (name === "skin") await glow(sheet);
 }
 console.log(parts.map(({ name, size, corners }, n) => `${n + 1} ${name}: ${size.map((v) => v.toFixed(2)).join(" x ")} m, ${corners / 3} triangles`).join("\n"));

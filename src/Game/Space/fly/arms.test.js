@@ -20,6 +20,11 @@ test("a ship that flies into one is put outside it and goes no further in", () =
   const arms = createArms([one("sunderer")], { r: 532, begin }), [it] = arms.all, at = it.middle.clone().add(new THREE.Vector3(3, 2, 1)), way = it.middle.clone().sub(at).setLength(30); arms.stop(at, way);
   assert.ok(at.distanceTo(it.middle) > it.size * 0.2); { const off = at.clone().sub(it.middle); off.addScaledVector(it.out, -off.dot(it.out)); assert.ok(way.dot(off) > -1e-3); } const far = new THREE.Vector3(0, 0, -614), was = far.clone(); arms.stop(far, way); assert.deepEqual(far, was); arms.dispose();
 });
+test("no asteroid floats in the dish of the Listening Dark, or before it", () => {
+  const arms = createArms([one("dark")], { r: 532, begin }), [it] = arms.all, spot = (x, y, z) => new THREE.Vector3(x, y, z).multiplyScalar(it.size).applyQuaternion(it.facing).add(it.at), back = it.facing.clone().invert();
+  for (const at of [[0, 0, 0], [0.3, -0.2, 0.3], [0.9, 0, 0.1], [0, 0, 0.78], [-0.5, 0.6, -0.2], [0.2, 0.1, 2.4]]) { const rock = { at: spot(...at), way: spot(0, 0, 0).sub(spot(...at)), r: 12 }; arms.clear(rock); const own = rock.at.clone().sub(it.at).applyQuaternion(back).divideScalar(it.size), way = rock.way.clone().applyQuaternion(back); assert.ok(Math.hypot(own.x, own.y) > 1.2, `${at}`); assert.ok(own.x * way.x + own.y * way.y > -1e-6, `${at}`); }
+  for (const at of [[3, 0, 0], [0, 0, -2], [0, 0, 4]]) { const far = { at: spot(...at), way: new THREE.Vector3(1, 0, 0), r: 12 }, was = far.at.clone(); arms.clear(far); assert.deepEqual(far.at, was); } arms.dispose();
+});
 test("those at a world are the ones that stand there, and none on its way or unfinished", () => {
   const day = "2070-01-01", row = (id, more) => ({ id, kind: "sunderer", name: id, at: "sun", since: day, price: 0, months: 0, on: day, ...more });
   const world = { hisSpace: { on: day, age: { on: day, weapons: [row("a", { by: "mars" }), row("b", {}), row("c", { by: "orbit" }), row("d", { by: "mars", on: "" })] } } };

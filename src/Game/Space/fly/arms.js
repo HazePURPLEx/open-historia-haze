@@ -22,6 +22,7 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, low =
 export const bowOver = (r) => Math.min(1.5, 1 + 150 / r);
 // A bar's worth of room between two points of it, or a ring's: what a ship can't fly through, in its own lengths. [from, to, half as wide at the middle, at the ends] or [how far out, how thick].
 const BAR = (from, to, mid, ends = mid) => ({ from: V(...from), to: V(...to), mid, ends }), RING = (out, thick, y = 0) => ({ out, thick, y });
+// `bare`: where no asteroid may float, in its own lengths: `out` round its z, from `from` to `to`. For the Listening Dark that is its dish and a good way before it, or a rock would still seem to hang in it.
 // `long`: from its first point to its last, in its own lengths. `middle`: where the middle of it is. `low`: how far under that it reaches.
 const LOOKS = {
   sunderer: { make: createSatellite, long: LONG, middle: 4.05, low: 2.15, room: [BAR(...BODIES.sunderer.room)] },
@@ -30,7 +31,7 @@ const LOOKS = {
   comets: { make: createComets, long: 2.4, low: 0.8, room: [BAR([0.12, -0.08, 0.35], [-0.24, 0.17, 0.7], 0.5, 0.36), BAR([-0.72, 0.5, -0.5], [-0.9, 0.62, -0.32], 0.26, 0.18), BAR([0.86, 0.6, -0.9], [0.71, 0.7, -0.75], 0.22, 0.15)] },
   stone: { make: createStone, long: 2.6, low: 0.5, room: [BAR([-1.1, 0, 0], [0.1, 0, 0], 0.5, 0.36), BAR([0.1, 0, 0], [1.3, 0, 0], 0.4, 0.16)] },
   flare: { make: createFlare, long: 2.7, low: 0.8, room: Array.from({ length: 6 }, (_, n) => BAR(bowAt(n / 6), bowAt((n + 1) / 6), 0.22)) },
-  dark: { make: createDark, long: 2.06, low: 1.03, room: Array.from({ length: 10 }, (_, n) => BAR([0, 0, -0.24], [Math.cos((n * Math.PI) / 5), Math.sin((n * Math.PI) / 5), 0.06], 0.2, 0.24)) },
+  dark: { make: createDark, long: 2.06, low: 1.03, room: Array.from({ length: 10 }, (_, n) => BAR([0, 0, -0.24], [Math.cos((n * Math.PI) / 5), Math.sin((n * Math.PI) / 5), 0.06], 0.2, 0.24)), bare: { from: -0.7, to: 3, out: 1.2 } },
   thief: { make: createThief, long: 2.1, low: 0.34, room: [RING(0.86, 0.17), BAR([0, -0.2, 0], [0, 0.45, 0], 0.27, 0.2)] },
   seed: { make: createSeed, long: 2, low: 1, room: [] },
   winter: { make: createShade, room: [] },
@@ -80,6 +81,8 @@ export const createArms = (rows, { r, begin, sun = [1, 0, 0] }) => {
         }
       }
     },
+    // Keeps an asteroid out of what is to stay bare of them: `rock` is { at, way, r }.
+    clear: (rock) => { for (const { at: from, facing, size, bare } of all) { if (!bare) continue; off.copy(FRONT).applyQuaternion(facing); own.copy(rock.at).sub(from); const along = own.dot(off), least = bare.out * size + rock.r; if (along < bare.from * size - rock.r || along > bare.to * size + rock.r) continue; own.addScaledVector(off, -along); const far = own.length(); if (far >= least) continue; if (far < 1e-6) own.set(0, 1, 0).applyQuaternion(facing); own.normalize(); rock.at.copy(from).addScaledVector(off, along).addScaledVector(own, least); const into = rock.way.dot(own); if (into < 0) rock.way.addScaledVector(own, -into); } },
     // How near he is to the nearest, 0 to 1, for the hum of it.
     near: (at) => all.reduce((most, { middle, size, long }) => (long ? Math.max(most, 1 - Math.min(1, at.distanceTo(middle) / (size * long * 2))) : most), 0),
     dispose: () => { for (const { work } of all) work.dispose(); },
