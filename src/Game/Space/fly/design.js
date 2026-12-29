@@ -17,8 +17,10 @@ export const harmOf = ({ kind, harm, every }) => (kind === "beam" ? harm : harm 
 const setAt = (shape, [x, y, z], size) => { shape.scale(size, size, size); shape.translate(x, y, z); return shape; };
 const FIT = {
   // At each side a long gun in a housing of its own. (`sides`)
-  bolt: (the, at) => {
+  bolt: (the, at, paints) => {
     const k = at.size, [x, y, z] = at.sides;
+    // (Those from the ends of the Kestrel's wings, once its file is here, and so with the three others.)
+    if (the.has?.("kestrel")) { const big = 1.35 * k; the.found("kestrel", { only: 1, size: big, move: [x - 1.2156 * big, y + 0.0906 * big, z - 1.35 * k + 1.0391 * big], paints }); for (const side of [1, -1]) the.muzzle(side * x, y, z - 1.35 * k); return; }
     for (const side of [1, -1]) {
       const spot = [side * x, y, z], put = (shape, plate) => the.add(setAt(shape, spot, k), plate);
       put(hullOf([{ z: -0.62, w: 0.05, top: 0.05, flat: 0.6, side: 0.02 }, { z: -0.45, w: 0.085, top: 0.085, flat: 0.6, side: 0.035 }, { z: 0.35, w: 0.095, top: 0.09, flat: 0.6, side: 0.04 }, { z: 0.6, w: 0.05, top: 0.055, flat: 0.6, side: 0.02 }]), "pale");
@@ -28,7 +30,6 @@ const FIT = {
   },
   // Two rails down its middle, and the coils between them. (`middle`)
   slug: (the, at, paints) => {
-    // (The Anvil's own, once its file is here.)
     if (the.has?.("anvil")) { const k = at.size, [x, y, z] = at.middle; the.found("anvil", { only: 1, size: k, move: [x, y + 0.05 * k, z + 0.4 * k], paints }); the.muzzle(x, y, z - 1.772 * k); return; }
     const k = at.size, put = (shape, plate) => the.add(setAt(shape, at.middle, k), plate), rail = () => hullOf([{ z: -1.75, x: 0.075, w: 0.028, top: 0.05, flat: 0.8 }, { z: -1.55, x: 0.08, w: 0.036, top: 0.075, flat: 0.8, side: 0.04 }, { z: 0.05, x: 0.1, w: 0.05, top: 0.1, flat: 0.8, side: 0.05 }]);
     put(rail(), "steel"); put(mirrored(rail()), "steel"); put(hullOf([{ z: -0.05, w: 0.17, top: 0.14, flat: 0.7, side: 0.06 }, { z: 0.2, w: 0.2, top: 0.16, flat: 0.7, side: 0.07 }, { z: 0.75, w: 0.12, top: 0.1, flat: 0.7, side: 0.04 }]), "pale");
@@ -43,8 +44,9 @@ const FIT = {
     the.muzzle(at.middle[0], at.middle[1], at.middle[2] - 0.98 * k);
   },
   // A box of six on each shoulder, their noses showing. (`back`)
-  missile: (the, at) => {
+  missile: (the, at, paints) => {
     const k = at.size, [x, y, z] = at.back;
+    if (the.has?.("bastion")) { the.found("bastion", { only: 1, size: k, move: [x - 0.1703 * k, y - 0.215 * k, z + 0.25 * k], paints }); for (const side of [1, -1]) the.muzzle(side * x, y + 0.05 * k, z - 0.4531 * k); return; }
     for (const side of [1, -1]) {
       const spot = [side * x, y, z], put = (shape, plate) => the.add(setAt(shape, spot, k), plate);
       put(hullOf([{ z: -0.42, w: 0.135, top: 0.14, low: -0.04, flat: 0.8, side: 0.03 }, { z: 0.15, w: 0.14, top: 0.145, low: -0.04, flat: 0.8, side: 0.03 }, { z: 0.6, w: 0.07, top: 0.03, low: -0.04, flat: 0.8, side: 0.01 }]), "pale"); put(box(0, 0.147, -0.12, 0.2, 0.012, 0.42), "dark");

@@ -5,9 +5,9 @@
 // one made before then fills up as soon as they are there. One that was built anew plate by plate (`built`, scripts/space-age/ship-looks/build.py) is a .bin alone, without a picture to it.
 import * as THREE from "three";
 
-export const FOUND = Object.freeze(["orionis", "raptor", "kestrel", "anvil", "splinter"]), BUILT = Object.freeze(["orionis", "raptor", "kestrel", "anvil", "splinter"]);
+export const FOUND = Object.freeze(["orionis", "raptor", "kestrel", "anvil", "splinter", "bastion"]), BUILT = Object.freeze(["orionis", "raptor", "kestrel", "anvil", "splinter", "bastion"]);
 // The hulls a design of his own can wear.
-const DESIGNED = Object.freeze(["kestrel", "anvil", "splinter"]);
+const DESIGNED = Object.freeze(["kestrel", "anvil", "splinter", "bastion"]);
 const FOLDER = `${import.meta.env?.BASE_URL || "/"}space-age/found-ships/`, had = new Map(), going = new Map();
 
 // { long, engines: [{ at, r, long }], muzzles, glow, parts: { hull, glass, rest } } out of the .bin, each part a shape. `hull` and `glass` lie on the pictures (`uv`); `rest`, and all of one that was built, has its own colour (`tone`) and what it is like (`stuff`: rough, metal, light, and of one that was built how open it lies there; `lamp`: how much of its own lamps falls on it).
@@ -55,13 +55,15 @@ const GLASS = `vec3 c_ = texture2D(colour, uv_).rgb; float line_ = smoothstep(.1
 
 /** One that is here already, or nothing. */
 export const foundNow = (key) => had.get(key);
-// Of one that was built: whose each corner is (`whose`: 1 his first colour, 2 his second, and 4 more of its guns, 8 more of its engines, 12 more of a piece that turns by itself, as a blade of the Splinter). `paints`: { main, second } of a design of his own, which keeps the light and shade its plates have among each other; `guns`, `drive`: whether it has those it was built with. `only`: that piece of it alone (1 its guns, 2 its engines, 3 one that turns), for another hull, `size` as large and moved by `move`, its first number outwards on either side.
-const kept = (piece, { guns = true, drive = true, only = 0 }) => (only ? piece === only : piece < 3 && (piece !== 1 || guns) && (piece !== 2 || drive)), set = (at, { size = 1, move }) => (move ? [at[0] * size + Math.sign(Math.round(at[0] * 50)) * move[0], at[1] * size + move[1], at[2] * size + move[2]] : at);
+// Of one that was built: whose each corner is (`whose`: 1 his first colour, 2 his second, and 4 more of its guns, 8 more of its engines, 12 more of a piece that turns by itself, as a blade of the Splinter, 16 more of what only the whole ship has, as the turrets on the Bastion). `paints`: { main, second } of a design of his own, which keeps the light and shade its plates have among each other; `guns`, `drive`: whether it has those it was built with. `only`: that piece of it alone (1 its guns, 2 its engines, 3 one that turns), for another hull, `size` as large and moved by `move`, its first number outwards on either side. `dead`: it drifts without power.
+const kept = (piece, { paints = null, guns = true, drive = true, only = 0 }) => (only ? piece === only : piece !== 3 && (piece !== 4 || !paints) && (piece !== 1 || guns) && (piece !== 2 || drive)), set = (at, { size = 1, move }) => (move ? [at[0] * size + Math.sign(Math.round(at[0] * 50)) * move[0], at[1] * size + move[1], at[2] * size + move[2]] : at);
 const bright = (list, n) => 0.21 * list[n * 3] + 0.72 * list[n * 3 + 1] + 0.07 * list[n * 3 + 2];
-export const foundShape = (one, name, { paints = null, guns = true, drive = true, only = 0, size = 1, move = null } = {}) => {
+export const foundShape = (one, name, { paints = null, guns = true, drive = true, only = 0, size = 1, move = null, dead = false } = {}) => {
   const shape = one.parts[name].clone(), { whose } = one.parts[name].userData; if (!whose) return shape;
-  if (!guns || !drive || only || whose.some((v) => v > 11)) { const from = shape.index.array, left = []; for (let n = 0; n < from.length; n += 3) if (kept(whose[from[n]] >> 2, { guns, drive, only })) left.push(from[n], from[n + 1], from[n + 2]); shape.setIndex(new THREE.BufferAttribute(new Uint32Array(left), 1)); }
+  if (!guns || !drive || only || whose.some((v) => v > 11)) { const from = shape.index.array, left = []; for (let n = 0; n < from.length; n += 3) if (kept(whose[from[n]] >> 2, { paints, guns, drive, only })) left.push(from[n], from[n + 1], from[n + 2]); shape.setIndex(new THREE.BufferAttribute(new Uint32Array(left), 1)); }
   if (move) { const { array } = shape.attributes.position; for (let n = 0; n < array.length; n += 3) array.set(set([array[n], array[n + 1], array[n + 2]], { size, move }), n); }
+  // (One that has lost its power: no light of its own, and its paint is burnt.)
+  if (dead) { const { tone, stuff, lamp } = shape.attributes; for (let n = 0; n < stuff.count; n += 1) { stuff.setZ(n, 0); lamp.setX(n, 0); tone.setXYZ(n, tone.getX(n) * 0.5, tone.getY(n) * 0.47, tone.getZ(n) * 0.45); } }
   if (paints) {
     const tone = shape.attributes.tone.array, sums = [0, 0, 0], many = [0, 0, 0]; for (let n = 0; n < whose.length; n += 1) { sums[whose[n] & 3] += bright(tone, n); many[whose[n] & 3] += 1; }
     // (The thin orange lines are a darker shade of his second colour.)
@@ -102,7 +104,7 @@ export const putFound = (key, { plate, into, halo, ...how }) => {
       if (name === "glass") { m.transparent = true; m.depthWrite = false; m.fragmentShader = m.fragmentShader.replace("gl_FragColor = vec4(seenAs(light) * much * whole, much * whole);", "vec3 seen_ = seenAs(light); gl_FragColor = vec4(seen_, max(max(line_, .34 + .5 * thin_), max(seen_.r, max(seen_.g, seen_.b))));"); }
       const mesh = into(foundShape(one, name, how), m, { solid: name !== "glass" }); mesh.userData.stands = () => (one.built ? standingBuilt(name) : standing(name, maps, one.glow * 0.08)); if (name === "glass") mesh.renderOrder = 4;
     }
-    const lamps = (one.lamps || []).filter(({ of = 0 }) => kept(of, how)).map((lamp) => ({ ...lamp, at: set(lamp.at, how), size: lamp.size * (how.size || 1) })); if (lamps.length) halo(lamps);
+    const lamps = (one.lamps || []).filter(({ of = 0 }) => kept(of, how)).map((lamp) => ({ ...lamp, at: set(lamp.at, how), size: lamp.size * (how.size || 1) })); if (lamps.length && !how.dead) halo(lamps);
   };
   const now = had.get(key); if (now) fill(now); else if (typeof createImageBitmap === "function") fetchOne(key).then(fill).catch((error) => console.warn("[ship]", key, error));
   return { dispose: () => { gone = true; for (const one of own) one.dispose(); } };

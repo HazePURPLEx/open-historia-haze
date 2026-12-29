@@ -104,6 +104,13 @@ export const MAKE = {
   },
   // A small grey warship: a long hull with a trench down each side, turrets on its deck and missiles behind them.
   bastion: (the, bare = false) => {
+    const its = { long: 4.8, sides: [0.5, 0.045, -0.15], middle: [0, 0.2, -0.75], back: [0.17, 0.215, -0.25], size: 1.05, engines: [[0.24, 0, 2.02, 0.12, 0.8], [-0.24, 0, 2.02, 0.12, 0.8], [0, 0, 2.05, 0.15, 1]] };
+    // (Out of its file as the Kestrel is.)
+    if (filed(the, "bastion", bare)) {
+      const guns = !bare || bare.gun === "missile", drive = !bare || bare.engine === "drive"; the.found("bastion", bare ? { guns, drive, paints: bare.paints } : undefined); if (guns) for (const side of [1, -1]) the.muzzle(side * 0.1703, 0.2656, -0.7031);
+      if (drive) { for (const side of [1, -1]) the.engine(side * 0.2406, 0, 2.1984, 0.111, 0.8, bare ? bare.tint : BLUE, false); the.engine(0, 0, 2.2391, 0.142, 1, bare ? bare.tint : BLUE, false); }
+      return { ...its, guns, drive };
+    }
     const under = the.add(hullOf([{ z: -2.7, w: 0.022, top: 0.02, low: -0.05, flat: 0.8, side: 0.01, y: 0 }, { z: -2.2, w: 0.14, top: 0.045, low: -0.13, flat: 0.95, keel: 0.4, side: 0.018, y: -0.015 }, { z: -2.1, w: 0.16, top: -0.02, low: -0.145, flat: 0.95, keel: 0.4, side: 0.018, y: -0.02 }, { z: -1.8, w: 0.23, top: -0.03, low: -0.2, flat: 0.95, keel: 0.4, side: 0.02, y: -0.03 }, { z: -0.4, w: 0.42, top: -0.03, low: -0.32, flat: 0.95, keel: 0.42, side: 0.025, y: -0.03 }, { z: 1.4, w: 0.46, top: -0.03, low: -0.34, flat: 0.95, keel: 0.45, side: 0.025, y: -0.03 }, { z: 2.05, w: 0.38, top: -0.03, low: -0.27, flat: 0.95, keel: 0.5, side: 0.025, y: -0.03 }]), "grey");
     the.add(hullOf([{ z: -2.3, w: 0.07, top: 0.05, low: -0.05, flat: 0.95 }, { z: -0.4, w: 0.34, top: 0.07, low: -0.07, flat: 0.98 }, { z: 1.4, w: 0.37, top: 0.07, low: -0.07, flat: 0.98 }, { z: 1.98, w: 0.3, top: 0.07, low: -0.07, flat: 0.98 }]), "trench");
     const deck = the.add(hullOf([{ z: -2.69, w: 0.022, top: 0.02, low: -0.02, flat: 0.6, side: 0.008, y: 0.015 }, { z: -2.2, w: 0.142, top: 0.055, low: -0.02, flat: 0.55, side: 0.015, y: 0.045 }, { z: -1.8, w: 0.22, top: 0.09, low: 0, flat: 0.55, keel: 0.95, side: 0.02, y: 0.06 }, { z: -0.4, w: 0.41, top: 0.15, low: 0, flat: 0.55, keel: 0.95, side: 0.025, y: 0.06 }, { z: 1.4, w: 0.45, top: 0.17, low: 0, flat: 0.55, keel: 0.95, side: 0.03, y: 0.06 }, { z: 2.05, w: 0.37, top: 0.13, low: 0, flat: 0.55, keel: 0.95, side: 0.025, y: 0.06 }]), "grey");
@@ -118,7 +125,7 @@ export const MAKE = {
     // The missiles' hatches, four by two on each shoulder.
     for (const side of [1, -1]) { if (!bare) for (let n = 0; n < 4; n += 1) { the.add(box(side * 0.155, 0.225, -0.32 + n * 0.115 - 0.05, 0.075, 0.03, 0.09), "dark"); } if (!bare) the.muzzle(side * 0.16, 0.27, -0.2); the.lamp(side * 0.47, 0.06, 1.42, 0.07, side > 0 ? [0.3, 1, 0.45] : [1, 0.25, 0.2]); if (!bare) the.engine(side * 0.24, 0.0, 2.02, 0.12, 0.8, BLUE); { const fin = wingOf([{ at: [0.4, -0.12], front: 1.05, back: 1.85, thick: 0.05 }, { at: [0.72, -0.26], front: 1.5, back: 1.98, thick: 0.02 }]); the.add(side > 0 ? fin : mirrored(fin), "grey"); } }
     if (!bare) the.engine(0, 0.0, 2.05, 0.15, 1, BLUE); the.lamp(0.03, 0.87, 1.02, 0.05, [1, 0.3, 0.2]);
-    return { long: 4.8, sides: [0.5, 0.045, -0.15], middle: [0, 0.2, -0.75], back: [0.17, 0.215, -0.25], size: 1.05, engines: [[0.24, 0, 2.02, 0.12, 0.8], [-0.24, 0, 2.02, 0.12, 0.8], [0, 0, 2.05, 0.15, 1]] };
+    return its;
   },
   // Those he found (found.js): their shape is in a file. What is here is where their fire comes out and where they shoot from, as bake.py wrote it down in lengths of ours.
   orionis: (the) => {

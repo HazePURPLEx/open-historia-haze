@@ -75,7 +75,7 @@ def beam():
     shell(R, lambda i, j, P, long: works(part_of(P, .08, .92, .06, .94), .30) if j in (0, 4) and i in (1, 2) else skin(P, NIGHT if j in (1, 2, 3) and i else DARK, long, .8, 1, .04), .94)
     for y0, y1, r, m in ((.50, .28, 1.085, "side"), (2.20, 2.06, 1.0, "orange")): A, B = eight(y0, r), eight(y1, r); [patch(flat(*[np.array(q) for q in (A[j], A[(j + 1) % 8], B[(j + 1) % 8], B[j])]), m, .045, .012, 0) for j in range(8)]
     # What leads the light: a throat of steps, darker and narrower towards the core, cells of light in its root.
-    turned([(.52, 2.5), (.56, 2.9), (.50, 3.1), (.50, 3.5), (.42, 3.6), (.42, 4.2), (.33, 4.3), (.31, 5.0), (.20, 5.35), (.05, 5.4)][::-1], "dark", sides=28)
+    turned([(.52, 2.5), (.56, 2.9), (.50, 3.1), (.50, 3.5), (.42, 3.6), (.42, 4.2), (.33, 4.3), (.31, 5.0), (.20, 5.35), (.05, 5.4)], "dark", sides=28)
     for y, r in ((3.3, .505), (3.9, .425), (4.65, .325)): hoop(r - .02, r + .05, y - .10, y + .10, "steel", sides=28)
     for a in range(0, 360, 60):
         with at(0, 0, 0, roll=a): glow(flat((.075, 3.55, .435), (-.075, 3.55, .435), (-.075, 4.15, .435), (.075, 4.15, .435)), .8, .02); pipe([(0, 2.5, .72), (0, 3.0, .70), (0, 3.5, .56), (0, 4.4, .42)], .03, "burnt", 6)
