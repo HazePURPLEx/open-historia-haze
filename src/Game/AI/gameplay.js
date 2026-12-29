@@ -584,7 +584,7 @@ import { lovedCloseness, lovedPace, spotText } from "../../runtime/herSpot.js";
 import { impactOf, sizeText } from "../../runtime/sizeImpact.js";
 import { pactsTonight } from "../../runtime/dicksBook.js";
 import { skipNightsBlock, withSkipNights } from "../../runtime/skipNights.js";
-import { withLastTwo } from "../../runtime/rules/locks.js";
+import { withLastTwo } from "../../runtime/rules/alwaysOn.js";
 import { strikingSkipText } from "../../runtime/strikingPeople.js";
 import { withHerReminded, fedTonight, herMirrorText, mirrorsBlock, settleMirrors } from "../../runtime/mirrors.js";
 import { tidyLife } from "../../runtime/tidyLife.js";

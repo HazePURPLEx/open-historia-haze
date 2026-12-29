@@ -140,7 +140,6 @@ import { desktopDownloadFor } from "./desktopDownload.js";
 
 const __dirname = path.dirname(url.fileURLToPath(import.meta.url));
 import { DATA_DIR } from "./dataDir.js";
-import { gameRules } from "./gameRulesHere.js";
 import { seedBundledScenarios } from "./bundledScenarios.js";
 import { AGENT_REQUESTS_DIR, writeAgentFolder, writeAgentSubagents } from "./agentFolder.js";
 import { handleMcpMessage, tokenMatches } from "./agentMcp.js";
@@ -581,23 +580,6 @@ app.put("/api/ui-settings", jsonParser, (req, res) => {
 // ---- The scene maker's own things ------------------------------------------
 // His scenes and the people he makes (makerStore.js), kept with his games.
 const makerStore = createMakerStore(DATA_DIR);
-
-// --- Global rules and the admin side (gameRules.js; docs/admin-rules.md) ---
-// The rules are fetched once as the server starts, and a page that asks meanwhile waits for that. The admin side answers this computer only.
-void gameRules.started();
-const isThisComputer = (req) => isLoopbackAddress(req.socket?.remoteAddress);
-app.get("/api/game-rules", async (req, res) => {
-  await gameRules.started();
-  res.set("cache-control", "no-store").json(gameRules.state({ local: isThisComputer(req) }));
-});
-const ADMIN_STEPS = new Set(["make", "open", "close", "replace", "draft", "github", "send"]);
-app.post("/api/game-rules/admin/:step", (req, res, next) => (isThisComputer(req) ? next() : sendError(res, 403, new Error("The admin side only answers on the computer it is on."))), largeJsonParser, async (req, res) => {
-  if (!ADMIN_STEPS.has(req.params.step)) return sendError(res, 404, new Error("No such step."));
-  try {
-    const given = await gameRules.admin[req.params.step](req.body ?? {});
-    return res.set("cache-control", "no-store").json({ ...gameRules.state({ local: true }), ...(given ?? {}) });
-  } catch (error) { return sendError(res, error.status ?? 400, error); }
-});
 app.get("/api/maker/:list", (req, res) => { try { res.json({ kept: makerStore.all(req.params.list) }); } catch (error) { sendError(res, error.status || 500, error); } });
 app.put("/api/maker/:list/:id", largeJsonParser, (req, res) => { try { res.json(makerStore.keep(req.params.list, req.params.id, req.body)); } catch (error) { sendError(res, error.status || 500, error); } });
 app.delete("/api/maker/:list/:id", (req, res) => { try { makerStore.drop(req.params.list, req.params.id); res.json({ gone: true }); } catch (error) { sendError(res, error.status || 500, error); } });
