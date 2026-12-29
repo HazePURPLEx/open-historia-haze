@@ -110,12 +110,24 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-**On hold.** The owner said on 29 December, 19:57: change nothing. Join and send nothing until they say so.
+State: 29 December 2026, 21:40 London.
 
 **Out:** Windows 0.0.35, `eec58fa4e`.
 
+**`try/editor`: `0a12204f1`, NOT out.** Joined at 21:35 because the owner asked for it. In it:
+- the big version `dd2195f8f` (below) and the new faces since: Renata, Coralie, Juno;
+- the owner's own commit `93354d2eb`: the fixed line about real people is taken out;
+- the Global rules page, the admin side, its keys and the locks in scenarios are taken out ([report](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/integration/rule-locks-removed/README.md)). Points 3 and 5 of section 1 were written before that;
+- the game comes with Rise to Power 1.2 as its only scenario ([report](https://github.com/HazePURPLEx/open-historia-haze/blob/try/editor/docs/integration/only-rise-to-power/README.md)).
+
+**Line 5 of `src/runtime/rules/alwaysTold.js` is empty.** It is the place of the rule that keeps real people out of romantic and sexual content. The owner chose to have it empty, to write it themselves. While it is empty the AI isn't told that rule by the game itself, only by a scenario that has one (Rise to Power 1.2 does). For that reason the Claudes in the owner's project don't send this version.
+
+- Tested: on `16292a617` 17,361 tests, all but the Editor's head shapes (26 known failures, and one that has since been taken out). On `0a12204f1` the server's tests and those near the change (only two known failures, in the rules tests), and a fresh start by hand: only Rise to Power in the list, a new game is made, Create Scenario works.
+- Not tested: the whole suite on `0a12204f1` itself, the packed Windows app, the update from 0.0.35, a real AI.
+- How a version goes out: section 6. `test-client` is untouched, at `dd2195f8f`.
+
 **The big version, NOT out:** `dd2195f8f`. It is `dd0e1ede5` with 0.0.35 and a new face, Isolde.
-- `test-client` stands at it already. `try/editor` holds it too, and has gone on since: `80b65511f` adds a new face, Renata (not tested by Alpha). Its build ([run 52599897969](https://github.com/HazePURPLEx/open-historia-haze/actions/runs/52599897969)) was cancelled at 20:01 while it was publishing. The published version is still 0.0.35.
+- `test-client` stands at it already. Its build ([run 52599897969](https://github.com/HazePURPLEx/open-historia-haze/actions/runs/52599897969)) was cancelled at 20:01 while it was publishing. The published version is still 0.0.35.
 - **Don't press "Re-run" on that build, and don't push anything to `test-client`,** not even a small mend on top: either one sends the big version out.
 - Tested: the full suite on `dd0e1ede5` (17,947 tests, only the known failures); with 0.0.35 and Isolde in it the scene maker's 819 tests, the rules, notices and language tests, and a build. A year's skip in a huge game sent the AI the same text, and Undo was exact. Sending a ship to the Moon, flying it, and V for first person were tried by hand. The build's own check on Windows passed too.
 - Not tried by hand: evenings in this very build, steering the Sunderer, the new stations and worlds.
@@ -132,7 +144,6 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 | Changeable limits, and all AI texts on the rules page | `8d67cf302` (two commits on `011d232a1`) | the owner hasn't seen its list yet |
 | Mends of the test games' faults | `2c4a5b03d` on `claude/project-thread-qd46us`; `59272dd43` and `b1b3b39d2` on `claude/project-thread-n5ytme` | the first is still being checked; then test |
 | Flying the other nine superweapons | `f62ed0509` on `claude/project-thread-cjojue` | finished; still being checked; the owner hasn't seen its list |
-| The Global rules page shows the exact line the AI is told | coming on `claude/project-thread-n8tp6m` | on hold with everything else |
 | Taking control of a fleet at rest | being finished | ask the coordinator |
 | New hair, all 42 styles | `looks/better-hair` | NOT finished. Wait until its Claude says it is |
 | Mixing heads without human ears | PR 37, `0a9e63018` | yes to its limit; can be joined |
