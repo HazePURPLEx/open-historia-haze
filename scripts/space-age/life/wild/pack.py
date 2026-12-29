@@ -39,6 +39,9 @@ def wild(c, m):
     from scipy.spatial import cKDTree
     x, y, z = m["x"], m["y"], -m["z"]; off = worn(m)[1]; P = np.stack([x, y, z], -1); near_ = (y < 1.3) & (x < 0.0) & (m["v"] > 0.02); good = near_ & ~(gaussian_filter(off.astype(np.float32), 4) > 0.04); G = np.flatnonzero(good)[::7]; tree = cKDTree(P.reshape(-1, 3)[G]); bad = np.flatnonzero(off); at = P.reshape(-1, 3)[bad]; _, i = tree.query(at + np.random.default_rng(3).normal(0, 0.012, at.shape), k=3); C = c.reshape(-1, 3).copy(); C[bad] = C[G[i]].mean(1); return C.reshape(c.shape)
 TINTS["wolf"] = wild
+def honey(c, m):   # (Red desert rock in the colours of a honey one.)
+    g = (c @ np.array([0.3, 0.55, 0.15]))[..., None]; t = np.clip((c - g) * 0.62 + g, 0, 1); return np.clip(t * np.array([1.12, 1.10, 0.92]) + (0.05 * g + 0.02) * np.array([1, 0.8, 0.35]), 0, 1)
+TINTS["sandstone"] = TINTS["mesa"] = honey
 def octs(n): n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9); return np.round(n * 127).astype(np.int8)
 for f in sorted(os.listdir(src)):
     if not f.endswith(".npz") or (only and f[:-4] not in only): continue

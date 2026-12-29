@@ -8,12 +8,15 @@
 //   water    shallow, deep, and what swims on it; `bog`: terraces of pools and hummocks: how high a step is, how much of it is dry (metres), how deep the pools are (null: none); `lava`: it is lava that lies in them, between plates of crust; `ember`: the colour of that lava, dull and at its hottest, and `wide`: how much of the width that its map gives its rivers they have, 0 to 1
 //   tables   table mountains and pillars of rock with steep sides: how far apart about, and how high, in metres
 //   canyons  a tableland of flat layers of rock with canyons cut into it (Game/Space/open/canyons.js): how far apart the great ones lie about, and how deep they are, in metres
-//   shell    the plates of an unfinished shell round a star in place of land (Game/Space/open/shell.js): how far under them the inner deck lies, in metres; masts: whether what was to carry the rest of it stands there (walk/masts.js); stones: false where none lie about
+//   dunes    seas of sand on a hard pale floor (Game/Space/open/dunes.js): how far apart the great dunes are about, and how high, in metres
+//   shell    the plates of an unfinished shell round a star in place of land (Game/Space/open/shell.js): how far under them the inner deck lies, in metres; masts: whether what was to carry the rest of it stands there (walk/masts.js); stones: false where none lie about, or how steep the steepest ground is that they lie on
+//   town     where a city stands that is seen from the desert (Game/Space/walk/roundCity.js), and round which no dune comes near; scrub: how thick sagebrush grows on the hard floor, 0 to 1, with rocks between (walk/scrub.js)
 //   thorns   how thick ironthorn stands there (Game/Space/walk/thorn.js), 0 to 1
 //   blades   the colours of what stands on the ground like grass; woods, bushes: how many of the ordinary trees and bushes stand there, 0 to 1
 //   plants, beasts   who lives there, by lifeWild.js's keys, the commonest first
 import { MOLTEN } from "./moltenWorld.js";
 import { RED_SEA } from "./redSea.js";
+import { KESSARI_HOME } from "./kessariHome.js";
 import { HURN_HOME } from "./hurnHome.js";
 import { OURANTH_HOME } from "./ouranthHome.js";
 import { SWAMP } from "./swampWorld.js";
@@ -88,6 +91,18 @@ const THEMES = new Map([
     soil: { dust: "#5f5b56", sand: "#837e77", rust: "#3a424c", cliff: "#3a424c", moss: "#5f5b56", olive: "#5f5b56", leaf: "#5f5b56", beach: "#3a424c", shoal: "#3a424c", deep: "#14181d", airless: true },
     grows: null, tinge: null, ice: 0, paint: ["#14181d", "#3a424c", "#5c6670", "#ffa040"], sea: [1, 1, 1],
     water: { shallow: "#3a424c", deep: "#14181d", film: "#14181d" }, shell: { deep: 70 }, masts: true, stones: false,
+    blades: null, woods: 0, bushes: 0,
+    plants: [], beasts: [],
+  })],
+  // One idea: one long summer of sand. Everything is honey, bronze or cream under a high pale blue sky, and the only things that shine are the lamps of the one round city.
+  [KESSARI_HOME, deep({
+    key: "dunes", least: 0.2,
+    colours: { main: "#c08a4a", second: "#7a5228", light: "#ffa347", dark: "#4d3420", pale: "#e2bd82" },
+    sky: { low: "#f2d3a0", high: "#6f93ab", sun: [1, 0.92, 0.76], lit: "#fbe8c8", dim: "#a58a72", cover: 0.12, haze: 0.85, mist: 0, blown: 0.4, through: 0.8, halo: "#fff0d0", soot: "#e6cfa4" },
+    over: [],
+    soil: { dust: "#a87440", sand: "#d8a868", rust: "#8a5a30", cliff: "#6e4a2c", moss: "#a87440", olive: "#c08a4a", leaf: "#a87440", beach: "#d8b894", shoal: "#c08a4a", deep: "#7a5228" },
+    grows: null, tinge: null, ice: 0, paint: ["#7a5228", "#c08a4a", "#e2bd82", "#4d3420"], sea: [1, 1, 1], air: [0.72, 0.62, 0.5],
+    water: { shallow: "#c08a4a", deep: "#7a5228", film: "#4d3420" }, tables: { apart: 3300, high: 210 }, dunes: { apart: 460, high: 52 }, town: { lng: -101.6966, lat: -12.5942 }, scrub: 0.8, stones: 0.09,
     blades: null, woods: 0, bushes: 0,
     plants: [], beasts: [],
   })],

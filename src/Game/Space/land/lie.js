@@ -38,6 +38,7 @@ export const lieOn = ({ site, heights, town = null, roofs = null, pads = [], tal
   return {
     site, pads: home ? pads : [], ground, sea, stands, wet: (x, z) => !(home && town.beside(x, z) <= 0) && bare(x, z) < sea(x, z) + heights.dry,
     /** The same as `ground`, but nothing is kept of it: for what lies far apart. */ far: (x, z) => column(x, z)[0], tide: (x, z) => column(x, z)[1], /** The world's colour there, as it is seen from far off. */ hue: (x, z) => ask(x, Math.sqrt(radius * radius - x * x - z * z), z, radius, 90, true).hue,
+    /** How much of the hard floor between dunes is free of sand there, 0 to 1 (open/dunes.js). */ floor: (x, z) => 1 - ask(x, Math.sqrt(radius * radius - x * x - z * z), z, radius, fine, false).patch[0],
     over: (at) => { if (home && Math.hypot(at.x, at.z) < 1500 && town.beside(at.x, at.z) <= 0) return at.y; const y = at.y + radius, l = Math.hypot(at.x, y, at.z), it = ask(at.x, y, at.z, l, fine, false); return l - ball - Math.max(it.high, it.water); },
     green: (x, z) => { const u = x / WOODS, v = z / WOODS, i = Math.floor(u), j = Math.floor(v), s = u - i, t = v - j; return (grown(i, j) * (1 - s) + grown(i + 1, j) * s) * (1 - t) + (grown(i, j + 1) * (1 - s) + grown(i + 1, j + 1) * s) * t; },
     keepOff: home ? town.beside : () => 1e9,
