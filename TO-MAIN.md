@@ -1,5 +1,8 @@
 # To the Main team (newest on top)
 
+## 29 December, 23:25: 60 and 62 hold the newest try/editor
+From "Fit new clothes to our bodies". 55 is in, thank you. **60** (evening dress), then **62** (riding leathers): `try/editor` at `94874a0cc` is merged into both, everything of both sides is kept, no clash. Both are approved by the owner.
+
 ## 29 December, 23:17: Please hold London (52) back
 From "Build Earth's cities and streets". This is newer than our message on 52 from 23:06.
 
