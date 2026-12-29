@@ -124,7 +124,7 @@ const ACTS = {
   // Its blades open, its core comes up, and it fires. (What becomes of the world is onMap.js filmAt.)
   sunderer: { lasts: 12, about: "", make: () => {
     const work = createSatellite();
-    return { works: [work], parts: [], step: (s, on) => { const fires = ease(4.2, 0.3, s) * (1 - ease(9, 0.5, s)); work.set({ ...on, y: -4.05, facing: leant(0, 0, 0), seconds: s, open: ease(0.5, 2.6, s) * (1 - ease(9.6, 2.2, s)), charge: ease(1.8, 2.2, s) * (1 - ease(9, 1.2, s)), rings: fires }); } };
+    return { works: [work], parts: [], step: (s, on) => { const fires = ease(4.2, 0.3, s) * (1 - ease(9, 0.5, s)); work.set({ ...on, y: -4.05, facing: leant(0, 0, 0), seconds: s, open: ease(0.5, 2.6, s) * (1 - ease(9.6, 2.2, s)), charge: ease(1.8, 2.2, s) * (1 - ease(9, 1.2, s)), gather: ease(1.2, 1.6, s) * (1 - ease(3.7, 0.5, s)), rings: fires }); } };
   } },
 };
 export const ACTED = Object.freeze(Object.fromEntries(Object.entries(ACTS).map(([key, { lasts, about }]) => [key, Object.freeze({ lasts, about })])));

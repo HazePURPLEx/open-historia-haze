@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-weapons-at-work",
     kind: "minor",
-    date: "2027-01-02",
+    date: "2026-12-29",
     banners: [{
       title: "Superweapons that fly, and tower over you",
       items: [
@@ -65,7 +65,7 @@ const NEW_UPDATES = [
         "Fly your own ship to where one stands: they are kilometres long, with streets of lit windows, and your ship is a speck beside them.",
         "The Sunderer is a new ship, a dark dreadnought with white blades and blue light, like your own. Its bow slides apart and the beam comes out between the halves.",
         "Gun towers stand along the Rookery and the Errant Moon.",
-        "Be there when a Sunderer fires, and the planet cracks and bursts in front of you. Its pieces fly past your ship.",
+        "Be there when a Sunderer fires. It draws light in from all round, goes dark for a moment, and fires. A wave of dust runs round the planet, the ground cracks open, and the planet bursts in front of you.",
         "Every superweapon's card has a button, See it at work. See it happen shows a strike again on the card of the region or star it hit.",
         "The Falling Legion can now end the wars against the Taliban, Boko Haram and others like them, the day it lands.",
       ],

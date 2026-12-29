@@ -59,7 +59,7 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
     return { place: next, balls: its, sun, worlds: [next.earth ? createEarth(next.earth.maps, next.earth.towns, EARTH) : createWorld({ ...next.world, sunny: next.sunny }, its[0].r), ...(next.giant ? [createGiant({ ...next.giant, sunny: next.sunny }, its[1].r, its[1].at)] : next.twin ? [createWorld({ ...next.twin, sunny: next.sunny }, its[1].r, its[1].at)] : [])], sky: next.heavens || heavens || createSky(renderer, sun, { size: next.sunSize, ours: Boolean(next.earth), star: next.star, balls: its }), beside: next.beside ? createBeside(next.beside, its) : null, arms: next.arms?.length ? createArms(next.arms, { r: its[0].r, begin: next.begin, sun: next.sun }) : null };
   };
   // A world that is blown up before him (blast.js): `blast` stands among what is far off, and its fire lights his ship. The game's own balls are left as they are: these are this place's.
-  let blast = null; const unlit = V(), FIRELIGHT = V(1, 0.52, 0.2), shaken = V();
+  let blast = null; const unlit = V(), FIRELIGHT = V(1, 0.52, 0.2), COLD = V(0.12, 0.5, 1), shaken = V();
   // (Of a place by itself that is its first world; in a whole system the one he is by, `armed`, which may stand anywhere and be turned any way: `stand`.)
   let armed = null, knew = "", came = null, due = false; const stand = { by: V(), turn: new THREE.Quaternion() }, still = new THREE.Quaternion(), ballOf = () => (place.system ? armed : balls[0]);
   const unwatched = () => { if (watch) { scene.remove(watch.guard.group); watch.guard.dispose(); } watch = null; };
@@ -126,10 +126,10 @@ export const createFly = (canvas, { place: first_, calm = false, craft: first = 
 
   const blow = (dt) => {
     if (!blast) return; const had = blast.told.gone, ball = ballOf(), told = blast.set({ eye: camera.position, sun: SUN, dt, seconds, ...(place.system ? stand : {}) });
-    if (place.system) { place.system.lookOf(ball).cracked?.(blast.up, told.crack); place.system.breaks(ball, told.gone, told.left); unlit.copy(place.system.below); }
-    else { worlds[0].cracked(blast.up, told.crack); worlds[0].solid.visible = !told.gone; worlds[0].shell.visible = !told.gone; ball.r = ball.whole * told.left; }
+    if (place.system) { place.system.lookOf(ball).cracked?.(blast.up, told.crack, told.pool, told.ring); place.system.breaks(ball, told.gone, told.left); unlit.copy(place.system.below); }
+    else { worlds[0].cracked(blast.up, told.crack, told.pool, told.ring); worlds[0].solid.visible = !told.gone; worlds[0].shell.visible = !told.gone; ball.r = ball.whole * told.left; }
     // (Of a giant he sees a moon from near by, and the giant behind it: both go.)
-    if (place.giant && worlds[1]) { worlds[1].solid.visible = worlds[1].shell.visible = worlds[1].shell.visible && !told.gone; balls[1].r = balls[1].whole * told.left; } BELOW.copy(unlit).addScaledVector(FIRELIGHT, told.light);
+    if (place.giant && worlds[1]) { worlds[1].solid.visible = worlds[1].shell.visible = worlds[1].shell.visible && !told.gone; balls[1].r = balls[1].whole * told.left; } BELOW.copy(unlit).addScaledVector(FIRELIGHT, told.light).addScaledVector(COLD, told.cold);
     // (The weapon that did it is the blast's own until the fire of it has thinned, and then stands there as before.)
     if (blast.by) blast.by.shown = told.seconds - WHEN.bursts < WHEN.rests ? 0 : 1;
     // (Pieces of it come by his ship: rocks like any other out here, but quick.)
