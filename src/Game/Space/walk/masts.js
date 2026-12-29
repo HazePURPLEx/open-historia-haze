@@ -21,11 +21,12 @@ const rib = (end, r, level) => {
   const beam = (a, b, thick, tint) => { const way = b.clone().sub(a), long = way.length(); way.divideScalar(long); const x = V(0, 0, 1).cross(way); if (x.lengthSq() < 0.01) x.set(1, 0, 0).cross(way); x.normalize(); const z = V().crossVectors(way, x), k = thick / 2; for (const [o, s] of [[x, z], [z, x], [x.clone().negate(), z], [z.clone().negate(), x]]) { const p = o.clone().multiplyScalar(k), q = s.clone().multiplyScalar(k); face(a.clone().add(p).sub(q), a.clone().add(p).add(q), b.clone().add(p).add(q), b.clone().add(p).sub(q), o, tint, thick, long); } };
   /** The corner `k` of the girder, so far up it: 0 and 1 on its back, 2 and 3 within the arch. */
   const corner = (t, k) => { const [x, y] = curve(t, r), a = t * QUARTER, w = wideAt(t) / 2, out = k < 2 ? -w : w; return V(x + out * Math.cos(a), y - out * Math.sin(a), k === 0 || k === 3 ? -w : w); };
-  const last = Math.round(PARTS * end), by = level === 2 ? 4 : 1;
+  const last = Math.round(PARTS * end), by = level === 2 ? 4 : 1, there = [true, true, true, true]; // (Of the four beams, those that go on: a rib breaks off one beam after another, and nothing hangs in the air.)
   for (let m = 0; m < last; m += by) {
     const s = m / PARTS, t = Math.min(last, m + by) / PARTS, a = [0, 1, 2, 3].map((k) => corner(s, k)), b = [0, 1, 2, 3].map((k) => corner(t, k)), tint = IRON.clone().multiplyScalar(0.8 + 0.4 * dice()), near = end < 1 && m >= last - 3 && !level;
+    if (near) for (let k = 0; k < 4; k += 1) if (there.filter(Boolean).length > 1 && dice() < 0.3 * (m - last + 4)) there[k] = false;
     for (let k = 0; k < 4; k += 1) {
-      const l = (k + 1) % 4; if (!(near && dice() < 0.3 * (m - last + 4))) beam(a[k], b[k], (level === 2 ? 6.5 : 4.2) - 2 * s, tint); if (level === 2) continue;
+      const l = (k + 1) % 4; if (there[k]) beam(a[k], b[k], (level === 2 ? 6.5 : 4.2) - 2 * s, tint); if (level === 2 || !there[k] || !there[l]) continue;
       if (m % 2 ? k % 2 : true) { beam(m % 2 ? a[k] : a[l], m % 2 ? b[l] : b[k], 1.7 - 0.7 * s, DARK); if (!level) beam(m % 2 ? a[l] : a[k], m % 2 ? b[k] : b[l], 1.3 - 0.6 * s, DARK); } if (!level) beam(b[k], b[l], 1.5 - 0.6 * s, DARK);
     }
     // (Its back was to be plated. That was begun at the foot, and never got far.)

@@ -22,7 +22,7 @@ export const builtAt = (cloudy, x, y, z) => { const l = Math.hypot(0.52, 0.3, 0.
 /** Which of the lines of the coarse net carries a girder, by its number: 0, 1 and 2 are the three ways they run. */
 const girder = (way, i, j) => { const [a, b] = sameOne(i, j, 2); return dice(a, b, 31 + way) < 0.62; };
 /** How wide the frame round a plate is that was never laid, how wide the slope down from it, how high a girder stands and how wide its top and its flanks are, all in metres. */
-const FRAME = 7, SLOPE = 44, TALLEST = 8, TOP = 5, FLANK = 5, HUB = 22;
+const FRAME = 7, SLOPE = 44, TALLEST = 8, TOP = 5, FLANK = 7, HUB = 22;
 // (Rounded where it begins and where it ends, or the net of the ground would show there as teeth.)
 const BEND = 0.1, sloped = (t) => { const e = BEND, k = 1 / (1 - e); return t <= 0 ? 0 : t >= 1 ? 1 : t < e ? (k * t * t) / (2 * e) : t > 1 - e ? 1 - (k * (1 - t) * (1 - t)) / (2 * e) : k * (t - e / 2); };
 const missing = (i, j, up, built) => dice(i, j, up ? 7 : 3) < 0.05 + 0.8 * smooth(0.12, -0.1, built);
@@ -45,7 +45,7 @@ export const SHELL = `{vec3 i1,i2,i3,i4,i5;vec3 b1=net_(g,1.,i1),b2=net_(g,.125,
   bool open_=dice_(i1.xy,i1.z>.5?7:3)<.05+.8*smoothstep(.12,-.1,vOwn.x);vec3 cb=b5.yxx+b5.zzy;float hub_=least_(cb),beam_=girder_(i5,b5),rib_=max(1.-smoothstep(${TOP}.,${TOP + FLANK}.,beam_),1.-smoothstep(${HUB}.,${HUB + FLANK}.,hub_)),flank_=smoothstep(.03,.2,rib_)*smoothstep(1.,.86,rib_),top_=smoothstep(.86,1.,rib_);
   float fall_=open_?clamp((e1-${FRAME}.)/${SLOPE}.,0.,1.)*(1.-rib_):0.;bool wall_=fall_>.004&&fall_<.996,floor_=fall_>=.996;
   // (Plates, the sheets they are made of, and the panels of those: each a little lighter or darker, with a dark joint between.)
-  float t1=dice_(i1.xy,41+int(i1.z)),t2=dice_(i2.xy,43+int(i2.z)),t3=dice_(i3.xy,45+int(i3.z)),fade=smoothstep(3.,.5,px);vec3 metal=mix(vec3(.034,.040,.050),vec3(.125,.137,.155),clamp(.12+.46*t1+.34*t2*smoothstep(26.,5.,px)+.20*(t3-.3)*fade,0.,1.));
+  float t1=dice_(i1.xy,41+int(i1.z)),t2=dice_(i2.xy,43+int(i2.z)),t3=dice_(i3.xy,45+int(i3.z)),fade=smoothstep(3.,.5,px);vec3 metal=mix(vec3(.034,.040,.050),vec3(.125,.137,.155),clamp(.12+.46*t1+.34*t2*smoothstep(26.,5.,px)+.34*(t3-.4)*fade,0.,1.));
   metal*=1.-.62*smoothstep(.22+px,.06,e2)*smoothstep(4.,.5,px)-.42*smoothstep(.045+px,.012,e3)*smoothstep(.5,.05,px);
   // (Old: scratched and pitted, and the dust of ages lies thin in the corners of the sheets.)
   float worn=fine.r*.45+mid.r*.35+tiny.r*.2*some+.1*some;metal*=.62+.75*worn;float dusty_=smoothstep(.46,.72,wide.r*.40+mid.g*.35+fine.b*.25+.16*smoothstep(9.,0.,e2))*(wall_||flank_>.3?0.:1.);metal=mix(metal,vec3(.135,.125,.115)*(.7+.5*fine.g)*mix(1.,grit.z,.5),dusty_*.5);
@@ -53,11 +53,17 @@ export const SHELL = `{vec3 i1,i2,i3,i4,i5;vec3 b1=net_(g,1.,i1),b2=net_(g,.125,
   vec3 ember=vec3(1.5,.50,.12),hot_=vec3(2.5,1.15,.30);float alive_=.35+.65*smoothstep(.36,.62,wide.g*.6+vast.r*.4);
   // (How far along the side of a plate it is that lies nearest: what crosses a girder's flank, and the ribs of a slope, stand in line with it.)
   float along_=b1.x<=b1.y&&b1.x<=b1.z?b1.y-b1.z:b1.y<=b1.z?b1.z-b1.x:b1.x-b1.y;along_*=.5774;
-  if(flank_>.01||top_>.01){float way_=fract(along_/7.),cross_=abs(way_-rib_),lat_=smoothstep(.13+px*.1,.08,min(cross_,abs(1.-way_-rib_)))*smoothstep(4.,.8,px);metal=mix(metal,mix(metal*.30,vec3(.13,.14,.155)*(.7+.5*worn),lat_),flank_);glow_+=ember*.20*flank_*(1.-lat_)*(1.-rib_)*alive_;metal*=1.+.25*top_;}
+  if(flank_>.01||top_>.01){
+    // (A girder's flank: posts close together, dark sheets set in between them, and a slot along its foot through which the light comes.)
+    float d_=min(beam_-${TOP}.,hub_-${HUB}.)/${FLANK}.,post_=smoothstep(.55+px,.40,abs(fract(along_/3.6)-.5)*3.6),lip_=smoothstep(.14,.08,d_),bone_=max(post_,lip_),slot_=smoothstep(.80-px*.05,.84,d_)*smoothstep(.95+px*.05,.91,d_)*(1.-post_);
+    vec3 sheet_=vec3(.030,.033,.039)*(.5+worn)*(.55+.45*smoothstep(.4,1.2,abs(fract(along_/3.6)-.5)*3.6)),iron_=vec3(.105,.114,.130)*(.55+.8*worn);metal=mix(metal,mix(sheet_,iron_,bone_),flank_);dusty_*=1.-flank_;rough_=mix(rough_,mix(.8,.42,bone_),flank_);
+    glow_+=(hot_*.85*slot_+ember*.075*exp(-max(0.,.84-d_)*7.)*(1.-.6*bone_))*flank_*alive_;metal*=1.+.18*top_;}
   if(!wall_&&!floor_){
     // (The light of the star, up through the seams between the plates: a thread of it, and what it throws on the metal beside it.)
     float shut_=1.-smoothstep(.02,.2,rib_),wide_=.30,line_=smoothstep(wide_+px,max(0.,wide_-px*.5),e1)*pow(wide_/max(wide_,px),.62)*shut_,torn_=.25+.75*smoothstep(.36,.60,fine.r*.5+mid.b*.5);
     glow_+=(hot_*line_*torn_+ember*(exp(-e1*.55)*.10+exp(-e1*.09)*.016)*shut_)*alive_;
+    // (Some of the joints between the sheets let a little of it through as well.)
+    float leak_=dice_(floor(i2.xy*.5)+90.,47)<.42?1.:0.,thin_=smoothstep(.055+px,.02,e2)*pow(.055/max(.055,px),.8);glow_+=(hot_*.55*thin_*torn_+ember*exp(-e2*1.6)*.045)*leak_*shut_*alive_*smoothstep(6.,1.,px);
     if(open_)metal*=1.12;
   }else if(wall_){
     // (Down to the inner deck: a slope of ribs and stages, dark at its head and lit from below.)
@@ -65,7 +71,7 @@ export const SHELL = `{vec3 i1,i2,i3,i4,i5;vec3 b1=net_(g,1.,i1),b2=net_(g,.125,
     // (Between the ribs it goes in deeper: darker towards them, and at the foot of each stage a slot through which the light comes and runs up the plate behind.)
     float near_=min(min(stage_-.1,1.-stage_)*11.7,min(abs(fract(along_/9.+.5)-.5)*9.-1.,9.)),hollow_=mix(1.,smoothstep(-.2,2.6,near_),smoothstep(3.,.6,px)),pipe_=smoothstep(.8,.3,abs(fract(along_/1.8)-.5)*2.)*smoothstep(1.,.2,px);
     metal=mix(vec3(.040,.043,.050)*(.55+.9*worn)*(.7+.6*t2)*(1.-.35*pipe_)*(.35+.65*hollow_),mix(vec3(.060,.066,.076),vec3(.150,.160,.175),.35*t2+.65*worn)*(.75+.35*smoothstep(1.,.3,abs(fract(along_/9.+.5)-.5)*9.)),bone_);rough_=mix(.85,.45,bone_);
-    float up_=exp(-max(0.,stage_-.1)*4.5),lit_=smoothstep(.0,.12,fall_)*(.25+.75*dice_(vec2(floor(along_/9.)+400.,floor(down_/11.6667)+60.),51))*(.18+.82*fall_*fall_);
+    float up_=exp(-max(0.,stage_-.1)*4.5),lit_=smoothstep(.09,.32,fall_)*(.25+.75*dice_(vec2(floor(along_/9.)+400.,floor(down_/11.6667)+60.),51))*(.18+.82*fall_*fall_);
     glow_+=(1.-bone_)*lit_*(ember*.30*up_*(.5+.5*hollow_)*(.6+.8*mid.r)+hot_*.9*smoothstep(.135+px*.05,.115,stage_)*step(.08,stage_))+ember*bone_*(.012+.07*fall_*fall_*fall_);
   }else{
     float gap_=smoothstep(3.6+px,max(0.,3.-px),e4)*(.35+.65*smoothstep(.34,.6,mid.r*.5+wide.b*.5)),spill_=exp(-max(0.,e4-3.)*.12);
