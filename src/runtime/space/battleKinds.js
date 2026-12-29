@@ -48,10 +48,10 @@ const DRAWN = {
 };
 // The same kinds as somebody's own ships look (Game/Space/ships/fleetShips.js), in lengths as they are: half their size, and where each of their guns stands, in the order of the guns above. Nothing else about them is different.
 const FORMS = {
-  "navy-cruiser": { of: "cruiser", half: [4.4, 3.6, 14.06], at: [
-    [[0, -0.95, -9, 1], [0, -0.81, -6.3, 1], [0, -0.66, 9.6, 1], [0, -3.68, -6.5, -1], [0, -4.57, 3.2, -1]],
-    [...both(2.45, -1.46, [-3.6]), ...both(2.45, 0.0, [3.2]), ...both(2.45, -0.65, [6]), ...both(2.3, -3.75, [-2], -1), ...both(2.3, -3.86, [6.5], -1)],
-    [...both(1.3, -0.32, [7.2]), ...both(1.3, -0.61, [8.1])],
+  "navy-cruiser": { of: "cruiser", half: [4.9, 4.1, 14.1], at: [
+    [[0, -1.24, -9.47, 1], [0, -0.88, -4.5, 1], [0, 0.2, 10.5, 1], [0, -3.38, -9, -1], [0, -4.8, 3.2, -1]],
+    [...both(1.7, -0.66, [-3.6]), ...both(3.2, -0.18, [3.2]), ...both(3.1, -0.72, [7.8]), ...both(2, -3.5, [-2], -1), ...both(2, -3.75, [6.5], -1)],
+    [...both(1.6, 0.36, [4, 6])],
   ] },
   "navy-fighter": { of: "fighter", half: [1.2, 0.45, 1.1], at: [both(0.72, -0.1, [-0.75], 0)] },
   "navy-flagship": { of: "flagship", half: [6.4, 4.8, 24.61], at: [

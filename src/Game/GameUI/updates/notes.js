@@ -70,6 +70,56 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Six more of the great peoples (Game/Space/races/, runtime/space/age/comes.js).
+  {
+    id: "2027-01-six-more-peoples",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Six more peoples of the galaxy",
+      items: [
+        "The Kessari lend and sell: Ozhara in her bronze scales, Ruzhan her right hand, and Gorzhun, who owns the black market. They live on a desert world.",
+        "Over it hangs the Bazaar of Ozhara, a covered market in a ring where it is always night. Dock there and walk among its lamps.",
+        "The green Liss live in the deep woods under Queen Thaleira. The violet Liss walked out on their own people, and Nyvaren leads their dark ships.",
+        "The Ennu, tall and grey, have watched the Earth for ages. They have no world and need none.",
+        "The Ordin are machines whose builders are gone. The Thrum have one mind and one hunger.",
+        "They come to you one after another in the years after your first region of the galaxy, or you find their worlds first. When, is on the Rules & AI page.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // Who keeps the peace out there, and who doesn't (runtime/space/age/onDuty.js).
+  {
+    id: "2027-01-space-police",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The space police, Jiro Ash and the Celestial Ring",
+      items: [
+        "Two officers of the space police stand by the lift in every harbour, and two more walk the street of every station but those of pirates and of peoples who keep their own.",
+        "Their black corvettes with green light go round the stations. The officers who search your ship are the same ones.",
+        "Jiro Ash hunts whoever has a price on their head. He is at one station a month, by the job board, and his ship with the red light flies outside.",
+        "Two tall white guard robots walk their beat in your colonies.",
+        "The Liss have a station of their own over their home, the Celestial Ring. Dock there and walk among them, between round pearl houses and still water.",
+      ],
+      button: "To the stars",
+    }],
+  },
+  // The navy's large ships, built plate by plate (Game/Space/ships/fleetShips.js).
+  {
+    id: "2027-01-new-cruiser",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Your Cruisers, built anew",
+      items: [
+        "Your Cruisers look like the Orionis now: white armour with orange marks over dark metal, a tower with lit decks, docks at the sides and five great engines. Everything on them is really there, so they stay sharp from close by.",
+        "They carry white gun turrets that turn towards whatever they shoot at.",
+        "You see them on the maps, in the ship designer and in battles.",
+      ],
+      button: "To the stars",
+    }],
+  },
   // The colours of the black holes (Game/Space/zoom/holeOn.js).
   {
     id: "2027-01-black-holes-in-colour",
