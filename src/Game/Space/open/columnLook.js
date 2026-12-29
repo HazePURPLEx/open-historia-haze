@@ -25,6 +25,8 @@ export const STONE = `{float side_=step(.75,vPillar.z),top_=step(.2,vPillar.z)*(
   float one_=plate_1>.5?smoothstep(.75,.25,w_):1.;luck_=mix(.5,luck_,one_);
   vec4 a1=fine,a2=tiny,a3=mid;if(wall_>.5){a1=texture2D(grain,vec2(t_*.17,hy*.045+luck_*3.*one_));a2=texture2D(grain,vec2(t_*.9,hy*.55+own2_));a3=texture2D(grain,vec2(t_*.021,hy*.0062));}
   float g1=smoothstep(.30,.70,mix(a1.r,a3.r,smoothstep(.4,2.5,w_))),g2=smoothstep(.32,.68,mix(a2.r,.5,smoothstep(.12,.5,w_))),b_=smoothstep(.32,.68,a3.g*.6+a1.g*.4);
+  // (From further off a level field of tops is patched as the lava ran: turned pictures of two sizes, so that none is seen twice.)
+  if(wall_<.5){float broad_=smoothstep(.04,.5,w_);if(broad_>0.){float p_=texture2D(grain,mat2(.6,.8,-.8,.6)*g*.0115).r,q_=texture2D(grain,mat2(.8,-.6,.6,.8)*g*.0035).g,s_=texture2D(grain,mat2(-.6,.8,.8,.6)*g*.0005).b;float all_=smoothstep(.24,.76,p_*.26+q_*.40+s_*.34);b_=mix(b_,all_,.8*broad_);g1=mix(g1,mix(g1,smoothstep(.3,.7,texture2D(grain,mat2(.8,.6,-.6,.8)*g*.0905).g),.7),broad_);}}
   vec3 its=mix(vec3(.052,.055,.060),vec3(.128,.126,.122),g1*.58+luck_*.42);
   float tide_=hy+2.6*(b_-.5)+1.1*(g1-.5)+.5*(g2-.5),high_=smoothstep(17.,13.,tide_),wet_=max(smoothstep(2.0,.4,tide_),.30*high_);
   // The rock itself, from a photograph: pores, chips and grains.
