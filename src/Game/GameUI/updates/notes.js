@@ -55,6 +55,20 @@ import { RELEASES } from "./notesReleases.js";
 const NEW_UPDATES = [
   // docs/integration/worlds/clothes.md: clothes made from found models, one entry for each set.
   {
+    id: "2026-12-white-top-and-pleated-skirt",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A white top with a black ribbon, and a pleated skirt",
+      items: [
+        "A short white top with puffed sleeves over a bodice of grey and white tweed. A black ribbon crosses at the front under a pearl button.",
+        "A short black pleated skirt with a high waist. It moves with the legs and lies over the lap when somebody sits down.",
+        "Wear them together, or either one with your other clothes.",
+        "Both come in their own colours and are for women. Only you put them on somebody: people the game dresses by itself never wear them.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-hooded-cape-and-corset",
     kind: "minor",
     date: "2026-12-29",

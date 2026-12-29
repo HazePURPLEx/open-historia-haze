@@ -1,5 +1,5 @@
-"""The two garments of Moonlit Ribbon Couture: python3 make2.py top | bottom"""
-import sys,os; F='/home/user/open-historia-haze/tools/scene-maker-clothes/found'; sys.path[:0]=[F,F+'/..']
+"""The two garments of Moonlit Ribbon Couture: python3 ribbon_5_make.py top | bottom"""
+import os,sys; _h=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[_h,os.path.dirname(_h)]
 from make import *; import scipy.sparse as sp
 out='out/'; os.makedirs(out,exist_ok=True); z=np.load('hem.npz'); im=[pic(f'im{k}.jpg') for k in range(3)]; B=body('her'); at=B.BONES.index; J=lambda b:B.heads[at(b)]; say=sys.argv[1]
 if say=='top':

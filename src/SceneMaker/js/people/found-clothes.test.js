@@ -1,6 +1,6 @@
 // Clothes from found models: who may be put in them by chance (nobody), and how they lie over and under others (layers.js overBelt, intoCuff).
 import assert from "node:assert/strict"; import test from "node:test";
-import { Tie } from "./figure.js"; import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { intoCuff, overBelt, pairUp } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
+import { Tie } from "./figure.js"; import { underHood } from "./wear.js"; import { anybody } from "./anybody.js"; import { intoCuff, overBelt, pairUp, weighed } from "./layers.js"; import { WARDROBE } from "./names.js"; import { PORTRAIT_WARDROBE } from "../page/portrait.js";
 
 const painted = ["him", "her"].flatMap((who) => Object.entries(WARDROBE[who]).flatMap(([kind, rows]) => rows.filter((r) => r.painted).map((r) => [who, kind, r.key])));
 test("only the player puts them on somebody: not a name, not a portrait, not an AI", () => {
@@ -32,4 +32,8 @@ test("a thick stiff thing keeps its shape: what lies near each other goes the sa
   const from = []; for (let a = 0; a < 40; a += 1) for (let b = 0; b < 40; b += 1) for (const z of [0, .004]) from.push(a * .005, b * .005, z); const was = Float32Array.from(from), to = was.slice(); for (let i = 0; i < to.length / 3; i += 1) to[i * 3 + 1] += (i % 2 ? .03 : 0) + (i % 3 ? 0 : .01);
   Tie.even(was, to); const up = (i) => to[i * 3 + 1] - was[i * 3 + 1]; for (let i = 0; i + 2 < to.length / 3; i += 1) if (i % 80 < 78) assert.ok(Math.abs(up(i) - up(i + 2)) < 2e-3, "a crumple"); for (let i = 0; i < to.length / 3; i += 2) { assert.ok(Math.abs(up(i) - up(i + 1)) < 1e-3, "one side came through the other"); assert.ok(Math.abs(up(i) - .0183) < 4e-3, `${up(i)}`); }
   const all = was.map((v, k) => v + (k % 3 === 0 ? .02 : 0)); Tie.even(was, all); for (let k = 0; k < all.length; k += 1) assert.ok(Math.abs(all[k] - was[k] - (k % 3 === 0 ? .02 : 0)) < 1e-5);
+});
+test("under a cape a wide short sleeve lies closer round the arm, level, and nothing breaks at the shoulder", () => {
+  const n = 40, r = (k) => .05 + .03 * Math.sin(k / 19 * Math.PI), pos = tube(20, n, (k, a) => [.2 + Math.cos(a) * r(k), 1.4 - k * .01, Math.sin(a) * r(k)]), was = pos.slice(), share = Float32Array.from(pos.subarray(0, pos.length / 3), (_, i) => Math.min(1, Math.floor(i / n) / 8)), none = new Float32Array(share.length); weighed(pos, [share, none], [[[.2, 1.4, 0], [.2, 1.1, 0]], [[-.2, 1.4, 0], [-.2, 1.1, 0]]]);
+  const far = (P, i) => Math.hypot(P[i * 3] - .2, P[i * 3 + 2]); for (let i = 0; i < share.length; i += 1) { assert.ok(Math.abs(pos[i * 3 + 1] - was[i * 3 + 1]) < 1e-6); assert.ok(far(pos, i) <= far(was, i) + 1e-6 && far(pos, i) > .0499); if (i >= n) assert.ok(Math.abs((far(was, i) - far(pos, i)) - (far(was, i - n) - far(pos, i - n))) < 4e-3, "a step"); if (i < n) assert.ok(Math.abs(far(pos, i) - far(was, i)) < 1e-6); } assert.ok(far(was, 10 * n) - far(pos, 10 * n) > .008);
 });

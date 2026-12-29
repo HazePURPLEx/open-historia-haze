@@ -1,5 +1,5 @@
 """One welded model: the band of skin at the waist goes, which leaves the top and the skirt; both down to some 300000 triangles"""
-import sys,os; F='/home/user/open-historia-haze/tools/scene-maker-clothes/found'; sys.path[:0]=[F,F+'/..']
+import os,sys; _h=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[_h,os.path.dirname(_h)]
 import numpy as np, scipy.sparse as sp; from scipy.sparse.csgraph import connected_components as cc; from garment import simplify; from PIL import Image
 z=np.load('raw.npz'); P,T,U,I=[z[k] for k in('P','T','U','I')]; im=np.asarray(Image.open('im0.jpg').convert('RGB')).astype(int); n=im.shape[0]; uc=U[I].mean(1); col=im[np.clip((uc[:,1]*n).astype(int),0,n-1),np.clip((uc[:,0]*n).astype(int),0,n-1)]
 c=P[T].mean(1); near=(c[:,1]>-.22)&(c[:,1]<.06); skin=near&(col[:,0]-col[:,2]>22)&(col[:,0]>90)
