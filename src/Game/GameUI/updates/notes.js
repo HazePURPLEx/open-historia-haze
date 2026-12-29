@@ -68,11 +68,12 @@ const NEW_UPDATES = [
         "Swap from one ship to another whenever you like: press M for the map, pick the next one, and take control.",
       ],
     }, {
-      title: "Four ships, built anew",
+      title: "Five ships, built anew",
       items: [
         "The Raptor, the small fighter you can buy, is built anew plate by plate. It stays sharp however near you come, and its pilot sits before lit screens.",
         "Its tips and rims are orange now, like the marks on your other ships. It flies and shoots just as before.",
         "The fighters of your fleets have a look of their own: white plates, wings that sweep forward, two heavy guns and the same band of colour as your Cruisers.",
+        "The Kestrel is built anew as well, in the shape it always had: white plates, a band of blue, and its pilot behind clear glass.",
         "Your Scouts are built anew too: slim white hulls with a great lens in the bow, and a wide dish behind the bridge.",
         "The Hurn's warship is hammered iron now: thick scales with embers glowing between them, horns, and a forge on either side.",
       ],
