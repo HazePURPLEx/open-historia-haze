@@ -1,5 +1,5 @@
 // The people: him and her. See CONTRACT.md for what each call does.
-import { BackSide, Color, Group, Bone, SkinnedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, BufferGeometry, BufferAttribute, SphereGeometry, Matrix4, Vector2, Vector3, Quaternion } from "three";
+import { BackSide, Color, Group, Bone, SkinnedMesh, Mesh, MeshBasicMaterial, MeshStandardMaterial, BufferGeometry, BufferAttribute, SphereGeometry, Matrix4, Vector2, Vector3, Quaternion, RepeatWrapping } from "three";
 import { openPack, openQuads, withFaces } from "./data.js"; import { besideNeck, collarDown, rollDown, shorter, layDown, lieOn, strapsUp, without } from "./nape.js";
 import { DIP, Figure, Tie, normals, onPoints, spread, seatOf } from "./figure.js";
 import { lids, lowLashes } from "./lids.js"; import { lining, MORE, OF_LIDS, apart, expressions, whole } from "./expressions.js";
@@ -10,7 +10,7 @@ import { glasses, faceOf, earrings, clasp } from "./extras.js"; import { edgeOf,
 import { createPress, pressOn } from "../move/press.js"; import { openPart } from "../parts/real.js";
 import { aside, atNape, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { closer, overBelt, slanting, above, belowCuff, easeOut, endAt, hidden, inside, intoBoot, intoCuff, hanging, intoSkirt, laidWith, movesWith, calmed, pairUp, rims, sharing, skirtLap, weighed } from "./layers.js";
 import { unpackSculpt } from "./sculpt.js"; import { between, plainFar, rounded } from "./round.js"; import { Clay, patchOf } from "./clay.js";
-import { layMix, onPillow } from "./pillow.js"; import { pictured, WHOLE_HEADS, soundHead, openHead, headFrom, jawOf, fitHead, underHead, slimOn, hatOn, headGeometry, headMaterial, headShadow, openMouth, lookOf, paintHead, seat } from "./heads.js"; import { mixName, mixOf } from "./mixed.js"; import { createMixing } from "./mixing.js"; import { jawFor } from "./mouth.js"; import { again, spare } from "./spare.js";
+import { layMix, onPillow } from "./pillow.js"; import { pictured, WHOLE_HEADS, soundHead, openHead, headFrom, jawOf, fitHead, underHead, slimOn, hatOn, headGeometry, headMaterial, headShadow, openMouth, lookOf, paintHead, seat } from "./heads.js"; import { mixName, mixOf, wornMix } from "./mixed.js"; import { createMixing } from "./mixing.js"; import { jawFor } from "./mouth.js"; import { again, spare } from "./spare.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS } from "./names.js";
 import { drawnIn, facing, handsOf, longer, placed } from "./hands.js";
@@ -166,9 +166,11 @@ class Person {
   /** One of his own heads (look.head, heads.js) in the place of ours, hair and all; null: ours again. The body takes its skin. */
   #ownHead(key, got) {
     const was = this.whole; if ((was?.key ?? "") === (got ? key : "") && (was?.got ?? null) === got) return false; if (was) { this.whole = null; this.meshes.splice(this.meshes.indexOf(was.mesh), 1); this.root.remove(was.mesh); was.mesh.geometry.dispose(); was.mesh.material.dispose(); this.#shorn(was); if (!got) this.meshes.unshift(this.head); }
-    if (got) { const opens = openMouth(got), { hideKind, hideB, hideGlow, hideSet } = this.skin.userData.u, mesh = this.#add(headGeometry(got), headMaterial(got, { hideKind, hideB, hideGlow, hideSet }), null), shade = opens ? headShadow(mesh.material) : this.lib.shadow; mesh.customDepthMaterial = shade.depth; mesh.customDistanceMaterial = shade.dist; mesh.renderOrder = 5; this.whole = { key, got, mesh, opens }; for (const h of [this.worn.hair]) if (h) h.lies = null; if (!was) this.meshes.splice(this.meshes.indexOf(this.head), 1); }   // (what is not drawn is nothing a hand could come to lie on either)
+    if (got) { const opens = openMouth(got), { hideKind, hideB, hideGlow, hideSet, scaled, scaleMap, scaleC } = this.skin.userData.u, mesh = this.#add(headGeometry(got), headMaterial(got, { hideKind, hideB, hideGlow, hideSet, scaled, scaleMap, scaleC }), null), shade = opens ? headShadow(mesh.material) : this.lib.shadow; mesh.customDepthMaterial = shade.depth; mesh.customDistanceMaterial = shade.dist; mesh.renderOrder = 5; this.whole = { key, got, mesh, opens }; for (const h of [this.worn.hair]) if (h) h.lies = null; if (!was) this.meshes.splice(this.meshes.indexOf(this.head), 1); }   // (what is not drawn is nothing a hand could come to lie on either)
     const own = !got; this.head.visible = own; this.lashes.visible = own; this.eyeL.visible = this.eyeR.visible = own; this.turning = true; this.setShape(this.shape); this.turning = false; this.setFace({}); return true;   // (the hair is laid once, when all of them is on: setLook)
   }
+  /** Scales on all of them, where the skin of their head has them (skin.js): small down to the foot of the neck. */
+  #scales(head) { const u = this.skin.userData.u, on = head?.data.meta.scaly; u.scaleMap.value = on ? head.scales : null; u.scaled.value = on ? this.figure.joints[this.figure.meta.bones.indexOf("neck01") * 6 + 1] : 0; }
   /** Only this head's own sliders have moved: the body and the clothes are as they were. The hair is set on the new face once the slider rests, as that takes a moment. */
   #reface() {
     const w = this.whole, seat = w.seat, now = performance.now(), along = now - (this.facedAt ?? -9999) < 260; this.facedAt = now; this.#fitHead(true); clearTimeout(this.facing); if (this.extras?.length) this.#extras();
@@ -375,7 +377,7 @@ class Person {
     const turn = this.turn = {}, bring = (slot, key, tries = 3) => this.lib.garment(this.who, key).then(async (g) => { const wait = !whole && !g.tie && breath(); if (wait) { await wait; if (!this.gone) this.#tied(g, key); } return [slot, key, g]; }).catch((e) => tries > 1 && slot === "under" ? bring(slot, key, tries - 1) : (console.warn("people:", key, e.message), [slot, key, null]));
     const on = Promise.all(Object.entries(want).map(([slot, key]) => key === "none" ? [slot, key, null] : bring(slot, key))).then(async (got) => {
       const head = whole_ && await whole_; if (this.gone) return; if (this.turn !== turn) return this.settled; const unseen = !this.root.visible;
-      if (head && !head.data.meta.bald) got = got.map((g) => (g[0] === "hair" ? ["hair", "none", null] : g)); if (this.next) this.#anew(got, own, head); { const on = head && L.heads?.[own], now = JSON.stringify(on?.shape ?? null); if (!this.#ownHead(own, head) && head && now !== this.whole.shaped) this.#reface(); if (head) this.whole.shaped = now; this.skin.userData.u.tone.value.copy(head ? paintHead(this.whole.mesh.material, head, on ?? {}) : new Color(hexOf(SKINS, L.skin, d.skin))); }   // (a head that can't be had: our own face, and the choice is kept)
+      if (head && !head.data.meta.bald) got = got.map((g) => (g[0] === "hair" ? ["hair", "none", null] : g)); if (this.next) this.#anew(got, own, head); { const on = head && L.heads?.[own], now = JSON.stringify(on?.shape ?? null); if (!this.#ownHead(own, head) && head && now !== this.whole.shaped) this.#reface(); if (head) this.whole.shaped = now; this.skin.userData.u.tone.value.copy(head ? paintHead(this.whole.mesh.material, head, on ?? {}) : new Color(hexOf(SKINS, L.skin, d.skin))); this.#scales(head); }   // (a head that can't be had: our own face, and the choice is kept)
       for (const [slot, key, g] of got) {
         if (key !== "none" && !g) continue;                  // it could not be fetched: what they had on stays on
         if (this.worn[slot]?.key === key) continue;
@@ -765,17 +767,19 @@ class People {
   part(key) { const old = this.parts.get(key); if (old) return old.coming; const one = {}; this.parts.set(key, one); return one.coming = openPart(this.at, key, (b) => { this.bytes += b; }).then((g) => { if (this.over) { g.map.dispose(); g.slopes.dispose(); } else this.textures.push(g.map, g.slopes); return one.got = g; }).catch((e) => { this.parts.delete(key); throw e; }); }
   partNow(key) { return this.parts.get(key)?.got; }
   /** One name for a head as somebody has it. */
-  headName(key, mix) { const m = mixOf(key, mix); return m ? mixName(key, m) : key; }
+  headName(key, mix) { const m = wornMix(key, mix); return m ? mixName(key, m) : key; }
   /** One of his own heads: only fetched when somebody wears it. `mix`: whose eyes, nose, mouth and jaw it has, where they are another's (mixed.js); if that can't be had, the head as it was made. */
-  head(key, mix = null) { const m = mixOf(key, mix); return m ? this.#mixed(key, m).catch((e) => { console.warn("people: mixed", key, e.message); return this.head(key); }) : this.#head(key); }
-  hasHead(key, mix) { const m = mixOf(key, mix); return Boolean(this.heads.get(m ? mixName(key, m) : key)?.got); }
+  head(key, mix = null) { const m = wornMix(key, mix); return m ? this.#mixed(key, m).catch((e) => { console.warn("people: mixed", key, e.message); return mixOf(key, mix) ? this.head(key) : this.#head(key); }) : this.#head(key); }
+  hasHead(key, mix) { const m = wornMix(key, mix); return Boolean(this.heads.get(m ? mixName(key, m) : key)?.got); }
   /** Heads, as they were made or put together: kept as long as somebody wears them, and the last few besides (each is two large pictures). */
   #kept(id, open) {
     const old = again(this.heads, id); if (old) return old.head; const one = {}, free = (h) => { h.map.dispose(); h.slopes.dispose(); };
     one.head = open().then((h) => { if (this.over) free(h); return one.got = h; }).catch((e) => { if (this.heads.get(id) === one) this.heads.delete(id); throw e; }); this.heads.set(id, one);
     spare(this.heads, SPARE_HEADS, (name, o) => !o.got || [...this.made].some((p) => p.headed === name || p.whole?.got === o.got), (o) => free(o.got)); return one.head;
   }
-  #mixed(key, mix) { return this.#kept(mixName(key, mix), () => this.mixer.open(WHOLE_HEADS.find((h) => h.key === key).who, key, mix).then(headFrom)); }
+  #mixed(key, mix) { return this.#kept(mixName(key, mix), () => this.mixer.open(WHOLE_HEADS.find((h) => h.key === key).who, key, mix).then(async (h) => ({ ...await headFrom(h), ...(h.data.meta.scaly && { scales: await this.scales() }) }))); }
+  /** The picture of the scales, one for everybody who has any: only fetched then, and kept. */
+  scales() { return this.scaly ??= fetch(`${this.at}scales.webp`).then((res) => { if (!res.ok) throw new Error(`scales: ${res.status}`); return res.blob(); }).then((b) => { this.bytes += b.size; return pictured(b); }).then((t) => { t.wrapS = t.wrapT = RepeatWrapping; if (this.over) t.dispose(); else this.textures.push(t); return t; }).catch((e) => { this.scaly = null; throw e; }); }
   #head(key) { return this.#kept(key, () => openHead(this.at, key, (b) => { this.bytes += b; })); }
   create(who) { const p = new Person(this, who, this[who]); this.made.add(p); return p; }
   dispose() { for (const p of [...this.made]) p.dispose(); for (const t of this.textures) t.dispose(); this.over = true; for (const o of this.heads.values()) { o.got?.map.dispose(); o.got?.slopes.dispose(); } this.heads.clear(); this.eye.dispose(); this.shadow.depth.dispose(); this.shadow.dist.dispose(); this.packs.clear(); }

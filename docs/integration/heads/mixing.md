@@ -57,7 +57,11 @@ A head with a muzzle, scales or spikes mixes like the others ([what was built](h
 - **Its ears:** it has none to give and isn't offered for them, and it can wear anybody's. They take its colours and its scales, all of them at the edge and fewer towards the tip.
 - **Its scales** end one by one where they meet smooth skin, not in a line. On a human's skin its nose, mouth and jaw are only a little lighter than the skin round them, or they would be chalk white.
 - **Its horns and spikes** stay on it when anything on its face is another's: they are pieces of the finished head, set back where they grew (`people/horns.js`). They are not a feature to choose.
-- **Weak:** a human's nose or mouth on a scaly head stays smooth.
+- A human's nose or mouth on it takes its colours and scales too.
+
+## The skin (29 December)
+
+**Skin** is a sixth part ([what was built](skin.md)): `mix.skin` is a head whose list row has `scaly`, a woman's or a man's. Its colours and scales go over face, neck, arms and body; the features stay as they are. The choice is there only if some head has a skin to give.
 
 ## The neck under a mixed face
 

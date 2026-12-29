@@ -3,7 +3,7 @@
 // mixed face; a head worn as it is keeps its own. A new head joins by having its three `.mix` files: the list (heads-list.js) then says `mixes`. Pure, but for `openMixed`.
 import { openPack, openRims } from "./data.js";  import { WHOLE_HEADS } from "./heads-list.js"; import { normals } from "./figure.js";
 
-import { FEATURES, PARTS, beardWhole, canMix, mixOf } from "./mixes.js"; import { earsOn, withEars } from "./ears.js"; import { hornsOn, withHorns } from "./horns.js"; export { FEATURES, PARTS, beardWhole, canMix, mixOf };
+import { FEATURES, PARTS, beardWhole, canMix, mixOf, wornMix } from "./mixes.js"; import { dress, dressLids, dressedLips, roundEyes, skinMeta } from "./skin.js"; import { earsOn, withEars } from "./ears.js"; import { hornsOn, withHorns } from "./horns.js"; export { FEATURES, PARTS, beardWhole, canMix, mixOf, wornMix };
 /** One name for one such face. */
 export const mixName = (key, mix) => `${key} ${PARTS.map((p) => mix[p] ?? "").join()}`;
 
@@ -47,7 +47,7 @@ const roundIt = (C, size, x, y, out) => { out[0] = out[1] = out[2] = 0; for (con
 const standing = (g, up) => { const v = Math.min(1, Math.max(0, .5 + 1.6 * (2 * Math.sqrt(g) - 1.1 + .7 * Math.max(-1, Math.min(1, up / .5))))); return v * v * (3 - 2 * v); };
 export function* mixPictures(size, base, mask, from) {
   const half = size / 2, wide = size, SPOT = [[0, 0], [0, 1], [0, 2], [half, 0]], few = from.map((f) => ({ ...f, dx: SPOT[f.part][0], ch: SPOT[f.part][1], far: 0, lit: 0 })), many = few.length, off = Int32Array.from(few, (f) => f.dx * 4 + f.ch), g = new Float32Array(many), C = base.colour, S = base.slopes, eyes = few[0].part ? 0 : 1, most = half - 1.001, last = half - 1;
-  const scaly = from.some((f) => !f.scales !== !base.scales), even = [0, 0, 0], low = [0, 0, 0], lean = [0, 0, 0], flat = [0, 0, 0], at0 = scaly && base.scales ? C.slice() : C, at1 = S, PLAIN = [LIN, LIN, LIN];   // (its own colours round a point are asked for once some of them are done: from a copy)
+  const four = from.some((f) => f.four), scaly = from.some((f) => !f.scales !== !base.scales), even = [0, 0, 0], low = [0, 0, 0], lean = [0, 0, 0], flat = [0, 0, 0], at0 = scaly && base.scales ? C.slice() : C, at1 = S, PLAIN = [LIN, LIN, LIN];   // (its own colours round a point are asked for once some of them are done: from a copy)
   // for each row of the mask where the first and the last point is that any of these parts has something of: most of the picture is none of theirs
   const first = new Int32Array(half).fill(half), end = new Int32Array(half).fill(-1); for (let y = 0; y < half; y++) { const o = y * wide * 4, any = (x) => { for (let i = 0; i < many; i++) if (mask[o + x * 4 + off[i]]) return true; return false; }; let a = 0; while (a < half && !any(a)) a++; if (a === half) continue; let b = last; while (!any(b)) b--; first[y] = a; end[y] = b; }
   for (let y = 0; y < size; y++) {
@@ -66,9 +66,13 @@ export function* mixPictures(size, base, mask, from) {
         }
       }
       for (let c = 0; c < 3; c++) { let l = own * LIN[C[o + c]], s = own * S[o + c]; for (let i = 0; i < many; i++) { if (!g[i]) continue; const f = few[i], v = f.colour[o + c], by = f.far ? f.by[c][v] * (1 - f.far) + LIN[v] * f.lips.by[c] * f.lit * f.far : f.by[c][v]; l += g[i] * (f.part ? by : by * (1 - ball) + LIN[v] * ball); s += g[i] * f.slopes[o + c]; } C[o + c] = BACK[l >= 1 ? FINE : Math.round(l * FINE)]; S[o + c] = Math.round(s); }
+      if (four) { let s = own * S[o + 3]; for (let i = 0; i < many; i++) s += g[i] * few[i].slopes[o + 3]; S[o + 3] = Math.round(s); }
     }
   }
 }
+
+/** What is told of a face in the skin `scaly` (skin.js): its shut lids and its lips go with it. `eyes`, `lips`: the heads those are of; `skin`: whose skin it is, on whom both are as they were made. */
+const inSkin = (S, data, scaly, picture, eyes, lips, skin) => ({ ...data, meta: skinMeta(data.meta, scaly), shut: eyes.meta.key === skin ? eyes.shut : dressLids(eyes.shut, eyes.meta.tone, roundEyes(S, picture)), ...(data.lit && { lit: lips.meta.key === skin ? lips.lit : dressedLips(lips.lit) }) });
 
 const LIN_BY = [LIN, LIN, LIN];   // (her own ears: in her own colours)
 // How many heads are kept opened for mixing: one face is made of five at most.
@@ -89,13 +93,15 @@ export class Mixer {
   /** { data, colour, slopes }: the shape as openPack gives one, and two ImageData. `mix` as mixOf gives it. */
   async open(who, key, mix) {
     // (its pictures are opened all at once, while the shape is made)
-    const names = [...new Set([key, ...FEATURES.map((p) => mix[p]).filter(Boolean)])], listed = WHOLE_HEADS.find((h) => h.key === key), has = listed?.ears, own = has ? key : "", worn = mix.ears || own, under = has === "bare" && worn !== own ? own : ""; this.#wanted([...new Set([...names, worn, under].filter(Boolean))]); const pictures = [this.#mask(who), ...names.flatMap((k) => ALIKE.map((n) => this.#points(`${k}.${n}.webp`)))]; const earsOf = (k) => [this.#pack(`${k}.ears.bin`), this.#points(`${k}.ears-c.webp`), this.#points(`${k}.ears-n.webp`)], ears = worn ? Promise.all([this.#pack(`shared.${who}.ears.bin`), ...earsOf(worn), ...(under ? earsOf(under) : [])]) : null; const horns = listed?.horns ? Promise.all([this.#pack(`${key}.horns.bin`), this.#points(`${key}.horns-c.webp`), this.#points(`${key}.horns-n.webp`)]) : null; for (const q of [...pictures, ears, horns]) q?.catch(() => {}); const [S, ...heads] = await Promise.all([this.#pack(`shared.${who}.bin`), ...names.map((k) => this.#pack(`${k}.mix.bin`).then(async (H) => { if (!("rims" in H)) Object.assign(H, { rims: null }, await openRims(this.at, k, this.onBytes)); return H; }))]), of = (k) => heads[names.indexOf(k)], from = Object.fromEntries(FEATURES.filter((p) => mix[p]).map((p) => [p, of(mix[p])])), breath = () => (this.alone ? null : new Promise((r) => setTimeout(r)));
-    let data = mixShape(S, of(key), from), on = null; const [H, E, colour, slopes, B, skin, its_] = (await ears) ?? []; if (E) ({ data, ears: on } = withEars(S, H, data, E, worn === own)); const [K, ...theirs] = (await horns) ?? []; if (K) data = withHorns(S, data, of(key), K);
+    const names = [...new Set([key, ...FEATURES.map((p) => mix[p]).filter(Boolean)])], listed = WHOLE_HEADS.find((h) => h.key === key), skin = mix.skin || (listed?.scaly ? key : ""), scaly = skin && WHOLE_HEADS.find((h) => h.key === skin).scaly, skinPic = skin ? this.#points(`${skin}.skin-${who}.webp`) : null, has = listed?.ears, own = has ? key : "", worn = mix.ears || own, under = has === "bare" && worn !== own ? own : ""; this.#wanted([...new Set([...names, worn, under, skin].filter(Boolean))]); const pictures = [this.#mask(who), ...names.flatMap((k) => ALIKE.map((n) => this.#points(`${k}.${n}.webp`)))]; const earsOf = (k) => [this.#pack(`${k}.ears.bin`), this.#points(`${k}.ears-c.webp`), this.#points(`${k}.ears-n.webp`)], ears = worn ? Promise.all([this.#pack(`shared.${who}.ears.bin`), ...earsOf(worn), ...(under ? earsOf(under) : [])]) : null; const horns = listed?.horns ? Promise.all([this.#pack(`${key}.horns.bin`), this.#points(`${key}.horns-c.webp`), this.#points(`${key}.horns-n.webp`)]) : null; for (const q of [...pictures, ears, horns, skinPic]) q?.catch(() => {}); const [S, ...heads] = await Promise.all([this.#pack(`shared.${who}.bin`), ...names.map((k) => this.#pack(`${k}.mix.bin`).then(async (H) => { if (!("rims" in H)) Object.assign(H, { rims: null }, await openRims(this.at, k, this.onBytes)); return H; }))]), of = (k) => heads[names.indexOf(k)], from = Object.fromEntries(FEATURES.filter((p) => mix[p]).map((p) => [p, of(mix[p])])), breath = () => (this.alone ? null : new Promise((r) => setTimeout(r)));
+    let data = mixShape(S, of(key), from), on = null; const itsSkin = await skinPic, worn_ = scaly ? { meta: skinMeta(of(key).meta, scaly) } : of(key); if (scaly) data = inSkin(S, data, scaly, itsSkin, of(mix.eyes || key), of(mix.mouth || key), skin); const [H, E, colour, slopes, B, bareC, its_] = (await ears) ?? []; if (E) ({ data, ears: on } = withEars(S, H, data, E, worn === own)); const [K, ...theirs] = (await horns) ?? []; if (K) data = withHorns(S, data, of(key), K);
     await breath(); const [mask, ...points] = await Promise.all(pictures), its = (k) => { const i = names.indexOf(k) * 2; return { colour: points[i], slopes: points[i + 1] }; }, base = its(key);
-    const bits = Object.entries(mix).filter(([p]) => p !== "ears").map(([p, k]) => ({ part: FEATURES.indexOf(p), by: toned(of(key), of(k), p), lips: p === "mouth" ? lipsOn(of(key), of(k)) : null, scales: of(k).meta.scales, colour: its(k).colour.data, slopes: its(k).slopes.data }));
-    const work = !bits.length ? [][Symbol.iterator]() : mixPictures(base.colour.width, { colour: base.colour.data, slopes: base.slopes.data, scales: of(key).meta.scales }, mask.data, bits); let last = performance.now(); while (!work.next().done) if (!this.alone && performance.now() - last > 24) { await breath(); last = performance.now(); }
-    if (on) { await breath(); earsOn(on, base, { colour, slopes }, worn === key ? LIN_BY : toned(of(key), E), { bare: B ? { E: B, colour: skin, slopes: its_ } : null, asIs: worn === key && has === "bare" }); }
-    if (K) hornsOn(K, base, { colour: theirs[0], slopes: theirs[1] });
+    const bits = Object.entries(mix).filter(([p]) => FEATURES.includes(p)).map(([p, k]) => ({ part: FEATURES.indexOf(p), by: scaly ? LIN_BY : toned(of(key), of(k), p), lips: p === "mouth" && !scaly ? lipsOn(of(key), of(k)) : null, scales: scaly ? 0 : of(k).meta.scales, four: Boolean(scaly), colour: its(k).colour.data, slopes: its(k).slopes.data }));
+    // (all of them in the one skin first, each lit as it is; so there is nothing left to match where they meet)
+    if (scaly) for (const k of names) { await breath(); dress(its(k), itsSkin, mask, of(k).meta.tone, { same: k === skin, parts: k === key ? null : FEATURES.flatMap((p, i) => (mix[p] === k ? [i] : [])) }); }
+    const work = !bits.length ? [][Symbol.iterator]() : mixPictures(base.colour.width, { colour: base.colour.data, slopes: base.slopes.data, scales: scaly ? 0 : of(key).meta.scales }, mask.data, bits); let last = performance.now(); while (!work.next().done) if (!this.alone && performance.now() - last > 24) { await breath(); last = performance.now(); }
+    if (on) { await breath(); earsOn(on, base, { colour, slopes }, worn === key && (!scaly || skin === key) ? LIN_BY : toned(worn_, E), { bare: B ? { E: B, colour: bareC, slopes: its_ } : null, asIs: worn === key && has === "bare" }); }
+    if (K) hornsOn(K, { ...base, scaly }, { colour: theirs[0], slopes: theirs[1] });
     return { data, ...base };
   }
 }
