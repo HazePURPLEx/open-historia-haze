@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 18:40 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 18:47 London.
 
 - **Commit played:** since 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -12,7 +12,7 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 
 ## Where this stands
 
-**Checkpoint, 18:36 London.** Game A stands at 17 February 2023, in flight beyond the Moon. Game C (Robin Vale, Hard) stands at 4 April 2018 with six satellites. Next: the faults not tried again yet (20, 22, 25, 3, 7, 8, 12, 15); then the next version of `try/editor`, which closes at 18:45. `8b4aab14c` changes one line and wasn't built.
+**Checkpoint, 18:47 London.** Game A stands at 17 February 2023, in flight beyond the Moon. Game B (2041) stands at 7 August 2046, at Ceres Base. Game C (Robin Vale, Hard) stands at 4 April 2018 with six satellites. Not tried again yet on `011d232a1`: 22 (the walk to the doors was too slow here), 8, 12, 15, 18, 24, 27, 33, 6, 1, 23. Next: the version of `try/editor` that closes at 18:45. `30a912eda` changes only word lists and wasn't built.
 - **Played through:** see "Played, and right" at the end.
 - **Going on now:** the newest `try/editor`, `011d232a1`: each fault of the list tried again there. Where nothing about it is said under a fault, it hasn't been tried again yet.
 - **Next:** game C on to space; landing on the Earth's land; walking in the cities; wars with fleets against a country.
@@ -128,6 +128,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 ### 7. "Your last order: What you have in space changed" (3)
 - **Did (B):** bought the Orionis, flew a little, left the ship at the launch site.
 - **Happened:** the last order reads "What you have in space changed", with "Take it back". The same after answering "Who leads First Fleet?" with "Nobody". The player gave no order and can't tell what would be taken back.
+- **Still there on `011d232a1`** (B, 7 August 2046), after "Who leads Second Fleet?", "Nobody".
 
 ### 8. A new body with the old head, for a moment (3)
 - **Did (B):** Menu, Aliens, the Liss. The picture shows one of their council after another.
