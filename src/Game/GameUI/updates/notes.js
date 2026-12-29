@@ -63,7 +63,7 @@ const NEW_UPDATES = [
       items: [
         "The Kessari lend and sell: Ozhara in her bronze scales, Ruzhan her right hand, and Gorzhun, who owns the black market. They live on a desert world.",
         "Over it hangs the Bazaar of Ozhara, a covered market in a ring where it is always night. Dock there and walk among its lamps.",
-        "The green Liss live in the deep woods under Queen Thaleira. The violet Liss walked out on their own people, and Nyvaren leads their dark ships.",
+        "The green Liss live in the deep woods, and Thaleira speaks for them. The violet Liss walked out on their own people, and Nyvaren leads their dark ships.",
         "The Velune have four arms and wings, and fly to whatever shines brightest. Seraphel speaks for them. They carry news.",
         "The Ennu, tall and grey, have watched the Earth for ages. They have no world and need none.",
         "The Ordin are machines whose builders are gone. The Thrum have one mind and one hunger.",
