@@ -1,0 +1,18 @@
+# Humanoids in the Editor: how far each one is
+
+One line for each model. The marks and colours of each head are in `tools/scene-maker-heads/heads.json`.
+
+**Who gets a face:** human ones may also be given to ordinary people in the game (`family` and `skins` on their line). Alien ones are for the Editor only (`race`, and no `family` or `skins`).
+
+**Not built here:** mixing ears, horns, crests and skin. That is made on `worlds/mixing`.
+
+| Key | Name | Source | Head | Mixing | Body | Set by hand | Weak |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `woman-28-white-5` | Maren, human | Meshy community model "Face", CC0, 1,127,304 triangles, made lighter with `cut.py` (90,000 for the head) | In | Eyes, nose, mouth and jaw, both ways | The game's own | `tone`, `tint`, `even`, `ears`, `sides`, `nostrils`, `chin` | With the mouth as wide open as it goes, wider than any face in the game opens it, a sliver of our neck still shows under the jaw from the side. The freckles are fainter than the model's |
+| `man-25-white-60` | Adrian, human | A Meshy file with silver hair modelled on, 7,011,320 triangles, made lighter with `cut.py` (110,000 for the head) | In | Eyes, nose, mouth and jaw, both ways | The game's own | `tint`, `shadow`, `smooth`, `ears`, `sides`, `nostrils` | The skull, the forehead above the brows and the nape were under the hair: they are laid in from Owen's file (`man-25-white-1`), fitted by the marks of the face and coloured like his own skin. The inner part of his right brow, which a lock covered, is painted from the left one |
+
+**A speck under the jaw when the mouth opens** is our own neck, which looks out where the jaw goes back. Setting `chin` a little higher than the tool finds it lets the head sit lower and covers it (Maren: -0.455 for -0.4909).
+
+**Looked at on Maren:** front, side, behind, eyes shut, mouth open, three hairstyles, glasses, two hats, a talk, a hug, her features on Clara, Imani's on her, and the Editor's Face page.
+
+**Tests, 29 December 2026:** heads 514 of 514, the rest of the scene maker 243 of 243, notices and texts 24 of 24, the soak, and a build. Not opened in the Windows client.

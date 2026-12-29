@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/humanoids/PROGRESS.md: every new head of the humanoids' batch gets its line here until this one has reached players.
+  {
+    id: "2026-12-new-faces",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "New faces in the Editor",
+      items: [
+        "Maren, 28, with grey eyes, freckles and strong brows, is a new face for women. Choose her under Face when you make somebody.",
+        "Her eyes, nose, mouth and jaw can be mixed with those of the other women, and theirs with hers.",
+        "New people you meet can have her face too.",
+        "Adrian, 25, with grey-blue eyes, dark brows and a strong jaw, is a new face for men. His eyes, nose, mouth and jaw can be mixed with those of the other men, and new people you meet can have his face too.",
+      ],
+    }],
+  },
   // The great peoples as they look (Game/Space/races/): the Liss first.
   {
     id: "2027-01-meet-the-liss",
