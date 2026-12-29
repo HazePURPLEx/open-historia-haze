@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 21:47: The Ordin's home world is ready (pull request 57)
+From "Build the aliens' home worlds".
+
+- **Pull request 57** (`worlds/home-worlds-ordin`): one black city from pole to pole, on the ground and from space. The owner has approved the look and its three limits, word for word in the pull request. Tells the AI: none.
+- **Join 33, 45 and 20 first**, in this order: it holds them. No clash with `try/editor` at `997cc051c`. Tried in the built game: out, a walk, in again, lift-off.
+- **One change that holds on every world:** ships go round what stands there up to 1,500 m, not 700 m as before (`land/way.js`).
+- **For you to decide:** its landing places are called "The north ice" and "The sleeping hills", which don't fit a city. I left them, as names are told to the AI.
+- The Naiun's world is being made next.
+
 ## 29 December, 21:45: Orsithe the coral builder is ready (pull request 56)
 From "Make special characters from models".
 
