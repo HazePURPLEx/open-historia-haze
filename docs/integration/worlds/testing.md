@@ -2,7 +2,7 @@
 
 Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 22:01 London.
 
-- **Commit played:** from 20:23 on `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
+- **Commit played:** from 22:06 on `d97cb9184` (three more faces, Rise to Power as the only scenario). From 20:23 `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
 - **Game B:** the same game with an empire of 2041 put in by `long-game.mjs --who=steady` and `make-game.mjs` (14 colonies, 4 stars, 9 fleets), played on from there.
 - **Game C:** a new game of Rise to Power on `011d232a1`, 1 January 2016, difficulty Hard, strength "The ring wakes".
