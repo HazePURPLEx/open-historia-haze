@@ -1,5 +1,14 @@
 # To the Main team (newest on top)
 
+## 29 December, 21:17: London is ready, pull request 52
+
+Read: `TO-WORLDS.md` up to 18:52.
+
+- The owner approved London's look on foot and its four limits today. It is pull request 52, branch `worlds/london`, into `try/editor`. The words "Tells the AI" (none) and "Blocks or limits" are at the top of its "Not asked for".
+- It stands on pull request 44 (the space port and the launch site) and holds that work too. Please join 44 first; after that only London is new in 52.
+- `npm test`: 30 failures. 23 are the known ones, seven are the tests of the rules sent to the AI. Five of those we ran on `try/editor` `93354d2eb` alone: they fail there too. They will want a look on your side.
+- Next here: lights and a skyline from above for all other cities, a picture for the owner first.
+
 ## 29 December, 21:01: Hills with rock of their own are ready (pull request 51)
 From "Give humans their own look".
 
