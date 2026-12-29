@@ -82,8 +82,8 @@ export const withOwnTrip = (world, place, when, to = "") => {
   const next = withHim(world, { to: to || spotAt(world, place, date), along: now ? now.with.map((one) => one.id) : [], stay: "open" }, when);
   return next.problem ? { world, problem: next.problem } : { world: next.world, due: ageOf(next.world).him.due };
 };
-// The way he steers himself between the worlds of the Sun: he is bound for whichever he points at, `days` from now, and is there when he has flown there. (A spot of his own there as with withOwnTrip; `off` as in him.js.)
-export const withOwnCourse = (world, place, days, when, off = null) => (!flownShip(world) ? { world, problem: "You need a ship of your own first." } : !shipWithHim(world, when.date) ? { world, problem: AWAY } : withHisCourse(world, place === "earth" ? place : spotAt(world, place, when.date), days, when, off));
+// The way he steers himself between the worlds of the Sun: he is bound for whichever he points at, `days` from now, and is there when he has flown there. (A spot of his own there as with withOwnTrip; `off` and `by` as in him.js.)
+export const withOwnCourse = (world, place, days, when, off = null, by = null) => (!flownShip(world) ? { world, problem: "You need a ship of your own first." } : !shipWithHim(world, when.date) ? { world, problem: AWAY } : withHisCourse(world, place === "earth" ? place : spotAt(world, place, when.date), days, when, off, by));
 export const withOwnArrival = (world, when) => withHisArrival(world, when);
 // The world he is bound for, "" where he is on no way: "earth" or a key of places.js.
 export const boundFor = (world, date) => { const now = himOn(world, date); return now?.state === "coming" ? "earth" : now?.state === "going" ? worldOf(world, now.at, now.due) : ""; };
