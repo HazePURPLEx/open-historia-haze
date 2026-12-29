@@ -14,6 +14,7 @@ export const GAITS = Object.freeze({
   boar: { beat: { L2: 0, L1: 0.22, R2: 0.5, R1: 0.72 }, stands: 0.66, step: 0.12, lift: 0.035, bob: 0.006 },
   giant: { beat: { L1: 0, R1: 0.5 }, stands: 0.62, step: 0.09, lift: 0.03, bob: 0.01 },
   // (No animals: who goes his rounds on the lost world, open/lost/rounds.js.)
+  keeper: { beat: { L1: 0, R1: 0.5 }, stands: 0.61, step: 0.34, lift: 0.08, bob: 0.012 },
   guard: { beat: { L1: 0, R1: 0.5 }, stands: 0.6, step: 0.42, lift: 0.13, bob: 0.018 },
   nurse: { beat: { L1: 0, R1: 0.5 }, stands: 0.62, step: 0.36, lift: 0.075, bob: 0.01 },
   // (Heavy ones: three feet always on the ground, or four of six.)
@@ -60,6 +61,11 @@ export const createGait = (kind, rows) => {
       const sway = 0.09 * Math.sin(s) * m; root.position.x += 0.012 * Math.sin(s) * m; root.quaternion.multiply(q.setFromAxisAngle(Z, -sway * 0.5)); turn("chest", Y, 0.12 * Math.sin(s) * m, Z, sway * 0.3 + 0.015 * wave(0.9)); by.chest?.quaternion.multiply(q.setFromAxisAngle(X, 0.42 * bends)); turn("head", Y, 0.10 * wave(0.4) + (how.looks || 0) * 0.5 * (1 - bends) + looks, X, 0.05 * m + 0.03 * wave(0.7) + 0.12 * bends);
       for (const [side, k] of [["L", 1], ["R", -1]]) { const feels = side === "L" ? bends : 0; turn(`arm${side}`, X, k * 0.28 * Math.sin(s) * m + 0.03 * wave(0.8, k) - 0.55 * feels, Z, -k * 0.04); turn(`fore${side}`, X, -0.22 - 0.1 * m + k * 0.14 * Math.sin(s - 0.6) * m + 0.12 * feels * wave(3.1), Z, k * 0.14); turn(`hand${side}`, X, k * 0.2 * Math.sin(s - 1.1) * m + 0.05 * wave(1.1, k) + 0.25 * feels * wave(4.3)); }
       const shake = 0.04 * Math.sin(s * 2 - 0.9) * m + 0.012 * wave(1.3); turn("capL", Z, shake); turn("capR", Z, -shake); turn("capF", X, shake); turn("capB", X, -shake);
+    },
+    // (`cares`: it looks the one before it over, from the feet up and down again. `waits`: it stands with its head sunk and does nothing.)
+    keeper(m, s, { cares: c = 0, looks = 0, waits = 0 }) {
+      root.quaternion.multiply(q.setFromAxisAngle(Z, 0.02 * Math.sin(s) * m)); turn("waist", Y, 0.07 * Math.sin(s) * m, X, 0.03 * m + 0.1 * c + 0.05 * waits); turn("chest", Y, -0.13 * Math.sin(s) * m, X, 0.08 * c + 0.07 * waits); turn("head", Y, looks * 0.4 + 0.06 * c * wave(0.5), X, c * (0.12 + 0.34 * wave(0.9)) + 0.42 * waits);
+      for (const [side, k] of [["L", 1], ["R", -1]]) { const up = side === "R" ? c : 0; turn(`arm${side}`, X, -k * 0.3 * Math.sin(s) * m - 0.5 * up, Z, -k * 0.05 * waits); turn(`fore${side}`, X, -0.16 * m - k * 0.12 * Math.sin(s - 0.5) * m - 0.9 * up); turn(`hand${side}`, X, 0.12 * up * wave(1.7)); }
     },
     // (Its chest swings from side to side as it goes. `cares`: it stands and looks about, slowly, from one end to the other, and at every turn its head goes on a little.)
     guard(m, s, { cares: c = 0, looks = 0 }) {

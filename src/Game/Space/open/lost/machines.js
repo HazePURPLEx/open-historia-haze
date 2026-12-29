@@ -101,3 +101,11 @@ export const pen = (low = false) => {
   for (const x of [-W, W]) for (const z of [-D, D]) { k.of(slate).rod(V(x, H, z), V(x, 5.6, z), 0.06, 8).of(chalk).box(x * 0.965, 5.6, z * 0.95, 0.5, 0.2, 0.5, 0.03).of(LAMP, KIND.lamp, { glow: x < 0 && z > 0 ? 0 : 6 }).box(x * 0.965, 5.48, z * 0.95, 0.36, 0.05, 0.36, 0.005); }
   return k.done();
 };
+
+/** What one of the keepers waits in: a plate on the ground, a post at his back with a lamp on it, and a cable down to the ground. */
+export const dock = (low = false) => {
+  const k = kit(223, low); k.of(slate).box(0, 0.05, 0.05, 1.2, 0.1, 1.2, 0.02).of(chalk).box(0, 0.105, 0.05, 1.0, 0.012, 1.0, 0.004); for (const x of [-0.56, 0.56]) k.of(orange).box(x, 0.11, 0.05, 0.05, 0.02, 1.1, 0.005);
+  k.of(slate).box(0, 1.2, -0.58, 0.34, 2.4, 0.2, 0.03).of(chalk).box(0, 1.5, -0.47, 0.24, 0.7, 0.05, 0.015).of(STEEL, KIND.rust).box(0, 0.3, -0.58, 0.44, 0.5, 0.3, 0.02).of(LAMP, KIND.lamp, { glow: 6 }).box(0, 2.3, -0.47, 0.16, 0.05, 0.03, 0.005);
+  if (!low) { k.of(STEEL, KIND.steel); for (const s of [-1, 1]) k.rod(V(s * 0.13, 1.25, -0.47), V(s * 0.24, 0.12, -0.42), 0.022, 7).rod(V(s * 0.1, 1.62, -0.47), V(s * 0.1, 1.62, -0.3), 0.03, 8); }
+  return k.done();
+};

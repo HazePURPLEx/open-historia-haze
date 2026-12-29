@@ -57,17 +57,20 @@ GLOW["inferno"] = lambda m: near(m["h"], 26, 22) * S(0.6, 0.9, m["v"]) * S(0.5, 
 TINTS["lily"] = lambda c, m: lights(turned(c, m, [[0, "#8f907a"], [170, "#2b4636"], [205, "#33503f"], [235, "#5f7062"], [270, "#7f8b74"], [320, "#93997f"]], "#5d6a58", 1.5), np.clip(GLOW["lily"](m), 0, 1))
 TINTS["quantum"] = lambda c, m: lights(turned(c, m, [[0, "#666a58"], [25, "#787c62"], [205, "#56705c"], [280, "#3c4a3e"], [310, "#59645a"], [335, "#7b8274"]], "#3a4036", 1.1), np.clip(GLOW["quantum"](m), 0, 1))
 TINTS["ember"] = lambda c, m: turned(c, m, [[0, "#b8392c"], [18, "#cf5a3c"], [40, "#e0a274"], [75, "#8f7a5c"], [110, "#75685a"], [160, "#6d6258"], [340, "#93282c"]], "#8a7867", 0.95)
-# (The guard of the lost world has stood out in the dust for ages like everything there: its steel has rusted in patches, its feet are full of dust, its orange lines have gone out, and only its eye still burns.)
+# (The guard and the keepers of the lost world have stood out in the dust for ages like everything there: their steel has rusted in patches, their feet are full of dust, their orange lines have gone out, and only the eye still burns.)
 def patches(m, wide, seed):
     from scipy.ndimage import map_coordinates
     v = np.random.default_rng(seed).random((32, 32, 32)); at = np.stack([m["x"], m["y"], m["z"]]) / wide; return map_coordinates(v, at.reshape(3, -1) % 32, order=1, mode="grid-wrap").reshape(m["x"].shape)
-eye = lambda m: S(0.075, 0.055, np.hypot(m["x"], m["y"] - 1.555)) * S(0.2, 0.24, -m["z"])
+eye = lambda m, y=1.555, r=0.055, z=0.2: S(r + 0.02, r, np.hypot(m["x"], m["y"] - y)) * S(z, z + 0.04, -m["z"])
+lens = lambda m: eye(m, 1.725, 0.03, 0.08)
 GLOW["guard"] = lambda m: eye(m) * near(m["h"], 0, 40) * S(0.35, 0.6, m["s"]) * S(0.3, 0.7, m["v"])
-def rusted(c, m):
-    e = eye(m)[..., None]; plain = c.mean(2, keepdims=True); went = (near(m["h"], 35, 26) * S(0.35, 0.6, m["s"]))[..., None]; c = c * (1 - went * (1 - e)) + plain * [0.42, 0.36, 0.30] * went * (1 - e); n = 0.5 * patches(m, 0.11, 1) + 0.3 * patches(m, 0.035, 2) + 0.2 * patches(m, 0.012, 3); much = S(0.50, 0.60, n + 0.10 * (1 - S(0.3, 1.2, m["y"])))[..., None]; fine = patches(m, 0.008, 4)[..., None]
+GLOW["keeper"] = lambda m: 0.55 * lens(m) * S(0.35, 0.6, m["v"])
+def rusted(c, m, look=eye):
+    e = look(m)[..., None]; plain = c.mean(2, keepdims=True); went = (near(m["h"], 35, 26) * S(0.35, 0.6, m["s"]))[..., None]; c = c * (1 - went * (1 - e)) + plain * [0.42, 0.36, 0.30] * went * (1 - e); n = 0.5 * patches(m, 0.11, 1) + 0.3 * patches(m, 0.035, 2) + 0.2 * patches(m, 0.012, 3); much = S(0.50, 0.60, n + 0.10 * (1 - S(0.3, 1.2, m["y"])))[..., None]; fine = patches(m, 0.008, 4)[..., None]
     rust = np.array([0.40, 0.215, 0.12]) * (0.55 + 0.8 * fine) * (0.55 + 1.1 * plain); dust = (S(0.42, 0.62, 0.6 * patches(m, 0.07, 5) + 0.4 * patches(m, 0.02, 6)) * (0.25 + 0.65 * (1 - S(0.05, 0.6, m["y"]))))[..., None]; w = c * [1.12, 1.06, 0.96] * (1 - much * 0.85) + rust * much * 0.85; w = w * (1 - dust) + np.array([0.50, 0.44, 0.34]) * (0.5 + plain) * dust
     return np.clip(w * (1 - e) + c * e, 0, 1)
 TINTS["guard"] = rusted
+TINTS["keeper"] = lambda c, m: rusted(c * (1 - lens(m)[..., None]) + c * [1.25, 0.85, 0.45] * lens(m)[..., None], m, lens)
 def octs(n): n = n / (np.linalg.norm(n, axis=1, keepdims=True) + 1e-9); return np.round(n * 127).astype(np.int8)
 for f in sorted(os.listdir(src)):
     if not f.endswith(".npz") or (only and f[:-4] not in only): continue
