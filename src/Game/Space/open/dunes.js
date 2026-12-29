@@ -25,6 +25,16 @@ export const duned = (ripple, X, Y, Z, ground, fine, { apart, high }, clear = 1)
   it.high = ground + sum; it.sand = share; return it;
 };
 
+/** The land round a town (`town`: the theme's { lng, lat, road }), `radius` half across the world. Gives, for a place on the globe near it, { off: how far from its middle, bank: how high the wind has piled sand against its wall, keep: 0 on its road, where the sand is swept off, to 1 }, the same object each time; null further off. */
+export const landRound = (town, radius) => {
+  const k = Math.PI / 180, la = town.lat * k, lo = town.lng * k, up = [Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)], east = [Math.cos(lo), 0, -Math.sin(lo)], south = [Math.sin(la) * Math.sin(lo), -Math.cos(la), Math.sin(la) * Math.cos(lo)], out = { off: 0, bank: 0, keep: 1 }, by = (a, x, y, z) => (a[0] * x + a[1] * y + a[2] * z) * radius;
+  return { up, at(x, y, z) {
+    if (x * up[0] + y * up[1] + z * up[2] < 1 - (3200 / radius) ** 2 / 2) return null; const e = by(east, x, y, z), s = by(south, x, y, z), off = Math.hypot(e, s), a = Math.atan2(e, -s); out.off = off; out.keep = 1; out.bank = 0;
+    for (let n = 1; n < town.road.length; n += 1) { const [ax, az] = town.road[n - 1], bx = town.road[n][0] - ax, bz = town.road[n][1] - az, t = clamp(((e - ax) * bx + (s - az) * bz) / (bx * bx + bz * bz), 0, 1); out.keep = Math.min(out.keep, smooth(16, 75, Math.hypot(e - ax - bx * t, s - az - bz * t))); }
+    // (Most of it lies on the side the wind comes from, in tongues; the ramp in the south is kept free.)
+    if (off < 210 && off > 84) { const lies = clamp(0.52 + 0.45 * Math.cos(a - 4.1) + 0.24 * Math.sin(a * 5 + 1) + 0.14 * Math.sin(a * 11), 0, 1.15), gate = s > 0 ? smooth(9, 34, Math.abs(e)) : 1; out.bank = 9.2 * lies * gate * (1 - smooth(101, 118 + 80 * lies, off)) ** 1.35 * smooth(84, 96, off); } return out;
+  } };
+};
 /** The rock of its table mountains, as canyons.js has layers: honey, brown and cream. */
 export const SANDSTONE = Object.freeze([
   [34, 0.46, [0.36, 0.19, 0.08], [0.5, 0.29, 0.125]], [52, 0.34, [0.42, 0.24, 0.1], [0.6, 0.38, 0.18]], [22, 0.5, [0.24, 0.11, 0.045], [0.44, 0.22, 0.085]],

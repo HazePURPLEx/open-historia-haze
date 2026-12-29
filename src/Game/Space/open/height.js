@@ -4,7 +4,7 @@
 // (fly/planet.js), worked out as a graphics card does it, so that the coasts and hills he saw from up there are the ones he comes down to. Pure.
 import { heightAt } from "../world/worldMaps.js";
 import { canyoned, layered } from "./canyons.js";
-import { duned } from "./dunes.js";
+import { duned, landRound } from "./dunes.js";
 import { builtAt, shelled } from "./shell.js";
 import { bogged, cracked, evens, HUMPS, lies, PATCHES, sinks, wander } from "./bog.js";
 
@@ -62,7 +62,7 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
   // (How much of the map itself glows: madeMaps.js has it in the fourth of its colours.)
   const heatAt = (u, v) => { const x = u * base.w - 0.5, y = clamp(v * base.h - 0.5, 0, base.h - 1.001), i = Math.floor(x), j = Math.floor(y), a = ((i % base.w) + base.w) % base.w, b = (a + 1) % base.w, r = j * base.w, q = r + base.w, of = (n) => 1 - base.data[n * 4 + 3] / 255; return Math.min(1, mix(mix(of(r + a), of(r + b), x - i), mix(of(q + a), of(q + b), x - i), y - j) * 1.9); };
   // (Round a town the hard floor lies bare and level: how far off it is.)
-  const town_ = look.dunes?.town, middle = town_ && [Math.cos(town_.lat * PI / 180) * Math.sin(town_.lng * PI / 180), Math.sin(town_.lat * PI / 180), Math.cos(town_.lat * PI / 180) * Math.cos(town_.lng * PI / 180)], away = (x, y, z) => (middle ? Math.hypot(x - middle[0], y - middle[1], z - middle[2]) * radius : 1e9); let paved = null;
+  const town_ = look.dunes?.town ? landRound(look.dunes.town, radius) : null; let paved = null;
   const it = { high: 0, water: -1e9, hue: [0, 0, 0], patch: [1, 0] }, own = [0, 0, 0], damp = [0, 0, 0];
   /** `x`, `y`, `z`: a place on the globe as fly/ has it, one long; `fine`: how far apart the points are that are asked for, in metres; `hue`: its colour from far off as well.
       Gives { high: metres over the world's own zero, water: how high the water stands there, far below it where there is none, hue, patch: how a drowned land looks from far off: how wet it is (bog.js PATCHES) and 0, or how much its map glows there and how much of a molten land it is (lines.js) }, the same object each time. */
@@ -79,10 +79,10 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     let pit = 0, dented = 0; if (pits > 0.01) for (const [cells, much, shows] of DENTS) { if ((radius / cells) * 0.5 < fine) break; const dent = dents(x * cells, y * cells, z * cells); pit += dent * (radius / cells) * much * pits; dented += dent * shows; }
     let ground = more * quiet + little * (0.25 + 0.75 * quiet) + pit * (airless ? 1 : quiet), water = -1e9; if (over > 0) { ground = Math.max(ground, -over * 0.75); ground += map; } else ground = map + Math.min(ground, -over * 0.6);
     if (over < 420) water = sea; if (lake > -260) { const level = map - 1.5 - Math.max(0, -lake) * 8; if (level > water) water = level; if (lake > 0) ground = map - 1.5 - Math.min(45, lake * 0.12) + little * 0.2; }
-    let lain = 0, rocky = 0; if (look.dunes) ground = map + (ground - map) * 0.3; const off_ = look.dunes ? away(x, y, z) : 1e9; if (off_ < EVEN[1]) { if (off_ < 0.5 && fine === 1) paved = ground; else if (paved === null) { paved = 0; at(...middle, 1); } ground = mix(paved, ground, smooth(EVEN[0], EVEN[1], off_)); }
+    let lain = 0, rocky = 0; if (look.dunes) ground = map + (ground - map) * 0.3; const by_ = town_?.at(x, y, z), off_ = by_ ? by_.off : 1e9, keep_ = by_ ? by_.keep : 1, bank_ = by_ ? by_.bank : 0; if (off_ < EVEN[1]) { if (off_ < 0.5 && fine === 1) paved = ground; else if (paved === null) { paved = 0; at(...town_.up, 1); } ground = mix(paved, ground, smooth(EVEN[0], EVEN[1], off_)); }
     const under = ground; if (look.tables) ground += tables(ripple, X, Y, Z, fine, look.tables) * smooth(-70, -15, over) * smooth(900, 2100, off_);
     // (Sand: it lies against the foot of a table mountain and never on it. The rock is cut in layers like that of a canyon.)
-    if (look.dunes) { const rock = smooth(2, 16, ground - under), its = duned(ripple, X, Y, Z, under, fine, look.dunes, (1 - smooth(8, 26, ground - under)) * smooth(KEPT_CLEAR[0], KEPT_CLEAR[1], off_)); lain = its.sand * (1 - rock); rocky = rock; ground = Math.max(its.high, mix(ground, layered(ground, fine), rock)); }
+    if (look.dunes) { const rock = smooth(2, 16, ground - under), its = duned(ripple, X, Y, Z, under, fine, look.dunes, (1 - smooth(8, 26, ground - under)) * smooth(KEPT_CLEAR[0], KEPT_CLEAR[1], off_) * keep_); lain = Math.max(its.sand * (1 - rock), smooth(0, 0.8, bank_)); its.high = Math.max(its.high, under + bank_); rocky = rock; ground = Math.max(its.high, mix(ground, layered(ground, fine), rock)); }
     let cut = 0; if (look.canyons) { const its = canyoned(ripple, X, Y, Z, ground, map, fine, look.canyons); ground = its.high; cut = its.floor; }
     let plates = null, built = 0; if (look.shell) { built = builtAt(cloudy, x, y, z); plates = shelled(x, y, z, radius, built, fine, look.shell); ground = plates.high; water = -1e9; }
     // (A drowned land, where it isn't too steep for water to lie. Beside its sea and its lakes it goes over into their shores.)

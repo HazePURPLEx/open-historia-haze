@@ -1,16 +1,18 @@
 /*! Open Historia — the round city of the Kessari as it is seen from the desert © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // For a world whose theme has `town` (runtime/space/age/worldThemes.js): { lng, lat } of its middle. Only its outline, with the measures of the city itself: a drum of stone a hundred metres to the rim, arches all round it, two rings of houses in steps, and in the middle the House of Shares, more than a hundred
-// metres high, with a collar on each of its steps and a lamp at the top. Its road runs down to the south. It is one shape with a few thousand corners, drawn in one go, and nobody can walk or land in it. Inside, a city is drawn by its own scene.
+// metres high, with a collar on each of its steps and a lamp at the top. Its road runs down to the south. It is one shape with a few thousand corners, drawn in one go, and nobody can walk or land in it. (Its way through the desert: caravanWay.js.) Inside, a city is drawn by its own scene.
 import { BufferAttribute, BufferGeometry, Color, DoubleSide, Group, Mesh, MeshStandardMaterial, Vector3 } from "three";
 import { hash } from "../ground/land.js";
+import { ARCHES, HOUSES, LOW, RIM, ROAD } from "./brass/plan.js";
 import { FAR, SKY } from "./air.js";
+import { createWay } from "./caravanWay.js";
 
 const TURN = Math.PI * 2, HUES = { sand: "#d2b58a", clay: "#b98d5e", dark: "#4a3426", brass: "#b8893f", stone: "#8c6e4e", rust: "#a8522a", cream: "#e2cfa6", light: "#ffa347" };
-/** The drum: how far its rim is from the middle, how high it stands over the desert, and how far out nobody can land, in metres. */
-export const RIM = 102, DRUM = 10, KEEP = 135;
+/** How high its drum stands over the desert, and how far from its middle nobody can land, in metres. */
+export const DRUM = -LOW, KEEP = 235;
 /** The House of Shares, step by step from the ground: [half as wide, from how high, to how high]. */
 export const TOWER = Object.freeze([[15, 0, 17], [12.4, 17, 37], [9.7, 37, 58], [7, 58, 77], [4.6, 77, 92], [2.7, 92, 103]]);
-/** Its shape: `position` in metres from the middle of its paving, `color`, and `lit`: [how high up its storeys it is, how far round, whether a wall with windows (1), a lamp (2) or neither (0)]. */
+/** Its shape: `position` in metres from the middle of its paving, `color`, and `lit`: [how high up its storeys it is, how far round, whether a wall with windows (1), a lamp (2), cloth that lets light through (3) or none of them (0)]. */
 export const cityShape = () => {
   const at = [], normal = [], hue = [], lit = [], index = [], c = new Color(), put = (x, y, z, nx, ny, nz, h, a = 0, b = 0, k = 0) => { c.set(h); at.push(x, y, z); normal.push(nx, ny, nz); hue.push(c.r, c.g, c.b); lit.push(a, b, k); return at.length / 3 - 1; };
   const quad = (a, b, d, e) => index.push(a, b, d, a, d, e);
@@ -28,14 +30,18 @@ export const cityShape = () => {
   lathe([[RIM + 0.9, -DRUM - 6], [RIM + 0.9, -DRUM + 1.6]], HUES.dark, 96); lathe([[RIM + 0.3, -DRUM + 1.6], [RIM + 0.3, -1]], HUES.stone, 96, 1); lathe([[RIM + 0.9, -1], [RIM, 0], [RIM, 1], [RIM - 0.6, 1]], HUES.sand, 96); disc(0, RIM, 0, HUES.sand, 96);
   for (let n = 0; n < 60; n += 1) { const a = ((n + 0.5) / 60) * TURN; if (Math.abs(a - Math.PI) < 0.09) continue; const s = Math.sin(a), q = -Math.cos(a), w = 0.75, p = (r, y, d) => put(s * r - q * d, y, q * r + s * d, s, 0.1, q, HUES.sand); quad(p(RIM + 2.4, -DRUM - 3, -w), p(RIM + 1, -1, -w * 0.6), p(RIM + 1, -1, w * 0.6), p(RIM + 2.4, -DRUM - 3, w)); }
   // The arches: pillars, and the wall over them.
-  for (let n = 0; n < 72; n += 1) { const a = (n / 72) * TURN, s = Math.sin(a), q = -Math.cos(a), w = 0.5; for (const [ox, oz] of [[s, q], [-q, s], [q, -s], [-s, -q]]) { const p = (e, y) => put(s * 98 + (ox + e * -oz) * w, y, q * 98 + (oz + e * ox) * w, ox, 0, oz, HUES.sand); quad(p(-1, 0), p(-1, 4.6), p(1, 4.6), p(1, 0)); } }
-  for (const [r, way] of [[98.4, 1], [97.6, -1]]) { let last = null; for (let n = 0; n <= 288; n += 1) { const a = (n / 288) * TURN, s = Math.sin(a), q = -Math.cos(a), low = 4.5 + 1.9 * Math.sqrt(Math.max(0, 1 - (Math.abs((n % 4) / 2 - 1)) ** 2)), row = [put(s * r, low, q * r, s * way, 0, q * way, HUES.sand), put(s * r, 7.4, q * r, s * way, 0, q * way, HUES.sand)]; if (last) quad(last[0], last[1], row[1], row[0]); last = row; } } lathe([[99.2, 7.2], [98.2, 8.1], [97.4, 8.1], [97, 7.2]], HUES.dark, 96);
+  for (let n = 0; n < 72; n += 1) { const a = (n / 72) * TURN, s = Math.sin(a), q = -Math.cos(a), w = 0.5; for (const [ox, oz] of [[s, q], [-q, s], [q, -s], [-s, -q]]) { const p = (e, y) => put(s * ARCHES + (ox + e * -oz) * w, y, q * ARCHES + (oz + e * ox) * w, ox, 0, oz, HUES.sand); quad(p(-1, 0), p(-1, 4.6), p(1, 4.6), p(1, 0)); } }
+  for (const [r, way] of [[ARCHES + 0.4, 1], [ARCHES - 0.4, -1]]) { let last = null; for (let n = 0; n <= 288; n += 1) { const a = (n / 288) * TURN, s = Math.sin(a), q = -Math.cos(a), low = 4.5 + 1.9 * Math.sqrt(Math.max(0, 1 - (Math.abs((n % 4) / 2 - 1)) ** 2)), row = [put(s * r, low, q * r, s * way, 0, q * way, HUES.sand), put(s * r, 7.4, q * r, s * way, 0, q * way, HUES.sand)]; if (last) quad(last[0], last[1], row[1], row[0]); last = row; } } lathe([[99.2, 7.2], [98.2, 8.1], [97.4, 8.1], [97, 7.2]], HUES.dark, 96);
   // The houses.
-  for (const [ring, r0, r1, many] of [[1, 37, 56, 4], [2, 68, 88, 6]]) for (let n = 0; n < 4 * many; n += 1) {
-    const quarter = Math.floor(n / many), k = n % many, begin = (quarter * TURN) / 4 + 5 / r0, wide = (TURN / 4 - 10 / r0) / many, luck = hash(n, ring, 81), gate = k === 0 || k === many - 1, gap = 0.85 / ((r0 + r1) / 2), a0 = begin + k * wide + gap, a1 = begin + (k + 1) * wide - gap;
-    const steps = ring === 1 ? (gate ? [3, 3, 3] : luck > 0.55 ? [3, 2, 2] : luck > 0.2 ? [2, 3] : [3, 2]) : gate ? [2, 2, 1] : luck > 0.6 ? [2, 1] : luck > 0.25 ? [1, 2] : [2], hue_ = [HUES.clay, HUES.sand, HUES.stone][Math.floor(luck * 2.99)]; let y = 0, first = true;
+  for (const { r0, r1, a0, a1, steps, luck } of HOUSES) {
+    const hue_ = [HUES.clay, HUES.sand, HUES.stone][Math.floor(luck * 2.99)]; let y = 0, first = true;
     steps.forEach((storeys, m) => { const to = y + storeys * 3.4 + (first ? 1.2 : 0), i = m * 2.6; block(r0 + i, r1 - i, a0 + i / r0, a1 - i / r1, y, to, hue_, HUES.dark); y = to; first = false; });
     const mid = (a0 + a1) / 2, r = (r0 + r1) / 2, s = Math.sin(mid), q = -Math.cos(mid); if (luck > 0.5) { const top = y + 3.4, fan = (e) => put(s * r - q * Math.sin(e) * 4, y + 0.5 + Math.cos(e) * (top - y), q * r + s * Math.sin(e) * 4, s, 0.2, q, HUES.rust), foot = put(s * r, y + 0.2, q * r, s, 0.2, q, HUES.dark); let was = fan(-1.25); for (let m = 1; m <= 8; m += 1) { const one = fan(-1.25 + (2.5 * m) / 8); index.push(foot, was, one); was = one; } }
+  }
+  // What was built outside its wall, where the road comes in and in the lee of the drum: low houses of the same clay, no two in a line.
+  for (let n = 0; n < 74; n += 1) {
+    const side = hash(n, 1, 86), a = n < 46 ? Math.PI + (side - 0.5) * 2.1 + Math.sign(side - 0.5) * 0.09 : 0.35 + side * 1.5, r = 112 + 84 * hash(n, 2, 86) ** (n < 46 ? 1.1 : 2), wide = 6 + 8 * hash(n, 3, 86), deep = 6 + 6 * hash(n, 4, 86), storeys = hash(n, 5, 86) > 0.72 ? 2 : 1; if (Math.abs(Math.sin(a) * r) < 14 + wide / 2 && Math.cos(a) < 0) continue;
+    const foot = -DRUM - 1, tall = -DRUM + 1 + storeys * 3.3 + 1.6 * hash(n, 6, 86), h = [HUES.clay, HUES.sand, HUES.stone][Math.floor(hash(n, 7, 86) * 3)]; block(r, r + deep, a - wide / 2 / r, a + wide / 2 / r, foot, tall, h, HUES.dark); if (hash(n, 8, 86) > 0.55) block(r + 1.2, r + deep * 0.6, a - wide * 0.25 / r, a + wide * 0.2 / r, tall, tall + 3.4, h, HUES.rust);
   }
   // Sails over the street of the bazaar.
   for (let n = 0; n < 40; n += 1) { const a = ((n + 0.5) / 40) * TURN, off = Math.abs((((a / (TURN / 4)) % 1) + 1.5) % 1 - 0.5); if (off < 0.07 || hash(n, 9, 82) < 0.22) continue; const h = 0.052, y = 7.2 + hash(n, 8, 82), one = [HUES.rust, HUES.cream, HUES.clay][Math.floor(hash(n, 7, 82) * 3)], p = (r, e, up) => put(Math.sin(e) * r, y + up, -Math.cos(e) * r, 0, 1, 0, one); quad(p(56, a - h, 0), p(56, a + h, 0.4), p(68, a + h, 0), p(68, a - h, 0.4)); }
@@ -43,32 +49,32 @@ export const cityShape = () => {
   TOWER.forEach(([r, y0, y1], n) => { lathe([[r, y0 ? y0 - 0.5 : 0], [r, y1]], n % 2 ? HUES.stone : HUES.clay, 48, 1, 0.045); lathe([[r + 0.9, y1 - 0.6], [r - 0.2, y1 + 0.6], [0, y1 + 0.61]], HUES.dark, 48); if (n < 5) { const reach = [5.4, 4.6, 3.8, 3, 2.2][n]; lathe([[r * 0.97, y1 + 0.5], [r * 0.97 + reach * 0.36, y1 + 0.5 + reach * 0.42], [r * 0.97 + reach * 0.7, y1 + 0.5 + reach * 0.72]], HUES.rust, 48); } });
   lathe([[2.2, 103.5], [1.4, 105], [1.5, 106]], HUES.dark, 12); lathe(Array.from({ length: 8 }, (_, n) => { const a = (n / 7) * Math.PI; return [Math.max(0.01, Math.sin(a) * 2.1), 108.4 - Math.cos(a) * 2.1]; }), HUES.light, 14, 2); lathe([[0.7, 110.5], [0.12, 118]], HUES.brass, 6);
   // The road down to the south, with its walls.
-  const down = (z) => -((z - RIM) / 74) * DRUM; { const p = (x, z, up, nx, ny) => put(x, down(Math.max(RIM, z)) + up, z, nx, ny, 0, HUES.sand); quad(p(-5, RIM + 74, 0, 0, 1), p(-5, RIM - 1, 0, 0, 1), p(5, RIM - 1, 0, 0, 1), p(5, RIM + 74, 0, 0, 1)); for (const s of [-1, 1]) { quad(p(s * 5, RIM - 1, 0, -s, 0), p(s * 5, RIM - 1, 0.9, -s, 0), p(s * 5, RIM + 74, 0.9, -s, 0), p(s * 5, RIM + 74, 0, -s, 0)); quad(p(s * 5.6, RIM - 1, -14, s, 0), p(s * 5.6, RIM - 1, 0.9, s, 0), p(s * 5.6, RIM + 74, 0.9, s, 0), p(s * 5.6, RIM + 74, -4, s, 0)); } }
+  const down = (z) => -((z - RIM) / 74) * DRUM; { const p = (x, z, up, nx, ny) => put(x, down(Math.max(RIM, z)) + up, z, nx, ny, 0, HUES.sand); quad(p(-5, ROAD.to, 0, 0, 1), p(-5, RIM - 1, 0, 0, 1), p(5, RIM - 1, 0, 0, 1), p(5, ROAD.to, 0, 0, 1)); for (const s of [-1, 1]) { quad(p(s * 5, RIM - 1, 0, -s, 0), p(s * 5, RIM - 1, 0.9, -s, 0), p(s * 5, ROAD.to, 0.9, -s, 0), p(s * 5, ROAD.to, 0, -s, 0)); quad(p(s * 5.6, RIM - 1, -14, s, 0), p(s * 5.6, RIM - 1, 0.9, s, 0), p(s * 5.6, ROAD.to, 0.9, s, 0), p(s * 5.6, ROAD.to, -4, s, 0)); } }
   const shape = new BufferGeometry(); for (const [name, rows] of [["position", at], ["normal", normal], ["color", hue], ["lit", lit]]) shape.setAttribute(name, new BufferAttribute(new Float32Array(rows), 3)); shape.setIndex(index); return shape;
 };
 const cityStuff = (all) => {
   const m = new MeshStandardMaterial({ roughness: 0.82, metalness: 0.05, vertexColors: true, side: DoubleSide });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec3 lit;varying vec3 vAt,vLit;").replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;vLit=lit;");
-    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vLit;uniform sampler2D grain;float own_=0.;${SKY}${FAR}`)
+    s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt,vLit;uniform sampler2D grain;float own_=0.,sheer_=0.;${SKY}${FAR}`)
       // (Windows, dark by day but for a few, in rows of a storey each; gone into one tone where they are smaller than a point.)
-      .replace("#include <color_fragment>", "#include <color_fragment>\n{float n=texture2D(grain,vLit.yx*.043+vAt.y*.01).r;diffuseColor.rgb*=.72+.5*n;if(vLit.z>.5&&vLit.z<1.5){vec2 q=vec2(vLit.y/1.95,(vLit.x+100.)/3.4),i=floor(q),f=fract(q)-.5;float px=max(fwidth(q.x),fwidth(q.y)),e=max(abs(f.x)-.25,abs(f.y)-.28),in_=smoothstep(px*.7,-px*.7,e)*smoothstep(1.6,.5,px),r=fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453);in_=mix(.28,in_,smoothstep(1.6,.5,px));diffuseColor.rgb*=1.-.72*in_;own_=in_*step(.62,r)*.35+in_*.05;}else if(vLit.z>1.5)own_=5.;}")
-      .replace("#include <opaque_fragment>", "outgoingLight+=vec3(1.,.42,.12)*own_*(.35+1.4*smoothstep(.22,-.06,toSun.y));outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
+      .replace("#include <color_fragment>", "#include <color_fragment>\n{float n=texture2D(grain,vLit.yx*.043+vAt.y*.01).r;diffuseColor.rgb*=.72+.5*n;if(vLit.z>.5&&vLit.z<1.5){vec2 q=vec2(vLit.y/1.95,(vLit.x+100.)/3.4),i=floor(q),f=fract(q)-.5;float px=max(fwidth(q.x),fwidth(q.y)),e=max(abs(f.x)-.25,abs(f.y)-.28),in_=smoothstep(px*.7,-px*.7,e)*smoothstep(1.6,.5,px),r=fract(sin(dot(i,vec2(12.9898,78.233)))*43758.5453);in_=mix(.28,in_,smoothstep(1.6,.5,px));diffuseColor.rgb*=1.-.72*in_;own_=in_*step(.62,r)*.35+in_*.05;}else if(vLit.z>2.5)sheer_=1.;else if(vLit.z>1.5)own_=5.;}")
+      .replace("#include <opaque_fragment>", "outgoingLight+=diffuseColor.rgb*sheer_*vec3(1.5,1.15,.72)*(.10+.9*pow(max(0.,dot(normalize(vAt-cameraPosition),toSun)),2.))*smoothstep(-.02,.2,toSun.y);outgoingLight+=vec3(1.,.42,.12)*own_*(.35+1.4*smoothstep(.22,-.06,toSun.y));outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   }; m.customProgramCacheKey = () => "round-city"; return m;
 };
 /** `all`: what the rest of the picture is drawn with (scene.js); `heights`: open/height.js; `town`: the theme's. Put `group` in the scene and say with `from({ site })` where everything is counted from (land/way.js siteOn). */
 export const createRoundCity = (all, heights, town) => {
-  const group = new Group(), shape = cityShape(), stuff = cityStuff(all), mesh = new Mesh(shape, stuff), k = Math.PI / 180, la = town.lat * k, lo = town.lng * k, up = new Vector3(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)), here = new Vector3(0, -1e9, 0); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; group.add(mesh);
-  const stands = (x, z) => (Math.hypot(x - here.x, z - here.z) < KEEP ? 130 : 0);
+  const group = new Group(), way = createWay(all, heights, town, cityStuff), shape = cityShape(), stuff = cityStuff(all), mesh = new Mesh(shape, stuff), k = Math.PI / 180, la = town.lat * k, lo = town.lng * k, up = new Vector3(Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)), here = new Vector3(0, -1e9, 0); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.add(way.group); group.add(mesh);
+  const stands = (x, z) => (Math.hypot(x - here.x, z - here.z) < KEEP ? 130 : way.stands(x, z));
   return {
     group,
     from({ site }) {
       const back = site.turn.clone().invert(), high = heights.at(up.x, up.y, up.z, 1, false).high + DRUM, y = up.clone().applyQuaternion(back), east = new Vector3(Math.cos(lo), 0, -Math.sin(lo)).applyQuaternion(back), south = new Vector3().crossVectors(east, y); mesh.position.copy(y).multiplyScalar(heights.radius + high).y -= site.radius; here.copy(mesh.position);
-      group.visible = here.length() < 60000 && y.y > 0; mesh.matrixAutoUpdate = true; mesh.quaternion.setFromRotationMatrix(mesh.matrix.makeBasis(east, y, south)); mesh.updateMatrix();
+      group.visible = here.length() < 60000 && y.y > 0; mesh.matrixAutoUpdate = true; mesh.quaternion.setFromRotationMatrix(mesh.matrix.makeBasis(east, y, south)); mesh.updateMatrix(); mesh.updateMatrixWorld(true); way.from(mesh.matrixWorld);
     },
     stands,
     /** Where somebody `size` across can be who wants to be at x, z: outside its drum. */
-    clear(x, z, size) { const dx = x - here.x, dz = z - here.z, off = Math.hypot(dx, dz), least = RIM + 4 + size; if (off >= least) return { x, z }; const j = least / Math.max(off, 1e-6); return { x: here.x + dx * j, z: here.z + dz * j }; },
-    dispose() { shape.dispose(); stuff.dispose(); },
+    clear(x, z, size) { const dx = x - here.x, dz = z - here.z, off = Math.hypot(dx, dz), least = RIM + 4 + size; if (off >= least) return way.clear(x, z, size); const j = least / Math.max(off, 1e-6); return { x: here.x + dx * j, z: here.z + dz * j }; },
+    dispose() { way.dispose(); shape.dispose(); stuff.dispose(); },
   };
 };

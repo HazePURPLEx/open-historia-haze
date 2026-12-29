@@ -2,7 +2,7 @@
 // Whatever is drawn of a world with a theme takes its colours from here, so that sky, light, haze, ground, water, plants, animals and the ball from space belong together.
 // themeOf(place, bars): its row, or null for a world that has none yet (that one looks as it always did), and for one that has cooled past its `until`, how warm it is of 1 (green.js; `bars` 0 to 1), or whose air is thinner than its `least`: the home of a people has the air it is drawn with (exotic.js HOME_LOOKS) only once he has met them, and until then it is a world like any other. The same with `most`, for a home without air. Data only: no AI, no clock, nothing kept in a save.
 //   colours  main, second, light (the only one that glows), dark, pale: what plants and animals are recoloured to (Game/Space/life/wild/)
-//   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); blown: how much dust the wind drives over it (walk/dust.js), where there is no mist; through: how plainly one sees through it what hangs there; halo: the light round the sun, where the air is thin; soot: what its clouds are of, seen from near by, where that isn't water
+//   sky      low and high: the air near the ground and overhead; sun: its light; lit and dim: the two sides of a cloud; cover: how much cloud, 0 to 1; haze: how much thicker than ours; mist: how much of it lies on the ground (walk/mist.js); blown: how much dust the wind drives over it (walk/dust.js), where there is no mist; through: how plainly one sees through it what hangs there; halo: the light round the sun, where the air is thin; soot: what its clouds are of, seen from near by, where that isn't water; near: how many times as wide its sun looks, for a world so close to it that it never cools
 //   over     what hangs there: [skin, half its width in degrees, how far up, its rings or null, its tint]
 //   soil     the ground (Game/Space/ground/soils.js); grows: what covers it from space: dry, open, thick, shore; tinge: its clouds and the rim of its air from up there; paint: its bare ground there; sea: its sea against ours; air: the colour of its thin air from a ship (red, green, blue, 0 to 1), dust where nothing is said; ice: how much there is of the snow and ice that its cold would bring, 1 where nothing is said
 //   water    shallow, deep, and what swims on it; `bog`: terraces of pools and hummocks: how high a step is, how much of it is dry (metres), how deep the pools are (null: none); `lava`: it is lava that lies in them, between plates of crust; `ember`: the colour of that lava, dull and at its hottest, and `wide`: how much of the width that its map gives its rivers they have, 0 to 1
@@ -10,7 +10,7 @@
 //   canyons  a tableland of flat layers of rock with canyons cut into it (Game/Space/open/canyons.js): how far apart the great ones lie about, and how deep they are, in metres
 //   dunes    seas of sand on a hard pale floor (Game/Space/open/dunes.js): how far apart the great dunes are about, and how high, in metres
 //   shell    the plates of an unfinished shell round a star in place of land (Game/Space/open/shell.js): how far under them the inner deck lies, in metres; masts: whether what was to carry the rest of it stands there (walk/masts.js); stones: false where none lie about, or how steep the steepest ground is that they lie on
-//   town     where a city stands that is seen from the desert (Game/Space/walk/roundCity.js), and round which no dune comes near; scrub: how thick sagebrush grows on the hard floor, 0 to 1, with rocks between (walk/scrub.js)
+//   town     where a city stands that is seen from the desert (Game/Space/walk/roundCity.js), and round which no dune comes near; road: the way that leads to it, and camps: where caravans rest (walk/caravanWay.js), in metres east and south of its middle; scrub: how thick sagebrush grows on the hard floor, 0 to 1, with rocks between (walk/scrub.js)
 //   thorns   how thick ironthorn stands there (Game/Space/walk/thorn.js), 0 to 1
 //   blades   the colours of what stands on the ground like grass; woods, bushes: how many of the ordinary trees and bushes stand there, 0 to 1
 //   plants, beasts   who lives there, by lifeWild.js's keys, the commonest first
@@ -98,11 +98,11 @@ const THEMES = new Map([
   [KESSARI_HOME, deep({
     key: "dunes", least: 0.2,
     colours: { main: "#c08a4a", second: "#7a5228", light: "#ffa347", dark: "#4d3420", pale: "#e2bd82" },
-    sky: { low: "#f2d3a0", high: "#6f93ab", sun: [1, 0.92, 0.76], lit: "#fbe8c8", dim: "#a58a72", cover: 0.12, haze: 0.85, mist: 0, blown: 0.4, through: 0.8, halo: "#fff0d0", soot: "#e6cfa4" },
+    sky: { low: "#f7cd84", high: "#7c9488", sun: [1, 0.89, 0.68], lit: "#fbe8c8", dim: "#a58a72", cover: 0.12, haze: 0.85, mist: 0, blown: 0.4, through: 0.8, halo: "#ffe2ac", soot: "#e6cfa4", near: 2.2 },
     over: [],
     soil: { dust: "#a87440", sand: "#d8a868", rust: "#8a5a30", cliff: "#6e4a2c", moss: "#a87440", olive: "#c08a4a", leaf: "#a87440", beach: "#d8b894", shoal: "#c08a4a", deep: "#7a5228" },
     grows: null, tinge: null, ice: 0, paint: ["#7a5228", "#c08a4a", "#e2bd82", "#4d3420"], sea: [1, 1, 1], air: [0.72, 0.62, 0.5],
-    water: { shallow: "#c08a4a", deep: "#7a5228", film: "#4d3420" }, tables: { apart: 3300, high: 210 }, dunes: { apart: 460, high: 52 }, town: { lng: -101.6966, lat: -12.5942 }, scrub: 0.8, stones: 0.09,
+    water: { shallow: "#c08a4a", deep: "#7a5228", film: "#4d3420" }, tables: { apart: 3300, high: 210 }, dunes: { apart: 460, high: 52 }, town: { lng: -101.6966, lat: -12.5942, road: [[0, 170], [-30, 300], [-130, 470], [-300, 690], [-470, 980], [-560, 1300], [-820, 1700]], camps: [[52, 215], [-205, 640]] }, scrub: 0.8, stones: 0.09,
     blades: null, woods: 0, bushes: 0,
     plants: [], beasts: [],
   })],

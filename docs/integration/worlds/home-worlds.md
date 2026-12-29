@@ -20,6 +20,14 @@ Branch `worlds/home-worlds`, from `claude/project-thread-smw9wf` `3d3bfc1f7`. Ea
 - `src/Game/Space/open/ownGround.js`: the one place where a ground like no other puts its lines into the ground's sums. The canyons go through it as well.
 - `land/lie.js` takes `tall`: how high something stands there that is neither ground nor city, so that no ship sets down in it.
 
+### The Kessari's, Norurine III (`p:r258-3:3`): not yet approved
+- One idea: one long summer of sand. Honey dunes on the hard floor of a dried up lake, striped table mountains, a verdigris sky with a very near sun, and the way of the caravans to the one round city.
+- `src/runtime/space/age/kessariHome.js`: which world. Its row in `worldThemes.js` has the key `dunes`; `town` says where the city stands, its road and the camps; `scrub` the sagebrush and rocks; `sky.near` how much wider the sun looks.
+- `src/Game/Space/open/dunes.js`: the dunes (`duned`), the land round the city (`landRound`: level, road swept free, sand piled against the wall), the colours of rock and ground (`SANDSTONE`, `DUNES`). `open/height.js` asks it.
+- `src/Game/Space/walk/roundCity.js`: the city's outline with the measures of `walk/brass/plan.js`, and houses outside its wall. `walk/caravanWay.js`: its road, the great shade fans, the tents.
+- `src/Game/Space/walk/scrub.js`: sagebrush (cut-out pictures) and two rocks, from the owner's models, CC0, made light with `scripts/space-age/life/wild/`.
+- For the main team: the city's middle is at longitude -101.6966, latitude -12.5942, which is 762 m north and 436 m east of the first landing place ("The great plain", -101.7, -12.6). Nothing stands on the landing place.
+
 ## Tested
 - `open/canyons.test.js`: level ground within 1.5 km of 60 places all round the world, canyons near each of them, layers that never fall back. The ground there is worked out no slower than an ordinary one.
 - `open/shell.test.js`: a third of the places and more are level enough to stand on, plates and inner deck; the net meets itself; every rib stands on its hub from wherever one looks.
@@ -39,10 +47,12 @@ A real graphics card; how fast it runs there; the night there. The canyons are t
 4. `land-test`: `stand.mjs` takes `home`, and `build.mjs` copies the photographs of the ground too.
 
 ## Next
+0. The Ouranth's: a last look in the built game at the sky after lifting off and at the update notice, then the pull request from `worlds/home-worlds-ouranth` into `try/editor` (after pull request 8). The Kessari's: new pictures for the owner, then the built game, notice, pull request.
 1. The Kessari's and the Velune's, each with its finished city in sight of the landing place (outlines from `walk/brass/` and `walk/dusk/` on `claude/project-thread-ydjn63`), and the Naiun's lights under the sea; then the thirty young peoples', in the order of `YOUNG_HOMES`.
 2. Each world, once it has its yes, adds its lines to the update notice `2027-01-home-worlds` (`notes.js`), as long as that has not reached players.
 
 ## Traps
+- Keep a build, the pictures and the lightening of a model apart: together they run out of memory, and the browser or the build is killed.
 - A ship can fly through a rib: only its foot is solid.
 - `shell.js` has its own `most` in the row, as the shell has no air: before the Ouranth are met the world has a little.
 - A theme goes by the world, but a home is only drawn as one once its people are met. `least` in a row keeps it away until then: the air of the home's look (`HOME_LOOKS`) is thicker than the air the world was made with. The colours of its bare soil (`ground/soils.js`) don't ask, and are there before.
