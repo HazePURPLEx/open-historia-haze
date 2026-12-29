@@ -43,7 +43,7 @@ The update notice `2027-01-lily-sea`, looked at wide and at 375 px with motion o
 ## Open
 - Not checked: a real graphics card, speed, phones, the Windows application, and flying all the way down in the built game (the ship was put on the shore in the save).
 - The two book of life cards were not opened in the built game.
-- The three animals: their cards were not opened in the built game either, and nobody has watched them there for longer.
+- The three animals were seen in the built game from two to five metres, each once, and their notice too. Their pages in the book of life were not opened there, and nobody has watched them for longer.
 
 ## Traps
 - The tools that make the pictures are in the project's files, `sea-world/work/`, with a README.
