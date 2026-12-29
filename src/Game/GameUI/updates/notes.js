@@ -222,6 +222,7 @@ const NEW_UPDATES = [
         "Your ship is small beside a world now, and a speck before the Sun. Beside a station and on your way down to the ground you see it from as near as before.",
         "On the map of space your fleets are small darts in their own colour, each with its name, and no longer as large as a country. The Sun is clearly the largest there, and Jupiter clearly larger than the Earth.",
         "A rock you aim at tells you how far it is in metres.",
+        "Save and load while you are out between the planets and your ship is still out there, where you left it. Before, the way to Callisto or wherever you were going began again each time.",
       ],
       button: "To the stars",
     }, {
