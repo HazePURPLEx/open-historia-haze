@@ -37,3 +37,7 @@ A drowned wood under violet mist. Teal and violet; only what is alive shines, in
 | One machine world | Grey, exact and silent on purpose |
 
 To add one: a row in `worldThemes.js`, then look at it with `scripts/space-age/land-test/stand.mjs` (landed) and in "Walk here".
+
+## Left for later in the swamp
+
+From the check of 29 December: the hard cut in the moon's rings where the shadow begins; a night sky that is brown black instead of deep teal or violet; reeds that are thin and stiff; lamp plants that all look alike. Not seen: a real graphics card.
