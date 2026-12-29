@@ -32,8 +32,8 @@ SHIPS = {
         "starfire": dict(file="starfire", paint="rust", long=110, near=34000, bright=0.05, tint=(1, 0.45, 0.15), engines=[(4.4, None, 5.2, 1.5), (17.5, None, 1.2, 1.9)]),
         "talon": dict(file="talon", long=60, smooth=True, tint=(1, 0.68, 0.25), paint="leaf", engines=[(6.2, None, -6.3, 1.3)]),
         "runeblade": dict(file="runeblade", long=90, shift=4, sign=True, tint=(0.33, 0.78, 1), paint="field", engines=[(3.5, None, 0, 1.6)]),
-        "glasswing": dict(file="glasswing", long=60, turn=-90, metal=0.05, metal_most=0.12, smooth=True, paint="velune", tint=(1, 0.62, 0.22), engines=[]),
-        "leviathan": dict(file="leviathan", long=30, turn=-90, paint="naiun", tint=(0.35, 0.75, 1), engines=[]),
+        "glasswing": dict(file="glasswing", long=60, turn=-90, metal=0.05, metal_most=0.12, smooth=True, silk=2.6, paint="velune", tint=(1, 0.62, 0.22), engines=[]),
+        "leviathan": dict(file="leviathan", long=30, turn=-90, glow=2.6, paint="naiun", tint=(0.35, 0.75, 1), engines=[]),
         "exotic": dict(file="exotic", long=200, near=34000, tint=(0.6, 0.7, 1), engines=[]),
     }.items()},
 }
@@ -161,7 +161,7 @@ def put(name, hull, bits=None):
     if bits: v, n = np.concatenate([v, bits[0]]), np.concatenate([n, bits[1]]); a["tone"][h:] = np.round(bits[2][:, :3] ** (1 / 2.2) * 255); a["rough"][h:] = np.round(bits[2][:, 3] * 255)
     a["at"] = np.round(turned(v) / METRES / big * 32767); q = turned(n); a["n"] = np.round(q / (np.linalg.norm(q, axis=1)[:, None] + 1e-9) * 127); u, back = np.unique(a, return_inverse=True); table["parts"][name] = {"at": len(data), "points": len(u), "corners": len(back)}; data += u.tobytes() + back.reshape(-1).astype("<u4").tobytes(); print(name, len(u), len(back) // 3)
 put("near", near, bits); put("far", far); there = lambda x, y, z: [round(float(q) / METRES, 4) for q in (lambda a: (a[0], a[2], -a[1]))(place(x, y, z))]; sides = lambda x: (1, -1) if x else (1,)
-table["smooth"] = bool(S.get("smooth")); table["engines"] = [{"at": there(s * x, y - (0.1 * r if S.get("rims") else 0), z), "r": round(r * grow / METRES, 4), "tint": S.get("tint", BLUE)} for x, y, z, r in S["engines"] for s in sides(x)]; table["lamps"] = [{"at": there(s * x, y, z), "tint": {"red": (1, 0.16, 0.08), "white": (0.9, 0.95, 1), "side": (0.3, 1, 0.45) if s > 0 else (1, 0.16, 0.08)}[t]} for x, y, z, t in S["lamps"] for s in sides(x)]
+table["smooth"] = bool(S.get("smooth")); table.update({"silk": S["silk"]} if "silk" in S else {}); table["engines"] = [{"at": there(s * x, y - (0.1 * r if S.get("rims") else 0), z), "r": round(r * grow / METRES, 4), "tint": S.get("tint", BLUE)} for x, y, z, r in S["engines"] for s in sides(x)]; table["lamps"] = [{"at": there(s * x, y, z), "tint": {"red": (1, 0.16, 0.08), "white": (0.9, 0.95, 1), "side": (0.3, 1, 0.45) if s > 0 else (1, 0.16, 0.08)}[t]} for x, y, z, t in S["lamps"] for s in sides(x)]
 # (Where a gun can stand: how high it is above and below, along the middle and to the side; for battleKinds.js.)
 whole = BVHTree.FromPolygons(turned(near[0]).tolist(), np.arange(len(near[0])).reshape(-1, 3).tolist()); lo, hi = turned(near[0]).min(0) / METRES, turned(near[0]).max(0) / METRES; print("BOX", np.round(lo, 2), np.round(hi, 2))
 if "guns" in sys.argv:
