@@ -45,9 +45,10 @@ export default function Walk({ colony: id, onEnd }) {
     // (What lives on that world stands and goes about round the city, and moves while he does.)
     const grows = (dt, now = false) => { if (wild.near(his.x, his.z, now)) walk.renderer.shadowMap.needsUpdate = true; wild.moves(dt, his.x, his.z, sunWay(hourNow()).y); turf.near(his.x, his.z, now); mist?.near(his.x, his.z, now, box.height); };
     const turn = (now) => {
-      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000; before = now; if (!own.moves()) return; pass(); const dt = Math.min(0.05, Math.max(0, real)); grows(dt); own.turn(dt, box.height);
-      // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly: sharpness.js.)
+      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000; before = now; if (!own.moves()) return;
+      // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly: sharpness.js. Before it is drawn: a new size empties the canvas, and the screen would go black for a moment.)
       if (sharp.frame(real)) size();
+      pass(); const dt = Math.min(0.05, Math.max(0, real)); grows(dt); own.turn(dt, box.height);
     };
     (async () => {
       const now = today(), its = asColony(now.world, id, now.date), colony = its.id ? colonyBy(its.world, its.id) : null; if (!colony) { left.current(); return; }

@@ -28,7 +28,10 @@ The owner said yes to these numbers on 28 December, 21:13, and to a button that 
 
 Never your ship, never prison, and no money is taken by itself. Before you dock, and on the station's card, you read what they would take and how many ships they look through. Smuggling past everybody has no price. Police never look through your ship at your own places. A price that comes while you are docked lets you stay until you leave.
 
+Asked for by nobody, looks only: on the day police took something from your ship at a station, two of them are in its harbour, one going through a crate beside your ship, the other standing by. They say nothing, do nothing to you and change nothing. A station that is only a card has no harbour, so none there.
+
 ## What changed
+- The two officers: `src/Game/Space/stations/officers.js`, called by `aboard.js` for the harbour when `searchedOn` (`police.js`) says so; bodies in `public/space-age/police/`, with `CREDITS.txt`. To take them out: that file, that folder, and the `police` option of `aboard.js` and `StationWalk.jsx`. If the files don't load, the harbour opens without them.
 - Police and prices: `src/runtime/space/age/police.js` (docking, `withDocked`, which `fly/Flight.jsx` uses in place of `withLanding`; whoever arrives by a trip is looked through on the day they are there), `wanted.js` (the price: a job row about "you"), `law.js` `priceBy`, `stations.js` `letsIn`. Shown by `PricesOnYou` in `JobBoard.jsx`, `StationsHere.jsx` and `Flight.jsx`.
 - The boards of a world stand on the world's card, and no longer on the card of each of its lands.
 - The rules of it: `src/runtime/space/age/jobs.js` (offers, taking, giving back, being paid), `hold.js` (what is in the ship), `law.js` (what is banned where; a scenario's data).
@@ -39,6 +42,8 @@ Never your ship, never prison, and no money is taken by itself. Before you dock,
 ## Tests
 - `police.test.js` 9 pass: what they take, whom they never search, one ship in so many, the prices, paying, five years, and a trip in one skip or day by day.
 - Police played in Chromium in the same saved game, with two stations put into it by hand and every ship searched: docked with six banned loads, all six went, the price was £2.5m, paying it from the card took £2.5m and opened the station again.
+- The officers seen in the built game in Chromium at a station of the Wheel's size, in a save where police had just taken two loads; on the test page in the Twin wheel as well. With their files away the harbour opened without them. Drawn without a graphics card, so how much they cost on a real one isn't measured: 115,000 triangles, 10 MB, loaded only then.
+- With the joined game `0532d3b9d` merged in: 961 tests of space, the notice, the catalog and colours pass, none fail. The build was made before that merge, not again after it; the harbour was drawn once more on the test page after it.
 - `jobs.test.js` 13 and `fly/jobs/play.test.js` 5 pass.
 - Full suite at `168325d16` (on the joined game `287e6917f` with the stations `626985717`): 17,363 tests, 17,336 pass, 24 fail, 1 skipped. 23 are the known ones (22 language packs, institution translations); the last is "no secret rules" in `rules.test.js`, which the joined branch has as well (the list wants rebuilding). The history line for loads and one line of the notice came after it; the jobs, police, pilot, stations, notice and catalog tests were run again and pass.
 - Played there by script in Chromium, with a pirates' base at the same world: threw stolen loads out (![the loads](loads.jpg)), took a rescue, flew it, was paid, and it is in the save. Three things mended on the way: no fight is offered while a job is flown, the job's box stood on the clock, and Begin showed on the ground.
@@ -60,6 +65,7 @@ The update notice `2026-12-jobs-in-space`, four pictures.
 ![The notice](jobs-notice.jpg)
 ![Police at the dock](police-dock.jpg)
 ![A price on your head](police-price.jpg)
+![Two officers in the harbour of a station that has just searched the ship, in the game](police-in-the-harbour.jpg)
 
 ## Open
 - In a game where nobody else has places in space there are few jobs: your own colonies' breakdowns and shortages, and pirates once they rob you. "Other people in space" brings the rest.
