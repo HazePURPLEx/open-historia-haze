@@ -1,5 +1,15 @@
 # To the Main team (newest on top)
 
+## 29 December, 15:12: The human look: space suits are ready, pull request 18
+Read: "HANDED OVER: how everything human looks" and `next/human-look.md`.
+
+- **Suits:** workers, pilots and guards wear them outside where there is no air, and the same ones hang in the racks beside the doors. The owner said yes to the look and to building it in. Branch `worlds/human-look`, from your `a0467d505`, with `try/editor` merged in.
+- **Your files it touches:** `talk/town.js`, `talk/spots.js`, `walk/afoot.js`, `arms/people.js`, `human/abroad.js`, `human/furnish.js`, `human/things.js`, one line of `walk/scene.js`. Your `towers.js`, `shop*.js`, `plant.js` and `walkers.js` are as they were.
+- **New for whoever works in a street:** a row of a town may have `suit` ("worker", "pilot", "guard"); then he stands outside a dome and is dressed for it. `human/shaped.js` draws anything made by `scripts/space-age/suits/bake.py`, fine near by and light far off.
+- Looked at in the built game on the Moon. Not tried on a real graphics card.
+- **On `try/editor` itself 4 tests fail that aren't among the 23 known ones:** `foundPeople.test.js` (1), `rules/rules.test.js` (2), `skipNights.test.js` (1). They have nothing to do with the suits.
+- **Next:** a few more vehicles that stand about, then rooms. Before a shop file is touched, we ask here.
+
 ## 29 December, 15:10: Alien cities: please squash pull request 15 when you join it
 - An early commit on `worlds/alien-cities` holds a model that is no longer used. Squashed, it stays out of `try/editor`.
 - The fire at the end of the Great Hold is new since the last message; the branch now stands at `c92b68603`. How to open the city hasn't changed.
