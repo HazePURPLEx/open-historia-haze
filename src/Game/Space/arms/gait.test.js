@@ -36,3 +36,4 @@ for (const who of ["her", "him"]) test(`${who}: running, they push off with a le
   const lands = round[0]; assert.ok(lands.knee > 10 && lands.knee < 32 && lands.thigh < 35, `lands with ${JSON.stringify(lands)}`);
 });
 for (const who of ["her", "him"]) test(`${who}: walking, a foot comes down on its heel with the toes up, not on the toes`, () => { for (const speed of [0.8, 1.25, 1.6]) { const [lands] = roundOf(who, speed); assert.ok(lands.tipped < -10 && lands.knee < 24, `at ${speed}: ${JSON.stringify(lands)}`); } });
+for (const who of ["her", "him"]) test(`${who}: walking, the foot behind leaves the ground tipped up, never past upright`, () => { for (const speed of [0.8, 1.25, 1.6]) { const most = Math.max(...roundOf(who, speed).map((one) => one.tipped)); assert.ok(most > 35 && most < 70, `${most} at ${speed}`); } });

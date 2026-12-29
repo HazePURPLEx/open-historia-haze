@@ -27,15 +27,23 @@ let work = null;
 /** Fetches what a fleet looks like; it never fails for a ship of the navy that couldn't be had, which is drawn as it was before there were any. */
 export const convoyReady = async () => { const [file] = await Promise.all([shipsFile(), fleetShipsReady(Object.values(NAVY))]); work ||= readShips(file); };
 
-/** `ships`: how many of each kind; `kind`: which he sits in; `design`: his, or null. As scene.js `craftOf`: { key, row, make }. */
-export const craftOfFleet = ({ ships, kind, design = null }) => ({ key: `fleet-${kind}-${JSON.stringify(ships)}-${design ? designKey(design) : ""}`, row: rowOfKind(kind), make: () => {
-  const all = inFormation(ships), his = all.find((one) => one.kind === kind) || all[0], look = {}, how = {}, guns = {}, dye = design && { main: PAINTS[design.main].paint, tint: LIGHTS[design.light].tint };
-  for (const key of new Set(all.map((one) => one.kind))) {
+// The band round a ship of his, where he has designed none.
+export const BAND = Object.freeze([0.09, 0.2, 0.46]);
+/** How the ships of these kinds are drawn, once convoyReady is through: { look: { kind: a key of createHulls }, how: { that key: what it is made with }, guns: { kind: where they stand and how large }, mark: their band }. */
+export const looksOfFleet = (kinds, design) => {
+  const look = {}, how = {}, guns = {}, dye = design && { main: PAINTS[design.main].paint, tint: LIGHTS[design.light].tint };
+  for (const key of new Set(kinds)) {
     if (key === "cruiser" && design) { const made = cruiserOf(design); look[key] = made.k.look; how[made.k.look] = made.how; guns[key] = gunsOf(made.k); }
     else if (fleetShip(NAVY[key])) { look[key] = NAVY[key]; how[NAVY[key]] = dye && !fleetShip(NAVY[key]).glow ? { dye } : null; guns[key] = MOUNTS[key] || gunsOf(kindOf(key, NAVY[key]), key === "flagship" ? 1.3 : 1); }
     else if (key === "cruiser" || key === "flagship") { look[key] = key; how[key] = null; guns[key] = gunsOf(kindOf(key), key === "flagship" ? 1.3 : 1); }
     else { look[key] = `work-${key}`; how[look[key]] = { ...workMade(work, key, design || FIRST_DESIGN, SHIP_METRES[key] / METRES), long: SHIP_METRES[key] / METRES, plates: 0.16 }; }
   }
+  return { look, how, guns, mark: design ? PAINTS[design.second].paint : BAND };
+};
+
+/** `ships`: how many of each kind; `kind`: which he sits in; `design`: his, or null. As scene.js `craftOf`: { key, row, make }. */
+export const craftOfFleet = ({ ships, kind, design = null }) => ({ key: `fleet-${kind}-${JSON.stringify(ships)}-${design ? designKey(design) : ""}`, row: rowOfKind(kind), make: () => {
+  const all = inFormation(ships), his = all.find((one) => one.kind === kind) || all[0], { look, how, guns, mark } = looksOfFleet(all.map((one) => one.kind), design);
   const none = new DataTexture(new Float32Array([1]), 1, 1, RedFormat, FloatType); none.needsUpdate = true;
   const uniforms = { sun: { value: new Vector3() }, eye: { value: new Vector3() }, earth: { value: new Vector3() }, below: { value: new Vector3() }, seconds: { value: 0 }, reach: { value: 1 }, flash: { value: Array.from({ length: FLASHES }, () => new Vector4()) }, flashTint: { value: Array.from({ length: FLASHES }, () => new Vector3()) }, near: { value: none }, nearAt: { value: new Matrix4().makeTranslation(9, 9, 9) } };
   // (Its guns are shapes of their own: they turn to what he aims at, those of the others look ahead.)
@@ -59,7 +67,7 @@ export const craftOfFleet = ({ ships, kind, design = null }) => ({ key: `fleet-$
       uniforms.sun.value.copy(sun); uniforms.eye.value.copy(eye); if (earth) uniforms.earth.value.copy(earth); if (below) uniforms.below.value.copy(below); uniforms.seconds.value = seconds; group.updateMatrix(); still.matrix.copy(group.matrix).invert(); turn.copy(group.quaternion); hulls.begin(); flames.begin();
       places.forEach((one, n) => {
         const { look: key, off } = one;
-        at.copy(off).applyQuaternion(turn).add(group.position); m.compose(at, turn, one_); hulls.put(key, m, { close: at.distanceTo(eye) < CLOSE, seed: n + 1, burn }); if (one.guns) aimed(one, one.guns, one.his ? aim : null, at.distanceTo(eye) < CLOSE, n + 1);
+        at.copy(off).applyQuaternion(turn).add(group.position); m.compose(at, turn, one_); hulls.put(key, m, { close: at.distanceTo(eye) < CLOSE, seed: n + 1, burn, mark }); if (one.guns) aimed(one, one.guns, one.his ? aim : null, at.distanceTo(eye) < CLOSE, n + 1);
         for (const it of hulls.kinds.get(key).engines) { spot.copy(it.at).applyMatrix4(m); flames.add([spot.x, spot.y, spot.z, it.r * 0.9], [turn.x, turn.y, turn.z, turn.w], [...it.tint, burn], [it.r * 7 * it.long * (0.05 + burn)]); }
       }); hulls.end(); flames.end();
     },
