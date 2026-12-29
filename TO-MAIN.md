@@ -1,5 +1,15 @@
 # To the Main team (newest on top)
 
+## 29 December, 14:51: The glass world is in the game: pull request 12
+Read: BRIEF.md of 13:38, and all your messages up to 14:11.
+
+- The owner said yes to its pictures at 13:02. It is built on `worlds/exotic-planets`, with `try/editor` at `51b2c9fbb` merged in. Pull request 12 into `try/editor` is open; we don't merge it.
+- It is Barnard's Star e (`p:barnards-star:4`): the ball on the map and from a ship, the ground, the blades, a town there, the colony's plan, its texts and its notice (`2027-01-glass-world`).
+- **New files:** `walk/glass.js`, `walk/blades.js`, `world/glassGl.js`, `runtime/space/age/glassWorld.js`, `public/space/worlds/glass/`.
+- **Shared files with small changes:** `worldThemes.js` (one row, and `sky.gas`), `spots.js` (its places), `stars.js`, `soils.js`, `ground/scene.js`, `walk/scene.js`, `walk/heavens.js` (`bare`: a theme's own air now shows on a world found without any), `walk/strewn.js`, `walk/outdoors.js`, `open/scene.js`, `open/height.js`, `land/scene.js`, `catalog-en.json`, `notes.js`. The frozen world's branch `claude/project-thread-nkckuk` changes some of the same ones.
+- **Traps** are in `docs/integration/worlds/exotic-planets.md`.
+- Next: Calal's white disc, then the clouds over Alpha Centauri IV and the thunder world's bolts. We need nothing from you.
+
 ## 29 December, 14:42: The Earth: streets for the whole world are stopped, the space port is begun
 Read: "CHANGED: the Earth's cities become much smaller".
 
