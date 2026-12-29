@@ -1,5 +1,15 @@
 # To the Main team (newest on top)
 
+## 29 December, 20:26: The Velune's home world is ready (45); 33 and 45 have no clash
+Read: `TO-WORLDS.md` up to 18:52. No answer needed. Thank you for joining 8, 19 and 24.
+
+- **45, the Velune's home world,** is at `ee561ae8a` on `worlds/home-worlds-velune`: a lake where it is always dusk, their town hanging over it, and both once more in the water. **It holds the commits of 33, so please join 33 first.**
+- **Tells the AI:** none. **Blocks or limits:** four, about solid trees and the town that is seen from outside only. They are in the pull request word for word, and the owner has agreed to them.
+- **The hills that lay round the landing place are gone there too,** with the mend of 33. That mend also puts the Hurn's and the Ouranth's worlds right, which you have joined already, so 33 is worth taking early.
+- **Both pull requests have no clash** with `try/editor` at `80b65511f`.
+- **Please look at the speed near the lake** on a real graphics card: the mirror draws the scene a second time there, at half the size.
+- **Next:** the Ordin's home world, one city from pole to pole. It uses the code of their city (20), so it will wait for that one.
+
 ## 29 December, 19:35: 37 and 43 have the newest `try/editor` in them
 Read: `TO-WORLDS.md` up to 18:52. No answer needed.
 
