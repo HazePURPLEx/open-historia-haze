@@ -7,7 +7,7 @@ import { bedsOf } from "../human/crops.js";
 import { claysOf, pavingOf } from "../human/tones.js";
 import { glassTower } from "./glassTower.js";
 import { greenGround, greenHouse, greensOf, greenYard, isGreenHouse, windTowers } from "./greenTown.js";
-import { ACROSS, DOME, DOME_HIGH, FLOOR, GROUND_FLOOR, hexagon, plotMiddle } from "./plan.js";
+import { ACROSS, BARE, DOME, DOME_HIGH, FLOOR, GROUND_FLOOR, hexagon, plotMiddle } from "./plan.js";
 import { OUT } from "./seatInside.js";
 import { beacon, besideStation, powerStation } from "./plant.js";
 import { builder, circle, KIND, rounded } from "./shapes.js";
@@ -129,7 +129,7 @@ export const makeCity = function* (city, soil = null, theme = null) {
   const clays = claysOf(soil), paves = pavingOf(soil), dull = pavingOf(soil, 0.82), green = greensOf(theme), wheels = [];
   const { shape, trees, lamps } = streets(city, clays, paves), parts = [{ at: -1, x: 0, z: 0, shape }], lights = [], lawns = [], shops = [], seats = [], greenhouses = [], ways = passages(city); if (ways.many) parts.push({ at: -2, x: 0, z: 0, shape: ways.done() });
   for (const { at, what } of city.plots) {
-    const b = Object.assign(builder(), { clays, paves, green }), mid = plotMiddle(at), [kind, hex] = FLOORS[what] || (what === "mine" || what === "site" || what === "camp" ? [trodden, clays[0]] : null) || (what === "homes" || what === "farm" ? [paving, paves] : [road, dull]); if (city.greens?.includes(at)) greenGround(b, at); else b.flat(hexagon(at, 0.904), 0.004, kind, hex);
+    const b = Object.assign(builder(), { clays, paves, green }), mid = plotMiddle(at), [kind, hex] = FLOORS[what] || (BARE.includes(what) ? [trodden, clays[0]] : null) || (what === "homes" || what === "farm" ? [paving, paves] : [road, dull]); if (city.greens?.includes(at)) greenGround(b, at); else if (theme?.glass || !BARE.includes(what)) b.flat(hexagon(at, 0.904), 0.004, kind, hex); // (Bare ground is drawn by bare.js.)
     if (what === "homes") {
       const own = city.homes.filter((one) => Math.hypot(one.x - mid.x, one.z - mid.z) < ACROSS * 0.75), office = city.offices.find((one) => one.at === at), clear = (x, z, r) => own.every((one) => Math.abs(one.x - x) > one.w + r || Math.abs(one.z - z) > one.d + r) && !(office && Math.abs(x - office.x) < 26 + r && Math.abs(z - office.z) < 13.2 + r); if (office) glassTower(b, office, trees);
       for (const one of own) { const h = { ...one, shop: shopAt(one, mid) }; if (h.shop) shops.push(h.shop); if (h.kind === "seat") seats.push({ x: h.x, z: h.z + (h.look ? OUT : -OUT), turn: h.look ? 0 : Math.PI }); if (h.kind === "glasshouse") greenhouses.push({ x: h.x, z: h.z, r: h.w }); if (h.tower) tower(b, h, trees); else if (isGreenHouse(h)) greenHouse(b, h, trees); else if (h.kind === "hall") hall(b, h, trees); else low(b, h, () => Math.hypot(h.x - mid.x, h.z - mid.z) < 30, trees); }
