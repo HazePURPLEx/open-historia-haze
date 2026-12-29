@@ -7,7 +7,7 @@ import { OF } from "./made.js";
 
 export const DECK = Object.freeze({ x0: 128, x1: 200, z0: -58, z1: 62, y: 0 });
 const dicer = (seed) => { let s = seed; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
-const COATS = ["#1f1e1e", "#2b251e", "#20262a", "#332a20", "#46291c", "#3e3e33", "#514735", "#55241b", "#333733", "#5c5243"], SKINS = ["#c99a78", "#8a5a3c", "#5a3a28", "#d8ae90", "#a8744e"];
+const COATS = ["#1f1e1e", "#2b251e", "#262220", "#332a20", "#46291c", "#3e362c", "#514735", "#55241b", "#4a1f1a", "#5c5243"], SKINS = ["#c99a78", "#8a5a3c", "#5a3a28", "#d8ae90", "#a8744e"];
 const STEEL = "#4b4e51", DARK = "#2a2c2e", RUST = "#5a4636";
 
 export const createTown = ({ cave, works: w, figures }) => {

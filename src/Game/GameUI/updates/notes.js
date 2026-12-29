@@ -53,6 +53,25 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The pirates' hideout inside their asteroid, and what guards it (docs/integration/space-age/next/hideout.md, turrets.md).
+  {
+    id: "2027-01-pirates-hideout",
+    kind: "major",
+    date: "2027-01-03",
+    banners: [{
+      theme: "spaceAge",
+      scene: "hideout",
+      title: "The pirates' hideout",
+      lead: "There is a town inside the pirates' asteroid. Fly in, land, and walk about in it, for as long as you leave it standing.",
+      sections: [
+        { heading: "Fly in", icon: "ship", items: ["Once you have found where the pirates live, press their rock on the map and choose Dock, or fly up to its mouth and press E."] },
+        { heading: "Walk about", icon: "map", items: ["A lift goes from the landing deck down to the market. Bridges lead to the houses on the walls."] },
+        { heading: "Work and trade", icon: "coins", items: ["Their job board has work you find nowhere else. There is a workshop, a bar, and stalls that buy and sell loads for your ship."] },
+        { heading: "Guns round the rock", icon: "swords", items: ["Turrets and guard drones now defend their base. They leave guests alone and shoot at whoever attacks. Every number is under Rules & AI.", "Take the base, and the town is gone for good."] },
+      ],
+      button: "To the stars",
+    }],
+  },
   // The clear view: one Menu button, small cards, smaller letters (src/Game/GameUI/menu/, src/Game/Space/near/).
   {
     id: "2027-01-clear-view",

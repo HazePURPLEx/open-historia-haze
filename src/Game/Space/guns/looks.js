@@ -12,16 +12,16 @@ export const MAKES = Object.freeze({
 });
 // `make`: which of them; `dark`, `light`: the colours its plates go from and to, `mark` that of its painted and shining parts, `much`: how far it is painted over (0: as it came); `glow`: the light of its coils and lamps; `keen`: how strongly coloured a place must be to count as painted (0.28); `patched`: mended with plates of others, and rusty.
 export const LOOKS = Object.freeze({
-  human: { make: "arc", dark: [0.05, 0.055, 0.06], light: [0.62, 0.64, 0.66], mark: [0.85, 0.27, 0.04], much: 0.85, glow: [1, 0.55, 0.2] },
+  human: { make: "arc", dark: [0.05, 0.055, 0.06], light: [0.62, 0.64, 0.66], mark: [0.85, 0.27, 0.04], much: 0.85, glow: [0.36, 0.7, 1] },
   ordin: { make: "arc", dark: [0.06, 0.065, 0.07], light: [0.5, 0.53, 0.56], mark: [0.3, 0.33, 0.36], much: 0.95, glow: [0.6, 0.85, 1] },
   liss: { make: "siege", dark: [0.42, 0.38, 0.3], light: [0.95, 0.92, 0.86], mark: [0.72, 0.46, 0.13], much: 0.85, keen: 0.66, glow: [0.15, 0.95, 0.85] },
   violet: { make: "siege", dark: [0.012, 0.014, 0.04], light: [0.1, 0.12, 0.3], mark: [0.32, 0.3, 0.5], much: 0.92, glow: [0.55, 0.3, 1] },
   hurn: { make: "siege", dark: [0.012, 0.011, 0.011], light: [0.13, 0.12, 0.115], mark: [0.4, 0.09, 0.02], much: 0.92, glow: [1, 0.32, 0.05] },
   kessari: { make: "clock", dark: [0.02, 0.02, 0.022], light: [0.26, 0.25, 0.24], mark: [0.75, 0.45, 0.12], much: 0.9, glow: [1, 0.62, 0.22] },
-  green: { make: "gatling", dark: [0.09, 0.06, 0.035], light: [0.4, 0.44, 0.16], mark: [0.62, 0.42, 0.12], much: 0.85, glow: [0.7, 1, 0.35] },
-  pirate: { make: "gatling", dark: [0.07, 0.062, 0.055], light: [0.52, 0.34, 0.2], mark: [0.55, 0.13, 0.04], much: 0.8, patched: 1, glow: [1, 0.45, 0.15] },
-  "pirate-drone": { make: "drone", dark: [0.02, 0.02, 0.022], light: [0.27, 0.2, 0.15], mark: [0.5, 0.12, 0.04], much: 0.5, glow: [1, 0.3, 0.1] },
-  "guard-drone": { make: "drone", dark: [0.05, 0.055, 0.06], light: [0.5, 0.53, 0.56], mark: [0.3, 0.33, 0.36], much: 0.8, glow: [0.6, 0.85, 1] },
+  green: { make: "gatling", dark: [0.09, 0.06, 0.035], light: [0.4, 0.44, 0.16], mark: [0.62, 0.42, 0.12], much: 0.85, glow: [1, 0.72, 0.28] },
+  pirate: { make: "gatling", dark: [0.07, 0.062, 0.055], light: [0.52, 0.34, 0.2], mark: [0.55, 0.13, 0.04], much: 0.8, patched: 1, glow: [1, 0.72, 0.12] },
+  "pirate-drone": { make: "drone", dark: [0.02, 0.02, 0.022], light: [0.27, 0.2, 0.15], mark: [0.5, 0.12, 0.04], much: 0.5, glow: [1, 0.72, 0.12] },
+  "guard-drone": { make: "drone", dark: [0.05, 0.055, 0.06], light: [0.5, 0.53, 0.56], mark: [0.3, 0.33, 0.36], much: 0.8, glow: [0.36, 0.7, 1] },
 });
 // Whose are which, by party (parties.js), one line each. Whoever isn't here has those of the Earth.
 const EARTH = { turret: "human", drone: "guard-drone" };
@@ -30,3 +30,5 @@ const OWNERS = Object.freeze({
   "other:liss": { turret: "liss", drone: "guard-drone" },
 });
 export const gunsOf = (party) => OWNERS[party] || EARTH;
+/** The one light of a people, which its shots have too, or null for those of the Earth. */
+export const lightOf = (party) => LOOKS[OWNERS[party]?.turret]?.glow || null;
