@@ -11,7 +11,7 @@ import { markOf, newSince } from "./phoneSeen.js";
 import { answerPhoneGift, answerPhoneText } from "./phoneText.js";
 import { useAnswering } from "./phoneAnswering.js";
 import { RetryButton } from "./RetryButton.jsx";
-import { askForScene } from "./sceneOpen.js";
+import { askForEvening } from "./evening/eveningOpen.js";
 import { toYou } from "./household.jsx";
 import { keepUnsent, unsentTo } from "./phoneUnsent.js";
 import { Link } from "./window/Link.jsx";
@@ -312,7 +312,7 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
           {winding && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: "0.35rem" }}>
               {dirtyLines(world?.household, person.author).map((line) => <button key={line.label} type="button" className="oh-tap" disabled={!canAct || sending} onClick={() => setDraft(line.text)} style={{ background: "none", border: "1px solid rgba(251,113,133,0.55)", borderRadius: 999, color: INK, cursor: "pointer", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 700, minHeight: "1.9rem", padding: "0 0.65rem" }}>{line.label}</button>)}
-              <button type="button" className="oh-tap" disabled={!canAct || sending} onClick={() => askForScene({ with: [person.author], start: true })} style={{ background: "#be123c", border: "none", borderRadius: 999, color: "white", cursor: "pointer", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 800, minHeight: "1.9rem", padding: "0 0.75rem" }}>Start a scene with her</button>
+              <button type="button" className="oh-tap" disabled={!canAct || sending} onClick={() => askForEvening({ with: person.author })} style={{ background: "#be123c", border: "none", borderRadius: 999, color: "white", cursor: "pointer", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 800, minHeight: "1.9rem", padding: "0 0.75rem" }}>Spend the evening with her</button>
             </div>
           )}
         </div>
