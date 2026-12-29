@@ -18,8 +18,8 @@ import { ageOf, withAge } from "./record.js";
 
 /** The great powers there are in the game: { name, word (what they are, in two words), colour, light (the same, for words on the map) }. */
 export const POWERS = Object.freeze({
-  liss: Object.freeze({ name: "The Liss", word: "The peaceful union", colour: "#4f9fb5", light: "#9bd3e3" }),
-  hurn: Object.freeze({ name: "The Hurn", word: "Five houses, one throne", colour: "#b5502f", light: "#f0a07c" }),
+  liss: Object.freeze({ name: "The Liss", word: "The peaceful union", colour: "#4f9fb5", light: "#bfe6f1" }),
+  hurn: Object.freeze({ name: "The Hurn", word: "Five houses, one throne", colour: "#b5502f", light: "#ffc4a8" }),
 });
 export const OTHER_KINDS = Object.freeze(["power", "young", "band", "firm"]);
 const KNOWS = Object.freeze(["seen", "met"]), MARKS_MOST = 60;
