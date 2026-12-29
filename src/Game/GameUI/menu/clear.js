@@ -4,7 +4,7 @@ import { useLayoutEffect } from "react";
 import { useIsMobile } from "../../../runtime/useIsMobile.js";
 import { useDockGeometry } from "../hudDock.js";
 
-// Where what stands beside the Menu button begins.
-export const BESIDE_MENU = "11rem";
+// How high what stands over the buttons along the bottom begins, in rem.
+export const OVER_ALONG_REM = 4.4;
 export const useClear = () => { const mobile = useIsMobile(), { bar } = useDockGeometry(); return bar && !mobile; };
 export const useClearPage = (clear) => { useLayoutEffect(() => { document.documentElement.classList.toggle("oh-clear", clear); return () => document.documentElement.classList.remove("oh-clear"); }, [clear]); };

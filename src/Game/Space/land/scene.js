@@ -14,6 +14,7 @@ import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { groundOf } from "../fly/oddWorld.js";
 import { createWild } from "../life/wild/scene.js";
 import { createHeights, pavedAt } from "../open/height.js";
+import { groundOfWorld } from "../open/real.js";
 import { createOpen } from "../open/scene.js";
 import { townOn } from "../open/town.js";
 import { lookOf } from "../walk/groundLook.js";
@@ -42,6 +43,8 @@ const HAZE = 1400; // (A mist as thick as a drowned world's lies four times as l
 const CLEARER = 0.4;
 // By night: how much wider his eyes are open, and how much less comes from the sky.
 const NIGHT = 0.6, DARK = 0.7;
+// How much more light comes from a clear blue sky on the Earth, and how much less by night there: its nights are those of a bright moon.
+const SHADE = 2.2, CLEAR = 0.6;
 // How bright a low Sun is where there is no air, and the light of the stars there.
 const BARE_SUN = 4, STARS = new THREE.Color().setRGB(0.24, 0.28, 0.36);
 // What a low Sun does to the colours of the land.
@@ -54,9 +57,10 @@ const SIDES = [[0, 0], [0, 1], [0, 2], [0, -1], [1, 0], [-1, 0]];
     `start`: gives a worker for the ground (open/crew.js);
     `feet`: who has him on foot while he is out, or null for only walking about: { begin({ walk, city, at, outdoors, home }) gives an afoot.js one, moves(), turn(dt, tall) one picture of it, end() }. */
 export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, craft, calm = false, seed = 0, near = "", full = true, painted = null, over: under = mark, others = [], hear = () => {}, start = undefined, feet = null }) => {
-  const [ball] = place.balls, { airless, seaTint } = place.world, { maps, look: grows } = groundOf(place.world, renderer), around = ball.r * ball.km * 1000, pads = padsOf(city), { bars } = city, air = bars.air, plain = createHeights({ maps, look: grows, radius: around, airless }), levelAt = (up) => Math.max(plain.level(up.x, up.y, up.z), grows.sea);
+  const [ball] = place.balls, { airless, seaTint, real = null } = place.world, { maps, look: drawn } = groundOf(place.world, renderer), around = ball.r * ball.km * 1000, pads = padsOf(city), { bars } = city, air = bars.air, world = { maps, look: drawn, radius: around, airless, ...(real ? { real } : {}) }; let grows = drawn, plain = groundOfWorld(world); const levelAt = (up) => Math.max(plain.level(up.x, up.y, up.z), grows.sea);
   // (His city stands on the land the world has there, and never lower than where its own sea meets the world's.)
-  const placeFor = placesOn({ home: { lng: mark.lng, lat: mark.lat, high: pavedAt(levelAt(V(...ballAt(mark))), grows.sea, heightHere(seaOf(bars))) }, ball, levelAt }), base = placeFor(V(...ballAt(mark)), 0);
+  // (On a world that was measured nothing of his stands on made-up land: there he is in the open everywhere.)
+  const placeFor = placesOn({ home: real ? null : { lng: mark.lng, lat: mark.lat, high: pavedAt(levelAt(V(...ballAt(mark))), grows.sea, heightHere(seaOf(bars))) }, ball, levelAt }), base = placeFor(V(...ballAt(mark)), 0);
   const misty = Boolean(themeOf(place.place, bars)?.sky.haze), sun = V(), rim = { value: new THREE.Vector2(2500, 3700) }, ships = new THREE.Scene(), glow = createGlow(), guns = createGuns({ row: craft.row, hear }), gazing = createGazing(), ray = new THREE.Raycaster(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 9000), own = new THREE.PerspectiveCamera(LENS, 1, 0.12, 900);
   const skyFrom = siteOn({ lng: under.lng, lat: under.lat, ...ball }), more = others.map((one) => ({ ...one, site: placeFor(V(...ballAt(one)), 0) }));
   const him = { x: 0, z: 0 }; let site = base, dusk = 0, day = 1, gone = 0, shoots = false;
@@ -66,12 +70,15 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   // --- The ground, made a step at a time
   const make = function* () {
     const eye = pads[0] || { x: 0, z: 0 }, its = { city, place: place.place, seed, near, lng: mark.lng, lat: mark.lat, radius: around, high: base.high }; standing = createStanding(craft.make); standing.group.scale.setScalar(FOOT); standing.group.visible = false; yield; if (feet) yield* readyHands();
-    town = yield* townOn(its); yield; heights = createHeights({ maps, look: grows, radius: around, airless, towns: [town] }); yield; counted(base);
+    town = yield* townOn(its); yield;
+    // (Where a measured world's heights can't be had, without the internet, its land is made up out of the maps the game has, as any other's.)
+    if (real) { let had = null; plain.begin().then((is) => { had = is; }); while (had === null) yield "wait"; if (!had) { grows = { ...drawn, sea: real.sea }; Object.assign(world, { real: null, look: grows }); plain = createHeights(world); } }
+    heights = real ? plain : createHeights({ ...world, towns: [town] }); yield; counted(base);
     walk = yield* makeWalk({ canvas, city, place: place.place, seed, near, sun: [(Math.asin(sun.y) * 180) / Math.PI, (Math.atan2(sun.x, -sun.z) * 180) / Math.PI], eye, lamps: dusk, late: dusk, on: renderer, rim, fine: full ? 1 : 0.6, open: town, painted }); walk.set({ full }); yield;
-    roofs = yield* roofsOf(walk.parts, city.domes); yield; solid = walk.solid(); yield; clouds = createClouds(walk.all, yield* makeHeaps()); lamps = createLamps({ lamps: walk.lamps, lights: walk.lights, homes: city.homes }); walk.scene.add(clouds.mesh, standing.group); walk.town.add(lamps.points); walk.all.thins.value.x = 1 / HAZE; walk.all.airy.value.z *= CLEARER;
+    roofs = yield* roofsOf(walk.parts, city.domes); yield; solid = walk.solid(); yield; clouds = createClouds(walk.all, yield* makeHeaps()); lamps = createLamps({ lamps: walk.lamps, lights: walk.lights, homes: city.homes }); walk.scene.add(clouds.mesh, standing.group); walk.town.add(lamps.points); walk.all.thins.value.x = 1 / HAZE; walk.all.airy.value.z *= CLEARER * (real ? 0.4 : 1);
     // The ground of the whole world, and what lies and grows on it.
-    land = lookOf(soilOf(place.place), overgrown(place.place, bars), 0, () => 9999); open = createOpen({ crew: createCrew({ world: { maps, look: grows, radius: around, airless, towns: [its] }, start }), radius: around, all: walk.all, look: land, seaTint, theme: themeOf(place.place, bars) }); walk.scene.add(open.group); yield;
-    outdoors = createOutdoors({ all: walk.all, stuff: walk.outside, look: land, height: () => 0, bars: overgrown(place.place, bars), theme: themeOf(place.place, bars) }); walk.scene.add(...outdoors.meshes); yield; wild = createWild({ all: walk.all, place: place.place, bars }); while (!wild.ready) yield "wait"; walk.scene.add(wild.group); if (themeOf(place.place, bars)?.sky.mist) { mist = createMist(walk.all, themeOf(place.place, bars)); walk.scene.add(mist.group); } counted(base); while (!open.size) { open.round(V(0, 60000, 0), 60000); yield "wait"; }
+    land = lookOf(soilOf(place.place), overgrown(place.place, bars), 0, () => 9999); open = createOpen({ crew: createCrew({ world: { ...world, towns: real ? [] : [its] }, start }), radius: around, all: walk.all, look: land, seaTint, theme: themeOf(place.place, bars), real: Boolean(real) }); walk.scene.add(open.group); yield;
+    outdoors = createOutdoors({ all: walk.all, stuff: walk.outside, look: land, height: () => 0, bars: overgrown(place.place, bars), theme: themeOf(place.place, bars), broad: Boolean(real) }); walk.scene.add(...outdoors.meshes); yield; wild = createWild({ all: walk.all, place: place.place, bars }); while (!wild.ready) yield "wait"; walk.scene.add(wild.group); if (themeOf(place.place, bars)?.sky.mist) { mist = createMist(walk.all, themeOf(place.place, bars)); walk.scene.add(mist.group); } counted(base); while (!open.size) { open.round(V(0, 60000, 0), 60000); yield "wait"; }
     // (Leaves are cut out by how much of each point they cover: in a picture that is laid over another they must still hide all of what is behind.)
     walk.scene.traverse((mesh) => { const m = mesh.material; if (m?.alphaToCoverage) Object.assign(m, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor }); });
     // The graphics card gets it all before he needs it: what each thing is drawn by first, then the shapes, one thing a step.
@@ -83,17 +90,23 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   const lowSun = () => { sun.copy(fly.lit.sun).normalize().applyQuaternion(site.turn.clone().invert()); dusk = 1 - smooth(4, 16, (Math.asin(sun.y) * 180) / Math.PI); };
   // (By night the rooms are dark but for their lamps.)
   // Where there is no air no sky lights the ground: a Sun just over the edge does that in full, and by night there is starlight enough to see the land by.
+  // (Under air there is less of it, and none in a city, which has its lamps: enough to see out on open land where one sets down. `far`: how far he is from the city's middle, in metres.)
+  const plain_ = { color: new THREE.Color(), much: 0.5, stars: 0, shown: 0 };
+  const starlit = () => { const high = (Math.asin(sun.y) * 180) / Math.PI; plain_.color.copy(walk.dim.color); plain_.much = walk.dim.intensity; plain_.stars = Math.min(1, air * 4) * (1 - smooth(-10, 0, high)); plain_.shown = 0; };
+  const starsBy = (far) => { const much = plain_.stars * (site.home ? smooth(900, 2400, far) : 1); if (Math.abs(much - plain_.shown) < 0.01) return; plain_.shown = much; walk.dim.color.copy(plain_.color).lerp(STARS, 0.5 * much); walk.dim.intensity = plain_.much + Math.max(0, 1.3 - plain_.much) * much; };
   const bare = () => { const high = (Math.asin(sun.y) * 180) / Math.PI, none = 1 - Math.min(1, air * 4), up = smooth(0, 3, high), low = none * (1 - smooth(0, 12, high)); if (low <= 0) return; walk.light.intensity = Math.max(walk.light.intensity, none * up * BARE_SUN); walk.dim.color.lerp(STARS, low); walk.dim.intensity = 0.5 + low * (1.5 - 0.7 * up); };
-  const lights = () => { day = walk.sunAt(sun, dusk); standing?.night(1 - day); walk.scene.environmentIntensity *= 1 - (1 - day) * DARK; bare(); walk.all.lamps.value = dusk * (0.75 + 0.25 * day); walk.all.indoors.value = 0.55 - 0.39 * dusk - 0.148 * (1 - day); afoot?.town.night.dark(Math.min(1, 0.7 * smooth(0.3, 1, dusk) + 0.3 * (1 - day))); };
+  const lights = () => { day = walk.sunAt(sun, dusk); standing?.night(1 - day); walk.scene.environmentIntensity *= (1 - (1 - day) * (real ? CLEAR : DARK)) * (real ? SHADE : 1); bare(); if (real) { walk.dim.color.lerp(STARS, 1 - day); walk.dim.intensity = Math.max(walk.dim.intensity, 1.9 * (1 - day)); } walk.all.lamps.value = dusk * (0.75 + 0.25 * day); walk.all.indoors.value = 0.55 - 0.39 * dusk - 0.148 * (1 - day); afoot?.town.night.dark(Math.min(1, 0.7 * smooth(0.3, 1, dusk) + 0.3 * (1 - day))); };
   /** Everything is counted from `next` now: the Sun, the city, the ground and what lies on it take their places round it. */
   const counted = (next) => {
     site = next; lowSun(); if (heights) lie = lieOn({ site, heights, town, roofs, pads }); if (!walk) return;
     lights(); walk.home = site.home; const to = between(base, site); walk.town.position.copy(to.at(V())); walk.town.quaternion.copy(to.turn); walk.all.skTurn?.value.setFromMatrix4(new THREE.Matrix4().makeRotationFromQuaternion(between(skyFrom, site).turn.invert()));
     if (!open) return; open.from(site, site.high); land.sea.value = grows.sea > -8000 ? grows.sea - site.high : -1e6; const { x, z } = walker ? walker.me : state ? state.at : V();
     // (Near him it is asked of a net that is kept, further off straight.)
-    strewn = 0; him.x = x; him.z = z; const its = { height: (a, b) => (Math.hypot(a - him.x, b - him.z) < 50 ? lie.ground(a, b) : lie.far(a, b)), sea: (a, b) => (Math.hypot(a - him.x, b - him.z) < 50 ? lie.sea(a, b) : lie.tide(a, b)), seed: site.home ? 0 : 1 + (Math.round(site.lng * 1000 + site.lat * 77777) & 0xffff), keepOff: lie.keepOff, green: lie.green, hue: lie.hue }; outdoors.from({ ...its, woods: wild.its.plants.length ? 0.25 : 1 }); wild.from(its); mist?.from(its);
+    strewn = 0; him.x = x; him.z = z; const its = { height: (a, b) => (Math.hypot(a - him.x, b - him.z) < 50 ? lie.ground(a, b) : lie.far(a, b)), sea: (a, b) => (Math.hypot(a - him.x, b - him.z) < 50 ? lie.sea(a, b) : lie.tide(a, b)), seed: site.home ? 0 : 1 + (Math.round(site.lng * 1000 + site.lat * 77777) & 0xffff), keepOff: lie.keepOff, green: lie.green, kinds: lie.kinds, wooded: lie.wooded, sandy: lie.sandy, hue: lie.hue }; outdoors.from({ ...its, woods: wild.its.plants.length ? 0.25 : 1 }); wild.from(its); mist?.from(its);
   };
   /** He has gone so far that another place is nearer to count from: his ship, his eyes and he himself go over to it, and nothing he sees moves. */
+  // (Whether the finest heights round him have come, on a world that was measured; until then he can't set down. As they come, what lies on the ground is set down anew.)
+  let finest = !real; const looked = () => { if (!heights?.known) { finest = true; return; } const at = upAt(site, mode === "foot" ? V(walker.me.x, walker.me.y, walker.me.z) : state.at).applyQuaternion(site.turn), is = state.over < 60000 && heights.known(at.x, at.y, at.z), was = finest; finest = is; if (is && !was) counted(site); };
   const follow = (always = false) => {
     if (glide) return; const at = mode === "foot" ? V(walker.me.x, walker.me.y, walker.me.z) : state.at, next = placeFor(upAt(site, at).applyQuaternion(site.turn), state.over, site); if (next === site && !always) return; if (next === site) { counted(site); return; }
     const to = moveTo(state, next); look.premultiply(to.turn); camera.position.copy(to.at(camera.position)); if (walker) { const { me } = walker, p = to.at(V(me.x, me.y, me.z)), way = to.way(V(Math.sin(me.turn), 0, -Math.cos(me.turn))), going = to.way(V(me.vx, 0, me.vz)); Object.assign(me, { x: p.x, y: p.y, z: p.z, turn: me.turn + Math.atan2(Math.sin(Math.atan2(way.x, -way.z) - me.turn), Math.cos(Math.atan2(way.x, -way.z) - me.turn)), vx: going.x, vz: going.z }); }
@@ -118,6 +131,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
       // Stones, and trees and grass where there are any. (He flies past too many of them for all to be set down at every picture. While he looks on from behind his ship they are thickest round the ship.)
       outdoors.seen(dt); const seen = over < STREWN; for (const one of outdoors.meshes) one.visible = seen && one.count > 0; strewn -= dt; const down_ = state.spot && state.stage !== "air" ? { x: state.spot.x, z: state.spot.z, r: ROOM } : null; outdoors.hole(down_); wild.hole(down_); wild.group.visible = seen; if (mist) mist.group.visible = seen; if (seen && mode !== "foot") { const ms = dt > 0 && over < 300 ? 5 : 2; outdoors.ahead(him.x, him.z, ms); wild.ahead(him.x, him.z, ms); } if (seen && (mode === "foot" || strewn <= 0)) { const by = mode === "foot" ? 0 : 1 - smooth(60, 300, over); him.x = eye.x + (state.at.x - eye.x) * by; him.z = eye.z + (state.at.z - eye.z) * by; strewn = 0.12; if (outdoors.near(him.x, him.z, dt === 0)) renderer.shadowMap.needsUpdate = true; if (wild.near(him.x, him.z, dt === 0)) renderer.shadowMap.needsUpdate = true; mist?.near(him.x, him.z, dt === 0, height * ratio); }
       if (seen) wild.moves(dt, mode === "foot" ? walker.me.x : eye.x, mode === "foot" ? walker.me.z : eye.z);
+      starsBy(mode === "foot" ? Math.hypot(walker.me.x, walker.me.z) : far);
       walk.town.visible = to_ < 60000 + up * 4; walk.follow(x, z, moves, wide, y); walk.camera.copy(camera, false); walk.camera.updateMatrixWorld(true); clouds.set(smooth(500, 1700, up), camera); lamps.set((walk.town.visible ? 1 : 0) * dusk * smooth(220, 1100, over), camera, height * ratio, ratio); walk.finish.last.uniforms.much.value = much; walk.finish.last.uniforms.veil.value.set(0.07, 0.15, 0.24, 0.24 * air * smooth(2500, 22000, up)); onDraw?.(dt, walk.camera, renderer.shadowMap.needsUpdate, mode); walk.finish.last.uniforms.suit.value = suit; walk.render(1 + dusk * (0.65 - 0.3 * smooth(100, 1500, over)) + (1 - day) * NIGHT); // (Eyes get used to the evening.)
     }
   };
@@ -134,7 +148,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
   // Whether something thin stands right before his eyes, a floodlight of the pad or a lamp in the street: in the nearest metres of the picture, and up into it.
   const inFront = (eye, turn) => { const q = V(); for (let far = 2; far <= 28; far += 2) for (let side = -Math.ceil(far / 5) * 3; side <= far * 0.6 + 3; side += 3) { q.set(side, 0, -far).applyQuaternion(turn).add(eye); if (lie.stands(q.x, q.z) > Math.max(2, lie.over(q) - far * 0.4)) return true; } return false; };
   const chase = (dt) => {
-    const { long } = state.row; look.slerp(state.turn, ease(7, dt)); const seen = gazing.turned(look), eye = V(0, long * 0.5 + 0.1, long * 2.1 + 1.2).applyQuaternion(seen).multiplyScalar(state.scale).add(state.at), low = ready && state.over < 3000, least = Math.max(2.4, (state.stage === "air" ? 0.5 : 0) * state.over), high_ = low ? lie.over(eye) : highOf(site, eye); if (high_ < least) eye.addScaledVector(upAt(site, eye), least - high_);
+    const { long } = state.row; look.slerp(state.turn, ease(7, dt)); fly.behind.step(1, dt); const seen = gazing.turned(look), eye = fly.behind.from(long).applyQuaternion(seen).multiplyScalar(state.scale).add(state.at), low = ready && state.over < 3000, least = Math.max(2.4, (state.stage === "air" ? 0.5 : 0) * state.over), high_ = low ? lie.over(eye) : highOf(site, eye); if (high_ < least) eye.addScaledVector(upAt(site, eye), least - high_);
     // (With a house or a tree between him and his ship he looks on from nearer.)
     if (low && state.over < 400) { let to = 1; const p = V(); for (let n = 1; n <= 10; n += 1) { p.copy(state.at).lerp(eye, n / 10); if (lie.over(p) < lie.stands(p.x, p.z) + 1.2 || (state.over < 60 && n > 2 && (outdoors.leaves(p) || wild.leaves(p)))) { to = Math.max(0.25, (n - 1) / 10); break; } } if (state.stage !== "air") while (to > 0.3 && inFront(p.copy(state.at).lerp(eye, to), seen)) to -= 0.05; close += (to - close) * ease(to < close ? 9 : 2, dt); } else close = 1; eye.lerp(state.at, 1 - close);
     return { eye, turn: seen.multiply(new THREE.Quaternion().setFromAxisAngle(V(1, 0, 0), -0.03)) };
@@ -190,7 +204,7 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     /** Whether he is on his way down now, out of fly/'s flight. */
     goesDown: () => goesDown(fly.state, place.balls[0]),
     /** He is not in this one yet, but may come over to it out of another: the ground is made round `at` (a place of fly/), `over` metres above it. Gives whether it stands. */
-    near(at, over) { if (!ready) return false; const next = placeFor(at.clone().normalize(), over, site); if (next !== site) counted(next); return open.round(site.here(at), over, 6) < 12; },
+    near(at, over) { if (!ready) return false; const up = at.clone().normalize(), next = placeFor(up, over, site); if (next !== site) counted(next); return open.round(site.here(at), over, 6) < 12 && (!heights.known || heights.known(up.x, up.y, up.z)); },
     /** From here on he is in this one. `over`: he comes over from another, so that all of it stands already. */
     begin({ over = false } = {}) {
       gone = 0; guns.clear(); gazing.set(fly.gazing);
@@ -204,12 +218,12 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     },
     /** Out of this one, back to fly/ where he is. */
     leave() { offFoot(); fly.rise({ at: site.there(state.at), turn: site.turnThere(state.turn), way: site.wayThere(state.way), eyes: site.turnThere(look), burn: state.burn, boost: state.boost }); mode = "none"; }, get gazing() { return gazing; },
-    land: () => mode === "ship" && ready && setDown(state, lie), rise: () => { if (mode === "ship") liftOff(state); }, goOut, goIn,
+    land: () => mode === "ship" && ready && finest && setDown(state, lie), rise: () => { if (mode === "ship") liftOff(state); }, goOut, goIn,
     look: (right, up) => { if (mode === "foot") walker.look(right, up); },
     /** One picture. `held`: { ahead, back, left, right, boost, fire, jump, eyes (fly/gaze.js) }; `pointer`: { x, y }, -1 to 1 from the middle, y up. */
     frame(dt, held, pointer) {
       const mid = 0.07, soft = (v) => { const a = Math.max(0, Math.abs(v) - mid) / (1 - mid); return Math.sign(v) * a ** 1.35; }, none = { stands: () => 0, ground: () => 0, wet: () => false, pads: [] };
-      if (ready) follow();
+      if (ready) { follow(); if (state.stage !== "landed" || !finest) looked(); }
       if (mode === "ship") {
         gazing.step(held.eyes, dt); const was = state.stage; if (ready) { const aims = state.stage === "air"; ray.setFromCamera(pointer, camera); shoots = guns.step(dt, { state, fire: Boolean(held.fire) && aims, aim: { from: ray.ray.origin.clone(), way: ray.ray.direction.clone() }, muzzles: fly.ship.muzzles, lie, upAt: (at) => upAt(site, at), eye: camera }) || shoots && gone > 0; }
         step(state, { ...held, x: soft(pointer.x * Math.min(1, width / height / 1.4)), y: soft(pointer.y) }, lie || none, dt, ready ? undefined : 0.5 * site.top); if (standing) state.stand = standing.stand * FOOT;
@@ -223,8 +237,8 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
         step(state, {}, lie, dt); glide.t = Math.min(1, glide.t + dt / (calm ? 0.6 : GLIDE)); const k = smoothStep(0, 1, glide.t), to = mode === "out" ? { ...eyes(), fov: ON_FOOT } : { ...chase(0), fov: LENS }, near_ = mode === "out" ? to.eye : glide.from.eye, eye = arc(glide.from.eye, to.eye, near_, k);
         fov = glide.from.fov + (to.fov - glide.from.fov) * k; dressed(0); suit *= mode === "out" ? smooth(0.7, 1, k) : 0; draw(dt, eye, glide.from.turn.clone().slerp(to.turn, k), fov); drawShip(dt, fov); if (glide.t >= 1) { mode = mode === "out" ? "foot" : "ship"; glide = null; if (mode === "ship") offFoot(); }
       }
-      seek -= dt; if (mode !== "ship" || !ready || state.stage !== "air") spot = null; else if (seek <= 0) { spot = spotUnder(state, lie); seek = 0.12; }
-      told = { mode, stage: state.stage, high: state.over, speed: state.way.length(), heat: state.heat, waits: !ready && state.high < 0.56 * site.top, land: Boolean(spot), low: ready && state.stage === "air" && state.over < 160, water: ready && state.over < 160 && lie.wet(state.at.x, state.at.z), lava: Boolean(themeOf(place.place)?.bog?.lava), pad: spot?.pad || false, pads: pads.length > 0, leave: mode === "ship" && state.stage === "landed", near: mode === "foot" && nearShip(), home: marked(site.home ? V(pads[0]?.x || 0, 2, pads[0]?.z || 0) : beyond(base, V())), others: more.map(({ key, name, site: its }) => ({ key, name, ...marked(its === site ? V() : beyond(its, V())) })), ship: mode === "foot" ? marked(state.at) : null, forced: state.forced > 0.35, beam: guns.beam, lost: state.stage === "crashed" }; return told;
+      seek -= dt; if (mode !== "ship" || !ready || state.stage !== "air") spot = null; else if (seek <= 0) { spot = finest ? spotUnder(state, lie) : null; seek = 0.12; }
+      told = { mode, stage: state.stage, high: state.over, speed: state.way.length(), heat: state.heat, waits: (!ready && state.high < 0.56 * site.top) || (ready && !finest && state.over < 1500), land: Boolean(spot), low: ready && state.stage === "air" && state.over < 160, water: ready && state.over < 160 && lie.wet(state.at.x, state.at.z), lava: Boolean(themeOf(place.place)?.bog?.lava), pad: spot?.pad || false, pads: pads.length > 0, leave: mode === "ship" && state.stage === "landed", near: mode === "foot" && nearShip(), home: marked(site.home ? V(pads[0]?.x || 0, 2, pads[0]?.z || 0) : beyond(base, V())), others: more.map(({ key, name, site: its }) => ({ key, name, ...marked(its === site ? V() : beyond(its, V())) })), ship: mode === "foot" ? marked(state.at) : null, forced: state.forced > 0.35, beam: guns.beam, lost: state.stage === "crashed" }; return told;
     },
     /** All that is seen from the middle of his ship where it stands, without the ship: `take(turn)` after each of six square pictures, `turn` which way that one looks as the ship lies. (For its windows: aboard/ground.js.) */
     round(take) { standing.group.visible = false; return SIDES.map(([x, y]) => { const turn = new THREE.Quaternion().setFromEuler(new THREE.Euler(x * Math.PI / 2, y * Math.PI / 2, 0, "YXZ")); draw(0, state.at.clone(), state.turn.clone().multiply(turn), 90); return take(turn); }); },

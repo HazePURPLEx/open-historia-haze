@@ -17,7 +17,7 @@ export const createGrain = () => {
   const t = new DataTexture(data, n, n, RGBAFormat); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 };
 
-const HEAD = `varying vec3 vAt;varying vec3 vOut;varying vec4 vStuff;varying vec3 vTint;uniform sampler2D grain;uniform vec3 soil;uniform float sandy,indoors,lamps,dusted,mirrors;${SKY}${FAR}
+const HEAD = `varying vec3 vAt;varying vec3 vOut;varying vec4 vStuff;varying vec3 vTint;uniform sampler2D grain;uniform vec3 soil;uniform float sandy,indoors,lamps,dusted,mirrors,snowed;${SKY}${FAR}
 ${SURFACES}float dice(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
 float line(float x,float w){float d=fwidth(x)*.75;return smoothstep(w+d,w-d,abs(x))*min(1.,w*2./max(d,.0001));}
 // A room seen through a wall: p is where on the opening, big its size, d the way he looks (right, up, in).
@@ -34,7 +34,7 @@ vec3 to=w+r*(26./max(.12,dot(r,n)));float u=dot(to,normalize(cross(vec3(0.,1.,0.
 vec3 wall=mix(vec3(.50,.47,.42),vec3(.44,.23,.14),step(.6,dice(vec2(id,9.))))*airy.y*(.62+.30*dice(vec2(id,2.)));vec2 f=abs(fract(vec2(x/3.1,to.y/3.4))-vec2(.5,.52));float pane=smoothstep(.28+ue/3.1,.28,f.x)*smoothstep(.27+edge/3.4,.27,f.y);wall=mix(wall,c*.62,.75*pane*(1.-smoothstep(.6,2.,edge)));wall*=.75+.25*smoothstep(0.,9.,to.y);
 return mix(c,wall,smoothstep(high+edge,high-edge,to.y)*smoothstep(12.2,12.2-ue,x));}
 // The pictures on the adverts, none with a word in it: a planet with a ring, a world that turns, a city by night, a leaf, waves, and the ships that come in. p: 0 to 1 across and up to tall.
-vec3 advert(vec2 p,float tall,float which,vec3 tint){vec2 m=p-vec2(.5,tall*.5);vec3 other=tint.brg*.5+vec3(.05,.25,.45),c=mix(tint*.035,other*.05,p.y/tall);float d=max(fwidth(p.x),.002),star=step(.985,dice(floor(p*46.)))*.8;
+vec3 advert(vec2 p,float tall,float which,vec3 tint){vec2 m=p-vec2(.5,tall*.5);vec3 other=vec3(.07,.30,.60),c=mix(tint*.035,other*.05,p.y/tall);float d=max(fwidth(p.x),.002),star=step(.985,dice(floor(p*46.)))*.8;
 if(which<.5){vec2 q=mat2(.94,.34,-.34,.94)*(m-vec2(0.,tall*.08));float r=length(q),ring=length(q*vec2(1.,3.6)),on=smoothstep(d,-d,r-.24),band=.6+.4*sin(q.y*46.+texture2D(grain,q*.7).r*5.);c+=star;c=mix(c,tint*(band*(.45+1.1*smoothstep(.26,-.2,q.x+q.y*.5))),on);float hoop=smoothstep(.055+d,.055-d,abs(ring-.40))*(1.-smoothstep(.006,.0,abs(ring-.405)));c=mix(c,other*1.7+.12,hoop*(1.-on*step(0.,q.y)));}
 else if(which<1.5){vec2 q=(m-vec2(0.,tall*.06))/.36;float r=length(q);c+=star;if(r<1.){float z=sqrt(1.-r*r);vec2 g=vec2(atan(q.x,z)*.16+seconds*.006,asin(clamp(q.y,-1.,1.))*.16);float land=smoothstep(.50,.54,texture2D(grain,g).r*.6+texture2D(grain,g*2.7).r*.4);c=mix(tint*.42,mix(tint,vec3(1.),.45),land)*(.25+.9*z);c+=tint*pow(1.-z,3.)*1.2;vec2 n=abs(fract(vec2(g.x*22.,g.y*22.))-.5);c+=tint*.14*smoothstep(.46,.5,max(n.x,n.y));}else c+=tint*.7*exp(-(r-1.)*9.);}
 else if(which<2.5){float up=p.y/tall;c=mix(other*.40,tint*.06,up);c+=vec3(1.,.72,.5)*smoothstep(.17+d,.17-d,length(m-vec2(.12,tall*.10)))*.9;for(int n=0;n<3;n++){float k=float(n),w=9.+k*4.,col=floor(p.x*w+k*.37),h=tall*(.62-.17*k)*(.45+.75*dice(vec2(col,k+3.)));float in_=step(p.y,h);vec2 f=fract(vec2(p.x*w+k*.37,p.y*w*1.4)*vec2(4.,3.));float win=step(.35,f.x)*step(.4,f.y)*step(.62,dice(floor(vec2(p.x*w+k*.37,p.y*w*1.4)*vec2(4.,3.))+k));c=mix(c,tint*(.22-.07*k)+win*mix(vec3(1.,.8,.5),tint,.4)*.75,in_);}float t=fract(seconds*.02);c+=vec3(1.)*smoothstep(.012,.0,length(p-vec2(t,tall*(.80+.06*t))))+tint*smoothstep(.006,.0,abs(p.y-tall*(.80+.06*p.x)))*step(p.x,t)*smoothstep(.35,0.,t-p.x);}
@@ -95,6 +95,8 @@ else if(k==19.){glow=vTint*(.75+lamps*1.5);c=vTint*.3;rough_=.3;}
 if(dusted>0.&&glass_<.5&&k!=40.&&k!=8.&&k!=17.&&k!=19.&&k!=7.){float s=an.y<.6?smoothstep(.75,.0,vAt.y+.45*(mid.r-.5)+.3*(fine.g-.5))*.42:k==5.||k==6.?smoothstep(.54,.80,mid.r*.45+wide.g*.35+fine.r*.2)*(k==6.?.32:.5):0.;c=mix(c,mix(soil,vec3(dot(soil,vec3(.3,.5,.2))),.3)*(.75+.5*fine.r),s*dusted);rough_=mix(rough_,1.,s*dusted);}
 ${more}if(sandy>0.&&N.y>.6&&glass_<.5&&k!=8.){float s=smoothstep(.62-.3*sandy,.86-.25*sandy,mid.r*.5+wide.r*.42+fine.g*.16);c=mix(c,soil*(.8+.4*fine.r),s*min(1.,sandy*1.4)*.85);rough_=mix(rough_,1.,s);}
 if(sandy>0.&&an.y<.5&&glass_<.5)c=mix(c,soil,smoothstep(1.6,0.,vAt.y)*sandy*.45*(.4+mid.r));
+// (On a frozen world the ground between the houses is grey ice, with snow blown over what lies in the open.)
+if(snowed>0.&&N.y>.6&&glass_<.5&&(k==5.||k==6.||k==12.)){c=mix(c,vec3(dot(c,vec3(.3,.5,.2)))*vec3(.88,1.03,1.18)*1.15,.88);if(k!=5.){float s=smoothstep(.36,.54,mid.r*.5+wide.r*.42+fine.g*.16)*.88;c=mix(c,vec3(.60,.70,.79)*(.86+.2*fine.r),s);rough_=mix(rough_,1.,s);}}
 diffuseColor.rgb=c;lean+=(fine.ba-.5)*bump_*(.3+.7*close);vec3 leans=(viewMatrix*vec4(-gu*lean.x-gv*lean.y,0.)).xyz;
 `;
 /** Where a dome is left open for the passages: `ways` has a bit for each of its six sides (city.js sideOf), `vFrom` is measured from its middle. Drawn in no place inside a passage. */

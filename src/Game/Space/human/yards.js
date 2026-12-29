@@ -109,3 +109,34 @@ export const scaffold = (b, f, p, q, out, floors) => {
   for (let k = 1; k <= floors; k += 1) { const y = k * 2; const m = P(many / 2, 0.9, 0); b.box(m[0], m[2], long / 2 + 0.2, 0.52, y - 0.06, y, panel, "#a7abae", { turn }); for (const h of [0.5, 1.02]) f.bar(P(0, 1.45, y + h), P(many, 1.45, y + h), 0.022, metal, h > 1 ? ORANGE : STEEL); for (let n = 0; n <= many; n += 1) f.bar(P(n, 0.2, y - 0.1), P(n, 1.6, y - 0.1), 0.028, metal, STEEL); }
   for (let n = 0; n < many; n += 1) if ((n + 1) % 3 === 0) for (let k = 0; k < floors; k += 1) f.bar(P(k % 2 ? n + 1 : n, 1.48, k * 2), P(k % 2 ? n : n + 1, 1.48, k * 2 + 2), 0.025, metal, STEEL);
 };
+
+/** A crane as wide as a ship, riding on four feet: `half` its reach along x, from `z0` to `z1` across, `high` to the foot of its beam. `loads`: [along, how low its hook hangs]. */
+export const gantry = (b, f, { x, z0, z1, half, high, loads = [] }) => {
+  const mid = (z0 + z1) / 2, long = (z1 - z0) / 2;
+  for (const s of [-1, 1]) {
+    const X = x + s * half; b.box(X, mid, 0.09, long + 7, 0, 0.14, metal, STEEL).box(X, mid, 0.42, long + 7, 0, 0.03, metal, DARK);
+    for (const z of [z0, z1]) {
+      // (A carriage with four wheels on a rail, its motor, a leg of steel lattice with a cable down it, and a lamp.)
+      b.box(X, z, 0.75, 2.6, 0.75, 1.55, panel, WHITE, { r: 0.08 }).box(X, z, 0.77, 2.62, 0.98, 1.22, paint, ORANGE, { r: 0.08 }); for (const o of [-1.9, -0.75, 0.75, 1.9]) { b.bar([X - 0.26, 0.56, z + o], [X + 0.26, 0.56, z + o], 0.42, metal, DARK, { sides: 18 }); for (const e of [-1, 1]) f.bar([X + e * 0.26, 0.56, z + o], [X + e * 0.27, 0.56, z + o], 0.42, metal, STEEL, { sides: 18, r2: 0.05 }); } b.box(X + s * 1.0, z, 0.3, 0.55, 0.8, 1.5, metal, GREY, { r: 0.05 }); for (const o of [-2.75, 2.75]) f.box(X, z + o, 0.3, 0.12, 0.7, 1.15, paint, ORANGE);
+      lattice(b, [X, 1.55, z], [X, high, z], 1.7, WHITE, { bay: 2.9, r: 0.13 }); b.box(X, z, 1.05, 1.05, 1.55, 1.8, metal, GREY).box(X, z, 1.05, 1.05, high - 0.2, high + 0.05, metal, GREY); f.bar([X + s * 0.95, 1.6, z + 0.6], [X + s * 0.95, high, z + 0.6], 0.05, metal, DARK, { sides: 6 });
+    }
+    // (The beam over two legs, stays in its corners, and a walk with a rail on its outer side.)
+    lattice(b, [X, high + 1.0, z0 - 2.5], [X, high + 1.0, z1 + 2.5], 1.9, WHITE, { bay: 2.9, r: 0.14 }); for (const [z, e] of [[z0, 1], [z1, -1]]) b.bar([X, high - 5.5, z + e * 0.8], [X, high, z + e * 6.2], 0.16, metal, WHITE, { sides: 8 }); b.box(X + s * 1.5, mid, 0.42, long + 2.5, high + 0.05, high + 0.11, metal, STEEL); for (const y of [0.6, 1.1]) b.bar([X + s * 1.9, high + 0.1 + y, z0 - 2.5], [X + s * 1.9, high + 0.1 + y, z1 + 2.5], 0.03, metal, ORANGE, { sides: 5 }); for (let z = z0 - 2.5; z < z1 + 2.6; z += 2.55) f.bar([X + s * 1.9, high + 0.1, z], [X + s * 1.9, high + 1.2, z], 0.025, metal, ORANGE, { sides: 5 });
+    b.box(X, mid, 1.15, 2.4, high + 1.95, high + 2.3, metal, GREY); for (const o of [-1.9, 1.9]) b.box(X, mid + o, 0.5, 0.3, high + 2.3, high + 2.9, panel, WHITE, { r: 0.05 });
+  }
+  // (The two beams the hooks ride on, from side to side, and on them for each hook its trolley with drum, motor and cab.)
+  const top = high + 3.0; for (const o of [-1.5, 1.5]) lattice(b, [x - half - 4, top, mid + o], [x + half + 4, top, mid + o], 1.5, WHITE, { bay: 2.6, r: 0.12 }); for (const e of [-1, 1]) b.box(x + e * (half + 4), mid, 0.12, 2.3, top - 0.8, top + 0.8, paint, ORANGE);
+  for (const [u, low] of loads) {
+    const X = x + u; b.box(X, mid, 1.7, 2.35, top + 0.85, top + 1.15, metal, DARK).box(X - 0.7, mid + 1.2, 0.7, 0.8, top + 1.15, top + 2.1, panel, WHITE, { r: 0.08 }).box(X - 0.7, mid + 1.2, 0.71, 0.81, top + 1.4, top + 1.55, paint, ORANGE, { r: 0.08 }); b.bar([X + 0.5, top + 1.65, mid - 1.4], [X + 0.5, top + 1.65, mid + 0.2], 0.45, metal, STEEL, { sides: 18 }); for (const e of [-1.45, 0.25]) b.bar([X + 0.5, top + 1.65, mid + e - 0.05], [X + 0.5, top + 1.65, mid + e + 0.05], 0.62, metal, GREY, { sides: 18 });
+    b.box(X + 1.6, mid - 3.0, 0.9, 0.75, top - 2.6, top - 0.6, panel, WHITE, { r: 0.08 }).box(X + 1.6, mid - 3.0, 0.91, 0.76, top - 2.1, top - 1.0, tinted, "#38505c", { r: 0.08 }); b.bar([X + 1.6, top - 0.6, mid - 3.0], [X + 1.6, top + 1.0, mid - 2.2], 0.1, metal, GREY, { sides: 8 });
+    for (const [c, d] of [[-0.25, -0.2], [0.25, -0.2], [-0.25, 0.2], [0.25, 0.2]]) b.bar([X + c, top + 1.0, mid + d], [X + c, low + 1.5, mid + d], 0.03, metal, DARK, { sides: 4 }); b.box(X, mid, 0.5, 0.3, low + 0.75, low + 1.6, paint, ORANGE, { r: 0.06 }); for (const c of [-0.25, 0.25]) f.bar([X + c, low + 1.4, mid - 0.34], [X + c, low + 1.4, mid + 0.34], 0.28, metal, DARK, { sides: 16 });
+    let was = null; for (let n = 0; n <= 10; n += 1) { const a = 1.57 - n * 0.42, p = [X + Math.cos(a) * 0.3, low + 0.32 + Math.sin(a) * 0.32, mid]; if (was) f.bar(was, p, 0.075, metal, STEEL, { sides: 7 }); was = p; }
+  }
+};
+
+/** Plates for a hull, one on another over two sleepers with blocks between them, none quite straight; `own(n)` from 0 to 1. */
+export const plates = (b, f, x, z, turn, many, own) => {
+  const c = Math.cos(turn), s = Math.sin(turn); for (const u of [-1.5, 1.5]) b.box(x + c * u, z + s * u, 0.1, 1.5, 0, 0.18, metal, DARK, { turn });
+  for (let k = 0; k < many; k += 1) { const y = 0.18 + k * 0.14, a = turn + (own(k) - 0.5) * 0.07, e = Math.cos(a), g = Math.sin(a), hex = own(k + 9) < 0.4 ? "#b9bec2" : WHITE; b.box(x, z, 2.25, 1.35, y, y + 0.035, metal, hex, { turn: a, luck: own(k + 5) }); for (const v of [-1.3, 0, 1.3]) b.box(x - g * v, z + e * v, 2.2, 0.03, y - 0.04, y, metal, GREY, { turn: a }); for (const u of [-2.2, 2.2]) b.box(x + e * u, z + g * u, 0.03, 1.32, y - 0.04, y + 0.045, metal, GREY, { turn: a }); if (k < many - 1) for (const u of [-1.5, 1.5]) for (const v of [-0.9, 0.9]) f.box(x + e * u - g * v, z + g * u + e * v, 0.08, 0.1, y + 0.035, y + 0.1, paint, ORANGE, { turn: a }); }
+  const y = 0.18 + many * 0.14 - 0.105; for (let n = 0; n < 9; n += 1) for (const v of [-1.28, 1.28]) { const u = -2.05 + n * 0.51; f.lathe(x + c * u - s * v, z + s * u + c * v, [[y, 0.03], [y + 0.02, 0.026], [y + 0.022, 0.002]], metal, STEEL, { sides: 6 }); }
+};

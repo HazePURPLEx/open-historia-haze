@@ -559,7 +559,7 @@ const NOT_THE_WORLD = new Map([
   // Game/Space/walk/heavens.js, Game/Space/open/crew.js and Game/Space/land/inGame.js: a planet one stands on or comes down to, and its star.
   ["bars", "a planet"], ["kind", "a planet"], ["look", "a planet"], ["seaTint", "a planet"], ["maps", "a planet"], ["star", "a planet"], ["year", "a planet"],
   // Game/Space/zoom/zoomView.js: what was pressed on the space map, a world or a ship.
-  ["id", "what was pressed in space"], ["ship", "what was pressed in space"],
+  ["id", "what was pressed in space"], ["place", "what was pressed in space"], ["ship", "what was pressed in space"],
 ]);
 
 test("every key of the world the game's code reads is public, filtered for the viewer, or the host's alone", () => {
