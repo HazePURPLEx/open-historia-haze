@@ -4,12 +4,12 @@
   python3 shared.py new               ->  that, for every head that has none yet or has been made anew since
 All from the finished head files, never his own. The head itself, worn as it is, isn't touched. Look at each one beside its original before it goes in (README.md)."""
 import os,sys,json,subprocess,numpy as np,cv2; from scipy.sparse import coo_matrix,diags; from scipy.sparse.linalg import splu; from scipy.spatial import cKDTree; from scipy.ndimage import distance_transform_edt as far
-from marks import load,marksOf,P,R,WORK; from matplotlib.path import Path; from wrap import weld,normals,raster,rebuilt; from pack import Pack; 
+from marks import load,marksOf,P,R,WORK,HEADS; from matplotlib.path import Path; from wrap import weld,normals,raster,rebuilt; from pack import Pack; 
 SHARED={'her':'woman-27-white-1','him':'man-28-latino-1'}   # (whose mesh it is: Clara's, and Mateo's for the men, whose necks are a man's)
 CREASE={'her':((-.87,-2.92,1.45),.32)}   # (a place under the jaw where that mesh is folded: evened out; Mateo's has none)
 LIPS=[61,146,91,181,84,17,314,405,321,375,291,409,270,269,267,0,37,39,40,185]   # (round the lips, among the 478 marks)
 PARTING=[78,191,80,81,82,13,312,311,310,415,308]   # (where the lips meet)
-PARTS=('eyes','nose','mouth','jaw'); SLOPES=.7; SIZE=2048; HEADS=json.load(open(R+'tools/scene-maker-heads/heads.json'))
+PARTS=('eyes','nose','mouth','jaw'); SLOPES=.7; SIZE=2048
 soft=lambda a,b,x:(lambda k:k*k*(3-2*k))(np.clip((x-a)/(b-a),0,1)); lin=lambda c:(c/255.)**2.2
 def steep(S,was,now=SLOPES):
     """Slopes drawn for one strength, for another: the light falls on them as it did."""
