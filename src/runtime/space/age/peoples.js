@@ -10,7 +10,7 @@ import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { YOUNG_DIALS as DIALS } from "./dials.js";
 import { starsIn } from "./farStars.js";
-import { besideRegion, REGIONS, sameDice, SUN } from "./galaxyShape.js";
+import { besideRegion, MIDDLE, REGIONS, sameDice, SUN } from "./galaxyShape.js";
 import { diceFor } from "./life.js";
 import { worldsRound } from "./stars.js";
 
@@ -69,18 +69,19 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 export const peoplesOf = (game = DIALS.deal, without = DIALS.without) => {
   const dice = sameDice(90001 + game * 7919), pack = (all) => packOf(dice, all), shut = new Set(without);
   const own = REGIONS.find(({ x, y }) => x === SUN.x && y === SUN.y), beside = besideRegion(own), open = REGIONS.filter((one) => one !== own && !shut.has(one.n));
+  // (Whoever would have come to live in the middle goes on to the next that fits, and stays who they are: `was`, `first`.)
   // (Where: the first beside the Sun's own region, two more within three regions of it, the others anywhere, and never two within 5,500 light years.)
   const spots = [], homes = pack(HOMES), take = (from, kind) => {
-    const all = packOf(dice, from, from.length);
-    for (const region of all) { if (spots.some((one) => far(one.region, region) < 5500)) continue; for (const star of starsIn(region.n)) { const world = worldsRound(star.key).find((one) => fits(kind, one)); if (world) { spots.push({ region, star, world, kind }); return; } } }
+    const all = packOf(dice, from, from.length); let was = null, first = null;
+    for (const region of all) { if (spots.some((one) => far(one.region, region) < 5500 || far(one.first, region) < 5500)) continue; for (const star of starsIn(region.n)) { const world = worldsRound(star.key).find((one) => fits(kind, one)); if (world) { was ||= world; first ||= region; if (region.n <= MIDDLE) break; spots.push({ region, star, world, kind, was, first }); return; } } }
   };
   // (The first has air and seas: somebody he can walk up to.)
   [homes[homes.indexOf("green")], homes[0]] = [homes[0], "green"]; take(beside, "green");
   homes.slice(1).forEach((kind, n) => take(n < 2 ? open.filter((one) => one.fromSun < 14000) : open, kind));
   const ways = pack(WAYS), prizes = pack(PRIZES), fears = pack(FEARS), gifts = pack(Object.keys(GIFTS)), born = pack(BORN), grown = pack(GROWN), ends = pack(ENDS), tongues = pack(TONGUES), steps = packOf(dice, [0], 0).concat(...DIALS.begin.map((many, step) => Array(many).fill(step))), order = packOf(dice, steps, steps.length), paces = pack(Array.from({ length: 15 }, (_, n) => DIALS.pace[0] + n * 5));
   const bodies = {}, names = new Set();
-  return Object.freeze(spots.map(({ region, star, world: ball, kind }, n) => {
-    const own_ = diceFor(`${ball.key}/people/${game}`), left = (n ? Object.keys(BODIES).filter((key) => BODIES[key].on.includes(kind) && !(BODIES[key].odd && bodies[key])) : ["stroller"]).sort((a, b) => (bodies[a] || 0) - (bodies[b] || 0)), least = bodies[left[0]] || 0, body = own_.pick(left.filter((key) => (bodies[key] || 0) === least)); bodies[body] = least + 1;
+  return Object.freeze(spots.map(({ region, star, world: ball, kind, was }, n) => {
+    const own_ = diceFor(`${was.key}/people/${game}`), left = (n ? Object.keys(BODIES).filter((key) => BODIES[key].on.includes(kind) && !(BODIES[key].odd && bodies[key])) : ["stroller"]).sort((a, b) => (bodies[a] || 0) - (bodies[b] || 0)), least = bodies[left[0]] || 0, body = own_.pick(left.filter((key) => (bodies[key] || 0) === least)); bodies[body] = least + 1;
     let name = ""; for (let tries = 0; tries < 60; tries += 1) { const [a, b, c] = tongues[n]; name = own_.pick(a) + own_.pick(b) + own_.pick(c); if (!names.has(name)) break; } names.add(name);
     // (The first he meets has cities: somebody to talk to.)
     const step = n === 0 ? 1 : order[n], [prizes_, likes] = prizes[n];

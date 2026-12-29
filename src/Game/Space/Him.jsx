@@ -5,6 +5,7 @@ import { himOn, spotsOn, wayFor, whoCanCome, withHim, withHimHome, withHisStay }
 import { personOf } from "../../runtime/space/age/people.js";
 import { ageOf } from "../../runtime/space/age/record.js";
 import { stoppedOf } from "../../runtime/space/age/stopped.js";
+import { withTeleport } from "../../runtime/space/age/teleport.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
 import { Stay } from "../Getting/GetRow.jsx";
 import { EarthStopped } from "./SpaceTime.jsx";
@@ -42,6 +43,17 @@ export function GoYourself({ place = "", first = "", to = "", begun = false, onE
     {tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
     <button type="button" className="oh-space-go" disabled={said.busy || Boolean(tried?.problem)} onClick={() => void said.write((was) => withHim(was, { to: key, along: with_him, stay }, when), shut)}>{to ? "Go aboard" : "Go"}</button>
     <button type="button" className="oh-win-quiet" onClick={shut}>Not now</button>
+    {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
+  </article>;
+}
+
+// Being there at once, by a power (runtime/space/age/teleport.js), with whoever he picks: opened by "Teleport there" (Getting/GetInSpace.jsx). `onGone`: he is there.
+export function TeleportThere({ to, name, world, player, when, said, onEnd, onGone }) {
+  const { date } = when, now = himOn(world, date), [along, setAlong] = useState(() => (now ? now.with.map((one) => one.id) : []));
+  return <article>
+    <Along world={world} date={date} picked={along} onChange={setAlong} />
+    <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withTeleport(was, { to, along }, when, player), () => { onEnd(); onGone(); })}>Teleport to <span data-no-translate="">{name}</span></button>
+    <button type="button" className="oh-win-quiet" onClick={onEnd}>Not now</button>
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;
 }

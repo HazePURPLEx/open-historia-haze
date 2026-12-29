@@ -3,6 +3,7 @@
 import * as THREE from "three";
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { createShip } from "../fly/ships.js";
+import { createRockLook } from "../hideout/outside.js";
 import { box, tube } from "../fly/shapes.js";
 import { dressed, modelOf, paintOf } from "./models.js";
 import { slabbed, slabsLit } from "./slabs.js";
@@ -80,7 +81,7 @@ const harbour = (it, z, r = 14, deep = 34, number = 1, plated = null, tones = to
 };
 
 // Its harbour takes the longest of his ships (31 m) with room round it, and the hall inside (hall.js) is as large. (x, y: how far its middle line is from the middle of the station.)
-export const HARBOURS = Object.freeze({ wheel: { x: 0, y: -50, z: -74, r: 20, deep: 44 }, twin: { x: 26.4, y: 1, z: -361, r: 27, deep: 60 } });
+export const HARBOURS = Object.freeze({ wheel: { x: 0, y: -50, z: -74, r: 20, deep: 44 }, twin: { x: 26.4, y: 1, z: -361, r: 27, deep: 60 }, lair: { x: 0, y: -14, z: -1200, r: 108, deep: 420 } });
 // All three are made after a model (models.js). `spin`: how it is turned about its axis for a harbour to be at the front; `docks`: the harbours, [how far round, x]; `streets`: where on the ring each is, as the model has it; `cut`: from how far out the ring is left out over a street he stands in (inside.js draws it there).
 const RIGHT = Math.PI / 180, MADE = Object.freeze({
   outpost: { spin: 0, docks: [], streets: [0], cut: 0, long: 104, wide: 100 },
@@ -113,6 +114,7 @@ const modelled = (key) => (the, { open = 0, second = false, filled = null, look 
 export const STATIONS = Object.freeze({ outpost: { make: modelled("outpost"), long: MADE.outpost.long, turns: 0 }, wheel: { make: modelled("wheel"), long: MADE.wheel.long, turns: 23 }, twin: { make: modelled("twin"), long: MADE.twin.long, turns: 0 } });
 /** `key`: runtime/space/age/stations.js SIZES. One to look at: { group, set, shade, dispose, wide }, as createShip gives them. `set({ seconds, … })` turns its ring. `open`: somebody is in a street of it, and so far each way of him its ring is left out; `filled(group)` is called once its model is there. `look`: one of LOOKS. */
 export const createStation = (key, { shades = true, open = 0, second = false, filled = null, look = "" } = {}) => {
+  if (key === "lair") return createRockLook();
   const { make, long, turns } = STATIONS[key]; let made = null; const middle = new THREE.Vector3();
   const ship = createShip("station", { shades, shadow: 2048, paints: { ...paintsFor(key, tonesOf(LOOKS[look])), ...(built(key, look)?.paints || { model: paintOf(key) }) }, make: (the) => { the.muzzle(0, 0, 0); made = make(the, { open, second, filled, look }); return { long: long * METRE }; } }); ship.group.scale.setScalar(METRE);
   return { ...ship, wide: made.wide * METRE, dispose: () => { made.leave?.(); ship.dispose(); }, set: (how) => { for (const one of made.turning || []) one.rotation.z = turns ? ((how.seconds || 0) / turns) * TAU : 0; if (!open && how.eye) { ship.group.updateWorldMatrix(true, false); made.seenFrom?.(middle.setFromMatrixPosition(ship.group.matrixWorld).distanceTo(how.eye) > made.wide * METRE * 4); } ship.set({ burn: 0, ...how }); } };

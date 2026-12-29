@@ -3,6 +3,7 @@
 //   half      half its width, height and length: what a shot meets         speed, turn   lengths a second, radians a second
 //   hull      what it holds, and `shield` over that                        big           moves as a ship of the line, not as a fighter
 //   worth     how strong it is beside a raider, as whole battles worked out shot by shot come out (about: it is what a battle that isn't flown goes by)
+//   post      it stands at a place and doesn't come to a battle or leave it: a turret (`still`), which turns and shoots, and a guard drone, which keeps near. Whoever has ships is beaten once those are gone, whatever still stands
 //   guns      [{ kind, at: [[x, y, z, which way it faces: 1 up, -1 down, 0 ahead]], every, harm, quick, reach, wild (how far it may miss, radians), small (it shoots at fighters) }]
 // Every ship is as long as shipSizes.js has it, here and in every other view. `metres`: how long, nose to tail; `drawn`: how long models.js makes it, in lengths. What is written below is in the
 // lengths of that drawing, and KINDS has all of it brought to its real size.
@@ -48,21 +49,26 @@ const DRAWN = {
 };
 // The same kinds as somebody's own ships look (Game/Space/ships/fleetShips.js), in lengths as they are: half their size, and where each of their guns stands, in the order of the guns above. Nothing else about them is different.
 const FORMS = {
-  "navy-cruiser": { of: "cruiser", half: [4.4, 3.6, 14.06], at: [
-    [[0, -0.95, -9, 1], [0, -0.81, -6.3, 1], [0, -0.66, 9.6, 1], [0, -3.68, -6.5, -1], [0, -4.57, 3.2, -1]],
-    [...both(2.45, -1.46, [-3.6]), ...both(2.45, 0.0, [3.2]), ...both(2.45, -0.65, [6]), ...both(2.3, -3.75, [-2], -1), ...both(2.3, -3.86, [6.5], -1)],
-    [...both(1.3, -0.32, [7.2]), ...both(1.3, -0.61, [8.1])],
+  "navy-cruiser": { of: "cruiser", half: [4.9, 4.1, 14.1], at: [
+    [[0, -1.24, -9.47, 1], [0, -0.88, -4.5, 1], [0, 0.2, 10.5, 1], [0, -3.38, -9, -1], [0, -4.8, 3.2, -1]],
+    [...both(1.7, -0.66, [-3.6]), ...both(3.2, -0.18, [3.2]), ...both(3.1, -0.72, [7.8]), ...both(2, -3.5, [-2], -1), ...both(2, -3.75, [6.5], -1)],
+    [...both(1.6, 0.36, [4, 6])],
   ] },
   "navy-fighter": { of: "fighter", half: [1.2, 0.45, 1.1], at: [both(0.72, -0.1, [-0.75], 0)] },
-  "navy-flagship": { of: "flagship", half: [6.4, 4.8, 24.61], at: [
-    [[0, -1.49, -24.7, 0]],
-    [[0, 0.24, -16.5, 1], [0, -0.01, -11.5, 1], [0, 0.56, -6.8, 1], [0, -4.18, -14, -1], [0, -4.54, -5, -1], [0, -4.93, 6, -1]],
-    [...both(2.7, -1.05, [-10]), ...both(2.7, -0.02, [-4.6]), ...both(2.7, 0.38, [1.5]), ...both(2.7, 0.37, [7.5]), ...both(2.6, -2.93, [-9], -1), ...both(2.6, -4.04, [0], -1), ...both(2.6, -3.63, [9], -1)],
-    [...both(1.9, 0.78, [2.4]), ...both(1.9, 0.94, [3.6]), ...both(1.9, 1.15, [4.8])],
+  "navy-flagship": { of: "flagship", half: [8, 6.6, 24.6], at: [
+    [[0, -2.2, -24.7, 0]],
+    [[0, -0.58, -17.1, 1], [0, -0.22, -13.4, 1], [0, 0.2, -6.1, 1], [0, -4.92, -14, -1], [0, -5.64, -5, -1], [0, -7.42, 7, -1]],
+    [...both(4.8, -1.52, [-4]), ...both(7.1, -0.78, [2, 9, 15]), ...both(2.6, -5.05, [-9], -1), ...both(3, -5.42, [0], -1), ...both(7, -4.84, [8], -1)],
+    [...both(2.4, 0.95, [3.5, 5.5, 7.5])],
   ] },
 };
+// What guards a place: guns/looks.js has how it looks. Its harm, reach and hull are only what is usual: every battle has them from the Rules & AI page.
+const POSTS = {
+  turret: { name: "Turret", many: "turrets", post: true, still: true, half: [1.7, 2.9, 2.6], speed: 0, turn: 2.4, hull: 300, shield: 0, worth: 1, guns: [{ kind: "bolt", at: [[0, 0.9, -4.4, 1]], every: 0.4, harm: 6, quick: 620, reach: 4000 / METRES, wild: 0.013 }] },
+  drone: { name: "Guard drone", many: "guard drones", post: true, half: [1, 0.9, 0.9], speed: 84, turn: 1.7, hull: 26, shield: 0, worth: 0.5, keeps: 2500 / METRES, guns: [{ kind: "bolt", at: [[0, 0, -1, 0]], every: 0.24, harm: 0.95, quick: 520, reach: 220, wild: 0.016 }] },
+};
 const sized = ({ metres, drawn, ...k }) => { const size = metres ? metres / METRES / drawn : 1; return Object.freeze({ ...k, size, half: k.half.map((v) => v * size), guns: k.guns.map((g) => ({ ...g, at: g.at.map(([x, y, z, face]) => [x * size, y * size, z * size, face]) })) }); };
-export const KINDS = Object.freeze(Object.fromEntries(Object.entries(DRAWN).map(([kind, one]) => [kind, sized(one)])));
+export const KINDS = Object.freeze(Object.fromEntries(Object.entries({ ...DRAWN, ...POSTS }).map(([kind, one]) => [kind, sized(one)])));
 
 // A kind as somebody's own ships of it look (`look`: a key of FORMS, one already made (Game/Space/fly/battle/designed.js), or nothing: as it is drawn otherwise).
 const kept = new Map();
@@ -83,4 +89,6 @@ export const YOURS = Object.freeze({
 });
 // Every other number of the fight. (Of `power`: what he pushes it to does so much more, and the other two so much less. `his`: his own shots do so much more than anybody's; `lance`: what of a great beam's
 // harm reaches him; `aim`: how far beside a small ship he may aim, as a share of how far off it is.) Those a player would want to change are on the Rules & AI page: age/battles.js battleRules has them from there.
-export const FIGHT = Object.freeze({ apart: 900, waits: 3, mendsAfter: 4, mends: 0.035, power: 1.5, less: 0.85, near: 260, faster: 1.35, dies: 3.2, drops: 3, flees: 6.5, his: 2.2, lance: 0.25, aim: 0.015 });
+export const FIGHT = Object.freeze({ apart: 900, behind: 74, waits: 3, mendsAfter: 4, mends: 0.035, power: 1.5, less: 0.85, near: 260, faster: 1.35, dies: 3.2, drops: 3, flees: 6.5, his: 2.2, lance: 0.25, aim: 0.015 });
+// Beside another people's fleet he begins further back, with their ships to his left and right, and the other side nearer, so that he sees both from the first moment.
+export const BESIDE = Object.freeze({ apart: 340, behind: 170 });
