@@ -75,7 +75,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, wish }) 
   const [away, setAway] = useState(false), roam = useRef(null), jobs = useJobFlight({ said, flying: stage === "fly" && !below && !away, lands: Boolean(land), onFight: (job) => latest.current.hunt(job) });
 
   // Where his ship is, kept in the save: the map of space shows it there, and he begins there again.
-  const keepWhere = useCallback(() => { if (latest.current.stage !== "fly" || !fly.current) return; const { when } = today(), { place } = stood.current, its = roam.current?.between ? null : ground.current?.where() || fly.current.where(); if (its) void mutateWorldState((world) => withShipAt(world, { place, lng: its.lng, lat: its.lat, turn: its.turn, landed: Boolean(its.landed) }, when)); }, []);
+  const keepWhere = useCallback(() => { if (latest.current.stage !== "fly" || !fly.current) return; if (roam.current?.between) { void roam.current.letGo(fly.current.state.at); return; } const { when } = today(), { place } = stood.current, its = ground.current?.where() || fly.current.where(); if (its) void mutateWorldState((world) => withShipAt(world, { place, lng: its.lng, lat: its.lat, turn: its.turn, landed: Boolean(its.landed) }, when)); }, []);
   // Out of the ship, and back to the map: over the world he has flown to.
   const out = useCallback(() => { keepWhere(); const { world, when } = today(), place = fliesRound(world, when.date), stands = ground.current?.where()?.key; latest.current.onEnd(); if (place) latest.current.go(stands && colonyBy(world, stands) ? { colony: stands } : { place: place === "earth" ? "orbit" : place }); }, [keepWhere]);
   const foot = useFoot(), { own: his } = foot, afoot = below?.mode === "foot";
@@ -295,13 +295,13 @@ const TripDay = () => <p data-no-translate="">{daySaid(useTime().date)}</p>;
 const write = (pen, said, x, y) => { pen.save(); pen.shadowBlur = 0; pen.lineJoin = "round"; pen.strokeStyle = "rgb(0 0 0 / 78%)"; pen.lineWidth = 4; pen.strokeText(said, x, y); pen.fillText(said, x, y); pen.restore(); };
 const arrow = (pen, [x, y], said, tint) => { const w = window.innerWidth, h = window.innerHeight, far = Math.hypot(x, y) || 1, dx = x / far, dy = y / far, k = Math.min((w / 2 - 60) / Math.abs(dx || 1e-6), (h / 2 - 130) / Math.abs(dy || 1e-6)), px = w / 2 + dx * k, py = h / 2 + dy * k; pen.fillStyle = tint; pen.beginPath(); pen.moveTo(px + dx * 12, py + dy * 12); pen.lineTo(px - dy * 8 - dx * 4, py + dx * 8 - dy * 4); pen.lineTo(px + dy * 8 - dx * 4, py - dx * 8 - dy * 4); pen.fill(); write(pen, said, px - dx * (16 + pen.measureText(said).width / 2), py - dy * 22 + 5); };
 // Between the worlds the arrow at the edge is for the one he is bound for, where that isn't on the picture; before he points at any there is none.
-const boundTo = (told, bound) => {
+export const boundTo = (told, bound) => {
   if (!told.system || (!bound && !told.system.on)) return told; const to = told.system.worlds.filter((one) => one.place === bound).sort((a, b) => a.moon - b.moon)[0];
   // (Nor while he comes to another: that one lies large before him.)
   const comes = told.system.worlds.some((one) => one.place !== bound && one.front && !one.hidden && one.wide > window.innerHeight * 0.08);
   return { ...told, places: [], over: to?.name || told.over, home: to && !comes ? { ...to, seen: to.front && to.x > 0 && to.y > 0 && to.x < window.innerWidth && to.y < window.innerHeight } : { ...told.home, seen: true } };
 };
-const draw = (pen, { marks, places, home, over: above, ready }, pointer, state) => {
+export const draw = (pen, { marks, places, home, over: above, ready }, pointer, state) => {
   const w = window.innerWidth, h = window.innerHeight, large = parseFloat(getComputedStyle(document.documentElement).fontSize) || 16; pen.clearRect(0, 0, w, h); pen.font = `600 ${Math.round(large * 0.9)}px Figtree, system-ui, sans-serif`; pen.textAlign = "center"; pen.shadowColor = "rgb(0 0 0 / 80%)"; pen.shadowBlur = 4;
   for (const one of marks) {
     if (!one.front || one.hidden) continue; const r = Math.max(9, one.wide * 1.15);

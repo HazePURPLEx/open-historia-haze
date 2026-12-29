@@ -19,8 +19,6 @@ const MOVES = Object.freeze({ scout: [82, 240, 1], cruiser: [58, 175, 0.62], bui
 const CRUISER = SHIP_METRES.cruiser / METRES, CLOSE = 420;
 export const armedKind = (kind) => kind === "cruiser" || kind === "flagship";
 export const rowOfKind = (kind) => { const [speed, boost, turn] = MOVES[kind]; return { speed, boost, turn, long: SHIP_METRES[kind] / METRES, shot: armedKind(kind) ? GREAT : NO_GUN }; };
-/** Which of its kinds of ship he can sit in, the one that leads it first. */
-export const seatsIn = (ships) => [...new Set(inFormation(ships).map(({ kind }) => kind))];
 
 let work = null;
 /** Fetches what a fleet looks like; it never fails for a ship of the navy that couldn't be had, which is drawn as it was before there were any. */

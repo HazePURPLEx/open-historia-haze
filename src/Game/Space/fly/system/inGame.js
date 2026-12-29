@@ -36,7 +36,7 @@ const spotOn = (road) => { const at = wayOf(road)?.(road.share); return at ? new
 /** `helm`: whose; `today()`: { world, when: { date, round } } as the save has it; `looks(place)`, `towns()`, `hour()`: as picture.js; `write(change, order)`: into the save, a promise (`order`: it is sent somewhere else than it was); `onAway()`: he has left the world he was at; `onHere(place)`: he is
     at one, and it is written down; `onHome()`: he is by an Earth he had stopped; `onStop(why)`: time has stopped on the way; `onSearched(found)`: police went through his ship as he came there. */
 export const createRoaming = ({ helm = OWN_HELM, today, looks, towns, hour, write, onAway, onHere, onHome, onStop, onSearched = () => {} }) => {
-  let place = null, begun = "", way = null, since = 0, wants = "", sure = 0, bound = "", due = "", sent = "", from = "", here = "", busy = false, seen = {}, stands = null;
+  let place = null, begun = "", way = null, since = 0, wants = "", sure = 0, bound = "", due = "", sent = "", from = "", here = "", busy = false, flew = false, seen = {}, stands = null;
   // (Every number of it is on the Rules & AI page: SPACE_WAY.)
   const say = (id) => ruleNumber(today().world, id);
   const now = () => diffGameDays(begun, timeNow().date) + partOfDay(), drive = () => place?.system.drive, without = (to) => goneWorlds(today().world).filter((one) => roundTheSun(one) && one !== to).sort();
@@ -45,9 +45,9 @@ export const createRoaming = ({ helm = OWN_HELM, today, looks, towns, hour, writ
   const behind = (to, at) => { const [a, b] = [from, to].map(ballAt); return a && b && a !== b ? Math.max(0, 1 - b.at.distanceTo(at) / Math.max(1, a.at.distanceTo(b.at))) : 0; };
   const slow = () => { way?.leave(); way = null; }, lag = ({ date }) => Math.max(0, diffGameDays(date, timeNow().date));
   // (The save may be some days behind the clock on the screen while time goes quickly.)
-  const course = (to, at) => { const days = daysTo(to, at), order = to !== helm.bound(today().world, today().when.date), had = behind(to, at); bound = to; due = addGameDays(timeNow().date, days); void write((was) => { const { when } = today(); return helm.course(was, to, days + lag(when), when, had); }, order); };
+  const course = (to, at) => { const days = daysTo(to, at), order = to !== helm.bound(today().world, today().when.date), had = behind(to, at); bound = to; due = addGameDays(timeNow().date, days); flew = false; return write((was) => { const { when } = today(); return helm.course(was, to, days + lag(when), when, had); }, order); };
   const comes = async (to) => {
-    busy = true; slow(); let found = null;
+    busy = true; flew = false; slow(); let found = null;
     try {
       if (!helm.key && to === "earth" && stoppedOf(today().world)) { onHome(); return; }
       { const { world, when: { date } } = today(), goes = helm.bound(world, date); if (helm.round(world, date) !== to || goes) { await pauseTime(); await write((was) => { const come = helm.comes(was, to, today().when); found = come.found; return come; }, goes !== to); void letTimeGo(); } }
@@ -58,6 +58,8 @@ export const createRoaming = ({ helm = OWN_HELM, today, looks, towns, hour, writ
     get place() { return place; }, get on() { return Boolean(place && !place.system.gone); }, get drive() { return this.on ? drive() : null; },
     /** He is out between the worlds, on a way he steers. */
     get between() { return this.on && !here; },
+    /** The world he is at, "" out between them. */
+    get here() { return this.on ? here : ""; },
     /** The one he is bound for there, or "". */
     get bound() { return this.between ? bound : ""; }, daysTo: (key, at) => daysTo(key, at),
     /** The place for createFly or its arrive(), with him at a world of it: over a spot of it, { lng, lat }, or the first of his places there; or before the harbour of the station `docked`, where his ship lay in it. */
@@ -67,7 +69,7 @@ export const createRoaming = ({ helm = OWN_HELM, today, looks, towns, hour, writ
     },
     /** The same, with him out on the way his ship is on, as `helm.road` tells it. */
     async openOn(road) {
-      const goes = road.to; slow(); bound = goes; ({ due } = road); sent = helm.key ? goes : ""; ({ from } = road); here = ""; wants = ""; stands = null; return this.made({ place: goes, way: { from, to: goes, share: road.share, at: spotOn(road) } }, without(goes), "");
+      const goes = road.to; slow(); bound = goes; ({ due } = road); sent = helm.key ? goes : ""; ({ from } = road); here = ""; wants = ""; stands = null; flew = false; return this.made({ place: goes, way: { from, to: goes, share: road.share, at: spotOn(road) } }, without(goes), "");
     },
     async made(at, gone, docked) {
       const { place: to } = at;
@@ -86,13 +88,15 @@ export const createRoaming = ({ helm = OWN_HELM, today, looks, towns, hour, writ
     /** After every picture he flies in. `at`: where he is, as flight.js has it. */
     step(dt, at) {
       if (!this.on || busy) return; const its = drive(), moving = its.on || its.quick > 0; since += dt;
-      if (moving) { way ||= wayTime(); way.gone(its.went); if (its.on && since > BEGINS) { const why = wayStops(); if (why) { its.stop(); its.quick = 0; slow(); if (!here && bound) course(bound, at); onStop(why); return; } } } else if (way) { slow(); if (!here && bound) course(bound, at); }
+      if (moving) { flew = true; way ||= wayTime(); way.gone(its.went); if (its.on && since > BEGINS) { const why = wayStops(); if (why) { its.stop(); its.quick = 0; slow(); if (!here && bound) course(bound, at); onStop(why); return; } } } else if (way) { slow(); if (!here && bound) course(bound, at); }
       if (here && !its.anchor) { here = ""; onAway(); }
       if (its.held && its.anchor.one.place && its.anchor.one.place !== here) { void comes(its.anchor.one.place).catch((error) => console.warn("[system]", error)); return; }
       if (here) return;
       // Whichever he points at for a moment is where he is bound.
       const to = its.ahead?.one.place || ""; if (to !== wants) { wants = to; sure = 0; } else sure += dt; if (to && to !== bound && !sent && sure > say("w-point")) course(to, at); else if (bound && timeNow().date >= addGameDays(due, -1)) course(bound, at);
     },
+    /** He lets go of it, or looks at the map: it goes on from where he has flown it to. A promise; nothing is written where he hasn't flown it anywhere. */
+    async letGo(at) { if (this.between && bound && flew && !busy) await course(bound, at); },
     drop() { slow(); place = null; here = ""; bound = ""; sent = ""; },
   };
 };
