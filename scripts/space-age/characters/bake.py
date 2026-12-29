@@ -59,13 +59,14 @@ def gilded(name, rough, metal, bump=0.0):   # (in the colour its points bring al
 def wool(name, colour, rough):   # (heavy woven cloth: threads across and along, and a little shabby)
     m, t = nodes(name); at = add(t, "ShaderNodeTexCoord").outputs["Object"]; big = add(t, "ShaderNodeTexNoise", Vector=at, Scale=7.0, Detail=6.0).outputs[0]; fine_ = add(t, "ShaderNodeTexNoise", Vector=add(t, "ShaderNodeMapping", Vector=at, Scale=(620.0, 620.0, 150.0)).outputs[0], Scale=1.0, Detail=2.0).outputs[0]; weave = add(t, "ShaderNodeTexWave", Vector=at, Scale=260.0, Distortion=1.5, bands_direction="Z").outputs["Fac"]; crease = add(t, "ShaderNodeTexNoise", Vector=add(t, "ShaderNodeMapping", Vector=at, Scale=(22.0, 22.0, 6.0)).outputs[0], Scale=1.0, Detail=3.0, Distortion=0.8).outputs[0]
     c = mix(t, big, (*[v * 0.65 for v in colour], 1), (*[v * 1.45 for v in colour], 1)); c = mix(t, fine_, mix(t, 0.45, c, (0, 0, 0, 1)), mix(t, 0.10, c, (0.25, 0.2, 0.16, 1))); n1 = add(t, "ShaderNodeBump", Height=crease, Strength=0.5, Distance=0.0022); n2 = add(t, "ShaderNodeBump", Height=weave, Strength=0.25, Distance=0.0004, Normal=n1.outputs[0]); n3 = add(t, "ShaderNodeBump", Height=fine_, Strength=0.35, Distance=0.0005, Normal=n2.outputs[0]); WAYS[m] = finish(t, c, add(t, "ShaderNodeCombineColor", Red=1.0, Green=rough, Blue=0.0).outputs[0], n3.outputs[0]); return m
-stuffs |= {"wool": wool("wool", (0.021, 0.0150, 0.0125), 0.80), "iron": plain("iron", (0.050, 0.046, 0.044), 0.36, 0.85, 0.00006, 260.0, (0.26, 0.235, 0.21)), "gild": gilded("gild", 0.34, 0.92), "gem": gilded("gem", 0.10, 0.0)}
+stuffs |= {"wool": wool("wool", (0.021, 0.0150, 0.0125), 0.80), "iron": plain("iron", (0.050, 0.046, 0.044), 0.43, 0.85, 0.00006, 260.0, (0.15, 0.135, 0.12)), "gild": gilded("gild", 0.40, 0.72), "gem": gilded("gem", 0.10, 0.0)}
 finer = {"skin": [], "wear": []}
 for name in u["names"]: kinds = sorted(set(u[f"high/{name}/S"])); finer["skin" if name.startswith("hand") else "wear"].append(mesh("h-" + name, u[f"high/{name}/P"], u[f"high/{name}/F"], kinds=np.array([kinds.index(k) for k in u[f"high/{name}/S"]]), mats=[stuffs[k] for k in kinds], tint=(lambda c: np.repeat(np.clip(np.abs(c), 0, 1)[:, None], 3, 1) if c.ndim == 1 else c)(u[f"high/{name}/C"]) if f"high/{name}/C" in u else None))
 say("fine pieces")
+FAR = json.loads(str(u["far"])) if "far" in u else {}   # (how far worked metal stands out from its piece)
 def draw(g, way, image, px):
     show(way); P, F, N, UV, bust, of = light[g]
-    for which, sources, reach in ((bust, [big], 0.0035), *((of == o.name[2:], [o], 0.0045) for o in finer.get(g, []))):
+    for which, sources, reach in ((bust, [big], 0.0035), *((of == o.name[2:], [o], FAR.get(o.name[2:-1], FAR.get(o.name[2:], 0.0045))) for o in finer.get(g, []))):
         if not which.any(): continue
         o = mesh("low", P, F[which], N=N, UV=UV); m, t = nodes("to"); add(t, "ShaderNodeOutputMaterial"); n = t.nodes.new("ShaderNodeTexImage"); n.image = image; t.nodes.active = n; n.select = True; o.data.materials.append(m)
         for q in S.objects: q.select_set(q in sources or q is o); q.hide_render = not (q in sources or q is o)
@@ -75,8 +76,8 @@ for g in light:
         i = bpy.data.images.new(f"{g}-{way}", px, px, alpha=True, float_buffer=False, is_data=way != "colour"); i.generated_color = (0, 0, 0, 0); draw(g, way, i, px); i.filepath_raw = f"{out}/{g}-{way}.png"; i.file_format = "PNG"; i.save(); say(g, way)
 # How much of the sky each place sees.
 for q in S.objects: q.hide_render = True
-all_ = {}
-for g, (P, F, N, UV, _, of) in light.items(): Q = P.copy(); i = np.unique(F[np.char.startswith(of, "hand") | np.char.startswith(of, "sleeve") | np.char.startswith(of, "cuff")]); Q[i, 0] += np.sign(Q[i, 0]) * 0.25; all_[g] = mesh("ao-" + g, Q, F, N=N, UV=UV)   # (arms held away, or their shade would stay on the coat when they move)
+all_ = {}; ARMS = {n: u[f"low/{n}/W"][:, [k for k, b in enumerate(u["bones"]) if str(b)[:-1] in ("arm", "fore", "hand")]].sum(1) for n in u["names"] if n == "bodice"} if "bones" in u else {}
+for g, (P, F, N, UV, _, of) in light.items(): Q = P.copy(); i = np.unique(F[np.char.startswith(of, "hand") | np.char.startswith(of, "sleeve") | np.char.startswith(of, "cuff")]); Q[i, 0] += np.sign(Q[i, 0]) * 0.25; loose = np.flatnonzero(np.isin(saved[f"{g}/part"], list(ARMS))); Q[loose, 0] += np.sign(Q[loose, 0]) * 0.25 * np.array([ARMS[n][k] for n, k in zip(saved[f"{g}/part"][loose], saved[f"{g}/index"][loose])]) if len(loose) else 0; all_[g] = mesh("ao-" + g, Q, F, N=N, UV=UV)   # (arms held away, or their shade would stay on the coat when they move)
 S.cycles.samples = 16; S.world = bpy.data.worlds.new("w"); S.world.light_settings.distance = 0.16
 for g, o in all_.items():
     i = bpy.data.images.new(f"{g}-ao", PX // 2, PX // 2, is_data=True); m, t = nodes("to"); add(t, "ShaderNodeOutputMaterial"); n = t.nodes.new("ShaderNodeTexImage"); n.image = i; t.nodes.active = n; o.data.materials.append(m); [q.select_set(q is o) for q in S.objects]; bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type="AO", use_selected_to_active=False, margin=6); i.filepath_raw = f"{out}/{g}-ao.png"; i.file_format = "PNG"; i.save(); say(g, "ao")

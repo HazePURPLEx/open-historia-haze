@@ -55,3 +55,16 @@ def strap(name, line, N, wide, thick, closed=True, studs=0.0135, stud=0.0033, bo
     if not studs: return
     P = np.r_[L, L[:1]] if closed else L; s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P, axis=0), axis=1))]; many = max(1, round(s[-1] / studs)); NN = np.r_[N, N[:1]] if closed else N
     for x in (np.arange(many) + 0.5) / many * s[-1]: at, n = (np.array([np.interp(x, s, q[:, k]) for k in range(3)]) for q in (P, NN)); add(high, name, *dome(at + unit(n) * thick, n, stud, stud * 0.62), "metal")
+def one_skin(sheets, box, step=0.0035):
+    """One closed skin round open sheets (points, faces) that lie side by side or over each other with gaps between, inside `box` (lowest, highest corner)."""
+    from scipy.ndimage import binary_dilation, binary_erosion, binary_fill_holes, gaussian_filter; from scipy.spatial import cKDTree; from skimage.measure import marching_cubes
+    lo, hi = np.array(box[0], float), np.array(box[1], float); size = np.ceil((hi - lo) / step).astype(int); full = np.zeros(size, bool); pts = []
+    for P, F in sheets:
+        A = P[F]; many = np.maximum(2, np.ceil(np.linalg.norm(A - np.roll(A, 1, 1), axis=2).max(1) / (step * 0.7)).astype(int) + 1)
+        for m in np.unique(many): i, j = np.meshgrid(np.linspace(0, 1, m), np.linspace(0, 1, m), indexing="ij"); k = i + j < 1.0001; w = np.stack([i[k], j[k], 1 - i[k] - j[k]], 1); pts.append(np.einsum("wk,fkc->fwc", w, A[many == m]).reshape(-1, 3))
+    pts = np.concatenate(pts); i = np.floor((pts - lo) / step).astype(int); i = i[((i >= 0) & (i < size)).all(1)]; full[tuple(i.T)] = True; full = binary_dilation(full, iterations=2); solid = full.copy()
+    for axis in (0, 2):   # (every slice across an arm, and across the body, is a closed ring)
+        for k in range(size[axis]): at_ = (slice(None),) * axis + (k,); solid[at_] |= binary_fill_holes(full[at_])
+    solid = binary_erosion(solid, iterations=2, border_value=1); v, f, _, _ = marching_cubes(np.pad(gaussian_filter(solid.astype(np.float32), 1.0), 1), 0.5); v = lo + (v - 0.5) * step; f = f.astype(int); n = normals(v, f)
+    if (np.cross(v[f[:, 1]], v[f[:, 2]]) * v[f[:, 0]]).sum() < 0: f = f[:, ::-1]; n = -n
+    d, k = cKDTree(pts).query(v, workers=-1); go = ((pts[k] - v) * n).sum(1) * (d < step * 2); return eased(v + n * go[:, None], f, 6, 0.5), f

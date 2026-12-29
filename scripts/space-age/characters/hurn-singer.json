@@ -1,7 +1,7 @@
 {
  "key": "hurn-singer",
  "calm": true,
- "trim": [0, -0.015, 0.068, 1.57],
+ "trim": [0, -0.015, 0.072, 1.585],
  "lace": {
   "crown": {
    "box": [
