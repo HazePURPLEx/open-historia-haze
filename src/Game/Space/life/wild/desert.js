@@ -6,7 +6,7 @@ import { Matrix4, Quaternion, Vector3 } from "three";
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), ease = (t) => { const k = Math.min(1, Math.max(0, t)); return k * k * (3 - 2 * k); };
 /** As GAITS of gait.js. `near`: what else comes down to the ground, and `sole`: where a foot rests on it, if not on its toes (gait.js soles). `under`: how much farther ahead a foot is set down than where it stands in the file, where one leg stands forward and one back. */
 export const DESERT_GAITS = Object.freeze({
-  reaper: { beat: { L1: 0, R2: 0.05, L3: 0.1, R1: 0.5, L2: 0.55, R3: 0.6 }, stands: 0.6, step: 0.24, lift: 0.09, bob: 0.008, near: ["tipL", "tipR"] },
+  reaper: { beat: { L1: 0, R2: 0.05, L3: 0.1, R1: 0.5, L2: 0.55, R3: 0.6 }, stands: 0.6, step: 0.24, lift: 0.09, bob: 0.008, down: { R2: 0.008, L3: 0.022, R1: 0.004, L2: 0.011, R3: 0.025 }, near: ["tipL", "tipR"] },
   dragon: { beat: { L2: 0, L1: 0.24, R2: 0.5, R1: 0.74 }, stands: 0.68, step: 0.26, lift: 0.09, bob: 0.012, under: { L2: -0.11, R2: 0.11 }, sole: { L1: V(1, 1, 0.5), R1: V(1, 1, 0.5) } },
 });
 

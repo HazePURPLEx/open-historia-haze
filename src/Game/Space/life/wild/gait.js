@@ -6,15 +6,15 @@ import { DESERT_GAITS, desertMoves } from "./desert.js";
 import { SEA_GAITS, seaMoves } from "./sea.js";
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), at = (row) => new Vector3(...row), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1), TAU = Math.PI * 2;
-/** `beat`: when each foot is lifted, of one round of steps; `stands`: how much of a round a foot stands; `step`: how far the body goes meanwhile; `lift`: how high a foot goes. */
+/** `beat`: when each foot is lifted, of one round of steps; `stands`: how much of a round a foot stands; `step`: how far the body goes meanwhile; `lift`: how high a foot goes; `down`: how much lower a foot is set down than it hangs in the file. */
 export const GAITS = Object.freeze({
   // (Three feet at a time, as insects do.)
-  beetle: { beat: { L1: 0, R2: 0.04, L3: 0.08, R1: 0.5, L2: 0.54, R3: 0.58 }, stands: 0.58, step: 0.3, lift: 0.1, bob: 0.008 },
-  icespider: { beat: { L1: 0, R2: 0.1, L3: 0.03, R4: 0.12, R1: 0.5, L2: 0.6, R3: 0.53, L4: 0.62 }, stands: 0.6, step: 0.40, lift: 0.16, bob: 0.018 },
-  spider: { beat: { L1: 0, R2: 0.1, L3: 0.03, R4: 0.12, R1: 0.5, L2: 0.6, R3: 0.53, L4: 0.62 }, stands: 0.6, step: 0.13, lift: 0.055, bob: 0.006 },
-  croc: { beat: { L2: 0, L1: 0.25, R2: 0.5, R1: 0.75 }, stands: 0.7, step: 0.12, lift: 0.035, bob: 0.004 },
+  beetle: { beat: { L1: 0, R2: 0.04, L3: 0.08, R1: 0.5, L2: 0.54, R3: 0.58 }, stands: 0.58, step: 0.3, lift: 0.1, bob: 0.008, down: { R2: 0.021, R3: 0.023, L2: 0.023, L1: 0.007 } },
+  icespider: { beat: { L1: 0, R2: 0.1, L3: 0.03, R4: 0.12, R1: 0.5, L2: 0.6, R3: 0.53, L4: 0.62 }, stands: 0.6, step: 0.40, lift: 0.16, bob: 0.018, down: { R2: 0.053, L2: 0.052, R3: 0.077, R4: 0.103, R1: 0.012, L4: 0.012 } },
+  spider: { beat: { L1: 0, R2: 0.1, L3: 0.03, R4: 0.12, R1: 0.5, L2: 0.6, R3: 0.53, L4: 0.62 }, stands: 0.6, step: 0.13, lift: 0.055, bob: 0.006, down: { L3: 0.022, R4: 0.032, L4: 0.033, R3: 0.008, R2: 0.008, R1: 0.007 } },
+  croc: { beat: { L2: 0, L1: 0.25, R2: 0.5, R1: 0.75 }, stands: 0.7, step: 0.12, lift: 0.035, bob: 0.004, down: { L2: 0.018, R2: 0.016, R1: 0.011 } },
   boar: { beat: { L2: 0, L1: 0.22, R2: 0.5, R1: 0.72 }, stands: 0.66, step: 0.12, lift: 0.035, bob: 0.006 },
-  giant: { beat: { L1: 0, R1: 0.5 }, stands: 0.62, step: 0.09, lift: 0.03, bob: 0.01 },
+  giant: { beat: { L1: 0, R1: 0.5 }, stands: 0.62, step: 0.09, lift: 0.03, bob: 0.01, down: { L1: 0.015, R1: 0.007 } },
   // (No animals: who goes his rounds on the lost world, open/lost/rounds.js.)
   keeper: { beat: { L1: 0, R1: 0.5 }, stands: 0.61, step: 0.34, lift: 0.08, bob: 0.012 },
   guard: { beat: { L1: 0, R1: 0.5 }, stands: 0.6, step: 0.42, lift: 0.13, bob: 0.018 },
@@ -23,7 +23,7 @@ export const GAITS = Object.freeze({
   titan: { beat: { L2: 0, L1: 0.25, R2: 0.5, R1: 0.75 }, stands: 0.72, step: 0.36, lift: 0.09, bob: 0.012 },
   rhino: { beat: { L2: 0, L1: 0.25, R2: 0.5, R1: 0.75 }, stands: 0.72, step: 0.30, lift: 0.07, bob: 0.01 },
   wolf: { beat: { L2: 0, L1: 0.22, R2: 0.5, R1: 0.72 }, stands: 0.6, step: 0.42, lift: 0.12, bob: 0.015 },
-  lava: { beat: { L1: 0, R2: 0.03, L3: 0.06, R1: 0.5, L2: 0.53, R3: 0.56 }, stands: 0.62, step: 0.28, lift: 0.1, bob: 0.01 },
+  lava: { beat: { L1: 0, R2: 0.03, L3: 0.06, R1: 0.5, L2: 0.53, R3: 0.56 }, stands: 0.62, step: 0.28, lift: 0.1, bob: 0.01, down: { L1: 0.031, R1: 0.035, R3: 0.03 } },
   fly: { beat: {}, stands: 0.6, step: 1, lift: 0, bob: 0 }, wyvern: { beat: {}, stands: 0.6, step: 1, lift: 0, bob: 0 },
   ...DESERT_GAITS, ...SEA_GAITS,
 });
@@ -99,7 +99,7 @@ export const createGait = (kind, rows) => {
       for (const leg of legs) {
         const part = (round + 1 - gait.beat[leg.name]) % 1, swings = 1 - stands; let along, high = 0; if (part < swings) { const t = part / swings, e = t * t * (3 - 2 * t); along = -0.5 + e; high = Math.sin(t * Math.PI); } else along = 0.5 - (part - swings) / stands;
         // (Turning, each goes round the middle; standing still, all of them come to rest under it.)
-        const go = along * long * m * Math.sign(speed || 1) * Math.min(1, Math.abs(speed) / Math.max(1e-6, pace)), round_ = along * m * (long / Math.max(1e-6, pace)) * spins, goal = held.copy(leg.ankle); goal.z += gait.under?.[leg.name] || 0; goal.x += Math.sin(round_) * leg.ankle.z; goal[gait.aside ? "x" : "z"] += go; goal.z -= Math.sin(round_) * leg.ankle.x; goal.y += high * lift * m * k + (ground && !far ? ground(goal.x + leg.toe.x - leg.ankle.x, goal.z + leg.toe.z - leg.ankle.z) : 0);
+        const go = along * long * m * Math.sign(speed || 1) * Math.min(1, Math.abs(speed) / Math.max(1e-6, pace)), round_ = along * m * (long / Math.max(1e-6, pace)) * spins, goal = held.copy(leg.ankle); goal.z += gait.under?.[leg.name] || 0; goal.x += Math.sin(round_) * leg.ankle.z; goal[gait.aside ? "x" : "z"] += go; goal.z -= Math.sin(round_) * leg.ankle.x; goal.y += high * lift * m * k - (gait.down?.[leg.name] || 0) + (ground && !far ? ground(goal.x + leg.toe.x - leg.ankle.x, goal.z + leg.toe.z - leg.ankle.z) : 0);
         leg.foot.copy(goal).add(leg.toe).sub(leg.ankle); leg.high = high * m; const up_ = by[`${leg.name}a`], low = by[`${leg.name}b`], foot = by[`${leg.name}c`], over = up_.parent; over.matrixWorld.decompose(V(), p, V()); const from = V().setFromMatrixPosition(up_.matrixWorld); if (inside) { from.applyMatrix4(inside); inside.decompose(held2, w, held3); p.premultiply(w); }
         const knee = joint(from, goal, leg.a, leg.b, leg.out); w.setFromUnitVectors(up.copy(leg.upper).normalize(), V().subVectors(knee, from).normalize()); up_.quaternion.copy(p).invert().multiply(w); const mid = V().subVectors(goal, knee).normalize(), t = new Quaternion().setFromUnitVectors(up.copy(leg.lower).normalize(), mid); low.quaternion.copy(w).invert().multiply(t); foot.quaternion.copy(t).invert(); if (high) foot.quaternion.multiply(q.setFromAxisAngle(X, 0.35 * high * m));
       }
