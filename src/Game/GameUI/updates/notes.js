@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/worlds/clothes.md: clothes made from found models, one entry for each set.
+  {
+    id: "2026-12-hooded-cape-and-corset",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "A hooded cape, a corset and boots in the Editor",
+      items: [
+        "A black leather corset with silver trim, laced at the front and back, with long gloves wrapped round the forearms.",
+        "Black briefs with bows at the sides, under a double belt that carries a pouch.",
+        "A short hooded cape with silver embroidery and a clasp. The hood is up: it turns with the head, and any hair goes inside it.",
+        "Dark stockings with heeled boots. Slim trousers go into them, wide ones hang over them.",
+        "All of these come in their own colours and are for women. Only you put them on somebody: people the game dresses by itself never wear them.",
+        "People in shoes with a heel now walk on them properly: the heel comes down first, then the ball of the foot.",
+      ],
+    }],
+  },
   // Sending a ship by a press on the map (Game/Space/send/), first person and the guns of a fleet (Game/Space/fly/firstPerson.js, convoy.js), and three ships drawn anew.
   {
     id: "2027-01-press-where-it-goes",

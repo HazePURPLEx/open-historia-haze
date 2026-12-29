@@ -1,5 +1,5 @@
 import os,sys; _h=os.path.dirname(os.path.abspath(__file__)); sys.path[:0]=[_h,os.path.dirname(_h)]
-from fitv import *; import garment as G, cv2, xatlas, io, time
+from fitv import *; import garment as G, shoes, cv2, xatlas, io, time
 from garment import raster,grow,occlusion,quads,simplify,normals,on_faces,four,follow,covered,body_low
 from pack import Pack; from PIL import Image
 Image.MAX_IMAGE_PIXELS=None
@@ -20,10 +20,30 @@ def sees(P,N,*cloth,K=80):
 def even_mask(n,T,x,it):
     for _ in range(it): p=np.zeros(n); w=np.zeros(n); [(np.add.at(p,T[:,c],x),np.add.at(w,T[:,c],1)) for c in range(3)]; x=(p/np.maximum(w,1))[T].mean(1)
     return x
+def cut(V,F,k):
+    """a surface cut off clean where k (a number for every point) goes below nothing"""
+    V=list(V); k=np.asarray(k); O=[]; new={}
+    def at(a,b):
+        q=(min(a,b),max(a,b))
+        if q not in new: t=k[q[0]]/(k[q[0]]-k[q[1]]); new[q]=len(V); V.append(V[q[0]]*(1-t)+V[q[1]]*t)
+        return new[q]
+    for f in F:
+        r=[]
+        for i in range(3):
+            a,b=int(f[i]),int(f[(i+1)%3])
+            if k[a]>0: r.append(a)
+            if (k[a]>0)!=(k[b]>0): r.append(at(a,b))
+        O+=[(r[0],r[i],r[i+1]) for i in range(1,len(r)-1)]
+    return compact(np.array(V),np.array(O))[:2]
+def lining(who,keep,P,T,UVc,imgs):
+    """our bodies have no skin where the underwear always is: a found garment that is smaller than that gets a plain lining there, in its own cloth. keep: which part of that shape (above nothing: kept). Gives points, triangles, places in the picture"""
+    B=body(who); V,F=compact(B.uV,B.uT)[:2]; V,F=cut(V,F,keep(V)); s=sees(V,vnorm(V,F),(P,T),(B.V,B.T)); near=cKDTree(V[s>.02]).query(V)[0]<.04; V,F,_=compact(V,F[near[F].any(1)]); V=V+vnorm(V,F)*.0012
+    for _ in range(2): e=np.sort(F[:,[[0,1],[1,2],[2,0]]].reshape(-1,2),1); u,i=np.unique(e,axis=0,return_inverse=True); m=len(V)+i.reshape(-1,3); a,b,c=F.T; x,y,z=m.T; V=np.r_[V,V[u].mean(1)]; F=np.concatenate([np.c_[a,x,z],np.c_[x,b,y],np.c_[z,y,c],np.c_[x,y,z]])   # (as fine as the cloth round it, or its edge is nibbled when both are thinned)
+    c=UVc.mean(1); col=look_at(imgs[0],c); nm=look_at(imgs[2],c)/127.5-1; m=np.median(col[(col.max(1)-col.min(1))<14],0); b=np.argmin(abs(col-m).sum(1)+60*np.linalg.norm(nm[:,:2],axis=1)); return V,F,np.broadcast_to(c[b],(len(F),3,2)).copy()
 def compact(P,T): u,i=np.unique(T,return_inverse=True); return P[u],i.reshape(-1,3),u
-def make(who,key,P,T,UVc,imgs,slot,target,light,out,size=2048,sleeve=None,meta={},keep_in=.02,margin=.03,bare=False,flared=False):
-    """P,T: the fitted cloth, welded, both sides of it; UVc: the original picture's places, three corners a triangle"""
-    t0=time.time(); say=lambda *a:print('  ',*a,f'{time.time()-t0:.0f}s',flush=True); B=body(who); Bv,Bf=body_low(who)
+def make(who,key,P,T,UVc,imgs,slot,target,light,out,size=2048,sleeve=None,meta={},keep_in=.02,margin=.03,bare=False,flared=False,bones=None,heel=0.,hide=None,sink=0.):
+    """P,T: the fitted cloth, welded, both sides of it; UVc: the original picture's places, three corners a triangle. bare: from where up (or, a function of heights, where) no underwear is seen by it; bones: its own way of saying what moves with what, (cloth, triangles) -> weights; heel: how far the foot is turned up in it; hide: skin that is never drawn in it, by where it is; sink: how much further in the lining is put, where it came through thin cloth"""
+    t0=time.time(); say=lambda *a:print('  ',*a,f'{time.time()-t0:.0f}s',flush=True); B=body(who); Bv,Bf=body_low(who); Bv=shoes.heeled(who,Bv,heel) if heel else Bv; no=(lambda y:y>1.12) if bare is True else bare
     def thin(P,T,t): r,=simplify(P,np.zeros((len(P),2)),T,normals(P,T),np.zeros(len(P),bool),[t],wn=.006); return compact(P,r)
     M,F,_=thin(P,T,90000); say('middle',len(F))
     # which side is out: of two faces back to back the one further from the skin
@@ -64,12 +84,12 @@ def make(who,key,P,T,UVc,imgs,slot,target,light,out,size=2048,sleeve=None,meta={
     metal=np.clip((mr[:,2]/255-.35)/.4,0,1); MM[px[0],px[1],3]=metal; MM=grow(MM,ok,8); C=np.zeros((size,size,3),np.float32); C[px]=col; C=grow(C,ok,8); say('pictures')
     half=size//2 if size>2048 else size; mb=quads([cv2.resize(MM[...,i],(half,half),interpolation=cv2.INTER_AREA) for i in range(4)],f'{out}{who}.{key}.webp',80); Image.fromarray(np.clip(C.round(),0,255).astype(np.uint8)).save(f'{out}{who}.{key}-c.webp',quality=86,method=6); cb=os.path.getsize(f'{out}{who}.{key}-c.webp')
     # --- bones, and what lies behind the outer side
-    OV,OF,ou=compact(V,I[outer]); sl=None if sleeve is None else sleeve(OV); W=np.zeros((len(V),len(B.BONES))); w=follow(who,OV,OF,slot,sl)
+    OV,OF,ou=compact(V,I[outer]); sl=None if sleeve is None else sleeve(OV); W=np.zeros((len(V),len(B.BONES))); w=bones(OV,OF) if bones else follow(who,OV,OF,slot,sl)
     if sl is not None:   # where a sleeve begins the bones go over from the trunk to the arm along a hand's breadth, or the neckline had a step in it there
         e=np.r_[OF[:,:2],OF[:,1:],OF[:,[2,0]]]; m=sl[e[:,0]]!=sl[e[:,1]]; near=cKDTree(OV[np.unique(e[m])]).query(OV)[0]; k=np.clip(1.25-near/.07,0,1)[:,None]; ln=1/np.maximum(np.linalg.norm(OV[e[:,0]]-OV[e[:,1]],axis=1),.002); A=sp.coo_matrix((ln,(e[:,0],e[:,1])),(len(OV),)*2).tocsr(); A=A+A.T; dg=np.maximum(np.asarray(A.sum(1)).ravel(),1e-9)[:,None]
         for _ in range(90): w=w*(1-.8*k)+(A@w)/dg*.8*k
         w/=w.sum(1,keepdims=True)
-    W[ou]=w; rest=np.setdiff1d(np.arange(len(V)),ou); say('bones')
+    W[ou]=w; rest=np.setdiff1d(np.arange(len(V)),ou); V=V.copy(); V[rest]+=normals(V,I)[rest]*sink; say('bones')
     tr,wt=on_faces(OV,OF,V[rest]); W[rest]=(w[tr]*wt[...,None]).sum(1); wq=np.round(wt*254).astype(int); wq[:,0]=255-wq[:,1]-wq[:,2]
     if flared:   # a flared leg hangs in one: below the knee all of it at one height moves alike, or its panels slid out through one another as the knee bent
         kn=B.heads[B.BONES.index('lowerleg01.L')][1]; ys=np.arange(0,kn+.2,.01); k=np.clip((kn+.05-V[:,1])/.12,0,1); k=(k*k*(3-2*k))[:,None]
@@ -81,13 +101,13 @@ def make(who,key,P,T,UVc,imgs,slot,target,light,out,size=2048,sleeve=None,meta={
             q='.L' if sg>0 else '.R'; hang=(.24*low*back*back*(3-2*back))[:,None]; Wm=W[m]*(1-hang); Wm[:,B.BONES.index('upperleg02'+q)]+=hang[:,0]; W[m]=Wm
     tn=np.zeros_like(V); on_=normals(OV,OF); tn[ou]=on_; tn[rest]=(on_[tr]*wt[...,None]).sum(1); tn/=np.maximum(np.linalg.norm(tn,axis=1,keepdims=True),1e-9)
     Bq=G.skin_faces(who)[1]; BN=normals(Bv,Bf); vv=np.unique(Bq); see=sees(Bv[vv],BN[vv],(V,I),(Bv,Bf)); vis=vv[see>.02]; tq=cKDTree(Bv[vis]); dq=np.full(len(Bv),9.); dq[vv]=tq.query(Bv[vv],workers=-1)[0]; dq[vis]=0
-    far_=margin(Bv) if callable(margin) else np.full(len(Bv),margin); cov=(dq[Bq]>far_[Bq]).all(1); tuck=(dq[Bq]>.004).all(1); say('covers',cov.sum(),tuck.sum(),'of',len(cov))
+    far_=margin(Bv) if callable(margin) else np.full(len(Bv),margin); cov=(dq[Bq]>far_[Bq]).all(1); tuck=(dq[Bq]>.004).all(1); q=hide(B.V)[Bq].all(1) if hide else False; cov|=q; tuck|=q; say('covers',cov.sum(),tuck.sum(),'of',len(cov))
     # light: thinned from the drawn points, picture places and all, so that no triangle of it lies across two pieces of the picture
     L2,=simplify(V[src],uv,tri,NV[src],np.zeros(len(src),bool),[light],wn=.006,wuv=.02); say('light',len(L2))
     K=Pack(); fu=np.full(len(src),-1); fl=tri.ravel(); _,fi=np.unique(fl,return_index=True); od=fl[np.sort(fi)]; fu[od]=np.arange(len(od)); I_=fu[tri]; L2=fu[L2]; vs=src[od]; U_=uv[od]; g2=np.full(len(V),-1); _,fi=np.unique(vs,return_index=True); go=vs[np.sort(fi)]; g2[go]=np.arange(len(go))
     rk=g2[rest]>=0; bh=np.c_[rest,ou[tr]][rk]; K.add('behind',g2[bh],'d16'); K.add('behindW',wq[rk].astype(np.uint8)); K.add('pos',V[go],'q16',6e-5); K.add('V',g2[vs][:,None],'d16'); K.add('uv',np.round(np.clip(U_,0,1)*32767).astype(np.int64),'d16'); K.add('I',I_,'tri'); K.add('L',L2,'tri'); K.add('tn',np.round(tn[go]*127).astype(np.int8)); si,sw=four(W[go]); K.add('si',si); K.add('sw',sw); K.add('cover',np.packbits(cov,bitorder='little')); K.add('tuck',np.packbits(tuck,bitorder='little'))
     for u in G.UNDER[who]:
-        g=load(PEOPLE+f'{who}.{u}.bin'); t3=g['V'][:,0][g['I']]; uP=g['pos']; h=sees(uP,g['tn']/127.,(V,I),(Bv,Bf))<.02; h|=((uP[:,1]>1.12)&bool(bare)); K.add('u_'+u,np.packbits(h[t3].all(1),bitorder='little'))
-    if bare: K.add('bare',np.packbits((Bv[Bq][...,1].mean(1)>1.12)&~cov,bitorder='little'))   # (skin that is drawn though the underwear would lie on it)
+        g=load(PEOPLE+f'{who}.{u}.bin'); t3=g['V'][:,0][g['I']]; uP=g['pos']; h=sees(uP,g['tn']/127.,(V,I),(Bv,Bf))<.02; h|=no(uP[:,1]) if no else False; K.add('u_'+u,np.packbits(h[t3].all(1),bitorder='little'))
+    if bare: K.add('bare',np.packbits(no(Bv[Bq][...,1].mean(1))&~cov,bitorder='little'))   # (skin that is drawn though the underwear would lie on it)
     K.meta=dict(low=round(float(V[:,1].min()),4),fabric=meta.get('fabric','cotton'),tile=meta.get('tile',40),detail=meta.get('detail',.25),map=f'{who}.{key}.webp',colours=f'{who}.{key}-c.webp',side=1,slot=slot,lined=1,**{k:v for k,v in meta.items() if k not in('fabric','tile','detail')}); nb=K.save(f'{out}{who}.{key}.bin'); say(key,len(I),'triangles',nb//1024,'KB shape',mb//1024,'KB folds',cb//1024,'KB colours')
     return dict(V=V,I=I,src=src,tri=tri,uv=uv,outer=outer,W=W,cov=cov)

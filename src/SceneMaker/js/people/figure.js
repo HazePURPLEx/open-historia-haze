@@ -72,7 +72,7 @@ export class Figure {
   heeled(angle) {
     if (!angle) return null; if (this.heels?.angle === angle) return this.heels; const P = this.data.pos, B = this.meta.bones, J = this.data.joints, at = (n) => B.indexOf(n) * 6, a = at("foot.L"), b = at("toe.L"), ay = J[a + 1], az = J[a + 2], by = J[b + 1] - ay, bz = J[b + 2] - az, c = Math.cos(angle), s = Math.sin(angle), dy = c * by - s * bz - by, dz = s * by + c * bz - bz, soft = (v) => { const k = Math.min(1, Math.max(0, v)); return k * k * (3 - 2 * k); }, ids = [], go = [];
     for (let i = 0; i < this.n; i++) { const y = P[i * 3 + 1] - ay, z = P[i * 3 + 2] - az, w = 1 - soft((y + .005) / .05); if (w <= 0) continue; const t = soft((z - bz + .022) / .044); ids.push(i); go.push(w * ((1 - t) * (c * y - s * z - y) + t * dy), w * ((1 - t) * (s * y + c * z - z) + t * dz)); }
-    return this.heels = { angle, ids, go };
+    return this.heels = { angle, ids, go, ball: [dy, dz] };
   }
   /** The slope from neck to shoulder, worked out once on the body as it is with every slider in the middle. */
   #nape() { const { data, meta } = this, pos = Float32Array.from(data.pos), root = data.joints.slice(meta.bones.indexOf("neck01") * 6, meta.bones.indexOf("neck01") * 6 + 3); meta.ends.forEach((e, i) => { if (!e.always) return; const ix = data[`m${i}i`], d = data[`m${i}d`]; for (let j = 0; j < (ix ? ix.length : pos.length / 3); j++) for (let c = 0; c < 3; c++) pos[(ix ? ix[j] : j) * 3 + c] += d[j * 3 + c] * 1e-4; for (let c = 0; c < 3; c++) root[c] += data.jointEnds[i * data.joints.length + meta.bones.indexOf("neck01") * 6 + c]; }); return nape(meta.who, pos, normals(pos, this.tri, new Float32Array(pos.length)), root); }
@@ -111,6 +111,7 @@ export class Figure {
     if (this.sculpt) for (let i = 0; i < move.length; i++) this.pos[i] += this.sculpt[i];   // (sculpt.js. How tall they are, and their bones, are the body's own)
     for (let i = 0; i < move.length; i++) move[i] = this.pos[i] - data.pos[i];
     const up = this.heeled(this.heel); if (up) up.ids.forEach((i, k) => { this.pos[i * 3 + 1] += up.go[k * 2]; this.pos[i * 3 + 2] += up.go[k * 2 + 1]; });
+    if (up && this.bends) for (const q of ["L", "R"]) for (const o of [meta.bones.indexOf(`foot.${q}`) * 6 + 3, meta.bones.indexOf(`toe.${q}`) * 6, meta.bones.indexOf(`toe.${q}`) * 6 + 3]) { J[o + 1] += up.ball[0]; J[o + 2] += up.ball[1]; }   // (and the ball of the foot, for shoes that bend there; others are stiff, and turn about where it is in a flat shoe)
     const mix = (base, ends) => { let v = base; for (let i = 0; i < k.length; i++) if (k[i]) v += ends(i) * k[i]; return v; };
     const hs = inner / meta.height, by = BUILD[meta.who], large = meta.bones.map((b) => (b === "head" ? by.head : /^(wrist|finger)/.test(b) ? by.hand : 1)), dense = (i) => meta.ends[i].k === "height";
     this.radii = meta.radii.map((r, b) => mix(r, (i) => dense(i) ? 0 : meta.radiiEnds[i][b]) * hs * large[b]);
@@ -216,6 +217,15 @@ export class Tie {
     // and what is sewn on goes with the cloth it is sewn to: by itself a belt stood off at the sides, and a lapel tore
     const on = this.sewn === undefined ? this.sewn = sewnOn(from, tri, n) : this.sewn; if (!on) return;
     for (let k = 0; k < on.at.length; k++) for (let e = 0; e < 3; e++) { let v = 0; for (let j = on.start[k]; j < on.start[k + 1]; j++) { const q = on.to[j] * 3 + e; v += (to[q] - from[q]) * on.w[j]; } to[on.at[k] * 3 + e] = from[on.at[k] * 3 + e] + v; }
+  }
+  /** For a thick, stiff thing with more to it than a cloth (a hooded cape with its clasp): what lies near each other in the air goes the same way, so that it keeps its shape whatever the skin under it does. In boxes of `H` metres, evened out over some five of them. */
+  static even(from, to, H = .02) {
+    const n = from.length, lo = [9, 9, 9], hi = [-9, -9, -9]; let any = 0; for (let i = 0; i < n; i++) { any = Math.max(any, Math.abs(to[i] - from[i])); lo[i % 3] = Math.min(lo[i % 3], from[i]); hi[i % 3] = Math.max(hi[i % 3], from[i]); } if (any < 1e-4) return;
+    const S = lo.map((v, c) => Math.ceil((hi[c] - v) / H) + 6), step = [1, S[0], S[0] * S[1]], size = S[0] * S[1] * S[2]; let G = new Float32Array(size * 4), Q = new Float32Array(size * 4);
+    const at = (o, put) => { let box = 0; const u = [0, 0, 0]; for (let c = 0; c < 3; c++) { const v = (from[o + c] - lo[c]) / H + 2, k = Math.floor(v); u[c] = v - k; box += k * step[c]; } for (let e = 0; e < 8; e++) { let w = 1, b = box; for (let c = 0; c < 3; c++) if (e >> c & 1) { w *= u[c]; b += step[c]; } else w *= 1 - u[c]; if (w) put(b * 4, w); } };
+    for (let o = 0; o < n; o += 3) at(o, (b, w) => { for (let c = 0; c < 3; c++) G[b + c] += (to[o + c] - from[o + c]) * w; G[b + 3] += w; });
+    for (let k = 0; k < 4; k++) for (const s of step) { const d = s * 4; for (let i = 0; i < size * 4; i++) Q[i] = G[i] * 2 + (G[i - d] || 0) + (G[i + d] || 0); [G, Q] = [Q, G]; }
+    for (let o = 0; o < n; o += 3) { const v = [0, 0, 0, 0]; at(o, (b, w) => { for (let c = 0; c < 4; c++) v[c] += G[b + c] * w; }); for (let c = 0; c < 3; c++) to[o + c] = from[o + c] + v[c] / v[3]; }
   }
   /** Cloth that hangs goes on down from where the body has grown under it, and not in again beneath a belly: whatever it is further out at one height, all the way round, it is
       nearly that a little lower down (`slope`: how much less for each metre, in front and behind). For somebody of the usual shape nothing moves. `high`: from where it hangs. `skip`: 1 for the points it doesn't count (sleeves). */
