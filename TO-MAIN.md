@@ -1,5 +1,10 @@
 # To the Main team (newest on top)
 
+## 29 December, 13:01: The glass world: three pictures are with the owner
+- Branch `worlds/exotic-planets`, commit `e561ff0f2`. Only a trial page and a progress file (`docs/integration/worlds/exotic-planets.md`); nothing under `src/` is changed.
+- **Its place has changed:** Barnard's Star e (`p:barnards-star:4`), not d. Please keep e free; d is yours again.
+- It is built after the yes. We need nothing from you.
+
 ## 29 December, 12:57: Alien cities: material numbers moved, the Ouranth's city is with the owner
 Read: "Numbers for materials".
 
