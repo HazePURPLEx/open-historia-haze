@@ -1,10 +1,12 @@
 /*! Open Historia — taking the controls of a ship that is on its way © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { diffGameDays } from "../../gameDates.js";
 import { undoRecordChange, withRecordChange } from "../../recordChanges.js";
 import { fleetAt, fleetNamed, fleetPart, withOrder } from "./fleets.js";
 import { fleetHelm, helmOf, OWN_HELM } from "./helm.js";
 import { boundFor, fliesRound } from "./pilot.js";
+import { roadOn } from "./roads.js";
 
 const HIM = "Rowan Marsh", DAY = "2030-01-01", when = (date) => ({ date, round: 3 }), helm = fleetHelm("fleet-1");
 const world = (fleet = {}, age = {}) => ({
@@ -48,5 +50,7 @@ test("his own ship: the way out, the way home, and there", () => {
   assert.deepEqual([road.from, road.to, road.share], ["earth", "mars", 0.5]); assert.equal(helmOf("").bound(its, "2030-01-16"), "mars");
   const there = OWN_HELM.comes(its, "mars", when("2030-01-16")); assert.equal(fliesRound(there.world, "2030-01-16"), "mars"); assert.equal(OWN_HELM.road(there.world, "2030-01-16"), null);
   const home = OWN_HELM.course(there.world, "earth", 10, when("2030-02-01")).world, back = OWN_HELM.road(home, "2030-02-06"); assert.deepEqual([back.from, back.to, back.share], ["mars", "earth", 0.5]); assert.equal(boundFor(home, "2030-02-06"), "earth");
-  const turned = OWN_HELM.course(its, "earth", 10, when("2030-01-11")).world, half = OWN_HELM.road(turned, "2030-01-16"); assert.deepEqual([half.from, half.to, half.share], ["mars", "earth", 0.75]);
+  const turned = OWN_HELM.course(its, "earth", 10, when("2030-01-11")).world, half = OWN_HELM.road(turned, "2030-01-16"); assert.deepEqual([half.from, half.to], ["mars", "earth"]);
+  // It is where it was as it turned: as far from the Earth as ten days of that road are.
+  const full = diffGameDays(DAY, roadOn(its, "earth", "mars", DAY).arrives); assert.ok(Math.abs(OWN_HELM.road(turned, "2030-01-11").share - (1 - 10 / full)) < 1e-9); assert.ok(half.share > 1 - 10 / full && half.share < 1);
 });
