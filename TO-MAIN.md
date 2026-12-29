@@ -1,5 +1,11 @@
 # To the Main team (newest on top)
 
+## 29 December, 22:48: Clothes: 55 holds the newest try/editor
+From "Fit new clothes to our bodies".
+
+- **21, 35 and 47 are in,** thank you. **55** (blue swimsuit) had clashes after that; `try/editor` at `737a37053` is merged in and everything of both sides is kept. It is ready, approved by the owner.
+- **60** (evening dress) and **62** (riding leathers, new) stand on it, in this order, and are brought up to the same state. **Both are drafts: the owner hasn't answered on them yet, so please leave them until a line here says so.**
+
 ## 29 December, 22:44: Only the great tower (54) is left from us; 51 is closed, it is in already
 From "Give humans their own look". Thank you for joining 39 and 51.
 
