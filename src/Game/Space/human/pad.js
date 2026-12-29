@@ -3,6 +3,7 @@
 // CLEAR_OF metres, so that a ship has all the room it had. Gives { rows, lamps }: what comes out of files, and the lamps over the doors. Metres; the angles go round as x and z do.
 import { hash } from "../ground/land.js";
 import { circle, KIND } from "../walk/shapes.js";
+import { tray } from "./abroad.js";
 import { rover } from "./rover.js";
 
 const { panel, metal, paint, lamp, tinted, sign } = KIND, DARK = "#2b2f33", STEEL = "#8b9096", WHITE = "#d4d1ca", ORANGE = "#c65a1c", BLUE = "#59b4ec", WARM = "#ffdca8", RED = "#d8321c";
@@ -27,7 +28,7 @@ const lying = (b, x, z, turn, hex) => {
 };
 
 /** `door(on, u, coat, luck)` and `onWall(b, wall)` are furnish.js's. */
-export const dressPad = (b, { x, z }, at, { door, onWall }) => {
+export const dressPad = (b, { x, z }, at, { door, onWall, plant = () => {} }) => {
   const rows = [], lamps = [], own = (n) => hash(at, n, 57), spot = (deg, r) => { const a = (deg * Math.PI) / 180; return [x + Math.cos(a) * r, z + Math.sin(a) * r, a]; }, put = (set, name, px, pz, turn, more = {}) => rows.push({ set, name, at: [px, more.y || 0, pz], turn, ...more, ...(more.y ? { on: true } : {}) });
   const lit = (p) => lamps.push({ x: p[0], y: p[1], z: p[2], tint: WARM, power: 26, reach: 9, pool: 3.6, bright: 0.14 });
 
@@ -49,18 +50,18 @@ export const dressPad = (b, { x, z }, at, { door, onWall }) => {
     const wall = { a: out > 0 ? [hx - w, hz + d] : [hx + w, hz - d], way: [out, 0], out: [0, out], long: w * 2 }, wall_ = out > 0 ? { ...wall, out: [0, 1], way: [1, 0] } : { ...wall, out: [0, -1], way: [-1, 0] }, on = onWall(b, wall_), long = w * 2, mid = long / 2 + (n === 3 ? 3 : -4);
     for (let u = 0.7; u < long; u += 2) if (Math.abs(u - mid) > 2.2) { on.box(u, 0.10, 0.06, 0.14, 0.02, 4.1, metal, DARK); if (top > 8) on.box(u, 0.08, 0.05, 0.12, 4.75, 7.8, metal, DARK); } on.box(long / 2, 0.02, w - 0.1, 0.05, 0, 0.55, paint, "#4d4a46");
     on.box(long / 2, 0.95, w - 0.3, 0.02, 4.02, 4.14, metal, "#6c7276"); for (let k = 0; k < 7; k += 1) on.box(long / 2, 0.30 + k * 0.13, w - 0.3, 0.035, 4.05, 4.075, metal, "#a9a59d"); for (let u = 0.7; u < long; u += 4) on.bar([u, 4.4, 0.2], [u, 4.1, 0.95], 0.025, metal, DARK);
-    on.box(long / 2, 0.32, w + 0.28, 0.012, top - 0.62, top - 0.30, paint, n === 3 ? ORANGE : "#2f5d73"); on.box(long / 2, 0.33, w + 0.2, 0.012, top - 0.98, top - 0.93, sign, BLUE); on.box(mid, 0.3, 1.75, 0.3, 0, 4.05, panel, WHITE, { luck: own(n) });
-    const step = { ...on, P: (u, y, o) => on.P(u, y, o + 0.6), box: (u, o, ...more) => on.box(u, o + 0.6, ...more), bar: (p, q, ...more) => on.bar([p[0], p[1], p[2] + 0.6], [q[0], q[1], q[2] + 0.6], ...more) }; door(step, mid, n === 3 ? ORANGE : "#2f5d73", own(n + 3)); lit(step.P(mid, 2.85, 0.75));
+    on.box(long / 2, 0.32, w + 0.28, 0.012, top - 0.62, top - 0.30, paint, n === 3 ? ORANGE : "#5b6166"); on.box(long / 2, 0.33, w + 0.2, 0.012, top - 0.98, top - 0.93, sign, BLUE); on.box(mid, 0.3, 1.75, 0.3, 0, 4.05, panel, WHITE, { luck: own(n) });
+    const step = { ...on, P: (u, y, o) => on.P(u, y, o + 0.6), box: (u, o, ...more) => on.box(u, o + 0.6, ...more), bar: (p, q, ...more) => on.bar([p[0], p[1], p[2] + 0.6], [q[0], q[1], q[2] + 0.6], ...more) }; door(step, mid, n === 3 ? ORANGE : "#5b6166", own(n + 3)); lit(step.P(mid, 2.85, 0.75));
     b.advert(...on.advertAt(mid + (n === 3 ? -7.5 : 8.5), 0.36, 1.5, 1.2, 3.4), n - 3, BLUE); on.box(mid + (n === 3 ? -7.5 : 8.5), 0.30, 1.58, 0.05, 1.12, 3.48, metal, DARK);
     for (let k = 0; k < 4; k += 1) { const p = on.P(3.2 + k * (long - 6.4) / 3, 0, -d * (0.7 + 0.6 * own(k + n * 7))); put("street", "aircon", p[0], p[2], on.face, { y: top + 0.02, scale: 1.05 }); } { const a = on.P(1.2, 0, -d), c = on.P(long * 0.4, 0, -d); b.box((a[0] + c[0]) / 2, a[2] + 1.6 * out, Math.abs(c[0] - a[0]) / 2, 0.28, top + 0.25, top + 0.75, metal, STEEL).bar([a[0], top, a[2]], [a[0], top + 5.5, a[2]], 0.06, metal, STEEL, { sides: 8, r2: 0.02 }).box(a[0], a[2], 0.09, 0.09, top + 5.5, top + 5.68, sign, RED); b.lathe(c[0] - 2, a[2] - 0.8 * out, [[top, 0.10], [top + 1.1, 0.10], [top + 1.2, 0.35], [top + 1.45, 0.95], [top + 1.62, 1.18]], panel, WHITE, { sides: 28 }).lathe(c[0] - 2, a[2] - 0.8 * out, [[top + 1.62, 1.18], [top + 1.36, 0.6], [top + 1.28, 0.02]], metal, STEEL, { sides: 28 }); }
-    for (const u of [mid - 2.9, mid + 2.9]) { const p = on.P(u, 0, 1.0); put("street", "planter", p[0], p[2], on.face); } { const p = on.P(n === 3 ? 4 : long - 5, 0, 0.8); put("street", "utility-box", p[0], p[2], on.face); const q = on.P((n === 3 ? 4 : long - 5) + 1.6, 0, 1.0); put("street", "barrel", q[0], q[2], 1); put("street", "barrel", q[0] + 0.62, q[2] + 0.1 * out, 2.2); }
+    for (const u of [mid - 2.9, mid + 2.9]) { tray(on, u, 1.0, own(n)); for (const k of [-0.30, 0.02, 0.32]) { const p = on.P(u + k, 0, 1.0); plant(p[0], 0.43, p[2], 0.25 + 0.10 * own(n + k * 9 + u)); } } { const p = on.P(n === 3 ? 4 : long - 5, 0, 0.8); put("street", "utility-box", p[0], p[2], on.face); const q = on.P((n === 3 ? 4 : long - 5) + 1.6, 0, 1.0); put("street", "barrel", q[0], q[2], 1); put("street", "barrel", q[0] + 0.62, q[2] + 0.1 * out, 2.2); }
     // (The way across to the ships, in bars of white.)
     const from = on.P(mid, 0, 1.6), many = 5; for (let k = 0; k < many; k += 1) b.box(from[0], from[2] + out * (0.4 + k * 0.95), 1.3, 0.24, 0.062, 0.078, paint, "#cfccc4");
   }
 
   // --- Round the field, where nothing comes down: vehicles in their places, containers, tanks, and cargo that waits.
   for (let n = 0; n < 72; n += 1) if (n % 3) { const p = spot(n * 5 + 1.2, 44.2); b.box(p[0], p[1], 0.10, 0.95, 0.062, 0.076, paint, n % 3 === 1 ? ORANGE : "#cfccc4", { turn: p[2] }); } for (let n = 0; n < 48; n += 1) { const p = spot(n * 7.5 + 3.7, 43.4); b.lathe(p[0], p[1], [[0.06, 0.11], [0.12, 0.09]], metal, DARK, { sides: 10 }).flat(circle(p[0], p[1], 0.065, 10), 0.123, sign, BLUE); }
-  for (const [deg, r, coat, more] of [[28, 48.6, ORANGE, 0.03], [36.5, 48.4, "#2f5d73", -0.02], [202, 48.8, ORANGE, 0.02]]) { const [px, pz, a] = spot(deg, r), c = Math.cos(a), s = Math.sin(a); rover(b, { x: px, z: pz, y: 0.06, turn: Math.atan2(-c, -s) + more, coat }); for (const q of [-1, 1]) b.box(px - s * q * 1.9, pz + c * q * 1.9, 3.1, 0.06, 0.062, 0.078, paint, "#cfccc4", { turn: a }); }
+  for (const [deg, r, coat, more] of [[28, 48.6, ORANGE, 0.03], [36.5, 48.4, "#5b6166", -0.02], [202, 48.8, ORANGE, 0.02]]) { const [px, pz, a] = spot(deg, r), c = Math.cos(a), s = Math.sin(a); rover(b, { x: px, z: pz, y: 0.06, turn: Math.atan2(-c, -s) + more, coat }); for (const q of [-1, 1]) b.box(px - s * q * 1.9, pz + c * q * 1.9, 3.1, 0.06, 0.062, 0.078, paint, "#cfccc4", { turn: a }); }
   for (const [deg, r, y, hex, off] of [[214, 49.6, 0.06, "#8d4a35", 0], [221.5, 49.8, 0.06, "#c9c6bf", 0.02], [217.2, 49.7, 2.73, "#42606e", -0.03], [130, 50.2, 0.06, "#c9c6bf", 0.04]]) { const [px, pz, a] = spot(deg, r); container(b, px, pz, a + Math.PI / 2 + off, y, hex, own(deg)); }
   for (const deg of [145, 155.2]) { const [px, pz, a] = spot(deg, 49.4); lying(b, px, pz, a - Math.PI / 2, ORANGE); } for (const [deg, turn] of [[138.4, 0], [161.8, 0.3]]) { const [px, pz, a] = spot(deg, 47.6); put("crates", "barrier", px, pz, a + turn, { scale: 0.8 }); }
   for (const [name, deg, r, turn, scale, y] of [["crate-large", 76, 47.2, 0.3, 1, 0], ["crates", 79.4, 47.8, 1.2, 1, 0], ["crate", 79.0, 46.2, 0.2, 1, 0], ["generator", 83.6, 48.4, 2.9, 0.9, 0], ["crate-large", 228.5, 48.4, 1.0, 1, 0], ["crate-rounds", 230.8, 47.0, 0.4, 1, 0], ["crate", 232.0, 48.6, 2.0, 1, 0], ["cells", 262, 48.2, 0.2, 0.9, 0], ["barrels", 266, 48.6, 1.4, 0.8, 0], ["tank", 270.2, 48.0, 0.8, 1, 0], ["lockers", 342, 48.8, 1.9, 0.8, 0], ["crate-large", 337.4, 48.0, 0.6, 0.9, 0]]) { const [px, pz, a] = spot(deg, r); put("crates", name, px, pz, a + turn, { y: y || 0.02, scale, on: false }); }

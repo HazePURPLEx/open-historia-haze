@@ -9,6 +9,7 @@
 import { clean } from "../atWork.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { lifeOf, USES } from "./life.js";
+import { wildOn } from "./lifeWild.js";
 import { NOVA } from "./novaWorld.js";
 import { ageOf, told, withAge, withAgeOn } from "./record.js";
 import { coloniesOf } from "./standing.js";
@@ -20,16 +21,17 @@ import { withStudy } from "./tree.js";
 const NOTHING = Object.freeze({ found: Object.freeze({}), names: Object.freeze({}), first: "" });
 const lifeRow = (world) => ({ ...NOTHING, ...ageOf(world).life });
 // What lives on a world of another star, in the order it is found: { dark: whether it all lives under ice, kinds }. (Nova Prime is as empty as the Vault says it is.)
-const made = new Map(), NONE = Object.freeze({ level: 0, dark: false, kinds: Object.freeze([]) });
+const made = new Map(), NONE = Object.freeze({ level: 0, dark: false, wild: 0, kinds: Object.freeze([]) });
 export const livingOn = (place) => {
   if (made.has(place)) return made.get(place);
   const world = place === NOVA ? null : starWorld(place); if (!world) return NONE;
   const life = lifeOf(world);
-  const of = life.level ? Object.freeze({ level: life.level, dark: life.about.dark, kinds: Object.freeze([...life.kinds].sort((a, b) => b.long - a.long || a.id - b.id)) }) : NONE;
+  // (Those that are met on foot there, lifeWild.js, come first: they stand in the open, and a ship sees them all.)
+  const { plants, beasts } = wildOn(place), of = life.level ? Object.freeze({ level: life.level, dark: life.about.dark, wild: plants.length + beasts.length, kinds: Object.freeze([...[...beasts, ...plants].sort((a, b) => b.long - a.long || a.id - b.id), ...[...life.kinds].sort((a, b) => b.long - a.long || a.id - b.id)]) }) : NONE;
   if (made.size > 4000) made.clear(); made.set(place, of); return of;
 };
 // How many of them a ship sees from above.
-const seenFrom = (world, { dark, kinds }) => (dark ? 0 : Math.min(kinds.length, Math.floor(ruleNumber(world, "o-life-orbit"))));
+const seenFrom = (world, { dark, wild, kinds }) => (dark ? 0 : Math.min(kinds.length, wild + Math.floor(ruleNumber(world, "o-life-orbit"))));
 const named = (world, place, kind) => { const his = lifeRow(world).names[`${place}/${kind.id}`]; return his ? { ...kind, name: his, was: kind.name } : kind; };
 /** What he knows of the life on a world on a day: { seen: whether anybody has looked, all: how many kinds there are, known: [kind], more }. A name of his stands in `name`, and the first one in `was`. */
 export const knownOn = (world, place, date) => {

@@ -4,8 +4,11 @@ import { ShaderChunk, BufferGeometry, BufferAttribute, DataTexture, RepeatWrappi
 import { bitmapOf, openPack, openRims } from "./data.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { reshape } from "./head-shape.js"; import { BUILD, across } from "./build.js"; import { EYE_COLOURS, LID_COLOURS, LIP_COLOURS, SKINS } from "./names.js"; import { THROAT_AT, THROAT_BY, HIDE_AT, shadowMaterials } from "./materials.js"; import { BEND, HIDE, JAW, withMouth } from "./mouth.js";
 export { WHOLE_HEADS };
 
+// Heads of a people of the game's own (`apart` in tools/scene-maker-heads/heads.json): nobody is offered them, and only whoever asks for one by its key has it.
+const lent = new Map();
+export const lendHead = (who, key) => { lent.set(key, who); };
 /** The key of a head that this body can wear, or "". */
-export const soundHead = (who, key) => (typeof key === "string" && WHOLE_HEADS.some((h) => h.key === key && h.who === who) ? key : "");
+export const soundHead = (who, key) => (typeof key === "string" && (lent.get(key) === who || WHOLE_HEADS.some((h) => h.key === key && h.who === who)) ? key : "");
 
 const hold = (v) => Math.min(1, Math.max(0, v)), soft = (a, b, x) => { const k = hold((x - a) / (b - a)); return k * k * (3 - 2 * k); };
 // Files measure in half the distance between the eyes (u). UNIT: how much that is on somebody 168 cm tall (a woman) or 180 (a man); CHIN: how far below the neck's last joint the chin is.

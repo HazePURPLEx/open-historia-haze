@@ -7,6 +7,7 @@ import { readParts } from "../parts/parts.js";
 import { buildCity } from "../walk/city.js";
 import { cityOf } from "../walk/plan.js";
 import { builder } from "../walk/shapes.js";
+import { streetSpots } from "../talk/spots.js";
 import { createSolid } from "../walk/solid.js";
 import { baysOn, door, furnish, onWall, wallsOf } from "./furnish.js";
 import { CLEAR_OF, dressPad } from "./pad.js";
@@ -39,4 +40,10 @@ test("on a landing field everything stands clear of where ships come down, on th
   const b = builder(), { rows, lamps } = dressPad(b, { x: 0, z: 0 }, 22, { door, onWall }), { position: { array }, stuff } = b.done().attributes, sets = new Map(["street", "crates"].map((set) => [set, pieces(set)])); assert.equal(lamps.length, 3); assert.ok(stuff.array.every(Number.isFinite));
   for (let n = 0; n < array.length; n += 3) { assert.ok([array[n], array[n + 1], array[n + 2]].every(Number.isFinite)); if (array[n + 1] > 0.3) assert.ok(Math.hypot(array[n], array[n + 2]) > CLEAR_OF - 0.6, `${array.slice(n, n + 3)}`); }
   for (const { set, name, at } of rows) { assert.ok(sets.get(set).has(name), name); assert.ok(Math.hypot(at[0], at[2]) > CLEAR_OF, name); }
+});
+
+test("people stand where there is room: by a door, at the screen and two beside a rover, who look at each other", () => {
+  const solid = createSolid(); for (const { shape } of IT.parts) solid.add({ position: shape.attributes.position.array, stuff: shape.attributes.stuff.array, index: shape.index.array, holds: shape.userData.holds });
+  const pairs = IT.meets.filter((one) => one.length > 1); assert.ok(pairs.length); for (const [a, b] of pairs) { const l = Math.hypot(b.x - a.x, b.z - a.z); assert.ok(l > 0.9 && l < 1.6); assert.ok((Math.sin(a.turn) * (b.x - a.x) + Math.cos(a.turn) * (b.z - a.z)) / l > 0.99); assert.ok((Math.sin(b.turn) * (a.x - b.x) + Math.cos(b.turn) * (a.z - b.z)) / l > 0.99); }
+  const spots = streetSpots(CITY, solid, 8, { x: 0, z: 0 }, IT.meets); assert.equal(spots.length, 8); assert.ok(spots.filter((one) => IT.meets.flat().some((each) => each.x === one.x && each.z === one.z)).length >= 5); for (const { x, z } of spots) assert.ok(!solid.taken(x, z)); assert.equal(streetSpots(CITY, solid, 3).length, 3);
 });

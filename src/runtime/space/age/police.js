@@ -29,6 +29,8 @@ export const withSearched = (world, at, date) => {
   const less = jobs.reduce((next, id) => withJobLost(next, id, date).world, withUnloaded(world, fits).world), priced = withPriceSet(withAge(less, (age) => told(age, row)), law.party, "found", date);
   return { world: priced.world, found: [row, priced.row].filter(Boolean).map(({ says }) => says) };
 };
+/** Whether they took something out of the player's ship at that place on that day. */
+export const searchedOn = (world, at, date) => ageOf(world).told.some(({ what, id, on }) => what === "police" && id === at && on === date);
 /** Landing (pilot.js withLanding), and whoever waits at the dock: as that gives it, with `found` as above. */
 export const withDocked = (world, key, when, player = "") => {
   const { date } = when, was = himOn(world, date), down = withLanding(world, key, when, player); if (down.problem || !key || (was?.at === key && was.state === "there")) return down;

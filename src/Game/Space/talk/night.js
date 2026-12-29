@@ -3,12 +3,13 @@
 // light: a graphics card can't have hundreds of them, so a few lights go along with him from lamp to lamp.
 import { AdditiveBlending, BufferAttribute, BufferGeometry, CircleGeometry, Color, InstancedBufferAttribute, InstancedMesh, Matrix4, Points, PointsMaterial, PointLight, ShaderMaterial, Vector3 } from "three";
 import { hash, step } from "../ground/land.js";
+import { throughOf } from "../walk/heavensOn.js";
 
 // `sky`: how bright the sky is, `around`: what comes from it, `beam`: the sun or moon, `warm`: how far the sun has gone red, `cold`: how far it is a moon, `inside`: daylight in the rooms, `lamps`: how bright lamps and lit windows are, `throws`: how much light they throw, `stars`: how far they are out.
 const LOOK = Object.freeze({
   day: { sky: 1, around: 1, beam: 1, warm: 0, cold: 0, inside: 0.55, lamps: 0, throws: 0, stars: 0 },
   evening: { sky: 0.3, around: 0.5, beam: 0.6, warm: 1, cold: 0, inside: 0.16, lamps: 0.6, throws: 0.7, stars: 0 },
-  night: { sky: 0.014, around: 0.24, beam: 0.05, warm: 0, cold: 1, inside: 0.012, lamps: 0.75, throws: 1, stars: 1 },
+  night: { sky: 0.014, around: 0.15, beam: 0.05, warm: 0, cold: 1, inside: 0.012, lamps: 0.75, throws: 1, stars: 1 },
 }), WARM = new Color(1, 0.52, 0.26), COLD = new Color(0.62, 0.74, 1);
 // The hours at which it looks just so; between two of them it goes from the one to the other. And how high the sun is then and which way, in degrees.
 const HOURS = [[0, "night"], [5, "night"], [6.6, "evening"], [8.2, "day"], [16.6, "day"], [18.6, "evening"], [21, "evening"], [22.6, "night"], [24, "night"]];
@@ -35,7 +36,7 @@ const createPools = (scene, rows, grain) => {
 
 /** `walk`: walk/scene.js createWalk with `sun: sunAt(hour)`; `lamps`: [{ x, y, z }] of the streets, whose light goes along with him; `own`: false where somebody else moves the sun (land/), who says with `dark` how far it is night. */
 export const createNight = (walk, { hour, lamps, own = true }) => {
-  const { all, light, dim, scene, heavens } = walk, lit = [], sources = [...lamps, /** (Those round a landing pad, whose ground lies a little higher: some lie on the ground, and theirs is taken from a little over it; the others hang on masts.) */ ...(walk.lights || []).map(([x, y, z]) => (y > 2 ? { x, y, z, tint: "#ffe9cf", power: 620, reach: 60, pool: 34, bright: 0.45, up: 0.1 } : { x, y: 1.6, z, tint: "#ffd9a0", power: 26, reach: 20, pool: 7, bright: 0.2, up: 0.1 }))].map((one) => ({ tint: "#ffcf94", power: 90, reach: 30, ...one })), pools = createPools(scene, sources.map(({ x, z, tint: own_, power, pool = 9, bright = 0.0024 * power, up }) => ({ x, z, wide: pool, tint: own_, bright, up })), all.grain), base = {}, tint = new Color(); let look = LOOK.day, stars = null;
+  const { all, light, dim, scene, heavens } = walk, lit = [], sources = [...lamps, /** (Those round a landing pad, whose ground lies a little higher: some lie on the ground, and theirs is taken from a little over it; the others hang on masts.) */ ...(walk.lights || []).map(([x, y, z]) => (y > 2 ? { x, y, z, tint: "#ffe9cf", power: 620, reach: 60, pool: 34, bright: 0.45, up: 0.1 } : { x, y: 1.6, z, tint: "#ffd9a0", power: 26, reach: 20, pool: 7, bright: 0.2, up: 0.1 }))].map((one) => ({ tint: "#ffcf94", power: 70, reach: 17, ...one })), pools = createPools(scene, sources.map(({ x, z, tint: own_, power, pool = 9, bright = 0.0024 * power, up }) => ({ x, z, wide: pool, tint: own_, bright, up })), all.grain), base = {}, tint = new Color(); let look = LOOK.day, stars = null;
   const starsOut = () => {
     if (heavens) return; const at = new Float32Array(STARS * 3), shade = new Float32Array(STARS * 3); for (let n = 0; n < STARS; n += 1) { const a = hash(n, 1, 11) * 6.283, y = 0.03 + 0.97 * hash(n, 2, 11), r = Math.sqrt(1 - y * y), k = 0.25 + 1.1 * hash(n, 3, 11) ** 6; at.set([Math.cos(a) * r * 6000, y * 6000, Math.sin(a) * r * 6000], n * 3); shade.set([k, k * 0.96, k * 0.9], n * 3); }
     const shape = new BufferGeometry(); shape.setAttribute("position", new BufferAttribute(at, 3)); shape.setAttribute("color", new BufferAttribute(shade, 3)); stars = new Points(shape, new PointsMaterial({ size: 1.6, sizeAttenuation: false, vertexColors: true, depthWrite: false, transparent: true, blending: AdditiveBlending })); stars.frustumCulled = false; stars.renderOrder = -9; scene.add(stars);
@@ -47,7 +48,7 @@ export const createNight = (walk, { hour, lamps, own = true }) => {
   const at = (now) => {
     look = lookOf(now); const [high, way] = sunAt(now), sun = sunNow(now); walk.sunAt(wayOf([high, way]), look.warm * base.air); tint.copy(base.tint).lerp(WARM, look.warm * base.air).lerp(COLD, look.cold);
     all.airy.value.y = base.sky * look.sky; all.indoors.value = look.inside; all.lamps.value = look.lamps; scene.environmentIntensity = base.around * look.around; light.intensity = base.beam * step(0, 12, high) * look.beam; light.color.copy(tint); all.sunTint.value.copy(tint).multiplyScalar(Math.max(look.beam, 0.03)); dim.color.copy(base.dim).multiplyScalar(look.around);
-    if (heavens) { all.skSpace.value = base.space + (1 - base.space) * look.stars; all.skThrough.value = 0.3 + 0.7 * all.skSpace.value; const true_ = all.toSun.value.clone(); all.toSun.value.copy(wayOf(sun || [-40, way])); heavens.place(); all.toSun.value.copy(true_); } else if (look.stars && !stars) starsOut(); if (stars) { stars.visible = look.stars > 0; stars.material.opacity = look.stars; }
+    if (heavens) { all.skSpace.value = base.space + (1 - base.space) * look.stars; all.skThrough.value = throughOf(all); const true_ = all.toSun.value.clone(); all.toSun.value.copy(wayOf(sun || [-40, way])); heavens.place(); all.toSun.value.copy(true_); } else if (look.stars && !stars) starsOut(); if (stars) { stars.visible = look.stars > 0; stars.material.opacity = look.stars; }
   };
   if (own) at(hour);
   return {

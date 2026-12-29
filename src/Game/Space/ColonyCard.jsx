@@ -41,21 +41,26 @@ const NONE = Object.freeze([]), TABS = [["build", "Build"], ["people", "People"]
 export function ColonyCard({ at, world, when, go, ...more }) {
   const id = at.colony, seen = useMemo(() => asColony(world, id, when.date), [world, id, when.date]), colony = seen.id ? colonyBy(seen.world, seen.id) : null;
   if (!colony) return <article><p>{seen.problem || "It is not there any more."}</p><button type="button" className="oh-space-go" onClick={() => go({ colony: "", level: 1 })}>Back</button></article>;
-  return <Colony key={`${id}:${at.pick || ""}`} {...more} {...{ id, when, go, world: seen.world, colony }} wanted={districtOf(at.pick) ? at.pick : ""} opens={TABS.some(([key]) => key === at.pick) ? at.pick : "build"} />;
+  return <Colony key={`${id}:${at.pick || ""}`} {...more} {...{ id, when, go, world: seen.world, colony }} sent={Boolean(at.pick)} wanted={districtOf(at.pick) ? at.pick : ""} opens={TABS.some(([key]) => key === at.pick) ? at.pick : "build"} />;
 }
 
-function Colony({ id, world, colony, player, when, said, wanted, opens, go, map, onTree, onFactions, onPeople }) {
+function Colony({ id, world, colony, player, when, said, wanted, sent, opens, go, map, onTree, onFactions, onPeople }) {
   const { date } = when, now = useMemo(() => colonyOn(world, colony, date), [world, colony, date]), room = manySaid(now.room), [tab, setTab] = useState(opens), first = useMemo(() => chooses(world, colony, date), [world, colony, date]), { land } = standsAt(colony), holder = factionAt(world, colony.id), theirs = Boolean(holder?.left);
   const follow = useMemo(() => { const shares = colony.people > 0 ? settlersShares(world, date) : null; return shares && ranked(world, shares)[0]; }, [world, colony, date]);
   // (What he pressed himself; until then, and after each thing he builds, what the colony needs most.)
   const [mine, setMine] = useState({ at: null, what: wanted }), at = mine.at ?? first?.at ?? -1, stands = colony.plots.find((one) => one.at === at), what = mine.what || (at === first?.at ? first.what : stands ? "" : first?.what || "homes");
-  const act = (change, done) => void said.write((was) => { const own = asColony(was, id, date); return own.problem ? own : change(own.world, own.id); }, done), says = useRef(said);
+  const act = (change, done) => void said.write((was) => { const own = asColony(was, id, date); return own.problem ? own : change(own.world, own.id); }, done), says = useRef(said), card = useRef(null), [seen, setSeen] = useState({ part: "", n: sent ? 1 : 0 });
   useEffect(() => { says.current = said; });
-  const onPick = useCallback((next) => { says.current.clear(); setTab("build"); setMine({ at: next, what: "" }); map.open?.(); }, [setTab, setMine, map]), { ground } = map, { seed, near } = groundOf(colony), towers = now.stage.rings >= 3, plots = useMemo(() => colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), [colony, date]);
+  const onPick = useCallback((next) => { says.current.clear(); setTab("build"); setMine({ at: next, what: "" }); setSeen((was) => ({ part: "[data-plot]", n: was.n + 1 })); map.open?.(); }, [setTab, setMine, map]), { ground } = map, { seed, near } = groundOf(colony), towers = now.stage.rings >= 3, plots = useMemo(() => colony.plots.map((one) => ({ at: one.at, what: standsOn(one, date) || "site" })), [colony, date]);
   useEffect(() => { ground({ seed, near, plots, free: theirs ? NONE : now.free, pick: theirs ? -1 : at, towers, onPick }); }, [ground, seed, near, plots, now.free, at, towers, onPick, theirs]);
   useEffect(() => () => ground(null), [ground]);
+  // (The card goes to what he pressed: a plot on the ground, or Build, People or Green. His jobs and the job board stand above all of those.)
+  useEffect(() => {
+    if (!seen.n) return undefined; const frame = requestAnimationFrame(() => { const its = card.current, part = seen.part ? its?.querySelector(seen.part) : its, box = its?.closest("aside"); if (part && box) box.scrollTop += part.getBoundingClientRect().top - box.getBoundingClientRect().top - 12; });
+    return () => cancelAnimationFrame(frame);
+  }, [seen]);
   const tabs = TABS.filter(([key]) => key !== "green" || canGreen(colony.place, world));
-  return <div className="oh-colony">
+  return <div className="oh-colony" ref={card}>
     <nav className="oh-colony-tabs" aria-label="What to do there">{tabs.map(([key, name]) => <button type="button" key={key} aria-pressed={tab === key} onClick={() => setTab(key)}>{name}</button>)}</nav>
     {tab === "green" ? <GreenCard {...{ place: colony.place, world, player, when, said, map, onTree }} go={(to) => { if (to.colony === id || to.colony === colony.id) { setTab("build"); setMine({ at: null, what: to.pick || "" }); } else go(to); }} /> : <>
       <article className="oh-colony-sums">
@@ -93,7 +98,7 @@ function Build({ world, colony, player, date, now, first, at, what, stands, said
   const gain = own ? gainOf(world, colony, at, what, date) : null, would = own ? wouldDo(colony, at, what) : null, all = { at: null, what: "" }, more = opensMore(world, colony, date);
   // (Why it takes so long to a planet, and where it would stand sooner: said before he pays.)
   const wait = shipWait(world, colony, date), sooner = wait ? soonerAt(world, colony, what, coloniesOf(world, date), date) : null;
-  return <article>
+  return <article data-plot="">
     <div className="oh-space-line"><span>Districts</span><b>{now.built} of {size}</b></div>
     {at < 0 && <p>{now.free.length ? "Press a free plot on the ground, marked in gold." : more?.people && colony.people >= now.room * 0.97 && now.room < more.people ? "It is full, and every plot is built on. Press one and put homes there, and it can grow again." : more?.people && more.domes ? `Every plot is built on. The next opens at ${peopleSaid(more.people)}, once you have found Domes. Press one to put something else there.` : more?.people ? `Every plot is built on. The next opens at ${peopleSaid(more.people)}. Press one to put something else there.` : more ? "Every plot is built on. More open once you have found Domes. Press one to put something else there." : "Every plot is built on. Press one to put something else there."}</p>}
     {at >= 0 && <>

@@ -1333,7 +1333,8 @@ const statsSubtabStyle = (selected, touch = false) => ({
     color: selected ? "#eaf7fd" : "rgba(194,211,224,0.58)",
     cursor: "pointer",
     display: "flex",
-    flex: 1,
+    // (As wide as its word: side by side in a narrow panel "Diplomacy" was cut in two.)
+    flex: "1 1 auto",
     fontSize: "0.68rem",
     fontWeight: selected ? 850 : 680,
     justifyContent: "center",
