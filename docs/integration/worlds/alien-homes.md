@@ -8,13 +8,14 @@ Branch `worlds/alien-homes`, from `claude/project-thread-5carwt` at `94a85194b`;
   - Outside, `src/Game/Space/stations/iron.js`: a ring wall shared by five houses, each with its colour, a gate and two great horns; the Great Hold in the middle on red rock; molten iron runs from five mouths into a crucible in chains.
   - Street, `ironStreet.js`: holds of black stone in five plans, troughs of molten iron down the middle with a pouring crucible over every second one, market, bar, workshop and rooms, seats, lamps, the wall of the homes between two horns.
   - Harbour, `ironHall.js`: the vault, its furnace, goods, the cart, and the same seen from outside.
+  - Inside made more theirs after the owner saw it: black stone with fire in its cracks as in their skin, great black horns (`great`), masks of iron with their horns over every gate (`mask`), banners of the five houses and hanging chains (`slack`) in the street and the harbour.
 
 ## Next
 1. A picture of a station for the Ouranth, the Ordin and the Thrum, each waiting for the owner's yes before it is built.
 
 ## Known faults
 - The town: 1.4 to 1.7 million triangles in a view (it was 2.5; the Velune's town has 1.1).
-- The Hurn's station: about 640,000 triangles from near, 78,000 from far (the Velune's: 775,000 and 121,000). Its street has about 336,000 (the test allows 470,000).
+- The Hurn's station: about 640,000 triangles from near, 78,000 from far (the Velune's: 775,000 and 121,000). Its street has about 439,000 (the test allows 470,000), so there is little room for more in it.
 
 ## Tested
 The full `npm test` at `3c37c3257`, the commit before the street: 17,548 pass, 27 fail. 23 of them are the known ones (language packs, institution translations). The other 4 fail on `try/editor` at `0bb280f19` in the same way: `foundPeople.test.js` (1), `rules.test.js` (2) and `skipNights.test.js` (1). After the street and the harbour: the tests of the stations, of the town and `noGradients.test.js`, 20 of 20 pass. The full suite was not run again after them.
