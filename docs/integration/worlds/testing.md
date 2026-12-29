@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 20:23 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 20:36 London.
 
 - **Commit played:** from 20:23 on `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -76,6 +76,7 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** the ship's own card is right: "on its way to Mars, there on 30 March 2023". But the cards of Neptune and of Mars both say "On your way, there on 30 March 2023", and none offers "Go there" any more.
 - **Expected:** only on the world the ship is bound for. On the others: "Your ship is on its way to Mars", or how to change the way.
 - `Game/Getting/GetInSpace.jsx`, line 24, says it wherever `its.on` is set.
+- **Not seen any more on `80b65511f`:** on the way to Lalande 21185 III the card of Lalande 21185 c says nothing of my journey, only "Turn back".
 
 ### 42. "You stood on the Moon yourself", without setting foot on it (3)
 - **Did (A, 16 to 17 February 2023):** "Fly to The Moon" for the rescue of fault 13, and flew about from 370 km up.
@@ -87,6 +88,12 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** nothing at all. The button looks as if it could be pressed. Beside it, under Satellites, "Launch today, £872,000" is greyed out, with "You have £0." under it.
 - **Expected:** the same here.
 - **Why:** `withSpaceBusiness` (`program.js`, line 258) gives the reason back, but the Earth's page (`earth/EarthParts.jsx`, line 59) shows it nowhere and only shuts the button while something is being saved. Other buttons on that page may be as silent; not tried.
+
+### 44. Eight light years to a world, and my ship isn't with me: one can't land or do anything there (2)
+- **Did (B, `80b65511f`, 22 August 2046):** I was at Ceres, my ship Orionis at Proxima Centauri d. On the card of Lalande 21185 III, the world of the lost works, pressed "Go there", "Until I say", "Go", and skipped a month.
+- **Happened:** "Your own ship is the first ship at Lalande 21185: four worlds." and "You reached Lalande 21185 III." But my ship still stands at Proxima Centauri d, which the same card says under More, Your own ship. So there is no "Fly there" and no "Walk here"; the card offers "Send a fleet" and, far down under "You", "Come home, there on 21 October".
+- **Expected:** a word before one sets off that the ship stays behind and one can't land there without it, or the ship to be fetched; and no "Your own ship" in the events for a ship that isn't there.
+- **Why:** `him.js`, line 182, calls whatever carries me "Your own ship"; the text under the buttons in `GetInSpace.jsx` (`left`) speaks of the ship only when one can teleport.
 
 ### 6. Research moves on without being paid (2)
 - **Did (A, 31 January 2016, about £2,100 in the bank):** Research, Rocketry, "Research it now" (£1m a year, £178,082 in all). The page says "Your research stands still till you can pay for it". Skipped a week.
@@ -315,3 +322,4 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - A great day marked with a statue at Moon Base; a first base on Mars.
 - **Down to the Earth's land by hand** (C, `e134839c4`, 13 June 2024): from 670 km through the glow of the air, by night, to 140 metres over a wood in daylight. "Land here" came up at 160 metres. The touchdown itself wasn't seen to its end.
 - Saved games of the older builds open in the newer ones.
+- **On `80b65511f`, a fleet sent by a press on the map** (B): the Sixth Fleet to the Moon (the same day), then to Saturn, turned to Jupiter on the way ("It calls at the Moon first"), each with the day it gets there and a line; time starts and stops by itself. The four pages of the update notice, with day and night to slide.
