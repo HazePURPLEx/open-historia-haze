@@ -25,6 +25,8 @@ export const WINDS = `
   uniform float edges[8], paces[9], starts[9], turns[8], dyed, mirror; uniform vec4 eyes[8]; uniform sampler2D belts;
   vec3 cloudAt(sampler2D skin, vec2 at, vec2 dx, vec2 dy) {
     vec4 c = textureGrad(skin, vec2(at.x / 360. + .5, .5 - at.y * mirror / 180.), dx, dy); if (dyed <= 0.) return c.rgb;
+    // (How far it has come is softened, so that it goes over from one belt to the next like cloud; its threads stay fine.)
+    c.r = mix(c.r, textureGrad(skin, vec2(at.x / 360. + .5, .5 - at.y * mirror / 180.), max(abs(dx), vec2(.0045, 0.)), max(abs(dy), vec2(0., .0045))).r, .7);
     float thread = (c.g - .5) * 1.6, from = at.y + ((c.r - .5) * ${COMES}. * mirror + thread * 1.6) * dyed;
     return textureLod(belts, vec2(.5, from / 180. + .5), max(0., log2(max(abs(dx.y), abs(dy.y)) * 1024.))).rgb * (1. + thread * .5 * min(1., dyed));
   }
