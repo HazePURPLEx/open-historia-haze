@@ -194,7 +194,7 @@ const THEMES = new Map([
   [ORDIN_HOME, deep({
     key: "streets", least: 0.2,
     colours: { main: "#3b4047", second: "#4a525c", light: "#dcecff", dark: "#0e1216", pale: "#8a97a3" },
-    sky: { low: "#7c96aa", high: "#1a2430", sun: [0.64, 0.83, 1.08], lit: "#8fa3b3", dim: "#1a2128", soot: "#3c4954", cover: 0.9, haze: 2.6, mist: 0, through: 1, veils: true, dusk: [0.74, 0.90, 1.08], halo: "#a9c4dc", stands: [9, 141] },
+    sky: { low: "#7c96aa", high: "#1a2430", sun: [0.64, 0.83, 1.08], lit: "#8fa3b3", dim: "#1a2128", soot: "#586773", cover: 0.9, haze: 2.6, mist: 0, through: 1, veils: true, dusk: [0.74, 0.90, 1.08], halo: "#a9c4dc", stands: [9, 141] },
     over: [],
     soil: { dust: "#3b4047", sand: "#4a525c", rust: "#2a2f36", cliff: "#2a2f36", moss: "#3b4047", olive: "#3b4047", leaf: "#3b4047", beach: "#2a2f36", shoal: "#1b2026", deep: "#0e1216" },
     grows: null, tinge: null, air: [0.5, 0.58, 0.66], ice: 0, paint: ["#1b2026", "#2a2f36", "#3b4047", "#dcecff"], sea: [1, 1, 1],

@@ -39,17 +39,29 @@ export const HOMES = Object.freeze({
     float roads(vec3 w,float px,out float small){float a,d,hub=hub_(w,a,d);if(hub>.5){float ring=abs(fract(d*21.+.5)-.5)/21.,many=d>.13?64.:32.,ray=abs(fract(a*many+.5)-.5)/many*6.2831853*sin(d);small=min(abs(fract(d*84.+.5)-.5)/84.,abs(fract(a*many*4.+.5)-.5)/many/4.*6.2831853*sin(d));return min(ring,ray);}small=net_(w,64.);return net_(w,16.);}`, ground: `
     vec3 its,sunw=unturned(SUN),toSun=normalize(sunw-wp*dot(sunw,wp));float hub,basin,small,px=1./R;vec4 sq=plan(wp,its,hub,basin);float road=roads(wp,px,small),main_=hub>.5?9.:net_(wp,4.);{float a,d;hub_(wp,a,d);main_=min(main_,abs(d-.261));}
     vec2 u0;int f0=face_(wp,u0);float shore,kind_;pool_(wp,shore,kind_);float bank=basin;basin*=st(.0040,.0040+px,shore);
-    float ward=fbm(wp*3.2+4.,4);vec3 stone=mix(vec3(.17,.175,.18),vec3(.42,.405,.37),its.z*.45+.55*ward);stone=mix(stone,vec3(.075,.085,.095),step(.90,its.y)*.7*(1.-hub));stone=mix(stone,vec3(.42,.27,.10),step(.975,its.x)*.8);stone=mix(stone,vec3(.46,.44,.40),hub*.5);stone*=.90+.16*n1;
+    float ward=fbm(wp*3.2+4.,4);// (Black stone and steel, cold in the light: the same city one stands in on the ground, open/streets.js.)
+    vec3 stone=mix(vec3(.030,.036,.044),vec3(.092,.108,.128),its.z*.5+.5*ward);stone=mix(stone,vec3(.010,.012,.016),step(.86,its.y)*.8*(1.-hub));stone=mix(stone,vec3(.145,.170,.200),step(.965,its.x)*.8);stone=mix(stone,vec3(.100,.118,.140),hub*.5);stone*=.90+.16*n1;
+    // (Nearer by, the quarters, the wards in them and at last the single blocks: each only while a square of it is wide enough to be seen.)
+    vec2 qu=u0*3072.,fw_=max(fwidth(qu),vec2(1e-6));float wq=max(fw_.x,fw_.y);
+    {float a_=1.-st(.12,.45,wq),b_=1.-st(.12,.45,wq*5.),c_=1.-st(.10,.40,wq*40.);
+      if(a_>0.){vec3 k=h3(ivec3(ivec2(floor(qu)),f0*97+61));stone*=mix(1.,.45+1.1*k.y*k.y+.25*step(.9,k.x),a_);}
+      if(b_>0.){vec3 k=h3(ivec3(ivec2(floor(qu*5.)),f0*97+62));stone*=mix(1.,.40+1.25*k.y*k.y+.9*step(.94,k.x),b_);}
+      if(c_>0.){vec2 g=qu*40.;vec3 k=h3(ivec3(ivec2(floor(g)),f0*97+63));vec2 q=abs(fract(g)-.5);stone*=mix(1.,(.55+.9*k.y)*(1.15-.9*st(.34,.40,max(q.x,q.y))),c_);}}
     vec2 fine_=abs(fract(u0*8.*32.)-.5);float rows=st(.30,.40,max(fine_.x,fine_.y));stone*=1.-.30*rows*st(1.6,3.2,R*.785/256.);
     float shade=1.,slope=max(.05,dot(wp,sunw))/max(.12,length(sunw-wp*dot(sunw,wp)));for(int i=1;i<8;i++){vec3 k;float h2_,b2_,away=.0011*float(i)*(1.+.35*float(i));vec4 s2=plan(normalize(wp+toSun*away),k,h2_,b2_);shade=min(shade,1.-st(0.,.10,(b2_>.5?-.1:s2.x)-(basin>.5?-.1:sq.x)-away*slope*30.));}
-    float edge_=st(px*1.5,px*.2,sq.y);col=stone*(1.-.26*edge_);col=mix(col,vec3(.10,.10,.10),st(.0014+px*.8,.0010,road)*.6);col=mix(col,vec3(.62,.52,.34),st(.0024+px*.6,.0026,main_));
+    float edge_=st(px*1.5,px*.2,sq.y);col=stone*(1.-.26*edge_);col=mix(col,vec3(.030,.036,.044),st(.0014+px*.8,.0010,road)*.6);col=mix(col,vec3(.050,.060,.072),st(.0030+px*.6,.0022,main_));
     vec3 wet=mix(vec3(.004,.030,.050),vec3(.012,.090,.115),st(.020,.004,shore));if(kind_>.66)wet=mix(vec3(.030,.055,.024),vec3(.060,.085,.036),n2)*(.7+.6*n1);col=mix(col,wet,basin);ex=0.;shine=basin*step(kind_,.66);`,
     light: `
     {o=col*(li*max(0.,mu)*st(-.05,.1,mu)*mix(.14,1.,shade)+vec3(.012,.016,.026)*dl*2.);vec3 hv=normalize(SUN+vec3(0.,0.,1.));float q=max(0.,dot(n,hv));o+=li*((pow(q,500.)*2.4+pow(q,46.)*.14)*shine+(1.-shine)*(pow(q,60.)*.05+pow(q,900.)*step(.86,its.z)*1.6)*shade)*st(0.,.15,mu);
     // The lights, never out: every street a line, every crossing a point, the great roads brightest.
     float late=st(.17,-.10,mu);if(late>0.){float w1=max(px*.7,.0011),w2=max(px*.45,.0005),busy=.25+1.15*st(.36,.66,ward);vec2 c=floor(u0*512.);float win=step(.60,hs(ivec3(ivec2(c),f0+31)))*st(1.5,3.2,R*.785/512.)+.30*st(3.2,1.5,R*.785/512.);
-      float l1=st(w1*2.2,0.,main_),l2=st(w2*2.2,0.,road),l3=st(w2*1.7,0.,small)*st(3.,9.,R*.785/64.);vec3 warm_=vec3(1.,.63,.27);
-      vec3 glow_=warm_*(l1*1.9+exp(-main_*150.)*.15+(l2*1.05+exp(-road*330.)*.10)*busy+l3*.30*busy)+vec3(1.,.78,.50)*win*.16*busy*(.4+.9*its.y);if(hub>.5){float a,d;hub_(wp,a,d);glow_=glow_*1.25+warm_*exp(-d*26.)*1.5;}glow_*=1.-basin;glow_+=warm_*st(px*1.8,0.,abs(shore-.0040))*.8*bank*(1.-hub);o+=glow_*late;}}`, end: "" },
+      float l1=st(w1*2.2,0.,main_),l2=st(w2*2.2,0.,road),l3=st(w2*1.7,0.,small)*st(3.,9.,R*.785/64.);vec3 warm_=vec3(.62,.84,1.);
+      vec3 glow_=warm_*(l1*1.9+exp(-main_*150.)*.15+(l2*1.05+exp(-road*330.)*.10)*busy+l3*.30*busy)+vec3(.80,.90,1.)*win*.16*busy*(.4+.9*its.y);if(hub>.5){float a,d;hub_(wp,a,d);glow_=glow_*1.25+warm_*exp(-d*26.)*1.5;}glow_*=1.-basin;glow_+=warm_*st(px*1.8,0.,abs(shore-.0040))*.8*bank*(1.-hub);o+=glow_*late;}
+    // (By day only the thinnest of them: the great roads, and nearer by the avenues round every quarter.)
+    {vec3 cold_=vec3(.62,.84,1.);float day_=1.-.7*late,ml=st(max(px*.8,.0007),0.,main_),rl=st(max(px*.6,.00035),0.,road);
+      vec2 qv=abs(fract(qu+.5)-.5),at_=floor(qu+.5);vec2 l_=vec2(st(fw_.x*.85,0.,qv.x),st(fw_.y*.85,0.,qv.y))*(1.-st(.05,.22,wq));vec2 how=vec2(h3(ivec3(int(at_.x),int(floor(qu.y/6.)),f0+71)).x,h3(ivec3(int(at_.y),int(floor(qu.x/6.)),f0+72)).x);how=.10+.90*how*how*how;float crowd=.35+1.3*st(.38,.66,fbm(wp*70.+3.,3)),far_=st(.05,.22,wq);
+      float specks=step(.80,h3(ivec3(ivec2(floor(qu*40.)),f0+73)).x)*(1.-st(.10,.45,wq*40.))+.2*(st(.10,.45,wq*40.))*(1.-st(.3,1.2,wq*5.));
+      o+=cold_*(1.-basin)*day_*(ml*.42+rl*.20+(max(l_.x*how.x,l_.y*how.y)*.26+specks*.055+far_*.012*(1.-st(2.,9.,wq)))*crowd);}}`, end: "" },
   // The forge of the machines' fleet: a whole world turned into one engine. Drums of black iron, one on the other, each turning by itself, and the fire they turn round.
   12: { reach: 1.12, head: SQUARES + `
     const int DRUMS=11;
