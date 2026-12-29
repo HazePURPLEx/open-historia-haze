@@ -45,3 +45,12 @@ All from Poly Haven (polyhaven.com), CC0: free for any use, no naming needed. Na
 | Power box | Power Box 01 | Rico Cilliers, Yann Kervran |
 | Air unit | Exterior Aircon Unit | Monsta3D |
 | Camera | Security Camera 01 | Alexander Otterbeck, Yann Kervran |
+
+## Where it stopped, 29 December 2026, 00:45
+
+Paused to save usage. The street is finished and seen in the built game by day, with people in it. Still to do, in this order:
+
+1. Night in the built game (the lamps reach less far now), the landing field in the built game, a ten-second clip of a walk, and the speed: the last number, 28 percent more a picture, was taken before the suits, growing walls, pipes and mirrored panes.
+2. Shadows show small teeth on ledges and cornices.
+3. Shadowed fronts, works, farm, lab and other quarters still have the plain look; then launch sites, colonies seen from space, vehicles, suits and rooms.
+4. The owner's finds for humans, in the colours of the shared sheet: `space-age/aliens/NEW-FINDS.md` in the project files.

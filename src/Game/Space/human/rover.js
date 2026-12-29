@@ -2,7 +2,7 @@
 // Six wheels, a cabin with air in it, 5.4 metres long and 2.5 wide: white plates, orange marks, dark glass. Drawn into a builder of walk/shapes.js, so it is made of what the houses are made of. Its front is +z before it is turned.
 import { KIND } from "../walk/shapes.js";
 
-const { panel, metal, paint, tinted, sign } = KIND, WHITE = "#d6d4ce", DARK = "#24272b", STEEL = "#8b9096", ORANGE = "#c65a1c", RUBBER = "#1d1c1b";
+const { panel, metal, paint, tinted, sign } = KIND, WHITE = "#e8eaec", DARK = "#1c2229", STEEL = "#8b9096", ORANGE = "#e8772e", RUBBER = "#1d1c1b";
 const sharp = (v, e) => Math.sign(v) * Math.abs(v) ** e;
 export const ROVER = Object.freeze({ long: 5.4, wide: 2.5, high: 2.75 });
 
