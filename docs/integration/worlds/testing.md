@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 18:14 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 18:18 London.
 
 - **Commit played:** since 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -47,6 +47,12 @@ The numbers stay as they were given, so the order isn't 1, 2, 3.
 - **Happened:** First Fleet has no captain any more. Nothing said so beforehand. "Your last order" says "First Fleet: nobody leads it" and not that somebody governs Barnard's Star d now.
 - **Expected:** the row says that this person leads First Fleet and would leave it, and the last order names what was ordered.
 - "Take it back" puts both right.
+
+### 38. "Yes, take £620,000", and nothing happens (2)
+- **Did (C, `011d232a1`, 27 December 2016, after a skip of six months):** Events, "Waiting for you: Ardent Technologies wants to buy Valeware, £620,000, until 3 Dec", "Sell it", "Yes, take £620,000".
+- **Happened:** nothing: no money, no word, and the same question stays there. The offer had run out three weeks before the skip ended, but it stands under "Waiting for you" and in Deals, "Open until 3 Dec 2016", with all its buttons. After the next skip it is gone. An offer that was still open (Meridian Software, 26 January 2017) was taken as it should be.
+- **Expected:** offers that ran out within the skip aren't shown as waiting, or time to answer counts from the day one can answer.
+- **Where it lies:** `investors.js`, line 159: old offers that have run out are marked "gone" at the end of a skip, the ones that came within the skip (`...fresh`) are not looked at.
 
 ### 6. Research moves on without being paid (2)
 - **Did (A, 31 January 2016, about £2,100 in the bank):** Research, Rocketry, "Research it now" (£1m a year, £178,082 in all). The page says "Your research stands still till you can pay for it". Skipped a week.
