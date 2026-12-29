@@ -77,7 +77,7 @@ const lock = () => { if (canvas.requestPointerLock) Promise.resolve(canvas.reque
 
 export const build = async ({ place = now.world, bars = WORLDS[now.world].bars || AGES[WORLDS[now.world].age].bars, city = cityOf({ ...AGES[WORLDS[now.world].age], bars }), base = WORLDS[now.world].base, sun = WORLDS[now.world].sun, home = "" } = {}) => {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" });
-  const made = await placed(place, bars, base, sun, home), craft = craftOf(now.ship); skies = createSkies({ made, mark: base, bars }); fly = createFly(canvas, { place: made, calm, craft, on: renderer, heavens: skies.sky }); landing = createLanding({ fly, on: renderer, canvas, place: made, mark: base, city, craft, calm, full: now.full, painted: skies.painted, start: () => new Worker("ground-worker.js", { type: "module" }) }); size(); return { fly, landing, renderer };
+  const made = await placed(place, bars, base, sun, home), craft = craftOf(now.ship); skies = createSkies({ made, mark: base, bars }); fly = createFly(canvas, { place: made, calm, craft, on: renderer, heavens: skies.sky }); landing = createLanding({ fly, on: renderer, canvas, place: made, mark: base, city, craft, calm, full: now.full, painted: skies.painted, folk: "assets/", start: () => new Worker("ground-worker.js", { type: "module" }) }); size(); return { fly, landing, renderer };
 };
 const pressed = () => { for (const [box, own] of [["worlds", now.world], ["ships", now.ship], ["fuller", String(now.full)]]) for (const one of $(box).children) one.setAttribute("aria-pressed", String(one.dataset.key === own)); };
 // (Another ship or another drawing: the ground is made again for it.)

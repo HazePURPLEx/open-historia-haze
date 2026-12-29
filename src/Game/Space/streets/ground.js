@@ -56,6 +56,8 @@ export const createFloor = () => {
     told(shader, changed) {
       Object.assign(shader.uniforms, uniforms); shader.fragmentShader = changed(shader.fragmentShader, [["void main() {", `${HEAD}\nvoid main() {`], ["// Ripples the wind made,", `${BODY}\n// Ripples the wind made,`], ["vec3 leans=(viewMatrix*vec4(-(along*lean.x+across*lean.y+juts*bare),0.)).xyz;", "vec3 leans=(viewMatrix*vec4(-mix(along*lean.x+across*lean.y+juts*bare,vec3(townLean.x,0.,townLean.y),townHard)+townTilt,0.)).xyz;"], ["#include <roughnessmap_fragment>", "float roughnessFactor=mix(1.,townRough,townHard);"]]);
     },
+    /** The colour of the water on it: a river in a town is brown and green with what it carries, not the blue of the sea. */
+    wet(shader, changed) { Object.assign(shader.uniforms, uniforms); shader.fragmentShader = changed(shader.fragmentShader, [["void main() {", `${HEAD}\nvoid main() {`], ["float hold=smoothstep(", `if(townIs.x>0.){vec2 d_=vAt.xz-townMid,t_=townFrom+townWay0*d_.x+townWay1*d_.y+townBend0*(d_.x*d_.x)+townBend1*(d_.x*d_.y)+townBend2*(d_.y*d_.y);if(t_.x>0.&&t_.y>0.&&t_.x<${SPAN}.&&t_.y<${SPAN}.){ivec2 cell_=ivec2(t_);float has_=texelFetch(townMap,cell_,0).y;if(has_>=0.){vec4 s_=textureGrad(townAbove,vec3(t_-vec2(cell_),has_),dFdx(t_),dFdy(t_));float rim_t=min(min(t_.x,t_.y),${SPAN}.-max(t_.x,t_.y));diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.052,.054,.036)*(.8+.4*texture2D(grain,g*.004).r),s_.a*townIs.x*smoothstep(0.,.5,rim_t));}}}float hold=smoothstep(`]]); },
     dispose() { for (const one of [lines, soft, above, map]) one.dispose(); },
   };
 };

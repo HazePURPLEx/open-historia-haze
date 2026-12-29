@@ -24,14 +24,14 @@ export const floorOf = (piece, wide, n = FINE) => {
   return { n, lines, soft };
 };
 // What each looks like from high up, in light.
-const ROAD = [0.105, 0.105, 0.108], PAVED = [0.2, 0.19, 0.172], LAWN = [0.075, 0.105, 0.036], WOOD = [0.034, 0.05, 0.018], RAIL = [0.13, 0.115, 0.1], TREES = [0.05, 0.07, 0.026];
+const ROAD = [0.105, 0.105, 0.108], PAVED = [0.2, 0.19, 0.172], LAWN = [0.075, 0.105, 0.036], WOOD = [0.034, 0.05, 0.018], RAIL = [0.13, 0.115, 0.1], RIVER = [0.047, 0.05, 0.034], TREES = [0.05, 0.07, 0.026];
 /** The piece from above, as roots of its light: red, green, blue, and how far it is town at all. */
 export const aboveOf = (piece, wide) => {
   const n = WIDE, m = n * 2, cell = new Uint8Array(m * m), roofs = [[0, 0, 0]]; filled(piece.greens.filter(({ wood, field }) => !wood && !field).map(({ rings }) => rings), m, wide, cell, 1); filled(piece.greens.filter(({ wood }) => wood).map(({ rings }) => rings), m, wide, cell, 2);
-  const { data, edge } = roadsIn(piece.roads.filter(({ bridge, kind }) => !bridge && kind !== "path"), m, wide, 4); for (let o = 0; o < cell.length; o += 1) if (edge[o] < 0) cell[o] = KINDS[data[o * 4 + 3] & 15] === "rail" ? 4 : 3;
+  filled(piece.waters.filter(({ sea }) => !sea).map(({ rings }) => rings), m, wide, cell, 5); const { data, edge } = roadsIn(piece.roads.filter(({ bridge, kind }) => !bridge && kind !== "path"), m, wide, 4); for (let o = 0; o < cell.length; o += 1) if (edge[o] < 0) cell[o] = KINDS[data[o * 4 + 3] & 15] === "rail" ? 4 : 3;
   const tops = new Uint16Array(m * m); for (const one of piece.houses) { if (roofs.length > 65000) break; const its = madeOf(one); roofs.push(its.lead.map((v) => v / 255)); filled([one.rings], m, wide, tops, roofs.length - 1); }
   const hard = new Float32Array(m * m); for (let o = 0; o < hard.length; o += 1) hard[o] = tops[o] || cell[o] === 3 ? 1 : 0; const town = softened(hard, m, 8), out = new Uint8Array(n * n * 4), sum = [0, 0, 0];
-  for (let j = 0; j < n; j += 1) for (let i = 0; i < n; i += 1) { sum[0] = sum[1] = sum[2] = 0; let much = 0; for (let k = 0; k < 4; k += 1) { const o = (j * 2 + (k >> 1)) * m + i * 2 + (k & 1), kind = cell[o], luck = ((Math.imul(o, 2654435761) >>> 16) & 255) / 255, c = tops[o] ? roofs[tops[o]] : kind === 4 ? RAIL : kind === 3 ? ROAD : kind === 2 ? WOOD : kind === 1 ? (luck < 0.2 ? TREES : LAWN) : luck < 0.22 ? TREES : PAVED; for (let q = 0; q < 3; q += 1) sum[q] += c[q]; much += town[o] > 0 ? Math.min(1, town[o] * 5) : 0; if (kind === 1 || kind === 2 || kind === 4) much += 1 - Math.min(1, town[o] * 5); } const o = (j * n + i) * 4; for (let q = 0; q < 3; q += 1) out[o + q] = 255 * Math.sqrt(sum[q] / 4); out[o + 3] = 255 * Math.min(1, much / 4); }
+  for (let j = 0; j < n; j += 1) for (let i = 0; i < n; i += 1) { sum[0] = sum[1] = sum[2] = 0; let much = 0; for (let k = 0; k < 4; k += 1) { const o = (j * 2 + (k >> 1)) * m + i * 2 + (k & 1), kind = cell[o], luck = ((Math.imul(o, 2654435761) >>> 16) & 255) / 255, c = tops[o] ? roofs[tops[o]] : kind === 5 ? RIVER : kind === 4 ? RAIL : kind === 3 ? ROAD : kind === 2 ? WOOD : kind === 1 ? (luck < 0.2 ? TREES : LAWN) : luck < 0.22 ? TREES : PAVED; for (let q = 0; q < 3; q += 1) sum[q] += c[q]; much += town[o] > 0 ? Math.min(1, town[o] * 5) : 0; if (kind === 1 || kind === 2 || kind === 4 || kind === 5) much += 1 - Math.min(1, town[o] * 5); } const o = (j * n + i) * 4; for (let q = 0; q < 3; q += 1) out[o + q] = 255 * Math.sqrt(sum[q] / 4); out[o + 3] = 255 * Math.min(1, much / 4); }
   return out;
 };
 

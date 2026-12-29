@@ -1,7 +1,7 @@
 /*! Open Historia — the walls a town has along its rivers © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The edge of the water is a line on the map. Where it runs through a town it is a wall of stone from under the water up to the land, with a low wall on top that people lean on. In open land there is none.
 import { areaOf } from "./pieces.js";
-import { lot, MADE } from "./houses.js";
+import { inset, lid, lot, MADE, sidesUp } from "./houses.js";
 
 const STONE = [128, 116, 92], TOP = [150, 138, 112], HIGH = 1.05, THICK = 0.55, STEP = 9;
 /** The quays of a piece, or null: `at(x, z)`: open/real.js `at` there. */
@@ -21,5 +21,8 @@ export const quaysOf = (piece, { i, j, wide, radius, at }) => {
         was = now;
       } gone += long;
     }
-  } return b.points ? b.done(i, j, wide, radius) : null;
+  }
+  // A fountain or a small pond: a low rim of stone with the water a hand under it.
+  for (const { rings: [ring] } of piece.basins) { const inner = inset(ring, 0.45); if (!inner) continue; let foot = Infinity; for (let n = 0; n < ring.length; n += 2) foot = Math.min(foot, at(ring[n], ring[n + 1]).high); if (!Number.isFinite(foot)) continue; sidesUp(b, ring, foot - 1, foot + 0.55, MADE.stone, TOP); sidesUp(b, inner, foot, foot + 0.55, MADE.stone, TOP, true); lid(b, [ring, inner], foot + 0.55, MADE.stone, TOP, 0.3); lid(b, [inner], foot + 0.38, 10, TOP, 0.3); }
+  return b.points ? b.done(i, j, wide, radius) : null;
 };

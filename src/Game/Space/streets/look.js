@@ -5,7 +5,7 @@ import { FIRST, FLOOR, MADE } from "./houses.js";
 import { PAVING } from "./paving.js";
 
 const KINDS = `else if(k==${MADE.lead}.){c*=.72+.35*mid.r+.30*(wide.r-.5)+.12*(fine.r-.5);float s1=line(fract(q.x/2.6)-.5,.012);c*=1.-.25*s1*smoothstep(160.,20.,off);rough_=.85;bump_=.12;}
-else if(k==${MADE.slate}.){float r_=q.y/.32,cl=q.x/.30+.5*mod(floor(r_),2.),row=fract(r_);c*=.78+.30*dice(floor(vec2(cl,r_)))*smoothstep(90.,15.,off)+.25*mid.r;c*=1.-.35*smoothstep(.16,.0,row)*smoothstep(70.,12.,off);rough_=.62;bump_=.1;}
+else if(k==${MADE.slate}.){float r_=q.y/.32,cl=q.x/.30+.5*mod(floor(r_),2.),row=fract(r_);c*=.78+.30*dice(floor(vec2(cl,r_)))*smoothstep(90.,15.,off)+.25*mid.r;c*=1.-.35*smoothstep(.16,.0,row)*smoothstep(70.,12.,off);c*=vec3(1.,.95,.86);rough_=.84;bump_=.1;}
 else if(k==${MADE.plain}.){c*=.88+.16*mid.r+.16*(wide.r-.5);c*=1.-.14*smoothstep(.45,.75,texture2D(grain,vec2(g.x*.13,g.y*.014)).r);rough_=.92;bump_=.35;
  if(worn>.5&&an.y<.5){float clay=smoothstep(.10,.22,max(vTint.r,max(vTint.g,vTint.b))-min(vTint.r,min(vTint.g,vTint.b)));vec3 a;vec2 b;float e;worked(g,0.,2.);a=skin;b=lies;e=dull;worked(g+luck*5.,1.,2.);a=mix(vec3(dot(a,vec3(.333))),a,.4);skin=mix(skin,mix(vec3(1.),a,.75)*mix(vec3(1.),mix(vec3(dot(skin,vec3(.333))),skin,.4),.30),clay);lies=mix(lies*.8,b*.8,clay);c*=mix(vec3(1.),skin,.9);lean+=lies*.6;bump_=.15;float foot=smoothstep(1.25,.05,q.y+.7*(mid.r-.5));c*=1.-.35*foot*step(q.y,4.);}}
 else if(k==${MADE.stone}.){vec2 p=vec2(q.x/1.25,q.y/.52);p.x+=.5*mod(floor(p.y),2.);vec2 f=fract(p),e=min(f,1.-f)*vec2(1.25,.52);c*=.74+.26*dice(floor(p))*smoothstep(120.,30.,off)+.30*mid.r+.2*(wide.r-.5);c*=1.-.45*smoothstep(.022+fwidth(q.x)*.5,.004,min(e.x,e.y))*smoothstep(70.,16.,off)*step(an.y,.5);rough_=.9;bump_=.3;}
@@ -24,7 +24,7 @@ if((k==4.||k==${MADE.plain}.)&&an.y<.5&&off<140.){
  if(pane_<.5){float most=max(vTint.r,max(vTint.g,vTint.b)),least=min(vTint.r,min(vTint.g,vTint.b)),clay=step(.46,1.-least/max(most,.001)),in_=smoothstep(34.,9.,off);
   vec2 size=mix(vec2(.92,.36),vec2(.225,.075),clay),b=q/size;b.x+=.5*mod(floor(b.y),2.);vec2 id=floor(b),f=fract(b),e=min(f,1.-f)*size;float own=dice(id+luck*13.),joint=mix(.006,.005,clay),px=length(fwidth(q))*.5,seam=smoothstep(joint+px,joint-px*.5,min(e.x,e.y))*min(1.,joint*2.5/max(px,.0005));
   vec3 body=vTint*(.72+.46*mid.r+.22*(wide.r-.5));body*=1.-.30*smoothstep(.42,.78,texture2D(grain,vec2(g.x*.13,g.y*.014+luck*7.)).r);
-  vec3 brick=body*(.70+.55*own)*mix(vec3(1.),vec3(1.10,.94,.86),step(.80,own))*(.82+.36*texture2D(grain,g*2.7).r);brick=mix(brick,vTint*vec3(.30,.27,.27),step(.955,own));brick=mix(brick,vec3(.30,.27,.22)*(.6+.5*mid.r),seam*.85);
+  vec3 brick=body*(.80+.38*own)*mix(vec3(1.),vec3(1.08,.95,.88),step(.82,own))*(.82+.36*texture2D(grain,g*2.7).r);brick=mix(brick,vTint*vec3(.46,.42,.42),step(.965,own));brick=mix(brick,vec3(.30,.27,.22)*(.6+.5*mid.r),seam*.85);
   vec3 block_=body*(.90+.18*own)*(.86+.26*fine.r);block_*=1.-.42*seam;
   c=mix(c,mix(block_,brick*mix(1.08,1.,in_),clay),mix(.70,.94,clay));rough_=.90;lean=lean*mix(.35,.12,clay)+(f-.5)*seam*.5;float foot=smoothstep(1.3,.05,q.y+.7*(mid.r-.5))*step(q.y,4.);c*=1.-.40*foot;}}
 `;

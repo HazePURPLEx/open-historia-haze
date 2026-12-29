@@ -4,7 +4,7 @@
 import { block, face, lin, MADE, quad } from "./houses.js";
 import { middleOf, onNet } from "./pieces.js";
 
-const METAL = 2, SAND = lin("#b89f70"), WEATHERED = lin("#968054"), GOLD = lin("#b98a2c"), IRON = lin("#343b43"), DARK = lin("#0c0e10"), BLUE = lin("#1a2f55"), DIAL = lin("#e6e0cd"), PALE = lin("#a89c84"), STEEL = lin("#c9d2d6");
+const METAL = 2, SAND = lin("#cdb793"), WEATHERED = lin("#a8936c"), GOLD = lin("#b98a2c"), IRON = lin("#343b43"), DARK = lin("#0c0e10"), BLUE = lin("#1a2f55"), DIAL = lin("#e6e0cd"), PALE = lin("#d3c9b6"), STEEL = lin("#c9d2d6");
 // Four corners, whichever way they go round, seen from the side `n` points to.
 const plate = (b, p, n, c, kind, uv) => { const u = p[2].map((v, k) => v - p[0][k]), w = p[1].map((v, k) => v - p[0][k]), over = (u[1] * w[2] - u[2] * w[1]) * n[0] + (u[2] * w[0] - u[0] * w[2]) * n[1] + (u[0] * w[1] - u[1] * w[0]) * n[2]; if (over < 0) quad(b, [...p].reverse(), n, c, kind, 0.2, [...uv].reverse()); else quad(b, p, n, c, kind, 0.2, uv); };
 /** What a landmark is put together from, round a middle and turned: across (`a`) and along (`d`) in metres, heights over its foot. */
@@ -40,7 +40,7 @@ const clock = (k, out, y, r) => {
 };
 
 const elizabethTower = (b, x, foot, z, full) => {
-  const k = kit(b, x, foot, z, Math.atan2(1, 13.2)), S = MADE.plain; k.box(0, 0, 6, 6, -2, 49, MADE.gothic, SAND);
+  const k = kit(b, x, foot, z, Math.atan2(1, 13.2)), S = MADE.stone; k.box(0, 0, 6, 6, -2, 49, MADE.gothic, SAND);
   for (const a of [-6, 6]) for (const d of [-6, 6]) k.box(a, d, 0.85, 0.85, -2, 65, S, SAND).lathe(a, d, [[65, 0.85], [66.2, 0.6], [70, 0.06]], S, SAND, 8);
   if (full) for (let n = -4; n <= 4; n += 1) for (const f of [-1, 1]) k.box(n * 1.2, f * 6.05, 0.13, 0.2, 4, 48, S, SAND).box(f * 6.05, n * 1.2, 0.2, 0.13, 4, 48, S, SAND); for (let y = 6; y < 48; y += 8.2) k.box(0, 0, 6.35, 6.35, y, y + 0.42, S, WEATHERED);
   k.box(0, 0, 6.6, 6.6, 47.6, 48.6, S, WEATHERED).box(0, 0, 6.95, 6.95, 48.6, 50, S, SAND).box(0, 0, 6.7, 6.7, 50, 62.2, S, SAND).box(0, 0, 7.05, 7.05, 62.2, 63, S, GOLD);
@@ -54,7 +54,7 @@ const shard = (b, x, foot, z) => { const k = kit(b, x, foot, z, 0.5), glass = li
 const gherkin = (b, x, foot, z) => { const k = kit(b, x, foot, z, 0), rows = Array.from({ length: 19 }, (_, n) => { const t = n / 18; return [t * 180, 28.5 * Math.sin(Math.PI * (0.31 + 0.69 * t)) ** 0.72 + 0.01]; }); k.lathe(0, 0, [[-3, rows[0][1]], ...rows], MADE.glass, lin("#4d666c"), 36, 0.4); return Array.from({ length: 12 }, (_, n) => [x + Math.cos((n * Math.PI) / 6) * 23, z + Math.sin((n * Math.PI) / 6) * 23]).flat(); };
 /** The wheel on the bank: its rim, its spokes and the thirty-two cabins on it, held from one side by two legs. */
 const eye = (b, x, foot, z, full) => {
-  const k = kit(b, x, foot, z, -1.32), R = 60, MID = 73, spot = (a, r, d) => [Math.cos(a) * r, MID + Math.sin(a) * r, d], N = full ? 64 : 32; for (let n = 0; n < N; n += 1) { const a = (n / N) * Math.PI * 2, c = ((n + 1) / N) * Math.PI * 2; for (const d of [-1.4, 1.4]) k.bar(spot(a, R, d), spot(c, R, d), 0.38, METAL, STEEL); k.bar(spot(a, R - 3, 0), spot(c, R - 3, 0), 0.32, METAL, STEEL); if (full) k.bar(spot(a, R, -1.4), spot(c, R - 3, 0), 0.14, METAL, STEEL).bar(spot(a, R, 1.4), spot(c, R - 3, 0), 0.14, METAL, STEEL).bar(spot(a, R, -1.4), spot(a, R, 1.4), 0.16, METAL, STEEL); k.bar(spot(a, 1.6, n % 2 ? 5 : -5), spot(a, R - 3, 0), 0.055, METAL, STEEL); }
+  const k = kit(b, x, foot, z, -1.446), R = 60, MID = 73, spot = (a, r, d) => [Math.cos(a) * r, MID + Math.sin(a) * r, d], N = full ? 64 : 32; for (let n = 0; n < N; n += 1) { const a = (n / N) * Math.PI * 2, c = ((n + 1) / N) * Math.PI * 2; for (const d of [-1.4, 1.4]) k.bar(spot(a, R, d), spot(c, R, d), 0.38, METAL, STEEL); k.bar(spot(a, R - 3, 0), spot(c, R - 3, 0), 0.32, METAL, STEEL); if (full) k.bar(spot(a, R, -1.4), spot(c, R - 3, 0), 0.14, METAL, STEEL).bar(spot(a, R, 1.4), spot(c, R - 3, 0), 0.14, METAL, STEEL).bar(spot(a, R, -1.4), spot(a, R, 1.4), 0.16, METAL, STEEL); k.bar(spot(a, 1.6, n % 2 ? 5 : -5), spot(a, R - 3, 0), 0.055, METAL, STEEL); }
   for (let n = 0; n < 32; n += 1) { const a = (n / 32) * Math.PI * 2, [p, y] = spot(a, R + 2.6, 0); k.lathe(p, 0, [[y - 1.9, 0.2], [y - 1.5, 1.3], [y - 0.6, 1.9], [y + 0.6, 1.9], [y + 1.5, 1.3], [y + 1.9, 0.2]], MADE.glass, lin("#9fb2ba"), full ? 12 : 6, 0.3); }
   k.bar([0, MID, -7], [0, MID, 9], 1.7, METAL, STEEL); for (const s of [-1, 1]) k.bar([s * 11, 0, 26], [s * 0.8, MID, 8.5], 1.25, METAL, STEEL); return k.round(6);
 };
@@ -64,7 +64,7 @@ export const LANDMARKS = Object.freeze([
   { name: "Elizabeth Tower", at: [-0.12458, 51.500695], clears: 8.6, high: 96, build: elizabethTower },
   { name: "The Shard", at: [-0.0865, 51.5045], clears: 31, high: 300, build: shard },
   { name: "30 St Mary Axe", at: [-0.0803, 51.5145], clears: 27, high: 180, build: gherkin },
-  { name: "London Eye", at: [-0.11955, 51.50328], clears: 0, along: { half: 66, wide: 7, turn: -1.32, over: 9 }, high: 135, build: eye },
+  { name: "London Eye", at: [-0.11968, 51.50334], clears: 0, along: { half: 72, wide: 36, turn: -1.446, over: 5 }, high: 135, build: eye },
 ]);
 /** Houses that have pointed windows between ribs, and the stone they are of: between [west, south, east, north]. */
 export const POINTED = Object.freeze([{ name: "Palace of Westminster", in: [-0.12625, 51.4975, -0.1222, 51.50085], as: SAND }, { name: "Westminster Abbey", in: [-0.129, 51.49875, -0.12625, 51.50015], as: PALE }]);
@@ -74,7 +74,7 @@ const RAD = Math.PI / 180, spotOf = ([lng, lat]) => { const c = Math.cos(lat * R
 export const marksIn = (piece, i, j, wide) => {
   const found = []; for (const { at, clears, along, build, high } of LANDMARKS) {
     const [a, b] = spotOf(at), x = (a - i) * wide, z = (b - j) * wide; if (x < -100 || z < -100 || x > wide + 100 || z > wide + 100) continue; if (x >= 0 && z >= 0 && x < wide && z < wide) found.push({ x, z, build, high });
-    piece.houses = piece.houses.filter(({ rings, low, high: tall }) => { const [mx, mz] = middleOf(rings[0]), dx = mx - x, dz = mz - z; if (Math.hypot(dx, dz) < clears) return false; if (!along) return true; const c = Math.cos(along.turn), s = Math.sin(along.turn); return !(Math.abs(dx * c + dz * s) < along.half && Math.abs(-dx * s + dz * c) < along.wide && (low > along.over || tall > 40)); });
+    piece.houses = piece.houses.filter(({ rings, low, high: tall }) => { const [mx, mz] = middleOf(rings[0]), dx = mx - x, dz = mz - z; if (Math.hypot(dx, dz) < clears) return false; if (!along) return true; const c = Math.cos(along.turn), s = Math.sin(along.turn); return !(Math.abs(dx * c + dz * s) < along.half && Math.abs(-dx * s + dz * c) < along.wide && low > along.over && tall > along.over + 1); });
   }
   for (const { in: [west, south, east, north], as } of POINTED) { const [a, b] = spotOf([west, north]), [c, d] = spotOf([east, south]); if (c < i || a > i + 1 || d < j || b > j + 1) continue; for (const one of piece.houses) { const [mx, mz] = middleOf(one.rings[0]), u = i + mx / wide, v = j + mz / wide; if (u > a && u < c && v > b && v < d) one.as = as; } }
   return found;

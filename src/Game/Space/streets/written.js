@@ -2,17 +2,17 @@
 // Beside the picture (make.js): the walls that look out on something, for fronts.js; where lamps and boxes stand, for furniture.js; the roads cars drive on, for traffic.js. Rows of numbers, in the piece's metres.
 import { hash } from "../ground/land.js";
 import { customsAt } from "./customs.js";
-import { MADE, sides } from "./houses.js";
+import { frontsIn, MADE } from "./houses.js";
 import { crossings, filled, isDriven, ROADS } from "./pieces.js";
 
-/** Numbers to a wall: its two ends, the foot of its house, how high it goes, the house's own number, the wall's, its colour, and 1 if there is a door in it. */
-export const ROW = 12;
+/** Numbers to a wall: its two ends, the foot of its house, how high it goes, the house's own number, the front's, its colour, 1 if there is a door in it, how far along its front it begins, and how long that is. */
+export const ROW = 14;
 export const frontsOf = (piece, wide) => {
   const n = 1024, k = n / wide, built = filled(piece.houses.filter(({ low, high }) => low < 3 && high > 4).map(({ rings }) => [rings[0]]), n, wide), out = [], shut = (x, z) => { const i = Math.floor(x * k), j = Math.floor(z * k); return i < 0 || j < 0 || i >= n || j >= n || built[j * n + i] > 0; };
   return {
     take(one, its, foot) {
       const eaves = its.eaves ?? one.high; if (its.kind !== MADE.wall || its.modern || its.slim || one.low > 0 || eaves < 5.2) return; const first = out.length; let best = -1, most = 5;
-      sides(one.rings[0], (a, b, long, dx, dz, number) => { if (long < 2.6) return; let free = 0; for (const t of [0.2, 0.5, 0.8]) if (!shut(a[0] + dx * long * t + dz * 2.2, a[1] + dz * long * t - dx * 2.2)) free += 1; if (free < 2) return; if (long > most) { most = long; best = out.length; } out.push(...a, ...b, foot, eaves, its.id, number, ...its.colour, 0); });
+      frontsIn(one.rings[0], (a, b, long, dx, dz, number, begin, whole, front) => { if (whole < 2.6) return; let free = 0; for (const t of [0.2, 0.5, 0.8]) if (!shut(a[0] + dx * long * t + dz * 2.2, a[1] + dz * long * t - dx * 2.2)) free += 1; if (free < 2) return; if (long > most && whole === long) { most = long; best = out.length; } out.push(...a, ...b, foot, eaves, its.id, front, ...its.colour, 0, begin, whole); });
       if (best >= first) out[best + 11] = 1;
     }, done: () => Float32Array.from(out),
   };
@@ -27,7 +27,7 @@ export const standingOf = (piece, { i, j, wide, ground, kerb }) => {
   for (const { kind, one, line, bridge } of piece.roads) {
     if (!isDriven(kind) || bridge || kind === "motorway") continue; const half = ROADS[kind][one ? "one" : "wide"] / 2, big = kind !== "minor"; let gone = 12, side = 1, number = 0;
     for (let m = 2; m < line.length; m += 2) { const x0 = line[m - 2], z0 = line[m - 1], dx = line[m] - x0, dz = line[m + 1] - z0, long = Math.hypot(dx, dz); if (long < 0.01) continue; const turn = Math.atan2(dz, dx), at = (t, s, off) => [x0 + (dx * t - s * dz * off) / long, z0 + (dz * t + s * dx * off) / long];
-      while (gone < long) { const [x, z] = at(gone, side, half + 0.75), luck = hash(Math.round(x), Math.round(z), 71); put(big ? "lamp" : "post", x, z, turn); number += 1; if (british && big && luck < 0.16) { const [px, pz] = at(gone + 9, side, half + 1.3), [qx, qz] = at(gone + 10.4, side, half + 1.3); put("phone", px, pz, turn, 1.2, 0.9); put("phone", qx, qz, turn, 1.2, 0.9); } else if (british && luck > 0.86) { const [px, pz] = at(gone + 7, side, half + 0.9); put("box", px, pz, turn, 3, 0.6); } side = -side; gone += big ? 13.5 : 17; } gone -= long; }
+      while (gone < long) { const [x, z] = at(gone, side, half + 0.75), luck = hash(Math.round(x), Math.round(z), 71); put(big ? "lamp" : "post", x, z, turn); number += 1; if (british && big && luck < 0.16) { const [px, pz] = at(gone + 9, side, half + 0.85), [qx, qz] = at(gone + 10.4, side, half + 0.85); put("phone", px, pz, turn, 1.2, 0.7); put("phone", qx, qz, turn, 1.2, 0.7); } else if (british && luck > 0.86) { const [px, pz] = at(gone + 7, side, half + 0.9); put("box", px, pz, turn, 3, 0.6); } side = -side; gone += big ? 13.5 : 17; } gone -= long; }
   } return Float32Array.from(out);
 };
 

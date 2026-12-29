@@ -38,7 +38,7 @@ export const openStuff = (all, look, globe, bog = false, real = false, town = nu
 // Water: how deep it is under each point says how much of the ground shows through.
 // `surf`: it is the sea, and breaks white where it is shallow.
 const SURF = "{float d=vOver+1.3*(texture2D(grain,g*.011+seconds*.004).r-.5)+.5*(texture2D(grain,g*.07).g-.5),runs=smoothstep(.35,.95,sin(vOver*2.4+seconds*.55+6.*texture2D(grain,g*.006).g)),far_=smoothstep(200.,1500.,off),foam=smoothstep(.75,.15,d)*(.55+.45*texture2D(grain,g*.19-seconds*.01).r)+runs*smoothstep(3.2,.6,d)*(1.-far_)*smoothstep(.40,.62,texture2D(grain,g*.12+seconds*.008).g)*.8+far_*.35*smoothstep(2.4,.4,d);foam=clamp(foam,0.,1.)*step(-.4,vOver);diffuseColor=mix(diffuseColor,vec4(.82,.86,.88,1.),foam*.9);}";
-const waterStuff = (all, tint, surf = false) => {
+const waterStuff = (all, tint, surf = false, town = null) => {
   const m = new MeshStandardMaterial({ roughness: 0.09, metalness: 0, transparent: true, ...OVER });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, { sea: { value: new Vector3(...tint) } }); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float over;varying vec3 vAt;varying float vOver;").replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;vOver=over;");
@@ -48,13 +48,13 @@ const waterStuff = (all, tint, surf = false) => {
       .replace("#include <normal_fragment_maps>", "normal=normalize(normal+leans);").replace("#include <lights_fragment_end>", `#include <lights_fragment_end>
 #if NUM_DIR_LIGHTS > 0
 {vec3 sun_=directionalLights[0].color;float lies=max(dot(geometryNormal,directionalLights[0].direction),.001),open_=clamp(reflectedLight.directDiffuse.g/max(1e-6,sun_.g*lies*RECIPROCAL_PI*material.diffuseColor.g),0.,1.);reflectedLight.directSpecular=sun_*glint(normalize(cameraPosition-vAt),g)*open_;}
-#endif`).replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
-  }; m.customProgramCacheKey = () => (surf ? "open-sea" : "open-water"); return m;
+#endif`).replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>"); town?.wet(s, changed);
+  }; m.customProgramCacheKey = () => (surf ? "open-sea" : "open-water") + (town ? "-town" : ""); return m;
 };
 
 /** `crew`: crew.js; `radius`: half across the world, in metres; `all`: what the picture of a place shares (walk/scene.js); `look`: groundLook.js lookOf; `seaTint`; `theme`: worldThemes.js, or null. */
 export const createOpen = ({ crew, radius, all, look, seaTint = [1, 1, 1], theme = null, real = false, town = null }) => {
-  const group = new Group(), pieces = new Map(), cuts = cutsOf(radius), globe = { value: radius }, stuff = openStuff(all, look, globe, theme?.bog ? theme.colours.light : false, real, town), wet = theme?.bog ? poolStuff(all, theme.water) : waterStuff(all, seaTint), surf = real ? waterStuff(all, seaTint, true) : null, net = new BufferAttribute(netOf(), 1), sheet = new BufferAttribute(sheetOf(), 1), up = new Vector3(0, 1, 0), level = new Vector3(); let site = null, base = 0, last = null, count = 0, still = 0;
+  const group = new Group(), pieces = new Map(), cuts = cutsOf(radius), globe = { value: radius }, stuff = openStuff(all, look, globe, theme?.bog ? theme.colours.light : false, real, town), wet = theme?.bog ? poolStuff(all, theme.water) : waterStuff(all, seaTint, false, town), surf = real ? waterStuff(all, seaTint, true, town) : null, net = new BufferAttribute(netOf(), 1), sheet = new BufferAttribute(sheetOf(), 1), up = new Vector3(0, 1, 0), level = new Vector3(); let site = null, base = 0, last = null, count = 0, still = 0;
   const set = (one) => { for (const mesh of one.meshes) { mesh.quaternion.copy(site.turn).invert(); level.set(...one.middle).applyQuaternion(mesh.quaternion); mesh.position.set(level.x, level.y - radius - base, level.z); mesh.updateMatrix(); mesh.updateMatrixWorld(true); } };
   const take = (made) => {
     if (pieces.has(made.name)) return; const shape = new BufferGeometry(), put = (to, name, data, n) => to.setAttribute(name, new BufferAttribute(data, n)); put(shape, "position", made.position, 3); put(shape, "normal", made.normal, 3); put(shape, "hue", made.hue, 3); put(shape, "spot", made.spot, 2); put(shape, "low", made.low, 2); if (theme?.bog) put(shape, "dry", made.dry, 1); if (theme?.bog || real) put(shape, "broad", made.patch, 1); shape.setIndex(net); shape.computeBoundingSphere();
