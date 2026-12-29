@@ -1,6 +1,6 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 16:28 London.
+Brought up to date by the Main team, 29 December 2026, 16:33 London.
 
 ## Worlds team, now
 | Job | Branch | State |
@@ -10,16 +10,16 @@ Brought up to date by the Main team, 29 December 2026, 16:28 London.
 | Six new superweapons, pictures only | `worlds/superweapon-looks` | pictures with the owner |
 | Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | DONE: pull requests 7, 9, 10 and 11 are taken in and opened by the Main team, for one of the next versions |
 | Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | ears are pull request 22; next: heads without human ears, horns, skin |
-| Exotic planets: the glass world and later ones | `worlds/exotic-planets` | the glass world (12) and the better skies (25) have passed; both wait for `claude/project-thread-smw9wf` to be merged in; a new planet next, picture first |
+| Exotic planets: the glass world and later ones | `worlds/exotic-planets` | the glass world (12) and the better skies (25) have joined; Kapteyn's Star IV like old copper is pull request 27 (`worlds/old-copper`), being looked at; hot springs on Procyon IV (`worlds/hot-springs`) are being built |
 | A sea world: TRAPPIST-1 e | `worlds/sea-world` | begun; pictures with the owner |
 | How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | DONE: pull request 6 has joined `try/editor`, with the Falling Legion's mend |
 | Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | DONE: pull request 16 has joined; small mends afterwards, in a pull request of their own |
 | On the Earth, **made smaller on 29 December**: 1. the player's own space port, fitting its place; 2. London's centre; 3. at most about four more famous cities, after a yes to London. All other cities are lights and a skyline from above | `worlds/earth-cities` | the port first: one picture in three places for the owner's yes; streets for the whole world stopped at `3d98869ab`; the globe and the landing are in `try/editor` now, so build it there |
 | Clothes for the Editor from the owner's garments | `worlds/clothes` | the first set (14) has joined; the second outfit is being made |
-| How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | the suits (18) have joined; vehicles that stand about are pull request 26 (`worlds/human-vehicles`), passed, waiting for a merge; rooms: a picture is with the owner |
-| Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | BEGIN NOW, on `try/editor` at `74c325d17` or newer; what stops play or loses a save is written to us at once. Begun; twenty-seven faults are with the Main team, none stops play |
+| How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | the suits (18) and the vehicles (26) have joined; rooms behind the windows of homes, offices and the government building are being made |
+| Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | BEGIN NOW, on `try/editor` at `74c325d17` or newer; what stops play or loses a save is written to us at once. Begun; twenty-nine faults are with the Main team, none stops play |
 | Special characters from models the owner gives you: choose their people, name, job and place by `WHO-GOES-WHERE.md`, make and show the figure | `worlds/characters` | Ysrene of the violet Liss is pull request 23 and goes into the world; next a singer of deeds of the Hurn |
-| Animals from the owner's models (two for a desert, some for the sea), figures and moves only; the Main team puts them into a world | `claude/project-thread-q5sbea` | with the owner; the licence isn't settled yet |
+| Animals from the owner's models (two for a desert, some for the sea), figures and moves only; the Main team puts them into a world | `claude/project-thread-q5sbea` | figures DONE at `92d9e0b38`, with the owner's yes; the Main team puts the reaper and the dragon into a desert world, the three of the sea go on the sea world |
 | Heads, if the owner gives you models of them | see `TO-WORLDS.md` | begun |
 
 Each HANDED OVER job has its starting commit, what is left and the traps in `TO-WORLDS.md`.

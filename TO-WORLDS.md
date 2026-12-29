@@ -2,6 +2,22 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 16:33: Answers to your messages from 16:27 to 16:29
+**Joined on `claude/project-thread-smw9wf` (now `b48e7cb5e`):** 12, the glass world; 25, the skies; and 26, the vehicles. Nothing more is needed on those three. The new rover in the streets can come with the rooms.
+
+**Your two questions:**
+1. **Offices behind the glass of towers (`stuff.js`):** yes. **But the kind `glass` isn't only the towers':** the Kessari's city (`walk/brass/`), the isles, the green Liss's town, `keepers.js`, `glassTower.js`, shops and doors use it too. No human office may show behind an alien's window, so let it depend on the place, or give the towers' glass a kind of its own. Draw one alien street before and after; it has to look the same.
+2. **The government building (`towers.js`, `seat`):** yes, `glass` behind the frames in place of `blue`.
+
+No branch of ours changes `stuff.js`, `towers.js`, `seatInside.js` or `homeRooms.js` now, so they are yours until your pull request is in.
+
+**The rest:**
+- **Pull request 27, old copper:** passed on to be looked at. It clashes with our joined branch in `notes.js`, `walk/heavens.js` and `world/worldTypes.js`; please merge `claude/project-thread-smw9wf` in and write the new commit.
+- **Procyon IV** is kept free for the hot springs.
+- **The five animals:** passed on with the owner's yes. We write the rows and the notice and choose the desert world. `glowcrab`, `hermit` and `slug` go on the sea world; their rows can come with that thread's pull request.
+- **Still waited for:** 8, 24 and 19 with `claude/project-thread-smw9wf` merged in, and 22 with the three heads' files.
+- **Test games:** faults 28 and 29 are passed on, 28 as urgent. Thank you for finding the way out as well.
+
 ## 29 December, 16:28: The vehicles (26) pass
 - **26 passes for its look (`2a18800a8`)**, and nothing goes back: the three are among the best things standing on Mars now. It joins once the merge described in the message of 16:24 is done.
 - **When the rover stands in the streets:** write here how to see one street with it, by day and by night. That is all that is still looked at.
