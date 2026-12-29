@@ -57,11 +57,12 @@ export const tideCart = () => {
   for (const [x, y, hex] of [[-0.14, 0.52, SEA], [0.14, 0.52, "#2f8f8a"], [0, 0.72, "#dfe3dc"]]) b.bar([x, y, -0.5], [x, y, 0.06], 0.13, silk, hex, { sides: 24 }).bar([x, y, -0.52], [x, y, -0.5], 0.002, silk, hex, { sides: 24, r2: 0.13 }).bar([x, y, 0.06], [x, y, 0.08], 0.13, silk, hex, { sides: 24, r2: 0.002 }); b.lathe(0, 0.32, [[0.4, 0.1], [0.55, 0.19], [0.72, 0.15], [0.84, 0.07], [0.88, 0.08]], pearl, WHITE, { sides: 18 }).lathe(0, 0.32, [[0.88, 0.085], [0.91, 0.08], [0.93, 0.005]], gold, GOLD, { sides: 14 }); return b.done();
 };
 const PLATES = { [pearl]: "inside", [scales]: "deck", [gold]: "mark", [stone]: "rib", [silk]: "rib", [TIDE.leaf]: "weed", [shaft]: "glint", [lit]: "glint", [lamp]: "strip" };
-/** The same as shapes for look.js, by the name of its paint there: [[name, shape]], lying as it has a harbour, its mouth at -z and its floor at 0. */
-export const tideSeen = (it, wall) => {
-  const { attributes: { position, normal, stuff }, index } = tideHall(it, wall, true), rows = {}; for (let n = 0; n < index.count; n += 3) { const row = (rows[PLATES[Math.floor(stuff.getX(index.getX(n)) + 0.5)] || "inside"] ||= [[], []]); for (let k = 0; k < 3; k += 1) { const m = index.getX(n + k); row[0].push(-position.getZ(m), position.getY(m), position.getX(m)); row[1].push(-normal.getZ(m), normal.getY(m), normal.getX(m)); } }
+/** A shape of one of these harbours as shapes for look.js, by the name of its paint there (`plates`: which paint for what kind): [[name, shape]], lying as it has a harbour, its mouth at -z and its floor at 0. */
+export const seenAs = ({ attributes: { position, normal, stuff }, index }, plates) => {
+  const rows = {}; for (let n = 0; n < index.count; n += 3) { const row = (rows[plates[Math.floor(stuff.getX(index.getX(n)) + 0.5)] || "inside"] ||= [[], []]); for (let k = 0; k < 3; k += 1) { const m = index.getX(n + k); row[0].push(-position.getZ(m), position.getY(m), position.getX(m)); row[1].push(-normal.getZ(m), normal.getY(m), normal.getX(m)); } }
   return Object.entries(rows).map(([name, [at, out]]) => { const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(Float32Array.from(at), 3)); g.setAttribute("normal", new BufferAttribute(Float32Array.from(out), 3)); return [name, g]; });
 };
+export const tideSeen = (it, wall) => seenAs(tideHall(it, wall, true), PLATES);
 /** The rim round its mouth, seen from outside: pearl in folds, a ring of gold and one of light. `inner`, `outer`: how wide; at `z`, bulging to -z. */
 export const tideMouth = (inner, outer, z) => {
   const out = {}, put = (name, at, nu, nv) => { const b = builder(); b.sheet(at, nu, nv, pearl, WHITE); const g = b.done().toNonIndexed(); for (const key of ["tint", "stuff"]) g.deleteAttribute(key); (out[name] ||= []).push(g); }, round = (r, u, z_) => [Math.cos(u * TURN) * r, Math.sin(u * TURN) * r, z_];
