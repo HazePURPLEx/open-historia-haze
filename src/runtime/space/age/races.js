@@ -17,6 +17,8 @@ export const OWNERS = Object.freeze({
   shadow: "hurn",
   demon: "hurn",
   ozhara: "kessari",
+  "kessari-folk": "kessari",
+  bazaar: "kessari",
   sovereign: "kessari",
   "the-ennu": "ennu",
   void: "ennu",
@@ -54,9 +56,17 @@ const FOLK = Object.freeze({
     him: Object.freeze(["Korvath", "Thargrim", "Brakhor", "Uldren", "Vorsk", "Gorhal", "Rhadek", "Morvash", "Skarn", "Haldrik", "Orgath", "Tyrvan"]),
     says: Object.freeze(["You are small. So is a coal, before the bellows.", "Every oath I swore is on my skin. Read them, if you dare to stand so near.", "Five houses, one throne. Ask any of the five who should have it.", "Don't bow. We never know whether it is an insult.", "The forge doesn't sleep, and nor does whoever feeds it.", "I lost a ring match this morning. A good one.", "Break bread with me or fight me. Standing about is for statues.", "You came in that ship? And it held together?"]),
   }),
+  // (`body`: there is one body for them so far, a trader's, so all of them are women.)
+  "kessari-folk": Object.freeze({
+    kind: "found", body: "kessari-trader",
+    her: Object.freeze(["Ashuni", "Tesmet", "Orsha", "Vazira", "Keleth", "Imrani", "Sabet", "Nahuri", "Jezhar", "Parisa", "Zamira", "Uthane", "Marezh", "Irsa", "Dhalet", "Yasmeh"]),
+    says: Object.freeze(["Everything here has a price. The price also has a price.", "Look with your hands behind your back. Whoever touches, buys.", "You were told we cheat? Who told you, and what did you pay for it?", "I remember your face, and what you owe. So far it is nothing.", "It never gets light in here. Nobody sees a flaw by lamplight.", "My grandmother sold water in the desert. I sell the way to it.", "A secret is best on the day it is made. After that it is only news.", "The Mother of Coins sees every ledger. Every one."]),
+    // Who has a place of their own in the street.
+    stands: Object.freeze([Object.freeze({ body: "gorzhun", drawn: "him", name: "Gorzhun", who: "of the darker corner", x: 122, z: -9.4, turn: Math.PI, says: Object.freeze(["You walked past every lamp to get here. So you want something.", "Ozhara owns the street. I own what falls off it.", "Nothing is for sale here today. I say that every day.", "Sit, if you like. The chair is mine. So is the quiet."]) })]),
+  }),
 });
 // A station that stands at their home from the day he has met them. `size` and `look`: stations.js; `people`: how many live there.
-const STATIONS = Object.freeze({ "celestial-ring": Object.freeze({ name: "Celestial Ring", size: "wheel", look: "pearl", people: 1800 }) });
+const STATIONS = Object.freeze({ "celestial-ring": Object.freeze({ name: "Celestial Ring", size: "wheel", look: "pearl", people: 1800 }), bazaar: Object.freeze({ name: "The Bazaar of Ozhara", size: "wheel", look: "bronze", people: 1900 }) });
 
 // Their ships, by their names in Game/Space/ships/fleetShips.js, and which kind of a battle (battleKinds.js) each is.
 const SHIPS = Object.freeze({ golden: "cruiser", shadow: "cruiser", demon: "escort", sovereign: "cruiser", void: "cruiser", talon: "cruiser", dragon: "cruiser", patrol: "cruiser", dreadwing: "cruiser" });
@@ -74,7 +84,7 @@ export const looksOf = (owner) => Object.fromEntries(shipsOf(owner).map((key) =>
 /** Those about in a street of theirs, in the place of the ones who would be there: the same rows with names and bodies of that people, no two of one name. `nth`: which of the names, one after the other, so that whoever draws them can have them differ. */
 export const asFolk = (folk, rows) => {
   const start = rows.length ? Math.floor(chance(`folk ${rows[0].name}`)() * 97) : 0, next = { her: 0, him: 0 };
-  return rows.map((row) => { const names = folk[row.drawn], nth = (start + next[row.drawn]) % names.length, more = next[row.drawn] >= names.length; next[row.drawn] += 1; return { ...row, name: more ? row.name : names[nth], nth, race: folk.kind }; });
+  return rows.map((row) => { const drawn = folk[row.drawn] ? row.drawn : "her", names = folk[drawn], nth = (start + next[drawn]) % names.length, more = next[drawn] >= names.length; next[drawn] += 1; return { ...row, drawn, name: more ? row.name : names[nth], nth, race: folk.kind, ...(folk.body ? { body: folk.body } : {}) }; });
 };
 /** From the day he has met a people, what is theirs stands at their home: the same world where all of it is there already. */
 export const withRace = (world, id, date) => {

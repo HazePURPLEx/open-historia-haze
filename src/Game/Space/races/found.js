@@ -31,14 +31,14 @@ const worn = (m, { fire, colour, dull }) => {
 };
 
 // Whoever is as their file has them: only lighter, since the rooms and streets here are darker than where they were painted.
-const LIT = 2.2, asMade = (m, fire, lit) => { const own = m.clone(); own.color.multiplyScalar(lit); own.emissiveIntensity = fire; return own; };
+const LIT = 2.2, asMade = (m, fire, lit, tint) => { const own = m.clone(); own.color.multiplyScalar(lit); if (tint) own.color.multiply(new Color(tint)); own.emissiveIntensity = fire; return own; };
 
-/** `how`: { tall: times as big as in its file, without: names of pieces it doesn't wear, fire, colour, dull, seconds: where in its moves it begins, faces: how far round (radians) its head has to go to look at whoever it speaks to, own: whether it keeps the colours of its file as they are, lit: how much lighter then }. */
-export const foundBody = async (key, base, { tall = 1, without = [], fire = 3, colour = "#ff7a2a", dull = 0, seconds = 0, faces = 0, own = false, lit = LIT } = {}) => {
+/** `how`: { tall: times as big as in its file, without: names of pieces it doesn't wear, fire, colour, dull, seconds: where in its moves it begins, faces: how far round (radians) its head has to go to look at whoever it speaks to, own: whether it keeps the colours of its file as they are, lit: how much lighter then, tint: a colour laid over them }. */
+export const foundBody = async (key, base, { tall = 1, without = [], fire = 3, colour = "#ff7a2a", dull = 0, seconds = 0, faces = 0, own = false, lit = LIT, tint = "" } = {}) => {
   const urls = [`${base}space-age/races/${key}.glb`, `${base}space-age/races/${key}-far.glb`], files = urls.map(fetched), group = new Group(), made = new Map(); let views;
   try { views = (await Promise.all(files.map(({ ready }) => ready))).map(({ scene, animations }) => {
     const root = clone(scene), mixer = new AnimationMixer(root), bones = {}, acts = {}; root.scale.multiplyScalar(tall); group.add(root);
-    root.traverse((one) => { if (one.isBone) bones[one.name] = one; if (!one.isMesh) return; one.castShadow = one.receiveShadow = true; one.frustumCulled = false; for (let on = one; on && on !== root; on = on.parent) if (without.some((name) => on.name.startsWith(name))) one.visible = false; if (!made.has(one.material)) made.set(one.material, own ? asMade(one.material, fire, lit) : worn(one.material, { fire, colour, dull })); one.material = made.get(one.material); });
+    root.traverse((one) => { if (one.isBone) bones[one.name] = one; if (!one.isMesh) return; one.castShadow = one.receiveShadow = true; one.frustumCulled = false; for (let on = one; on && on !== root; on = on.parent) if (without.some((name) => on.name.startsWith(name))) one.visible = false; if (!made.has(one.material)) made.set(one.material, own ? asMade(one.material, fire, lit, tint) : worn(one.material, { fire, colour, dull })); one.material = made.get(one.material); });
     for (const clip of animations) { const [name, speed] = clip.name.split(" "), act = mixer.clipAction(clip); acts[name] = { act, speed: Number(speed) || 0 }; act.play(); act.weight = 0; } return { root, mixer, bones, acts };
   }); } catch (error) { files.forEach((it, n) => givenUp(urls[n], it)); throw error; }
   const P = []; for (const [k] of BONES) P[k] = [0, 0, 0]; P[0] = [0, 1, 0]; const down = { from: 0 }; let late = seconds, blow = 0, looks = 0, says = 0;
