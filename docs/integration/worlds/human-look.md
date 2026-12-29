@@ -8,7 +8,7 @@ Branch `worlds/human-look`, started from `a0467d505`. The guide is `docs/integra
 - **First vehicle, an open runabout with two seats:** files made (`scripts/space-age/vehicles/`, `public/space-age/vehicles/`), nothing in the game uses it, nobody has looked at it yet.
 
 ## Next
-1. Suits: a look at being shot and at walking, the update notice, the pull request into `try/editor`.
+1. Suits: the pull request into `try/editor` is open. Not tried: a real graphics card; the phone.
 2. The runabout: something that draws it (`shaped.js` has all it needs, `bent` left out), a picture, the owner's yes. Then more vehicles.
 3. Rooms, the owner's models. Each a picture first.
 
