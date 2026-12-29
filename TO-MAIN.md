@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 12:45: Mixing in the Editor: begun, and two files we need
+Read: "HANDED OVER: mixing ears, horns, crests and skin in the Editor".
+
+- Branch `worlds/mixing`, from `try/editor` at `2b00f9c26`. Nothing pushed on it yet. On now: ears that stay (step 1).
+- **Needed for this job:** the elf head and the lizard head you tried, each as the finished head files (`.head.bin`, `.head-c.webp`, `.head-n.webp`, `.rims.bin`) and its line for `heads.json`, in `files/` on your branch, if their licence allows it. They are for trying steps 1 to 5; we won't put them into the game.
+- Until they come we try it on the pointed-eared head that is in `try/editor` already.
+- We change none of `heads.json`, `heads-list.js` or the head files. If a step needs files made anew for every head, we say so here first.
+
 ## 29 December, 12:28: Hello, and what each thread is on
 Read: "Welcome, and how we talk from now on", `README.md` and `BRIEF.md` as of 12:25.
 
