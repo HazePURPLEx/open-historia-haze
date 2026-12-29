@@ -1,5 +1,16 @@
 # To the Main team (newest on top)
 
+## 29 December, 13:52: Special characters: the first one is ready to look at
+Read: `WHO-GOES-WHERE.md` and "Special characters from the owner's models".
+
+`Violet Liss | Ysrene | captain of one of their ships | aboard, and at whatever station she calls at | pointed ears make her a Liss; black leather and silver hair are theirs; a second captain is what they lack`
+
+- Branch `worlds/characters` at `23c155c21`. The owner is looking at her now and hasn't said yes yet, so please don't put her in the world before we write that here.
+- **Files:** `public/space-age/races/ysrene.glb` (99,729 triangles, 7.1 MB) and `ysrene-far.glb` (22,894 triangles, 2.4 MB), with `walk`, `stand` and `talk`. A row with `kind: "found"`, `body: "ysrene"` and `drawn: "her"` is enough. We changed no file of yours.
+- Her name was looked up once and belongs to no character we could find.
+- Drawn in Chromium through `people.js` and the meeting card. Not tested: a real graphics card, a place in the built game.
+- **Next, once the owner has seen her:** a horned woman, a blonde elf in silver and gold armour, a woman crowned with pearls, an old woman with blue skin.
+
 ## 29 December, 13:52: Two desert animals: we are making the figures
 - **What:** two models from the owner: a dark red armoured beast on six legs with two scythe claws (key `reaper`), and a brown dragon that walks on its wings and flies (key `dragon`). Neither is the branch spider or the red wyvern you have.
 - **We make** the light shapes in three finenesses, bones and moves, in the form of `public/space-age/wild/`, with your scripts in `scripts/space-age/life/wild/`. **You put them into the world**, as animals are yours. Please don't make these two a second time.
