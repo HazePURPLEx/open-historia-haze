@@ -8,6 +8,7 @@ import { dressed, modelOf, paintOf } from "./models.js";
 import { slabbed, slabsLit } from "./slabs.js";
 import { lampsIn, standsSeen, wallOf } from "./stands.js";
 import { PEARL, pearlPaints, pearlParts } from "./pearl.js";
+import { BRONZE, bronzePaints, bronzeParts } from "./bronze.js";
 import { harbourPlates } from "./rings.js";
 import { tonesOf } from "./tones.js";
 import { TWIN, twinParts } from "./twin.js";
@@ -84,7 +85,7 @@ export const SPUN = Object.freeze({ wheel: MADE.wheel.spin, twin: MADE.twin.spin
 // Those that are built here in plates, worked out once: their parts, and their paints.
 const once = (made) => { let it = null; return () => (it ??= made()); }, slabPaints = (how) => Object.fromEntries(Object.entries(slabsLit(how)).map(([name, one]) => [`slab-${name}`, one]));
 // How the stations of other peoples look: { <look>: { size, parts, paints, harbour } }, as BUILT has them. `size`: the one whose street, spokes, docks and way in it has, so that all that is done in one is the same; `harbour`: its colours in there (tones.js); none reaches farther out than that size does (near.js). Which is whose is said by the row of the station (`look`, runtime/space/age/stations.js).
-export const LOOKS = { pearl: { size: "wheel", parts: once(pearlParts), paints: pearlPaints(), harbour: PEARL } };
+export const LOOKS = { pearl: { size: "wheel", parts: once(pearlParts), paints: pearlPaints(), harbour: PEARL }, bronze: { size: "wheel", parts: once(bronzeParts), paints: bronzePaints(), harbour: BRONZE } };
 const BUILT = { wheel: { parts: once(wheelParts), paints: slabPaints(WHEEL) }, twin: { parts: once(twinParts), paints: slabPaints(TWIN) } }, built = (key, look) => (LOOKS[look]?.size === key ? LOOKS[look] : BUILT[key]), about = (x, y, z, turn) => new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(x, y, z), turn * RIGHT), stoodUp = (key) => about(1, 0, 0, -90).multiply(about(0, 0, 1, MADE[key].spin));
 /** How the station lies round somebody in one of its streets: x along the rim, y up to the axis, z along it. */
 export const roundStreet = (key, second = false) => about(0, 0, 1, MADE[key].streets[second ? 1 : 0] - 90).multiply(stoodUp(key).invert());
