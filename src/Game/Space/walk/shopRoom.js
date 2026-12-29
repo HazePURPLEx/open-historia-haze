@@ -32,7 +32,7 @@ const written = (b, word, x, y, z, high, hex) => {
   for (const one of word) { const [wide, ...lines] = STROKES[one]; for (const line of lines) for (let n = 1; n < line.length; n += 1) { const [ax, ay] = line[n - 1], [bx, by] = line[n], dx = (bx - ax) * high, dy = (by - ay) * high, far = Math.hypot(dx, dy); slab(b, at(from + ((ax + bx) / 2) * high, y + ((ay + by) / 2) * high, z, 0, 0, Math.atan2(dy, dx)), far / 2 + thick * 0.85, thick, 0.03, letter, hex); } from += (wide + gap) * high; }
 };
 
-// --- The front: a foot cast from the ground of the place, four panes and a door with two wings in a dark frame, white plates over them with the shop's name, a thin roof with a line of light under it.
+// --- The front: a foot cast from the ground of the place, four panes and a door with two wings in a dark frame, plates over them with the shop's name, a thin roof with a line of light under it.
 const PANES = [[-H, -1.42], [-1.42, 1], [3.1, H]];
 /** `clays`: human/tones.js claysOf. */
 export const front = (word, clays) => {
@@ -49,8 +49,8 @@ export const front = (word, clays) => {
     const hx = mid + s * 0.075; b.bar([hx, 0.62, 0.085], [hx, 1.6, 0.085], 0.015, metal, "#b9bdc0", { sides: 10 }); for (const y of [0.7, 1.52]) b.bar([hx, y, 0.012], [hx, y, 0.085], 0.01, metal, STEEL, { sides: 8 }); for (const y of [0.35, 1.2, 2.0]) b.bar([mid + s * 0.895, y - 0.06, 0.03], [mid + s * 0.895, y + 0.06, 0.03], 0.013, metal, STEEL, { sides: 8 });
   }
   flatOn(b, at(mid - 0.45, 1.19, 0.022), 0.13, 0.085, label, "#ffffff", 62, (s, t) => [s, t]);
-  // The board: three white plates, each a little before the wall, with bolts in their corners; an orange mark, a grille for the air, and the name on two rails.
-  b.box(0, 0.0, H, 0.06, 2.92, ROOM.top + 0.02, paint, "#4a5055"); const plates = [[-H + 0.02, -2.26], [-2.24, 1.9], [1.92, H - 0.02]]; for (const [n, [a, c]] of plates.entries()) { b.box((a + c) / 2, 0.075, (c - a) / 2, 0.03, 2.97, 3.62, panel, n === 1 ? PLATE : WHITE, { luck: 0.31 * n, r: 0.012 }); for (const x of [a + 0.06, c - 0.06]) for (const y of [3.02, 3.57]) bolt(x, y, 0.108); }
+  // The board: a dark plate between two white ones, each a little before the wall, with bolts in their corners; an orange mark, a grille for the air, and the name on two rails.
+  b.box(0, 0.0, H, 0.06, 2.92, ROOM.top + 0.02, paint, "#4a5055"); const plates = [[-H + 0.02, -2.26], [-2.24, 1.9], [1.92, H - 0.02]]; for (const [n, [a, c]] of plates.entries()) { b.box((a + c) / 2, 0.075, (c - a) / 2, 0.03, 2.97, 3.62, n === 1 ? paint : panel, n === 1 ? "#2f353a" : PLATE, { luck: 0.31 * n, r: 0.012 }); for (const x of [a + 0.06, c - 0.06]) for (const y of [3.02, 3.57]) bolt(x, y, 0.108); }
   b.box(-3.55, 0.107, 0.06, 0.004, 3.08, 3.51, paint, ORANGE).box(-3.4, 0.107, 0.02, 0.004, 3.08, 3.51, paint, ORANGE); b.box(-2.78, 0.107, 0.34, 0.004, 3.12, 3.47, paint, DARK); for (let n = 0; n < 9; n += 1) slab(b, at(-2.78, 3.145 + n * 0.038, 0.118, 0.6), 0.33, 0.003, 0.018, metal, STEEL);
   for (const y of [3.17, 3.43]) b.box(-0.17, 0.112, 1.42, 0.007, y - 0.008, y + 0.008, metal, STEEL); written(b, word, -0.17, 3.145, 0.155, 0.31, COOL);
   b.box(2.86, 0.107, 0.3, 0.004, 3.14, 3.45, paint, DARK); for (const [x, y, w] of [[2.86, 3.37, 0.22], [2.79, 3.295, 0.15], [2.82, 3.22, 0.18]]) b.box(x, 0.113, w, 0.003, y - 0.012, y + 0.012, lamp, BLUE);

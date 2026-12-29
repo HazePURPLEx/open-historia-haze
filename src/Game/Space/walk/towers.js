@@ -206,7 +206,7 @@ const KINDS = {
   },
   // One block of an estate: shops with a garden on their roof, and two halves of flats that stand a little apart, with balconies of deep clay and pale ones by turns.
   estate(b, h, trees) {
-    const lies = h.lies, long = lies ? h.w : h.d, deep = lies ? h.d : h.w, at = (l, s) => (lies ? [h.x + l, h.z + s] : [h.x + s, h.z + l]), put = (l, s, a, c, y0, y1, kind, hex, how) => { const [x, z] = at(l, s); b.box(x, z, lies ? a : c, lies ? c : a, y0, y1, kind, hex, how); }, luck = (h.luck * 7.7) % 1, base = roundly(h.x, h.z, h.w, h.d, 3), roof = floorAt(1), cream = b.clays[2], own = b.clays[0], SAND = b.clays[1], top = floorAt(h.floors - 1);
+    const lies = h.lies, long = lies ? h.w : h.d, deep = lies ? h.d : h.w, at = (l, s) => (lies ? [h.x + l, h.z + s] : [h.x + s, h.z + l]), put = (l, s, a, c, y0, y1, kind, hex, how) => { const [x, z] = at(l, s); b.box(x, z, lies ? a : c, lies ? c : a, y0, y1, kind, hex, how); }, luck = (h.luck * 7.7) % 1, base = roundly(h.x, h.z, h.w, h.d, 3), roof = floorAt(1), cream = PLATE, own = b.clays[0], SAND = b.clays[2], top = floorAt(h.floors - 1);
     b.walls(base(-0.5), 0, 0.4, paint, "#4a4845").walls(base(-0.5), 0.4, GROUND_FLOOR - 0.35, shop, cream, { luck }).block(base(), GROUND_FLOOR - 0.45, GROUND_FLOOR + 0.35, panel, cream, { under: true }).walls(base(-0.5), GROUND_FLOOR + 0.35, roof - 0.3, glass, "#6f8894", { luck: luck + 0.13 }).block(base(0.35), roof - 0.4, roof + 0.7, panel, cream, { under: true, top: grass, lid: LEAFY });
     uprights(b, h, { every: 5, wide: 0.42, deep: 0.36, out: -0.3, from: 0, to: roof - 0.3, kind: printed, hex: cream, w: h.w - 0.2, d: h.d - 0.2, ends: false });
     for (const half of [-1, 1]) {

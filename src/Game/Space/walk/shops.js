@@ -16,7 +16,7 @@ const KINDS = `
 else if(k==${OWN.label}.){float cell=floor(vStuff.y+.5);vec2 u=vec2(mod(cell,8.)+clamp(q.x,.01,.99),7.-floor(cell/8.)+clamp(q.y,.01,.99))/8.;c=texture2D(labels,u,-.6).rgb;rough_=.45;}
 else if(k==${OWN.fruit}.){float spot=texture2D(grain,q*vec2(2.6,1.9)+luck).g,wide_=texture2D(grain,q*vec2(.35,.22)+luck*3.).r;c*=.72+.5*wide_;c=mix(c,c*vec3(1.25,1.35,.7)+vec3(.05,.05,.0),smoothstep(.16,.02,q.y)*.4);c+=.10*smoothstep(.62,.75,spot)*c;rough_=.34;}
 else if(k==${OWN.bottle}.){float rim_=pow(1.-abs(dot(N,look)),2.);c=c*(.35+.35*luck)+c*rim_*1.6*luck;rough_=.07;}
-else if(k==${OWN.letter}.){glow=vTint*lamps*1.7;rough_=.4;}
+else if(k==${OWN.letter}.){glow=vTint*(.45+lamps*1.25);rough_=.4;}
 else if(k==${OWN.crust}.){float weave=texture2D(grain,q*vec2(1.7,.6)).g;c*=.62+.75*weave;c=mix(c,vec3(.85,.74,.56),smoothstep(.62,.74,texture2D(grain,q*vec2(.7,.5)+luck).r)*.55);rough_=.85;}
 `;
 const HEAD = "uniform sampler2D labels;";
