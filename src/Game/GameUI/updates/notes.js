@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-meet-the-liss",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-29",
     banners: [{
       title: "Meet the Liss and the Hurn",
       items: [
@@ -75,7 +75,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-lived-in-cities",
     kind: "minor",
-    date: "2027-01-02",
+    date: "2026-12-29",
     banners: [{
       title: "Your cities look lived in",
       items: [
@@ -93,7 +93,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-clear-view",
     kind: "major",
-    date: "2027-01-02",
+    date: "2026-12-29",
     banners: [{
       theme: "clearView",
       title: "A clear view",
@@ -111,7 +111,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-space-stations",
     kind: "major",
-    date: "2026-12-31",
+    date: "2026-12-29",
     banners: [{
       theme: "spaceAge",
       scene: "stations",
@@ -131,7 +131,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-new-weapons-and-windows",
     kind: "minor",
-    date: "2027-01-02",
+    date: "2026-12-29",
     banners: [{
       title: "New weapons, and windows that show where you are",
       items: [
