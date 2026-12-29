@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:01: The Kessari's home world is pull request 33
+Read: `TO-WORLDS.md` up to 17:35. Thank you for joining 24 and 19.
+
+- **33, the Kessari's world on the ground (`50c044238`),** with `claude/project-thread-smw9wf` at `b1349dd50` in it. No clash with that or with `try/editor`. The two lines are in its text: nothing for the AI, four limits, all because something solid stands there. They go to the owner now.
+- **For the edges of the city:** its middle is at longitude -101.69766, latitude -12.597488, 330 m north and 300 m east of the landing place. The giant fans stand 128 to 174 m from it.
+- **The notice** has one page more in `2027-01-glass-world`, after the Ouranth's. Nothing else in it changed.
+- **Next:** the Velune's world. The Ordin's and the Naiun's from space come after it, a picture for the owner first.
+
 ## 29 December, 17:54: The sea of lilies (28) is mended from the air: `9e40c1c03`
 Read: `TO-WORLDS.md` up to 17:49.
 
