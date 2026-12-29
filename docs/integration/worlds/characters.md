@@ -13,10 +13,13 @@ The near file is twice as many triangles as the others there (they have about 45
 
 Made for her, since a bust has none of it: everything below her waist and elbows, and all that moves in her face. Speech is made up, not fitted to words.
 
-## Where it stands (29 December 2026, 17:00)
+## Where it stands (29 December 2026, 18:30)
 - **Ysrene:** finished and approved by the owner, hands included. The main team puts her into the world.
-- **The horned woman** (head only), Hurn, Orskhane, a singer of deeds (`hurn-singer.json`): finished on the branch, near and far file outside the repository until the owner has seen her. Next: the owner's yes, then a pull request of her own.
-- **After her:** the elf warrior, the pearl-crowned alien, the old blue woman.
+- **The horned woman** (head only), Hurn, Orskhane, a singer of deeds (`hurn-singer.json`): approved by the owner, handed in as PR 32 (branch `worlds/orskhane`).
+- **The blonde elf** (a bust sawn off flat), Liss of the sea, Talvenne, who builds their boats (`talvenne.json`): face, body, outfit and colours made; moves and close-up checks under way. Not in the repository until the owner has seen her.
+- **After her:** the pearl-crowned alien, the old blue woman.
+
+Options of `bust.py` for a sawn bust, all in `place`: `cuts` (the flat faces to take away), `ends` and `lies` (hair sawn flat is drawn out into locks, and laid against our back), `fair` (yellow hair, fair skin and pale plates told apart), `care` (places that must keep their points), `off` and `collar` (scraps of clothes behind; collar edges taken for skin).
 
 Traps: the finger bends turn about "along x palm", with the palm pointing towards the body on both sides; drawing five views of a six million triangle model at once runs out of memory, so one at a time. `rig.py` must run after `bake.py` has said it is done and with the same `under.npz`: mixed, the raised hand tears. A hand that looks like a claw may only be half inside the coat: `clear.py` measures it. `gown.npz` must not be written again while `bake.py` runs: work on a copy. An arm that hangs close to the side takes a print of what is on the side, so it is drawn from its sleeve alone (`sleeves`). Relief that comes out silver instead of dark was made with its faces turned inwards.
 
@@ -31,7 +34,9 @@ Python needs `bpy numpy scipy opencv-python-headless xatlas embreex fast_simplif
 | `hand.py` (called by `under.py`) | A relaxed hand from the body's own: slimmer, closed over three joints, knuckles, tendons, creases, nails. Alone: `hand.py bare.json out.npz` |
 | `under.py work/low.npz bare.json boots.json work/under.npz` | Legs, boots, forearms, hands, belt and coat, each light and fine |
 | `lace.py head.glb who.json lace.npz`, then `gown.py lace.npz bare.json boots.json face.npz gown.npz` | Instead of `under.py`, for somebody of whom there is only a head: a whole long dress on our body (scales, shoulder plates, girdle, collar, cuffs, skirt, hands, boots), worked with the ornaments of her own crown. `bare.json` needs our swimsuit too (`under`), as our body has gaps under clothes. Run `face.py` first |
-| `skirt.py` (called by `gown.py` and `rig.py`) | Twelve chains of two bones round a long skirt, that go out where a leg or a boot pushes them, so that nothing comes through the cloth |
+| `shipwright.py face.npz bare.json boots.json who.json under.npz` | Instead of `under.py`, for a bust that was sawn off flat: its plates go on down to the waist with the same seams (`seams`), guards hide the sawn shoulders, and sleeves, coat, belt, trousers and boots follow. Run `face.py` first |
+| `stance.py` (called by `gown.py` and `shipwright.py`) | Our body, standing with its arms a little out, and the helpers both outfits are made with |
+| `skirt.py` (called by `gown.py`, `shipwright.py` and `rig.py`) | Twelve chains of two bones round a long skirt, that go out where a leg or a boot pushes them, so that nothing comes through the cloth |
 | `face.py work/low.npz work/front.npz ysrene.json work/face.npz` | Cuts eyes and lips open, puts in what belongs behind them, and writes down how the face moves |
 | `bake.py work/big.blend work/high.npz work/face.npz work/under.npz work/drawn` | Draws colours, roughness and relief of the fine models on to the light one (about three minutes) |
 | `rig.py work/drawn work/face.npz work/under.npz bare.json ysrene.json ysrene.glb` | Bones, moves and the finished file; with `plain` at the end the one the far file is made from |
