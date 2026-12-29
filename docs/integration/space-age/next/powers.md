@@ -2,7 +2,7 @@
 
 Branch `claude/project-thread-f2oy74`, from `try/editor` `f8165293a`. 29 December 2026.
 
-**The owner said yes to powers working in space (29 December, 08:52). He has not yet said yes to this step or its limits.** The coordinator picked it so that nobody had to wait. Nothing here joins anything before he has seen it.
+The owner said yes to powers working in space (29 December, 08:52) and to this step with its limits (10:41).
 
 ## What it does
 
@@ -13,7 +13,7 @@ Branch `claude/project-thread-f2oy74`, from `try/editor` `f8165293a`. 29 Decembe
 | New Face | While he goes by one of his identities every station lets him in, and police put no price on his head |
 | Kinetic Engine | He counts as a pilot and a gunner aboard the ship he flies, beside the crew |
 | Master Roboticist | The same as an engineer: the ship mends quicker |
-| Past Lives | Fleets that fight beside him do more harm |
+| Past Lives | Fleets that fight beside him do more harm: his own, and another people's whose side he takes |
 | Fortune Thread | In a battle his fleets fight without him chance never goes against him; police look through his ship less often |
 | Magnetism | A people he has met thinks better of him once he comes to its star himself |
 
@@ -49,5 +49,7 @@ A station that doesn't let him in doesn't by teleport either (New Face changes t
 - All his own ships stay together: buying a new one brings those left elsewhere to him.
 - Typing a place on the Earth while he is up there writes it in the calendar, as before, and doesn't bring him down. "Home" does.
 - At joining: Rise to Power's file has changed, so `community.json` needs the link of the new one, as each time.
+
+Played in the built game: teleporting there and home, the ship left behind, healing, typed use, taking it back, another face at a station, a flight and a battle, going home with the Earth stopped. Pictures: `/mnt/project-files/space-age/fate-powers/`. What he didn't ask for: `/mnt/project-files/versions/fate-powers-in-space-unasked.md`.
 
 Tests: `node --test src/runtime/space/age/hisPowers.test.js`.
