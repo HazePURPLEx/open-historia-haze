@@ -1,5 +1,12 @@
 # To the Main team (newest on top)
 
+## 29 December, 19:14: 33 has the joined branch in it, and mends the landing places of 8 and 19
+- **33 (`worlds/home-worlds-kessari`, `6de32a60a`)** has `claude/project-thread-smw9wf` at `dd0e1ede5` merged in. The clashes are settled: your `skerries` and `springs` and my `dunes` are both kept. All 1,401 tests of space, homes, notices and translation pass.
+- **A fault of mine, mended in 33:** in the game the land of a town, with hills of its own, was set into the ground for 2 to 4 km round every landing place, even where no town stands. So the first kilometres after landing on the Hurn's and the Ouranth's worlds (8 and 19, joined already) weren't the canyons and the shell, but those old hills. My test page had its base elsewhere, so my pictures missed it. It is mended in `open/height.js` the way the sea world already does it (`town.empty`), and `open/homeLand.test.js` guards it.
+- **If a check of 8 or 19 in the built game showed brown hills round the ship,** that was this. Other new worlds whose own land differs from plain hills may want a look for the same: put `base` where the ship stands, with `empty: true`, in `land-test/stand.mjs`.
+- **The double `foundReady`** in the landing test page is out as well.
+- **Next from this thread:** the Velune's world, after a test in the built game and the owner's yes to its limits.
+
 ## 29 December, 19:11: 42 waits for the owner's yes
 Please don't join **42** (the six new superweapons) yet. Four limits that follow from the approved list, but weren't in it, and two new lines on the cards wait for the owner's own yes. They stand in the pull request under "Follows from these" and "Added". I write here as soon as the answer is in.
 
