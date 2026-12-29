@@ -35,10 +35,12 @@ const drawn = (renderer, code, dots, how) => {
   const to = new WebGLRenderTarget(dots, dots, { depthBuffer: false, format: RGBAFormat, wrapS: RepeatWrapping, wrapT: RepeatWrapping, ...how }), shape = new BufferGeometry(), scene = new Scene(), was = renderer.getRenderTarget(), material = new ShaderMaterial({ depthTest: false, depthWrite: false, vertexShader: "void main(){gl_Position=vec4(position.xy,0.,1.);}", fragmentShader: `precision highp float;precision highp int;${NUMBERS}${WAVED}${code}` });
   shape.setAttribute("position", new BufferAttribute(Float32Array.from([-1, -1, 0, 3, -1, 0, -1, 3, 0]), 3)); const sheet = new Mesh(shape, material); sheet.frustumCulled = false; scene.add(sheet); renderer.setRenderTarget(to); renderer.render(scene, new OrthographicCamera()); renderer.setRenderTarget(was); shape.dispose(); material.dispose(); return to;
 };
+/** The colours of its bands in one line. `then()`: they are there, or couldn't be had. */
+export const bandsPicture = (then) => { const bands = new TextureLoader().load(`${FILES}space/worlds/glass/bands.png`, then, undefined, then); bands.colorSpace = NoColorSpace; bands.wrapS = RepeatWrapping; bands.generateMipmaps = true; bands.minFilter = LinearMipmapLinearFilter; return bands; };
 /** What everything of glass is drawn with, to be put among what the picture of a place shares (scene.js `all`), or nothing where the ground isn't glass. `theme`: worldThemes.js. */
 export const glassOf = (renderer, theme) => {
   if (!theme?.glass) return {}; const exact = { type: FloatType, minFilter: NearestFilter, magFilter: NearestFilter }, soft = { type: HalfFloatType, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter, generateMipmaps: true }, blank = new DataTexture(new Uint8Array(4), 1, 1); blank.needsUpdate = true;
-  const made = [drawn(renderer, PLATE + LINES(PLATES), PLATES.dots, exact), drawn(renderer, BLOW + LINES(BLOWS), BLOWS.dots, exact), drawn(renderer, FOLD, FOLDS * 16, soft), drawn(renderer, BLOW + OUT, 256, soft)], bands = new TextureLoader().load(`${FILES}space/worlds/glass/bands.png`); bands.colorSpace = NoColorSpace; bands.wrapS = RepeatWrapping; bands.generateMipmaps = true; bands.minFilter = LinearMipmapLinearFilter;
+  const made = [drawn(renderer, PLATE + LINES(PLATES), PLATES.dots, exact), drawn(renderer, BLOW + LINES(BLOWS), BLOWS.dots, exact), drawn(renderer, FOLD, FOLDS * 16, soft), drawn(renderer, BLOW + OUT, 256, soft)], bands = bandsPicture();
   const sky = new WebGLCubeRenderTarget(256, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter });
   return { bands: { value: bands }, glPlates: { value: made[0].texture }, glBlows: { value: made[1].texture }, glFolds: { value: made[2].texture }, glOut: { value: made[3].texture }, glSky: { value: sky.texture }, glStar: { value: new Vector4(1, 1, 1, 0.02) },
     // (What blades.js draws beforehand: them in the mirror of the floor, and what is seen through them. `glMuch`: how much of the first and of the second there is, and how high the floor lies there.)
@@ -60,8 +62,8 @@ ${NUMBERS}
 ${BANDS}
 // Soft folds, k of them to a metre, for a point of the picture that is px metres wide.
 vec4 folds(vec2 p,float k,float px){return textureLod(glFolds,p*k*${(1 / FOLDS).toFixed(5)},log2(max(1.,px*k*16.)));}
-// The picture's last step takes the paler part out of deep colours: so much of it is given back before.
-vec3 lively(vec3 c){float m=max(c.r,max(c.g,c.b))+1e-6;return m*pow(c/m,vec3(.72))*1.7;}
+// The picture's last step takes the paler part out of deep colours: so much of it is given back before (k: 1 for none).
+vec3 lively(vec3 c,float k){float m=max(c.r,max(c.g,c.b))+1e-6;return m*pow(c/m,vec3(k))*1.7;}
 // What is mirrored where nothing stands: the sky, and the star's own disc, as large as it is.
 vec3 skyward(vec3 d,float soft){vec3 c=textureLod(glSky,d,soft*6.).rgb;float a=acos(clamp(dot(d,toSun),-1.,1.)),w=glStar.w;return c+glStar.rgb*smoothstep(-.02,.0,toSun.y)*(smoothstep(w*(1.+soft*3.)+.002,w*max(.1,1.-soft*3.),a)/(1.+soft*soft*18.)*14.+exp(-a/(w*.7+.012))*.35);}`;
 const WET = `uniform sampler2D glPlates,glBlows,glOut,glMirror;uniform mat4 glMirrorAt;
@@ -72,9 +74,9 @@ vec4 blow_(vec2 g){return line_(glBlows,g,${BLOWS.wide}.,${BLOWS.dots}.);}
 // How far along a way he comes through the line, from a first guess.
 float meets(float s,float t,vec2 way){float v=dot(across_,way);return t+(abs(v)<.05?0.:clamp(s/v,-.25,.25));}
 // Where on the line of bands a place v layers down is.
-float layer(vec2 p,float v,float px){vec2 q=p+v*vec2(13.,7.);return .77*v+3.6*folds(q,.051,px).r+.80*folds(q+v*3.,.171,px).g+.076*folds(q,.87,px).b+.30*folds(q-v*5.,.63,px).a;}
+float layer(vec2 p,float v,float px){vec2 q=mat2(.83,.56,-.56,.83)*p+v*vec2(13.,7.);vec4 b=folds(q+v*3.,.171,px),c=folds(q-v*5.,.70,px);return .77*v+3.6*folds(mat2(.6,.8,-.8,.6)*q+9.*(b.ba-.5),.047,px).r+.80*b.g+.09*c.b+.28*c.a;}
 // The same from far off, as wide folds as he can still see: at every height another size of them.
-vec3 broad(vec2 p,float px){float s=log2(max(.02,px)*26.),k=floor(s);vec3 c=vec3(0.);for(int i=0;i<2;i++){float n=k+float(i),z=exp2(-n);vec2 q=p*z+n*vec2(5.3,2.1);float at=3.4*folds(q,.05,px*z).r+.8*folds(q,.17,px*z).g+.10*folds(q,.7,px*z).b;vec3 b=band(at,.006);b*=b;vec4 l=line_(glPlates,q*.12,${PLATES.wide}.,${PLATES.dots}.);b=mix(b,vec3(.22,.27,.62),.5*smoothstep(px*z*.12*1.6,.0,abs(l.x)-.01)*step(.5,fract((l.y+l.z)*7.31)));c+=b*(i==0?1.-fract(s):fract(s));}return c;}
+vec3 broad(vec2 p,float px){float s=log2(max(.02,px)*26.),k=floor(s);vec3 c=vec3(0.);for(int i=0;i<2;i++){float n=k+float(i),z=exp2(-n);vec2 q=p*z+n*vec2(5.3,2.1);vec4 g_=folds(q,.17,px*z);float at=3.4*folds(mat2(.6,.8,-.8,.6)*q+8.*(g_.ba-.5),.05,px*z).r+.8*g_.g+.10*folds(q,.7,px*z).b;vec3 b=band(at,.006);b*=b;vec4 l=line_(glPlates,q*.12,${PLATES.wide}.,${PLATES.dots}.);b=mix(b,vec3(.22,.27,.62),.5*smoothstep(px*z*.12*1.6,.0,abs(l.x)-.01)*step(.5,fract((l.y+l.z)*7.31)));c+=b*(i==0?1.-fract(s):fract(s));}return c;}
 vec3 mirrored(vec3 p,vec3 d,float soft){vec3 sky=skyward(d,soft*.22);if(glMuch.x<=0.)return sky;float t=clamp(26./max(.12,d.y+.1),20.,150.);vec4 q=glMirrorAt*vec4(p+d*t,1.);vec2 u=q.xy/q.w*.5+.5;if(q.w<=0.||any(lessThan(u,vec2(.004)))||any(greaterThan(u,vec2(.996))))return sky;vec4 s=textureLod(glMirror,u,soft*2.);return mix(sky,s.rgb+sky*(1.-min(1.,s.a)),glMuch.x);}
 // The floor. g: where, in metres; d: the way he looks, and S: the way to the star, both along the floor's own three directions; out_: what turns such a one back into the picture's; off: how far; sun_: how much sun lies there; hue: the world's own colour there from far off.
 vec3 glassFloor(vec2 g,vec3 d,vec3 S,mat3 out_,vec3 at,float off,float dot_,vec3 sun_,float open_,vec3 hue){
@@ -93,7 +95,7 @@ vec3 glassFloor(vec2 g,vec3 d,vec3 S,mat3 out_,vec3 at,float off,float dot_,vec3
   if(there>0.&&blow.w<1.&&px<.02){vec2 way=R.xz/down_;float deep=(.62-.42*blow.w)*(.5+w1.a),before=0.;vec4 la=blow;for(int i=1;i<=4;i++){float f=deep*float(i)/4.;vec2 b=g+way*f;vec4 lb=blow_(b);if(lb.y!=la.y){float t=mix(before,f,clamp(abs(la.x)/max(1e-4,abs(la.x)+abs(lb.x)),0.,1.));t=meets(blow_(g+way*t).x,t,way);t=clamp(meets(blow_(g+way*t).x,t,way),before-.1*deep,f+.1*deep);vec2 e=g+way*t;if(abs(blow_(e).x)<.02&&t>0.){float ring=.35+.65*pow(.5+.5*cos(length(vec3(e-g,t))*34.+blow.w*60.+2.*folds(e+t,7.,px).r),2.);lit+=exp(-soak*t*2.)*vec3(.34,.42,.98)*blue*ring*(1.-t/deep)*.42*smoothstep(.02,.006,px)*there;}}la=lb;before=f;}}
   // Down past the layers, each of them a skin of colour, thick here and clear there.
   if(px<.11){float deeps[5];deeps[0]=.05;deeps[1]=.30;deeps[2]=.95;deeps[3]=2.4;deeps[4]=5.2;float before=0.;int seen_=0;
-    for(int v=0;v<5;v++){float n=float(v),deep=deeps[v];for(int i=seen_;i<many;i++)if(hits[i]<deep){lit+=T*exp(-soak*(hits[i]-before)/down_)*shine[i]*blue;seen_=i+1;}T*=exp(-soak*(deep-before)/down_);before=deep;if(T.z<.02)break;vec2 q=g+R.xz/down_*deep;float w_=wide_*(1.+deep*.1);vec4 thick=folds(q+n*17.,.16,w_);float body=smoothstep(.40,.64,thick.g*.72+folds(q+n*7.,.6,w_).r*.28);
+    for(int v=0;v<5;v++){float n=float(v),deep=deeps[v];for(int i=seen_;i<many;i++)if(hits[i]<deep){lit+=T*exp(-soak*(hits[i]-before)/down_)*shine[i]*blue;seen_=i+1;}T*=exp(-soak*(deep-before)/down_);before=deep;if(T.z<.02)break;vec2 q=g+R.xz/down_*deep;float w_=wide_*(1.+deep*.1);vec4 thick=folds(mat2(.4,-.917,.917,.4)*q+n*17.,.19,w_);float body=smoothstep(.40,.62,thick.g*.70+thick.r*.30);
       float where_=layer(q,n,w_);vec3 c=band(where_,.0006+w_*.30);if(px<.02)c=mix(c,band(where_*9.7+n*.31,.004+w_*2.8),.42*smoothstep(.02,.004,px));c*=c;float hold=body*(.10+.76*smoothstep(.02,.20,bright(c)))*(v==0?.34:v==1?.7:1.);vec3 sunk=blue*exp(-soak*1.2*deep/sunny);lit+=T*pow(c,vec3(1.18))*(sunk*.98+.02)*hold;T*=1.-hold*.86;}
     lit+=T*vec3(.0012,.0022,.0085)*(.2+.8*open_);}
   // Where a break comes up it is a hair of light, and so is every crack of a blow.
@@ -114,7 +116,7 @@ export const glazed = (material, all, { bare = true, open = false } = {}) => {
   #if NUM_DIR_LIGHTS > 0
   sun_=directionalLights[0].color*.2;float lies_=max(dot(geometryNormal,directionalLights[0].direction),.002);open_=clamp(reflectedLight.directDiffuse.g/max(1e-6,directionalLights[0].color.g*lies_*RECIPROCAL_PI*material.diffuseColor.g),0.,1.);sun_*=.35+.65*smoothstep(0.,.35,dot(normalize(vOut),toSun));
   #endif
-  vec3 glass_=lively(glassFloor(${open ? "vSpot" : "vAt.xz"},d_,vec3(dot(toSun,A_),dot(toSun,U_),dot(toSun,B_)),out_,vAt,off_,length(fwidth(way_))*.7,sun_+ambientLightColor*.05,open_,${open ? "vHue" : "band(.37,.2)"}));outgoingLight=mix(outgoingLight,glass_,${bare ? "1." : "(1.-smoothstep(.05,.5,grow))*(1.-shore*step(-300.,sea))*(1.-white_)"});}`;
+  vec3 glass_=lively(glassFloor(${open ? "vSpot" : "vAt.xz"},d_,vec3(dot(toSun,A_),dot(toSun,U_),dot(toSun,B_)),out_,vAt,off_,length(fwidth(way_))*.7,sun_+ambientLightColor*.05,open_,${open ? "vHue" : "band(.37,.2)"}),.72);outgoingLight=mix(outgoingLight,glass_,${bare ? "1." : "(1.-smoothstep(.05,.5,grow))*(1.-shore*step(-300.,sea))*(1.-white_)"});}`;
   material.onBeforeCompile = (s, renderer) => {
     const plain = s.fragmentShader; own(s, renderer); Object.assign(s.uniforms, all); const names = `varying vec3 vAt,vOut${open ? ",vHue,vAlong,vAcross;varying vec2 vSpot;uniform float globe;" : ";"}`;
     if (bare) s.fragmentShader = plain.replace("#include <common>", `#include <common>\n${names}uniform sampler2D grain;${SKY}${FAR}${GLASS}${WET}`).replace("#include <color_fragment>", "diffuseColor.rgb=vec3(1.);").replace("#include <opaque_fragment>", `${FLOOR}outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>`);
@@ -122,3 +124,13 @@ export const glazed = (material, all, { bare = true, open = false } = {}) => {
   };
   material.customProgramCacheKey = () => `${key()}-glass${bare ? "-bare" : ""}`; return material;
 };
+/** The land round a colony as its plan shows it (ground/scene.js), small and from above: bands, and the lines where it broke. It goes before what lies on the land there (water, green, snow). */
+export const GLASS_PLAN = Object.freeze({
+  head: `uniform sampler2D bands;
+${NUMBERS}
+${BANDS}
+float n3(vec2 p,int k){ivec2 i=ivec2(floor(p));vec2 f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(hs(ivec3(i,k)),hs(ivec3(i+ivec2(1,0),k)),f.x),mix(hs(ivec3(i+ivec2(0,1),k)),hs(ivec3(i+1,k)),f.x),f.y);}
+float broke_(vec2 p){ivec2 i=ivec2(floor(p));vec2 f=fract(p);float a=9.,b=9.;for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){ivec2 c=ivec2(x,y);float d=length(vec2(c)+.1+.8*h3(ivec3(i+c,3)).xy-f);if(d<a){b=a;a=d;}else b=min(b,d);}return b-a;}
+vec3 plan_(vec2 g){vec2 q=mat2(.83,.56,-.56,.83)*g;float px=length(fwidth(g)),at=1.7*n3(q*.24+1.6*vec2(n3(q*.5,1),n3(q*.5,2)),3)+.45*n3(q*1.1,4)+.05*n3(q*5.,5);vec3 c=mix(band(at,.001+px*.5),band(at*7.,.004+px*3.),.35);c=pow(c,vec3(2.2))*vec3(.85,.72,.80);float l=broke_(g*.31+.02*vec2(n3(g*2.,6),n3(g*2.,7)));return mix(c,vec3(.34,.40,.86),smoothstep(.004+px*.4,.0,l)*.6*smoothstep(.42,.58,n3(g*.45,8)));}`,
+  colour: "c=plan_(vAt.xz)*(.86+.28*ny*ny);",
+});

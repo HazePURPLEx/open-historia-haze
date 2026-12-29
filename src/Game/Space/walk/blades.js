@@ -51,18 +51,18 @@ void main(){
   int own=int(vFace)&31;float S=vIts.w;vec3 P=vP,D=normalize(vP-vEye),N=cut(own).xyz,M=shell(P,N,own);if(dot(M,D)>-.02)M=normalize(M-D*(dot(M,D)+.03));
   float F=.04+.96*pow(1.-max(0.,-dot(M,D)),5.),lit_=glLit;vec3 lit=round_(vTurn*reflect(D,M),vAt)*F,T=vec3(1.-F);D=refract(D,M,1./1.5);
   float px=length(fwidth(vP))*S,w=clamp(.006+.004*S,.006,.10),e=toRim(P,own)*S,kin=1./pow(S,.72);vec3 soak=vec3(1.7,1.45,.55)*kin,sunL=normalize(vSun*.667+vec3(0.,0.,sign(vSun.z)*.62));
-  for(int b=0;b<3;b++){vec3 n;int k;float t=leave(P+D*1e-4,D,n,k)+1e-4,ds=t/3.;for(int i=0;i<3;i++){vec3 p=P+D*(float(i)+.5)*ds,n2;int k2;float in_=leave(p,sunL,n2,k2),much;vec3 c=inside(p,px,much),come=exp(-soak*in_*S*.5)*(.5+1.6*pow(1.-abs(dot(n2,sunL)),2.))*lit_;float hold=1.-exp(-ds*S*kin*3.6*(.10+much));lit+=T*c*(come*1.5+.05*lit_+.004)*hold;T*=exp(-soak*ds*S)*(1.-hold*.72);}
+  for(int b=0;b<3;b++){vec3 n;int k;float t=leave(P+D*1e-4,D,n,k)+1e-4,ds=t/3.;vec3 n2;int k2;float in_=leave(P+D*t*.5,sunL,n2,k2);vec3 come=exp(-soak*in_*S*.5)*(.5+1.6*pow(1.-abs(dot(n2,sunL)),2.))*lit_;for(int i=0;i<3;i++){vec3 p=P+D*(float(i)+.5)*ds;float much;vec3 c=inside(p,px,much);float hold=1.-exp(-ds*S*kin*3.6*(.10+much));lit+=T*c*(come*1.5+.05*lit_+.004)*hold;T*=exp(-soak*ds*S)*(1.-hold*.72);}
     P+=D*t;vec3 m=shell(P,n,k);if(dot(m,D)<.02)m=normalize(m+D*(.03-dot(m,D)));vec3 out_=refract(D,-m,1.5);float f=1.;if(dot(out_,out_)>0.)f=.04+.96*pow(1.-dot(out_,m),5.);
     float rim=toRim(P,k)*S;if(f<.999)lit+=T*(1.-f)*through(vTurn*out_,vIts.xyz+vTurn*P*S);lit+=T*smoothstep(w*1.4,.0,rim)*vec3(.20,.24,.52)*lit_*.45*w/(w+px*2.);T*=f;D=reflect(D,-m);if(max(T.x,max(T.y,T.z))<.03)break;}
   // Pale where it broke: along every edge the glass is crushed fine, and catches the light.
   vec3 g=vAt*(.9/w);float chip=folds(g.xy+g.z*.7,1.,0.).r*.6+folds(g.zy+g.x*.6,4.,0.).g*.4,edge=smoothstep(w*(.1+2.2*chip*chip)+px*.5,.0,e)*w/(w+px*1.6)*smoothstep(.30,.60,folds(vAt.xy+vAt.z,1.6/(.4+S*.10),0.).a);lit=mix(lit,(vec3(.60,.64,.98)*(.25+1.5*max(0.,dot(N,vSun)*.6+.4))*lit_+vec3(.004,.005,.014)),edge*.62);
-  gl_FragColor=vec4(seenFar(lively(lit),vAt,cameraPosition),1.);}`;
+  gl_FragColor=vec4(seenFar(lively(lit,.86),vAt,cameraPosition),1.);}`;
 // One far off, or in the mirror: how much of its colour the light meets on the way through, and the rest is what lies behind.
 const PLAIN = `${HEAD}
 void main(){if(glMuch.z>vAt.y+.02&&cameraPosition.y<glMuch.z)discard;int own=int(vFace)&31;float S=vIts.w;vec3 D=normalize(vP-vEye),N=cut(own).xyz;vec3 M=normalize(N+(three(vP*3.+float(own),1.)-.5)*(own<2?.08:.3));if(dot(M,D)>-.02)M=normalize(M-D*(dot(M,D)+.03));float F=.04+.96*pow(1.-max(0.,-dot(M,D)),5.),px=length(fwidth(vP))*S,w=clamp(.006+.004*S,.006,.10),kin=1./pow(S,.72);vec3 lit=round_(vTurn*reflect(D,M),vAt)*F,T=vec3(1.-F),d=refract(D,M,1./1.5),n;int k;
   float t=leave(vP+d*1e-4,d,n,k),much;vec3 soak=vec3(1.7,1.45,.55)*kin,sunL=normalize(vSun*.667+vec3(0.,0.,sign(vSun.z)*.62));for(int i=0;i<2;i++){vec3 p=vP+d*t*(.25+.5*float(i)),n2;int k2;float in_=leave(p,sunL,n2,k2);vec3 c=inside(p,px,much),come=exp(-soak*in_*S*.5)*(.5+1.6*pow(1.-abs(dot(n2,sunL)),2.))*glLit;float hold=1.-exp(-t*S*kin*2.4*(.10+much));lit+=T*c*(come*1.6+.05*glLit+.004)*hold;T*=exp(-soak*t*S*.5)*(1.-hold*.72);}
   vec3 out_=refract(d,-n,1.5);bool all_=dot(out_,out_)<=0.;vec3 on=all_?reflect(d,-n):out_;lit+=T*round_(vTurn*on,vAt)*(all_?.35:.95);
-  float e=toRim(vP,own)*S;lit=mix(lit,vec3(.60,.64,.98)*(.25+1.5*max(0.,dot(N,vSun)*.6+.4))*glLit,smoothstep(w+px*.5,.0,e)*w/(w+px*1.6)*.42);gl_FragColor=vec4(seenFar(lively(lit),vAt,cameraPosition),1.);}`;
+  float e=toRim(vP,own)*S;lit=mix(lit,vec3(.60,.64,.98)*(.25+1.5*max(0.,dot(N,vSun)*.6+.4))*glLit,smoothstep(w+px*.5,.0,e)*w/(w+px*1.6)*.42);gl_FragColor=vec4(seenFar(lively(lit,.86),vAt,cameraPosition),1.);}`;
 
 const soft = (i, j, x, y, salt) => { const a = hash(i, j, salt), b = hash(i + 1, j, salt), c = hash(i, j + 1, salt), d = hash(i + 1, j + 1, salt); return (a + (b - a) * x) * (1 - y) + (c + (d - c) * x) * y; };
 const wave = (x, z, salt) => { const i = Math.floor(x), j = Math.floor(z), u = x - i, v = z - j; return soft(i, j, u * u * (3 - 2 * u), v * v * (3 - 2 * v), salt); };
@@ -72,17 +72,18 @@ const MAIN = 0, BEHIND = 5, BELOW = 6;
 const put = new Matrix4(), where = new Vector3(), big = new Vector3(), way_ = new Vector3(), q0 = new Quaternion(), q1 = new Quaternion();
 
 /**
- * What stands on a world of glass and lies about on it. It is asked the same things as outdoors.js, which it goes on from: `outdoors` is that one, and what this gives is both of them together.
+ * What stands on a world of glass and lies about on it. It is asked the same things as outdoors.js, which it goes on from: `others` is that one, and what this gives is both of them together (null: there is no other).
  * `all`: with walk/glass.js glassOf() in it; `ms`: how long it may work at each picture.
  */
-export const withBlades = (outdoors, { all, ms = 2 }) => {
+export const withBlades = (others, { all, ms = 2 }) => {
+  const outdoors = others || { meshes: [], strewn: null, from() {}, ahead() {}, hole() {}, seen() {}, near: () => false, clear: (x, z) => ({ x, z }), leaves: () => false, dispose() {} };
   const cuts = Array.from({ length: SHAPES }, (_, n) => bladeOf(n + 1)), table = new Float32Array(MOST * SHAPES * 4).fill(99); cuts.forEach((planes, s) => planes.forEach(([n, d], k) => table.set([n.x, n.y, n.z, d], (s * MOST + k) * 4))); const picture = new DataTexture(table, MOST, SHAPES, RGBAFormat, FloatType); picture.needsUpdate = true;
   const uniforms = { ...all, cuts: { value: picture }, glLit: { value: 1 } }; delete uniforms.glassy; const near_ = new ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: NEAR, side: FrontSide }), plain = new ShaderMaterial({ uniforms, vertexShader: VERTEX, fragmentShader: PLAIN, side: FrontSide });
   const ROOM = [260, 900], sets = cuts.map((planes, s) => {
     const { pos, nor, face } = cutOut(planes), shape = new BufferGeometry(); shape.setAttribute("position", new Float32BufferAttribute(pos, 3)); shape.setAttribute("normal", new Float32BufferAttribute(nor, 3)); shape.setAttribute("face", new Float32BufferAttribute(face, 1)); shape.setAttribute("shape", new InstancedBufferAttribute(new Float32Array(ROOM[1]).fill(s), 1));
     const made = (material, room, layers) => { const mesh = new InstancedMesh(shape, material, room); mesh.frustumCulled = false; mesh.count = 0; mesh.layers.disableAll(); for (const one of layers) mesh.layers.enable(one); return mesh; }, near = made(near_, ROOM[0], [MAIN]), far = made(plain, ROOM[1], [MAIN, BEHIND, BELOW]), under = made(plain, ROOM[0], [BELOW]); under.instanceMatrix = near.instanceMatrix; near.castShadow = far.castShadow = true; return { shape, near, far, under };
   });
-  const meshes = sets.flatMap(({ near, far, under }) => [near, far, under]); let its = { height: () => 0, seed: 0, keepOff: () => 1e9, sea: () => -1e9 }, fields = [], last = null, busy = true, hole = null, high = 0;
+  const meshes = sets.flatMap(({ near, far, under }) => [near, far, under]); let its = { height: () => 0, seed: 0, keepOff: () => 1e9, sea: () => -1e9 }, fields = [], last = null, busy = true, hole = null, high = 0, close = [];
   const row = (x, z, i, j, salt, size, { flat = false } = {}) => {
     if (its.keepOff(x, z) < 4 + size * 1.2) return null; const y = its.height(x, z); if (y < its.sea(x, z) + 0.3) return null; const h = (n) => hash(i, j, salt + n), wave_ = (wave(x * 0.011, z * 0.011, 613 + its.seed) - 0.5) * 7, way = flat ? h(1) * 6.28 : wave_ + (h(1) - 0.5) * 0.9, lean = flat ? 1.45 + 0.12 * h(2) : 0.18 + 0.75 * h(2) ** 1.5, round = flat ? h(3) * 6.28 : way + (h(3) - 0.5) * 0.9 + (h(4) < 0.2 ? 1.3 : 0);
     q0.setFromAxisAngle(way_.set(Math.cos(way), 0, -Math.sin(way)), lean).multiply(q1.setFromAxisAngle(UP, round)); if (!flat) q0.multiply(q1.setFromAxisAngle(way_.set(0, 0, 1), (h(5) - 0.5) * 0.5)); put.compose(where.set(x, y + (flat ? 0.02 : -0.05) * size, z), q0, big.setScalar(size)); return { x, z, y, size, flat, shape: Math.floor(h(6) * SHAPES), at: Float32Array.from(put.elements) };
@@ -98,7 +99,7 @@ export const withBlades = (outdoors, { all, ms = 2 }) => {
     ];
   };
   const open_ = ({ x, z, size }) => !hole || Math.hypot(x - hole.x, z - hole.z) > hole.r + size * 0.7, fill = (x, z) => {
-    const lots = sets.map(() => [[], []]); for (const field of fields) for (const one of field.round(x, z)) if (open_(one)) lots[one.shape][Math.hypot(one.x - x, one.z - z) < 12 + one.size * 9 ? 0 : 1].push(one);
+    const lots = sets.map(() => [[], []]); close = []; for (const field of fields) for (const one of field.round(x, z)) if (open_(one)) { const near = Math.hypot(one.x - x, one.z - z) < 12 + one.size * 9; lots[one.shape][near ? 0 : 1].push(one); if (near) close.push(one); }
     sets.forEach(({ near, far, under }, s) => { [near, far].forEach((mesh, k) => { const many = Math.min(ROOM[k], lots[s][k].length), to = mesh.instanceMatrix.array; for (let n = 0; n < many; n += 1) to.set(lots[s][k][n].at, n * 16); mesh.count = many; mesh.instanceMatrix.clearUpdateRanges(); mesh.instanceMatrix.addUpdateRange(0, many * 16); mesh.instanceMatrix.needsUpdate = true; }); under.count = near.count; });
   };
   const half = (mips) => new WebGLRenderTarget(4, 4, { type: HalfFloatType, minFilter: mips ? LinearMipmapLinearFilter : LinearFilter, generateMipmaps: mips }), mirror = half(true), behind = half(false), below = new PerspectiveCamera(), same = new PerspectiveCamera(), size = new Vector2(), look = new Vector3(); below.layers.set(BELOW); same.layers.set(BEHIND); same.matrixAutoUpdate = false;
@@ -110,16 +111,20 @@ export const withBlades = (outdoors, { all, ms = 2 }) => {
     hole(at) { outdoors.hole(at); if (at === hole || (at && hole && Math.hypot(at.x - hole.x, at.z - hole.z) < 0.01)) return; hole = at; last = null; },
     near(x, z, now = false) { let changed = outdoors.near(x, z, now); const was = busy; busy = !work(x, z, now ? Infinity : clock() + ms, clock); if (now || !last || (was && !busy) || Math.hypot(x - last.x, z - last.z) > 5) { last = { x, z }; high = its.height(x, z); fill(x, z); changed = true; } return changed; },
     clear(x, z, r = 0.4) { let to = outdoors.clear(x, z, r); const all_ = fields.slice(1).flatMap((one, n) => one.round(to.x, to.z, n === 2 ? 16 : 5)).filter((one) => one.size > 0.7 && open_(one)); for (let again = 0; again < 4; again += 1) { let moved = false; for (const one of all_) { const dx = to.x - one.x, dz = to.z - one.z, d = Math.hypot(dx, dz), w = one.size * 0.2 + r; if (d < w - 1e-6 && d > 1e-9) { to = { x: one.x + (dx / d) * w, z: one.z + (dz / d) * w }; moved = true; } } if (!moved) break; } return to; },
+    /** Those that stand in somebody's way, all round where he was last. */
+    posts: () => (last ? fields.slice(1).flatMap((one) => one.round(last.x, last.z)).filter((one) => one.size > 0.7 && open_(one)) : []),
     leaves(at) { return outdoors.leaves(at) || fields.slice(1).some((one) => one.round(at.x, at.z, 14).some((b) => open_(b) && b.size > 1.5 && at.y < b.y + b.size && Math.hypot(at.x - b.x, at.z - b.z) < b.size * 0.4 + 0.5)); },
     /** The small pictures, before his own. `over`: how high he is; `also`: more that is to be seen in the floor's mirror. */
     before(renderer, scene, camera, light, over = 2) {
       starInGlass(all); uniforms.glLit.value = (light.intensity / 5) * (0.35 + 0.65 * step(0, 0.3, all.toSun.value.y)); const much = all.glMuch.value, seen = 1 - step(120, 400, over); much.set(0, 0, high); if (seen <= 0 || !meshes.some((one) => one.visible && one.count)) return;
       renderer.getDrawingBufferSize(size); const w = Math.max(2, size.x >> 1), h = Math.max(2, size.y >> 1), was = renderer.getRenderTarget(), { shadowMap } = renderer, fresh = shadowMap.needsUpdate, clears = renderer.autoClear; for (const to of [mirror, behind]) if (to.width !== w || to.height !== h) to.setSize(w, h); shadowMap.needsUpdate = false; renderer.autoClear = true; renderer.setClearColor(0, 0);
-      const lights = scene.children.filter((one) => one.isLight); for (const one of lights) { one.layers.enable(BEHIND); one.layers.enable(BELOW); }
+      const finish = () => { shadowMap.needsUpdate = fresh; renderer.autoClear = clears; renderer.setClearColor(0, 1); renderer.setRenderTarget(was); }, lights = scene.children.filter((one) => one.isLight); for (const one of lights) { one.layers.enable(BEHIND); one.layers.enable(BELOW); }
       const { position: at } = camera; camera.getWorldDirection(look); below.position.set(at.x, 2 * high - at.y, at.z); below.up.copy(UP); look.y *= -1; if (Math.abs(look.y) > 0.98) below.up.set(1, 0, 0); below.lookAt(where.copy(below.position).add(look)); Object.assign(below, { fov: Math.min(115, camera.fov * 1.35), aspect: camera.aspect, near: Math.max(0.1, camera.near), far: 9000 }); below.updateProjectionMatrix(); below.updateMatrixWorld(true); all.glMirrorAt.value.multiplyMatrices(below.projectionMatrix, below.matrixWorldInverse);
       all.glMirror.value = null; all.glBehind.value = null; renderer.setRenderTarget(mirror); renderer.clear(); renderer.render(scene, below); all.glMirror.value = mirror.texture; much.x = seen;
+      // (Only where a near one is in the picture.)
+      camera.getWorldDirection(look); if (!close.some(({ x, y, z, size: s }) => { where.set(x - at.x, y + s * 0.5 - at.y, z - at.z); const far = where.length(); return far < s * 1.5 || where.dot(look) > far * 0.45; })) { finish(); return; }
       same.projectionMatrix.copy(camera.projectionMatrix); same.projectionMatrixInverse.copy(camera.projectionMatrixInverse); same.matrixWorld.copy(camera.matrixWorld); same.matrix.copy(camera.matrixWorld); same.matrix.decompose(same.position, same.quaternion, same.scale); Object.assign(same, { near: camera.near, far: camera.far }); same.updateMatrixWorld(true); all.glBehindAt.value.multiplyMatrices(same.projectionMatrix, same.matrixWorldInverse);
-      renderer.setRenderTarget(behind); renderer.clear(); renderer.render(scene, same); all.glBehind.value = behind.texture; much.y = seen; shadowMap.needsUpdate = fresh; renderer.autoClear = clears; renderer.setClearColor(0, 1); renderer.setRenderTarget(was);
+      renderer.setRenderTarget(behind); renderer.clear(); renderer.render(scene, same); all.glBehind.value = behind.texture; much.y = seen; finish();
     },
     dispose() { outdoors.dispose(); for (const { shape, near, far, under } of sets) { shape.dispose(); near.dispose(); far.dispose(); under.dispose(); } near_.dispose(); plain.dispose(); picture.dispose(); mirror.dispose(); behind.dispose(); },
   };
