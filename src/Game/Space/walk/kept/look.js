@@ -10,8 +10,8 @@ export const HUES = Object.freeze({ plate: "#4a525c", stone: "#3b4047", light: "
 
 const f1 = (v) => v.toFixed(1);
 /** GLSL: the colour of the air toward `w`, and how far things lie in it: thicker between the towers, where it is lit from the streets. Very far off there is nothing left but the sky just over the edge of the world (heaven.js). */
-export const AIR = `vec3 airTo(vec3 w){float h=max(w.y,0.),n=.5-.5*w.z/max(length(w.xz),.001);vec3 c=mix(vec3(.115,.150,.185),vec3(.014,.021,.030),1.-exp(-h*4.6));c+=vec3(.30,.40,.48)*pow(n,5.)*exp(-h*6.5)*.80+vec3(.36,.42,.45)*pow(n,60.)*exp(-h*7.)*.55;return c;}
-vec3 seenKept(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l;float y0=max(0.,eye.y),y1=max(0.,at.y),dy=y1-y0,low_=abs(dy)<1.?exp(-y0/58.):58.*(exp(-y0/58.)-exp(-y1/58.))/dy;float far_=1.-exp(-l*l/(l+500.)*airy.z),mist=1.-exp(-l*l/(l+160.)*low_*.00150);d.y=max(d.y,0.)*.6+.02;c=mix(c,airTo(normalize(d)),far_);c=mix(c,mix(vec3(.150,.215,.270),airTo(normalize(d))*.9,.35),mist*.85);return mix(c,airTo(normalize(vec3(v.x,0.,v.z)))*1.25,smoothstep(3600.,7600.,l));}`;
+export const AIR = `uniform float dayKept;vec3 airTo(vec3 w){float h=max(w.y,0.),n=.5-.5*w.z/max(length(w.xz),.001);vec3 c=mix(vec3(.115,.150,.185),vec3(.014,.021,.030),1.-exp(-h*4.6));c+=vec3(.30,.40,.48)*pow(n,5.)*exp(-h*6.5)*.80+vec3(.36,.42,.45)*pow(n,60.)*exp(-h*7.)*.55;return c*mix(.42,1.,dayKept);}
+vec3 seenKept(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l;float y0=max(0.,eye.y),y1=max(0.,at.y),dy=y1-y0,low_=abs(dy)<1.?exp(-y0/58.):58.*(exp(-y0/58.)-exp(-y1/58.))/dy;float far_=1.-exp(-l*l/(l+500.)*airy.z),mist=1.-exp(-l*l/(l+160.)*low_*.00150);d.y=max(d.y,0.)*.6+.02;c=mix(c,airTo(normalize(d)),far_);c=mix(c,mix(vec3(.150,.215,.270)*mix(.6,1.,dayKept),airTo(normalize(d))*.9,.35),mist*.85);return mix(c,airTo(normalize(vec3(v.x,0.,v.z)))*1.25,smoothstep(3600.,7600.,l));}`;
 const INSIDE = `
 #define TOWER_Z ${f1(SPIRE.z)}
 #define TOWER_IN ${f1(HALL.wall)}
@@ -21,7 +21,7 @@ const INSIDE = `
 float inTower(vec3 p){vec2 d=abs(p.xz-vec2(0.,TOWER_Z));return step(max(d.x,d.y),TOWER_IN)*step(p.y,TOWER_UP)*step(min(d.x,d.y),TOWER_W)+0.;}
 vec3 hallLight(vec3 p,vec3 n){vec2 d=abs(p.xz-vec2(0.,TOWER_Z));float far_=max(d.x,d.y),shaft=exp(-max(0.,far_-26.)/16.);return vec3(.62,.80,1.)*(.20+.62*shaft+.34*exp(-(TOWER_IN-far_)/9.)+.16*max(0.,n.y))*mix(1.,.8,smoothstep(0.,30.,p.y));}
 `;
-const HEAD = `uniform sampler2D mirrorIn,cracks,deckSkin,deckBumps,rockSkin;uniform mat4 mirrorAt;
+const HEAD = `uniform sampler2D mirrorIn,cracks,deckSkin,deckBumps,rockSkin;uniform mat4 mirrorAt;uniform float mirrored_;
 ${AIR}${INSIDE}
 // A thin line that keeps its light when it gets finer than a point.
 float lineOf(float d,float w,float px){return smoothstep(w+px*.75,max(0.,w-px*.75),abs(d))*min(1.,2.*w/max(px,.0001));}
@@ -39,7 +39,7 @@ if(k==223.){
  float lit=avenue_?max(max(lineOf(ax-9.5,.07,gx),lineOf(ax-30.6,.07,gx)),max(lineOf(vAt.x,.07,gx)*step(.35,fract(vAt.z/14.)),lineOf(abs(mz)-4.,.05,gx)*step(ax,9.5))):max(lineOf(sx,.08,gx)*step(.45,fract(vAt.z/9.))*step(14.,abs(mz)),lineOf(mz,.08,fwidth(vAt.z))*step(.45,fract(vAt.x/9.))*step(14.,abs(sx)));
  // (It has rained, and in the hollows the water still stands.)
  float pud=smoothstep(.44,.62,texture2D(grain,vAt.xz*.0093+.2).r*.65+texture2D(grain,vAt.xz*.047).r*.35+.05*(1.-l1)),wet=.35+.65*pud;vec4 on=mirrorAt*vec4(vAt,1.);vec2 uv=on.xy/on.w,rip=((texture2D(deckBumps,vAt.xz/4.1).rg-.5)*.010*(1.-pud)+(texture2D(grain,vAt.xz*.37).ba-.5)*.010*(1.-pud*.8))*(1.-gone);
- vec3 sharp=textureLod(mirrorIn,uv+rip*.3,.6).rgb,soft_=vec3(0.);for(int n=0;n<9;n++){float a=(float(n)-4.)/4.;soft_+=textureLod(mirrorIn,uv+vec2(0.,a*.050)+rip,2.6).rgb*(1.-.7*abs(a));}soft_/=5.5;float fr=.04+.96*pow(1.-clamp(-look.y,0.,1.),4.);
+ vec3 sharp,soft_=vec3(0.);if(mirrored_>.5){sharp=textureLod(mirrorIn,uv+rip*.3,.6).rgb;for(int n=0;n<9;n++){float a=(float(n)-4.)/4.;soft_+=textureLod(mirrorIn,uv+vec2(0.,a*.050)+rip,2.6).rgb*(1.-.7*abs(a));}soft_/=5.5;}else sharp=soft_=airTo(normalize(vec3(look.x+rip.x*8.,abs(look.y),look.z+rip.y*8.)))*(1.-.8*inTower(vAt));float fr=.04+.96*pow(1.-clamp(-look.y,0.,1.),4.);
  rough_=.9;metal_=0.;c*=1.-.45*wet;glow=vec3(.80,.92,1.)*3.4*lit+mix(soft_*.80,sharp,pud*.85)*fr*wet*(.75+.35*l1*.5);bump_=0.;}
 else if(k==222.){glow=vTint*(luck>.8?7.5:4.6);c=vTint*.3;rough_=.3;}
 else if(k==260.){
