@@ -9,6 +9,7 @@ One line for each model. The marks and colours of each head are in `tools/scene-
 | Key | Name | Source | Head | Mixing | Body | Set by hand | Weak |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `woman-28-white-5` | Maren, human | Meshy community model "Face", CC0, 1,127,304 triangles, made lighter with `cut.py` (90,000 for the head) | In | Eyes, nose, mouth and jaw, both ways | The game's own | `tone`, `tint`, `even`, `ears`, `sides`, `nostrils`, `chin` | With the mouth as wide open as it goes, wider than any face in the game opens it, a sliver of our neck still shows under the jaw from the side. The freckles are fainter than the model's |
+| `woman-28-white-70` | Linnea, human | Meshy community model "Neat Head", CC0, 7,653,786 triangles, nearly all of them hair. Hair and top taken off, made lighter with `cut.py` (110,000 for the head) | In | Eyes, nose, mouth and jaw, both ways | The game's own | `tone`, `tint`, `even`, `shaved`, `shadow`, `makeup`, `ears`, `sides`, `nostrils` | Skull, both ears and the back of the neck are not the model's: they are Hanna's (`woman-26-white-1`), bent to fit her. Her right temple and the edge of that cheek, which hair covered, are her left side turned round. Beside a much wider mouth than hers there is a small crease |
 | `woman-27-white-80` | Signe, human | Meshy bust, made light enough by hand: the hair and ponytail cut off, a bare skull put in their place (128,470 triangles) | In | Eyes, nose, mouth and jaw, both ways | The game's own | `tone`, `tint`, `eye`, `mouth`, `iris`, `nostrils`, `sides`, `ears`, `strokes`, `chin` | Very close up, a faint seam above her right ear, where the hair began |
 
 **A speck under the jaw when the mouth opens** is our own neck, which looks out where the jaw goes back. Setting `chin` a little higher than the tool finds it lets the head sit lower and covers it (Maren: -0.455 for -0.4909).
@@ -16,5 +17,7 @@ One line for each model. The marks and colours of each head are in `tools/scene-
 **Looked at on Maren:** front, side, behind, eyes shut, mouth open, three hairstyles, glasses, two hats, a talk, a hug, her features on Clara, Imani's on her, and the Editor's Face page.
 
 **Tests, 29 December 2026:** heads 514 of 514, the rest of the scene maker 243 of 243, notices and texts 24 of 24, the soak, and a build. Not opened in the Windows client.
+
+**Looked at on Linnea:** front, both sides, behind, eyes shut, mouth open from both sides (no speck under the jaw), six hairstyles, round glasses, a talk, a hug, Maren's and Amara's features on her, hers on Maren, and the Editor's Face page. Tests: heads 522 of 522, the rest of the scene maker 243 of 243, and a build. Not opened in the Windows client.
 
 **Looked at on Signe:** front, both sides, behind, eyes shut, mouth open at every width, three hairstyles, round glasses, a talk, a hug and a kiss, and her features on Maren and Maren's on her.

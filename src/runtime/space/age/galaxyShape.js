@@ -56,6 +56,8 @@ export const GREAT_PLACES = Object.freeze([
 
 // --- The regions -----------------------------------------------------------------------------------------------------------------------
 // 480 of six sides, each 4,500 light years from side to side, the Sun in the middle of its own. Numbered from the middle of the galaxy outwards.
+// (The bright middle, out to where the arms begin: so many of the first regions. No people has its home there; more is planned for it.)
+export const MIDDLE = 44;
 export const REGION_COUNT = 480, REGION_WIDE = 4500, REGION_SIDE = REGION_WIDE / Math.sqrt(3);
 export const REGION_WORLDS = 8e6, REGION_STARS = 2e11 / REGION_COUNT;
 const midOf = (column, row) => ({ x: SUN.x + column * 1.5 * REGION_SIDE, y: SUN.y + (row + column / 2) * REGION_WIDE });

@@ -1,3 +1,49 @@
+# The great peoples live by themselves
+
+**29 December 2026 · "Make the universe live by itself" · branch `claude/project-thread-1a2qo3`.** The plan for all peoples: `/mnt/project-files/space-age/aliens/LIVING-UNIVERSE.md`.
+
+## For the owner
+The Liss, the Hurn, the Kessari, the green Liss, the Ordin and the Thrum hold regions of the galaxy, make food, metal and fuel, sell each other what they have too much of, think well or badly of each other for reasons you can read, sign treaties and go to war over a region. It goes on without you and without any AI. You see it on their pages and on the galaxy map from the day you have met them.
+
+## Where it is
+- `src/runtime/space/age/powers.js`: the record `age.powers`, its days and what is told. `powerRows.js` who holds what, `powerGoods.js` goods and prices, `powerMinds.js` what they think and decide, `powerWars.js` wars.
+- The Hurn's houses have their warships from here now (`throneHurn.js`), and what the Liss ask in a trade follows their prices (`liss.js`).
+- `src/Game/Space/others/PowerLife.jsx` on both pages; `galaxy/RegionCard.jsx`, `galaxyMarks.js`, `galaxy/view.js` (regions in their colours), `zoom/shipsOn.js` (fleets and stars they fight over).
+- `powerWord.js`: he speaks between two of them for a treaty or for peace (each side's sum is on the page before he asks), and sends one what it lacks. Both on their pages, in `PowerLife.jsx`.
+- `powerJoin.js`: flying in one of their battles beside either side, over `fly/Flight.jsx` and `fly/battle/`.
+- Numbers: `SPACE_OTHERS`, `o-far-…`, all on the Rules & AI page.
+- Nothing is told to any AI: rows of `powers` are in `OF_OTHERS` (`whatHappened.js`).
+- Until the first of them is met nothing is saved: the same dice give the same past in every game.
+
+## Balance
+14 games of 150 years with six peoples: about six wars in a century, half of them the Hurn against the Kessari, two against the Liss; a region changes hands in half of them. Nobody is gone, nobody holds more than 26 regions. About four lines of news a year once all are met.
+- The Thrum and the Ordin fight at one star about once a year; neither gains by it. The Thrum sell, sign and are asked nothing.
+- The Liss and the Hurn decide by `answerOf`; the Kessari, the green Liss and the Ordin by their own governments (`governments.js` `answerFor`). A skip of ten years comes to the same as many short ones.
+
+# Ten more governments
+
+**29 December 2026 · "Design governments for the alien races" · branch `claude/project-thread-vl7qnt`.**
+
+## For the owner
+The Kessari, the Ennu, the green and the violet Liss, the Velune, the Naiun, the Ordin, the Thrum, the Orrukai and the Ouranth have their governments, one page each. It shows from the day that people is met; none of the ten can be met yet, that comes with each people. What wasn't asked for: `/mnt/project-files/versions/governments-of-ten-more-peoples-unasked.md`.
+
+## Where it is
+- `src/runtime/space/age/ruled.js`: one row for each people: how it begins, what a year does, who rules, who has a say, what the player can do.
+- `governments.js`: asks those rows. `answerFor` tells what any people says to anybody (trade, treaty, peace, alliance, war), without needing a world. `governOn`, `withDeed`, `withAsked`, `withTreatyEnded` are the player's side. How a people stands is worked out from the first year and what the player did, never kept.
+- `src/Game/Space/others/GovernmentCard.jsx`: the page. Its picture is `public/space-age/<id>.webp`, which comes with each people.
+- Numbers `o-gov-…` and `o-<people>-…` in `SPACE_OTHERS`. Nothing is told to any AI.
+
+## Checked
+- `governments.test.js` (10): asking everybody, each people's own ways, one skip the same as many short ones. By themselves rulers first change after (middle of 41 games): Velune 9 years, Kessari 40, violet Liss 54, green Liss 105, Naiun never.
+- Seen in the running game with all ten written into a save: buying shares and taking it back, a treaty with the Kessari, asking the Naiun.
+- Claude G passed `a283d6499` in the built game, with a blight, a split sea, the Ordin's question and a lie found out.
+- Mended after that check: a relic given to the Ordin is no longer told as sold; after a skip of space, "Reports from space" has a line for each people with news, the Hurn too, and pressing it opens their page; the list "Not of the Earth" shows whoever was met even without a first sign. Tests, and the report's line pressed in the running game (its news written in by hand).
+- The Hurn's houses have a past now: their years count from the first year of all (`o-young-year`), as the other peoples' do, and no longer from the day they are met. Vharenne still has the throne when you meet them. By script, 100 games: in about 10 of them a rival is ready on that day, in about half two houses are quarrelling, and the throne first falls after 63 to 85 years (the middle one). Tests only.
+- Not seen: a phone's width. The looks haven't been to Claude E: the ten pages have no picture until each people comes.
+
+## Not done
+- Hiring Orrukai, Kessari loans, bringing the violet Liss home, what the chair of the Kessari can order. The young peoples' governments.
+
 # How the Liss and the Hurn are ruled
 
 **28 December 2026 · "Design governments for the alien races" · branch `claude/project-thread-vl7qnt`.** The design, for every people: `/mnt/project-files/space-age/aliens/governments/GOVERNMENTS.md`.

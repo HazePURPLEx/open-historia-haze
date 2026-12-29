@@ -36,7 +36,7 @@ export const FleetsFaster = ({ world, place, date, than }) => { const road = tha
 
 // (With sixty colonies, who governs them and what he always answers would be far down.)
 const HOMES_FIRST = 8;
-export function OverviewCard({ world, player, when, said, at, go, onTree, onOthers, onFactions, onPeople }) {
+export function OverviewCard({ world, player, when, said, at, go, map, onTree, onOthers, onFactions, onPeople }) {
   const { date } = when, { pick } = at, onPick = (id) => go({ pick: id }), space = normalizeSpace(world?.hisSpace), sats = satellitesOn(world, date), many = Object.values(sats).reduce((sum, one) => sum + one, 0) + storySpace(world, player).filter((one) => one.place === "orbit" && !one.station && !space.jobs[one.marker.id || one.marker.name]).length;
   const going = onTheWay(world, date), there = space.craft.filter((one) => one.kind !== "satellites" && craftOn(one, date).state === "there"), colonies = coloniesOf(world, date), bases = space.bases.filter((base) => baseOn(base, date) && !colonies.some((one) => one.base === base.id)), months = monthOn(world, date), made = months.reduce((sum, row) => sum + row.amount, 0), nothing = !many && !going.length && !there.length && !bases.length && !colonies.length && !fleetsOf(world).length;
   const back = happened(world, "", date).filter((row) => row.what !== "back").concat(ageOf(world).told.filter((row) => row.says && row.on <= date).map((row) => ({ ...row, date: row.on }))).reverse().sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : 0)), [all, setAll] = useState(false), [every, setEvery] = useState(false);
@@ -71,7 +71,7 @@ export function OverviewCard({ world, player, when, said, at, go, onTree, onOthe
     <StandingAnswers world={world} when={when} said={said} />
     <Lines world={world} date={date} at="sun" />
     <WorksHere {...{ world, when, said }} at={{ star: "sun" }} />
-    <WeaponsHere {...{ world, player, when, said, go }} star="sun" />
+    <WeaponsHere {...{ world, player, when, said, go, map }} star="sun" />
     <Roads {...{ world, player, when, said, go, onTree }} at={{ star: "sun" }} />
     <WaresCard {...{ world, date, when, said, go }} />
     <FuelCard {...{ world, when, said }} />
@@ -98,9 +98,9 @@ export function Trip({ world, id, date, said, when }) {
 }
 
 // The finds that something here needs (`only`), and the way to each.
-export function Further({ world, player, when, said, onTree, only }) {
+export function Further({ world, player, when, said, onTree, only, form }) {
   const shown = ageTechs(world).filter((one) => one.status !== "found" && only.includes(one.name)), still = standsStill(world, player); if (!shown.length) return null;
-  return <article>
+  return <article data-form={form}>
     <small>What it needs</small>
     {shown.map((one) => { const days = !one.science && one.status !== "locked" ? daysLeft(world, player, one.name, when.date) : null; return <div className="oh-space-tech" key={one.name} data-state={one.status}>
       <div><b>{one.name}</b><p>{one.gives}</p>{one.status === "going" && <p className="oh-space-under">{Math.floor(one.done)}% done{!days ? "" : still ? ", waits for money" : `, ${spanSaid(days)} to go`}</p>}{one.status === "open" && days && <p className="oh-space-under">{spanSaid(days)}, {moneySaid(costFor(world, one.name, days))} in all</p>}{one.status === "locked" && <p className="oh-space-under">After {one.missing.join(" and ")}</p>}</div>
