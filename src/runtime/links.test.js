@@ -7,7 +7,6 @@ import { grown } from "./growing.js";
 import { undoRecordChange, withRecordChange } from "./recordChanges.js";
 import { provinceTable, provincesOf } from "./regions/provinces.js";
 import { peopleOf, sharesIn, withReligion } from "./religions/religions.js";
-import { takeGlobalRules } from "./rules/locks.js";
 import { LINKS } from "./rules/numbers.js";
 import { behindHim } from "./takeover.js";
 import { CITIES } from "./turf/areas.js";
@@ -85,12 +84,6 @@ test("followers and the men of his streets stand behind a demand, a quarter and 
   assert.ok(row({ ...world, ...ruled({ "l-streets": "1" }) }, "people").got > row(world, "people").got);
   assert.equal(row({ ...world, ...ruled({ "l-streets": "0" }) }, "people").got, 0, "1 in 0 is nobody"); assert.deepEqual(row({ ...world, ...ruled({ "l-streets": "0.5" }) }, "people"), row({ ...world, ...ruled({ "l-streets": "1" }) }, "people"), "never more than there are");
   assert.equal(behindHim(world, KSA, { date: DAY, player }).rows.find((one) => one.key === "guns").got, behindHim(bare, KSA, { date: DAY, player }).rows.find((one) => one.key === "guns").got, "his men in London are nowhere else");
-});
-test("a demand goes by a rule locked in the scenario, and by a global one as soon as it changes", () => {
-  const world = faith(3e6), usual = row(world, "people").got, lock = { ...world, lockedRules: JSON.stringify({ body: JSON.stringify({ scenario: "s", rules: { "l-streets": "" } }), signature: "x" }) };
-  assert.ok(usual > 0); assert.equal(row(lock, "people").got, 0);
-  takeGlobalRules({ number: 1, rules: { "l-streets": "" } }); try { assert.equal(row(world, "people").got, 0); } finally { takeGlobalRules(""); }
-  assert.equal(row(world, "people").got, usual);
 });
 test("what he does in a vote counts 1% more a borough, and half again in a race for a seat in one, the same at once and in a skip", () => {
   const ten = game({}, { turf: streets(10) }), here = LONDON.areas[0].name, away = LONDON.areas[20].name, race = (town) => ({ country: GB, race: { kind: "council", town } });

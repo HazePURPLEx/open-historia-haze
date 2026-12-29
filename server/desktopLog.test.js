@@ -185,9 +185,10 @@ describe("the Desktop log routes", () => {
   // an error, and still logged.
   test("an asset a scenario does not have is a quiet 404; a scenario that is not there is logged", async () => {
     fs.rmSync(path.dirname(serverLog()), { recursive: true, force: true });
-    const missing = await fetch(local("/api/scenarios/default/assets/stats"));
+    await fetch(local("/api/scenarios"), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: "home", name: "Home" }) });
+    const missing = await fetch(local("/api/scenarios/home/assets/stats"));
     assert.equal(missing.status, 404);
-    assert.equal((await missing.json()).error, "Asset not found: stats", "the built-in scenario exists and simply has no stats sheet");
+    assert.equal((await missing.json()).error, "Asset not found: stats", "the scenario exists and simply has no stats sheet");
     const unknown = await fetch(local("/api/scenarios/no-such-scenario/assets/stats"));
     assert.equal(unknown.status, 404);
     await new Promise((resolve) => setTimeout(resolve, 200));

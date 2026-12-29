@@ -9,7 +9,7 @@ import { electionOf, hisSeats, ladderOf, partyLeader, partyText, raceFor, seatsT
 import { voteNight } from "./regions/index.js";
 import { advisorVotesBlock, fileVoteReply, normalizeVotes, openVotes, sharesOf, skipVotesBlock, splitVoteLines, voteCards, voteThatStops, votedHere, votesRecap, weighed } from "./votes.js";
 
-const scenario = JSON.parse(readFileSync(new URL("../../server/seed/bundled/fate/scenario.json", import.meta.url), "utf8")).scenario;
+const scenario = JSON.parse(readFileSync(new URL("../../server/seed/bundled/rise-to-power/scenario.json", import.meta.url), "utf8")).scenario;
 const beats = scenario.features.worldDirection.scriptedEvents, player = "Rowan Marsh", GB = "United Kingdom";
 const parties = [["conservative-party", "Conservative and Unionist Party", "Conservatives", 37, "#0087DC"], ["labour-party", "Labour Party", "Labour", 30, "#DC241F"], ["liberal-democrats", "Liberal Democrats", "Lib Dems", 8, "#FAA61A"], ["scottish-national-party", "Scottish National Party", "SNP", 5, "#FDF38E"], ["ukip", "UK Independence Party", "UKIP", 13, "#70147A"]]
   .map(([id, name, shortName, percent, color]) => ({ id, name, shortName, color, support: { percent, basis: "generated-estimate" } }));
