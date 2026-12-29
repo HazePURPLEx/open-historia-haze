@@ -81,7 +81,9 @@ else if(k==7.){c=mix(c,vec3(dot(c,vec3(.33))),.22);c=mix(c,c*vec3(1.6,1.22,.75),
 else if(k==8.){glow=vTint*(2.+lamps*9.);c=vec3(.8);}
 else if(k==9.){float b=fract(q.x/.14),id=floor(q.x/.14);c*=.75+.3*dice(vec2(id,3.))+.35*(texture2D(grain,vec2(q.x*1.3,q.y*.12)).r-.5);c*=1.-.6*smoothstep(.06,.0,min(b,1.-b))*close;rough_=.7;}
 else if(k==10.){vec2 w=vec2(seconds*.012,seconds*.008);lean=(texture2D(grain,g*.16+w).ba+texture2D(grain,g*.37-w*1.3).ba-1.)*mix(.02,.16,smoothstep(160.,12.,off));c=vec3(.012,.045,.045);rough_=.03;glass_=.5;}
-else if(k==12.){c*=.70+.45*mid.r+.30*(fine.g-.5);rough_=1.;bump_=1.;}
+else if(k==12.){c*=.70+.45*mid.r+.30*(fine.g-.5);rough_=1.;bump_=1.;
+ // (Upright it is cut rock: thin layers, broken edges, cracks.)
+ if(an.y<.55){vec4 chip=texture2D(grain,g*1.3);float lie=g.y+.35*(mid.r-.5),layer=dice(vec2(floor(lie/.21),3.)),edge=smoothstep(.0,.05,abs(fract(lie/.21)-.5)*.21-.012);c*=(.86+.5*layer)*(.70+.74*chip.r)*mix(.55,1.,edge);float crack=texture2D(grain,vec2(g.x*.55,g.y*.10)).g;c*=1.-.5*smoothstep(.60,.70,crack);lean+=(chip.ba-.5)*2.4*close;}}
 else if(k==13.){vec2 f=fract(q/vec2(.9,1.5)),e=min(f,1.-f);c=mix(vec3(.012,.022,.06),vec3(.35,.37,.4),max(line(min(e.x,e.y),.03),0.));vec2 h=abs(fract(q/.15)-.5);c+=.02*step(.47,max(h.x,h.y))*close;rough_=.12;}
 else if(k==14.){c*=.94+.12*mid.r;rough_=.5;if(worn>.5){worked(g*1.3,2.,2.5);c*=mix(1.,dot(skin,vec3(.333)),.8);vec2 bit=floor(q/vec2(1.9,2.3)),own=g*(1.7+2.6*dice(bit+luck*13.))+vec2(luck*7.3,luck*3.1)+bit*.37;c=mix(c,c*.5+.03,smoothstep(.70,.74,texture2D(grain,own).r)*smoothstep(.56,.70,texture2D(grain,own*.13+.4).g)*close*${chips.toFixed(2)});rough_=.35+.4*dull;}}
 else if(k==15.){float r=abs(fract(g.x/1.4)-.5)*2.;c=mix(vec3(.10,.065,.04)*(.7+.6*fine.g),c*(.6+.7*fine.g),smoothstep(.75,.35,r+.4*(fine.r-.5))*smoothstep(50.,90.,off));rough_=1.;bump_=.8;}
