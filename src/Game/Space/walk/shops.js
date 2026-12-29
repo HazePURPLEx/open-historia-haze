@@ -25,10 +25,10 @@ const FROM = 13, LOW = 0.5, TALL = 2.86, EYES = 1.7;
 const farStuff = (all, picture) => new ShaderMaterial({ uniforms: { ...all, picture }, side: FrontSide, vertexShader: "varying vec2 vUv;varying vec3 vAt,vN;void main(){vUv=uv;mat4 to=modelMatrix*instanceMatrix;vec4 q=to*vec4(position,1.);vAt=q.xyz;vN=normalize(mat3(to)*normal);gl_Position=projectionMatrix*viewMatrix*q;}",
   fragmentShader: `precision highp float;varying vec2 vUv;varying vec3 vAt,vN;uniform sampler2D grain,picture;${SKY}${FAR}void main(){vec3 v=normalize(vAt-cameraPosition),n=normalize(vN),r=reflect(v,n);float f=.05+.95*pow(1.-clamp(dot(n,-v),0.,1.),5.);gl_FragColor=vec4(seenFar(texture2D(picture,vUv).rgb*(1.-f)+skyBare(vec3(r.x,abs(r.y)+.05,r.z))*f*.4,vAt,cameraPosition),1.);}` });
 
-/** `shops`: [{ x, z, turn, side }], `turn` 0 looks south. { meshes, near(x, z) }: those near him get their room. */
-export const createShops = (all, renderer, shops) => {
+/** `shops`: [{ x, z, turn, side }], `turn` 0 looks south. { meshes, near(x, z) }; `clays`: human/tones.js claysOf. Those near him get their room. */
+export const createShops = (all, renderer, shops, clays) => {
   const own = { ...all, labels: { value: createLabels() } }, put = new Matrix4(), place = ({ x, z, turn }, up = 0) => put.makeRotationY(turn).setPosition(x, up, z);
-  const fronts = new InstancedMesh(front("GROCER", "#24443a"), createStuff(own, { extra: { key: "shop-front", head: HEAD, kinds: KINDS } }), Math.max(1, shops.length)); fronts.castShadow = fronts.receiveShadow = true; shops.forEach((one, n) => fronts.setMatrixAt(n, place(one))); fronts.count = shops.length;
+  const fronts = new InstancedMesh(front("GROCER", clays), createStuff(own, { extra: { key: "shop-front", head: HEAD, kinds: KINDS } }), Math.max(1, shops.length)); fronts.castShadow = fronts.receiveShadow = true; shops.forEach((one, n) => fronts.setMatrixAt(n, place(one))); fronts.count = shops.length;
   const room = new InstancedMesh(new BufferGeometry(), roomStuff(own, { key: "shop", lamps: LAMPS, head: HEAD, kinds: KINDS }), NEAR), pane = new InstancedMesh(panes(), paneStuff(all), NEAR), target = new WebGLRenderTarget(1024, 320, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, samples: 4 }), far = new InstancedMesh(new PlaneGeometry(ROOM.half * 2, TALL - LOW).translate(0, (TALL + LOW) / 2, -0.03), farStuff(all, { value: target.texture }), Math.max(1, shops.length)); pane.renderOrder = 3;
   // (What stops a shot at the front, arms/fight.js; it is not drawn.)
   const wall = builder(); for (const { x, z, turn } of shops) { const c = Math.cos(turn) * ROOM.half; wall.quad([[x - c, 0, z], [x + c, 0, z], [x + c, ROOM.top, z], [x - c, ROOM.top, z]], KIND.glass, "#ffffff"); } const stops = new Mesh(wall.done(), new MeshBasicMaterial({ visible: false })); stops.castShadow = true;
@@ -47,6 +47,6 @@ export const createShops = (all, renderer, shops) => {
     dispose() { gone = true; own.labels.value.dispose(); target.dispose(); for (const mesh of meshes) { mesh.geometry.dispose(); mesh.material.dispose(); mesh.dispose?.(); } },
   };
   // (Its light takes a second or so to work out: a little at every picture, and until then all shops are far ones.)
-  if (shops.length) workOut(lightRoom(grocer(), { lamps: LAMPS, from: [-ROOM.half - 0.1, 0, -ROOM.deep - 0.1], to: [ROOM.half + 0.1, 3.6, 0.3], opening: (x, y) => y > 0.5 && y < 2.9 && Math.abs(x) < ROOM.half }), () => gone, (shape) => { room.geometry = shape; ready = true; if (here) made.near(...here); });
+  if (shops.length) workOut(lightRoom(grocer(clays), { lamps: LAMPS, from: [-ROOM.half - 0.1, 0, -ROOM.deep - 0.1], to: [ROOM.half + 0.1, 3.6, 0.3], opening: (x, y) => y > 0.5 && y < 2.9 && Math.abs(x) < ROOM.half }), () => gone, (shape) => { room.geometry = shape; ready = true; if (here) made.near(...here); });
   return made;
 };

@@ -5,6 +5,7 @@ import { coldOf, hash, heightOn, landNet, MIDDLE, mix, ringsOf, seaOf, step, tre
 import { landOf, soilOf } from "../ground/soils.js";
 import { makeFurnished } from "../human/furnish.js";
 import { boxes, createThings } from "../human/things.js";
+import { claysOf } from "../human/tones.js";
 import { airOf, createSky, FAR, SKY } from "./air.js";
 import { domeParts, doorShape, makeCity, sideOf } from "./city.js";
 import { createFinish } from "./finish.js";
@@ -61,8 +62,8 @@ export const makeWalk = function* ({ canvas, city, place = "mars", seed = 0, nea
   const dimAt = (bare, night) => { dim.color.setRGB(0.5 * bare + 0.2 * night, 0.48 * bare + 0.26 * night, 0.46 * bare + 0.38 * night); dim.intensity = 0.5; }; if (!open) dimAt((1 - airy) * step(0, 12, sun[0]) * 2, 0);
   yield; const land = open || (yield* createLand({ city, place, seed, near })); if (!open) { const ground = new Mesh(land.shape, groundStuff(all, lookOf(soil, bars, heightHere(sea), heightHere), { rim })); if (rim) ground.renderOrder = -5; ground.receiveShadow = true; scene.add(ground); held.push(ground.material, land.shape); }
   const { parts, trees, lawns, lights, lamps: streetLamps, shops, seats } = yield* makeCity(city, soil), under = new Set(city.domes.map((one) => one.at)); yield; const more = yield* makeFurnished(city, trees); parts.push(...more.parts); yield; for (const one of parts) { const mesh = new Mesh(one.shape, under.has(one.at) ? stuff : outside); mesh.castShadow = mesh.receiveShadow = true; town.add(mesh); held.push(one.shape); }
-  yield; const looked = shops.length ? createShops(all, renderer, shops) : null; if (looked) { town.add(...looked.meshes); held.push(looked); }
-  for (const one of seats) { const inside = createInside(all, one); town.add(...inside.meshes); held.push(inside); }
+  yield; const looked = shops.length ? createShops(all, renderer, shops, claysOf(soil)) : null; if (looked) { town.add(...looked.meshes); held.push(looked); }
+  for (const one of seats) { const inside = createInside(all, one, claysOf(soil)); town.add(...inside.meshes); held.push(inside); }
   // (What stands about comes out of files, a little later; it fades into the distance as all else does.)
   const inAir = (m) => { m.onBeforeCompile = (s) => { Object.assign(s.uniforms, all); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nvarying vec3 vAt;").replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*vec4(transformed,1.)).xyz;"); s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying vec3 vAt;${SKY}${FAR}`).replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>"); }; m.customProgramCacheKey = () => "walk-things"; return m; };
   const things = createThings(town, more.things, { light: inAir, then: () => { last = null; renderer.shadowMap.needsUpdate = true; } }); held.push(things);
