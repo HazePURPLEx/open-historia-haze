@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // What human places are built of and what stands in them (docs/integration/space-age/next/human-look.md).
+  {
+    id: "2027-01-lived-in-cities",
+    kind: "minor",
+    date: "2027-01-02",
+    banners: [{
+      title: "Your cities look lived in",
+      items: [
+        "Walk in one of your young colonies: the houses have front doors with a lamp over them, sills, pipes, sunshades and lit signs, and their walls, plates and paving show wear.",
+        "Look through a window: there are furnished rooms behind the glass, with curtains, books and plants. After dark about half of them are lit.",
+        "Planters, crates, barrels and bins stand along the streets, and a white and orange rover is parked in each quarter where people live.",
+        "The landing field has a real control tower with a lit gallery, doors and signs on its houses, containers, fuel tanks and rovers waiting at its edge.",
+      ],
+      button: "Go for a walk",
+    }],
+  },
   // The clear view: one Menu button, small cards, smaller letters (src/Game/GameUI/menu/, src/Game/Space/near/).
   {
     id: "2027-01-clear-view",
@@ -284,7 +300,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Walk in your own colonies",
       items: [
-        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there. In the middle of a big city stand blue glass towers with a round garden, lit at night.",
+        "Travel to one of your colonies, open its card and press Walk here: you go through its streets on foot, with the buildings you put there. A big city has a seat of government, a night quarter with neon lights, estates of flats round a garden, a dozen kinds of towers, and lamps that light the streets.",
         "Meet the people who live there. Stand near somebody and press E to talk to them, by typing, as on your phone.",
         "Under glass domes the locks let you out in your suit. Where you have made the air good, you just walk on.",
         "Every world pulls as hard as it really does, so on the Moon you jump high. Where there is no air you see the stars by day.",
