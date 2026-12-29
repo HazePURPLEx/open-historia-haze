@@ -27,7 +27,7 @@ const PAINTS = {
 // (LIT, with the light of its own harbour; the smallest has none.)
 const paintsFor = (key, tones) => {
   const at = HARBOURS[key], z = at?.z.toFixed(2), more = at ? `{ ${lampsIn({ long: at.deep, r: at.r * 0.8 }, `o - vec3(0., 0., ${z})`, "normalize(cross(dFdx(o), dFdy(o)))", tones)} own += c * lit_; }` : "own += c * .6;";
-  return Object.fromEntries(Object.entries({ ...tones.paints, ...PAINTS }).map(([name, one]) => [name, { ...one, ...(one.more === LIT ? { more } : {}), ...tones.paints[name] }]));
+  return Object.fromEntries(Object.entries({ ...tones.paints, ...PAINTS }).map(([name, one]) => [name, { ...one, ...(one.more === LIT ? { more: (tones.paints[name]?.over || "") + more } : {}), ...tones.paints[name] }]));
 };
 
 // The smallest has no harbour: a ship lies with its nose at the port.

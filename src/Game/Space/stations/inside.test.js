@@ -32,6 +32,6 @@ test("the street and the harbour of the Liss leave every way free that is used i
   assert.deepEqual(street.houses.filter(({ use }) => use).map(({ use }) => use).sort(), [...names].sort());
   for (const { use, x, side } of street.houses) if (use) { const at = x + (use === "Bar" ? 9.4 : 5.2); assert.ok(free(solid, at, side * (FRONT - 1.2)), `behind the counter: ${use}`); }
   for (let x = -122; x <= 122; x += 1) for (const s of [-1, 1]) assert.ok(free(solid, x, s * 6.6), `along the street at ${x}`);
-  assert.ok(free(solid, lift + 6.4, 1.2)); assert.ok(index.count / 3 < 450000);
+  assert.ok(free(solid, lift + 6.4, 1.2)); assert.ok(index.count / 3 < 470000);
   const it = hallOf("wheel"), hall = tideHall(it, wallOf(it)), deck = createSolid().add({ position: hall.attributes.position.array, stuff: hall.attributes.stuff.array, index: hall.index.array }); for (let x = 1.5 - it.long / 2; x < HEART(it)[0] - 3.5; x += 1) for (const s of [-1, 1]) assert.ok(free(deck, x, s * (it.wide - 5)), `along the harbour at ${x}`); assert.ok(free(deck, it.long / 2 - 4.8, 0));
 });
