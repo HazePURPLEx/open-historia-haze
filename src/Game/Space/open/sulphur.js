@@ -16,6 +16,8 @@ const spotOf = (i, j, k, apart, share, R) => {
   const ux = x / l, uy = y / l, uz = z / l, turn = mixed(i + 9, j + 9, k) * 6.2832; let ax = Math.abs(uy) < 0.8 ? uz : 0, ay = Math.abs(uy) < 0.8 ? 0 : -uz, az = Math.abs(uy) < 0.8 ? -ux : uy; const m = Math.hypot(ax, ay, az); ax /= m; ay /= m; az /= m;
   const bx = uy * az - uz * ay, by = uz * ax - ux * az, bz = ux * ay - uy * ax, c = Math.cos(turn), s = Math.sin(turn); return { x: ux * R, y: uy * R, z: uz * R, luck: mixed(i + 3, j, k + 3), more: mixed(i, j + 3, k + 3), own: mixed(i + 31, j + 31, k + 31), ax: ax * c + bx * s, ay: ay * c + by * s, az: az * c + bz * s, bx: bx * c - ax * s, by: by * c - ay * s, bz: bz * c - az * s };
 };
+/** How far a lake's rim lies from its middle, on the whole, `w` round it (its long way pressed together by `long`). */
+export const rimOf = (one, w) => one.size * (1 + 0.17 * Math.sin(2 * w + one.own * 6) + 0.09 * Math.sin(3 * w + one.luck * 9));
 /** `ripple`: height.js; `radius`: half across the world, in metres; `levelOf(x, y, z)`: how high the land lies at a place (metres from the world's middle) with no lake in it. */
 export const createSulphur = ({ ripple, radius, levelOf }) => {
   const lakes = kept(4000), peaks = kept(4000), firsts = kept(8000), it = { high: 0, off: FAR_OFF, flow: 0 }, first = (i, j, k) => firsts.of(i, j, k, (a, b, c) => spotOf(a, b, c, APART, LAKES, radius));
@@ -35,7 +37,7 @@ export const createSulphur = ({ ripple, radius, levelOf }) => {
       if (up > 0) { let torn = 0; for (const [far, one] of [[820, 430], [330, 240], [142, 125], [61, 58], [24, 22]]) if (far > fine * 1.2) torn += (Math.abs(ripple(X / far + 3, Y / far, Z / far + 7)) * 2 - 0.3) * one; high += Math.max(0, up + torn * smooth(0, 420, up)) * much; } }
     const i = Math.floor(X / APART), j = Math.floor(Y / APART), k = Math.floor(Z / APART); let best = null, near = 1e9, turn = 0, out = 0;
     for (let c = -1; c <= 1; c += 1) for (let b = -1; b <= 1; b += 1) for (let a = -1; a <= 1; a += 1) {
-      const one = lake(i + a, j + b, k + c); if (!one) continue; const dx = X - one.x, dy = Y - one.y, dz = Z - one.z; if (dx * dx + dy * dy + dz * dz > 2.6e6) continue; const p = (dx * one.ax + dy * one.ay + dz * one.az) * one.long, q = dx * one.bx + dy * one.by + dz * one.bz, w = Math.atan2(q, p), l = Math.hypot(p, q), off = l - one.size * (1 + 0.17 * Math.sin(2 * w + one.own * 6) + 0.09 * Math.sin(3 * w + one.luck * 9)); if (off < near) { near = off; best = one; turn = w; out = l; } }
+      const one = lake(i + a, j + b, k + c); if (!one) continue; const dx = X - one.x, dy = Y - one.y, dz = Z - one.z; if (dx * dx + dy * dy + dz * dz > 2.6e6) continue; const p = (dx * one.ax + dy * one.ay + dz * one.az) * one.long, q = dx * one.bx + dy * one.by + dz * one.bz, w = Math.atan2(q, p), l = Math.hypot(p, q), off = l - rimOf(one, w); if (off < near) { near = off; best = one; turn = w; out = l; } }
     if (best && near < FAR_OFF) {
       let off = near + 40 * ripple(X / 70, Y / 70, Z / 70) + (fine < 13 ? 15 * ripple(X / 19, Y / 19, Z / 19) : 0) + (fine < 4 ? 5 * ripple(X / 6, Y / 6, Z / 6) : 0); off = Math.min(FAR_OFF, off + (1 - much) * 700);
       // The plain round it lies level with its rim, and swells a little towards it. On one side it has heaped up a shoulder, from which one looks down into it.
