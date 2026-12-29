@@ -35,8 +35,17 @@ test("nothing stands in the way in the middle of the streets, and the ground the
   for (let i = 1; i <= 4; i += 1) for (const side of [-1, 1]) for (let z = -1200; z < 700; z += 4) assert.ok(free(side * (AVENUE + BLOCK + 14 + (i - 1) * PITCH), z), `street ${side * i} at ${z}`);
   for (const x of [-20, -11, 0, 11, 20]) for (let z = 800; z > -1700; z -= 3) assert.ok(free(x, z), `avenue at ${x}, ${z}`); assert.ok(!free(ROADS.x + 1.1, ROADS.from - ROADS.by / 2), "the pillars of the raised roads hold");
 });
+test("whoever runs and jumps about falls off no block and gets into nothing", () => {
+  let seed = 7; const luck = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }, solid = createWays(), up = (x, z) => groundOf(x, z) === TERRACE, starts = [...[576, 408, -425, -1185].flatMap((z) => [-1, 1].map((s) => [s * 37, z])), ...BLOCKS.filter(({ x, z }) => Math.hypot(x, z) < EDGE - 200).filter((_, n) => n % 9 === 0).map(({ x, z, side = Math.sign(x) }) => [x - side * (BLOCK / 2 - 0.6), z + 5])]; let left = 0;
+  for (const gravity of [9.81, 3.5]) for (const [x, z] of starts) for (const jumps of [false, true]) {
+    const one = createWalker({ x, z, turn: luck() * 6.28, solid, ground: groundOf, edge: EDGE, gravity }), { me } = one; assert.ok(up(x, z)); let was = groundOf(x, z);
+    for (let k = 0; k < 900; k += 1) { if (luck() < 0.03) me.turn += (luck() - 0.5) * 3; one.step(1 / 30, { ahead: true, fast: true, jump: jumps && luck() < 0.15 }); const now = groundOf(me.x, me.z), at = `${me.x.toFixed(2)}, ${me.z.toFixed(2)}`; assert.ok(Math.abs(was - now) < 0.6, `off a block at ${at}`); if (now === 0 && was > 0) left += 1; was = now; const free = solid.clear(me.x, me.z, 0.2, me.y); if (!me.air && Math.abs(me.y - now) < 0.1) assert.ok(Math.hypot(free.x - me.x, free.z - me.z) < 0.25, `in a wall at ${at}`); }
+  }
+  assert.ok(left > 5, "and the steps still lead down");
+});
 test("what stands on a block stays on it, and no block stands where the core or the great tower does", () => {
-  for (const { x, z } of STANDING) assert.ok(lotAt(x, z), `${x}, ${z}`); for (const { x, z } of BLOCKS) { assert.ok(Math.hypot(x, z - CORE.z) > CORE.r + 150); assert.ok(Math.max(Math.abs(x), Math.abs(z - SPIRE.z)) - BLOCK / 2 > HALF); assert.equal(groundOf(x, z), TERRACE); }
+  const feet = {}; for (const [kind, make] of Object.entries({ ...KINDS, obelisk: bastion })) feet[kind] = make(true).shapes.flatMap((net) => { const p = net.attributes.position.array; return Array.from({ length: p.length / 3 }, (_, n) => [p[n * 3], p[n * 3 + 1], p[n * 3 + 2]]).filter(([, y]) => y < 8); });
+  for (const { kind, x, z, turn } of STANDING) { const lot = lotAt(x, z), c = Math.cos(turn), s = Math.sin(turn), [ox, oz] = kind === "obelisk" ? [0, 0] : [x - lot.x, z - lot.z]; for (const [px, , pz] of feet[kind]) { const u = Math.abs(ox + px * c - pz * s), v = Math.abs(oz + px * s + pz * c); assert.ok(u < BLOCK / 2 && v < BLOCK / 2 && u + v < BLOCK - 5.9, `${kind} at ${x}, ${z} hangs over the street`); } } for (const { x, z } of BLOCKS) { assert.ok(Math.hypot(x, z - CORE.z) > CORE.r + 150); assert.ok(Math.max(Math.abs(x), Math.abs(z - SPIRE.z)) - BLOCK / 2 > HALF); assert.equal(groundOf(x, z), TERRACE); }
 });
 test("the machines march in companies, all in one step, and never stand where the pillars are", () => {
   const at = (seconds) => { const out = []; marchAt(seconds, (x, z, way) => out.push([x, z, way])); return out; }, first = at(0), later = at(100); assert.ok(first.length > 1100 && Math.abs(first.length - later.length) <= MARCH.deep * MARCH.files.length * 2);
