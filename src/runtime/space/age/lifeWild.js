@@ -3,7 +3,7 @@
 // he comes back and nothing of it is kept:
 //   plants   on every world with life out in the open: so many tall and so many low ones (PLANTS_ON), a mix of its own for each world. The snapper only where the air is good
 //   beetles  on green worlds with animals, away from where the Thrum and the Ordin fight
-//   the swamp animals   all eight on SWAMP, and nowhere else
+//   the swamp animals   on SWAMP, and nowhere else (THEMES)
 // They stand in the book of life like everything else there (lifeFound.js), and before the rest, for they are seen from above. None of them hurts anybody.
 // firsOn(place, bars): how thick firs stand there, 0 to 1. They are brought from the Earth to a world he makes green, and something very like them grows on cold seas with life. Pure: no AI, no clock.
 import { exoticKey } from "./exotic.js";
@@ -44,18 +44,26 @@ export const WILD = Object.freeze([
   beast(16, "boar", "Mossback tusker", 2.8, "Moss grows on it because it never washes. It turns the mud over with its tusks for roots, and half of the plants there are sown that way.", { legs: 4 }),
   beast(17, "snail", "Shellwagon", 4.2, "A snail the size of a car. Its road stays shiny for a week, and smaller things follow it."),
 ]);
+// One world, one theme: only what belongs together lives on a world, in that world's few colours. `plants` and `beasts`: which, by name; `dye`: what each colour of their files turns into there (Game/Space/life/wild/dye.js:
+// a hue, 0 to 360, and what a half light point of it becomes); `light`: the one colour that shines there by night; `grows`: where a plant differs from how it grows elsewhere (life/wild/scene.js PLANTS).
+const THEMES = Object.freeze({
+  // The swamp: deep teal, violet, and one light, cyan. Everything else is dark and wet.
+  [SWAMP]: { plants: ["tcap", "mushroom", "tplum", "orb", "maw"], beasts: ["croc", "giant", "boar", "snail", "spider", "drifter"], light: "#5ff0e6",
+    dye: { turns: [[0, "#4b2f68"], [26, "#403c66"], [46, "#2c6b70"], [80, "#1f7a78"], [150, "#0f6462"], [185, "#3fc9c6"], [215, "#17606e"], [250, "#3b2f6c"], [285, "#442660"], [330, "#5e2f78"]], pale: "#7d6aa8" }, grows: { tplum: { tall: [4, 8], cell: 14 }, orb: { cell: 9 } } },
+});
 const NONE = Object.freeze({ plants: Object.freeze([]), beasts: Object.freeze([]) }), made = new Map(); let homes = null;
 // (Asked for only once somebody asks: homes.js and this one wait for each other as they load.)
 const isHome = (place) => (homes ||= new Set(homeWorlds())).has(place);
 const work = (place) => {
   const ball = place && !isHome(place) ? starWorld(place) : null; if (!ball || !PLANTS_ON[ball.kind] || exoticKey(ball)) return NONE;
   const life = lifeOf(ball); if (!life.level || life.about.dark || life.about.sort === "harsh") return NONE;
+  const theme = THEMES[place]; if (theme) return Object.freeze({ ...theme, plants: Object.freeze(WILD.filter(({ key }) => theme.plants.includes(key)).sort((a, b) => b.long - a.long)), beasts: Object.freeze(WILD.filter(({ key }) => theme.beasts.includes(key))) });
   const dice = diceFor(`${place}/wild`), left = WILD.filter((one) => one.on?.includes(ball.kind) && one.key !== "maw"), plants = ball.kind === "green" ? WILD.filter(({ key }) => key === "maw") : [];
   const tall = left.filter(({ long }) => long > TALL), low = left.filter(({ long }) => long <= TALL); [tall, low].forEach((from, n) => { for (let k = 0; k < PLANTS_ON[ball.kind][n] && from.length; k += 1) plants.push(...from.splice(Math.floor(dice.roll() * from.length), 1)); });
-  const beasts = place === SWAMP ? WILD.filter((one) => !one.rooted && one.key !== "beetle") : ball.kind === "green" && (place === JUNGLE || (life.level > 1 && !WAR.has(regionOfStar(starOf(place))))) ? WILD.filter(({ key }) => key === "beetle") : [];
+  const beasts = ball.kind === "green" && (place === JUNGLE || (life.level > 1 && !WAR.has(regionOfStar(starOf(place))))) ? WILD.filter(({ key }) => key === "beetle") : [];
   return Object.freeze({ plants: Object.freeze(plants.sort((a, b) => b.long - a.long)), beasts: Object.freeze(beasts) });
 };
-/** Which of WILD live on a world: { plants, beasts }. */
+/** Which of WILD live on a world: { plants, beasts }, and in what colours: { dye, light, grows } (THEMES), if it has any of its own. */
 export const wildOn = (place) => { let its = made.get(place); if (!its) { if (made.size > 2000) made.clear(); its = work(place); made.set(place, its); } return its; };
 /** How thick firs stand on a world, 0 for none to 1. `bars`: its four, 0 to 1 (green.js). */
 export const firsOn = (place, bars) => {
