@@ -53,6 +53,38 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The machines of a colony (Game/Space/walk/machines.js, walkers.js).
+  {
+    id: "2027-01-colony-machines",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Machines at work in your colonies",
+      items: [
+        "A robot on tracks goes round the streets of your colonies, and where the air is open a small drone flies over them. The robot stops when somebody stands before it.",
+        "On the landing field a loader robot carries cases across, puts them down and picks them up again.",
+        "Where your colony digs or builds, a drill machine four metres tall walks from spot to spot and drills. It has a seat and a window.",
+        "All of them are white and grey with orange marks and blue lights, like the houses around them.",
+      ],
+    }],
+  },
+  // Towns on worlds that have grown green (docs/integration/space-age/next/walking.md).
+  {
+    id: "2027-01-garden-towns",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Garden towns on green worlds",
+      items: [
+        "Turn a world green, and your towns there grow into gardens: white towers with plants on every floor, low houses under wavy roofs with solar panels, and trees between them.",
+        "A stream runs through each quarter, with paths and white bridges over it. In some quarters a glasshouse stands beside it, full of plants.",
+        "Wind wheels turn beside the solar panels.",
+        "A beacon with three legs and a column of blue light stands at every landing field.",
+        "Your great cities have a power station: a small star held between two poles, under a heavy roof on four legs.",
+        "From high up you see the same towers, streams and glasshouses, each where you find it on foot.",
+      ],
+    }],
+  },
   // The navy's large ships, built plate by plate (Game/Space/ships/fleetShips.js).
   {
     id: "2027-01-new-cruiser",
