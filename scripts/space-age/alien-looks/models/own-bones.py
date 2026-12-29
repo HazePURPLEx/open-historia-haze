@@ -92,6 +92,8 @@ if spec.get("skirt", {}).get("under"):   # (what lies close under the cloth step
     P = P - N_ * (inner * k_["under"])[:, None]; body.data.vertices.foreach_set("co", P.astype(np.float32).ravel()); body.data.update(); print("under", int((inner > 0.5).sum()), flush=True)
 for box_, bone_ in spec.get("rigid", []):   # ([[x0, x1, y0, y1, z0, z1], bone], x to both sides alike: what lies there goes with this bone alone, a ring behind the back or a thing in a hand)
     x0, x1, y0, y1, z0, z1 = box_; Px = np.abs(P[:, 0]); on = (Px > x0) & (Px < x1) & (P[:, 1] > y0) & (P[:, 1] < y1) & (P[:, 2] > z0) & (P[:, 2] < z1); X[on] = 0; X[on, names.index(bone_)] = 1; limb[on] = -1; print("rigid", bone_, int(on.sum()), flush=True)
+for a_, b_, r0, r1, bone_ in spec.get("stick", []):   # ([[x, y, z], [x, y, z], how thick there, how thick here, bone]: a staff in a hand)
+    a_, v = np.array(a_), np.array(b_) - np.array(a_); t = np.clip(((P - a_) @ v) / (v @ v), 0, 1); on = np.linalg.norm(P - a_ - t[:, None] * v, axis=1) < r0 + (r1 - r0) * t; X[on] = 0; X[on, names.index(bone_)] = 1; limb[on] = -1; print("stick", int(on.sum()), flush=True)
 if "band" in body.data.attributes:   # (what lies round the neck goes with the neck in one piece)
     on = np.empty(len(P), np.float32); body.data.attributes["band"].data.foreach_get("value", on); on = on > 0.5; X[on] = 0; X[on, names.index("neck")] = 0.65; X[on, names.index("chest")] = 0.35; limb[on] = -1
 if spec.get("whole"):   # ([x, y, z, how far in x, y, z]: a face goes with the head alone, or it would be drawn along by the neck and the hair)

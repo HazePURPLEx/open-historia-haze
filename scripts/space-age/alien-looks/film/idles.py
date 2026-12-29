@@ -14,6 +14,7 @@ HOW = {   # look: how far the head turns; bent: how bent the knees stay; fore: h
     "moth": dict(look=18, fore=0.34, nod=1.0, says=[(0.8, 2.6, "R", 0.70, 0.45, 70), (1.2, 2.4, "L", 0.62, 0.45, 70), (5.4, 1.6, "L", 0.45, 0.2, 40)]),   # (the upper hands speak, the lower ones stay folded)
     "seraphel": dict(look=12, fore=0.34, lean=0.5, nod=0.6, says=[(1.0, 3.2, "R", 0.62, 0.35, 75), (5.6, 2.0, "L", 0.55, 0.40, 70)]),
     "knight": dict(look=10, fore=0.24, lean=0.6, apart=0.10, knees=0.3, nod=0.0),   # (never speaks)
+    "othraun": dict(look=10, fore=0.26, lean=0.4, apart=0.13, knees=0.3, nod=0.4, says=[(1.4, 3.6, "L", 0.55, 0.40, 55)]),   # (the staff stays on its side, the free hand speaks once and slowly)
     "emissary": dict(look=14, fore=0.28, lean=0.4, bow=3, nod=0.9, says=[(0.9, 2.8, "R", 0.60, 0.40, 60), (5.2, 2.0, "L", 0.50, 0.30, 50)]),   # (speaks with open hands, webbed fingers spread)
     "grey": dict(look=8, fore=0.34, lean=0.3, bow=4, nod=0.4, says=[(2.0, 4.0, "R", 0.70, 0.10, 20)])}   # (a hand that rises slowly and stays)
 def idle(b, who, kind):
@@ -43,6 +44,7 @@ def idle(b, who, kind):
         if how.get("tail"): p["tail"] = trailing(len(b.tails), t, high=how.get("high", -14), swing=0.16, beat=1 / long_, late=0.5)
         if who == "suit": k = math.sin(24 * t) * sum(math.exp(-((t - a) / 0.20) ** 2) for a in (1.6, 4.4)); p["tongue1"], p["tongue2"], p["neck"] = (22 * k, 0, 0), (34 * k, 0, 0), (3 * s2, 0, look * 0.35 - 14)
         if who in ("moth", "seraphel"): m = moth_more(t / long_, who == "moth"); way.update(m.pop("way")); p.update(m)
+        if who == "othraun": p.update(ribbons(2 * t / long_, 0.7))
         if who == "hunter":
             m = base["way"]
             for q, sg, late in (("L", 1, 0.0), ("R", -1, 1.4)):
