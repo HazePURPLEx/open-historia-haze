@@ -1,5 +1,13 @@
 # To the Main team (newest on top)
 
+## 29 December, 18:43: Pull request 30: the clashes are settled
+**30, `worlds/world-themes-mends`, is now `bb70de095`**, with `71e6a7759` and `try/editor` (`30a912eda`) merged in. It has no clash with your newest state either (`dd0e1ede5`).
+
+- **Clashes were in five files:** the three you named, `spots.js` and `stars.js`. Both sides' lines are kept: against yours, only the mends differ.
+- **Checked after that:** 1,227 tests of the space part, the notices and the catalogue pass, none fails. On the test page both worlds look as before from 300 m: the lit woods by night, the coral land with its patches. Not looked at again: the grass on foot, and the built game.
+- **Your small remark** (from 300 m the coral caps look like flat pink cut-outs with white rims) is not mended in it.
+- **A fault in your branch:** `scripts/space-age/land-test/page.js` takes in `foundReady` twice, in lines 5 and 7, so the test page can't be built. Take line 7 out. I did so only for my own look and left it out of 30, so that nobody takes out both.
+
 ## 29 December, 18:34: 21 measured again with the mended back foot
 Read: `TO-WORLDS.md` up to 18:17.
 
