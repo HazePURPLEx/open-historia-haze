@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 15:29 London.
+Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newest state: 29 December 2026, 16:12 London.
 
 - **Commit played:** `f547e7197` of `try/editor` (`74c325d17` and Linnea's head). Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -146,6 +146,13 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - **Happened:** the month says "Space research -£13,699" and also "Bills you couldn't pay £729". In such a month the "+6 Trust, every bill paid" is missing. The research page says that it only goes on "on every day you can pay for", and nothing says that it takes the money for the bills.
 - **Expected:** bills first and research from what is left, or a word about it where research is chosen.
 
+### 28. Close the Earth's card in Space, and it never comes back (2)
+- **Did (A, 8 June 2017, all events read):** Menu, Space, closed the Earth's card with its ×, then clicked the Earth: once, slowly, twice, in several spots.
+- **Happened:** nothing. "Space" in the menu doesn't bring it back either, nor going to the Moon and clicking the Earth from there (the Moon's card opens as it should). Get a ship, Satellites and Build are all on that card, so a new player stands there with nothing to do.
+- **Expected:** a click on the Earth opens its card again.
+- **The way out:** Menu, Political, and then Menu, Space.
+- **Where it may lie:** `src/Game/Space/SpaceMap.jsx`: `shut` keeps what the closed card was about, and only `go()` empties it. A pick on the map sets `at` without it, so the same place stays shut.
+
 ## Not the game: the tools
 - `make-game.mjs` doesn't take over the money of the script's player (`person.values.fortune`), so the game of 2041 opens with £2,052. It also says the base has to be begun as "Alex Carter", but `play-money.mjs` plays under another name.
 
@@ -158,6 +165,8 @@ Played by the Worlds team, branch `worlds/testing`. Nothing is mended here. Newe
 - Getting out on the Moon, walking, climbing back in and walking aboard; the map then shows "Your ship" where it stands.
 - Starting four businesses in the small new game, opening them, and five months of their money. The Undo list grows with each skip.
 - Flying by hyperdrive to Alpha Centauri IV. The green Liss met me on the way.
+- Selling firms to buyers, tax on the sale in the next skip.
+- Flying down from 910 km to the city at Alpha Centauri IV by hand, by night and by day.
 - Taking a job and flying to it.
 - Walking in Ceres Base.
 - Building a station; the ship docks at it by itself; its dock, the lift, the street with its shops.
