@@ -11,6 +11,8 @@ const plots = (said) => said.split(" ").map((one) => { const [at, what] = one.sp
 const early = "0:homes 1:works 2:homes 3:farm 4:water 5:homes 6:homes", later = `${early} 7:homes 8:power 9:park 10:works 11:works 12:works 13:works 14:farm 15:lab 16:park 17:air 18:farm 19:homes`;
 export const AGES = {
   2022: { plots: plots(early), bars: { air: 0.03, warmth: 0.32, water: 0.07, life: 0 } },
+  // (A colony being built: its camp, a pit and a building site. No game has just this one.)
+  2020: { plots: plots("0:camp 1:mine 2:site 3:works"), bars: { air: 0.02, warmth: 0.3, water: 0, life: 0 } },
   2028: { plots: plots(`${later} 20:farm 21:shipyard 22:port 23:garrison 24:homes 25:farm 26:works`), bars: { air: 0.33, warmth: 0.62, water: 0.37, life: 0.29 } },
   2066: { towers: true, plots: plots(`${later} 20:mine 21:shipyard 22:port 23:garrison 24:homes 25:mine 26:works 27:power 28:works 29:works 30:works 31:park 32:homes 33:works 34:homes 35:works 36:homes 37:works 38:lab 39:park 40:works 41:homes 42:works 43:homes 44:works 45:park 46:homes 47:power 48:mine 49:power 50:works 51:mine 52:shipyard`), bars: { air: 1, warmth: 1, water: 1, life: 1 } },
 };

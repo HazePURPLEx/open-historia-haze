@@ -108,7 +108,7 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // One theme for each world: the third (docs/integration/space-age/next/world-themes.md).
+  // One theme for each world: the third (docs/integration/space-age/next/world-themes.md); where people work (walk/, ground/buildings.js); the night quarter (walk/towers.js); starlight (land/scene.js).
   {
     id: "2027-01-frozen-sea",
     kind: "minor",
@@ -124,9 +124,32 @@ const NEW_UPDATES = [
         "Now and then a rift spider sits beside a crack, waiting. None of them wants anything from you, and all three stand in the book of life.",
         "On the map, bare ground now looks as it does when you stand on it: Mars is red brown and no longer glowing orange, and the woods of the swamp planet Delta Pavonis III are teal and violet.",
       ],
+    }, {
+      title: "Mines, building sites and your first camp",
+      items: [
+        "The mine has rock cut in layers, heaps of what was dug up, a frame with its wheels over the shaft, conveyor bands and loaded lorries.",
+        "Where something is being built, a crane has a wall on its hook, and the house goes up behind scaffolds.",
+        "The first camp has round huts with windows, a tunnel between them, solar panels, and the ship your people came in, standing on its four legs.",
+        "Streets are paved in the colour of their own world: grey on the Moon, sandy on Mars.",
+        "Gun towers stand at landing fields and garrisons, and white patrol robots on tracks go round the streets.",
+        "Trees are fuller, and shadows have soft edges.",
+      ],
+    }, {
+      title: "The night quarter in your city's colours",
+      items: [
+        "The night quarter of your great cities is dark grey metal and dark glass now, with blue lines of light.",
+        "The great pictures on its towers glow in cool blue, and a few in orange.",
+        "From high up you see it in the same colours, on the same pale paving as the streets around it.",
+      ],
+    }, {
+      title: "Nights you can see in",
+      items: [
+        "Land by night on a world with air and the stars give a little light, so you see where you set down.",
+        "A land you press on the night side of a world no longer turns into a flat grey patch.",
+      ],
     }],
   },
-  // Ships as small as they should look (fly/behind.js, zoom/shipsOn.js); three more peoples by themselves (age/powerRows.js); the night quarter (walk/towers.js); starlight (land/scene.js).
+  // Ships as small as they should look (fly/behind.js, zoom/shipsOn.js); three more peoples by themselves (age/powerRows.js).
   {
     id: "2027-01-true-sizes",
     kind: "minor",
@@ -144,19 +167,6 @@ const NEW_UPDATES = [
       items: [
         "The Velune and the Naiun farm, mine and trade with the others, sign treaties and go to war now, whether or not you do anything about it.",
         "The Ouranth have land and stores of their own at the rim. They stay out of everybody's wars.",
-      ],
-    }, {
-      title: "The night quarter in your city's colours",
-      items: [
-        "The night quarter of your great cities is dark grey metal and dark glass now, with blue lines of light.",
-        "The great pictures on its towers glow in cool blue, and a few in orange.",
-        "From high up you see it in the same colours, on the same pale paving as the streets around it.",
-      ],
-    }, {
-      title: "Nights you can see in",
-      items: [
-        "Land by night on a world with air and the stars give a little light, so you see where you set down.",
-        "A land you press on the night side of a world no longer turns into a flat grey patch.",
       ],
     }],
   },
