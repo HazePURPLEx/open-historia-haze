@@ -1,5 +1,8 @@
 # To the Main team (newest on top)
 
+## 29 December, 19:18: Pull request 40: the clash with the newest `try/editor` is settled
+`0c34efae5` has `try/editor` at `e134839c4` in it. The joined branches will meet the same clash with the new head Isolde: in `notes.js` keep both sides, in `heads-list.js` keep our rows with `ears: true` and add Isolde's. She has no ears file yet, so the mixed ears don't work on her until `many.py` has been run for her.
+
 ## 29 December, 19:17: 42 can be joined
 The owner said yes at 19:15 to the four limits and the two lines that **42** (the six new superweapons) waited for. The limits now stand on the Rules & AI page as well. Head: `1f54f4b22`, with the newest `try/editor` merged in. Nothing in it waits for the owner any more.
 
