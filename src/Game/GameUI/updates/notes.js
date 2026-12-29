@@ -53,26 +53,15 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/humanoids/PROGRESS.md: the heads that came after 0.0.30 get their line here until this one has reached players.
   {
-    id: "2026-12-superweapons-anew",
+    id: "2026-12-more-new-faces",
     kind: "minor",
-    date: "2026-12-30",
+    date: "2026-12-29",
     banners: [{
-      title: "Superweapons, built anew",
+      title: "More new faces in the Editor",
       items: [
-        "The Rookery is a new ship: two armoured hulls five kilometres long, and between them one lit hangar with sixty-eight bays.",
-        "Fly up to its side and look in: small craft stand on the floors and hang from the ceilings, and flocks of them come and go.",
-        "The Long Winter now opens like a shutter: sixteen black sails turn out of an armoured hub, and the star burns through the gaps between them.",
-        "The Mirror Shore is a dark armoured shell round a whole star, bright as fire inside, with towers and guns along its coasts.",
-        "The Errant Moon has new gun towers with four barrels each, and white and blue lights like your other ships.",
-      ],
-    }, {
-      title: "Strikes you can feel",
-      items: [
-        "The Comet Rain's strikes look like the Long Stone's now: each comet throws up dust and rock, a wave runs over the ground, and the crater glows white hot and slowly cools.",
-        "The Falling Legion lands hard: every pod throws up dust and stones and stands in a crater of its own.",
-        "The Black Seed is seen to pull. Before it drops into the star it tears up the rocks near it and draws a stream of fire out of the star's side.",
-        "No asteroids float in the dish of the Listening Dark any more.",
+        "Adrian, 25, with grey-blue eyes, dark brows and a strong jaw, is a new face for men. His eyes, nose, mouth and jaw can be mixed with those of the other men, and new people you meet can have his face too.",
       ],
     }],
   },
@@ -306,6 +295,29 @@ const NEW_UPDATES = [
       },
     ],
   },
+  {
+    id: "2026-12-superweapons-anew",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Superweapons, built anew",
+      items: [
+        "The Rookery is a new ship: two armoured hulls five kilometres long, and between them one lit hangar with sixty-eight bays.",
+        "Fly up to its side and look in: small craft stand on the floors and hang from the ceilings, and flocks of them come and go.",
+        "The Long Winter now opens like a shutter: sixteen black sails turn out of an armoured hub, and the star burns through the gaps between them.",
+        "The Mirror Shore is a dark armoured shell round a whole star, bright as fire inside, with towers and guns along its coasts.",
+        "The Errant Moon has new gun towers with four barrels each, and white and blue lights like your other ships.",
+      ],
+    }, {
+      title: "Strikes you can feel",
+      items: [
+        "The Comet Rain's strikes look like the Long Stone's now: each comet throws up dust and rock, a wave runs over the ground, and the crater glows white hot and slowly cools.",
+        "The Falling Legion lands hard: every pod throws up dust and stones and stands in a crater of its own.",
+        "The Black Seed is seen to pull. Before it drops into the star it tears up the rocks near it and draws a stream of fire out of the star's side.",
+        "No asteroids float in the dish of the Listening Dark any more.",
+      ],
+    }],
+  },
   // Every superweapon seen at its work (docs/integration/space-weapons/README.md, "Seen at work").
   {
     id: "2026-12-weapons-at-work",
@@ -438,6 +450,7 @@ const NEW_UPDATES = [
         "Maren, 28, with grey eyes, freckles and strong brows, is a new face for women. Choose her under Face when you make somebody.",
         "Her eyes, nose, mouth and jaw can be mixed with those of the other women, and theirs with hers.",
         "New people you meet can have her face too.",
+        "Linnea, 28, with hazel eyes, full lips and dark brows, is a new face for women too. Her features mix as well, and new people can have her face.",
       ],
     }],
   },
