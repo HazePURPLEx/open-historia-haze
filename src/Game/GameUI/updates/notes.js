@@ -170,6 +170,13 @@ const NEW_UPDATES = [
         "Size, speed and guns are as before.",
       ],
     }, {
+      title: "Vehicles on other worlds",
+      items: [
+        "New vehicles stand where people work on other worlds: an open runabout with two seats, a closed rover with six wheels, and a loader with a case on its forks.",
+        "You find them at the first camp, the mine, the works, the garrison, building sites and the landing field.",
+        "Walk round them and look closely: real treads, seats, lamps and controls, with dust in the colour of the ground there.",
+      ],
+    }, {
       title: "People walk like people",
       items: [
         "People in the cities, harbours and ships of space walk naturally now: the leg they stand on straightens, the heel comes down first, and the arms swing by their sides.",
