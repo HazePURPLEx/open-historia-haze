@@ -32,7 +32,7 @@ export const readPiece = (bytes, wide) => {
   each("building", (one, k, extent) => {
     const p = one.properties; if (one.type !== 3 || p.hide_3d) return; const high = Number(p.render_height) || 5, low = Number(p.render_min_height) || 0; if (high <= low) return;
     // (A house on the edge is in both pieces: it belongs to the one its middle lies in.)
-    for (const rings of areas(one, k)) { const [x, z] = middleOf(rings[0]), whole = extent * k; if (x >= 0 && z >= 0 && x < whole && z < whole) out.houses.push({ high, low, colour: typeof p.colour === "string" ? p.colour : null, rings }); }
+    for (const rings of areas(one, k)) { const [x, z] = middleOf(rings[0]), whole = extent * k; if (x >= 0 && z >= 0 && x < whole && z < whole) out.houses.push({ high, low, /* (Where nobody wrote down how high it is, the map says 5: houses.js risen.) */ unsaid: high === 5 && low === 0, colour: typeof p.colour === "string" ? p.colour : null, rings }); }
   });
   each("transportation", (one, k) => {
     const p = one.properties, name = p.class in SAME ? SAME[p.class] : p.class; if (one.type !== 2 || !ROADS[name] || p.brunnel === "tunnel" || p.subclass === "subway" || p.subclass === "corridor" || p.subclass === "platform" || (name === "path" && p.indoor)) return;
