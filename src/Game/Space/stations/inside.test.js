@@ -16,6 +16,8 @@ import { HEART, tideHall } from "./tideHall.js";
 import { tideStreet } from "./tideStreet.js";
 import { LAST, shellHall } from "./shellHall.js";
 import { shellStreet } from "./shellStreet.js";
+import { mawHall, NEST } from "./mawHall.js";
+import { mawStreet } from "./mawStreet.js";
 import { SHUT, sumHall } from "./sumHall.js";
 import { sumStreet } from "./sumStreet.js";
 import { hollowHall, RESIN } from "./hollowHall.js";
@@ -39,8 +41,8 @@ test("the street of a station can be put together, with its trees and its bent w
   } finally { globalThis.document = before; }
 });
 
-// The Liss (tideStreet.js), the Kessari (bazaarStreet.js), the Naiun (trenchStreet.js), the Velune (lanternStreet.js), the green Liss (hollowStreet.js), the Hurn (ironStreet.js), the Ouranth (shellStreet.js) and the Ordin (sumStreet.js) build otherwise, but whoever walks, trades and works there goes to the same places.
-for (const [who, streetOf_, hallAt, corner] of [["Liss", tideStreet, tideHall, HEART], ["Kessari", bazaarStreet, bazaarHall, LAMP], ["Naiun", trenchStreet, trenchHall, CORE], ["Velune", lanternStreet, lanternHall, FLAME], ["green Liss", hollowStreet, hollowHall, RESIN], ["Hurn", ironStreet, ironHall, FURNACE], ["Ouranth", shellStreet, shellHall, LAST], ["Ordin", sumStreet, sumHall, SHUT]]) test(`the street and the harbour of the ${who} leave every way free that is used in them`, () => {
+// The Liss (tideStreet.js), the Kessari (bazaarStreet.js), the Naiun (trenchStreet.js), the Velune (lanternStreet.js), the green Liss (hollowStreet.js), the Hurn (ironStreet.js), the Ouranth (shellStreet.js), the Ordin (sumStreet.js) and the Thrum (mawStreet.js) build otherwise, but whoever walks, trades and works there goes to the same places.
+for (const [who, streetOf_, hallAt, corner] of [["Liss", tideStreet, tideHall, HEART], ["Kessari", bazaarStreet, bazaarHall, LAMP], ["Naiun", trenchStreet, trenchHall, CORE], ["Velune", lanternStreet, lanternHall, FLAME], ["green Liss", hollowStreet, hollowHall, RESIN], ["Hurn", ironStreet, ironHall, FURNACE], ["Ouranth", shellStreet, shellHall, LAST], ["Ordin", sumStreet, sumHall, SHUT], ["Thrum", mawStreet, mawHall, NEST]]) test(`the street and the harbour of the ${who} leave every way free that is used in them`, () => {
   const lift = -68.6, names = Object.values(COUNTERS).slice(0, 4), street = streetOf_({ from: -128, to: 128, lifts: [lift, -lift], uses: usesBy(lift, names), ends: true }), { attributes: { position, stuff }, index } = street.shape, solid = createSolid().add({ position: position.array, stuff: stuff.array, index: index.array });
   const free = (it, x, z, r = 0.34) => { const to = it.clear(x, z, r); return Math.hypot(to.x - x, to.z - z) < 0.02; };
   assert.deepEqual(street.houses.filter(({ use }) => use).map(({ use }) => use).sort(), [...names].sort());
