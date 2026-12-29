@@ -20,19 +20,20 @@ export const ripple = (x, y, z) => {
   const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let u = x - i, v = y - j, w = z - k; u = u * u * u * (u * (u * 6 - 15) + 10); v = v * v * v * (v * (v * 6 - 15) + 10); w = w * w * w * (w * (w * 6 - 15) + 10);
   return mix(mix(mix(whole(i, j, k), whole(i + 1, j, k), u), mix(whole(i, j + 1, k), whole(i + 1, j + 1, k), u), v), mix(mix(whole(i, j, k + 1), whole(i + 1, j, k + 1), u), mix(whole(i, j + 1, k + 1), whole(i + 1, j + 1, k + 1), u), v), w) - 0.5;
 };
-// Craters of about one size, as the picture from space has them: how high the ground is by them, in the size of their cells. A flat floor, a steep wall, and a rim that comes up out of the plain round it.
+// Craters of about one size, as the picture from space has them: how high the ground is by them, in the size of their cells. A flat floor, a wall that is steepest half way up, a round rim and a slow slope outside; no edge is quite a circle, and many are worn nearly flat. (The same sums as in fly/planet.js.)
 // (Each has its middle close to the ground, and how far off that is goes along the ground: one that the ground only grazes would come out as a round lump.)
 // (What stands in a cell is kept for a while: the points of a piece ask for the same few again and again.)
-const KEPT = 8192, held = new Float64Array(KEPT * 3).fill(NaN), pit_ = new Float32Array(KEPT * 5), NEAR = 0.5, COMES = 0.17, BOTTOM = -0.44;
+const KEPT = 8192, held = new Float64Array(KEPT * 3).fill(NaN), pit_ = new Float32Array(KEPT * 5), NEAR = 0.5, COMES = 0.13, BOTTOM = -0.44;
 const cellAt = (a, b, c) => {
   const o = (Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791)) & (KEPT - 1), k = o * 3, n = o * 5; if (held[k] === a && held[k + 1] === b && held[k + 2] === c) return n; held[k] = a; held[k + 1] = b; held[k + 2] = c;
-  const size = dice(a + 7.7, b + 7.7, c + 7.7); pit_[n] = 0.12 + 0.46 * size * size * size; pit_[n + 1] = 0.08 + 0.84 * dice(a, b, c); pit_[n + 2] = 0.08 + 0.84 * dice(a + 1.3, b + 1.3, c + 1.3); pit_[n + 3] = 0.08 + 0.84 * dice(a + 2.9, b + 2.9, c + 2.9); pit_[n + 4] = 0.35 + 0.65 * dice(a + 5, b + 5, c + 5); return n;
+  const size = dice(a + 7.7, b + 7.7, c + 7.7); pit_[n] = 0.12 + 0.46 * size * size * size; pit_[n + 1] = 0.08 + 0.84 * dice(a, b, c); pit_[n + 2] = 0.08 + 0.84 * dice(a + 1.3, b + 1.3, c + 1.3); pit_[n + 3] = 0.08 + 0.84 * dice(a + 2.9, b + 2.9, c + 2.9); pit_[n + 4] = 0.2 + 0.95 * dice(a + 5, b + 5, c + 5) ** 2; return n;
 };
 const dents = (x, y, z) => {
   const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), far = 2 * Math.sqrt(x * x + y * y + z * z); let sum = 0;
   for (let c = k - 1; c <= k + 1; c += 1) for (let b = j - 1; b <= j + 1; b += 1) for (let a = i - 1; a <= i + 1; a += 1) {
-    const n = cellAt(a, b, c), r = pit_[n], dx = x - a - pit_[n + 1], dy = y - b - pit_[n + 2], dz = z - c - pit_[n + 3], all = dx * dx + dy * dy + dz * dz, up = (all - 2 * (x * dx + y * dy + z * dz)) / far; if (up > NEAR * r || up < -NEAR * r) continue; const off = Math.max(0, all - up * up); if (off >= 2.56 * r * r) continue;
-    const d = Math.sqrt(off) / r, t = Math.max(0, (d - 0.35) / 0.65), deep = d < 1 ? BOTTOM + (COMES - BOTTOM) * t * t * (2 - t) : COMES * ((1.6 - d) / 0.6) ** 2; sum += deep * pit_[n + 4] * r;
+    const n = cellAt(a, b, c), r = pit_[n], dx = x - a - pit_[n + 1], dy = y - b - pit_[n + 2], dz = z - c - pit_[n + 3], all = dx * dx + dy * dy + dz * dz, up = (all - 2 * (x * dx + y * dy + z * dz)) / far; if (up > NEAR * r || up < -NEAR * r) continue; const off = Math.max(0, all - up * up); if (off >= 3.61 * r * r) continue;
+    const k_ = (2 * up) / far, X = (dx + x * k_) / r + a, Y = (dy + y * k_) / r + b, Z = (dz + z * k_) / r + c, d = (Math.sqrt(off) / r) * (1 + 0.34 * (wave(f(X * 1.7), f(Y * 1.7), f(Z * 1.7)) - 0.5) + 0.14 * (wave(f(X * 4.3), f(Y * 4.3), f(Z * 4.3)) - 0.5)); if (d >= 1.7) continue;
+    const deep = d < 1 ? BOTTOM + (COMES - BOTTOM) * smooth(0.3, 1, d) : COMES * (1 - smooth(1, 1.7, d)); sum += deep * pit_[n + 4] * r * (1 - smooth(0.3, NEAR, Math.abs(up) / r));
   } return sum;
 };
 const DENTS = [[26, 0.3, 1], [118, 0.36, 1], [640, 0.42, 0.7], [4100, 0.5, 0.6], [26000, 0.55, 0.6]]; // [cells across, how deep, how much of it its colour shows: a floor is darker, a rim lighter]
