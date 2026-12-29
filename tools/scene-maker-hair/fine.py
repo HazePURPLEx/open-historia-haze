@@ -340,7 +340,7 @@ def locs(H,L):
     cuts.plaits=lambda H,P,r,seed=0,**k:rope(H,P,np.random.default_rng(4).uniform(*((.0052,.0078) if L>.15 else (.0074,.0100)),len(P)),seed,step=.013 if L>.15 else .010); cuts.cut=cut_; cuts.tresses=lambda *a,**k:None
     try: ms=[m for m in cuts._BOX(H) if m is not None]
     finally: cuts.plaits,cuts.cut,cuts.tresses=keep_
-    ms[0]['crest']=ms[0]['crest']*.8; b=cuts.crown(H,flow=lambda X:np.broadcast_to(np.array([0,-1.,-.1]),X.shape)); b['crest']=np.full(len(b['V']),.42); return [b]+ms,dict(fine=1)
+    ms[0]['crest']=ms[0]['crest']*.8; b=cuts.crown(H,flow=lambda X:np.broadcast_to(np.array([0,-1.,-.1]),X.shape)); b['crest']=np.full(len(b['V']),.42); return [b]+ms,dict(fine=1,ropes=1)
 def cornbun(H):
     """plaits close along the head from the brow and the temples to the back, and there wound into a knot"""
     import cuts; G=H.on(np.array([[0,.30,-.96]]))[0]; nG=H.skull_n((G-C0)[None])[0]; her=H.who=='her'; e=np.r_[np.linspace(-172,172,34 if her else 32)]; e=e[np.abs(np.abs(e)-86)>9]; E=H.edge(e); E[:,1]+=.003; E=H.on(E-C0); Ps=[]
@@ -349,7 +349,7 @@ def cornbun(H):
     P=np.stack(Ps); w=lambda Q:H.skull_n(Q.reshape(-1,3)-C0).reshape(Q.shape); base=cuts.crown(H,flow=cuts.back_edge(G)); base['crest']=np.full(len(base['V']),.30); ms=[base,plaits(H,P,np.full(len(P),.0066 if her else .0070),seed=5,step=.010)]
     ax=nG; c=G+ax*.022; rng=np.random.default_rng(6); u=nrm(np.cross(ax,[1.,0,0.1])); v=np.cross(ax,u); Q=[]
     for q in range(5): a=np.linspace(0,2*np.pi*(1.02-.12*q),90)+q*1.9; r=(.036-.0072*q)*(1.+.02*np.sin(a*3)); h=.000+.0060*q; Q.append(c+np.outer(np.cos(a)*r,u)+np.outer(np.sin(a)*r,v)+np.outer(h+0*a,ax)-ax*.010)
-    ms.append(plaits(H,np.stack(Q),np.full(5,.0085),seed=8,step=.009)); core=cuts.coil_of(H,c-ax*.004,ax,.030,8,2,.020,.0)[0]; core['crest']=np.full(len(core['V']),.35); ms.append(core); return ms+edge_hairs(H,gap=.0062),dict(fine=1)
+    ms.append(plaits(H,np.stack(Q),np.full(5,.0085),seed=8,step=.009)); core=cuts.coil_of(H,c-ax*.004,ax,.030,8,2,.020,.0)[0]; core['crest']=np.full(len(core['V']),.35); ms.append(core); return ms+edge_hairs(H,gap=.0062),dict(fine=1,ropes=1)
 def her_halfshaved(H):
     """clipped short on her right from the parting down, all the rest let fall to her left and behind"""
     p=(-.036,-.030); ms,pl,at=let_fall(H,p,.330,seed=111,volume=1.30,rise=.044,uneven=.10,k=30,pull=(.08,.40),frame=0,only=1,z1=-.082,wave=W_(.0095,.165,(-.06,.07))); f=flow_of(at); base=cap(H,(pl[0],pl[-1]),K=54,rows=14,thick=.0012,flow=lambda X:f(X).reshape(X.shape)); mid=lambda X:X[:,0]-np.interp(X[:,2],pl[::-1,2],pl[::-1,0]); ok=mid(base['V'])>-.002; base['F']=base['F'][ok[base['F']].all(1)]; base['crest']=np.full(len(base['V']),.55)
@@ -378,7 +378,7 @@ def tendrils(H):
     j=[]; s=arc(P); pick=np.argsort(-R[:,1])[:26:2]
     for q in pick:
         for g in (.050+rng.uniform(0,.03),)+((.112+rng.uniform(0,.02),) if rng.random()<.45 else ()): k=int(np.searchsorted(s[q],g)); t=nrm(P[q,k+1]-P[q,k-1]); j.append(dict(kind='band',at=[round(float(v),4) for v in P[q,k]+H.d['h']],out=way(t),size=round(float(r[q]*1.10/.01),3)))
-    return [base,m],dict(fine=1,jewels=j)
+    return [base,m],dict(fine=1,ropes=1,jewels=j)
 def feather(H,A,D,N_,L,w,strip,seed,crest=1.,arch=.25,lift=0.):
     """feathers: a quill that bends, and on both sides of it barbs that run outwards and towards the tip. A: where they grow, D: which way, N_: which way their face looks"""
     rng=np.random.default_rng(seed); n=len(A); K=9; t=np.linspace(0,1,K); D=nrm(D); N_=nrm(flat(N_,D)); S=np.cross(D,N_); wid=np.interp(t,[0,.10,.30,.62,.86,1.],[.10,.45,.92,1.,.66,.06]); L=np.asarray(L)*np.ones(n); w=np.asarray(w)*np.ones(n); arch=np.asarray(arch)*np.ones(n)
