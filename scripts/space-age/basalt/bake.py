@@ -34,7 +34,7 @@ def part(rows):
 def twin(rows): # Dry and red, with old dark seas of lava and pale dust.
     lat = np.pi / 2 - (rows + .5) / H * np.pi; lon = (np.arange(W) + .5) / W * 2 * np.pi - np.pi; la, lo = np.meshgrid(lat, lon, indexing="ij"); p = np.stack([np.cos(la) * np.sin(lo), np.sin(la), np.cos(la) * np.cos(lo)], -1).astype(np.float32)
     bent = p + .16 * push(p, (2, 3, 11), 5); big, some, fine = f3(bent * 1.7 + 12, 7), f3(bent * 6 + 5, 6), f3(p * 40, 5) - .5; c = lay(np.broadcast_to(np.float32([.27, .125, .070]), p.shape), [.62, .42, .27], ss(.40, .60, big * .7 + some * .3)); c = lay(c, [.80, .67, .52], .65 * ss(.54, .70, some + fine * .3)); c = lay(c, [.085, .048, .038], .85 * ss(.50, .40, big + .25 * (some - .5) + fine * .12)); lad = np.abs(la) * 180 / np.pi; c = lay(c, [.88, .86, .84], ss(74, 80, lad + 30 * fine + 24 * (some - .5)))
-    return c * (.84 + .55 * fine + .32 * (some - .3))[..., None]
+    return c * np.float32([1.02, .74, .50]) * (.84 + .55 * fine + .32 * (some - .3))[..., None] # (As red as it is when one flies past it.)
 with Pool() as crew: all_ = crew.map(part, [np.arange(n, n + ROWS) for n in range(0, H, ROWS)]); other = np.concatenate(crew.map(twin, [np.arange(n, n + ROWS) for n in range(0, H, ROWS)]))
 col, high, at = (np.concatenate([one[n] for one in all_]) for n in range(3)); out = sys.argv[1]; os.makedirs(out, exist_ok=True)
 code = np.clip(np.round((high + 8000) / 8), 0, 4095).astype(int); save = lambda name, rows, **how: Image.fromarray(np.stack(rows, -1).round().clip(0, 255).astype(np.uint8)).save(f"{out}/{name}.webp", method=6, **how)
