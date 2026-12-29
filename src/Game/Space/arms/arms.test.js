@@ -7,7 +7,8 @@ import { withItemInside, withItemState } from "../../../runtime/belongings.js";
 import { ARMS, armLookOf, ARM_LOOKS, armsOfThe, armsWithHim, CARRIED_BY, looksFor } from "../../../runtime/carriedArms.js";
 import { createHunter, hitHunter, HUNTER, hurtHunter, stepHunter } from "./foes.js";
 import { createOne, createWays, FOLK, hears, hurtOne, stepOne } from "./folk.js";
-import { readMade, isMade } from "./made.js";
+import { readHewn } from "./hewn.js";
+import { hewnParts, isHewn, isMade, readMade } from "./made.js";
 import { createArm, isBuilt } from "./models.js";
 import { cityOf } from "../walk/plan.js";
 import { createTally } from "./tally.js";
@@ -80,7 +81,9 @@ test("a look is only a look: kept in the save, only for its own kind, and every 
   // Every look but our own make belongs to somebody, and what he can choose is what people make, or lay hands on.
   const owned = Object.values(CARRIED_BY).flat(); assert.deepEqual(Object.values(ARM_LOOKS).flat().map(({ id }) => id).filter((id) => id !== "plain" && !owned.includes(id)), []); for (const who of Object.keys(CARRIED_BY)) assert.ok(armsOfThe(who).every(({ kind, look }) => ARM_LOOKS[kind].some((one) => one.id === look)), who); assert.deepEqual(armsOfThe("ouranth"), []); assert.deepEqual(armsOfThe("ash"), [{ kind: "coil", look: "ash" }]);
   assert.deepEqual(Object.keys(ARM_LOOKS), Object.keys(ARMS)); const files = new URL("../../../../public/space-age/arms/", import.meta.url), all = Object.values(ARM_LOOKS).flat().map(({ id }) => id).filter((id) => id !== "plain"); assert.equal(new Set(all).size, all.length); assert.equal(isMade("plain"), false);
-  for (const id of all.filter(isMade)) { const file = fs.readFileSync(new URL(`${id}.bin`, files)), made = readMade(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)); assert.ok(made.parts.body && made.parts.slide && made.parts.trigger && made.parts.mag, id); for (const name of ["colour", "faces", "surface", "glow"]) assert.ok(fs.existsSync(new URL(`${id}-${name}.webp`, files)), `${id} ${name}`); }
+  // Those cut of small faces: only a shape, and what moves on it is cut out.
+  for (const id of all.filter(isHewn)) { const file = fs.readFileSync(new URL(`${id}.bin`, files)), buffer = file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength), read = readHewn(buffer), parts = hewnParts(id, buffer); assert.ok(parts.body && parts.trigger && parts.chain, id); for (const shape of Object.values(parts)) { assert.ok(shape.attributes.position.count > 100, id); for (const name of ["position", "normal"]) assert.ok(shape.attributes[name].array.every(Number.isFinite), `${id} ${name}`); shape.dispose(); } assert.ok(read.faces.length > 0 && parts.body.userData.lamps.length === 1, id); }
+  for (const id of all.filter((one) => isMade(one) && !isHewn(one))) { const file = fs.readFileSync(new URL(`${id}.bin`, files)), made = readMade(file.buffer.slice(file.byteOffset, file.byteOffset + file.byteLength)); assert.ok(made.parts.body && made.parts.slide && made.parts.trigger && made.parts.mag, id); for (const name of ["colour", "faces", "surface", "glow"]) assert.ok(fs.existsSync(new URL(`${id}-${name}.webp`, files)), `${id} ${name}`); }
   // The others are built: whole numbers everywhere, the muzzle in front, the eye over it, a hand under it.
   for (const [kind, looks] of Object.entries(ARM_LOOKS)) for (const { id } of looks.filter((one) => one.id !== "plain" && !isMade(one.id))) {
     assert.ok(isBuilt(id), id); const made = createArm(kind, { stuff: null, look: id }); assert.equal(made.look, id); if (kind === "blade") assert.ok(made.muzzle.y > 0.5 && made.hold === "none", id); else assert.ok(made.muzzle.z < -0.25 && made.sight.y > made.muzzle.y && made.fore.z < -0.1 && made.fore.z > made.muzzle.z, id);

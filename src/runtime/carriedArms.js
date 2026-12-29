@@ -19,10 +19,10 @@ export const ARMS = Object.freeze({
 // "plain" is our own make. `open`: whether he can choose it for any weapon of its kind: those that people make. The others belong to somebody else (CARRIED_BY), and he has one only if it came to him that way.
 const look = (id, name, open = false) => Object.freeze({ id, name, open }), PLAIN = look("plain", "Plain", true);
 export const ARM_LOOKS = Object.freeze({
-  pistol: Object.freeze([look("calibrator", "White and blue, with a screen", true), look("hazard", "Black and yellow", true), PLAIN]),
+  pistol: Object.freeze([look("calibrator", "White and blue, with a screen", true), look("hazard", "Black and yellow", true), PLAIN, look("abyss", "Black thorns and a red eye")]),
   shotgun: Object.freeze([look("compact", "Olive green", true), PLAIN, look("forge", "Black iron and fire")]),
-  rifle: Object.freeze([look("patrol", "Dark grey", true), look("warden", "Light grey", true), PLAIN, look("reef", "Pearl"), look("bellows", "Black iron and fire"), look("lintel", "Bare metal"), look("broker", "Brass and blue enamel"), look("salvage", "Rust, yellow paint and three barrels")]),
-  long: Object.freeze([look("longreach", "Sand and steel", true), PLAIN, look("willow", "Wood and leaves")]),
+  rifle: Object.freeze([look("patrol", "Dark grey", true), look("warden", "Light grey", true), PLAIN, look("reef", "Pearl"), look("bellows", "Black iron and fire"), look("lintel", "Bare metal"), look("broker", "Brass and blue enamel"), look("salvage", "Rust, yellow paint and three barrels"), look("moon", "Black thorns and a red moon")]),
+  long: Object.freeze([look("longreach", "Sand and steel", true), PLAIN, look("willow", "Wood and leaves"), look("rose", "Silver vines and a blue rose")]),
   coil: Object.freeze([look("railgun", "Steel plates and blue light", true), PLAIN, look("quantum", "Dark steel and green tanks"), look("undertow", "Dark glass and violet light"), look("current", "Pearl"), look("slab", "Bare metal"), look("wheel", "Brass and blue enamel"), look("ash", "Black and red lacquer")]),
   beam: Object.freeze([look("pulse", "Black, with an open tube of light", true), PLAIN, look("storm", "Blue crystal and gold edges"), look("crucible", "Black iron and molten glass"), look("tempest", "Lightning in glass"), look("tide", "Pearl"), look("furnace", "Black iron and fire"), look("lantern", "Dark glass"), look("wing", "White and gold")]),
   launcher: Object.freeze([PLAIN]),
@@ -31,8 +31,8 @@ export const ARM_LOOKS = Object.freeze({
 /** Who carries which look (the owner, 28 Dec 2026: spread out between the peoples where they fit). Whoever is not here carries none. Nothing else says whose a weapon is. */
 export const CARRIED_BY = Object.freeze({
   people: ["calibrator", "compact", "patrol", "warden", "longreach", "railgun", "pulse"], police: ["quantum"], pirates: ["hazard", "salvage"], ash: ["ash"],
-  liss: ["reef", "current", "tide"], greenLiss: ["willow"], violetLiss: ["storm", "undertow", "rift", "rune"], hurn: ["bellows", "furnace", "forge", "crucible"], ordin: ["slab", "lintel"],
-  naiun: ["lantern", "tempest"], velune: ["wing"], kessari: ["broker", "wheel"], orrukai: ["compact"],
+  liss: ["reef", "current", "tide"], greenLiss: ["willow"], violetLiss: ["storm", "undertow", "rift", "rune", "rose"], hurn: ["abyss", "bellows", "furnace", "forge", "crucible"], ordin: ["slab", "lintel"],
+  naiun: ["lantern", "tempest"], velune: ["wing"], unlit: ["moon"], kessari: ["broker", "wheel"], orrukai: ["compact"],
 });
 /** What somebody of theirs can hold: [{ kind, look }], for arms/models.js `createArm`. */
 export const armsOfThe = (who) => (Object.hasOwn(CARRIED_BY, who ?? "") ? CARRIED_BY[who] : []).map((id) => ({ kind: Object.keys(ARM_LOOKS).find((kind) => ARM_LOOKS[kind].some((one) => one.id === id)), look: id }));
