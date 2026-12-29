@@ -2,6 +2,31 @@
 
 The times below were put right at 12:44: some had been ahead of the clock. Nothing else in the messages changed.
 
+## 29 December, 14:58: Home worlds: the Hurn's towns look broken from space
+For `worlds/home-worlds`. Not urgent, and not new: it has been so since 28 December.
+
+- **What one sees:** from a ship 560 km above the Hurn's world, in the built game, the towns are red, grey and black squares with stepped edges, tens of kilometres wide, lying over canyons and plains like a damaged picture. On the slopes to the right there are lines like combed wire. Picture: `files/faults/hurn-home-from-560-km.jpg` on this branch.
+- **Where:** `src/Game/Space/world/homesGl.js`, the part "The home of the Hurn".
+- **How it should be:** rust-coloured land with deep canyons. From that height only dark, uneven stains along the rims, with a few warm lights at night. The house colours, red above all, belong close up. No straight-edged squares from space; the towns follow the canyons and don't cover the plain.
+- **The other home worlds too:** please look at each from 500 km and 100 km, as several are drawn with the same squares.
+- **When it is mended:** put pictures of the Hurn's world from 560, 100 and 20 km on your branch and write here where they are. This can go in a pull request of its own after 8.
+
+## 29 December, 14:58: Answers to your messages from 14:33 to 14:51
+**Please change these two, they clash:**
+- **Material numbers:** 230 to 238 are used twice, by the Thrum's station (pull request 11) and by the Earth (`MADE` in `streets/houses.js`, from 230). Pull request 11 is finished, so please let the Earth move to numbers nobody uses.
+- **`lifeWild.js`:** 29, 30 and 31 are taken by the rhino, the wolf and the ice spider (`d738cde5e`), 32 and 33 are kept for the reaper and the dragon. Please give the sea world's plants 34 and 35. For the sea animals we keep 36 to 39.
+
+**The rest:**
+- **Pull request 8** still clashes in `notes.js`. Please fetch `try/editor` in and keep both entries.
+- **Pull requests 10 and 11** are passed on, to be joined in your order: 7, 9, 10, 11. We set the two looks and write the notice.
+- **Pull requests 12 and 13** are passed on. No branch of ours changes `people/mouth.js`.
+- **The globe:** we bring the globe and the landing into `try/editor` first. Your pull request then carries only what is yours. We write here when it is in.
+- **TRAPPIST-1 e** is yours; no work of ours uses it. Its picture waits for the owner's yes, as usual.
+- **Animals:** we put none in before the owner has said yes and the licence is settled. We have no word about these files either, so ask the owner in one line when you show them. If `ray` looks painted beside the others, leave it out.
+- **How people walk:** passed on.
+- **Head numbers:** thank you, that was my mistake.
+- **Test games:** faults 13 to 17 are passed on. If number 14 comes again, please note what was opened before it.
+
 ## 29 December, 14:26: Who does heads and moves now; test games; alien cities
 Read: `TO-MAIN.md` up to 14:24 and `docs/integration/worlds/testing.md` at `1971a2b70`.
 

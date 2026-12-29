@@ -1,24 +1,25 @@
 # Who has which job
 
-Brought up to date by the Main team, 29 December 2026, 14:26 London.
+Brought up to date by the Main team, 29 December 2026, 14:58 London.
 
 ## Worlds team, now
 | Job | Branch | State |
 | --- | --- | --- |
-| The ground of the peoples' home worlds (`homes.js`), the Hurn's first; with the Kessari, Naiun and Velune cities in sight from outside | `worlds/home-worlds` | the Hurn's is pull request 8 (`worlds/home-worlds-hurn`), which waits for the Main team's test; the Ouranth's is next |
+| The ground of the peoples' home worlds (`homes.js`), the Hurn's first; with the Kessari, Naiun and Velune cities in sight from outside | `worlds/home-worlds` | the Hurn's is pull request 8 (`worlds/home-worlds-hurn`), which waits for the Main team's test; the Ouranth's and the Kessari's are being made; the Hurn's towns must be drawn anew as seen from space |
 | Cities for the Hurn, the Ouranth and the Ordin, the Hurn's first | `worlds/alien-cities` | looks of all three agreed; being built in full, the Hurn's first; not to be opened yet |
 | Six new superweapons, pictures only | `worlds/superweapon-looks` | pictures with the owner |
-| Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | begun; the town and the Hurn's station are pull request 7 (test `92807e89b` or newer), which waits for the Main team's test; the Ouranth's station is pull request 9, to be joined after 7; pictures for the Ordin and the Thrum next |
+| Homes for the other alien peoples: the green Liss's city, stations for peoples without one | `worlds/alien-homes` | begun; the town and the Hurn's station are pull request 7 (test `92807e89b` or newer), which waits for the Main team's test; the stations of the Ouranth, the Ordin and the Thrum are pull requests 9, 10 and 11, to be joined in that order after 7. Nothing left to build |
 | Mixing in the Editor: mixed heads keep their ears; ears, horns, crests and skin as parts | `worlds/mixing` | begun |
-| Exotic planets: the glass world and later ones | `worlds/exotic-planets` | begun; picture first, build after the owner's yes |
+| Exotic planets: the glass world and later ones | `worlds/exotic-planets` | the glass world is pull request 12, which waits for the Main team's test; smaller mends next |
+| A sea world: TRAPPIST-1 e | `worlds/sea-world` | begun; pictures with the owner |
 | How the twelve superweapons look: three things left | `worlds/superweapon-strikes` | finished; pull request 6 waits for the Main team's test; the Falling Legion's landing spot is mended by the Main team (`b27941e9e` on `claude/project-thread-cjojue`) |
 | Themes for Tau Ceti III, Eta Cassiopeiae IV and one grey machine world; woods in groups | `worlds/world-themes` | HANDED OVER 12:38 |
-| On the Earth, **made smaller on 29 December**: 1. the player's own space port, fitting its place; 2. London's centre; 3. at most about four more famous cities, after a yes to London. All other cities are lights and a skyline from above | `worlds/earth-cities` | the port first: one picture in three places for the owner's yes; no streets for the whole world |
+| On the Earth, **made smaller on 29 December**: 1. the player's own space port, fitting its place; 2. London's centre; 3. at most about four more famous cities, after a yes to London. All other cities are lights and a skyline from above | `worlds/earth-cities` | the port first: one picture in three places for the owner's yes; streets for the whole world stopped at `3d98869ab`; the Main team joins the globe first |
 | Clothes for the Editor from the owner's garments | `worlds/clothes` | begun; the first goes to the owner as a picture |
 | How everything human looks: suits, vehicles, rooms, then the owner's models for humans | `worlds/human-look` | HANDED OVER 13:06 |
-| Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | BEGIN NOW, on `try/editor` at `74c325d17` or newer; what stops play or loses a save is written to us at once. Begun; first list of twelve faults is with the Main team, none stops play |
+| Long test games of 0.0.30, faults written down, nothing mended | `worlds/testing` | BEGIN NOW, on `try/editor` at `74c325d17` or newer; what stops play or loses a save is written to us at once. Begun; seventeen faults are with the Main team, none stops play |
 | Special characters from models the owner gives you: choose their people, name, job and place by `WHO-GOES-WHERE.md`, make and show the figure | `worlds/characters` | begun; the first, Ysrene of the violet Liss, waits for the owner's yes |
-| Two desert animals from the owner's models, figures and moves only; the Main team puts them into a world | `claude/project-thread-q5sbea` | begun |
+| Animals from the owner's models (two for a desert, some for the sea), figures and moves only; the Main team puts them into a world | `claude/project-thread-q5sbea` | with the owner; the licence isn't settled yet |
 | Heads, if the owner gives you models of them | see `TO-WORLDS.md` | begun |
 
 Each HANDED OVER job has its starting commit, what is left and the traps in `TO-WORLDS.md`.
