@@ -6,6 +6,7 @@
 //   go   { screen, tab } a page of one of the windows (GameUI/window/openSpot.js) | { space } what openSpace takes (Game/Space/openSpace.js)
 //   gainsSaid(world, keys, date)   what all he has found of some kinds comes to, a line each, for the page those kinds move
 // Nothing of it is told to the AI. Pure.
+import { coined } from "../coins.js";
 import { yearlyLettings } from "../../character.js";
 import { enterpriseOf } from "../../enterprise.js";
 import { forcesOf } from "../../hisPart.js";
@@ -23,7 +24,7 @@ import { techNamed } from "./techs.js";
 import { gainSaid } from "./techsMore.js";
 
 const many = (number, one, more) => (number === 1 ? `1 ${one}` : `${number.toLocaleString("en-GB")} ${more}`);
-const pounds = (value) => `£${(value >= 1e6 ? Math.round(value / 1e4) * 1e4 : Math.round(value)).toLocaleString("en-GB")}`;
+const pounds = coined((value) => `${(value >= 1e6 ? Math.round(value / 1e4) * 1e4 : Math.round(value)).toLocaleString("en-GB")}`);
 const at = (number, one, more, none, press, first, go) => (number ? { says: `It is at work in your ${number === 1 ? one : many(number, one, more)}.`, press, go } : { says: none, press: first, go, none: true });
 
 // --- Those that are a sum of the game's own -------------------------------------------------------------------------------------------------------------------------
@@ -58,7 +59,7 @@ const NOW = Object.freeze({
   "Reusable Rockets": ({ world }) => ({ says: "", press: normalizeSpace(world?.hisSpace).business ? "Send something up" : "Open a launch business", go: { space: { place: "orbit", ...(normalizeSpace(world?.hisSpace).business ? {} : { form: siteOf(world) ? "business" : "site" }) } } }),
   "Small Satellites": ({ world, date }) => { const sum = Object.values(satellitesOn(world, date)).reduce((all, one) => all + one, 0); return { says: sum ? `It is at work in your ${many(sum, "satellite", "satellites")}.` : "You have none up there yet.", press: "Put satellites up", go: { space: { place: "orbit" } }, ...(sum ? {} : { none: true }) }; },
   "Life Support": planet("moon"), "Living off the Land": planet("mars"), "Long Voyages": to(SUN.space, "Choose where to send people"), "Long Sleep": to(SUN.space, "Choose where to send people"),
-  Domes: ({ world, date }) => { const one = coloniesOf(world, date)[0] || base(world, date); return one ? { says: `${one.name} can have them.`, press: "Go there", go: { space: { place: one.place } } } : { says: "You need a base on another world first.", press: "Open the Moon", go: { space: { place: "moon" } }, none: true }; },
+  Domes: ({ world, date }) => { const one = coloniesOf(world, date)[0] || base(world, date); return one ? { says: `${one.name} can have them.`, press: "Show it", go: { space: { place: one.place } } } : { says: "You need a base on another world first.", press: "Open the Moon", go: { space: { place: "moon" } }, none: true }; },
   "Ion Engine": to(SUN.space, "Choose where to send a craft"), "Nuclear Engine": to(SUN.space, "Choose where to send a craft"), "Fusion Engine": to(SUN.space, "Choose where to send a craft"), "Torch Engine": to(SUN.space, "Choose where to go"), "Deep Probes": to(SUN.space, "Choose where to send a craft"),
   "Antimatter Engine": stars("Choose a star"), "Warp One": stars("Choose a star"), "Warp Two": stars("Choose a star"), "Warp Three": stars("Choose a star"), "Great Telescope": stars("See the nearest stars"), "Star Map": stars("See what each star is good for"), "Star Harvest": stars("Choose a star"), "Star Gates": stars("Choose a star"),
   "Orbital Dock": build("Build a ship"), "Builder Ships": build("Build one"), Cruisers: build("Build one"), "Ark Ships": build("Build one"), "Great Arks": build("Build one"), Worldships: build("Build one"), "The Flagship": build("Build it"), "Lift Engine": fleets, "Robot Crews": fleets, Shields: fleets, "Star Lances": fleets, "Fleet Mind": fleets, "Sun Swarm": fleets, "World Factories": build("Build ships"),

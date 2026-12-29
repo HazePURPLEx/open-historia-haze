@@ -1,9 +1,11 @@
 /*! Open Historia — life up there, told once a month © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // As soon as anybody lives in a base or a colony of his, one thing a month is told of how they live, from newsRows.js: where he has several, from each
-// in turn. Never the same again before everything that is true there has been told. It is true to what stands there, and nothing in it ever goes wrong. Pure.
-import { withMoneyIn } from "../../character.js";
+// in turn. Never the same again before everything that is true there has been told. It is true to what stands there, and nothing in it ever goes wrong. A monument
+// of his that has just been put up, or a holiday kept for the first time or the tenth, comes before the rest (legend.js). Pure.
+import { withMoneyIn } from "../purse.js";
 import { baseOn, handedOver, normalizeSpace } from "../atWork.js";
 import { barsOf, stageOfWorld, WORLD_STAGES } from "./green.js";
+import { legendNews } from "./legend.js";
 import { NEWS } from "./newsRows.js";
 import { ageOf, told, withAge } from "./record.js";
 import { coloniesOf, standing } from "./standing.js";
@@ -32,7 +34,7 @@ export const newsPart = Object.freeze({
   nextDay: (age, from, kept) => (kept?.bases || age.colonies.length ? nextNewsDay(from) : ""),
   onDay: (world, day, { player }) => {
     const homes = isNewsDay(day) ? homesOf(world, day) : []; if (!homes.length) return { world, happened: [] };
-    const home = homes[monthsOf(day) % homes.length], news = newsFor(world, home, day); if (!news) return { world, happened: [] };
+    const own = legendNews(world, homes, day), home = own?.home || homes[monthsOf(day) % homes.length], news = own || newsFor(world, home, day); if (!news) return { world, happened: [] };
     const row = { on: day, what: "life", id: home.id, place: home.place, news: news.key, says: news.says.replace("{n}", home.name) };
     const paid = news.pays ? withMoneyIn(world, player, { amount: SOLD, text: `Sold on the Earth, from ${home.name}`, date: day, taxable: true }).world : world;
     return { world: withAge(paid, (age) => { const old = age.told.filter(({ what }) => what === "life").slice(0, 1 - LIFE_KEPT); return told({ told: old.length ? age.told.filter((one) => !old.includes(one)) : age.told }, row); }), happened: [row] };

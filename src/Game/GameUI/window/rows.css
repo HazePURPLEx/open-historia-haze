@@ -1,0 +1,12 @@
+/*! Open Historia — a long card as a list of rows (rows.js). AGPL-3.0-or-later. */
+.oh-rows [data-row=shut] > :not(small:first-child) { display: none !important; }
+.oh-rows [data-row=shut], .oh-rows [data-row=open] { border: 0 !important; margin: 0 !important; padding: 0 !important; }
+.oh-rows [data-row=open] { padding: 0 0 .8rem !important; }
+.oh-rows [data-row] > small[role=button] { align-items: center; border-radius: 6px; color: #f4f1ea; cursor: pointer; display: flex; font-size: .93rem; font-weight: 500; gap: .6rem; justify-content: space-between; letter-spacing: 0; line-height: 1.3; margin: 0 -.4rem; min-height: 2.1rem; padding: .2rem .4rem; text-transform: none; }
+.oh-rows [data-row] > small[role=button]::after { color: #8f98a1; content: "›"; flex: none; font-size: 1.05rem; transition: transform .12s; }
+.oh-rows [data-row=open] > small[role=button] { font-weight: 700; }
+.oh-rows [data-row=open] > small[role=button]::after { transform: rotate(90deg); }
+.oh-rows [data-row] > small[role=button]:hover { background: rgba(244, 241, 234, .08); }
+.oh-rows [data-row] > small[role=button]:focus-visible { outline: 2px solid #d6a54b; outline-offset: -2px; }
+.oh-rows [data-row=""] { border-top: 0 !important; padding: .1rem 0 .6rem !important; }
+@media (prefers-reduced-motion: reduce) { .oh-rows [data-row] > small[role=button]::after { transition: none; } }

@@ -7,6 +7,8 @@
 //      go      where on the one map it is done, as the cards' own `go` takes it (SpaceMap.jsx `at`): { place }, { colony, pick }, { page, pick } …; with `form`, opened at that part of its card; with `map`, on the Earth's (forEarth.js); with `screen`, a page of the game's own
 //
 // Nothing in it is a guess: each is read off the sums that make it so. Nothing is kept, and nothing is told to the AI. Pure.
+import { isCountrys } from "../purse.js";
+import { devModeOn } from "../../devMode.js";
 import { diffGameDays } from "../../gameDates.js";
 import { putTo } from "../../net/running.js";
 import { normalizeSpace, satellitesOn } from "../atWork.js";
@@ -22,6 +24,7 @@ import { fleetsOf, priceOfShips } from "./fleets.js";
 import { FOR_EARTH } from "./forEarth.js";
 import { governorAt, holderOfPost, overIt, postsOf, quietSince, rankOf, ruleAt, starPost } from "./governed.js";
 import { feelsForgotten, postName, seesToPirates } from "./governors.js";
+import { flownShip, ownShipNeeds, ownShipCosts } from "./pilot.js";
 import { portOf } from "./port.js";
 import { haveSaid, holdsOf, money, monthly, price } from "./priced.js";
 import { galaxySum, goneRegions, REGION_COUNT } from "./galaxy.js";
@@ -29,7 +32,8 @@ import { BAR_TECHS, barsOf, canGreen, stageOfWorld, takesOf, worldTech } from ".
 import { himOn } from "./him.js";
 import { LINES, richOf } from "./lines.js";
 import { farPiratesOn } from "./farPirates.js";
-import { regionName } from "./galaxy.js";
+import { deedSaid } from "./deeds.js";
+import { firstWaits, regionName } from "./galaxy.js";
 import { goodSaid, piratesOn, starSaid } from "./pirates.js";
 import { ageOf } from "./record.js";
 import { isArmed } from "./raids.js";
@@ -88,7 +92,7 @@ const TROUBLES = [
     // (Nothing to say while a warship of his is on its way to end it, or to guard the road; nor once no road of his takes any time, and there is nothing to rob.)
     const road = pirates?.unsafe.find(({ from, to }) => !goes.has(from) && !goes.has(to)); if ((pirates?.base && goes.has(pirates.base)) || !(pirates?.unsafe.length || pirates?.safe.length)) return []; if (!pirates || (!pirates.base && !road)) return [];
     const far = road && (road.to === "sun" ? road.from : road.to), armed = fleetsOf(world).some(({ ships }) => isArmed(ships)), ship = knows(world, "Cruisers", date) || armed;
-    return [{ line: road?.line || "ships", place: "", key: `pirates:${pirates.base || road.id}`, words: pirates.base ? `Pirates live at ${starSaid(pirates.base)}. One Cruiser sent there ends it.` : `Pirates are after ${road.fleet ? `the loads of ${road.fleet.name}` : `your ${goodSaid(world, road.line, date).toLowerCase()} on the way to ${starSaid(road.to)}`}. ${ship ? "" : "Find Cruisers: "}${ship ? "A" : "a"} Cruiser in port at ${starSaid(far)} keeps it safe.`, go: !ship ? { page: "research", pick: "Cruisers" } : { star: pirates.base || far, level: 2 } }];
+    return [{ line: road?.line || "ships", place: "", key: `pirates:${pirates.base || road.id}`, words: pirates.base ? `Pirates live at ${starSaid(pirates.base)}. Beat them there, and that is the end of it.` : `Pirates are after ${road.fleet ? `the loads of ${road.fleet.name}` : `your ${goodSaid(world, road.line, date).toLowerCase()} on the way to ${starSaid(road.to)}`}. ${ship ? "" : "Find Cruisers: "}${ship ? "A" : "a"} Cruiser in port at ${starSaid(far)} keeps it safe.`, go: !ship ? { page: "research", pick: "Cruisers" } : { star: pirates.base || far, level: 2 } }];
   },
   // And those who rob one of his regions of the galaxy.
   ({ world, date }) => {
@@ -96,7 +100,7 @@ const TROUBLES = [
     const pirates = farPiratesOn(world, date), goes = fleetsOf(world).filter(({ ships, order }) => isArmed(ships) && order?.do === "go").map(({ order }) => starAt(order.to));
     if (!pirates || goes.includes(pirates.base || pirates.star) || (!pirates.base && pirates.guard)) return [];
     const ship = knows(world, "Cruisers", date) || fleetsOf(world).some(({ ships }) => isArmed(ships));
-    return [{ line: "ships", place: "", key: `pirates:${pirates.base || `r${pirates.region}`}`, words: pirates.base ? `Pirates live at ${starSaid(pirates.base)}. One Cruiser sent there ends it.` : `Pirates are after the loads of ${regionName(world, pirates.region)}. ${ship ? "" : "Find Cruisers: "}${ship ? "A" : "a"} Cruiser in port at ${starSaid(pirates.star)} keeps it safe.`, go: !ship ? { page: "research", pick: "Cruisers" } : pirates.base ? { star: pirates.base, level: 2 } : { region: pirates.region, level: 4 } }];
+    return [{ line: "ships", place: "", key: `pirates:${pirates.base || `r${pirates.region}`}`, words: pirates.base ? `Pirates live at ${starSaid(pirates.base)}. Beat them there, and that is the end of it.` : `Pirates are after the loads of ${regionName(world, pirates.region)}. ${ship ? "" : "Find Cruisers: "}${ship ? "A" : "a"} Cruiser in port at ${starSaid(pirates.star)} keeps it safe.`, go: !ship ? { page: "research", pick: "Cruisers" } : pirates.base ? { star: pirates.base, level: 2 } : { region: pirates.region, level: 4 } }];
   },
   // Power, which each makes for itself.
   ({ world, date, homes }) => homes.filter((one) => stageOf(one.people) !== STAGES[0]).map((one) => ({ one, has: powerOf(world, one, date) })).filter(({ has }) => has < 0.9).map((row) => ({ ...row, own: seenTo({ world, date }, row.one, main(LINES.find((each) => each.stays))) })).filter(({ own }) => own !== "").sort((a, b) => a.has - b.has).slice(0, 1)
@@ -142,7 +146,7 @@ const short = ({ world, date, holds }) => { const asks = priceOf.satellites(worl
 const people = (place) => ({ world }) => ["Life Support", ...(place === "moon" ? [] : ["Living off the Land"])].filter((name) => needsFor(world, place, { people: true, stay: true }).includes(name));
 export const STEPS = Object.freeze([
   // (A great work his builders can begin, while there is one: works.js. It opens late, when the hints about the Earth still stand for whoever never took them, so it goes before them.)
-  { key: "work", line: "building", place: "", done: ({ world, date }) => !openWork(world, date), words: ({ world, date }) => { const one = openWork(world, date); return `Your builders can build ${one.name}. ${one.brings} It takes ${span(one.months * 30.44)} and ${money(workPrice(world, one, date))}.`; }, go: ({ world, date }) => (openWork(world, date).in === "centre" ? { level: 4, region: centre() } : { level: 4 }) },
+  { key: "work", line: "building", place: "", done: ({ world, date }) => !openWork(world, date), words: ({ world, date }) => { const one = openWork(world, date); return `Your builders can build ${one.name}. ${one.brings} ${devModeOn(world) ? "It costs nothing and is ready at once." : `It takes ${span(one.months * 30.44)} and ${money(workPrice(world, one, date))}.`}`; }, go: ({ world, date }) => (openWork(world, date).in === "centre" ? { level: 4, region: centre() } : { level: 4 }) },
   { key: "satellite", line: "ships", place: "orbit", done: ({ world, date }) => Object.values(satellitesOn(world, date)).some(Boolean) || anywhere(world, date).length > 0, words: ({ world, date, holds }) => `Put a satellite up${wayOf(world, date) === "ride" ? " on somebody else's rocket" : ""}: it earns or helps from its first day, and halves the days of every break-in on the Net. ${price(holds, priceOf.satellites(world, 1, date))}${short({ world, date, holds }) ? " A business of your own can earn that." : ""}`, go: (all) => (short(all) ? { screen: "business", tab: "ventures" } : { place: "orbit" }) },
   { key: "rockets", line: "ships", place: "orbit", takes: () => ["Rocketry"], why: "Your own rockets take people and heavy things up." },
   { key: "site", line: "ships", place: "orbit", done: ({ world }) => Boolean(siteOf(world)), words: ({ holds }) => `Choose where your rockets leave from: people and bases need it. ${price(holds, priceOf.pad())}`, go: { place: "orbit", form: "site" } },
@@ -159,6 +163,7 @@ export const STEPS = Object.freeze([
   { key: "mars", line: "people", place: "mars", takes: people("mars"), why: "People can live on Mars then.", done: settled("mars"), words: ({ world, date, holds }) => `Build a base on Mars: the best soil there is, and it can be made green. ${price(holds, priceOf.base(world, "mars", 6, date))}`, go: { place: "mars", form: "base" } },
   { key: "ships", line: "ships", place: "orbit", takes: () => ["Orbital Dock"], why: "You can build ships of your own then, and trade between the worlds.", done: ({ world }) => fleetsOf(world).some(({ ships }) => ships.freighter) || ageOf(world).yards.length > 0, words: ({ world, date, holds }) => `Build a Freighter: it earns money between the Earth and your colonies, and brings down what they sell. ${price(holds, priceOfShips(world, "freighter", 1, "earth", date))}`, go: { page: "fleets" } },
   { key: "trade", line: "ships", place: "", done: ({ world, homes }) => !homes.length || !idle(world), words: ({ world, homes }) => `${idle(world).name} lies in port. Give it the trade between the Earth and ${homes[0].name}: it brings money every month, and brings down what your colonies sell.`, go: ({ world }) => ({ page: "fleets", pick: idle(world).id }) },
+  { key: "own-ship", line: "ships", place: "orbit", done: ({ world, date }) => Boolean(flownShip(world) || ownShipNeeds(world, date)), words: ({ world, holds }) => `Buy a ship and fly it yourself: round the Earth, to the planets, and down to your bases. ${price(holds, ownShipCosts(world))}`, go: { place: "orbit", form: "ship" } },
   // (Before the port and the Net: neither is needed for it, and the port takes far more money. With a laboratory and no Freighter that lands, the rows above say what is lacking.)
   { key: "medicine", line: "people", place: "", takes: () => ["Orbital Works"], why: "Laboratories in your colonies can make medicine for the Earth then.", done: ({ world, homes, date }) => !homes.length || ageOf(world).sells.some(({ what, country }) => what === "medicine" && country) || (withLab(homes) && !comes(world, "medicine", date)),
     words: ({ homes }) => (!withLab(homes) ? `Build a laboratory at ${homes[0].name}: it makes medicine you can sell to a country on Earth.` : "Sell the medicine your colonies make to a country: its hospitals get better, and it comes to need you."), go: ({ homes }) => (withLab(homes) ? { star: "sun", form: "medicine" } : { colony: homes[0].id, pick: "lab" }) },
@@ -170,14 +175,14 @@ export const STEPS = Object.freeze([
   { key: "size", line: "building", place: "", done: ({ homes }) => !homes.length || stageOf(homes[0].people) === STAGES.at(-1), words: ({ world, homes: [one] }) => { const next = STAGES[STAGES.indexOf(stageOf(one.people)) + 1]; return `${one.name} has ${count(one.people)} people. At ${count(next.people)} it becomes ${next.key === "outpost" ? "an" : "a"} ${next.name.toLowerCase()}: ${ruleAt(world, one.place).mode === "auto" ? "whoever governs it builds for that" : "build homes, a farm and a park there, or send people up"}.`; }, go: ({ homes: [one] }) => ({ colony: one.id }) },
   { key: "promote", line: "people", place: "", done: ({ world, date, homes }) => !ripe(world, date, homes), words: () => "Promote a governor to all the Sun's worlds: one switch and one limit for all of them.", go: { star: "sun" } },
   { key: "venus", line: "people", place: "venus", takes: ({ world }) => [...BAR_TECHS, worldTech("venus")].filter((name) => name && !knows(world, name)), why: "Venus can turn green then, as Mars does.", done: ({ world }) => Boolean(ageOf(world).worlds.venus?.bars), words: () => "Make Venus green as well: send Builders there.", go: { place: "venus" } },
-  { key: "region", line: "energy", place: "", takes: () => ["The Far Door"], why: "You can open a door to any region of the galaxy then.", words: ({ world }) => { const { begun } = galaxySum(world); return begun ? `Open the next region of the galaxy: you have ${count(begun - goneRegions(world))} of ${REGION_COUNT}.` : "Open a region of the galaxy."; }, done: ({ world }) => galaxySum(world).begun >= REGION_COUNT, go: { level: 4 } },
+  { key: "region", line: "energy", place: "", takes: ({ world }) => (firstWaits(world) ? [] : ["The Far Door"]), why: "You can open a door to any region of the galaxy then.", words: ({ world }) => { const { begun } = galaxySum(world); const waits = firstWaits(world); return waits ? `Your first region of the galaxy needs ${deedSaid(waits)} Send an Ark to another.` : begun ? `Open the next region of the galaxy: you have ${count(begun - goneRegions(world))} of ${REGION_COUNT}.` : "Open a region of the galaxy."; }, done: ({ world }) => galaxySum(world).begun >= REGION_COUNT, go: { level: 4 } },
 ].map(Object.freeze));
 
 // What he does about a find: research it, wait for it, or why it stands still. `goes`: whether something is under way for it.
 const findRow = ({ world, player, date, holds }, step, tech) => {
   const way = wayTo(world, tech), all = new Map(ageTechs(world).map((one) => [one.name, one])), going = way.map(({ name }) => all.get(name)).find((one) => one?.status === "going"), next = going || way.map(({ name }) => all.get(name)).find((one) => one && ["open", "rests", "next"].includes(one.status)) || all.get(tech), still = standsStill(world, player);
   const name = next.name === tech ? next.name : `${next.name}, on the way to ${tech}`, comma = next.name === tech ? "" : ",", { funding } = treeOf(world), days = going && !going.science ? daysLeft(world, player, going.name, date) : null;
-  const how = going && still && !going.science ? `${name}${comma} stands still: a day of research costs ${money(still.day)}, more than the ${money(still.has)} you have.` : going && funding === "paused" && !going.science ? `${name}${comma} waits: you have stopped the money for research.` : going ? `${name}${comma} is under way${days ? `, with ${span(days)} to go` : ""}.` : `Research ${name}. ${monthly(holds, costOf(world, next.name))}`;
+  const how = next.deed ? `${name}${comma} needs ${deedSaid(next.deed)}` : going && still && !going.science ? `${name}${comma} stands still: a day of research costs ${money(still.day)}, more than the ${money(still.has)} you have.` : going && funding === "paused" && !going.science ? `${name}${comma} waits: you have stopped the money for research.` : going ? `${name}${comma} is under way${days ? `, with ${span(days)} to go` : ""}.` : `Research ${name}. ${monthly(holds, costOf(world, next.name))}`;
   return { line: step.line, place: step.place, key: `${step.key}:${next.name}`, words: `${how} ${step.why}`, go: { page: "research", pick: next.name } };
 };
 const stepRow = (all, step) => {
@@ -190,10 +195,13 @@ const stepRow = (all, step) => {
 export const shortRound = (world, star, date) => shorts({ world, date, homes: bySize(world, date).filter(({ place }) => starAt(place) === star) });
 
 // The rows to show, the first the most pressing: no more than `most`, and always one step further out among them.
+// (For one person alone: a ship to fly, a country's grip, the Net. A country that is played isn't sent to them.)
+const ONE_PERSON = new Set(["own-ship", "backer", "designs", "vault"]);
 export const nextUp = (world, player, date, most = DIALS.rows) => {
   let backers = null; const all = { world, player, date, holds: holdsOf(world, player), homes: bySize(world, date), near: () => (backers ??= backersAmong(world, { date, player })) }, rows = [], had = new Set();
   for (const trouble of all.homes.length || Object.keys(ageOf(world).worlds).length ? TROUBLES : []) for (const { bad: _bad, ...row } of trouble(all)) if (rows.length < most - 1) rows.push(row);
-  for (const step of STEPS) { if (rows.length >= most) break; if (step.key === "region" && !all.homes.some(({ place }) => starOf(place))) break; const row = stepRow(all, step); if (row && !had.has(row.go.pick || row.key)) { had.add(row.go.pick || row.key); rows.push(row); } }
+  const land = isCountrys(world, player);
+  for (const step of STEPS) { if (rows.length >= most) break; if (land && ONE_PERSON.has(step.key)) continue; if (step.key === "region" && !all.homes.some(({ place }) => starOf(place))) break; const row = stepRow(all, step); if (row && !had.has(row.go.pick || row.key)) { had.add(row.go.pick || row.key); rows.push(row); } }
   // (What he has is said once, in the first row that takes more.)
   const has = haveSaid(all.holds), first = rows.findIndex(({ words }) => words.includes(has)); return rows.map((row, at) => (at > first && first >= 0 ? { ...row, words: row.words.replace(has, "") } : row));
 };

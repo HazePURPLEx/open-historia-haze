@@ -15,6 +15,7 @@ import { EmpireCard, GiveShares, Product, Shareholders } from "../corporation.js
 import { FirmDesk, SharesPanel } from "../enterprise.jsx";
 import { FirmsForSale } from "../firmsForSale.jsx";
 import { Card, Face, Hero, LeadsTo, Row } from "../people/PersonPage.jsx";
+import { Elsewhere } from "../window/Elsewhere.jsx";
 import { HowVenturesWork, NewVenture, VentureEdit, VentureOrders, VenturePage } from "../ventures.jsx";
 import { field } from "../window/kit.js";
 import { FromResearch } from "../../Space/WorthNow.jsx";
@@ -36,15 +37,17 @@ const Tile = ({ row, fmt, onOpen }) => <button type="button" className="ohc-card
 const Tiles = ({ name, rows, fmt, onOpen }) => (rows.length ? <section aria-label={name}><p className="oh-people-line oh-people-note"><b>{name}</b></p><div className="oh-people">{rows.map((row) => <Tile key={row.key} row={row} fmt={fmt} onOpen={onOpen} />)}</div></section> : null);
 
 // `desk`: his ventures (ventures.jsx useVentures); `acts`: what else is done here (companyDesk.jsx useDesk). What either says, the screen shows.
+// `brief`: money said short, for the list; `begin`: the form it opens with.
 // `starting`: "", "business", "venture" or "record". `show`: which of them are listed.
-export function CompaniesPage({ game, world, rows, desk, acts, fmt, locked, show, onShow, onOpen, onMarket, addRecord }) {
-  const player = game.country, date = game.gameDate, [starting, setStarting] = useState("");
+export function CompaniesPage({ game, world, rows, desk, acts, fmt, brief = fmt, begin = "", locked, show, onShow, onOpen, onMarket, addRecord }) {
+  const player = game.country, date = game.gameDate, [starting, setStarting] = useState(begin);
   const empire = useMemo(() => empireOf(world, player, { date }), [world, player, date]);
   const live = rows.filter((row) => !row.gone), companies = live.filter((row) => row.kind === "company"), sells = live.filter((row) => row.kind === "venture"), gone = rows.filter((row) => row.gone);
   const asking = companies.filter((row) => row.needs.length);
   const made = (name) => { setStarting(""); if (name) onOpen(name); };
   return <div className="oh-people-page">
-    {live.length > 0 && <EmpireCard empire={empire} fmt={fmt} />}
+    {live.length > 0 && <EmpireCard empire={empire} fmt={brief} />}
+    <Elsewhere world={world} part="companies" date={date} player={player} />
     {asking.length > 0 && <article className="ohc-card" aria-label="Waiting for you"><small>Waiting for you</small>{asking.map((row) => <button type="button" className="oh-win-row" key={row.key} onClick={() => onOpen(row.key)}><span data-no-translate>{row.name}</span><em data-no-translate>{row.needs[0]}</em></button>)}</article>}
     {!locked && (starting === "business" ? <StartForm world={world} game={game} locked={locked} desk={acts} fmt={fmt} onDone={() => setStarting("")} />
       : starting === "venture" ? <NewVenture desk={desk} fmt={fmt} onDone={made} />
@@ -52,9 +55,9 @@ export function CompaniesPage({ game, world, rows, desk, acts, fmt, locked, show
       : <div className="oh-person-press oh-business-starts"><button type="button" data-strong="" onClick={() => setStarting("business")}>Start a business</button><button type="button" onClick={() => setStarting("venture")}>Start a venture</button><button type="button" onClick={onMarket}>Buy a firm</button><button type="button" onClick={() => setStarting("record")}>Write one in by hand</button></div>)}
     <FromResearch of={["costs", "growth", "making"]} />
     {!rows.length && <p>Nothing started yet. Start one here, or tell the Advisor what you want to make.</p>}
-    {show !== "ventures" && show !== "closed" && <Tiles name="Your companies" rows={companies} fmt={fmt} onOpen={onOpen} />}
-    {show !== "companies" && show !== "closed" && <Tiles name="What they sell, and what you sell yourself" rows={sells} fmt={fmt} onOpen={onOpen} />}
-    {show === "closed" && <Tiles name="Closed and sold" rows={gone} fmt={fmt} onOpen={onOpen} />}
+    {show !== "ventures" && show !== "closed" && <Tiles name="Your companies" rows={companies} fmt={brief} onOpen={onOpen} />}
+    {show !== "companies" && show !== "closed" && <Tiles name="What they sell, and what you sell yourself" rows={sells} fmt={brief} onOpen={onOpen} />}
+    {show === "closed" && <Tiles name="Closed and sold" rows={gone} fmt={brief} onOpen={onOpen} />}
     {gone.length > 0 && <button type="button" className="oh-win-quiet" onClick={() => onShow(show === "closed" ? "" : "closed")}>{show === "closed" ? "Back to the ones going" : `Show the closed ones (${gone.length})`}</button>}
     {sells.length > 0 && <p>{`Customers, staff and money are next counted on ${formatGameDateReadable(nextBooks(date))}.`}{desk.monthly ? <>{" "}<span>What you own yourself brings you</span>{" "}<b data-no-translate>{fmt(desk.monthly, { signed: true })}</b>{" "}<span>a month at this size.</span></> : null}</p>}
     <details className="ohc-card oh-fold"><summary>How it works</summary><HowVenturesWork manager={desk.manager} /></details>

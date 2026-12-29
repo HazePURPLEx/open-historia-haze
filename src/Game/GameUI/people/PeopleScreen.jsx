@@ -23,9 +23,10 @@ import { LOOKS_LABEL, looksBadge } from "../circleKit.jsx";
 import { CultsTab } from "../cults.jsx";
 import { SettingsForm, toYou } from "../household.jsx";
 import { usesPhoneForChats } from "../hudDock.js";
-import { followPersonRequests } from "../personOpen.js";
+import { followPersonRequests, openPersonPage } from "../personOpen.js";
 import { RecordChangesList } from "../recordChanges.jsx";
 import { OneWindow } from "../window/OneWindow.jsx";
+import { FamilyTree } from "./FamilyTree.jsx";
 import { HomeTab, MemoriesTab } from "./HouseholdTabs.jsx";
 import { LustTab } from "./LustTab.jsx";
 import { Face, LOOKS_BIG, PersonPage } from "./PersonPage.jsx";
@@ -67,6 +68,8 @@ function Tiles({ name = "", people, line = lineOf, onOpen, first = FIRST }) {
   </section>;
 }
 
+// Somebody new, before anything is said of them.
+const SOMEBODY = Object.freeze({ group: "people", stage: "met", status: "active", deeds: [], stages: [] });
 export function PeopleScreen({ onClose }) {
   const game = useRuntimeState("game", selectGame), world = useRuntimeState("world", whole), texting = useRuntimeState("world", usesPhoneForChats);
   const date = game?.gameDate || "", player = game?.country || "";
@@ -74,7 +77,7 @@ export function PeopleScreen({ onClose }) {
   const [first] = useState(() => (keptIn === campaign ? kept : START)), [at, setAt] = useState(first), [editing, setEditing] = useState(null), [narrow, setNarrow] = useState(""), [find, setFind] = useState(""), [order, setOrder] = useState(ORDERS[0][0]);
   const go = (next) => { people.setError(""); setEditing(null); setAt((was) => ({ ...was, name: "", who: "", ...next })); };
   useEffect(() => { kept = at; keptIn = campaign; }, [at, campaign]);
-  useEffect(() => followPersonRequests("people", ({ tab, name, who }) => { setEditing(null); setNarrow(""); setAt((was) => ({ tab: tab || (who ? "new" : was.tab), name, who })); }), []);
+  useEffect(() => followPersonRequests("people", ({ tab, name, who, add: wanted }) => { setEditing(wanted ? SOMEBODY : null); setNarrow(""); setAt((was) => ({ tab: tab || (who ? "new" : was.tab), name, who })); }), []);
   // (What he asks his Advisor from here is in the Advisor's box: this makes way for it, and is where he left it when he comes back.)
   useEffect(() => { window.addEventListener(ADVISOR_PROMPT_EVENT, onClose); return () => window.removeEventListener(ADVISOR_PROMPT_EVENT, onClose); }, [onClose]);
 
@@ -86,6 +89,8 @@ export function PeopleScreen({ onClose }) {
   const strangers = useMemo(() => strangersOf(world, rows, { date, player, beats: getActiveWorldDirection()?.scriptedEvents || [], near }), [world, rows, date, player, near]);
   const commands = normalizeQuickCommands(world?.quickCommands ?? null).person;
   if (!world) return null;
+  // (The family tree is the whole of the window: FamilyTree.jsx. `name`: whose, where it isn't his own.)
+  if (at.tab === "tree" && !people.locked) return <FamilyTree key={at.name} world={world} date={date} player={player} who={at.name} pages={new Set(rows.map((each) => fold(each.name)))} onWho={(name) => go({ tab: "tree", name })} onOpen={openPersonPage} onBack={() => go({ tab: "home" })} onClose={onClose} />;
 
   const one = at.name ? rows.find((each) => fold(each.name) === fold(at.name)) : null, stranger = !one && (at.who ? strangers.find((each) => each.key === at.who) : at.name ? strangers.find((each) => fold(each.name) === fold(at.name)) : null);
   const way = one?.place === "new" ? strangers.find((each) => each.card?.id === one.card.id) : null;
@@ -95,7 +100,7 @@ export function PeopleScreen({ onClose }) {
   const open = (each) => go(each.card || !each.key ? { name: each.name } : { who: each.key });
   const openName = (name) => go({ name });
   const choices = narrowings(rows, household), chosen = choices.find(({ key }) => key === narrow) || null;
-  const add = () => setEditing({ group: narrow === "works" ? "circle" : narrow === "secret" ? "secret" : "people", stage: ["talking", "dating", "girlfriend", "wife", "ex"].includes(narrow) ? narrow : narrow === "friends" ? "friend" : "met", status: "active", deeds: [], stages: [] });
+  const add = () => setEditing({ ...SOMEBODY, group: narrow === "works" ? "circle" : narrow === "secret" ? "secret" : "people", stage: ["talking", "dating", "girlfriend", "wife", "ex"].includes(narrow) ? narrow : narrow === "friends" ? "friend" : "met" });
   const waiting = rows.filter((each) => each.card && lifeOf(household, each.card).projects.some((project) => !project.answer && !project.result));
   const soon = dueSoon(household, date), typed = find.trim();
   const lists = { rows: typed ? rows.filter((each) => fits(each, typed)) : rows, open, typed }, many = rows.filter((each) => each.place === tab).length >= MANY || typed;
@@ -122,7 +127,7 @@ export function PeopleScreen({ onClose }) {
           : tab === "circle" ? <CirclePage {...lists} />
           : tab === "know" ? <KnowPage {...lists} />
           : tab === "new" ? <NewPage strangers={strangers} rows={rows} typed={typed} find={find} onFind={setFind} open={open} locked={people.locked} onFound={(name) => { setFind(""); go({ tab: "new", name }); }} />
-          : tab === "home" ? <HomeTab world={world} people={people} date={date} open={openName} />
+          : tab === "home" ? <HomeTab world={world} people={people} date={date} open={openName} onTree={() => go({ tab: "tree" })} />
           : tab === "followers" ? <div><CultsTab household={household} locked={people.locked} busy={people.busy} write={people.home} onOpen={openName} player={player} /></div>
           : tab === "memories" ? <MemoriesTab world={world} rows={rows} people={people} />
           : tab === "log" ? <LustTab world={world} people={people} date={date} open={openName} order={order} near={near} />

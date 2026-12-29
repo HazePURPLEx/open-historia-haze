@@ -55,9 +55,9 @@ export function WorldView({ place = "mars", bars, towns = [], sea = "", mirrors 
   useEffect(() => { told.current = onReady; });
   useEffect(() => { latest.current = { bars, towns, sea, mirrors, comets }; asked.current?.(); }, [bars, towns, sea, mirrors, comets]);
   useEffect(() => {
-    let gone = false, globe = null, maps = null, raf = 0, last = 0, changed = true, held = false, calm = 0, scale = 3, times = [], t = 0, skin = null, seaAt = null; const look = { ...START }, still = () => reduceMotionEnabled(), canvas = ball.current, own = over.current, g = own.getContext("2d");
+    let gone = false, globe = null, maps = null, raf = 0, last = 0, changed = true, held = false, calm = 0, scale = 3, times = [], t = 0, skin = null, seaAt = null; const look = { ...START }, still = () => reduceMotionEnabled(), canvas = ball.current, room = box.current, own = over.current, g = own.getContext("2d");
     // (A small one is drawn at twice its size, or its shores would crawl.)
-    const size = () => { const { width, height } = box.current.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), fine = globe ? Math.min(Math.min(width, height) < 560 ? 2 : dpr, SCALES[scale]) : 1; for (const [one, k] of [[canvas, fine], [own, dpr]]) { const w = Math.max(1, Math.round(width * k)), h = Math.max(1, Math.round(height * k)); if (one.width !== w || one.height !== h) { one.width = w; one.height = h; } } changed = true; ask(); };
+    const size = () => { const { width, height } = room.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1), fine = globe ? Math.min(Math.min(width, height) < 560 ? 2 : dpr, SCALES[scale]) : 1; for (const [one, k] of [[canvas, fine], [own, dpr]]) { const w = Math.max(1, Math.round(width * k)), h = Math.max(1, Math.round(height * k)); if (one.width !== w || one.height !== h) { one.width = w; one.height = h; } } changed = true; ask(); };
     const draw = () => {
       const now = latest.current, W = canvas.width, H = canvas.height, R = Math.min(W, H) * 0.4 * look.near, what = worldLook(place, now.bars);
       if (globe) globe.draw({ ...what, R, x: W / 2, y: H / 2, lon: look.lon, tilt: look.tilt, drift: t * 0.0012, towns: now.towns.filter((one) => one.people !== 0).map((one) => townOf(one, one.people)) });
@@ -66,7 +66,7 @@ export function WorldView({ place = "mars", bars, towns = [], sea = "", mirrors 
         const r = Math.min(R, 420), made = ballOf(skin.it, r, { sun: [-0.62, 0.34, 0.71], spin: look.lon / (Math.PI * 2), air: rimOf(now.bars) }), g2 = canvas.getContext("2d"), part = document.createElement("canvas"); part.width = made.size; part.height = made.size; part.getContext("2d").putImageData(new ImageData(made.data, made.size, made.size), 0, 0);
         g2.clearRect(0, 0, W, H); g2.drawImage(part, W / 2 - (made.size * R) / r / 2, H / 2 - (made.size * R) / r / 2, (made.size * R) / r, (made.size * R) / r);
       }
-      const k = own.width / W, ratio = own.width / box.current.clientWidth, big = R * k; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, own.width, own.height); g.translate(own.width / 2, own.height / 2);
+      const k = own.width / W, ratio = own.width / room.clientWidth, big = R * k; g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, own.width, own.height); g.translate(own.width / 2, own.height / 2);
       if (now.mirrors) drawMirrors(g, big, t, ratio); if (now.comets && !still()) drawComet(g, big, t, ratio); drawNames(g, big, { lon: look.lon, tilt: globe ? look.tilt : 0.175 }, { towns: now.towns, sea: now.bars.water > 0.2 ? now.sea : "", seaAt }, ratio);
     };
     const step = (now) => {
@@ -83,12 +83,12 @@ export function WorldView({ place = "mars", bars, towns = [], sea = "", mirrors 
     const wheel = (event) => { event.preventDefault(); look.near = clamp(look.near * Math.exp(-event.deltaY * 0.0012), 0.7, 3.2); asked.current(); };
     const press = (event) => { const by = { ArrowLeft: ["lon", -0.15], ArrowRight: ["lon", 0.15], ArrowUp: ["tilt", 0.12], ArrowDown: ["tilt", -0.12] }[event.key]; if (by) look[by[0]] = by[0] === "tilt" ? clamp(look.tilt + by[1], -1.3, 1.3) : look.lon + by[1]; else if (event.key === "+" || event.key === "=") look.near = Math.min(3.2, look.near * 1.15); else if (event.key === "-") look.near = Math.max(0.7, look.near / 1.15); else return; event.preventDefault(); asked.current(); };
     const lost = (event) => { event.preventDefault(); plainly("the graphics card let go of it"); }, seen = () => { last = 0; changed = true; ask(); };
-    const heard = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["keydown", press]]; for (const [name, f] of heard) own.addEventListener(name, f); if (!inPage) own.addEventListener("wheel", wheel, { passive: false }); canvas.addEventListener("webglcontextlost", lost); document.addEventListener("visibilitychange", seen); const watch = new ResizeObserver(size); watch.observe(box.current);
+    const heard = [["pointerdown", down], ["pointermove", move], ["pointerup", up], ["pointercancel", up], ["keydown", press]]; for (const [name, f] of heard) own.addEventListener(name, f); if (!inPage) own.addEventListener("wheel", wheel, { passive: false }); canvas.addEventListener("webglcontextlost", lost); document.addEventListener("visibilitychange", seen); const watch = new ResizeObserver(size); watch.observe(room);
     void (async () => {
       try {
         const [all, { createGlobe }] = await Promise.all([loadMaps(place), import("./globeGl.js")]); if (gone) return;
         if (!plain) try { globe = createGlobe(canvas); globe.wear(all); } catch (error) { plainly(error); return; }
-        if (Math.min(box.current.clientWidth, box.current.clientHeight) < 560) scale = SCALES.length - 1; maps = all; seaAt = seaSpot(place, all); size(); setReady(place); told.current?.();
+        if (Math.min(room.clientWidth, room.clientHeight) < 560) scale = SCALES.length - 1; maps = all; seaAt = seaSpot(place, all); size(); setReady(place); told.current?.();
       } catch (error) { console.warn("The maps of this world couldn't be read.", error); if (!gone) setReady("none"); }
     })();
     return () => { gone = true; cancelAnimationFrame(raf); watch.disconnect(); asked.current = null; for (const [name, f] of heard) own.removeEventListener(name, f); own.removeEventListener("wheel", wheel); canvas.removeEventListener("webglcontextlost", lost); document.removeEventListener("visibilitychange", seen); globe?.destroy(); };

@@ -1,0 +1,93 @@
+/*! Open Historia — how high the ground of a whole world is, anywhere on it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// The large shapes come from the world's own maps (world/worldMaps.js): its coasts, basins and mountains. A map has a point for every ten kilometres; everything smaller is made up
+// here, out of the place on the globe alone, so that it is the same each time he comes back and wherever he landed. The noise is the one the picture from space is drawn with
+// (fly/planet.js), worked out as a graphics card does it, so that the coasts and hills he saw from up there are the ones he comes down to. Pure.
+import { heightAt } from "../world/worldMaps.js";
+import { bogged, evens, HUMPS, lies, PATCHES, sinks } from "./bog.js";
+
+const f = Math.fround, PI = Math.PI, clamp = (v, low, high) => (v < low ? low : v > high ? high : v), mix = (a, b, t) => a + (b - a) * t;
+export const smooth = (from, to, v) => { const t = clamp((v - from) / (to - from), 0, 1); return t * t * (3 - 2 * t); };
+const K = f(0.1031), Q = f(31.32), part = (v) => f(v - Math.floor(v));
+const dice = (x, y, z) => { x = part(f(f(x) * K)); y = part(f(f(y) * K)); z = part(f(f(z) * K)); const d = f(f(f(x * f(z + Q)) + f(y * f(y + Q))) + f(z * f(x + Q))); return part(f(f(f(x + d) + f(y + d)) * f(z + d))); };
+const wave = (x, y, z) => {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let u = x - i, v = y - j, w = z - k; u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v); w = w * w * (3 - 2 * w);
+  return mix(mix(mix(dice(i, j, k), dice(i + 1, j, k), u), mix(dice(i, j + 1, k), dice(i + 1, j + 1, k), u), v), mix(mix(dice(i, j, k + 1), dice(i + 1, j, k + 1), u), mix(dice(i, j + 1, k + 1), dice(i + 1, j + 1, k + 1), u), v), w);
+};
+const cloudy = (x, y, z, turns) => { let sum = 0, by = 0.5, all = 0; for (let n = 0; n < turns; n += 1) { sum += wave(x, y, z) * by; all += by; by *= 0.5; x = f(x * 2.03 + 17.3); y = f(y * 2.03 + 17.3); z = f(z * 2.03 + 17.3); } return sum / all; };
+// Finer than the picture from space goes: counted in whole numbers, so that it is exact however far out the place is.
+const whole = (x, y, z) => { let n = (Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(z, 2246822519)) | 0; n = Math.imul(n ^ (n >>> 13), 1274126177); return ((n ^ (n >>> 16)) & 0xffffff) / 16777216; };
+export const ripple = (x, y, z) => {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z); let u = x - i, v = y - j, w = z - k; u = u * u * u * (u * (u * 6 - 15) + 10); v = v * v * v * (v * (v * 6 - 15) + 10); w = w * w * w * (w * (w * 6 - 15) + 10);
+  return mix(mix(mix(whole(i, j, k), whole(i + 1, j, k), u), mix(whole(i, j + 1, k), whole(i + 1, j + 1, k), u), v), mix(mix(whole(i, j, k + 1), whole(i + 1, j, k + 1), u), mix(whole(i, j + 1, k + 1), whole(i + 1, j + 1, k + 1), u), v), w) - 0.5;
+};
+// Craters of about one size, as the picture from space has them: how high the ground is by them, in the size of their cells. A flat floor, a wall that is steepest half way up, a round rim and a slow slope outside; no edge is quite a circle, and many are worn nearly flat. (The same sums as in fly/planet.js.)
+// (Each has its middle close to the ground, and how far off that is goes along the ground: one that the ground only grazes would come out as a round lump.)
+// (What stands in a cell is kept for a while: the points of a piece ask for the same few again and again.)
+const KEPT = 8192, held = new Float64Array(KEPT * 3).fill(NaN), pit_ = new Float32Array(KEPT * 5), NEAR = 0.5, COMES = 0.13, BOTTOM = -0.44;
+const cellAt = (a, b, c) => {
+  const o = (Math.imul(a, 73856093) ^ Math.imul(b, 19349663) ^ Math.imul(c, 83492791)) & (KEPT - 1), k = o * 3, n = o * 5; if (held[k] === a && held[k + 1] === b && held[k + 2] === c) return n; held[k] = a; held[k + 1] = b; held[k + 2] = c;
+  const size = dice(a + 7.7, b + 7.7, c + 7.7); pit_[n] = 0.12 + 0.46 * size * size * size; pit_[n + 1] = 0.08 + 0.84 * dice(a, b, c); pit_[n + 2] = 0.08 + 0.84 * dice(a + 1.3, b + 1.3, c + 1.3); pit_[n + 3] = 0.08 + 0.84 * dice(a + 2.9, b + 2.9, c + 2.9); pit_[n + 4] = 0.2 + 0.95 * dice(a + 5, b + 5, c + 5) ** 2; return n;
+};
+const dents = (x, y, z) => {
+  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), far = 2 * Math.sqrt(x * x + y * y + z * z); let sum = 0;
+  for (let c = k - 1; c <= k + 1; c += 1) for (let b = j - 1; b <= j + 1; b += 1) for (let a = i - 1; a <= i + 1; a += 1) {
+    const n = cellAt(a, b, c), r = pit_[n], dx = x - a - pit_[n + 1], dy = y - b - pit_[n + 2], dz = z - c - pit_[n + 3], all = dx * dx + dy * dy + dz * dz, up = (all - 2 * (x * dx + y * dy + z * dz)) / far; if (up > NEAR * r || up < -NEAR * r) continue; const off = Math.max(0, all - up * up); if (off >= 3.61 * r * r) continue;
+    const k_ = (2 * up) / far, X = (dx + x * k_) / r + a, Y = (dy + y * k_) / r + b, Z = (dz + z * k_) / r + c, d = (Math.sqrt(off) / r) * (1 + 0.34 * (wave(f(X * 1.7), f(Y * 1.7), f(Z * 1.7)) - 0.5) + 0.14 * (wave(f(X * 4.3), f(Y * 4.3), f(Z * 4.3)) - 0.5)); if (d >= 1.7) continue;
+    const deep = d < 1 ? BOTTOM + (COMES - BOTTOM) * smooth(0.3, 1, d) : COMES * (1 - smooth(1, 1.7, d)); sum += deep * pit_[n + 4] * r * (1 - smooth(0.3, NEAR, Math.abs(up) / r));
+  } return sum;
+};
+const DENTS = [[26, 0.3, 1], [118, 0.36, 1], [640, 0.42, 0.7], [4100, 0.5, 0.6], [26000, 0.55, 0.6]]; // [cells across, how deep, how much of it its colour shows: a floor is darker, a rim lighter]
+const lin = Float32Array.from({ length: 256 }, (_, n) => (n / 255) ** 2.2), hex = (h) => [lin[(h >> 16) & 255], lin[(h >> 8) & 255], lin[h & 255]];
+// (Under a haze that never clears, Titan's, its dust has long covered the ice.)
+const VEILED = [0.42, 0.42, 0.42];
+const DRY = hex(0x85703f), GRASS = [hex(0x8c8a4c), hex(0x6f8443)], WOOD = [hex(0x37562f), hex(0x28482a)], BEACH = hex(0xc9b083), blend = (a, b, t) => { for (let n = 0; n < 3; n += 1) a[n] = mix(a[n], b[n], t); return a; };
+
+/** `maps`: { heights, rivers, base } of worldMaps.js; `look`: worldLook.js ({ bars, sea }); `radius`: half across the world, in metres; `airless`: craters all over it; `towns`: [{ here(n), at(x, z), sea, high }] of cityGround, whose land it runs into. */
+export const createHeights = ({ maps, look, radius, airless = false, towns = [] }) => {
+  const { heights, rivers, base } = maps, { bars, sea } = look, hidden = look.veil || 0, white = (r, g, b) => blend([r, g, b], VEILED.map((one, n) => one * (look.veilColour?.[n] ?? 1)), hidden), own_ = look.grows && Object.fromEntries(Object.entries(look.grows).map(([name, text]) => [name, hex(parseInt(text.slice(1), 16))])), dry_ = own_?.dry || DRY, grass_ = own_ ? [own_.open, own_.open] : GRASS, wood_ = own_ ? [own_.thick, own_.thick] : WOOD, beach_ = own_?.shore || BEACH, SNOWS = [white(0.84, 0.89, 0.94), white(0.8, 0.85, 0.9), white(0.88, 0.91, 0.94)], { w, h } = heights, pits = airless ? 1 : 0.55 * (1 - Math.min(1, bars.water * bars.air * 6)), lakes = smooth(0.3, 0.65, bars.water), lakeFrom = lakes > 0.02 ? mix(1700, 430, lakes) : 1e9, calmer = airless ? 0.55 : 1, wet = bars.water > 0.15;
+  const high = new Float32Array(w * h), deep = new Float32Array(w * h); for (let n = 0; n < high.length; n += 1) { high[n] = heightAt(heights.data[n * 4], heights.data[n * 4 + 1]); deep[n] = heights.data[n * 4 + 2] * 10; }
+  // (Between four points of a map it goes softly, as in the picture from space.)
+  const soft = (map, u, v) => { const x = u * w - 0.5, y = clamp(v * h - 0.5, 0, h - 1.001), i = Math.floor(x), j = Math.floor(y), s_ = x - i, t_ = y - j, s = mix(s_ * s_ * s_ * (s_ * (s_ * 6 - 15) + 10), s_, 0.35), t = mix(t_ * t_ * t_ * (t_ * (t_ * 6 - 15) + 10), t_, 0.35), a = ((i % w) + w) % w, b = (a + 1) % w, r = j * w, q = Math.min(h - 1, j + 1) * w; return mix(mix(map[r + a], map[r + b], s), mix(map[q + a], map[q + b], s), t); };
+  const point = (map, u, v, out) => { const x = u * map.w - 0.5, y = clamp(v * map.h - 0.5, 0, map.h - 1.001), i = Math.floor(x), j = Math.floor(y), s = x - i, t = y - j, a = ((i % map.w) + map.w) % map.w, b = (a + 1) % map.w, r = j * map.w, q = Math.min(map.h - 1, j + 1) * map.w; for (let n = 0; n < 3; n += 1) out[n] = mix(mix(map.data[(r + a) * 4 + n], map.data[(r + b) * 4 + n], s), mix(map.data[(q + a) * 4 + n], map.data[(q + b) * 4 + n], s), t) / 255; return out; };
+  const it = { high: 0, water: -1e9, hue: [0, 0, 0], patch: 1 }, own = [0, 0, 0], damp = [0, 0, 0];
+  /** `x`, `y`, `z`: a place on the globe as fly/ has it, one long; `fine`: how far apart the points are that are asked for, in metres; `hue`: its colour from far off as well.
+      Gives { high: metres over the world's own zero, water: how high the water stands there, far below it where there is none, hue, patch: how wet a drowned land looks from far off (bog.js PATCHES) }, the same object each time. */
+  const at = (x, y, z, fine = 0, hue = false) => {
+    const la = Math.asin(clamp(y, -1, 1)), lo = Math.atan2(x, z), u = lo / (2 * PI) + 0.5, v = 0.5 - la / PI, a = f(x * 60), b = f(y * 60), c = f(z * 60), n1 = cloudy(a, b, c, 5), n2 = cloudy(f(x * 14) + 9, f(y * 14), f(z * 14) + 2, 4), bu = u + ((n1 - 0.5) * 3) / w, bv = v + ((cloudy(a + 9, b + 9, c + 9, 3) - 0.5) * 2) / h;
+    const map = soft(high, bu, bv), lake = lakeFrom < 1e8 ? soft(deep, bu, bv) - lakeFrom : -1e9, over = map - sea, slope = Math.hypot(soft(high, bu + 1.2 / w, bv) - soft(high, bu - 1.2 / w, bv), soft(high, bu, bv + 1.2 / h) - soft(high, bu, bv - 1.2 / h));
+    // How wild it is: where the map itself is steep, and here and there by itself. Beside water it is quiet, so that coasts lie where they lay from above.
+    const wild = clamp(smooth(150, 1900, slope) + 0.4 * smooth(0.52, 0.7, n2), 0, 1) * calmer, quiet = smooth(0, 190, Math.abs(over)) * smooth(0, 260, Math.abs(lake)), k = radius / 420, n3 = cloudy(f(x * 420), f(y * 420), f(z * 420), 5);
+    let more = (n3 - 0.5) * (70 + 760 * wild) * Math.min(1, k / 6000);
+    // Ridges, by their own noise: [how far apart, how high]; each finer one lies on the flanks of the last.
+    const X = x * radius, Y = y * radius, Z = z * radius; let ridge = 0, size = 1, stands = 1, apart = 2600; for (let n = 0; n < 7 && apart > fine * 1.5; n += 1) { const s = 1 - Math.abs(2 * ripple(X / apart + n * 7.3, Y / apart, Z / apart - n * 3.1)) * 1.9, q = Math.max(0, s) ** 2; ridge += q * size * stands; stands = clamp(q * 1.6, 0, 1); size *= 0.47; apart *= 0.49; }
+    more += (ridge - 0.55) * (24 + 420 * wild);
+    let little = 0; for (const [far, much] of [[170, 7 + 16 * wild], [61, 2.2 + 4 * wild], [19, 0.7], [6.3, 0.2]]) if (far > fine * 1.5) little += ripple(X / far, Y / far, Z / far) * much;
+    let pit = 0, dented = 0; if (pits > 0.01) for (const [cells, much, shows] of DENTS) { if ((radius / cells) * 0.5 < fine) break; const dent = dents(x * cells, y * cells, z * cells); pit += dent * (radius / cells) * much * pits; dented += dent * shows; }
+    let ground = more * quiet + little * (0.25 + 0.75 * quiet) + pit * (airless ? 1 : quiet), water = -1e9; if (over > 0) { ground = Math.max(ground, -over * 0.75); ground += map; } else ground = map + Math.min(ground, -over * 0.6);
+    if (over < 420) water = sea; if (lake > -260) { const level = map - 1.5 - Math.max(0, -lake) * 8; if (level > water) water = level; if (lake > 0) ground = map - 1.5 - Math.min(45, lake * 0.12) + little * 0.2; }
+    // (A drowned land, where it isn't too steep for water to lie. Beside its sea and its lakes it goes over into their shores.)
+    let flat = look.bog ? (1 - smooth(0.25, 0.55, wild)) * smooth(6, 26, over) * smooth(-40, -140, lake) : 0, less = little * 0.8;
+    if (hue) {
+      point(base, bu, base.merc ? clamp(0.5 - Math.log(Math.tan(PI / 4 + clamp(la, -1.4748, 1.4748) / 2)) / (2 * PI), 0.0003, 0.9997) : bv, own); point(rivers, bu, bv, damp); const col = it.hue, grey = 0.35 * own[0] ** 2.2 + 0.5 * own[1] ** 2.2 + 0.15 * own[2] ** 2.2, bright = mix(1.01, 0.62 + 0.5 * n1 + 0.28 * n3, airless ? 0.4 : 1) * (airless ? clamp(1 + dented * pits * 4, 0.6, 1.4) : 1); for (let n = 0; n < 3; n += 1) col[n] = mix(grey, own[n] ** 2.2, 0.84) * bright * mix(1.08, 0.5, airless && bars.air < 0.004 ? pits : 0);
+      const lad = Math.abs((la * 180) / PI), cla = Math.max(0.08, Math.cos(la)), here = map + more * 0.5, temp = mix(-52, 15, bars.warmth) + 30 * (cla * cla - 0.45) - Math.max(0, (here + 2000) / 1000) * 3.4 * smooth(0.1, 0.8, bars.air) + (n2 - 0.5) * 9, moist = clamp(damp[1] * 1.5 + 0.44 * (n2 - 0.5) + 0.1 * bars.water + 0.62 * (look.mud || 0), 0, 1), dull = mix(1, 0.66, smooth(0.25, 0.8, moist) * smooth(0.2, 0.6, bars.water)); for (let n = 0; n < 3; n += 1) col[n] *= dull;
+      const grow = smooth(0, 1, bars.life * 1.45 + (n2 - 0.5) * 0.55 - (1 - moist) * 0.95) * smooth(-7, 6, temp) * smooth(0.05, 0.42, moist + bars.life * 0.33 + (n1 - 0.5) * 0.35) * (1 - smooth(3500, 9000, here));
+      if (grow > 0) { const g = blend([...dry_], blend([...grass_[0]], grass_[1], n2), smooth(0.12, 0.45, grow + (n1 - 0.5) * 0.3)); blend(g, blend([...wood_[0]], wood_[1], smooth(14, 26, temp)), smooth(0.42, 0.8, grow * mix(0.7, 1.15, moist) + (n1 - 0.5) * 0.55)); const much = 0.6 + 0.5 * n1 + 0.3 * n3; for (let n = 0; n < 3; n += 1) g[n] *= much; blend(col, g, smooth(0, 0.42, grow)); }
+      const snow = (1 - smooth(-20, -9, temp + (n1 - 0.5) * 14 + (n2 - 0.5) * 10)) * smooth(0.1, 0.32, bars.air) * smooth(0.08, 0.3, bars.water) * mix(0.65, 1, 1 - smooth(-26, -14, temp)); blend(col, SNOWS[0], snow * 0.94);
+      const edge = 84 - 44 * clamp((bars.air - 0.01) / 0.15, 0, 1) ** 0.6; blend(col, SNOWS[1], smooth(edge, edge + 11, lad + (n2 - 0.5) * 16 + (n1 - 0.5) * 9) * 0.78 * (1 - smooth(-14, 2, temp)) * smooth(0.008, 0.02, bars.air));
+      const cap = mix(80.5, 84.5, bars.warmth) + (n2 - 0.5) * 7; blend(col, SNOWS[2], smooth(cap, cap + 1.6, lad) * smooth(0.004, 0.012, bars.air) * (1 - 0.9 * smooth(0.55, 0.95, bars.warmth))); if (wet && over > 0 && over < 110) blend(col, beach_, 0.55 * (1 - over / 110));
+    }
+    for (const town of towns) { const p = town.here(x, y, z); if (!p) continue; const off = Math.hypot(p.x, p.z); if (off > OUT) continue; const level = town.high + town.sea; const its = town.high + town.at(p.x, p.z), far = smooth(IN, OUT, off), rise = look.bog ? Math.ceil((level + 4.5) / look.bog.step) * look.bog.step - level + 0.5 : 5; // (In a drowned land just as high as one of its steps, where pools can lie.)
+      // (His city's own land is drowned as well, from a little way off its paving on, and so is what lies between the two.)
+      ground = mix(its, ground, far); const shore = level + rise * smooth(SHORE, SHORE + 500, off) - 0.5, raised = off > SHORE && Math.abs(level - water) > 1, filled = raised ? smooth(0, 3, shore - ground) : 0; if (raised) ground = Math.max(ground, shore); water = level;
+      if (look.bog) { const steep = mix(lies(town.at, p.x, p.z, its - town.high), 1 - smooth(0.25, 0.55, wild), Math.max(far, filled)); flat = mix(smooth(25, 90, town.beside(p.x, p.z)) * smooth(0.6, 4, ground - level) * steep, flat, smooth(OUT - 600, OUT, off)); less *= far; } }
+    it.patch = 1; if (flat > 0) { let hump = 0, patch = 0.42; const even = evens(fine); for (const [far, much] of HUMPS) if (far > fine * 1.5) hump += ripple(X / far + 31, Y / far, Z / far + 7) * much; for (const [far, much] of PATCHES) patch += ripple(X / far + 5, Y / far + 13, Z / far) * much * smooth(fine, fine * 3, far); it.patch = mix(1, patch, flat);
+      const its = bogged(ground - less, hump, look.bog); if (even < 1) water = Math.max(water, its.water - sinks(flat, look.bog.step) - even * look.bog.step); ground = mix(ground, its.high, flat * (1 - even)); }
+    it.high = ground; it.water = water; return it;
+  };
+  return { at, sea, radius, /** Whether what grows here has colours of its own, and grows wherever it isn't white. */ lush: Boolean(own_), /** How far over the water ground must lie for a ship to stand on it, in metres: in a drowned land its legs may stand in it. */ dry: look.bog ? -0.3 : 0.4, /** How high the land lies there on the whole, its hills left out. */ level: (x, y, z) => { const la = Math.asin(clamp(y, -1, 1)); return soft(high, Math.atan2(x, z) / (2 * PI) + 0.5, 0.5 - la / PI); } };
+};
+/** How high a city's paving lies. `its`: how high the land lies there on the whole; `sea`: the world's; `own`: the city's sea, counted from its paving. Where the world's sea would be over it, the city stands so high that both are one water. */
+export const pavedAt = (its, sea, own) => Math.max(its, sea, own > DRY_TOWN ? sea - own : sea);
+const DRY_TOWN = -700; // (a city's own sea lies this deep only where it has none: ground/land.js)
+// How far from its middle a city's own land goes on by itself, where the world's has taken over from it, and from where on no water of its own is left.
+export const IN = 1900, OUT = 4000, SHORE = 2900;

@@ -140,6 +140,10 @@ export const HOST_ONLY_WORLD_KEYS = Object.freeze([
   "makerRules",
   "intimacyRules",
   "builtInRules",
+  // Dev mode: his own, under Cheats, which a shared game does not have.
+  "devMode",
+  "lockedRules",
+  "lockedScenario",
   // Native event cards: one player's private choices and memories (runtime/nativeEvents; refused in a shared game).
   "nativeEvents",
   "actionSuggestions", "chargedRefusals", "chatKnowledgeCursors", "consolidatedHistory",

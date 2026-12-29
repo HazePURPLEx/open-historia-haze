@@ -1,0 +1,19 @@
+/*! Open Historia — his legend. AGPL-3.0-or-later. */
+.oh-legend-rows, .oh-legend-who { display: grid; gap: .5rem; margin: .6rem 0; }
+:is(.oh-legend-rows, .oh-legend-who) > button { background: #171c21; border: 1px solid #39434c; border-radius: 12px; color: #f4f1ea; cursor: pointer; display: grid; font: 600 .9rem/1.35 Figtree, system-ui, sans-serif; gap: .1rem; padding: .65rem .8rem; text-align: left; width: 100%; }
+:is(.oh-legend-rows, .oh-legend-who) > button:hover { border-color: #d6a54b; }
+.oh-legend-rows em { color: #b6bcc2; font-size: .84rem; font-style: normal; }
+.oh-legend-rows strong { font-size: .98rem; font-weight: 800; line-height: 1.25; }
+.oh-legend-rows span { color: #f0cd8b; font-size: .86rem; }
+.oh-legend-rows span[data-none] { color: #b6bcc2; }
+.oh-legend-who > button[aria-pressed=true] { background: #2c2517; border-color: #d6a54b; }
+.oh-legend-who b { font-size: .95rem; font-weight: 800; }
+.oh-legend-who span { color: #b6bcc2; font-size: .86rem; }
+.oh-space .oh-legend-ask { color: var(--ink); font-weight: 700; margin: .9rem 0 0; }
+.oh-monument { align-items: center; aspect-ratio: 4 / 5; background: #232a31; border-radius: 14px; color: #b6bcc2; display: flex; font-size: .9rem; justify-content: center; margin: .8rem 0; overflow: hidden; width: 100%; }
+.oh-monument:not([data-waits]):empty { display: none; }
+.oh-monument img { display: block; height: 100%; object-fit: cover; width: 100%; }
+.oh-legend-page .oh-aloft-bar { align-items: center; display: flex; gap: .7rem; margin: .5rem 0 .3rem; }
+.oh-legend-page .oh-space-line { align-items: center; display: flex; justify-content: space-between; min-height: 1.9rem; }
+.oh-legend-page .oh-legend-rows { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.oh-space aside .oh-space-under + .oh-win-row { margin-top: .7rem; }

@@ -10,13 +10,13 @@ import { VoteCard } from "../voteCard.jsx";
 import { YoursInTheHouse } from "../web/YoursInTheHouse.jsx";
 
 // `cards`: voteCards' own; `later`: [{ id, name, when }]; `leaning`: { "<vote id>": { "<side>": weight } }; `carriers`: who could carry a
-// law for him; `carries`: the woman of his web who puts it forward (politicsDoor.js), or ""; `own`: whether this country's laws are here to change or to read in full (his home, or one he leads).
-export function VotesTab({ world, place, names, cards, later, leaning, carriers, carries, grip, own, date = "" }) {
+// law for him; `carries`: the woman of his web who puts it forward (politicsDoor.js), or ""; `at`: what stepping in to one needs (voteCard.jsx); `own`: whether this country's laws are here to change or to read in full (his home, or one he leads).
+export function VotesTab({ world, place, names, cards, later, leaning, carriers, carries, grip, own, date = "", at = null }) {
   const [law, setLaw] = useState(""), said = law.trim();
   const inForce = own ? [] : lawsOf(world?.laws || [], place).filter((one) => one.status === "in force").reverse();
   return <div className="oh-win-two">
     {cards.map((vote) => { const leans = Object.entries(leaning[vote.id] || {}).sort((a, b) => b[1] - a[1]); return <div key={vote.id} className="oh-power-vote">
-      <VoteCard vote={vote} country={place} />
+      <VoteCard vote={vote} country={place} at={at} />
       {leans.length > 0 && !vote.won && <p><span>Among the people in power:</span> <b data-no-translate>{leans.map(([side, weight]) => `${side} ${weight}`).join(", ")}</b></p>}
     </div>; })}
     {later.length > 0 && <article className="ohc-card"><small>{cards.length ? "After that" : "To come"}</small>

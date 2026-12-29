@@ -51,11 +51,13 @@ export const CIRCLE_MOST = Object.freeze({ get people() { return keptOf("m-peopl
 // What a card's fields hold at most.
 // (`met`, where and how he met them, and `relationship`, how things are between them in a word or two: kept here for
 // everyone, the one record of a person that the household's contacts and profiles share: runtime/people.js.)
-const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 200, species: 60, powers: 400, deal: 400, where: 240, orders: 400, loyalty: 60, feels: 240, notes: 800, met: 240, relationship: 60, partner: 160, talent: 300 });
+const FIELD_MOST = Object.freeze({ name: 60, title: 120, role: 200, species: 60, powers: 400, deal: 400, where: 240, orders: 400, loyalty: 60, feels: 240, notes: 800, met: 240, relationship: 60, partner: 160, parents: 160, talent: 300 });
 // `talent`: what he sees in them that others miss (a power of his that reads people: their real gift, what drives them,
 // how far their loyalty goes), in the Advisor's words; his to know, never theirs.
 // `partner`: who they are with, by name, and how it stands ("Hugo Carrington, on-off boyfriend"; HazePURPLEx,
 // 2026-12-16); never what is between them and him, which is `relationship`.
+// `parents`: their mother and father, by name, with a comma between (family/tree.js).
+export const parentsOf = (person) => String(person?.parents ?? "").split(",").map((name) => name.replace(/\s+/g, " ").trim()).filter(Boolean).slice(0, 2);
 export const CIRCLE_FIELDS = Object.freeze(Object.keys(FIELD_MOST));
 
 const list = (value) => (Array.isArray(value) ? value : []);
@@ -157,10 +159,14 @@ export const normalizePerson = (raw) => {
   const person = { id: oneLine(raw.id, 60), name, group: groupOf(raw.group) || "circle" };
   for (const key of CIRCLE_FIELDS) if (key !== "name") person[key] = fitLine(raw[key], FIELD_MOST[key]);
   person.status = statusOf(raw.status) || "active";
+  // The day they died, where it is known.
+  if (person.status === "dead" && dateOf(raw.died)) person.died = dateOf(raw.died);
   // How someone gets on with him (People above all): one of STANDINGS, said as the AI may say it ("friendly", "hates
   // him"), and when he last saw them.
   person.standing = standingOf(raw.standing);
   person.lastSeen = dateOf(raw.lastSeen);
+  // The day they died, where it is known.
+  const died = person.status === "dead" ? dateOf(raw.died) : ""; if (died) person.died = died;
   // Since when he has known them.
   person.since = dateOf(raw.since);
   // What they are to him, and what they have been. One of his friends (an old save's) is a friend; of those he does not
@@ -449,6 +455,8 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
       // A status the cards do not know leaves the one they have: "badly hurt" is not "active".
       if (key === "status") {
         if (statusOf(fields[key])) next.status = statusOf(fields[key]);
+        // (Said of somebody who was alive till now, it was that day; of somebody new, only where the line says the day.)
+        if (next.status === "dead" && !next.died) next.died = dateOf(fields.died) || (found && found.status !== "dead" ? dateOf(fields.date) || dateOf(date) : "");
         continue;
       }
       if (key === "standing") {
@@ -729,7 +737,7 @@ export const skipAgeField = (marks = MARKS_ASKED) => (marks ? "age: <their true 
 const ADVISOR_GRAMMAR = [
   "To change the cards, add one line per change at the end of the reply (the game files them and takes them out of what is shown):",
   "[CIRCLE] <add|update|remove> | name: <name> | field: value | field: value",
-  "Fields: group (circle, friend, secret or people), title, role, species, powers, deal (a secret agent's agreement: what they do for him and what he gives them), where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, exposed, retired or dead), loyalty, standing (how they get on with him: hostile, cold, neutral, warm or close), feels (why, or how they see him, a few words), met (where and how he met them), stage (what they are to him: met, known, talking, dating, girlfriend, wife, ex, friend or family), relationship (only what the stage does not say, in a word or two: cooling off, rivals, client), partner (who they are with other than him, by name, and how it stands: \"Hugo Carrington, on-off boyfriend\"; none when it ends), born (when they were born: YYYY-MM-DD, or the year; or age: <years> as of today, and the game keeps their age from then on), origin (the country their family is from), notes (what is known of them, written whole as it should now read: it replaces what was there, and is the same note as her contact's and profile's, so write it on one of them only; facts about them, never a remark about the filing such as \"unchanged\"), " + ADVISOR_WANTS + ", deed (something they just did, a few words: it is added to their record).",
+  "Fields: group (circle, friend, secret or people), title, role, species, powers, deal (a secret agent's agreement: what they do for him and what he gives them), where (where they are and what they are doing), orders (what they do without being asked), status (active, wounded, missing, captured, exposed, retired or dead), loyalty, standing (how they get on with him: hostile, cold, neutral, warm or close), feels (why, or how they see him, a few words), met (where and how he met them), stage (what they are to him: met, known, talking, dating, girlfriend, wife, ex, friend or family), relationship (only what the stage does not say, in a word or two: cooling off, rivals, client), partner (who they are with other than him, by name, and how it stands: \"Hugo Carrington, on-off boyfriend\"; none when it ends), parents (their mother and father, by name), born (when they were born: YYYY-MM-DD, or the year; or age: <years> as of today, and the game keeps their age from then on), origin (the country their family is from), notes (what is known of them, written whole as it should now read: it replaces what was there, and is the same note as her contact's and profile's, so write it on one of them only; facts about them, never a remark about the filing such as \"unchanged\"), " + ADVISOR_WANTS + ", deed (something they just did, a few words: it is added to their record).",
   "Keep the cards up to date yourself, without being asked; he never has to add anyone by hand:",
   "- Add someone the moment the story makes them his: he appoints, recruits, hires, summons or creates them, they swear themselves to him, or he takes them on as an agent, commander, advisor or guard (group: circle); or he and someone become friends (group: friend); or he makes a secret deal with anyone or anything to work for him unknown to the world, or sends someone in as a hidden agent (group: secret, with the deal). Fill in every field the story has given (title, role, species, powers, where, orders); leave out what it has not.",
   AGE_RULE,
@@ -783,6 +791,13 @@ export const withMetByPlans = (before, after) => {
     return person.stage ? { ...seen, met: oneLine(plan.where ? `${plan.what}, ${plan.where}` : plan.what, 200) } : withStage(seen, "met", plan.date);
   }) : [];
   return changed ? { ...after, circle: { ...after.circle, people } } : after;
+};
+// Whoever's card has turned "dead" between two worlds died that day, unless the card says which. Asked wherever a change is written down
+// (recordChanges.js), so that nobody who writes one has to think of it. Of somebody whose card came as a dead one's, the day isn't known.
+export const withDeathDays = (before, after, date) => {
+  if (!dateOf(date) || !after?.circle || before?.circle === after.circle) return after;
+  const alive = new Set(list(before?.circle?.people).filter((person) => person?.status !== "dead").map((person) => person?.id || fold(person?.name))), dies = (person) => person?.status === "dead" && !person.died && alive.has(person.id || fold(person.name));
+  return list(after.circle.people).some(dies) ? { ...after, circle: { ...after.circle, people: after.circle.people.map((person) => (dies(person) ? { ...person, died: dateOf(date) } : person)) } } : after;
 };
 const notMetYet = (circle) => {
   const names = normalizeCircle(circle).people.filter((p) => p.group === "people" && p.status !== "dead" && neverMet(p)).map((p) => p.name);

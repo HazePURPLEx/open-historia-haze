@@ -6,7 +6,8 @@
 import React, { useMemo, useRef, useState } from "react";
 import { normalizeCharacter, onHimTold } from "../../runtime/character.js";
 import { SLOTS, canBeOnHim, dressedIn, isWearingOutfit, needsPlace, outfitNamed, seenOn, withOutfitOn, withOutfitSaved, withSlot, withoutOutfit } from "../../runtime/belongings.js";
-import { LEFT_SIDE, PLACE_LABEL, RIGHT_SIDE, bagKey, bagOf, bagsOnHim, howHeIs, inBox, isHeldPlace, leftText, listFor, putAt, takeOut, takeWord, whereText, withHidden, withLooks, withTakes } from "../../runtime/bodyScreen.js";
+import { LEFT_SIDE, PLACE_LABEL, RIGHT_SIDE, bagKey, bagOf, bagsOnHim, howHeIs, inBox, isHeldPlace, leftText, listFor, putAt, takeOut, takeWord, whereText, withArm, withArmLook, withHidden, withLooks, withTakes } from "../../runtime/bodyScreen.js";
+import { ARMS, armLookOf, looksFor } from "../../runtime/carriedArms.js";
 import { drugOfItem, takesOf } from "../../runtime/taking.js";
 import { hisHighText, takeOne } from "../../runtime/drugs.js";
 import { normalizeSchedule, whenInDay } from "../../runtime/schedule.js";
@@ -59,6 +60,17 @@ const About = ({ item, busy, change }) => {
       </label>}
       {takes && !drugOfItem(item) && <label>How many in a full one
         <input type="number" min="1" max="200" value={per} disabled={busy} onChange={(event) => setPer(event.target.value)} onBlur={() => { if (Number(per) !== (item.per || 1)) void say(takes, per); }} style={{ width: "5.5rem" }} />
+      </label>}
+      {!drugOfItem(item) && <label>As a weapon it is
+        <select value={item.arm || ""} disabled={busy} onChange={(event) => void change((c) => withArm(c, item.id, event.target.value))}>
+          <option value="">Not a weapon</option>
+          {Object.values(ARMS).map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
+        </select>
+      </label>}
+      {looksFor(item).length > 1 && <label>How it looks in your hand
+        <select value={armLookOf(item)} disabled={busy} onChange={(event) => void change((c) => withArmLook(c, item.id, event.target.value))}>
+          {looksFor(item).map((one) => <option key={one.id} value={one.id}>{one.name}</option>)}
+        </select>
       </label>}
       <label>Hidden: nobody you meet is told<input type="checkbox" checked={Boolean(item.secret)} disabled={busy} onChange={(event) => void change((c) => withHidden(c, item.id, event.target.checked))} /></label>
     </div>

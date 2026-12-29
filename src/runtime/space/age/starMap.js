@@ -3,6 +3,7 @@
 // what is his: where a ship of his has been (`seen`, the first day), and where a ring stands (`gate`, the day it opens). A telescope shows how big a
 // world is and what it looks like; what it is good for is known once a ship has been to its star, or from the Star Map (of the ten nearest, from the Great Telescope). Ships go there by the fleets' own orders (fleets.js), and
 // an Ark that comes where nobody lives founds a colony there. EVERY SIZE HERE IS A FIRST GUESS. Nothing is told to the AI. Pure.
+import { devModeOn } from "../../devMode.js";
 import { addGameDays } from "../../gameDates.js";
 import { AGE_ENGINE_KEYS, AGE_ENGINES } from "../orbits.js";
 import { pay } from "../program.js";
@@ -37,10 +38,10 @@ const WORDS = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eig
 // The first of his at a star: { world, row }, `row` what is told of it, or null where he has been before.
 export const withSeen = (world, star, fleet, day) => {
   const one = starNamed(star); if (!one || seenOn(world, star)) return { world, row: null };
-  if (one.hidden) return { world: withAge(world, (age) => ({ stars: { ...age.stars, [star]: { ...age.stars[star], seen: day } } })), row: { on: day, what: "star", id: star, place: star, says: `${fleet.name} is over ${worldsRound(star)[0].name}: seas, forests, and nobody at all` } };
+  if (one.hidden) return { world: withAge(world, (age) => ({ stars: { ...age.stars, [star]: { ...age.stars[star], seen: day } } })), row: { on: day, what: "star", id: star, place: star, fleet: fleet.id, says: `${fleet.name} is over ${worldsRound(star)[0].name}: seas, forests, and nobody at all` } };
   const worlds = worldsRound(star), green = worlds.find(({ kind }) => kind === "green"), sea = worlds.find(({ kind }) => kind === "sea");
   const more = green ? `, and ${green.name} has air, seas and forests` : sea ? `, and ${sea.name} is one great sea` : one.wonder ? ", and nothing like it anywhere near" : "";
-  return { world: withAge(world, (age) => ({ stars: { ...age.stars, [star]: { ...age.stars[star], seen: day } } })), row: { on: day, what: "star", id: star, place: star, says: `${fleet.name} is the first ship at ${one.name}: ${(WORDS[worlds.length] || String(worlds.length)).toLowerCase()} worlds${more}` } };
+  return { world: withAge(world, (age) => ({ stars: { ...age.stars, [star]: { ...age.stars[star], seen: day } } })), row: { on: day, what: "star", id: star, place: star, fleet: fleet.id, says: `${fleet.name} is the first ship at ${one.name}: ${(WORDS[worlds.length] || String(worlds.length)).toLowerCase()} worlds${more}` } };
 };
 
 // --- The gates ------------------------------------------------------------------------------------------------------------------------------------------------------
@@ -71,8 +72,8 @@ export const hisStars = (world, date) => {
 
 // The same of any one star.
 export const hisStar = (world, star, date) => hisStars(world, date)[star] || { seen: seenOn(world, star, date), gate: gateOn(world, star), people: 0, colonies: [], fleets: [] };
-// The worlds a fleet can be sent to from a list: those round stars where a ship of his has been. (Any other is pressed on the map.)
-export const hisWorlds = (world, date) => [...STARS.map(({ key }) => key), ...Object.keys(ageOf(world).stars).filter(isFar)].filter((key) => seenOn(world, key, date)).flatMap((key) => worldsRound(key).map((one) => one.key));
+// The worlds a fleet can be sent to from a list: those round stars where a ship of his has been. (Any other is pressed on the map; in Dev mode all are listed.)
+export const hisWorlds = (world, date) => [...STARS.map(({ key }) => key), ...Object.keys(ageOf(world).stars).filter(isFar)].filter((key) => devModeOn(world) || seenOn(world, key, date)).flatMap((key) => worldsRound(key).map((one) => one.key));
 
 // --- Its days (parts.js) -----------------------------------------------------------------------------------------------------------------------------------------------
 export const STAR_GATES = Object.freeze({

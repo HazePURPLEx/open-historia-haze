@@ -1,0 +1,17 @@
+/*! Open Historia — his companies on a small card beside the map (BusinessNear.jsx). AGPL-3.0-or-later. */
+.oh-near-left { align-items: flex-start; bottom: 4.6rem; display: flex; font-family: Figtree, system-ui, sans-serif; gap: .7rem; left: calc(1.4rem + env(safe-area-inset-left, 0px)); max-width: calc(100vw - 2.8rem - var(--oh-right-drawer-safe-offset, 0px)); pointer-events: none; position: fixed; z-index: 9998; }
+.oh-near-box { background: #0d1117; border-radius: 10px; box-sizing: border-box; color: #f4f1ea; font-size: 1rem; line-height: 1.4; max-height: calc(100vh - 8.5rem); overflow-y: auto; padding: 1rem; pointer-events: auto; position: relative; width: 20.3rem; }
+.oh-firm-card { width: 18rem; }
+.oh-near-box h2 { font-size: 1.43rem; font-weight: 700; line-height: 1.15; margin: 0; padding-right: 1.6rem; }
+.oh-near-box p { color: #c5cad0; margin: .15rem 0 0; }
+.oh-near-box [data-money=up] { color: #8fe0a2; }
+.oh-near-box [data-money=down] { color: #ffb0a3; }
+.oh-near-box .oh-near-waits { color: #ffc94d; }
+.oh-near-list { display: grid; margin: .7rem -.55rem 0; }
+.oh-near-list button { align-items: center; background: none; border: 0; border-radius: 7px; color: inherit; cursor: pointer; display: flex; font: inherit; gap: .7rem; min-height: 2.5rem; padding: .2rem .55rem; text-align: left; }
+.oh-near-list button:hover { background: #ffffff14; }
+.oh-near-list button[aria-pressed=true] { background: #ffffff21; }
+.oh-near-list button:focus-visible { outline: 2px solid #d6a54b; outline-offset: -1px; }
+.oh-near-list i { background: #4a3b1d; border-radius: 50%; color: #f0cd8b; display: grid; flex: none; font-size: .78rem; font-style: normal; font-weight: 700; height: 1.9rem; place-items: center; width: 1.9rem; }
+.oh-near-list span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.oh-near-list b { font-weight: 500; }

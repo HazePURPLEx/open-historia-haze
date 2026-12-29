@@ -2,7 +2,8 @@
 // It has a chat of its own, from the day his galaxy is open (galaxy.js galaxyOpen), and is told three things and nothing else: these rules, the game's own
 // count of what is his up there on the day he asks (never longer than SHEET_MOST), and what the two of them have said. The Advisor he has knows nothing of
 // it, and has not a word more for it. What it writes in its lines is done by orders.js. Pure. i18n-ignore: model instructions.
-import { fortuneOf } from "../../character.js";
+import { coined } from "../coins.js";
+import { fortuneOf } from "../purse.js";
 import { clean, fold } from "../atWork.js";
 import { diffGameDays } from "../../gameDates.js";
 import { AGE_ENGINES, ENGINES } from "../orbits.js";
@@ -11,6 +12,7 @@ import { choicesOf, choiceSaid, FINDS } from "./choices.js";
 import { CALLINGS, coloniesOf, freePlots } from "./colony.js";
 import { TOLD } from "./dials.js";
 import { COUNT_MOST, FACTION_ORDER, factionsCount } from "./factionsTold.js";
+import { lissCount, LISS_ORDER } from "./lissTold.js";
 import { fleetAt, fleetsOf, orderSaid, priceOfShip, SHIP_KEYS, SHIPS, shipsSaid } from "./fleets.js";
 import { goodsCount, GOODS_ORDERS } from "./goodsTold.js";
 import { galaxySum, REGION_COUNT, regionName, regionsOf, sendsOn, towardsSaid } from "./galaxy.js";
@@ -26,16 +28,17 @@ import { ageOf } from "./record.js";
 import { factionsOf, leftWith } from "./theirs.js";
 import { bestEngine, roadOn, whereSaid } from "./roads.js";
 import { STARS, worldsRound } from "./stars.js";
-import { ageTechs, dayOf, treeOf } from "./tree.js";
+import { deedLacking } from "./deeds.js";
+import { ageTechs, dayOf, treeOf, wayTo } from "./tree.js";
 import { FIRST } from "./techs.js";
 import { vaultSince } from "./vault.js";
-import { bigFirst, OF_FACTIONS, OF_WEAPONS, OF_WORKS } from "./whatHappened.js";
+import { bigFirst, OF_BATTLES, OF_CREW, OF_FACTIONS, OF_OTHERS, OF_FOOT, OF_WEAPONS, OF_WORKS } from "./whatHappened.js";
 
 export const SHEET_MOST = 1300, ABOUT_MOST = 600;
 
 // --- Its rules ----------------------------------------------------------------------------------------------------------------------------------
 // `name`: whoever is his Advisor in this game.
-export const rulesFor = (name = "", { factions = false, goods = false } = {}) => `You are ${name ? `${name}, his Advisor` : "his Advisor"}, and here you do one thing: help him run what he has among the stars. His life on Earth has a chat of its own: if he asks about it, say so in one line and leave it there.
+export const rulesFor = (name = "", { factions = false, goods = false, liss = false } = {}) => `You are ${name ? `${name}, his Advisor` : "his Advisor"}, and here you do one thing: help him run what he has among the stars. His life on Earth has a chat of its own: if he asks about it, say so in one line and leave it there.
 Talk plainly, in short sentences, like somebody good at the job who works for him. Lead with the answer. No lectures, no lists of options he didn't ask for.
 The count below is the game's own and always right. Never make up a world, a fleet, a number or a date that isn't on it. If he asks for what isn't there, say what it would take, as far as you are told.
 What he orders happens as he says it: write its line at once, and say in one short sentence what you have ordered. The game does it and puts under your answer what came of it, with the day and the cost, or why it couldn't be done. Ask only when an order could mean two different things. A question, a plan or a "what if" changes nothing: write no line.
@@ -55,13 +58,13 @@ One line for each order, after what you say, with only the parts it needs and na
 [SPACE] name | what: <colony, fleet, region or sea of a world> | call it: <new name>
 [SPACE] sell | what: power or metal | to: <country> | count: <n>
 [SPACE] give | tech: <name> | to: <country>
-[SPACE] answer | to: <country or colony that asks> | say: yes, for nothing, no, or the find to dig first${factions ? `\n${FACTION_ORDER}` : ""}${goods ? `\n${GOODS_ORDERS}` : ""}
+[SPACE] answer | to: <country or colony that asks> | say: yes, for nothing, no, or the find to dig first${factions ? `\n${FACTION_ORDER}` : ""}${goods ? `\n${GOODS_ORDERS}` : ""}${liss ? `\n${LISS_ORDER}` : ""}
 Districts: homes, farm, water, power, mine, works, laboratory, shipyard, port, garrison, park, air works. Ships: Scout, Freighter, Builder, Cruiser, Ark, Flagship.
 The people in charge are people in his life: say what they have done, never what they feel.`;
 
 // --- The count ------------------------------------------------------------------------------------------------------------------------------------------
 const short = (value, places = 2) => { const n = Math.abs(value), at = [[1e12, "tn"], [1e9, "bn"], [1e6, "m"], [1e4, "k"]].find(([size]) => n >= size); return at ? `${Number((n / at[0]).toPrecision(places))}${at[1]}` : Math.round(n).toLocaleString("en-GB"); };
-const pounds = (value) => value >= 1e15 ? `£${Math.round(value / 1e12).toLocaleString("en-GB")}tn` : `£${short(value, 3)}`, some = (value, one, many = `${one}s`) => `${short(value)} ${value === 1 ? one : many}`, and = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "");
+const pounds = coined((value) => value >= 1e15 ? `${Math.round(value / 1e12).toLocaleString("en-GB")}tn` : short(value, 3)), some = (value, one, many = `${one}s`) => `${short(value)} ${value === 1 ? one : many}`, and = (names) => (names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0] || "");
 const dayOn = (on, date) => { const said = dayIn(on); return on.slice(0, 4) === date.slice(0, 4) ? said.slice(0, -5) : said; };
 const lower = (text) => text.slice(0, 1).toLowerCase() + text.slice(1);
 const few = (rows, most) => { const left = rows.length - most; return left > 0 ? `${rows.slice(0, most).join(", ")} and ${left} more` : and(rows); };
@@ -82,11 +85,11 @@ const fleetsSaid = (world, date, { fleets, names }) => {
 // (Of the 65 alone: what came after, on Earth and in space, is told to nobody.)
 const OURS = new Set(FIRST.map(({ name }) => name));
 const researchSaid = (world, player, date, { could }) => {
-  const all = ageTechs(world).filter((one) => OURS.has(one.name)), going = all.filter((one) => one.status === "going").map((one) => `${one.name} ${Math.floor(one.done || 0)}%`), open = all.filter((one) => ["open", "rests"].includes(one.status)).map((one) => one.name), { goal: after, funding } = treeOf(world), goal = OURS.has(after) ? after : "", day = goal ? dayOf(world, player, goal, { date }) : "";
+  const all = ageTechs(world).filter((one) => OURS.has(one.name)), going = all.filter((one) => one.status === "going").map((one) => `${one.name} ${Math.floor(one.done || 0)}%`), open = all.filter((one) => ["open", "rests"].includes(one.status) && !one.deed).map((one) => one.name), { goal: after, funding } = treeOf(world), goal = OURS.has(after) ? after : "", day = goal ? dayOf(world, player, goal, { date }) : "";
   return [going.length ? `Researching: ${going.join(", ")}.` : all.every((one) => one.status === "found") ? "Every technology of space is found." : "Researching: nothing.", goal ? `After: ${goal}${day ? `, about ${dayOn(day, date)}` : ""}.` : "", funding === "paused" ? "Nothing is being spent on it." : "", open.length && could ? `Could begin: ${few(open, could)}.` : ""].filter(Boolean).join(" ");
 };
 // (What factions ask stands with them, where it is told at all: factionsTold.js.)
-const waitingSaid = (world) => [...choicesOf(world).open.filter(({ kind }) => kind !== "faction").map((one) => `${choiceSaid(one)}${one.kind === "dig" ? ` (${one.finds.map((key) => FINDS[key].name).join(" or ")})` : ""}`), ...asksOf(world).map(askSaid)];
+const waitingSaid = (world) => [...choicesOf(world).open.filter(({ kind }) => !["faction", "ship", "raid"].includes(kind)).map((one) => `${choiceSaid(one)}${one.kind === "dig" ? ` (${one.finds.map((key) => FINDS[key].name).join(" or ")})` : ""}`), ...asksOf(world).map(askSaid)];
 const regionsSaid = (world, { regions }, factions) => {
   const { begun, full, worlds } = galaxySum(world); if (!begun) return "";
   const rows = regionsOf(world).sort((a, b) => b.share - a.share || a.n - b.n), near = rows.filter((one) => !one.full && (!factions || !leftWith(world, `r${one.n}`))).slice(0, regions).map((one) => `${regionName(world, one.n)} ${one.share < 0.01 ? "just begun" : `${Math.floor(one.share * 100)}% full`}${one.run ? `, ${postSaid(world, sectorPost(one.n))}` : ""}`);
@@ -100,7 +103,7 @@ const SIZES = Object.freeze([
 export const sheetOf = (world, player, date, { factions = TOLD.factions, room = Infinity } = {}) => {
   const him = himOn(world, date), engine = bestEngine(world, date), holds = fortuneOf(world, player), month = monthOfAge(world, date), sum = (sign) => month.filter((row) => row.amount * sign > 0).reduce((all, row) => all + row.amount, 0);
   const people = coloniesOf(world, date).filter((one) => !one.moon).reduce((all, one) => all + one.people, 0), yards = ageOf(world).yards, prices = SHIP_KEYS.filter((key) => key !== "flagship" && knows(world, "Orbital Dock", date) && knows(world, SHIPS[key].tech, date)).map((key) => `${SHIPS[key].label} ${pounds(priceOfShip(world, key, date))}`);
-  const waits = waitingSaid(world), last = bigFirst(world, { from: "", to: date }).filter((row) => row.on && !OF_FACTIONS.includes(row.what) && !OF_WORKS.includes(row.what) && !OF_WEAPONS.includes(row.what) && diffGameDays(row.on, date) <= 120), where = !him ? "on the Earth" : `${him.state === "there" ? "at" : him.state === "coming" ? "on his way home from" : "going to"} ${him.where}${him.with.length ? `, with ${and(him.with.map((one) => one.name))}` : ""}`;
+  const waits = waitingSaid(world), last = bigFirst(world, { from: "", to: date }).filter((row) => row.on && !OF_FACTIONS.includes(row.what) && !OF_WORKS.includes(row.what) && !OF_FOOT.includes(row.what) && !OF_CREW.includes(row.what) && !OF_WEAPONS.includes(row.what) && !OF_BATTLES.includes(row.what) && !OF_OTHERS.includes(row.what) && diffGameDays(row.on, date) <= 120), where = !him ? "on the Earth" : `${him.state === "there" ? "at" : him.state === "coming" ? "on his way home from" : "going to"} ${him.where}${him.with.length ? `, with ${and(him.with.map((one) => one.name))}` : ""}`;
   const sheet = (size) => [
     `[The game's count, ${dayIn(date)}] He is ${where}.${Number.isFinite(holds) && holds !== null ? ` He has ${pounds(holds)}.` : ""} Space brings ${pounds(sum(1))} a month and costs ${pounds(sum(-1))}. People off the Earth: ${short(people)}.`,
     `Fastest: ${(AGE_ENGINES[engine] || ENGINES[engine]).label}. ${researchSaid(world, player, date, size)}`,
@@ -110,8 +113,8 @@ export const sheetOf = (world, player, date, { factions = TOLD.factions, room = 
     size.last && last.length ? `Lately: ${last.slice(0, size.last).sort((a, b) => (a.on < b.on ? 1 : -1)).map((row) => `${dayOn(row.on, date)}, ${row.says}`).join(". ")}.` : "",
   ].filter(Boolean).join("\n");
   // (The factions come on top while there is room in the whole message; where there isn't, both are said shorter.)
-  const theirs = factions ? [COUNT_MOST, COUNT_MOST / 2].map((few) => factionsCount(world, date, { on: true, most: few })) : [""];
-  for (const size of SIZES) { const text = sheet(size), all = theirs.map((one) => [text, one].filter(Boolean).join("\n")).find((one) => one.length <= room); if ((text.length <= SHEET_MOST && all) || size === SIZES.at(-1)) return all || text; }
+  const theirs = factions ? [COUNT_MOST, COUNT_MOST / 2].map((few) => factionsCount(world, date, { on: true, most: few })) : [""], liss = lissCount(world, date);
+  for (const size of SIZES) { const text = sheet(size), all = theirs.map((one) => [text, liss, one].filter(Boolean).join("\n")).find((one) => one.length <= room); if ((text.length <= SHEET_MOST && all) || size === SIZES.at(-1)) return all || text; }
   return "";
 };
 
@@ -122,16 +125,16 @@ const howLong = (days) => (days < 1 ? "the same day" : days < 700 ? some(days, "
 const inIt = (text, name) => { const said = ` ${fold(text).replace(/[^\p{L}\p{N}]+/gu, " ")} `, wanted = fold(name).replace(/[^\p{L}\p{N}]+/gu, " ").trim(); return said.includes(` ${wanted} `); };
 export const aboutNamed = (world, player, date, text) => {
   const rows = [];
-  for (const { name, needs, gives } of FIRST) if (inIt(text, name)) { const has = knows(world, name, date), lacks = needs.filter((one) => !knows(world, one, date)), day = has ? "" : dayOf(world, player, name, { date }); rows.push(`${name}: ${has ? "found" : `${lacks.length ? `needs ${and(lacks)} first; ` : ""}${day ? `his about ${dayIn(day)} if he goes after it now` : "nothing is being spent on it"}`}. ${gives}`); }
+  for (const { name, needs, gives } of FIRST) if (inIt(text, name)) { const has = knows(world, name, date), lacks = needs.filter((one) => !knows(world, one, date)), day = has ? "" : dayOf(world, player, name, { date }), deed = !has && !day && wayTo(world, name).some((one) => deedLacking(world, one.name, date)); rows.push(deed ? `${name}: ${lacks.length ? `needs ${and(lacks)} first. ` : ""}${gives}` : `${name}: ${has ? "found" : `${lacks.length ? `needs ${and(lacks)} first; ` : ""}${day ? `his about ${dayIn(day)} if he goes after it now` : "nothing is being spent on it"}`}. ${gives}`); }
   const best = bestEngine(world, date), way = (place) => { const road = roadOn(world, "earth", place, date); return road ? `${howLong(diffGameDays(date, road.arrives))} from the Earth` : `out of reach with ${(AGE_ENGINES[best] || ENGINES[best]).label}`; };
-  for (const star of STARS) if (inIt(text, star.name) && !(star.hidden && !vaultSince(world, date))) { const worlds = worldsRound(star.key); rows.push(`${star.name}: ${star.ly} light years, ${way(worlds[0].key)}. Its worlds: ${worlds.map((one) => `${one.name.slice(star.name.length + 1)} ${lower(placeAt(one.key).says.split(/[,.]/)[0])}`).join("; ")}.`); }
+  for (const star of STARS) if (inIt(text, star.name) && !(star.hidden && !vaultSince(world, date))) { const worlds = worldsRound(star.key); rows.push(`${star.name}: ${star.ly} light years, ${way(worlds[0].key)}. Its worlds: ${worlds.filter((one) => !one.twinOf).map((one) => `${one.name.slice(star.name.length + 1)} ${lower(placeAt(one.key).says.split(/[,.]/)[0])}`).join("; ")}.`); }
   let all = ""; for (const row of rows) if (all.length + row.length < ABOUT_MOST) all += `${all ? "\n" : ""}${row}`; return all ? `[About what he names]\n${all}` : "";
 };
 
 // --- All of it ------------------------------------------------------------------------------------------------------------------------------------------
 export const MESSAGE_MOST = 4500; // where the factions are told of, and without his rare goods (goodsTold.js)
 export const galaxyPrompt = (world, player, date, text = "", name = "", { factions = TOLD.factions } = {}) => {
-  const theirs = factions && factionsOf(world).length > 0, goods = goodsCount(world, date), rules = rulesFor(name, { factions: theirs, goods: Boolean(goods) }), about = aboutNamed(world, player, date, text);
+  const theirs = factions && factionsOf(world).length > 0, goods = goodsCount(world, date), rules = rulesFor(name, { factions: theirs, goods: Boolean(goods), liss: Boolean(lissCount(world, date)) }), about = aboutNamed(world, player, date, text);
   // (His rare goods come on top, so that nothing else is said shorter for them.)
   const room = MESSAGE_MOST - rulesFor(name, { factions: theirs }).length - about.length - 4;
   return [rules, [sheetOf(world, player, date, { factions: theirs, ...(theirs ? { room } : {}) }), goods].filter(Boolean).join("\n"), about].filter(Boolean).join("\n\n");

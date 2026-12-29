@@ -7,6 +7,8 @@ import { assertCampaignUnchanged } from "../../runtime/campaignGuard.js";
 import { mutateCanonicalTurnState, mutateWorldState, readGameStateBundle, readInterceptsState } from "../../runtime/gameState.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { himOn } from "../../runtime/space/age/him.js";
+import { withOwnTrip } from "../../runtime/space/age/pilot.js";
+import { ageOf } from "../../runtime/space/age/record.js";
 import { cantStop, goingHome, settleSpaceSlowly, stepsAhead, stoppedOf, withEarthGoing, withEarthStopped } from "../../runtime/space/age/stopped.js";
 import { withSpaceChanged } from "../../runtime/whatChanged.js";
 import { beginYears, endYears, yearsAt } from "../Space/yearsGoing.js";
@@ -16,16 +18,16 @@ import { HELD_TURN, beginSimulation, endSimulation, getHeldTurn, getParkedTurn, 
 const list = (value) => (Array.isArray(value) ? value : []);
 const breathe = () => new Promise((resolve) => { setTimeout(resolve, 0); });
 
-// The game as it stands, where this can be done to it now; else it says why not.
-const readyGame = async () => {
+// The game as it stands, where this can be done to it now; else it says why not. `any`: a game about a country too (Earth's own days, liveTime.js).
+export const readyGame = async ({ any = false } = {}) => {
   if (isSimulationBusy()) throw new Error("A turn is being made. Wait for it to finish.");
   if (Object.values(HELD_TURN).some((kind) => getHeldTurn(kind)) || getParkedTurn()) throw new Error("A skip is waiting for you on the Timeline. Finish it or throw it away first.");
   const bundle = await readGameStateBundle({ force: true });
-  if (!playerIsPerson(bundle.world, bundle.game?.country)) throw new Error("This is only for a game about one person.");
+  if (!any && !playerIsPerson(bundle.world, bundle.game?.country)) throw new Error("This is only for a game about one person.");
   if (hasSceneInProgress(bundle.world)) throw new Error("A scene is open. End it or set it aside first.");
   return bundle;
 };
-const keep = async (campaignId, bundle, { to = "", left = false } = {}) => {
+export const keep = async (campaignId, bundle, { to = "", left = false } = {}) => {
   const colors = await readJson(JSON_URLS.colors, { defaultValue: {}, force: true }), { game } = bundle;
   return { colors, saved: await captureRollbackSnapshot({ campaignId, round: game.round || 1, fromDate: game.gameDate, toDate: to, game, world: bundle.world, events: bundle.events, actions: bundle.actions, chat: bundle.chats, colors, intercepts: await readInterceptsState({ force: true }).catch(() => null), left }) };
 };

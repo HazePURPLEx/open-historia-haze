@@ -1,0 +1,14 @@
+/*! Open Historia — stepping in to a vote from its card © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+.oh-step { border-top: 1px solid var(--oh-ui-line, rgba(255, 255, 255, .12)); display: flex; flex-direction: column; gap: .35rem; padding-top: .5rem; }
+.oh-step h4 { color: #e4e4e7; font-size: var(--oh-small-print, .75rem); font-weight: 700; margin: 0; }
+.oh-step-row { align-items: center; display: flex; flex-wrap: wrap; gap: .35rem; }
+.oh-step-row[data-wide] { flex-wrap: nowrap; justify-content: space-between; }
+.oh-step-row > span { color: #e4e4e7; font-size: .78rem; line-height: 1.4; min-width: 0; }
+.oh-step-row small { color: rgba(255, 255, 255, .62); font-size: var(--oh-small-print, .72rem); }
+.oh-step-gap { flex: 1; }
+.oh-vote-card .oh-step button { background: rgba(255, 255, 255, .05); border: 1px solid rgba(255, 255, 255, .22); border-radius: 8px; color: #e4e4e7; cursor: pointer; flex: none; font: inherit; font-size: .78rem; font-weight: 600; min-height: 2rem; padding: .25rem .6rem; white-space: nowrap; }
+.oh-vote-card .oh-step button:hover:not(:disabled) { background: rgba(255, 255, 255, .13); }
+.oh-vote-card .oh-step button[aria-pressed="true"] { background: #e4e4e7; border-color: #e4e4e7; color: #14171c; }
+.oh-vote-card .oh-step button:disabled { cursor: default; opacity: .45; }
+.oh-step button b { color: #86efac; margin-left: .3rem; }
+.oh-step p[role="alert"] { color: #fca5a5; font-size: var(--oh-small-print, .75rem); margin: 0; }

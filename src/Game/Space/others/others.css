@@ -1,0 +1,40 @@
+/*! Open Historia — whoever isn't of the Earth, on the Space screen. AGPL-3.0-or-later. */
+.oh-others-people { border-bottom: 1px solid var(--line); padding: .3rem 0 .5rem; }
+.oh-others-people summary { align-items: center; cursor: pointer; display: grid; gap: .1rem .6rem; grid-template-columns: auto 1fr; min-height: 2.8rem; }
+.oh-others-people summary i { border-radius: 999px; height: .8rem; width: .8rem; }
+.oh-others-people summary span { color: var(--ink); font-weight: 700; }
+.oh-space .oh-others-people summary em { color: var(--soft); font-size: .88rem; font-style: normal; grid-column: 2; }
+.oh-others-people summary b { color: var(--ink); }
+.oh-others-people p { color: var(--soft); font-size: .88rem; margin: .3rem 0; }
+.oh-others-people ul { list-style: none; margin: 0; padding: 0; }
+.oh-others-people li { color: var(--ink); display: flex; font-size: .92rem; gap: 1rem; justify-content: space-between; padding: .2rem 0; }
+.oh-others-people li em { font-style: normal; font-weight: 700; }
+.oh-happened .oh-people-picture { border-radius: 0; height: 100%; margin: 0; object-fit: cover; object-position: 50% 30%; }
+.oh-people-picture { border-radius: 10px; display: block; height: auto; margin-bottom: .9rem; width: 100%; }
+.oh-space .oh-people-till { color: var(--soft); display: block; font-size: .8rem; font-style: normal; font-weight: 600; }
+.oh-faction-mood > em { color: var(--ink); flex: none; font-size: .86rem; font-style: normal; font-weight: 700; }
+.oh-liss-talk > p[data-his] { border-left: 3px solid var(--gold); color: var(--ink); padding-left: .7rem; }
+.oh-liss-talk textarea { background: #171c21; border: 1px solid #39434c; border-radius: 10px; color: var(--ink); font: 600 .92rem/1.4 Figtree, system-ui, sans-serif; margin-top: .5rem; padding: .6rem .7rem; resize: vertical; width: 100%; }
+.oh-people-day { white-space: nowrap; }
+/* Which people, and whom he backs. */
+.oh-people-pick { display: flex; flex-wrap: wrap; gap: .4rem; margin: .5rem 0; }
+.oh-people-pick button { background: #171c21; border: 1px solid #39434c; border-radius: 999px; color: var(--ink); cursor: pointer; font: 700 .88rem/1.2 Figtree, system-ui, sans-serif; min-height: 2.5rem; padding: .35rem .9rem; }
+.oh-people-pick button:hover:not(:disabled), .oh-people-pick button[aria-pressed=true] { border-color: var(--gold); }
+.oh-people-pick button[aria-pressed=true] { background: rgba(214, 165, 75, .14); }
+/* One who has a say: which way they lean, with a mark where it is enough. */
+.oh-voice { border-top: 1px solid var(--line); padding: .15rem 0; }
+.oh-voice[open] { padding-bottom: .8rem; }
+.oh-voice summary { align-items: baseline; cursor: pointer; display: grid; gap: .3rem .8rem; grid-template-columns: minmax(0, 1fr) auto; list-style: none; min-height: 2.8rem; padding: .5rem 0; }
+.oh-voice summary::-webkit-details-marker { display: none; }
+.oh-voice summary:hover span { color: var(--gold); }
+.oh-voice summary span { color: var(--ink); font-weight: 700; }
+.oh-space .oh-voice summary em { color: var(--soft); display: block; font-size: .84rem; font-style: normal; font-weight: 600; }
+.oh-voice summary b { color: #e58a74; font-size: .86rem; }
+.oh-voice[data-yes] summary b { color: #9ccb86; }
+.oh-voice summary i { background: #2b333b; border-radius: 999px; grid-column: 1 / -1; height: .45rem; position: relative; }
+.oh-voice summary u { background: #cf5f45; border-radius: 999px; display: block; height: 100%; text-decoration: none; }
+.oh-voice[data-yes] summary u { background: #7fb069; }
+.oh-voice summary s { background: var(--ink); height: .95rem; position: absolute; top: -.25rem; width: 2px; }
+.oh-voice .oh-space-line > span { flex: 1; min-width: 0; white-space: normal; }
+.oh-voice .oh-space-line > b { flex: none; margin-left: .6rem; }
+.oh-voice .oh-space-go:disabled { cursor: default; opacity: .5; }

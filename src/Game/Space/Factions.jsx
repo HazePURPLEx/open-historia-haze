@@ -12,6 +12,8 @@ import { onStrike } from "../../runtime/space/age/theirs.js";
 import { placeSaid } from "../../runtime/space/places.js";
 import { FeastFor } from "./Wares.jsx";
 import { FactionFlag } from "./FactionFlag.jsx";
+import { everNamed } from "../../runtime/space/age/named.js";
+import { PersonFace } from "./people/PersonFace.jsx";
 import { peopleSaid } from "./colonySaid.js";
 import { daySaid, moneySaid } from "./spaceView.js";
 import "./factions.css";
@@ -29,6 +31,8 @@ const Mood = ({ one }) => <span className="oh-faction-mood" data-mood={level(one
 const bringsSaid = (world, one, date) => { const month = monthOfFaction(world, one, date); return onStrike(one, date) ? `Not at work until ${daySaid(one.strike)}` : month >= 1 ? `${moneySaid(month)} a month${one.left ? ", in trade" : ""}` : "Nothing yet"; };
 const nowSaid = (world, one, date) => (one.goes ? `Leaving on ${daySaid(one.goes)}` : one.wants ? `They ${asksSaid(world, one, one.wants, date)}` : onStrike(one, date) ? bringsSaid(world, one, date) : one.left ? "" : "Asks for nothing now");
 
+// Those who left with somebody have the face of whoever they followed, and no flag.
+const face = (world, one, date) => { const who = one.kind === "person" && everNamed(world).find(({ id }) => id === one.who); return who ? <PersonFace one={who} date={date} /> : null; };
 // What brings each kind about, for as long as there is none of it.
 const TO_COME = [
   ["company", "Companies", "Once your rockets have carried for others for a year."],
@@ -56,7 +60,7 @@ export function FactionsCard({ world, player, when, said, pick, onPick, go }) {
       <small>Factions</small>
       <p className="oh-space-says">{all.length ? "They want something of their own. None of them ever attacks you." : "Nobody up there wants anything of their own yet. In time they will."}</p>
       <div className="oh-faction-list">{rows.map((each) => <button type="button" key={each.id} data-left={each.left ? "" : undefined} onClick={() => onPick(each.id)}>
-        <FactionFlag one={each} /><strong data-no-translate="">{factionName(world, each)}</strong><Mood one={each} />
+        {face(world, each, date) || <FactionFlag one={each} />}<strong data-no-translate="">{factionName(world, each)}</strong><Mood one={each} />
         {nowSaid(world, each, date) && <span data-asks={each.wants || each.goes ? "" : undefined}>{nowSaid(world, each, date)}</span>}
       </button>)}</div>
       <p>Happy ones bring you more and grow faster. Unhappy ones stop work for a season, and their goods stop with them. In the end they may leave, and always say so a year before.</p>
@@ -69,24 +73,24 @@ export function FactionsCard({ world, player, when, said, pick, onPick, go }) {
 }
 
 function FactionCard({ one, world, player, when, said, onPick, go }) {
-  const { date } = when, why = reasonsOf(world, one, date), towards = headsFor(world, one, date), gift = giftFor(world, one, date), back = one.left ? winBack(world, one, date) : null, homes = one.of.filter((key) => colonyBy(world, key)), regions = one.of.filter((key) => /^r\d+$/.test(key)), next = one.wants ? null : nextWish(world, one, date);
+  const { date } = when, why = reasonsOf(world, one, date), towards = headsFor(world, one, date), gift = giftFor(world, one, date), back = one.left ? winBack(world, one, date) : null, homes = one.of.filter((key) => colonyBy(world, key)), regions = one.of.filter((key) => /^r\d+$/.test(key)), next = one.wants ? null : nextWish(world, one, date), who = one.kind === "person" ? everNamed(world).find(({ id }) => id === one.who) : null;
   const had = [...(one.fed ? [[`The goods they asked for, ${monthSaid(one.fed)}`, true]] : []), ...one.has.map((key) => [WANTS[one.kind][key].thing, true]), ...(one.gift ? [[`A present, ${monthSaid(one.gift)}`, true]] : []), ...one.no.map(({ what, on }) => [`You refused them ${WANTS[one.kind][what].thing}, ${monthSaid(on)}`, false])];
   return <>
     <article>
       <button type="button" className="oh-win-quiet" onClick={() => onPick("")}>‹ All of them</button>
-      <div className="oh-faction-head"><FactionFlag one={one} big /><h3 data-no-translate="">{factionName(world, one)}</h3></div>
-      <p className="oh-space-says">{whoSaid(world, one)}. {one.left ? <>They left you on {daySaid(one.left)}.</> : <>They have spoken for themselves since {daySaid(one.since)}.</>}</p>
+      <div className="oh-faction-head">{face(world, one, date) || <FactionFlag one={one} big />}<h3 data-no-translate="">{factionName(world, one)}</h3></div>
+      <p className="oh-space-says">{whoSaid(world, one)}. {one.left ? <>They left you on {daySaid(one.left)}{one.kind === "person" ? ", because you kept your job" : ""}.</> : <>They have spoken for themselves since {daySaid(one.since)}.</>}</p>
       <Mood one={one} />
       <div className="oh-space-line"><span>They bring you</span><b>{bringsSaid(world, one, date)}</b></div>
       {one.kind === "countries" && <p data-no-translate="">{and(one.of)}.</p>}
-      {homes.map((key) => <button type="button" className="oh-win-row" key={key} onClick={() => go({ colony: key })}><span data-no-translate="">{colonyBy(world, key).name}</span><em>Go there</em></button>)}
+      {homes.map((key) => <button type="button" className="oh-win-row" key={key} onClick={() => go({ colony: key })}><span data-no-translate="">{colonyBy(world, key).name}</span><em>Show it</em></button>)}
       {regions.map((key) => <button type="button" className="oh-win-row" key={key} onClick={() => go({ region: Number(key.slice(1)), level: 4 })}><span>{regionName(world, key.slice(1))}</span><em>See it</em></button>)}
     </article>
     {one.wants && <article className="oh-lands-first"><small>What they want now</small><h3>They {asksSaid(world, one, one.wants, date)}</h3><FactionAsk {...{ one, world, said, date }} answer={(how) => void said.write((was) => withFactionAnswer(was, player, one.id, how, when))} /></article>}
     {!one.wants && one.goes && <article className="oh-lands-first"><small>They are going</small><p>They leave on <b data-no-translate="">{daySaid(one.goes)}</b>, with what is theirs. A present or a visit can still change their minds.</p></article>}
     {back && <article>
       <small>Winning them back</small>
-      <p>What was theirs stands where it stood. They come back to you as they were, and forget what you refused them.</p>
+      <p>What was theirs stands where it stood. They come back to you as they were, and forget what you refused them.{who && <> <span data-no-translate="">{who.name}</span> comes back with them.</>}</p>
       <button type="button" className="oh-space-go" disabled={said.busy || Boolean(back.from)} onClick={() => void said.write((was) => withWonBack(was, player, one.id, when))}>{back.costs ? <>Win them back, {moneySaid(back.costs)}</> : "Ask them back"}</button>
       {back.from && <p className="oh-space-under">They will talk to you from {daySaid(back.from)}.</p>}
     </article>}

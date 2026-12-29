@@ -4,6 +4,7 @@
 // when it is done, puts it among his possessions, and keeps its marks (Mark 2, Mark 3). One is quick; selling many is a
 // business, and that is the Ventures tab's (productOf). Kept on the character sheet (character.js `builds`). Pure.
 
+import { armFields, armOf } from "./carriedArms.js";
 import { keptOf } from "./rules/numbers.js";
 import { addGameDays, diffGameDays, isGameDate } from "./gameDates.js";
 
@@ -52,7 +53,7 @@ export const normalizeBuild = (raw) => {
     mark: Math.min(MARK_MOST, Math.max(1, Math.trunc(Number(raw.mark)) || 1)),
     started: isGameDate(raw.started) ? raw.started : "", ready: isGameDate(raw.ready) ? raw.ready : "",
     status: ["ready", "broken"].includes(raw.status) ? raw.status : "building",
-    ...workerFields(raw),
+    ...workerFields(raw), ...armFields(raw),
     ...(oneLine(raw.product, 80) ? { product: oneLine(raw.product, 80) } : {}),
   };
 };
@@ -72,20 +73,20 @@ export const buildTakes = (size, terms) => { const { takes, days } = BUILD_SIZES
 // found 2026-12-22). Of one he has, a quantity is that many more of it, beside it until they are done; none is its next mark,
 // which every one of a squad is given.
 // `workshop`, `parts`: as buildTerms has them.
-export const beginBuild = (builds, { name, does = "", size = "", quantity = 0, workshop = 1, parts = 1 }, date) => {
+export const beginBuild = (builds, { name, does = "", size = "", arm = "", quantity = 0, workshop = 1, parts = 1 }, date) => {
   const had = findBuild(builds, name), many = Math.min(keptOf("m-robots"), Math.max(0, Math.trunc(Number(String(quantity).replace(/[,\s]/g, ""))) || 0));
   if (!oneLine(name, 80) || ["building", "broken"].includes(had?.status)) return null;
   if (had && many) {
     const { cost, days } = buildTerms(had.size, { workshop, parts });
     const coming = { count: (had.coming?.count || 0) + many, ready: isGameDate(date) ? addGameDays(date, days) : date };
-    return { build: normalizeBuild({ ...had, worker: had.worker ?? true, coming }), cost: cost * many, next: false, more: many };
+    return { build: normalizeBuild({ ...had, ...(armOf(had) ? {} : { worker: had.worker ?? true }), coming }), cost: cost * many, next: false, more: many };
   }
   const { cost: each, days } = buildTerms(had?.size || size, { next: Boolean(had), workshop, parts });
   const cost = each * (had ? countOf(had) : many || 1);
   const build = normalizeBuild({
     ...(had || {}), name: had?.name || name, size: had?.size || size,
     does: had && does && !had.does.toLowerCase().includes(oneLine(does, 400).toLowerCase()) ? `${had.does}; ${does}` : had?.does || does,
-    ...(had ? {} : { count: many || 1, ...(sizeOf(size) === "robot" || many > 1 ? { worker: true } : {}) }),
+    ...(had ? {} : { count: many || 1, ...(armOf({ arm }) ? { arm, worker: false } : sizeOf(size) === "robot" || many > 1 ? { worker: true } : {}) }),
     mark: had ? had.mark + 1 : 1, started: date, ready: isGameDate(date) ? addGameDays(date, days) : date, status: "building",
   });
   return { build, cost, next: Boolean(had) };
@@ -99,7 +100,7 @@ export const asDone = (build, date) => {
 };
 export const buildTitle = (build) => `${build.name}${build.mark > 1 ? ` Mark ${build.mark}` : ""}`;
 // What stands of it among his possessions once done.
-export const itemOfBuild = (build) => ({ name: build.name, category: "Gear", quantity: countOf(build), value: BUILD_SIZES[build.size].price, notes: oneLine(`Built by him, Mark ${build.mark}. ${build.does}`, 400) });
+export const itemOfBuild = (build) => ({ name: build.name, category: armOf(build) ? "Weapons" : "Gear", ...(armOf(build) ? { ...armFields(build), slot: "right-hand" } : {}), quantity: countOf(build), value: BUILD_SIZES[build.size].price, notes: oneLine(`Built by him, Mark ${build.mark}. ${build.does}`, 400) });
 // One of them as a product of his, for the Ventures tab: made, not yet selling. Each mark makes it better.
 export const productOf = (build, { owner = "" } = {}) => ({
   name: build.name, kind: "business", stage: "building", about: build.does, quality: Math.min(95, 60 + build.mark * 7), audience: 0,

@@ -75,6 +75,7 @@ import { commitInstitutionGovernanceCommand, commitInstitutionalPlayerProposal, 
 import { commitInstitutionLifecycleCommand } from "../../runtime/institutionLifecycle.js";
 import { getLibraryState, subscribeToLibraryState } from "../../runtime/library.js";
 import { galaxyOpen } from "../../runtime/space/age/galaxy.js";
+import { isCountrys } from "../../runtime/space/purse.js";
 import { EARTH_WAITS, hearsHim } from "../../runtime/space/age/earthWaits.js";
 import { EarthWaits } from "../Space/EarthWaits.jsx";
 import { AdvisorTabs } from "../Space/AdvisorTabs.jsx";
@@ -1317,7 +1318,8 @@ const AdvisorPanel = ({ isAdvisorOpen, mapRef, onClose, width, onResize, onResiz
     const [handleHover, setHandleHover] = useState(false);
     const isMobile = useIsMobile();
     const sharedSession = useSyncExternalStore(subscribeSharedGameRole, isSharedMultiplayerSession, () => false);
-    const hasGalaxy = useRuntimeState("world", galaxyOpen) === true && !sharedSession, [galaxyPicked, setGalaxyPicked] = useState(false), inGalaxy = hasGalaxy && galaxyPicked;
+    // (Its words are for one person who plays: a country has no chat of space.)
+    const player = useRuntimeState("game", (game) => game?.country) || "", hasGalaxy = useRuntimeState("world", (world) => galaxyOpen(world) && !isCountrys(world, player)) === true && !sharedSession, [galaxyPicked, setGalaxyPicked] = useState(false), inGalaxy = hasGalaxy && galaxyPicked;
     const canUseTypedModes = !recipientLocked && permitsTypedAdvisorRequest(activeThreadId, selectedContact, { sharedGame: sharedSession, meetingMode: Boolean(selectedGroup) });
     const fundingMode=useRuntimeState("world",world=>world?.projectFundingMode);
     useEffect(() => { setRequestMode("chat"); setBudgetAmount(""); setBudgetError(""); }, [activeThreadId, canUseTypedModes]);

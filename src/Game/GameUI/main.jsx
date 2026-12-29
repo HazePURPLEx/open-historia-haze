@@ -29,7 +29,10 @@ import { Other } from "./other";
 import { Toolbar } from "./chat";
 import MapModeSelector from "./MapModeSelector.jsx";
 import "./window/fold.css";
-import { SpaceHost, SpaceSaid, useSpaceOver } from "../Space/SpaceHost.jsx";
+import { DevModeSign } from "./devMode.jsx";
+import { BESIDE_MENU, useClear, useClearPage } from "./menu/clear.js";
+import { Menu } from "./menu/Menu.jsx";
+import { SpaceHost, SpaceSaid, useSpaceOver, useSpaceShown } from "../Space/SpaceHost.jsx";
 import { openSpace } from "../Space/openSpace.js";
 import { openOnFlat, useFlatMap } from "../PoliticalMap/store.js";
 import { loadDiplomaticMapStateForGame } from "../../runtime/diplomaticMapSettings.js";
@@ -312,7 +315,7 @@ const WarRoomIcon = () => (
 const WAR_ROOM_OPEN_INSET_REM = 1.1;
 const WarRoomButton = ({ open, isMobile, onToggle }) => {
   const buttonSize = isMobile ? "3rem" : `${WAR_ROOM_BUTTON_REM}rem`;
-  const dock = useDockGeometry();
+  const dock = useDockGeometry(), clear = useClear();
   return (
   <button
     type="button"
@@ -325,7 +328,7 @@ const WarRoomButton = ({ open, isMobile, onToggle }) => {
       ...baseStyle,
       // While the war room is open the dock it stood beside is out of sight, so
       // it goes to the corner of the screen, inside the frame round the map.
-      left: `calc(${open ? `${WAR_ROOM_OPEN_INSET_REM}rem` : isMobile ? `${DOCK_LEFT_REM}rem` : dock.besideDockLeft} + ${SAFE_LEFT})`,
+      left: `calc(${open ? `${WAR_ROOM_OPEN_INSET_REM}rem` : isMobile ? `${DOCK_LEFT_REM}rem` : clear ? BESIDE_MENU : dock.besideDockLeft} + ${SAFE_LEFT})`,
       bottom: `calc(${open ? WAR_ROOM_OPEN_INSET_REM : isMobile ? DOCK_BOTTOM_REM + DOCK_HEIGHT_REM + 0.35 : DOCK_BOTTOM_REM}rem + ${SAFE_BOTTOM})`,
       height: buttonSize, width: buttonSize,
       borderRadius: "50%",
@@ -367,9 +370,7 @@ const selectPlayedStartDate = (game) => String(game?.startDate || "");
 
 const Main = ({
   mapRef,
-  isGlobeEnabled,
   isTerrainEnabled,
-  setIsGlobeEnabled,
   setIsTerrainEnabled,
 }) => {
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -380,6 +381,9 @@ const Main = ({
   const [settingsScope, setSettingsScope] = useState("game");
   const [isCheatsOpen, setIsCheatsOpen] = useState(false);
   const [shouldLoadCheats, setShouldLoadCheats] = useState(false);
+  // The tool the cheats open on ({ tool }): Dev mode's from its sign, and none from the menu.
+  const [cheatsAt, setCheatsAt] = useState(null);
+  const openCheats = (at = null) => { setCheatsAt(at); setShouldLoadCheats(true); setIsCheatsOpen(true); };
   const [isDebugConsoleOpen, setIsDebugConsoleOpen] = useState(false);
   const debugLauncher = useRef(null);
   const openDebugConsole = () => {
@@ -438,7 +442,7 @@ const Main = ({
   const flat = useFlatMap();
   // In his kind of game a country is on its card on the map and on the Power screen, and what the flag button opened is there.
   // (Where his Actions are on Plan and his Projects on Science: hudDock.js.)
-  const joined = useRuntimeState("world", usesPhoneForChats), powered = joined && flat.can;
+  const joined = useRuntimeState("world", usesPhoneForChats), powered = joined && flat.can, clear = useClear();
   const playerActorEpoch=useRuntimeState("game",game=>game?.playerControl?.revision??0);
   const liveGameDate = useRuntimeState("game", selectPlayedDate);
   const liveGameStartDate = useRuntimeState("game", selectPlayedStartDate);
@@ -832,7 +836,8 @@ const Main = ({
   // then, it is no war, and its music is the game's ("if you have deployed
   // troops but no conflicts there should be no war music", the owner,
   // 2026-11-13).
-  const musicScene = musicSceneOf({ inMenu: mainMenuOpen || hasNoGames, loading: showGameLoading && !reopening, atWar: atWar || inWar, war: battlefieldShown && (atWar || inWar) });
+  const spaceShown = useSpaceShown();
+  const musicScene = musicSceneOf({ inMenu: mainMenuOpen || hasNoGames, loading: showGameLoading && !reopening, atWar: atWar || inWar, war: battlefieldShown && (atWar || inWar), space: spaceShown });
   useEffect(() => { setMusicScene(musicScene); }, [musicScene]);
   const closeWarRoomPanel = useCallback(() => setIsWarRoomOpen(false), []);
   const toggleWarRoom = () => {
@@ -968,6 +973,19 @@ const Main = ({
   const warRoomShown = isWarRoomOpen && !mainMenuOpen && !hasNoGames;
   const hudStyle = warRoomShown ? HUD_OUT_OF_SIGHT : HUD_IN_SIGHT;
 
+  const openMenu = () => {
+    // A shared game: the drop-down, with the game menu as its first item.
+    if (gameMenuItems({ seats: sharedSeats }).length) {
+      setIsGameMenuDropOpen((open) => !open);
+      return;
+    }
+    setSettingsScope("game");
+    setSettingsInitialSection(null);
+    setIsSettingsOpen(!isSettingsOpen);
+  };
+  const devSign = activeGame?.id && gameEntered && !sharedRole ? <DevModeSign onOpen={() => openCheats({ tool: "dev-mode" })} /> : null;
+  useClearPage(clear && gameEntered && !mainMenuOpen);
+
   return (
     <>
       {showWebGLWarning && <WebGLWarningPopup />}
@@ -982,7 +1000,8 @@ const Main = ({
           setSettingsScope("app");
           setSettingsInitialSection("general");
           setIsSettingsOpen(true);
-        }} debugOpen={isDebugConsoleOpen} onOpenDebugConsole={openDebugConsole} />
+        }} debugOpen={isDebugConsoleOpen} onOpenDebugConsole={openDebugConsole}
+          sign={devSign} />
         {/* The game's own controls, and with them everything they run (the
             date widget runs the game), are mounted when a game is opened and
             not before: at startup the menu above is all there is. */}
@@ -998,8 +1017,10 @@ const Main = ({
               topOffset={TOP_BAR_OFFSET}
               onToggleCountry={toggleCountry}
               countryOpen={isCountryOpen}
+              clear={clear}
             />
             <Toolbar
+              clear={clear}
               onOpenAdvisor={openAdvisor}
               advisorOpen={isAdvisorOpen}
               onToggleAdvisor={toggleAdvisor}
@@ -1011,14 +1032,15 @@ const Main = ({
               actionsTab={actionsTab}
             />
             <SpaceSaid />
-            {joined && !isMobile && (isAdvisorOpen || !rightDrawerOpen) && <button type="button" className="oh-advisor-tab" style={advisorDockStyle} aria-expanded={isAdvisorOpen} aria-label={isAdvisorOpen ? "Fold the Advisor away" : "Open the Advisor"} title={isAdvisorOpen ? "Fold away" : "Open"} onClick={toggleAdvisor}><span aria-hidden="true">{isAdvisorOpen ? "›" : "‹"}</span>{!isAdvisorOpen && <b>Advisor</b>}</button>}
-            <MapModeSelector dockStyle={advisorDockStyle} drawerWidth={rightDrawerOpen ? advisorWidth : 0} besideWarRoom={hasFronts} />
+            {clear && !mainMenuOpen && <Menu activePanel={activeBottomPanel} onTogglePanel={toggleBottomPanel} advisorOpen={isAdvisorOpen} onToggleAdvisor={toggleAdvisor} advisorWaits={startForm.waiting} onSettings={openMenu} settingsOpen={isSettingsOpen} sign={devSign} />}
+            {joined && !isMobile && (isAdvisorOpen || (!clear && !rightDrawerOpen)) && <button type="button" className="oh-advisor-tab" style={advisorDockStyle} aria-expanded={isAdvisorOpen} aria-label={isAdvisorOpen ? "Fold the Advisor away" : "Open the Advisor"} title={isAdvisorOpen ? "Fold away" : "Open"} onClick={toggleAdvisor}><span aria-hidden="true">{isAdvisorOpen ? "›" : "‹"}</span>{!isAdvisorOpen && <b>Advisor</b>}</button>}
+            <MapModeSelector dockStyle={advisorDockStyle} drawerWidth={rightDrawerOpen ? advisorWidth : 0} besideWarRoom={hasFronts} clear={clear} />
             {!powered && <Other
               dockStyle={advisorDockStyle}
               active={isCountryOpen}
               onToggle={toggleCountry}
             />}
-            <Search mapRef={mapRef} besideWarRoom={hasFronts} panel={activeBottomPanel || (isAdvisorOpen ? "advisor" : "")} />
+            <Search mapRef={mapRef} besideWarRoom={hasFronts} panel={activeBottomPanel || (isAdvisorOpen ? "advisor" : "")} clear={clear} />
             <ForcesPanel
               key={activeGame?.id}
               mapRef={mapRef}
@@ -1089,7 +1111,7 @@ const Main = ({
       </Suspense>
       <Suspense fallback={null}>
         <Presence open={isCheatsOpen}>
-          <LazyCheatsPanel key={activeGame?.id} open={isCheatsOpen && gameEntered && !sharedRole && !mainMenuOpen} onClose={() => setIsCheatsOpen(false)} onForceHost={setForceHost} />
+          <LazyCheatsPanel key={activeGame?.id} open={isCheatsOpen && gameEntered && !sharedRole && !mainMenuOpen} onClose={() => setIsCheatsOpen(false)} onForceHost={setForceHost} startAt={cheatsAt} />
         </Presence>
       </Suspense>
       <Suspense fallback={null}>
@@ -1139,16 +1161,7 @@ const Main = ({
         topOffset={TOP_BAR_OFFSET}
         hidden={isSettingsOpen || warRoomShown}
         expanded={gameMenuItems({ seats: sharedSeats }).length ? isGameMenuDropOpen : undefined}
-        onToggle={() => {
-          // A shared game: the drop-down, with the game menu as its first item.
-          if (gameMenuItems({ seats: sharedSeats }).length) {
-            setIsGameMenuDropOpen((open) => !open);
-            return;
-          }
-          setSettingsScope("game");
-          setSettingsInitialSection(null);
-          setIsSettingsOpen(!isSettingsOpen);
-        }}
+        onToggle={openMenu}
       />
       <GameMenuDropdown
         open={isGameMenuDropOpen && !isSettingsOpen && !warRoomShown}
@@ -1186,24 +1199,18 @@ const Main = ({
           // The game master's tools write the game itself, which in a shared
           // game is the host's engine's alone: they are not offered there.
           onOpenCheats={sharedRole ? undefined : () => {
-            setShouldLoadCheats(true);
-            setIsCheatsOpen(true);
+            openCheats();
             setIsSettingsOpen(false);
           }}
           onOpenDebugConsole={openDebugConsole}
           topOffset={TOP_BAR_OFFSET}
           isFullscreenEnabled={isFullscreenEnabled}
-          isGlobeEnabled={isGlobeEnabled}
           isTerrainEnabled={isTerrainEnabled}
           onToggleFullscreen={() => {
             const newState = !isFullscreenEnabled;
             setIsFullscreenEnabled(newState);
             toggleFullscreen(newState);
             logSettingChange("Fullscreen", newState);
-          }}
-          onToggleGlobe={() => {
-            setIsGlobeEnabled(!isGlobeEnabled);
-            logSettingChange("3D Globe", !isGlobeEnabled);
           }}
           onToggleTerrain={() => {
             setIsTerrainEnabled(!isTerrainEnabled);

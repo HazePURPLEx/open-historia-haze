@@ -2,6 +2,9 @@
 // What kind a world is (rock, lava, ice, sea, green or a giant: runtime/space/age/stars.js) decides what it is worth, and stays as it is. Here is only how
 // one of a kind looks and what that is called: which of these a world is comes from its name, so it is the same one each time and nothing of it is kept. Pure.
 import { madeGround, seedOf } from "../../../runtime/space/age/madeGround.js";
+import { exoticOf, HOME_LOOKS } from "./exotic.js";
+import { SWAMP } from "../../../runtime/space/age/swampWorld.js";
+import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 
 // `paint`: low ground, middle, high, and what lies on it in patches. `style`: how that is laid (zoom/madeMaps.js). `sea`: the colour of its water against ours.
@@ -47,10 +50,17 @@ export const TYPES = Object.freeze({
   giant: [["wide belts", "jove"], ["pale gold", "cream"], ["rust belts", "rust"], ["deep blue", "deep"], ["sea green", "teal"], ["white storms", "storm"], ["amber", "amber"], ["slate", "slate"], ["pale green", "jade"], ["night blue", "ink"], ["salmon", "salmon"]].map(([name, globe]) => Object.freeze({ name, globe })),
 });
 const HOT = Object.freeze([["glowing hot", "ember"], ["scorched", "scorched"]].map(([name, globe]) => Object.freeze({ name, globe }))), HOT_FROM = 480;
-// (Nova Prime has maps of its own, and is like no other.)
-const kept = new Map([[NOVA, Object.freeze({ ...TYPES.green[0], name: "" })]]);
-/** Which of its kind a world is: { key, kind, warm } in, a row of TYPES out; for a giant with `globe`, what its skin is called in globes.js. */
-export const typeOf = ({ key, kind, warm = 0 }) => {
-  if (kept.has(key)) return kept.get(key); const all = kind === "giant" && warm > HOT_FROM ? HOT : TYPES[kind] || TYPES.rock, it = all[Math.floor(madeGround({ key, kind }).paint * all.length)];
-  const own = kind === "giant" ? Object.freeze({ ...it, globe: `${it.globe}:${seedOf(key) % 9973}` }) : it; if (kept.size > 3000) kept.delete([...kept.keys()][1]); kept.set(key, own); return own;
+// (Nova Prime has maps of its own, and is like no other. The swamp planet is wet all over, in the colours of worldThemes.js: its animals are lifeWild.js's.)
+// The one giant with a picture of its own, and winds of its own (windsGl.js): it is like no other either. `bare`: no rings; `lean`: how it leans on the map, and `side` where its light comes from near by (exotic.js), so that its eyes are seen; `finds`: what its card says is to be seen there, which speaks of no rings.
+export const VIOLET = "p:r165-8:5";
+const violet = Object.freeze({ name: "", globe: "violet", bare: true, lean: -1, side: [-0.62, 0.1, 0.78], finds: Object.freeze(["Moons of its own, dozens of them.", "A storm that would swallow the Earth."]) });
+const kept = new Map([[NOVA, Object.freeze({ ...TYPES.green[0], name: "" })], [SWAMP, one("one great swamp", themeOf(SWAMP).paint, "", themeOf(SWAMP).sea)]]);
+/** How a world that is the home of some people looks: the numbers its ball is drawn with, near by and as a small one, or null for any other world. As worldLook.js barsNow has them. */
+const part = ([air, warmth, water, life]) => Object.freeze({ air: air / 100, warmth: warmth / 100, water: water / 100, life: life / 100 }), worn = new Map(Object.entries(HOME_LOOKS).map(([name, { air, water, haze }]) => [name, Object.freeze({ near: part(air), far: part([Math.max(haze, water ? 24 : 0), 78, water, 0]) })]));
+export const homeBars = (home) => worn.get(home) || null;
+/** Which of its kind a world is, or how the home of some people looks (`home`: a name of HOME_LOOKS): { key, kind, warm, twinOf } in, a row of TYPES out; for a giant with `globe`, what its skin is called in globes.js. */
+export const typeOf = ({ key, kind, warm = 0, twinOf = "", home = "" }) => {
+  if (HOME_LOOKS[home]) return HOME_LOOKS[home];
+  if (key === VIOLET) return violet; if (kept.has(key)) return kept.get(key); const all = kind === "giant" && warm > HOT_FROM ? HOT : TYPES[kind] || TYPES.rock, it = exoticOf({ key, kind, warm, twinOf }) || all[Math.floor(madeGround({ key, kind }).paint * all.length)];
+  const own = kind === "giant" ? Object.freeze({ ...it, globe: `${it.globe}:${seedOf(key) % 9973}` }) : it; if (kept.size > 3000) kept.delete([...kept.keys()][2]); kept.set(key, own); return own;
 };

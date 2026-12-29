@@ -8,7 +8,9 @@
 //
 // Nothing is by chance, nothing goes wrong, and nobody is lost: where he can't pay to keep a place, nothing is taken and nothing stops.
 // What an Action of his puts up is the story's (world.markers) and is his here too. EVERY SIZE HERE IS A FIRST GUESS. Pure.
-import { fortuneOf, withMoneyIn, withMoneyOut } from "../character.js";
+import { wholeSaid } from "./coins.js";
+import { dayOf, fortuneOf, withDaysSaved, withMoneyIn, withMoneyOut } from "./purse.js";
+import { devModeOn } from "../devMode.js";
 import { addGameDays, diffGameDays, isGameDate } from "../gameDates.js";
 import { personStatRow, personStatValue, withPersonStat } from "../person.js";
 import { isProperty } from "../property.js";
@@ -48,6 +50,7 @@ export const WAYS_UP = Object.freeze({
 export const wayOf = (world, date = "") => (knows(world, "Reusable Rockets", date) ? "reuse" : knows(world, "Rocketry", date) ? "own" : "ride");
 // What people need before they can go somewhere: the technologies he has still to find, in order.
 export const needsFor = (world, place, { people = false, stay = false } = {}) => {
+  if (devModeOn(world)) return [];
   const far = !["orbit", "moon"].includes(place), beyond = far && !["mars", "venus"].includes(place);
   return (people ? ["Life Support", ...(far && (stay || beyond) ? ["Living off the Land"] : []), ...(beyond ? ["Long Voyages"] : [])] : []).filter((name) => !knows(world, name));
 };
@@ -162,7 +165,7 @@ export const sitesFor = (world, player, home = "") => {
 };
 export const pay = (world, player, amount, text, date) => {
   const holds = fortuneOf(world, player);
-  if (Number.isFinite(holds) && holds !== null && holds < amount) return { problem: `That costs £${count(amount)}, and you have £${count(holds)}.` };
+  if (Number.isFinite(holds) && holds !== null && holds < amount) return { problem: `That costs ${wholeSaid(amount)}, and you have ${wholeSaid(holds)}.` };
   return { world: amount ? withMoneyOut(world, player, { amount, text, date }).world : world };
 };
 const put = (world, change, date) => { const space = normalizeSpace(world?.hisSpace); return { ...world, hisSpace: { ...space, ...change(space), on: space.on > date ? space.on : date } }; };
@@ -185,11 +188,13 @@ export const withSatellites = (world, player, { job = "internet", many = 1, name
 };
 // The ways there are to go somewhere now: each engine he has that can take it, the soonest there first.
 // (To a world round another star there are no trips of this kind, only his fleets: age/fleets.js.)
-export const waysTo = (world, place, date, { people = false } = {}) => (PLACES[place] ? enginesOf(world, date) : []).filter((engine) => !people || engine !== "ion").map((engine) => ({ engine, ...journeyOf("earth", place, engine, date) })).filter((one) => one.leaves)
-  .filter((one, _at, all) => !(PLACES[place].near && all.some((other) => other !== one && other.days < one.days))).sort((a, b) => (a.arrives < b.arrives ? -1 : a.arrives > b.arrives ? 1 : 0));
+// (In Dev mode there is one way, and it takes no time: devMode.js.)
+const atOnce = (world, date, people) => ({ engine: enginesOf(world, date).filter((engine) => !people || engine !== "ion").at(-1), leaves: date, arrives: date, days: 0, window: null, now: true });
+export const waysTo = (world, place, date, { people = false } = {}) => (devModeOn(world) ? (PLACES[place] ? [atOnce(world, date, people)] : []) : (PLACES[place] ? enginesOf(world, date) : []).filter((engine) => !people || engine !== "ion").map((engine) => ({ engine, ...journeyOf("earth", place, engine, date) })).filter((one) => one.leaves)
+  .filter((one, _at, all) => !(PLACES[place].near && all.some((other) => other !== one && other.days < one.days))).sort((a, b) => (a.arrives < b.arrives ? -1 : a.arrives > b.arrives ? 1 : 0)));
 // The way home for whoever is ready on `date`, with the best he has.
 const wayHome = (world, place, date, people) => waysHome(world, place, date, people)[0] || null;
-const waysHome = (world, place, date, people) => (place === "orbit" ? [{ leaves: date, arrives: date, engine: "rocket" }] : enginesOf(world).filter((engine) => !people || engine !== "ion").map((engine) => ({ engine, ...journeyOf(place, "earth", engine, date) })).filter((one) => one.leaves).sort((a, b) => (a.arrives < b.arrives ? -1 : 1)));
+const waysHome = (world, place, date, people) => (devModeOn(world) ? [atOnce(world, date, people)] : place === "orbit" ? [{ leaves: date, arrives: date, engine: "rocket" }] : enginesOf(world).filter((engine) => !people || engine !== "ion").map((engine) => ({ engine, ...journeyOf(place, "earth", engine, date) })).filter((one) => one.leaves).sort((a, b) => (a.arrives < b.arrives ? -1 : 1)));
 const STAYS = 30;
 // The day whoever goes that way is home again, or "" where nothing could bring them yet.
 export const homeOn = (world, to, arrives, { people = false } = {}) => wayHome(world, to, addGameDays(arrives, to === "orbit" ? 10 : STAYS), people)?.arrives || "";
@@ -312,11 +317,12 @@ export const spaceDays = function* (world, player, from, to, { round = 0, until 
   // (While the Earth stands still, and as it catches up, what has been worked out up here is never worked out again.)
   const { stopped } = ageOf(world), { on: done } = normalizeSpace(world?.hisSpace);
   if (stopped && done > from) from = done;
-  if (!hasSpace(world) || !isGameDate(from) || !isGameDate(to) || !(diffGameDays(from, to) > 0)) return { world, to, happened: [], ofAge: [], money: { in: 0, out: 0 }, unpaid: 0 };
-  const rows = happened(world, from, to), finds = rows.reduce((sum, row) => sum + worthOf(row), 0), start = famous(world, from, to), wallet = walletOf(start, player), held = wallet.has;
+  const going = isGameDate(from) && isGameDate(to) ? diffGameDays(from, to) : 0;
+  if (!hasSpace(world) || !(going > 0)) return { world: stopped ? world : withDaysSaved(world, player, going), to, happened: [], ofAge: [], money: { in: 0, out: 0 }, unpaid: 0 };
+  const rows = happened(world, from, to), finds = rows.reduce((sum, row) => sum + worthOf(row), 0), start = famous(world, from, to), wallet = walletOf(start, player), held = wallet.has, given = stopped ? 0 : dayOf(start, player);
   const found = rows.reduce((all, row) => { const worth = worthOf(row); return worth ? { ...all, [row.date]: (all[row.date] || 0) + worth * 100 } : all; }, {});
   let last = "", age = null;
-  const walk = ageDays(start, player, from, to, until && ((day, now) => { if (last || !until(day, now)) return ""; last = day; if (rows.some((row) => row.date > day)) return ""; to = day; return "stop"; }), wallet, (now, day) => { const near = nearDay(now, day); return found[day] ? { ...near, in: near.in + found[day] } : near; });
+  const walk = ageDays(start, player, from, to, until && ((day, now) => { if (last || !until(day, now)) return ""; last = day; if (rows.some((row) => row.date > day)) return ""; to = day; return "stop"; }), wallet, (now, day) => { const near = nearDay(now, day); return { ...near, in: near.in + (found[day] || 0), given }; });
   // (One that is to end sooner ends there. Only where something he sent up was still to come after it, which was counted already, is it asked for again, to that day.)
   while (!age) { const at = walk.next(); if (at.done) age = at.value; else if (last && last < to) return { stopsOn: last }; else yield at.value; }
   // (In his ledger it is a line each for the whole of the skip: so his fortune is put back to what it was, and moved by those.)
@@ -325,6 +331,8 @@ export const spaceDays = function* (world, player, from, to, { round = 0, until 
   const income = pennies(wallet.in / 100 - finds), out = pennies(wallet.out / 100);
   if (income) next = withMoneyIn(next, player, { amount: income, text: `Space, ${daysSaid(days)}`, date: to, taxable: true }).world;
   if (finds) next = withMoneyIn(next, player, { amount: finds, text: "What your ships found", date: to, taxable: true }).world;
+  // (A country's own money for space, put by as its days went.)
+  if (wallet.given) next = holdingNow(next, player, holdingOf(next, player) + wallet.given);
   if (wallet.spent) next = holdingNow(next, player, holdingOf(next, player) - wallet.spent);
   const research = pennies(wallet.waited / 100), keeping = pennies((wallet.out - wallet.waited) / 100);
   if (keeping) next = withMoneyOut(next, player, { amount: keeping, text: `Keeping ${age.money.out > research ? "what you have" : "your people"} in space, ${daysSaid(days)}`, date: to }).world;

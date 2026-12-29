@@ -89,6 +89,9 @@ runtime/rostraLife.js|placeFeed|Rostra
 runtime/advisorRostra.js|advisor|Rostra
 runtime/phoneTexts.js|chatRules|Texts and calls
 runtime/phoneReplies.js|chatRules|Texts and calls
+runtime/talk/told.js|chatRules|Talking face to face
+runtime/talk/dealer.js|chatRules|Talking face to face|heardOf,dealerBlock
+runtime/space/age/vesper.js|chatRules|Talking face to face|computerTold,computerSpeaks
 runtime/settingUp.js|advisor|Setting something up
 runtime/schedule.js|advisor|His diary
 runtime/ventures.js|simulationRules|His businesses
@@ -117,6 +120,8 @@ runtime/countryStats.js|advisor|A country's figures
 runtime/statsDoctrine.js|jumpForward|A country's figures
 runtime/i18n.js|simulationRules|Language
 runtime/space/age/factionsTold.js|simulationRules|Space
+runtime/space/age/legendTold.js|simulationRules|Space
+runtime/space/age/namesTold.js|simulationRules|Space
 runtime/space/age/galaxyAdvisor.js|advisor|Space
 runtime/space/age/goodsTold.js|advisor|Space
 runtime/lust.js|advisor|People in his life|wantsLine

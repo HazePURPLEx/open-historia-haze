@@ -11,7 +11,7 @@ import { SLOT_LABEL } from "./wornPanel.jsx";
 import { EditLook } from "./editLook.jsx";
 import { canEditOwnLook } from "../../runtime/lookAlone.js";
 import { ageNow, hasStopped } from "../../runtime/ages.js";
-import { CharacterHeader, OverviewTab, PossessionsTab, PropertiesTab, moneyWith } from "./characterScreen.jsx";
+import { CharacterHeader, OverviewTab, PossessionsTab, PropertiesTab, moneyWith, shortMoneyWith } from "./characterScreen.jsx";
 import { FromResearch } from "../Space/WorthNow.jsx";
 import { WarlordsLedgerTab } from "./warlordsLedgerTab.jsx";
 import { bookOwner } from "../../runtime/dicksBook.js";
@@ -20,6 +20,7 @@ import { MirrorTab } from "./sophieTab.jsx";
 import { MirrorsTab } from "./mirrorsTab.jsx";
 import { YearsTab } from "./lives/YearsTab.jsx";
 import { StorySoFar } from "./you/StorySoFar.jsx";
+import { YourLegend } from "./you/YourLegend.jsx";
 import { futureKnowledgeOf } from "../../runtime/foresight.js";
 import { ArchitectWomen, ParagonWomen, WarlordWomen } from "./threeForms.jsx";
 import { ShadowLedgerTab } from "./shadowLedgerTab.jsx";
@@ -34,7 +35,9 @@ import { withRecordChange } from "../../runtime/recordChanges.js";
 import { residentsOf } from "../../runtime/property.js";
 import { placeProperty } from "../Map/placingProperty.js";
 import { RecordChangesList } from "./recordChanges.jsx";
+import { BusinessNear } from "./business/BusinessNear.jsx";
 import { CompaniesPage, CompanyPage, MarketPage, VentureDetail } from "./business/BusinessPages.jsx";
+import { useClear } from "./menu/clear.js";
 import { companyKey } from "./business/keys.js";
 import { holdingOf, holdingsOf } from "./business/model.js";
 import { useDesk } from "./companyDesk.jsx";
@@ -52,7 +55,8 @@ import { PressTab } from "./press.jsx";
 import { DealsTab } from "./deals.jsx";
 import { CompanyAccount } from "./companyAccount.jsx";
 import { keepAYear, keepPart } from "../../runtime/units.js";
-import { nameTaken, withNamesFollowed } from "../../runtime/companyNames.js";
+import { nameTaken } from "../../runtime/companyNames.js";
+import { withOwnChange } from "../../runtime/ownChange.js";
 import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ventures.js";
 import { sharesHeld } from "../../runtime/enterprise.js";
 import { centresWorth } from "../../runtime/net/kept.js";
@@ -62,7 +66,7 @@ import { openSpace } from "../Space/openSpace.js";
 import { postsOf } from "../../runtime/posts.js";
 import {
   BUSINESS_STATUSES, JOB_STATUSES, REGULAR_CHOICES, regularSaid, REGULAR_KINDS, STUDY_KINDS, STUDY_STATUSES, yearlyRegular, fileCharacterReply, fortuneOf, netWorthOf, withCentres, worthWith, normalizeCharacter, powerReadiness, wornIdentity, withCharacterFields, withCharacterRecord, withoutCharacterRecord, ageOn, bornFrom, nextBirthday, yearlyIncome, yearlyPay, yearlyUpkeep,
-  withHomeFollowed, withThingsAlong, PROPERTY_USES, taxRates,
+  PROPERTY_USES, taxRates,
 } from "../../runtime/character.js";
 import { BodyAndLooks } from "./you/BodyAndLooks.jsx";
 import { POWER_ACTS, settingsOf, withPowerSetting } from "../../runtime/character.js";
@@ -396,7 +400,9 @@ export const SheetScreen = ({ which, onClose }) => {
   const returning = resume && campaign && resume.campaign === campaign && resume.player === game.country;
   // (A page asked for that is on the other window waits for that one: it is opening.)
   // `one`: the company whose page is open, by its key (business/model.js).
-  const [at, setAt] = useState(() => takeWantedTab(which) || (returning && placeOfTab(resume.tab).screen === which ? { tab: resume.tab, one: "" } : kept[which]));
+  // (`near`: Business on its small card, business/BusinessNear.jsx; a page asked for by a link opens the window.)
+  const clear = useClear();
+  const [at, setAt] = useState(() => takeWantedTab(which) || (returning && placeOfTab(resume.tab).screen === which ? { tab: resume.tab, one: "" } : clear && which === "business" ? { tab: "corporation", one: "", near: true } : kept[which]));
   const { tab, one } = at, setTab = (key) => setAt({ tab: key, one: "" }), openOne = (key) => setAt({ tab: "corporation", one: key });
   useEffect(() => { asked = null; }, []);
   useEffect(() => onWantedTab(() => { const wanted = takeWantedTab(which); if (wanted) setAt(wanted); }), [which]);
@@ -439,6 +445,8 @@ export const SheetScreen = ({ which, onClose }) => {
   // His money in the currency of the stat that keeps it (£ in "Fate").
   const fortuneRow = personStatRow(person, sheet.settings.fortuneStat);
   const fmt = useMemo(() => moneyWith({ prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" }), [fortuneRow?.prefix, fortuneRow?.suffix]);
+  // (Where many companies stand together, £3bn and not every pound of it: the books have those.)
+  const brief = useMemo(() => shortMoneyWith({ prefix: fortuneRow?.prefix || "", suffix: fortuneRow?.suffix || "" }), [fortuneRow?.prefix, fortuneRow?.suffix]);
   const home = homeOf({ person, schedule });
   // The header shows where he lives as far as he has read: a move in the latest skip's unread events waits for them,
   // as Politics does (the politics QA, 2026-12-20). Read again when he reads them.
@@ -472,7 +480,7 @@ export const SheetScreen = ({ which, onClose }) => {
     }
   };
   // (A new home of his moves his Schedule's home, as one the Advisor files does.)
-  const write = (change) => writeWorld((world) => { const before = normalizeCharacter(world?.character); const after = withThingsAlong(before, change(before)); return withNamesFollowed(world, { ...withHomeFollowed(world, before, after), character: after }); });
+  const write = (change) => writeWorld((world) => withOwnChange(world, change));
   // A record line filed as the Advisor's are (runtime/character.js fileCharacterReply), so his Fortune moves with it: a
   // company's Pay yourself and Put money in.
   const fileLine = async (line) => {
@@ -525,9 +533,13 @@ export const SheetScreen = ({ which, onClose }) => {
   const recordOf = { form: businessForm, remove: (record) => write((c) => withoutCharacterRecord(c, "businesses", record.id)) };
 
   // (The same press on Overview and on Body and looks.)
+  // (Its list of companies, or one of them by its books, as the small card asked for it.)
+  useEffect(() => { if (at.part) document.querySelector(`.oh-sheet [data-oh-${at.part}]`)?.scrollIntoView({ block: "start" }); }, [at]);
+  if (at.near && clear && businessWorld) return <BusinessNear game={game} world={businessWorld} rows={holdings} fmt={brief} locked={locked} onClose={onClose} onOpen={({ at: part = "", ...to }) => setAt({ ...to, part })} />;
+  const less = clear && which === "business" ? { said: "Less", go: () => setAt({ tab: "corporation", one: "", near: true }) } : null;
   const ownLook = canEditOwnLook(sheet.born, game?.gameDate), editOwn = !locked && ownLook.shown && game?.country ? <EditLook own name={game.country} sheet={sheet} date={game.gameDate || ""} {...ownLook} /> : null;
   return (
-    <OneWindow name={holding ? holding.name : windowName} className="oh-people-screen oh-sheet" tabs={pages.map(([key, name]) => [key, name])} tab={page} onTab={(key) => setTab(lastOn[key] || pages.find(([each]) => each === key)[2][0])} page={`${tab}:${one}`} spot={{ screen: which, tab, one }} said={holding ? holding.name : windowName} up={one ? listed : null} onClose={onClose}>
+    <OneWindow name={holding ? holding.name : windowName} className="oh-people-screen oh-sheet" tabs={pages.map(([key, name]) => [key, name])} tab={page} onTab={(key) => setTab(lastOn[key] || pages.find(([each]) => each === key)[2][0])} page={`${tab}:${one}`} spot={{ screen: which, tab, one }} said={holding ? holding.name : windowName} up={one ? listed : less} onClose={onClose}>
         {along.length > 1 && !one && page !== "companies" && <div className="oh-win-top oh-sheet-along" role="group" aria-label={windowName}>{along.map((key) => <button key={key} type="button" aria-pressed={tab === key} data-no-translate={form(key) || key === "book" ? "" : undefined} onClick={() => setTab(key)}>{nameOf(key)}</button>)}</div>}
         {locked ? <div style={{ ...soft, marginBottom: "0.5rem" }}>In a shared game the host keeps the character sheet.</div> : null}
         {wrong && <p role="alert" className="oh-people-error oh-sheet-said">{wrong}</p>}
@@ -543,6 +555,7 @@ export const SheetScreen = ({ which, onClose }) => {
         {tab === "overview" && <CharacterHeader name={game.country} sheet={sheet} person={person} home={shownHome} date={game.gameDate} fortune={fortune} fmt={fmt} onMoney={() => openTab("wealth")}>{editOwn}</CharacterHeader>}
         {tab === "overview" && <OverviewTab sheet={sheet} worth={worth} fortune={fortune} fmt={fmt} date={game.gameDate} person={person} schedule={schedule} science={science} year={year} posts={posts} onPowers={() => openTab("powers")} />}
         {tab === "story" && <StorySoFar fmt={fmt} onClose={onClose} />}
+        {tab === "legend" && <YourLegend onClose={onClose} />}
         {tab === "wealth" && (<>
           {wornIdentity(sheet) ? <div style={{ ...card, border: "1px solid rgba(245,158,11,0.45)", color: "#fde68a", fontSize: "0.92rem" }}>{`You are ${wornIdentity(sheet).name} now: what you buy, spend and earn goes to him. His money and gear are under Who you are.`}</div> : null}
           {/* What he is worth in all (character.js netWorthOf): his Fortune, his share of his businesses, his possessions. */}
@@ -583,7 +596,7 @@ export const SheetScreen = ({ which, onClose }) => {
           })}
         </>)}
         {/* His companies and what they sell, each on a page of its own, and the market (business/BusinessPages.jsx). */}
-        {page === "companies" && !one && <CompaniesPage game={game} world={businessWorld} rows={holdings} desk={desk} acts={acts} fmt={fmt} locked={locked} show={show} onShow={setShow} onOpen={openOne} onMarket={() => setTab("market")}
+        {page === "companies" && !one && <CompaniesPage key={at.starting || ""} begin={at.starting} game={game} world={businessWorld} rows={holdings} desk={desk} acts={acts} fmt={fmt} brief={clear ? brief : fmt} locked={locked} show={show} onShow={setShow} onOpen={openOne} onMarket={() => setTab("market")}
           addRecord={(done) => businessForm({ account: true }, done)} />}
         {one && !holding && <p>That business is no longer kept.</p>}
         {holding?.kind === "company" && <CompanyPage key={holding.key} game={game} world={businessWorld} one={holding} rows={holdings} desk={desk} acts={acts} fmt={fmt} locked={locked} busy={busy} write={write} edit={recordOf} onNamed={(name) => openOne(companyKey(name))} onGone={() => setTab("corporation")}

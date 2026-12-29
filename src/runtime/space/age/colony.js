@@ -9,9 +9,10 @@
 //   calling  what it is for (CALLINGS)       own      false: whoever runs it builds it by herself
 //
 // It grows by itself: on the first of each month there are births, and people who want to live there come. Everything a colony does is a sum over what
-// stands on its plots, so a save keeps no figure that could go wrong. Nothing is ever lost, breaks, or is worse for where it stands. Only where there is no food do people leave (economy.js).
+// stands on its plots, so a save keeps no figure that could go wrong. Nothing is ever lost by itself, breaks, or is worse for where it stands. Only where there is no food do people leave (economy.js),
+// and only what he does there on foot himself takes a life, or a dome its air for a while (onFoot.js).
 // Its money was played over twenty years: docs/integration/space-age/numbers.md. Nothing of it is told to the AI. Pure.
-import { fortuneOf } from "../../character.js";
+import { fortuneOf } from "../purse.js";
 import { addGameDays, isGameDate } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { clean, normalizeSpace } from "../atWork.js";
@@ -30,6 +31,7 @@ import { canGreen, giftsAt } from "./green.js";
 import { shipsAt, takesFuel } from "./fleets.js";
 import { shareSold } from "./market.js";
 import { lessBy, moreBy } from "./gains.js";
+import { buildsFor, diamondsOf } from "./exoticGifts.js";
 import { besidePlot, isPlot, PLOTS_MOST, standsOn } from "./plots.js";
 import { CALLINGS, colonyBy, colonyRow, coloniesOf, doesOf, mayChoose, plotOn, soldiersOf, stageOf, STAGES, standing, TOWN, wideOf, wouldDoes } from "./standing.js";
 import { goodAt, LINES } from "./lines.js";
@@ -75,7 +77,8 @@ export const moneyOf = (world, colony, date) => {
   let others = 0; for (const one of fullsOf(world, date)) if (one.id !== colony.id) others += one.full;
   const made = full * shareSold(others + full, "goods") * moreBy(world, "colonyMoney", month1(date));
   // (What it lacks of food, metal and fuel comes from the Earth, economy.js. What whoever lives there leaves him of the money, and nothing to pay where they rule themselves: theirs.js.)
-  return { makes: made * bringsAt(world, colony.id, date), costs: billOf(world, colony, date) };
+  // (And diamonds, where the ground is made of them: exoticGifts.js.)
+  return { makes: (made + doesOf(colony, "mine", date) * wideOf(colony) * diamondsOf(world, colony.place)) * bringsAt(world, colony.id, date), costs: billOf(world, colony, date) };
 };
 // How many more there are after a month, in thousandths of a person: { born, come }. `come` is what it asks for; who is sent is movesOn's (economy.js).
 export const growthOf = (world, colony, date) => ({ born: bornIn(world, colony, date), come: asksFor(world, colony, date) });
@@ -115,7 +118,7 @@ export const metalOfDistrict = (world, colony, what, date) => metalFor(world, st
 export const priceOfDistrict = (world, colony, what, date) => two(bareOf(world, colony, what, date) + metalOfDistrict(world, colony, what, date).price);
 const bareOf = (world, colony, what, date) => {
   const stage = stageOf(colony.people), gifts = giftsAt(world, colony.place, date), mines = doesOf(colony, "mine", date);
-  return (PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * gifts.build * lessBy(world, "aloft", date)) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0);
+  return (PRICE[what] * stage.price * makes(world) * (knows(world, "Moon Mines", date) ? 2 / 3 : 1) * backedPrice(world, date) * gifts.build * buildsFor(world, colony.place) * lessBy(world, "aloft", date)) / (1 + 0.15 * mines) + (stage.key === "camp" ? lift(world, colony.place, 1, date) : 0);
 };
 // The day one begun on a day is ready. A camp's comes from the Earth, on the next ship; from an outpost on it is made there. With a Builder at that world
 // it takes half as long.
@@ -134,7 +137,7 @@ export const withDistrict = (world, player, { colony: id = "", at = 0, what = ""
   if (heldBack(world, colony.id)) return { world, problem: heldBack(world, colony.id) };
   if (!districtOf(what)) return { world, problem: "Choose what to build." };
   if (!isPlot(at) || at >= plotsOf(carried.world, colony, when.date)) return { world, problem: "There is no plot there yet." };
-  if (old?.on > when.date) return { world, problem: `${districtOf(old.what).name} is being built there.` };
+  if (old?.on > when.date) return { world, problem: `${districtOf(old.what).name} is being ${old.lost ? "mended" : "built"} there.` };
   if (old?.what === what) return { world, problem: "It stands there already." };
   const cost = priceOfDistrict(carried.world, colony, what, when.date), paid = pay(carried.world, player, cost, `${colony.name}: ${districtOf(what).name.toLowerCase()}`, when.date);
   if (paid.problem && !wait) return { world, problem: paid.problem };
@@ -196,6 +199,10 @@ export const withColonyName = (world, id, name, when) => (clean(name, 40) ? { wo
 const grew = (was, now, on) => { const stage = stageOf(now.people); return stage === stageOf(was.people) || STAGES.indexOf(stage) < STAGES.indexOf(stageOf(was.people)) ? null : { on, what: "stage", id: now.id, stage: stage.key, says: `${now.name} is ${/^[aeiou]/i.test(stage.name) ? "an" : "a"} ${stage.name.toLowerCase()} now, with ${count(now.people)} people` }; };
 // People who are there from a day on, however they came (an Ark, a gate): nobody is turned away, room or not. { world, happened }.
 export const withPeople = (world, id, many, day) => { const was = colonyBy(world, id), more = Math.max(0, Math.floor(many)); if (!was || !more) return { world, happened: [] }; const row = grew(was, { ...was, people: was.people + more }, day); return { world: withAge(withRow(world, id, () => ({ people: was.people + more })), (age) => told(age, row)), happened: row ? [row] : [] }; };
+// People who died there. { world, died }: never more than there were.
+export const withoutPeople = (world, id, many, day) => { const was = colonyBy(world, id), died = Math.min(was?.people || 0, Math.max(0, Math.floor(many))); return { world: died ? withRow(world, id, () => ({ people: was.people - died }), day) : world, died }; };
+// A dome that lost its air (onFoot.js): what stood there gives nothing until it is mended, which takes as long as building there does. It is then as a district that is being built, for all that asks. { world, on, had }.
+export const withDomeLost = (world, id, at, day) => { const colony = colonyBy(world, id), old = colony?.plots.find((one) => one.at === at); if (!old || !standsOn(old, day)) return { world, on: "", had: "" }; const what = standsOn(old, day), on = readyOn(world, colony, day); return { world: withRow(world, id, ({ plots }) => ({ plots: plots.map((one) => (one === old || one.at === at ? { at, what, since: day, on, lost: day } : one)) }), day), on, had: what }; };
 export const SHIPLOAD = 100;
 // How many his own card for a colony offers to send at once.
 export const SENDS = Object.freeze([10, SHIPLOAD]);
@@ -291,6 +298,8 @@ export const COLONIES = Object.freeze({
     const before = colonyRow(old), said = [];
     if (before.name !== one.name) said.push(`${before.name} is called ${one.name}`);
     for (const plot of one.plots) if (!before.plots.some((own) => own.at === plot.at && own.what === plot.what)) said.push(`${one.name}: ${districtOf(plot.what).name.toLowerCase()} begun`);
+    // (What he did there on foot, as it is told, onFoot.js.)
+    for (const told_ of list(now.told)) if (["shot", "dome"].includes(told_.what) && told_.id === one.id && !list(was.told).some((own) => own.what === told_.what && own.id === one.id && own.on === told_.on && own.says === told_.says)) said.push(told_.says);
     for (const plot of before.plots) if (!one.plots.some((own) => own.at === plot.at)) said.push(`${one.name}: ${districtOf(plot.what).name.toLowerCase()} taken back`);
     if (one.next.length > before.next.length) said.push(`${one.name}: ${one.next.filter((plot) => !before.next.some((own) => own.at === plot.at && own.what === plot.what)).map((plot) => districtOf(plot.what).name.toLowerCase()).join(", ")}, when there is money`); else if (one.next.length < before.next.length && one.plots.length === before.plots.length) said.push(`${one.name}: one thing fewer waits`);
     const sent = (all) => all.coming.reduce((sum, each) => sum + each.people, 0); if (sent(one) > sent(before)) said.push(`${one.name}: ${count(sent(one) - sent(before))} more people on their way`);

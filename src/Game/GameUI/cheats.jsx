@@ -7,6 +7,7 @@ import { APP_HEIGHT, SAFE_RIGHT, SAFE_TOP, useTouchPrimary } from "../../runtime
 import { useIsMobile } from "../../runtime/useIsMobile.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { CheatsWorkspace } from "./CheatsWorkspace.jsx";
+import { DevModeView } from "./devMode.jsx";
 import { subscribeUnits, getInteractionMode, clearInteractionMode } from "../Map/unitsController.js";
 import {
     JSON_URLS,
@@ -166,6 +167,7 @@ const transferWholeCountry = async (source, owner, game) => {
 };
 
 const TOOLS = [
+    { id: "dev-mode", title: "Dev mode", subtitle: "For testing: any superweapon, ship or place, any money, all research, any date, and all of it at once", icon: "◎" },
     { id: "master-ai", title: "GM Console", subtitle: "Master AI · AI-assisted world intervention and canonical changes", icon: "✦", badge: "AI" },
     { id: "reminders", title: "Simulation Reminders", subtitle: "Standing facts every AI in the game is told until you withdraw them — and what the next skip will hear", icon: "❖" },
     { id: "roll-back-turn", title: "Roll Back Turn", subtitle: "Restore the game to the start of an earlier turn", icon: "↶" },
@@ -187,6 +189,13 @@ const TOOLS = [
 ];
 
 const TOOL_GROUPS = [
+    {
+        id: "dev",
+        title: "Dev mode",
+        subtitle: "Try everything at once. Off until you switch it on.",
+        icon: "◎",
+        tools: ["dev-mode"],
+    },
     {
         id: "gm-history",
         title: "GM & History",
@@ -352,7 +361,8 @@ const PolitySelect = ({ polities, value, onChange, placeholder = "Pick a country
     </select>
 );
 
-const CheatsPanel = ({ open, onClose, onForceHost }) => {
+// `startAt` ({ tool }): the tool it opens on (from the Dev mode sign), or the overview.
+const CheatsPanel = ({ open, onClose, onForceHost, startAt = null }) => {
     const [tool, setTool] = useState(null);
     const [category, setCategory] = useState("overview");
     const [toolQuery, setToolQuery] = useState("");
@@ -407,6 +417,12 @@ const CheatsPanel = ({ open, onClose, onForceHost }) => {
             clickHandlerRef.current = null;
         }
     }, [open]);
+
+    useEffect(() => {
+        if (!open || !startAt) return;
+        setTool(startAt.tool);
+        setCategory(TOOL_GROUPS.find(group => group.tools.includes(startAt.tool))?.id || "overview");
+    }, [open, startAt]);
 
     useEffect(() => {
         if (!clickMode) {
@@ -537,7 +553,8 @@ const CheatsPanel = ({ open, onClose, onForceHost }) => {
                 {header(forceEntry.title,forceEntry.subtitle)}
                 <div className="oh-cheats-forces-host" ref={onForceHost}/>
             </div>}
-            {tool && tool!=="edit-country" && tool!=="forces" && <div key={tool} className="oh-cheats-tool"><ToolView tool={tool} {...toolProps}/></div>}
+            {tool==="dev-mode" && <div className="oh-cheats-tool"><DevModeView header={header} title={TOOLS[0].title} subtitle={TOOLS[0].subtitle} navigateTool={chooseTool} closePanel={onClose}/></div>}
+            {tool && !["edit-country","forces","dev-mode"].includes(tool) && <div key={tool} className="oh-cheats-tool"><ToolView tool={tool} {...toolProps}/></div>}
             {status && !tool && <div role="status" style={{ color: statusFailed ? "#fca5a5" : "var(--oh-ui-text, #f4f4f5)",fontSize:"0.76rem",marginTop:"0.6rem" }}>{status}</div>}
         </CheatsWorkspace>
         </>

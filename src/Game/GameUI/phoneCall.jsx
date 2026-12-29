@@ -79,11 +79,12 @@ export const CallScreen = ({ person, phone, onEnd }) => {
 // A call in their conversation: how it went, and every line of it when opened.
 export const CallCard = ({ messages }) => {
   const [open, setOpen] = useState(false);
-  const lines = messages.slice(1);
+  // (Face to face there was no ringing first: every line of it was said.)
+  const here = messages[0]?.here, lines = here ? messages : messages.slice(1);
   return (
     <div style={{ alignSelf: "center", background: WASH, border: `1px solid ${EDGE}`, borderRadius: "14px", maxWidth: "94%", padding: "0.4rem 0.7rem", width: lines.length && open ? "94%" : "auto" }}>
       <button type="button" className="oh-tap" disabled={!lines.length} aria-expanded={open} onClick={() => setOpen((was) => !was)} style={{ background: "none", border: "none", color: INK, cursor: lines.length ? "pointer" : "default", fontFamily: FONT, fontSize: "0.75rem", fontWeight: 700, padding: 0, width: "100%" }}>
-        {lines.length ? (open ? "Hide the call" : "You spoke on the phone. Show the call") : "You called. No answer"}
+        {here ? (open ? "Hide the talk" : "You talked face to face. Show the talk") : lines.length ? (open ? "Hide the call" : "You spoke on the phone. Show the call") : "You called. No answer"}
       </button>
       {open && <div style={{ display: "flex", flexDirection: "column", gap: "0.35rem", marginTop: "0.45rem" }}>{lines.map((message, index) => <Said key={index} message={message} />)}</div>}
     </div>

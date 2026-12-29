@@ -1,22 +1,26 @@
 /*! Open Historia — pirates on the long roads between his stars © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Once loads of his have gone between two stars for half a year, somebody wants them. First ships that answer nobody are seen on the road, half a year before
 // they stop anything. Then, now and then, they take a load: of a route (economy.js) what it carried that month, of a fleet that trades what it earns in one.
-// NEVER A SHIP, AND NOBODY IS HURT. A road with a warship of his in port at either star, or in the very fleet, is safe: they turn back. A gate, a door or a
-// wormhole at both ends is no road at all (and then farPirates.js has those in the regions further out). After a while it is known where they live, and one Cruiser sent there ends it: he has twice what they took, and
+// NEVER A FREIGHTER, AND NOBODY IS HURT. A road with a warship of his in port at either star, or in the very fleet, is safe: they turn back. One that nobody guards he is warned of a month ahead, and whoever he
+// sends then fights them for it (bands.js). A gate, a door or a
+// wormhole at both ends is no road at all (and then farPirates.js has those in the regions further out). After a while it is known where they live, and his warships fight for it there (bands.js): won, he has twice what they took, and
 // hears of no others for five years (PIRATE_DIALS.quiet). Nothing else ends it, and nothing hurries him.
 //
 // How it is kept: raids.js. All its numbers: PIRATE_DIALS. All of it comes about on the first of a month, but the day his Cruisers reach their base, so a year
 // in one skip and in 365 is the same. Nothing is told to the AI. Pure.
-import { fortuneOf, withMoneyIn, withMoneyOut } from "../../character.js";
+import { coined } from "../coins.js";
+import { fortuneOf, withMoneyIn, withMoneyOut } from "../purse.js";
 import { addGameDays } from "../../gameDates.js";
 import { fleetOf, fleetsOf, whereIs } from "./aloft.js";
+import { foughtBySum, withAlarm } from "./bands.js";
 import { ECONOMY_DIALS, PIRATE_DIALS as DIALS } from "./dials.js";
 import { daysBetween, lineStage, routesOf, starAt } from "./economy.js";
 import { starsIn } from "./farStars.js";
 import { fleetPart } from "./fleets.js";
+import { ruleNumber } from "../../rules/numbers.js";
 import { goodAt, LINES } from "./lines.js";
 import { NOVA_STAR } from "./novaWorld.js";
-import { guardOf, isArmed, waitsOn, warshipsAt } from "./raids.js";
+import { guardOf, hearsThem, isArmed, rookeriesOf, waitsOn } from "./raids.js";
 import { ageOf, told, withAge } from "./record.js";
 import { placeOf, roadOn } from "./roads.js";
 import { coloniesOf } from "./standing.js";
@@ -31,7 +35,7 @@ export const monthsIn = (from, to) => monthsOf(to) - monthsOf(from);
 export const starSaid = (key) => (!key || key === SUN ? "the Sun" : starNamed(key)?.name || key);
 export const goodSaid = (world, key, date) => { const line = LINES.find((one) => one.key === key); return line ? goodAt(line, lineStage(world, line, date)) : "Goods"; };
 const roadSaid = ({ from, to }) => `the road from ${starSaid(from)} to ${starSaid(to)}`;
-export const poundsSaid = (value) => (value >= 1e9 ? `£${Number((value / 1e9).toPrecision(3))}bn` : value >= 1e6 ? `£${Number((value / 1e6).toPrecision(3))}m` : `£${Math.round(value).toLocaleString("en-GB")}`);
+export const poundsSaid = coined((value) => (value >= 1e9 ? `${Number((value / 1e9).toPrecision(3))}bn` : value >= 1e6 ? `${Number((value / 1e6).toPrecision(3))}m` : `${Math.round(value).toLocaleString("en-GB")}`));
 
 // Every road of his that takes time between two stars, on a day: [{ id, from, to, line }] for a route, [{ id, from, to, fleet }] for a fleet that trades.
 export const longRoads = (world, date) => [
@@ -46,7 +50,9 @@ const farEnd = ({ from, to }) => (to === SUN ? from : to);
 export const piratesOn = (world, date) => {
   const { pirates } = ageOf(world); if (!pirates?.warned || pirates.warned > date || isLit(world, HOME, date)) return null;
   const roads = longRoads(world, date).map((one) => ({ ...one, guard: guardOf(world, one, date) }));
-  return { base: pirates.found ? pirates.base : "", warned: pirates.warned, taken: pirates.taken || 0, took: pirates.took || {}, unsafe: roads.filter(({ guard }) => !guard), safe: roads.filter(({ guard }) => guard) };
+  // (With a Listening Dark he knows where they live from the first, and which load they are after next.)
+  const hears = hearsThem(world, date), { next } = pirates;
+  return { base: pirates.found || hears ? pirates.base : "", ...(hears && next?.on > date && monthsIn(date, next.on) <= ruleNumber(world, "n-dark-months") ? { next } : {}), warned: pirates.warned, taken: pirates.taken || 0, took: pirates.took || {}, unsafe: roads.filter(({ guard }) => !guard), safe: roads.filter(({ guard }) => guard) };
 };
 export const haulOf = (took) => Math.max(DIALS.least, Math.round(DIALS.back * Object.entries(took || {}).reduce((sum, [key, many]) => sum + (key === "money" ? many : many * ECONOMY_DIALS.load), 0)));
 
@@ -58,20 +64,25 @@ const baseFor = (world, road, date) => {
 };
 const set = (world, change, ...rows) => withAge(world, (age) => ({ pirates: { ...age.pirates, ...change }, ...(rows.length ? told(age, ...rows) : {}) }));
 const without = (world, ...keys) => withAge(world, ({ pirates }) => ({ pirates: Object.fromEntries(Object.entries(pirates).filter(([key]) => !keys.includes(key))) }));
-const row = (on, id, says) => ({ on, what: "pirates", id, says });
+const row = (on, id, says, more = {}) => ({ on, what: "pirates", id, ...more, says });
 
-// A warship of his at their star: that is the end of them, found or not.
-const beaten = (world, player, day) => {
-  const { pirates } = ageOf(world), fleet = pirates?.base && warshipsAt(world, pirates.base, day)[0]; if (!fleet) return null;
-  const haul = haulOf(pirates.took), said = row(day, pirates.base, `${fleet.name} took the pirates' base at ${starSaid(pirates.base)}, and ${poundsSaid(haul)} was in its stores. The roads are safe`);
+// Their base is taken: that is the end of them. (`by`: whoever did it, `fleet` the first of the fleets that were there; `burnt`: it was the Flare Hook, and no ship.)
+export const taken = (world, player, day, { by, fleet = "", burnt = false }) => {
+  const { pirates } = ageOf(world), haul = haulOf(pirates.took), said = row(day, pirates.base, `${by} ${burnt ? "burned" : "took"} the pirates' base at ${starSaid(pirates.base)}, and ${poundsSaid(haul)} was in its stores. The roads are safe`, fleet ? { fleet } : {});
   const next = withMoneyIn(world, player, { amount: haul, text: `The pirates' stores, at ${starSaid(pirates.base)}`, date: day }).world;
   return { world: withAge(next, (age) => ({ pirates: { quiet: monthAfter(day, DIALS.quiet), beaten: (pirates.beaten || 0) + 1 }, ...told(age, said) })), row: said };
+};
+// Warships of his at their star fight for it, found or not. (A Rookery needs no battle, nor does the Flare Hook.)
+export const beaten = (world, player, day, burnt = "") => {
+  const { pirates } = ageOf(world); if (!pirates?.base) return null; if (burnt) return taken(world, player, day, { by: burnt, burnt: true });
+  const nest = rookeriesOf(world, day).find(({ star }) => star === pirates.base); return nest ? taken(world, player, day, { by: nest.name, fleet: nest.id }) : foughtBySum(world, player, "pirates", "base", day);
 };
 // What came of the load they were after: { world, row }.
 const raided = (world, player, day, roads) => {
   const { pirates } = ageOf(world), { next, got } = pirates; if (!next || next.on > day) return { world };
-  const done = without(world, "next", "got"), road = roads.find(({ id }) => id === next.road) || routesOf(world).find(({ id }) => id === next.road); if (!road || next.on !== day) return { world: done };
+  const done = without(world, "next", "got", "meet"), road = roads.find(({ id }) => id === next.road) || routesOf(world).find(({ id }) => id === next.road); if (!road || next.on !== day) return { world: done };
   if (got) { const said = row(day, road.id, `Pirates took ${Math.round(got.loads).toLocaleString("en-GB")} loads of ${goodSaid(world, got.line, day).toLowerCase()} on ${roadSaid(road)}. Nobody was hurt`); return { world: set(done, { taken: (pirates.taken || 0) + 1 }, said), row: said }; }
+  const fought = foughtBySum(world, player, "pirates", "raid", day); if (fought) return fought;
   const guard = guardOf(world, road, day);
   if (guard) { if (pirates.turned) return { world: done }; const said = row(day, road.id, `Pirates saw ${guard.name} at the end of ${roadSaid(road)}, and turned back`); return { world: set(done, { turned: day }, said), row: said }; }
   if (!road.fleet || waitsOn(world, road, day)) return { world: done };
@@ -84,8 +95,9 @@ const raided = (world, player, day, roads) => {
 export const piratesPart = Object.freeze({
   key: "pirates",
   nextDay: (age, from) => {
-    const { pirates, routes, fleets } = age;
+    const { pirates, routes, fleets, weapons } = age;
     // (His warships at their star already: the day after he gave the word, however long the skip.)
+    if (pirates?.base && weapons.some(({ kind, at, on, leg }) => kind === "rookery" && on && !leg && at === pirates.base)) return addGameDays(from, 1);
     if (pirates?.base && fleets.map(fleetOf).some((one) => { if (!isArmed(one.ships)) return false; const now = whereIs(one, from); return now.state !== "flying" && starOf(now.from) === pirates.base; })) return addGameDays(from, 1);
     return pirates?.next || routes.length || fleets.some(({ order, ships }) => order?.do === "trade" && ships?.freighter) ? monthAfter(from) : "";
   },
@@ -105,9 +117,12 @@ export const piratesPart = Object.freeze({
     }
     if (!now().warned) return { world: next, happened };
     if (roads.every((one) => guardOf(next, one, day))) next = set(next, { guarded: (now().guarded || 0) + 1 });
-    if (!now().found && ((now().taken || 0) >= DIALS.taken || (now().guarded || 0) >= DIALS.guarded)) tell({ found: day }, now().base, `It is known where the pirates live: at ${starSaid(now().base)}. Send a Cruiser there, and that is the end of them`);
+    if (!now().found && ((now().taken || 0) >= DIALS.taken || (now().guarded || 0) >= DIALS.guarded)) tell({ found: day }, now().base, `It is known where the pirates live: at ${starSaid(now().base)}. Beat them there, and that is the end of them`);
     const on = monthAfter(day);
-    if (monthsIn(now().warned, on) >= DIALS.warned && pickOf(`raid ${on} ${now().since}`, now().found ? DIALS.found : DIALS.raids) === 0) next = set(next, { next: { road: roads[pickOf(`road ${on}`, roads.length)].id, on } });
+    if (monthsIn(now().warned, on) >= DIALS.warned && pickOf(`raid ${on} ${now().since}`, now().found ? DIALS.found : DIALS.raids) === 0) {
+      const road = roads[pickOf(`road ${on}`, roads.length)]; next = set(next, { next: { road: road.id, on } });
+      if (!guardOf(next, road, on)) { const alarm = withAlarm(next, player, "pirates", { star: farEnd(road), by: on, where: roadSaid(road) }, day); next = alarm.world; if (alarm.row) happened.push(alarm.row); }
+    }
     return { world: next, happened };
   },
 });

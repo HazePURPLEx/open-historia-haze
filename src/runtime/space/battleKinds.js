@@ -1,0 +1,86 @@
+/*! Open Historia — the ships of a battle, by kind: how large, how quick, how strong © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Numbers only. Game/Space/fly/battle/battle.js fights with them, models.js there draws them (it puts a turret wherever a gun is written here), and a battle nobody flies is worked out by their `worth` (age/battles.js). A kind belongs to nobody: any side can have any of them.
+//   half      half its width, height and length: what a shot meets         speed, turn   lengths a second, radians a second
+//   hull      what it holds, and `shield` over that                        big           moves as a ship of the line, not as a fighter
+//   worth     how strong it is beside a raider, as whole battles worked out shot by shot come out (about: it is what a battle that isn't flown goes by)
+//   guns      [{ kind, at: [[x, y, z, which way it faces: 1 up, -1 down, 0 ahead]], every, harm, quick, reach, wild (how far it may miss, radians), small (it shoots at fighters) }]
+// Every ship is as long as shipSizes.js has it, here and in every other view. `metres`: how long, nose to tail; `drawn`: how long models.js makes it, in lengths. What is written below is in the
+// lengths of that drawing, and KINDS has all of it brought to its real size.
+import { METRES, SHIP_METRES } from "./shipSizes.js";
+
+const both = (x, y, zs, face = 1) => zs.flatMap((z) => [[x, y, z, face], [-x, y, z, face]]);
+
+const DRAWN = {
+  fighter: { name: "Fighter", many: "fighters", look: "kestrel", half: [1.25, 0.45, 1.4], speed: 92, turn: 1.55, hull: 34, shield: 26, worth: 1, guns: [{ kind: "bolt", at: [[1.2, -0.09, -1.1, 0], [-1.2, -0.09, -1.1, 0]], every: 0.17, harm: 0.9, quick: 560, reach: 230, wild: 0.012 }] },
+  cruiser: {
+    name: "Cruiser", many: "Cruisers", look: "cruiser", metres: SHIP_METRES.cruiser, drawn: 33.43, half: [4.3, 3.2, 17], speed: 17, turn: 0.13, hull: 3000, shield: 1600, big: true, worth: 24,
+    guns: [
+      { kind: "slug", at: [[0, 1.62, -9.4, 1], [0, 1.86, -6.2, 1], [0, 2.1, -2.9, 1], [0, -2.05, -4.6, -1], [0, -2.2, 1.6, -1]], every: 2.1, harm: 34, quick: 420, reach: 620, wild: 0.012 },
+      { kind: "flak", at: [...both(2.35, 0.95, [-4.2, 1.6, 6.4]), ...both(2.5, -0.95, [-1.4, 5], -1)], every: 0.24, harm: 1.1, quick: 520, reach: 190, wild: 0.05, small: true },
+      { kind: "missile", at: both(1.3, 2.2, [2.6, 3.6]), every: 8, harm: 26, quick: 170, reach: 700, wild: 0.1 },
+    ],
+  },
+  raider: { name: "Raider", many: "raiders", look: "raider", half: [1.35, 0.6, 1.6], speed: 88, turn: 1.4, hull: 30, shield: 0, worth: 1, guns: [{ kind: "bolt", at: [[0.62, -0.16, -1.5, 0], [-0.5, -0.2, -1.35, 0]], every: 0.2, harm: 0.95, quick: 520, reach: 220, wild: 0.016 }] },
+  gunboat: {
+    name: "Gunboat", many: "gunboats", look: "gunboat", metres: 70, drawn: 10.92, half: [2.2, 1.7, 5.6], speed: 34, turn: 0.42, hull: 620, shield: 160, big: true, worth: 5,
+    guns: [
+      { kind: "slug", at: [[0, 1.2, -2.6, 1], [0, -1.05, -1.4, -1]], every: 2.4, harm: 22, quick: 400, reach: 480, wild: 0.016 },
+      { kind: "flak", at: both(1.5, 0.6, [0.4]), every: 0.26, harm: 1, quick: 500, reach: 180, wild: 0.055, small: true },
+    ],
+  },
+  warship: {
+    name: "Warship", many: "warships", look: "warship", metres: 170, drawn: 27, half: [4.4, 3.4, 14], speed: 15, turn: 0.12, hull: 2200, shield: 900, big: true, worth: 11,
+    guns: [
+      { kind: "slug", at: [[0.4, 2.35, -7.6, 1], [-0.5, 2.6, -3.2, 1], [0, -2.5, -5.4, -1], [0.3, -2.7, 1.2, -1]], every: 2.3, harm: 32, quick: 400, reach: 580, wild: 0.015 },
+      { kind: "flak", at: [...both(3.3, 0.7, [-3.4, 3.4]), [3.2, -1, 0.6, -1], [-3.4, -0.9, 1.4, -1]], every: 0.25, harm: 1.1, quick: 500, reach: 185, wild: 0.055, small: true },
+      { kind: "missile", at: [[2.4, 1.9, 2.2, 1], [2.4, 1.9, 3.1, 1]], every: 9, harm: 24, quick: 165, reach: 650, wild: 0.12 },
+    ],
+  },
+  flagship: {
+    name: "Flagship", many: "flagships", look: "flagship", metres: SHIP_METRES.flagship, drawn: 54.38, half: [8.2, 7, 29], speed: 11, turn: 0.075, hull: 6400, shield: 2600, big: true, worth: 40,
+    guns: [
+      { kind: "lance", at: [[0, -2.6, -29.5, 0]], every: 15, warms: 2.6, lasts: 1.9, harm: 330, reach: 760 },
+      { kind: "slug", at: [[1.6, 4.2, -15, 1], [-1.8, 4.35, -9.5, 1], [1.4, 4.55, -4, 1], [0, -5.4, -8, -1], [1, -5.7, 1.5, -1], [-1.2, -5.5, 10, -1]], every: 2.4, harm: 36, quick: 410, reach: 640, wild: 0.014 },
+      { kind: "flak", at: [...both(6.2, 1.5, [-12, -4, 5, 13]), ...both(5.6, -2.2, [-7, 2, 10], -1)], every: 0.25, harm: 1.1, quick: 500, reach: 200, wild: 0.055, small: true },
+      { kind: "missile", at: both(4, 3.6, [4.4, 5.6, 6.8]), every: 8, harm: 24, quick: 165, reach: 720, wild: 0.12 },
+    ],
+  },
+};
+// The same kinds as somebody's own ships look (Game/Space/ships/fleetShips.js), in lengths as they are: half their size, and where each of their guns stands, in the order of the guns above. Nothing else about them is different.
+const FORMS = {
+  "navy-cruiser": { of: "cruiser", half: [4.4, 3.6, 14.06], at: [
+    [[0, -0.95, -9, 1], [0, -0.81, -6.3, 1], [0, -0.66, 9.6, 1], [0, -3.68, -6.5, -1], [0, -4.57, 3.2, -1]],
+    [...both(2.45, -1.46, [-3.6]), ...both(2.45, 0.0, [3.2]), ...both(2.45, -0.65, [6]), ...both(2.3, -3.75, [-2], -1), ...both(2.3, -3.86, [6.5], -1)],
+    [...both(1.3, -0.32, [7.2]), ...both(1.3, -0.61, [8.1])],
+  ] },
+  "navy-fighter": { of: "fighter", half: [1.2, 0.45, 1.1], at: [both(0.72, -0.1, [-0.75], 0)] },
+  "navy-flagship": { of: "flagship", half: [6.4, 4.8, 24.61], at: [
+    [[0, -1.49, -24.7, 0]],
+    [[0, 0.24, -16.5, 1], [0, -0.01, -11.5, 1], [0, 0.56, -6.8, 1], [0, -4.18, -14, -1], [0, -4.54, -5, -1], [0, -4.93, 6, -1]],
+    [...both(2.7, -1.05, [-10]), ...both(2.7, -0.02, [-4.6]), ...both(2.7, 0.38, [1.5]), ...both(2.7, 0.37, [7.5]), ...both(2.6, -2.93, [-9], -1), ...both(2.6, -4.04, [0], -1), ...both(2.6, -3.63, [9], -1)],
+    [...both(1.9, 0.78, [2.4]), ...both(1.9, 0.94, [3.6]), ...both(1.9, 1.15, [4.8])],
+  ] },
+};
+const sized = ({ metres, drawn, ...k }) => { const size = metres ? metres / METRES / drawn : 1; return Object.freeze({ ...k, size, half: k.half.map((v) => v * size), guns: k.guns.map((g) => ({ ...g, at: g.at.map(([x, y, z, face]) => [x * size, y * size, z * size, face]) })) }); };
+export const KINDS = Object.freeze(Object.fromEntries(Object.entries(DRAWN).map(([kind, one]) => [kind, sized(one)])));
+
+// A kind as somebody's own ships of it look (`look`: a key of FORMS, one already made (Game/Space/fly/battle/designed.js), or nothing: as it is drawn otherwise).
+const kept = new Map();
+/** Whether it is written here where the guns of this kind stand on that ship. (If not, they are found on the ship itself: battle/designed.js.) */
+export const formed = (kind, look) => FORMS[look]?.of === kind;
+export const kindOf = (kind, look = "") => {
+  if (look?.guns) return look; const form = FORMS[look], k = KINDS[kind]; if (form?.of !== kind) return k;
+  if (!kept.has(look)) kept.set(look, Object.freeze({ ...k, look, size: 1, half: form.half, guns: k.guns.map((g, n) => ({ ...g, at: form.at[n] })) }));
+  return kept.get(look);
+};
+
+// What the ship he flies himself holds, by its hull (flight.js SHIPS has how it moves and shoots). `mends`: how much of its shield comes back in a second.
+export const YOURS = Object.freeze({
+  kestrel: { hull: 110, shield: 110, mends: 17, half: [1.3, 0.5, 1.4] },
+  anvil: { hull: 210, shield: 120, mends: 14, half: [1, 0.6, 1.9] },
+  splinter: { hull: 130, shield: 140, mends: 17, half: [0.9, 0.9, 2] },
+  bastion: { hull: 190, shield: 180, mends: 16, half: [0.8, 0.8, 2.6] },
+});
+// Every other number of the fight. (Of `power`: what he pushes it to does so much more, and the other two so much less. `his`: his own shots do so much more than anybody's; `lance`: what of a great beam's
+// harm reaches him; `aim`: how far beside a small ship he may aim, as a share of how far off it is.) Those a player would want to change are on the Rules & AI page: age/battles.js battleRules has them from there.
+export const FIGHT = Object.freeze({ apart: 900, waits: 3, mendsAfter: 4, mends: 0.035, power: 1.5, less: 0.85, near: 260, faster: 1.35, dies: 3.2, drops: 3, flees: 6.5, his: 2.2, lance: 0.25, aim: 0.015 });

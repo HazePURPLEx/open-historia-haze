@@ -12,6 +12,7 @@
 .oh-stars-world > div > p { margin: .1rem 0 .3rem; }
 .oh-stars-ball { border-radius: 50%; flex: none; height: 2.8rem; width: 2.8rem; }
 .oh-stars-good { display: grid; gap: .1rem .9rem; grid-template-columns: 1fr 1fr; margin-top: .25rem; }
+.oh-stars-good + p { margin-top: .5rem; }
 .oh-stars-good > span { color: var(--soft); display: flex; font-size: .84rem; justify-content: space-between; }
 .oh-stars-good i { font-style: normal; }
 .oh-space aside .oh-stars-good b { color: var(--soft); display: inline; font-size: .84rem; font-weight: 400; }

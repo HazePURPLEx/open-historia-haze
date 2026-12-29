@@ -13,7 +13,7 @@ import { normalizeRostra, threadPromptLines, threadWith, withDirectMessage, with
 import { CHIEF_ADVISOR_THREAD, advisorMessagesFor } from "./advisorThreads.js";
 import { cardRoleOf, kinCardIndex } from "./people.js";
 import { neverMet } from "./circle.js";
-import { robotNamed, robotTexting } from "./robotPeople.js";
+import { robotNamed, robotTexting, SHIP_COMPUTER } from "./robotPeople.js";
 import { datingMatch, groupsThisRound, normalizeDating, normalizeGroups } from "./phoneGroups.js";
 import { beatWithoutScene, sceneRun } from "./scene.js";
 import { diffGameDays } from "./gameDates.js";
@@ -92,8 +92,10 @@ export const withTextLeft = (phone, author) => withThreads(phone, withLeftOnRead
 export const withTextsRead = (phone, author) => withThreads(phone, withThreadRead({ threads: normalizePhone(phone).threads }, author, KEEP));
 export const textThreadWith = (phone, author) => threadWith({ threads: normalizePhone(phone).threads }, author, KEEP);
 export const unreadTexts = (phone) => normalizePhone(phone).threads.reduce((sum, thread) => sum + thread.messages.slice(thread.readTo).filter((m) => m.from !== "player").length, 0);
+// (What he and the computer of his ship say stays between them: no other request of the AI has any of it.)
+const betweenPeople = (phone) => normalizePhone(phone).threads.filter((thread) => thread.robot !== SHIP_COMPUTER);
 // Who texted him last, newest first (for the next text to vary who writes).
-export const lastSenders = (phone, most = 3) => normalizePhone(phone).threads
+export const lastSenders = (phone, most = 3) => betweenPeople(phone)
   .map((thread) => ({ author: thread.author, last: thread.messages.filter((m) => m.from === "them").at(-1) }))
   .filter((entry) => entry.last)
   .sort((a, b) => String(b.last.date).localeCompare(String(a.last.date)) || b.last.round - a.last.round)
@@ -105,7 +107,7 @@ export const lastSenders = (phone, most = 3) => normalizePhone(phone).threads
 // `today`: the game's date; a wait lapses after WAIT_LAPSES_DAYS, so a mother he never answered may still write a
 // week on (review, 2026-12-14: in the Oxford game everyone but one was waiting).
 export const WAIT_LAPSES_DAYS = 3;
-export const waitingOnHim = (phone, today = "") => normalizePhone(phone).threads
+export const waitingOnHim = (phone, today = "") => betweenPeople(phone)
   .filter((thread) => {
     if (thread.country) return false;
     // (Two or three sent together are one text of theirs.)
@@ -273,10 +275,10 @@ export const phoneTextsPromptBlock = (world, { round = 0, player = "the player",
   const phone = normalizePhone(world?.phone);
   const lines = [];
   let used = 0;
-  for (const thread of [...phone.threads].reverse().slice(0, PHONE_PROMPT_THREADS)) {
+  for (const thread of betweenPeople(phone).reverse().slice(0, PHONE_PROMPT_THREADS)) {
     const fresh = thread.messages.filter((message) => message.round >= Number(round));
     if (!fresh.length) continue;
-    const line = `With ${thread.author}${thread.role ? `, ${thread.role}` : ""}:\n${fresh.map((message) => `  ${message.from === "player" ? player : thread.author}${message.call ? " (on the phone)" : message.photo ? " (a photo, showing)" : message.sent ? ` (with ${message.sent} sent)` : message.gift ? ` (with a gift: ${message.gift})` : ""}: ${clip(message.text, 400)}`).join("\n")}`;
+    const line = `With ${thread.author}${thread.role ? `, ${thread.role}` : ""}:\n${fresh.map((message) => `  ${message.from === "player" ? player : thread.author}${message.here ? ` (face to face, ${message.here})` : message.call ? " (on the phone)" : message.photo ? " (a photo, showing)" : message.sent ? ` (with ${message.sent} sent)` : message.gift ? ` (with a gift: ${message.gift})` : ""}: ${clip(message.text, 400)}`).join("\n")}`;
     if (used + line.length > PHONE_PROMPT_CHARS) break;
     lines.push(line);
     used += line.length;
