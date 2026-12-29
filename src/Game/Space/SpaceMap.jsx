@@ -27,7 +27,8 @@ import { coloniesOf, colonyBy } from "../../runtime/space/age/standing.js";
 import { diffGameDays } from "../../runtime/gameDates.js";
 import { himOn } from "../../runtime/space/age/him.js";
 import { worldOf } from "../../runtime/space/age/whereHe.js";
-import { boundFor, fliesRound, flownShip, shipAt } from "../../runtime/space/age/pilot.js";
+import { boundFor, fliesRound, flownShip, shipIsAt } from "../../runtime/space/age/pilot.js";
+import { shipWithHim } from "../../runtime/space/age/shipStays.js";
 import { hisStars } from "../../runtime/space/age/starMap.js";
 import { starNamed, starOf } from "../../runtime/space/age/stars.js";
 import { moonOf, placeAt, placeName } from "../../runtime/space/places.js";
@@ -228,7 +229,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
 
   // (The cards keep it from one drawing to the next. `again`: the world he is at goes through how it turned green, from the day it was found.)
   const played = useRef(null), [, setPlaying] = useState(false), [flies, setFlies] = useState(null), [walks, setWalks] = useState(""), [boards, setBoards] = useState(""), [station, setStation] = useState(""), seat = useSeatNow(), fly = useCallback((to = null) => { if (!to && seatNow()) setMode("in"); else setFlies((had) => ({ n: (had?.n || 0) + 1, to })); }, []), // (Out of whatever he plays first: it keeps where he was as he goes to the map.)
-    board = useCallback((ship) => { if (seatNow()) setMode("map"); window.setTimeout(() => { setFlies(null); setWalks(""); setStation(""); setBoards(ship); }, 60); }, []), enter = useCallback((id) => { if (seatNow()) setMode("map"); window.setTimeout(() => { setFlies(null); setStation(id); }, 60); }, []), map = useMemo(() => ({ fly, board, walk: setWalks, aboard: enter, inShip: seat?.kind === "ship", seat: seat?.kind || "", ground: setGround, open: () => { setShut(""); setMore(true); }, road: setPlan, again: () => played.current?.again(), get playing() { return Boolean(played.current?.playing); }, see, seen, breakUp: (place) => zoom.current?.breakUp(place), act: (what) => zoom.current?.play(what) }), [fly, board, enter, see, seen, seat?.kind, setMore]);
+    board = useCallback((ship) => { if (seatNow()) setMode("map"); window.setTimeout(() => { setFlies(null); setWalks(""); setStation(""); setBoards(ship); }, 60); }, []), enter = useCallback((id) => { if (seatNow()) setMode("map"); window.setTimeout(() => { setFlies(null); setStation(id); }, 60); }, []), stepOut = useCallback(() => { if (!seatNow()) return; setMode("map"); window.setTimeout(() => { setFlies(null); setWalks(""); setStation(""); setBoards(""); }, 60); }, []), map = useMemo(() => ({ fly, leave: stepOut, board, walk: setWalks, aboard: enter, inShip: seat?.kind === "ship", seat: seat?.kind || "", ground: setGround, open: () => { setShut(""); setMore(true); }, road: setPlan, again: () => played.current?.again(), get playing() { return Boolean(played.current?.playing); }, see, seen, breakUp: (place) => zoom.current?.breakUp(place), act: (what) => zoom.current?.play(what) }), [fly, stepOut, board, enter, see, seen, seat?.kind, setMore]);
   const landed = useCallback(() => setFlies(null), []), flyOut = useCallback(() => { setStation(""); setFlies((had) => ({ n: (had?.n || 0) + 1, to: null })); }, []);
   // (One without a street has its counters on the card of its world: StationsHere.jsx.)
   const aboardOf = useCallback((id) => { const one = stationBy(latest.current.world, id); if (one && sizeOf(one).walk) setStation(id); else go({ pick: id }); }, [go]);
@@ -287,7 +288,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
       {(!page || clear) && <h2>{page ? PAGES.find(([key]) => key === page)[1] : here}</h2>}
       {near && <>{near.says && <p className="oh-near-says">{near.says}</p>}{near.brings && <p className="oh-near-brings" data-good={near.brings.good ? "" : undefined}>{near.brings.text}</p>}</>}
       {country && !unread && !page && at.place === "orbit" && <CountryPurse world={world} player={player} />}
-      {near ? <Acts acts={near.acts} onAct={onNear}><GetInSpace own key={`${at.place}:${at.spot}:${at.colony}`} {...{ world, at, when, said, map, go }} /></Acts> : person && !unread && !page && <GetInSpace key={`${at.place}:${at.spot}:${at.colony}`} {...{ world, at, when, said, map, go }} />}
+      {near ? <Acts acts={near.acts} onAct={onNear}><GetInSpace own key={`${at.place}:${at.spot}:${at.colony}`} {...{ world, player, at, when, said, map, go }} /></Acts> : person && !unread && !page && <GetInSpace key={`${at.place}:${at.spot}:${at.colony}`} {...{ world, player, at, when, said, map, go }} />}
       {near && <More open={more} waits={near.waits} onPress={() => { setMore(!more); if (more) openRow(null); }} />}
       <div className={clear ? "oh-rows" : "oh-space-all"} ref={parts} hidden={Boolean(near) && !more}>
       {person && !unread && !page && flownShip(world) && at.level < 2 && ["", at.place === "orbit" ? "earth" : at.place].includes(fliesRound(world, date)) && !at.spot && !at.colony && <YourShip {...shared} form="fly" />}
@@ -317,7 +318,7 @@ export default SpaceMap;
 // (`docked`: in a station it is drawn with the station, zoom/shipsOn.js.)
 // Where his own ship is, on the map: where he left it, or over the first place of his there; or, between two worlds round the Sun, how much of the way from one to the other is behind him.
 const shipOnMap = (world, date) => {
-  const place = flownShip(world) && fliesRound(world, date); if (!place) return flownShip(world) ? shipOnWay(world, date) : null; const it = shipAt(world, date) || landingsOn(world, place, date)[0]; return { place: place === "earth" ? "orbit" : place, lng: it?.lng ?? -34, lat: it?.lat ?? 22, docked: Boolean(stationBy(world, himOn(world, date)?.at, date)) };
+  const place = flownShip(world) && shipIsAt(world, date), here = shipWithHim(world, date); if (!place) return flownShip(world) && here ? shipOnWay(world, date) : null; const it = [ageOf(world).pilot.at].find((one) => one?.place === place) || landingsOn(world, place, date)[0]; return { place: place === "earth" ? "orbit" : place, lng: it?.lng ?? -34, lat: it?.lat ?? 22, docked: here && Boolean(stationBy(world, himOn(world, date)?.at, date)) };
 };
 const shipOnWay = (world, date) => {
   const now = himOn(world, date), home = now?.state === "coming", to = boundFor(world, date), from = worldOf(world, home && !now.turned ? now.at : now?.from || "", date), left = home ? now.back.left : now?.left, due = home ? now.back.due : now?.due;

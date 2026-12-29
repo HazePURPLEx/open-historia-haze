@@ -9,6 +9,7 @@ from shapely.ops import split
 METRES = 6.4  # of src/runtime/space/shipSizes.js
 MATS, made, lamps, stack = {}, [], [], [np.eye(4)]  # MATS: name -> (colour as on a screen, rough, how much of a metal, light of its own, how much one plate differs from the next)
 dice = np.random.default_rng(7)
+RIM, HEART, HAZE = [.10, .45, 1.0], [.80, .96, 1.0], [.05, .22, .55]  # its light: at the edge of it, in the middle, and as a haze in the air before it
 FAR = False  # while it is on, what is made is the ship as it is seen from far off: its large forms, without edges, gaps and small things
 STEP, SWEEP, ROUND, SEAM, SMALL = 0.55, 0.22, 8, 0.004, 0.7  # how finely armour bends, how finely its outline runs, how many sides a cable has, half a hair-thin seam, and how long one of its works is
 EDGE, GAP = 0.35, 0.45  # how much of an edge is taken off and how wide a gap stands, of what is written: a hair of light, a centimetre or two of dark
@@ -69,14 +70,14 @@ def patch(P, mat, th=0.05, ch=0.018, gap=0.02, nu=2, nv=2, deep=0.05, lift=0.0, 
         i0 = gap / 2 + ch; us, vs = np.linspace(i0 / lu, 1 - i0 / lu, nu), np.linspace(i0 / lv, 1 - i0 / lv, nv); s = len(V); V += [mid(u, v) + normal(u, v) * (lift + th) for u in us for v in vs]; F += [(s + i * nv + j, s + (i + 1) * nv + j, s + (i + 1) * nv + j + 1, s + i * nv + j + 1) for i in range(nu - 1) for j in range(nv - 1)]
     emit(V, F, mat, **more)
 def glow(P, much=1.0, up=0.0, halo=True, k=(6, 5)):
-    """Light from inside: white hot in the middle, deep blue at its rim, and a haze of it in the air before it."""
+    """Light from inside: white hot in the middle, deep in colour at its rim, and a haze of it in the air before it."""
     p_ = lambda *a: np.asarray(P(*a), float); lu, lv = np.linalg.norm(p_(1, 0) - p_(0, 0)), np.linalg.norm(p_(0, 1) - p_(0, 0)); s = min(lu, lv) / 2; row = lambda l: np.array([0, .5 * s / l, s / l, 1 - s / l, 1 - .5 * s / l, 1]) if s / l < .499 else np.array([0, .25, .5, .5, .75, 1])
     if FAR: pane(P, "blaze", up + .02) if lu * lv > .1 else None; return
     us, vs = row(lu), row(lv); k = (6, 6); q = np.array([[P(u, v) for v in vs] for u in us], float); n = unit(np.cross(p_(1, .5) - p_(0, .5), p_(.5, 1) - p_(.5, 0))); m = stack[-1]; v = (q.reshape(-1, 3) + n * up) @ m[:3, :3].T + m[:3, 3]
-    e = np.array([[min(1, min(u, 1 - u) * lu / s, min(w, 1 - w) * lv / s) for w in vs] for u in us]).ravel()[:, None]; look = np.concatenate([np.array([.10, .45, 1.0]) * (1 - e) + np.array([.80, .96, 1.0]) * e, np.tile([.5, 0], (len(v), 1)), (.22 + .78 * e) * much], 1)
+    e = np.array([[min(1, min(u, 1 - u) * lu / s, min(w, 1 - w) * lv / s) for w in vs] for u in us]).ravel()[:, None]; look = np.concatenate([np.array(RIM) * (1 - e) + np.array(HEART) * e, np.tile([.5, 0], (len(v), 1)), (.22 + .78 * e) * much], 1)
     t = [(i * k[1] + j, (i + 1) * k[1] + j, (i + 1) * k[1] + j + 1) for i in range(k[0] - 1) for j in range(k[1] - 1)]; t += [(a, c + 0, c - k[1]) for a, _, c in t]; made.append((v, np.tile(n @ m[:3, :3].T, (len(v), 1)), np.array(t), look, "rest"))
     if halo:
-        for i in range(max(1, round(max(lu, lv) / max(.5, 2.2 * s * 2)))): w = (i + .5) / max(1, round(max(lu, lv) / max(.5, 2.2 * s * 2))); at_ = (np.asarray(P(w, .5) if lu > lv else P(.5, w)) + n * (up + s * .6)) @ m[:3, :3].T + m[:3, 3]; lamps.append((tuple(at_), max(.18, s * 5.5), tuple(np.array([.05, .22, .55]) * much)))
+        for i in range(max(1, round(max(lu, lv) / max(.5, 2.2 * s * 2)))): w = (i + .5) / max(1, round(max(lu, lv) / max(.5, 2.2 * s * 2))); at_ = (np.asarray(P(w, .5) if lu > lv else P(.5, w)) + n * (up + s * .6)) @ m[:3, :3].T + m[:3, 3]; lamps.append((tuple(at_), max(.18, s * 5.5), tuple(np.array(HAZE) * much)))
 def pane(P, mat, up=.03):
     """One lit window: a flat piece of light."""
     q = np.array([P(*c) for c in ((0, 0), (1, 0), (1, 1), (0, 1))], float); emit(q + unit(np.cross(q[1] - q[0], q[3] - q[0])) * up, [(0, 1, 2, 3)], mat)
@@ -254,7 +255,7 @@ def save(key, out, table, quick=False, reach=1.6):
     if quick: open_ = {p: np.tile([1.0, 0.0], (len(q[0]), 1)) for p, q in joined.items()}
     else:
         half = v[:, 0] >= -1e-6; idx = np.flatnonzero(half); cut = [idx[i::4] for i in range(4)]
-        with Pool(4) as pool: got = pool.map(_shut, [(v, t, look[t[:, 0], 5] * (look[t[:, 0], 2] > look[t[:, 0], 0]), v[c], n[c], reach) for c in cut]); o = np.empty((len(idx), 2)); [o.__setitem__(slice(i, None, 4), g) for i, g in enumerate(got)]
+        with Pool(4) as pool: got = pool.map(_shut, [(v, t, look[t[:, 0], 5] * ((look[t[:, 0], 2] > look[t[:, 0], 0]) | (look[t[:, 0], 5] > .6)), v[c], n[c], reach) for c in cut]); o = np.empty((len(idx), 2)); [o.__setitem__(slice(i, None, 4), g) for i, g in enumerate(got)]
         a = np.tile([1.0, 0.0], (len(v), 1)); a[idx] = o; look_up = {k: q for k, q in zip(map(tuple, np.round(np.c_[v[idx], n[idx]], 3).tolist()), o.tolist())}; rest = np.flatnonzero(~half); a[rest] = [look_up.get(k, [0.7, 0]) for k in map(tuple, np.round(np.c_[v[rest] * (-1, 1, 1), n[rest] * (-1, 1, 1)] + 0.0, 3).tolist())]; open_ = {"rest": a, **{p: np.tile([1.0, 0.0], (len(joined[p][0]), 1)) for p in ("glass", "far") if p in joined}}
     for p, (v, n, look, t) in joined.items():
         a = np.empty(len(v), [("at", "<i2", 3), ("n", "i1", 3), ("x", "i1"), ("rest", "u1", 8)]); a["at"] = np.round(game(v) / METRES / big * 32767); a["n"] = np.round(game(n) * 127); a["x"] = np.where(look[:, :3].sum(1) == 0, 5, 0); a["rest"][:, :6] = np.round(np.clip(look, 0, 1) * 255); a["rest"][:, 6:] = np.round(open_[p] * 255)

@@ -2,7 +2,7 @@
 // The words of every reason there is (runtime/space/age/others.js `marks`), for all pages that show them.
 export const WHY = Object.freeze({
   start: "As they came", wait: "You let their ship watch", guns: "You raised your guns at their ship",
-  trade: "You traded with them", gift: "Presents you sent", treaty: "The treaty between you", ended: "You ended a treaty with them",
+  trade: "You traded with them", gift: "Presents you sent", treaty: "The treaty between you", ended: "You ended a treaty with them", liked: "They met you, and like you",
   seeds: "Living seeds you brought them", healed: "You helped to heal their wood", port: "You let them hide in a port of yours", relic: "Relics you brought back", meant: "Your answer to their question", worlds: "You destroyed a world",
   crowned: "The side you backed won their throne", against: "You backed whoever lost their throne",
   beside: "You fought beside them", fought: "You fought against them",

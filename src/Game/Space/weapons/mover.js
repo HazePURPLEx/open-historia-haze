@@ -14,6 +14,8 @@ const upper = (text) => text.replace(/^the /, "The ");
 export const weaponSent = (world, player, id, on, when) => {
   const { date } = when, one = weaponsIn(world).find((each) => each.id === id); if (!one || !(on?.place || on?.star)) return null;
   const place = on.place || "", land = on.spot || "", star = place ? (place === "orbit" ? "sun" : starOf(place) || "sun") : on.star, name = place ? placeSaid(place) : starSaid(star), { no, orders } = weaponOrders(world, id, { star, place, land }, date);
+  // (The Errant Moon is a world itself: a second press on it goes there on the map.)
+  if (one.kind === "moon" && !one.leg && place === moonPlace(one.at)) return null;
   if (!orders.length) return { state: "no", name, problem: no };
   const due = orders[0].due, homes = place ? coloniesOf(world, date).filter((each) => each.place === place).length : 0, price = one.kind === "sunderer" && !devModeOn(world) ? firePrice(world, date) : 0, to = place || (star === "sun" ? "orbit" : moonPlace(star)), from = one.by || (one.at === "sun" ? "orbit" : moonPlace(one.at)), goes = orders.some(({ key }) => key === "go");
   return { state: "goes", name: upper(name), due, days: Math.max(0, diffGameDays(date, due)), first: "", note: no,

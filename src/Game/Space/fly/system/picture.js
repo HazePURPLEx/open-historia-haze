@@ -43,7 +43,7 @@ export const createSystem = ({ towns = async () => [], looks: lookOf = (place) =
     if (its.turns && hour) ball.one.sunOn = (part) => { const marks = lookOf(place).marks.filter((one) => !one.dock), mark = marks.find(({ key }) => key !== place) || marks[0] || { lng: 0, lat: 0 }; return sunWay(part * 24).applyQuaternion(siteOn({ lng: mark.lng, lat: mark.lat, ...ball }).turn); };
   };
   // (A world that was destroyed is not drawn: scene.js has what is left of it. The other of a moon and its giant goes with it.)
-  const breaks = (ball, gone, left = 0.04) => { for (const one of ballsOf(ball.one.place)) if (one) { one.gone = gone; one.r = gone ? one.whole * left : one.whole; } };
+  const breaks = (ball, gone, left = 0.04) => { for (const one of ballsOf(ball.one.place)) if (one) { one.gone = gone; one.r = gone ? one.whole * left : one.whole; if (!gone) one.was = false; } };
   for (const place of new Set(balls.map(({ one }) => one.place).filter(Boolean))) if (lookOf(place).gone) { breaks(ballsOf(place)[0], true); ballsOf(place)[0].was = true; }
   const ready = (place) => { if (!making.has(place)) making.set(place, make(place).catch((error) => { making.delete(place); throw error; })); return making.get(place); };
   // One after the other, whatever he points at or is near first.
