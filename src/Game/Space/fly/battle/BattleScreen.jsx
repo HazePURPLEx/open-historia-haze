@@ -7,13 +7,17 @@ import { battleRules, drawnSides, forceSaid, foughtOn, realResult } from "../../
 import { BESIDE, KINDS } from "../../../../runtime/space/battleKinds.js";
 import { YOU } from "../../../../runtime/space/age/parties.js";
 import { spaceSound } from "../../../../runtime/spaceSound.js";
+import { gearBeside } from "../../../../runtime/space/age/gearBeside.js";
+import { holdRoom } from "../../../../runtime/space/age/hold.js";
+import { dropsLoot, lootOf, lootSaid, withChosen, withTaken } from "../../../../runtime/space/age/loot.js";
 import { designOf } from "../../../../runtime/space/age/design.js";
 import { looksOf } from "../../../../runtime/space/age/races.js";
 import { goOn, holdTime } from "../../../Live/clock.js";
 import { moneySaid } from "../../spaceView.js";
 import { giveOrder, pushPower, there } from "./battle.js";
 import { loadLair } from "./lair.js";
-import { clearMarks, markAbove, markFlying } from "./marks.js";
+import { GearFound, HoldChoice, PickedUp } from "./Loot.jsx";
+import { clearMarks, markAbove, markFlying, markLoot } from "./marks.js";
 import { createBattleScene } from "./scene.js";
 import { gunsReady } from "../../guns/guns.js";
 import { gunsOf, lightOf } from "../../guns/looks.js";
@@ -33,20 +37,20 @@ const EVERY = 0.12, whole = new Intl.NumberFormat("en-GB");
 const left = (state, n) => { const ships = {}; for (const one of state.ships) if (one.side === n && !one.you && there(one)) ships[one.kind] = (ships[one.kind] || 0) + 1; return ships; };
 const sum = (ships) => Object.values(ships).reduce((all, many) => all + many, 0);
 
-// `fight`: one of bands.js fightsHere, or hunted.js huntOf; `place()`: the world it is fought at, made ready (places.js); `craft`: the ship he flies; `onOver(result)`: it has ended, and gives { says, money, pay, wakes, crew (what became of his crew), lost, won, mended } once
-// that is in the save; `onAway()`: he left it; `onOn()`: he has read what came of it. `ref`: { escape() }, what Escape does here.
-export default function BattleScreen({ ref, fight, world, place, craft, name, own, onOver, onAway, onOn }) {
-  const [stage, setStage] = useState("wait"), [hud, setHud] = useState(null), [call, setCall] = useState(""), [end, setEnd] = useState(null), [asks, setAsks] = useState(false);
-  const canvas = useRef(null), over = useRef(null), fly = useRef(null), told = useRef(null), held = useRef({}), pointer = useRef({ x: 0, y: 0 }), latest = useRef({}), picked = useRef([]), box = useRef(null), called = useRef(0), given = useRef({ fight, world, place, craft, each: 1 });
-  useEffect(() => { latest.current = { stage, asks, onOver, onAway }; });
+// `fight`: one of bands.js fightsHere, or hunted.js huntOf; `place()`: the world it is fought at, made ready (places.js); `craft`: the ship he flies; `onOver(result, got)`: it has ended, `got` is what he picked up meanwhile (runtime/space/age/loot.js), and it gives { world (as it is then), says, money, pay, wakes, crew (what became of his crew), lost, won, mended } once
+// that is in the save; `onLoot(does)`: what he picks up after it, does(world, player, when) as withTaken gives it: the world as it is then, or null; `onAway()`: he left it; `onOn()`: he has read what came of it. `ref`: { escape() }, what Escape does here.
+export default function BattleScreen({ ref, fight, world, place, craft, name, own, date, onOver, onLoot, onAway, onOn }) {
+  const [stage, setStage] = useState("wait"), [hud, setHud] = useState(null), [call, setCall] = useState(""), [end, setEnd] = useState(null), [asks, setAsks] = useState(false), [floats, setFloats] = useState(0), [found, setFound] = useState(null), [choice, setChoice] = useState(null);
+  const canvas = useRef(null), over = useRef(null), fly = useRef(null), told = useRef(null), held = useRef({}), pointer = useRef({ x: 0, y: 0 }), latest = useRef({}), picked = useRef([]), box = useRef(null), called = useRef(0), given = useRef({ fight, world, place, craft, date, each: 1 }), gather = useRef(null), loot = useRef({ world, got: [], picks: [], writes: Promise.resolve() });
+  useEffect(() => { latest.current = { stage, asks: asks || Boolean(choice), onOver, onLoot, onAway }; });
   const say = useCallback((words, seconds = 3) => { called.current = seconds; setCall(words); }, []);
   useEffect(() => { holdTime(); return goOn; }, []);
-  useImperativeHandle(ref, () => ({ escape: () => { if (["fly", "above"].includes(latest.current.stage)) { held.current = {}; setAsks((had) => !had); } else if (latest.current.stage === "none") latest.current.onAway(); } }), []);
+  useImperativeHandle(ref, () => ({ escape: () => { if (latest.current.stage === "gather") { if (!latest.current.asks) gather.current?.(); } else if (["fly", "above"].includes(latest.current.stage)) { held.current = {}; setAsks((had) => !had); } else if (latest.current.stage === "none") latest.current.onAway(); } }), []);
 
   // --- The picture
   useEffect(() => {
     const { fight: its, world: now, craft: his } = given.current, sound = spaceSound(), sounds = sound.flight(), { sides, each } = drawnSides(its.sides), pen = over.current.getContext("2d");
-    let gone = false, frame = 0, before = 0, noise = 0, written = 0, ended = false, away = false;
+    let robbers = dropsLoot(now, its.sides[1].party), its_ = loot.current; let gone = false, frame = 0, before = 0, noise = 0, written = 0, ended = false, away = false, gathers = false, saving = false, none = 0;
     const sharp = createSharpness(window.devicePixelRatio), size = () => { const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight), dots = window.devicePixelRatio || 1; fly.current?.size(w, h, sharp.ratio); over.current.width = w * dots; over.current.height = h * dots; pen.setTransform(dots, 0, 0, dots, 0, 0); };
     const letters = Math.round((parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) * 0.88);
     // (Many shoot at once: only so many of the others' shots a second are heard, and the near ones.)

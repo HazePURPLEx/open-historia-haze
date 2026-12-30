@@ -68,9 +68,11 @@ export const createDrift = ({ seed = 1, take = () => null } = {}) => {
         one.age += dt; const quick = one.way.length(); if (quick > 0.5) one.way.multiplyScalar(1 - Math.min(0.9, 0.55 * dt)); if (one.age < 0.9 || !you) { one.at.addScaledVector(one.way, dt); one.turn.premultiply(turn.setFromAxisAngle(one.axis, one.spin * dt)); one.pull = 0; return true; }
         const far = to.copy(you.at).sub(one.at).length(); if (one.waits && far > AGAIN) one.waits = false; if (far < PULLS && !one.waits) { one.pull = Math.min(1, (one.pull || 0) + dt * 1.6); one.at.addScaledVector(you.way, dt * one.pull * 0.9).addScaledVector(to.normalize(), Math.min(far, dt * one.pull * (16 + (PULLS - far) * 1.4))); } else { one.pull = 0; one.at.addScaledVector(one.way, dt); }
         one.turn.premultiply(turn.setFromAxisAngle(one.axis, one.spin * dt * (1 + 5 * one.pull))); if (one.waits || one.at.distanceTo(you.at) > ABOARD) return true;
-        const left = take(one.thing); if (!left) return false; one.thing = left; one.waits = true; one.way.copy(any()).multiplyScalar(5).addScaledVector(you.way, 0.5); return true;
+        const left = take(one.thing, one.id); if (!left) return false; one.thing = left; one.waits = true; one.way.copy(any()).multiplyScalar(5).addScaledVector(you.way, 0.5); return true;
       });
     },
+    /** What is left in one of them now: a thing, or null, and then it is gone. */
+    leave: (id, thing) => { rows = rows.flatMap((one) => (one.id !== id ? [one] : thing ? [{ ...one, thing }] : [])); },
     /** Those he had no room for come to him again: he can choose now. */
     offer: () => { for (const one of rows) one.waits = false; },
     /** Drawn with the ships (models.js createHulls) and their lights (sparks.js). */
