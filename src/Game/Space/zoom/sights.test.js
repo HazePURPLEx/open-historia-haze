@@ -61,3 +61,8 @@ test("the violet giant is one named world, in the part of the galaxy the Liss li
 test("Halley's Comet is near the Sun in the summer of 2061 and far out in 2027", () => {
   const halley = cometsOf({ key: "sun", sun: true }).find(({ name }) => /Halley/.test(name)); assert.ok(cometAt(halley, "2061-07-28").tail > 0.5); assert.ok(cometAt(halley, "2027-02-20").tail < 0.05);
 });
+test("a belt lies outside a world that is there, at every star, also where two worlds go round each other", () => {
+  let twins = 0;
+  for (const { key } of [...STARS, ...REGIONS.flatMap(({ n }) => starsIn(n))]) { const all = worldsRound(key), own = all.filter(({ twinOf }) => !twinOf); if (own.length < all.length) twins += 1; for (const one of fieldsOf(key)) assert.ok(one.by ? own.some((row) => row.key === one.by) : own[one.after], one.key); }
+  assert.ok(twins > 50);
+});

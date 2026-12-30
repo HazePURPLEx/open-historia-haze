@@ -57,11 +57,427 @@ const NEW_UPDATES = [
   {
     id: "2026-12-many-new-faces",
     kind: "minor",
-    date: "2026-12-30",
+    date: "2027-01-03",
     banners: [{
       title: "Many new people in the Editor",
       items: [
         "Twelve new women, from 27 to 44, are in the Editor: Amina, Carmen, Chioma, Kavita, Keisha, Lerato, Nadia, Priya, Shirin, Ximena, Yvette and Zuri. Their features can be mixed with those of the other women, and new people you meet can have their faces.",
+      ],
+    }],
+  },
+  // Row of spikes: each on the skin or cloth at its own height.
+  {
+    id: "2027-01-row-of-spikes",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A row of spikes stands on the back",
+      items: [
+        "In the Editor, the row of spikes for somebody's back no longer hangs in the air behind them: every spike grows from the back itself.",
+        "Under a shirt, a dress or a coat the spikes come through the cloth, all of them.",
+        "The row bends with the back when they sit, hug or dance.",
+      ],
+    }],
+  },
+  // Game/Space/land/way.js byItself.
+  {
+    id: "2027-01-landing-in-seconds",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Landing no longer takes minutes",
+      items: [
+        "On a slow computer your ship now sets down within seconds of pressing Land, even where the picture stutters. It could take more than nine minutes.",
+        "Taking off, and getting out of your ship and in again, go just as quickly there.",
+      ],
+    }],
+  },
+  // SceneMaker/page/cast.js.
+  {
+    id: "2027-01-ready-made-people",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Three new people, ready to use",
+      items: [
+        "Three new people are ready to use in the Editor, under People, \"Made for you\". Each has a face, hair and clothes of their own, and you can change anything about them.",
+      ],
+    }],
+  },
+  // Game/Map/weatherBeside.js, Game/Space/ground/laidOut.js.
+  {
+    id: "2026-12-skipping-time-smoothly",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Skipping time runs more smoothly",
+      items: [
+        "The game no longer stands still for two seconds while the picture of a colony is drawn on your Events card.",
+        "The weather on the map is worked out beside the game after each skip.",
+        "Long skips with colonies and jobs in space take less time.",
+      ],
+    }],
+  },
+  // pale lumps in the nostrils of 14 heads
+  {
+    id: "2027-01-nostrils",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Noses from below",
+      items: [
+        "Some faces had pale lumps in their nostrils when you looked up at them, most of all Clara, Valeria, Hanna, Vera and Rowan. Fourteen faces are mended.",
+        "People you have already made are mended too.",
+      ],
+    }],
+  },
+  // whoever stood bent over backwards for it
+  {
+    id: "2027-01-arm-along-the-sofa",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "An arm along the back of the sofa",
+      items: [
+        "In the Editor, pressing \"An arm along the back of the sofa\" for somebody who stands now sits them down first. They used to stay on their feet and bend over backwards.",
+      ],
+    }],
+  },
+  // runtime/space/age/homeLandings.js, spots.js.
+  {
+    id: "2026-12-dry-landing-on-home-worlds",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Dry land on the home worlds",
+      items: [
+        "At the home of the Liss every landing place lay deep under the sea, so there was only water, or a brown island that did not belong there. All eight are on real islands now.",
+        "The same is mended on 23 other home worlds of alien peoples: 163 landing places in all.",
+      ],
+    }],
+  },
+  // How people move in the Editor (SceneMaker/js/move/, docs/integration/better-moves/README.md).
+  {
+    id: "2027-01-people-move",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "People move like people",
+      items: [
+        "People in the Editor walk with real steps now: heel first, a push from the toes, and arms that swing along.",
+        "Whoever stands still shifts their weight, looks away for a moment and lets their arms hang loose.",
+        "Talking has hands that go with the words, one or both, each time a little differently. Whoever listens leans in, tilts their head and nods.",
+        "Sit somebody down at a café table or a desk, and their hands lie on it instead of on their knees.",
+        "The ready-made hug is new: she walks into his arms, they hold each other close, and no hand is in a face or in hair.",
+        "Scenes you saved move this way too. Poses you saved stay as you made them, so arms you posed bent are still bent.",
+      ],
+    }],
+  },
+  // The coast of basalt at 61 Cygni II (Game/Space/open/columns.js, walk/clearSea.js, walk/falls.js).
+  {
+    id: "2027-01-black-columns",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The coast of black columns",
+      items: [
+        "61 Cygni II has shores of its own now: black stone that cooled into thousands of six-sided columns, each one standing there for you to walk on.",
+        "Cliffs of columns rise straight out of a clear jade sea. Close to the shore you see the stone go on under the water.",
+        "Rain falls over the edges of the cliffs in white threads, with spray at their foot.",
+        "Pale lines on the stone show how high the tide comes, pulled by the other of the two worlds, which hangs large in the sky.",
+        "There are nine places to come down on. Found a colony there, walk out of it, and you come to the columns.",
+      ],
+    }],
+  },
+  // Game/GameUI/settings.jsx, settingsLook.css.
+  {
+    id: "2026-12-settings-look",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Settings you can read",
+      items: [
+        "The game menu and Settings look like the other windows in your game: bigger and lighter text, and the map no longer shows through.",
+        "The Settings button opens on Settings. Game, Tools and Help are beside it.",
+      ],
+    }],
+  },
+  // Game/GameUI/characterColors.js, sheet.css, laws.jsx, projects.jsx, recordChanges.jsx, power/units.css; runtime/votes.js.
+  {
+    id: "2026-12-easier-to-read",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Easier to read",
+      items: [
+        "The small grey text in You and in the law book is lighter, and the little buttons on your properties are bigger.",
+        "A fortune of billions or trillions has its place at the top right of your page, under your form.",
+        "Power no longer tells you of a next election whose day is long past.",
+        "The history of changes gives its days as 5 May 2016.",
+        "Your picked ship's bar and your list of ships no longer lie over Settings and Exit game.",
+      ],
+    }],
+  },
+  // What whoever texts him is told of the others (runtime/phoneTexts.js peopleOthersKnow), a leader's title (runtime/leadersChanged.js).
+  {
+    id: "2026-12-secrets-kept",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your secrets stay secret",
+      items: [
+        "People who text you are no longer told about your secret agents or a girlfriend you keep secret. Your intelligence service still knows everybody.",
+        "Whoever writes to you knows who they are in full. A long job used to be cut off in the middle of a word.",
+        "Whoever leads Germany or Austria is called Chancellor in the news of an election, not Prime Minister.",
+      ],
+    }],
+  },
+  // What is said without an AI (AI/fallbackRunner.js), answers read in the shape they were asked in (AI/answerShape.js).
+  {
+    id: "2026-12-steadier-answers",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Steadier answers from the AI",
+      items: [
+        "With no AI set up, the game now says so in plain words, and where to put your key: Settings → AI. The window that helps you set one up says what waits for it.",
+        "An answer that was right but written slightly out of shape is now read, not thrown away and asked for again. That goes for texts, group chats, messages on Rostra, the dating app, meeting somebody new and suggested actions.",
+        "A company you have sold or closed is no longer told to your Advisor as if it were still running.",
+        "The Advisor's quick answers about money have commas in them, so £579,340,147 can be read at a glance.",
+      ],
+    }],
+  },
+  // Wages before the opening (runtime/ventures.js monthInAll), the month's own bills (runtime/growing.js), leaving the ship (Space/fly/Flight.jsx).
+  {
+    id: "2026-12-life-small-faults-1",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "What a business costs before it opens",
+      items: [
+        "A business you are still building pays its staff. Your phone, your bank and the Business pages now count those wages. They said £0 a month before.",
+        "The month's report says \"Your own bills paid\" where it said every bill was. It never counted what your businesses owe.",
+        "\"Leave the ship\" and Escape now work from the first moment aboard.",
+      ],
+    }],
+  },
+  // The land of ordinary worlds (docs/integration/worlds/ordinary-planets.md).
+  {
+    id: "2027-01-land-of-their-own",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Every planet has land of its own",
+      items: [
+        "Ordinary planets no longer share the same few hills. Each one now has its own land, by the kind of planet it is, and two of a kind differ.",
+        "Deserts have table mountains, canyons and seas of dunes. Slate stands up in sharp blades, and black rock lies in thick old flows under dead volcanoes.",
+        "On planets of ice you walk among jagged blue peaks and deep crevasses. Dry seas of salt lie flat and white, with turquoise pools.",
+        "Lava runs in rivers past where you land, falls over ledges and fills the craters.",
+        "Seas come into the land in bays with cliffs and rocks standing in them. Green planets have valleys with streams, and trees nobody knows from Earth.",
+        "The planets that already had a look of their own stay as they are.",
+      ],
+    }],
+  },
+  // Juno's mouth opened along the wrong line
+  {
+    id: "2027-01-juno-laughs",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Juno laughs like everybody",
+      items: [
+        "When Juno laughs, grins or talks, her mouth now opens between her lips. Her teeth used to show above both of them.",
+        "Lipstick follows the edges of her lips.",
+        "Whoever you give her mouth to has it right as well.",
+        "People you have already made are mended too.",
+        "Tiny dark specks under the lower lip of a few other faces are gone too.",
+        "Harper's mouth opens between her lips in the same way.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-clothes-hang-well",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Clothes that hang as they should",
+        items: [
+          "Shirts, jumpers and short jackets keep an even hem while somebody walks. The leg in front no longer pulls it down to a point.",
+          "Knees, calves and boots stay under skirts and dresses in every step, and under the hem when somebody sits.",
+          "Satin has a soft sheen in its own colour, and crepe is matt. Neither looks like latex any more.",
+          "Skirts fall smoothly from the hips.",
+          "A coat that is shut to the chin hides the collar and the straps beneath it.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/send/ShipsPanel.jsx.
+  {
+    id: "2026-12-ships-on-the-bar",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your ships, one press away",
+      items: [
+        "Once you have a ship, there is a Ships button on the bar at the bottom. It shows all your ships and fleets, and where each of them is.",
+        "Pick one, then pick where it goes: any planet, your own bases and colonies, stations, and the stars. You see how long it takes and the day it arrives.",
+        "Or write its name. Every star with a name is found as well, however far off.",
+        "Press Fly there, and the map opens to show your ship setting off. You can still pick the place on the map if you like.",
+      ],
+    }],
+  },
+  // Game/GameUI/phoneKit.jsx PickPerson, phonePeople.jsx.
+  {
+    id: "2027-01-phone-says-who",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your phone says who",
+      items: [
+        "A gift you send from somebody's contact card shows their name before you pay. It said \"Pick someone\" for people you hadn't met yet.",
+        "Contacts no longer calls another man's wife yours. Your father's card says \"his wife\" again.",
+      ],
+    }],
+  },
+  // runtime/recordChanges.js, runtime/assets.js, runtime/space/age/backers.js.
+  {
+    id: "2026-12-lighter-long-games",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Long games run lighter",
+      items: [
+        "In a long game every small change, such as a tick in a window, made the game stop for up to a second. It is now hardly felt.",
+        "A long game's save is up to half the size. It gets smaller by itself with the next thing you change.",
+        "Every change that could be undone still can be.",
+      ],
+    }],
+  },
+  // The brushes where his trunks stand in for his skin (SceneMaker/js/people/clay.js).
+  {
+    id: "2027-01-shape-his-hips",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The Shape brushes work on his hips",
+      items: [
+        "In the Editor, the Shape brushes did nothing on a man’s hips while he had clothes on. Now they pull, swell, shrink, smooth and flatten there as everywhere else.",
+        "His shirt, trousers and coat follow what you shape.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/opening.js, fit.js.
+  {
+    id: "2026-12-people-without-a-hitch",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "People appear without a hitch",
+      items: [
+        "The game no longer stutters for seconds each time somebody is made: in towns and streets, aboard your ship, on the Aliens page and in scenes.",
+        "They get ready beside the game now, and are there sooner.",
+        "They look the same as before.",
+      ],
+    }],
+  },
+  // One skin for every star (Game/Space/zoom/sunSkin.js, docs/integration/worlds/suns.md).
+  {
+    id: "2026-12-suns-of-boiling-gas",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The suns look real",
+      items: [
+        "Every kind of sun is drawn anew, on the map and from your ship: boiling gas with a darker rim, in the colours that kind of star has.",
+        "Red giants have great soft cells of hot gas. Suns like ours have fine grain, dark spots and small arches of fire at the edge.",
+        "Two stars that touch now share one bright neck, and their light runs together.",
+        "Blue and white stars no longer look grey or greenish when you fly up to them.",
+        "On the map, lava on a small planet no longer breaks up into squares, and a planet has one rim instead of two.",
+      ],
+    }],
+  },
+  // Game/Space/walk/stuff.js and around.js, cities/inCity.js, walk/hold/guests.js.
+  {
+    id: "2027-01-cities-open-sooner",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The alien cities open sooner",
+      items: [
+        "The seven alien cities open much sooner on Windows, and the game no longer stands still while they do. They look the same as before.",
+        "The canyon city of the Hurn opens at all speeds: it used to keep you waiting for a minute or more. Its red tree and the two glowing stones by the landing can no longer be walked through.",
+        "On foot in a city or in one of your colonies, the picture no longer catches every few seconds as the sun moves on.",
+      ],
+    }],
+  },
+  // Game/Space/walk/scene.js, stuff.js and green.js, world/homesGl.js.
+  {
+    id: "2027-01-lighter-landings",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Planets get ready faster",
+      items: [
+        "Landing on a planet no longer keeps you waiting so long on Windows. The game used to get houses and trees ready even where there are none.",
+        "The worlds of the Hurn and the Velune get ready faster on Windows too, and look the same as before.",
+        "Those two worlds also ask less of your graphics card while you walk about on them.",
+      ],
+    }],
+  },
+  // Game/Space/zoom/zoomView.js, zoom/shipsOn.js, near/ShipNear.jsx.
+  {
+    id: "2026-12-your-ship-stays-in-sight",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your ship stays in sight",
+      items: [
+        "Your ship no longer disappears from the space map. Behind a world it stays at the world's edge, and on its way to the Moon it is there from any distance.",
+        "In a space station it has its gold ring too when you pick it, and its name moves over when a card lies on it.",
+        "Its card says which station it is in, and says that it is on the ground only when it has landed.",
+      ],
+    }],
+  },
+  // Game/GameUI/menu/ownPages.js.
+  {
+    id: "2026-12-second-bar",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A second bar, and Love life",
+      items: [
+        "On a computer a second bar stands above the first at the bottom left, with Powers, Your legend, The Mirrors and Your three lives. Each opens straight away, in a window of its own.",
+        "Love life is a window of its own, with Home and family, Memories, Lust, The bedroom and Make a scene. It is on the second bar, and in the menu under People.",
+        "The lists in You and People are shorter for it. On a phone everything is where it was.",
+        "The settings in People that are only for your love life have moved there too.",
+      ],
+    }],
+  },
+  // Game/Space/fly/pace.js, Game/Space/spaceView.js farSaid.
+  {
+    id: "2027-01-docking-in-seconds",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Docking and distances, mended",
+      items: [
+        "Docking at a station no longer takes minutes on a slow computer. Your ship is in the harbour within seconds, even where the picture stutters.",
+        "The light on the way to another world passes just as quickly there.",
+        "Lists of stars show how far the near ones really are. Luhman 16 was given as 0 light years away, and it is 6.5.",
+      ],
+    }],
+  },
+  // runtime/space/age/fields.js, Game/Space/ships/formation.js.
+  {
+    id: "2026-12-twin-worlds-no-crash",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Far stars with twin worlds open again",
+      items: [
+        "Going to one of 25 far stars, where two worlds go round each other, no longer breaks the space map.",
+        "Before, the worlds of that star never came, and your ship and fleets were shown at the wrong star until you went somewhere else.",
       ],
     }],
   },

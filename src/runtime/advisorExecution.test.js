@@ -50,7 +50,7 @@ test("partial retry preserves target and never repeats the transfer or event",()
   assert.equal(second.world.character.businesses[0].directors[0].name,"Maya");
   assert.equal(fortuneOf(second.world,"P1"),30000000);
   assert.equal(second.world.schedule.plans.length,1);
-  assert.match(run(second.world,"that company's balance?","q").text,/20000000/);
+  assert.match(run(second.world,"that company's balance?","q").text,/£20,000,000/);
   assert.equal(run(second.world,"establish a company called Northgate Robotics, invest £5m","duplicate").world,second.world);
 });
 

@@ -1,6 +1,6 @@
 /*! Open Historia — on foot in a city of one of the great peoples © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Everything CityWalk.jsx puts a screen round: the city's picture (streets.js), its people (arms/people.js) and whoever walks there (walk/walker.js). It reads and writes no save.
-import { Vector3 } from "three";
+import { HalfFloatType, Vector3, WebGLRenderTarget } from "three";
 import { createPeople } from "../arms/people.js";
 import { surfacesReady } from "../human/surfaces.js";
 import { lightUp } from "../races/lightUp.js";
@@ -13,7 +13,7 @@ export const SEES = 65; const TALKS = 42, ROOM = 0.55, FACES = 1.45, NEAR = 2.4;
 
 /** `streets`: one of streets.js; `folk`: greatCities.js's; `looks(one)`: how somebody looks; `hour()`: what the clock says; `pull`: how hard that world pulls; `base`: where the scene maker keeps its people. */
 export const createInCity = async ({ canvas, streets, folk, looks, hour, pull, base, calm = false }) => {
-  await surfacesReady(); const city = await streets.made({ canvas }), { camera, all } = city, solid = city.solid(); let lit = hour(), talks = null, sees = SEES, shots = 0, gone = false; const head = new Vector3();
+  await surfacesReady(); const city = await streets.made({ canvas }), { camera, all } = city, solid = city.solid(); let lit = hour(), talks = null, sees = SEES, shots = 0, gone = false, making = null; const head = new Vector3();
   const night = createNight(city, { hour: lit, lamps: city.lamps, own: !streets.lit }), light = () => { if (!streets.lit) { night.at(lit); return; } city.hourAt?.(lit); night.dark(streets.dark?.(city) ?? 1); }; light(); city.set({ full: true });
   const rows = placed(folk, streets), { domes, under } = homesOf(streets), there = onFloor({ ...solid, step: (x, z) => city.ground(x, z) }, (x, z) => city.ground(x, z), (x, z) => domes[under(x, z)], reachOf(streets, rows));
   const people = createPeople({ scene: city.scene, base, city: { domes: [], ways: [], plots: [] }, air: { domes, ways: [], under, airAt: () => 1, chokes: () => 0, pull: () => [0, 0], stopped: (_, x, z) => ({ x, z }) }, solid: there, looks });
@@ -24,6 +24,15 @@ export const createInCity = async ({ canvas, streets, folk, looks, hour, pull, b
   return {
     city, walker, people, get talks() { return talks; },
     /** Fetched one after the other, those with a place of their own first; it goes on while he walks. */ filled: people.fill([...rows].sort((a, b) => Number(Boolean(b.stands)) - Number(Boolean(a.stands))), arrived),
+    /** Settles once the graphics card has ready what the city is drawn with. It makes that beside the game: whoever draws before has the whole game stand still for it, on Windows for many seconds. */
+    async ready() {
+      const { renderer, scene, fires = [] } = city, small = new WebGLRenderTarget(8, 8, { type: HalfFloatType }), sets = [night.lights, fires];
+      const made = () => { const was = renderer.getRenderTarget(); renderer.setRenderTarget(small); try { return (making = renderer.compileAsync(scene, camera).catch(() => {})); } finally { renderer.setRenderTarget(was); } };
+      await made(); if (gone || streets.lit || !renderer.extensions.has("KHR_parallel_shader_compile")) { small.dispose(); return; }
+      // (With other lights everything is drawn with something else. So that he doesn't wait at dusk or dawn, that is made too, while he already walks.)
+      const show = (all) => sets.forEach((set, n) => { for (const one of set) one.visible = all[n]; });
+      (async () => { for (const next of [[false, true], [true, true], [true, false]]) { if (gone) break; const was = sets.map(([one]) => one?.visible); if (next.every((on, n) => on === was[n] || !sets[n].length)) continue; show(next); const done = made(); show(was); await done; } small.dispose(); })();
+    },
     /** Whom he can press E at: one of `folk`, or null. */
     see() {
       if (talks) return null; const { me } = walker, fx = Math.sin(me.turn), fz = -Math.cos(me.turn); let best = null, most = -Infinity;
@@ -48,6 +57,7 @@ export const createInCity = async ({ canvas, streets, folk, looks, hour, pull, b
     },
     draw() { return city.render(night.eye); },
     size: (w, h, dots) => city.size(w, h, dots), get gone() { return gone; },
-    dispose() { gone = true; people.dispose(); city.dispose(); },
+    // (What the graphics card is still making it makes to the end.)
+    dispose() { gone = true; people.dispose(); if (making) making.then(() => city.dispose()); else city.dispose(); },
   };
 };
