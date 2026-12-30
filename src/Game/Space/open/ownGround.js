@@ -41,7 +41,7 @@ export const stillOf = (land, look) => (land && look.life.value === 0 ? STILL.ma
 export const ownLines = (own) => [
   ...(own.without || []),
   ...(own.still ? [["uniform float sea,life,snow;", "uniform float sea;"], ["uniform vec4 woodsAt;", own.still], ["uniform vec4 beds,worn;", ""]] : []), ...(own.sandy ? [["if(off<220.){if(loose>.05)sandy=strewn(g,gx,gy,.4,0.,luck);", "vec4 sands_=vec4(0.,0.,1.,.5);if(off<220.){sands_=strewn(g,gx,gy,.4,0.,luck);if(loose>.05)sandy=sands_;"]] /* (dunes.js asks for the same photograph everywhere.) */ : []),
-  ["varying vec3 vAt,vOut,", `${own.broad ? "varying vec2 vOwn;" : ""}${Object.keys(own.uniforms).map((name) => `uniform float ${name};`).join("")}vec3 glow_=vec3(0.);float rough_=1.,flat_=1.;varying vec3 vAt,vOut,`],
+  ["varying vec3 vAt,vOut,", `${own.broad ? "varying vec2 vOwn;" : ""}${own.varying || ""}${Object.keys(own.uniforms).map((name) => `uniform float ${name};`).join("")}vec3 glow_=vec3(0.);float rough_=1.,flat_=1.;varying vec3 vAt,vOut,`],
   ["void main() {", `${own.head}\nvoid main() {`], ["diffuseColor.rgb=c;", `${own.last}diffuseColor.rgb=c;`], ["vec3 leans=(viewMatrix", `lean*=flat_;${own.lean || ""}vec3 leans=(viewMatrix`],
   ["#include <roughnessmap_fragment>", "float roughnessFactor=rough_;"], ["outgoingLight=seenFar(", "outgoingLight+=glow_;outgoingLight=seenFar("],
   // (Dust doesn't shine, not even against the Sun.)
