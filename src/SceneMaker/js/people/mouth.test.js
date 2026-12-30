@@ -16,6 +16,9 @@ for (const h of WHOLE_HEADS) test(`${h.name}: a mouth that opens, and a face tha
   const of = (i) => [0, 1, 2].map((o) => Math.round(M.pos[i * 3 + o] * 2000)).join(), edges = new Map(); for (let t = 0; t < M.I.length; t += 3) { const v = [M.I[t], M.I[t + 1], M.I[t + 2]]; if (!v.every((i) => [KIND.lip, KIND.hollow].includes(kind(i)))) continue; for (let c = 0; c < 3; c++) { const a = v[c], b = v[(c + 1) % 3], e = [of(a), of(b)].sort().join("|"); if (of(a) !== of(b)) edges.set(e, [(edges.get(e)?.[0] ?? 0) + 1, a, b]); } }
   for (const [many, a, b] of edges.values()) if (many === 1) assert.ok(Math.abs(M.pos[a * 3 + 2] - M.pos[b * 3 + 2]) <= 2.2 * Math.abs(M.pos[a * 3] - M.pos[b * 3]) + .02, "only the lips' own edges are free");
 });
+test("the lips meet between the upper and the lower lip, not at the upper one's edge: else the teeth show above both", async () => {
+  for (const h of WHOLE_HEADS) { const { rims } = await load(h.key), mean = (k) => { let sum = 0; for (let i = 20; i < 28; i++) sum += rims[(96 + i) * 4 + k]; return sum / 8; }, up = (mean(0) - mean(2)) / (mean(0) - mean(1)); assert.ok(up > .25 && up < .65, `${h.name}: the upper lip is ${up.toFixed(2)} of both`); }
+});
 test("what a face asks of the jaw: nothing at rest; and it is opened only once for a head", async () => {
   assert.deepEqual(jawFor(() => 0), [0, 0, 0, 0]); const [a, round, wide, lift] = jawFor((k) => ({ open: .5, round: .3, wide: .2, lift: .1 })[k]); assert.ok(a > .1 && a < .13); assert.deepEqual([round, wide, lift], [.3, .2, .125]);
   const got = { data: await load("woman-27-white-1") }; assert.equal(openMouth(got), true); const { data } = got; assert.equal(openMouth(got), true); assert.equal(got.data, data); const bare = { data: { ...await openPack("woman-27-white-1.head.bin") } }; assert.equal(openMouth(bare), false, "a head without its edges keeps its mouth shut");

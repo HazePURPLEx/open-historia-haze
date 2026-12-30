@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Juno's mouth opened along the wrong line
+  {
+    id: "2027-01-juno-laughs",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Juno laughs like everybody",
+      items: [
+        "When Juno laughs, grins or talks, her mouth now opens between her lips. Her teeth used to show above both of them.",
+        "Lipstick follows the edges of her lips.",
+        "Whoever you give her mouth to has it right as well.",
+        "People you have already made are mended too.",
+      ],
+    }],
+  },
   {
     id: "2026-12-clothes-hang-well",
     kind: "minor",
