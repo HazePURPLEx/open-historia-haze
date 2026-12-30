@@ -53,6 +53,56 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/walk/scene.js, skySkins.js.
+  {
+    id: "2027-01-space-all-evening",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Space stays quick all evening",
+      items: [
+        "Flying from world to world no longer fills up your graphics card. Every landing used to leave something behind there, and after an evening of it the game could become slow.",
+        "The game no longer stands still for a moment as you arrive at the Moon, at the moons of the giant planets, and at some worlds of other stars.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
+  // runtime/space/age/fleets.js, runtime/warsTold.js, Game/Space/weapons/Picked.jsx.
+  {
+    id: "2026-12-wars-from-above",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your fleets at war",
+      items: [
+        "Settlers stay aboard when you put two fleets together or split one. They were lost before.",
+        "Pick the Falling Legion, the Storm Crown or the Hush on the map, and send it into a war straight from its card.",
+        "The Wars page says which of your fleets fight for your army, and how many soldiers they are worth.",
+        "Once a war is over, your fleet says so. It went on fighting a country that was already yours.",
+        "The card of a fleet shows all its words and numbers, with the Events open too.",
+        "Close the card of a superweapon and it stays where it is. The next world you pressed used to send it there.",
+        "Skipping time takes less long when you have many colonies and stations.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/ (layers.js, materials.js, people.js).
+  {
+    id: "2027-01-sleeves-keep-their-cuffs",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Sleeves keep their cuffs",
+        items: [
+          "Long sleeves are whole down to the cuff when somebody also wears a skirt with a high waistband. Their ends used to be cut off.",
+          "Long coats hang straight down in front, with a clean edge from the last button to the hem.",
+          "A hand beside the pleated denim skirt shows whole, and the hem behind it stays in shape.",
+          "A top under the open denim jacket no longer has torn holes at its sides.",
+          "Glasses rest on the ears of every face. On a few with a wide head the arms hung in the air above one ear.",
+      ],
+      },
+    ],
+  },
   // Reports 154, 155, 156, 158, 160, 161: people, the family tree, plans and Rostra.
   {
     id: "2027-01-people-by-name",
@@ -66,6 +116,71 @@ const NEW_UPDATES = [
         "A friend who has your own name keeps their family tree.",
         "Your parents who have passed away no longer stand among those who work for you.",
         "Rostra says 1 Post and 1 Follower, and an alert that only counts new followers no longer looks like a button.",
+      ],
+    }],
+  },
+  // Game/Space/walk/dusk/look.js duskTo.
+  {
+    id: "2027-01-no-flashing-dots",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "No more flashing dots among the Velune",
+      items: [
+        "In the town of the Velune, small black dots with a white glow no longer flash up on houses, floors and lanterns when you look away from the sun.",
+      ],
+    }],
+  },
+  // atWork.js fold, age/port.js holderOf, age/aloft.js boughtBy, age/skies.js.
+  {
+    id: "2027-01-quicker-skips",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Long skips are quicker",
+      items: [
+        "In a big game with a realm in space, a skip of a year takes about half the time it did.",
+        "The game stands still for shorter moments while the days go by.",
+        "What happens in a skip is exactly the same as before.",
+      ],
+    }],
+  },
+  // server/libraryStore.js seedGameJsonFilesFromGame; Game/GameUI/libraryBar.jsx, mainMenuV2.css.
+  {
+    id: "2027-01-whole-copies",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A copy is the whole game",
+      items: [
+        "Clone a game and the copy keeps the turns you can undo, and everything your spies have found. It used to begin without them.",
+        "In the list of your games, small text is bigger, and dates and buttons no longer break in the middle of a word.",
+      ],
+    }],
+  },
+  // Space/walk/Walk.jsx: the town built between the pictures, and in the graphics card before the first one.
+  {
+    id: "2027-01-walking-in-smoothly",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Walking into a colony without the stops",
+      items: [
+        "When you press Walk here, the picture no longer stands still for seconds while the town is built round you.",
+        "Its houses, streets and people are made ready in small steps before you take the first one.",
+        "The town itself looks as it did.",
+      ],
+    }],
+  },
+  // Game/Space/walk/breath.js.
+  {
+    id: "2027-01-cities-in-steps",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "No more hanging on the way into a city",
+      items: [
+        "The alien cities are built in small steps now, so the game no longer hangs for seconds at a time on your way into one. The Naiun's and the Ouranth's are also built faster.",
       ],
     }],
   },
