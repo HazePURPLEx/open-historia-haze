@@ -2,7 +2,7 @@
 // pose); every other pair is beside it, in `more`, under its own number: scene.more[id] = { people }, pose.more[id] = { both, him, her, links, act }.
 // `scene.on` says which one is in front. Whoever isn't there is `away`; `as: [id, who]` makes them stand for somebody of another pair.
 import { keptOf, mostOf } from "../../../runtime/rules/numbers.js";
-import { WHO, copy } from "./scene.js";
+import { sitUpright } from "../move/ready.js"; import { WHO, copy } from "./scene.js";
 export const KEYS = ["both", "him", "her", "links", "act"];
 const pick = (o) => Object.fromEntries(KEYS.map((k) => [k, o?.[k] ?? (k === "links" ? [] : null)])), posesOf = (s) => s.moves.flatMap((m) => m.poses);
 export const frontOf = (s) => s.on || "1", idsOf = (s) => [frontOf(s), ...Object.keys(s.more || {})].sort(), peopleOf = (s, id) => (id === frontOf(s) ? s.people : s.more?.[id]?.people), poseOf = (s, pose, id) => (id === frontOf(s) ? pose : pose.more?.[id]);
@@ -32,9 +32,9 @@ export const standIns = (s) => {
   for (const id of idsOf(s)) for (const w of WHO) { const me = peopleOf(s, id)?.[w]; if (!me?.as) continue; const [of, v] = me.as, src = peopleOf(s, of)?.[v]; if (!me.away || !src || src.away) { delete me.as; unlinked(s, id); continue; } me.shape = copy(src.shape); if (src.look?.sculpt) me.look = { ...me.look, sculpt: src.look.sculpt }; else if (me.look?.sculpt) delete me.look.sculpt; if (src.look?.head) me.look = { ...me.look, head: src.look.head }; else if (me.look?.head) delete me.look.head; if (src.look?.heads) me.look = { ...me.look, heads: copy(src.look.heads) }; else if (me.look?.heads) delete me.look.heads; const real = w === "him" ? "her" : "him"; for (const p of posesOf(s)) { const mine = poseOf(s, p, id), theirs = poseOf(s, p, of); if (!mine || !theirs) continue; mine[w] = reframe(theirs[v], theirs.both, mine.both); for (const l of mine.links || []) l.give = l.who === real ? 1 : 0; } }
   return s;
 };
-// The best place on the floor for one more: near the others but not on top of them, on nothing (`free` says where there is only floor), and not in the way. With no such
+// The best place on the floor for one more: near the others but not on top of them, nor between one of them and the front of the room, where they are looked at from, on nothing (`free` says where there is only floor), and not in the way. With no such
 // place left, wherever on the floor is furthest from everybody, never on the furniture.
-const roomFor = (taken, free) => { let best = null, last = null; for (let x = -2.4; x < 2.41; x += .15) for (let z = -1.3; z < 1.3; z += .15) { if (!free(x, z)) continue; const d = Math.min(...taken.map((t) => Math.hypot(t[0] - x, t[1] - z)), 9), score = Math.min(.95, d) * 4 - Math.abs(x) * .55 - Math.abs(z + .15) * .7 - (z > .55 ? 1 : 0); if (d > .55 && (!best || score > best.score)) best = { score, at: [x, z] }; if (!last || d > last.d) last = { d, at: [x, z] }; } return best?.at || last?.at || [(taken.length % 2 ? 1 : -1) * (1 + taken.length * .2), .2]; };
+const roomFor = (taken, free) => { let best = null, last = null; for (let x = -2.4; x < 2.41; x += .15) for (let z = -1.3; z < 1.3; z += .15) { if (!free(x, z)) continue; const d = Math.min(...taken.map((t) => Math.hypot(t[0] - x, t[1] - z)), 9), score = Math.min(.95, d) * 4 - Math.abs(x) * .55 - Math.abs(z + .15) * .7 - (z > .55 ? 1 : 0) - taken.reduce((most, t) => Math.max(most, z > t[1] + .12 ? Math.max(0, 1 - Math.abs(x - t[0]) / (.42 + (z - t[1]) * .12)) * 6 : 0), 0); if (d > .55 && (!best || score > best.score)) best = { score, at: [x, z] }; if (!last || d > last.d) last = { d, at: [x, z] }; } return best?.at || last?.at || [(taken.length % 2 ? 1 : -1) * (1 + taken.length * .2), .2]; };
 // Somebody more, on their own, where there is room, facing the others. `blank`: the ordinary pose of two.
 export const addOne = (s, w, who, blank, free = () => true) => {
   if (everybody(s).length >= mostOf("m-cast")) return null; const first = everybody(s), first_ = s.moves[0].poses[0], taken = first.map(({ id, w: v }) => inRoom(poseOf(s, first_, id), v)), spot = roomFor(taken, free);
@@ -72,8 +72,20 @@ export const soundMore = (o, person, pose) => { const out = {}; for (const [id, 
 
 // A scene his game plays with more women in it than the move was made for: those it has take the places in turn, and whoever is left stands near by.
 // `others`: [{ shape, look }], the women besides the one in front. Changes the scene and gives it back.
-export const joinedBy = (s, others, blank, free = () => true) => {
-  const places = everybody(s).filter((o) => o.w === "her" && !(o.id === "1")); (others || []).forEach((who, i) => { const at = places[i]; if (at) { if (who) Object.assign(at.p, copy(who)); } else addOne(s, "her", who, blank, free); });
+// (`seats`: where somebody can sit there, stage.js spots. Where the two of the move are sitting down, whoever joins them sits too, on the nearest seat that is free, turned to them; and they stand each in a way of their own.)
+const HOLD = [["ownhands", "handL", "handR"], ["ownarm", "handL", "handR"], ["ownhip", "handR"]];
+// Her knees together, both feet on the floor: a skirt falls over them as it should.
+const kneesShut = (me) => { const a = me.hips.yaw * RAD; for (const [k, out, ahead] of [["footL", .055, .47], ["footR", -.055, .5]]) Object.assign(me[k], { x: me.hips.x + Math.sin(a) * ahead + Math.cos(a) * out, z: me.hips.z + Math.cos(a) * ahead - Math.sin(a) * out, up: 0, turn: 3, lift: 0, knee: -3 }); };
+const LOW = .38;   // (metres: on a footstool her knees are higher than her lap, and her hands lie on them)
+const settled = (s, id, w, n, seats) => {
+  const first = s.moves[0].poses[0], pair = WHO.filter((v) => !s.people[v].away), sits = pair.length && pair.every((v) => first[v].hips.up < .3 && Math.abs(first[v].hips.lean) < 45), there = everybody(s).filter((o) => o.id !== id).map((o) => inRoom(poseOf(s, first, o.id), o.w)), mid = [0, 1].map((i) => there.reduce((a, t) => a + t[i], 0) / there.length);
+  const seat = sits ? seats.filter((o) => o.kind === "seat" && there.every((t) => Math.hypot(t[0] - o.at[0], t[1] - o.at[2]) > .8)).map((o) => ({ o, far: Math.hypot(mid[0] - o.at[0], mid[1] - o.at[2]) })).filter((o) => o.far < 3.2).sort((a, b) => a.far - b.far)[0]?.o : null, near = (d, most) => Math.max(-most, Math.min(most, ((d % 360) + 540) % 360 - 180));
+  for (const p of posesOf(s)) { const q = p.more?.[id]; if (!q) continue; const me = q[w];
+    if (seat) { const to = Math.atan2(mid[0] - seat.at[0], mid[1] - seat.at[2]) / RAD, turn_ = near(to - seat.yaw, 24); q.both = { x: seat.at[0], z: seat.at[2], yaw: 0 }; Object.assign(me.hips, { x: 0, z: 0, up: 0, yaw: seat.yaw + turn_ }); sitUpright(me); kneesShut(me); const rest = near(to - seat.yaw - turn_, 70); Object.assign(me.chest, { turn: rest * .3 }); Object.assign(me.head, { turn: rest * .6 }); }
+    const [key, ...hands] = seat ? [seat.at[1] < LOW ? "ownknee" : "ownhands", "handL", "handR"] : HOLD[n % HOLD.length]; q.links = hands.map((part) => ({ key, who: w, part, ...(key === "ownhands" ? {} : { side: (part === "handL") === (key !== "ownarm") ? "L" : "R" }), at: [0, 0], give: .5 })); if (key === "ownhands") for (const part of hands) me[part].shape = "curled"; me.face = { key: n % 2 ? "smile" : "warm", much: 1 }; }
+};
+export const joinedBy = (s, others, blank, free = () => true, seats = []) => {
+  const places = everybody(s).filter((o) => o.w === "her" && !(o.id === "1")); (others || []).forEach((who, i) => { const at = places[i]; if (at) { if (who) Object.assign(at.p, copy(who)); } else { const id = addOne(s, "her", who, blank, free); if (id) settled(s, id, "her", i - places.length, seats); } });
   // (Said who the others are, a woman the move was made with who isn't one of them isn't there.)
   if (Array.isArray(others)) for (const at of places.slice(others.length).reverse()) takeOut(s, at.id, at.w); return s;
 };

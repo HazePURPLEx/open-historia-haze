@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/GameUI/evening/eveningMoves.js, SceneMaker/js/stage/shot.js
+  {
+    id: "2027-01-an-evening-looks-like-one",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "An evening looks like an evening",
+      items: [
+        "Whoever you spend the evening with stands, talks and moves like somebody who is there: they turn to you, shift their weight, and their hands rest on something.",
+        "Lamps light the room now, and what is behind the two of you is a little out of focus.",
+        "The camera comes nearer, follows whoever gets up, and cuts nobody's head off.",
+        "Friends who are there too sit down with you if there is a free seat, and no longer stand in front of you.",
+      ],
+    }],
+  },
   // The cards on the map of space: Space/near/ (cardPlace.js, NearCard.jsx), Space/Fleets.jsx
   {
     id: "2026-12-cards-you-can-move",
