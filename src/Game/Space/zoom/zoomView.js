@@ -45,6 +45,7 @@ import { createActsOn } from "../weapons/drawActs.js";
 import { eased, hopsBegun, lastsFor, wayAt } from "../weapons/flights.js";
 import { actsBegun, filmAt, HANGS, LASTS, NEARER, SHIP, STILL, VEIL, veilTo } from "../weapons/onMap.js";
 import { findLand } from "../weapons/landOf.js";
+import { madeOn } from "../made/join/which.js";
 
 const AIRLESS = new Set(["mercury", "moon", "ceres", "pluto"]), GIANTS = { jupiter: 14.5, saturn: 12, uranus: 8, neptune: 7.8 };
 // (Not as large as they are, or none but the Sun could be seen: but the larger is always clearly larger, and the Sun by far the largest.)
@@ -263,7 +264,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   // (Two stars so near each other that they can't be told apart are pressed as the one whose name is shown, and a name is pressed as its star, unless another star is right under it.)
   const starUnder = (px, py) => { const near = nearestStar(px, py), v = view(), at = near.one && seenAt(v, W, H, near.one.x, near.one.y); if (at && near.d < 11) return starNames.some(({ one }) => one === near.one) ? near : { one: starNames.find(({ one }) => { const to = seenAt(v, W, H, one.x, one.y); return Math.hypot(to.x - at.x, to.y - at.y) < 9; })?.one || near.one, d: near.d }; const named = starNames.find(({ box: b }) => px > b[0] && px < b[2] && py > b[1] && py < b[3]); return named ? { one: named.one, d: 0 } : near; };
   const under_ = () => { let best = null, most = -2; for (const one of spotsHere()) { const { z } = onBall(one.lng, one.lat, lon, tilt); if (z > most) { most = z; best = one; } } return best; };
-  const piece = (one) => { const it = has.ground(one.place, spot?.id || "") || {}; return { place: it.place || one.place, seed: it.seed || 0, shore: it.shore || "", near: it.near || "", rings: ringsOf(it.plots || [], it.free || []), home: one.home || "" }; };
+  const piece = (one) => { const it = has.ground(one.place, spot?.id || "") || {}; return { place: it.place || one.place, seed: it.seed || 0, shore: it.shore || "", near: it.near || "", rings: ringsOf(it.plots || [], it.free || []), home: one.home || "", ...(spot && one.bars && madeOn(it.place || one.place, one.bars) ? { made: { place: it.place || one.place, bars: one.bars, lng: spot.lng, lat: spot.lat } } : {}) }; };
   // (A large town is looked at from farther off; and its middle is the middle of what nothing lies over.)
   const broad = () => { const last = [...(standing?.plots || []).map(({ at }) => at), ...(standing?.free || [])].reduce((a, b) => Math.max(a, b), 0); return last < plotsWithin(1) ? 1 : last < plotsWithin(2) ? 1.12 : last < plotsWithin(3) ? 1.36 : 1.72; };
   const beside = () => { const tall = overIt.filter(([, , , foot]) => foot > H * 0.5), left = Math.max(...tall.filter(([, , right]) => right < W / 2).map(([, , right]) => right)), right = Math.min(...tall.filter(([from]) => from > W / 2).map(([from]) => from)); return Number.isFinite(left) && Number.isFinite(right) ? Math.max(0, (left + right - W) / 2) : 0; };

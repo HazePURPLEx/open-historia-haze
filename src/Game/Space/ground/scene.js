@@ -115,7 +115,7 @@ const crown = () => {
     and then it gives null.
     Rejects where the browser has no WebGL 2. */
 export const createGround = async (canvas, { place = "mars", seed = 0, near = "", still = () => false, onPick, onPace, onSlow, fine = true, shore = "", rings = 2, home = "", made = null, wanted = () => true } = {}) => {
-  const there = made && (await seenThere(made)); if (!wanted()) return null; const net = await laidOut({ ...(there ? { made: { ...there, place } } : {}), many: fine ? 512 : 320, place, seed, near, shore, rings, noise: !grainOf }, wanted); if (!net || !wanted()) return null; if (net.noise) grainOf = net.noise;
+  const there = made && (await seenThere(made)); if (!wanted()) return null; const net = await laidOut({ ...(there ? { made: there } : {}), many: fine ? 512 : 320, place, seed, near, shore, rings, noise: !grainOf }, wanted); if (!net || !wanted()) return null; if (net.noise) grainOf = net.noise;
   const renderer = new WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); renderer.toneMapping = CustomToneMapping; renderer.shadowMap.enabled = true; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.type = PCFShadowMap; renderer.info.autoReset = false;
   let gone = false, resting = false, drawn = false; const breathe = () => new Promise((done) => { setTimeout(done); });
   await breathe();

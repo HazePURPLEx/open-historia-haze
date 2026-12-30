@@ -5,14 +5,13 @@ import { MIDDLE, step } from "../../ground/land.js";
 import { METRES, plotMiddle } from "../../walk/plan.js";
 import { BRIGHT, OWN } from "./colours.js";
 import { CLEAR, madeOver } from "./heights.js";
-import { madeOn } from "./which.js";
 
-const RAD = Math.PI / 180, BARE = { air: 0, life: 0 };
+const RAD = Math.PI / 180;
 /** The rest of what the worker needs to know of the place { lng, lat } on a world: how large that is, and what colour it has there from space, from the maps the picture from space is drawn with. Null where nothing is known of it. */
 export const seenThere = async ({ place, bars, lng, lat }) => {
   const [{ placeToFly }, { groundOf }, { groundOfWorld }] = await Promise.all([import("../../fly/places.js"), import("../../fly/oddWorld.js"), import("../../open/real.js")]);
   const { balls: [ball], world } = await placeToFly({ place, bars, marks: [{ key: "", lng, lat }] }), radius = ball.r * ball.km * 1000, { airless, seaTint, made } = world; if (!made) return null; const heights = groundOfWorld({ ...groundOf(world, null), radius, airless, seaTint, made }), { to } = around(lng, lat, radius), hue = [0, 0, 0];
-  for (let n = 0; n < 9; n += 1) { const [x, y, z] = to((n % 3 - 1) * 900, (Math.floor(n / 3) - 1) * 900); heights.at(x, y, z, 200, true).hue.forEach((v, k) => { hue[k] += v / 9; }); } return { lng, lat, radius, hue };
+  for (let n = 0; n < 9; n += 1) { const [x, y, z] = to((n % 3 - 1) * 900, (Math.floor(n / 3) - 1) * 900); heights.at(x, y, z, 200, true).hue.forEach((v, k) => { hue[k] += v / 9; }); } return { lng, lat, radius, hue, say: made };
 };
 // From metres east and south of a place to a way from the globe's middle, one long.
 const around = (lng, lat, radius) => {
@@ -20,8 +19,8 @@ const around = (lng, lat, radius) => {
   return { to(x, z) { const l = Math.hypot(radius, x, z); for (let n = 0; n < 3; n += 1) out[n] = (up[n] * radius + east[n] * x + south[n] * z) / l; return out; } };
 };
 /** What the small shapes add to the height of each point of the net (`line`: ground/land.js landNet), some rows at a time. */
-export function* risesOn({ place, lng, lat, radius }, { line }) {
-  const land = madeOver({ radius, sea: -9000, at: () => ({ high: 0 }) }, madeOn(place, BARE), { cuts: 1 }), { to } = around(lng, lat, radius), side = line.length, rise = new Float32Array(side * side), apart = Float32Array.from(line, (v, n) => (line[Math.min(side - 1, n + 1)] - line[Math.max(0, n - 1)]) * 0.5 * METRES);
+export function* risesOn({ say, lng, lat, radius }, { line }) {
+  const land = madeOver({ radius, sea: -9000, at: () => ({ high: 0 }) }, { ...say, whole: false }, { cuts: 1 }), { to } = around(lng, lat, radius), side = line.length, rise = new Float32Array(side * side), apart = Float32Array.from(line, (v, n) => (line[Math.min(side - 1, n + 1)] - line[Math.max(0, n - 1)]) * 0.5 * METRES);
   for (let j = 0; j < side; j += 1) { for (let i = 0; i < side; i += 1) { const [x, y, z] = to((line[i] - MIDDLE.x) * METRES, (line[j] - MIDDLE.y) * METRES); rise[j * side + i] = land.at(x, y, z, Math.max(apart[i], apart[j])).high / METRES; } if (j % 4 === 3) yield; }
   return { rise, apart, land, to };
 }

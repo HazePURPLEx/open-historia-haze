@@ -107,7 +107,7 @@ export const createOpen = ({ crew, radius, all, look, seaTint = [1, 1, 1], theme
   return {
     group, radius, stuff, wet,
     /** Everything is counted from here now: `site` of land/way.js, and how high its zero lies over the world's own. */
-    from(to, high) { site = to; base = high; if (own) own.uniforms.zero.value = high; for (const one of pieces.values()) set(one); last = null; },
+    from(to, high) { site = to; base = high; if (own) own.uniforms.zero.value = high; if (from) ground_.userData.zero.value = high; for (const one of pieces.values()) set(one); last = null; },
     /** The pieces round `eye` (metres from the site), `over` metres above the ground. At most `most` new ones are taken in at a time. Gives how many are still wanted. */
     round(eye, over, most = 3) {
       let fresh = 0; for (let one; fresh < most && (one = crew.take()); fresh += 1) take(one);

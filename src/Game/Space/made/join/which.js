@@ -1,6 +1,8 @@
 /*! Open Historia — made worlds in the game: which worlds of the game are drawn this way © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Only in a game that is built with VITE_MADE_WORLDS=1. Without it nothing here is asked for, and every world is as it was: so both ways can be built from the same code and held side by side.
 // What a description says of the sky, of a sea, of towns, `finds` and `trails` counts for nothing here: the game has its own sky, light, colonies and ships. Pure.
+import { placeAt } from "../../../../runtime/space/places.js";
+import { madeOf } from "../ofPlace.js";
 import greymoon from "../worlds/greymoon.js";
 
 const ON = import.meta.env?.VITE_MADE_WORLDS === "1";
@@ -15,5 +17,8 @@ const GREY = [
 export const JOINED = Object.freeze({
   moon: { ...greymoon, name: "The Moon", finds: [], trails: [], ground: GREY, grows: greymoon.grows.map((one) => ({ ...one, tints: ["#8b8985", "#6c6a67", "#9f9d98"] })) },
 });
-/** The description a world of the game is drawn from, or null where it is as it always was. (These have no air. One that has been given air is another world, and has none yet.) */
-export const madeOn = (place, bars, on = ON) => (on && JOINED[place] && bars.air < 0.05 && bars.life < 0.05 ? JOINED[place] : null);
+// Planets of other stars, each described by its kind (made/ofPlace.js). A first few, to try it on.
+const TRIED = new Set(["p:trappist-1:1"]), known = new Map(), NAMES = ["air", "warmth", "water", "life"], near = (bars, own) => NAMES.every((name, n) => Math.abs((bars[name] ?? 0) - (own?.[n] ?? 0) / 100) < 0.05);
+const planet = (place) => { if (!known.has(place)) known.set(place, { ...madeOf(place), whole: true, finds: [], trails: [] }); return known.get(place); };
+/** The description a world of the game is drawn from, or null where it is as it always was. (Each describes a world as it is when nobody has changed it. One that he has given air, or made green, is another world, and has none yet.) */
+export const madeOn = (place, bars, on = ON) => (!on ? null : JOINED[place] ? (bars.air < 0.05 && bars.life < 0.05 ? JOINED[place] : null) : TRIED.has(place) && near(bars, placeAt(place)?.bars) ? planet(place) : null);

@@ -3,6 +3,7 @@
 // it lies there. It stands in for walk/outdoors.js and is used as that is: `meshes`, `from`, `near`, `ahead`, `seen`, `hole`, `clear`, `leaves`, `before`, `dispose`.
 import { DataTexture, InstancedBufferGeometry, InstancedInterleavedBuffer, InterleavedBufferAttribute, Mesh, Quaternion, Vector3 } from "three";
 import { changed } from "../../open/changed.js";
+import { FAR, SKY } from "../../walk/air.js";
 import { shapesOf } from "../kit.js";
 import { sharedOf, thingLook, thingShade } from "../look.js";
 import { ROW } from "../spread.js";
@@ -13,16 +14,17 @@ import { madeGrain, madeSkins } from "./surfaces.js";
 const NETS = { low: [32, 62], mid: [64, 200], tall: [128, 1000] }, FINE = [1, 0.5, 0.22], KEEP = 500, STOPS = 90;
 // What is as high as this over the ground stops him, in metres.
 const HIGH = 0.45;
-// (The game makes a picture of the light by itself, in its last steps, and there is no air to look through.)
+// (The game makes a picture of the light by itself, in its last steps; and what air there is he looks through is the game's, as for all else there.)
 const LAST = "outgoingLight=wetted(outgoingLight,vAt);outgoingLight=shown(hazed(outgoingLight,vAt));";
 // (Where one shape of a stone takes the place of a coarser one both are drawn in dots. A stone he stands and looks at would stay dotted, so that is kept to the last twentieth of the way.)
 const FADES = 0.95, DOTTED = [["smoothstep(r0_*.80,r0_,d_)", `smoothstep(r0_*${FADES},r0_,d_)`], ["(reach.y<0.?.55:.80)", `(reach.y<0.?.55:${FADES})`]];
-const lit = (material) => { const own = material.onBeforeCompile, key = material.customProgramCacheKey(); material.onBeforeCompile = (s, renderer) => { own.call(material, s, renderer); s.fragmentShader = changed(s.fragmentShader, [[LAST, ""]]); s.vertexShader = changed(s.vertexShader, DOTTED); }; material.customProgramCacheKey = () => `${key}-game`; return material; };
+const SEEN = `${SKY.replace("toSun,", "").replace("uniform float seconds;", "")}${FAR}`;
+const lit = (material, air) => { const own = material.onBeforeCompile, key = material.customProgramCacheKey(); material.onBeforeCompile = (s, renderer) => { own.call(material, s, renderer); s.fragmentShader = changed(s.fragmentShader, [[LAST, air ? "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);" : ""], ...(air ? [["void main() {", `${SEEN}\nvoid main() {`]] : [])]); if (air) for (const [name, one] of Object.entries(air)) s.uniforms[name] ||= one; s.vertexShader = changed(s.vertexShader, DOTTED); }; material.customProgramCacheKey = () => `${key}-game${air ? "-air" : ""}`; return material; };
 
 /** `all`: what the picture of a place shares; `heights`: heights.js madeOver; `radius`: half across the world; `crew`: squares.js shared().things. */
 export const createThings = ({ all: game, heights, radius, crew }) => {
   const { made: say, charts } = heights, leaf = new DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1), all = { ...sharedOf(say, madeGrain()), skins: madeSkins(), leaves: { value: leaf }, art: { value: leaf }, lamps: { value: 0 }, toSun: game.toSun, seconds: game.seconds }, eye = all.eye.value, held = [leaf], shade = thingShade(all), looks = new Map(), rows = {}, meshes = []; leaf.needsUpdate = true; held.push(shade);
-  const lookFor = (from, to) => { const key = `${from},${to}`; if (!looks.has(key)) { const m = lit(thingLook(all, { value: { x: from, y: to, isVector2: true } })); looks.set(key, m); held.push(m); } return looks.get(key); };
+  const lookFor = (from, to) => { const key = `${from},${to}`; if (!looks.has(key)) { const m = lit(thingLook(all, { value: { x: from, y: to, isVector2: true } }), say.whole ? game : null); looks.set(key, m); held.push(m); } return looks.get(key); };
   const grow = (it, room) => { const list = new Float32Array(room * ROW); if (it.list) list.set(it.list.subarray(0, it.many * ROW)); it.list = list; it.room = room; it.buffer = new InstancedInterleavedBuffer(list, ROW); it.buffer.setUsage(35048); it.shape.setAttribute("dyeAt", new InterleavedBufferAttribute(it.buffer, 4, 0)); it.shape.setAttribute("sizes", new InterleavedBufferAttribute(it.buffer, 2, 4)); it.shape.setAttribute("dyes", new InterleavedBufferAttribute(it.buffer, 4, 6)); };
   { const kinds = shapesOf(say.dyes), names = new Set(say.grows.flatMap((one) => (one.kinds ? Array.from({ length: one.kinds }, (_, n) => one.shape + n) : [one.shape])));
     for (const name of names) { const [make, far, casts, block] = kinds[name]; rows[name] = { block, nets: far.map((to, n) => { if (!to) return null; const own = make(FINE[n]), shape = new InstancedBufferGeometry(); for (const [key, one] of Object.entries(own.attributes)) shape.setAttribute(key, one); shape.setIndex(own.index); const mesh = new Mesh(shape, lookFor(n ? far[n - 1] : 0, to)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = casts && n < 2; mesh.customDepthMaterial = shade; mesh.renderOrder = 6; mesh.count = 0; shape.instanceCount = 0; const it = { mesh, shape, from: n ? far[n - 1] * FADES : 0, to, room: 0, many: 0, list: null, buffer: null }; grow(it, 64); held.push(shape); meshes.push(mesh); return it; }).filter(Boolean) }; } }

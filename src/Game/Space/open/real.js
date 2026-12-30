@@ -34,7 +34,9 @@ export const woodedAt = (X, Y, Z, steep = 0) => smooth(-0.01, 0.05, ripple(X / 1
 
 /** The ground of a world, whichever way it is known. `its`: as createHeights takes it, with `real` (relief.js) and `maps.water` where it was measured, or `plain`: only the land round a port (port/plain.js). */
 // (`made`: the description it is drawn from, made/join/which.js.)
-export const groundOfWorld = (its) => (its.plain ? createPlain(its) : its.real ? createReal(its) : its.made ? madeOver(createHeights(its), its.made, { towns: its.towns, cuts: cutsOf(its.radius) }) : createHeights(its));
+// (A world whose land is all its description's has none of the shapes the game gives its kind. Where he lands and has built nothing it is as wild as everywhere.)
+const bareLook = ({ tables, canyons, dunes, ...look }) => ({ ...look, forms: { smooth: true, calm: 0.4, marks: [] }, own: true });
+export const groundOfWorld = (its) => (its.plain ? createPlain(its) : its.real ? createReal(its) : its.made ? madeOver(createHeights(its.made.whole ? { ...its, look: bareLook(its.look) } : its), its.made, { towns: its.towns, cuts: cutsOf(its.radius) }) : createHeights(its));
 // (`ports`: his space port there, { lng, lat, freighters }, and his launch site, { lng, lat, launch }: the ground is levelled for each, on the height the land has there, and it lies the way the land is evenest, its road away from the water, unless its `turn` is given. port/plan.js)
 export const createReal = ({ maps, look, radius, real, take, ports: ports_ = [] }) => {
   const ports = ports_.map((one) => ({ ...one, high: 0 })), flats = ports.map((port) => levelFor(port, radius)), has = (i, j) => hasStreets(i, j) && !ports.some((port) => underPort(port, radius, i, j));
