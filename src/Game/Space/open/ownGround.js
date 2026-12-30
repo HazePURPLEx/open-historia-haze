@@ -1,6 +1,7 @@
 /*! Open Historia — ground that is like no other: what each of them puts into the ground's sums © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// For a world whose theme says so (runtime/space/age/worldThemes.js): canyons.js, shell.js, dunes.js, streets.js, mossy.js, steps.js, sulphur.js. The ground is walk/groundLook.js as everywhere, and what is asked for here comes last of all in it. It may change `c`, the colour; `glow_`, light of its own; `rough_`, how rough it is; and `flat_`, how much of the grain's
+// For a world whose theme says so (runtime/space/age/worldThemes.js): brine.js, canyons.js, shell.js, dunes.js, streets.js, mossy.js, steps.js, sulphur.js. The ground is walk/groundLook.js as everywhere, and what is asked for here comes last of all in it. It may change `c`, the colour; `glow_`, light of its own; `rough_`, how rough it is; and `flat_`, how much of the grain's
 // leaning is left. `broad`: whether each point has its two numbers of height.js `patch` (as `vOwn`); `zero`: how high the place everything is counted from lies.
+import { BRINE, BRINE_HEAD } from "./brine.js";
 import { STRATA, strataOf } from "./canyons.js";
 import { DUNES, DUNES_HEAD, SANDSTONE } from "./dunes.js";
 import { MOSSY, MOSSY_HEAD } from "./mossy.js";
@@ -18,6 +19,7 @@ export const ownGround = (theme, radius = 0) => {
   if (theme?.moss) return { key: "mossy", head: MOSSY_HEAD, last: MOSSY, broad: true, uniforms: { zero: { value: 0 } } };
   if (theme?.steps) return { key: "steps", above: "uniform float rise,sea;flat varying int vFrom_;", lay: STEPS_LAY, head: STEPS_HEAD, last: STEPS, broad: true, uniforms: { zero: { value: 0 }, rise: { value: theme.steps.rise } } };
   if (theme?.sulphur) return { key: "sulphur", head: SULPHUR_HEAD, last: SULPHUR, lean: "lean+=own_lean;", broad: true, uniforms: { zero: { value: 0 } } };
+  if (theme?.brine) return { key: "brine", head: BRINE_HEAD, last: BRINE, lean: "lean+=own_lean;", broad: true, uniforms: { zero: { value: 0 } } };
   return null;
 };
 /** The lines of the ground that are changed for it: [what stands there, what comes in its place]. */

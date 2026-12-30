@@ -68,6 +68,22 @@ const NEW_UPDATES = [
       button: "Close",
     }],
   },
+  // The drying sea of Ross 154 III (Game/Space/open/brine.js, walk/brine.js, walk/saltTowers.js).
+  {
+    id: "2027-01-rose-lakes",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "The rose salt lakes",
+      items: [
+        "Ross 154 III was one more blue sea. Now it is drying up: lakes of rose brine lie between plains of white salt, from pole to pole.",
+        "The brine is so still that the whole sky stands in it. Walk out, and the evening of a low red star is over you and under you.",
+        "Look down: the water is clear, rims of white salt run through it, and cubes of salt grow under your feet.",
+        "Towers of salt stand in the lakes, some as high as fifty floors. Fly between them, or walk up to one.",
+        "There are eight places to come down on. Found a colony there, walk out of it, and you come to the brine.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
