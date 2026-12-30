@@ -1,23 +1,22 @@
 import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { TABS, WINDOWS } from "../characterTabs.js";
 import { TABS as PEOPLE } from "../people/model.js";
 import { LOVE_TABS, OWN_PAGES, lastPage, leftOn, ownOpen, ownPageOf } from "./ownPages.js";
 
 test("every page with a button of its own is still one its old window has, by the same name", () => {
-  const sheet = WINDOWS.you[1];
-  for (const one of OWN_PAGES.filter(({ panel }) => panel === "you")) {
-    const [, name, tabs] = sheet.find(([key]) => key === one.key);
-    assert.deepEqual([one.name, one.tabs], [name, tabs]);
-    for (const tab of tabs) assert.ok(TABS.some(([key]) => key === tab), tab);
-  }
+  const fate = OWN_PAGES.find(({ key }) => key === "fate"), sheet = WINDOWS.you[1].filter(([key]) => fate.pages.includes(key));
+  assert.deepEqual(fate.pages, ["powers", "mirrors", "ledgers", "legend"]);
+  assert.deepEqual([...fate.tabs].sort(), sheet.flatMap(([, , tabs]) => tabs).sort());
+  for (const tab of fate.tabs) assert.ok(TABS.some(([key]) => key === tab), tab);
   // (Its settings are a part of the People window's own, and have no page there.)
   for (const [key, name] of LOVE_TABS.filter(([each]) => each !== "records")) assert.deepEqual(PEOPLE.find(([each]) => each === key), [key, name]);
 });
 
 test("a link's page is told from the rest of its window", () => {
-  assert.equal(ownPageOf("you", "hers-paragon").key, "mirrors");
-  assert.equal(ownPageOf("you", "shadow").key, "ledgers");
+  assert.equal(ownPageOf("you", "hers-paragon").key, "fate");
+  assert.equal(ownPageOf("you", "shadow").key, "fate");
   assert.equal(ownPageOf("people", "tree").key, "love");
   for (const [panel, tab] of [["you", "overview"], ["you", "properties"], ["people", "circle"], ["people", "settings"], ["business", "home"]]) assert.equal(ownPageOf(panel, tab), null, `${panel} ${tab}`);
 });
@@ -28,11 +27,13 @@ test("You and People open on what is theirs, whatever page of its own was open l
   assert.deepEqual([lastPage("you"), lastPage("people")], ["work", "know"]);
 });
 
-test("the Mirrors have a button only in a game that has them", () => {
-  const { there } = OWN_PAGES.find(({ key }) => key === "mirrors");
-  assert.equal(there({ household: { mirrors: [] } }), false);
-  assert.equal(there({ household: { mirrors: [{ name: "A" }] } }), true);
-  assert.equal(there(null), false);
+test("the bar has Fate and Love life once each, after Business and before his ships", async () => {
+  assert.deepEqual(OWN_PAGES.map(({ name }) => name), ["Fate", "Love life"]);
+  const menu = await readFile(new URL("./Menu.jsx", import.meta.url), "utf8"), phone = await readFile(new URL("../chat.jsx", import.meta.url), "utf8");
+  const along = menu.slice(menu.indexOf("function Along("), menu.indexOf("export function Menu("));
+  assert.ok(along.indexOf("HIS.map") < along.indexOf("OWN_PAGES.map") && along.indexOf("OWN_PAGES.map") < along.indexOf('name="Ships"'));
+  assert.equal(along.match(/OWN_PAGES\.map/g).length, 1);
+  assert.match(phone, /\["Business", "business"\]\][\s\S]{0,400}OWN_PAGES\.map[\s\S]{0,300}name="Ships"/);
 });
 
 test("the one that is open is the one he is at, and only while its window is", () => {

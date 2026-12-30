@@ -18,8 +18,17 @@ export const createSparks = (most = 2600) => {
     mesh, show,
     // One that lives by itself: { at, way, lives, size, to (its size at the end), tint, kind, streak (how many seconds of its way it is long), along (or this, where it stays as it is) }.
     add: (one) => { if (rows.length < most * 0.7) rows.push({ age: 0, to: one.size, kind: 0, streak: 0.05, seed: rows.length * 7.31, way: null, ...one }); },
-    begin: (dt) => { used = 0; for (let n = rows.length - 1; n >= 0; n -= 1) { const one = rows[n]; one.age += dt; if (one.age >= one.lives) { rows[n] = rows.at(-1); rows.pop(); continue; } if (one.way) one.at.addScaledVector(one.way, dt); const t = one.age / one.lives, fade = one.kind === 2 ? 1 : (1 - t) ** 1.5; show(one.at, one.size + (one.to - one.size) * (1 - (1 - t) ** 2.2), one.tint.map((v) => v * fade), one.kind, one.kind === 1 ? one.along || one.way.clone().multiplyScalar(one.streak) : null, t, one.seed); } },
-    end: () => { g.instanceCount = used; for (const one of [spot, along, hue, how]) { one.clearUpdateRanges(); one.addUpdateRange(0, used * one.itemSize); one.needsUpdate = true; } },
+    begin: (dt) => {
+      used = 0; const at = spot.array, way = along.array, tint = hue.array, what = how.array;
+      for (let n = rows.length - 1; n >= 0; n -= 1) {
+        const one = rows[n]; one.age += dt; if (one.age >= one.lives) { rows[n] = rows.at(-1); rows.pop(); continue; } if (one.way) one.at.addScaledVector(one.way, dt); if (used >= most) continue;
+        const { kind, size, to } = one, t = one.age / one.lives, left = 1 - t, fade = kind === 2 ? 1 : left * Math.sqrt(left), i = used * 3, k = used * 4, line = kind === 1 ? one.along || one.way : null, long = one.along ? 1 : one.streak; used += 1;
+        at[i] = one.at.x; at[i + 1] = one.at.y; at[i + 2] = one.at.z; way[i] = line ? line.x * long : 0; way[i + 1] = line ? line.y * long : 0; way[i + 2] = line ? line.z * long : 0; tint[i] = one.tint[0] * fade; tint[i + 1] = one.tint[1] * fade; tint[i + 2] = one.tint[2] * fade;
+        what[k] = to === size ? size : size + (to - size) * (1 - left ** 2.2); what[k + 1] = kind; what[k + 2] = t; what[k + 3] = one.seed;
+      }
+    },
+    // (With none there is nothing to send: a row of no length would send all of it.)
+    end: () => { g.instanceCount = used; for (const one of [spot, along, hue, how]) { one.clearUpdateRanges(); if (!used) continue; one.addUpdateRange(0, used * one.itemSize); one.needsUpdate = true; } },
     // All of them turned about 0 and then moved.
     shift: (turn, by) => { for (const one of rows) { one.at.applyQuaternion(turn).add(by); one.way?.applyQuaternion(turn); one.along?.applyQuaternion(turn); } },
     clear: () => { rows.length = 0; }, dispose: () => { g.dispose(); flat.dispose(); m.dispose(); },
