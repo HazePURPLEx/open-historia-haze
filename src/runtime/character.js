@@ -623,7 +623,7 @@ const buildsKept = (source) => {
 const sourceOf = (raw) => (raw && typeof raw === "object" ? raw : {});
 // A row of his that is in order already is given back as it stands (settledRows.js); his things by the categories he sorts them in.
 const asIs = {
-  business: settledRows(normalizeBusiness), identity: settledRows(normalizeIdentity), power: settledRows(normalizePower), study: settledRows(normalizeStudy), job: settledRows(normalizeJob), rival: settledRows(normalizeRival), turf: settledRows(normalizeTurf), gift: settledRows(normalizeGift), movement: settledRows(normalizeMovement), place: settledRows(normalizePlace), regular: settledRows(normalizeRegular), injury: settledRows(normalizeInjury), ledgerLine: settledRows(normalizeLedgerLine),
+  business: settledRows(normalizeBusiness), identity: settledRows(normalizeIdentity), power: settledRows(normalizePower), study: settledRows(normalizeStudy), job: settledRows(normalizeJob), rival: settledRows(normalizeRival), turf: settledRows(normalizeTurf), gift: settledRows(normalizeGift), movement: settledRows(normalizeMovement), place: settledRows(normalizePlace), regular: settledRows(normalizeRegular), injury: settledRows(normalizeInjury), ledgerLine: settledRows(normalizeLedgerLine), look: settledRows((raw) => normalizeAppearance(raw)),
   possession: settledRows((raw, sorts) => normalizePossession(raw, sorts.split("\n"))),
 };
 const businessesIn = (raw) => withIds(upTo("businesses", list(sourceOf(raw).businesses).map(asIs.business).filter(Boolean), (firm) => ["closed", "sold"].includes(firm.status)), "biz");
@@ -635,7 +635,7 @@ export const normalizeCharacter = (raw) => {
   const categories = [...new Set(given.length ? given : DEFAULT_CATEGORIES)].slice(0, 20);
   const sorts = categories.join("\n");
   const possessions = settledThings(withIds(list(source.possessions).map((entry) => asIs.possession(entry, sorts)).filter(Boolean).slice(0, CHARACTER_MOST.possessions), "item"));
-  const outfits = normalizeOutfits(source.outfits, possessions);
+  const outfits = normalizeOutfits(source.outfits, possessions), look = asIs.look(source.appearance);
   return {
     businesses: businessesIn(source),
     possessions,
@@ -644,7 +644,7 @@ export const normalizeCharacter = (raw) => {
     body: text(source.body, CHARACTER_MOST.body),
     ...(looksRating(source.looks) ? { looks: looksRating(source.looks) } : {}),
     // How he looks, field by field (appearance.js).
-    ...(normalizeAppearance(source.appearance) ? { appearance: normalizeAppearance(source.appearance) } : {}),
+    ...(look ? { appearance: look } : {}),
     born: bornDate(source.born),
     // The day he stopped growing older (ages.js ageNow), only where he has.
     ...(bornDate(source.stopped) ? { stopped: bornDate(source.stopped) } : {}),
