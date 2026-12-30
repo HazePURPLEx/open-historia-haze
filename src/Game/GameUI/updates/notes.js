@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/races/faceToFace.js, zoom/madeReady.js.
+  {
+    id: "2026-12-meeting-without-a-freeze",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Meeting other peoples without a freeze",
+      items: [
+        "Meeting the Liss for the first time no longer stops the game for many seconds on Windows. You see their picture at once, and they come alive on it when they are ready.",
+        "The Aliens page in Space no longer stops the game each time you open it.",
+        "On Windows, people get ready sooner everywhere: in scenes, in the Editor and in the streets.",
+      ],
+    }],
+  },
   // Game/PoliticalMap/places/, runtime/townPlaces.js, runtime/ownMarkers.js.
   {
     id: "2026-12-places-and-markers",
