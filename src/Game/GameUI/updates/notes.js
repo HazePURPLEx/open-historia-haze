@@ -63,6 +63,7 @@ const NEW_UPDATES = [
       items: [
         "When you walk about, the row that says what the keys do no longer lies over \"Your equipment\", \"Map\", \"Menus\" and \"Leave\".",
         "In a fight in space it no longer lies over your own ship and what you aim at. It stands along the bottom, or at the top right when a fleet is with you.",
+        "When you fly a job, the panel with your task keeps clear of the middle, and your speed no longer lies over the time.",
         "In a large window everything is where it was.",
       ],
     }],
