@@ -8,4 +8,4 @@
 .oh-job-task i::after { background: var(--tint); content: ""; display: block; height: 100%; width: calc(var(--much) * 100%); }
 .oh-job-task button { background: var(--gold); border: 0; border-radius: 12px; color: #14181d; cursor: pointer; font: 700 1rem Figtree, system-ui, sans-serif; justify-self: start; min-height: 2.75rem; padding: .4rem 1.2rem; pointer-events: auto; }
 /* (In a small window it keeps to its own side: he aims at the middle.) */
-@media (max-width: 760px) { .oh-job-task { font-size: .9rem; max-width: calc(50vw - 3.5rem); top: 9rem; } }
+@media (max-width: 760px) { .oh-job-task { font-size: .9rem; max-width: calc(50vw - 3.5rem); top: calc(11.4rem + env(safe-area-inset-top, 0px)); } }
