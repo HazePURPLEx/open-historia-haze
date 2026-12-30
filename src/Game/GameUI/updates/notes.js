@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/recordChanges.js, runtime/assets.js, runtime/space/age/backers.js.
+  {
+    id: "2026-12-lighter-long-games",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Long games run lighter",
+      items: [
+        "In a long game every small change, such as a tick in a window, made the game stop for up to a second. It is now hardly felt.",
+        "A long game's save is up to half the size. It gets smaller by itself with the next thing you change.",
+        "Every change that could be undone still can be.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
