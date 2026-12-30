@@ -187,7 +187,9 @@ test("the Advisor only files reviewed records, a check to tick, and the new name
   // His typed lines, a group chat's replies and the check for missed records file again (taken out by the order
   // executor, 2026-12-19; back on the owner's word, 2026-12-20). An identity worn is still never filed from the prompt.
   // Once per message, under its saved entry, so a retry or a reload never files it twice (the politics QA, 2026-12-20).
-  assert.match(main, /await fileHouseholdReply\(said, \{ advisor: true, source: "You \(typed in the chat\)", journalId: entry \}\)/);
+  // Without the first form's note, whose lines the game has filed already (startForm.js).
+  assert.match(main, /const own = withoutFiledNote\(said\);/);
+  assert.match(main, /await fileHouseholdReply\(own, \{ advisor: true, source: "You \(typed in the chat\)", journalId: entry \}\)/);
   assert.match(main, /const entry = opts\.recordChangeId \? `\$\{opts\.recordChangeId\}-typed` : "";/);
   assert.match(main, /await fileHouseholdReply\(text, \{ advisor: true, journalId: recordChangeId, source \}\)/);
   assert.match(main, /void autoCheckRecords\(written, String\(userMessage \?\? ""\), filingCampaign, String\(_changeId \|\| ""\), filingScope\);/);

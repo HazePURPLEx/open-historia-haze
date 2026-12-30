@@ -6,9 +6,10 @@ import { FAR, SKY } from "./air.js";
 import { createLabels } from "./shopLabels.js";
 import { lightRoom, workOut } from "./roomLight.js";
 import { paneStuff, roomStuff } from "./roomStuff.js";
-import { front, grocer, LAMPS, OWN, panes, ROOM } from "./shopRoom.js";
+import { front, LAMPS, makeGrocer, OWN, panes, ROOM } from "./shopRoom.js";
 import { builder, KIND } from "./shapes.js";
 import { createStuff } from "./stuff.js";
+import { sceneReady } from "../zoom/madeReady.js";
 
 const NEAR = 3, REACH = 40;
 // Its own kinds: a label, the skin of a fruit, a full bottle, a letter lit by night, bread and what is woven.
@@ -33,10 +34,11 @@ export const createShops = (all, renderer, shops, clays) => {
   // (What stops a shot at the front, arms/fight.js; it is not drawn.)
   const wall = builder(); for (const { x, z, turn } of shops) { const c = Math.cos(turn) * ROOM.half; wall.quad([[x - c, 0, z], [x + c, 0, z], [x + c, ROOM.top, z], [x - c, ROOM.top, z]], KIND.glass, "#ffffff"); } const stops = new Mesh(wall.done(), new MeshBasicMaterial({ visible: false })); stops.castShadow = true;
   const meshes = [fronts, room, pane, far, stops]; for (const mesh of meshes) mesh.frustumCulled = false; room.count = pane.count = 0; let was = "", taken = "", gone = false, ready = false, here = null;
+  // (The room alone, as it is seen from before it.)
+  const alone = new Scene(), one_ = new InstancedMesh(room.geometry, room.material, 1), eye = new PerspectiveCamera(), k = 1 / FROM; one_.setMatrixAt(0, put.identity()); one_.frustumCulled = false; alone.add(one_); eye.position.set(0, EYES, FROM); eye.updateMatrixWorld(); eye.projectionMatrix.makePerspective(-ROOM.half * k, ROOM.half * k, (TALL - EYES) * k, (LOW - EYES) * k, 1, 40); eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
   const take = () => {
-    const light = `${all.lamps.value.toFixed(2)}:${all.indoors.value.toFixed(2)}`; if (!ready || light === taken) return; taken = light;
-    const alone = new Scene(), one_ = new InstancedMesh(room.geometry, room.material, 1), eye = new PerspectiveCamera(), k = 1 / FROM; one_.setMatrixAt(0, put.identity()); one_.frustumCulled = false; alone.add(one_); eye.position.set(0, EYES, FROM); eye.updateMatrixWorld(); eye.projectionMatrix.makePerspective(-ROOM.half * k, ROOM.half * k, (TALL - EYES) * k, (LOW - EYES) * k, 1, 40); eye.projectionMatrixInverse.copy(eye.projectionMatrix).invert();
-    const before = renderer.getRenderTarget(), shades = renderer.shadowMap.needsUpdate, clears = renderer.autoClear; renderer.shadowMap.needsUpdate = false; renderer.autoClear = true; renderer.setRenderTarget(target); renderer.render(alone, eye); renderer.setRenderTarget(before); renderer.autoClear = clears; renderer.shadowMap.needsUpdate = shades; one_.dispose();
+    const light = `${all.lamps.value.toFixed(2)}:${all.indoors.value.toFixed(2)}`; if (!ready || light === taken) return; taken = light; one_.geometry = room.geometry;
+    const before = renderer.getRenderTarget(), shades = renderer.shadowMap.needsUpdate, clears = renderer.autoClear; renderer.shadowMap.needsUpdate = false; renderer.autoClear = true; renderer.setRenderTarget(target); renderer.render(alone, eye); renderer.setRenderTarget(before); renderer.autoClear = clears; renderer.shadowMap.needsUpdate = shades;
   };
   const made = {
     meshes,
@@ -44,9 +46,9 @@ export const createShops = (all, renderer, shops, clays) => {
       here = [x, z]; take(); const rows = shops.map((one, n) => ({ one, n, off: Math.hypot(one.x - x, one.z - z) })).sort((a, c) => a.off - c.off), close = rows.filter((row, n) => ready && n < NEAR && row.off < REACH), key = close.map((row) => row.n).join(); if (key === was && was) return; was = key;
       close.forEach(({ one }, n) => { place(one); room.setMatrixAt(n, put); pane.setMatrixAt(n, put); }); room.count = pane.count = close.length; let many = 0; for (const { one } of rows.slice(close.length)) far.setMatrixAt(many++, place(one)); far.count = many; for (const mesh of [room, pane, far]) mesh.instanceMatrix.needsUpdate = true;
     },
-    dispose() { gone = true; own.labels.value.dispose(); target.dispose(); for (const mesh of meshes) { mesh.geometry.dispose(); mesh.material.dispose(); mesh.dispose?.(); } },
+    dispose() { gone = true; own.labels.value.dispose(); target.dispose(); one_.dispose(); for (const mesh of meshes) { mesh.geometry.dispose(); mesh.material.dispose(); mesh.dispose?.(); } },
   };
-  // (Its light takes a second or so to work out: a little at every picture, and until then all shops are far ones.)
-  if (shops.length) workOut(lightRoom(() => grocer(clays), { lamps: LAMPS, from: [-ROOM.half - 0.1, 0, -ROOM.deep - 0.1], to: [ROOM.half + 0.1, 3.6, 0.3], opening: (x, y) => y > 0.5 && y < 2.9 && Math.abs(x) < ROOM.half }), () => gone, (shape) => { room.geometry = shape; ready = true; if (here) made.near(...here); });
+  // (Its light takes a second or so to work out: a little at every picture, and until then all shops are far ones. What draws the room is made ready beside the game as well.)
+  if (shops.length) workOut(lightRoom(makeGrocer(clays), { lamps: LAMPS, from: [-ROOM.half - 0.1, 0, -ROOM.deep - 0.1], to: [ROOM.half + 0.1, 3.6, 0.3], opening: (x, y) => y > 0.5 && y < 2.9 && Math.abs(x) < ROOM.half }), () => gone, (shape) => { room.geometry = one_.geometry = shape; void sceneReady(renderer, alone, eye, { gone: () => gone }).then(() => { if (gone) return; ready = true; if (here) made.near(...here); }); });
   return made;
 };
