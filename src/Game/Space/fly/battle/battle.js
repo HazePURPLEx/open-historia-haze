@@ -82,7 +82,7 @@ const orderOf = (state, one) => (state.you && one.side === state.you.side && !on
 // How many of the kind that leads them must be down before the rest run: the one large ship; or, where only small ones came, a good part of them.
 const loses = (side) => (KINDS[side.lead]?.big ? 1 : Math.max(1, Math.ceil((side.ships[side.lead] || 1) * WITS.routs)));
 const downed = (state, one, by) => {
-  const row = state.down.ships[one.side]; row[one.kind] = (row[one.kind] || 0) + 1; if (by === state.you?.id && by) state.down.his += 1;
+  const row = state.down.ships[one.side]; row[one.kind] = (row[one.kind] || 0) + 1; if (by === state.you?.id && by) state.down.his += 1; else if (state.you && one.goal === state.you.id && one.part === "run" && state.byId.get(by)?.side === state.you.side) tell(state, "saved", { ship: one });
   if (one.you) { one.down = state.seconds; one.out = state.seconds; tell(state, "burst", { ship: one, at: one.at.clone(), way: one.way.clone() }); return; }
   if (state.sides[one.side].mends && !one.k.post) { one.out = state.seconds; tell(state, "beaten", { ship: one }); } else if (one.k.big) { one.dying = state.seconds; tell(state, "dying", { ship: one }); } else { one.gone = true; tell(state, "burst", { ship: one, at: one.at.clone(), way: one.way.clone(), spun: true }); }
   const side = state.sides[one.side]; if (one.kind === side.lead && !side.routed && row[one.kind] >= loses(side)) { side.routed = state.seconds; tell(state, "routed", { side: one.side }); for (const it of state.ships) if (it.side === one.side && there(it) && !it.you && !it.k.post) it.leaves = state.seconds + 1 + 5 * state.dice(); }
@@ -139,7 +139,7 @@ const flySmall = (state, one, dt) => {
     const quicker = wayOf(state, one, goal, want);
     if (quicker > 0) speed *= quicker; else if (one.mode === "run") {
       if (quicker < 0) speed *= -quicker;
-      leadOn(one.at, goal, k.guns[0].quick, want, goal.k.big ? one.spot : null).sub(one.at).normalize(); if (far > 320) speed *= 1.35;
+      leadOn(one.at, goal, k.guns[0].quick, want, goal.k.big ? one.spot : null).sub(one.at).normalize(); if (far > (goal.you ? WITS.hurries : 320)) speed *= 1.35;
       if (far < room || (far < room * 2.2 && one.front.dot(want) < -0.2)) { const { dice } = state; one.mode = "off"; turnOver(one); one.until = state.seconds + 1.4 + 1.6 * dice(); one.off = V(dice() - 0.5, dice() - 0.5, dice() - 0.5).normalize().addScaledVector(one.front, 0.9).normalize(); }
     } else { want.copy(one.off); speed *= 1.15; if (state.seconds > one.until) { one.mode = "run"; const { dice } = state, [w, h, l] = goal.k.half; one.spot.set((dice() - 0.5) * w, (dice() - 0.3) * h, (dice() - 0.5) * 1.5 * l); } }
     // (Shot at a moment ago, it doesn't fly straight.)
@@ -206,8 +206,12 @@ const lance = (state, one, gun, goal, dt) => {
   if (gun.cool[0] <= 0 && goal?.k.big && goal.at.distanceTo(one.at) < g.reach && one.front.dot(a.copy(goal.at).sub(one.at).normalize()) > -0.3) { gun.goal = goal.id; gun.warm = g.warms; tell(state, "warms", { ship: one, at: muzzleAt(one, g.at[0], V()) }); } else if (gun.cool[0] <= 0) gun.cool[0] = 0.5;
 };
 
+/** Where he must aim for a shot of his to meet the one he has chosen, or null where that is too far, or his gun needs no such thing. */
+export const aimAhead = (state) => { const one = chosenOf(state), { shot } = state.row, { you } = state; if (!one || !shot.quick || shot.kind === "missile" || one.at.distanceTo(you.at) > shot.quick * Math.min(shot.lives, 1)) return null; return one.at.clone().addScaledVector(one.way, one.at.distanceTo(you.at) / shot.quick); };
 // --- What he aims at with his own guns, as in flight.js: the nearest the pointer's line goes through, each a little larger the further it is.
-const aimOf = (state, { from, way }) => { let best = null, off = 760; for (const one of state.ships) { if (one.you || one.gone || one.dying || one.out || !isFoe(state, state.you.side, one.side) || state.seconds < one.comes) continue; const far = one.at.distanceTo(from), t = metShip(from, way, one, 0.4 + far * (one.k.big ? 0.002 : state.rules.aim)); if (t !== null && t < off) { off = t; best = one; } } return { on: best, off: Math.min(off, 620) }; };
+// (On the place he must aim at to hit the one he has chosen, he is on that one as well. `state.helps`: how far beside it he may be, in radians, where he steers with a thumb.)
+const onLead = (state, { from, way }) => { const one = chosenOf(state), at = one && !one.k.big && !one.k.still ? aimAhead(state) : null; if (!one || !at) return null; const near = (to) => a.copy(to).sub(from).angleTo(way) < (state.helps || WITS.onLead); return near(at) || (state.helps && near(one.at)) ? one : null; };
+const aimOf = (state, { from, way }) => { let best = null, off = 760; for (const one of state.ships) { if (one.you || one.gone || one.dying || one.out || !isFoe(state, state.you.side, one.side) || state.seconds < one.comes) continue; const far = one.at.distanceTo(from), t = metShip(from, way, one, 0.4 + far * (one.k.big ? 0.002 : state.rules.aim)); if (t !== null && t < off) { off = t; best = one; } } if (!best) { best = onLead(state, { from, way }); if (best) off = best.at.distanceTo(from); } return { on: best, off: Math.min(off, 620) }; };
 const nearTo = (state, { from, way }) => { let best = null, most = 0.94; for (const one of state.ships) { if (one.you || !there(one) || !isFoe(state, state.you.side, one.side) || state.seconds < one.comes) continue; const to = a.copy(one.at).sub(from), far = to.length(), near = to.dot(way) / far + (one.k.big ? -0.004 : 0); if (far < 900 && near > most) { most = near; best = one; } } return best; };
 const flyYou = (state, input, dt) => {
   const { you, flight } = state, base = state.row, { shot } = base, quick = powerOf(state, "engine"), strong = powerOf(state, "guns") * state.rules.his * state.sides[you.side].guns;
