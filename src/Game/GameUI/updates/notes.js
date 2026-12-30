@@ -68,6 +68,23 @@ const NEW_UPDATES = [
       },
     ],
   },
+  // Game/Space/fly/battle/models.js, ships/fleetShips.js PIRATES, hideout/ships.js
+  {
+    id: "2027-01-pirate-ships-of-real-plates",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The pirates' ships look real",
+        items: [
+          "The pirates' raider, gunboat, warship and flagship are built anew, plate by plate, from other people's ships.",
+          "Their paint flakes and rusts, their pipes lie open, their windows are lit and their engines glow.",
+          "You see the new ships in every fight with them, and hanging in their hideout.",
+          "They are as large, as fast and as dangerous as before.",
+        ],
+      },
+    ],
+  },
   // Game/Space/zoom/zoomView.js roomFor, watches
   {
     id: "2027-01-a-world-breaks-in-full-view",
