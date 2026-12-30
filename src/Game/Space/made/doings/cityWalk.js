@@ -1,0 +1,65 @@
+/*! Open Historia — made worlds: on foot in a city where there is something to do © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Puts together what the other files here can do, for one city: the world (scene.js), its rooms, its places, the way there, its trains, teleporters and people. It knows no keys, no save and no money:
+// CityWalk.jsx has the screen, and what is bought there goes through the game's own rules. The same for every people; only `city` differs:
+//   say                 the world's description        doings   its places (places.js)        rooms   the insides of its houses (rooms.js)
+//   solids              rounds in the rooms            keepers  [{ place, row, at: [x, z], turn }]: whom arms/people.js draws       club    the id of the place with music
+import { InstancedMesh, Matrix4, PlaneGeometry, Quaternion, ShaderMaterial, Vector3 } from "three";
+import { createWalker, EYE } from "../../walk/walker.js";
+import { inSteps } from "../../fly/pace.js";
+import { createMade } from "../scene.js";
+import { CARRIAGE, carriageRoom } from "./liss/rooms.js";
+import { drawLarge, drawSmall, paintCity } from "./map.js";
+import { beatAt, createMusic } from "./music.js";
+import { createPlaces, openAt } from "./places.js";
+import { createLine } from "./ride.js";
+import { createRooms } from "./rooms.js";
+import { createWays, wayLeft } from "./way.js";
+
+const DOTS = 26, STRIDE = 2.1, WAIT = 3.6, SEAT = 1.62;
+export const createCityWalk = ({ canvas, city, hour = "day", graphics = "high", clock = 12, start, worker, skins, renderer, base, folk = null, crowd: gather = null, many = 700, calm = false }) => {
+  const { say, solids = [], box } = city, made = createMade({ canvas, say, hour, ...(worker ? { worker } : {}), ...(skins ? { skins } : {}), ...(renderer ? { renderer } : {}), ...(base ? { base } : {}) }); if (graphics === "high") made.graphics("high");
+  const stops = made.solid(), clear = (x, z, wide = 0.3, y = 0) => { const to = stops.clear(x, z, wide, y); for (const one of solids) { const dx = to.x - one.x, dz = to.z - one.z, d = Math.hypot(dx, dz), r = one.r + wide; if (d < r && y < 2) { to.x = one.x + (d > 1e-4 ? dx / d : 1) * r; to.z = one.z + (d > 1e-4 ? dz / d : 0) * r; } } return to; }, solid = { ...stops, clear };
+  const places = createPlaces(city.doings), line = say.city.trams?.length ? createLine(say.city.trams[0], places.of("train")) : null, walker = createWalker({ ...start, solid, ground: made.ground, sea: made.sea }), { me } = walker; me.up = start.up || 0;
+  const rooms = createRooms({ made, rooms: [...city.rooms, { id: "carriage", size: [CARRIAGE.half, 0], house: { at: [1e6, 1e6], turn: 0 }, build: carriageRoom }] }), carriage = rooms.all.find((one) => one.id === "carriage"), seconds = () => made.all.seconds.value, music = createMusic({ seconds }), club = city.club ? places.by(city.club) : null;
+  let day = clock, chosen = null, way = null, ways = null, waits = null, ride = null, crowd = null, keepers = null, gone = false, painted = null, looked = 0, volume = 0.6; const isOpen = (one) => openAt(one, day);
+
+  // The way there: soft lights on the ground before him, brighter the nearer they are, running on towards the place.
+  const dots = new InstancedMesh(new PlaneGeometry(0.30, 0.62).rotateX(-Math.PI / 2), new ShaderMaterial({ transparent: true, depthWrite: false, toneMapped: false, uniforms: { seconds: made.all.seconds, film: made.all.film }, vertexShader: "varying vec2 vUv;varying float vN;void main(){vUv=uv;vN=float(gl_InstanceID);gl_Position=projectionMatrix*viewMatrix*instanceMatrix*vec4(position,1.);}", fragmentShader: `precision highp float;varying vec2 vUv;varying float vN;uniform float seconds,film;void main(){vec2 p=vUv*2.-1.;float v=smoothstep(.34,.22,abs(p.y-.25+abs(p.x)*.8))*smoothstep(1.,.86,abs(p.x));float k=.45+.55*pow(.5+.5*sin(vN*.55-seconds*5.),3.);gl_FragColor=vec4(vec3(.35,1.,.93)*(film>.5?1.9:1.),v*k*smoothstep(${DOTS}.,4.,vN)*.95);}` }), DOTS);
+  dots.frustumCulled = false; dots.renderOrder = 3; dots.count = 0; made.scene.add(dots); const m = new Matrix4(), q = new Quaternion(), UP = new Vector3(0, 1, 0), one_ = new Vector3(1, 1, 1), at_ = new Vector3();
+  const lay = () => { let n = 0; if (way && way.length > 1 && !ride) { let left = STRIDE * (1.2 - ((0) % 1)); for (let k = 1; k < way.length && n < DOTS; k += 1) { const [ax, az] = way[k - 1], dx = way[k][0] - ax, dz = way[k][1] - az, l = Math.hypot(dx, dz); q.setFromAxisAngle(UP, Math.atan2(-dx, -dz)); for (; left < l && n < DOTS; left += STRIDE) { const x = ax + (dx * left) / l, z = az + (dz * left) / l; dots.setMatrixAt(n, m.compose(at_.set(x, made.ground(x, z, me.y + 1) + 0.035, z), q, one_)); n += 1; } left -= l; } } dots.count = n; dots.instanceMatrix.needsUpdate = true; };
+  const goal = (one) => places.nearest(one.kind, me.x, me.z) && one.stands.reduce((a, b) => (Math.hypot(a.x - me.x, a.z - me.z) <= Math.hypot(b.x - me.x, b.z - me.z) ? a : b)), seek = () => { if (!chosen) { way = null; return; } ways ||= createWays({ off: made.land.besides, solids: [...solids.map(({ x, z, r }) => [x, z, r]), ...(city.stands || [])], box }); const to = goal(chosen); way = ways.find([me.x, me.z], [to.x, to.z]); };
+
+  /** Where the carriage is, for the picture and for whoever is in it. */
+  const place = () => { const p = line.at(ride.k, seconds()), { group } = carriage.it, [x, y, z, turn] = p; carriage.house.at = [x, z]; carriage.house.turn = turn; group.position.set(x, y + 1.02, z); group.rotation.y = -turn; const c = Math.cos(turn), s = Math.sin(turn); Object.assign(me, { x: x + ride.a * c - ride.b * s, z: z + ride.a * s + ride.b * c, y: y + 1.02, air: false, vx: 0, vz: 0 }); if (ride.turn !== null) me.turn += turn - ride.turn; ride.turn = turn; };
+  const there = (x, z, turn, up = 0) => { Object.assign(me, { x, z, turn, up, vx: 0, vz: 0, vy: 0, air: false }); me.y = made.ground(x, z, 0); look(); crowd?.comes({ x, z, turn }); seek(); };
+  const look = () => { const c = made.camera, bob = ride ? 0.004 * Math.sin(seconds() * 9) : calm ? 0 : Math.sin(me.steps * 4.4) * 0.016 * Math.min(1, Math.hypot(me.vx, me.vz)), y = me.y + (ride ? SEAT : EYE) + bob, l = Math.cos(me.up); c.position.set(me.x, y, me.z); c.lookAt(me.x + Math.sin(me.turn) * l, y + Math.sin(me.up), me.z - Math.cos(me.turn) * l); made.follow(me.x, me.z); };
+  const boards = () => { const { k } = line.next(waits.one.id, seconds()); carriage.it ||= rooms.make(carriage); ride = { k, a: 0, b: 0, turn: null, off: false, from: waits.one.id }; waits = null; made.aboard({ shape: say.city.trams[0].shape, k }); carriage.it.group.visible = true; const { halt } = line.by(ride.from); me.turn = halt.turn; way = null; place(); };
+  const leaves = () => { const stop = line.stops.find((one) => { const p = line.at(ride.k, seconds()); return Math.hypot(p[0] - one.halt.x, p[2] - one.halt.z) < 3; }); if (!stop) return false; ride = null; made.aboard(null); carriage.it.group.visible = false; carriage.house.at = [1e6, 1e6]; const stand = stop.stands[1] || stop.stands[0]; there(stand.x + 1.2, stand.z, stand.turn + Math.PI); return true; };
+  const api = {
+    made, places, line, walker, me, rooms, music, isOpen, get chosen() { return chosen; }, get way() { return way; }, get ride() { return ride; }, get waits() { return waits; }, get crowd() { return crowd; }, get hour() { return day; }, set hour(h) { day = h; crowd?.mind.setHour?.(h); }, get volume() { return volume; }, set volume(v) { volume = v; },
+    /** Settles when the first picture can be shown. The people come after that. */
+    async ready() { look(); await made.ready(); rooms.show(seconds(), () => beatAt(seconds())); look(); made.render(); painted = paintCity({ city: { ...say.city, pools: city.pools }, houses: city.houses, box, dots: 2, look: city.look }); },
+    /** The people of the streets, and those who keep the shops. */
+    async people() { if (gather) { crowd = await gather({ made, clear, him: { x: me.x, y: me.y, z: me.z, turn: me.turn }, hour: day }); if (gone) { crowd.dispose(); return; } crowd.many(many, { x: me.x, z: me.z, turn: me.turn }); } if (folk && city.keepers?.length) { const all = await folk({ made }); if (gone) return; await all.fill(city.keepers.map(({ row, at: [x, z], turn }) => ({ ...row, x, z, turn, stays: true }))); keepers = all; } },
+    /** `held`: as walk/walker.js has it. */
+    step(dt, held) {
+      made.all.seconds.value += dt; if (ride) { const s = Math.sin(me.turn - (ride.turn || 0)), c = Math.cos(me.turn - (ride.turn || 0)), f = (held.ahead ? 1 : 0) - (held.back ? 1 : 0), r = (held.right ? 1 : 0) - (held.left ? 1 : 0), v = 1.5 * dt; ride.a = Math.max(-0.62, Math.min(0.62, ride.a + (s * f + c * r) * v)); ride.b = Math.max(-CARRIAGE.long + 0.5, Math.min(CARRIAGE.long - 0.5, ride.b + (-c * f + s * r) * v)); place(); const { stays } = line.now(seconds()); if (stays && ride.off) leaves(); }
+      else inSteps(dt, (each) => walker.step(each, held)); if (waits) { const far = Math.hypot(me.x - waits.stand.x, me.z - waits.stand.z); if (far > WAIT + 3) waits = null; else if (line.now(seconds()).stays > 0.3) boards(); }
+      if (chosen && !ride && (looked += dt) > 0.25) { looked = 0; const to = goal(chosen); if (Math.hypot(me.x - to.x, me.z - to.z) < (chosen.reach || 2.4) * 0.8) { chosen = null; way = null; } else if (way) { const left = wayLeft(way, me.x, me.z); if (left.off > 7) seek(); else way = left; } }
+      crowd?.step(dt, { x: me.x, y: me.y, z: me.z }); if (club) { const inside = rooms.within(me.x, me.z) === club.id, far = Math.hypot(me.x - city.door[0], me.z - city.door[1]); music.at(far, inside, isOpen(club) ? volume : 0); }
+    },
+    draw(dt = 0.016) { look(); lay(); crowd?.show(dt); keepers?.step(dt, { threat: null, camera: made.camera, reach: 40 }); const now = seconds(); rooms.show(now, () => beatAt(now)); for (const { it } of rooms.all) it?.own?.turn?.(now); return made.render(); },
+    /** What E would do where he stands: { one, stand, says } or null. */
+    near() { if (ride) return { ride: true }; const got = places.near(me.x, me.z, me.turn); return got && { one: got.one, stand: got.stand, open: isOpen(got.one) }; },
+    /** Which house he is in: the place's id, or "". */ inside: () => rooms.within(me.x, me.z),
+    choose(id) { chosen = id ? places.by(id) : null; seek(); return way; },
+    /** At a halt: he gets on when a train stands there. */ wait(near) { waits = waits ? null : near; }, /** He gets off at the next halt, or not after all. */ off() { ride.off = !ride.off; }, get next() { if (!ride) return null; const [first, ...rest] = line.ahead(ride.k, seconds()).filter((row) => row.halts > 0 && row.halts <= line.many / 2 + 4); return first ? { ...first, last: !rest.length || rest[0].halts > first.halts + 1 } : null; },
+    /** Behind the light of beam.js: he stands somewhere else. */
+    async to(id) { const one = places.by(id), { x, z } = one.stands[0]; waits = null; there(x, z, me.turn); await made.settled(); look(); }, there,
+    small(small, more = {}) { if (painted) drawSmall(small, painted, { x: me.x, z: me.z, turn: me.turn, places: places.all, way, chosen: chosen?.id, trams: line ? line.all(seconds()) : [], isOpen, ...more }); },
+    large(large, more = {}) { return painted && drawLarge(large, painted, { x: me.x, z: me.z, turn: me.turn, places: places.all, way, chosen: chosen?.id, trams: line ? line.all(seconds()) : [], isOpen, ...more }); },
+    size(w, h, ratio) { made.size(w, h, ratio); },
+    dispose() { gone = true; music.dispose(); crowd?.dispose(); keepers?.clear?.(); rooms.dispose(); dots.geometry.dispose(); dots.material.dispose(); made.dispose(); },
+  };
+  return api;
+};

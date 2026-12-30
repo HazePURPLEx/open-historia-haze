@@ -1,9 +1,9 @@
 /*! Open Historia — made worlds: the Liss' shops, from inside © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Pearl, gold and light set into it, soft curves, as their city is outside (kitLiss.js). Metres; x to the right as he comes in, z from the front to the back.
 import { Mesh } from "three";
-import { mix } from "../noise.js";
-import { createNet as net } from "../net.js";
-import { MADE } from "./roomLook.js";
+import { mix } from "../../noise.js";
+import { createNet as net } from "../../net.js";
+import { MADE } from "../roomLook.js";
 
 const TURN = Math.PI * 2, PEARL = "#e9ecea", WARM = "#f0e6d6", GOLD = "#d6a45c", DEEP = "#16343d", SEA = "#8fe9ff", AMBER = "#ffc684", MILK = "#fff3da", STONE = "#4d5c60";
 const { pearl, gold, cloth, light, pulse, glass, floor, dance, dark, sea, ray, lacquer } = MADE;

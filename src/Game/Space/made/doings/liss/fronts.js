@@ -1,7 +1,7 @@
 /*! Open Historia — made worlds: the fronts of the Liss' houses he can go into © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// They are part of the city and drawn as it is (net.js OF), from near and from far. A front looks to -z and stands in a house without a ground floor of its own (kitCanal.js `house4`). What is behind the glass is a room (kitDoings.js).
-import { mix } from "../noise.js";
-import { createNet, OF } from "../net.js";
+// They are part of the city and drawn as it is (net.js OF), from near and from far. A front looks to -z and stands in a house without a ground floor of its own (kitCanal.js `house4`). What is behind the glass is a room (liss/rooms.js).
+import { mix } from "../../noise.js";
+import { createNet, OF } from "../../net.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine)), PEARL = "#eef1ee", BRONZE = "#b98a3e", GLOW = "#19d6d0", DARK = "#141c20", WARM = "#ffc070";
 /** A line of light in the plane z, along points [[x, y], …], `w` wide. */

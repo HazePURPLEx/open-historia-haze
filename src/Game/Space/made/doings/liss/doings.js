@@ -1,9 +1,9 @@
 /*! Open Historia — made worlds: what one can do in the city of the Liss, and where © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Only data: doings/ knows what each kind of place does. liss-city.js says where a house was left free (its front, where it looks to, how wide); what is in it is told from there, so a house that moves takes everything along.
 // Later, and nothing of it is here yet: the vote in the house of the seven, a court north-east of it, a quiet terrace west of the port.
-import { ARMS_SHOWN, armsRoom, clubRoom, foodRoom } from "../doings/kitDoings.js";
-import { fillArms } from "../doings/showArms.js";
-import { BEAMS, HALTS, HOUSES, inside, JOBS } from "./liss-venues.js";
+import { ARMS_SHOWN, armsRoom, clubRoom, foodRoom } from "./rooms.js";
+import { fillArms } from "../showArms.js";
+import { BEAMS, HALTS, HOUSES, inside, JOBS } from "./venues.js";
 
 export { inside };
 const BACK = Math.PI;

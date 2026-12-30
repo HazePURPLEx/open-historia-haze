@@ -2,11 +2,11 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CylinderGeometry, Group, Matrix4, Triangle, Vector3 } from "three";
-import { HOUSES, inside, VENUE_MARKS, VENUE_PLACES } from "../worlds/liss-venues.js";
-import city from "../worlds/liss-city.js";
-import { ARMS_SHOWN, armsRoom, carriageRoom, clubRoom, foodRoom } from "./kitDoings.js";
-import { venueShapes } from "./kitVenues.js";
-import { fillArms } from "./showArms.js";
+import { HOUSES, inside, VENUE_MARKS, VENUE_PLACES } from "./venues.js";
+import city from "../../worlds/liss-city.js";
+import { ARMS_SHOWN, armsRoom, carriageRoom, clubRoom, foodRoom } from "./rooms.js";
+import { venueShapes } from "./fronts.js";
+import { fillArms } from "../showArms.js";
 
 const EPS = 0.004;
 /** The triangles of each thing: { name, tris: [[a, b, c]], low, high }. */

@@ -3,7 +3,7 @@
 // He arrives on the round square at 0,0. North from it goes the avenue: market hall, garden of pools, and at its end, before the ring, the house of the seven. To the south lie the pads of the space port. All of that is on foot, at 0.
 import { lineOf } from "../city.js";
 import liss from "./liss.js";
-import { VENUE_LIGHTS, VENUE_MARKS, VENUE_PLACES, VENUE_WAYS } from "./liss-venues.js";
+import { VENUE_LIGHTS, VENUE_MARKS, VENUE_PLACES, VENUE_WAYS } from "../doings/liss/venues.js";
 
 
 const TURN = Math.PI * 2, SEA = -40, FOOT = -66, RING = -1500, HOUSE = -1172, WHITES = ["#ffffff", "#ffffff", "#f3f8f8", "#fbf6ec", "#e6f2f3"], BLADES = [["blade0", 5.4], ["blade1", 6.2], ["blade2", 5.0]];

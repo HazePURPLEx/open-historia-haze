@@ -1,5 +1,5 @@
 /*! Open Historia — made worlds: the insides of the houses he can go into © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// A room is a shape of its people's (kitDoings.js) in measures of its own: x to the right as he comes in, y up, z from the front (0) to the back. It stands where the city left a house for it.
+// A room is a shape of its people's (liss/rooms.js) in measures of its own: x to the right as he comes in, y up, z from the front (0) to the back. It stands where the city left a house for it.
 // It is made when he comes near, seen while he is near enough to look in, and costs nothing otherwise.
 import { Group, Mesh } from "three";
 import { createRoomLook } from "./roomLook.js";
@@ -8,17 +8,18 @@ export const SEEN = 130;
 /** `made`: made/scene.js's world; `rooms`: [{ id, house: { at, turn }, build: () => ({ size, lamps, calm, solid, clear, floor: geometries, moves(it, seconds, beat) }) }]. */
 export const createRooms = ({ made, rooms }) => {
   const all = rooms.map((one) => ({ ...one, it: null })), into = ([x, z], turn, p, to) => { const dx = p.x - x, dz = p.z - z, c = Math.cos(turn), s = Math.sin(turn); return to.set(dx * c + dz * s, p.y, -dx * s + dz * c); };
+  // (What moves, a carriage, is made by whoever moves it, and says itself when it is seen.)
   const make = (one) => {
     const kit = one.build(), look = createRoomLook(made.all, kit), group = new Group(), mesh = (g, m, order = 0) => { const it = new Mesh(g, m); it.castShadow = it.receiveShadow = false; it.renderOrder = order; group.add(it); return it; };
     group.position.set(one.house.at[0], 0, one.house.at[1]); group.rotation.y = -one.house.turn; mesh(kit.solid, look.solid); if (kit.clear) mesh(kit.clear, look.clear, 4); if (kit.floor) { mesh(kit.floor, look.floor, 1); mesh(kit.solid, look.below).scale.y = -1; }
     made.scene.add(group); return { kit, look, group, own: kit.fill?.({ group, look, made }) || null };
   };
   return {
-    all, by: (id) => all.find((one) => one.id === id)?.it || null,
+    all, make, by: (id) => all.find((one) => one.id === id)?.it || null,
     /** Before each picture. `beat`: { hit, low, bars } of the music there (music.js), or nothing. */
     show(seconds, beatOf = () => null) {
       const eye = made.camera.position; for (const one of all) {
-        const far = Math.hypot(eye.x - one.house.at[0], eye.z - one.house.at[1]), sees = far < SEEN; if (!one.it && far < SEEN * 1.25) one.it = make(one); if (!one.it) continue; one.it.group.visible = sees; if (!sees) continue;
+        const far = Math.hypot(eye.x - one.house.at[0], eye.z - one.house.at[1]), sees = far < SEEN; if (!one.it && far < SEEN * 1.25) one.it = make(one); if (!one.it) continue; if (one.id !== "carriage") one.it.group.visible = sees; if (!sees) continue;
         const { look, kit, own } = one.it, { shared } = look, beat = beatOf(one.id) || { hit: 0, low: 0, bars: 0 }; into(one.house.at, one.house.turn, eye, shared.eyeIn.value); shared.beat.value.set(beat.hit, beat.low, beat.bars, 0); kit.moves?.({ look, own, seconds, beat, group: one.it.group });
       }
     },

@@ -3,7 +3,7 @@
 // held by white loops, terraces with gardens. Lengths in metres; towers are 1 high and 1 wide to each side. A bank runs along z; what stands in a row looks to -z. worlds/liss-city.js puts it together and says where light falls.
 import { hash, mix } from "./noise.js";
 import { leafy, onLeaf } from "./leaves.js";
-import { venueShapes } from "./doings/kitVenues.js";
+import { venueShapes } from "./doings/liss/fronts.js";
 import { blend, createNet, OF } from "./net.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine)), hue = (hex, k = 1) => { const on = blend([[0, hex, k], [1, hex, k]])(0); return () => on; }, UP = () => [0, 1, 0];
@@ -59,7 +59,7 @@ const figure = (n, x, z, dye, fine) => { n.lathe([[0.02, 0.24], [0.05, 0.22], [0
 const house = ({ sort = 0, seed = 1, own = false } = {}) => (fine) => {
   const n = createNet(), G = 4.9, T = 9.6, inside = ["#8a6a48", "#2f5a5e", "#6b5a78", "#7a7468"][sort], sign = [WARM, GLOW, "#ff8f6a", SOFT][sort], lip = (y, out, thick, round = less(6, fine, 2)) => { n.sheet((u, v) => { const a = v * Math.PI; return [mix(-10, 10, u), y + 0.5 * thick - Math.cos(a) * thick * 0.5, -out - Math.sin(a) * thick * 0.7]; }, 1, round, PEARL, OF.shell, { flip: false, face: (u, v) => { const a = v * Math.PI; return [0, -Math.cos(a), -Math.sin(a)]; } }); };
   // Ground floor: 1.8 behind the columns stands the glass, behind it a room 6.5 deep.
-  // (`own`: somebody builds into it, kitVenues.js. Only what is before the glass is here then, and the wall over it.)
+  // (`own`: somebody builds into it, liss/fronts.js. Only what is before the glass is here then, and the wall over it.)
   if (own) { for (const q of [-1, 1]) n.sheet((u, v) => [q * 9.98, mix(0, G, v), mix(0, 1.9, u)], 1, 1, PEARL, OF.shell, { face: () => [-q, 0, 0] }); n.sheet((u, v) => [mix(-10, 10, u), G, mix(-1.7, 1.9, v)], 1, 1, "#b9bdb8", OF.plain, { face: () => [0, -1, 0] }); } else {
   flat(n, -10, 10, 0, 8.4, 0.02, "#9a8f80", OF.paved); n.as("plaster", true); n.sheet((u, v) => [mix(10, -10, u), mix(0, G, v), 8.4], 1, 1, inside, OF.plain, { face: () => [0, 0, -1] }); for (const s of [-1, 1]) n.sheet((u, v) => [s * 9.98, mix(0, G, v), mix(0, 8.4, u)], 1, 1, "#7d8486", OF.plain, { face: () => [-s, 0, 0] }); n.sheet((u, v) => [mix(-10, 10, u), G, mix(-1.7, 8.4, v)], 1, 1, "#b9bdb8", OF.plain, { face: () => [0, -1, 0] }); n.as(null);
   for (let k = 0; k < 4; k += 1) { const x = -7.5 + k * 5; n.sheet((u, v) => [x + (u - 0.5) * 3.2, G - 0.02, 3.2 + v * 0.28], 1, 1, SOFT, OF.light, { face: () => [0, -1, 0] }); n.sheet((u, v) => [x + (u - 0.5) * 0.5, G - 0.02, -0.9 + (v - 0.5) * 0.5], 1, 1, SOFT, OF.light, { face: () => [0, -1, 0] }); }
