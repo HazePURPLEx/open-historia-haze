@@ -50,7 +50,7 @@ test("budget editor uses native Project card chrome and exact raw amount input",
  const budget=fs.readFileSync(new URL("./projectBudgetControls.jsx",import.meta.url),"utf8");
  assert.match(source,/chrome=\{\{ ghostButtonStyle, accentButtonStyle, inputStyle, smallLabel \}\} Chevron=\{TagMenuChevron\}/);
  assert.match(budget,/aria-expanded=\{open\}/);
- assert.match(budget,/shownCeiling\(project.plan,displayCurrency\)/);
+ assert.match(budget,/shownCeiling\(project.plan,displayCurrency,hisMoney\)/);
  assert.match(budget,/onClick=\{review\?approve:prepare\}/);
  assert.match(budget,/await commitManualBudgetAmendment\(review\)/);
  const helper=budget.slice(budget.indexOf("const groupAmount ="),budget.indexOf("const BudgetAmountInput"));
