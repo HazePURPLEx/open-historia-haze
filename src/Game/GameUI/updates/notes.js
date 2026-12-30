@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/family/bornLook.js, SceneMaker/js/people/takesAfter.js.
+  {
+    id: "2027-01-children-take-after",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Children take after their parents",
+      items: [
+        "A child's face, skin, hair, eyes and height now come from both parents. Two white parents have a white child, and the child of a white and a black parent is in between. Brothers and sisters look related, but not the same.",
+        "It is the same with any other race: horns, ears, tails and wings are passed on whole, smaller or not at all, and so is the colour of the skin.",
+        "Hair and eyes can skip a generation, where the game knows the grandparents. A secret child takes after the real father.",
+        "The family tree says how somebody looks and what they are, such as half Liss, and so does the tag after their name.",
+        "Whoever you made a look for, and whoever you are or were with, keeps the face they have.",
+      ],
+    }],
+  },
   // Game/Space/zoom/zoomView.js roomFor, watches
   {
     id: "2027-01-a-world-breaks-in-full-view",

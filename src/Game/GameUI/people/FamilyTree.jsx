@@ -7,8 +7,11 @@ import React, { useLayoutEffect, useMemo, useRef, useState } from "react";
 import { formatGameDateReadable, isGameDate } from "../../../runtime/gameDates.js";
 import { LYING, placed } from "../../../runtime/family/layout.js";
 import { YOU, childKind, childrenIn, familyOf, isToYou, lineTo, otherFamilies, parentsIn, partnersIn, wholeFamily, yearsSaid } from "../../../runtime/family/tree.js";
+import { mixedSaid, racesOf, traitsOf } from "../../../runtime/family/bornLook.js";
+import { useMade } from "../../../runtime/makerKeep.js";
 import { saidSex } from "../../../runtime/expectingRecords.js";
 import { OneWindow } from "../window/OneWindow.jsx";
+import { useOwnRaces } from "../raceTag.jsx";
 import { OwnFaceOr, PhotoOr } from "./FacePhoto.jsx";
 import { initials } from "./PersonPage.jsx";
 import { fold, officesOf } from "./model.js";
@@ -107,6 +110,7 @@ function Beside({ tree, one, family, mine, world, date, page, show, onOpen, onWh
   const parents = parentsIn(tree, one.key), kids = childrenIn(tree, one.key), two = partnersIn(tree, one.key), line = lineTo(tree, one.key), tie = isToYou(tree, one.key);
   const beside = [...new Set(parents.flatMap((parent) => childrenIn(tree, parent)))].filter((key) => key !== one.key), lately = [...(one.card?.deeds || [])].slice(-3).reverse(), record = one.record || {};
   const parentSaid = (key) => (one.step === key ? saidSex(tree.people.get(key).sex, "Stepmother", "Stepfather", "Stepparent") : ({ girl: "Mother", boy: "Father" })[tree.people.get(key).sex] || (tree.people.get(key).key === YOU ? "Father" : "Parent"));
+  const made = useMade("people"), own = useOwnRaces(), looks = useMemo(() => (one.dead ? "" : traitsOf(world, date, made, one.key)), [world, date, made, one]), races = useMemo(() => racesOf(tree, one.key, own), [tree, one, own]);
   const facts = one.born || one.died || parents.length || kids.length || two.length || record.raisedBy;
   return <aside className="ft-side" aria-label={one.name || "On the way"}>
     <article className="ohc-card ft-hero"><Rounds one={one} big /><h3><Named one={one} /></h3>{tie && <p className="ft-tie">{tie}</p>}{one.does && <p data-no-translate>{one.does}</p>}
@@ -117,6 +121,8 @@ function Beside({ tree, one, family, mine, world, date, page, show, onOpen, onWh
       {one.born && one.known && <Line label="Born"><span data-no-translate>{readable(one.born)}</span></Line>}
       {one.died && <Line label="Died"><span data-no-translate>{readable(one.died)}</span></Line>}
       {parents.map((key) => <Line key={key} label={parentSaid(key)}><Who tree={tree} keys={[key]} show={show} /></Line>)}
+      {looks && <Line label="Looks"><span data-no-translate>{looks}</span></Line>}
+      {!one.coming && races.some((race) => race.id !== "human") && <Line label="Race"><span data-no-translate>{mixedSaid(races) || races[0].name}</span></Line>}
       {record.raisedBy && <Line label="Raised by"><span data-no-translate>{record.raisedBy}</span></Line>}
       {two.map((each) => <Line key={each.with} label={each.how === "together" ? "With" : each.how === "apart" ? "Was with" : "Has a child with"}><Who tree={tree} keys={[each.with]} show={show} />{each.how && twoSaid(each, one.key === YOU) !== "Together" && <em>{twoSaid(each, one.key === YOU)}</em>}</Line>)}
       {beside.length > 0 && <Line label="Brothers and sisters"><Who tree={tree} keys={beside} show={show} /></Line>}
