@@ -69,6 +69,255 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // The Rules & AI page: reports 124, 127, 128, 129; and the words of the Naiun's world, 140.
+  {
+    id: "2027-01-rules-page-mends",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Your own numbers on the Rules & AI page stay",
+      items: [
+        "A number a rule can't have no longer throws away the one you had set: the page tells you which numbers will do, and yours stays until you keep another.",
+        "Find a rule also finds the words with the number in them, just as you read them on the page.",
+        "Exit focus mode stays in sight when you go to Built into the game, and Escape works there too.",
+        "Settings no longer says there is no local server when your computer only won't list its network addresses.",
+        "The card of the Naiun's home world no longer says it has no shore: there are a few islands in its sea.",
+      ],
+    }],
+  },
+  // A skip's answer read in its shape (AI/jumpAnswerPipeline.js), its record lines (runtime/recordLine.js plainLine), days in words (runtime/storyDate.js dateWritten).
+  {
+    id: "2026-12-nothing-lost",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Nothing lost on the way",
+      items: [
+        "When a time skip's answer had one small slip in how it was written, the game threw that part away. A new Prime Minister, who was there with you, or that something was private could be lost. It is read now.",
+        "A text that somebody sends you during a time skip no longer goes missing because the AI set it off with a dot, a number or bold.",
+        "An event or a post dated in words, like 20 July, stays on its day. Before, it was moved to the last day of the skip, and the events after it too.",
+        "Rostra's posts after a time skip come sooner when one of them has a mistake in it. All of them used to be written again.",
+        "What the Advisor writes down for you is filed also when it writes the line a little differently. A purchase could vanish that way.",
+        "A new job keeps both what you do and who you work for.",
+      ],
+    }],
+  },
+  // Game/Space/life/wild/.
+  {
+    id: "2027-01-animals-stand-firm",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Animals that stand on the ground",
+      items: [
+        "Animals walk without sliding. A foot stays where it is set down until it takes its next step, on hills and stones too.",
+        "In the sun every animal throws a shadow in its own shape.",
+        "Herds no longer stand inside each other, and animals walk round stones and trees.",
+        "Snow and sand drifts no longer swallow their feet.",
+        "The game no longer stops for a moment when a kind of animal first comes into sight, and none springs up out of nothing.",
+        "The Rimehorn has the creased hide of a real rhinoceros.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/ (layers.js, wear.js, materials.js, people.js).
+  {
+    id: "2026-12-coats-close-in-front",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Coats close, and belts fit",
+        items: [
+          "Long coats close in front, one side over the other, and part when somebody walks. They used to stand open between the legs.",
+          "Leather jackets look like worn leather, not like plastic.",
+          "A belt on a dress lies on the waist.",
+          "Beside the pleated denim skirt the hands no longer vanish into the cloth.",
+          "Leggings are whole down to the boot, and the bra has no gap under its edge.",
+        ],
+      },
+    ],
+  },
+  // docs/integration/humanoids/PROGRESS.md
+  {
+    id: "2026-12-many-new-faces",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Many new people in the Editor",
+      items: [
+        "Twelve new women, from 27 to 44, are in the Editor: Amina, Carmen, Chioma, Kavita, Keisha, Lerato, Nadia, Priya, Shirin, Ximena, Yvette and Zuri. Their features can be mixed with those of the other women, and new people you meet can have their faces.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-small-slips-in-space",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Small slips in space",
+        items: [
+          "The Earth's page lists all your satellites now. It showed the eight newest launches and never said that there were more.",
+          "A new governor is no longer thanked for what the one before them did.",
+          "When a weapon would sweep away several bases, the question names them in a proper sentence.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-ship-left-behind",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Your ship stays where you left it",
+        items: [
+          "When you set off for another world and your own ship stands somewhere else, you read that before you go: where it is, and that it doesn't come with you.",
+        ],
+      },
+    ],
+  },
+  // Game/PoliticalMap/politicalMap.css, places/places.css, Game/Net/country.css; the game's dates (runtime/gameDates.js).
+  {
+    id: "2026-12-maps-on-a-phone",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The maps on a phone",
+      items: [
+        "On a phone, Places, Markers and Look back stand side by side, and no longer under the buttons of the other maps.",
+        "The Net on a phone has the buttons of the other maps above its card, so you can go back to them.",
+        "The line about space is three lines at most on a phone. A tap shows the rest of it, and the next one takes you there.",
+        "Dates are written one way everywhere, as 12 March 2070.",
+      ],
+    }],
+  },
+  // runtime/enterprise.js held, GameUI/companyDesk.jsx MarketSearch, GameUI/phoneMessages.jsx.
+  {
+    id: "2026-12-taken-over-counted-once",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "What you are worth, counted right",
+      items: [
+        "A listed company you take over counts once in what you are worth. It was counted as your company and as shares besides.",
+        "On the market, Buy, Sell and Take a stake can be pressed once you have filled in how much.",
+        "On your phone, somebody you are dating reads \"you're dating\", and a gift without a note is named once.",
+      ],
+    }],
+  },
+  // Edit how they look: Save without a change; the top row at tablet width.
+  {
+    id: "2027-01-save-how-they-look",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Save keeps how they look",
+      items: [
+        "Open somebody from your game with Edit how they look and press Save: they are kept as they stand there, and their picture shows in your game, even if you changed nothing. Before, it said everybody was saved and kept nothing.",
+        "Press Save while they are still being dressed, and the picture waits for them. Before, it could be a picture of an empty room.",
+        "On a tablet the buttons Front, Back and Faces are no longer cut off at the edge.",
+      ],
+    }],
+  },
+  // runtime/space/age/races.js and greatCities.js.
+  {
+    id: "2027-01-three-more-to-meet",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Three more people to meet",
+      items: [
+        "Talvenne builds the boats of the Liss. You find her beside a pool in the first street of the Celestial Ring.",
+        "Orsithe builds with coral. She stands beside the road into the city of the Naiun, on the floor of their sea.",
+        "Sorvane is a healer of the violet Liss. She stands beside a warm stone in the first street of the Bazaar.",
+        "Stop beside any of them and press E, and she talks to you. Each has something else to say when you ask again.",
+        "The hair of Ysrene in the Bazaar no longer shows black and white specks when you stand close to her.",
+      ],
+    }],
+  },
+  // Skin pattern Veins: the thin lines from afar.
+  {
+    id: "2027-01-fine-veins",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Skin patterns: whole veins and round spots",
+      items: [
+        "The thin lines of the skin pattern Veins are whole lines from near and from afar. Before, they broke up into rows of dots, most of all when they glowed.",
+        "The spots of the skin pattern Spots are round. Where a small one lay beside a big one, the big one was cut off straight.",
+      ],
+    }],
+  },
+  // Stubble and beard: the edge over the lip.
+  {
+    id: "2027-01-moustache",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Moustaches with a natural shape",
+      items: [
+        "Stubble and beards no longer end over the lip in a brown box with straight sides.",
+        "The moustache now falls away to both corners of the mouth and runs into the beard, on every man.",
+      ],
+    }],
+  },
+  // Game/Space/walk/kept/scene.js and look.js.
+  {
+    id: "2027-01-still-wet-streets",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Calm light on the Ordin's wet streets",
+      items: [
+        "The lamps mirrored in the wet streets of the Ordin's city no longer flash on and off while you look round or walk.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-liss-ring-whole",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "The ring of the Liss",
+        items: [
+          "The great ring round the home of the Liss is one unbroken line on the space map, from every side. From afar it used to break into dots.",
+          "On its dark side you see its lamps as a line of light from afar, and one by one when you come close.",
+        ],
+      },
+    ],
+  },
+  // runtime/phoneLife.js memoriesIn, runtime/townPlaces.js thereOf, runtime/rostraPeople.js normalizeMessage.
+  {
+    id: "2026-12-full-life-no-stops",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A full life runs smoother",
+      items: [
+        "Memories opens at once, on your phone and in Love life, however many people you know. With 150 of them it used to stop the game for seconds.",
+        "Skipping time is quicker when you have thousands of texts.",
+        "With Places open on the map, a skip no longer stops the game for seconds.",
+        "The Games page, opened from Settings, shows the day your game is at now.",
+      ],
+    }],
+  },
+  // Space/world/mapsBeside.js, Space/zoom/madeReady.js picturesReady, Space/walk/solid.js.
+  {
+    id: "2026-12-flying-off-smoothly",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Flying off without the stops",
+      items: [
+        "When you fly off to a world, the picture no longer stands still for seconds at a time while its ground is made ready.",
+        "Opening Space is smoother too: the planets and moons get their faces while you already look around.",
+        "Shops, streets and lamps in your colonies are made ready in small steps as you come down.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
   // Row of spikes: each on the skin or cloth at its own height.
   {
     id: "2027-01-row-of-spikes",

@@ -62,12 +62,12 @@ test("the live record skips what is not an event and reads its title off the maj
     fromDate: "1914-06-28",
     toDate: "1914-07-28",
     round: 3,
-    rangeLabel: "Jun 28, 1914 -> Jul 28, 1914",
+    rangeLabel: "28 Jun 1914 -> 28 Jul 1914",
   });
   assert.equal(record.id, LIVE_TURN_RECORD_ID);
   assert.equal(record.eventCount, 2);
   assert.equal(record.title, "The big one");
-  assert.equal(record.rangeLabel, "Jun 28, 1914 -> Jul 28, 1914");
+  assert.equal(record.rangeLabel, "28 Jun 1914 -> 28 Jul 1914");
   assert.equal(buildLiveTurnRecord({ events: undefined, fromDate: "", toDate: "", round: 1 }).eventCount, 0);
 });
 
@@ -277,8 +277,8 @@ test("a structure update says what it changed, a line each, the description on t
     "Toulon: description changed — Now the fleet's home port.",
     "Calais: no longer held by anyone",
     "Metz: moved on the map",
-    "Metz: founding date set to Jan 1, 50",
-    "Saguntum: founding date set to Mar 1, 218 BC",
+    "Metz: founding date set to 1 Jan 50",
+    "Saguntum: founding date set to 1 Mar 218 BC",
     "Avalon: founding date set to in legend",
     "Nowhere updated",
   ]);
