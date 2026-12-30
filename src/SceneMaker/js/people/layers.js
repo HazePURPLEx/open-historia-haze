@@ -220,3 +220,15 @@ export const closer = (pos, cut, tie, { pos: B, nor: N }, hem, gap = .002, far =
     if (off > gap) for (let c = 0; c < 3; c++) pos[i * 3 + c] -= n[c] / long * (off - gap) * .9 * much;
   }
 };
+/** The slit at the front of a long coat stood open in an arch, more so on wide hips, and one looked in through a hole between the legs. Here its two edges are brought together and at the hem `PAST` each other,
+ *  the left one in front (whoever stands has the legs a little apart, and that opens it again), and the front goes along less and less towards the side. The legs still part it in a step. `rest`: as it was made, pos: as it is now, moved in place; `kept`: the edges, found once for each coat. */
+const PAST = .045, AHEAD = .009, STEP = .02, OVER = .07;
+export const slitShut = (rest, pos, mid, hip, kept = {}) => {
+  const e = kept.edges ??= (() => { let low = 9; for (let i = 1; i < rest.length; i += 3) low = Math.min(low, rest[i]); const all = Math.ceil((hip - low) / STEP) + 1, at = [new Int32Array(all).fill(-1), new Int32Array(all).fill(-1)];
+    for (let i = 0; i < rest.length; i += 3) { if (rest[i + 1] > hip || rest[i + 2] < mid + .02) continue; const r = Math.round((rest[i + 1] - low) / STEP), s = rest[i] >= 0 ? 0 : 1, b = at[s][r]; if (b < 0 || Math.abs(rest[i]) < Math.abs(rest[b])) at[s][r] = i; }
+    let rows = 0; while (rows < all && at.every((l) => l[rows] >= 0 && Math.abs(rest[l[rows]]) > .006)) rows++; return { low, rows, at }; })();   // (`rows`: as far up as it is open)
+  const { low, rows, at } = e; if (rows < 4) return; const open = at.map((ids) => Array.from({ length: rows + 1 }, (_, r) => (r < rows ? Math.abs(pos[ids[r]]) : 0))), wide = [new Float32Array(rows + 1), new Float32Array(rows + 1)];
+  const row = (y) => Math.min(rows - .001, Math.max(0, (y - low) / STEP)), of = (l, q) => { const r = Math.floor(q); return l[r] + (l[r + 1] - l[r]) * (q - r); }, top = low + rows * STEP; for (let i = 0; i < rest.length; i += 3) if (rest[i + 1] < top) { const s = rest[i] >= 0 ? 0 : 1, r = Math.round(row(rest[i + 1])); wide[s][r] = Math.max(wide[s][r], Math.abs(pos[i])); }
+  for (const l of open) l[rows] = l[rows - 1];   // (its top is round, not pointed: the cloth just over it is drawn together too)
+  for (let i = 0; i < rest.length; i += 3) { if (rest[i + 1] > top + OVER || rest[i + 2] < mid - .02) continue; const s = rest[i] >= 0 ? 0 : 1, q = row(rest[i + 1]), gap = of(open[s], q), by = gap - Math.min(gap, .0005 - (rest[i + 1] < top + STEP ? PAST * (1 - .35 * q / rows) : 0)); if (by <= 0) continue; const x = Math.abs(pos[i]), in_ = Math.min(1, x / gap * (rest[i + 1] < top + STEP ? 1.6 : 1)), way = in_ * soft((top + OVER - rest[i + 1]) / OVER) * soft((rest[i + 2] - mid + .02) / .05), k = Math.max(0, x - gap) / Math.max(.05, of(wide[s], Math.min(q, rows - 1.01)) - gap); pos[i] -= (s ? -1 : 1) * by * (1 - soft(k)) * way; if (!s) pos[i + 2] += AHEAD * (1 - soft((x - gap) / .09)) * way * (rest[i + 1] < top + STEP ? 1 : 0); }
+};

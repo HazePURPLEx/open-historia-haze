@@ -282,7 +282,7 @@ export const TextThread = ({ person, phone, world = null, date = "", schedule = 
                 {message.sent && <span style={{ display: "block", fontSize: "1.05rem", fontWeight: 800 }}>{message.sent}</span>}
                 {message.gift && <span style={{ display: "block", fontSize: "0.75rem", fontWeight: 700, opacity: 0.75 }}>{`Gift: ${message.gift}`}</span>}
                 {message.photo && <span style={{ alignItems: "center", display: "flex", fontSize: "0.75rem", fontWeight: 700, gap: "0.3rem", marginBottom: "0.15rem", opacity: 0.75 }}><PhotoGlyph />Photo</span>}
-                {message.sent && message.text === `Sent ${message.sent}` ? null : message.text}
+                {(message.sent && message.text === `Sent ${message.sent}`) || (message.gift && message.text === message.gift) ? null : message.text}
               </div>
               {planAt.has(index) && <PlanChip plan={planAt.get(index)} />}
               {message.date && (index === messages.length - 1 || messages[index + 1]?.date !== message.date) && (

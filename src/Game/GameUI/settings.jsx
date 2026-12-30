@@ -1818,6 +1818,10 @@ const SettingsButton = ({ onToggle, topOffset = "0.5rem", hidden = false, expand
     );
 };
 
+// Said where the server answered that it could not find something out, which is
+// not the same as a build with no server.
+const SERVER_COULD_NOT_SAY = "The game's own server could not find this out. Close Settings and open it again to ask it once more.";
+
 // --- Network: let other devices connect -------------------------------------
 // The server binds loopback by default, which is right for the desktop app and
 // wrong for the two setups this game has always supported: the Android client
@@ -1831,6 +1835,7 @@ const SettingsButton = ({ onToggle, topOffset = "0.5rem", hidden = false, expand
 // Rendered inside its card in the Advanced section, which owns the heading.
 const NetworkSharing = () => {
     const [state, setState] = useState(null);   // null until we know there is a server
+    const [failed, setFailed] = useState(false);   // there is a server, and it could not say
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -1840,7 +1845,7 @@ const NetworkSharing = () => {
         (async () => {
             try {
                 const response = await fetch("/api/server/network");
-                if (!response.ok) return;
+                if (!response.ok) { if (!cancelled) setFailed(response.status >= 500); return; }
                 const data = await response.json();
                 if (!cancelled) setState(data);
             } catch {
@@ -1853,7 +1858,7 @@ const NetworkSharing = () => {
     if (!state) {
         return (
             <div style={{ ...helperStyle, marginTop: 0 }}>
-            No local server is behind this build, so there is nothing to share.
+            {failed ? SERVER_COULD_NOT_SAY : "No local server is behind this build, so there is nothing to share."}
             </div>
         );
     }
@@ -1986,6 +1991,7 @@ const formatCacheSize = (bytes) => (bytes < 1024 * 1024
 
 const DownloadCache = () => {
     const [usage, setUsage] = useState(null);   // null until we know there is a server
+    const [failed, setFailed] = useState(false);   // there is a server, and it could not say
     const [busy, setBusy] = useState(false);
     const [error, setError] = useState("");
 
@@ -1995,7 +2001,7 @@ const DownloadCache = () => {
         (async () => {
             try {
                 const response = await fetch("/api/hub/cache", { cache: "no-store" });
-                if (!response.ok) return;
+                if (!response.ok) { if (!cancelled) setFailed(response.status >= 500); return; }
                 const data = await response.json();
                 if (!cancelled) setUsage(data);
             } catch {
@@ -2008,7 +2014,7 @@ const DownloadCache = () => {
     if (!usage) {
         return (
             <div style={{ ...helperStyle, marginTop: 0 }}>
-            No local server is behind this build, so nothing is stored here.
+            {failed ? SERVER_COULD_NOT_SAY : "No local server is behind this build, so nothing is stored here."}
             </div>
         );
     }

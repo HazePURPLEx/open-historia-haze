@@ -2,8 +2,8 @@
 // Everything the game itself tells the AI, in the section of the Guidance column it belongs to, to read, change or delete for this scenario
 // ("you can't put secret rules in my game … that includes every rule", HazePURPLEx, 2026-12-27). What is kept, and how: runtime/rules/builtIn.js.
 import React, { useDeferredValue, useEffect, useState } from "react";
-import { RULE, changesOf, loadCatalog, withRule } from "../../runtime/rules/builtIn.js";
-import { COLONY_PEOPLE, FAMILY, LEGEND_NUMBERS, LINKS, MOSTS, NUMBERS, PEOPLE_ALOFT, PLOT_NUMBERS, RELIGION, SPACE_BATTLES, SPACE_CLIMB, SPACE_EXOTIC, SPACE_GOODS, SPACE_JOBS, SPACE_OTHERS, SPACE_POWERS, SPACE_WAY, SHIP_CREW, STAND_NUMBERS, STATION_NUMBERS, STEP_IN, highestOf, mayPart } from "../../runtime/rules/numbers.js";
+import { RULE, asShown, changesOf, loadCatalog, withRule } from "../../runtime/rules/builtIn.js";
+import { COLONY_PEOPLE, FAMILY, LEGEND_NUMBERS, LINKS, MOSTS, NUMBERS, PEOPLE_ALOFT, PLOT_NUMBERS, RELIGION, SPACE_BATTLES, SPACE_CLIMB, SPACE_EXOTIC, SPACE_GOODS, SPACE_JOBS, SPACE_OTHERS, SPACE_POWERS, SPACE_WAY, SHIP_CREW, STAND_NUMBERS, STATION_NUMBERS, STEP_IN, fitsRule, highestOf, mayPart } from "../../runtime/rules/numbers.js";
 import { alwaysAsTold } from "../../runtime/rules/alwaysOn.js";
 import { uiString } from "../../runtime/translator.js";
 
@@ -26,17 +26,20 @@ export const rulesOfSection = (catalog, section) => {
 
 function Rule({ rule, his, busy, onChange }) {
   const [id, , text, fixed, number] = rule, usual = number ? String(number.usual) : text, changed = typeof his === "string" && his.trim() !== usual, deleted = changed && !his.trim();
-  const [draft, setDraft] = useState(null);
-  const keep = () => { const words = draft.trim(); onChange(id, words === usual || (number && !((mayPart(id) ? /^\d{1,8}(\.\d{1,4})?$/ : /^\d{1,8}$/).test(words) && Number(words) <= highestOf(id))) ? null : words); setDraft(null); };
+  const [draft, setDraft] = useState(null), [wrong, setWrong] = useState(false);
+  const write = (words) => { setDraft(words); setWrong(false); };
+  // A number the rule can't have changes nothing: what he had stays, and he is told what will do.
+  const keep = () => { const words = draft.trim(); if (number && !fitsRule(id, words)) { setWrong(true); return; } onChange(id, words === usual ? null : words); write(null); };
   return <li className="oh-built-rule" data-changed={changed || undefined} data-deleted={deleted || undefined}>
-    {draft === null || number ? <p data-no-translate>{number ? text.replace("{n}", deleted || !changed ? usual : his.trim()) : fixed ? alwaysAsTold(text) : deleted ? text : changed ? his : text}</p> : null}
-    {draft === null ? null : number ? <input type="number" min={0} max={highestOf(id)} step={mayPart(id) ? "any" : 1} aria-label={uiString("Your number for this rule")} autoFocus value={draft} onChange={(event) => setDraft(event.target.value)} />
-      : <textarea aria-label={uiString("Your words for this rule")} data-no-translate autoFocus rows={Math.min(14, Math.max(2, Math.ceil(draft.length / 80)))} value={draft} onChange={(event) => setDraft(event.target.value)} />}
+    {draft === null || number ? <p data-no-translate>{asShown(rule, his)}</p> : null}
+    {draft === null ? null : number ? <input type="number" min={0} max={highestOf(id)} step={mayPart(id) ? "any" : 1} aria-label={uiString("Your number for this rule")} autoFocus aria-invalid={wrong || undefined} value={draft} onChange={(event) => write(event.target.value)} />
+      : <textarea aria-label={uiString("Your words for this rule")} data-no-translate autoFocus rows={Math.min(14, Math.max(2, Math.ceil(draft.length / 80)))} value={draft} onChange={(event) => write(event.target.value)} />}
+    {wrong && <p className="oh-built-rule-wrong" role="alert"><span>{mayPart(id) ? "This has to be a number from 0 to" : "This has to be a whole number from 0 to"}</span> <span data-no-translate>{highestOf(id)}</span>.</p>}
     <div className="oh-built-rule-does">
       {fixed ? <span className="oh-built-rule-fixed">Always on</span>
-        : draft !== null ? <><button type="button" disabled={busy} onClick={keep}>Keep</button><button type="button" onClick={() => setDraft(null)}>Cancel</button></>
+        : draft !== null ? <><button type="button" disabled={busy} onClick={keep}>Keep</button><button type="button" onClick={() => write(null)}>Cancel</button></>
           : <>
-            {!deleted && !number?.only && <button type="button" disabled={busy} onClick={() => setDraft(changed ? his : usual)}>Change</button>}
+            {!deleted && !number?.only && <button type="button" disabled={busy} onClick={() => write(changed ? his : usual)}>Change</button>}
             {!deleted && <button type="button" disabled={busy} onClick={() => onChange(id, "")}>Delete</button>}
             {changed && <button type="button" disabled={busy} onClick={() => onChange(id, null)}>Put back</button>}
             {changed && <small>{deleted ? "Deleted here" : "Changed here"}</small>}
@@ -48,7 +51,7 @@ function Rule({ rule, his, busy, onChange }) {
 export default function BuiltInRules({ groups, form, busy, onChange }) {
   const [find, setFind] = useState(""), sought = useDeferredValue(find).trim().toLowerCase(), his = changesOf(form);
   const [open, setOpen] = useState(() => new Set(groups.length === 1 ? [groups[0].heading] : []));
-  const shown = groups.map((group) => ({ ...group, rules: sought ? group.rules.filter((rule) => rule[RULE.text].toLowerCase().includes(sought) || his[rule[RULE.id]]?.toLowerCase().includes(sought)) : group.rules })).filter((group) => group.rules.length);
+  const shown = groups.map((group) => ({ ...group, rules: sought ? group.rules.filter((rule) => [undefined, his[rule[RULE.id]]].some((own) => asShown(rule, own).toLowerCase().includes(sought))) : group.rules })).filter((group) => group.rules.length);
   const change = (id, text) => onChange("builtInRules", withRule(form, id, text));
   const turn = (heading) => setOpen((now) => { const next = new Set(now); if (!next.delete(heading)) next.add(heading); return next; });
   return <div className="oh-built-rules">

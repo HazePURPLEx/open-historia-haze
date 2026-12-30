@@ -1450,14 +1450,8 @@ const advancedUnitLabel = (unit, displayCurrency = getActiveEconomicDisplayCurre
 
 const formatHistoryDate = (value, { compact = false } = {}) => {
     const text = String(value || "");
-    const parts = parseGameDate(text);
-    if (!parts) return text || "Unknown date";
-    // BC and early years: the game-date formatter (Intl has no era unless asked).
-    if (parts.year < 1000) return formatGameDateReadable(text, compact ? "MMM YYYY" : "D MMM YYYY");
-    const date = new Date(Date.UTC(parts.year, parts.month - 1, parts.day));
-    return new Intl.DateTimeFormat(undefined, compact
-        ? { month: "short", year: "numeric", timeZone: "UTC" }
-        : { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }).format(date);
+    if (!parseGameDate(text)) return text || "Unknown date";
+    return formatGameDateReadable(text, compact ? "MMM YYYY" : "D MMM YYYY");
 };
 
 const historyDateMs = (value) => {

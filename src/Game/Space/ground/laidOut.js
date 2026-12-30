@@ -3,7 +3,7 @@
 // thousandths of a second at a time between two pictures.
 import { workOf } from "./numbers.js";
 
-const breathe = () => new Promise((done) => { setTimeout(done); });
+export const breathe = () => new Promise((done) => { setTimeout(done); });
 export const between = async (work, ms = 8) => { let last = performance.now(); for (;;) { const now = work.next(); if (now.done) return now.value; if (performance.now() - last > ms) { await breathe(); last = performance.now(); } } };
 
 let worker, asked = 0, last = Promise.resolve(); const waiting = new Map();
