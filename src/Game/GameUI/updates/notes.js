@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/humanoids/PROGRESS.md
+  {
+    id: "2026-12-many-new-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Many new people in the Editor",
+      items: [
+        "Twelve new women, from 27 to 44, are in the Editor: Adaeze, Amina, Carmen, Keisha, Lucia, Meera, Nadia, Naledi, Priya, Simone, Soraya and Zuri. Their features can be mixed with those of the other women, and new people you meet can have their faces.",
+        "Twelve new women, from 27 to 44, are in the Editor: Adaeze, Amina, Carmen, Keisha, Lucia, Meera, Nadia, Naledi, Priya, Simone, Soraya and Zuri. Their features can be mixed with those of the other women, and new people you meet can have their faces.",
+      ],
+    }],
+  },
   // Game/GameUI/menu/ (Menu.jsx, UnderPath.jsx), Game/GameUI/characterTabs.js.
   {
     id: "2026-12-more-on-the-bars",
