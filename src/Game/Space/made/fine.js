@@ -12,7 +12,7 @@ vec3 mfLamps(vec3 at,vec3 n){
 #ifdef NO_LAMPS
 return vec3(.05);
 #endif
-if(mfPoolAt.z<=0.)return vec3(0.);vec2 u=(at.xz-mfPoolAt.xy)*mfPoolAt.zw;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return vec3(0.);vec2 e=mfPoolAt.zw*2.;vec4 l=texture2D(mfPool,u+n.xz*e*.5);if(dot(at-eye,at-eye)>25600.)return l.rgb*(.55+.45*max(n.y,0.))*exp(-max(0.,at.y-3.5)*.22)*.20;float a=l.a+.02;vec2 g=vec2(texture2D(mfPool,u+vec2(e.x,0.)).a-texture2D(mfPool,u-vec2(e.x,0.)).a,texture2D(mfPool,u+vec2(0.,e.y)).a-texture2D(mfPool,u-vec2(0.,e.y)).a)/a;float side=clamp(.42+dot(n.xz,g)*.9,.12,1.3),k=mix(side,1.,max(n.y,0.));k*=n.y<0.?1.+n.y*.55:1.;return l.rgb*k*exp(-max(0.,at.y-3.5)*.22)*.20;}
+if(mfPoolAt.z<=0.)return vec3(0.);vec2 u=(at.xz-mfPoolAt.xy)*mfPoolAt.zw;if(u.x<=0.||u.y<=0.||u.x>=1.||u.y>=1.)return vec3(0.);vec2 e=mfPoolAt.zw*2.;vec4 l=texture2D(mfPool,u+n.xz*e*.5);if(dot(at-cameraPosition,at-cameraPosition)>25600.)return l.rgb*(.55+.45*max(n.y,0.))*exp(-max(0.,at.y-3.5)*.22)*.20;float a=l.a+.02;vec2 g=vec2(texture2D(mfPool,u+vec2(e.x,0.)).a-texture2D(mfPool,u-vec2(e.x,0.)).a,texture2D(mfPool,u+vec2(0.,e.y)).a-texture2D(mfPool,u-vec2(0.,e.y)).a)/a;float side=clamp(.42+dot(n.xz,g)*.9,.12,1.3),k=mix(side,1.,max(n.y,0.));k*=n.y<0.?1.+n.y*.55:1.;return l.rgb*k*exp(-max(0.,at.y-3.5)*.22)*.20;}
 #ifdef FINE
 uniform highp sampler2DShadow mfShade;uniform mat4 mfInto;uniform highp samplerCube mfCity;uniform float mfSun,mfOver;float mfLit=1.;
 float mfFar(vec3 at,vec3 n){if(mfOver>-9e3)return 1.;
@@ -22,7 +22,7 @@ return 1.;
 vec3 p=(mfInto*vec4(at+n*1.6,1.)).xyz;if(p.x<.004||p.y<.004||p.x>.996||p.y>.996||p.z>1.)return 1.;vec2 t=vec2(1.7/4096.);float s=texture(mfShade,p)*2.;s+=texture(mfShade,p+vec3(t.x,0.,0.))+texture(mfShade,p-vec3(t.x,0.,0.))+texture(mfShade,p+vec3(0.,t.y,0.))+texture(mfShade,p-vec3(0.,t.y,0.));s+=(texture(mfShade,p+vec3(t,0.))+texture(mfShade,p-vec3(t,0.))+texture(mfShade,p+vec3(t.x,-t.y,0.))+texture(mfShade,p+vec3(-t.x,t.y,0.)))*.5;float e=max(abs(p.x-.5),abs(p.y-.5));return mix(s*.125,1.,smoothstep(.44,.49,e));}
 vec3 mfSeen(vec3 r,float rough){
 #ifdef NO_AROUND
-return mix(warm,rim,r.y*.5+.5)*.5;
+return vec3(.2);
 #endif
 return textureLod(mfCity,r,rough*6.).rgb;}
 #endif`;
