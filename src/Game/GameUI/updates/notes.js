@@ -70,6 +70,20 @@ const NEW_UPDATES = [
       },
     ],
   },
+  // scripts/scenarios/testing-mode.mjs
+  {
+    id: "2027-01-testing-mode",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A scenario for testers",
+      items: [
+        "Fate 1.2 testing mode is on the Community page, for anybody who looks for bugs. It starts like Fate: Rise to Power 1.2.",
+        "Dev mode is on from the first day, and a ship of your own is ready.",
+        "You have met every alien people already, so you can fly to all of their worlds.",
+      ],
+    }],
+  },
   // Game/Space/fly/found.js LIVED, battle/models.js
   {
     id: "2027-01-ships-that-have-flown",
@@ -101,6 +115,23 @@ const NEW_UPDATES = [
         ],
       },
     ],
+  },
+  // Game/Space/fly/battle: gas.js, debris.js, fire.js, models.js.
+  {
+    id: "2027-01-battles-look-real",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Battles in space look real",
+      items: [
+        "A shot is a sharp bolt with fire bursting out of the gun, and it lights up the hull beside it.",
+        "A shield flashes where it is hit: thin waves and small lightning run over it from there.",
+        "Hits leave burnt holes in large ships, right where they struck. They glow, then cool.",
+        "An exploding ship burns in several places, throws burning pieces and leaves smoke that thins away.",
+        "Wrecks show their decks and rooms inside, and plates and frames drift round them for a while.",
+        "Missiles are real missiles now, with a flame and a trail.",
+      ],
+    }],
   },
   // GameUI/power/WarsTab.jsx, WarGlance.jsx, WarPart.jsx; runtime/warGlance.js; PoliticalMap/warScene.js, WarBox.jsx
   {
@@ -262,23 +293,6 @@ const NEW_UPDATES = [
         ],
       },
     ],
-  },
-  // Game/Space/fly/battle: gas.js, debris.js, fire.js, models.js.
-  {
-    id: "2027-01-battles-look-real",
-    kind: "minor",
-    date: "2026-12-30",
-    banners: [{
-      title: "Battles in space look real",
-      items: [
-        "A shot is a sharp bolt with fire bursting out of the gun, and it lights up the hull beside it.",
-        "A shield flashes where it is hit: thin waves and small lightning run over it from there.",
-        "Hits leave burnt holes in large ships, right where they struck. They glow, then cool.",
-        "An exploding ship burns in several places, throws burning pieces and leaves smoke that thins away.",
-        "Wrecks show their decks and rooms inside, and plates and frames drift round them for a while.",
-        "Missiles are real missiles now, with a flame and a trail.",
-      ],
-    }],
   },
   // SceneMaker/js/player.js, stage/stage.js goTo.
   {
