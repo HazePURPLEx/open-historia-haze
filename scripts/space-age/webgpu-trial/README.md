@@ -3,7 +3,7 @@
 Not part of the game, and never sent to players. A small Windows app with the game's own Electron that shows a night street drawn by Three's WebGL renderer and by its WebGPU one, and what each picture costs on the computer it runs on.
 
 - `street.js`: the shapes and lamps, the same for both. `look.js`: the surfaces, written once in Three's node language (TSL). `page.js`: the three ways of drawing.
-- `leanNodes.js`: lets WebGL draw those surfaces at the price of ordinary ones. Three's own handler sends every value anew for each thing drawn; with it the WebGL side was three to five times slower for the processor and the comparison unfair.
+- `leanNodes.js`: lets WebGL draw those surfaces more cheaply. With few surfaces it costs what ordinary ones do; with a crowd in the street it doesn't (see "Traps"). Three's own handler sends every value anew for each thing drawn; with that handler the processor needed about four times as long.
 - `people.js`: the made worlds' crowd in this street. Who they are and where they go is `src/Game/Space/made/crowd` as it is; only its surfaces are written once more for both ways. Change them together with `crowd/figures.js`.
 - `filmGpu.js`: `src/Game/Space/made/film.js` for WebGPU. Change both together, or the two pictures stop matching.
 - `liss.js`: the Liss' canal street as the made worlds draw it (WebGL only). In the full test each piece of high graphics is left out once by itself (`made.effect` in `made/scene.js`).
@@ -11,7 +11,30 @@ Not part of the game, and never sent to players. A small Windows app with the ga
 
 ## What the numbers mean
 
-Pictures per second and the processor's time are measured without the screen's limit. A timer on the graphics card also counts the time in which the card waits for the processor. So the full test measures the card a second time: it gets long plain work first (`plug.js`), by whose end the whole picture lies ready, and the same work alone is taken off again. That is the column "Graphics card".
+Pictures per second and the processor's time are measured without the screen's limit. A timer on the graphics card also counts the time in which the card waits for the processor. So the full test measures the card a second time: it gets long plain work first (`plug.js`), by whose end the whole picture lies ready, and the same work alone is taken off again. That is the column "Graphics card". It holds for WebGL. For WebGPU it doesn't work and can come out below zero.
+
+## What was found (2026-12-30, RTX 3070, Windows, 1920 x 1009)
+
+Advice: stay with WebGL.
+
+- The processor needs the same for each thing drawn, 8 to 9 microseconds: WebGPU in the night street 9 to 10 ms for about 1,100 things, the Liss' street in WebGL 6 to 8 ms for about 830.
+- The card needs at most 7 to 8 ms with WebGPU and probably 8.4 to 9.4 ms with WebGL for the same picture. The difference isn't proven.
+- The Liss' street at maximum needs 11 to 12 ms of the card. Four samples for smooth edges are about 6 of them, shadows thrown anew 1.3, the water's mirror 1.1, everything else under 0.7. Two samples cost nearly as much as four.
+- WebGPU doesn't help against stops at the start. They come from what is made and compiled after he can already walk.
+
+What would open the question again: the Liss' street still needs over 10 ms of the card once its edges are cheaper, or a wish for hundreds of real lamps or many thousands of people moved by the card. Then compare one real street in both ways, with the WebGL side written by hand.
+
+## Traps
+
+- The night street's WebGL is still not a fair measure of the processor. With the crowd it sends about 2,600 small updates of its values in each picture, the Liss' street about 110. Don't quote its pictures per second.
+- "Processor" is the time spent in drawing calls. It also holds any wait for the browser's graphics process, so a long time there needn't be work of ours. Count the WebGL calls before believing it.
+- Without a graphics card only counts and errors mean something, never speeds.
+- Three's `info.render.drawCalls` in WebGPU starts anew with each animation frame unless `autoReset` is off.
+- Differences under about 0.3 ms are noise.
+
+## Measuring what an effect costs
+
+Let a page's `make` return `pieces` ({ id: what it is }) and `piece(id, on)`, as `liss.js` does with `made.effects` and `made.effect`. The full test then leaves out each one by itself in every place and shows what it saves. An id in `adds` is measured the other way round, as something added (the shadows, which cost only while he moves). For a new app with a newer Liss street: merge that branch, build, and try the full test once with `--soft`; shader errors show in the console.
 
 ## Building
 
