@@ -76,7 +76,7 @@ const FLY = {
   pellet: (ars, one, field, dt) => { const hit = along(field, one, dt, 0.6); if (hit) { field.harm(hit, one.harm, one.at, "pellet"); return true; } return one.left <= 0; },
   missile: (ars, one, field, dt) => {
     const goal = one.goal && field.foes().find(({ id }) => id === one.goal), quick = one.way.length(); head.copy(one.way).divideScalar(quick || 1);
-    if (goal) { if (one.age > 0.22) { a.copy(goal.at).addScaledVector(goal.way, goal.at.distanceTo(one.at) / one.row.quick).sub(one.at).normalize(); head.lerp(a, ease(6.5, dt)).normalize(); } } else if (one.age > 0.5) one.left -= dt * 2;
+    if (goal) { if (one.age > 0.22) { a.copy(goal.at).addScaledVector(goal.way, goal.at.distanceTo(one.at) / one.row.quick).sub(one.at).normalize(); head.lerp(a, ease(6.5 + 2.5 * one.age, dt)).normalize(); } } else if (one.age > 0.5) one.left -= dt * 2;
     // (They weave a little on their way, no two alike.)
     a.set(0, 1, 0).cross(head).normalize(); b.copy(head).cross(a); const t = one.age * 9 + one.sway; head.addScaledVector(a, Math.sin(t) * 0.05).addScaledVector(b, Math.cos(t) * 0.05).normalize(); one.way.copy(head).multiplyScalar(quick + (one.row.quick - quick) * ease(2.4, dt));
     const hit = along(field, one, dt, 1.1) || (goal && !field.size(goal).big && gapTo(field, goal, one.at) < 3 ? goal : null); if (!hit && one.left > 0) return false; tell(ars, "popped", { at: one.at.clone(), hit: Boolean(hit), his: true }); if (hit) field.harm(hit, one.row.harm, one.at, "missile"); return true;
