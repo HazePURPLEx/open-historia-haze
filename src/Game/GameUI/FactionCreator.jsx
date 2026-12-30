@@ -70,7 +70,7 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
   const person = mode === "person";
   const group = mode === "group";
   // What was written so far, kept by the new-game window (`drafts`, by mode) while the difficulty step stands in this form's place.
-  const [draft] = useState(() => drafts?.current?.[mode] ?? {});
+  const [draft] = useState(() => drafts?.get(mode) ?? {});
   const [name, setName] = useState(draft.name ?? "");
   const [color, setColor] = useState(draft.color ?? "#a1a1aa");
   const [flag, setFlag] = useState(draft.flag ?? null); // string (URL / data URL) or null
@@ -84,7 +84,7 @@ const FactionCreator = ({ regionsGeojson, ownerOverrides = null, customBackgroun
   const [regionIds, setRegionIds] = useState(() => new Set(draft.regionIds));
   const [flagOpen, setFlagOpen] = useState(false);
   useEffect(() => {
-    if (drafts) drafts.current = { ...drafts.current, [mode]: { name, color, flag, lore, home, landless, regionIds } };
+    drafts?.set(mode, { name, color, flag, lore, home, landless, regionIds });
   }, [drafts, mode, name, color, flag, lore, home, landless, regionIds]);
   // On a phone, Back closes the flag picker and leaves the form as it was.
   useBackToClose(flagOpen, () => setFlagOpen(false));

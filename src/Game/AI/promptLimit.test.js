@@ -222,7 +222,7 @@ test("the Prompts tab keeps an over-limit passage in the form, counts it, and ho
 
   const source = readFileSync(new URL("../GameUI/libraryBar.jsx", import.meta.url), "utf8");
   assert.match(source, /\{`\$\{count\} \/ \$\{limit\} characters`\}/, "the live counter");
-  assert.match(source, /disabled=\{promptsTooLong\}/, "Save is held");
+  assert.match(source, /disabled=\{promptsTooLong \|\| isBusy \|\| saved\}/, "Save is held");
   assert.match(source, /if \(promptsOverLimit\(editorState\.prompts\)\) \{\s*setEditorError\(PROMPT_TOO_LONG_TEXT\);\s*return false;/, "and refused if pressed some other way");
   assert.match(source, /const prompts = editablePromptPack\(details\?\.data\?\.prompts \?\? \{\}\);/);
   assert.doesNotMatch(source, /maxLength=/, "game typing and pasting are never cut");

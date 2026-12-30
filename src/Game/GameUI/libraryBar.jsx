@@ -2542,7 +2542,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     setCountryOptions([]);
     setCustomRegionData(null); setPickerOwnerOverrides(null); setPickerColors(null); setPickerBackground(null);
     setPlayGameId(null);
-    creatorDrafts.current = {};
+    creatorDrafts.clear();
     // The first way the scenario lets a player start (server/gameFeatures.js startOptionsOf).
     setPickerTab(startOptionsOf(normalizeFeatureSettings(scenario?.features))[0]);
     setPickerGroups([]);
@@ -3688,7 +3688,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   // player picks a difficulty.
   const [difficultyPick, setDifficultyPick] = useState(null);
   // What the player has written about their person, group or faction, so that Back from the difficulty brings it back.
-  const creatorDrafts = useRef({});
+  const [creatorDrafts] = useState(() => new Map());
   const [pickerEconomicCurrency, setPickerEconomicCurrency] = useState("USD");
   // Which opening of the picker its loads belong to (handleScenarioPlay).
   const [pickerRequest] = useState(createLatestRequest);
@@ -3698,7 +3698,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     setCountryPicker(null);
     setPlayGameId(null);
     setDifficultyPick(null);
-    creatorDrafts.current = {};
+    creatorDrafts.clear();
     setPickerEconomicCurrency("USD");
     setCustomRegionData(null);
     setPickerOwnerOverrides(null);
