@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/open/ordinary.js HOMES, fly/oddWorld.js GREEN.
+  {
+    id: "2027-01-liss-shores",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The home of the Liss is green and blue on the ground too",
+      items: [
+        "From space the home of the Liss is a turquoise sea with green islands, but you used to land on a bare brown plain. Now you land among grass and woods, with a bay in sight.",
+        "Warm shallow water runs into the land in bays with pale beaches, and rocks stand in it.",
+        "On the way down the islands stay green, with sand between.",
+      ],
+    }],
+  },
   // Row of spikes: each on the skin or cloth at its own height.
   {
     id: "2027-01-row-of-spikes",
