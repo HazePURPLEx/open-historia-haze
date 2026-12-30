@@ -1,7 +1,7 @@
 /*! Open Historia — his ships and fleets, against the figures they rest on © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { undoRecordChange, withRecordChange } from "../../recordChanges.js";
 import { AGE_ENGINE_KEYS, daysAcross, ENGINE_KEYS, LIGHT_YEAR_KM } from "../orbits.js";
@@ -20,12 +20,12 @@ const techs = (found) => [...SHIPS_TECH.map((name) => [name, "2020-01-01"]), ...
 const world = (found = [], age = {}, money = 9e10) => ({
   person: { name: HIM, home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: money } },
   character: { settings: { fortuneStat: "fortune" } }, science: { discoveries: techs(found).filter(({ name }) => spaceTechNamed(name)) },
-  hisSpace: { on: DAY, age: { always: { leader: { answer: "no", on: DAY } }, tree: { found: techs(found).filter(({ name }) => !spaceTechNamed(name)).map(({ name, date }) => ({ name, on: date })) }, colonies: [{ id: "colony-1", name: "Ares", place: "mars", people: 6 }], ...age } },
+  hisSpace: { on: DAY, age: { credits: money / 1000, always: { leader: { answer: "no", on: DAY } }, tree: { found: techs(found).filter(({ name }) => !spaceTechNamed(name)).map(({ name, date }) => ({ name, on: date })) }, colonies: [{ id: "colony-1", name: "Ares", place: "mars", people: 6 }], ...age } },
 });
 const fleet = (ships, more = {}) => ({ fleets: [{ id: "fleet-1", name: "Red Sails", colour: "red", ships, at: "earth", ...more }] });
 const json = (value) => JSON.parse(JSON.stringify(value));
 const ok = (done) => { assert.equal(done.problem, undefined, done.problem); return done.world; };
-const run = (from, cuts, start = DAY, end = END) => { let at = start, next = from, turn = 0; const sums = { in: 0, out: 0 }; while (at < end) { const day = addGameDays(at, Math.min(cuts[turn % cuts.length], diffGameDays(at, end))), done = settleSpace(next, HIM, at, day); next = json(done.world); sums.in += Math.round(done.money.in * 100); sums.out += Math.round(done.money.out * 100); at = day; turn += 1; } return { world: next, sums, one: fleetNamed(next, "fleet-1") }; };
+const run = (from, cuts, start = DAY, end = END) => { let at = start, next = from, turn = 0; const sums = { in: 0, out: 0 }; while (at < end) { const day = addGameDays(at, Math.min(cuts[turn % cuts.length], diffGameDays(at, end))), done = settleSpace(next, HIM, at, day); next = json(done.world); sums.in += Math.round(done.credits.in * 100); sums.out += Math.round(done.credits.out * 100); at = day; turn += 1; } return { world: next, sums, one: fleetNamed(next, "fleet-1") }; };
 const same = (start, end = END) => { const once = run(start, [9999], DAY, end), daily = run(start, [diffGameDays(DAY, end) > 800 ? 7 : 1], DAY, end), odd = run(start, [3, 30, 1, 77, 12], DAY, end); for (const other of [daily, odd]) { assert.deepEqual(other.world.hisSpace, once.world.hisSpace); assert.deepEqual(other.sums, once.sums); } return once; };
 
 test("an Ark that is there and back within days waits for a month's people, and brings as many", () => {
@@ -78,7 +78,7 @@ test("Arks bring settlers, who wait at their colony to be taken in; from the Ear
 
 test("the yard: paid for as he presses, one after another, a new fleet of them, and in line behind what is being built", () => {
   const start = world(); let now = ok(withShips(start, HIM, { what: "freighter", many: 3 }, when));
-  assert.equal(fortuneOf(start, HIM) - fortuneOf(now, HIM), priceOfShips(start, "freighter", 3, "earth", DAY)); assert.ok(priceOfShips(start, "freighter", 3, "earth", DAY) > 3 * priceOfShip(start, "freighter", DAY)); assert.equal(priceOfShip({ ...start, science: null }, "freighter", DAY), 1.2e8);
+  assert.equal(spaceHolds(start, HIM) - spaceHolds(now, HIM), priceOfShips(start, "freighter", 3, "earth", DAY)); assert.ok(priceOfShips(start, "freighter", 3, "earth", DAY) > 3 * priceOfShip(start, "freighter", DAY)); assert.equal(priceOfShip({ ...start, science: null }, "freighter", DAY), 1.2e8);
   now = ok(withShips(now, HIM, { what: "scout", many: 2 }, when));
   assert.deepEqual(ageOf(now).yards.map(({ on }) => on), ["2030-01-21", undefined]); assert.deepEqual([yardDone(now, "yard-1", DAY), yardDone(now, "yard-2", DAY)], ["2030-03-02", "2030-03-22"]);
   const done = same(now); assert.deepEqual(ageOf(done.world).yards, []); assert.deepEqual(fleetsOf(done.world).map(({ name, ships, at }) => [name, ships, at]), [["First Fleet", { freighter: 3 }, "earth"], ["Second Fleet", { scout: 2 }, "earth"]]);
@@ -87,7 +87,7 @@ test("the yard: paid for as he presses, one after another, a new fleet of them, 
   // Ten in the time of one.
   const quick = same(ok(withShips(world(["World Factories"]), HIM, { what: "cruiser", many: 25 }, when))); assert.equal(ageOf(quick.world).told[0].on, addGameDays(DAY, 120));
   // What he has yet to find, can't pay, or can have only one of.
-  assert.match(withShips(withAge(start, () => ({ tree: null })), HIM, { what: "scout" }, when).problem, /Orbital Dock/); assert.match(withShips(world([], {}, 1e6), HIM, { what: "scout" }, when).problem, /costs £\d\d,\d+,\d+/);
+  assert.match(withShips(withAge(start, () => ({ tree: null })), HIM, { what: "scout" }, when).problem, /Orbital Dock/); assert.match(withShips(world([], {}, 1e6), HIM, { what: "scout" }, when).problem, /costs [\d,]+ cr/);
   const own = ok(withShips(start, HIM, { what: "flagship" }, when)); assert.match(withShips(own, HIM, { what: "flagship" }, when).problem, /only one/); assert.match(withShips(same(own).world, HIM, { what: "flagship" }, when).problem, /only one/);
   assert.ok(Math.abs(priceOfShip(world(["Moon Mines"]), "cruiser", DAY) / priceOfShip(world(), "cruiser", DAY) - 2 / 3) < 0.02);
 });
@@ -125,7 +125,7 @@ test("a skip that ends on the way and goes on is the same as one that doesn't; U
   const both = withAge(start, (age) => ({ fleets: [...age.fleets, { id: "fleet-2", name: "Eyes", ships: { scout: 1 }, at: "mars" }] })); assert.deepEqual(withRecordChange(both, ok(withOrder(both, HIM, "fleet-1", { do: "trade", to: "mars" }, when)), { id: "o2", source: "player", date: DAY, player: HIM }).recordChanges[0].notes, ["Red Sails: trading between the Earth and Mars"]);
   assert.deepEqual(ageOf(undoRecordChange(kept, "o1").world), ageOf(start));
   const bought = withRecordChange(start, ok(withShips(start, HIM, { what: "cruiser", many: 2 }, when)), { id: "b1", source: "player", date: DAY, player: HIM }), undone = undoRecordChange(bought, "b1").world;
-  assert.match(bought.recordChanges[0].notes.join(), /Being built: 2 Cruisers/); assert.deepEqual(ageOf(undone).yards, []); assert.equal(fortuneOf(undone, HIM), fortuneOf(start, HIM));
+  assert.match(bought.recordChanges[0].notes.join(), /Being built: 2 Cruisers/); assert.deepEqual(ageOf(undone).yards, []); assert.equal(spaceHolds(undone, HIM), spaceHolds(start, HIM));
   same(ordered, addGameDays(DAY, 47));
 });
 
@@ -159,7 +159,7 @@ test("a round that already counts on a port still being built is paid as that fr
     const on = addGameDays(DAY, 395 + n), last = addGameDays(on, -1), start = ok(withOrder(world(["Antimatter Engine", "First Wormhole"], { ...fleet({ freighter: 5 }), colonies: [{ id: "colony-1", name: "Ares", place: "mars", since: "2025-01-01", people: 2000, plots: [{ at: 0, what: "port", since: "2029-12-01", on }] }] }), HIM, "fleet-1", { do: "trade", from: "earth", to: "mars" }, when));
     const whole = settleSpace(start, HIM, DAY, last).world; let day = addGameDays(on, -6), cut = settleSpace(start, HIM, DAY, day).world;
     for (; day < last; day = addGameDays(day, 1)) cut = settleSpace(cut, HIM, day, addGameDays(day, 1)).world;
-    assert.equal(fortuneOf(whole, HIM), fortuneOf(cut, HIM), on);
+    assert.equal(spaceHolds(whole, HIM), spaceHolds(cut, HIM), on);
   }
 });
 

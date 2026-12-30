@@ -10,7 +10,7 @@
 import { addGameDays } from "../../gameDates.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { placeSaid } from "../places.js";
-import { pay } from "../program.js";
+import { payCredits } from "./credits.js";
 import { barsOf, daysLeftOf, isHollow, isShaded, paceOf, stageOfWorld, withDaysOn } from "./green.js";
 import { holeNamed, HOLES } from "./holes.js";
 import { exoticAt, seedsAt } from "./exoticGifts.js";
@@ -62,7 +62,7 @@ export const withCrystalWorks = (world, player, key, when) => {
   const hole = holeNamed(key); if (!hole) return { world, problem: "Choose a black hole." };
   if (ageOf(world).crystals[key]) return { world, problem: "You have works there already." };
   if (!nearHole(world, hole)) return { world, problem: "Your people have to be in its region of the galaxy first." };
-  const paid = pay(world, player, crystalPrice(world), `Crystal works at ${hole.name}`, when.date);
+  const paid = payCredits(world, player, crystalPrice(world), `Crystal works at ${hole.name}`, when.date);
   return paid.problem ? { world, problem: paid.problem } : { world: withAgeOn(paid.world, when.date, (age) => ({ crystals: { ...age.crystals, [key]: { on: when.date } } })) };
 };
 export const crystalDays = (world) => ruleNumber(world, "g-crystals-days");

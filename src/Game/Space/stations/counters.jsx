@@ -8,7 +8,7 @@ import { himOn } from "../../../runtime/space/age/him.js";
 import { folkAboard, saysAboard } from "../../../runtime/space/age/stationFolk.js";
 import { WhereYouAre } from "../Him.jsx";
 import { JobBoard } from "../JobBoard.jsx";
-import { moneySaid } from "../spaceView.js";
+import { creditSaid } from "../spaceView.js";
 import { YourShip } from "../YourShip.jsx";
 import { Trade } from "./Trade.jsx";
 
@@ -29,7 +29,7 @@ function Hold({ world, date }) {
 function Jobs(shared) {
   const { world, player, when, said, station } = shared, { date } = when, here = jobsTaken(world).filter((one) => one.goal.to === station.id && one.goal.key);
   return <>
-    {here.length > 0 && <article><small>You brought it</small>{here.map((job) => <React.Fragment key={job.id}><h3>{jobSaid(world, job, date).title}</h3><button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withJobGiven(was, player, job.id, { date, at: station.id }))}>Hand it over, {moneySaid(job.pays.money)}</button></React.Fragment>)}</article>}
+    {here.length > 0 && <article><small>You brought it</small>{here.map((job) => <React.Fragment key={job.id}><h3>{jobSaid(world, job, date).title}</h3><button type="button" className="oh-space-go" disabled={said.busy} onClick={() => void said.write((was) => withJobGiven(was, player, job.id, { date, at: station.id }))}>Hand it over, {creditSaid(job.pays.money)}</button></React.Fragment>)}</article>}
     <JobBoard at={station.id} {...{ world, player, when, said }} />
   </>;
 }

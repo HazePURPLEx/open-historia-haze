@@ -1,5 +1,6 @@
 /*! Open Historia — having the graphics card make things ready beside the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The first time something is drawn, the graphics card has to make ready what it is drawn with. On Windows that can take many seconds, and whoever draws with it before it is done makes the whole game stand still.
+import { nextTask } from "../../../runtime/nextTask.js";
 import { BackSide, DoubleSide, FrontSide, HalfFloatType, MeshDepthMaterial, MeshDistanceMaterial, WebGLRenderTarget } from "three";
 
 /** Settles once `list` (meshes) can be drawn with at once, in `scene`; the game goes on meanwhile. Where it can't be made ready beforehand it is as it was: made as it is drawn. */
@@ -34,23 +35,41 @@ const shadesOf = (renderer, list, scene) => {
   })));
 };
 // What draws `list` in `scene`, in a picture of its own (walk/finish.js), is made beside the game. (Asked of what was made, and not of the meshes: those may be drawn meanwhile, with what they had before.)
-const drawnWith = async (renderer, list, scene, camera, gone) => {
-  const small = new WebGLRenderTarget(8, 8, { type: HalfFloatType }), was = renderer.getRenderTarget(), all = [...list, ...shadesOf(renderer, list, scene)], made = new Set(); renderer.setRenderTarget(small);
-  try { renderer.compile({ traverse: (take) => all.forEach(take), traverseVisible: () => {} }, camera, scene); } catch (error) { console.warn("made ready", error); } finally { renderer.setRenderTarget(was); small.dispose(); }
-  for (const { material } of all) for (const one of [material].flat()) for (const program of renderer.properties.get(one).programs?.values() || []) made.add(program);
+// What no lamp shines on is drawn with what was made for it last, whatever number of lamps that was for: until the new one is ready it goes on with the one it had. Asked before something is made, and done after it.
+const goesOn = (renderer, list) => { const had = new Map(); for (const { material } of list) for (const one of [material].flat()) { const its = renderer.properties.get(one); if (its.currentProgram && !its.needsLights && !had.has(its)) had.set(its, { ...its }); } return () => { for (const [its, was] of had) Object.assign(its, was, { uniforms: its.uniforms, uniformsList: null }); }; };
+const SOME = 6, STRETCH = 10;
+// What `list` is drawn with in `scene`, made a few things at a time with a breath between, so that the page goes on. `as(work)`: does `work` with the scene as it is to be, and puts it back.
+const drawnWith = async (renderer, list, scene, camera, gone, { as = (work) => work(), screen = false } = {}) => {
+  // (Asked for in the name of `scene`, not by it: three.js keeps the lamps it counted last for each, and would draw the next shadows for the lamps that are still to come.)
+  const all = [...list, ...shadesOf(renderer, list, scene)], made = new Set(), stands = Object.create(scene), small = new WebGLRenderTarget(8, 8, { type: HalfFloatType });
+  for (let at = 0; at < all.length && !gone();) {
+    if (at) await nextTask(); if (gone()) break;
+    as(() => {
+      const was = renderer.getRenderTarget(), until = performance.now() + STRETCH; renderer.setRenderTarget(screen ? null : small);
+      try { do { const some = all.slice(at, at + SOME), kept = goesOn(renderer, some); at += SOME; renderer.compile({ traverse: (take) => some.forEach(take), traverseVisible: () => {} }, camera, stands); kept(); } while (at < all.length && performance.now() < until); } catch (error) { console.warn("made ready", error); } finally { renderer.setRenderTarget(was); }
+    });
+  }
+  small.dispose(); for (const { material } of all) for (const one of [material].flat()) for (const program of renderer.properties.get(one).programs?.values() || []) made.add(program);
   while (!gone() && [...made].some((one) => !one.isReady())) await new Promise((done) => { setTimeout(done, 10); });
 };
 const meshesOf = (scene) => { const list = []; scene.traverse((one) => { if (one.isMesh || one.isPoints) list.push(one); }); return list; };
 // (One thing after the other for a scene: what comes into it is made for the lamps that shine by then.)
-const turns = new WeakMap(), inTurn = (scene, work) => { const mine = (turns.get(scene) || Promise.resolve()).then(work), over = mine.catch((error) => { console.warn("made ready", error); }); turns.set(scene, over); return over; };
+const waiting = new WeakMap(), turns = new WeakMap(), inTurn = (scene, work) => { const mine = (turns.get(scene) || Promise.resolve()).then(work), over = mine.catch((error) => { console.warn("made ready", error); }); turns.set(scene, over); return over; };
 /** Settles once all of `scene`, and `more` that only comes into it as it is drawn, can be drawn into a picture of its own (walk/finish.js) without a stop: what draws it and its pictures are in the graphics card by then. Twice, for what came out of its files meanwhile. `gone()`: nobody waits for it any more. */
 export const sceneReady = async (renderer, scene, camera, { more = [], gone = () => false } = {}) => {
   await turns.get(scene); for (let again = 0; again < 2 && !gone(); again += 1) { const list = [...more, ...meshesOf(scene)]; await drawnWith(renderer, list, scene, camera, gone); if (!gone()) await picturesReady(renderer, list, gone); }
 };
 /** The same for `things` that come into `scene` later, and stand in it unseen until then. */
 export const joinsReady = (renderer, scene, camera, things, { gone = () => false } = {}) => inTurn(scene, async () => { if (gone()) return; const list = meshesOf(things); await drawnWith(renderer, list, scene, camera, gone); if (!gone()) await picturesReady(renderer, list, gone); });
-/** Lamps of `scene` that are to shine, or to go out (`on`). Everything there is drawn with something made for so many lamps and no other number, so they wait until that is ready. */
-export const lampsReady = (renderer, scene, camera, lamps, on, { gone = () => false } = {}) => inTurn(scene, async () => {
-  if (gone()) return; const was = lamps.map((one) => one.visible), set = (seen) => lamps.forEach((one, n) => { one.visible = seen(n); });
-  set(() => on); const made = drawnWith(renderer, meshesOf(scene), scene, camera, gone); set((n) => was[n]); await made; if (!gone()) set(() => on);
-});
+/** Settles once all of `scene`, a small one that is drawn straight on to the screen, can be drawn without a stop. `pictures`: its pictures are in the graphics card by then too. */
+export const screenReady = (renderer, scene, camera, { pictures = false, gone = () => false } = {}) => inTurn(scene, async () => { const list = meshesOf(scene); await drawnWith(renderer, list, scene, camera, gone, { screen: true }); if (pictures && !gone()) await picturesReady(renderer, list, gone); });
+/** Lamps of `scene` that are to shine, or to go out (`on`). Everything there is drawn with something made for so many lamps and no other number, so they wait until that is ready: all that were asked for by then together. */
+export const lampsReady = (renderer, scene, camera, lamps, on, { gone = () => false } = {}) => {
+  const row = { lamps, on, gone }, waits = waiting.get(scene); if (waits) { waits.rows.push(row); return waits.over; }
+  const rows = [row], set = ({ lamps: those, on: seen }) => { for (const one of those) one.visible = seen; }, over = inTurn(scene, async () => {
+    waiting.delete(scene); const here = rows.filter((one) => !one.gone()); if (!here.length) return;
+    await drawnWith(renderer, meshesOf(scene), scene, camera, () => here.every((one) => one.gone()), { as: (work) => { const was = here.flatMap(({ lamps: those }) => those.map((one) => [one, one.visible])); here.forEach(set); try { work(); } finally { for (const [one, seen] of was.reverse()) one.visible = seen; } } });
+    for (const one of here) if (!one.gone()) set(one);
+  });
+  waiting.set(scene, { rows, over }); return over;
+};

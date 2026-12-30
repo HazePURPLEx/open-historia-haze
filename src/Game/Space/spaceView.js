@@ -1,6 +1,6 @@
 /*! Open Historia — what he has in space, as the Space screen shows it © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Read off his records (runtime/space/) on the game's day: what the view of the planets draws, and the words for dates, days and money. Pure.
-import { coined } from "../../runtime/space/coins.js";
+import { coined, credited } from "../../runtime/space/coins.js";
 import { diffGameDays } from "../../runtime/gameDates.js";
 import { baseOn, clean, normalizeSpace, storySpace } from "../../runtime/space/atWork.js";
 import { PLACES } from "../../runtime/space/places.js";
@@ -24,7 +24,10 @@ import { stationsOn } from "../../runtime/space/age/stations.js";
 const DAY = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
 export const daySaid = (date) => (date ? DAY.format(new Date(`${date}T00:00:00Z`)) : "");
 export const spanSaid = (days) => { const n = Math.max(0, Math.round(days)), some = (value, one) => `${value} ${one}${value === 1 ? "" : "s"}`; return n < 21 ? some(n, "day") : n < 75 ? some(Math.round(n / 7), "week") : n < 700 ? some(Math.round(n / 30.4), "month") : n < 3650 ? some(Math.round(n / 36.525) / 10, "year") : some(Math.round(n / 365.25), "year"); };
-export const moneySaid = coined((value) => { const n = Math.abs(value), short = (size, word) => { const at = n / size; return `${at >= 100 ? Math.round(at).toLocaleString("en-GB") : at >= 10 ? Math.round(at * 10) / 10 : Math.round(at * 100) / 100}${word}`; }; return `${n >= 1e12 ? short(1e12, "tn") : n >= 1e9 ? short(1e9, "bn") : n >= 1e6 ? short(1e6, "m") : Math.round(n).toLocaleString("en-GB")}`; });
+const shortly = (value) => { const n = Math.abs(value), short = (size, word) => { const at = n / size; return `${at >= 100 ? Math.round(at).toLocaleString("en-GB") : at >= 10 ? Math.round(at * 10) / 10 : Math.round(at * 100) / 100}${word}`; }; return `${n >= 1e12 ? short(1e12, "tn") : n >= 1e9 ? short(1e9, "bn") : n >= 1e6 ? short(1e6, "m") : Math.round(n).toLocaleString("en-GB")}`; };
+export const moneySaid = coined(shortly);
+/** The same for what is paid and earned in space, which is reckoned in thousandths of a credit (coins.js). */
+export const creditSaid = credited(shortly);
 export const kmSaid = (km) => (km >= 1e9 ? `${Math.round(km / 1e8) / 10} billion km` : km >= 1e6 ? `${Math.round(km / 1e6)} million km` : `${Math.round(km).toLocaleString("en-GB")} km`);
 // How far a star is.
 export const farSaid = (key) => { const { ly } = starNamed(key); return `${ly < 100 ? ly.toFixed(1) : (Math.round(ly / 10) * 10).toLocaleString("en-GB")} light years`; };

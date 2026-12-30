@@ -29,7 +29,13 @@ One run each; two runs of the same build differ by up to a tenth. The drawing ca
 4. **`SpaceMap.jsx`** (`useShows`): what stands at each place of a world, his colonies and the countries' bases, was worked out for every picture. Now once until something changes.
 5. **`zoom/landsOn.js`**: the borders on a world were put on the ball with four sines and cosines a point for every picture. Now once for each border, and nothing at all is drawn again while the world stands still.
 
+6. **`open/lost/scene.js`** (the world of the lost machines): for every machine that goes about within 900 metres the height of the ground was asked at every picture, though they are drawn up to 420 metres only. Now only for
+   those that are drawn. Low over that world the page's own work for a picture went from 16.9 to 11.3 ms, with the same triangles drawn. (Measured with the hunting page of `long-evening.md`, not in the built game.)
+7. **`Map/seasonTint.js`**: while time runs, the season's colours are drawn anew every few days, and where each of the 32 climate zones lies was worked out again each time. Now once: 56 to 19 ms for each new picture, and
+   the picture is the same to the last bit (28 days compared).
+
 ## Looked at and fine
+Sixteen more worlds, low over the ground or on foot: 2 to 6 ms for a picture on foot, 5 to 11 ms from the ship. The map with time running: 94 ms in a second at Play, 191 at Fast, nearly all of it the days themselves.
 The Earth map, the Globe, the Atlas, You, People, Actions, Power, Science, Business and the phone do nothing while nothing moves (2 to 5 ms in a second). The desktop window rests when it is put away. On foot, people behind him or far
 off are left out already. The cities of the Velune, Hurn, Kessari, Ouranth and Naiun cost less than half of a colony.
 

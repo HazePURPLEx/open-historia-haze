@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { addGameDays } from "../../gameDates.js";
-import { fortuneOf } from "../../character.js";
+import { spaceHolds } from "./credits.js";
 import { settleSpace } from "../program.js";
 import { ruleNumber } from "../../rules/numbers.js";
 import { TOLD } from "./dials.js";
@@ -23,7 +23,7 @@ const colony = (n, place, people) => ({ id: `colony-${n}`, name: `Home ${n}`, pl
 const world = (more = {}, fortune = 1e12) => ({
   person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune } }, character: { settings: { fortuneStat: "fortune" } },
   science: { discoveries: ["Rocketry", "Reusable Rockets", "Life Support"].map((name) => ({ name, date: "2020-01-01" })) },
-  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { on: DAY, colonies: [colony(1, "mars", 6e4), colony(2, FAR, 9000)], signs: Object.fromEntries(["relic", "signal", "ship", "visit"].map((key, n) => [key, { on: `205${6 + (n > 1)}-0${1 + n}-01`, ...(key === "ship" ? { did: "wait" } : {}) }])), goods: { sun: { people: 1e4, building: 1e4, ships: 1e4 }, [STAR]: { people: 1e5, building: 1e5, ships: 1e5, short: { building: 40 } } }, ...more } },
+  hisSpace: { on: DAY, site: { name: "Unst", lng: 0, lat: 60, own: true }, bases: [], age: { credits: fortune / 1000, on: DAY, colonies: [colony(1, "mars", 6e4), colony(2, FAR, 9000)], signs: Object.fromEntries(["relic", "signal", "ship", "visit"].map((key, n) => [key, { on: `205${6 + (n > 1)}-0${1 + n}-01`, ...(key === "ship" ? { did: "wait" } : {}) }])), goods: { sun: { people: 1e4, building: 1e4, ships: 1e4 }, [STAR]: { people: 1e5, building: 1e5, ships: 1e5, short: { building: 40 } } }, ...more } },
 });
 const met = (more, fortune) => withKnown(world(more, fortune), "liss", "met", DAY), REGION = { regions: { 1: { begun: "2055-01-01" } } };
 const START = ruleNumber({}, "o-liss-start"), DIALS = { least: 20, more: 1.5, every: 12, everyTreaty: 6, trade: [3, 60], gift: [10, 60], treaty: 5, ended: [-25, 240], present: 5e8 };
@@ -38,7 +38,7 @@ test("a trade: what he picks comes to his star that is shortest of it, for less 
   // (With what things cost among themselves left out of it: the next test.)
   const now = { ...met(), builtInRules: { "o-far-dear": "" } }, trade = tradeOf(now, "building", "people", DAY); assert.equal(trade.to, STAR); assert.ok(trade.gets >= DIALS.least); assert.equal(trade.gives, Math.ceil(trade.gets / DIALS.more)); assert.equal(trade.price, 0);
   const done = withLissTrade(now, HIM, { want: "building", give: "people" }, when(DAY)); assert.ok(!done.problem, done.problem);
-  assert.equal(storeAt(done.world, STAR, DAY).building, 1e5 + trade.gets); assert.equal(storeAt(done.world, "sun", DAY).people, 1e4 - trade.gives); assert.equal(fortuneOf(done.world, HIM), 1e12);
+  assert.equal(storeAt(done.world, STAR, DAY).building, 1e5 + trade.gets); assert.equal(storeAt(done.world, "sun", DAY).people, 1e4 - trade.gives); assert.equal(spaceHolds(done.world, HIM), 1e12);
   assert.equal(mood(done.world, DAY), START + DIALS.trade[0]); assert.ok(withLissTrade(done.world, HIM, { want: "building", give: "people" }, when("2060-12-31")).problem);
   assert.ok(!withLissTrade(done.world, HIM, { want: "ships", give: "people" }, when(monthsOn(DAY, DIALS.every))).problem); assert.equal(mood(done.world, monthsOn(DAY, DIALS.trade[1])), START);
   for (const odd of [{ want: "building", give: "building" }, { want: "energy", give: "people" }, {}]) assert.ok(withLissTrade(now, HIM, odd, when(DAY)).problem);
@@ -56,12 +56,12 @@ test("the page begins with the trade that costs him nothing, for what he is shor
 
 test("what isn't in store comes from the Earth for its price, and with no money there is no trade", () => {
   const goods = { goods: { sun: {}, [STAR]: {} } }, trade = tradeOf(met(goods), "building", "people", DAY); assert.equal(trade.has, 0); assert.ok(trade.price > 0);
-  assert.equal(fortuneOf(withLissTrade(met(goods), HIM, { want: "building", give: "people" }, when(DAY)).world, HIM), 1e12 - trade.price); assert.ok(withLissTrade(met(goods, 5), HIM, { want: "building", give: "people" }, when(DAY)).problem);
+  assert.equal(spaceHolds(withLissTrade(met(goods), HIM, { want: "building", give: "people" }, when(DAY)).world, HIM), 1e12 - trade.price); assert.ok(withLissTrade(met(goods, 5), HIM, { want: "building", give: "people" }, when(DAY)).problem);
 });
 
 test("a present: its price goes by the regions he holds, once a year, and they remember it for its months", () => {
   assert.equal(lissPresent(met()), DIALS.present); assert.equal(lissPresent(met(REGION)), DIALS.present * 2);
-  const done = withLissPresent(met(), HIM, when(DAY)).world; assert.equal(fortuneOf(done, HIM), 1e12 - DIALS.present); assert.equal(mood(done, DAY), START + DIALS.gift[0]); assert.ok(withLissPresent(done, HIM, when("2060-06-01")).problem);
+  const done = withLissPresent(met(), HIM, when(DAY)).world; assert.equal(spaceHolds(done, HIM), 1e12 - DIALS.present); assert.equal(mood(done, DAY), START + DIALS.gift[0]); assert.ok(withLissPresent(done, HIM, when("2060-06-01")).problem);
   assert.equal(mood(withLissPresent(done, HIM, when("2061-01-01")).world, "2061-01-01"), START + 2 * DIALS.gift[0]); assert.ok(withLissPresent(met({}, 5), HIM, when(DAY)).problem);
 });
 
@@ -78,7 +78,7 @@ test("a treaty takes a region, and the votes of four of the seven Tidemothers a 
 test("too few votes is a no, and he can ask again after a year; a present turns one of them and nobody else", () => {
   const said = run(withLissTreaty(met(REGION), when(DAY)).world, DAY, 30); assert.equal(lissOn(said, SIGNED).treaty, ""); assert.match(ageOf(said).told.at(-1).says, /0 of 7/); assert.match(withLissTreaty(said, when(SIGNED)).problem, /1 January 2061/); assert.ok(!withLissTreaty(said, when("2061-01-01")).problem);
   let now = met(REGION); const given = ["docks", "quiet", "ilvane"]; for (const id of given) { const done = withTidemotherPresent(now, HIM, id, when(DAY)); assert.ok(!done.problem, done.problem); now = done.world; }
-  assert.equal(fortuneOf(now, HIM), 1e12 - 3e8); assert.equal(mood(now, DAY), START); assert.deepEqual(councilOn(now, DAY).voices.filter(({ yes }) => yes).map(({ id }) => id).sort(), [...given].sort()); assert.equal(councilOn(now, DAY).passes, false); assert.ok(withTidemotherPresent(now, HIM, "docks", when("2064-12-01")).problem);
+  assert.equal(spaceHolds(now, HIM), 1e12 - 3e8); assert.equal(mood(now, DAY), START); assert.deepEqual(councilOn(now, DAY).voices.filter(({ yes }) => yes).map(({ id }) => id).sort(), [...given].sort()); assert.equal(councilOn(now, DAY).passes, false); assert.ok(withTidemotherPresent(now, HIM, "docks", when("2064-12-01")).problem);
   now = withTidemotherPresent(now, HIM, "shores", when(DAY)).world; assert.equal(councilOn(now, DAY).passes, true); assert.equal(councilOn(now, "2065-01-01").yes, 0); assert.equal(lissOn(run(withLissTreaty(now, when(DAY)).world, DAY, 45), SIGNED).treaty, SIGNED);
   assert.ok(withTidemotherPresent(now, HIM, "nobody", when(DAY)).problem); assert.ok(withTidemotherPresent(world(), HIM, "docks", when(DAY)).problem); assert.ok(withTidemotherPresent(met(REGION, 5), HIM, "docks", when(DAY)).problem);
 });
@@ -99,7 +99,7 @@ test("they tell him one thing a year, each once, and a skip is the same however 
 test("every number is his on the Rules & AI page: changed, or gone", () => {
   const his = (rules, more) => ({ ...met(more), builtInRules: JSON.stringify(Object.fromEntries(Object.entries(rules).map(([id, said]) => [`o-liss-${id}`, said]))) }), swap = { want: "building", give: "people" };
   const free = his({ "trade-for": "", trade: "", "trade-years": "" }), done = withLissTrade(free, HIM, swap, when(DAY)); assert.equal(tradeOf(free, "building", "people", DAY).gives, 0); assert.equal(mood(done.world, DAY), START); assert.ok(!withLissTrade(done.world, HIM, swap, when(DAY)).problem, "they always will");
-  const gift = his({ gift: "2", "gift-region": "3", "gift-mood": "30" }, REGION); assert.equal(lissPresent(gift), 5e6); assert.equal(mood(withLissPresent(gift, HIM, when(DAY)).world, DAY), START + 30); assert.equal(fortuneOf(withLissPresent(his({ gift: "" }), HIM, when(DAY)).world, HIM), 1e12);
+  const gift = his({ gift: "2", "gift-region": "3", "gift-mood": "30" }, REGION); assert.equal(lissPresent(gift), 5e6); assert.equal(mood(withLissPresent(gift, HIM, when(DAY)).world, DAY), START + 30); assert.equal(spaceHolds(withLissPresent(his({ gift: "" }), HIM, when(DAY)).world, HIM), 1e12);
   assert.ok(!withLissTreaty(his({ "treaty-regions": "", "treaty-from": "" }), when(DAY)).problem); assert.match(withLissTreaty(his({ "treaty-regions": "3" }, REGION), when(DAY)).problem, /3 regions/);
   assert.equal(lissTold(run(his({ news: "" }), DAY, 900)).length, 0); assert.equal(lissTold(run(his({ "news-every": "" }), DAY, 900)).length, 1); assert.equal(lissTold(run(his({ news: "2", "news-every": "3" }), DAY, 366)).length, 4);
 });

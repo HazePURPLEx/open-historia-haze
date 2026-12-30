@@ -6,7 +6,7 @@ import { mawCart, mawHall, mawMouth, mawSeen } from "./mawHall.js";
 import { MEATWORK, mawStreet } from "./mawStreet.js";
 import { createGrown, less, mix, plus, unit } from "./grown.js";
 import { armAt, at, RIGHT, stood, TAU } from "./rings.js";
-import { createSlabs, slabsLit } from "./slabs.js";
+import { byLevel, createSlabs, slabsLit } from "./slabs.js";
 import { SPOKES } from "./wheel.js";
 
 const RED = [1, 0.20, 0.13], MOON = [0, 0, 74], BIG = 43;
@@ -45,11 +45,10 @@ export const HUNGER = {
   wall: "#2a1a1e", foot: "#120e14", dark: "#0c080c", frame: "#d8cbb6", rib: "#a8957e", line: "#b3202e", deck: "#2c2024", grate: "#1c1216", end: "#3a2226", shaft: "#d8cbb6", pipes: ["#40204d", "#b3202e", "#1c1216", "#a8957e"], pool: [2.2, 0.62, 0.42], fill: [0.42, 0.2, 0.2], fire: [1, 0.3, 0.2], tint: [1.06, 0.95, 0.94], lamps: [RED, RED],
   paints: { mark: { paint: [0.5, 0.41, 0.31] }, rib: { paint: [0.46, 0.38, 0.29] }, deck: { paint: [0.06, 0.036, 0.042] }, inside: { paint: [0.07, 0.03, 0.036] }, shaft: { paint: [0.44, 0.36, 0.28] }, shade: { paint: [0.022, 0.014, 0.018] }, pipe: { paint: [0.10, 0.02, 0.03] }, strip: { paint: [1, 0.3, 0.2], glows: [2.4, 0.45, 0.2] } },
 };
-let made = null;
 /** For LOOKS of look.js: worked out once. */
-export const MAW = { size: "wheel", harbour: HUNGER, parts: () => (made ??= mawParts()), paints: Object.fromEntries(Object.entries(PAINTS).map(([name, one]) => [`slab-${name}`, one])) };
+export const MAW = { size: "wheel", harbour: HUNGER, parts: byLevel((levels) => mawParts(levels)), paints: Object.fromEntries(Object.entries(PAINTS).map(([name, one]) => [`slab-${name}`, one])) };
 /** Its parts, as wheelParts of wheel.js gives them. */
-export const mawParts = () => [0, 1].map((level) => { const how = { seed: 61, fine: !level }, b = createSlabs(how), g = createGrown(how), lamps = []; coil(g); for (const way of SPOKES) sinew(g, way * RIGHT); moon(g); clutch(g); throat(g, lamps); snouts(g); return { level, turns: false, shapes: [...b.done(), ...g.done()], lamps }; });
+export const mawParts = (levels = [0, 1]) => levels.map((level) => { const how = { seed: 61, fine: !level }, b = createSlabs(how), g = createGrown(how), lamps = []; coil(g); for (const way of SPOKES) sinew(g, way * RIGHT); moon(g); clutch(g); throat(g, lamps); snouts(g); return { level, turns: false, shapes: [...b.done(), ...g.done()], lamps }; });
 
 // --- What it is put together from. Along its body: `s` metres on round the ring, `off` metres from the middle of its body at `phi` (0 outward, 90 up).
 const on = (s, off, phi) => at(120.2 + Math.cos(phi) * off, s / 120.2, Math.sin(phi) * off), ROUND = 120.2 * TAU, bone = { name: "bone", edge: "horn" };

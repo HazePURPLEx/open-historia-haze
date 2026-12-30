@@ -192,6 +192,8 @@ export const normalizeRecap = (raw) => {
     money: money && (money.in || money.out || money.unpaid || money.lines.length || money.earlier) ? money : null,
     // How many lines of its last day his ledger had when it was written (recap.js betweenSkips).
     ...(Number.isFinite(raw.seen) ? { seen: Math.max(0, Math.trunc(raw.seen)) } : {}),
+    // How many credits he has more or less than when it began.
+    ...(num(raw.credits) ? { credits: Math.trunc(num(raw.credits)) } : {}),
     // The votes counted that he had a hand in: [{ name, won, by, his: "won" | "lost", stood }].
     ...(votes.length ? { votes } : {}),
     people: rows(raw.people, 12, (name) => oneLine(name, 80) || null),
@@ -272,6 +274,8 @@ export const withScheduleEntry = (schedule, values) => {
   if (at < 0 && s.entries.length >= SCHEDULE_MOST.entries) return s;
   return normalizeSchedule({ ...s, entries: at < 0 ? [...s.entries, made] : s.entries.map((entry, index) => (index === at ? made : entry)) });
 };
+// Whether what a form holds is over before it begins: no day is in it.
+export const endsBeforeItStarts = (values) => diffGameDays(values?.from || values?.date || "", values?.until || "") < 0;
 export const withoutScheduleEntry = (schedule, id) => {
   const s = normalizeSchedule(schedule);
   return { ...s, entries: s.entries.filter((entry) => entry.id !== id) };
@@ -331,8 +335,8 @@ export const withWeekCleared = (schedule, from, { routines = false } = {}) => {
   const stopped = new Set(routines ? routinesOfWeek(s, from).map((entry) => entry.id) : []);
   return { ...s, plans: s.plans.filter((plan) => !plans.has(plan.id)), entries: s.entries.filter((entry) => !stopped.has(entry.id)) };
 };
-// His last planned week copied onto the seven days from `from`: each plan of then, the same day of the week, where its
-// slot is free. The last week before `from` that has any plans, however many weeks back ("a massive chore to fill out
+// His last planned week copied onto the seven days from `from`: each plan of then, the same day of the week and the same
+// time, where its slot (its time, else its part of the day) had nothing in this week. The last week before `from` that has any plans, however many weeks back ("a massive chore to fill out
 // each week if you missed the last week", HazePURPLEx, 2026-12-15).
 export const withLastWeekCopied = (schedule, from) => {
   let s = normalizeSchedule(schedule);
@@ -341,12 +345,11 @@ export const withLastWeekCopied = (schedule, from) => {
   if (!latest) return s;
   const weeksBack = Math.ceil(diffGameDays(latest, from) / 7);
   const start = addGameDays(from, -7 * weeksBack);
-  const taken = new Set(s.plans.filter((plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, addGameDays(from, 6)) >= 0).map((plan) => `${plan.date}|${plan.part}`));
+  const taken = new Set(s.plans.filter((plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, addGameDays(from, 6)) >= 0).map((plan) => `${plan.date}|${plan.time || plan.part}`));
   for (const plan of s.plans.filter((row) => diffGameDays(start, row.date) >= 0 && diffGameDays(row.date, addGameDays(start, 6)) >= 0)) {
     const date = addGameDays(plan.date, 7 * weeksBack);
-    if (taken.has(`${date}|${plan.part}`)) continue;
-    taken.add(`${date}|${plan.part}`);
-    s = withPlan(s, { date, part: plan.part, what: plan.what, kind: plan.kind, where: plan.where, with: plan.with, outfit: plan.outfit });
+    if (taken.has(`${date}|${plan.time || plan.part}`)) continue;
+    s = withPlan(s, { date, part: plan.part, time: plan.time, what: plan.what, kind: plan.kind, where: plan.where, with: plan.with, outfit: plan.outfit });
   }
   return s;
 };

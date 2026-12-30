@@ -13,7 +13,7 @@ export const LINES = Object.freeze([...SPACE_LINES, ...EARTH_LINES]);
 export { EARTH_LINES } from "./techsMore.js";
 // From this level on, the way to a goal goes by the Thinking Star (tree.js).
 export const FAR = 9;
-// How long one of each level takes at plain pace and standard funding, in days; and what one costs a year at standard funding while it is under way, in pounds.
+// How long one of each level takes at plain pace and standard funding, in days; and what one costs a year at standard funding while it is under way, in thousandths of a credit.
 export const DAYS = TREE_DIALS.days, COSTS = TREE_DIALS.costs;
 // The 65 there were at first, which the plan holds; and with them all that came after (techsMore.js).
 export const FIRST = Object.freeze([

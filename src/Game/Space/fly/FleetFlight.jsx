@@ -21,7 +21,7 @@ import { spared, weaponsIn, withAim } from "../../../runtime/space/age/weapons.j
 import { devModeOn } from "../../../runtime/devMode.js";
 import { placeSaid } from "../../../runtime/space/places.js";
 import { fireSaid } from "../weapons/fireSaid.js";
-import { daySaid, moneySaid } from "../spaceView.js";
+import { creditSaid, daySaid } from "../spaceView.js";
 import { craftOfWeapon, reachOf } from "./weaponCraft.js";
 import { homeWorldOf } from "../../../runtime/space/age/homes.js";
 import { letTimeGo, slowTime } from "../../Live/clock.js";
@@ -81,7 +81,7 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
   // What he is told of the world his weapon points to, and whether it may fire at it. (Asked in every picture; the words change only where they do.)
   const aimsAt = useCallback((it) => {
     const { world, when } = today(), one = weaponsIn(world).find((each) => each.id === id), place = it?.place || one?.aim?.place; let next = null;
-    if (one && place) { const no = spared(world, place, when.date), aimed = one.aim?.place === place, { says, price, poor, holds } = fireSaid(world, getRuntimeValue("game")?.country, place, when.date); next = aimed ? { place, may: false, says: [`It destroys ${placeSaid(place)} on ${daySaid(one.aim.fires)}. Take it to another world, and it leaves ${placeSaid(place)} alone.`] } : no ? (it.on ? { place, may: false, says: [no] } : null) : it.on ? { place, may: !poor, says: [`Hold the left button to ${price > 0 ? `aim it at ${placeSaid(place)}, ${moneySaid(price)}` : `destroy ${placeSaid(place)}`}`, ...says, ...(poor ? [`You have ${moneySaid(holds)}.`] : [])] } : { place, may: false, says: [`Point its bow at ${placeSaid(place)} to fire.`] }; }
+    if (one && place) { const no = spared(world, place, when.date), aimed = one.aim?.place === place, { says, price, poor, holds } = fireSaid(world, getRuntimeValue("game")?.country, place, when.date); next = aimed ? { place, may: false, says: [`It destroys ${placeSaid(place)} on ${daySaid(one.aim.fires)}. Take it to another world, and it leaves ${placeSaid(place)} alone.`] } : no ? (it.on ? { place, may: false, says: [no] } : null) : it.on ? { place, may: !poor, says: [`Hold the left button to ${price > 0 ? `aim it at ${placeSaid(place)}, ${creditSaid(price)}` : `destroy ${placeSaid(place)}`}`, ...says, ...(poor ? [`You have ${creditSaid(holds)}.`] : [])] } : { place, may: false, says: [`Point its bow at ${placeSaid(place)} to fire.`] }; }
     const key = JSON.stringify(next); if (key !== latest.current.told) { latest.current.told = key; latest.current.may = Boolean(next?.may); setTarget(next); }
   }, [id]);
   // It is full of power: the order is given now. True where the beam burns at once (Dev mode).
@@ -121,7 +121,7 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
       });
       // (A superweapon stands at a world: he sits down in it there, its bow to that world.)
       const sun = at && roundTheSun(at), first = async () => { if (!at) return roam.current.openOn(road); const its = sun ? await roam.current.open(at) : await placeToFly({ ...looks(at), towns: [] }); if (!sun) { stands.current = at; setDrives(false); } return facesIt(its, its_.room()); }, [made] = await Promise.all([first(), weapon ? null : convoyReady(designOf(today().world))]); if (gone) return; ships.current = ship.key;
-      fly.current = createFly(canvas.current, { place: made, calm: reduceMotionEnabled(), craft: ship, hear, hum: (much) => spaceSound().hole(much) }); if (weapon) fly.current.within = true; void roam.current.fill(); size(); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn); setStage("fly");
+      fly.current = createFly(canvas.current, { place: made, calm: reduceMotionEnabled(), craft: ship, hear, hum: (much) => spaceSound().hole(much) }); if (weapon) fly.current.within = true; size(); await fly.current.ready(); if (gone) return; void roam.current.fill(); fly.current.begin(); before = performance.now(); frame = requestAnimationFrame(turn); setStage("fly");
     })().catch((error) => { console.warn("[fleet]", error); if (!gone) setStage("none"); });
     const letGo = () => { held.current = {}; away = true; }, back = () => { away = false; }, onMove = (event) => {
       const { movementX: right, movementY: up } = event, small = Math.abs(right) < 400 && Math.abs(up) < 400, { eyes } = held.current; if (latest.current.mode !== "in") return;

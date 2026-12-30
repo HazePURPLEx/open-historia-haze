@@ -2,6 +2,7 @@
 // Our own makes, after no real maker's: millimetres, 0 where the web of the thumb lies on the grip, the muzzle forwards. What moves is a part of its own.
 import { Group, Mesh } from "three";
 import { BLADES, PLAIN_SWORD } from "./blades.js";
+import { CUTTER } from "./cutter.js";
 import { EDGES } from "./edges.js";
 import { builder, KIND, oblong, soft } from "./kit.js";
 import { LAUNCHER } from "./launcher.js";
@@ -105,6 +106,8 @@ const BEAM = () => {
   return { body: b, parts: { trigger: triggerOf(4), pack }, glass, muzzle: [459, Y], sight: [mid, -52], dot: "#ff5a24", eject: null, down: null, hold: "under", fore: [222, -11] };
 };
 const MAKERS = Object.freeze({ pistol: PISTOL, shotgun: SHOTGUN, rifle: RIFLE, long: LONG, coil: COIL, beam: BEAM, launcher: LAUNCHER, blade: PLAIN_SWORD });
+// What he holds that is no weapon.
+const TOOLS = Object.freeze({ cutter: CUTTER });
 // The looks that are built here, like our own makes, and not read from a file.
 const BUILT = Object.freeze({ ...PLAIN, ...STRANGE, ...IRONS, ...COURTLY, ...NIGHTLY, ...AZURE, ...CHARGED, ...MIXED, ...ROSE, ...MOON, ...BLADES, ...EDGES });
 export const isBuilt = (look) => Object.hasOwn(BUILT, look ?? "");
@@ -112,7 +115,7 @@ export const ARM_KINDS = Object.freeze(Object.keys(MAKERS));
 
 /** One weapon: { group, parts, muzzle, sight, … }, in metres; `stuff` is createArmStuff's, `pane` what the glass of its sight is made of; `look`: one of the ready-made ones (made.js), where it has been fetched. */
 export const createArm = (kind, { stuff, pane = null, look = "" }) => {
-  const ready = Boolean(look && madeNow(look)), made = ready ? madeArm(look, stuff) : (isBuilt(look) ? BUILT[look] : MAKERS[kind])(), group = new Group(), parts = ready ? made.parts : {}, own = ready ? made.own : []; const add = (from) => { const shape = from.done(), mesh = new Mesh(shape, stuff); own.push(shape); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh; };
+  const ready = Boolean(look && madeNow(look)), made = ready ? madeArm(look, stuff) : (isBuilt(look) ? BUILT[look] : MAKERS[kind] || TOOLS[kind])(), group = new Group(), parts = ready ? made.parts : {}, own = ready ? made.own : []; const add = (from) => { const shape = from.done(), mesh = new Mesh(shape, stuff); own.push(shape); mesh.castShadow = false; mesh.receiveShadow = true; mesh.frustumCulled = false; return mesh; };
   if (ready) group.add(...made.still, ...Object.values(parts)); else group.add(add(made.body)); if (!ready) for (const [name, from] of Object.entries(made.parts)) { parts[name] = add(from); group.add(parts[name]); }
   // (What hangs from it turns round where it hangs, and what leans aside round its foot: [f, y].)
   for (const [name, spot] of [["chain", made.hangs], ["aside", made.leans]]) if (spot) { const [f, y] = spot.map((v) => v / 1000); parts[name].geometry.translate(0, -y, f); parts[name].position.set(0, y, -f); }

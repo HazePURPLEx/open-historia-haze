@@ -69,3 +69,8 @@ test("a name is found whatever its letters, the whole name first, and a world of
 test("a colony with the name of its world is found once", () => {
   const start = world(undefined, { colonies: [{ id: "colony-1", name: "Mars", place: "mars", people: 6, since: "2029-01-01" }] }), [own] = shipsHad(start, DAY); assert.equal(placesNamed(start, placesFor(start, own, DAY), "mars").filter(({ name }) => name === "Mars").length, 1);
 });
+test("docked in a station it is said to be there, and not on the ground of the world below", () => {
+  const its = world(undefined, { stations: [{ id: "station-1", name: "Rust Port", size: "wheel", owner: "country:Nowhere", place: "mars", since: "2029-01-01", people: 900 }], him: { at: "station-1", since: DAY, left: DAY, due: DAY, there: true, flown: true } });
+  const docked = { ...its, hisSpace: { ...its.hisSpace, age: { ...its.hisSpace.age, pilot: { ...its.hisSpace.age.pilot, at: { place: "mars", lng: 1, lat: 1, landed: true } } } } }, [first] = shipsHad(docked, DAY);
+  assert.deepEqual([first.at, first.dock], ["mars", "Rust Port"]); assert.equal(shipsHad(world(), DAY)[0].dock, "");
+});

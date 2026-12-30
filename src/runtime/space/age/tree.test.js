@@ -11,7 +11,7 @@ import { enginesOf, wayOf } from "../program.js";
 import { SPACE_TECHS } from "../places.js";
 import { normalizeTree } from "./knows.js";
 import { COSTS, daysOf, EARTH_LINES, FIRST, FIRST_LINES, leastOf, sideOf, techNamed, techsOf } from "./techs.js";
-import { ageOf } from "./record.js";
+import { ageOf, withAge } from "./record.js";
 import { ageTechs, costOf, daysLeft, foundBy, knows, LINES, paceOfLine, TREE, treeOf, nextOf, soonest, standsStill, treePart, withAllLines, withFound, withFunding, withGoal, withHeldUp, withResearch, withRest } from "./tree.js";
 
 const HIM = "Zed Smith", DAY = "2017-07-15", when = { date: DAY, round: 19 };
@@ -160,39 +160,49 @@ test("what is kept is put right as it is read, and a game without it has none", 
 });
 
 test("worked out with all else he has in space, a year in one skip and in 365 costs the same to the penny", async () => {
-  const { settleSpace, spaceMoved } = await import("../program.js"), { foundChanged } = await import("./whatHappened.js"), { fortuneOf } = await import("../../character.js");
-  const world = { ...game({ learning: 4, hisSpace: { on: DAY, craft: [{ id: "a", name: "A", kind: "satellites", job: "internet", count: 5, to: "orbit", left: DAY, due: DAY }] } }), person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 5e10 } }, character: { settings: { fortuneStat: "fortune" }, powers: [{ name: "A quick mind", effects: "learning ×4", setting: "On" }] } };
+  const { settleSpace, spaceMoved } = await import("../program.js"), { foundChanged } = await import("./whatHappened.js"), { spaceHolds } = await import("./credits.js");
+  const world = { ...game({ learning: 4, hisSpace: { on: DAY, craft: [{ id: "a", name: "A", kind: "satellites", job: "internet", count: 5, to: "orbit", left: DAY, due: DAY }], age: { credits: 5e7 } } }), person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune: 5e10 } }, character: { settings: { fortuneStat: "fortune" }, powers: [{ name: "A quick mind", effects: "learning ×4", setting: "On" }] } };
   const start = ok(withAllLines(ok(withGoal(world, "Warp One", when)), true, when)), end = addGameDays(DAY, 365);
   const run = (step) => { let at = DAY, next = start; while (at < end) { const to = addGameDays(at, Math.min(step, diffGameDays(at, end))); next = settleSpace(next, HIM, at, to).world; at = to; } return next; };
   const [whole, days, weeks] = [365, 1, 9].map(run);
-  for (const other of [days, weeks]) { assert.deepEqual(other.hisSpace.age, whole.hisSpace.age); assert.equal(fortuneOf(other, HIM), fortuneOf(whole, HIM)); }
+  for (const other of [days, weeks]) { assert.deepEqual(other.hisSpace.age, whole.hisSpace.age); assert.equal(spaceHolds(other, HIM), spaceHolds(whole, HIM)); }
   assert.ok(treeOf(whole).found.length > 5); assert.equal(ageOf(whole).unpaid, ""); assert.ok(foundChanged(start, whole, { from: DAY, to: end }).some((row) => row.startsWith("Rocketry: Your own rockets"))); assert.ok(spaceMoved(world.hisSpace, start.hisSpace).some((row) => row.startsWith("Space research: Warp One is what you are after; ")));
   const { hisSpace: _his, ...bare } = world; assert.equal(JSON.stringify(settleSpace(bare, HIM, DAY, end).world), JSON.stringify(bare));
 });
 
 test("with too little money research goes on for the days that are paid, and comes to the same in one skip as in 365", async () => {
-  const { settleSpace } = await import("../program.js"), { fortuneOf } = await import("../../character.js");
+  const { settleSpace } = await import("../program.js"), { spaceHolds } = await import("./credits.js");
   const craft = [{ id: "a", name: "A", kind: "satellites", job: "weather", count: 8, to: "orbit", left: DAY, due: DAY }], end = addGameDays(DAY, 730);
-  const him = (fortune, up) => ({ ...game({ hisSpace: { on: DAY, craft: up } }), person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune } }, character: { settings: { fortuneStat: "fortune" } } });
+  const him = (fortune, up) => ({ ...game({ hisSpace: { on: DAY, craft: up, age: { credits: fortune / 1000 } } }), person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune } }, character: { settings: { fortuneStat: "fortune" } } });
   const run = (start, step) => { let at = DAY, next = start, unpaid = 0; while (at < end) { const to = addGameDays(at, Math.min(step, diffGameDays(at, end))), done = settleSpace(next, HIM, at, to); next = done.world; unpaid += done.unpaid; at = to; } return { next, unpaid }; };
   const part = (world) => treeOf(world).found.length * 100 + treeOf(world).going.reduce((sum, one) => sum + one.done, 0);
-  const all = [[1e6, []], [1e6, craft], [1e10, craft]].map(([fortune, up]) => {
+  const all = [[1e6, []], [5e6, craft], [1e10, craft]].map(([fortune, up]) => {
     const start = ok(withAllLines(ok(withGoal(him(fortune, up), "Warp One", when)), true, when)), [whole, days, weeks] = [730, 1, 9].map((step) => run(start, step));
-    for (const other of [days, weeks]) { assert.deepEqual(other.next.hisSpace.age, whole.next.hisSpace.age); assert.equal(fortuneOf(other.next, HIM), fortuneOf(whole.next, HIM)); }
-    assert.ok(fortuneOf(whole.next, HIM) >= 0); assert.equal(whole.unpaid, 0, "research nobody paid for is not owed"); return whole.next;
+    for (const other of [days, weeks]) { assert.deepEqual(other.next.hisSpace.age, whole.next.hisSpace.age); assert.equal(spaceHolds(other.next, HIM), spaceHolds(whole.next, HIM)); }
+    assert.ok(spaceHolds(whole.next, HIM) >= 0); assert.equal(whole.unpaid, 0, "research nobody paid for is not owed"); return whole.next;
   });
-  // With nothing coming in it stands still when his money has gone; with something, it goes on now and then; and only with enough all the time.
-  assert.ok(ageOf(all[0]).unpaid > DAY && fortuneOf(all[0], HIM) < standsStill(all[0], HIM).day); assert.ok(part(all[0]) > 0 && part(all[0]) < part(all[1]) && part(all[1]) < part(all[2])); assert.equal(ageOf(all[2]).unpaid, ""); assert.equal(standsStill(all[2], HIM), null);
+  // It stands still when his credits have gone, however much his satellites earn him at home; and only with enough it goes on all the time.
+  assert.ok(ageOf(all[0]).unpaid > DAY && spaceHolds(all[0], HIM) < standsStill(all[0], HIM).day); assert.ok(part(all[0]) > 0 && part(all[0]) < part(all[1]) && part(all[1]) < part(all[2])); assert.equal(ageOf(all[2]).unpaid, ""); assert.equal(standsStill(all[2], HIM), null);
   // It goes on from where it was the day he has money again.
-  const paid = settleSpace({ ...all[0], person: { ...all[0].person, values: { fortune: 1e9 } } }, HIM, end, addGameDays(end, 60)).world; assert.ok(part(paid) > part(all[0])); assert.equal(ageOf(paid).unpaid, "");
+  const paid = settleSpace(withAge(all[0], () => ({ credits: 1e6 })), HIM, end, addGameDays(end, 60)).world; assert.ok(part(paid) > part(all[0])); assert.equal(ageOf(paid).unpaid, "");
 });
 test("research he takes up without the money for a day of it stands still from that day on, and goes on once he has it", async () => {
-  const { settleSpace } = await import("../program.js"), { fortuneOf } = await import("../../character.js");
-  const him = (fortune) => ({ ...game({ hisSpace: { on: DAY, craft: [] } }), person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune } }, character: { settings: { fortuneStat: "fortune" } } });
-  const take = (world) => withHeldUp(world, ok(withResearch(world, "Rocketry", when)), HIM, DAY), done = (world) => treeOf(world).going[0].done, week = addGameDays(DAY, 7), after = (world) => settleSpace(world, HIM, DAY, week).world, rich = (world) => ({ ...world, person: { ...world.person, values: { fortune: 1e8 } } });
-  const poor = take(him(2100)), late = after(poor); assert.equal(ageOf(poor).unpaid, DAY); assert.ok(standsStill(poor, HIM)); assert.equal(done(late), 0); assert.equal(fortuneOf(late, HIM), 2100);
+  const { settleSpace } = await import("../program.js"), { spaceHolds } = await import("./credits.js");
+  const him = (fortune) => ({ ...game({ hisSpace: { on: DAY, craft: [], age: { credits: fortune / 1000 } } }), person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune } }, character: { settings: { fortuneStat: "fortune" } } });
+  const take = (world) => withHeldUp(world, ok(withResearch(world, "Rocketry", when)), HIM, DAY), done = (world) => treeOf(world).going[0].done, week = addGameDays(DAY, 7), after = (world) => settleSpace(world, HIM, DAY, week).world, rich = (world) => withAge(world, () => ({ credits: 1e5 }));
+  const poor = take(him(2100)), late = after(poor); assert.equal(ageOf(poor).unpaid, DAY); assert.ok(standsStill(poor, HIM)); assert.equal(done(late), 0); assert.equal(spaceHolds(late, HIM), 2100);
   // Money the same day: it goes on as if he had had it when he pressed, and every day of it is paid.
-  const had = after(take(him(1e8))), got = after(rich(poor)); assert.equal(standsStill(rich(poor), HIM), null); assert.equal(done(got), done(had)); assert.ok(done(had) > 0); assert.ok(fortuneOf(got, HIM) < fortuneOf(had, HIM));
+  const had = after(take(him(1e8))), got = after(rich(poor)); assert.equal(standsStill(rich(poor), HIM), null); assert.equal(done(got), done(had)); assert.ok(done(had) > 0); assert.ok(spaceHolds(got, HIM) < spaceHolds(had, HIM));
   // Nothing else he does touches it, and one who has the money isn't held up.
   assert.equal(ageOf(take(him(1e8))).unpaid, ""); assert.equal(withHeldUp(poor, poor, HIM, DAY), poor);
+});
+test("research in space is paid in credits and research on the Earth at home, and neither stands still for want of the other's money", async () => {
+  const { settleSpace } = await import("../program.js"), { creditsOf } = await import("./credits.js"), { fortuneOf } = await import("../purse.js"), week = addGameDays(DAY, 7);
+  const him = (fortune, credits) => { const world = { ...game({ hisSpace: { on: DAY, craft: [], age: { credits } } }), person: { home: "United Kingdom", stats: [{ key: "fortune", label: "Fortune", kind: "currency", decimals: 2, minimum: 0 }], values: { fortune } }, character: { settings: { fortuneStat: "fortune" } } }; return withHeldUp(world, ok(withResearch(ok(withResearch(world, "Rocketry", when)), "Better Seeds", when)), HIM, DAY); };
+  const done = (world) => Object.fromEntries(treeOf(world).going.map((one) => [one.name, one.done > 0])), after = (world) => settleSpace(world, HIM, DAY, week).world;
+  const both = after(him(1e8, 1e5)), home = after(him(1e8, 0)), away = after(him(0, 1e5));
+  assert.deepEqual([both, home, away].map(done), [{ Rocketry: true, "Better Seeds": true }, { Rocketry: false, "Better Seeds": true }, { Rocketry: true, "Better Seeds": false }]);
+  assert.ok(fortuneOf(both, HIM) < 1e8 && creditsOf(both) < 1e5); assert.equal(creditsOf(home), 0); assert.equal(fortuneOf(away, HIM), 0); assert.equal(fortuneOf(home, HIM), fortuneOf(both, HIM));
+  assert.ok(standsStill(home, HIM, "Rocketry") && !standsStill(home, HIM, "Better Seeds") && standsStill(away, HIM, "Better Seeds") && !standsStill(away, HIM, "Rocketry"));
+  assert.deepEqual(treePart.month(both, DAY).map(({ name, home: its = false }) => [name, its]), [["Space research", false], ["Research on Earth", true]]);
 });

@@ -10,12 +10,14 @@ import { FAR, SKY } from "./air.js";
 import { FLOOR, GROUND_FLOOR } from "./plan.js";
 import { SHOP } from "./shopRooms.js";
 
-/** Smooth noise that repeats: coarse, fine, and which way the fine one rises, for bumps. */
-export const createGrain = () => {
-  const work = noiseNumbers(); let made; do made = work.next(); while (!made.done); const from = made.value, n = NOISE, data = new Uint8Array(n * n * 4), at = (x, y) => from[(((y + n) % n) * n + ((x + n) % n)) * 2 + 1];
-  for (let y = 0; y < n; y += 1) for (let x = 0; x < n; x += 1) { const o = y * n + x; data[o * 4] = from[o * 2]; data[o * 4 + 1] = from[o * 2 + 1]; data[o * 4 + 2] = Math.max(0, Math.min(255, 128 + (at(x + 1, y) - at(x - 1, y)) * 3)); data[o * 4 + 3] = Math.max(0, Math.min(255, 128 + (at(x, y + 1) - at(x, y - 1)) * 3)); }
+/** Smooth noise that repeats: coarse, fine, and which way the fine one rises, for bumps. Made in steps, so that nothing stands still while he flies on. */
+export const grainInSteps = function* () {
+  const from = yield* noiseNumbers(), n = NOISE, data = new Uint8Array(n * n * 4), at = (x, y) => from[(((y + n) % n) * n + ((x + n) % n)) * 2 + 1];
+  for (let y = 0; y < n; y += 1) { for (let x = 0; x < n; x += 1) { const o = y * n + x; data[o * 4] = from[o * 2]; data[o * 4 + 1] = from[o * 2 + 1]; data[o * 4 + 2] = Math.max(0, Math.min(255, 128 + (at(x + 1, y) - at(x - 1, y)) * 3)); data[o * 4 + 3] = Math.max(0, Math.min(255, 128 + (at(x, y + 1) - at(x, y - 1)) * 3)); } if (y % 64 === 63) yield; }
   const t = new DataTexture(data, n, n, RGBAFormat); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 8; t.needsUpdate = true; return t;
 };
+/** The same at once. */
+export const createGrain = () => { const work = grainInSteps(); for (;;) { const { value, done } = work.next(); if (done) return value; } };
 
 const HEAD = `varying vec3 vAt;varying vec3 vOut;varying vec4 vStuff;varying vec3 vTint;uniform sampler2D grain;uniform vec3 soil;uniform float sandy,indoors,lamps,dusted,mirrors,snowed;${SKY}${FAR}
 ${SURFACES}float dice(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}

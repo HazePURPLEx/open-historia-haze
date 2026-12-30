@@ -9,6 +9,7 @@ import { personStatRow } from "../../runtime/person.js";
 import { recapFor, recapTitle } from "../../runtime/recap.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { moneyWith } from "./characterScreen.jsx";
+import { creditsSaid } from "../../runtime/space/age/credits.js";
 import { barDoes, barExtra, hasYourStats } from "../../runtime/yourStats.js";
 import { Moved, Why } from "./YourBars.jsx";
 import { MoneyLasts } from "./moneyLasts.jsx";
@@ -137,12 +138,13 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
               ))}
             </Section>
           )}
-          {recap.stats.length > 0 && (
+          {(recap.stats.length > 0 || Boolean(recap.credits)) && (
             <Section title="You">
               {recap.stats.filter((stat) => stat.level).map((stat) => <div key={`level-${stat.bar}`} className="oh-week-level"><b><span>{stat.stat}</span><span>{`: level ${stat.level}`}</span></b><span data-no-translate>{barDoes(stat.bar, stat.to)}.</span>{stat.level === 5 && barExtra(stat.bar) ? <> <b>And an extra:</b> <span>{barExtra(stat.bar)}</span></> : null}</div>)}
               {recap.stats.filter((stat) => stat.bar).map((stat) => <Row key={stat.bar}><Moved by={stat.change} /> <b>{stat.stat}</b> {stat.why?.length ? <em><Why why={stat.why} /></em> : null}</Row>)}
               {/* One colour up or down: a stat does not say which way is good (less stress is). */}
               {recap.stats.filter((stat) => !stat.bar).map((stat) => { const money = stat.stat === row?.label; return <Row key={stat.stat} said={money ? fmt(stat.change, { signed: true }) : `${stat.change > 0 ? "+" : "−"}${Math.abs(stat.change).toLocaleString("en-GB", { maximumFractionDigits: 2 })}`}><span title={stat.from === null ? "" : money ? `${fmt(stat.from)} → ${fmt(stat.to)}` : `${stat.from} → ${stat.to}`}>{stat.stat}</span></Row>; })}
+              {Boolean(recap.credits) && <Row said={`${recap.credits > 0 ? "+" : "−"}${creditsSaid(Math.abs(recap.credits))}`}>Credits</Row>}
             </Section>
           )}
           {recap.votes?.length > 0 && (
@@ -169,7 +171,7 @@ export const YourWeek = ({ from, to, open: startOpen = true }) => {
               {moneyLines((line) => !(line.amount > 0))}
               {smaller(recap.money.out, -1)}
               {recap.money.unpaid > 0 && <Row said={<Change value={-1}>{fmt(recap.money.unpaid)}</Change>}><b>Bills you couldn't pay</b></Row>}
-              {recap.money.unpaid > 0 && (recap.money.research > 0 || hasYourStats({ person })) && <Row soft>{recap.money.research > 0 && <>Your space research took <span data-no-translate>{fmt(recap.money.research)}</span> meanwhile. It is paid out of whatever you hold, and puts nothing by for your bills. </>}{hasYourStats({ person }) && "A month with a bill unpaid brings you no Trust."}</Row>}
+              {recap.money.unpaid > 0 && (recap.money.research > 0 || hasYourStats({ person })) && <Row soft>{recap.money.research > 0 && <>Your research took <span data-no-translate>{fmt(recap.money.research)}</span> meanwhile. It is paid out of whatever you hold, and puts nothing by for your bills. </>}{hasYourStats({ person }) && "A month with a bill unpaid brings you no Trust."}</Row>}
               </>}
               {/* (Of today, so under the newest skip alone.) */}
               {startOpen && <MoneyLasts player={player} date={to} quiet className="oh-week-lasts" />}

@@ -34,7 +34,7 @@ export const PEARL = {
 /** For look.js LOOKS. */
 export const pearlPaints = () => ({ ...Object.fromEntries(Object.entries(slabsLit(how)).map(([name, one]) => [`slab-${name}`, one.more ? { ...one, more: one.more.replaceAll(LEAVES, "vec3(.02, .13, .14), vec3(.12, .50, .46)") } : one])), "slab-water": WATER });
 /** Its parts, as wheel.js gives them. */
-export const pearlParts = () => [0, 1].map((level) => { const b = createSlabs({ seed: 41, fine: !level }), lamps = []; ring(b, lamps); for (const way of CRESCENTS) crescent(b, way * RIGHT, lamps); for (const way of SPOKES) spoke(b, way * RIGHT); core(b, lamps); return { level, turns: false, shapes: b.done(), lamps }; });
+export const pearlParts = (levels = [0, 1]) => levels.map((level) => { const b = createSlabs({ seed: 41, fine: !level }), lamps = []; ring(b, lamps); for (const way of CRESCENTS) crescent(b, way * RIGHT, lamps); for (const way of SPOKES) spoke(b, way * RIGHT); core(b, lamps); return { level, turns: false, shapes: b.done(), lamps }; });
 
 const WIDE = { most: [19, 15], bare: 0, odd: 0, field: 7, gap: 0.02, bevel: 0.05, lift: [0.3, 0.38] }, FINE = { ...WIDE, most: [9, 9], field: 4.5 }, GOLD = { most: [14, 9], bare: 0, odd: 0, gap: 0.02, bevel: 0.12, field: 6, lift: [0.3, 0.32] };
 // A soft curve in many short steps: from one angle of an oval to another, `mid`: [how far out, how high].
