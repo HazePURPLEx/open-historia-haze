@@ -21,4 +21,4 @@ export const poolStuff = (all, water) => {
   }; m.customProgramCacheKey = () => "still-pools"; return m;
 };
 /** What fills the hollows of a world with a theme: still water, or lava. */
-export const stillStuff = (all, theme) => (theme.bog.lava ? lavaStuff(all) : poolStuff(all, theme.water));
+export const stillStuff = (all, theme, spot = false) => (theme.bog.lava ? lavaStuff(all, spot) : poolStuff(all, theme.water));
