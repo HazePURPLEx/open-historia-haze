@@ -166,7 +166,7 @@ function About({ fleet, world, player, when, said, fleets }) {
   const set = (change, done) => void said.write((was) => withFleet(was, player, { id: fleet.id, ...change }, when), done);
   return <div className="oh-fleet-order">
     <label className="oh-space-line"><span>Called</span><input value={name} maxLength={40} onChange={(event) => setName(event.target.value)} onBlur={() => { if (name.trim() && name.trim() !== fleet.name) set({ name }); }} /></label>
-    <div className="oh-space-line"><span>Colour</span><div className="oh-fleet-colours">{FLEET_COLOURS.map((colour) => <button type="button" key={colour} aria-label={colour} aria-pressed={fleet.colour === colour} disabled={said.busy} onClick={() => set({ colour })}><Dot colour={colour} /></button>)}</div></div>
+    <div className="oh-space-line is-under"><span>Colour</span><div className="oh-fleet-colours">{FLEET_COLOURS.map((colour) => <button type="button" key={colour} aria-label={colour} aria-pressed={fleet.colour === colour} disabled={said.busy} onClick={() => set({ colour })}><Dot colour={colour} /></button>)}</div></div>
     <label className="oh-space-line"><span>Led by</span><select value={fleet.lead || ""} disabled={said.busy} onChange={(event) => set({ lead: event.target.value })}><option value="">Nobody</option><option value="robots">Your robots</option>{people.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}{elsewhere(one.id)}</option>)}</select></label>
     {howMany(fleet.ships) > 1 && <>
       <p className="oh-space-under">Make a fleet of its own out of some of them:</p>
@@ -174,7 +174,7 @@ function About({ fleet, world, player, when, said, fleets }) {
       <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy || !picked} onClick={() => void said.write((was) => withFleet(was, player, { from: fleet.id, ships: taken }, when), () => setTaken({}))}>Make a new fleet</button>
     </>}
     {others.length > 0 && <>
-      <label className="oh-space-line"><span>Put it all into</span><select value={into} onChange={(event) => setInto(event.target.value)}><option value="">Choose a fleet</option>{others.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></label>
+      <label className="oh-space-line is-under"><span>Put it all into</span><select value={into} onChange={(event) => setInto(event.target.value)}><option value="">Choose a fleet</option>{others.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></label>
       {into && <button type="button" className="oh-space-go" data-quiet="" disabled={said.busy} onClick={() => void said.write((was) => withJoined(was, player, { id: fleet.id, into }, when))}>Join them</button>}
     </>}
   </div>;
