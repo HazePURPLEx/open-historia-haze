@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-small-slips-in-space",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "Small slips in space",
+        items: [
+          "The Earth's page lists all your satellites now. It showed the eight newest launches and never said that there were more.",
+          "A new governor is no longer thanked for what the one before them did.",
+          "When a weapon would sweep away several bases, the question names them in a proper sentence.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-ship-left-behind",
     kind: "minor",
     date: "2027-01-03",
