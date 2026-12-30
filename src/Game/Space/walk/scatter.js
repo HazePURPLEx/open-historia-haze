@@ -9,7 +9,7 @@ import { createField } from "./strewn.js";
 
 const V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), UP = V(0, 1, 0);
 /** `file`: life/wild/bring.js; `wide`: from and to, in metres; one at most in a square `cell` wide; `reach`: how far off they are drawn; `part`: how many of the squares have one; `solid`: how much of its width nobody walks through; `sunk`: how deep, in its own width; `high`: how much taller, from and to;
-    `own`: how much of its own colours it keeps, 0 to 1; `even`: how light its picture is about; `glows`: its light; `cold`: gone where it is warm; `leans`: how far from upright some stand. */
+    `own`: how much of its own colours it keeps, 0 to 1; `even`: how light its picture is about; `glows`: its light; `cold`: gone where it is warm; `lives`: a tree; `leans`: how far from upright some stand. */
 export const THINGS = Object.freeze({
   mesa: { file: "mesa", wide: [14, 46], cell: 330, reach: 3600, part: 0.5, solid: 0.42, sunk: 0.06, high: [0.8, 1.5], own: 0.12, even: 0.2 },
   sandstone: { file: "sandstone", wide: [2, 9], cell: 34, reach: 800, part: 0.5, solid: 0.4, sunk: 0.04, high: [0.8, 1.25], own: 0.22, even: 0.24 },
@@ -18,6 +18,10 @@ export const THINGS = Object.freeze({
   icefall: { file: "icefall", wide: [3, 15], cell: 58, reach: 1500, part: 0.5, solid: 0.36, sunk: 0.05, high: [0.8, 1.5], own: 0.8, even: 0.42, cold: true },
   salt: { file: "icefall", wide: [2, 9], cell: 50, reach: 1100, part: 0.5, solid: 0.36, sunk: 0.06, high: [0.5, 1.1], own: 0, even: 0.42 },
   crystals: { file: "crystals", wide: [1, 4.6], cell: 26, reach: 520, part: 0.5, solid: 0.4, sunk: 0.05, high: [0.9, 1.5], own: 0.7, even: 0.3, glows: 0.7, cold: true },
+  // (Trees that never stood on the Earth, on green worlds: gone where little lives.)
+  tcrown: { file: "tcrown", wide: [5, 17], cell: 44, reach: 1100, part: 0.6, solid: 0.09, sunk: 0.03, high: [0.85, 1.25], own: 0.86, even: 0.2, lives: true },
+  tshell: { file: "tshell", wide: [5, 16], cell: 44, reach: 1100, part: 0.6, solid: 0.09, sunk: 0.03, high: [0.85, 1.25], own: 0.86, even: 0.2, lives: true },
+  tshelf: { file: "tshelf", wide: [4, 12], cell: 40, reach: 1000, part: 0.6, solid: 0.09, sunk: 0.03, high: [0.95, 1.4], own: 0.86, even: 0.2, lives: true },
 });
 // How many of a kind are drawn finely, plainly and as hardly more than their outline, and up to where: how far off by how wide they are.
 const ROOM = [4, 26, 240], FINE = [5, 26, 1e9];
@@ -28,7 +32,7 @@ const worn = (stuff, its, { cliff, dust, sand }) => {
 };
 /** `all`: what the rest of the picture is drawn with (scene.js); `things`: of open/ordinary.js; `soil`: ground/soils.js; `bars`. Put `group` in the scene, say whose ground it is with `from({ height, sea, seed, floor })` (`floor(x, z)`: how much of the ground is free of sand there, 0 to 1, or nothing) and call `near(x, z)` before each picture. */
 export const createScatter = (all, { things, soil, bars }) => {
-  const group = new Group(), night = { value: 0 }, colours = { cliff: new Color(soil.cliff), dust: new Color(soil.dust), sand: new Color(soil.sand) }, rows = things.map((one) => ({ ...THINGS[one.name], ...one })).filter(({ cold }) => !cold || bars.warmth < 0.45), kinds = [], held = [], put = new Matrix4(), turn = new Quaternion(), lean = new Quaternion(), where = V(), big = V(), side = V();
+  const group = new Group(), night = { value: 0 }, colours = { cliff: new Color(soil.cliff), dust: new Color(soil.dust), sand: new Color(soil.sand) }, rows = things.map((one) => ({ ...THINGS[one.name], ...one })).filter(({ cold, lives }) => (!cold || bars.warmth < 0.45) && (!lives || bars.life > 0.25)), kinds = [], held = [], put = new Matrix4(), turn = new Quaternion(), lean = new Quaternion(), where = V(), big = V(), side = V();
   let fields = null, last = null, busy = true, hole = null, gone = false, waits = rows.length;
   rows.forEach((row, k) => bringThing(row.file).then((it) => { waits -= 1; if (gone) return; const its = worn(wildStuff(all, it, { night, glows: row.glows || 0 }), row, colours), size = it.high.x - it.low.x; kinds[k] = { size, meshes: it.fine.map((shape, n) => { const mesh = new InstancedMesh(shape, its, ROOM[n]); mesh.castShadow = n < 2; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.count = 0; group.add(mesh); held.push(mesh); return mesh; }) }; held.push(its); last = null; }).catch((error) => { waits -= 1; console.warn("[scatter]", error); }));
   const free = (one) => !hole || Math.hypot(one.x - hole.x, one.z - hole.z) > hole.r + one.wide * 0.6;
@@ -44,7 +48,7 @@ export const createScatter = (all, { things, soil, bars }) => {
       last = null; busy = true; const level = (x, z, y, by) => Math.max(Math.abs(height(x + by, z) - y), Math.abs(height(x, z + by) - y), Math.abs(height(x - by, z) - y), Math.abs(height(x, z - by) - y));
       // (They stand in groups, with open ground between: `lies` is where.)
       fields = rows.map((row, k) => createField({ cell: row.cell, reach: row.reach, seed: 900 + (seed % 97) + k * 13, make(x, z, i, j) {
-        const lies = step(0.5, 0.66, cloudy(x / (row.cell * 4.4) + seed * 0.37, z / (row.cell * 4.4), 91 + k, 3)); if (hash(i, j, 902 + k) > row.part * row.much * (0.03 + 1.7 * lies)) return null; const wide = (row.wide[0] + (row.wide[1] - row.wide[0]) * hash(i, j, 903 + k) ** 2.4 * (0.45 + 0.55 * lies)) * row.big; if (keepOff(x, z) < 8 + wide) return null;
+        const lies = step(0.56, 0.7, cloudy(x / (row.cell * 4.4) + seed * 0.37, z / (row.cell * 4.4), 91 + k, 3)); if (hash(i, j, 902 + k) > row.part * row.much * (0.012 + 1.9 * lies)) return null; const wide = (row.wide[0] + (row.wide[1] - row.wide[0]) * hash(i, j, 903 + k) ** 2.4 * (0.45 + 0.55 * lies)) * row.big; if (keepOff(x, z) < 8 + wide) return null;
         const y = height(x, z), slope = level(x, z, y, wide * 0.4); if (y < sea(x, z) - wide * 0.12 || slope > wide * 0.24 || (floor && floor(x, z) < 0.45)) return null;
         return { x, z, y: y - wide * row.sunk - slope * 0.5, wide, solid: wide * row.solid, high: row.high[0] + (row.high[1] - row.high[0]) * hash(i, j, 904 + k), turn: hash(i, j, 905 + k) * 6.283, lean: (row.leans || 0) * hash(i, j, 906 + k) ** 2 };
       } }));

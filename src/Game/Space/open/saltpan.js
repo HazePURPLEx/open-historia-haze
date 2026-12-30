@@ -7,4 +7,4 @@ export const saltOf = ([low, mid, high, patch]) => { const white = mix(high, [0.
   float w_=.10+px_*.42,edge_=smoothstep(w_,w_*.35,one.x)*smoothstep(.9,.2,px_),line_=smoothstep(.05+px_*.035,.0,big.x)*smoothstep(14.,3.,px_),stain_=smoothstep(.50,.70,wide.r*.42+vast.g*.36+mid.b*.22)*.75;
   vec3 crust_=mix(${three(mix(white, mid, 0.16))},${three(mix(mid, patch, 0.35))},stain_*(1.-.7*edge_))*(.86+.12*fine.r+.08*(tiny.r-.5)*some)*(.94+.1*one.y);crust_=mix(crust_,${three(white)},max(edge_*.8,line_*.6));crust_*=1.-.30*smoothstep(w_*1.9,w_,one.x)*(1.-edge_)*smoothstep(.6,.1,px_);
   crust_=mix(crust_,mix(${three(wet)},${three(white)},.30+.4*edge_)*(.75+.2*fine.g),wet_s*.8);vec3 hill_=mix(${three(mix(white, mid, 0.35))},${three(mix(mid, patch, 0.25))},smoothstep(.34,.66,mid.r*.4+fine.r*.25+wide.g*.35))*(.82+.3*mid.g);
-  c=mix(crust_,hill_,max(wall_,smoothstep(.2,.8,vOwn.y))*.9);rough_=mix(.86,.30,wet_s*(1.-wall_));flat_=mix(.8,.25,wet_s);lies+=(1.-wall_)*edge_*(tiny.ba-.5)*1.2;}`; };
+  c=mix(crust_,hill_,max(wall_,smoothstep(.2,.8,vOwn.y))*.9);rough_=mix(.86,.30,wet_s*(1.-wall_));flat_=mix(.3,.15,wet_s);lies+=(1.-wall_)*edge_*(tiny.ba-.5)*1.2;}`; };
