@@ -53,6 +53,25 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The space ports of the Earth, gone over once more (docs/integration/worlds/earth-ports.md).
+  {
+    id: "2027-01-space-ports-finished",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [
+      {
+        title: "The Earth's space ports, finished off",
+        items: [
+          "The space ports get ready much sooner on Windows.",
+          "Andøya lies in snow between its mountains, Baikonur in sandy steppe, and the rainforest stands all round Kourou from the moment you arrive.",
+          "The sea beside the ports is blue out to the horizon, no longer pale like fog.",
+          "The great hall has gates, doors and windows at both its ends. The tower has a door, and a ladder up its back.",
+          "Every parked car has a number plate of its own.",
+          "A thick wood no longer ends on one side of you, on any world.",
+        ],
+      },
+    ],
+  },
   // Row of spikes: each on the skin or cloth at its own height.
   {
     id: "2027-01-row-of-spikes",
