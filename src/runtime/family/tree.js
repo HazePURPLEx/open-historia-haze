@@ -67,6 +67,8 @@ export const familyOf = (world, date, player = "") => {
   for (const row of rows) { const card = cardBy.get(foldName(row.name)); add(rowKey(row), row.name, { born: row.born, died: row.died, sex: row.sex || row.life?.sex, job: row.job, stopped: row.stopped, adopted: row.adopted, record: row, his: h.children.includes(row) }, card && isTheirs(card, row.born) ? card : null); }
   // (Somebody with a card, and the very name of one of his family.)
   for (const row of rows) { const card = cardBy.get(foldName(row.name)); if (card && !people.has(`c:${card.id}`) && list(keys.get(foldName(card.name))).every((one) => people.get(one).card !== card)) add(`c:${card.id}`, card.name, { born: card.born, died: card.died }, card); }
+  // (Somebody else who goes by his very name, by the day each was born.)
+  for (const card of cards) if (sheet.born && card.born && foldName(card.name) === foldName(player) && yearOf(card.born) !== yearOf(sheet.born) && !people.has(`c:${card.id}`)) add(`c:${card.id}`, card.name, { born: card.born, died: card.died }, card);
   const cardKey = (card, facts = {}) => { const own = `c:${card.id}`; return people.has(own) ? add(own, card.name, facts, card) : named(card.name, { born: card.born, ...facts }); };
   for (const row of rows) {
     const me = rowKey(row);

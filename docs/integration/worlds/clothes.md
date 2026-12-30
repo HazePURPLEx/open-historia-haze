@@ -117,4 +117,12 @@ Second part, branch `worlds/clothes-refined-2`:
 
 Looked at as well and found good: skirts and dresses on the sofa, swimwear with the sarong, nightwear, dressing gowns, scarves, hats, gloves, belts on trousers.
 
-Still to do: a loose top over the belted briefs stands out like a bell on full hips; small dark bits at the front edges of the denim jacket where it meets the denim skirt; the dress and its pictures are the biggest files (the picture can't be made much smaller without a loss).
+Third part, branch `worlds/clothes-refined-3`:
+- The front edge of a long coat runs straight down from the seam above: the left side goes only just past the middle, the other one further, underneath (`EDGE`, `PAST`, `DOWN` in `slitShut`). And its front hangs down (`HANGS`): seen from the side it stood out before them like a tent.
+- Long sleeves lost their cuffs above a skirt with a high waistband, since a top is cut off at that height and the arms were made hanging lower: sleeves are left out of it (`vRest` in `clothMaterial`, and `#cover`).
+- The thumb side of a hand, and the sleeve, no longer sink into the wide denim skirt (`beside` 12 cm, `arms`), only while the arm hangs below the hip.
+- A fitted top no longer shows in bits over the waistband in front.
+- Behind a hand that presses the denim skirt in, its inside came out through the hem: the two sides of a lined garment now keep apart there (`deep` below nought).
+- Under an open lined jacket the front of a top is drawn whole: one looked in past the edge at holes in it.
+
+Still to do: a loose top over the belted briefs stands out like a bell on full hips; very small dark bits at the front edges of the denim jacket over a hoodie; the dress and its pictures are the biggest files (the picture can't be made much smaller without a loss).

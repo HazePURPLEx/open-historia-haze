@@ -296,6 +296,21 @@ export const withPlan = (schedule, values) => {
   if (kept.length >= mostOf("m-plans")) return s;
   return normalizeSchedule({ ...s, plans: [...kept, made] });
 };
+// A plan with somebody, as the game itself puts it into words.
+export const PLAN_WITH = Object.freeze({ see: (name) => `See ${name}`, date: (name) => `Date with ${name}`, meet: (name) => `Meet ${name}` });
+// Somebody renamed: they are still who he sees then. What he wrote himself stays as he wrote it.
+export const withScheduleRenamed = (schedule, from, to) => {
+  const name = oneLine(to, 80), was = fold(from); if (!name || !was) return schedule;
+  const moved = (row) => {
+    if (!row) return row;
+    if (Array.isArray(row.with)) return row.with.some((one) => fold(one) === was) ? { ...row, with: row.with.map((one) => (fold(one) === was ? name : one)) } : row;
+    const others = String(row.with ?? "").split(/(\s*(?:,|&|\band\b)\s*)/i), who = same(row.with, from) ? name : others.some((one) => fold(one) === was) ? others.map((one) => (fold(one) === was ? name : one)).join("") : row.with;
+    const said = Object.values(PLAN_WITH).find((say) => same(row.what, say(from)));
+    return who === row.with ? row : { ...row, with: who, ...(said ? { what: said(name) } : {}) };
+  };
+  const rows = (kept) => list(kept).map(moved), next = Object.fromEntries(["plans", "entries", "there"].filter((key) => Array.isArray(schedule?.[key])).map((key) => [key, rows(schedule[key])]));
+  return Object.entries(next).some(([key, kept]) => kept.some((row, at) => row !== schedule[key][at])) ? { ...schedule, ...next } : schedule;
+};
 export const withoutPlan = (schedule, id) => {
   const s = normalizeSchedule(schedule);
   return { ...s, plans: s.plans.filter((plan) => plan.id !== id) };
