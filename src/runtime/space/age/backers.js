@@ -7,6 +7,7 @@ import { addGameDays } from "../../gameDates.js";
 import { gripOf, gripsWorth } from "../../grip.js";
 import { provincesOf } from "../../regions/provinces.js";
 import { withThe } from "../../withThe.js";
+import { readingWorld } from "../../worldLookups.js";
 import { backsOf, SENDS } from "./backing.js";
 import { BACKER_DIALS as DIALS } from "./dials.js";
 import { PROGRAMME_COUNTRIES, withBacks } from "./programmes.js";
@@ -23,10 +24,11 @@ export const backingOf = (world, country, when) => { const say = sayIn(world, co
 // Every country there is: those on the map, and where the game has no map he can look at, those with a programme of their own and his home.
 const landsNow = (world) => { const all = [...new Set(provincesOf(world).map((one) => one.country))]; return all.length ? all : [...new Set([world?.person?.home, ...PROGRAMME_COUNTRIES.filter((name) => name !== "Soviet Union")])].filter(Boolean); };
 // All that back him or would, and those he is nearest to: [{ country, say, back, may }], the most of a say first.
-export const backersAmong = (world, when, countries = landsNow(world)) => {
+// (In one reading of the world: asked country by country, who is who was worked out again for each, and the map waited for it at every change.)
+export const backersAmong = (world, when, countries = landsNow(world)) => readingWorld(world, () => {
   const back = backsOf(world), names = new Set([...gripsWorth(world, countries, when), ...back.map((one) => one.country)]);
   return [...names].map((country) => ({ country, ...backingOf(world, country, when) })).filter((one) => one.back || one.say > 0).sort((a, b) => b.say - a.say || a.country.localeCompare(b.country));
-};
+});
 
 // He asks one, or has one that backs him send something else.
 export const withBacker = (world, player, country, sends, when) => {
