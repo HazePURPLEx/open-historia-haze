@@ -122,7 +122,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
     say, land, renderer, scene, camera, light, all, moving, graphics, get high() { return Boolean(film); }, sea: land.sea, edge: 1e9, /** The sun's shadows are thrown anew with the next picture. */ shadows() { light.shadow.needsUpdate = true; }, settled, rows, lamps: [], solid: () => stops, /** How many squares he should already see things in, but nothing has come yet. */ waits: () => near.reduce((n, it) => n + (!it.rows && Math.hypot(it.x - eye.x, it.z - eye.z) < 3000 ? 1 : 0), 0),
     follow(x, z, now = false) { moment(); return shine(x, z, now); },
     /** How high he stands there: on what is paved or on stilts, else on the ground. */
-    ground: (x, z, y = 0) => { const h = land.height(x, z); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h) : h; },
+    ground: (x, z, y = 0) => { const h = land.height(x, z); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h, land.city ? land.city.deck(x, z) : 0) : h; },
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); seenWide[0] = Math.round(w * ratio); seenWide[1] = Math.round(h * ratio); fit(); },
     /** Settles once all that is seen from here is there, and the graphics card has ready what it is drawn with. */
     async ready() { await skinned; await heavens?.ready; await settled(); await renderer.compileAsync(scene, camera); },
