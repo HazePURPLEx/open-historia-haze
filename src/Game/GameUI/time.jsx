@@ -66,7 +66,7 @@ import { normalizeEventQuote } from "../../runtime/eventQuote.js";
 import { playerFacingJumpError } from "./jumpErrorCopy.js";
 import { Link } from "./window/Link.jsx";
 import { afresh, goTo, standAt, useWayBack } from "./window/trail.js";
-import { EscapeCloses } from "./useEscape.js";
+import { EscapeCloses, EscapeClosesBeside } from "./useEscape.js";
 // (After the window's own, window.css, which it stands on: Link.jsx has asked for that.)
 import { usesPhoneForChats } from "./hudDock.js";
 import "./eventsWorkspace.css";
@@ -893,6 +893,7 @@ const PanelChrome = ({
         <div
         className={eventMode ? "oh-events-workspace oh-win" : oneLook ? "oh-timeline oh-win" : undefined}
         data-reading-mode={eventMode || undefined}
+        data-oh-beside={eventMode ? "" : undefined}
         data-open={eventMode || oneLook ? isOpen : undefined}
         inert={!isOpen ? true : undefined}
         style={{
@@ -982,6 +983,7 @@ const PanelChrome = ({
         )}
 
         {isOpen && !eventMode && onClose && <EscapeCloses onClose={onClose} />}
+        {isOpen && eventMode && onClose && <EscapeClosesBeside onClose={onClose} />}
         {eventToolbar}
         <div className={eventMode ? "oh-events-scroll" : undefined} data-events-scroll={eventMode ? "" : undefined} style={{ display: "flex", flex: eventMode ? 1 : "1 1 auto", flexDirection: "column", gap: "0.85rem", minHeight: 0, overflowY: "auto", padding: "0.95rem 1.25rem 1.25rem", scrollbarWidth: "none" }}>
         {children}

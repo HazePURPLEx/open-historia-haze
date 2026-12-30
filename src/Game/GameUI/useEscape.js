@@ -30,3 +30,36 @@ export const useEscape = (onClose) => {
 };
 // The same, inside a window whose own code returns early before it could call a hook.
 export const EscapeCloses = ({ onClose }) => { useEscape(onClose); return null; };
+
+// Whether the game's menu, Settings or another page over everything was open as he pressed Escape. Those listen for the key themselves, and may be
+// gone from the page before what is under them hears of it: it is looked up first.
+let covered = false;
+export const coverAtPress = () => covered;
+if (typeof window !== "undefined") window.addEventListener?.("keydown", (event) => { if (event.key === "Escape") covered = Boolean(document.querySelector(".oh-menu-card, [aria-modal=true]")); }, true);
+
+// What stands beside the map and stays there while he goes on, such as Events: Escape closes it once nothing else is left to close, no window and
+// nothing on the map (PoliticalMap.jsx, data-back).
+const beside = [];
+export const pressedBeside = (event, page = document) => {
+  if (event.key !== "Escape" || event.isComposing || event.defaultPrevented || covered || open.length || !beside.length || isTyping(event.target)) return false;
+  if (page.querySelector(".oh-flat[data-back]") || !(event.target === page.body || event.target?.closest?.(".oh-flat, [data-oh-map-bar], [data-oh-beside]"))) return false;
+  event.preventDefault();
+  beside.at(-1)();
+  return true;
+};
+const heard = (event) => pressedBeside(event);
+export const openedBeside = (close) => {
+  if (!beside.length && typeof window !== "undefined") window.addEventListener("keydown", heard);
+  beside.push(close);
+  return () => {
+    const at = beside.lastIndexOf(close);
+    if (at >= 0) beside.splice(at, 1);
+    if (!beside.length && typeof window !== "undefined") window.removeEventListener("keydown", heard);
+  };
+};
+export const EscapeClosesBeside = ({ onClose }) => {
+  const ref = useRef(onClose);
+  ref.current = onClose;
+  useEffect(() => openedBeside(() => ref.current?.()), []);
+  return null;
+};
