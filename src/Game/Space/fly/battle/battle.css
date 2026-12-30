@@ -70,6 +70,7 @@
 .oh-loot-gear td[data-better="-1"]::before { content: "▼ "; font-size: .7em; }
 .oh-loot-hidden { clip-path: inset(50%); height: 1px; overflow: hidden; position: absolute; white-space: nowrap; width: 1px; }
 .oh-loot-all { display: grid; gap: .7rem; }
+.oh-battle :is(.oh-loot-all, .oh-loot-choice) ul { list-style: none; margin: 0; padding: 0; }
 .oh-loot-all h3 { font-size: 1.1rem; font-weight: 700; }
 .oh-loot-all li, .oh-loot-choice li { align-items: center; border-top: 1px solid var(--line); display: flex; gap: 1rem; justify-content: space-between; padding: .4rem 0; }
 .oh-battle-end, .oh-loot-choice { max-height: calc(100vh - 2rem); overflow: auto; }
