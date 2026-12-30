@@ -85,3 +85,10 @@ Not tested yet: any of the above in the built game, a real graphics card, the Wi
 - Looked at on the test page: the launch site, dry and cold, and the port with three Freighters.
 - Played in the built game, without a graphics card (under one picture a second, so slow to fly): the launch site by day and night, getting out, walking, climbing in, lifting off, turning round, the question and its six places, Kourou by its number (33 s until the ship stood there), and a saved game opened again with the ship at the launch site.
 - Next: at Kourou, look why the forest stands far off from the field in the game (on the test page it closes round the port); get out, walk and lift off there; save and load with the ship at a port; then a notice of its own (new id, at the top), the tests, the pull request.
+
+### 30 December, from 06:25
+
+- Merged with `try/editor` at `711e4acb7` (0.0.42). The sea of the Earth's ports and the swell of the coast of columns are two different waters (`open/scene.js` waterStuff): never both at once.
+- Thick woods ended on one side, on any world: up to 9,000 far trees are drawn, and the first of the list were taken, in the order in which the squares had been worked out. Now all within 350 m are drawn and of those further off so many that it fits, evenly all round, each as much wider (`walk/strewn.js` evenly, with a test). As many triangles as before.
+- The woods round a port came some seconds after the ship stood there: `stand` set everything down, and the first picture counted the place anew and threw it away. It is counted before now (`land/scene.js` stand). It holds for every measured or level ground on which a ship is put down by the game.
+- The notice: `2027-01-space-ports-finished`.
