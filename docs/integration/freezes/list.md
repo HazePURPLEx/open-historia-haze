@@ -3,7 +3,7 @@
 **2026-12-30 · Claude, "Fix freezes and slow parts" · `claude/project-thread-qpg9fb`.** Built on `try/editor`.
 
 ## For the owner
-Everything found that made the game stand still for more than a second has been mended, or its mend waits to be joined (pull requests 318 and 323, and the one for the picture at the end of a scene). What is left are many short stops of up to 0.6 seconds while a place is opened. The list below has the worst first, with how long the game stands still in all and at once.
+Everything found that made the game stand still for more than a second has been mended, but for the start of a flight above the Earth, or its mend waits to be joined (pull request 366: landing, and getting out of the ship). What is left are many short stops of up to 0.6 seconds while a place is opened. The list below has the worst first, with how long the game stands still in all and at once.
 
 How it was measured: the built game with drawing switched off, on a computer without a graphics card, with the pretend AI. Every stop of the page longer than 0.05 seconds is counted. One run each, so a few tenths up or down mean nothing. A real computer is faster at most of it.
 
@@ -11,6 +11,8 @@ How it was measured: the built game with drawing switched off, on a computer wit
 
 | Where | stops together | the longest | before the mends | state |
 |---|---|---|---|---|
+| "Fly home" from the map: the start of a flight above the Earth | 2.3 s | 1.26 s, then 1.02 s | not mended | open, next |
+| Coming down to Venus, touching down, getting out of the ship | drawing programs waited for: 0 | 0.08 s for saving | 23 programs, nine of them large / 0.15 s for saving | 366 |
 | Skipping a year | 3.5 s | 0.26 s | 7.2 s / 2.2 s | in |
 | Skipping a month | 3.4 s | 0.27 s | 7.5 s / 1.4 s | in |
 | Skipping a day | 2.8 s | 0.45 s, on the first skip after opening the game | 7.5 s / 2.0 s | in |
@@ -26,8 +28,8 @@ How it was measured: the built game with drawing switched off, on a computer wit
 | Opening Space | 2.4 s | 0.43 s | 4.2 s | in |
 | "Spend the evening" with somebody | 4.0 s | 0.29 s | 7.5 s / 1.6 s | pull request 323 |
 | Sit down, Dance or Hug in that evening | 0.1 to 0.5 s | 0.08 to 0.15 s | 1.5 to 1.9 s / 1.1 to 1.4 s | pull request 323 |
-| The small picture at the end of a scene opens | 3.4 s | 0.3 to 0.4 s | 3.3 s / 1.05 s | being sent |
-| The next small picture | 0.7 s | 0.14 s | 1.3 s / 0.63 s | being sent |
+| The small picture at the end of a scene opens | 3.4 s | 0.3 to 0.4 s | 3.3 s / 1.05 s | in |
+| The next small picture | 0.7 s | 0.14 s | 1.3 s / 0.63 s | in |
 | A scene of two lying asleep begins | 2.6 s | 0.37 s | 8.0 s / 2.9 s | in |
 | A kiss begins | 1.9 s | 0.29 s | 2.5 s / 1.5 s | in |
 | A new game | 1.1 s | 0.17 s | the same | fine |
