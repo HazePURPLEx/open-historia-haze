@@ -109,6 +109,7 @@ const NEW_UPDATES = [
         items: [
           "When you send one of your superweapons off, the others beside that star stay where they are. They used to jump to its other side.",
           "One that comes to a star takes a free place beside it.",
+          "Close to a world you can press all of the middle of a superweapon to pick it. Before, only a small spot of it worked.",
         ],
       },
     ],
