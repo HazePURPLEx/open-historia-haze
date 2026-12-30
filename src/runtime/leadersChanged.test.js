@@ -174,3 +174,8 @@ test("the Politics page shows the office", () => {
   assert.deepEqual(politicsView(pm(), { polity: UK, playerId: HE, player: HE }, null).held.map((one) => one.title), ["Prime Minister"]);
   assert.deepEqual(politicsView(world(), { polity: UK, playerId: HE, player: HE }, null).held, []);
 });
+
+test("whoever heads Germany's or Austria's government is its Chancellor where the record gives no title, and a Prime Minister elsewhere", () => {
+  const led = (country) => leaderOf({ politicalActors: { byPolity: { [country]: { politicalSystem: { type: "parliamentary-republic" }, government: { headOfGovernment: { name: "Anna Weiss" } }, parties: [] } } } }, country);
+  assert.equal(led("Germany").title, "Chancellor"); assert.equal(led("Austria").title, "Chancellor"); assert.equal(led("Italy").title, "Prime Minister");
+});

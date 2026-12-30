@@ -25,7 +25,7 @@ import { gripOf } from "./grip.js";
 import { holdOf } from "./theHouse.js";
 import { castOf } from "./inPower/index.js";
 import { withThe } from "./hisOffice.js";
-import { countriesHeLeads, frontedFor, hisOffices, leaderOf, samePerson, withOfficeGivenUp } from "./leadersChanged.js";
+import { countriesHeLeads, frontedFor, HEADS, hisOffices, leaderOf, samePerson, withOfficeGivenUp } from "./leadersChanged.js";
 import { movementsNow } from "./movements.js";
 import { personStatValue } from "./person.js";
 import { getPoliticalProfile, getPoliticalProfileKey, isParliamentarySystem } from "./politicalActors.js";
@@ -240,7 +240,6 @@ export const partyLeader = (world, country, name, date = "") => {
   return (ruling(world, country)[0]?.name === name && leaderOf(world, country).name) || (isAbout(world, country, said) ? said : "") || peopleOf(world, country, name, date).find((person) => person.leadsParty)?.name || "";
 };
 // What whoever leads a country is called, also while nobody does.
-const HEADS = Object.freeze({ Germany: "Chancellor", Austria: "Chancellor" }); // i18n-ignore: titles, kept with the save
 const headTitle = (world, country) => leaderOf(world, country).title || (picks(world, country, "legislative") ? HEADS[country] || "Prime Minister" : "President");
 
 // --- Standing ---------------------------------------------------------------------------------------------------------------

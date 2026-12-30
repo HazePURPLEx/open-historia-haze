@@ -46,21 +46,23 @@ export const samePerson = (a, b) => {
 
 // Who leads a country, of its record: where the government answers to a parliament, whoever heads it, so nobody while that is
 // empty; else the leader the record names, or its head of state. { name, office, title }, all "" for nobody.
-const leaderIn = (actor) => {
+const leaderIn = (actor, country = "") => {
   const government = actor?.government || {};
   const state = nameOf(government.headOfState), head = nameOf(government.headOfGovernment), named = nameOf(actor?.leader);
   const parliament = isParliamentarySystem(actor?.politicalSystem);
   const name = parliament ? head : named || state || head;
   if (!name) return { name: "", office: "", title: "" };
   const office = parliament || (!samePerson(name, state) && samePerson(name, head)) ? "headOfGovernment" : "headOfState";
-  return { name, office, title: titleIn(actor, name, office) };
+  return { name, office, title: titleIn(actor, name, office, country) };
 };
 // i18n-ignore: an office's plain name, where the record has none.
 const PLAIN = { headOfGovernment: "Head of government", headOfState: "Head of state" };
-const titleIn = (actor, name, office) => clean(government(actor, office)?.title) || (samePerson(nameOf(actor?.leader), name) ? clean(actor.leader?.title) : "")
-  || (office === "headOfGovernment" && isParliamentarySystem(actor?.politicalSystem) ? "Prime Minister" : PLAIN[office]);
+// i18n-ignore: the same for whoever heads a government that answers to a parliament, where that is no Prime Minister. Titles, kept with the save.
+export const HEADS = Object.freeze({ Germany: "Chancellor", Austria: "Chancellor" });
+const titleIn = (actor, name, office, country) => clean(government(actor, office)?.title) || (samePerson(nameOf(actor?.leader), name) ? clean(actor.leader?.title) : "")
+  || (office === "headOfGovernment" && isParliamentarySystem(actor?.politicalSystem) ? HEADS[country] || "Prime Minister" : PLAIN[office]);
 const government = (actor, office) => (actor?.government?.[office] && typeof actor.government[office] === "object" ? actor.government[office] : null);
-export const leaderOf = (world, country) => leaderIn(getPoliticalProfile(world, country));
+export const leaderOf = (world, country) => leaderIn(getPoliticalProfile(world, country), country);
 
 // The same, told by a skip's events in their order: [{ country, from, to, date }], each on its event's day. What an event writes
 // is what the record is written from (officeChanges.js, politicalActorOps.js), tried here on a copy.
@@ -121,7 +123,7 @@ export const hisOffices = (world, player) => {
     // (A leader with an office of his own, a party's general secretary, holds neither.)
     const mine = [...held, { office: leads.office, name: leads.name }].filter((one, at, all) => isHim(names, one.name) && all.findIndex((other) => other.office === one.office && isHim(names, other.name)) === at);
     const first = mine.find((one) => one.office === leads.office) || mine[0];
-    return first ? [{ country, office: first.office, title: titleIn(actor, first.name, first.office), as: isHim(names, first.name), leads: Boolean(isHim(names, leads.name)) }] : [];
+    return first ? [{ country, office: first.office, title: titleIn(actor, first.name, first.office, country), as: isHim(names, first.name), leads: Boolean(isHim(names, leads.name)) }] : [];
   });
 };
 // An office of his given up: nobody holds it, until his country chooses somebody (hisOffice.js skipOfficeBlock).
