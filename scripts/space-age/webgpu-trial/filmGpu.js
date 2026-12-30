@@ -1,13 +1,13 @@
 /*! Open Historia — made/film.js once more, for WebGPURenderer © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The same steps with the same numbers as src/Game/Space/made/film.js: shade in corners, glow, film. `more`: reflections of what is on the picture in smooth ground and metal as well.
-import { DepthTexture, FloatType, HalfFloatType, LinearFilter, NearestFilter, Vector2 } from "three";
+import { DepthStencilFormat, DepthTexture, HalfFloatType, LinearFilter, NearestFilter, UnsignedInt248Type, Vector2 } from "three";
 import { AdditiveBlending, NodeMaterial, QuadMesh, RenderTarget } from "three/webgpu";
 import { Continue, Fn, If, Loop, abs, clamp, cos, cross, dot, exp, float, floor, fract, length, max, min, mix, mrt, normalize, normalView, output, pow, roughness, sample, screenCoordinate, select, sin, smoothstep, step, texture, textureLoad, uniform, uv, vec2, vec3, vec4, ivec2 } from "three/tsl";
 import { ssr } from "three/addons/tsl/display/SSRNode.js";
 
 const STEPS = 5, opened = (c) => c.div(max(float(1).sub(max(c.r, max(c.g, c.b)).mul(0.4)), 0.02)), spin = (p) => fract(fract(dot(p, vec2(0.06711056, 0.00583715))).mul(52.9829189));
 export const createFilmGpu = ({ renderer, camera, bright = 0.62, shine = 0.10, more = false }) => {
-  const soft = () => new RenderTarget(8, 8, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false }), light = new RenderTarget(8, 8, { type: HalfFloatType, samples: 4, count: more ? 2 : 1 }); light.depthTexture = new DepthTexture(8, 8, FloatType); light.depthTexture.minFilter = light.depthTexture.magFilter = NearestFilter; if (more) { light.textures[0].name = "output"; light.textures[1].name = "lean"; }
+  const soft = () => new RenderTarget(8, 8, { type: HalfFloatType, minFilter: LinearFilter, magFilter: LinearFilter, depthBuffer: false }), light = new RenderTarget(8, 8, { type: HalfFloatType, samples: 4, stencilBuffer: true, count: more ? 2 : 1 }); light.depthTexture = new DepthTexture(8, 8, UnsignedInt248Type); light.depthTexture.format = DepthStencilFormat; light.depthTexture.minFilter = light.depthTexture.magFilter = NearestFilter; if (more) { light.textures[0].name = "output"; light.textures[1].name = "lean"; }
   const hollow = [soft(), soft()], glow = Array.from({ length: STEPS }, soft), lens = uniform(new Vector2()), half = uniform(new Vector2()), full = uniform(new Vector2()), ends = uniform(new Vector2()), deep = light.depthTexture;
   const quad = new QuadMesh(), made = (node, add = false) => { const m = new NodeMaterial(); m.fragmentNode = node; m.depthTest = m.depthWrite = false; m.toneMapped = false; if (add) { m.transparent = true; m.blending = AdditiveBlending; } return m; };
 

@@ -2,7 +2,7 @@
 // Written in Three's node language: WebGPURenderer turns it into WGSL, and WebGLRenderer into GLSL (through WebGLNodesHandler). So both draw the same sums.
 import { BackSide, CanvasTexture, DoubleSide, SRGBColorSpace } from "three";
 import { MeshBasicNodeMaterial, MeshLambertNodeMaterial, MeshStandardNodeMaterial } from "three/webgpu";
-import { Fn, abs, attribute, cameraPosition, dot, exp, float, floor, fract, fwidth, max, min, mix, normalWorld, normalize, output, positionWorld, pow, screenUV, sin, smoothstep, step, texture, transformNormalToView, uniform, varying, vec2, vec3, vec4 } from "three/tsl";
+import { Fn, abs, attribute, cameraPosition, dot, exp, float, floor, fract, fwidth, max, min, mix, normalWorld, normalize, output, positionWorld, pow, roughness, screenUV, sin, smoothstep, step, texture, transformNormalToView, uniform, varying, vec2, vec3, vec4 } from "three/tsl";
 import { grainOf } from "../../../src/Game/Space/made/look.js";
 
 export const paintLeaf = () => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); x.clearRect(0, 0, 128, 128); for (let n = 0; n < 15; n += 1) { const a = n * 2.4, r = 10 + 40 * Math.sqrt(n / 15), g = 175 + (n * 37) % 80; x.save(); x.translate(64 + Math.cos(a) * r, 64 + Math.sin(a) * r); x.rotate(a + 0.6); x.fillStyle = `rgb(${g - 20},${g},${g - 45})`; x.beginPath(); x.moveTo(-17, 0); x.quadraticCurveTo(0, -12, 19, 0); x.quadraticCurveTo(0, 12, -17, 0); x.fill(); x.strokeStyle = "rgba(60,80,40,.5)"; x.lineWidth = 1; x.beginPath(); x.moveTo(-15, 0); x.lineTo(17, 0); x.stroke(); x.restore(); } const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.generateMipmaps = true; return t; };
@@ -17,6 +17,8 @@ export const createLooks = ({ mirror, wet = false }) => {
   // (Pressed together for the picture itself, so that the edges of lights stay smooth; film.js opens it again.)
   const pressed = (c) => c.div(max(c.r, max(c.g, c.b)).mul(press).add(1)), aired = (m) => { m.outputNode = vec4(pressed(hazed(output.rgb)), output.a); return m; };
 
+  // (What isn't smooth says so, for the reflections of WebGPU with extras: filmGpu.js.)
+  const dull = (c) => Fn(() => { roughness.assign(1); return c; })();
   const wall = attribute("wall", "vec4"), dye = attribute("dye", "vec4"), out = normalize(positionWorld.sub(cameraPosition));
 
   // Glass. Behind each pane is a room with floor, ceiling, lamps and a back wall; how many are lit is `dye.w`. Without polygons: the look is followed into the wall.
@@ -65,15 +67,15 @@ export const createLooks = ({ mirror, wet = false }) => {
 
   }
 
-  const glow = new MeshBasicNodeMaterial(); glow.colorNode = vec4(pressed(hazed(dye.rgb.mul(dye.w))), 1);
+  const glow = new MeshBasicNodeMaterial(); glow.colorNode = dull(vec4(pressed(hazed(dye.rgb.mul(dye.w))), 1));
 
-  const leaf = aired(new MeshLambertNodeMaterial({ side: DoubleSide, map: leafT, alphaTest: 0.45 })); { const t = texture(leafT); leaf.normalNode = transformNormalToView(attribute("normal", "vec3")); leaf.colorNode = vec4(t.rgb.mul(dye.rgb).mul(2.1), t.a); const at = positionWorld; leaf.emissiveNode = t.rgb.mul(dye.rgb).mul(strips(at, vec3(0, -1, 0)).mul(1.4).add(vec3(0.006, 0.05, 0.055))); }
+  const leaf = aired(new MeshLambertNodeMaterial({ side: DoubleSide, map: leafT, alphaTest: 0.45 })); { const t = texture(leafT); leaf.normalNode = transformNormalToView(attribute("normal", "vec3")); leaf.colorNode = dull(vec4(t.rgb.mul(dye.rgb).mul(2.1), t.a)); const at = positionWorld; leaf.emissiveNode = t.rgb.mul(dye.rgb).mul(strips(at, vec3(0, -1, 0)).mul(1.4).add(vec3(0.006, 0.05, 0.055))); }
 
   // The canal: what stands over it, upside down, drawn out by small waves.
   const water = new MeshBasicNodeMaterial(); {
     const at = positionWorld, s = seconds, a = grain(at.xz.mul(vec2(0.055, 0.035)).add(vec2(s.mul(0.006), s.mul(0.010)))), b = grain(at.xz.mul(vec2(0.31, 0.19)).sub(vec2(s.mul(0.013), s.mul(0.021)))), off = positionWorld.sub(cameraPosition).length(), n = a.ba.sub(0.5).mul(0.55).add(b.ba.sub(0.5).mul(0.45)), k = smoothstep(260, 6, off).mul(0.050).add(0.010), look = screenUV.flipX().add(vec2(n.x.negate().mul(k.mul(0.55)), n.y.mul(k.mul(1.7)))), pull = smoothstep(200, 5, off).mul(0.010).add(0.0015);
     const take = (o, w) => texture(mirror, look.add(vec2(0, pull.mul(o)))).rgb.mul(w), seen = take(-2.4, 0.12).add(take(-1.1, 0.23)).add(take(0, 0.30)).add(take(1.1, 0.23)).add(take(2.4, 0.12)), down = max(out.y.negate(), 0), f = pow(down.oneMinus(), 4).mul(0.72).add(0.22);
-    water.colorNode = vec4(pressed(hazed(seen.mul(f).mul(vec3(0.86, 1, 1.02)).add(vec3(0.0012, 0.012, 0.016)))), 1);
+    water.colorNode = dull(vec4(pressed(hazed(seen.mul(f).mul(vec3(0.86, 1, 1.02)).add(vec3(0.0012, 0.012, 0.016)))), 1));
   }
 
   // The sky: moon, thin clouds with the moon behind them, the city's glow from below.
@@ -81,7 +83,7 @@ export const createLooks = ({ mirror, wet = false }) => {
     const w = normalize(varying(attribute("position", "vec3"))), p = w.xz.div(max(w.y, 0.03).add(0.10)), a = grain(p.mul(0.075).add(seconds.mul(0.0006))), b = grain(p.mul(0.29).sub(seconds.mul(0.0009))), thick = smoothstep(0.42, 0.82, a.r.mul(0.72).add(b.r.mul(0.34))).mul(smoothstep(0.02, 0.22, w.y)), toMoon = dot(w, moonAt), r = float(1).sub(min(toMoon, 1)).mul(2).sqrt().div(0.034).toVar(), e = max(fwidth(r), 0.001), disc = smoothstep(float(1).add(e), float(1).sub(e), r);
     const X = normalize(vec3(moonAt.z.negate(), 0, moonAt.x)), Y = vec3(moonAt.y.mul(X.z).sub(moonAt.z.mul(X.y)), moonAt.z.mul(X.x).sub(moonAt.x.mul(X.z)), moonAt.x.mul(X.y).sub(moonAt.y.mul(X.x))), m = vec2(dot(w, X), dot(w, Y)).div(0.034), sea = grain(m.mul(0.10).add(vec2(0.13, 0.42))).r, pit = grain(m.mul(0.42).add(0.2)), face = vec3(1.0, 0.94, 0.78).mul(mix(float(0.55), float(1.25), smoothstep(0.36, 0.60, sea))).mul(pit.b.sub(0.5).mul(0.5).add(1)).mul(max(float(1).sub(r.mul(r).mul(0.35)), 0)).mul(1.15);
     const halo = exp(r.mul(-0.34)).mul(0.20).add(exp(r.mul(-0.085)).mul(0.055)), base = airAt(w), cloud = mix(vec3(0.010, 0.060, 0.072), vec3(0.62, 0.80, 0.74), exp(r.mul(-0.12)).mul(0.55)).add(vec3(0.02, 0.12, 0.13).mul(exp(max(w.y, 0).mul(-4))));
-    sky.colorNode = vec4(pressed(mix(base.add(face.mul(disc)).add(vec3(0.75, 0.95, 0.90).mul(halo)), cloud.mul(b.r.mul(0.7).add(0.6)), thick.mul(0.82).mul(disc.mul(-0.7).add(1)))), 1);
+    sky.colorNode = dull(vec4(pressed(mix(base.add(face.mul(disc)).add(vec3(0.75, 0.95, 0.90).mul(halo)), cloud.mul(b.r.mul(0.7).add(0.6)), thick.mul(0.82).mul(disc.mul(-0.7).add(1)))), 1));
   }
-  return { glass, solid, glow, leaf, water, sky, under: solid, uniforms: { seconds, press }, dispose() { for (const one of [glass, solid, glow, leaf, water, sky, grainT, leafT]) one.dispose(); } };
+  return { glass, solid, glow, leaf, water, sky, under: solid, aired, strips, uniforms: { seconds, press }, dispose() { for (const one of [glass, solid, glow, leaf, water, sky, grainT, leafT]) one.dispose(); } };
 };
