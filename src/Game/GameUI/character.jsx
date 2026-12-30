@@ -56,7 +56,7 @@ import { CompanyAccount } from "./companyAccount.jsx";
 import { keepAYear, keepPart } from "../../runtime/units.js";
 import { nameTaken } from "../../runtime/companyNames.js";
 import { withOwnChange } from "../../runtime/ownChange.js";
-import { companyBoost, companyMonthly, companyVentures } from "../../runtime/ventures.js";
+import { companyBoost, companyVentures, monthInAll } from "../../runtime/ventures.js";
 import { sharesHeld } from "../../runtime/enterprise.js";
 import { centresWorth } from "../../runtime/net/kept.js";
 import { moneyAYear } from "../../runtime/phoneLife.js";
@@ -115,7 +115,7 @@ const LINE = {
   // his earns; its worth only where someone set one ("worth £0 · income £0" on a company taking £7,000 a month).
   businesses: (r, date, fmt = money, { ventures = null } = {}) => {
     const owned = companyVentures(ventures, r.name);
-    const income = (r.income || 0) + (owned.length ? Math.round(companyMonthly(owned, companyBoost(r.directors, { account: Boolean(r.account) })) * 12) : 0);
+    const income = (r.income || 0) + (owned.length ? Math.round(owned.reduce((sum, venture) => sum + monthInAll(venture, companyBoost(r.directors, { account: Boolean(r.account) })), 0) * 12) : 0);
     return [r.kind, `${r.stake}%`, r.value ? `worth ${fmt(r.value)}` : "", `income ${fmt(income)} a year${r.cash ? " in cash" : r.account ? " into its account" : ""}`, r.status, r.heldBy ? `in ${r.heldBy}'s name` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · ");
   },
   possessions: (r, date, fmt = money) => [r.wearing ? "wearing" : "", r.heldBy ? `in ${r.heldBy}'s name` : "", r.location, r.value ? (r.quantity > 1 ? `worth ${fmt(r.value)} each, ${fmt(r.value * r.quantity)} in all` : `worth ${fmt(r.value)}`) : "", r.upkeep ? `costs ${fmt(r.upkeep)} a year` : "", r.secret ? "secret" : ""].filter(Boolean).join(" · "),
