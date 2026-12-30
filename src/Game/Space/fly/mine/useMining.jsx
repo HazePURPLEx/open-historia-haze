@@ -9,6 +9,7 @@ import { holdUsed } from "../../../../runtime/space/age/hold.js";
 import { dugOf, PIECES, roomFor, skims, withMined } from "../../../../runtime/space/age/ores.js";
 import { farSaid } from "../../land/over.js";
 import { METRES } from "../../../../runtime/space/shipSizes.js";
+import { DIG } from "../../walk/dig/dig.js";
 import { createMine, MINE } from "./mine.js";
 import "./mine.css";
 
@@ -46,13 +47,13 @@ export const useMining = ({ where, shows }) => {
     walked: useCallback((pen, { dig, walk }) => {
       if (!dig) return; const { on, out } = dig, next = on ? { good: on.rock.good, rock: on.rock, far: 0 } : dig.nearest(); if (!next) return; const { rock, good, far } = next;
       if (next.at) { const p = next.at.clone().project(walk.camera), front = p.z < 1, x = ((p.x + 1) / 2) * window.innerWidth, y = ((1 - p.y) / 2) * window.innerHeight; if (front && Math.abs(p.x) < 1 && Math.abs(p.y) < 1 && far > 5) { word(pen, nameOf(good), x, y - 24, INK); word(pen, farSaid(far), x, y - 7, GOLD); } }
-      if (on || far < 12) says({ good, left: rock.left, all: rock.all, done: rock.done, full: own.room(good) <= 0, works: dig.lit && Boolean(on), empty: rock.left <= 0, does: out ? (on ? "cut" : "nearer") : "take" });
+      if (on || far < 12) says({ good, left: rock.left, all: rock.all, done: rock.done, full: own.room(good) <= 0, works: dig.lit && Boolean(on), empty: rock.left <= 0, does: out ? (on ? "cut" : far < DIG.reach ? "point" : "nearer") : "take" });
     }, [own, says]),
     write: own.write, view: shows && seen ? <MinePanel {...seen} /> : null,
   };
 };
 
-const SAYS = { ship: <>Hold <kbd>G</kbd> to mine it</>, closer: "Fly closer to mine it", take: <>Press <kbd>G</kbd> for your cutter</>, nearer: "Walk up to the rock", cut: "Hold the left mouse button to cut" };
+const SAYS = { ship: <>Hold <kbd>G</kbd> to mine it</>, closer: "Fly closer to mine it", take: <>Press <kbd>G</kbd> for your cutter</>, nearer: "Walk up to the rock", point: "Point at the rock", cut: "Hold the left mouse button to cut" };
 const MinePanel = ({ good, left, all, done, used, most, more, full, works, does, empty, clouds }) => <div className="oh-job-task oh-mine">
   <p>{nameOf(good)}</p>
   {!empty && <div><span>{clouds ? "Out of the clouds" : "Next piece"}</span><b>{clouds ? "" : `${left} of ${all} pieces left`}</b><i style={{ "--much": done, "--tint": "#dba94c" }} /></div>}

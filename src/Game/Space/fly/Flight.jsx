@@ -94,7 +94,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
   const out = useCallback(() => { keepWhere(); const { world, when } = today(), place = fliesRound(world, when.date), stands = ground.current?.where()?.key; latest.current.onEnd(); if (place) latest.current.go(stands && colonyBy(world, stands) ? { colony: stands } : { place: place === "earth" ? "orbit" : place }); }, [keepWhere]);
   // Into the city of a great people, from where he has landed: his ship stands there meanwhile.
   const intoCity = useCallback(() => { keepWhere(); const { world, when } = today(), place = fliesRound(world, when.date); latest.current.onEnd(); latest.current.go({ place, level: 1 }); latest.current.visit(place); }, [keepWhere]);
-  const foot = useFoot(), { own: his } = foot, afoot = below?.mode === "foot";
+  const foot = useFoot(), { own: his, it: onFoot } = foot, afoot = below?.mode === "foot";
   const mode = useSeat({ kind: "ship", can: stage === "fly" && !foot.busy, onEsc: () => { if (meets) meets(); else if (stage === "fight") battle.current?.escape(); else if (!["trip", "down", "dock", "searched"].includes(stage)) out(); } });
   useEffect(() => { latest.current = { ...latest.current, stage, away, mode, land, meets, said, player, go, bars, onEnd, aboard, visit, jobs, mining, afoot, busy: foot.busy, near: foot.near }; });
   const plays = stage === "fly" && mode === "in" && afoot && !foot.busy; useFootKeys(foot, { plays, mode });
@@ -213,7 +213,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
     const size = () => { const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight), dots = window.devicePixelRatio || 1; fly.current?.size(w, h, sharp.ratio); ground.current?.size(w, h, sharp.ratio); over.current.width = w * dots; over.current.height = h * dots; pen.setTransform(dots, 0, 0, dots, 0, 0); };
     // Down there: what is over the picture, and what E does. (React only hears of it when the words are others.)
     const onGround = (told, steers) => {
-      const its = ground.current, { hint, does } = saidDown(told), key = [told.mode, told.stage, hint, does].join("|"); if (steers) drawDown(pen, told, pointer.current, { name: its.mark.name, homes: its.homes }); else pen.clearRect(0, 0, window.innerWidth, window.innerHeight); if (steers && told.mode === "foot" && his.it.current) latest.current.mining.walked(pen, his.it.current);
+      const its = ground.current, { hint, does } = saidDown(told), key = [told.mode, told.stage, hint, does].join("|"); if (steers) drawDown(pen, told, pointer.current, { name: its.mark.name, homes: its.homes }); else pen.clearRect(0, 0, window.innerWidth, window.innerHeight); if (steers && told.mode === "foot" && onFoot.current) latest.current.mining.walked(pen, onFoot.current);
       if (key !== stoodAs) { const had = stoodAs.split("|"); stoodAs = key; setBelow({ mode: told.mode, stage: told.stage, hint, does }); setLand(null); if (told.mode === "ship" && told.stage === "landed" && had[1] !== "landed") landedAt(its.where()); }
       if (low.current) low.current.hidden = true; if (speed.current) speed.current.textContent = told.mode === "ship" && told.stage === "air" ? `${quickSaid(told.speed)} a second · ${farSaid(told.high)} up` : "";
     };
@@ -271,7 +271,7 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
     window.addEventListener("resize", size); window.addEventListener("blur", letGo); window.addEventListener("focus", back); window.addEventListener("pointermove", onMove); document.documentElement.addEventListener("pointerleave", onOut);
     const onUp = (event) => { if (event.button === 0) held.current.fire = false; if (event.button === 2 && held.current.eyes) { held.current.eyes = null; onMove(event); } }; window.addEventListener("mouseup", onUp);
     return () => { gone = true; cancelAnimationFrame(frame); sounds.stop(); if (document.pointerLockElement) document.exitPointerLock(); ground.current?.dispose(); ground.current = null; latest.current.jobs.gone(); roam.current?.stop(); roam.current = null; fly.current?.dispose(); fly.current = null; window.removeEventListener("resize", size); window.removeEventListener("blur", letGo); window.removeEventListener("focus", back); window.removeEventListener("pointermove", onMove); window.removeEventListener("mouseup", onUp); document.documentElement.removeEventListener("pointerleave", onOut); };
-  }, [asIs, dressed, his, landedAt, leave, nothingUnder, onWay, placed, standsAt]);
+  }, [asIs, dressed, his, landedAt, leave, nothingUnder, onFoot, onWay, placed, standsAt]);
 
   // (Before anything else of the game hears them: its maps have keys of their own.)
   useEffect(() => {
