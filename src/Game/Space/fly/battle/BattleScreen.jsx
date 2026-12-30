@@ -11,6 +11,8 @@ import { designOf } from "../../../../runtime/space/age/design.js";
 import { looksOf } from "../../../../runtime/space/age/races.js";
 import { goOn, holdTime } from "../../../Live/clock.js";
 import { moneySaid } from "../../spaceView.js";
+import { choose, createTrigger } from "../arsenal/fire.js";
+import { Rack } from "../arsenal/Rack.jsx";
 import { chooseNext, chosenOf, dodge, giveOrder, pushPower, there } from "./battle.js";
 import { loadLair } from "./lair.js";
 import { clearMarks, markAbove, markFlying } from "./marks.js";
@@ -47,6 +49,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
   const [stage, setStage] = useState("wait"), [hud, setHud] = useState(null), [call, setCall] = useState(""), [end, setEnd] = useState(null), [asks, setAsks] = useState(false), [touch, setTouch] = useState(touches), [keys, setKeys] = useState(true);
   const canvas = useRef(null), over = useRef(null), fly = useRef(null), told = useRef(null), held = useRef({}), pointer = useRef({ x: 0, y: 0 }), latest = useRef({}), picked = useRef([]), box = useRef(null), called = useRef(0), pressed = useRef({}), touched = useRef(touch), given = useRef({ fight, world, place, craft, each: 1 });
   useEffect(() => { latest.current = { stage, asks, onOver, onAway }; touched.current = touch; });
+  const [trigger] = useState(createTrigger);
   const say = useCallback((words, seconds = 3) => { called.current = seconds; setCall(words); }, []);
   useEffect(() => { holdTime(); return goOn; }, []);
   useImperativeHandle(ref, () => ({ escape: () => { if (["fly", "above"].includes(latest.current.stage)) { held.current = {}; setAsks((had) => !had); } else if (latest.current.stage === "none") latest.current.onAway(); } }), []);
@@ -54,7 +57,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
   // --- The picture
   useEffect(() => {
     const { fight: its, world: now, craft: his } = given.current, sound = spaceSound(), sounds = sound.flight(), { sides, each } = drawnSides(its.sides), pen = over.current.getContext("2d");
-    const calm = reduceMotionEnabled(); let gone = false, frame = 0, before = 0, noise = 0, written = 0, ended = false, away = false;
+    const calm = reduceMotionEnabled(); let turned = 0, gone = false, frame = 0, before = 0, noise = 0, written = 0, ended = false, away = false;
     const sharp = createSharpness(window.devicePixelRatio), size = () => { const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight), dots = window.devicePixelRatio || 1; fly.current?.size(w, h, sharp.ratio); over.current.width = w * dots; over.current.height = h * dots; pen.setTransform(dots, 0, 0, dots, 0, 0); };
     const letters = Math.round((parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) * 0.88);
     // (Many shoot at once: only so many of the others' shots a second are heard, and the near ones.)
@@ -62,6 +65,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       if (away) return; const near = where.far, mine = Boolean(one.his || one.ship?.you), kind = one.ship && KINDS[one.ship.kind];
       if (one.kind === "shot") { if (mine) sounds.shot(one.what, where); else if (near < 240 && noise < 5 && one.what !== "flak") { noise += 1; sounds.shot(one.what, where); } }
       else if (one.kind === "hit") { if (mine || near < 60) sounds.hit(where); } else if (one.kind === "burst") sounds.burst(one.ship?.k.big ? { ...where, far: near / 4 } : where); else if (one.kind === "blast") { if (near < 200) sounds.blast(where); } else if (one.kind === "bump") sounds.bump();
+      else if (one.kind === "arms") sounds.arms(one.what, ["wrecked", "closed", "opened", "leapt"].includes(one.what) ? { ...where, far: near / 4 } : where);
       else if (one.kind === "lance") sounds.shot("slug", { ...where, far: near / 5 });
       else if (one.kind === "routed") say(KINDS[sides[1].lead].big ? `Their ${KINDS[sides[1].lead].name.toLowerCase()} is down, and the rest are running` : "They have lost too many, and the rest are running", 5);
       else if (one.kind === "bare" && one.ship?.you) say("Your shield is down", 1.8);
@@ -76,11 +80,11 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
     const turn = (at) => {
       if (gone) return; frame = requestAnimationFrame(turn); const real = (at - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), { stage: is, asks: waits } = latest.current, w = window.innerWidth, h = window.innerHeight; before = at; if (waits) { sounds.stop(); return; }
       const above = is === "above"; noise = Math.max(0, noise - dt * 9); if (above) { const by = dt * 0.7, { right, left: to, ahead, back } = held.current; fly.current.slide(((right ? 1 : 0) - (to ? 1 : 0)) * by, ((ahead ? 1 : 0) - (back ? 1 : 0)) * by); }
-      const it = fly.current.frame(dt, ended ? {} : held.current, ended ? { x: 0, y: 0 } : pointer.current, above); told.current = it; clearMarks(pen, w, h, letters);
-      if (!ended) { if (above) { if (it.above > 0.98) markAbove(pen, it, { picked: picked.current, box: box.current }); } else if (it.above < 0.05 && !it.you?.down) markFlying(pen, it, { pointer: pointer.current, w, h, slug: his.row.shot.kind === "slug", calm, behind: it.behind > 1 ? `${it.behind} behind you` : "One behind you" }); }
+      const it = fly.current.frame(dt, ended ? {} : held.current, ended ? { x: 0, y: 0 } : pointer.current, above); trigger.seen(held.current); told.current = it; clearMarks(pen, w, h, letters);
+      if (!ended) { if (above) { if (it.above > 0.98) markAbove(pen, it, { picked: picked.current, box: box.current }); } else if (it.above < 0.05 && !it.you?.down) markFlying(pen, it, { pointer: pointer.current, w, h, slug: his.row.shot.kind === "slug", arms: it.arms, calm, behind: it.behind > 1 ? `${it.behind} behind you` : "One behind you" }); }
       if (called.current > 0) { called.current -= dt; if (called.current <= 0) setCall(""); }
-      if (is === "fly" && !away && !it.you?.down && fly.current.state.flight) { const { burn, beam } = fly.current.state.flight; sounds.set({ ship: his.key, burn, beam: Boolean(beam) }); } else sounds.stop();
-      written += dt; if (written > EVERY && !ended) { written = 0; const next = { ours: left(fly.current.state, 0), theirs: left(fly.current.state, 1), shield: Math.round((it.you?.shield ?? 0) * 100), hull: Math.round((it.you?.hull ?? 0) * 100), power: it.power, order: it.order.do, down: Boolean(it.you?.down) }; setHud((had) => (JSON.stringify(had) === JSON.stringify(next) ? had : next)); }
+      if (is === "fly" && !away && !it.you?.down && fly.current.state.flight) { const { burn, beam } = fly.current.state.flight; sounds.set({ ship: his.key, burn, beam: Boolean(beam) }); sounds.charge(it.arms?.charge || 0); } else sounds.stop();
+      written += dt; if (written > EVERY && !ended) { written = 0; const next = { ours: left(fly.current.state, 0), theirs: left(fly.current.state, 1), shield: Math.round((it.you?.shield ?? 0) * 100), hull: Math.round((it.you?.hull ?? 0) * 100), power: it.power, order: it.order.do, down: Boolean(it.you?.down), arms: it.arms && { at: it.arms.at, rows: it.arms.rows.map((one) => ({ ...one, ready: Math.round(one.ready * 50) / 50 })) } }; setHud((had) => (JSON.stringify(had) === JSON.stringify(next) ? had : next)); }
       // On a slow graphics card the picture is drawn with fewer points, and the fire less finely, until it goes smoothly.
       if (is === "fly" && sharp.frame(real)) { fly.current.fine(sharp.ratio < 0.8 ? 8 : 11); size(); }
       if (it.over && !ended && !above) void finish(it.over);
@@ -97,13 +101,13 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       if (near) { giveOrder(state, { do: "attack", on: near.id }, ids); return; } const to = fly.current.placeAt((x / window.innerWidth) * 2 - 1, 1 - (y / window.innerHeight) * 2); if (to) giveOrder(state, { do: "go", at: to }, ids);
     };
     const onUp = (event) => {
-      if (event.button !== 0) return; held.current.fire = false; if (!box.current || !told.current) return; const { x, y, to } = box.current; box.current = null; if (Math.hypot(to.x - x, to.y - y) < 6) { clicked(to); return; }
+      if (event.button === 2) trigger.up(held.current); if (event.button !== 0) return; held.current.fire = false; if (!box.current || !told.current) return; const { x, y, to } = box.current; box.current = null; if (Math.hypot(to.x - x, to.y - y) < 6) { clicked(to); return; }
       const [x0, x1] = [Math.min(x, to.x), Math.max(x, to.x)], [y0, y1] = [Math.min(y, to.y), Math.max(y, to.y)]; picked.current = told.current.marks.filter((one) => !one.foe && one.x > x0 && one.x < x1 && one.y > y0 && one.y < y1).map((one) => one.id);
     };
-    const onWheel = (event) => { if (latest.current.stage === "above") fly.current?.slide(0, 0, Math.exp(event.deltaY * 0.001)); };
+    const onWheel = (event) => { if (latest.current.stage === "fly" && !latest.current.asks && Math.abs(event.deltaY) > 2) { const now = performance.now(), { arsenal } = fly.current?.state || {}; if (arsenal && now - turned > 140) { turned = now; choose(arsenal, arsenal.at + Math.sign(event.deltaY)); } return; } if (latest.current.stage === "above") fly.current?.slide(0, 0, Math.exp(event.deltaY * 0.001)); };
     window.addEventListener("resize", size); window.addEventListener("blur", letGo); window.addEventListener("focus", back); window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp); window.addEventListener("wheel", onWheel, { passive: true }); document.documentElement.addEventListener("pointerleave", onOut);
     return () => { gone = true; cancelAnimationFrame(frame); sounds.stop(); sound.mood(""); fly.current?.dispose(); fly.current = null; window.removeEventListener("resize", size); window.removeEventListener("blur", letGo); window.removeEventListener("focus", back); window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); window.removeEventListener("wheel", onWheel); document.documentElement.removeEventListener("pointerleave", onOut); };
-  }, [say]);
+  }, [say, trigger]);
 
   // --- What a key or a thumb asks for
   const act = useCallback((what) => {
@@ -121,8 +125,10 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
     const onKey = (event) => {
       const { stage: is, asks: waits } = latest.current, { code } = event;
       // (A key let go is let go, whatever else is held down with it: or he would fly on by himself.)
-      if (event.type === "keyup" && KEYS[code]) held.current[KEYS[code]] = false; if (waits || !["fly", "above"].includes(is) || event.ctrlKey || event.metaKey || event.altKey || !fly.current) return; const does = KEYS[code];
+      if (event.type === "keyup" && KEYS[code]) held.current[KEYS[code]] = false; if (event.type === "keyup" && code === "KeyF") trigger.up(held.current); if (waits || !["fly", "above"].includes(is) || event.ctrlKey || event.metaKey || event.altKey || !fly.current) return; const does = KEYS[code];
       if (does) { held.current[does] = event.type === "keydown"; event.preventDefault(); event.stopPropagation(); if ((does === "left" || does === "right") && is === "fly" && event.type === "keydown" && !event.repeat) { const now = performance.now() / 1000; if (now - (pressed.current[does] ?? -9) < TWICE) dodge(fly.current.state, does === "right" ? 1 : -1); pressed.current[does] = now; } return; }
+      if (code === "KeyF" && is === "fly" && fly.current.state.arsenal) { if (event.type === "keyup") trigger.up(held.current); else if (!event.repeat) trigger.down(held.current); event.preventDefault(); event.stopPropagation(); return; }
+      if (code === "KeyX" && is === "fly" && fly.current.state.arsenal) { if (event.type === "keydown" && !event.repeat) choose(fly.current.state.arsenal, fly.current.state.arsenal.at + 1); event.preventDefault(); event.stopPropagation(); return; }
       if ((code === "KeyC" || code === "KeyT") && is === "fly") { event.preventDefault(); event.stopPropagation(); if (event.type === "keydown" && !event.repeat) act(code === "KeyC" ? "dodge" : "target"); return; }
       // (Tab went to buttons of the map behind the fight, unseen, and the next Enter pressed them. Every button here has a key of its own.)
       if (code === "Tab") { event.preventDefault(); event.stopPropagation(); return; }
@@ -132,14 +138,14 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       else { const what = ORDERS[code], aims = state.aimed || chosenOf(state); giveOrder(state, what === "attack" ? (aims ? { do: "attack", on: aims.id } : { do: "free", on: 0 }) : { do: what, on: 0 }, is === "above" && picked.current.length ? picked.current : null); if (what === "attack" && is === "fly" && sum(left(state, 0))) say(aims ? `The fleet goes for that ${KINDS[aims.kind].name.toLowerCase()}` : "The fleet attacks as it likes", 2); }
     };
     window.addEventListener("keydown", onKey, true); window.addEventListener("keyup", onKey, true); return () => { window.removeEventListener("keydown", onKey, true); window.removeEventListener("keyup", onKey, true); };
-  }, [act, say]);
+  }, [act, say, trigger]);
 
   // (What the keys do stands there for the first seconds of a battle, and then only "Keys", as while he flies: FlightKeys.jsx.)
   useEffect(() => { if (!keys || stage !== "fly") return undefined; const clock = window.setTimeout(() => setKeys(false), KEYS_STAY); return () => window.clearTimeout(clock); }, [keys, stage]);
 
   const flies = stage === "fly" || stage === "above", [ours, theirs] = fight.sides, fleet = sum(ours.ships) > 0, { each } = drawnSides(fight.sides);
   return <section className="oh-battle" data-stage={stage} data-touch={touch ? "" : undefined} data-steers={stage === "fly" && !asks ? "" : undefined} aria-label="A battle in space">
-    <canvas ref={canvas} onPointerDown={(event) => { if (event.button !== 0 || asks) return; if (event.pointerType === "touch" && !touch) { setTouch(true); if (fly.current) fly.current.state.helps = TOUCHED; } if (stage === "fly" && event.pointerType !== "touch") held.current.fire = true; else if (stage === "above") { const from = { x: event.clientX, y: event.clientY }; box.current = { ...from, to: from }; } }} /><canvas ref={over} className="oh-battle-over" aria-hidden="true" />
+    <canvas ref={canvas} onContextMenu={(event) => event.preventDefault()} onPointerDown={(event) => { if (event.button === 2 && stage === "fly" && !asks) trigger.down(held.current); if (event.button !== 0 || asks) return; if (event.pointerType === "touch" && !touch) { setTouch(true); if (fly.current) fly.current.state.helps = TOUCHED; } if (stage === "fly" && event.pointerType !== "touch") held.current.fire = true; else if (stage === "above") { const from = { x: event.clientX, y: event.clientY }; box.current = { ...from, to: from }; } }} /><canvas ref={over} className="oh-battle-over" aria-hidden="true" />
     {stage === "wait" && <p className="oh-battle-word" role="status">Everybody to their guns</p>}
     {stage === "none" && <div className="oh-battle-ask" role="alertdialog" aria-label="The battle can't be drawn"><p>The battle can&apos;t be drawn on this computer just now. Nothing of it has happened.</p><button type="button" onClick={onAway}>Back to your ship</button></div>}
     {flies && hud && <>
@@ -149,6 +155,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
         <p>{[["guns", "Q", "Guns"], ["shield", "E", "Shield"], ["engine", "R", "Engine"]].map(([key, letter, says]) => <span key={key} data-on={hud.power === key ? "" : undefined} onPointerDown={touch ? () => pushPower(fly.current.state, key) : undefined}><kbd>{letter}</kbd> {says}</span>)}</p>
       </div>
       {fleet && <div className="oh-battle-panel oh-battle-fleet"><b data-no-translate="">{ours.name}</b>{[["attack", "Attack my target"], ["guard", "Protect me"], ["hold", "Hold here"], ["back", "Fall back"]].map(([key, says], n) => <span key={key} data-on={hud.order === key ? "" : undefined} onPointerDown={touch ? () => order(key) : undefined}><kbd>{n + 1}</kbd> {says}</span>)}</div>}
+      {stage === "fly" && !hud.down && <Rack arms={hud.arms} touch={touch} onChoose={(n) => { const { arsenal } = fly.current?.state || {}; if (arsenal) choose(arsenal, n); }} onFire={(on) => (on ? trigger.down(held.current) : trigger.up(held.current))} />}
       {!keys && stage === "fly" ? <button type="button" className="oh-battle-panel oh-battle-keys" onClick={() => setKeys(true)}>Keys</button> : <p className="oh-battle-panel oh-battle-keys">{stage === "above" ? <>Everything stands still. {fleet ? "Drag a box round ships of yours, then click an enemy to attack it, or a place to go there. With none picked, the order is for all. " : ""}<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move the view, the wheel zooms, <kbd>Space</kbd> goes on</> : <>The mouse steers and shoots, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> fly, <kbd>Shift</kbd> faster, <kbd>T</kbd> next target, <kbd>C</kbd> or <kbd>A</kbd> <kbd>A</kbd> dodge, <kbd>V</kbd> first person, <kbd>Space</kbd> stop and see it from above, <kbd>Esc</kbd> leave</>}</p>}
       {touch && !asks && <Thumbs holds={holds} steers={steers} does={act} still={stage === "above"} />}
       {call && <p className="oh-battle-panel oh-battle-call" role="status">{call}</p>}

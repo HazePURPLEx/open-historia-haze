@@ -10,6 +10,7 @@ import { CrewRow } from "./aboard/Crew.jsx";
 import { canWalkIn } from "./aboard/ofShip.js";
 import { canSteerOwn } from "./near/TakeControl.jsx";
 import { useIntoView } from "./intoView.js";
+import { ShipGear } from "./ShipGear.jsx";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
 import { daySaid, moneySaid, shipSaid } from "./spaceView.js";
 import "./yourShip.css";
@@ -44,6 +45,7 @@ export function YourShip({ world, player, when, said, go, map, onTree, form = "s
     {flown && !choosing && !here && <p>{shipSaid(world, date)}</p>}
     {flown && !choosing && here && (!away || held) && <button type="button" className="oh-space-go" disabled={said.busy} onClick={() => map.fly()}>{map.inShip ? "Back to your ship" : held ? (canSteerOwn(world, date) ? "Take control" : "Fly on") : "Fly"}</button>}
     {flown && !choosing && here && canWalkIn(world, flown.kind) && <button type="button" className="oh-space-go" data-quiet="" onClick={() => map.board(flown.id)}>Walk aboard</button>}
+    {flown && !choosing && <ShipGear {...{ world, when, said }} />}
     {flown && !choosing && <CrewRow world={world} ship={flown.id} onOpen={() => go({ page: "crew" })} />}
     {flown && <button type="button" className="oh-win-quiet" aria-expanded={open} onClick={() => { setOpen(!open); setPick(""); said.clear(); if (open) onKept?.(); }}>{open ? "Keep this one" : "Another ship"}</button>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
