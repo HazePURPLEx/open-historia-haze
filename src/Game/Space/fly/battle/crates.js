@@ -76,8 +76,8 @@ export const createDrift = ({ seed = 1, take = () => null } = {}) => {
       rows = rows.filter((one) => {
         // (It slows down to a drift, and never quite stands.)
         one.age += dt; const quick = one.way.length(); if (quick > 0.5) one.way.multiplyScalar(1 - Math.min(0.9, 0.55 * dt)); if (one.age < 0.9 || !you) { one.at.addScaledVector(one.way, dt); one.turn.premultiply(turn.setFromAxisAngle(one.axis, one.spin * dt)); one.pull = 0; return true; }
-        const far = to.copy(you.at).sub(one.at).length(); if (one.waits && far > AGAIN) one.waits = false; if (far < PULLS && !one.waits) { one.pull = Math.min(1, (one.pull || 0) + dt * 1.6); one.at.addScaledVector(you.way, dt * one.pull * 0.9).addScaledVector(to.normalize(), Math.min(far, dt * one.pull * (16 + (PULLS - far) * 1.4))); } else { one.pull = 0; one.at.addScaledVector(one.way, dt); }
-        one.turn.premultiply(turn.setFromAxisAngle(one.axis, one.spin * dt * (1 + 5 * one.pull))); if (one.waits || one.at.distanceTo(you.at) > ABOARD) return true;
+        const far = to.copy(you.at).sub(one.at).length(); let there = false; if (one.waits && far > AGAIN) one.waits = false; if (far < PULLS && !one.waits) { one.pull = Math.min(1, (one.pull || 0) + dt * 1.6); const comes = dt * one.pull * (16 + (PULLS - far) * 1.4); there = comes >= far; one.at.addScaledVector(you.way, dt * one.pull * 0.9).addScaledVector(to.normalize(), Math.min(far, comes)); } else { one.pull = 0; one.at.addScaledVector(one.way, dt); }
+        one.turn.premultiply(turn.setFromAxisAngle(one.axis, one.spin * dt * (1 + 5 * one.pull))); if (one.waits || (!there && one.at.distanceTo(you.at) > ABOARD)) return true; // (`there`: with few pictures a second and a quick ship it would hang beside him for ever, as far off as he flies in one of them.)
         const left = take(one.thing, one.id); if (!left) return false; one.thing = left; one.waits = true; one.way.copy(any()).multiplyScalar(5).addScaledVector(you.way, 0.5); return true;
       });
     },

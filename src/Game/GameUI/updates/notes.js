@@ -67,6 +67,21 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Space/open/tiles.js `was`, open/bog.js, open/height.js `dale`, walk/lava.js `melt`.
+  {
+    id: "2027-01-same-land",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Planets keep their shape as you fly closer",
+      items: [
+        "Venus and other worlds of lava: the rivers and lakes you see from above are the same ones down on the ground. No more ridges rise out of them.",
+        "Lava looks right from far and near: smooth and bright from high up, with drifting sheets of dark crust lower down, and plates with glowing cracks when you stand beside it.",
+        "On all planets hills, cracks and rocks no longer pop up in front of you on the way down. What is too small to see from high up grows in slowly, and so does the light on it.",
+        "Tall spikes of ice and slate, and rock towers in canyons, can be seen from much further off.",
+      ],
+    }],
+  },
   // scripts/scenarios/testing-mode.mjs
   {
     id: "2027-01-testing-mode",
@@ -81,6 +96,99 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Reports 346 and 347: GameUI/tabInside.js, settings.jsx Toggle.
+  {
+    id: "2027-01-settings-by-keyboard",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Settings by keyboard",
+      items: [
+        "Tab stays inside Settings now. It used to go on to the buttons of the game behind it, and could open the Phone or your own page.",
+        "A screen reader is told whether each switch in Settings is on or off.",
+      ],
+    }],
+  },
+  // Game/Space/fly/battle: gas.js, debris.js, fire.js, models.js.
+  {
+    id: "2027-01-battles-look-real",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Battles in space look real",
+      items: [
+        "A shot is a sharp bolt with fire bursting out of the gun, and it lights up the hull beside it.",
+        "A shield flashes where it is hit: thin waves and small lightning run over it from there.",
+        "Hits leave burnt holes in large ships, right where they struck. They glow, then cool.",
+        "An exploding ship burns in several places, throws burning pieces and leaves smoke that thins away.",
+        "Wrecks show their decks and rooms inside, and plates and frames drift round them for a while.",
+        "Missiles are real missiles now, with a flame and a trail.",
+      ],
+    }],
+  },
+  // Game/GameUI/evening/eveningMoves.js, SceneMaker/js/stage/shot.js
+  {
+    id: "2027-01-an-evening-looks-like-one",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "An evening looks like an evening",
+      items: [
+        "Whoever you spend the evening with stands, talks and moves like somebody who is there: they turn to you, shift their weight, and their hands rest on something.",
+        "Lamps light the room now, and what is behind the two of you is a little out of focus.",
+        "The camera comes nearer, follows whoever gets up, and cuts nobody's head off.",
+        "Friends who are there too sit down with you if there is a free seat, and no longer stand in front of you.",
+      ],
+    }],
+  },
+  // The cards on the map of space: Space/near/ (cardPlace.js, NearCard.jsx), Space/Fleets.jsx
+  {
+    id: "2026-12-cards-you-can-move",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Move and stretch the cards in Space",
+      items: [
+        "Take a card on the map of space by its name and put it where you like. Drag one of its two lower corners to make it larger or smaller.",
+        "The next card opens where you left the last one, as large as you made it. The arrow at its top puts it back.",
+        "Opened, a card is wide and low now, with what is on it side by side, instead of one long column. The line at its top folds it away.",
+        "A fleet’s card shows every order once, with a picture. What its ships can’t do is one small line under them.",
+        "On a phone, what you press on a fleet’s card opens right under it, and the card can be folded from anywhere on it.",
+      ],
+    }],
+  },
+  // Game/Space/fly/shots.js
+  {
+    id: "2027-01-shots-from-the-guns",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Shots come out of the guns",
+        items: [
+          "Every shot leaves the gun you see on your ship. Shots used to begin behind the ship, or in the air ahead of it.",
+          "They fly to where your ring points, also in a sharp turn and at full speed low over the ground.",
+          "This goes for every ship and every design of your own, over a world, in space and in a fight.",
+          "The Splinter's beam can be seen over the ground too, from its open blades to where it burns.",
+          "What drifts where a pirate ship broke up comes aboard at full speed too. With few pictures a second it could hang beside your ship for ever.",
+        ],
+      },
+    ],
+  },
+  // electron/strayKeys.cjs, electron/lastRun.cjs
+  {
+    id: "2027-01-the-window-stays",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The game no longer closes while you fly",
+      items: [
+        "On Windows, pressing Ctrl together with W, the key that flies you forward, closed the whole game at once. It no longer does.",
+        "Ctrl with R no longer loads the game again in the middle of a fight, and Ctrl with M no longer puts the window away.",
+        "If the game ever ends all by itself, its log says so the next time you start it, with what you were doing and how much memory was in use.",
+      ],
+    }],
+  },
   // Space/walk/scene.js (goesBy), walk/green.js (manyWide), walk/shops.js, SpaceMap.jsx (useShows), zoom/landsOn.js
   {
     id: "2026-12-colonies-run-easily",
@@ -92,6 +200,7 @@ const NEW_UPDATES = [
         "In your colonies, walking about asks far less of your computer: what stands round you is no longer set out again for every other picture, only when you have gone somewhere.",
         "Trees, bushes and the insides of shops behind your back are left out until you turn round.",
         "Over a world on the Space map, its colonies and borders are worked out when they change, not for every picture.",
+        "On the world of the lost machines, and on the map of the Earth while time runs with the seasons shown, your computer has less to do, too.",
         "Everything looks as it did.",
       ],
     }],
