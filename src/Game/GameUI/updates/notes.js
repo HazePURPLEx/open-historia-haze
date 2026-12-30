@@ -53,6 +53,16 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Report 162: runtime/character.js onHimText.
+  {
+    id: "2027-01-one-beanie-on",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "One beanie at a time",
+      items: ["When you own two of something and put it on, your Advisor is told you are wearing one of them, not both. You can read it in Equipment, under Your Advisor is told."],
+    }],
+  },
   // Report 281: SceneMaker/js/page/extras.js asNow.
   {
     id: "2027-01-parts-as-they-are",
