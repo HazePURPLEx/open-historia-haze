@@ -116,7 +116,7 @@ export const rockStuff = (all, look, ice = false, hue = null) => {
   }; m.customProgramCacheKey = () => `walk-rock${ice ? "-ice" : ""}${hue || ""}`; return m;
 };
 /** The sand that lies against a stone's foot, going over into the ground at its rim: outdoors.js drift(). Its instance colour is the world's own there, seen from far off (red under 0: none is known). */
-// (It is drawn among what is solid, right after the ground and the stones, and not after everything: for it lies a little nearer to the eye than it is, and would hide the feet of whoever stands on it. What stands on it comes after it, `renderOrder` 1.)
+// (It is drawn among what is solid, right after the ground, `renderOrder` 5, and not after everything: for it stands higher than the ground that is walked on, and would hide the feet of an animal in it. The animals come after it, `renderOrder` 6.)
 export const driftStuff = (all, look, ice = false) => {
   const m = new MeshStandardMaterial({ roughness: 1, blending: CustomBlending, depthWrite: false, ...OVER });
   m.onBeforeCompile = (s) => {
