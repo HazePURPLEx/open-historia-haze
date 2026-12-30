@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/walk/rails.js.
+  {
+    id: "2027-01-rails-hold",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The rails of the hanging towns hold",
+      items: [
+        "In the hanging towns of the green Liss and the Velune, a jump no longer carries you over the rail and down into nothing, with no way back up.",
+      ],
+    }],
+  },
   // SceneMaker/js/people/heads.js vThroat (docs/integration/heads/light-through-the-face.md).
   {
     id: "2027-01-faces-in-better-light",
