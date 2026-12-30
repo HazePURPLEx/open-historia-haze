@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The way into a harbour went by the plain wheel's shape, so that a ship flew through the fins of the Liss.
+  {
+    id: "2027-01-docking-round-the-station",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your ship docks round the station, not through it",
+        items: [
+          "Your ship now finds a free way round a station and in through the open harbour, from wherever you start.",
+          "The stations of every people are solid just as you see them: fins, spokes, rings and towers. Nobody flies through them any more, however fast.",
+          "While you fly close to a station or dock, the view stays on your side of its walls.",
+        ],
+      },
+    ],
+  },
   // Eight more of page/cast.js, by the words on their cards
   {
     id: "2026-12-they-look-as-their-page-says",
