@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // pale lumps in the nostrils of 14 heads
+  {
+    id: "2027-01-nostrils",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Noses from below",
+      items: [
+        "Some faces had pale lumps in their nostrils when you looked up at them, most of all Clara, Valeria, Hanna, Vera and Rowan. Fourteen faces are mended.",
+        "People you have already made are mended too.",
+      ],
+    }],
+  },
   // whoever stood bent over backwards for it
   {
     id: "2027-01-arm-along-the-sofa",
