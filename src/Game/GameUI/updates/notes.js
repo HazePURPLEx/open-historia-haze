@@ -53,6 +53,27 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/PoliticalMap/places/, runtime/townPlaces.js, runtime/ownMarkers.js.
+  {
+    id: "2026-12-places-and-markers",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Bars, banks and shops on the map",
+      items: [
+        "Press Places at the bottom of the map. The Atlas comes in close where you are, and shows the bars, restaurants, banks, shops, hotels, gyms and theatres of that town by their real names.",
+        "The list has the nearest first. Press one, there or on the map, and press Go there: you are there for the day.",
+        "In a bar you can have a drink or spend the evening with someone. At a bank you take out cash or pay it in. At a gym you train, and in a hotel you stay as long as you like.",
+        "Wherever it is, you can plan something there, and it goes in your week.",
+      ],
+    }, {
+      title: "Your own markers",
+      items: [
+        "Press Markers, then New marker, and press the map where it goes. Give it a name and a colour.",
+        "Press a marker to change it or take it off. Only you see them.",
+      ],
+    }],
+  },
   // docs/integration/humanoids/PROGRESS.md: the heads that came after the last notice of theirs get their line here until this one has reached players.
   {
     id: "2026-12-fresh-faces-4",
