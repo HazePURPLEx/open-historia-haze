@@ -1,20 +1,17 @@
-/*! Open Historia — the restore-point archive is read once, not on every turn © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+/*! Open Historia — the restore-point archive is not kept in memory © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Run: npm ci && node --test src/runtime/rollbackArchiveCache.test.js
 //
 // Needs a full install: assets.js -> maplibre-gl.
 //
-// The restore-point archive (snapshots.json) holds up to twelve whole worlds,
-// 8-21 MB on a long game. It was read with force: true on every turn, every
-// undo and every staged reveal, re-fetching and re-parsing it although this tab
-// is its only writer and every write already primes the cache. The readers
-// (gameplay.js captureRollbackSnapshot and loadRollbackSnapshots, the cheats
-// Roll-back tool, the stats history) now read it unforced. This holds the
-// contract they rely on: after the first read, and after every write, the
-// archive comes from memory; a new game starts from the store again.
+// The restore-point archive (snapshots.json) holds up to a score of whole worlds,
+// 250 MB in memory on a long game. Kept from the first turn on it stayed for as
+// long as the game was open. Now nobody keeps it: it stays for the moment after
+// it was read, a write lets go of it, and the readers ask for the index and one
+// restore point by its id. Only the newest is held, by the turn that made it.
 
 import test from "node:test";
 import assert from "node:assert/strict";
-import { JSON_URLS, loadRollbackSnapshot, loadTurnRestorePoint, readJson, setRuntimeAssetEndpoints, writeJson } from "./assets.js";
+import { JSON_URLS, holdRestorePoint, loadRollbackSnapshot, loadRollbackSnapshotIndex, loadTurnRestorePoint, readJson, readRollbackSnapshotIndex, setRuntimeAssetEndpoints, writeJson } from "./assets.js";
 
 const stored = new Map();
 const gets = [];
@@ -32,47 +29,49 @@ globalThis.fetch = async (url, { method = "GET", body } = {}) => {
 
 const read = () => readJson(JSON_URLS.snapshots, { defaultValue: [], clone: false });
 
-test("the archive is fetched once, then served from memory", async () => {
+test("two reads close together are one fetch, and a write lets go of what was read", async () => {
   setRuntimeAssetEndpoints({ token: "game-a" });
   stored.set(String(JSON_URLS.snapshots), JSON.stringify([{ id: "snap-1", fromDate: "1914-06-28", toDate: "1914-07-28" }]));
   gets.length = 0;
   const first = await read();
-  const second = await read();
-  assert.equal(gets.length, 1, "one fetch for two reads");
-  assert.equal(second, first, "the same shared list, not a copy");
-  assert.equal(first[0].id, "snap-1");
-});
-
-test("a write is what the next read returns, with no fetch", async () => {
-  setRuntimeAssetEndpoints({ token: "game-a" });
-  const prior = await read();
-  gets.length = 0;
-  const next = [{ id: "snap-2", fromDate: "1914-07-28", toDate: "1914-08-28" }, ...prior];
-  await writeJson(JSON_URLS.snapshots, next, { cacheClone: false, cloneResult: false, echo: false });
-  const after = await read();
-  assert.equal(gets.length, 0);
-  assert.deepEqual(after.map((snap) => snap.id), ["snap-2", "snap-1"]);
+  assert.equal(await read(), first, "the same shared list, not a copy");
+  assert.equal(gets.length, 1);
+  await writeJson(JSON_URLS.snapshots, [{ id: "snap-2" }, ...first], { cacheClone: false, cloneResult: false, echo: false });
+  assert.deepEqual((await read()).map((snap) => snap.id), ["snap-2", "snap-1"]);
+  assert.equal(gets.length, 2, "read from the store, not kept from the write");
 });
 
 test("another game's archive is read from the store, never the last game's", async () => {
   setRuntimeAssetEndpoints({ token: "game-b" });
   gets.length = 0;
-  const list = await read();
+  assert.deepEqual(await read(), []);
   assert.equal(gets.length, 1);
-  assert.deepEqual(list, []);
+});
+
+test("a turn's read of the index says when it failed, and takes 404 for none", async () => {
+  setRuntimeAssetEndpoints({ token: "game-f" });
+  const real = globalThis.fetch;
+  try {
+    globalThis.fetch = async () => new Response("{}", { status: 500 });
+    await assert.rejects(readRollbackSnapshotIndex());
+    assert.deepEqual(await loadRollbackSnapshotIndex(), []);
+    globalThis.fetch = async () => new Response("{}", { status: 404 });
+    assert.deepEqual(await readRollbackSnapshotIndex(), []);
+  } finally { globalThis.fetch = real; }
 });
 
 // The staged reveal and viewAsSeen want the one world a turn started from.
 const oneRestorePoint = { id: "snap-9", fromDate: "1915-01-01", toDate: "1915-02-01", state: { world: { note: "before" } } };
 
-test("with the archive in memory, one restore point is taken from it, with no fetch", async () => {
+test("the newest, held by its turn, is taken from memory, with no fetch, till the game changes", async () => {
   setRuntimeAssetEndpoints({ token: "game-c" });
-  await writeJson(JSON_URLS.snapshots, [oneRestorePoint], { cacheClone: false, cloneResult: false, echo: false });
+  holdRestorePoint(oneRestorePoint);
   gets.length = 0;
   assert.equal(await loadRollbackSnapshot("snap-9"), oneRestorePoint);
   assert.equal(await loadTurnRestorePoint({ fromDate: "1915-01-01", toDate: "1915-02-01" }), oneRestorePoint);
-  assert.equal(await loadRollbackSnapshot("snap-none"), null);
   assert.deepEqual(gets, []);
+  setRuntimeAssetEndpoints({ token: "game-e" });
+  assert.equal(await loadRollbackSnapshot("snap-9"), null, "a copy of the game has the same ids");
 });
 
 test("without it, the index and that one restore point are read, never the archive", async () => {

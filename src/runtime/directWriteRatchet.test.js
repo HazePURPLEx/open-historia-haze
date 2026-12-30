@@ -50,8 +50,10 @@ const ALLOWED = {
   // alpha: a rollback puts back the flags an undone rename moved (a fourth).
   // The Game Master's two go through the seam (mutateFlagsState).
   "Game/AI/gameplay.js": {
-    "writeCanonicalTurnState": 2, "writeJson(snapshots)": 2, "writeJson(flags)": 2,
+    "writeCanonicalTurnState": 2, "writeJson(flags)": 2,
   },
+  // The restore points, for those two.
+  "runtime/restorePointStore.js": { "writeJson(snapshots)": 1 },
   // The player's own panels. Phase 0 step 2 turns these into intents.
   // alpha: annexing by hand goes through annexByHand (one more world write).
   "Game/GameUI/cheats.jsx": {
