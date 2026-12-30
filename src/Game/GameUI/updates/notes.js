@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/humanoids/PROGRESS.md: the heads that came after the last notice of theirs get their line here until this one has reached players.
+  {
+    id: "2026-12-fresh-faces-4",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "New faces in the Editor",
+      items: [
+        "Selene, 27, with dark brown eyes, arched brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
@@ -339,7 +351,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // docs/integration/humanoids/PROGRESS.md: the heads that came after the last notice of theirs get their line here until this one has reached players.
   {
     id: "2026-12-fresh-faces-3",
     kind: "minor",
