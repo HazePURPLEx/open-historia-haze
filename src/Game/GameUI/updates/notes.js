@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/found.js LIVED, battle/models.js
+  {
+    id: "2027-01-ships-that-have-flown",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your ships have flown a few miles",
+        items: [
+          "Your own ships and your fleet no longer look fresh out of the box: their paint is faded, streaked with dust and chipped down to the metal at its edges.",
+          "You see it from the pilot's seat, in battle, and when your ship stands on the ground.",
+          "Your fighters have real engines, with blades around a hot heart.",
+        ],
+      },
+    ],
+  },
   // Game/Space/fly/battle/models.js MIRRORED, THROAT, spun
   {
     id: "2027-01-alien-ships-out-of-the-dark",
