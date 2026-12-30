@@ -115,9 +115,10 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 ## 11. Where things stand
 *30 December, 12:58, London.*
 
-**Sent last:** Windows 0.0.53, `d674f8b8a` on `test-client` (pull request 302, the content of `try/editor` `73599f7f3`), at 14:06. Its build is run 52766246761; look whether it went through, and whether 0.0.52 updates to it (0.0.52 built without a fault, and 0.0.51 updates to it). **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.54, `ba5238226` on `test-client` (pull request 314, the content of `try/editor` `163672cf0`), at 14:42. Its build is run 52772358396; look whether it went through, and whether 0.0.53 updates to it (0.0.53 built without a fault, and 0.0.52 updates to it). **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
+- **0.0.54** (`ba5238226`, `163672cf0`): 290, 292, 293, 294, 295, 296, 299, 300 (no more stops on stations and in colonies). Full tests: 17,496 and 2,428 pass, only the 26 known failures.
 - **0.0.53** (`d674f8b8a`, `73599f7f3`): 273 (the later part), 278, 279, 280, 283, 285, 286, 288. Full tests: 17,490 and 2,428 pass, only the 26 known failures.
 - **0.0.52** (`15faf6856`, `a49507980`): 255 (the rest), 269, 270, 272, 273 (its first part), 274, 275 (six changed sentences for the AI, the owner's yes), 276, 277. Full tests: 17,476 and 2,426 pass, only the 26 known failures. The two notices of 277 were lost in joining and put back: after a join, look whether each notice of a pull request is there.
 - **0.0.51** (`9503bd651`, `2246bc9d0`): 69, 102, 106, 153, 222 with 198, 258, 259, 261, 262, 264, 265, 266, and 255 but its last commit; a tuft of a beard on the nose of two new men mended here. Full tests: 17,461 and 2,425 pass, only the 26 known failures.
@@ -134,7 +135,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 
 **The owner's yes, 30 December, 11:47:** 69, 102, 106, 153, 198, 222, the six changed sentences for the AI (exactly as shown), a search in the list of heads, and one tested version for all players (`release`). **`release` is not sent yet:** the owner is being told first that every installed copy updates itself, that Mac and Linux were never tried, and how far the step is. Playing as a country is not part of Fate.
 
-**Next, 0.0.54, on `claude/alpha-join-24`:** 300 (stations and colonies no longer stop while programs are made: look closely at lamps and people coming in), 290, 292, 293, 294, 295, 296, 299. Nothing new for the AI. Build and full tests run since 14:09. The stubble of 290 takes 1.32 s in Windows' compiler, 0.13 more than before. Waiting for the owner: 297 (the AI is told one more party), 291 (third terms), 284 (a draft).
+**Next, 0.0.55, on `claude/alpha-join-25`:** 284 (the Naiun's world with its three limits), 208, 251, 291, 297, 308 (all six with the owner's yes of 14:26), 301, 303, 304, 305, 307. Build and full tests run since 14:35. After it: 309, 310 (its words have the owner's yes; tell the coordinator when it is in, report 162 is closed then), 311, 312 (the alien cities as 300: look at the Hurn's by day and in the evening), 313 (wait for the coordinator's word). The version for all players (`release`) waits until the owner has tried a new one.
 
 **After it:** 280 (the regions beside the Scythe). **251 waits for the owner:** one sentence the AI reads, in the news of America's election of 2016: "... stays President".
 
