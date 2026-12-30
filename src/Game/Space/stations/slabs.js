@@ -9,8 +9,8 @@ const wayOf = ([a, b, c, d]) => unit(cross(less(c, a), less(d, b)));
 /** Four corners, the first two at the foot of it, seen from outside: turned round if they lie the other way than `out`. */
 const facing = (quad, out) => (dot(wayOf(quad), out) < 0 ? [quad[1], quad[0], quad[3], quad[2]] : quad);
 
-/** The parts of a station, worked out once, as `make(levels)` gives them: what one sees from near (0) and from far (1). Called, it gives all of them; `some()` works out one level more, and says whether another is left. */
-export const byLevel = (make) => { const rows = [], left = [0, 1], some = () => { if (left.length) rows.push(...make([left.shift()])); return left.length > 0; }; return Object.assign(() => { while (some()); return rows; }, { some }); };
+/** The parts of a station, worked out once, as `make(pieces)` gives them, piece by piece: what one sees from near first, then what one sees from far. Called, it gives all of them; `some()` works out one level more, and says whether another is left. */
+export const byLevel = (make, many = 2) => { const rows = [], left = Array.from({ length: many }, (_, n) => n), some = () => { if (left.length) rows.push(...make([left.shift()])); return left.length > 0; }; return Object.assign(() => { while (some()); return rows; }, { some }); };
 
 /** Collects shapes by what they are made of. `fine`: with everything small on it; else only what one sees from far. */
 export const createSlabs = ({ seed = 7, fine = true, lamps = 0 } = {}) => {
