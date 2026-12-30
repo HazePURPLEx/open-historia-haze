@@ -1,7 +1,10 @@
 /*! Open Historia — tests of made worlds in the game © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import assert from "node:assert/strict";
 import test from "node:test";
+import { Color } from "three";
+import { placeAt } from "../../../../runtime/space/places.js";
 import { cutsOf, longOf, makePiece, SIDE } from "../../open/tiles.js";
+import { madeAir } from "./airs.js";
 import { chartsOf } from "./charts.js";
 import { madeOver } from "./heights.js";
 import { isThings, shared, squareName, squareOf } from "./squares.js";
@@ -37,4 +40,26 @@ test("what lies there stands on the very ground that is drawn", () => {
 test("ground and things share one crew, and each gets its own back", () => {
   const asked = [], done = []; const { ground, things } = shared({ ask: (names) => { asked.push(names); }, take: () => done.shift(), waiting: 0, dispose() {} }), name = squareName("mid", 7, -3, 12, 64); assert.ok(isThings(name)); assert.deepEqual(squareOf(name), ["mid", 7, -3, 12, 64]);
   ground.ask(["0/1/0/0", "0/1/0/1", "0/1/1/0"]); things.ask([name]); assert.deepEqual(asked.at(-1), ["0/1/0/0", "0/1/0/1", name, "0/1/1/0"]); done.push({ name }, { name: "0/1/0/0" }); assert.equal(ground.take().name, "0/1/0/0"); assert.equal(things.take().name, name); assert.equal(things.take(), undefined);
+});
+
+// --- Planets of other stars, whose land is all their description's
+const DESERT = "p:trappist-1:1", SEA = "p:trappist-1:3", barsOf = (place) => Object.fromEntries(["air", "warmth", "water", "life"].map((name, n) => [name, placeAt(place).bars[n] / 100]));
+// (A world of land, 900 m over its sea, on one side and of sea on the other.)
+const halves = (radius, sea) => { const it = { high: 0, water: -1e9, hue: [0.1, 0.1, 0.1], patch: [1, 0], dent: 0 }; return { radius, sea, at: (x) => { it.high = sea + Math.max(-900, Math.min(900, x * 40000)); it.water = it.high < sea + 420 ? sea : -1e9; return it; } }; };
+test("a planet of another star is drawn from the description of its kind only while nobody has changed it", () => {
+  for (const place of [DESERT, SEA]) { const bars = barsOf(place); assert.equal(madeOn(place, bars), null); assert.ok(madeOn(place, bars, true).whole); assert.equal(madeOn(place, { ...bars, life: 0.3 }, true), null); }
+});
+test("its stones lie on the ground wherever on it he is, however far that chart lies out", () => {
+  const radius = 9500000, cut = cutsOf(radius), heights = madeOver({ ...level(), radius }, madeOn(DESERT, barsOf(DESERT), true), { cuts: cut }), size = 64, places = new Set(); let many = 0;
+  for (const n of [3990, 2300]) { const at = heights.charts.at(...way(n)); for (let k = 0; k < 6; k += 1) { const { middle, rows } = heights.things("mid", at.id[0], Math.floor(at.x[0] / size) + k * 3, Math.floor(at.z[0] / size), size); for (const list of Object.values(rows)) for (let o = 0; o < list.length; o += 10) { const p = [0, 1, 2].map((m) => middle[m] + list[o + m]), l = Math.hypot(...p), ground = heights.at(p[0] / l, p[1] / l, p[2] / l, longOf(cut, radius) / SIDE).high; assert.ok(Math.abs(l - radius - ground + 0.3 * list[o + 4]) < 0.6, `${l - radius - ground}`); places.add([0, 1, 2].map((m) => list[o + m].toFixed(2)).join()); many += 1; } } }
+  assert.ok(many > 40 && places.size > many * 0.8, `${places.size} of ${many} lie somewhere of their own`);
+});
+test("a world with a sea has shores wherever its map has land, and open sea where it has none", () => {
+  const radius = 4600000, sea = -1900, heights = madeOver(halves(radius, sea), madeOn(SEA, barsOf(SEA), true), { cuts: cutsOf(radius) }); let wet = 0, dry = 0, far = 0;
+  for (let n = 0; n < 600; n += 1) { const a = 0.3 + (n * 1500) / radius, h = heights.at(Math.sin(a), 0.1, Math.cos(a), 1.3); if (h.high < sea) wet += 1; else dry += 1; assert.ok(h.high < sea + 400); assert.equal(h.water, sea); if (heights.at(-Math.sin(a), 0.1, Math.cos(a), 1.3).high > sea) far += 1; }
+  assert.ok(wet > 40 && dry > 200, `${wet} wet, ${dry} dry`); assert.equal(far, 0);
+});
+test("thin air takes its colours from the description, and air like ours stays as it is", () => {
+  const air = (x) => ({ dustLow: { value: new Color(1, 0, 0) }, dustHigh: { value: new Color(1, 0, 0) }, halo: { value: new Color(1, 1, 1) }, airy: { value: { x, y: 1, z: 0.0002, w: 0 } } }), thin = air(0), thick = air(1); madeAir(thin, madeOn(DESERT, barsOf(DESERT), true)); madeAir(thick, madeOn(SEA, barsOf(SEA), true)); assert.ok(thin.dustLow.value.g > 0.05); assert.notEqual(thin.airy.value.z, 0.0002); assert.equal(thick.airy.value.z, 0.0002);
+  const moon = air(0); madeAir(moon, JOINED.moon); assert.equal(moon.dustLow.value.g, 0);
 });
