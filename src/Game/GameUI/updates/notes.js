@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/stations/aboard.js, aboard/scene.js.
+  {
+    id: "2027-01-aboard-smoothly",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Going aboard without the stops",
+      items: [
+        "When you go aboard a station, the picture no longer stands still while its harbour is made ready for you.",
+        "The lift to the street and back goes without those stops too, and so does walking aboard your own ship.",
+        "Stations and ships look as they did.",
+      ],
+    }],
+  },
   // Game/Space/walk/scene.js, skySkins.js.
   {
     id: "2027-01-space-all-evening",
