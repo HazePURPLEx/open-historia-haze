@@ -69,6 +69,140 @@ const NEW_UPDATES = [
       },
     ],
   },
+  // window/ReadFirst.jsx, power/PowerScreen.jsx, power/AreaPart.jsx, character.jsx, YourWeek.jsx.
+  {
+    id: "2027-01-way-to-the-events",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "One press to the events you haven't read",
+      items: [
+        "Power, an area on the map and your politics wait until you have read the latest events. They now have a button that opens them.",
+        "In the money of your week, small sums that came in stand under In and small sums that went out under Out. They were one line under Out.",
+      ],
+    }],
+  },
+  // Report 196: Game/Space/fly/pace.js inSteps.
+  {
+    id: "2027-01-walk-by-the-clock",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "You walk at your own pace on a slow computer too",
+      items: [
+        "In cities, in colonies, on stations, on other worlds and aboard your ship you now walk as fast on a slow computer as on a quick one.",
+        "It used to be slower the fewer pictures a second your computer drew. On the slowest you hardly moved at all.",
+        "The people of a city or a colony, and any fight you are in, keep the same pace.",
+        "On a quick computer nothing changes.",
+      ],
+    }],
+  },
+  // UpdateNotice.jsx, UpdateHistory.jsx, ventures.jsx's forecast, character.jsx's studies.
+  {
+    id: "2027-01-news-in-the-games-look",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "What's new, easier to read",
+      items: [
+        "This window and the history of updates behind the logo are in the game's own letters and gold, and bigger.",
+        "A company's page says how many people it gains or loses next month as it is now, beside what the last count brought.",
+        "Under Work, a degree you have finished says so once.",
+      ],
+    }],
+  },
+  {
+    id: "2027-01-more-new-faces",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "54 more women in the Editor",
+      items: [
+        "Eighteen more women, from 28 to 52, are in the Editor: Akiko, Beatrice, Bianca, Dagny, Elodie, Fiona, Frances, Irena, Johanna, Katrin, Keiko, Liesel, Linh, Maeve, Margaret, Solveig, Sujin and Tamsin. Many of them are past 35.",
+        "Twenty more women, from 28 to 55, are in the Editor: Anjali, Beatriz, Delia, Dewi, Esperanza, Eugenie, Golnaz, Ifeoma, Inaya, Josephine, Lihua, Makena, Michiko, Minji, Paola, Rania, Tiana, Yara, Yuna and Zahra.",
+        "Sixteen more women, from 34 to 53, are in the Editor: Bernadette, Bernice, Bridget, Claudine, Consuelo, Fatima, Fumiko, Graciela, Gwendolyn, Hedda, Lorna, Marjorie, Maryam, Nomvula, Renelle and Siti. They have fuller, rounder faces.",
+        "People you know already keep the face they have. Whoever comes into your game from now on may have one of the new ones.",
+      ],
+    }],
+  },
+  // The legs of the wild animals: src/Game/Space/life/wild/gait.js.
+  {
+    id: "2027-01-animals-longer-steps",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Animals with a better walk",
+      items: [
+        "The Hoarwolf runs with long steps that grow with its speed, instead of many tiny ones.",
+        "The knees of animals bend smoothly and no longer snap over in the middle of a step.",
+        "Animals lift their feet and set them down softly.",
+      ],
+    }],
+  },
+  // Ordinary planets played through: Game/Space/walk/air.js, land/lie.js, walk/strewn.js.
+  {
+    id: "2027-01-planets-played-through",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The planets of other suns look right from the sky and on foot",
+      items: [
+        "Each planet's sky has the colour of its land: warm over red canyons, blue over slate. Before, most of them were the same grey.",
+        "From high up you can see the ground of dark planets, which used to be lost in haze.",
+        "Snow under a red sun is white, no longer the colour of sand.",
+        "A planet you have given air has a sky by day. Some kept a black one.",
+        "Wherever you land the rocks lie differently. They used to lie in the same spots on every planet.",
+        "Your feet no longer sink into the ground in narrow gullies, and no stones hang over the edge of a cliff.",
+        "Where a planet has no air, the sky stays black and full of stars when you lift off. It turned grey-blue.",
+      ],
+    }],
+  },
+  // phoneLife.js businessesOf, ventures.jsx, ventureNext.jsx, projects.jsx, window.css and people.css.
+  {
+    id: "2027-01-clearer-pages",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Clearer pages for your companies",
+      items: [
+        "A company about to outgrow its people says so before it stops growing, and how many staff would keep it going.",
+        "Its page no longer says people are leaving while it grows. The bars of its last months say what they count.",
+        "A new project is asked for in plain words, with who may know of it above the buttons.",
+        "Dates and names on the pages of people and politicians keep to one line where there is room.",
+      ],
+    }],
+  },
+  // runtime/wars.js, runtime/warsTold.js, Game/Space/near/nearSaid.js, Game/Space/weapons/AtWork.jsx.
+  {
+    id: "2027-01-fleets-attack-again",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "More about your fleets at war",
+      items: [
+        "A fleet that was too weak to take ground attacks again once you send more ships or tell it again to fight. It used to stay where it was for good.",
+        "The Wars page says which countries came in on the other side, and when the Hush keeps an army still.",
+        "A world that has left you says that its people rule themselves, and how many they are. It said that nobody lived there.",
+        "The card of the Falling Legion says whom it fights against. It named the enemy as the side it fought for.",
+        "When you wake somewhere else after a battle in your own ship, the picture stays dark until you are there.",
+        "The card of a fleet shows all eight of its colours, and your own army no longer stands among the countries you can send it to.",
+      ],
+    }],
+  },
+  // yourStats.js RISES, plan/WeekPage.jsx, time.jsx, libraryBar.jsx's difficulty tiles, gameLoadingScreen.jsx.
+  {
+    id: "2027-01-the-first-day",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A better first day",
+      items: [
+        "A part of you that is still at nothing says what it gives as it rises, not that everything is 0% better.",
+        "After a short skip the Events stay at the top, so the heading of your week is no longer pushed out of sight.",
+        "Copy my last week is there once you have a week to copy. The difficulties show how hard they are in bars.",
+      ],
+    }],
+  },
   // The underside of the chin is no longer faded out with the neck
   {
     id: "2027-01-no-hole-under-the-chin",

@@ -34,4 +34,27 @@ The update notice `2026-12-wars-from-above`.
 
 ## Open
 - Not tried: a real graphics card, a phone, the Windows application, a game shared with others.
-- Not played yet: the Hush in a war, a strong country with friends, losing a world.
+
+# Second round, 2026-12-30
+
+## For the owner
+A strong country with 26 friends, the Hush over it, peace, guarding, standing over a country, splitting and joining fleets, and losing sixteen worlds to a rival were played. The worst fault: a fleet that was too weak for its war never attacked again after six quiet months, however many ships were sent after it.
+
+## What changed
+- `runtime/wars.js`, `warFight.js`: his own army that dug in for want of strength keeps `dug` on its aim, and goes on the day what he has above is enough (by the measure a woken government has already). In saves from before this, a new order to fight does it. One he told to hold holds.
+- `runtime/warsTold.js`: who came in on the other side; "has taken no ground" counts fleets too; the army under the Hush is named on the Wars page.
+- `runtime/space/age/weapons.js`, `Game/Space/OverCountry.jsx`: an army of his own that holds land is no country in the lists for weapons, fleets and sales.
+- `Game/Space/near/nearSaid.js`: worlds, regions, stars and colonies that have left him say that they rule themselves. They said "Nobody lives here" or "Somebody is there", and counted as his.
+- `Game/Space/weapons/AtWork.jsx`: the Falling Legion's card said it fights for the enemy; "It has hung over"; a comma.
+- `Game/Space/fly/Flight.jsx`: dark until he is where he wakes after a battle.
+- `space.css`, `fleets.css`: the list of countries, the list of fleets and the eighth colour were cut off in the narrow card.
+
+## Tells the AI
+None.
+
+## Players see
+The update notice `2027-01-fleets-attack-again`.
+
+## Open
+- Arks with a standing order go on carrying people to a colony that has left him: that is his order, so it was left.
+- The Hush and the Storm Crown leave on the first of the month after a war is over, not the same day.
