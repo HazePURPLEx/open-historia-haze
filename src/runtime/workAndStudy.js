@@ -146,3 +146,8 @@ export const howFar = (study, date) => {
   const all = diffGameDays(study.started, study.ends), gone = diffGameDays(study.started, date);
   return all > 0 && gone >= 0 ? { part: Math.min(1, gone / all), left: Math.max(0, all - gone) } : null;
 };
+/** What takes up his every week: the jobs he has whose hours are known, and the course he is on. [{ id, name, role or subject, hours }] */
+export const weeklyWork = (character) => [
+  ...working({ character }).filter((record) => record.hours).map(({ id, name, role, hours }) => ({ id, name, role, hours })),
+  ...list(character?.studies).filter((study) => study?.status === "attending" && courseOf(study)).map((study) => ({ id: study.id, name: study.name, subject: study.subject, hours: courseOf(study).when })),
+];
