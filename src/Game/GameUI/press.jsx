@@ -119,7 +119,7 @@ const Officer = ({ officer, locked, busy, fmt, onHire, onLetGo }) => {
     </div>
   );
   if (locked) return null;
-  if (!hiring) return <button type="button" style={{ ...pill(), marginBottom: "0.5rem", marginLeft: "0.4rem" }} onClick={() => setHiring(true)}>Hire a press officer</button>;
+  if (!hiring) return <button type="button" style={{ ...pill(), marginBottom: "0.5rem", marginRight: "0.4rem" }} onClick={() => setHiring(true)}>Hire a press officer</button>;
   return (
     <form style={card} onSubmit={async (event) => { event.preventDefault(); if (values.name.trim() && await onHire({ name: values.name.trim(), salary: Number(values.salary) || PRESS_OFFICER_SALARY })) setHiring(false); }}>
       <div style={row}>
@@ -222,8 +222,8 @@ export const PressTab = ({ game, locked, fmt = count }) => {
     <>
       <Problem error={error} />
       <div style={{ ...soft, marginBottom: "0.5rem" }}>Pitch yourself, your apps or what you've built. The more people know you and the better the story, the bigger the names that say yes. A good piece brings users and fame, a bad one costs you. You hear back at a time skip. As your numbers grow, award nights, magazine covers and rich lists will invite you too.</div>
-      {!locked && !pitching && <button type="button" style={{ ...pill(true), marginBottom: "0.5rem" }} onClick={() => setPitching(true)}>+ Pitch someone</button>}
-      {!locked && !partying && !press.some((entry) => entry.kind === "party" && entry.status === "waiting") && <button type="button" style={{ ...pill(), marginBottom: "0.5rem", marginLeft: pitching ? 0 : "0.4rem" }} onClick={() => setPartying(true)}>Throw a party</button>}
+      {!locked && !pitching && <button type="button" style={{ ...pill(true), marginBottom: "0.5rem", marginRight: "0.4rem" }} onClick={() => setPitching(true)}>+ Pitch someone</button>}
+      {!locked && !partying && !press.some((entry) => entry.kind === "party" && entry.status === "waiting") && <button type="button" style={{ ...pill(), marginBottom: "0.5rem", marginRight: "0.4rem" }} onClick={() => setPartying(true)}>Throw a party</button>}
       <Officer officer={officer} locked={locked} busy={busy} fmt={fmt} onHire={(hired) => write((world) => withPressOfficer(world, hired, { date, player }))} onLetGo={() => write((world) => withPressOfficer(world, null, { date, player }))} />
       {!locked && partying && <PartyForm story={story} kind={kind} busy={busy} fmt={fmt} fortune={fortune} onCancel={() => setPartying(false)} onSend={async (values) => { if (await write((world) => throwParty(world, values, { date, player }))) setPartying(false); }} />}
       {!locked && pitching && <PitchForm story={story} busy={busy} onCancel={() => setPitching(false)} onSend={async (values) => { if (await write((world) => pitchPress(world, values, { date }))) setPitching(false); }} />}
