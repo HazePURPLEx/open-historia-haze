@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The legs of the wild animals: src/Game/Space/life/wild/gait.js.
+  {
+    id: "2027-01-animals-longer-steps",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Animals with a better walk",
+      items: [
+        "The Hoarwolf runs with long steps that grow with its speed, instead of many tiny ones.",
+        "The knees of animals bend smoothly and no longer snap over in the middle of a step.",
+        "Animals lift their feet and set them down softly.",
+      ],
+    }],
+  },
   // Ordinary planets played through: Game/Space/walk/air.js, land/lie.js, walk/strewn.js.
   {
     id: "2027-01-planets-played-through",
