@@ -21,6 +21,7 @@
 
 import COUNTRY_NAMES from "./generated/countryNames.js";
 import OFFICIAL_COUNTRY_CODES_BY_NAME from "./generated/officialCountryAliases.js";
+import { plainCountry } from "./countrySaid.js";
 import { toCountryName } from "./ownerNames.js";
 import { lookedUp } from "./worldLookups.js";
 import { nameKey } from "../../server/nameKey.js";
@@ -213,6 +214,14 @@ export const withSameMap = (work) => {
   const outer = onRecords;
   onRecords ??= new WeakMap();
   try { return work(); } finally { onRecords = outer; }
+};
+/** A long work, a generator, with the page left free every so often: `rest(what it had come to)` is waited for between two stretches of about `most` thousandths of a second. */
+export const besideThePage = async (work, rest = async () => {}, most = 40) => {
+  for (;;) {
+    const at = withSameMap(() => { const until = Date.now() + most; let one = work.next(); while (!one.done && Date.now() < until) one = work.next(); return one; });
+    if (at.done) return at.value;
+    await rest(at.value);
+  }
 };
 const indexOf = (world) => {
   const ownershipCounts = countOwnedRegions(world);
@@ -461,5 +470,8 @@ const scriptedIdentity = (world, value) => {
     ...(Array.isArray(world?.ownerCodes) ? world.ownerCodes : []),
     ...Object.values(record(world?.regionOwnershipOverrides)),
   ]);
-  return owners.has(key) ? key : "";
+  if (owners.has(key)) return key;
+  // "the United States", "the UK": the country of that plain name.
+  const plain = plainCountry(key);
+  return plain && plain !== key ? scriptedIdentity(world, plain) : "";
 };

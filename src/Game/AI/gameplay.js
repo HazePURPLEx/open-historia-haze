@@ -325,10 +325,10 @@ const directLawRule = (world, game) => {
 import { spaceBodyOf } from "../../runtime/markerFamily.js";
 import { spaceSiteNamed, spaceSiteNames } from "../../runtime/spaceSites.js";
 import { PADS } from "../../runtime/space/places.js";
-import { settleSpace } from "../../runtime/space/program.js";
+import { spaceDays } from "../../runtime/space/program.js";
 import { readIn } from "../../runtime/space/readIn.js";
 import { withSpacePosts } from "../../runtime/space/age/posts.js";
-import { spaceLine } from "../../runtime/space/age/spaceLine.js";
+import { spaceLineSteps } from "../../runtime/space/age/spaceLine.js";
 import { toldToFight } from "../../runtime/space/age/aloft.js";
 import { AWAY } from "../../runtime/space/age/dials.js";
 import { awayPage, beatsAtHome, homecomingBlock, readyForHome, withHome } from "../../runtime/space/age/homecoming.js";
@@ -366,7 +366,7 @@ import { recordChangeFor, withRecordChange } from "../../runtime/recordChanges.j
 import { grown } from "../../runtime/growing.js";
 import { statsAtWork, withUnpaid } from "../../runtime/yourStats.js";
 import { forecastRecruitment, settleCommitments, skipCommitmentsBlock } from "../../runtime/commitments.js";
-import { booksDaysIn, nextBooks, settleBusiness } from "../../runtime/businessDays.js";
+import { booksDaysIn, businessSteps, nextBooks } from "../../runtime/businessDays.js";
 import { SKIP_MARKET_RULE, enterpriseOf as marketEnterpriseOf, firmsForecastText, withMarketLines } from "../../runtime/enterprise.js";
 import { engineRunOf } from "../../runtime/engineRun.js";
 import { researchForecastText } from "../../runtime/skipForecast.js";
@@ -482,12 +482,14 @@ import { findUnitByRef, newestTwinByRef, readNameRef, stripKindTags } from "./na
 import { areaRegionsFor, buildAreaIndex, findArea, readAreaName } from "./namedAreas.js";
 import { EVENT_PLACES_RULE, findEventPlace, findEventPlaces, readEventPlace } from "./eventPlaces.js";
 import { normalizeEventPlaces } from "../../runtime/eventPlaces.js";
+import { townListRead, townsNamed } from "../PoliticalMap/towns.js";
 import { describeTravelPace, eraOf, kmOnMap, seaShareOf } from "../../runtime/unitMotion.js";
 import { eraSettingOf } from "../../runtime/warSettings.js";
 import { PLACEMENT_DIRECTIVE, describeApproximatePlacement, describeOtherKind, distanceKm as placementDistanceKm, hashText as placementHash, homeWaters, isOpenSea, nearestInteriorPoint, nearestSea, pointInGeometry, regionWithinContainer, resolvePlacement, resolveRegionPlacement, seasForMap } from "./placement.js";
 import { loadWorldCities } from "./worldCities.js";
 import { FOOTPRINT_KM, obstaclesOf, spaceOut } from "../../runtime/featureSpacing.js";
 import { restorePointsWith } from "../../runtime/restorePointBudget.js";
+import { loadRestorePointEntries, otherRestorePoints, storeRestorePoints, wholeRestorePoint } from "../../runtime/restorePointStore.js";
 import { LOOKUP_DIRECTIVE, buildLookupContext, executeLookup, lookupDirective, lookupToolsFor, placesListed, withPastTalks, withSimilarEvents } from "./lookupTools.js";
 import { findPastTalks, findRelatedForSkip, installRelatedEventsIndexer, pastTalksSearch, similarEventsSearch } from "./relatedEventsSearch.js";
 import { renderDiplomaticRelatedHeadlines } from "./relatedEvents.js";
@@ -602,9 +604,9 @@ import { leadersChanged, leadersInEvents } from "../../runtime/leadersChanged.js
 import { skipOfficeBlock } from "../../runtime/hisOffice.js";
 import { skipCountryBlock } from "../../runtime/countryTold.js";
 import { withWhatChanged } from "../../runtime/whatChanged.js";
-import { daysBeside, runDays } from "../../runtime/countryDays.js";
+import { daysBeside, runDaysSlowly } from "../../runtime/countryDays.js";
 import { britishAhead } from "../../runtime/laterBritain.js";
-import { landOf } from "../../runtime/warLand.js";
+import { landMade } from "../../runtime/warLand.js";
 import { readPowerLine } from "../../runtime/powerLines.js";
 import { liveWars, warOpsOf } from "../../runtime/wars.js";
 import { settleUnits } from "../../runtime/unitsMade.js";
@@ -640,7 +642,6 @@ import {
   renamePolityInGame,
 } from "../../../server/polityRename.js";
 import { nameId } from "../../../server/nameId.js";
-import { storedRestorePoint } from "../../../server/restorePoints.js";
 import { renderTemplateCached, staticPrefixEndOf } from "./promptLayout.js";
 import { attachAttemptOutcome, attachSkipTiming, finishAiRecord, normalizeParsedSummary } from "./telemetry.js";
 import {
@@ -655,6 +656,7 @@ import {
   prepareWorkerFetchableUrl,
   readJson,
   writeJson,
+  holdRestorePoint,
 } from "../../runtime/assets.js";
 import {
   advanceStandingOrders,
@@ -722,7 +724,7 @@ import { allocateCanonicalTurnEventIds, remapLedgerEventIds } from "../../runtim
 import { sortTimelineEventsChronologically } from "../../runtime/timelineOrder.js";
 import { EVENT_IMPACT_KEYS, eventHasImpacts } from "../../runtime/eventImpactKeys.js";
 import { eventPressurePrompt, validateEventPressure } from "../../runtime/politicalEventPressure.js";
-import { buildPolityIdentityIndex, resolvePolityIdentity, resolveStockCountryCode } from "../../runtime/polityIdentity.js";
+import { besideThePage, buildPolityIdentityIndex, resolvePolityIdentity, resolveStockCountryCode } from "../../runtime/polityIdentity.js";
 import {
   applyWarUpdates,
   bindWarUpdatesToEvents,
@@ -791,7 +793,7 @@ import { REPAIR_STOP_TIME_BUDGET, runBoundedRepairCall } from "./repairCall.js";
 import { isDebugLogVerbose, logDebugEvent } from "../../runtime/debugLog.js";
 import { isFallbackListConfigured } from "./providerConfig.js";
 import { assertCampaignUnchanged, campaignChanged } from "../../runtime/campaignGuard.js";
-import { HELD_TURN_STALE_NOTE, heldTurnOutdated, mergeActionsAtCommit, restorePointProblem, restorePointsFor, storedActionsForMerge, theDayHeLeft } from "../../runtime/turnCommit.js";
+import { HELD_TURN_STALE_NOTE, heldTurnOutdated, mergeActionsAtCommit, restorePointProblem, restorePointsFor, storedActionsForMerge, theDayHeLeft, undoableTurns } from "../../runtime/turnCommit.js";
 import { restoredAlone } from "../../runtime/seatsLeftBehind.js";
 import { subscribeToLibraryState, getLibraryState, readGameParkedTurn, removeGameParkedTurn, writeGameParkedTurn } from "../../runtime/library.js";
 import { getActiveFeatures, getActivePlayerFocus, getActiveWorldDirection, idleDiplomacyChancePerMinute, isActiveFeatureEnabled, warsPlayOut } from "../../runtime/gameFeatures.js";
@@ -2511,6 +2513,7 @@ const readWorldCities = async () => {
   return worldCities;
 };
 
+const TOWN_OFF_COAST_KM = 8;
 const buildPlacementGazetteer = (context, world) => {
   const fold = (value) => foldRegionKey(value);
   const units = normalizeArray(world?.units).filter((unit) => Number.isFinite(unit?.lng) && Number.isFinite(unit?.lat));
@@ -2665,6 +2668,15 @@ const buildPlacementGazetteer = (context, world) => {
     // unfound: Georgia the region is never Georgia the country.
     return kind && context.resolveOwner(name) ? null : areaOf(name);
   };
+  // A town whose name the map writes (PoliticalMap/towns.js), in the country it
+  // was said to be in: the most important one of that name there. With no
+  // country, or one that holds no such town, nowhere.
+  const townIn = (towns, name, country) => {
+    const wanted = countryOf(country);
+    // (A harbour's point can lie just off the map's own coast.)
+    const regionOf = (point) => context.byId.get((regionAt(point) ?? nearestLand(point, TOWN_OFF_COAST_KM)?.region)?.id);
+    return wanted ? townsNamed(towns, name).find((point) => countryRank(regionOf(point), wanted) > 0) ?? null : null;
+  };
   // Reading one phrase asks for the same names again and again: an address asks
   // for each of its parts once for every way the phrase can be read, and a
   // failed lookup walks every city and region on the map. Nothing a lookup
@@ -2790,7 +2802,7 @@ const buildPlacementGazetteer = (context, world) => {
     unanswered = false;
     return true;
   };
-  return { find, findRegionId, suggest, sharedName, regionAt, nearestLand, seas, seaPoint, holdsLand, capitalOf, samePolity, worldCities: worldCitiesNamed, worldCitiesArrived };
+  return { find, findRegionId, suggest, sharedName, townIn, regionAt, nearestLand, seas, seaPoint, holdsLand, capitalOf, samePolity, worldCities: worldCitiesNamed, worldCitiesArrived };
 };
 
 const LAND_UNIT_TYPES = new Set(["infantry", "armor", "artillery", "garrison"]);
@@ -3817,7 +3829,7 @@ const buildJumpLiveState = async ({ variables = {}, lookups = null, reminders = 
   // all the AI ever has of it.
   if (!amendRetry) {
     const origin = normalizeString(variables?.date) || normalizeString(game?.gameDate), from = normalizeString(variables?.periodFrom) || origin;
-    const space = spaceLine(world, playerName, { date: origin, from, to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30) });
+    const space = await besideThePage(spaceLineSteps(world, playerName, { date: origin, from, to: isGameDate(normalizeString(variables?.targetDate)) ? normalizeString(variables.targetDate) : addGameDays(from, 30) }), BESIDE.rest, BESIDE.most);
     if (space) blocks.push(space);
   }
 
@@ -8495,8 +8507,14 @@ const resolveEventPlaces = async (containers, world, { lookupContext = null, pla
     }
   }
   const units = normalizeArray(world?.units);
+  // The names the map writes are a list of their own, read when a city is not in the map's.
+  const unknown = gazetteer && naming.some(({ event }) => normalizeArray(event.places).some((entry) => {
+    const ref = typeof entry === "string" ? readEventPlace(entry) : null;
+    return ref?.kind === "city" && !findEventPlace(ref, gazetteer);
+  }));
+  const towns = unknown ? await townListRead() : null;
   for (const { event, impacts } of naming) {
-    const found = normalizeEventPlaces(findEventPlaces(event.places, gazetteer, { impacts, units }));
+    const found = normalizeEventPlaces(findEventPlaces(event.places, gazetteer, { impacts, units, towns }));
     if (found.length) event.places = found;
     else delete event.places;
   }
@@ -9432,19 +9450,7 @@ const readFlagsForRename = () => readJson(JSON_URLS.flags, { force: true }).catc
 // the turns' own, outside their count and size, till he stops it again.
 export const captureRollbackSnapshot = async ({ campaignId = "", round, fromDate, toDate, game, world, events, actions, chat, colors, intercepts = null, flags = null, turn = null, left = false }) => {
   try {
-    // Read shared and written without the defensive copies: the older restore
-    // points only move along in a new array, never change (see
-    // loadRollbackSnapshots). Each copy was the whole archive, every turn.
-    // Unforced, for the reason given there.
-    let prior;
-    try {
-      prior = await readJson(JSON_URLS.snapshots, { clone: false });
-    } catch (error) {
-      if (!/HTTP 404\b/.test(String(error?.message))) throw error;
-      prior = [];
-    }
-    const list = restorePointsFor(Array.isArray(prior) ? prior : [], { round });
-    const dayLeft = left ? null : theDayHeLeft(prior, { round });
+    const prior = await otherRestorePoints();
     const snapshot = {
       id: `${left ? "left" : "snap"}-${round}-${Date.now()}`,
       ...(left ? { left: true } : {}),
@@ -9470,14 +9476,12 @@ export const captureRollbackSnapshot = async ({ campaignId = "", round, fromDate
     snapshot.bytes = JSON.stringify(snapshot).length;
     // The read and the copies above took a moment: the list is this campaign's.
     assertCampaignUnchanged(campaignId, activeCampaignId(), "restore point");
-    // (Only the new one goes to the store whole: it has the others, up to 24 MB of them.)
-    const points = left ? [...list, snapshot] : restorePointsWith([snapshot, ...list], dayLeft);
-    await writeJson(JSON_URLS.snapshots, points, {
-      wire: points.map((point) => (point === snapshot ? point : storedRestorePoint(point))),
-      cacheClone: false,
-      cloneResult: false,
-      echo: false,
-    });
+    const withIt = (others) => {
+      const list = restorePointsFor(others, { round }), dayLeft = left ? null : theDayHeLeft(others, { round });
+      return left ? [...list, snapshot] : restorePointsWith([snapshot, ...list], dayLeft);
+    };
+    await storeRestorePoints(withIt, prior, { fresh: snapshot, check: () => assertCampaignUnchanged(campaignId, activeCampaignId(), "restore point") });
+    if (!left && !campaignChanged(campaignId, activeCampaignId())) holdRestorePoint(snapshot);
     // Said to the Timeline, whose Rollback count and Intervene check read the
     // restore points again on it (time.jsx useRestorePointReading) and not only
     // when the round changes.
@@ -9488,26 +9492,6 @@ export const captureRollbackSnapshot = async ({ campaignId = "", round, fromDate
     logDebugEvent("warn", "[turn] The turn's restore point could not be saved; it cannot be undone.", { round, reason: error?.message || String(error) });
     return false;
   }
-};
-
-// Restore points, newest first (index 0 = undo the most recent turn). Shared by
-// the cheats menu and the timeline's Undo control.
-//
-// SHARED, not copied: the list is the cached archive itself. It holds up to
-// twelve whole turns of game, world, events, actions and chat, 8-21 MB on a
-// long game, and a deep copy of all of it on every read was a multi-MB
-// allocation for callers that look at one restore point. Read it; never write
-// into it. A caller that hands part of a snapshot to code that may change it
-// copies that part: rollBackToSnapshot, interveneAfterEvent, the reveal's
-// staged world (time.jsx), viewAsSeen (gameState.js).
-//
-// And not re-read: this tab is the archive's only writer, every write
-// (writeJson) primes the cache with what it wrote, and the cache is swept when
-// the game changes. A forced read re-fetched and re-parsed 8-21 MB on every
-// turn, undo and reveal to get back the value already in hand.
-export const loadRollbackSnapshots = async () => {
-  const list = await readJson(JSON_URLS.snapshots, { defaultValue: [], clone: false }).catch(() => []);
-  return Array.isArray(list) ? list : [];
 };
 
 // Roll back to the start of the turn captured at `index`: restore the six
@@ -9534,15 +9518,21 @@ export const rollBackToSnapshot = async (index = 0, {expectedSnapshotId, left = 
   try {
     const campaignId = activeCampaignId();
     const game = await readJson(JSON_URLS.game, { force: true });
-    const saved = await loadRollbackSnapshots(), dayLeft = theDayHeLeft(saved, { round: game?.round || 1 });
+    const saved = await loadRestorePointEntries(), dayLeft = theDayHeLeft(saved, { round: game?.round || 1 });
     const snapshots = restorePointsFor(saved, { round: game?.round || 1 });
-    const snap = left ? dayLeft : snapshots[index];
+    const chosen = left ? dayLeft : snapshots[index], snap = await wholeRestorePoint(chosen);
     if (!snap || (expectedSnapshotId!==undefined && snap.id!==expectedSnapshotId)) return null;
-    const problem = left ? restorePointProblem([snap], { campaignId, game }) : restorePointProblem(snapshots, { round: game?.round || 1, campaignId, index, game });
+    const problem = left ? restorePointProblem([snap], { campaignId, game }) : restorePointProblem(snapshots.map((entry) => (entry === chosen ? snap : entry)), { round: game?.round || 1, campaignId, index, game });
     // The turns taken back with it, newest first, and those left to undo after.
     const undone = left ? snapshots.filter((entry) => entry.round >= snap.round) : snapshots.slice(0, index + 1);
     const older = snapshots.filter((entry) => !undone.includes(entry));
     if (problem) throw new Error(problem);
+    // (Their flags are read here, before anything is put back: see below.)
+    let undoneFlags = null;
+    for (const entry of [...undone].reverse()) {
+      const flags = (entry === chosen ? snap : await wholeRestorePoint(entry))?.state?.flags;
+      if (flags && typeof flags === "object" && !Array.isArray(flags)) { undoneFlags = flags; break; }
+    }
     // A copy of the one restore point: what it restores becomes live state.
     const s = cloneValue(snap.state ?? {}) ?? {};
     // The player's standing goal is theirs, not the turn's (runtime/playerGoal.js):
@@ -9586,10 +9576,6 @@ export const rollBackToSnapshot = async (index = 0, {expectedSnapshotId, left = 
     // turn from this restore point to the newest is undone, and only a turn
     // that renamed kept its flags, so the oldest of those is the one to restore:
     // undoing two turns at once whose older one renamed still puts it back.
-    const undoneFlags = undone
-      .map((entry) => entry?.state?.flags)
-      .filter((flags) => flags && typeof flags === "object" && !Array.isArray(flags))
-      .at(-1);
     if (undoneFlags) {
       try {
         await writeJson(JSON_URLS.flags, cloneValue(undoneFlags), { pretty: true });
@@ -9612,14 +9598,20 @@ export const rollBackToSnapshot = async (index = 0, {expectedSnapshotId, left = 
     // Whatever was left of the undone turn's reveal went with it; the turn now
     // newest was seen before the one after it was made.
     unseenEvents.clear();
-    await writeJson(JSON_URLS.snapshots, [...older, ...(!left && dayLeft && dayLeft.round <= snap.round ? [dayLeft] : [])], { cacheClone: false, cloneResult: false, echo: false });
+    const keyOf = (entry) => `${entry.id ?? ""} ${entry.round} ${entry.capturedAt ?? ""}`, gone = new Set(undone.map(keyOf));
+    await storeRestorePoints((points) => {
+      const day = left ? null : theDayHeLeft(points, { round: game?.round || 1 });
+      return [...restorePointsFor(points, { round: game?.round || 1 }).filter((entry) => !gone.has(keyOf(entry))), ...(day && day.round <= snap.round ? [day] : [])];
+    }, saved, { check: () => assertCampaignUnchanged(campaignId, activeCampaignId(), "restore points") });
+    holdRestorePoint(null);
     const bundle = await readGameStateBundle({ force: true });
     // A rollback is the one event that legitimately moves the clock BACKWARDS.
     // The timeline's poll refuses any read older than what it already shows, so
     // without this announcement it discarded every read of the restored state
     // and the panel stayed pinned on the undone turn until the app restarted.
     if (typeof window !== "undefined") window.dispatchEvent(new Event("oh:rolled-back"));
-    return { bundle, round: snap.round, remaining: older.length };
+    // (Those that can be undone from here, one after another: others may be kept from before the day he left the Earth.)
+    return { bundle, round: snap.round, remaining: undoableTurns(older, { round: snap.round, game: bundle.game }) };
   } finally {
     endSimulation();
   }
@@ -9631,9 +9623,9 @@ export const rollBackToSnapshot = async (index = 0, {expectedSnapshotId, left = 
 export const canInterveneInLastTurn = async () => {
   const game = await readJson(JSON_URLS.game, { force: true }).catch(() => null);
   const round = game?.round || 1;
-  const snapshots = restorePointsFor(await loadRollbackSnapshots(), { round });
-  if (restorePointProblem(snapshots, { round, campaignId: activeCampaignId(), game })) return false;
-  return shownCount(snapshots[0]?.turn) > 1;
+  const newest = await wholeRestorePoint(restorePointsFor(await loadRestorePointEntries(), { round })[0]).catch(() => null);
+  if (restorePointProblem([newest], { round, campaignId: activeCampaignId(), game })) return false;
+  return shownCount(newest?.turn) > 1;
 };
 
 // Intervene (intervene.js): stop the last turn after its `keptCount`-th event —
@@ -9649,8 +9641,7 @@ export const interveneAfterEvent = async (keptCount) => {
   try {
     // The restore point rollBackToSnapshot(0) will restore, which checks it.
     const game = await readJson(JSON_URLS.game, { force: true });
-    const snapshots = restorePointsFor(await loadRollbackSnapshots(), { round: game?.round || 1 });
-    const snap = snapshots[0];
+    const snap = await wholeRestorePoint(restorePointsFor(await loadRestorePointEntries(), { round: game?.round || 1 })[0]);
     // A copy: the kept events are applied again below.
     const journal = cloneValue(snap?.turn);
     if (!normalizeArray(journal?.events).length) return null;
@@ -11693,7 +11684,7 @@ const applySimulationResult = async ({
       // (A war the story began is in the world by now, and its days are the country's too.)
       const days = !result.loop || away ? null : daysBeside(baseWorld, { ...result.loop, dayCache, beats: calendarBeats(), fired: nextGame.scriptedEventState, land: await warLandOf(baseWorld, baseGame, { may: wars.length > 0 }),
         given: { ...result.loop.given, wars, leaders: leadersInEvents(baseWorld, recordEvents) } }, worldWithImpacts);
-      const done = settleBusiness(worldWithImpacts, player, { from: normalizeString(baseGame.gameDate), to: stop, lines: skipLines, orders: hisOrders, days });
+      const done = await besideThePage(businessSteps(worldWithImpacts, player, { from: normalizeString(baseGame.gameDate), to: stop, lines: skipLines, orders: hisOrders, days }), BESIDE.rest, BESIDE.most);
       recordEffectsApplied ||= done.managed.length > 0 || done.changed;
       worldWithImpacts = done.world;
       staffDays = done.staffDays;
@@ -11792,7 +11783,7 @@ const applySimulationResult = async ({
   // What he has in space over the same days (runtime/space/program.js): what it earned and cost, what came to where it was going, and the
   // rockets that went up on their day, for the map to show. A game with nothing up there is left as it is.
   readIn(worldWithImpacts, { ...baseGame, ...nextGame });
-  const inSpace = settleSpace(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 });
+  const inSpace = await besideThePage(spaceDays(worldWithImpacts, normalizeString(nextGame.country) || normalizeString(baseGame.country), normalizeString(baseGame.gameDate), normalizeString(nextGame.gameDate), { round: Number(nextGame.round) || 0 }), BESIDE.rest, BESIDE.most);
   worldWithImpacts = inSpace.world;
   // And what of it is on Rostra, from the accounts of what is his up there (runtime/space/age/posts.js): written by the game, by no request.
   if (isActiveFeatureEnabled("socialMedia")) worldWithImpacts = withSpacePosts(worldWithImpacts, { from: normalizeString(baseGame.gameDate), to: normalizeString(nextGame.gameDate), round: Number(nextGame.round) || 0 });
@@ -12256,7 +12247,7 @@ const applySimulationResult = async ({
     // What its events built, took away and bombed, by the province it stands in (runtime/regions/days.js).
     const locate = placedAnew(baseWorld, nextWorld) ? await regionFinder() : null;
     const regions = [...regionOpsOf(baseWorld, nextWorld, { events: freshEvents, to: result.loop.to, locate, start }), ...normalizeArray(result.loop.given.regions)];
-    const ran = runDays(start, { ...result.loop, dayCache, given: { ...result.loop.given, leaders, staff: staffDays, stats: [...normalizeArray(result.loop.given.stats), ...stoppedBetween(baseWorld.deals, nextWorld.deals, result.loop.to)], wars: [...ops, ...normalizeArray(result.loop.given.wars)], regions }, beats, fired: nextGame.scriptedEventState, at: baseWorld, land });
+    const ran = await runDaysSlowly(start, { ...result.loop, dayCache, given: { ...result.loop.given, leaders, staff: staffDays, stats: [...normalizeArray(result.loop.given.stats), ...stoppedBetween(baseWorld.deals, nextWorld.deals, result.loop.to)], wars: [...ops, ...normalizeArray(result.loop.given.wars)], regions }, beats, fired: nextGame.scriptedEventState, at: baseWorld, land }, BESIDE);
     nextWorld = ran.world;
     // What a country did to him after he demanded it, as it came to with all his Actions changed: told so (runtime/standoff.js).
     const real = ran.events.filter(isStandoff), first = normalizeArray(result.loop.given.standoffs), added = [];
@@ -15264,8 +15255,10 @@ export const answerRostraMessage = async ({ person, text, signal, again = false 
   const office = playerIsPerson(world, country) ? publicOffice(world, countryName, leader)?.role || "" : "";
   const who = [
     `${author}${now.role ? `, ${now.role}` : ""}${now.country ? ` (${now.country})` : ""}.`,
+    // (As the phone tells it of whoever texts him: their own card.)
+    cardLineOf(world, author, { date }),
     profile?.posts.length ? `Your latest posts on Rostra:\n${profile.posts.slice(0, office ? ROSTRA_PROFILE_POSTS - 1 : ROSTRA_PROFILE_POSTS).map((post) => `- ${post.date}: ${post.text}`).join("\n")}` : "You have not posted on Rostra lately.",
-  ].join("\n");
+  ].filter(Boolean).join("\n");
   // Someone writing to him knows of his private life only what they were there for (runtime/lifeEvents.js).
   const variables = await buildTemplateVariables(bundle, { taskKey: "rostraMessage", eventsKnownBy: author });
   const { payload } = await runJsonTask("rostraMessage", {
@@ -15361,7 +15354,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
     first ? "" : herWebText(world, author, { date: normalizeString(bundle.game?.gameDate), list: "records" }),
     kept,
   ] : [];
-  const card = computer ? own.join("") : author ? [cardLineOf(world, author), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, adult: !saidUnderAge(world, author, normalizeString(bundle.game?.gameDate)), wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
+  const card = computer ? own.join("") : author ? [cardLineOf(world, author, { date: normalizeString(bundle.game?.gameDate) }), ...own, pastWithHimLine(world, author), robotTexting(world, author) ? "" : hisLooksLine(world, author, { date: normalizeString(bundle.game?.gameDate) }), herRecordBlock(world.household, author, { date: normalizeString(bundle.game?.gameDate), leader: him, bedroom: false, adult: !saidUnderAge(world, author, normalizeString(bundle.game?.gameDate)), wants: wantsLine(world, author, { date: normalizeString(bundle.game?.gameDate), leader: him }) }), plansWithBlock(world, author, normalizeString(bundle.game?.gameDate), { leader: him }), runs || delegated].filter(Boolean).join("\n\n") : "";
   // Only the part of those rules about them (runtime/rulesAbout.js): a text needs JAX's section, not how the GM narrates.
   // (Its markers taken off, every section whole: runtime/ruleSections.js.)
   const rules = author ? rulesOfPerson(world, author, "The game's rules for you and his people (they hold over anything else):") : "";
@@ -15369,6 +15362,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
   // (Up in space, that is where he is: the one place in this line, not another beside it. space/age/him.js.)
   const home = upThereSaid(world, normalizeString(bundle.game?.gameDate)) || homeOf(world), lives = upThereSaid(world, normalizeString(bundle.game?.gameDate)) ? "is at" : "lives in";
   // (Whoever keeps his records, and the text nobody has written yet, are told of everybody: the first knows, the second is one of them.)
+  const hisAge = ageNow(world.character, normalizeString(bundle.game?.gameDate));
   const people = author && !keeps ? peopleOthersKnow(world, author) : peopleOfHisLife(world);
   // Whoever texts him knows of his private life only what they were there for (runtime/lifeEvents.js).
   const variables = await buildTemplateVariables(bundle, { taskKey: "phoneText", eventsKnownBy: author });
@@ -15393,7 +15387,7 @@ const phoneVariables = async (bundle, { author = "", role = "", thread = null, a
       phoneTextCard: [card || (author ? `${author}${role ? `, ${role}` : ""}. Nothing more is on his cards about you: be who that makes you.` : "You are whichever of his people writes (below)."), author ? dealsWithText(world.deals, author) : ""].filter(Boolean).join("\n\n"),
       phoneTextThread: thread?.messages?.length ? textThreadLines(thread, { player: him }) : "No texts between you yet.",
       phoneTextLife: [
-        `${him}${home ? `, who ${lives} ${home}${togetherSaid(world, normalizeString(bundle.game?.gameDate), author)}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
+        `${him}${hisAge === null ? "" : `, ${hisAge}`}${home ? `, who ${lives} ${home}${togetherSaid(world, normalizeString(bundle.game?.gameDate), author)}` : ""}${places.length ? `; he ${places.join("; ")}` : ""}.`,
         people.length && !here?.stranger && !here?.dealer ? `The people in his life: ${people.map((person) => `${person.name}${person.role ? ` (${person.role})` : ""}`).join("; ")}.` : "",
       ].filter(Boolean).join("\n"),
       phoneTextRecent: [
@@ -15516,7 +15510,7 @@ export const answerPhoneGroup = async ({ id, text, signal, again = false } = {})
   const group = groupOf(world.phone, id);
   const members = group.members.filter((name) => !diedOnHisCards(world, name));
   if (!members.length) return leftOnRead();
-  const { him, variables } = await phoneVariables(bundle);
+  const { him, variables } = await phoneVariables(bundle), hisAge = ageNow(world.character, date);
   const { payload } = await runJsonTask("phoneGroup", {
     signal,
     userMessage: `${him} has written to the group. Who answers, and what do they say?`,
@@ -15524,12 +15518,12 @@ export const answerPhoneGroup = async ({ id, text, signal, again = false } = {})
       ...variables,
       phoneTextCard: members.map((name) => [
         `## ${name}`,
-        cardLineOf(world, name), pastWithHimLine(world, name), plansWithBlock(world, name, date, { leader: him }),
+        cardLineOf(world, name, { date }), pastWithHimLine(world, name), plansWithBlock(world, name, date, { leader: him }),
         textThreadWith(world.phone, name)?.style ? `How they text: ${textThreadWith(world.phone, name).style}` : "",
       ].filter(Boolean).join("\n")).join("\n\n"),
       phoneTextThread: groupLines(group, { player: him }),
       // (Not the list of everyone in his life with what each is to him, as a text is told it: the group is not to know.)
-      phoneTextLife: [`${him}${upThereSaid(world, date) ? `, who is at ${upThereSaid(world, date)}` : homeOf(world) ? `, who lives in ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, groupLooksLine(world, members, { date })].filter(Boolean).join("\n"),
+      phoneTextLife: [`${him}${hisAge === null ? "" : `, ${hisAge}`}${upThereSaid(world, date) ? `, who is at ${upThereSaid(world, date)}` : homeOf(world) ? `, who lives in ${homeOf(world)}` : ""}${placesOfHisLife(world).length ? `; he ${placesOfHisLife(world).join("; ")}` : ""}.`, groupLooksLine(world, members, { date })].filter(Boolean).join("\n"),
       phoneTextAsk: [
         `The group chat "${group.name}": ${[him, ...members].join(", ")}. The last message in [The Group So Far] is his and new. Write one to five messages back, in the order they come, from whichever of them would answer: not everyone has to, they may answer each other, and nobody speaks for him. Each writes as themselves and short, as people text in a group.`,
         "WHAT EACH KNOWS: what stands under a name is known to that person and him alone. Nobody in the group knows, hints at or reacts to what another has with him in private, a secret least of all. They know each other only as their cards and the events show.",
@@ -15733,8 +15727,8 @@ const hintText = (world, scene, date) => {
 };
 // Worked out as the settlement will work it out, on a copy (runtime/businessDays.js): the preview never writes approvals,
 // payroll, site plans or books to the live world.
-const ventureForecast = (world, player, from, to, days = null) => {
-  const forecast = settleBusiness(world, player, { from, to, days });
+const ventureForecast = async (world, player, from, to, days = null) => {
+  const forecast = await besideThePage(businessSteps(world, player, { from, to, days }), BESIDE.rest, BESIDE.most);
   return skipVenturesReminder(world.ventures, {
     player: leaderOf(world, player) || player, owners: venturesOwners(world, leaderOf(world, player) || player), to,
     after: forecast.steps.length ? forecast.world.ventures : null, next: nextBooks(to),
@@ -21178,8 +21172,8 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
       const warLand = state.life && votesHere(bundle) ? await warLandOf(ledgerWorld, bundle.game) : null;
       const daysTo = stopsFor ? addGameDays(stopsFor.date, -1) : segmentTarget;
       const votesWorld = !state.life || !votesHere(bundle) ? null
-        : runDays(ledgerWorld, { from: skipFrom, to: daysTo, dayCache, beats: calendarBeats(), land: warLand }).world;
-      const asItBegins = votesWorld && !context.amend ? runDays(ledgerWorld, { from: skipFrom, to: beginsOn, beats: calendarBeats(), land: warLand }).world : null;
+        : (await runDaysSlowly(ledgerWorld, { from: skipFrom, to: daysTo, dayCache, beats: calendarBeats(), land: warLand }, BESIDE)).world;
+      const asItBegins = votesWorld && !context.amend ? (await runDaysSlowly(ledgerWorld, { from: skipFrom, to: beginsOn, beats: calendarBeats(), land: warLand }, BESIDE)).world : null;
       // (What the wars were said to come to, which the turn tells apart from what they come to after his Actions.)
       if (votesWorld) state.warsTold = votesWorld.wars;
       if (votesWorld) state.votesTold = votesTold(votesWorld, bundle.world);
@@ -21580,7 +21574,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
       const spend = jumpTaskOptions(state.requests, "jump");
       const statuses = [];
 
-      const askSegment = (folded) => runJsonTask(mode === "auto" ? "autoJumpForward" : "jumpForward", {
+      const askSegment = async (folded) => runJsonTask(mode === "auto" ? "autoJumpForward" : "jumpForward", {
         // Function calling, when the player has it on (lookupFunctionsEnabled):
         // the only thing that makes a skip more than one request, and bounded
         // by the skip's budget (runJsonTask).
@@ -21647,7 +21641,7 @@ const runJumpSegments = async ({ context, onEvents, onProgress, signal, state, d
           // His plans for the day it lands on and after, which wait for him (schedule.js waitingPlansBlock).
           !context.amend ? waitingPlansBlock(bundle.world, segmentTarget, { leader: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country) }) : "",
           // His ventures' numbers, near the end, where the events are written by them (ventures.js skipVenturesReminder).
-          keepsVentures(bundle.world) && !context.amend ? ventureForecast(bundle.world, normalizeString(bundle.game?.country), originDate, segmentTarget, votesWorld ? daysBeside(ledgerWorld, { from: skipFrom, to: segmentTarget, dayCache, beats: calendarBeats(), land: warLand }) : null) : "",
+          keepsVentures(bundle.world) && !context.amend ? await ventureForecast(bundle.world, normalizeString(bundle.game?.country), originDate, segmentTarget, votesWorld ? daysBeside(ledgerWorld, { from: skipFrom, to: segmentTarget, dayCache, beats: calendarBeats(), land: warLand }) : null) : "",
           buildScriptedEventsInstruction(scriptedBeats, { language: scriptedLanguage, life: Boolean(state.life) }), buildScriptedImpactsInstruction(scriptedBeats), scriptedPoliticalInstruction, WRITING_REMINDER,
           // What he has settled, which no event goes against (runtime/deals.js).
           keepsDeals(bundle.world) && !context.amend ? decisionsBlock(bundle.world.deals, { player: leaderOf(bundle.world, normalizeString(bundle.game?.country)) || normalizeString(bundle.game?.country), grammar: false }) : "",
@@ -22889,6 +22883,8 @@ const fileReviewedAgentReports = async (review, { campaignId = "" } = {}) => {
   }
 };
 
+// (The days of a skip are gone through beside the page, a few thousandths of a second at a time: it stood still for seconds over a year.)
+const BESIDE = { rest: nextTask, most: 24 };
 // The scenario's own calendar, and whether this game has votes: one person's own game (runtime/votes.js).
 export const calendarBeats = () => normalizeArray(getActiveWorldDirection()?.scriptedEvents);
 // The land its wars are fought over (runtime/warLand.js), read only for a game with a war, or one that may begin: `may`, or an army of
@@ -22897,7 +22893,7 @@ const toldToMarch = (world) => normalizeWarOrders(world?.warOrders).some((order)
 export const warLandOf = async (world, game, { may = false } = {}) => {
   if (!may && !liveWars(world).length && !toldToMarch(world) && !toldToFight(world)) return null;
   const [regions, cities] = await Promise.all([createRenderedRegionsReader()(), readFrontCities(world, game).catch(() => [])]);
-  return landOf(regions, cities);
+  return landMade(regions, cities, nextTask);
 };
 // Which area of the map a spot is in, for what a turn put on it; the map is read only where it put something.
 const placedAnew = (before, after) => normalizeArray(after?.markers).length !== normalizeArray(before?.markers).length || normalizeArray(after?.strikes).some((strike) => !normalizeArray(before?.strikes).some((old) => old.id === strike.id));
@@ -23010,7 +23006,7 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
       if (refused.length) logDebugEvent("turn", "Lines about a war, a vote or a country that counted for nothing.", refused.map(({ line, why }) => `${line} (${why})`));
       for (const { line, why } of refused.filter((row) => row.his)) noteReceipt(state.receipt, "dropped", `characterUpdates "${line}": ${why}`, { text: `One of your Actions: ${why}` });
       merged.loop = { from, to, given: { wars: war.ops, ...(faiths.rows.length ? { religions: faiths.rows } : {}), ...(netted.orders.length ? { net: netted.orders } : {}), ...(supplied.orders.length ? { suppliers: supplied.orders } : {}), ...(war.units.length ? { units: war.units } : {}), ...(stands.length ? { stands } : {}), ...(kept.length ? { kept } : {}), pushes: weighed(world, pushes), stats: [...stats, ...placed.stats], ...(placed.regions.length ? { regions: placed.regions } : {}), leaders: leadersInEvents(world, merged.events), told: normalizeArray(state.votesTold) } };
-      const passed = runDays(world, { ...merged.loop, dayCache, beats, fired: state.scriptedEventState, land });
+      const passed = await runDaysSlowly(world, { ...merged.loop, dayCache, beats, fired: state.scriptedEventState, land }, BESIDE);
       // (Their results are told by now: the turn settles them the same, whatever else it finds.)
       merged.loop.given.settled = votesTold(passed.world, world);
       // (And what a country he has demanded did to him, to be put right by the days as the turn leaves them.)
@@ -23085,7 +23081,7 @@ const finishTimelineJump = async ({ context, signal, state, dayCache }) => {
     const asTold = applyWarUpdates({ world: bundle.world, updates: normalizeArray(merged.warUpdates), events: builtEvents, stopDate: days.to, round: (Number(bundle.game?.round) || 0) + 1, limit: Infinity }).world;
     const { ops } = warOpsOf(bundle.world, asTold, { events: builtEvents, to: days.to });
     if (ops.length || merged.loop.given.wars.length) {
-      const story = runDays(bundle.world, days).world, passed = runDays(bundle.world, { ...days, given: { ...merged.loop.given, wars: [...ops, ...merged.loop.given.wars] } }).world;
+      const story = (await runDaysSlowly(bundle.world, days, BESIDE)).world, passed = (await runDaysSlowly(bundle.world, { ...days, given: { ...merged.loop.given, wars: [...ops, ...merged.loop.given.wars] } }, BESIDE)).world;
       builtEvents.push(...warEvents(story, passed, { from: days.from, home: homeNow(bundle.world) }));
     }
   }

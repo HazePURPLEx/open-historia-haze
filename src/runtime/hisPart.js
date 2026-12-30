@@ -14,6 +14,7 @@
 // By a line's named parts alone: his words are never read. Pure.
 import { compareGameDates, diffGameDays, formatGameDateReadable } from "./gameDates.js";
 import { normalizeCharacter } from "./character.js";
+import { withCountriesNow } from "./countryNow.js";
 import { gripOf, listensAt } from "./grip.js";
 import { withThe } from "./hisOffice.js";
 import { peopleInPower } from "./inPower/known.js";
@@ -274,7 +275,7 @@ export const fileArmyReply = (world, reply, options = {}) => {
   let next = world;
   const notes = [], missed = [];
   for (const line of lines.filter(mine)) {
-    const done = withWarOrder(next, readPowerLine(line), options);
+    const done = withWarOrder(next, withCountriesNow(next, readPowerLine(line), ["country", "beside"]), options);
     next = done.world;
     if (done.note) notes.push(done.note);
     if (done.problem) missed.push(done.problem);

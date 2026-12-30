@@ -44,10 +44,10 @@ import { headlinesDay } from "./net/headlines.js";
 import { withNetOrders } from "./net/kept.js";
 import { netDays } from "./net/works.js";
 import { webDay } from "./webWorks.js";
-import { skiesOf } from "./space/age/skies.js";
+import { skiesSteps } from "./space/age/skies.js";
 import { toldToFight } from "./space/age/aloft.js";
 import { liveWars, warsDay } from "./wars.js";
-import { withSameMap } from "./polityIdentity.js";
+import { besideThePage, withSameMap } from "./polityIdentity.js";
 import { whereSaid } from "./regions/whereSaid.js";
 
 // (Those who follow him, by province: his alone, and never told to a skip.)
@@ -70,15 +70,8 @@ const withBegunToday = (state, before, counted, date) => {
 };
 
 export const runDays = (world, options) => withSameMap(() => { const days = daysOf(world, options); let at = days.next(); while (!at.done) at = days.next(); return at.value; });
-// The same with the page left free between them, for the years he was away in space (space/age/awayYears.js): `rest(day)` is waited for every so often.
-export const runDaysSlowly = async (world, options, { rest = async () => {}, most = 40 } = {}) => {
-  const days = daysOf(world, options);
-  for (;;) {
-    const at = withSameMap(() => { const until = Date.now() + most; let one = days.next(); while (!one.done && Date.now() < until) one = days.next(); return one; });
-    if (at.done) return at.value;
-    await rest(at.value);
-  }
-};
+// The same with the page left free between them, for a skip and for the years he was away in space (space/age/awayYears.js): `rest(day)` is waited for every so often.
+export const runDaysSlowly = (world, options, { rest, most } = {}) => besideThePage(daysOf(world, options), rest, most);
 // (`next`: what day is looked at after one, in a period too long for every one of them: (day, world) => day; and `begin`: the world as such a day finds
 // it, (world, day) => world. Every day, and as the one before left it, for a skip.)
 const daysOf = function* (world, { from = "", to = "", beats = [], fired = null, given = {}, at = world, land = null, books = null, dayCache, wars = true, next = null, begin = null } = {}) {
@@ -90,7 +83,8 @@ const daysOf = function* (world, { from = "", to = "", beats = [], fired = null,
   const nets = netDays(withNetOrders(at, given.net, from), from, to), onNet = (net) => { if (state.world.net !== net) { const { net: _was, ...rest } = state.world; state = { ...state, world: net ? { ...rest, net } : rest }; } };
   if (nets) onNet(nets(from));
   // (And what of his is over the countries on each day: space/age/skies.js.)
-  const skies = skiesOf(at, from, to), onSpace = (hisSpace) => { if (state.world.hisSpace !== hisSpace) state = { ...state, world: { ...state.world, hisSpace } }; };
+  const looks = skiesSteps(at, from, to); let sky = looks.next(); while (!sky.done) { yield from; sky = looks.next(); }
+  const skies = sky.value, onSpace = (hisSpace) => { if (state.world.hisSpace !== hisSpace) state = { ...state, world: { ...state.world, hisSpace } }; };
   if (skies) onSpace(skies(from));
   state = votesBegun(state, { from, beats });
   // His companies as they stood when it began (`at`): what they became in it counts from its end (gameplay.js).
@@ -136,5 +130,6 @@ export const daysBeside = (world, options = {}, as = world) => {
     .flatMap((venture) => [landOf(venture, one?.person?.home), ...list(venture.openIn).map((said) => whereSaid(said)?.country)])).map(fold).filter(Boolean);
   if (!trades.length) return null;
   const wars = list(options.given?.wars).length > 0 || list(world?.warOrders).length > 0 || toldToFight(world, trades) || liveWars(world).some((war) => [...list(war.sideA), ...list(war.sideB)].some((name) => trades.includes(fold(name))));
-  return (books) => runDays(world, { ...options, books, wars });
+  // (And its `steps`: the same a day at a time.)
+  return Object.assign((books) => runDays(world, { ...options, books, wars }), { steps: (books) => daysOf(world, { ...options, books, wars }) });
 };

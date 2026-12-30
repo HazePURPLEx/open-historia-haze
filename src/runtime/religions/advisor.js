@@ -1,6 +1,7 @@
 /*! Open Historia — religions, as his Advisor is told of them and does what he says for one © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // The very words HazePURPLEx said yes to (2026-12-28): what a time skip is told of religions (lines.js), and one instruction. Its lines are read here by
 // their exact form alone, and each does what the same button on the Political map does (religions.js, hisPart.js), or says why it can't. Pure.
+import { withCountriesNow } from "../countryNow.js";
 import { withFollowersSent } from "../hisPart.js";
 import { lineBody, taggedLine } from "../recordLine.js";
 import { provincesOf } from "../regions/provinces.js";
@@ -27,12 +28,14 @@ const readLine = (line) => {
   if (!order) return { does: "" };
   for (const part of said) { const named = part.match(LABEL), key = named?.[1].toLowerCase(); if (named && order.includes(key)) row[key] = named[2].trim(); else plain.push(part); }
   for (const key of order) if (row[key] === undefined && plain.length) row[key] = plain.shift();
+  // (A full stop at a line's end is no part of a name.)
+  for (const key of order) if (key !== "teaches" && row[key]) row[key] = row[key].replace(/[.;]$/, "");
   return { does: fold(does), ...row };
 };
 const done = (world, row, { date, player, beats }) => {
   if (!row.does) return { world, problem: "What to do for the religion couldn't be read, so nothing was done." };
   if (row.does === "found") return withReligion(world, { ...row, colour: COLOURS[religionsOf(world).founded.length % COLOURS.length] }, { date });
-  const religion = religionNamed(world, row.name), key = religion?.key || "";
+  const religion = religionNamed(world, row.name) || religionNamed(world, clean(row.name).replace(/^the /i, "")), key = religion?.key || "";
   if (!religion) return { world, problem: `There is no religion called "${clean(row.name) || "?"}" here.` };
   if (row.does === "begin" || row.does === "worship") {
     const id = placeId(world, row.place);
@@ -42,8 +45,8 @@ const done = (world, row, { date, player, beats }) => {
   if (row.does === "side") return withReligionSide(world, { key, vote: clean(row.vote), side: clean(row.side) }, { date, open: openVotes(world, { date, beats }) });
   const war = liveWars(world).find((one) => alike(one.title, row.war) || one.id === clean(row.war))?.id || "";
   if (row.does === "peace") return withCallForPeace(world, { key, war }, { date });
-  const countryOf = (name) => [...new Set(provincesOf(world).map((one) => one.country))].find((one) => alike(one, name)) || "";
-  return withFollowersSent(world, { key, war, country: countryOf(row.country), beside: countryOf(row.beside) }, { date, player });
+  const now = withCountriesNow(world, row, ["country", "beside"]), countryOf = (name) => [...new Set(provincesOf(world).map((one) => one.country))].find((one) => alike(one, name)) || "";
+  return withFollowersSent(world, { key, war, country: countryOf(now.country), beside: countryOf(now.beside) }, { date, player });
 };
 // The chief Advisor's reply: its [RELIGION] lines carried out and taken out, and what came to nothing said. { world, changed, notes, reply }
 export const fileReligionReply = (world, reply, { date = "", player = "", beats = [] } = {}) => {

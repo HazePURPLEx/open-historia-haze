@@ -486,7 +486,7 @@ const PlanFacts = ({ plan, owner, costShown = false, displayCurrency, hisMoney, 
       <div style={{ display: "flex", flexWrap: "wrap", gap: "0.8rem", fontSize: "0.78rem", color: "rgba(255,255,255,0.8)" }}>
         <span>{uiString("{{days}} days of work", { days: plan.durationDays })}</span>
         {!costShown && <span>{uiString("{{amount}} a month", { amount: hisMoney ? inHis(plan.monthlyCost, hisMoney) : formatMoney(plan.monthlyCost, displayCurrency) })}</span>}
-        {plan.monthlyCeilingMinor !== undefined && <span>{uiString("The most it may cost a month")}: {formatTreasuryMinor(plan.monthlyCeilingMinor,displayCurrency)}</span>}
+        {plan.monthlyCeilingMinor !== undefined && <span>{uiString("The most it may cost a month")}: {hisMoney ? inHis(plan.monthlyCeilingMinor / 100, hisMoney) : formatTreasuryMinor(plan.monthlyCeilingMinor,displayCurrency)}</span>}
         {plan.ongoing && <span>{uiString("Runs on once set up")}</span>}
       </div>
       <PlannedEffects plan={plan} owner={owner} statDefinition={statDefinition} settled={settled}/>
@@ -690,7 +690,7 @@ const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurr
       )}
 
       {!detailsOpen && mine && open && project.plan && <PlannedEffects plan={project.plan} owner={ownerKey} statDefinition={statDefinition} settled={Boolean(project.effectsAppliedAt)} compact />}
-      {detailsOpen && project.plan && <PlanFacts costShown displayCurrency={displayCurrency} statDefinition={statDefinition} owner={ownerKey} plan={project.plan} settled={Boolean(project.effectsAppliedAt)} />}
+      {detailsOpen && project.plan && <PlanFacts costShown displayCurrency={displayCurrency} hisMoney={hisMoney} statDefinition={statDefinition} owner={ownerKey} plan={project.plan} settled={Boolean(project.effectsAppliedAt)} />}
       {mine && <BenefitResults project={project} owner={ownerKey} statDefinition={statDefinition} compact={!detailsOpen} />}
       {detailsOpen && project.plan && <Milestones plan={project.plan} />}
 
@@ -727,7 +727,7 @@ const ProjectCard = memo(({ project, fundingProjection, fundingMode, displayCurr
       </div>}
 
       {detailsOpen && open && mine && project.plan && fundingMode !== "nonmonetary" && !sharedSession &&
-        <ProjectBudgetEditor project={project} displayCurrency={displayCurrency} disabled={busy}
+        <ProjectBudgetEditor project={project} displayCurrency={displayCurrency} hisMoney={hisMoney} disabled={busy}
           chrome={{ ghostButtonStyle, accentButtonStyle, inputStyle, smallLabel }} Chevron={TagMenuChevron}/>}
       {detailsOpen && open && mine && (
         <div style={{
@@ -887,7 +887,7 @@ const NewProject = ({ open, active, onClose, owner, fundingMode, displayCurrency
     setPlanning(true);
     setError("");
     try {
-      const monthlyCeilingMinor = fundingMode === "nonmonetary" || sharedSession ? null : parseProjectBudgetInput(budgetAmount,budgetCurrency) ?? null;
+      const monthlyCeilingMinor = fundingMode === "nonmonetary" || sharedSession ? null : parseProjectBudgetInput(budgetAmount, hisMoney ? "USD" : budgetCurrency) ?? null;
       const planned = draft
         ? await planProject({ name: name.trim(), goal: goal.trim(), previousDraft: draft, revision: revision.trim(), monthlyCeilingMinor, signal: controller.signal })
         : await planProject({ name: name.trim(), goal: goal.trim(), monthlyCeilingMinor, signal: controller.signal });
@@ -989,7 +989,7 @@ const NewProject = ({ open, active, onClose, owner, fundingMode, displayCurrency
             disabled={planning}
             style={{ ...inputStyle, resize: "vertical" }}
           />
-          {!sharedSession && fundingMode !== "nonmonetary" && <ProjectBudgetInput amount={budgetAmount} onAmount={setBudgetAmount} currency={budgetCurrency} onCurrency={setBudgetCurrency} disabled={planning||saving}/>}
+          {!sharedSession && fundingMode !== "nonmonetary" && <ProjectBudgetInput amount={budgetAmount} onAmount={setBudgetAmount} currency={budgetCurrency} onCurrency={setBudgetCurrency} hisMoney={hisMoney} disabled={planning||saving}/>}
           {whoMayKnow}
           <div style={{ alignItems: "center", display: "flex", gap: "0.4rem", flexWrap: "wrap" }}>
             <button type="button" className="oh-tap-row" disabled={!name.trim() || planning} style={{ ...accentButtonStyle, opacity: !name.trim() || planning ? 0.5 : 1 }} onClick={plan}>
@@ -1008,7 +1008,7 @@ const NewProject = ({ open, active, onClose, owner, fundingMode, displayCurrency
         onEdit={() => { setEditing(true); setError(""); }}
         onDiscard={() => { setDraft(null); setRevision(""); setEditing(false); setError(""); }} />}
       {draft && editing && <>
-        {!sharedSession && fundingMode !== "nonmonetary" && <ProjectBudgetInput amount={budgetAmount} onAmount={setBudgetAmount} currency={budgetCurrency} onCurrency={setBudgetCurrency} disabled={planning||saving}/>}
+        {!sharedSession && fundingMode !== "nonmonetary" && <ProjectBudgetInput amount={budgetAmount} onAmount={setBudgetAmount} currency={budgetCurrency} onCurrency={setBudgetCurrency} hisMoney={hisMoney} disabled={planning||saving}/>}
         <textarea value={revision} onChange={event => setRevision(event.target.value)}
           placeholder={uiString("What should change?")} aria-label={uiString("What should change?")}
           rows={3} maxLength={600} disabled={planning} style={{ ...inputStyle, resize: "vertical" }} />

@@ -48,6 +48,8 @@ export const tuftsOn = (d, D, H) => {
   for (let t = 0; t < T; t++) if (by[t] < 11 && P[at[t] * 3 + 1] < low) at[t] = thick.reduce((best, b) => (far(at[t], b) < far(at[t], best) ? b : best));
   // Towards its edge they are fewer, and shorter.
   const dense = thickOn(H), much = Float32Array.from(at, (a, t) => { const k = dense(P[a * 3], P[a * 3 + 1], P[a * 3 + 2]), luck = Math.abs(Math.sin(t * 12.9898) * 43758.5453) % 1; return k < .12 + luck * .5 ? 0 : mix(.4, 1, soft(.2, .95, k)); });
+  // On a few noses the nearest skin of a tuft over the lip is the nose's own: nothing grows there, and its root goes to where hair is.
+  const nose = H.meta.at.nose[1] - .25; for (let t = 0; t < T; t++) if (!much[t] && Math.abs(P[at[t] * 3]) < .5 && P[at[t] * 3 + 1] > nose) at[t] = thick.reduce((best, b) => (P[b * 3 + 1] <= nose && far(at[t], b) < far(at[t], best) ? b : best));
   return { at, much, each: d.off.length / d.on.length };
 };
 /** How much stubble each corner of the head has (0 to 255): where the tufts are rooted (`at`, as tuftsOn has it) and up into the sideburns, as thick as thickOn says; it goes on further down the throat than up the cheek. */
