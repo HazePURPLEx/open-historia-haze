@@ -35,19 +35,20 @@ import { isSeal, newSeal, openExchange, openPoliticalAssessment } from "../../ru
 import { useActiveFeatures } from "../../runtime/gameFeatures.js";
 import { Actions } from "./actions";
 import { Social } from "./social.jsx";
-import { Laws } from "./laws.jsx";
+import { Laws, LawsPanel } from "./laws.jsx";
 import { SheetScreen } from "./character.jsx";
 import { onPhoneConversation, takePhoneConversation } from "./phoneOpen.js";
 import { Phone } from "./phone.jsx";
 import { PeopleScreen } from "./people/PeopleScreen.jsx";
 import { PlanScreen } from "./plan/PlanScreen.jsx";
-import { Government } from "./government.jsx";
+import { Government, GovernmentPanel } from "./government.jsx";
 import { PowerScreen } from "./power/PowerScreen.jsx";
 import { BarButton } from "./window/BarButton.jsx";
 import { OwnBar } from "./menu/OwnBar.jsx";
 import { openRestOf, ownOpen } from "./menu/ownPages.js";
 import { useWhereHeIs } from "./window/trail.js";
 import { DockButton } from "./window/DockButton.jsx";
+import { MoreButton } from "./window/MoreButton.jsx";
 import { ScienceScreen } from "./science/ScienceScreen.jsx";
 import { hasShips } from "../Space/waiting.js";
 import { DOCK_BOTTOM_REM, DOCK_HEIGHT_REM, DOCK_LEFT_REM, useDockGeometry } from "./hudDock.js";
@@ -5921,6 +5922,9 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
     // dark grey under a palette, so the buttons were themed and the tray round
     // them was not (the owner, 2026-11-09).
     return (
+        <>
+        {/* (On a phone they fill the screen down to the bar, over the date and the menu's button: not inside the bar, which lies under those.) */}
+        {mobile && <div className="oh-over-dock">{windows}</div>}
         <div style={{ position: "fixed", bottom: `calc(${DOCK_BOTTOM_REM}rem + ${SAFE_BOTTOM})`, left: `calc(${DOCK_LEFT_REM}rem + ${SAFE_LEFT})`, height: `${DOCK_HEIGHT_REM}rem`, width: dock.width, gap: dock.gap, padding: "0 0.1rem", backgroundColor: "var(--oh-ui-glass-pill, var(--oh-hud-bg))", backdropFilter: "var(--oh-hud-blur)", zIndex: 9999, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontFamily: "sans-serif", borderRadius: "14px", border: "1px solid var(--oh-hud-border)", boxShadow: "var(--oh-hud-shadow-soft)" }}>
         <Chat key={actorEpoch} onPhone={!dock.launchers.includes("chat")} hovered={canHover && hoveredChat} setHovered={setHoveredChat} isOpen={activePanel === "chat"} onToggle={() => onTogglePanel("chat")} onOpenChat={() => onSetPanel("chat")} notificationCenterOpen={activePanel === "notifications"} onToggleNotifications={() => onTogglePanel("notifications")} notificationDockTarget={notificationDockTarget} />
         {/* Projects & Operations is the Actions panel's second tab (actions.jsx);
@@ -5942,13 +5946,18 @@ const Toolbar = memo(({ onOpenAdvisor, advisorOpen = false, onToggleAdvisor, adv
         {dock.launchers.includes("business") && <DockButton name="Business" open={activePanel === "business"} onPress={() => onTogglePanel("business")} />}
         {/* The week, his Actions, what he has promised and what is coming (plan/): on a phone too, in a game played as one person. */}
         {dock.launchers.includes("plan") && <DockButton name="Plan" open={activePanel === "plan"} onPress={() => onTogglePanel("plan")} />}
-        {windows}
+        {!mobile && windows}
         {/* What he is finding out, his labs and rivals (science/). */}
         {dock.launchers.includes("science") && <DockButton name="Science" open={activePanel === "science"} onPress={() => onTogglePanel("science")} />}
         {/* DOM and keyboard order follow the visual dock order. The notification
             state stays owned by Chat; the target itself adds no flex item. */}
         <span ref={setNotificationDockTarget} style={{ display: "contents" }} />
+        {/* On a phone, the windows with no button of their own there. */}
+        {dock.more.length > 0 && <MoreButton panels={dock.more} activePanel={activePanel} onTogglePanel={onTogglePanel} />}
+        {dock.more.includes("laws") && activePanel === "laws" && <LawsPanel onClose={() => onTogglePanel("laws")} />}
+        {dock.more.includes("government") && activePanel === "government" && <GovernmentPanel onClose={() => onTogglePanel("government")} />}
         </div>
+        </>
     );
 });
 
