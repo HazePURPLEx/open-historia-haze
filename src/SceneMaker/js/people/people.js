@@ -9,7 +9,7 @@ import { skinMaterial, HIDES, clothMaterial, eyeMaterial, lashMaterial, hairMate
 import { glasses, faceOf, earrings, clasp } from "./extras.js"; import { jewels } from "./jewels.js"; import { edgeOf, tuckedAway, gathered, IN_CODE, METALS, SMALL, made, skullOf, underHat, underHood } from "./wear.js";
 import { createPress, pressOn } from "../move/press.js"; import { openPart } from "../parts/real.js";
 import { aside, atNape, throughNeck } from "./drape.js"; import { beside, laying, readyBeside } from "./laying.js"; import { closer, overBelt, slanting, above, belowCuff, easeOut, endAt, hidden, inside, intoBoot, intoCuff, hanging, intoSkirt, laidWith, movesWith, calmed, pairUp, rims, sharing, skirtLap, weighed, wholePieces } from "./layers.js";
-import { unpackSculpt } from "./sculpt.js"; import { between, plainFar, rounded } from "./round.js"; import { Clay, patchOf } from "./clay.js";
+import { unpackSculpt } from "./sculpt.js"; import { between, plainFar, rounded } from "./round.js"; import { Clay, patchOf, withPatch } from "./clay.js";
 import { layMix, onPillow } from "./pillow.js"; import { pictured, WHOLE_HEADS, soundHead, openHead, headFrom, jawOf, fitHead, underHead, slimOn, hatOn, headGeometry, headMaterial, headShadow, openMouth, lookOf, paintHead, seat } from "./heads.js"; import { mixName, mixOf, wornMix } from "./mixed.js"; import { createMixing } from "./mixing.js"; import { toLay } from "./head-shape.js"; import { jawFor } from "./mouth.js"; import { again, spare } from "./spare.js";
 import { bandsOn, dyeOf, dyeOn, limbsOf, mendStrips, newBands, packBands } from "./strips.js";
 import { COLOURS, SKINS, HAIR_COLOURS, EYE_COLOURS, LIP_COLOURS, LID_COLOURS, WARDROBE, DEFAULT_LOOK, FACE_KEYS } from "./names.js";
@@ -197,9 +197,9 @@ class Person {
   #patched(w, to) {
     const f = this.figure, S = f.sculpt, n = f.n; if (!S || S.length === n * 3 || w.metal) return; let any = false; for (let i = n * 3; i < S.length && !any; i++) any = S[i] !== 0; if (!any) return; const p = this.patch;
     const t = w.data.wide ??= (() => { // tied once more, to both, as far as the trunks reach
-      const all = new Float32Array(S.length), rest = new Float32Array(S.length); all.set(f.data.pos); all.set(p.pos, n * 3); rest.set(f.restNor ??= normals(f.data.pos, f.tri, new Float32Array(n * 3))); const own = normals(p.pos, Uint32Array.from(p.tri), new Float32Array(p.pos.length)); rest.set(own, n * 3);
+      const both = withPatch(f, p);
       const P = w.data.pos, N = normals(P, w.tri, new Float32Array(P.length), w.few), ids = [], pts = [], nor = []; for (let i = 0; i < P.length / 3; i++) if (P[i * 3 + 1] > .74 && P[i * 3 + 1] < 1.12 && Math.abs(P[i * 3]) < .3) { ids.push(i); pts.push(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); nor.push(N[i * 3], N[i * 3 + 1], N[i * 3 + 2]); }
-      return { ids, tie: ids.length ? new Tie({ data: { pos: all }, restNor: rest, tri: f.tri }, pts, nor, w.data.meta.tie) : null };
+      return { ids, tie: ids.length ? new Tie(both, pts, nor, w.data.meta.tie) : null };
     })(); if (!t.tie) return; const sum = (tie, i, c) => { let v = 0; for (let j = tie.start[i]; j < tie.start[i + 1]; j++) v += S[tie.ix[j] * 3 + c] * tie.we[j]; return v; };
     t.ids.forEach((i, k) => { for (let c = 0; c < 3; c++) to[i * 3 + c] += sum(t.tie, k, c) - sum(w.tie, i, c); });
   }

@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The brushes where his trunks stand in for his skin (SceneMaker/js/people/clay.js).
+  {
+    id: "2027-01-shape-his-hips",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "The Shape brushes work on his hips",
+      items: [
+        "In the Editor, the Shape brushes did nothing on a man’s hips while he had clothes on. Now they pull, swell, shrink, smooth and flatten there as everywhere else.",
+        "His shirt, trousers and coat follow what you shape.",
+      ],
+    }],
+  },
   // SceneMaker/js/people/opening.js, fit.js.
   {
     id: "2026-12-people-without-a-hitch",
