@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-a-party-on-the-ballot",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your party is on the ballot",
+        items: [
+          "A party you found is on the ballot of every general election, however many bigger parties there are. In the Netherlands it was left out for good.",
+          "Standing for \"the Liberal Party\" in Canada or \"the National Party\" in Australia joins the party you mean. It used to make a rival of it.",
+          "You can lead those parties too, by the same plain name.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-called-by-any-name",
     kind: "minor",
     date: "2026-12-30",
