@@ -206,4 +206,27 @@ export const HOMES = Object.freeze({
         float e_=(d-rr)/.0065,c_=a*150.,side_=step(0.,e_),near_=st(.6,.15,pw/.0065);ivec3 c0=ivec3(int(floor(c_)),i,3);float beam=st(1.+pw/.0065,1.,abs(e_))*st(.62-pw/.0065,.62,abs(e_))*step(.10*hs(ivec3(int(side_),i,8)),done_),strut=st(.30,.16,abs(abs(fract(c_*.5)*2.-1.)*2.-1.-e_))*step(abs(e_),1.)*step(.06+.30*hs(c0+1),done_),plated=step(abs(e_),1.)*step(.15+.9*hs(c0),done_);
         float cover=max(plated,mix(.45*step(abs(e_),1.+pw/.0065)*step(.1,done_),max(beam,strut*.9),near_))*smoothstep(0.,.35,EYE)*(hid?left:1.);if(cover<.002)continue;float m0=.30+.70*max(0.,dot(normalize(q),SUN));vec3 its=vec3(.085,.095,.11)*m0*(.55+.9*fbm(vec3(a*38.,e_*1.5,f*7.),4))*mix(1.,.72+.28*st(.0,.08,min(fract(c_),1.-fract(c_))),near_*plated);its*=mix(.62,1.,plated)*(.86+.28*hs(c0+5));its*=mix(1.,.45+.55*st(.0,.10,min(1.-abs(e_),min(fract(c_),1.-fract(c_))*1.1)),near_*plated);its+=ember*(.018+.16*exp(-(1.+e_)*5.))*(.6+.5*fbm(vec3(a*90.,e_*2.,f),3));sum=mix(sum,its,cover);left*=1.-cover;}
       o=sum;whole=r<1.5?max(whole,1.-left):0.;}` },
+  // The home of the Naiun: one sea with no shore. All that shows of its floor is how blue it is, darkest over the deeps. Their towns follow the backs of the drowned mountains, and by night they shine up through the water in long bent chains.
+  18: { reach: 1.16, head: UNTURNED + `
+    // (How near the back of a drowned mountain range is, 0 to 1; \`o_\`: how finely.)
+    float back_(vec3 w,int o_){vec3 b=w+(vec3(fbm(w*1.3+2.,4),fbm(w*1.3+11.,4),fbm(w*1.3+19.,4))-.5)*.9;return max(ridge(b*1.15+3.,o_),ridge(b*2.7+8.,o_)*.92);}
+    // (Towns of one size, so many across the ball: a core and the shine round it in the water. \`many\`: how much of them is there.)
+    vec2 towns_(vec3 w,float s,float wide,float many,float px){vec3 its;vec2 c=cell(w*s,its);float on=step(1.-many,its.x)*(.3+.7*its.y),d=c.x,least=px*s*.62,k=max(wide*(.6+.8*its.z),least);return on*vec2(exp(-d*d/(k*k)*2.)*min(1.,wide*wide/(k*k)*3.),exp(-d*d/(k*k)*.16)*st(.50,.28,d));}`, ground: `
+    vec3 sunw=unturned(SUN);float px=1./R,range_=back_(wp,6),crest=st(.60,.93,range_),deep_=st(.62,.30,fbm(wp*1.5+31.,5)*.55+range_*.35);
+    col=mix(vec3(.010,.052,.120),vec3(.003,.014,.044),deep_);col=mix(col,vec3(.020,.120,.185),crest*(.45+.55*n1));col=mix(col,vec3(.045,.220,.250),st(.90,1.,range_+.06*(n2-.5))*.7);
+    // (Currents: long pale streaks bent round each other, as wind and cold water draw them.)
+    vec3 run_=wp*vec3(3.,7.5,3.)+(vec3(fbm(wp*3.+4.,4),fbm(wp*3.+13.,4),fbm(wp*3.+22.,4))-.5)*3.4;col*=.82+.42*fbm(run_,5);col+=vec3(.004,.012,.018)*st(.60,.80,ridge(run_*1.4,4));ex=0.;shine=1.;`,
+    light: `
+    {vec3 hv=normalize(SUN+vec3(0.,0.,1.));float q=max(0.,dot(normalize(n+vec3((n1-.5)*.05,(n2-.5)*.05,0.)),hv));o=col*(mix(li,vec3(dot(li,vec3(.34)))*vec3(.8,1.,1.25),.6)*max(0.,mu)*st(-.05,.1,mu)*1.25+sky*.05*dl+vec3(.05,.08,.14)*st(.05,-.25,mu)*.35)+mix(li,vec3(dot(li,vec3(.34))),.5)*(pow(q,220.)*.60+pow(q,22.)*.040)*st(0.,.15,mu);
+    // The lights of the towns, along the backs of the mountains.
+    float late=st(.16,-.12,mu),a1=abs(fbm(wp*1.5+5.,4)-.5),a2=abs(fbm(wp*3.4+17.,4)-.5),gate_=st(.40,.52,fbm(wp*3.+3.,3)),lane=max(st(.040,.006,a1)*(.35+.65*gate_),st(.036,.005,a2)*gate_),line_=max(st(.012,.001,a1)*(.35+.65*gate_),st(.012,.001,a2)*gate_);vec2 t1=towns_(wp,46.,.085,.75*lane,px),t2=towns_(wp+3.1,120.,.095,lane,px),t3=towns_(wp+7.7,330.,.12,lane,px)*st(300.,900.,R);
+    float thread=(line_*1.4+lane*.35)*(.25+1.5*st(.42,.70,fbm(wp*60.,4)));vec3 water_=vec3(.03,.36,.62),core_=vec3(.42,.95,1.05);
+    vec3 glow_=water_*(t1.y*.62+t2.y*.34+t3.y*.16+thread*.30)+core_*(t1.x*1.15+t2.x*.80+t3.x*.55);
+    // (Cloud: torn bands, and a few great wheels. They hide the lights, or are lit by them from under.)
+    vec3 bend_=vec3(fbm(wp*2.1+drift+5.,4),fbm(wp*2.1+12.+drift,4),fbm(wp*2.1+20.,4))-.5;vec3 cq=wp;for(int i=0;i<3;i++){vec3 c=normalize(i==0?vec3(-.35,.62,.70):i==1?vec3(.72,-.45,.53):vec3(-.5,-.3,-.8));float d=acos(clamp(dot(cq,c),-1.,1.)),am=3.1*exp(-d*d*22.);float cs_=cos(am),sn_=sin(am);cq=cq*cs_+cross(c,cq)*sn_+c*dot(c,cq)*(1.-cs_);}
+    float puff=fbm(cq*vec3(2.7,5.2,2.7)+bend_*1.5+8.,7),fine_=fbm(cq*19.+bend_*4.,4),c_=st(.560,.74,puff+(fine_-.5)*.22),veil_=st(.50,.75,fbm(cq*vec3(3.6,12.,3.6)+bend_*2.+27.,5))*.22,near_=st(26000.,3500.,R);c_*=near_;veil_*=near_;float sh=near_*st(.560,.74,fbm(normalize(cq+(sunw-wp*dot(sunw,wp))*.012)*vec3(2.7,5.2,2.7)+bend_*1.5+8.,5));o*=1.-.45*sh*(1.-c_);
+    vec3 lw_=mix(li,vec3(dot(li,vec3(.34)))*vec3(.92,1.,1.12),.75),cw_=lw_*(max(0.,mu)*.92+.02)*mix(.62,1.,st(.55,.85,puff))*st(-.10,.25,mu)+sky*.05*dl+vec3(.010,.016,.028)*st(.05,-.25,mu);o=mix(o,cw_,max(c_*.93,veil_));
+    o+=glow_*(late*.95+.03)*(1.-c_*.86)*(1.-veil_*.8);
+    // (Close by, at night, it is as bright as the sea that is drawn round the ship, so that no dark edge stands along the horizon.)
+    o+=vec3(.026,.041,.090)*late*st(1.03,1.002,EYE);}`, end: "" },
 });
