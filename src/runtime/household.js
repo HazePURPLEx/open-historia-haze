@@ -18,8 +18,6 @@
 
 import { keptOf, mostOf, noneTooMany } from "./rules/numbers.js";
 import { parseAmount, sumEvery, sumPer } from "./amounts.js";
-import { scheduleOf as everySaid } from "./paySchedule.js";
-import { saidWhen } from "./saidDay.js";
 import { keepLive } from "./keepLive.js";
 import { ageNumber, ageOn, statedAges } from "./ages.js";
 import { personalRecords, appearanceRecords, careFields, routineProgress } from "./personalRecords.js";
@@ -36,6 +34,8 @@ import { THROAT, bandsOf, bedroomBlock, countsByLabel, keepsBedroom, normalizeBe
 import { EXPERIENCE, SIZE_TASTE } from "./sceneEase.js";
 import { BEGINS, NIGHT_CAME, OWN_LINES, childrenOf, expectedText, inRoom, lifeFields, lifeToChild, normalizeLife, saidSex } from "./expectingRecords.js";
 import { childsOwn, partnerNow, relativesOf } from "./family/records.js";
+import { scheduleOf as everySaid } from "./paySchedule.js";
+import { saidWhen } from "./saidDay.js";
 import { personStatRow, personStatValue, withPersonStat } from "./person.js";
 
 // The mark on a night a time skip's story logged (skipNights.js), kept where a standing arrangement's id is.
