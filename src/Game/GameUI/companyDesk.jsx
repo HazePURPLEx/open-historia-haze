@@ -309,7 +309,7 @@ const Mandates = ({ preview, world, game, locked, desk, fmt }) => {
       ); })}
       {!locked ? (
         <div style={{ ...row, marginTop: "0.35rem" }}>
-          <select aria-label="Who trades" value={form.manager} onChange={set("manager")} style={field}><option value="advisor">Your chief</option>{ais.map((ai) => <option key={ai.id} value={ai.id}>{ai.name}</option>)}</select>
+          <select aria-label="Who trades" value={form.manager} onChange={set("manager")} style={{ ...field, flex: "0 1 auto", minWidth: "8rem", width: "auto" }}><option value="advisor">Your chief</option>{ais.map((ai) => <option key={ai.id} value={ai.id}>{ai.name}</option>)}</select>
           <input aria-label="Mandate budget" type="number" min="1" placeholder="Budget" value={form.budget} onChange={set("budget")} style={{ ...field, width: 100 }} />
           <input aria-label="Keep in your account" type="number" min="0" placeholder="Keep at least" value={form.floor} onChange={set("floor")} style={{ ...field, width: 130 }} />
           <select aria-label="Sector" value={form.sector} onChange={set("sector")} style={field}><option value="">Any sector</option>{SECTORS.map((sector) => <option key={sector.key} value={sector.key}>{sector.label}</option>)}</select>
