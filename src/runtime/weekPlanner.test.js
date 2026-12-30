@@ -185,6 +185,11 @@ test("Copy my last week: the last week with plans, however many weeks back, onto
   assert.equal(withLastWeekCopied({}, "2016-01-08").plans.length, 0);
 });
 
+test("a business that is a venture too is offered once in the planner", () => {
+  const offers = planSuggestions({ character: { businesses: [{ id: "k", name: "Kinetix plc", status: "open" }, { id: "c", name: "The Corner Shop", status: "open" }] }, ventures: { ventures: [{ name: "Kinetix plc", kind: "app", stage: "launched" }] } }).flatMap(({ plans }) => plans.map((plan) => plan.what)).filter((what) => what.startsWith("Work on"));
+  assert.deepEqual(offers, ["Work on The Corner Shop", "Work on Kinetix plc"]);
+});
+
 test("Do this every week: a plan made a routine on the days it is planned, its plans taken out, and it works as hard", async () => {
   const { withPlan, withPlanAsRoutine, normalizeSchedule } = await import("./schedule.js");
   const { routinesOf, workOn, normalizeVentures } = await import("./ventures.js");
