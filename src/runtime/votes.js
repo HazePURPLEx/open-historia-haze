@@ -504,9 +504,11 @@ const votesOn = (state, { date, from, to, beats, fired, given }) => {
   }
   return { ...state, world, notes, events, settled };
 };
-// What a result means, in a sentence. (Who stays on is said only of the one in office: he may have put himself there.)
+// What a result means, in a sentence. (Who stays on is said only of the one in office: he may have put himself there. And whoever wins
+// takes over only from the one the vote was to follow, withWinnersIn: anybody else in the office stays in it.)
 const thenText = (vote, world) => {
-  const { then, stays } = vote.told[vote.result.side];
+  const { then, stays } = vote.told[vote.result.side], now = vote.takes ? leaderOf(world, vote.country).name : "";
+  if (now && !samePerson(now, vote.takes.from)) return `${now} stays ${vote.takes.title}`;
   return stays && samePerson(leaderOf(world, vote.country).name, stays) ? `${then}, and ${stays} stays Prime Minister` : then;
 };
 // (One the scenario wrote is told in the scenario's words, with the real numbers in them.)

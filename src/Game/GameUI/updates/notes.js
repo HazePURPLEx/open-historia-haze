@@ -54,6 +54,20 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-who-stays-in-the-white-house",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Who stays in the White House",
+        items: [
+          "If you are President of the United States already, or put somebody else there, the news of the 2016 election no longer says that the winner takes office in January. It says who stays President.",
+          "Who sits there was right before: whoever you saw into the office keeps it. Only the sentence was wrong.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-businesses-stay",
     kind: "minor",
     date: "2026-12-30",
