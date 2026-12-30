@@ -3,6 +3,7 @@
 // steps out; what he does there goes into it by the game's own ways (talking: talk/TalkHere.jsx; his things: things/SavedThings.jsx; a fight: fought.js). Walking makes no
 // request. An hour of the day takes a minute meanwhile (Live/clock.js): the light goes with it, and people go home and come out.
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useDoing } from "../../../runtime/useDoing.js";
 import { createPortal } from "react-dom";
 import { madeLists } from "../../../runtime/makerKeep.js";
 import { reduceMotionEnabled } from "../../../runtime/mapSettings.js";
@@ -40,6 +41,7 @@ const breath = () => new Promise((go) => { requestAnimationFrame(() => { setTime
 /** `colony`: its id, or that of a base; `onEnd()`: back to its page. */
 export default function Walk({ colony: id, onEnd }) {
   const [stage, setStage] = useState("wait"), canvas = useRef(null), left = useRef(onEnd), ready = stage === "walk", foot = useFoot(), { own } = foot; useEffect(() => { left.current = onEnd; });
+  useDoing("on foot in a colony"); useDoing(stage === "wait" ? "opening it" : "");
   const mode = useSeat({ kind: "foot", can: !foot.busy && stage !== "wait", onEsc: () => left.current() }), plays = ready && mode === "in" && !foot.busy; useFootKeys(foot, { plays, mode });
 
   // --- The city, as it is today

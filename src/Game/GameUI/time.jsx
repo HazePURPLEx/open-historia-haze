@@ -4,6 +4,7 @@ import { HeIsAway } from "../Space/HeIsAway.jsx";
 import { flyFlat } from "../PoliticalMap/store.js";
 import { shutSpace } from "../Space/openSpace.js";
 import { createEventFlagLookup, eventMatchesSearch, eventReaderMode } from "./eventsWorkspace.js";
+import { useDoing } from "../../runtime/useDoing.js";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
 import dayjs from "dayjs";
 import advancedFormat from "dayjs/plugin/advancedFormat";
@@ -2502,6 +2503,7 @@ const DateWidget = ({
     // Not isLoading, which Undo and Intervene raise too: neither writes events,
     // and a live panel over either promises cards that never come.
     const [skipInFlight, setSkipInFlight] = useState(false);
+    useDoing(skipInFlight ? "a skip of time" : isLoading ? "a change of the date" : "");
     // The span being written, for the panel's subtitle. Set when the skip starts.
     const [liveRange, setLiveRange] = useState({ from: "", to: "" });
     // The pre-jump world the live reveal stages onto. Null when no skip is running.
