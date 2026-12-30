@@ -18,6 +18,20 @@ export const longOf = (cut, radius) => (radius * Math.PI) / 2 / 2 ** cut;
 /** How often a square is cut at most: until its points lie about a metre apart. */
 export const cutsOf = (radius) => Math.max(4, Math.round(Math.log2((radius * Math.PI) / 2 / (SIDE * 1.3))));
 
+/** The same for a world with that theme: a rim between two pools is narrower than a step. */
+export const finestOf = (radius, theme = null) => cutsOf(radius) + (theme?.springs || theme?.steps ? 1 : 0);
+/** The ground just as the finest pieces have it: the same points, and between them the same two triangles to a square. `ask(x, y, z, step)`: heights.at. Gives { high(x, y, z), water(x, y, z), forget }, for places on a globe of length 1. */
+export const netUnder = (ask, radius, cut, most = 60000) => {
+  const many = 2 ** cut * SIDE, step = longOf(cut, radius) / SIDE, points = new Map(), out = [0, 0, 0], p = [0, 0, 0];
+  const point = (face, i, j) => { const key = (face * (many + 1) + i) * (many + 1) + j; let one = points.get(key); if (!one) { if (points.size > most) points.clear(); placeOf(face, -1 + (i * 2) / many, -1 + (j * 2) / many, p); const it = ask(p[0], p[1], p[2], step); one = [it.high, it.water]; points.set(key, one); } return one; };
+  const between = (k) => (x, y, z) => {
+    faceAt(x, y, z, 1, out, true); const u = ((out[1] / Q + 1) / 2) * many, v = ((out[2] / Q + 1) / 2) * many, i = Math.min(many - 1, Math.max(0, Math.floor(u))), j = Math.min(many - 1, Math.max(0, Math.floor(v))), s = u - i, t = v - j, face = out[0];
+    if ((i + j) % 2) { const b = point(face, i + 1, j)[k], c = point(face, i, j + 1)[k]; if (s + t < 1) { const a = point(face, i, j)[k]; return a + (b - a) * s + (c - a) * t; } const d = point(face, i + 1, j + 1)[k]; return d + (c - d) * (1 - s) + (b - d) * (1 - t); }
+    const a = point(face, i, j)[k], d = point(face, i + 1, j + 1)[k]; if (s > t) { const b = point(face, i + 1, j)[k]; return a + (b - a) * s + (d - b) * t; } const c = point(face, i, j + 1)[k]; return a + (c - a) * t + (d - c) * s;
+  };
+  return { high: between(0), water: between(1), forget: () => points.clear() };
+};
+
 // The same net for every piece: its squares, and round it an apron that hangs down, so that no gap shows beside a coarser piece.
 const clamp_ = (v, most) => (v < 0 ? 0 : v > most ? most : v), row = SIDE + 1, ROUND = []; for (let n = 0; n < SIDE; n += 1) ROUND.push(n); for (let n = 0; n < SIDE; n += 1) ROUND.push(n * row + SIDE); for (let n = SIDE; n > 0; n -= 1) ROUND.push(SIDE * row + n); for (let n = SIDE; n > 0; n -= 1) ROUND.push(n * row);
 export const POINTS = row * row + ROUND.length;

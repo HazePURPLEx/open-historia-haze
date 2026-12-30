@@ -9,6 +9,7 @@ import { placeAt } from "../../../runtime/space/places.js";
 import { lookOf } from "../walk/groundLook.js";
 import { createOutdoors } from "../walk/outdoors.js";
 import { THINGS } from "../walk/scatter.js";
+import { createStrewn } from "../walk/strewn.js";
 import { soilOf } from "../ground/soils.js";
 import { cityOf } from "../walk/plan.js";
 import { worldLook } from "../world/worldLook.js";
@@ -71,4 +72,10 @@ test("stones, grass and trees can be made on every kind of ordinary world once t
 
 test("where something grows on an ordinary world the green shows over its own ground", () => {
   for (const place of EACH) { const own = ownGround(null, 0, ordinaryOf(place)); if (!own) continue; const line = (one) => ownLines(one).find(([from]) => from === "diffuseColor.rgb=c;")[1]; assert.equal(line(own), `${own.last}diffuseColor.rgb=c;`); const grown = line({ ...own, grown: true }); assert.ok(grown.includes(own.last) && grown.indexOf("c=mix(c,alive_,grow_)") > grown.indexOf(own.last), place); }
+});
+
+test("the rocks don't lie in the same spots wherever he comes down", () => {
+  const seeds = ORDINARY.flatMap((place) => landsOn(place).map((land) => ordinaryOf(place).strews(land))); assert.ok(seeds.every((one) => Number.isInteger(one) && one > 0)); assert.ok(new Set(seeds).size > seeds.length * 0.98);
+  const near = (seed) => { const { fields } = createStrewn({ height: () => 0, bars: { air: 0.1, warmth: 0.5, water: 0, life: 0 }, seed }); fields.middle.work(0, 0, Infinity, () => 0); return new Set(fields.middle.round(0, 0, 200).map(({ x, z }) => `${x.toFixed(1)} ${z.toFixed(1)}`)); };
+  const [a, b] = [near(seeds[0]), near(seeds[9])]; assert.ok(a.size > 10 && b.size > 10); assert.ok([...a].filter((one) => b.has(one)).length < a.size * 0.5);
 });
