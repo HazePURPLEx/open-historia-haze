@@ -66,7 +66,7 @@ export const ordinaryOf = (place) => {
     const drawn = (numbers) => Object.fromEntries(Object.entries(numbers).map(([key, range]) => [key, Math.round(span(dice, range))]));
     for (const shape of shapes) for (const [name, its] of Object.entries(LAND[shape])) if (name === "forms") { land.forms ||= {}; for (const [form, numbers] of Object.entries(its)) land.forms[form] = drawn(numbers); } else land[name] = drawn(its);
     const marks = marksOf(landsOn(place), landsOn(place).map(() => dice()));
-    if (land.forms) Object.assign(land.forms, { calm: Math.min(...shapes.map((shape) => CALM[shape] ?? 1)), smooth: !land.forms.tors || one.kind === "green" || one.kind === "sea", hot: one.kind === "lava", marks });
+    if (land.forms) Object.assign(land.forms, { calm: Math.min(...shapes.map((shape) => CALM[shape] ?? 1)), smooth: !land.forms.tors || one.kind === "green" || one.kind === "sea", hot: one.kind === "lava", ice: one.kind === "ice", marks });
     const things = kind.things.map((name, n) => ({ name: Array.isArray(name) ? name[Math.floor(dice() * name.length)] : name, much: (n ? 0.45 : 1) * span(dice, [0.55, 1.15]), big: span(dice, [0.8, 1.35]) })); if (dice() < 0.35) things.reverse();
     its = Object.freeze({ key: place, marks, layers: layersOf(type.paint, dice), ...land, ice: one.kind === "ice" ? type.paint.map(light) : null, embers: land.forms?.flows || (land.forms?.cones && one.kind !== "ice") ? type.paint.map(light) : null, salt: land.forms?.pan ? type.paint.map(light) : null, stony: one.kind === "ice" ? { bog: { ice: true } } : one.kind === "green" ? null : { rock: toneOf(type.paint) }, things, strews: ({ lng, lat }) => 1 + (seedOf(`${place}/${lng.toFixed(2)}/${lat.toFixed(2)}`) & 0xffff) });
   }

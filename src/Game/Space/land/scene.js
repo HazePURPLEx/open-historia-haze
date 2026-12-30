@@ -40,7 +40,7 @@ import { createTowers } from "../walk/saltTowers.js";
 import { createFloatTown } from "../walk/floatTown.js";
 import { createRoundCity } from "../walk/roundCity.js";
 import { createScatter } from "../walk/scatter.js";
-import { finestOf } from "../open/tiles.js";
+import { createWaiting, finestOf } from "../open/tiles.js";
 import { createScrub } from "../walk/scrub.js";
 import { createWeepers } from "../walk/weepers.js";
 import { createLost } from "../open/lost/scene.js";
@@ -93,13 +93,13 @@ const SIDES = [[0, 0], [0, 1], [0, 2], [0, -1], [1, 0], [-1, 0]];
     `folk`: where the scene maker's people are, for those in the streets of real towns, or null for none.
     `feet`: who has him on foot while he is out, or null for only walking about: { begin({ walk, city, at, outdoors, home }) gives an afoot.js one, moves(), turn(dt, tall) one picture of it, end() }. */
 export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, craft, calm = false, seed = 0, near = "", full = true, painted = null, over: under = mark, others = [], hear = () => {}, start = undefined, feet = null, folk = null, ports = [] }) => {
-  const [ball] = place.balls, { airless, seaTint, real = null, plain: ownLand = null } = place.world, { maps, look: drawn } = groundOf(place.world, renderer), around = ball.r * ball.km * 1000, pads = padsOf(city), { bars } = city, air = bars.air, world = { maps, look: drawn, radius: around, airless, ...(real ? { real } : {}), ...(real && ports.length ? { ports } : {}), ...(ownLand ? { real: null, ports: null, plain: ownLand, maps: { heights: SPECK, rivers: SPECK, base: SPECK } } : {}) }; let grows = drawn, plain = groundOfWorld(world); const levelAt = (up) => Math.max(plain.level(up.x, up.y, up.z), grows.sea);
+  const [ball] = place.balls, { airless, seaTint, real = null, plain: ownLand = null } = place.world, { maps, look: drawn } = groundOf(place.world, renderer), around = ball.r * ball.km * 1000, pads = padsOf(city), { bars } = city, air = bars.air, world = { maps, look: drawn, radius: around, airless, seaTint, ...(real ? { real } : {}), ...(real && ports.length ? { ports } : {}), ...(ownLand ? { real: null, ports: null, plain: ownLand, maps: { heights: SPECK, rivers: SPECK, base: SPECK } } : {}) }; let grows = drawn, plain = groundOfWorld(world); const levelAt = (up) => Math.max(plain.level(up.x, up.y, up.z), grows.sea);
   // (His city stands on the land the world has there, and never lower than where its own sea meets the world's.)
   // (On a world that was measured nothing of his stands on made-up land: there he is in the open everywhere.)
   const placeFor = placesOn({ home: real ? null : { lng: mark.lng, lat: mark.lat, high: pavedAt(levelAt(V(...ballAt(mark))), grows.sea, heightHere(seaOf(bars))) }, ball, levelAt }), base = placeFor(V(...ballAt(mark)), 0);
   const misty = Boolean(themeOf(place.place, bars)?.sky.haze), sun = V(), rim = { value: new THREE.Vector2(2500, 3700) }, ships = new THREE.Scene(), glow = createGlow(), guns = createGuns({ row: craft.row, hear }), gazing = createGazing(), inside = createEyes({ calm }), ray = new THREE.Raycaster(), camera = new THREE.PerspectiveCamera(LENS, 1, 0.12, 9000), own = new THREE.PerspectiveCamera(LENS, 1, 0.12, 900);
   const skyFrom = siteOn({ lng: under.lng, lat: under.lat, ...ball }), more = others.map((one) => ({ ...one, site: placeFor(V(...ballAt(one)), 0) }));
-  const him = { x: 0, z: 0 }; let site = base, dusk = 0, day = 1, townLit = 0, gone = 0, shoots = false;
+  const him = { x: 0, z: 0 }, waiting = createWaiting(); let site = base, dusk = 0, day = 1, townLit = 0, gone = 0, shoots = false;
   const holds = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), lay = new THREE.ShaderMaterial({ transparent: true, depthTest: false, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, uniforms: { from: { value: holds.texture }, much: { value: 1 } }, vertexShader: "varying vec2 q; void main() { q = uv; gl_Position = vec4(position.xy, 0., 1.); }", fragmentShader: "varying vec2 q; uniform sampler2D from; uniform float much; void main() { gl_FragColor = texture2D(from, q) * much; }" }), sheet = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), lay), flat = new THREE.Scene(); sheet.frustumCulled = false; flat.add(sheet); ships.add(glow.group);
   let over_ = false, walk = null, ready = false, lie = null, solid = null, town = null, roofs = null, heights = null, open = null, outdoors = null, wild = null, mist = null, streets = null, haven = null, havens = null, lost = null, scrub = null, meadow = null, far = null, afar = null, masts = null, fountains = null, falls = null, mirror = null, thorns = null, lilies = null, land = null, locks = null, laid = 0, strewn = 0, spot = null, seek = 0, clouds = null, lamps = null, standing = null, state = null, mode = "none", look = new THREE.Quaternion(), left = 0, walker = null, glide = null, door = null, afoot = null, built = null, told = null, close = 1, width = 1, height = 1, ratio = 1, hulls = [], steps = 0, paced = 0;
 
@@ -255,10 +255,10 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     /** Whether he is on his way down now, out of fly/'s flight. */
     goesDown: () => goesDown(fly.state, place.balls[0]),
     /** He is not in this one yet, but may come over to it out of another: the ground is made round `at` (a place of fly/), `over` metres above it. Gives whether it stands. */
-    near(at, over) { if (!ready) return false; const up = at.clone().normalize(), next = placeFor(up, over, site); if (next !== site) counted(next); nearPort(up, 20); streets?.round(site.here(at), over); return open.round(site.here(at), over, 6) < 12 && (!havens || havens.stand(up)) && (!heights.known || heights.known(up.x, up.y, up.z)); },
+    near(at, over) { if (!ready) return false; const up = at.clone().normalize(), next = placeFor(up, over, site); if (next !== site) counted(next); nearPort(up, 20); streets?.round(site.here(at), over); const eye = site.here(at); open.round(eye, over, 6); const missing = open.lacks(eye, over), enough = waiting.over(missing, heights.version, performance.now()); return (enough || (missing < 12 && (!heights.known || heights.known(up.x, up.y, up.z)))) && (!havens || havens.stand(up)); },
     /** From here on he is in this one. `over`: he comes over from another, so that all of it stands already. */
     begin({ over = false } = {}) {
-      gone = 0; guns.clear(); gazing.set(fly.gazing);
+      gone = 0; waiting.anew(); guns.clear(); gazing.set(fly.gazing);
       const from = fly.state; { const up = from.at.clone().normalize(), next = placeFor(up, (from.at.length() - ball.r) * site.unit); next.shown = next.high; laid = 0; counted(next); } state = createWay({ site, row: from.row, at: site.here(from.at), turn: site.turnHere(from.turn), way: site.wayHere(from.way), stand: (standing?.stand || 0.4) * FOOT, air: painted?.heavens.bare ? 0 : air }); Object.assign(state, { yaw: from.yaw, pitch: from.pitch, bank: from.bank, burn: from.burn }); look = site.turnHere(fly.look); left = over ? 0 : 1; if (over) laid = 1; mode = "ship"; offFoot();
       ships.add(fly.ship.group); hulls = []; fly.ship.group.traverse((mesh) => { if (mesh.isMesh && !mesh.material.transparent) hulls.push(mesh.material); });
     },

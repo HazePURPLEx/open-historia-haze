@@ -24,5 +24,7 @@ export const createPortrait = (renderer, scene, camera) => {
     u.depth.value = first.depthTexture; u.near.value = at; u.close.value = close; u.high.value = h; pass(clean, second, h / w, 0, 0); pass(second, first.again ??= target(w, h, false, true), 0, 1, 1); renderer.setRenderTarget(null);
     scene.background = first.again.texture; camera.near = near; camera.far = at + .002; camera.updateProjectionMatrix(); locks.find(); renderer.render(scene, camera); locks.done(); scene.background = back; camera.far = far; camera.updateProjectionMatrix();
   };
-  return { draw, dispose: () => { locks.dispose(); first?.again?.dispose(); free(); mat.dispose(); sweep.dispose(); quad.geometry.dispose(); } };
+  // (What softens it is made ready before it is first wanted. `to`: of the kind it is drawn into.)
+  const getReady = async (to) => { const all = [mat, sweep].map((m) => { quad.material = m; renderer.setRenderTarget(to); try { return renderer.compileAsync(flat, eye); } finally { renderer.setRenderTarget(null); quad.material = mat; } }); await Promise.all(all); };
+  return { draw, getReady, dispose: () => { locks.dispose(); first?.again?.dispose(); free(); mat.dispose(); sweep.dispose(); quad.geometry.dispose(); } };
 };

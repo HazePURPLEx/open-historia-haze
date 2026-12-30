@@ -39,7 +39,7 @@
   outline:2px solid var(--oh-ui-accent,#91c9e7);outline-offset:2px;
 }
 .oh-diplomacy-row-date { flex-shrink:0;color:var(--oh-ui-muted,rgba(255,255,255,.46));font:650 .59rem sans-serif; }
-.oh-diplomacy-row-subject { margin-top:.22rem;color:var(--oh-ui-text,rgba(255,255,255,.7));opacity:.68;font-size:.69rem;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
+.oh-diplomacy-row-subject { margin-top:.16rem;line-height:1.35;color:var(--oh-ui-text,rgba(255,255,255,.7));opacity:.68;font-size:.69rem;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 .oh-diplomacy-row-preview { margin-top:.18rem;color:var(--oh-ui-muted,rgba(255,255,255,.48));font-size:.72rem;line-height:1.35;white-space:nowrap;overflow:hidden;text-overflow:ellipsis; }
 .oh-diplomacy-search-header { padding:.72rem 1rem .55rem;border-bottom:1px solid var(--oh-ui-line,rgba(255,255,255,.08)); }
 .oh-diplomacy-inbox-heading {font:800 .69rem sans-serif;text-transform:uppercase;letter-spacing:.075em;color:var(--oh-ui-muted,rgba(255,255,255,.5));}
