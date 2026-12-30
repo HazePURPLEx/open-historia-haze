@@ -101,7 +101,7 @@ test("the Advisor is told nothing of a battle, nor of pirates on their way", () 
 
 test("whoever ended the pirates is told at their star, by all their names, with all it brought", () => {
   const fleets = [trading, fleet(2, { cruiser: 4 }, null, LAIR), fleet(3, { cruiser: 4 }, null, LAIR), fleet(4, { cruiser: 4 }, null, LAIR)], start = world({ fleets, pirates: lair({ took: { money: 4e8 } }) }), had = fortuneOf(start, HIM), now = run(start, DAY, 3), { on } = ageOf(now), [battle] = battlesOf(now), one = lastFoughtAt(now, "yz-ceti", on);
-  assert.equal(battle.stores, haulOf({ money: 4e8 })); assert.ok(battle.money > 0); assert.equal(one.brought, battle.money + battle.stores); assert.equal(broughtBy(battle), one.brought); assert.ok(had);
+  assert.equal(battle.stores, haulOf({ money: 4e8 })); assert.ok(battle.money > 0); assert.equal(one.brought, battle.money + battle.stores + (battle.share?.money || 0)); assert.equal(broughtBy(battle), one.brought); assert.ok(had);
   assert.match(one.says, /^Fleet 2, Fleet 3 and Fleet 4 took the pirates' base at YZ Ceti, and £/); assert.equal(lastFoughtAt(now, "tau-ceti", on), null); assert.equal(lastFoughtAt(start, "yz-ceti", DAY), null);
   assert.equal(legendOf(now).find(({ what }) => what === "saved").says, "Fleet 2, Fleet 3 and Fleet 4 took the pirates' base at YZ Ceti");
   // One they lost is told there too, and brought nothing.

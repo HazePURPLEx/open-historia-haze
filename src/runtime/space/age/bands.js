@@ -21,7 +21,7 @@ import { withHisDays } from "./him.js";
 import { takenFar } from "./farPirates.js";
 import { YOU } from "./parties.js";
 import { fliesRound, flownShip, withOwnTrip } from "./pilot.js";
-import { haulOf, taken } from "./pirates.js";
+import { haulOf, poundsSaid, taken } from "./pirates.js";
 import { isArmed, warshipsAt } from "./raids.js";
 import { withLairs } from "./lairs.js";
 import { ageOf, told, withAge } from "./record.js";
@@ -71,6 +71,8 @@ export const couldTake = (world, key, fleets, date) => worthOf(forceOf(world, fl
 
 // --- What comes of one --------------------------------------------------------------------------------------------------------------------------------------------
 const who = (names, flew) => { const all = [...(flew ? ["You"] : []), ...names]; return all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0] || "You"; };
+// What his fleets brought home beside it (loot.js withShare), as the end of a line.
+const shareSaid = (share) => { if (!share) return ""; const all = [...(share.money ? [`${poundsSaid(share.money)} of their goods`] : []), ...share.gear.map((one) => `a ${one.toLowerCase()}`)]; return `. They brought home ${all.length > 1 ? `${all.slice(0, -1).join(", ")} and ${all.at(-1)}` : all[0]}`; };
 /**
  * A battle with them that has ended: { world, row, battle, wakes, won }. (What taking their base brings is pirates.js's and farPirates.js's.)
  * `ship`: the id of the ship he flew himself, "" where he wasn't there.
@@ -80,12 +82,12 @@ export const withFought = (world, player, { fight, result, ship = "" }, date) =>
   if (won && kind === "base") {
     // (What was in their stores is paid by whoever ends them; the battle's own row keeps it beside what was left of the ships, so that both can be told as one sum.)
     const stores = haulOf(ageOf(world)[key].took), battle = stores ? { ...done.row, stores } : done.row, noted = stores ? withAge(done.world, ({ battles }) => ({ battles: battles.map((one) => (one.id === battle.id ? battle : one)) })) : done.world;
-    const end = (key === "pirates" ? taken : takenFar)(noted, player, date, { by, fleet: fight.fleets[0] || "" }); return { ...end, battle, wakes: done.wakes, won };
+    const end = (key === "pirates" ? taken : takenFar)(noted, player, date, { by, fleet: fight.fleets[0] || "", more: shareSaid(done.row.share) }); return { ...end, battle, wakes: done.wakes, won };
   }
   const now = ageOf(world)[key], fresh = now.hurt && diffGameDays(now.hurt.on, date) < ruleNumber(world, "b-hurt") * 30.4 ? now.hurt.worth : 0, finds = won && !now.found, out = kind === "raid";
   const says = won ? `${by} beat the pirates at ${fight.at}, and the load is safe${finds ? `. It is known now where they live: at ${starSaid(now.base)}` : ""}` : out ? `${by} lost to the pirates at ${fight.at}. The load got away while they fought` : `${by} lost to the pirates at their base, at ${fight.at}${fight.fleets.length ? ". They try again once their ships are mended" : ""}`;
   const next = setBand(done.world, key, { ...(worth ? { hurt: { on: date, worth: fresh + worth } } : {}), ...(out ? { meet: null, ...(key === "pirates" ? { next: null, got: null } : {}) } : {}), ...(finds ? { found: date } : {}), ...(won ? { turned: null } : {}) });
-  const row = { on: date, what: "battle", id: done.row.id, place: fight.place, says }; return { world: withLairs(withAge(next, (age) => told(age, row)), date), row, battle: done.row, wakes: done.wakes, won };
+  const row = { on: date, what: "battle", id: done.row.id, place: fight.place, says: `${says}${shareSaid(done.row.share)}` }; return { world: withLairs(withAge(next, (age) => told(age, row)), date), row, battle: done.row, wakes: done.wakes, won };
 };
 /** His warships at their star, or where he sent them against a raid, on a day nobody waits for: the same with no hand of his in it, or null where there is no battle. */
 export const foughtBySum = (world, player, key, kind, day) => {

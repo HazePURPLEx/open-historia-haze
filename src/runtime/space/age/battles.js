@@ -6,6 +6,7 @@
 //     sides    one row for each fleet that was there, and one for the ship he flew himself (`vessel`)       won     a party, or "" where he was beaten and nobody of his was left
 //     how      "won" | "fled" (they ran) | "beaten" (his own ship went down)                                 flew    he was in it himself
 //     downed   `vessel`: which ship of age.vessels it was, where somebody paid for just that one (hunted.js)
+//     share    { money, gear: [names] }: what his fleets brought home of what pirates left behind, where he wasn't there to take it himself (loot.js)
 //     hit      { hard: 0 to 100, where: ["bridge" | "guns" | "engines" | "middle"] }: his own ship            money   what he had from it, in pounds
 //
 // His beaten warships drop out, and are back in their fleet once they are mended. He never dies: with his own ship down he wakes at the nearest place that lets him in, and only what was in his hold is
@@ -20,6 +21,7 @@ import { sameDice } from "./galaxyShape.js";
 import { himOn, withHisDays } from "./him.js";
 import { withJobLost } from "./jobs.js";
 import { knows } from "./knows.js";
+import { dropsLoot, withShare } from "./loot.js";
 import { leadsBy } from "./named.js";
 import { partyRead, partyThinks, placesOf, YOU } from "./parties.js";
 import { fliesRound } from "./pilot.js";
@@ -132,12 +134,14 @@ export const withBattle = (world, player, { fight, result, ship = "" }, date) =>
   const row = { id, on: date, at: { world: fight.place, star: fight.star }, sides: [...fleets.map((one) => ({ party: ours.party, name: one.name, fleet: one.id, ships: warshipsIn(one.ships) })), ...(ship ? [{ party: YOU, vessel: ship, ships: {} }] : []), { party: theirs.party, name: theirs.name, ships: theirs.ships }], for: { what: fight.what, id: fight.id }, ...(fight.beside ? { beside: ours.party } : {}), won: won ? YOU : result.won, how: result.how, flew: Boolean(ship), ...(downed.length ? { downed } : {}), ...(result.hit.hard ? { hit: result.hit } : {}), ...(money ? { money } : {}) };
   const name = theirs.name === "Pirates" ? "the pirates" : theirs.name;
   let next = withDropped(world, fight.fleets, ours.downed, date); if (money) next = withMoneyIn(next, player, { amount: money, text: `What was left of ${name}, at ${fight.at}`, date }).world;
+  // (Nobody of his was there to pick up what drifts about, or he went down before it was over: his fleets bring some of it.)
+  if (won && row.sides[0].fleet && (!ship || result.how === "beaten") && !fight.beside && dropsLoot(world, theirs.party)) { const { world: with_, share } = withShare(next, player, { downed: theirs.downed, base: fight.kind === "base", name: fleets.map((one) => one.name).join(" and ") }, sameDice(hash(`loot ${fight.id} ${date}`)), date); next = with_; if (share) row.share = share; }
   next = withAge(next, ({ battles }) => ({ battles: [...battles, row].slice(-KEPT) }));
   const wakes = ship && result.how === "beaten" ? wakesAt(next, fight.place, date, player) : null;
   return { world: wakes ? withWoken(next, wakes, date) : next, row, wakes: wakes && { ...wakes, lost: list(ageOf(next).pilot?.hold).length > 0 } };
 };
 /** All a battle brought: what was left of their ships, and what was in their stores where it was their base. */
-export const broughtBy = (one) => (one?.money || 0) + (one?.stores || 0);
+export const broughtBy = (one) => (one?.money || 0) + (one?.stores || 0) + (one?.share?.money || 0);
 /** The last fight at a star, or the end of the pirates who lived there: { on, says, brought }, or null. What is told of it is kept as long as any other news. */
 export const lastFoughtAt = (world, star, date) => {
   const row = ageOf(world).told.filter((one) => one.says && one.on <= date && ((one.what === "pirates" && one.id === star) || (one.what === "battle" && one.place && starAt(one.place) === star))).at(-1); if (!row) return null;

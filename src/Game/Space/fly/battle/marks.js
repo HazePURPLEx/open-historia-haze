@@ -8,9 +8,9 @@ export const lengthOf = (metres) => (metres < 995 ? `${Math.round(metres / 10) *
 
 const corners = (pen, x, y, r, tint, wide) => { const k = Math.max(0.5, 1 - 16 / r); pen.strokeStyle = tint; pen.lineWidth = wide; pen.beginPath(); for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { pen.moveTo(x + a * r, y + b * r * k); pen.lineTo(x + a * r, y + b * r); pen.lineTo(x + a * r * k, y + b * r); } pen.stroke(); };
 const bar = (pen, x, y, wide, much, tint) => { pen.fillStyle = "rgb(0 0 0 / 60%)"; pen.fillRect(x - wide / 2 - 1, y - 1, wide + 2, 5); pen.fillStyle = tint; pen.fillRect(x - wide / 2, y, wide * Math.max(0, much), 3); };
-const written = (pen, said, x, y, tint) => { const wide = pen.measureText(said).width; pen.fillStyle = "rgb(8 12 16 / 72%)"; pen.beginPath(); pen.roundRect(x - wide / 2 - 6, y - 15, wide + 12, 21, 5); pen.fill(); pen.fillStyle = tint; pen.fillText(said, x, y); };
+export const written = (pen, said, x, y, tint) => { const wide = pen.measureText(said).width; pen.fillStyle = "rgb(8 12 16 / 72%)"; pen.beginPath(); pen.roundRect(x - wide / 2 - 6, y - 15, wide + 12, 21, 5); pen.fill(); pen.fillStyle = tint; pen.fillText(said, x, y); };
 // (Towards what is out of the picture: on an oval round the middle, clear of the panels in the corners.)
-const arrow = (pen, [x, y], said, tint, w, h) => { const far = Math.hypot(x, y) || 1, dx = x / far, dy = y / far, px = w / 2 + dx * w * 0.3, py = h / 2 + dy * h * 0.33; pen.fillStyle = tint; pen.beginPath(); pen.moveTo(px + dx * 12, py + dy * 12); pen.lineTo(px - dy * 8 - dx * 4, py + dx * 8 - dy * 4); pen.lineTo(px + dy * 8 - dx * 4, py - dx * 8 - dy * 4); pen.fill(); written(pen, said, px - dx * 34, py - dy * 24 + 5, tint); };
+export const arrow = (pen, [x, y], said, tint, w, h) => { const far = Math.hypot(x, y) || 1, dx = x / far, dy = y / far, px = w / 2 + dx * w * 0.3, py = h / 2 + dy * h * 0.33; pen.fillStyle = tint; pen.beginPath(); pen.moveTo(px + dx * 12, py + dy * 12); pen.lineTo(px - dy * 8 - dx * 4, py + dx * 8 - dy * 4); pen.lineTo(px + dy * 8 - dx * 4, py - dx * 8 - dy * 4); pen.fill(); written(pen, said, px - dx * 34, py - dy * 24 + 5, tint); };
 /** Wipes it, and sets the letters. */
 export const clearMarks = (pen, w, h, large = 14) => { pen.clearRect(0, 0, w, h); pen.font = `600 ${large}px Figtree, system-ui, sans-serif`; pen.textAlign = "center"; };
 
@@ -43,4 +43,14 @@ export const markAbove = (pen, { marks, you }, { picked, box }) => {
   }
   if (you && !you.down) { pen.fillStyle = INK; pen.beginPath(); pen.arc(you.at.x, you.at.y, 6, 0, 7); pen.fill(); pen.fillText("You", you.at.x, you.at.y + 22); }
   if (box) { pen.strokeStyle = GOLD; pen.lineWidth = 1; pen.strokeRect(Math.min(box.x, box.to.x), Math.min(box.y, box.to.y), Math.abs(box.to.x - box.x), Math.abs(box.to.y - box.y)); }
+};
+// What drifts about for him to take (crates.js): each a small sign in the colour of its light, with its name for the nearest of them and every weapon and armor; once the fight is over (`won`) the nearest is named wherever it is, with the way to it.
+const NEAR = 900;
+export const markLoot = (pen, { loot }, { w, h, won = false }) => {
+  const near = [...loot].sort((a, b) => a.far - b.far), first = near.find((one) => !one.waits) || near[0], close = new Set(near.slice(0, 3).map((one) => one.id)), inside = (one) => one.front && one.x > 0 && one.x < w && one.y > 0 && one.y < h;
+  for (const one of near.reverse()) {
+    if (!inside(one)) continue; const r = Math.max(7, Math.min(60, one.r * one.scale * 1.25)), named = one === first || one.what === "gear" || (one.far < NEAR && close.has(one.id)); pen.strokeStyle = one.tint; pen.globalAlpha = one.waits ? 0.5 : 1; pen.lineWidth = one === first && won ? 2 : 1.25; pen.beginPath(); pen.moveTo(one.x, one.y - r); pen.lineTo(one.x + r, one.y); pen.lineTo(one.x, one.y + r); pen.lineTo(one.x - r, one.y); pen.closePath(); pen.stroke();
+    if (named && (won || one === first)) written(pen, `${one.said}, ${lengthOf(one.far)}`, one.x, one.y + r + 20, one.tint); pen.globalAlpha = 1;
+  }
+  if (won && first && !inside(first)) arrow(pen, first.to, `${first.said}, ${lengthOf(first.far)}`, first.tint, w, h);
 };
