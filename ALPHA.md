@@ -113,9 +113,9 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-*30 December, 03:04, London.*
+*30 December, 03:44, London.*
 
-**Out:** Windows 0.0.40, `24680246a` on `test-client` (pull request 121, the content of `try/editor` `b311299ec`), sent at 03:01. Its Windows build is run 52667576855; not checked yet when this was written. **Every notice in it has shipped:** add no lines to them. The versions before it: 0.0.39 is `587797330` (`try/editor` `4a8820224`), 0.0.38 is `d90494658`.
+**Out:** Windows 0.0.40, `24680246a` on `test-client` (pull request 121, the content of `try/editor` `b311299ec`), sent at 03:01. Its Windows build is run 52667576855: it installs and opens on GitHub's own Windows machine, and here it updates from 0.0.39. **Every notice in it has shipped:** add no lines to them. The versions before it: 0.0.39 is `587797330` (`try/editor` `4a8820224`), 0.0.38 is `d90494658`.
 
 **In 0.0.40 (group B):** 87, 88, 89, 90, 92, 94, 95, 96, 97, 98, 99, 100, 101, 103, and the newer commit of 78. Full tests on exactly this commit: 18,251 passed, only the 26 known failures.
 **In 0.0.39 (group A):** 57, 59, 60, 62, 63, 66, 68, 70, 71, 75, 76, 77, 78, 79, 82, 84, 85, 86. Installed and opened by GitHub's own check on Windows; here it updates from 0.0.38.
@@ -124,7 +124,12 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 - Not looked at in the built game: walking on the Hrogarn's and the Ordin's worlds, the Ouranth's gate, meeting the Liss, walking in the alien cities, docking.
 - A new uniform in `walk/air.js` needs a name nobody else has. A new notice must have the day 2027-01-03 or later, or nobody is shown it.
 
-**Group C, on the branch `claude/alpha-join-8` (`46d1983be`), not yet in `try/editor`:** 50, 65, 83, 104, 105, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, and Alpha's mends: the bar of his picked ship lay over Exit game, and Harper's mouth opened at the upper lip's edge. Build and full tests are running since 03:00 on Alpha's machine (`/tmp/a8.log`, `/tmp/b8.log`, `/tmp/full8.done`); they stop when Alpha's turn ends, then start them again. Still to be played: people walking, in heels too (50 met 21 in `move/rig.js`), landing on ordinary planets, greened ones too, and on 61 Cygni II, Settings, Harper laughing. What it changes in what the AI is told: one line leaves out the business income of somebody without a business.
+**Group C, on `claude/alpha-join-8` (`711e4acb7`):** 50, 65, 83, 90's last line, 104, 105, 108 to 114, 116, 117, 120, 122, the newer 78, and Alpha's mends (the bar of his ship lay over Exit game; Harper's mouth). It went into `try/editor` at 03:35 as `f2b170efc`, together with 115, 118 and 119. **That was a mistake of Alpha's:** those three had lost their label at 03:14 and wait for the owner. Their Windows build (0.0.41) was stopped at its first step, so nobody got it. `711e4acb7` takes the 28 people out again; its full tests run since 03:38, and then it goes into `try/editor` and out as 0.0.42. `f2b170efc` itself passed: 18,303, only the 26 known failures. **To join those three again later, first undo `711e4acb7`,** or git thinks they are in already.
+What it changes in what the AI is told: one line leaves out the business income of somebody without a business.
+
+**Group D, on `claude/alpha-join-9`:** 79's last line, 123, 125, 126, 131, 132, 135, 136, 137, 141, 142, 143, 144, 145. Being built; full tests and playing come after C. The AI is told nothing new (4,767 rules, the same list).
+
+**Waiting for the owner's look:** the ready-made people of 115, 118, 119, 130, 133 and 138. Read each pull request's text and label again just before every join.
 
 **After them:** what comes in. The owner wants everything that passes sent out through the night of 30 December, until about 13:30, and wants the list of open pull requests looked at before each group.
 
