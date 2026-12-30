@@ -6,7 +6,7 @@
 // It reads the world and changes nothing in it, and asks the AI for nothing.
 import React, { useCallback, useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { getActiveWorldDirection } from "../../runtime/gameFeatures.js";
-import { getMapSettingValue, MAP_SETTING_KEYS, reduceMotionEnabled, setMapSettingValue, useMapSettingValue } from "../../runtime/mapSettings.js";
+import { getMapSettingValue, MAP_SETTING_KEYS, reduceMotionEnabled, setMapSettingValue, useMapSetting, useMapSettingValue } from "../../runtime/mapSettings.js";
 import { markFlatMapDrawn } from "../../runtime/mapReadiness.js";
 import { polityDisplayName, ensurePolityNames, subscribePolityNames } from "../../runtime/polityNames.js";
 import { shortDay } from "../GameUI/shortDay.js";
@@ -122,7 +122,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   // (The map follows a moment after what he pressed: working it all out holds the page a tenth of a second in a long game, and the page he pressed on
   // is drawn first. What he can press on its cards has the world as it is now.)
   const worldNow = useRuntimeState("world", (value) => value), world = useDeferredValue(useAsLastSeen(worldNow)), phone = useIsMobile(), clear = useClear(), onBar = useMemo(() => usesPhoneForChats(world), [world]);
-  const mode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"), isAtlas = mode === "world", isGlobe = mode === "globe";
+  const mode = useMapSettingValue(MAP_SETTING_KEYS.mapMode, "political"), isAtlas = mode === "world", isGlobe = mode === "globe", noNames = useMapSetting(MAP_SETTING_KEYS.hideCountryLabels);
   const canvas = useRef(null), globe = useRef(null), men = useRef(null), sky = useRef(null), over = useRef(null), map = useRef(null), top = useRef(null), card = useRef(null), bar = useRef(null), zoom = useRef(null);
   // Where he left it (whereLeft.js): what is open, and what the map shows.
   const [open, setOpen] = useState(() => { const { land, pick, layer } = readLeft(game); return { land, pick, layer }; });
@@ -286,7 +286,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   useEffect(() => { if (cityOn && been.current !== toTurf) { been.current = toTurf; map.current?.flyTo(model.province.get(cityOn).shape.box, phone ? 1 : 0.88, 14); } }, [cityOn, toTurf, model, phone]);
   useLayoutEffect(() => { map.current?.show({ turf }); }, [turf]);
   useLayoutEffect(() => { map.current?.show({ net: wired, seen: onCamera, risk, into, towns: Boolean(wanted) }); if (wired) { setHere(null); setStreet(null); } }, [wired, onCamera, risk, into, wanted]);
-  useLayoutEffect(() => { map.current?.show({ land: looking.away ? null : land, pick: looking.away ? null : pick, home, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places, robots, life, strong, wired: holds, redraw: () => map.current?.draw() }); }, [land, pick, looking.away, home, on, hurt, him, places, robots, life, strong, holds]);
+  useLayoutEffect(() => { map.current?.show({ land: looking.away ? null : land, pick: looking.away ? null : pick, home, coloured: on?.spread ? on : null, wars: Boolean(on?.wars), hurt, him, places, robots, life, strong, wired: holds, noNames, redraw: () => map.current?.draw() }); }, [land, pick, looking.away, home, on, hurt, him, places, robots, life, strong, holds, noNames]);
   useEffect(() => setHere(null), [land, pick, life]);
   const plots = isAtlas && !net && !watched, bought = world?.plots;
   // Those he has, as the map draws them. (`deep`: how deep the buildings are there, as a metre is longer on the map away from the Equator.)
