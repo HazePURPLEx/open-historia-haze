@@ -8,8 +8,9 @@ import * as THREE from "three";
 import { sameDice } from "../../../../runtime/space/age/galaxyShape.js";
 import { createFlight, groundAt, step } from "../flight.js";
 import { armored, arsenalOf, isStalled, letsThrough, stepWeapons } from "../arsenal/inBattle.js";
+import { muzzleAt as muzzleOfHis } from "../shots.js";
 import { FIGHT, KINDS, kindOf, WITS, YOURS } from "../../../../runtime/space/battleKinds.js";
-import { chosenOf, seenWay, think, turnOver, wayOf } from "./wits.js";
+import { chosenOf, rolled, seenWay, think, turnOver, wayOf } from "./wits.js";
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), clamp = (v, low, high) => Math.max(low, Math.min(high, v)), ease = (rate, dt) => 1 - Math.exp(-rate * dt);
 // How far under its own floor a turret may shoot, as the sine of it.
@@ -236,7 +237,7 @@ const flyYou = (state, input, dt) => {
   const gone = you.at.clone().sub(was), long = gone.length(); if (long > 0) gone.divideScalar(long);
   for (const one of state.large) { if (one.gone) continue; const near = one.k.half[2] + 8 + long; if (one.at.distanceToSquared(you.at) > near * near) continue; const met = metShip(was, gone, one, 1.1); if (met > 0 && met < long) you.at.copy(was).addScaledVector(gone, met); const far = outOf(one, you.at, 1.2, b); if (far < 1) { const way = b.clone(); you.at.addScaledVector(way, (1 - far) * Math.min(...one.k.half) + 0.02); const into = a.copy(you.way).sub(one.way).dot(way); if (into < 0) { you.way.addScaledVector(way, -1.5 * into); if (into < -8) tell(state, "bump", { at: you.at.clone().addScaledVector(way, -1) }); } } }
   const { on, off } = aimOf(state, input.aim); state.aimed = shot.kind === "missile" ? nearTo(state, input.aim) || on : on; flight.cool = Math.max(0, flight.cool);
-  const muzzle = (n) => input.muzzles[n % input.muzzles.length].clone().applyQuaternion(you.turn).add(you.at), spot = input.aim.from.clone().addScaledVector(input.aim.way, off);
+  const muzzle = (n) => muzzleOfHis(input.muzzles[n % input.muzzles.length], { turn: you.turn, at: you.at, bank: flight.bank + rolled(state) }), spot = input.aim.from.clone().addScaledVector(input.aim.way, off);
   if (shot.kind === "beam") {
     flight.beam = null; if (!input.fire || flight.open <= 0.8) return; const from = muzzle(0), way = (on && !on.k.big ? on.at.clone() : spot).sub(from).normalize(); let end = Math.min(shot.reach, groundAt(state, from, way) ?? Infinity), hit = null;
     for (const one of state.ships) if (!one.you && there(one) && isFoe(state, you.side, one.side)) { const t = metShip(from, way, one, 0.3); if (t !== null && t < end) { end = t; hit = one; } }
