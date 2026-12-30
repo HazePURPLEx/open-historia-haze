@@ -18,6 +18,7 @@ import { isFollowing, withFollow } from "../../../runtime/rostraPeople.js";
 import { MARK_LABEL, markShown } from "../../../runtime/marks.js";
 import { RaceTag, useRace } from "../raceTag.jsx";
 import { sceneGate } from "../../../runtime/sceneGate.js";
+import { PLAN_WITH } from "../../../runtime/schedule.js";
 import { mix } from "../../PoliticalMap/paint.js";
 import { AffairsTab } from "../affairsTab.jsx";
 import { Expecting } from "../expecting.jsx";
@@ -114,7 +115,7 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         {!locked && texting && <button type="button" data-strong={unmet ? undefined : ""} onClick={text}>Text</button>}
         {!locked && texting && !unmet && <button type="button" onClick={() => openTextsWith({ name, role: card ? cardRoleOf(card) : "", call: true })}>Ring</button>}
         {!locked && !texting && card && <button type="button" data-strong="" onClick={() => people.talk(card)}>Talk to</button>}
-        {!locked && !unmet && <button type="button" onClick={() => openPlanWith(romance ? { what: `Date with ${name}`, kind: "date", with: name } : { what: `See ${name}`, kind: "social", with: name })}>Plan something</button>}
+        {!locked && !unmet && <button type="button" onClick={() => openPlanWith(romance ? { what: PLAN_WITH.date(name), kind: "date", with: name } : { what: PLAN_WITH.see(name), kind: "social", with: name })}>Plan something</button>}
         {unmet && <button type="button" onClick={() => askAdvisor(lookWords(name, one.job))}>Look into them</button>}
         {unmet && !locked && texting && <FollowButton world={world} name={name} busy={busy} write={people.write} />}
         {!locked && look.shown && <EditLook name={card?.name || name} you={player} hers={romance || Boolean(record || kept.lover || herSentence(world, name))} ready={look.ready} why={look.why} world={world} date={date} born={look.born} origin={look.origin} portrait={look.portrait} />}
@@ -138,9 +139,9 @@ export function PersonPage({ one, world, date, player, people, commands, texting
         {/* (Nothing where there is none: people.css.) */}
         <Card title="Children with you" at={4}><Expecting mother={name} /></Card>
         {unmet && <WaysIn meet={meet} knows={knows} />}
-        {works && <Card title={card.group === "secret" ? "Your secret agent" : "Working for you"} at={5}>
+        {works && <Card title={!alive ? "Passed away" : card.group === "secret" ? "Your secret agent" : "Working for you"} at={5}>
           <Row label="They are">{STATUS_LABEL[card.status]}</Row>
-          <Said label="Doing now">{card.where}</Said>
+          <Said label={alive ? "Doing now" : "Where"}>{card.where}</Said>
           <Said label="Orders">{card.orders ? `${card.orders}${card.ordersPeriods > 0 ? ` (no result yet after ${card.ordersPeriods} time skip${card.ordersPeriods > 1 ? "s" : ""}: due next skip)` : ""}` : ""}</Said>
           {/* Only for one still at work: a retired, missing or captured one owes no word (review, 2026-12-10). */}
           {card.quiet && atWork(card) ? <p className="oh-person-warn">No word from them in the time skip to <span data-no-translate>{card.quiet}</span>. The next skip is told to answer them first.</p> : null}

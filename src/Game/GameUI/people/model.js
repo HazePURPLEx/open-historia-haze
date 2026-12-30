@@ -134,7 +134,7 @@ export const everybody = (world, date = "") => {
 
 // What a list can be narrowed to, each offered only while somebody is in it. (His black card's holders too: household.js.)
 const NARROW = [
-  ["works", "Works for you", (one) => Boolean(one.card) && worksForHim(one.card) && one.card.group !== "secret"],
+  ["works", "Works for you", (one) => Boolean(one.card) && !one.gone && worksForHim(one.card) && one.card.group !== "secret"],
   ["secret", "Secret agents", (one) => one.card?.group === "secret"],
   ["talking", "Talking to", (one) => one.stage === "talking"], ["dating", "Dating", (one) => one.stage === "dating"], ["girlfriend", "Girlfriends", (one) => one.stage === "girlfriend"],
   ["wife", "Wives", (one) => one.stage === "wife"], ["ex", "Exes", (one) => one.stage === "ex"], ["friends", "Friends and family", (one) => one.stage === "friend" || one.stage === "family"],
