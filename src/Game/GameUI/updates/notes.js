@@ -53,11 +53,83 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-<<<<<<< HEAD
   // Game/Space/fly/battle/crates.js, Loot.jsx; runtime/space/age/loot.js
   {
     id: "2027-01-pirates-drop-loot",
-=======
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Pirates leave loot behind",
+        items: [
+          "When a pirate ship breaks up near you it can leave containers behind. Each has a small light. Fly close to one and it comes aboard.",
+          "Inside are goods, a strongbox with credits, or a weapon or armor for your ship. A bigger ship leaves more, and a flagship always leaves a weapon or armor.",
+          "Weapons and armor come in grades from common to fabled. A card shows what each one does beside what your ship carries now.",
+          "Their base holds the largest haul. Win there and it drifts in front of you.",
+          "When your hold is full you choose what to keep and what to leave.",
+          "Fleets of yours that beat pirates without you bring a share home.",
+        ],
+      },
+    ],
+  },
+  // Weapons and armor for the ship he flies himself (runtime/space/age/gear.js, Game/Space/fly/arsenal; docs/integration/worlds/ship-weapons.md).
+  {
+    id: "2027-01-arm-your-ship",
+    kind: "major",
+    date: "2026-12-30",
+    banners: [{
+      theme: "hardPoints",
+      scene: "weapons",
+      title: "Seven weapons for your ship",
+      lead: "Fit up to three of them beside your ship's own gun. In a battle, X or the wheel changes between them, and F or the right button fires. On a phone they have buttons of their own.",
+      sections: [
+        { heading: "Rail gun", icon: "swords", picture: "rail", items: ["Hold to charge, let go to fire. It goes through every ship in its line."] },
+        { heading: "Swarm missiles", icon: "swords", picture: "swarm", items: ["Hold to mark up to eight ships, let go, and each gets a missile."] },
+        { heading: "Scatter gun", icon: "swords", picture: "scatter", items: ["Sixteen hot pellets at once. Terrible close up, useless from afar."] },
+        { heading: "Mines", icon: "swords", picture: "mines", items: ["You drop them behind you, and they go after whoever comes near. Five can be out at once."] },
+        { heading: "Engine breaker", icon: "swords", picture: "breaker", items: ["Lightning that leaps from ship to ship, eats their shields and shuts engines and guns down for five seconds."] },
+        { heading: "Torpedo", icon: "swords", picture: "torpedo", items: ["One slow, heavy torpedo with a very large blast, for the largest ships."] },
+        { heading: "Gravity well", icon: "swords", picture: "well", items: ["It drags every ship near it into one heap for three seconds, then bursts."] },
+      ],
+    }, {
+      theme: "hardPoints",
+      scene: "armor",
+      title: "Armor for its hull",
+      lead: "One armor at a time, and you can change it whenever you like. Your weapons and armor are on the card of your own ship, under Fleets. How many weapons fit, and how many mines can be out, is on the Rules & AI page, where you can change it.",
+      sections: [
+        { heading: "Plate armor", icon: "wall", picture: "plate", items: ["Half as much hull again. Your ship turns a little slower."] },
+        { heading: "Charged armor", icon: "wall", picture: "charged", items: ["Half as much shield again."] },
+        { heading: "Mirror armor", icon: "wall", picture: "mirror", items: ["Beams do half the harm."] },
+        { heading: "Layered armor", icon: "wall", picture: "layered", items: ["Missiles, heavy shells and blasts do a third less."] },
+        { heading: "Mending armor", icon: "wall", picture: "mending", items: ["Your hull mends itself between hits."] },
+      ],
+      items: [
+        "What most of them are",
+        "A fifth stronger",
+        "Almost half as strong again, and quicker to load",
+        "Nearly twice as strong. Three in a hundred are like this",
+      ],
+      button: "To your ship",
+    }],
+  },
+  // Game/Space/stations/Trade.jsx; runtime/space/age/goods.js, credits.js, buying.js
+  {
+    id: "2027-01-markets-in-space",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Buy cheap, fly far, sell dear",
+        items: [
+          "The market on a space station has a new window, with fourteen new goods: ores, ice, crystal, helium-3, medicine, electronics and more, each with its picture.",
+          "Every station sells what comes from near it and pays well for what it lacks. The market tells you where else they pay well for a thing.",
+          "Prices move as you trade: what you buy gets dearer there, what you sell gets cheaper, and it wears off with time.",
+          "Markets use credits. You can change money into credits and back at any market, at the same rate both ways.",
+          "Your ship carries 20 loads. The market shows how many you have on board and what you paid for them.",
+        ],
+      },
+    ],
+  },
   // Eight more of page/cast.js, by the words on their cards
   {
     id: "2026-12-they-look-as-their-page-says",
@@ -75,63 +147,33 @@ const NEW_UPDATES = [
   // GameUI/settings.jsx (rowStatus), AI/providerConfig.js (entrySetupMissing)
   {
     id: "2026-12-ready-means-ready",
->>>>>>> origin/try/editor
     kind: "minor",
     date: "2026-12-30",
     banners: [
       {
-<<<<<<< HEAD
-        title: "Pirates leave loot behind",
-        items: [
-          "When a pirate ship breaks up near you it can leave containers behind. Each has a small light. Fly close to one and it comes aboard.",
-          "Inside are goods, a strongbox with credits, or a weapon or armor for your ship. A bigger ship leaves more, and a flagship always leaves a weapon or armor.",
-          "Weapons and armor come in grades from common to fabled. A card shows what each one does beside what your ship carries now.",
-          "Their base holds the largest haul. Win there and it drifts in front of you.",
-          "When your hold is full you choose what to keep and what to leave.",
-          "Fleets of yours that beat pirates without you bring a share home.",
-=======
         title: "Settings says when an AI has no key",
         items: [
           "Under Settings, AI, a model whose key was never filled in no longer says “Ready”. It says what is missing, from the start.",
           "The same for your own server, when its address is still empty.",
->>>>>>> origin/try/editor
         ],
       },
     ],
   },
-<<<<<<< HEAD
-  // Game/Space/stations/Trade.jsx; runtime/space/age/goods.js, credits.js, buying.js
-  {
-    id: "2027-01-markets-in-space",
-=======
   // Pressing a star's name on the map of the near stars, and a press on two stars that stand very close (zoom/zoomView.js).
   {
     id: "2027-01-press-a-stars-name",
->>>>>>> origin/try/editor
     kind: "minor",
     date: "2026-12-30",
     banners: [
       {
-<<<<<<< HEAD
-        title: "Buy cheap, fly far, sell dear",
-        items: [
-          "The market on a space station has a new window, with fourteen new goods: ores, ice, crystal, helium-3, medicine, electronics and more, each with its picture.",
-          "Every station sells what comes from near it and pays well for what it lacks. The market tells you where else they pay well for a thing.",
-          "Prices move as you trade: what you buy gets dearer there, what you sell gets cheaper, and it wears off with time.",
-          "Markets use credits. You can change money into credits and back at any market, at the same rate both ways.",
-          "Your ship carries 20 loads. The market shows how many you have on board and what you paid for them.",
-=======
         title: "Press a star by its name",
         items: [
           "A press on a star's name goes to that star. Before, a press on Alpha Centauri could take you to Proxima Centauri.",
           "Two stars of yours that stand close together both show their names, where there is room.",
->>>>>>> origin/try/editor
         ],
       },
     ],
   },
-<<<<<<< HEAD
-=======
   // Names that were hidden or covered on the map of the galaxy (zoom/zoomView.js, zoom/shipsOn.js).
   {
     id: "2027-01-names-on-the-galaxy",
@@ -252,7 +294,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
->>>>>>> origin/try/editor
   // Game/Space/zoom/zoomView.js roomFor, watches
   {
     id: "2027-01-a-world-breaks-in-full-view",
@@ -281,46 +322,6 @@ const NEW_UPDATES = [
         "On stations and in colonies nothing catches any more when a lamp goes on, somebody comes in or your ship is being mended.",
         "Everything looks as it did.",
       ],
-    }],
-  },
-  // Weapons and armor for the ship he flies himself (runtime/space/age/gear.js, Game/Space/fly/arsenal; docs/integration/worlds/ship-weapons.md).
-  {
-    id: "2027-01-arm-your-ship",
-    kind: "major",
-    date: "2026-12-30",
-    banners: [{
-      theme: "hardPoints",
-      scene: "weapons",
-      title: "Seven weapons for your ship",
-      lead: "Fit up to three of them beside your ship's own gun. In a battle, X or the wheel changes between them, and F or the right button fires. On a phone they have buttons of their own.",
-      sections: [
-        { heading: "Rail gun", icon: "swords", picture: "rail", items: ["Hold to charge, let go to fire. It goes through every ship in its line."] },
-        { heading: "Swarm missiles", icon: "swords", picture: "swarm", items: ["Hold to mark up to eight ships, let go, and each gets a missile."] },
-        { heading: "Scatter gun", icon: "swords", picture: "scatter", items: ["Sixteen hot pellets at once. Terrible close up, useless from afar."] },
-        { heading: "Mines", icon: "swords", picture: "mines", items: ["You drop them behind you, and they go after whoever comes near. Five can be out at once."] },
-        { heading: "Engine breaker", icon: "swords", picture: "breaker", items: ["Lightning that leaps from ship to ship, eats their shields and shuts engines and guns down for five seconds."] },
-        { heading: "Torpedo", icon: "swords", picture: "torpedo", items: ["One slow, heavy torpedo with a very large blast, for the largest ships."] },
-        { heading: "Gravity well", icon: "swords", picture: "well", items: ["It drags every ship near it into one heap for three seconds, then bursts."] },
-      ],
-    }, {
-      theme: "hardPoints",
-      scene: "armor",
-      title: "Armor for its hull",
-      lead: "One armor at a time, and you can change it whenever you like. Your weapons and armor are on the card of your own ship, under Fleets. How many weapons fit, and how many mines can be out, is on the Rules & AI page, where you can change it.",
-      sections: [
-        { heading: "Plate armor", icon: "wall", picture: "plate", items: ["Half as much hull again. Your ship turns a little slower."] },
-        { heading: "Charged armor", icon: "wall", picture: "charged", items: ["Half as much shield again."] },
-        { heading: "Mirror armor", icon: "wall", picture: "mirror", items: ["Beams do half the harm."] },
-        { heading: "Layered armor", icon: "wall", picture: "layered", items: ["Missiles, heavy shells and blasts do a third less."] },
-        { heading: "Mending armor", icon: "wall", picture: "mending", items: ["Your hull mends itself between hits."] },
-      ],
-      items: [
-        "What most of them are",
-        "A fifth stronger",
-        "Almost half as strong again, and quicker to load",
-        "Nearly twice as strong. Three in a hundred are like this",
-      ],
-      button: "To your ship",
     }],
   },
   // Game/Space/yearsGoing.css
