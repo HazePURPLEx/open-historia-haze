@@ -221,6 +221,14 @@ const NEW_UPDATES = [
         "From space you see hair-thin avenues, and the light gathered round the great towers.",
       ],
     }, {
+      title: "Land among the stepped hills of the Berrotur",
+      items: [
+        "Once you have met the Berrotur, the hills of their world are cut into level fields from the water to the top, with stone walls between them.",
+        "Still water stands on many of the fields and shows the sky. On others there are young shoots, ripe grain or grass.",
+        "You land on a field above a bay. Paths lead up and down the hill from there.",
+        "Woods stand only on the tops of the hills.",
+      ],
+    }, {
       title: "The command room over the doors",
       items: [
         "Look up at the great window of your government: behind it there is a command room now, in place of the empty seats.",
