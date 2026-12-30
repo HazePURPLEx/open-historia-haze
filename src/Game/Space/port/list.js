@@ -9,7 +9,7 @@ import { siteOf, wayOf } from "../../../runtime/space/program.js";
 import { seenOf } from "./plan.js";
 
 // (`sea`: which way it lies, by the compass, and how far off its shore is, in metres: port/plain.js.)
-const REAL = [["Cape Canaveral", { way: 150, off: 1500 }], ["Kourou", { way: 45, off: 3800 }, "French Guiana"], ["Andøya", { way: 345, off: 1300 }], ["Baikonur", null]].map(([name, sea, land]) => { const { country, lng, lat } = PADS.find((one) => one.name === name); return Object.freeze({ key: name, name, under: land || country, lng, lat, sea, port: Object.freeze({ freighters: 1, busy: 1 }) }); });
+const REAL = [["Cape Canaveral", { way: 150, off: 1500 }], ["Kourou", { way: 45, off: 1600 }, "French Guiana"], ["Andøya", { way: 345, off: 1300 }], ["Baikonur", null]].map(([name, sea, land]) => { const { country, lng, lat } = PADS.find((one) => one.name === name); return Object.freeze({ key: name, name, under: land || country, lng, lat, sea, port: Object.freeze({ freighters: 1, busy: 1 }) }); });
 /** How far apart two places may be, in degrees, to be the same port. */
 const SAME = 0.3, turned = (a, b) => Math.abs((((a - b) % 360) + 540) % 360 - 180), apart = (a, b) => Math.hypot(turned(a.lng, b.lng) * Math.cos((b.lat * Math.PI) / 180), a.lat - b.lat);
 /** [{ key, name, under (its country, or that it is his), own, lng, lat, sea, and `port` (plan.js seenOf) or `launch` ("lands" or "burns", fly/marks.js) }]. None where the Earth is gone. */

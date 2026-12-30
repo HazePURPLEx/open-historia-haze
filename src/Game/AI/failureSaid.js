@@ -17,11 +17,12 @@ export const failureSaid = (error) => (!error?.aiTask ? clean(error?.message || 
 export const failureClause = (error) => (error?.canonicalIntegrity === "political-world" ? "the AI told a political change and didn't bring the Political World along with it"
   : error?.canonicalIntegrity || (error?.aiTask && error.unusable) ? UNUSABLE_CLAUSE : failureSaid(error).replace(/\.$/, "") || "the AI returned no usable answer");
 
-// The scene screen says a failure in words of its own, and keeps these behind a press (GameUI/scene.jsx).
+// The scene screen says an answer that couldn't be used in words of its own, and keeps these behind a press (GameUI/scene.jsx).
+// Where no answer came at all (no key, no credit, a server that can't be reached), what to do about it is said there as anywhere.
 const SAID_THERE = new Set(["sceneBeat", "sceneEnd"]);
 // An error on its way to a screen: its message as the player is told it, and the log's words kept as `technical`.
 export const forTheScreen = (error) => {
-  if (!error?.aiTask || error.technical || SAID_THERE.has(error.aiTask)) return error;
+  if (!error?.aiTask || error.technical || (error.unusable && SAID_THERE.has(error.aiTask))) return error;
   error.technical = error.message;
   error.message = failureSaid(error);
   return error;
