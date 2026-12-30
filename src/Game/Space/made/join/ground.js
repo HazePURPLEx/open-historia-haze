@@ -11,7 +11,7 @@ import { LAID, sharedOf } from "../look.js";
 import { madeGrain, madeSkins } from "./surfaces.js";
 
 // (How bright the picture from space is, against its map; and how much of a description's own colour comes through where the map says otherwise.)
-const BRIGHT = [1.24, 1.27, 1.31], OWN = 0.25;
+const BRIGHT = [1.24, 1.27, 1.31], OWN = 0.25, NEAR = 1.3;
 // (Each surface is a hair wider or narrower than it was made, so that a whole number of them goes into the stretch after which the ground's grain begins anew: open/tiles.js PERIOD.)
 export const evenly = (wide) => PERIOD / (Math.max(1, Math.round(PERIOD / wide / 100)) * 100);
 /** `all`: what the picture of a place shares (walk/scene.js); `made`: made/join/heights.js madeOver; `globe`: { value: half across the world }. */
@@ -32,7 +32,7 @@ export const madeGround = (all, { made: say, tone }, globe) => {
         if(foot_>0.){vec4 s_=mix(strewn(vSpot,gx_,gy_,.4,1.,luck_),strewn(vSpot,gx_,gy_,.5,2.,luck_),patch_);grit_*=mix(1.,s_.z,foot_);lie_+=s_.xy*foot_;}
         if(steps_>0.){vec4 s_=strewn(vSpot,gx_,gy_,.0625,1.,luck_);grit_*=mix(1.,s_.z,.8*steps_);lie_+=s_.xy*1.3*steps_;}
         if(sole_>0.){vec4 s_=scan(vSpot,gx_,gy_,1.7,0.);grit_*=mix(1.,s_.z,.8*sole_);lie_+=s_.xy*1.5*sole_;}
-        vec3 seen=vHue*vec3(${BRIGHT.map((v) => v.toFixed(3)).join()}),own_=vDye/tone;seen*=.72+.30*some_.r+.26*wide_.r;vec3 c=seen*mix(mix(own_,vDye/max(seen,vec3(.02)),${OWN.toFixed(2)}),vec3(1.),afar);c*=(1.+.18*(near_.r-.5)*mid_)*(1.+got.b*(1.-.6*afar))*grit_;diffuseColor.rgb=c;`)
+        vec3 seen=vHue*vec3(${BRIGHT.map((v) => v.toFixed(3)).join()}),own_=vDye/tone;seen*=.72+.30*some_.r+.26*wide_.r;vec3 c=seen*mix(mix(own_,vDye/max(seen,vec3(.02)),${OWN.toFixed(2)}),vec3(1.),afar);c*=(1.+.18*(near_.r-.5)*mid_)*(1.+got.b*(1.-.6*afar))*grit_*mix(${NEAR.toFixed(2)},1.,smoothstep(40.,4000.,off));diffuseColor.rgb=c;`)
       .replace("#include <normal_fragment_maps>", "{vec3 lies_=mix(vAlong*got.r+vAcross*got.g,(x_?vAcross:vAlong)*got.r-out_*got.g,steep_)-(vAlong*(near_.b-.5)+vAcross*(near_.a-.5))*.35*mid_+vAlong*lie_.x+vAcross*lie_.y-(vAlong*(some_.b-.5)+vAcross*(some_.a-.5))*.55*smoothstep(4000.,500.,off)-(vAlong*(wide_.b-.5)+vAcross*(wide_.a-.5))*.45*smoothstep(16000.,3000.,off);normal=normalize(normal+(viewMatrix*vec4(lies_,0.)).xyz);}")
       .replace("#include <opaque_fragment>", "outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);\n#include <opaque_fragment>");
   };
