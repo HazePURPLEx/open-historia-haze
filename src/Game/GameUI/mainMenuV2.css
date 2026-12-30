@@ -94,6 +94,7 @@
 .oh-menu-recent-card .oh-menu-scenario-body { padding:.65rem; }
 .oh-menu-recent-card .oh-menu-scenario-body h3 { font-size:.9rem;min-height:0; }
 .oh-menu-recent-card .oh-menu-scenario-actions { gap:.25rem; }
+.oh-menu-recent-card .oh-menu-scenario-actions>.oh-menu-primary { flex-basis:5rem; }
 .oh-menu-recent-card .oh-menu-scenario-actions button { padding:.35rem .5rem!important;font-size:.72rem!important;min-height:1.9rem!important; }
 .oh-hub-toolbar { padding-bottom:.6rem; }
 .oh-hub-intro { color:var(--oh-ui-muted,#aaa);font-size:.85rem;flex:1 1 15rem; }
@@ -211,13 +212,13 @@
  .oh-main-menu :is(.oh-menu-primary,.oh-menu-quiet,.oh-menu-scenario-more summary,.oh-menu-rail button[data-oh-theme-nav]),.oh-hub-filter-bar :is(input,select),.oh-hub-detail-actions>button { min-height:44px!important; }
 }
 @media(max-width:420px) {
- .oh-menu-campaign-row { grid-template-areas:"thumb identity identity" "scenario scenario scenario" "date round round" "actions actions actions"; }
+ .oh-menu-campaign-row { grid-template-areas:"thumb identity identity" "scenario scenario scenario" "date date round" "actions actions actions"; }
  .oh-menu-campaign-row .oh-menu-campaign-actions { justify-content:flex-start; }
  .oh-menu-scenario-grid { grid-template-columns:minmax(0,1fr); }
  .oh-menu-recent-card { grid-template-columns:minmax(4.5rem,30%) minmax(0,1fr); }
  .oh-hub-featured[data-featured-count] .oh-featured-secondary .oh-featured-meta { font-size:.68rem; }
 }
 
-.oh-menu-campaign-counts-line { display:flex;flex-wrap:wrap;gap:.22rem;color:var(--oh-ui-muted,#aaa);font-size:.72rem;margin-top:.18rem; }
+.oh-menu-campaign-counts-line { display:flex;flex-wrap:wrap;gap:.22rem;color:var(--oh-ui-muted,#aaa);font-size:.75rem;margin-top:.18rem; }
 .oh-menu-campaign-counts-line span+span { margin-left:.5rem; }
 .oh-hub-footer>a { float:right;margin:0 0 .4rem .8rem; }

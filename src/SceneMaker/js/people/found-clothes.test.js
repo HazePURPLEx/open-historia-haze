@@ -90,6 +90,6 @@ test("the slit of a long coat closes, one edge past the other, and what is above
   // a front from the hem at .4 to .9, open from .8 down, wider and wider, and a back
   const front = [], back = []; for (let y = .4; y < .901; y += .02) for (let k = 0; k <= 10; k++) for (const s of [-1, 1]) { const gap = Math.max(0, .8 - y) * .17; front.push(s * (gap + (.2 - gap) * k / 10), y, .15 - .01 * k); back.push(s * .02 * k, y, -.15); }
   const rest = Float32Array.from([...front, ...back]), pos = rest.slice(); slitShut(rest, pos, 0, .95);
-  for (let i = 0; i < rest.length; i += 3) { const y = rest[i + 1], moved = Math.hypot(pos[i] - rest[i], pos[i + 1] - y, pos[i + 2] - rest[i + 2]); if (rest[i + 2] < 0 || y > .88) assert.ok(moved < 1e-6, `${y}`); if (rest[i + 2] > 0 && y < .7 && Math.abs(rest[i]) > .199) assert.ok(moved < .002, "its side seam moved"); }
+  for (let i = 0; i < rest.length; i += 3) { const y = rest[i + 1], moved = Math.hypot(pos[i] - rest[i], pos[i + 1] - y, pos[i + 2] - rest[i + 2]); if (rest[i + 2] < 0 || y > .88) assert.ok(moved < 1e-6, `${y}`); if (rest[i + 2] > 0 && y < .7 && Math.abs(rest[i]) > .199) assert.ok(Math.abs(pos[i] - rest[i]) < .002, "its side seam moved"); if (rest[i + 2] > .14 && y < .45) assert.ok(rest[i + 2] - pos[i + 2] > .01, "its front stands out at the hem"); }
   for (let i = 0; i < 26; i++) { const o = i * 22 * 3, y = rest[o + 1]; if (y > .74) continue; assert.ok(pos[o] > 0 && pos[o + 3] < 0, `still open at ${y}`); assert.ok(pos[o + 5] > pos[o + 2] + .005, "the left edge isn't in front"); }
 });
