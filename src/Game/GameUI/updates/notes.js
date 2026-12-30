@@ -53,6 +53,16 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Report 306: SceneMaker/js/main.js hands the game's downloads on.
+  {
+    id: "2027-01-save-as-a-file",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Save as a file gives you the file",
+      items: ["In the Editor, Save as a file gives you the file of a person or a scene. It said the file wasn't saved."],
+    }],
+  },
   // Report 162: runtime/character.js onHimText.
   {
     id: "2027-01-one-beanie-on",
