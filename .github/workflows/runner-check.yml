@@ -1,0 +1,16 @@
+# A trial on this branch only: which of GitHub's machines answer at present. It builds and publishes nothing.
+name: Runner check
+on:
+  push:
+    branches: [claude/runner-check]
+permissions: {}
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, windows-2025, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
+    steps:
+      - run: echo "here on ${{ matrix.os }}"
