@@ -13,7 +13,7 @@ import { pay } from "../program.js";
 import { withMoneyIn } from "../purse.js";
 import { creditsOf, creditsSaid, creditWorth, withCreditsIn, withCreditsOut } from "./credits.js";
 import { holdOf, holdRoom, withLoaded, withUnloaded } from "./hold.js";
-import { lineStage } from "./economy.js";
+import { lineStage, starAt } from "./economy.js";
 import { GOODS, goodBy } from "./goods.js";
 import { goodAt, LINES, richOf, sortOf } from "./lines.js";
 import { placesNow } from "./law.js";
@@ -54,12 +54,12 @@ const summed = (world, at, key, many, date, sells) => {
 };
 export const costOf = (world, at, key, many, date) => summed(world, at, key, many, date, false);
 export const bringsOf = (world, at, key, many, date) => summed(world, at, key, many, date, true);
-/** The market of a place: [{ key, name, kind, price: what the next load costs, usual, brings: what the first he sells brings, has: loads of his own in the ship, paid: what he gave for one of them, how: "cheap", "dear" or "" , sells: whether it can be bought there }]. */
+/** The market of a place: [{ key, name, kind, price: what the next load costs, usual, brings: what the first he sells brings, has: loads of his own in the ship, paid: what he gave for one of them, spent: for all, how: "cheap", "dear" or "" , sells: whether it can be bought there }]. */
 export const marketAt = (world, at, date) => {
   const place = placeAtId(world, at, date); if (!place) return [];
   return TRADED.map((key) => {
     const how = standsTo(place, key), his = holdOf(world).filter((one) => one.key === key && !one.job), has = his.reduce((sum, { many }) => sum + many, 0), paid = his.reduce((sum, one) => sum + (one.credits || 0), 0);
-    return { key, name: tradeName(world, key, date), kind: goodBy(key)?.kind || "lived", price: priceAt(world, at, key, date), usual: Math.round(usual(world, key, date)), brings: bringsOf(world, at, key, 1, date), has, paid: has ? Math.round(paid / has) : 0, how, cheap: how === "cheap", dear: how === "dear", sells: Boolean(lineOf(key)) || how === "cheap" };
+    return { key, name: tradeName(world, key, date), kind: goodBy(key)?.kind || "lived", price: priceAt(world, at, key, date), usual: Math.round(usual(world, key, date)), brings: bringsOf(world, at, key, 1, date), has, paid: has ? Math.round(paid / has) : 0, spent: paid, how, cheap: how === "cheap", dear: how === "dear", sells: Boolean(lineOf(key)) || how === "cheap" };
   }).filter((one) => one.sells || one.how || one.has);
 };
 const shutAt = (world, at, date) => (!doesAt(world, at, date).includes("market") ? "Nobody trades here." : ageOf(world).pilot && !shipWithHim(world, date) ? "Your ship isn't here." : "");
@@ -96,4 +96,10 @@ export const withChanged = (world, player, { at, many, back = false }, when) => 
   const credits = Math.floor(Number(many) || 0), money = credits * creditWorth(world); if (!doesAt(world, at, when.date).includes("market")) return { world, problem: "Nobody changes money here." }; if (credits < 1) return { world, problem: "Choose how much." };
   if (back) { const out = withCreditsOut(world, credits); return out.problem ? { world, problem: `You have ${creditsSaid(creditsOf(world))}.` } : { world: withMoneyIn(out.world, player, { amount: money, text: `${creditsSaid(credits)} changed`, date: when.date }).world }; }
   const paid = pay(world, player, money, `${creditsSaid(credits)} for the markets in space`, when.date); return paid.problem ? { world, problem: paid.problem } : { world: withCreditsIn(paid.world, credits) };
+};
+
+/** The markets that pay well for a good, his own star's first and then by name, `here` left out: [{ id, name }]. */
+export const wantedAt = (world, key, here, date) => {
+  if (!TRADED.includes(key)) return []; const star = starAt(placeAtId(world, here, date)?.world || "earth");
+  return placesNow(world, date).filter((one) => one.id !== here && standsTo(one, key) === "dear" && doesAt(world, one.id, date).includes("market")).sort((a, b) => Number(starAt(b.world) === star) - Number(starAt(a.world) === star) || a.name.localeCompare(b.name)).map(({ id, name }) => ({ id, name }));
 };
