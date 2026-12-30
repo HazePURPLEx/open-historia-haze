@@ -1,7 +1,7 @@
 /*! Open Historia — sums as they are written, tests © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 import test from "node:test";
 import assert from "node:assert/strict";
-import { parseAmount, sumEvery, sumPer, yearlySum } from "./amounts.js";
+import { countSaid, parseAmount, sumEvery, sumPer, yearlySum } from "./amounts.js";
 import { fileCharacterReply, normalizeCharacter } from "./character.js";
 import { applyDealOps, readDealLines } from "./deals.js";
 import { applyVentureOps, readVentureLines } from "./ventures.js";
@@ -118,4 +118,12 @@ test("a word after a sum is no million or billion", async () => {
   for (const [said, sign, amount] of [["10% back", "", 10], ["£3,000 more", "", 3000], ["-£50,000 moved", "-", 50000], ["+£1.2 million", "+", 1.2e6], ["£40k", "", 40000]]) assert.deepEqual(firstSum(said), { sign, amount }, said);
   assert.equal(firstSum("none"), null);
   for (const [said, sum] of [["£500 more", 500], ["500 back", 500], ["£1.2 million", 1.2e6], ["-900", -900], ["1 500", 1500], ["£5k a month", 5000]]) assert.equal(sumIn(said), sum, said);
+});
+
+test("how many of a thing is read as a figure, however it is written", () => {
+  for (const [said, count] of [["3", 3], ["1,200", 1200], ["1,200 bricks", 1200], ["2 bottles", 2], ["3 cases of 12", 3], ["x3", 3], ["two", 2], ["a dozen", 12], ["half a dozen", 6], ["2 dozen", 24], ["a pair", 2], ["about 40", 40], ["0", 0], [4, 4]]) assert.equal(countSaid(said), count, String(said));
+  for (const said of ["several", "all", "half", "", undefined]) assert.ok(Number.isNaN(countSaid(said)), String(said));
+  const from = world({ possessions: [{ name: "Cigar", quantity: 500 }] });
+  const cigars = (line) => filed(`[CHARACTER] item ${line}`, from).world.character.possessions[0]?.quantity;
+  assert.deepEqual([cigars("update | name: Cigar | quantity: 1,200"), cigars("give | name: Cigar | to: Mia Stone | quantity: two"), cigars("update | name: Cigar | quantity: several"), cigars("add | name: Cigar | quantity: a dozen | price: 60")], [1200, 498, 500, 512]);
 });

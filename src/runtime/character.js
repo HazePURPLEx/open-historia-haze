@@ -18,7 +18,7 @@ import { normalizeIdentityWomen } from "./identityWomen.js";
 import { withNamesFollowed } from "./companyNames.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { scheduleOf } from "./paySchedule.js";
-import { parseAmount, sumEvery, sumPer, timesAYear, yearlySum } from "./amounts.js";
+import { countSaid, parseAmount, sumEvery, sumPer, timesAYear, yearlySum } from "./amounts.js";
 import { normalizeRival, normalizeTurf } from "./warlordsLedgerRecords.js";
 import { normalizeGift, normalizeMovement } from "./paragonsLedgerRecords.js";
 import { addGameDays, addGameMonths, compareGameDates, daysSaid, diffGameDays, formatGameDateReadable, isGameDate, normalizeGameDate } from "./gameDates.js";
@@ -1229,6 +1229,11 @@ const VERB_OF = Object.fromEntries([
   ["sell", "sell sells sold sale selling"],
 ].flatMap(([verb, words]) => words.split(" ").map((word) => [word, verb])));
 const HOW = { give: "given", use: "used", lose: "lost", sell: "sold" };
+// How many, as a figure ("1,200", "2 bottles", "a dozen" were all read as one). "all" stays as it is.
+const withCount = (fields) => {
+  const count = fields?.quantity === undefined ? Number.NaN : countSaid(fields.quantity);
+  return Number.isFinite(count) ? { ...fields, quantity: String(count) } : fields;
+};
 // A thing sold, or none of it left, told as an update ("item update | name: Rolex | status: sold | price: 6500",
 // "quantity: 0"): the sale it is. (The money was lost and the watch his still; none left kept one.)
 const itemGone = (kind, op, fields) => {
@@ -1425,7 +1430,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
   const warnings = [];
   const warn = (note) => { notes.push(note); warnings.push(note); };
   for (const { kind, op: asked, fields: told, word, usedUp: gone } of list(ops)) {
-    const left = itemGone(kind, asked, told), said = left || told;
+    const left = itemGone(kind, asked, told), said = withCount(left || told);
     let op = left ? "remove" : asked;
     if (!KINDS.has(kind)) continue;
     // A power's effects are the player's to set (runtime/powerEffects.js), never a line's: they change the game's sums.
@@ -1854,6 +1859,7 @@ export const applyCharacterOps = (character, ops, { date = "", public: fromWorld
     for (const key of kind === "regular" ? ["amount"] : ["income", "value", "upkeep", "let"]) {
       if (given[key] !== undefined && !Number.isFinite(parseAmount(given[key]))) { warn(`${name}: ${key} "${oneLine(given[key], 40)}" is not an amount, so it was left as it was`); delete given[key]; }
     }
+    if (kind === "item" && found && given.quantity !== undefined && !Number.isFinite(countSaid(given.quantity))) { warn(`${name}: quantity "${oneLine(given.quantity, 40)}" is not a number, so it was left as it was`); delete given.quantity; }
     if (kind === "business" && given.stake !== undefined && !Number.isFinite(parseStake(given.stake))) { warn(`${name}: stake "${oneLine(given.stake, 40)}" is not a percent, so it was left as it was`); delete given.stake; }
     if (fields.price !== undefined && fields.price !== "" && !Number.isFinite(parseAmount(fields.price))) warn(`${name}: price "${oneLine(fields.price, 40)}" is not an amount, so nothing was paid`);
     if (kind === "business" && fromWorld && found && isEngineRun(engineRun, found)) {
@@ -2083,7 +2089,7 @@ export const cardsTakenIn = (reply, character = null) => {
   return readCharacterLines(reply)
     .filter((entry) => entry.kind === "item" && entry.op === "remove" && entry.fields.how === "give")
     .filter((entry) => (c ? Boolean(card) && findRecord(c.possessions, oneLine(entry.fields.name, 100), "remove") === card : isCard({ name: entry.fields.name })))
-    .reduce((sum, entry) => sum + (/^\s*all\s*$/i.test(String(entry.fields.quantity ?? "")) ? 1e6 : Math.max(1, Math.trunc(Number(entry.fields.quantity)) || 1)), 0);
+    .reduce((sum, entry) => sum + (/^\s*all\s*$/i.test(String(entry.fields.quantity ?? "")) ? 1e6 : Math.max(1, Math.trunc(countSaid(entry.fields.quantity)) || 1)), 0);
 };
 
 // --- A time skip's period -------------------------------------------------------------------------

@@ -63,7 +63,7 @@ const NEW_UPDATES = [
         items: [
           "When a time skip marks a company of yours as sold, the price now comes into your Fortune. Before, the company went and you got nothing.",
           "The same goes for part of a company, and for shares you buy.",
-          "A thing you sold, or used up to the last one, leaves your possessions.",
+          "A thing you sold, or used up to the last one, leaves your possessions. And 1,200 of something is 1,200: such a number was read as one.",
           "When you graduate, resign or are let go, your studies and your job say so. Before, some words for it were not understood, and you were still at school or at work.",
         ],
       },
