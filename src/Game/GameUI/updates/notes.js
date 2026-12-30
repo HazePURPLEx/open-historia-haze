@@ -69,6 +69,20 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // scripts/scenarios/testing-mode.mjs
+  {
+    id: "2027-01-testing-mode",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A scenario for testers",
+      items: [
+        "Fate 1.2 testing mode is on the Community page, for anybody who looks for bugs. It starts like Fate: Rise to Power 1.2.",
+        "Dev mode is on from the first day, and a ship of your own is ready.",
+        "You have met every alien people already, so you can fly to all of their worlds.",
+      ],
+    }],
+  },
   // Game/Space/fly/found.js LIVED, battle/models.js
   {
     id: "2027-01-ships-that-have-flown",
