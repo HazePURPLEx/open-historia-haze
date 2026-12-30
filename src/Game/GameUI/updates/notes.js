@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-the-office-a-vote-is-for",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "You win the office you stand for",
+        items: [
+          "When you stand for President in a country led by a Chancellor or a Prime Minister, you now become its President. Before, Austria's election made you \"Chancellor\" while the old one stayed.",
+          "Somebody else's President no longer changes the government there.",
+          "Where a vote is only for parliament, as in Russia in September 2016, it says \"General election\". Before, it said \"President\", and winning it made you nothing.",
+        ],
+      },
+    ],
+  },
   // Game/Space/spaceMap.css, on a phone.
   {
     id: "2027-01-space-on-a-phone",
