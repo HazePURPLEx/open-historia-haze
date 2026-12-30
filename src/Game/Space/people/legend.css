@@ -1,6 +1,7 @@
 /*! Open Historia — his legend. AGPL-3.0-or-later. */
 .oh-legend-rows, .oh-legend-who { display: grid; gap: .5rem; margin: .6rem 0; }
-:is(.oh-legend-rows, .oh-legend-who) > button { background: #171c21; border: 1px solid #39434c; border-radius: 12px; color: #f4f1ea; cursor: pointer; display: grid; font: 600 .9rem/1.35 Figtree, system-ui, sans-serif; gap: .1rem; padding: .65rem .8rem; text-align: left; width: 100%; }
+/* (Side by side they are as tall as the tallest: what is in one stays together at its top.) */
+:is(.oh-legend-rows, .oh-legend-who) > button { align-content: start; background: #171c21; border: 1px solid #39434c; border-radius: 12px; color: #f4f1ea; cursor: pointer; display: grid; font: 600 .9rem/1.35 Figtree, system-ui, sans-serif; gap: .1rem; padding: .65rem .8rem; text-align: left; width: 100%; }
 :is(.oh-legend-rows, .oh-legend-who) > button:hover { border-color: #d6a54b; }
 .oh-legend-rows em { color: #b6bcc2; font-size: .84rem; font-style: normal; }
 .oh-legend-rows strong { font-size: .98rem; font-weight: 800; line-height: 1.25; }

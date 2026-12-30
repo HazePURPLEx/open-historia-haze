@@ -40,3 +40,13 @@ test("no shin goes through the seat, in Talk nor however somebody is put on a so
   for (const p of m.start("talk").poses) { m.pose(p); for (const b of [0, 1]) assert.ok(deep(b) < .03, `Talk, ${b ? "her" : "him"}: ${deep(b)}`); }
   for (const key of ["sit", "sitback", "sitturned", "sitlegs", "sitknee"]) for (const [b, who] of ["him", "her"].entries()) { m.pose(null); m.place("both", spot); m.together({ gap: .84 }); m.ready(key, who); m.pose(m.current()); assert.ok(deep(b) < .03, `${key}, ${who}: ${deep(b)}`); }
 });
+
+test("whoever sits down with a table before them has both hands on it; without one, on their knees", () => {
+  const chair = seat("chair"), T = PIECES.cafetable.board, table = (far) => (x, z) => (Math.hypot(x, z - far) < T.round ? T.high : 0), body = { l: [{ a: .44 }, { a: .44 }] }; assert.ok(T.high > .6 && T.high < .8);
+  const put = (board) => { const pose = blankPose(); Object.assign(pose.both, { x: 0, z: 0, yaw: 0 }); Object.assign(pose.him.hips, { x: 0, z: 0, yaw: 0, up: 0 }); const c = { pose, who: "him", ground: chair, body, board }; READY_DO.sit(c); return { to: c.then, knees: pose.links.filter((l) => l.key === "ownknee" && l.who === "him").length }; };
+  const at = put(table(.72)); assert.equal(at.knees, 0); assert.deepEqual(at.to.map((o) => o.part), ["handL", "handR"]);
+  for (const { part, to: [x, y, z] } of at.to) assert.ok(Math.hypot(x, z - .72) < T.round && y >= T.high && y < T.high + .06, `${part} at ${[x, y, z]}`);
+  assert.ok(at.to[0].to[0] > 0 && at.to[1].to[0] < 0, "each hand on its own side");
+  // (nor where the table is too far off to reach)
+  for (const board of [undefined, table(1.6)]) { const none = put(board); assert.equal(none.to, undefined); assert.equal(none.knees, 2); }
+});
