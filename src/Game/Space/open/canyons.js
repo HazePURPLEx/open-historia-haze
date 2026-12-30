@@ -26,7 +26,7 @@ export const canyoned = (ripple, X, Y, Z, land, level, fine, { apart, deep }) =>
     let spurs = 0; for (const [far, much] of [[310, 150], [118, 62], [43, 20], [15, 5]]) if (far > fine * 1.6) spurs += (Math.abs(2 * ripple(X / far + 7, Y / far + 3, Z / far)) - 0.36) * much;
     const wall = (d, [from, to]) => { const u = clamp((d - from) / (to - from), 0, 1); return clamp((d + spurs * (0.22 + 0.78 * u) * ((to - from) / 370) - from) / (to - from), 0, 1); };
     // (Here and there a tower was left standing in a great one, off its middle.)
-    const left = fine < 60 && d1 > 70 && d1 < 420 ? smooth(0.2, 0.275, ripple(X / 640 + 23, Y / 640, Z / 640 + 5) + spurs * 0.00042) * smooth(70, 130, d1) * smooth(-0.05, 0.08, ripple(X / 7900, Y / 7900 + 4, Z / 7900)) * 0.86 : 0;
+    const left = fine < 130 && d1 > 70 && d1 < 420 ? smooth(0.2, 0.275, ripple(X / 640 + 23, Y / 640, Z / 640 + 5) + spurs * 0.00042) * smooth(70, 130, d1) * smooth(-0.05, 0.08, ripple(X / 7900, Y / 7900 + 4, Z / 7900)) * 0.86 : 0;
     const a = Math.max(wall(d1, GREAT), left), b = wall(d2, SIDE), down = deep * (0.85 + 0.5 * (ripple(X / (apart * 2.7), Y / (apart * 2.7) + 9, Z / (apart * 2.7)) + 0.5)), its = down * mix(0.96, 0.42, smooth(350, 2100, d1)), foot = level - down + (land - level) * 0.06, one = mix(foot, land, a), two = mix(land - its, land, b);
     high = Math.min(one, two); floor = Math.max(1 - smooth(0, 0.05, a), (1 - smooth(0, 0.08, b)) * smooth(0.5, 0.1, (two - foot) / deep));
   }
