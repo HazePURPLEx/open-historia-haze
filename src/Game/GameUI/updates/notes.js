@@ -536,6 +536,23 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Game/Space/fly/battle: gas.js, debris.js, fire.js, models.js.
+  {
+    id: "2027-01-battles-look-real",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Battles in space look real",
+      items: [
+        "A shot is a sharp bolt with fire bursting out of the gun, and it lights up the hull beside it.",
+        "A shield flashes where it is hit: thin waves and small lightning run over it from there.",
+        "Hits leave burnt holes in large ships, right where they struck. They glow, then cool.",
+        "An exploding ship burns in several places, throws burning pieces and leaves smoke that thins away.",
+        "Wrecks show their decks and rooms inside, and plates and frames drift round them for a while.",
+        "Missiles are real missiles now, with a flame and a trail.",
+      ],
+    }],
+  },
   // Game/Space/walk/walk.css, fly/battle/battle.css.
   {
     id: "2027-01-keys-out-of-the-way",
