@@ -93,8 +93,8 @@ export const completeFixedJumpMetadata = (candidate, {mode,originDate,targetDate
         compareGameDates(e.date,targetDate)<=0 && typeof e.title==="string" && e.title.trim() &&
         (typeof e.description==="string"&&e.description.trim() || typeof e.digest==="string"&&e.digest.trim()))) return candidate;
   const patch={};
-  if (!Object.hasOwn(candidate,"stopDate")) patch.stopDate=targetDate;
-  if (!Object.hasOwn(candidate,"summary")) patch.summary=candidate.events.map(e=>e.title.trim()).join("; ");
+  if ((candidate.stopDate ?? null) === null) patch.stopDate=targetDate;
+  if ((candidate.summary ?? null) === null) patch.summary=candidate.events.map(e=>e.title.trim()).join("; ");
   return Object.keys(patch).length ? {...candidate,...patch} : candidate;
 };
 
