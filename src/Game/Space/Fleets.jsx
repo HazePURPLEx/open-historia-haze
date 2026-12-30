@@ -25,9 +25,11 @@ import { daySaid, doingSaid, moneySaid, spanSaid } from "./spaceView.js";
 import { SeeWay } from "./SeeWay.jsx";
 import { flightOf, roadFrom, whereFleet } from "./theirWay.js";
 import { PersonRow } from "./people/People.jsx";
+import { Icon } from "../GameUI/menu/icons.jsx";
 import { ShipPicture } from "./ships/ShipPicture.jsx";
 import { FromResearch } from "./WorthNow.jsx";
 import { LastBattles } from "./Battles.jsx";
+import { ORDER_PICTURES } from "./orderPictures.js";
 import { OnePerson } from "./OnePerson.jsx";
 import { YourShip } from "./YourShip.jsx";
 import "./fleets.css";
@@ -104,15 +106,27 @@ function Yard({ world, player, when, said, fleets, onTree, wants }) {
 }
 
 // --- One fleet ------------------------------------------------------------------------------------------------------------------------------------
-// `begin`: an order he pressed already ("fight"), its form open.
-export function Fleet({ fleet, world, player, when, said, fleets, map, onGone, onPeople, begin = "", near = false }) {
+// Every order once, with a small picture; what these ships can't do is one quiet line under them. What he presses opens beside what the fleet is doing, or under it where there is no room.
+// `begin`: an order he pressed already ("fight"), its form open. `first`: what stands before the orders ({ key, icon, label, on }), and `onFirst(key)`.
+const lacksOf = (world, fleet, one, date) => (one.needs && !fleet.ships[one.needs] ? `No ${SHIPS[one.needs].label} in it` : one.tech && !devModeOn(world) && !knows(world, one.tech, date) ? `Needs ${one.tech}` : "");
+function Orders({ fleet, world, date, busy, first, onFirst, picked, onPick }) {
+  const all = Object.entries(ORDERS).map(([key, one]) => ({ key, label: one.label, lacks: lacksOf(world, fleet, one, date) })), cant = [...new Set(all.map((one) => one.lacks))].filter(Boolean), many = first.length + all.filter((one) => !one.lacks).length;
+  return <>
+    <div className="oh-fleet-dos" style={{ "--across": many > 6 ? Math.ceil(many / 2) : many }}>{first.map((one) => <button type="button" key={one.key} disabled={busy} aria-pressed={one.on} onClick={() => onFirst(one.key)}><Icon name={one.icon} /><b>{one.label}</b></button>)}{all.filter((one) => !one.lacks).map(({ key, label }) => <button type="button" key={key} disabled={busy} aria-pressed={picked === key} onClick={() => onPick(key)}><Icon name={ORDER_PICTURES[key]} /><b>{label}</b></button>)}</div>
+    {cant.length > 0 && <div className="oh-fleet-cant">{cant.map((why) => <p key={why}><em>{why}:</em>{all.filter((one) => one.lacks === why).map((one) => <span key={one.key}>{one.label}</span>)}</p>)}</div>}
+  </>;
+}
+export function Fleet({ fleet, world, player, when, said, fleets, map, onGone, onPeople, begin = "", near = false, first = [], onFirst = null }) {
   const { date } = when, now = fleetAt(world, fleet.id, date), [form, setForm] = useState(begin ? { do: begin, from: "earth", to: "" } : null), [more, setMore] = useState(false), [picks, setPicks] = useState(false);
   // (Told to go, the map goes with it: to the road it is on, or where it is already.)
   const its = `${now.state}:${now.from}:${now.to}`, was = useRef([its, now.from]); useEffect(() => { const [had, from] = was.current; if (had !== its) { was.current = [its, now.from]; onGone(from); } }, [its, now.from, onGone]);
   // (Sent by a press on the map, with the form for an order open: that is answered.)
   const order = JSON.stringify(fleet.order || ""), had = useRef(order); useEffect(() => { if (had.current !== order) { had.current = order; setForm(null); } }, [order]);
   const month = monthOfAge(world, date).filter((row) => row.fleet === fleet.id), made = month.filter((row) => row.amount > 0).reduce((sum, row) => sum + row.amount, 0), kept = month.filter((row) => row.amount < 0).reduce((sum, row) => sum - row.amount, 0), lead = runnerSaid(world, fleet.lead), named = nameBy(world, fleet.lead), fuel = burnersOf(world).find(({ id }) => id === fleet.id), has = fuel ? fuelledOf(world, fleet, date) : 1, joining = (fleet.joining || []).reduce((sum, one) => sum + howMany(one.ships), 0);
-  return <div className="oh-fleet-in">
+  const pick = (key) => { said.clear(); setMore(false); setForm(form?.do === key ? null : { do: key, from: "earth", to: "" }); };
+  return <div className="oh-fleet-in" data-near={near ? "" : undefined}>
+    <Orders {...{ fleet, world, date, first, onFirst }} busy={said.busy} picked={form?.do || ""} onPick={pick} />
+    <div className="oh-fleet-panes" data-two={form || more ? "" : undefined}><div className="oh-fleet-facts">
     <div className="oh-space-line"><span>Its order</span><b>{doingSaid(world, fleet, date)}</b></div>
     {fleet.order?.do === "guard" && now.over && againstHim(world, now.over) && <TurnedOnHim country={now.over} />}
     {now.state === "loading" && now.left > date && <div className="oh-space-line"><span>Leaves on</span><b data-no-translate="">{daySaid(now.left)}</b></div>}
@@ -126,10 +140,12 @@ export function Fleet({ fleet, world, player, when, said, fleets, map, onGone, o
     {fuel && has < 0.995 && fleet.order?.do === "trade" && <p className="oh-space-under">Without enough fuel it brings less. Water districts make it, best of all on worlds of gas and ice.</p>}
     {named ? <PersonRow one={named} world={world} date={date} onOpen={() => onPeople(named.id)} /> : lead && <div className="oh-space-line"><span>Led by</span><b data-no-translate="">{lead}</b></div>}
     {!fleet.lead && <button type="button" className="oh-win-row" onClick={() => onPeople()}><span>Nobody leads it</span><em>Choose somebody</em></button>}
-    {form ? <Order fleet={fleet} world={world} player={player} when={when} said={said} form={form} setForm={setForm} map={map} /> : <button type="button" className="oh-space-go" data-quiet="" onClick={() => { said.clear(); setForm({ do: "", from: "earth", to: "" }); }}>{fleet.order ? "Give it another order" : "Give it an order"}</button>}
-    {!near && !form && canSteer(world, fleet.id, date) && (picks ? <WhichShip fleet={fleet} onPick={(kind) => { setPicks(false); map.steer(fleet.id, kind); }} /> : <button type="button" className="oh-space-go" onClick={() => { const seats = seatsOf(fleet); if (map.steers === fleet.id || seats.length < 2) map.steer(fleet.id, seats[0]); else setPicks(true); }}>{map.steers === fleet.id ? "Back to your ship" : "Take control"}</button>)}
-    <button type="button" className="oh-win-quiet" aria-expanded={more} onClick={() => setMore(!more)}>Its name, colour, leader and ships</button>
+    </div>
+    {form && <Order key={form.do} fleet={fleet} world={world} player={player} when={when} said={said} form={form} setForm={setForm} map={map} />}
     {more && <About fleet={fleet} world={world} player={player} when={when} said={said} fleets={fleets} />}
+    </div>
+    {!near && !form && canSteer(world, fleet.id, date) && (picks ? <WhichShip fleet={fleet} onPick={(kind) => { setPicks(false); map.steer(fleet.id, kind); }} /> : <button type="button" className="oh-space-go" onClick={() => { const seats = seatsOf(fleet); if (map.steers === fleet.id || seats.length < 2) map.steer(fleet.id, seats[0]); else setPicks(true); }}>{map.steers === fleet.id ? "Back to your ship" : "Take control"}</button>)}
+    <button type="button" className="oh-win-quiet" aria-expanded={more} onClick={() => { setForm(null); setMore(!more); }}>Its name, colour, leader and ships</button>
   </div>;
 }
 function Order({ fleet, world, player, when, said, form, setForm, map }) {
@@ -139,7 +155,6 @@ function Order({ fleet, world, player, when, said, form, setForm, map }) {
   // (One that would begin a war is tried as if he had said so, for what to show him; it is given only by the press that says it.)
   const asked = kind && (form.to || !kind.to) ? withOrder(world, player, fleet.id, form, when) : null, begins = Boolean(asked?.begins), tried = begins ? withOrder(world, player, fleet.id, { ...form, war: true }, when) : asked, next = tried && !tried.problem ? fleetAt(tried.world, fleet.id, date) : null, trade = tried && !tried.problem && form.do === "trade" ? monthOfAge(tried.world, date).find((row) => row.fleet === fleet.id && row.amount > 0) : null;
   return <div className="oh-fleet-order">
-    <div className="oh-fleet-dos">{Object.entries(ORDERS).map(([key, one]) => { const lacks = one.needs && !fleet.ships[one.needs], after = !lacks && one.tech && !devModeOn(world) && !knows(world, one.tech, date); return <button type="button" key={key} disabled={lacks || after} aria-pressed={form.do === key} onClick={() => { setSure(false); setForm({ do: key, from: "earth", to: "" }); }}><b>{one.label}</b>{lacks ? <span>No {SHIPS[one.needs].label} in it</span> : after ? <span>Needs {one.tech}</span> : null}</button>; })}</div>
     {kind?.round && <label className="oh-space-line"><span>From</span><select value={form.from} onChange={(event) => setForm({ ...form, from: event.target.value })}>{ends.map((key) => <option key={key} value={key}>{name(key)}</option>)}</select></label>}
     {kind?.to && <label className="oh-space-line"><span>{kind.to === "country" ? "Country" : "To"}</span><select value={form.to} onChange={(event) => { setSure(false); setForm({ ...form, to: event.target.value }); }}><option value="">Choose</option>{kind.to === "country" ? landsFor(world, LANDS).map(([key, label]) => <option key={key} value={key} data-no-translate="">{label}</option>) : spots.filter((key) => !kind.round || key !== form.from).map((key) => <option key={key} value={key}>{name(key)}</option>)}</select></label>}
     {form.do === "carry" && !spots.length && <p className="oh-space-under">You have no colony yet for anybody to go to.</p>}
@@ -155,8 +170,8 @@ function Order({ fleet, world, player, when, said, form, setForm, map }) {
     {tried?.problem && <p className="oh-space-under">{tried.problem}</p>}
     {begins && sure && next ? <BeginsWar country={form.to} due={next.due} date={date} busy={said.busy} onYes={() => void said.write((was) => withOrder(was, player, fleet.id, { ...form, war: true }, when), () => setForm(null))} onNo={() => setSure(false)} />
       : <button type="button" className="oh-space-go" disabled={said.busy || !next} onClick={() => { if (begins) setSure(true); else void said.write((was) => withOrder(was, player, fleet.id, form, when), () => setForm(null)); }}>Give the order</button>}
-    {fleet.order && <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withOrder(was, player, fleet.id, {}, when), () => setForm(null))}>No order: wait for me</button>}
-    <button type="button" className="oh-win-quiet" onClick={() => setForm(null)}>Leave it as it is</button>
+    <div className="oh-fleet-quiet">{fleet.order && <button type="button" className="oh-win-quiet" disabled={said.busy} onClick={() => void said.write((was) => withOrder(was, player, fleet.id, {}, when), () => setForm(null))}>No order: wait for me</button>}
+    <button type="button" className="oh-win-quiet" onClick={() => setForm(null)}>Leave it as it is</button></div>
   </div>;
 }
 function About({ fleet, world, player, when, said, fleets }) {

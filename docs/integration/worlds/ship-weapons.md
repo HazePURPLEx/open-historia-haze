@@ -18,9 +18,11 @@ Seven weapons and five kinds of armor for the ship you fly yourself, each in fou
 - Containers from pirates (`worlds/pirate-loot`) stand on this branch: without them nobody finds a weapon, so the two belong in the same version.
 - Markets (`worlds/space-trade`) can sell them.
 - `worlds/space-combat` (pull request 320) is merged in here. C and T are its keys; F, X, the right button and the wheel are the weapons'. The guided weapons go for whoever is under the pointer, not for his chosen target.
+- `worlds/shots-from-the-guns` (pull request 353) is merged in here. The new weapons use its gun (`gunOfHis` in `battle/battle.js`) and its `trailOf`: their shots, lines and trails begin at the gun he sees, however fast the ship flies and however it leans.
 - `worlds/battle-looks` and `worlds/battle-speed` change `battle/scene.js` and `battle/battle.js` too. Of this work only a few lines are in those files.
 
 ## Traps
+- The speeds in `gear.js` are those from a ship that stands still. What is sent off flies as much quicker as the ship flies forward just then (`sentOff` in `arsenal/fire.js`): a ship at full burn does 270, and overtook its own torpedo.
 - `public/space-age/arms` is the skin of guns carried by people. The pictures of this notice are in `public/space-age/ship-weapons`.
 - A press can be shorter than one picture on a slow computer: `createTrigger` keeps it until a picture has seen it.
 
@@ -28,6 +30,7 @@ Seven weapons and five kinds of armor for the ship you fly yourself, each in fou
 - The whole suite, in parts, except three slow tests of heads: over 14,000 pass. What fails is known on `try/editor`: the 22 language packs, the institution translations, two tests of `src/runtime/rules` and one of `skipNights.test.js`.
 - Played in the built game in Chromium, at the pirates' base with 24 raiders, 4 gunboats and a warship: fitted, taken off, taken back and swapped on the ship's card (kept in the save), all seven weapons fired, the battle left and begun again, the notice opened. No error in the console.
 - Built and played again with `worlds/space-combat` merged in: target, dodge, mines and engine breaker in one battle.
+- With `worlds/shots-from-the-guns` merged in: the 977 nearest tests pass, two of them new; each shot and trail looked at while the ship flies at full burn, on a page that draws the battle alone.
 - Phone size (844×390 and 390×844, touch): on the battle screen alone, with the thumb buttons of `worlds/space-combat`. A weapon's own button fires it for as long as it is held.
 
 ## Not tested
