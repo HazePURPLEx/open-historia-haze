@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Newest state: 30 December 2026, 10:50 London; the part for the 30th is below.
+Played by the Worlds team, branch `worlds/testing`. Newest state: 30 December 2026, 11:45 London; the part for the 30th is below.
 
 - **Commit played:** the lag measured on `94874a0cc`. From 22:50 on `737a37053` (superweapons, space port, command room, two more worlds, horns and skin). From 22:06 `d97cb9184` (three more faces, Rise to Power as the only scenario). From 20:23 `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
@@ -59,6 +59,9 @@ Played again with one change: what is found is mended at once, in small pull req
 - **74** (2) The game menu and Settings showed no date, since the menu's new look of 30 December, 02:28. PR 243.
 - **75** (3) JAX was offered as a country to live in; long names of jobs, powers and injuries on You were cut off. PR 243.
 - **76** (3) The news of America's election of 2016 said that the winner takes office in January, also where the player is President and stays it. PR 251.
+- **77** (2) An event in France moved the map to islands near Antarctica, and so did "France" on its card. PR 259.
+- **78** (2) An event in Moscow, Rome, Vienna, Warsaw, Prague, Kyiv, Washington or Birmingham had no place on its card, and the map stayed where it was: the map's own list of towns has them under other names. PR 262.
+- **79** (2) A home, a company or a trip of the player's in Moscow counted as the middle of Siberia, in Washington as Kansas, in "Cambridge, United States" as England; a pin the Advisor had set rightly there was moved too. PR 265 (after 262).
 
 **Seen again and mended:** 33 (the bank's year and the skip agree, in four games).
 
@@ -96,6 +99,8 @@ Played again with one change: what is found is mended at once, in small pull req
 - 140 countries have Britain's income tax (30%), also some that have none in real life, such as Oman, Brunei and Vanuatu.
 - Old age takes only the player's own family: Sir Julian Marchbank would be 129 and active in 2090.
 - Whoever wins Austria's vote for president is a party without a name for its candidate, so the page keeps the old president.
+- The companies book their money on a weekly day of their own and at the turn of a month, so now and then "Your week" shows next to no income, and the week after shows both (22 to 29 April 2019: £460; then 9 days in one). Nothing is lost.
+- The map's own list of towns puts York 20 and Warsaw 40 kilometres from where they are.
 - São Tomé stands after Syria in the list of countries. The sign of a war hides the name of Iraq.
 
 ## Faults, worst first
