@@ -77,10 +77,10 @@ test("a beam ends at the ground, and what lies behind a world isn't aimed at", (
   }
 });
 test("nobody flies through a large ship, however fast and however slow the pictures come", () => {
-  for (const step of [1 / 60, 1 / 20]) for (const kind of ["gunboat", "flagship"]) {
+  for (const step of [1 / 60, 1 / 20]) for (const kind of ["gunboat", "flagship"]) for (const far of [140, 144, 148, 152]) {
     const state = createBattle({ seed: 7, frame, balls, sides: [ALONE, { ...GUNBOAT, ships: { [kind]: 1 }, lead: kind }], you: { side: 0, craft: { key: "kestrel", row: SHIPS.kestrel } }, rules: { waits: 999 } }), one = state.ships.find((it) => it.kind === kind), stands = one.at.clone(); let bumps = 0; one.comes = 0;
-    state.you.at.copy(stands).addScaledVector(UP, -150); state.you.turn.setFromUnitVectors(new THREE.Vector3(0, 0, -1), UP); state.you.way.copy(UP).multiplyScalar(270);
-    for (let n = 0; n < 1 / step; n += 1) { one.at.copy(stands); stepBattle(state, { ...idle(state), ahead: true, boost: true }, step); bumps += state.events.splice(0).filter((it) => it.kind === "bump").length; } assert.ok(bumps > 0, `${kind} ${step}`);
+    state.you.at.copy(stands).addScaledVector(UP, -far); state.you.turn.setFromUnitVectors(new THREE.Vector3(0, 0, -1), UP); state.you.way.copy(UP).multiplyScalar(270);
+    for (let n = 0; n < 1 / step; n += 1) { one.at.copy(stands); stepBattle(state, { ...idle(state), ahead: true, boost: true }, step); bumps += state.events.splice(0).filter((it) => it.kind === "bump").length; } assert.ok(bumps > 0, `${kind} ${step} ${far}`);
   }
 });
 test("those he picked hold where they are, not where they began", () => {
