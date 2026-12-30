@@ -53,6 +53,36 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/send/ShipsPanel.jsx.
+  {
+    id: "2026-12-ships-on-the-bar",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your ships, one press away",
+      items: [
+        "Once you have a ship, there is a Ships button on the bar at the bottom. It shows all your ships and fleets, and where each of them is.",
+        "Pick one, then pick where it goes: any planet, your own bases and colonies, stations, and the stars. You see how long it takes and the day it arrives.",
+        "Or write its name. Every star with a name is found as well, however far off.",
+        "Press Fly there, and the map opens to show your ship setting off. You can still pick the place on the map if you like.",
+      ],
+    }],
+  },
+  // Game/GameUI/menu/ (Menu.jsx, UnderPath.jsx), Game/GameUI/characterTabs.js.
+  {
+    id: "2026-12-more-on-the-bars",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "More within reach",
+      items: [
+        "The bar at the bottom left has You, Power, Science and Business again, beside Phone, People and Actions.",
+        "The Net stands with the other maps at the bottom right.",
+        "Settings and Exit game are at the top left of every map, right under the line that says where you are.",
+        "In the You window, Things is now called Equipment, and Properties has a page of its own above it.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
