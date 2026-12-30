@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // GameUI/menu/ownPages.js, Menu.jsx, chat.jsx's bar.
+  {
+    id: "2026-12-fate-on-the-bar",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Fate, on the bar",
+        items: [
+          "All your buttons stand on one line at the bottom now. The second line is gone.",
+          "Fate is new, right after Business: your Powers, The Mirrors, Your three lives and Your legend are in it. Love life stands beside it.",
+          "On a phone they are on the same bar. Push it sideways to reach them.",
+          "In a narrower window the maps turn into pictures first, so that your own pages keep their names.",
+        ],
+      },
+    ],
+  },
   // SceneMaker/js/small/index.js, stage/stage.js readyRoom.
   {
     id: "2027-01-last-picture-without-stops",
