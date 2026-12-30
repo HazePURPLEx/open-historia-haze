@@ -33,20 +33,20 @@ export const brineStuff = (all, globe, mirror, { level = false } = {}) => {
         outgoingLight+=diffuseColor.rgb*sunTint*.62*exp(-max(toSun.y,0.)*3.)*smoothstep(-.06,.10,toSun.y);back*=vec3(.98,.93,.92);float skin_=F*(1.-edge_1),a_=crust_+(1.-crust_)*skin_;a_*=1.-edge_1;outgoingLight=(outgoingLight*crust_+back*(1.-crust_)*F)*(1.-edge_1);diffuseColor.a=vOver<-.25?0.:a_;outgoingLight/=max(diffuseColor.a,.02);outgoingLight=seenFar(outgoingLight,vAt,cameraPosition);}\n#include <opaque_fragment>`);
   }; m.customProgramCacheKey = () => `still-brine${level ? "-level" : ""}`; return m;
 };
-/** The picture in the brine. `before()` draws it, before his own: `level`: how high the brine stands where he is, `over`: how high he is above it, `hidden`: what isn't to be seen in it (the ground, the brine itself); `much`: how much of it there is at most, 0 to 1. */
+/** The picture in the brine. `before()` draws it, before his own: `level`: how high the brine stands where he is, `over`: how high he is above it, `hidden`: what isn't to be seen in it (the ground, the brine itself); `instead()`: puts simpler shapes in the place of others for it, and gives what sets them back; `much`: how much of it there is at most, 0 to 1. */
 export const createMirror = () => {
   const to = new WebGLRenderTarget(4, 4, { type: HalfFloatType, minFilter: LinearFilter, generateMipmaps: false }), below = new PerspectiveCamera(), size = new Vector2(), ahead = new Vector3(), at = new Vector3(), plane = new Vector4(), q = new Vector4(), uniforms = { brMirror: { value: null }, brMirrorAt: { value: new Matrix4() }, brMuch: { value: 0 } };
   return {
     uniforms,
-    before(renderer, scene, camera, { level, over, hidden = [], much: most = 1 }) {
+    before(renderer, scene, camera, { level, over, hidden = [], instead = null, much: most = 1 }) {
       const much = most * (1 - step(FROM, GONE, over)); uniforms.brMuch.value = 0; if (much <= 0 || camera.position.y <= level + 0.02) return;
       renderer.getDrawingBufferSize(size); const w = Math.max(2, Math.round(size.x * FINE)), h = Math.max(2, Math.round(size.y * FINE)); if (to.width !== w || to.height !== h) to.setSize(w, h);
       camera.getWorldDirection(ahead); below.position.set(camera.position.x, 2 * level - camera.position.y, camera.position.z); below.up.set(0, 1, 0).applyQuaternion(camera.quaternion); below.up.y *= -1; ahead.y *= -1; below.up.negate(); below.lookAt(at.copy(below.position).add(ahead));
       Object.assign(below, { fov: camera.fov * 1.06, aspect: camera.aspect, near: camera.near, far: camera.far }); below.updateProjectionMatrix(); below.updateMatrixWorld(true); uniforms.brMirrorAt.value.multiplyMatrices(below.projectionMatrix, below.matrixWorldInverse);
       // (What lies under the brine is cut off at its skin: the nearest thing the camera sees is that skin.)
       plane.set(0, 1, 0, -(level + 0.01)); q.copy(plane).applyMatrix4(at_.copy(below.matrixWorld).transpose()); const p = below.projectionMatrix.elements, k = clip_.set((Math.sign(q.x) + p[8]) / p[0], (Math.sign(q.y) + p[9]) / p[5], -1, (1 + p[10]) / p[14]); q.multiplyScalar(2 / q.dot(k)); p[2] = q.x; p[6] = q.y; p[10] = q.z + 1; p[14] = q.w; below.projectionMatrixInverse.copy(below.projectionMatrix).invert();
-      const was = renderer.getRenderTarget(), clears = renderer.autoClear, fresh = renderer.shadowMap.needsUpdate, seen = hidden.map((one) => one.visible); for (const one of hidden) one.visible = false; renderer.shadowMap.needsUpdate = false; renderer.autoClear = true;
-      renderer.setRenderTarget(to); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, below); renderer.setClearColor(0, 1); renderer.setRenderTarget(was); renderer.autoClear = clears; renderer.shadowMap.needsUpdate = fresh; hidden.forEach((one, n) => { one.visible = seen[n]; }); uniforms.brMirror.value = to.texture; uniforms.brMuch.value = much;
+      const was = renderer.getRenderTarget(), clears = renderer.autoClear, fresh = renderer.shadowMap.needsUpdate, back = instead?.(), seen = hidden.map((one) => one.visible); for (const one of hidden) one.visible = false; renderer.shadowMap.needsUpdate = false; renderer.autoClear = true;
+      renderer.setRenderTarget(to); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, below); renderer.setClearColor(0, 1); renderer.setRenderTarget(was); renderer.autoClear = clears; renderer.shadowMap.needsUpdate = fresh; hidden.forEach((one, n) => { one.visible = seen[n]; }); back?.(); uniforms.brMirror.value = to.texture; uniforms.brMuch.value = much;
     },
     dispose() { to.dispose(); },
   };
