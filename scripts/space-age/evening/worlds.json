@@ -1,0 +1,18 @@
+[
+  {"name": "glass world", "place": "p:barnards-star:4", "bars": {"air": 0.02, "warmth": 0.72, "water": 0.06, "life": 0}, "lng": 44, "lat": 14},
+  {"name": "ordinary planet", "place": "p:luhman-16:2", "bars": {"air": 0.3, "warmth": 0.6, "water": 0.2, "life": 0}, "lng": 40, "lat": 12},
+  {"name": "colony on Mars", "place": "mars", "bars": {"air": 1, "warmth": 0.95, "water": 0.55, "life": 0.8}, "lng": 80.7, "lat": 21.2, "town": true},
+  {"name": "storm giant", "place": "p:gliese-876:3", "bars": {"air": 0, "warmth": 0, "water": 0, "life": 0}, "lng": 20, "lat": 5, "only": true},
+  {"name": "home of the Liss", "place": "p:r165-3:3", "bars": {"air": 0.5, "warmth": 0.6, "water": 0.6, "life": 0.8}, "lng": 44, "lat": 14, "home": "liss"},
+  {"name": "station", "place": "mars", "bars": {"air": 1, "warmth": 0.95, "water": 0.55, "life": 0.8}, "lng": 80.7, "lat": 21.2, "only": true, "dock": "wheel"},
+  {"name": "copper giant", "place": "p:kapteyns-star:4", "bars": {"air": 0, "warmth": 0.06, "water": 0.06, "life": 0}, "lng": 44, "lat": 14},
+  {"name": "hot springs", "place": "p:procyon:4", "bars": {"air": 0.42, "warmth": 0.6, "water": 0.92, "life": 0}, "lng": -125.42, "lat": 3.96},
+  {"name": "sulphur moon", "place": "p:wolf-359:5", "bars": {"air": 0.02, "warmth": 0.02, "water": 0.45, "life": 0}, "lng": 44, "lat": 14},
+  {"name": "rose lakes", "place": "p:ross-154:3", "bars": {"air": 0.42, "warmth": 0.6, "water": 0.92, "life": 0}, "lng": 18.55, "lat": 20.43},
+  {"name": "coral land", "place": "p:tau-ceti:3", "bars": {"air": 0.42, "warmth": 0.6, "water": 0.92, "life": 0}, "lng": 44, "lat": 14},
+  {"name": "living light", "place": "p:eta-cassiopeiae:4", "bars": {"air": 0.42, "warmth": 0.6, "water": 0.92, "life": 0}, "lng": 44, "lat": 14},
+  {"name": "lost machines", "place": "p:lalande-21185:3", "bars": {"air": 0.42, "warmth": 0.6, "water": 0.92, "life": 0}, "lng": 44, "lat": 14},
+  {"name": "sea lilies", "place": "p:trappist-1:5", "bars": {"air": 0.42, "warmth": 0.6, "water": 0.92, "life": 0}, "lng": 44, "lat": 14},
+  {"name": "green Mars", "place": "mars", "bars": {"air": 1, "warmth": 0.9, "water": 0.5, "life": 0.8}, "lng": -108, "lat": 10},
+  {"name": "the Moon", "place": "moon", "bars": {"air": 0, "warmth": 0.3, "water": 0.02, "life": 0}, "lng": 23.5, "lat": 0.7}
+]
