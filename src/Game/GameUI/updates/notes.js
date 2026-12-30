@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // A skip's answer read in its shape (AI/jumpAnswerPipeline.js), its record lines (runtime/recordLine.js plainLine), days in words (runtime/storyDate.js dateWritten).
+  {
+    id: "2026-12-nothing-lost",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Nothing lost on the way",
+      items: [
+        "When a time skip's answer had one small slip in how it was written, the game threw that part away. A new Prime Minister, who was there with you, or that something was private could be lost. It is read now.",
+        "A text that somebody sends you during a time skip no longer goes missing because the AI set it off with a dot, a number or bold.",
+        "An event or a post dated in words, like 20 July, stays on its day. Before, it was moved to the last day of the skip, and the events after it too.",
+        "Rostra's posts after a time skip come sooner when one of them has a mistake in it. All of them used to be written again.",
+        "A new job keeps both what you do and who you work for.",
+      ],
+    }],
+  },
   // What whoever texts him is told of the others (runtime/phoneTexts.js peopleOthersKnow), a leader's title (runtime/leadersChanged.js).
   {
     id: "2026-12-secrets-kept",
