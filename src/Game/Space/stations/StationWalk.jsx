@@ -51,7 +51,7 @@ const roomName = (name, streets, lair) => (lair ? (name === "harbour" ? "The dec
 // Whoever holds the pointer has it back as he goes on.
 function Panel({ what, keeper, line, onClose, children }) {
   const box = useRef(null); useEscape(onClose); useEffect(() => { box.current?.focus(); }, []);
-  return <section className="oh-win oh-space oh-station-panel" role="dialog" aria-modal="true" aria-label={NAMES[what]}><aside ref={box} tabIndex={-1}>
+  return <section className="oh-win oh-space oh-station-panel" data-what={what} role="dialog" aria-modal="true" aria-label={NAMES[what]}><aside ref={box} tabIndex={-1}>
     <header><h2>{NAMES[what]}</h2><button type="button" className="oh-win-quiet" onClick={onClose}>Walk on <kbd>Esc</kbd></button></header>
     {keeper && <p className="oh-station-keeper"><b data-no-translate="">{keeper.name}</b> {line}</p>}
     {children}

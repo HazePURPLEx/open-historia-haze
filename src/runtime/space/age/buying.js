@@ -13,7 +13,7 @@ import { pay } from "../program.js";
 import { withMoneyIn } from "../purse.js";
 import { creditsOf, creditsSaid, creditWorth, withCreditsIn, withCreditsOut } from "./credits.js";
 import { holdOf, holdRoom, withLoaded, withUnloaded } from "./hold.js";
-import { lineStage } from "./economy.js";
+import { lineStage, starAt } from "./economy.js";
 import { GOODS, goodBy } from "./goods.js";
 import { goodAt, LINES, richOf, sortOf } from "./lines.js";
 import { placesNow } from "./law.js";
@@ -96,4 +96,10 @@ export const withChanged = (world, player, { at, many, back = false }, when) => 
   const credits = Math.floor(Number(many) || 0), money = credits * creditWorth(world); if (!doesAt(world, at, when.date).includes("market")) return { world, problem: "Nobody changes money here." }; if (credits < 1) return { world, problem: "Choose how much." };
   if (back) { const out = withCreditsOut(world, credits); return out.problem ? { world, problem: `You have ${creditsSaid(creditsOf(world))}.` } : { world: withMoneyIn(out.world, player, { amount: money, text: `${creditsSaid(credits)} changed`, date: when.date }).world }; }
   const paid = pay(world, player, money, `${creditsSaid(credits)} for the markets in space`, when.date); return paid.problem ? { world, problem: paid.problem } : { world: withCreditsIn(paid.world, credits) };
+};
+
+/** The markets that pay well for a good, his own star's first and then by name, `here` left out: [{ id, name }]. */
+export const wantedAt = (world, key, here, date) => {
+  if (!TRADED.includes(key)) return []; const star = starAt(placeAtId(world, here, date)?.world || "earth");
+  return placesNow(world, date).filter((one) => one.id !== here && standsTo(one, key) === "dear" && doesAt(world, one.id, date).includes("market")).sort((a, b) => Number(starAt(b.world) === star) - Number(starAt(a.world) === star) || a.name.localeCompare(b.name)).map(({ id, name }) => ({ id, name }));
 };
