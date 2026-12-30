@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Home worlds with a ground of their own that were joined after 0.0.38 went out (docs/integration/worlds/home-worlds.md). The day is that of the newest notice players have seen, or this one would stand under it and not be shown.
+  {
+    id: "2027-01-more-home-worlds",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "One city from pole to pole",
+      items: [
+        "Once you have met the Ordin, their world is one black city from pole to pole, with lights that never go out.",
+        "Land on one of its great squares and walk between the towers. The largest of them stand 1,400 metres high.",
+        "From space you see hair-thin avenues, and the light gathered round the great towers.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
@@ -197,13 +211,6 @@ const NEW_UPDATES = [
         "Once you have met the Velune, you can stand by a still lake on their world, where it is always dusk.",
         "Their town hangs over the water with all its lamps lit, and the lake shows it once more, with the sky and both suns.",
         "Trees with long pale flowers grow along the shore. Silver grass and flowers cover the meadows behind it.",
-      ],
-    }, {
-      title: "One city from pole to pole",
-      items: [
-        "Once you have met the Ordin, their world is one black city from pole to pole, with lights that never go out.",
-        "Land on one of its great squares and walk between the towers. The largest of them stand 1,400 metres high.",
-        "From space you see hair-thin avenues, and the light gathered round the great towers.",
       ],
     }, {
       title: "The command room over the doors",
