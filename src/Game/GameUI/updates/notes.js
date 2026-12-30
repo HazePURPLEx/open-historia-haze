@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/battle/models.js MIRRORED, THROAT, spun
+  {
+    id: "2027-01-alien-ships-out-of-the-dark",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Alien ships step out of the dark",
+        items: [
+          "The dark ships of alien peoples no longer vanish against black space: their hulls mirror the planet below, the Sun and the Milky Way.",
+          "Their engines are real engines now, with blades around a white hot heart, where a flat ball of light used to be.",
+          "The black discs of the Ennu shine like turned metal.",
+        ],
+      },
+    ],
+  },
   // Game/Space/fly/battle/wits.js, readings.js
   {
     id: "2027-01-pirates-that-fight-back",
