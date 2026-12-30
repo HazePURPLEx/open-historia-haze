@@ -17,9 +17,18 @@ A colony on Mars with eight people, two guards and its shopkeepers, one renderer
 | back in the ship, first, second, third time | 1904, 2130, 2359 MB | 1694, 1711 MB (two times only) |
 | flown away again | 2359 MB | 1711 MB |
 
+The people alone, made, drawn once and let go of, twice in a row, one renderer:
+
+| left on the graphics card | before | after |
+|---|---|---|
+| a space port on Earth (13 people) | 697, then 1393 MB | 1 MB |
+| aboard his ship (2 of the crew) | 185 MB more each time | 2 MB |
+
+(Aboard, the game has a renderer of its own, so there it came back with it.)
+
 What still comes on top each time (about 17 MB) are pieces of ground in `open/scene.js`, which keeps at most 900 of them.
 
-Leaving again before everybody is made works too: tried three times in a row, all came back, no error.
+Leaving again before everybody is made works too: tried three times in a row in the colony and twice at a port, all came back, no error.
 
 ## Looked at and left as it is
 - A station: about 700 MB in the program right after leaving, 260 MB fifteen seconds later, once the workers have made the last people. What is left are pictures of rooms and surfaces, kept for the next visit.
