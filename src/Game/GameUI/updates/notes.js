@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The families of the scenario's own people (scripts/scenarios/rise-to-power/families.mjs, runtime/family/relatives.js).
+  {
+    id: "2027-01-everybody-has-a-family",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Everybody has a family",
+      items: [
+        "Everybody you meet in Rise to Power has a family now: Clemency, Harriet, Imogen, Saskia, Katya, Ingrid, Livia, Delphine and Sir Julian have their mothers and fathers, brothers and sisters.",
+        "Delphine and Sir Julian have two small children, and Sophie has a grown stepdaughter.",
+        "Valeria has a boyfriend, and Seraphina has a girlfriend.",
+        "To see them, open the family tree and pick somebody under Another family.",
+        "The families are there in every new game. A game you have already begun stays as it is.",
+      ],
+    }],
+  },
   // Game/Space/walk/rails.js.
   {
     id: "2027-01-rails-hold",

@@ -20,6 +20,7 @@
 .ft-screen path[data-kind=together] { stroke: var(--love); stroke-width: 3; }
 .ft-screen path[data-kind=apart] { stroke: #8d5560; stroke-dasharray: 5 5; stroke-width: 2.5; }
 .ft-screen path[data-kind=adopted] { stroke-dasharray: 2 5; }
+.ft-screen path[data-kind=step] { stroke-dasharray: 9 5; }
 .ft-face { align-items: center; background: #1a2027; border: 2.5px solid var(--gold); border-radius: 999px; box-sizing: border-box; color: var(--gold); display: flex; flex: none; font-size: 1.05rem; font-weight: 800; height: 60px; justify-content: center; overflow: hidden; width: 60px; }
 [data-love] > .ft-face { border-color: var(--love); color: #e58c9b; }
 .ft-face[data-dead] { border-color: var(--gone); color: #a4acb3; }
