@@ -6,7 +6,7 @@ import { Quaternion, Vector3 } from "three";
 import { SHIP_METRES, METRES } from "../../../runtime/space/shipSizes.js";
 import { createGlide, hangs } from "../stations/near.js";
 import { createWalker, WALK } from "../walk/walker.js";
-import { createPace, inSteps } from "./pace.js";
+import { createPace, inShort, inSteps } from "./pace.js";
 
 // How long it takes until his ship lies in the harbour, by the clock, where `late(n)` is how long the nth picture took.
 const docks = (late) => { const pace = createPace(), it = { size: "wheel", ...hangs(new Vector3(0.3, 0.4, 0.86).normalize(), 1088) }, glide = createGlide(it, { at: it.at.clone().add(new Vector3(40, 30, 20)), turn: new Quaternion(), way: new Vector3(), long: SHIP_METRES.kestrel / METRES }); let clock = 0, done = 0; for (let n = 0; done < 1 && n < 5000; n += 1) { const real = late(n); clock += real; done = glide(pace(real)).done; } return clock; };
@@ -27,3 +27,9 @@ test("he walks as far in ten seconds on a slow computer as on a quick one", () =
   for (const each of [0.05, 0.1, 0.25, 0.5]) { const slow = walks(each); assert.ok(Math.abs(slow.far - far) < WALK * (each + 0.2), `${each}: ${slow.far} and ${far}`); assert.ok(slow.most <= 0.05 + 1e-9); }
 });
 test("where a picture takes seconds he goes half a second on, and never none", () => { let went = 0, times = 0; inSteps(6, (dt) => { went += dt; }); assert.ok(Math.abs(went - 0.5) < 1e-6); inSteps(0, () => { times += 1; }); assert.equal(times, 1); });
+test("the map of space goes by the clock on a slow computer, in the steps of a quick one (report 298)", () => {
+  // (As zoomView.js does it: where he looks from comes nearer by a share of what is left, step by step.)
+  const flies = (each) => { const clock = createPace(); let left = 1, took = 0, longest = 0; while (left > 0.002 && took < 600) { took += each; inShort(clock(each) * 1000, 60, (by) => { longest = Math.max(longest, by); left *= Math.exp(-by / 260); }); } return { took, longest }; };
+  const quick = flies(1 / 60); assert.ok(quick.took > 1 && quick.took < 3, `${quick.took}`);
+  for (const each of [0.25, 1, 4]) { const { took, longest } = flies(each); assert.ok(took <= quick.took + each * 2, `${each} seconds a picture: ${took}`); assert.ok(longest <= 60); }
+});

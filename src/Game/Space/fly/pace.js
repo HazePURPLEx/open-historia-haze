@@ -5,8 +5,11 @@ const STEP = 0.05;
 /** Gives `pace(real)`, once for every picture: how many seconds the ship goes on, where `real` have gone by since the last. */
 export const createPace = () => { let had = 0; return (real) => { const by = Math.max(0, real), most = Math.max(STEP, had); had = by; return Math.min(by, most); }; };
 
+/** Does `step(by)` till `all` has gone by, in steps of `most` at the longest, once at least. */
+export const inShort = (all, most, step) => { let left = Math.max(0, all); do { const by = Math.min(most, left); step(by); left -= by; } while (left > 1e-6); };
+
 // Whoever walks, walks by the clock as well: on a computer that draws ten pictures a second he would else go at half his pace. It is done in the same short steps as on a quick one, so
 // nobody goes through a wall. Where a picture takes longer than half a second he goes half a second on, or one short press of a key would carry him through the whole street.
 const MOST = 0.5;
 /** Does `step(dt)` as often as `seconds` ask for, once at least. */
-export const inSteps = (seconds, step) => { let left = Math.min(MOST, Math.max(0, seconds)); do { const by = Math.min(STEP, left); step(by); left -= by; } while (left > 1e-6); };
+export const inSteps = (seconds, step) => inShort(Math.min(MOST, Math.max(0, seconds)), STEP, step);

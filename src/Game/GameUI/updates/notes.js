@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Report 298: Game/Space/zoom/zoomView.js goOn, fly/pace.js inShort.
+  {
+    id: "2027-01-space-map-by-the-clock",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The space map no longer drags",
+      items: [
+        "On a slow computer a flight to a planet on the space map takes a few seconds again, not minutes, and its card is back as soon as you are there.",
+        "The same goes for what you see when a superweapon is used over a world.",
+      ],
+    }],
+  },
   // Game/Space/fly/battle/models.js MIRRORED, THROAT, spun
   {
     id: "2027-01-alien-ships-out-of-the-dark",

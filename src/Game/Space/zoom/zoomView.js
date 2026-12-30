@@ -28,6 +28,7 @@ import { finished } from "../world/moltenMaps.js";
 import { madeMaps, seedOf } from "./madeMaps.js";
 import { isSimulationBusy } from "../../AI/simulationStatus.js";
 import { createPace, lookNow, onLook } from "../lighter.js";
+import { createPace as createClock, inShort } from "../fly/pace.js";
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { ringsOf } from "../ground/land.js";
 import { LOOKS } from "../ground/near.js";
@@ -107,7 +108,7 @@ const moonHere = ({ id, place, name }) => ({ id, key: place, place, name, says: 
     `covered()`: parts of the box with something over them, [left, top, right, bottom] · `onReady`:
     once there is something to see. How fine the picture is, is lighter.js's to say. */
 export const createZoom = (box, { still = () => false, onTell = () => {}, onPick = () => {}, onWorld = () => {}, onAim = () => {}, onSend = () => false, onEarth = () => {}, earthMaps, covered = () => [], onReady = () => {}, onAct = () => {}, onAloft = () => {} } = {}) => {
-  let look = lookNow(), ready = false, rising = 0; const tellPace = createPace(), dropLook = onLook((next) => { look = next; fit(); });
+  let look = lookNow(), ready = false, rising = 0; const clock = createClock(), tellPace = createPace(), dropLook = onLook((next) => { look = next; fit(); });
   let has = { date: "2016-06-11", bars: () => null, lines: () => null, his: new Set(), spots: () => [], ground: () => null, marks: [], regions: [], region: null, nova: false, weapons: { gone: {}, moons: [], ships: [], roads: [], holes: {}, craters: {}, eaten: {} }, homes: {} };
   const layer = (name) => { const one = document.createElement("canvas"); one.className = name; Object.assign(one.style, { position: "absolute", inset: 0, width: "100%", height: "100%", pointerEvents: "none" }); box.append(one); return one; };
   const under = layer("galaxy"), over = layer("stars"), ballOn = layer("globe"), landsOn = layer("lands"), shipsOn = layer("ships"), low = document.createElement("div"), haze = document.createElement("div"), names = document.createElement("div");
@@ -205,7 +206,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   // Which of them are being seen to fly to where they have come, { one, from, to, used, t, lasts, start, then: what is seen once it is there }; and where each was last drawn.
   const hops = new Map(), rides = new Map(); let trips = [], lately = 16;
   const setOff = (all) => { for (const { late, ...hop } of all) { const id = hop.one.id, old = hops.get(id), had = rides.get(id), start = had?.star === star.key && hop.from.star === star.key ? { x: had.x, y: had.y, least: LEAST[hop.one.kind] || 17 } : null, world = worlds.find((one) => one.place === hop.to.by), to = world ? spotOf(world) : star, lasts = lastsFor(start ? Math.hypot(to.x - start.x, to.y - start.y) / REACH : 0.5, hop.from.star !== hop.to.star); hops.set(id, { ...hop, start, lasts, t: late ? lasts / 2 : 0, then: null }); old?.then?.(); } };
-  const flyOn = (gap) => { lately = gap; for (const [id, hop] of [...hops]) { hop.t += gap / 1000; if (hop.t < hop.lasts) continue; hops.delete(id); hop.then?.(); } };
+  const flyOn = (gap) => { for (const [id, hop] of [...hops]) { hop.t += gap / 1000; if (hop.t < hop.lasts) continue; hops.delete(id); hop.then?.(); } };
   // Does it now, or once the one that is on its way there has come.
   const onceThere = (place, at, what) => { const hop = [...hops.values()].find(({ to }) => (place ? to.by === place : to.star === at)); if (hop) hop.then = what; else what(); return Boolean(hop); };
   // Where each lies at rest beside this star, by number: it keeps its place while others set off or come, and one that comes takes the first that is free.
@@ -411,14 +412,16 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (gone) return; frame = requestAnimationFrame(draw);
     // (While days are being worked out the picture gives way to them: four a second, unless he moves it himself. How it runs meanwhile says nothing of his computer.)
     const working = isSimulationBusy(); if (working && ready && !hand && !drift && !fly.length && Math.abs(aim - now.l) < 1e-3 && time - shown < WORKING) return; shown = time;
-    const gap = last ? Math.min(60, time - last) : 16; if (last) { pace.push(time - last); if (pace.length > 90) pace.shift(); tellPace(time - last, working || !ready || jobs.length > 0 || Boolean(asked && !ground)); } last = time;
+    const gap = last ? clock((time - last) / 1000) * 1000 : 16; if (last) { pace.push(time - last); if (pace.length > 90) pace.shift(); tellPace(time - last, working || !ready || jobs.length > 0 || Boolean(asked && !ground)); } last = time;
     // (Coming up from the Earth's map he waits, still looking at that, till the Earth's own pictures are here.)
     const can = ready || ripe(); if (!ready && rising) { if (rising === 1) rising = time; if (!maps.has(ball?.key) && time - rising < 6000) { void dressAll(); return; } }
     // (Nothing is drawn before the graphics card has ready what it is drawn with. On Windows that takes seconds the first time, and the whole game would stand still for them.)
     if (!can) return;
     paint(gap); if (!ready) { ready = true; if (rising) rose = carried = performance.now(); onReady(); }
   };
-  const paint = (gap) => {
+  // (Where he looks from goes by the clock, however few pictures a slow computer draws of it: a flight of two seconds took minutes, and the card beside the world stayed away till it was over (GitHub report 298).
+  // It is done in the same short steps as on a quick one, so that it takes the same way.)
+  const goOn = (gap) => {
     day += gap / 1000; step(); flyOn(gap); breakOn(gap); actOn(gap);
     // The distance follows his hand; the middle goes with it.
     const before = Math.exp(now.l), flying = Boolean(drift), wait = flying && fly[0]?.l !== undefined && !fly[0].up && aim < now.l && Math.hypot(drift.x, drift.y) > before * 0.9, want = wait ? 0 : (aim - now.l) * (1 - Math.exp(-gap / (flying ? 260 : 105))), most = gap * (flying ? 0.0052 : 0.02); now.l += clamp(want, -most, most); if (Math.abs(aim - now.l) < 1e-4) now.l = aim;
@@ -426,6 +429,9 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     if (flying && fly[0]?.up) { const c = middle(now.l); drift = { x: now.x - c.x, y: now.y - c.y }; if (Math.abs(aim - now.l) < 0.35) fly.shift(); }
     else if (flying) { const k = Math.min(Math.exp(-gap / 230), far / before); drift.x *= k; drift.y *= k; const c = middle(now.l); now.x = c.x + drift.x; now.y = c.y + drift.y; if (Math.hypot(drift.x, drift.y) < far * 0.004 || (fly[0]?.l !== undefined && Math.abs(aim - now.l) < 0.02)) { if (fly.length > 1 && (fly[0].l === undefined || Math.abs(aim - now.l) < 0.35)) { fly.shift(); } else if (fly.length <= 1 && Math.abs(aim - now.l) < 0.002) letGo(); } }
     else { const m = line ? onLine(far) : middle(now.l); if (line) { const was = onLine(before); now.x += m.x - was.x; now.y += m.y - was.y; } const pull = 1 - Math.exp(-gap / 70); now.x += (m.x - now.x) * pull; now.y += (m.y - now.y) * pull; const near = Math.hypot(m.x - now.x, m.y - now.y); if (near > far * 0.5) { const k = (far * 0.5) / near; now.x = m.x - (m.x - now.x) * k; now.y = m.y - (m.y - now.y) * k; } }
+  };
+  const paint = (gap) => {
+    lately = gap; inShort(gap, 60, goOn);
     const v = view(), l = now.l; if (l < dl.pick) void dressAll(); if (l < ln(SYSTEM * 0.5)) cutHere(); someWork(ball && !skins.has(ball.key) && l < ln(SYSTEM * 0.5) ? 11 : 6);
 
     const g = Math.max(smooth(ln(260), ln(2600), l), 0.6 * smooth(ln(1), ln(14), l)); under.style.opacity = g; under.style.display = g > 0.004 ? "" : "none"; if (g > 0.004) galaxy.hold({ x: v.x, y: v.y, far: v.far });
