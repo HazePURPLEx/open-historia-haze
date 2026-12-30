@@ -34,7 +34,7 @@ import { LOOKS } from "../ground/near.js";
 import { shareOn } from "../ships/formation.js";
 import { cutLands } from "./cutLands.js";
 import { createLandsOn } from "./landsOn.js";
-import { createShipsOn, roadOver } from "./shipsOn.js";
+import { createShipsOn, roadOver, toRim } from "./shipsOn.js";
 import { RING } from "../works/real/ring.js";
 import { darkUnder, GREAT_FROM, HOLES, holeNamed, holeSize, holeUnder, LIGHT_WIDE, NEAREST, offIt } from "./holes.js";
 import { ODD_SUNS } from "./oddSuns.js";
@@ -375,16 +375,16 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     // (Where somebody is, before the lands nobody is in.)
     for (const it of pinned.filter((each) => each.first).sort((a, b) => Number(Boolean(b.one.his || b.one.others)) - Number(Boolean(a.one.his || a.one.others)))) if (it.one.name && (!it.one.edge || size > 170 || it.one.his || it.one.others)) list.push({ name: it.one.name, x: it.mid, y: it.y + 9, seen: it.seen, gold: it.one.his && !it.one.left, soft: !it.one.his && !it.one.others && it.one.id !== spot?.id, must: it.one.id === spot?.id });
   };
-  // His own ship, over the world he is at: where it is over the ground, or to the left of the world from farther off (his fleets stand to the right of it); behind the world it is out of sight. Between two worlds (`way`) it is that much of the way along; from one star to another too, seen from as far out as the roads of his fleets there (shipsOn.js).
+  // His own ship, over the world he is at: where it is over the ground, or to the left of the world from farther off (his fleets stand to the right of it); behind the world it is at its edge. In a station it is drawn with that, shipsOn.js. Between two worlds (`way`) it is that much of the way along; from one star to another too, seen from as far out as the roads of his fleets there (shipsOn.js).
   const shipOn = document.createElement("u"); shipOn.className = "ship"; names.prepend(shipOn); let shipIs = null, shipTurn = 0;
   // (How far from a star it stands, and how near to it a press still means it.)
   let resting = false;
   const AWAY_FROM = [22, 17], OWN_WIDE = 26;
   const pinShip = (v, l, close, list) => {
-    // (On its road it is drawn with the fleets, shipsOn.js, for as long as that road can be seen. From farther off it is by the star it is at, or on the way between two, as large as ever.)
-    const it = ships.ownFlies() ? null : has.ship, off = smooth(ln(0.3), ln(0.45), l), ends = it?.way ? [it.way.from, it.way.to].map((key) => whereIs(key)) : it?.place && off > 0.05 ? [whereIs(it.place), whereIs(it.place)] : [], [a, b] = ends, share = it?.way?.part ?? 0, by = a && b && seenAt(v, W, H, mix(a.x, b.x, share), mix(a.y, b.y, share)), clear = it?.far ? smooth(ln(0.005), ln(0.022), l) : off;
+    // (On its road it is drawn with the fleets, shipsOn.js, for as long as that road can be seen. From farther off it is by the star it is at, or on the way between two, as large as ever. On a road too short to be drawn, as that to the Moon is from among the planets, it is by the two worlds.)
+    const it = ships.ownFlies() ? null : has.ship, off = smooth(ln(0.3), ln(0.45), l), ends = it?.way ? [it.way.from, it.way.to].map((key) => whereIs(key)) : it?.place && off > 0.05 ? [whereIs(it.place), whereIs(it.place)] : [], [a, b] = ends, share = it?.way?.part ?? 0, by = a && b && seenAt(v, W, H, mix(a.x, b.x, share), mix(a.y, b.y, share)), clear = it?.far ? smooth(ln(0.005), ln(0.022), l) : it?.way ? 1 - smooth(0.02, 0.3, close) : off;
     shipIs = by?.deep > 0.05 ? { x: by.x - AWAY_FROM[0], y: by.y - AWAY_FROM[1], seen: clear, far: true } : null; const one = it?.place && !breaks && l < ln(0.35) ? worlds.find((each) => each.place === it.place && (each.solid || each.earth)) || worlds.find((each) => each.place === it.place) : null, at = one && seenAt(v, W, H, spotOf(one).x, spotOf(one).y), r = at && (one.size / v.far) * at.k;
-    if (at?.deep > 0.05) { const near = one === ball ? smooth(40, 90, r) : 0, p = onBall(it.lng, it.lat, lon, tilt), up = 1.06, seen = (near > 0 && p.z < 0 && Math.hypot(p.x, p.y) * up < 1 ? 1 - near : 1) * (1 - smooth(0.02, 0.3, close)), beside = r * 0.75 + 11; if (seen > 0.05) shipIs = { x: at.x + mix(-beside, p.x * r * up, near), y: at.y - mix(beside, p.y * r * up, near), seen, far: near < 0.5 }; }
+    if (at?.deep > 0.05) { const near = one === ball ? smooth(40, 90, r) : 0, p = onBall(it.lng, it.lat, lon, tilt), up = 1.06, seen = (1 - smooth(0.02, 0.3, close)) * (it.docked ? 1 - ships.ownInDock() : 1), beside = r * 0.75 + 11; if (p.z < 0) Object.assign(p, toRim(p.x, p.y, 1 / up)); shipIs = seen > 0.05 ? { x: at.x + mix(-beside, p.x * r * up, near), y: at.y - mix(beside, p.y * r * up, near), seen, far: near < 0.5 } : it.docked ? null : shipIs; }
     // (Sent to the world beside it, it is seen to fly there from close by as well, where no road is drawn.)
     const trip = ships.ownFlies() || breaks || l > ln(0.35) ? null : ships.onWay(OWN_SHIP), hop = trip && [trip.from, trip.to].map((key) => { const place = key === "earth" ? "orbit" : key, its = worlds.find((each) => each.place === place && (each.solid || each.earth)) || worlds.find((each) => each.place === place), to = its && seenAt(v, W, H, spotOf(its).x, spotOf(its).y); return to?.deep > 0.05 ? to : null; });
     shipTurn = 0; if (hop?.[0] && hop[1] && Math.hypot(hop[0].x - hop[1].x, hop[0].y - hop[1].y) > 34) { const [from, to] = hop; shipIs = { x: mix(from.x, to.x, trip.share), y: mix(from.y, to.y, trip.share), seen: 1 - smooth(0.02, 0.3, close), far: true }; shipTurn = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI + 90; }
