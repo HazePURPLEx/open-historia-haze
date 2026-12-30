@@ -129,3 +129,7 @@ Branch `worlds/ordinary-planets-landings`, on top of the one above. One planet o
 - **Landing places under water.** The eye worlds are drawn with a sea and land of their own by the graphics card (`fly/oddWorld.js` `groundOf`), as the home worlds are, and 84 of them had one to four landing places under it. They stand in `runtime/space/age/homeLandings.js` now, with two bays of TRAPPIST-1 and Wolf 1061. `scripts/space-age/home-landings/make.mjs` looks over these worlds too. Tests in node don't see this land. **Not covered:** eye worlds at the countless stars between the regions, which are made as he comes near and stand in no list. There the ship is put on the nearest dry ground, as before.
 
 Tree trunks: nobody is stopped by them yet, that waits for the owner's answer.
+
+Seen and left: `make.mjs` still names the red shore of Alpha Centauri's fourth world. By the map it lies in the sea, but the place is raised out of it (`towns` in `open/height.js`): he lands and walks there in the built game. From 1,000 to 100 km up a bank of thin cloud over Groombridge 34 II ends in a straight line; that is how the cloud map is drawn there, on every world that uses it.
+
+Flown again in the built game with the newest `try/editor`: down to Lacaille 9352 V from 560 km (craters and white stay until about 10 km, below that its own land takes over; pink at 5 km was the evening sun) and over the sea of Groombridge 34 II down to 700 m (no lines on the water). That way led over no lake, so lakes were seen on the test page only.
