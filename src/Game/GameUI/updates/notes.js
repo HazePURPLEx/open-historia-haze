@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2027-01-sixteen-more-faces",
     kind: "minor",
-    date: "2027-01-03",
+    date: "2026-12-30",
     banners: [{
       title: "Sixteen more faces, some of them older",
       items: [

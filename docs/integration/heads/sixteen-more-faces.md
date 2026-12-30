@@ -25,13 +25,15 @@ Where they are from was only the idea each face was made after. The game shows t
 - No code of the game is changed.
 
 ## Size
-SIZE
+A woman is 2.6 to 2.7 MB, a man 2.0 to 2.2 MB, 37.9 MB for all sixteen. Nothing of it is fetched until somebody wears that face: then about 1.2 MB.
 
 ## Looked at
-LOOKED
+Looked at all sixteen from the front, turned, with eyes shut, mouth open, smiling, with round glasses and a cap; four mixed faces, new ones on old ones and the other way round. Nothing broke. How far each is from the nearest other face (`blend/near.py`): the women .098 to .127, the men .106 to .178.
 
 ## Tests
-TESTS
+After the last join with `try/editor` (c8cfc00b6): all tests of heads, mouths, necks and napes, of new people, Surprise me, extras, ears and mixing, the notices, gradients and catalogue. 776 passed, one failed (where Setsuko's lips meet), was mended in her face, and every test that names her passes now, with that one for all heads. The other tests of people ran for these sixteen by name before that join: 67 pass.
+
+`newcomer.test.js` expected each of three white men's faces more than 20 times among 200 people; with more faces to choose from it is more than 12 now.
 
 AI requests: unchanged. The list of heads is not in anything the AI is sent.
 
