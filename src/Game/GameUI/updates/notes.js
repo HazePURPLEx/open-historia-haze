@@ -54,6 +54,22 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-what-is-sold-is-paid",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "What you sell is paid for",
+        items: [
+          "When a time skip marks a company of yours as sold, the price now comes into your Fortune. Before, the company went and you got nothing.",
+          "The same goes for part of a company, and for shares you buy.",
+          "A thing you sold, or used up to the last one, leaves your possessions.",
+          "When you graduate, resign or are let go, your studies and your job say so. Before, some words for it were not understood, and you were still at school or at work.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-twelve-broader-faces",
     kind: "minor",
     date: "2026-12-30",
