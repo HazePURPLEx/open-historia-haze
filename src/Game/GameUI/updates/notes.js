@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    // projectBudgetControls.jsx, projects.jsx, advisor.jsx, advisorTypedRequests.jsx: a person's limit in his own money
+    id: "2026-12-your-projects-in-your-money",
+    date: "2026-12-30",
+    kind: "minor",
+    banners: [
+      {
+        title: "Your projects, in your own money",
+        items: [
+          "The most a project of yours may cost a month is now asked for and shown in your own money, like its cost. Before, it was in dollars.",
+          "You can write it in words too, such as \"300 thousand\".",
+        ],
+      },
+    ],
+  },
   // Game/Space/open/height.js, open/tiles.js, open/glacier.js.
   {
     id: "2027-01-ice-from-high",

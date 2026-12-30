@@ -2,7 +2,7 @@
 import React, { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { ADVISOR_REQUEST_MODES } from "../AI/advisorRequestModes.js";
 import { PlanFacts, Milestones } from "./projects.jsx";
-import { ProjectBudgetReviewFacts } from "./projectBudgetControls.jsx";
+import { ProjectBudgetReviewFacts, useHisMoney } from "./projectBudgetControls.jsx";
 import { formatEconomicDisplayValue } from "../../runtime/economicDisplayCurrency.js";
 import { findTypedProjectReply, planTypedProjectStart, typedProjectPresence } from "./advisorTypedProjectApproval.js";
 import { readGameData, readPlayerAdvisorMessages, mutateWorldState } from "../../runtime/gameState.js";
@@ -10,6 +10,7 @@ import { playerWriteOptions } from "../../runtime/playerControlActions.js";
 import { assertActorStamp } from "../../../server/runtimeActorTransition.js";
 import { loadStatSheetDefinition } from "../../runtime/statsSheet.js";
 import { getLibraryState } from "../../runtime/library.js";
+import { moneyWith } from "./characterScreen.jsx";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { unseenEvents } from "../../runtime/unseenEvents.js";
 import { isSimulationBusy, enterSimulation, endSimulation } from "../AI/simulationStatus.js";
@@ -71,6 +72,7 @@ export const AdvisorTypedProjectCard = ({ draft, threadId, replyId, disabled, on
   }, replyId);
   const fundingMode = useRuntimeState("world", world => world?.projectFundingMode);
   const displayCurrency = useSyncExternalStore(subscribeEconomicDisplayCurrency, getActiveEconomicDisplayCurrency);
+  const hisMoney = useHisMoney(draft.scope?.country), inMoney = (value) => hisMoney ? moneyWith(hisMoney)(value, { pence: true }) : formatEconomicDisplayValue(value, displayCurrency);
   const [definition, setDefinition] = useState(null);
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -100,13 +102,13 @@ export const AdvisorTypedProjectCard = ({ draft, threadId, replyId, disabled, on
     <strong data-no-translate>{draft.name}</strong>
     <p data-no-translate>{draft.summary}</p>
     <div className="oh-advisor-request-label">{uiString("Project visibility")}: {uiString(draft.secrecy === "covert" ? "Covert" : draft.secrecy === "restricted" ? "Restricted" : "Public")}</div>
-    {draft.amendment && <ProjectBudgetReviewFacts draft={draft} currency={displayCurrency}/>}
+    {draft.amendment && <ProjectBudgetReviewFacts draft={draft} currency={displayCurrency} hisMoney={hisMoney}/>}
     {draft.originalEstimate && <div role="status" className="oh-advisor-request-label">
       {uiString("Native pricing revised the estimate. Review the actual terms below.")}
-      {fundingMode !== "nonmonetary" && draft.originalEstimate.monthlyCost !== draft.plan.monthlyCost && <div>{uiString("Base monthly cost")}: {formatEconomicDisplayValue(draft.originalEstimate.monthlyCost,displayCurrency)} → {formatEconomicDisplayValue(draft.plan.monthlyCost,displayCurrency)}</div>}
+      {fundingMode !== "nonmonetary" && draft.originalEstimate.monthlyCost !== draft.plan.monthlyCost && <div>{uiString("Base monthly cost")}: {inMoney(draft.originalEstimate.monthlyCost)} → {inMoney(draft.plan.monthlyCost)}</div>}
       {draft.originalEstimate.durationDays !== draft.plan.durationDays && <div>{uiString("Days of work")}: {draft.originalEstimate.durationDays} → {draft.plan.durationDays}</div>}
     </div>}
-    <PlanFacts plan={draft.plan} owner={draft.scope.country} statDefinition={definition} displayCurrency={displayCurrency} costShown={fundingMode === "nonmonetary"}/>
+    <PlanFacts plan={draft.plan} owner={draft.scope.country} statDefinition={definition} displayCurrency={displayCurrency} hisMoney={hisMoney} costShown={fundingMode === "nonmonetary"}/>
     {!draft.plan.effects?.length && !draft.plan.yields?.length && <div className="oh-advisor-request-label">{uiString("No effects written")}</div>}
     <Milestones plan={draft.plan}/>
     {!current && !existing && <div role="status">{uiString("Campaign changed. Refresh before reviewing again.")}</div>}
