@@ -4,18 +4,25 @@
 import { BRINE, BRINE_HEAD } from "./brine.js";
 import { STRATA, strataOf } from "./canyons.js";
 import { DUNES, DUNES_HEAD, SANDSTONE } from "./dunes.js";
+import { EMBERS_HEAD, embersOf } from "./embers.js";
+import { ICE_HEAD, iceOf } from "./glacier.js";
 import { MOSSY, MOSSY_HEAD } from "./mossy.js";
+import { SALT_HEAD, saltOf } from "./saltpan.js";
 import { SHELL, SHELL_HEAD } from "./shell.js";
 import { STEPS, STEPS_HEAD, STEPS_LAY } from "./steps.js";
 import { WHORLS, WHORLS_HEAD } from "./whorls.js";
 import { AGAIN, beginOf, STREETS, STREETS_HEAD } from "./streets.js";
 import { SULPHUR, SULPHUR_HEAD } from "./sulphur.js";
 
-/** (`above`, `lay`: lines for each point of it, before the program and in it.) { key, head, last, lean: how it leans by itself, broad, uniforms }, or null for a world whose ground is like any other's. */
-export const ownGround = (theme, radius = 0) => {
+/** `land`: how an ordinary world is (ordinary.js), where it has no theme. (`above`, `lay`: lines for each point of it, before the program and in it.) { key, head, last, lean: how it leans by itself, broad, uniforms }, or null for a world whose ground is like any other's. */
+export const ownGround = (theme, radius = 0, land = null) => {
+  if (!theme && land?.ice) return { key: `ice-${land.key}`, head: ICE_HEAD, last: iceOf(land.ice), broad: false, uniforms: { zero: { value: 0 } } };
+  if (!theme && land?.embers) return { key: `embers-${land.key}`, head: EMBERS_HEAD, last: embersOf(land.embers, land.forms.hot), broad: true, uniforms: { zero: { value: 0 } } };
+  if (!theme && land?.salt) return { key: `salt-${land.key}`, head: SALT_HEAD, last: saltOf(land.salt), broad: true, uniforms: { zero: { value: 0 } } };
+  if (!theme && land) return land.dunes ? { key: `dunes-${land.key}`, sandy: true, head: DUNES_HEAD, last: strataOf(land.layers) + DUNES, broad: true, uniforms: { zero: { value: 0 } } } : land.canyons || land.tables ? { key: `layers-${land.key}`, head: "", last: strataOf(land.layers), broad: false, uniforms: { zero: { value: 0 } } } : null;
   if (theme?.canyons) return { key: "layers", head: "", last: STRATA, broad: false, uniforms: { zero: { value: 0 } } };
   if (theme?.shell) return { key: "shell", head: SHELL_HEAD, last: SHELL, broad: true, uniforms: { zero: { value: 0 }, deepest: { value: theme.shell.deep } } };
-  if (theme?.dunes) return { key: "dunes", head: DUNES_HEAD, last: strataOf(SANDSTONE) + DUNES, broad: true, uniforms: { zero: { value: 0 } } };
+  if (theme?.dunes) return { key: "dunes", sandy: true, head: DUNES_HEAD, last: strataOf(SANDSTONE) + DUNES, broad: true, uniforms: { zero: { value: 0 } } };
   if (theme?.streets) { const [i, j] = beginOf(theme.streets, radius).map((n) => ((n % AGAIN) + AGAIN) % AGAIN); return { key: "streets", head: STREETS_HEAD, last: STREETS, broad: false, uniforms: { zero: { value: 0 }, fromI: { value: i }, fromJ: { value: j } } }; }
   if (theme?.moss) return { key: "mossy", head: MOSSY_HEAD, last: MOSSY, broad: true, uniforms: { zero: { value: 0 } } };
   if (theme?.steps) return { key: "steps", above: "uniform float rise,sea;flat varying int vFrom_;", lay: STEPS_LAY, head: STEPS_HEAD, last: STEPS, broad: true, uniforms: { zero: { value: 0 }, rise: { value: theme.steps.rise } } };
@@ -25,7 +32,12 @@ export const ownGround = (theme, radius = 0) => {
   return null;
 };
 /** The lines of the ground that are changed for it: [what stands there, what comes in its place]. */
+// What never changes on an ordinary world where nothing lives is written in as numbers: Windows' compiler then leaves out its grass, its woods and its snow, and the picture is the same.
+const STILL = ["life", "snow", "beds", "worn", "woodsAt"], told = (v) => (typeof v === "number" ? [v] : [v.x, v.y, v.z, v.w]).map((n) => { const text = String(Number(n.toPrecision(9))); return /[.e]/.test(text) ? text : `${text}.`; });
+/** Those numbers, as GLSL, or "" for a world that has them as uniforms. `look`: groundLook.js lookOf. */
+export const stillOf = (land, look) => (land && look.life.value === 0 ? STILL.map((name) => { const list = told(look[name].value); return list.length > 1 ? `const vec4 ${name}=vec4(${list.join(",")});` : `const float ${name}=${list[0]};`; }).join("") : "");
 export const ownLines = (own) => [
+  ...(own.still ? [["uniform float sea,life,snow;", "uniform float sea;"], ["uniform vec4 woodsAt;", own.still], ["uniform vec4 beds,worn;", ""]] : []), ...(own.sandy ? [["if(off<220.){if(loose>.05)sandy=strewn(g,gx,gy,.4,0.,luck);", "vec4 sands_=vec4(0.,0.,1.,.5);if(off<220.){sands_=strewn(g,gx,gy,.4,0.,luck);if(loose>.05)sandy=sands_;"]] /* (dunes.js asks for the same photograph everywhere.) */ : []),
   ["varying vec3 vAt,vOut,", `${own.broad ? "varying vec2 vOwn;" : ""}${Object.keys(own.uniforms).map((name) => `uniform float ${name};`).join("")}vec3 glow_=vec3(0.);float rough_=1.,flat_=1.;varying vec3 vAt,vOut,`],
   ["void main() {", `${own.head}\nvoid main() {`], ["diffuseColor.rgb=c;", `${own.last}diffuseColor.rgb=c;`], ["vec3 leans=(viewMatrix", `lean*=flat_;${own.lean || ""}vec3 leans=(viewMatrix`],
   ["#include <roughnessmap_fragment>", "float roughnessFactor=rough_;"], ["outgoingLight=seenFar(", "outgoingLight+=glow_;outgoingLight=seenFar("],
