@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/walk/walk.css, fly/battle/battle.css.
+  {
+    id: "2027-01-keys-out-of-the-way",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "In a small window nothing lies over your buttons or your aim",
+      items: [
+        "When you walk about, the row that says what the keys do no longer lies over \"Your equipment\", \"Map\", \"Menus\" and \"Leave\".",
+        "In a fight in space it no longer lies over your own ship and what you aim at. It stands along the bottom, or at the top right when a fleet is with you.",
+        "In a large window everything is where it was.",
+      ],
+    }],
+  },
   // Reports 247, 249: runtime/phoneLife.js paidByTheDay, paragonsLedgerTab.jsx.
   {
     id: "2027-01-gifts-and-royalties",
