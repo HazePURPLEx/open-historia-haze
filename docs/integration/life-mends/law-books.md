@@ -3,7 +3,6 @@
 Mended:
 - Power > Votes and laws showed the laws of the first country he leads on the page of every country he lives in or leads, said "You lead this country" there, and let him change them. A law proclaimed on the second country's page was made in the first. The law book takes the country of its page now (`laws.jsx` `place`, `VotesTab.jsx`). His home, where he doesn't lead, is there to read, as before he led anywhere.
 - A law half written went along to the next country's page.
-- You > Work and study: "year Graduated" reads "Graduated" (`character.jsx`).
 
 The AI is told nothing new.
 
