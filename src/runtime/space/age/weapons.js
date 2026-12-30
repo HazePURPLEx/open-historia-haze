@@ -209,6 +209,8 @@ export const withAimOff = (world, id, when) => ({ world: change(world, id, witho
 // The Falling Legion goes into a war on the Earth, and the Storm Crown and the Hush hang over a country: drop { country, on }
 // The Flare Hook and the Black Seed do it the day he says so.                                           flared: the day it last pulled one
 const LONG = Object.freeze({ comets: "n-comets-months", thief: "n-thief-months", stone: "n-stone-months", scythe: "n-scythe-months", maw: "n-maw-months", knell: "n-knell-months", grasp: "n-grasp-months" }), CUTS = new Set(["stone", "scythe"]), LATER = new Set(["scythe", "maw", "knell", "grasp"]);
+/** The day what it does there is done, begun on a day: always the first of a month. */
+export const endsOn = (world, key, date) => monthsOn(date, monthsFor(world, key));
 export const monthsFor = (world, key) => (LONG[key] ? Math.max(1, ruleNumber(world, LONG[key])) : 0);
 const ready = (world, id, kind) => { const one = weaponsIn(world).find((each) => each.id === id && each.kind === kind); return !one?.on ? { problem: "It isn't finished yet." } : one.leg ? { problem: "It is on its way." } : { one }; };
 // Whether one of the three can go to work on a world: "" where it can, or why not.
@@ -240,7 +242,7 @@ export const withWork = (world, id, place, when, land = "", { how = "", player =
   if (one.work) return { world, problem: "It is at work already." };
   if (weaponsIn(world).some((each) => each.kind === kind && each.work && each.at === one.at && (each.work.place || "") === place && (kind !== "stone" || (each.work.land || "") === land))) return { world, problem: "One is at work there already." };
   if (devModeOn(world)) return { world: worked(place && !field ? put(world, id, { by: near(place) }) : world, { ...one, work: { place, land, how, since: date, ends: date } }, date, player).world, ends: date };
-  const ends = monthsOn(date, monthsFor(world, kind)); return { world: change(world, id, (row) => ({ ...row, ...(place && !field ? { by: near(place) } : {}), work: { ...(place ? { place } : {}), ...(land ? { land } : {}), ...(how ? { how } : {}), since: date, ends } }), date), ends };
+  const ends = endsOn(world, kind, date); return { world: change(world, id, (row) => ({ ...row, ...(place && !field ? { by: near(place) } : {}), work: { ...(place ? { place } : {}), ...(land ? { land } : {}), ...(how ? { how } : {}), since: date, ends } }), date), ends };
 };
 export const withWorkOff = (world, id, when) => ({ world: change(world, id, without("work"), when.date) });
 // The countries the Falling Legion can be dropped on, and the Storm Crown hang over (the Hush only where the game works the war out: a movement's war has no army in it that could be stopped): those in a war the game works out, and those that fight a movement with no country of its own (a war that is only told, aloft.js isTold;
