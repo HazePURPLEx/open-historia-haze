@@ -54,6 +54,21 @@ import { RELEASES } from "./notesReleases.js";
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
   {
+    id: "2026-12-as-old-as-you-said",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "A child is as old as you said",
+        items: [
+          "A child of six you take in is six. Before, a child told with an age or only a year of birth was written down as born that very day.",
+          "The same goes for \"born in June 2013\", \"six months old\" and \"three weeks ago\".",
+          "A child whose birthday is already known keeps it.",
+        ],
+      },
+    ],
+  },
+  {
     id: "2026-12-twelve-broader-faces",
     kind: "minor",
     date: "2026-12-30",

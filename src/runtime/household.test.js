@@ -898,3 +898,12 @@ test("the player's own first or last name alone is never offered as a new person
   assert.ok(names.includes("Priya Shah"), JSON.stringify(names));
   assert.ok(newPeopleIn({}, "Rowan walks into the bar, where Zandar Vale is waiting. Marsh nods at her.", { known: ["Rowan Marsh"], self: "Rowan Marsh" }).includes("Zandar Vale"), "Zandar is just another name");
 });
+
+test("a child told with an age or a year is that old, and never a newborn", async () => {
+  const { fileReply } = await import("./household.js");
+  const born = (line, from = {}) => fileReply(from, `[HOUSEHOLD] child ${line}`, { date: "2019-05-13" }).household.children[0].born;
+  for (const [said, day] of [["age: 6", "2013-05-13"], ["age: six", "2013-05-13"], ["age: 6 months", "2018-11-13"], ["born: 6 years ago", "2013-05-13"], ["born: 3 weeks ago", "2019-04-22"], ["born: 2013", "2013-12-31"], ["born: June 2013", "2013-06-30"], ["born: 2019", "2019-05-13"], ["born: 12 March 2017", "2017-03-12"], ["born: unknown", "2019-05-13"], ["notes: a boy", "2019-05-13"]]) assert.equal(born(`add | name: Alfie | mother: Mia Stone | ${said}`), day, said);
+  // One whose birthday is known keeps it.
+  const kept = { children: [{ name: "Alfie", mother: "Mia Stone", born: "2013-02-01" }] };
+  assert.deepEqual([born("update | name: Alfie | age: 7", kept), born("update | name: Alfie | born: 2012", kept), born("update | name: Alfie | born: 2012-02-01", kept)], ["2013-02-01", "2013-02-01", "2012-02-01"]);
+});
