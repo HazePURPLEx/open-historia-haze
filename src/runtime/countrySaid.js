@@ -6,3 +6,13 @@ const ALSO = Object.freeze({ usa: "United States", us: "United States", "u.s.": 
 export const alsoCalled = (said) => { const name = clean(said).toLowerCase().replace(/^the /, ""); return Object.hasOwn(ALSO, name) ? ALSO[name] : ""; };
 // The same name plain: the map's for one also called so, else without its "the".
 export const plainCountry = (said) => alsoCalled(said) || clean(said).replace(/^the /i, "");
+// One of several by a name somebody says, each with the names its record has: that very name, else the only one it can be when a country's own name at the end
+// ("Liberal Party" for the Liberal Party of Canada) and a last "s" ("Liberal" for the Liberals) are left out of both. None where two would fit.
+const bare = (value) => clean(value).toLowerCase().replace(/^the /, "");
+export const oneSaid = (rows, namesOf, said, country = "") => {
+  const name = bare(said), ends = bare(country) ? [` of ${bare(country)}`, ` of the ${bare(country)}`] : [];
+  const plain = (value) => { const text = bare(value), end = ends.find((each) => text.endsWith(each)); return (end ? text.slice(0, -end.length) : text).replace(/s$/, ""); };
+  if (!name) return null;
+  const same = rows.find((row) => namesOf(row).some((text) => bare(text) === name)), near = same || !plain(said) ? [] : rows.filter((row) => namesOf(row).some((text) => plain(text) === plain(said)));
+  return same || (near.length === 1 ? near[0] : null);
+};
