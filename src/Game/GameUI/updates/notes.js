@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/SpaceMap.jsx far, near/useBeside.js looks, zoom/shipsOn.js plan.
+  {
+    id: "2027-01-the-end-of-the-way",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The map of space shows where your ships arrive",
+      items: [
+        "Send a ship to a star far off, and the map goes after it once it is there. It used to stay at the star the ship had left.",
+        "\"See the way there\" on the card of a world shows the road, and the card stays beside it with the way back. It used to vanish.",
+        "\"More\" on the card of a ship that is far from what the map shows opens the card. It used to vanish as well.",
+        "Beside Jupiter and other giants no golden ring with a date hangs in space any more.",
+      ],
+    }],
+  },
   // Game/Space/stations/aboard.js, aboard/scene.js.
   {
     id: "2027-01-aboard-smoothly",
