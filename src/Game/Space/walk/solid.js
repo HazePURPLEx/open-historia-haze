@@ -30,10 +30,10 @@ export const createSolid = (later = false) => {
     for (let i = Math.floor(Math.min(p[a], p[b], p[c]) / CELL); i <= i1; i += 1) for (let j = Math.floor(Math.min(p[a + 2], p[b + 2], p[c + 2]) / CELL); j <= j1; j += 1) { const x = (i + 0.5) * CELL - p[a], z = (j + 0.5) * CELL - p[a + 2], q = (x * vz - vx * z) / d, r = (ux * z - x * uz) / d; if (q < 0 || r < 0 || q + r > 1) continue; const key = tileOf(i, j), at = within(j) * SIDE + within(i); let tile = slabs.get(key); if (!tile) slabs.set(key, (tile = new Uint8Array(SIDE * SIDE))); tile[at] = Math.max(tile[at], Math.round(y * 100)); }
   };
   const line = (ax, az, bx, bz) => { const steps = Math.max(1, Math.ceil((Math.hypot(bx - ax, bz - az) / CELL) * 1.6)); for (let n = 0; n <= steps; n += 1) { const t = n / steps; mark(Math.floor((ax + (bx - ax) * t) / CELL), Math.floor((az + (bz - az) * t) / CELL)); } };
-  const net = ({ shape: { position, stuff, index }, low, high }, from, to) => {
+  const net = ({ shape: { position, stuff, kinds = null, index }, low, high }, from, to) => {
     const p = [0, 0, 0], cut = new Float64Array(24), end = Math.min(to, index.length);
     for (let n = from; n < end; n += 3) {
-      for (let k = 0; k < 3; k += 1) p[k] = index[n + k] * 3; const [a, b, c] = p, ya = position[a + 1], yb = position[b + 1], yc = position[c + 1], water = stuff[index[n] * 4] === KIND.water;
+      for (let k = 0; k < 3; k += 1) p[k] = index[n + k] * 3; const [a, b, c] = p, ya = position[a + 1], yb = position[b + 1], yc = position[c + 1], water = (kinds ? kinds[index[n]] : stuff[index[n] * 4]) === KIND.water;
       // (What begins above 8 metres stands on something that is marked already.)
       if (water || (Math.max(ya, yb, yc) >= WIDER && Math.min(ya, yb, yc) < WIDER * MANY)) fill(position, a, b, c, water);
       if (!water && Math.min(ya, yb, yc) > 0.03 && Math.max(ya, yb, yc) < LOW) slab(position, a, b, c);
@@ -58,7 +58,7 @@ export const createSolid = (later = false) => {
       for (let z = Math.min(...zs) + step; z < Math.max(...zs); z += step) { const cuts = outline.flatMap(([ax, az], n) => { const [bx, bz] = outline[(n + 1) % outline.length]; return az > z !== bz > z ? [ax + ((bx - ax) * (z - az)) / (bz - az)] : []; }).sort((a, b) => a - b); for (let n = 1; n < cuts.length; n += 2) for (let x = cuts[n - 1] + step; x < cuts[n]; x += step) mark(Math.floor(x / CELL), Math.floor(z / CELL)); }
       return made;
     },
-    /** One net of points, as shapes.js builds them. `low`, `high`: how high up somebody would touch it. */
+    /** One net of points, as shapes.js builds them. `kinds`: the kind of each point alone, in place of `stuff`; `low`, `high`: how high up somebody would touch it. */
     add(shape, low = LOW, high = HIGH) { if (later) todo.push({ shape, low, high }); else net({ shape, low, high }, 0, Infinity); return made; },
     /** How much higher than the ground somebody stands at x, z: on a slab, a low step. */
     step: (x, z) => { rest(); const i = Math.floor(x / CELL), j = Math.floor(z / CELL); return (slabs.get(tileOf(i, j))?.[within(j) * SIDE + within(i)] || 0) / 100; },

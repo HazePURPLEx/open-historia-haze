@@ -12,7 +12,7 @@ vec3 seen(vec3 w){float c=cos(tilt),s=sin(tilt),x=-w.x*sin(lon)+w.z*cos(lon),z=w
 `;
 const WAYS = `
 vec3 h3(ivec3 p){return vec3(hs(p),hs(p+ivec3(71,13,5)),hs(p+ivec3(17,131,47)));}
-float ridge(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o;i++){s+=a*(1.-abs(n3(p)*2.-1.));t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}
+float ridge(vec3 p,int o){float s=0.,a=.5,t=0.;for(int i=0;i<o+still;i++){s+=a*(1.-abs(n3(p)*2.-1.));t+=a;a*=.5;p=vec3(p.x*1.6+p.y*1.2+7.1,-p.x*1.2+p.y*1.6+3.3,p.z*2.01+1.7);}return s/t;}
 // The cell of broken-up space a point is in: how far to its middle, how far to its edge, and three numbers of its own.
 vec2 cell(vec3 p,out vec3 its){ivec3 i=ivec3(floor(p));vec3 f=fract(p);float a=9.,b=9.;for(int x=-1;x<2;x++)for(int y=-1;y<2;y++)for(int z=-1;z<2;z++){ivec3 g=ivec3(x,y,z);vec3 k=h3(i+g),d=vec3(g)+k-f;float q=dot(d,d);if(q<a){b=a;a=q;its=h3(i+g+ivec3(311,7,91));}else b=min(b,q);}return sqrt(vec2(a,b));}`;
 
