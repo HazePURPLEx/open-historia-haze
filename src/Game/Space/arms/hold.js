@@ -31,7 +31,9 @@ export const createHold = ({ scene, camera, all }) => {
     for (let n = 0; n < SWEEP; n += 1) { const s = last - (Math.max(0, last - first) * n) / (SWEEP - 1); swungAt(s, gun.side, fist, turn); for (const [k, far] of [[0, 0.42], [1, 1]]) { spot.set(0, arm.muzzle.y, arm.muzzle.z).sub(fistAt).multiplyScalar(far).applyQuaternion(turn).add(fist); p.setXYZ(n * 2 + k, spot.x + x, spot.y + y, spot.z); } } p.needsUpdate = true;
   };
   return {
-    stuff, /** Empty hands. */
+    stuff, /** Makes one that he may take later, and gives how it is drawn. */
+    async makes(kind, given = "") { const look = isMade(given) || isBuilt(given) ? given : ""; if (look && isMade(look) && !madeNow(look)) await fetchMade(look); const key = `${kind} ${look}`; if (!armory.has(key)) armory.set(key, createArm(kind, { stuff, pane, look })); return armory.get(key).group; },
+    /** Empty hands. */
     away() { want = ""; if (now) body.remove(now.arm.group); now = null; root.visible = false; lamp.intensity = 0; },
     /** Takes a weapon of this kind in his hands, with this look. (Until the look is here, and where it can't be had, it is our own make of that kind.) */
     take(kind, given = "") {

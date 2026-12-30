@@ -19,9 +19,10 @@ export const createStops = (land, wide) => {
     /** What has come to stand there, and what has gone: spread.js's lists. */
     add(own, rows) { for (const [name, list] of rows) each(list, name, (at, one) => { if (!cells.has(at)) cells.set(at, []); cells.get(at).push({ ...one, own }); }); },
     drop(own, rows) { for (const [name, list] of rows) each(list, name, (at) => { const left = (cells.get(at) || []).filter((one) => one.own !== own); if (left.length) cells.set(at, left); else cells.delete(at); }); },
-    clear(x, z, r, y = 0) {
-      const to = { x, z }; for (let turn = 0; turn < 2; turn += 1) for (const one of cells.get(key(Math.floor(to.x / CELL), Math.floor(to.z / CELL))) || []) { if (y > one.high || y + 1.8 < one.y) continue; const dx = to.x - one.x, dz = to.z - one.z, d = Math.hypot(dx, dz), least = one.r + r; if (d < least) { const k = d > 1e-4 ? least / d : 0; to.x = one.x + (d > 1e-4 ? dx * k : least); to.z = one.z + dz * k; } }
-      walled(to, r, y); if (y > UP) railed(to, y); return to;
+    /** `rails`: false for what flies: nothing holds it back over water. */
+    clear(x, z, r, y = 0, rails = true) {
+      const to = { x, z }; for (let turn = 0; turn < 2; turn += 1) for (const one of cells.get(key(Math.floor(to.x / CELL), Math.floor(to.z / CELL))) || []) { if (y > one.high || y + (rails ? 1.8 : 0) < one.y) continue; const dx = to.x - one.x, dz = to.z - one.z, d = Math.hypot(dx, dz), least = one.r + r; if (d < least) { const k = d > 1e-4 ? least / d : 0; to.x = one.x + (d > 1e-4 ? dx * k : least); to.z = one.z + dz * k; } }
+      walled(to, r, y); if (rails && y > UP) railed(to, y); return to;
     },
     floor: () => -Infinity, over: () => false,
   };
