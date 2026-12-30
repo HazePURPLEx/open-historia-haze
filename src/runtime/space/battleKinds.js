@@ -92,3 +92,9 @@ export const YOURS = Object.freeze({
 export const FIGHT = Object.freeze({ apart: 900, behind: 74, waits: 3, mendsAfter: 4, mends: 0.035, power: 1.5, less: 0.85, near: 260, faster: 1.35, dies: 3.2, drops: 3, flees: 6.5, his: 2.2, lance: 0.25, aim: 0.015 });
 // Beside another people's fleet he begins further back, with their ships to his left and right, and the other side nearer, so that he sees both from the first moment.
 export const BESIDE = Object.freeze({ apart: 340, behind: 170 });
+// How the small ships fight, and how he slips away from them (Game/Space/fly/battle/wits.js), in seconds and lengths. `atOnce`: so many small ships at most go for him at the same time, and one more comes for his back every `coversEvery`
+// while he shoots at another; the rest wait `waits` off. One he has had in his sights for `sees`, shooting, swerves for `jink`, and not again for about `jinksEvery`. With `breaks` of its hull left it goes back to its own for `away`, once.
+// `routs`: where only small ships came, the rest run once this share of them is down. `late`: how far behind the truth they see him turn. `helps`: how much sooner his own fighters go for whoever is after him.
+// `onLead`: how near the one he has chosen, or the mark he must aim at, counts as on it, in radians. `still`: whoever stands still for so long has all of them at him. `hurries`: further off him than this they go faster, or he could fly straight on for ever and nobody would reach him.
+// `dodge`: how quickly a dodge throws him aside, `dodgeEvery`: how soon he can again, `rolls`: how long his ship rolls.
+export const WITS = Object.freeze({ atOnce: 4, coversEvery: 7, waits: 200, sees: 0.3, jink: 0.8, jinksEvery: 5, breaks: 0.4, away: 5, routs: 0.6, late: 0.5, helps: 3, onLead: 0.03, hurries: 170, still: 4, dodge: 125, dodgeEvery: 2.5, rolls: 0.6 });

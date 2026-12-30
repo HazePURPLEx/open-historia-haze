@@ -72,10 +72,10 @@ export const bySum = (world, sides, seed) => {
   });
   return { won: sides[first].party, how: out[1 - first].fled ? "fled" : "won", seconds: 0, sides: out, his: 0, hit: { hard: 0, where: [] } };
 };
-/** What is left of a side of his once his own ship is down fights on by the same sum: the result of the whole of it. */
+/** What is left of a side of his once his own ship is down fights on by the same sum: the result of the whole of it. (`ran` of a side, by kind: those who had fled by then, or were on their way. They don't come back for it.) */
 export const foughtOn = (world, result, sides, seed) => {
   if (result.how !== "beaten") return result;
-  const left = sides.map((side, n) => { const { downed, ships } = result.sides[n], still = Object.fromEntries(Object.entries(ships).map(([kind, many]) => [kind, many - (downed[kind] || 0)]).filter(([, many]) => many > 0)); return { ...side, ships: still }; }), any = left.map(({ ships }) => Object.keys(ships).length > 0);
+  const left = sides.map((side, n) => { const { downed, ships, ran = {} } = result.sides[n], still = Object.fromEntries(Object.entries(ships).map(([kind, many]) => [kind, many - (downed[kind] || 0) - (ran[kind] || 0)]).filter(([, many]) => many > 0)); return { ...side, ships: still }; }), any = left.map(({ ships }) => Object.keys(ships).length > 0);
   if (!any[0]) return { ...result, won: "" };
   const rest = any[1] ? bySum(world, left, seed) : { won: sides[0].party, sides: left.map((one) => ({ downed: {}, fled: 0, party: one.party })) };
   return { ...result, won: rest.won, sides: result.sides.map((one, n) => ({ ...one, downed: sums(one.downed, rest.sides[n].downed), fled: one.fled + rest.sides[n].fled })) };
@@ -89,7 +89,7 @@ export const drawnSides = (sides) => {
   return { each, sides: sides.map((side) => ({ ...side, ships: Object.fromEntries(Object.entries(side.ships).map(([kind, many]) => [kind, Math.max(1, Math.round(many / each))])) })) };
 };
 /** What came of one so flown, for the real ships. */
-export const realResult = (result, sides, each) => (each === 1 ? result : { ...result, sides: result.sides.map((one, n) => ({ ...one, ships: sides[n].ships, downed: Object.fromEntries(Object.entries(one.downed).filter(([kind, many]) => many > 0 && sides[n].ships[kind]).map(([kind, many]) => [kind, Math.min(sides[n].ships[kind], many >= one.ships[kind] ? sides[n].ships[kind] : Math.round(many * each))])), fled: Math.round(one.fled * each) })) });
+export const realResult = (result, sides, each) => (each === 1 ? result : { ...result, sides: result.sides.map((one, n) => ({ ...one, ships: sides[n].ships, downed: Object.fromEntries(Object.entries(one.downed).filter(([kind, many]) => many > 0 && sides[n].ships[kind]).map(([kind, many]) => [kind, Math.min(sides[n].ships[kind], many >= one.ships[kind] ? sides[n].ships[kind] : Math.round(many * each))])), fled: Math.round(one.fled * each), ...(one.ran ? { ran: Object.fromEntries(Object.entries(one.ran).map(([kind, many]) => [kind, Math.round(many * each)])) } : {}) })) });
 
 // --- What a battle is flown by (Game/Space/fly/battle), out of the scenario's Rules & AI page ------------------------------------------------------------------
 export const battleRules = (world) => {
