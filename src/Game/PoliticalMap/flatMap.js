@@ -10,6 +10,7 @@ import { createWarScene } from "./warScene.js";
 import { globeOn, groundOn, NEAREST, NEAREST_GLOBE, putGround, streetTiles, watchGround } from "./ground.js";
 import { boxSeen, putOn, scaleOf, sizeOf, sizeOfEdge, spotOn, viewAt } from "./onBall.js";
 import { createPlots, paintOwn, paintPlot } from "./plots/plots.js";
+import { createPlaceMarks, markersAt, markerUnder, paintMarkers } from "./places/placeMarks.js";
 import { createNetLayer } from "./netLayer.js";
 import { netMarkUnder } from "./netMarks.js";
 import { EARTH_KM, placeOf, WORLD_KM, wrapped } from "./geometry.js";
@@ -32,8 +33,10 @@ const between = (low, value, high) => Math.max(low, Math.min(high, value));
 // `room()`: [top, right, bottom, left], how much of each side something else covers. `off()`: the buttons names keep out from under. `onClick(province or null, view)`. `onLife(mark, [x, y], pressed)`: he pressed
 // somebody or something of his (lifeMarks.js), where that is on the screen. `onTurf(area id, [x, y])`: he pressed a city's area while its streets are shown. `onPlot(plot, [x, y])`: a plot between the Atlas's streets (plots/plots.js). `still()`:
 // whether things should jump and not glide (Reduce motion). `start`: where he left it, { x, y, k }, or null for the whole world. `onDraw(ms)`: how long a picture took, for whoever measures it.
+// `onSpot(place, [x, y])`: a bar, a bank or a shop of the town he is in (places/placeMarks.js); `onSpots(places)`: there are others on the tiles than before; `onMarker(marker, [x, y])`: one of his own
+// markers; `onPut([x, y])`: where on the map he pressed while `shown.placing`, in kilometres: then a press does nothing else.
 // `ball(redraw)`: makes the world drawn as a ball under this canvas (Globe/ball.js), or gives null where that can't be: asked the first time the Globe is on. `onNoBall()`: there is none.
-export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoBall = () => {}, room = () => [0, 0, 0, 0], off = () => [], onClick = () => {}, onLife = () => {}, onTurf = () => {}, onPlot = () => {}, still = () => false, names, onView = () => {}, onOut = null, onEdge = () => {}, onDraw = null, start: left = null } = {}) => {
+export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoBall = () => {}, room = () => [0, 0, 0, 0], off = () => [], onClick = () => {}, onLife = () => {}, onTurf = () => {}, onPlot = () => {}, onSpot = () => {}, onSpots = () => {}, onMarker = () => {}, onPut = () => {}, still = () => false, names, onView = () => {}, onOut = null, onEdge = () => {}, onDraw = null, start: left = null } = {}) => {
   const g = canvas.getContext("2d"), over = men?.getContext("2d") || null;
   const view = { x: 0, y: 0, k: 0.04, width: 1, height: 1, ratio: 1, ball: false };
   const scene = createWarScene({ still });
@@ -41,7 +44,8 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
   let wires = null, flowing = 0, flowed = 0;
   let looping = 0, last = 0, watched = {}, dressed = false;
   let squads = [], squadOn = null, streetOn = "", lives = [], lifeOn = null, lifePressed = "", hoverAt = null;
-  let plotOn = null;
+  let plotOn = null, spotted = "", pinOn = "", pins = [];
+  const spots = createPlaceMarks();
   let model = null, shown = { land: null, pick: null }, hover = null, lift = 1, pulse = null, lighting = 0, waiting = 0, flight = 0, goal = null, raise = 0, glide = 0, gone = false, grounded = false;
   // The Globe (onBall.js): the ball itself, and what it wears, the countries painted flat on a canvas of their own. `stale`: what is on the map has changed, and not only the view.
   let ball = null, cloth = null, clothes = null, stale = true, settling = 0;
@@ -49,7 +53,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
   let turns = [view];
   const phone = () => view.width <= 760;
   // (`shown.plots`: whether plots can be pressed now; `shown.plot`: the one he has open; `shown.own`: those he has bought.)
-  const plots = createPlots({ address: streetTiles, onFound: () => { if (!gone) { hoverWait ||= requestAnimationFrame(readHover); draw(); } } }), plotsOn = () => Boolean(shown.plots && !shown.net && groundOn());
+  const plots = createPlots({ address: streetTiles, onFound: () => { if (!gone) { onSpots(plots.places()); hoverWait ||= requestAnimationFrame(readHover); draw(); } } }), plotsOn = () => Boolean(shown.plots && !shown.net && groundOn());
 
   // The countries as they are now, painted flat for the ball, where what it wears no longer does.
   const dress = (state) => {
@@ -96,7 +100,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
     if (ground !== grounded) { grounded = ground; globalThis.document?.documentElement?.classList?.toggle("oh-flat-ground", ground); }
     if (ground) putGround(view);
     if (shown.net) {
-      lives = []; squads = []; turns = [view]; view.homeAt = view.named = view.netAt = null;
+      lives = []; squads = []; pins = []; spots.clear(); turns = [view]; view.homeAt = view.named = view.netAt = null;
       (wires ??= createNetLayer()).paint(g, model, view, { net: shown.net, seen: shown.seen, risk: shown.risk, into: shown.into, towns: shown.towns, names, off: off(), redraw: draw });
       drawMen();
       onDraw?.(performance.now() - from);
@@ -106,12 +110,15 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
     if (view.ball) { dress(state); ball.draw(view); turns = paint(g, model, view, { ...state, part: "words" }); } else turns = paint(g, model, view, state);
     if (shown.turf && !view.ball) for (const one of turns) paintTurf(g, one, shown.turf, model.province.get(shown.turf.city.province).shape, streetOn || shown.turf.open, shown.him);
     if (plotsOn()) { plots.look(view); if (shown.own?.length) paintOwn(g, view, shown.own); if (plotOn && plotOn.id !== shown.plot?.id) paintPlot(g, view, plotOn); if (shown.plot) paintPlot(g, view, shown.plot, { open: true }); }
+    if (plotsOn() && shown.spots) spots.paint(g, view, shown.spots, spotted); else spots.clear();
     // (Each of his things and squads knows which turn it is on: he points at one of them, and not at the same one a world away.)
     const each = (list) => turns.flatMap((one) => list(one).map((mark) => ({ ...mark, turn: one.turn })));
     lives = shown.life?.length ? each((one) => lifeAt(one, { life: shown.life, land: shown.land, him: shown.him, off: off() })) : [];
     squads = shown.robots?.size && lifeClose(view) ? each((one) => squadsAt(model, one, { robots: shown.robots, land: shown.land, pick: shown.pick, lift, phone: phone(), him: shown.him, off: [...off(), ...lifeBoxes(lives)] })) : [];
     if (squads.length) paintSquads(g, squads, view, squadOn && squads.find((one) => one.at === squadOn.at && one.turn === squadOn.turn && one.label === squadOn.label && one.rows[0].name === squadOn.name));
     if (lives.length) paintLife(g, lives, view, lifeOn && lives.find((one) => one.turn === lifeOn.turn && one.rows.length === lifeOn.many && one.rows[0].name === lifeOn.name));
+    pins = shown.markers?.length ? markersAt(view, shown.markers) : [];
+    paintMarkers(g, view, pins, { open: shown.marker, over: pinOn });
     drawMen();
     onDraw?.(performance.now() - from);
   };
@@ -236,12 +243,16 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
   const readHover = () => {
     hoverWait = 0;
     if (shown.net) { canvas.style.cursor = hoverAt && onWires(...hoverAt)?.holder ? "pointer" : "grab"; return; }
-    const area = hoverAt ? street(...hoverAt) : "";
+    if (shown.placing) { canvas.style.cursor = "crosshair"; if (hover || plotOn) { hover = plotOn = null; draw(); } return; }
+    const own = hoverAt && !shown.net ? markerUnder(pins, hoverAt)?.id || "" : "", place = hoverAt && !own && !lifeUnder(lives, hoverAt) ? spots.under(hoverAt) : null;
+    if (own !== pinOn || (place?.id || "") !== spotted) { pinOn = own; spotted = place?.id || ""; draw(); }
+    const area = hoverAt && !own && !place ? street(...hoverAt) : "";
     if (area !== streetOn) { streetOn = area; draw(); }
-    const land = hoverAt && !area ? plotAt(...hoverAt) : null;
+    const land = hoverAt && !area && !own && !place ? plotAt(...hoverAt) : null;
     if (land?.id !== plotOn?.id) { plotOn = land; draw(); }
     if (scene.point(hoverAt, turns, { land: shown.land, phone: phone() })) drawMen();
-    const next = hoverAt ? under(...hoverAt) : null, on = hoverAt && squads.length ? squadUnder(squads, hoverAt) : null, was = squadOn;
+    const next = hoverAt ? under(...hoverAt) : null; if (place || own) canvas.style.cursor = "pointer";
+    const on = hoverAt && squads.length ? squadUnder(squads, hoverAt) : null, was = squadOn;
     squadOn = on ? { at: on.at, turn: on.turn, label: on.label, name: on.rows[0].name } : null;
     const mark = hoverAt && lives.length ? lifeUnder(lives, hoverAt) : null, wasLife = lifeOn;
     // (The one whose list he has opened keeps its words to itself till the pointer is off it: they showed round the edges of the list.)
@@ -249,7 +260,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
     lifeOn = mark && !lifePressed ? { name: mark.rows[0].name, many: mark.rows.length, turn: mark.turn } : null;
     if (next === hover) { if (was?.at !== squadOn?.at || was?.turn !== squadOn?.turn || was?.name !== squadOn?.name || wasLife?.name !== lifeOn?.name || wasLife?.turn !== lifeOn?.turn || wasLife?.many !== lifeOn?.many) draw(); return; }
     hover = next;
-    canvas.style.cursor = next || mark ? "pointer" : "grab";
+    canvas.style.cursor = next || mark || place || own ? "pointer" : "grab";
     draw();
   };
   const onMove = (event) => {
@@ -276,7 +287,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
     if (!fingers.delete(event.pointerId) || fingers.size) return;
     // (A finger has no pointer to hold over a counter: a press opens it, and the next one anywhere closes it.)
     if (moved < CLICK_PX && !shown.net && event.pointerType !== "mouse" && scene.point(at(event), turns, { land: shown.land, phone: phone(), slack: 12 })) { drawMen(); if (scene.pointed) return; }
-    if (moved < CLICK_PX) { const [x, y] = at(event), mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifePressed = mark.rows[0].name; lifeOn = null; draw(); onLife(mark, [mark.x, mark.y], [x, y]); return; } const area = street(x, y); if (area) { onTurf(area, [x, y]); return; } const plot = plotAt(x, y); if (plot) { onPlot({ ...plot, at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }, [x, y]); return; } onClick(shown.net && !shown.towns ? onWires(x, y) : under(x, y), { direct: (province) => direct(province, viewAt(view, ...spotOn(view, x, y))), at: spotOn(view, x, y) }); return; }
+    if (moved < CLICK_PX) { const [x, y] = at(event), finger = event.pointerType !== "mouse"; if (shown.placing) { const spot = spotOn(view, x, y); if (Math.abs(spot[1]) < 1e8) onPut(spot); return; } const own = markerUnder(pins, [x, y], finger ? 8 : 2); if (own) { onMarker(own, [x, y]); return; } const mark = lifeUnder(lives, [x, y], event.pointerType === "mouse" ? 2 : 11); if (mark) { lifePressed = mark.rows[0].name; lifeOn = null; draw(); onLife(mark, [mark.x, mark.y], [x, y]); return; } const place = spots.under([x, y], finger ? 9 : 2); if (place) { onSpot(place, [x, y]); return; } const area = street(x, y); if (area) { onTurf(area, [x, y]); return; } const plot = plotAt(x, y); if (plot) { onPlot({ ...plot, at: [(x - view.width / 2) / view.k + view.x, (y - view.height / 2) / view.k + view.y] }, [x, y]); return; } onClick(shown.net && !shown.towns ? onWires(x, y) : under(x, y), { direct: (province) => direct(province, viewAt(view, ...spotOn(view, x, y))), at: spotOn(view, x, y) }); return; }
     // (Let go while moving, it runs on a little.)
     const now = performance.now(), last = trail.filter(([, , when]) => now - when < 90);
     if (still() || last.length < 2) return;
@@ -285,7 +296,7 @@ export const createFlatMap = (canvas, { men = null, ball: makeBall = null, onNoB
     if (Math.hypot(vx, vy) > 2) glide = requestAnimationFrame(run);
   };
   const onCancel = (event) => { fingers.delete(event.pointerId); };
-  const onLeave = (event) => { hoverAt = null; lifePressed = ""; if (event.pointerType === "mouse" && scene.point(null, turns)) drawMen(); if (hover || squadOn || lifeOn || streetOn || plotOn) { streetOn = ""; plotOn = null; hover = squadOn = lifeOn = null; draw(); } };
+  const onLeave = (event) => { hoverAt = null; lifePressed = ""; if (event.pointerType === "mouse" && scene.point(null, turns)) drawMen(); if (hover || squadOn || lifeOn || streetOn || plotOn || spotted || pinOn) { spotted = pinOn = ""; streetOn = ""; plotOn = null; hover = squadOn = lifeOn = null; draw(); } };
   // (Turned further out than the whole world, a few times over: he goes on up, into space.)
   // (Come down out of space by the wheel, the same turn of it takes him no nearer: a new one does.)
   let outward = 0, lastOut = 0, landed = 0, carried = 0;

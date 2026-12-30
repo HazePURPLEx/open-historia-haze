@@ -243,7 +243,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
   const back = useWayBack(isOpen ? { screen: "phone", app: at, who: inText ? textPerson?.author || "" : group ? groupId : reading, said: inText ? textPerson?.author || "" : group?.name || reading || APPS.find((app) => app.key === at)?.name || "Your phone" } : null);
   const wayBack = back && <button type="button" className="oh-tap" data-oh-phone-back="" onClick={back.go} aria-label={`Back to ${back.said}`} style={{ alignItems: "center", background: WASH, border: "none", borderRadius: 999, color: INK, cursor: "pointer", display: "inline-flex", fontFamily: FONT, fontSize: "0.8rem", fontWeight: 700, gap: "0.2rem", maxWidth: "70%", minHeight: framed ? "2rem" : "2.5rem", overflow: "hidden", padding: "0 0.8rem", whiteSpace: "nowrap" }}><span aria-hidden="true">‹ </span><span data-no-translate style={{ overflow: "hidden", textOverflow: "ellipsis" }}>{back.said}</span></button>;
   const rising = {
-    bottom: isOpen ? "4.25rem" : "-50rem",
+    bottom: isOpen ? "calc(4.25rem + var(--oh-bars-up, 0px))" : "-50rem",
     color: INK,
     display: "flex",
     fontFamily: FONT,
@@ -259,7 +259,7 @@ export const PhonePanel = ({ full = false, isOpen, onClose, onOpenAdvisor, onOpe
   const frameStyle = full
     ? { ...rising, background: SCREEN, boxSizing: "border-box", height: `calc(${APP_HEIGHT} - 4rem - env(safe-area-inset-bottom, 0px))`, left: 0, maxWidth: "none", overflow: "hidden", paddingTop: "env(safe-area-inset-top, 0px)", width: "100vw", bottom: isOpen ? "calc(4rem + env(safe-area-inset-bottom, 0px))" : "-60rem" }
     : framed
-    ? { ...rising, aspectRatio: "9 / 19", background: FRAME, borderRadius: "2.6rem", boxShadow: "0 0 0 1px #3a3a40, 0 0 0 3px #0e0e10, 0 24px 60px rgba(0,0,0,0.55)", boxSizing: "border-box", height: `min(46rem, calc(${APP_HEIGHT} - 9rem))`, minHeight: "24rem", minWidth: "min(17.5rem, calc(100vw - 1rem))", padding: "0.5rem" }
+    ? { ...rising, aspectRatio: "9 / 19", background: FRAME, borderRadius: "2.6rem", boxShadow: "0 0 0 1px #3a3a40, 0 0 0 3px #0e0e10, 0 24px 60px rgba(0,0,0,0.55)", boxSizing: "border-box", height: `min(46rem, calc(${APP_HEIGHT} - 9rem - var(--oh-bars-up, 0px)))`, minHeight: "24rem", minWidth: "min(17.5rem, calc(100vw - 1rem))", padding: "0.5rem" }
     : { ...rising, backgroundColor: "rgba(11, 11, 13, 0.97)", border: "1px solid rgba(255,255,255,0.1)", borderRadius: "16px", boxShadow: "-4px 0 24px rgba(0,0,0,0.4)", height: `min(calc(${APP_HEIGHT} - 9rem), max(calc(${APP_HEIGHT} - 16rem), 30rem))`, minHeight: "10rem", overflow: "hidden", width: isMobile ? "calc(100vw - 1rem)" : "24rem" };
   const day = weekdayOf(gameDate);
   const date = formatGameDateReadable(gameDate, "D MMMM YYYY") || gameDate;

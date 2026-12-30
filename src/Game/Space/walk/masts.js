@@ -13,7 +13,7 @@ const PARTS = 32, wideAt = (t) => 38 - 20 * t;
 /** The middle of a rib so far up it (0 to 1), `r` the size of its circle: [how far it leans over, how high]. */
 export const curve = (t, r) => [r - r * Math.cos(t * QUARTER), r * Math.sin(t * QUARTER)];
 
-const rib = (end, r, level) => {
+export const rib = (end, r, level) => {
   const at = [], normal = [], hue = [], seam = [], index = [], IRON = new Color("#5b626c"), DARK = new Color("#2b2f36"), PLATE = new Color("#3a4049"); let n = 0; const dice = () => shellDice(n += 1, Math.round(end * 100), 91);
   const put = (p, d, tint, u, v) => { at.push(p.x, p.y, p.z); normal.push(d.x, d.y, d.z); hue.push(tint.r, tint.g, tint.b); seam.push(u, v); return at.length / 3 - 1; };
   const face = (a, b, c, d, out, tint, u, v) => { const i = put(a, out, tint, 0, 0); put(b, out, tint, u, 0); put(c, out, tint, u, v); put(d, out, tint, 0, v); const turned = V().crossVectors(b.clone().sub(a), d.clone().sub(a)).dot(out) > 0; index.push(...(turned ? [i, i + 1, i + 2, i, i + 2, i + 3] : [i, i + 2, i + 1, i, i + 3, i + 2])); };
@@ -36,7 +36,7 @@ const rib = (end, r, level) => {
   const ring = (w, y) => [V(-w, y, -w), V(-w, y, w), V(w, y, w), V(w, y, -w)], low = ring(25, -13), top = ring(20.5, 13), cap = ring(17, 13); for (let k = 0; k < 4; k += 1) { const l = (k + 1) % 4, out = low[k].clone().add(low[l]).setY(6).normalize(); face(low[k], low[l], top[l], top[k], out, PLATE, 46, 15); if (level < 2) face(top[k], top[l], cap[l], cap[k], V(0, 1, 0), IRON, 40, 4); } face(...cap, V(0, 1, 0), DARK, 34, 34);
   const shape = new BufferGeometry(); for (const [name, rows, size] of [["position", at, 3], ["normal", normal, 3], ["color", hue, 3], ["seam", seam, 2]]) shape.setAttribute(name, new BufferAttribute(new Float32Array(rows), size)); shape.setIndex(index); return shape;
 };
-const ribStuff = (all) => {
+export const ribStuff = (all) => {
   const m = new MeshStandardMaterial({ roughness: 0.55, metalness: 0.25, vertexColors: true });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 seam;varying vec3 vAt;varying vec2 vSeam;varying float vUp;").replace("#include <project_vertex>", "#include <project_vertex>\nvAt=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;vSeam=seam;vUp=transformed.y;");

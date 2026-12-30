@@ -13,7 +13,7 @@ export const ThingsOver = ({ onClose, error = "", shuts = "", ...his }) => {
   return (
     <div className="oh-walk-things" role="dialog" aria-modal="true" aria-labelledby="oh-walk-things-name" onKeyDown={(event) => { if (event.key === "Escape") { event.stopPropagation(); onClose(); } }}>
       <div className="oh-win oh-walk-things-page">
-        <header><h2 id="oh-walk-things-name">Your things</h2><button ref={back} type="button" onClick={onClose}>Back{shuts && <> <kbd>{shuts}</kbd></>}</button></header>
+        <header><h2 id="oh-walk-things-name">Your equipment</h2><button ref={back} type="button" onClick={onClose}>Back{shuts && <> <kbd>{shuts}</kbd></>}</button></header>
         {error && <p role="alert">{error}</p>}
         <WornPanel {...his} />
       </div>
