@@ -70,6 +70,179 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Game/GameUI/menu/ (Menu.jsx, UnderPath.jsx), Game/GameUI/characterTabs.js.
+  {
+    id: "2026-12-more-on-the-bars",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "More within reach",
+      items: [
+        "The bar at the bottom left has You, Power, Science and Business again, beside Phone, People and Actions.",
+        "The Net stands with the other maps at the bottom right.",
+        "Settings and Exit game are at the top left of every map, right under the line that says where you are.",
+        "In the You window, Things is now called Equipment, and Properties has a page of its own above it.",
+      ],
+    }],
+  },
+  // The Editor's ridged horns, everywhere but on the temples (SceneMaker/js/parts/parts.js BACK).
+  {
+    id: "2027-01-horns-sit-right",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Ridged horns sit right",
+      items: [
+        "Two ridged horns on the forehead no longer cross and cover the eyes. They stand above the brows and curl back over the head.",
+        "On the top of the head, the ears, the cheeks, the chin, the back of the neck and the upper back they curl back or up too, and no longer into each other or into the head.",
+        "On the temples and everywhere else they are as they were. If you had turned a pair by hand in one of those places, look at it once more.",
+      ],
+    }],
+  },
+  // Game/Space/races/faceToFace.js, zoom/madeReady.js.
+  {
+    id: "2026-12-meeting-without-a-freeze",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Meeting other peoples without a freeze",
+      items: [
+        "Meeting the Liss for the first time no longer stops the game for many seconds on Windows. You see their picture at once, and they come alive on it when they are ready.",
+        "The Aliens page in Space no longer stops the game each time you open it.",
+        "On Windows, people get ready sooner everywhere: in scenes, in the Editor and in the streets.",
+      ],
+    }],
+  },
+  // Game/PoliticalMap/places/, runtime/townPlaces.js, runtime/ownMarkers.js.
+  {
+    id: "2026-12-places-and-markers",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Bars, banks and shops on the map",
+      items: [
+        "Press Places at the bottom of the map. The Atlas comes in close where you are, and shows the bars, restaurants, banks, shops, hotels, gyms and theatres of that town by their real names.",
+        "The list has the nearest first. Press one, there or on the map, and press Go there: you are there for the day.",
+        "In a bar you can have a drink or spend the evening with someone. At a bank you take out cash or pay it in. At a gym you train, and in a hotel you stay as long as you like.",
+        "Wherever it is, you can plan something there, and it goes in your week.",
+      ],
+    }, {
+      title: "Your own markers",
+      items: [
+        "Press Markers, then New marker, and press the map where it goes. Give it a name and a colour.",
+        "Press a marker to change it or take it off. Only you see them.",
+      ],
+    }],
+  },
+  // docs/integration/humanoids/PROGRESS.md: the heads that came after the last notice of theirs get their line here until this one has reached players.
+  {
+    id: "2026-12-fresh-faces-4",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "New faces in the Editor",
+      items: [
+        "Zadie, 28, with brown eyes, arched brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+        "Harper, 30, with blue-grey eyes, straight brows and a strong jaw, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+        "Selene, 27, with dark brown eyes, arched brows and full lips, is a new face for women. Her features can be mixed with those of the other women, and new people you meet can have her face.",
+      ],
+    }],
+  },
+  // The loops of the shaders stay loops for Windows' compiler (docs/integration/worlds/quick-shaders.md).
+  {
+    id: "2026-12-worlds-ready-sooner",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Special worlds are ready sooner",
+      items: [
+        "On Windows, the lightning of a storm planet now comes soon after the planet itself. It used to take about twenty seconds.",
+        "The glass world, the old copper giant and the hot springs are also ready sooner the first time you go there.",
+        "All of them look the same as before.",
+      ],
+    }],
+  },
+  // Space ports to choose from near the Earth (Game/Space/fly/PortChoice.jsx, port/list.js).
+  {
+    id: "2027-01-choose-a-space-port",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Land at the space ports of the Earth",
+      items: [
+        "Fly near the Earth and choose where to land: your own space port, Cape Canaveral, Kourou, Andøya or Baikonur. Press its number and your ship stands on its field. Get out and walk about.",
+        "Your launch site is on the list too. If you have it at one of the four ports everybody can land at, that port is your launch site.",
+        "Lift off and you are back in space over it. You can no longer fly over the Earth's ground or land anywhere else on it, and the Earth is much lighter to draw. A ship you left elsewhere on it stands at the nearest port.",
+      ],
+      button: "Close",
+    }],
+  },
+  // The Ordin's and the Berrotur's home worlds, the drying sea of Ross 154 III, the south end of the Ouranth's city.
+  {
+    id: "2027-01-worlds-of-stone-and-salt",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "One city from pole to pole",
+      items: [
+        "Once you have met the Ordin, their world is one black city from pole to pole, with lights that never go out.",
+        "Land on one of its great squares and walk between the towers. The largest of them stand 1,400 metres high.",
+        "From space you see hair-thin avenues, and the light gathered round the great towers.",
+      ],
+    }, {
+      title: "Land among the stepped hills of the Berrotur",
+      items: [
+        "Once you have met the Berrotur, the hills of their world are cut into level fields from the water to the top, with stone walls between them.",
+        "Still water stands on many of the fields and shows the sky. On others there are young shoots, ripe grain or grass.",
+        "You land on a field above a bay. Paths lead up and down the hill from there.",
+        "Woods stand only on the tops of the hills.",
+      ],
+    }, {
+      title: "Inside the shell of ice",
+      items: [
+        "Once you have met the Hrogarn, the ice of their world is wound into one great shell, ridge upon ridge, and you see it from space.",
+        "You land inside a coil of ice three kilometres wide. Walk along its floor, between a round white slope and a cliff of old blue ice.",
+        "Fine ice in the air draws a ring of light round the sun.",
+      ],
+    }, {
+      title: "The rose salt lakes",
+      items: [
+        "Ross 154 III was one more blue sea. Now it is drying up: lakes of rose brine lie between plains of white salt, from pole to pole.",
+        "The brine is so still that the whole sky stands in it. Walk out, and the evening of a low red star is over you and under you.",
+        "Look down: the water is clear, rims of white salt run through it, and cubes of salt grow under your feet.",
+        "Towers of salt stand in the lakes, some as high as fifty floors. Fly between them, or walk up to one.",
+        "There are eight places to come down on. Found a colony there, walk out of it, and you come to the brine.",
+      ],
+    }, {
+      title: "The gate of the Ouranth",
+      items: [
+        "Turn round as you come into the city of the Ouranth: a great gate now closes the valley behind you, two folded wings of pearl between two horns that hold a small star.",
+        "The gate stays shut. On both sides of it a wall full of lit windows climbs with the terraces, with round towers under feathers.",
+        "The clouds over the city are gone. You see the same black sky, stars and white sun as on the shell outside, and the great ribs of the shell rise behind the wall.",
+      ],
+    }],
+  },
+  // Clothes made from found models.
+  {
+    id: "2027-01-dress-and-leathers",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A black evening dress with silver chains",
+      items: [
+        "A short black satin dress in two parts, a draped top and a wrapped skirt, both hung with strands of silver.",
+        "You find it under Clothes, with the dresses. It is put on whole: the top and the skirt can't be worn apart.",
+        "It comes in its own colours and is for women. Only you put it on somebody: people the game dresses by itself never wear it.",
+      ],
+    }, {
+      title: "Black riding leathers over blue jeans",
+      items: [
+        "Black leather riding trousers, open at the front and back over dark blue jeans, with a double buckle and guards from the knee down.",
+        "You find them under Clothes, with the trousers. The leathers and the jeans are one piece, and any boots go under them.",
+        "They come in their own colours and are for women. Only you put them on somebody: people the game dresses by itself never wear them.",
+      ],
+    }],
+  },
   // Game/Space/world/lightning.js.
   {
     id: "2026-12-space-opens-smoothly",
