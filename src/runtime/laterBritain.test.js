@@ -131,3 +131,10 @@ test("an election is counted once: the night, its event and the House say the sa
   const moved = agree(play(reload(pushed.world), "2017-04-20", "2017-06-09").world, "gb-general-2017", "2017-06-09");
   assert.ok(moved["labour-party"] > 262 && moved["conservative-party"] < 317, JSON.stringify(moved));
 });
+
+test("the election of 2017 is won, not only come first in, by whoever has more than half of the seats", () => {
+  const w = play(world(), "2017-01-01", "2017-05-01").world, open = openVotes(w, { date: "2017-05-01", beats }), vote = open.find((one) => one.date === "2017-06-08");
+  const pushed = withPush(w, { vote: vote.name, side: "Conservative and Unionist Party", size: "huge", points: 20, what: "x" }, { date: "2017-05-01", open }).world;
+  const told = play(pushed, "2017-05-01", "2017-06-09").events.find((event) => event.date === "2017-06-08");
+  assert.equal(told.title, "Conservatives win the general election"); assert.match(told.description, /It has more than half of the 650/);
+});
