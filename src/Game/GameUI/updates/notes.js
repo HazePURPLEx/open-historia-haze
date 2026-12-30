@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-the-town-in-its-country",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The right Cambridge",
+        items: [
+          "A home or a shop of yours in Cambridge, Canada counts as Canada when time skips. Before, it counted as England.",
+          "That goes for every town whose name another country has too, when you write the country behind it.",
+        ],
+      },
+    ],
+  },
   // Report 281: SceneMaker/js/page/extras.js asNow.
   {
     id: "2027-01-parts-as-they-are",
