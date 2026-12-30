@@ -84,6 +84,8 @@ const stockCodesFor = (polity) => {
 // field, so name/alias fallback is allowed only when every resolvable candidate
 // points to the SAME built-in flag. Ambiguous historical/composite identities
 // therefore still require an authored flag or mapRef.
+// A formal name the country lists no longer hold, for its flag alone (the name by itself could be the ancient kingdom).
+const FLAG_OF_FORMER_NAME = Object.freeze({ "republic of macedonia": "MKD" });
 const stockFlagForRecord = (record) => {
   if (!record || typeof record !== "object") return null;
 
@@ -95,7 +97,7 @@ const stockFlagForRecord = (record) => {
 
   const codes = new Set();
   for (const candidate of candidates) {
-    const code = resolveStockCountryCode(candidate);
+    const code = resolveStockCountryCode(candidate) || FLAG_OF_FORMER_NAME[candidate.toLowerCase()];
     if (code) codes.add(code);
   }
 
