@@ -23,7 +23,7 @@ export const createNear = ({ folk, pack, most = 8, rowOf }) => {
       const eye = camera.position; let want = null, far = WANTS;
       for (const one of list) { if (one.away || one.gone || one.fade < 1) { if (one.body) leaves(one.body); continue; } const d = Math.hypot(one.x - eye.x, one.y + 1.5 - eye.y, one.z - eye.z); if (one.body) { if (d > LEAVES) leaves(one.body); continue; } if (d < far && !bodies.some((it) => it.which === one.which) && rowOf(pack.looks[one.which])) { want = one; far = d; } if (d > NEAR) continue; const body = bodies.find((it) => it.which === one.which && it.one && !it.who); if (body) { body.who = one; one.body = body; one.near = 0; body.one.awaits = false; } }
       if (want && !making && !gone) { if (bodies.length < most) make(want.which); else { const free = bodies.filter((it) => it.one && !it.who).sort((a, b) => b.idle - a.idle)[0]; if (free && free.idle > 4) make(want.which, free); } }
-      for (const body of bodies) { const { who, one } = body; body.idle = who ? 0 : body.idle + dt; if (!who) continue; who.near = Math.min(1, who.near + dt / SOFT); Object.assign(one, { x: who.x, z: who.z, turn: who.turn }); one.view.group.scale.setScalar(who.tall); }
+      for (const body of bodies) { const { who, one } = body; body.idle = who ? 0 : body.idle + dt; if (!who) continue; who.near = Math.min(1, who.near + dt / SOFT); Object.assign(one, { x: who.x, z: who.z, turn: who.turn }); }
       folk.step(dt, { threat: null, camera, reach: 40 }); for (const { who, one } of bodies) if (who) { one.view.group.position.y = who.y; one.view.group.updateMatrixWorld(true); }
     },
     dispose() { gone = true; for (const body of bodies) leaves(body); },
