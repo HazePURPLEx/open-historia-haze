@@ -13,6 +13,7 @@ import {
     JSON_URLS,
     loadCountryNames,
     loadRegionCatalog,
+    loadRollbackSnapshotIndex,
     readJson,
     writeJson,
 } from "../../runtime/assets.js";
@@ -3571,9 +3572,8 @@ const ToolView = ({ tool, header, busy, status, statusFailed, game, polities, re
             // Not one saved for a turn whose write then failed: it is at the
             // current round, and would be listed as the most recent turn.
             Promise.all([
-                // The cached archive, shared (gameplay.js loadRollbackSnapshots):
-                // a forced read with a copy re-parsed and deep-copied all of it.
-                readJson(JSON_URLS.snapshots, { defaultValue: [], clone: false }),
+                // The index: their rounds and dates are all that is listed.
+                loadRollbackSnapshotIndex(),
                 // Unread, the round is unknown and every restore point is listed.
                 readJson(JSON_URLS.game, { force: true }).catch(() => null),
             ])

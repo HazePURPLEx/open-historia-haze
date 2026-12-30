@@ -11,6 +11,7 @@
 import React, { useMemo, useState } from "react";
 import { HOME_KINDS, homeKindOf, nextHome } from "../../runtime/homeRise.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { shortDay } from "./shortDay.js";
 import { ageNow, hasStopped } from "../../runtime/ages.js";
 import { newestFirst, powerIsOff, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
 import { workersOf } from "../../runtime/workers.js";
@@ -249,7 +250,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         </Card>
         <Card title="Health">
           <Line whole left={sheet.health.condition || "Well"} />
-          {sheet.health.injuries.map((injury) => <Line key={injury.id} whole left={injury.what} right={injury.heals ? `heals ${formatGameDateReadable(injury.heals, "D MMM")}` : undefined} />)}
+          {sheet.health.injuries.map((injury) => <Line key={injury.id} whole left={injury.what} right={injury.heals ? `heals ${shortDay(injury.heals)}` : undefined} />)}
           {next && <div style={{ color: SOFT, fontSize: "0.86rem", marginTop: "0.35rem" }}>{`${next.turns} on ${formatGameDateReadable(next.date)}.`}</div>}
         </Card>
         <Card title="Money in and out">
