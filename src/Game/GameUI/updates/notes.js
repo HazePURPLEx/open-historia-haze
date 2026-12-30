@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // tools/scene-maker-heads/made/recipes.json: woman-36-east-asian-243, 242, 244, woman-43-white-230.
+  {
+    id: "2027-01-four-faces-mended",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Four faces in the Editor are mended",
+      items: [
+        "Minji, Dewi and Lihua no longer have a small dark crack beside the nose, and Irena no longer has two dents in her neck. They are still themselves, with a slightly different nose, and Irena a slightly different jaw.",
+      ],
+    }],
+  },
   // The ship is shown once the ground under it stands.
   {
     id: "2026-12-ship-on-its-ground",
