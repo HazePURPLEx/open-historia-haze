@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Eight more of page/cast.js, by the words on their cards
+  {
+    id: "2026-12-they-look-as-their-page-says",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "They look as their page says",
+      items: [
+        "Eight women of Rise to Power now look the way their page describes them: Imogen Thursfield, Saskia Lowther-Hale, Clemency Ashworth, Harriet Penrose, Delphine Marchbank, Katya Voronova, Ingrid Lindqvist and Livia Marchetti. Before, their looks were drawn by chance.",
+        "It is so in games you have already begun, too. A look you have saved for one of them stays as you made it.",
+        "In the Editor they are under Made for you, so you can start from them or change them.",
+      ],
+    }],
+  },
   // GameUI/settings.jsx (rowStatus), AI/providerConfig.js (entrySetupMissing)
   {
     id: "2026-12-ready-means-ready",
