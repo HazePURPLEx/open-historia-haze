@@ -9,12 +9,13 @@ import { CLOSE, facing, HEARS, lookAt, towards, turnedTo } from "./facing.js";
 import { drawnHere } from "./looks.js";
 import { createNight } from "./night.js";
 import { alleySpot, barSpot, doorSpot, indoors, lampsOf, plotSpot, shopLights, streetSpots, towerLights } from "./spots.js";
+import { lampsReady } from "../zoom/madeReady.js";
 
 const HOW = Object.freeze({ dealer: [["standhip", "armsfolded"], "neutral"], stranger: [["standhip", "armsdown"], "warm"] }), USUAL = [["stand", "armsdown"], "smile"], MOST = 8, ROOM = 0.24, FIRST = ["partner", "dealer", "friend", "known", "stranger"]; // (Where more are about than can be drawn at once, those who matter most to him are.)
 // Where there is no air people work outside in suits: whose suit by what stands there, and all else a worker's. OUTSIDE: of those he doesn't know, so many are out there when domes stand, by these works first.
 const SUIT = Object.freeze({ garrison: "guard", port: "pilot" }), suitFor = (what) => SUIT[what] || "worker", OUTSIDE = 3, WORKS = ["port", "garrison", "mine", "shipyard", "works", "power"], IN_SUIT = 1.72;
 export const createTown = ({ walk, city, solid, people, hour, near = { x: 0, z: 0 }, made: looks = [], posts = true, light = true }) => {
-  const night = createNight(walk, { hour, lamps: [...lampsOf(city), ...shopLights(city), ...towerLights(city), ...(walk.doorLamps || [])], own: light }), bar = barSpot(city, solid, near), alley = alleySpot(city, solid, near), built = [], doors = new Map(), used = [bar, alley].filter(Boolean), folk = [];
+  const night = createNight(walk, { hour, lamps: [...lampsOf(city), ...shopLights(city), ...towerLights(city), ...(walk.doorLamps || [])], own: light, turn: walk.renderer?.compile ? (all, on, gone) => { void lampsReady(walk.renderer, walk.scene, walk.camera, all, on, { gone }); } : null }), bar = barSpot(city, solid, near), alley = alleySpot(city, solid, near), built = [], doors = new Map(), used = [bar, alley].filter(Boolean), folk = [];
   const set = (one) => { walk.scene.add(one.mesh); solid.add(one.solid); night.add(one.lights); built.push(one); return one.stands; }, inBar = bar && set(createBar(bar, walk.stuff)), inAlley = alley && set(createAlley(alley, walk.stuff)), streets = streetSpots(city, solid, MOST, near, walk.meets); let guests = 0, out = [], made = [];
   const place = ({ at, what, keeps }, name) => {
     if (at === "bar") return keeps ? inBar?.keeper : inBar?.[`guest${guests++}`]; if (at === "alley") return inAlley?.dealer; if (at === "street") return out.shift();

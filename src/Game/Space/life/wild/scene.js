@@ -13,6 +13,7 @@ import { bringFlat, bringThing } from "./bring.js";
 import { dyeOf } from "./dye.js";
 import { createGait } from "./gait.js";
 import { flatShape, flatStuff, shadowStuff, wildStuff } from "./stuff.js";
+import { lampsReady } from "../../zoom/madeReady.js";
 
 // `tall`: how high they grow, in metres, from and to; `cell`: one at most in a square so wide; `reach`: how far off they are still drawn; `grove`: how wide a wood of them is, and `part` how full; `leans`: in the wind, in its own height;
 // `crooked`: how far from upright some stand; `glows`: how brightly, 1 as it came; `sunk`: how much of its height is under the ground; `varied`: they are of many builds;
@@ -105,7 +106,8 @@ const alike = (shape) => { const g = new BufferGeometry(); for (const [name, one
 export const blobStuff = () => new ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -30, uniforms: { much: { value: 0.5 } }, vertexShader: "varying vec2 q;void main(){q=position.xz;gl_Position=projectionMatrix*modelViewMatrix*instanceMatrix*vec4(position,1.);}", fragmentShader: "varying vec2 q;uniform float much;void main(){float r=length(q);gl_FragColor=vec4(0.,0.,0.,much*smoothstep(1.,.15,r));}" });
 
 /** `all`: what the rest of the picture is drawn with (walk/scene.js); `place`: which world; `bars`: its four, 0 to 1. Put `group` in the scene; it fills as the files come, and `ready` says when it has them all. */
-export const createWild = ({ all, place, bars }) => {
+export const createWild = ({ all, place, bars, turn = null }) => {
+  let shines = false;
   const its = wildOn(place), dye = its.dye ? dyeOf({ ...its.dye, light: its.light }) : null, firs = firsOn(place, bars), group = new Group(), night = { value: 0 }, salt = saltOf(place), held = [], lit = [], plants = [], beasts = [], round = its.beasts.some(({ key }) => BEASTS[key].sits) ? SITS : ROUND, sooner = new Map(), rises = new Map(), rings = new Map(), lush = place === SWAMP ? 0.08 : 0, thick = lush ? 1.5 : THICK[starWorld(place)?.kind] ?? 1; // (A swamp is overgrown.)
   // (In a drowned land some of the trees stand in the pools, and the animals wade; nobody comes nearer to lava than this.)
   const bog = themeOf(place, bars)?.bog, wades = bog ? (bog.lava ? 0.6 : -0.3) : 0; let ready = false, gone = false, wood = null, blobs = null;
@@ -165,7 +167,7 @@ export const createWild = ({ all, place, bars }) => {
 
   // --- The light of those that glow. One that is no longer among the nearest goes out softly before its light is another's; by day there are none, and they cost nothing.
   const shine = (dt) => {
-    if (lit.length && lit[0].light.visible !== night.value > 0.02) for (const { light } of lit) light.visible = night.value > 0.02; if (!lit.length || night.value <= 0.02) return;
+    if (lit.length && shines !== night.value > 0.02) { shines = night.value > 0.02; const lamps = lit.map(({ light }) => light); if (turn) turn(lamps, shines, () => gone); else for (const light of lamps) light.visible = shines; } if (!lit.length) return; if (night.value <= 0.02) { for (const { light } of lit) light.intensity = 0; return; }
     const best = plants.flatMap(({ name, sets }) => (SHINES[name] ? [sets[0], sets[1]].flatMap(({ rows }) => rows.map((row) => ({ row, name, by: Math.hypot(row.x - him.x, row.z - him.z) - row.tall }))) : [])).filter(({ by }) => by < LIT).sort((a, b) => a.by - b.by).slice(0, LIGHTS), want = new Set(best.map(({ row }) => row.id)), has = new Set(lit.map(({ on }) => on?.row.id)), next = best.filter(({ row }) => !has.has(row.id));
     for (const one of lit) {
       if (one.much < 0.01 && !want.has(one.on?.row.id)) { one.on = next.shift() || null; if (one.on) { const { row, name } = one.on, [tint, , reach, up] = SHINES[name]; one.light.color.set(its.light || tint); one.light.distance = 3 + row.tall * reach; one.light.position.set(row.x, row.y + row.tall * up, row.z); } }
@@ -343,7 +345,7 @@ export const createWild = ({ all, place, bars }) => {
 
 /** The same round a city on foot whose land walk/scene.js draws itself: what it needs of `walk` and gives back to it, so that nobody walks through a trunk there either. `edge`: nothing stands beyond it. */
 export const wildRound = (walk, { place, bars, seed }) => {
-  const wild = createWild({ all: walk.all, place, bars }), { solid, edge } = walk; if (!wild.any) return wild;
+  const wild = createWild({ all: walk.all, place, bars, turn: (lamps, on, gone) => { void lampsReady(walk.renderer, walk.scene, walk.camera, lamps, on, { gone }); } }), { solid, edge } = walk; if (!wild.any) return wild;
   wild.from({ height: (x, z) => walk.ground(x, z), sea: walk.sea, seed, keepOff: (x, z) => (Math.max(Math.abs(x), Math.abs(z)) > edge - 20 ? 0 : walk.land.beside(x, z)) }); walk.scene.add(wild.group);
   walk.solid = () => { const its = solid(); return { ...its, clear(x, z, r, ...how) { const a = its.clear(x, z, r, ...how), b = wild.clear(a.x, a.z, r); return b.x === a.x && b.z === a.z ? a : its.clear(b.x, b.z, r, ...how); } }; }; return wild;
 };

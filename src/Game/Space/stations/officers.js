@@ -23,7 +23,7 @@ export const createOfficers = async ({ hall, solid, eye }) => {
     scene.position.set(x, 0, z); scene.rotation.y = turn; scene.traverse((mesh) => { if (!mesh.isMesh) return; mesh.castShadow = !mesh.material.transparent; mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.material.color.setScalar(LIT); }); group.add(scene);
     const mixer = new AnimationMixer(scene); mixer.clipAction(animations.find(({ name }) => name === move)).play(); mixer.setTime(from); return mixer;
   });
-  solid.post(at.x, at.z, 0.4); solid.post(at.x, at.z - 0.8, 0.5); solid.post(at.by.x, at.by.z, 0.4); hall.scene.add(group);
+  solid.post(at.x, at.z, 0.4); solid.post(at.x, at.z - 0.8, 0.5); solid.post(at.by.x, at.by.z, 0.4); group.visible = !hall.joins; hall.scene.add(group); await hall.joins?.(group); group.visible = true;
   return {
     group, step(dt) { for (const one of mixers) one.update(dt); },
     dispose() { for (const one of mixers) one.stopAllAction(); hall.scene.remove(group); group.traverse((mesh) => { if (!mesh.isMesh) return; mesh.geometry.dispose(); mesh.skeleton?.dispose(); if (mesh !== crate) for (const key of PICTURES) mesh.material[key]?.dispose(); mesh.material.dispose(); }); },

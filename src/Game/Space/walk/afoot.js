@@ -19,6 +19,7 @@ import { plotMiddle } from "./plan.js";
 import { beforeDoors } from "./seatInside.js";
 import { createWalker, EYE } from "./walker.js";
 import { createWalkers } from "./walkers.js";
+import { joinsReady } from "../zoom/madeReady.js";
 
 /** How wide he sees, in degrees: going about, and while he talks to somebody. */
 export const SEES = 65; const TALKS = 42, BESIDE = 6, ROOM = 0.55;
@@ -48,11 +49,11 @@ export const makeAfoot = function* ({ walk, solid = walk.solid(), city, place, p
     const rows = [...folk.filter(({ spot }) => spot?.at === "street"), ...folk.filter(({ spot }) => spot?.at === "park")], one = rows.find((row) => sees(row, by(row))) || rows[0] || folk[0]; if (one) { const to = by(one); return { ...to, turn: Math.atan2(one.x - to.x, to.z - one.z) }; }
     const from = air.domes.find((dome) => dome.air > 0.9) || beforeIt(plotMiddle(city.plots[0]?.at ?? 0)); return { ...roomBy((x, z) => !taken(x, z) && under(x, z), from.x, from.z), turn: 0 };
   })();
-  yield; const bodies = createPeople({ scene: walk.town, base, city, air, solid, looks: async (row) => (row.race ? lookOfRace(row.race, row, FILES) : row.suit ? suited(row, FILES, { role: row.suit, dust: soilOf(place).dust }, await looks(row)) : looks(row)), toSun: walk.all.toSun, airy: walk.all.airy }), locks = createLocks(city, begins), machines = []; for (const make of [createMachines, createWalkers]) { yield; machines.push(make({ town: walk.town, city, solid, stuff: walk.stuff, trees: walk.trees, calm, light: walk.inAir })); } yield; const barred = { ...(outdoors?.solid || solid), clear: (x, z, ...how) => { const to = (outdoors?.solid || solid).clear(x, z, ...how); if (!walker) return to;
+  yield; const ready = walk.renderer?.compile ? (group) => joinsReady(walk.renderer, walk.scene, walk.camera, group) : null, bodies = createPeople({ scene: walk.town, base, city, air, solid, looks: async (row) => (row.race ? lookOfRace(row.race, row, FILES) : row.suit ? suited(row, FILES, { role: row.suit, dust: soilOf(place).dust }, await looks(row)) : looks(row)), toSun: walk.all.toSun, airy: walk.all.airy, ready }), locks = createLocks(city, begins), machines = []; for (const make of [createMachines, createWalkers]) { yield; machines.push(make({ town: walk.town, city, solid, stuff: walk.stuff, trees: walk.trees, calm, light: walk.inAir })); } yield; const barred = { ...(outdoors?.solid || solid), clear: (x, z, ...how) => { const to = (outdoors?.solid || solid).clear(x, z, ...how); if (!walker) return to;
     // (Nobody is walked through. Whoever lies there is stepped over.)
     for (const one of bodies.all) { const dx = to.x - one.x, dz = to.z - one.z, far = Math.hypot(dx, dz); if (one.health > 0 && !one.awaits && far < ROOM && far > 1e-4 && Math.hypot(walker.me.x - one.x, walker.me.z - one.z) > far) { to.x = one.x + (dx / far) * ROOM; to.z = one.z + (dz / far) * ROOM; } }
     if (Math.hypot(walker.me.x - to.x, walker.me.z - to.z) > 1e-6) for (const one of machines) Object.assign(to, one.clear(to.x, to.z)); return air.stopped(walker.me, to.x, to.z); } }; let walker = null; walker = createWalker({ ...begins, solid: barred, air: locks ? locks.air : null, ground, sea, edge, gravity: pullAt(place) });
-  yield; const keepers = walk.shops?.length ? createKeepers({ shops: walk.shops, scene: walk.town, base, city, toSun: walk.all.toSun, airy: walk.all.airy }) : null;
+  yield; const keepers = walk.shops?.length ? createKeepers({ shops: walk.shops, scene: walk.town, base, city, toSun: walk.all.toSun, airy: walk.all.airy, ready }) : null;
   // What stops a shot: the houses and what stands between them, not the glass (arms/glass.js) and not the ground.
   const solids = []; walk.town.traverse((mesh) => { if (mesh.isMesh && mesh.castShadow && !mesh.isInstancedMesh && mesh.geometry.attributes.stuff) solids.push(mesh); }); walk.camera.near = 0.1;
   const fight = createFight({ walk, walker, clear: barred.clear, solids, sounds, city, air, people: () => bodies, tell, rocket: rules.rocket, blade: rules.blade }); let talks = null, sees = SEES, shots = 0; const head = new Vector3();
