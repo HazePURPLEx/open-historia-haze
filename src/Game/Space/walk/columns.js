@@ -1,6 +1,6 @@
 /*! Open Historia — black six-sided columns along a shore, where lava met the sea © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // For a world whose theme has `isle` (runtime/space/age/worldThemes.js). They stand in fields along the water, shoulder to shoulder like the pipes of an organ, highest in the middle of a field and lowest where the sea works on them. Each is one shape, put down many times. All of it is counted from where ships come down, metres east and south.
-import { Color, CylinderGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial, Vector3 } from "three";
+import { BufferAttribute, Color, CylinderGeometry, Group, InstancedBufferAttribute, InstancedMesh, Matrix4, MeshStandardMaterial, Vector3 } from "three";
 import { hash } from "../ground/land.js";
 import { cliffAt, TOP } from "../open/isle.js";
 import { FAR, SKY } from "./air.js";
@@ -10,9 +10,9 @@ export const APART = 1.06, OPEN = 34;
 const soft = (x, z, seed) => { const i = Math.floor(x), j = Math.floor(z), f = x - i, g = z - j, a = f * f * (3 - 2 * f), b = g * g * (3 - 2 * g), m = (p, q, t) => p + (q - p) * t; return m(m(hash(i, j, seed), hash(i + 1, j, seed), a), m(hash(i, j + 1, seed), hash(i + 1, j + 1, seed), a), b); };
 const smooth = (from, to, v) => { const t = Math.max(0, Math.min(1, (v - from) / (to - from))); return t * t * (3 - 2 * t); };
 /** All of them within `reach` of the landing place: { x, z, foot: how high the ground lies there, top, r, turn, luck }. `land(e, s)`: { high: over the water, out: from its edge, under 0 on land }. */
-export const columnsOf = (land, reach = 230) => {
+export const columnsOf = function* (land, reach = 230) {
   const rows = [], many = Math.ceil(reach / (APART * 0.866));
-  for (let j = -many; j <= many; j += 1) for (let i = -many; i <= many; i += 1) {
+  for (let j = -many; j <= many; j += 1) { if (j % 40 === 0) yield; for (let i = -many; i <= many; i += 1) {
     const x = (i + (j & 1) * 0.5) * APART, z = j * APART * 0.866, off = Math.hypot(x, z); if (off > reach || off < OPEN) continue;
     // (Along a cliff they are the cliff: from its edge down to the sea, step by step. Elsewhere they stand in fields.)
     const cliff = cliffAt(x, z), field = soft(x / 23 + 40, z / 23 + 40, 91) * 0.72 + soft(x / 8 + 40, z / 8 + 40, 92) * 0.28; if (field < 0.56 && cliff < 0.25) continue; const { high, out } = land(x, z); if (out > 15 || out < -36) continue; const luck = hash(i, j, 93); let tall = 0;
@@ -20,12 +20,14 @@ export const columnsOf = (land, reach = 230) => {
     if (cliff > 0.25 && out > -15) { const edge = out + 7 * (soft(x / 9 + 40, z / 9 + 40, 96) - 0.2) + 1.6 * luck, step = smooth(13, -9, edge); tall = Math.max(tall, (TOP - 0.3) * step ** 0.85 * cliff - hash(i, j, 97) * (0.3 + 3.4 * step * (1 - step)) - high); }
     if (tall < 0.14 || high + tall < 0.12) continue; // (What doesn't come out of the water isn't seen.)
     rows.push({ x, z, foot: high, top: high + tall, r: APART * (0.56 + 0.03 * hash(i, j, 94)), turn: (hash(i, j, 95) - 0.5) * 0.16, luck });
-  }
+  } }
   return rows;
 };
-/** `all`: what the rest of the picture is drawn with. Put `group` where the landing place is, at the height of the sea. */
-export const createColumns = (all, land) => {
-  const rows = columnsOf(land), group = new Group(), shape = new CylinderGeometry(1, 1, 1, 6, 1).toNonIndexed(); shape.computeVertexNormals(); shape.translate(0, -0.5, 0);
+// (Nobody sees one from below.)
+const withoutFoot = (shape) => { shape.clearGroups(); shape.setDrawRange(0, Infinity); for (const [name, its] of Object.entries(shape.attributes)) shape.setAttribute(name, new BufferAttribute(its.array.slice(0, 54 * its.itemSize), its.itemSize)); return shape; };
+/** `all`: what the rest of the picture is drawn with. It is made a piece at a time. Put `group` where the landing place is, at the height of the sea. */
+export const createColumns = function* (all, land) {
+  const rows = yield* columnsOf(land); yield; const group = new Group(), shape = withoutFoot(new CylinderGeometry(1, 1, 1, 6, 1).toNonIndexed()); shape.computeVertexNormals(); shape.translate(0, -0.5, 0);
   const stuff = new MeshStandardMaterial({ color: new Color(0.115, 0.134, 0.156), roughness: 0.42, metalness: 0 });
   stuff.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute vec2 its;varying vec3 vAt,vOut,vIn;varying vec2 vIts;").replace("#include <project_vertex>", "#include <project_vertex>\n{vec4 q=instanceMatrix*vec4(transformed,1.);vAt=(modelMatrix*q).xyz;vOut=normalize(mat3(modelMatrix)*mat3(instanceMatrix)*(objectNormal/vec3(dot(instanceMatrix[0].xyz,instanceMatrix[0].xyz),dot(instanceMatrix[1].xyz,instanceMatrix[1].xyz),dot(instanceMatrix[2].xyz,instanceMatrix[2].xyz))));vIn=vec3(transformed.xz,q.y);vIts=its;}");

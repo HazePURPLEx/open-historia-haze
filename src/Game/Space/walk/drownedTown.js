@@ -7,7 +7,7 @@ import { hash } from "../ground/land.js";
 import { coarse } from "./coarse.js";
 import { createColumns } from "./columns.js";
 import { NAIUN } from "./deep/look.js";
-import { cityParts, groundHome, lampStalk, smallTrees, STALKS } from "./deep/parts.js";
+import { cityInSteps, groundHome, lampStalk, smallTrees, STALKS } from "./deep/parts.js";
 import { BEYOND, HOMES, TREES } from "./deep/plan.js";
 import { createStuff, OVER } from "./stuff.js";
 
@@ -81,8 +81,8 @@ export const chains = () => {
   }
   return spots;
 };
-/** `all`: what the rest of the picture is drawn with (scene.js); `heights`: open/height.js; `theme`. Put `group` in the scene and say with `from({ site })` where everything is counted from (land/way.js siteOn). */
-export const createDrownedTown = (all, heights, theme) => {
+/** `all`: what the rest of the picture is drawn with (scene.js); `heights`: open/height.js; `theme`. It is made a piece at a time, so that the game goes on meanwhile. Put `group` in the scene and say with `from({ site })` where everything is counted from (land/way.js siteOn). */
+export const createDrownedTown = function* (all, heights, theme) {
   const its = theme.isle, group = new Group(), town = new Group(), below = new Scene(), under = new Group(), seaAt = { value: new Vector4(0, 0, 0, 0) }, held = [], lights = [], put = new Matrix4(), here = V(0, -1e9, 0), tone = new Color("#7cd8f5"); below.matrixWorldAutoUpdate = false; below.add(under);
   const first = heights.isles.all[0], deepAt = (x, z) => { const e = its.town[0] + x, s = its.town[1] + z, [a, b, c] = [0, 1, 2].map((k) => first.up[k] + (first.east[k] * e + first.south[k] * s) / heights.radius), l = Math.hypot(a, b, c), found = heights.isles.at(a / l, b / l, c / l, 6); return found ? Math.max(0.2, -found.high + 150 * found.far) : 700; };
   const stuff = createStuff({ ...all, day: { value: 0.25 }, seaAt }, { extra: { ...NAIUN, key: "deep-under", head: `${NAIUN.head}${SEEN}`, kinds: `${NAIUN.kinds}\nglow*=2.6;c*=1.3;`, seen: "seenUnder" } }); held.push(stuff);
@@ -90,15 +90,15 @@ export const createDrownedTown = (all, heights, theme) => {
   const lit = (from, one) => { const k = one.s || 1, c = Math.cos(-one.turn) * k, s = Math.sin(-one.turn) * k; for (const shine of from) lights.push({ big: shine.big * k, much: shine.much, x: one.x + shine.x * c + shine.z * s, y: shine.y * k + (one.y || 0), z: one.z - shine.x * s + shine.z * c }); };
   // (The town itself, at the depth it lies in; and the rest of the city.)
   const down = (one) => ({ ...one, y: -its.floor }), more = quarters(deepAt), near = BEYOND.filter(({ x, z }) => Math.hypot(x, z) < 205 && deepAt(x, z) > its.floor - 9);
-  { const made = cityParts(), mesh = add(coarse(made.shapes, 0.5)); mesh.position.y = -its.floor; lit(made.lights, { x: 0, y: -its.floor, z: 0, turn: 0 }); }
-  const kinds = smallTrees(0.8, true); kinds.forEach((made, kind) => { for (const [rows, cell] of [[[...TREES, ...near].map(down), 0.5], [more.trees, 2.4]]) { const some = rows.filter((one) => one.kind === kind); if (!some.length) continue; add(coarse(made.shapes, cell), some); for (const one of some) lit(made.lights, one); } });
-  { const made = groundHome(0.4, true); for (const [rows, cell] of [[HOMES.map(down), 0.5], [more.homes, 1.6]]) { add(coarse(made.shapes, cell), rows); for (const one of rows) lit(made.lights, one); } } { const made = lampStalk(true); add(made.shapes[0], STALKS.map(down)); for (const one of STALKS.map(down)) lit(made.lights, one); }
-  { const shape = spireShape(), made = spireStuff(tone, all, seaAt), rows = more.spires, its_ = new Float32Array(rows.length * 2), mesh = new InstancedMesh(shape, made, rows.length); rows.forEach((one, n) => { mesh.setMatrixAt(n, put.makeRotationY(one.turn).scale(V(one.r, one.tall, one.r)).setPosition(one.x, one.y, one.z)); its_[n * 2] = one.luck; its_[n * 2 + 1] = hash(n, 1, 90); lights.push({ x: one.x, y: one.y + one.tall * 0.98, z: one.z, big: 9, much: 0.8 }, { x: one.x, y: one.y + one.tall * 0.45, z: one.z, big: 34, much: 0.55 }, { x: one.x, y: one.y + 6, z: one.z, big: 24, much: 0.9 }); }); shape.setAttribute("its", new InstancedBufferAttribute(its_, 2)); mesh.frustumCulled = false; under.add(mesh); held.push(shape, made, mesh); }
+  yield; { const made = yield* cityInSteps(1.05); yield; const mesh = add(coarse(made.shapes, 0.8)); mesh.position.y = -its.floor; lit(made.lights, { x: 0, y: -its.floor, z: 0, turn: 0 }); }
+  for (let kind = 0; kind < 3; kind += 1) { yield; const [made] = smallTrees(1, true, kind); for (const [rows, cell] of [[[...TREES, ...near].map(down), 0.9], [more.trees, 3.4]]) { const some = rows.filter((one) => one.kind === kind); if (!some.length) continue; yield; add(coarse(made.shapes, cell), some); for (const one of some) lit(made.lights, one); } }
+  yield; { const made = groundHome(0.4, true); yield; for (const [rows, cell] of [[HOMES.map(down), 0.7], [more.homes, 2.6]]) { add(coarse(made.shapes, cell), rows); for (const one of rows) lit(made.lights, one); } } { const made = lampStalk(true); add(made.shapes[0], STALKS.map(down)); for (const one of STALKS.map(down)) lit(made.lights, one); }
+  yield; { const shape = spireShape(), made = spireStuff(tone, all, seaAt), rows = more.spires, its_ = new Float32Array(rows.length * 2), mesh = new InstancedMesh(shape, made, rows.length); rows.forEach((one, n) => { mesh.setMatrixAt(n, put.makeRotationY(one.turn).scale(V(one.r, one.tall, one.r)).setPosition(one.x, one.y, one.z)); its_[n * 2] = one.luck; its_[n * 2 + 1] = hash(n, 1, 90); lights.push({ x: one.x, y: one.y + one.tall * 0.98, z: one.z, big: 9, much: 0.8 }, { x: one.x, y: one.y + one.tall * 0.45, z: one.z, big: 34, much: 0.55 }, { x: one.x, y: one.y + 6, z: one.z, big: 24, much: 0.9 }); }); shape.setAttribute("its", new InstancedBufferAttribute(its_, 2)); mesh.frustumCulled = false; under.add(mesh); held.push(shape, made, mesh); }
   for (const [x, y, z] of more.lamps) lights.push({ x, y, z, big: 7, much: 0.9 });
   const shine = (rows, made, order, into) => { const card = new PlaneGeometry(2, 2), spot = new Float32Array(rows.length * 4), bright = new Float32Array(rows.length); rows.forEach((one, n) => { spot.set([one.x, one.y, one.z, one.big], n * 4); bright[n] = one.much; }); card.setAttribute("spot", new InstancedBufferAttribute(spot, 4)); card.setAttribute("bright", new InstancedBufferAttribute(bright, 1)); const mesh = new InstancedMesh(card, made, rows.length); mesh.frustumCulled = false; mesh.renderOrder = order; into.add(mesh); held.push(card, made, mesh); };
   shine(chains().map((one) => ({ ...one, y: 0.5 - (one.x * one.x + one.z * one.z) / (2 * heights.radius) })), flatStuff(tone), 6, town); shine(lights, shineStuff(tone, seaAt), 3, under);
-  const light = lightMap(lights, deepAt); held.push(light);
-  { const flat = new PlaneGeometry(SPAN * 2, SPAN * 2, CUTS, CUTS).rotateX(-Math.PI / 2), at = flat.attributes.position; for (let n = 0; n < at.count; n += 1) at.setY(n, -deepAt(at.getX(n), at.getZ(n))); flat.computeVertexNormals(); const made = bottomStuff(tone, light, all, seaAt), mesh = new Mesh(flat, made); mesh.frustumCulled = false; under.add(mesh); held.push(flat, made); }
+  yield; const light = lightMap(lights, deepAt); held.push(light);
+  yield; { const flat = new PlaneGeometry(SPAN * 2, SPAN * 2, CUTS, CUTS).rotateX(-Math.PI / 2), at = flat.attributes.position; for (let n = 0; n < at.count; n += 1) at.setY(n, -deepAt(at.getX(n), at.getZ(n))); flat.computeVertexNormals(); const made = bottomStuff(tone, light, all, seaAt), mesh = new Mesh(flat, made); mesh.frustumCulled = false; under.add(mesh); held.push(flat, made); }
   { const from = new HemisphereLight("#7fd0f0", "#0a3040", 0.9), key = new DirectionalLight("#9fdcff", 0.5); key.position.set(-0.4, 1, 0.3); below.add(from, key); below.updateMatrixWorld(true); }
   // The picture of it, taken each time just before the skin of the sea is drawn.
   const picture = new WebGLRenderTarget(8, 8, { type: HalfFloatType, samples: 0, generateMipmaps: true, minFilter: LinearMipmapLinearFilter }), skin = new PlaneGeometry(SPAN * 2, SPAN * 2, 24, 24).rotateX(-Math.PI / 2), size = new Vector2(), clear = new Color(), look = skinStuff(picture.texture, all, light, tone); { const at = skin.attributes.position; for (let n = 0; n < at.count; n += 1) at.setY(n, 0.2 - (at.getX(n) ** 2 + at.getZ(n) ** 2) / (2 * heights.radius)); }
@@ -109,7 +109,7 @@ export const createDrownedTown = (all, heights, theme) => {
   };
   // (And the black columns on the shore, which stand where he walks.)
   const landAt = (e, s) => { const [a, b, c] = [0, 1, 2].map((k) => first.up[k] + (first.east[k] * e + first.south[k] * s) / heights.radius), l = Math.hypot(a, b, c); return heights.isles.at(a / l, b / l, c / l, 1) || { high: -200, out: 9999 }; };
-  const shore = createColumns(all, landAt), ways = { e: V(1), s: V(0, 0, 1), at: V() }, own = (x, z) => [(x - ways.at.x) * ways.e.x + (z - ways.at.z) * ways.e.z, (x - ways.at.x) * ways.s.x + (z - ways.at.z) * ways.s.z]; held.push(shore);
+  yield; const shore = yield* createColumns(all, landAt), ways = { e: V(1), s: V(0, 0, 1), at: V() }, own = (x, z) => [(x - ways.at.x) * ways.e.x + (z - ways.at.z) * ways.e.z, (x - ways.at.x) * ways.s.x + (z - ways.at.z) * ways.s.z]; held.push(shore);
   // (What shines up from the town falls on the rocks too.)
   { const up = new PointLight("#5fd0ff", 58, 900, 1); up.position.set(its.town[0] + 60, 26, its.town[1]); shore.group.add(up); }
   group.add(town, shore.group);
