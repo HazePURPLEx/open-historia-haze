@@ -223,16 +223,25 @@ const flyYou = (state, input, dt) => {
   tell(state, "shot", { what: shot.kind, at: from.clone(), way, his: true, ship: you });
 };
 
+// Whom the shots of each side can meet just now, and where those are, as bare numbers in one row: every shot looks at every one of them. (None of them moves while the shots fly.)
+const metBy = (state) => {
+  const all = (state.met ||= state.sides.map(() => ({ ships: [], many: 0, at: new Float64Array(state.ships.length * 4) }))); for (const one of all) one.many = 0;
+  for (const it of state.ships) {
+    if (it.gone || it.dying || it.out || state.seconds < it.comes) continue; const { x, y, z } = it.at, reach = it.k.half[2] + 1;
+    for (let n = 0; n < all.length; n += 1) { if (it.side === n || !state.sides[n].against.includes(it.side)) continue; const row = all[n], k = row.many * 4; row.ships[row.many] = it; row.at[k] = x; row.at[k + 1] = y; row.at[k + 2] = z; row.at[k + 3] = reach; row.many += 1; }
+  }
+  return all;
+};
 const flyShots = (state, dt) => {
-  const { shots, ships } = state; let kept = 0; const head = V();
+  const { shots } = state; if (!shots.length) return; const all = metBy(state), head = V(); let kept = 0;
   for (let n = 0; n < shots.length; n += 1) {
     const one = shots[n]; let goal = null;
     if (one.kind === "missile") { goal = got(state, one.after); const quick = one.way.length(); head.copy(one.way).divideScalar(quick || 1); if (goal && one.lives - one.left > 0.3) { a.copy(goal.at).addScaledVector(goal.way, goal.at.distanceTo(one.at) / one.quick).sub(one.at).normalize(); head.lerp(a, ease(one.his ? 7 : 2.6, dt)).normalize(); } one.way.copy(head).multiplyScalar(quick + (one.quick - quick) * ease(1.8, dt)); }
     const quick = one.way.length(), long = quick * dt; head.copy(one.way).divideScalar(quick || 1); let end = long, hit = null;
-    for (const it of ships) {
-      if (it.side === one.side || it.gone || it.dying || it.out || state.seconds < it.comes || !state.sides[one.side].against.includes(it.side)) continue;
-      const reach = it.k.half[2] + 1 + long, x = it.at.x - one.at.x, y = it.at.y - one.at.y, z = it.at.z - one.at.z; if (x * x + y * y + z * z > reach * reach) continue;
-      const t = metShip(one.at, head, it, it.k.big ? 0 : one.his ? 0.7 : 0.15); if (t !== null && t <= end) { end = t; hit = it; }
+    const { ships, many, at } = all[one.side], { x, y, z } = one.at;
+    for (let k = 0; k < many; k += 1) {
+      const i = k * 4, reach = at[i + 3] + long, dx = at[i] - x, dy = at[i + 1] - y, dz = at[i + 2] - z; if (dx * dx + dy * dy + dz * dz > reach * reach) continue;
+      const it = ships[k]; if (it.gone || it.dying || it.out) continue; const t = metShip(one.at, head, it, it.k.big ? 0 : one.his ? 0.7 : 0.15); if (t !== null && t <= end) { end = t; hit = it; }
     }
     if (goal && !hit && one.at.distanceTo(goal.at) < Math.min(...goal.k.half) + 4) hit = goal;
     one.at.addScaledVector(head, end); one.left -= dt; let low = false; for (const ball of state.balls) if (one.at.distanceTo(ball.at) < ball.r) low = true;
