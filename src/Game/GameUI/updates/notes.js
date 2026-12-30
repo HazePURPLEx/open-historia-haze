@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/open/scene.js SHORE, tiles.js shoreAt.
+  {
+    id: "2027-01-natural-shores",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Lakes and coasts have natural shores from the air",
+      items: [
+        "On the way down to a planet its lakes and seas had straight edges and sharp corners. Now their shores are uneven, with shallows and sandy banks.",
+        "It is so on every world with such water, also while the finer ground is still on its way. On foot nothing changes.",
+      ],
+    }],
+  },
   // The Rules & AI page: reports 124, 127, 128, 129; and the words of the Naiun's world, 140.
   {
     id: "2027-01-rules-page-mends",
