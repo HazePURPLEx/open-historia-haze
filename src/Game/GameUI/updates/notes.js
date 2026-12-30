@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/zoom/oddSuns.js jewel, runtime/space/age/farStars.js OWN
+  {
+    id: "2027-01-two-suns-of-the-liss",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The two suns of the Liss",
+      items: [
+        "The Liss have two suns now, a blue one and a green one. They circle each other with a clear gap between them.",
+        "You see both on the map, from your ship, from their station and in the sky over their world.",
+        "By day the light on their world is white, no longer orange.",
+      ],
+    }],
+  },
   // Game/Space/stations/beyond.js, Game/Space/world/homesGl.js
   {
     id: "2026-12-worlds-from-their-ports",

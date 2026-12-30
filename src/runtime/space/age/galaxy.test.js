@@ -40,10 +40,10 @@ test("the stars of a region: twelve in each, no two with one name, and the same 
 });
 
 test("the eight real stars like no other stand in their regions, with worlds of their own, and give nothing by themselves", () => {
-  const all = realOddIn(); assert.equal(all.length, 8); assert.deepEqual(new Set(all.map(({ look }) => look)), new Set(Object.keys(ODD_STARS))); assert.equal(REGIONS.reduce((sum, { n }) => sum + realOddIn(n).length, 0), 8);
+  const all = realOddIn(); assert.equal(all.length, 8); assert.deepEqual(new Set(all.map(({ look }) => look)), new Set(Object.keys(ODD_STARS).filter((look) => look !== "jewel"))); assert.equal(REGIONS.reduce((sum, { n }) => sum + realOddIn(n).length, 0), 8);
   for (const one of all) { assert.equal(starNamed(one.key), one); assert.equal(regionOfStar(one.key), one.region); assert.ok(worldsRound(one.key).length && one.says && !one.wonder, one.name); }
   // Some made ones are of each kind too, and none of those has a green world.
-  const made = REGIONS.flatMap(({ n }) => starsIn(n)).filter(({ look }) => ODD_STARS[look]); assert.deepEqual(new Set(made.map(({ look }) => look)), new Set(Object.keys(ODD_STARS))); assert.ok(made.length < 480 * STARS_EACH * 0.08);
+  const made = REGIONS.flatMap(({ n }) => starsIn(n)).filter(({ look }) => ODD_STARS[look]); assert.deepEqual(new Set(made.map(({ look }) => look)), new Set(Object.keys(ODD_STARS))); assert.ok(made.length < 480 * STARS_EACH * 0.08); /* (The two suns of the Liss are theirs alone.) */ assert.deepEqual(made.filter(({ look }) => look === "jewel").map(({ key }) => key), ["r165-3"]);
   for (const one of [...made, ...starsOfSquare(40, 40), ...starsOfSquare(-41, 12)]) if (ODD_STARS[one.look]) assert.ok(!one.green && !one.pair && one.kind === ODD_STARS[one.look].name, one.key);
 });
 

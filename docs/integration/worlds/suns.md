@@ -70,6 +70,10 @@ Every star but the Sun used to be a flat white patch there. Its light was laid o
 - A station's view is drawn a single time. So it waits for the picture (`tileThere`) and asks for the finest skin at once (`drawnOnce`).
 - A pair that touches is a pair as well when he flies up to it (`pair: true` in `zoom/oddSuns.js`).
 
+## The two suns of the Liss
+`jewel` in `zoom/oddSuns.js` and `oddStars.js`; only Calal (`r165-3`) has it (`OWN` in `farStars.js`). Two balls, 3.7 half widths apart. The ground they circle on is seen from 44 degrees, so that they are never nearer than 2.66 to each other in the picture, and together they are 1.8 wide: there is always a gap. The ground of their world has one light, from the middle between them.
+
+## What it costs
 Drawing cost in a square of 700 dots, without a graphics card, before and now, in thousandths of a second: from a ship two that touch 56 and 59, an orange star 24 and 32, a red giant 21 and 33; on the ground no difference to be told from chance (300 to 380 both).
 
 ## Tools
