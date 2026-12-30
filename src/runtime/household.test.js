@@ -52,6 +52,8 @@ test("a newborn is named, a bride removed, a lover updated", () => {
   assert.equal(h.children[0].name, "Leo");
   h = fileReply(h, "[HOUSEHOLD] suspicion set | child: Leo | level: 40 | note: Tom's mother noticed the eyes", { date: "2016-02-04" }).household;
   assert.equal(h.children[0].suspicion, 40);
+  for (const said of ["40/100", "40%"]) assert.equal(fileReply(h, `[HOUSEHOLD] suspicion set | child: Leo | level: ${said}`, { date: "2016-02-04" }).household.children[0].suspicion, 40, said);
+  assert.equal(fileReply(h, "[HOUSEHOLD] suspicion set | child: Leo | level: growing", { date: "2016-02-04" }).household.children[0].suspicion, 40, "no number leaves it");
   assert.deepEqual(statCounts(h), { brides: 0, children: 0, partners: 1 });
   assert.match(recordText(h, "ledger"), /Leo, born 2016-02-01, mother Sara, secret \(raised by Tom\), suspicion 40\/100/);
 });

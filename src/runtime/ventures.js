@@ -13,7 +13,7 @@
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
 import { keptOf, mostOf } from "./rules/numbers.js";
 import { keepLive } from "./keepLive.js";
-import { parseAmount, sumPer } from "./amounts.js";
+import { parseAmount, scoreSaid, sumPer } from "./amounts.js";
 import { helpsCompanies, techAtWork, withTechBoost } from "./techAtWork.js";
 import { sellsMore } from "./moneyDoors.js";
 import { readersFrom } from "./net/news.js";
@@ -584,7 +584,8 @@ const ROLE_NAMES = Object.freeze({
 });
 export const directorRoleOf = (role) => ROLE_NAMES[fold(role).replace(/\s+/g, " ")] || "";
 export const ratingOf = (value) => {
-  const rating = Math.round(Number(value));
+  // ("5/5", as the Advisor is shown it, was a 3.)
+  const rating = Math.round(Number.isFinite(Number(value)) ? Number(value) : scoreSaid(value, 5) ?? 0);
   return rating >= 1 && rating <= 5 ? rating : RATING_USUAL;
 };
 // A title of his own making ("add custom positions which actually have an effect on my businesses", HazePURPLEx,
@@ -871,7 +872,7 @@ export const withoutRelease = (record, ventureId, releaseId) => {
 
 const TAGGED = taggedLine("VENTURES?");
 const SKIP_LINE = wordLine("ventures?");
-const OPS = new Set(["add", "update", "remove", "release", "set", "buy"]);
+const OPS = new Set(["add", "update", "remove", "release", "set", "buy", "sell"]);
 const KEY_OF = { actionid: "action", known: "knownfor", reputation: "knownfor", supplier: "suppliedby", suppliers: "suppliedby", in: "country", basedon: "builton", builtfrom: "builton", builtontop: "builton", launchday: "launch", launchdate: "launch", launches: "launch", opens: "launch", openingday: "launch", hold: "launchhold", until: "launchhold", testbuild: "test", private: "test", newwhatitis: "newabout", newdescription: "newabout", tier: "tiers", pricetiers: "tiers", plans: "tiers", pricing: "tiers", releasesize: "size", locations: "sites", branches: "sites", venues: "sites", open: "opening", openmore: "opening", rentandbills: "siterent", renteach: "siterent", fee: "subscription", clientfee: "subscription", clients: "audience", members: "audience", regulars: "audience", guests: "audience", whatitis: "about", description: "about", pricetobuy: "sale", saleprice: "sale", retailprice: "sale", rrp: "sale", sellsfor: "sale", costeach: "unitcost", costtomake: "unitcost", costperunit: "unitcost", costpersale: "unitcost", cogs: "unitcost", customers: "audience", average: "price", averageorder: "price", orderprice: "price", ordervalue: "price", margin: "cut", keeps: "cut", share: "stake", hisshare: "stake", ownership: "stake", owns: "stake", ordersaweek: "orders", perweek: "orders", promotion: "promo", offer: "promo", promocost: "promospend", promobudget: "promospend", promocosts: "promospend", marketingspend: "promospend", marketingbudget: "promospend", limit: "capacity", reach: "market", ownedby: "owner", company: "owner", subscriptionprice: "subscription", monthly: "subscription", permonth: "subscription", amonth: "subscription", payers: "paying", payingshare: "paying", paid: "paying", conversion: "paying", whopay: "paying", employees: "staff", headcount: "staff", workers: "staff", staffcount: "staff", wages: "wage", salary: "wage", runbyjax: "auto", jax: "auto", automate: "auto", automated: "auto", managed: "auto", automanage: "auto", autorun: "auto", runby: "auto", title: "what", episode: "what", video: "what", upload: "what", type: "kind", subscribers: "audience", followers: "audience", players: "audience", users: "audience", listeners: "audience", downloads: "audience", sales: "audience", views: "audience", cost: "costs", spend: "costs", outcome: "result", how: "result", did: "result" };
 const keyOf = (raw) => {
   const flat = String(raw || "").toLowerCase().replace(/[^a-z]/g, "");
@@ -940,6 +941,11 @@ export const applyVentureOps = (record, ops, { date = "", skip: fromSkip = false
     const own = fromSkip && isHisOrder(fields.action, orders);
     const skip = fromSkip && !own;
     const found = findVenture(v, fields.name);
+    // One is sold by an offer he takes (investors.js). ("sell | name: … | price: £2m" was read as an update: two million for each thing it sells.)
+    if (op === "sell") {
+      if (!skip && found) warnings.push(`${found.name}: not sold by this. Put it up for sale on the Investors page, and take an offer there`);
+      continue;
+    }
     if (op === "remove") {
       if (skip || !found) continue;
       v = withoutVenture(v, found.id);
