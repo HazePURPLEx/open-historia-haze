@@ -646,7 +646,7 @@ export const ApiSetupPrompt = ({ providerLabel = "the selected provider", missin
           borderRadius: "16px",
           boxShadow: "var(--oh-hud-shadow)",
           color: "white",
-          fontFamily: "sans-serif",
+          fontFamily: "Figtree, Inter, system-ui, sans-serif",
           maxHeight: `calc(${APP_HEIGHT} - 2rem - ${SAFE_TOP} - ${SAFE_BOTTOM})`,
           overflowY: "auto",
           padding: "1.35rem 1.4rem 1.2rem",

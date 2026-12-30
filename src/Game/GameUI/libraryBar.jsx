@@ -4,6 +4,7 @@ import { useClear } from "./menu/clear.js";
 import { useOffer } from "./menu/offers.js";
 import React, { lazy, Suspense, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { APP_HEIGHT, SAFE_BOTTOM, SAFE_LEFT, SAFE_RIGHT, SAFE_TOP, SCREEN_HEIGHT, useTouchPrimary } from "../../runtime/mobileUi.js";
+import { useCoverPlace } from "./coverPlace.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { uiContrastRatio } from "../../runtime/uiTheme.js";
 import { Presence } from "./presence.jsx";
@@ -1009,13 +1010,14 @@ const ScenarioCard = ({ onClone, onEdit, onPlay, onSelect, onUpdate, scenario, s
   const updateIsPrimary = updateAvailable && !scenario.hubOrigin?.editedAt;
   const isBuiltIn = scenario.id === "default";
   const cardImageUrl = scenario.coverImageUrl || DEFAULT_SCENARIO_COVER;
+  const coverPlace = useCoverPlace(cardImageUrl);
   const touch = useTouchPrimary();
   const suggestions = openSuggestionsOf(scenario).length;
   return (
     <article className={"oh-menu-scenario-card"+(compact?" oh-menu-recent-card":"")} data-selected={selected||undefined}>
       <button type="button" className="oh-menu-scenario-cover" onClick={()=>onSelect(scenario.id)} title={scenario.name} aria-label={scenario.name}>
         <div className="oh-menu-cover-picture" style={{
-          background: `url("${cardImageUrl}") center/cover, ` + `url("${DEFAULT_SCENARIO_COVER}") center/cover`,
+          background: `url("${cardImageUrl}") ${coverPlace}/cover, ` + `url("${DEFAULT_SCENARIO_COVER}") center/cover`,
           boxShadow: COVER_TINT,
         }}/>
         <div aria-hidden="true" style={accentGlowStyle(scenario.accentColor,{at:"14% 18%",alpha:"55",reach:"34%"})}/>
@@ -1084,6 +1086,7 @@ const leaveSharedGameFromCard = async () => {
 
 const GameCard = ({ active, busy, game, onActivate, onArchive, onClone, onDelete = null, onEdit, onExport, onRecover, resume = false }) => {
   const cardImageUrl = game.coverImageUrl || DEFAULT_SCENARIO_COVER;
+  const coverPlace = useCoverPlace(cardImageUrl);
   const touch = useTouchPrimary(), narrow = useIsMobile();
   const [cardMenuOpen, setCardMenuOpen] = useState(false);
   // Which row the pointer is over. These are plain buttons on a translucent
@@ -1150,7 +1153,7 @@ const GameCard = ({ active, busy, game, onActivate, onArchive, onClone, onDelete
     <article className={"oh-menu-game-card"+(resume?" oh-menu-resume-card":" oh-menu-campaign-row")} data-active={active||undefined} data-menu-open={cardMenuOpen||undefined}>
       <div className="oh-menu-game-cover" aria-hidden="true">
         <div className="oh-menu-cover-picture" style={{
-          background: `url("${cardImageUrl}") center/cover, ` + `url("${DEFAULT_SCENARIO_COVER}") center/cover`,
+          background: `url("${cardImageUrl}") ${coverPlace}/cover, ` + `url("${DEFAULT_SCENARIO_COVER}") center/cover`,
           boxShadow: COVER_TINT,
         }}/>
         {resume && <div aria-hidden="true" style={accentGlowStyle(game.accentColor,{at:"14% 18%",alpha:"55",reach:"34%"})}/>}
@@ -4247,10 +4250,6 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     });
   }, [activeGameId, archivedGames, gameSearch, gameSort, gameView, visibleGames]);
 
-  const lastUpdatedScenarios = useMemo(
-    () => [...scenarios].sort((a, b) => String(b.updatedAt ?? "").localeCompare(String(a.updatedAt ?? ""))),
-    [scenarios],
-  );
   // "Yours", by the rule the old dedicated shelf used: scenarios the player
   // made or edited themselves — no hubOrigin (made here, or unlinked), or a
   // hub import they have edited (editedAt: the link stays, so they can suggest
@@ -4264,25 +4263,16 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   );
   const yourScenarioIds = useMemo(() => new Set(yourScenarios.map((scenario) => scenario.id)), [yourScenarios]);
 
+  // Newest first by when each was last played or came here, whichever is later: the new story an update brings stands
+  // before the one somebody played last week. (Those played always went first, and it stood behind them all.)
   const recentScenarios = useMemo(() => {
-    const byId = new Map(scenarios.map((scenario) => [scenario.id, scenario]));
-    const seen = new Set();
-    const recent = [];
-    for (const game of lastPlayedGames) {
-      const scenario = byId.get(game.scenarioId);
-      if (!scenario || seen.has(scenario.id)) continue;
-      seen.add(scenario.id);
-      recent.push(scenario);
-      if (recent.length >= (isMobile ? 5 : 6)) break;
+    const at = new Map(scenarios.map((scenario) => [scenario.id, String(scenario.updatedAt ?? "")]));
+    for (const game of visibleGames) {
+      const played = String(game.lastPlayedAt || game.importedAt || game.updatedAt || game.createdAt || "");
+      if (at.has(game.scenarioId) && played > at.get(game.scenarioId)) at.set(game.scenarioId, played);
     }
-    for (const scenario of lastUpdatedScenarios) {
-      if (seen.has(scenario.id)) continue;
-      seen.add(scenario.id);
-      recent.push(scenario);
-      if (recent.length >= (isMobile ? 5 : 6)) break;
-    }
-    return recent;
-  }, [isMobile, lastPlayedGames, lastUpdatedScenarios, scenarios]);
+    return [...scenarios].sort((a, b) => at.get(b.id).localeCompare(at.get(a.id))).slice(0, isMobile ? 5 : 6);
+  }, [isMobile, scenarios, visibleGames]);
 
   const browsedScenarios = useMemo(() => {
     const query = scenarioSearch.trim().toLowerCase();
@@ -4557,8 +4547,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                 )}
                 {!playGameId && (
                   <div style={{ marginBottom: "0.85rem" }}>
-                    <label style={{ color: "rgba(255,255,255,0.72)", display: "block", fontSize: "0.76rem", fontWeight: 700, marginBottom: "0.35rem" }}>GDP display currency</label>
-                    <select aria-label="GDP display currency" value={pickerEconomicCurrency} onChange={(event) => setPickerEconomicCurrency(event.target.value)} style={{ ...inputStyle, width: "100%" }}>
+                    <label style={{ color: "rgba(255,255,255,0.72)", display: "block", fontSize: "0.76rem", fontWeight: 700, marginBottom: "0.35rem" }}>Show countries' money in</label>
+                    <select aria-label="Show countries' money in" value={pickerEconomicCurrency} onChange={(event) => setPickerEconomicCurrency(event.target.value)} style={{ ...inputStyle, width: "100%" }}>
                       {ECONOMIC_DISPLAY_CURRENCIES.map(({ code, name, symbol }) => (
                         <option key={code} value={code}>{name} ({code}, {symbol})</option>
                       ))}
@@ -4659,7 +4649,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                     {/* One private person (runtime/groups.js kind "person"): the
                         landless polity a group is, told to the AI as a person. */}
                     <div style={{ color: "rgba(255,255,255,0.6)", fontSize: "0.76rem", lineHeight: 1.45, marginBottom: "0.6rem" }}>
-                      Play one person instead of a country or a group. You own no land and lead no state: the world deals with you as who you are, and what you become is up to you.
+                      You are one person. You own no land and lead no state: the world deals with you as who you are, and what you become is up to you.
                     </div>
                     <FactionCreator
                       drafts={creatorDrafts}
