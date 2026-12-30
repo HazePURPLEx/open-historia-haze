@@ -1,6 +1,8 @@
 /*! Open Historia — the years going by. AGPL-3.0-or-later. */
 .oh-years-going { background: rgba(15, 19, 24, .92); border: 1px solid #333d46; border-radius: 14px; box-sizing: border-box; color: #f4f1ea; font-family: Figtree, system-ui, sans-serif; padding: .8rem 1.1rem .75rem; text-align: center; width: 23rem; }
 .oh-space-map > .oh-years-going { bottom: calc(5.6rem + var(--oh-bars-up, 0px) + env(safe-area-inset-bottom, 0px)); left: calc((100vw - 31.25rem + var(--beside, 0px) - var(--oh-right-drawer-safe-offset, 0px)) / 2); max-width: calc(100vw - 33rem); pointer-events: none; position: fixed; transform: translateX(-50%); z-index: 9990; }
+/* (Where the cards lie by what they are about, there is no column at the right to keep clear of: the middle of the map, and over a card that reaches into it.) */
+.oh-space-map[data-clear] > .oh-years-going { left: calc((100vw + var(--beside, 0px) - var(--oh-right-drawer-safe-offset, 0px)) / 2); max-width: calc(100vw - 3rem - var(--beside, 0px) - var(--oh-right-drawer-safe-offset, 0px)); z-index: 9991; }
 .oh-years-going b { display: block; font-size: 1.7rem; font-variant-numeric: tabular-nums; font-weight: 800; line-height: 1.2; }
 .oh-years-going b span { color: #b4bcc4; font-weight: 600; }
 .oh-years-going i { background: #2a323a; border-radius: 2px; display: block; height: 4px; margin: .5rem 0 .55rem; overflow: hidden; }
@@ -12,3 +14,5 @@
 .oh-years-going[data-small] b { font-size: 1.3rem; }
 @keyframes oh-years-in { from { opacity: .25; } }
 .oh-years-going[data-still] p { animation: none; }
+/* (On a phone it lies under the date, over the path: the cards and the buttons take the rest.) */
+@media (max-width: 700px) { .oh-space-map > .oh-years-going, .oh-space-map[data-clear] > .oh-years-going { bottom: auto; left: auto; max-width: calc(100vw - 4.9rem); right: .5rem; top: calc(4rem + env(safe-area-inset-top, 0px)); transform: none; z-index: 9991; } }
