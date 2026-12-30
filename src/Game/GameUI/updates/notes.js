@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-small-slips-on-the-pages",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Small slips on the pages",
+        items: [
+          "The Architect's lists of women no longer offer the machine that runs your affairs, such as JAX, for the Roster, an arrangement or a training.",
+          "Taiwan's page no longer shows a note that was meant for the game itself where its next election stands.",
+          "Where nobody knows the day of the next election, the page leaves the line out, as it does for every other country.",
+        ],
+      },
+    ],
+  },
   // The underside of the chin is no longer faded out with the neck
   {
     id: "2027-01-no-hole-under-the-chin",
