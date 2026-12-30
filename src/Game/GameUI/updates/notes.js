@@ -64,6 +64,7 @@ const NEW_UPDATES = [
         "When Juno laughs, grins or talks, her mouth now opens between her lips. Her teeth used to show above both of them.",
         "Lipstick follows the edges of her lips.",
         "Whoever you give her mouth to has it right as well.",
+        "Tiny dark specks under the lower lip of a few other faces are gone too.",
         "People you have already made are mended too.",
       ],
     }],
