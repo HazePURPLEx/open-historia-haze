@@ -6,7 +6,7 @@ import { heightAt } from "../world/worldMaps.js";
 import { skerried } from "./skerries.js";
 import { canyoned, layered } from "./canyons.js";
 import { duned, landRound } from "./dunes.js";
-import { formed } from "./landforms.js";
+import { formed, offMarks } from "./landforms.js";
 import { mereRound } from "./mere.js";
 import { builtAt, shelled } from "./shell.js";
 import { bogged, cracked, evens, HUMPS, lies, PATCHES, sinks, wander } from "./bog.js";
@@ -89,12 +89,12 @@ export const createHeights = ({ maps, look, radius, airless = false, towns = [] 
     if (over < 420) water = sea; if (lake > -260) { const level = map - 1.5 - Math.max(0, -lake) * 8; if (level > water) water = level; if (lake > 0) ground = map - 1.5 - Math.min(45, lake * 0.12) + little * 0.2; }
     const lake_ = mere_ && stood !== undefined ? mere_.at(x, y, z, fine) : null; let shore_ = 0; if (lake_) { const { q, high, far } = lake_; if (stood === null) { stood = undefined; const middle = at(...mere_.up, 1).high; stood = middle; } ground = mix(stood + high, ground, far); shore_ = 1 - smooth(5, 34, q); if (q < 120) water = Math.max(water, stood); }
     let lain = 0, rocky = 0; if (look.dunes) ground = map + (ground - map) * 0.3; const by_ = town_?.at(x, y, z), off_ = by_ ? by_.off : 1e9, keep_ = by_ ? by_.keep : 1, bank_ = by_ ? by_.bank : 0; if (off_ < EVEN[1]) { if (off_ < 0.5 && fine === 1) paved = ground; else if (paved === null) { paved = 0; at(...town_.up, 1); } ground = mix(paved, ground, smooth(EVEN[0], EVEN[1], off_)); }
-    const under = ground; if (look.tables) ground += tables(ripple, X, Y, Z, fine, look.tables) * smooth(-70, -15, over) * smooth(520, 1100, off_) * (by_ ? by_.pass : 1);
+    const open_ = look.marks && (look.tables || look.canyons) ? smooth(26, 240, offMarks(look.marks, X, Y, Z, radius)) : 1, under = ground; if (look.tables) ground += open_ * tables(ripple, X, Y, Z, fine, look.tables) * smooth(-70, -15, over) * smooth(520, 1100, off_) * (by_ ? by_.pass : 1);
     // (Sand: it lies against the foot of a table mountain and never on it. The rock is cut in layers like that of a canyon.)
     if (look.dunes) { const rock = smooth(2, 16, ground - under), its = duned(ripple, X, Y, Z, under, fine, look.dunes, (1 - smooth(8, 26, ground - under)) * smooth(KEPT_CLEAR[0], KEPT_CLEAR[1], off_) * keep_); lain = Math.max(its.sand * (1 - rock), smooth(0, 0.8, bank_)); its.high = Math.max(its.high, under + bank_); rocky = rock; ground = Math.max(its.high, mix(ground, layered(ground, fine), rock)); }
     if (look.skerries) ground = sea + skerried(ripple, X, Y, Z, fine, over, ground - sea);
     const form_ = look.forms ? formed(ripple, X, Y, Z, { ground, map, sea, fine, air: bars.air, radius }, look.forms) : null; if (form_) { ground = form_.high; if (form_.water > water) water = form_.water; }
-    let cut = 0; if (look.canyons) { const its = canyoned(ripple, X, Y, Z, ground, map, fine, look.canyons); ground = its.high; cut = its.floor; }
+    let cut = 0; if (look.canyons) { const its = canyoned(ripple, X, Y, Z, ground, map, fine, look.canyons); ground = mix(ground, its.high, open_); cut = its.floor * open_; }
     let shell_ = null, built = 0; if (look.shell) { built = builtAt(cloudy, x, y, z); shell_ = shelled(x, y, z, radius, built, fine, look.shell); ground = shell_.high; water = -1e9; }
     // (A drowned land, where it isn't too steep for water to lie. Beside its sea and its lakes it goes over into their shores.)
     let flat = look.bog ? (1 - smooth(0.25, 0.55, wild)) * smooth(6, 26, over) * smooth(-40, -140, lake) : look.springs ? (1 - smooth(0.6, 0.9, wild)) * smooth(18, 40, over) : look.sulphur ? 1 : 0, less = little * 0.8;

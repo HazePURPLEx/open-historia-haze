@@ -1,0 +1,47 @@
+/*! Open Historia — the land of ordinary worlds © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { homeWorlds } from "../../../runtime/space/age/homes.js";
+import { landsOn } from "../../../runtime/space/age/lands.js";
+import { STARS, worldsRound } from "../../../runtime/space/age/stars.js";
+import { themeOf } from "../../../runtime/space/age/worldThemes.js";
+import { placeAt } from "../../../runtime/space/places.js";
+import { THINGS } from "../walk/scatter.js";
+import { cityOf } from "../walk/plan.js";
+import { worldLook } from "../world/worldLook.js";
+import { typeOf } from "../world/worldTypes.js";
+import { madeMaps } from "../zoom/madeMaps.js";
+import { createHeights } from "./height.js";
+import { ordinaryOf, withLand } from "./ordinary.js";
+import { townOn } from "./town.js";
+
+const done = (work) => { let now; do now = work.next(); while (!now.done); return now.value; }, RAD = Math.PI / 180;
+const NEAR = STARS.flatMap(({ key }) => worldsRound(key)).map(({ key }) => key).filter((key) => placeAt(key)), ORDINARY = NEAR.filter((key) => ordinaryOf(key));
+const barsOf = (place) => Object.fromEntries(["air", "warmth", "water", "life"].map((name, n) => [name, placeAt(place).bars[n] / 100])), radiusOf = (place) => 6371e3 * Math.cbrt(placeAt(place).heavy || 0.3);
+// One world of each kind of ground there is near the Sun, and a green one.
+const EACH = [...new Map([...ORDINARY, "p:r200-5:3"].map((place) => [`${placeAt(place).kind} ${Object.keys(ordinaryOf(place).forms || {}).filter((name) => typeof ordinaryOf(place).forms[name] === "object" && name !== "marks").join()}`, place])).values()];
+const ground = (place, land) => { const it = placeAt(place), bars = barsOf(place), radius = radiusOf(place), maps = done(madeMaps({ key: it.key, kind: it.kind }, 256, 128)), look = withLand(worldLook(place, bars), place), airless = bars.air < 0.05 && bars.life < 0.05; const a = land.lng * RAD, b = land.lat * RAD, up = [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)], east = [Math.cos(a), 0, -Math.sin(a)], south = [Math.sin(a) * Math.sin(b), -Math.cos(b), Math.cos(a) * Math.sin(b)];
+  return { maps, look, radius, airless, up, bars, at: (heights, x, z, fine = 1) => { const to = up.map((v, n) => v + (east[n] * x + south[n] * z) / radius), far = Math.hypot(...to), { high, water, patch } = heights.at(...to.map((v) => v / far), fine); return { high, water, patch: [...patch] }; } }; };
+
+test("only a world without a look of its own has it: none with a theme, no home, no giant and none of the Sun's", () => {
+  for (const place of [...homeWorlds(), "mars", "moon", "earth", "", ...NEAR.filter((key) => themeOf(key) || placeAt(key).kind === "giant")]) assert.equal(ordinaryOf(place), null, place);
+  assert.ok(ORDINARY.length > 100); const look = worldLook("mars", { air: 0.1, warmth: 0.4, water: 0.1, life: 0 }); assert.equal(withLand(look, "mars"), look);
+});
+test("each has land and things of its own, the same each time, and no two are alike", () => {
+  const said = ORDINARY.map((place) => { const its = ordinaryOf(place); for (const { name } of its.things) assert.ok(THINGS[name], name); return JSON.stringify([its.tables, its.canyons, its.dunes, its.forms, its.things]); }); assert.equal(new Set(said).size, said.length);
+  for (const place of ORDINARY) { const { kind } = placeAt(place), its = ordinaryOf(place); if (["ice", "sea", "green", "lava"].includes(kind) || typeOf(placeAt(place)).name === "salt flats") assert.ok(!its.tables, `${place}: table mountains are for deserts`); assert.equal(Boolean(its.forms?.hot), Boolean(its.forms) && kind === "lava"); }
+});
+test("he can come down at every landing place: dry, level enough and clear of what stands or gapes round it", () => {
+  assert.ok(EACH.length > 9, String(EACH.length)); for (const place of EACH) for (const land of landsOn(place).slice(0, 4)) {
+    const { at, ...rest } = ground(place, land), heights = createHeights(rest), was = createHeights({ ...rest, look: worldLook(place, rest.bars) }), here = at(heights, 0, 0), then = at(was, 0, 0); assert.ok(here.water < here.high, `${place} ${land.name} is under water`);
+    for (const [x, z] of [[14, 0], [-14, 0], [0, 14], [0, -14]]) { const one = at(heights, x, z); assert.ok(Number.isFinite(one.high) && one.water < one.high + 0.3, `${place} ${land.name}: water`); assert.ok(Math.abs(one.high - here.high) < Math.max(6, Math.abs(at(was, x, z).high - then.high) + 1.5), `${place} ${land.name}: ${(one.high - here.high).toFixed(1)} m`); }
+  }
+});
+test("on a world of seas the sea is in sight from where he first comes down, and lava runs near by on one of lava", () => {
+  for (const place of ORDINARY) { const { kind } = placeAt(place), its = ordinaryOf(place); if (!its.forms || !(kind === "sea" || its.forms.hot)) continue; const [land] = landsOn(place), { at, ...rest } = ground(place, land), heights = createHeights(rest); let near = 1e9;
+    for (let far = 40; far < 1700 && near > 1e8; far += 20) for (let n = 0; n < 36; n += 1) { const one = at(heights, far * Math.cos(n * 10 * RAD), far * Math.sin(n * 10 * RAD), 4); if (kind === "sea" ? one.water > one.high + 1 : one.patch[0] > 0.6) near = Math.min(near, far); } assert.ok(near < 1700, `${place} ${land.name}`); }
+});
+test("a town of his stands dry on all of them", () => {
+  for (const place of EACH) { const [land] = landsOn(place), { at, up, bars, ...rest } = ground(place, land), plain = createHeights(rest), plots = [{ at: 5, what: "camp" }], town = done(townOn({ city: cityOf({ plots, bars }), place, lng: land.lng, lat: land.lat, radius: rest.radius, high: plain.level(...up), many: 60 })), heights = createHeights({ ...rest, towns: [town] });
+    for (const [x, z] of [[0, 0], [60, 0], [0, 60], [-60, -60]]) { const one = at(heights, x, z); assert.ok(one.water < one.high, `${place}: ${x}, ${z}`); } }
+});

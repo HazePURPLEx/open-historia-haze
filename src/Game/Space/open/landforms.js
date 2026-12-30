@@ -10,6 +10,8 @@ export const marksOf = (lands, ways) => lands.map(({ lng, lat }, n) => {
   const k = Math.PI / 180, la = lat * k, lo = lng * k, a = ways[n] * 2 * Math.PI;
   return { up: [Math.cos(la) * Math.sin(lo), Math.sin(la), Math.cos(la) * Math.cos(lo)], east: [Math.cos(lo), 0, -Math.sin(lo)], south: [Math.sin(la) * Math.sin(lo), -Math.cos(la), Math.sin(la) * Math.cos(lo)], way: [Math.cos(a), Math.sin(a)] };
 });
+/** How far off the nearest landing place is, in metres, up to 9 kilometres. */
+export const offMarks = (marks, X, Y, Z, radius) => { let near = 1e9; for (const { up, east, south } of marks) { if (X * up[0] + Y * up[1] + Z * up[2] < radius * (1 - (FAR / radius) ** 2 / 2)) continue; near = Math.min(near, Math.hypot(X * east[0] + Z * east[2], X * south[0] + Y * south[1] + Z * south[2])); } return near; };
 const FAR = 9000, it = { high: 0, water: -1e9, a: 0, b: 0, beach: 0 };
 /** `X`, `Y`, `Z`: a place on the globe in metres, `radius` from its middle; `ground`: how high the land lies there, `map`: with its hills left out; `sea`: the world's; `fine`: how far apart the points lie that are asked for; `air`: 0 to 1; `forms`: ordinary.js. Gives { high, water: how high water of its own stands there, far below where there is none, a, b: two numbers for
     the colours of the ground (embers.js, saltpan.js), beach: how much sand lies there by the water }, the same object each time. */
@@ -22,8 +24,8 @@ export const formed = (ripple, X, Y, Z, { ground, map, sea, fine, air, radius },
 
   // The sea comes in: low land near it lies lower still, and bays are cut into it.
   if (forms.bays) {
-    const over = map - sea, low = 1 - smooth(700, 1300, over); if (low > 0 && over > -400) {
-      const q = bent(forms.bays.apart, 5), bay = Math.max(smooth(0.05, 0.16, q), near(780, 700)) * clear(120, 330) * low, heads = forms.bays.high * smooth(-0.02, 0.05, bent(1250, 33) + 0.03 * at(90, 6)) * smooth(-0.3, 0.3, at(2900, 2) + 0.12) * clear(240, 520), land = over > 0 ? sea + 5 + over * 0.05 + heads + (ground - map) * mix(0.3, 0.7, smooth(0, 1, 1 - bay)) : ground; high = Math.max(mix(ground, land, low), over > 0 ? sea + 1.5 : -1e9);
+    const over = map - sea, low = 1 - smooth(2600, 3500, over); if (low > 0 && over > -400) {
+      const q = bent(forms.bays.apart, 5), bay = Math.max(smooth(0.05, 0.16, q), near(780, 700)) * clear(120, 330) * low, heads = forms.bays.high * smooth(-0.02, 0.05, bent(1250, 33) + 0.03 * at(90, 6)) * smooth(-0.3, 0.3, at(2900, 2) + 0.12) * clear(240, 520), land = over > 0 ? sea + 5 + Math.min(over, 700) * 0.05 + Math.max(0, over - 700) * 0.02 + heads + 21 * smooth(400, 820, from(780)) + (ground - map) * mix(0.3, 0.7, smooth(0, 1, 1 - bay)) : ground; high = Math.max(mix(ground, land, low), over > 0 ? sea + 1.5 : -1e9);
       // (Its shore: a cliff in one place, a slow beach in the next.)
       const cliff = smooth(-0.06, 0.1, at(1500, 21)), cut = mix(bay, smooth(0.42, 0.5, bay), cliff), deep = sea - 3 - 26 * smooth(0.6, 1, bay); if (over > 0 || bay > 0) { high = mix(high, Math.min(high, deep), cut); if (low > 0.02) water = sea; }
       if (forms.bays.stacks) { const n1 = bent(260, 41), n2 = bent(260, 57), top = Math.max(0, 1 - Math.abs(n1) * 7) * Math.max(0, 1 - Math.abs(n2) * 7), stack = smooth(0.3, 0.3 + Math.max(0.12, fine * 0.02), top) * smooth(0.2, 0.5, bay); if (stack > 0) high = Math.max(high, mix(high, sea + forms.bays.stacks * (0.35 + 0.9 * (at(700, 8) + 0.5)) + 6 * at(23, 4) + 14 * (top - 0.3), stack)); }
@@ -50,20 +52,20 @@ export const formed = (ripple, X, Y, Z, { ground, map, sea, fine, air, radius },
   // A dry sea of salt: nearly level, with low ridges round great plates, pools in its lowest places, and a few old hills of salt.
   if (forms.pan) {
     const hills = forms.pan.hills ? forms.pan.hills * smooth(0.13, 0.36, bent(1900, 71) + 0.05 * at(140, 3)) * (0.8 + 0.5 * Math.abs(at(170, 6))) : 0, flat = map + (high - map) * 0.03; high = flat + hills; const level = 1 - smooth(0, 5, hills);
-    for (const [far, tall, wide, n] of [[1500, 5.5, 60, 2], [260, 1.1, 7, 44], [83, 0.36, 2.6, 52]]) { const w = Math.max(wide, fine * 1.3), d = Math.abs(bent(far, n)) * far * 0.8; if (d < w) high += tall * (1 - smooth(0, w, d)) * level * (wide / w) * (0.6 + 0.8 * (at(far * 0.7, 5) + 0.5)); }
+    for (const [far, tall, wide, n] of [[1100, 9, 42, 2], [260, 1.1, 7, 44], [83, 0.36, 2.6, 52]]) { const w = Math.max(wide, fine * 1.3), d = Math.abs(bent(far, n)) * far * 0.8; if (d < w) high += tall * (1 - smooth(0, w, d)) * level * (wide / w) * (0.6 + 0.8 * (at(far * 0.7, 5) + 0.5)); }
     const q = Math.max(bent(720, 19), mark ? 0.33 * near(135, 115) - 0.05 : -1) - (1 - clear(30, 60)) * 0.4, pool = smooth(0.13, 0.17, q) * level; a = smooth(0.02, 0.13, q) * level; if (pool > 0) { high = mix(high, map - 0.35 - 1.6 * smooth(0.17, 0.3, q), pool); if (air > 0.04) water = map - 0.2; } b = hills > 0 ? 1 - level : 0;
   }
 
   // Thick lobes of lava, one run out over the other, each ending in a steep edge.
-  if (forms.flows) { const q = bent(1250, 14) + 0.12 * at(74, 9), r = bent(610, 38) + 0.14 * at(41, 3), w = Math.max(0.02, fine * 0.0016), { tall } = forms.flows, lobes = 0.5 * smooth(-0.13, -0.13 + w, q) + 0.75 * smooth(0.05, 0.05 + w, q) + 0.5 * smooth(0.09, 0.09 + w * 1.6, r); high = map + (high - map) * 0.45 + tall * lobes; if (fine < 5) high += 0.5 * Math.abs(at(7, 5)) + 0.25 * Math.abs(at(2.6, 8)); b = clamp(lobes, 0, 1); }
+  if (forms.flows) { const stays = clear(26, 110), q = mix(0.3, bent(1250, 14) + 0.12 * at(74, 9), stays), r = mix(0.3, bent(610, 38) + 0.14 * at(41, 3), stays), w = Math.max(0.02, fine * 0.0016), { tall } = forms.flows, lobes = 0.5 * smooth(-0.13, -0.13 + w, q) + 0.75 * smooth(0.05, 0.05 + w, q) + 0.5 * smooth(0.09, 0.09 + w * 1.6, r); high = map + (high - map) * 0.45 + tall * lobes; if (fine < 5) high += 0.5 * Math.abs(at(7, 5)) + 0.25 * Math.abs(at(2.6, 8)); b = clamp(lobes, 0, 1); }
   // Cones: great ones with a hollow at the top, and many small ones of ash. One stands within sight of every landing place.
   if (forms.cones) {
-    const { apart, tall } = forms.cones; let up = 0, top = 0; const cone = (d, r, H) => { if (d >= r) return; const t = d / r, rim = 0.15, side = H * (1 - t) ** 1.7, lip = H * (1 - rim) ** 1.7; let h = side + (fine < 90 ? H * 0.1 * (Math.abs(at(r * 0.085, 11)) - 0.12) * smooth(0, 0.25, 1 - t) * smooth(rim, rim * 2, t) : 0); if (t < rim) { h = Math.max(lip - H * 0.2, lip - H * 0.34 * (1 - (t / rim) ** 2)); top = Math.max(top, smooth(rim * 0.72, rim * 0.5, t)); } up = Math.max(up, h); };
+    const { apart, tall } = forms.cones; let up = 0, top = 0; const cone = (d, r, H) => { if (d >= r) return; const t = d / r, rim = 0.12, side = H * (1 - t) ** 2.15, lip = H * (1 - rim) ** 2.15; let h = side + (fine < 90 ? H * 0.075 * (Math.abs(at(r * 0.085, 11)) - 0.12) * smooth(0, 0.25, 1 - t) * smooth(rim, rim * 2, t) : 0); if (t < rim) { h = Math.max(lip - H * 0.2, lip - H * 0.34 * (1 - (t / rim) ** 2)); top = Math.max(top, smooth(rim * 0.72, rim * 0.5, t)); } up = Math.max(up, h); };
     for (const [far, H, few, n] of [[apart, tall, 0.55, 1], [apart * 0.19, tall * 0.13, 0.4, 2]]) {
       if (far * 0.2 < fine) continue; const i = Math.floor(X / far), j = Math.floor(Y / far), k = Math.floor(Z / far);
       for (let c = k - 1; c <= k + 1; c += 1) for (let q = j - 1; q <= j + 1; q += 1) for (let p = i - 1; p <= i + 1; p += 1) { if (luck(p, q, c, n) > few) continue; const cx = (p + 0.1 + 0.8 * luck(p, q, c, n + 10)) * far, cy = (q + 0.1 + 0.8 * luck(p, q, c, n + 20)) * far, cz = (c + 0.1 + 0.8 * luck(p, q, c, n + 30)) * far, rise = Math.sqrt(cx * cx + cy * cy + cz * cz) - radius; if (Math.abs(rise) > far * 0.5) continue; const dx = cx - X, dy = cy - Y, dz = cz - Z, off = Math.sqrt(Math.max(0, dx * dx + dy * dy + dz * dz - rise * rise)), size = 0.55 + 0.45 * luck(p, q, c, n + 40); if (off < far * 0.48 * size) cone(off * (1 + 0.16 * at(far * 0.2, 7)), far * 0.46 * size, H * size * (1 - smooth(0.3, 0.5, Math.abs(rise) / far))); }
     }
-    if (mark) cone(from(1750) * (1 + 0.16 * at(500, 7)), 1350, tall * 0.8); up *= clear(140, 700); high += up; if (forms.hot) a = Math.max(a, top); b *= 1 - smooth(2, 14, up);
+    if (mark) cone(from(1750) * (1 + 0.16 * at(500, 7)), 1350, tall); up *= clear(140, 700); high += up; if (forms.hot) a = Math.max(a, top); b *= 1 - smooth(2, 14, up);
     if (up > 2) beach = 0;
   }
   // Rivers of lava, sunk a little into the ground between banks of their own.
