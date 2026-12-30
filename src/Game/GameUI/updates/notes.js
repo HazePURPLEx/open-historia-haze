@@ -53,6 +53,23 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/intoView.js, ColonyCard.jsx, YourShip.jsx, aboard/Crew.jsx, weapons/Picked.jsx.
+  {
+    id: "2027-01-buttons-in-view",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The button you need is in view",
+        items: [
+          "Pick a district for a colony, another ship, a great work or a superweapon, and the button that builds or buys it comes into view at once.",
+          "The Crew window opens on the ship you fly, and whoever you hire at a station comes aboard it, also when you have more than one ship.",
+          "A colony that more people leave than come to now says how many move away each month.",
+          "The Maw's card names the place where you see it on the map.",
+        ],
+      },
+    ],
+  },
   {
     id: "2026-12-what-is-sold-is-paid",
     kind: "minor",
