@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // move/ready.js alongside
+  {
+    id: "2026-12-lying-alongside",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Two who lie down lie side by side",
+      items: [
+        "In the Editor, whoever lies down where the other one lies already now lies alongside them. Before, their legs went through each other.",
+      ],
+    }],
+  },
   // Game/Space/land/scene.js stand, send/whereTo.js, age/him.js moved, near/near.css.
   {
     id: "2027-01-where-your-ship-stands",
