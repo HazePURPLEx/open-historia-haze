@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // mainMenuV2.css, libraryBar.jsx, FactionCreator.jsx, settings.jsx's face.
+  {
+    id: "2027-01-main-menu-in-line",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A tidier main menu",
+      items: [
+        "The main menu, its Settings and the start of a new game are written in the same letters as the game itself.",
+        "The window for a new life is as big as its form, and Create & play looks like a button.",
+        "On a phone the date, the round and the events of your game stand level. The buttons of a recent scenario fit on one line.",
+      ],
+    }],
+  },
   // three finished heads
   {
     id: "2027-01-ylva-signe-linnea",
