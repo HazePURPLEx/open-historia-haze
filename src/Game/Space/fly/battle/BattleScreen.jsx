@@ -11,6 +11,8 @@ import { designOf } from "../../../../runtime/space/age/design.js";
 import { looksOf } from "../../../../runtime/space/age/races.js";
 import { goOn, holdTime } from "../../../Live/clock.js";
 import { moneySaid } from "../../spaceView.js";
+import { choose } from "../arsenal/fire.js";
+import { Rack } from "../arsenal/Rack.jsx";
 import { giveOrder, pushPower, there } from "./battle.js";
 import { loadLair } from "./lair.js";
 import { clearMarks, markAbove, markFlying } from "./marks.js";
@@ -46,7 +48,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
   // --- The picture
   useEffect(() => {
     const { fight: its, world: now, craft: his } = given.current, sound = spaceSound(), sounds = sound.flight(), { sides, each } = drawnSides(its.sides), pen = over.current.getContext("2d");
-    let gone = false, frame = 0, before = 0, noise = 0, written = 0, ended = false, away = false;
+    let turned = 0, gone = false, frame = 0, before = 0, noise = 0, written = 0, ended = false, away = false;
     const sharp = createSharpness(window.devicePixelRatio), size = () => { const w = Math.max(1, window.innerWidth), h = Math.max(1, window.innerHeight), dots = window.devicePixelRatio || 1; fly.current?.size(w, h, sharp.ratio); over.current.width = w * dots; over.current.height = h * dots; pen.setTransform(dots, 0, 0, dots, 0, 0); };
     const letters = Math.round((parseFloat(getComputedStyle(document.documentElement).fontSize) || 16) * 0.88);
     // (Many shoot at once: only so many of the others' shots a second are heard, and the near ones.)
@@ -69,7 +71,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       if (!ended) { if (above) { if (it.above > 0.98) markAbove(pen, it, { picked: picked.current, box: box.current }); } else if (it.above < 0.05 && !it.you?.down) markFlying(pen, it, { pointer: pointer.current, w, h, slug: his.row.shot.kind === "slug" }); }
       if (called.current > 0) { called.current -= dt; if (called.current <= 0) setCall(""); }
       if (is === "fly" && !away && !it.you?.down && fly.current.state.flight) { const { burn, beam } = fly.current.state.flight; sounds.set({ ship: his.key, burn, beam: Boolean(beam) }); } else sounds.stop();
-      written += dt; if (written > EVERY && !ended) { written = 0; const next = { ours: left(fly.current.state, 0), theirs: left(fly.current.state, 1), shield: Math.round((it.you?.shield ?? 0) * 100), hull: Math.round((it.you?.hull ?? 0) * 100), power: it.power, order: it.order.do, down: Boolean(it.you?.down) }; setHud((had) => (JSON.stringify(had) === JSON.stringify(next) ? had : next)); }
+      written += dt; if (written > EVERY && !ended) { written = 0; const next = { ours: left(fly.current.state, 0), theirs: left(fly.current.state, 1), shield: Math.round((it.you?.shield ?? 0) * 100), hull: Math.round((it.you?.hull ?? 0) * 100), power: it.power, order: it.order.do, down: Boolean(it.you?.down), arms: it.arms && { at: it.arms.at, rows: it.arms.rows.map((one) => ({ ...one, ready: Math.round(one.ready * 50) / 50 })) } }; setHud((had) => (JSON.stringify(had) === JSON.stringify(next) ? had : next)); }
       // On a slow graphics card the picture is drawn with fewer points, and the fire less finely, until it goes smoothly.
       if (is === "fly" && sharp.frame(real)) { fly.current.fine(sharp.ratio < 0.8 ? 8 : 11); size(); }
       if (it.over && !ended && !above) void finish(it.over);
@@ -86,10 +88,10 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       if (near) { giveOrder(state, { do: "attack", on: near.id }, ids); return; } const to = fly.current.placeAt((x / window.innerWidth) * 2 - 1, 1 - (y / window.innerHeight) * 2); if (to) giveOrder(state, { do: "go", at: to }, ids);
     };
     const onUp = (event) => {
-      if (event.button !== 0) return; held.current.fire = false; if (!box.current || !told.current) return; const { x, y, to } = box.current; box.current = null; if (Math.hypot(to.x - x, to.y - y) < 6) { clicked(to); return; }
+      if (event.button === 2) held.current.second = false; if (event.button !== 0) return; held.current.fire = false; if (!box.current || !told.current) return; const { x, y, to } = box.current; box.current = null; if (Math.hypot(to.x - x, to.y - y) < 6) { clicked(to); return; }
       const [x0, x1] = [Math.min(x, to.x), Math.max(x, to.x)], [y0, y1] = [Math.min(y, to.y), Math.max(y, to.y)]; picked.current = told.current.marks.filter((one) => !one.foe && one.x > x0 && one.x < x1 && one.y > y0 && one.y < y1).map((one) => one.id);
     };
-    const onWheel = (event) => { if (latest.current.stage === "above") fly.current?.slide(0, 0, Math.exp(event.deltaY * 0.001)); };
+    const onWheel = (event) => { if (latest.current.stage === "fly" && !latest.current.asks && Math.abs(event.deltaY) > 2) { const now = performance.now(), { arsenal } = fly.current?.state || {}; if (arsenal && now - turned > 140) { turned = now; choose(arsenal, arsenal.at + Math.sign(event.deltaY)); } return; } if (latest.current.stage === "above") fly.current?.slide(0, 0, Math.exp(event.deltaY * 0.001)); };
     window.addEventListener("resize", size); window.addEventListener("blur", letGo); window.addEventListener("focus", back); window.addEventListener("pointermove", onMove); window.addEventListener("pointerup", onUp); window.addEventListener("wheel", onWheel, { passive: true }); document.documentElement.addEventListener("pointerleave", onOut);
     return () => { gone = true; cancelAnimationFrame(frame); sounds.stop(); sound.mood(""); fly.current?.dispose(); fly.current = null; window.removeEventListener("resize", size); window.removeEventListener("blur", letGo); window.removeEventListener("focus", back); window.removeEventListener("pointermove", onMove); window.removeEventListener("pointerup", onUp); window.removeEventListener("wheel", onWheel); document.documentElement.removeEventListener("pointerleave", onOut); };
   }, [say]);
@@ -98,6 +100,8 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
   useEffect(() => {
     const onKey = (event) => {
       const { stage: is, asks: waits } = latest.current, { code } = event; if (waits || !["fly", "above"].includes(is) || event.ctrlKey || event.metaKey || event.altKey || !fly.current) return; const does = KEYS[code];
+      if (code === "KeyF" && is === "fly" && fly.current.state.arsenal) { held.current.second = event.type === "keydown"; event.preventDefault(); event.stopPropagation(); return; }
+      if (code === "KeyX" && is === "fly" && fly.current.state.arsenal) { if (event.type === "keydown" && !event.repeat) choose(fly.current.state.arsenal, fly.current.state.arsenal.at + 1); event.preventDefault(); event.stopPropagation(); return; }
       if (does) { held.current[does] = event.type === "keydown"; event.preventDefault(); event.stopPropagation(); return; }
       if (code === "KeyV" && is === "fly") { event.preventDefault(); event.stopPropagation(); if (event.type === "keydown" && !event.repeat) firstPerson.on = !firstPerson.on; return; }
       if (code !== "Space" && !POWER[code] && !ORDERS[code]) return; event.preventDefault(); event.stopPropagation(); if (event.type === "keyup" || event.repeat) return; const { state } = fly.current;
@@ -109,7 +113,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
 
   const flies = stage === "fly" || stage === "above", [ours, theirs] = fight.sides, fleet = sum(ours.ships) > 0, { each } = drawnSides(fight.sides);
   return <section className="oh-battle" data-stage={stage} data-steers={stage === "fly" && !asks ? "" : undefined} aria-label="A battle in space">
-    <canvas ref={canvas} onPointerDown={(event) => { if (event.button !== 0 || asks) return; if (stage === "fly") held.current.fire = true; else if (stage === "above") { const from = { x: event.clientX, y: event.clientY }; box.current = { ...from, to: from }; } }} /><canvas ref={over} className="oh-battle-over" aria-hidden="true" />
+    <canvas ref={canvas} onContextMenu={(event) => event.preventDefault()} onPointerDown={(event) => { if (event.button === 2 && stage === "fly" && !asks) held.current.second = true; if (event.button !== 0 || asks) return; if (stage === "fly") held.current.fire = true; else if (stage === "above") { const from = { x: event.clientX, y: event.clientY }; box.current = { ...from, to: from }; } }} /><canvas ref={over} className="oh-battle-over" aria-hidden="true" />
     {stage === "wait" && <p className="oh-battle-word" role="status">Everybody to their guns</p>}
     {stage === "none" && <div className="oh-battle-ask" role="alertdialog" aria-label="The battle can't be drawn"><p>The battle can&apos;t be drawn on this computer just now. Nothing of it has happened.</p><button type="button" onClick={onAway}>Back to your ship</button></div>}
     {flies && hud && <>
@@ -119,6 +123,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
         <p>{[["guns", "Q", "Guns"], ["shield", "E", "Shield"], ["engine", "R", "Engine"]].map(([key, letter, says]) => <span key={key} data-on={hud.power === key ? "" : undefined}><kbd>{letter}</kbd> {says}</span>)}</p>
       </div>
       {fleet && <div className="oh-battle-panel oh-battle-fleet"><b data-no-translate="">{ours.name}</b>{[["attack", "Attack what I aim at"], ["guard", "Protect me"], ["hold", "Hold here"], ["back", "Fall back"]].map(([key, says], n) => <span key={key} data-on={hud.order === key ? "" : undefined}><kbd>{n + 1}</kbd> {says}</span>)}</div>}
+      {stage === "fly" && !hud.down && <Rack arms={hud.arms} onChoose={(n) => { const { arsenal } = fly.current?.state || {}; if (arsenal) choose(arsenal, n); }} onFire={(on) => { held.current.second = on; }} />}
       <p className="oh-battle-panel oh-battle-keys">{stage === "above" ? <>Everything stands still. {fleet ? "Drag a box round ships of yours, then click an enemy to attack it, or a place to go there. With none picked, the order is for all. " : ""}<kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> move the view, the wheel zooms, <kbd>Space</kbd> goes on</> : <>The mouse steers and shoots, <kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> fly, <kbd>Shift</kbd> faster, <kbd>V</kbd> first person, <kbd>Space</kbd> stop and see it from above, <kbd>Esc</kbd> leave</>}</p>
       {call && <p className="oh-battle-panel oh-battle-call" role="status">{call}</p>}
     </>}

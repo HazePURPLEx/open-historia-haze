@@ -1,0 +1,14 @@
+/*! Open Historia — the weapons at the edge of the picture. AGPL-3.0-or-later. */
+.oh-rack { display: grid; gap: .35rem; justify-items: stretch; position: absolute; right: max(1rem, env(safe-area-inset-right)); top: 50%; touch-action: none; transform: translateY(-50%); user-select: none; width: 10.5rem; z-index: 1; }
+.oh-rack button { align-items: center; background: rgba(15, 19, 24, .82); border: 1px solid #35404c; border-inline-start: 3px solid var(--grade, #35404c); border-radius: 10px; color: #c6ccd2; cursor: pointer; display: flex; font: 600 .88rem/1.15 Figtree, system-ui, sans-serif; gap: .5rem; min-height: 2.75rem; overflow: hidden; padding: .3rem .6rem; position: relative; text-align: start; }
+.oh-rack button svg { flex: none; }
+/* How far it has loaded again: a line that grows along the bottom, and what isn't ready is dim. */
+.oh-rack button[style]::after { background: var(--grade); bottom: 0; content: ""; height: 3px; left: 0; position: absolute; transform: scaleX(var(--ready, 1)); transform-origin: left; width: 100%; }
+.oh-rack button:not([data-ready]) > * { opacity: .5; }
+.oh-rack button[aria-pressed=true] { background: #2b2517; border-color: var(--gold); color: var(--ink); }
+.oh-rack .oh-rack-fire { background: var(--gold); border: 1px solid var(--gold); color: #14181d; display: none; font-size: 1.05rem; font-weight: 700; justify-content: center; min-height: 4rem; }
+.oh-rack .oh-rack-fire:disabled { background: #57502f; border-color: #57502f; color: #e8e3d2; }
+.oh-rack p { background: rgba(15, 19, 24, .7); border-radius: 8px; color: #d3d8dc; font-size: .8rem; line-height: 1.6; padding: .25rem .5rem; pointer-events: none; text-align: center; }
+/* With a finger there is no key to fire with: the button for it takes the place of what the keys do. */
+@media (pointer: coarse) { .oh-rack .oh-rack-fire { display: flex; } .oh-rack p { display: none; } }
+@media (max-width: 860px), (max-height: 460px) { .oh-rack { width: 4.6rem; } .oh-rack button { flex-direction: column; font-size: .7rem; gap: .1rem; justify-content: center; padding: .25rem; text-align: center; } .oh-rack p { display: none; } }
