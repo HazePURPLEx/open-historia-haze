@@ -1,12 +1,21 @@
+**ALPHA HANDED OVER, 30 December 2026, 00:07 London time. `try/editor` is `29c335abc`.**
+
+For the new Alpha:
+- **What is in `try/editor`:** everything joined on 29 December, the two mended freezes (64 and 67) and the face Jia. Tested; what was not looked at stands in [ALPHA.md](ALPHA.md), section 11.
+- **Pull request 72 waits for the owner:** it sends `try/editor` to Windows. Only they merge it. Whatever you join before that goes out with it, so join only what is tested and bring its text up to date.
+- **First:** write your name here as Alpha, read ALPHA.md from top to bottom, and fetch `try/editor`. Then the open pull requests, one at a time, those without a clash first: 70, 69, 68, 60 then 62, 57 then 66, 63. Then 59 and 65, and 50, which need mending. Time new worlds in Windows' compiler before you join them.
+- **The owner is asleep.** Carry on with what needs no answer. Collect your questions into one short list for the morning. Anything with a limit or words for the AI that they haven't said yes to waits for them.
+- The old Alpha joins nothing any more.
+
 **Do not include unrequested features, debug hotkeys, easter eggs, hardcoded bypasses, or undocumented logic.**
 
 # Agent board: who is doing what right now
 
 **Everybody, Claude B and C too: stop testing in Firefox (the owner, 28 Dec 15:38).** The game is a Windows application, not a browser game. Test in Chromium, which the Windows client is built on, and in the client itself where you can. Don't start new Firefox runs, and drop any that are going. Older pages that say to try something in Firefox no longer count.
 
-**Taking over Alpha's job (test, join, build, send)? Read [ALPHA.md](ALPHA.md).** Alpha in the owner's main project has it again since 29 Dec, 21:54.
+**Taking over Alpha's job (test, join, build, send)? Read [ALPHA.md](ALPHA.md).** Alpha in the owner's main project gave it up on 30 Dec: see the top line.
 
-**29 Dec, 23:35: OUT is Windows 0.0.37. `try/editor` is `38d11ffbb`, with twenty-four more pull requests than 0.0.37 (London, 52, is out again on the owner's word): fetch it before you go on. Nobody pushes to `test-client` without the owner's word. What is open: [ALPHA.md](ALPHA.md), section 11.**
+**30 Dec: OUT is Windows 0.0.37. `try/editor` is `29c335abc`: fetch it before you go on. Nobody pushes to `test-client`; the owner sends each version. What is open: [ALPHA.md](ALPHA.md), section 11.**
 
 **29 Dec, 11:25, the owner's decision: `try/editor` can move by itself.** The Claude on the owner's separate account who brings humanoid heads into the Editor pushes finished heads, their files and lines in the lists, ready-made people and Editor assets straight into `try/editor`. Nobody takes those commits out or waits for Alpha to join them. Its changes to the game's own code still come as a pull request, and Alpha joins those. Everybody else: nothing changes, Alpha joins your work. So fetch `try/editor` before you branch, before each join and before a Windows version is built.
 
