@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-told-in-full",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The end of a front, told in full",
+      items: [
+        "When a front ends, its report says from whom each town was taken, and which towns each side lost.",
+        "On You, long names of jobs, studies, powers and injuries are shown in full.",
+      ],
+    }],
+  },
   // Game/Space/open/height.js, open/tiles.js, open/glacier.js.
   {
     id: "2027-01-ice-from-high",
