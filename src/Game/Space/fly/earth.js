@@ -4,6 +4,7 @@
 // Everything here is measured in the Earth's own size (1 is from its middle to its ground).
 import { createRound, createStar } from "./star.js";
 import * as THREE from "three";
+import { nextTask } from "../../../runtime/nextTask.js";
 import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
 import { ADDED, LOOPED } from "../works/real/kit.js";
 import { heightAt } from "../world/worldMaps.js";
@@ -40,8 +41,10 @@ const overOf = (clouds) => {
   return textureOf(out, w, h, THREE.RGBAFormat);
 };
 
-export const createEarth = (maps, towns, size) => {
-  const ground = groundOf(maps), over = overOf(maps.clouds), lamps = lampsOf(maps.lights, towns), uniforms = { ground: { value: ground }, over: { value: over }, lamps: { value: lamps }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(1, 0, 0) }, point: { value: 0.001 }, drift: { value: 0 } };
+/** Its pictures, worked out one after the other with a breath between: for createEarth's `its`. */
+export const earthAhead = async (maps) => { await nextTask(); const ground = groundOf(maps); await nextTask(); const over = overOf(maps.clouds); await nextTask(); return { ground, over }; };
+export const createEarth = (maps, towns, size, its = { ground: groundOf(maps), over: overOf(maps.clouds) }) => {
+  const { ground, over } = its, lamps = lampsOf(maps.lights, towns), uniforms = { ground: { value: ground }, over: { value: over }, lamps: { value: lamps }, eye: { value: new THREE.Vector3() }, sun: { value: new THREE.Vector3(1, 0, 0) }, point: { value: 0.001 }, drift: { value: 0 } };
   const material = new THREE.ShaderMaterial({ side: THREE.BackSide, depthTest: false, depthWrite: false, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, premultipliedAlpha: true, uniforms,
     vertexShader: "varying vec3 to; uniform vec3 eye; void main() { to = position - eye; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }",
     fragmentShader: `precision highp float; varying vec3 to; uniform sampler2D ground, over, lamps; uniform vec3 eye, sun; uniform float point, drift; const float PI = 3.14159265, H = .0048; ${LOOPED}

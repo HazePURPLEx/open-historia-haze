@@ -14,7 +14,7 @@ import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  buildsOf, normalizeSchedule, progressKey, withAwayDay, withoutAwayDay, withoutScheduleEntry, withScheduleEntry, withScheduleFade, withScheduleHome,
+  buildsOf, endsBeforeItStarts, normalizeSchedule, progressKey, withAwayDay, withoutAwayDay, withoutScheduleEntry, withScheduleEntry, withScheduleFade, withScheduleHome,
 } from "../../runtime/schedule.js";
 import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { personStatRow } from "../../runtime/person.js";
@@ -47,14 +47,16 @@ const Form = ({ kind, initial, busy, onSave, onCancel }) => {
   const set = (key, value) => setValues((current) => ({ ...current, [key]: value }));
   const first = FIELDS[kind][0][0];
   const ready = String(values[first] ?? "").trim().length > 0 && !busy;
+  const [refused, setRefused] = useState(false), backwards = endsBeforeItStarts(values);
   return (
-    <form onSubmit={(event) => { event.preventDefault(); if (ready) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
+    <form onSubmit={(event) => { event.preventDefault(); if (!ready) return; setRefused(backwards); if (!backwards) onSave(values); }} style={{ ...card, display: "grid", gap: "0.4rem", gridTemplateColumns: "repeat(auto-fill, minmax(9.5rem, 1fr))" }}>
       {FIELDS[kind].map(([key, said, type]) => [key, key === "builds" && yours ? BUILDS[kind] : said, type]).map(([key, label, type]) => (
         <label key={key} style={{ ...soft, alignContent: "space-between", display: "grid", gap: "0.15rem", gridColumn: ["notes", "why", "builds"].includes(key) ? "1 / -1" : "auto" }}>
           <span>{label}</span>
           <input type={type === "date" ? "date" : "text"} value={values[key] ?? ""} onChange={(event) => set(key, event.target.value)} style={field} />
         </label>
       ))}
+      {refused && backwards && <div role="alert" style={{ color: "#f28b82", fontSize: "0.88rem", gridColumn: "1 / -1" }}>Until is before From, so nothing was saved. Choose the same day or a later one.</div>}
       <div style={{ display: "flex", gap: "0.5rem", gridColumn: "1 / -1", justifyContent: "flex-end" }}>
         <button type="button" onClick={onCancel} style={pill(false)}>Cancel</button>
         <button type="submit" disabled={!ready} style={{ ...pill(true), opacity: ready ? 1 : 0.5 }}>Save</button>

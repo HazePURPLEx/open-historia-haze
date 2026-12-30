@@ -71,6 +71,51 @@ const NEW_UPDATES = [
       },
     ],
   },
+  {
+    id: "2027-01-off-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Taking the helm, without the stop",
+      items: [
+        "Pressing \"Fly home\" or \"Fly\" no longer holds the whole game up while your ship is made ready.",
+        "The first moments above a world run smoothly, also with a large space station there.",
+        "The same goes for steering one of your fleets.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
+  // What an open route can bring is reckoned before it is told (GitHub report 368).
+  {
+    id: "2027-01-routes-say-what-comes",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Supply routes say what really comes",
+        items: [
+          "A colony that is short of something keeps its warning when you open a supply route from a star that has nothing to spare.",
+          "It says that goods come every month only where the other star can send all that is missing.",
+          "A route that has nothing to send says so in the list of routes.",
+          "The list of your ships says which station a docked ship is in. It used to say that it stood on the ground of the world below.",
+        ],
+      },
+    ],
+  },
+  // Reports 365, 369 and 370: runtime/schedule.js withLastWeekCopied and endsBeforeItStarts, schedule.jsx Form
+  {
+    id: "2027-01-copy-week-keeps-times",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your week, copied whole",
+      items: [
+        "Copy my last week keeps the exact time of each plan. A plan at 10:15 used to come over as in the morning.",
+        "Two plans in the same morning or afternoon are both copied. Only the first was.",
+        "In Your days, an Until that lies before its From is no longer saved, and the form tells you so.",
+      ],
+    }],
+  },
   // runtime/space/coins.js, age/credits.js; Game/Space/ChangeMoney.jsx
   {
     id: "2027-01-space-pays-in-credits",

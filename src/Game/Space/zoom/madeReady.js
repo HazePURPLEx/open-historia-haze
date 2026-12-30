@@ -61,8 +61,8 @@ export const sceneReady = async (renderer, scene, camera, { more = [], gone = ()
 };
 /** The same for `things` that come into `scene` later, and stand in it unseen until then. */
 export const joinsReady = (renderer, scene, camera, things, { gone = () => false } = {}) => inTurn(scene, async () => { if (gone()) return; const list = meshesOf(things); await drawnWith(renderer, list, scene, camera, gone); if (!gone()) await picturesReady(renderer, list, gone); });
-/** Settles once all of `scene`, a small one that is drawn straight on to the screen, can be drawn without a stop. */
-export const screenReady = (renderer, scene, camera, { gone = () => false } = {}) => inTurn(scene, () => drawnWith(renderer, meshesOf(scene), scene, camera, gone, { screen: true }));
+/** Settles once all of `scene`, a small one that is drawn straight on to the screen, can be drawn without a stop. `pictures`: its pictures are in the graphics card by then too. */
+export const screenReady = (renderer, scene, camera, { pictures = false, gone = () => false } = {}) => inTurn(scene, async () => { const list = meshesOf(scene); await drawnWith(renderer, list, scene, camera, gone, { screen: true }); if (pictures && !gone()) await picturesReady(renderer, list, gone); });
 /** Lamps of `scene` that are to shine, or to go out (`on`). Everything there is drawn with something made for so many lamps and no other number, so they wait until that is ready: all that were asked for by then together. */
 export const lampsReady = (renderer, scene, camera, lamps, on, { gone = () => false } = {}) => {
   const row = { lamps, on, gone }, waits = waiting.get(scene); if (waits) { waits.rows.push(row); return waits.over; }
