@@ -33,4 +33,7 @@
 @media (max-width: 700px) { body:has(.oh-own-bar) .ohc-screen.oh-win { bottom: calc(7rem + env(safe-area-inset-bottom, 0px)); } }
 /* (The search, open, reaches as far as the switch between the maps, which makes way till it shuts.) */
 @media (max-width: 1500px) { body:has([data-oh-searching]) [data-oh-map-switch] { visibility: hidden; } }
+/* (Only what is seen of the map switch is there to press: its box is as wide as its widest row, and lay over Markers and Look back on a phone.) */
+[data-oh-map-switch] { pointer-events: none; }
+[data-oh-map-switch] > * { pointer-events: auto; }
 @media (prefers-reduced-motion: no-preference) { .oh-bar-button { transition: background .12s ease, color .12s ease; } }
