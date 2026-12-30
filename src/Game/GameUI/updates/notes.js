@@ -89,6 +89,170 @@ const NEW_UPDATES = [
       },
     ],
   },
+  // Eight more of page/cast.js, by the words on their cards
+  {
+    id: "2026-12-they-look-as-their-page-says",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "They look as their page says",
+      items: [
+        "Eight women of Rise to Power now look the way their page describes them: Imogen Thursfield, Saskia Lowther-Hale, Clemency Ashworth, Harriet Penrose, Delphine Marchbank, Katya Voronova, Ingrid Lindqvist and Livia Marchetti. Before, their looks were drawn by chance.",
+        "It is so in games you have already begun, too. A look you have saved for one of them stays as you made it.",
+        "In the Editor they are under Made for you, so you can start from them or change them.",
+      ],
+    }],
+  },
+  // GameUI/settings.jsx (rowStatus), AI/providerConfig.js (entrySetupMissing)
+  {
+    id: "2026-12-ready-means-ready",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Settings says when an AI has no key",
+        items: [
+          "Under Settings, AI, a model whose key was never filled in no longer says “Ready”. It says what is missing, from the start.",
+          "The same for your own server, when its address is still empty.",
+        ],
+      },
+    ],
+  },
+  // Pressing a star's name on the map of the near stars, and a press on two stars that stand very close (zoom/zoomView.js).
+  {
+    id: "2027-01-press-a-stars-name",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Press a star by its name",
+        items: [
+          "A press on a star's name goes to that star. Before, a press on Alpha Centauri could take you to Proxima Centauri.",
+          "Two stars of yours that stand close together both show their names, where there is room.",
+        ],
+      },
+    ],
+  },
+  // Names that were hidden or covered on the map of the galaxy (zoom/zoomView.js, zoom/shipsOn.js).
+  {
+    id: "2027-01-names-on-the-galaxy",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Names on the map of the galaxy",
+        items: [
+          "The name of a great people stays on its regions, also when your ships or superweapons stand close by.",
+          "Your own ship no longer lies over the name of the superweapons that stand at the same star.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-who-leads-abroad",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The right people lead abroad",
+        items: [
+          "Kim Jong Un goes on leading North Korea after 2019. A new head of state used to push him out, unseen.",
+          "Portugal, Thailand, Mongolia, Romania and others are led by their Prime Minister also after a new president or king.",
+          "A former leader is remembered by the title they really had.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-who-left-their-job",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Who really holds the job",
+        items: [
+          "A country's politics page goes by who holds each office today. Years into a game it still had Theresa May as Home Secretary and Manuel Valls as Prime Minister of France.",
+          "Whoever led a country and doesn't now is shown as a former leader, however many years have passed, there and on the network.",
+          "When somebody else takes over a party, its old leader is no longer shown as leading it.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-a-party-on-the-ballot",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your party is on the ballot",
+        items: [
+          "A party you found is on the ballot of every general election, however many bigger parties there are. In the Netherlands it was left out for good.",
+          "Standing for \"the Liberal Party\" in Canada or \"the National Party\" in Australia joins the party you mean. It used to make a rival of it.",
+          "You can lead those parties too, by the same plain name.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-votes-after-the-big-ones",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The votes after the big ones",
+        items: [
+          "France: the party of Emmanuel Macron stands in every later election. Before, the party that governed was missing from the vote of 2027 and from every seat you stood for after 2017.",
+          "France's parties stand as the first rounds of 2017 and 2022 really went. The party you lead keeps who backs it.",
+          "Nobody has a third term as President of America or France any more: in a long game Donald Trump won in 2028, 2032 and 2036 too. That goes for the others, never for you or whoever you put up.",
+          "Whoever wins more than half of the seats in Britain in 2017 has won the election, and is no longer said to come first in it.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-who-stays-in-the-white-house",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Who stays in the White House",
+        items: [
+          "If you are President of the United States already, or put somebody else there, the news of the 2016 election no longer says that the winner takes office in January. It says who stays President.",
+          "Who sits there was right before: whoever you saw into the office keeps it. Only the sentence was wrong.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-businesses-stay",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your businesses stay where they are when you move",
+        items: [
+          "When you move to another country, the businesses you have at home stay there. Before, they moved with you without a word: a café in Galway could end up on Nauru.",
+          "So they keep their customers. Before, they lost the market they had: with a move from a big country to a small one, a business online grew far more slowly from then on.",
+          "What you begin after the move is in your new country, and you can open those you have there as in any other.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/open/isle.js, open/tide.js, walk/drownedTown.js, walk/columns.js, world/homesGl.js.
+  {
+    id: "2027-01-naiun-home-world",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Land over the city of the Naiun",
+      items: [
+        "Once you have met the Naiun, every place to land on their world is a low island of dark rock in one great sea, and the night there is lit from below.",
+        "Their city shines up through the water beside the island: towers, trees and lamps, bent by the waves. You see it from the shore and from the air.",
+        "Black six-sided columns stand along the shore like the pipes of an organ, and small lights live in the pools between the rocks.",
+        "From space, chains of lights run through their sea on the night side.",
+      ],
+    }],
+  },
   // Game/Space/zoom/zoomView.js roomFor, watches
   {
     id: "2027-01-a-world-breaks-in-full-view",
