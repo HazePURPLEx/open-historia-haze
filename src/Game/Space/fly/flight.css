@@ -68,5 +68,8 @@ button.oh-flight-keys:is(:hover, :focus-visible) { opacity: 1; }
 .oh-flight-met button { padding: .4rem 1rem; }
 .oh-flight-met button[data-quiet] { background: none; border: 1px solid #3f4a55; color: var(--ink); font-weight: 600; }
 
-@media (max-width: 760px) { .oh-flight-speed { flex-wrap: wrap; font-size: .85rem; gap: .1rem .6rem; max-width: 42vw; } .oh-flight-speed span:last-child { flex-basis: 100%; } }
+/* (On a phone the buttons keep to their own side: the speed and the time beside them lay under them.) */
+@media (max-width: 760px) { .oh-flight-speed { flex-wrap: wrap; font-size: .85rem; gap: .1rem .6rem; max-width: 42vw; } .oh-flight-speed span:last-child { flex-basis: 100%; } .oh-flight-time { padding: .2rem .2rem .2rem .7rem; } .oh-flight-time .oh-live-here { font-size: .85rem; gap: 0 .2rem; }
+  .oh-flight-ways { max-width: calc(58vw - 2.7rem); } .oh-flight-ways button { padding: .4rem .7rem; } }
+@media (max-width: 760px) and (pointer: coarse) { .oh-flight-ways { max-width: calc(100vw - 14rem); } .oh-flight-ways kbd { display: none; } }
 @media (prefers-reduced-motion: reduce) { .oh-flight-veil { transition: none; } }

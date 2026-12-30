@@ -76,6 +76,8 @@ export const simulateTimelineJump = hostOnly(async (...args) => (await gameplay(
 // a period ahead of time and write nothing): the host's to do in a shared game, and nobody's on a guest's screen.
 export const warRoomRehearse = hostOnly(async (...args) => (await gameplay()).warRoomRehearse(...args));
 export const prethinkFronts = async (...args) => (inSharedGame() ? null : (await gameplay()).prethinkFronts(...args));
+// (The ground a war is fought over, for what the Wars page says of it. A shared game's guest has none, and reads the page without it.)
+export const warLandOf = async (...args) => (inSharedGame() ? null : (await gameplay()).warLandOf(...args));
 export const simulateAutoJump = hostOnly(async (...args) => (await gameplay()).simulateAutoJump(...args));
 export const retryPendingJumpSegment = hostOnly(async (...args) => (await gameplay()).retryPendingJumpSegment(...args));
 export const retryPendingProjectsJump = hostOnly(async (...args) => (await gameplay()).retryPendingProjectsJump(...args));
