@@ -2542,6 +2542,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     setCountryOptions([]);
     setCustomRegionData(null); setPickerOwnerOverrides(null); setPickerColors(null); setPickerBackground(null);
     setPlayGameId(null);
+    creatorDrafts.current = {};
     // The first way the scenario lets a player start (server/gameFeatures.js startOptionsOf).
     setPickerTab(startOptionsOf(normalizeFeatureSettings(scenario?.features))[0]);
     setPickerGroups([]);
@@ -3686,6 +3687,8 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
   // Step two of the new-game dialog: the chosen country waits here while the
   // player picks a difficulty.
   const [difficultyPick, setDifficultyPick] = useState(null);
+  // What the player has written about their person, group or faction, so that Back from the difficulty brings it back.
+  const creatorDrafts = useRef({});
   const [pickerEconomicCurrency, setPickerEconomicCurrency] = useState("USD");
   // Which opening of the picker its loads belong to (handleScenarioPlay).
   const [pickerRequest] = useState(createLatestRequest);
@@ -3695,6 +3698,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
     setCountryPicker(null);
     setPlayGameId(null);
     setDifficultyPick(null);
+    creatorDrafts.current = {};
     setPickerEconomicCurrency("USD");
     setCustomRegionData(null);
     setPickerOwnerOverrides(null);
@@ -4641,6 +4645,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                       Play one person instead of a country or a group. You own no land and lead no state: the world deals with you as who you are, and what you become is up to you.
                     </div>
                     <FactionCreator
+                      drafts={creatorDrafts}
                       mode="person"
                       homeOptions={countryOptions.map((option) => option.name).filter(Boolean)}
                       defaultHome={pickerPersonHome}
@@ -4683,6 +4688,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                       {pickerGroups.length ? "Or make a new group" : "Make a group"}
                     </div>
                     <FactionCreator
+                      drafts={creatorDrafts}
                       mode="group"
                       regionsGeojson={customRegionData}
                       ownerOverrides={pickerOwnerOverrides}
@@ -4696,6 +4702,7 @@ const LibraryTopBar = ({ onOpenSettings, settingsOpen, onOpenDebugConsole, debug
                 ) : pickerTab === "group" && !playGameId ? (
                   <div style={{ display: "flex", flexDirection: "column", flex: 1, minHeight: 0, overflowY: "auto" }}>
                     <FactionCreator
+                      drafts={creatorDrafts}
                       mode="group"
                       regionsGeojson={customRegionData}
                       ownerOverrides={pickerOwnerOverrides}
