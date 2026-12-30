@@ -8,7 +8,7 @@ import { createOddSuns, ODD_SUNS } from "../zoom/oddSuns.js";
 /** GLSL, inside heavensOn.js's `beyond`: `eye`, the way w as the camera has it, and what of the star lies there. (Its colours are a screen's; the sky's are light. By day much of the bright air is before it, so its dark parts are never black.) */
 export const ODD_HEAD = "uniform sampler2D skOdd;uniform vec4 skOddAt;", ODD_DRAWN = `if(skOddAt.w>0.&&ball>0.){vec3 eye=mat3(viewMatrix)*was;if(eye.z<-.01){vec2 p=(eye.xy/-eye.z-skOddAt.xy)*skOddAt.w;if(max(abs(p.x),abs(p.y))<1.){vec4 o=texture2D(skOdd,p*.5+.5);vec3 s=pow(max(o.rgb,0.),vec3(2.2));s=max(mix(vec3(dot(s,vec3(.333))),s,1.35),0.);c=c*(1.-o.a*mix(.9,1.,skSpace))+s*skOddAt.z*mix(2.3,1.,skSpace);}}}`;
 // How much brighter each is than a sheet of paper in its light: bright enough for a day's sky, and no brighter, or the eye would see a white hole and nothing of its colours.
-const BRIGHT = Object.freeze({ ember: 2.2, touching: 1.2, jewel: 1.3, jewel2: 1.3, hyper: 2.4, pulsar: 4, magnet: 2.4, spiral: 3, blue: 1.6, flat_: 1.5 }), LEAST = 128, MOST = 1024;
+const BRIGHT = Object.freeze({ ember: 2.2, touching: 1.2, jewel: 1.6, hyper: 2.4, pulsar: 4, magnet: 2.4, spiral: 3, blue: 1.6, flat_: 1.5 }), LEAST = 128, MOST = 1024;
 /** Null for a plain round star. `sun`: { look, wide } (heavens.js). Gives { own: what ODD_HEAD asks for, before(renderer, camera, toSun, seconds): to call ahead of each picture, dispose }. */
 export const createOddSky = (sun) => {
   if (!ODD_SUNS[sun?.look]) return null;

@@ -11,8 +11,7 @@ export const ODD_STARS = Object.freeze({
   blue: { name: "blue supergiant", from: ["white"], few: 0.08 },
   spiral: { name: "star in a spiral of dust", from: ["white"], few: 0.03 },
   touching: { name: "two stars that touch", from: ["yellow", "orange"], few: 0.04 },
-  jewel: { name: "two stars that touch, one blue and one green", from: [], few: 0 },
-  jewel2: { name: "two blue-green stars that touch", from: [], few: 0 },
+  jewel: { name: "a blue star and a green one that go round each other", from: [], few: 0 },
   flat_: { name: "flattened star", from: ["white"], few: 0.08 },
 });
 // (Looked up on 28 December 2026: docs/integration/space-age/next/exotic.md. Right ascension in hours and declination in degrees, light years, light and weight against the Sun: nearly.)
