@@ -10,6 +10,7 @@ import { useSeatNow } from "../../Space/seat/useSeat.js";
 import { hasCrew, hasShips, peoplesMet, waitsInSpace } from "../../Space/waiting.js";
 import { useRoomFor } from "../hudDock.js";
 import { useEscape, isTyping } from "../useEscape.js";
+import { underWindow } from "../tabInside.js";
 import { Icon } from "./icons.jsx";
 import { useOffer, useOffers } from "./offers.js";
 import { useWhereHeIs } from "../window/trail.js";
@@ -84,7 +85,7 @@ export function Menu({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor,
   const [was, setWas] = useState(mode); if (was !== mode) { setWas(mode); setOpen(mode === "menus"); }
   useEffect(() => {
     // (The key goes on doing what it does everywhere else inside a box he types in, and in a window that asks him something. With Shift it always does.)
-    const onKey = (event) => { if (event.key !== "Tab" || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.repeat || event.defaultPrevented || ["in", "menus"].includes(mode) || isTyping(event.target) || event.target.closest?.("[role=dialog], dialog, form")) return; event.preventDefault(); setOpen((on) => !on); };
+    const onKey = (event) => { if (event.key !== "Tab" || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey || event.repeat || event.defaultPrevented || ["in", "menus"].includes(mode) || underWindow() || isTyping(event.target) || event.target.closest?.("[role=dialog], dialog, form")) return; event.preventDefault(); setOpen((on) => !on); };
     window.addEventListener("keydown", onKey); return () => window.removeEventListener("keydown", onKey);
   }, [mode]);
   useEffect(() => { if (!open) return undefined; const away = (event) => { if (!all.current?.contains(event.target)) setOpen(false); }; window.addEventListener("pointerdown", away, true); return () => window.removeEventListener("pointerdown", away, true); }, [open]);

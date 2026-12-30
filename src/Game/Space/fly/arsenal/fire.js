@@ -29,10 +29,13 @@ export const choose = (ars, n) => { if (!ars.rows.length) return; const at = ((n
 export const readyOf = (row) => 1 - row.cool / row.every;
 
 const tell = (ars, what, more) => ars.events.push({ kind: "arms", what, ...more });
-const thing = (ars, one) => { const row = { id: (ars.last += 1), age: 0, ...one }; ars.things.push(row); return row; };
+// (`gun`: where it left the ship, `carry`: how the ship went just then. What it leaves behind it goes on that way, so that it begins at the gun and not somewhere behind the ship.)
+const thing = (ars, one, carry) => { const row = { id: (ars.last += 1), age: 0, ...one, gun: one.at.clone(), carry: carry.clone() }; ars.things.push(row); return row; };
 const wild = (dice, way, much) => { way.x += (dice() + dice() - 1) * much * 1.6; way.y += (dice() + dice() - 1) * much * 1.6; way.z += (dice() + dice() - 1) * much * 1.6; return way.normalize(); };
 // From a muzzle to what he points at, and to where that will be when a shot so quick is there.
 const towards = (field, from, quick) => { const { on, off, aim } = field, large = on && field.size(on).big, to = on && !large ? a.copy(on.at).addScaledVector(on.way, quick ? on.at.distanceTo(from) / quick : 0) : a.copy(aim.from).addScaledVector(aim.way, off); if (large && quick) to.addScaledVector(on.way, to.distanceTo(from) / quick); return to.sub(from).normalize().clone(); };
+// Whatever he sends off flies as much quicker as his ship flies forward just then: otherwise a ship at full burn overtakes its own torpedo.
+const sentOff = (field, row) => ({ ...row, quick: row.quick + Math.max(0, frontOf(field.ship).dot(field.ship.way)) });
 const gapTo = (field, one, at) => one.at.distanceTo(at) - field.size(one).r;
 const blast = (ars, field, at, one, what) => { tell(ars, what, { at: at.clone(), wide: one.wide, his: true }); for (const it of [...field.foes()]) { const gap = gapTo(field, it, at); if (gap < one.wide) field.harm(it, one.harm * (gap < one.wide * 0.25 ? 1 : 0.5), at, "blast"); } };
 
@@ -46,7 +49,7 @@ const FIRES = {
     hits.forEach(([, one], n) => field.harm(one, row.harm * charge, ends[n], "rail")); field.ship.way.addScaledVector(way, -26 * charge); return true;
   },
   scatter: (ars, row, field) => {
-    const from = field.muzzle(ars.last), way = towards(field, from, row.quick); for (let n = 0; n < row.pellets; n += 1) { const to = wild(field.dice, way.clone(), row.wild), quick = row.quick * (0.88 + 0.24 * field.dice()); thing(ars, { kind: "pellet", at: from.clone(), way: to.multiplyScalar(quick).add(field.ship.way), harm: row.harm, left: row.reach / quick }); }
+    const from = field.muzzle(ars.last), way = towards(field, from, row.quick); for (let n = 0; n < row.pellets; n += 1) { const to = wild(field.dice, way.clone(), row.wild), quick = row.quick * (0.88 + 0.24 * field.dice()); thing(ars, { kind: "pellet", at: from.clone(), way: to.multiplyScalar(quick).add(field.ship.way), harm: row.harm, left: row.reach / quick }, field.ship.way); }
     tell(ars, "scatter", { at: from, way, his: true }); field.ship.way.addScaledVector(way, -7); return true;
   },
   // (One after the other, each out to its own side first.)
@@ -55,12 +58,12 @@ const FIRES = {
     all.forEach((goal, n) => ars.waits.push({ at: field.now + n * 0.055, row, goal, n })); return true;
   },
   mines: (ars, row, field) => {
-    const { ship } = field, back = frontOf(ship).negate(), at = ship.at.clone().addScaledVector(back, ship.long * 0.8); thing(ars, { kind: "mine", at, way: ship.way.clone().multiplyScalar(0.12).addScaledVector(back, 8), row, left: row.lives, turn: ship.turn.clone(), spin: V(field.dice() - 0.5, field.dice() - 0.5, field.dice() - 0.5).normalize() });
+    const { ship } = field, back = frontOf(ship).negate(), at = ship.at.clone().addScaledVector(back, ship.long * 0.8); thing(ars, { kind: "mine", at, way: ship.way.clone().multiplyScalar(0.12).addScaledVector(back, 8), row, left: row.lives, turn: ship.turn.clone(), spin: V(field.dice() - 0.5, field.dice() - 0.5, field.dice() - 0.5).normalize() }, ship.way);
     const old = ars.things.filter((one) => one.kind === "mine" && !one.gone); if (old.length > row.most) old[0].left = 0; tell(ars, "dropped", { at: at.clone(), his: true }); return true;
   },
-  breaker: (ars, row, field) => { const from = field.muzzle(0), way = towards(field, from, row.quick); thing(ars, { kind: "spark", at: from.clone(), way: way.clone().multiplyScalar(row.quick), row, left: row.reach / row.quick }); tell(ars, "sparked", { at: from, way, his: true }); return true; },
-  torpedo: (ars, row, field) => { const { ship } = field, from = ship.at.clone().addScaledVector(V(0, -1, 0).applyQuaternion(ship.turn), ship.long * 0.25), way = towards(field, from, row.quick); thing(ars, { kind: "torpedo", at: from.clone(), way: ship.way.clone().addScaledVector(way, 24), row, goal: field.on?.id || 0, head: way.clone(), left: row.lives }); tell(ars, "torpedo", { at: from, way, his: true }); return true; },
-  well: (ars, row, field) => { const from = field.muzzle(0), way = towards(field, from, row.quick), far = clamp(field.off, 90, row.reach); thing(ars, { kind: "seed", at: from.clone(), way: way.clone().multiplyScalar(row.quick), row, left: far / row.quick }); tell(ars, "seeded", { at: from, way, his: true }); return true; },
+  breaker: (ars, its, field) => { const row = sentOff(field, its), from = field.muzzle(0), way = towards(field, from, row.quick); thing(ars, { kind: "spark", at: from.clone(), way: way.clone().multiplyScalar(row.quick), row, left: row.reach / row.quick }, field.ship.way); tell(ars, "sparked", { at: from, way, his: true }); return true; },
+  torpedo: (ars, its, field) => { const { ship } = field, row = sentOff(field, its), from = ship.at.clone().addScaledVector(V(0, -1, 0).applyQuaternion(ship.turn), ship.long * 0.25), way = towards(field, from, row.quick); thing(ars, { kind: "torpedo", at: from.clone(), way: ship.way.clone().addScaledVector(way, 24), row, goal: field.on?.id || 0, head: way.clone(), left: row.lives }, ship.way); tell(ars, "torpedo", { at: from, way, his: true }); return true; },
+  well: (ars, its, field) => { const row = sentOff(field, its), from = field.muzzle(0), way = towards(field, from, row.quick), far = clamp(field.off, 90, row.reach); thing(ars, { kind: "seed", at: from.clone(), way: way.clone().multiplyScalar(row.quick), row, left: far / row.quick }, field.ship.way); tell(ars, "seeded", { at: from, way, his: true }); return true; },
 };
 
 // While the key is held: the rail gun charges, and the swarm marks one ship after another, those nearest to the pointer first. (A large ship can be marked twice over where there is nobody else.)
@@ -101,7 +104,7 @@ const FLY = {
     if (hit && !live) { tell(ars, "dud", { at: one.at.clone(), his: true }); field.harm(hit, row.harm * 0.05, one.at, "slug"); return true; } if (!hit && one.left > 0) return false; blast(ars, field, one.at, row, "wrecked"); return true;
   },
   // (It opens where he pointed, or sooner beside a ship.)
-  seed: (ars, one, field, dt) => { const hit = along(field, one, dt, 6), near = hit || field.foes().some((it) => gapTo(field, it, one.at) < 14); if (!near && one.left > 0) return false; const back = head.copy(one.way).normalize(); one.at.addScaledVector(back, hit ? -16 : 0); thing(ars, { kind: "hole", at: one.at.clone(), way: V(), row: one.row, left: one.row.holds, axis: V(back.z, 1.6, -back.x).normalize() }); tell(ars, "opened", { at: one.at.clone(), his: true }); return true; },
+  seed: (ars, one, field, dt) => { const hit = along(field, one, dt, 6), near = hit || field.foes().some((it) => gapTo(field, it, one.at) < 14); if (!near && one.left > 0) return false; const back = head.copy(one.way).normalize(); one.at.addScaledVector(back, hit ? -16 : 0); thing(ars, { kind: "hole", at: one.at.clone(), way: V(), row: one.row, left: one.row.holds, axis: V(back.z, 1.6, -back.x).normalize() }, field.ship.way); tell(ars, "opened", { at: one.at.clone(), his: true }); return true; },
   hole: (ars, one, field, dt) => {
     const { row } = one, strong = Math.min(1, one.age * 3);
     for (const it of field.foes()) { const to = a.copy(one.at).sub(it.at), far = to.length(); if (far > row.pull || far < 1e-3) continue; const { big } = field.size(it), near = 1 - far / row.pull; to.divideScalar(far); if (big) { field.pull(it, to.multiplyScalar(6 * near * strong * dt)); continue; } field.stall(it, 0.25); const round = b.copy(one.axis).cross(to); field.pull(it, to.multiplyScalar((far < 9 ? -0.2 : 34 + 70 * near) * strong * dt).addScaledVector(round, 46 * near * strong * dt)); }
@@ -118,13 +121,14 @@ const along = (field, one, dt, grow) => {
 
 /** A moment of it. `input`: { held (the key of the second weapon is down) }. */
 export const stepArsenal = (ars, input, field, dt) => {
-  const row = chosen(ars); for (const one of ars.rows) one.cool = Math.max(0, one.cool - dt);
+  const row = chosen(ars), flying = [...ars.things]; for (const one of ars.rows) one.cool = Math.max(0, one.cool - dt);
   if (row) {
     const { held } = input, let_ = ars.held && !held, waits = row.key === "rail" || row.key === "swarm"; ars.held = Boolean(held); if (held) hold(ars, row, field, dt);
     if ((waits ? let_ : held) && row.cool <= 0 && FIRES[row.key](ars, row, field)) row.cool = row.every; if (!held) { ars.charge = 0; ars.marks = []; }
   }
-  while (ars.waits.length && ars.waits[0].at <= field.now) { const { row: its, goal, n } = ars.waits.shift(), { ship } = field, from = field.muzzle(n), t = n * 2.4 + 0.6, out = V(Math.cos(t) * 0.5, Math.abs(Math.sin(t)) * 0.4 + 0.12, -1).applyQuaternion(ship.turn).normalize(); thing(ars, { kind: "missile", at: from.clone(), way: ship.way.clone().addScaledVector(out, 62), row: its, goal, left: its.lives, sway: n * 1.7 }); tell(ars, "swarm", { at: from, way: out, his: true }); }
-  for (const one of [...ars.things]) { one.age += dt; one.left -= dt; if (FLY[one.kind](ars, one, field, dt)) one.gone = true; }
+  while (ars.waits.length && ars.waits[0].at <= field.now) { const { row: its, goal, n } = ars.waits.shift(), { ship } = field, from = field.muzzle(n), t = n * 2.4 + 0.6, out = V(Math.cos(t) * 0.5, Math.abs(Math.sin(t)) * 0.4 + 0.12, -1).applyQuaternion(ship.turn).normalize(); thing(ars, { kind: "missile", at: from.clone(), way: ship.way.clone().addScaledVector(out, 62), row: sentOff(field, its), goal, left: its.lives, sway: n * 1.7 }, ship.way); tell(ars, "swarm", { at: from, way: out, his: true }); }
+  // (What left its gun just now flies from the next step on: the ship has already moved in this one.)
+  for (const one of flying) { one.age += dt; one.left -= dt; if (FLY[one.kind](ars, one, field, dt)) one.gone = true; }
   if (ars.things.some((one) => one.gone)) ars.things = ars.things.filter((one) => !one.gone);
   return ars;
 };

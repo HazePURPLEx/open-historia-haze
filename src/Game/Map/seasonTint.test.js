@@ -168,6 +168,16 @@ test("zones that overlap share the place, and one across the date line is drawn 
   assert.equal(tintPixelAt(wide, 150, 0).alpha, 0);
 });
 
+test("a picture made again, for another day or with another zone, is the one made afresh", () => {
+  const red = zone({ id: "r" });
+  const east = zone({ id: "r", rings: [[[60, 30], [90, 30], [90, 50], [60, 50]]] });
+  const size = { width: 256, height: 256 };
+  const one = seasonTintField({ zones: [red], date: "1941-07-15", ...size });
+  assert.notDeepEqual(seasonTintField({ zones: [east], date: "1941-07-15", ...size }).data, one.data);
+  assert.notDeepEqual(seasonTintField({ zones: [red], date: "1941-01-15", ...size }).data, one.data);
+  assert.deepEqual(seasonTintField({ zones: [red], date: "1941-07-15", ...size }).data, one.data);
+});
+
 test("on the globe the picture reaches the poles, taller so its pixels stay square, and the polar caps are tinted", () => {
   assert.deepEqual(seasonTintCorners(), [[-180, MERCATOR_TOP_LAT], [180, MERCATOR_TOP_LAT], [180, -MERCATOR_TOP_LAT], [-180, -MERCATOR_TOP_LAT]]);
   assert.deepEqual(seasonTintCorners(GLOBE_TOP_LAT).map((corner) => corner[1]), [89.9, 89.9, -89.9, -89.9]);
