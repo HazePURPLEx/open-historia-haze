@@ -28,7 +28,8 @@ import { gunsOf, lightOf } from "../../guns/looks.js";
 import { BAND } from "../convoy.js";
 import { firstPerson } from "../firstPerson.js";
 import { foundReady } from "../found.js";
-import { fleetShipsReady, NAVY } from "../../ships/fleetShips.js";
+import { fleetShipsReady, NAVY, PIRATES } from "../../ships/fleetShips.js";
+import { calmReady } from "./models.js";
 import { createSharpness } from "../../sharpness.js";
 import { withBattle } from "./where.js";
 import "./battle.css";
@@ -41,6 +42,8 @@ const TWICE = 0.28, TOUCHED = 0.11, KEYS_STAY = 20_000;
 // Whether this screen is one that is touched.
 const touches = () => window.matchMedia("(pointer: coarse)").matches && !window.matchMedia("(any-pointer: fine)").matches;
 // How often a second what is written in the panels is looked at again.
+// The ships of a side that are drawn as the pirates' own: those nobody has another look for.
+const plainOf = ({ party, ships }, n) => { const looks = { ...COLOURS[n].looks, ...looksOf(party) }; return Object.keys(ships).filter((kind) => ships[kind] && !looks[kind] && PIRATES[kind]).map((kind) => PIRATES[kind]); };
 const EVERY = 0.12, whole = new Intl.NumberFormat("en-GB");
 const left = (state, n) => { const ships = {}; for (const one of state.ships) if (one.side === n && !one.you && there(one)) ships[one.kind] = (ships[one.kind] || 0) + 1; return ships; };
 // (What he picked up and left again for something better isn't on the list at the end.)
@@ -111,7 +114,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       if (it.over && !ended && !above) void finish(it.over);
     };
     (async () => {
-      const [there_, lair] = await Promise.all([given.current.place(), its.kind === "base" ? loadLair() : null, fleetShipsReady([...COLOURS.map(({ looks = {} }) => looks), ...sides.map(({ party }) => looksOf(party))].flatMap(Object.values)), foundReady([his.key, ...(sides.some(({ design }) => design) ? ["design"] : [])]).catch(() => {}), its.kind === "base" ? gunsReady(Object.values(gunsOf(sides[1].party))) : null]), made = withBattle(there_); if (gone) return;
+      const [there_, lair] = await Promise.all([given.current.place(), its.kind === "base" ? loadLair() : null, fleetShipsReady([...[...COLOURS.map(({ looks = {} }) => looks), ...sides.map(({ party }) => looksOf(party))].flatMap(Object.values), ...sides.flatMap(plainOf)]), foundReady([his.key, ...(sides.some(({ design }) => design) ? ["design"] : [])]).catch(() => {}), its.kind === "base" ? gunsReady(Object.values(gunsOf(sides[1].party))) : null]), made = withBattle(there_); await calmReady(sides.flatMap(plainOf)); if (gone) return;
       fly.current = createBattleScene(canvas.current, { place: made, sides: sides.map((one, n) => ({ ...one, ...COLOURS[n], ...(n === 1 && lightOf(one.party) ? { fire: lightOf(one.party) } : {}), looks: { ...COLOURS[n].looks, ...looksOf(one.party) }, design: n === 0 ? designOf(now) : null })), craft: his, calm, seed: 1 + Math.floor(Math.random() * 1e6), rules: { ...battleRules(now), ...(its.beside ? BESIDE : {}) }, lair, loot: drops, hear }); size(); fly.current.state.helps = touched.current ? TOUCHED : 0; await fly.current.ready(); if (gone) return;
       sound.mood("battle"); setStage("fly"); if (its.kind === "hunt") say("There it is, and it has seen you", 3); before = performance.now(); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[battle]", error); if (!gone) setStage("none"); });
