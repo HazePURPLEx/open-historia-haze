@@ -15,7 +15,7 @@ Press Places at the bottom of the map: the Atlas comes in close where you are an
 - On a phone the map now counts the bar of six under a card as covered, so what is pressed stays in sight. This also holds for the cards of countries and provinces.
 
 ## Tests
-- 16 new tests: `townPlaces.test.js`, `ownMarkers.test.js`, `places/places.test.js`. FULLSUITE
+- 16 new tests: `townPlaces.test.js`, `ownMarkers.test.js`, `places/places.test.js`. The full suite, run in two parts. 26 fail, and all of them failed before: the 22 language packs and the institution translations, two tests of the rules list, and one of the skip's nights that expects old words. One more failed because of this work (markers had no label in the history of changes); it is mended and passes.
 - Played in Chromium with a pretend AI, at 1600 by 900 and at 390 by 844: each kind of place, the evening up to the room being got ready, a plan, a hotel for a week, markers put, moved, changed and deleted, a day's skip, and Undo of the turn.
 - AI requests: no new sentences. In the skip's request only the lines of the week name the places, for example "Training at London Fields Lido, London" and "Drinks at Empire Tavern, London with Clemency Ashworth". No marker is in any request. What people he talks to and the Advisor are told of today carries the place too: "Today, Friday 2016-04-08: at Empire Tavern, London."
 - Weight: while the map was dragged about in London, drawing the places took about 1 ms a picture on the processor. Reading a tile takes about 0.03 s, in the worker.
