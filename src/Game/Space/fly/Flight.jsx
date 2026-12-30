@@ -188,8 +188,8 @@ export default function Flight({ said, player, go, bars, onEnd, aboard, city: vi
     const back = ageOf(came.world).fleets.filter(({ id }) => one.fleets.includes(id)).flatMap(({ joining }) => joining || []).map(({ on }) => on).sort()[0], mends = Object.keys(result.sides[0].downed).length > 0;
     return { says: came.row.says, money: came.battle.money || 0, pay: came.pay || 0, wakes: came.wakes?.name || "", crew: came.crew, lost: Boolean(came.wakes?.lost), won: came.won, mended: mends && back ? daySaid(back) : "" };
   }, []);
-  // (Where he woke somewhere else, that is made ready behind the dark: he isn't seen at the old place meanwhile.)
-  const afterFight = useCallback(() => { const { world, when } = today(), moved = fliesRound(world, when.date) !== stood.current.place, on = () => setStage((was) => (was === "down" ? "fly" : was)); setFight(null); setHeads(null); setStage(moved ? "down" : "fly"); again().then(on).catch((error) => { console.warn("[flight]", error); latest.current.onEnd(); }); }, [again]);
+  // (Where he woke somewhere else, that is made ready behind the dark, as when he first gets in: he isn't seen at the old place meanwhile.)
+  const afterFight = useCallback(() => { const { world, when } = today(), moved = fliesRound(world, when.date) !== stood.current.place, on = () => setStage((was) => (was === "wait" ? "fly" : was)); setFight(null); setStage(moved ? "wait" : "fly"); again().then(on).catch((error) => { console.warn("[flight]", error); latest.current.onEnd(); }); }, [again]);
   const was = useRef(mode);
   useEffect(() => {
     if (stage !== "fly") return; const wishes = wish?.to && wished.current !== wish.n, had = was.current; was.current = mode; held.current = {};
