@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-an-event-in-france",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "France is where it should be",
+        items: [
+          "An event in France now moves the map to France. It went to a group of islands near Antarctica.",
+          "A press on France on an event's card goes there too.",
+          "Every other country is shown as before.",
+        ],
+      },
+    ],
+  },
   // runtime/countryDays.js runDaysSlowly, runtime/polityIdentity.js besideThePage, runtime/warLand.js landMade.
   {
     id: "2027-01-long-skips-smoothly",
