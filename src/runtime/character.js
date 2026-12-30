@@ -2522,10 +2522,10 @@ const propertyText = (c, item) => {
   ].filter(Boolean);
   return bits.length ? ` [${bits.join("; ")}]` : "";
 };
-// Where a thing on him is, and what is left of an open one: " (wearing, head)", " (on him, right hand)", " (on him, in Black backpack)", ", 12 glasses left".
+// Where a thing on him is, and what is left of an open one: " (wearing, head)", " (wearing one, head)" where he has more of it (GitHub report 162), " (on him, right hand)", " (on him, in Black backpack)", ", 12 glasses left".
 const onHimText = (item, items) => {
   const bag = item.inside ? items.find((one) => one.id === item.inside) : null, at = bag ? `in ${bag.name}` : item.wearing || /hand$/.test(item.place || "") ? String(item.place === "on" ? "" : item.place || "").replace("-", " ") : "";
-  return `${item.left ? `, ${item.left} ${item.unit || "servings"} left in the open one` : ""}${item.wearing ? ` (wearing${at ? `, ${at}` : ""})` : item.carried ? ` (on him${at ? `, ${at}` : ""})` : bag ? ` (${at})` : ""}`;
+  return `${item.left ? `, ${item.left} ${item.unit || "servings"} left in the open one` : ""}${item.wearing ? ` (wearing${item.quantity > 1 ? " one" : ""}${at ? `, ${at}` : ""})` : item.carried ? ` (on him${at ? `, ${at}` : ""})` : bag ? ` (${at})` : ""}`;
 };
 // The very words his Advisor is told of what is on him, for him to read on his Things page.
 export const onHimTold = (character) => {

@@ -253,7 +253,7 @@ def shut_in(points, tris, shine, v, n, reach=1.6, rays=72):
     return out
 def _shut(job): return shut_in(*job)
 SIDE = (0, 0, 0)  # the colour of whatever wears the colour of its owner: the game puts that in its place
-def save(key, out, table, quick=False, reach=1.6):
+def save(key, out, table, quick=False, reach=1.6, whole=False):
     from multiprocessing import Pool
     game = lambda q: np.stack([q[:, 0], q[:, 2], -q[:, 1]], 1); parts = {p: [m for m in made if m[4] == p] for p in ("rest", "glass", "far")}; joined, count = {}, 0
     for p, rows in parts.items():
@@ -262,9 +262,9 @@ def save(key, out, table, quick=False, reach=1.6):
     v, n, look, t = joined["rest"]; big = max(abs(q[0]).max() for q in joined.values()) / METRES * 1.02; data = b""; table = {**table, "big": big, "built": True, "parts": {}, "lamps": table.get("lamps") or [{"at": [round(q / METRES, 3) for q in (x, z, -y)], "size": round(size / METRES, 3), "tint": [round(q, 2) for q in tint], **({"of": of[0]} if of else {})} for (x, y, z), size, tint, *of in lamps]}
     if quick: open_ = {p: np.tile([1.0, 0.0], (len(q[0]), 1)) for p, q in joined.items()}
     else:
-        half = v[:, 0] >= -1e-6; idx = np.flatnonzero(half); cut = [idx[i::4] for i in range(4)]
+        half = (v[:, 0] >= -1e-6) | whole; idx = np.flatnonzero(half); cut = [idx[i::4] for i in range(4)]
         with Pool(4) as pool: got = pool.map(_shut, [(v, t, look[t[:, 0], 5] * ((look[t[:, 0], 2] > look[t[:, 0], 0]) | (look[t[:, 0], 5] > SHINES)), v[c], n[c], reach) for c in cut]); o = np.empty((len(idx), 2)); [o.__setitem__(slice(i, None, 4), g) for i, g in enumerate(got)]
-        a = np.tile([1.0, 0.0], (len(v), 1)); a[idx] = o; look_up = {k: q for k, q in zip(map(tuple, np.round(np.c_[v[idx], n[idx]], 3).tolist()), o.tolist())}; rest = np.flatnonzero(~half); a[rest] = [look_up.get(k, [0.7, 0]) for k in map(tuple, np.round(np.c_[v[rest] * (-1, 1, 1), n[rest] * (-1, 1, 1)] + 0.0, 3).tolist())]; open_ = {"rest": a, **{p: np.tile([1.0, 0.0], (len(joined[p][0]), 1)) for p in ("glass", "far") if p in joined}}
+        a = np.tile([1.0, 0.0], (len(v), 1)); a[idx] = o; look_up = {k: q for k, q in zip(map(tuple, np.round(np.c_[v[idx], n[idx]], 3).tolist()), o.tolist())}; rest = np.flatnonzero(~half); a[rest] = np.array([look_up.get(k, [0.7, 0]) for k in map(tuple, np.round(np.c_[v[rest] * (-1, 1, 1), n[rest] * (-1, 1, 1)] + 0.0, 3).tolist())]).reshape(-1, 2); open_ = {"rest": a, **{p: np.tile([1.0, 0.0], (len(joined[p][0]), 1)) for p in ("glass", "far") if p in joined}}
     for p, (v, n, look, t) in joined.items():
         a = np.empty(len(v), [("at", "<i2", 3), ("n", "i1", 3), ("x", "i1"), ("rest", "u1", 8)]); a["at"] = np.round(game(v) / METRES / big * 32767); a["n"] = np.round(game(n) * 127); a["x"] = np.where(look[:, :3].sum(1) == 0, 5, look[:, 6]); a["rest"][:, :6] = np.round(np.clip(look[:, :6], 0, 1) * 255); open_[p][:, 0] = np.where(look[:, :3].mean(1) > .55, np.maximum(open_[p][:, 0], PALE), open_[p][:, 0]); a["rest"][:, 6:] = np.round(open_[p] * 255)
         table["parts"]["near" if p == "rest" and "far" in joined else p] = {"at": len(data), "points": len(a), "corners": int(t.size)}; data += a.tobytes(); data += t.astype("<u4").tobytes(); count += len(t)
