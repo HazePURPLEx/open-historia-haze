@@ -5,6 +5,7 @@ import { fleetShipsReady, NAVY } from "../../../src/Game/Space/ships/fleetShips.
 import { createBattleScene } from "../../../src/Game/Space/fly/battle/scene.js";
 import { withBattle } from "../../../src/Game/Space/fly/battle/where.js";
 import { placeToFly } from "../../../src/Game/Space/fly/places.js";
+import { other, OTHERS } from "./others.js";
 import { barsNow } from "../../../src/Game/Space/world/worldLook.js";
 import { asFound } from "../../../src/runtime/space/age/green.js";
 
@@ -38,7 +39,7 @@ const fight = async (seconds, w, h) => {
   one.size(w, h, 1); await one.ready(); const { sums } = window, made = sums.programs, costs = [], slow = []; for (let t = 0; t < seconds; t += 1 / 20) { sums.calls = 0; sums.corners = 0; const from = performance.now(); one.frame(1 / 20, {}, { x: 0, y: 0 }); slow.push(performance.now() - from); costs.push([sums.calls, sums.corners / 3]); } const top = (n) => Math.round(Math.max(...costs.map((it) => it[n]))), mean = (n) => Math.round(costs.reduce((all, it) => all + it[n], 0) / costs.length); slow.sort((a, b) => a - b);
   const told = { calls: [mean(0), top(0)], triangles: [mean(1), top(1)], milliseconds: [slow[Math.floor(slow.length / 2)], slow[Math.floor(slow.length * 0.99)]].map((v) => Math.round(v * 10) / 10), programsMadeInTheFight: sums.programs - made, gone: one.state.ships.filter((it) => it.gone).length }; one.dispose(); return told;
 };
-window.stand = { fight,
+window.stand = { fight, others: OTHERS, other: (name, w, h, guards) => other(document.body.appendChild(document.createElement("canvas")), name, w, h, guards),
   moments: Object.keys(MOMENTS),
   begin: async (w, h) => {
     const place = withBattle(await placeToFly({ place: "saturn", bars: barsNow(asFound("saturn")), towns: [] })); await fleetShipsReady(Object.values(NAVY));
