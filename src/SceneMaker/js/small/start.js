@@ -28,6 +28,6 @@ export const sceneFrom = (small, { people, mover, stage = {} }) => {
       pose.hold = Math.round(Math.min(5, Math.max(.6, s.to - s.from)) * 10) / 10; pose.time = Math.round(Math.min(3.5, Math.max(1.4, next ? next.from - s.to : 2)) * 10) / 10; return pose;
     });
     return Object.defineProperty({ v: 1, name: small.label, words: [], what: "", loop: true, poses }, "seen", { value: shots.map(({ s }, i) => ({ t: s.t, ...off[i] })) });   // (not kept with the move)
-  } finally { small.end?.(all); for (const w of WHO) { people[w].root.rotation.set(0, 0, 0); people[w].root.position.set(0, 0, 0); } }
+  } finally { small.end?.(all); small.forget?.(people); for (const w of WHO) { people[w].root.rotation.set(0, 0, 0); people[w].root.position.set(0, 0, 0); } }
 };
 export const STARTERS = [...LYING, ...SITTING].map((s) => ({ key: `small-${s.key}`, small: s.key, label: s.label, place: s.place || "bedroom", covers: s.covers ? { up: upOf(s.covers.edge), ...(SITTING.includes(s) && { arms: false }) } : null, wear: s.wear || (s.covers ? ABED : null), view: s.view ? [s.view[0], Math.round(s.view[1] * 125) / 100, s.view[2], s.view[3]] : null, from: s }));

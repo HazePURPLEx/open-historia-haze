@@ -160,6 +160,23 @@ test("whoever wins has somebody to lead it: a party another leads, and an office
   assert.ok(leaderOf(after, GB).name && leaderOf(after, GB).name !== player); assert.equal(leaderOf(after, GB).title, "Prime Minister");
 });
 
+test("a vote is for the office it fills: a president beside a chancellor, and a parliament that chooses nobody", () => {
+  const two = [{ id: "a", name: "People's Party", support: { percent: 40 } }, { id: "b", name: "Social Democrats", support: { percent: 45 } }];
+  const country = (type, kind, leader, government) => ({ politicalSystem: { type, representation: "electoral" }, parties: two, leader, government: { ...government, rulingPartyIds: ["a"], coalitionPartyIds: ["a"], nextElection: { status: "scheduled", kind, earliestDate: "2016-09-18", latestDate: "2016-09-18" } } });
+  const world = game({ politicalActors: { byPolity: { ...game().politicalActors.byPolity,
+    Austria: country("parliamentary_republic", "head-of-state", { name: "Werner Faymann", title: "Chancellor", office: "headOfGovernment" }, { headOfState: "Heinz Fischer", headOfGovernment: "Werner Faymann" }),
+    Russia: country("semi_presidential_republic", "legislative", { name: "Vladimir Putin", title: "President", office: "headOfState" }, { headOfState: "Vladimir Putin", headOfGovernment: "Dmitry Medvedev" }),
+  } } });
+  const top = (place) => ladderOf(world, place, at).at(-1), days = { from: "2016-09-17", to: "2016-09-19", beats }, held = (now) => now.politicalActors.byPolity.Austria.government;
+  assert.equal(top("Austria").name, "President"); assert.equal(top("Russia").name, "General election");
+  const his = runDays(withStand(world, { for: "country", country: "Austria", size: "wins" }, { ...at, date: "2016-09-16", mayWin: true }).world, days);
+  assert.match(his.events.map((event) => event.description).join(" "), new RegExp(`${player} becomes President`));
+  assert.equal(held(his.world).headOfState.name, player); assert.equal(leaderOf(his.world, "Austria").name, "Werner Faymann");
+  // Won by somebody else's candidate, the Chancellor and his government stay as they were.
+  const pushed = fileVoteReply(world, "[PUSH] vote: Presidential election | side: Social Democrats | size: large | what: leaflets", { ...at, country: "Austria" }).world, other = runDays(pushed, days);
+  assert.doesNotMatch(other.events.map((event) => event.description).join(" "), /Chancellor/); assert.deepEqual(held(other.world).rulingPartyIds, ["a"]);
+});
+
 test("nobody stands in an election that has been", () => {
   const byPolity = { ...game().politicalActors.byPolity, France: { politicalSystem: { type: "presidential_republic", representation: "electoral" }, parties: [{ id: "a", name: "Socialist Party", support: { percent: 40 } }, { id: "b", name: "The Republicans", support: { percent: 45 } }], leader: { name: "François Hollande", title: "President" }, government: { headOfState: "François Hollande", rulingPartyIds: ["a"], nextElection: { status: "scheduled", kind: "head-of-state", earliestDate: "2017-05-07", latestDate: "2017-05-07" } } } };
   const world = { ...game(), politicalActors: { byPolity } };
