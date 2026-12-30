@@ -5,6 +5,7 @@ import { createStuff } from "../walk/stuff.js";
 import { KINDS } from "../streets/look.js";
 import { MADE } from "../streets/houses.js";
 import { PAVING } from "../streets/paving.js";
+import { onlyKinds } from "./apart.js";
 import { litBy, lampsOf, launchLamps } from "./lights.js";
 import { FLAME, PAD, TALL } from "./launchPlan.js";
 import { BERTHS, PIT, ROAD } from "./plan.js";
@@ -12,6 +13,8 @@ import { BERTHS, PIT, ROAD } from "./plan.js";
 /** The numbers of its materials. `field`: slabs of concrete ships come down on, `box`: the ribbed steel of a container, `roof`: sheets of metal with a seam every 0.6 m, `earth`: walls rammed out of the ground they stand on, `boards`: weathered wood, upright, `lying`: snow or sand as the wind left it, `hull`: a ship's plates, `tiles`: red tiles, laid in rows, `pane`: the glass of the hall, with the whole hall behind it, `line`: paint on the field that wheels have worn, `steel`: the painted plates of cranes and cradles, `throat`: the inside of an engine, on which nothing lies, `soil`: earth that wheels have worn bare or that was heaped up. */
 export const PORT = Object.freeze({ field: 314, box: 315, roof: 316, earth: 317, boards: 318, lying: 319, hull: 320, tiles: 321, pane: 322, line: 323, steel: 324, throat: 325, soil: 326 });
 
+// (Numbers from here on are kinds a town or his port has besides those of walk/stuff.js.)
+const FIRST_OWN = 300;
 // `strewn`: how much snow or sand lies on what faces up, and `strewnTint` its colour (1 brighter than sand is snow). `pooled`: how much water stands on the field, `toPort`: from the picture's own directions to the port's, `lying`: how many
 // ships lie there, `behind_`: the colour of what stands behind them. Water shows the sky, and what stands before it: the ships and that wall are asked for by where they are, as nothing is drawn a second time for it.
 const f = (n) => `(${n.toFixed(1)})`;
@@ -69,5 +72,11 @@ ${hall ? "" : `// In the tall hall it is light, day and night: most under its ga
 if(lamps>.01&&glass_<.5&&k!=${MADE.lit}.)glow+=c*lampsOn(toPort*(vAt-middle),toPort*N)*lamps;
 `;
 return { head: HEAD, kinds: KINDS + OWN }; };
-/** `all`: what the picture of a place shares (walk/scene.js); `lies`: { much, tint } what the wind leaves on it; `wet`: how much water stands on its field; `wall`: the colour of what stands behind the pits; `ships`: how many lie there; `plan`: "port", or "launch" for his launch site. Its `own.toPort` and `own.middle` are set as the picture turns (scene.js). */
-export const portStuff = (all, { lies: { much = 0, tint = [1, 1, 1] } = {}, wet = 0, wall = "#888888", ships = 0, plan = "port" } = {}) => { const { many, at, to } = plan === "port" ? lampsOf(ships) : launchLamps(), four = (from) => ({ value: Array.from({ length: from.length / 4 }, (_, n) => new Vector4(...from.slice(n * 4, n * 4 + 4))) }), own = { lampAt: four(at), lampTo: four(to), lampMany: { value: many }, middle: { value: new Vector3() }, strewn: { value: much }, strewnTint: { value: tint }, pooled: { value: wet }, behind_: { value: new Color(wall) }, lying: { value: ships }, toPort: { value: new Matrix3() } }; return Object.assign(createStuff({ ...all, dusted: { value: 0 }, sandy: { value: 0 }, ...own }, { extra: { key: plan, ...drawn(PLANS[plan]) } }), { own }); };
+/** Which kinds are its ground: they have a material of their own (apart.js), as only the pools on it mirror what stands there. */
+export const isGround = (kind) => kind === PORT.field;
+/** `all`: what the picture of a place shares (walk/scene.js); `lies`: { much, tint } what the wind leaves on it; `wet`: how much water stands on its field; `wall`: the colour of what stands behind the pits; `ships`: how many lie there; `plan`: "port", or "launch" for his launch site. Gives { own, of(uses), dispose }: `of`: a material that knows the kinds of surface in `uses` and no others; its `own.toPort` and `own.middle` are set as the picture turns (scene.js). */
+export const portStuff = (all, { lies: { much = 0, tint = [1, 1, 1] } = {}, wet = 0, wall = "#888888", ships = 0, plan = "port" } = {}) => {
+  const { many, at, to } = plan === "port" ? lampsOf(ships) : launchLamps(), four = (from) => ({ value: Array.from({ length: from.length / 4 }, (_, n) => new Vector4(...from.slice(n * 4, n * 4 + 4))) });
+  const own = { lampAt: four(at), lampTo: four(to), lampMany: { value: many }, middle: { value: new Vector3() }, strewn: { value: much }, strewnTint: { value: tint }, pooled: { value: wet }, behind_: { value: new Color(wall) }, lying: { value: ships }, toPort: { value: new Matrix3() } }, made = [], { head, kinds } = drawn(PLANS[plan]);
+  return { own, of(uses) { const stuff = createStuff({ ...all, dusted: { value: 0 }, sandy: { value: 0 }, ...own }, { extra: { key: `${plan}-${uses.join()}`, head, kinds: onlyKinds(kinds, uses), uses: uses.filter((kind) => kind < FIRST_OWN) } }); made.push(stuff); return stuff; }, dispose() { for (const one of made) one.dispose(); } };
+};
