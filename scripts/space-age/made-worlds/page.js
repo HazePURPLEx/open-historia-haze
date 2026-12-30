@@ -32,7 +32,7 @@ let crowd = null; const gather = async ({ crowd: many, after = 20, whole = 0, ho
 };
 window.shoot = async (one) => {
   if (!it || kind !== one.kind || window.of_ !== `${one.world},${one.hour}`) { console.info(JSON.stringify({ opened: await window.open_(one) })); window.of_ = `${one.world},${one.hour}`; } if (one.graphics && it.graphics) it.graphics(one.graphics);
-  place(one); if (one.people) await stand(one.people); it.all.seconds.value = one.seconds ?? 12; if (it.settled) await it.settled(); if (one.life) { await live(one); it.shadows(); } if (one.crowd) await gather(one); if (one.people) it.renderer.shadowMap.needsUpdate = true; const said = it.render(); it.renderer.getContext().finish(); return { url: canvas.toDataURL("image/jpeg", 0.93), said };
+  place(one); if (one.people) await stand(one.people); it.all.seconds.value = one.seconds ?? 12; if (it.settled) await it.settled(); if (one.life) { await live(one); it.shadows(); } if (one.crowd) await gather(one); if (one.people) it.renderer.shadowMap.needsUpdate = true; let said = it.render(); if (one.graphics === "high") said = it.render(); it.renderer.getContext().finish(); return { url: canvas.toDataURL("image/jpeg", 0.93), said };
 };
 // The same views of any world, so that worlds can be judged side by side: from high up, from a hill's height, and as he sees it from places where one can stand. All on one sheet.
 window.views = async (world) => {
