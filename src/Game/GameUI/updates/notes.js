@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/SpaceMap.jsx BARS, near/useBeside.js place.
+  {
+    id: "2027-01-clear-of-the-bars",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The map of space keeps clear of the bars at the bottom",
+      items: [
+        "The names of worlds, stars and fleets are no longer written through the bars at the bottom and the date at the top.",
+        "A long card beside a ship or a world ends above the bar with Powers and Your legend. Its last lines used to lie under it, \"Take it back\" among them.",
+        "What doesn't fit on the card is there when you scroll.",
+      ],
+    }],
+  },
   // Game/Space/intoView.js, ColonyCard.jsx, YourShip.jsx, aboard/Crew.jsx, weapons/Picked.jsx.
   {
     id: "2027-01-buttons-in-view",
