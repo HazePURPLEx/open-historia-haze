@@ -101,3 +101,11 @@ Not tested yet: any of the above in the built game, a real graphics card, the Wi
 - **Played in the built game, on the merge with 0.0.42, in Chromium without a graphics card:** Kourou, Andøya, Baikonur, Cape Canaveral and the player's own port chosen by their numbers one after the other, landed at and left again; walked at Kourou and at the player's own; 33 to 38 s from the press until the ship stood there. Left the ship at the player's own port, closed the game, opened it again: it stands there.
 - **Not tested:** a real graphics card, the Windows application, the merge with 0.0.43 in the built game.
 - **Saves:** nothing new is saved.
+
+### In work: no stops at the ports (`worlds/ports-no-stops`, stands on pull request 300)
+
+- **Found**, on the test page at Kourou, by counting every drawing program that is first asked for before it can be ready: 20 of them, 11 large, as he first walks among the people of the port. They were fetched and dressed beforehand, but what draws them was only made as they came into sight. The shadows of the port were late in the same way: 14 programs late while the ground is made ready.
+- **Mended:** the people stay unseen until all that draws them is ready, and a choice of port waits for that too, for 9 s at the most as before (`port/people.js` come). The ground and a port are made ready with their shadows (`land/scene.js`, `sceneReady` and `joinsReady` of `zoom/madeReady.js`). Counted again: none late among the people, 8 instead of 14 before the first picture.
+- **Still late:** one large program as he gets out of his ship. Not looked into yet.
+- **Tested:** the tests of port and land and `readyBeside`, eslint. **Not tested:** the built game (own port, dusk, take-off), the other four ports, the look before and after side by side, a real graphics card.
+- **Next:** the program at getting out; the round in the built game; pictures before and after; a notice with an id of its own; then the pull request.

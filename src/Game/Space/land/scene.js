@@ -62,7 +62,7 @@ import { createGuns } from "./guns.js";
 import { createLamps } from "./lamps.js";
 import { lieOn, padsOf, roofsOf } from "./lie.js";
 import { createStanding } from "./ship.js";
-import { lampsReady, picturesReady } from "../zoom/madeReady.js";
+import { joinsReady, lampsReady, sceneReady } from "../zoom/madeReady.js";
 import { between, byItself, createWay, FOOT, goesDown, hangOver, highOf, liftOff, moveTo, placesOn, ROOM, roomNear, setDown, shownHigh, siteOn, smooth, spotUnder, standAt, step, upAt } from "./way.js";
 
 const ballAt = ({ lng, lat }) => { const a = (lng * Math.PI) / 180, b = (lat * Math.PI) / 180; return [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]; };
@@ -119,17 +119,16 @@ export const createLanding = ({ fly, on: renderer, canvas, place, mark, city, cr
     walk.scene.traverse((mesh) => { const m = mesh.material; if (m?.alphaToCoverage) Object.assign(m, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.ZeroFactor, blendSrcAlpha: THREE.OneFactor, blendDstAlpha: THREE.OneFactor }); });
     // The graphics card gets it all before he needs it: what each thing is drawn by first, then the shapes, one thing a step.
     const all = []; let one_ = 0; walk.scene.traverse((mesh) => { if ((mesh.isMesh || mesh.isPoints) && (mesh.parent !== open.group || (one_ += 1) < 4)) all.push([mesh, mesh.visible]); }); const small = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }); walk.camera.position.set(eye.x, 400, eye.z); walk.camera.lookAt(0, 0, 0); walk.camera.updateMatrixWorld(); standing.group.visible = clouds.mesh.visible = lamps.points.visible = true;
-    let compiled = false; { const was = renderer.getRenderTarget(); renderer.setRenderTarget(small); renderer.compileAsync(walk.scene, walk.camera).catch(() => {}).then(() => { compiled = true; }); renderer.setRenderTarget(was); } while (!compiled) yield "wait";
-    { let there = false; picturesReady(renderer, all.map(([mesh]) => mesh), () => over_).then(() => { there = true; }); while (!there) yield "wait"; }
+    // (What draws its shadow is made then too, or the first shape that throws one would hold everything up.)
+    { let there = false; sceneReady(renderer, walk.scene, walk.camera, { gone: () => over_ }).catch((error) => { console.warn("[landing]", error); }).then(() => { there = true; }); while (!there) yield "wait"; }
     walk.follow(eye.x, eye.z, true); wild.shown(true); for (const [mesh] of all) mesh.visible = false; for (const [mesh] of all) { mesh.visible = true; const was = renderer.getRenderTarget(); renderer.setRenderTarget(small); renderer.shadowMap.needsUpdate = true; renderer.render(walk.scene, walk.camera); renderer.setRenderTarget(was); mesh.visible = false; yield; }
     for (const [mesh, seen] of all) mesh.visible = seen; wild.shown(false); small.dispose(); standing.group.visible = false; walk.follow(eye.x, eye.z, true); ready = true; if (state) follow(true);
   };
   // His space port on the Earth, or his launch site: a great deal of it, so it is only built once he comes near (port/havens.js).
   const bring = function* (port) {
-    const its = yield* makePortScene({ all: walk.all, heights, port, folk }), { group } = its; walk.scene.add(group); if (its.crowd) walk.scene.add(its.crowd); if (!ready) return its;
+    const its = yield* makePortScene({ all: walk.all, heights, port, folk, ready: (people) => joinsReady(renderer, walk.scene, walk.camera, people, { gone: () => over_ }) }), { group } = its; walk.scene.add(group); if (its.crowd) walk.scene.add(its.crowd); if (!ready) return its;
     // (He is flying over that land already: the graphics card gets it a thing at a time, and it is seen from then on.)
-    group.visible = false; let compiled = false; const small = new THREE.WebGLRenderTarget(8, 8, { type: THREE.HalfFloatType }), was = renderer.getRenderTarget(); renderer.setRenderTarget(small); group.visible = true; renderer.compileAsync(group, walk.camera, walk.scene).catch(() => {}).then(() => { compiled = true; }); group.visible = false; renderer.setRenderTarget(was); while (!compiled) yield "wait"; small.dispose();
-    { const meshes = []; let there = false; group.traverse((one) => { if (one.material) meshes.push(one); }); picturesReady(renderer, meshes, () => over_).then(() => { there = true; }); while (!there) yield "wait"; }
+    group.visible = false; let there = false; joinsReady(renderer, walk.scene, walk.camera, group, { gone: () => over_ }).then(() => { there = true; }); while (!there) yield "wait";
     for (const one of group.children) one.visible = false; group.visible = true; its.from(site, site.high); for (const one of group.children) { one.visible = true; yield "wait"; } return its;
   };
   const nearPort = (at, ms) => { if (!havens?.work(at, ms)) return; haven = havens; counted(site); renderer.shadowMap.needsUpdate = true; };
