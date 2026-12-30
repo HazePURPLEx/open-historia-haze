@@ -71,3 +71,7 @@ Sixty seconds of each kind, up to 20 m from the eye. How often a bone turned fas
 ## Left as it is
 - On a steep hump an animal's body comes down up to three tenths of its height, so that its feet reach. The Rimehorn is that low less than 1% of the time.
 - Every kind turns on the spot for 2 to 8 seconds a minute, stepping as it does.
+
+## Not checked
+- The animals in the built game. The ship was flown down to the red sea world there, landed, and left on foot, without an error, but no animal stood near, and without a graphics card it is too slow to go and look for one. The films and numbers above are from the test page (`scripts/space-age/life/wild/meet/`), which runs the same land and the same animals.
+- A real graphics card, the full test suite, and a picture of the lost world's machines, which walk with the same code.
