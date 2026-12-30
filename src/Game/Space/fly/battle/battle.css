@@ -69,13 +69,15 @@ button.oh-battle-keys { color: var(--ink); cursor: pointer; font: 600 .9rem Figt
 .oh-battle[data-touch] .oh-battle-ship > b { display: none; }
 .oh-battle[data-touch] .oh-battle-ship > p span { align-content: center; min-height: 2.2rem; pointer-events: auto; touch-action: none; }
 .oh-battle[data-touch] .oh-battle-sides { font-size: .8rem; left: calc(.8rem + env(safe-area-inset-left)); max-width: 13rem; padding: .4rem .7rem; top: .6rem; }
-.oh-battle[data-touch] .oh-battle-fleet { bottom: auto; font-size: .85rem; left: calc(.8rem + env(safe-area-inset-left)); padding: .35rem; right: auto; top: 6.2rem; width: 11.5rem; }
+.oh-battle[data-touch] .oh-battle-fleet { bottom: auto; font-size: .85rem; left: calc(.8rem + env(safe-area-inset-left)); gap: .3rem; grid-template-columns: 1fr 1fr; padding: .35rem; right: auto; top: 7.2rem; width: 13rem; }
 .oh-battle[data-touch] .oh-battle-fleet > b { display: none; }
-.oh-battle[data-touch] .oh-battle-fleet span { border-color: var(--line); display: grid; align-items: center; min-height: 1.9rem; pointer-events: auto; touch-action: none; }
-.oh-battle[data-touch] .oh-battle-call { font-size: 1rem; max-width: calc(100vw - 2rem); top: 8.2rem; width: max-content; }
+.oh-battle[data-touch] .oh-battle-fleet span { border-color: var(--line); align-items: center; display: grid; font-size: .8rem; line-height: 1.15; min-height: 2.2rem; pointer-events: auto; touch-action: none; }
+.oh-battle[data-touch] .oh-battle-call { font-size: 1rem; max-width: calc(100vw - 30rem); top: 8.2rem; width: max-content; }
 @media (max-width: 600px) {
+  .oh-battle[data-touch] .oh-battle-sides { max-width: 9.6rem; }
+  .oh-battle[data-touch] .oh-battle-fleet { top: 10.6rem; width: 10.2rem; }
   .oh-battle[data-touch] .oh-battle-ship { left: auto; right: .8rem; top: 4.4rem; transform: none; width: 12rem; }
-  .oh-battle[data-touch] .oh-battle-call { top: 14.5rem; }
+  .oh-battle[data-touch] .oh-battle-call { max-width: calc(100vw - 2rem); top: 17.5rem; }
   .oh-battle[data-touch] .oh-battle-stick { height: 8.4rem; left: .8rem; width: 8.4rem; }
   .oh-battle[data-touch] .oh-battle-press { grid-template-columns: 4.3rem 4.3rem 4.7rem; right: .6rem; }
   .oh-battle[data-touch] .oh-battle-press button { font-size: .85rem; padding: 0 .2rem; }
