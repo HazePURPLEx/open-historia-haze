@@ -1,0 +1,16 @@
+/*! Open Historia — made worlds: black basalt © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
+// Lava that cooled long ago: columns with six sides each, whole hills of them, floors like paving, black sand in between, cones of red cinders, and a little steam where it is still warm below.
+import { mouths, settled, skyOf, traces } from "./parts.js";
+
+export default (p) => {
+  const wind = p.span(0, 360), rust = p.pick(["#7a3420", "#86482c", "#6a2e24"]), tones = ["#3a3c40", "#4a4b4e", "#2c2e32"], say = {
+    name: "Black basalt", seed: p.seed, base: 0, skins: ["crust", "sand", "rock", "plates"], own: { look: "dry", drift: "#5c5a58", blows: [wind, 0.35] },
+    sky: skyOf(p, { high: [15, 26], strong: 5.2, far: 8000, haze: "#bfc4c6", top: "#4a6478", clouds: { many: 18, high: [1200, 2200], wide: [900, 2600], tall: 0.2 }, shade: ["#a8bccc", "#5c5e62", 1.1] }),
+    land: [{ shape: "rolling", high: p.span(14, 24), wide: 700 }, { shape: "cones", every: p.span(1500, 2200), wide: [220, 460], chance: 0.75, steep: 0.44, mouth: 0.26 }, { shape: "flows", high: p.span(10, 17), wide: p.span(260, 420) }, { shape: "flows", high: p.span(3, 5), wide: 90, many: 2 }, { shape: "rolling", high: 0.6, wide: 8, turns: 3 }],
+    ground: [{ colours: ["#2a2b2e", "#48494c"], wide: 60 }, { skin: "sand", colours: ["#1e1f22", "#36373a"], patch: [210, 0.48, 0.58], flat: [0.12, 0.04], much: 0.95 }, { skin: "plates", colours: ["#3c3e42", "#5e6064"], patch: [170, 0.55, 0.62], flat: [0.08, 0.02], much: 0.9 }, { skin: "crust", colours: [rust, "#a05c3c"], where: [1, "cone"], much: 0.85 }, { skin: "rock", colours: ["#2e3034", "#55575a"], steep: [0.16, 0.30], wide: 16 }, { skin: "crust", colours: [rust, "#94634a"], patch: [140, 0.63, 0.70], much: 0.6 }],
+    dyes: {}, grows: [{ net: "tall", shape: "columns", kinds: 2, every: 46, above: [-900, 900], level: 0.5, patch: [330, 0.50, 0.60], size: [3, 13], tall: [0.7, 1.6], sink: 0.08, tints: tones, chance: 0.75 }, { net: "tall", shape: "crag", kinds: 3, every: 26, above: [-900, 900], level: 0.7, patch: [150, 0.46, 0.60], size: [0.6, 3.4], sink: 0.35, tints: [...tones, rust], chance: 0.55 }, { net: "mid", shape: "block", kinds: 3, every: 6, above: [-900, 900], level: 0.9, patch: [50, 0.44, 0.58], size: [0.14, 0.7], sink: 0.3, tints: [...tones, "#6a6864"], chance: 0.6 }, { net: "low", shape: "pebble", kinds: 2, every: 1.25, above: [-900, 900], patch: [15, 0.42, 0.58], size: [0.03, 0.15], sink: 0.2, tints: [...tones, "#75726c", rust], chance: 0.65 }],
+    weather: { kind: "dust", many: 350, colour: "#8a8884", wind: [wind, 2.6] },
+  };
+  if (p.air > 0.05) say.plumes = mouths(say, 1, 4500).slice(0, 5).map((one) => ({ at: [one.x, one.z], y: one.y, high: p.span(130, 260), wide: p.span(26, 50), lean: 0.6, up: 0.03, colour: "#dfe2e2" }));
+  return settled(say, p, [{ shape: "columns1", near: [44, 72], size: [13, 18], tall: [1.3, 1.7], level: 0.35, sink: 0.05, tint: "#4a4c50" }, { shape: "columns0", near: [54, 100], size: [8, 13], tall: [1, 1.6], level: 0.4, sink: 0.05, tint: "#3e4044", part: 45 }, { shape: "columns0", near: [16, 34], size: [2, 3.6], tall: [0.5, 0.8], level: 0.4, sink: 0.03, tint: "#55575a", part: 60 }, ...traces(p, "#4a4a4c")]);
+};

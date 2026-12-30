@@ -22,12 +22,13 @@ export const skyOf = (p, { high = [20, 34], strong = 4.6, far = 7000, deep = 500
 const lean = (land, x, z, d = 3) => { const y = land.height(x, z); return Math.max(Math.abs(land.height(x + d, z) - y), Math.abs(land.height(x - d, z) - y), Math.abs(land.height(x, z + d) - y), Math.abs(land.height(x, z - d) - y)) / d; };
 /**
  * Where he comes down, and what stands round that place. `marks`: [{ shape, near: [from, to] metres, size: [from, to], level, tall, turn, sink, tint, flat, over: at least so high over the sea, under, feet: [[x, z, how wide], …] in its own size, plume, part }],
- * the first of them the one he sees first. Gives the description with `start` { x, z, turn }, `finds` and `plumes`.
+ * the first of them the one he sees first. `over`: he stands above a drop of about so many metres and looks out over it. Gives the description with `start` { x, z, turn }, `finds` and `plumes`.
  */
-export const settled = (say, p, marks) => {
+export const settled = (say, p, marks, { over = 0 } = {}) => {
   const land = createLand({ ...say, finds: [] }), base = say.sea ? say.sea.at : -1e9, finds = [...(say.finds || [])], plumes = [...(say.plumes || [])], open = (x, z) => { const y = land.height(x, z); return y > base + 1.6 && lean(land, x, z, 4) < 0.14 && lean(land, x, z, 14) < 0.20; };
   const starts = []; for (let n = 0; n < 1600 && starts.length < 9; n += 1) { const a = n * 2.39996, d = 14 * Math.sqrt(n), x = Math.cos(a) * d, z = Math.sin(a) * d; if (open(x, z) && !starts.some(([q, w]) => Math.hypot(q - x, w - z) < 60)) starts.push([x, z]); } if (!starts.length) starts.push([0, 0]);
-  const sun = say.sky.light.from[1], side = p.pick([-1, 1]), first = sun + side * p.span(75, 125); let start = starts[0], look = null, taken = [];
+  const sun = say.sky.light.from[1], side = p.pick([-1, 1]), turned = sun + side * p.span(75, 125); let start = starts[0], look = null, taken = [], first = turned, out = null;
+  if (over) { let best = 0; for (let n = 0; n < 2200; n += 1) { const a = n * 2.39996, d = 16 * Math.sqrt(n), x = Math.cos(a) * d, z = Math.sin(a) * d; if (!open(x, z)) continue; const y = land.height(x, z); for (let k = 0; k < 12; k += 1) { const way = k * 30, off = Math.abs(((way - sun + 540) % 360) - 180), s = Math.sin(way * DEG), c = Math.cos(way * DEG), drop = (d_) => y - land.height(x + s * d_, z - c * d_), near = drop(28), deep = Math.min(over, Math.max(drop(75), drop(110), drop(150))), beyond = Math.min(over, Math.max(0, drop(260))); const score = (deep + 0.4 * beyond) * (off < 50 ? 0.4 : 1) - Math.max(0, near - 4) * 3 - d * 0.02 * (over / 60); if (score > best) { best = score; out = { at: [x, z], way }; } } if (best > over * 1.2) break; } if (out) { starts.splice(0, starts.length, out.at); first = out.way; } }
   const spot = (one, n, size, room) => { let best = null; for (let k = 0; k < 110; k += 1) {
     const off = n ? p.span(-1, 1) * (one.part ?? 150) : p.span(-1, 1) * (12 + k * 0.5), d = p.span(...one.near), a = (first + off) * DEG, x = start[0] + Math.sin(a) * d, z = start[1] - Math.cos(a) * d, y = land.height(x, z); if (y < base + (one.over ?? 0.6) || y > base + (one.under ?? 1e10) || taken.some(([q, w, r]) => Math.hypot(q - x, w - z) < r + room)) continue;
     // (Best on level ground, and not hidden behind the next rise.)
@@ -40,7 +41,7 @@ export const settled = (say, p, marks) => {
     finds.push({ shape: one.shape, at: [x, z], turn, size, tall, sink: (one.sink ?? 0) * size, ...(one.tint ? { tint: one.tint } : {}), ...(one.flat ? { flat: one.flat } : {}) });
     for (const [a, b, r] of one.feet || []) finds.push({ shape: "post", at: [x + (Math.cos(t) * a - Math.sin(t) * b) * size, z + (Math.sin(t) * a + Math.cos(t) * b) * size], size: r * size }); if (one.plume) plumes.push({ ...one.plume, at: [x, z], y: best.y + (one.plume.off ?? 0.8) * size * tall });
   }
-  const to = look || [start[0] + 100, start[1]]; const still = say.sky.airless; return { ...say, ...(still ? { weather: null, own: say.own && { ...say.own, blows: [0, 0] } } : {}), start: { x: start[0], z: start[1], turn: Math.atan2(to[0] - start[0], -(to[1] - start[1])) }, finds, plumes };
+  const to = look || [start[0] + 100, start[1]]; const still = say.sky.airless; return { ...say, ...(still ? { weather: null, own: say.own && { ...say.own, blows: [0, 0] } } : {}), start: { x: start[0], z: start[1], turn: out ? out.way * DEG : Math.atan2(to[0] - start[0], -(to[1] - start[1])) }, finds, plumes };
 };
 /** Where the mountains of fire stand (`cones`, the so many-th of `land`) no farther than `far`, for smoke over their mouths. */
 export const mouths = (say, n, far = 7000) => { const it = say.land[n], land = createLand({ ...say, finds: [] }), out = []; for (let x = -far; x <= far; x += it.every / 7) for (let z = -far; z <= far; z += it.every / 7) if (Math.hypot(x, z) < far) { const k = land.where(n, "mouth", x, z); if (k > 0.2 && !out.some((one) => Math.hypot(one.x - x, one.z - z) < it.wide[1])) out.push({ x, z, y: land.height(x, z) }); } return out; };

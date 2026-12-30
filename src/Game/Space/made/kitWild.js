@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: what nature leaves standing on worlds where nobody lives © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // For kit.js, and built like it. Stone takes the colour of the piece (`tints` of a row of `grows`, `tint` of a find), so that it is the rock of the world it stands on. Metres, or 1 wide to each side where it is stretched to its size.
 import { clamp, hash, mix, ridged, soft, step } from "./noise.js";
+import { stoneKit } from "./kitStone.js";
 import { blend, createNet, OF } from "./net.js";
 
 const TURN = Math.PI * 2, less = (many, fine, least = 3) => Math.max(least, Math.round(many * fine)), grey = (k) => [k, k, k];
@@ -9,7 +10,7 @@ const lumpy = (x, y, z, seed) => (soft(x + 50, z + y * 0.7 + 50, seed) + soft(y 
 const ballAt = (u, v) => { const a = -u * TURN, e = (v - 0.5) * Math.PI, c = Math.cos(e); return [Math.cos(a) * c, Math.sin(e), Math.sin(a) * c]; };
 
 /** A piece of rock or ice with flat broken sides, from a boulder to a tower: cut from a ball by planes, then drawn out. */
-const hewnInto = (n, { seed = 1, sides = 14, wide = 1, tall = 1, taper = 0, sink = 0.2, at = [0, 0, 0], lean = [0, 0], rough = 0.05, hue = null, kind = OF.own, skin = null, fine = 1, u: nu = 20, v: nv = 14, steep = 0 } = {}) => {
+export const hewnInto = (n, { seed = 1, sides = 14, wide = 1, tall = 1, taper = 0, sink = 0.2, at = [0, 0, 0], lean = [0, 0], rough = 0.05, hue = null, kind = OF.own, skin = null, fine = 1, u: nu = 20, v: nv = 14, steep = 0 } = {}) => {
   const cuts = Array.from({ length: sides }, (_, k) => { const y = (1 - (2 * (k + 0.5)) / sides) * (1 - steep), a = k * 2.39996 + hash(k, 1, seed) * 1.4, c = Math.sqrt(1 - y * y); return [Math.cos(a) * c, y, Math.sin(a) * c, 0.58 + 0.40 * hash(k, 2, seed)]; });
   const tell = (u, v) => { const [x, y, z] = ballAt(u, v); let k = 1.3; for (const [p, q, r, far] of cuts) { const d = x * p + y * q + z * r; if (d > 0.05) k = Math.min(k, far / d); } k *= 1 + rough * (lumpy(x * 5, y * 5, z * 5, seed + 4) - 0.5) * 2; const h = y * k * 0.5 + 0.5, w = wide * k * (1 - taper * clamp(h)); return [at[0] + x * w + lean[0] * h * tall, at[1] + (h * (1 + sink) - sink) * tall, at[2] + z * w + lean[1] * h * tall]; };
   const on = hue || ((h) => grey(0.55 + 0.5 * clamp(h))); n.sheet(tell, less(nu, fine, 7), less(nv, fine, 5), (u, v) => on((tell(u, v)[1] - at[1]) / tall, u), kind, { skin }); return n;
@@ -96,6 +97,7 @@ const post = () => { const n = createNet(); n.sheet((u, v) => [u * 1e-3, -40, v 
 export const wildKit = (dyes) => {
   const d = { ice: ["#2f7fa6", "#bfe6f4"], salt: ["#c9b79a", "#fbf6ea"], mats: ["#4c5a34", "#a0a47c"], ...dyes }, near = (...far) => far, big = near(140, 480, 6000), mid = near(60, 220, 1000), small = near(26, 80, 260);
   return {
+    ...stoneKit({ ...d, ...dyes }),
     crag0: [hewn({ seed: 5, sides: 17, tall: 1.5, taper: 0.30, rough: 0.12 }), mid, true, 0.8], crag1: [hewn({ seed: 9, sides: 15, tall: 2.3, taper: 0.45, rough: 0.14 }), mid, true, 0.75], crag2: [hewn({ seed: 14, sides: 16, tall: 0.95, taper: 0.1, rough: 0.12 }), mid, true, 0.85],
     needle0: [hewn({ seed: 21, sides: 15, wide: 0.30, tall: 1, taper: 0.72, rough: 0.22, steep: 0.5, v: 22 }), big, true, 0.24], needle1: [hewn({ seed: 27, sides: 13, wide: 0.24, tall: 1, taper: 0.60, rough: 0.25, steep: 0.6, v: 22, lean: [0.12, 0.05] }), big, true, 0.2],
     arch0: [arch(3), big, true, 0], arch1: [arch(8), big, true, 0], hoodoo0: [hoodoo(2), big, true, 0.22], hoodoo1: [hoodoo(5), big, true, 0.22], hoodoo2: [hoodoo(11), big, true, 0.22], columns0: [columns(4), big, true, 0.9], columns1: [columns(9), big, true, 0.9], slabs0: [slabs(3), mid, true, 0.6], slabs1: [slabs(8), mid, true, 0.6],
