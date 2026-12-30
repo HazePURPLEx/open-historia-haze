@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Reports 227, 228, 230: runtime/character.js yearlyMoney by the day, character.jsx SPANS.
+  {
+    id: "2027-01-dates-that-count",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your money and your dates add up",
+      items: [
+        "Your Bank and what you make a year no longer count a job you haven't started yet. Its pay and tax come in from its first day.",
+        "The same goes for regular money, such as a rent or an allowance: it counts from its first day to its last.",
+        "When studies, regular money or an injury end before they begin, the form tells you while you fill it in.",
+      ],
+    }],
+  },
   // Game/Space/walk/air.js GLINT, open/scene.js.
   {
     id: "2027-01-sun-on-the-sea",
