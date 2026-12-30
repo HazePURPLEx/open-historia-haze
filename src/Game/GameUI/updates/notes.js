@@ -327,6 +327,20 @@ const NEW_UPDATES = [
   },
   // heads 316 to 331, tools/scene-maker-heads/blend
   {
+    id: "2027-01-walk-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A colony opens for a walk without the long stops",
+      items: [
+        "Walk here opens your colony in smaller steps: streets, houses, machines and people come without the page catching in between.",
+        "The shops you can look into light up while you walk, without a stop.",
+        "On stations and in colonies nothing catches any more when a lamp goes on, somebody comes in or your ship is being mended.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
+  {
     id: "2027-01-sixteen-more-faces",
     kind: "minor",
     date: "2026-12-30",
