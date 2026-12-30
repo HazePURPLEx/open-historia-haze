@@ -197,9 +197,9 @@ export const slanting = (from, to, hip, hang) => {
   for (let i = 0; i < n; i++) { const k = soft((from[i * 3 + 1] - low) / .08); for (let c = i * 3; c < i * 3 + 3; c++) to[c] = own[c] + (to[c] - own[c]) * k; }
 };
 /** Trousers with a belt, a buckle and a chain of their own (`belted` in their file) are never pressed in under what is worn over them: that crumpled the metal. What is over them goes out instead, over one smooth
- *  round shape that holds all of it. `P`: the trousers' points now, `pos`: the other's, changed in place; `z0`: the middle of the hips, from the back to the front; `skip`: its sleeves. */
-export const overBelt = (pos, P, z0, skip = null, gap = .003) => {
-  const NA = 120, step = .005; let top = -9; for (let i = 1; i < P.length; i += 3) if (P[i] > top) top = P[i]; const low = top - .20, NY = Math.ceil((top + .02 - low) / step) + 1, at = (B, a, y) => (y < 0 || y >= NY ? 0 : B[y * NA + (a + NA) % NA]);
+ *  round shape that holds all of it. `P`: the trousers' points now, `pos`: the other's, changed in place; `z0`: the middle of the hips, from the back to the front; `skip`: its sleeves; `reach`: how far down from the belt there is something to go out over. */
+export const overBelt = (pos, P, z0, skip = null, gap = .003, reach = .20) => {
+  const NA = 120, step = .005; let top = -9; for (let i = 1; i < P.length; i += 3) if (P[i] > top) top = P[i]; const low = top - reach, NY = Math.ceil((top + .02 - low) / step) + 1, at = (B, a, y) => (y < 0 || y >= NY ? 0 : B[y * NA + (a + NA) % NA]);
   let G = new Float32Array(NA * NY); for (let i = 0; i < P.length; i += 3) { const y = Math.round((P[i + 1] - low) / step); if (y < 0 || y >= NY) continue; const x = P[i], z = P[i + 2] - z0, k = y * NA + (Math.round(Math.atan2(x, z) / (2 * Math.PI) * NA) + NA) % NA, r = Math.hypot(x, z); if (r > G[k]) G[k] = r; }
   const each = (f) => { const B = new Float32Array(G.length); for (let y = 0; y < NY; y++) for (let a = 0; a < NA; a++) B[y * NA + a] = f(a, y); G = B; };
   for (let k = 0; k < 2; k++) each((a, y) => { let m = 0; for (let e = -1; e < 2; e++) for (let b = -1; b < 2; b++) m = Math.max(m, at(G, a + b, y + e)); return m; });

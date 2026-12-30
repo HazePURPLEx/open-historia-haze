@@ -15,6 +15,13 @@
 .oh-along button > i { color: #f0b63d; font-style: normal; font-variant-numeric: tabular-nums; font-weight: 700; }
 .oh-along[data-small] button { padding: 0 .55rem; }
 .oh-along[data-small] button > span { display: none; }
+/* Settings and the way out, on a plate of their own right under the path. */
+.oh-under-path { background: #10141ad9; border-radius: 1.4rem; display: flex; gap: .1rem; margin-top: .45rem; padding: .15rem .25rem; pointer-events: auto; text-shadow: none; width: fit-content; }
+.oh-clear .oh-under-path.oh-under-path.oh-under-path button { align-items: center; background: none; border: 0; border-radius: 1.2rem; color: #e3e6e9; cursor: pointer; display: flex; font: 500 .93rem Figtree, "Inter", system-ui, sans-serif; gap: .4rem; min-height: 1.85rem; padding: 0 .65rem; white-space: nowrap; }
+.oh-clear .oh-under-path.oh-under-path.oh-under-path button:hover { background: #ffffff17; color: #fff; }
+.oh-flat .oh-under-path, .oh-space-head .oh-under-path { align-self: flex-start; }
+.oh-under-path .oh-icon { height: 1.1rem; width: 1.1rem; }
+.oh-under-path button:focus-visible { outline: 2px solid #f0b63d; outline-offset: 1px; }
 .oh-menu-list { background: #0d1117; border-radius: 10px; bottom: 3.4rem; box-sizing: border-box; display: flex; gap: 1.4rem; left: 0; max-height: calc(100vh - 6rem); max-width: calc(100vw - 2.8rem); overflow: auto; padding: .9rem 1rem; position: absolute; }
 .oh-menu-list > div { display: flex; flex-direction: column; gap: .1rem; width: 10.4rem; }
 .oh-menu-list b { color: #a9b0b7; font-size: .93rem; font-weight: 500; padding: 0 .5rem .3rem; }
@@ -44,10 +51,10 @@
 @media (min-width: 761px) {
   .oh-clear .oh-flat.oh-flat .oh-flat-top.oh-flat-top { gap: .5rem; left: calc(1.4rem + var(--beside, 0px) + env(safe-area-inset-left, 0px)); top: calc(.75rem + env(safe-area-inset-top, 0px)); }
   /* (Where the colours have no room beside it, they stand under it, and what it says of space under them.) */
-  .oh-clear .oh-flat .oh-flat-layers[data-place=below] { top: 3.3rem; }
+  .oh-clear .oh-flat .oh-flat-layers[data-place=below] { top: 5.9rem; }
   .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) .oh-flat-where { margin-bottom: 3rem; }
   .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) .oh-flat-where:has(p) { margin-bottom: 0; }
-  .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) .oh-flat-where:has(p) nav { margin-bottom: 3rem; }
+  .oh-clear .oh-flat .oh-flat-top:has(.oh-flat-layers[data-place=below]) .oh-flat-where:has(p) .oh-under-path { margin-bottom: 3rem; }
   .oh-clear .oh-flat .oh-flat-where { background: none; border-radius: 0; padding: 0; text-shadow: 0 1px 3px #000, 0 0 8px #000; }
   .oh-clear .oh-flat .oh-flat-where button, .oh-clear .oh-flat .oh-flat-where nav button:last-child { font-size: 1rem; min-height: 0; padding: .15rem 0; }
   .oh-clear .oh-flat .oh-flat-where nav button + button::before { margin: 0 .5rem; }
