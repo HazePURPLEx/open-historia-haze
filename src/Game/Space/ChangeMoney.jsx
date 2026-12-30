@@ -23,13 +23,11 @@ export function ChangeMoney({ world, player, when, said, start = 5000 }) {
 
 /** What he has in credits, on the Space screen, with changing money under it. */
 export function YourCredits({ world, player, when, said }) {
-  const [open, setOpen] = useState(false); if (!hasTwoPurses(world, player)) return null;
-  return <article>
+  if (!hasTwoPurses(world, player)) return null;
+  return <article data-form="credits">
     <small>Your credits</small>
     <div className="oh-space-line"><span>For everything in space</span><b>{creditsSaid(creditsOf(world))}</b></div>
-    {open && <ChangeMoney {...{ world, player, when, said }} />}
-    {open && said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
-    <button type="button" className={open ? "oh-win-quiet" : "oh-space-go"} data-quiet={open ? undefined : ""} aria-expanded={open} onClick={() => { said.clear(); setOpen(!open); }}>{open ? "Close" : "Change money"}</button>
+    <ChangeMoney {...{ world, player, when, said }} />
   </article>;
 }
 

@@ -49,10 +49,10 @@ export function OverviewCard({ world, player, when, said, at, go, map, onTree, o
     <EarthStopped world={world} date={date} />
     <Storm world={world} date={date} star="sun" />
     {hungry && next}
+    <YourCredits {...{ world, player, when, said }} />
     <Choices {...{ world, player, when, said, onFactions, onPeople, onOthers }} onWorld={(place) => go({ place })} onColony={(colony) => go({ colony })} />
     {!hungry && next}
     <GreatDay {...{ world, when, said, onPeople }} />
-    <YourCredits {...{ world, player, when, said }} />
     {!nothing && <article>
       <small>What you have</small>
       {many > 0 && <button type="button" className="oh-win-row" onClick={() => go({ place: "orbit" })}><span>{many === 1 ? "1 satellite" : `${many} satellites`}</span><em>{Object.entries(sats).filter(([, n]) => n).map(([job, n]) => `${n} ${JOBS[job].label.toLowerCase()}`).join(", ")}</em></button>}
