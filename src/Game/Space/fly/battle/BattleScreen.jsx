@@ -116,9 +116,13 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
   // --- The keys, before anything else of the game hears them: its maps have keys of their own
   useEffect(() => {
     const onKey = (event) => {
-      const { stage: is, asks: waits } = latest.current, { code } = event; if (waits || !["fly", "above"].includes(is) || event.ctrlKey || event.metaKey || event.altKey || !fly.current) return; const does = KEYS[code];
+      const { stage: is, asks: waits } = latest.current, { code } = event;
+      // (A key let go is let go, whatever else is held down with it: or he would fly on by himself.)
+      if (event.type === "keyup" && KEYS[code]) held.current[KEYS[code]] = false; if (waits || !["fly", "above"].includes(is) || event.ctrlKey || event.metaKey || event.altKey || !fly.current) return; const does = KEYS[code];
       if (does) { held.current[does] = event.type === "keydown"; event.preventDefault(); event.stopPropagation(); if ((does === "left" || does === "right") && is === "fly" && event.type === "keydown" && !event.repeat) { const now = performance.now() / 1000; if (now - (pressed.current[does] ?? -9) < TWICE) dodge(fly.current.state, does === "right" ? 1 : -1); pressed.current[does] = now; } return; }
       if ((code === "KeyC" || code === "KeyT") && is === "fly") { event.preventDefault(); event.stopPropagation(); if (event.type === "keydown" && !event.repeat) act(code === "KeyC" ? "dodge" : "target"); return; }
+      // (Tab went to buttons of the map behind the fight, unseen, and the next Enter pressed them. Every button here has a key of its own.)
+      if (code === "Tab") { event.preventDefault(); event.stopPropagation(); return; }
       if (code === "KeyV" && is === "fly") { event.preventDefault(); event.stopPropagation(); if (event.type === "keydown" && !event.repeat) firstPerson.on = !firstPerson.on; return; }
       if (code !== "Space" && !POWER[code] && !ORDERS[code]) return; event.preventDefault(); event.stopPropagation(); if (event.type === "keyup" || event.repeat) return; const { state } = fly.current;
       if (code === "Space") { if (told.current?.you?.down) return; held.current = {}; box.current = null; picked.current = []; setStage(is === "above" ? "fly" : "above"); } else if (POWER[code]) pushPower(state, POWER[code]);
