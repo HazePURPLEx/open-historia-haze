@@ -37,6 +37,8 @@ import { createSulphurLand } from "./sulphurLand.js";
 import { besideCity, createSolid } from "./solid.js";
 import { createStuff, grainInSteps, OPEN, OVER, RIM } from "./stuff.js";
 
+// How far he goes before what stands round him is set down again, in metres.
+const STEP_ON = 1;
 const all_ = (work) => { let now; do now = work.next(); while (!now.done); return now.value; };
 // Far off, where the points lie wide apart, a ridge would stand up as a row of teeth: no point may leave the slope of those round it by more than a part of the way to them.
 const eased = (net) => {
@@ -108,6 +110,8 @@ export const makeWalk = function* ({ canvas, city, place = "mars", seed = 0, nea
   yield; const grassy = lawns.map((m) => { const spots = [], wide = 0.98 / Math.sqrt(fine), most = Math.ceil(62 / wide); for (let j = -most; j <= most; j += 1) for (let i = -most; i <= most; i += 1) { const x = m.x + (i + hash(i, j, 71) * 1.3) * wide, z = m.z + (j + hash(i, j, 72) * 1.3) * wide; if (m.free(x, z)) spots.push({ x, z, tall: (m.low ? 0.3 : 0.5) + 0.25 * hash(Math.round(x / 5), Math.round(z / 5), 73) }); } const grass = createGrass(all, spots, theme); town.add(grass.mesh); held.push(grass); return { ...m, mesh: grass.mesh }; });
   // What is drawn finely goes along with him: whole trees, and grass in the parks beside him.
   const beside = (x, z) => { looked?.near(x, z); things.near(x, z); crops.near(x, z); bare?.near(x, z); for (const one of finer) one.mesh.visible = Math.hypot(one.x - x, one.z - z) < one.far; green.near(x, z, 120 * fine); for (const one of grassy) one.mesh.visible = Math.hypot(one.x - x, one.z - z) < 120; }; beside(eye.x, eye.z);
+  // (The shadows of whoever moves are drawn afresh at every other picture, whether or not he goes anywhere. All that stands round him is set down again only once he has gone a step; the shops look after their own light.)
+  let laid = null; const goesBy = (x, z) => { if (laid && Math.hypot(x - laid.x, z - laid.z) < STEP_ON) { looked?.near(laid.x, laid.z); return; } laid = { x, z }; beside(x, z); };
   const blades = !open && theme?.glass ? withBlades(null, { all }) : null; if (blades) { blades.from({ height: land.at, sea: () => heightHere(sea), seed, keepOff: land.beside }); blades.near(eye.x, eye.z, true); scene.add(...blades.meshes); held.push(blades); } else if (!open && !theme?.springs && !theme?.brine && !theme?.columns) { const stones = createStones({ ...all, stuffed: stuff }, land, soil, bars, eye); scene.add(stones); held.push(stones.geometry); }
   // The shadows round him are drawn afresh only when he has gone some way, on the same squares each time, so that they stand still. (`side` and `over`: along the picture they are kept in.)
   const side = new Vector3(0, 1, 0).cross(toSun).normalize(), over = toSun.clone().cross(side), middle = new Vector3(), lit = toSun.clone(); let reach = 130, home = true;
@@ -115,7 +119,7 @@ export const makeWalk = function* ({ canvas, city, place = "mars", seed = 0, nea
     /** He stands at x, z: the trees, the grass and the shadows round him. `now`: whether or not he has moved. `wide`: how far shadows reach round him, for one who is high up; `y`: how high he is. */
     follow(x, z, now = false, wide = 0, y = 0) {
       bog?.near(x, z, y); if (blades?.near(x, z, now)) last = null;
-      if (wide && (wide > reach * 1.3 || wide < reach * 0.77)) { reach = wide; last = null; } if (!now && last && Math.hypot(x - last.x, z - last.z) < 14) return false; last = { x, z }; if (home) beside(x, z); const square = (2 * reach) / light.shadow.mapSize.x, set = (way) => Math.round((x * way.x + y * way.y + z * way.z) / square) * square, s = light.shadow.camera;
+      if (wide && (wide > reach * 1.3 || wide < reach * 0.77)) { reach = wide; last = null; } if (!now && last && Math.hypot(x - last.x, z - last.z) < 14) return false; last = { x, z }; if (home) goesBy(x, z); const square = (2 * reach) / light.shadow.mapSize.x, set = (way) => Math.round((x * way.x + y * way.y + z * way.z) / square) * square, s = light.shadow.camera;
       middle.copy(side).multiplyScalar(set(side)).addScaledVector(over, set(over)).addScaledVector(toSun, x * toSun.x + y * toSun.y + z * toSun.z); light.target.position.copy(middle); light.position.copy(middle).addScaledVector(toSun, 700); light.target.updateMatrixWorld(); Object.assign(s, { left: -reach, right: reach, top: reach, bottom: -reach, near: 100, far: 1300 }); s.updateProjectionMatrix(); light.shadow.normalBias = square; renderer.shadowMap.needsUpdate = true; return true;
     },
     /** `locks`: locks.js createLocks()'s, or null: its doors as far open as they are, and his visor before him while he has his suit on. `moved`: a door has moved. */
