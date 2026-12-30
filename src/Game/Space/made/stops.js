@@ -4,10 +4,11 @@
 import { ROW } from "./spread.js";
 
 const CELL = 8, RAIL = 0.42, UP = -1.2;
-/** `land`: land.js's; `wide(name)`: how wide a shape stops him, times its own width; 0: not at all. */
+/** `land`: land.js's; `wide(name)`: how wide a shape stops him, times its own width; 0: not at all; or several rings [x, z, r] as the shape has them, turned and widened with it. */
 export const createStops = (land, wide) => {
   const cells = new Map(), key = (i, j) => `${i},${j}`;
-  const each = (list, name, tell) => { const k = wide(name); if (!k) return; for (let n = 0; n < list.length; n += ROW) { const r = list[n + 4] * k; for (let i = Math.floor((list[n] - r) / CELL); i <= Math.floor((list[n] + r) / CELL); i += 1) for (let j = Math.floor((list[n + 2] - r) / CELL); j <= Math.floor((list[n + 2] + r) / CELL); j += 1) tell(key(i, j), { x: list[n], z: list[n + 2], y: list[n + 1], r, high: list[n + 1] + Math.max(1.2, list[n + 5]) }); } };
+  const ring = (x, z, y, r, high, tell) => { for (let i = Math.floor((x - r) / CELL); i <= Math.floor((x + r) / CELL); i += 1) for (let j = Math.floor((z - r) / CELL); j <= Math.floor((z + r) / CELL); j += 1) tell(key(i, j), { x, z, y, r, high }); };
+  const each = (list, name, tell) => { const k = wide(name); if (!k) return; for (let n = 0; n < list.length; n += ROW) { const [x, y, z, turn, w, tall] = list.subarray(n, n + 6), high = y + Math.max(1.2, tall); if (typeof k === "number") { ring(x, z, y, w * k, high, tell); continue; } const c = Math.cos(turn), s = Math.sin(turn); for (const [a, b, r] of k) ring(x + (a * c - b * s) * w, z + (a * s + b * c) * w, y, r * w, high, tell); } };
   const railed = (to, y) => {
     // (Up there he stays on what is paved or on planks, unless the ground beside it lies as high.)
     for (let n = 0; n < 3; n += 1) { const off = land.besides(to.x, to.z) + RAIL; if (off <= 0 || land.height(to.x, to.z) > y - 0.7) return; const e = 0.05, gx = land.besides(to.x + e, to.z) - land.besides(to.x - e, to.z), gz = land.besides(to.x, to.z + e) - land.besides(to.x, to.z - e), l = Math.hypot(gx, gz) || 1; to.x -= (gx / l) * off; to.z -= (gz / l) * off; }
