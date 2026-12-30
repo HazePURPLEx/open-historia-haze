@@ -15,6 +15,7 @@ import { airPlanesOf } from "./airFeatures.js";
 import { airActionOf } from "./airAction.js";
 import { getFrontTargets, subscribeFronts } from "./frontsController.js";
 import { enforceMapLayerOrder } from "./mapLayerOrder.js";
+import { restedSteps } from "./restedSteps.js";
 import { TRANSPORT_TONES } from "./transportIcons.js";
 
 export const AIR_SOURCE = "fronts-air-source";
@@ -146,12 +147,9 @@ const AirLayers = () => {
   // Moved along a few times a second, while anything flies and motion is wanted.
   useEffect(() => {
     if (!flying || reduceMotionEnabled()) return undefined;
-    let timer = null;
-    const step = () => {
+    return restedSteps(() => {
       if (globalThis.document?.visibilityState !== "hidden") setSeconds(performance.now() / 1000);
-    };
-    timer = setInterval(step, STEP_MS);
-    return () => clearInterval(timer);
+    }, STEP_MS);
   }, [flying]);
 
   if (!data) return null;
