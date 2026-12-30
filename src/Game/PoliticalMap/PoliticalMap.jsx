@@ -518,7 +518,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
     <div className="oh-flat-zoom" ref={zoom}>
       <button type="button" aria-label="Zoom in" onClick={() => map.current?.zoomBy(1.5)}>+</button>
       <button type="button" aria-label="Zoom out" onClick={() => map.current?.zoomBy(1 / 1.5)}>−</button>
-      <button type="button" onClick={() => { if (net) { setEntered(""); map.current?.goHome(); return; } if (land) asked.current = { out: true }; else map.current?.goHome(); setOpen(NOTHING_OPEN); }}>Whole world</button>
+      <button type="button" onClick={() => { if (net) { setEntered(""); map.current?.goHome(); return; } if (land) asked.current = { out: true }; else map.current?.goHome(); setOpen((now) => (now.land ? NOTHING_OPEN : now)); }}>Whole world</button>
       {world && !net && !watch && <span className="oh-spot-buttons">{personal && where && <button type="button" aria-pressed={side?.card === "list" || side?.card === "spot"} onClick={showPlaces}>Places</button>}
         <button type="button" aria-pressed={side?.card === "markers" || placing} onClick={showMarkers}>Markers</button></span>}
       {phone && !onBar && !watch && <button type="button" onClick={() => openPower()}>Power</button>}
