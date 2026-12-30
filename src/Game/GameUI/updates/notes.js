@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Reports 154, 155, 156, 158, 160, 161: people, the family tree, plans and Rostra.
+  {
+    id: "2027-01-people-by-name",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "People keep their plans, their family and their page",
+      items: [
+        "Rename a friend, and what you planned with them goes along under the new name. Nobody else gets their appointment.",
+        "Open their page on the family tree opens their page.",
+        "A friend who has your own name keeps their family tree.",
+        "Your parents who have passed away no longer stand among those who work for you.",
+        "Rostra says 1 Post and 1 Follower, and an alert that only counts new followers no longer looks like a button.",
+      ],
+    }],
+  },
   // Game/Space/walk/dusk/look.js duskTo.
   {
     id: "2027-01-no-flashing-dots",
