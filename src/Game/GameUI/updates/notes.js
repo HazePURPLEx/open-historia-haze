@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // tools/scene-maker-heads/made/make.py donor (docs/integration/heads/nose-specks.md).
+  {
+    id: "2027-01-five-faces-mended",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Five faces in the Editor are mended",
+      items: [
+        "Tiana, Latoya, Kavita, Eugenie and Makena no longer have small dark specks beside the nose. Nothing else about them has changed.",
+      ],
+    }],
+  },
   {
     id: "2026-12-events-have-their-place",
     kind: "minor",
