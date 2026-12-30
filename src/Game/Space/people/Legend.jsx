@@ -73,7 +73,7 @@ export function GreatDay({ world, when, said, onPeople, wide = false }) {
 }
 
 // --- One day --------------------------------------------------------------------------------------------------------------------------------------------
-const plateSaid = (one) => (one.what === "you" ? "Stood here" : one.what === "met" ? `First met ${one.home}` : up(GREAT[one.what].told(one)));
+const plateSaid = (one) => (one.what === "you" ? (one.over ? "Flew here" : "Stood here") : one.what === "met" ? `First met ${one.home}` : up(GREAT[one.what].told(one)));
 // Who stands there in bronze: { who, name, age, from }, or his own look.
 const inBronze = (world, date, of, player, own) => {
   if (of === "you") return [{ who: "him", name: player, ...(own ? { shape: own.shape || {}, look: own.look || {} } : { age: null, from: "" }) }];

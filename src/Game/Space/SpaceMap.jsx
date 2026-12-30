@@ -4,6 +4,7 @@
 // into it again. What it all hangs on is `at`: { level (0 the ground, 1 a world, 2 a star, 3 the near stars, 4 the galaxy), region, star, place, spot,
 // colony, page, pick }. Everything here is the game's own sums (runtime/space/): nothing is told to the AI, and each press has its Undo.
 import React, { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useDoing } from "../../runtime/useDoing.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { playerIsPerson } from "../../runtime/groups.js";
 import { reduceMotionEnabled } from "../../runtime/mapSettings.js";
@@ -175,6 +176,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   const [at, setAt] = useState(() => { const wanted = wantedSpace(), to = wanted && askedFor(wanted); return { ...NOWHERE, ...(left.get(game) || {}), page: "", form: "", breaks: false, ...(to ? partOf(live, to) : {}) }; }), broken = useRef(at.breaks ? at.place : "");
   const [told, setTold] = useState({ waiting: false, over: 0, moon: "" }), [ground, setGround] = useState(null), [plan, setPlan] = useState(null), [none, setNone] = useState(false), [sends, setSends] = useState(null), [film, setFilm] = useState(""), noFilm = useCallback(() => setFilm(""), []), [aloft, setAloft] = useState({}), [free, setFree] = useState({ left: 0, width: "100%" }), [seen] = useState(createSeen);
   const box = useRef(null), card = useRef(null), head = useRef(null), rail = useRef(null), dot = useRef(null), zoom = useRef(null), latest = useRef(null), now = useRef(null), way = useRef(null);
+  useDoing(`the map of space: ${LEVELS[at.level] || "another"}${placeAt(at.place) ? `, ${at.place}` : ""}`); useDoing(ready ? "" : "opening space");
   useEffect(() => { left.set(game, at); });
 
   // --- Clear view (near/): one small card beside what he pressed, and the pages behind the menu (GameUI/menu/).

@@ -373,6 +373,18 @@ export const withPlanAsRoutine = (schedule, planId, from) => {
   const gone = new Set(alike.filter((row) => diffGameDays(first, row.date) >= 0).map((row) => row.id));
   return { ...made, plans: made.plans.filter((row) => !gone.has(row.id)) };
 };
+// The same plan on each of `dates`, one that already has it at that time of day left as it is; `weekly`: on those days of every week from `from` on.
+export const withPlanOn = (schedule, plan, dates, { weekly = false, from = "" } = {}) => {
+  let s = normalizeSchedule(schedule), last = "";
+  for (const date of [...new Set(dates)].filter(isGameDate)) {
+    const had = s.plans.find((row) => row.date === date && row.status === "planned" && same(row.what, plan.what) && row.part === (plan.part || row.part) && String(row.time || "") === String(plan.time || ""));
+    if (had) { last = had.id; continue; }
+    const before = new Set(s.plans.map((row) => row.id));
+    s = withPlan(s, { ...plan, id: "", date });
+    last = s.plans.find((row) => !before.has(row.id))?.id || last;
+  }
+  return weekly && last ? withPlanAsRoutine(s, last, from) : s;
+};
 // The plans of the seven days from `from`, his own record's way of telling a week.
 export const plansOfWeek = (schedule, from) => (isGameDate(from) ? normalizeSchedule(schedule).plans.filter((plan) => diffGameDays(from, plan.date) >= 0 && diffGameDays(plan.date, addGameDays(from, 6)) >= 0) : []);
 // The plans already played out, newest first.

@@ -15,6 +15,9 @@ Two old faults of the planet he is at, seen best on worlds of lava:
 - `zoom/zoomView.js`: the fine ball (`world/globeGl.js`) was as wide everywhere as in the middle of the picture, and the small ball under it (`sky.js`) as wide as it is seen from there. Below the middle the small one stood out round the fine one, as a second rim. Both go by `here.k` now.
 - `world/globeGl.js`: the colours of its ground, and how it glows, were read at their finest at every size. Seen small, lava broke up into squares. They have smaller copies now, and it takes the one that fits. Close by nothing changes.
 
+## Which way a star lies
+Everything flat round a star on the map lies on the ground its worlds go round on: `UP` in `oddSuns.js`. The flattened star and its gas leaned about 22 degrees across it, and so did the way two that touch go round; both take `UP` now. The flattened star is 1.33 times as wide as high (it was 1.56, and its own text says a third), blue-white as a star of its heat is, and its gas begins at its skin and ends inside the first of its worlds' paths.
+
 ## What it costs to draw
 At first every dot asked for the skin's picture some fifteen times, and a sun that filled the screen took up to 20 times as long as the old one. Now the skin is drawn once (`sunCoat.js`): coarse in the first picture, then 128 to 1,024 dots across for each side, as wide as the star is seen, at most 512 by 512 dots of it with each picture of the game. Two lots of cells lie there, and each place goes from one to the other, so it still boils. It takes 2 to 8 MB on the graphics card, 32 for a star that fills the screen, and lets go of it when he goes farther off.
 
