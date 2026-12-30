@@ -12,7 +12,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { resolvePolityIdentity } from "./polityIdentity.js";
+import { resolvePolityIdentity, resolveScriptedPolityIdentity } from "./polityIdentity.js";
 
 const strict = { allowUnknown: false };
 const resolved = (token, world, options = strict) => resolvePolityIdentity(token, world, options).resolved;
@@ -76,4 +76,11 @@ test("a name with no letters or digits resolves to nobody", () => {
   for (const token of ["!!!", "—", "...", "   "]) {
     assert.equal(resolved(token, world), "", JSON.stringify(token));
   }
+});
+
+test("a line's country is found as people say it, unless the world has one of that very name", () => {
+  const said = (name, world = {}) => resolveScriptedPolityIdentity(world, name);
+  for (const [name, is] of [["the United States", "United States"], ["the US", "United States"], ["the UK", "United Kingdom"], ["Britain", "United Kingdom"], ["the Netherlands", "Netherlands"], ["Holland", "Netherlands"], ["the Moon", ""]]) assert.equal(said(name), is, name);
+  assert.equal(said("Britain", { polityOverrides: { Britain: { name: "Britain", status: "active" } } }), "Britain");
+  assert.equal(said("the United Kingdom", { polityOverrides: { "United Kingdom": { name: "United Kingdom", status: "dissolved" } } }), "");
 });

@@ -68,6 +68,135 @@ const NEW_UPDATES = [
       ],
     }],
   },
+  // Game/Space/zoom/zoomView.js roomFor, watches
+  {
+    id: "2027-01-a-world-breaks-in-full-view",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "A world breaks before your eyes",
+        items: [
+          "When the Sunderer destroys a world, the picture stays still and the world stays large. It used to shrink and swell, and its card jumped across it.",
+          "Its name says what is left of it only once it has broken.",
+        ],
+      },
+    ],
+  },
+  // heads 316 to 331, tools/scene-maker-heads/blend
+  {
+    id: "2027-01-walk-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A colony opens for a walk without the long stops",
+      items: [
+        "Walk here opens your colony in smaller steps: streets, houses, machines and people come without the page catching in between.",
+        "The shops you can look into light up while you walk, without a stop.",
+        "On stations and in colonies nothing catches any more when a lamp goes on, somebody comes in or your ship is being mended.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
+  // Game/Space/yearsGoing.css
+  {
+    id: "2027-01-months-in-space-to-read",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "While time passes in space you can read what happens",
+        items: [
+          "When a month or more in space goes by, the box with the month and the news stands in the middle of the map. It used to lie half behind a card.",
+          "On a phone it stands under the date. There it could not be seen at all.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/zoom/zoomView.js berthOf
+  {
+    id: "2027-01-weapons-keep-their-place",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your superweapons keep their place",
+        items: [
+          "When you send one of your superweapons off, the others beside that star stay where they are. They used to jump to its other side.",
+          "One that comes to a star takes a free place beside it.",
+          "Close to a world you can press all of the middle of a superweapon to pick it. Before, only a small spot of it worked.",
+        ],
+      },
+    ],
+  },
+  // Game/AI/main.jsx (withoutFiledNote); PoliticalMap/paint.js; useEscape.js, time.jsx.
+  {
+    id: "2026-12-a-clean-start",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A new life starts with a clean record",
+      items: [
+        "What you fill in on the first form is written down once. It was filed a second time as if you had typed it, and the record of changes began every new game with \"Not saved\".",
+        "On the map, the name of the country you live in no longer stands across the name of the country beside it.",
+        "Escape closes Events too, after whatever you opened last.",
+        "In the Timeline, Go stays grey for a number of days that isn't more than none.",
+      ],
+    }],
+  },
+  // Game/Space/walk/outdoors.js, walk/strewn.js, open/tiles.js levelAt, open/glacier.js, runtime/space/age/homeLandings.js.
+  {
+    id: "2027-01-stones-and-shores",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Stones, seas and ice sit right on other planets",
+      items: [
+        "Stones on slopes lie in the ground. Before, many of them stuck out with one side in the air.",
+        "Worlds with one great sea: every landing place is on dry land now. Some lay under water, and your ship hung over the waves there. A colony or ship you had at such a place moves with it.",
+        "The sea no longer climbs the foot of steep cliffs in bright green patches.",
+        "On steep ice the bare ice ends raggedly in the snow, not in dark teeth and diamonds.",
+      ],
+    }],
+  },
+  // The stand-in of the Editor made ready beforehand is not seen
+  {
+    id: "2026-12-no-stranger-in-the-editor",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Nobody else stands in for them",
+      items: [
+        "When you opened the Editor for somebody in your game, a woman in a green dress could stand there under their name until they were loaded. Now you see nobody until the right person is dressed.",
+        "On a slow connection, \"Getting them dressed\" stays on the screen until they are there. It used to go away after nine seconds and leave you with an empty room.",
+      ],
+    }],
+  },
+  // SceneMaker/js/people/heads.js STUBBLE (docs/integration/heads/light-stubble.md).
+  {
+    id: "2027-01-light-stubble",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Stubble in the colour of light hair",
+      items: [
+        "Men with white, grey or blond hair have real stubble now: single short hairs with the skin between them, instead of a pale patch round the mouth and chin. Dark stubble and longer beards are as they were.",
+      ],
+    }],
+  },
+  // Report 281: SceneMaker/js/page/extras.js asNow.
+  {
+    id: "2027-01-parts-as-they-are",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your own parts are kept as you made them",
+      items: [
+        "In the Editor, Keep it now keeps a part with the colour you just picked and the corners you just pulled. They were lost when you used it again.",
+        "Copy does the same.",
+      ],
+    }],
+  },
   // SceneMaker/js/move/mover.js, move/pair.js, people/people.js, people/steps.js, page/page.js.
   {
     id: "2027-01-dressed-smoothly",
@@ -79,6 +208,251 @@ const NEW_UPDATES = [
         "In Make a scene, the page no longer catches while the small pictures of Talk, Hug, Dance and Kiss are drawn of the two of you.",
         "Wherever people appear, in the Editor, on a station or in a town, their clothes, hair and faces are put on in smaller steps, so that the game goes on meanwhile.",
         "Everybody looks as they did.",
+      ],
+    }],
+  },
+  {
+    id: "2026-12-called-by-any-name",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Called by any name",
+        items: [
+          "The United States, the UK, Holland: a country is now the same country however your Advisor or the story writes it. An army you sent against \"the United States\" could stay at home before.",
+          "Standing to lead \"the Labour Party\" no longer founds a second Labour Party.",
+          "What happens in \"the North East\" or in \"Yorkshire, United Kingdom\" is felt there, and in the whole country.",
+          "On the Net, \"banks and power\" are both of them, and religions find \"Leeds, United Kingdom\" on the map.",
+          "What you do for a side in secret stays secret when your Advisor writes \"Yes.\" with a full stop.",
+        ],
+      },
+    ],
+  },
+  // Game/PoliticalMap/PoliticalMap.jsx BARS, alongRow; whereLeft.js startOver; runtime/space/age/worthNow.js gainsSaid; governmentPortfolio.css.
+  {
+    id: "2026-12-names-clear-of-the-bars",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The map opens where there is something to see",
+      items: [
+        "Left on a street of the Atlas, your game opened the next time as an empty sheet of one colour. Now it opens from high enough to see the towns round you.",
+        "The names of countries and towns are no longer written through the bars at the top and the bottom.",
+        "Where the row with People, Economy and Wars is too long for a small window, the mouse wheel moves it.",
+        "What your research does for your companies, your army and your Workshop says the same figure there as under Science, Found. It counted only a part of it before.",
+        "On a phone, a large Fortune under Projects is no longer broken over two lines.",
+        "One of a thing is said as one: 1 month, 1 vote, 1 soldier.",
+      ],
+    }],
+  },
+  // The rest of what-is-sold-is-paid: runtime/amounts.js scoreSaid.
+  {
+    id: "2026-12-ratings-as-told",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Ratings count as they are told",
+      items: [
+        "A director the story rates 5 out of 5 is a 5. Before, some ways of writing it made them a 3.",
+      ],
+    }],
+  },
+  // Game/Space/weapons/mover.js, runtime/space/age/weapons.js weaponOrders.
+  {
+    id: "2027-01-to-the-regions",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Get to the regions with the Scythe and the Long Stone",
+        items: [
+          "Once a superweapon stands by a world, press that world again and the map goes there. It used to do nothing.",
+          "There you press the region the Scythe or the Long Stone should strike.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-as-old-as-you-said",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "A child is as old as you said",
+        items: [
+          "A child of six you take in is six. Before, a child told with an age or only a year of birth was written down as born that very day.",
+          "The same goes for \"born in June 2013\", \"six months old\" and \"three weeks ago\".",
+          "A child whose birthday is already known keeps it.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-every-morning",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Every morning is every morning",
+        items: [
+          "A routine you do \"every morning\" or \"every evening\" now counts each day. It was taken for once a week, so it built a seventh of what it should.",
+          "Every other Sunday, every two weeks, the first Sunday of the month, the 1st of each month and quarterly now fall on those days.",
+          "\"Every night except Sunday\" leaves the Sunday out.",
+          "A routine that begins next Monday begins next Monday, not at once.",
+        ],
+      },
+    ],
+  },
+  {
+    // projectBudgetControls.jsx, projects.jsx, advisor.jsx, advisorTypedRequests.jsx: a person's limit in his own money
+    id: "2026-12-your-projects-in-your-money",
+    date: "2026-12-30",
+    kind: "minor",
+    banners: [
+      {
+        title: "Your projects, in your own money",
+        items: [
+          "The most a project of yours may cost a month is now asked for and shown in your own money, like its cost. Before, it was in dollars.",
+          "You can write it in words too, such as \"300 thousand\".",
+        ],
+      },
+    ],
+  },
+  {
+    // PoliticalMap/timeline.js, PoliticalMap.jsx, paint.js, GameUI/shortDay.js, GameUI/settings.jsx, Map/World.jsx, regions/stats.js
+    id: "2026-12-map-and-days-mended",
+    date: "2026-12-30",
+    kind: "minor",
+    banners: [
+      {
+        title: "The map and its days, mended",
+        items: [
+          "Look back shows the wars that were going on at the time. Before, they all vanished while it played.",
+          "Escape closes Look back, and so does Back on a phone.",
+          "Things from other years say their year, in a town's card, your messages, politicians' pages and more.",
+          "Settings, Map: Hide country labels works, and the basemap you pick is the one the Atlas shows. What did nothing there is gone.",
+          "The map's money colours say a small sum in full, not £0k.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/flight.css .oh-flight-corner, fly/jobs/jobs.css, walk/walk.css.
+  {
+    id: "2027-01-clear-in-a-small-window",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "In a small window you can read your speed and the time",
+        items: [
+          "When you fly your own ship or a fleet, the time always stands below your speed. It used to be hidden behind it.",
+          "What your ship's computer says no longer lies over the row that says what the keys do.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/Met.jsx, fly/Flight.jsx, fly/flight.css.
+  {
+    id: "2027-01-read-about-them",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Read about those you just met",
+        items: [
+          "When you meet a new people while you fly, Read about them opens the page of that people. It used to open the page of the Liss, or the list of all of them.",
+          "In a low window their picture is smaller, so the buttons below it are always in view.",
+        ],
+      },
+    ],
+  },
+  // Words for the AI: ages by the day in texts, groups and Rostra (AI/gameplay.js, runtime/phoneTexts.js cardLineOf), and the scenario's rules without fixed ages or 2016.
+  {
+    id: "2026-12-the-ai-knows-the-year",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The AI knows how old everybody is",
+        items: [
+          "People you text or write to in a group know their own age and yours, as the years go by.",
+          "Somebody you know who answers you on Rostra now knows who they are to you, as they do on the phone.",
+          "In a new game of Rise to Power you grow older in the rules too, and two husbands no longer keep their age of 2016.",
+          "In a new game of Rise to Power the rest of the world has the technology of the current year, not of 2016.",
+        ],
+      },
+    ],
+  },
+  // The search over the list of heads in the Editor (SceneMaker/js/page/tools.js findable)
+  {
+    id: "2026-12-editor-head-search",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Find a face by its name",
+      items: [
+        "Over the heads in the Editor there is now a field to search by name. Write a name or a part of it, and only those heads are left in the list.",
+        "It works for women and men and in every race, on a phone too. The cross beside it brings all the heads back.",
+      ],
+    }],
+  },
+  // Game/Space/SpaceMap.jsx BARS, near/useBeside.js place.
+  {
+    id: "2027-01-clear-of-the-bars",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The map of space keeps clear of the bars at the bottom",
+      items: [
+        "The names of worlds, stars and fleets are no longer written through the bars at the bottom and the date at the top.",
+        "A long card beside a ship or a world ends above the bar with Powers and Your legend. Its last lines used to lie under it, \"Take it back\" among them.",
+        "What doesn't fit on the card is there when you scroll.",
+      ],
+    }],
+  },
+  // Game/Space/intoView.js, ColonyCard.jsx, YourShip.jsx, aboard/Crew.jsx, weapons/Picked.jsx.
+  {
+    id: "2027-01-buttons-in-view",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The button you need is in view",
+        items: [
+          "Pick a district for a colony, another ship, a great work or a superweapon, and the button that builds or buys it comes into view at once.",
+          "The Crew window opens on the ship you fly, and whoever you hire at a station comes aboard it, also when you have more than one ship.",
+          "A colony that more people leave than come to now says how many move away each month.",
+          "The Maw's card names the place where you see it on the map.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-what-is-sold-is-paid",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "What you sell is paid for",
+        items: [
+          "When a time skip marks a company of yours as sold, the price now comes into your Fortune. Before, the company went and you got nothing.",
+          "The same goes for part of a company, and for shares you buy.",
+          "A thing you sold, or used up to the last one, leaves your possessions. And 1,200 of something is 1,200: such a number was read as one.",
+          "When you graduate, resign or are let go, your studies and your job say so. Before, some words for it were not understood, and you were still at school or at work.",
+        ],
+      },
+    ],
+  },
+  // src/runtime/restorePointStore.js; docs/integration/big-saves.
+  {
+    id: "2027-01-undo-in-long-games",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Undo in long games",
+      items: [
+        "After you undo a turn, the Timeline says how many more you can really undo. If you had left the Earth for a while, it also counted turns that couldn't be reached.",
+        "A long game takes far less memory once you skip time: only the last turn is kept at hand for Undo, and the others stay on your disk until you want them.",
       ],
     }],
   },

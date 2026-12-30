@@ -355,3 +355,10 @@ test("the money said on the deal's own line is the deal's, and one signed on tha
   const bare = applyDealOps({}, lines("[DEAL] add | with: Northgate Media | about: a film"), { date: "2016-01-04" }).deals.deals[0];
   assert.deepEqual(bare.offers, {});
 });
+
+test("money put on talks that went quiet, or on a signed deal, by a skip is not told as an offer", () => {
+  for (const status of ["quiet", "accepted"]) {
+    const kept = applyDealOps({ deals: [{ id: "d", with: "Beta Ltd", about: "a licence", status, offers: { theirs: { once: 500 } }, history: [] }] }, readDealLines("[DEAL] offer | with: Beta Ltd | once: £900"), { date: "2016-05-01", skip: true }).deals.deals[0];
+    assert.deepEqual([kept.offers.theirs.once, kept.history], [500, []], status);
+  }
+});

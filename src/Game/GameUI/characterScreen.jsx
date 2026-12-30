@@ -11,6 +11,7 @@
 import React, { useMemo, useState } from "react";
 import { HOME_KINDS, homeKindOf, nextHome } from "../../runtime/homeRise.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { shortDay } from "./shortDay.js";
 import { ageNow, hasStopped } from "../../runtime/ages.js";
 import { newestFirst, powerIsOff, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
 import { workersOf } from "../../runtime/workers.js";
@@ -249,7 +250,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         </Card>
         <Card title="Health">
           <Line whole left={sheet.health.condition || "Well"} />
-          {sheet.health.injuries.map((injury) => <Line key={injury.id} whole left={injury.what} right={injury.heals ? `heals ${formatGameDateReadable(injury.heals, "D MMM")}` : undefined} />)}
+          {sheet.health.injuries.map((injury) => <Line key={injury.id} whole left={injury.what} right={injury.heals ? `heals ${shortDay(injury.heals)}` : undefined} />)}
           {next && <div style={{ color: SOFT, fontSize: "0.86rem", marginTop: "0.35rem" }}>{`${next.turns} on ${formatGameDateReadable(next.date)}.`}</div>}
         </Card>
         <Card title="Money in and out">
@@ -309,7 +310,7 @@ const PossessionCard = ({ item, withCategory, locked, fmt, write, onEdit, date =
         {item.usedBy && <span style={{ color: ACCENT }}>{`${item.use || "Premises"} of `}<Link to={{ kind: "company", name: item.usedBy }}>{item.usedBy}</Link>{item.paidBy ? <> · its costs paid by <span data-no-translate>{item.paidBy}</span></> : null}</span>}
         {item.residents && <span style={{ color: SOFT }}>Who lives there: <span data-no-translate>{item.residents}</span></span>}
         {item.boughtFor > 0 && item.boughtFor !== item.value && <span style={{ color: SOFT }}>Bought for <span data-no-translate>{fmt(item.boughtFor)}</span></span>}
-        {item.owed > 0 && <span style={{ color: RED }}>Mortgage: <span data-no-translate>{`${fmt(item.owed)} owed · ${fmt(item.payment)} a month${item.arrears ? ` · ${monthsBehind(item)} months behind` : ""}`}</span></span>}
+        {item.owed > 0 && <span style={{ color: RED }}>Mortgage: <span data-no-translate>{`${fmt(item.owed)} owed · ${fmt(item.payment)} a month${item.arrears ? ` · ${monthsBehind(item)} month${monthsBehind(item) === 1 ? "" : "s"} behind` : ""}`}</span></span>}
         {item.let > 0 && <span style={{ color: ACCENT }}>Let{item.usedBy || item.tenant ? <> to <span data-no-translate>{item.usedBy || item.tenant}</span></> : null} for <span data-no-translate>{`${fmt(item.let)} a year`}</span></span>}
         {item.features?.length ? <span style={{ color: SOFT }}>Added: <span data-no-translate>{item.features.join(", ")}</span></span> : null}
       </div>

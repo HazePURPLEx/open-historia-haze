@@ -290,7 +290,7 @@ export const ExplorePage = ({ posts, rostra, people, flags, canAct, onPerson, on
               <span data-no-translate style={{ color: INK_FAINT, flexShrink: 0, fontSize: "0.84rem", fontWeight: 800, width: "1rem" }}>{index + 1}</span>
               <span style={{ minWidth: 0 }}>
                 <span data-no-translate style={{ color: INK, display: "block", fontSize: "0.9rem", fontWeight: 800, overflowWrap: "anywhere" }}>{trend.topic}</span>
-                <span style={{ color: INK_FAINT, display: "block", fontSize: "0.78rem" }}>{trend.about && <span data-no-translate>{trend.about}</span>}{trend.about && trend.posts > 0 ? " · " : ""}{trend.posts > 0 ? `${compactCount(trend.posts)} posts` : ""}</span>
+                <span style={{ color: INK_FAINT, display: "block", fontSize: "0.78rem" }}>{trend.about && <span data-no-translate>{trend.about}</span>}{trend.about && trend.posts > 0 ? " · " : ""}{trend.posts > 0 ? `${compactCount(trend.posts)} post${trend.posts === 1 ? "" : "s"}` : ""}</span>
               </span>
             </button>
           )) : <p style={quiet}>What people are talking about shows here after the next time skip.</p>}

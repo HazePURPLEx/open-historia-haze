@@ -14,9 +14,11 @@
 .oh-project-update[data-expanded="false"] { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .oh-project-milestones { border-left: 1px solid var(--oh-ui-line, rgba(255,255,255,.16)); margin-left: .3rem; padding-left: .6rem; }
 .oh-project-milestone { overflow-wrap: anywhere; line-height: 1.45; }
-.oh-portfolio-metrics { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: .9rem; }
-.oh-portfolio-value { font-size: 1.22rem; line-height: 1.35; font-weight: 750; margin-top: .25rem; overflow-wrap: anywhere; font-variant-numeric: tabular-nums; }
-@media (max-width: 370px) { .oh-portfolio-metrics { grid-template-columns: minmax(0,1fr); gap: .7rem; } }
+/* (A sum is never broken in two: where both have no room side by side, they stand one under the other.) */
+.oh-portfolio-metrics { display: flex; flex-wrap: wrap; gap: .9rem; }
+.oh-portfolio-metrics > div { flex: 1 1 8rem; }
+.oh-portfolio-value { font-size: 1.22rem; line-height: 1.35; font-weight: 750; margin-top: .25rem; overflow-wrap: normal; font-variant-numeric: tabular-nums; }
+@media (max-width: 370px) { .oh-portfolio-metrics { gap: .7rem; } .oh-portfolio-metrics > div { flex-basis: 100%; } }
 @media (pointer: coarse) { .oh-project-card .oh-tap, .oh-project-card .oh-tap-row { min-height: 44px; } }
 
 .oh-finance-tabs { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.35rem; }
