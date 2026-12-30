@@ -1,0 +1,45 @@
+/*! Open Historia — made worlds: nothing in the rooms cuts into anything else. AGPL-3.0-or-later. */
+import assert from "node:assert/strict";
+import test from "node:test";
+import { CylinderGeometry, Group, Matrix4, Triangle, Vector3 } from "three";
+import { HOUSES, inside, VENUE_MARKS, VENUE_PLACES } from "../worlds/liss-venues.js";
+import city from "../worlds/liss-city.js";
+import { ARMS_SHOWN, armsRoom, carriageRoom, clubRoom, foodRoom } from "./kitDoings.js";
+import { venueShapes } from "./kitVenues.js";
+import { fillArms } from "./showArms.js";
+
+const EPS = 0.004;
+/** The triangles of each thing: { name, tris: [[a, b, c]], low, high }. */
+const bundle = (name, tris) => { const low = new Vector3(1e9, 1e9, 1e9), high = low.clone().multiplyScalar(-1); for (const t of tris) for (const p of t) { low.min(p); high.max(p); } return { name, tris, low, high }; };
+const trisOf = (g, from = 0, to = g.index.count / 3, m = null) => { const p = g.attributes.position, out = []; for (let k = from; k < to; k += 1) { const t = [0, 1, 2].map((q) => { const v = new Vector3().fromBufferAttribute(p, g.index ? g.index.getX(k * 3 + q) : k * 3 + q); return m ? v.applyMatrix4(m) : v; }); if (new Triangle(...t).getArea() > 1e-9) out.push(t); } return out; };
+const thingsOf = (...nets) => { const by = new Map(); for (const g of nets) if (g) for (const { name, from, to } of g.userData.things) by.set(name, [...(by.get(name) || []), ...trisOf(g, from, to)]); return [...by].map(([name, tris]) => bundle(name, tris)); };
+/** Whether the edge a-b goes through the triangle, more than a touch. */
+const pierces = (a, b, [p, q, r], e1 = q.clone().sub(p), e2 = r.clone().sub(p)) => { const d = b.clone().sub(a), h = d.clone().cross(e2), det = e1.dot(h); if (Math.abs(det) < 1e-12) return false; const s = a.clone().sub(p), u = s.dot(h) / det; if (u < 0 || u > 1) return false; const w = s.clone().cross(e1), v = d.dot(w) / det; if (v < 0 || u + v > 1) return false; const t = e2.dot(w) / det, l = d.length(); return t * l > EPS && (1 - t) * l > EPS; };
+const apart = (a, b) => a.low.x > b.high.x - EPS || b.low.x > a.high.x - EPS || a.low.y > b.high.y - EPS || b.low.y > a.high.y - EPS || a.low.z > b.high.z - EPS || b.low.z > a.high.z - EPS;
+const cut = (a, b) => {
+  if (apart(a, b)) return null; const near = (one, other) => one.tris.map((t) => bundle("", [t])).filter((t) => !apart(t, other)), A = near(a, b), B = near(b, a);
+  for (const s of A) for (const t of B) { if (apart(s, t)) continue; const [p] = s.tris, [q] = t.tris; for (let k = 0; k < 3; k += 1) if (pierces(p[k], p[(k + 1) % 3], q) || pierces(q[k], q[(k + 1) % 3], p)) return p[k].toArray().map((v) => +v.toFixed(2)); } return null;
+};
+/** All pairs that cut; `may(a, b)`: which are meant to. */
+const cuts = (things, may = () => false) => { const out = []; for (let i = 0; i < things.length; i += 1) for (let j = i + 1; j < things.length; j += 1) { if (may(things[i].name, things[j].name) || may(things[j].name, things[i].name)) continue; const at = cut(things[i], things[j]); if (at) out.push(`${things[i].name} into ${things[j].name} at ${at}`); } return out; };
+/** Somebody who stands there, or sits: as thick as a body with its arms down. */
+const body = (name, x, z, high = 1.8, r = 0.23, y = 0.02) => bundle(name, trisOf(new CylinderGeometry(r, r, high, 12, 1).toNonIndexed().index ? null : new CylinderGeometry(r, r, high, 12, 1), 0, undefined, new Matrix4().makeTranslation(x, y + high / 2, z)));
+const within = (house, what) => { const { at: [x, z], turn } = HOUSES[house], c = Math.cos(turn), s = Math.sin(turn); return VENUE_PLACES.filter((one) => what.includes(one.what)).map(({ what: w, at: [px, pz] }) => { const dx = px - x, dz = pz - z; return [w, dx * c + dz * s, -dx * s + dz * c]; }).filter(([, a, b]) => Math.abs(a) < 19 && b > 2 && b < 21); };
+const standing = (house) => within(house, ["counter", "view", "dance", "bar"]).map(([w, a, b], n) => (w === "bar" ? body(`guest ${n}`, a, b, 0.9, 0.17, 0.79) : body(`guest ${n}`, a, b)));
+// (Floors are stood on; what hangs, hangs from the room; what is let into a wall or stands against it is part of the wall; dishes stand on the counter, players' things on the stage.)
+const sits = (a, b) => a === "floor" || (a === "room" && /^(lamp|wreath|ring|niche|recess|shell|sea wall|pipe|bottles)/.test(b)) || (a === "stage" && /^(drum|harp|pipe|room|sea wall)/.test(b)) || (a === "counter" && /^dish/.test(b));
+
+test("the gun shop: each weapon has room in its case, and nothing cuts into anything", () => {
+  const kit = armsRoom(), group = new Group(), own = fillArms("liss", ARMS_SHOWN)({ group, look: null, made: { all: {} } }), arms = []; assert.equal(own.all.length, ARMS_SHOWN.length); const turns = [0, 0.9, 1.9, 2.8, 4.1, 5.3];
+  for (const [n, one] of own.all.entries()) for (const t of one.stands ? turns : [0]) { if (one.stands) one.holder.rotation.y = t; group.updateMatrixWorld(true); const tris = []; one.holder.traverse((m) => { if (m.isMesh && m.geometry.index) tris.push(...trisOf(m.geometry, 0, undefined, m.matrixWorld)); else if (m.isMesh) tris.push(...trisOf(Object.assign(m.geometry.clone(), { index: { count: m.geometry.attributes.position.count, getX: (k) => k } }), 0, undefined, m.matrixWorld)); }); arms.push(bundle(`weapon ${n} ${one.look}${t ? ` turned ${t}` : ""}`, tris)); }
+  const things = thingsOf(kit.solid, kit.clear); assert.deepEqual(cuts([...things, ...standing("arms")], sits), []); const wrong = []; for (const arm of arms) for (const thing of things) { const at = cut(arm, thing); if (at) wrong.push(`${arm.name} into ${thing.name} at ${at}`); } assert.deepEqual(wrong, []);
+});
+test("the restaurant: seats, tables, lamps, dishes and guests keep clear of one another", () => { const kit = foodRoom(); assert.equal(standing("food").length, 2); assert.ok(thingsOf(kit.solid, kit.clear).length > 40); assert.deepEqual(cuts([...thingsOf(kit.solid, kit.clear), ...standing("food")], sits), []); });
+test("the dance club: stage, bar, stools, seats, rings and dancers keep clear of one another", () => { const kit = clubRoom(); assert.ok(standing("club").length > 40); assert.ok(thingsOf(kit.solid, kit.clear).length > 60); assert.deepEqual(cuts([...thingsOf(kit.solid, kit.clear), ...standing("club")], (a, b) => sits(a, b) || (/^stool/.test(a) && /^guest/.test(b))), []); });
+test("a carriage can be made", () => { assert.ok(carriageRoom().solid.index.count > 100); });
+test("what stands in the street for these places stands clear of everything else there", () => {
+  const shapes = venueShapes(), FLAT = /^(armsfront|foodfront|clubfront)$/, wide = { bench: 1.1, arcseat: 1.2, tree0: 0.4, tree1: 0.4, ctree0: 0.5, mast: 0.25, lantern: 0.2, glowsign: 0.6, kelp0: 0.8, stall: 1.6, telering: 2.05, jobboard: 1.2, haltsign: 0.35, outtable: 1.45, green0: 3, green1: 3 }, wrong = [], mine = VENUE_MARKS.filter((one) => !FLAT.test(one.shape));
+  for (const one of mine) { assert.ok(shapes[one.shape]); for (const other of city.city.marks) { const r = wide[other.shape]; if (!r || (other.at[0] === one.at[0] && other.at[1] === one.at[1])) continue; const d = Math.hypot(one.at[0] - other.at[0], one.at[1] - other.at[1]); if (d < wide[one.shape] + r * (other.wide || 1)) wrong.push(`${one.shape} at ${one.at} and ${other.shape} at ${other.at.map((v) => +v.toFixed(1))}`); } }
+  assert.deepEqual(wrong, []);
+});
+void inside;
