@@ -13,7 +13,7 @@ import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
 import {
-  wagesOf, withAiStaff, EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FULL, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, monthlyIncome, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, beforeLaunch, withLaunch, withPlannedRelease, withVenture, withKnown, withSupplier,
+  wagesOf, monthInAll, withAiStaff, EARNING_STAGES, GROWING_STAGES, ABOUT_MOST, SITE_FULL, SITE_FUNDS, isClientWork, isPlace, askedPrice, fairPrice, priceOver, reachOf, usualOf, MARKETING_LEVELS, MOMENTUMS, VENTURE_KINDS, VENTURE_STAGES, boostOf, churnOf, marketingOf, staffNeeded, STAFF_SHORT_GROWTH, staffCover, businessTrade, capacityOf, expectedMonthly, ownerOf, payerOf, routinesOf, shareOf, venturesOwners, normalizeVentures, rateOf, unitOf, withoutRelease, withoutVenture, beforeLaunch, withLaunch, withPlannedRelease, withVenture, withKnown, withSupplier,
 } from "../../runtime/ventures.js";
 import { RELEASE_SIZES, SIZE_DAYS, TIERS_MOST, USUAL_TIERS, VERDICTS, buzzWord, sizeLabels, tierUsers } from "../../runtime/ventureTiers.js";
 import { addGameDays, diffGameDays, formatGameDateReadable, isGameDate } from "../../runtime/gameDates.js";
@@ -100,7 +100,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines, held, 
   const boost = boostOf(venture, owners);
   const week = businessTrade(venture, 7, venture.audience, { boost });
   const share = shareOf(venture, owners);
-  const month = (monthlyIncome(venture, boost) - venture.costs * boost.costs) * share;
+  const month = monthInAll(venture, boost) * share;
   const last = venture.last;
   const owner = ownerOf(venture, owners);
   const payer = payerOf(venture, owners);
@@ -452,7 +452,7 @@ export const useVentures = (game, { begin = null } = {}) => {
   // (By the figure each page has: with what his other companies, his people and good times do for it.)
   const monthly = ventures.reduce((sum, saved) => {
     const venture = withAiStaff(saved, routines), payer = payerOf(venture, owners), boost = boostOf(venture, owners);
-    return venture.stage === "closed" || payer.company || payer.identity ? sum : sum + (monthlyIncome(venture, boost) - venture.costs * boost.costs) * shareOf(venture, owners);
+    return venture.stage === "closed" || payer.company || payer.identity ? sum : sum + monthInAll(venture, boost) * shareOf(venture, owners);
   }, 0);
   return { clear, record, ventures, owners, manager, routines, home, date, said, busy, error, write, buy, save, monthly, game, world, heldFor };
 };
