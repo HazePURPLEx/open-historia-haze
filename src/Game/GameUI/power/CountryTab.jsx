@@ -7,6 +7,7 @@ import React, { useMemo, useState } from "react";
 import { withSumsBegun } from "../../../runtime/countrySums.js";
 import { countryView } from "../../../runtime/countryTold.js";
 import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { shortDay } from "../shortDay.js";
 import { moreIn } from "../../../runtime/goodTimes.js";
 import { getPoliticalProfile } from "../../../runtime/politicalActors.js";
 import { nextElectionOf } from "../../../runtime/votes.js";
@@ -31,7 +32,7 @@ function Part({ part }) {
     <div className="pol-track" aria-hidden="true"><div style={{ width: `${part.value}%` }} /></div>
     {part.figure && <p data-no-translate>{part.figure}</p>}
     {part.why.length > 0 && <p data-no-translate>{part.why.map((one) => `${one.name} ${signed(one.by)}`).join(" · ")}</p>}
-    {part.log.map((row, index) => <div className="pol-event" key={index} data-no-translate><time>{formatGameDateReadable(row.date, "D MMM") || row.date}</time>{row.what} ({signed(row.by)})</div>)}
+    {part.log.map((row, index) => <div className="pol-event" key={index} data-no-translate><time>{shortDay(row.date) || row.date}</time>{row.what} ({signed(row.by)})</div>)}
   </div>;
 }
 

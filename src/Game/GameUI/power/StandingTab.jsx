@@ -4,7 +4,7 @@
 // press away.
 import React, { useEffect, useRef, useState } from "react";
 import { STEPS } from "../../../runtime/grip.js";
-import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { shortDay } from "../shortDay.js";
 import { withThe } from "../../../runtime/hisOffice.js";
 
 const CLIMB = STEPS.slice(1);
@@ -24,7 +24,7 @@ function Standing({ grip, done, names }) {
     {more && <div className="oh-power-more">
       {said.map((row) => <div key={row.key} className="pol-line"><span>{row.name}</span><b data-no-translate>{row.why.slice(0, 4).join(", ")}</b></div>)}
       <div className="pol-line oh-power-sum"><span>Your grip, of 100</span><b data-no-translate>{grip.value}</b></div>
-      {done.length > 0 && <><small>What you&apos;ve done here</small>{done.map((one, at) => <p key={at} data-no-translate><b>{one.date ? formatGameDateReadable(one.date, "D MMM") : ""}</b> {one.what}</p>)}</>}
+      {done.length > 0 && <><small>What you&apos;ve done here</small>{done.map((one, at) => <p key={at} data-no-translate><b>{one.date ? shortDay(one.date) : ""}</b> {one.what}</p>)}</>}
     </div>}
   </article>;
 }

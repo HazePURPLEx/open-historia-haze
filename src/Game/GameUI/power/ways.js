@@ -3,7 +3,7 @@
 // (HazePURPLEx, 2026-12-22): so the four ways are four things to press, and each says in a line where he is with it in this country
 // (docs/integration/politics-rework/plan.md, "Four ways to the top"). The parts themselves are as they were: StandPart, MovementPart,
 // TakePart, OwnArmy. Nothing here is sent to the AI or saved. Pure.
-import { formatGameDateReadable } from "../../../runtime/gameDates.js";
+import { shortDay } from "../shortDay.js";
 import { doorsBehind } from "../../../runtime/fromBehind.js";
 import { withThe } from "../../../runtime/hisOffice.js";
 import { forcesOf, marchesOf } from "../../../runtime/hisPart.js";
@@ -18,7 +18,7 @@ import { leadsOf, liveWars } from "../../../runtime/wars.js";
 
 const list = (value) => (Array.isArray(value) ? value : []);
 const count = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} million` : Math.round(n).toLocaleString("en-GB"));
-const day = (date) => formatGameDateReadable(date, "D MMM");
+const day = (date) => shortDay(date);
 
 // [{ key, name, say, on, alert }]: `on`, he has something going there; `alert`, it is waiting for him. A way that is not open to him in
 // this country is not there. `grip`: how he stands there (grip.js).

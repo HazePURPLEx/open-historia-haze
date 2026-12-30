@@ -9,7 +9,7 @@ import { getActiveWorldDirection } from "../../runtime/gameFeatures.js";
 import { getMapSettingValue, MAP_SETTING_KEYS, reduceMotionEnabled, setMapSettingValue, useMapSettingValue } from "../../runtime/mapSettings.js";
 import { markFlatMapDrawn } from "../../runtime/mapReadiness.js";
 import { polityDisplayName, ensurePolityNames, subscribePolityNames } from "../../runtime/polityNames.js";
-import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { shortDay } from "../GameUI/shortDay.js";
 import { MAP_CARD_OPENED } from "../../runtime/mobileUi.js";
 import { useBackToClose } from "../../runtime/backToClose.js";
 import { useIsMobile } from "../../runtime/useIsMobile.js";
@@ -435,12 +435,13 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
   useBackToClose(Boolean(plot) && !covered, back);
   useBackToClose(Boolean(side || placing) && !covered && !net, back);
   const leave = useCallback(() => { if (wants.current) placed(null); else setEntered(""); }, [placed]);
+  useBackToClose(watched && !covered && !net, stopWatching);
   useBackToClose(Boolean(net && (into || wanted)) && !covered, leave);
   useEffect(() => {
-    const onKey = (event) => { if (event.key === "Escape" && !event.defaultPrevented && !escapeTaken() && (event.target === canvas.current || card.current?.contains(event.target) || event.target === document.body || event.target.closest?.("[data-oh-map-bar], .oh-flat"))) (onNet() ? leave : back)(); };
+    const onKey = (event) => { if (event.key === "Escape" && !event.defaultPrevented && !escapeTaken() && (event.target === canvas.current || card.current?.contains(event.target) || event.target === document.body || event.target.closest?.("[data-oh-map-bar], .oh-flat"))) (onNet() ? leave : watched && !land && !side && !plot && !placing ? stopWatching : back)(); };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [back, leave]);
+  }, [back, leave, stopWatching, watched, land, side, plot, placing]);
 
   // The search box, Find me and the rest ask for a place: he is taken there.
   useEffect(() => onFlyFlat(({ lng, lat, zoom, bounds, open, province: id }) => {
@@ -510,7 +511,7 @@ export function PoliticalMap({ shapes, game = "", net = false, covered = false, 
       {layer?.key === "religion" && !watch && !net && <FoundReligion world={worldNow} at={pick ? view?.name || "" : ""} date={dateNow} player={player} round={round} />}
       {watch ? <Player bar={bar} watch={watch} date={day?.date} count={night && { name: watching.counted.find(({ id }) => id === watch.id)?.name || "", row: night[night.length - 1] || null, latest: night.length && watch.at < watch.last ? `${night[night.length - 1].name}: ${called(night[night.length - 1].ahead)}` : "", won: called(wonBy(night.at(-1), watching.night)), colours: chosen?.layer.colours, electors: electorsAll(watching.night) }} onPlay={watching.play} onGo={watching.go} onClose={watching.stop} />
         : !land && !net && <>
-          {watching.lately.slice(0, 2).map((war) => <button key={war.id} type="button" className="oh-flat-watch" onClick={() => showWar(war)}><span>Watch</span>: <span data-no-translate>{`${war.title}, ${formatGameDateReadable(war.from, "D MMM")} to ${formatGameDateReadable(war.to, "D MMM")}`}</span></button>)}
+          {watching.lately.slice(0, 2).map((war) => <button key={war.id} type="button" className="oh-flat-watch" onClick={() => showWar(war)}><span>Watch</span>: <span data-no-translate>{`${war.title}, ${shortDay(war.from)} to ${shortDay(war.to)}`}</span></button>)}
           {watching.counted.map((vote) => <button key={vote.id} type="button" className="oh-flat-watch" onClick={() => showVote(vote)}><span>Watch the count</span>: <span data-no-translate>{vote.name}</span></button>)}
         </>}
       {/* (A country he has open says for itself on its card what Political is for.) */}
