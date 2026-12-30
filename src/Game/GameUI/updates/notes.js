@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // docs/integration/worlds/clothes.md, fifth part
+  {
+    id: "2027-01-hoods-zips-coats",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Hoods, zips and long coats",
+      items: [
+        "A hoodie's hood is smaller and looks like cloth: it has an opening, folds and a hem.",
+        "The bomber jacket closes with a straight zip, with teeth and a pull.",
+        "Long coats close beside their buttons. They stay shut when somebody stands or walks, and lie over the lap when they sit.",
+        "A top goes neatly into the denim skirt, and a shirt's collar stays inside a blazer.",
+        "A hoodie under the open denim jacket has a clean edge, and its hem is level all round.",
+      ],
+    }],
+  },
   // Game/Space/land/scene.js stand, send/whereTo.js, age/him.js moved, near/near.css.
   {
     id: "2027-01-where-your-ship-stands",

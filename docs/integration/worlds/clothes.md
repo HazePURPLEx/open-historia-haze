@@ -131,4 +131,14 @@ Fourth part, branch `worlds/clothes-refined-4`:
 - A sleeve beside a waistcoat looked bitten off, as the arm hangs into its side: the upper half of it is drawn 3.5 cm nearer, only while the arm hangs (`upper`, `materials.js`).
 - The bomber jacket had a dress's satin on it: a dull, plain weave now.
 
-Still to do: a loose top over the belted briefs stands out like a bell on full hips; very small dark bits at the front edges of the denim jacket over a hoodie; the dress and its pictures are the biggest files (the picture can't be made much smaller without a loss).
+Fifth part, branch `worlds/clothes-refined-5`:
+- Hoods were a smooth cape as wide as the shoulders. They are smaller, with an opening, folds, a hem and the weave of the cloth (`tools/scene-maker-clothes`).
+- The bomber jacket's zip runs straight, with teeth and a pull.
+- Long coats (`coat`, `uniform`, `chaincoat`) close beside the buttons, her or his left side over the other: `laps` (where) and `slit` (how high) in their files, `slitShut` lays the edge in one straight line. The two sides go with the same bones at the top of the slit and only further down each with its own leg (`split_at`, `bones.py`); let go at once, a corner stuck out at the hip in every step.
+- Sitting, the side underneath stays a little way in below the other (`slitSat`) and is drawn behind it (`slitUnder`, `inner`). Trousers in the fold of the hip are left out under such a coat (`#cover`), and a hand presses it no deeper than 2 mm into the legs (`press.js`): the trousers came up through it.
+- The top edge of the denim skirt: a close top goes evenly into the waistband (`intoBand`).
+- Beside the edge of an open lined jacket a top goes in evenly (`evenly`), and the cloth right under a hoodie's pocket is left out (`hid`, `hidL`, made by `garment.py`).
+- A blazer over a shirt: the shirt's neck is pressed in along with its collar, and the part of the collar behind the neck is left out.
+- A hoodie's hem had a step on each side, where it changed from one bone to the next.
+
+Still to do: a nick of about 3 mm below the armhole of the waistcoat on a stout man; his hem of a long coat is a little uneven between the knees when he sits; a loose top over the belted briefs stands out like a bell on full hips; the dress and its pictures are the biggest files (the picture can't be made much smaller without a loss).
