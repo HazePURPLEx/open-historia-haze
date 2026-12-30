@@ -62,6 +62,7 @@ const NEW_UPDATES = [
       title: "Many more people in the Editor",
       items: [
         "Thirty-four women and two men, from 29 to 56, are new in the Editor: Aaliyah, Achara, Adwoa, Anneliese, Annika, Brenna, Clarissa, Claudia, Dominic, Haruka, Henrietta, Hyejin, Ivana, Kanya, Lakshmi, Latoya, Marisela, Meiling, Mireille, Morag, Ngozi, Nisha, Oluchi, Parisa, Patience, Patrice, Rosario, Rosemary, Samira, Sylvie, Tamar, Theodora, Veronica, Vikram, Xiulan and Yoshiko. Their features can be mixed with those of the others.",
+        "Nineteen more women, from 31 to 57, are in the Editor: Abeni, Agnes, Alejandra, Chiyo, Constance, Dina, Eunji, Guadalupe, Isla, Judith, Lailani, Milena, Nahla, Raffaella, Rukmini, Saskia, Simisola, Temwa and Valentina.",
       ],
     }],
   },
