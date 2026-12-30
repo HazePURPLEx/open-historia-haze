@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Row of spikes: each on the skin or cloth at its own height.
+  {
+    id: "2027-01-row-of-spikes",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "A row of spikes stands on the back",
+      items: [
+        "In the Editor, the row of spikes for somebody's back no longer hangs in the air behind them: every spike grows from the back itself.",
+        "Under a shirt, a dress or a coat the spikes come through the cloth, all of them.",
+        "The row bends with the back when they sit, hug or dance.",
+      ],
+    }],
+  },
   // Game/Space/land/way.js byItself.
   {
     id: "2027-01-landing-in-seconds",
