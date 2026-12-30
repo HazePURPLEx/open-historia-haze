@@ -57,7 +57,7 @@ const NEW_UPDATES = [
   {
     id: "2026-12-secrets-kept",
     kind: "minor",
-    date: "2026-12-30",
+    date: "2027-01-03",
     banners: [{
       title: "Your secrets stay secret",
       items: [
