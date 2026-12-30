@@ -723,6 +723,14 @@ const entryIsConfigured = (entry) => {
     return requirement === "none" || String(entry[requirement] ?? "").trim().length > 0;
 };
 
+// What an entry still lacks before it can be called, in the words its mark gets
+// once a call has found out; "" when nothing is missing. Settings says it before
+// the first call, instead of "Ready".
+export const entrySetupMissing = (entry) => {
+    if (!entry || entryIsConfigured(entry)) return "";
+    return providerSetupRequirement(entry.provider) === "endpoint" ? "no endpoint set" : "no API key";
+};
+
 // Whether something below the player's own Agent can take a request it was
 // waiting on (Use API key).
 export function agentHasEntryBelow(at = Date.now()) {
