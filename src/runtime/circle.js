@@ -28,6 +28,7 @@ import { ADVISOR_WANTS, WANTS_ASKED, WANTS_ROOM, WANTS_TOLD, byLatest, fitting, 
 import { statsAtWork } from "./yourStats.js";
 import { settledRows } from "./settledRows.js";
 import { relativesIn, relativesTold } from "./family/relatives.js";
+import { facesOnJoining, soundFaces } from "../SceneMaker/js/people/joined.js";
 export const CIRCLE_GROUPS = Object.freeze(["circle", "friend", "secret", "people"]);
 // "if theres is a women / a teacher / a boss we want to keep track of theres no real system for this" (HazePURPLEx,
 // 2026-12-13): the People column, everyone else in his life (a teacher, a boss, a colleague, a neighbour, a rival),
@@ -196,6 +197,8 @@ export const normalizePerson = (raw) => {
   const figure = normalizeFigure(raw.figure); if (figure) person.figure = figure;
   // Whether they are drawn as a woman ("her") or a man ("him"), where the player was asked (lookAlone.js withDrawn): for how they are drawn too, and never told to the AI.
   if (raw.drawn === "her" || raw.drawn === "him") person.drawn = raw.drawn;
+  // How many faces there were when they came into the game (SceneMaker/js/people/joined.js), so that they keep theirs when more are added: for how they are drawn too, and never told to the AI.
+  if (soundFaces(raw.faces)) person.faces = soundFaces(raw.faces);
   person.deeds = list(raw.deeds).map(normalizeDeed).filter(Boolean).slice(-CIRCLE_MOST.deeds);
   person.quiet = dateOf(raw.quiet) || (oneLine(raw.quiet, 20) === UNDATED || oneLine(raw.quiet, 20) === "0000-01-01" ? UNDATED : "");
   // Orders carried out or given up end them: "orders: done" is no orders (the skip's way to close a task).
@@ -300,7 +303,7 @@ export const withPerson = (circle, person) => {
   const byId = next.id ? c.people.findIndex((p) => p.id === next.id) : -1;
   if (byId >= 0 && nameTaken(c, next)) return c;
   const at = byId >= 0 ? byId : c.people.findIndex((p) => fold(p.name) === fold(next.name));
-  const people = at < 0 ? [...c.people, next] : c.people.map((p, i) => (i === at ? { ...next, ...factsOf(p), id: p.id, ...(p.orders !== next.orders ? { ordersPeriods: 0 } : {}) } : p));
+  const people = at < 0 ? [...c.people, next] : c.people.map((p, i) => (i === at ? { ...next, ...factsOf(p), ...(p.faces ? { faces: p.faces } : {}), id: p.id, ...(p.orders !== next.orders ? { ordersPeriods: 0 } : {}) } : p));
   // The rest of the circle is kept: its sync marks (people.js) say which cards he removed, and without them a card
   // removed by hand came back from the phone (the Oxford game's "Nan", removed three times, HazePURPLEx, 2026-12-13).
   return noneTooMany({ people: "m-people" }, c, normalizeCircle({ ...c, people }));
@@ -450,7 +453,7 @@ export const applyCircleOps = (circle, ops, { date = "", skip = false, room = 0,
       notes.push(`${found.name} is dead: a line about them was left out`);
       continue;
     }
-    const base = found || { name: fields.name, group: "circle", deeds: [] };
+    const base = found || { name: fields.name, group: "circle", deeds: [], faces: facesOnJoining(fields.name) };
     let next = { ...base };
     const allowed = skip ? (found ? SKIP_FIELDS : SKIP_ADD_FIELDS) : CIRCLE_FIELDS.filter((key) => key !== "name").concat(["status", "standing"]);
     // Where they met, from a skip, only where their card says nothing yet.
