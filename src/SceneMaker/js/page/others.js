@@ -89,3 +89,5 @@ export const recast = (s, here, blank, free = () => true, { more = true } = {}) 
 };
 // The scene as it is saved: whoever only stood in, and wasn't changed, gives the place back.
 export const givenBack = (s, lent) => { const kept = copy(s); for (const { id, w, was, now } of lent || []) { const people = peopleOf(kept, id); if (people && JSON.stringify(people[w]) === now) people[w] = copy(was); } return kept; };
+/** Whether somebody of the game still has to be saved: never kept so far (`get`: what is kept under an id), or kept before their face was kept with them. */
+export const notKept = (p, get) => { const kept = p.id && get(p.id); return Boolean(p.npc) && (!kept || kept.what.face === undefined); };

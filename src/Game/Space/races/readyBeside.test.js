@@ -17,9 +17,11 @@ test("whoever is met is made ready before they are first drawn", () => {
   const text = fs.readFileSync(new URL("./faceToFace.js", import.meta.url), "utf8"), at = text.indexOf("await madeReady("); assert.ok(at > 0); assert.ok(at < text.indexOf("draw(0)")); assert.ok(at < text.indexOf("requestAnimationFrame(turn); }") || text.indexOf("requestAnimationFrame(turn); }") < 0);
 });
 test("only the pictures something is drawn with go to the graphics card beforehand, each once, and none once it is shut", async () => {
-  const picture = (name) => ({ isTexture: true, image: {}, name }), a = picture("a"), b = picture("b"), c = picture("c"), late = picture("late"), sent = [], material = {}, unmade = {};
+  const picture = (name) => ({ isTexture: true, image: {}, name, version: 1 }), a = picture("a"), b = picture("b"), c = picture("c"), late = picture("late"), sent = [], material = {}, unmade = {};
   const kept = new Map([[material, { uniforms: { map: { value: a }, many: { value: [b, a] }, unused: { value: c }, much: { value: 2 } }, currentProgram: { isReady: () => true, getUniforms: () => ({ seq: [{ id: "map" }, { id: "many" }, { id: "much" }, { id: "gone" }] }) } }], [unmade, { uniforms: { map: { value: late } }, currentProgram: { isReady: () => false } }]]);
-  const renderer = { properties: { get: (m) => kept.get(m) }, initTexture: (one) => sent.push(one.name) };
+  const renderer = { properties: { get: (m) => kept.get(m) || {} }, initTexture: (one) => sent.push(one.name) };
   await picturesReady(renderer, [{ material }, { material: [material, unmade] }]); assert.deepEqual(sent, ["a", "b"]);
   sent.length = 0; await picturesReady(renderer, [{ material }], () => sent.length > 0); assert.deepEqual(sent, ["a"]);
+  // (One that is there already isn't sent again; one of three.js's own materials has its picture in its hand, and only names it once it is drawn.)
+  sent.length = 0; kept.set(a, { __version: 3 }); a.version = 3; const own = { map: c }; kept.set(own, { uniforms: { map: { value: null } }, currentProgram: { isReady: () => true, getUniforms: () => ({ seq: [{ id: "map" }] }) } }); await picturesReady(renderer, [{ material }, { material: own }]); assert.deepEqual(sent, ["b", "c"]);
 });

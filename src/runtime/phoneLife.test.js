@@ -2,7 +2,7 @@
 // HazePURPLEx, 2026-12-16).
 import test from "node:test";
 import assert from "node:assert/strict";
-import { birthdaysAhead, businessesOf, calendarOf, companyAccounts, memoriesOf, nextUp, placesOf, sendGift, sendMoney, storiesAboutHim } from "./phoneLife.js";
+import { birthdaysAhead, businessesOf, calendarOf, companyAccounts, memoriesIn, memoriesOf, nextUp, placesOf, sendGift, sendMoney, storiesAboutHim } from "./phoneLife.js";
 import { hisOwnBusinesses, reachOf, settleVentures } from "./ventures.js";
 import { fortuneOf } from "./character.js";
 import { textThreadLines, textThreadWith } from "./phoneTexts.js";
@@ -58,6 +58,11 @@ test("a gift is paid for, kept on her profile and card, and told once in their m
   // Someone only on his cards gets one too.
   const nick = sendGift(world(), "Zandar", { to: "Nicholas", item: "Book", price: 15, date: DAY });
   assert.ok(memoriesOf(nick.world, "Nicholas").some((row) => row.text === "Nicholas was sent a gift: Book"));
+  // Everyone's at once is each one's own, with the world read only once.
+  let read = 0;
+  const watched = new Proxy(after, { get: (target, key) => { if (key === "circle") read += 1; return target[key]; } }), rowsOf = memoriesIn(watched);
+  for (const { name } of after.circle.people) assert.deepEqual(rowsOf(name), memoriesOf(after, name));
+  assert.equal(read, 1);
 });
 
 test("his businesses, with what wants his attention", () => {
