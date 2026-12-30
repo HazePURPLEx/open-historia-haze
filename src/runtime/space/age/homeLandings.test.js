@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { HOME_LANDINGS } from "./homeLandings.js";
 import { homeWorlds } from "./homes.js";
-import { landsOn } from "./lands.js";
+import { landsOn, standsAt, whereNow } from "./lands.js";
+import { shipAt } from "./pilot.js";
 import { placeAt } from "../places.js";
 import { createHeights } from "../../../Game/Space/open/height.js";
 import { barsNow, worldLook } from "../../../Game/Space/world/worldLook.js";
@@ -21,4 +22,13 @@ test("those at the Liss's home are dry before the Liss are met too", () => {
 });
 test("no two landing places of one world are at the same spot", () => {
   for (const place of Object.keys(HOME_LANDINGS)) { const all = landsOn(place).map((one) => ({ id: one.id, at: way(one) })); for (const [n, one] of all.entries()) for (const two of all.slice(n + 1)) assert.ok(Math.hypot(...one.at.map((v, k) => v - two.at[k])) > 0.03, `${place} ${one.id} ${two.id}`); }
+});
+test("a colony and a ship kept from before stand where the landing place is now, and nobody else is moved", () => {
+  const place = "p:r165-3:3", day = "2070-01-01", ship = (at) => shipAt({ hisSpace: { on: day, age: { on: day, him: { at: place, since: day, left: day, due: day, there: true }, pilot: { ships: [{ id: "own-1", kind: "kestrel", on: day }], flies: "own-1", at: { place, landed: true, turn: 0, ...at } } } } }, day);
+  for (const land of landsOn(place)) {
+    const { id, was: [lng, lat] } = land, off = (at) => Math.hypot((at.lng - land.lng) * Math.cos(land.lat * RAD), at.lat - land.lat) * 111; assert.ok(off({ lng, lat }) > 50, id);
+    for (const one of [{ place, land: id, spot: { lng, lat } }, { place, spot: { lng, lat } }, { place, land: id }]) { const at = standsAt(one); assert.equal(at.land.id, id); assert.ok(off(at) < 0.001, id); }
+    const at = ship({ lng: lng + 0.002, lat: lat + 0.003 }); assert.ok(off(at) > 0.3 && off(at) < 0.45 && at.landed, id);
+  }
+  assert.deepEqual(whereNow(place, { lng: 10, lat: 5 }), { lng: 10, lat: 5 }); assert.deepEqual(whereNow("mars", { lng: 10, lat: 5 }), { lng: 10, lat: 5 }); assert.equal(whereNow(place, null), null);
 });
