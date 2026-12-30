@@ -62,7 +62,6 @@ const NEW_UPDATES = [
         title: "Your ship stays where you left it",
         items: [
           "When you set off for another world and your own ship stands somewhere else, you read that before you go: where it is, and that it doesn't come with you.",
-          "The news no longer says that your own ship was the first at a star when you came there without it.",
         ],
       },
     ],

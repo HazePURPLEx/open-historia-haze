@@ -179,8 +179,7 @@ const withLiked = (world, star, day) => {
 };
 
 // --- The part (parts.js) --------------------------------------------------------------------------------------------------------------------------------
-// What came there: his own ship, or whatever took him while that stands somewhere else (shipStays.js).
-const cameIn = (world, day) => ({ id: "you", name: shipWithHim(world, day) ? "Your own ship" : "The ship that took you" });
+const HIS_SHIP = Object.freeze({ id: "you", name: "Your own ship" });
 // He is there: the first time on a world it is told, and his name grows by it.
 export const withArrived = (world, day) => {
   const { him: { off: _off, ...him }, been } = ageOf(world), { at } = him, place = worldOf(world, at, day), first = place !== "earth" && !been[place], names = namesOf(world, him.with).map((one) => one.name), row = { on: day, what: "you", id: "you", place, says: `You ${at === "flagship" ? "are aboard" : "reached"} ${spotSaid(world, at, day)}${names.length ? `, with ${names.length > 1 ? `${names.slice(0, -1).join(", ")} and ${names.at(-1)}` : names[0]}` : ""}` };
@@ -188,7 +187,7 @@ export const withArrived = (world, day) => {
   // (The first of his at a star may be himself, in his own ship: it is found all the same. And whoever lives there meets him on that day.)
   const star = at === "flagship" ? "" : starOf(place), rows = [row]; let after = next;
   if (star) {
-    const found = withSeen(after, star, cameIn(world, day), day); after = found.world; if (found.row) { after = withAge(after, (age) => told(age, found.row)); rows.push(found.row); }
+    const found = withSeen(after, star, HIS_SHIP, day); after = found.world; if (found.row) { after = withAge(after, (age) => told(age, found.row)); rows.push(found.row); }
     for (const greet of [lissGreet, comersGreet, youngGreet]) { const met = greet(after, star, day); after = met.world; rows.push(...met.happened); }
     after = withLiked(after, star, day);
   }
