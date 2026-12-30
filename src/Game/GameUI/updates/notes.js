@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  {
+    id: "2026-12-taps-and-presidents",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Taps on the map, and presidents",
+      items: [
+        "Markers and Look back on the map answer a tap on a phone. Before, only their edges did.",
+        "In Brazil and Kenya, whoever wins the vote for president becomes President. Before, it said \"Head of state\".",
+      ],
+    }],
+  },
   // Reports 227, 228, 230: runtime/character.js yearlyMoney by the day, character.jsx SPANS.
   {
     id: "2027-01-dates-that-count",
