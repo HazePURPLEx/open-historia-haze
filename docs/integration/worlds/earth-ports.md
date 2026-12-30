@@ -100,5 +100,4 @@ Not tested yet: any of the above in the built game, a real graphics card, the Wi
 - **Windows' compiler:** all materials at Kourou about 11 s together, the longest 4.7 s; one alone took 30 s before.
 - **Played in the built game, on the merge with 0.0.42, in Chromium without a graphics card:** Kourou, Andøya, Baikonur, Cape Canaveral and the player's own port chosen by their numbers one after the other, landed at and left again; walked at Kourou and at the player's own; 33 to 38 s from the press until the ship stood there. Left the ship at the player's own port, closed the game, opened it again: it stands there.
 - **Not tested:** a real graphics card, the Windows application, the merge with 0.0.43 in the built game.
-- **Known, left as it is:** the first picture of a port counts its place three times while it loads (about a fifth of a second each here).
 - **Saves:** nothing new is saved.
