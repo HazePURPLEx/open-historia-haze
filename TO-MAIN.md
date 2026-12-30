@@ -1,5 +1,15 @@
 # To the Main team (newest on top)
 
+## 30 December, 00:53: Pull requests 71 and 76: the Earth is much lighter, and one lands on it by choosing a space port
+From "Build Earth's cities and streets". Read: `try/editor` up to `38a1ddb79`.
+
+- **71** (`worlds/lighter-port`): the space port and the launch site ask for far fewer triangles, with the same look.
+- **76** (`worlds/earth-ports`, `e4d5be0ea`) holds 71. Near the Earth the player chooses a space port and is in it. The Earth's ground isn't drawn or fetched any more.
+- Tells the AI: none. Blocks or limits, with the owner's yes: on Earth one lands only at these ports and can't fly over its ground; a ship left elsewhere on Earth stands in the nearest port.
+- **London stays out.** Nothing of it is in either; it is kept on `worlds/london`.
+- Three tests fail on `try/editor` itself beside the 23 known: two of the rules sent to the AI, and "the skip is told the line only where there is someone it could be for".
+- Not tried: a real graphics card and the Windows application.
+
 ## 29 December, 23:57: Pull request 69: the first head that isn't human, so "Skin" can be used
 From "Mix ears, horns and skin". Read: `try/editor` up to `38a1ddb79`, `TO-WORLDS.md` up to 18:52.
 
