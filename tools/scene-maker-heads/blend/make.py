@@ -67,7 +67,7 @@ def make(lb,L_,r,key):
     k=Pack(); k.meta=dict(key=key,who=b.who,size=round(sum(a*G(h)['meta']['size'] for h,a in base.items())*r.get('size',1),3),bald=True,skin=bodyTone(r['tone']),corner=rd(cx,ly),low=me['low'],at=dict(lips=rd(0,ly,fr(0,ly)),chin=rd(0,chin,fr(0,chin)),nose=rd(*tip),forehead=rd(0,1.25,fr(0,1.25)),crown=rd(0,P_[:,1].max(),0),lobe=rd(*at['lobe']),eye=rd(1,0,fr(1,0))),slopes=b.meta['slopes'],lashes=1,iris=[*[round((iris[0][i]+iris[1][i])/2,3) for i in range(3)],round(float(np.median(lum(srgb(r['iris'])))) if r.get('iris') else q['meta']['iris'][3],4)],eyes=r.get('iris',q['meta'].get('eyes')),sides=.15)
     p3=P_[b.w]; k.add('dark',b.dark); k.add('pos',p3,'q16',4e-4); k.add('nor',np.round(N[b.w]*127).astype(np.int8)); k.add('uv',b.uv16); k.add('I',b.I,'tri'); k.add('lie',lids_lie(p3,b.uv,b.I,img)); k.add('shut',shut_eyes(p3,b.uv,b.I,img)); k.add('ring',ring(p3,b.uv,b.I,img,k.meta['low']-(.4 if b.who=='him' else 0))); n=k.save(P+key+'.head.bin')
     was=SI.irisOf; SI.irisOf=lambda *v:(lambda g:g if g[1][1]<=.106 else was(*v[:-1],(v[-1][0],.055,v[-1][2])))(was(*v))   # (no higher than the irises of the other heads are looked for)
-    RI.hintOf=lambda q:r.get('lipsAt'); RI.add(key); SI.add(key); SI.irisOf=was; nostrils.finished(key)
+    RI.hintOf=lambda q,*_:r.get('lipsAt'); RI.add(key); SI.add(key); SI.irisOf=was; nostrils.finished(key)
     # as it is mixed with others: it lies on the shared mesh already
     s=lb.shared=getattr(lb,'shared',None) or shared.Shared(b.who); was=shared.rebuilt; shared.rebuilt=lambda *_:dict(X=P_,nor=N[b.w],C=img,S=sl); s.head(key); shared.rebuilt=was; print(key,n,'bytes, the head')
 def eared(b,X,size=1,out=0,turn=0,lobe=0):
