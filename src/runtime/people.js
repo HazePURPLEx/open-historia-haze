@@ -29,6 +29,7 @@ import { settleFound } from "./foundPeople.js";
 import { withRobotTexts } from "./robotPeople.js";
 import { foldName, normalizeHousehold, withPartings, withPersonRenamed, withStageRecord, withoutAdultRecords } from "./household.js";
 import { CIRCLE_MOST, ROMANTIC_STAGES, normalizeCircle, normalizePerson, parentsOf, saysStage, stageAllowed, stageNamed, stageSince, withStage } from "./circle.js";
+import { withScheduleRenamed } from "./schedule.js";
 import { underAges } from "./sceneGate.js";
 import { ageNow, ageNumber, bornFromAge, isAgeless, saysUnder } from "./ages.js";
 
@@ -499,6 +500,8 @@ export const withRenamed = (world, from, to) => {
           ...(Array.isArray(memory?.next) ? { next: memory.next.map(entry => foldName(entry?.name) === was ? { ...entry, name: line(to, 80) } : entry) } : {}),
         };
       }) } : {}),
+    // (And whoever he has planned to see: schedule.js.)
+    ...(world?.schedule ? { schedule: withScheduleRenamed(world.schedule, from, line(to, 80)) } : {}),
     // (And what the last night left her with, and who he was with in one under way or in their meetings: sceneNight.js, sceneDrive.js.)
     ...withHerKept(world, was, now, line(to, 80)),
     // (And among the women who had him as one of his identities: identityWomen.js.)

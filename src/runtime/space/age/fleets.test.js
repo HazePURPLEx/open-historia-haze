@@ -188,6 +188,19 @@ test("one fleet made into two and two into one, in port and on the way, with eve
   assert.ok(withFleet(mid, HIM, { from: "fleet-1", ships: { freighter: 5, scout: 2 } }, now).problem); assert.ok(withFleet(mid, HIM, { from: "fleet-1", ships: { ark: 1 } }, now).problem);
 });
 
+test("whoever is aboard comes along when two fleets become one, and goes with the last Ark when one becomes two", () => {
+  const two = { fleets: [{ id: "fleet-1", name: "Red Sails", colour: "red", ships: { ark: 2 }, at: "earth" }, { id: "fleet-2", name: "Seeders", colour: "blue", ships: { ark: 3, scout: 1 }, at: "earth" }] }, carry = { do: "carry", from: "earth", to: "colony-1" }, now = { date: "2030-01-10" };
+  const both = ok(withOrder(ok(withOrder(world([], two), HIM, "fleet-1", carry, when)), HIM, "fleet-2", carry, when)), mid = settleSpace(both, HIM, DAY, now.date).world, all = (at) => fleetsOf(at).reduce((sum, one) => sum + (one.aboard || 0) + (one.joining || []).reduce((sums, each) => sums + (each.aboard || 0), 0), 0), had = all(both);
+  assert.deepEqual(fleetsOf(both).map((one) => one.aboard), [2000, 3000]);
+  // In port beside each other, and on the way.
+  const port = world([], { fleets: two.fleets.map((one, turn) => ({ ...one, at: "mars", aboard: 100 * (turn + 1) })) }); assert.equal(fleetNamed(ok(withJoined(port, HIM, { id: "fleet-2", into: "fleet-1" }, when)), "fleet-1").aboard, 300);
+  const one = ok(withJoined(mid, HIM, { id: "fleet-2", into: "fleet-1" }, now)); assert.equal(all(one), had);
+  const there = same(withAge(one, () => ({})), END); assert.equal(there.one.ships.ark, 5); assert.ok(ageOf(there.world).colonies[0].people + (ageOf(there.world).colonies[0].coming || []).reduce((sum, each) => sum + each.people, 0) >= 6 + had);
+  const apart = withFleet(mid, HIM, { from: "fleet-2", ships: { ark: 3 } }, now), old = fleetNamed(ok(apart), "fleet-2"), made = fleetNamed(apart.world, apart.id);
+  assert.deepEqual([old.ships, old.aboard, old.order, made.ships, made.aboard, all(apart.world)], [{ scout: 1 }, undefined, null, { ark: 3 }, 3000, had]);
+  const part = withFleet(mid, HIM, { from: "fleet-2", ships: { ark: 1 } }, now); assert.deepEqual([fleetNamed(ok(part), "fleet-2").aboard, fleetNamed(part.world, "fleet-2").order.do, fleetNamed(part.world, part.id).aboard], [3000, "carry", undefined]);
+});
+
 test("somebody he knows leads it, or his robots, and never a child", () => {
   const his = { ...world([], fleet({ scout: 1 })), circle: { people: [{ id: "person-1", name: "Mia Reed" }, { id: "person-2", name: "Kit", born: "2016-05-01" }, { id: "person-3", name: "Ada", born: "2019-01-01" }] }, household: { children: [{ id: "child-1", name: "Ada", born: "2019-01-01", mother: "Mia Reed" }] } };
   const lead = (id, date = DAY) => withFleet(his, HIM, { id: "fleet-1", lead: id }, { date });
