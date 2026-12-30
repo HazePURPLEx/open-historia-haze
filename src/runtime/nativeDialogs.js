@@ -33,12 +33,13 @@ export const translateDialogText = (message, translate) => {
 
 // Wraps the target's alert, confirm and prompt, once. A prompt's default value
 // is the player's or the game's data, and is left alone.
-export const installNativeDialogTranslation = (target, translate) => {
+// `answered`: the page stands still for as long as such a box is up, which is told once it is gone.
+export const installNativeDialogTranslation = (target, translate, answered = null) => {
   if (!target || typeof translate !== "function" || target.__ohDialogsTranslated) return false;
   for (const name of ["alert", "confirm", "prompt"]) {
     const original = target[name];
     if (typeof original !== "function") continue;
-    target[name] = (message, ...rest) => original.call(target, translateDialogText(message, translate), ...rest);
+    target[name] = (message, ...rest) => { try { return original.call(target, translateDialogText(message, translate), ...rest); } finally { answered?.(); } };
   }
   target.__ohDialogsTranslated = true;
   return true;

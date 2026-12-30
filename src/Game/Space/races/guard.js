@@ -23,9 +23,9 @@ export const createGuard = (keys) => {
   return {
     // (What stands in the world's own places: the hulls work their light out there, so the group itself stays at 0.)
     group,
-    /** `station`: { at, turn }. */
-    set({ station, seconds, sun, eye, earth, below }) {
-      if (!hulls) return; all.sun.value.copy(sun); all.eye.value.copy(eye); all.earth.value.copy(earth); all.below.value.copy(below); all.seconds.value = seconds; hulls.begin(); flames.begin?.();
+    /** `station`: { at, turn }; `camera`: who looks at them. */
+    set({ station, seconds, sun, eye, earth, below, camera = null }) {
+      if (!hulls) return; all.sun.value.copy(sun); all.eye.value.copy(eye); all.earth.value.copy(earth); all.below.value.copy(below); all.seconds.value = seconds; hulls.begin(camera); flames.begin?.();
       ROUNDS.forEach(([far, high, from, fast, tip], n) => {
         const a = from + (seconds * fast) / far, way = Math.sign(fast), one = rows[n], key = keyOf(n); one.at.set(Math.cos(a) * far, high + Math.sin(a) * far * tip, Math.sin(a) * far); ahead.set(-Math.sin(a) * way, Math.cos(a) * tip * way, Math.cos(a) * way).normalize();
         one.at.applyQuaternion(station.turn).add(station.at); ahead.applyQuaternion(station.turn); up.copy(UP).applyQuaternion(station.turn); one.turn.setFromRotationMatrix(look.lookAt(spot.set(0, 0, 0), ahead, up));

@@ -64,8 +64,8 @@ export const craftOfFleet = ({ ships, kind, design = null }) => ({ key: `fleet-$
   } };
   return {
     group, long, muzzles, bridge, shade: () => {},
-    set: ({ burn = 0, sun, eye, earth, below, seconds = 0, aim = null }) => {
-      uniforms.sun.value.copy(sun); uniforms.eye.value.copy(eye); if (earth) uniforms.earth.value.copy(earth); if (below) uniforms.below.value.copy(below); uniforms.seconds.value = seconds; group.updateMatrix(); still.matrix.copy(group.matrix).invert(); turn.copy(group.quaternion); hulls.begin(); flames.begin();
+    set: ({ burn = 0, sun, eye, earth, below, seconds = 0, aim = null, camera = null }) => {
+      uniforms.sun.value.copy(sun); uniforms.eye.value.copy(eye); if (earth) uniforms.earth.value.copy(earth); if (below) uniforms.below.value.copy(below); uniforms.seconds.value = seconds; group.updateMatrix(); still.matrix.copy(group.matrix).invert(); turn.copy(group.quaternion); hulls.begin(camera); flames.begin();
       places.forEach((one, n) => {
         const { look: key, off } = one;
         at.copy(off).applyQuaternion(turn).add(group.position); m.compose(at, turn, one_); hulls.put(key, m, { close: at.distanceTo(eye) < CLOSE, seed: n + 1, burn, mark }); if (one.guns) aimed(one, one.guns, one.his ? aim : null, at.distanceTo(eye) < CLOSE, n + 1);

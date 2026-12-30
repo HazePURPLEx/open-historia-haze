@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/battle/models.js MIRRORED, THROAT, spun
+  {
+    id: "2027-01-alien-ships-out-of-the-dark",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Alien ships step out of the dark",
+        items: [
+          "The dark ships of alien peoples no longer vanish against black space: their hulls mirror the planet below, the Sun and the Milky Way.",
+          "Their engines are real engines now, with blades around a white hot heart, where a flat ball of light used to be.",
+          "The black discs of the Ennu shine like turned metal.",
+        ],
+      },
+    ],
+  },
   // Game/Space/fly/battle/wits.js, readings.js
   {
     id: "2027-01-pirates-that-fight-back",
@@ -88,6 +104,338 @@ const NEW_UPDATES = [
         ],
       },
     ],
+  },
+  // SceneMaker/js/player.js, stage/stage.js goTo.
+  {
+    id: "2027-01-an-evening-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "An evening with somebody, without the long stops",
+      items: [
+        "Spend the evening no longer stands still while the two of you get dressed and the room is drawn.",
+        "Sit down together, Dance, Hug and Kiss begin right away. Each of them used to hold the game up for a second.",
+        "The same goes for every other scene of your game that shows the two of you.",
+        "Everybody looks as they did.",
+      ],
+    }],
+  },
+  // Game/Space/fly/battle/models.js, ships/fleetShips.js PIRATES, hideout/ships.js
+  {
+    id: "2027-01-pirate-ships-of-real-plates",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The pirates' ships look real",
+        items: [
+          "The pirates' raider, gunboat, warship and flagship are built anew, plate by plate, from other people's ships.",
+          "Their paint flakes and rusts, their pipes lie open, their windows are lit and their engines glow.",
+          "You see the new ships in every fight with them, and hanging in their hideout.",
+          "They are as large, as fast and as dangerous as before.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/fly/battle/models.js createHulls, battle.js flyShots
+  {
+    id: "2027-01-lighter-battles",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Lighter battles in space",
+        items: [
+          "The largest battles ask far less of your graphics card: ships behind you, and shades that fall nowhere near you, are no longer worked out.",
+          "With hundreds of shots in the air a battle takes about half the work it did. How it looks and how it ends stay the same.",
+          "Flying with a fleet, or near one, asks far less of your graphics card too.",
+        ],
+      },
+    ],
+  },
+  // runtime/freezeLog.js, runtime/useDoing.js.
+  {
+    id: "2027-01-freezes-in-the-log",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The log writes down every freeze",
+      items: [
+        "When the game stands still for half a second or more, the log now notes when, for how long, what the game was doing, its version and the name of your graphics card.",
+        "These notes stay on your device and are sent nowhere. They hold nothing from your story, and no names from it.",
+        "To pass them on after a freeze, open Settings, Advanced, Diagnostics and press Save log file.",
+      ],
+    }],
+  },
+  // Space/walk/scatter.js `trunk`, `clear`, `inside`; land/scene.js `freed`.
+  {
+    id: "2027-01-solid-trunks",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Tree trunks on planets are solid",
+      items: [
+        "On green planets with strange trees of their own, you no longer walk through the trunks. You walk round them.",
+        "Crowns, leaves and small plants don't stop you.",
+        "You always get out: from between the trees, and from your ship when it stands in a wood. Your ship lands among them as before.",
+      ],
+    }],
+  },
+  // A great day says 'reached' where the player only flew to a world (space/age/legend.js).
+  {
+    id: "2027-01-reached-or-stood",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Reached, or stood on",
+        items: [
+          "If you only flew to a world in your own ship, your legend says that you reached it. Once you get out and walk there, it says that you stood on it.",
+          "Great days you already have stay as they are.",
+        ],
+      },
+    ],
+  },
+  // runtime/jumpDates.js (jumpDaysFor), GameUI/time.jsx
+  {
+    id: "2026-12-months-by-the-calendar",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "A month is a month",
+        items: [
+          "“1 month” on the Timeline goes to the same day of the next month: from 1 January to 1 February. It was always 30 days.",
+          "From the 31st it goes to the last day of a shorter month.",
+          "“1 year” goes to the same day of the next year, in a leap year too. So do months and years you type in yourself.",
+          "Money still counts by the day, so a month of 31 days costs and earns a little more than one of 28.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-the-town-in-its-country",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The right Cambridge",
+        items: [
+          "A home or a shop of yours in Cambridge, Canada counts as Canada when time skips. Before, it counted as England.",
+          "That goes for every town whose name another country has too, when you write the country behind it.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/cities/inCity.js, walk/finish.js, talk/night.js: programs made beside the game
+  {
+    id: "2026-12-alien-cities-without-stops",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Fewer stops in the cities of other peoples",
+      items: [
+        "Walking in the cities of the Hurn, the Ouranth, the Ordin, the Kessari, the Naiun, the Velune and the green Liss should stop less: when their people come, when the lamps are lit at dusk or go out at dawn, and as you come in.",
+        "Their people are seen once they are ready, so the last of them may come a moment later than before.",
+      ],
+    }],
+  },
+  // Report 306: SceneMaker/js/main.js hands the game's downloads on.
+  {
+    id: "2027-01-save-as-a-file",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Save as a file gives you the file",
+      items: ["In the Editor, Save as a file gives you the file of a person or a scene. It said the file wasn't saved."],
+    }],
+  },
+  // Report 162: runtime/character.js onHimText.
+  {
+    id: "2027-01-one-beanie-on",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "One beanie at a time",
+      items: ["When you own two of something and put it on, your Advisor is told you are wearing one of them, not both. You can read it in Equipment, under Your Advisor is told."],
+    }],
+  },
+  // people/mouth.js MIEN: brows and the corners of the mouth on the ready-made heads
+  {
+    id: "2026-12-faces-show-more",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Faces show more than a smile",
+      items: [
+        "The ready-made faces can now look serious, cross, sad, worried and surprised. Their brows move and the corners of the mouth can hang. Before, they could only smile and shut their eyes.",
+        "You find these under Expression in the Editor. People with such a face show them in scenes too.",
+      ],
+    }],
+  },
+  // Eight more of page/cast.js, by the words on their cards
+  {
+    id: "2026-12-they-look-as-their-page-says",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "They look as their page says",
+      items: [
+        "Eight women of Rise to Power now look the way their page describes them: Imogen Thursfield, Saskia Lowther-Hale, Clemency Ashworth, Harriet Penrose, Delphine Marchbank, Katya Voronova, Ingrid Lindqvist and Livia Marchetti. Before, their looks were drawn by chance.",
+        "It is so in games you have already begun, too. A look you have saved for one of them stays as you made it.",
+        "In the Editor they are under Made for you, so you can start from them or change them.",
+      ],
+    }],
+  },
+  // GameUI/settings.jsx (rowStatus), AI/providerConfig.js (entrySetupMissing)
+  {
+    id: "2026-12-ready-means-ready",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Settings says when an AI has no key",
+        items: [
+          "Under Settings, AI, a model whose key was never filled in no longer says “Ready”. It says what is missing, from the start.",
+          "The same for your own server, when its address is still empty.",
+        ],
+      },
+    ],
+  },
+  // Pressing a star's name on the map of the near stars, and a press on two stars that stand very close (zoom/zoomView.js).
+  {
+    id: "2027-01-press-a-stars-name",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Press a star by its name",
+        items: [
+          "A press on a star's name goes to that star. Before, a press on Alpha Centauri could take you to Proxima Centauri.",
+          "Two stars of yours that stand close together both show their names, where there is room.",
+        ],
+      },
+    ],
+  },
+  // Names that were hidden or covered on the map of the galaxy (zoom/zoomView.js, zoom/shipsOn.js).
+  {
+    id: "2027-01-names-on-the-galaxy",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Names on the map of the galaxy",
+        items: [
+          "The name of a great people stays on its regions, also when your ships or superweapons stand close by.",
+          "Your own ship no longer lies over the name of the superweapons that stand at the same star.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-who-leads-abroad",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The right people lead abroad",
+        items: [
+          "Kim Jong Un goes on leading North Korea after 2019. A new head of state used to push him out, unseen.",
+          "Portugal, Thailand, Mongolia, Romania and others are led by their Prime Minister also after a new president or king.",
+          "A former leader is remembered by the title they really had.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-who-left-their-job",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Who really holds the job",
+        items: [
+          "A country's politics page goes by who holds each office today. Years into a game it still had Theresa May as Home Secretary and Manuel Valls as Prime Minister of France.",
+          "Whoever led a country and doesn't now is shown as a former leader, however many years have passed, there and on the network.",
+          "When somebody else takes over a party, its old leader is no longer shown as leading it.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-a-party-on-the-ballot",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your party is on the ballot",
+        items: [
+          "A party you found is on the ballot of every general election, however many bigger parties there are. In the Netherlands it was left out for good.",
+          "Standing for \"the Liberal Party\" in Canada or \"the National Party\" in Australia joins the party you mean. It used to make a rival of it.",
+          "You can lead those parties too, by the same plain name.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-votes-after-the-big-ones",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "The votes after the big ones",
+        items: [
+          "France: the party of Emmanuel Macron stands in every later election. Before, the party that governed was missing from the vote of 2027 and from every seat you stood for after 2017.",
+          "France's parties stand as the first rounds of 2017 and 2022 really went. The party you lead keeps who backs it.",
+          "Nobody has a third term as President of America or France any more: in a long game Donald Trump won in 2028, 2032 and 2036 too. That goes for the others, never for you or whoever you put up.",
+          "Whoever wins more than half of the seats in Britain in 2017 has won the election, and is no longer said to come first in it.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-who-stays-in-the-white-house",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Who stays in the White House",
+        items: [
+          "If you are President of the United States already, or put somebody else there, the news of the 2016 election no longer says that the winner takes office in January. It says who stays President.",
+          "Who sits there was right before: whoever you saw into the office keeps it. Only the sentence was wrong.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "2026-12-businesses-stay",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your businesses stay where they are when you move",
+        items: [
+          "When you move to another country, the businesses you have at home stay there. Before, they moved with you without a word: a café in Galway could end up on Nauru.",
+          "So they keep their customers. Before, they lost the market they had: with a move from a big country to a small one, a business online grew far more slowly from then on.",
+          "What you begin after the move is in your new country, and you can open those you have there as in any other.",
+        ],
+      },
+    ],
+  },
+  // Game/Space/open/isle.js, open/tide.js, walk/drownedTown.js, walk/columns.js, world/homesGl.js.
+  {
+    id: "2027-01-naiun-home-world",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Land over the city of the Naiun",
+      items: [
+        "Once you have met the Naiun, every place to land on their world is a low island of dark rock in one great sea, and the night there is lit from below.",
+        "Their city shines up through the water beside the island: towers, trees and lamps, bent by the waves. You see it from the shore and from the air.",
+        "Black six-sided columns stand along the shore like the pipes of an organ, and small lights live in the pools between the rocks.",
+        "From space, chains of lights run through their sea on the night side.",
+      ],
+    }],
   },
   // Game/Space/zoom/zoomView.js roomFor, watches
   {
