@@ -1,6 +1,7 @@
 /*! Open Historia — made worlds: the shapes everything is put together from © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Each is made once for a world, in the colours of its description (`say.dyes`), and drawn many times: near by finely, further off plainly, and beyond its last
 // distance not at all. `fine` goes from 1 down. Metres, unless a shape says that it is stretched to its size: then it is 1 wide to each side and 1 high.
+import { canalShapes } from "./kitCanal.js";
 import { lissShapes } from "./kitLiss.js";
 import { hash, mix, soft, step } from "./noise.js";
 import { leafy, onLeaf } from "./leaves.js";
@@ -122,5 +123,5 @@ export const shapesOf = (dyes) => {
   };
 };
 /** What only one people builds with: a description names it as `kit`. */
-export const KITS = Object.freeze({ liss: lissShapes });
+export const KITS = Object.freeze({ liss: () => ({ ...lissShapes(), ...canalShapes() }) });
 export { step };
