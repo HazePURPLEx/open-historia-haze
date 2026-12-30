@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/zoom/zoomView.js berthOf
+  {
+    id: "2027-01-weapons-keep-their-place",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Your superweapons keep their place",
+        items: [
+          "When you send one of your superweapons off, the others beside that star stay where they are. They used to jump to its other side.",
+          "One that comes to a star takes a free place beside it.",
+        ],
+      },
+    ],
+  },
   // heads 316 to 331, tools/scene-maker-heads/blend
   {
     id: "2027-01-sixteen-more-faces",
