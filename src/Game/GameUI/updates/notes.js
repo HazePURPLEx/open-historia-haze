@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/GameUI/you/HomesNear.jsx; runtime/homesNear.js, homeRise.js.
+  {
+    id: "2026-12-homes-near-you",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "A home between the room and the warehouse",
+      items: [
+        "You, Properties has homes near you: a studio, a one-bedroom flat or a terraced house, to rent or to buy.",
+        "Each says what it costs and what you would have left over each month, living there.",
+        "A better home holds bigger parties. In a house, your staff get a little more done.",
+        "Move out of a home you rent and it is given up. One you bought stays yours.",
+      ],
+    }],
+  },
   // Game/GameUI/you/WorkAndStudy.jsx, plan/WeekPage.jsx, moneyLasts.jsx; runtime/workAndStudy.js.
   {
     id: "2026-12-work-near-you",
