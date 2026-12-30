@@ -24,6 +24,7 @@
 .oh-win-top button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); color: var(--ink); }
 .oh-win-top option { background: #171b20; }
 .oh-win-body { display: grid; flex: 1; grid-template-columns: 12rem minmax(0, 1fr); min-height: 0; }
+.oh-win-only { flex: 1; }
 .oh-win-nav { border-right: 1px solid var(--line); display: flex; flex-direction: column; gap: .25rem; overflow-y: auto; padding: .9rem .7rem; }
 .oh-win-nav button { background: transparent; border: none; border-radius: 9px; color: var(--soft); cursor: pointer; font-family: inherit; font-size: .95rem; font-weight: 600; min-height: 2.75rem; padding: .5rem .8rem; text-align: left; white-space: nowrap; }
 .oh-win-nav button:hover { color: var(--ink); }

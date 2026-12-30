@@ -610,18 +610,20 @@ const SETTINGS = [
   ["tiers", "Tiers by times, e.g. Eager 0, Confident 11"],
   ["tiersBy", "What the tiers count: times, nights or scenes"],
 ];
-export const SettingsForm = ({ household, locked, busy, write }) => {
+// `of`: "love" for what only his love life needs, "people" for the rest of them, all of them where neither is said.
+const OF_LOVE = ["logKeeper", "bridesStat", "childrenStat", "pregnancyDays", "tiers", "tiersBy"];
+export const SettingsForm = ({ household, locked, busy, write, of = "" }) => {
   const [values, setValues] = useState(() => ({ ...household.settings, privateChannels: household.settings.privateChannels.join(", ") }));
   return (
     <form
       onSubmit={(event) => { event.preventDefault(); write((h) => withHouseholdSettings(h, { ...values, privateChannels: String(values.privateChannels).split(",").map((name) => name.trim()).filter(Boolean) })); }}
       style={{ display: "grid", gap: "0.5rem" }}
     >
-      <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.4rem" }}>
+      {of !== "love" && <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.4rem" }}>
         <input type="checkbox" disabled={locked} checked={values.keeperLetters !== "off"} onChange={(event) => { const on = event.target.checked; setValues((current) => ({ ...current, keeperLetters: on ? "on" : "off" })); }} />
         <span>The keeper writes to you after each time skip (births, what is coming up, who has gone quiet)</span>
-      </label>
-      {SETTINGS.map(([key, label]) => (
+      </label>}
+      {SETTINGS.filter(([key]) => !of || OF_LOVE.includes(key) === (of === "love")).map(([key, label]) => (
         <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem" }}>
           <span>{label}</span>
           <input disabled={locked} value={values[key] ?? ""} onChange={(event) => setValues((current) => ({ ...current, [key]: event.target.value }))} style={field} />

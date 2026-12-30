@@ -140,17 +140,22 @@ const SEAT = 74 / 57.29578, EASE = .62, LIE = .002, STOUT = .138; export const D
 export const seatOf = (hip, knee) => Math.acos(Math.min(.37, Math.max(.05, (.61 - knee[1]) / Math.hypot(knee[0] - hip[0], knee[1] - hip[1], knee[2] - hip[2]))));
 const sides3 = (tri, n) => { const many = new Uint32Array(n + 1), l = []; for (let t = 0; t < tri.length; t += 3) for (let e = 0; e < 3; e++) { l.push(tri[t + e], tri[t + (e + 1) % 3]); many[tri[t + e] + 1]++; } for (let i = 0; i < n; i++) many[i + 1] += many[i]; const to = new Uint32Array(l.length / 2), at = many.slice(); for (let i = 0; i < l.length; i += 2) to[at[l[i]]++] = l[i + 1]; return { start: many, to }; };
 
+/** The body's points a garment can be tied to, found once for each body, and which way its skin faces there (`figure.restNor`). Cloth follows points about a centimetre apart, all over: where the skin is drawn much finer (hands, wrists, feet), only some of them count, or each thread would go its own way. */
+const CELL = .03, key = (x, y, z) => (Math.floor(x / CELL) + 100) * 1e6 + (Math.floor(y / CELL) + 100) * 1e3 + Math.floor(z / CELL) + 100;
+export const groundOf = (figure) => {
+  const B = figure.data.pos, BN = figure.restNor ??= figure.data.restNor ??= figure.guided(normals(B, figure.tri, new Float32Array(B.length))); figure.grid ??= figure.data.grid; if (figure.grid) return figure.grid;
+  const m = B.length / 3, cell = CELL, far = figure.data.guide ? 1.1e-4 : 0, g = new Map(), near = (i) => { const x = B[i * 3], y = B[i * 3 + 1], z = B[i * 3 + 2]; for (let a = -.012; a < .02; a += .012) for (let b = -.012; b < .02; b += .012) for (let c = -.012; c < .02; c += .012) for (const j of g.get(key(x + a, y + b, z + c)) ?? []) if ((B[j * 3] - x) ** 2 + (B[j * 3 + 1] - y) ** 2 + (B[j * 3 + 2] - z) ** 2 < far && BN[j * 3] * BN[i * 3] + BN[j * 3 + 1] * BN[i * 3 + 1] + BN[j * 3 + 2] * BN[i * 3 + 2] > .2) return true; return false; };
+  const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], at = (v) => Math.floor(v / cell) + 100; for (let i = 0; i < m; i++) { if (figure.skip?.[i] || (far && near(i))) continue; const k = key(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]); (g.get(k) ?? g.set(k, []).get(k)).push(i); for (let c = 0; c < 3; c++) { const v = at(B[i * 3 + c]); if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; } }
+  // the same, box by box in one row: where each box's points begin, which they are, and where they are and face
+  const [X, Y, Z] = lo.map((v, c) => hi[c] - v + 1), start = new Uint32Array(X * Y * Z + 1); let k = 0; const ids = [], P = []; for (let a = 0, q = 0; a < X; a++) for (let b = 0; b < Y; b++) for (let c = 0; c < Z; c++, q++) { start[q] = k; for (const j of g.get((a + lo[0]) * 1e6 + (b + lo[1]) * 1e3 + c + lo[2]) ?? []) { ids.push(j); P.push(B[j * 3], B[j * 3 + 1], B[j * 3 + 2], BN[j * 3], BN[j * 3 + 1], BN[j * 3 + 2]); k++; } } start[X * Y * Z] = k; return figure.grid = figure.data.grid = { lo, X, Y, Z, start, ids: Uint32Array.from(ids), P: Float32Array.from(P) };
+};
+
 /** Ties a garment (or hair) to the body: every point follows the body points near it that face the same way, softly, so cloth spans hollows. */
 export class Tie {
   constructor(figure, pos, nor, { reach = .035, facing = .15, keep = 14 } = {}) {
     this.chest = figure.data.joints[figure.data.meta.bones.indexOf("neck01") * 6 + 1] - .13;
-    const B = figure.data.pos, BN = figure.restNor ??= figure.guided(normals(B, figure.tri, new Float32Array(B.length))), n = pos.length / 3, m = B.length / 3, cell = .03;
-    // Cloth follows points about a centimetre apart, all over: where the skin is drawn much finer (hands, wrists, feet), only some of them count, or each thread would go its own way.
-    const far = figure.data.guide ? 1.1e-4 : 0, near_ = figure.grid ??= (() => { const g = new Map(), near = (i) => { const x = B[i * 3], y = B[i * 3 + 1], z = B[i * 3 + 2]; for (let a = -.012; a < .02; a += .012) for (let b = -.012; b < .02; b += .012) for (let c = -.012; c < .02; c += .012) for (const j of g.get(key(x + a, y + b, z + c)) ?? []) if ((B[j * 3] - x) ** 2 + (B[j * 3 + 1] - y) ** 2 + (B[j * 3 + 2] - z) ** 2 < far && BN[j * 3] * BN[i * 3] + BN[j * 3 + 1] * BN[i * 3 + 1] + BN[j * 3 + 2] * BN[i * 3 + 2] > .2) return true; return false; };
-      const lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], at = (v) => Math.floor(v / cell) + 100; for (let i = 0; i < m; i++) { if (figure.skip?.[i] || (far && near(i))) continue; const k = key(B[i * 3], B[i * 3 + 1], B[i * 3 + 2]); (g.get(k) ?? g.set(k, []).get(k)).push(i); for (let c = 0; c < 3; c++) { const v = at(B[i * 3 + c]); if (v < lo[c]) lo[c] = v; if (v > hi[c]) hi[c] = v; } }
-      // the same, box by box in one row: where each box's points begin, which they are, and where they are and face
-      const [X, Y, Z] = lo.map((v, c) => hi[c] - v + 1), start = new Uint32Array(X * Y * Z + 1); let k = 0; const ids = [], P = []; for (let a = 0, q = 0; a < X; a++) for (let b = 0; b < Y; b++) for (let c = 0; c < Z; c++, q++) { start[q] = k; for (const j of g.get((a + lo[0]) * 1e6 + (b + lo[1]) * 1e3 + c + lo[2]) ?? []) { ids.push(j); P.push(B[j * 3], B[j * 3 + 1], B[j * 3 + 2], BN[j * 3], BN[j * 3 + 1], BN[j * 3 + 2]); k++; } } start[X * Y * Z] = k; return { lo, X, Y, Z, start, ids: Uint32Array.from(ids), P: Float32Array.from(P) }; })();
-    function key(x, y, z) { return (Math.floor(x / cell) + 100) * 1e6 + (Math.floor(y / cell) + 100) * 1e3 + Math.floor(z / cell) + 100; }
+    const B = figure.data.pos, n = pos.length / 3, m = B.length / 3, cell = CELL;
+    const near_ = groundOf(figure);
     this.start = new Uint32Array(n + 1); const { lo: LO, X: NX, Y: NY, Z: NZ, start: AT, ids: ID, P: BP } = near_, ix = [], we = [], cd = new Float64Array(m), cf = new Float64Array(m), cj = new Uint32Array(m), tw = new Float64Array(keep + 1), tj = new Uint32Array(keep + 1); let many = 0, any = 9;
     /** Finds the body points round a place (`many` of them): how far (`cd`), which (`cj`), how squarely they face it (`cf`). Gives the nearest distance; `any` is the nearest of any facing. */
     const round = (i, R, min) => {
@@ -217,6 +222,13 @@ export class Tie {
     // and what is sewn on goes with the cloth it is sewn to: by itself a belt stood off at the sides, and a lapel tore
     const on = this.sewn === undefined ? this.sewn = sewnOn(from, tri, n) : this.sewn; if (!on) return;
     for (let k = 0; k < on.at.length; k++) for (let e = 0; e < 3; e++) { let v = 0; for (let j = on.start[k]; j < on.start[k + 1]; j++) { const q = on.to[j] * 3 + e; v += (to[q] - from[q]) * on.w[j]; } to[on.at[k] * 3 + e] = from[on.at[k] * 3 + e] + v; }
+  }
+  /** Which way a skirt faces (`nor`, changed in place), below `high`: as it was made (`out`), and turned by what the body has grown only as far as that is even over a hand's breadth. `plain`: evened out itself too. Its hem stays. */
+  calm(from, nor, out, tri, high, plain = false, times = 16) {
+    const n = this.n, { start, to: J, w: K, many } = this.beside ??= besideOf(tri, n, true), soft = (v) => { const k = Math.min(1, Math.max(0, v)); return k * k * (3 - 2 * k); }; let low = 9; for (let i = 1; i < from.length; i += 3) if (from[i] < low) low = from[i];
+    const even = (A) => { let B = new Float32Array(n * 3); for (let k = 0; k < times; k++) { for (let i = 0, o = 0; i < n; i++, o += 3) { const m = many[i]; if (!m) { B[o] = A[o]; B[o + 1] = A[o + 1]; B[o + 2] = A[o + 2]; continue; } let x = 0, y = 0, z = 0; for (let j = start[i], e = start[i + 1]; j < e; j++) { const q = J[j] * 3, v = K[j]; x += A[q] * v; y += A[q + 1] * v; z += A[q + 2] * v; } const f = .7 / m; B[o] = A[o] * .3 + x * f; B[o + 1] = A[o + 1] * .3 + y * f; B[o + 2] = A[o + 2] * .3 + z * f; } [A, B] = [B, A]; } return A; };
+    const D = even(Float32Array.from(nor, (v, i) => v - (plain ? 0 : out[i])));
+    for (let i = 0; i < n; i++) { const o = i * 3, y = from[o + 1], m = (1 - soft((y - high + .06) / .06)) * soft((y - low - .008) / .02); if (!m) continue; const v = [0, 1, 2].map((e) => nor[o + e] + ((plain ? 0 : out[o + e]) + D[o + e] - nor[o + e]) * m), l = Math.hypot(...v); if (l > .2) for (let e = 0; e < 3; e++) nor[o + e] = v[e] / l; }
   }
   /** For a thick, stiff thing with more to it than a cloth (a hooded cape with its clasp): what lies near each other in the air goes the same way, so that it keeps its shape whatever the skin under it does. In boxes of `H` metres, evened out over some five of them. */
   static even(from, to, H = .02) {
