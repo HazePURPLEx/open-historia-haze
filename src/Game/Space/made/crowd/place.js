@@ -5,6 +5,7 @@
 //   spots   [{ x, y, z, turn, does, ring }]: somebody stands or sits there and looks to where `turn` points. `does`: what for (a word the people's own description knows: seat, view, counter, stall,
 //           door, tram, talk, screen, tend). A door is where one goes in and out of sight. `ring`: those who stand together. Whoever sits is in the seat, not before it.
 //   solids  [{ x, z, r } or { x, z, w, d, turn }]: what stands in the way, round or as a turned box (half as wide and half as deep)
+//   open    (x, z, room), if there is one: whether nothing solid is nearer than that, for what isn't among the solids
 //   trams   [{ round, from, to, doors: [spots with x, y, z, turn] }]: in each round of so many seconds one stands there from `from` to `to`
 const CELL = 6, ROOM = 0.27;
 const key = (x, z) => Math.floor(x / CELL) * 100003 + Math.floor(z / CELL);
@@ -12,16 +13,17 @@ const apart = (x, z, ax, az, bx, bz) => { const dx = bx - ax, dz = bz - az, t = 
 /** How far a point lies outside of something solid (under 0: in it). */
 export const outOf = (one, x, z) => { if (one.r) return Math.hypot(x - one.x, z - one.z) - one.r; const c = Math.cos(one.turn || 0), s = Math.sin(one.turn || 0), dx = x - one.x, dz = z - one.z, a = Math.abs(c * dx + s * dz) - one.w, b = Math.abs(-s * dx + c * dz) - one.d; return a > 0 && b > 0 ? Math.hypot(a, b) : Math.max(a, b); };
 
-export const createPlace = ({ points, ways, spots = [], solids = [], trams = [] }) => {
+export const createPlace = ({ points, ways, spots = [], solids = [], trams = [], open = null }) => {
   const many = points.length, ends = points.map(() => []), edges = ways.map(([a, b, wide], n) => { const [ax, ay, az] = points[a], [bx, by, bz] = points[b], long = Math.hypot(bx - ax, bz - az); ends[a].push(n); ends[b].push(n); return { n, a, b, wide, long, ax, ay, az, bx, by, bz, dx: (bx - ax) / long, dz: (bz - az) / long }; });
   const over = new Map(), under = new Map(), note = (map, x0, z0, x1, z1, one) => { for (let i = Math.floor(x0 / CELL); i <= Math.floor(x1 / CELL); i += 1) for (let j = Math.floor(z0 / CELL); j <= Math.floor(z1 / CELL); j += 1) { const k = i * 100003 + j; if (!map.has(k)) map.set(k, []); map.get(k).push(one); } };
   for (const e of edges) { const r = e.wide / 2 + 0.5; note(over, Math.min(e.ax, e.bx) - r, Math.min(e.az, e.bz) - r, Math.max(e.ax, e.bx) + r, Math.max(e.az, e.bz) + r, e); } for (const [x, y, z, r = 0] of points) if (r) note(over, x - r, z - r, x + r, z + r, { disc: true, x, y, z, r }); for (const one of solids) { const r = (one.r || Math.hypot(one.w, one.d)) + 0.6; note(under, one.x - r, one.z - r, one.x + r, one.z + r, one); }
   const none = [];
   /** Whether somebody can stand there: on a way or where ways meet. */
   const paved = (x, z, room = ROOM) => { for (const e of over.get(key(x, z)) || none) { if (e.disc) { if (Math.hypot(x - e.x, z - e.z) <= e.r - room) return true; continue; } const s = (x - e.ax) * e.dx + (z - e.az) * e.dz; if (s >= 0 && s <= e.long && Math.abs((x - e.ax) * -e.dz + (z - e.az) * e.dx) <= e.wide / 2 - room) return true; } return false; };
-  const free = (x, z, room = ROOM) => { for (const one of under.get(key(x, z)) || none) if (outOf(one, x, z) < room) return false; return true; };
+  const free = (x, z, room = ROOM) => { for (const one of under.get(key(x, z)) || none) if (outOf(one, x, z) < room) return false; return !open || open(x, z, room); };
   // From each point to each: how far, and by which way first.
-  const far = new Float32Array(many * many).fill(1e9), first = new Int16Array(many * many).fill(-1); for (let to = 0; to < many; to += 1) { const done = new Uint8Array(many), at = (n) => n * many + to; far[at(to)] = 0; for (let k = 0; k < many; k += 1) { let best = -1; for (let n = 0; n < many; n += 1) if (!done[n] && (best < 0 || far[at(n)] < far[at(best)])) best = n; if (best < 0 || far[at(best)] >= 1e9) break; done[best] = 1; for (const w of ends[best]) { const e = edges[w], n = e.a === best ? e.b : e.a, d = far[at(best)] + e.long; if (d < far[at(n)]) { far[at(n)] = d; first[at(n)] = w; } } } }
+const far = new Float32Array(many * many).fill(1e9), first = new Int16Array(many * many).fill(-1), queue = []; const put = (n, d) => { let k = queue.length; queue.push([d, n]); while (k) { const up = (k - 1) >> 1; if (queue[up][0] <= d) break; [queue[k], queue[up]] = [queue[up], queue[k]]; k = up; } }, take = () => { const top = queue[0], last = queue.pop(); if (queue.length) { queue[0] = last; for (let k = 0; ;) { let a = 2 * k + 1; if (a >= queue.length) break; if (a + 1 < queue.length && queue[a + 1][0] < queue[a][0]) a += 1; if (queue[a][0] >= queue[k][0]) break; [queue[k], queue[a]] = [queue[a], queue[k]]; k = a; } } return top; };
+  for (let to = 0; to < many; to += 1) { far[to * many + to] = 0; put(to, 0); while (queue.length) { const [d0, n0] = take(); if (d0 > far[n0 * many + to] + 1e-3) continue; for (const w of ends[n0]) { const e = edges[w], n = e.a === n0 ? e.b : e.a, d = d0 + e.long; if (d < far[n * many + to] - 1e-3) { far[n * many + to] = d; first[n * many + to] = w; put(n, d); } } } }
   // Where one leaves the way for each spot. (Nearest way from which nothing solid lies between; a seat is reached from in front of it.)
   const wrong = [], leg = (ax, az, bx, bz) => { const l = Math.hypot(bx - ax, bz - az), n = Math.ceil(l / 0.2); for (let k = 0; k <= n; k += 1) if (!free(ax + ((bx - ax) * k) / (n || 1), az + ((bz - az) * k) / (n || 1), 0.2)) return false; return true; };
   const all = [...spots, ...trams.flatMap((tram, t) => tram.doors.map((one) => ({ ...one, does: "aboard", tram: t })))].map((spot, n) => {
