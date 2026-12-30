@@ -1,6 +1,6 @@
 # Long test games of 0.0.30: the faults
 
-Played by the Worlds team, branch `worlds/testing`. Newest state: 30 December 2026, 10:15 London; the part for the 30th is below.
+Played by the Worlds team, branch `worlds/testing`. Newest state: 30 December 2026, 09:00 London; the part for the 30th is below.
 
 - **Commit played:** the lag measured on `94874a0cc`. From 22:50 on `737a37053` (superweapons, space port, command room, two more worlds, horns and skin). From 22:06 `d97cb9184` (three more faces, Rise to Power as the only scenario). From 20:23 `80b65511f`, the big joined version with the new worlds and cities. From 19:25 `e134839c4` (the same but for word lists and a new face). From 17:30 `011d232a1` of `try/editor`. Before that `f547e7197`, on which faults 1 to 33 were found. Built with `npx vite build`, in Chromium at 1600 by 900, with the pretend AI, no graphics card.
 - **Game A:** a new game of Rise to Power from the start form, 1 January 2016, strength "Full power".
