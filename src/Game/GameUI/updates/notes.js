@@ -53,6 +53,19 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The search over the list of heads in the Editor (SceneMaker/js/page/tools.js findable)
+  {
+    id: "2026-12-editor-head-search",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Find a face by its name",
+      items: [
+        "Over the heads in the Editor there is now a field to search by name. Write a name or a part of it, and only those heads are left in the list.",
+        "It works for women and men and in every race, on a phone too. The cross beside it brings all the heads back.",
+      ],
+    }],
+  },
   // Game/Space/SpaceMap.jsx BARS, near/useBeside.js place.
   {
     id: "2027-01-clear-of-the-bars",
