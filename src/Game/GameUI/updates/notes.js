@@ -79,6 +79,7 @@ const NEW_UPDATES = [
           "A colony that is short of something keeps its warning when you open a supply route from a star that has nothing to spare.",
           "It says that goods come every month only where the other star can send all that is missing.",
           "A route that has nothing to send says so in the list of routes.",
+          "The list of your ships says which station a docked ship is in. It used to say that it stood on the ground of the world below.",
         ],
       },
     ],
