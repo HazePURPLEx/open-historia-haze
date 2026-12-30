@@ -10,7 +10,7 @@ import { spaceSound } from "../../../../runtime/spaceSound.js";
 import { creditsSaid } from "../../../../runtime/space/age/credits.js";
 import { gearBeside } from "../../../../runtime/space/age/gearBeside.js";
 import { holdRoom } from "../../../../runtime/space/age/hold.js";
-import { dropsLoot, lootOf, lootSaid, withChosen, withTaken } from "../../../../runtime/space/age/loot.js";
+import { couldLeave, dropsLoot, lootOf, lootSaid, withChosen, withTaken } from "../../../../runtime/space/age/loot.js";
 import { designOf } from "../../../../runtime/space/age/design.js";
 import { looksOf } from "../../../../runtime/space/age/races.js";
 import { goOn, holdTime } from "../../../Live/clock.js";
@@ -36,6 +36,8 @@ const COLOURS = [{ fire: [0.42, 0.7, 1], mark: BAND, looks: { flagship: NAVY.fla
 // How often a second what is written in the panels is looked at again.
 const EVERY = 0.12, whole = new Intl.NumberFormat("en-GB");
 const left = (state, n) => { const ships = {}; for (const one of state.ships) if (one.side === n && !one.you && there(one)) ships[one.kind] = (ships[one.kind] || 0) + 1; return ships; };
+// (What he picked up and left again for something better isn't on the list at the end.)
+const withoutLoads = (picks, key, many) => { let left = many; return picks.flatMap((one) => { if (left <= 0 || one.thing.kind !== "goods" || one.thing.key !== key) return [one]; const goes = Math.min(left, one.thing.many); left -= goes; return one.thing.many > goes ? [{ ...one, thing: { ...one.thing, many: one.thing.many - goes } }] : []; }); };
 const sum = (ships) => Object.values(ships).reduce((all, many) => all + many, 0);
 
 // `fight`: one of bands.js fightsHere, or hunted.js huntOf; `place()`: the world it is fought at, made ready (places.js); `craft`: the ship he flies; `onOver(result, got)`: it has ended, `got` is what he picked up meanwhile (runtime/space/age/loot.js), and it gives { world (as it is then), says, money, pay, wakes, crew (what became of his crew), lost, won, mended } once
@@ -85,8 +87,8 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
       if (gone) return; frame = requestAnimationFrame(turn); const real = (at - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), { stage: is, asks: waits } = latest.current, w = window.innerWidth, h = window.innerHeight; before = at; if (waits) { sounds.stop(); return; }
       const above = is === "above", steers = !ended || gathers; noise = Math.max(0, noise - dt * 9); if (above) { const by = dt * 0.7, { right, left: to, ahead, back } = held.current; fly.current.slide(((right ? 1 : 0) - (to ? 1 : 0)) * by, ((ahead ? 1 : 0) - (back ? 1 : 0)) * by); }
       const it = fly.current.frame(dt, steers ? held.current : {}, steers ? pointer.current : { x: 0, y: 0 }, above); told.current = it; clearMarks(pen, w, h, letters);
-      if (!ended) { if (above) { if (it.above > 0.98) markAbove(pen, it, { picked: picked.current, box: box.current }); } else if (it.above < 0.05 && !it.you?.down) markFlying(pen, it, { pointer: pointer.current, w, h, slug: his.row.shot.kind === "slug" }); if (!above && it.above < 0.05 && !it.you?.down) markLoot(pen, it, { w, h }); }
-      else if (gathers) { markFlying(pen, { ...it, marks: [], from: null }, { pointer: pointer.current, w, h }); markLoot(pen, it, { w, h, won: true }); setFloats(it.loot.length); none = it.loot.length || fly.current.drift.rows.length ? 0 : none + dt; if (none > 2.5) close(); }
+      if (!ended) { if (above) { if (it.above > 0.98) markAbove(pen, it, { picked: picked.current, box: box.current }); } else if (it.above < 0.05 && !it.you?.down) markFlying(pen, it, { pointer: pointer.current, w, h, slug: his.row.shot.kind === "slug" }); if (!above && it.above < 0.05 && !it.you?.down) markLoot(pen, it, { w, h, pointer: pointer.current }); }
+      else if (gathers) { markFlying(pen, { ...it, marks: [], from: null }, { pointer: pointer.current, w, h }); markLoot(pen, it, { w, h, pointer: pointer.current, won: true }); setFloats(it.loot.length); none = it.loot.length || fly.current.drift.rows.length ? 0 : none + dt; if (none > 2.5) close(); }
       if (called.current > 0) { called.current -= dt; if (called.current <= 0) setCall(""); }
       if ((is === "fly" || is === "gather") && !away && !it.you?.down && fly.current.state.flight) { const { burn, beam } = fly.current.state.flight; sounds.set({ ship: his.key, burn, beam: Boolean(beam) }); } else sounds.stop();
       written += dt; if (written > EVERY && steers) { written = 0; const next = { ours: left(fly.current.state, 0), theirs: left(fly.current.state, 1), shield: Math.round((it.you?.shield ?? 0) * 100), hull: Math.round((it.you?.hull ?? 0) * 100), power: it.power, order: it.order.do, down: Boolean(it.you?.down) }; setHud((had) => (JSON.stringify(had) === JSON.stringify(next) ? had : next)); }
@@ -136,7 +138,7 @@ export default function BattleScreen({ ref, fight, world, place, craft, name, ow
     {gathers && <div className="oh-battle-panel oh-battle-gather"><b>{floats === 1 ? "You won. 1 container drifts here" : `You won. ${floats} containers drift here`}</b><span>Fly close to one and it comes aboard.</span><button type="button" onClick={() => gather.current?.()}>Leave them and go on <kbd>Enter</kbd></button></div>}
     {gathers && call && <p className="oh-battle-panel oh-battle-call" data-low="" role="status">{call}</p>}
     {gathers && found && !choice && <div className="oh-battle-panel oh-battle-found"><GearFound {...found} /></div>}
-    {gathers && choice && <HoldChoice key={choice.id} {...{ ...choice, date }} onLeave={() => setChoice(null)} onKeep={(kept) => { const { id, thing } = choice, has = loot.current, came = withChosen(has.world, thing, kept); setChoice(null); if (came.problem) { say(came.problem, 4); return; } has.world = came.world; if (came.took) has.picks.push({ thing: came.took }); fly.current?.drift.leave(id, null); has.writes = has.writes.then(async () => { const next = await latest.current.onLoot((is) => withChosen(is, thing, kept)).catch(() => null); if (next) has.world = next; else say("That couldn't be written down, so nothing has changed", 5); }); }} />}
+    {gathers && choice && <HoldChoice key={choice.id} {...{ ...choice, date }} onLeave={() => setChoice(null)} onKeep={(kept) => { const { id, thing } = choice, has = loot.current, came = withChosen(has.world, thing, kept), had = couldLeave(has.world, thing); setChoice(null); if (came.problem) { say(came.problem, 4); return; } has.world = came.world; for (const one of had) if (!one.new) has.picks = withoutLoads(has.picks, one.key, one.many - (kept[one.id] || 0)); if (came.took) has.picks.push({ thing: came.took }); fly.current?.drift.leave(id, null); has.writes = has.writes.then(async () => { const next = await latest.current.onLoot((is) => withChosen(is, thing, kept)).catch(() => null); if (next) has.world = next; else say("That couldn't be written down, so nothing has changed", 5); }); }} />}
     {flies && hud && <>
       <div className="oh-battle-panel oh-battle-sides"><b>At <span data-no-translate="">{fight.at}</span></b><span>{fleet ? `${fight.beside ? ours.name : "Yours"}: ${forceSaid(hud.ours) || "only you"}` : "You are alone"}</span><span data-foe="">{`${theirs.name}: ${forceSaid(hud.theirs) || "none left"}`}</span>{each > 1.5 && <span>{`Each ship here stands for ${Math.round(each)}`}</span>}</div>
       <div className="oh-battle-panel oh-battle-ship"><b data-no-translate={own ? undefined : ""}>{name}</b>

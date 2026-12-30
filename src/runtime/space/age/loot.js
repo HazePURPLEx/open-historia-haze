@@ -59,9 +59,9 @@ export const withTaken = (world, thing, when) => {
   const many = Math.min(thing.many, Math.floor(holdRoom(world))); if (many < 1) return { world, took: null, left: thing };
   return { world: withLoaded(world, { key: thing.key, many, from: "pirates" }).world, took: { ...thing, many }, left: many < thing.many ? { ...thing, many: thing.many - many } : null };
 };
-const NAMES = ["key", "from", "hot"], idOf = (row) => (row.job ? "" : NAMES.map((part) => row[part] || "").join("|"));
+const idOf = (row) => (row.job ? "" : `${row.key}|${row.hot || ""}`);
 /** With his hold full: what he could leave behind for it. [{ id, key, many, each (what a load is worth in credits, or null where that isn't known), new }], what lies in the container last (`new`). What he carries for a job isn't among them. */
-export const couldLeave = (world, thing) => [...holdOf(world).filter((row) => !row.job).map((row) => ({ id: idOf(row), key: row.key, many: row.many, each: goodBy(row.key)?.price ?? null })), { id: "new", key: thing.key, many: thing.many, each: goodBy(thing.key)?.price ?? null, new: true }];
+export const couldLeave = (world, thing) => [...Map.groupBy(holdOf(world).filter((row) => !row.job), idOf)].map(([id, rows]) => ({ id, key: rows[0].key, many: rows.reduce((sum, { many }) => sum + many, 0), each: goodBy(rows[0].key)?.price ?? null })).concat({ id: "new", key: thing.key, many: thing.many, each: goodBy(thing.key)?.price ?? null, new: true });
 /** How many loads all of that may be together. */
 export const roomForAll = (world) => holdRoom(world) + holdOf(world).filter((row) => !row.job).reduce((sum, { many }) => sum + many, 0);
 /** The most valuable of it that fits, and first what he bought himself, whose worth isn't known: { id: how many he keeps }. */

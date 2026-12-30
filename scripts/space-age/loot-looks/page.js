@@ -36,5 +36,5 @@ window.stand = {
     fly.size(w, h, 1); const t = performance.now(); await fly.ready(); return Math.round(performance.now() - t);
   },
   show: async (name, w, h) => { fly.size(64, 36, 1); LOOKS[name](); fly.size(w, h, 1); const { sums } = window; if (sums) { sums.calls = 0; sums.corners = 0; } frame(0.0001); over.width = w; over.height = h; pen.drawImage(canvas, 0, 0); return { ...sums }; },
-  picture: () => { const own = document.createElement("canvas"); own.width = over.width; own.height = over.height; clearMarks(own.getContext("2d"), over.width, over.height, 15); if (!eye) { markFlying(own.getContext("2d"), told, { pointer: { x: 0, y: 0 }, w: over.width, h: over.height }); markLoot(own.getContext("2d"), told, { w: over.width, h: over.height, won: true }); } pen.drawImage(own, 0, 0); return over.toDataURL("image/png"); },
+  picture: () => { const own = document.createElement("canvas"); own.width = over.width; own.height = over.height; clearMarks(own.getContext("2d"), over.width, over.height, 15); if (!eye) { markFlying(own.getContext("2d"), told, { pointer: { x: 0, y: 0 }, w: over.width, h: over.height }); markLoot(own.getContext("2d"), told, { w: over.width, h: over.height, pointer: { x: 0, y: 0 }, won: true }); } pen.drawImage(own, 0, 0); return over.toDataURL("image/png"); },
 };

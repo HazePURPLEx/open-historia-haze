@@ -35,7 +35,7 @@ export function HoldChoice({ world, date, thing, onKeep, onLeave }) {
   const [kept, setKept] = useState(() => bestKept(world, thing)), rows = couldLeave(world, thing), most = roomForAll(world), used = rows.reduce((sum, one) => sum + (kept[one.id] || 0), 0), set = (one, many) => setKept((was) => ({ ...was, [one.id]: Math.max(0, Math.min(one.many, many)) }));
   const name = (one) => upper(goodName(world, one.key, date));
   return <div className="oh-battle-ask oh-loot-choice" role="dialog" aria-label="Your hold is full">
-    <h2>Your hold is full</h2><p>{`Here are ${lootSaid(thing)}. Choose what you keep. What you leave is gone.`}</p>
+    <h2>Your hold is full</h2><p>{`The container has ${lootSaid(thing)}. Choose what you keep. What you leave is gone.`}</p>
     <ul>{rows.map((one) => <li key={one.id} data-new={one.new ? "" : undefined}>
       <span><b>{name(one)}</b><i>{one.new ? "In the container" : "In your hold"}{one.each === null ? "" : `, ${creditsSaid(one.each)} a load`}</i></span>
       <span role="group" aria-label={name(one)}><button type="button" aria-label={`One load less of ${name(one)}`} disabled={!kept[one.id]} onClick={() => set(one, (kept[one.id] || 0) - 1)}>−</button><output>{kept[one.id] || 0} of {one.many}</output><button type="button" aria-label={`One load more of ${name(one)}`} disabled={(kept[one.id] || 0) >= one.many} onClick={() => set(one, (kept[one.id] || 0) + 1)}>+</button></span>

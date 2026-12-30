@@ -44,13 +44,14 @@ export const markAbove = (pen, { marks, you }, { picked, box }) => {
   if (you && !you.down) { pen.fillStyle = INK; pen.beginPath(); pen.arc(you.at.x, you.at.y, 6, 0, 7); pen.fill(); pen.fillText("You", you.at.x, you.at.y + 22); }
   if (box) { pen.strokeStyle = GOLD; pen.lineWidth = 1; pen.strokeRect(Math.min(box.x, box.to.x), Math.min(box.y, box.to.y), Math.abs(box.to.x - box.x), Math.abs(box.to.y - box.y)); }
 };
-// What drifts about for him to take (crates.js): each a small sign in the colour of its light, with its name for the nearest of them and every weapon and armor; once the fight is over (`won`) the nearest is named wherever it is, with the way to it.
-const NEAR = 900;
-export const markLoot = (pen, { loot }, { w, h, won = false }) => {
-  const near = [...loot].sort((a, b) => a.far - b.far), first = near.find((one) => !one.waits) || near[0], close = new Set(near.slice(0, 3).map((one) => one.id)), inside = (one) => one.front && one.x > 0 && one.x < w && one.y > 0 && one.y < h;
-  for (const one of near.reverse()) {
-    if (!inside(one)) continue; const r = Math.max(7, Math.min(60, one.r * one.scale * 1.25)), named = one === first || one.what === "gear" || (one.far < NEAR && close.has(one.id)); pen.strokeStyle = one.tint; pen.globalAlpha = one.waits ? 0.5 : 1; pen.lineWidth = one === first && won ? 2 : 1.25; pen.beginPath(); pen.moveTo(one.x, one.y - r); pen.lineTo(one.x + r, one.y); pen.lineTo(one.x, one.y + r); pen.lineTo(one.x - r, one.y); pen.closePath(); pen.stroke();
-    if (named && (won || one === first)) written(pen, `${one.said}, ${lengthOf(one.far)}`, one.x, one.y + r + 20, one.tint); pen.globalAlpha = 1;
+// What drifts about for him to take (crates.js): each a small sign in the colour of its light. Only the nearest has its name written, or the one he points at (`pointer`); once the fight is over (`won`) the way to the nearest is shown where he can't see it.
+const NEAR = 900, POINTED = 46;
+export const markLoot = (pen, { loot }, { w, h, pointer, won = false }) => {
+  const near = [...loot].sort((a, b) => a.far - b.far), first = near.find((one) => !one.waits) || near[0], inside = (one) => one.front && one.x > 0 && one.x < w && one.y > 0 && one.y < h, px = ((pointer.x + 1) / 2) * w, py = ((1 - pointer.y) / 2) * h, off = (one) => Math.hypot(one.x - px, one.y - py);
+  const seen = near.filter(inside), at = seen.filter((one) => off(one) < Math.max(POINTED, one.r * one.scale)).sort((a, b) => off(a) - off(b))[0], named = at || (first && (won || first.far < NEAR) ? first : null);
+  for (const one of seen.reverse()) {
+    const r = Math.max(7, Math.min(60, one.r * one.scale * 1.25)); pen.strokeStyle = one.tint; pen.globalAlpha = one.waits ? 0.5 : 1; pen.lineWidth = one === named ? 2 : 1.25; pen.beginPath(); pen.moveTo(one.x, one.y - r); pen.lineTo(one.x + r, one.y); pen.lineTo(one.x, one.y + r); pen.lineTo(one.x - r, one.y); pen.closePath(); pen.stroke();
+    if (one === named) written(pen, `${one.said}, ${lengthOf(one.far)}`, one.x, one.y + r + 20, one.tint); pen.globalAlpha = 1;
   }
   if (won && first && !inside(first)) arrow(pen, first.to, `${first.said}, ${lengthOf(first.far)}`, first.tint, w, h);
 };
