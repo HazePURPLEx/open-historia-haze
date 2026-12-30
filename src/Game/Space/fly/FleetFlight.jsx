@@ -149,8 +149,7 @@ export default function FleetFlight({ fleet = "", weapon = "", kind, seen = null
     {stage === "wait" && <p className="oh-flight-word" role="status">Taking the controls</p>}
     {stage === "none" && <p className="oh-flight-word" role="alert">This ship can&apos;t be drawn: this browser gives the game no 3D.</p>}
     {stage === "stopped" && <div className="oh-flight-ask" role="alertdialog" aria-label="Time stopped on the way"><p>{talk || "Time stopped."}</p><button type="button" className="oh-space-go" onClick={() => { setTalk(""); setStage("fly"); void letTimeGo(); }}>Fly on</button><button type="button" className="oh-flight-quiet" onClick={out}>See to it first</button></div>}
-    {flying && <div className="oh-flight-time"><TimeHere /></div>}
-    {flying && <p className="oh-flight-speed"><b data-no-translate="">{name}</b>{!weapon && <span>{SHIPS[kind].label}</span>}<span ref={speed} /></p>}
+    {flying && <div className="oh-flight-corner"><p className="oh-flight-speed"><b data-no-translate="">{name}</b>{!weapon && <span>{SHIPS[kind].label}</span>}<span ref={speed} /></p><div className="oh-flight-time"><TimeHere /></div></div>}
     {flying && <p className="oh-flight-low" ref={low} hidden>Too low to go further down</p>}
     {flying && mode === "in" && target && <div className="oh-flight-does oh-flight-target" role="status">{target.says.map((line) => <p key={line}>{line}</p>)}</div>}
     <nav className="oh-flight-ways">{flying && <><button type="button" onClick={() => setMode("map")}>Map <kbd>M</kbd></button><button type="button" onClick={() => setMode("menus")}>Menus <kbd>Tab</kbd></button></>}<button type="button" onClick={out}>Let go <kbd>Esc</kbd></button></nav>

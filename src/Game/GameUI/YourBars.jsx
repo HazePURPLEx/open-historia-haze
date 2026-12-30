@@ -4,7 +4,7 @@
 // (runtime/yourStats.js, growing.js). Only in a game with the new bars; any other keeps the bars it had (characterScreen.jsx StatBars).
 import React, { useState } from "react";
 import { BARS, barDoes, barDoesNow, barExtra, barValue, formOf, formWords, herDoes, lastMonth, lately, LEVELS, levelOf, LIVES, POWER_CONTROL, statsAtWork, toNextLevel, waysTo } from "../../runtime/yourStats.js";
-import { formatGameDateReadable } from "../../runtime/gameDates.js";
+import { shortDay } from "./shortDay.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { Elsewhere } from "./window/Elsewhere.jsx";
 import "./yourBars.css";
@@ -27,7 +27,7 @@ const OneBar = ({ world, bar, id, date }) => {
     {left > 0 && <p>{`${left} to the next level.`}</p>}
     {bar.key === "publicProfile" && <Elsewhere bare world={world} part="fame" date={date} />}
     <div className="oh-stat-two">
-      <div><h4>Lately</h4>{rows.length === 0 ? <p>Nothing has moved it yet.</p> : <ul>{rows.map((row) => <li key={`${row.why}-${row.on}-${row.by}`}><Moved by={row.by} /><span><Why why={[row]} /></span><em data-no-translate>{formatGameDateReadable(row.on, "D MMM")}</em></li>)}</ul>}</div>
+      <div><h4>Lately</h4>{rows.length === 0 ? <p>Nothing has moved it yet.</p> : <ul>{rows.map((row) => <li key={`${row.why}-${row.on}-${row.by}`}><Moved by={row.by} /><span><Why why={[row]} /></span><em data-no-translate>{shortDay(row.on)}</em></li>)}</ul>}</div>
       <div><h4>What builds it</h4><ul>{bar.key === "publicProfile" && <li><span>Press, parties, posts that go round, and what you find out.</span></li>}{ways.map((way) => <li key={way.say}><b data-no-translate>{way.by}</b><span>{way.say}</span></li>)}</ul></div>
     </div>
   </section>;

@@ -6,6 +6,7 @@ import { getPrimedScenarioRegionCatalog } from "../../runtime/assets.js";
 import { lifeOnMap, placeFinder } from "../../runtime/lifeOnMap.js";
 import { buildLocalPlaceEntries, getWorldPlaceIndex, subscribeWorldPlaceIndex } from "../../runtime/placeSearch.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
+import { townListRead, townsHere, townsNamed } from "../PoliticalMap/towns.js";
 import { useWorldState } from "./useWorldState.js";
 import { publishHisLife, publishPlaceFinder, publishWhereHeIs } from "./whereHeIs.js";
 
@@ -72,7 +73,12 @@ export const useHisLife = () => {
     () => buildLocalPlaceEntries({ cities: placeIndex.cities, polities: placeIndex.polities, markers, cityRenames, polityOverrides }),
     [placeIndex, markers, cityRenames, polityOverrides],
   );
-  const find = useMemo(() => placeFinder({ entries, regions, remembered: life.character?.places }), [entries, regions, life]);
+  // The towns' names are read the first time a place of his needs them, and his places are then found again.
+  const [towns, setTowns] = useState(townsHere);
+  const find = useMemo(() => placeFinder({ entries, regions, remembered: life.character?.places, towns: (name) => {
+    if (!towns) void townListRead().then((list) => { if (list) setTowns(list); });
+    return townsNamed(towns, name);
+  } }), [entries, regions, life, towns]);
   useEffect(() => { publishPlaceFinder(entries.length ? find : null); }, [find, entries]);
   useEffect(() => () => publishPlaceFinder(null), []);
   const shown = useMemo(() => lifeOnMap(life, date, find), [life, date, find]);

@@ -7,7 +7,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { JSON_URLS, primeJson } from "./assets.js";
+import { holdRestorePoint } from "./assets.js";
 import { viewAsSeen } from "./gameState.js";
 
 const FROM = "1930-01-01";
@@ -60,7 +60,7 @@ const chats = [
 
 const game = { gameDate: TO, playerCountry: "Ruritania" };
 
-const primeSnapshots = (snapshots) => primeJson(JSON_URLS.snapshots, snapshots);
+const primeSnapshots = ([snapshot]) => holdRestorePoint(snapshot);
 const restorePoint = () => [{ fromDate: FROM, toDate: TO, round: 3, state: { world: before } }];
 
 test("only the revealed events are applied to the restore point", async () => {

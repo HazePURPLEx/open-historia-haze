@@ -19,6 +19,7 @@ class Maker(Shared):
         if k not in s.known:
             while len(s.known)>9: s.known.pop(next(iter(s.known)))   # (their pictures are large)
             h,a,_=unpack(P+k+'.mix.bin'); m=h['meta']; n=s.A['n'][s.first] if k==s.key else a['nor']/127.; s.known[k]=dict(off=offs(s,k),nor=n,meta=m,C=lin(cv2.imread(P+k+'.mix-c.webp').astype(np.float32)),S=cv2.imread(P+k+'.mix-n.webp').astype(np.float32),tone=np.array(m['tone'])[::-1],nose=np.array(m.get('nose',m['tone']))[::-1])
+            d=s.known[k]; g=normals(s.V+d['off'],s.ok); m=d['nor']/np.maximum(np.linalg.norm(d['nor'],axis=1,keepdims=True),1e-9); odd=(soft(14,26,np.degrees(np.arccos((m*g).sum(1).clip(-1,1))))*(s.parts[:,1]>.02)*(s.V[:,2]>1.5))[:,None]; d['nor']=d['nor']*(1-odd)+g*odd   # (in the fold beside the nose a few places of some look another way than their skin lies: more than all of such a nose, and they show as dark specks)
         return s.known[k]
     def form(s,R,off=None):
         """Where every place of the mesh lies on this person: each part keeps its own form, and what doesn't meet between two of them is spread out evenly; then the reshaping."""
