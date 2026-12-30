@@ -53,7 +53,7 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
-  // Game/PoliticalMap/PoliticalMap.jsx BARS, alongRow; whereLeft.js startOver.
+  // Game/PoliticalMap/PoliticalMap.jsx BARS, alongRow; whereLeft.js startOver; runtime/space/age/worthNow.js gainsSaid; governmentPortfolio.css.
   {
     id: "2026-12-names-clear-of-the-bars",
     kind: "minor",
@@ -64,6 +64,8 @@ const NEW_UPDATES = [
         "Left on a street of the Atlas, your game opened the next time as an empty sheet of one colour. Now it opens from high enough to see the towns round you.",
         "The names of countries and towns are no longer written through the bars at the top and the bottom.",
         "Where the row with People, Economy and Wars is too long for a small window, the mouse wheel moves it.",
+        "What your research does for your companies, your army and your Workshop says the same figure there as under Science, Found. It counted only a part of it before.",
+        "On a phone, a large Fortune under Projects is no longer broken over two lines.",
         "One of a thing is said as one: 1 month, 1 vote, 1 soldier.",
       ],
     }],

@@ -8,6 +8,7 @@ import { goodKnown } from "./starMap.js";
 import { STARS } from "./stars.js";
 import { FIRST, TREE } from "./techs.js";
 import { withFound } from "./tree.js";
+import { techAtWork } from "../../techAtWork.js";
 import { gainsSaid, worthNow } from "./worthNow.js";
 
 const DAY = "2016-05-01", knowing = (names, more = {}) => ({ person: { name: "Him" }, character: {}, hisSpace: { age: { tree: { found: names.map((name) => ({ name, on: "2016-01-01" })) } }, ...more } });
@@ -32,6 +33,9 @@ test("the four that did nothing: the ten nearest stars, everything at a place at
   assert.ok(plain.find && !plain.rest); assert.equal(all.find, plain.find); assert.ok(all.rest.length > 0);
   assert.ok(Math.abs(priceOf.people(knowing(["Long Sleep"]), "mars", 100, DAY) / priceOf.people(knowing([]), "mars", 100, DAY) - 0.5) < 0.01);
   assert.deepEqual(gainsSaid(knowing(["Turning Cities", "Better Batteries"]), ["come", "costs", "rent"]), ["10% more people move to your colonies.", "Your companies cost 2% less to run."]);
+  // A page says the whole of it, as Science does: what he found on the Earth's own tree counts there too.
+  const both = { ...knowing(["Better Batteries"]), science: { settings: { fields: [{ name: "Craft" }] }, tree: [{ name: "Robotics", field: "Craft", tier: 3, requires: [] }], discoveries: [{ name: "Robotics", field: "Craft", date: "2016-03-01" }], research: [] } }, full = techAtWork(both).workshop;
+  assert.ok(full > 1); assert.deepEqual(gainsSaid(both, ["workshop"]), [`The Workshop builds ${Math.round((full - 1) * 100)}% faster.`]);
 });
 
 test("a works at a base makes twice as much with Orbital Works, as a colony's does", () => {
