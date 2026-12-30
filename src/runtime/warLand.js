@@ -31,12 +31,12 @@ export const kmApart = (a, b) => {
   return Math.hypot(dx * cos((a.y + b.y) / 2), a.y - b.y) * KM;
 };
 
-// (In steps, a few regions at a time: landMade below lets the page go on between them.)
+// (In steps, a region at a time, as some have a border forty times as long as others: landMade below lets the page go on between them.)
 const build = function* (features, cities) {
   const facts = new Map();
   const edges = new Map();
   for (const [n, feature] of features.entries()) {
-    if (n % 40 === 39) yield;
+    if (n) yield;
     const id = String(feature?.properties?.id ?? "");
     const polygons = polygonsOf(feature?.geometry);
     if (!id || !polygons.length) continue;
