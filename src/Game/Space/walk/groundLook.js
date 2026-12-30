@@ -16,10 +16,13 @@ float layers(vec3 p,float w){float y=p.y+16.*(texture2D(grain,p.xz*.0019).r-.5)+
 // The rock of a hillside, for worlds whose soil says how it is built (ground/soils.js hills). 'beds': how much of it lies in beds, how thin they are, and which way they lean (x, z); 'worn': how deep it is cut by gullies, how much fallen stuff lies on it, how much of it dust has buried, and where in the pile of beds this world begins.
 uniform vec4 beds,worn;
 // (Asked along the slope, for the two nearest of sixteen ways a slope can face, one of even number and one of odd: each changes only where the other alone is seen, so no line shows there.)
-// (First ways(), once for all that is asked: Windows' compiler writes it out as often as it is called.)
+// (First ways(), once for all that is asked: Windows' compiler writes it out as often as it is called. All of it is only asked for where rock shows, so how far on the next point of the picture is
+// (qx, qy) has to be told: within a branch a graphics card doesn't know.)
 vec4 ways_=vec4(0.);vec3 between_=vec3(0.);void ways(float way_){float e=2.*floor(way_*.5+.5);vec2 i=vec2(e,2.*floor(way_*.5)+1.),a=i*.392699;ways_=vec4(cos(a),sin(a));between_=vec3(mod(i,16.)*.37,smoothstep(.25,.75,abs(way_-e)));}
-float runs(vec3 p,float k,float q){float bent=14.*(texture2D(grain,p.xz*.0031+.2).g-.5)+4.*(texture2D(grain,p.zx*.019+p.y*.011).r-.5);vec2 u=(p.z*ways_.xy-p.x*ways_.zw+bent)*k+between_.xy;return mix(texture2D(grain,vec2(u.x,p.y*k*q)).r,texture2D(grain,vec2(u.y,p.y*k*q)).r,between_.z);}
-vec2 bedded(float y,float px){float a=texture2D(grain,vec2(y*.0037*beds.y+worn.w,.21)).r,b=texture2D(grain,vec2(y*.016*beds.y+worn.w,.53)).g,c=texture2D(grain,vec2(y*.083*beds.y,.83)).r;c=mix(.5,c,smoothstep(3.,.7,px*beds.y));return vec2(smoothstep(.40,.60,a*.55+b*.45),c);}
+vec2 lies_(vec3 p,float a,float b){return p.z*ways_.xy-p.x*ways_.zw+14.*(a-.5)+4.*(b-.5);}vec2 aside_(vec3 p,vec3 qx,vec3 qy){return lies_(p,textureGrad(grain,p.xz*.0031+.2,qx.xz*.0031,qy.xz*.0031).g,textureGrad(grain,p.zx*.019+p.y*.011,qx.zx*.019+qx.y*.011,qy.zx*.019+qy.y*.011).r);}
+// ('u': how far along the slope, for each of the two ways; 'x' and 'y': how far on the next points are, along it and up.)
+float runs(vec2 u,float up,vec4 x,vec4 y,float k,float q){u=u*k+between_.xy;float a=0.,b=0.;if(between_.z<1.)a=textureGrad(grain,vec2(u.x,up*k*q),vec2(x.x,x.z*q)*k,vec2(y.x,y.z*q)*k).r;if(between_.z>0.)b=textureGrad(grain,vec2(u.y,up*k*q),vec2(x.y,x.z*q)*k,vec2(y.y,y.z*q)*k).r;return mix(a,b,between_.z);}
+vec2 bedded(float y,float px,vec2 on){on*=beds.y;float a=textureGrad(grain,vec2(y*.0037*beds.y+worn.w,.21),vec2(on.x*.0037,0.),vec2(on.y*.0037,0.)).r,b=textureGrad(grain,vec2(y*.016*beds.y+worn.w,.53),vec2(on.x*.016,0.),vec2(on.y*.016,0.)).g,c=.5,sharp=smoothstep(3.,.7,px*beds.y);if(sharp>0.)c=mix(.5,textureGrad(grain,vec2(y*.083*beds.y,.83),vec2(on.x*.083,0.),vec2(on.y*.083,0.)).r,sharp);return vec2(smoothstep(.40,.60,a*.55+b*.45),c);}
 // One of the photographs, k times to a metre: how it leans, how light it is (1: like the rest of it), how high. gx and gy: how far on the next point is.
 vec4 told(vec4 s){return vec4((s.xy-.5)*4.,s.z*2.5,s.w);}
 vec4 scan(vec2 g,vec2 gx,vec2 gy,float k,float n){return told(textureGrad(scans,vec3(g*k,n),gx*k,gy*k));}
@@ -58,18 +61,21 @@ export const groundStuff = (all, look, { vertex = "", head = "", uniforms = {}, 
       // Sand, crust, and rock in layers.
       vec3 crust=mix(dust,rust,smoothstep(.45,.75,mid.g*.5+wide.g*.5)*.6)*(.78+.20*fine.r+.12*(tiny.r-.5)*afield);vec3 fill=mix(dust,sand,.72)*(.86+.16*fine.g+.10*(mid.r-.5));vec3 pebble=mix(mix(cliff,dust,.35),sand,smoothstep(.5,1.7,stony.z+.6*(fine.g-.5)))*.92*mix(.72,1.,smoothstep(.2,.55,stony.w));
       vec3 c=(fill*much.x+mix(crust,mix(cliff,sand,.6)*.8,smoothstep(1.5,2.3,crusty.z)*.6)*much.y+pebble*much.z)*grit.z;
-      vec3 stone,ribs=vec3(0.);float buried=0.,far_=0.;
+      float bare=smoothstep(.09,.24,steep+${ice ? ".02" : ".10"}*(fine.r-.5)+.05*(mid.r-.5));vec3 juts=vec3(0.);
+      vec3 stone=vec3(0.),ribs=vec3(0.);float buried=0.,far_=0.;
       if(beds.x<0.){float bands=layers(vAt,mid.r);stone=mix(cliff*.62,mix(cliff,sand,.38)*1.05,bands)*(.72+.45*fine.r+.25*(tiny.g-.5)*some);}
       else{
         // (Gullies run down it, wide ones and narrow ones in them; between them stand ribs. Beds of all thicknesses lie across, where they aren't under what fell from above.)
-        float s=atan(N.z,N.x+1e-5)/.392699;vec3 t=vec3(-N.z,0.,N.x)/(length(N.xz)+1e-3);float px=length(fwidth(vAt)),near_=smoothstep(3.,.8,px);
-        ways(s);float w1=runs(vAt,.0047,.20),w2=runs(vAt,.021,.16),w3=mix(.5,runs(vAt,.093,.13),near_),much_=smoothstep(.36,.62,wide.r*.5+vast.g*.5),cut=smoothstep(.34,.66,mix(.5,w1*.5+w2*.32+w3*.18,.45+.55*much_));
-        float y=dot(vAt,vec3(beds.z,1.,beds.w))+26.*(vast.r-.5)+13.*(wide.r-.5)+4.*(mid.r-.5)+1.2*(fine.r-.5);float laid=beds.x*smoothstep(.14,.50,steep+.12*(wide.b-.5));vec2 bed=bedded(y,px),over=bedded(y+max(2.2,px*1.5),px);
+        // (On level land none of it is seen, and it is a third of all the work: so it is only done where rock shows.)
+        float s=atan(N.z,N.x+1e-5)/.392699,y=dot(vAt,vec3(beds.z,1.,beds.w))+26.*(vast.r-.5)+13.*(wide.r-.5)+4.*(mid.r-.5)+1.2*(fine.r-.5);ways(s);vec3 qx=dFdx(vAt),qy=dFdy(vAt);vec2 u=lies_(vAt,texture2D(grain,g*.0031+.2).g,texture2D(grain,vAt.zx*.019+vAt.y*.011).r);vec4 ux=vec4(dFdx(u),qx.y,0.),uy=vec4(dFdy(u),qy.y,0.);vec2 on=vec2(dFdx(y),dFdy(y));
+        if(bare>0.){vec3 t=vec3(-N.z,0.,N.x)/(length(N.xz)+1e-3);float px=length(abs(qx)+abs(qy)),near_=smoothstep(3.,.8,px);
+        float w1=runs(u,vAt.y,ux,uy,.0047,.20),w2=runs(u,vAt.y,ux,uy,.021,.16),w3=near_>0.?mix(.5,runs(u,vAt.y,ux,uy,.093,.13),near_):.5,much_=smoothstep(.36,.62,wide.r*.5+vast.g*.5),cut=smoothstep(.34,.66,mix(.5,w1*.5+w2*.32+w3*.18,.45+.55*much_));
+        float laid=beds.x*smoothstep(.14,.50,steep+.12*(wide.b-.5));vec2 bed=bedded(y,px,on),over=bedded(y+max(2.2,px*1.5),px,on);
         float slope=smoothstep(.10,.52,steep+.22*(cut-.5)+.10*(mid.g-.5)),fell=worn.y*(1.-slope)*(1.-.75*bed.x*laid);
         vec3 pale=mix(cliff,sand,.40)*1.06,dark=cliff*.66;stone=mix(mix(dark,pale,.42+.5*(wide.g-.5)),mix(dark,pale,bed.x*.72+bed.y*.5-.1),laid);stone=mix(stone,mix(stone,rust,.55),smoothstep(.55,.72,wide.b*.6+w2*.4)*.6);
         stone*=mix(1.,.72+.42*cut,worn.x)*(.72+.30*fine.r+.22*mid.g+.25*(tiny.g-.5)*some);stone=mix(stone,mix(dust,mix(cliff,sand,.5),.35)*(.80+.28*w2+.16*(fine.g-.5)),fell);
-        ribs=t*((runs(vAt+t*7.,.0047,.20)-w1)*4.+(runs(vAt+t*2.5,.021,.16)-w2)*2.4)*worn.x*(.4+.6*much_)+vec3(0.,(bed.x-over.x)*2.2+(bed.y-over.y)*1.1,0.)*laid*(1.-fell);far_=smoothstep(.2,.8,px);buried=worn.z*smoothstep(.78,.46,steep+.34*(cut-.5)+.2*(mid.g-.5));
-      }float bare=smoothstep(.09,.24,steep+${ice ? ".02" : ".10"}*(fine.r-.5)+.05*(mid.r-.5));vec3 juts=vec3(0.);
+        ribs=t*((runs(aside_(vAt+t*7.,qx,qy),vAt.y,ux,uy,.0047,.20)-w1)*4.+(runs(aside_(vAt+t*2.5,qx,qy),vAt.y,ux,uy,.021,.16)-w2)*2.4)*worn.x*(.4+.6*much_)+vec3(0.,(bed.x-over.x)*2.2+(bed.y-over.y)*1.1,0.)*laid*(1.-fell);far_=smoothstep(.2,.8,px);buried=worn.z*smoothstep(.78,.46,steep+.34*(cut-.5)+.2*(mid.g-.5));}
+      }
       if(bare>0.){vec3 q=vec3(g.x,vAt.y,g.y),side=pow(abs(vec3(dot(N,along),N.y,dot(N,across))),vec3(4.)),more;side/=side.x+side.y+side.z;vec2 r1=rocky(q,dFdx(q),dFdy(q),side,along,across,.11,3.,juts),r2=rocky(q,dFdx(q),dFdy(q),side,along,across,.6,3.,more);stone*=mix(r1.x,1.,.8*far_)*mix(1.,r2.x,.7);juts=juts*1.2+more*.7;bare=smoothstep(.3,.7,bare+(r1.y-${ice ? ".5" : "grit.w"})*.5);juts=juts*(1.-.6*buried)*(1.-.75*far_)+ribs;}
       if(buried>0.){vec3 lies_=mix(dust,sand,.45+.5*(wide.g-.5))*(.80+.22*fine.r+.24*(mid.g-.5));stone=mix(stone,lies_*(.86+.22*smoothstep(.3,.7,mid.r*.5+wide.r*.5)),buried*.94);}
       c=mix(c,stone,bare);

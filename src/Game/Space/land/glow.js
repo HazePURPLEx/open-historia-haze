@@ -22,6 +22,7 @@ export const createGlow = () => {
     group,
     /** `at`: the ship's middle and `way` where it is going, as the camera's picture has them; `much`: how hot, 0 to 1. */
     set({ much, seconds, camera, at, way, long, calm }) { all.much.value = much; all.seconds.value = seconds; group.visible = much > 0.003; if (!group.visible) return; group.position.copy(at); group.quaternion.setFromUnitVectors(spot.set(0, 0, -1), way); group.scale.setScalar(long * 0.72); sheath.uniforms.eye.value.copy(camera.position); spot.copy(way).multiplyScalar(500).add(camera.position).project(camera); by.uniforms.from.value.set(Math.max(-1.5, Math.min(1.5, spot.x)), Math.max(-1.5, Math.min(1.5, spot.y))); by.uniforms.wide.value = camera.aspect; by.uniforms.calm.value = calm ? 1 : 0; },
+    /** What goes by the camera, a scene of its own. */ streams: alone,
     /** Over the whole picture, last of all. */
     over(renderer) { if (group.visible) renderer.render(alone, eye); },
     dispose() { bell.dispose(); sheath.dispose(); by.dispose(); flat.geometry.dispose(); },
