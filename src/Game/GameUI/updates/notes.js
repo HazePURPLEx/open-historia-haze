@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // A film of a superweapon on the map lasts as long as it should on a slow computer (zoom/owed.js).
+  {
+    id: "2027-01-films-in-time",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Superweapon films in time",
+        items: [
+          "The film of a superweapon at work over a world now lasts as long as it should on a slow computer. It could take minutes.",
+          "The same goes for a ship you see flying from one world to the next on the map.",
+          "On a quick computer the films play just as they did before.",
+        ],
+      },
+    ],
+  },
   // Game/Space/fly/star.js, walk/oddSky.js, stations/beyond.js
   {
     id: "2027-01-stars-in-their-colours",

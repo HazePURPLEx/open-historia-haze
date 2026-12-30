@@ -428,9 +428,9 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     else if (flying) { const k = Math.min(Math.exp(-gap / 230), far / before); drift.x *= k; drift.y *= k; const c = middle(now.l); now.x = c.x + drift.x; now.y = c.y + drift.y; if (Math.hypot(drift.x, drift.y) < far * 0.004 || (fly[0]?.l !== undefined && Math.abs(aim - now.l) < 0.02)) { if (fly.length > 1 && (fly[0].l === undefined || Math.abs(aim - now.l) < 0.35)) { fly.shift(); } else if (fly.length <= 1 && Math.abs(aim - now.l) < 0.002) letGo(); } }
     else { const m = line ? onLine(far) : middle(now.l); if (line) { const was = onLine(before); now.x += m.x - was.x; now.y += m.y - was.y; } const pull = 1 - Math.exp(-gap / 70); now.x += (m.x - now.x) * pull; now.y += (m.y - now.y) * pull; const near = Math.hypot(m.x - now.x, m.y - now.y); if (near > far * 0.5) { const k = (far * 0.5) / near; now.x = m.x - (m.x - now.x) * k; now.y = m.y - (m.y - now.y) * k; } }
   };
-  // (`more`: what a slow computer still owes the way to a place, owed.js.)
+  // (`more`: what a slow computer still owes, owed.js: the way to a place, a superweapon's film and a ship that is seen to fly take as long as on a quick one.)
   const paint = (gap, more = 0) => {
-    day += gap / 1000; step(); flyOn(gap); breakOn(gap); actOn(gap);
+    const all = gap + more; day += gap / 1000; step(); flyOn(all); breakOn(all); actOn(all);
     nearer(gap); for (let left = more; left > 0 && drift; left -= STEP) { step(); nearer(Math.min(STEP, left)); }
     const v = view(), l = now.l; if (l < dl.pick) void dressAll(); if (l < ln(SYSTEM * 0.5)) cutHere(); someWork(ball && !skins.has(ball.key) && l < ln(SYSTEM * 0.5) ? 11 : 6);
 
