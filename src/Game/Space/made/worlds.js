@@ -1,5 +1,6 @@
 /*! Open Historia — made worlds: the descriptions © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// One row is a whole world. What each word means and which shapes, plants and houses can be named is told in docs/integration/worlds/made-worlds.md.
-import { LISS } from "./worlds/liss.js";
+// One file in worlds/ is a whole world, and this is the list of those that are joined. What each word means and which shapes, plants and houses can be named is told in docs/integration/worlds/made-worlds.md.
+import liss from "./worlds/liss.js";
+import redland from "./worlds/redland.js";
 
-export const WORLDS = Object.freeze({ liss: LISS });
+export const WORLDS = Object.freeze({ liss, redland });

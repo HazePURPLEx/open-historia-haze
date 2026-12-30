@@ -15,12 +15,12 @@ const vec = (hex, k = 1) => new Vector3(...rgb(hex).map((v) => v * k));
 /** What every shader of a world shares, from its description. */
 export const sharedOf = (say, grain) => {
   const { sky, sea } = say, dir = ([high, way]) => { const h = (high * Math.PI) / 180, w = (way * Math.PI) / 180; return new Vector3(Math.cos(h) * Math.sin(w), Math.sin(h), -Math.cos(h) * Math.cos(w)); }, two = sky.suns[1] || sky.suns[0];
-  return { seconds: { value: 0 }, eye: { value: new Vector3() }, toSun: { value: dir(sky.light.from) }, sunA: { value: dir(sky.suns[0].from) }, sunB: { value: dir(two.from) }, glowA: { value: vec(sky.suns[0].colour) }, glowB: { value: vec(two.colour, sky.suns[1] ? 1 : 0) }, wideOf: { value: new Vector3(sky.suns[0].wide, two.wide, 0) }, top: { value: vec(sky.top) }, rim: { value: vec(sky.rim) }, warm: { value: vec(sky.warm) }, thick: { value: new Vector3(1 / sky.far, 1 / sky.deep, sky.show ?? 1) }, grain: { value: grain }, waterAt: { value: sea ? sea.at : -1e4 }, drink: { value: sea ? new Vector3(...sea.drink) : new Vector3() }, milk: { value: vec(sea ? sea.colour : "#000000") }, foam: { value: vec(sea ? sea.foam || "#ffffff" : "#ffffff") }, wind: { value: sky.wind ?? 1 }, sunlit: { value: vec(sky.light.colour) } };
+  return { seconds: { value: 0 }, eye: { value: new Vector3() }, toSun: { value: dir(sky.light.from) }, sunA: { value: dir(sky.suns[0].from) }, sunB: { value: dir(two.from) }, glowA: { value: vec(sky.suns[0].colour) }, glowB: { value: vec(two.colour, sky.suns[1] ? 1 : 0) }, wideOf: { value: new Vector3(sky.suns[0].wide, two.wide, 0) }, top: { value: vec(sky.top) }, rim: { value: vec(sky.rim) }, warm: { value: vec(sky.warm) }, thick: { value: new Vector3(1 / sky.far, 1 / sky.deep, sky.show ?? 1) }, grain: { value: grain }, waterAt: { value: sea ? sea.at : -1e4 }, lowest: { value: sea ? sea.at : say.base }, drink: { value: sea ? new Vector3(...sea.drink) : new Vector3() }, milk: { value: vec(sea ? sea.colour : "#000000") }, foam: { value: vec(sea ? sea.foam || "#ffffff" : "#ffffff") }, wind: { value: sky.wind ?? 1 }, sunlit: { value: vec(sky.light.colour) } };
 };
 // The sky without its clouds, the air between, water before something, and how light becomes what a screen shows.
-const AIR = `uniform float seconds,waterAt,wind;uniform vec3 eye,toSun,sunA,sunB,glowA,glowB,wideOf,top,rim,warm,thick,drink,milk,foam,sunlit;uniform sampler2D grain;
+const AIR = `uniform float seconds,waterAt,lowest,wind;uniform vec3 eye,toSun,sunA,sunB,glowA,glowB,wideOf,top,rim,warm,thick,drink,milk,foam,sunlit;uniform sampler2D grain;
 vec3 skyAt(vec3 w){float y=max(w.y,0.);vec3 c=mix(rim,top,1.-exp(-y*3.4));float s=max(dot(w,toSun),0.);c+=warm*(pow(s,6.)*.22+pow(s,48.)*.35)*(1.-.55*y);return c;}
-vec3 hazed(vec3 c,vec3 at){vec3 v=at-eye;float off=length(v),low=exp(-max(0.,min(at.y,eye.y)-waterAt)*thick.y*.6);vec3 w=v/max(off,.001);float k=1.-exp(-pow(off*thick.x,1.35)*low);return mix(c,skyAt(vec3(w.x,abs(w.y)*.35,w.z)),k);}
+vec3 hazed(vec3 c,vec3 at){vec3 v=at-eye;float off=length(v),low=exp(-max(0.,min(at.y,eye.y)-lowest)*thick.y*.6);vec3 w=v/max(off,.001);float k=max(1.-exp(-pow(off*thick.x,1.35)*low),smoothstep(5000.,8100.,length(v.xz)));return mix(c,skyAt(vec3(w.x,abs(w.y)*.35,w.z)),k);}
 float netted(vec2 p){float a=texture2D(grain,p).r,b=texture2D(grain,p*1.31+.41).g;return pow(clamp(1.-abs(a-b)*4.2,0.,1.),6.);}
 vec3 wetted(vec3 c,vec3 at){if(at.y>=waterAt||eye.y<=waterAt)return c;vec3 v=at-eye;float down=waterAt-at.y,run=down*(1.+.75*(1.-abs(v.y)/length(v)));float net=netted(at.xz*.045+vec2(seconds*.010,-seconds*.007))+.6*netted(at.xz*.021-vec2(seconds*.005,seconds*.006));c*=1.+net*1.1*smoothstep(0.,.8,down)*exp(-down*.16)*smoothstep(220.,40.,length(v));c*=exp(-drink*run*1.3);return mix(c,milk*(1.-.30*smoothstep(4.,16.,down)),1.-exp(-.036*run));}
 vec3 shown(vec3 c){c*=thick.z;float l=max(c.r,max(c.g,c.b)),k=(l*(1.+l*.045))/(1.+l*.62);c*=k/max(l,1e-4)*1.32;float m=dot(c,vec3(.25,.6,.15));return clamp(mix(vec3(m),c,1.10),0.,1.);}`;
@@ -74,7 +74,7 @@ export const seaLook = (all) => new ShaderMaterial({
   vec2 s=(a.ba-.5)*.42+(b.ba-.5)*.5*mid+(c_.ba-.5)*.30*close;s*=mix(.34,.16,smoothstep(80.,1500.,off));vec3 n=normalize(vec3(-s.x,1.,-s.y));float f=.03+.97*pow(1.-max(dot(n,-v),0.),5.);f=min(f,.80);vec3 r=reflect(v,n);r.y=abs(r.y);vec3 c=skyAt(r);vec3 h=normalize(toSun-v);float glint=pow(max(dot(n,h),0.),mix(420.,130.,smoothstep(40.,900.,off)))*step(0.,toSun.y);
   float rag=b.r*.7+c_.g*.5,shore=vDeep/vLean,line=shore+2.2*(rag-.6),swell=sin(shore*.75+seconds*.95+a.r*9.);float white=smoothstep(1.1,.35,line)+smoothstep(.80,.97,swell+.5*(rag-.6))*smoothstep(13.,2.,shore)*.8;white=clamp(white,0.,1.)*mix(1.,.6,smoothstep(100.,900.,off))*smoothstep(-.6,-.1,vDeep);
   vec3 light=c*f+sunlit*glint*1.6;float solid=f;light=mix(light,foam*(sunlit*1.15+rim*.45),white*.88);solid=mix(solid,1.,white*.88);solid=clamp(solid,0.,1.);
-  vec3 out_=light/max(solid,.02);out_=shown(hazed(out_,vAt));float veil=1.-exp(-pow(off*thick.x,1.35));solid=clamp(max(solid,veil),0.,1.);if(eye.y<waterAt){out_=milk;solid=.6;}
+  vec3 out_=light/max(solid,.02);out_=shown(hazed(out_,vAt));float veil=max(1.-exp(-pow(off*thick.x,1.35)),smoothstep(5000.,8100.,length(vAt.xz-eye.xz)));solid=clamp(max(solid,veil),0.,1.);if(eye.y<waterAt){out_=milk;solid=.6;}
   gl_FragColor=vec4(out_,1.);\n#include <colorspace_fragment>\ngl_FragColor=vec4(gl_FragColor.rgb*solid,solid);}`,
 });
 
@@ -83,7 +83,7 @@ export const skyLook = (all, hangs = "") => new ShaderMaterial({
   uniforms: all, side: 2, depthWrite: false, depthTest: true, vertexShader: "varying vec3 vWay;void main(){vWay=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww;}",
   fragmentShader: `precision highp float;varying vec3 vWay;${AIR}${hangs || "vec3 hangs(vec3 c,vec3 w){return c;}"}
   vec3 sun_(vec3 c,vec3 w,vec3 to,vec3 hue,float wide){float d=acos(clamp(dot(w,to),-1.,1.))/wide,e=fwidth(d);c+=hue*(.9*exp(-d*.55)+.16*exp(-d*.10));return mix(c,hue*1.4+4.5,smoothstep(1.+e,1.-e,d));}
-  void main(){vec3 w=normalize(vWay),c=skyAt(vec3(w.x,max(w.y,0.),w.z));if(w.y>-.02){c=hangs(c,w);c=sun_(c,w,sunA,glowA,wideOf.x);if(glowB.r+glowB.g+glowB.b>0.)c=sun_(c,w,sunB,glowB,wideOf.y);}gl_FragColor=vec4(shown(c),1.);\n#include <colorspace_fragment>\n}`,
+  void main(){vec3 w=normalize(vWay),c=skyAt(vec3(w.x,w.y<0.?-w.y*.35:w.y,w.z));if(w.y>-.02){c=hangs(c,w);c=sun_(c,w,sunA,glowA,wideOf.x);if(glowB.r+glowB.g+glowB.b>0.)c=sun_(c,w,sunB,glowB,wideOf.y);}gl_FragColor=vec4(shown(c),1.);\n#include <colorspace_fragment>\n}`,
 });
 /** Heaped clouds: how thick one is at a place, and again a little nearer to the sun, says how light it is there. */
 export const cloudLook = (all) => new ShaderMaterial({

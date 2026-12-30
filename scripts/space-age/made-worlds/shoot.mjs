@@ -1,5 +1,6 @@
 /*! Open Historia — photographs worlds made from a description © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
-// node scripts/space-age/made-worlds/shoot.mjs <folder> <shots.json> [names, as a pattern]
+// node scripts/space-age/made-worlds/shoot.mjs <folder> <shots.json> [names, as a pattern]   or, for the same views of any world on one sheet:
+// node scripts/space-age/made-worlds/shoot.mjs <folder> <the world's file name in src/Game/Space/made/worlds, without .js>
 import fs from "node:fs";
 import http from "node:http";
 import { createRequire } from "node:module";
@@ -23,6 +24,7 @@ export const browse = async () => createRequire(import.meta.url)(process.env.PLA
 export const watched = async (browser, url) => { const page = await browser.newPage(); page.setDefaultTimeout(600000); page.on("pageerror", (e) => console.log("ERROR", e.message)); page.on("console", (m) => { if (["error", "warning", "info"].includes(m.type()) && !/Failed to load|GPU stall|ReadPixels/.test(m.text())) console.log(m.text().slice(0, 1800)); }); await page.goto(url); await page.waitForFunction("window.ready"); return page; };
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [, , out = "made-shots", list = path.join(here, "shots.json"), names = ""] = process.argv; fs.mkdirSync(out, { recursive: true }); const tmp = fs.mkdtempSync(path.join(process.env.TMPDIR || "/tmp", "made-")), { server, url } = await serve(tmp), browser = await browse(), page = await watched(browser, url);
-  for (const one of JSON.parse(fs.readFileSync(list, "utf8")).filter((each) => new RegExp(names).test(each.name))) { const from = Date.now(), { url: picture, said } = await page.evaluate((shot) => window.shoot(shot), one); fs.writeFileSync(path.join(out, `${one.name}.jpg`), Buffer.from(picture.split(",")[1], "base64")); console.log(one.name, JSON.stringify(said), `${((Date.now() - from) / 1000).toFixed(1)} s`); }
+  if (!list.endsWith(".json")) { const { first, said, url: picture } = await page.evaluate((world) => window.views(world), list); fs.writeFileSync(path.join(out, `${list}.jpg`), Buffer.from(picture.split(",")[1], "base64")); console.log("first", JSON.stringify(first)); for (const { name, at, calls, triangles } of said) console.log(name, `at ${at}`, `${(triangles / 1e6).toFixed(1)} million triangles in ${calls} pieces`); }
+  else for (const one of JSON.parse(fs.readFileSync(list, "utf8")).filter((each) => new RegExp(names).test(each.name))) { const from = Date.now(), { url: picture, said } = await page.evaluate((shot) => window.shoot(shot), one); fs.writeFileSync(path.join(out, `${one.name}.jpg`), Buffer.from(picture.split(",")[1], "base64")); console.log(one.name, JSON.stringify(said), `${((Date.now() - from) / 1000).toFixed(1)} s`); }
   await browser.close(); server.close(); fs.rmSync(tmp, { recursive: true, force: true });
 }

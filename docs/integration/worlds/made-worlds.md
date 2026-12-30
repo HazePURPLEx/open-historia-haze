@@ -1,0 +1,91 @@
+# Made worlds: a whole world from one short description
+
+A made world is one file of about 40 lines in `src/Game/Space/made/worlds/`. It names shapes of land, colours, plants, a sky and, if a people lives there, towns. The system makes everything else from it: land without an end, sea, sky, clouds, shadows, plants, houses, bridges, and what stops whoever walks. Nothing is fetched and no picture is needed.
+
+The look: clear shapes, calm natural colours, strong colours only for buildings, cloth and flowers. Simple and smooth, but not a children's cartoon: the game's realistic people stand in it.
+
+**State: a trial.** Nothing in the game opens a made world yet. Two exist: `liss` (warm seas with towns) and `redland` (an empty red desert).
+
+## How he gets there
+
+- **A people lives there:** nobody flies down. He docks at their station and is beamed down to the port of their town. The beam is one shared piece, `src/Game/Space/beam/beam.js`; it hides the loading.
+- **Nobody lives there and there is no station:** he still flies down and lands wherever he likes.
+
+## Making one
+
+1. Read what is known of the world first: its row in the game, its people, the notes beside this file. **It keeps its known character and places.** Seas stay seas, a black sky stays black.
+2. Copy `liss.js` (sea, towns) or `redland.js` (dry, empty) to `worlds/<name>.js`, small letters and dashes. Give it a `seed` of its own.
+3. Change it row by row, and look after every change:
+   ```bash
+   node scripts/space-age/made-worlds/shoot.mjs <folder> <name>
+   ```
+   This writes one sheet with six views: from 1,400 m, from 160 m, and four times on foot. It also tells how long the world took and how much is drawn. It takes about 10 seconds. (`PLAYWRIGHT=<path to playwright's index.js>` if it isn't installed here.)
+4. Test it: `node --test src/Game/Space/made/made.test.js`. The test finds your file by itself.
+5. **Touch only your own files in `worlds/`.** The list in `worlds.js` is filled by whoever joins the worlds, so nobody clashes there. Do you need a new shape, plant or house? Ask first, and add it in a change of its own: everybody shares those files.
+
+## What a description says
+
+| Row | What it is |
+| --- | --- |
+| `name`, `seed`, `base` | Its name, the number everything is thrown from, and how high the land lies before it is shaped (metres). |
+| `sea` | Leave it out if there is none. `at` (height), `colour` (far water), `drink` (how quickly red, green and blue go lost in it: small is clear), `foam`. |
+| `sky` | `top`, `rim`, `warm` (round the sun), `far` (how far one sees, metres), `deep` (how high the haze reaches), `light` (`colour`, `strong`, `from`: [height, compass] in degrees), `suns` (up to two), `shade` ([from above, from below, how strong]), `clouds` (leave out for none), `hangs` (a piece of shader for rings and moons). |
+| `land` | Shapes laid over each other in this order: `rolling`, `dunes`, `ridges`, `islands`, `stacks`, `mesas`, `craters`, `canyons`. |
+| `ground` | Colours laid over each other: two `colours`, and where they lie: `above`, `below` (height over the sea or over `base`), `steep`, `flat` (0 level, 1 upright), `patch` ([how wide, from, to]), `bands` (layers in rock), `much`. Each pair is [where there is none, where all of it is]. |
+| `dyes` | Colours of plants, stone, houses and cloth. What you leave out gets a plain one. |
+| `grows` | What stands about: `shape`, `every` (metres), `above`, `level` or `steep`, `patch`, `chance`, `size`, `sink`, `clear` (room to paths). `net` says how far it is drawn: `low` 62 m (grass), `mid` 200 m (bushes), `tall` 1,000 m (trees, rocks). |
+| `towns` | Leave it out if nobody lives there. A `plan` (so far only `rings`), how often one stands, what stands on its terraces, and its colours. |
+
+Things that can grow: `palm`, `crown` and `spire` (trees, two kinds each), `cups`, `bush`, `fern`, `grass`, `reed`, `weed`, `flower`, `coral`, `brain`, `thorn`, `shard` (crystals), `rock` (two kinds).
+
+## What a good one looks like
+
+Look at the sheet as a stranger would, then ask:
+
+- Does one know at once which world it is? Could it be mistaken for another one?
+- Is there something large to walk to in every view on foot, and something small at his feet?
+- Are there three distances: things near, land behind, shapes in the haze?
+- Is the ground calm? From high up it must not look like camouflage: make `patch` wider (300 m and more) if it does.
+- Are trees, stones and crystals on level enough ground? `level` keeps them off cliffs.
+- Do shadows show? A sun 25 to 35 degrees high gives long ones.
+- Are strong colours rare? If everything is strong, nothing is.
+
+Limits: at most 2.5 million triangles and 330 pieces in any view, first picture under 6 seconds with `shoot.mjs`. If it is more, raise `every` of what stands densest.
+
+## Measured
+
+Without a graphics card (a software renderer, 1280 by 720), so compare the rows with each other and not with a player's computer. Not measured yet: a real graphics card, a phone, Windows' own shader compiler, the built game.
+
+| | First picture | Longest stop | Programs | Drawn |
+| --- | --- | --- | --- | --- |
+| The tide city before (`walk/isles`) | 11.1 to 11.4 s | 8.1 to 8.2 s | 21 | 7.4 to 8.5 million triangles |
+| `liss` | 3.7 to 4.5 s | 1.0 to 1.5 s | 7 | 1.0 to 2.6 million |
+| `redland` | 1.8 to 2.1 s | 0.7 to 1.0 s | 6 | 0.2 to 1.4 million |
+
+Programs are what a Windows computer spends most of its loading on. All made worlds share the same few, whatever they look like.
+
+## How it works
+
+`land.js` sums up height and colour for any place, `towns.js` lays out towns, `spread.js` says what stands where, `tile.js` cuts the land into squares. All of that is pure and runs in three workers (`landWorker.js`, `asked.js`). `kit.js` makes every shape once for a world, in three finenesses. `look.js` has the few materials. `scene.js` puts it together: small squares near him and large ones far off, which change into each other without a jump; things fade between their three nets. `stops.js` says what he bumps into. `scene.js` gives the same as `walk/scene.js`, so the game's walker and people can be used in it.
+
+Traps:
+
+- A picture can only hold one kind of world per page: the graphics part of the old one is given back.
+- People keep their own materials and need the renderer's tone mapping; the world's materials have theirs built in.
+- The look from high up ends at about 8 km in haze. The planet seen from space is still drawn by `fly/planet.js`; the two aren't joined yet.
+
+## Many worlds at once
+
+The game's ordinary planets come in kinds (`open/ordinary.js`), and each planet's own name throws its details. So one description per kind is enough for all of them: the planet's name gives the `seed`. Only homes of peoples and themed worlds need a description of their own.
+
+Sets that don't touch each other, one for each Claude:
+
+| Set | Kinds |
+| --- | --- |
+| Dry | red desert, yellow sands, layered canyons, copper hills, salt flats, iron plains |
+| Cold | blue glaciers, snowball, cracked shell, frozen plains, dirty ice, half melted |
+| Dark | black basalt, grey-blue slate, cratered plains, rivers of fire, a black crust, sulphur |
+| Living | sea worlds, green worlds, half dark and half bright |
+| Homes | the peoples' home worlds. Each needs a town plan of its own, which is new code, so one Claude does these alone. |
+
+What the system can't do yet: glowing lava, ice one sees into, rivers on slopes, a town that isn't on terraces.

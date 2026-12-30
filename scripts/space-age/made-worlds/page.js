@@ -3,7 +3,7 @@
 const canvas = document.getElementById("c"), rest = (ms) => new Promise((go) => { setTimeout(go, ms); });
 const KINDS = {
   before: async () => { const { createIsles } = await import("../../../src/Game/Space/walk/isles/scene.js"); return createIsles({ canvas }); },
-  made: async ({ world }) => { const [{ createMade }, { WORLDS }] = await Promise.all([import("../../../src/Game/Space/made/scene.js"), import("../../../src/Game/Space/made/worlds.js")]); return createMade({ canvas, say: WORLDS[world], worker: () => new Worker("/landWorker.js", { type: "module" }) }); },
+  made: async ({ world }) => { const [{ createMade }, { default: say }] = await Promise.all([import("../../../src/Game/Space/made/scene.js"), import(`../../../src/Game/Space/made/worlds/${world}.js`)]); return createMade({ canvas, say, worker: () => new Worker("/landWorker.js", { type: "module" }) }); },
 };
 let it = null, kind = "";
 /** Makes a world: how long it took, and the longest time the page stood still meanwhile. */
@@ -24,5 +24,15 @@ const stand = async (rows) => {
 window.shoot = async (one) => {
   if (!it || kind !== one.kind || window.of_ !== one.world) { console.info(JSON.stringify({ opened: await window.open_(one) })); window.of_ = one.world; }
   place(one); if (one.people) await stand(one.people); it.all.seconds.value = one.seconds ?? 12; if (it.settled) await it.settled(); if (one.people) it.renderer.shadowMap.needsUpdate = true; const said = it.render(); it.renderer.getContext().finish(); return { url: canvas.toDataURL("image/jpeg", 0.93), said };
+};
+// The same views of any world, so that worlds can be judged side by side: from high up, from a hill's height, and as he sees it from places where one can stand. All on one sheet.
+window.views = async (world) => {
+  const first = await window.open_({ kind: "made", world }), { land } = it, base = land.sea > -1e3 ? land.sea : -1e9, spots = []; window.of_ = world;
+  for (let n = 0; n < 4000 && spots.length < 4; n += 1) { const a = n * 2.39996, d = 24 * Math.sqrt(n), x = Math.cos(a) * d, z = Math.sin(a) * d, y = land.height(x, z); if (y < base + 0.8 || Math.hypot(land.height(x + 2, z) - y, land.height(x, z + 2) - y) > 0.9 || spots.some((one) => Math.hypot(one[0] - x, one[2] - z) < 260)) continue; spots.push([x, y, z]); }
+  // (He looks to where most rises in front of him.)
+  const best = ([x, y, z]) => { let way = 0, most = -1e9; for (let n = 0; n < 12; n += 1) { const a = (n / 12) * Math.PI * 2; let up = 0; for (const d of [40, 90, 180, 360, 700]) up = Math.max(up, (land.height(x + Math.cos(a) * d, z + Math.sin(a) * d) - y) / d ** 0.8); for (const d of [6, 14]) if (land.height(x + Math.cos(a) * d, z + Math.sin(a) * d) - y > 1.2) up -= 9; if (up > most) { most = up; way = a; } } return [x + Math.cos(way) * 100, y + 12, z + Math.sin(way) * 100]; };
+  const list = [{ name: "1400 m up", eye: [0, 1400, 0], to: [-2600, 0, -1500] }, { name: "160 m up", eye: [0, Math.max(land.height(0, 0), base) + 160, 0], to: [-900, 0, -700] }, ...spots.map((at, n) => ({ name: `on foot ${n + 1}`, eye: [at[0], at[1] + 1.7, at[2]], to: best(at) }))], sheet = document.createElement("canvas"), c = sheet.getContext("2d"), W = 960, H = 540, said = []; sheet.width = W * 2; sheet.height = H * Math.ceil(list.length / 2);
+  for (const [n, one] of list.entries()) { place(one); it.all.seconds.value = 12; await it.settled(); said.push({ name: one.name, at: one.eye.map(Math.round), ...it.render() }); c.drawImage(canvas, (n % 2) * W, Math.floor(n / 2) * H, W, H); }
+  return { first, said, url: sheet.toDataURL("image/jpeg", 0.9) };
 };
 window.it = () => it; window.place_ = place; window.ready = true;
