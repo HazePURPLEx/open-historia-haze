@@ -6,10 +6,11 @@ import { paintArt } from "./art.js";
 import { createAsker } from "./asked.js";
 import { paintLeaves } from "./leaves.js";
 import { heavensOn } from "./heavens.js";
-import { AIR, cloudLook, domeOf, grainOf, landLook, PARTS, refine, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
+import { AIR, cloudLook, domeOf, grainOf, landLook, noted, PARTS, refine, seaLook, sharedOf, skyLook, thingLook, thingShade } from "./look.js";
 import { createClouds } from "./clouds.js";
 import { KITS, shapesOf } from "./kit.js";
 import { CITY, createLanes } from "./city.js";
+import { createInsides } from "./inside/insides.js";
 import { createLand } from "./land.js";
 import { rgb } from "./noise.js";
 import { lavaLook, ownOf } from "./ownLook.js";
@@ -104,9 +105,11 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
   const moving = (name) => { const own = rows[name], nets = own.far.map((to, n) => { if (!to) return null; const shape = own.make(FINE[n]), g = new InstancedBufferGeometry(); for (const [key, one] of Object.entries(shape.attributes)) g.setAttribute(key, one); g.setIndex(shape.index); const mesh = new Mesh(g, lookFor(n ? own.far[n - 1] : 0, to)); mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.receiveShadow = true; mesh.castShadow = own.casts && n < 2; mesh.customDepthMaterial = shade; mesh.visible = false; scene.add(mesh); held.push(g); const it = { mesh, g, from: n ? own.far[n - 1] * 0.8 : 0, to, room: 0, many: 0, list: null, buffer: null }; grow(it, 16); return it; }).filter(Boolean); return (list, many) => { for (const it of nets) { while (it.room < many) grow(it, it.room * 2); let k = 0; for (let n = 0; n < many; n += 1) { const o = n * ROW, d = Math.hypot(list[o] - eye.x, list[o + 1] - eye.y, list[o + 2] - eye.z); if (d < it.from || d > it.to) continue; for (let q = 0; q < ROW; q += 1) it.list[k * ROW + q] = list[o + q]; k += 1; } it.many = k; it.mesh.visible = k > 0; it.g.instanceCount = k; if (k) { it.buffer.clearUpdateRanges(); it.buffer.addUpdateRange(0, k * ROW); it.buffer.needsUpdate = true; } } }; };
   // What flies, glides and swims in the lanes of a city: put anew for every picture, by the time alone.
   const lanes = say.city?.lanes?.length ? createLanes(say.city.lanes, say.seed) : null, laneOf = {}; const drive = () => { if (lanes) for (const [name, [list, many]] of Object.entries(lanes.rows(all.seconds.value))) (laneOf[name] ||= moving(name))(list, many); };
+  // Shops one can look into and walk into (inside/insides.js).
+  const insides = say.insides ? createInsides({ say: say.insides, all, base, noted }) : null, ahead = new Vector3(); if (insides) { scene.add(insides.group); held.push(insides); }
   let gone = false, fresh = true, shone = null; const side = new Vector3(0, 1, 0).cross(sun).normalize(), over = sun.clone().cross(side), middle = new Vector3();
   const shine = (x, z, now) => { const y = Math.max(0, land.height(x, z)); if (!now && shone && Math.hypot(x - shone.x, z - shone.z) < 10 && !fresh) return false; fresh = false; shone = { x, z }; const cut = (2 * SHADE) / light.shadow.mapSize.x, on = (w) => Math.round((x * w.x + y * w.y + z * w.z) / cut) * cut, s = light.shadow.camera; middle.copy(side).multiplyScalar(on(side)).addScaledVector(over, on(over)).addScaledVector(sun, x * sun.x + y * sun.y + z * sun.z); light.target.position.copy(middle); light.position.copy(middle).addScaledVector(sun, 500); light.target.updateMatrixWorld(); Object.assign(s, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 60, far: 900 }); s.updateProjectionMatrix(); light.shadow.normalBias = 0.07; { const cut_ = (2 * SHADE) / 1024, ax = Math.round(x / cut_) * cut_, az = Math.round(z / cut_) * cut_, t = above.shadow.camera; above.target.position.set(ax, y, az); above.position.set(ax + 0.01, y + 400, az); above.target.updateMatrixWorld(); Object.assign(t, { left: -SHADE, right: SHADE, top: SHADE, bottom: -SHADE, near: 1, far: 520 }); t.updateProjectionMatrix(); above.shadow.normalBias = 0.25; } if (now === true || !left.has("shadows")) light.shadow.needsUpdate = above.shadow.needsUpdate = true; return true; };
-  const moment = () => { camera.updateMatrixWorld(); all.eye.value.copy(eye); layAll(); around(); fill(); drive(); };
+  const moment = () => { camera.updateMatrixWorld(); all.eye.value.copy(eye); layAll(); around(); fill(); drive(); if (insides) insides.step(eye, camera.getWorldDirection(ahead).setY(0).normalize()); };
   const settled = async () => { for (let calm = 0; calm < 2 && !gone;) { moment(); calm = asker.waiting || want ? 0 : calm + 1; stale = true; filled = null; await new Promise((go) => { setTimeout(go, 8); }); } moment(); };
   // High graphics: the whole city once more for shade and reflections (far.js), the water's mirror, and the film (film.js). `graphics("light")` takes all of it away again.
   let far_ = null, film = null, mirror = null, twin = null; const seenWide = [1, 1], flip = new Matrix4(), sheets = say.sheets || (say.sea ? [{ at: say.sea.at }] : []);
@@ -134,7 +137,7 @@ export const createMade = ({ canvas, say: given_, hour = "day", worker = beside,
     ground: (x, z, y = 0) => { const h = land.height(x, z); return land.besides(x, z) <= 0 && (y > -1.2 || h > -2.5) ? Math.max(0, h, land.city ? land.city.deck(x, z) : 0) : h; },
     size(w, h, ratio) { renderer.setPixelRatio(ratio); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); seenWide[0] = Math.round(w * ratio); seenWide[1] = Math.round(h * ratio); fit(); },
     /** Settles once all that is seen from here is there, and the graphics card has ready what it is drawn with. */
-    async ready() { await skinned; await heavens?.ready; await settled(); await renderer.compileAsync(scene, camera); },
+    async ready() { await skinned; await heavens?.ready; await insides?.ready(); await settled(); await renderer.compileAsync(scene, camera); },
     render() { renderer.info.reset(); moment(); if (fresh) shine(eye.x, eye.z, left.has("shadows") ? "no" : true); sky.position.copy(eye); draw(); const { calls, triangles } = renderer.info.render, { geometries: shapes, textures: pictures } = renderer.info.memory; return { calls, triangles, land: [...squares.values()].reduce((n, it) => n + (it.mesh?.visible ? it.g.index.count / 3 : 0), 0), shapes, pictures, squares: squares.size, cells: cells.size }; },
     dispose() { gone = true; graphics("light"); asker.dispose(); for (const it of squares.values()) it.g?.dispose(); for (const one of held) one.dispose(); if (!given) { renderer.dispose(); renderer.forceContextLoss(); } },
   };
