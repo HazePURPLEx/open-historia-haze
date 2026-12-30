@@ -57,19 +57,22 @@ export const kindOf = (look) => SUN_KINDS[look] || SUN_KINDS.yellow;
 /** The numbers SKIN asks for, for one star. `wear(look, own)`: what kind it is, and a number of its own, so that no two are alike. */
 export const skinNumbers = () => {
   const uniforms = { tile: sunTile(), still: { value: 0 }, own: { value: 0 }, low: { value: new Vector3() }, mid: { value: new Vector3() }, high: { value: new Vector3() }, ...Object.fromEntries(["cells", "deep", "great", "spots", "fire"].map((name) => [name, { value: 0 }])) };
-  return { uniforms, wear: (look, own = 0) => { const it = kindOf(look); for (const name of ["cells", "deep", "great", "spots", "fire"]) uniforms[name].value = it[name]; for (const name of ["low", "mid", "high"]) uniforms[name].value.set(...it[name]); uniforms.own.value = own; } };
+  let key = ""; return { uniforms, /** Which star it is. */ key: () => key, wear: (look, own = 0) => { key = `${look} ${own}`; const it = kindOf(look); for (const name of ["cells", "deep", "great", "spots", "fire"]) uniforms[name].value = it[name]; for (const name of ["low", "mid", "high"]) uniforms[name].value.set(...it[name]); uniforms.own.value = own; } };
 };
 
-// `boils(p, n, foot, t)`: what a spot of the ball is like, with `p` where it is in halves of the ball's width, `n` the way it faces, and `foot` how far apart two dots of the screen are there. x: its light, about 0 to 1, y: the broad cloud over it, z: a net of fine bright threads, w: a wider one.
+// `boils(p, n, foot, t)`: what a spot of the ball is like, with `p` where it is in halves of the ball's width, `n` the way it faces, and `foot` how far apart two dots of the screen are there. x: its light, about 0 to 1, y: the broad cloud over it, z: a net of fine bright threads.
 // `glows(hot)`: the colour of so much heat. (The size of the picture is always asked for by name: that is quicker, and may stand inside an `if` on Windows.)
+const GLOWS = `vec3 glows(float hot) { return mix(mix(low * smoothstep(-.3, .1, hot), mid, smoothstep(.0, .62, hot)), high, smoothstep(.50, 1.34, hot)); }`;
 export const BOILS = `uniform sampler2D tile; uniform float cells, deep, great, own; uniform vec3 low, mid, high;
   // (Each size of it lies turned another way, so that no rows come together.)
   vec4 laid(vec3 p, vec3 w, float lod, float by, vec3 off) { mat2 aslant = mat2(cos(by * 2.3), sin(by * 2.3), -sin(by * 2.3), cos(by * 2.3)); p = p * by; lod += log2(by); vec4 c = vec4(0.); if (w.x > 0.) c += textureLod(tile, aslant * p.yz + off.yz, lod) * w.x; if (w.y > 0.) c += textureLod(tile, aslant * p.zx + off.zx + .37, lod) * w.y; if (w.z > 0.) c += textureLod(tile, aslant * p.xy + off.xy + .71, lod) * w.z; return c; }
   vec3 sides(vec3 n) { vec3 w = n * n; w = max(w * w - .06, 0.); return w / (w.x + w.y + w.z); }
+  // Two lots of cells that lie in the same places, x and y, and in broad the broad cloud over them (y) and the fine threads (z).
+  vec2 nets(vec3 p, vec3 n, float foot, float t, out vec4 broad) { vec3 w = sides(n), o = vec3(own * .37, own * .61, own * .83); float lod = log2(foot * ${SIDE}.); vec4 wide = laid(p, w, lod, .43, o); vec3 q = p + (wide.gab - .5) * mix(.05, .16, great); vec4 a = laid(q, w, lod, cells, o + t * .0011), b = laid(q, w, lod, cells, o.zxy + .5 - t * .0009), some = laid(q, w, lod, 1.27, o.zyx), fine = laid(q, w, lod, cells * mix(2.7, 4.6, great), o.yzx);
+    broad = vec4(0., wide.g, fine.b, 0.); return mix(vec2(a.r, b.r) * .42 + fine.r * .22 + some.g * .36, vec2(a.a, b.a) * .52 + fine.r * .16 + fine.g * .14 + some.g * .18 + .02, great); }
   // (Each place dies down and comes up again in its own time, as another lot of cells.)
-  vec4 boils(vec3 p, vec3 n, float foot, float t) { vec3 w = sides(n), o = vec3(own * .37, own * .61, own * .83); float lod = log2(foot * ${SIDE}.); vec4 wide = laid(p, w, lod, .43, o), a, b; vec3 q = p + (wide.gab - .5) * mix(.05, .16, great); a = laid(q, w, lod, cells, o + t * .0011); b = laid(q, w, lod, cells, o.zxy + .5 - t * .0009);
-    float turn = smoothstep(.2, .8, .5 + .5 * sin(t * .16 + wide.g * 16.)); vec4 c = mix(a, b, turn), some = laid(q, w, lod, 1.27, o.zyx), fine = laid(q, w, lod, cells * mix(2.7, 4.6, great), o.yzx); float net = mix(c.r * .42 + fine.r * .22 + some.g * .36, c.a * .52 + fine.r * .16 + fine.g * .14 + some.g * .18 + .02, great);
-    return vec4(net, wide.g, fine.b, c.b); }
-  // The same for a spot 'v' of the frame of who looks, that faces the way 'n' there; 'turn': how the ball is turned; 'pix': how wide a dot of the screen is.
-  vec4 boiled(vec3 v, vec3 n, mat3 turn, float pix, float t) { return boils(turn * v, turn * n, pix / sqrt(max(n.z, .12)), t); }
-  vec3 glows(float hot) { return mix(mix(low * smoothstep(-.3, .1, hot), mid, smoothstep(.0, .62, hot)), high, smoothstep(.50, 1.34, hot)); }`;
+  vec4 boils(vec3 p, vec3 n, float foot, float t) { vec4 broad; vec2 net = nets(p, n, foot, t, broad); return vec4(mix(net.x, net.y, smoothstep(.2, .8, .5 + .5 * sin(t * .16 + broad.g * 16.))), broad.g, broad.b, 0.); }
+  ${GLOWS}`;
+/** Only its colours and what is like it, for a star whose skin is drawn already (sunCoat.js). */
+export const COLOURS = `uniform sampler2D tile; uniform float deep, great, own; uniform vec3 low, mid, high;
+  ${GLOWS}`;
