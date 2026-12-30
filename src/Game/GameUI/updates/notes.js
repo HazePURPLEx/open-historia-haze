@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/walk/breath.js.
+  {
+    id: "2027-01-cities-in-steps",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "No more hanging on the way into a city",
+      items: [
+        "The alien cities are built in small steps now, so the game no longer hangs for seconds at a time on your way into one. The Naiun's and the Ouranth's are also built faster.",
+      ],
+    }],
+  },
   // The Rules & AI page: reports 124, 127, 128, 129; and the words of the Naiun's world, 140.
   {
     id: "2027-01-rules-page-mends",

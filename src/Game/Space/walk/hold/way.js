@@ -5,7 +5,7 @@ import { along, axis, groundOf, HOLD, IRON, LANDING, SOUTH, STEPS } from "./plan
 
 const CELL = 4, DEEP = 1, PIECE = 1.5, TALL = 12, raised = (x, z) => z < HOLD + 40 || Math.hypot(x - axis(LANDING.z), z - LANDING.z) < LANDING.r + 5;
 /** `nets`: [[position, index], …], where they stand; `rock`: the points of the canyon's walls and floor, [position, …]. */
-export const wayOf = (nets, rock) => {
+export function* waySteps(nets, rock) {
   // `wall`: a line nobody gets across, neither on foot nor in a jump; `x`, `z` points to where he may not go.
   const solid = createSolid(), walls = new Map(), cell = (v) => Math.floor(v / CELL), wall = (ax, az, bx, bz, x, z) => {
     const l = Math.hypot(bx - ax, bz - az); if (l < 1e-6) return; solid.line(ax, az, bx, bz); const dx = (bx - ax) / l, dz = (bz - az) / l, k = -dz * x + dx * z > 0 ? 1 : -1, one = { ax, az, dx, dz, l, nx: k * dz, nz: -k * dx };
@@ -19,7 +19,7 @@ export const wayOf = (nets, rock) => {
     let last = null; near.forEach((off, k) => { if (off > 1e8) return; const z = HOLD + k, here = [axis(z) + side * off, z]; if (last) wall(...last, ...here, side, 0); last = here; });
   }
   wall(axis(SOUTH) - 120, SOUTH, axis(SOUTH) + 120, SOUTH, 0, 1);
-  for (const [position, index] of nets) {
+  for (const [n_, [position, index]] of nets.entries()) { if (n_ % 12 === 11) yield;
     const level = [], bands = new Map(), piece = (a, b, c, deep) => {
       const x = (a[0] + b[0] + c[0]) / 3, z = (a[2] + b[2] + c[2]) / 3, d = [[a, b], [b, c], [c, a]].map(([p, q]) => Math.hypot(p[0] - q[0], p[2] - q[2])), most = Math.max(...d);
       // (A long piece is cut in two until the ground under it is as good as level.)
@@ -38,4 +38,6 @@ export const wayOf = (nets, rock) => {
   // Along the channel nobody steps off a grating into the iron.
   for (let z = IRON.first; z < IRON.to; z += IRON.every) for (const k of [-1, 1]) { const v = z + k * IRON.wide; wall(axis(v) - IRON.half, v, axis(v) + IRON.half, v, 0, k); }
   return { ...solid, clear(x, z, r = WIDE, y = 0, loose = false) { const to = solid.clear(x, z, r, y, loose), at = before(to.x, to.z, r); return at.x === to.x && at.z === to.z ? to : solid.clear(at.x, at.z, r, y, loose); } };
-};
+}
+/** The same in one go. */
+export const wayOf = (nets, rock) => { const steps = waySteps(nets, rock); let now = steps.next(); while (!now.done) now = steps.next(); return now.value; };

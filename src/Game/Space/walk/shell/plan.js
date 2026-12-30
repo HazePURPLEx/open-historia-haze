@@ -30,7 +30,8 @@ export const FLIGHTS = Object.freeze(Array.from({ length: TIERS.many }, (_, n) =
 /** How high one stands on a flight at x, z, or -Infinity beside it. */
 const onFlight = ({ x, y, z, ox, oz, arms }, px, pz) => { const dx = px - x, dz = pz - z, out = -(dx * ox + dz * oz), along = Math.abs(dx * oz - dz * ox); if (arms) return out < -0.5 || out > STAIR.wide || along > STAIR.landing + STAIR.arm ? -Infinity : y + TIERS.step * Math.min(1, 1 - (along - STAIR.landing) / STAIR.arm); return out < -0.5 || out > STAIR.long || along > STAIR.half ? -Infinity : y + TIERS.step * Math.min(1, 1 - out / STAIR.long); };
 /** Whether a stair or a bridge comes to the edge of terrace `t` at x, z, `by` metres to either side. */
-export const opens = (t, x, z, by = 0) => FLIGHTS.some((one) => one.tier === t - 1 && Math.hypot(one.x - x, one.z - z) < (one.arms ? STAIR.landing : STAIR.half) + by) || BRIDGES.some((one) => one.y === t * TIERS.step && Math.abs(z - one.z) < 5.4 + by && Math.abs(Math.abs(x) - one.half) < 9);
+const cameUp = Array.from({ length: TIERS.many + 1 }, (_, t) => FLIGHTS.filter((one) => one.tier === t - 1).map((one) => [one.x, one.z, one.arms ? STAIR.landing : STAIR.half]));
+export const opens = (t, x, z, by = 0) => { for (const [fx, fz, half_] of cameUp[t] || []) { const wide = half_ + by; if (Math.abs(fx - x) < wide && Math.abs(fz - z) < wide && Math.hypot(fx - x, fz - z) < wide) return true; } for (const one of BRIDGES) if (Math.abs(z - one.z) < 5.4 + by && one.y === t * TIERS.step && Math.abs(Math.abs(x) - one.half) < 9) return true; return false; };
 /** How high the ground is at x, z for somebody whose feet are at `y`: on a bridge or under it. */
 export const groundOf = (x, z, y = -Infinity) => {
   const off = up(x, z), level = levelOf(off); let high = level * TIERS.step; const by = HALO.r + 9 - Math.hypot(x - HALO.x, z - HALO.z); if (by > 0) high = Math.max(high, HALO.y + 1.2 * Math.min(1, by / 3));
