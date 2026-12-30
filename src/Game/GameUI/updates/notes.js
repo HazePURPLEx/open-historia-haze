@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/people/heads.js STUBBLE (docs/integration/heads/light-stubble.md).
+  {
+    id: "2027-01-light-stubble",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Stubble in the colour of light hair",
+      items: [
+        "Men with white, grey or blond hair have real stubble now: single short hairs with the skin between them, instead of a pale patch round the mouth and chin. Dark stubble and longer beards are as they were.",
+      ],
+    }],
+  },
   // Report 281: SceneMaker/js/page/extras.js asNow.
   {
     id: "2027-01-parts-as-they-are",
