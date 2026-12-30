@@ -53,6 +53,8 @@
 @media (min-width: 761px) { .oh-flat-player { bottom: calc(5rem + var(--oh-bars-up, 0px) + env(safe-area-inset-bottom, 0px)); left: calc(15.4rem + env(safe-area-inset-left, 0px)); position: fixed; }
   /* (As wide as the card at the right leaves it: 5.25rem and its 23.2rem.) */
   .oh-flat[data-card] .oh-flat-player { max-width: max(15rem, calc(100vw - 44.6rem - var(--oh-right-drawer-safe-offset, 0px))); } }
+/* (Beside the phone while that is out: phone.jsx has its size.) */
+@media (min-width: 761px) { body:has([data-oh-phone=beside]) .oh-flat:not([data-events]) .oh-flat-player { left: calc(1.25rem + max(17.5rem, min(46rem, 100vh - 9rem - 1.4 * var(--oh-bars-up, 0px)) * 9 / 19)); } }
 .oh-flat-player { background: var(--card); border: 1px solid var(--rule); border-radius: 14px; box-sizing: border-box; display: grid; gap: 8px; max-width: 100%; padding: 10px 12px; pointer-events: auto; width: 29rem; }
 .oh-flat-player-row { align-items: center; display: flex; gap: 8px; }
 .oh-flat-player-row input { accent-color: var(--you); cursor: pointer; flex: 1; height: 44px; margin: 0; min-width: 4rem; }
