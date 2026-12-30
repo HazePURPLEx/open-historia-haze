@@ -64,6 +64,10 @@ const NEW_UPDATES = [
         "Getting out of the ship no longer holds the game up.",
         "The way down is smoother too, above all on worlds with lava, water or lamps.",
         "Every other time the game saves itself is lighter as well.",
+        "Everything looks as it did.",
+      ],
+    }],
+  },
   // scripts/scenarios/testing-mode.mjs
   {
     id: "2027-01-testing-mode",
