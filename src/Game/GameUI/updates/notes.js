@@ -65,6 +65,7 @@ const NEW_UPDATES = [
         "A text that somebody sends you during a time skip no longer goes missing because the AI set it off with a dot, a number or bold.",
         "An event or a post dated in words, like 20 July, stays on its day. Before, it was moved to the last day of the skip, and the events after it too.",
         "Rostra's posts after a time skip come sooner when one of them has a mistake in it. All of them used to be written again.",
+        "What the Advisor writes down for you is filed also when it writes the line a little differently. A purchase could vanish that way.",
         "A new job keeps both what you do and who you work for.",
       ],
     }],
