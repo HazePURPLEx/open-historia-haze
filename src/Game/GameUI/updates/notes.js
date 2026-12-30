@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/zoom/oddSuns.js flat_, touching
+  {
+    id: "2027-01-flattened-stars-among-their-worlds",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Flattened stars sit right among their worlds",
+      items: [
+        "Achernar and the other stars that spin themselves flat are blue-white now, as stars that hot are. Most of one used to be orange.",
+        "Such a star and its ring of gas lie the same way as the paths of its worlds. They used to lean across them.",
+        "Two stars that touch go round each other the same way as their worlds go round them.",
+      ],
+    }],
+  },
   // On a slow computer the way to a world took up to a minute, and its card waited for the end of it (report 298).
   {
     id: "2027-01-card-comes-soon",
