@@ -22,7 +22,7 @@
 @media (max-width: 48rem) {
   .oh-walk-time { top: calc(1rem + env(safe-area-inset-top, 0px)); }
   .oh-walk-keys { top: calc(4.25rem + env(safe-area-inset-top, 0px)); }
-  .oh-walk-over > .oh-walk-said { top: 8rem; }
+  .oh-walk-over > :is(.oh-walk-said, .oh-aboard-says) { top: 8rem; }
 }
 @media (max-width: 42rem) {
   .oh-walk-time { top: calc(4.25rem + env(safe-area-inset-top, 0px)); }
