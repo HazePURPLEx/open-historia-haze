@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/move/mover.js, move/pair.js, people/people.js, people/steps.js, page/page.js.
+  {
+    id: "2027-01-dressed-smoothly",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "People get dressed without holding up the game",
+      items: [
+        "In Make a scene, the page no longer catches while the small pictures of Talk, Hug, Dance and Kiss are drawn of the two of you.",
+        "Wherever people appear, in the Editor, on a station or in a town, their clothes, hair and faces are put on in smaller steps, so that the game goes on meanwhile.",
+        "Everybody looks as they did.",
+      ],
+    }],
+  },
   {
     // projectBudgetControls.jsx, projects.jsx, advisor.jsx, advisorTypedRequests.jsx: a person's limit in his own money
     id: "2026-12-your-projects-in-your-money",
@@ -535,7 +549,6 @@ const NEW_UPDATES = [
       ],
     }],
   },
-  // Game/Space/hideout: cave, town, yard, build, light, ways, hide, rooms.
   {
     id: "2026-12-the-date-in-the-menu",
     kind: "minor",
@@ -559,12 +572,6 @@ const NEW_UPDATES = [
     banners: [{
       title: "Playing as a country, mended",
       items: [
-        "Going aboard the pirates' hideout made the game stand still again and again, twice for three seconds. Now it is made ready beside the picture you see, and the longest stop is a fifth of that.",
-        "What stands there is the same as before.",
-      ],
-    }],
-  },
-  // runtime/countryDays.js runDaysSlowly, runtime/polityIdentity.js besideThePage, runtime/warLand.js landMade.
         "The war room opens on a slow computer too. It could stay empty there. The keys for your troops show their whole words.",
         "When a front ends in the middle of a long time skip, its report now opens by itself.",
         "Escape closes Diplomacy, Actions, Laws, Government, the notifications and the country's page.",
@@ -581,11 +588,6 @@ const NEW_UPDATES = [
     banners: [{
       title: "The map of space shows where your ships arrive",
       items: [
-        "While a skip was worked out, the game stood still, for a whole year over two seconds at once. Now it goes on meanwhile, and the longest stop is about a quarter of a second.",
-        "What happens in a skip is the same as before.",
-      ],
-    }],
-  },
         "Send a ship to a star far off, and the map goes after it once it is there. It used to stay at the star the ship had left.",
         "\"See the way there\" on the card of a world shows the road, and the card stays beside it with the way back. It used to vanish.",
         "\"More\" on the card of a ship that is far from what the map shows opens the card. It used to vanish as well.",
