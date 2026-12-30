@@ -56,8 +56,8 @@ def standing(path,high,lean=.12,part=0,thick=.004,rows=5,closed=False,flare=0.,s
     prof=[(0,.0005),(.15,.0035),(.5,.0040),(.85,.0040),(1.,.0030),(1.015,.0008),(.96,-.0022),(.5,-.0028),(-.05,-.0028)]
     for u,o in prof: R.append(path+up*(h*u)[:,None]+O*(o+thick*.3-lean*h*u+flare*max(0,u-.5)**2)[:,None]); Ns.append(O if o>0 else -O); f.append(u if o>0 or u>1 else 2-u)
     V=np.stack(R); r=len(R); L=np.r_[0,np.cumsum(np.linalg.norm(np.diff(path,axis=0),axis=1))]; flat=np.stack([np.tile(L,(r,1)),np.array(f)[:,None]*np.mean(h)*np.ones((r,n))],2).reshape(-1,2); return piece(V.reshape(-1,3),grid_faces(r,n,closed),np.stack(Ns).reshape(-1,3),flat,part,np.full(r*n,sh),light=True,**kw)
-def patch(C,poly,at,out=np.array([0,0,1.]),up=np.array([0,1.,0]),lift=.0035,n=9,part=0,sh=None,**kw):
-    """a flat piece laid on the cloth. poly(a,b), a and b 0..1: where in the piece's own plane (metres right and up of `at`), as seen from `out`"""
+def patch(C,poly,at,out=np.array([0,0,1.]),up=np.array([0,1.,0]),lift=.0035,n=9,part=0,sh=None,hides=False,**kw):
+    """a flat piece laid on the cloth. poly(a,b), a and b 0..1: where in the piece's own plane (metres right and up of `at`), as seen from `out`. hides: the cloth under it is left out"""
     right=np.cross(up,out); right/=np.linalg.norm(right); a,b=np.meshgrid(np.linspace(0,1,n),np.linspace(0,1,n)); x,y=poly(a,b); P=at+right*x[...,None]+up*y[...,None]; r=Rays((C.X,C.F)); t,d,_,_=r.run(P.reshape(-1,3)+out*.25,np.tile(-out,(n*n,1))); q=P.reshape(-1,3)+out*.25-out*np.where(t>=0,d,.25)[:,None]; S,N_=C.on(q); e=np.minimum.reduce([a,b,1-a,1-b]).ravel(); V=S+N_*np.where(e<1e-6,-.0008,lift)[:,None]
     # the rim is doubled so that its edge is crisp
     g=np.arange(n*n).reshape(n,n); inner=S+N_*lift; rim=e<1e-6; V2=inner; F2=grid_faces(n,n); ring=np.r_[g[0,:-1],g[:-1,-1],g[-1,:0:-1],g[:0:-1,0]]; m=len(ring); low=S[ring]-N_[ring]*.0015; k=np.arange(m); j=(k+1)%m; F3=np.concatenate([F2,np.stack([ring[k],n*n+k,ring[j]],1),np.stack([ring[j],n*n+k,n*n+j],1)])
@@ -65,7 +65,7 @@ def patch(C,poly,at,out=np.array([0,0,1.]),up=np.array([0,1.,0]),lift=.0035,n=9,
     if sh is not None: s_[:n*n]+=sh(a,b).ravel()
     o=piece(V,F2,Nn,flat,part,s_,**kw); 
     # rim walls face sideways: wound to match the top
-    c=S.mean(0); W=F3[len(F2):]; wn=np.cross(V[W[:,1]]-V[W[:,0]],V[W[:,2]]-V[W[:,0]]); bad=(wn*(V[W].mean(1)-c)).sum(1)<0; W[bad]=W[bad][:,::-1]; o['F']=np.r_[o['F'],W]; return o
+    c=S.mean(0); W=F3[len(F2):]; wn=np.cross(V[W[:,1]]-V[W[:,0]],V[W[:,2]]-V[W[:,0]]); bad=(wn*(V[W].mean(1)-c)).sum(1)<0; W[bad]=W[bad][:,::-1]; o['F']=np.r_[o['F'],W]; o['hides']=np.where(e>.1)[0] if hides else None; return o
 def line(C,P,wide,part=2,thick=.0018,n=40,**kw):
     """a zip or a strap laid along points P of the cloth"""
     assert np.isfinite(P).all(); P,_=even_path(P,n); P=smoothly(P,3); S,N_=C.on(P); N_=smoothly(N_,4); N_/=np.linalg.norm(N_,axis=1,keepdims=True); o=strip(S,N_,wide,thick,part=part); f=np.cross(o['V'][o['F'][:,1]]-o['V'][o['F'][:,0]],o['V'][o['F'][:,2]]-o['V'][o['F'][:,0]])
