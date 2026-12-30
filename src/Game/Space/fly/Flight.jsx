@@ -4,6 +4,7 @@
 // its own. Nothing here makes a request but coming home to an Earth he had stopped, which is the ordinary skip it catches up with. On any world he flies down to
 // the ground himself, lands and gets out (land/inGame.js). On the Earth he chooses a space port instead, and is in it (PortChoice.jsx). Out there he has all he has where he walks in a city (walk/afoot.js, useFoot.js, FootScreen.jsx).
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useDoing } from "../../../runtime/useDoing.js";
 import { createPortal } from "react-dom";
 import { mutateWorldState } from "../../../runtime/gameState.js";
 import { madeLists } from "../../../runtime/makerKeep.js";
@@ -81,6 +82,7 @@ const wait = (ms) => new Promise((done) => { window.setTimeout(done, ms); });
 // map (Getting/GetInSpace.jsx), another `n` each time, or no `to` where he only takes the controls. The map of space and his menus are a key away, and all this stands still meanwhile (seat/).
 export default function Flight({ said, player, go, bars, onEnd, aboard, city: visit, wish }) {
   const [stage, setStage] = useState("wait"), [talk, setTalk] = useState(""), [land, setLand] = useState(null), [bound, setBound] = useState(""), [below, setBelow] = useState(null), [meets, setMeets] = useState(null), [city, setCity] = useState(""), [fight, setFight] = useState(null), [found, setFound] = useState(null), [asked, setAsked] = useState(false), [heads, setHeads] = useState(null);
+  useDoing("flying his ship"); useDoing(stage === "wait" ? "opening it" : "");
   const canvas = useRef(null), over = useRef(null), speed = useRef(null), low = useRef(null), owed = useRef(null), fly = useRef(null), ground = useRef(null), stale = useRef(false), latest = useRef({ onEnd, go }), held = useRef({}), pointer = useRef({ x: 0, y: 0 }), renewing = useRef(false), trip = useRef(null), begun = useRef(0), stood = useRef({ place: "", gone: "", arms: "[]", as: "" }), wished = useRef(0), battle = useRef(null), docks = useRef(""), docked = useRef(null), read = useRef(null);
 
   // (Out between the worlds round the Sun, on a way he steers himself: system/inGame.js.)

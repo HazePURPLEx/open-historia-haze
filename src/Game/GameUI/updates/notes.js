@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // runtime/freezeLog.js, runtime/useDoing.js.
+  {
+    id: "2027-01-freezes-in-the-log",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "The log writes down every freeze",
+      items: [
+        "When the game stands still for half a second or more, the log now notes when, for how long, what the game was doing, its version and the name of your graphics card.",
+        "These notes stay on your device and are sent nowhere. They hold nothing from your story, and no names from it.",
+        "To pass them on after a freeze, open Settings, Advanced, Diagnostics and press Save log file.",
+      ],
+    }],
+  },
   // Space/walk/scatter.js `trunk`, `clear`, `inside`; land/scene.js `freed`.
   {
     id: "2027-01-solid-trunks",
