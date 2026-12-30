@@ -65,6 +65,7 @@ const NEW_UPDATES = [
           "The same goes for part of a company, and for shares you buy.",
           "A thing you sold, or used up to the last one, leaves your possessions. And 1,200 of something is 1,200: such a number was read as one.",
           "When you graduate, resign or are let go, your studies and your job say so. Before, some words for it were not understood, and you were still at school or at work.",
+          "A director the story rates 5 out of 5 is a 5. Before, some ways of writing it made them a 3.",
         ],
       },
     ],

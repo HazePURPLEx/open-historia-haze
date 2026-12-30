@@ -13,7 +13,7 @@
 // staff (settleVentures). Nothing fades for want of his work. Pure, and runs in bare node.
 import { keptOf, mostOf } from "./rules/numbers.js";
 import { keepLive } from "./keepLive.js";
-import { parseAmount, sumPer } from "./amounts.js";
+import { parseAmount, scoreSaid, sumPer } from "./amounts.js";
 import { helpsCompanies, techAtWork, withTechBoost } from "./techAtWork.js";
 import { sellsMore } from "./moneyDoors.js";
 import { readersFrom } from "./net/news.js";
@@ -584,7 +584,8 @@ const ROLE_NAMES = Object.freeze({
 });
 export const directorRoleOf = (role) => ROLE_NAMES[fold(role).replace(/\s+/g, " ")] || "";
 export const ratingOf = (value) => {
-  const rating = Math.round(Number(value));
+  // ("5/5", as the Advisor is shown it, was a 3.)
+  const rating = Math.round(Number.isFinite(Number(value)) ? Number(value) : scoreSaid(value, 5) ?? 0);
   return rating >= 1 && rating <= 5 ? rating : RATING_USUAL;
 };
 // A title of his own making ("add custom positions which actually have an effect on my businesses", HazePURPLEx,

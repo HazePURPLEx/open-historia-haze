@@ -18,7 +18,7 @@ import { normalizeIdentityWomen } from "./identityWomen.js";
 import { withNamesFollowed } from "./companyNames.js";
 import { lineBody, taggedLine, wordLine } from "./recordLine.js";
 import { scheduleOf } from "./paySchedule.js";
-import { countSaid, parseAmount, sumEvery, sumPer, timesAYear, yearlySum } from "./amounts.js";
+import { countSaid, parseAmount, scoreSaid, sumEvery, sumPer, timesAYear, yearlySum } from "./amounts.js";
 import { normalizeRival, normalizeTurf } from "./warlordsLedgerRecords.js";
 import { normalizeGift, normalizeMovement } from "./paragonsLedgerRecords.js";
 import { addGameDays, addGameMonths, compareGameDates, daysSaid, diffGameDays, formatGameDateReadable, isGameDate, normalizeGameDate } from "./gameDates.js";
@@ -123,7 +123,8 @@ const amount = (value) => {
 // (0-100), its own money (`fortune`, kept apart from his), the people who have met it, and what it holds (an item or
 // business whose `heldBy` is its name: on its card, paid for and paid into its account, never his).
 export const IDENTITY_STATUSES = Object.freeze(["active", "dormant", "burned"]);
-const fameOf = (value) => Math.max(0, Math.min(100, Math.trunc(Number(String(value ?? "").replace(/[^\d.-]/g, "")) || 0)));
+// ("40/100", as the Advisor is shown it, was a fame of 100.)
+const fameOf = (value) => Math.trunc(scoreSaid(value, 100) ?? 0);
 const normalizeIdentity = (raw) => {
   const name = oneLine(raw?.name, 100);
   if (!name) return null;
