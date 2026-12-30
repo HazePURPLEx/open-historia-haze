@@ -9,7 +9,9 @@ export function SendLine({ mover, its, error = "", bare = false }) {
   const { runs } = useTime(), own = mover.kind === "own", name = own ? <b>Your ship</b> : <b data-no-translate="">{mover.name}</b>;
   if (error && !its) return <p role="alert">{error}</p>;
   if (!its && mover.going && !runs) return <p>{name} <span>is on its way to</span> <b>{mover.going}</b>. <span>Time is paused: press play and it flies</span></p>;
-  if (!its && mover.leaves && !runs) return <p>{name} <span>leaves for</span> <b>{mover.leaves.to}</b> <span>on</span> <b data-no-translate="">{daySaid(mover.leaves.on)}</b>. <span>Time is paused: press play and it sets off</span></p>;
+  // (His own ship's card says where it leaves for, and when: here only what it waits for.)
+  if (!its && mover.leaves && bare && own) return runs ? null : <p>Time is paused: press play and it sets off</p>;
+  if (!its && mover.leaves && (bare || !runs)) return <p>{name} <span>leaves for</span> <b>{mover.leaves.to}</b> <span>on</span> <b data-no-translate="">{daySaid(mover.leaves.on)}</b>{!runs && <>. <span>Time is paused: press play and it sets off</span></>}</p>;
   if (!its) return bare ? <p>Press where it should go</p> : <p>{name}: <span>press where it should go</span></p>;
   if (its.state === "no") return bare ? <p>{its.problem}</p> : <p>{name}: <span>{its.problem}</span></p>;
   if (its.state === "there") return <p>{name} <span>is there already</span></p>;

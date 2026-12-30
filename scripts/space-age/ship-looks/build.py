@@ -26,7 +26,7 @@ def twice():
     """What is made in here is there on the left as well."""
     first, lit = len(made), len(lamps); yield
     for v, n, t, l, part in made[first:]: made.append((v * (-1, 1, 1), n * (-1, 1, 1), t[:, ::-1], l, part))
-    for (x, y, z), size, tint in lamps[lit:]: lamps.append(((-x, y, z), size, tint))
+    for (x, y, z), *rest in lamps[lit:]: lamps.append(((-x, y, z), *rest))
 
 @numba.njit(cache=True)
 def _soft(corner, face, normal, points, limit):
@@ -45,8 +45,9 @@ def _soft(corner, face, normal, points, limit):
     return out
 ROLES = {}  # which of its materials take the colours of a design: 1 its first, 2 its second
 def _whole(look): return np.pad(look, ((0, 0), (0, 7 - look.shape[1])))
-def piece(first, kind):
-    """All that was made since `first` is a piece of its own: 1 a gun, 2 an engine, so that a design can have others there."""
+def piece(first, kind, lit=None):
+    """All that was made since `first`, and every lamp since `lit`, is a piece of its own: 1 a gun, 2 an engine, so that a design can have others there."""
+    for n in range(len(lamps) if lit is None else lit, len(lamps)): lamps[n] = (*lamps[n][:3], kind)
     for n in range(first, len(made)): v, m, t, look, part = made[n]; made[n] = (v, m, t, _whole(look) + (0, 0, 0, 0, 0, 0, 4 * kind), part)
 def emit(points, faces, mat, soft=52, tone=None, part="rest"):
     """A solid out of flat faces. Faces that meet at less than `soft` degrees run into each other, the larger one winning: so a narrow edge looks rounded and the plate stays flat."""
@@ -258,7 +259,7 @@ def save(key, out, table, quick=False, reach=1.6):
     for p, rows in parts.items():
         if not rows: continue
         start = np.cumsum([0] + [len(r[0]) for r in rows]); joined[p] = [np.concatenate([_whole(r[k]) if k == 3 else r[k] for r in rows]) for k in (0, 1, 3)] + [np.concatenate([r[2] + s for r, s in zip(rows, start)])]
-    v, n, look, t = joined["rest"]; big = max(abs(q[0]).max() for q in joined.values()) / METRES * 1.02; data = b""; table = {**table, "big": big, "built": True, "parts": {}, "lamps": table.get("lamps") or [{"at": [round(q / METRES, 3) for q in (x, z, -y)], "size": round(size / METRES, 3), "tint": [round(q, 2) for q in tint]} for (x, y, z), size, tint in lamps]}
+    v, n, look, t = joined["rest"]; big = max(abs(q[0]).max() for q in joined.values()) / METRES * 1.02; data = b""; table = {**table, "big": big, "built": True, "parts": {}, "lamps": table.get("lamps") or [{"at": [round(q / METRES, 3) for q in (x, z, -y)], "size": round(size / METRES, 3), "tint": [round(q, 2) for q in tint], **({"of": of[0]} if of else {})} for (x, y, z), size, tint, *of in lamps]}
     if quick: open_ = {p: np.tile([1.0, 0.0], (len(q[0]), 1)) for p, q in joined.items()}
     else:
         half = v[:, 0] >= -1e-6; idx = np.flatnonzero(half); cut = [idx[i::4] for i in range(4)]

@@ -79,6 +79,8 @@ test("what the page says of the next stage is the day it comes", () => {
 test("a fleet costs less to run where a colony at either end of its order has Water, up to a third", () => {
   const start = world(), own = start.hisSpace.age.colonies[0], fleet = start.hisSpace.age.fleets[0], water = (many) => ({ ...start, hisSpace: { ...start.hisSpace, age: { ...start.hisSpace.age, colonies: [{ ...own, plots: [0, 7, 9, 11, 13].slice(0, many).map((at) => ({ at, what: "water", since: "2036-01-01", on: "2036-06-01" })) }] } } });
   assert.equal(fuelShare(water(0), fleet, DAY), 1); assert.equal(fuelShare(water(1), fleet, DAY), 0.9); assert.equal(fuelShare(water(5), fleet, DAY), 2 / 3); assert.equal(fuelShare(water(5), { ...fleet, order: { do: "go", to: "moon" } }, DAY), 1);
+  // (Its Builders have finished the world and it waits there: it fills up at that colony as before, and at one that isn't finished it has nothing to do.)
+  const over = water(1), idle = { ...fleet, order: null, at: "mars" }; assert.equal(fuelShare(over, idle, DAY), 1); assert.equal(fuelShare({ ...over, hisSpace: { ...over.hisSpace, age: { ...over.hisSpace.age, worlds: { mars: { bars: [100, 100, 100, 100] } } } } }, idle, DAY), 0.9);
   assert.equal(monthOn(water(1), DAY).find((row) => row.fleet === "fleet-1").amount / monthOn(water(0), DAY).find((row) => row.fleet === "fleet-1").amount, 0.9);
 });
 
