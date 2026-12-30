@@ -29,7 +29,8 @@ export const townList = (onHere = () => {}) => {
   return towns;
 };
 
-// The same, waited for: the list, or null when it could not be read.
+// The list if it is here already, asking for nothing; and the same waited for, or null when it could not be read.
+export const townsHere = () => towns;
 export const townListRead = async () => { if (!townList()) await asked; return towns; };
 
 // Where the towns of a name stand, the more important first: [[lng, lat], …]. As the map writes them, folded as the map's other names are.
