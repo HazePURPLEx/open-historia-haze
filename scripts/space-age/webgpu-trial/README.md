@@ -38,7 +38,7 @@ Let a page's `make` return `pieces` ({ id: what it is }) and `piece(id, on)`, as
 
 ## Building
 
-`node scripts/space-age/webgpu-trial/build.mjs <new folder>` makes the app's own files. For Windows: unpack `electron-v<version in package-lock.json>-win32-x64.zip` from Electron's releases, delete `resources/default_app.asar`, put the made folder there as `resources/app`, rename `electron.exe`.
+`node scripts/space-age/webgpu-trial/build.mjs <new folder>` makes the app's own files; with `liss` behind it, only the Liss' street. For Windows: unpack `electron-v<version in package-lock.json>-win32-x64.zip` from Electron's releases, delete `resources/default_app.asar`, put the made folder there as `resources/app`, rename `electron.exe`.
 
 To try it without a graphics card: start Electron on the made folder with `--soft`. Its speeds then say nothing: WebGL and WebGPU are drawn by two different programs. `shoot.mjs` photographs single views.
 
