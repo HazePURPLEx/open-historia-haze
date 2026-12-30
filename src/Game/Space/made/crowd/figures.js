@@ -7,7 +7,7 @@ import { fitted } from "../look.js";
 export const ROW = 12;
 // How far off each fineness ends, in metres, for somebody of a man's height on a screen of 1,080 lines; beyond the last there is nobody.
 export const FAR = [13, 32, 85, 420], SHADE = 75, BLEND = 0.3;
-const HEAD = `attribute vec4 aAt,aHow,aRows,bone,much;uniform sampler2D moves;uniform vec2 movesIn;uniform vec3 neck;uniform float chest;
+const HEAD = `attribute vec4 aAt,aHow,aRows,bone,much;attribute float heady;uniform sampler2D moves;uniform vec2 movesIn;uniform vec3 neck;uniform float chest;
 vec4 bone_(float n,float r,float y){return textureLod(moves,vec2((n*3.+r+.5)*movesIn.x,(y+.5)*movesIn.y),0.);}
 void line_(float n,out vec4 X,out vec4 Y,out vec4 Z){X=bone_(n,0.,aRows.x);Y=bone_(n,1.,aRows.x);Z=bone_(n,2.,aRows.x);if(aRows.z>.004){X=mix(X,bone_(n,0.,aRows.y),aRows.z);Y=mix(Y,bone_(n,1.,aRows.y),aRows.z);Z=mix(Z,bone_(n,2.,aRows.y),aRows.z);}}
 void posed_(inout vec3 p,inout vec3 w){vec4 X,Y,Z,a,b,c;line_(bone.x,a,b,c);X=a*much.x;Y=b*much.x;Z=c*much.x;
@@ -18,7 +18,7 @@ float all_=1./much.x;X*=all_;Y*=all_;Z*=all_;
 #endif
 vec4 q=vec4(p,1.);p=vec3(dot(X,q),dot(Y,q),dot(Z,q));w=vec3(dot(X.xyz,w),dot(Y.xyz,w),dot(Z.xyz,w));
 #if BONES > 1
-float k_=position.w/32767.;if(k_>.01&&abs(aHow.y)>.01){line_(chest,a,b,c);vec4 n_=vec4(neck,1.);vec2 m_=vec2(dot(a,n_),dot(c,n_));float t_=aHow.y*k_,s_=sin(t_),o_=cos(t_);p.xz=m_+vec2(o_*(p.x-m_.x)+s_*(p.z-m_.y),-s_*(p.x-m_.x)+o_*(p.z-m_.y));w.xz=vec2(o_*w.x+s_*w.z,-s_*w.x+o_*w.z);}
+float k_=heady/32767.;if(k_>.01&&abs(aHow.y)>.01){line_(chest,a,b,c);vec4 n_=vec4(neck,1.);vec2 m_=vec2(dot(a,n_),dot(c,n_));float t_=aHow.y*k_,s_=sin(t_),o_=cos(t_);p.xz=m_+vec2(o_*(p.x-m_.x)+s_*(p.z-m_.y),-s_*(p.x-m_.x)+o_*(p.z-m_.y));w.xz=vec2(o_*w.x+s_*w.z,-s_*w.x+o_*w.z);}
 #endif
 float s=-sin(aHow.x),o=-cos(aHow.x);p=vec3(o*p.x-s*p.z,p.y,s*p.x+o*p.z)*aAt.w;w=vec3(o*w.x-s*w.z,w.y,s*w.x+o*w.z);}`;
 const DOTS = "float dot_(){return fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));}";
