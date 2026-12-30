@@ -1,4 +1,4 @@
-import test from "node:test"; import assert from "node:assert/strict"; import { above, easeOut, endAt, hidden, inside, intoBoot, movesWith, pairUp, rims, hoodOf, hoodOn, hoodOver } from "./layers.js";
+import test from "node:test"; import assert from "node:assert/strict"; import { above, easeOut, endAt, hidden, inside, intoBoot, movesWith, pairUp, rims, hoodOf, movedOut, placesOn } from "./layers.js";
 // A square sheet of cloth a hand wide, facing +z, at a depth; its points 1 cm apart.
 const sheet = (z, half = .10, step = .01) => { const n = Math.round(half * 2 / step) + 1, pos = [], nor = [], tri = []; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { pos.push(-half + i * step, -half + j * step, z); nor.push(0, 0, 1); if (i && j) { const a = j * n + i; tri.push(a - n - 1, a - n, a, a - n - 1, a, a - 1); } } const s = { pos: Float32Array.from(pos), nor: Float32Array.from(nor), tri: Uint32Array.from(tri), n }; s.rims = rims(s.pos, s.tri); return s; };
 test("how far a point is from the open edge", () => { const s = sheet(0), mid = (s.n * s.n - 1) / 2; assert.ok(Math.abs(s.rims[mid] - .08) < 1e-6 || s.rims[mid] >= .079); assert.equal(s.rims[0], 0); assert.ok(Math.abs(s.rims[s.n * 10 + 3] - .03) < 1e-6); });
@@ -44,6 +44,6 @@ test("a hood lies outside a coat, all its layers together; a collar is not a hoo
   const pos = [], P = [], N = []; for (const z of [-.06, -.066]) for (let x = -.18; x < .181; x += .02) for (let y = 1.3; y < 1.45; y += .02) pos.push(x, y, z);   // (its two sides, 6 mm apart, both inside the coat)
   for (let x = -.24; x < .241; x += .02) for (let y = 1.1; y < 1.5; y += .02) { P.push(x, y, -.075); N.push(0, 0, -1); }
   const n = pos.length / 3, free = new Uint8Array(Math.ceil(n / 8)).fill(255), own = hoodOf({ pos, free }); assert.equal(own.length, n); assert.equal(hoodOf({ pos: pos.map((v, i) => (i % 3 ? v : v / 3)), free }), null); assert.equal(hoodOf({ pos }), null);
-  const on = hoodOn(own, pos, P, N, new Float32Array(P.length / 3).fill(.08)), now = Float32Array.from(pos); assert.ok(hoodOver(on, now, P, N)); for (let i = 0; i < n; i++) { assert.ok(now[i * 3 + 2] < -.0795, `${now[i * 3 + 2]}`); assert.ok(Math.abs(now[i * 3] - pos[i * 3]) < 1e-6); if (i < n / 2) assert.ok(Math.abs(now[i * 3 + 2] - now[(i + n / 2) * 3 + 2] - .006) < 1e-5); }
-  assert.equal(hoodOver(on, now, P, N), false);
+  const on = placesOn(own, pos, P, N, new Float32Array(P.length / 3).fill(.08)), now = Float32Array.from(pos); assert.ok(movedOut(on, now, P, N)); for (let i = 0; i < n; i++) { assert.ok(now[i * 3 + 2] < -.0795, `${now[i * 3 + 2]}`); assert.ok(Math.abs(now[i * 3] - pos[i * 3]) < 1e-6); if (i < n / 2) assert.ok(Math.abs(now[i * 3 + 2] - now[(i + n / 2) * 3 + 2] - .006) < 1e-5); }
+  const once = now.slice(); movedOut(on, now, P, N); assert.ok(now.every((v, i) => Math.abs(v - once[i]) < 1e-5));
 });
