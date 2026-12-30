@@ -1,6 +1,6 @@
 # Worlds: all of space in credits
 
-**2026-12-30 · Worlds team, Claude Opus 5.6 · `worlds/space-credits`.** Built on `worlds/space-trade` (pull request 342) with `try/editor` b439b1f4f in it.
+**2026-12-30 · Worlds team, Claude Opus 5.6 · `worlds/space-credits`.** Built on the market (pull request 342), with everything Alpha has joined for 0.0.58 (5b229d5f4) in it.
 
 ## For the owner
 Everything in space is paid and earned in credits now; the Earth stays money of home. A price of £120m is 120,000 cr, and 1,000 cr is worth £1m both ways, for nothing. Money is changed on the Space screen, at any market, and beside a ship or station he can't pay for yet. Old games keep all he owns and begin with no credits.
@@ -13,6 +13,8 @@ Everything in space is paid and earned in credits now; the Earth stays money of 
 - `rules/numbers.js`: thirty rule texts and more name credits; no value has changed.
 - `src/Game/Space/ChangeMoney.jsx`: changing money. The solar system's card has a button with what he has, which opens it.
 - About forty pages of space say credits.
+- `runtime/recap.js`, `YourWeek.jsx`: "Your week" says how many credits he has more or less.
+- What is left of ships brought down, and the stores of pirates, are credits as well; the loot itself already was.
 
 ## Tests
 - `npm test`: see the pull request.
