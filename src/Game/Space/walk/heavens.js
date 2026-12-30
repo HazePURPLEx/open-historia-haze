@@ -11,6 +11,7 @@ import { spotOf, SUN, GREAT_PLACES, sameDice } from "../../../runtime/space/age/
 import { themeOf } from "../../../runtime/space/age/worldThemes.js";
 import { starNamed, starOf, worldsRound } from "../../../runtime/space/age/stars.js";
 import { step } from "../ground/land.js";
+import { ordinaryOf } from "../open/ordinary.js";
 import { typeOf } from "../world/worldTypes.js";
 import { NEAR_STARS } from "../zoom/levels.js";
 
@@ -30,7 +31,7 @@ const AU = Object.freeze({ moon: 1, mercury: 0.387, venus: 0.723, mars: 1.524, c
 // Where the light is paler than its suns' own colour, so that its ground looks as it does from space: the moons of the violet giant and of the three other giants made from the owner's models, and the world of glass.
 const PALE = Object.freeze({ "p:r165-8:5": [0.97, 0.95, 0.96], "p:barnards-star:5": [0.9, 0.95, 1], "p:wolf-359:5": [1, 0.96, 0.9], "p:epsilon-indi:3": [1, 0.96, 0.92], "p:kapteyns-star:4": [1, 0.98, 0.93], [GLASS]: [0.93, 0.94, 1] });
 const OWN = Object.freeze({ venus: ["#efd9a6", "#cfa45c"], saturn: ["#d08a42", "#8f5420"] });
-const AIRS = Object.freeze([["#c4e2dc", "#3d8b98"], ["#f0dcb4", "#b98f56"], ["#f0ccb8", "#a8675a"], ["#b4cdec", "#2456a4"], ["#dde8c6", "#7c9c78"], ["#e6e0d2", "#8a94a0"], ["#cfe6ee", "#2f7fb4"]]), FIRE = ["#c9714a", "#4c2c24"];
+const AIRS = Object.freeze([["#c4e2dc", "#3d8b98"], ["#f0dcb4", "#b98f56"], ["#f0ccb8", "#a8675a"], ["#b4cdec", "#2456a4"], ["#dde8c6", "#7c9c78"], ["#e6e0d2", "#8a94a0"], ["#cfe6ee", "#2f7fb4"]]), FIRE = ["#c9714a", "#4c2c24"], COLD = ["#c2dcf0", "#2f64a8"]; // (COLD: over ordinary worlds of ice. Under a pale sky of another colour their snow had no shadows, and its mountains no shape.)
 
 // The rings the map draws round a giant of another star (zoom/zoomView.js ofStar: the same throws in the same order).
 const RINGS = [[[0.86, 0.78, 0.62], 1.34, 2.3, 1.05], [[0.62, 0.56, 0.5], 1.5, 2.15, 0.62], [[0.72, 0.8, 0.86], 1.85, 2.3, 0.9], [[0.8, 0.6, 0.44], 1.34, 1.8, 1]];
@@ -58,7 +59,7 @@ export const heavensOf = (place, bars, { over = null } = {}) => {
   const great = GREAT_PLACES.filter(({ key }) => ["eagle", "carina", "perseus", "crab"].includes(key)).reduce((best, one) => Math.min(best, Math.hypot(one.x - spot.x, one.y - spot.y)), 1e9), close = 1 - step(400, 3200, great), hues = [[[1, 0.34, 0.26], [0.30, 0.62, 0.86]], [[0.95, 0.52, 0.22], [0.22, 0.62, 0.62]], [[0.40, 0.70, 0.95], [0.9, 0.42, 0.34]], [[0.95, 0.72, 0.42], [0.66, 0.28, 0.22]]][Math.floor(dice() * 4)];
   const gas = { dir: dirOf((18 + 34 * dice()) * DEG, round + 2.2 + 1.6 * dice()), wide: 0.34 + 0.24 * dice() + 0.45 * close, much: star ? 0.30 + 0.45 * dice() + 1.0 * close : 0.16, a: hues[0], b: hues[1], seed: dice() * 7 }; if (theme?.sky.gas) { [gas.a, gas.b] = theme.sky.gas; band.much *= 0.3; }
   // Air of its own colour, or null for the one every sky has (air.js): dusty while it is thin, and blue as ours once he has made it so.
-  let air = null; if (OWN[place]) air = { low: OWN[place][0], high: OWN[place][1], ours: step(0.12, 0.62, bars.warmth), thick: true }; else if (world?.star && place !== NOVA && bars.air >= 0.1) { const set = world.kind === "lava" ? FIRE : AIRS[Math.floor(dice() * AIRS.length)]; air = { low: set[0], high: set[1], ours: 0 }; }
+  let air = null; if (OWN[place]) air = { low: OWN[place][0], high: OWN[place][1], ours: step(0.12, 0.62, bars.warmth), thick: true }; else if (world?.star && place !== NOVA && bars.air >= 0.1) { const set = world.kind === "lava" ? FIRE : AIRS[Math.floor(dice() * AIRS.length)]; air = world.kind === "ice" && ordinaryOf(place) ? { low: COLD[0], high: COLD[1], ours: 0.75 } : { low: set[0], high: set[1], ours: 0 }; }
   if (PALE[place]) for (const one of suns) one.tint = PALE[place];
   if (theme && (bars.air >= 0.1 || theme.sky.thin)) { const { sky } = theme; air = { ...sky, ours: 0 }; suns[0].tint = sky.sun; }
   if (theme?.sky.stars) { [gas.a, gas.b, band.tint] = theme.sky.stars; band.heart *= 0.3; } // (All of it is of one piece there: worldThemes.js.)

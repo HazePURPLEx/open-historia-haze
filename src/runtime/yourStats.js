@@ -290,8 +290,28 @@ const SAYS = {
   paragon: (w) => `People come to stand behind you ${up(w.followers)} faster`,
   ringControl: (w) => `What your powers do counts for ${up(w.powers)} more`,
 };
+// The same while it is so low that some of it still comes to nothing: "0% less, 0% more and 0% cheaper" told a new life nothing.
+const RISES = {
+  fitness: (w) => `You count for ${Math.round(w.men)} men in a street fight. As it rises you count for more, and heal faster`,
+  intellect: () => "As it rises the Workshop is faster, and so is research in its field",
+  charm: (w) => `${part(w.likesBack)} of those you like on the dating app like you back. As it rises more do, and your movements grow faster`,
+  connections: () => "As it rises the offers that come to you are bigger, and the big papers say yes sooner",
+  reputation: () => "As it rises loans and mortgages cost less, and people go further when you ask for more",
+  business: () => "As it rises your companies grow faster, and investors and buyers pay more",
+  leadership: () => "As it rises your staff get more done, and your men count for more",
+  politicalInfluence: () => "As it rises what you do in a vote counts more",
+  underworld: () => "As it rises boroughs and gangs cost less, dealers sell more, and the black market is cheaper",
+  warlord: () => "As it rises your soldiers and robots fight better",
+  architect: () => "As it rises your companies cost less to run",
+  paragon: () => "As it rises people come to stand behind you faster",
+  ringControl: () => "As it rises what your powers do counts for more",
+};
 // What a bar does for him at `value`, in a line; and what level 5 gives besides.
-export const barDoes = (key, value) => (SAYS[key] ? SAYS[key](atWork(key, value)) : "");
+export const barDoes = (key, value) => {
+  if (!SAYS[key]) return "";
+  const now = atWork(key, value), said = SAYS[key](now);
+  return RISES[key] && /\b0%/.test(said) ? RISES[key](now) : said;
+};
 export const barExtra = (key) => rowOf(key)?.extra || "";
 // The same as it stands today, with a life's bonus doubled where he is the Emperor in full; and what the woman of that life brings now, or "".
 export const barDoesNow = (world, key) => { const now = statsAtWork(world); return now.inFull && LIVES.some((one) => one.key === key) ? SAYS[key](now) : barDoes(key, barValue(world, key)); };
