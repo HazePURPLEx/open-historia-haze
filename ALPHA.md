@@ -113,14 +113,18 @@ Look first whether the owner's own commits lie in between: those stay. Mend or `
 Say what is out, what you looked at and what you didn't. Then the top of [BOARD.md](BOARD.md), the line in [HANDOVER.md](HANDOVER.md) and section 11 here.
 
 ## 11. Where things stand
-*30 December, 00:50, London.*
+*30 December, 01:20, London.*
 
-**Going out now:** 72 was merged into `test-client` at 00:42 (`d90494658`, the content of `try/editor` `29c335abc`). Windows builds it as 0.0.38, run 38. **So every notice in `29c335abc` has shipped:** add no lines to them.
+**Out:** Windows 0.0.38, `d90494658` on `test-client` (the content of `try/editor` `29c335abc`), sent at 00:42. It updates from 0.0.37 and its server starts; not tried on a real PC by us. **Every notice in `29c335abc` has shipped:** add no lines to them.
 
-**Next: nine pull requests, joined on the branch `claude/alpha-join-3` (`020b13f3f`), not yet in `try/editor`:** 57, 59, 60, 62, 63, 66, 68, 70, 71. The clash of 59 with 57, 66 and 68 is mended word by word; the loops of 67 are untouched.
-- Done: the changes read, the build passes, each new world's shaders timed in Windows' compiler (below).
-- Under way: the full tests.
-- To do, in this order: play the built game; move the notice lines of 57, 66 and 70 out of shipped notices into new ones; look at the green grass on the white salt of 59; push to `try/editor`; open the next pull request into `test-client`.
+**Next: nine pull requests, joined on the branch `claude/alpha-join-4` (`78bf6b3ac`), not yet in `try/editor`:** 57, 59, 60, 62, 63, 66, 68, 70, 71. Their news stands in two new notices.
+- Done: the changes read; the shaders timed in Windows' compiler; the full tests on `020b13f3f` (18,148 passed, only the 26 known failures); the build of `db903cf7c`.
+- Played and good: a saved game, the zoom to the galaxy, flying, getting out on the rose lakes, a month's skip, Undo (the save is exactly as before).
+- Found and mended (`db903cf7c`): 59 gave the air a uniform named `glow`, which the guns in his hands have too, so no gun was drawn on any world. There is a test for it now.
+- Under way: the tests of the space part after that mend, and a look at the gun.
+- To do: walk on the Ordin's and the Berrotur's worlds, the Editor (the dress, the leathers, Zadie), a new game; push to `try/editor`; open the next pull request into `test-client` and merge it.
+
+**After them:** 76 (choose a space port; it clashes in `land/scene.js`, and its words stand in two notices that have shipped: give it a new one), 77 (special worlds sooner on Windows), 78 (the Hrogarn's world; new name for the uniform `glow` in `walk/air.js`: `rimGlow`), 79 (places and markers), 75 (Harper), then 65 and 50. The owner has said yes to 76, 78 and 79.
 
 **Left out:** 69 (the Kessari woman), until the owner has read one line of its text about who never gets her face by chance.
 
