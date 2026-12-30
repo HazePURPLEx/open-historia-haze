@@ -7,6 +7,7 @@ import { countryNow } from "../../countryNow.js";
 import { isGameDate } from "../../gameDates.js";
 import { provincesOf } from "../../regions/provinces.js";
 import { ageOf } from "./record.js";
+import { lookedUp } from "../../worldLookups.js";
 
 const read = new WeakMap(), text = (value) => String(value ?? "").replace(/\s+/g, " ").trim().slice(0, 80);
 export const portOf = (world) => {
@@ -15,4 +16,11 @@ export const portOf = (world) => {
   return read.get(raw);
 };
 // The country it stands in today, or "" where that is no more.
-export const landOfPort = (world) => { const port = portOf(world); return port ? (port.province && provincesOf(world).find(({ id }) => id === port.province)?.country) || countryNow(world, port.country) : ""; };
+// (Its province is looked for once in a list of them: a skip asks for every country of every day, and the list stays while nobody takes land.)
+let found = { list: null, province: "", country: "" };
+const holderOf = (world, province) => {
+  const list = provincesOf(world);
+  if (found.list !== list || found.province !== province) found = { list, province, country: list.find(({ id }) => id === province)?.country };
+  return found.country;
+};
+export const landOfPort = (world) => lookedUp(world, "landOfPort", () => { const port = portOf(world); return port ? (port.province && holderOf(world, port.province)) || countryNow(world, port.country) : ""; });

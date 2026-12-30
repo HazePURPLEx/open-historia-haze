@@ -12,7 +12,7 @@ import React, { useMemo, useState } from "react";
 import { HOME_KINDS, homeKindOf, nextHome } from "../../runtime/homeRise.js";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { ageNow, hasStopped } from "../../runtime/ages.js";
-import { powerIsOff, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
+import { newestFirst, powerIsOff, monthsBehind, nextBirthday, normalizeCharacter, powerReadiness, withoutCharacterRecord, withCharacterRecord, withPropertyEdit } from "../../runtime/character.js";
 import { workersOf } from "../../runtime/workers.js";
 import { isProperty } from "../../runtime/property.js";
 import { relicsOf } from "../../runtime/space/age/relics.js";
@@ -41,7 +41,7 @@ export const ensureScreenStyles = () => {
   const style = document.createElement("style");
   style.id = STYLE_ID;
   style.textContent = `
-  .ohc-screen { background: #0f1318; border: 1px solid rgba(244,241,234,0.1); border-radius: 16px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); color: ${INK}; display: flex; flex-direction: column; left: calc(0.5rem + var(--moved-x, 0px) + min(3.6rem, max(var(--oh-right-drawer-safe-offset, 0px), (78.125rem - 100vw) * 99))); margin: 0 auto; max-width: 1120px; position: fixed; right: calc(0.5rem + var(--oh-right-drawer-safe-offset, 0px) - var(--moved-x, 0px)); top: calc(var(--window-top, 0.75rem) + var(--moved-y, 0px)); bottom: calc(4.75rem + env(safe-area-inset-bottom, 0px)); z-index: 9998; overflow: hidden; }
+  .ohc-screen { background: #0f1318; border: 1px solid rgba(244,241,234,0.1); border-radius: 16px; box-shadow: 0 24px 64px rgba(0,0,0,0.55); color: ${INK}; display: flex; flex-direction: column; left: calc(0.5rem + var(--moved-x, 0px) + min(3.6rem, max(var(--oh-right-drawer-safe-offset, 0px), (78.125rem - 100vw) * 99))); margin: 0 auto; max-width: 1120px; position: fixed; right: calc(0.5rem + var(--oh-right-drawer-safe-offset, 0px) - var(--moved-x, 0px)); top: calc(var(--window-top, 0.75rem) + var(--moved-y, 0px)); bottom: calc(4.75rem + var(--oh-bars-up, 0px) + env(safe-area-inset-bottom, 0px)); z-index: 9998; overflow: hidden; }
   .ohc-header { align-items: center; border-bottom: 1px solid ${LINE}; display: flex; gap: 1rem; padding: 1rem 1.25rem; }
   .ohc-body { display: grid; flex: 1; grid-template-columns: 12.5rem minmax(0, 1fr); min-height: 0; }
   .ohc-nav { border-right: 1px solid ${LINE}; display: flex; flex-direction: column; gap: 0.2rem; overflow-y: auto; padding: 0.8rem 0.6rem; }
@@ -120,8 +120,10 @@ export const CharacterHeader = ({ name, sheet, person, home, date, fortune, fmt,
         {counts.length > 0 && <div className="oh-sheet-counts">{counts.map((stat) => <span key={stat.key} data-no-translate>{stat.icon ? `${stat.icon} ` : ""}{stat.label} <b>{Number(record.values[stat.key] ?? 0).toLocaleString("en-GB")}</b></span>)}</div>}
         {children ? <div className="oh-person-press">{children}</div> : null}
       </div>
-      {hasYourStats({ person }) && <OnForm world={{ person, character: sheet }} date={date} />}
-      {onMoney ? <button type="button" className="oh-sheet-money" onClick={onMoney}>{money}</button> : <div className="oh-sheet-money">{money}</div>}
+      <div className="oh-sheet-side">
+        {hasYourStats({ person }) && <OnForm world={{ person, character: sheet }} date={date} />}
+        {onMoney ? <button type="button" className="oh-sheet-money" onClick={onMoney}>{money}</button> : <div className="oh-sheet-money">{money}</div>}
+      </div>
     </header>
   );
 };
@@ -211,8 +213,8 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
           <div data-no-translate style={{ color: ACCENT, fontSize: "1.3rem", fontWeight: 800, marginBottom: "0.3rem" }}>{fmt(worth.total)}</div>
           <Line left="Fortune" right={fortune === undefined ? "—" : fmt(worth.fortune)} />
           {worth.cash > 0 && <Line left="Cash on you" right={fmt(worth.cash)} />}
-          {worth.accounts > 0 && <Line left="Your companies' accounts" right={fmt(worth.accounts)} />}
-          <Line left="Businesses (your share)" right={fmt(worth.businesses)} />
+          {worth.accounts > 0 && <Line whole left="Your companies' accounts" right={fmt(worth.accounts)} />}
+          <Line whole left="Businesses (your share)" right={fmt(worth.businesses)} />
           {worth.centres > 0 && <Line left="Data centres" right={fmt(worth.centres)} />}
           {worth.shares > 0 && <Line left="Shares" right={fmt(worth.shares)} />}
           <Line left="Possessions" right={fmt(worth.possessions)} />
@@ -222,7 +224,7 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
           <Line left="Going out" right={fmt(-costs)} tone={RED} />
           {tax > 0 && <Line left="of which income tax" right={fmt(-tax)} tone={RED} />}
           <Line left="Each month, all told" right={fmt(Math.round(monthly), { signed: true })} tone={monthly < 0 ? RED : GREEN} />
-          {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.86rem", marginTop: "0.3rem" }}>{lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
+          {lasts !== null && <div style={{ color: lasts < 3 ? RED : SOFT, fontSize: "0.86rem", marginTop: "0.3rem" }}>{lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts).toLocaleString("en-GB")} month${Math.floor(lasts) === 1 ? "" : "s"}.`}</div>}
         </Card>
         <Card title="Education & Work">
           {!studying.length && !working.length && !posts.length && <Line left="Not studying or working." />}
@@ -253,9 +255,9 @@ export const OverviewTab = ({ sheet, worth, fortune, fmt, date, person, schedule
         <Card title="Money in and out">
           {!sheet.ledger.length && <Line left="Nothing yet." />}
           {/* A cash line moves his pocket, not his bank: its amount is its cash. */}
-          {[...sheet.ledger].reverse().slice(0, 6).map((line, index) => {
+          {newestFirst(sheet.ledger).slice(0, 6).map((line, index) => {
             const sum = line.amount || line.cash || 0;
-            return <Line key={`${line.date}${index}`} left={`${line.text}${!line.amount && line.cash ? " (cash)" : ""}`} right={fmt(sum, { signed: true })} tone={sum < 0 ? RED : GREEN} />;
+            return <Line key={`${line.date}${index}`} whole left={`${line.text}${!line.amount && line.cash ? " (cash)" : ""}`} right={fmt(sum, { signed: true })} tone={sum < 0 ? RED : GREEN} />;
           })}
         </Card>
       </div>
@@ -364,7 +366,7 @@ export const PossessionsTab = ({ sheet, locked, busy, write, writeWorld, fmt, Re
     <>
       <WornPanel sheet={sheet} schedule={schedule} date={date} locked={locked} busy={busy} write={write} writeWorld={writeWorld} figure={figure} />
       <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.6rem", marginBottom: "0.8rem" }}>
-        <input value={find} onChange={(event) => setFind(event.target.value)} placeholder="Search your things" aria-label="Search your things"
+        <input value={find} onChange={(event) => setFind(event.target.value)} placeholder="Search your equipment" aria-label="Search your equipment"
           style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, flex: "1 1 12rem", font: "inherit", fontSize: "0.95rem", minWidth: 0, padding: "0.45rem 0.65rem" }} />
         <select value={sort} onChange={(event) => setSort(event.target.value)} aria-label="Sort"
           style={{ background: "rgba(0,0,0,0.3)", border: `1px solid ${LINE}`, borderRadius: "8px", color: INK, font: "inherit", fontSize: "0.95rem", padding: "0.42rem 0.5rem" }}>
@@ -527,4 +529,4 @@ export const PropertiesTab = ({ sheet, locked, busy, write, fmt, RecordForm, for
   );
 };
 
-const smallButton = (tone) => ({ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: tone, cursor: "pointer", font: "inherit", fontSize: "0.84rem", fontWeight: 700, padding: "0.18rem 0.6rem" });
+const smallButton = (tone) => ({ background: "transparent", border: `1px solid ${LINE}`, borderRadius: "999px", color: tone, cursor: "pointer", font: "inherit", fontSize: "0.88rem", fontWeight: 700, minHeight: "2rem", padding: "0.2rem 0.8rem" });

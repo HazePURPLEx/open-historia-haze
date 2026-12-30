@@ -10,6 +10,7 @@ import { placeAt } from "../../../runtime/space/places.js";
 import { NOVA } from "../../../runtime/space/age/novaWorld.js";
 import { SEA_DRY, seaLevel } from "../../../runtime/space/age/madeGround.js";
 import { beltsOf, isGiant, SKIN, skinOf, sparksOf } from "../globes.js";
+import { mapsBeside } from "./mapsBeside.js";
 import { COMES, windsOf } from "./windsGl.js";
 
 export { SEA_DRY, seaLevel };
@@ -43,11 +44,12 @@ export const roughMaps = (place) => {
 };
 
 const BASE = import.meta.env?.BASE_URL || "/";
-export const pointsOf = async (url) => {
+const pointsHere = async (url) => {
   const image = new Image(); image.src = URL.createObjectURL(await (await fetch(url)).blob()); await image.decode(); URL.revokeObjectURL(image.src);
   const canvas = document.createElement("canvas"); canvas.width = image.naturalWidth; canvas.height = image.naturalHeight; const g = canvas.getContext("2d", { willReadFrequently: true }); g.drawImage(image, 0, 0);
   return { w: canvas.width, h: canvas.height, data: g.getImageData(0, 0, canvas.width, canvas.height).data };
 };
+export const pointsOf = (url) => mapsBeside({ points: url }, () => pointsHere(url));
 const kept = new Map(), once = (key, make) => { if (!kept.has(key)) kept.set(key, make().catch((error) => { kept.delete(key); throw error; })); return kept.get(key); };
 const file = (path) => once(path, () => pointsOf(`${BASE}${path}`));
 /** A picture under public/: { w, h, data (rgba) }. */
@@ -96,7 +98,7 @@ export const silvered = ({ w, h, data }, dye = null) => {
 const dyedMoon = async (dye) => { const { heights, rivers, base } = await loadMaps("moon"); return { heights: silvered(heights), rivers: silvered(rivers), base: { ...silvered(base, dye), merc: base.merc } }; };
 // (The moon of sulphur, under the violet storm, has maps of its own: scripts/space-age/sulphur/bake.py.)
 const sulphur = async () => { const [heights, base] = await Promise.all(["heights", "base"].map((name) => file(`space/worlds/sulphur/${name}.webp`))); return { heights, rivers: { w: 4, h: 4, data: new Uint8ClampedArray(64) }, base: { ...base, merc: false } }; };
-export const loadSkin = (skin) => once(`skin:${skin}`, async () => ({ ...(skin === "sulphur" ? await sulphur() : DYES[skin] ? await dyedMoon(DYES[skin]) : roughMaps(skin)), clouds: await file("mars/clouds.webp") }));
+export const loadSkin = (skin) => once(`skin:${skin}`, async () => ({ ...(skin === "sulphur" ? await sulphur() : DYES[skin] ? await dyedMoon(DYES[skin]) : await mapsBeside({ rough: skin }, () => roughMaps(skin))), clouds: await file("mars/clouds.webp") }));
 // Everything of one world, fetched or made the first time it is looked at.
 export const loadMaps = (place) => once(`world:${place}`, async () => {
   if (!FILES[place]) return loadSkin(skinFor(place));

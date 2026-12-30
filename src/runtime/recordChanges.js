@@ -39,10 +39,12 @@ import { normalizeFormations } from "./formations.js";
 import { normalizeUnits } from "./units.js";
 import { normalizeSpace } from "./space/atWork.js";
 import { spaceMoved, withLaunchesBack } from "./space/program.js";
+import { formatGameDateReadable } from "./gameDates.js";
 import { netBack, netMoved, netSaid, normalizeNet } from "./net/kept.js";
 import { takenKept, takenMoved } from "./taking.js";
 import { gangsKept, gangsMoved } from "./turf/trade.js";
 import { plotsKept, plotsMoved } from "./plots.js";
+import { markersKept, markersMoved } from "./ownMarkers.js";
 import { normalizeWarOrders } from "./warOrders.js";
 import { normalizeReligions, religionsBack } from "./religions/kept.js";
 import { religionsMoved } from "./religions/religions.js";
@@ -54,7 +56,10 @@ import { withNoneWaiting } from "./rostraPeople.js";
 import { houseMoved, normalizeHouse } from "./theHouse.js";
 import { normalizeWeb, webMoved } from "./theWeb.js";
 
-export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots"]);
+// A day as it is read on the record of changes.
+const dayOf = (date) => formatGameDateReadable(date, "D MMM YYYY") || date;
+
+export const RECORD_SECTIONS = Object.freeze(["household", "character", "science", "schedule", "circle", "government", "person", "ventures", "deals", "sceneNights", "sceneDrive", "sceneKeeps", "phone", "advisorOrders", "paths", "domesticPolitics", "domesticEligibility", "laws", "lifeThreads", "votes", "countrySums", "regions", "warOrders", "hisUnits", "hisFormations", "hisSpace", "net", "offices", "gangs", "taken", "web", "house", "religions", "plots", "ownMarkers"]);
 export const RECORD_CHANGES_MOST = 200;
 export const RECORD_UNDO_MOST = 12;
 const NOTES_MOST = 40;
@@ -74,6 +79,8 @@ const NORMALIZE = {
   gangs: gangsKept,
   // The plots he has on the Atlas (plots.js).
   plots: plotsKept,
+  // The markers he put on the map (ownMarkers.js).
+  ownMarkers: markersKept,
   // The Architect's web (theWeb.js).
   web: normalizeWeb,
   // And who of it sits where, and what is voted on (theHouse.js).
@@ -157,7 +164,7 @@ const wholeList = (key, idOf) => (now, was) => {
 // How a snapshot is put back: whole, but for the schedule's plan, put back into the schedule as it now is.
 const RESTORE = {
   taken: wholeList("taken", (row) => `${row.who}|${row.what ?? row.drug}|${row.date}`),
-  plots: wholeList("plots", (row) => row.id),
+  plots: wholeList("plots", (row) => row.id), ownMarkers: wholeList("ownMarkers", (row) => row.id),
   votes: wholeList("votes", (row) => row.id), countrySums: wholeList("countrySums", (row) => row.country), regions: withRegionsBack, religions: religionsBack, hisUnits: wholeList("hisUnits", (row) => row.id), hisFormations: wholeList("hisFormations", (row) => row.id),
   // (As they were, but for one a time skip has carried out since, which is not told again: one that is gone, and whose war has been worked
   // out to a later day than it was given on, or which the story's war has on its record.)
@@ -354,7 +361,7 @@ const householdNotes = (beforeRaw, afterRaw) => {
   for (const row of [...own.added, ...own.removed, ...own.changed.map(([, now]) => now)]) notes.push(`Log record updated: ${text(row.name, 60)}`);
   if (told) notes.splice(told);
   const chronicle = compare(b.chronicle, a.chronicle, (r) => fold(r.id || `${r.date} ${r.text}`));
-  for (const r of chronicle.added.slice(0, 3)) notes.push(`Chronicle${r.date ? ` (${r.date})` : ""}: ${clip(r.text, 90)}`);
+  for (const r of chronicle.added.slice(0, 3)) notes.push(`Chronicle${r.date ? ` (${dayOf(r.date)})` : ""}: ${clip(r.text, 90)}`);
   if (chronicle.added.length > 3) notes.push(`Chronicle: ${chronicle.added.length - 3} more entries`);
   if (chronicle.removed.length) notes.push(`Chronicle: ${chronicle.removed.length} entr${chronicle.removed.length === 1 ? "y" : "ies"} removed`);
   if (chronicle.changed.length) notes.push(`Chronicle: ${chronicle.changed.length} entr${chronicle.changed.length === 1 ? "y" : "ies"} edited`);
@@ -516,15 +523,15 @@ const scheduleNotes = (beforeRaw, afterRaw) => {
   for (const r of entries.removed) notes.push(`Schedule: − ${r.kind} ${text(r.what, 60)}`);
   for (const [was, now] of entries.changed) notes.push(`Schedule: ${now.kind} ${text(now.what, 60)}${was.active && !now.active ? " paused" : !was.active && now.active ? " resumed" : " updated"}`);
   const away = compare(b.away, a.away, (r) => `${r.date} ${fold(r.where)}`);
-  for (const r of away.added) notes.push(`Away ${r.date}${r.until ? ` to ${r.until}` : ""}${r.where ? `: ${text(r.where, 50)}` : ""}`);
-  for (const r of away.removed) notes.push(`Away on ${r.date} cancelled`);
-  for (const [, r] of away.changed) notes.push(`Away on ${r.date} updated`);
+  for (const r of away.added) notes.push(`Away ${dayOf(r.date)}${r.until ? ` to ${dayOf(r.until)}` : ""}${r.where ? `: ${text(r.where, 50)}` : ""}`);
+  for (const r of away.removed) notes.push(`Away on ${dayOf(r.date)} cancelled`);
+  for (const [, r] of away.changed) notes.push(`Away on ${dayOf(r.date)} updated`);
   if (b.settings.home !== a.settings.home) notes.push(`Home: ${text(a.settings.home, 60) || "none"}`);
   // His Week Planner's plans (schedule.js): made, dropped, and what a time skip said came of them.
   const plans = compare(b.plans || [], a.plans || [], (r) => r.id);
-  for (const r of plans.added) notes.push(`Plan: + ${text(r.what, 60)} (${r.date}${r.part ? ` ${r.part}` : ""})`);
-  for (const r of plans.removed) if (r.status === "planned") notes.push(`Plan: − ${text(r.what, 60)} (${r.date})`);
-  for (const [was, now] of plans.changed) notes.push(was.status !== now.status ? `${text(now.what, 60)} (${now.date}): ${now.status}${now.outcome ? `, ${text(now.outcome, 80)}` : ""}` : `Plan: ${text(now.what, 60)} (${now.date}) updated`);
+  for (const r of plans.added) notes.push(`Plan: + ${text(r.what, 60)} (${dayOf(r.date)}${r.part ? ` ${r.part}` : ""})`);
+  for (const r of plans.removed) if (r.status === "planned") notes.push(`Plan: − ${text(r.what, 60)} (${dayOf(r.date)})`);
+  for (const [was, now] of plans.changed) notes.push(was.status !== now.status ? `${text(now.what, 60)} (${dayOf(now.date)}): ${now.status}${now.outcome ? `, ${text(now.outcome, 80)}` : ""}` : `Plan: ${text(now.what, 60)} (${dayOf(now.date)}) updated`);
   return notes;
 };
 // The inner circle and friends (runtime/circle.js): who joined or left, a new deed, and what else changed on a card.
@@ -671,7 +678,7 @@ const NOTES_OF = {
   plots: plotsMoved,
   web: webMoved,
   house: houseMoved,
-  taken: takenMoved,
+  taken: takenMoved, ownMarkers: markersMoved,
   votes: votesMoved, countrySums: () => ["How the country feels about its government changed"], regions: () => ["How one part of the country is doing changed"], warOrders: () => ["Your part in a war changed"], hisUnits: unitsMoved, hisSpace: spaceMoved, net: netMoved, hisFormations: () => ["Your formations changed"], religions: religionsMoved,
   offices: (before, after) => Object.entries(officesMoved(before, after)).slice(0, 4).map(([country, was]) => {
     const now = after?.politicalActors?.byPolity?.[country], name = (holder) => (typeof holder === "string" ? holder : holder?.name) || "nobody";
@@ -798,12 +805,18 @@ export const normalizeRecordChanges = (value) => list(value)
   }))
   .slice(-RECORD_CHANGES_MOST);
 
-// Only the newest RECORD_UNDO_MOST undoable entries keep what they need to be undone.
+// Only the newest RECORD_UNDO_MOST undoable entries keep what they need to be undone, and none that no undo can reach any more: a time skip has changed the
+// same records since (undoPlanFor: that turn is rolled back instead, which brings back the save as it was). In a long game each of his orders in space kept
+// a third of a megabyte, twelve of them two thirds of the save, and all of it was written again at every press.
 const trimSnapshots = (entries) => {
   let kept = 0;
+  // Of the entries after the one looked at: what those that can't be undone have changed, and what goes back with any that would have to go back too.
+  const shut = new Set();
   return entries.slice().reverse().map((entry) => {
+    const lost = !entry.undone && (!entry.undoable || entry.sections.some((key) => shut.has(key)));
+    if (lost) for (const key of entry.sections) shut.add(key);
     if (!entry.snapshot) return entry;
-    if (entry.undoable && !entry.undone && kept < RECORD_UNDO_MOST) {
+    if (!lost && entry.undoable && !entry.undone && kept < RECORD_UNDO_MOST) {
       kept += 1;
       return entry;
     }
@@ -898,7 +911,7 @@ export const undoPlanFor = (world, id) => {
     plan.push(entry);
     for (const key of entry.sections) touched.add(key);
   }
-  const stuck = plan.find((entry) => !entry.undoable || !entry.snapshot);
+  const stuck = plan.find((entry) => !entry.undoable) || plan.find((entry) => !entry.snapshot);
   if (stuck) {
     return {
       entries: plan,

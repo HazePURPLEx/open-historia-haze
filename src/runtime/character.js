@@ -510,6 +510,10 @@ const withIds = (records, prefix, from = 0) => {
   });
 };
 
+// His money's lines as they are read: the newest day first, the last written first within a day. (A skip writes a business's week, on its own day, beside
+// what fell due at the skip's end.)
+export const newestFirst = (ledger) => [...list(ledger)].reverse().sort((a, b) => (isGameDate(a?.date) && isGameDate(b?.date) ? compareGameDates(b.date, a.date) : 0));
+
 // --- His date of birth ------------------------------------------------------------------------
 //
 // "we set his age but how would game handle DOB?" / "On this tab perhaps we could add a option to enter your custom
@@ -623,7 +627,7 @@ const buildsKept = (source) => {
 const sourceOf = (raw) => (raw && typeof raw === "object" ? raw : {});
 // A row of his that is in order already is given back as it stands (settledRows.js); his things by the categories he sorts them in.
 const asIs = {
-  business: settledRows(normalizeBusiness), identity: settledRows(normalizeIdentity), power: settledRows(normalizePower), study: settledRows(normalizeStudy), job: settledRows(normalizeJob), rival: settledRows(normalizeRival), turf: settledRows(normalizeTurf), gift: settledRows(normalizeGift), movement: settledRows(normalizeMovement), place: settledRows(normalizePlace), regular: settledRows(normalizeRegular), injury: settledRows(normalizeInjury), ledgerLine: settledRows(normalizeLedgerLine),
+  business: settledRows(normalizeBusiness), identity: settledRows(normalizeIdentity), power: settledRows(normalizePower), study: settledRows(normalizeStudy), job: settledRows(normalizeJob), rival: settledRows(normalizeRival), turf: settledRows(normalizeTurf), gift: settledRows(normalizeGift), movement: settledRows(normalizeMovement), place: settledRows(normalizePlace), regular: settledRows(normalizeRegular), injury: settledRows(normalizeInjury), ledgerLine: settledRows(normalizeLedgerLine), look: settledRows((raw) => normalizeAppearance(raw)),
   possession: settledRows((raw, sorts) => normalizePossession(raw, sorts.split("\n"))),
 };
 const businessesIn = (raw) => withIds(upTo("businesses", list(sourceOf(raw).businesses).map(asIs.business).filter(Boolean), (firm) => ["closed", "sold"].includes(firm.status)), "biz");
@@ -635,7 +639,7 @@ export const normalizeCharacter = (raw) => {
   const categories = [...new Set(given.length ? given : DEFAULT_CATEGORIES)].slice(0, 20);
   const sorts = categories.join("\n");
   const possessions = settledThings(withIds(list(source.possessions).map((entry) => asIs.possession(entry, sorts)).filter(Boolean).slice(0, CHARACTER_MOST.possessions), "item"));
-  const outfits = normalizeOutfits(source.outfits, possessions);
+  const outfits = normalizeOutfits(source.outfits, possessions), look = asIs.look(source.appearance);
   return {
     businesses: businessesIn(source),
     possessions,
@@ -644,7 +648,7 @@ export const normalizeCharacter = (raw) => {
     body: text(source.body, CHARACTER_MOST.body),
     ...(looksRating(source.looks) ? { looks: looksRating(source.looks) } : {}),
     // How he looks, field by field (appearance.js).
-    ...(normalizeAppearance(source.appearance) ? { appearance: normalizeAppearance(source.appearance) } : {}),
+    ...(look ? { appearance: look } : {}),
     born: bornDate(source.born),
     // The day he stopped growing older (ages.js ageNow), only where he has.
     ...(bornDate(source.stopped) ? { stopped: bornDate(source.stopped) } : {}),
@@ -844,9 +848,10 @@ export const delegateLine = (character, name, player = "") => {
 // (units.js keepAYear). `seats`: what his seats pay him (seatPay.js). `own`: what the businesses he owns himself bring and take (ventures.js hisOwnBusinesses), which the Overview and
 // the Bank left out, so that he was broke within a month on one screen and rich on the next (BUGS.md B-64). `given`: what those who follow a religion of his
 // give, untaxed (religions/religions.js). { in, out }
-export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null, space = null, seats = 0, given = 0 } = {}) => {
-  const c = normalizeCharacter(character), regular = regularIn(c), made = (own?.in || 0) + (space?.in || 0), lost = (own?.out || 0) + (space?.out || 0);
-  const income = incomeIn(c), pay = payIn(c), salary = salaryIn(c, player) + seats, lettings = lettingsIn(c), tax = taxOn(c, income + pay + salary + lettings, (own?.in || 0) - (own?.out || 0), (space?.in || 0) - (space?.out || 0));
+// `date`: the day it is asked on. A job not begun yet, and regular money not begun or over, are left out, as the skips leave them out (GitHub report 228).
+export const yearlyMoney = (character, player = "", { press = 0, units = 0, own = null, space = null, seats = 0, given = 0, date = "" } = {}) => {
+  const c = normalizeCharacter(character), regular = regularIn(c, date), made = (own?.in || 0) + (space?.in || 0), lost = (own?.out || 0) + (space?.out || 0);
+  const income = incomeIn(c), pay = payIn(c, date), salary = salaryIn(c, player) + seats, lettings = lettingsIn(c), tax = taxOn(c, income + pay + salary + lettings, (own?.in || 0) - (own?.out || 0), (space?.in || 0) - (space?.out || 0));
   return { in: income + pay + regular.in + salary + lettings + given + made, out: upkeepIn(c) + regular.out + mortgagesIn(c) + tax + press + units + lost, tax };
 };
 // His income tax a year, as the skips take it (settleTaxes): on his businesses, jobs, salaries and rent with what the businesses he owns himself
@@ -1063,8 +1068,10 @@ export const incomeFor = (character, from, to) => {
 };
 // What his jobs pay a year (the ones he is working), and their wages for the days from `from` to `to`, a job counted
 // from the day he started it: { amount, days, jobs: [{ name, amount, days }] }.
-export const yearlyPay = (character) => payIn(normalizeCharacter(character));
-const payIn = (c) => cents(c.jobs.filter((job) => job.status === "working").reduce((sum, job) => sum + (Number(job.pay) || 0), 0));
+export const yearlyPay = (character, date = "") => payIn(normalizeCharacter(character), date);
+// Whether what runs from one day until another (either may be unknown) runs on `date`; with no `date` asked for, always.
+const runsOn = (date, from, until = "") => !isGameDate(date) || !((isGameDate(from) && diffGameDays(date, from) > 0) || (isGameDate(until) && diffGameDays(date, until) <= 0));
+const payIn = (c, date = "") => cents(c.jobs.filter((job) => job.status === "working" && runsOn(date, job.started)).reduce((sum, job) => sum + (Number(job.pay) || 0), 0));
 export const wagesFor = (character, from, to) => {
   if (!isGameDate(from) || !isGameDate(to)) return { amount: 0, days: 0, jobs: [] };
   const span = Math.max(0, diffGameDays(from, to));
@@ -1076,9 +1083,9 @@ export const wagesFor = (character, from, to) => {
   return { amount: cents(jobs.reduce((sum, job) => sum + job.amount, 0)), days: span, jobs };
 };
 // His regular money a year: { in, out }.
-export const yearlyRegular = (character) => regularIn(normalizeCharacter(character));
-const regularIn = (c) => {
-  const sum = (kind) => cents(c.regular.filter((entry) => entry.kind === kind && entry.amount > 0).reduce((total, entry) => total + entry.amount * regularTimes(entry.every), 0));
+export const yearlyRegular = (character, date = "") => regularIn(normalizeCharacter(character), date);
+const regularIn = (c, date = "") => {
+  const sum = (kind) => cents(c.regular.filter((entry) => entry.kind === kind && entry.amount > 0 && runsOn(date, entry.from, entry.until)).reduce((total, entry) => total + entry.amount * regularTimes(entry.every), 0));
   return { in: sum("income"), out: sum("cost") };
 };
 // What his regular money comes to from one date to another, each entry over the days it ran: { lines: [{ name, kind,
@@ -1272,8 +1279,14 @@ const scanCharacterLines = (reply) => {
         if (part.trim()) bare.push(bareName(part));
         continue;
       }
-      const key = keyOf(part.slice(0, colon));
-      if (key) fields[key] = part.slice(colon + 1).trim();
+      const written = part.slice(0, colon), key = keyOf(written), value = part.slice(colon + 1).trim();
+      // A job with both its name and its employer ("name: Tutor | employer: Birkbeck") is that role there: the second took the first's place.
+      if (kind === "job" && key === "name" && fields.name && fold(fields.name) !== fold(value)) {
+        const named = /^\W*name\W*$/i.test(written);
+        fields.role ??= named ? value : fields.name;
+        if (named) continue;
+      }
+      if (key) fields[key] = value;
     }
     // A name written without its "name:" ("item add | Rolex Daytona | category: Wardrobe") is still its name: the
     // item was dropped, and its line taken out of the reply, so it was never anywhere.
@@ -2485,7 +2498,7 @@ export const characterSheetText = (character, { secrets = false, fortune = null,
   const lines = [];
   if (c.born) lines.push(bornText(c.born, date, c));
   // His bank (his Fortune) and the cash on him, apart: crime and cash work pay the wallet, the rest the bank.
-  if (fortune !== null) lines.push(`Fortune (his bank): ${money(fortune)}; cash on him: ${money(c.cash)}${yearlyCashIncome(c) ? ` (his cash businesses pay ${money(yearlyCashIncome(c))} a year into it)` : ""}; business income ${money(yearlyIncome({ ...c, businesses }))} a year;${yearlyPay(c) ? ` job pay ${money(yearlyPay(c))} a year;` : ""} living costs and upkeep ${money(yearlyUpkeep(c))} a year (paid by the game as time passes).`);
+  if (fortune !== null) lines.push(`Fortune (his bank): ${money(fortune)}; cash on him: ${money(c.cash)}${yearlyCashIncome(c) ? ` (his cash businesses pay ${money(yearlyCashIncome(c))} a year into it)` : ""}${businesses.length ? `; business income ${money(yearlyIncome({ ...c, businesses }))} a year` : ""};${yearlyPay(c) ? ` job pay ${money(yearlyPay(c))} a year;` : ""} living costs and upkeep ${money(yearlyUpkeep(c))} a year (paid by the game as time passes).`);
   // Tax, so the story knows it is paid (settleTaxes).
   { const rates = taxRates(c); if (rates.company || rates.personal) lines.push(`Tax (paid by the game every time skip): ${rates.company}% of his companies' profits, ${rates.personal}% of what he earns; cash is never taxed.`); }
   if (secrets) {

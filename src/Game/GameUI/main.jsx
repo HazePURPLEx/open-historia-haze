@@ -270,6 +270,8 @@ const AdvisorButton = ({ isAdvisorOpen, isMobile, dockStyle, onToggle }) => (
     title="Advisor"
     aria-label="Advisor"
     data-oh-theme-hud=""
+    // (On a phone it makes way for a card of the map: window/bar.css.)
+    data-oh-over-map=""
     onClick={onToggle}
     style={{
       ...baseStyle,
@@ -326,13 +328,14 @@ const WarRoomButton = ({ open, isMobile, onToggle }) => {
     aria-label="War room"
     aria-pressed={open}
     data-oh-war-room-button=""
+    data-oh-over-map={open ? undefined : ""}
     onClick={onToggle}
     style={{
       ...baseStyle,
       // While the war room is open the dock it stood beside is out of sight, so
       // it goes to the corner of the screen, inside the frame round the map.
       left: `calc(${open ? `${WAR_ROOM_OPEN_INSET_REM}rem` : isMobile ? `${DOCK_LEFT_REM}rem` : clear ? "1.4rem" : dock.besideDockLeft} + ${SAFE_LEFT})`,
-      bottom: `calc(${open ? WAR_ROOM_OPEN_INSET_REM : isMobile ? DOCK_BOTTOM_REM + DOCK_HEIGHT_REM + 0.35 : clear ? OVER_ALONG_REM : DOCK_BOTTOM_REM}rem + ${SAFE_BOTTOM})`,
+      bottom: `calc(${open ? WAR_ROOM_OPEN_INSET_REM : isMobile ? DOCK_BOTTOM_REM + DOCK_HEIGHT_REM + 0.35 : clear ? OVER_ALONG_REM : DOCK_BOTTOM_REM}rem + ${!open && clear ? "var(--oh-bars-up, 0px)" : "0px"} + ${SAFE_BOTTOM})`,
       height: buttonSize, width: buttonSize,
       borderRadius: "50%",
       cursor: "pointer",
@@ -961,6 +964,7 @@ const Main = ({
   // The scene maker is got ready while he plays, so that it opens sooner (makerReady.js).
   const makerWanted = gameEntered && !mainMenuOpen && !hasNoGames;
   useEffect(() => (makerWanted ? keepMakerReady() : undefined), [makerWanted]);
+  const closeCountry = useCallback(() => setIsCountryOpen(false), []);
   const toggleAdvisor = useCallback(() => { setIsWarRoomOpen(false); setIsCountryOpen(false); setIsAdvisorOpen((open) => !open); }, []);
   // What he opens or shuts himself begins his way back afresh (window/trail.js).
   useEffect(() => { panelIs(activeBottomPanel); }, [activeBottomPanel]);
@@ -1109,7 +1113,7 @@ const Main = ({
         {shouldLoadCountry && (
           <LazyCountryPanel
             open={isCountryOpen}
-            onClose={() => setIsCountryOpen(false)}
+            onClose={closeCountry}
             requestedTarget={pendingCountryTarget}
             onConsumeTarget={consumeCountryTarget}
             width={advisorCssWidth}
@@ -1194,7 +1198,7 @@ const Main = ({
             gameName: activeGame?.name || "",
             scenarioName: runtimeScenario?.name || "",
             countryName: activeCountryName || activeGame?.country || "",
-            // (As it is now: the library's own entry is not refreshed every turn, and stayed a skip behind.)
+            // (As it is now: the library's own entry is not refreshed every turn, and stayed a skip behind. The plain date: Settings puts it in words.)
             date: liveGameDate || activeGame?.currentDate || "",
           }}
           initialSection={settingsInitialSection}

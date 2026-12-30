@@ -63,7 +63,7 @@ const Form = ({ kind, initial, busy, onSave, onCancel }) => {
   );
 };
 
-const entryLine = (entry) => [entry.where, entry.with ? `with ${entry.with}` : "", entry.every, entry.near ? `also ${entry.near}` : "", entry.builds ? `builds ${entry.builds} a month` : "", entry.from ? `from ${entry.from}` : "", entry.until ? `until ${entry.until}` : "", entry.active ? "" : "paused"].filter(Boolean).join(" · ");
+const entryLine = (entry) => [entry.where, entry.with ? `with ${entry.with}` : "", entry.every, entry.near ? `also ${entry.near}` : "", entry.builds ? `builds ${entry.builds} a month` : "", entry.from ? `from ${daySaid(entry.from)}` : "", entry.until ? `until ${daySaid(entry.until)}` : "", entry.active ? "" : "paused"].filter(Boolean).join(" · ");
 
 // What the routines are building (runtime/schedule.js settleRoutines): each stat's way to its next point, and what the
 // last time skip's routines kept and moved.
@@ -149,7 +149,7 @@ export const ScheduleTab = ({ game, locked }) => {
     <>
       <NativeReminders />
       {error && <div role="alert" style={{ color: "#f28b82", fontSize: "0.88rem", marginBottom: "0.5rem" }}>{error}</div>}
-      <div style={{ ...soft, marginBottom: "0.4rem" }}>The game runs your days: the Advisor and every time skip are told where you are, and each skip records the days it covers. Your nights are the ones agreed under Lust in People.</div>
+      <div style={{ ...soft, marginBottom: "0.4rem" }}>The game runs your days: the Advisor and every time skip are told where you are, and each skip records the days it covers. Your nights are the ones agreed under Lust.</div>
 
       {schedule.clashes.length > 0 && (<>
         {heading("Last time skip, off the schedule")}

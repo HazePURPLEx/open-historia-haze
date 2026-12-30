@@ -1,12 +1,14 @@
 /*! Open Historia — what the Velune build with: silk, paper, pale wood and wings, and amber lamps in the dusk © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // More kinds for ../stuff.js (its `extra`). Cream, lavender and dusk violet; the only light is amber. The sky is always just after sunset; `dusk` says how late (0 early, 1 deep).
+import { KIND } from "../shapes.js";
+
 
 /** `silk`: walls of paper and silk on ribs, lit from inside; `wing`: roofs and sails like their own wings; `wood`; `down`: soft trim; `floor`: the paving; `rock`: the island; `moss`: its soft ground; `strand`: hanging leaves; `petal`; `gauze`: curtains; `moth`. */
 export const DUSK = Object.freeze({ silk: 84, wing: 85, wood: 86, down: 87, floor: 88, rock: 89, moss: 90, strand: 91, petal: 92, gauze: 93, moth: 94 });
 export const HUES = Object.freeze({ cream: "#efe6d2", lavender: "#b7a6cf", violet: "#5b4a72", amber: "#f0a63c", wood: "#c9b08a", rock: "#7d6f8d", moss: "#6d5f86" });
 
 const LIT = "vec3(1.,.50,.13)", SKY_ = `uniform float dusk;
-vec3 duskTo(vec3 d){float u=d.y,s=dot(normalize(d.xz+1e-5),normalize(toSun.xz+1e-5))*.5+.5,near_=pow(s,2.2);vec3 high=mix(vec3(.115,.090,.235),vec3(.030,.026,.080),dusk),mid=mix(vec3(.40,.285,.50),vec3(.135,.095,.215),dusk),low=mix(mix(vec3(.50,.33,.50),vec3(1.15,.56,.26),near_),mix(vec3(.18,.115,.235),vec3(.62,.27,.13),near_),dusk);
+vec3 duskTo(vec3 d){float u=d.y,s=max(0.,dot(normalize(d.xz+1e-5),normalize(toSun.xz+1e-5))*.5+.5),near_=pow(s,2.2);vec3 high=mix(vec3(.115,.090,.235),vec3(.030,.026,.080),dusk),mid=mix(vec3(.40,.285,.50),vec3(.135,.095,.215),dusk),low=mix(mix(vec3(.50,.33,.50),vec3(1.15,.56,.26),near_),mix(vec3(.18,.115,.235),vec3(.62,.27,.13),near_),dusk);
 float t=clamp(abs(u),0.,1.);vec3 c=mix(low,mid,smoothstep(0.,.26,t));c=mix(c,high,smoothstep(.12,.85,t));return (u<0.?mix(c,mid*.62,smoothstep(0.,-.35,u)):c)*mix(.46,.36,dusk);}
 vec3 seenDusk(vec3 c,vec3 at,vec3 eye){vec3 v=at-eye;float l=length(v);vec3 d=v/l;return mix(c,duskTo(normalize(vec3(d.x,d.y*.5+.03,d.z)))*.92,1.-exp(-max(0.,l-12.)*.00125));}
 `;
@@ -38,7 +40,7 @@ else if(k==85.){// A wing: q.x from -1 to 1 across, q.y from its root to its edg
  float vn=abs(fract(a*4.5*(1.+.25*sin(a*2.))+.5)-.5)/4.5,vein=smoothstep(.016+px*.4,.006,vn*(.35+v))*smoothstep(1.4,.2,px*20.);c=mix(c,vec3(.27,.175,.10),vein*.75);c*=.90+.16*texture2D(grain,q*vec2(6.,7.)).r;lean.x+=(smoothstep(.02,.0,vn)-.3)*.10;
  float through=max(0.,dot(-N,toSun));glow=c*(vec3(1.,.55,.25)*through*.55*(1.-dusk*.6)+${LIT}*.30*smoothstep(.75,.0,v)*step(luck,.96));rough_=.72;bump_=.03;}
 else if(k==86.){float px=max(fwidth(q.x),fwidth(q.y));float gr=texture2D(grain,vec2(q.x*1.6,q.y*.09)+luck).r,g2=ROUND(.09,.2).r;float ln=sin(q.x*38.+gr*9.)*.5+.5;c*=.70+.30*g2+.22*(gr-.4)+.10*(ln-.5)*smoothstep(.06,.01,px);rough_=.58+.2*fine.r;bump_=.05;}
-else if(k==87.){float n_=ROUND(1.6,.0).g,n2=ROUND(.45,.2).r;c*=.72+.40*n2+.22*n_;c+=.10*pow(1.-abs(dot(N,look)),2.);rough_=1.;bump_=1.1;}
+else if(k==87.){float n_=ROUND(1.6,.0).g,n2=ROUND(.45,.2).r;c*=.72+.40*n2+.22*n_;c+=.10*pow(max(0.,1.-abs(dot(N,look))),2.);rough_=1.;bump_=1.1;}
 else if(k==88.){// Pale stone in rings of feathers, and round the middle eight great eyes laid in.
  float r=length(q),a=atan(q.y,q.x),px=max(fwidth(q.x),fwidth(q.y)),R=1.30,row=floor(r/R),y=fract(r/R),cnt=max(5.,floor((row+.5)*R*6.2832/.62)),lean_=mod(row,2.)*2.-1.,t=a/6.2832*cnt+lean_*y*1.05,ca=floor(t),x=fract(t);vec2 id_=vec2(mod(ca,cnt),row);float wide_=(row+.5)*R*6.2832/cnt,side_=min(x,1.-x)*wide_,best=1.-2.*min(y,1.-y);
  float one=dice(id_+luck*17.),gone=smoothstep(.06,.4,px);vec3 st=one<.16?vec3(.20,.15,.29):one<.55?vec3(.40,.345,.30):vec3(.31,.265,.36);st*=.78+.36*mid.r+.12*(fine.r-.5);st*=1.-.10*(1.-gone)*smoothstep(.4,1.,abs(fract(x*4.)-.5)*2.);st=mix(st,vec3(.105,.078,.135),max(smoothstep(.022+px*.5,.008,side_),smoothstep(.966-px,.985,best))*.85*(1.-gone));c=mix(st,vec3(.32,.275,.31)*(.8+.4*mid.r),gone);
@@ -51,4 +53,4 @@ else if(k==92.){float v=q.y;c=mix(c,c*.55,smoothstep(.45,.0,v));c*=.88+.12*sin(q
 else if(k==93.){float w=sin(q.x*7.+2.*sin(q.x*2.3+luck*9.)+q.y*.7)*.5+.5;c*=.75+.35*w;c*=.5;glow=vec3(.80,.26,.045)*(.14+.34*w)*exp(-pow((q.y-1.3)*.55,2.));lean.x=(w-.5)*.5;rough_=.85;}
 else if(k==94.){float e=abs(q.x);c=mix(vec3(.62,.54,.44),vec3(.33,.25,.48),smoothstep(.55,.9,e));c=mix(c,vec3(.10,.07,.15),smoothstep(.035,.02,abs(length(vec2(e-.55,q.y-.5))-.13)));glow=c*.10+${LIT}*.16*smoothstep(.8,.1,e);rough_=.8;}
 `;
-export const VELUNE = Object.freeze({ key: "dusk", head: SKY_, kinds: KINDS, seen: "seenDusk", chips: 0 });
+export const VELUNE = Object.freeze({ key: "dusk", uses: [KIND.sign], head: SKY_, kinds: KINDS, seen: "seenDusk", chips: 0 });

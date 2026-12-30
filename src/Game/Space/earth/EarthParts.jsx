@@ -39,14 +39,17 @@ export function PutUp({ world, player, when, said: every }) {
   </article>;
 }
 
+// So many of them at first, the newest.
+const UP_SHOWN = 8;
 /** Those he has, each with the work it does. */
 export function UpThere({ world, player, when, said: every }) {
-  const said = useOwn(every), space = normalizeSpace(world?.hisSpace), idOf = (marker) => clean(marker.id) || clean(marker.name), has = Object.values(satellitesOn(world, when.date)).some(Boolean), story = storySpace(world, player).filter((one) => one.place === "orbit" && !one.station);
+  const [all, setAll] = useState(false), said = useOwn(every), space = normalizeSpace(world?.hisSpace), sent = space.craft.filter((one) => one.kind === "satellites").reverse(), idOf = (marker) => clean(marker.id) || clean(marker.name), has = Object.values(satellitesOn(world, when.date)).some(Boolean), story = storySpace(world, player).filter((one) => one.place === "orbit" && !one.station);
   if (!story.length && !(has && space.craft.length > 0)) return null;
   return <article>
     <small>Up there now</small>
-    {space.craft.filter((one) => one.kind === "satellites").reverse().slice(0, 8).map((one) => <label className="oh-space-line" key={one.id}><span data-no-translate="">{one.name}{one.count > 1 ? ` (${one.count})` : ""}</span><select value={one.job} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withJob(was, one.id, next, when)); }}>{jobsFor(world, player).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
+    {sent.slice(0, all ? sent.length : UP_SHOWN).map((one) => <label className="oh-space-line" key={one.id}><span data-no-translate="">{one.name}{one.count > 1 ? ` (${one.count})` : ""}</span><select value={one.job} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withJob(was, one.id, next, when)); }}>{jobsFor(world, player).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
     {story.map(({ marker }) => <label className="oh-space-line" key={idOf(marker)}><span data-no-translate="">{marker.name}</span><select value={space.jobs[idOf(marker)]?.job || ""} disabled={said.busy} onChange={(event) => { const next = event.target.value; void said.write((was) => withStoryJob(was, player, idOf(marker), next, when)); }}><option value="" disabled>Give it work</option>{jobsFor(world, player).map(([key, each]) => <option key={key} value={key}>{each.label}</option>)}</select></label>)}
+    {sent.length > UP_SHOWN && <button type="button" className="oh-win-quiet" aria-expanded={all} onClick={() => setAll(!all)}>{all ? "Show less" : `Show all ${sent.length}`}</button>}
     <Refused said={said} />
   </article>;
 }

@@ -5,6 +5,7 @@ import { createHeights, ripple, smooth } from "./height.js";
 import { createRelief, sheetFor } from "./relief.js";
 import { dunesAt, sandAt } from "./sands.js";
 import { BANK, createLying, laid } from "../streets/lying.js";
+import { createPlain } from "../port/plain.js";
 import { levelFor, spotsOf, underPort } from "../port/plan.js";
 import { hasStreets } from "../streets/where.js";
 
@@ -14,7 +15,9 @@ export const growsBy = ([r, g, b]) => { const all = r + g + b; return smooth(0.0
 /** Such a colour as it is without all the air between, and what grows a little greener, never blue. */
 export const richer = (c) => { const much = growsBy(c), grey = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15; for (let k = 0; k < 3; k += 1) c[k] = Math.max(0.004, grey + (c[k] - grey) * 1.55) * 1.25; c[0] *= 1 - 0.1 * much; c[1] *= 1 + 0.16 * much; c[2] *= 1 - 0.22 * much; if (c[1] > c[0] && much > 0) { c[2] += (Math.min(c[2], c[1] * 0.55) - c[2]) * much; c[0] += (Math.max(c[0], c[1] * 0.52) - c[0]) * much; } return c; };
 // Bare rock, that of the high mountains, and snow. (In light, as height.js has them.)
-const ROCK = [0.17, 0.155, 0.135], GREY = [0.19, 0.19, 0.195], SNOW = [0.84, 0.88, 0.94], LITTER = [0.075, 0.058, 0.03], CROWNS = [0.024, 0.04, 0.014];
+const ROCK = [0.17, 0.155, 0.135], GREY = [0.19, 0.19, 0.195], SNOW = [0.84, 0.88, 0.94];
+/** What lies on the ground of a rainforest, and a wood from too far off to see its trees. */
+export const LITTER = [0.075, 0.058, 0.03], CROWNS = [0.024, 0.04, 0.014];
 // The shore of the sea: pale sand where it is warm, grey stones where it is cold.
 const BEACH = [0.5, 0.41, 0.27], SHINGLE = [0.23, 0.22, 0.2];
 // Red deserts are laid down in level beds, one over the other: what each is of, and how thick one is, in metres.
@@ -27,8 +30,8 @@ export const woodsAt = (lat, high, grows = 1) => { const warm = warmAt(lat, high
 /** Where the woods stand and where a clearing is, 0 to 1, by the place in metres from the middle of the world and how steep the land is there (people have cleared the flat land first): the same for the trees near him as for the dark patches he sees from high up. */
 export const woodedAt = (X, Y, Z, steep = 0) => smooth(-0.01, 0.05, ripple(X / 1500, Y / 1500, Z / 1500) * 0.7 + ripple(X / 480 + 3, Y / 480, Z / 480) * 0.5 + ripple(X / 150, Y / 150 + 9, Z / 150) * 0.28 - 0.03 + 0.3 * smooth(0.18, 0.5, steep));
 
-/** The ground of a world, whichever way it is known. `its`: as createHeights takes it, with `real` (relief.js) and `maps.water` where it was measured. */
-export const groundOfWorld = (its) => (its.real ? createReal(its) : createHeights(its));
+/** The ground of a world, whichever way it is known. `its`: as createHeights takes it, with `real` (relief.js) and `maps.water` where it was measured, or `plain`: only the land round a port (port/plain.js). */
+export const groundOfWorld = (its) => (its.plain ? createPlain(its) : its.real ? createReal(its) : createHeights(its));
 // (`ports`: his space port there, { lng, lat, freighters }, and his launch site, { lng, lat, launch }: the ground is levelled for each, on the height the land has there, and it lies the way the land is evenest, its road away from the water, unless its `turn` is given. port/plan.js)
 export const createReal = ({ maps, look, radius, real, take, ports: ports_ = [] }) => {
   const ports = ports_.map((one) => ({ ...one, high: 0 })), flats = ports.map((port) => levelFor(port, radius)), has = (i, j) => hasStreets(i, j) && !ports.some((port) => underPort(port, radius, i, j));

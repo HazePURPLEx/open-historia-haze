@@ -13,9 +13,8 @@ import { bidsFor, chartPrice, nextChart, nextRelic, relicPlaces, relicsKnown, re
 import { canMake, feastMood, fuelBuyers, fuelEach, fuelPays, MADE_OF, takesOf, wantFuel, withFeast, withFuelSold, withFuelStopped, withMade } from "../../runtime/space/age/spareGoods.js";
 import { starOf } from "../../runtime/space/age/stars.js";
 import { placeName } from "../../runtime/space/places.js";
-import { lightYears } from "./galaxy/galaxySaid.js";
 import { useOwn } from "./ownSaid.jsx";
-import { daySaid, moneySaid } from "./spaceView.js";
+import { daySaid, farSaid, moneySaid } from "./spaceView.js";
 
 export function WaresCard({ world, date, when, said, go }) {
   const homes = coloniesOf(world, date), comes = comesIn(world, date), [bad, setBad] = useState(""); if (!homes.length) return null;
@@ -51,7 +50,7 @@ export function ChartsCard({ world, player, when, said: every, go }) {
   return <article>
     <small>Star charts</small>
     <p>Somebody lived round a few of the far stars long ago, and left things in the ground. Each chart leads you to the next of them, further out than the last.</p>
-    {places.map((one) => <button type="button" className="oh-win-row" key={one.star} onClick={() => go({ place: one.place })}><span>Relics on {one.name}</span><em>{one.his ? "Your people dig there" : lightYears(one.ly)}</em></button>)}
+    {places.map((one) => <button type="button" className="oh-win-row" key={one.star} onClick={() => go({ place: one.place })}><span>Relics on {one.name}</span><em>{one.his ? "Your people dig there" : farSaid(one.star)}</em></button>)}
     {next && <button type="button" className="oh-space-go" data-quiet={places.length ? "" : undefined} disabled={said.busy} onClick={() => void said.write((was) => withChart(was, player, when))}>Buy a star chart, {moneySaid(chartPrice(world))}</button>}
     {said.error && <p role="alert" className="oh-space-no">{said.error}</p>}
   </article>;

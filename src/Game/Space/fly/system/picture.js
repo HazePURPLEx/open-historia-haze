@@ -14,6 +14,7 @@ import { LIGHT } from "../../zoom/sky.js";
 import { bodiesRound } from "./farWorlds.js";
 import { createWorlds } from "./worlds.js";
 import { sunWay } from "../../talk/night.js";
+import { skyAhead } from "../../walk/skySkins.js";
 import { siteOn } from "../../land/way.js";
 import { createSun } from "./sun.js";
 
@@ -31,7 +32,7 @@ export const createDots = (g) => new THREE.Points(g, new THREE.ShaderMaterial({ 
 /** `star`: which star's worlds, "" for the Sun's; `date`, `part`, `engine`, `across`, `now`, `without`: as in drive.js; `looks(place)`: what places.js placeToFly takes of a world, { bars, marks, home, arms, gone }; `hour()`: the clock's, where the Sun stands by it over his
     places (land/inGame.js); `towns()`: a promise of the Earth's; `at`: { place, lng, lat }, where he begins, its place alone, or { place: where he goes, way: comeTo }; `heavens(renderer)`: the sky, as earth.js createSky gives one, and `own`: { key of BODIES: (size) → its look } (both of wonder/index.js). Gives a place for scene.js createFly, with `first`: a promise of when the world he begins at is ready. */
 export const createSystem = ({ star = "", heavens = null, own: ownLooks = {}, towns = async () => [], looks: lookOf = (place) => ({ bars: barsNow(asFound(place)), marks: [], home: "" }), hour = null, at: begins = { place: "earth" }, ...how }) => {
-  const drive = createDrive(star ? { ...how, worlds: createWorlds(how.date, how.without, bodiesRound(star)) } : how), { balls } = drive, all = new THREE.Group(), solids = new THREE.Group(), sunBall = createSun(balls[0].r, star ? LIGHT[balls[0].one.light] || LIGHT.yellow : undefined), below = V(), eye = V(), to = V(), light = V(), way = V(), turned = Q(), undone = Q(), looks = new Map(), made = new Map(), making = new Map(); let sky = null, renderer = null, gone = false;
+  const drive = createDrive(star ? { ...how, worlds: createWorlds(how.date, how.without, bodiesRound(star)) } : how), { balls } = drive, all = new THREE.Group(), solids = new THREE.Group(), sunBall = createSun(balls[0].r, star ? LIGHT[balls[0].one.light] || LIGHT.yellow : undefined, star ? balls[0].one.light : undefined), below = V(), eye = V(), to = V(), light = V(), way = V(), turned = Q(), undone = Q(), looks = new Map(), made = new Map(), making = new Map(); let sky = null, renderer = null, gone = false;
   const wear = (ball, look) => { const was = looks.get(ball); if (was) { all.remove(was.shell); solids.remove(was.solid); was.dispose(); } looks.set(ball, look); all.add(look.shell); solids.add(look.solid); };
   for (const ball of balls) { wear(ball, ball === balls[0] ? sunBall : ownLooks[ball.one.key]?.(ball.r) || plainOf(ball.r, ball.one.dot)); ball.ready = ball === balls[0]; ball.below = [0.09, 0.088, 0.085]; if (ball.one.giant) { ball.low = 60; ball.slow = 700; } } all.add(sunBall.fire, sunBall.shine);
   const g = new THREE.BufferGeometry(), spots = new Float32Array(balls.length * 3), hues = new Float32Array(balls.length * 3); g.setAttribute("position", new THREE.BufferAttribute(spots, 3)); g.setAttribute("hue", new THREE.BufferAttribute(hues, 3));
@@ -49,6 +50,7 @@ export const createSystem = ({ star = "", heavens = null, own: ownLooks = {}, to
     if (star && !its.turns && !giant) ball.one.sunOn = () => V(...its.sun);
     // (Where his places are the Sun stands as their clock says, but over the Earth, where the clock is London's, it stands where it truly does; those marks are read afresh, for he may have built one since.)
     if (its.turns && hour && place !== "earth") ball.one.sunOn = (part) => { const marks = lookOf(place).marks.filter((one) => !one.dock), mark = marks.find(({ key }) => key !== place) || marks[0] || { lng: 0, lat: 0 }; return sunWay(part * 24).applyQuaternion(siteOn({ lng: mark.lng, lat: mark.lat, ...ball }).turn); };
+    await skyAhead(its);
   };
   // (A world that was destroyed is not drawn: scene.js has what is left of it. The other of a moon and its giant goes with it.)
   const breaks = (ball, gone, left = 0.04) => { for (const one of ballsOf(ball.one.place)) if (one) { one.gone = gone; one.r = gone ? one.whole * left : one.whole; if (!gone) one.was = false; } };

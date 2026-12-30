@@ -3,7 +3,7 @@
 //   clay.hit(ray) -> { point, far, from: [a, b, c], out } or null      clay.under(hit, size) -> { ids, w }
 //   clay.touch(brush, took, how) / clay.put(took, D) / clay.pull(took, start, by)   -> true while nothing was stopped at FAR
 //   clay.corner(hit) -> { mesh: "body" | "head", v }, the nearest corner that is drawn, which is what everything that stands on them is kept by
-import { BRUSHES, FAR, bothSides, facing, finder, knit, lists, under, unpackSculpt } from "./sculpt.js";
+import { normals } from "./figure.js"; import { BRUSHES, FAR, bothSides, facing, finder, knit, lists, under, unpackSculpt } from "./sculpt.js";
 
 /** His body isn't there where his underwear always is. The trunks stand in for it, so that he can be shaped there as anywhere else. */
 export const patchOf = (data, worn, tie, bones) => {
@@ -14,11 +14,16 @@ export const patchOf = (data, worn, tie, bones) => {
   return { pts, tri, pos: Float32Array.from(take(P, 3)), si: take(bones.I, 4), sw: take(bones.W, 4), tie, of: worn };
 };
 const join = (T, a, b) => { const o = new T(a.length + b.length); o.set(a); o.set(b, a.length); return o; };
+/** His body at rest with that patch after it, as far as cloth asks when it is tied to it (Tie, figure.js). */
+export const withPatch = (figure, patch) => {
+  const { data } = figure, own = normals(patch.pos, Uint32Array.from(patch.tri), new Float32Array(patch.pos.length));
+  return { data: { pos: join(Float32Array, data.pos, patch.pos), joints: data.joints, meta: data.meta }, restNor: join(Float32Array, figure.restNor ??= normals(data.pos, figure.tri, new Float32Array(data.pos.length)), own), tri: figure.tri };
+};
 
 export class Clay {
   constructor(person) {
     const f = person.figure, d = f.data, patch = person.patch; this.person = person; this.n = f.n; this.patch = patch;
-    const g = d.clay ??= (() => { const pos = patch ? join(Float32Array, d.pos, patch.pos) : Float32Array.from(d.pos), tri = patch ? join(Uint32Array, f.tri, patch.tri.map((i) => i + f.n)) : f.tri, corners = (V) => { const l = []; V.forEach((p, c) => l.push(p, c)); return lists(f.n, l); }; return { net: knit(pos, tri), si: patch ? join(Uint8Array, d.si, patch.si) : d.si, sw: patch ? join(Uint8Array, d.sw, patch.sw) : d.sw, corners: { head: corners(d.headV), body: corners(d.bodyV), lashes: corners(d.lashV) } }; })();
+    const g = d.clay ??= (() => { const pos = patch ? join(Float32Array, d.pos, patch.pos) : Float32Array.from(d.pos), tri = patch ? join(Uint32Array, f.tri, patch.tri.map((i) => i + f.n)) : f.tri, corners = (V) => { const l = []; V.forEach((p, c) => l.push(p, c)); return lists(f.n, l); }; return { net: knit(pos, tri, f.n), si: patch ? join(Uint8Array, d.si, patch.si) : d.si, sw: patch ? join(Uint8Array, d.sw, patch.sw) : d.sw, corners: { head: corners(d.headV), body: corners(d.bodyV), lashes: corners(d.lashV) } }; })();
     Object.assign(this, g); this.all = this.net.n; this.pos = new Float32Array(this.all * 3); this.nor = new Float32Array(this.all * 3); this.room = new Float32Array(this.all * 3); this.now = null; this.M = null; this.tri = this.net.tri; this.size = 1;
   }
   get off() { return this.person.figure.sculpt; }

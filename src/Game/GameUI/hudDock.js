@@ -61,9 +61,9 @@ export const dockLaunchers = ({ social = true, laws = true, government = false, 
 // Not in a shared game, whose texts are not on the phone yet.
 export const usesPhoneForChats = (world) => keepsPerson(world) && !inSharedGame();
 
-// The bar of six (window/BarButton.jsx), in a game played as one person: the Advisor, the phone, and You · People · Business · Power · Science · Plan, with
+// The bar of six (window/BarButton.jsx), in a game played as one person: the Advisor, the phone, and You · People · Actions · Power · Science · Business (the owner's order, 30 December 2026), with
 // their names where the window is wide enough for them beside Search and the map's own switch. On a phone the six are the whole width of the bottom.
-export const BAR_SCREENS = Object.freeze(["you", "people", "business", "power", "science", "plan"]);
+export const BAR_SCREENS = Object.freeze(["you", "people", "plan", "power", "science", "business"]);
 export const BAR_WIDTH_REM = 44;
 export const BAR_SMALL_REM = 30;
 const BAR_NAMES_FROM = 1040;

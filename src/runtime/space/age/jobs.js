@@ -18,7 +18,7 @@
 // read off that ship's own row and off age.battles; nothing here fights. Every number is on the Rules & AI page (rules/numbers.js SPACE_JOBS). Nothing is told to the
 // AI. Pure.
 import { withMoneyIn } from "../purse.js";
-import { addGameDays } from "../../gameDates.js";
+import { addGameDays, diffGameDays } from "../../gameDates.js";
 import { ruleHolds, ruleNumber } from "../../rules/numbers.js";
 import { drugById, drugWord } from "../../taking.js";
 import { lineStage, starAt, withMore } from "./economy.js";
@@ -56,7 +56,7 @@ const isOver = ({ state }) => state === "done" || state === "failed";
 
 // --- Where, and how far -----------------------------------------------------------------------------------------------------------------------------------
 const THE_EARTH = Object.freeze({ id: EARTH, name: "The Earth", world: EARTH, party: "", kind: "", partyName: "", people: 0 });
-const daysTo = (world, one, other, date) => { if (one === other) return 1; const road = roadOn(world, one, other, date); if (!road) return null; let days = 0; for (let on = date; on < road.arrives && days < 4000; on = addGameDays(on, 1)) days += 1; return Math.max(1, days); };
+const daysTo = (world, one, other, date) => { if (one === other) return 1; const road = roadOn(world, one, other, date); if (!road) return null; return Math.max(1, Math.min(4000, diffGameDays(date, road.arrives) ?? 0)); };
 const lawful = (one) => one.kind !== "band", near = (one, other) => starAt(one.world) === starAt(other.world);
 
 // --- What each is worth, and how long there is ---------------------------------------------------------------------------------------------------------------
@@ -118,7 +118,8 @@ export const CAUSES = Object.freeze({
 });
 // Where a line can be had for a place: the richest ground anybody lives on that a ship can come from, or the Earth.
 function sourceOf(world, places, to, line, day) {
-  const all = places.filter((one) => one.id !== to.id && one.world !== to.world && one.people > 0).map((place) => ({ place, rich: richOf(place.world)?.[line] || 0, days: daysTo(world, place.world, to.world, day) })).filter(({ days, rich }) => days !== null && rich > (richOf(to.world)?.[line] || 0)).sort((a, b) => b.rich - a.rich || a.days - b.days || a.place.id.localeCompare(b.place.id));
+  // (The road from each is looked up only for ground that is richer: over many places that took half of a skip.)
+  const here = richOf(to.world)?.[line] || 0, all = places.filter((one) => one.id !== to.id && one.world !== to.world && one.people > 0).map((place) => ({ place, rich: richOf(place.world)?.[line] || 0 })).filter(({ rich }) => rich > here).map((one) => ({ ...one, days: daysTo(world, one.place.world, to.world, day) })).filter(({ days }) => days !== null).sort((a, b) => b.rich - a.rich || a.days - b.days || a.place.id.localeCompare(b.place.id));
   if (all[0]) return all[0];
   const days = to.world === EARTH ? null : daysTo(world, EARTH, to.world, day); return days === null ? null : { place: THE_EARTH, days };
 }

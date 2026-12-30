@@ -15,6 +15,7 @@ import { TimeHere } from "../../Live/LiveTime.jsx";
 import { lookOfRace } from "../races/looks.js";
 import { setMode } from "../seat/seat.js";
 import { useSeat } from "../seat/useSeat.js";
+import { createPace, inSteps } from "../fly/pace.js";
 import { createSharpness } from "../sharpness.js";
 import { TalkHint } from "../talk/TalkPanel.jsx";
 import { hourNow, today } from "../walk/company.js";
@@ -43,18 +44,18 @@ export default function CityWalk({ place, onShip, onEnd }) {
 
   // --- The city, as it is today
   useEffect(() => {
-    let gone = false, frame = 0, before = 0; const calm = reduceMotionEnabled(), sharp = createSharpness(window.devicePixelRatio);
+    let gone = false, frame = 0, before = 0; const calm = reduceMotionEnabled(), sharp = createSharpness(window.devicePixelRatio), pace = createPace();
     const size = () => on.current?.size(Math.max(1, window.innerWidth), Math.max(1, window.innerHeight), sharp.ratio);
     const turn = (now) => {
-      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, dt = Math.min(0.05, Math.max(0, real)), it = on.current; before = now; if (!it || latest.current.mode !== "in") return;
+      if (gone) return; frame = requestAnimationFrame(turn); const real = (now - before) / 1000, by = pace(real), it = on.current; before = now; if (!it || latest.current.mode !== "in") return;
       // (On a slow graphics card the picture is drawn with fewer points, until it goes smoothly: sharpness.js.)
-      if (sharp.frame(real)) size(); it.step(dt, held.current); it.draw(); const next = it.see(), { talk: one } = latest.current; setNear((had) => (had === next ? had : next));
+      if (sharp.frame(real)) size(); inSteps(by, (dt) => it.step(dt, held.current)); it.draw(); const next = it.see(), { talk: one } = latest.current; setNear((had) => (had === next ? had : next));
       if (one && bubble.current) { const [x, y] = it.over(one.one), half = bubble.current.offsetWidth / 2 + 12; bubble.current.style.transform = `translate(calc(${Math.round(Math.max(half, Math.min(window.innerWidth - half, x * window.innerWidth)))}px - 50%), calc(${Math.round(Math.max(window.innerHeight * 0.24, y * window.innerHeight))}px - 100%))`; }
     };
     (async () => {
       const now = today(), its = cityBy(now.world, place, now.date); if (!its) { latest.current.onEnd(); return; } await breath(); if (gone) return;
       const it = await createInCity({ canvas: canvas.current, streets: STREETS[its.people], folk: folkInCity(its.people, now.date, now.world), looks: (one) => lookOfRace(one.race, one, import.meta.env?.BASE_URL || "/"), hour: hourNow, pull: pullAt(place), base: MAKER_BASE, calm }); if (gone) { it.dispose(); return; }
-      on.current = it; size(); it.step(0); it.draw(); await Promise.race([it.filled.catch((error) => console.warn("[city] the people could not be fetched", error)), wait(6000)]); if (gone) return;
+      on.current = it; size(); it.step(0); await it.ready(); if (gone) return; it.draw(); await Promise.race([it.filled.catch((error) => console.warn("[city] the people could not be fetched", error)), wait(6000)]); if (gone) return;
       before = performance.now(); setStage("walk"); frame = requestAnimationFrame(turn);
     })().catch((error) => { console.warn("[city]", error); if (!gone) setStage("none"); });
     window.addEventListener("resize", size);

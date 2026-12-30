@@ -2,6 +2,7 @@
 // His own account and his companies' (runtime/character.js), money sent to someone, gifts ordered and paid for, and how
 // his ventures are doing (runtime/ventures.js, as the Ventures screen works it out). What each changes is
 // runtime/phoneLife.js's; only a gift's answer asks the AI, one request, as a text does.
+import { newestFirst } from "../../runtime/character.js";
 import React, { useMemo, useState } from "react";
 import { formatGameDateReadable } from "../../runtime/gameDates.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
@@ -76,8 +77,8 @@ export const BankApp = ({ purse = null, world, fortune, sheet, fmt, currency, on
   const { in: income, out: costs, tax } = useMemo(() => JSON.parse(yearKept), [yearKept]);
   const monthly = (income - costs) / 12;
   const lasts = fortune !== null && monthly < 0 ? (fortune + (sheet.cash || 0)) / -monthly : null; // (His cash pays what the bank can't.)
-  const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts)} month${Math.floor(lasts) === 1 ? "" : "s"}.`;
-  const statement = [...sheet.ledger].filter(onHisBank).reverse();
+  const runway = fortune === null ? "" : monthly >= 0 ? "Money in covers money out." : lasts <= 0 ? "You have no money left to pay your bills." : lasts < 1 ? "At this rate your money runs out within a month." : `At this rate your money lasts about ${Math.floor(lasts).toLocaleString("en-GB")} month${Math.floor(lasts) === 1 ? "" : "s"}.`;
+  const statement = newestFirst(sheet.ledger.filter(onHisBank));
   return (
     <>
       <AppBar title="Bank" onHome={onHome} />
@@ -159,6 +160,7 @@ export const GiftsApp = ({ world, fmt, fortune, as = "", start = "", item = "", 
 // --- Business ------------------------------------------------------------------------------------------
 
 const count = (value) => Math.round(Number(value) || 0).toLocaleString("en-GB");
+const capital = (text) => `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
 // `onOpen`: opens the whole Business screen. Each name leads to its own page there.
 export const BusinessApp = ({ world, player, fmt, onHome, onOpen }) => {
   const rows = useMemo(() => businessesOf(world, player), [world, player]);
@@ -178,7 +180,7 @@ export const BusinessApp = ({ world, player, fmt, onHome, onOpen }) => {
               <span style={{ color: row.stage === "shrinking" ? BAD : INK_FAINT, fontSize: "0.75rem" }}>{STAGE_SAID[row.stage] || ""}</span>
             </div>
             <div style={{ display: "grid", gap: "0.5rem", gridTemplateColumns: "1fr 1fr", marginTop: "0.5rem" }}>
-              <div><div data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{row.unit}</div><div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 700 }}>{count(row.people)}{row.gained ? <span style={{ color: row.gained < 0 ? BAD : GOOD, fontSize: "0.75rem" }}> {row.gained > 0 ? "+" : "−"}{count(Math.abs(row.gained))}</span> : null}</div></div>
+              <div><div data-no-translate style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{capital(row.unit)}</div><div data-no-translate style={{ color: INK, fontSize: "1rem", fontWeight: 700 }}>{count(row.people)}{row.gained ? <span style={{ color: row.gained < 0 ? BAD : GOOD, fontSize: "0.75rem" }}> {row.gained > 0 ? "+" : "−"}{count(Math.abs(row.gained))}</span> : null}</div></div>
               <div><div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>{row.share < 1 ? "Your share a month" : "A month"}</div><div data-no-translate style={{ color: row.month < 0 ? BAD : GOOD, fontSize: "1rem", fontWeight: 700 }}>{fmt(Math.round(row.month), { signed: true })}</div></div>
               <div><div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>Quality</div><div data-no-translate style={{ color: INK, fontSize: "0.86rem" }}>{Math.round(row.venture.quality)}/100</div></div>
               <div><div style={{ color: INK_FAINT, fontSize: "0.75rem" }}>Expected next month</div><div data-no-translate style={{ color: row.grows < 0 ? BAD : INK, fontSize: "0.86rem" }}>{row.grows >= 0 ? "+" : "−"}{count(Math.abs(row.grows))}</div></div>

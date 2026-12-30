@@ -19,7 +19,7 @@ import { createGlobe } from "../world/globeGl.js";
 import { toldTo } from "./standing.js";
 import { barsNow, onBall, rimOf, sameBars, townOf, worldLook } from "../world/worldLook.js";
 import { loadGiant, loadMaps, loadSkin, SKIN_FOR } from "../world/worldMaps.js";
-import { worldSkin } from "../world/worldSkin.js";
+import { skinning } from "../world/worldSkin.js";
 import { homeBars, typeOf } from "../world/worldTypes.js";
 import { plotsWithin } from "../../../runtime/space/age/plots.js";
 import { discSeen } from "./bend.js";
@@ -34,7 +34,7 @@ import { LOOKS } from "../ground/near.js";
 import { shareOn } from "../ships/formation.js";
 import { cutLands } from "./cutLands.js";
 import { createLandsOn } from "./landsOn.js";
-import { createShipsOn, roadOver } from "./shipsOn.js";
+import { createShipsOn, roadOver, toRim } from "./shipsOn.js";
 import { RING } from "../works/real/ring.js";
 import { darkUnder, GREAT_FROM, HOLES, holeNamed, holeSize, holeUnder, LIGHT_WIDE, NEAREST, offIt } from "./holes.js";
 import { ODD_SUNS } from "./oddSuns.js";
@@ -130,11 +130,11 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
   const someWork = (ms) => { const until = performance.now() + ms; while (jobs.length && performance.now() < until) { const next = jobs[0].work.next(); if (next.done) jobs.shift().done(next.value); } };
   const dress = async (one) => {
     if (one.ship) { maps.set(one.key, await loadMaps("moon")); return null; }
-    if (one.earth) { const all = await earthMaps(await cloudsOf()); maps.set(one.key, all); return worldSkin(all, "earth", one.bars, 768, 384); }
+    if (one.earth) { const all = await earthMaps(await cloudsOf()); maps.set(one.key, all); return run(skinning(all, "earth", one.bars, 768, 384)); }
     if (!one.solid) return (one.globe && await loadGiant(one.globe)) || run(skinOfGiant(one.globe || one.key));
     // (Its own maps where the game has them. Any other of the Sun's, and every moon he can land on, has those made from its skin.)
-    if (star.sun || (one.of && !one.twin) || one.key === NOVA) { const all = await (one.of && one.skin ? loadSkin(one.skin) : loadMaps(one.place)); maps.set(one.key, all); painted.set(one.key, one.bars); await new Promise((r) => { setTimeout(r); }); return one.key === "mars" && sameBars(one.bars, barsNow(START.mars)) ? pictureSkin("mars") : one.key === "moon" && sameBars(one.bars, barsNow(START.moon)) ? pictureSkin("moon") : one.of || one.key === NOVA || one.key === "venus" || !sameBars(one.bars, barsNow(START[one.key])) ? worldSkin(all, one.place, one.bars, 512, 256) : run(plainSkin(one.key)); }
-    const made = await finished(one.key, await run(one.twin ? madeMaps(one, 1024, 512) : madeMaps(one))), all = { ...made, clouds: await cloudsOf() }; maps.set(one.key, all); await new Promise((r) => { setTimeout(r); }); painted.set(one.key, one.bars); return one.twin ? worldSkin(all, one.place, one.bars, 1024, 512) : worldSkin(all, one.place, one.worn?.far || one.bars, 384, 192, one.home);
+    if (star.sun || (one.of && !one.twin) || one.key === NOVA) { const all = await (one.of && one.skin ? loadSkin(one.skin) : loadMaps(one.place)); maps.set(one.key, all); painted.set(one.key, one.bars); await new Promise((r) => { setTimeout(r); }); return one.key === "mars" && sameBars(one.bars, barsNow(START.mars)) ? pictureSkin("mars") : one.key === "moon" && sameBars(one.bars, barsNow(START.moon)) ? pictureSkin("moon") : one.of || one.key === NOVA || one.key === "venus" || !sameBars(one.bars, barsNow(START[one.key])) ? run(skinning(all, one.place, one.bars, 512, 256)) : run(plainSkin(one.key)); }
+    const made = await finished(one.key, await run(one.twin ? madeMaps(one, 1024, 512) : madeMaps(one))), all = { ...made, clouds: await cloudsOf() }; maps.set(one.key, all); await new Promise((r) => { setTimeout(r); }); painted.set(one.key, one.bars); return one.twin ? run(skinning(all, one.place, one.bars, 1024, 512)) : run(skinning(all, one.place, one.worn?.far || one.bars, 384, 192, one.home));
   };
   const dressAll = async () => {
     if (busy) return; busy = true;
@@ -375,16 +375,16 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
     // (Where somebody is, before the lands nobody is in.)
     for (const it of pinned.filter((each) => each.first).sort((a, b) => Number(Boolean(b.one.his || b.one.others)) - Number(Boolean(a.one.his || a.one.others)))) if (it.one.name && (!it.one.edge || size > 170 || it.one.his || it.one.others)) list.push({ name: it.one.name, x: it.mid, y: it.y + 9, seen: it.seen, gold: it.one.his && !it.one.left, soft: !it.one.his && !it.one.others && it.one.id !== spot?.id, must: it.one.id === spot?.id });
   };
-  // His own ship, over the world he is at: where it is over the ground, or to the left of the world from farther off (his fleets stand to the right of it); behind the world it is out of sight. Between two worlds (`way`) it is that much of the way along; from one star to another too, seen from as far out as the roads of his fleets there (shipsOn.js).
+  // His own ship, over the world he is at: where it is over the ground, or to the left of the world from farther off (his fleets stand to the right of it); behind the world it is at its edge. In a station it is drawn with that, shipsOn.js. Between two worlds (`way`) it is that much of the way along; from one star to another too, seen from as far out as the roads of his fleets there (shipsOn.js).
   const shipOn = document.createElement("u"); shipOn.className = "ship"; names.prepend(shipOn); let shipIs = null, shipTurn = 0;
   // (How far from a star it stands, and how near to it a press still means it.)
   let resting = false;
   const AWAY_FROM = [22, 17], OWN_WIDE = 26;
   const pinShip = (v, l, close, list) => {
-    // (On its road it is drawn with the fleets, shipsOn.js, for as long as that road can be seen. From farther off it is by the star it is at, or on the way between two, as large as ever.)
-    const it = ships.ownFlies() ? null : has.ship, off = smooth(ln(0.3), ln(0.45), l), ends = it?.way ? [it.way.from, it.way.to].map((key) => whereIs(key)) : it?.place && off > 0.05 ? [whereIs(it.place), whereIs(it.place)] : [], [a, b] = ends, share = it?.way?.part ?? 0, by = a && b && seenAt(v, W, H, mix(a.x, b.x, share), mix(a.y, b.y, share)), clear = it?.far ? smooth(ln(0.005), ln(0.022), l) : off;
+    // (On its road it is drawn with the fleets, shipsOn.js, for as long as that road can be seen. From farther off it is by the star it is at, or on the way between two, as large as ever. On a road too short to be drawn, as that to the Moon is from among the planets, it is by the two worlds.)
+    const it = ships.ownFlies() ? null : has.ship, off = smooth(ln(0.3), ln(0.45), l), ends = it?.way ? [it.way.from, it.way.to].map((key) => whereIs(key)) : it?.place && off > 0.05 ? [whereIs(it.place), whereIs(it.place)] : [], [a, b] = ends, share = it?.way?.part ?? 0, by = a && b && seenAt(v, W, H, mix(a.x, b.x, share), mix(a.y, b.y, share)), clear = it?.far ? smooth(ln(0.005), ln(0.022), l) : it?.way ? 1 - smooth(0.02, 0.3, close) : off;
     shipIs = by?.deep > 0.05 ? { x: by.x - AWAY_FROM[0], y: by.y - AWAY_FROM[1], seen: clear, far: true } : null; const one = it?.place && !breaks && l < ln(0.35) ? worlds.find((each) => each.place === it.place && (each.solid || each.earth)) || worlds.find((each) => each.place === it.place) : null, at = one && seenAt(v, W, H, spotOf(one).x, spotOf(one).y), r = at && (one.size / v.far) * at.k;
-    if (at?.deep > 0.05) { const near = one === ball ? smooth(40, 90, r) : 0, p = onBall(it.lng, it.lat, lon, tilt), up = 1.06, seen = (near > 0 && p.z < 0 && Math.hypot(p.x, p.y) * up < 1 ? 1 - near : 1) * (1 - smooth(0.02, 0.3, close)), beside = r * 0.75 + 11; if (seen > 0.05) shipIs = { x: at.x + mix(-beside, p.x * r * up, near), y: at.y - mix(beside, p.y * r * up, near), seen, far: near < 0.5 }; }
+    if (at?.deep > 0.05) { const near = one === ball ? smooth(40, 90, r) : 0, p = onBall(it.lng, it.lat, lon, tilt), up = 1.06, seen = (1 - smooth(0.02, 0.3, close)) * (it.docked ? 1 - ships.ownInDock() : 1), beside = r * 0.75 + 11; if (p.z < 0) Object.assign(p, toRim(p.x, p.y, 1 / up)); shipIs = seen > 0.05 ? { x: at.x + mix(-beside, p.x * r * up, near), y: at.y - mix(beside, p.y * r * up, near), seen, far: near < 0.5 } : it.docked ? null : shipIs; }
     // (Sent to the world beside it, it is seen to fly there from close by as well, where no road is drawn.)
     const trip = ships.ownFlies() || breaks || l > ln(0.35) ? null : ships.onWay(OWN_SHIP), hop = trip && [trip.from, trip.to].map((key) => { const place = key === "earth" ? "orbit" : key, its = worlds.find((each) => each.place === place && (each.solid || each.earth)) || worlds.find((each) => each.place === place), to = its && seenAt(v, W, H, spotOf(its).x, spotOf(its).y); return to?.deep > 0.05 ? to : null; });
     shipTurn = 0; if (hop?.[0] && hop[1] && Math.hypot(hop[0].x - hop[1].x, hop[0].y - hop[1].y) > 34) { const [from, to] = hop; shipIs = { x: mix(from.x, to.x, trip.share), y: mix(from.y, to.y, trip.share), seen: 1 - smooth(0.02, 0.3, close), far: true }; shipTurn = (Math.atan2(to.y - from.y, to.x - from.x) * 180) / Math.PI + 90; }
@@ -442,7 +442,7 @@ export const createZoom = (box, { still = () => false, onTell = () => {}, onPick
       const was = { lon, tilt }, most = gap * 0.004; hold(); if (bound && spot) turnTo(spot, 0, 0, (1 - Math.exp(-gap / 240)) * smooth(ln(SYSTEM * 0.6), ln(wholeWorld(ball.size) * 1.2), l)); else if (held && !hand && Math.abs(aim - l) > 0.0005) turnTo(held, (held.px - here.x) / size, (here.y - held.py) / size, 1);
       // (Never quicker than the eye follows, however far round it has to go.)
       lon = was.lon + clamp(lon - was.lon, -most, most); tilt = was.tilt + clamp(tilt - was.tilt, -most, most);
-      const what = worldLook(ball.place === "orbit" ? "" : ball.of && !ball.twin && !["moon", "saturn"].includes(ball.place) && !themeOf(ball.place, ball.worn?.near || ball.bars)?.sulphur ? "" : ball.place, ball.worn?.near || ball.bars); const kind = (ball.of && !ball.twin ? 0 : ball.type?.odd) || 0; /* (Drawn as any other world till what is its own is ready.) */ globe.draw({ ...what, roof: 0, seaTint: ball.type?.sea, odd: globe.ready(kind) ? kind : 0, grain: ball.type && (!ball.of || ball.twin) ? 1 : 0, R: size * R, x: here.x * R, y: (H - here.y) * R, lon, tilt, drift: day * 0.0006, before: other && inFront(other, here, size), sun: ball.lit, towns: spotsHere().filter((one) => one.people > 0).map((one) => townOf(one, one.people)), pits: ball.of?.place === ball.place ? [] : (has.weapons.craters[ball.place] || []).filter((one) => !(acts?.kind === "stone" && acts.s < 4.8 && one.lng === acts.land?.lng && one.lat === acts.land?.lat)).map((one) => [...townOf(one, 1).slice(0, 3), 0.1]) });
+      /* (As wide as its own small ball under it, sky.js: larger where it is nearer to him than the middle of the picture. Drawn smaller, that ball stood out round it like a second rim.) */ const wide = (ball.size / v.far) * here.k; const what = worldLook(ball.place === "orbit" ? "" : ball.of && !ball.twin && !["moon", "saturn"].includes(ball.place) && !themeOf(ball.place, ball.worn?.near || ball.bars)?.sulphur ? "" : ball.place, ball.worn?.near || ball.bars); const kind = (ball.of && !ball.twin ? 0 : ball.type?.odd) || 0; /* (Drawn as any other world till what is its own is ready.) */ globe.draw({ ...what, roof: 0, seaTint: ball.type?.sea, odd: globe.ready(kind) ? kind : 0, grain: ball.type && (!ball.of || ball.twin) ? 1 : 0, R: wide * R, x: here.x * R, y: (H - here.y) * R, lon, tilt, drift: day * 0.0006, before: other && inFront(other, here, wide), sun: ball.lit, towns: spotsHere().filter((one) => one.people > 0).map((one) => townOf(one, one.people)), pits: ball.of?.place === ball.place ? [] : (has.weapons.craters[ball.place] || []).filter((one) => !(acts?.kind === "stone" && acts.s < 4.8 && one.lng === acts.land?.lng && one.lat === acts.land?.lat)).map((one) => [...townOf(one, 1).slice(0, 3), 0.1]) });
     }
     // Its ground: through the haze, and down.
     const floor = ball ? ln(landing(ball.size)) : 0, stands = ball?.solid && !ball.earth; if (stands && !hand && maps.has(ball.key) && l < ln(wholeWorld(ball.size) * 0.62) && aim < ln(wholeWorld(ball.size) * 0.62)) void wantGround(ball);

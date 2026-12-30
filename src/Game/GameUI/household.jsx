@@ -561,7 +561,8 @@ export const LogTable = ({ household, locked, write, today, onOpen = null }) => 
 
 // A line the records write of him ("Nights with him", "she holds his black card"), as the player reads it ("Nights with
 // you", "your black card"), but a partner who "believes it his" still believes it his: "the wording neutral … instead of he" (HazePURPLEx, 2026-12-10).
-export const toYou = (line) => String(line ?? "").replace(/(?<!\bit )\b(H|h)is\b/g, (_, h) => (h === "H" ? "Your" : "your")).replace(/\b(H|h)im\b/g, (_, h) => (h === "H" ? "You" : "you"));
+// ("he is dating them" is the game's own word for it: people.js cardRoleOf.)
+export const toYou = (line) => String(line ?? "").replace(/\bhe is dating them\b/g, "you're dating").replace(/(?<!\bit )\b(H|h)is\b/g, (_, h) => (h === "H" ? "Your" : "your")).replace(/\b(H|h)im\b/g, (_, h) => (h === "H" ? "You" : "you"));
 
 // Her time with him and her own words in bed, on her card ("Her intimate record", HazePURPLEx, 2026-12-11): what the
 // log counts of her, and her profile's likes and what she won't do, the two her scenes and her own chat keep to.
@@ -610,18 +611,20 @@ const SETTINGS = [
   ["tiers", "Tiers by times, e.g. Eager 0, Confident 11"],
   ["tiersBy", "What the tiers count: times, nights or scenes"],
 ];
-export const SettingsForm = ({ household, locked, busy, write }) => {
+// `of`: "love" for what only his love life needs, "people" for the rest of them, all of them where neither is said.
+const OF_LOVE = ["logKeeper", "bridesStat", "childrenStat", "pregnancyDays", "tiers", "tiersBy"];
+export const SettingsForm = ({ household, locked, busy, write, of = "" }) => {
   const [values, setValues] = useState(() => ({ ...household.settings, privateChannels: household.settings.privateChannels.join(", ") }));
   return (
     <form
       onSubmit={(event) => { event.preventDefault(); write((h) => withHouseholdSettings(h, { ...values, privateChannels: String(values.privateChannels).split(",").map((name) => name.trim()).filter(Boolean) })); }}
       style={{ display: "grid", gap: "0.5rem" }}
     >
-      <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.4rem" }}>
+      {of !== "love" && <label style={{ ...soft, alignItems: "center", display: "flex", gap: "0.4rem" }}>
         <input type="checkbox" disabled={locked} checked={values.keeperLetters !== "off"} onChange={(event) => { const on = event.target.checked; setValues((current) => ({ ...current, keeperLetters: on ? "on" : "off" })); }} />
         <span>The keeper writes to you after each time skip (births, what is coming up, who has gone quiet)</span>
-      </label>
-      {SETTINGS.map(([key, label]) => (
+      </label>}
+      {SETTINGS.filter(([key]) => !of || OF_LOVE.includes(key) === (of === "love")).map(([key, label]) => (
         <label key={key} style={{ ...soft, display: "grid", gap: "0.15rem" }}>
           <span>{label}</span>
           <input disabled={locked} value={values[key] ?? ""} onChange={(event) => setValues((current) => ({ ...current, [key]: event.target.value }))} style={field} />

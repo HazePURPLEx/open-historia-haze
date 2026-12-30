@@ -2,8 +2,8 @@
 // The whole head is one piece: it blinks and smiles, its mouth opens (mouth.js), and its eyes, which are painted on, look aside by the picture `sight`.
 import { scaleColours, scalesOff } from "./scales.js";
 import { ShaderChunk, BufferGeometry, BufferAttribute, DataTexture, RepeatWrapping, MeshStandardMaterial, SRGBColorSpace, Texture, Vector2, Vector3, Vector4, Color, LinearFilter, RGFormat, LinearMipmapLinearFilter } from "three";
-import { bitmapOf, openPack, openRims } from "./data.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { reshape } from "./head-shape.js"; import { BUILD, across } from "./build.js"; import { EYE_COLOURS, LID_COLOURS, LIP_COLOURS, SKINS } from "./names.js"; import { THROAT_AT, THROAT_BY, HIDE_AT, shadowMaterials } from "./materials.js"; import { BEND, HIDE, JAW, withMouth } from "./mouth.js";
-export { WHOLE_HEADS };
+import { bitmapOf } from "./data.js"; import { mouthed } from "./opened.js"; import { opened } from "./opening.js"; import { WHOLE_HEADS } from "./heads-list.js"; import { neckOf } from "./fit.js"; import { across } from "./build.js"; import { EYE_COLOURS, LID_COLOURS, LIP_COLOURS, SKINS } from "./names.js"; import { THROAT_AT, THROAT_BY, HIDE_AT, shadowMaterials } from "./materials.js"; import { BEND, HIDE, JAW } from "./mouth.js";
+export { WHOLE_HEADS }; export { fitHead, jawOf } from "./fit.js";
 
 // Heads of a people of the game's own (`apart` in tools/scene-maker-heads/heads.json): nobody is offered them, and only whoever asks for one by its key has it.
 const lent = new Map();
@@ -12,82 +12,16 @@ export const lendHead = (who, key) => { lent.set(key, who); };
 export const soundHead = (who, key) => (typeof key === "string" && (lent.get(key) === who || WHOLE_HEADS.some((h) => h.key === key && h.who === who)) ? key : "");
 
 const hold = (v) => Math.min(1, Math.max(0, v)), soft = (a, b, x) => { const k = hold((x - a) / (b - a)); return k * k * (3 - 2 * k); };
-// Files measure in half the distance between the eyes (u). UNIT: how much that is on somebody 168 cm tall (a woman) or 180 (a man); CHIN: how far below the neck's last joint the chin is.
-const TALL = { her: 1.68, him: 1.8 }, UNIT = { her: .02864, him: .0312 }, CHIN = .06767, OWN = .08807, CUT = .012, BAND = .040, FADE = .010, LEAD = .046, BACK = 7, LIFT = { her: .009, him: 0 };   // (LIFT: how much higher a face put together stands, or her chin was down on the collarbones. BACK: by how many degrees our hair sits further back on another skull, so that the forehead is as high as it should be)
+const BACK = 7;   // (by how many degrees our hair sits further back on another skull, so that the forehead is as high as it should be)
 
 /** The file and its two pictures. */
-export const openHead = async (at, key, onBytes) => {
+export const openHead = async (at, key, onBytes, open = opened(at, onBytes)) => {
   const picture = async (name, colour) => { const res = await fetch(`${at}${key}.${name}.webp`); if (!res.ok) throw new Error(`${key}.${name}: ${res.status}`); const blob = await res.blob(); onBytes?.(blob.size); return pictured(blob, colour); };
-  const [data, map, slopes, edges] = await Promise.all([openPack(`${at}${key}.head.bin`, onBytes), picture("head-c", true), picture("head-n"), openRims(at, key, onBytes)]); return { data: { ...data, ...edges }, map, slopes };
+  const [shape, map, slopes] = await Promise.all([open("shape", key), picture("head-c", true), picture("head-n")]); return { ...shape, map, slopes };
 };
 export const pictured = async (from, colour) => { const t = new Texture(await bitmapOf(from)); t.flipY = false; t.generateMipmaps = true; t.minFilter = LinearMipmapLinearFilter; t.magFilter = LinearFilter; t.anisotropy = 8; if (colour) t.colorSpace = SRGBColorSpace; t.needsUpdate = true; return t; };
 /** The same of a face put together (mixed.js). */
-export const headFrom = async ({ data, colour, slopes }) => ({ mixed: true, data, map: await pictured(colour, true), slopes: await pictured(slopes) });
-
-const SOFTLY = [-.020, -.012, -.004, .004, .012, .020];   // (metres above and below a corner of the neck: how it bends is the middle of how each of these would)
-
-/** Where our neck's skin is, seen from its middle: `at(angle, y)`, how far out. From the triangles round the neck, cut level at some heights. */
-const neckOf = (pos, tri, low, high, x0, z0, most = .11) => {
-  const ROWS = 14, ROUND = 72, out = new Float32Array(ROWS * ROUND), step = (high - low) / (ROWS - 1), near = []; for (let t = 0; t < tri.length; t += 3) { let lo = 9, hi = -9, wide = 0; for (let c = 0; c < 3; c++) { const p = tri[t + c] * 3; lo = Math.min(lo, pos[p + 1]); hi = Math.max(hi, pos[p + 1]); wide = Math.max(wide, Math.hypot(pos[p] - x0, pos[p + 2] - z0)); } if (hi > low - .001 && lo < high + .001 && wide < most) near.push(t); }
-  for (let r = 0; r < ROWS; r++) {
-    const y = low + r * step; for (const t of near) {
-      const cut = []; for (let c = 0; c < 3; c++) { const a = tri[t + c] * 3, b = tri[t + (c + 1) % 3] * 3, p = pos[a + 1] - y, q = pos[b + 1] - y; if (p < 0 === q < 0) continue; const k = p / (p - q); cut.push([pos[a] + (pos[b] - pos[a]) * k - x0, pos[a + 2] + (pos[b + 2] - pos[a + 2]) * k - z0]); } if (cut.length < 2) continue;
-      const [[ax, az], [bx, bz]] = cut; let from = Math.atan2(ax, az), to = Math.atan2(bx, bz); if (to - from > Math.PI) to -= 2 * Math.PI; if (from - to > Math.PI) from -= 2 * Math.PI; const lo = Math.min(from, to), hi = Math.max(from, to);
-      for (let i = Math.ceil(lo / (2 * Math.PI) * ROUND); i <= hi / (2 * Math.PI) * ROUND; i++) { const a = i / ROUND * 2 * Math.PI, s = Math.sin(a), c = Math.cos(a), dx = bx - ax, dz = bz - az, den = s * dz - c * dx; if (Math.abs(den) < 1e-9) continue; const far = (ax * dz - az * dx) / den, o = r * ROUND + ((i % ROUND) + ROUND) % ROUND; if (far > out[o]) out[o] = far; }
-    }
-    for (let i = 0; i < ROUND; i++) if (!out[r * ROUND + i]) out[r * ROUND + i] = out[r * ROUND + (i + ROUND - 1) % ROUND] || (r ? out[(r - 1) * ROUND + i] : 9);   // (9: nothing is there)
-  }
-  return (a, y) => { const v = Math.min(ROWS - 1.001, Math.max(0, (y - low) / step)), r = v | 0, f = v - r, q = (a / (2 * Math.PI) * ROUND + ROUND * 2) % ROUND, i = q | 0, g = q - i, j = (i + 1) % ROUND, one = (k) => out[k * ROUND + i] * (1 - g) + out[k * ROUND + j] * g; return one(r) * (1 - f) + one(r + 1) * f; };
-};
-
-/** The head on this body as it is now: { pos, si, sw (every corner, on the body's own bones), lies (the places of the face, in the head's own space), sunk(y, x) } and what was cut where.
-    Nothing of the face changes: only the neck, below the jaw, is led onto the skin of ours. `hung`: the bones of the last time, where only the shape has changed a little. `shape`: our face's sliders as they are set on this head (head-shape.js); `turn` is how each corner faces; `low`: how much it is neck, and goes over into the body's (colour, light, depth), and none of the face. */
-export const fitHead = (figure, head, hung = null, shape = null) => {
-  const { data: H } = head, { meta } = H, f = figure, B = f.data.meta.bones, J = (n) => { const o = B.indexOf(n) * 6; return [f.joints[o], f.joints[o + 1], f.joints[o + 2]]; }, k = (1 + .35 * (f.inner - TALL[meta.who])) * f.grown, unit = UNIT[meta.who] * k * (meta.size ?? 1), down = (.25 - meta.at.chin[1]) * unit / k, own = ["neck01", "neck02", "neck03", "head"], [n1, n2, n3, hd] = own.map(J), tall = (hd[1] - n1[1]) / .108;
-  const cut = n1[1] + CUT * tall, band = BAND * tall, fade = FADE * tall, eye = hd[1] + (down - CHIN) * k, lift = head.mixed ? LIFT[meta.who] * k : 0, D = f.data, near = [];
-  // (a very thick neck runs out into the shoulders before it: then as far out as that skin goes, or it stands round the head's as a step)
-  let half = 0; for (const v of D.bodyV) { const p = v * 3; if (Math.abs(D.pos[p]) < .11 && Math.abs(f.pos[p + 1] - cut - .012 * k) < .006) half = Math.max(half, Math.abs(f.pos[p])); } const most = Math.max(.11, half + .035), nearer = Math.max(.08, half - .01); for (const v of D.bodyV) { const p = v * 3; if (f.pos[p + 1] > cut - .03 && f.pos[p + 1] < cut + band + .02 && Math.abs(f.pos[p]) < nearer) near.push(v); }
-  let front = -9, back = 9; for (const v of near) if (Math.abs(f.pos[v * 3 + 1] - cut) < .012) { front = Math.max(front, f.pos[v * 3 + 2]); back = Math.min(back, f.pos[v * 3 + 2]); } const z0 = (front + back) / 2;
-  const skin = D.neckTri ??= (() => { const T = [], Y = D.joints[B.indexOf("neck01") * 6 + 1]; for (let t = 0; t < D.bodyI.length; t += 3) { const p = D.bodyV[D.bodyI[t]] * 3; if (D.pos[p + 1] > Y - .06 && D.pos[p + 1] < Y + .13 && Math.abs(D.pos[p]) < .11) T.push(D.bodyV[D.bodyI[t]], D.bodyV[D.bodyI[t + 1]], D.bodyV[D.bodyI[t + 2]]); } return T; })(), neck = neckOf(f.pos, skin, cut - .005, cut + band * .6, 0, z0, most);
-  const n = H.pos.length / 3, pos = new Float32Array(n * 3), si = hung?.si ?? new Uint8Array(n * 4), sw = hung?.sw ?? new Uint8Array(n * 4), ties = hung?.ties ?? [], low = new Uint8Array(n), plain = new Uint8Array(n), jaw = (y, z) => soft(-.022, .004, (y - eye) / k + down - OWN + .0384 + Math.max(0, .007 + .75 * z / k));   // (the jaw and all above it: a slope from under the chin up to the ear)
-  const up = lift ? (y, z) => y + lift * Math.max(jaw(y, z + .012), soft(cut, cut + .036 * k, y)) : (y) => y;   // (all of the face goes up; the neck is drawn out between it and the cut)
-  // from where the two meet up to the jaw our neck goes over into hers, evenly: whatever hers does on the way (some spread out into the shoulders there, some are straight), there is no step in it
-  const from = cut + fade, top = from + LEAD * tall, ringed = (() => { const N = 48, sum = new Float32Array(N), many = new Float32Array(N), at = (a) => (a / (2 * Math.PI) * N + N * 2) % N; for (let i = 0; i < n; i++) { const o = i * 3, low = H.pos[o + 1] * unit + eye, x = H.pos[o] * unit, z = H.pos[o + 2] * unit, r = Math.hypot(x, z); if (Math.abs(up(low, z) - top) > .006 * k || r > .07 * k || jaw(low, z + .012) > .6) continue; const q = Math.round(at(Math.atan2(x, z))) % N; sum[q] += r; many[q]++; }
-    const own = sum.map((v, q) => { let r = 0, m = 0; for (let e = 0; e < N / 2 && m < 3; e++) for (const j of e ? [q - e, q + e] : [q]) { const i = (j + N) % N; r += sum[i]; m += many[i]; } return m ? r / m : neck(q / N * 2 * Math.PI, from); }), even = own.map((v, q) => (own[(q + N - 1) % N] + 2 * v + own[(q + 1) % N]) / 4); return (a) => { const q = at(a), i = q | 0, f = q - i; return even[i % N] * (1 - f) + even[(i + 1) % N] * f; }; })();
-  // the twelve corners of our own skin that are nearest to a place, nearest first: [how far (squared), which]
-  const skinAt = Float32Array.from(near.flatMap((v) => [f.pos[v * 3], f.pos[v * 3 + 1], f.pos[v * 3 + 2]])), far = new Float64Array(12), which = new Int32Array(12);
-  const nearest = (x, y, z) => { let m = 0; for (let j = 0; j < near.length; j++) { const o = j * 3, d = (skinAt[o] - x) ** 2 + (skinAt[o + 1] - y) ** 2 + (skinAt[o + 2] - z) ** 2; if (m === 12 && d >= far[11]) continue; let q = m < 12 ? m++ : 11; while (q && far[q - 1] > d) { far[q] = far[q - 1]; which[q] = which[q - 1]; q--; } far[q] = d; which[q] = near[j]; } return Array.from({ length: m }, (_, j) => [far[j], which[j]]); };
-  for (let i = 0; i < n; i++) {
-    const o = i * 3; let x = H.pos[o] * unit, y = H.pos[o + 1] * unit + eye, z = H.pos[o + 2] * unit; const face = i >= (H.skinned ?? n) ? 1 : jaw(y, z + .012), r = Math.hypot(x, z); y = i >= (H.skinned ?? n) ? y + lift : up(y, z);
-    if (y < top + fade && y > cut - .03 && r < .09 * k) {
-      // (it leaves our skin the way that was going, and comes round into hers: a corner there shows in the outline, beside the shoulders most)
-      const a = Math.atan2(x, z), t = hold((y - from) / (top - from)), base = y < from ? neck(a, y) : neck(a, from), go = y < from ? 0 : ringed(a) - base, goes = (neck(a, from) - neck(a, from - fade * .4)) / (fade * .4) * (top - from), way = go < 0 ? Math.min(0, Math.max(3 * go, goes)) : Math.max(0, Math.min(3 * go, goes));
-      const to = base + go * t * t * (3 - 2 * t) + way * t * (1 - t) ** 2, w = (1 - face * soft(-.020, .004, z)) * (1 - soft(from + (top - from) * .5, top + fade, y)), q = 1 + w * ((to + (.0002 + .0005 * soft(cut, from, y)) * (1 - t)) / r - 1); x *= q; z *= q; }
-    pos[o] = x; pos[o + 1] = y; pos[o + 2] = z + z0; low[i] = 255 * (1 - face) * (1 - soft(cut + fade * .8, cut + fade * 6, y)); plain[i] = 255 * (1 - face) * (1 - soft(top, top + fade * 2, y)); if (hung) continue;
-    // it bends with the neck: by height, all that is face with the head alone, and near the cut as the skin of the body there does
-    // (what a corner has at its own height goes over into the next bone's softly: the middle of what it would have a little above and below, or the skin of the nape folds at each joint)
-    const low1 = 1 - soft(cut + fade * 1.5, cut + band * 1.5, y), sum = new Map(), add = (b, w) => { if (w > 0) sum.set(b, (sum.get(b) || 0) + w); }, at = (e) => B.indexOf(own[e]);
-    for (const e of SOFTLY) { const h = y + e * k; let t = h < n2[1] ? 1 + (h - n2[1]) / (n2[1] - n1[1]) : h < n3[1] ? 1 + (h - n2[1]) / (n3[1] - n2[1]) : 2 + (h - n3[1]) / .030; t += (3 - Math.min(3, t)) * face; t = Math.min(3, Math.max(0, t)); const a = Math.floor(Math.min(t, 2.999)); add(at(a), (1 - t + a) * (1 - low1) / SOFTLY.length); add(at(a + 1), (t - a) * (1 - low1) / SOFTLY.length); }
-    if (low1 > 0) { const c = nearest(x, y, pos[o + 2]); const tied = c.slice(0, 3).map(([d, v]) => [v, 1 / (d + 1e-7)]), sum3 = tied[0][1] + tied[1][1] + tied[2][1]; if (face < 1) ties.push([i, (lift ? 1 - soft(cut, cut + fade * 1.8, y) : low1) * (1 - face), tied.map(([v, e]) => [v, e / sum3])]);
-      const wide = .010 * k * soft(cut + fade, cut + fade * 2.5, y); let all = 0; c.forEach((e, j) => { all += e[2] = (j < 3 ? 1 : wide / (.010 * k)) / (e[0] + 1e-7 + wide * wide); }); for (const [, v, e] of c)   // (higher up, as all the skin round there does)
-        for (let j = 0; j < 4; j++) { const b = D.si[v * 4 + j], q = low1 * e / all * D.sw[v * 4 + j] / 255, up = own.includes(B[b]) ? 0 : soft(0, .25, 1 - low1); add(b, q * (1 - up)); add(at(0), q * up); } }   // (the back's share goes to the lowest of the neck's own bones)
-    const by = [...sum].sort((p, q) => q[1] - p[1]), least = (by[4]?.[1] ?? 0) * (1 - low1 ** 4), l = by.slice(0, 4).map(([b, w]) => [b, w - least]), all = l.reduce((s, e) => s + e[1], 0);   // (four bones at most: the fifth goes out as the fourth comes in, or the skin creases where they change places as the neck bends)
-    let left = 255; l.forEach(([b, w], j) => { const v = j === l.length - 1 ? left : Math.min(left, Math.round(w / all * 255)); si[i * 4 + j] = b; sw[i * 4 + j] = v; left -= v; }); if (left) sw[i * 4] += left;
-  }
-  const lies = Object.fromEntries(Object.entries(meta.at).map(([name, [x, y, z]]) => [name, [x * unit, y * unit + eye + lift - hd[1], z * unit + z0 - hd[2]]]));
-  let turn = shape && reshape(D, H, shape, pos, lies, hd, k);   // (the sliders set on this head)
-  // the neck of a face put together is drawn out, and there are few corners in it: it is turned straight outwards, evenly, or what looked down under the chin is dark in streaks
-  if (H.nor && lift) { turn ??= Int8Array.from(H.nor); for (let i = 0; i < n; i++) { const o = i * 3, w = plain[i] / 255; if (!w) continue; const x = pos[o], z = pos[o + 2] - z0, r = Math.hypot(x, z) || 1, v = [x / r, -.12, z / r].map((a, c) => a * w + turn[o + c] / 127 * (1 - w)), l = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) turn[o + c] = Math.round(v[c] / l * 127); } }
-  // near the cut it is turned as the skin of the body there is, or the light would stop at the edge
-  if (H.nor) { turn ??= Int8Array.from(H.nor); for (const [i, w, on] of ties) { const o = i * 3, v = [0, 0, 0]; for (const [b, e] of on) for (let c = 0; c < 3; c++) v[c] += f.nor[b * 3 + c] * e; const l = Math.hypot(...v); if (l < .1) continue; for (let c = 0; c < 3; c++) v[c] = v[c] / l * w + turn[o + c] / 127 * (1 - w); const m = Math.hypot(...v) || 1; for (let c = 0; c < 3; c++) turn[o + c] = Math.round(v[c] / m * 127); } }
-  return { pos, si, sw, ties, low, lies, cut, fade, band, unit, z0, half, turn, round: neckOf(pos, H.I, cut, cut + fade * 3, 0, z0, most), ...(H.skull && { skull: H.skull }) };   // (`round`: how far out this neck is, where the two go over into each other, and just above)
-};
-
-/** How wide her jaw is, for the neck to go by (`slimmer`, nape.js): { wide (metres, on somebody of the usual height), most (how much of that the neck may be) }; null for a man's. A face put together takes the neck most of them have. One worn as
-    it was made keeps its own, but where that would be as wide as the jaw. */
-export const jawOf = ({ mixed, data: H }) => {
-  if (H.meta.who !== "her") return null; const unit = UNIT.her * (H.meta.size ?? 1), y = H.meta.at.chin[1] + .040 / unit, grown = BUILD.her.head / across("her", "neck02"); let wide = 0; for (let i = 0; i < H.pos.length; i += 3) if (Math.abs(H.pos[i + 1] - y) < .06 && H.pos[i + 2] > -.6) wide = Math.max(wide, Math.abs(H.pos[i])); return { wide: wide * 2 * unit * grown, most: mixed ? .83 : .95 };
-};
+export const headFrom = async ({ data, mouth, colour, slopes }) => ({ mixed: true, data, mouth, map: await pictured(colour, true), slopes: await pictured(slopes) });
 
 /** Which of the body's own neck is under the head: `gone(v)`, not drawn; `sink(positions)`: what is under it is drawn in, so that no turn of the head brings it through. Only skin that is wholly under where
  *  the head can no longer be seen through: a triangle that reaches down out of it would lean in below the head's edge, and the edge would stand out as a step. Such skin only goes in as far as to lie under a thinner neck than ours. */
@@ -113,7 +47,7 @@ const UNDER = .0012;   // (metres our neck lies under the head's, where both are
 export const lookOf = (x = 0, y = 0, near = 0) => [.39 * Math.sin(x * .5), .39 * Math.sin(Math.min(.55, y) * .42), Math.min(.06, .012 * near)];
 
 /** The mouth of a head, made once: `got`, as openHead or headFrom gave it, then has one that opens. */
-export const openMouth = (got) => { if (got.mouth === undefined) { const H = got.data.rims ? withMouth(got.data) : null; got.mouth = Boolean(H); if (H) got.data = H; } return got.mouth; };
+export const openMouth = (got) => { if (got.mouth === undefined) Object.assign(got, mouthed(got.data)); return got.mouth; };
 /** Its shadow, for one whose mouth opens: it opens too, or the jaw would lie in the shade of where it was. Nothing inside throws one: it would fall on the ears. */
 export const headShadow = (head) => { const { u } = head.userData, s = shadowMaterials(); head.addEventListener("dispose", () => { s.depth.dispose(); s.dist.dispose(); }); for (const m of [s.depth, s.dist]) { const was = m.onBeforeCompile; m.onBeforeCompile = (p, r) => { was(p, r); Object.assign(p.uniforms, { jaw: u.jaw, hinge: u.hinge, unit: u.unit }); p.vertexShader = p.vertexShader.replace("#include <common>", `#include <common>\nattribute vec3 hp;uniform float unit;${JAW}`).replace("#include <begin_vertex>", `#include <begin_vertex>\n${BEND}`).replace("#include <project_vertex>", "#include <project_vertex>\nif(lips.z>.1&&(lips.z<.9||jaw.x>=.004))gl_Position=vec4(0.,0.,9.,1.);"); }; m.customProgramCacheKey = () => "whole-head-shadow"; } return s; };
 
@@ -187,6 +121,8 @@ const LINED = `if(vKind<.5&&jaw.x>0.&&abs(vHead.x*mouth.y)<1.2&&vHead.z>1.6){flo
 const SQUINT = `if(squint>0.&&vKind<.5&&hp.z>2.){vec2 q=vec2((abs(hp.x)-1.)/.62,hp.y);transformed.y+=unit*squint*exp(-q.x*q.x)*(.105*exp(-pow((q.y+.20)/.17,2.))-.040*exp(-pow((q.y-.24)/.13,2.)));}`;
 const INSIDE = `if(vKind>.5&&vKind<5.5){float back=smoothstep(3.45,2.65,vHead.z);if(vKind<1.5)diffuseColor.rgb*=mix(vec3(1.),vec3(.80,.52,.50),smoothstep(0.,.6,vKind));else if(vKind<2.5)diffuseColor.rgb=mix(diffuseColor.rgb*vec3(.5,.25,.24),vec3(.022,.006,.005),smoothstep(1.,1.8,vKind));else if(vKind<4.5){vec2 at=vMapUv;float gap=smoothstep(0.,.10,min(at.x,1.-at.x));diffuseColor.rgb=mix(mix(vec3(.74,.67,.57),vec3(.40,.15,.13),smoothstep(.66,.84,at.y)),vec3(.10,.06,.05),back)*mix(vec3(.62,.50,.42),vec3(1.),gap)*(1.-.45*smoothstep(.15,.75,at.y))*(1.-.5*smoothstep(.30,.80,abs(vHead.x)));}else diffuseColor.rgb=mix(vec3(.33,.095,.08),vec3(.05,.014,.012),smoothstep(3.1,1.9,vHead.z));}`;
 
+/** What is this much neck (`low` in fit.js) begins to fade where the head goes over into the body, and does so wholly. What is less of it is face, and stays: with a short neck the underside of the chin comes down to where they meet, and the wall showed through it. */
+export const WHOLLY = [".30", ".70"];
 /** Its skin and hair. The lids are painted over the open eyes as they shut (`blink`, his left and right); a smile lifts the corners of the mouth and the cheeks. The edge at the neck fades into the skin of the body. */
 export const headMaterial = ({ data: { meta, dark, shut, lie, ring, rims, lit, sight, irises, lips, hinge }, map, slopes }, like = null) => {
   const lids = new DataTexture(shut, 64, 88); lids.colorSpace = SRGBColorSpace; lids.minFilter = lids.magFilter = LinearFilter; lids.needsUpdate = true;   // (the skin over each eye when it is shut: tools/scene-maker-heads/lids.py)
@@ -220,7 +156,7 @@ diffuseColor.rgb=mix(dyed(diffuseColor.rgb),diffuseColor.rgb,open*(1.-lidOn));
 ${BROWS}if(vHead.z>1.6&&(madeLash>0.||made!=vec4(0.)))diffuseColor.rgb=madeUp(diffuseColor.rgb,l,shut,lidOn,gloss);
 if(vLow>0.&&scaled==0.){vec3 was=dyed(texture2D(ring,vec2(atan(vHead.x,vHead.z)/6.28319+.5,.5)).rgb);diffuseColor.rgb*=mix(vec3(1.),clamp(neck/was,.5,2.),vLow);}
 ${PATTERNED(lips ? "1.-step(.5,vKind)*step(vKind,5.5)" : "1.")}${STUBBLE(lips ? "vKind<.5" : "true")}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.022,.014,.011),lash);
-{float fair=smoothstep(.04,.30,dot(hairTone,vec3(.30,.59,.11)));diffuseColor.rgb=mix(diffuseColor.rgb,hairTone*mix(mix(.45,.34,cropped),mix(.74,.86,cropped),fair),vUnder*mix(mix(.72,.93,cropped),.78,fair));}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.006,.004),smoothstep(.40,.68,vDark)*.97);diffuseColor.a*=smoothstep(cut.x,cut.x+cut.y,vUp);if(diffuseColor.a<.004)discard;}`)
+{float fair=smoothstep(.04,.30,dot(hairTone,vec3(.30,.59,.11)));diffuseColor.rgb=mix(diffuseColor.rgb,hairTone*mix(mix(.45,.34,cropped),mix(.74,.86,cropped),fair),vUnder*mix(mix(.72,.93,cropped),.78,fair));}diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.018,.006,.004),smoothstep(.40,.68,vDark)*.97);diffuseColor.a*=max(smoothstep(cut.x,cut.x+cut.y,vUp),1.-smoothstep(${WHOLLY.join()},vLow));if(diffuseColor.a<.004)discard;}`)
       .replace("#include <lights_fragment_begin>", ShaderChunk.lights_fragment_begin.replace(/RE_Direct\( directLight/g, "directLight.color*=pastNeck(directLight.direction);RE_Direct( directLight"))
       .replace("#include <lights_fragment_end>", "#include <lights_fragment_end>\nif(scaled>0.)reflectedLight.directSpecular*=mix(1.,.30,smoothstep(0.,.3,texture2D(normalMap,vNormalMapUv).a)*(1.-gloss));{float k=(1.-.92*smoothstep(.10,.42,vDark))*(1.-.85*vSide);reflectedLight.directDiffuse*=k;reflectedLight.directSpecular*=k*(1.-rim);reflectedLight.indirectSpecular*=1.-rim;}")   // (in the nostrils and behind the sides of the nose, where no shadow is fine enough)
       .replace("#include <roughnessmap_fragment>", "float roughnessFactor=mix(roughness*texture2D(roughnessMap,vRoughnessMapUv).b,.66,max(lidOn,lash));roughnessFactor=mix(roughnessFactor,.72,vLow*.85);roughnessFactor*=1.-.18*gloss;if(hideKind>0)roughnessFactor=clamp(roughnessFactor+(.5-hideSet.z)*.62*(1.-max(lash,gloss))+.10*hideP.y,.10,.95);")
@@ -228,7 +164,7 @@ ${PATTERNED(lips ? "1.-step(.5,vKind)*step(vKind,5.5)" : "1.")}${STUBBLE(lips ? 
       .replace("#include <normal_fragment_maps>", "{vec2 q=(texture2D(normalMap,vNormalMapUv).xy*2.-1.)*(1.-lidOn);normal=normalize(tbn*vec3(q*normalScale,sqrt(max(.04,1.-dot(q,q)))));normal=normalize(mix(normal,normalize(vLid),even));if(scaled>0.){normal=scalesTurn(normal,-vViewPosition,vRest);roughnessFactor=scalesDull(mix(roughnessFactor,.68,(1.-lidOn)*.6),normal);}}");
     if (lips) {   // (a mouth that opens: mouth.js)
       s.vertexShader = s.vertexShader.replace("#include <common>", `#include <common>\n${JAW}varying float vKind;uniform float squint;`).replace("#include <morphtarget_vertex>", `#include <morphtarget_vertex>\nvKind=lips.z*6.375;${BEND}${SQUINT}`).replace("#include <project_vertex>", `#include <project_vertex>\n${HIDE}`);   // (before the bones take it along: after them the jaw went forward and back by the room, not by the head)
-      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vKind;uniform vec4 jaw;").replace("#include <map_fragment>", `#include <map_fragment>\n${LINED}`).replace("diffuseColor.a*=smoothstep(cut.x", `${INSIDE}diffuseColor.a*=smoothstep(cut.x`).replace("{vec2 q=(texture2D(normalMap,vNormalMapUv).xy*2.-1.)*(1.-lidOn);", "{vec2 q=(texture2D(normalMap,vNormalMapUv).xy*2.-1.)*(1.-lidOn)*(1.-smoothstep(.2,.8,vKind)*step(vKind,5.5));").replace("roughnessFactor*=1.-.18*gloss;", "roughnessFactor*=1.-.18*gloss;if(vKind>.5&&vKind<5.5)roughnessFactor=vKind<1.5?mix(roughnessFactor,.42,.7):vKind<2.5?.9:vKind<4.5?.5:.8;");
+      s.fragmentShader = s.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vKind;uniform vec4 jaw;").replace("#include <map_fragment>", `#include <map_fragment>\n${LINED}`).replace("diffuseColor.a*=max(", `${INSIDE}diffuseColor.a*=max(`).replace("{vec2 q=(texture2D(normalMap,vNormalMapUv).xy*2.-1.)*(1.-lidOn);", "{vec2 q=(texture2D(normalMap,vNormalMapUv).xy*2.-1.)*(1.-lidOn)*(1.-smoothstep(.2,.8,vKind)*step(vKind,5.5));").replace("roughnessFactor*=1.-.18*gloss;", "roughnessFactor*=1.-.18*gloss;if(vKind>.5&&vKind<5.5)roughnessFactor=vKind<1.5?mix(roughnessFactor,.42,.7):vKind<2.5?.9:vKind<4.5?.5:.8;");
     }
   }; m.customProgramCacheKey = () => (lips ? "whole-head-mouth" : "whole-head"); m.addEventListener("dispose", () => { for (const t of [lids, lay, round, edges, seen]) t.dispose(); }); return m;
 };

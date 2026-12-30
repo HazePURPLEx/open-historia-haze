@@ -426,7 +426,7 @@ const Search = memo(({ mapRef, besideWarRoom = false, panel = "", clear = false 
         // Desktop: sits right of the launcher dock, level with the bottoms of
         // its buttons, and expands rightward. Phones: the expanded box wouldn't
         // fit there, so it opens as a full-width bar just above the dock.
-        bottom: clear ? "4.2rem" : bottom,
+        bottom: clear ? "calc(4.2rem + var(--oh-bars-up, 0px))" : bottom,
         // hudDock.js derives this from the dock's launcher count, so a new
         // launcher can't end up underneath it.
         left: clear ? `calc(1.4rem + ${SAFE_LEFT})` : onBar && !phoneBar ? `calc(100vw - 0.6rem - ${size} - ${SAFE_RIGHT})` : `calc(${phoneBar ? `${DOCK_LEFT_REM}rem` : besideWarRoom && !isMobile ? dock.besideWarRoomLeft : dock.besideDockLeft} + ${SAFE_LEFT})`,
@@ -437,7 +437,8 @@ const Search = memo(({ mapRef, besideWarRoom = false, panel = "", clear = false 
         cursor: expanded ? "default" : "pointer",
         display: clear && !expanded ? "none" : "flex",
         alignItems: "center",
-        zIndex: 9999,
+        // (On a phone it lies on the map, as the map's own buttons do: an open panel such as the Timeline goes over it.)
+        zIndex: onBar && !expanded ? 9990 : 9999,
         borderRadius: hasSuggestions ? "0 0 12px 12px" : "12px",
         // The theme's glass, as the dock beside it (chat.jsx Toolbar).
         backgroundColor: "var(--oh-ui-glass-pill, var(--oh-hud-bg))",

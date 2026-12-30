@@ -27,7 +27,7 @@ test("what a reply changed is told in plain words, with who changed it", () => {
   assert.deepEqual(entry.notes, [
     "Jess: given your black card",
     "Nights: Mia +1",
-    "Chronicle (2016-01-02): Dinner with Mia at the pier",
+    "Chronicle (2 Jan 2016): Dinner with Mia at the pier",
     "Possessions: + Rolex (Wardrobe)",
     "Possessions: Black cards 10 → 9",
     "Fortune: −$40k",
@@ -78,6 +78,44 @@ test("a time skip's changes are history only, and a change before one cannot be 
   assert.match(undoPlanFor(many, "c0").blocked, /too old to undo/);
 });
 
+test("a change no undo can reach any more keeps no copy of the records, and every other one still can be undone", () => {
+  const possess = (world) => ({ ...world, character: { possessions: [...world.character.possessions, { name: "Watch", quantity: 1 }] } });
+  let world = withRecordChange(start(), possess(start()), { id: "own", source: "Advisor", player: "NR" });
+  world = withRecordChange(world, filed(world, "[HOUSEHOLD] bride add | name: Ana"), { id: "home", source: "Advisor", player: "NR" });
+  world = withRecordChange(world, filed(world, "[HOUSEHOLD] night add | name: Ana | date: 2016-01-09"), { id: "skip", source: "Time skip", undoable: false, player: "NR" });
+  world = withRecordChange(world, filed(world, "[HOUSEHOLD] bride add | name: Eve"), { id: "after", source: "Advisor", player: "NR" });
+  const has = (id) => Boolean(recordChangeFor(world, { id }).snapshot);
+  assert.deepEqual([has("own"), has("home"), has("after")], [true, false, true]);
+  // The reason told stays the skip, not that the change is old.
+  assert.match(undoPlanFor(world, "home").blocked, /A time skip has changed these records since: roll the turn back instead/);
+  // What the skip didn't touch, and what came after it, are taken back as before.
+  assert.equal(undoRecordChange(world, "own").world.character.possessions.length, 1);
+  assert.equal(undoRecordChange(world, "after").world.household.brides.some((bride) => bride.name === "Eve"), false);
+  assert.equal(undoRecordChange(world, "after").world.household.brides.some((bride) => bride.name === "Ana"), true);
+});
+
+test("dropping the copies never closes an undo that was open: checked against every order of changes and skips", () => {
+  const groups = { household: ["household"], character: ["character"], both: ["household", "character"] };
+  const kinds = Object.keys(groups).flatMap((name) => [[name, true], [name, false]]);
+  const change = (world, name, n) => ({
+    ...world,
+    ...(name !== "character" ? { household: { ...world.household, brides: [...world.household.brides, { name: `Bride ${n}` }] } } : {}),
+    ...(name !== "household" ? { character: { possessions: [...world.character.possessions, { name: `Ring ${n}`, quantity: 1 }] } } : {}),
+  });
+  for (let code = 0; code < kinds.length ** 4; code += 1) {
+    let world = start();
+    for (let step = 0, rest = code; step < 4; step += 1, rest = Math.floor(rest / kinds.length)) {
+      const [name, undoable] = kinds[rest % kinds.length];
+      world = withRecordChange(world, change(world, name, step), { id: `c${step}`, source: undoable ? "Advisor" : "Time skip", undoable, player: "NR" });
+    }
+    for (const { id, snapshot } of normalizeRecordChanges(world.recordChanges)) {
+      const plan = undoPlanFor(world, id), skipped = plan.entries.some((entry) => !entry.undoable);
+      assert.equal(Boolean(plan.blocked), skipped, `${code} ${id}`);
+      assert.equal(Boolean(snapshot), !skipped, `${code} ${id}`);
+    }
+  }
+});
+
 test("every writer enters its changes in the history, and replies show theirs", () => {
   const filing = readFileSync(new URL("../Game/AI/householdFiling.js", import.meta.url), "utf8");
   assert.match(filing, /const entry = \{\n\s*id: journalId, source: source \|\| \(advisor \? "Advisor"[^;]*;[^;]*withRecordChange\(since \? \{ \.\.\.world, \.\.\.since \} : world, outcome\.world, entry\)/);
@@ -110,7 +148,7 @@ test("a gift and a power's use are told as such in the history", async () => {
   const after = { household: withGifts(before.household, done.gifts, { date: "2016-01-02" }).household, character: done.character };
   assert.deepEqual(describeRecordChanges(before, after).notes, [
     "Gift to Mia: Rolex",
-    "Chronicle (2016-01-02): He gave Mia Rolex.",
+    "Chronicle (2 Jan 2016): He gave Mia Rolex.",
     "Possessions: − Rolex",
     "Power used: Heart Sight (read her mood)",
   ]);

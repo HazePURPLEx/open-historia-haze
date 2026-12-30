@@ -129,3 +129,8 @@ test("this month is one month, whatever he skips by, and how he began moved noth
   assert.equal(lastMonth(withYourStatsBegun(first), "fitness", "2016-01-31"), null);
   assert.equal(barValue(withYourStatsBegun(first), "fitness"), 31.3);
 });
+
+test("a bar that gives nothing yet says what it will give, never 0%", () => {
+  for (const key of ALL) for (const value of [0, 1, 5, 20, 60, 100]) assert.doesNotMatch(barDoes(key, value), /\b0%/, `${key} at ${value}`);
+  assert.match(barDoes("underworld", 0), /^As it rises/); assert.match(barDoes("underworld", 27), /8% less/);
+});

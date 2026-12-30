@@ -19,7 +19,7 @@ import { card, field, pill as kitPill, soft } from "./window/kit.js";
 import { FromResearch } from "../Space/WorthNow.jsx";
 
 const button = kitPill();
-const main = { ...button, background: "#fbbf24", border: 0, color: "#1a1405" };
+const main = { ...button, background: "#d6a54b", border: 0, color: "#14100a" };
 // Words put into a record line: a bar would end the field.
 const said = (text) => String(text ?? "").replace(/[|\n]+/g, " ").trim();
 
@@ -65,7 +65,7 @@ export const WorkshopTab = ({ character = null, builds, fortune, fmt, locked, bu
     <>
       <form onSubmit={start} style={{ ...card, display: "grid", gap: "0.45rem", gridTemplateColumns: "minmax(0, 1fr)" }}>
         <FromResearch of={["workshop", "parts", "robots"]} />
-        <div style={soft}>Describe something and build it. You pay for the parts, and a robot goes on your Robots page when it is done, anything else among your Things.</div>
+        <div style={soft}>Describe something and build it. You pay for the parts, and a robot goes on your Robots page when it is done, anything else in your Equipment.</div>
         <input aria-label="What you call it" placeholder="What you call it" value={draft.name} onChange={(event) => setDraft((now) => ({ ...now, name: event.target.value }))} style={field} />
         <textarea aria-label="What it can do" placeholder="What it can do" value={draft.does} onChange={(event) => setDraft((now) => ({ ...now, does: event.target.value }))} style={{ ...field, minHeight: "4rem", resize: "vertical" }} />
         <div style={{ alignItems: "center", display: "flex", flexWrap: "wrap", gap: "0.5rem" }}>

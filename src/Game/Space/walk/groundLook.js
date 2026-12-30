@@ -2,7 +2,7 @@
 // Sand lies in the hollows and blows into ripples, stones and crusts show where it is thin, layers of rock show where it is steep. Everything is worked out
 // from the place and the slope, so one look serves any net of points, near or far, of any world: its colours come from ground/soils.js. Near him lie
 // photographed sand, crust and gravel (scans.js), each where it belongs, and photographed rock where it is steep and on every stone.
-import { Color, MeshStandardMaterial, Vector4 } from "three";
+import { Color, CustomBlending, MeshStandardMaterial, Vector4 } from "three";
 import { coldOf, mix, step } from "../ground/land.js";
 import { FAR, SKY } from "./air.js";
 import { CLEAR, COLD_NIGHT, FROZEN } from "./ice.js";
@@ -16,7 +16,9 @@ float layers(vec3 p,float w){float y=p.y+16.*(texture2D(grain,p.xz*.0019).r-.5)+
 // The rock of a hillside, for worlds whose soil says how it is built (ground/soils.js hills). 'beds': how much of it lies in beds, how thin they are, and which way they lean (x, z); 'worn': how deep it is cut by gullies, how much fallen stuff lies on it, how much of it dust has buried, and where in the pile of beds this world begins.
 uniform vec4 beds,worn;
 // (Asked along the slope, for the two nearest of sixteen ways a slope can face, one of even number and one of odd: each changes only where the other alone is seen, so no line shows there.)
-float runs(vec3 p,float way_,float k,float q){float e=2.*floor(way_*.5+.5),f=smoothstep(.25,.75,abs(way_-e)),bent=14.*(texture2D(grain,p.xz*.0031+.2).g-.5)+4.*(texture2D(grain,p.zx*.019+p.y*.011).r-.5);vec2 i=vec2(e,2.*floor(way_*.5)+1.),a=i*.392699,o=mod(i,16.)*.37;return mix(texture2D(grain,vec2((p.z*cos(a.x)-p.x*sin(a.x)+bent)*k+o.x,p.y*k*q)).r,texture2D(grain,vec2((p.z*cos(a.y)-p.x*sin(a.y)+bent)*k+o.y,p.y*k*q)).r,f);}
+// (First ways(), once for all that is asked: Windows' compiler writes it out as often as it is called.)
+vec4 ways_=vec4(0.);vec3 between_=vec3(0.);void ways(float way_){float e=2.*floor(way_*.5+.5);vec2 i=vec2(e,2.*floor(way_*.5)+1.),a=i*.392699;ways_=vec4(cos(a),sin(a));between_=vec3(mod(i,16.)*.37,smoothstep(.25,.75,abs(way_-e)));}
+float runs(vec3 p,float k,float q){float bent=14.*(texture2D(grain,p.xz*.0031+.2).g-.5)+4.*(texture2D(grain,p.zx*.019+p.y*.011).r-.5);vec2 u=(p.z*ways_.xy-p.x*ways_.zw+bent)*k+between_.xy;return mix(texture2D(grain,vec2(u.x,p.y*k*q)).r,texture2D(grain,vec2(u.y,p.y*k*q)).r,between_.z);}
 vec2 bedded(float y,float px){float a=texture2D(grain,vec2(y*.0037*beds.y+worn.w,.21)).r,b=texture2D(grain,vec2(y*.016*beds.y+worn.w,.53)).g,c=texture2D(grain,vec2(y*.083*beds.y,.83)).r;c=mix(.5,c,smoothstep(3.,.7,px*beds.y));return vec2(smoothstep(.40,.60,a*.55+b*.45),c);}
 // One of the photographs, k times to a metre: how it leans, how light it is (1: like the rest of it), how high. gx and gy: how far on the next point is.
 vec4 told(vec4 s){return vec4((s.xy-.5)*4.,s.z*2.5,s.w);}
@@ -61,12 +63,12 @@ export const groundStuff = (all, look, { vertex = "", head = "", uniforms = {}, 
       else{
         // (Gullies run down it, wide ones and narrow ones in them; between them stand ribs. Beds of all thicknesses lie across, where they aren't under what fell from above.)
         float s=atan(N.z,N.x+1e-5)/.392699;vec3 t=vec3(-N.z,0.,N.x)/(length(N.xz)+1e-3);float px=length(fwidth(vAt)),near_=smoothstep(3.,.8,px);
-        float w1=runs(vAt,s,.0047,.20),w2=runs(vAt,s,.021,.16),w3=mix(.5,runs(vAt,s,.093,.13),near_),much_=smoothstep(.36,.62,wide.r*.5+vast.g*.5),cut=smoothstep(.34,.66,mix(.5,w1*.5+w2*.32+w3*.18,.45+.55*much_));
+        ways(s);float w1=runs(vAt,.0047,.20),w2=runs(vAt,.021,.16),w3=mix(.5,runs(vAt,.093,.13),near_),much_=smoothstep(.36,.62,wide.r*.5+vast.g*.5),cut=smoothstep(.34,.66,mix(.5,w1*.5+w2*.32+w3*.18,.45+.55*much_));
         float y=dot(vAt,vec3(beds.z,1.,beds.w))+26.*(vast.r-.5)+13.*(wide.r-.5)+4.*(mid.r-.5)+1.2*(fine.r-.5);float laid=beds.x*smoothstep(.14,.50,steep+.12*(wide.b-.5));vec2 bed=bedded(y,px),over=bedded(y+max(2.2,px*1.5),px);
         float slope=smoothstep(.10,.52,steep+.22*(cut-.5)+.10*(mid.g-.5)),fell=worn.y*(1.-slope)*(1.-.75*bed.x*laid);
         vec3 pale=mix(cliff,sand,.40)*1.06,dark=cliff*.66;stone=mix(mix(dark,pale,.42+.5*(wide.g-.5)),mix(dark,pale,bed.x*.72+bed.y*.5-.1),laid);stone=mix(stone,mix(stone,rust,.55),smoothstep(.55,.72,wide.b*.6+w2*.4)*.6);
         stone*=mix(1.,.72+.42*cut,worn.x)*(.72+.30*fine.r+.22*mid.g+.25*(tiny.g-.5)*some);stone=mix(stone,mix(dust,mix(cliff,sand,.5),.35)*(.80+.28*w2+.16*(fine.g-.5)),fell);
-        ribs=t*((runs(vAt+t*7.,s,.0047,.20)-w1)*4.+(runs(vAt+t*2.5,s,.021,.16)-w2)*2.4)*worn.x*(.4+.6*much_)+vec3(0.,(bed.x-over.x)*2.2+(bed.y-over.y)*1.1,0.)*laid*(1.-fell);far_=smoothstep(.2,.8,px);buried=worn.z*smoothstep(.78,.46,steep+.34*(cut-.5)+.2*(mid.g-.5));
+        ribs=t*((runs(vAt+t*7.,.0047,.20)-w1)*4.+(runs(vAt+t*2.5,.021,.16)-w2)*2.4)*worn.x*(.4+.6*much_)+vec3(0.,(bed.x-over.x)*2.2+(bed.y-over.y)*1.1,0.)*laid*(1.-fell);far_=smoothstep(.2,.8,px);buried=worn.z*smoothstep(.78,.46,steep+.34*(cut-.5)+.2*(mid.g-.5));
       }float bare=smoothstep(.09,.24,steep+${ice ? ".02" : ".10"}*(fine.r-.5)+.05*(mid.r-.5));vec3 juts=vec3(0.);
       if(bare>0.){vec3 q=vec3(g.x,vAt.y,g.y),side=pow(abs(vec3(dot(N,along),N.y,dot(N,across))),vec3(4.)),more;side/=side.x+side.y+side.z;vec2 r1=rocky(q,dFdx(q),dFdy(q),side,along,across,.11,3.,juts),r2=rocky(q,dFdx(q),dFdy(q),side,along,across,.6,3.,more);stone*=mix(r1.x,1.,.8*far_)*mix(1.,r2.x,.7);juts=juts*1.2+more*.7;bare=smoothstep(.3,.7,bare+(r1.y-${ice ? ".5" : "grit.w"})*.5);juts=juts*(1.-.6*buried)*(1.-.75*far_)+ribs;}
       if(buried>0.){vec3 lies_=mix(dust,sand,.45+.5*(wide.g-.5))*(.80+.22*fine.r+.24*(mid.g-.5));stone=mix(stone,lies_*(.86+.22*smoothstep(.3,.7,mid.r*.5+wide.r*.5)),buried*.94);}
@@ -116,8 +118,9 @@ export const rockStuff = (all, look, ice = false, hue = null) => {
   }; m.customProgramCacheKey = () => `walk-rock${ice ? "-ice" : ""}${hue || ""}`; return m;
 };
 /** The sand that lies against a stone's foot, going over into the ground at its rim: outdoors.js drift(). Its instance colour is the world's own there, seen from far off (red under 0: none is known). */
+// (It is drawn among what is solid, right after the ground, `renderOrder` 5, and not after everything: for it stands higher than the ground that is walked on, and would hide the feet of an animal in it. The animals come after it, `renderOrder` 6.)
 export const driftStuff = (all, look, ice = false) => {
-  const m = new MeshStandardMaterial({ roughness: 1, transparent: true, depthWrite: false, ...OVER });
+  const m = new MeshStandardMaterial({ roughness: 1, blending: CustomBlending, depthWrite: false, ...OVER });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, all, look, { scans }); s.vertexShader = s.vertexShader.replace("#include <common>", "#include <common>\nattribute float edge;varying vec3 vAt,vOut;varying float vFoot,vEdge;").replace("#include <project_vertex>", `#include <project_vertex>\nvEdge=edge;${PLACED}`);
     s.fragmentShader = s.fragmentShader.replace("#include <common>", `#include <common>\nvarying float vFoot,vEdge;${HEAD}`)

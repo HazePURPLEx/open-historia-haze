@@ -1,5 +1,6 @@
 /*! Open Historia — what the Naiun build with, and how things look through dark water © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // More kinds for ../stuff.js (its `extra`). Deep blue, mauve and sea blue; the only light is light blue and comes from inside. Water stands between everything: red goes first, blue last.
+import { KIND } from "../shapes.js";
 import { HEART } from "./plan.js";
 
 /** `skin`: grown limbs with rows of small lights; `veil`: thin and lit from behind; `dome`: a clear shell with a room in it; `ribs`: light between dark ribs; `ice`; `coral`; `polyp`: its lit ends; `silt`; `scales`: the paving; `rock`; `weed`; `wing`: rays and fish. */
@@ -36,7 +37,7 @@ else if(k==75.){float W=.72,f=abs(fract(q.x/W)-.5),px=fwidth(q.x)/W,gap=smoothst
 else if(k==76.){float turn_=abs(dot(N,look));vec3 in_=vec3(0.);vec3 dir=normalize(look-N*.55);
  // (Three sheets of flaws lie under its face, each deeper, so that it moves as he walks by.)
  for(int n=0;n<3;n++){vec3 s=vAt+dir*(.10+.22*float(n));float a=dot(vec3(texture2D(grain,s.zy*.33+luck).r,texture2D(grain,s.xz*.33+luck).r,texture2D(grain,s.xy*.33+luck).r),ww_),b=dot(vec3(texture2D(grain,s.zy*.11+luck).g,texture2D(grain,s.xz*.11+luck).g,texture2D(grain,s.xy*.11+luck).g),ww_);in_+=(smoothstep(.045,.0,abs(a-.5))*.55+smoothstep(.5,.75,b)*.5)*exp(-.55*float(n));}
- float edge=pow(1.-turn_,3.);c=mix(vec3(.05,.13,.20),vec3(.25,.40,.48),.3*in_.x+.4*edge);glow=mix(vec3(.022,.125,.21),vec3(.08,.38,.56),clamp(in_*.8,0.,1.))*(.45+.9*turn_)*(.65+.7*luck)+${LIT}*edge*.16;rough_=.10+.12*fine.g;bump_=.06;}
+ float edge=pow(max(0.,1.-turn_),3.);c=mix(vec3(.05,.13,.20),vec3(.25,.40,.48),.3*in_.x+.4*edge);glow=mix(vec3(.022,.125,.21),vec3(.08,.38,.56),clamp(in_*.8,0.,1.))*(.45+.9*turn_)*(.65+.7*luck)+${LIT}*edge*.16;rough_=.10+.12*fine.g;bump_=.06;}
 else if(k==77.){float hole=smoothstep(.56,.70,fine.g);c*=.62+.5*mid.r;c=mix(c,c*1.7+.02,hole*.6*close);c*=.55+.45*smoothstep(-.2,.9,vAt.y);rough_=.85;bump_=.8;}
 else if(k==78.){glow=vTint*(.75+.35*sin(seconds*.7+luck*40.+vAt.x));c=vTint*.4;rough_=.4;}
 else if(k==79.){float rp=sin((g.x*.8+g.y*.35+mid.r*1.5)*4.2)*.5+.5,near_=smoothstep(40.,8.,off);c*=1.10+.30*(mid.r-.4)+.35*(wide.r-.4);c*=mix(1.,.74+.44*rp,near_*.7);c*=1.+.35*smoothstep(.45,.75,fine.g)*close;lean.x=cos((g.x*.8+g.y*.35+mid.r*1.5)*4.2)*.22*near_;rough_=.97;bump_=.5;if(an.y<.72){float bed_=vAt.y/2.1+mid.r*1.3;c=mix(c,vec3(.022,.034,.058)*(.7+.6*dice(vec2(floor(bed_),3.)))*(1.-.5*smoothstep(.14,.0,fract(bed_))),smoothstep(.72,.58,an.y));}}
@@ -47,4 +48,4 @@ else if(k==81.){c*=.55+.7*mid.r+.25*(fine.g-.5);c*=1.-.4*smoothstep(.5,.8,wide.r
 else if(k==82.){c*=.55+.5*mid.r+.5*smoothstep(0.,14.,q.y);c*=1.-.35*smoothstep(.06,.0,abs(q.x));glow=c*(.10+.10*day);rough_=.45;}
 else if(k==83.){float e=abs(q.x);c=mix(vec3(.012,.018,.035),vec3(.05,.045,.10),mid.r)*(1.+.6*step(0.,-N.y));float dots=smoothstep(.10,.05,length(vec2(fract(q.y*7.)-.5,(e-.32-.3*q.y*(1.-q.y))*6.)));glow=${LIT}*(dots*.9+.35*smoothstep(.965,1.,e))*step(.02,luck)+(vec3(.012,.055,.085)+vec3(.02,.012,.04)*mid.r)*max(N.y,0.)*(.6+.6*e);rough_=.35;}
 `;
-export const NAIUN = Object.freeze({ key: "deep", head: WATER, kinds: KINDS, seen: "seenDeep", chips: 0 });
+export const NAIUN = Object.freeze({ key: "deep", uses: [KIND.lamp], head: WATER, kinds: KINDS, seen: "seenDeep", chips: 0 });

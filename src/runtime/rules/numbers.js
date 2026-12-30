@@ -10,6 +10,7 @@ export const NUMBERS = Object.freeze([
   { id: "n-steps", usual: 3, text: "About {n} people in your life move a step towards what they want in a month." },
   { id: "n-left", usual: 35, text: "A bar on your You screen that nothing has built for {n} days loses a point a week, never under where it began." },
   { id: "n-say", usual: 60, none: 0, text: "A leader does what you ask once your say in their country is {n} of 100, or when they owe you one." },
+  { id: "n-drink", usual: 6, none: 0, text: "A drink at a bar or a pub on the map costs £{n}." },
   { id: "n-cash", usual: 1, only: true, text: "The black market takes cash only." },
   { id: "n-projects", usual: 4, text: "A time skip opens at most {n} new projects for the other countries." },
   { id: "n-projects-each", usual: 3, text: "Each of the other countries has at most {n} projects open at once." },
@@ -741,6 +742,8 @@ let hand = {};
 // Whether he may write a part of a whole one ("0.5").
 export const mayPart = (id) => by.get(id).part === true;
 export const highestOf = (id) => by.get(id).high ?? (id.startsWith("m-") ? HIGHEST : MOST - 1);
+// Whether what he typed is a number this rule can have.
+export const fitsRule = (id, words) => (mayPart(id) ? /^\d{1,8}(\.\d{1,4})?$/ : /^\d{1,8}$/).test(words) && Number(words) <= highestOf(id);
 export const takeLimits = (world) => {
   const his = world?.builtInRules ? changesOf(world) : {}; hand = {};
   for (const { id, usual, high } of MOSTS) if (typeof his[id] === "string") {

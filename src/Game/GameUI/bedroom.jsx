@@ -172,10 +172,11 @@ const Stages = ({ household, stage, locked, busy, write }) => {
               </div>
             ))}
           </div>
-          <div style={{ display: "grid", gap: "3px", gridTemplateColumns: spans.map((s) => `${s.span}fr`).join(" "), marginTop: "0.3rem" }}>
+          {/* (Side by side, and not each under its own stretch: a short first stage left its name no room.) */}
+          <div style={{ display: "flex", flexWrap: "wrap", gap: "0.25rem 1.1rem", marginTop: "0.4rem" }}>
             {spans.map((s, at) => (
-              <div key={at} data-no-translate style={{ ...soft, color: s.name === stage.tier ? "#fde68a" : soft.color, fontSize: "0.8rem", minWidth: 0, overflow: "hidden" }}>
-                {s.name}<br />{s.end === undefined ? `${s.from + 1}+` : `${s.from + 1}–${s.end}`}
+              <div key={at} data-no-translate style={{ ...soft, color: s.name === stage.tier ? "#fde68a" : soft.color, fontSize: "0.85rem" }}>
+                <b>{s.name}</b> {s.end === undefined ? `${s.from + 1}+` : `${s.from + 1}–${s.end}`}
               </div>
             ))}
           </div>

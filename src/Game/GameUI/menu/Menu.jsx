@@ -7,26 +7,30 @@ import React, { useEffect, useRef, useState } from "react";
 import { useRuntimeState } from "../../../runtime/useRuntimeState.js";
 import { openSpace } from "../../Space/openSpace.js";
 import { useSeatNow } from "../../Space/seat/useSeat.js";
-import { hasCrew, peoplesMet, waitsInSpace } from "../../Space/waiting.js";
+import { hasCrew, hasShips, peoplesMet, waitsInSpace } from "../../Space/waiting.js";
 import { useRoomFor } from "../hudDock.js";
 import { useEscape, isTyping } from "../useEscape.js";
 import { Icon } from "./icons.jsx";
-import { useOffers } from "./offers.js";
+import { useOffer, useOffers } from "./offers.js";
+import { useWhereHeIs } from "../window/trail.js";
+import { OWN_PAGES, openOwnPage, openRestOf, ownOpen } from "./ownPages.js";
 import "./menu.css";
 
 const PAGES = [["you", "You", "you"], ["people", "People", "people"], ["business", "Business", "business"], ["power", "Power", "power"], ["science", "Science", "science"], ["actions", "Actions", "plan"]];
-// Along the bottom: his pages, and the maps by their keys (MapModeSelector.jsx tells which there are).
-const HIS = [["people", "People", "people"], ["actions", "Actions", "plan"]], MAPS = ["political", "world", "globe", "space"], WHOLE_REM = 74;
+// Along the bottom: his pages, and the maps by their keys (MapModeSelector.jsx tells which there are). `WHOLE_REM`: how wide the window has to be for all their names, with a number on three of them.
+const HIS = [["you", "You", "you"], ["people", "People", "people"], ["actions", "Actions", "plan"], ["power", "Power", "power"], ["science", "Science", "science"], ["business", "Business", "business"]], MAPS = ["political", "world", "globe", "net", "space"], WHOLE_REM = 103, SHIPS_REM = 7;
+// The second bar over his, in the same way: the names of its pages, with his circle of zoom buttons at the other corner.
+const OWN_REM = 72, LOVE = OWN_PAGES.find(({ key }) => key === "love");
 const SPACE = [["science", "Research", { tree: true }, ""], ["ship", "Fleets", { place: "fleets" }, "fleets"], ["you", "Crew", { place: { page: "crew" } }, "crew"], ["flag", "Countries", { others: true }, "countries"], ["shield", "Factions", { factions: true }, "factions"], ["people", "People", { place: { page: "people" } }, "people"], ["leaf", "Life", { place: { page: "life" } }, "life"], ["alien", "Aliens", { place: "peoples" }, "aliens"]];
 const dateOf = (game) => String(game?.gameDate ?? "").slice(0, 10);
 const manySaid = (count) => (count > 9 ? "9+" : count);
 
 const Item = ({ icon, name, count = 0, on = false, title, onPress }) => <button type="button" title={title} aria-label={count > 0 ? `${name}, ${count} new` : name} aria-current={on ? "page" : undefined} onClick={onPress}><Icon name={icon} /><span>{name}</span>{count > 0 && <i data-no-translate="" aria-hidden="true">{manySaid(count)}</i>}</button>;
 
-function List({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits, met, crew, onClose }) {
+function List({ activePanel, own, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits, met, crew, onClose }) {
   const box = useRef(null), pick = (press) => () => { onClose(); press(); }, shut = () => { if (settingsOpen) onSettings(); },
     // (A page that is open stays open: its own × shuts it.)
-    toPage = (panel) => pick(() => { shut(); if (activePanel !== panel) onTogglePanel(panel); }), onMap = (press) => pick(() => { shut(); if (activePanel) onTogglePanel(activePanel); press(); });
+    toPage = (panel) => pick(() => { shut(); if (activePanel !== panel) onTogglePanel(panel); else if (own?.panel === panel) openRestOf(panel); }), toOwn = (one) => pick(() => { shut(); if (own !== one) openOwnPage(one); }), onMap = (press) => pick(() => { shut(); if (activePanel) onTogglePanel(activePanel); press(); });
   useEscape(onClose);
   useEffect(() => { box.current?.querySelector("button")?.focus({ preventScroll: true }); }, []);
   const onKeyDown = (event) => {
@@ -38,7 +42,7 @@ function List({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, adviso
     <div><b>Yours</b>
       <Item icon="spark" name="Advisor" count={advisorWaits ? 1 : 0} on={advisorOpen} onPress={pick(() => { if (!advisorOpen) onToggleAdvisor(); })} />
       <Item icon="phone" name="Phone" count={offers.phone || 0} on={activePanel === "social"} onPress={toPage("social")} />
-      {PAGES.map(([icon, name, panel]) => <Item key={panel} icon={icon} name={name} on={activePanel === panel} onPress={toPage(panel)} />)}
+      {PAGES.map(([icon, name, panel]) => <React.Fragment key={panel}><Item icon={icon} name={name} on={activePanel === panel && own?.panel !== panel} onPress={toPage(panel)} />{panel === "people" && <Item icon={LOVE.icon} name={LOVE.name} on={own === LOVE} onPress={toOwn(LOVE)} />}</React.Fragment>)}
       {offers.search && <Item icon="search" name="Search" onPress={pick(offers.search)} />}
     </div>
     <div><b>Maps</b>
@@ -53,13 +57,20 @@ function List({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, adviso
 }
 
 // The two groups along the bottom. A page pressed again shuts, as it did on the old bar; a map shuts whatever page lies over it. (`small`: a picture each, where the names have no room.)
-function Along({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, sign, onPressed }) {
-  const small = !useRoomFor(WHOLE_REM), said = (name) => (small ? name : undefined), first = (press) => () => { onPressed(); if (settingsOpen) onSettings(); press(); };
+function Along({ activePanel, own, world, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, sign, ships, onPressed }) {
+  const small = !useRoomFor(WHOLE_REM + (ships ? SHIPS_REM : 0)), tight = !useRoomFor(OWN_REM), said = (name) => (small ? name : undefined), first = (press) => () => { onPressed(); if (settingsOpen) onSettings(); press(); };
   const maps = (offers.maps || []).filter(({ key }) => MAPS.includes(key));
+  // (Pressed on a page with a button of its own, You and People open on what is theirs.)
+  const page = (panel) => first(() => { if (own?.panel === panel) openRestOf(panel); else onTogglePanel(panel); });
   return <>
+    <nav className="oh-along oh-along-own" aria-label="Pages of your own" data-small={tight ? "" : undefined}>
+      {OWN_PAGES.filter(({ there }) => !there || there(world)).map((one) => <Item key={one.key} icon={one.icon} name={one.name} title={tight ? one.name : undefined} on={own === one} onPress={first(() => { if (own === one) onTogglePanel(one.panel); else openOwnPage(one); })} />)}
+    </nav>
     <nav className="oh-along" aria-label="Pages" data-small={small ? "" : undefined}>
       <Item icon="phone" name="Phone" title={said("Phone")} count={offers.phone || 0} on={activePanel === "social"} onPress={first(() => onTogglePanel("social"))} />
-      {HIS.map(([icon, name, panel]) => <Item key={panel} icon={icon} name={name} title={said(name)} on={activePanel === panel} onPress={first(() => onTogglePanel(panel))} />)}
+      {HIS.map(([icon, name, panel]) => <Item key={panel} icon={icon} name={name} title={said(name)} on={activePanel === panel && own?.panel !== panel} onPress={page(panel)} />)}
+      {/* (Once he has any: Space/send/ShipsPanel.jsx.) */}
+      {ships && <Item icon="ship" name="Ships" title={said("Ships")} on={activePanel === "ships"} onPress={first(() => onTogglePanel("ships"))} />}
     </nav>
     {sign}
     <nav className="oh-along" aria-label="Maps and the Advisor" data-side="right" data-small={small ? "" : undefined}>
@@ -70,7 +81,8 @@ function Along({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advis
 }
 
 export function Menu({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen = false, sign = null }) {
-  const [open, setOpen] = useState(false), all = useRef(null), offers = useOffers(), date = useRuntimeState("game", dateOf) || "", world = useRuntimeState("world", (value) => value), waits = waitsInSpace(world, date), seat = useSeatNow(), mode = seat?.mode || "";
+  useOffer("settings", onSettings);
+  const [open, setOpen] = useState(false), all = useRef(null), offers = useOffers(), date = useRuntimeState("game", dateOf) || "", world = useRuntimeState("world", (value) => value), waits = waitsInSpace(world, date), seat = useSeatNow(), mode = seat?.mode || "", here = useWhereHeIs(), own = ownOpen(activePanel, here);
   // (Tab over his ship or on foot stops time and brings the menus: that is this list. seat/seat.js)
   const [was, setWas] = useState(mode); if (was !== mode) { setWas(mode); setOpen(mode === "menus"); }
   useEffect(() => {
@@ -81,8 +93,8 @@ export function Menu({ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor,
   useEffect(() => { if (!open) return undefined; const away = (event) => { if (!all.current?.contains(event.target)) setOpen(false); }; window.addEventListener("pointerdown", away, true); return () => window.removeEventListener("pointerdown", away, true); }, [open]);
   const any = advisorWaits || offers.phone > 0 || (offers.maps || []).some(({ count }) => count > 0) || Object.values(waits).some((count) => count > 0);
   return <div className="oh-menu" ref={all}>
-    {open && <List {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits }} met={peoplesMet(world, date).length > 0} crew={hasCrew(world)} onClose={() => setOpen(false)} />}
+    {open && <List {...{ activePanel, own, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, waits }} met={peoplesMet(world, date).length > 0} crew={hasCrew(world)} onClose={() => setOpen(false)} />}
     <button type="button" className="oh-menu-button" aria-expanded={open} aria-controls="oh-menu-list" onClick={() => setOpen(!open)}><i><Icon name="menu" />{any && <u role="img" aria-label="Something waits for you" />}</i><span>Menu</span> <kbd>Tab</kbd></button>
-    <Along {...{ activePanel, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, sign }} onPressed={() => setOpen(false)} />
+    <Along {...{ activePanel, own, world, onTogglePanel, advisorOpen, onToggleAdvisor, advisorWaits, onSettings, settingsOpen, offers, sign }} ships={hasShips(world)} onPressed={() => setOpen(false)} />
   </div>;
 }
