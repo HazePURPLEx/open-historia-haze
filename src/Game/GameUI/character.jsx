@@ -89,6 +89,8 @@ import { assertNoTurnRunning } from "../AI/simulationStatus.js";
 import { inSharedGame } from "../../multiplayer/client/sharedGameBridge.js";
 import { action, card, dayOf, field, pill, soft } from "./window/kit.js";
 
+const capital = (text) => String(text || "").charAt(0).toUpperCase() + String(text || "").slice(1);
+
 const selectKeepsBedroom = (world) => keepsBedroom(world?.household?.bedroom);
 const selectGame = (game) => ({ country: String(game?.country ?? ""), gameDate: String(game?.gameDate ?? ""), round: Number(game?.round) || 0 });
 const selectSheet = (world) => world?.character ?? null;
@@ -167,11 +169,11 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
           <span>{label}</span>
           {type === "status" ? (
             <select value={values[key] || "running"} onChange={(event) => set(key, event.target.value)} style={field}>
-              {BUSINESS_STATUSES.map((status) => <option key={status} value={status}>{status}</option>)}
+              {BUSINESS_STATUSES.map((status) => <option key={status} value={status}>{capital(status)}</option>)}
             </select>
           ) : ["studyKind", "studyStatus", "jobStatus", "regularKind", "regularEvery"].includes(type) ? (
             <select value={values[key] || CHOICES[type][0]} onChange={(event) => set(key, event.target.value)} style={field}>
-              {[...CHOICES[type], ...(values[key] && !CHOICES[type].includes(values[key]) ? [values[key]] : [])].map((choice) => <option key={choice} value={choice}>{choice}</option>)}
+              {[...CHOICES[type], ...(values[key] && !CHOICES[type].includes(values[key]) ? [values[key]] : [])].map((choice) => <option key={choice} value={choice}>{capital(choice)}</option>)}
             </select>
           ) : type === "act" ? (
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
@@ -203,7 +205,7 @@ export const RecordForm = ({ collection, initial, categories, busy, onSave, onCa
           ) : type === "use" ? (
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>
               <option value="">Premises</option>
-              {[...new Set([...PROPERTY_USES, ...(values[key] ? [values[key]] : [])])].map((use) => <option key={use} value={use}>{use}</option>)}
+              {[...new Set([...PROPERTY_USES, ...(values[key] ? [values[key]] : [])])].map((use) => <option key={use} value={use}>{capital(use)}</option>)}
             </select>
           ) : type === "icon" ? (
             <select value={values[key] || ""} onChange={(event) => set(key, event.target.value)} style={field}>

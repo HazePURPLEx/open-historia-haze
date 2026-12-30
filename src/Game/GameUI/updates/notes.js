@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // phoneLife.js businessesOf, ventures.jsx, ventureNext.jsx, projects.jsx, window.css and people.css.
+  {
+    id: "2027-01-clearer-pages",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "Clearer pages for your companies",
+      items: [
+        "A company about to outgrow its people says so before it stops growing, and how many staff would keep it going.",
+        "Its page no longer says people are leaving while it grows. The bars of its last months say what they count.",
+        "A new project is asked for in plain words, with who may know of it above the buttons.",
+        "Dates and names on the pages of people and politicians keep to one line where there is room.",
+      ],
+    }],
+  },
   // runtime/wars.js, runtime/warsTold.js, Game/Space/near/nearSaid.js, Game/Space/weapons/AtWork.jsx.
   {
     id: "2027-01-fleets-attack-again",

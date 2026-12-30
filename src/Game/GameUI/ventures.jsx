@@ -74,17 +74,18 @@ const PeriodBreakdown = ({ venture, fmt }) => {
   );
 };
 
-const Trend = ({ history }) => {
+const Trend = ({ history, unit }) => {
   const points = history.slice(-12);
   if (points.length < 2) return null;
   const most = Math.max(1, ...points.map((point) => point.audience));
-  return (
+  return (<>
     <div aria-label="Audience over the last time skips" style={{ alignItems: "flex-end", display: "flex", gap: "3px", height: "28px", margin: "0.35rem 0 0.1rem" }}>
       {points.map((point) => (
-        <div key={point.date} title={`${point.date}: ${count(point.audience)}`} style={{ background: "rgba(56,189,248,0.55)", borderRadius: "2px 2px 0 0", flex: "1 1 0", height: `${Math.max(2, Math.round((point.audience / most) * 28))}px`, maxWidth: "18px" }} />
+        <div key={point.date} title={`${dayOf(point.date)}: ${count(point.audience)}`} style={{ background: "rgba(56,189,248,0.55)", borderRadius: "2px 2px 0 0", flex: "1 1 0", height: `${Math.max(2, Math.round((point.audience / most) * 28))}px`, maxWidth: "18px" }} />
       ))}
     </div>
-  );
+    <div style={{ ...soft, fontSize: "0.8rem" }}>{`${capital(unit)} at the last ${points.length} counts`}</div>
+  </>);
 };
 
 const OWNER_WORD = { identity: "Held under your identity", joint: "Yours together with them", other: "Theirs" };
@@ -134,7 +135,7 @@ const VentureFigures = ({ venture: saved, fmt, owners, manager, routines, held, 
             last.gained ? `${last.gained > 0 ? "+" : "−"}${count(Math.abs(last.gained))} ${unitOf(venture)}` : "",
             last.ads ? `ads ${fmt(last.ads)}` : "",
             last.sold ? `sales ${fmt(last.sold)}${last.sales ? ` (${count(last.sales)})` : ""}` : "",
-            last.subs ? `subscriptions ${fmt(last.subs)}` : "",
+            last.subs ? `${client ? "clients pay" : "subscriptions"} ${fmt(last.subs)}` : "",
             last.ordered ? `orders ${fmt(last.ordered)} (${count(last.orders)})` : "",
             last.wages ? `wages −${fmt(last.wages)}` : "",
             last.rent ? `${place ? "rent and bills" : "offices"} −${fmt(last.rent)}` : "",
@@ -341,7 +342,7 @@ const VentureForm = ({ initial, others = [], fmt, busy, owners, manager, onSave,
       {month && (
         <div style={soft}>
           {`At ${count(values.audience)} ${kind.unit}, a month brings ${fmt(month.revenue)}`}
-          {[month.ads ? `ads ${fmt(month.ads)}` : "", month.subs ? `subscriptions ${fmt(month.subs)}` : "", month.ordered ? `orders ${fmt(month.ordered)}` : ""].filter(Boolean).map((part) => ` · ${part}`).join("")}
+          {[month.ads ? `ads ${fmt(month.ads)}` : "", month.subs ? `${isClientWork(trial) ? "clients pay" : "subscriptions"} ${fmt(month.subs)}` : "", month.ordered ? `orders ${fmt(month.ordered)}` : ""].filter(Boolean).map((part) => ` · ${part}`).join("")}
           {`, less ${fmt(month.promo + month.making + month.wages + month.rent + (Number(values.costs) || 0))} to run.`}
           {trial.sale > 0 ? ` Each new one pays ${fmt(trial.sale * trial.cut / 100 - trial.unitCost, { pence: true })} once.` : ""}
           {` Once out, it grows by about ${count(grows)} a month on its own.`}
@@ -499,7 +500,7 @@ export const VenturePage = ({ desk, venture, fmt, locked, needs = [], first = nu
         <Part title="How it's doing" at={1}>
           <VentureSentence record={record} venture={venture} home={home} />
           <VentureFigures venture={venture} fmt={fmt} owners={owners} manager={manager} routines={routines} held={heldFor(venture)} above={first ? needs : []} />
-          {past && <Trend history={venture.history} />}
+          {past && <Trend history={venture.history} unit={unitOf(venture)} />}
           <PeriodBreakdown venture={venture} fmt={fmt} />
         </Part>
         {venture.tiers?.length > 0 && <Part title="What they pay" at={5}><Tiers venture={venture} fmt={fmt} /></Part>}
@@ -520,7 +521,7 @@ export const VenturePage = ({ desk, venture, fmt, locked, needs = [], first = nu
           {venture.releases.length > 0 && (
             <div style={{ marginTop: "0.35rem" }}>
               {venture.releases.slice().reverse().slice(0, 8).map((rel) => (
-                <div key={rel.id} style={{ alignItems: "baseline", display: "flex", gap: "0.4rem" }}>
+                <div key={rel.id} style={{ alignItems: "baseline", display: "flex", flexWrap: "wrap", gap: "0 0.4rem" }}>
                   <span style={{ ...soft, minWidth: "4.5rem" }}>{rel.status !== "out" ? "Planned" : rel.test ? "Tested" : beforeLaunch(venture) ? "Built in" : "Released"}</span>
                   <span data-no-translate style={{ fontSize: "0.92rem" }}>{rel.what}{rel.date ? ` · ${dayOf(rel.date)}` : ""}{rel.result ? ` · ${rel.result}` : ""}{rel.test ? <> · <span>private test</span></> : null}</span>
                   {rel.due && <span style={soft}>You see how it did after the next time skip.</span>}
