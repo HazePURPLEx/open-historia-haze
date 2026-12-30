@@ -17,6 +17,7 @@ export const faceOf = (each, { left: L, lobeL, lobeR }) => {
   const front = (x, y, r = CELL) => most(near, x, y, r), side = (s, y, z, r = .006) => most(out[s], y, z, r), ears = {};
   const ear = (s) => ears[s] ??= (() => {   // (the ear is what stands out from the head just before it; its top is the highest of that)
     const lobe = s > 0 ? lobeL : lobeR, l = by[s].sort((p, q) => q[1] - p[1]); let head = 0; const top = l.find((p) => { head = side(s, p[1], lobe[2] + .024, .008); return head > 0 && p[0] > head + .0055; });
+    if (top && top[1] > L[1] + .045) return [side(s, L[1] + .014, lobe[2] + .022, .005), L[1] + .014, lobe[2] + .012];   // (no ear stands so high over the eyes: a crest or spikes of a head that isn't human. The arms go level along its side, and in behind the fin)
     if (!top || top[1] < lobe[1] + .036) return [top ? head : Math.abs(lobe[0]) - .004, lobe[1] + .046, lobe[2] - .004];   // (under hair of its own)
     return [head, top[1], l.reduce((z, p) => (p[1] > top[1] - .008 && p[0] > head + .003 ? Math.max(z, p[2]) : z), top[2])];
   })();
