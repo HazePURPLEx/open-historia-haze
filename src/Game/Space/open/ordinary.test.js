@@ -24,12 +24,12 @@ const done = (work) => { let now; do now = work.next(); while (!now.done); retur
 const NEAR = STARS.flatMap(({ key }) => worldsRound(key)).map(({ key }) => key).filter((key) => placeAt(key)), ORDINARY = NEAR.filter((key) => ordinaryOf(key));
 const barsOf = (place) => Object.fromEntries(["air", "warmth", "water", "life"].map((name, n) => [name, placeAt(place).bars[n] / 100])), radiusOf = (place) => 6371e3 * Math.cbrt(placeAt(place).heavy || 0.3);
 // One world of each kind of ground there is near the Sun, and a green one.
-const EACH = [...new Map([...ORDINARY, "p:r200-5:3"].map((place) => [`${placeAt(place).kind} ${Object.keys(ordinaryOf(place).forms || {}).filter((name) => typeof ordinaryOf(place).forms[name] === "object" && name !== "marks").join()}`, place])).values()];
+const LISS = "p:r165-3:3", EACH = [LISS, ...new Map([...ORDINARY, "p:r200-5:3"].map((place) => [`${placeAt(place).kind} ${Object.keys(ordinaryOf(place).forms || {}).filter((name) => typeof ordinaryOf(place).forms[name] === "object" && name !== "marks").join()}`, place])).values()];
 const ground = (place, land) => { const it = placeAt(place), bars = barsOf(place), radius = radiusOf(place), maps = done(madeMaps({ key: it.key, kind: it.kind }, 256, 128)), look = withLand(worldLook(place, bars), place), airless = bars.air < 0.05 && bars.life < 0.05; const a = land.lng * RAD, b = land.lat * RAD, up = [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)], east = [Math.cos(a), 0, -Math.sin(a)], south = [Math.sin(a) * Math.sin(b), -Math.cos(b), Math.cos(a) * Math.sin(b)];
-  return { maps, look, radius, airless, up, bars, at: (heights, x, z, fine = 1) => { const to = up.map((v, n) => v + (east[n] * x + south[n] * z) / radius), far = Math.hypot(...to), { high, water, patch } = heights.at(...to.map((v) => v / far), fine); return { high, water, patch: [...patch] }; } }; };
+  return { maps, look, radius, airless, up, bars, at: (heights, x, z, fine = 1, hued = false) => { const to = up.map((v, n) => v + (east[n] * x + south[n] * z) / radius), far = Math.hypot(...to), { high, water, patch, hue } = heights.at(...to.map((v) => v / far), fine, hued); return { high, water, patch: [...patch], hue: [...hue] }; } }; };
 
-test("only a world without a look of its own has it: none with a theme, no home, no giant and none of the Sun's", () => {
-  for (const place of [...homeWorlds(), "mars", "moon", "earth", "", ...NEAR.filter((key) => themeOf(key) || placeAt(key).kind === "giant")]) assert.equal(ordinaryOf(place), null, place);
+test("only a world without a look of its own has it: none with a theme, no home but that of the Liss, no giant and none of the Sun's", () => {
+  assert.ok(ordinaryOf(LISS).forms.bays); for (const place of [...homeWorlds().filter((key) => key !== LISS), "mars", "moon", "earth", "", ...NEAR.filter((key) => themeOf(key) || placeAt(key).kind === "giant")]) assert.equal(ordinaryOf(place), null, place);
   assert.ok(ORDINARY.length > 100); const look = worldLook("mars", { air: 0.1, warmth: 0.4, water: 0.1, life: 0 }); assert.equal(withLand(look, "mars"), look);
 });
 test("each has land and things of its own, the same each time, and no two are alike", () => {
@@ -45,6 +45,11 @@ test("he can come down at every landing place: dry, level enough and clear of wh
 test("on a world of seas the sea is in sight from where he first comes down, and lava runs near by on one of lava", () => {
   for (const place of ORDINARY) { const { kind } = placeAt(place), its = ordinaryOf(place); if (!its.forms || !(kind === "sea" || its.forms.hot)) continue; const [land] = landsOn(place), { at, ...rest } = ground(place, land), heights = createHeights(rest); let near = 1e9;
     for (let far = 40; far < 1700 && near > 1e8; far += 20) for (let n = 0; n < 36; n += 1) { const one = at(heights, far * Math.cos(n * 10 * RAD), far * Math.sin(n * 10 * RAD), 4); if (kind === "sea" ? one.water > one.high + 1 : one.patch[0] > 0.6) near = Math.min(near, far); } assert.ok(near < 1700, `${place} ${land.name}`); }
+});
+test("where one comes down at the home of the Liss most of the land is green, with sand between, and it is green only where its look says so", () => {
+  const green = [0.95, [0.05, 0.17, 0.045], [0.16, 0.27, 0.07]]; let near = 0, all = 0, bare = 0;
+  for (const land of landsOn(LISS)) { const { at, ...rest } = ground(LISS, land), heights = createHeights({ ...rest, look: { ...rest.look, green } }), plain = createHeights(rest); for (let x = -300; x <= 300; x += 100) for (let z = -300; z <= 300; z += 100) { const one = at(heights, x, z, 4, true), was = at(plain, x, z, 4, true), lush = ({ hue }) => hue[1] > Math.max(hue[0], hue[2]); if (one.water > one.high) continue; all += 1; near += lush(one); bare += lush(was); } }
+  assert.ok(near > all * 0.5, `${near} of ${all}`); assert.ok(near > bare * 2, `${bare} without it`);
 });
 test("a town of his stands dry on all of them", () => {
   for (const place of EACH) { const [land] = landsOn(place), { at, up, bars, ...rest } = ground(place, land), plain = createHeights(rest), plots = [{ at: 5, what: "camp" }], town = done(townOn({ city: cityOf({ plots, bars }), place, lng: land.lng, lat: land.lat, radius: rest.radius, high: plain.level(...up), many: 60 })), heights = createHeights({ ...rest, towns: [town] });
