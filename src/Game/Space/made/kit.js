@@ -1,6 +1,8 @@
 /*! Open Historia — made worlds: the shapes everything is put together from © 2026 Nicholas Krol, AGPL-3.0-or-later (see LICENSE). */
 // Each is made once for a world, in the colours of its description (`say.dyes`), and drawn many times: near by finely, further off plainly, and beyond its last
 // distance not at all. `fine` goes from 1 down. Metres, unless a shape says that it is stretched to its size: then it is 1 wide to each side and 1 high.
+import { canalShapes } from "./kitCanal.js";
+import { lissShapes } from "./kitLiss.js";
 import { hash, mix, soft, step } from "./noise.js";
 import { leafy, onLeaf } from "./leaves.js";
 import { LEFT } from "./kitLeft.js";
@@ -120,4 +122,6 @@ export const shapesOf = (dyes) => {
     home0: [home(d, 0), house, true, 0.98], home1: [home(d, 1), house, true, 0.98], home2: [home(d, 2), house, true, 0.98], bloom0: [bloom(d, 0), tower, true, 1.1], bloom1: [bloom(d, 1), tower, true, 1.1], stack0: [stack(d, 0), tower, true, 0.85], stack1: [stack(d, 1), tower, true, 0.85], hall: [hall(d), tower, true, 0], deck: [deck(d), tower, true, 0], square: [square(d), tower, false, 0], path: [path(d), near(200, 400, 700), false, 0], way: [way(d), near(70, 260, 2600), true, 0], leg: [leg(d), near(70, 260, 1500), true, 0], rail: [rail(d), near(50, 170, 420), true, 0], lamp: [lamp(d), near(40, 140, 420), true, 0.15], bench: [bench(d), near(40, 90, 200), true, 0], pot: [pot(d), near(45, 130, 420), true, 1], pool: [pool(d), near(80, 200, 900), false, 1], stall: [stall(d), near(45, 150, 600), true, 0], boat: [boat(d), near(60, 220, 1200), true, 0], pad: [pad(d), near(120, 300, 900), false, 0],
   };
 };
+/** What only one people builds with: a description names it as `kit`. */
+export const KITS = Object.freeze({ liss: () => ({ ...lissShapes(), ...canalShapes() }) });
 export { step };

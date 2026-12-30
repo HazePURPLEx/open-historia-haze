@@ -2,9 +2,11 @@
 
 A made world is one file of about 40 lines in `src/Game/Space/made/worlds/`. It names shapes of land, colours, plants, a sky and, if a people lives there, towns. The system makes everything else from it: land without an end, sea, sky, clouds, shadows, plants, houses, bridges, and what stops whoever walks. Nothing is fetched and no picture is needed.
 
+**A people's city must show how far they have come.** Whoever crosses the stars doesn't live in huts by a beach. Before anything is built, read all that is known of the people, sketch two or three different cities, and ask of each: would a stranger say at first sight who lives here and what they are able to do?
+
 The look: clear shapes, calm natural colours, strong colours only for buildings, cloth and flowers. Simple and smooth, but not a children's cartoon: the game's realistic people stand in it.
 
-**State: a trial.** Nothing in the game opens a made world yet. Two exist: `liss` (warm seas with towns) and `redland` (an empty red desert).
+**State: a trial.** Nothing in the game opens a made world yet. Three exist: `liss` (warm seas; its town is only a trial and will be made anew as a huge city), `redland` (an empty red desert) and `greymoon` (a moon without air). All worlds change in one update, once every one of them is finished: never half of them new and half old.
 
 ## How he gets there
 
@@ -34,6 +36,7 @@ The look: clear shapes, calm natural colours, strong colours only for buildings,
 | `ground` | Colours laid over each other: two `colours`, and where they lie: `above`, `below` (height over the sea or over `base`), `steep`, `flat` (0 level, 1 upright), `patch` ([how wide, from, to]), `bands` (layers in rock), `much`. Each pair is [where there is none, where all of it is]. |
 | `dyes` | Colours of plants, stone, houses and cloth. What you leave out gets a plain one. |
 | `grows` | What stands about: `shape`, `every` (metres), `above`, `level` or `steep`, `patch`, `chance`, `size`, `sink`, `clear` (room to paths). `net` says how far it is drawn: `low` 62 m (grass), `mid` 200 m (bushes), `tall` 1,000 m (trees, rocks). |
+| `city` | A huge city instead of towns, up to about 8 km out from 0,0: districts, squares and waters that stay free, great single buildings, ways, lanes for whatever flies, glides and swims, and what stands on the floor of the sea. `city.js` tells what each word means. It has no style of its own: the shapes come from the people's own kit, given to `createMade` as `shapes`. |
 | `towns` | Leave it out if nobody lives there. A `plan` (so far only `rings`), how often one stands, what stands on its terraces, and its colours. |
 
 Things that can grow: `palm`, `crown` and `spire` (trees, two kinds each), `cups`, `bush`, `fern`, `grass`, `reed`, `weed`, `flower`, `coral`, `brain`, `thorn`, `shard` (crystals), `rock` (two kinds).
@@ -62,11 +65,24 @@ Without a graphics card (a software renderer, 1280 by 720), so compare the rows 
 | `liss` | 3.7 to 4.5 s | 1.0 to 1.5 s | 7 | 1.0 to 2.6 million |
 | `redland` | 1.8 to 2.1 s | 0.7 to 1.0 s | 6 | 0.2 to 1.4 million |
 
+| A huge city (trial, `designs/big.js`) | 5.2 to 5.9 s | 1.6 to 3.9 s | 7 | 1.2 to 4.3 million |
+
+The longest stop is mostly the software drawing its first pictures; the page's own work in it is under a second. `node scripts/space-age/made-worlds/weigh.mjs <kind> <world>` tells what stops the page and what a flight costs. For the huge city that is 1.4 ms for a usual picture and 7.5 ms for the worst, and no square within 3 km came late.
+
 Programs are what a Windows computer spends most of its loading on. All made worlds share the same few, whatever they look like.
 
 ## How it works
 
 `land.js` sums up height and colour for any place, `towns.js` lays out towns, `spread.js` says what stands where, `tile.js` cuts the land into squares. All of that is pure and runs in three workers (`landWorker.js`, `asked.js`). `kit.js` makes every shape once for a world, in three finenesses. `look.js` has the few materials. `scene.js` puts it together: small squares near him and large ones far off, which change into each other without a jump; things fade between their three nets. `stops.js` says what he bumps into. `scene.js` gives the same as `walk/scene.js`, so the game's walker and people can be used in it.
+
+## A huge city
+
+- Towers are thrown square by square of 512 m, in the workers. Their feet, their districts and the hills of the skyline are pure sums of a place, so nothing has to be stored.
+- Give a tower's shape **four** distances in the kit (for example 260, 900, 2,600 and 30,000 m). The last net is as little as still makes a tower on the horizon; with it the same skyline took 2.1 instead of 18.7 million triangles.
+- Storeys are drawn, not built: `OF.hull` puts windows in rows 4.4 m high on any wall, however tall it is, and lights them with `lamps`. `OF.light` is light itself.
+- Lanes are a function of time alone: nothing is carried from one picture to the next. Things grow out of nothing at both ends of a lane, so let lanes begin and end far off or inside something.
+- Under the sea: `under`, lanes below the water, and a low `drink`, so that one sees 40 m down.
+- Not there yet: what stops whoever walks in it (`block` in the kit works for single shapes, ways have no rails), and lists of places for the people in the streets.
 
 Traps:
 
