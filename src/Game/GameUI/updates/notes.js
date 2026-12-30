@@ -61,7 +61,7 @@ const NEW_UPDATES = [
     banners: [{
       title: "Ylva, Signe and Linnea look better",
       items: [
-        "Ylva: the skin of her head is even all over, her jaw is broader, her red eye shadow shows, and her eyebrows run out to a point.",
+        "Ylva: the skin of her head is even all over, her jaw is a touch broader, her red eye shadow shows, and her eyebrows run out to a point.",
         "Signe: the fold of skin in front of her right ear is gone, and the skin round both ears is smoother.",
         "Linnea: the small orange dots on her head and neck are gone.",
         "People you have already made with one of these faces are mended too.",
