@@ -24,3 +24,9 @@ test("it waits until he has left the mouse and the keys alone, and the page is i
   let at = 0; const target = new EventTarget(), page = { visibilityState: "visible" }, waits = [], { quiet, stop } = createQuiet({ target, page, now: () => at, wait: (f) => waits.push(f), idle: (f) => f(), still: 100 }); let done = false; void quiet().then(() => { done = true; });
   const later = async (ms) => { at += ms; for (const f of waits.splice(0)) f(); await tick(1); }; await later(60); assert.equal(done, false); target.dispatchEvent(new Event("pointermove")); await later(60); assert.equal(done, false); page.visibilityState = "hidden"; await later(60); assert.equal(done, false); page.visibilityState = "visible"; await later(10); assert.equal(done, true); stop();
 });
+
+test("whoever was dressed while the maker waited isn't seen under somebody else's name", async () => {
+  const { unseen } = await import("../../SceneMaker/js/main.js"); const one = () => ({ root: { visible: true } }), crew = [{ people: { him: one(), her: one() } }];
+  unseen({ all: () => crew }); assert.deepEqual(Object.values(crew[0].people).map((p) => p.root.visible), [false, false]);
+  assert.deepEqual(Object.values(crew[0].people).map((p) => p.standsIn), [true, true]);   // (and the page shows nobody who stands in)
+});
