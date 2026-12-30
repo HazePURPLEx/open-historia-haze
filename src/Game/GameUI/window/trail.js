@@ -59,5 +59,7 @@ export const useWayBack = (spot) => {
   useEffect(() => { if (key) standAt(JSON.parse(key)); }, [key]);
   return screen ? backOf(behind) : null;
 };
+// For the buttons along the bottom: where he is now, as the open window has said it.
+export const useWhereHeIs = () => useSyncExternalStore(listen, read, read).now;
 // The same for the map, while no window is over it.
 export const useMapBack = () => { const { now, behind } = useSyncExternalStore(listen, read, read); return now?.screen === MAP.screen ? backOf(behind) : null; };
