@@ -14,7 +14,7 @@ await page.goto(`http://localhost:${server.address().port}/`); await page.waitFo
 const heaviest = (profile) => { const all = new Map(), walk = (one) => { const { functionName: name, lineNumber: line } = one.callFrame; const key = `${name || "(no name)"}:${line + 1}`; all.set(key, (all.get(key) || 0) + one.selfSize); one.children.forEach(walk); }; walk(profile.head); return [...all].sort((a, b) => b[1] - a[1]); };
 for (const size of sizes.split(",")) {
   const made = await page.evaluate((one) => S.start(one), size); console.log(`\n${size}: made ready in ${made} ms`);
-  for (const [name, many] of [["warm up", 60], ["they meet", 240], ["in the fight", 600], ["later", 600]]) {
+  for (const [name, many] of [["warm up", 60], ["they meet", 240], ["in the fight", 600], ["later", 540]]) {
     await cdp.send("HeapProfiler.startSampling", { samplingInterval: 8192, includeObjectsCollectedByMajorGC: true, includeObjectsCollectedByMinorGC: true }); await page.evaluate((n) => S.go(n > 60 ? 60 : n), many); const { profile } = await cdp.send("HeapProfiler.stopSampling"), top = heaviest(profile), kb = Math.round(top.reduce((sum, [, n]) => sum + n, 0) / 60 / 1024);
     const told = await page.evaluate((n) => S.go(n), many); console.log(name.padEnd(13), JSON.stringify({ ...told, kb })); if (name === "in the fight") console.log("   memory:", top.slice(0, 14).map(([key, n]) => `${key} ${(n / 60 / 1024).toFixed(0)}`).join(", "));
     if (pictures) { fs.mkdirSync(pictures, { recursive: true }); fs.writeFileSync(path.join(pictures, `${size}-${told.frame}.png`), Buffer.from((await page.evaluate(() => S.picture())).split(",")[1], "base64")); }
