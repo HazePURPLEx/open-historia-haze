@@ -54,7 +54,7 @@ put("hoop", 0, RING, 0, 430, 430, FOOT - 40); put("blade0", 0, -2350, 0.3, 150, 
 
 // Its night: a full moon over the end of the canal, everything lit by its own lamps, teal haze between the towers.
 const MOON = `vec3 hangs(vec3 c,vec3 w){vec3 m=toSun;float b=dot(w,m),r=.040,q=sqrt(max(0.,1.-b*b));vec3 e1=normalize(cross(m,vec3(0.,1.,0.))),e2=cross(e1,m);vec2 p=vec2(dot(w,e1),dot(w,e2))/r;if(b>0.&&q<r){float k=texture2D(grain,p*.11+.3).r,d=texture2D(grain,p*.42+.7).g;c=mix(c,vec3(.94,.90,.74)*(.42+.75*smoothstep(.34,.60,k))*(.72+.56*d)*(1.-.30*dot(p,p)),smoothstep(r,r*.97,q));}
-else{float n=fract(sin(dot(floor(w.xz/(w.y+.35)*210.),vec2(12.9898,78.233)))*43758.5);c+=vec3(.6,.9,1.)*step(.9978,n)*smoothstep(.15,.6,w.y)*.22;}
+else{vec2 s_=w.xz/(w.y+.35)*150.;float n=fract(sin(dot(floor(s_),vec2(12.9898,78.233)))*43758.5);c+=vec3(.6,.9,1.)*step(.9955,n)*smoothstep(.15,.6,w.y)*(.15+.8*fract(n*7919.))*smoothstep(.17,.03,length(fract(s_)-.35-.3*fract(vec2(n*313.,n*717.))));}
 vec2 g=w.xz/(max(w.y,0.)+.16);vec4 a=texture2D(grain,g*.055+seconds*.0004),d2=texture2D(grain,g*.19-seconds*.0005);float veil=smoothstep(.40,.74,a.r*.72+d2.r*.34)*smoothstep(.02,.22,w.y),near=exp(-q*5.)*step(0.,b);c=mix(c,vec3(.020,.105,.120)+vec3(.12,.36,.36)*near*(.5+.9*d2.g),veil*.80);c+=vec3(.05,.20,.21)*(.5*exp(-q*7.)+.9*exp(-q*26.))*step(0.,b);return c;}`;
 const night = { lamps: 1, top: "#04141d", rim: "#12616a", warm: "#042a2f", far: 1150, deep: 300, light: { colour: "#9feaf0", strong: 4.2, dim: 0.075, from: [22, 6] }, suns: [{ from: [22, 6], colour: "#000000", wide: 0.0001 }], shade: ["#1a5560", "#06181d", 0.75], clouds: null, hangs: MOON, film: { bright: 1.0, shine: 0.20 }, sea: { colour: "#052a30", foam: "#0d4a50" } };
 
