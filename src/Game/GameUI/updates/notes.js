@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/stations/beyond.js, Game/Space/world/homesGl.js
+  {
+    id: "2026-12-worlds-from-their-ports",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Their own worlds, seen from their stations",
+      items: [
+        "From the station of each people you have met, their own world hangs outside the window now. It was a plain planet before, whoever lived there.",
+        "The world of the Liss is sharp from close by: shallow seas with reefs and sandbanks, green islands with hills, woods and beaches, and single clouds.",
+        "You see the same as you fly down to the Liss, where there was only white haze.",
+        "The world of the green Liss is green much farther north and south.",
+        "The rim of a planet seen from a station is smooth, not a row of small steps.",
+      ],
+    }],
+  },
   // Eight more of page/cast.js, by the words on their cards
   {
     id: "2026-12-they-look-as-their-page-says",

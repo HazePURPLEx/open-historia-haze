@@ -148,3 +148,13 @@ A real graphics card (the Naiun's sunken city draws a second, half-size picture 
 - A picture painted on a canvas has black where nothing is painted, and at a distance that black mixes in (`walk/shoots.js` fills it with the plant's own colour).
 - Small shapes on coarse ground come out as a woven pattern (the ribs of `open/whorls.js` did, seen from the ship). `seen(wide, fine)` leaves a shape out where the ground is asked for too coarsely to show it: every new small shape needs it.
 - In a saved game made for trying, a young people is met by its id, `young-2`, not by its name. Else the world is drawn as an ordinary one.
+
+## The worlds seen from their stations (2026-12-30)
+
+- `stations/StationWalk.jsx` did not tell `placeToFly` whose home the world is, so every people's station hung over a plain planet of the same key. Whoever asks `placeToFly` for a world must give `home` (`homeWorldOf(...).look`), as `Flight.jsx` and `Aboard.jsx` do.
+- `stations/beyond.js` draws the six sides twice as fine as it keeps them (the rim was a row of teeth), one side at a time. By day it takes a moment at which the clouds of the map are open over the station (`clearAt`); at dusk and by night all stays as it was.
+- `world/homesGl.js` 15, the Liss: what is close by comes in between 900 and 2600 points to the half width of the ball (`near_by_`), so the ball on the map and the ground (`groundOf`, 326 points) are what they were. All its new noise stands in one loop: spread over three it took Windows' compiler 12.5 s, now 3.8 (2.7 before). Skipping noise with more conditions made that 7 s and nothing quicker.
+- A picture over the Liss's world costs about a fifth more within 1000 km of it, a twentieth more from 3000 km (measured without a graphics card).
+- The home of the green Liss was drawn so cold that half of it was under snow; it is warmer (`world/exotic.js`). Its first landing place lies at 76 degrees north and is still a field of snow.
+- No rivers are drawn on the Liss's islands: there are none on the ground.
+- Pictures: `scripts/space-age/station-test/shoot.mjs`, with `home` in a shot.

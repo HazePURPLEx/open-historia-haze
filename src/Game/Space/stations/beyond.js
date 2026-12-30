@@ -15,9 +15,10 @@ const hidden = ({ w, h, data }, { air, water }, { lng, lat }, drift) => {
   return sum / many;
 };
 const OPEN = 0.12, DRIFTS = 0.000012; // (Of planet.js: how far round they go in a second.)
-/** The first moment, in seconds, at which whoever looks out of a station sees more of the land under it than of its clouds; or the clearest there is. 0 where the clouds are no map's. */
-export const clearAt = ({ world, earth }, mark) => {
-  if (earth || !world?.maps?.clouds?.data || world.odd) return 0; let best = 0, least = 2;
+/** The first moment, in seconds, at which whoever looks out of a station sees more of the land under it than of its clouds; or the clearest there is. 0 where the clouds are no map's, and at dusk and by night, when there is no land to see and the clouds have the last of the light. */
+export const clearAt = ({ world, earth, sun }, mark) => {
+  const a = (mark.lng * Math.PI) / 180, b = (mark.lat * Math.PI) / 180, day = Math.sin(a) * Math.cos(b) * sun[0] + Math.sin(b) * sun[1] + Math.cos(a) * Math.cos(b) * sun[2];
+  if (earth || !world?.maps?.clouds?.data || world.odd || day < 0.15) return 0; let best = 0, least = 2;
   for (let drift = 0; drift < 1; drift += 1 / 72) { const much = hidden(world.maps.clouds, world.look.bars, mark, drift); if (much < least - 1e-6) { least = much; best = drift; } if (much <= OPEN) break; }
   return best / DRIFTS;
 };
