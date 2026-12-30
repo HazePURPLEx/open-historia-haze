@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Reports 365, 369 and 370: runtime/schedule.js withLastWeekCopied and endsBeforeItStarts, schedule.jsx Form
+  {
+    id: "2027-01-copy-week-keeps-times",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Your week, copied whole",
+      items: [
+        "Copy my last week keeps the exact time of each plan. A plan at 10:15 used to come over as in the morning.",
+        "Two plans in the same morning or afternoon are both copied. Only the first was.",
+        "In Your days, an Until that lies before its From is no longer saved, and the form tells you so.",
+      ],
+    }],
+  },
   // runtime/space/coins.js, age/credits.js; Game/Space/ChangeMoney.jsx
   {
     id: "2027-01-space-pays-in-credits",
