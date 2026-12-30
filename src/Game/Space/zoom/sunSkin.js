@@ -8,32 +8,39 @@ import { sameDice } from "../../../runtime/space/age/galaxyShape.js";
 
 const SIDE = 512, SMALL = 13, GREAT = 5, ease = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
 // Soft cloud that goes on at the other side of the picture: slopes that lean every way, so that no rows show in it. (`many`: how many humps across.)
-const cloudOf = (seed) => {
+function* cloudOf(seed) {
   const out = new Float32Array(SIDE * SIDE).fill(0.5);
-  [4, 8, 16, 32, 64, 128].forEach((many, n) => {
+  for (const [n, many] of [4, 8, 16, 32, 64, 128].entries()) {
     const dice = sameDice(seed + n), by = 0.62 * 0.54 ** n, cx = new Float32Array(many * many), cy = new Float32Array(many * many), on = Array.from({ length: SIDE }, (_, k) => { const v = (k * many) / SIDE, i = Math.floor(v), f = v - i; return [i, (i + 1) % many, f, f * f * f * (f * (f * 6 - 15) + 10)]; });
     for (let k = 0; k < many * many; k += 1) { const a = dice() * Math.PI * 2; cx[k] = Math.cos(a); cy[k] = Math.sin(a); }
-    for (let y = 0; y < SIDE; y += 1) { const [j, l, v, sv] = on[y]; for (let x = 0; x < SIDE; x += 1) { const [i, k, u, su] = on[x], a = j * many + i, b = j * many + k, c = l * many + i, d = l * many + k, low = cx[a] * u + cy[a] * v, low2 = cx[b] * (u - 1) + cy[b] * v, high = cx[c] * u + cy[c] * (v - 1), high2 = cx[d] * (u - 1) + cy[d] * (v - 1), p = low + (low2 - low) * su, q = high + (high2 - high) * su; out[y * SIDE + x] += (p + (q - p) * sv) * by; } }
-  });
+    for (let y = 0; y < SIDE; y += 1) { const [j, l, v, sv] = on[y]; if (y % 32 === 31) yield; for (let x = 0; x < SIDE; x += 1) { const [i, k, u, su] = on[x], a = j * many + i, b = j * many + k, c = l * many + i, d = l * many + k, low = cx[a] * u + cy[a] * v, low2 = cx[b] * (u - 1) + cy[b] * v, high = cx[c] * u + cy[c] * (v - 1), high2 = cx[d] * (u - 1) + cy[d] * (v - 1), p = low + (low2 - low) * su, q = high + (high2 - high) * su; out[y * SIDE + x] += (p + (q - p) * sv) * by; } }
+  }
   return out;
-};
+}
 // Cells: how far each dot is from the nearest edge between two, and how bright its own cell is. (`bend`: how crooked their edges are.)
-const cellsOf = (many, seed, bend, ways, each) => {
+function* cellsOf(many, seed, bend, ways, each) {
   const dice = sameDice(seed), n2 = many * many, xs = Float32Array.from({ length: n2 }, () => dice()), ys = Float32Array.from({ length: n2 }, () => dice()), tone = Float32Array.from({ length: n2 }, () => dice()), [bx, by] = ways;
-  for (let y = 0; y < SIDE; y += 1) for (let x = 0; x < SIDE; x += 1) {
+  for (let y = 0; y < SIDE; y += 1) { if (y % 16 === 15) yield; for (let x = 0; x < SIDE; x += 1) {
     const n = y * SIDE + x, u = (x * many) / SIDE + (bx[n] - 0.5) * bend, v = (y * many) / SIDE + (by[n] - 0.5) * bend, i = Math.floor(u), j = Math.floor(v); let one = 9, two = 9, its = 0;
     for (let b = j - 1; b <= j + 1; b += 1) for (let a = i - 1; a <= i + 1; a += 1) { const k = ((b + many * 4) % many) * many + ((a + many * 4) % many), dx = a + xs[k] - u, dy = b + ys[k] - v, d = dx * dx + dy * dy; if (d < one) { two = one; one = d; its = k; } else if (d < two) two = d; }
     each(n, Math.sqrt(two) - Math.sqrt(one), Math.sqrt(one), tone[its]);
-  }
-};
-let made = null;
-/** The one picture, made the first time it is asked for. */
-export const sunTile = () => {
-  if (made) return made; const data = new Uint8Array(SIDE * SIDE * 4), one = cloudOf(11), two = cloudOf(37), put = (n, k, v) => { data[n * 4 + k] = Math.max(0, Math.min(255, v * 255)); };
-  cellsOf(SMALL, 5, 0.9, [one, two], (n, edge, mid, tone) => put(n, 0, ease(-0.12, 0.52, edge) * (0.55 + 0.45 * tone) * (1 - 0.3 * mid) + 0.7 * (two[n] - 0.5) + 0.12));
-  cellsOf(GREAT, 8, 1.5, [two, one], (n, edge, mid, tone) => put(n, 3, ease(-0.28, 0.78, edge) * (0.62 + 0.38 * tone) * (1 - 0.4 * mid) + 0.8 * (one[n] - 0.5) + 0.04));
+  } }
+}
+function* drawn(data) {
+  const one = yield* cloudOf(11), two = yield* cloudOf(37), put = (n, k, v) => { data[n * 4 + k] = Math.max(0, Math.min(255, v * 255)); };
+  yield* cellsOf(SMALL, 5, 0.9, [one, two], (n, edge, mid, tone) => put(n, 0, ease(-0.12, 0.52, edge) * (0.55 + 0.45 * tone) * (1 - 0.3 * mid) + 0.7 * (two[n] - 0.5) + 0.12));
+  yield* cellsOf(GREAT, 8, 1.5, [two, one], (n, edge, mid, tone) => put(n, 3, ease(-0.28, 0.78, edge) * (0.62 + 0.38 * tone) * (1 - 0.4 * mid) + 0.8 * (one[n] - 0.5) + 0.04));
   for (let n = 0; n < SIDE * SIDE; n += 1) { put(n, 1, one[n]); put(n, 2, (1 - Math.min(1, Math.abs(two[n] - 0.57) * 9)) ** 2 * 0.7 + (1 - Math.min(1, Math.abs(one[n] - 0.42) * 14)) ** 2 * 0.5); }
-  made = new DataTexture(data, SIDE, SIDE, RGBAFormat); made.wrapS = made.wrapT = RepeatWrapping; made.magFilter = LinearFilter; made.minFilter = LinearMipmapLinearFilter; made.generateMipmaps = true; made.needsUpdate = true; return made;
+}
+const pictureOf = (data, side) => { const t = new DataTexture(data, side, side, RGBAFormat); t.wrapS = t.wrapT = RepeatWrapping; t.magFilter = LinearFilter; t.minFilter = LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t; };
+/** All of it at once: a quarter of a second of work, so not while he plays. */
+export const wholeTile = () => { const data = new Uint8Array(SIDE * SIDE * 4); for (const _ of drawn(data)); return data; };
+// (Worked out a few thousandths of a second at a time, so that nothing stands still for it. Till it is there a star is smooth.)
+const MOST = 5, SMOOTH = [137, 127, 46, 104]; let made = null;
+/** The one picture, begun the first time it is asked for: { value: a texture }, one for all. */
+export const sunTile = () => {
+  if (made) return made; made = { value: pictureOf(new Uint8Array(SMOOTH), 1) }; const data = new Uint8Array(SIDE * SIDE * 4), work = drawn(data);
+  const on = () => { const till = performance.now() + MOST; do { if (work.next().done) { made.value.dispose(); made.value = pictureOf(data, SIDE); return; } } while (performance.now() < till); wait(); }, wait = () => { setTimeout(on, 0)?.unref?.(); }; wait(); return made;
 };
 
 /** What each kind is like. `cells`: how often the picture goes over half the ball's width; `deep`: how much darker it is where cells meet; `great`: 1 for the great soft cells of a giant; `spots`: how many of its dark spots there are; `fire`: how much stands at its edge; `low`, `mid`, `high`: its colour in the dark places and at the rim, over most of it, and where it is hottest. */
@@ -49,7 +56,7 @@ export const SUN_KINDS = Object.freeze({
 export const kindOf = (look) => SUN_KINDS[look] || SUN_KINDS.yellow;
 /** The numbers SKIN asks for, for one star. `wear(look, own)`: what kind it is, and a number of its own, so that no two are alike. */
 export const skinNumbers = () => {
-  const uniforms = { tile: { value: sunTile() }, still: { value: 0 }, own: { value: 0 }, low: { value: new Vector3() }, mid: { value: new Vector3() }, high: { value: new Vector3() }, ...Object.fromEntries(["cells", "deep", "great", "spots", "fire"].map((name) => [name, { value: 0 }])) };
+  const uniforms = { tile: sunTile(), still: { value: 0 }, own: { value: 0 }, low: { value: new Vector3() }, mid: { value: new Vector3() }, high: { value: new Vector3() }, ...Object.fromEntries(["cells", "deep", "great", "spots", "fire"].map((name) => [name, { value: 0 }])) };
   return { uniforms, wear: (look, own = 0) => { const it = kindOf(look); for (const name of ["cells", "deep", "great", "spots", "fire"]) uniforms[name].value = it[name]; for (const name of ["low", "mid", "high"]) uniforms[name].value.set(...it[name]); uniforms.own.value = own; } };
 };
 
