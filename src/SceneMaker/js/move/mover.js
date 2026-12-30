@@ -8,7 +8,7 @@ import { blankPose, copyPose, coupleOf, fromRow, mend, mendAct, mendAnimation, m
 import { SPOTS, nearestSpot } from "./spots.js";
 import { ACTS, LINKS, PARTS } from "./lists.js";
 import { READY_DO, edgeOf, moveBody, prepare, turnBody } from "./ready.js";
-import { flow, compile, soon } from "./play.js";
+import { flow, compile, soon, workOut } from "./play.js";
 import { faceOf } from "./face.js";
 import { fitMove } from "./fit.js";
 import { clipAt, inRoom, secondsOf, soundOwn } from "./own.js";
@@ -138,6 +138,8 @@ export const createMover = ({ ground = () => 0, places = [] } = {}) => {
     // The same a step at a time: next() until it is done. Null where something else was asked of the two between the steps.
     starting: function* (key, { place = null } = {}) { const was = copyPose(now), all = placesNow(), room = (place && all.find((p) => p.id === place)) || all[0], spots = room?.spots || [], seats = spots.filter((s) => s.kind === "seat"), seat = seats.find((s) => /(sofa|bench).*middle|sofa$/.test(s.id)) || seats.find((s) => /sofa/.test(s.id)) || null, mid = spots.find((s) => s.kind === "stand") || null, work = buildStart(api, key, { seat, floor: mid ? [mid.at[0], mid.at[2]] : [0, .3], ...(room ? { place: room.id } : {}) }); let a = work.next(); while (!a.done) { const mine = loads; yield; if (loads !== mine || clip) return null; a = work.next(); } now = was; load(now); solve({ step: false }); return a.value; },
     // ── playing ──
+    // (`compiling`: the same, one pose at a time: next() until it is done.)
+    compiling: function* (animation) { const a = mendAnimation(animation), done = workOut(pair, a, G); while (!done.next()) yield; return compile(pair, people, a, { ground: G, onShow: () => { dirty = true; }, done }); },
     compile: (animation) => compile(pair, people, mendAnimation(animation), { ground: G, onShow: () => { dirty = true; } }),
     // A danced, talked or swayed stretch as ordinary poses, one to a beat, that he can change one by one → a new animation.
     toPoses: (animation, index) => { const anim = mendAnimation(animation), p = anim.poses[index]; if (!p?.act || !ready()) return anim; const was = copyPose(now), clip = api.compile(anim), d = clip.dances.find((o) => Math.abs(o.t0 - clip.starts[index]) < .01), t0 = clip.starts[index], long = clip.holds[index], beat = d ? d.beat : Math.max(.5, long / Math.max(2, Math.round(long / 1.1))), many = Math.min(48, Math.max(1, Math.round(long / beat))), made = []; for (let n = 0; n < many; n += 1) { const t = t0 + (n + (d ? .42 : .5)) * long / many, q = copyPose(p); clip.set(t, false); for (let i = 0; i < 2; i += 1) { pair.base[i].set(clip.rows[i]); fromRow(q, i, pair.b[i], G, pair.base[i]); } Object.assign(q, { act: null, hold: 0, time: Math.max(.1, long / many), ease: "smooth" }); made.push(mend(q)); } made.at(-1).time = anim.poses.length > 1 ? p.time : long / many; anim.poses.splice(index, 1, ...made); now = was; load(now); solve({ step: false }); return anim; },
