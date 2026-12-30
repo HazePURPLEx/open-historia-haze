@@ -53,6 +53,22 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/fly/planet.js, land/scene.js, walk/groundLook.js; Flight.jsx (sharpness.js)
+  {
+    id: "2027-01-smoother-way-down",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Smoother flying near planets",
+        items: [
+          "Flying towards a planet and fast over its ground is lighter work for your graphics card, most of all over flat land. It looks the same.",
+          "Coming down over lava or water no longer holds the picture up as the first of it comes into view.",
+          "On a slower computer the game now finds the right sharpness while you are still on your way in, not only once the ground is ready.",
+        ],
+      },
+    ],
+  },
   // Game/Space/fly/found.js LIVED, battle/models.js
   {
     id: "2027-01-ships-that-have-flown",
