@@ -4,8 +4,9 @@ import { Matrix3, Matrix4, Mesh, MeshBasicMaterial, PlaneGeometry, Quaternion, V
 import { METRES } from "../../../runtime/space/shipSizes.js";
 import { boardOf } from "../stations/inside.js";
 import { hangs, overOf } from "../stations/near.js";
+import { between } from "../ground/laidOut.js";
 import { createHide } from "./hide.js";
-import { createWays } from "./ways.js";
+import { waySteps } from "./ways.js";
 import { BERTHS, BOARD, LIFT, MENDS } from "./yard.js";
 
 const NEAR = 3.4, FACES = 0.45, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), RIGHT = Math.PI / 180, LOW = V(0, -0.8, 0.6).normalize();
@@ -26,10 +27,10 @@ export const createLair = async ({ house, craft, beyond, folk, board, base, calm
     for (const one of names) if (at[one.keeps]) { const row = at[one.keeps]; rows.set(row, one); keeps[one.keeps] = one.keeps === "mend" ? { x: row.at[0], z: row.at[2] } : one.keeps === "bar" ? drinks : sells; }
     const rest = names.filter((one) => !at[one.keeps]); let n = 0; return all.map((one) => rows.get(one) || rest[n++] || null);
   } });
-  const { camera } = house, { deck, market } = createWays(hide), eye = [0, 0, 0], ship = hide.his, half = ship ? ship.half * METRES : 0;
+  const { camera } = house, { deck, market } = await between(waySteps(hide)), eye = [0, 0, 0], ship = hide.his, half = ship ? ship.half * METRES : 0;
   // His ship and those beside it: their legs, and as much of their hulls as one could walk into.
-  const inWay = (one) => { const v = V(); for (const mesh of one.hull) { if (mesh.isInstancedMesh) continue; const { attributes: { position: from }, index } = mesh.geometry, at = new Float32Array(from.count * 3); for (let n = 0; n < from.count; n += 1) v.fromBufferAttribute(from, n).applyMatrix4(mesh.matrixWorld).toArray(at, n * 3); deck.solid.add({ position: at, stuff: new Float32Array(from.count * 4), index: index ? index.array : Uint32Array.from({ length: from.count }, (_, n) => n) }); } for (const [x, z] of one.feet) { v.set(x, 0, z).applyMatrix4(one.group.matrixWorld); deck.solid.post(v.x, v.z, 0.3); } };
-  hide.standing.forEach(inWay);
+  const inWay = function* (one) { const v = V(); for (const mesh of one.hull) { if (mesh.isInstancedMesh) continue; const { attributes: { position: from }, index } = mesh.geometry, at = new Float32Array(from.count * 3); for (let n = 0; n < from.count; n += 1) v.fromBufferAttribute(from, n).applyMatrix4(mesh.matrixWorld).toArray(at, n * 3); deck.solid.add({ position: at, stuff: new Float32Array(from.count * 4), index: index ? index.array : Uint32Array.from({ length: from.count }, (_, n) => n) }); yield; } for (const [x, z] of one.feet) { v.set(x, 0, z).applyMatrix4(one.group.matrixWorld); deck.solid.post(v.x, v.z, 0.3); } };
+  for (const one of hide.standing) await between(inWay(one)); await between(deck.solid.work());
   const paper = new Mesh(new PlaneGeometry(2.4, 1.69), new MeshBasicMaterial({ map: boardOf(board) })); paper.material.color.setScalar(0.8); paper.position.set(BOARD.x + 0.08, 1.75, BOARD.z); paper.rotation.y = Math.PI / 2; hide.scene.add(paper);
   let waits = 0; const crowd = { get all() { return hide.crew.people.all; }, dispose() {}, step(dt) { hide.step(dt, calm); waits -= dt; if (waits > 0) return; waits = FACES; void hide.crew.near([eye[0], eye[1] - 1.7, eye[2]], { ahead: [Math.sin(-camera.rotation.y), -Math.cos(camera.rotation.y)] }).catch((error) => console.warn("[hideout] somebody could not be fetched", error)); } };
   const drawn = (ground) => ({
