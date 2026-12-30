@@ -15,9 +15,11 @@ const upper = (text) => text.replace(/^the /, "The ");
 // What a press there would do for it (send/movers.js, `sees`). `on`: { place, spot } or { star }.
 export const weaponSent = (world, player, id, on, when) => {
   const { date } = when, one = weaponsIn(world).find((each) => each.id === id); if (!one || !(on?.place || on?.star)) return null;
-  const place = on.place || "", land = on.spot || "", field = fieldNamed(place), star = field ? field.star : place ? (place === "orbit" ? "sun" : starOf(place) || "sun") : on.star, name = place ? atSaid(place) : starSaid(star), { no, orders } = weaponOrders(world, id, { star, place, land }, date);
+  const place = on.place || "", land = on.spot || "", field = fieldNamed(place), star = field ? field.star : place ? (place === "orbit" ? "sun" : starOf(place) || "sun") : on.star, name = place ? atSaid(place) : starSaid(star), { no, stands, orders } = weaponOrders(world, id, { star, place, land }, date);
   // (The Errant Moon is a world itself: a second press on it goes there on the map.)
   if (one.kind === "moon" && !one.leg && place === moonPlace(one.at)) return null;
+  // (Where it stands and has nothing to do with the whole of that world, a second press goes there on the map, as with a fleet: the Scythe and the Long Stone strike a region, and he presses that there.)
+  if (stands) return { state: "there" };
   if (!orders.length) return { state: "no", name, problem: no };
   const due = orders[0].due, homes = place && LOSES.has(one.kind) ? coloniesOf(world, date).filter((each) => each.place === place).length : 0, price = one.kind === "sunderer" && !devModeOn(world) ? firePrice(world, date) : 0, to = (!field && place) || (star === "sun" ? "orbit" : moonPlace(star)), from = one.by || (one.at === "sun" ? "orbit" : moonPlace(one.at)), goes = orders.some(({ key }) => key === "go");
   return { state: "goes", name: upper(name), due, days: Math.max(0, diffGameDays(date, due)), first: "", note: no, asks: orders.some(({ key }) => key !== "go"),

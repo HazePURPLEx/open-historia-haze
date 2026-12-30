@@ -53,6 +53,21 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Game/Space/weapons/mover.js, runtime/space/age/weapons.js weaponOrders.
+  {
+    id: "2027-01-to-the-regions",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [
+      {
+        title: "Get to the regions with the Scythe and the Long Stone",
+        items: [
+          "Once a superweapon stands by a world, press that world again and the map goes there. It used to do nothing.",
+          "There you press the region the Scythe or the Long Stone should strike.",
+        ],
+      },
+    ],
+  },
   {
     id: "2026-12-twelve-broader-faces",
     kind: "minor",

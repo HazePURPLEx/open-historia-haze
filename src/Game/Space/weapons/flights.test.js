@@ -2,6 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { ageOf } from "../../../runtime/space/age/record.js";
+import { landsOn } from "../../../runtime/space/age/lands.js";
 import { weaponsIn, weaponsPart } from "../../../runtime/space/age/weapons.js";
 import { moverOf } from "../send/movers.js";
 import { hopsBegun, lastsFor } from "./flights.js";
@@ -21,6 +22,10 @@ test("the one he has pressed goes where he presses next, to do its work there or
   // On the day it is there it takes aim by itself.
   const there = weaponsPart.onDay(done.world, one.leg.due, { player: HIM }).world, now = weaponsIn(there)[0]; assert.equal(now.leg, undefined); assert.equal(now.by, "mars"); assert.equal(now.aim.place, "mars");
   assert.equal(moverOf(start, HIM, { page: "", pick: "" }, when), null); assert.equal(moverOf(done.world, HIM, { page: "", pick: "weapon-1" }, when).sees({ place: "venus" }).state, "no");
+});
+test("a second press on the world it stands by goes there on the map, where a region is pressed for the Scythe", () => {
+  const scythe = world([gun({ kind: "scythe", name: "The Scythe", by: "mars" })]), land = landsOn("mars")[0].id; assert.equal(press(scythe, { place: "mars" }).its.state, "there"); assert.equal(press(scythe, { place: "venus" }).its.state, "goes");
+  assert.deepEqual(press(scythe, { place: "mars", spot: land }).its.acts.map(({ key }) => key), ["do"]); assert.equal(press(world([gun({ kind: "knell", name: "The Knell", by: "mars" })]), { place: "mars" }).its.state, "goes");
 });
 test("over the Earth it only goes to stand, and he is told why", () => {
   const { its } = press(world([gun({ by: "mars" })]), { place: "orbit" }); assert.deepEqual(its.acts.map(({ key, label }) => [key, label]), [["go", "Fly there"]]); assert.equal(its.note, "The Earth can't be destroyed.");
