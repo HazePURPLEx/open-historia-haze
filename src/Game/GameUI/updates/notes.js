@@ -53,6 +53,18 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // The rest of what-is-sold-is-paid: runtime/amounts.js scoreSaid.
+  {
+    id: "2026-12-ratings-as-told",
+    kind: "minor",
+    date: "2026-12-30",
+    banners: [{
+      title: "Ratings count as they are told",
+      items: [
+        "A director the story rates 5 out of 5 is a 5. Before, some ways of writing it made them a 3.",
+      ],
+    }],
+  },
   // Game/Space/weapons/mover.js, runtime/space/age/weapons.js weaponOrders.
   {
     id: "2027-01-to-the-regions",
