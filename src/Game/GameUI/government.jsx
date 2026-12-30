@@ -8,6 +8,7 @@
 
 import React, { useMemo, useState } from "react";
 import { DateInput } from "./dateInput.jsx";
+import { EscapeCloses } from "./useEscape.js";
 import { useRuntimeState } from "../../runtime/useRuntimeState.js";
 import { mutateWorldState } from "../../runtime/gameState.js";
 import { withRecordChange } from "../../runtime/recordChanges.js";
@@ -272,6 +273,7 @@ export const GovernmentPanel = ({ onClose = null, inPage = false, place = "" }) 
       }}
     >
       <header style={{ alignItems: "center", borderBottom: "1px solid rgba(255,255,255,0.08)", display: "flex", gap: "0.6rem", padding: "0.85rem 1.1rem" }}>
+        <EscapeCloses onClose={onClose} />
         <GovernmentDockIcon />
         <div style={{ flex: 1 }}>
           <div style={{ fontSize: "1.05rem", fontWeight: 700 }}>Government</div>

@@ -1375,7 +1375,8 @@ function World({ mapRef, terrainEnabled, onInitialIdle }) {
       {loading && !basemapTransition.active && (
         <div style={{
           position: "absolute",
-          bottom: 20,
+          // Over the bars at the foot of the screen, not under Search beside them.
+          bottom: "calc(5.5rem + env(safe-area-inset-bottom, 0px))",
           left: "50%",
           transform: "translateX(-50%)",
           zIndex: 5,
