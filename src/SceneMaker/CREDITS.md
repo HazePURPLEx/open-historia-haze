@@ -31,6 +31,8 @@ Line to show beside the X-ray: *Anatomy: BodyParts3D, © 2008 Life Science Integ
 | The ridged horn among the Extras (`part.ridged`) | Made for this game with [Meshy](https://www.meshy.ai) by its owner, then cut off its figure and made light (`tools/scene-maker-parts`) | The game's own |
 | The blue halter swimsuit (`her.sirensuit`) | Made for this game with [Meshy](https://www.meshy.ai) by its owner, then fitted to our body and made light (`tools/scene-maker-clothes/found`) | The game's own |
 | The black evening dress with silver chains (`her.chaindress`) | A model found by the owner of this game, fitted to our body and made light (`tools/scene-maker-clothes/found`) | CC0: the owner saw it marked so where it was picked; we have no picture as proof |
+| The riding leathers (`her.ridingleathers`) | A model found by the owner of this game, fitted to our body and made light; the jeans under them are our own (`tools/scene-maker-clothes/found`) | CC0: the owner saw it marked so where it was picked; we have no picture as proof |
+| The ridged horn among the Extras (`part.ridged`) | Made for this game with [Meshy](https://www.meshy.ai) by its owner, then cut off its figure and made light (`tools/scene-maker-parts`) | The game's own |
 
 Their other clothes, skin pictures and make-up are our own. Nobody is made to look like a real person, and nothing is copied from a photo of one. All are adults.
 

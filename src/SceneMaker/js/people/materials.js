@@ -312,7 +312,11 @@ export const clothMaterial = (map, weave, lap, bars, loose, own = null) => {
         cM.a = mix(.5, cM.a, flatly);
       #endif
       isTrim = smoothstep(.5, .9, vPart) * (1. - smoothstep(1.1, 1.5, vPart)); isHard = smoothstep(1.5, 1.9, vPart);
-      { wV = textureGrad(weave, fract(vP * tile) * .24 + .005 + kind, dFdx(vP * tile) * .24, dFdy(vP * tile) * .24);
+      { vec2 kd = kind;
+        #ifdef OWN
+          kd = mix(kind, vec2(.75, 0.), step(.5, isTrim));   // (the second, dull cloth is denim)
+        #endif
+        wV = textureGrad(weave, fract(vP * tile) * .24 + .005 + kd, dFdx(vP * tile) * .24, dFdy(vP * tile) * .24);
         vec3 c = mix(mix(print > 0 ? mix(tint, ink, printed(vP * side)) : tint, tint2, isTrim), tint3, isHard); float sh = cM.a * 2.;
         c = mix(c * min(sh, 1.), c + (vec3(1.) - c) * .55, max(sh - 1., 0.));
         
@@ -321,7 +325,7 @@ export const clothMaterial = (map, weave, lap, bars, loose, own = null) => {
         #endif
         c *= mix(1., .55 + .9 * wV.b, detail * (1. - isHard) * flatly); c *= outer ? 1. : .62; if (shorts.w < 8. && vRest < 1.04) c = shorts.rgb; fuzzC = c;   // (what is worn beneath a skirt with shorts of its own: the lower part is those)
         diffuseColor.rgb = c; }`,
-    rough: "roughnessFactor = mix(rough, .4, isHard); if (!outer) roughnessFactor = max(roughnessFactor, .92); roughnessFactor = mix(max(roughnessFactor, .86), roughnessFactor, flatly);",   // (the inside is lining, neither shiny nor grained as the outside is)
+    rough: "\n#ifdef OWN\n roughnessFactor = mix(mix(rough, .92, isTrim), .4, isHard);\n#else\n roughnessFactor = mix(rough, .4, isHard);\n#endif\n if (!outer) roughnessFactor = max(roughnessFactor, .92); roughnessFactor = mix(max(roughnessFactor, .86), roughnessFactor, flatly);",   // (the inside is lining, neither shiny nor grained as the outside is. With colours of its own the second kind of cloth is a dull one: jeans under leathers)
     normal: /* glsl */`
       #ifdef OWN
         metalnessFactor = isHard * .9;

@@ -298,6 +298,19 @@ const NEW_UPDATES = [
   },
   // docs/integration/worlds/clothes.md: clothes made from found models, one entry for each set.
   {
+    id: "2026-12-riding-leathers",
+    kind: "minor",
+    date: "2026-12-29",
+    banners: [{
+      title: "Black riding leathers over blue jeans",
+      items: [
+        "Black leather riding trousers, open at the front and back over dark blue jeans, with a double buckle and guards from the knee down.",
+        "You find them under Clothes, with the trousers. The leathers and the jeans are one piece, and any boots go under them.",
+        "They come in their own colours and are for women. Only you put them on somebody: people the game dresses by itself never wear them.",
+      ],
+    }],
+  },
+  {
     id: "2026-12-black-evening-dress",
     kind: "minor",
     date: "2026-12-29",
