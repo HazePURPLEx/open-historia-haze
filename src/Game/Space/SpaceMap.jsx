@@ -77,7 +77,8 @@ import { weaponsSeen } from "./weapons/onMap.js";
 import { Picked } from "./weapons/Picked.jsx";
 import { useWorldBars } from "./useWorldBars.js";
 import { nearSaid } from "./near/nearSaid.js";
-import { Acts, Close, More } from "./near/NearCard.jsx";
+import { Acts, Corners, More, Tools } from "./near/NearCard.jsx";
+import { useCardPlace } from "./near/cardPlace.js";
 import { FleetNear, FleetsNear } from "./near/FleetNear.jsx";
 import { ShipNear } from "./near/ShipNear.jsx";
 import { useBeside } from "./near/useBeside.js";
@@ -186,7 +187,8 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     atEarth = clear && !unread && !at.page && !pressed && at.level < 2 && at.place === "orbit" && !at.spot && !at.colony, whole = atEarth ? "earth" : about, more = opened.about === whole && opened.more, large = atEarth && more, hidden = clear && !at.page && (shut === about || large), setMore = useCallback((on) => setOpened({ about: whole, more: on }), [whole]);
   useEffect(() => { if (at.place !== "orbit" || at.level > 1) setOpened((was) => (was.about === "earth" ? { about: "", more: false } : was)); }, [at.place, at.level]);
   const parts = useRef(null), line = useRef(null), table = at.page === "countries" || (at.page === "research" && (playerIsPerson(world, player) || (Boolean(player) && !inSharedGame()))), dock = !clear ? "" : at.page && !pressed ? "right" : pressed ? ((nearFleet || nearShip) && !wide ? "strip" : "") : at.level > 1 ? "left" : at.level === 0 ? "right" : "", [, openRow] = useRows(parts, { on: clear && !table && !at.colony, about: `${about}|${at.page ? at.pick : ""}`, first: Boolean(at.page) });
-  useBeside({ card, line, zoom, box, head, on: clear && !dock && !hidden, what: pressed, right: drawer, looks: seen.now });
+  const place = useCardPlace({ card, on: clear, right: drawer });
+  useBeside({ card, line, zoom, box, head, on: clear && !dock && !hidden && !place.moved, what: pressed, right: drawer, looks: seen.now });
   useStepsAside(card, clear && Boolean(over));
   // (`asked`: asked for the same again, it opens again.)
   useEffect(() => { if (clear && at.form) { setMore(true); openRow(at.form); } }, [clear, at.form, at.asked, setMore, openRow]);
@@ -268,7 +270,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   const shows = useShows(world, player, day, at, ground, would?.plan || plan, Boolean(mover));
   useLayoutEffect(() => { latest.current = { ...latest.current, clear, said, act, send, leads, sending: mover, fly, world, date, at, ground, onClose, shows, rise: latest.current?.rise ?? wantedSpace()?.rise ?? null }; zoom.current?.show(shows); });
   // (A small card lies over the map, which keeps all of the window.)
-  const beside = clear && dock !== "right";
+  const beside = clear && (dock !== "right" || place.moved);
   // The middle of the map is the middle of what is not covered: so it is wider than the window, by as much as the card covers.
   useLayoutEffect(() => {
     const fit = () => { const wide = window.innerWidth, its = beside ? null : card.current?.getBoundingClientRect(), from = events ? Math.min(sized(600), Math.max(sized(432), wide * 0.34)) + 12 : 0, to = its && wide > 760 ? ("folded" in card.current.dataset ? its.right : its.left) : wide - (beside ? drawer : 0), middle = (from + to) / 2, half = Math.max(middle, wide - middle); setFree((was) => (was.left === middle - half && was.width === half * 2 ? was : { left: middle - half, width: half * 2 })); };
@@ -308,10 +310,13 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
   if (!world || !date) return null;
   const shared = { world, player, when, said, at, go, map, onTree, onOthers, onFactions, onPeople, onLife, close: onClose, plan, onPlan: setPlan, onColony: (colony) => go({ colony }), onWorld: (place) => go({ place }) };
   const star = starNamed(at.star) || holeNamed(at.star), here = clear && onStation ? onStation.name : nameOf(world, at), asks = waitsInSpace(world, date), picked = at.pick || "", person = playerIsPerson(world, player), country = !person && Boolean(player) && !inSharedGame(), runs = person || country, met = runs && peoplesMet(world, date).length > 0, crewed = person && hasCrew(world), page = (at.page === "peoples" && !met) || (at.page === "crew" && !crewed) ? "" : pageFor(at.page, { person, runs }) ? at.page : "", designing = page === "fleets" && picked === "design" && !unread;
+  const letPick = () => setAt({ ...at, page: "", pick: "", stay: false, among: null });
   // (One of the few things on the small card: its part of the full one, open.)
   const onNear = (key) => { if (key === "city") { map.city(at.place); return; } if (key === "station:aboard") { map.aboard(onStation.id); return; } if (key === "station:dock") { map.fly(dockAt(onStation)); return; } if (key.startsWith("down:")) { go({ colony: key.slice(5), pick: "build" }); return; } if (key.startsWith("colony:")) { go({ colony: at.colony, pick: key.slice(7) }); setMore(true); return; } setAt({ ...at, form: key }); setMore(true); openRow(key); };
   // (On a phone the card covers half of the tree or the countries: so there it can be folded away beside them too.)
-  const phone = window.innerWidth <= 760, foldable = !clear && (!table || phone), folded = foldable && away, near = clear && !unread && !page ? nearSaid(world, player, at, date, { seat: map.seat }) : null;
+  const phone = window.innerWidth <= 760, foldable = clear ? !table && !nearFleet && !nearShip : !table || phone, folded = foldable && away, near = clear && !unread && !page ? nearSaid(world, player, at, date, { seat: map.seat }) : null;
+  // (It has corners to take it by, and is as large as he made it, once there is more on it than its few lines.)
+  const opens = clear && !folded && (Boolean(page && !pressed) || wide || (!pressed && (more || at.level === 0))), tools = (onClose, onFold = null) => <Tools moved={place.moved} onBack={place.back} onFold={onFold} onClose={onClose} />;
   return <><section className="ohc-screen oh-win oh-space oh-space-map" aria-label="Space" data-going={going ? "" : undefined} data-coming={ready ? undefined : ""} data-events={events ? "" : undefined} data-seat={mode || undefined} data-clear={clear ? "" : undefined}>
     <div className="oh-space-box" ref={box} style={free} role="application" aria-label="Space, from the ground to the galaxy. Scroll to come closer or go farther, drag to look round." />
     {at.place && at.place !== "orbit" && !fieldNamed(at.place) && !isGone(world, at.place) && showsGreen(world, at.place, date) && <Turning key={`${game}:${at.place}`} {...{ world, date, game, onPlayed }} place={at.place} ready={at.level < 2 && ready} />}
@@ -336,14 +341,14 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
     {city && <Suspense fallback={<div className="oh-space-aboard" />}><CityWalk key={city} place={city} onShip={flyOut} onEnd={() => setCity("")} /></Suspense>}
     {boards && <Suspense fallback={null}><Aboard key={boards} ship={boards} bars={(place) => shows.bars?.(place) || barsNow([])} onEnd={() => setBoards("")} /></Suspense>}
     {table && <div className="oh-space oh-space-over">{page === "research" ? <ResearchTree world={world} pick={picked} onPick={onTree} /> : <CountriesPage world={world} date={date} pick={picked} onPick={onOthers} looks={!runs} />}</div>}
-    {clear && !dock && !hidden && <i className="oh-near-line" ref={line} aria-hidden="true" />}
-    <aside ref={card} aria-label={nearFleet ? fleetNamed(world, nearFleet).name : nearShip ? "Your ship" : here} hidden={hidden} data-folded={folded ? "" : undefined} data-dock={dock || undefined} data-page={clear && dock === "right" && page ? "" : undefined} data-more={more || at.level === 0 ? "" : undefined}>
-      {folded ? <FoldedStrip name={page ? PAGES.find(([key]) => key === page)[1] : here} translate={Boolean(page)} /> : clear && pressed && !unread ? <>
-        <Close onClose={() => setAt({ ...at, page: "", pick: "", stay: false, among: null })} />
-        {nearShip ? <ShipNear {...shared} {...{ mover, would }} to={aloft[OWN_SHIP]} today={day} onBack={turns ? turnBack : null} onWide={setWide} /> : <><h2 data-no-translate="">{nearFleet ? fleetNamed(world, nearFleet).name : `${at.among.length} fleets`}</h2>
-        {nearFleet ? <FleetNear key={nearFleet} id={nearFleet} {...{ world, player, when, said, map, mover, would, onPeople }} to={aloft[nearFleet]} onBack={turns ? turnBack : null} onGone={NOTHING} onWide={setWide} /> : <FleetsNear ids={at.among} {...{ world, when }} onPick={(pick) => go({ page: "fleets", pick, stay: true })} />}</>}
+    {clear && !dock && !hidden && !place.moved && <i className="oh-near-line" ref={line} aria-hidden="true" />}
+    <aside ref={card} aria-label={nearFleet ? fleetNamed(world, nearFleet).name : nearShip ? "Your ship" : here} hidden={hidden} data-folded={folded ? "" : undefined} data-dock={dock || undefined} data-page={clear && dock === "right" && page ? "" : undefined} data-more={more || at.level === 0 ? "" : undefined} data-opens={opens ? (table ? "table" : pressed ? "fleet" : "") : undefined} data-moved={place.moved ? "" : undefined} {...(clear ? place.grips : {})}>
+      {folded ? <FoldedStrip name={pressed ? `${at.among.length} fleets` : page ? PAGES.find(([key]) => key === page)[1] : here} translate={Boolean(page)} /> : clear && pressed && !unread ? <>
+        {nearShip ? <ShipNear {...shared} tools={(onFold) => tools(letPick, onFold)} {...{ mover, would }} to={aloft[OWN_SHIP]} today={day} onBack={turns ? turnBack : null} onWide={setWide} />
+          : nearFleet ? <FleetNear key={nearFleet} id={nearFleet} tools={(onFold) => tools(letPick, onFold)} {...{ world, player, when, said, map, mover, would, onPeople }} to={aloft[nearFleet]} onBack={turns ? turnBack : null} onGone={NOTHING} onWide={setWide} />
+          : <>{tools(letPick, () => setFolded(true))}<h2>{`${at.among.length} fleets`}</h2><FleetsNear ids={at.among} {...{ world, when }} onPick={(pick) => go({ page: "fleets", pick, stay: true })} /></>}
         {runs && <TakeBack world={world} when={when} said={said} />}
-      </> : <>{clear ? <Close onClose={() => { if (page) setAt({ ...at, page: "", pick: "" }); else { setShut(about); setMore(false); if (mover?.kind === "weapon") setAt({ ...at, pick: "" }); } }} /> : foldable && <FoldButton />}
+      </> : <>{clear ? tools(() => { if (page) setAt({ ...at, page: "", pick: "" }); else { setShut(about); setMore(false); if (mover?.kind === "weapon") setAt({ ...at, pick: "" }); } }, foldable ? () => setFolded(true) : null) : foldable && <FoldButton />}
       {!clear && <nav className="oh-space-tabs" aria-label="Space">{PAGES.filter(([key]) => pageFor(key, { person, runs })).filter(([key]) => (key !== "peoples" || met) && (key !== "crew" || crewed)).map(([key, name]) => <button type="button" key={key} aria-pressed={page === key} onClick={() => setAt({ ...at, page: key, pick: "" })}>{name}{asks[key] > 0 && <i>{asks[key]}</i>}</button>)}</nav>}
       {!page && mover?.kind === "weapon" && <><Picked id={mover.key} {...shared} />{clear && (would || mover.going || said.error) && <SendLine mover={mover} its={would} error={said.error} />}</>}
       {(!page || clear) && <h2>{page ? PAGES.find(([key]) => key === page)[1] : here}</h2>}
@@ -375,6 +380,7 @@ export function SpaceMap({ game = "", onClose, onReady, drawer = 0, events = fal
       </>}
       </div>
       {runs && !unread && <TakeBack world={world} when={when} said={said} />}</>}
+      {opens && <Corners />}
     </aside>
     {designing && <Suspense fallback={null}><Designer world={world} when={when} said={said} onClose={() => setAt({ ...at, pick: "" })} /></Suspense>}
   </section>
@@ -432,8 +438,9 @@ function useShows(world, player, date, at, ground, plan, sends) {
       if (!colony) return { place, ...(spot && landAt(place, spot) ? landGround(place, spot) : {}) };
       return { ...standsThere(world, colony, date), place, ...(spot && spot !== home.land ? landGround(place, spot) : {}), free: [], pick: -1, signs: signsOf(world, colony, date), flags: theirFlag(world, colony) };
     };
-    // (With the bases countries have there beside it, or alone.)
-    const all = (place, spot) => { const is = campedOn({ ...standsAt(place, spot), ...(ground && place === at.place && spot === at.spot ? ground : {}) }, homeAt(world, place, spot), spot, date), flags = (spot && base.spots?.(place).find((one) => one.id === spot)?.flags) || []; if (!flags.length) return is; const theirs = theirBases(flags, [...(is.plots || []).map((one) => one.at), ...(is.free || [])]); return { towers: false, free: [], pick: -1, ...is, plots: [...(is.plots || []), ...theirs.plots], flags: [...(is.flags || []), ...theirs.flags] }; };
+    // (With the bases countries have there beside it, or alone. Asked for with every picture as well, so worked out once for each place.)
+    const known = new Map(), all = (place, spot) => { const key = `${place}|${spot}`; if (!known.has(key)) known.set(key, whole(place, spot)); return known.get(key); };
+    const whole = (place, spot) => { const is = campedOn({ ...standsAt(place, spot), ...(ground && place === at.place && spot === at.spot ? ground : {}) }, homeAt(world, place, spot), spot, date), flags = (spot && base.spots?.(place).find((one) => one.id === spot)?.flags) || []; if (!flags.length) return is; const theirs = theirBases(flags, [...(is.plots || []).map((one) => one.at), ...(is.free || [])]); return { towers: false, free: [], pick: -1, ...is, plots: [...(is.plots || []), ...theirs.plots], flags: [...(is.flags || []), ...theirs.flags] }; };
     const ship = shipOnMap(world, date); return { ...base, sends, region: at.level === 4 ? at.region : 0, ship, ships: { world, player, date, plan: plan && !plan.near ? plan : null, pick: at.page === "fleets" ? at.pick : "", weapon: at.page ? "" : at.pick }, ground: all };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [base, ground, plan, sends, player, at.level, at.region, at.place, at.spot, at.page, at.pick]);

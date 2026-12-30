@@ -4,6 +4,7 @@
 import React, { useMemo, useState } from "react";
 import { diffGameDays } from "../../runtime/gameDates.js";
 import { foeOf, oddsSaid, whoCouldGo, withSent } from "../../runtime/space/age/bands.js";
+import { shareSaid } from "../../runtime/space/age/loot.js";
 import { battlesOf, broughtBy, forceOf, forceSaid, hisAt, lastFoughtAt, worthOf } from "../../runtime/space/age/battles.js";
 import { fleetsOf } from "../../runtime/space/age/fleets.js";
 import { knows } from "../../runtime/space/age/knows.js";
@@ -68,7 +69,7 @@ export function LastBattles({ world }) {
     <small>Battles</small>
     {(all ? rows : rows.slice(0, LAST)).map((one) => { const foes = one.sides.at(-1), mine = one.sides.filter(({ party }) => party === YOU), lost = (one.downed || []).filter(({ party }) => party === YOU), won = one.won === YOU; return <div key={one.id} data-won={won ? "" : undefined}>
       <b>{won ? "Won" : "Lost"} at <span data-no-translate="">{starSaid(one.at.star)}</span></b><em data-no-translate="">{daySaid(one.on)}</em>
-      <i><span data-no-translate="">{[...(one.flew ? ["You"] : []), ...mine.filter(({ fleet }) => fleet).map(({ name }) => name)].join(" and ")}</span>{one.beside ? ` beside ${sideIn(one.beside)}` : ""} against {forceSaid(foes.ships)}.{lost.length > 0 ? ` ${forceSaid(Object.fromEntries(lost.map(({ ship, many }) => [ship, many])))} dropped out.` : ""}{broughtBy(one) ? ` It brought you ${creditSaid(broughtBy(one))}${one.stores ? " in all, with what was in their stores" : ""}.` : ""}</i>
+      <i><span data-no-translate="">{[...(one.flew ? ["You"] : []), ...mine.filter(({ fleet }) => fleet).map(({ name }) => name)].join(" and ")}</span>{one.beside ? ` beside ${sideIn(one.beside)}` : ""} against {forceSaid(foes.ships)}.{lost.length > 0 ? ` ${forceSaid(Object.fromEntries(lost.map(({ ship, many }) => [ship, many])))} dropped out.` : ""}{broughtBy(one) ? ` It brought you ${creditSaid(broughtBy(one))}${one.stores ? " in all, with what was in their stores" : ""}.` : ""}{one.share ? `${shareSaid(one.share).slice(1)}.` : ""}</i>
     </div>; })}
     {rows.length > LAST && <button type="button" className="oh-win-quiet" onClick={() => setAll(!all)}>{all ? "Show only the last ones" : "Show all of them"}</button>}
   </article>;

@@ -16,17 +16,43 @@
 .oh-fleet-dot[data-colour=orange] { --fleet: #e07b34; }
 .oh-fleet-dot[data-colour=teal] { --fleet: #3fa9a3; }
 .oh-fleet-dot[data-colour=brown] { --fleet: #91694a; }
-.oh-fleet-in { border-left: 2px solid var(--gold); margin: 0 0 1rem .3rem; padding-left: .9rem; }
-.oh-space .oh-fleet-in > .oh-win-quiet, .oh-space .oh-fleet-order > .oh-win-quiet { display: block; }
-.oh-fleet-order { padding: .3rem 0 .4rem; }
+.oh-fleet-in { margin: 0 0 1rem; }
+.oh-fleet-in[data-near] { margin: 0; }
+.oh-space .oh-fleet-in > .oh-win-quiet { display: block; }
+.oh-fleet-order { padding: 0 0 .2rem; }
 .oh-fleet-order > .oh-space-go + .oh-space-line { margin-top: .5rem; }
-.oh-fleet-dos { display: grid; gap: .4rem; grid-template-columns: repeat(2, minmax(0, 1fr)); margin: .4rem 0; }
-.oh-fleet-dos button { background: rgba(244, 241, 234, .04); border: 1px solid var(--line); border-radius: 10px; color: var(--ink); cursor: pointer; display: grid; font: 600 .88rem Figtree, system-ui, sans-serif; gap: .05rem; min-height: 2.5rem; padding: .35rem .6rem; place-content: center; }
-.oh-fleet-dos b { font-weight: 600; }
-.oh-fleet-dos span { font-size: .76rem; font-weight: 500; }
-.oh-fleet-dos button:hover:not(:disabled) { background: rgba(244, 241, 234, .08); }
-.oh-fleet-dos button[aria-pressed=true] { background: rgba(214, 165, 75, .14); border-color: var(--gold); }
-.oh-fleet-dos button:disabled { color: var(--soft); cursor: default; }
+.oh-space .oh-fleet-order > .oh-space-go { min-height: 2.5rem; }
+.oh-fleet-quiet { display: flex; flex-wrap: wrap; gap: 0 1.2rem; }
+/* The orders he can give it: a small picture and a word each, as many in a row as there is room for. */
+.oh-fleet-dos { display: grid; gap: .4rem; grid-template-columns: repeat(auto-fit, minmax(5.7rem, 1fr)); clear: both; margin: .7rem 0 0; }
+.oh-fleet-dos button { align-content: start; background: rgba(244, 241, 234, .05); border: 1px solid transparent; border-radius: 9px; color: var(--ink); cursor: pointer; display: grid; font: 500 .88rem/1.2 Figtree, system-ui, sans-serif; gap: .3rem; justify-items: center; min-height: 3.6rem; padding: .55rem .3rem .5rem; text-align: center; }
+.oh-fleet-dos b { font-weight: inherit; text-wrap: balance; }
+.oh-fleet-dos span { font-size: .78rem; }
+.oh-fleet-dos .oh-icon { height: 1.35rem; width: 1.35rem; }
+.oh-fleet-dos button:hover:not(:disabled) { background: rgba(244, 241, 234, .12); }
+.oh-fleet-dos button[aria-pressed=true] { background: rgba(214, 165, 75, .16); border-color: var(--gold); color: #fff; font-weight: 600; }
+.oh-fleet-dos button[aria-pressed=true] .oh-icon { color: var(--gold); }
+.oh-fleet-dos button:disabled { cursor: default; opacity: .5; }
+.oh-fleet-cant { display: flex; flex-wrap: wrap; gap: 0 1.3rem; margin-top: .5rem; }
+.oh-space .oh-fleet-cant p { color: #9aa2aa; display: flex; flex-wrap: wrap; font-size: .82rem; gap: 0 .4rem; line-height: 1.5; margin: 0; }
+.oh-space .oh-fleet-cant em { color: inherit; display: inline; font-size: inherit; font-weight: 600; }
+.oh-fleet-cant span:not(:last-child)::after { content: ","; }
+/* What it is doing; and beside it, where the card is wide enough, the order he gives it or what it is called. */
+/* (In one column the order he has pressed comes straight under the orders.) */
+.oh-fleet-panes { margin-top: .5rem; }
+.oh-fleet-panes[data-two] { display: flex; flex-direction: column-reverse; }
+.oh-fleet-panes[data-two] > .oh-fleet-facts { border-top: 1px solid var(--line); margin-top: .5rem; padding-top: .3rem; }
+.oh-fleet-cant:has(+ .oh-fleet-panes[data-two]) { display: none; }
+.oh-fleet-in .oh-win-row { border-top: 0; }
+.oh-fleet-in .oh-win-row:hover:not(:disabled) > em { color: var(--gold); }
+@container oh-card (min-width: 33rem) {
+  .oh-fleet-dos { grid-template-columns: repeat(var(--across), minmax(0, 1fr)); }
+  .oh-fleet-panes:not([data-two]) > .oh-fleet-facts { column-gap: 2rem; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .oh-fleet-facts > .oh-space-under { grid-column: 1 / -1; }
+  .oh-fleet-panes[data-two] { display: grid; gap: 1.6rem; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); }
+  .oh-fleet-cant:has(+ .oh-fleet-panes[data-two]) { display: flex; }
+  .oh-fleet-panes[data-two] > .oh-fleet-facts { border-top: 0; border-right: 1px solid var(--line); margin: 0; padding: 0 1.6rem 0 0; }
+}
 .oh-space .oh-fleet-in .oh-space-line input[type=number], .oh-space article > .oh-space-line input[type=number] { width: 6.5rem; }
 .oh-fleet-war { scroll-margin-bottom: 1.2rem; border: 1px solid #c4574c; border-radius: 10px; margin: .6rem 0 .3rem; padding: .6rem .8rem .7rem; }
 .oh-fleet-war p { margin: 0; }
@@ -43,4 +69,10 @@
 .oh-fleet-design b { align-self: end; font-size: 1rem; font-weight: 700; }
 .oh-fleet-design span { align-self: start; color: var(--soft); font-size: .86rem; }
 .oh-space-jobs button[data-locked] .oh-ship { opacity: .5; }
-@media (max-height: 800px) { .oh-fleet-dos { gap: .3rem; } .oh-fleet-dos button { min-height: 2.15rem; padding-block: .1rem; } }
+/* (His fleets two in a row where the card is wide enough; the one he has opened has all of it.) */
+@container oh-card (min-width: 26rem) {
+  .oh-rows article[data-row=open]:has(> .oh-fleet) { column-gap: 1.6rem; display: grid; grid-auto-flow: dense; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .oh-rows article > .oh-fleet:nth-of-type(-n + 2) { border-top: 0; }
+  article[data-row=open]:has(> .oh-fleet) > :not(.oh-fleet), .oh-fleet[data-open] { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) { .oh-fleet-dos button { min-height: 0; padding: .4rem .2rem; } }

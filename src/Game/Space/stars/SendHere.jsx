@@ -8,6 +8,8 @@ import { homeAt } from "../../../runtime/space/age/settled.js";
 import { placeOf } from "../../../runtime/space/age/roads.js";
 import { peopleSaid } from "../colonySaid.js";
 import { daySaid, fleetLine } from "../spaceView.js";
+import { Icon } from "../../GameUI/menu/icons.jsx";
+import { ORDER_PICTURES } from "../orderPictures.js";
 import { SeeWay } from "../SeeWay.jsx";
 import { flightOf } from "../theirWay.js";
 import "../fleets.css";
@@ -21,7 +23,7 @@ export function SendHere({ place, land = "", world, player, when, said, go, map 
     <small>Send a fleet here</small>
     {fleets.length > 1 && <label className="oh-space-line"><span>Which</span><select value={fleet?.id || ""} onChange={(event) => { said.clear(); setId(event.target.value); }}><option value="">Choose a fleet</option>{fleets.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></label>}
     {fleet && <><p className="oh-space-under">{shipsSaid(fleet.ships)}. {fleetLine(world, fleet, date)}.</p>
-      <div className="oh-fleet-dos">{dos.map(([key, label]) => <button type="button" key={key} disabled={lacks(key)} aria-pressed={doing === key} onClick={() => { said.clear(); setWhat(key); }}><b>{label}</b>{lacks(key) && <span>No {SHIPS[ORDERS[key].needs].label} in it</span>}</button>)}</div>
+      <div className="oh-fleet-dos">{dos.map(([key, label]) => <button type="button" key={key} disabled={lacks(key)} aria-pressed={doing === key} onClick={() => { said.clear(); setWhat(key); }}><Icon name={ORDER_PICTURES[key]} /><b>{label}</b>{lacks(key) && <span>No {SHIPS[ORDERS[key].needs].label} in it</span>}</button>)}</div>
       {doing === "carry" && towns.length > 1 && <label className="oh-space-line"><span>To</span><select value={colony.id} onChange={(event) => setTown(event.target.value)}>{towns.map((one) => <option key={one.id} value={one.id} data-no-translate="">{one.name}</option>)}</select></label>}
       {doing === "carry" && <p className="oh-space-under">{peopleSaid(fleet.ships.ark * settlersEach(world, date))} from the Earth each time{settled ? "" : ", and the first of them found a colony here"}.</p>}
       {there ? <p className="oh-space-under">It is here.</p> : told ? <p className="oh-space-under">That is its order already.</p> : next && <div className="oh-space-line"><span>{ports === place ? "Gets here" : ports === "earth" ? "Loads at the Earth" : "First in port"}</span><b data-no-translate="">{next.due && next.due > date ? daySaid(next.due) : "Today"}</b></div>}
