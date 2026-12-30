@@ -62,6 +62,7 @@ const NEW_UPDATES = [
         title: "What you are worth, in full",
         items: [
           "What you are worth, on You, shows its lines in full. \"Your companies' accounts\", \"Businesses (your share)\" and long lines of money were cut off with dots.",
+          "Long names of your jobs, studies, powers, clothes and injuries on You are shown in full too.",
           "The number beside \"Power control\" on You no longer runs over the edge of its card.",
           "Long counts of months have their commas: \"your money lasts about 83,262 months\".",
         ],
