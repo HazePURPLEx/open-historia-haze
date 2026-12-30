@@ -115,7 +115,7 @@ Say what is out, what you looked at and what you didn't. Then the top of [BOARD.
 ## 11. Where things stand
 *30 December, 12:58, London.*
 
-**Sent last:** Windows 0.0.63, `8aec78b66` on `test-client` (pull request 390, the content of `try/editor` `e1c4a509b`), at 22:38, run 52854629988, being built. GitHub starts its runs late tonight: wait, push nothing to hurry it. **0.0.62 is built and published; an installed 0.0.55 updates itself to it.** **Every notice in it has shipped:** add no lines to them, write new ones.
+**Sent last:** Windows 0.0.63, `8aec78b66` on `test-client` (pull request 390, the content of `try/editor` `e1c4a509b`), at 22:38, run 52854629988. **Built and published at 22:58; an installed 0.0.55 updates itself to it (81.7 MB, checked).** Nothing waits to be built. **Every notice in it has shipped:** add no lines to them, write new ones.
 
 **What went into each version:**
 - **0.0.63** (`8aec78b66`, `e1c4a509b`): 387, no colonies on the home worlds of other peoples (the owner's order of 21:20). Full tests: 17,679 and 2,192 pass, only the 26 known failures. Played: the Liss' world with an old colony and without, and the world beside it.
