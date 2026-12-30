@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // SceneMaker/js/people/opening.js, fit.js.
+  {
+    id: "2026-12-people-without-a-hitch",
+    kind: "minor",
+    date: "2027-01-03",
+    banners: [{
+      title: "People appear without a hitch",
+      items: [
+        "The game no longer stutters for seconds each time somebody is made: in towns and streets, aboard your ship, on the Aliens page and in scenes.",
+        "They get ready beside the game now, and are there sooner.",
+        "They look the same as before.",
+      ],
+    }],
+  },
   // One skin for every star (Game/Space/zoom/sunSkin.js, docs/integration/worlds/suns.md).
   {
     id: "2026-12-suns-of-boiling-gas",
