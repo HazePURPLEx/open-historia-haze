@@ -70,6 +70,16 @@ test("he stands by a line of his Advisor's, campaigns, and time stops on the day
   assert.deepEqual(hisSeats(moved.world).map((seat) => seat.title), ["MP for Manchester"], "one place at a time");
 });
 
+test("the United Kingdom, the UK and the Labour Party are who they are with their \"the\"", () => {
+  const world = game(), said = (line) => fileVoteReply(world, line, at);
+  for (const place of ["the United Kingdom", "the UK", "Britain", "United Kingdom"]) assert.equal(said(`[COUNTRY] place: ${place} | part: support | way: down | size: small | why: a scandal`).stats[0]?.country, GB, place);
+  const asked = said("[STAND] for: party | party: the Labour Party");
+  assert.equal(asked.world.votes.at(-1).race.party, "Labour Party");
+  assert.ok(!asked.world.votes.at(-1).race.own, "and no second one is founded");
+  const pushed = said("[PUSH] vote: the general election | side: the Liberal Democrats | size: small | what: a rally");
+  assert.equal(pushed.world.votes?.at(-1).pushes[0]?.side, "Liberal Democrats");
+});
+
 test("left alone and unknown, he loses, and can stand again", () => {
   const nobody = game({ person: { home: GB, stats: [], values: {} } }), stood = withStand(nobody, { for: "council", in: "Hackney" }, at), race = openVotes(stood.world, at).find((one) => one.mine);
   const passed = runDays(stood.world, { from: at.date, to: race.date, beats });

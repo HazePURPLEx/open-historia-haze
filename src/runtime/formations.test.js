@@ -138,6 +138,8 @@ const WAR = { id: "w", title: "The War", status: "active", sideA: ["Big"], sideB
 
 test("nobody is ever in two places, by an Action's lines either", () => {
   const w = world({ wars: [WAR] });
+  // (A country with its "the" is the same one: the order is carried out.)
+  assert.equal(by(w, ["do: march | country: the Small | name: Titans"]).ops[0]?.country, "Small");
   assert.equal(sum(by(w, ["do: march | country: Small | name: Titans", "do: send | war: The War | country: Big | name: Titans"]).ops, "Titans"), 20000);
   const two = say(formed("line"), { do: "form", name: "The Anvil", as: "wall", who: "Titans front" });
   assert.equal(sum(by(two, ["do: march | country: Small | name: The Hammer", "do: march | country: Friend | name: The Anvil"]).ops, "Titans"), 20000);

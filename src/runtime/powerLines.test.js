@@ -17,6 +17,13 @@ test("a part without its name is the size where it is a size word alone, and els
   assert.equal(readPowerLine("push | side: Leave | a huge leak").size, undefined, "a size inside other words is no size");
 });
 
+test("a full stop or emphasis round a word doesn't spoil the line, and a secret stays one", () => {
+  assert.deepEqual(readPowerLine("[PUSH] vote: **EU referendum** | side: Remain. | size: *Large*. | what: A speech. | secret: Yes."),
+    { kind: "push", vote: "EU referendum", side: "Remain", size: "large", what: "A speech.", secret: true });
+  assert.equal(readPowerLine("[PUSH] side: Leave | size: small | secret: yes, nobody knows").secret, true);
+  assert.equal(readPowerLine("[PUSH] side: Leave | size: small | secret: No.").secret, false);
+});
+
 test("nothing else is one of these lines", () => {
   for (const line of ["He pushes for Remain.", "money | amount: 20", "[LEDGER] rival add | name: Ray", "The country | is tired", "", null]) assert.equal(readPowerLine(line), null, String(line));
   assert.equal(isPowerLine("push | side: Leave | size: huge"), false, "in the Advisor's reply only the tag counts");
