@@ -12,6 +12,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)), root = path.resolve(h
 /** The page, bundled as the game's builder would, with its worker beside it, and served. */
 export const serve = async (dir, page = "page.js") => {
   await build({ entryPoints: [path.join(here, page)], outdir: dir, entryNames: "page", bundle: true, format: "esm", splitting: true, define: { "import.meta.env": "undefined" }, nodePaths: [path.join(root, "node_modules")], logLevel: "warning" });
+  await build({ entryPoints: ["laying-worker", "mixing-worker"].map((name) => path.join(root, "src/SceneMaker/js/people", `${name}.js`)), outdir: dir, bundle: true, format: "esm", define: { "import.meta.env": "undefined" }, logLevel: "warning" });
   const worker = path.join(root, "src/Game/Space/made/landWorker.js"); if (fs.existsSync(worker)) await build({ entryPoints: [worker], outdir: dir, bundle: true, format: "esm", logLevel: "warning" });
   const server = http.createServer((ask, answer) => {
     const at = decodeURIComponent(ask.url.split("?")[0]); if (at === "/") { answer.setHeader("content-type", TYPES.html); return answer.end('<style>body{margin:0;background:#000}</style><body><canvas id="c"></canvas><script type="module" src="/page.js"></script>'); }

@@ -6,8 +6,8 @@ vec3 m=normalize(vec3(-.52,.36,-.75));float b=dot(w,m),r=.082,q=sqrt(max(0.,1.-b
 
 export const LISS = {
   name: "Home of the Liss", seed: 61, base: -8.6,
-  sea: { at: -3, colour: "#1fb5b0", drink: [0.20, 0.035, 0.03], foam: "#ffffff" },
-  sky: { top: "#1a6fc4", rim: "#a9dcea", warm: "#ffe2b8", far: 5200, deep: 700, light: { colour: "#fff1dc", strong: 3.9, from: [38, 236] }, suns: [{ from: [39, 238], colour: "#8fc4ff", wide: 0.034 }, { from: [35, 229], colour: "#a6ffc4", wide: 0.026 }], shade: ["#bfe0f5", "#e8d4ae", 1.75], clouds: { many: 60 }, hangs: RING },
+  sea: { at: -3, colour: "#34d3c6", drink: [0.115, 0.014, 0.018], foam: "#ffffff" },
+  sky: { top: "#1a6fc4", rim: "#a9dcea", warm: "#ffe2b8", far: 5200, deep: 700, light: { colour: "#fff1dc", strong: 4.5, from: [31, 236] }, suns: [{ from: [32, 238], colour: "#8fc4ff", wide: 0.034 }, { from: [28, 229], colour: "#a6ffc4", wide: 0.026 }], shade: ["#b4d3ee", "#d2c8b2", 1.25], clouds: { many: 26 }, hangs: RING },
   land: [
     { shape: "rolling", high: 3.2, wide: 190 },
     { shape: "islands", every: 620, wide: [70, 250], high: [14, 95], chance: 0.62 },
@@ -15,14 +15,14 @@ export const LISS = {
   ],
   ground: [
     { colours: ["#e2cfa4", "#f3e6c8"], wide: 40 },
-    { colours: ["#2f6f62", "#4a7f5c"], below: [-1.2, -2.6], patch: [46, 0.48, 0.58], much: 0.85 },
-    { colours: ["#4f9a3c", "#8cc24a"], above: [1.4, 2.6], wide: 34 },
-    { colours: ["#2f7d3a", "#4f9a3c"], above: [4, 9], patch: [60, 0.42, 0.56], much: 0.8 },
+    { colours: ["#2f6f62", "#4a7f5c"], below: [-1.2, -2.6], patch: [34, 0.52, 0.60], much: 0.8 },
+    { colours: ["#4c7a3c", "#8fa65a"], above: [1.4, 2.6], wide: 22 },
+    { colours: ["#35663a", "#5b8848"], above: [1.8, 5], patch: [60, 0.42, 0.56], much: 0.8 },
     { colours: ["#a8977a", "#efe2c4"], steep: [0.24, 0.40], bands: 2.6 },
-    { colours: ["#3f8f3f", "#6fb548"], above: [14, 26], steep: [0.42, 0.30], much: 0.9 },
+    { colours: ["#47794a", "#7f9f5a"], above: [14, 26], steep: [0.42, 0.30], much: 0.9 },
     { colours: ["#5c7a5a", "#7d9a68"], below: [2.2, 0.4], steep: [0.3, 0.4] },
   ],
-  dyes: { leaf: ["#2f7f3a", "#a5cf4c"], grass: ["#4d8f38", "#b9dc63"], bark: ["#8a6a4a", "#c3a27a"], fan: ["#c2503a", "#f58a55", "#ffd9a0"], accent: ["#e08a3a"], flower: ["#ff7a5c", "#fff1c9", "#ffc13d"], weed: ["#2f7f5c", "#8fcf7a"], reef: ["#c96a5c", "#f2b79a"], soil: ["#4a3524"], shell: ["#fff4e4", "#ecd0b8", "#ff9f86", "#f0705c"], glass: ["#1f8f97"], metal: ["#9a6638", "#d9a566"], wood: ["#a87e56", "#c9a176"], stone: ["#cdbb9c", "#eee0c4"], tile: ["#2f9c98", "#e58a5a"], pool: ["#2fc0c0"], lamp: ["#ffd79a"], fruit: ["#e2532f", "#f2b134", "#7fae3c", "#f3e3c0", "#a83232"] },
+  dyes: { leaf: ["#2f6b3a", "#8db356"], grass: ["#466f36", "#a3b866"], bark: ["#8a6a4a", "#c3a27a"], fan: ["#c2503a", "#f58a55", "#ffd9a0"], accent: ["#e08a3a"], flower: ["#ff7a5c", "#fff1c9", "#ffc13d"], weed: ["#2f7f5c", "#8fcf7a"], reef: ["#c96a5c", "#f2b79a"], soil: ["#4a3524"], shell: ["#fff4e4", "#ecd0b8", "#ff9f86", "#f0705c"], glass: ["#1f8f97"], metal: ["#9a6638", "#d9a566"], wood: ["#a87e56", "#c9a176"], stone: ["#cdbb9c", "#eee0c4"], tile: ["#2f9c98", "#e58a5a"], pool: ["#2fc0c0"], lamp: ["#ffd79a"], fruit: ["#e2532f", "#f2b134", "#7fae3c", "#f3e3c0", "#a83232"] },
   grows: [
     { net: "tall", shape: "palm", kinds: 2, every: 9, above: [1.3, 26], level: 0.7, patch: [70, 0.36, 0.6], size: [0.85, 1.35], clear: 2.4 },
     { net: "tall", shape: "crown", kinds: 2, every: 10, above: [6, 160], level: 1.1, patch: [80, 0.4, 0.62], size: [0.7, 1.3], clear: 5 },
