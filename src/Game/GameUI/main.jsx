@@ -500,10 +500,10 @@ const Main = ({
   // The screen a game opens under, until the map has drawn it (this UI is
   // remounted per game, so it starts over with every game opened).
   const gameLoading = useGameLoading();
-  // What a freeze is told by in the log (runtime/freezeLog.js): only these words and the panels' own keys.
-  useDoing(mainMenuOpen ? "the main menu" : flat.shown ? `the ${flat.globe ? "Globe" : flat.net ? "Net" : flat.ground ? "Atlas" : "Political map"}` : "the map"); useDoing(gameLoading ? "loading a game" : "");
-  useDoing(activeBottomPanel ? `window ${activeBottomPanel}` : ""); useDoing(isSettingsOpen ? "Settings" : ""); useDoing(isAdvisorOpen ? "the Advisor" : "");
   const showGameLoading = awaitingGame || (gameLoading.active && Boolean(activeGame?.id));
+  // What a freeze is told by in the log (runtime/freezeLog.js): only these words and the panels' own keys.
+  useDoing(mainMenuOpen ? "the main menu" : flat.shown ? `the ${flat.globe ? "Globe" : flat.net ? "Net" : flat.ground ? "Atlas" : "Political map"}` : "the map"); useDoing(showGameLoading ? "loading a game" : "");
+  useDoing(activeBottomPanel ? `window ${activeBottomPanel}` : ""); useDoing(isSettingsOpen ? "Settings" : ""); useDoing(isAdvisorOpen ? "the Advisor" : "");
   const [apiPromptAnsweredFor, setApiPromptAnsweredFor] = useState(() => {
     try { return sessionStorage.getItem("oh:api-setup-answered") || ""; } catch { return ""; }
   });
