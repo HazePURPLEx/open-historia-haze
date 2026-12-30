@@ -53,6 +53,20 @@ import { RELEASES } from "./notesReleases.js";
 // The updates since the notice existed, newest first (new ones at the top); with the past (notesPast.js) they
 // make UPDATES, newest first by date.
 const NEW_UPDATES = [
+  // Space/walk/Walk.jsx: the town built between the pictures, and in the graphics card before the first one.
+  {
+    id: "2027-01-walking-in-smoothly",
+    kind: "minor",
+    date: "2027-01-04",
+    banners: [{
+      title: "Walking into a colony without the stops",
+      items: [
+        "When you press Walk here, the picture no longer stands still for seconds while the town is built round you.",
+        "Its houses, streets and people are made ready in small steps before you take the first one.",
+        "The town itself looks as it did.",
+      ],
+    }],
+  },
   // Space/world/mapsBeside.js, Space/zoom/madeReady.js picturesReady, Space/walk/solid.js.
   {
     id: "2026-12-flying-off-smoothly",
@@ -101,9 +115,9 @@ const NEW_UPDATES = [
     kind: "minor",
     date: "2027-01-03",
     banners: [{
-      title: "31 new people, ready to use",
+      title: "Three new people, ready to use",
       items: [
-        "31 new people are ready to use in the Editor, under People, \"Made for you\". Each has a face, hair and clothes of their own, and you can change anything about them.",
+        "Three new people are ready to use in the Editor, under People, \"Made for you\". Each has a face, hair and clothes of their own, and you can change anything about them.",
       ],
     }],
   },
